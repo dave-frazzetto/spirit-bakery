@@ -1,0 +1,7 @@
+# objective
+
+- when the player has no more cards valid cards to play in hand, the turn ends automatically (UI element signals end of turn)
+
+- Sequence clears at player's end of turn
+
+- enemies attacks are not cards in the sequence, their abilities just resolve in their turn
