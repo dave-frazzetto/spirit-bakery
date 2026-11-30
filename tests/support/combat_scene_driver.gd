@@ -18,13 +18,17 @@ static func request(deck: Array[CardData], foes: Array[EnemyData], health: int =
 	return req
 
 
-## Payload that plays instantly and stays on the scene after the fight.
-static func payload(req: CombatRequest, instant: bool = true, auto_return: bool = false) -> Dictionary:
-	return {
+## Payload that plays instantly and stays on the scene after the fight. Pass [param settings] to fight with
+## fixed rules instead of the designer's live `combat_settings.tres`.
+static func payload(req: CombatRequest, instant: bool = true, auto_return: bool = false, settings: CombatSettings = null) -> Dictionary:
+	var out: Dictionary = {
 		SceneRouter.KEY_COMBAT_REQUEST: req,
 		CombatScene.KEY_INSTANT: instant,
 		CombatScene.KEY_AUTO_RETURN: auto_return,
 	}
+	if settings != null:
+		out[CombatScene.KEY_SETTINGS] = settings
+	return out
 
 
 ## Plays one player turn through the scene: extend the chain with the cheapest card that fits, sacrifice a

@@ -13,8 +13,8 @@ func _ladder_deck() -> Array[CardData]:
 	return out
 
 
-func _start(req: CombatRequest, instant: bool = true) -> CombatScene:
-	var scene: CombatScene = await route(&"combat", D.payload(req, instant)) as CombatScene
+func _start(req: CombatRequest, instant: bool = true, settings: CombatSettings = null) -> CombatScene:
+	var scene: CombatScene = await route(&"combat", D.payload(req, instant, false, settings)) as CombatScene
 	assert_not_null(scene, "combat scene is current")
 	await scene.wait_until_idle()
 	return scene
@@ -28,10 +28,12 @@ func test_no_payload_builds_the_default_fight() -> void:
 	var scene: CombatScene = await route(&"combat") as CombatScene
 	await scene.wait_until_idle()
 	var engine: CombatEngine = scene.get_engine()
-	assert_eq(engine.enemies.size(), 3, "abyss trio")
-	assert_eq(engine.hand.size(), 5)
-	assert_eq(scene.get_hand_views().size(), 5, "five hand card views")
-	assert_eq(engine.draw_pile.size() + engine.hand.size(), 14, "starter deck")
+	var starter: Array[CardData] = (load(GameState.NEW_GAME_CONFIG_PATH) as NewGameConfig).starting_deck
+	assert_eq(engine.encounter, scene.default_encounter, "the default encounter")
+	assert_eq(engine.enemies.size(), scene.default_encounter.enemies.size())
+	assert_eq(engine.hand.size(), mini(engine.settings.hand_size, starter.size()), "a full opening hand")
+	assert_eq(scene.get_hand_views().size(), engine.hand.size(), "one view per hand card")
+	assert_eq(engine.draw_pile.size() + engine.hand.size(), starter.size(), "the starter deck")
 	assert_not_null(scene.get_combatant_view(engine.enemies[0]))
 	_assert_in_sync(scene)
 
@@ -183,27 +185,31 @@ func test_drag_over_sequence_previews_extend_break_and_unaffordable() -> void:
 	_assert_in_sync(scene)
 
 
-## Expectations follow data/combat/combat_settings.tres (same colour switched off there).
 func test_sequence_column_names_combinations_and_break_hint() -> void:
+	var rules := CombatSettings.new()
+	rules.allow_ascending = true
+	rules.allow_same_cost = true
+	rules.allow_same_kind = true
+	rules.allow_descending = false
 	var one_a: CardData = K.card(1, [K.dmg(1)], 3, Targeting.Rule.OPPONENT_FRONT, "OneA", CardData.Kind.DEFENSE)
 	var two: CardData = K.card(2, [K.dmg(1)], 3, Targeting.Rule.OPPONENT_FRONT, "Two", CardData.Kind.UTILITY)
 	var low: CardData = K.card(0, [K.dmg(1)], 3, Targeting.Rule.OPPONENT_FRONT, "Low", CardData.Kind.ATTACK)
 	var fuel_a: CardData = K.card(0, [K.dmg(1)], 3)
 	var fuel_b: CardData = K.card(0, [K.dmg(1)], 3)
 	var req: CombatRequest = D.request([one_a, two, low, fuel_a, fuel_b], [K.enemy(99)], 40, 4)
-	var scene: CombatScene = await _start(req)
+	var scene: CombatScene = await _start(req, true, rules)
 	var engine: CombatEngine = scene.get_engine()
 	var column: SequenceColumn = scene.get_sequence_column()
 	assert_eq(column.get_combination_text(), "Any card starts a sequence")
 	scene.sacrifice_hand_card(engine.hand.find(fuel_a))
 	scene.play_hand_card(engine.hand.find(one_a))
-	assert_eq(column.get_combination_text(), "Next: cost 1, 2")
+	assert_eq(column.get_combination_text(), "Next: cost 1, 2 or Defense")
 	scene.begin_drag(engine.hand.find(two))
 	scene.drag_to(scene.get_zone_center(CombatScene.ZONE_SEQUENCE))
 	assert_string_contains(scene.get_zone_hint(CombatScene.ZONE_SEQUENCE), "EXTENDS: Ascending")
 	scene.drop_at(Vector2(900, 400))
 	scene.play_hand_card(engine.hand.find(two))
-	assert_eq(column.get_combination_text(), "Next: cost 2, 3")
+	assert_eq(column.get_combination_text(), "Next: cost 2, 3 or Utility")
 	var seq_point: Vector2 = scene.get_zone_center(CombatScene.ZONE_SEQUENCE)
 	scene.begin_drag(engine.hand.find(low))
 	scene.drag_to(seq_point)
@@ -214,7 +220,7 @@ func test_sequence_column_names_combinations_and_break_hint() -> void:
 	await scene.wait_until_idle()
 	assert_eq(engine.sequence.entries.size(), 1, "the break restarted the sequence")
 	assert_eq(column.get_entry_count(), 1)
-	assert_eq(column.get_combination_text(), "Next: cost 0, 1")
+	assert_eq(column.get_combination_text(), "Next: cost 0, 1 or Attack")
 	_assert_in_sync(scene)
 
 
