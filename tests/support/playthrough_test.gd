@@ -103,6 +103,8 @@ func fight_node(map: Node, id: StringName, take_reward: bool = true) -> Node:
 	assert_true(map.call(&"choose_node", id), "node %s can be entered" % id)
 	var result: CombatResult = await play_fight()
 	assert_not_null(result)
+	if result != null and not result.won:
+		push_warning("fight %s lost: balance or starter deck changed, pick another WINNING_SEED (%d)" % [id, WINNING_SEED])
 	if result == null or not result.won:
 		return null
 	var next: Node = await wait_for_scene(&"dungeon_map")

@@ -31,7 +31,7 @@ docs/              adr/, prd/
 
 Game loop: main menu > intro > bakery > door > dungeon map > (combat / cauldron / campfire / altar nodes) > final combat >
 summary > bakery (drops in `GameState`, deck unchanged) > craft at the table. A lost fight plays `obi_defeat` and goes
-home with nothing. Combat balance is deliberately easy for now (balance pass deferred).
+home; drops of fights already won are kept, the lost fight drops nothing. Combat balance is deliberately easy for now (balance pass deferred).
 
 ## Rules
 
