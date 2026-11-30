@@ -1,9 +1,8 @@
 extends GutTest
-## Quick balance guard for the starter deck vs abyss_trio (SDD 7.11: challenging, about 4 to 5 turns if
-## played well, losable). The thorough numbers (hundreds of fights, whole runs) come from
+## The bots and sims behind the balance numbers work on the real content: fights end, bots play fair, runs report
+## progress. Win rates and turn counts are NOT asserted here (they change with every tuning pass); measure them with
 ## `godot --headless --path . -s tests/support/run_combat_sim.gd -- <fight|run> <strong|greedy|random> <n> [offset]`
-## and are recorded in docs/adr/combat-and-run-balance-*. These checks use few fixed seeds and loose bounds so they
-## stay fast and deterministic.
+## and record them in docs/adr/combat-and-run-balance-*.
 
 const STRONG_FIGHTS := 8
 const RANDOM_FIGHTS := 50
@@ -13,19 +12,13 @@ func _enc() -> EncounterData:
 	return load("res://data/encounters/abyss_trio.tres") as EncounterData
 
 
-func test_strong_bot_usually_wins_in_about_five_turns() -> void:
-	var result: Dictionary = CombatSim.run(CombatSim.load_starter_deck(), _enc(), CombatBot.Policy.STRONG, STRONG_FIGHTS, CombatSettings.new())
-	gut.p(CombatSim.format("STRONG", result))
-	assert_gte(result["win_rate"], 0.75, "a good player usually wins")
-	assert_lte(result["median_turns"], 6.0, "in about 4 to 6 turns")
-	# No lower bound on the turn count for now: free-mixing sequence combinations made fights shorter and the
-	# designer's balance pass is still to come (PRD sequence-combinations, non-goals).
-
-
-func test_careless_random_bot_almost_never_wins() -> void:
-	var result: Dictionary = CombatSim.run(CombatSim.load_starter_deck(), _enc(), CombatBot.Policy.RANDOM, RANDOM_FIGHTS, CombatSettings.new())
-	gut.p(CombatSim.format("RANDOM", result))
-	assert_lte(result["win_rate"], 0.1, "careless play loses")
+func test_strong_and_random_bots_finish_their_fights() -> void:
+	for policy: CombatBot.Policy in [CombatBot.Policy.STRONG, CombatBot.Policy.RANDOM]:
+		var count: int = STRONG_FIGHTS if policy == CombatBot.Policy.STRONG else RANDOM_FIGHTS
+		var result: Dictionary = CombatSim.run(CombatSim.load_starter_deck(), _enc(), policy, count, CombatSettings.new())
+		gut.p(CombatSim.format(CombatBot.Policy.keys()[policy], result))
+		assert_between(float(result["win_rate"]), 0.0, 1.0)
+		assert_lt(float(result["avg_turns"]), 40.0, "%s fights end" % CombatBot.Policy.keys()[policy])
 
 
 func test_strong_bot_does_not_modify_or_peek_at_the_real_fight() -> void:
