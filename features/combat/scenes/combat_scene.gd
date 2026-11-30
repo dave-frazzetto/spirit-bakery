@@ -59,6 +59,7 @@ const SPEED_CHOICES: Array[float] = [1.0, 2.0, 4.0, 0.0]
 @onready var _sequence_column: SequenceColumn = %SequenceColumn
 @onready var _sacrifice_zone: CombatDropZone = %SacrificeZone
 @onready var _drag: DragController = %DragController
+@onready var _sfx: CombatSfx = %CombatSfx
 @onready var _drag_layer: Control = %DragLayer
 @onready var _mana_label: Label = %ManaLabel
 @onready var _turn_label: Label = %TurnLabel
@@ -231,6 +232,10 @@ func get_hand_views() -> Array[HandCard]:
 
 func get_sequence_column() -> SequenceColumn:
 	return _sequence_column
+
+
+func get_sfx() -> CombatSfx:
+	return _sfx
 
 
 func get_pile_viewer() -> PileViewer:
@@ -454,6 +459,8 @@ func _play_event(event: CombatEvent) -> void:
 			await _wait(0.3)
 		CombatEvent.Type.ACTIVATION:
 			_sequence_column.highlight(event.entry)
+			if not instant:
+				_sfx.play_activation(event)
 			var source_view: CombatantView = _views.get(event.source)
 			if source_view != null:
 				source_view.play_lunge(1.0 if event.source.is_witch else -1.0, _beat())

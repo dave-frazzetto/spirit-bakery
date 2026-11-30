@@ -100,7 +100,7 @@ func test_enemy_numbers_match_the_balance_adr() -> void:
 	assert_eq([husk.max_health, imp.max_health, moth.max_health], [18, 15, 9])
 	assert_eq(_action_amounts(husk), [5, 5], "Harden block, Slam damage")
 	assert_eq(_action_amounts(imp), [4, 7], "Scratch, Frenzy damage")
-	assert_eq(_action_amounts(moth), [2, 0], "Mend block, Rally has no number")
+	assert_eq(_action_amounts(moth), [4, 0], "Mend 4, Rally has no number")
 	# Roles: Husk is the tank, Moth the frailest supporter, Imp the hard hitter.
 	assert_gt(husk.max_health, imp.max_health)
 	assert_gt(imp.max_health, moth.max_health)

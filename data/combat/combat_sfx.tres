@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="CombatSfxSet" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://features/combat/scenes/juice/combat_sfx_set.gd" id="1"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/combat_attack.wav" id="2"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/combat_block.wav" id="3"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/combat_utility.wav" id="4"]
+
+[resource]
+script = ExtResource("1")
+attack = ExtResource("2")
+block = ExtResource("3")
+utility = ExtResource("4")

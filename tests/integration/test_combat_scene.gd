@@ -183,6 +183,7 @@ func test_drag_over_sequence_previews_extend_break_and_unaffordable() -> void:
 	_assert_in_sync(scene)
 
 
+## Expectations follow data/combat/combat_settings.tres (same colour switched off there).
 func test_sequence_column_names_combinations_and_break_hint() -> void:
 	var one_a: CardData = K.card(1, [K.dmg(1)], 3, Targeting.Rule.OPPONENT_FRONT, "OneA", CardData.Kind.DEFENSE)
 	var two: CardData = K.card(2, [K.dmg(1)], 3, Targeting.Rule.OPPONENT_FRONT, "Two", CardData.Kind.UTILITY)
@@ -196,13 +197,13 @@ func test_sequence_column_names_combinations_and_break_hint() -> void:
 	assert_eq(column.get_combination_text(), "Any card starts a sequence")
 	scene.sacrifice_hand_card(engine.hand.find(fuel_a))
 	scene.play_hand_card(engine.hand.find(one_a))
-	assert_eq(column.get_combination_text(), "Next: cost 1, 2 or Defense")
+	assert_eq(column.get_combination_text(), "Next: cost 1, 2")
 	scene.begin_drag(engine.hand.find(two))
 	scene.drag_to(scene.get_zone_center(CombatScene.ZONE_SEQUENCE))
 	assert_string_contains(scene.get_zone_hint(CombatScene.ZONE_SEQUENCE), "EXTENDS: Ascending")
 	scene.drop_at(Vector2(900, 400))
 	scene.play_hand_card(engine.hand.find(two))
-	assert_eq(column.get_combination_text(), "Next: cost 2, 3 or Utility")
+	assert_eq(column.get_combination_text(), "Next: cost 2, 3")
 	var seq_point: Vector2 = scene.get_zone_center(CombatScene.ZONE_SEQUENCE)
 	scene.begin_drag(engine.hand.find(low))
 	scene.drag_to(seq_point)
@@ -213,7 +214,7 @@ func test_sequence_column_names_combinations_and_break_hint() -> void:
 	await scene.wait_until_idle()
 	assert_eq(engine.sequence.entries.size(), 1, "the break restarted the sequence")
 	assert_eq(column.get_entry_count(), 1)
-	assert_eq(column.get_combination_text(), "Next: cost 0, 1 or Attack")
+	assert_eq(column.get_combination_text(), "Next: cost 0, 1")
 	_assert_in_sync(scene)
 
 

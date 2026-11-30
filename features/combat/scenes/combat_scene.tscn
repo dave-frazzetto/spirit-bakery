@@ -1,4 +1,4 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://features/combat/scenes/combat_scene.gd" id="1"]
 [ext_resource type="PackedScene" path="res://features/combat/scenes/combatant_view.tscn" id="2"]
@@ -7,6 +7,8 @@
 [ext_resource type="PackedScene" path="res://features/combat/scenes/pile_viewer.tscn" id="5"]
 [ext_resource type="Script" path="res://features/combat/scenes/drag_controller.gd" id="6"]
 [ext_resource type="Resource" path="res://data/encounters/abyss_trio.tres" id="7"]
+[ext_resource type="Script" path="res://features/combat/scenes/juice/combat_sfx.gd" id="8"]
+[ext_resource type="Resource" path="res://data/combat/combat_sfx.tres" id="9"]
 
 [node name="CombatScene" type="Control"]
 layout_mode = 3
@@ -195,6 +197,11 @@ text = "TURN OVER
 No playable cards"
 horizontal_alignment = 1
 vertical_alignment = 1
+
+[node name="CombatSfx" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("8")
+sounds = ExtResource("9")
 
 [node name="DragController" type="Node" parent="."]
 unique_name_in_owner = true
