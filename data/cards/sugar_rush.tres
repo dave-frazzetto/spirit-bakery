@@ -1,21 +1,20 @@
-[gd_resource type="Resource" script_class="CardData" load_steps=5 format=3]
+[gd_resource type="Resource" script_class="CardData" format=3 uid="uid://dnuugxmqwamvc"]
 
-[ext_resource type="Script" path="res://core/data_types/card_data.gd" id="1"]
-[ext_resource type="Script" path="res://core/data_types/card_effect.gd" id="2"]
-[ext_resource type="Script" path="res://features/combat/effects/damage_effect.gd" id="3"]
+[ext_resource type="Script" uid="uid://1bxgs700imir" path="res://core/data_types/card_data.gd" id="1"]
+[ext_resource type="Script" uid="uid://bw6oohpl6s4ck" path="res://core/data_types/card_effect.gd" id="2"]
+[ext_resource type="Script" uid="uid://b4hvu6grv0is4" path="res://features/combat/effects/damage_effect.gd" id="3"]
 
 [sub_resource type="Resource" id="Resource_1"]
 script = ExtResource("3")
 amount = 4
 sugar_spend = 1
-sugar_amount = 1
 bonus_per_sugar = 6
 
 [resource]
 script = ExtResource("1")
+display_name = "Sugar Rush"
+description = "Burn the sugar."
 placeholder_color = Color(0.95, 0.85, 0.5, 1)
 cost = 3
 sacrifice_value = 2
-display_name = "Sugar Rush"
-description = "Burn the sugar."
 effects = Array[ExtResource("2")]([SubResource("Resource_1")])

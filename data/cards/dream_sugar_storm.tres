@@ -1,9 +1,9 @@
-[gd_resource type="Resource" script_class="CardData" load_steps=7 format=3]
+[gd_resource type="Resource" script_class="CardData" format=3 uid="uid://bp362h5d8aknf"]
 
-[ext_resource type="Script" path="res://core/data_types/card_data.gd" id="1"]
-[ext_resource type="Script" path="res://core/data_types/card_effect.gd" id="2"]
-[ext_resource type="Script" path="res://features/combat/effects/gain_sugar_effect.gd" id="3"]
-[ext_resource type="Script" path="res://features/combat/effects/damage_effect.gd" id="4"]
+[ext_resource type="Script" uid="uid://1bxgs700imir" path="res://core/data_types/card_data.gd" id="1"]
+[ext_resource type="Script" uid="uid://bw6oohpl6s4ck" path="res://core/data_types/card_effect.gd" id="2"]
+[ext_resource type="Script" uid="uid://ctox1td44vu7e" path="res://features/combat/effects/gain_sugar_effect.gd" id="3"]
+[ext_resource type="Script" uid="uid://b4hvu6grv0is4" path="res://features/combat/effects/damage_effect.gd" id="4"]
 
 [sub_resource type="Resource" id="Resource_1"]
 script = ExtResource("3")
@@ -13,15 +13,15 @@ target = 1
 [sub_resource type="Resource" id="Resource_2"]
 script = ExtResource("4")
 amount = 4
-target = 5
 sugar_spend = 2
 bonus_per_sugar = 4
+target = 5
 
 [resource]
 script = ExtResource("1")
+display_name = "Dream Sugar Storm"
 placeholder_color = Color(0.95, 0.85, 0.5, 1)
 rarity = 2
 cost = 4
 sacrifice_value = 3
-display_name = "Dream Sugar Storm"
 effects = Array[ExtResource("2")]([SubResource("Resource_1"), SubResource("Resource_2")])
