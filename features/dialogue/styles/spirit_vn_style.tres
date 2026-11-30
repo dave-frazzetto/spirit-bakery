@@ -1,0 +1,64 @@
+[gd_resource type="Resource" script_class="DialogicStyle" load_steps=20 format=3]
+
+[ext_resource type="Script" path="res://addons/dialogic/Resources/dialogic_style.gd" id="1"]
+[ext_resource type="Script" path="res://addons/dialogic/Resources/dialogic_style_layer.gd" id="2"]
+[ext_resource type="PackedScene" path="res://addons/dialogic/Modules/DefaultLayoutParts/Layer_FullBackground/full_background_layer.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://addons/dialogic/Modules/DefaultLayoutParts/Layer_VN_Portraits/vn_portrait_layer.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://addons/dialogic/Modules/DefaultLayoutParts/Layer_VN_Textbox/vn_textbox_layer.tscn" id="5"]
+[ext_resource type="PackedScene" path="res://addons/dialogic/Modules/DefaultLayoutParts/Layer_Input/full_advance_input_layer.tscn" id="6"]
+[ext_resource type="PackedScene" path="res://addons/dialogic/Modules/DefaultLayoutParts/Layer_VN_Choices/vn_choice_layer.tscn" id="7"]
+
+[sub_resource type="Resource" id="base"]
+script = ExtResource("2")
+overrides = {}
+
+[sub_resource type="Resource" id="background"]
+script = ExtResource("2")
+scene = ExtResource("3")
+overrides = {}
+
+[sub_resource type="Resource" id="portraits"]
+script = ExtResource("2")
+scene = ExtResource("4")
+overrides = {
+"portrait_size_mode": "0"
+}
+
+[sub_resource type="Resource" id="input"]
+script = ExtResource("2")
+scene = ExtResource("6")
+overrides = {}
+
+[sub_resource type="Resource" id="textbox"]
+script = ExtResource("2")
+scene = ExtResource("5")
+overrides = {
+"box_color_custom": "Color(0.16, 0.1, 0.08, 0.93)",
+"box_color_use_global": "false",
+"box_margin_bottom": "24",
+"box_size": "Vector2(1400, 200)",
+"name_label_custom_font_size": "30",
+"name_label_use_global_font_size": "false",
+"text_size": "32",
+"text_use_global_size": "false"
+}
+
+[sub_resource type="Resource" id="choices"]
+script = ExtResource("2")
+scene = ExtResource("7")
+overrides = {}
+
+[resource]
+script = ExtResource("1")
+name = "Spirit Bakery Visual Novel"
+layer_list = Array[String](["10", "11", "12", "13", "15"])
+layer_info = {
+"": SubResource("base"),
+"10": SubResource("background"),
+"11": SubResource("portraits"),
+"12": SubResource("input"),
+"13": SubResource("textbox"),
+"15": SubResource("choices")
+}
+base_overrides = {}
+layers = Array[ExtResource("2")]([])

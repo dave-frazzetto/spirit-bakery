@@ -15,12 +15,22 @@ extends Node
 signal timeline_started(timeline: StringName)
 signal timeline_finished(timeline: StringName)
 
+## Frames play() waits for a timeline it is replacing to end before starting anyway.
+const MAX_END_WAIT_FRAMES := 60
 const TIMELINE_DIR := "res://features/dialogue/timelines/"
+## Dialogic style (visual-novel layout): wide text bar at the bottom, portraits at the sides.
+const STYLE_PATH := "res://features/dialogue/styles/spirit_vn_style.tres"
 
 ## When true, play() finishes immediately without showing anything (automated tests).
 var skip_all: bool = false
 
 var _current: StringName = &""
+
+
+func _ready() -> void:
+	# Make our style Dialogic's default one without editing project.godot. Dialogic
+	# switches back to the default style between lines, so it must BE the default.
+	ProjectSettings.set_setting("dialogic/layout/default_style", STYLE_PATH)
 
 
 func is_playing() -> bool:
@@ -41,8 +51,16 @@ func has_timeline(timeline: StringName) -> bool:
 ## [code]is_instance_valid(self)[/code] / [code]is_inside_tree()[/code] after the await.
 func play(timeline: StringName) -> void:
 	if is_playing():
-		push_warning("DialogueManager: '%s' requested while '%s' is playing; ending the current one" % [timeline, _current])
+		# In skip_all mode a "playing" timeline lasts one frame, so overlap is expected.
+		if not skip_all:
+			push_warning("DialogueManager: '%s' requested while '%s' is playing; ending the current one" % [timeline, _current])
 		skip()
+		# Dialogic ends a timeline asynchronously; starting before that completes
+		# would let the old timeline's end signal cut the new one short.
+		var waited: int = 0
+		while is_playing() and waited < MAX_END_WAIT_FRAMES:
+			await get_tree().process_frame
+			waited += 1
 	_current = timeline
 	timeline_started.emit(timeline)
 	EventBus.dialogue_started.emit(timeline)

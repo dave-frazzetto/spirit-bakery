@@ -1,6 +1,10 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://features/bakery/bakery.gd" id="1"]
+[ext_resource type="Script" path="res://core/ui/art_view.gd" id="2"]
+[ext_resource type="PackedScene" path="res://features/bakery/kitchen_spot.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://features/bakery/recipe_panel.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://features/bakery/inventory_panel.tscn" id="5"]
 
 [node name="Bakery" type="Control"]
 layout_mode = 3
@@ -11,7 +15,7 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1")
 
-[node name="Background" type="ColorRect" parent="."]
+[node name="Kitchen" type="Control" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -19,49 +23,408 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-color = Color(0.35, 0.22, 0.12, 1)
 
-[node name="Center" type="CenterContainer" parent="."]
+[node name="Wall" type="Control" parent="Kitchen"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 1920.0
+offset_bottom = 740.0
+mouse_filter = 2
+script = ExtResource("2")
+color = Color(0.93, 0.82, 0.62, 1)
+font_size = 22
+border_width = 0.0
+
+[node name="WallStripe" type="Control" parent="Kitchen"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 560.0
+offset_right = 1920.0
+offset_bottom = 584.0
+mouse_filter = 2
+script = ExtResource("2")
+color = Color(0.8, 0.62, 0.4, 1)
+font_size = 22
+border_width = 0.0
+
+[node name="Floor" type="Control" parent="Kitchen"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 740.0
+offset_right = 1920.0
+offset_bottom = 1080.0
+mouse_filter = 2
+script = ExtResource("2")
+color = Color(0.42, 0.28, 0.18, 1)
+font_size = 22
+border_width = 0.0
+
+[node name="Window" type="Control" parent="Kitchen"]
+layout_mode = 0
+offset_left = 70.0
+offset_top = 90.0
+offset_right = 400.0
+offset_bottom = 350.0
+mouse_filter = 2
+script = ExtResource("2")
+color = Color(0.62, 0.82, 0.95, 1)
+
+[node name="WindowCross" type="Control" parent="Kitchen"]
+layout_mode = 0
+offset_left = 70.0
+offset_top = 213.0
+offset_right = 400.0
+offset_bottom = 225.0
+mouse_filter = 2
+script = ExtResource("2")
+color = Color(0.95, 0.95, 0.95, 1)
+font_size = 22
+border_width = 0.0
+
+[node name="Moon" type="Control" parent="Kitchen"]
+layout_mode = 0
+offset_left = 270.0
+offset_top = 130.0
+offset_right = 340.0
+offset_bottom = 200.0
+mouse_filter = 2
+script = ExtResource("2")
+color = Color(1.0, 0.97, 0.75, 1)
+font_size = 22
+border_width = 0.0
+
+[node name="ShelfTop" type="Control" parent="Kitchen"]
+layout_mode = 0
+offset_left = 520.0
+offset_top = 196.0
+offset_right = 1340.0
+offset_bottom = 218.0
+mouse_filter = 2
+script = ExtResource("2")
+color = Color(0.5, 0.32, 0.16, 1)
+font_size = 22
+border_width = 0.0
+
+[node name="ShelfLow" type="Control" parent="Kitchen"]
+layout_mode = 0
+offset_left = 520.0
+offset_top = 356.0
+offset_right = 1340.0
+offset_bottom = 378.0
+mouse_filter = 2
+script = ExtResource("2")
+color = Color(0.5, 0.32, 0.16, 1)
+font_size = 22
+border_width = 0.0
+
+[node name="Jar0" type="Control" parent="Kitchen"]
+layout_mode = 0
+offset_left = 560.0
+offset_top = 126.0
+offset_right = 640.0
+offset_bottom = 196.0
+mouse_filter = 2
+script = ExtResource("2")
+color = Color(0.75, 0.2, 0.3, 1)
+label_text = "Jam"
+font_size = 18
+label_color = Color(0.25, 0.15, 0.08, 1)
+
+[node name="Jar1" type="Control" parent="Kitchen"]
+layout_mode = 0
+offset_left = 690.0
+offset_top = 126.0
+offset_right = 770.0
+offset_bottom = 196.0
+mouse_filter = 2
+script = ExtResource("2")
+color = Color(0.45, 0.6, 0.35, 1)
+label_text = "Tea"
+font_size = 18
+label_color = Color(0.25, 0.15, 0.08, 1)
+
+[node name="Jar2" type="Control" parent="Kitchen"]
+layout_mode = 0
+offset_left = 820.0
+offset_top = 126.0
+offset_right = 900.0
+offset_bottom = 196.0
+mouse_filter = 2
+script = ExtResource("2")
+color = Color(0.9, 0.9, 0.9, 1)
+label_text = "Salt"
+font_size = 18
+label_color = Color(0.25, 0.15, 0.08, 1)
+
+[node name="Jar3" type="Control" parent="Kitchen"]
+layout_mode = 0
+offset_left = 950.0
+offset_top = 126.0
+offset_right = 1030.0
+offset_bottom = 196.0
+mouse_filter = 2
+script = ExtResource("2")
+color = Color(0.95, 0.75, 0.2, 1)
+label_text = "Honey"
+font_size = 18
+label_color = Color(0.25, 0.15, 0.08, 1)
+
+[node name="Jar4" type="Control" parent="Kitchen"]
+layout_mode = 0
+offset_left = 1080.0
+offset_top = 126.0
+offset_right = 1160.0
+offset_bottom = 196.0
+mouse_filter = 2
+script = ExtResource("2")
+color = Color(0.8, 0.4, 0.15, 1)
+label_text = "Spice"
+font_size = 18
+label_color = Color(0.25, 0.15, 0.08, 1)
+
+[node name="Jar5" type="Control" parent="Kitchen"]
+layout_mode = 0
+offset_left = 1210.0
+offset_top = 126.0
+offset_right = 1290.0
+offset_bottom = 196.0
+mouse_filter = 2
+script = ExtResource("2")
+color = Color(0.4, 0.22, 0.15, 1)
+label_text = "Cocoa"
+font_size = 18
+label_color = Color(0.25, 0.15, 0.08, 1)
+
+[node name="Dish0" type="Control" parent="Kitchen"]
+layout_mode = 0
+offset_left = 580.0
+offset_top = 296.0
+offset_right = 710.0
+offset_bottom = 356.0
+mouse_filter = 2
+script = ExtResource("2")
+color = Color(0.9, 0.9, 0.95, 1)
+label_text = "Plates"
+font_size = 18
+label_color = Color(0.25, 0.15, 0.08, 1)
+
+[node name="Dish1" type="Control" parent="Kitchen"]
+layout_mode = 0
+offset_left = 770.0
+offset_top = 296.0
+offset_right = 900.0
+offset_bottom = 356.0
+mouse_filter = 2
+script = ExtResource("2")
+color = Color(0.7, 0.8, 0.9, 1)
+label_text = "Bowls"
+font_size = 18
+label_color = Color(0.25, 0.15, 0.08, 1)
+
+[node name="Dish2" type="Control" parent="Kitchen"]
+layout_mode = 0
+offset_left = 960.0
+offset_top = 296.0
+offset_right = 1090.0
+offset_bottom = 356.0
+mouse_filter = 2
+script = ExtResource("2")
+color = Color(0.95, 0.85, 0.8, 1)
+label_text = "Cups"
+font_size = 18
+label_color = Color(0.25, 0.15, 0.08, 1)
+
+[node name="Dish3" type="Control" parent="Kitchen"]
+layout_mode = 0
+offset_left = 1150.0
+offset_top = 296.0
+offset_right = 1280.0
+offset_bottom = 356.0
+mouse_filter = 2
+script = ExtResource("2")
+color = Color(0.7, 0.7, 0.72, 1)
+label_text = "Tins"
+font_size = 18
+label_color = Color(0.25, 0.15, 0.08, 1)
+
+[node name="PotRail" type="Control" parent="Kitchen"]
+layout_mode = 0
+offset_left = 1400.0
+offset_top = 150.0
+offset_right = 1820.0
+offset_bottom = 164.0
+mouse_filter = 2
+script = ExtResource("2")
+color = Color(0.3, 0.3, 0.32, 1)
+font_size = 22
+border_width = 0.0
+
+[node name="Hanging0" type="Control" parent="Kitchen"]
+layout_mode = 0
+offset_left = 1430.0
+offset_top = 164.0
+offset_right = 1520.0
+offset_bottom = 284.0
+mouse_filter = 2
+script = ExtResource("2")
+color = Color(0.55, 0.55, 0.6, 1)
+label_text = "Ladle"
+font_size = 18
+
+[node name="Hanging1" type="Control" parent="Kitchen"]
+layout_mode = 0
+offset_left = 1560.0
+offset_top = 164.0
+offset_right = 1650.0
+offset_bottom = 284.0
+mouse_filter = 2
+script = ExtResource("2")
+color = Color(0.55, 0.55, 0.6, 1)
+label_text = "Pan"
+font_size = 18
+
+[node name="Hanging2" type="Control" parent="Kitchen"]
+layout_mode = 0
+offset_left = 1690.0
+offset_top = 164.0
+offset_right = 1780.0
+offset_bottom = 284.0
+mouse_filter = 2
+script = ExtResource("2")
+color = Color(0.55, 0.55, 0.6, 1)
+label_text = "Whisk"
+font_size = 18
+
+[node name="Oven" type="Control" parent="Kitchen"]
+layout_mode = 0
+offset_left = 50.0
+offset_top = 430.0
+offset_right = 450.0
+offset_bottom = 790.0
+mouse_filter = 2
+script = ExtResource("2")
+color = Color(0.28, 0.28, 0.3, 1)
+font_size = 22
+border_width = 5.0
+
+[node name="OvenLabel" type="Control" parent="Kitchen"]
+layout_mode = 0
+offset_left = 50.0
+offset_top = 440.0
+offset_right = 450.0
+offset_bottom = 480.0
+mouse_filter = 2
+script = ExtResource("2")
+color = Color(0.28, 0.28, 0.3, 1)
+label_text = "Oven"
+font_size = 30
+label_color = Color(0.85, 0.85, 0.85, 1)
+border_width = 0.0
+
+[node name="OvenGlass" type="Control" parent="Kitchen"]
+layout_mode = 0
+offset_left = 100.0
+offset_top = 500.0
+offset_right = 400.0
+offset_bottom = 700.0
+mouse_filter = 2
+script = ExtResource("2")
+color = Color(0.95, 0.5, 0.15, 1)
+font_size = 22
+border_width = 6.0
+
+[node name="Counter" type="Control" parent="Kitchen"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 770.0
+offset_right = 1920.0
+offset_bottom = 820.0
+mouse_filter = 2
+script = ExtResource("2")
+color = Color(0.35, 0.22, 0.12, 1)
+font_size = 22
+border_width = 0.0
+
+[node name="Rug" type="Control" parent="Kitchen"]
+layout_mode = 0
+offset_left = 760.0
+offset_top = 900.0
+offset_right = 1280.0
+offset_bottom = 1020.0
+mouse_filter = 2
+script = ExtResource("2")
+color = Color(0.55, 0.25, 0.3, 1)
+font_size = 22
+border_width = 0.0
+
+[node name="InventoryButton" parent="." instance=ExtResource("3")]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 500.0
+offset_top = 420.0
+offset_right = 780.0
+offset_bottom = 780.0
+spot_label = "Pantry\n(Inventory)"
+art_color = Color(0.6, 0.4, 0.22, 1)
+
+[node name="TableButton" parent="." instance=ExtResource("3")]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 830.0
+offset_top = 560.0
+offset_right = 1470.0
+offset_bottom = 790.0
+spot_label = "Working table\n(Recipes)"
+art_color = Color(0.78, 0.58, 0.36, 1)
+
+[node name="DoorButton" parent="." instance=ExtResource("3")]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 1560.0
+offset_top = 330.0
+offset_right = 1860.0
+offset_bottom = 800.0
+spot_label = "Door to\nthe Abyss"
+art_color = Color(0.25, 0.15, 0.4, 1)
+
+[node name="Title" type="Label" parent="."]
+layout_mode = 0
+offset_left = 40.0
+offset_top = 20.0
+offset_right = 700.0
+offset_bottom = 70.0
+theme_override_colors/font_color = Color(0.25, 0.15, 0.08, 1)
+theme_override_font_sizes/font_size = 36
+text = "Spirit Bakery - Kitchen"
+
+[node name="Hint" type="Label" parent="."]
+layout_mode = 0
+offset_left = 360.0
+offset_top = 960.0
+offset_right = 1560.0
+offset_bottom = 1010.0
+theme_override_colors/font_color = Color(1, 0.95, 0.85, 1)
+theme_override_font_sizes/font_size = 26
+text = "Table: bake   Pantry: check your stock   Door: enter the Abyss"
+horizontal_alignment = 1
+
+[node name="RecipePanel" parent="." instance=ExtResource("4")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+
+[node name="InventoryPanel" parent="." instance=ExtResource("5")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+
+[node name="InputBlocker" type="Control" parent="."]
+unique_name_in_owner = true
+visible = false
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-
-[node name="VBox" type="VBoxContainer" parent="Center"]
-layout_mode = 2
-theme_override_constants/separation = 16
-
-[node name="Title" type="Label" parent="Center/VBox"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 56
-text = "Bakery Kitchen (placeholder)"
-horizontal_alignment = 1
-
-[node name="Info" type="Label" parent="Center/VBox"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_font_sizes/font_size = 24
-horizontal_alignment = 1
-
-[node name="TableButton" type="Button" parent="Center/VBox"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(420, 64)
-layout_mode = 2
-theme_override_font_sizes/font_size = 28
-text = "Working table"
-
-[node name="InventoryButton" type="Button" parent="Center/VBox"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(420, 64)
-layout_mode = 2
-theme_override_font_sizes/font_size = 28
-text = "Inventory"
-
-[node name="DoorButton" type="Button" parent="Center/VBox"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(420, 64)
-layout_mode = 2
-theme_override_font_sizes/font_size = 28
-text = "Door to the Abyss"
