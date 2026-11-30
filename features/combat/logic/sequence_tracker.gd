@@ -3,7 +3,8 @@ extends RefCounted
 ## The ordered sequence of entries (SDD 7.3, 7.4, 11.1). Pure list logic.
 ##
 ## - A PLAYER card extends when it LINKS to the previous player entry by at least one allowed combination
-##   (PRD sequence-combinations): cost a step up, cost a step down, same cost or same colour (card kind).
+##   (PRD sequence-combinations): cost a step up, same cost or same colour (card kind); a step down is a
+##   fourth combination that [CombatSettings] leaves switched off.
 ##   Each card is judged only against the one before it, so combinations mix freely along a sequence.
 ##   Enemy entries have no cost or colour and are ignored.
 ## - A card that does not fit BREAKS the sequence: every entry (enemy ones too) is cleared and the card

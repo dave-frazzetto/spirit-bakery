@@ -169,12 +169,11 @@ func test_drag_over_sequence_previews_extend_break_and_unaffordable() -> void:
 	by_cost.clear()
 	for i: int in engine.hand.size():
 		by_cost[engine.hand[i].cost] = i
-	# Cost 1 after cost 2 continues a descending sequence.
+	# Cost 1 after cost 2 in another colour: descending is off, so it breaks.
 	scene.begin_drag(by_cost[1])
 	scene.drag_to(seq_point)
 	hint = scene.get_zone_hint(CombatScene.ZONE_SEQUENCE)
-	assert_string_contains(hint, "EXTENDS")
-	assert_string_contains(hint, "Descending")
+	assert_string_contains(hint, "BREAKS")
 	scene.drop_at(Vector2(900, 400))
 	assert_eq(engine.sequence.entries.size(), 1, "dropping outside the zones cancels")
 	assert_eq(engine.hand.size(), 1)
@@ -195,9 +194,13 @@ func test_sequence_column_names_combinations_and_break_hint() -> void:
 	scene.sacrifice_hand_card(engine.hand.find(fuel_a))
 	scene.sacrifice_hand_card(engine.hand.find(fuel_b))
 	scene.play_hand_card(engine.hand.find(one_a))
-	assert_eq(column.get_combination_text(), "Next: cost 0, 1, 2 or Defense")
+	assert_eq(column.get_combination_text(), "Next: cost 1, 2 or Defense")
+	scene.begin_drag(engine.hand.find(two))
+	scene.drag_to(scene.get_zone_center(CombatScene.ZONE_SEQUENCE))
+	assert_string_contains(scene.get_zone_hint(CombatScene.ZONE_SEQUENCE), "EXTENDS: Ascending")
+	scene.drop_at(Vector2(900, 400))
 	scene.play_hand_card(engine.hand.find(two))
-	assert_eq(column.get_combination_text(), "Next: cost 1, 2, 3 or Utility")
+	assert_eq(column.get_combination_text(), "Next: cost 2, 3 or Utility")
 	var seq_point: Vector2 = scene.get_zone_center(CombatScene.ZONE_SEQUENCE)
 	scene.begin_drag(engine.hand.find(low))
 	scene.drag_to(seq_point)

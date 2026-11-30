@@ -26,3 +26,4 @@ Architecture decisions are recorded with [arkouda](https://github.com/manuelmaur
 | 2026-11-30 | [dungeon-maps-as-layout-scenes](docs/adr/dungeon-maps-as-layout-scenes.md) | Dungeon maps authored as layout scenes |
 | 2026-11-30 | [sequence-combinations-narrow-as-the-sequence-grows](docs/adr/sequence-combinations-narrow-as-the-sequence-grows.md) | Sequence combinations narrow as the sequence grows (PRD [sequence-combinations](docs/prd/sequence-combinations.md)) |
 | 2026-11-30 | [sequence-combinations-link-each-card-to-the-previous-one](docs/adr/sequence-combinations-link-each-card-to-the-previous-one.md) | Sequence combinations link each card to the previous one (supersedes the narrowing rule) |
+| 2026-11-30 | [descending-combination-switched-off](docs/adr/descending-combination-switched-off.md) | Descending combination switched off |

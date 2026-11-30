@@ -1,7 +1,7 @@
 ---
 type: Product Requirements Document
 title: Sequence combinations
-description: Sequences extend by poker-like combinations (ascending, descending, same cost, same colour), with cards coloured attack/defense/utility.
+description: Sequences extend by poker-like combinations (ascending, same cost, same colour), with cards coloured attack/defense/utility.
 tags: []
 generated:
   by: arkouda/0.8.0
@@ -9,7 +9,7 @@ generated:
 status: stable
 lifecycle: approved
 owner: []
-decisions: [sequence-combinations-link-each-card-to-the-previous-one, combat-engine-instant-resolution-event-log-and-replay-model]
+decisions: [descending-combination-switched-off, sequence-combinations-link-each-card-to-the-previous-one, combat-engine-instant-resolution-event-log-and-replay-model]
 ---
 
 # Sequence combinations
@@ -34,16 +34,16 @@ available at every step, so one sequence can mix them.
 
 ## Requirements
 
-- R1. Four combinations, each between a new card and the previous PLAYER card (enemy entries are ignored):
+- R1. Three combinations, each between a new card and the previous PLAYER card (enemy entries are ignored):
   - **Ascending**: it costs more, by at most the cost step (1).
-  - **Descending**: it costs less, by at most the cost step (1).
+  - Descending (it costs less, by at most the cost step) is implemented but **switched off**.
   - **Same cost**: it costs the same.
   - **Same colour**: it has the same kind.
 - R2. A played card extends the sequence when at least one allowed combination links it to the previous player
   card; otherwise the sequence breaks (enemy entries cleared too) and the card starts a new one. An empty
   sequence (or one with only enemy entries) accepts any card.
 - R3. Combinations mix freely: earlier cards never restrict which combinations the next card may use
-  (e.g. costs 1, 2, 2, 1 are valid whatever the colours).
+  (e.g. costs 1, 2, 2, 3 are valid whatever the colours).
 - R4. Every card has a kind, edited in the inspector: **Attack** (orange), **Defense** (blue), **Utility** (purple).
   All existing cards are assigned one. The colours are designer data, not code.
 - R5. Cards show their colour everywhere a `CardView` is used (hand, rewards, piles, deck picker) and name their
