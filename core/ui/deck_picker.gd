@@ -1,0 +1,81 @@
+class_name DeckPicker
+extends PanelContainer
+## Shared deck-picker component (SDD 8.4): shows a list of cards and reports
+## which one the player clicked. It never changes the deck; the owning scene
+## decides what a pick means (heal, merge slot, removal, reward).
+
+signal card_picked(index: int, card: CardData)
+
+const CARD_VIEW_SCENE: PackedScene = preload("res://core/ui/card_view.tscn")
+
+## Title shown above the cards.
+@export var title: String = "Pick a card":
+	set(value):
+		title = value
+		if is_node_ready():
+			_title_label.text = title
+## Number of cards per row.
+@export_range(1, 12) var columns: int = 6:
+	set(value):
+		columns = value
+		if is_node_ready():
+			_grid.columns = columns
+
+@onready var _title_label: Label = %TitleLabel
+@onready var _grid: GridContainer = %Grid
+
+var _cards: Array[CardData] = []
+var _views: Array[CardView] = []
+## Indices that cannot be picked (shown dimmed).
+var _disabled: Dictionary[int, bool] = {}
+
+
+func _ready() -> void:
+	_title_label.text = title
+	_grid.columns = columns
+	_rebuild()
+
+
+## Shows [param cards]. Indices in [param disabled_indices] are dimmed and not pickable.
+func set_cards(cards: Array[CardData], disabled_indices: Array[int] = []) -> void:
+	_cards = cards.duplicate()
+	_disabled.clear()
+	for i: int in disabled_indices:
+		_disabled[i] = true
+	if is_node_ready():
+		_rebuild()
+
+
+func _rebuild() -> void:
+	for view: CardView in _views:
+		_grid.remove_child(view)
+		view.queue_free()
+	_views.clear()
+	for i: int in _cards.size():
+		var view: CardView = CARD_VIEW_SCENE.instantiate()
+		view.card = _cards[i]
+		view.dimmed = _disabled.has(i)
+		view.clicked.connect(_on_card_clicked.bind(i))
+		_grid.add_child(view)
+		_views.append(view)
+
+
+## Highlights the given indices as selected.
+func set_selected(indices: Array[int]) -> void:
+	for i: int in _views.size():
+		_views[i].selected = indices.has(i)
+
+
+func get_card_count() -> int:
+	return _cards.size()
+
+
+## Programmatic pick, used by automated tests. Respects disabled indices.
+func pick(index: int) -> void:
+	if index < 0 or index >= _cards.size() or _disabled.has(index):
+		return
+	card_picked.emit(index, _cards[index])
+
+
+func _on_card_clicked(_view: CardView, index: int) -> void:
+	pick(index)

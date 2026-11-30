@@ -1,0 +1,63 @@
+class_name CombatEvent
+extends RefCounted
+## One recorded happening in a fight. The engine resolves everything instantly and appends these to its
+## event log; the scene plays them back as animations (SDD 7.6 "Logic vs presentation").
+
+enum Type {
+	FIGHT_STARTED,
+	PLAYER_TURN_STARTED, ## amount = turn number.
+	ENEMY_TURN_STARTED,
+	CARDS_DRAWN, ## target = witch, amount = count drawn, cards = the cards.
+	DRAW_CAPPED, ## An effect draw was cut short by the per-turn draw cap.
+	PILE_RESHUFFLED, ## Discard shuffled into the draw pile.
+	CARD_SACRIFICED, ## card, hand_index, amount = mana gained.
+	CARD_PLAYED, ## card, hand_index, amount = cost paid.
+	MANA_CHANGED, ## amount = new mana total.
+	MANA_LOST, ## amount = unused mana discarded at end of turn.
+	SEQUENCE_BROKEN, ## text = reason; entries_removed lists the entries that vanished.
+	ENTRY_ADDED, ## entry, entry_index.
+	ENTRY_REMOVED, ## entry (its owner died, or the sequence broke).
+	ACTIVATION, ## An entry starts resolving: source, entry, entry_index, replay (false = first resolution of that entry).
+	DAMAGE, ## source, target, amount = health lost, blocked = absorbed by block.
+	BLOCK_GAINED, ## target, amount.
+	BLOCK_CLEARED, ## target, amount = block that wore off.
+	HEAL, ## target, amount = health actually restored.
+	SUGAR_GAINED, ## target (witch), amount.
+	SUGAR_SPENT, ## target (witch), amount.
+	STATUS_APPLIED, ## target, status, amount = duration.
+	STATUS_TICKED, ## target, status, amount = remaining duration.
+	STATUS_EXPIRED, ## target, status.
+	EFFECT_FAILED, ## A required-Sugar effect found no Sugar. text explains.
+	ENEMY_DIED, ## target = the fallen enemy.
+	INTENT_CHANGED, ## target = enemy, action = what it will do next turn.
+	FIGHT_ENDED, ## text = "won" or "lost".
+}
+
+var type: Type = Type.FIGHT_STARTED
+var source: Combatant
+var target: Combatant
+var amount: int = 0
+var blocked: int = 0
+var text: String = ""
+var card: CardData
+var action: EnemyActionData
+var entry: SequenceEntry
+## Position of [member entry] in the sequence when the event happened (-1 when not applicable).
+var entry_index: int = -1
+## True when an ACTIVATION / effect event belongs to a replay of an entry that already resolved earlier.
+var replay: bool = false
+var status: StatusEffect
+var cards: Array[CardData] = []
+## Hand position the card left (CARD_PLAYED / CARD_SACRIFICED), so a view can mirror the hand.
+var hand_index: int = -1
+var entries_removed: Array[SequenceEntry] = []
+
+
+static func make(event_type: Type) -> CombatEvent:
+	var event := CombatEvent.new()
+	event.type = event_type
+	return event
+
+
+func _to_string() -> String:
+	return "%s(amount=%d, text=%s)" % [Type.keys()[type], amount, text]

@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="RewardPool" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/card_data.gd" id="1_j0jel"]
+[ext_resource type="Script" path="res://features/dungeon/data_types/reward_pool.gd" id="2_4vyfj"]
+[ext_resource type="Resource" path="res://data/cards/sticky_sweep.tres" id="2_8fat8"]
+[ext_resource type="Resource" path="res://data/cards/iced_bulwark.tres" id="3_eyywo"]
+[ext_resource type="Resource" path="res://data/cards/cinnamon_kick.tres" id="4_mg0n1"]
+[ext_resource type="Resource" path="res://data/cards/heart_tart.tres" id="5_i2s8w"]
+[ext_resource type="Resource" path="res://data/cards/caramel_snare.tres" id="6_0vtq1"]
+[ext_resource type="Resource" path="res://data/cards/spirit_whisk.tres" id="7_nvjg3"]
+[ext_resource type="Resource" path="res://data/cards/feast_of_sweets.tres" id="8_sio27"]
+[ext_resource type="Resource" path="res://data/cards/abyssal_eclair.tres" id="9_80o08"]
+[ext_resource type="Resource" path="res://data/cards/grandmothers_recipe.tres" id="10_g8egv"]
+[ext_resource type="Resource" path="res://data/cards/dream_sugar_storm.tres" id="11_d254a"]
+[ext_resource type="Resource" path="res://data/cards/obis_lullaby.tres" id="12_4umju"]
+
+[resource]
+script = ExtResource("2_4vyfj")
+cards = Array[ExtResource("1_j0jel")]([ExtResource("2_8fat8"), ExtResource("3_eyywo"), ExtResource("4_mg0n1"), ExtResource("5_i2s8w"), ExtResource("6_0vtq1"), ExtResource("7_nvjg3"), ExtResource("8_sio27"), ExtResource("9_80o08"), ExtResource("10_g8egv"), ExtResource("11_d254a"), ExtResource("12_4umju")])

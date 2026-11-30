@@ -1,0 +1,16 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://features/dialogue/portraits/placeholder_portrait.gd" id="1"]
+[ext_resource type="Script" path="res://core/ui/art_view.gd" id="2"]
+
+[node name="PlaceholderPortrait" type="Node2D"]
+script = ExtResource("1")
+
+[node name="Art" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 0
+offset_left = -170.0
+offset_top = -640.0
+offset_right = 170.0
+mouse_filter = 2
+script = ExtResource("2")

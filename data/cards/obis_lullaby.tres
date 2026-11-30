@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="CardData" load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://core/data_types/card_data.gd" id="1"]
+[ext_resource type="Script" path="res://core/data_types/card_effect.gd" id="2"]
+[ext_resource type="Script" path="res://features/combat/effects/block_effect.gd" id="3"]
+[ext_resource type="Script" path="res://features/combat/effects/heal_effect.gd" id="4"]
+[ext_resource type="Script" path="res://features/combat/effects/draw_effect.gd" id="5"]
+
+[sub_resource type="Resource" id="Resource_1"]
+script = ExtResource("3")
+amount = 6
+target = 1
+
+[sub_resource type="Resource" id="Resource_2"]
+script = ExtResource("4")
+amount = 6
+target = 1
+
+[sub_resource type="Resource" id="Resource_3"]
+script = ExtResource("5")
+count = 1
+target = 1
+
+[resource]
+script = ExtResource("1")
+placeholder_color = Color(0.5, 0.8, 0.55, 1)
+rarity = 2
+cost = 2
+sacrifice_value = 2
+display_name = "Obi's Lullaby"
+effects = Array[ExtResource("2")]([SubResource("Resource_1"), SubResource("Resource_2"), SubResource("Resource_3")])

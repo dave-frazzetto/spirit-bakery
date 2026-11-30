@@ -1,0 +1,214 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://features/dungeon/perks/cauldron.gd" id="script"]
+[ext_resource type="Script" path="res://core/ui/art_view.gd" id="art"]
+[ext_resource type="PackedScene" path="res://core/ui/deck_picker.tscn" id="picker"]
+[ext_resource type="PackedScene" path="res://core/ui/card_view.tscn" id="card"]
+
+[node name="Cauldron" type="Control"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("script")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.05, 0.12, 0.13, 1)
+
+[node name="Title" type="Label" parent="."]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 16.0
+offset_right = 1920.0
+offset_bottom = 90.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.6, 1.0, 0.7, 1)
+theme_override_font_sizes/font_size = 52
+text = "The Witch's Cauldron"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="DeckPicker" parent="." instance=ExtResource("picker")]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 40.0
+offset_top = 100.0
+offset_right = 1220.0
+offset_bottom = 1040.0
+columns = 5
+
+[node name="Right" type="VBoxContainer" parent="."]
+layout_mode = 0
+offset_left = 1260.0
+offset_top = 100.0
+offset_right = 1880.0
+offset_bottom = 1040.0
+theme_override_constants/separation = 12
+
+[node name="Cauldron" type="Control" parent="Right"]
+custom_minimum_size = Vector2(0, 150)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Pot" type="Control" parent="Right/Cauldron"]
+layout_mode = 0
+offset_left = 190.0
+offset_top = 40.0
+offset_right = 430.0
+offset_bottom = 150.0
+mouse_filter = 2
+script = ExtResource("art")
+color = Color(0.12, 0.12, 0.14, 1)
+label_text = "CAULDRON"
+font_size = 26
+
+[node name="Brew" type="Control" parent="Right/Cauldron"]
+layout_mode = 0
+offset_left = 210.0
+offset_top = 20.0
+offset_right = 410.0
+offset_bottom = 60.0
+mouse_filter = 2
+script = ExtResource("art")
+color = Color(0.35, 0.85, 0.45, 1)
+label_text = ""
+font_size = 12
+
+[node name="Bubble0" type="Control" parent="Right/Cauldron"]
+layout_mode = 0
+offset_left = 230.0
+offset_top = 0.0
+offset_right = 254.0
+offset_bottom = 24.0
+mouse_filter = 2
+script = ExtResource("art")
+color = Color(0.5, 0.95, 0.6, 1)
+label_text = ""
+font_size = 8
+
+[node name="Bubble1" type="Control" parent="Right/Cauldron"]
+layout_mode = 0
+offset_left = 300.0
+offset_top = 0.0
+offset_right = 324.0
+offset_bottom = 24.0
+mouse_filter = 2
+script = ExtResource("art")
+color = Color(0.5, 0.95, 0.6, 1)
+label_text = ""
+font_size = 8
+
+[node name="Bubble2" type="Control" parent="Right/Cauldron"]
+layout_mode = 0
+offset_left = 360.0
+offset_top = 4.0
+offset_right = 384.0
+offset_bottom = 28.0
+mouse_filter = 2
+script = ExtResource("art")
+color = Color(0.5, 0.95, 0.6, 1)
+label_text = ""
+font_size = 8
+
+[node name="Slots" type="HBoxContainer" parent="Right"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="EffectBox" type="VBoxContainer" parent="Right/Slots"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="EffectTitle" type="Label" parent="Right/Slots/EffectBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "EFFECT from"
+horizontal_alignment = 1
+
+[node name="EffectCard" parent="Right/Slots/EffectBox" instance=ExtResource("card")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="EffectClearButton" type="Button" parent="Right/Slots/EffectBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "Clear"
+
+[node name="CostBox" type="VBoxContainer" parent="Right/Slots"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="CostTitle" type="Label" parent="Right/Slots/CostBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "COST from"
+horizontal_alignment = 1
+
+[node name="CostCard" parent="Right/Slots/CostBox" instance=ExtResource("card")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="CostClearButton" type="Button" parent="Right/Slots/CostBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "Clear"
+
+[node name="PreviewBox" type="VBoxContainer" parent="Right/Slots"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="PreviewTitle" type="Label" parent="Right/Slots/PreviewBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "RESULT"
+horizontal_alignment = 1
+
+[node name="PreviewCard" parent="Right/Slots/PreviewBox" instance=ExtResource("card")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="SwapButton" type="Button" parent="Right"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 60)
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+text = "Swap effect and cost cards"
+
+[node name="StatusLabel" type="Label" parent="Right"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 90)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.8, 0.95, 0.85, 1)
+theme_override_font_sizes/font_size = 24
+text = "Status"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="ConfirmButton" type="Button" parent="Right"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 76)
+layout_mode = 2
+theme_override_font_sizes/font_size = 32
+text = "Brew it!"
+
+[node name="LeaveButton" type="Button" parent="Right"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 76)
+layout_mode = 2
+theme_override_font_sizes/font_size = 32
+text = "Leave"
+

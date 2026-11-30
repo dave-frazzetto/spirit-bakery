@@ -1,0 +1,26 @@
+{
+"@path": "res://addons/dialogic/Resources/character.gd",
+"@subpath": NodePath(""),
+&"_translation_id": "",
+&"color": Color(0.85, 0.55, 0.95, 1),
+&"custom_info": {},
+&"default_portrait": "default",
+&"description": "The schoolgirl, a witch in the Spirit World.",
+&"display_name": "Witch",
+&"mirror": false,
+&"nicknames": [],
+&"offset": Vector2(0, 0),
+&"portraits": {
+"default": {
+"export_overrides": {
+"color": "Color(0.85, 0.55, 0.95, 1)",
+"label_text": "\"Witch\""
+},
+"mirror": false,
+"offset": Vector2(0, 0),
+"scale": 1.0,
+"scene": "res://features/dialogue/portraits/placeholder_portrait.tscn"
+}
+},
+&"scale": 1.0
+}

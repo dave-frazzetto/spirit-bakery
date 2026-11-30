@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="RecipeData" load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://core/data_types/recipe_data.gd" id="1"]
+[ext_resource type="Script" path="res://core/data_types/ingredient_amount.gd" id="2"]
+[ext_resource type="Resource" path="res://data/ingredients/flour.tres" id="ing_0"]
+[ext_resource type="Resource" path="res://data/ingredients/sugar.tres" id="ing_1"]
+[ext_resource type="Resource" path="res://data/ingredients/glowing_mushroom.tres" id="ing_2"]
+[ext_resource type="Resource" path="res://data/ingredients/spirit_essence.tres" id="ing_3"]
+
+[sub_resource type="Resource" id="amt_0"]
+script = ExtResource("2")
+ingredient = ExtResource("ing_0")
+amount = 2
+
+[sub_resource type="Resource" id="amt_1"]
+script = ExtResource("2")
+ingredient = ExtResource("ing_1")
+amount = 2
+
+[sub_resource type="Resource" id="amt_2"]
+script = ExtResource("2")
+ingredient = ExtResource("ing_2")
+amount = 1
+
+[sub_resource type="Resource" id="amt_3"]
+script = ExtResource("2")
+ingredient = ExtResource("ing_3")
+amount = 1
+
+[resource]
+script = ExtResource("1")
+id = &"dream_cake"
+display_name = "Dream Cake"
+description = "Tastes like the moment before waking."
+placeholder_color = Color(0.8, 0.65, 1, 1)
+ingredients = Array[ExtResource("2")]([SubResource("amt_0"), SubResource("amt_1"), SubResource("amt_2"), SubResource("amt_3")])

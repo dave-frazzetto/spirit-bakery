@@ -1,0 +1,115 @@
+extends Control
+## Combat test scene (SDD 7.10): pick any encounter in `data/encounters/` and a deck (starter deck, every
+## card, or a preset in `data/decks/`), then start that fight through the router. The last result is shown
+## when the fight returns here.
+
+const ENCOUNTER_DIR := "res://data/encounters"
+const CARD_DIR := "res://data/cards"
+const DECK_DIR := "res://data/decks"
+const DECK_STARTER := 0
+const DECK_ALL_CARDS := 1
+
+@onready var _info: Label = %Info
+@onready var _encounter_picker: OptionButton = %EncounterPicker
+@onready var _deck_picker: OptionButton = %DeckPicker
+@onready var _seed_box: SpinBox = %SeedBox
+@onready var _health_box: SpinBox = %HealthBox
+@onready var _start_button: Button = %StartButton
+@onready var _menu_button: Button = %MenuButton
+
+var _payload: Dictionary = {}
+var _encounters: Array[EncounterData] = []
+## Deck presets after the two built-in entries.
+var _preset_decks: Array[DeckData] = []
+
+
+func receive_payload(payload: Dictionary) -> void:
+	_payload = payload
+
+
+func _ready() -> void:
+	_fill_encounters()
+	_fill_decks()
+	_health_box.value = GameState.max_health
+	_start_button.pressed.connect(start_fight)
+	_menu_button.pressed.connect(func() -> void: SceneRouter.goto(&"main_menu"))
+	var result: CombatResult = _payload.get(SceneRouter.KEY_COMBAT_RESULT) as CombatResult
+	if result != null:
+		_info.text = "Last result: %s, health left %d, %d turns" % ["VICTORY" if result.won else "DEFEAT", result.health, result.turns]
+	else:
+		_info.text = "Pick an encounter and a deck, then start the fight."
+
+
+## Every resource file in [param dir] (handles the `.remap` suffix of exported projects), sorted by name.
+static func list_resources(dir: String) -> Array[Resource]:
+	var out: Array[Resource] = []
+	var names: PackedStringArray = DirAccess.get_files_at(dir)
+	names.sort()
+	for file_name: String in names:
+		var clean: String = file_name.trim_suffix(".remap")
+		if clean.ends_with(".tres"):
+			var res: Resource = load("%s/%s" % [dir, clean])
+			if res != null:
+				out.append(res)
+	return out
+
+
+func _fill_encounters() -> void:
+	_encounter_picker.clear()
+	_encounters.clear()
+	for res: Resource in list_resources(ENCOUNTER_DIR):
+		var encounter: EncounterData = res as EncounterData
+		if encounter != null:
+			_encounters.append(encounter)
+			_encounter_picker.add_item("%s (%d enemies)" % [encounter.display_name, encounter.enemies.size()])
+	if not _encounters.is_empty():
+		_encounter_picker.select(0)
+
+
+func _fill_decks() -> void:
+	_deck_picker.clear()
+	_preset_decks.clear()
+	_deck_picker.add_item("Starter deck (new game)")
+	_deck_picker.add_item("All cards")
+	for res: Resource in list_resources(DECK_DIR):
+		var deck: DeckData = res as DeckData
+		if deck != null:
+			_preset_decks.append(deck)
+			_deck_picker.add_item("%s (%d cards)" % [deck.display_name, deck.cards.size()])
+	_deck_picker.select(0)
+
+
+## The cards of the deck currently picked.
+func get_selected_deck() -> Array[CardData]:
+	var selected: int = _deck_picker.selected
+	var cards: Array[CardData] = []
+	if selected == DECK_STARTER:
+		var config: NewGameConfig = load(GameState.NEW_GAME_CONFIG_PATH) as NewGameConfig
+		if config != null:
+			cards.append_array(config.starting_deck)
+	elif selected == DECK_ALL_CARDS:
+		for res: Resource in list_resources(CARD_DIR):
+			var card: CardData = res as CardData
+			if card != null:
+				cards.append(card)
+	elif selected - 2 < _preset_decks.size():
+		cards.append_array(_preset_decks[selected - 2].cards)
+	return cards
+
+
+func get_selected_encounter() -> EncounterData:
+	var selected: int = _encounter_picker.selected
+	return _encounters[selected] if selected >= 0 and selected < _encounters.size() else null
+
+
+func start_fight() -> void:
+	var request := CombatRequest.new()
+	request.encounter = get_selected_encounter()
+	request.deck = get_selected_deck()
+	request.max_health = int(_health_box.value)
+	request.health = request.max_health
+	request.rng_seed = int(_seed_box.value)
+	SceneRouter.goto(&"combat", {
+		SceneRouter.KEY_COMBAT_REQUEST: request,
+		SceneRouter.KEY_RETURN_SCENE: &"combat_test",
+	})

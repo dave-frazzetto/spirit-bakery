@@ -1,0 +1,26 @@
+{
+"@path": "res://addons/dialogic/Resources/character.gd",
+"@subpath": NodePath(""),
+&"_translation_id": "",
+&"color": Color(1, 0.8, 0.45, 1),
+&"custom_info": {},
+&"default_portrait": "default",
+&"description": "The eccentric spirit grandmother who runs the bakery.",
+&"display_name": "Grandmother",
+&"mirror": false,
+&"nicknames": [],
+&"offset": Vector2(0, 0),
+&"portraits": {
+"default": {
+"export_overrides": {
+"color": "Color(1, 0.8, 0.45, 1)",
+"label_text": "\"Grandmother\""
+},
+"mirror": false,
+"offset": Vector2(0, 0),
+"scale": 1.0,
+"scene": "res://features/dialogue/portraits/placeholder_portrait.tscn"
+}
+},
+&"scale": 1.0
+}

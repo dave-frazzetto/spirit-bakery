@@ -1,0 +1,266 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://features/intro/intro.gd" id="1"]
+[ext_resource type="Script" path="res://core/ui/art_view.gd" id="2"]
+
+[node name="Intro" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1")
+
+[node name="Scene" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Sky" type="Control" parent="Scene"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 1920.0
+offset_bottom = 700.0
+mouse_filter = 2
+script = ExtResource("2")
+color = Color(0.08, 0.08, 0.22, 1)
+border_width = 0.0
+
+[node name="Moon" type="Control" parent="Scene"]
+layout_mode = 0
+offset_left = 1600.0
+offset_top = 90.0
+offset_right = 1740.0
+offset_bottom = 230.0
+mouse_filter = 2
+script = ExtResource("2")
+color = Color(1.0, 0.96, 0.75, 1)
+border_width = 0.0
+
+[node name="Star0" type="Control" parent="Scene"]
+layout_mode = 0
+offset_left = 200.0
+offset_top = 120.0
+offset_right = 214.0
+offset_bottom = 134.0
+mouse_filter = 2
+script = ExtResource("2")
+color = Color(1, 1, 0.85, 1)
+border_width = 0.0
+
+[node name="Star1" type="Control" parent="Scene"]
+layout_mode = 0
+offset_left = 520.0
+offset_top = 200.0
+offset_right = 534.0
+offset_bottom = 214.0
+mouse_filter = 2
+script = ExtResource("2")
+color = Color(1, 1, 0.85, 1)
+border_width = 0.0
+
+[node name="Star2" type="Control" parent="Scene"]
+layout_mode = 0
+offset_left = 840.0
+offset_top = 90.0
+offset_right = 854.0
+offset_bottom = 104.0
+mouse_filter = 2
+script = ExtResource("2")
+color = Color(1, 1, 0.85, 1)
+border_width = 0.0
+
+[node name="Star3" type="Control" parent="Scene"]
+layout_mode = 0
+offset_left = 1150.0
+offset_top = 170.0
+offset_right = 1164.0
+offset_bottom = 184.0
+mouse_filter = 2
+script = ExtResource("2")
+color = Color(1, 1, 0.85, 1)
+border_width = 0.0
+
+[node name="Star4" type="Control" parent="Scene"]
+layout_mode = 0
+offset_left = 1700.0
+offset_top = 300.0
+offset_right = 1714.0
+offset_bottom = 314.0
+mouse_filter = 2
+script = ExtResource("2")
+color = Color(1, 1, 0.85, 1)
+border_width = 0.0
+
+[node name="Star5" type="Control" parent="Scene"]
+layout_mode = 0
+offset_left = 330.0
+offset_top = 330.0
+offset_right = 344.0
+offset_bottom = 344.0
+mouse_filter = 2
+script = ExtResource("2")
+color = Color(1, 1, 0.85, 1)
+border_width = 0.0
+
+[node name="Star6" type="Control" parent="Scene"]
+layout_mode = 0
+offset_left = 1000.0
+offset_top = 310.0
+offset_right = 1014.0
+offset_bottom = 324.0
+mouse_filter = 2
+script = ExtResource("2")
+color = Color(1, 1, 0.85, 1)
+border_width = 0.0
+
+[node name="HouseL" type="Control" parent="Scene"]
+layout_mode = 0
+offset_left = 60.0
+offset_top = 330.0
+offset_right = 440.0
+offset_bottom = 800.0
+mouse_filter = 2
+script = ExtResource("2")
+color = Color(0.18, 0.16, 0.3, 1)
+label_text = "House"
+font_size = 30
+label_color = Color(0.5, 0.5, 0.7, 1)
+border_width = 0.0
+
+[node name="HouseR" type="Control" parent="Scene"]
+layout_mode = 0
+offset_left = 1480.0
+offset_top = 360.0
+offset_right = 1860.0
+offset_bottom = 800.0
+mouse_filter = 2
+script = ExtResource("2")
+color = Color(0.2, 0.15, 0.28, 1)
+label_text = "House"
+font_size = 30
+label_color = Color(0.5, 0.5, 0.7, 1)
+border_width = 0.0
+
+[node name="Bakery" type="Control" parent="Scene"]
+layout_mode = 0
+offset_left = 640.0
+offset_top = 300.0
+offset_right = 1240.0
+offset_bottom = 800.0
+mouse_filter = 2
+script = ExtResource("2")
+color = Color(0.45, 0.3, 0.2, 1)
+border_width = 4.0
+
+[node name="Sign" type="Control" parent="Scene"]
+layout_mode = 0
+offset_left = 780.0
+offset_top = 330.0
+offset_right = 1100.0
+offset_bottom = 390.0
+mouse_filter = 2
+script = ExtResource("2")
+color = Color(0.85, 0.65, 0.3, 1)
+label_text = "Corner Bakery"
+font_size = 32
+label_color = Color(0.25, 0.12, 0.05, 1)
+
+[node name="BakeryDoor" type="Control" parent="Scene"]
+layout_mode = 0
+offset_left = 860.0
+offset_top = 540.0
+offset_right = 1020.0
+offset_bottom = 800.0
+mouse_filter = 2
+script = ExtResource("2")
+color = Color(0.25, 0.15, 0.1, 1)
+border_width = 3.0
+
+[node name="BakeryWindow" type="Control" parent="Scene"]
+layout_mode = 0
+offset_left = 690.0
+offset_top = 400.0
+offset_right = 830.0
+offset_bottom = 520.0
+mouse_filter = 2
+script = ExtResource("2")
+color = Color(1, 0.82, 0.4, 1)
+border_width = 3.0
+
+[node name="BakeryWindow2" type="Control" parent="Scene"]
+layout_mode = 0
+offset_left = 1050.0
+offset_top = 400.0
+offset_right = 1190.0
+offset_bottom = 520.0
+mouse_filter = 2
+script = ExtResource("2")
+color = Color(1, 0.82, 0.4, 1)
+border_width = 3.0
+
+[node name="Street" type="Control" parent="Scene"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 800.0
+offset_right = 1920.0
+offset_bottom = 1080.0
+mouse_filter = 2
+script = ExtResource("2")
+color = Color(0.17, 0.17, 0.2, 1)
+border_width = 0.0
+
+[node name="Kerb" type="Control" parent="Scene"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 790.0
+offset_right = 1920.0
+offset_bottom = 806.0
+mouse_filter = 2
+script = ExtResource("2")
+color = Color(0.4, 0.4, 0.45, 1)
+border_width = 0.0
+
+[node name="Lamp" type="Control" parent="Scene"]
+layout_mode = 0
+offset_left = 540.0
+offset_top = 420.0
+offset_right = 558.0
+offset_bottom = 800.0
+mouse_filter = 2
+script = ExtResource("2")
+color = Color(0.2, 0.2, 0.22, 1)
+border_width = 0.0
+
+[node name="LampLight" type="Control" parent="Scene"]
+layout_mode = 0
+offset_left = 500.0
+offset_top = 390.0
+offset_right = 600.0
+offset_bottom = 440.0
+mouse_filter = 2
+script = ExtResource("2")
+color = Color(1, 0.9, 0.5, 1)
+border_width = 2.0
+
+[node name="SkipLayer" type="CanvasLayer" parent="."]
+layer = 50
+
+[node name="SkipButton" type="Button" parent="SkipLayer"]
+unique_name_in_owner = true
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -220.0
+offset_top = 24.0
+offset_right = -24.0
+offset_bottom = 84.0
+grow_horizontal = 0
+theme_override_font_sizes/font_size = 26
+text = "Skip intro"
