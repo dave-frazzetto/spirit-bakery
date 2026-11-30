@@ -70,3 +70,8 @@ are played in instant mode by the greedy `CombatBot` through the combat scene's 
 each fight from the run RNG and the tests reseed the run (`WINNING_SEED`), so they are deterministic. If balance or the
 starter deck change, re-pick the seed. `test_no_soft_lock` walks random legal actions for several seeds and must always
 reach the bakery.
+
+## GodotPrompter
+
+Before building a new Godot system (not for work inside a system the project already has), check whether a matching
+`godot-prompter:*` skill exists and use it; this applies to subagents too.
