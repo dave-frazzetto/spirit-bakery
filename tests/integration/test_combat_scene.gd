@@ -335,3 +335,25 @@ func test_playback_animates_with_real_timing() -> void:
 		_assert_in_sync(scene, "step %d" % steps)
 	assert_true(engine.is_over(), "fight ended within %d steps" % steps)
 	await wait_process_frames(2)
+
+
+func test_turn_that_ends_by_itself_shows_the_notice_and_stays_in_sync() -> void:
+	# Hand: one free card and one cost-5 card that a sacrifice (1 mana) can never pay for.
+	var deck: Array[CardData] = [K.card(0, [K.dmg(1)], 1, R.OPPONENT_FRONT, "Free"), K.card(5, [K.dmg(1)], 1, R.OPPONENT_FRONT, "Dear")]
+	var req: CombatRequest = D.request(deck, [K.enemy(99, [K.action([K.dmg(2)], R.OPPONENT_FRONT, "Poke")])], 40, 4)
+	var scene: CombatScene = await _start(req, false)
+	scene.beat_seconds = 0.01
+	var engine: CombatEngine = scene.get_engine()
+	assert_eq(engine.turn, 1)
+	assert_false(scene.is_turn_notice_visible())
+	assert_true(scene.play_hand_card(engine.hand.find(deck[0])))
+	var seen: bool = false
+	while scene.is_animating():
+		seen = seen or scene.is_turn_notice_visible()
+		await get_tree().process_frame
+	assert_true(seen, "the TURN OVER notice showed during playback")
+	assert_false(scene.is_turn_notice_visible(), "and hid again")
+	assert_eq(engine.turn, 2, "the turn ended by itself and the enemy acted")
+	assert_eq(engine.witch.health, 38)
+	assert_eq(scene.get_sequence_column().get_entry_count(), 0, "the sequence column cleared")
+	_assert_in_sync(scene, "after the automatic end")

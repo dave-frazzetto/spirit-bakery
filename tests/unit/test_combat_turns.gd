@@ -304,9 +304,10 @@ func test_a_hand_that_can_never_play_does_not_loop_the_fight() -> void:
 	e.end_turn()
 	assert_eq(e.turn, 3, "turn 2 started with nothing and ended by itself; turn 3 waits")
 	assert_eq(e.phase, CombatEngine.Phase.PLAYER_TURN)
+	assert_eq(K.count_events(e, CombatEvent.Type.TURN_AUTO_ENDED), 1, "one skip per player action")
 	e.end_turn()
-	assert_eq(e.turn, 4, "still no action from the player: no more skipping")
-	assert_eq(K.count_events(e, CombatEvent.Type.TURN_AUTO_ENDED), 1)
+	assert_eq(e.turn, 5, "pressing End Turn is a player action: turn 4 skips itself again, turn 5 waits")
+	assert_eq(K.count_events(e, CombatEvent.Type.TURN_AUTO_ENDED), 2)
 
 
 func test_a_turn_that_starts_with_nothing_playable_ends_by_itself() -> void:

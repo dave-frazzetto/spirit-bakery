@@ -30,8 +30,8 @@ var outcome: Outcome = Outcome.ONGOING
 var phase: Phase = Phase.PLAYER_TURN
 ## Effect draws used since the last player turn started (see CombatSettings.max_effect_draws_per_turn).
 var effect_draws_this_turn: int = 0
-## Player turns in a row that ended by themselves at their start, with no play or sacrifice since (loop
-## guard: only one such turn is skipped in a row, so a hand that can never play cannot spin the fight).
+## Player turns in a row that ended by themselves at their start, with no play, sacrifice or End Turn since
+## (loop guard: only one such turn is skipped per player action, so a hand that can never play cannot spin the fight).
 var idle_auto_ends: int = 0
 
 ## Full event log since the fight started.
@@ -144,8 +144,14 @@ func sacrifice_card(hand_index: int) -> bool:
 
 ## Ends the player turn: unused mana is lost, the sequence clears, every living enemy acts front to back
 ## (its action resolves once, outside the sequence), then the next player turn starts (unless the fight ended).
-## Also called by the engine itself when [member CombatSettings.auto_end_turn] finds no playable card.
+## Pressing it counts as a player action for the auto end loop guard (see [member idle_auto_ends]).
 func end_turn() -> void:
+	idle_auto_ends = 0
+	_end_turn()
+
+
+## The end of turn itself; the engine calls this directly when [member CombatSettings.auto_end_turn] fires.
+func _end_turn() -> void:
 	if not _is_player_turn():
 		return
 	if mana > 0:
@@ -400,7 +406,7 @@ func _auto_end_if_stuck(at_turn_start: bool) -> void:
 	var event := CombatEvent.make(CombatEvent.Type.TURN_AUTO_ENDED)
 	event.text = "No cards left: the turn ends" if hand.is_empty() else "No playable cards: the turn ends"
 	record(event)
-	end_turn()
+	_end_turn()
 
 
 func _clear_block(who: Combatant) -> void:

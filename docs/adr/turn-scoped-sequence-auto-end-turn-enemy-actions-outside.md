@@ -38,8 +38,8 @@ card right now": at the start of almost every turn nothing is affordable yet.
   After every play and sacrifice, and at the start of every player turn, the engine checks the rule; when it
   fires it records `TURN_AUTO_ENDED` (with a reason) and runs the normal `end_turn()`. It is switchable in
   `CombatSettings.auto_end_turn` (on in `data/combat/combat_settings.tres`). The End Turn button still works
-  at any time. Loop guard: a turn that ends by itself at its very start (no play or sacrifice in it) is skipped
-  at most once in a row (`idle_auto_ends`), so a deck that can never play cannot spin the fight on its own.
+  at any time. Loop guard: a turn that ends by itself at its very start is skipped at most once per player
+  action (a play, a sacrifice or the End Turn button; `idle_auto_ends`), so a deck that can never play cannot spin the fight on its own.
 - **The sequence clears at the end of the player turn** (manual or automatic): `end_turn()` records
   `SEQUENCE_CLEARED` with the removed entries after `MANA_LOST`, before `ENEMY_TURN_STARTED`. Every turn starts
   a new sequence, so the first card of a turn always starts it.
