@@ -43,6 +43,12 @@ func play_fight(engine: CombatEngine, max_turns: int = 40) -> int:
 	return engine.turn
 
 
+## The next batch the greedy policy would do right now: {"sacs": Array[CardData], "plays": Array[CardData]}.
+## Both empty means it would end the turn. Lets tests carry the plan out through the combat scene.
+func next_plan(engine: CombatEngine) -> Dictionary:
+	return _best_plan(engine)
+
+
 func _random_turn(engine: CombatEngine) -> void:
 	var guard: int = 0
 	while not engine.is_over() and guard < 60:

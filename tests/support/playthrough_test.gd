@@ -1,0 +1,158 @@
+class_name PlaythroughTest
+extends RoutedTest
+## Base for Stage 5 tests: whole-game playthroughs through the real scenes and the router.
+## Fights run in instant mode and are played by the combat bots through the combat scene's public test API
+## (the same calls the UI makes), never forced with finish(). Dialogue is skipped.
+
+## Fixed seed that wins every fight of the real map with the starter deck (documented in the playthrough tests).
+const WINNING_SEED := 2
+
+var bot: CombatBot
+
+
+func before_each() -> void:
+	await super.before_each()
+	bot = CombatBot.new(CombatBot.Policy.GREEDY, 1)
+
+
+func after_each() -> void:
+	for i: int in 30:
+		if not DialogueManager.is_playing():
+			break
+		DialogueManager.skip()
+		await wait_process_frames(2)
+	await super.after_each()
+
+
+## Waits for the combat scene, then plays the fight to its end with [member bot] (or random legal actions when
+## [param random_policy]). Returns the result the engine reported.
+func play_fight(random_policy: bool = false) -> CombatResult:
+	var scene: CombatScene = await wait_for_scene(&"combat") as CombatScene
+	if scene == null:
+		return null
+	scene.set_instant(true)
+	await scene.wait_until_idle()
+	var engine: CombatEngine = scene.get_engine()
+	var turns: int = 0
+	while not engine.is_over() and turns < 120:
+		if random_policy and turns < 25:
+			await _random_turn(scene, engine)
+		else:
+			await _greedy_turn(scene, engine)
+		turns += 1
+	assert_true(engine.is_over(), "the fight ended (no stalled fight)")
+	return engine.make_result()
+
+
+func _greedy_turn(scene: CombatScene, engine: CombatEngine) -> void:
+	var guard: int = 0
+	while not engine.is_over() and guard < 12:
+		guard += 1
+		var plan: Dictionary = bot.next_plan(engine)
+		var sacs: Array[CardData] = plan["sacs"]
+		var plays: Array[CardData] = plan["plays"]
+		if sacs.is_empty() and plays.is_empty():
+			break
+		for card: CardData in sacs:
+			scene.sacrifice_hand_card(engine.hand.find(card))
+			await scene.wait_until_idle()
+		for card: CardData in plays:
+			if engine.is_over():
+				return
+			scene.play_hand_card(engine.hand.find(card))
+			await scene.wait_until_idle()
+	if not engine.is_over():
+		scene.end_turn()
+		await scene.wait_until_idle()
+
+
+func _random_turn(scene: CombatScene, engine: CombatEngine) -> void:
+	var guard: int = 0
+	while not engine.is_over() and guard < 60:
+		guard += 1
+		var actions: Array[CombatAction] = engine.legal_actions()
+		var pick: CombatAction = actions[bot.rng.randi_range(0, actions.size() - 1)]
+		match pick.type:
+			CombatAction.Type.PLAY:
+				scene.play_hand_card(pick.hand_index)
+				await scene.wait_until_idle()
+			CombatAction.Type.SACRIFICE:
+				scene.sacrifice_hand_card(pick.hand_index)
+				await scene.wait_until_idle()
+			_:
+				scene.end_turn()
+				await scene.wait_until_idle()
+				return
+	if not engine.is_over():
+		scene.end_turn()
+		await scene.wait_until_idle()
+
+
+## Presses the Door in the bakery and returns the dungeon map with its run reseeded to [param run_seed]
+## (the door starts an unseeded run, so fights and rewards would otherwise be random).
+func enter_dungeon(bakery: Node, run_seed: int = WINNING_SEED) -> Node:
+	press(bakery, "DoorButton")
+	var map: Node = await wait_for_scene(&"dungeon_map")
+	(map.get("run") as RunState).rng.seed = run_seed
+	return map
+
+
+## Fights the combat node [param id] from the map, lets the bot win it, takes the first reward card
+## when [param take_reward], and returns the map again (or the bakery after the final node or a defeat).
+func fight_node(map: Node, id: StringName, take_reward: bool = true) -> Node:
+	assert_true(map.call(&"choose_node", id), "node %s can be entered" % id)
+	var result: CombatResult = await play_fight()
+	assert_not_null(result)
+	if result != null and not result.won:
+		push_warning("fight %s lost: balance or starter deck changed, pick another WINNING_SEED (%d)" % [id, WINNING_SEED])
+	if result == null or not result.won:
+		return null
+	var next: Node = await wait_for_scene(&"dungeon_map")
+	var picker: RewardPicker = next.get_node("%RewardPicker") as RewardPicker
+	assert_true(picker.visible, "reward offered after %s" % id)
+	if take_reward:
+		picker.choose(0)
+	else:
+		picker.skip()
+	return next
+
+
+## Enters a perk node and runs [param act] on the perk scene, then leaves.
+func visit_perk(map: Node, id: StringName, scene_id: StringName, act: Callable) -> Node:
+	assert_true(map.call(&"choose_node", id), "perk node %s can be entered" % id)
+	var perk: Node = await wait_for_scene(scene_id)
+	if act.is_valid():
+		await act.call(perk)
+	perk.call(&"leave")
+	return await wait_for_scene(&"dungeon_map")
+
+
+func brew(cauldron: Node) -> void:
+	var picker: DeckPicker = cauldron.get_node("%DeckPicker") as DeckPicker
+	picker.pick(0)
+	picker.pick(1)
+	press(cauldron, "ConfirmButton")
+
+
+func sacrifice_first_card(altar: Node) -> void:
+	(altar.get_node("%DeckPicker") as DeckPicker).pick(0)
+	press(altar, "ConfirmButton")
+
+
+func rest(campfire: Node) -> void:
+	press(campfire, "RestButton")
+	for i: int in 10:
+		if not DialogueManager.is_playing():
+			break
+		await wait_process_frames(2)
+
+
+func act_for(kind: MapNodeData.Kind) -> Callable:
+	match kind:
+		MapNodeData.Kind.CAULDRON:
+			return func(scene: Node) -> void: brew(scene)
+		MapNodeData.Kind.ALTAR:
+			return func(scene: Node) -> void: sacrifice_first_card(scene)
+		MapNodeData.Kind.CAMPFIRE:
+			return func(scene: Node) -> void: await rest(scene)
+	return Callable()

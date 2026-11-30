@@ -56,6 +56,10 @@ Standing process for every change:
 The user has given standing approval for this workflow to be performed autonomously,
 without re-asking each time.
 
+3. **Every PR description embeds screenshots of the work.** Capture time-limited windowed screenshots, commit them to the
+   orphan branch `pr-screenshots` under `pr-<N>/` (never to feature branches or `main`), and embed them with
+   `https://github.com/dave-frazzetto/spirit-bakery/blob/pr-screenshots/pr-<N>/<file>.png?raw=true`.
+
 ### Parallel sessions: one worktree per session
 
 Several Claude sessions can work on this repository at the same time. They must never share a working tree: a shared
@@ -64,7 +68,7 @@ tree means one checked-out branch, one set of uncommitted files and one Godot im
 1. **Start in a worktree.** Before the first edit, check whether the session is in a linked worktree:
    `git rev-parse --git-dir` differs from `git rev-parse --git-common-dir` there, and equals it in the main checkout.
    If this session is in the main checkout, first create a worktree and work only inside it: use the `EnterWorktree`
-   tool, or `git fetch origin && git worktree add ../street-garbage-4-<topic> -b <branch> origin/main` and `cd` into it.
+   tool, or `git fetch origin && git worktree add ../spirit-bakery-<topic> -b <branch> origin/main` and `cd` into it.
    Read-only questions do not need one.
 2. **One worktree, one branch, one slice.** Branches are `slice-N-<name>` (or `fix-<name>` for a fix).
 3. **Never touch what is not yours.** Do not switch branches, reset, clean, stash or `git checkout --` in the main checkout or
