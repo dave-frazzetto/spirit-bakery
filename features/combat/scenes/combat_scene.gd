@@ -1,28 +1,607 @@
+class_name CombatScene
 extends Control
-## Combat scene placeholder (SDD 7.1). Reads a CombatRequest from the payload and
-## reports a CombatResult back to the caller.
+## The combat scene (SDD 7.8): presents a [CombatEngine] and forwards input to it. The engine resolves
+## every action instantly and records [CombatEvent]s; this scene plays them back one beat at a time
+## (a [CombatViewState] mirrors what is shown so far) and blocks input meanwhile. Logic never waits on
+## presentation.
+##
+## Test API (same code paths as the UI): [method play_hand_card], [method sacrifice_hand_card],
+## [method end_turn], [method begin_drag] / [method drag_to] / [method drop_at], [method get_engine],
+## [method is_animating], [method wait_until_idle], [method set_instant].
+## Payload (SceneRouter): KEY_COMBAT_REQUEST, optional [constant KEY_INSTANT] and [constant KEY_AUTO_RETURN].
 
-@onready var _info: Label = %Info
-@onready var _win_button: Button = %WinButton
-@onready var _lose_button: Button = %LoseButton
+## Emitted once when the fight is over and the banner has been dealt with, with the result for the caller.
+signal combat_finished(result: CombatResult)
+## Emitted each time a batch of events has been fully played back.
+signal playback_finished
+
+## Payload key (bool): play back instantly, no tweens or waiting (tests).
+const KEY_INSTANT := &"combat_instant"
+## Payload key (bool): when false the scene stays after the fight instead of routing back (tests).
+const KEY_AUTO_RETURN := &"combat_auto_return"
+const HAND_CARD_SCENE: PackedScene = preload("res://features/combat/scenes/hand_card.tscn")
+const COMBATANT_SCENE: PackedScene = preload("res://features/combat/scenes/combatant_view.tscn")
+const ZONE_SACRIFICE := &"sacrifice"
+const ZONE_SEQUENCE := &"sequence"
+## Playback speed choices cycled by the speed button; 0 means instant.
+const SPEED_CHOICES: Array[float] = [1.0, 2.0, 4.0, 0.0]
+
+## Seconds one animation beat lasts at speed 1 (SDD 7.8: about 0.2 s).
+@export_range(0.0, 2.0) var beat_seconds: float = 0.2
+## Multiplier on playback speed (2 = twice as fast).
+@export_range(0.25, 16.0) var playback_speed: float = 1.0
+## Skip all tweens and waits (automated tests, fast simulation).
+@export var instant: bool = false
+## How long the Victory / Defeat banner stays before the scene returns (a click skips it).
+@export_range(0.0, 10.0) var banner_seconds: float = 1.6
+## How many beats a damage/heal/status popup stays on screen.
+@export_range(0.5, 20.0) var popup_beats: float = 4.0
+## Route back to the caller when the fight is over.
+@export var auto_return: bool = true
+## Fight used when no payload arrives (F6) or the request has no encounter.
+@export var default_encounter: EncounterData
+@export_group("Colours")
+@export var damage_color: Color = Color(1.0, 0.4, 0.35)
+@export var block_color: Color = Color(0.55, 0.78, 1.0)
+@export var heal_color: Color = Color(0.5, 0.95, 0.55)
+@export var sugar_color: Color = Color(1.0, 0.72, 0.88)
+@export var status_color: Color = Color(1.0, 0.85, 0.4)
+@export var extend_color: Color = Color(0.4, 0.95, 0.5)
+@export var break_color: Color = Color(1.0, 0.6, 0.25)
+@export var blocked_color: Color = Color(0.9, 0.35, 0.35)
+
+@onready var _witch_view: CombatantView = %WitchView
+@onready var _obi_view: CombatantView = %ObiView
+@onready var _enemy_row: HBoxContainer = %EnemyRow
+@onready var _hand_row: HBoxContainer = %HandRow
+@onready var _sequence_column: SequenceColumn = %SequenceColumn
+@onready var _sacrifice_zone: CombatDropZone = %SacrificeZone
+@onready var _drag: DragController = %DragController
+@onready var _drag_layer: Control = %DragLayer
+@onready var _mana_label: Label = %ManaLabel
+@onready var _turn_label: Label = %TurnLabel
+@onready var _draw_button: Button = %DrawPileButton
+@onready var _discard_button: Button = %DiscardPileButton
+@onready var _end_turn_button: Button = %EndTurnButton
+@onready var _speed_button: Button = %SpeedButton
+@onready var _message_label: Label = %MessageLabel
+@onready var _pile_viewer: PileViewer = %PileViewer
+@onready var _banner: Control = %Banner
+@onready var _banner_title: Label = %BannerTitle
+@onready var _banner_detail: Label = %BannerDetail
+@onready var _banner_button: Button = %BannerButton
 
 var _request: CombatRequest
+var _engine: CombatEngine
+var _state: CombatViewState
+var _views: Dictionary[Combatant, CombatantView] = {}
+var _hand_views: Array[HandCard] = []
+var _dragged: HandCard
+var _busy: bool = false
+var _finished: bool = false
+var _result: CombatResult
+var _return_options: Dictionary = {}
 
 
 func receive_payload(payload: Dictionary) -> void:
 	_request = payload.get(SceneRouter.KEY_COMBAT_REQUEST) as CombatRequest
+	_return_options = payload
+	if payload.has(KEY_INSTANT):
+		instant = bool(payload[KEY_INSTANT])
+	if payload.has(KEY_AUTO_RETURN):
+		auto_return = bool(payload[KEY_AUTO_RETURN])
 
 
 func _ready() -> void:
+	_drag.ghost_layer = _drag_layer
+	_drag.register_zone(ZONE_SACRIFICE, _sacrifice_zone)
+	_drag.register_zone(ZONE_SEQUENCE, _sequence_column)
+	_drag.hovered_zone_changed.connect(_on_hovered_zone_changed)
+	_drag.dropped.connect(_on_dropped)
+	_draw_button.pressed.connect(_open_pile.bind(true))
+	_discard_button.pressed.connect(_open_pile.bind(false))
+	_end_turn_button.pressed.connect(end_turn)
+	_speed_button.pressed.connect(_cycle_speed)
+	_banner_button.pressed.connect(return_to_caller)
+	_banner.visible = false
+	_message_label.text = ""
+	_start_fight()
+
+
+## Public so a debug caller can force a result without playing (placeholder-era contract).
+func finish(won: bool) -> void:
+	var forced := CombatResult.new()
+	forced.won = won
+	forced.health = _request.health if won else 0
+	forced.turns = _engine.turn if _engine != null else 0
+	_result = forced
+	_finished = true
+	return_to_caller()
+
+
+#region Test API
+func get_engine() -> CombatEngine:
+	return _engine
+
+
+func get_view_state() -> CombatViewState:
+	return _state
+
+
+func get_result() -> CombatResult:
+	return _result
+
+
+## True while a batch of events is being played back (input is blocked).
+func is_animating() -> bool:
+	return _busy
+
+
+func is_finished() -> bool:
+	return _finished
+
+
+func set_instant(value: bool) -> void:
+	instant = value
+	_update_speed_button()
+
+
+## Waits until playback has finished (returns at once when idle).
+func wait_until_idle() -> void:
+	while _busy:
+		await playback_finished
+
+
+## Plays the hand card at [param index]. False when input is blocked or the play is illegal.
+func play_hand_card(index: int) -> bool:
+	if not _can_act():
+		return false
+	if not _engine.can_play(index):
+		_show_message("Not enough mana (%d needed, you have %d)" % [_engine.hand[index].cost if index >= 0 and index < _engine.hand.size() else 0, _engine.mana])
+		return false
+	_clear_drag_visuals()
+	_engine.play_card(index)
+	_present(_engine.take_events())
+	return true
+
+
+## Sacrifices the hand card at [param index] for mana.
+func sacrifice_hand_card(index: int) -> bool:
+	if not _can_act() or not _engine.can_sacrifice(index):
+		return false
+	_clear_drag_visuals()
+	_engine.sacrifice_card(index)
+	_present(_engine.take_events())
+	return true
+
+
+## Ends the player turn (enemies act, then the next turn starts).
+func end_turn() -> bool:
+	if not _can_act():
+		return false
+	_clear_drag_visuals()
+	_engine.end_turn()
+	_present(_engine.take_events())
+	return true
+
+
+## Starts dragging hand card [param index] as the UI does; the pointer starts on the card.
+func begin_drag(index: int) -> bool:
+	if not _can_act() or index < 0 or index >= _hand_views.size():
+		return false
+	_start_drag(_hand_views[index], _hand_views[index].get_global_rect().get_center())
+	return true
+
+
+## Moves the dragged card to [param pointer] (global position), updating the zone hints.
+func drag_to(pointer: Vector2) -> void:
+	_drag.move_to(pointer)
+
+
+## Releases the dragged card at [param pointer]; dropping on a zone plays or sacrifices it.
+func drop_at(pointer: Vector2) -> void:
+	_drag.drop_at(pointer)
+
+
+## Global centre of a drop zone ([constant ZONE_SACRIFICE] or [constant ZONE_SEQUENCE]).
+func get_zone_center(zone_id: StringName) -> Vector2:
+	return (_sacrifice_zone if zone_id == ZONE_SACRIFICE else _sequence_column).get_global_rect().get_center()
+
+
+## The hint shown on a zone right now ("" when none).
+func get_zone_hint(zone_id: StringName) -> String:
+	var zone: CombatDropZone = _sacrifice_zone if zone_id == ZONE_SACRIFICE else _sequence_column
+	return zone.get_hint() if zone.get_hint() != zone.idle_hint else ""
+
+
+## True while a card is being dragged.
+func get_drag_active() -> bool:
+	return _drag.is_dragging()
+
+
+func get_hand_views() -> Array[HandCard]:
+	return _hand_views
+
+
+func get_sequence_column() -> SequenceColumn:
+	return _sequence_column
+
+
+func get_pile_viewer() -> PileViewer:
+	return _pile_viewer
+
+
+func get_combatant_view(who: Combatant) -> CombatantView:
+	return _views.get(who)
+
+
+## Opens the draw (true) or discard (false) pile viewer, as the pile buttons do.
+func open_pile(draw: bool) -> void:
+	_open_pile(draw)
+#endregion
+
+
+#region Setup
+func _start_fight() -> void:
 	if _request == null:
 		_request = CombatRequest.new()
-	_info.text = "Deck: %d cards, health %d/%d" % [_request.deck.size(), _request.health, _request.max_health]
-	_win_button.pressed.connect(finish.bind(true))
-	_lose_button.pressed.connect(finish.bind(false))
+	if _request.encounter == null:
+		_request.encounter = default_encounter
+	if _request.deck.is_empty():
+		_request.deck = _starter_deck()
+	_engine = CombatEngine.new()
+	_engine.setup(_request.encounter, _request.deck, _request.health, _request.max_health, _request.rng_seed)
+	_state = CombatViewState.from_engine(_engine)
+	_build_battlefield()
+	_update_speed_button()
+	_refresh_all()
+	_engine.start()
+	_present(_engine.take_events())
 
 
-func finish(won: bool) -> void:
-	var result := CombatResult.new()
-	result.won = won
-	result.health = _request.health if won else 0
-	SceneRouter.return_to_caller({SceneRouter.KEY_COMBAT_RESULT: result}, &"main_menu")
+func _starter_deck() -> Array[CardData]:
+	var config: NewGameConfig = load(GameState.NEW_GAME_CONFIG_PATH) as NewGameConfig
+	return config.starting_deck.duplicate() if config != null else ([] as Array[CardData])
+
+
+func _build_battlefield() -> void:
+	_witch_view.set_look("Witch", Color(0.55, 0.4, 0.8), null, false)
+	_views[_engine.witch] = _witch_view
+	_obi_view.set_look(String(_request.familiar).capitalize(), Color(0.3, 0.3, 0.38))
+	for enemy: Combatant in _engine.enemies:
+		var view: CombatantView = COMBATANT_SCENE.instantiate()
+		view.shows_intent = true
+		_enemy_row.add_child(view)
+		view.set_look(enemy.display_name, enemy.enemy_data.placeholder_color, enemy.enemy_data.sprite, true)
+		_views[enemy] = view
+	_enemy_row.add_theme_constant_override(&"separation", 24 if _engine.enemies.size() <= 3 else 8)
+#endregion
+
+
+#region Input
+func _can_act() -> bool:
+	return _engine != null and not _busy and not _finished and not _engine.is_over() and not _pile_viewer.visible
+
+
+func _on_hand_pressed(hand_card: HandCard) -> void:
+	if _can_act():
+		_start_drag(hand_card, get_global_mouse_position())
+
+
+func _on_hand_double_clicked(hand_card: HandCard) -> void:
+	if not _can_act():
+		return
+	_drag.cancel()
+	play_hand_card(hand_card.index)
+
+
+func _start_drag(hand_card: HandCard, pointer: Vector2) -> void:
+	_dragged = hand_card
+	hand_card.set_dragging(true)
+	_drag.begin(hand_card.index, hand_card.card, pointer)
+
+
+func _clear_drag_visuals() -> void:
+	if _dragged != null and is_instance_valid(_dragged):
+		_dragged.set_dragging(false)
+	_dragged = null
+	_sacrifice_zone.clear_hint()
+	_sequence_column.clear_hint()
+
+
+func _on_hovered_zone_changed(hand_index: int, zone_id: StringName) -> void:
+	_sacrifice_zone.clear_hint()
+	_sequence_column.clear_hint()
+	if hand_index < 0 or hand_index >= _engine.hand.size():
+		return
+	var card: CardData = _engine.hand[hand_index]
+	if zone_id == ZONE_SACRIFICE:
+		_sacrifice_zone.set_hint("+%d mana\n(%d to %d)" % [card.sacrifice_value, _engine.mana, _engine.mana + card.sacrifice_value], extend_color)
+	elif zone_id == ZONE_SEQUENCE:
+		match _engine.preview_play(card):
+			CombatEngine.PlayPreview.EXTEND:
+				_sequence_column.set_hint("Cost %d: EXTENDS the sequence" % card.cost, extend_color)
+			CombatEngine.PlayPreview.BREAK:
+				_sequence_column.set_hint("Cost %d: BREAKS the sequence (it restarts)" % card.cost, break_color)
+			CombatEngine.PlayPreview.UNAFFORDABLE:
+				_sequence_column.set_hint("Cost %d: UNAFFORDABLE (mana %d)" % [card.cost, _engine.mana], blocked_color)
+
+
+func _on_dropped(hand_index: int, zone_id: StringName) -> void:
+	_clear_drag_visuals()
+	if hand_index < 0:
+		return
+	if zone_id == ZONE_SACRIFICE:
+		sacrifice_hand_card(hand_index)
+	elif zone_id == ZONE_SEQUENCE:
+		play_hand_card(hand_index)
+
+
+func _open_pile(draw: bool) -> void:
+	if not _can_act():
+		return
+	var cards: Array[CardData] = _engine.draw_pile.duplicate() if draw else _engine.discard_pile.duplicate()
+	if draw:
+		# The draw order is hidden information: show the pile sorted.
+		cards.sort_custom(func(a: CardData, b: CardData) -> bool: return a.cost < b.cost or (a.cost == b.cost and a.display_name < b.display_name))
+	_pile_viewer.open("Draw pile (unordered)" if draw else "Discard pile", cards)
+
+
+func _cycle_speed() -> void:
+	var current: int = SPEED_CHOICES.size() - 1 if instant else maxi(0, SPEED_CHOICES.find(playback_speed))
+	var next: float = SPEED_CHOICES[(current + 1) % SPEED_CHOICES.size()]
+	instant = next == 0.0
+	if not instant:
+		playback_speed = next
+	_update_speed_button()
+
+
+func _update_speed_button() -> void:
+	if _speed_button != null:
+		_speed_button.text = "Speed: instant" if instant else "Speed: x%d" % int(playback_speed)
+
+
+func _show_message(text: String) -> void:
+	_message_label.text = text
+	_message_label.modulate = Color.WHITE
+	if instant or not is_inside_tree():
+		return
+	var tween: Tween = create_tween()
+	tween.tween_interval(1.0)
+	tween.tween_property(_message_label, "modulate:a", 0.0, 0.4)
+#endregion
+
+
+#region Playback
+func _beat() -> float:
+	if instant or beat_seconds <= 0.0:
+		return 0.0
+	return beat_seconds / playback_speed
+
+
+func _wait(fraction: float) -> void:
+	var seconds: float = _beat() * fraction
+	if seconds <= 0.0 or not is_inside_tree():
+		return
+	var tween: Tween = create_tween()
+	tween.tween_interval(seconds)
+	await tween.finished
+
+
+func _present(events: Array[CombatEvent]) -> void:
+	_busy = true
+	_refresh_buttons()
+	for event: CombatEvent in events:
+		await _play_event(event)
+	_sequence_column.highlight(null)
+	_refresh_all()
+	_busy = false
+	_refresh_buttons()
+	playback_finished.emit()
+	if _engine.is_over() and not _finished:
+		await _finish_fight()
+
+
+func _play_event(event: CombatEvent) -> void:
+	_state.apply(event)
+	var popup_time: float = _beat() * popup_beats
+	var target_view: CombatantView = _views.get(event.target) if event.target != null else null
+	match event.type:
+		CombatEvent.Type.PLAYER_TURN_STARTED:
+			_turn_label.text = "Turn %d" % _state.turn
+		CombatEvent.Type.ENEMY_TURN_STARTED:
+			_turn_label.text = "Enemy turn"
+			await _wait(0.5)
+		CombatEvent.Type.CARDS_DRAWN:
+			_add_hand_cards(event.cards)
+			_refresh_piles()
+			await _wait(0.4)
+		CombatEvent.Type.PILE_RESHUFFLED:
+			_show_message("Discard pile shuffled into the draw pile")
+			_refresh_piles()
+		CombatEvent.Type.DRAW_CAPPED:
+			_show_message(event.text)
+		CombatEvent.Type.CARD_SACRIFICED, CombatEvent.Type.CARD_PLAYED:
+			_remove_hand_card(event.hand_index)
+			_refresh_piles()
+			await _wait(0.3)
+		CombatEvent.Type.MANA_CHANGED, CombatEvent.Type.MANA_LOST:
+			_refresh_mana()
+		CombatEvent.Type.SEQUENCE_BROKEN:
+			for removed: SequenceEntry in event.entries_removed:
+				_sequence_column.remove_entry(removed)
+			await _wait(0.3)
+		CombatEvent.Type.ENTRY_ADDED:
+			_sequence_column.add_entry(event.entry)
+			await _wait(0.3)
+		CombatEvent.Type.ENTRY_REMOVED:
+			_sequence_column.remove_entry(event.entry)
+		CombatEvent.Type.ACTIVATION:
+			_sequence_column.highlight(event.entry)
+			var source_view: CombatantView = _views.get(event.source)
+			if source_view != null:
+				source_view.play_lunge(1.0 if event.source.is_witch else -1.0, _beat())
+			await _wait(0.5)
+		CombatEvent.Type.DAMAGE:
+			_refresh_combatant(event.target)
+			if target_view != null:
+				target_view.play_flash(Color(1.0, 0.35, 0.3), _beat())
+				if event.amount > 0 or event.blocked == 0:
+					var text: String = "-%d" % event.amount
+					if event.blocked > 0:
+						text += " (%d blocked)" % event.blocked
+					target_view.spawn_popup(text, damage_color, popup_time)
+				else:
+					target_view.spawn_popup("Blocked %d" % event.blocked, block_color, popup_time)
+			await _wait(0.5)
+		CombatEvent.Type.BLOCK_GAINED:
+			_refresh_combatant(event.target)
+			if target_view != null:
+				target_view.play_flash(Color(0.6, 0.8, 1.0), _beat())
+				target_view.spawn_popup("+%d block" % event.amount, block_color, popup_time)
+			await _wait(0.4)
+		CombatEvent.Type.BLOCK_CLEARED:
+			_refresh_combatant(event.target)
+		CombatEvent.Type.HEAL:
+			_refresh_combatant(event.target)
+			if target_view != null:
+				target_view.play_flash(Color(0.6, 1.0, 0.65), _beat())
+				target_view.spawn_popup("+%d" % event.amount, heal_color, popup_time)
+			await _wait(0.4)
+		CombatEvent.Type.SUGAR_GAINED, CombatEvent.Type.SUGAR_SPENT:
+			_refresh_combatant(event.target)
+			if target_view != null:
+				var sign_text: String = "+" if event.type == CombatEvent.Type.SUGAR_GAINED else "-"
+				target_view.spawn_popup("%s%d Sugar" % [sign_text, event.amount], sugar_color, popup_time)
+			await _wait(0.3)
+		CombatEvent.Type.STATUS_APPLIED:
+			_refresh_combatant(event.target)
+			if target_view != null and event.status != null:
+				target_view.spawn_popup(event.status.display_name, status_color, popup_time)
+			await _wait(0.3)
+		CombatEvent.Type.STATUS_TICKED, CombatEvent.Type.STATUS_EXPIRED:
+			_refresh_combatant(event.target)
+		CombatEvent.Type.EFFECT_FAILED:
+			var source_view: CombatantView = _views.get(event.source)
+			if source_view != null:
+				source_view.spawn_popup("Fizzled", blocked_color, popup_time)
+			await _wait(0.3)
+		CombatEvent.Type.ENEMY_DIED:
+			if target_view != null:
+				target_view.play_death(_beat() * 2.0)
+			await _wait(1.0)
+		CombatEvent.Type.INTENT_CHANGED:
+			if target_view != null and event.target != null:
+				target_view.show_intent(event.action)
+		CombatEvent.Type.FIGHT_ENDED, CombatEvent.Type.FIGHT_STARTED:
+			pass
+		_:
+			pass
+
+
+func _finish_fight() -> void:
+	_finished = true
+	_result = _engine.make_result()
+	_banner_title.text = "VICTORY" if _result.won else "DEFEAT"
+	_banner_title.add_theme_color_override(&"font_color", extend_color if _result.won else blocked_color)
+	_banner_detail.text = "Turns: %d   Health left: %d / %d\nClick to continue" % [_result.turns, _result.health, _engine.witch.max_health]
+	_banner.visible = true
+	if not instant and banner_seconds > 0.0 and is_inside_tree() and auto_return:
+		var tween: Tween = create_tween()
+		tween.tween_interval(banner_seconds)
+		await tween.finished
+	if auto_return and is_inside_tree():
+		return_to_caller()
+
+
+## Reports the result to the caller and routes back. Safe to call more than once.
+func return_to_caller() -> void:
+	if _result == null:
+		_result = _engine.make_result() if _engine != null else CombatResult.new()
+	if _returned:
+		return
+	_returned = true
+	combat_finished.emit(_result)
+	SceneRouter.return_to_caller({SceneRouter.KEY_COMBAT_RESULT: _result}, &"main_menu")
+
+
+var _returned: bool = false
+#endregion
+
+
+#region Refresh
+func _add_hand_cards(cards: Array[CardData]) -> void:
+	for card: CardData in cards:
+		var hand_card: HandCard = HAND_CARD_SCENE.instantiate()
+		_hand_row.add_child(hand_card)
+		hand_card.bind(_hand_views.size(), card)
+		hand_card.pressed.connect(_on_hand_pressed)
+		hand_card.double_clicked.connect(_on_hand_double_clicked)
+		_hand_views.append(hand_card)
+	_update_hand_layout()
+
+
+func _remove_hand_card(index: int) -> void:
+	if index < 0 or index >= _hand_views.size():
+		return
+	var hand_card: HandCard = _hand_views[index]
+	_hand_views.remove_at(index)
+	_hand_row.remove_child(hand_card)
+	hand_card.queue_free()
+	if _dragged == hand_card:
+		_dragged = null
+	for i: int in _hand_views.size():
+		_hand_views[i].index = i
+	_update_hand_layout()
+
+
+## Squeezes the hand (negative separation) when many cards are held; there is no maximum hand size.
+func _update_hand_layout() -> void:
+	var count: int = _hand_views.size()
+	var gap: int = 10
+	if count > 1:
+		var available: float = _hand_row.size.x if _hand_row.size.x > 0.0 else 1320.0
+		gap = mini(10, int((available - count * CardView.SIZE.x) / float(count - 1)))
+	_hand_row.add_theme_constant_override(&"separation", gap)
+	_refresh_affordability()
+
+
+func _refresh_affordability() -> void:
+	for hand_card: HandCard in _hand_views:
+		hand_card.set_affordable(hand_card.card.cost <= _state.mana)
+
+
+func _refresh_mana() -> void:
+	_mana_label.text = "Mana %d" % _state.mana
+	_refresh_affordability()
+
+
+func _refresh_piles() -> void:
+	_draw_button.text = "Draw pile\n%d" % _state.draw_count
+	_discard_button.text = "Discard\n%d" % _state.discard_count
+
+
+func _refresh_combatant(who: Combatant) -> void:
+	var view: CombatantView = _views.get(who)
+	var shown: CombatViewState.Shown = _state.shown.get(who)
+	if view == null or shown == null:
+		return
+	view.show_health(shown.health, shown.max_health)
+	view.show_block(shown.block)
+	view.show_sugar(shown.sugar)
+	view.show_statuses(shown.statuses)
+
+
+func _refresh_buttons() -> void:
+	_end_turn_button.disabled = _busy or _finished or (_engine != null and _engine.is_over())
+
+
+func _refresh_all() -> void:
+	for who: Combatant in _views:
+		_refresh_combatant(who)
+	for enemy: Combatant in _state.enemies:
+		_views[enemy].show_intent(_state.intents.get(enemy))
+	_refresh_mana()
+	_refresh_piles()
+	_turn_label.text = "Turn %d" % _state.turn
+#endregion
