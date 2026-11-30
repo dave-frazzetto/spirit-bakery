@@ -108,6 +108,8 @@ func _switch(scene_id: StringName, payload: Dictionary) -> void:
 	if is_instance_valid(old):
 		old.get_parent().remove_child(old)
 		old.queue_free()
+	# Clear before add_child so a scene may route again from its own _ready.
+	_changing = false
 	if _host != null and is_instance_valid(_host):
 		_host.add_child(scene)
 	else:
