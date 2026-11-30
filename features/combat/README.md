@@ -62,3 +62,7 @@ Card, enemy, action and encounter are `.tres` files. A new effect kind is one sc
 Test API on the root (`CombatScene`): `play_hand_card(i)`, `sacrifice_hand_card(i)`, `end_turn()`, `begin_drag(i)` / `drag_to(p)` / `drop_at(p)`, `get_engine()`, `get_view_state()`, `is_animating()`, `wait_until_idle()`, `set_instant(b)`. Payload keys `combat_instant`, `combat_auto_return` (see `CombatScene.KEY_*`). `tests/support/combat_scene_driver.gd` plays whole fights through it.
 
 `debug/combat_test.tscn`: pick any encounter from `data/encounters/`, a deck (starter, all cards, any `DeckData` in `data/decks/`), seed and health, start, and read the last result.
+
+## Juice (`scenes/juice/`)
+
+`CombatSfx` plays one sound per resolving ability (attack / block / utility by card kind or enemy intent, rising in pitch along the replay); sounds and volumes are `data/combat/combat_sfx.tres`, placeholder WAVs come from `tools/sfx/generate_combat_sfx.py`. `SequenceJuice` overlays the sequence column: glow from 2 cards, fire from 4, fireworks and shaking cards from 7 (thresholds and looks are exports on `sequence_juice.tscn`). ADR `combat-juice-ability-sfx-and-sequence-vfx-tiers`.

@@ -2,13 +2,15 @@ class_name SequenceColumn
 extends CombatDropZone
 ## The far-left sequence column (SDD 7.8): a scrollable vertical stack of overlapping entry views, newest
 ## at the bottom. It is also a drop zone: playing a card means dropping it here. Under the hint it says
-## what the next card needs to link to the last (played-back) player entry.
+## what the next card needs to link to the last (played-back) player entry. Its [SequenceJuice] overlay
+## glows, burns and fires fireworks as the shown sequence grows, and at the top tier the cards shake.
 
 const ENTRY_SCENE: PackedScene = preload("res://features/combat/scenes/sequence_entry_view.tscn")
 
 @onready var _scroll: ScrollContainer = %Scroll
 @onready var _stack: VBoxContainer = %Stack
 @onready var _combo_label: Label = %ComboLabel
+@onready var _juice: SequenceJuice = %Juice
 
 ## The fight's sequence rules (the scene sets the engine's tracker). Only its rules are read, never its
 ## entries, so the label stays in step with the playback.
@@ -20,6 +22,8 @@ var rules: SequenceTracker = SequenceTracker.new():
 
 var _views: Dictionary[SequenceEntry, SequenceEntryView] = {}
 var _active: SequenceEntryView
+var _shake_time: float = 0.0
+var _shaking: bool = false
 
 
 func _ready() -> void:
@@ -33,6 +37,7 @@ func add_entry(entry: SequenceEntry) -> void:
 	view.bind(entry)
 	_views[entry] = view
 	_refresh_combinations()
+	_juice.set_length(_views.size())
 	_scroll_to_end.call_deferred()
 
 
@@ -46,6 +51,7 @@ func remove_entry(entry: SequenceEntry) -> void:
 	_stack.remove_child(view)
 	view.queue_free()
 	_refresh_combinations()
+	_juice.set_length(_views.size())
 
 
 func clear() -> void:
@@ -83,6 +89,26 @@ func _refresh_combinations() -> void:
 
 func get_entry_count() -> int:
 	return _views.size()
+
+
+func get_juice() -> SequenceJuice:
+	return _juice
+
+
+## Top tier: every card wobbles (rotation only, the stack container owns positions).
+func _process(delta: float) -> void:
+	if _juice.is_shaking():
+		_shaking = true
+		_shake_time += delta
+		var i: int = 0
+		for view: SequenceEntryView in _views.values():
+			view.pivot_offset = view.size * 0.5
+			view.rotation = _juice.shake_angle(i, _shake_time)
+			i += 1
+	elif _shaking:
+		_shaking = false
+		for view: SequenceEntryView in _views.values():
+			view.rotation = 0.0
 
 
 ## Lights up the entry that is resolving (null clears the highlight).
