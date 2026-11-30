@@ -10,7 +10,11 @@ extends Control
 
 const MAP_NODE_VIEW: PackedScene = preload("res://features/dungeon/ui/map_node_view.tscn")
 
-## The map to play. Designers edit `data/dungeon/abyss_map.tres`.
+## The hand-made map to play: a [DungeonLayout] scene. Designers edit
+## `data/dungeon/abyss_map.tscn` in the 2D editor.
+@export var layout: PackedScene
+## Ready-made map data (for example from a procedural generator). When set it is
+## used instead of [member layout].
 @export var map_data: DungeonMapData
 ## Scene to go to when a run ends.
 @export var bakery_scene_id: StringName = &"bakery"
@@ -46,6 +50,11 @@ func receive_payload(payload: Dictionary) -> void:
 
 
 func _ready() -> void:
+	if map_data == null:
+		map_data = DungeonLayout.build(layout)
+	if map_data == null:
+		push_error("DungeonMap: set 'layout' (a DungeonLayout scene) or 'map_data'; falling back to an empty map")
+		map_data = DungeonMapData.new()
 	if run == null:
 		run = RunState.start(map_data, GameState.deck, GameState.max_health)
 		EventBus.run_started.emit()

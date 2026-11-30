@@ -2,7 +2,7 @@ class_name DungeonTestSupport
 extends RefCounted
 ## Helpers for the dungeon tests: plain cards, decks and the real map data.
 
-const MAP_PATH := "res://data/dungeon/abyss_map.tres"
+const MAP_PATH := "res://data/dungeon/abyss_map.tscn"
 
 
 static func make_card(card_name: String, cost: int = 1, sacrifice: int = 1, rarity: CardData.Rarity = CardData.Rarity.COMMON, amount: int = 3) -> CardData:
@@ -25,8 +25,9 @@ static func make_deck(count: int) -> Array[CardData]:
 	return deck
 
 
+## The shipped hand-made map, built fresh from its DungeonLayout scene.
 static func load_map() -> DungeonMapData:
-	return load(MAP_PATH) as DungeonMapData
+	return DungeonLayout.build(load(MAP_PATH) as PackedScene)
 
 
 ## A pool with the given number of cards of each rarity.

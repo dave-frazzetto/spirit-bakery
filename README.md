@@ -23,3 +23,4 @@ Architecture decisions are recorded with [arkouda](https://github.com/manuelmaur
 | 2026-11-30 | [playthrough-tests-drive-real-scenes-with-seeded-runs-and-a-scene-api-bot](docs/adr/playthrough-tests-drive-real-scenes-with-seeded-runs-and-a-scene-api-bot.md) | Playthrough tests drive real scenes with seeded runs and a scene-API bot |
 | 2026-11-30 | [scene-routing-payloads](docs/adr/scene-routing-payloads.md) | Scene routing with payloads and return-to-caller |
 | 2026-11-30 | [combat-and-run-balance-strong-search-bot-sdd-closer-enemy-numbers](docs/adr/combat-and-run-balance-strong-search-bot-sdd-closer-enemy-numbers.md) | Combat and run balance: strong search bot, SDD-closer enemy numbers |
+| 2026-11-30 | [dungeon-maps-as-layout-scenes](docs/adr/dungeon-maps-as-layout-scenes.md) | Dungeon maps authored as layout scenes |

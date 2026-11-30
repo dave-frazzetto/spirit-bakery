@@ -1,7 +1,7 @@
 [gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://features/dungeon/dungeon_map.gd" id="1"]
-[ext_resource type="Resource" path="res://data/dungeon/abyss_map.tres" id="2"]
+[ext_resource type="PackedScene" path="res://data/dungeon/abyss_map.tscn" id="2"]
 [ext_resource type="Script" path="res://features/dungeon/ui/map_lines.gd" id="3"]
 [ext_resource type="PackedScene" path="res://core/ui/deck_picker.tscn" id="4"]
 [ext_resource type="PackedScene" path="res://features/dungeon/ui/reward_picker.tscn" id="5"]
@@ -21,7 +21,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1")
-map_data = ExtResource("2")
+layout = ExtResource("2")
 
 [node name="Background" type="ColorRect" parent="."]
 layout_mode = 1
