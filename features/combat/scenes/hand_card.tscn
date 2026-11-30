@@ -1,0 +1,17 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://features/combat/scenes/hand_card.gd" id="1"]
+[ext_resource type="PackedScene" path="res://core/ui/card_view.tscn" id="2"]
+
+[node name="HandCard" type="Control"]
+custom_minimum_size = Vector2(180, 250)
+layout_mode = 3
+anchors_preset = 0
+offset_right = 180.0
+offset_bottom = 250.0
+mouse_filter = 2
+script = ExtResource("1")
+
+[node name="CardView" parent="." instance=ExtResource("2")]
+unique_name_in_owner = true
+layout_mode = 0

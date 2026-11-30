@@ -1,0 +1,28 @@
+class_name StatusEffect
+extends Resource
+## A buff or debuff (SDD 7.5). Statuses modify numbers passing through hooks and define their own
+## duration. The `.tres` is a TEMPLATE: applying it gives the target a runtime [method duplicate].
+## Duration ticks down at the start of the OWNER's turn and the status wears off at 0, so a duration of 1
+## lasts until the start of the owner's next turn.
+
+@export var id: StringName = &"status"
+@export var display_name: String = "Status"
+@export_multiline var description: String = ""
+## Turns until it wears off (the visible counter).
+@export_range(1, 99) var duration: int = 1
+@export var placeholder_color: Color = Color(0.9, 0.5, 0.3)
+
+
+## Hook: outgoing damage dealt by the owner, before the target's modifiers and block.
+func modify_outgoing_damage(amount: int) -> int:
+	return amount
+
+
+## Hook: incoming damage received by the owner, before block.
+func modify_incoming_damage(amount: int) -> int:
+	return amount
+
+
+## Short text for the apply effect / tooltips.
+func describe() -> String:
+	return display_name

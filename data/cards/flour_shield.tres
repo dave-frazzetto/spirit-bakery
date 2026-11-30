@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="CardData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://core/data_types/card_data.gd" id="1"]
+[ext_resource type="Script" path="res://core/data_types/card_effect.gd" id="2"]
+[ext_resource type="Script" path="res://features/combat/effects/block_effect.gd" id="3"]
+
+[sub_resource type="Resource" id="Resource_1"]
+script = ExtResource("3")
+amount = 2
+target = 1
+
+[resource]
+script = ExtResource("1")
+placeholder_color = Color(0.45, 0.6, 0.85, 1)
+cost = 0
+sacrifice_value = 1
+display_name = "Flour Shield"
+description = "A cloud of flour."
+effects = Array[ExtResource("2")]([SubResource("Resource_1")])
