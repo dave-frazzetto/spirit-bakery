@@ -1,6 +1,17 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://features/dungeon/dungeon_map.gd" id="1"]
+[ext_resource type="Resource" path="res://data/dungeon/abyss_map.tres" id="2"]
+[ext_resource type="Script" path="res://features/dungeon/ui/map_lines.gd" id="3"]
+[ext_resource type="PackedScene" path="res://core/ui/deck_picker.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://features/dungeon/ui/reward_picker.tscn" id="5"]
+
+[sub_resource type="StyleBoxFlat" id="HealthFill"]
+bg_color = Color(0.85, 0.25, 0.3, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
 
 [node name="DungeonMap" type="Control"]
 layout_mode = 3
@@ -10,6 +21,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1")
+map_data = ExtResource("2")
 
 [node name="Background" type="ColorRect" parent="."]
 layout_mode = 1
@@ -21,7 +33,108 @@ grow_vertical = 2
 mouse_filter = 2
 color = Color(0.08, 0.06, 0.12, 1)
 
-[node name="Center" type="CenterContainer" parent="."]
+[node name="Header" type="HBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 40.0
+offset_top = 24.0
+offset_right = -40.0
+offset_bottom = 104.0
+grow_horizontal = 2
+theme_override_constants/separation = 24
+
+[node name="Title" type="Label" parent="Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 52
+text = "The Abyss"
+
+[node name="HealthBox" type="VBoxContainer" parent="Header"]
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="HealthLabel" type="Label" parent="Header/HealthBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.6, 0.6, 1)
+theme_override_font_sizes/font_size = 30
+text = "Health 40 / 40"
+
+[node name="HealthBar" type="ProgressBar" parent="Header/HealthBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(300, 18)
+layout_mode = 2
+max_value = 40.0
+value = 40.0
+theme_override_styles/fill = SubResource("HealthFill")
+show_percentage = false
+
+[node name="DeckButton" type="Button" parent="Header"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(220, 64)
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_font_sizes/font_size = 28
+text = "Deck (0)"
+
+[node name="AbandonButton" type="Button" parent="Header"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(260, 64)
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_font_sizes/font_size = 24
+text = "Abandon run"
+
+[node name="MapArea" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 0
+offset_left = 100.0
+offset_top = 190.0
+offset_right = 1820.0
+offset_bottom = 890.0
+mouse_filter = 2
+
+[node name="Lines" type="Control" parent="MapArea"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("3")
+
+[node name="NodesRoot" type="Control" parent="MapArea"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="HintLabel" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -110.0
+offset_bottom = -50.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_colors/font_color = Color(0.8, 0.75, 0.9, 1)
+theme_override_font_sizes/font_size = 30
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="DeckOverlay" type="Control" parent="."]
+unique_name_in_owner = true
+visible = false
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -29,53 +142,98 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="VBox" type="VBoxContainer" parent="Center"]
+[node name="Dim" type="ColorRect" parent="DeckOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.75)
+
+[node name="Center" type="CenterContainer" parent="DeckOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBox" type="VBoxContainer" parent="DeckOverlay/Center"]
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="Title" type="Label" parent="Center/VBox"]
+[node name="DeckPicker" parent="DeckOverlay/Center/VBox" instance=ExtResource("4")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(1240, 720)
 layout_mode = 2
-theme_override_font_sizes/font_size = 56
-text = "The Abyss - Map (placeholder)"
+title = "Your deck for this run"
+
+[node name="DeckCloseButton" type="Button" parent="DeckOverlay/Center/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(280, 64)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_font_sizes/font_size = 28
+text = "Close"
+
+[node name="RewardPicker" parent="." instance=ExtResource("5")]
+unique_name_in_owner = true
+layout_mode = 1
+
+[node name="SummaryOverlay" type="Control" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Dim" type="ColorRect" parent="SummaryOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.8)
+
+[node name="Center" type="CenterContainer" parent="SummaryOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Panel" type="PanelContainer" parent="SummaryOverlay/Center"]
+layout_mode = 2
+
+[node name="Margin" type="MarginContainer" parent="SummaryOverlay/Center/Panel"]
+layout_mode = 2
+theme_override_constants/margin_left = 48
+theme_override_constants/margin_top = 36
+theme_override_constants/margin_right = 48
+theme_override_constants/margin_bottom = 36
+
+[node name="VBox" type="VBoxContainer" parent="SummaryOverlay/Center/Panel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 24
+
+[node name="SummaryLabel" type="Label" parent="SummaryOverlay/Center/Panel/Margin/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(620, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 34
+text = "Run complete!"
 horizontal_alignment = 1
 
-[node name="Info" type="Label" parent="Center/VBox"]
+[node name="ReturnButton" type="Button" parent="SummaryOverlay/Center/Panel/Margin/VBox"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(380, 72)
 layout_mode = 2
-theme_override_font_sizes/font_size = 24
-horizontal_alignment = 1
-
-[node name="CombatButton" type="Button" parent="Center/VBox"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(420, 64)
-layout_mode = 2
-theme_override_font_sizes/font_size = 28
-text = "Combat node"
-
-[node name="CampfireButton" type="Button" parent="Center/VBox"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(420, 64)
-layout_mode = 2
-theme_override_font_sizes/font_size = 28
-text = "Campfire node"
-
-[node name="CauldronButton" type="Button" parent="Center/VBox"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(420, 64)
-layout_mode = 2
-theme_override_font_sizes/font_size = 28
-text = "Cauldron node"
-
-[node name="AltarButton" type="Button" parent="Center/VBox"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(420, 64)
-layout_mode = 2
-theme_override_font_sizes/font_size = 28
-text = "Altar node"
-
-[node name="LeaveButton" type="Button" parent="Center/VBox"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(420, 64)
-layout_mode = 2
-theme_override_font_sizes/font_size = 28
-text = "End run (back to bakery)"
+size_flags_horizontal = 4
+theme_override_font_sizes/font_size = 32
+text = "Back to the bakery"

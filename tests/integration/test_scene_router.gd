@@ -49,5 +49,6 @@ func test_placeholder_full_loop() -> void:
 	var bakery: Node = await wait_for_scene(&"bakery")
 	press(bakery, "DoorButton")
 	var map: Node = await wait_for_scene(&"dungeon_map")
-	press(map, "LeaveButton")
+	press(map, "AbandonButton")
+	press(map, "AbandonButton")
 	assert_not_null(await wait_for_scene(&"bakery"))
