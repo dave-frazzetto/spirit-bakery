@@ -49,7 +49,9 @@ home; drops of fights already won are kept, the lost fight drops nothing. Combat
 
 ```sh
 GODOT=/Applications/Godot.app/Contents/MacOS/Godot
-$GODOT --headless --path . --import      # once per fresh worktree, and after adding class_name scripts
+$GODOT --headless --path . --import      # TWICE on a fresh worktree (the first run empties Dialogic's
+                                          # [dialogic] directories in project.godot, the second restores them;
+                                          # never commit the emptied section), and after adding class_name scripts
 tests/run_tests.sh                        # all GUT tests headless (non-zero exit on failure or script errors)
 tests/run_tests.sh -gselect=test_combat   # a subset
 tests/run_tests.sh -gselect=test_full_loop   # whole-game playthroughs (also test_no_soft_lock)
