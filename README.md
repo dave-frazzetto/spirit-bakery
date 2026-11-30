@@ -28,3 +28,4 @@ Architecture decisions are recorded with [arkouda](https://github.com/manuelmaur
 | 2026-11-30 | [sequence-combinations-link-each-card-to-the-previous-one](docs/adr/sequence-combinations-link-each-card-to-the-previous-one.md) | Sequence combinations link each card to the previous one (supersedes the narrowing rule) |
 | 2026-11-30 | [descending-combination-switched-off](docs/adr/descending-combination-switched-off.md) | Descending combination switched off |
 | 2026-11-30 | [turn-scoped-sequence-auto-end-turn-enemy-actions-outside](docs/adr/turn-scoped-sequence-auto-end-turn-enemy-actions-outside.md) | Turn-scoped sequence: auto end turn, clear at end of turn, enemy actions outside the sequence (PRD [second-prototype-turn-flow](docs/prd/second-prototype-turn-flow.md)) |
+| 2026-11-30 | [combat-juice-ability-sfx-and-sequence-vfx-tiers](docs/adr/combat-juice-ability-sfx-and-sequence-vfx-tiers.md) | Combat juice: ability SFX by kind and sequence-length VFX tiers |

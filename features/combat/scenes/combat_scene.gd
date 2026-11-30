@@ -8,7 +8,8 @@ extends Control
 ## Test API (same code paths as the UI): [method play_hand_card], [method sacrifice_hand_card],
 ## [method end_turn], [method begin_drag] / [method drag_to] / [method drop_at], [method get_engine],
 ## [method is_animating], [method wait_until_idle], [method set_instant].
-## Payload (SceneRouter): KEY_COMBAT_REQUEST, optional [constant KEY_INSTANT] and [constant KEY_AUTO_RETURN].
+## Payload (SceneRouter): KEY_COMBAT_REQUEST, optional [constant KEY_INSTANT], [constant KEY_AUTO_RETURN] and
+## [constant KEY_SETTINGS].
 
 ## Emitted once when the fight is over and the banner has been dealt with, with the result for the caller.
 signal combat_finished(result: CombatResult)
@@ -19,6 +20,8 @@ signal playback_finished
 const KEY_INSTANT := &"combat_instant"
 ## Payload key (bool): when false the scene stays after the fight instead of routing back (tests).
 const KEY_AUTO_RETURN := &"combat_auto_return"
+## Payload key ([CombatSettings]): rules to fight with instead of `data/combat/combat_settings.tres` (tests, debug).
+const KEY_SETTINGS := &"combat_settings"
 const HAND_CARD_SCENE: PackedScene = preload("res://features/combat/scenes/hand_card.tscn")
 const COMBATANT_SCENE: PackedScene = preload("res://features/combat/scenes/combatant_view.tscn")
 const ZONE_SACRIFICE := &"sacrifice"
@@ -59,6 +62,7 @@ const SPEED_CHOICES: Array[float] = [1.0, 2.0, 4.0, 0.0]
 @onready var _sequence_column: SequenceColumn = %SequenceColumn
 @onready var _sacrifice_zone: CombatDropZone = %SacrificeZone
 @onready var _drag: DragController = %DragController
+@onready var _sfx: CombatSfx = %CombatSfx
 @onready var _drag_layer: Control = %DragLayer
 @onready var _mana_label: Label = %ManaLabel
 @onready var _turn_label: Label = %TurnLabel
@@ -85,6 +89,7 @@ var _busy: bool = false
 var _finished: bool = false
 var _result: CombatResult
 var _return_options: Dictionary = {}
+var _settings: CombatSettings
 
 
 func receive_payload(payload: Dictionary) -> void:
@@ -94,6 +99,7 @@ func receive_payload(payload: Dictionary) -> void:
 		instant = bool(payload[KEY_INSTANT])
 	if payload.has(KEY_AUTO_RETURN):
 		auto_return = bool(payload[KEY_AUTO_RETURN])
+	_settings = payload.get(KEY_SETTINGS) as CombatSettings
 
 
 func _ready() -> void:
@@ -233,6 +239,10 @@ func get_sequence_column() -> SequenceColumn:
 	return _sequence_column
 
 
+func get_sfx() -> CombatSfx:
+	return _sfx
+
+
 func get_pile_viewer() -> PileViewer:
 	return _pile_viewer
 
@@ -256,7 +266,7 @@ func _start_fight() -> void:
 	if _request.deck.is_empty():
 		_request.deck = _starter_deck()
 	_engine = CombatEngine.new()
-	_engine.setup(_request.encounter, _request.deck, _request.health, _request.max_health, _request.rng_seed)
+	_engine.setup(_request.encounter, _request.deck, _request.health, _request.max_health, _request.rng_seed, _settings)
 	_state = CombatViewState.from_engine(_engine)
 	_sequence_column.rules = _engine.sequence
 	_build_battlefield()
@@ -454,6 +464,8 @@ func _play_event(event: CombatEvent) -> void:
 			await _wait(0.3)
 		CombatEvent.Type.ACTIVATION:
 			_sequence_column.highlight(event.entry)
+			if not instant:
+				_sfx.play_activation(event)
 			var source_view: CombatantView = _views.get(event.source)
 			if source_view != null:
 				source_view.play_lunge(1.0 if event.source.is_witch else -1.0, _beat())

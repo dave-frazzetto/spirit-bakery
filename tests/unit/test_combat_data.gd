@@ -1,163 +1,123 @@
 extends GutTest
-## Combat content files match SDD 7.11 and every card/enemy plays without errors.
+## Combat content is well-formed and every card and enemy action plays without errors.
+##
+## These tests read whatever is in `data/` and check invariants that hold under any tuning: they never repeat
+## designer numbers (costs, damage, health, counts), so rebalancing a `.tres` does not break them. The rules
+## themselves are tested with in-memory fixtures (`tests/support/combat_test_kit.gd`); balance is measured with
+## the sims (`tests/support/run_combat_sim.gd`), not asserted here.
 
-const R = Targeting.Rule
-
-# file, name, rarity, cost, sacrifice, rules text
-const CARDS: Array = [
-	["pinch", "Pinch", CardData.Rarity.COMMON, 0, 1, "Deal 2 damage"],
-	["flour_shield", "Flour Shield", CardData.Rarity.COMMON, 0, 1, "Gain 2 block"],
-	["spirit_swipe", "Spirit Swipe", CardData.Rarity.COMMON, 2, 2, "Deal 5 damage"],
-	["puffy_guard", "Puffy Guard", CardData.Rarity.COMMON, 1, 2, "Gain 4 block"],
-	["warm_bun", "Warm Bun", CardData.Rarity.COMMON, 1, 1, "Heal 2"],
-	["rummage", "Rummage", CardData.Rarity.COMMON, 1, 1, "Draw 1 card"],
-	["sprinkle_sugar", "Sprinkle Sugar", CardData.Rarity.COMMON, 0, 1, "Gain 1 Sugar"],
-	["sugar_rush", "Sugar Rush", CardData.Rarity.COMMON, 3, 2, "Deal 4 damage; spend 1 Sugar for +6"],
-	["sticky_sweep", "Sticky Sweep", CardData.Rarity.COMMON, 1, 1, "Deal 4 damage. Gain 1 Sugar"],
-	["iced_bulwark", "Iced Bulwark", CardData.Rarity.COMMON, 2, 2, "Gain 7 block"],
-	["cinnamon_kick", "Cinnamon Kick", CardData.Rarity.COMMON, 1, 1, "Deal 3 damage. Draw 1 card"],
-	["heart_tart", "Heart Tart", CardData.Rarity.MEDIUM, 2, 2, "Heal 5. Gain 3 block"],
-	["caramel_snare", "Caramel Snare", CardData.Rarity.MEDIUM, 3, 2, "Deal 7 damage to the back enemy. Gain 1 Sugar"],
-	["spirit_whisk", "Spirit Whisk", CardData.Rarity.COMMON, 0, 1, "Gain 2 Sugar. Draw 1 card"],
-	["feast_of_sweets", "Feast of Sweets", CardData.Rarity.MEDIUM, 4, 3, "Deal 6 damage; spend all Sugar for +4 each"],
-	["abyssal_eclair", "Abyssal Eclair", CardData.Rarity.RARE, 3, 2, "Deal 9 damage to the front enemy. Deal 5 damage to the next enemy"],
-	["grandmothers_recipe", "Grandmother's Recipe", CardData.Rarity.RARE, 5, 3, "Deal 6 damage to all enemies. Gain 6 block. Draw 2 cards"],
-	["dream_sugar_storm", "Dream Sugar Storm", CardData.Rarity.RARE, 4, 3, "Gain 3 Sugar. Deal 4 damage to all enemies; spend all Sugar for +4 each"],
-	["obis_lullaby", "Obi's Lullaby", CardData.Rarity.RARE, 2, 2, "Gain 6 block. Heal 6. Draw 1 card"],
-]
+const CARDS_DIR := "res://data/cards"
+const ENCOUNTERS_DIR := "res://data/encounters"
 
 
-func test_all_nineteen_cards_match_the_sdd_table() -> void:
-	assert_eq(CARDS.size(), 19)
-	for row: Array in CARDS:
-		var card: CardData = load("res://data/cards/%s.tres" % row[0]) as CardData
-		assert_not_null(card, "%s loads" % row[0])
-		if card == null:
-			continue
-		assert_eq(card.display_name, row[1])
-		assert_eq(card.rarity, row[2], "%s rarity" % row[1])
-		assert_eq(card.cost, row[3], "%s cost" % row[1])
-		assert_eq(card.sacrifice_value, row[4], "%s sacrifice" % row[1])
-		assert_eq(card.get_rules_text(), row[5], "%s text" % row[1])
-
-
-func test_cards_directory_has_exactly_these_cards() -> void:
-	var files: Array[String] = []
-	for f: String in ResourceLoader.list_directory("res://data/cards"):
+static func _load_all(dir: String) -> Array[Resource]:
+	var out: Array[Resource] = []
+	for f: String in ResourceLoader.list_directory(dir):
 		if f.ends_with(".tres"):
-			files.append(f)
-	assert_eq(files.size(), CARDS.size())
-
-
-func test_every_card_has_its_kind() -> void:
-	var A := CardData.Kind.ATTACK
-	var D := CardData.Kind.DEFENSE
-	var U := CardData.Kind.UTILITY
-	var expected: Dictionary[String, CardData.Kind] = {
-		"abyssal_eclair": A, "caramel_snare": A, "cinnamon_kick": A, "dream_sugar_storm": A, "feast_of_sweets": A,
-		"pinch": A, "spirit_swipe": A, "sticky_sweep": A, "sugar_rush": A,
-		"flour_shield": D, "heart_tart": D, "iced_bulwark": D, "obis_lullaby": D, "puffy_guard": D, "warm_bun": D,
-		"rummage": U, "spirit_whisk": U, "sprinkle_sugar": U, "grandmothers_recipe": U,
-	}
-	assert_eq(expected.size(), CARDS.size(), "every card file has an expected kind")
-	for id: String in expected:
-		var card: CardData = load("res://data/cards/%s.tres" % id) as CardData
-		assert_eq(card.kind, expected[id], "%s kind" % id)
-
-
-func test_starter_deck_is_the_fourteen_card_list() -> void:
-	var config: NewGameConfig = load("res://data/new_game.tres") as NewGameConfig
-	assert_eq(config.starting_deck.size(), 14)
-	var counts: Dictionary[String, int] = {}
-	for card: CardData in config.starting_deck:
-		counts[card.display_name] = counts.get(card.display_name, 0) + 1
-	assert_eq(counts, {"Pinch": 3, "Flour Shield": 3, "Spirit Swipe": 2, "Puffy Guard": 2, "Warm Bun": 1, "Rummage": 1, "Sprinkle Sugar": 1, "Sugar Rush": 1})
-
-
-func test_encounter_order_and_enemy_loops() -> void:
-	var enc: EncounterData = load("res://data/encounters/abyss_trio.tres") as EncounterData
-	assert_eq(enc.enemies.size(), 3)
-	var names: Array[String] = []
-	for foe: EnemyData in enc.enemies:
-		names.append(foe.display_name)
-		assert_gt(foe.max_health, 0)
-	assert_eq(names, ["Husk Guardian", "Thorn Imp", "Murmur Moth"])
-	var loops: Array[Array] = []
-	for foe: EnemyData in enc.enemies:
-		var loop: Array[String] = []
-		for action: EnemyActionData in foe.actions:
-			loop.append(action.display_name)
-		loops.append(loop)
-	assert_eq(loops, [["Harden", "Slam"], ["Scratch", "Frenzy"], ["Mend", "Rally"]])
-
-
-func test_enemy_numbers_match_the_balance_adr() -> void:
-	# docs/adr/combat-and-run-balance-*: re-run the sims (tests/support/run_combat_sim.gd) before changing any of these.
-	var enc: EncounterData = load("res://data/encounters/abyss_trio.tres") as EncounterData
-	var husk: EnemyData = enc.enemies[0]
-	var imp: EnemyData = enc.enemies[1]
-	var moth: EnemyData = enc.enemies[2]
-	assert_eq([husk.max_health, imp.max_health, moth.max_health], [18, 15, 9])
-	assert_eq(_action_amounts(husk), [5, 5], "Harden block, Slam damage")
-	assert_eq(_action_amounts(imp), [4, 7], "Scratch, Frenzy damage")
-	assert_eq(_action_amounts(moth), [2, 0], "Mend block, Rally has no number")
-	# Roles: Husk is the tank, Moth the frailest supporter, Imp the hard hitter.
-	assert_gt(husk.max_health, imp.max_health)
-	assert_gt(imp.max_health, moth.max_health)
-	assert_gt(_action_amounts(imp)[1], _action_amounts(husk)[1])
-
-
-func _action_amounts(foe: EnemyData) -> Array[int]:
-	var out: Array[int] = []
-	for action: EnemyActionData in foe.actions:
-		var amount: int = 0
-		for effect: CardEffect in action.effects:
-			if effect is DamageEffect:
-				amount += (effect as DamageEffect).amount
-			elif effect is BlockEffect:
-				amount += (effect as BlockEffect).amount
-			elif effect is HealEffect:
-				amount += (effect as HealEffect).amount
-		out.append(amount)
+			out.append(load(dir.path_join(f)))
 	return out
 
 
-func test_enemy_action_rules_text() -> void:
-	var enc: EncounterData = load("res://data/encounters/abyss_trio.tres") as EncounterData
-	var husk: EnemyData = enc.enemies[0]
-	assert_true(husk.actions[0].get_rules_text().begins_with("Gain "))
-	assert_eq(husk.actions[0].target_rule, R.SELF)
-	var moth: EnemyData = enc.enemies[2]
-	assert_eq(moth.actions[0].target_rule, R.ALLY_MOST_DAMAGED)
-	assert_eq(moth.actions[1].target_rule, R.ALLY_ALL)
-	assert_true(moth.actions[1].get_rules_text().begins_with("Rally"))
+func _cards() -> Array[CardData]:
+	var out: Array[CardData] = []
+	for res: Resource in _load_all(CARDS_DIR):
+		assert_true(res is CardData, "%s is a CardData" % res.resource_path)
+		if res is CardData:
+			out.append(res as CardData)
+	return out
 
 
-func test_rally_is_plus_two_damage_until_the_next_enemy_turn_is_over() -> void:
-	var enc: EncounterData = load("res://data/encounters/abyss_trio.tres") as EncounterData
-	var rally: ApplyStatusEffect = enc.enemies[2].actions[1].effects[0] as ApplyStatusEffect
-	assert_eq(rally.status.duration, 2, "1 would wear off before any enemy attacks again (enemy actions do not replay)")
-	assert_eq((rally.status as DamageUpStatus).bonus, 2)
+func _encounters() -> Array[EncounterData]:
+	var out: Array[EncounterData] = []
+	for res: Resource in _load_all(ENCOUNTERS_DIR):
+		assert_true(res is EncounterData, "%s is an EncounterData" % res.resource_path)
+		if res is EncounterData:
+			out.append(res as EncounterData)
+	return out
+
+
+func test_every_card_is_well_formed() -> void:
+	var cards: Array[CardData] = _cards()
+	assert_gt(cards.size(), 0, "there are cards")
+	var names: Dictionary[String, String] = {}
+	for card: CardData in cards:
+		var label: String = card.resource_path
+		assert_ne(card.display_name.strip_edges(), "", "%s has a name" % label)
+		assert_false(names.has(card.display_name), "%s: name also used by %s" % [label, names.get(card.display_name, "")])
+		names[card.display_name] = label
+		assert_gte(card.cost, 0, "%s cost" % label)
+		assert_gte(card.sacrifice_value, 0, "%s sacrifice value" % label)
+		assert_false(card.effects.is_empty(), "%s does something" % label)
+		for effect: CardEffect in card.effects:
+			assert_not_null(effect, "%s has no empty effect slot" % label)
+		assert_ne(card.get_rules_text().strip_edges(), "", "%s has rules text" % label)
+
+
+func test_starter_deck_is_playable_content() -> void:
+	var config: NewGameConfig = load(GameState.NEW_GAME_CONFIG_PATH) as NewGameConfig
+	assert_not_null(config)
+	assert_false(config.starting_deck.is_empty(), "the starter deck has cards")
+	for card: CardData in config.starting_deck:
+		assert_not_null(card, "no empty slot in the starter deck")
+
+
+func test_every_encounter_and_enemy_is_well_formed() -> void:
+	var encounters: Array[EncounterData] = _encounters()
+	assert_gt(encounters.size(), 0, "there are encounters")
+	for enc: EncounterData in encounters:
+		assert_false(enc.enemies.is_empty(), "%s has enemies" % enc.resource_path)
+		for foe: EnemyData in enc.enemies:
+			assert_not_null(foe, "%s: no empty enemy slot" % enc.resource_path)
+			if foe == null:
+				continue
+			assert_ne(foe.display_name.strip_edges(), "", "enemy has a name")
+			assert_gt(foe.max_health, 0, "%s health" % foe.display_name)
+			assert_false(foe.actions.is_empty(), "%s has actions" % foe.display_name)
+			for action: EnemyActionData in foe.actions:
+				assert_not_null(action, "%s: no empty action slot" % foe.display_name)
+				if action == null:
+					continue
+				assert_ne(action.display_name.strip_edges(), "", "%s action has a name" % foe.display_name)
+				assert_false(action.effects.is_empty(), "%s / %s does something" % [foe.display_name, action.display_name])
+				assert_ne(action.get_rules_text().strip_edges(), "", "%s / %s has rules text" % [foe.display_name, action.display_name])
 
 
 func test_default_settings_file_loads() -> void:
 	var settings: CombatSettings = load("res://data/combat/combat_settings.tres") as CombatSettings
 	assert_not_null(settings)
-	assert_eq(settings.hand_size, 5)
-	assert_true(settings.auto_end_turn, "the turn ends by itself when nothing is playable")
+	assert_gt(settings.hand_size, 0)
 
 
-func test_every_card_plays_cleanly_against_the_trio() -> void:
-	var enc: EncounterData = load("res://data/encounters/abyss_trio.tres") as EncounterData
-	for row: Array in CARDS:
-		var card: CardData = load("res://data/cards/%s.tres" % row[0]) as CardData
-		var deck: Array[CardData] = [card, card, card, card, card, card]
+func test_every_card_plays_cleanly_in_every_encounter() -> void:
+	for enc: EncounterData in _encounters():
+		for card: CardData in _cards():
+			var deck: Array[CardData] = [card, card, card, card, card, card]
+			var req := CombatRequest.new()
+			req.encounter = enc
+			req.deck = deck
+			req.rng_seed = 4
+			var settings := CombatSettings.new()
+			settings.auto_end_turn = false
+			var e: CombatEngine = CombatEngine.from_request(req, settings)
+			e.mana = card.cost
+			assert_true(e.play_card(0), "%s can be played" % card.display_name)
+			assert_eq(e.hand.size() + e.draw_pile.size() + e.discard_pile.size(), deck.size(), "%s: no card lost or duplicated" % card.display_name)
+
+
+func test_every_enemy_action_resolves_cleanly() -> void:
+	for enc: EncounterData in _encounters():
 		var req := CombatRequest.new()
 		req.encounter = enc
-		req.deck = deck
-		req.rng_seed = 4
+		req.deck = (load(GameState.NEW_GAME_CONFIG_PATH) as NewGameConfig).starting_deck.duplicate()
+		req.health = 999
+		req.max_health = 999
+		req.rng_seed = 2
 		var e: CombatEngine = CombatEngine.from_request(req, CombatSettings.new())
-		e.mana = 5
-		e.play_card(0)
-		assert_eq(e.sequence.entries.size(), 1, "%s entered the sequence" % row[1])
-		assert_eq(e.hand.size() + e.draw_pile.size() + e.discard_pile.size(), 6, "no card lost or duplicated")
+		var longest_loop: int = 0
+		for foe: EnemyData in enc.enemies:
+			longest_loop = maxi(longest_loop, foe.actions.size())
+		for i: int in longest_loop + 1:
+			if e.is_over():
+				break
+			e.end_turn()
+		assert_false(e.is_over(), "%s: every enemy went through its whole loop" % enc.resource_path)

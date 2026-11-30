@@ -63,6 +63,13 @@ $GODOT --headless --path . -s tests/support/run_combat_sim.gd -- 100 300   # com
 $GODOT --path .                           # play; Main menu > "Combat Test (debug)" opens the combat test scene (pick encounter, deck, seed, health)
 ```
 
+## Tests never pin designer data
+
+Rules are tested on in-memory fixtures (`tests/support/combat_test_kit.gd`, recipes built in the test), never on
+`data/` values. Tests that read `data/` check only invariants that survive any tuning (loads, non-empty, unique ids,
+references resolve, every card/action plays cleanly) and derive expected counts from the data itself; scene tests
+pass their own `CombatSettings` (`CombatScene.KEY_SETTINGS`). Balance numbers come from the sims, not assertions.
+
 ## Playthrough tests
 
 `tests/support/playthrough_test.gd` (`PlaythroughTest`, extends `RoutedTest`) walks real scenes through the router: fights
