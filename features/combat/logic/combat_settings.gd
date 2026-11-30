@@ -12,8 +12,32 @@ enum Timing {
 }
 
 @export var timing: Timing = Timing.PLAYER_ADDS_REPLAY
+@export_group("Sequence combinations")
+## A sequence may climb: each card costs more than the previous one.
+@export var allow_ascending: bool = true
+## A sequence may fall: each card costs less than the previous one.
+@export var allow_descending: bool = true
+## A sequence may repeat one cost.
+@export var allow_same_cost: bool = true
+## A sequence may keep one colour (card kind: attack, defense, utility).
+@export var allow_same_kind: bool = true
+@export_group("")
 ## Hand is topped up to this many cards at the start of each player turn (never discards).
 @export_range(1, 12) var hand_size: int = 5
 ## Safeguard against runaway replayed draw cards (SDD balance watch): effect draws allowed per player turn
 ## (start-of-turn refill does not count). 0 = unlimited.
 @export_range(0, 99) var max_effect_draws_per_turn: int = 8
+
+
+## The combinations switched on above, as [enum SequenceTracker.Combination] values.
+func allowed_combinations() -> Array[SequenceTracker.Combination]:
+	var out: Array[SequenceTracker.Combination] = []
+	if allow_ascending:
+		out.append(SequenceTracker.Combination.ASCENDING)
+	if allow_descending:
+		out.append(SequenceTracker.Combination.DESCENDING)
+	if allow_same_cost:
+		out.append(SequenceTracker.Combination.SAME_COST)
+	if allow_same_kind:
+		out.append(SequenceTracker.Combination.SAME_KIND)
+	return out

@@ -1,15 +1,29 @@
 class_name SequenceColumn
 extends CombatDropZone
 ## The far-left sequence column (SDD 7.8): a scrollable vertical stack of overlapping entry views, newest
-## at the bottom. It is also a drop zone: playing a card means dropping it here.
+## at the bottom. It is also a drop zone: playing a card means dropping it here. Under the hint it names the
+## combinations its (played-back) entries still form.
 
 const ENTRY_SCENE: PackedScene = preload("res://features/combat/scenes/sequence_entry_view.tscn")
 
 @onready var _scroll: ScrollContainer = %Scroll
 @onready var _stack: VBoxContainer = %Stack
+@onready var _combo_label: Label = %ComboLabel
+
+## Combinations the fight allows (the scene sets them from the engine's settings).
+var allowed_combinations: Array[SequenceTracker.Combination] = SequenceTracker.ALL_COMBINATIONS.duplicate():
+	set(value):
+		allowed_combinations = value
+		if is_node_ready():
+			_refresh_combinations()
 
 var _views: Dictionary[SequenceEntry, SequenceEntryView] = {}
 var _active: SequenceEntryView
+
+
+func _ready() -> void:
+	super()
+	_refresh_combinations()
 
 
 func add_entry(entry: SequenceEntry) -> void:
@@ -17,6 +31,7 @@ func add_entry(entry: SequenceEntry) -> void:
 	_stack.add_child(view)
 	view.bind(entry)
 	_views[entry] = view
+	_refresh_combinations()
 	_scroll_to_end.call_deferred()
 
 
@@ -29,11 +44,32 @@ func remove_entry(entry: SequenceEntry) -> void:
 		_active = null
 	_stack.remove_child(view)
 	view.queue_free()
+	_refresh_combinations()
 
 
 func clear() -> void:
 	for entry: SequenceEntry in _views.keys():
 		remove_entry(entry)
+
+
+## The combination line shown under the hint (tests read this).
+func get_combination_text() -> String:
+	return _combo_label.text
+
+
+func _refresh_combinations() -> void:
+	var shown: Array[SequenceEntry] = []
+	for entry: SequenceEntry in _views.keys():
+		shown.append(entry)
+	var players: int = 0
+	for entry: SequenceEntry in shown:
+		if not entry.is_enemy():
+			players += 1
+	if players == 0:
+		_combo_label.text = "Any card starts a sequence"
+		return
+	var combos: Array[SequenceTracker.Combination] = SequenceTracker.matching(shown, allowed_combinations)
+	_combo_label.text = ("Continue: " if players == 1 else "Combo: ") + SequenceTracker.combination_names(combos)
 
 
 func get_entry_count() -> int:

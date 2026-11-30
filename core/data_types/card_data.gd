@@ -3,6 +3,9 @@ extends Resource
 ## A player card (SDD 7.7). Pure data, edited in the inspector as a .tres file.
 
 enum Rarity { COMMON, MEDIUM, RARE }
+## The card's colour family, used by the "same colour" sequence combination. Colours and names are in
+## [CardKindPalette] (data/card_kind_palette.tres).
+enum Kind { ATTACK, DEFENSE, UTILITY }
 
 ## Card name shown on the card.
 @export var display_name: String = "New Card"
@@ -15,6 +18,9 @@ enum Rarity { COMMON, MEDIUM, RARE }
 @export var art: Texture2D
 ## Placeholder colour used while there is no art.
 @export var placeholder_color: Color = Color(0.85, 0.75, 0.6)
+## Colour family: Attack (orange), Defense (blue) or Utility (purple). Cards of one kind can chain as a
+## "same colour" sequence.
+@export var kind: Kind = Kind.ATTACK
 ## Used by the reward generator.
 @export var rarity: Rarity = Rarity.COMMON
 ## Mana needed to play the card.

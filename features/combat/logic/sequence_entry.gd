@@ -31,6 +31,11 @@ func is_enemy() -> bool:
 	return action != null
 
 
+## Colour of a player entry (enemy entries have none and report ATTACK; they never take part in combinations).
+func kind() -> CardData.Kind:
+	return card.kind if card != null else CardData.Kind.ATTACK
+
+
 func display_name() -> String:
 	return action.display_name if is_enemy() else card.display_name
 

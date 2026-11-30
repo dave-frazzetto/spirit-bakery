@@ -24,3 +24,4 @@ Architecture decisions are recorded with [arkouda](https://github.com/manuelmaur
 | 2026-11-30 | [scene-routing-payloads](docs/adr/scene-routing-payloads.md) | Scene routing with payloads and return-to-caller |
 | 2026-11-30 | [combat-and-run-balance-strong-search-bot-sdd-closer-enemy-numbers](docs/adr/combat-and-run-balance-strong-search-bot-sdd-closer-enemy-numbers.md) | Combat and run balance: strong search bot, SDD-closer enemy numbers |
 | 2026-11-30 | [dungeon-maps-as-layout-scenes](docs/adr/dungeon-maps-as-layout-scenes.md) | Dungeon maps authored as layout scenes |
+| 2026-11-30 | [sequence-combinations-narrow-as-the-sequence-grows](docs/adr/sequence-combinations-narrow-as-the-sequence-grows.md) | Sequence combinations narrow as the sequence grows (PRD [sequence-combinations](docs/prd/sequence-combinations.md)) |

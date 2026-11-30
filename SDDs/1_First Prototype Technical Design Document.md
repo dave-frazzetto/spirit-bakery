@@ -107,7 +107,7 @@ There is one combat scene. Every fight is described by an **encounter resource**
 - Each card has a **mana cost** (0 to 5) and a printed **sacrifice value** (1 to 3).
 - **Mana comes only from sacrificing:** drag a card from hand into the sacrifice box to discard it and gain its sacrifice value in mana. Unused mana is lost at the end of the turn. Sacrificed cards do **not** enter the sequence (prototype).
 - **Playing a card:** pay its cost. The card itself goes to the discard pile; its **effect** goes onto the sequence. So the same card can be drawn again and extend the sequence later.
-- **Ascending rule:** each played card must cost **strictly more** than the previous player card in the sequence. A maximum sequence is therefore six player cards (costs 0 to 5).
+- **Combination rule** (PRD `sequence-combinations`, replaces the original ascending-only rule): the player cards of the sequence must form one combination: **ascending** cost (strictly more each time), **descending** cost (strictly less), **same cost**, or **same colour** (card kind: attack orange, defense blue, utility purple). A card extends the sequence while the player cards plus it still form at least one combination; each combination can be switched off in the combat settings.
 - **Replay:** every time a card is played onto the sequence, the **whole sequence replays**, in order, including enemy cards in it. This is the core reward.
 - **Persistence:** the sequence carries across turns, both player and enemy. It only breaks when the player plays a card that does not fit; that card starts a new sequence.
 - The trigger timing is implemented as one setting in the sequence tracker, so alternative timings can be playtested without rewriting.
@@ -115,7 +115,7 @@ There is one combat scene. Every fight is described by an **encounter resource**
 ### 7.4 Enemies in the sequence
 
 - On its turn, an enemy adds an **enemy card** to the sequence. It resolves once immediately, then replays whenever the player extends the sequence.
-- Enemy cards have **no mana value** and do not affect the ascending order; the order continues from the last player card.
+- Enemy cards have **no mana value or colour** and do not affect the combinations; the combination continues from the player cards.
 - When an enemy dies, its cards **disappear** from the sequence.
 - Breaking the sequence is the player's only way to clear enemy cards from it, which creates the core tension.
 
