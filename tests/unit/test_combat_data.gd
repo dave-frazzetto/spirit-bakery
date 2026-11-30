@@ -99,8 +99,8 @@ func test_enemy_numbers_match_the_balance_adr() -> void:
 	var moth: EnemyData = enc.enemies[2]
 	assert_eq([husk.max_health, imp.max_health, moth.max_health], [18, 15, 9])
 	assert_eq(_action_amounts(husk), [5, 5], "Harden block, Slam damage")
-	assert_eq(_action_amounts(imp), [6, 15], "Scratch, Frenzy damage")
-	assert_eq(_action_amounts(moth), [3, 0], "Mend heal, Rally has no number")
+	assert_eq(_action_amounts(imp), [4, 7], "Scratch, Frenzy damage")
+	assert_eq(_action_amounts(moth), [2, 0], "Mend block, Rally has no number")
 	# Roles: Husk is the tank, Moth the frailest supporter, Imp the hard hitter.
 	assert_gt(husk.max_health, imp.max_health)
 	assert_gt(imp.max_health, moth.max_health)
@@ -133,10 +133,10 @@ func test_enemy_action_rules_text() -> void:
 	assert_true(moth.actions[1].get_rules_text().begins_with("Rally"))
 
 
-func test_rally_is_plus_two_damage_for_one_turn() -> void:
+func test_rally_is_plus_two_damage_until_the_next_enemy_turn_is_over() -> void:
 	var enc: EncounterData = load("res://data/encounters/abyss_trio.tres") as EncounterData
 	var rally: ApplyStatusEffect = enc.enemies[2].actions[1].effects[0] as ApplyStatusEffect
-	assert_eq(rally.status.duration, 1)
+	assert_eq(rally.status.duration, 2, "1 would wear off before any enemy attacks again (enemy actions do not replay)")
 	assert_eq((rally.status as DamageUpStatus).bonus, 2)
 
 
@@ -144,7 +144,7 @@ func test_default_settings_file_loads() -> void:
 	var settings: CombatSettings = load("res://data/combat/combat_settings.tres") as CombatSettings
 	assert_not_null(settings)
 	assert_eq(settings.hand_size, 5)
-	assert_eq(settings.timing, CombatSettings.Timing.PLAYER_ADDS_REPLAY)
+	assert_true(settings.auto_end_turn, "the turn ends by itself when nothing is playable")
 
 
 func test_every_card_plays_cleanly_against_the_trio() -> void:

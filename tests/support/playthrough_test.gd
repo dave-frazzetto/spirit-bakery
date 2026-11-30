@@ -56,8 +56,9 @@ func _bot_turn(scene: CombatScene, engine: CombatEngine) -> void:
 
 
 func _strong_turn(scene: CombatScene, engine: CombatEngine) -> void:
+	var turn: int = engine.turn
 	var replans: int = 0
-	while not engine.is_over() and replans < 12:
+	while CombatBot.same_turn(engine, turn) and replans < 12:
 		replans += 1
 		var plan: Array[Dictionary] = bot.planner.plan(engine, bot.rng)
 		if plan.is_empty():
@@ -71,20 +72,21 @@ func _strong_turn(scene: CombatScene, engine: CombatEngine) -> void:
 			else:
 				scene.sacrifice_hand_card(index)
 			await scene.wait_until_idle()
-			if engine.is_over() or CombatPlanner.hand_signature(engine) != step["hand_after"]:
+			if not CombatBot.same_turn(engine, turn) or CombatPlanner.hand_signature(engine) != step["hand_after"]:
 				break
-		if engine.is_over():
+		if not CombatBot.same_turn(engine, turn):
 			return
 		if CombatPlanner.hand_signature(engine) == plan[plan.size() - 1]["hand_after"]:
 			break
-	if not engine.is_over():
+	if CombatBot.same_turn(engine, turn):
 		scene.end_turn()
 		await scene.wait_until_idle()
 
 
 func _greedy_turn(scene: CombatScene, engine: CombatEngine) -> void:
+	var turn: int = engine.turn
 	var guard: int = 0
-	while not engine.is_over() and guard < 12:
+	while CombatBot.same_turn(engine, turn) and guard < 12:
 		guard += 1
 		var plan: Dictionary = bot.next_plan(engine)
 		var sacs: Array[CardData] = plan["sacs"]
@@ -92,21 +94,24 @@ func _greedy_turn(scene: CombatScene, engine: CombatEngine) -> void:
 		if sacs.is_empty() and plays.is_empty():
 			break
 		for card: CardData in sacs:
+			if not CombatBot.same_turn(engine, turn):
+				return
 			scene.sacrifice_hand_card(engine.hand.find(card))
 			await scene.wait_until_idle()
 		for card: CardData in plays:
-			if engine.is_over():
+			if not CombatBot.same_turn(engine, turn):
 				return
 			scene.play_hand_card(engine.hand.find(card))
 			await scene.wait_until_idle()
-	if not engine.is_over():
+	if CombatBot.same_turn(engine, turn):
 		scene.end_turn()
 		await scene.wait_until_idle()
 
 
 func _random_turn(scene: CombatScene, engine: CombatEngine) -> void:
+	var turn: int = engine.turn
 	var guard: int = 0
-	while not engine.is_over() and guard < 60:
+	while CombatBot.same_turn(engine, turn) and guard < 60:
 		guard += 1
 		var actions: Array[CombatAction] = engine.legal_actions()
 		var pick: CombatAction = actions[bot.rng.randi_range(0, actions.size() - 1)]
@@ -121,7 +126,7 @@ func _random_turn(scene: CombatScene, engine: CombatEngine) -> void:
 				scene.end_turn()
 				await scene.wait_until_idle()
 				return
-	if not engine.is_over():
+	if CombatBot.same_turn(engine, turn):
 		scene.end_turn()
 		await scene.wait_until_idle()
 

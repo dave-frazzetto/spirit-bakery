@@ -7,6 +7,7 @@ enum Type {
 	FIGHT_STARTED,
 	PLAYER_TURN_STARTED, ## amount = turn number.
 	ENEMY_TURN_STARTED,
+	TURN_AUTO_ENDED, ## The player turn ends by itself: no hand card can be played any more. text = reason.
 	CARDS_DRAWN, ## target = witch, amount = count drawn, cards = the cards.
 	DRAW_CAPPED, ## An effect draw was cut short by the per-turn draw cap.
 	PILE_RESHUFFLED, ## Discard shuffled into the draw pile.
@@ -15,9 +16,9 @@ enum Type {
 	MANA_CHANGED, ## amount = new mana total.
 	MANA_LOST, ## amount = unused mana discarded at end of turn.
 	SEQUENCE_BROKEN, ## text = reason; entries_removed lists the entries that vanished.
-	ENTRY_ADDED, ## entry, entry_index.
-	ENTRY_REMOVED, ## entry (its owner died, or the sequence broke).
-	ACTIVATION, ## An entry starts resolving: source, entry, entry_index, replay (false = first resolution of that entry).
+	SEQUENCE_CLEARED, ## The player turn ended: entries_removed lists the entries that vanished.
+	ENTRY_ADDED, ## entry, entry_index (player cards only: enemy actions never join the sequence).
+	ACTIVATION, ## An entry starts resolving: source, entry, entry_index (-1 for an enemy action, which is not in the sequence), action (enemy actions), replay (false = first resolution of that entry).
 	DAMAGE, ## source, target, amount = health lost, blocked = absorbed by block.
 	BLOCK_GAINED, ## target, amount.
 	BLOCK_CLEARED, ## target, amount = block that wore off.
