@@ -10,8 +10,15 @@ Architecture decisions are recorded with [arkouda](https://github.com/manuelmaur
 
 | Date | ADR | Decision |
 | --- | --- | --- |
-| 2026-11-30 | [feature-folders-and-autoloads](docs/adr/feature-folders-and-autoloads.md) | Feature folders and thin autoloads |
-| 2026-11-30 | [scene-routing-payloads](docs/adr/scene-routing-payloads.md) | Scene routing with payloads and return-to-caller |
-| 2026-11-30 | [effect-library-resources](docs/adr/effect-library-resources.md) | Effect library as CardEffect resources with source-relative targeting |
+| 2026-11-30 | [bakery-recipe-book-crafting](docs/adr/bakery-recipe-book-crafting.md) | Bakery recipe book resource and node-free crafting |
+| 2026-11-30 | [combat-balance-bots-tuned-enemy-numbers-and-draw-cap](docs/adr/combat-balance-bots-tuned-enemy-numbers-and-draw-cap.md) | Combat balance: bots, tuned enemy numbers and draw cap |
+| 2026-11-30 | [combat-engine-instant-resolution-event-log-and-replay-model](docs/adr/combat-engine-instant-resolution-event-log-and-replay-model.md) | Combat engine: instant resolution, event log and replay model |
+| 2026-11-30 | [combat-scene-event-playback-over-a-mirrored-view-state-one-drag-controller](docs/adr/combat-scene-event-playback-over-a-mirrored-view-state-one-drag-controller.md) | Combat scene: event playback over a mirrored view state, one drag controller |
 | 2026-11-30 | [dialogic-and-gut-plugins](docs/adr/dialogic-and-gut-plugins.md) | Dialogic 2 and GUT as pinned third-party plugins |
+| 2026-11-30 | [dialogue-vn-style-portraits](docs/adr/dialogue-vn-style-portraits.md) | Dialogic visual-novel style as runtime default with placeholder portraits |
+| 2026-11-30 | [dungeon-run-state-travels-in-router-payloads](docs/adr/dungeon-run-state-travels-in-router-payloads.md) | Dungeon run state travels in router payloads |
+| 2026-11-30 | [effect-library-resources](docs/adr/effect-library-resources.md) | Effect library as CardEffect resources with source-relative targeting |
+| 2026-11-30 | [feature-folders-and-autoloads](docs/adr/feature-folders-and-autoloads.md) | Feature folders and thin autoloads |
 | 2026-11-30 | [placeholder-visuals-artview](docs/adr/placeholder-visuals-artview.md) | Placeholder visuals through ArtView |
+| 2026-11-30 | [playthrough-tests-drive-real-scenes-with-seeded-runs-and-a-scene-api-bot](docs/adr/playthrough-tests-drive-real-scenes-with-seeded-runs-and-a-scene-api-bot.md) | Playthrough tests drive real scenes with seeded runs and a scene-API bot |
+| 2026-11-30 | [scene-routing-payloads](docs/adr/scene-routing-payloads.md) | Scene routing with payloads and return-to-caller |

@@ -12,11 +12,26 @@ core/autoload/     event_bus.gd, game_state.gd, scene_router.gd
 core/ui/           ArtView (placeholder-or-texture visual), CardView, DeckPicker
 core/data_types/   CardData, CardEffect, Targeting, EnemyData, EnemyActionData, EncounterData,
                    IngredientData, IngredientAmount, RecipeData, NewGameConfig, CombatRequest, CombatResult
-features/<name>/   main_menu, intro, bakery, dungeon (+ perks/), combat (scenes/ logic/ effects/ statuses/ debug/), dialogue
+features/<name>/   one folder per module (see "Feature modules" below)
 data/              designer content, one .tres per card / enemy / action / encounter / recipe / ingredient
 tests/             unit/ (pure rules), integration/ (scenes driven through SceneRouter), support/
 docs/              adr/, prd/
 ```
+
+## Feature modules
+
+| Folder | Scene ids (`SceneRouter.SCENES`) | What it owns |
+| --- | --- | --- |
+| `features/main_menu` | `main_menu` | New Game (resets `GameState`, starts the intro), Combat Test (debug), Quit |
+| `features/intro` | `intro` | `intro` timeline with a Skip button, sets flag `intro_seen`, then the bakery |
+| `features/bakery` | `bakery` | Kitchen with table (recipe panel, crafting), pantry (inventory) and the door to the dungeon; first-visit nudge (flag `bakery_nudge_seen`) |
+| `features/dungeon` | `dungeon_map`, `campfire`, `cauldron`, `altar` | Node map walk (`RunState` rides in router payloads), rewards, perks, run end and summary; map in `data/dungeon/abyss_map.tres` |
+| `features/combat` | `combat`, `combat_test` | Node-free engine in `logic/`, scene in `scenes/`, debug picker in `debug/`; see `features/combat/README.md` |
+| `features/dialogue` | (none) | `DialogueManager` over Dialogic: timelines, characters, portraits, style |
+
+Game loop: main menu > intro > bakery > door > dungeon map > (combat / cauldron / campfire / altar nodes) > final combat >
+summary > bakery (drops in `GameState`, deck unchanged) > craft at the table. A lost fight plays `obi_defeat` and goes
+home; drops of fights already won are kept, the lost fight drops nothing. Combat balance is deliberately easy for now (balance pass deferred).
 
 ## Rules
 
@@ -37,5 +52,15 @@ GODOT=/Applications/Godot.app/Contents/MacOS/Godot
 $GODOT --headless --path . --import      # once per fresh worktree, and after adding class_name scripts
 tests/run_tests.sh                        # all GUT tests headless (non-zero exit on failure or script errors)
 tests/run_tests.sh -gselect=test_combat   # a subset
-$GODOT --path .                           # play; Main menu > "Combat Test (debug)" opens the combat test scene
+tests/run_tests.sh -gselect=test_full_loop   # whole-game playthroughs (also test_no_soft_lock)
+$GODOT --headless --path . -s tests/support/run_combat_sim.gd -- 100 300   # combat balance sim: bots x fights
+$GODOT --path .                           # play; Main menu > "Combat Test (debug)" opens the combat test scene (pick encounter, deck, seed, health)
 ```
+
+## Playthrough tests
+
+`tests/support/playthrough_test.gd` (`PlaythroughTest`, extends `RoutedTest`) walks real scenes through the router: fights
+are played in instant mode by the greedy `CombatBot` through the combat scene's test API, never forced. `DungeonMap` seeds
+each fight from the run RNG and the tests reseed the run (`WINNING_SEED`), so they are deterministic. If balance or the
+starter deck change, re-pick the seed. `test_no_soft_lock` walks random legal actions for several seeds and must always
+reach the bakery.
