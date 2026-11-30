@@ -188,7 +188,8 @@ func test_loss_returns_to_bakery_with_nothing_kept() -> void:
 	assert_eq(SceneRouter.current_scene_id, &"bakery")
 	assert_signal_emit_count(EventBus, "run_ended", 1)
 	assert_signal_emitted_with_parameters(EventBus, "run_ended", [false])
-	assert_signal_emitted_with_parameters(EventBus, "dialogue_started", [&"obi_defeat"])
+	# Obi's defeat line is the first dialogue; the bakery may then play its first-visit nudge.
+	assert_signal_emitted_with_parameters(EventBus, "dialogue_started", [&"obi_defeat"], 0)
 	assert_eq(GameState.deck, starting_deck, "persistent deck is untouched")
 	assert_eq(GameState.get_ingredient_count(&"flour"), 0, "a lost fight drops nothing")
 	assert_true(run.ended)
