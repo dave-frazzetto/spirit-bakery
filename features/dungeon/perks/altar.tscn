@@ -1,15 +1,17 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=4 format=3]
 
-[ext_resource type="Script" path="res://features/dungeon/perks/altar.gd" id="1"]
+[ext_resource type="Script" path="res://features/dungeon/perks/altar.gd" id="script"]
+[ext_resource type="Script" path="res://core/ui/art_view.gd" id="art"]
+[ext_resource type="PackedScene" path="res://core/ui/deck_picker.tscn" id="picker"]
 
 [node name="Altar" type="Control"]
-layout_mode = 3
+layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-script = ExtResource("1")
+script = ExtResource("script")
 
 [node name="Background" type="ColorRect" parent="."]
 layout_mode = 1
@@ -19,35 +21,230 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-color = Color(0.3, 0.05, 0.05, 1)
+color = Color(0.10, 0.03, 0.04, 1)
 
-[node name="Center" type="CenterContainer" parent="."]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
+[node name="Floor" type="ColorRect" parent="."]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 820.0
+offset_right = 1920.0
+offset_bottom = 1080.0
+mouse_filter = 2
+color = Color(0.07, 0.02, 0.03, 1)
 
-[node name="VBox" type="VBoxContainer" parent="Center"]
-layout_mode = 2
-theme_override_constants/separation = 16
+[node name="AltarStone" type="Control" parent="."]
+layout_mode = 0
+offset_left = 60.0
+offset_top = 540.0
+offset_right = 420.0
+offset_bottom = 720.0
+mouse_filter = 2
+script = ExtResource("art")
+color = Color(0.38, 0.34, 0.34, 1)
+label_text = "ALTAR"
+font_size = 40
 
-[node name="Title" type="Label" parent="Center/VBox"]
-layout_mode = 2
+[node name="AltarBase" type="Control" parent="."]
+layout_mode = 0
+offset_left = 100.0
+offset_top = 720.0
+offset_right = 380.0
+offset_bottom = 830.0
+mouse_filter = 2
+script = ExtResource("art")
+color = Color(0.30, 0.27, 0.27, 1)
+label_text = ""
+font_size = 16
+
+[node name="CandleLeft" type="Control" parent="."]
+layout_mode = 0
+offset_left = 70.0
+offset_top = 470.0
+offset_right = 100.0
+offset_bottom = 540.0
+mouse_filter = 2
+script = ExtResource("art")
+color = Color(0.95, 0.9, 0.75, 1)
+label_text = ""
+font_size = 12
+
+[node name="CandleRight" type="Control" parent="."]
+layout_mode = 0
+offset_left = 380.0
+offset_top = 470.0
+offset_right = 410.0
+offset_bottom = 540.0
+mouse_filter = 2
+script = ExtResource("art")
+color = Color(0.95, 0.9, 0.75, 1)
+label_text = ""
+font_size = 12
+
+[node name="FlameLeft" type="ColorRect" parent="."]
+layout_mode = 0
+offset_left = 78.0
+offset_top = 445.0
+offset_right = 92.0
+offset_bottom = 470.0
+mouse_filter = 2
+color = Color(1.0, 0.6, 0.2, 1)
+
+[node name="FlameRight" type="ColorRect" parent="."]
+layout_mode = 0
+offset_left = 388.0
+offset_top = 445.0
+offset_right = 402.0
+offset_bottom = 470.0
+mouse_filter = 2
+color = Color(1.0, 0.6, 0.2, 1)
+
+[node name="Blood0" type="ColorRect" parent="."]
+layout_mode = 0
+offset_left = 130.0
+offset_top = 720.0
+offset_right = 138.0
+offset_bottom = 980.0
+mouse_filter = 2
+color = Color(0.65, 0.05, 0.08, 1)
+
+[node name="Blood1" type="ColorRect" parent="."]
+layout_mode = 0
+offset_left = 190.0
+offset_top = 720.0
+offset_right = 200.0
+offset_bottom = 1060.0
+mouse_filter = 2
+color = Color(0.65, 0.05, 0.08, 1)
+
+[node name="Blood2" type="ColorRect" parent="."]
+layout_mode = 0
+offset_left = 250.0
+offset_top = 720.0
+offset_right = 257.0
+offset_bottom = 930.0
+mouse_filter = 2
+color = Color(0.65, 0.05, 0.08, 1)
+
+[node name="Blood3" type="ColorRect" parent="."]
+layout_mode = 0
+offset_left = 300.0
+offset_top = 720.0
+offset_right = 310.0
+offset_bottom = 1040.0
+mouse_filter = 2
+color = Color(0.65, 0.05, 0.08, 1)
+
+[node name="Blood4" type="ColorRect" parent="."]
+layout_mode = 0
+offset_left = 350.0
+offset_top = 720.0
+offset_right = 357.0
+offset_bottom = 990.0
+mouse_filter = 2
+color = Color(0.65, 0.05, 0.08, 1)
+
+[node name="Blood5" type="ColorRect" parent="."]
+layout_mode = 0
+offset_left = 210.0
+offset_top = 980.0
+offset_right = 230.0
+offset_bottom = 1000.0
+mouse_filter = 2
+color = Color(0.65, 0.05, 0.08, 1)
+
+[node name="Blood6" type="ColorRect" parent="."]
+layout_mode = 0
+offset_left = 305.0
+offset_top = 1040.0
+offset_right = 325.0
+offset_bottom = 1060.0
+mouse_filter = 2
+color = Color(0.65, 0.05, 0.08, 1)
+
+[node name="Title" type="Label" parent="."]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 24.0
+offset_right = 1920.0
+offset_bottom = 100.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.9, 0.25, 0.25, 1)
 theme_override_font_sizes/font_size = 56
-text = "Sacrifice Altar (placeholder)"
+text = "The Sacrifice Altar"
 horizontal_alignment = 1
+vertical_alignment = 1
 
-[node name="Info" type="Label" parent="Center/VBox"]
+[node name="MessageLabel" type="Label" parent="."]
 unique_name_in_owner = true
-layout_mode = 2
-theme_override_font_sizes/font_size = 24
-horizontal_alignment = 1
+layout_mode = 0
+offset_left = 500.0
+offset_top = 100.0
+offset_right = 1860.0
+offset_bottom = 160.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.9, 0.75, 0.75, 1)
+theme_override_font_sizes/font_size = 30
+text = ""
+horizontal_alignment = 0
+vertical_alignment = 1
+autowrap_mode = 3
 
-[node name="DoneButton" type="Button" parent="Center/VBox"]
+[node name="DeckPicker" parent="." instance=ExtResource("picker")]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(420, 64)
-layout_mode = 2
-theme_override_font_sizes/font_size = 28
+layout_mode = 0
+offset_left = 500.0
+offset_top = 170.0
+offset_right = 1860.0
+offset_bottom = 800.0
+columns = 6
+
+[node name="LeaveButton" type="Button" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 1560.0
+offset_top = 930.0
+offset_right = 1860.0
+offset_bottom = 1020.0
+theme_override_font_sizes/font_size = 30
 text = "Leave"
+
+[node name="ConfirmPanel" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+offset_left = 500.0
+offset_top = 820.0
+offset_right = 1500.0
+offset_bottom = 1040.0
+
+[node name="VBox" type="VBoxContainer" parent="ConfirmPanel"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="ConfirmLabel" type="Label" parent="ConfirmPanel/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.5, 0.5, 1)
+theme_override_font_sizes/font_size = 34
+text = "Sacrifice?"
+horizontal_alignment = 1
+
+[node name="Buttons" type="HBoxContainer" parent="ConfirmPanel/VBox"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 40
+
+[node name="ConfirmButton" type="Button" parent="ConfirmPanel/VBox/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(300, 70)
+layout_mode = 2
+theme_override_font_sizes/font_size = 30
+text = "Sacrifice it"
+
+[node name="CancelButton" type="Button" parent="ConfirmPanel/VBox/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(300, 70)
+layout_mode = 2
+theme_override_font_sizes/font_size = 30
+text = "Keep it"
+

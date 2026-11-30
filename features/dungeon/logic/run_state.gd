@@ -1,0 +1,159 @@
+class_name RunState
+extends RefCounted
+## Everything that belongs to one dungeon run (SDD 8.2). Node-free so it can be
+## unit tested. It rides through SceneRouter payloads under
+## [constant SceneRouter.KEY_RUN] because the router frees the map scene on every
+## switch.
+##
+## The run works on a COPY of the persistent deck: merges, removals and reward
+## cards only touch [member deck]. [member GameState.deck] is never written.
+
+## The map being walked. May be null for a perk scene started on its own.
+var map: DungeonMapData
+## Run copy of the deck (the CardData resources themselves are shared, never mutated).
+var deck: Array[CardData] = []
+var health: int = 40
+var max_health: int = 40
+## Node the witch stands on; empty before the first node is entered.
+var current_node_id: StringName = &""
+var visited: Array[StringName] = []
+## Perk nodes already used (id -> true), so a perk works once per visit.
+var used_perks: Dictionary[StringName, bool] = {}
+## Ingredients dropped so far this run (ingredient id -> count), for the summary.
+var gained: Dictionary[StringName, int] = {}
+## The run is over (won or lost); it must not be played further.
+var ended: bool = false
+var won: bool = false
+## A deck can never shrink below this many cards (the altar refuses).
+var min_deck_size: int = 1
+var rng := RandomNumberGenerator.new()
+
+
+## Starts a run from the persistent state. [param rng_seed] -1 means random.
+static func start(map_data: DungeonMapData, source_deck: Array[CardData], max_hp: int, rng_seed: int = -1) -> RunState:
+	var run := RunState.new()
+	run.map = map_data
+	run.deck = source_deck.duplicate()
+	run.max_health = max_hp
+	run.health = max_hp
+	if rng_seed >= 0:
+		run.rng.seed = rng_seed
+	else:
+		run.rng.randomize()
+	return run
+
+
+#region Map progress
+## Nodes the witch may enter now: the start nodes, then the successors of the current node.
+func get_available_nodes() -> Array[MapNodeData]:
+	if map == null or ended:
+		return []
+	if current_node_id == &"":
+		return map.get_start_nodes()
+	return map.get_next_nodes(current_node_id)
+
+
+func can_enter(id: StringName) -> bool:
+	for node: MapNodeData in get_available_nodes():
+		if node.id == id:
+			return true
+	return false
+
+
+## Moves to [param id] when it is reachable (forward-only). Returns false otherwise.
+func enter_node(id: StringName) -> bool:
+	if not can_enter(id):
+		return false
+	current_node_id = id
+	visited.append(id)
+	return true
+
+
+func get_current_node() -> MapNodeData:
+	if map == null or current_node_id == &"":
+		return null
+	return map.get_node_data(current_node_id)
+
+
+func has_visited(id: StringName) -> bool:
+	return visited.has(id)
+#endregion
+
+
+#region Health
+## Health restored by a rest: [param fraction] of max health, rounded down.
+static func heal_amount_for(max_hp: int, fraction: float) -> int:
+	return int(floor(max_hp * fraction + 0.0001))
+
+
+## Heals [param amount] without exceeding max health. Returns what was really healed.
+func heal(amount: int) -> int:
+	var before: int = health
+	health = clampi(health + amount, 0, max_health)
+	return health - before
+
+
+func set_health_from_combat(value: int) -> void:
+	health = clampi(value, 0, max_health)
+#endregion
+
+
+#region Deck
+func add_card(card: CardData) -> void:
+	if card != null:
+		deck.append(card)
+
+
+func can_remove_card() -> bool:
+	return deck.size() > min_deck_size
+
+
+## Removes the card at [param index]. Refuses (returns false) if the deck would
+## drop below [member min_deck_size].
+func remove_card_at(index: int) -> bool:
+	if index < 0 or index >= deck.size() or not can_remove_card():
+		return false
+	deck.remove_at(index)
+	return true
+
+
+func can_merge() -> bool:
+	return deck.size() >= 2
+
+
+## Replaces the cards at the two indices with [param merged].
+func replace_cards(index_a: int, index_b: int, merged: CardData) -> bool:
+	if index_a == index_b or merged == null:
+		return false
+	if index_a < 0 or index_b < 0 or index_a >= deck.size() or index_b >= deck.size():
+		return false
+	deck.remove_at(maxi(index_a, index_b))
+	deck.remove_at(mini(index_a, index_b))
+	deck.append(merged)
+	return true
+#endregion
+
+
+#region Perks and drops
+func is_perk_used(id: StringName) -> bool:
+	return used_perks.get(id, false)
+
+
+func mark_perk_used(id: StringName) -> void:
+	used_perks[id] = true
+
+
+## Remembers drops for the end-of-run summary.
+func record_drops(bundle: Dictionary[StringName, int]) -> void:
+	for id: StringName in bundle:
+		gained[id] = gained.get(id, 0) + bundle[id]
+#endregion
+
+
+## Marks the run finished. Returns false if it had already ended.
+func finish(did_win: bool) -> bool:
+	if ended:
+		return false
+	ended = true
+	won = did_win
+	return true

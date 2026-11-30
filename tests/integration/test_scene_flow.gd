@@ -10,7 +10,7 @@ func test_every_registered_scene_loads() -> void:
 
 func test_combat_returns_result_to_caller() -> void:
 	var map: Node = await route(&"dungeon_map")
-	press(map, "CombatButton")
+	map.call(&"choose_node", &"n1_combat")
 	var combat: Node = await wait_for_scene(&"combat")
 	assert_not_null(combat)
 	combat.call(&"finish", true)
@@ -23,10 +23,8 @@ func test_combat_returns_result_to_caller() -> void:
 
 
 func test_perk_scenes_return_to_map() -> void:
-	for perk: String in ["Campfire", "Cauldron", "Altar"]:
-		var map: Node = await route(&"dungeon_map")
-		press(map, perk + "Button")
-		var scene: Node = await wait_for_scene(StringName(perk.to_lower()))
+	for perk: String in ["campfire", "cauldron", "altar"]:
+		var scene: Node = await route(StringName(perk))
 		assert_not_null(scene)
 		scene.call(&"leave")
 		assert_not_null(await wait_for_scene(&"dungeon_map"), "back from %s" % perk)
