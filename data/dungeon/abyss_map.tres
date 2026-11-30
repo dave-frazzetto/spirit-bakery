@@ -7,6 +7,7 @@
 [ext_resource type="Resource" path="res://data/ingredients/butter.tres" id="5_pqh64"]
 [ext_resource type="Resource" path="res://data/ingredients/frog_eyes.tres" id="6_al1ki"]
 [ext_resource type="Resource" path="res://data/ingredients/bat_wings.tres" id="7_i55cc"]
+[ext_resource type="Resource" path="res://data/encounters/abyss_trio.tres" id="7_ifggm"]
 [ext_resource type="Resource" path="res://data/ingredients/glowing_mushroom.tres" id="8_gb3mk"]
 [ext_resource type="Resource" path="res://data/ingredients/spirit_essence.tres" id="9_cnyvd"]
 [ext_resource type="Resource" path="res://data/dungeon/reward_pool.tres" id="10_joyl6"]
@@ -34,6 +35,7 @@ script = ExtResource("1_k7r1y")
 id = &"n1_combat"
 map_position = Vector2(150, 360)
 next = Array[StringName]([&"n2_combat", &"n2_cauldron"])
+encounter = ExtResource("7_ifggm")
 drops = Array[ExtResource("2_ifggm")]([SubResource("Resource_1q23y"), SubResource("Resource_4jnv0"), SubResource("Resource_vtoc5"), SubResource("Resource_c6xlq")])
 
 [sub_resource type="Resource" id="Resource_jgaad"]
@@ -58,6 +60,7 @@ id = &"n2_combat"
 level = 2
 map_position = Vector2(530, 200)
 next = Array[StringName]([&"n3a_campfire", &"n3a_altar"])
+encounter = ExtResource("7_ifggm")
 drops = Array[ExtResource("2_ifggm")]([SubResource("Resource_jgaad"), SubResource("Resource_aha3e"), SubResource("Resource_63km0"), SubResource("Resource_8w5ak")])
 
 [sub_resource type="Resource" id="Resource_fxgkv"]
@@ -130,6 +133,7 @@ id = &"n4b_combat"
 level = 4
 map_position = Vector2(1290, 545)
 next = Array[StringName]([&"n5_final"])
+encounter = ExtResource("7_ifggm")
 drops = Array[ExtResource("2_ifggm")]([SubResource("Resource_1d0v2"), SubResource("Resource_gqoqq"), SubResource("Resource_5n1qc"), SubResource("Resource_bgjf4")])
 
 [sub_resource type="Resource" id="Resource_fj27t"]
@@ -159,6 +163,7 @@ id = &"n5_final"
 level = 5
 is_final = true
 map_position = Vector2(1670, 360)
+encounter = ExtResource("7_ifggm")
 drops = Array[ExtResource("2_ifggm")]([SubResource("Resource_fj27t"), SubResource("Resource_yamvo"), SubResource("Resource_dk1bo"), SubResource("Resource_7fg2l"), SubResource("Resource_mm6i6")])
 
 [resource]
