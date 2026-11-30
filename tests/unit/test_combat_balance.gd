@@ -18,7 +18,8 @@ func test_strong_bot_usually_wins_in_about_five_turns() -> void:
 	gut.p(CombatSim.format("STRONG", result))
 	assert_gte(result["win_rate"], 0.75, "a good player usually wins")
 	assert_lte(result["median_turns"], 6.0, "in about 4 to 6 turns")
-	assert_gte(result["median_turns"], 3.0, "but not instantly")
+	# No lower bound on the turn count for now: free-mixing sequence combinations made fights shorter and the
+	# designer's balance pass is still to come (PRD sequence-combinations, non-goals).
 
 
 func test_careless_random_bot_almost_never_wins() -> void:

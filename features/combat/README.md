@@ -25,7 +25,7 @@ Queries (all safe to call any time):
 | `sequence.entries` | `SequenceEntry`: `is_enemy()`, `display_name()`, `rules_text()`, `cost` (player entries), `owner`, `times_resolved` |
 | `can_play(i)`, `can_sacrifice(i)`, `legal_actions()` | `CombatAction` (`type` PLAY/SACRIFICE/END_TURN, `hand_index`); END_TURN is always present while the fight is ongoing |
 | `preview_play(card)` | `PlayPreview.EXTEND / BREAK / UNAFFORDABLE` for the drag-over highlight; sacrifice highlight is `card.sacrifice_value` |
-| `preview_combinations(card)`, `sequence.active_combinations()`, `sequence.would_extend(card)` | `SequenceTracker.Combination` lists (ASCENDING, DESCENDING, SAME_COST, SAME_KIND) the sequence would / does still form |
+| `preview_combinations(card)`, `sequence.would_extend(card)` | `SequenceTracker.Combination` list (ASCENDING, DESCENDING, SAME_COST, SAME_KIND) linking the card to the last player entry, and the verdict |
 | `get_intent(enemy)`, `intent_damage(enemy)` | next `EnemyActionData` of that enemy and the damage it would deal now |
 | `make_result()` | `CombatResult` (won, health, turns) |
 | `clone()` | independent copy for look-ahead |
@@ -36,7 +36,7 @@ One play produces, in order: `CARD_PLAYED`, `MANA_CHANGED`, optional `SEQUENCE_B
 
 ## Rules decisions worth knowing
 
-- Combinations (PRD `sequence-combinations`): a card extends when the PLAYER entries plus it still form ascending cost, descending cost, same cost or same colour (`CardData.kind`); the set narrows as the sequence grows and is never mixed. A sequence with no player entries accepts any card; one player entry matches every allowed combination (with every toggle off, the second card always breaks). Toggles: `CombatSettings.allow_*`; kind colours and names: `data/card_kind_palette.tres`.
+- Combinations (PRD `sequence-combinations`): a card extends when it links to the LAST player entry by cost a step up, cost a step down (`CombatSettings.max_cost_step`, 1), same cost, or same colour (`CardData.kind`). Combinations mix freely along a sequence. A sequence with no player entries accepts any card. Toggles: `CombatSettings.allow_*`; kind colours and names: `data/card_kind_palette.tres`.
 - The new card resolves once, as the last step of the replay (not twice). A card moves to the discard pile when played, before its effects.
 - Sequence breaks clear enemy entries too. Enemy entries have no cost. Entries owned by a dead enemy vanish.
 - Replay timing: `CombatSettings.timing` (default `PLAYER_ADDS_REPLAY`: enemy cards resolve once when added, replay when the player extends; `ALL_ADDS_REPLAY` also replays on enemy additions).

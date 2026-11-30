@@ -9,7 +9,7 @@ generated:
 status: stable
 lifecycle: approved
 owner: []
-decisions: [sequence-combinations-narrow-as-the-sequence-grows, combat-engine-instant-resolution-event-log-and-replay-model]
+decisions: [sequence-combinations-link-each-card-to-the-previous-one, combat-engine-instant-resolution-event-log-and-replay-model]
 ---
 
 # Sequence combinations
@@ -28,29 +28,29 @@ is reached too seldom, and players have few interesting choices about how to kee
 ## Approach
 
 Sequences extend by poker-like **combinations** instead of one ascending rule. Every player card gets a
-colour (its kind: attack, defense or utility). A card extends the sequence when the player cards already in
-it plus the new card still form at least one combination; otherwise it breaks the sequence as before. The
-set of combinations a sequence still satisfies narrows as it grows, so the first two cards pick the shape.
+colour (its kind: attack, defense or utility). Each new card is compared with the previous player card only:
+if any combination links the two it extends the sequence, otherwise it breaks it. Every combination is
+available at every step, so one sequence can mix them.
 
 ## Requirements
 
-- R1. Four combinations, each over the PLAYER cards of the sequence in order (enemy entries are ignored, as before):
-  - **Ascending**: each card costs strictly more than the previous one (the old rule).
-  - **Descending**: each card costs strictly less than the previous one.
-  - **Same cost**: every card has the same cost.
-  - **Same colour**: every card has the same kind.
-- R2. A played card extends the sequence when the player cards plus the new card still match at least one
-  allowed combination; otherwise the sequence breaks (enemy entries cleared too) and the card starts a new one.
-  An empty sequence (or one with only enemy entries) accepts any card.
-- R3. Combinations are not mixed: the whole player part of the sequence must satisfy one combination
-  (e.g. 1, 2, 2 is neither ascending nor same cost, so the second 2 breaks it).
+- R1. Four combinations, each between a new card and the previous PLAYER card (enemy entries are ignored):
+  - **Ascending**: it costs more, by at most the cost step (1).
+  - **Descending**: it costs less, by at most the cost step (1).
+  - **Same cost**: it costs the same.
+  - **Same colour**: it has the same kind.
+- R2. A played card extends the sequence when at least one allowed combination links it to the previous player
+  card; otherwise the sequence breaks (enemy entries cleared too) and the card starts a new one. An empty
+  sequence (or one with only enemy entries) accepts any card.
+- R3. Combinations mix freely: earlier cards never restrict which combinations the next card may use
+  (e.g. costs 1, 2, 2, 1 are valid whatever the colours).
 - R4. Every card has a kind, edited in the inspector: **Attack** (orange), **Defense** (blue), **Utility** (purple).
   All existing cards are assigned one. The colours are designer data, not code.
 - R5. Cards show their colour everywhere a `CardView` is used (hand, rewards, piles, deck picker) and name their
   kind; sequence entries are tinted by the card's colour.
 - R6. While dragging a card over the sequence, the hint says whether it extends or breaks and which
-  combinations it would continue. The sequence column shows the combinations the current sequence still matches.
-- R7. Each combination can be switched off in `data/combat/combat_settings.tres` for playtesting.
+  combinations link it. The sequence column shows what the next card needs (the costs and the colour that fit).
+- R7. Each combination can be switched off, and the cost step changed, in `data/combat/combat_settings.tres`.
 - R8. Bots, look-ahead clones and the test scene keep working with the new rules (legal play only; strength is not
   a requirement of this slice).
 
@@ -64,9 +64,9 @@ set of combinations a sequence still satisfies narrows as it grows, so the first
 
 ## Success Metrics
 
-- Every combination, the narrowing, the break and each settings toggle are covered by unit tests; the scene
+- Every combination, the mixing, the break, the cost step and each settings toggle are covered by unit tests; the scene
   hint and column label by an integration test; the full test suite passes.
-- In play, the player can chain hands like 2, 2, 2 or 4, 2, 1 or three attack cards, which were breaks before.
+- In play, the player can chain hands like costs 2, 2, 3, 2, or any run of attack cards, which were breaks before.
 
 ## Open Questions
 
