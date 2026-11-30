@@ -85,6 +85,21 @@ func add_ingredients(bundle: Dictionary[StringName, int]) -> void:
 	EventBus.ingredients_changed.emit()
 
 
+## Adds a list of [IngredientAmount] (recipes, dungeon drops) in one change.
+func add_ingredient_amounts(amounts: Array[IngredientAmount]) -> void:
+	add_ingredients(amounts_to_bundle(amounts))
+
+
+## Converts [IngredientAmount] entries to an id -> count bundle (duplicates summed).
+static func amounts_to_bundle(amounts: Array[IngredientAmount]) -> Dictionary[StringName, int]:
+	var bundle: Dictionary[StringName, int] = {}
+	for part: IngredientAmount in amounts:
+		if part == null or part.ingredient == null:
+			continue
+		bundle[part.ingredient.id] = bundle.get(part.ingredient.id, 0) + part.amount
+	return bundle
+
+
 ## Removes a whole bundle atomically; returns false and changes nothing if any is missing.
 func remove_ingredients(bundle: Dictionary[StringName, int]) -> bool:
 	for id: StringName in bundle:

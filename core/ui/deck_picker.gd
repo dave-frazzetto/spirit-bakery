@@ -33,6 +33,7 @@ var _disabled: Dictionary[int, bool] = {}
 func _ready() -> void:
 	_title_label.text = title
 	_grid.columns = columns
+	_rebuild()
 
 
 ## Shows [param cards]. Indices in [param disabled_indices] are dimmed and not pickable.
@@ -41,7 +42,13 @@ func set_cards(cards: Array[CardData], disabled_indices: Array[int] = []) -> voi
 	_disabled.clear()
 	for i: int in disabled_indices:
 		_disabled[i] = true
+	if is_node_ready():
+		_rebuild()
+
+
+func _rebuild() -> void:
 	for view: CardView in _views:
+		_grid.remove_child(view)
 		view.queue_free()
 	_views.clear()
 	for i: int in _cards.size():

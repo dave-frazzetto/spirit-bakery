@@ -44,8 +44,13 @@ var _host: Node = null
 
 
 func _ready() -> void:
+	# The main scene is not current yet while autoloads are readied.
+	_detect_initial_scene.call_deferred()
+
+
+func _detect_initial_scene() -> void:
 	var root_scene: Node = get_tree().current_scene
-	if root_scene != null:
+	if root_scene != null and current_scene_id == &"":
 		current_scene_id = _id_for_path(root_scene.scene_file_path)
 
 
@@ -54,11 +59,13 @@ func has_scene(scene_id: StringName) -> bool:
 
 
 ## Switches to [param scene_id], passing [param payload]. Deferred, so it is
-## safe to call from signal handlers and input callbacks.
+## safe to call from signal handlers and input callbacks. While a switch is
+## pending further calls are ignored (double clicks cannot route twice).
 func goto(scene_id: StringName, payload: Dictionary = {}) -> void:
-	assert(SCENES.has(scene_id), "Unknown scene id: %s" % scene_id)
 	if not SCENES.has(scene_id):
 		push_error("SceneRouter: unknown scene id '%s'" % scene_id)
+		return
+	if _changing:
 		return
 	_changing = true
 	_switch.call_deferred(scene_id, payload)

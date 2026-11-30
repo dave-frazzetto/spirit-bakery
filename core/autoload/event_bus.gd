@@ -2,6 +2,8 @@ extends Node
 ## EventBus autoload: a small set of global signals so UI and systems can react
 ## without scenes knowing about each other (SDD 5.3).
 ##
+## EventBus is the canonical channel for cross-feature listeners; the same-named
+## signals on SceneRouter / DialogueManager are for their direct callers.
 ## Rules: only declare signals here, no state and no logic. Signals are named in
 ## the past tense. Emitters are documented next to each signal.
 

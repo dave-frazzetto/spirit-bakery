@@ -37,6 +37,8 @@ func has_timeline(timeline: StringName) -> bool:
 
 ## Plays [param timeline] and returns when it has ended. Safe to await.
 ## A missing timeline logs an error and returns immediately (never soft-locks).
+## Callers must not switch scenes while awaiting; if they might be freed, check
+## [code]is_instance_valid(self)[/code] / [code]is_inside_tree()[/code] after the await.
 func play(timeline: StringName) -> void:
 	if is_playing():
 		push_warning("DialogueManager: '%s' requested while '%s' is playing; ending the current one" % [timeline, _current])
@@ -49,8 +51,12 @@ func play(timeline: StringName) -> void:
 			push_error("DialogueManager: missing timeline '%s'" % timeline_path(timeline))
 		await get_tree().process_frame
 	else:
-		Dialogic.start(timeline_path(timeline))
-		await Dialogic.timeline_ended
+		var layout: Node = Dialogic.start(timeline_path(timeline))
+		if layout == null and Dialogic.current_timeline == null:
+			push_error("DialogueManager: Dialogic could not start '%s'" % timeline)
+			await get_tree().process_frame
+		else:
+			await Dialogic.timeline_ended
 	_finish(timeline)
 
 

@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="IngredientData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data_types/ingredient_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"spirit_essence"
+display_name = "Spirit Essence"
+category = 2
+placeholder_color = Color(0.75, 0.6, 1, 1)
