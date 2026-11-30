@@ -89,7 +89,7 @@ A small dedicated scene: a background, plus a Dialogic timeline on top. Being a 
 
 ## 7. Combat
 
-Combat is a turn-based deck-building card battle. The player builds a **sequence** of cards, each linked to the one before (ascending, descending, same cost or same colour), whose effects replay every time it grows. Enemies put their own harmful cards into the same sequence.
+Combat is a turn-based deck-building card battle. The player builds a **sequence** of cards, each linked to the one before (ascending, same cost or same colour), whose effects replay every time it grows. Enemies put their own harmful cards into the same sequence.
 
 ### 7.1 Scene as a template
 
@@ -107,7 +107,7 @@ There is one combat scene. Every fight is described by an **encounter resource**
 - Each card has a **mana cost** (0 to 5) and a printed **sacrifice value** (1 to 3).
 - **Mana comes only from sacrificing:** drag a card from hand into the sacrifice box to discard it and gain its sacrifice value in mana. Unused mana is lost at the end of the turn. Sacrificed cards do **not** enter the sequence (prototype).
 - **Playing a card:** pay its cost. The card itself goes to the discard pile; its **effect** goes onto the sequence. So the same card can be drawn again and extend the sequence later.
-- **Combination rule** (PRD `sequence-combinations`, replaces the original ascending-only rule): a card extends the sequence when it links to the previous player card by at least one combination: **ascending** (costs 1 more), **descending** (costs 1 less), **same cost**, or **same colour** (card kind: attack orange, defense blue, utility purple). Combinations mix freely along a sequence; a card with no link breaks it. Each combination, and the cost step, are combat settings.
+- **Combination rule** (PRD `sequence-combinations`, replaces the original ascending-only rule): a card extends the sequence when it links to the previous player card by at least one combination: **ascending** (costs 1 more), **same cost**, or **same colour** (card kind: attack orange, defense blue, utility purple). Combinations mix freely along a sequence; a card with no link breaks it. A **descending** combination (costs 1 less) exists but is switched off. Each combination, and the cost step, are combat settings.
 - **Replay:** every time a card is played onto the sequence, the **whole sequence replays**, in order, including enemy cards in it. This is the core reward.
 - **Persistence:** the sequence carries across turns, both player and enemy. It only breaks when the player plays a card that does not fit; that card starts a new sequence.
 - The trigger timing is implemented as one setting in the sequence tracker, so alternative timings can be playtested without rewriting.
@@ -435,7 +435,7 @@ Build in five stages. Do not start a stage until the previous one passes its che
 - [ ] The combat scene builds itself from an encounter resource and the player's deck.
 - [ ] The placeholder UI from section 7.8 is in place: hand, draw and discard piles, mana counter, sacrifice box, sequence column, battlefield, intent icons, health bars, end turn button.
 - [ ] Drag and drop and double-click work, with the hover highlights from section 7.8.
-- [ ] The sequence combination rule (ascending, descending, same cost, same colour), the replay on every play, persistence across turns and breaking the sequence all work.
+- [ ] The sequence combination rule (ascending, same cost, same colour), the replay on every play, persistence across turns and breaking the sequence all work.
 - [ ] Enemy turns add cards to the sequence; their cards disappear when the enemy dies; the other enemies shift forward.
 - [ ] Block, statuses with counters, Sugar and all edge cases in section 11.1 behave as specified.
 - [ ] Every activation plays its own very short animation and number popup.

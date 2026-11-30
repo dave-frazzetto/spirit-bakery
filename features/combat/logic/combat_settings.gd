@@ -15,8 +15,8 @@ enum Timing {
 @export_group("Sequence combinations")
 ## A card may cost up to [member max_cost_step] more than the previous one.
 @export var allow_ascending: bool = true
-## A card may cost up to [member max_cost_step] less than the previous one.
-@export var allow_descending: bool = true
+## A card may cost up to [member max_cost_step] less than the previous one. Off in the current rules.
+@export var allow_descending: bool = false
 ## A card may repeat the previous cost.
 @export var allow_same_cost: bool = true
 ## A card may share the previous colour (card kind: attack, defense, utility).

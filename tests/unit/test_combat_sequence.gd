@@ -1,5 +1,5 @@
 extends GutTest
-## Sequence rules (SDD 7.3, 7.4, 10.9, PRD sequence-combinations): combinations (ascending, descending, same
+## Sequence rules (SDD 7.3, 7.4, 10.9, PRD sequence-combinations): combinations (ascending, same
 ## cost, same colour), replay, break, persistence, enemy entries, replay timing and combination settings.
 
 const K = preload("res://tests/support/combat_test_kit.gd")
@@ -218,13 +218,12 @@ func _play_all(cards: Array[CardData], settings: CombatSettings = null) -> Comba
 	return e
 
 
-func test_ascending_descending_same_cost_and_same_colour_all_extend() -> void:
+func test_ascending_same_cost_and_same_colour_all_extend() -> void:
 	var A := CardData.Kind.ATTACK
 	var D := CardData.Kind.DEFENSE
 	var U := CardData.Kind.UTILITY
 	var cases: Dictionary = {
 		"ascending": [_c(0, A), _c(1, D), _c(2, U)],
-		"descending": [_c(4, A), _c(3, D), _c(2, U)],
 		"same cost": [_c(2, A), _c(2, D), _c(2, U), _c(2, A)],
 		"same colour, any cost": [_c(5, D), _c(0, D), _c(3, D)],
 	}
@@ -240,8 +239,8 @@ func test_combinations_mix_freely_along_a_sequence() -> void:
 	var A := CardData.Kind.ATTACK
 	var D := CardData.Kind.DEFENSE
 	var U := CardData.Kind.UTILITY
-	# up, same cost, down, colour jump up, down, same cost, colour jump down
-	var cards: Array[CardData] = [_c(1, A), _c(2, D), _c(2, U), _c(1, A), _c(5, A), _c(4, D), _c(4, U), _c(0, U)]
+	# up, same cost, colour (down), colour jump up, up, same cost, colour jump down
+	var cards: Array[CardData] = [_c(1, A), _c(2, D), _c(2, U), _c(1, U), _c(4, U), _c(5, D), _c(5, A), _c(0, A)]
 	var e: CombatEngine = _play_all(cards)
 	assert_eq(K.count_events(e, CombatEvent.Type.SEQUENCE_BROKEN), 0)
 	assert_eq(e.sequence.entries.size(), cards.size())
@@ -251,7 +250,7 @@ func test_only_the_previous_player_card_matters() -> void:
 	var C := SequenceTracker.Combination
 	var e: CombatEngine = _play_all([_c(1, CardData.Kind.ATTACK), _c(2, CardData.Kind.DEFENSE)])
 	assert_eq(e.preview_combinations(_c(3, CardData.Kind.DEFENSE)), [C.ASCENDING, C.SAME_KIND] as Array[SequenceTracker.Combination])
-	assert_eq(e.preview_combinations(_c(1, CardData.Kind.UTILITY)), [C.DESCENDING] as Array[SequenceTracker.Combination])
+	assert_eq(e.preview_play(_c(1, CardData.Kind.UTILITY)), CombatEngine.PlayPreview.BREAK, "a step down no longer links")
 	assert_eq(e.preview_combinations(_c(2, CardData.Kind.UTILITY)), [C.SAME_COST] as Array[SequenceTracker.Combination])
 	assert_eq(e.preview_play(_c(0, CardData.Kind.ATTACK)), CombatEngine.PlayPreview.BREAK, "the first card's colour no longer counts")
 
@@ -262,19 +261,28 @@ func test_linking_costs_stay_inside_the_card_range() -> void:
 	assert_eq(e.sequence.linking_costs(last), [0, 1] as Array[int])
 	e = _play_all([_c(5, CardData.Kind.ATTACK)])
 	last = SequenceTracker.last_player_in(e.sequence.entries)
-	assert_eq(e.sequence.linking_costs(last), [4, 5] as Array[int])
+	assert_eq(e.sequence.linking_costs(last), [5] as Array[int])
 
 
-func test_cost_step_setting_widens_ascending_and_descending() -> void:
+func test_cost_step_setting_widens_ascending() -> void:
 	var s := CombatSettings.new()
 	s.max_cost_step = 2
-	var e: CombatEngine = _play_all([_c(1, CardData.Kind.ATTACK), _c(3, CardData.Kind.DEFENSE), _c(1, CardData.Kind.UTILITY)], s)
+	var e: CombatEngine = _play_all([_c(1, CardData.Kind.ATTACK), _c(3, CardData.Kind.DEFENSE), _c(5, CardData.Kind.UTILITY)], s)
 	assert_eq(K.count_events(e, CombatEvent.Type.SEQUENCE_BROKEN), 0)
-	assert_eq(e.preview_play(_c(4, CardData.Kind.ATTACK)), CombatEngine.PlayPreview.BREAK, "a jump of 3 is still too far")
+	assert_eq(e.preview_play(_c(2, CardData.Kind.ATTACK)), CombatEngine.PlayPreview.BREAK, "a drop never links")
 
 
-func test_descending_replays_whole_sequence() -> void:
-	var e: CombatEngine = K.engine([_idle()], [])
+func test_descending_is_off_by_default() -> void:
+	assert_false(CombatSettings.new().allow_descending)
+	assert_false(CombatEngine.load_default_settings().allow_descending, "off in the game's settings")
+	var e: CombatEngine = _play_all([_c(3, CardData.Kind.ATTACK), _c(2, CardData.Kind.DEFENSE)])
+	assert_eq(K.count_events(e, CombatEvent.Type.SEQUENCE_BROKEN), 1)
+
+
+func test_descending_replays_whole_sequence_when_switched_on() -> void:
+	var s := CombatSettings.new()
+	s.allow_descending = true
+	var e: CombatEngine = K.engine([_idle()], [], [], [], s)
 	e.hand = [K.card(3, [K.dmg(5)]), K.card(2, [K.dmg(3)]), K.card(1, [K.dmg(2)])]
 	e.mana = 6
 	e.play_card(0)

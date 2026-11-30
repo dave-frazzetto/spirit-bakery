@@ -36,7 +36,7 @@ One play produces, in order: `CARD_PLAYED`, `MANA_CHANGED`, optional `SEQUENCE_B
 
 ## Rules decisions worth knowing
 
-- Combinations (PRD `sequence-combinations`): a card extends when it links to the LAST player entry by cost a step up, cost a step down (`CombatSettings.max_cost_step`, 1), same cost, or same colour (`CardData.kind`). Combinations mix freely along a sequence. A sequence with no player entries accepts any card. Toggles: `CombatSettings.allow_*`; kind colours and names: `data/card_kind_palette.tres`.
+- Combinations (PRD `sequence-combinations`): a card extends when it links to the LAST player entry by cost a step up (`CombatSettings.max_cost_step`, 1), same cost, or same colour (`CardData.kind`). Descending (a step down) exists but is switched off (`allow_descending`). Combinations mix freely along a sequence. A sequence with no player entries accepts any card. Toggles: `CombatSettings.allow_*`; kind colours and names: `data/card_kind_palette.tres`.
 - The new card resolves once, as the last step of the replay (not twice). A card moves to the discard pile when played, before its effects.
 - Sequence breaks clear enemy entries too. Enemy entries have no cost. Entries owned by a dead enemy vanish.
 - Replay timing: `CombatSettings.timing` (default `PLAYER_ADDS_REPLAY`: enemy cards resolve once when added, replay when the player extends; `ALL_ADDS_REPLAY` also replays on enemy additions).
