@@ -435,7 +435,7 @@ Build in five stages. Do not start a stage until the previous one passes its che
 - [ ] The combat scene builds itself from an encounter resource and the player's deck.
 - [ ] The placeholder UI from section 7.8 is in place: hand, draw and discard piles, mana counter, sacrifice box, sequence column, battlefield, intent icons, health bars, end turn button.
 - [ ] Drag and drop and double-click work, with the hover highlights from section 7.8.
-- [ ] The strict ascending-cost rule, the replay on every play, persistence across turns and breaking the sequence all work.
+- [ ] The sequence combination rule (ascending, descending, same cost, same colour), the replay on every play, persistence across turns and breaking the sequence all work.
 - [ ] Enemy turns add cards to the sequence; their cards disappear when the enemy dies; the other enemies shift forward.
 - [ ] Block, statuses with counters, Sugar and all edge cases in section 11.1 behave as specified.
 - [ ] Every activation plays its own very short animation and number popup.
