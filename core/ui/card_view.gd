@@ -86,6 +86,7 @@ func _refresh_style() -> void:
 		return
 	# The card body takes its kind's colour (attack orange, defense blue, utility purple), dark enough for text.
 	_style.bg_color = Color(0.16, 0.13, 0.18)
+	_rarity_label.remove_theme_color_override(&"font_color")
 	if card != null:
 		var kind_color: Color = CardKindPalette.get_default().color_of(card.kind)
 		_style.bg_color = kind_color.darkened(0.6)

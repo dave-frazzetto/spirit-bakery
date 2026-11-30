@@ -72,7 +72,7 @@ func _search(state: CombatEngine, path: Array[Dictionary]) -> void:
 	if state.is_over():
 		return
 	var tried: Dictionary[CardData, bool] = {}
-	# Plays first (the engine's favourite order is ascending cost: cheap cards first), then sacrifices.
+	# Plays first (cheap cards first; the engine accepts any combination), then sacrifices.
 	var order: Array[int] = []
 	for i: int in state.hand.size():
 		order.append(i)

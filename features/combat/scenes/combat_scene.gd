@@ -323,7 +323,7 @@ func _on_hovered_zone_changed(hand_index: int, zone_id: StringName) -> void:
 			CombatEngine.PlayPreview.EXTEND:
 				var combos: String = SequenceTracker.combination_names(_engine.preview_combinations(card))
 				if not _engine.sequence.has_player_entries():
-					_sequence_column.set_hint("%s\nSTARTS a sequence" % _card_tag(card), extend_color)
+					_sequence_column.set_hint("%s\nSTARTS your chain (any card)" % _card_tag(card), extend_color)
 				else:
 					_sequence_column.set_hint("%s\nEXTENDS: %s" % [_card_tag(card), combos], extend_color)
 			CombatEngine.PlayPreview.BREAK:

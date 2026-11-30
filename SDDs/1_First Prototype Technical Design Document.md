@@ -89,7 +89,7 @@ A small dedicated scene: a background, plus a Dialogic timeline on top. Being a 
 
 ## 7. Combat
 
-Combat is a turn-based deck-building card battle. The player builds an ascending-cost **sequence** whose effects replay every time it grows. Enemies put their own harmful cards into the same sequence.
+Combat is a turn-based deck-building card battle. The player builds a **sequence** of cards forming a combination (ascending, descending, same cost or same colour) whose effects replay every time it grows. Enemies put their own harmful cards into the same sequence.
 
 ### 7.1 Scene as a template
 
@@ -375,7 +375,7 @@ Godot scenes (`.tscn`) and resources (`.tres`) are text files but conflict easil
 
 ### 10.9 Tests
 
-The test plugin is GUT, a Godot testing plugin. Unit tests cover the pure rules in `combat/logic/` and `combat/effects/`: sequence ordering, strict ascending cost, replay on extension, targeting after a death, block expiry and status durations. Tests live in `tests/` and run before merging.
+The test plugin is GUT, a Godot testing plugin. Unit tests cover the pure rules in `combat/logic/` and `combat/effects/`: sequence ordering, combinations, replay on extension, targeting after a death, block expiry and status durations. Tests live in `tests/` and run before merging.
 
 ### 10.10 First tasks to unblock the team
 

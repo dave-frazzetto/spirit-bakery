@@ -69,6 +69,9 @@ func _refresh_combinations() -> void:
 		_combo_label.text = "Any card starts a sequence"
 		return
 	var combos: Array[SequenceTracker.Combination] = SequenceTracker.matching(shown, allowed_combinations)
+	if combos.is_empty():
+		_combo_label.text = "No combination allowed: the next card breaks it"
+		return
 	_combo_label.text = ("Continue: " if players == 1 else "Combo: ") + SequenceTracker.combination_names(combos)
 
 
