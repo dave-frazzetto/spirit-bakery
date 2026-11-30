@@ -48,7 +48,7 @@ Card, enemy, action and encounter are `.tres` files. A new effect kind is one sc
 
 ## Tests and balance
 
-`tests/unit/test_combat_*.gd` (rules, effects, turns, data, balance), `tests/support/combat_test_kit.gd` builds tiny in-memory fights. Balance report: `godot --headless --path . -s tests/support/run_combat_sim.gd -- 100 300`.
+`tests/unit/test_combat_*.gd` (rules, effects, turns, data, balance), `tests/support/combat_test_kit.gd` builds tiny in-memory fights. Balance sims (headless): `godot --headless --path . -s tests/support/run_combat_sim.gd -- <fight|run|cards> <strong|greedy|random> <n> [seed_offset]`. Bots in `logic/combat_bot.gd`: STRONG (`logic/combat_planner.gd`: per-turn search over play/sacrifice sequences on `clone()`s, scores the state after the enemies acted, plays fair with an unknown draw order), GREEDY, RANDOM. `tests/support/combat_run_sim.gd` plays a whole 3-fight run (carried health, rewards, campfire). Numbers and tables: `docs/adr/combat-and-run-balance-*.md`.
 
 ## The scene (`scenes/`, `debug/`)
 

@@ -6,11 +6,14 @@ extends RefCounted
 ##   interchangeable), simulates each on a copy of the fight through the end of the enemy turn and picks
 ##   the best score (kills, enemy health, own health). It cannot peek at the draw order.
 ## - RANDOM: uniformly random legal actions (a weak, careless player).
+## - STRONG: searches whole-turn action sequences on clones with [CombatPlanner] (plays fair: unknown
+##   draw order, sees intents). Replans whenever a draw changed its hand.
 
-enum Policy { GREEDY, RANDOM }
+enum Policy { GREEDY, RANDOM, STRONG }
 
 var policy: Policy = Policy.GREEDY
 var rng := RandomNumberGenerator.new()
+var planner := CombatPlanner.new()
 ## Weights of the greedy evaluation (designer-tunable for the sim, not for the game).
 var weight_enemy_health: float = 1.0
 var weight_enemy_block: float = 0.3
@@ -27,6 +30,8 @@ func _init(bot_policy: Policy = Policy.GREEDY, rng_seed: int = 1) -> void:
 func play_turn(engine: CombatEngine) -> void:
 	if policy == Policy.RANDOM:
 		_random_turn(engine)
+	elif policy == Policy.STRONG:
+		_strong_turn(engine)
 	else:
 		_greedy_turn(engine)
 
@@ -59,6 +64,34 @@ func _random_turn(engine: CombatEngine) -> void:
 				engine.end_turn()
 				return
 	if not engine.is_over() and engine.phase == CombatEngine.Phase.PLAYER_TURN:
+		engine.end_turn()
+
+
+func _strong_turn(engine: CombatEngine) -> void:
+	var replans: int = 0
+	while not engine.is_over() and replans < 12:
+		replans += 1
+		var plan: Array[Dictionary] = planner.plan(engine, rng)
+		if plan.is_empty():
+			break
+		for step: Dictionary in plan:
+			var card: CardData = step["card"]
+			var index: int = engine.hand.find(card)
+			if index < 0:
+				break
+			if int(step["type"]) == CombatAction.Type.PLAY:
+				if not engine.play_card(index):
+					break
+			else:
+				engine.sacrifice_card(index)
+			if engine.is_over() or CombatPlanner.hand_signature(engine) != step["hand_after"]:
+				break
+		if engine.is_over():
+			return
+		# Plan finished as predicted (no draw surprised us): nothing more worth doing this turn.
+		if CombatPlanner.hand_signature(engine) == plan[plan.size() - 1]["hand_after"]:
+			break
+	if not engine.is_over():
 		engine.end_turn()
 
 

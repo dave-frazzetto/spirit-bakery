@@ -9,5 +9,5 @@
 script = ExtResource("1")
 display_name = "Husk Guardian"
 placeholder_color = Color(0.45, 0.4, 0.35, 1)
-max_health = 11
+max_health = 12
 actions = Array[ExtResource("2")]([ExtResource("3"), ExtResource("4")])

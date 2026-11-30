@@ -4,15 +4,17 @@ extends RoutedTest
 ## Fights run in instant mode and are played by the combat bots through the combat scene's public test API
 ## (the same calls the UI makes), never forced with finish(). Dialogue is skipped.
 
-## Fixed seed that wins every fight of the real map with the starter deck (documented in the playthrough tests).
-const WINNING_SEED := 2
+## Fixed seed that wins every fight of every path of the real map with the starter deck and the STRONG bot
+## (documented in the playthrough tests). To look for another one after a balance change run the full-loop tests
+## with the environment variable PLAYTHROUGH_SEED=<n> (it overrides this constant).
+const WINNING_SEED := 1
 
 var bot: CombatBot
 
 
 func before_each() -> void:
 	await super.before_each()
-	bot = CombatBot.new(CombatBot.Policy.GREEDY, 1)
+	bot = CombatBot.new(CombatBot.Policy.STRONG, 1)
 
 
 func after_each() -> void:
@@ -38,10 +40,46 @@ func play_fight(random_policy: bool = false) -> CombatResult:
 		if random_policy and turns < 25:
 			await _random_turn(scene, engine)
 		else:
-			await _greedy_turn(scene, engine)
+			await _bot_turn(scene, engine)
 		turns += 1
 	assert_true(engine.is_over(), "the fight ended (no stalled fight)")
 	return engine.make_result()
+
+
+## One bot turn through the scene API: the STRONG bot searches whole turns (replanning when a draw changed its
+## hand), the GREEDY bot does its best batch of sacrifices and plays.
+func _bot_turn(scene: CombatScene, engine: CombatEngine) -> void:
+	if bot.policy == CombatBot.Policy.STRONG:
+		await _strong_turn(scene, engine)
+	else:
+		await _greedy_turn(scene, engine)
+
+
+func _strong_turn(scene: CombatScene, engine: CombatEngine) -> void:
+	var replans: int = 0
+	while not engine.is_over() and replans < 12:
+		replans += 1
+		var plan: Array[Dictionary] = bot.planner.plan(engine, bot.rng)
+		if plan.is_empty():
+			break
+		for step: Dictionary in plan:
+			var index: int = engine.hand.find(step["card"] as CardData)
+			if index < 0:
+				break
+			if int(step["type"]) == CombatAction.Type.PLAY:
+				scene.play_hand_card(index)
+			else:
+				scene.sacrifice_hand_card(index)
+			await scene.wait_until_idle()
+			if engine.is_over() or CombatPlanner.hand_signature(engine) != step["hand_after"]:
+				break
+		if engine.is_over():
+			return
+		if CombatPlanner.hand_signature(engine) == plan[plan.size() - 1]["hand_after"]:
+			break
+	if not engine.is_over():
+		scene.end_turn()
+		await scene.wait_until_idle()
 
 
 func _greedy_turn(scene: CombatScene, engine: CombatEngine) -> void:
@@ -90,9 +128,12 @@ func _random_turn(scene: CombatScene, engine: CombatEngine) -> void:
 
 ## Presses the Door in the bakery and returns the dungeon map with its run reseeded to [param run_seed]
 ## (the door starts an unseeded run, so fights and rewards would otherwise be random).
-func enter_dungeon(bakery: Node, run_seed: int = WINNING_SEED) -> Node:
+func enter_dungeon(bakery: Node, run_seed: int = -1) -> Node:
 	press(bakery, "DoorButton")
 	var map: Node = await wait_for_scene(&"dungeon_map")
+	var env_seed: String = OS.get_environment("PLAYTHROUGH_SEED")
+	if run_seed < 0:
+		run_seed = int(env_seed) if not env_seed.is_empty() else WINNING_SEED
 	(map.get("run") as RunState).rng.seed = run_seed
 	return map
 
