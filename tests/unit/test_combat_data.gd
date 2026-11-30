@@ -97,7 +97,7 @@ func test_enemy_numbers_match_the_balance_adr() -> void:
 	var husk: EnemyData = enc.enemies[0]
 	var imp: EnemyData = enc.enemies[1]
 	var moth: EnemyData = enc.enemies[2]
-	assert_eq([husk.max_health, imp.max_health, moth.max_health], [12, 10, 6])
+	assert_eq([husk.max_health, imp.max_health, moth.max_health], [18, 15, 9])
 	assert_eq(_action_amounts(husk), [5, 5], "Harden block, Slam damage")
 	assert_eq(_action_amounts(imp), [6, 15], "Scratch, Frenzy damage")
 	assert_eq(_action_amounts(moth), [3, 0], "Mend heal, Rally has no number")
