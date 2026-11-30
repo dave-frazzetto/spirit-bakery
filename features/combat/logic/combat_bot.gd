@@ -26,7 +26,8 @@ func _init(bot_policy: Policy = Policy.GREEDY, rng_seed: int = 1) -> void:
 	rng.seed = rng_seed
 
 
-## Plays one full player turn (ends with end_turn unless the fight ended first).
+## Plays one full player turn (ends with end_turn unless the fight ended first or the turn ended by itself,
+## see [member CombatSettings.auto_end_turn]).
 func play_turn(engine: CombatEngine) -> void:
 	if policy == Policy.RANDOM:
 		_random_turn(engine)
@@ -49,9 +50,15 @@ func next_plan(engine: CombatEngine) -> Dictionary:
 	return _best_plan(engine)
 
 
+## True while the player turn [param turn] is still the current one (an auto-ended turn moved on).
+static func same_turn(engine: CombatEngine, turn: int) -> bool:
+	return not engine.is_over() and engine.turn == turn and engine.phase == CombatEngine.Phase.PLAYER_TURN
+
+
 func _random_turn(engine: CombatEngine) -> void:
+	var turn: int = engine.turn
 	var guard: int = 0
-	while not engine.is_over() and guard < 60:
+	while same_turn(engine, turn) and guard < 60:
 		guard += 1
 		var actions: Array[CombatAction] = engine.legal_actions()
 		var pick: CombatAction = actions[rng.randi_range(0, actions.size() - 1)]
@@ -63,13 +70,14 @@ func _random_turn(engine: CombatEngine) -> void:
 			_:
 				engine.end_turn()
 				return
-	if not engine.is_over() and engine.phase == CombatEngine.Phase.PLAYER_TURN:
+	if same_turn(engine, turn):
 		engine.end_turn()
 
 
 func _strong_turn(engine: CombatEngine) -> void:
+	var turn: int = engine.turn
 	var replans: int = 0
-	while not engine.is_over() and replans < 12:
+	while same_turn(engine, turn) and replans < 12:
 		replans += 1
 		var plan: Array[Dictionary] = planner.plan(engine, rng)
 		if plan.is_empty():
@@ -84,20 +92,21 @@ func _strong_turn(engine: CombatEngine) -> void:
 					break
 			else:
 				engine.sacrifice_card(index)
-			if engine.is_over() or CombatPlanner.hand_signature(engine) != step["hand_after"]:
+			if not same_turn(engine, turn) or CombatPlanner.hand_signature(engine) != step["hand_after"]:
 				break
-		if engine.is_over():
+		if not same_turn(engine, turn):
 			return
 		# Plan finished as predicted (no draw surprised us): nothing more worth doing this turn.
 		if CombatPlanner.hand_signature(engine) == plan[plan.size() - 1]["hand_after"]:
 			break
-	if not engine.is_over():
+	if same_turn(engine, turn):
 		engine.end_turn()
 
 
 func _greedy_turn(engine: CombatEngine) -> void:
+	var turn: int = engine.turn
 	var guard: int = 0
-	while not engine.is_over() and guard < 12:
+	while same_turn(engine, turn) and guard < 12:
 		guard += 1
 		var plan: Dictionary = _best_plan(engine)
 		var sacs: Array[CardData] = plan["sacs"]
@@ -105,15 +114,19 @@ func _greedy_turn(engine: CombatEngine) -> void:
 		if sacs.is_empty() and plays.is_empty():
 			break
 		_execute(engine, sacs, plays)
-	if not engine.is_over():
+	if same_turn(engine, turn):
 		engine.end_turn()
 
 
+## Carries a plan out; stops when the fight or the turn ends (an auto-ended turn must not spill into the next).
 func _execute(engine: CombatEngine, sacs: Array[CardData], plays: Array[CardData]) -> void:
+	var turn: int = engine.turn
 	for card: CardData in sacs:
+		if not same_turn(engine, turn):
+			return
 		engine.sacrifice_card(engine.hand.find(card))
 	for card: CardData in plays:
-		if engine.is_over():
+		if not same_turn(engine, turn):
 			return
 		var index: int = engine.hand.find(card)
 		if index >= 0:
@@ -179,7 +192,7 @@ func _enumerate(groups: Array[Dictionary], index: int, sacs: Array[CardData], pl
 func _evaluate(engine: CombatEngine, sacs: Array[CardData], plays: Array[CardData]) -> float:
 	var sim: CombatEngine = engine.clone(true)
 	_execute(sim, sacs, plays)
-	if not sim.is_over():
+	if same_turn(sim, engine.turn):
 		sim.end_turn()
 	if sim.outcome == CombatEngine.Outcome.WON:
 		return 10000.0 + sim.witch.health - sim.turn

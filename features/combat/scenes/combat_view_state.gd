@@ -86,13 +86,11 @@ func apply(event: CombatEvent) -> void:
 			discard_count += 1
 		CombatEvent.Type.MANA_CHANGED:
 			mana = event.amount
-		CombatEvent.Type.SEQUENCE_BROKEN:
+		CombatEvent.Type.SEQUENCE_BROKEN, CombatEvent.Type.SEQUENCE_CLEARED:
 			for entry: SequenceEntry in event.entries_removed:
 				sequence.erase(entry)
 		CombatEvent.Type.ENTRY_ADDED:
 			sequence.append(event.entry)
-		CombatEvent.Type.ENTRY_REMOVED:
-			sequence.erase(event.entry)
 		CombatEvent.Type.DAMAGE:
 			if target != null:
 				target.health = maxi(0, target.health - event.amount)

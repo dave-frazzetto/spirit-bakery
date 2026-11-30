@@ -72,19 +72,22 @@ func test_lost_fight_through_the_scene() -> void:
 	assert_eq(scene.get_result().turns, 3, "dies in the third enemy turn")
 
 
-func test_long_sequences_with_many_replays_and_enemy_cards() -> void:
+func test_long_sequences_with_many_replays_and_enemy_actions() -> void:
 	var tick: EnemyActionData = K.action([K.dmg(1)], R.OPPONENT_FRONT, "Tick")
 	var tock: EnemyActionData = K.action([K.blk(2, R.SELF)], R.OPPONENT_FRONT, "Tock")
 	var foes: Array[EnemyData] = [K.enemy(999, [tick, tock]), K.enemy(999, [tock, tick]), K.enemy(999, [tick])]
 	var req: CombatRequest = D.request(_ladder_deck(), foes, 9999, 21)
 	var scene: CombatScene = await _start(req)
-	var longest: int = 0
 	for turn: int in 8:
 		D.play_chain_turn(scene)
-		longest = maxi(longest, scene.get_engine().sequence.entries.size())
 		assert_eq(scene.get_sequence_column().get_entry_count(), scene.get_engine().sequence.entries.size(), "column shows every entry")
 		_assert_in_sync(scene, "turn %d" % turn)
-	assert_gt(longest, 6, "a long sequence with enemy entries was built")
+	var longest: int = 0
+	for ev: CombatEvent in scene.get_engine().event_log:
+		if ev.type == CombatEvent.Type.ENTRY_ADDED:
+			assert_false(ev.entry.is_enemy(), "enemy actions never join the sequence")
+			longest = maxi(longest, ev.entry_index + 1)
+	assert_gte(longest, 3, "a sequence of several cards was built within a turn")
 	assert_gt(K.count_events(scene.get_engine(), CombatEvent.Type.ACTIVATION), 40, "many replays resolved")
 	assert_false(scene.get_engine().is_over())
 
@@ -192,7 +195,6 @@ func test_sequence_column_names_combinations_and_break_hint() -> void:
 	var column: SequenceColumn = scene.get_sequence_column()
 	assert_eq(column.get_combination_text(), "Any card starts a sequence")
 	scene.sacrifice_hand_card(engine.hand.find(fuel_a))
-	scene.sacrifice_hand_card(engine.hand.find(fuel_b))
 	scene.play_hand_card(engine.hand.find(one_a))
 	assert_eq(column.get_combination_text(), "Next: cost 1, 2 or Defense")
 	scene.begin_drag(engine.hand.find(two))
@@ -333,3 +335,25 @@ func test_playback_animates_with_real_timing() -> void:
 		_assert_in_sync(scene, "step %d" % steps)
 	assert_true(engine.is_over(), "fight ended within %d steps" % steps)
 	await wait_process_frames(2)
+
+
+func test_turn_that_ends_by_itself_shows_the_notice_and_stays_in_sync() -> void:
+	# Hand: one free card and one cost-5 card that a sacrifice (1 mana) can never pay for.
+	var deck: Array[CardData] = [K.card(0, [K.dmg(1)], 1, R.OPPONENT_FRONT, "Free"), K.card(5, [K.dmg(1)], 1, R.OPPONENT_FRONT, "Dear")]
+	var req: CombatRequest = D.request(deck, [K.enemy(99, [K.action([K.dmg(2)], R.OPPONENT_FRONT, "Poke")])], 40, 4)
+	var scene: CombatScene = await _start(req, false)
+	scene.beat_seconds = 0.01
+	var engine: CombatEngine = scene.get_engine()
+	assert_eq(engine.turn, 1)
+	assert_false(scene.is_turn_notice_visible())
+	assert_true(scene.play_hand_card(engine.hand.find(deck[0])))
+	var seen: bool = false
+	while scene.is_animating():
+		seen = seen or scene.is_turn_notice_visible()
+		await get_tree().process_frame
+	assert_true(seen, "the TURN OVER notice showed during playback")
+	assert_false(scene.is_turn_notice_visible(), "and hid again")
+	assert_eq(engine.turn, 2, "the turn ended by itself and the enemy acted")
+	assert_eq(engine.witch.health, 38)
+	assert_eq(scene.get_sequence_column().get_entry_count(), 0, "the sequence column cleared")
+	_assert_in_sync(scene, "after the automatic end")

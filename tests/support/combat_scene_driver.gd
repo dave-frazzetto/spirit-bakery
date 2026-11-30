@@ -28,13 +28,14 @@ static func payload(req: CombatRequest, instant: bool = true, auto_return: bool 
 
 
 ## Plays one player turn through the scene: extend the chain with the cheapest card that fits, sacrifice a
-## card that cannot extend (or the dearest one) when nothing is playable, then end the turn.
-## Returns the number of actions taken. Needs instant playback (no waiting).
+## card that cannot extend (or the dearest one) when nothing is playable, then end the turn (unless it
+## ended by itself). Returns the number of actions taken. Needs instant playback (no waiting).
 static func play_chain_turn(scene: CombatScene) -> int:
 	var engine: CombatEngine = scene.get_engine()
+	var turn: int = engine.turn
 	var actions: int = 0
 	var guard: int = 0
-	while not engine.is_over() and guard < 40:
+	while CombatBot.same_turn(engine, turn) and guard < 40:
 		guard += 1
 		var best: int = -1
 		for i: int in engine.hand.size():
@@ -75,7 +76,8 @@ static func play_chain_turn(scene: CombatScene) -> int:
 				fodder = i
 		scene.sacrifice_hand_card(fodder)
 		actions += 1
-	scene.end_turn()
+	if CombatBot.same_turn(engine, turn):
+		scene.end_turn()
 	return actions + 1
 
 

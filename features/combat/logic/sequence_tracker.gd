@@ -1,16 +1,13 @@
 class_name SequenceTracker
 extends RefCounted
-## The ordered sequence of entries (SDD 7.3, 7.4, 11.1). Pure list logic.
+## The ordered sequence of the player's cards in the current turn (SDD 7.3, 11.1). Pure list logic.
 ##
-## - A PLAYER card extends when it LINKS to the previous player entry by at least one allowed combination
+## - A card extends when it LINKS to the previous entry by at least one allowed combination
 ##   (PRD sequence-combinations): cost a step up, same cost or same colour (card kind); a step down is a
 ##   fourth combination that [CombatSettings] leaves switched off.
 ##   Each card is judged only against the one before it, so combinations mix freely along a sequence.
-##   Enemy entries have no cost or colour and are ignored.
-## - A card that does not fit BREAKS the sequence: every entry (enemy ones too) is cleared and the card
-##   starts a new one.
-## - Enemy entries vanish when their owner dies.
-## - [member timing] is the single setting that decides when the sequence replays.
+## - A card that does not fit BREAKS the sequence: every entry is cleared and the card starts a new one.
+## - The sequence clears when the player turn ends. Enemy actions never join it (second prototype SDD).
 
 enum Combination {
 	ASCENDING, ## Costs more than the previous player card, by at most [member cost_step].
@@ -24,22 +21,20 @@ const ALL_COMBINATIONS: Array[Combination] = [
 ]
 
 var entries: Array[SequenceEntry] = []
-var timing: CombatSettings.Timing = CombatSettings.Timing.PLAYER_ADDS_REPLAY
 ## Combinations a sequence may form (from [CombatSettings]).
 var allowed: Array[Combination] = ALL_COMBINATIONS.duplicate()
 ## Largest cost difference that still counts as ascending or descending (from [CombatSettings]).
 var cost_step: int = 1
 
 
-func _init(replay_timing: CombatSettings.Timing = CombatSettings.Timing.PLAYER_ADDS_REPLAY, allowed_combinations: Array[Combination] = ALL_COMBINATIONS, max_cost_step: int = 1) -> void:
-	timing = replay_timing
+func _init(allowed_combinations: Array[Combination] = ALL_COMBINATIONS, max_cost_step: int = 1) -> void:
 	allowed = allowed_combinations.duplicate()
 	cost_step = max_cost_step
 
 
 ## Builds a tracker configured by [param settings].
 static func from_settings(settings: CombatSettings) -> SequenceTracker:
-	return SequenceTracker.new(settings.timing, settings.allowed_combinations(), settings.max_cost_step)
+	return SequenceTracker.new(settings.allowed_combinations(), settings.max_cost_step)
 
 
 ## The allowed combinations by which a card of [param cost] and [param kind] follows [param previous]
@@ -141,26 +136,6 @@ func break_sequence() -> Array[SequenceEntry]:
 func add(entry: SequenceEntry) -> int:
 	entries.append(entry)
 	return entries.size() - 1
-
-
-## Removes every entry owned by [param owner] (a dead enemy). Returns the removed entries.
-func remove_owner(owner: Combatant) -> Array[SequenceEntry]:
-	var removed: Array[SequenceEntry] = []
-	var kept: Array[SequenceEntry] = []
-	for entry: SequenceEntry in entries:
-		if entry.owner == owner:
-			removed.append(entry)
-		else:
-			kept.append(entry)
-	entries = kept
-	return removed
-
-
-## Whether adding [param entry] replays the whole sequence (otherwise only the new entry resolves, once).
-func replays_on_add(entry: SequenceEntry) -> bool:
-	if not entry.is_enemy():
-		return true
-	return timing == CombatSettings.Timing.ALL_ADDS_REPLAY
 
 
 func index_of(entry: SequenceEntry) -> int:

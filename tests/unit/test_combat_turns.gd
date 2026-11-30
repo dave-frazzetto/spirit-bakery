@@ -111,8 +111,11 @@ func test_enemies_act_front_to_back() -> void:
 	var b: EnemyActionData = K.action([K.dmg(1)], R.OPPONENT_FRONT, "BackAct")
 	var e: CombatEngine = K.engine([K.enemy(9, [a], "F"), K.enemy(9, [b], "B")])
 	e.end_turn()
-	assert_eq(e.sequence.entries[0].display_name(), "FrontAct")
-	assert_eq(e.sequence.entries[1].display_name(), "BackAct")
+	var acted: Array[String] = []
+	for ev: CombatEvent in e.event_log:
+		if ev.type == CombatEvent.Type.ACTIVATION:
+			acted.append(ev.action.display_name)
+	assert_eq(acted, ["FrontAct", "BackAct"])
 
 
 # End conditions ----------------------------------------------------------------------------------
@@ -153,24 +156,12 @@ func test_win_stops_the_replay_midway() -> void:
 	assert_eq(e.witch.block, 5, "blocker did not resolve a second time")
 
 
-func test_witch_at_zero_mid_replay_loses_even_if_later_effects_would_win() -> void:
-	var slam: EnemyActionData = K.action([K.dmg(5)])
-	var e: CombatEngine = K.engine([K.enemy(10, [slam])], [K.card(0, [K.dmg(99)])], [], [], null, 6)
-	e.end_turn()
-	assert_eq(e.witch.health, 1)
-	e.hand = [K.card(0, [K.dmg(99)])]
-	e.play_card(0)
-	assert_eq(e.outcome, CombatEngine.Outcome.LOST)
-	assert_eq(e.enemies[0].health, 10, "the lethal card after the enemy entry never resolved")
-	assert_eq(e.make_result().health, 0)
-
-
 func test_witch_dies_on_enemy_turn_ends_fight_and_later_enemies_do_not_act() -> void:
 	var hit: EnemyActionData = K.action([K.dmg(50)])
 	var e: CombatEngine = K.engine([K.enemy(10, [hit], "A"), K.enemy(10, [hit], "B")])
 	e.end_turn()
 	assert_eq(e.outcome, CombatEngine.Outcome.LOST)
-	assert_eq(e.sequence.entries.size(), 1, "second enemy never acted")
+	assert_eq(K.count_events(e, CombatEvent.Type.ACTIVATION), 1, "second enemy never acted")
 
 
 func test_no_actions_after_fight_over() -> void:
@@ -244,3 +235,93 @@ func test_clone_is_independent_and_equivalent() -> void:
 	a.end_turn()
 	b.end_turn()
 	assert_eq(a.hand, b.hand, "same rng state gives same draws")
+
+
+#region Auto end turn (second prototype SDD)
+func _foe() -> EnemyData:
+	return K.enemy(100, [K.action([K.dmg(1)])])
+
+
+func test_playing_the_last_card_ends_the_turn_by_itself() -> void:
+	var slam: EnemyActionData = K.action([K.dmg(3)])
+	var e: CombatEngine = K.auto_end(K.engine([K.enemy(100, [slam])], [K.card(0, [K.dmg(1)])]))
+	assert_true(e.play_card(0))
+	assert_eq(K.count_events(e, CombatEvent.Type.TURN_AUTO_ENDED), 1)
+	assert_eq(e.turn, 2, "enemies acted and the next turn started")
+	assert_eq(e.witch.health, 37)
+	assert_eq(e.phase, CombatEngine.Phase.PLAYER_TURN)
+
+
+func test_turn_does_not_end_while_a_sacrifice_could_pay_for_a_card() -> void:
+	var e: CombatEngine = K.auto_end(K.engine([_foe()], [K.card(2, [K.dmg(1)], 1), K.card(3, [K.dmg(1)], 2)]))
+	assert_true(e.has_playable_card(), "sacrificing the cost-3 card (2 mana) pays for the cost-2 card")
+	assert_true(e.sacrifice_card(1))
+	assert_eq(e.turn, 1, "still the player's turn")
+	assert_eq(K.count_events(e, CombatEvent.Type.TURN_AUTO_ENDED), 0)
+	assert_true(e.play_card(0))
+	assert_eq(e.turn, 2, "nothing left: the turn ended by itself")
+
+
+func test_turn_ends_when_no_card_can_be_paid_for_even_by_sacrificing() -> void:
+	var e: CombatEngine = K.auto_end(K.engine([_foe()], [K.card(0, [K.dmg(1)]), K.card(5, [K.dmg(1)], 1), K.card(5, [K.dmg(1)], 1)]))
+	assert_true(e.play_card(0))
+	assert_eq(K.count_events(e, CombatEvent.Type.TURN_AUTO_ENDED), 1)
+	assert_eq(e.turn, 2)
+
+
+func test_leftover_mana_counts_towards_playable_cards() -> void:
+	var e: CombatEngine = K.auto_end(K.engine([_foe()], [K.card(0, [K.dmg(1)]), K.card(3, [K.dmg(1)], 1)]))
+	e.mana = 3
+	assert_true(e.play_card(0))
+	assert_eq(e.turn, 1, "3 mana still pays for the cost-3 card")
+	assert_true(e.play_card(0))
+	assert_eq(e.turn, 2)
+
+
+func test_auto_end_clears_the_sequence_like_end_turn() -> void:
+	var e: CombatEngine = K.auto_end(K.engine([_foe()], [K.card(0, [K.dmg(1)])]))
+	e.play_card(0)
+	assert_eq(e.sequence.entries.size(), 0)
+	var types: Array[CombatEvent.Type] = []
+	for ev: CombatEvent in e.event_log:
+		if ev.type in [CombatEvent.Type.TURN_AUTO_ENDED, CombatEvent.Type.SEQUENCE_CLEARED, CombatEvent.Type.ENEMY_TURN_STARTED]:
+			types.append(ev.type)
+	assert_eq(types, [CombatEvent.Type.TURN_AUTO_ENDED, CombatEvent.Type.SEQUENCE_CLEARED, CombatEvent.Type.ENEMY_TURN_STARTED])
+
+
+func test_auto_end_switched_off_leaves_the_turn_to_the_player() -> void:
+	var e: CombatEngine = K.engine([_foe()], [K.card(0, [K.dmg(1)])])
+	e.play_card(0)
+	assert_eq(e.turn, 1)
+	assert_eq(K.count_events(e, CombatEvent.Type.TURN_AUTO_ENDED), 0)
+
+
+
+
+func test_a_hand_that_can_never_play_does_not_loop_the_fight() -> void:
+	# Empty deck: every turn starts with an empty hand. Only one turn in a row ends on its own at its start.
+	var e: CombatEngine = K.auto_end(K.engine([K.enemy(100, [K.action([K.blk(1)])])], []))
+	e.end_turn()
+	assert_eq(e.turn, 3, "turn 2 started with nothing and ended by itself; turn 3 waits")
+	assert_eq(e.phase, CombatEngine.Phase.PLAYER_TURN)
+	assert_eq(K.count_events(e, CombatEvent.Type.TURN_AUTO_ENDED), 1, "one skip per player action")
+	e.end_turn()
+	assert_eq(e.turn, 5, "pressing End Turn is a player action: turn 4 skips itself again, turn 5 waits")
+	assert_eq(K.count_events(e, CombatEvent.Type.TURN_AUTO_ENDED), 2)
+
+
+func test_a_turn_that_starts_with_nothing_playable_ends_by_itself() -> void:
+	var e: CombatEngine = K.auto_end(K.engine([_foe()], [K.card(0, [K.dmg(1)]), K.card(5, [K.dmg(1)], 1)]))
+	e.settings.hand_size = 1
+	e.play_card(0)
+	assert_eq(e.turn, 3, "turn 1 ended after the play, turn 2 started with only the cost-5 card and ended too")
+	assert_eq(K.count_events(e, CombatEvent.Type.TURN_AUTO_ENDED), 2)
+	assert_eq(e.phase, CombatEngine.Phase.PLAYER_TURN, "turn 3 waits for the player")
+
+
+func test_bots_never_end_a_turn_that_already_ended_by_itself() -> void:
+	for policy: CombatBot.Policy in [CombatBot.Policy.GREEDY, CombatBot.Policy.RANDOM, CombatBot.Policy.STRONG]:
+		var e: CombatEngine = K.auto_end(K.engine([K.enemy(100, [K.action([K.dmg(1)])])], [K.card(0, [K.dmg(1)])], [K.card(0, [K.dmg(1)])]))
+		CombatBot.new(policy, 5).play_turn(e)
+		assert_eq(e.witch.health, 39, "%s: the enemy acted exactly once" % CombatBot.Policy.keys()[policy])
+#endregion

@@ -34,6 +34,8 @@ const SPEED_CHOICES: Array[float] = [1.0, 2.0, 4.0, 0.0]
 @export var instant: bool = false
 ## How long the Victory / Defeat banner stays before the scene returns (a click skips it).
 @export_range(0.0, 10.0) var banner_seconds: float = 1.6
+## How many beats the "turn over" notice stays when the turn ends by itself (no playable cards).
+@export_range(0.0, 40.0) var turn_notice_beats: float = 7.0
 ## How many beats a damage/heal/status popup stays on screen.
 @export_range(0.5, 20.0) var popup_beats: float = 4.0
 ## Route back to the caller when the fight is over.
@@ -66,6 +68,8 @@ const SPEED_CHOICES: Array[float] = [1.0, 2.0, 4.0, 0.0]
 @onready var _speed_button: Button = %SpeedButton
 @onready var _message_label: Label = %MessageLabel
 @onready var _pile_viewer: PileViewer = %PileViewer
+@onready var _turn_notice: Control = %TurnNotice
+@onready var _turn_notice_label: Label = %TurnNoticeLabel
 @onready var _banner: Control = %Banner
 @onready var _banner_title: Label = %BannerTitle
 @onready var _banner_detail: Label = %BannerDetail
@@ -104,6 +108,7 @@ func _ready() -> void:
 	_speed_button.pressed.connect(_cycle_speed)
 	_banner_button.pressed.connect(return_to_caller)
 	_banner.visible = false
+	_turn_notice.visible = false
 	_message_label.text = ""
 	_start_fight()
 
@@ -175,7 +180,8 @@ func sacrifice_hand_card(index: int) -> bool:
 	return true
 
 
-## Ends the player turn (enemies act, then the next turn starts).
+## Ends the player turn (enemies act, then the next turn starts). The engine also ends the turn by itself
+## after a play or sacrifice that leaves no playable card; check [member CombatEngine.turn] before calling this.
 func end_turn() -> bool:
 	if not _can_act():
 		return false
@@ -419,6 +425,8 @@ func _play_event(event: CombatEvent) -> void:
 	match event.type:
 		CombatEvent.Type.PLAYER_TURN_STARTED:
 			_turn_label.text = "Turn %d" % _state.turn
+		CombatEvent.Type.TURN_AUTO_ENDED:
+			await _show_turn_notice(event.text)
 		CombatEvent.Type.ENEMY_TURN_STARTED:
 			_turn_label.text = "Enemy turn"
 			await _wait(0.5)
@@ -437,20 +445,21 @@ func _play_event(event: CombatEvent) -> void:
 			await _wait(0.3)
 		CombatEvent.Type.MANA_CHANGED, CombatEvent.Type.MANA_LOST:
 			_refresh_mana()
-		CombatEvent.Type.SEQUENCE_BROKEN:
+		CombatEvent.Type.SEQUENCE_BROKEN, CombatEvent.Type.SEQUENCE_CLEARED:
 			for removed: SequenceEntry in event.entries_removed:
 				_sequence_column.remove_entry(removed)
 			await _wait(0.3)
 		CombatEvent.Type.ENTRY_ADDED:
 			_sequence_column.add_entry(event.entry)
 			await _wait(0.3)
-		CombatEvent.Type.ENTRY_REMOVED:
-			_sequence_column.remove_entry(event.entry)
 		CombatEvent.Type.ACTIVATION:
 			_sequence_column.highlight(event.entry)
 			var source_view: CombatantView = _views.get(event.source)
 			if source_view != null:
 				source_view.play_lunge(1.0 if event.source.is_witch else -1.0, _beat())
+				if event.action != null:
+					# Enemy actions are not in the sequence: name the move over the enemy instead.
+					source_view.spawn_popup(event.action.display_name, status_color, popup_time)
 			await _wait(0.5)
 		CombatEvent.Type.DAMAGE:
 			_refresh_combatant(event.target)
@@ -507,6 +516,30 @@ func _play_event(event: CombatEvent) -> void:
 			pass
 		_:
 			pass
+
+
+## The UI signal that the turn ended by itself: a "TURN OVER" notice over the battlefield and a pulse on End Turn.
+func _show_turn_notice(reason: String) -> void:
+	_turn_notice_label.text = "TURN OVER\n%s" % reason.get_slice(":", 0)
+	_turn_notice.visible = true
+	_turn_notice.modulate = Color.WHITE
+	_end_turn_button.modulate = Color(1.0, 0.85, 0.5)
+	var seconds: float = _beat() * turn_notice_beats
+	if seconds <= 0.0 or not is_inside_tree():
+		_turn_notice.visible = false
+		_end_turn_button.modulate = Color.WHITE
+		return
+	var tween: Tween = create_tween()
+	tween.tween_interval(seconds * 0.75)
+	tween.tween_property(_turn_notice, "modulate:a", 0.0, seconds * 0.25)
+	tween.parallel().tween_property(_end_turn_button, "modulate", Color.WHITE, seconds * 0.25)
+	await tween.finished
+	_turn_notice.visible = false
+
+
+## Whether the "turn over" notice is showing (tests).
+func is_turn_notice_visible() -> bool:
+	return _turn_notice.visible
 
 
 func _finish_fight() -> void:
