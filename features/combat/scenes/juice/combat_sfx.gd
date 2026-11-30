@@ -10,8 +10,9 @@ enum Sound { ATTACK, BLOCK, UTILITY }
 @export_range(1, 16) var voices: int = 6
 @export var bus: StringName = &"SFX"
 
-## Sounds played so far, in order (tests and debugging).
+## The last sounds played, oldest first (tests and debugging; capped at [constant HISTORY_SIZE]).
 var history: Array[Sound] = []
+const HISTORY_SIZE := 64
 var _players: Array[AudioStreamPlayer] = []
 var _next: int = 0
 var _rng := RandomNumberGenerator.new()
@@ -51,6 +52,8 @@ func play_activation(event: CombatEvent) -> void:
 
 func play(sound: Sound, step: int = 0) -> void:
 	history.append(sound)
+	if history.size() > HISTORY_SIZE:
+		history.pop_front()
 	if sounds == null or _players.is_empty():
 		return
 	var stream: AudioStream = _stream_of(sound)

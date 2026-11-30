@@ -56,6 +56,30 @@ func test_column_grows_through_glow_fire_and_fireworks_then_calms_down() -> void
 	assert_false(juice.is_burning())
 
 
+func test_cards_stop_shaking_when_the_sequence_shrinks() -> void:
+	var column: SequenceColumn = _column()
+	var entries: Array[SequenceEntry] = _entries(8)
+	for entry: SequenceEntry in entries:
+		column.add_entry(entry)
+	await wait_process_frames(3)
+	for i: int in range(3, 8):
+		column.remove_entry(entries[i])
+	assert_eq(column.get_juice().tier, SequenceJuice.Tier.GLOW, "3 cards left: glow only")
+	await wait_process_frames(2)
+	for view: Node in column.find_children("*", "SequenceEntryView", true, false):
+		assert_eq((view as Control).rotation, 0.0, "the remaining cards stand straight again")
+
+
+func test_two_columns_do_not_share_their_glow() -> void:
+	var a: SequenceColumn = _column()
+	var b: SequenceColumn = _column()
+	for entry: SequenceEntry in _entries(7):
+		a.add_entry(entry)
+	var glow_a: Material = a.get_juice().get_node("%Glow").material
+	var glow_b: Material = b.get_juice().get_node("%Glow").material
+	assert_ne(glow_a, glow_b, "each column owns its glow material")
+
+
 func test_sounds_by_card_kind_and_enemy_intent() -> void:
 	var witch: Combatant = Combatant.make_witch(10, 10)
 	var cases: Dictionary = {CardData.Kind.ATTACK: CombatSfx.Sound.ATTACK, CardData.Kind.DEFENSE: CombatSfx.Sound.BLOCK, CardData.Kind.UTILITY: CombatSfx.Sound.UTILITY}

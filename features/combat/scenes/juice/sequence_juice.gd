@@ -37,6 +37,8 @@ var _rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# Own copy: the tier and the size write shader parameters, and the scene's material is shared by every instance.
+	_glow.material = _glow.material.duplicate()
 	_material = _glow.material as ShaderMaterial
 	_burst_template.emitting = false
 	resized.connect(_layout)
@@ -97,10 +99,10 @@ func _process(delta: float) -> void:
 		spawn_firework()
 
 
-## One firework burst at a random spot over the column (public so tests and the top tier can fire one).
+## One firework burst at a random spot over the cards (below the title, hint and "Next" labels).
 func spawn_firework() -> void:
 	var burst: CPUParticles2D = _burst_template.duplicate() as CPUParticles2D
-	burst.position = Vector2(_rng.randf_range(0.15, 0.85) * size.x, _rng.randf_range(0.08, 0.6) * size.y)
+	burst.position = Vector2(_rng.randf_range(0.15, 0.85) * size.x, _rng.randf_range(0.3, 0.85) * size.y)
 	burst.color = Color.from_hsv(_rng.randf(), 0.75, 1.0)
 	burst.one_shot = true
 	burst.emitting = true
