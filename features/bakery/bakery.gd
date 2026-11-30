@@ -46,6 +46,8 @@ func enter_dungeon() -> void:
 func _play_nudge() -> void:
 	# Set first so the nudge can never play twice, even if the player leaves early.
 	GameState.set_flag(NUDGE_FLAG)
+	# Block input right away: dialogue_started only fires a frame later.
+	_blocker.show()
 	# The intro may still be shutting its overlay down (skip button): let it finish first.
 	while DialogueManager.is_playing():
 		await DialogueManager.timeline_finished
