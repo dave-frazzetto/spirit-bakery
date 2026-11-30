@@ -17,8 +17,8 @@ func test_reward_pool_holds_the_eleven_reward_cards() -> void:
 	assert_eq(mediums, 3, "three medium cards")
 
 
-func test_every_combat_node_has_the_fixed_encounter() -> void:
-	var map: DungeonMapData = load("res://data/dungeon/abyss_map.tres")
+func test_every_combat_node_has_an_encounter() -> void:
+	var map: DungeonMapData = DungeonTestSupport.load_map()
 	var combats: int = 0
 	for node: MapNodeData in map.nodes:
 		if node.kind == MapNodeData.Kind.COMBAT:
@@ -26,4 +26,4 @@ func test_every_combat_node_has_the_fixed_encounter() -> void:
 			assert_not_null(node.encounter, "%s has an encounter" % node.id)
 			if node.encounter != null:
 				assert_eq(node.encounter.resource_path, "res://data/encounters/abyss_trio.tres")
-	assert_eq(combats, 4)
+	assert_gt(combats, 0)

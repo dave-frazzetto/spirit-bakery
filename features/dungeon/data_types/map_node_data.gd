@@ -7,12 +7,13 @@ enum Kind { COMBAT, CAULDRON, CAMPFIRE, ALTAR }
 
 ## Unique id inside the map. Run progress refers to nodes by this id.
 @export var id: StringName = &""
-## Column of the node, 1 (start) to 5 (final combat).
-@export_range(1, 5) var level: int = 1
+## Column of the node (1 = start). Computed from the links by
+## [method DungeonMapData.compute_levels]; not authored by hand.
+@export var level: int = 1
 @export var kind: Kind = Kind.COMBAT
 ## The last combat. Winning it ends the run.
 @export var is_final: bool = false
-## Centre of the node icon inside the map area, in pixels (1720 x 700 area).
+## Centre of the node icon inside the map area, in pixels (DungeonLayout.AREA).
 @export var map_position: Vector2 = Vector2.ZERO
 ## Ids of the nodes reachable from here (forward-only).
 @export var next: Array[StringName] = []

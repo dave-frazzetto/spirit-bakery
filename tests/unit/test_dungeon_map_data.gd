@@ -1,5 +1,8 @@
 extends GutTest
-## The fixed Abyss map (SDD 8.1) and its ingredient drops (SDD 9.3).
+## Dungeon maps: the shipped hand-made map is PLAYABLE (any layout a designer
+## draws must pass these), the DungeonLayout scene converts to DungeonMapData,
+## and validation catches broken maps. The exact shape of the map is not tested
+## on purpose: designers edit it freely and it will later be generated.
 
 var map: DungeonMapData
 
@@ -8,72 +11,28 @@ func before_each() -> void:
 	map = DungeonTestSupport.load_map()
 
 
+#region The shipped map is playable
 func test_map_loads_and_validates() -> void:
 	assert_not_null(map)
 	assert_eq(map.validate(), PackedStringArray(), "map has no structural problems")
 
 
-func test_five_levels_with_one_start_and_one_final() -> void:
-	assert_eq(map.get_start_nodes().size(), 1, "one start node")
-	assert_eq(map.get_start_nodes()[0].kind, MapNodeData.Kind.COMBAT, "level 1 is combat")
-	var finals: Array[MapNodeData] = []
-	var levels: Dictionary[int, bool] = {}
-	for node: MapNodeData in map.nodes:
-		levels[node.level] = true
-		if node.is_final:
-			finals.append(node)
-	assert_eq(finals.size(), 1, "one final node")
-	assert_eq(finals[0].level, 5)
-	assert_eq(levels.keys(), [1, 2, 3, 4, 5])
-
-
-func test_level_kinds_follow_the_design() -> void:
-	for node: MapNodeData in map.nodes:
-		match node.level:
-			1, 5:
-				assert_eq(node.kind, MapNodeData.Kind.COMBAT, "%s" % node.id)
-			2, 4:
-				assert_true(node.kind in [MapNodeData.Kind.COMBAT, MapNodeData.Kind.CAULDRON], "%s" % node.id)
-			3:
-				assert_true(node.kind in [MapNodeData.Kind.CAMPFIRE, MapNodeData.Kind.ALTAR], "%s" % node.id)
-
-
-func test_every_path_is_three_combats_and_two_perks() -> void:
+func test_starts_with_a_combat_and_every_route_ends_in_a_final_combat() -> void:
+	assert_gt(map.get_start_nodes().size(), 0, "at least one start node")
+	for start: MapNodeData in map.get_start_nodes():
+		assert_true(start.is_combat(), "start node %s is a combat" % start.id)
 	var paths: Array[Array] = map.enumerate_paths()
-	assert_gt(paths.size(), 1, "the map offers a choice")
+	assert_gt(paths.size(), 0, "at least one route")
 	for path: Array in paths:
-		var combats: int = 0
-		var perks: int = 0
-		var levels: Array[int] = []
-		for node: MapNodeData in path:
-			levels.append(node.level)
-			if node.is_combat():
-				combats += 1
-			else:
-				perks += 1
-		assert_eq(levels, [1, 2, 3, 4, 5] as Array[int], "path walks every level once")
-		assert_eq(combats, 3, "three combats on path")
-		assert_eq(perks, 2, "two perks on path")
-		assert_eq((path[2] as MapNodeData).is_perk(), true, "level 3 is a perk")
-		assert_true((path[path.size() - 1] as MapNodeData).is_final, "path ends at the final combat")
-
-
-func test_both_lanes_exist() -> void:
-	var lane_kinds: Dictionary[String, bool] = {}
-	for path: Array in map.enumerate_paths():
-		lane_kinds["%s-%s" % [(path[1] as MapNodeData).kind, (path[3] as MapNodeData).kind]] = true
-	assert_eq(lane_kinds.size(), 2, "combat-first and cauldron-first lanes")
+		var last: MapNodeData = path[path.size() - 1]
+		assert_true(last.is_final, "route ends at a final node, not at %s" % last.id)
+		assert_true(last.is_combat(), "the final node is a combat")
 
 
 func test_edges_only_go_forward() -> void:
 	for node: MapNodeData in map.nodes:
 		for target: MapNodeData in map.get_next_nodes(node.id):
-			assert_eq(target.level, node.level + 1, "%s -> %s" % [node.id, target.id])
-
-
-func test_all_paths_meet_in_the_final_combat() -> void:
-	for path: Array in map.enumerate_paths():
-		assert_eq((path[path.size() - 1] as MapNodeData).id, &"n5_final")
+			assert_gt(target.level, node.level, "%s -> %s" % [node.id, target.id])
 
 
 func test_every_combat_drops_the_common_ingredients_and_one_spooky_item() -> void:
@@ -97,41 +56,83 @@ func test_perk_nodes_drop_nothing() -> void:
 			assert_true(node.drops.is_empty(), "%s" % node.id)
 
 
+func test_first_and_last_combat_alone_make_a_plain_bun() -> void:
+	var bun: RecipeData = load("res://data/recipes/plain_bun.tres") as RecipeData
+	var checked: Array[MapNodeData] = map.get_start_nodes()
+	for node: MapNodeData in map.nodes:
+		if node.is_final:
+			checked.append(node)
+	for node: MapNodeData in checked:
+		var bundle: Dictionary[StringName, int] = GameState.amounts_to_bundle(node.drops)
+		assert_true(_can_craft(bundle, bun), "%s drops enough for a plain bun" % node.id)
+
+
 func _can_craft(bundle: Dictionary[StringName, int], recipe: RecipeData) -> bool:
 	var need: Dictionary[StringName, int] = GameState.amounts_to_bundle(recipe.ingredients)
 	for id: StringName in need:
 		if bundle.get(id, 0) < need[id]:
 			return false
 	return true
+#endregion
 
 
-func test_first_and_last_combat_alone_make_a_plain_bun() -> void:
-	var bun: RecipeData = load("res://data/recipes/plain_bun.tres") as RecipeData
-	for id: StringName in [&"n1_combat", &"n5_final"]:
-		var bundle: Dictionary[StringName, int] = GameState.amounts_to_bundle(map.get_node_data(id).drops)
-		assert_true(_can_craft(bundle, bun), "%s drops enough for a plain bun" % id)
+#region Layout scene -> map data
+func test_layout_scene_builds_ids_positions_links_and_levels() -> void:
+	var layout := DungeonLayout.new()
+	var a: MapMarker = _marker(layout, "a", Vector2(0, 0))
+	var b: MapMarker = _marker(layout, "b", Vector2(300, 0))
+	var c: MapMarker = _marker(layout, "c", Vector2(600, 0))
+	a.next = [b, c] as Array[Control]
+	b.next = [c] as Array[Control]
+	c.is_final = true
+	var data: DungeonMapData = layout.to_map_data()
+	layout.free()
+	assert_eq(data.nodes.size(), 3)
+	assert_eq(data.get_node_data(&"a").next, [&"b", &"c"] as Array[StringName])
+	assert_eq(data.get_node_data(&"a").map_position, MapMarker.SIZE * 0.5, "position is the marker centre")
+	assert_eq(data.get_node_data(&"a").level, 1)
+	assert_eq(data.get_node_data(&"b").level, 2)
+	assert_eq(data.get_node_data(&"c").level, 3, "level is the longest route to the node")
+	assert_eq(data.validate(), PackedStringArray())
 
 
-func test_a_full_run_crafts_a_bun_and_a_second_recipe() -> void:
-	var total: Dictionary[StringName, int] = {}
-	for path: Array in map.enumerate_paths():
-		total.clear()
-		for node: MapNodeData in path:
-			for id: StringName in GameState.amounts_to_bundle(node.drops):
-				total[id] = total.get(id, 0) + GameState.amounts_to_bundle(node.drops)[id]
-		var craftable: Array[StringName] = []
-		for recipe_path: String in ["plain_bun", "dream_cake", "frog_eye_tart", "bat_wing_biscuits"]:
-			var recipe: RecipeData = load("res://data/recipes/%s.tres" % recipe_path) as RecipeData
-			if _can_craft(total, recipe):
-				craftable.append(recipe.id)
-		assert_true(craftable.has(&"plain_bun"), "bun craftable after any full run")
-		assert_gt(craftable.size(), 1, "and at least one other recipe: %s" % [craftable])
+func test_layout_reports_problems_as_editor_warnings() -> void:
+	var layout := DungeonLayout.new()
+	add_child_autofree(layout)
+	_marker(layout, "lonely", Vector2.ZERO)
+	assert_gt(layout._get_configuration_warnings().size(), 0, "dead end / no final is reported")
 
 
-func test_validate_reports_broken_maps() -> void:
+func _marker(layout: DungeonLayout, id: String, pos: Vector2) -> MapMarker:
+	var m := MapMarker.new()
+	m.name = id
+	m.position = pos
+	layout.add_child(m)
+	return m
+#endregion
+
+
+#region Validation of broken maps
+func test_validate_reports_unknown_links() -> void:
 	var broken := DungeonMapData.new()
-	var lonely := MapNodeData.new()
-	lonely.id = &"a"
-	lonely.next = [&"ghost"] as Array[StringName]
-	broken.nodes = [lonely] as Array[MapNodeData]
+	broken.nodes = [_node(&"a", [&"ghost"], true)] as Array[MapNodeData]
+	broken.compute_levels()
 	assert_gt(broken.validate().size(), 0)
+
+
+func test_validate_reports_loops() -> void:
+	var looped := DungeonMapData.new()
+	looped.nodes = [_node(&"start", [&"x"]), _node(&"x", [&"y"]), _node(&"y", [&"x"]), _node(&"end", [], true)] as Array[MapNodeData]
+	looped.compute_levels()
+	var problems: PackedStringArray = looped.validate()
+	assert_true(" ".join(problems).contains("loop"), "loop reported: %s" % [problems])
+
+
+func _node(id: StringName, next: Array, final: bool = false) -> MapNodeData:
+	var n := MapNodeData.new()
+	n.id = id
+	n.is_final = final
+	for target: StringName in next:
+		n.next.append(target)
+	return n
+#endregion

@@ -1,6 +1,6 @@
 class_name CombatRunSim
 extends RefCounted
-## Headless balance simulation of a whole dungeon run (data/dungeon/abyss_map.tres): three combats with the
+## Headless balance simulation of a whole dungeon run (data/dungeon/abyss_map.tscn): three combats with the
 ## witch's health carried over, a reward card joining the deck after each win (best of a 3-card offer from
 ## the real RewardGenerator), and optionally a campfire between the second and the third fight (every
 ## route of the map has exactly one campfire there). No cauldron, altar or shop is simulated.

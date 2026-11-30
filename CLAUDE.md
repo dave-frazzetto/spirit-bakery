@@ -25,7 +25,7 @@ docs/              adr/, prd/
 | `features/main_menu` | `main_menu` | New Game (resets `GameState`, starts the intro), Combat Test (debug), Quit |
 | `features/intro` | `intro` | `intro` timeline with a Skip button, sets flag `intro_seen`, then the bakery |
 | `features/bakery` | `bakery` | Kitchen with table (recipe panel, crafting), pantry (inventory) and the door to the dungeon; first-visit nudge (flag `bakery_nudge_seen`) |
-| `features/dungeon` | `dungeon_map`, `campfire`, `cauldron`, `altar` | Node map walk (`RunState` rides in router payloads), rewards, perks, run end and summary; map in `data/dungeon/abyss_map.tres` |
+| `features/dungeon` | `dungeon_map`, `campfire`, `cauldron`, `altar` | Node map walk (`RunState` rides in router payloads), rewards, perks, run end and summary; map is the `DungeonLayout` scene `data/dungeon/abyss_map.tscn` (drag `MapMarker` stops in the 2D editor, link them via `next`) |
 | `features/combat` | `combat`, `combat_test` | Node-free engine in `logic/`, scene in `scenes/`, debug picker in `debug/`; see `features/combat/README.md` |
 | `features/dialogue` | (none) | `DialogueManager` over Dialogic: timelines, characters, portraits, style |
 
