@@ -43,10 +43,10 @@ func test_double_goto_in_one_frame_routes_once() -> void:
 func test_placeholder_full_loop() -> void:
 	var menu: Node = await route(&"main_menu")
 	press(menu, "NewGameButton")
-	var intro: Node = await wait_for_scene(&"intro")
-	press(intro, "ContinueButton")
-	assert_true(GameState.get_flag(&"intro_seen"))
+	await wait_for_scene(&"intro")
+	# Dialogue is skipped in tests, so the intro finishes by itself.
 	var bakery: Node = await wait_for_scene(&"bakery")
+	assert_true(GameState.get_flag(&"intro_seen"))
 	press(bakery, "DoorButton")
 	var map: Node = await wait_for_scene(&"dungeon_map")
 	press(map, "AbandonButton")

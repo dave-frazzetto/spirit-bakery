@@ -1,2 +1,4 @@
+join obi (default) leftmost
+join witch (default) rightmost
 obi: Tea and a little pastry by the fire. Just what we needed.
 witch: Mmm. I feel better already.
