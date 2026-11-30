@@ -1,9 +1,9 @@
-[gd_resource type="Resource" script_class="EnemyData" load_steps=5 format=3]
+[gd_resource type="Resource" script_class="EnemyData" format=3 uid="uid://b4fk1litve6d1"]
 
-[ext_resource type="Script" path="res://core/data_types/enemy_data.gd" id="1"]
-[ext_resource type="Script" path="res://core/data_types/enemy_action_data.gd" id="2"]
-[ext_resource type="Resource" path="res://data/enemy_actions/moth_mend.tres" id="3"]
-[ext_resource type="Resource" path="res://data/enemy_actions/moth_rally.tres" id="4"]
+[ext_resource type="Script" uid="uid://daatnemk7krpk" path="res://core/data_types/enemy_data.gd" id="1"]
+[ext_resource type="Script" uid="uid://bkjyiw1jexy2x" path="res://core/data_types/enemy_action_data.gd" id="2"]
+[ext_resource type="Resource" uid="uid://ipjqxqs1mcbr" path="res://data/enemy_actions/moth_mend.tres" id="3"]
+[ext_resource type="Resource" uid="uid://cgwxxhxk2dmlp" path="res://data/enemy_actions/moth_rally.tres" id="4"]
 
 [resource]
 script = ExtResource("1")

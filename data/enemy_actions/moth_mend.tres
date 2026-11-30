@@ -1,17 +1,16 @@
-[gd_resource type="Resource" script_class="EnemyActionData" load_steps=5 format=3]
+[gd_resource type="Resource" script_class="EnemyActionData" format=3 uid="uid://ipjqxqs1mcbr"]
 
-[ext_resource type="Script" path="res://core/data_types/enemy_action_data.gd" id="1"]
-[ext_resource type="Script" path="res://core/data_types/card_effect.gd" id="2"]
-[ext_resource type="Script" path="res://features/combat/effects/heal_effect.gd" id="3"]
+[ext_resource type="Script" uid="uid://bkjyiw1jexy2x" path="res://core/data_types/enemy_action_data.gd" id="1"]
+[ext_resource type="Script" uid="uid://bw6oohpl6s4ck" path="res://core/data_types/card_effect.gd" id="2"]
+[ext_resource type="Script" uid="uid://t8oqbwegffdl" path="res://features/combat/effects/block_effect.gd" id="2_gox2s"]
 
-[sub_resource type="Resource" id="Resource_1"]
-script = ExtResource("3")
-amount = 3
-target = 6
+[sub_resource type="Resource" id="Resource_g3nlc"]
+script = ExtResource("2_gox2s")
+metadata/_custom_type_script = "uid://t8oqbwegffdl"
 
 [resource]
 script = ExtResource("1")
 display_name = "Mend"
-intent = 3
+intent = 1
 target_rule = 6
-effects = Array[ExtResource("2")]([SubResource("Resource_1")])
+effects = Array[ExtResource("2")]([SubResource("Resource_g3nlc")])
