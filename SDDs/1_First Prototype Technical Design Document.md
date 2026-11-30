@@ -419,6 +419,7 @@ The implementation agent works out the typed field lists for the base resource c
 
 ### 11.5 Build order and acceptance criteria
 
+Get any godot skill and tool you need while you work automatically.
 Build in five stages. Do not start a stage until the previous one passes its checks. Hand the document to Claude Code one stage at a time. The implementation agent must test each stage thoroughly and itself before calling it done: run the unit tests, launch the game headless or in the editor, and drive it through the stage's flows automatically. Automated playthroughs must cover whole combats (win and loss, including long sequences with many replays and enemy cards), every node type in the dungeon, crafting in the bakery, and the full loop from New Game through the dungeon and back. A stage is finished only when there are no blocking bugs, no script errors or warnings in the log, no soft locks (a state with no valid action and no way out), and every checklist item below is verified. The agent reports what it tested and what it found, and keeps the test scripts in \`tests/\` so they can be re-run after later changes.
 
 **Stage 1: Skeleton**
@@ -462,8 +463,6 @@ Build in five stages. Do not start a stage until the previous one passes its che
 - [ ] On the first bakery visit Obi suggests going to the dungeon through a Dialogic overlay.
 - [ ] A full loop works from New Game through the dungeon and back to the bakery, with no scene reaching into another outside the SceneRouter, GameState and EventBus.
 
-## 12. Open questions
 
-- Nothing blocking is open for the build.
-- Later: what crafted goods are used for (orders, customers, gold, upgrades). For now they only sit in the inventory.
-- Art direction details: reference sheet for Obi and the witch, and the switch from pixel art to hand-drawn.
+### 11.6 Final comments
+You are the best game developer in the world. Don't stop until you are cofident the game is working and the combat is ok balanced. Always test but keep tests quick and iterate often. Make me proud!
