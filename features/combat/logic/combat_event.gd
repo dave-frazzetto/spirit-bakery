@@ -10,8 +10,8 @@ enum Type {
 	CARDS_DRAWN, ## target = witch, amount = count drawn, cards = the cards.
 	DRAW_CAPPED, ## An effect draw was cut short by the per-turn draw cap.
 	PILE_RESHUFFLED, ## Discard shuffled into the draw pile.
-	CARD_SACRIFICED, ## card, amount = mana gained.
-	CARD_PLAYED, ## card, amount = cost paid.
+	CARD_SACRIFICED, ## card, hand_index, amount = mana gained.
+	CARD_PLAYED, ## card, hand_index, amount = cost paid.
 	MANA_CHANGED, ## amount = new mana total.
 	MANA_LOST, ## amount = unused mana discarded at end of turn.
 	SEQUENCE_BROKEN, ## text = reason; entries_removed lists the entries that vanished.
@@ -48,6 +48,8 @@ var entry_index: int = -1
 var replay: bool = false
 var status: StatusEffect
 var cards: Array[CardData] = []
+## Hand position the card left (CARD_PLAYED / CARD_SACRIFICED), so a view can mirror the hand.
+var hand_index: int = -1
 var entries_removed: Array[SequenceEntry] = []
 
 

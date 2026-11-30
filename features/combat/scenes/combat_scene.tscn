@@ -1,6 +1,12 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://features/combat/scenes/combat_scene.gd" id="1"]
+[ext_resource type="PackedScene" path="res://features/combat/scenes/combatant_view.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://features/combat/scenes/sequence_column.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://features/combat/scenes/drop_zone.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://features/combat/scenes/pile_viewer.tscn" id="5"]
+[ext_resource type="Script" path="res://features/combat/scenes/drag_controller.gd" id="6"]
+[ext_resource type="Resource" path="res://data/encounters/abyss_trio.tres" id="7"]
 
 [node name="CombatScene" type="Control"]
 layout_mode = 3
@@ -10,6 +16,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1")
+default_encounter = ExtResource("7")
 
 [node name="Background" type="ColorRect" parent="."]
 layout_mode = 1
@@ -21,40 +28,237 @@ grow_vertical = 2
 mouse_filter = 2
 color = Color(0.12, 0.1, 0.16, 1)
 
-[node name="Center" type="CenterContainer" parent="."]
+[node name="Floor" type="ColorRect" parent="."]
+layout_mode = 0
+offset_left = 290.0
+offset_top = 520.0
+offset_right = 1904.0
+offset_bottom = 600.0
+mouse_filter = 2
+color = Color(0.17, 0.14, 0.22, 1)
+
+[node name="SequenceColumn" parent="." instance=ExtResource("3")]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 16.0
+offset_top = 16.0
+offset_right = 266.0
+offset_bottom = 770.0
+
+[node name="WitchView" parent="." instance=ExtResource("2")]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 330.0
+offset_top = 190.0
+offset_right = 560.0
+offset_bottom = 610.0
+shows_intent = false
+shows_sugar = true
+
+[node name="ObiView" parent="." instance=ExtResource("2")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(130, 300)
+layout_mode = 0
+offset_left = 600.0
+offset_top = 300.0
+offset_right = 730.0
+offset_bottom = 600.0
+shows_intent = false
+shows_health = false
+
+[node name="EnemyRow" type="HBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 860.0
+offset_top = 110.0
+offset_right = 1904.0
+offset_bottom = 560.0
+mouse_filter = 2
+theme_override_constants/separation = 24
+
+[node name="TurnLabel" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 900.0
+offset_top = 16.0
+offset_right = 1300.0
+offset_bottom = 66.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 34
+text = "Turn 1"
+horizontal_alignment = 1
+
+[node name="SpeedButton" type="Button" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 1700.0
+offset_top = 16.0
+offset_right = 1900.0
+offset_bottom = 70.0
+theme_override_font_sizes/font_size = 22
+text = "Speed: x1"
+
+[node name="ManaLabel" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 16.0
+offset_top = 786.0
+offset_right = 246.0
+offset_bottom = 856.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 40
+text = "Mana 0"
+theme_override_colors/font_color = Color(0.45, 0.75, 1, 1)
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="DrawPileButton" type="Button" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 16.0
+offset_top = 866.0
+offset_right = 236.0
+offset_bottom = 1060.0
+theme_override_font_sizes/font_size = 26
+text = "Draw pile\n0"
+
+[node name="HandRow" type="HBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 270.0
+offset_top = 816.0
+offset_right = 1590.0
+offset_bottom = 1066.0
+mouse_filter = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="EndTurnButton" type="Button" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 1600.0
+offset_top = 770.0
+offset_right = 1904.0
+offset_bottom = 850.0
+theme_override_font_sizes/font_size = 34
+text = "End Turn"
+
+[node name="SacrificeZone" parent="." instance=ExtResource("4")]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 1600.0
+offset_top = 870.0
+offset_right = 1750.0
+offset_bottom = 1060.0
+
+[node name="DiscardPileButton" type="Button" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 1762.0
+offset_top = 870.0
+offset_right = 1904.0
+offset_bottom = 1060.0
+theme_override_font_sizes/font_size = 24
+text = "Discard\n0"
+
+[node name="MessageLabel" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 420.0
+offset_top = 770.0
+offset_right = 1480.0
+offset_bottom = 820.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 28
+text = ""
+theme_override_colors/font_color = Color(1, 0.85, 0.5, 1)
+horizontal_alignment = 1
+
+[node name="DragController" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("6")
+
+[node name="DragLayer" type="Control" parent="."]
+unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 2
 
-[node name="VBox" type="VBoxContainer" parent="Center"]
-layout_mode = 2
-theme_override_constants/separation = 16
+[node name="PileViewer" parent="." instance=ExtResource("5")]
+unique_name_in_owner = true
+z_index = 100
+layout_mode = 1
 
-[node name="Title" type="Label" parent="Center/VBox"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 56
-text = "Combat (placeholder)"
+[node name="Banner" type="Control" parent="."]
+unique_name_in_owner = true
+z_index = 120
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Dim" type="ColorRect" parent="Banner"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 0.6)
+
+[node name="BannerTitle" type="Label" parent="Banner"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -500.0
+offset_top = -150.0
+offset_right = 500.0
+offset_bottom = -10.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/outline_size = 12
+theme_override_font_sizes/font_size = 120
+text = "VICTORY"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="BannerDetail" type="Label" parent="Banner"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -500.0
+offset_top = 10.0
+offset_right = 500.0
+offset_bottom = 130.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_font_sizes/font_size = 32
 horizontal_alignment = 1
 
-[node name="Info" type="Label" parent="Center/VBox"]
+[node name="BannerButton" type="Button" parent="Banner"]
 unique_name_in_owner = true
-layout_mode = 2
-theme_override_font_sizes/font_size = 24
-horizontal_alignment = 1
-
-[node name="WinButton" type="Button" parent="Center/VBox"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(420, 64)
-layout_mode = 2
-theme_override_font_sizes/font_size = 28
-text = "Win"
-
-[node name="LoseButton" type="Button" parent="Center/VBox"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(420, 64)
-layout_mode = 2
-theme_override_font_sizes/font_size = 28
-text = "Lose"
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+flat = true

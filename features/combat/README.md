@@ -49,3 +49,11 @@ Card, enemy, action and encounter are `.tres` files. A new effect kind is one sc
 ## Tests and balance
 
 `tests/unit/test_combat_*.gd` (rules, effects, turns, data, balance), `tests/support/combat_test_kit.gd` builds tiny in-memory fights. Balance report: `godot --headless --path . -s tests/support/run_combat_sim.gd -- 100 300`.
+
+## The scene (`scenes/`, `debug/`)
+
+`combat_scene.tscn` builds itself from a `CombatRequest` (no payload: starter deck vs `abyss_trio`; empty deck or no encounter fall back to those). Layout per SDD 7.8: sequence column far left (drop zone), witch + Obi and the enemies (intent over each, health bar, block, statuses, Sugar on the witch) centre, hand at the bottom, draw pile and mana bottom-left, sacrifice box, discard pile and End Turn bottom-right. Drag a hand card onto the sacrifice box (mana preview) or the sequence column (EXTEND / BREAK / UNAFFORDABLE preview); double click plays; click a pile to see its cards. Playback of the event log is described in `docs/adr/combat-scene-*.md`; the Speed button cycles x1, x2, x4, instant. The result returns through `SceneRouter.return_to_caller({KEY_COMBAT_RESULT: result}, &"main_menu")` after a Victory/Defeat banner (click skips the wait).
+
+Test API on the root (`CombatScene`): `play_hand_card(i)`, `sacrifice_hand_card(i)`, `end_turn()`, `begin_drag(i)` / `drag_to(p)` / `drop_at(p)`, `get_engine()`, `get_view_state()`, `is_animating()`, `wait_until_idle()`, `set_instant(b)`. Payload keys `combat_instant`, `combat_auto_return` (see `CombatScene.KEY_*`). `tests/support/combat_scene_driver.gd` plays whole fights through it.
+
+`debug/combat_test.tscn`: pick any encounter from `data/encounters/`, a deck (starter, all cards, any `DeckData` in `data/decks/`), seed and health, start, and read the last result.

@@ -1,0 +1,175 @@
+class_name CombatViewState
+extends RefCounted
+## What the combat scene currently SHOWS, built by applying the engine's [CombatEvent]s one at a time.
+## The engine resolves a whole play instantly, so reading its live state while animating would reveal the
+## end result early; this mirror advances only as the playback reaches each event. Node-free, so a test
+## can prove that after replaying every event it equals the engine state.
+
+class Shown:
+	extends RefCounted
+	var health: int = 0
+	var max_health: int = 1
+	var block: int = 0
+	var sugar: int = 0
+	var alive: bool = true
+	## One dictionary per status: id, name, duration, color.
+	var statuses: Array[Dictionary] = []
+
+	func find_status(id: StringName) -> int:
+		for i: int in statuses.size():
+			if statuses[i]["id"] == id:
+				return i
+		return -1
+
+
+var shown: Dictionary[Combatant, Shown] = {}
+var witch: Combatant
+## Living enemies, front to back.
+var enemies: Array[Combatant] = []
+var hand: Array[CardData] = []
+var draw_count: int = 0
+var discard_count: int = 0
+var mana: int = 0
+var turn: int = 0
+var sequence: Array[SequenceEntry] = []
+var intents: Dictionary[Combatant, EnemyActionData] = {}
+var finished: bool = false
+var won: bool = false
+
+
+## Snapshot of an engine that has been set up but not started yet.
+static func from_engine(engine: CombatEngine) -> CombatViewState:
+	var state := CombatViewState.new()
+	state.witch = engine.witch
+	state._track(engine.witch)
+	for enemy: Combatant in engine.enemies:
+		state.enemies.append(enemy)
+		state._track(enemy)
+	state.hand = engine.hand.duplicate()
+	state.draw_count = engine.draw_pile.size()
+	state.discard_count = engine.discard_pile.size()
+	state.mana = engine.mana
+	state.turn = engine.turn
+	return state
+
+
+func _track(who: Combatant) -> void:
+	var s := Shown.new()
+	s.health = who.health
+	s.max_health = who.max_health
+	s.block = who.block
+	s.sugar = who.sugar
+	shown[who] = s
+	for status: StatusEffect in who.statuses:
+		s.statuses.append(_status_dict(status, status.duration))
+
+
+func _status_dict(status: StatusEffect, duration: int) -> Dictionary:
+	return {"id": status.id, "name": status.display_name, "duration": duration, "color": status.placeholder_color, "description": status.description}
+
+
+## Advances the shown state by one event.
+func apply(event: CombatEvent) -> void:
+	var target: Shown = shown.get(event.target) if event.target != null else null
+	match event.type:
+		CombatEvent.Type.PLAYER_TURN_STARTED:
+			turn = event.amount
+		CombatEvent.Type.CARDS_DRAWN:
+			hand.append_array(event.cards)
+			draw_count -= event.cards.size()
+		CombatEvent.Type.PILE_RESHUFFLED:
+			draw_count += discard_count
+			discard_count = 0
+		CombatEvent.Type.CARD_PLAYED, CombatEvent.Type.CARD_SACRIFICED:
+			if event.hand_index >= 0 and event.hand_index < hand.size():
+				hand.remove_at(event.hand_index)
+			discard_count += 1
+		CombatEvent.Type.MANA_CHANGED:
+			mana = event.amount
+		CombatEvent.Type.SEQUENCE_BROKEN:
+			for entry: SequenceEntry in event.entries_removed:
+				sequence.erase(entry)
+		CombatEvent.Type.ENTRY_ADDED:
+			sequence.append(event.entry)
+		CombatEvent.Type.ENTRY_REMOVED:
+			sequence.erase(event.entry)
+		CombatEvent.Type.DAMAGE:
+			if target != null:
+				target.health = maxi(0, target.health - event.amount)
+				target.block = maxi(0, target.block - event.blocked)
+		CombatEvent.Type.BLOCK_GAINED:
+			if target != null:
+				target.block += event.amount
+		CombatEvent.Type.BLOCK_CLEARED:
+			if target != null:
+				target.block = 0
+		CombatEvent.Type.HEAL:
+			if target != null:
+				target.health = mini(target.max_health, target.health + event.amount)
+		CombatEvent.Type.SUGAR_GAINED:
+			if target != null:
+				target.sugar += event.amount
+		CombatEvent.Type.SUGAR_SPENT:
+			if target != null:
+				target.sugar = maxi(0, target.sugar - event.amount)
+		CombatEvent.Type.STATUS_APPLIED:
+			if target != null and event.status != null:
+				var at: int = target.find_status(event.status.id)
+				if at >= 0:
+					target.statuses[at]["duration"] = event.amount
+				else:
+					target.statuses.append(_status_dict(event.status, event.amount))
+		CombatEvent.Type.STATUS_TICKED:
+			if target != null and event.status != null:
+				var at: int = target.find_status(event.status.id)
+				if at >= 0:
+					target.statuses[at]["duration"] = event.amount
+		CombatEvent.Type.STATUS_EXPIRED:
+			if target != null and event.status != null:
+				var at: int = target.find_status(event.status.id)
+				if at >= 0:
+					target.statuses.remove_at(at)
+		CombatEvent.Type.ENEMY_DIED:
+			if target != null:
+				target.alive = false
+				target.health = 0
+			enemies.erase(event.target)
+			intents.erase(event.target)
+		CombatEvent.Type.INTENT_CHANGED:
+			if event.target != null and enemies.has(event.target):
+				intents[event.target] = event.action
+		CombatEvent.Type.FIGHT_ENDED:
+			finished = true
+			won = event.text == "won"
+
+
+## Describes the first difference to [param engine] (health, block, Sugar, statuses, piles, hand, mana,
+## sequence, living enemies), or an empty string when the shown state matches. For tests.
+func diff_against(engine: CombatEngine) -> String:
+	if hand != engine.hand:
+		return "hand differs"
+	if draw_count != engine.draw_pile.size():
+		return "draw count %d vs %d" % [draw_count, engine.draw_pile.size()]
+	if discard_count != engine.discard_pile.size():
+		return "discard count %d vs %d" % [discard_count, engine.discard_pile.size()]
+	if mana != engine.mana:
+		return "mana %d vs %d" % [mana, engine.mana]
+	if turn != engine.turn:
+		return "turn %d vs %d" % [turn, engine.turn]
+	if enemies != engine.enemies:
+		return "living enemies differ"
+	if sequence != engine.sequence.entries:
+		return "sequence differs (%d vs %d entries)" % [sequence.size(), engine.sequence.entries.size()]
+	for who: Combatant in engine.all_combatants():
+		var s: Shown = shown[who]
+		if s.health != who.health or s.block != who.block or s.sugar != who.sugar:
+			return "%s: shown hp/block/sugar %d/%d/%d vs %d/%d/%d" % [who.display_name, s.health, s.block, s.sugar, who.health, who.block, who.sugar]
+		if s.statuses.size() != who.statuses.size():
+			return "%s: status count" % who.display_name
+		for i: int in s.statuses.size():
+			if s.statuses[i]["id"] != who.statuses[i].id or s.statuses[i]["duration"] != who.statuses[i].duration:
+				return "%s: status %s" % [who.display_name, who.statuses[i].id]
+	for enemy: Combatant in engine.enemies:
+		if intents.get(enemy) != enemy.next_action():
+			return "%s: intent differs" % enemy.display_name
+	return ""

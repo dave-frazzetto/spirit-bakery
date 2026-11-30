@@ -99,6 +99,7 @@ func play_card(hand_index: int) -> bool:
 	var played := CombatEvent.make(CombatEvent.Type.CARD_PLAYED)
 	played.source = witch
 	played.card = card
+	played.hand_index = hand_index
 	played.amount = card.cost
 	record(played)
 	_record_mana()
@@ -127,6 +128,7 @@ func sacrifice_card(hand_index: int) -> bool:
 	var event := CombatEvent.make(CombatEvent.Type.CARD_SACRIFICED)
 	event.source = witch
 	event.card = card
+	event.hand_index = hand_index
 	event.amount = card.sacrifice_value
 	record(event)
 	_record_mana()
