@@ -1,7 +1,7 @@
 class_name SequenceEntryView
 extends PanelContainer
 ## One entry of the sequence column: cost (or an enemy marker), name and rules text.
-## Enemy entries are tinted red. Shown overlapping in a stack, so the header stays readable.
+## Enemy entries are tinted red, player entries take their card's kind colour. Shown overlapping in a stack, so the header stays readable.
 
 @onready var _cost_label: Label = %CostLabel
 @onready var _name_label: Label = %NameLabel
@@ -34,13 +34,23 @@ func _refresh() -> void:
 	_name_label.text = entry.display_name()
 	_rules_label.text = entry.rules_text()
 	tooltip_text = "%s: %s" % [entry.display_name(), entry.rules_text()]
-	_style.bg_color = Color(0.32, 0.14, 0.16) if enemy else Color(0.15, 0.2, 0.32)
-	_style.border_color = Color(0.85, 0.4, 0.4) if enemy else Color(0.45, 0.65, 1.0)
+	_style.bg_color = Color(0.32, 0.14, 0.16) if enemy else _kind_color().darkened(0.6)
+	_style.border_color = _idle_border()
 
 
 ## Lights the entry up while it resolves.
 func set_active(active: bool) -> void:
 	if _style == null:
 		return
-	_style.border_color = Color(1, 0.95, 0.5) if active else (Color(0.85, 0.4, 0.4) if entry != null and entry.is_enemy() else Color(0.45, 0.65, 1.0))
+	_style.border_color = Color(1, 0.95, 0.5) if active else _idle_border()
 	_style.set_border_width_all(6 if active else 3)
+
+
+func _kind_color() -> Color:
+	return CardKindPalette.get_default().color_of(entry.kind())
+
+
+func _idle_border() -> Color:
+	if entry == null or entry.is_enemy():
+		return Color(0.85, 0.4, 0.4)
+	return _kind_color()

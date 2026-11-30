@@ -11,6 +11,7 @@ target = 1
 
 [resource]
 script = ExtResource("1")
+kind = 2
 placeholder_color = Color(0.7, 0.55, 0.8, 1)
 cost = 1
 sacrifice_value = 1

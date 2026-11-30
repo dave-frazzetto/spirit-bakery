@@ -252,6 +252,7 @@ func _start_fight() -> void:
 	_engine = CombatEngine.new()
 	_engine.setup(_request.encounter, _request.deck, _request.health, _request.max_health, _request.rng_seed)
 	_state = CombatViewState.from_engine(_engine)
+	_sequence_column.allowed_combinations = _engine.sequence.allowed
 	_build_battlefield()
 	_update_speed_button()
 	_refresh_all()
@@ -320,11 +321,20 @@ func _on_hovered_zone_changed(hand_index: int, zone_id: StringName) -> void:
 	elif zone_id == ZONE_SEQUENCE:
 		match _engine.preview_play(card):
 			CombatEngine.PlayPreview.EXTEND:
-				_sequence_column.set_hint("Cost %d: EXTENDS the sequence" % card.cost, extend_color)
+				var combos: String = SequenceTracker.combination_names(_engine.preview_combinations(card))
+				if not _engine.sequence.has_player_entries():
+					_sequence_column.set_hint("%s\nSTARTS your chain (any card)" % _card_tag(card), extend_color)
+				else:
+					_sequence_column.set_hint("%s\nEXTENDS: %s" % [_card_tag(card), combos], extend_color)
 			CombatEngine.PlayPreview.BREAK:
-				_sequence_column.set_hint("Cost %d: BREAKS the sequence (it restarts)" % card.cost, break_color)
+				_sequence_column.set_hint("%s\nBREAKS: no combination, restarts" % _card_tag(card), break_color)
 			CombatEngine.PlayPreview.UNAFFORDABLE:
 				_sequence_column.set_hint("Cost %d: UNAFFORDABLE (mana %d)" % [card.cost, _engine.mana], blocked_color)
+
+
+## "Cost 2 Attack": what the combinations look at.
+func _card_tag(card: CardData) -> String:
+	return "Cost %d %s" % [card.cost, CardKindPalette.get_default().name_of(card.kind)]
 
 
 func _on_dropped(hand_index: int, zone_id: StringName) -> void:

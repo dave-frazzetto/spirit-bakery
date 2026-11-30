@@ -10,7 +10,7 @@ Decisions are ADRs in `docs/adr/` (run `arkouda list -l`); the prototype scope i
 addons/            Dialogic 2 (alpha-20), GUT 9.7.1 (vendored, do not edit)
 core/autoload/     event_bus.gd, game_state.gd, scene_router.gd
 core/ui/           ArtView (placeholder-or-texture visual), CardView, DeckPicker
-core/data_types/   CardData, CardEffect, Targeting, EnemyData, EnemyActionData, EncounterData,
+core/data_types/   CardData (+ CardKindPalette), CardEffect, Targeting, EnemyData, EnemyActionData, EncounterData,
                    IngredientData, IngredientAmount, RecipeData, NewGameConfig, CombatRequest, CombatResult
 features/<name>/   one folder per module (see "Feature modules" below)
 data/              designer content, one .tres per card / enemy / action / encounter / recipe / ingredient
@@ -31,7 +31,8 @@ docs/              adr/, prd/
 
 Game loop: main menu > intro > bakery > door > dungeon map > (combat / cauldron / campfire / altar nodes) > final combat >
 summary > bakery (drops in `GameState`, deck unchanged) > craft at the table. A lost fight plays `obi_defeat` and goes
-home; drops of fights already won are kept, the lost fight drops nothing. Combat balance is deliberately easy for now (balance pass deferred).
+home; drops of fights already won are kept, the lost fight drops nothing. A combat sequence extends by combination
+(ascending, descending, same cost or same colour of card kind; PRD `sequence-combinations`). Combat balance is deliberately easy for now (balance pass deferred).
 
 ## Rules
 

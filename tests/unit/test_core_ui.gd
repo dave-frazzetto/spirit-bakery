@@ -49,3 +49,32 @@ func test_amounts_to_bundle_sums_duplicates() -> void:
 	b.amount = 1
 	var bundle: Dictionary[StringName, int] = GameState.amounts_to_bundle([a, b] as Array[IngredientAmount])
 	assert_eq(bundle.get(&"flour", 0), 3)
+
+
+func test_card_view_shows_kind_name_and_colour() -> void:
+	var palette: CardKindPalette = CardKindPalette.get_default()
+	var view: CardView = (load("res://core/ui/card_view.tscn") as PackedScene).instantiate()
+	var card := CardData.new()
+	card.kind = CardData.Kind.DEFENSE
+	card.rarity = CardData.Rarity.RARE
+	view.card = card
+	add_child_autofree(view)
+	assert_eq((view.get_node("%RarityLabel") as Label).text, "Defense · Rare")
+	var style: StyleBoxFlat = view.get_theme_stylebox(&"panel") as StyleBoxFlat
+	assert_eq(style.bg_color, palette.defense_color.darkened(0.6), "body tinted with the kind colour")
+	card = CardData.new()
+	card.kind = CardData.Kind.UTILITY
+	view.card = card
+	assert_eq((view.get_node("%RarityLabel") as Label).text, "Utility")
+	assert_eq(style.bg_color, palette.utility_color.darkened(0.6))
+
+
+func test_card_kind_palette_names_and_colours_differ() -> void:
+	var palette: CardKindPalette = CardKindPalette.get_default()
+	assert_eq(palette.resource_path, CardKindPalette.DEFAULT_PATH, "project palette loaded")
+	var kinds: Array[CardData.Kind] = [CardData.Kind.ATTACK, CardData.Kind.DEFENSE, CardData.Kind.UTILITY]
+	var colours: Dictionary[Color, bool] = {}
+	for k: CardData.Kind in kinds:
+		colours[palette.color_of(k)] = true
+	assert_eq(colours.size(), 3)
+	assert_eq([palette.name_of(kinds[0]), palette.name_of(kinds[1]), palette.name_of(kinds[2])], ["Attack", "Defense", "Utility"])

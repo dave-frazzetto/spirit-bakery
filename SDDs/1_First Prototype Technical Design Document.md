@@ -89,7 +89,7 @@ A small dedicated scene: a background, plus a Dialogic timeline on top. Being a 
 
 ## 7. Combat
 
-Combat is a turn-based deck-building card battle. The player builds an ascending-cost **sequence** whose effects replay every time it grows. Enemies put their own harmful cards into the same sequence.
+Combat is a turn-based deck-building card battle. The player builds a **sequence** of cards forming a combination (ascending, descending, same cost or same colour) whose effects replay every time it grows. Enemies put their own harmful cards into the same sequence.
 
 ### 7.1 Scene as a template
 
@@ -107,7 +107,7 @@ There is one combat scene. Every fight is described by an **encounter resource**
 - Each card has a **mana cost** (0 to 5) and a printed **sacrifice value** (1 to 3).
 - **Mana comes only from sacrificing:** drag a card from hand into the sacrifice box to discard it and gain its sacrifice value in mana. Unused mana is lost at the end of the turn. Sacrificed cards do **not** enter the sequence (prototype).
 - **Playing a card:** pay its cost. The card itself goes to the discard pile; its **effect** goes onto the sequence. So the same card can be drawn again and extend the sequence later.
-- **Ascending rule:** each played card must cost **strictly more** than the previous player card in the sequence. A maximum sequence is therefore six player cards (costs 0 to 5).
+- **Combination rule** (PRD `sequence-combinations`, replaces the original ascending-only rule): the player cards of the sequence must form one combination: **ascending** cost (strictly more each time), **descending** cost (strictly less), **same cost**, or **same colour** (card kind: attack orange, defense blue, utility purple). A card extends the sequence while the player cards plus it still form at least one combination; each combination can be switched off in the combat settings.
 - **Replay:** every time a card is played onto the sequence, the **whole sequence replays**, in order, including enemy cards in it. This is the core reward.
 - **Persistence:** the sequence carries across turns, both player and enemy. It only breaks when the player plays a card that does not fit; that card starts a new sequence.
 - The trigger timing is implemented as one setting in the sequence tracker, so alternative timings can be playtested without rewriting.
@@ -115,7 +115,7 @@ There is one combat scene. Every fight is described by an **encounter resource**
 ### 7.4 Enemies in the sequence
 
 - On its turn, an enemy adds an **enemy card** to the sequence. It resolves once immediately, then replays whenever the player extends the sequence.
-- Enemy cards have **no mana value** and do not affect the ascending order; the order continues from the last player card.
+- Enemy cards have **no mana value or colour** and do not affect the combinations; the combination continues from the player cards.
 - When an enemy dies, its cards **disappear** from the sequence.
 - Breaking the sequence is the player's only way to clear enemy cards from it, which creates the core tension.
 
@@ -375,7 +375,7 @@ Godot scenes (`.tscn`) and resources (`.tres`) are text files but conflict easil
 
 ### 10.9 Tests
 
-The test plugin is GUT, a Godot testing plugin. Unit tests cover the pure rules in `combat/logic/` and `combat/effects/`: sequence ordering, strict ascending cost, replay on extension, targeting after a death, block expiry and status durations. Tests live in `tests/` and run before merging.
+The test plugin is GUT, a Godot testing plugin. Unit tests cover the pure rules in `combat/logic/` and `combat/effects/`: sequence ordering, combinations, replay on extension, targeting after a death, block expiry and status durations. Tests live in `tests/` and run before merging.
 
 ### 10.10 First tasks to unblock the team
 
@@ -435,7 +435,7 @@ Build in five stages. Do not start a stage until the previous one passes its che
 - [ ] The combat scene builds itself from an encounter resource and the player's deck.
 - [ ] The placeholder UI from section 7.8 is in place: hand, draw and discard piles, mana counter, sacrifice box, sequence column, battlefield, intent icons, health bars, end turn button.
 - [ ] Drag and drop and double-click work, with the hover highlights from section 7.8.
-- [ ] The strict ascending-cost rule, the replay on every play, persistence across turns and breaking the sequence all work.
+- [ ] The sequence combination rule (ascending, descending, same cost, same colour), the replay on every play, persistence across turns and breaking the sequence all work.
 - [ ] Enemy turns add cards to the sequence; their cards disappear when the enemy dies; the other enemies shift forward.
 - [ ] Block, statuses with counters, Sugar and all edge cases in section 11.1 behave as specified.
 - [ ] Every activation plays its own very short animation and number popup.

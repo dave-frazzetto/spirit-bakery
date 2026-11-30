@@ -49,6 +49,22 @@ func test_cards_directory_has_exactly_these_cards() -> void:
 	assert_eq(files.size(), CARDS.size())
 
 
+func test_every_card_has_its_kind() -> void:
+	var A := CardData.Kind.ATTACK
+	var D := CardData.Kind.DEFENSE
+	var U := CardData.Kind.UTILITY
+	var expected: Dictionary[String, CardData.Kind] = {
+		"abyssal_eclair": A, "caramel_snare": A, "cinnamon_kick": A, "dream_sugar_storm": A, "feast_of_sweets": A,
+		"pinch": A, "spirit_swipe": A, "sticky_sweep": A, "sugar_rush": A,
+		"flour_shield": D, "heart_tart": D, "iced_bulwark": D, "obis_lullaby": D, "puffy_guard": D, "warm_bun": D,
+		"rummage": U, "spirit_whisk": U, "sprinkle_sugar": U, "grandmothers_recipe": U,
+	}
+	assert_eq(expected.size(), CARDS.size(), "every card file has an expected kind")
+	for id: String in expected:
+		var card: CardData = load("res://data/cards/%s.tres" % id) as CardData
+		assert_eq(card.kind, expected[id], "%s kind" % id)
+
+
 func test_starter_deck_is_the_fourteen_card_list() -> void:
 	var config: NewGameConfig = load("res://data/new_game.tres") as NewGameConfig
 	assert_eq(config.starting_deck.size(), 14)

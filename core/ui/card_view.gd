@@ -2,7 +2,7 @@
 class_name CardView
 extends PanelContainer
 ## Displays a [CardData] as a placeholder card box: name, cost, sacrifice value,
-## art and rules text (SDD 11.3). Shared by combat, dungeon perks and rewards.
+## art, rules text (SDD 11.3), and its kind (body tinted with the kind colour, kind name at the bottom). Shared by combat, dungeon perks and rewards.
 ## Reports clicks upward with signals; it never acts on the card itself.
 
 signal clicked(view: CardView)
@@ -72,7 +72,8 @@ func _refresh() -> void:
 	_cost_label.text = str(card.cost)
 	_sacrifice_label.text = "+%d" % card.sacrifice_value
 	_rules_label.text = card.get_rules_text()
-	_rarity_label.text = ["", "Medium", "Rare"][card.rarity]
+	var kind_name: String = CardKindPalette.get_default().name_of(card.kind)
+	_rarity_label.text = kind_name if card.rarity == CardData.Rarity.COMMON else "%s · %s" % [kind_name, ["", "Medium", "Rare"][card.rarity]]
 	_art.texture = card.art
 	_art.color = card.placeholder_color
 	_art.label_text = "" if card.art else "art"
@@ -83,7 +84,13 @@ func _refresh() -> void:
 func _refresh_style() -> void:
 	if _style == null:
 		return
+	# The card body takes its kind's colour (attack orange, defense blue, utility purple), dark enough for text.
 	_style.bg_color = Color(0.16, 0.13, 0.18)
+	_rarity_label.remove_theme_color_override(&"font_color")
+	if card != null:
+		var kind_color: Color = CardKindPalette.get_default().color_of(card.kind)
+		_style.bg_color = kind_color.darkened(0.6)
+		_rarity_label.add_theme_color_override(&"font_color", kind_color.lightened(0.3))
 	_style.set_border_width_all(6 if selected else 3)
 	var rarity_border: Color = Color(0.7, 0.65, 0.55)
 	if card != null:

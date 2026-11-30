@@ -161,7 +161,7 @@ func test_drag_over_sequence_previews_extend_break_and_unaffordable() -> void:
 	scene.begin_drag(by_cost[2])
 	scene.drag_to(seq_point)
 	var hint: String = scene.get_zone_hint(CombatScene.ZONE_SEQUENCE)
-	assert_string_contains(hint, "EXTENDS")
+	assert_string_contains(hint, "STARTS", "empty sequence: any card starts it")
 	assert_string_contains(hint, "Cost 2")
 	scene.drop_at(seq_point)
 	assert_eq(engine.sequence.entries.size(), 1, "dropping on the column plays the card")
@@ -169,13 +169,46 @@ func test_drag_over_sequence_previews_extend_break_and_unaffordable() -> void:
 	by_cost.clear()
 	for i: int in engine.hand.size():
 		by_cost[engine.hand[i].cost] = i
-	# Cost 1 is affordable but does not exceed the last cost 2: it breaks the sequence.
+	# Cost 1 after cost 2 continues a descending sequence.
 	scene.begin_drag(by_cost[1])
 	scene.drag_to(seq_point)
-	assert_string_contains(scene.get_zone_hint(CombatScene.ZONE_SEQUENCE), "BREAKS")
+	hint = scene.get_zone_hint(CombatScene.ZONE_SEQUENCE)
+	assert_string_contains(hint, "EXTENDS")
+	assert_string_contains(hint, "Descending")
 	scene.drop_at(Vector2(900, 400))
 	assert_eq(engine.sequence.entries.size(), 1, "dropping outside the zones cancels")
 	assert_eq(engine.hand.size(), 1)
+	_assert_in_sync(scene)
+
+
+func test_sequence_column_names_combinations_and_break_hint() -> void:
+	var one_a: CardData = K.card(1, [K.dmg(1)], 3, Targeting.Rule.OPPONENT_FRONT, "OneA", CardData.Kind.DEFENSE)
+	var two: CardData = K.card(2, [K.dmg(1)], 3, Targeting.Rule.OPPONENT_FRONT, "Two", CardData.Kind.UTILITY)
+	var one_b: CardData = K.card(1, [K.dmg(1)], 3, Targeting.Rule.OPPONENT_FRONT, "OneB", CardData.Kind.ATTACK)
+	var fuel_a: CardData = K.card(0, [K.dmg(1)], 3)
+	var fuel_b: CardData = K.card(0, [K.dmg(1)], 3)
+	var req: CombatRequest = D.request([one_a, two, one_b, fuel_a, fuel_b], [K.enemy(99)], 40, 4)
+	var scene: CombatScene = await _start(req)
+	var engine: CombatEngine = scene.get_engine()
+	var column: SequenceColumn = scene.get_sequence_column()
+	assert_eq(column.get_combination_text(), "Any card starts a sequence")
+	scene.sacrifice_hand_card(engine.hand.find(fuel_a))
+	scene.sacrifice_hand_card(engine.hand.find(fuel_b))
+	scene.play_hand_card(engine.hand.find(one_a))
+	assert_eq(column.get_combination_text(), "Continue: Ascending, Descending, Same cost, Same colour")
+	scene.play_hand_card(engine.hand.find(two))
+	assert_eq(column.get_combination_text(), "Combo: Ascending")
+	var seq_point: Vector2 = scene.get_zone_center(CombatScene.ZONE_SEQUENCE)
+	scene.begin_drag(engine.hand.find(one_b))
+	scene.drag_to(seq_point)
+	var hint: String = scene.get_zone_hint(CombatScene.ZONE_SEQUENCE)
+	assert_string_contains(hint, "BREAKS")
+	assert_string_contains(hint, "Cost 1 Attack")
+	scene.drop_at(seq_point)
+	await scene.wait_until_idle()
+	assert_eq(engine.sequence.entries.size(), 1, "the break restarted the sequence")
+	assert_eq(column.get_entry_count(), 1)
+	assert_eq(column.get_combination_text(), "Continue: Ascending, Descending, Same cost, Same colour")
 	_assert_in_sync(scene)
 
 

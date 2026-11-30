@@ -54,7 +54,7 @@ func setup(enc: EncounterData, deck: Array[CardData], health: int, max_health: i
 		rng.randomize()
 	encounter = enc
 	witch = Combatant.make_witch(health, max_health)
-	sequence = SequenceTracker.new(settings.timing)
+	sequence = SequenceTracker.from_settings(settings)
 	if enc != null:
 		for data: EnemyData in enc.enemies:
 			enemies.append(Combatant.make_enemy(data))
@@ -87,9 +87,9 @@ func start() -> void:
 
 #region Player actions
 ## Plays the hand card at [param hand_index]. The card moves to the discard pile and its effect enters the
-## sequence (extending it when it costs strictly more than the last player entry, otherwise breaking it and
-## starting a new one). Then the WHOLE sequence replays in order; the new entry resolves once, as part of
-## that replay (not twice). Returns false when the play is illegal.
+## sequence (extending it when the player entries plus this card still form a combination, see
+## [SequenceTracker], otherwise breaking it and starting a new one). Then the WHOLE sequence replays in
+## order; the new entry resolves once, as part of that replay (not twice). Returns false when the play is illegal.
 func play_card(hand_index: int) -> bool:
 	if not can_play(hand_index):
 		return false
@@ -104,12 +104,12 @@ func play_card(hand_index: int) -> bool:
 	played.amount = card.cost
 	record(played)
 	_record_mana()
-	if not sequence.would_extend(card.cost):
+	if not sequence.would_extend(card):
 		var removed: Array[SequenceEntry] = sequence.break_sequence()
 		var broke := CombatEvent.make(CombatEvent.Type.SEQUENCE_BROKEN)
 		broke.card = card
 		broke.entries_removed = removed
-		broke.text = "%s (cost %d) does not exceed the last cost" % [card.display_name, card.cost]
+		broke.text = "%s (cost %d) does not continue any combination" % [card.display_name, card.cost]
 		record(broke)
 	var entry: SequenceEntry = SequenceEntry.of_card(card, witch)
 	_add_entry(entry)
@@ -176,7 +176,12 @@ func can_sacrifice(hand_index: int) -> bool:
 func preview_play(card: CardData) -> PlayPreview:
 	if card.cost > mana:
 		return PlayPreview.UNAFFORDABLE
-	return PlayPreview.EXTEND if sequence.would_extend(card.cost) else PlayPreview.BREAK
+	return PlayPreview.EXTEND if sequence.would_extend(card) else PlayPreview.BREAK
+
+
+## The combinations the sequence would still form with [param card] (empty when it would break it).
+func preview_combinations(card: CardData) -> Array[SequenceTracker.Combination]:
+	return sequence.combinations_with(card)
 
 
 ## All legal player actions. END_TURN is always included while the fight is ongoing (no soft lock).
@@ -464,7 +469,7 @@ func clone(shuffle_draw_pile: bool = false) -> CombatEngine:
 		var f: Combatant = enemy.clone()
 		map[enemy] = f
 		copy.fallen.append(f)
-	copy.sequence = SequenceTracker.new(sequence.timing)
+	copy.sequence = SequenceTracker.new(sequence.timing, sequence.allowed)
 	for entry: SequenceEntry in sequence.entries:
 		var e2 := SequenceEntry.new()
 		e2.card = entry.card
