@@ -60,6 +60,11 @@ func _ready() -> void:
 	_reward_picker.skipped.connect(_on_reward_skipped)
 	_refresh()
 	var result: CombatResult = _payload.get(SceneRouter.KEY_COMBAT_RESULT) as CombatResult
+	if result == null and not run.ended:
+		# Back from a combat node with no result (aborted fight): count it as lost.
+		var current: MapNodeData = run.get_current_node()
+		if current != null and current.is_combat() and run.has_visited(current.id):
+			result = CombatResult.new()
 	if result != null:
 		_on_combat_finished(result)
 
@@ -155,7 +160,8 @@ func _on_combat_finished(result: CombatResult) -> void:
 	_busy = true
 	_refresh()
 	var node: MapNodeData = run.get_current_node()
-	if not result.won:
+	# A "win" at 0 health is a double knock-out: treat it as a loss.
+	if not result.won or result.health <= 0:
 		await DialogueManager.play(defeat_timeline)
 		if not is_inside_tree():
 			return
@@ -212,6 +218,8 @@ func _show_summary() -> void:
 
 #region Overlays and abandoning
 func _toggle_deck_overlay(show_it: bool) -> void:
+	if show_it and _busy:
+		return
 	if show_it:
 		_deck_picker.set_cards(run.deck)
 	_deck_overlay.visible = show_it

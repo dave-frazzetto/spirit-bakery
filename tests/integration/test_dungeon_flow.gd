@@ -195,6 +195,35 @@ func test_loss_returns_to_bakery_with_nothing_kept() -> void:
 	assert_false(run.won)
 
 
+func test_return_from_combat_without_a_result_counts_as_a_loss() -> void:
+	var run: RunState = RunState.start(map_data, GameState.deck, GameState.max_health, 5)
+	assert_true(run.enter_node(&"n1_combat"))
+	var bakery: Node = await route(&"dungeon_map", {SceneRouter.KEY_RUN: run})
+	await wait_for_scene(&"bakery")
+	assert_true(run.ended)
+	assert_false(run.won)
+	assert_eq(GameState.get_ingredient_count(&"flour"), 0, "no free combat skip")
+
+
+func test_won_combat_at_zero_health_counts_as_a_loss() -> void:
+	var run: RunState = RunState.start(map_data, GameState.deck, GameState.max_health, 5)
+	assert_true(run.enter_node(&"n1_combat"))
+	var result := CombatResult.new()
+	result.won = true
+	result.health = 0
+	await route(&"dungeon_map", {SceneRouter.KEY_RUN: run, SceneRouter.KEY_COMBAT_RESULT: result})
+	await wait_for_scene(&"bakery")
+	assert_true(run.ended)
+	assert_false(run.won)
+
+
+func test_deck_overlay_does_not_open_while_busy() -> void:
+	var map: Node = await _open_map()
+	map.call(&"choose_node", &"n1_combat")
+	map.call(&"_toggle_deck_overlay", true)
+	assert_false((map.get("_deck_overlay") as Control).visible)
+
+
 func test_loss_in_a_later_combat_keeps_earlier_drops() -> void:
 	var map: Node = await _open_map()
 	map = await _fight(map, &"n1_combat", true)
