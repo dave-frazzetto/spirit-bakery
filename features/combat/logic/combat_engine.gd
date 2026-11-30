@@ -28,7 +28,8 @@ var mana: int = 0
 var turn: int = 0
 var outcome: Outcome = Outcome.ONGOING
 var phase: Phase = Phase.PLAYER_TURN
-## Effect draws used this player turn (see CombatSettings.max_effect_draws_per_turn).
+## Effect draws used since the last player turn started; draws caused by enemy-turn replays
+## (Timing.ALL_ADDS_REPLAY) also count against that same budget (see CombatSettings.max_effect_draws_per_turn).
 var effect_draws_this_turn: int = 0
 
 ## Full event log since the fight started.

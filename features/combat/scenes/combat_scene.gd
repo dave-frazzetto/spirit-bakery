@@ -34,6 +34,8 @@ const SPEED_CHOICES: Array[float] = [1.0, 2.0, 4.0, 0.0]
 @export var instant: bool = false
 ## How long the Victory / Defeat banner stays before the scene returns (a click skips it).
 @export_range(0.0, 10.0) var banner_seconds: float = 1.6
+## How many beats a damage/heal/status popup stays on screen.
+@export_range(0.5, 20.0) var popup_beats: float = 4.0
 ## Route back to the caller when the fight is over.
 @export var auto_return: bool = true
 ## Fight used when no payload arrives (F6) or the request has no encounter.
@@ -402,7 +404,7 @@ func _present(events: Array[CombatEvent]) -> void:
 
 func _play_event(event: CombatEvent) -> void:
 	_state.apply(event)
-	var popup_time: float = _beat() * 4.0
+	var popup_time: float = _beat() * popup_beats
 	var target_view: CombatantView = _views.get(event.target) if event.target != null else null
 	match event.type:
 		CombatEvent.Type.PLAYER_TURN_STARTED:
