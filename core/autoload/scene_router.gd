@@ -1,0 +1,121 @@
+extends Node
+## SceneRouter autoload: every scene transition goes through here (SDD 5.2).
+##
+## Usage: [code]SceneRouter.goto(&"combat", {SceneRouter.KEY_COMBAT_REQUEST: req})[/code].
+## The router instantiates the target scene and, if its root script defines
+## [code]func receive_payload(payload: Dictionary) -> void[/code], calls it BEFORE
+## the scene enters the tree, so [code]_ready()[/code] can already use the payload.
+## Scenes must not load each other's .tscn files: they refer to scenes by id.
+##
+## Return convention: a scene that is "called" (combat, perk scenes) receives
+## [constant KEY_RETURN_SCENE] and [constant KEY_RETURN_PAYLOAD]; when it finishes
+## it calls [method return_to_caller] with its result keys merged in.
+
+signal scene_changed(scene_id: StringName)
+
+const KEY_RETURN_SCENE := &"return_scene"
+const KEY_RETURN_PAYLOAD := &"return_payload"
+const KEY_COMBAT_REQUEST := &"combat_request"
+const KEY_COMBAT_RESULT := &"combat_result"
+const KEY_RUN := &"run"
+
+## Scene id -> scene path. The one place that knows where feature scenes live.
+const SCENES: Dictionary[StringName, String] = {
+	&"main_menu": "res://features/main_menu/main_menu.tscn",
+	&"intro": "res://features/intro/intro.tscn",
+	&"bakery": "res://features/bakery/bakery.tscn",
+	&"dungeon_map": "res://features/dungeon/dungeon_map.tscn",
+	&"campfire": "res://features/dungeon/perks/campfire.tscn",
+	&"cauldron": "res://features/dungeon/perks/cauldron.tscn",
+	&"altar": "res://features/dungeon/perks/altar.tscn",
+	&"combat": "res://features/combat/scenes/combat_scene.tscn",
+	&"combat_test": "res://features/combat/debug/combat_test.tscn",
+}
+
+var current_scene_id: StringName = &""
+## The payload the current scene was started with.
+var current_payload: Dictionary = {}
+## The scene node the router instantiated last (null before the first goto).
+var current_scene_node: Node = null
+var _changing: bool = false
+## Optional parent for routed scenes (automated tests). When null, routed scenes
+## replace [member SceneTree.current_scene] under the tree root.
+var _host: Node = null
+
+
+func _ready() -> void:
+	var root_scene: Node = get_tree().current_scene
+	if root_scene != null:
+		current_scene_id = _id_for_path(root_scene.scene_file_path)
+
+
+func has_scene(scene_id: StringName) -> bool:
+	return SCENES.has(scene_id)
+
+
+## Switches to [param scene_id], passing [param payload]. Deferred, so it is
+## safe to call from signal handlers and input callbacks.
+func goto(scene_id: StringName, payload: Dictionary = {}) -> void:
+	assert(SCENES.has(scene_id), "Unknown scene id: %s" % scene_id)
+	if not SCENES.has(scene_id):
+		push_error("SceneRouter: unknown scene id '%s'" % scene_id)
+		return
+	_changing = true
+	_switch.call_deferred(scene_id, payload)
+
+
+## Goes back to the scene stored in [constant KEY_RETURN_SCENE] of the current
+## payload, with the stored return payload merged with [param result].
+## Falls back to [param fallback_scene] if the current scene was not "called".
+func return_to_caller(result: Dictionary = {}, fallback_scene: StringName = &"main_menu") -> void:
+	var target: StringName = current_payload.get(KEY_RETURN_SCENE, fallback_scene)
+	var payload: Dictionary = (current_payload.get(KEY_RETURN_PAYLOAD, {}) as Dictionary).duplicate()
+	payload.merge(result, true)
+	goto(target, payload)
+
+
+func is_changing() -> bool:
+	return _changing
+
+
+## Automated tests: route scenes under [param host] instead of replacing the
+## tree's current scene (so the test runner is never freed). Pass null to reset.
+func set_host(host: Node) -> void:
+	_host = host
+	current_scene_node = null
+
+
+func _switch(scene_id: StringName, payload: Dictionary) -> void:
+	var packed: PackedScene = load(SCENES[scene_id]) as PackedScene
+	if packed == null:
+		push_error("SceneRouter: could not load '%s'" % SCENES[scene_id])
+		_changing = false
+		return
+	var scene: Node = packed.instantiate()
+	if scene.has_method(&"receive_payload"):
+		scene.call(&"receive_payload", payload)
+	var tree: SceneTree = get_tree()
+	var old: Node = current_scene_node if is_instance_valid(current_scene_node) else null
+	if old == null and _host == null:
+		old = tree.current_scene
+	if is_instance_valid(old):
+		old.get_parent().remove_child(old)
+		old.queue_free()
+	if _host != null and is_instance_valid(_host):
+		_host.add_child(scene)
+	else:
+		tree.root.add_child(scene)
+		tree.current_scene = scene
+	current_scene_node = scene
+	current_scene_id = scene_id
+	current_payload = payload
+	_changing = false
+	scene_changed.emit(scene_id)
+	EventBus.scene_changed.emit(scene_id)
+
+
+func _id_for_path(path: String) -> StringName:
+	for id: StringName in SCENES:
+		if SCENES[id] == path:
+			return id
+	return &""

@@ -1,0 +1,29 @@
+extends Node
+## EventBus autoload: a small set of global signals so UI and systems can react
+## without scenes knowing about each other (SDD 5.3).
+##
+## Rules: only declare signals here, no state and no logic. Signals are named in
+## the past tense. Emitters are documented next to each signal.
+
+## Emitted by GameState when gold changes.
+signal gold_changed(new_gold: int)
+## Emitted by GameState when the ingredient inventory changes.
+signal ingredients_changed()
+## Emitted by GameState when the crafted goods inventory changes.
+signal crafted_goods_changed()
+## Emitted by GameState when the persistent deck changes.
+signal deck_changed()
+## Emitted by GameState when a story flag is set.
+signal story_flag_changed(flag: StringName, value: bool)
+## Emitted when an order is completed (reserved; no orders in the prototype).
+signal order_completed(order_id: StringName)
+## Emitted by the bakery after a recipe is crafted.
+signal good_crafted(recipe_id: StringName)
+## Emitted by the dungeon when a run starts / ends.
+signal run_started()
+signal run_ended(won: bool)
+## Emitted by SceneRouter after a new scene became current.
+signal scene_changed(scene_id: StringName)
+## Emitted by DialogueManager when a timeline starts / ends.
+signal dialogue_started(timeline: StringName)
+signal dialogue_finished(timeline: StringName)

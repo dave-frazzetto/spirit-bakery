@@ -1,0 +1,28 @@
+# Godot 4
+.godot/
+.import/
+/android/
+export.cfg
+export_credentials.cfg
+*.translation
+# Exports / builds
+/build/
+/exports/
+*.apk
+*.aab
+*.pck
+*.zip
+# Mono / C# (not used, kept safe)
+.mono/
+mono_crash.*.json
+# Test output
+/tests/output/
+.gut_editor_config.json
+.gut_editor_shortcuts.cfg
+# OS / editor
+.DS_Store
+Thumbs.db
+*.tmp
+*.swp
+.vscode/
+.idea/
