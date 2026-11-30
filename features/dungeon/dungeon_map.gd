@@ -52,6 +52,9 @@ func receive_payload(payload: Dictionary) -> void:
 func _ready() -> void:
 	if map_data == null:
 		map_data = DungeonLayout.build(layout)
+	if map_data == null:
+		push_error("DungeonMap: set 'layout' (a DungeonLayout scene) or 'map_data'; falling back to an empty map")
+		map_data = DungeonMapData.new()
 	if run == null:
 		run = RunState.start(map_data, GameState.deck, GameState.max_health)
 		EventBus.run_started.emit()

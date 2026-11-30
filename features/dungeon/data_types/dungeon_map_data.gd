@@ -33,8 +33,9 @@ func get_start_nodes() -> Array[MapNodeData]:
 
 
 ## Sets every node's [member MapNodeData.level] to its column: 1 for start nodes,
-## otherwise one more than the deepest node leading to it. Nodes on a loop or
-## unreachable from a start keep level 0 (reported by [method validate]).
+## otherwise one more than the deepest node leading to it. Nodes that cannot be
+## ordered (on or behind a loop, or unreachable) end with an unfinished level;
+## [method validate] reports the map as broken in that case.
 func compute_levels() -> void:
 	for node: MapNodeData in nodes:
 		if node != null:
