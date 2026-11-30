@@ -31,8 +31,8 @@ docs/              adr/, prd/
 
 Game loop: main menu > intro > bakery > door > dungeon map > (combat / cauldron / campfire / altar nodes) > final combat >
 summary > bakery (drops in `GameState`, deck unchanged) > craft at the table. A lost fight plays `obi_defeat` and goes
-home; drops of fights already won are kept, the lost fight drops nothing. A combat sequence extends by combination
-(ascending, descending, same cost or same colour of card kind; PRD `sequence-combinations`). Combat balance is deliberately easy for now (balance pass deferred).
+home; drops of fights already won are kept, the lost fight drops nothing. A combat card extends the sequence when it links to the
+previous player card (cost 1 up or down, same cost, or same colour of card kind, mixed freely; PRD `sequence-combinations`). Combat balance is deliberately easy for now (balance pass deferred).
 
 ## Rules
 

@@ -252,7 +252,7 @@ func _start_fight() -> void:
 	_engine = CombatEngine.new()
 	_engine.setup(_request.encounter, _request.deck, _request.health, _request.max_health, _request.rng_seed)
 	_state = CombatViewState.from_engine(_engine)
-	_sequence_column.allowed_combinations = _engine.sequence.allowed
+	_sequence_column.rules = _engine.sequence
 	_build_battlefield()
 	_update_speed_button()
 	_refresh_all()
@@ -327,7 +327,7 @@ func _on_hovered_zone_changed(hand_index: int, zone_id: StringName) -> void:
 				else:
 					_sequence_column.set_hint("%s\nEXTENDS: %s" % [_card_tag(card), combos], extend_color)
 			CombatEngine.PlayPreview.BREAK:
-				_sequence_column.set_hint("%s\nBREAKS: no combination, restarts" % _card_tag(card), break_color)
+				_sequence_column.set_hint("%s\nBREAKS: does not link, restarts" % _card_tag(card), break_color)
 			CombatEngine.PlayPreview.UNAFFORDABLE:
 				_sequence_column.set_hint("Cost %d: UNAFFORDABLE (mana %d)" % [card.cost, _engine.mana], blocked_color)
 

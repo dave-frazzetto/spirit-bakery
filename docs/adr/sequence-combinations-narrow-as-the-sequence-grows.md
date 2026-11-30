@@ -6,8 +6,9 @@ tags: []
 generated:
   by: arkouda/0.8.0
   at: 2026-11-30T19:18:38Z
-status: stable
-lifecycle: accepted
+status: deprecated
+lifecycle: superseded
+superseded_by: sequence-combinations-link-each-card-to-the-previous-one
 deciders: []
 ---
 
@@ -15,7 +16,7 @@ deciders: []
 
 ## Status
 
-Accepted
+Superseded by `sequence-combinations-link-each-card-to-the-previous-one`.
 
 ## Context
 

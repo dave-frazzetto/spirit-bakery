@@ -13,14 +13,16 @@ enum Timing {
 
 @export var timing: Timing = Timing.PLAYER_ADDS_REPLAY
 @export_group("Sequence combinations")
-## A sequence may climb: each card costs more than the previous one.
+## A card may cost up to [member max_cost_step] more than the previous one.
 @export var allow_ascending: bool = true
-## A sequence may fall: each card costs less than the previous one.
+## A card may cost up to [member max_cost_step] less than the previous one.
 @export var allow_descending: bool = true
-## A sequence may repeat one cost.
+## A card may repeat the previous cost.
 @export var allow_same_cost: bool = true
-## A sequence may keep one colour (card kind: attack, defense, utility).
+## A card may share the previous colour (card kind: attack, defense, utility).
 @export var allow_same_kind: bool = true
+## Largest cost difference that still counts as ascending or descending (1 = neighbouring costs only).
+@export_range(1, 5) var max_cost_step: int = 1
 @export_group("")
 ## Hand is topped up to this many cards at the start of each player turn (never discards).
 @export_range(1, 12) var hand_size: int = 5

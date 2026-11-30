@@ -1,8 +1,8 @@
 class_name SequenceColumn
 extends CombatDropZone
 ## The far-left sequence column (SDD 7.8): a scrollable vertical stack of overlapping entry views, newest
-## at the bottom. It is also a drop zone: playing a card means dropping it here. Under the hint it names the
-## combinations its (played-back) entries still form.
+## at the bottom. It is also a drop zone: playing a card means dropping it here. Under the hint it says
+## what the next card needs to link to the last (played-back) player entry.
 
 const ENTRY_SCENE: PackedScene = preload("res://features/combat/scenes/sequence_entry_view.tscn")
 
@@ -10,10 +10,11 @@ const ENTRY_SCENE: PackedScene = preload("res://features/combat/scenes/sequence_
 @onready var _stack: VBoxContainer = %Stack
 @onready var _combo_label: Label = %ComboLabel
 
-## Combinations the fight allows (the scene sets them from the engine's settings).
-var allowed_combinations: Array[SequenceTracker.Combination] = SequenceTracker.ALL_COMBINATIONS.duplicate():
+## The fight's sequence rules (the scene sets the engine's tracker). Only its rules are read, never its
+## entries, so the label stays in step with the playback.
+var rules: SequenceTracker = SequenceTracker.new():
 	set(value):
-		allowed_combinations = value
+		rules = value
 		if is_node_ready():
 			_refresh_combinations()
 
@@ -52,7 +53,7 @@ func clear() -> void:
 		remove_entry(entry)
 
 
-## The combination line shown under the hint (tests read this).
+## The "what fits next" line shown under the hint (tests read this).
 func get_combination_text() -> String:
 	return _combo_label.text
 
@@ -61,18 +62,23 @@ func _refresh_combinations() -> void:
 	var shown: Array[SequenceEntry] = []
 	for entry: SequenceEntry in _views.keys():
 		shown.append(entry)
-	var players: int = 0
-	for entry: SequenceEntry in shown:
-		if not entry.is_enemy():
-			players += 1
-	if players == 0:
+	var last: SequenceEntry = SequenceTracker.last_player_in(shown)
+	if last == null:
 		_combo_label.text = "Any card starts a sequence"
 		return
-	var combos: Array[SequenceTracker.Combination] = SequenceTracker.matching(shown, allowed_combinations)
-	if combos.is_empty():
-		_combo_label.text = "No combination allowed: the next card breaks it"
+	var parts: PackedStringArray = []
+	var costs: Array[int] = rules.linking_costs(last)
+	if not costs.is_empty():
+		var numbers: PackedStringArray = []
+		for cost: int in costs:
+			numbers.append(str(cost))
+		parts.append("cost " + ", ".join(numbers))
+	if rules.allowed.has(SequenceTracker.Combination.SAME_KIND):
+		parts.append(CardKindPalette.get_default().name_of(last.kind()))
+	if parts.is_empty():
+		_combo_label.text = "Nothing fits: the next card breaks it"
 		return
-	_combo_label.text = ("Continue: " if players == 1 else "Combo: ") + SequenceTracker.combination_names(combos)
+	_combo_label.text = "Next: " + " or ".join(parts)
 
 
 func get_entry_count() -> int:

@@ -36,23 +36,25 @@ func test_new_card_resolves_once_not_twice() -> void:
 func test_card_fitting_no_combination_breaks_and_starts_new_sequence() -> void:
 	var a: CardData = K.card(1, [K.dmg(3)], 1, R.OPPONENT_FRONT, "", CardData.Kind.ATTACK)
 	var b: CardData = K.card(2, [K.dmg(4)], 1, R.OPPONENT_FRONT, "", CardData.Kind.DEFENSE)
-	var c: CardData = K.card(1, [K.dmg(7)], 1, R.OPPONENT_FRONT, "", CardData.Kind.UTILITY)
+	var c: CardData = K.card(4, [K.dmg(7)], 1, R.OPPONENT_FRONT, "", CardData.Kind.UTILITY)
 	var e: CombatEngine = K.engine([_idle()], [a, b, c])
-	e.mana = 4
+	e.mana = 7
 	e.play_card(e.hand.find(a))
 	e.play_card(e.hand.find(b))
 	assert_eq(e.enemies[0].health, 100 - 3 - 3 - 4)
 	e.play_card(e.hand.find(c))
-	assert_eq(e.enemies[0].health, 90 - 7, "1, 2, 1 of three colours: break, only c resolves")
+	assert_eq(e.enemies[0].health, 90 - 7, "2 then 4 in another colour: break, only c resolves")
 	assert_eq(e.sequence.entries.size(), 1)
 	assert_eq(e.sequence.entries[0].card, c)
 	assert_eq(K.count_events(e, CombatEvent.Type.SEQUENCE_BROKEN), 1)
 
 
-func test_lower_cost_breaks_a_long_sequence() -> void:
-	var cards: Array[CardData] = [K.card(0, [K.dmg(1)]), K.card(1, [K.dmg(1)]), K.card(2, [K.dmg(1)]), K.card(1, [K.dmg(10)])]
-	var e: CombatEngine = K.engine([_idle()], cards)
-	e.mana = 4
+func test_big_drop_breaks_a_long_sequence() -> void:
+	# Costs 1, 2, 3 then 1: a drop of 2, in a different colour (the kit colours cards by cost).
+	var cards: Array[CardData] = [K.card(1, [K.dmg(1)]), K.card(2, [K.dmg(1)]), K.card(3, [K.dmg(1)]), K.card(1, [K.dmg(10)], 1, R.OPPONENT_FRONT, "", CardData.Kind.UTILITY)]
+	var e: CombatEngine = K.engine([_idle()], [])
+	e.hand = cards.duplicate()
+	e.mana = 7
 	for i: int in 4:
 		e.play_card(0)
 	assert_eq(e.sequence.entries.size(), 1, "broken sequence restarted")
@@ -84,15 +86,15 @@ func test_unaffordable_card_cannot_be_played() -> void:
 
 
 func test_preview_extend_vs_break() -> void:
-	var e: CombatEngine = K.engine([_idle()], [K.card(2, [K.dmg(1)]), K.card(2, [K.dmg(1)]), K.card(3, [K.dmg(1)])])
-	e.mana = 9
+	var e: CombatEngine = K.engine([_idle()], [])
+	e.hand = [K.card(2, [K.dmg(1)]), K.card(2, [K.dmg(1)]), K.card(3, [K.dmg(1)]), K.card(5, [K.dmg(1)], 1, R.OPPONENT_FRONT, "", CardData.Kind.ATTACK)]
+	e.mana = 20
 	assert_eq(e.preview_play(e.hand[0]), CombatEngine.PlayPreview.EXTEND, "empty sequence")
 	e.play_card(0)
 	assert_eq(e.preview_play(e.hand[0]), CombatEngine.PlayPreview.EXTEND, "equal cost: same cost")
-	assert_eq(e.preview_play(e.hand[1]), CombatEngine.PlayPreview.EXTEND, "higher cost: ascending")
-	e.play_card(1)
-	assert_eq(e.preview_play(e.hand[0]), CombatEngine.PlayPreview.BREAK, "2, 3, 2 fits nothing")
-	assert_eq(e.preview_combinations(e.hand[0]), [] as Array[SequenceTracker.Combination])
+	assert_eq(e.preview_play(e.hand[1]), CombatEngine.PlayPreview.EXTEND, "one higher: ascending")
+	assert_eq(e.preview_play(e.hand[2]), CombatEngine.PlayPreview.BREAK, "2 then 5 in another colour")
+	assert_eq(e.preview_combinations(e.hand[2]), [] as Array[SequenceTracker.Combination])
 
 
 func test_sacrificed_cards_do_not_enter_sequence() -> void:
@@ -132,16 +134,15 @@ func test_enemy_entry_replays_on_player_extension_and_ignores_order() -> void:
 
 func test_break_clears_enemy_entries_too() -> void:
 	var slam: EnemyActionData = K.action([K.dmg(4)])
-	var e: CombatEngine = K.engine([K.enemy(100, [slam])], [K.card(1, [K.dmg(1)]), K.card(2, [K.dmg(1)])])
-	e.mana = 3
-	e.play_card(0)
+	var e: CombatEngine = K.engine([K.enemy(100, [slam])], [K.card(2, [K.dmg(1)])])
+	e.mana = 2
 	e.play_card(0)
 	e.end_turn()
-	assert_eq(e.sequence.entries.size(), 3)
-	e.hand = [K.card(1, [K.dmg(1)])]
-	e.mana = 1
+	assert_eq(e.sequence.entries.size(), 2)
+	e.hand = [K.card(4, [K.dmg(1)])]
+	e.mana = 4
 	e.play_card(0)
-	assert_eq(e.sequence.entries.size(), 1, "1, 2, 1: break clears the enemy entry too")
+	assert_eq(e.sequence.entries.size(), 1, "2 then 4 in another colour: break clears the enemy entry too")
 	assert_eq(e.witch.health, 36, "and it is not replayed")
 
 
@@ -222,10 +223,10 @@ func test_ascending_descending_same_cost_and_same_colour_all_extend() -> void:
 	var D := CardData.Kind.DEFENSE
 	var U := CardData.Kind.UTILITY
 	var cases: Dictionary = {
-		"ascending": [_c(0, A), _c(2, D), _c(5, U)],
-		"descending": [_c(4, A), _c(3, D), _c(0, U)],
+		"ascending": [_c(0, A), _c(1, D), _c(2, U)],
+		"descending": [_c(4, A), _c(3, D), _c(2, U)],
 		"same cost": [_c(2, A), _c(2, D), _c(2, U), _c(2, A)],
-		"same colour": [_c(3, D), _c(1, D), _c(1, D), _c(4, D), _c(0, D)],
+		"same colour, any cost": [_c(5, D), _c(0, D), _c(3, D)],
 	}
 	for label: String in cases:
 		var cards: Array[CardData] = []
@@ -235,33 +236,47 @@ func test_ascending_descending_same_cost_and_same_colour_all_extend() -> void:
 		assert_eq(K.count_events(e, CombatEvent.Type.SEQUENCE_BROKEN), 0, label)
 
 
-func test_active_combinations_narrow_as_the_sequence_grows() -> void:
+func test_combinations_mix_freely_along_a_sequence() -> void:
+	var A := CardData.Kind.ATTACK
+	var D := CardData.Kind.DEFENSE
+	var U := CardData.Kind.UTILITY
+	# up, same cost, down, colour jump up, down, same cost, colour jump down
+	var cards: Array[CardData] = [_c(1, A), _c(2, D), _c(2, U), _c(1, A), _c(5, A), _c(4, D), _c(4, U), _c(0, U)]
+	var e: CombatEngine = _play_all(cards)
+	assert_eq(K.count_events(e, CombatEvent.Type.SEQUENCE_BROKEN), 0)
+	assert_eq(e.sequence.entries.size(), cards.size())
+
+
+func test_only_the_previous_player_card_matters() -> void:
 	var C := SequenceTracker.Combination
-	var e: CombatEngine = K.engine([_idle()], [])
-	e.mana = 99
-	assert_eq(e.sequence.active_combinations(), SequenceTracker.ALL_COMBINATIONS, "empty: everything open")
-	e.hand = [_c(2, CardData.Kind.ATTACK), _c(2, CardData.Kind.ATTACK), _c(3, CardData.Kind.ATTACK), _c(1, CardData.Kind.DEFENSE)]
-	e.play_card(0)
-	assert_eq(e.sequence.active_combinations(), SequenceTracker.ALL_COMBINATIONS, "one card: everything open")
-	e.play_card(0)
-	assert_eq(e.sequence.active_combinations(), [C.SAME_COST, C.SAME_KIND] as Array[SequenceTracker.Combination])
-	assert_eq(e.preview_combinations(e.hand[0]), [C.SAME_KIND] as Array[SequenceTracker.Combination], "2, 2, 3 attack: colour only")
-	e.play_card(0)
-	assert_eq(e.sequence.active_combinations(), [C.SAME_KIND] as Array[SequenceTracker.Combination])
-	assert_eq(e.preview_play(e.hand[0]), CombatEngine.PlayPreview.BREAK, "a 1 defense fits nothing any more")
+	var e: CombatEngine = _play_all([_c(1, CardData.Kind.ATTACK), _c(2, CardData.Kind.DEFENSE)])
+	assert_eq(e.preview_combinations(_c(3, CardData.Kind.DEFENSE)), [C.ASCENDING, C.SAME_KIND] as Array[SequenceTracker.Combination])
+	assert_eq(e.preview_combinations(_c(1, CardData.Kind.UTILITY)), [C.DESCENDING] as Array[SequenceTracker.Combination])
+	assert_eq(e.preview_combinations(_c(2, CardData.Kind.UTILITY)), [C.SAME_COST] as Array[SequenceTracker.Combination])
+	assert_eq(e.preview_play(_c(0, CardData.Kind.ATTACK)), CombatEngine.PlayPreview.BREAK, "the first card's colour no longer counts")
 
 
-func test_combinations_are_not_mixed() -> void:
-	# 1, 2, 2 is neither ascending nor same cost (different colours), so the second 2 breaks.
-	var e: CombatEngine = _play_all([_c(1, CardData.Kind.ATTACK), _c(2, CardData.Kind.DEFENSE), _c(2, CardData.Kind.UTILITY)])
-	assert_eq(K.count_events(e, CombatEvent.Type.SEQUENCE_BROKEN), 1)
-	assert_eq(e.sequence.entries.size(), 1)
+func test_linking_costs_stay_inside_the_card_range() -> void:
+	var e: CombatEngine = _play_all([_c(0, CardData.Kind.ATTACK)])
+	var last: SequenceEntry = SequenceTracker.last_player_in(e.sequence.entries)
+	assert_eq(e.sequence.linking_costs(last), [0, 1] as Array[int])
+	e = _play_all([_c(5, CardData.Kind.ATTACK)])
+	last = SequenceTracker.last_player_in(e.sequence.entries)
+	assert_eq(e.sequence.linking_costs(last), [4, 5] as Array[int])
+
+
+func test_cost_step_setting_widens_ascending_and_descending() -> void:
+	var s := CombatSettings.new()
+	s.max_cost_step = 2
+	var e: CombatEngine = _play_all([_c(1, CardData.Kind.ATTACK), _c(3, CardData.Kind.DEFENSE), _c(1, CardData.Kind.UTILITY)], s)
+	assert_eq(K.count_events(e, CombatEvent.Type.SEQUENCE_BROKEN), 0)
+	assert_eq(e.preview_play(_c(4, CardData.Kind.ATTACK)), CombatEngine.PlayPreview.BREAK, "a jump of 3 is still too far")
 
 
 func test_descending_replays_whole_sequence() -> void:
 	var e: CombatEngine = K.engine([_idle()], [])
-	e.hand = [K.card(3, [K.dmg(5)]), K.card(1, [K.dmg(3)]), K.card(0, [K.dmg(2)])]
-	e.mana = 4
+	e.hand = [K.card(3, [K.dmg(5)]), K.card(2, [K.dmg(3)]), K.card(1, [K.dmg(2)])]
+	e.mana = 6
 	e.play_card(0)
 	e.play_card(0)
 	e.play_card(0)
@@ -275,12 +290,12 @@ func test_enemy_entries_are_ignored_by_combinations() -> void:
 	e.play_card(0)
 	e.end_turn()
 	assert_true(e.sequence.entries[1].is_enemy())
-	e.hand = [_c(2, CardData.Kind.DEFENSE), _c(1, CardData.Kind.DEFENSE)]
+	e.hand = [_c(3, CardData.Kind.DEFENSE), _c(0, CardData.Kind.ATTACK)]
 	e.mana = 9
-	assert_eq(e.preview_play(e.hand[0]), CombatEngine.PlayPreview.EXTEND, "2, enemy, 2: same cost")
+	assert_eq(e.preview_play(e.hand[0]), CombatEngine.PlayPreview.EXTEND, "2, enemy, 3: ascending")
 	e.play_card(0)
 	assert_eq(e.sequence.entries.size(), 3)
-	assert_eq(e.preview_play(e.hand[0]), CombatEngine.PlayPreview.BREAK, "2, 2, 1 of mixed colours")
+	assert_eq(e.preview_play(e.hand[0]), CombatEngine.PlayPreview.BREAK, "3 then 0 in another colour")
 
 
 func test_only_enemy_entries_accept_any_card() -> void:
@@ -300,12 +315,20 @@ func test_settings_switch_combinations_off() -> void:
 	s.allow_descending = false
 	s.allow_same_cost = false
 	s.allow_same_kind = false
-	var e: CombatEngine = _play_all([_c(3, CardData.Kind.ATTACK), _c(1, CardData.Kind.ATTACK)], s)
-	assert_eq(K.count_events(e, CombatEvent.Type.SEQUENCE_BROKEN), 1, "only ascending: 3 then 1 breaks")
+	var e: CombatEngine = _play_all([_c(3, CardData.Kind.ATTACK), _c(2, CardData.Kind.ATTACK)], s)
+	assert_eq(K.count_events(e, CombatEvent.Type.SEQUENCE_BROKEN), 1, "only ascending: 3 then 2 breaks")
 	s = CombatSettings.new()
 	s.allow_ascending = false
 	e = _play_all([_c(1, CardData.Kind.ATTACK), _c(2, CardData.Kind.DEFENSE)], s)
 	assert_eq(K.count_events(e, CombatEvent.Type.SEQUENCE_BROKEN), 1, "ascending off: 1 then 2 breaks")
+	s = CombatSettings.new()
+	s.allow_same_cost = false
+	e = _play_all([_c(2, CardData.Kind.ATTACK), _c(2, CardData.Kind.DEFENSE)], s)
+	assert_eq(K.count_events(e, CombatEvent.Type.SEQUENCE_BROKEN), 1, "same cost off")
+	s = CombatSettings.new()
+	s.allow_same_kind = false
+	e = _play_all([_c(0, CardData.Kind.ATTACK), _c(4, CardData.Kind.ATTACK)], s)
+	assert_eq(K.count_events(e, CombatEvent.Type.SEQUENCE_BROKEN), 1, "same colour off")
 	var none := CombatSettings.new()
 	none.allow_ascending = false
 	none.allow_descending = false
@@ -320,8 +343,10 @@ func test_settings_switch_combinations_off() -> void:
 func test_clone_keeps_allowed_combinations() -> void:
 	var s := CombatSettings.new()
 	s.allow_same_kind = false
+	s.max_cost_step = 3
 	var e: CombatEngine = K.engine([_idle()], [], [], [], s)
 	var copy: CombatEngine = e.clone()
 	assert_eq(copy.sequence.allowed, e.sequence.allowed)
 	assert_false(copy.sequence.allowed.has(SequenceTracker.Combination.SAME_KIND))
+	assert_eq(copy.sequence.cost_step, 3)
 #endregion
