@@ -1,0 +1,47 @@
+class_name SequenceEntry
+extends RefCounted
+## One card in the sequence: a player card (with the cost it was played at) or an enemy action.
+
+var card: CardData
+var action: EnemyActionData
+## Who resolves it: the witch for player entries, the acting enemy for enemy entries.
+var owner: Combatant
+## Mana cost (player entries only; enemy entries have none and do not affect the order).
+var cost: int = 0
+## How many times this entry has resolved so far (0 = its next resolution is the first one).
+var times_resolved: int = 0
+
+
+static func of_card(played: CardData, witch: Combatant) -> SequenceEntry:
+	var e := SequenceEntry.new()
+	e.card = played
+	e.owner = witch
+	e.cost = played.cost
+	return e
+
+
+static func of_action(act: EnemyActionData, enemy: Combatant) -> SequenceEntry:
+	var e := SequenceEntry.new()
+	e.action = act
+	e.owner = enemy
+	return e
+
+
+func is_enemy() -> bool:
+	return action != null
+
+
+func display_name() -> String:
+	return action.display_name if is_enemy() else card.display_name
+
+
+func effects() -> Array[CardEffect]:
+	return action.effects if is_enemy() else card.effects
+
+
+func default_rule() -> Targeting.Rule:
+	return action.target_rule if is_enemy() else card.target_rule
+
+
+func rules_text() -> String:
+	return action.get_rules_text() if is_enemy() else card.get_rules_text()

@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="EncounterData" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://core/data_types/encounter_data.gd" id="1"]
+[ext_resource type="Script" path="res://core/data_types/enemy_data.gd" id="2"]
+[ext_resource type="Resource" path="res://data/enemies/husk_guardian.tres" id="3"]
+[ext_resource type="Resource" path="res://data/enemies/thorn_imp.tres" id="4"]
+[ext_resource type="Resource" path="res://data/enemies/murmur_moth.tres" id="5"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Abyss Trio"
+enemies = Array[ExtResource("2")]([ExtResource("3"), ExtResource("4"), ExtResource("5")])

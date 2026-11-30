@@ -1,0 +1,488 @@
+class_name CombatEngine
+extends RefCounted
+## The combat rules (SDD 7, 11.1): node-free, instant, deterministic for a seed. Scenes drive it with
+## [method play_card], [method sacrifice_card] and [method end_turn] and play back the recorded events.
+## See features/combat/README.md for the full API.
+
+enum Outcome { ONGOING, WON, LOST }
+enum Phase { PLAYER_TURN, ENEMY_TURN, OVER }
+enum PlayPreview { EXTEND, BREAK, UNAFFORDABLE }
+
+var settings: CombatSettings
+var rng := RandomNumberGenerator.new()
+var encounter: EncounterData
+
+var witch: Combatant
+## Living enemies, front to back. Dead enemies leave the list so the others shift forward.
+var enemies: Array[Combatant] = []
+## Enemies that died, in order of death (kept so the view can finish their animation).
+var fallen: Array[Combatant] = []
+var sequence: SequenceTracker
+var queue := ActionQueue.new()
+
+var draw_pile: Array[CardData] = []
+var hand: Array[CardData] = []
+var discard_pile: Array[CardData] = []
+var mana: int = 0
+## Player turns started so far (1 during the first player turn).
+var turn: int = 0
+var outcome: Outcome = Outcome.ONGOING
+var phase: Phase = Phase.PLAYER_TURN
+## Effect draws used since the last player turn started; draws caused by enemy-turn replays
+## (Timing.ALL_ADDS_REPLAY) also count against that same budget (see CombatSettings.max_effect_draws_per_turn).
+var effect_draws_this_turn: int = 0
+
+## Full event log since the fight started.
+var event_log: Array[CombatEvent] = []
+var _read_cursor: int = 0
+
+
+## Builds an engine from a request and starts the fight. Settings default to `data/combat/combat_settings.tres`.
+static func from_request(request: CombatRequest, combat_settings: CombatSettings = null) -> CombatEngine:
+	var engine := CombatEngine.new()
+	engine.setup(request.encounter, request.deck, request.health, request.max_health, request.rng_seed, combat_settings)
+	engine.start()
+	return engine
+
+
+## Prepares state without starting (no events yet). Call [method start] next.
+func setup(enc: EncounterData, deck: Array[CardData], health: int, max_health: int, rng_seed: int = -1, combat_settings: CombatSettings = null) -> void:
+	settings = combat_settings if combat_settings != null else load_default_settings()
+	if rng_seed >= 0:
+		rng.seed = rng_seed
+	else:
+		rng.randomize()
+	encounter = enc
+	witch = Combatant.make_witch(health, max_health)
+	sequence = SequenceTracker.new(settings.timing)
+	if enc != null:
+		for data: EnemyData in enc.enemies:
+			enemies.append(Combatant.make_enemy(data))
+	draw_pile = deck.duplicate()
+	_shuffle(draw_pile)
+
+
+static func load_default_settings() -> CombatSettings:
+	var path := "res://data/combat/combat_settings.tres"
+	if ResourceLoader.exists(path):
+		return load(path) as CombatSettings
+	return CombatSettings.new()
+
+
+## Starts the fight: encounter start effects, intents, then the first player turn.
+func start() -> void:
+	record(CombatEvent.make(CombatEvent.Type.FIGHT_STARTED))
+	if enemies.is_empty():
+		_end_fight(Outcome.WON)
+		return
+	var start_ctx := EffectContext.new(self, enemies[0], Targeting.Rule.OPPONENT_FRONT)
+	for effect: CardEffect in encounter.start_effects:
+		if outcome == Outcome.ONGOING and effect != null:
+			effect.apply(start_ctx)
+	for enemy: Combatant in enemies:
+		_record_intent(enemy)
+	if outcome == Outcome.ONGOING:
+		_start_player_turn()
+
+
+#region Player actions
+## Plays the hand card at [param hand_index]. The card moves to the discard pile and its effect enters the
+## sequence (extending it when it costs strictly more than the last player entry, otherwise breaking it and
+## starting a new one). Then the WHOLE sequence replays in order; the new entry resolves once, as part of
+## that replay (not twice). Returns false when the play is illegal.
+func play_card(hand_index: int) -> bool:
+	if not can_play(hand_index):
+		return false
+	var card: CardData = hand[hand_index]
+	hand.remove_at(hand_index)
+	discard_pile.append(card)
+	mana -= card.cost
+	var played := CombatEvent.make(CombatEvent.Type.CARD_PLAYED)
+	played.source = witch
+	played.card = card
+	played.hand_index = hand_index
+	played.amount = card.cost
+	record(played)
+	_record_mana()
+	if not sequence.would_extend(card.cost):
+		var removed: Array[SequenceEntry] = sequence.break_sequence()
+		var broke := CombatEvent.make(CombatEvent.Type.SEQUENCE_BROKEN)
+		broke.card = card
+		broke.entries_removed = removed
+		broke.text = "%s (cost %d) does not exceed the last cost" % [card.display_name, card.cost]
+		record(broke)
+	var entry: SequenceEntry = SequenceEntry.of_card(card, witch)
+	_add_entry(entry)
+	_replay_all()
+	return true
+
+
+## Sacrifices the hand card: it goes to the discard pile and its sacrifice value becomes mana.
+## Sacrificed cards do not enter the sequence.
+func sacrifice_card(hand_index: int) -> bool:
+	if not can_sacrifice(hand_index):
+		return false
+	var card: CardData = hand[hand_index]
+	hand.remove_at(hand_index)
+	discard_pile.append(card)
+	mana += card.sacrifice_value
+	var event := CombatEvent.make(CombatEvent.Type.CARD_SACRIFICED)
+	event.source = witch
+	event.card = card
+	event.hand_index = hand_index
+	event.amount = card.sacrifice_value
+	record(event)
+	_record_mana()
+	return true
+
+
+## Ends the player turn: unused mana is lost, every living enemy acts front to back, then the next player
+## turn starts (unless the fight ended).
+func end_turn() -> void:
+	if not _is_player_turn():
+		return
+	if mana > 0:
+		var lost := CombatEvent.make(CombatEvent.Type.MANA_LOST)
+		lost.amount = mana
+		record(lost)
+		mana = 0
+		_record_mana()
+	phase = Phase.ENEMY_TURN
+	record(CombatEvent.make(CombatEvent.Type.ENEMY_TURN_STARTED))
+	for enemy: Combatant in enemies.duplicate():
+		if outcome != Outcome.ONGOING:
+			break
+		if enemy.is_alive():
+			_enemy_act(enemy)
+	if outcome == Outcome.ONGOING:
+		_start_player_turn()
+#endregion
+
+
+#region Queries
+func is_over() -> bool:
+	return outcome != Outcome.ONGOING
+
+
+func can_play(hand_index: int) -> bool:
+	return _is_player_turn() and hand_index >= 0 and hand_index < hand.size() and hand[hand_index].cost <= mana
+
+
+func can_sacrifice(hand_index: int) -> bool:
+	return _is_player_turn() and hand_index >= 0 and hand_index < hand.size()
+
+
+## What playing [param card] would do right now.
+func preview_play(card: CardData) -> PlayPreview:
+	if card.cost > mana:
+		return PlayPreview.UNAFFORDABLE
+	return PlayPreview.EXTEND if sequence.would_extend(card.cost) else PlayPreview.BREAK
+
+
+## All legal player actions. END_TURN is always included while the fight is ongoing (no soft lock).
+func legal_actions() -> Array[CombatAction]:
+	var out: Array[CombatAction] = []
+	if not _is_player_turn():
+		return out
+	for i: int in hand.size():
+		if can_play(i):
+			out.append(CombatAction.make(CombatAction.Type.PLAY, i))
+		out.append(CombatAction.make(CombatAction.Type.SACRIFICE, i))
+	out.append(CombatAction.make(CombatAction.Type.END_TURN))
+	return out
+
+
+## The action [param enemy] will perform on its next turn (its intent).
+func get_intent(enemy: Combatant) -> EnemyActionData:
+	return enemy.next_action()
+
+
+## Damage the enemy's intent would deal to the witch right now (its current statuses included, before block).
+func intent_damage(enemy: Combatant) -> int:
+	var action: EnemyActionData = enemy.next_action()
+	if action == null:
+		return 0
+	var total: int = 0
+	for effect: CardEffect in action.effects:
+		var dmg: DamageEffect = effect as DamageEffect
+		if dmg != null:
+			total += witch.modify_incoming(enemy.modify_outgoing(dmg.amount))
+	return total
+
+
+func all_combatants() -> Array[Combatant]:
+	var out: Array[Combatant] = [witch]
+	out.append_array(enemies)
+	return out
+
+
+func opponents_of(source: Combatant) -> Array[Combatant]:
+	if source.is_witch:
+		return enemies
+	var out: Array[Combatant] = []
+	if witch.is_alive():
+		out.append(witch)
+	return out
+
+
+func allies_of(source: Combatant) -> Array[Combatant]:
+	if source.is_witch:
+		return [witch]
+	return enemies
+
+
+func make_result() -> CombatResult:
+	var result := CombatResult.new()
+	result.won = outcome == Outcome.WON
+	result.health = witch.health
+	result.turns = turn
+	return result
+
+
+## Events recorded since the previous call (for the presentation to play back).
+func take_events() -> Array[CombatEvent]:
+	var fresh: Array[CombatEvent] = event_log.slice(_read_cursor)
+	_read_cursor = event_log.size()
+	return fresh
+#endregion
+
+
+#region Called by effects through EffectContext
+func record(event: CombatEvent) -> void:
+	event_log.append(event)
+
+
+## Removes a dead enemy, deletes its sequence entries and ends the fight when it was the last one.
+## A dead witch ends the fight as LOST at once.
+func handle_death(who: Combatant) -> void:
+	if who.is_witch:
+		_end_fight(Outcome.LOST)
+		return
+	enemies.erase(who)
+	fallen.append(who)
+	var died := CombatEvent.make(CombatEvent.Type.ENEMY_DIED)
+	died.target = who
+	record(died)
+	var removed: Array[SequenceEntry] = sequence.remove_owner(who)
+	for entry: SequenceEntry in removed:
+		var gone := CombatEvent.make(CombatEvent.Type.ENTRY_REMOVED)
+		gone.entry = entry
+		gone.source = who
+		record(gone)
+	if enemies.is_empty():
+		_end_fight(Outcome.WON)
+
+
+## Draws up to [param count] cards, reshuffling the discard pile into the draw pile mid-draw. Draws fewer
+## when both piles are empty. When [param from_effect] is true the per-turn draw cap applies.
+func draw_cards(count: int, from_effect: bool = false) -> void:
+	var drawn: Array[CardData] = []
+	for i: int in count:
+		if from_effect and settings.max_effect_draws_per_turn > 0 and effect_draws_this_turn >= settings.max_effect_draws_per_turn:
+			var capped := CombatEvent.make(CombatEvent.Type.DRAW_CAPPED)
+			capped.text = "Draw limit reached this turn"
+			record(capped)
+			break
+		if draw_pile.is_empty():
+			if discard_pile.is_empty():
+				break
+			if not drawn.is_empty():
+				_record_cards_drawn(drawn)
+				drawn = []
+			draw_pile = discard_pile
+			discard_pile = []
+			_shuffle(draw_pile)
+			record(CombatEvent.make(CombatEvent.Type.PILE_RESHUFFLED))
+		var card: CardData = draw_pile.pop_back()
+		hand.append(card)
+		drawn.append(card)
+		if from_effect:
+			effect_draws_this_turn += 1
+	_record_cards_drawn(drawn)
+#endregion
+
+
+#region Internals
+func _is_player_turn() -> bool:
+	return outcome == Outcome.ONGOING and phase == Phase.PLAYER_TURN
+
+
+func _record_cards_drawn(drawn: Array[CardData]) -> void:
+	if drawn.is_empty():
+		return
+	var event := CombatEvent.make(CombatEvent.Type.CARDS_DRAWN)
+	event.target = witch
+	event.amount = drawn.size()
+	event.cards = drawn.duplicate()
+	record(event)
+
+
+func _record_mana() -> void:
+	var event := CombatEvent.make(CombatEvent.Type.MANA_CHANGED)
+	event.amount = mana
+	record(event)
+
+
+func _record_intent(enemy: Combatant) -> void:
+	var event := CombatEvent.make(CombatEvent.Type.INTENT_CHANGED)
+	event.target = enemy
+	event.action = enemy.next_action()
+	record(event)
+
+
+func _shuffle(cards: Array[CardData]) -> void:
+	for i: int in range(cards.size() - 1, 0, -1):
+		var j: int = rng.randi_range(0, i)
+		var tmp: CardData = cards[i]
+		cards[i] = cards[j]
+		cards[j] = tmp
+
+
+func _end_fight(result: Outcome) -> void:
+	if outcome != Outcome.ONGOING:
+		return
+	outcome = result
+	phase = Phase.OVER
+	queue.clear()
+	var event := CombatEvent.make(CombatEvent.Type.FIGHT_ENDED)
+	event.text = "won" if result == Outcome.WON else "lost"
+	record(event)
+
+
+func _start_player_turn() -> void:
+	phase = Phase.PLAYER_TURN
+	turn += 1
+	mana = 0
+	effect_draws_this_turn = 0
+	var started := CombatEvent.make(CombatEvent.Type.PLAYER_TURN_STARTED)
+	started.amount = turn
+	record(started)
+	_clear_block(witch)
+	_tick_statuses(witch)
+	draw_cards(maxi(0, settings.hand_size - hand.size()))
+
+
+func _clear_block(who: Combatant) -> void:
+	if who.block <= 0:
+		return
+	var event := CombatEvent.make(CombatEvent.Type.BLOCK_CLEARED)
+	event.target = who
+	event.amount = who.block
+	record(event)
+	who.block = 0
+
+
+## Counts every status down by one; statuses reaching 0 wear off.
+func _tick_statuses(who: Combatant) -> void:
+	var kept: Array[StatusEffect] = []
+	for status: StatusEffect in who.statuses:
+		status.duration -= 1
+		var event: CombatEvent
+		if status.duration <= 0:
+			event = CombatEvent.make(CombatEvent.Type.STATUS_EXPIRED)
+		else:
+			event = CombatEvent.make(CombatEvent.Type.STATUS_TICKED)
+			kept.append(status)
+		event.target = who
+		event.status = status
+		event.amount = maxi(0, status.duration)
+		record(event)
+	who.statuses = kept
+
+
+func _add_entry(entry: SequenceEntry) -> void:
+	var index: int = sequence.add(entry)
+	var event := CombatEvent.make(CombatEvent.Type.ENTRY_ADDED)
+	event.source = entry.owner
+	event.entry = entry
+	event.entry_index = index
+	record(event)
+
+
+func _enemy_act(enemy: Combatant) -> void:
+	_clear_block(enemy)
+	_tick_statuses(enemy)
+	var action: EnemyActionData = enemy.next_action()
+	if action != null:
+		var entry: SequenceEntry = SequenceEntry.of_action(action, enemy)
+		_add_entry(entry)
+		if sequence.replays_on_add(entry):
+			_replay_all()
+		else:
+			queue.push_entry(entry)
+			_run_queue()
+	enemy.advance_action()
+	_record_intent(enemy)
+
+
+func _replay_all() -> void:
+	for entry: SequenceEntry in sequence.entries:
+		queue.push_entry(entry)
+	_run_queue()
+
+
+## Processes the queue one effect at a time. An entry whose enemy died is skipped; the fight ending clears the rest.
+func _run_queue() -> void:
+	var activated: SequenceEntry = null
+	var ctx: EffectContext = null
+	while not queue.is_empty() and outcome == Outcome.ONGOING:
+		var item: ActionQueue.Item = queue.pop()
+		var entry: SequenceEntry = item.entry
+		if entry.is_enemy() and not entry.owner.is_alive():
+			continue
+		if entry != activated:
+			activated = entry
+			var event := CombatEvent.make(CombatEvent.Type.ACTIVATION)
+			event.source = entry.owner
+			event.entry = entry
+			event.entry_index = sequence.index_of(entry)
+			event.replay = entry.times_resolved > 0
+			record(event)
+			ctx = EffectContext.new(self, entry.owner, entry.default_rule(), entry, entry.times_resolved > 0)
+			entry.times_resolved += 1
+		if item.effect != null:
+			item.effect.apply(ctx)
+	queue.clear()
+
+
+## Deep copy for look-ahead (bots, previews). Resources are shared (read-only), runtime state is copied.
+## With [param shuffle_draw_pile] the draw pile order is re-randomised so the copy cannot peek at the future.
+func clone(shuffle_draw_pile: bool = false) -> CombatEngine:
+	var copy := CombatEngine.new()
+	copy.settings = settings
+	copy.encounter = encounter
+	copy.rng.seed = rng.seed
+	copy.rng.state = rng.state
+	var map: Dictionary[Combatant, Combatant] = {}
+	copy.witch = witch.clone()
+	map[witch] = copy.witch
+	for enemy: Combatant in enemies:
+		var e: Combatant = enemy.clone()
+		map[enemy] = e
+		copy.enemies.append(e)
+	for enemy: Combatant in fallen:
+		var f: Combatant = enemy.clone()
+		map[enemy] = f
+		copy.fallen.append(f)
+	copy.sequence = SequenceTracker.new(sequence.timing)
+	for entry: SequenceEntry in sequence.entries:
+		var e2 := SequenceEntry.new()
+		e2.card = entry.card
+		e2.action = entry.action
+		e2.cost = entry.cost
+		e2.times_resolved = entry.times_resolved
+		e2.owner = map[entry.owner]
+		copy.sequence.entries.append(e2)
+	copy.draw_pile = draw_pile.duplicate()
+	copy.hand = hand.duplicate()
+	copy.discard_pile = discard_pile.duplicate()
+	copy.mana = mana
+	copy.turn = turn
+	copy.outcome = outcome
+	copy.phase = phase
+	copy.effect_draws_this_turn = effect_draws_this_turn
+	if shuffle_draw_pile:
+		copy.rng.randomize()
+		copy._shuffle(copy.draw_pile)
+	return copy
+#endregion

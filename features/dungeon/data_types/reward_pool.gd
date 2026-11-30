@@ -1,0 +1,15 @@
+class_name RewardPool
+extends Resource
+## The cards that can be offered after a won combat (SDD 7.11) and how an offer
+## is put together. Edit `data/dungeon/reward_pool.tres`.
+
+## Every card that may be offered. Rarity is read from each card.
+@export var cards: Array[CardData] = []
+## How many cards an offer shows.
+@export_range(1, 6) var offer_size: int = 3
+## Chance that an offer contains one rare card (about one offer in three).
+@export_range(0.0, 1.0, 0.01) var rare_offer_chance: float = 1.0 / 3.0
+## Relative chance of a common card being picked for a free slot.
+@export_range(0.0, 10.0, 0.05) var common_weight: float = 1.0
+## Relative chance of a medium card being picked for a free slot.
+@export_range(0.0, 10.0, 0.05) var medium_weight: float = 0.6

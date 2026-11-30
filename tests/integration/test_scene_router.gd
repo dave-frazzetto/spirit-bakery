@@ -5,10 +5,10 @@ extends RoutedTest
 func test_payload_is_delivered_before_ready() -> void:
 	var request := CombatRequest.new()
 	request.health = 17
-	var combat: Node = await route(&"combat", {SceneRouter.KEY_COMBAT_REQUEST: request})
+	request.max_health = 40
+	var combat: CombatScene = await route(&"combat", {SceneRouter.KEY_COMBAT_REQUEST: request}) as CombatScene
 	assert_eq(SceneRouter.current_payload.get(SceneRouter.KEY_COMBAT_REQUEST), request)
-	var info: Label = combat.get_node("%Info") as Label
-	assert_string_contains(info.text, "health 17", "_ready already saw the payload")
+	assert_eq(combat.get_engine().witch.health, 17, "_ready already saw the payload")
 
 
 func test_return_to_caller_merges_result_into_return_payload() -> void:
@@ -49,5 +49,6 @@ func test_placeholder_full_loop() -> void:
 	assert_true(GameState.get_flag(&"intro_seen"))
 	press(bakery, "DoorButton")
 	var map: Node = await wait_for_scene(&"dungeon_map")
-	press(map, "LeaveButton")
+	press(map, "AbandonButton")
+	press(map, "AbandonButton")
 	assert_not_null(await wait_for_scene(&"bakery"))

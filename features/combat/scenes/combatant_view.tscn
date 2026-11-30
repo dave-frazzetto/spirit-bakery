@@ -1,0 +1,133 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://features/combat/scenes/combatant_view.gd" id="1"]
+[ext_resource type="Script" path="res://core/ui/art_view.gd" id="2"]
+
+[node name="CombatantView" type="Control"]
+custom_minimum_size = Vector2(230, 420)
+layout_mode = 3
+anchors_preset = 0
+offset_right = 230.0
+offset_bottom = 420.0
+mouse_filter = 2
+script = ExtResource("1")
+
+[node name="VBox" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="IntentBox" type="PanelContainer" parent="VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 74)
+layout_mode = 2
+mouse_filter = 0
+
+[node name="HBox" type="HBoxContainer" parent="VBox/IntentBox"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="IntentArt" type="Control" parent="VBox/IntentBox/HBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(54, 54)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("2")
+font_size = 14
+
+[node name="IntentLabel" type="Label" parent="VBox/IntentBox/HBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_font_sizes/font_size = 15
+text = "Action"
+autowrap_mode = 3
+
+[node name="BodyHolder" type="Control" parent="VBox"]
+custom_minimum_size = Vector2(0, 190)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Body" type="Control" parent="VBox/BodyHolder"]
+unique_name_in_owner = true
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("2")
+font_size = 26
+
+[node name="NameLabel" type="Label" parent="VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_font_sizes/font_size = 20
+text = "Name"
+horizontal_alignment = 1
+
+[node name="HealthBar" type="ProgressBar" parent="VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 26)
+layout_mode = 2
+mouse_filter = 2
+value = 50.0
+show_percentage = false
+
+[node name="HealthLabel" type="Label" parent="VBox/HealthBar"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_font_sizes/font_size = 16
+text = "10 / 10"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="BlockLabel" type="Label" parent="VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.5, 0.75, 1, 1)
+theme_override_font_sizes/font_size = 20
+text = "Block 0"
+horizontal_alignment = 1
+
+[node name="SugarLabel" type="Label" parent="VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Sugar: gained by some cards, spent by others for extra effect. Resets every fight."
+mouse_filter = 0
+theme_override_colors/font_color = Color(1, 0.7, 0.85, 1)
+theme_override_font_sizes/font_size = 22
+text = "Sugar 0"
+horizontal_alignment = 1
+
+[node name="StatusLabel" type="Label" parent="VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 0
+theme_override_colors/font_color = Color(1, 0.85, 0.4, 1)
+theme_override_font_sizes/font_size = 18
+horizontal_alignment = 1
+
+[node name="PopupLayer" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 80.0
+offset_bottom = 200.0
+grow_horizontal = 2
+mouse_filter = 2
