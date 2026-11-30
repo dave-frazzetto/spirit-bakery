@@ -142,6 +142,8 @@ func choose_node(id: StringName) -> bool:
 		request.deck = run.deck.duplicate()
 		request.health = run.health
 		request.max_health = run.max_health
+		# Seeded from the run, so a seeded run replays the same fights.
+		request.rng_seed = run.rng.randi()
 		SceneRouter.goto(&"combat", {
 			SceneRouter.KEY_COMBAT_REQUEST: request,
 			SceneRouter.KEY_RETURN_SCENE: &"dungeon_map",
