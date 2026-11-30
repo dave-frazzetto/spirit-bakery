@@ -13,14 +13,10 @@ var max_nodes: int = 700
 ## Weights of the end-of-turn evaluation (after the enemies acted). Sim-only tuning, not game data.
 var w_witch_health: float = 1.0
 var w_enemy_health: float = 1.0
-## Bonus per dead enemy, scaled by its max health (a dead enemy also stops replaying its entry).
+## Bonus per dead enemy, scaled by its max health (a dead enemy never acts again).
 var w_kill: float = 6.0
 ## Weight of the damage the enemies' next intents would deal (before the witch can block it).
 var w_next_threat: float = 0.4
-## Weight of enemy entries left in the sequence: each would act again on the next extension.
-var w_enemy_entry: float = 0.35
-## Weight of the damage/block the player's own entries left in the sequence would add per replay.
-var w_player_entry: float = 0.15
 
 ## Below this health every missing point counts [member w_low_health] extra: a careful player trades damage
 ## for safety when the witch is low (matters across a dungeon run where health carries over).
@@ -36,6 +32,8 @@ var _nodes: int = 0
 var _seen: Dictionary[String, bool] = {}
 var _best_score: float = -INF
 var _best_path: Array[Dictionary] = []
+## The player turn being planned; a state past it (the turn ended by itself) is a leaf.
+var _root_turn: int = 0
 
 
 func _init() -> void:
@@ -53,6 +51,7 @@ func plan(engine: CombatEngine, rng: RandomNumberGenerator) -> Array[Dictionary]
 	_seen.clear()
 	_best_score = -INF
 	_best_path = []
+	_root_turn = root.turn
 	_search(root, [])
 	return _best_path
 
@@ -69,7 +68,7 @@ func _search(state: CombatEngine, path: Array[Dictionary]) -> void:
 	if score > _best_score:
 		_best_score = score
 		_best_path = path.duplicate()
-	if state.is_over():
+	if not CombatBot.same_turn(state, _root_turn):
 		return
 	var tried: Dictionary[CardData, bool] = {}
 	# Plays first (cheap cards first; the engine accepts any combination), then sacrifices.
@@ -117,7 +116,7 @@ func _key(s: CombatEngine) -> String:
 ## Score of the state after the player ends the turn here and the enemies act.
 func _evaluate(state: CombatEngine) -> float:
 	var sim: CombatEngine = state.clone()
-	if not sim.is_over():
+	if CombatBot.same_turn(sim, _root_turn):
 		sim.end_turn()
 	if sim.outcome == CombatEngine.Outcome.WON:
 		return 100000.0 + sim.witch.health * 10.0 - sim.turn
@@ -134,30 +133,5 @@ func _evaluate(state: CombatEngine) -> float:
 	score -= w_lethal_threat * maxi(0, threat - sim.witch.health + 1)
 	for foe: Combatant in sim.fallen:
 		score += w_kill + 0.5 * foe.max_health
-	for entry: SequenceEntry in sim.sequence.entries:
-		var value: float = _entry_value(entry, sim)
-		if entry.is_enemy():
-			score -= w_enemy_entry * value
-		else:
-			score += w_player_entry * value
 	return score
 
-
-## Rough size of one resolution of an entry: damage + block + heal amounts of its effects.
-func _entry_value(entry: SequenceEntry, sim: CombatEngine) -> float:
-	var total: float = 0.0
-	for effect: CardEffect in entry.effects():
-		var dmg: DamageEffect = effect as DamageEffect
-		if dmg != null:
-			total += dmg.amount
-			continue
-		var block: BlockEffect = effect as BlockEffect
-		if block != null:
-			total += block.amount
-			continue
-		var heal: HealEffect = effect as HealEffect
-		if heal != null:
-			total += heal.amount
-		if effect is ApplyStatusEffect:
-			total += 2.0
-	return total

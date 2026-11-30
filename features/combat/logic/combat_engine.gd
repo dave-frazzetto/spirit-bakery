@@ -28,9 +28,11 @@ var mana: int = 0
 var turn: int = 0
 var outcome: Outcome = Outcome.ONGOING
 var phase: Phase = Phase.PLAYER_TURN
-## Effect draws used since the last player turn started; draws caused by enemy-turn replays
-## (Timing.ALL_ADDS_REPLAY) also count against that same budget (see CombatSettings.max_effect_draws_per_turn).
+## Effect draws used since the last player turn started (see CombatSettings.max_effect_draws_per_turn).
 var effect_draws_this_turn: int = 0
+## Player turns in a row that ended by themselves at their start, with no play or sacrifice since (loop
+## guard: only one such turn is skipped in a row, so a hand that can never play cannot spin the fight).
+var idle_auto_ends: int = 0
 
 ## Full event log since the fight started.
 var event_log: Array[CombatEvent] = []
@@ -114,6 +116,8 @@ func play_card(hand_index: int) -> bool:
 	var entry: SequenceEntry = SequenceEntry.of_card(card, witch)
 	_add_entry(entry)
 	_replay_all()
+	idle_auto_ends = 0
+	_auto_end_if_stuck(false)
 	return true
 
 
@@ -133,11 +137,14 @@ func sacrifice_card(hand_index: int) -> bool:
 	event.amount = card.sacrifice_value
 	record(event)
 	_record_mana()
+	idle_auto_ends = 0
+	_auto_end_if_stuck(false)
 	return true
 
 
-## Ends the player turn: unused mana is lost, every living enemy acts front to back, then the next player
-## turn starts (unless the fight ended).
+## Ends the player turn: unused mana is lost, the sequence clears, every living enemy acts front to back
+## (its action resolves once, outside the sequence), then the next player turn starts (unless the fight ended).
+## Also called by the engine itself when [member CombatSettings.auto_end_turn] finds no playable card.
 func end_turn() -> void:
 	if not _is_player_turn():
 		return
@@ -147,6 +154,11 @@ func end_turn() -> void:
 		record(lost)
 		mana = 0
 		_record_mana()
+	if not sequence.entries.is_empty():
+		var cleared := CombatEvent.make(CombatEvent.Type.SEQUENCE_CLEARED)
+		cleared.entries_removed = sequence.break_sequence()
+		cleared.text = "Turn over: the sequence clears"
+		record(cleared)
 	phase = Phase.ENEMY_TURN
 	record(CombatEvent.make(CombatEvent.Type.ENEMY_TURN_STARTED))
 	for enemy: Combatant in enemies.duplicate():
@@ -183,6 +195,18 @@ func preview_play(card: CardData) -> PlayPreview:
 ## or when there is no player entry yet).
 func preview_combinations(card: CardData) -> Array[SequenceTracker.Combination]:
 	return sequence.combinations_with(card)
+
+
+## Whether some hand card can still be played this turn: its cost is covered by the current mana plus what
+## sacrificing every OTHER hand card would give. When false only pointless sacrifices are left.
+func has_playable_card() -> bool:
+	var sacrificable: int = 0
+	for card: CardData in hand:
+		sacrificable += card.sacrifice_value
+	for card: CardData in hand:
+		if card.cost <= mana + sacrificable - card.sacrifice_value:
+			return true
+	return false
 
 
 ## All legal player actions. END_TURN is always included while the fight is ongoing (no soft lock).
@@ -258,7 +282,7 @@ func record(event: CombatEvent) -> void:
 	event_log.append(event)
 
 
-## Removes a dead enemy, deletes its sequence entries and ends the fight when it was the last one.
+## Removes a dead enemy and ends the fight when it was the last one.
 ## A dead witch ends the fight as LOST at once.
 func handle_death(who: Combatant) -> void:
 	if who.is_witch:
@@ -269,12 +293,6 @@ func handle_death(who: Combatant) -> void:
 	var died := CombatEvent.make(CombatEvent.Type.ENEMY_DIED)
 	died.target = who
 	record(died)
-	var removed: Array[SequenceEntry] = sequence.remove_owner(who)
-	for entry: SequenceEntry in removed:
-		var gone := CombatEvent.make(CombatEvent.Type.ENTRY_REMOVED)
-		gone.entry = entry
-		gone.source = who
-		record(gone)
 	if enemies.is_empty():
 		_end_fight(Outcome.WON)
 
@@ -366,6 +384,23 @@ func _start_player_turn() -> void:
 	_clear_block(witch)
 	_tick_statuses(witch)
 	draw_cards(maxi(0, settings.hand_size - hand.size()))
+	_auto_end_if_stuck(true)
+
+
+## Ends the player turn by itself when [member CombatSettings.auto_end_turn] is on and no hand card can be
+## played (see [method has_playable_card]). At the start of a turn this happens at most once in a row
+## without a player action in between, so a deck that can never play cannot loop the fight on its own.
+func _auto_end_if_stuck(at_turn_start: bool) -> void:
+	if not settings.auto_end_turn or not _is_player_turn() or has_playable_card():
+		return
+	if at_turn_start:
+		if idle_auto_ends > 0:
+			return
+		idle_auto_ends += 1
+	var event := CombatEvent.make(CombatEvent.Type.TURN_AUTO_ENDED)
+	event.text = "No cards left: the turn ends" if hand.is_empty() else "No playable cards: the turn ends"
+	record(event)
+	end_turn()
 
 
 func _clear_block(who: Combatant) -> void:
@@ -410,13 +445,9 @@ func _enemy_act(enemy: Combatant) -> void:
 	_tick_statuses(enemy)
 	var action: EnemyActionData = enemy.next_action()
 	if action != null:
-		var entry: SequenceEntry = SequenceEntry.of_action(action, enemy)
-		_add_entry(entry)
-		if sequence.replays_on_add(entry):
-			_replay_all()
-		else:
-			queue.push_entry(entry)
-			_run_queue()
+		# Enemy actions are not cards in the sequence: they resolve once, here, and are gone.
+		queue.push_entry(SequenceEntry.of_action(action, enemy))
+		_run_queue()
 	enemy.advance_action()
 	_record_intent(enemy)
 
@@ -442,6 +473,7 @@ func _run_queue() -> void:
 			event.source = entry.owner
 			event.entry = entry
 			event.entry_index = sequence.index_of(entry)
+			event.action = entry.action
 			event.replay = entry.times_resolved > 0
 			record(event)
 			ctx = EffectContext.new(self, entry.owner, entry.default_rule(), entry, entry.times_resolved > 0)
@@ -470,7 +502,7 @@ func clone(shuffle_draw_pile: bool = false) -> CombatEngine:
 		var f: Combatant = enemy.clone()
 		map[enemy] = f
 		copy.fallen.append(f)
-	copy.sequence = SequenceTracker.new(sequence.timing, sequence.allowed, sequence.cost_step)
+	copy.sequence = SequenceTracker.new(sequence.allowed, sequence.cost_step)
 	for entry: SequenceEntry in sequence.entries:
 		var e2 := SequenceEntry.new()
 		e2.card = entry.card
@@ -487,6 +519,7 @@ func clone(shuffle_draw_pile: bool = false) -> CombatEngine:
 	copy.outcome = outcome
 	copy.phase = phase
 	copy.effect_draws_this_turn = effect_draws_this_turn
+	copy.idle_auto_ends = idle_auto_ends
 	if shuffle_draw_pile:
 		copy.rng.randomize()
 		copy._shuffle(copy.draw_pile)

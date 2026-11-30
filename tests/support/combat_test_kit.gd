@@ -93,17 +93,27 @@ static func enemy(hp: int, actions: Array[EnemyActionData] = [], title: String =
 
 
 ## Engine with an empty deck at turn 1; [param hand], piles and mana are then set directly.
+## Auto end turn is OFF here (hands are set by hand and emptied on purpose): tests of that rule call
+## [method auto_end] on the engine.
 static func engine(foes: Array[EnemyData], hand: Array[CardData] = [], draw_pile: Array[CardData] = [], discard: Array[CardData] = [], settings: CombatSettings = null, health: int = 40) -> CombatEngine:
 	var enc := EncounterData.new()
 	enc.enemies = foes
 	var empty: Array[CardData] = []
+	var own: CombatSettings = settings.duplicate() if settings != null else CombatSettings.new()
+	own.auto_end_turn = false
 	var e := CombatEngine.new()
-	e.setup(enc, empty, health, 40, 7, settings if settings != null else CombatSettings.new())
+	e.setup(enc, empty, health, 40, 7, own)
 	e.start()
 	e.hand = hand.duplicate()
 	e.draw_pile = draw_pile.duplicate()
 	e.discard_pile = discard.duplicate()
 	e.mana = 0
+	return e
+
+
+## Switches the auto end turn rule back on for [param e] (its settings are its own copy).
+static func auto_end(e: CombatEngine) -> CombatEngine:
+	e.settings.auto_end_turn = true
 	return e
 
 

@@ -72,19 +72,22 @@ func test_lost_fight_through_the_scene() -> void:
 	assert_eq(scene.get_result().turns, 3, "dies in the third enemy turn")
 
 
-func test_long_sequences_with_many_replays_and_enemy_cards() -> void:
+func test_long_sequences_with_many_replays_and_enemy_actions() -> void:
 	var tick: EnemyActionData = K.action([K.dmg(1)], R.OPPONENT_FRONT, "Tick")
 	var tock: EnemyActionData = K.action([K.blk(2, R.SELF)], R.OPPONENT_FRONT, "Tock")
 	var foes: Array[EnemyData] = [K.enemy(999, [tick, tock]), K.enemy(999, [tock, tick]), K.enemy(999, [tick])]
 	var req: CombatRequest = D.request(_ladder_deck(), foes, 9999, 21)
 	var scene: CombatScene = await _start(req)
-	var longest: int = 0
 	for turn: int in 8:
 		D.play_chain_turn(scene)
-		longest = maxi(longest, scene.get_engine().sequence.entries.size())
 		assert_eq(scene.get_sequence_column().get_entry_count(), scene.get_engine().sequence.entries.size(), "column shows every entry")
 		_assert_in_sync(scene, "turn %d" % turn)
-	assert_gt(longest, 6, "a long sequence with enemy entries was built")
+	var longest: int = 0
+	for ev: CombatEvent in scene.get_engine().event_log:
+		if ev.type == CombatEvent.Type.ENTRY_ADDED:
+			assert_false(ev.entry.is_enemy(), "enemy actions never join the sequence")
+			longest = maxi(longest, ev.entry_index + 1)
+	assert_gte(longest, 3, "a sequence of several cards was built within a turn")
 	assert_gt(K.count_events(scene.get_engine(), CombatEvent.Type.ACTIVATION), 40, "many replays resolved")
 	assert_false(scene.get_engine().is_over())
 
@@ -192,7 +195,6 @@ func test_sequence_column_names_combinations_and_break_hint() -> void:
 	var column: SequenceColumn = scene.get_sequence_column()
 	assert_eq(column.get_combination_text(), "Any card starts a sequence")
 	scene.sacrifice_hand_card(engine.hand.find(fuel_a))
-	scene.sacrifice_hand_card(engine.hand.find(fuel_b))
 	scene.play_hand_card(engine.hand.find(one_a))
 	assert_eq(column.get_combination_text(), "Next: cost 1, 2 or Defense")
 	scene.begin_drag(engine.hand.find(two))

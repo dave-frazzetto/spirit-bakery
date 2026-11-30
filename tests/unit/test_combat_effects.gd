@@ -274,22 +274,22 @@ func test_status_counter_ticks_down_and_expires_at_owner_turn_start() -> void:
 	assert_eq(K.count_events(e, CombatEvent.Type.STATUS_EXPIRED), 1)
 
 
-func test_rally_buffs_replays_during_player_turn_then_expires() -> void:
-	var rally: EnemyActionData = K.action([K.status_fx(2, 1, R.ALLY_ALL)], R.ALLY_ALL)
+func test_rally_for_two_turns_buffs_the_next_enemy_attacks_then_expires() -> void:
+	var rally: EnemyActionData = K.action([K.status_fx(2, 2, R.ALLY_ALL)], R.ALLY_ALL)
 	var slam: EnemyActionData = K.action([K.dmg(4)])
-	var moth: EnemyData = K.enemy(30, [slam, rally], "Moth")
-	var e: CombatEngine = K.engine([moth], [K.card(0, [K.dmg(1)])])
+	var brute: EnemyData = K.enemy(30, [slam], "Brute")
+	var shield: EnemyActionData = K.action([K.blk(1)], R.SELF)
+	var moth: EnemyData = K.enemy(30, [rally, shield], "Moth")
+	var e: CombatEngine = K.engine([brute, moth], [K.card(0, [K.dmg(1)])])
 	e.end_turn()
-	assert_eq(e.witch.health, 36)
-	e.end_turn()
+	assert_eq(e.witch.health, 36, "brute slams, then the moth rallies")
 	assert_eq(e.enemies[0].statuses.size(), 1, "rally applied")
-	assert_eq(e.witch.health, 36)
-	e.hand = [K.card(0, [K.dmg(1)])]
-	e.mana = 0
 	e.play_card(0)
-	assert_eq(e.witch.health, 36 - 6, "slam replay deals 4 + 2 while rallied")
+	assert_eq(e.witch.health, 36, "enemy actions never replay on the player's turn")
 	e.end_turn()
-	assert_eq(e.enemies[0].statuses.size(), 0, "wore off at the start of its next turn")
+	assert_eq(e.witch.health, 36 - 6, "the brute's next slam deals 4 + 2 while rallied")
+	e.end_turn()
+	assert_eq(e.witch.health, 30 - 4, "rally wore off at the start of the brute's turn after that")
 
 
 func test_witch_status_ticks_at_player_turn_start() -> void:
@@ -324,7 +324,9 @@ func test_encounter_start_effects_resolve_once_at_fight_start() -> void:
 	enc.start_effects = [K.blk(5, R.ALLY_ALL)]
 	var e := CombatEngine.new()
 	var empty: Array[CardData] = []
-	e.setup(enc, empty, 40, 40, 1, CombatSettings.new())
+	var settings := CombatSettings.new()
+	settings.auto_end_turn = false
+	e.setup(enc, empty, 40, 40, 1, settings)
 	e.start()
 	assert_eq(e.enemies[0].block, 5)
 	assert_eq(e.enemies[1].block, 5)

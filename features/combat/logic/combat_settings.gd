@@ -2,16 +2,9 @@ class_name CombatSettings
 extends Resource
 ## Designer-tunable combat rule settings (SDD 7.3 "one setting", 11.1). Edit `data/combat/combat_settings.tres`.
 
-## When the sequence replays (SDD 7.3 / 7.4).
-enum Timing {
-	## Default. Only a PLAYER card added to the sequence replays the whole sequence. An ENEMY card
-	## resolves once, immediately, and then replays whenever the player extends the sequence (SDD 7.4).
-	PLAYER_ADDS_REPLAY,
-	## Every card added, player or enemy, replays the whole sequence (the enemy's own card included).
-	ALL_ADDS_REPLAY,
-}
-
-@export var timing: Timing = Timing.PLAYER_ADDS_REPLAY
+## The player turn ends by itself as soon as no hand card can be played any more, even after sacrificing
+## the others for mana (second prototype SDD). The End Turn button still works at any time.
+@export var auto_end_turn: bool = true
 @export_group("Sequence combinations")
 ## A card may cost up to [member max_cost_step] more than the previous one.
 @export var allow_ascending: bool = true
