@@ -4,3 +4,4 @@
 
 [resource]
 script = ExtResource("1")
+allow_same_kind = false
