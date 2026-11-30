@@ -75,6 +75,37 @@ func test_encounter_order_and_enemy_loops() -> void:
 	assert_eq(loops, [["Harden", "Slam"], ["Scratch", "Frenzy"], ["Mend", "Rally"]])
 
 
+func test_enemy_numbers_match_the_balance_adr() -> void:
+	# docs/adr/combat-and-run-balance-*: re-run the sims (tests/support/run_combat_sim.gd) before changing any of these.
+	var enc: EncounterData = load("res://data/encounters/abyss_trio.tres") as EncounterData
+	var husk: EnemyData = enc.enemies[0]
+	var imp: EnemyData = enc.enemies[1]
+	var moth: EnemyData = enc.enemies[2]
+	assert_eq([husk.max_health, imp.max_health, moth.max_health], [12, 10, 6])
+	assert_eq(_action_amounts(husk), [5, 5], "Harden block, Slam damage")
+	assert_eq(_action_amounts(imp), [6, 15], "Scratch, Frenzy damage")
+	assert_eq(_action_amounts(moth), [3, 0], "Mend heal, Rally has no number")
+	# Roles: Husk is the tank, Moth the frailest supporter, Imp the hard hitter.
+	assert_gt(husk.max_health, imp.max_health)
+	assert_gt(imp.max_health, moth.max_health)
+	assert_gt(_action_amounts(imp)[1], _action_amounts(husk)[1])
+
+
+func _action_amounts(foe: EnemyData) -> Array[int]:
+	var out: Array[int] = []
+	for action: EnemyActionData in foe.actions:
+		var amount: int = 0
+		for effect: CardEffect in action.effects:
+			if effect is DamageEffect:
+				amount += (effect as DamageEffect).amount
+			elif effect is BlockEffect:
+				amount += (effect as BlockEffect).amount
+			elif effect is HealEffect:
+				amount += (effect as HealEffect).amount
+		out.append(amount)
+	return out
+
+
 func test_enemy_action_rules_text() -> void:
 	var enc: EncounterData = load("res://data/encounters/abyss_trio.tres") as EncounterData
 	var husk: EnemyData = enc.enemies[0]

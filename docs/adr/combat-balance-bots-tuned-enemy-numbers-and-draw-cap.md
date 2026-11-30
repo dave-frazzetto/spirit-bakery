@@ -7,7 +7,8 @@ generated:
   by: arkouda/0.8.0
   at: 2026-11-30T13:28:38Z
 status: stable
-lifecycle: accepted
+lifecycle: superseded
+superseded_by: combat-and-run-balance-strong-search-bot-sdd-closer-enemy-numbers
 deciders: []
 ---
 
@@ -15,7 +16,7 @@ deciders: []
 
 ## Status
 
-Accepted
+Superseded by [combat-and-run-balance-strong-search-bot-sdd-closer-enemy-numbers](combat-and-run-balance-strong-search-bot-sdd-closer-enemy-numbers.md) (the draw cap and the bot harness stay in force)
 
 ## Context
 
