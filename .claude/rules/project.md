@@ -20,7 +20,9 @@ This project is to implement the videogame defined in https://trello.com/b/a2Pv0
 
 ## Decision and Requirement Records (arkouda)
 
-
+`arkouda` v0.8.0 is installed at `~/.cargo/bin/arkouda` (on PATH via `~/.cargo/env` in `~/.zshrc`/`~/.zprofile`). There is
+no prebuilt binary for Intel Macs, so it was built from source with Rust (rustup in `~/.cargo`):
+`cargo install --locked --git https://github.com/manuelmauro/arkouda --tag <version>`.
 
 Use the `arkouda` tool, via the `use-arkouda` skill, as needed and exactly as
 that skill instructs, every time development work happens in this repo:
@@ -69,9 +71,10 @@ tree means one checked-out branch, one set of uncommitted files and one Godot im
    in another session's worktree. Never discard uncommitted changes in files this session did not write: they belong to the
    owner or to another session. Revert only files you can show you changed. Godot rewrites `.tres`/`.tscn` files with
    `uid=` entries when it imports, so run it, and look at `git status`, only inside your own worktree.
-4. **Local-only files live in the main checkout.** `tools/arkouda/arkouda.exe`, `tools/level_gen/*.awk`, `art/concept art/`
+4. **Local-only files live in the main checkout.** `tools/level_gen/*.awk`, `art/concept art/`
    and the `.godot` cache are gitignored, so a new worktree does not have them. Call the tools by absolute path from the
-   worktree . Edit a shared local file such as the
+   worktree. `arkouda` is installed per machine (on macOS at `~/.cargo/bin/arkouda`, on PATH), not in the repo, so it
+   works from any worktree. Edit a shared local file such as the
    level generator in place only if no other session is using it, and say so in the hand-over.
 5. **Import once per worktree.** A new worktree has no import cache: run `godot --headless --path . --import` before the first
    test or export, and run tests and builds from inside the worktree.
