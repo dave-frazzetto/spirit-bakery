@@ -45,7 +45,7 @@ A sacrifice produces `CARD_SACRIFICED` (`amount` = `sacrifice_mana`) and `MANA_C
 - The new card resolves once, as the last step of the replay (not twice). A card moves to the discard pile when played, before its effects.
 - Turn-scoped sequence (ADR `turn-scoped-sequence-auto-end-turn-enemy-actions-outside`): the sequence clears at the end of every player turn; enemy actions resolve once on their turn and never join or replay in it.
 - Auto end turn: after each play/sacrifice and at turn start, when `has_playable_card()` is false the turn ends by itself (`TURN_AUTO_ENDED`). At turn start this happens at most once per player action (play, sacrifice or End Turn; loop guard). Switch: `CombatSettings.auto_end_turn`.
-- `OPPONENT_SECOND` with one enemy left hits the front enemy; `OPPONENT_BACK` hits whoever is last. Multi-target Sugar spend happens once and the bonus applies to every target.
+- `OPPONENT_SECOND` with one enemy left hits the front enemy; `OPPONENT_BACK` hits whoever is last; `OPPONENT_BEHIND_FRONT` hits everyone but the front enemy (nobody when one is left). Multi-target Sugar spend happens once and the bonus applies to every target.
 - Block clears at the start of its owner's turn; status counters tick at the start of the owner's turn and the status wears off at 0. Re-applying a status refreshes its duration.
 - Effect draws are capped per player turn by `max_effect_draws_per_turn`.
 

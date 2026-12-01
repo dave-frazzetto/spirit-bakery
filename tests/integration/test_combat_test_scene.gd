@@ -11,19 +11,22 @@ func test_lists_encounters_and_decks_and_starts_a_fight() -> void:
 	var decks: OptionButton = picker_scene.get_node("%DeckPicker") as OptionButton
 	assert_gt(encounters.item_count, 0, "encounters found in data/encounters")
 	assert_gt(decks.item_count, 2, "starter deck, all cards and the presets in data/decks")
-	assert_eq(picker_scene.call(&"get_selected_deck").size(), 14, "starter deck")
+	var config: NewGameConfig = load(GameState.NEW_GAME_CONFIG_PATH) as NewGameConfig
+	var starter_size: int = config.get_starting_cards().size()
+	assert_eq(picker_scene.call(&"get_selected_deck").size(), starter_size, "starter deck")
 	decks.select(1)
 	assert_eq(picker_scene.call(&"get_selected_deck").size(), 19, "every card file once")
 	decks.select(2)
 	assert_gt(picker_scene.call(&"get_selected_deck").size(), 0, "a preset deck")
 	decks.select(0)
 	(picker_scene.get_node("%SeedBox") as SpinBox).value = 7
+	var encounter: EncounterData = picker_scene.call(&"get_selected_encounter") as EncounterData
 	press(picker_scene, "StartButton")
 	var combat: CombatScene = await wait_for_scene(&"combat") as CombatScene
 	assert_not_null(combat)
 	var engine: CombatEngine = combat.get_engine()
-	assert_eq(engine.enemies.size(), 3)
-	assert_eq(engine.draw_pile.size() + engine.hand.size(), 14)
+	assert_eq(engine.enemies.size(), encounter.enemies.size())
+	assert_eq(engine.draw_pile.size() + engine.hand.size(), starter_size)
 	combat.set_instant(true)
 	combat.auto_return = false
 	await combat.wait_until_idle()

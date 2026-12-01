@@ -31,6 +31,16 @@ func test_back_and_second_and_all_targeting() -> void:
 	assert_eq([e.enemies[0].health, e.enemies[1].health, e.enemies[2].health], [16, 16, 16])
 
 
+func test_behind_front_targeting_skips_the_front_enemy() -> void:
+	var card: CardData = K.card(0, [K.dmg(3, R.OPPONENT_BEHIND_FRONT)])
+	var e: CombatEngine = K.engine(_three(), [card])
+	e.play_card(0)
+	assert_eq([e.enemies[0].health, e.enemies[1].health, e.enemies[2].health], [20, 17, 17])
+	e = K.engine([K.enemy(50)], [card])
+	e.play_card(0)
+	assert_eq(e.enemies[0].health, 50, "a lone enemy is the front one: nothing is hit")
+
+
 func test_second_target_with_one_enemy_hits_the_front_one() -> void:
 	var two: CardData = K.card(0, [K.dmg(9, R.OPPONENT_FRONT), K.dmg(5, R.OPPONENT_SECOND)])
 	var e: CombatEngine = K.engine([K.enemy(50)], [two])
