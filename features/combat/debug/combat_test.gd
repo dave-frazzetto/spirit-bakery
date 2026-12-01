@@ -71,9 +71,12 @@ func _fill_decks() -> void:
 	_preset_decks.clear()
 	_deck_picker.add_item("Starter deck (new game)")
 	_deck_picker.add_item("All cards")
+	var config: NewGameConfig = load(GameState.NEW_GAME_CONFIG_PATH) as NewGameConfig
+	var starter: DeckData = config.starting_deck if config != null else null
 	for res: Resource in list_resources(DECK_DIR):
 		var deck: DeckData = res as DeckData
-		if deck != null:
+		# The starter already has its own entry above.
+		if deck != null and deck != starter:
 			_preset_decks.append(deck)
 			_deck_picker.add_item("%s (%d cards)" % [deck.display_name, deck.cards.size()])
 	_deck_picker.select(0)
@@ -86,7 +89,7 @@ func get_selected_deck() -> Array[CardData]:
 	if selected == DECK_STARTER:
 		var config: NewGameConfig = load(GameState.NEW_GAME_CONFIG_PATH) as NewGameConfig
 		if config != null:
-			cards.append_array(config.starting_deck)
+			cards.append_array(config.get_starting_cards())
 	elif selected == DECK_ALL_CARDS:
 		for res: Resource in list_resources(CARD_DIR):
 			var card: CardData = res as CardData

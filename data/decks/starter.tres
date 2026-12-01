@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="DeckData" load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://core/data_types/deck_data.gd" id="1"]
+[ext_resource type="Script" path="res://core/data_types/card_data.gd" id="2"]
+[ext_resource type="Resource" path="res://data/cards/pinch.tres" id="3"]
+[ext_resource type="Resource" path="res://data/cards/flour_shield.tres" id="4"]
+[ext_resource type="Resource" path="res://data/cards/spirit_swipe.tres" id="5"]
+[ext_resource type="Resource" path="res://data/cards/puffy_guard.tres" id="6"]
+[ext_resource type="Resource" path="res://data/cards/warm_bun.tres" id="7"]
+[ext_resource type="Resource" path="res://data/cards/rummage.tres" id="8"]
+[ext_resource type="Resource" path="res://data/cards/sprinkle_sugar.tres" id="9"]
+[ext_resource type="Resource" path="res://data/cards/sugar_rush.tres" id="10"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Starter deck"
+cards = Array[ExtResource("2")]([ExtResource("3"), ExtResource("3"), ExtResource("3"), ExtResource("4"), ExtResource("4"), ExtResource("4"), ExtResource("5"), ExtResource("5"), ExtResource("6"), ExtResource("6"), ExtResource("7"), ExtResource("8"), ExtResource("9"), ExtResource("10")])

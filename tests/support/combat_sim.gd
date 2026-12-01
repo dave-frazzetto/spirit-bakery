@@ -62,7 +62,7 @@ static func percentile(sorted_values: Array[int], fraction: float) -> float:
 
 static func load_starter_deck() -> Array[CardData]:
 	var config: NewGameConfig = load("res://data/new_game.tres") as NewGameConfig
-	return config.starting_deck.duplicate()
+	return config.get_starting_cards()
 
 
 static func format(label: String, r: Dictionary) -> String:
