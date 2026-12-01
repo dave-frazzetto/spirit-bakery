@@ -38,6 +38,8 @@ enum Col { IMPORT, STATUS, CARD, COST, EFFECTS }
 var _importer: CardCsvImporter
 var _rows: Array[Dictionary] = []
 var _csv_path: String = ""
+## CSV text the current review was made from (Import re-checks it).
+var _csv_text: String = ""
 
 
 func _ready() -> void:
@@ -94,7 +96,8 @@ func _recheck() -> void:
 		_summary.text = "[color=%s]The file %s cannot be found.[/color]" % [COLOR_ERROR.to_html(), _csv_path]
 		return
 	_importer = CardCsvImporter.new()  # Picks up effects and cards added since the last check.
-	_rows = _importer.plan(FileAccess.get_file_as_string(_csv_path))
+	_csv_text = FileAccess.get_file_as_string(_csv_path)
+	_rows = _importer.plan(_csv_text)
 	_recheck_button.disabled = false
 	_fill_tree()
 	_update_summary()
@@ -221,6 +224,17 @@ func _on_import_pressed() -> void:
 
 
 func _do_import() -> void:
+	# The CSV or the cards may have changed since the review (edits, git pull): never apply a stale plan.
+	var fresh_text: String = FileAccess.get_file_as_string(_csv_path)
+	var fresh: Array[Dictionary] = CardCsvImporter.new().plan(fresh_text)
+	var changed: bool = fresh_text != _csv_text or fresh.size() != _rows.size()
+	for i: int in mini(fresh.size(), _rows.size()):
+		if fresh[i]["status"] != _rows[i]["status"] or fresh[i]["id"] != _rows[i]["id"] or fresh[i]["changes"] != _rows[i]["changes"]:
+			changed = true
+	if changed:
+		_recheck()
+		_result.text = "[color=%s]The CSV or the cards changed since you reviewed them, so nothing was imported. Review the list again and press Import.[/color]" % COLOR_UPDATE.to_html()
+		return
 	# Only the ticked rows go to the importer; ticking an overwrite is its approval.
 	var ticked: Array[Dictionary] = _ticked_rows()
 	var approved: PackedStringArray = []

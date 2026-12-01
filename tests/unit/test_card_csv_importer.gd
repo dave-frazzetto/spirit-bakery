@@ -157,3 +157,24 @@ func test_catalog_lists_the_effect_library() -> void:
 	for expected: String in ["damage", "block", "apply_status"]:
 		assert_has(names, expected)
 	assert_does_not_have(names, "dungeon_test", "test effects are not offered")
+
+
+func test_unreadable_existing_file_is_never_overwritten() -> void:
+	# A file that does not load as a CardData (here another resource type; a broken file takes the same path).
+	ResourceSaver.save(DamageUpStatus.new(), CARDS + "/broken.tres")
+	var before: String = FileAccess.get_file_as_string(CARDS + "/broken.tres")
+	var rows: Array[Dictionary] = _importer.plan("name,kind,cost,effects\nBroken,attack,1,damage(3)\n")
+	assert_has(_codes(rows[0]), "unreadable_existing")
+	_importer.apply(rows, ["all"])
+	assert_eq(FileAccess.get_file_as_string(CARDS + "/broken.tres"), before)
+
+
+func test_file_created_after_the_plan_is_not_overwritten() -> void:
+	var rows: Array[Dictionary] = _importer.plan("name,kind,cost,effects\nLate,attack,1,damage(3)\n")
+	assert_eq(rows[0]["status"], CardCsvImporter.STATUS_NEW)
+	var f: FileAccess = FileAccess.open(CARDS + "/late.tres", FileAccess.WRITE)
+	f.store_string("someone else's card")
+	f.close()
+	var results: Array[Dictionary] = _importer.apply(rows, [])
+	assert_eq(results[0]["action"], "failed")
+	assert_eq(FileAccess.get_file_as_string(CARDS + "/late.tres"), "someone else's card")

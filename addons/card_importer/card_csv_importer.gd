@@ -170,6 +170,9 @@ func _plan_row(line: int, cells: Dictionary[String, String], existing: Dictionar
 		_add_error(row, "bad_value", "Id '%s' must be snake_case letters, digits and underscores." % id)
 		return row
 	var old: CardData = existing.get(id, null)
+	if old == null and FileAccess.file_exists(row["path"]):
+		_add_error(row, "unreadable_existing", "%s already exists but cannot be read as a card (broken file or merge conflict?). Fix or remove it first; it is never overwritten." % row["path"])
+		return row
 	if old == null:
 		for column: String in REQUIRED_FOR_NEW:
 			if cells.get(column, "").is_empty():
@@ -266,14 +269,19 @@ func apply(planned: Array[Dictionary], approved_updates: PackedStringArray, skip
 					else:
 						result["reason"] = "overwrite not approved"
 				STATUS_NEW:
-					result["action"] = "created"
+					if FileAccess.file_exists(row["path"]):
+						# The file appeared after the plan (or was unreadable): never overwrite it as "new".
+						result["action"] = "failed"
+						result["reason"] = "file already exists; check again"
+					else:
+						result["action"] = "created"
 		var card: CardData = row["card"]
 		if result["action"] == "updated":
 			var target: Resource = load(row["path"])
 			for field: String in CARD_FIELDS:
 				target.set(field, card.get(field))
 			card = target as CardData
-		if result["action"] != "skipped":
+		if result["action"] == "created" or result["action"] == "updated":
 			var err: Error = ResourceSaver.save(card, row["path"])
 			if err != OK:
 				result["action"] = "failed"
