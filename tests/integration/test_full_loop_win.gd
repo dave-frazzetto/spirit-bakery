@@ -1,6 +1,6 @@
 extends PlaythroughTest
 ## Stage 5: the whole game loop through the real scenes. New Game -> intro -> bakery -> door -> every path of the
-## dungeon map (all node types) -> final fight won by the greedy bot -> bakery with the drops -> craft a bun.
+## dungeon map (all node types) -> final fight won by the greedy bot -> bakery with the drops -> plan a night shift.
 ##
 ## Determinism: the door starts an unseeded run, so the test reseeds the run (WINNING_SEED) right after the map
 ## opens. Fights get their seed from the run, so with the starter deck every path below is won every time.
@@ -41,7 +41,7 @@ func _expected_drops(path: Array) -> Dictionary[StringName, int]:
 	return total
 
 
-func test_new_game_through_intro_and_first_run_to_a_crafted_bun() -> void:
+func test_new_game_through_intro_and_first_run_to_a_planned_shift() -> void:
 	watch_signals(EventBus)
 	var played: Array[StringName] = []
 	var record: Callable = func(timeline: StringName) -> void: played.append(timeline)
@@ -68,14 +68,15 @@ func test_new_game_through_intro_and_first_run_to_a_crafted_bun() -> void:
 	assert_eq(played.count(&"obi_bakery_nudge"), 1, "no nudge replay on return")
 	assert_false(played.has(&"obi_defeat"), "a won run plays no defeat line")
 
+	# Plan a night shift at the table; the rhythm scene itself is not walked here.
 	press(bakery, "TableButton")
-	var panel: RecipePanel = bakery.get_node("%RecipePanel") as RecipePanel
-	var flour_before: int = GameState.get_ingredient_count(&"flour")
-	var sugar_before: int = GameState.get_ingredient_count(&"sugar")
-	press(panel.get_row(&"plain_bun"), "CraftButton")
-	assert_eq(GameState.get_crafted_count(&"plain_bun"), 1, "a plain bun was crafted")
-	assert_eq(GameState.get_ingredient_count(&"flour"), flour_before - 2)
-	assert_eq(GameState.get_ingredient_count(&"sugar"), sugar_before - 1)
+	var panel: PlanningPanel = bakery.get_node("%PlanningPanel") as PlanningPanel
+	var pantry_before: Dictionary[StringName, int] = GameState.ingredients.duplicate()
+	var bun: RecipeData = panel.get_row(&"plain_bun").recipe
+	assert_true(panel.add_recipe(bun), "a plain bun batch fits tonight")
+	assert_eq(panel.planner().batches(), [bun] as Array[RecipeData])
+	assert_true(panel.is_pastry_time_enabled(), "Pastry Time is enabled with a batch planned")
+	assert_eq(GameState.ingredients, pantry_before, "planning reserves, it consumes nothing")
 	DialogueManager.timeline_started.disconnect(record)
 
 
