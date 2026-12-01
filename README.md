@@ -3,6 +3,10 @@
 A cosy-but-strange bakery game prototype (*Dave the Diver* meets *Slay the Spire*), made in Godot 4.7.
 See `CLAUDE.md` for the layout, rules and how to run the game and the tests.
 
+**Designers:** to add cards from a spreadsheet, export it as CSV and open **Project > Tools > Import Cards from CSV…**
+in the Godot editor (press *Help* there for the columns and the list of abilities). Nothing is written until you press
+Import, and existing cards are only replaced if you tick them and confirm.
+
 ## Decision history
 
 Architecture decisions are recorded with [arkouda](https://github.com/manuelmauro/arkouda) in `docs/adr/`
@@ -30,3 +34,4 @@ Architecture decisions are recorded with [arkouda](https://github.com/manuelmaur
 | 2026-11-30 | [turn-scoped-sequence-auto-end-turn-enemy-actions-outside](docs/adr/turn-scoped-sequence-auto-end-turn-enemy-actions-outside.md) | Turn-scoped sequence: auto end turn, clear at end of turn, enemy actions outside the sequence (PRD [second-prototype-turn-flow](docs/prd/second-prototype-turn-flow.md)) |
 | 2026-11-30 | [combat-juice-ability-sfx-and-sequence-vfx-tiers](docs/adr/combat-juice-ability-sfx-and-sequence-vfx-tiers.md) | Combat juice: ability SFX by kind and sequence-length VFX tiers |
 | 2026-12-01 | [static-mana-pool-flat-sacrifice-and-play-preview-on-a-clone](docs/adr/static-mana-pool-flat-sacrifice-and-play-preview-on-a-clone.md) | Static mana pool per turn, flat sacrifice mana, play preview on a clone (PRD [static-mana-pool](docs/prd/static-mana-pool.md)) |
+| 2026-12-01 | [card-csv-importer](docs/adr/card-csv-importer.md) | Card CSV importer: GDScript editor plugin, CLI and Claude skill |

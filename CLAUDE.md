@@ -7,7 +7,7 @@ Decisions are ADRs in `docs/adr/` (run `arkouda list -l`); the prototype scope i
 ## Layout
 
 ```text
-addons/            Dialogic 2 (alpha-20), GUT 9.7.1 (vendored, do not edit)
+addons/            Dialogic 2 (alpha-20), GUT 9.7.1 (vendored, do not edit); card_importer (ours: CSV -> data/cards)
 core/autoload/     event_bus.gd, game_state.gd, scene_router.gd
 core/ui/           ArtView (placeholder-or-texture visual), CardView, DeckPicker
 core/data_types/   CardData (+ CardKindPalette), CardEffect, Targeting, EnemyData, EnemyActionData, EncounterData,
@@ -45,7 +45,8 @@ dragging a card over the sequence previews the play on an engine clone (PRD `sta
   `SceneRouter` (scene switches with payloads) and `EventBus` (signals). Narrative goes through `DialogueManager.play(&"name")`.
 - Never load another feature's `.tscn`; route by id: `SceneRouter.goto(&"combat", payload)`. Called scenes (combat, perks)
   finish with `SceneRouter.return_to_caller(result)`. Scenes get their payload in `receive_payload(payload)` before `_ready`.
-- Content is data: add a card / enemy / encounter / recipe by adding a `.tres`. A new kind of effect is one new script in
+- Content is data: add a card / enemy / encounter / recipe by adding a `.tres`. Cards from a CSV go through the card
+  importer (editor: Project > Tools > Import Cards from CSV; Claude: the `import-cards` skill), never hand-written. A new kind of effect is one new script in
   `features/combat/effects/` extending `CardEffect`. Never mutate a shared Resource at runtime.
 - Combat rules are node-free `RefCounted` classes in `features/combat/logic/`; they resolve instantly and record events that
   the scene plays back as animations.
@@ -62,6 +63,7 @@ tests/run_tests.sh                        # all GUT tests headless (non-zero exi
 tests/run_tests.sh -gselect=test_combat   # a subset
 tests/run_tests.sh -gselect=test_full_loop   # whole-game playthroughs (also test_no_soft_lock)
 $GODOT --headless --path . -s tests/support/run_combat_sim.gd -- 100 300   # combat balance sim: bots x fights
+$GODOT --headless --path . -s addons/card_importer/import_cards.gd -- cards.csv   # card import dry run (--apply, --catalog)
 $GODOT --path .                           # play; Main menu > "Combat Test (debug)" opens the combat test scene (pick encounter, deck, seed, health)
 ```
 
