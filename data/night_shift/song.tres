@@ -7,10 +7,10 @@
 [resource]
 script = ExtResource("1")
 audio = ExtResource("2")
-bpm = 112.0
+bpm = 104.0
 beats_per_bar = 4
 first_beat_offset_sec = 0.0
-loop_bars = 8
-loop_count = 2
+loop_bars = 16
+loop_count = 1
 calibration_bars = 2
 chart = ExtResource("3")

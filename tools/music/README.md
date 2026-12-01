@@ -30,8 +30,9 @@ The jingles still have to be assigned to `jingle_good` / `jingle_perfect` in `da
 | Flag | Default | Meaning |
 | --- | --- | --- |
 | `--midi` | `SDDs/3_rhythm_game/spirit_theme_pastry.MID` | designer theme (format 0 or 1; tempo, time signature, notes) |
-| `--bpm` | MIDI tempo (112) | tempo override; the arrangement is in beats, so everything follows |
-| `--loops` | 2 | `SongData.loop_count`, scored loops after calibration (2 x 17.1 s + 2 calibration bars = 38.6 s) |
+| `--bpm` | MIDI tempo + `--tempo-offset` (104) | tempo override; the arrangement is in beats, so everything follows |
+| `--tempo-offset` | -8 | BPM added to the MIDI tempo when `--bpm` is not given |
+| `--loops` | 1 | `SongData.loop_count`, scored loops after calibration (36.9 s + 2 calibration bars = 41.5 s) |
 | `--density` | 0.5 | chart upbeats per bar on top of beats 1 and 3 (0 none, 1 one in every bar) |
 | `--calibration-bars` | 2 | `SongData.calibration_bars` |
 | `--transpose` | 12 | semitones added to the melody (moves it into a bright piano register) |
@@ -43,17 +44,25 @@ The jingles still have to be assigned to `jingle_good` / `jingle_perfect` in `da
 ## How it works
 
 1. **Read the MIDI** (`parse_midi`): a small Standard MIDI File reader for tempo, time signature and note on/off.
-2. **Loop length**: the theme's length rounded up to whole bars (the 30-beat theme becomes 8 bars = 32 beats). At 112 BPM
-   one beat is exactly 23625 samples, so the loop is exactly 756000 samples (17.143 s).
-3. **Harmony** (`infer_chords`): one triad per bar, scored from the melody notes sounding in it (duration-weighted,
-   beats 1 and 3 count more), with a prior for the major key of the theme's last note (Eb) and a smaller one for chords
-   borrowed from the parallel minor. Result for the theme: Eb | Ab | Gb | Eb | Eb | Ebm | Gb | Eb.
-4. **Arrangement** (`arrange_song`): soft piano melody (a quiet flute doubles it in the second half), rolling harp eighth
-   notes, a light three-voice string pad (two detuned soft saws per voice) with smooth voice leading, a celesta / music-box sparkle every bar, and the
-   pulse: a pizzicato bass and a soft mallet knock on every beat (stronger on beat 1). No drums.
-5. **Synth** (`synth.py`, own code): piano, harp, celesta, pizzicato and mallet are sums of exponentially decaying sine
+2. **Tempo and loop length**: the song plays at the MIDI tempo + `--tempo-offset` (default -8: 112 -> 104 BPM, a
+   designer request). The theme's length rounded up to whole bars (30 beats -> 8 bars) is one section; the loop is two
+   sections, A + B = 16 bars = 64 beats (36.923 s at 104 BPM).
+3. **Harmony** (`infer_chords`, `b_section_chords`): one triad per bar, scored from the melody notes sounding in it
+   (duration-weighted, beats 1 and 3 count more), with a prior for the major key of the theme's last note (Eb) and a
+   smaller one for chords borrowed from the parallel minor. A: Eb | Ab | Gb | Eb | Eb | Ebm | Gb | Eb. B recolours a
+   repeated tonic as vi and ends on V to turn back to the top: Eb | Ab | Gb | Eb | Cm | Ebm | Gb | Bb.
+4. **Arrangement** (`arrange_song`). The designer's theme is a starting proposal, so the loop develops it:
+   - A: soft piano theme, rolling harp eighths, a three-voice string pad with smooth voice leading, pizzicato bass on 1
+     and 3.
+   - B: the theme moves to the flute an octave up, the piano harmonises it a chord tone below, the pad gains an add9,
+     the harp pattern changes and moves up an octave, the bass walks towards each next chord, and a celesta answers
+     every long melody note with a small chord-tone figure.
+   - Pulse: no metronome tick. Playful hand percussion carries the beat: a soft frame drum on 1 and 3, temple blocks
+     on every beat (two pitches), light bongo pickups, a seed shaker on the eighths (offbeats louder), a tambourine
+     backbeat in B, a triangle at the start of every phrase and a bongo/block fill closing each 4-bar phrase.
+5. **Synth** (`synth.py`, own code): piano, harp, celesta, pizzicato, mallet, temple blocks and the jingle bells are sums of exponentially decaying sine
    partials (recursive resonator oscillators, piano partials slightly inharmonic); strings and flute are band-limited
-   wavetables with slow attack and a little vibrato. Every instrument goes through a one-pole low-pass, then a small
+   wavetables with slow attack and a little vibrato. Drums and shakers are pitch-dropping sines and seeded noise bursts. Every instrument goes through a one-pole low-pass, then a small
    Freeverb-style reverb (4 damped combs + 2 allpasses per side).
 6. **Seamless loop**: all instrument buffers wrap (a note tail past the loop end is added to the loop start), filters run
    twice around the loop, and the reverb is warmed up on the last 4 s of the loop before processing it, so the loop end

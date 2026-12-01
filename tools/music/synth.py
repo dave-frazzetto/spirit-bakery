@@ -230,6 +230,91 @@ def crash(velocity: float = 0.9, seed: int = 7) -> array:
     return out
 
 
+# ---------------------------------------------------------------------------------------------------- hand percussion
+# The song's pulse: playful hand percussion instead of a metronome tick (designer request).
+
+def _noise_burst(n: int, seed: int, decay_sec: float, attack_sec: float, highpass: bool) -> array:
+    rng = _Lcg(seed)
+    out = array("d", bytes(8 * n))
+    prev = 0.0
+    n_att = max(1, int(attack_sec * RATE))
+    for i in range(n):
+        x = rng.next()
+        v = x - prev if highpass else x
+        prev = x
+        env = math.exp(-i / (decay_sec * RATE)) * min(1.0, i / n_att)
+        out[i] = v * env
+    return out
+
+
+def woodblock(note: float, velocity: float = 0.8) -> array:
+    """Hollow temple-block knock, pitched."""
+    f = midi_to_hz(note)
+    partials = [(1.0, 1.0, 28.0), (2.48, 0.35, 45.0), (4.1, 0.12, 70.0)]
+    return _damped_partials(f, 0.12, partials, attack=0.0008, release=0.04, gain=0.3 * velocity)
+
+
+def bongo(note: float, velocity: float = 0.8, seed: int = 3) -> array:
+    """Small hand drum: a pitch-dropping membrane tone plus a fingertip click."""
+    f0 = midi_to_hz(note)
+    n = int(0.28 * RATE)
+    out = array("d", bytes(8 * n))
+    phase = 0.0
+    for i in range(n):
+        t = i / RATE
+        f = f0 * (1.0 + 0.35 * math.exp(-t / 0.012))
+        phase += 2.0 * math.pi * f / RATE
+        out[i] = math.sin(phase) * math.exp(-t / 0.07)
+    click = _noise_burst(int(0.01 * RATE), seed, 0.003, 0.0005, True)
+    for i, v in enumerate(click):
+        out[i] += 0.5 * v
+    for i in range(n):
+        out[i] *= 0.32 * velocity
+    return out
+
+
+def frame_drum(velocity: float = 0.8) -> array:
+    """Soft low frame drum thump (the 'kick' of the arrangement, no hard attack)."""
+    n = int(0.45 * RATE)
+    out = array("d", bytes(8 * n))
+    phase = 0.0
+    for i in range(n):
+        t = i / RATE
+        f = 62.0 + 55.0 * math.exp(-t / 0.03)
+        phase += 2.0 * math.pi * f / RATE
+        env = math.exp(-t / 0.16) * min(1.0, i / (0.004 * RATE))
+        out[i] = math.sin(phase) * env * 0.55 * velocity
+    return out
+
+
+def shaker(velocity: float = 0.6, seed: int = 11) -> array:
+    """Seed shaker: a soft swell of bright noise."""
+    out = _noise_burst(int(0.09 * RATE), seed, 0.035, 0.018, True)
+    for i in range(len(out)):
+        out[i] *= 0.22 * velocity
+    return out
+
+
+def tambourine(velocity: float = 0.7, seed: int = 21) -> array:
+    """Jingles: bright noise plus a few metallic partials."""
+    n = int(0.25 * RATE)
+    out = _noise_burst(n, seed, 0.06, 0.001, True)
+    metal = _damped_partials(midi_to_hz(100), 0.15, [(1.0, 1.0, 25.0), (1.41, 0.8, 28.0), (1.83, 0.6, 32.0)],
+                             attack=0.001, release=0.05, gain=0.5)
+    for i in range(min(n, len(metal))):
+        out[i] = 0.6 * out[i] + 0.4 * metal[i]
+    for i in range(n):
+        out[i] *= 0.26 * velocity
+    return out
+
+
+def triangle(velocity: float = 0.6) -> array:
+    """Orchestral triangle 'ting' with a long shimmer."""
+    f = midi_to_hz(100)
+    partials = [(1.0, 1.0, 1.6), (2.76, 0.5, 2.2), (5.1, 0.35, 3.0), (7.3, 0.2, 4.0)]
+    return _damped_partials(f, 1.4, partials, attack=0.001, release=0.4, gain=0.08 * velocity)
+
+
 # ---------------------------------------------------------------------------------------------------- wavetables
 
 TABLE_SIZE = 2048

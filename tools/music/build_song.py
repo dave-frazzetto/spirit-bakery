@@ -35,7 +35,9 @@ DEFAULT_JINGLE_PERFECT = "assets/audio/music/jingle_perfect.wav"
 DEFAULT_SONG_TRES = "data/night_shift/song.tres"
 DEFAULT_CHART_TRES = "data/night_shift/chart.tres"
 BALANCE_TRES = "data/night_shift/rhythm_balance.tres"
-FALLBACK_JINGLE_BPM = (100.0, 150.0)
+FALLBACK_JINGLE_BPM = (130.0, 175.0)
+## Designer request: the song plays 8 BPM under the MIDI theme tempo (112 -> 104).
+DEFAULT_TEMPO_OFFSET = -8.0
 
 
 # ================================================================================================== MIDI
@@ -205,42 +207,111 @@ class Event:
         self.inst, self.beat, self.dur, self.pitch, self.vel, self.voice = inst, beat, dur, pitch, vel, voice
 
 
-def arrange_song(theme: Theme, chords: list[tuple[int, str]], bpb: int, transpose: int) -> list[Event]:
-    """Soft piano melody, harp arpeggios, string pad, celesta sparkle, pizzicato + mallet on every beat."""
+def harmony_below(pitch: int, pcs: tuple[int, int, int]) -> int:
+    """Highest chord tone at least a minor third under `pitch` (a sweet parallel second voice)."""
+    for p in range(pitch - 3, pitch - 10, -1):
+        if p % 12 in pcs:
+            return p
+    return pitch - 5
+
+
+def b_section_chords(chords: list[tuple[int, str]], tonic: int) -> list[tuple[int, str]]:
+    """The development's harmony: the A chords recoloured (vi for repeated tonics) and a V turnaround at the end."""
+    out = list(chords)
+    for i in range(1, len(out) - 1):
+        if out[i] == (tonic % 12, "maj") and out[i - 1] == (tonic % 12, "maj"):
+            out[i] = ((tonic + 9) % 12, "min")  # vi instead of a second tonic bar
+    out[-1] = ((tonic + 7) % 12, "maj")  # V leads back to the top of the loop
+    if len(out) >= 2 and out[-2] == out[-1]:
+        out[-2] = ((tonic + 5) % 12, "maj")
+    return out
+
+
+def arrange_song(theme: Theme, chords: list[tuple[int, str]], bpb: int, transpose: int, tonic: int) -> list[Event]:
+    """Two sections around the designer's theme, so the loop develops instead of repeating.
+
+    A (theme bars): soft piano theme, rolling harp, string pad, pizzicato bass on 1 and 3.
+    B (same length): the theme moves to the flute an octave up with the piano harmonising a third below, richer
+    add9 chords recoloured towards vi with a V turnaround, a walking pizzicato bass, celesta answers in the long
+    notes and fuller percussion.
+    Pulse: playful hand percussion (frame drum, temple blocks, bongos, shaker, tambourine, triangle) instead of
+    a metronome tick, with a small fill at the end of every 4-bar phrase. Every beat still has an audible hit.
+    """
     ev: list[Event] = []
     bars = len(chords)
-    half = bars // 2
+    sec_beats = bars * bpb
+    b_chords = b_section_chords(chords, tonic)
+    # -------- melody
     for s, d, p, v in theme.notes:
         vel = 0.6 + 0.3 * v / 127.0
-        ev.append(Event("piano", s, max(d, 0.5), p + transpose, vel))
-        if s >= half * bpb:  # a soft flute joins the melody in the second half of the loop
-            ev.append(Event("flute", s, max(d, 0.5) * 0.95, p + transpose, 0.55))
+        pitch = p + transpose
+        bar = int(s // bpb)
+        ev.append(Event("piano", s, max(d, 0.5), pitch, vel))  # A: piano theme
+        pcs_b = chord_tones(*b_chords[min(bar, bars - 1)])
+        ev.append(Event("flute", sec_beats + s, max(d, 0.5) * 0.95, pitch + 12, 0.6))  # B: flute up the octave
+        ev.append(Event("piano", sec_beats + s, max(d, 0.5), harmony_below(pitch, pcs_b), vel * 0.8))
+        ev.append(Event("piano", sec_beats + s, max(d, 0.5), pitch, vel * 0.55))
+        if d >= 1.5:  # B: celesta answers the long notes with a little chord-tone figure
+            figure = sorted({84 + pc for pc in pcs_b})
+            for k, fp in enumerate((figure[0], figure[1], figure[2], figure[1])):
+                t = s + 0.5 + 0.5 * k
+                if t < s + d:
+                    ev.append(Event("celesta", sec_beats + t, 0.5, fp, 0.42))
+    # -------- harmony, bass and percussion per bar of both sections
     prev = None
-    for bar, (root, q) in enumerate(chords):
-        b0 = bar * bpb
-        pcs = chord_tones(root, q)
-        voicing = voice_chord(pcs, prev)
-        prev = voicing
-        for k, pitch in enumerate(voicing):
-            ev.append(Event("strings", b0, bpb, pitch, 0.7, k))
-        bass = bass_pitch(root)
-        third = (pcs[1] - pcs[0]) % 12
-        ladder = [bass, bass + 7, bass + 12, bass + 12 + third, bass + 19]
-        steps = [0, 1, 2, 3, 4, 3, 2, 1]
-        for e in range(bpb * 2):
-            ev.append(Event("harp", b0 + e * 0.5, 0.5, ladder[steps[e % len(steps)]], 0.75 if e == 0 else 0.55))
-        mallet_root = 72 + (root - 0) % 12
-        for beat in range(bpb):
-            strong = beat == 0
-            ev.append(Event("pizz", b0 + beat, 1.0, bass if beat % 2 == 0 else bass + 7, 0.95 if strong else 0.75))
-            ev.append(Event("mallet", b0 + beat, 1.0, mallet_root if beat % 2 == 0 else mallet_root - 5,
-                            0.8 if strong else 0.55))
-        sparkle_base = 84 + (pcs[0] - 0) % 12
-        if bar % 2 == 1:
-            for off, iv in ((2.5, pcs[1]), (3.0, pcs[2]), (3.5, pcs[0])):
-                ev.append(Event("celesta", b0 + off, 0.5, 84 + iv % 12, 0.5))
-        else:
-            ev.append(Event("celesta", b0 + bpb - 0.5, 0.5, sparkle_base, 0.45))
+    for section, chord_list in ((0, chords), (1, b_chords)):
+        for bar, (root, q) in enumerate(chord_list):
+            b0 = section * sec_beats + bar * bpb
+            pcs = chord_tones(root, q)
+            voicing = voice_chord(pcs, prev)
+            prev = voicing
+            for k, pitch in enumerate(voicing):
+                ev.append(Event("strings", b0, bpb, pitch, 0.6 if section == 0 else 0.75, k))
+            if section == 1:  # add9 colour on top
+                ninth = 60 + (root + 2) % 12
+                ev.append(Event("strings", b0, bpb, ninth + (12 if ninth < voicing[-1] else 0), 0.45, 3))
+            bass = bass_pitch(root)
+            third = (pcs[1] - pcs[0]) % 12
+            ladder = [bass, bass + 7, bass + 12, bass + 12 + third, bass + 19]
+            steps = [0, 1, 2, 3, 4, 3, 2, 1] if section == 0 else [0, 2, 1, 3, 2, 4, 3, 1]
+            for e in range(bpb * 2):
+                ev.append(Event("harp", b0 + e * 0.5, 0.5, ladder[steps[e % len(steps)]] + 12 * section,
+                                0.7 if e == 0 else 0.5))
+            # bass: root on 1, fifth on 3 (A); walking towards the next chord (B)
+            if section == 0:
+                ev.append(Event("pizz", b0, 1.0, bass, 0.95))
+                ev.append(Event("pizz", b0 + 2, 1.0, bass + 7, 0.8))
+            else:
+                nxt = bass_pitch(chord_list[(bar + 1) % bars][0])
+                approach = nxt - 1 if nxt > bass else nxt + 1
+                for beat, p in enumerate((bass, bass + third, bass + 7, approach)):
+                    ev.append(Event("pizz", b0 + beat, 1.0, p, 0.9 if beat == 0 else 0.72))
+            # percussion
+            phrase_end = bar % 4 == 3
+            ev.append(Event("frame", b0, 1.0, 0, 1.0))
+            ev.append(Event("frame", b0 + 2, 1.0, 0, 0.8))
+            if section == 1:
+                ev.append(Event("frame", b0 + 3.5, 0.5, 0, 0.5))
+            # temple blocks on every beat, two pitches and a lilting accent (tock-tick-tock-tick)
+            for beat in range(bpb):
+                if phrase_end and beat == bpb - 1:
+                    break  # the fill takes the last beat
+                ev.append(Event("block", b0 + beat, 0.5, 79 if beat % 2 == 0 else 84, 0.8 if beat == 0 else 0.6))
+            # bongos: a light 'and-a' pattern
+            for off, p, v in ((1.5, 64, 0.55), (2.5, 69, 0.5), (3.0, 64, 0.6)):
+                if not (phrase_end and off >= 3.0):
+                    ev.append(Event("bongo", b0 + off, 0.5, p, v + 0.1 * section))
+            # shaker on every eighth, offbeats louder (a swing-free lilt)
+            for e in range(bpb * 2):
+                ev.append(Event("shaker", b0 + e * 0.5, 0.5, 0, 0.75 if e % 2 else 0.4, bar * 8 + e))
+            if section == 1:  # tambourine backbeat in the development
+                for beat in (1, 3):
+                    ev.append(Event("tamb", b0 + beat, 0.5, 0, 0.7, bar * 4 + beat))
+            if bar % 4 == 0:
+                ev.append(Event("triangle", b0, 1.0, 0, 0.8))
+            if phrase_end:  # little fill: descending bongos and blocks into the next phrase
+                for k, (inst, p) in enumerate((("bongo", 69), ("bongo", 66), ("block", 84), ("block", 79))):
+                    ev.append(Event(inst, b0 + 3.0 + 0.25 * k, 0.25, p, 0.7 + 0.05 * k))
     return ev
 
 
@@ -320,6 +391,13 @@ MIX = {
     "celesta": (0.7, 0.4, 0.50, 9000.0),
     "pizz": (1.0, 0.15, 0.18, 2500.0),
     "mallet": (0.85, -0.2, 0.20, 6000.0),
+    # song percussion
+    "frame": (1.0, 0.0, 0.10, 2500.0),
+    "block": (0.8, 0.35, 0.18, 9000.0),
+    "bongo": (0.85, -0.3, 0.15, 7000.0),
+    "shaker": (0.55, 0.45, 0.10, 12000.0),
+    "tamb": (0.6, -0.4, 0.15, 12000.0),
+    "triangle": (0.7, 0.3, 0.40, 14000.0),
     # slot-machine jingle voices
     "blip": (0.8, 0.3, 0.15, 9000.0),
     "bell": (0.9, -0.3, 0.30, 12000.0),
@@ -351,6 +429,18 @@ def render(events: list[Event], bpm: float, length_samples: int, wrap: bool, fad
             s = synth.pizzicato(e.pitch, e.vel)
         elif e.inst == "mallet":
             s = synth.mallet(e.pitch, e.vel)
+        elif e.inst == "frame":
+            s = synth.frame_drum(e.vel)
+        elif e.inst == "block":
+            s = synth.woodblock(e.pitch, e.vel)
+        elif e.inst == "bongo":
+            s = synth.bongo(e.pitch, e.vel)
+        elif e.inst == "shaker":
+            s = synth.shaker(e.vel, e.voice + 11)
+        elif e.inst == "tamb":
+            s = synth.tambourine(e.vel, e.voice + 21)
+        elif e.inst == "triangle":
+            s = synth.triangle(e.vel)
         elif e.inst == "blip":
             s = synth.blip(e.pitch, e.vel, max(0.03, dur * 0.8))
         elif e.inst == "bell":
@@ -528,8 +618,10 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--root", default=REPO_ROOT, help="Godot project root the output paths are relative to")
     ap.add_argument("--midi", default=None, help=f"designer MIDI theme (default {DEFAULT_MIDI} under the repo)")
-    ap.add_argument("--bpm", type=float, default=None, help="tempo override (default: the MIDI tempo)")
-    ap.add_argument("--loops", type=int, default=2, help="scored loops per shift (SongData.loop_count)")
+    ap.add_argument("--bpm", type=float, default=None, help="tempo override (default: MIDI tempo + --tempo-offset)")
+    ap.add_argument("--tempo-offset", type=float, default=DEFAULT_TEMPO_OFFSET,
+                    help="BPM added to the MIDI tempo when --bpm is not given (designer: 8 BPM slower)")
+    ap.add_argument("--loops", type=int, default=1, help="scored loops per shift (SongData.loop_count)")
     ap.add_argument("--density", type=float, default=0.5,
                     help="chart upbeats per bar on top of beats 1 and 3 (0 = none, 1 = one in every bar)")
     ap.add_argument("--calibration-bars", type=int, default=2)
@@ -554,19 +646,23 @@ def main(argv: list[str] | None = None) -> int:
     bpb = theme.beats_per_bar
 
     if not args.skip_song:
-        bpm = args.bpm or round(theme.bpm, 3)
-        loop_bars = max(1, math.ceil(theme.end_beat / bpb - 1e-6))
+        bpm = args.bpm or round(round(theme.bpm) + args.tempo_offset, 3)
+        section_bars = max(1, math.ceil(theme.end_beat / bpb - 1e-6))
+        theme.notes = [n for n in theme.notes if n[0] < section_bars * bpb]  # trim anything past the section
+        chords = infer_chords(theme, section_bars, bpb, tonic)
+        events = arrange_song(theme, chords, bpb, args.transpose, tonic)
+        loop_bars = section_bars * 2  # A (theme) + B (development)
         loop_beats = loop_bars * bpb
-        theme.notes = [n for n in theme.notes if n[0] < loop_beats]  # trim anything past the loop
-        chords = infer_chords(theme, loop_bars, bpb, tonic)
-        events = arrange_song(theme, chords, bpb, args.transpose)
+        chords = chords + b_section_chords(chords, tonic)
         loop_samples = int(round(loop_beats * 60.0 / bpm * synth.RATE))
         left, right = render(events, bpm, loop_samples, wrap=True)
         wav = os.path.join(root, args.out_wav)
         os.makedirs(os.path.dirname(wav), exist_ok=True)
         synth.write_wav(wav, left, right)
         write_import(root, args.out_wav, loop=True)
-        beats = build_chart(theme, loop_bars, bpb, args.density, args.calibration_bars)
+        both = Theme()  # the melody rhythm sounds in both sections (piano in A, flute in B)
+        both.notes = theme.notes + [(st + section_bars * bpb, d, p, v) for st, d, p, v in theme.notes]
+        beats = build_chart(both, loop_bars, bpb, args.density, args.calibration_bars)
         write_chart(root, args.out_chart, beats)
         write_song(root, args.out_song, args.out_wav, args.out_chart, bpm, bpb, loop_bars, args.loops,
                    args.calibration_bars)
