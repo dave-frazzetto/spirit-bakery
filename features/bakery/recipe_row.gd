@@ -1,29 +1,45 @@
 class_name RecipeRow
 extends PanelContainer
-## One recipe in the recipe panel: icon, name, each ingredient as "have/need"
-## (missing ones highlighted) and a Craft button that is only enabled when the
-## recipe is affordable. The row only reports the click; the panel crafts.
+## One recipe in the planning panel's list (Night Shift SDD 11.2): icon, name,
+## each ingredient as "left/need" (left = after the plan's reservations), base
+## yield and a mini night clock with the slot cost. Double click or drag it to
+## the plan box to add a batch. The row only reports; the panel asks the planner.
+## Greyed out with a tooltip when the planner says the recipe cannot be added.
 
-signal craft_requested(recipe: RecipeData)
+## Emitted on a double click.
+signal add_requested(recipe: RecipeData)
 
-## Colour of an ingredient the player has enough of.
-@export var have_color: Color = Color(0.8, 1.0, 0.8)
-## Colour of an ingredient the player lacks (makes exotic recipes visible goals).
-@export var missing_color: Color = Color(1.0, 0.35, 0.35)
+## Drag payload kind for a recipe dragged from the list.
+const DRAG_KIND := &"recipe"
+## Block reason used when the shift is locked (already baked tonight).
+const BLOCK_LOCKED := &"locked"
+
+## Colour of an ingredient there is enough of.
+@export var have_color: Color = Color(0.82, 1.0, 0.8)
+## Colour of an ingredient that is short.
+@export var missing_color: Color = Color(1.0, 0.45, 0.4)
+## Alpha of a row that cannot be added.
+@export_range(0.1, 1.0) var blocked_alpha: float = 0.42
+@export var slots_tooltip: String = "Not enough night slots"
+@export var ingredients_tooltip: String = "Missing ingredients"
+@export var locked_tooltip: String = "We already baked tonight"
+@export var addable_tooltip: String = "Double click, or drag it to the plan, to add a batch"
 
 var recipe: RecipeData
-## Ingredient id -> the label showing "have/need" for it.
+## Ingredient id -> the label showing "left/need" for it.
 var ingredient_labels: Dictionary[StringName, Label] = {}
+## Why the recipe cannot be added (ShiftPlanner.BLOCK_* or [constant BLOCK_LOCKED]).
+var block_reason: StringName = ShiftPlanner.BLOCK_NONE
 
 @onready var _icon: ArtView = %Icon
 @onready var _name_label: Label = %NameLabel
-@onready var _description_label: Label = %DescriptionLabel
 @onready var _ingredients_box: HFlowContainer = %Ingredients
-@onready var _craft_button: Button = %CraftButton
+@onready var _yield_label: Label = %YieldLabel
+@onready var _clock: NightClock = %MiniClock
 
 
 func _ready() -> void:
-	_craft_button.pressed.connect(func() -> void: craft_requested.emit(recipe))
+	gui_input.connect(_on_gui_input)
 	_build()
 
 
@@ -34,22 +50,34 @@ func set_recipe(new_recipe: RecipeData) -> void:
 		_build()
 
 
-## Re-reads GameState and updates counts, colours and the button.
-func refresh() -> void:
-	if recipe == null or not is_node_ready():
+func is_blocked() -> bool:
+	return block_reason != ShiftPlanner.BLOCK_NONE
+
+
+## Re-reads [param planner] (read only): counts, colours, grey-out and tooltip.
+## [param locked] greys the row whatever the planner says (shift already baked).
+func refresh(planner: ShiftPlanner, locked: bool = false) -> void:
+	if recipe == null or not is_node_ready() or planner == null:
 		return
-	var need: Dictionary[StringName, int] = Crafting.required(recipe)
+	var need: Dictionary[StringName, int] = GameState.amounts_to_bundle(recipe.ingredients)
 	for id: StringName in ingredient_labels:
-		var have: int = GameState.get_ingredient_count(id)
+		var left: int = planner.remaining_ingredient(id)
 		var label: Label = ingredient_labels[id]
-		var part: IngredientAmount = _find_part(id)
-		label.text = "%s %d/%d" % [part.ingredient.display_name, have, need[id]]
-		label.add_theme_color_override(&"font_color", have_color if have >= need[id] else missing_color)
-	_craft_button.disabled = not Crafting.can_craft(recipe, GameState.ingredients)
-
-
-func is_missing(ingredient_id: StringName) -> bool:
-	return Crafting.missing(recipe, GameState.ingredients).has(ingredient_id)
+		label.text = "%s %d/%d" % [_ingredient_name(id), left, need.get(id, 0)]
+		label.add_theme_color_override(&"font_color", have_color if left >= need.get(id, 0) else missing_color)
+	_clock.set_slots(recipe.slot_cost, planner.total_slots())
+	block_reason = BLOCK_LOCKED if locked else planner.block_reason(recipe)
+	modulate.a = blocked_alpha if is_blocked() else 1.0
+	match block_reason:
+		ShiftPlanner.BLOCK_SLOTS:
+			tooltip_text = slots_tooltip
+		ShiftPlanner.BLOCK_INGREDIENTS:
+			tooltip_text = ingredients_tooltip
+		BLOCK_LOCKED:
+			tooltip_text = locked_tooltip
+		_:
+			tooltip_text = addable_tooltip
+	mouse_default_cursor_shape = Control.CURSOR_FORBIDDEN if is_blocked() else Control.CURSOR_POINTING_HAND
 
 
 func _build() -> void:
@@ -62,19 +90,44 @@ func _build() -> void:
 	_icon.texture = recipe.icon
 	_icon.label_text = ""
 	_name_label.text = recipe.display_name
-	_description_label.text = recipe.description
+	_yield_label.text = "Yields %d" % recipe.base_yield
+	_clock.set_slots(recipe.slot_cost, _clock.total_slots)
 	for part: IngredientAmount in recipe.ingredients:
 		if part == null or part.ingredient == null or ingredient_labels.has(part.ingredient.id):
 			continue
 		var label := Label.new()
-		label.add_theme_font_size_override(&"font_size", 22)
+		label.add_theme_font_size_override(&"font_size", 20)
 		_ingredients_box.add_child(label)
 		ingredient_labels[part.ingredient.id] = label
-	refresh()
 
 
-func _find_part(id: StringName) -> IngredientAmount:
+func _ingredient_name(id: StringName) -> String:
 	for part: IngredientAmount in recipe.ingredients:
 		if part != null and part.ingredient != null and part.ingredient.id == id:
-			return part
-	return null
+			return part.ingredient.display_name
+	return String(id)
+
+
+func _on_gui_input(event: InputEvent) -> void:
+	var click: InputEventMouseButton = event as InputEventMouseButton
+	if click != null and click.pressed and click.double_click and click.button_index == MOUSE_BUTTON_LEFT:
+		accept_event()
+		add_requested.emit(recipe)
+
+
+func _get_drag_data(_at_position: Vector2) -> Variant:
+	if recipe == null or is_blocked():
+		return null
+	set_drag_preview(_make_preview())
+	return {&"kind": DRAG_KIND, &"recipe": recipe}
+
+
+func _make_preview() -> Control:
+	var preview := PanelContainer.new()
+	preview.add_theme_stylebox_override(&"panel", get_theme_stylebox(&"panel"))
+	var label := Label.new()
+	label.text = "  %s  " % recipe.display_name
+	label.add_theme_font_size_override(&"font_size", 26)
+	preview.add_child(label)
+	preview.modulate.a = 0.85
+	return preview
