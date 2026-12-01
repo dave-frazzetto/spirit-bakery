@@ -19,8 +19,6 @@ signal deck_changed()
 signal story_flag_changed(flag: StringName, value: bool)
 ## Emitted when an order is completed (reserved; no orders in the prototype).
 signal order_completed(order_id: StringName)
-## Emitted by the bakery after a recipe is crafted.
-signal good_crafted(recipe_id: StringName)
 ## Emitted by the dungeon when a run starts / ends (win, defeat or abandon).
 ## GameState listens to run_ended to unlock the next night shift.
 signal run_started()

@@ -9,11 +9,15 @@ Decisions are ADRs in `docs/adr/` (run `arkouda list -l`); the prototype scope i
 ```text
 addons/            Dialogic 2 (alpha-20), GUT 9.7.1 (vendored, do not edit); card_importer (ours: CSV -> data/cards)
 core/autoload/     event_bus.gd, game_state.gd, scene_router.gd
-core/ui/           ArtView (placeholder-or-texture visual), CardView, DeckPicker
+core/ui/           ArtView (placeholder-or-texture visual), CardView, DeckPicker, NightClock;
+                   juice/ (GlowFx, FireFx, FireworksFx, ConfettiFx: shared by combat and Pastry Time)
 core/data_types/   CardData (+ CardKindPalette), CardEffect, Targeting, EnemyData, EnemyActionData, EncounterData,
-                   IngredientData, IngredientAmount, RecipeData, NewGameConfig, CombatRequest, CombatResult
+                   IngredientData, IngredientAmount, RecipeData, NewGameConfig, CombatRequest, CombatResult,
+                   night shift: NightConfig, ShiftPlan, ShiftResult, YieldLine, RhythmBalance, SongData, ChartData, TourStep(s)
 features/<name>/   one folder per module (see "Feature modules" below)
-data/              designer content, one .tres per card / enemy / action / encounter / recipe / ingredient
+data/              designer content, one .tres per card / enemy / action / encounter / recipe / ingredient;
+                   night_shift/ (night config, rhythm balance, song + chart, tour steps)
+tools/             offline builders: music/ (song stems, chart, jingles; Python stdlib, see its README), sfx/
 tests/             unit/ (pure rules), integration/ (scenes driven through SceneRouter), support/
 docs/              adr/, prd/
 ```
@@ -24,13 +28,18 @@ docs/              adr/, prd/
 | --- | --- | --- |
 | `features/main_menu` | `main_menu` | New Game (resets `GameState`, starts the intro), Combat Test (debug), Quit |
 | `features/intro` | `intro` | `intro` timeline with a Skip button, sets flag `intro_seen`, then the bakery |
-| `features/bakery` | `bakery` | Kitchen with table (recipe panel, crafting), pantry (inventory) and the door to the dungeon; first-visit nudge (flag `bakery_nudge_seen`) |
+| `features/bakery` | `bakery` | Kitchen with table (night shift planning panel: `ShiftPlanner` in `logic/`, slots, reserved ingredients, confirm popup, Obi's tour flag `night_shift_tour_seen`), pantry (inventory), compost bin and the door to the dungeon; first-visit nudge (flag `bakery_nudge_seen`) |
+| `features/pastry_time` | `pastry_time`, `shift_results` | Night shift rhythm game: node-free rules in `logic/` (beat clock, judge, calibration, meter, main-theme gate, grading, yield, `NightShift.apply`), the Pastry Time scene (title, warm-up, scored song, pause) and the results screen |
 | `features/dungeon` | `dungeon_map`, `campfire`, `cauldron`, `altar` | Node map walk (`RunState` rides in router payloads), rewards, perks, run end and summary; map is the `DungeonLayout` scene `data/dungeon/abyss_map.tscn` (drag `MapMarker` stops in the 2D editor, link them via `next`) |
 | `features/combat` | `combat`, `combat_test` | Node-free engine in `logic/`, scene in `scenes/`, debug picker in `debug/`; see `features/combat/README.md` |
 | `features/dialogue` | (none) | `DialogueManager` over Dialogic: timelines, characters, portraits, style |
 
 Game loop: main menu > intro > bakery > door > dungeon map > (combat / cauldron / campfire / altar nodes) > final combat >
-summary > bakery (drops in `GameState`, deck unchanged) > craft at the table. A lost fight plays `obi_defeat` and goes
+summary > bakery (drops in `GameState`, deck unchanged) > table opens night shift planning (batches fill the night's
+slots and reserve ingredients) > Pastry Time rhythm game (warm-up calibration, then the song; the main theme plays only
+while notes are hit) > results (grade Miss / Good / Perfect adds bonus pastries; the plan's ingredients are consumed
+there, every leftover spoils to the compost bin and the table locks) > bakery. One shift per dungeon run: any finished
+run (won or lost) unlocks the table again (Night Shift SDD `SDDs/3_rhythm_game/`, PRD `night-shift`). A lost fight plays `obi_defeat` and goes
 home; drops of fights already won are kept, the lost fight drops nothing. A combat card extends the sequence when it links to the
 previous player card (cost 1 up, same cost, or same colour of card kind, mixed freely; descending is switched off; PRD `sequence-combinations`).
 The sequence holds only the player's cards of the current turn: it clears at end of turn, enemy actions resolve once on
@@ -64,6 +73,7 @@ tests/run_tests.sh -gselect=test_combat   # a subset
 tests/run_tests.sh -gselect=test_full_loop   # whole-game playthroughs (also test_no_soft_lock)
 $GODOT --headless --path . -s tests/support/run_combat_sim.gd -- 100 300   # combat balance sim: bots x fights
 $GODOT --headless --path . -s addons/card_importer/import_cards.gd -- cards.csv   # card import dry run (--apply, --catalog)
+python3 tools/music/build_song.py         # rebuild the night shift song stems, chart and jingles (see tools/music/README.md)
 $GODOT --path .                           # play; Main menu > "Combat Test (debug)" opens the combat test scene (pick encounter, deck, seed, health)
 ```
 

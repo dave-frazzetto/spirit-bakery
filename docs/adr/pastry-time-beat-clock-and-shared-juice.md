@@ -30,6 +30,11 @@ and fireworks instead of new effects. Tests must run headless with no audio devi
   segment. When the audio position is unusable (not playing, no audio device, or more than 0.25 s off the wall clock
   right after a seek) the wall clock of the current play segment is used. Lines are drawn from this clock (they meet
   on the beat as heard); the calibration offset only shifts judgement (`RhythmJudge`).
+- Amendment (main theme gating): the music is two stems mixed in one runtime `AudioStreamSynchronized` on the one
+  player, so the clock above still reads a single playback position and seek/pause/count-in/fade act on both stems.
+  While the audio position advances, the wall-clock fallback is re-anchored on the audio clock every frame, so the
+  small drift between the audio and system clocks cannot build up to the 0.25 s threshold over the 41 s song (a stuck
+  position still falls back). Gating itself: ADR `night-shift-song-pipeline-stems-and-gated-theme`.
 - Every (re)start of play is a count-in: the music starts `countdown_beats` before the resume beat, softly (fading up
   to full on the resume beat), with 4-3-2-1 and a tick on each song beat; presses before the resume beat (minus one
   hit window) are ignored. Calibration starts and restarts this way from beat 0; a scored pause rewinds to the start

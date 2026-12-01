@@ -6,8 +6,9 @@ tags: []
 generated:
   by: arkouda/0.8.0
   at: 2026-11-30T13:49:18Z
-status: stable
-lifecycle: accepted
+status: deprecated
+lifecycle: superseded
+superseded_by: night-shift-planning-slots-reservation-and-spoilage
 deciders: []
 ---
 
@@ -15,7 +16,7 @@ deciders: []
 
 ## Status
 
-Accepted
+Superseded by `night-shift-planning-slots-reservation-and-spoilage` (crafting replaced by night shift planning; the RecipeBook resource stays).
 
 ## Context
 

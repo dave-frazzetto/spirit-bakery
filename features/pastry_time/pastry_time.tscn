@@ -310,3 +310,7 @@ unique_name_in_owner = true
 [node name="Tick" type="AudioStreamPlayer" parent="."]
 unique_name_in_owner = true
 bus = &"SFX"
+
+[node name="MissSound" type="AudioStreamPlayer" parent="."]
+unique_name_in_owner = true
+bus = &"SFX"

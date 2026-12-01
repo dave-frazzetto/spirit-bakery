@@ -6,6 +6,10 @@ extends Control
 ## Beat clock: song time comes from the audio playback position (plus the time since the last mix, minus the
 ## output latency) through [SongClock], never from frame time; the converging lines are drawn from it every frame
 ## so they meet the croissant on the beat as heard. The calibration offset shifts only the judgement.
+## Music is two sample-aligned stems in one [AudioStreamSynchronized] on one player (backing + main theme), so
+## seeking, pausing, the count-in duck and the end fade always treat both together and the clock reads one
+## playback position. The main theme is gated by [MelodyGate]: a missed note mutes it until the next note's
+## segment and plays the muffled wrong note once.
 ## Every (re)start of play goes through a count-in of countdown_beats on the song's own beat: the music starts
 ## that many beats early, softly, and presses before the resume point are ignored (SDD 12.6b).
 ##
@@ -50,6 +54,7 @@ static var auto_finish_hit_fraction: float = -1.0
 
 @onready var _music: AudioStreamPlayer = %Music
 @onready var _tick: AudioStreamPlayer = %Tick
+@onready var _miss_sound: AudioStreamPlayer = %MissSound
 @onready var _lanes: NoteLanes = %Lanes
 @onready var _croissant: CroissantArt = %Croissant
 @onready var _meter_view: BakingMeterView = %Meter
@@ -84,6 +89,12 @@ var _output_latency: float = 0.0
 ## Wall-clock reference of the current play segment (fallback when the audio position is unavailable).
 var _segment_time: float = 0.0
 var _segment_usec: int = 0
+## Last raw audio position seen by the clock (re-anchors the fallback only while the audio advances).
+var _last_raw_position: float = -1.0
+## Runtime stream mixing the backing (stream 0) and the main theme (stream 1); null without a melody stem.
+var _stems: AudioStreamSynchronized
+## Current linear gain of the main-theme stem (faded toward the gate's target every frame).
+var _melody_gain: float = 1.0
 var _feedback_tween: Tween
 var _croissant_tween: Tween
 var _title_tween: Tween
@@ -115,7 +126,7 @@ func _ready() -> void:
 	beats.append_array(_judge.note_beats())
 	_lanes.setup(beats, _calibration_count, balance.lead_time_beats)
 	_lanes.set_beat(-INF)
-	_music.stream = song.audio
+	_setup_music()
 	_tick.stream = TickSound.make(tick_frequency_hz)
 	_output_latency = AudioServer.get_output_latency()
 	_pause_menu.close()
@@ -277,10 +288,12 @@ func _start_from(beat: float) -> void:
 	_song_time = SongClock.beat_to_time(song, start)
 	_segment_time = _song_time
 	_segment_usec = Time.get_ticks_usec()
+	_last_raw_position = -1.0
 	_last_count = 0
 	_paused = false
 	_playing = true
 	_music.volume_db = countdown_duck_db
+	_update_melody(0.0, true)
 	_music.play(position)
 
 
@@ -329,12 +342,20 @@ func _read_clock() -> float:
 	diff = minf(diff, absf(loop_len - diff))
 	if diff > 0.25:
 		return wall
+	var raw_position: float = _music.get_playback_position()
 	var t: float = _clock.sync(position)
 	# Audio positions arrive in mix-sized steps; never let the clock step backwards inside a segment.
-	return maxf(t, _song_time) if _song_time - t < 0.1 else t
+	t = maxf(t, _song_time) if _song_time - t < 0.1 else t
+	# While the audio really advances, re-anchor the wall-clock fallback on it so the small drift between the
+	# audio and system clocks never builds up over a long song (a stuck position still falls back after 0.25 s).
+	if raw_position != _last_raw_position:
+		_last_raw_position = raw_position
+		_segment_time = t
+		_segment_usec = Time.get_ticks_usec()
+	return t
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if not _playing or _paused:
 		return
 	_song_time = _read_clock()
@@ -346,11 +367,16 @@ func _process(_delta: float) -> void:
 			if beat >= SongClock.scored_start_beat(song) - 0.5:
 				_begin_scored()
 		Phase.SCORED:
-			for i: int in _judge.advance(_song_time):
+			var missed: Array[int] = _judge.advance(_song_time)
+			for i: int in missed:
 				_meter.miss()
+			if not missed.is_empty():
+				# A burst of misses in one frame is one feedback and one wrong note.
 				_show_feedback(miss_text, miss_color, false)
+				_play_miss_sound()
 			if beat >= SongClock.scored_end_beat(song):
 				_end_song()
+	_update_melody(delta, false)
 
 
 func _update_countdown(beat: float) -> void:
@@ -377,6 +403,57 @@ func _show_count(n: int) -> void:
 
 func _hide_countdown() -> void:
 	_countdown.modulate.a = 0.0
+#endregion
+
+
+#region Music stems and main theme gating
+## Builds this scene's own synchronized stream (never mutates the shared SongData): backing + main theme.
+func _setup_music() -> void:
+	if song.melody_audio == null:
+		_music.stream = song.audio
+		return
+	_stems = AudioStreamSynchronized.new()
+	_stems.stream_count = 2
+	_stems.set_sync_stream(0, song.audio)
+	_stems.set_sync_stream(1, song.melody_audio)
+	_stems.set_sync_stream_volume(0, 0.0)
+	_stems.set_sync_stream_volume(1, 0.0)
+	_music.stream = _stems
+	_melody_gain = 1.0
+
+
+## True when the main theme should be heard now ([MelodyGate]).
+func is_melody_audible() -> bool:
+	return MelodyGate.is_audible(_judge, _song_time, SongClock.beat_to_time(song, SongClock.scored_start_beat(song)))
+
+
+## Main-theme stem volume in dB as currently mixed (test and screenshot API).
+func get_melody_volume_db() -> float:
+	return linear_to_db(_melody_gain)
+
+
+## Fades the main-theme stem toward the gate's target over melody_fade_sec; [param snap] jumps straight there
+## (start of play, rewinds).
+func _update_melody(delta: float, snap: bool) -> void:
+	if _stems == null:
+		return
+	var target: float = 1.0 if (_phase != Phase.SCORED or is_melody_audible()) else db_to_linear(balance.melody_muted_db)
+	if snap or balance.melody_fade_sec <= 0.0:
+		_melody_gain = target
+	else:
+		_melody_gain = move_toward(_melody_gain, target, delta / balance.melody_fade_sec)
+	_stems.set_sync_stream_volume(1, maxf(linear_to_db(_melody_gain), -80.0))
+
+
+## The muffled wrong note, once, with a little pitch spread so repeats differ.
+func _play_miss_sound() -> void:
+	if song.miss_sound == null or _instant:
+		return
+	_miss_sound.stream = song.miss_sound
+	_miss_sound.volume_db = balance.miss_sound_db
+	var spread: float = balance.miss_pitch_spread
+	_miss_sound.pitch_scale = 1.0 + randf_range(-spread, spread)
+	_miss_sound.play()
 #endregion
 
 
