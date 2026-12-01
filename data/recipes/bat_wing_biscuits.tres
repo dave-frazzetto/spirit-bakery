@@ -26,3 +26,5 @@ display_name = "Bat-wing Biscuits"
 description = "Crunchy and slightly leathery."
 placeholder_color = Color(0.45, 0.35, 0.5, 1)
 ingredients = Array[ExtResource("2")]([SubResource("amt_0"), SubResource("amt_1"), SubResource("amt_2")])
+slot_cost = 3
+base_yield = 4

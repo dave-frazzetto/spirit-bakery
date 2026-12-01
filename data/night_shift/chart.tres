@@ -1,0 +1,7 @@
+[gd_resource type="Resource" script_class="ChartData" format=3 uid="uid://ca8pofdpsfcf0"]
+
+[ext_resource type="Script" path="res://core/data_types/chart_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+note_beats = PackedFloat32Array(0, 2, 4, 6, 7.5, 8, 10, 12, 14, 15.5, 16, 18, 20, 22, 23.5, 24, 26, 28, 29.5, 30)
