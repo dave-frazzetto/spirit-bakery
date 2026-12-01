@@ -27,6 +27,16 @@ extends Resource
 ## Meter level where the "fire" VFX starts (inside the Perfect zone).
 @export_range(0.0, 1.0, 0.01) var fire_threshold: float = 0.85
 
+@export_group("Main theme gating")
+## Seconds to fade the main-theme stem out after a miss (and back in after a hit).
+@export_range(0.0, 0.5, 0.005) var melody_fade_sec: float = 0.04
+## Volume of the main-theme stem while muted by a miss (-80 = silent).
+@export_range(-80.0, 0.0, 1.0) var melody_muted_db: float = -80.0
+## Volume of the muffled wrong-note sound on a miss.
+@export_range(-40.0, 12.0, 0.5) var miss_sound_db: float = -4.0
+## Random pitch spread of the wrong-note sound (0.06 = +/- 6%), so repeated misses do not sound identical.
+@export_range(0.0, 0.5, 0.01) var miss_pitch_spread: float = 0.06
+
 @export_group("Calibration and visuals")
 ## Calibration presses needed for a valid offset; fewer falls back to the last offset.
 @export_range(0, 16) var min_calibration_presses: int = 4
@@ -54,5 +64,5 @@ extends Resource
 @export var jingle_good: AudioStream
 @export var jingle_perfect: AudioStream
 ## BPM the jingle tool rendered for Good / Perfect (documentation; the tool reads them as defaults).
-@export_range(40.0, 300.0, 1.0) var jingle_good_bpm: float = 100.0
-@export_range(40.0, 300.0, 1.0) var jingle_perfect_bpm: float = 150.0
+@export_range(40.0, 300.0, 1.0) var jingle_good_bpm: float = 130.0
+@export_range(40.0, 300.0, 1.0) var jingle_perfect_bpm: float = 175.0

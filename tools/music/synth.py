@@ -464,8 +464,9 @@ def reverb(signal: array, wrap: bool, room: float = 0.82, damp: float = 0.35) ->
 # ---------------------------------------------------------------------------------------------------- mixdown
 
 def mix(buses: list[tuple[Bus, float, float, float]], length: int, wrap: bool, peak: float = 0.89,
-        fade_out_sec: float = 0.0) -> tuple[array, array]:
-    """buses: (bus, gain, pan -1..1, reverb send). Returns normalized stereo."""
+        fade_out_sec: float = 0.0, normalize: bool = True) -> tuple[array, array]:
+    """buses: (bus, gain, pan -1..1, reverb send). Returns stereo, normalized to `peak` unless `normalize` is False
+    (stems are normalized together by the caller so they keep their balance when summed in the game)."""
     left = array("d", bytes(8 * length))
     right = array("d", bytes(8 * length))
     send = array("d", bytes(8 * length))
@@ -488,6 +489,8 @@ def mix(buses: list[tuple[Bus, float, float, float]], length: int, wrap: bool, p
             g = (k / nf) ** 2
             left[length - 1 - k] *= g
             right[length - 1 - k] *= g
+    if not normalize:
+        return left, right
     m = max(max(abs(v) for v in left), max(abs(v) for v in right)) or 1.0
     scale = peak / m
     for i in range(length):
@@ -508,3 +511,34 @@ def write_wav(path: str, left: array, right: array) -> None:
         w.setsampwidth(2)
         w.setframerate(RATE)
         w.writeframes(pcm.tobytes())
+
+
+def normalize_together(stems: list[tuple[array, array]], peak: float = 0.89) -> None:
+    """Scales every stem by one factor so that their SUM peaks at `peak` (the game plays them together)."""
+    n = len(stems[0][0])
+    m = 0.0
+    for i in range(n):
+        lv = sum(st[0][i] for st in stems)
+        rv = sum(st[1][i] for st in stems)
+        m = max(m, abs(lv), abs(rv))
+    scale = peak / (m or 1.0)
+    for left, right in stems:
+        for i in range(n):
+            left[i] *= scale
+            right[i] *= scale
+
+
+def wrong_note(note: float) -> tuple[array, array]:
+    """Muffled 'wrong note' for a missed hit: a dull minor-second piano cluster under a heavy low-pass, with a thud."""
+    n = int(0.6 * RATE)
+    bus = Bus(n, False)
+    for p, v in ((note, 0.9), (note + 1, 0.8), (note - 6, 0.6)):  # minor second + tritone: unmistakably wrong
+        bus.add(0, piano(p, 0.22, v))
+    bus.add(0, frame_drum(0.5))
+    bus.lowpass(650.0)
+    bus.lowpass(900.0)
+    d = bus.data
+    m = max(abs(v) for v in d) or 1.0
+    left = array("d", (v / m * 0.7 for v in d))
+    right = array("d", left)
+    return left, right

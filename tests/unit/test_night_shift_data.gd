@@ -43,6 +43,18 @@ func test_song_and_chart_fit_the_loop() -> void:
 		assert_eq(wav.loop_mode, AudioStreamWAV.LOOP_FORWARD, "song wav loops forward")
 
 
+func test_melody_stem_matches_the_backing() -> void:
+	var song: SongData = load("res://data/night_shift/song.tres") as SongData
+	assert_not_null(song.melody_audio, "song has a main-theme stem")
+	assert_not_null(song.miss_sound, "song has a wrong-note sound")
+	if song.audio == null or song.melody_audio == null:
+		return
+	assert_almost_eq(song.melody_audio.get_length(), song.audio.get_length(), 0.001, "stems are the same length")
+	var wav: AudioStreamWAV = song.melody_audio as AudioStreamWAV
+	if wav != null:
+		assert_eq(wav.loop_mode, AudioStreamWAV.LOOP_FORWARD, "melody stem loops forward")
+
+
 func test_jingles_are_set() -> void:
 	assert_not_null(BALANCE.jingle_good, "Good jingle set")
 	assert_not_null(BALANCE.jingle_perfect, "Perfect jingle set")

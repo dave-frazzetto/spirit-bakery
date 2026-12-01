@@ -18,7 +18,9 @@ The defaults reproduce the committed files byte for byte (the build is determini
 
 | Output | What it is |
 | --- | --- |
-| `assets/audio/music/night_shift_song.wav` (+ `.import`, forward loop) | ONE seamless loop of `loop_bars` bars, 44.1 kHz 16-bit stereo |
+| `assets/audio/music/night_shift_song.wav` (+ `.import`, forward loop) | ONE seamless loop of `loop_bars` bars, 44.1 kHz 16-bit stereo: the backing (everything but the main theme) |
+| `assets/audio/music/night_shift_melody.wav` (+ `.import`, forward loop) | the main theme stem, sample-aligned with the backing; the game plays it only while the player hits |
+| `assets/audio/sfx/rhythm_miss.wav` (+ `.import`) | muffled wrong note played on a miss |
 | `data/night_shift/chart.tres` | `ChartData.note_beats`: scored note beats of one loop |
 | `data/night_shift/song.tres` | `SongData`: audio, bpm, beats per bar, offset 0, loop bars, loop count, calibration bars, chart |
 | `assets/audio/music/jingle_good.wav`, `jingle_perfect.wav` (+ `.import`, no loop) | one jingle, two tempos |
@@ -81,6 +83,15 @@ The jingles still have to be assigned to `jingle_good` / `jingle_perfect` in `da
    with snare on every half beat), and a final crash with a celesta trill and a harp sweep. Arcade voices (`blip`,
    `bell`, `coin`, `glide`, `snare`, `crash`) are in `synth.py`; noise is a seeded LCG so builds stay byte-identical.
    Rendered at both tempos from the same events plus 1.2 s of tail. Not looped. 130 BPM = 4.7 s, 175 BPM = 3.8 s.
+
+## Main theme stem and misses
+
+Events carry a `stem`: the theme voices (piano theme in A; flute, piano harmony and doubling in B) go to
+`night_shift_melody.wav`, everything else to `night_shift_song.wav`. Both stems are rendered unnormalized and scaled by
+one shared factor (`synth.normalize_together`) so their sum sounds exactly like the full mix. In game each scored chart
+note owns the theme until the next one: a hit keeps it playing, a miss mutes it and plays `rhythm_miss.wav` (a minor
+second + tritone piano cluster under a heavy low-pass, with a thud). Fade, muted volume and the miss sound's volume and
+pitch spread are in `rhythm_balance.tres` (group "Main theme gating").
 
 ## Licence
 

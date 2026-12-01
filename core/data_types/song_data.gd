@@ -7,8 +7,13 @@ extends Resource
 ## (one press per beat, never scored), then loop_count loops of the chart.
 ## The audio is one seamless loop the game keeps looping.
 
-## ONE seamless loop of [member loop_bars] bars.
+## ONE seamless loop of [member loop_bars] bars: the backing (everything but the main theme).
 @export var audio: AudioStream
+## The main theme as a separate stem, sample-aligned with [member audio] (same length, same loop). The game plays
+## it only while the player is hitting: a missed note mutes it until the next chart note.
+@export var melody_audio: AudioStream
+## Muffled "wrong note" played when a scored note is missed.
+@export var miss_sound: AudioStream
 @export var bpm: float = 100.0
 @export var beats_per_bar: int = 4
 ## Seconds from the start of the audio to the first beat.

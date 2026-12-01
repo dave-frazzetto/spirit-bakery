@@ -3,10 +3,14 @@
 [ext_resource type="Script" path="res://core/data_types/song_data.gd" id="1"]
 [ext_resource type="AudioStream" uid="uid://ctf2a1ii4q4sr" path="res://assets/audio/music/night_shift_song.wav" id="2"]
 [ext_resource type="Resource" uid="uid://ca8pofdpsfcf0" path="res://data/night_shift/chart.tres" id="3"]
+[ext_resource type="AudioStream" uid="uid://be03dxpap2ua" path="res://assets/audio/music/night_shift_melody.wav" id="4"]
+[ext_resource type="AudioStream" uid="uid://dl3pe03oy5dvp" path="res://assets/audio/sfx/rhythm_miss.wav" id="5"]
 
 [resource]
 script = ExtResource("1")
 audio = ExtResource("2")
+melody_audio = ExtResource("4")
+miss_sound = ExtResource("5")
 bpm = 104.0
 beats_per_bar = 4
 first_beat_offset_sec = 0.0

@@ -34,6 +34,8 @@ DEFAULT_JINGLE_GOOD = "assets/audio/music/jingle_good.wav"
 DEFAULT_JINGLE_PERFECT = "assets/audio/music/jingle_perfect.wav"
 DEFAULT_SONG_TRES = "data/night_shift/song.tres"
 DEFAULT_CHART_TRES = "data/night_shift/chart.tres"
+DEFAULT_MELODY_WAV = "assets/audio/music/night_shift_melody.wav"
+DEFAULT_MISS_WAV = "assets/audio/sfx/rhythm_miss.wav"
 BALANCE_TRES = "data/night_shift/rhythm_balance.tres"
 FALLBACK_JINGLE_BPM = (130.0, 175.0)
 ## Designer request: the song plays 8 BPM under the MIDI theme tempo (112 -> 104).
@@ -201,10 +203,13 @@ def bass_pitch(pc: int) -> int:
 # ================================================================================================== arrangement
 
 class Event:
-    __slots__ = ("inst", "beat", "dur", "pitch", "vel", "voice")
+    __slots__ = ("inst", "beat", "dur", "pitch", "vel", "voice", "stem")
 
-    def __init__(self, inst: str, beat: float, dur: float, pitch: int, vel: float, voice: int = 0) -> None:
+    def __init__(self, inst: str, beat: float, dur: float, pitch: int, vel: float, voice: int = 0,
+                 stem: str = "backing") -> None:
         self.inst, self.beat, self.dur, self.pitch, self.vel, self.voice = inst, beat, dur, pitch, vel, voice
+        ## "melody" (the main theme, gated by the player's hits in game) or "backing" (always plays)
+        self.stem = stem
 
 
 def harmony_below(pitch: int, pcs: tuple[int, int, int]) -> int:
@@ -246,11 +251,12 @@ def arrange_song(theme: Theme, chords: list[tuple[int, str]], bpb: int, transpos
         vel = 0.6 + 0.3 * v / 127.0
         pitch = p + transpose
         bar = int(s // bpb)
-        ev.append(Event("piano", s, max(d, 0.5), pitch, vel))  # A: piano theme
+        ev.append(Event("piano", s, max(d, 0.5), pitch, vel, stem="melody"))  # A: piano theme
         pcs_b = chord_tones(*b_chords[min(bar, bars - 1)])
-        ev.append(Event("flute", sec_beats + s, max(d, 0.5) * 0.95, pitch + 12, 0.6))  # B: flute up the octave
-        ev.append(Event("piano", sec_beats + s, max(d, 0.5), harmony_below(pitch, pcs_b), vel * 0.8))
-        ev.append(Event("piano", sec_beats + s, max(d, 0.5), pitch, vel * 0.55))
+        # B: flute up the octave, piano harmonising below and doubling softly
+        ev.append(Event("flute", sec_beats + s, max(d, 0.5) * 0.95, pitch + 12, 0.6, stem="melody"))
+        ev.append(Event("piano", sec_beats + s, max(d, 0.5), harmony_below(pitch, pcs_b), vel * 0.8, stem="melody"))
+        ev.append(Event("piano", sec_beats + s, max(d, 0.5), pitch, vel * 0.55, stem="melody"))
         if d >= 1.5:  # B: celesta answers the long notes with a little chord-tone figure
             figure = sorted({84 + pc for pc in pcs_b})
             for k, fp in enumerate((figure[0], figure[1], figure[2], figure[1])):
@@ -408,7 +414,8 @@ MIX = {
 }
 
 
-def render(events: list[Event], bpm: float, length_samples: int, wrap: bool, fade_out_sec: float = 0.0):
+def render(events: list[Event], bpm: float, length_samples: int, wrap: bool, fade_out_sec: float = 0.0,
+           normalize: bool = True):
     spb = 60.0 / bpm
     used = {e.inst for e in events}
     buses = {name: synth.Bus(length_samples, wrap) for name in MIX if name in used}
@@ -463,7 +470,7 @@ def render(events: list[Event], bpm: float, length_samples: int, wrap: bool, fad
         bus = buses[name]
         bus.lowpass(lp)
         chain.append((bus, gain, pan, rev))
-    return synth.mix(chain, length_samples, wrap, fade_out_sec=fade_out_sec)
+    return synth.mix(chain, length_samples, wrap, fade_out_sec=fade_out_sec, normalize=normalize)
 
 
 # ================================================================================================== chart
@@ -575,16 +582,20 @@ note_beats = PackedFloat32Array({values})
 
 
 def write_song(root: str, rel: str, rel_wav: str, rel_chart: str, bpm: float, bpb: int, loop_bars: int,
-               loop_count: int, calibration_bars: int) -> None:
+               loop_count: int, calibration_bars: int, rel_melody: str, rel_miss: str) -> None:
     text = f"""[gd_resource type="Resource" script_class="SongData" format=3 uid="{make_uid(res_path(rel))}"]
 
 [ext_resource type="Script" path="res://core/data_types/song_data.gd" id="1"]
 [ext_resource type="AudioStream" uid="{make_uid(res_path(rel_wav))}" path="{res_path(rel_wav)}" id="2"]
 [ext_resource type="Resource" uid="{make_uid(res_path(rel_chart))}" path="{res_path(rel_chart)}" id="3"]
+[ext_resource type="AudioStream" uid="{make_uid(res_path(rel_melody))}" path="{res_path(rel_melody)}" id="4"]
+[ext_resource type="AudioStream" uid="{make_uid(res_path(rel_miss))}" path="{res_path(rel_miss)}" id="5"]
 
 [resource]
 script = ExtResource("1")
 audio = ExtResource("2")
+melody_audio = ExtResource("4")
+miss_sound = ExtResource("5")
 bpm = {float(bpm)!r}
 beats_per_bar = {bpb}
 first_beat_offset_sec = 0.0
@@ -627,6 +638,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--calibration-bars", type=int, default=2)
     ap.add_argument("--transpose", type=int, default=12, help="semitones added to the melody (piano register)")
     ap.add_argument("--out-wav", default=DEFAULT_SONG_WAV)
+    ap.add_argument("--out-melody-wav", default=DEFAULT_MELODY_WAV)
+    ap.add_argument("--out-miss-wav", default=DEFAULT_MISS_WAV)
     ap.add_argument("--out-song", default=DEFAULT_SONG_TRES)
     ap.add_argument("--out-chart", default=DEFAULT_CHART_TRES)
     ap.add_argument("--out-jingle-good", default=DEFAULT_JINGLE_GOOD)
@@ -655,17 +668,28 @@ def main(argv: list[str] | None = None) -> int:
         loop_beats = loop_bars * bpb
         chords = chords + b_section_chords(chords, tonic)
         loop_samples = int(round(loop_beats * 60.0 / bpm * synth.RATE))
-        left, right = render(events, bpm, loop_samples, wrap=True)
+        # two synced stems of the same loop: backing (always plays) and the main theme (gated by hits in game)
+        backing = render([e for e in events if e.stem == "backing"], bpm, loop_samples, wrap=True, normalize=False)
+        melody = render([e for e in events if e.stem == "melody"], bpm, loop_samples, wrap=True, normalize=False)
+        synth.normalize_together([backing, melody])
         wav = os.path.join(root, args.out_wav)
         os.makedirs(os.path.dirname(wav), exist_ok=True)
-        synth.write_wav(wav, left, right)
+        synth.write_wav(wav, *backing)
         write_import(root, args.out_wav, loop=True)
+        synth.write_wav(os.path.join(root, args.out_melody_wav), *melody)
+        write_import(root, args.out_melody_wav, loop=True)
+        # muffled wrong note around the middle of the theme's register (the game varies its pitch a little)
+        pitches = sorted(p + args.transpose for _, _, p, _ in theme.notes)
+        miss = os.path.join(root, args.out_miss_wav)
+        os.makedirs(os.path.dirname(miss), exist_ok=True)
+        synth.write_wav(miss, *synth.wrong_note(pitches[len(pitches) // 2] if pitches else 72))
+        write_import(root, args.out_miss_wav, loop=False)
         both = Theme()  # the melody rhythm sounds in both sections (piano in A, flute in B)
         both.notes = theme.notes + [(st + section_bars * bpb, d, p, v) for st, d, p, v in theme.notes]
         beats = build_chart(both, loop_bars, bpb, args.density, args.calibration_bars)
         write_chart(root, args.out_chart, beats)
         write_song(root, args.out_song, args.out_wav, args.out_chart, bpm, bpb, loop_bars, args.loops,
-                   args.calibration_bars)
+                   args.calibration_bars, args.out_melody_wav, args.out_miss_wav)
         names = "C C# D Eb E F F# G Ab A Bb B".split()
         print(f"song: {bpm} BPM, {bpb}/4, {loop_bars} bars/loop = {loop_samples / synth.RATE:.3f} s, "
               f"{args.loops} scored loops + {args.calibration_bars} calibration bars = "
