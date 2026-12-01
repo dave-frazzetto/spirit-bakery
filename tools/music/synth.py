@@ -146,6 +146,90 @@ def mallet(note: float, velocity: float = 0.7) -> array:
     return _damped_partials(f, 0.25, partials, attack=0.0015, release=0.08, gain=0.22 * velocity)
 
 
+# ---------------------------------------------------------------------------------------------------- arcade voices
+# Used by the slot-machine celebration jingle: bright, busy and synthetic on purpose.
+
+class _Lcg:
+    """Deterministic noise source (the build must be byte-identical on every run)."""
+
+    def __init__(self, seed: int) -> None:
+        self.state = seed & 0xFFFFFFFF
+
+    def next(self) -> float:
+        self.state = (1664525 * self.state + 1013904223) & 0xFFFFFFFF
+        return self.state / 2147483648.0 - 1.0
+
+
+def blip(note: float, velocity: float = 0.8, length: float = 0.07) -> array:
+    """Square-ish arcade blip (odd harmonics) with a fast decay: the spinning reels."""
+    f = midi_to_hz(note)
+    partials = [(float(k), 1.0 / k, 18.0 + 4.0 * k) for k in (1, 3, 5, 7, 9)]
+    return _damped_partials(f, length, partials, attack=0.001, release=0.03, gain=0.22 * velocity)
+
+
+def bell(note: float, velocity: float = 0.8) -> array:
+    """Bright inharmonic bell: the 'ding ding ding' of a payout."""
+    f = midi_to_hz(note)
+    partials = [(1.0, 1.0, 2.5), (2.0, 0.6, 3.5), (2.76, 0.5, 5.0), (5.4, 0.3, 9.0), (8.93, 0.15, 14.0)]
+    return _damped_partials(f, 0.9, partials, attack=0.001, release=0.3, gain=0.2 * velocity)
+
+
+def coin(note: float, velocity: float = 0.8) -> array:
+    """Classic two-step coin pickup: a short blip and then the same blip a fourth higher."""
+    a = blip(note, velocity, 0.045)
+    b = blip(note + 5, velocity, 0.16)
+    gap = int(0.05 * RATE)
+    out = array("d", bytes(8 * max(len(a), gap + len(b))))
+    for i, v in enumerate(a):
+        out[i] += v
+    for i, v in enumerate(b):
+        out[gap + i] += v
+    return out
+
+
+def glide(note: float, semitones: float, dur: float, velocity: float = 0.7, vibrato_hz: float = 9.0) -> array:
+    """Whistle sliding by `semitones` over `dur` seconds, with a fast vibrato (siren / slide whistle)."""
+    n = max(1, int(dur * RATE))
+    rel = int(0.06 * RATE)
+    out = array("d", bytes(8 * (n + rel)))
+    phase = 0.0
+    for i in range(n + rel):
+        t = min(i, n) / n
+        st = note + semitones * t + 0.35 * math.sin(2.0 * math.pi * vibrato_hz * i / RATE)
+        phase += 2.0 * math.pi * midi_to_hz(st) / RATE
+        env = min(1.0, i / (0.01 * RATE))
+        if i >= n:
+            env *= 1.0 - (i - n) / rel
+        out[i] = (math.sin(phase) + 0.25 * math.sin(2.0 * phase)) * env * 0.18 * velocity
+    return out
+
+
+def snare(velocity: float = 0.8, seed: int = 1) -> array:
+    """Short noise burst with a little body: drum roll and the final crash."""
+    rng = _Lcg(seed)
+    n = int(0.12 * RATE)
+    out = array("d", bytes(8 * n))
+    w = 2.0 * math.pi * 190.0 / RATE
+    for i in range(n):
+        env = math.exp(-i / (0.035 * RATE))
+        out[i] = (0.8 * rng.next() + 0.4 * math.sin(w * i)) * env * 0.3 * velocity
+    return out
+
+
+def crash(velocity: float = 0.9, seed: int = 7) -> array:
+    """Long bright noise wash for the jackpot hit."""
+    rng = _Lcg(seed)
+    n = int(1.4 * RATE)
+    out = array("d", bytes(8 * n))
+    prev = 0.0
+    for i in range(n):
+        x = rng.next()
+        hp = x - prev  # crude high-pass makes it hiss like a cymbal
+        prev = x
+        out[i] = hp * math.exp(-i / (0.45 * RATE)) * 0.2 * velocity
+    return out
+
+
 # ---------------------------------------------------------------------------------------------------- wavetables
 
 TABLE_SIZE = 2048

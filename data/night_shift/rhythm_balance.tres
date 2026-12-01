@@ -27,5 +27,5 @@ fireworks_good = 3
 fireworks_perfect = 8
 jingle_good = ExtResource("2")
 jingle_perfect = ExtResource("3")
-jingle_good_bpm = 100.0
-jingle_perfect_bpm = 150.0
+jingle_good_bpm = 130.0
+jingle_perfect_bpm = 175.0

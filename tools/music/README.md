@@ -35,7 +35,7 @@ The jingles still have to be assigned to `jingle_good` / `jingle_perfect` in `da
 | `--density` | 0.5 | chart upbeats per bar on top of beats 1 and 3 (0 none, 1 one in every bar) |
 | `--calibration-bars` | 2 | `SongData.calibration_bars` |
 | `--transpose` | 12 | semitones added to the melody (moves it into a bright piano register) |
-| `--jingle-good-bpm`, `--jingle-perfect-bpm` | `jingle_good_bpm` / `jingle_perfect_bpm` in `rhythm_balance.tres` (100 / 150) | jingle tempos |
+| `--jingle-good-bpm`, `--jingle-perfect-bpm` | `jingle_good_bpm` / `jingle_perfect_bpm` in `rhythm_balance.tres` (130 / 175) | jingle tempos |
 | `--root` | repository root | where the output paths below are written |
 | `--out-wav`, `--out-song`, `--out-chart`, `--out-jingle-good`, `--out-jingle-perfect` | the paths in the table above | output paths relative to `--root` (also the `res://` paths written into the `.tres`) |
 | `--skip-song`, `--skip-jingles` | off | build only one part |
@@ -65,9 +65,13 @@ The jingles still have to be assigned to `jingle_good` / `jingle_perfect` in `da
    bars; upbeats are therefore placed where the melody has a note at that audio position when one exists, else on the
    beat-4 pickup. Beats only, so the chart survives a BPM change. Designers may edit `chart.tres` by hand (it is
    overwritten by the next build).
-8. **Jingle** (`arrange_jingle`): one 5-beat phrase in the same key and instruments (rising piano arpeggio with celesta,
-   I-IV-V-I with pizzicato and mallet, a harp glissando and sparkle on the final chord), rendered at both tempos from
-   the same events plus 0.7 s of tail with a short fade. Not looped. 100 BPM = 3.7 s, 150 BPM = 2.7 s.
+8. **Jingle** (`arrange_jingle`): a slot-machine jackpot, deliberately busy (designer request: "crazier, like a slot
+   machine, lots of things happening"). 7.5 beats: reels spin up (accelerating 32nd-note arcade blips over a snare roll
+   and a rising siren whistle), three bell "clunks" as the reels stop, then the payout (alternating ding-ding bells, 36
+   coin pickups at deterministic pseudo-random times, slide whistles up and down, a piano + blip fanfare over I-IV-V-I
+   with snare on every half beat), and a final crash with a celesta trill and a harp sweep. Arcade voices (`blip`,
+   `bell`, `coin`, `glide`, `snare`, `crash`) are in `synth.py`; noise is a seeded LCG so builds stay byte-identical.
+   Rendered at both tempos from the same events plus 1.2 s of tail. Not looped. 130 BPM = 4.7 s, 175 BPM = 3.8 s.
 
 ## Licence
 

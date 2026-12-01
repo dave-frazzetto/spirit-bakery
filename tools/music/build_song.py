@@ -245,34 +245,68 @@ def arrange_song(theme: Theme, chords: list[tuple[int, str]], bpb: int, transpos
 
 
 def arrange_jingle(tonic: int) -> tuple[list[Event], float]:
-    """One short celebratory phrase in the tonic major key (beats). Rendered at two tempos."""
-    t5 = 72 + tonic % 12  # tonic in octave 5
+    """Slot-machine jackpot: reels spin up, coins pour out, bells ring, whistles fly, one big final hit.
+
+    Lots happens at once on purpose (designer note: "crazier, like a slot machine"). Beats, so the same source
+    renders at the Good and the Perfect tempo. Glide events store their pitch bend in semitones in `voice`.
+    """
+    t5 = 72 + tonic % 12
     if t5 > 78:
         t5 -= 12
     I, IV, V = chord_tones(tonic, "maj"), chord_tones(tonic + 5, "maj"), chord_tones(tonic + 7, "maj")
     ev: list[Event] = []
-    melody = [(0.0, 0.5, 0), (0.5, 0.5, 4), (1.0, 0.5, 7), (1.5, 0.5, 12), (2.0, 0.5, 9), (2.5, 0.5, 11),
-              (3.0, 2.0, 12)]
-    for beat, dur, iv in melody:
-        ev.append(Event("piano", beat, dur, t5 + iv, 0.9))
-        ev.append(Event("celesta", beat, dur, t5 + 12 + iv, 0.35))
-    ev.append(Event("flute", 3.0, 1.6, t5 + 7, 0.5))
-    for beat, dur, ch in ((0.0, 2.0, I), (2.0, 0.5, IV), (2.5, 0.5, V), (3.0, 2.0, I)):
-        for k, pitch in enumerate(voice_chord(ch, None, 60, 76)):
-            ev.append(Event("strings", beat, dur, pitch, 0.8, k))
-    for beat, ch, fifth in ((0.0, I, False), (1.0, I, True), (2.0, IV, False), (2.5, V, False), (3.0, I, False)):
-        b = bass_pitch(ch[0])
-        ev.append(Event("pizz", beat, 1.0, b + 7 if fifth else b, 0.9))
-    for beat in (0.0, 1.0, 2.0, 3.0):
-        ev.append(Event("mallet", beat, 1.0, t5 + (12 if beat == 3.0 else 7), 0.75))
-    # rising harp glissando on the final chord, then a celesta sparkle on top
-    b = bass_pitch(tonic) + 12
-    ladder = [b, b + 4, b + 7, b + 12, b + 16, b + 19, b + 24, b + 28]
-    for k, pitch in enumerate(ladder):
-        ev.append(Event("harp", 3.0 + k * 0.125, 0.5, pitch, 0.6 + 0.04 * k))
-    for k, iv in enumerate((0, 4, 7, 12)):
-        ev.append(Event("celesta", 4.0 + k * 0.125, 0.5, t5 + 12 + iv, 0.45))
-    return ev, 5.0
+    rng = 12345
+
+    def rand() -> float:
+        nonlocal rng
+        rng = (1103515245 * rng + 12345) & 0x7FFFFFFF
+        return rng / 0x7FFFFFFF
+
+    # 1. reels spinning (beats 0-2): a 32nd-note blip arpeggio that climbs and speeds up, over a snare roll
+    arp = [0, 4, 7, 12, 16, 19, 24]
+    k = 0
+    beat = 0.0
+    while beat < 2.0:
+        step = 0.125 if beat < 1.0 else 0.0625
+        ev.append(Event("blip", beat, step, t5 - 12 + arp[k % len(arp)] + 12 * (k // (len(arp) * 2)), 1.0))
+        if k % 4 == 0:  # stray coins already rattling while the reels spin
+            ev.append(Event("coin", beat, step, t5 + 12 + arp[(k * 3) % len(arp)], 0.35))
+        ev.append(Event("snare", beat, step, 0, 0.7 + 0.3 * beat / 2.0, k))
+        k += 1
+        beat += step
+    ev.append(Event("glide", 0.0, 2.0, t5 - 5, 1.0, 24))  # rising siren under the spin
+    # 2. reels stop: three bell 'clunks' landing on the tonic chord (beats 2, 2.5, 3)
+    for j, iv in enumerate((0, 4, 7)):
+        ev.append(Event("bell", 2.0 + 0.5 * j, 0.5, t5 + 12 + iv, 0.9))
+        ev.append(Event("snare", 2.0 + 0.5 * j, 0.5, 0, 0.9, 100 + j))
+        ev.append(Event("pizz", 2.0 + 0.5 * j, 0.5, bass_pitch(tonic), 1.0))
+    # 3. JACKPOT (beat 3.5 - 7): payout bells ding-ding-ding, a coin cascade, whistles up and down, fanfare
+    for j in range(12):  # 'ding ding ding' alternating two notes, the classic payout bell
+        ev.append(Event("bell", 3.5 + 0.25 * j, 0.25, t5 + 24 + (0 if j % 2 == 0 else 4), 0.75))
+    for j in range(36):  # coins pouring out, random pitches from the major chord, random timing
+        b = 3.5 + 3.4 * rand()
+        ev.append(Event("coin", b, 0.2, t5 + 12 + [0, 4, 7, 12][int(rand() * 4)], 0.4 + 0.4 * rand()))
+    for j, (b, bend) in enumerate(((3.5, 12), (4.25, -12), (5.0, 12), (5.75, 19))):
+        ev.append(Event("glide", b, 0.7, t5 + (0 if bend > 0 else 12), 0.55, bend))
+    fanfare = [(3.5, 0.5, 12), (4.0, 0.25, 7), (4.25, 0.25, 12), (4.5, 0.5, 16), (5.0, 0.5, 14),
+               (5.5, 0.25, 16), (5.75, 0.25, 17), (6.0, 1.5, 19)]
+    for b, d, iv in fanfare:
+        ev.append(Event("piano", b, d, t5 + iv, 1.0))
+        ev.append(Event("blip", b, d, t5 + 12 + iv, 0.6))
+    for b, d, ch in ((3.5, 1.0, I), (4.5, 0.5, IV), (5.0, 1.0, V), (6.0, 1.5, I)):
+        for v, pitch in enumerate(voice_chord(ch, None, 60, 76)):
+            ev.append(Event("strings", b, d, pitch, 0.9, v))
+        ev.append(Event("pizz", b, d, bass_pitch(ch[0]), 1.0))
+    for j in range(8):  # driving snare on every half beat through the payout
+        ev.append(Event("snare", 3.5 + 0.5 * j, 0.5, 0, 0.6 + (0.3 if j % 2 == 0 else 0.0), 200 + j))
+    # 4. final hit: crash, a trilled top note and a harp sweep up to the sky
+    ev.append(Event("crash", 6.0, 1.0, 0, 1.0))
+    for j in range(12):
+        ev.append(Event("celesta", 6.0 + j * 0.0625, 0.0625, t5 + 24 + (7 if j % 2 == 0 else 9), 0.6))
+    b0 = bass_pitch(tonic) + 12
+    for j, iv in enumerate((0, 4, 7, 12, 16, 19, 24, 28, 31, 36)):
+        ev.append(Event("harp", 6.0 + j * 0.0625, 0.5, b0 + iv, 0.7))
+    return ev, 7.5
 
 
 # ================================================================================================== render
@@ -286,12 +320,20 @@ MIX = {
     "celesta": (0.7, 0.4, 0.50, 9000.0),
     "pizz": (1.0, 0.15, 0.18, 2500.0),
     "mallet": (0.85, -0.2, 0.20, 6000.0),
+    # slot-machine jingle voices
+    "blip": (0.8, 0.3, 0.15, 9000.0),
+    "bell": (0.9, -0.3, 0.30, 12000.0),
+    "coin": (0.7, 0.5, 0.20, 12000.0),
+    "glide": (0.7, -0.45, 0.25, 8000.0),
+    "snare": (0.8, 0.1, 0.15, 9000.0),
+    "crash": (0.8, 0.0, 0.30, 14000.0),
 }
 
 
 def render(events: list[Event], bpm: float, length_samples: int, wrap: bool, fade_out_sec: float = 0.0):
     spb = 60.0 / bpm
-    buses = {name: synth.Bus(length_samples, wrap) for name in MIX}
+    used = {e.inst for e in events}
+    buses = {name: synth.Bus(length_samples, wrap) for name in MIX if name in used}
     for e in events:
         start = int(round(e.beat * spb * synth.RATE))
         dur = e.dur * spb
@@ -309,11 +351,25 @@ def render(events: list[Event], bpm: float, length_samples: int, wrap: bool, fad
             s = synth.pizzicato(e.pitch, e.vel)
         elif e.inst == "mallet":
             s = synth.mallet(e.pitch, e.vel)
+        elif e.inst == "blip":
+            s = synth.blip(e.pitch, e.vel, max(0.03, dur * 0.8))
+        elif e.inst == "bell":
+            s = synth.bell(e.pitch, e.vel)
+        elif e.inst == "coin":
+            s = synth.coin(e.pitch, e.vel)
+        elif e.inst == "glide":
+            s = synth.glide(e.pitch, e.voice, dur, e.vel)
+        elif e.inst == "snare":
+            s = synth.snare(e.vel, e.voice + 1)
+        elif e.inst == "crash":
+            s = synth.crash(e.vel)
         else:
             raise ValueError(e.inst)
         buses[e.inst].add(start, s)
     chain = []
     for name, (gain, pan, rev, lp) in MIX.items():
+        if name not in buses:
+            continue
         bus = buses[name]
         bus.lowpass(lp)
         chain.append((bus, gain, pan, rev))
@@ -528,7 +584,7 @@ def main(argv: list[str] | None = None) -> int:
         perfect_bpm = args.jingle_perfect_bpm or perfect_bpm
         events, beats_len = arrange_jingle(tonic)
         for rel, jbpm in ((args.out_jingle_good, good_bpm), (args.out_jingle_perfect, perfect_bpm)):
-            length = int(round((beats_len * 60.0 / jbpm + 0.7) * synth.RATE))
+            length = int(round((beats_len * 60.0 / jbpm + 1.2) * synth.RATE))
             left, right = render(events, jbpm, length, wrap=False, fade_out_sec=0.25)
             path = os.path.join(root, rel)
             os.makedirs(os.path.dirname(path), exist_ok=True)
