@@ -62,8 +62,9 @@ data-driven design guides, and the "Godot 4 Best Practices" book (data-driven de
     (split a scene when two people would edit it), keep `project.godot` edits minimal, avoid churn in large binaries.
 11. **Tests (prototype speed).** Write tests only for core rules: node-free logic (combat engine, run state, crafting,
     data invariants). Do not add new scene/UI/integration tests for presentation work; check UI with a screenshot instead.
-    While working, run only the subset that covers the change (`tests/run_tests.sh -gselect=<name>`); run the whole suite
-    once, right before merging.
+    While working, run the fast unit suite (`tests/run_tests.sh`) or the subset that covers the change
+    (`-gselect=<name>`); run the whole suite (`tests/run_tests.sh full`) once, right before merging. Slow tests (scenes,
+    playthroughs, bot simulations) live in `tests/integration`, never in `tests/unit`.
 12. **Before adding a feature ask:** which scene owns it, which Resource holds its tunables, which signal is its contract?
     Record non-trivial architectural choices as written decisions, and when a task is a refactor keep behaviour identical.
 

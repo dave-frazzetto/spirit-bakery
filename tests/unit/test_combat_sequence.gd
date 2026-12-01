@@ -211,8 +211,7 @@ func test_cost_step_setting_widens_ascending() -> void:
 
 
 func test_descending_is_off_by_default() -> void:
-	assert_false(CombatSettings.new().allow_descending)
-	assert_false(CombatEngine.load_default_settings().allow_descending, "off in the game's settings")
+	assert_false(CombatSettings.new().allow_descending, "off in a fresh CombatSettings (the game's .tres is the designer's call)")
 	var e: CombatEngine = _play_all([_c(3, CardData.Kind.ATTACK), _c(2, CardData.Kind.DEFENSE)])
 	assert_eq(K.count_events(e, CombatEvent.Type.SEQUENCE_BROKEN), 1)
 

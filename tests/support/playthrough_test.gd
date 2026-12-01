@@ -1,12 +1,15 @@
 class_name PlaythroughTest
 extends RoutedTest
-## Base for Stage 5 tests: whole-game playthroughs through the real scenes and the router.
-## Fights run in instant mode and are played by the combat bots through the combat scene's public test API
-## (the same calls the UI makes), never forced with finish(). Dialogue is skipped.
+## Base for whole-game playthroughs through the real scenes and the router. Dialogue is skipped.
+##
+## The full-loop tests check the FLOW (drops, rewards, perks, bakery, night shift, locks), not combat balance, so
+## [method fight_node] forces the fight's result with the combat scene's finish(). That way tuning cards, decks or
+## enemies never breaks them; balance is measured by the sims (tests/support/run_combat_sim.gd). Playing real fights
+## is still covered by [method play_fight] (bots or random legal actions), used by test_no_soft_lock and the combat
+## scene tests.
 
-## Fixed seed that wins every fight of every path of the real map with the starter deck and the STRONG bot
-## (documented in the playthrough tests). To look for another one after a balance change run the full-loop tests
-## with the environment variable PLAYTHROUGH_SEED=<n> (it overrides this constant).
+## Run seed used by the playthroughs so rewards and offers are deterministic (any value works; it no longer has to
+## win fights). PLAYTHROUGH_SEED=<n> in the environment overrides it.
 const WINNING_SEED := 1
 
 var bot: CombatBot
@@ -143,16 +146,15 @@ func enter_dungeon(bakery: Node, run_seed: int = -1) -> Node:
 	return map
 
 
-## Fights the combat node [param id] from the map, lets the bot win it, takes the first reward card
-## when [param take_reward], and returns the map again (or the bakery after the final node or a defeat).
+## Enters the combat node [param id] from the map, forces a win (the flow is under test, not balance), takes the
+## first reward card when [param take_reward], and returns the map again (or the bakery after the final node).
 func fight_node(map: Node, id: StringName, take_reward: bool = true) -> Node:
 	assert_true(map.call(&"choose_node", id), "node %s can be entered" % id)
-	var result: CombatResult = await play_fight()
-	assert_not_null(result)
-	if result != null and not result.won:
-		push_warning("fight %s lost: balance or starter deck changed, pick another WINNING_SEED (%d)" % [id, WINNING_SEED])
-	if result == null or not result.won:
+	var scene: CombatScene = await wait_for_scene(&"combat") as CombatScene
+	assert_not_null(scene, "combat scene opened for %s" % id)
+	if scene == null:
 		return null
+	scene.finish(true)
 	var next: Node = await wait_for_scene(&"dungeon_map")
 	var picker: RewardPicker = next.get_node("%RewardPicker") as RewardPicker
 	assert_true(picker.visible, "reward offered after %s" % id)

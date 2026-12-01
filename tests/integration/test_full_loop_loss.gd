@@ -1,7 +1,6 @@
 extends PlaythroughTest
 ## Stage 5: a lost run and a second run after returning home, through the real scenes.
-## The loss is real: the witch enters the first fight at 1 health and only ends turns until an enemy hits.
-## (Letting a bot play would depend on balance: it could win before the enemies act.)
+## The first fight is forced lost through the combat scene's finish(false), so the test does not depend on balance.
 
 var played: Array[StringName] = []
 
@@ -23,19 +22,9 @@ func _on_timeline_started(timeline: StringName) -> void:
 
 func _lose_first_fight(bakery: Node) -> Node:
 	var map: Node = await enter_dungeon(bakery)
-	(map.get("run") as RunState).health = 1
 	assert_true(map.call(&"choose_node", &"n1_combat"))
 	var scene: CombatScene = await wait_for_scene(&"combat") as CombatScene
-	scene.set_instant(true)
-	await scene.wait_until_idle()
-	var engine: CombatEngine = scene.get_engine()
-	for turn: int in 10:
-		if engine.is_over():
-			break
-		scene.end_turn()
-		await scene.wait_until_idle()
-	assert_true(engine.is_over(), "the fight ended")
-	assert_false(engine.make_result().won, "the fight is lost")
+	scene.finish(false)
 	return await wait_for_scene(&"bakery")
 
 

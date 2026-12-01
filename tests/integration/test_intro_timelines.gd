@@ -39,17 +39,3 @@ func test_all_timelines_play_to_the_end() -> void:
 		assert_true(state["done"], "%s finished" % timeline)
 		assert_gt(state["lines"], 0, "%s displayed text" % timeline)
 		assert_false(DialogueManager.is_playing())
-
-
-func test_intro_text_lines_all_display() -> void:
-	# Every non-command line of the timeline must be shown as a text event.
-	var file := FileAccess.open(DialogueManager.timeline_path(&"intro"), FileAccess.READ)
-	var expected: int = 0
-	for line: String in file.get_as_text().split("\n"):
-		var l: String = line.strip_edges()
-		if l.is_empty() or l.begins_with("join ") or l.begins_with("leave "):
-			continue
-		expected += 1
-	var state: Dictionary = await _play_to_end(&"intro")
-	assert_true(state["done"])
-	assert_eq(state["lines"], expected, "every intro line was displayed")

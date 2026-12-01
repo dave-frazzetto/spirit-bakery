@@ -68,8 +68,10 @@ GODOT=/Applications/Godot.app/Contents/MacOS/Godot
 $GODOT --headless --path . --import      # TWICE on a fresh worktree (the first run empties Dialogic's
                                           # [dialogic] directories in project.godot, the second restores them;
                                           # never commit the emptied section), and after adding class_name scripts
-tests/run_tests.sh                        # all GUT tests headless (non-zero exit on failure or script errors)
-tests/run_tests.sh -gselect=test_combat   # a subset
+tests/run_tests.sh                        # fast (default): unit tests only, ~10 s; run this while working
+tests/run_tests.sh full                   # everything incl. tests/integration (scenes, playthroughs, sims), ~1.5 min;
+                                          # once before merging a PR
+tests/run_tests.sh -gselect=test_combat   # a subset, searched in unit and integration
 tests/run_tests.sh -gselect=test_full_loop   # whole-game playthroughs (also test_no_soft_lock)
 $GODOT --headless --path . -s tests/support/run_combat_sim.gd -- 100 300   # combat balance sim: bots x fights
 $GODOT --headless --path . -s addons/card_importer/import_cards.gd -- cards.csv   # card import dry run (--apply, --catalog)
@@ -86,11 +88,19 @@ pass their own `CombatSettings` (`CombatScene.KEY_SETTINGS`). Balance numbers co
 
 ## Playthrough tests
 
-`tests/support/playthrough_test.gd` (`PlaythroughTest`, extends `RoutedTest`) walks real scenes through the router: fights
-are played in instant mode by the greedy `CombatBot` through the combat scene's test API, never forced. `DungeonMap` seeds
-each fight from the run RNG and the tests reseed the run (`WINNING_SEED`), so they are deterministic. If balance or the
-starter deck change, re-pick the seed. `test_no_soft_lock` walks random legal actions for several seeds and must always
-reach the bakery.
+`tests/support/playthrough_test.gd` (`PlaythroughTest`, extends `RoutedTest`) walks real scenes through the router. They
+test the flow (drops, rewards, perks, bakery, night shift, locks), not balance: `fight_node` forces each fight's result
+with the combat scene's `finish()`, so tuning cards, decks or enemies never breaks them. The run is reseeded
+(`WINNING_SEED`, any value) so rewards are deterministic. Real fights are still played by `test_no_soft_lock` (bots and
+random legal actions for several seeds, must always reach the bakery) and the combat scene tests.
+
+## When a design change breaks a test
+
+Tests protect rules, not past designs. A change that deliberately alters a rule (combat links, turn flow, mana, yields,
+grading) updates or deletes the tests that encoded the old rule in the same change; do not bend the design to keep an
+old test green. A test that fails because it read a value from `data/` is a broken test: make it derive the expectation
+from the data or delete it. Keep tests for rules still in flux few and broad (one per rule, numbers from the settings
+resource); add detailed cases once a rule settles.
 
 ## GodotPrompter
 
