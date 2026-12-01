@@ -103,7 +103,7 @@ offset_bottom = 416.0
 mouse_filter = 2
 script = ExtResource("3_7n0bm")
 next = [NodePath("../n2_combat"), NodePath("../n2_cauldron")]
-encounter = ExtResource("4_7n0bm")
+encounter = ExtResource("10_yydse")
 drops = Array[ExtResource("5_v5k33")]([SubResource("Resource_1q23y"), SubResource("Resource_4jnv0"), SubResource("Resource_vtoc5"), SubResource("Resource_c6xlq")])
 
 [node name="n2_combat" type="Control" parent="." unique_id=420734656 node_paths=PackedStringArray("next")]
@@ -201,7 +201,7 @@ offset_bottom = 610.0
 mouse_filter = 2
 script = ExtResource("3_7n0bm")
 next = [NodePath("../n5_final")]
-encounter = ExtResource("10_yydse")
+encounter = ExtResource("4_7n0bm")
 drops = Array[ExtResource("5_v5k33")]([SubResource("Resource_1d0v2"), SubResource("Resource_gqoqq"), SubResource("Resource_5n1qc"), SubResource("Resource_bgjf4")])
 
 [node name="n5_final" type="Control" parent="." unique_id=157621859]
