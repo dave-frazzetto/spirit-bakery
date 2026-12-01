@@ -1,0 +1,135 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://addons/card_importer/card_import_panel.gd" id="1"]
+
+[node name="CardImportPanel" type="VBoxContainer"]
+custom_minimum_size = Vector2(960, 560)
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 8
+script = ExtResource("1")
+
+[node name="TopBar" type="HBoxContainer" parent="."]
+layout_mode = 2
+
+[node name="FileLabel" type="Label" parent="TopBar"]
+layout_mode = 2
+text = "CSV file:"
+
+[node name="PathEdit" type="LineEdit" parent="TopBar"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "Choose a CSV file with the cards to add"
+editable = false
+
+[node name="ChooseButton" type="Button" parent="TopBar"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Pick the CSV file exported from your spreadsheet."
+text = "Choose CSV…"
+
+[node name="RecheckButton" type="Button" parent="TopBar"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Read the CSV again after editing it."
+text = "Check again"
+
+[node name="TemplateButton" type="Button" parent="TopBar"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Save an example CSV to start from."
+text = "Save template…"
+
+[node name="HelpButton" type="Button" parent="TopBar"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Columns, abilities and statuses you can use."
+text = "Help"
+
+[node name="Summary" type="RichTextLabel" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+bbcode_enabled = true
+fit_content = true
+scroll_active = false
+
+[node name="Split" type="HSplitContainer" parent="."]
+layout_mode = 2
+size_flags_vertical = 3
+split_offset = 180
+
+[node name="RowsTree" type="Tree" parent="Split"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 3.0
+columns = 5
+column_titles_visible = true
+hide_root = true
+select_mode = 1
+
+[node name="Details" type="RichTextLabel" parent="Split"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(320, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 2.0
+bbcode_enabled = true
+selection_enabled = true
+
+[node name="BottomBar" type="HBoxContainer" parent="."]
+layout_mode = 2
+
+[node name="Result" type="RichTextLabel" parent="BottomBar"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+bbcode_enabled = true
+fit_content = true
+scroll_active = false
+selection_enabled = true
+
+[node name="ImportButton" type="Button" parent="BottomBar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(180, 40)
+layout_mode = 2
+size_flags_vertical = 8
+disabled = true
+text = "Import"
+
+[node name="OpenDialog" type="FileDialog" parent="."]
+unique_name_in_owner = true
+title = "Choose the cards CSV"
+ok_button_text = "Open"
+file_mode = 0
+access = 2
+filters = PackedStringArray("*.csv, *.tsv, *.txt ; Spreadsheet export")
+
+[node name="SaveDialog" type="FileDialog" parent="."]
+unique_name_in_owner = true
+title = "Save a template CSV"
+file_mode = 4
+access = 2
+filters = PackedStringArray("*.csv ; CSV")
+
+[node name="ConfirmDialog" type="ConfirmationDialog" parent="."]
+unique_name_in_owner = true
+title = "Replace existing cards?"
+ok_button_text = "Replace and import"
+
+[node name="HelpDialog" type="AcceptDialog" parent="."]
+unique_name_in_owner = true
+title = "Card CSV help"
+
+[node name="HelpText" type="RichTextLabel" parent="HelpDialog"]
+unique_name_in_owner = true
+offset_left = 8.0
+offset_top = 8.0
+offset_right = 692.0
+offset_bottom = 451.0
+bbcode_enabled = true
+selection_enabled = true
