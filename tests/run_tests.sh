@@ -9,10 +9,14 @@ set -u
 cd "$(dirname "$0")/.."
 GODOT="${GODOT:-/Applications/Godot.app/Contents/MacOS/Godot}"
 
+FULL=0
+PASS=()
+for arg in "$@"; do
+  if [[ "$arg" == "full" ]]; then FULL=1; else PASS+=("$arg"); fi
+done
+set -- "${PASS[@]+"${PASS[@]}"}"
 ARGS=()
-if [[ "${1:-}" == "full" ]]; then
-  shift
-elif [[ " $* " != *" -gselect="* && " $* " != *" -gdir="* && " $* " != *" -gtest="* ]]; then
+if [[ $FULL == 0 && " $* " != *" -gselect="* && " $* " != *" -gdir="* && " $* " != *" -gtest="* ]]; then
   ARGS+=("-gdir=res://tests/unit")  # overrides the folders in .gutconfig.json
 fi
 

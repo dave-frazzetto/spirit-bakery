@@ -117,6 +117,27 @@ func test_many_seeds_stay_in_sync_with_a_random_player() -> void:
 		await wait_for_scene(&"main_menu")
 
 
+func test_input_is_blocked_while_playback_runs() -> void:
+	var hit: EnemyActionData = K.action([K.dmg(1)], R.OPPONENT_FRONT, "Poke")
+	var req: CombatRequest = D.request(_ladder_deck(), [K.enemy(99, [hit]), K.enemy(99, [hit])], 40, 8)
+	var scene: CombatScene = await _start(req, false)
+	scene.beat_seconds = 0.02
+	assert_false(scene.is_animating())
+	assert_true(scene.end_turn())
+	assert_true(scene.is_animating(), "enemy turn plays back over time")
+	assert_false(scene.end_turn(), "end turn ignored while animating")
+	assert_false(scene.play_hand_card(0), "play ignored while animating")
+	assert_false(scene.sacrifice_hand_card(0), "sacrifice ignored while animating")
+	assert_false(scene.begin_drag(0), "drag ignored while animating")
+	var engine: CombatEngine = scene.get_engine()
+	assert_ne(scene.get_view_state().diff_against(engine), "", "the view lags behind the finished logic")
+	await scene.wait_until_idle()
+	assert_false(scene.is_animating())
+	_assert_in_sync(scene)
+	assert_true(scene.end_turn(), "input works again")
+	await scene.wait_until_idle()
+
+
 func test_combat_returns_the_result_to_the_caller() -> void:
 	var req: CombatRequest = D.request(_ladder_deck(), [K.enemy(1)], 33, 3)
 	var payload: Dictionary = D.payload(req, true, true)
