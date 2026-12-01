@@ -46,6 +46,8 @@ func resolve_targets(rule: Targeting.Rule) -> Array[Combatant]:
 				out.append(opponents[opponents.size() - 1])
 		Targeting.Rule.OPPONENT_ALL:
 			out.append_array(opponents)
+		Targeting.Rule.OPPONENT_BEHIND_FRONT:
+			out.append_array(opponents.slice(1))
 		Targeting.Rule.ALLY_MOST_DAMAGED:
 			var best: Combatant = null
 			for ally: Combatant in allies:

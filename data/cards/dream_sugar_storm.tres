@@ -19,7 +19,6 @@ target = 5
 
 [resource]
 script = ExtResource("1")
-kind = 0
 display_name = "Dream Sugar Storm"
 placeholder_color = Color(0.95, 0.85, 0.5, 1)
 rarity = 2

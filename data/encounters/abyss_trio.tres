@@ -1,10 +1,11 @@
-[gd_resource type="Resource" script_class="EncounterData" load_steps=6 format=3]
+[gd_resource type="Resource" script_class="EncounterData" format=3 uid="uid://m4hxxf8jxbw2"]
 
-[ext_resource type="Script" path="res://core/data_types/encounter_data.gd" id="1"]
-[ext_resource type="Script" path="res://core/data_types/enemy_data.gd" id="2"]
+[ext_resource type="Script" uid="uid://dhcmloxtviqub" path="res://core/data_types/encounter_data.gd" id="1"]
+[ext_resource type="Script" uid="uid://daatnemk7krpk" path="res://core/data_types/enemy_data.gd" id="2"]
 [ext_resource type="Resource" path="res://data/enemies/husk_guardian.tres" id="3"]
 [ext_resource type="Resource" path="res://data/enemies/thorn_imp.tres" id="4"]
-[ext_resource type="Resource" path="res://data/enemies/murmur_moth.tres" id="5"]
+[ext_resource type="Resource" uid="uid://b4fk1litve6d1" path="res://data/enemies/murmur_moth.tres" id="5"]
+[ext_resource type="Script" uid="uid://bw6oohpl6s4ck" path="res://core/data_types/card_effect.gd" id="6_dku1k"]
 
 [resource]
 script = ExtResource("1")
