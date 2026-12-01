@@ -1,350 +1,217 @@
 extends GutTest
-## Sequence rules (SDD 7.3, 7.4, 10.9, PRD sequence-combinations): combinations (ascending, same
-## cost, same colour), replay, break, clearing at end of turn, enemy actions outside the sequence and
-## combination settings.
+## Sequence rules (PRD sequence-combinations, second-prototype-turn-flow): one broad test per rule, so a redesign of a
+## rule means editing one test. Numbers come from the fixtures (combat_test_kit.gd) and each test's own CombatSettings.
 
 const K = preload("res://tests/support/combat_test_kit.gd")
 const R = Targeting.Rule
+const A := CardData.Kind.ATTACK
+const D := CardData.Kind.DEFENSE
+const U := CardData.Kind.UTILITY
 
 
 func _idle() -> EnemyData:
 	return K.enemy(100)
 
 
-func test_ascending_costs_extend_and_replay_everything() -> void:
-	var c0: CardData = K.card(0, [K.dmg(2)])
-	var c1: CardData = K.card(1, [K.dmg(3)])
-	var c2: CardData = K.card(2, [K.dmg(5)])
-	var e: CombatEngine = K.engine([_idle()], [c0, c1, c2])
-	e.mana = 3
-	assert_true(e.play_card(0))
-	assert_eq(e.enemies[0].health, 98, "first card: 2 once")
-	assert_true(e.play_card(0))
-	assert_eq(e.enemies[0].health, 93, "second play replays c0 (2) + c1 (3)")
-	assert_true(e.play_card(0))
-	assert_eq(e.enemies[0].health, 83, "third play replays 2 + 3 + 5")
-	assert_eq(e.sequence.entries.size(), 3)
-	assert_eq(e.sequence.last_player_cost(), 2)
+## A card of [param kind] dealing [param damage] to the front enemy.
+func _c(cost: int, kind: CardData.Kind, damage: int = 1) -> CardData:
+	return K.card(cost, [K.dmg(damage)], R.OPPONENT_FRONT, "", kind)
 
 
-func test_new_card_resolves_once_not_twice() -> void:
-	var e: CombatEngine = K.engine([_idle()], [K.card(0, [K.dmg(5)])])
-	e.play_card(0)
-	assert_eq(e.enemies[0].health, 95)
-	assert_eq(K.count_events(e, CombatEvent.Type.ACTIVATION), 1)
-
-
-func test_card_fitting_no_combination_breaks_and_starts_new_sequence() -> void:
-	var a: CardData = K.card(1, [K.dmg(3)], R.OPPONENT_FRONT, "", CardData.Kind.ATTACK)
-	var b: CardData = K.card(2, [K.dmg(4)], R.OPPONENT_FRONT, "", CardData.Kind.DEFENSE)
-	var c: CardData = K.card(4, [K.dmg(7)], R.OPPONENT_FRONT, "", CardData.Kind.UTILITY)
-	var e: CombatEngine = K.engine([_idle()], [a, b, c])
-	e.mana = 7
-	e.play_card(e.hand.find(a))
-	e.play_card(e.hand.find(b))
-	assert_eq(e.enemies[0].health, 100 - 3 - 3 - 4)
-	e.play_card(e.hand.find(c))
-	assert_eq(e.enemies[0].health, 90 - 7, "2 then 4 in another colour: break, only c resolves")
-	assert_eq(e.sequence.entries.size(), 1)
-	assert_eq(e.sequence.entries[0].card, c)
-	assert_eq(K.count_events(e, CombatEvent.Type.SEQUENCE_BROKEN), 1)
-
-
-func test_big_drop_breaks_a_long_sequence() -> void:
-	# Costs 1, 2, 3 then 1: a drop of 2, in a different colour (the kit colours cards by cost).
-	var cards: Array[CardData] = [K.card(1, [K.dmg(1)]), K.card(2, [K.dmg(1)]), K.card(3, [K.dmg(1)]), K.card(1, [K.dmg(10)], R.OPPONENT_FRONT, "", CardData.Kind.UTILITY)]
-	var e: CombatEngine = K.engine([_idle()], [])
-	e.hand = cards.duplicate()
-	e.mana = 7
-	for i: int in 4:
-		e.play_card(0)
-	assert_eq(e.sequence.entries.size(), 1, "broken sequence restarted")
-	var broke: CombatEvent
-	for ev: CombatEvent in e.event_log:
-		if ev.type == CombatEvent.Type.SEQUENCE_BROKEN:
-			broke = ev
-	assert_eq(broke.entries_removed.size(), 3)
-	assert_eq(e.enemies[0].health, 100 - 1 - 2 - 3 - 10)
-
-
-func test_playing_pays_cost_and_moves_card_to_discard() -> void:
-	var c: CardData = K.card(2, [K.dmg(1)])
-	var e: CombatEngine = K.engine([_idle()], [c])
-	e.mana = 3
-	e.play_card(0)
-	assert_eq(e.mana, 1)
-	assert_eq(e.hand.size(), 0)
-	assert_eq(e.discard_pile, [c])
-
-
-func test_unaffordable_card_cannot_be_played() -> void:
-	var e: CombatEngine = K.engine([_idle()], [K.card(2, [K.dmg(1)])])
-	e.mana = 1
-	assert_false(e.can_play(0))
-	assert_false(e.play_card(0))
-	assert_eq(e.hand.size(), 1)
-	assert_eq(e.preview_play(e.hand[0]), CombatEngine.PlayPreview.UNAFFORDABLE)
-
-
-func test_preview_extend_vs_break() -> void:
-	var e: CombatEngine = K.engine([_idle()], [])
-	e.hand = [K.card(2, [K.dmg(1)]), K.card(2, [K.dmg(1)]), K.card(3, [K.dmg(1)]), K.card(5, [K.dmg(1)], R.OPPONENT_FRONT, "", CardData.Kind.ATTACK)]
-	e.mana = 20
-	assert_eq(e.preview_play(e.hand[0]), CombatEngine.PlayPreview.EXTEND, "empty sequence")
-	e.play_card(0)
-	assert_eq(e.preview_play(e.hand[0]), CombatEngine.PlayPreview.EXTEND, "equal cost: same cost")
-	assert_eq(e.preview_play(e.hand[1]), CombatEngine.PlayPreview.EXTEND, "one higher: ascending")
-	assert_eq(e.preview_play(e.hand[2]), CombatEngine.PlayPreview.BREAK, "2 then 5 in another colour")
-	assert_eq(e.preview_combinations(e.hand[2]), [] as Array[SequenceTracker.Combination])
-
-
-func test_sacrificed_cards_do_not_enter_sequence() -> void:
-	var c: CardData = K.card(2, [K.dmg(9)])
-	var e: CombatEngine = K.engine([_idle()], [c])
-	assert_true(e.sacrifice_card(0))
-	assert_eq(e.mana, e.settings.sacrifice_mana)
-	assert_eq(e.sequence.entries.size(), 0)
-	assert_eq(e.discard_pile, [c])
-	assert_eq(e.enemies[0].health, 100)
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-func test_replay_flag_in_events() -> void:
-	var e: CombatEngine = K.engine([_idle()], [K.card(0, [K.dmg(1)]), K.card(1, [K.dmg(1)])])
-	e.mana = 1
-	e.play_card(0)
-	e.play_card(0)
-	var flags: Array[bool] = []
-	for ev: CombatEvent in e.event_log:
-		if ev.type == CombatEvent.Type.ACTIVATION:
-			flags.append(ev.replay)
-	assert_eq(flags, [false, true, false])
-
-
-func test_take_events_returns_only_new_events() -> void:
-	var e: CombatEngine = K.engine([_idle()], [K.card(0, [K.dmg(1)])])
-	e.take_events()
-	e.play_card(0)
-	var fresh: Array[CombatEvent] = e.take_events()
-	assert_gt(fresh.size(), 0)
-	assert_eq(e.take_events().size(), 0)
-
-
-#region Combinations (PRD sequence-combinations)
-func _c(cost: int, kind: CardData.Kind) -> CardData:
-	return K.card(cost, [K.dmg(1)], R.OPPONENT_FRONT, "", kind)
-
-
-## Plays [param cards] in order with plenty of mana; returns the engine.
-func _play_all(cards: Array[CardData], settings: CombatSettings = null) -> CombatEngine:
+## Engine with [param cards] in hand and plenty of mana.
+func _engine(cards: Array[CardData], settings: CombatSettings = null) -> CombatEngine:
 	var e: CombatEngine = K.engine([_idle()], [], [], [], settings)
 	e.hand = cards.duplicate()
 	e.mana = 99
+	return e
+
+
+## Plays every card of [param cards] in order; returns the engine.
+func _play_all(cards: Array[CardData], settings: CombatSettings = null) -> CombatEngine:
+	var e: CombatEngine = _engine(cards, settings)
 	for i: int in cards.size():
 		assert_true(e.play_card(0))
 	return e
 
 
-func test_ascending_same_cost_and_same_colour_all_extend() -> void:
-	var A := CardData.Kind.ATTACK
-	var D := CardData.Kind.DEFENSE
-	var U := CardData.Kind.UTILITY
-	var cases: Dictionary = {
-		"ascending": [_c(0, A), _c(1, D), _c(2, U)],
-		"same cost": [_c(2, A), _c(2, D), _c(2, U), _c(2, A)],
-		"same colour, any cost": [_c(5, D), _c(0, D), _c(3, D)],
-	}
-	for label: String in cases:
-		var cards: Array[CardData] = []
-		cards.assign(cases[label])
-		var e: CombatEngine = _play_all(cards)
-		assert_eq(e.sequence.entries.size(), cards.size(), "%s keeps every card" % label)
-		assert_eq(K.count_events(e, CombatEvent.Type.SEQUENCE_BROKEN), 0, label)
+## How many times playing [param cards] in order broke the sequence.
+func _breaks(cards: Array[CardData], settings: CombatSettings = null) -> int:
+	return K.count_events(_play_all(cards, settings), CombatEvent.Type.SEQUENCE_BROKEN)
 
 
-func test_combinations_mix_freely_along_a_sequence() -> void:
-	var A := CardData.Kind.ATTACK
-	var D := CardData.Kind.DEFENSE
-	var U := CardData.Kind.UTILITY
-	# up, same cost, colour (down), colour jump up, up, same cost, colour jump down
-	var cards: Array[CardData] = [_c(1, A), _c(2, D), _c(2, U), _c(1, U), _c(4, U), _c(5, D), _c(5, A), _c(0, A)]
-	var e: CombatEngine = _play_all(cards)
-	assert_eq(K.count_events(e, CombatEvent.Type.SEQUENCE_BROKEN), 0)
-	assert_eq(e.sequence.entries.size(), cards.size())
-
-
-func test_only_the_previous_player_card_matters() -> void:
-	var C := SequenceTracker.Combination
-	var e: CombatEngine = _play_all([_c(1, CardData.Kind.ATTACK), _c(2, CardData.Kind.DEFENSE)])
-	assert_eq(e.preview_combinations(_c(3, CardData.Kind.DEFENSE)), [C.ASCENDING, C.SAME_KIND] as Array[SequenceTracker.Combination])
-	assert_eq(e.preview_play(_c(1, CardData.Kind.UTILITY)), CombatEngine.PlayPreview.BREAK, "a step down no longer links")
-	assert_eq(e.preview_combinations(_c(2, CardData.Kind.UTILITY)), [C.SAME_COST] as Array[SequenceTracker.Combination])
-	assert_eq(e.preview_play(_c(0, CardData.Kind.ATTACK)), CombatEngine.PlayPreview.BREAK, "the first card's colour no longer counts")
-
-
-func test_linking_costs_stay_inside_the_card_range() -> void:
-	var e: CombatEngine = _play_all([_c(0, CardData.Kind.ATTACK)])
-	var last: SequenceEntry = SequenceTracker.last_player_in(e.sequence.entries)
-	assert_eq(e.sequence.linking_costs(last), [0, 1] as Array[int])
-	e = _play_all([_c(5, CardData.Kind.ATTACK)])
-	last = SequenceTracker.last_player_in(e.sequence.entries)
-	assert_eq(e.sequence.linking_costs(last), [5] as Array[int])
-
-
-func test_cost_step_setting_widens_ascending() -> void:
-	var s := CombatSettings.new()
-	s.max_cost_step = 2
-	var e: CombatEngine = _play_all([_c(1, CardData.Kind.ATTACK), _c(3, CardData.Kind.DEFENSE), _c(5, CardData.Kind.UTILITY)], s)
-	assert_eq(K.count_events(e, CombatEvent.Type.SEQUENCE_BROKEN), 0)
-	assert_eq(e.preview_play(_c(2, CardData.Kind.ATTACK)), CombatEngine.PlayPreview.BREAK, "a drop never links")
-
-
-func test_descending_is_off_by_default() -> void:
-	assert_false(CombatSettings.new().allow_descending, "off in a fresh CombatSettings (the game's .tres is the designer's call)")
-	var e: CombatEngine = _play_all([_c(3, CardData.Kind.ATTACK), _c(2, CardData.Kind.DEFENSE)])
-	assert_eq(K.count_events(e, CombatEvent.Type.SEQUENCE_BROKEN), 1)
-
-
-func test_descending_replays_whole_sequence_when_switched_on() -> void:
-	var s := CombatSettings.new()
-	s.allow_descending = true
-	var e: CombatEngine = K.engine([_idle()], [], [], [], s)
-	e.hand = [K.card(3, [K.dmg(5)]), K.card(2, [K.dmg(3)]), K.card(1, [K.dmg(2)])]
-	e.mana = 6
-	e.play_card(0)
-	e.play_card(0)
-	e.play_card(0)
-	assert_eq(e.enemies[0].health, 100 - 5 - (5 + 3) - (5 + 3 + 2))
-
-
-
-
-
-
-func test_settings_switch_combinations_off() -> void:
-	var s := CombatSettings.new()
-	s.allow_descending = false
-	s.allow_same_cost = false
-	s.allow_same_kind = false
-	var e: CombatEngine = _play_all([_c(3, CardData.Kind.ATTACK), _c(2, CardData.Kind.ATTACK)], s)
-	assert_eq(K.count_events(e, CombatEvent.Type.SEQUENCE_BROKEN), 1, "only ascending: 3 then 2 breaks")
-	s = CombatSettings.new()
-	s.allow_ascending = false
-	e = _play_all([_c(1, CardData.Kind.ATTACK), _c(2, CardData.Kind.DEFENSE)], s)
-	assert_eq(K.count_events(e, CombatEvent.Type.SEQUENCE_BROKEN), 1, "ascending off: 1 then 2 breaks")
-	s = CombatSettings.new()
-	s.allow_same_cost = false
-	e = _play_all([_c(2, CardData.Kind.ATTACK), _c(2, CardData.Kind.DEFENSE)], s)
-	assert_eq(K.count_events(e, CombatEvent.Type.SEQUENCE_BROKEN), 1, "same cost off")
-	s = CombatSettings.new()
-	s.allow_same_kind = false
-	e = _play_all([_c(0, CardData.Kind.ATTACK), _c(4, CardData.Kind.ATTACK)], s)
-	assert_eq(K.count_events(e, CombatEvent.Type.SEQUENCE_BROKEN), 1, "same colour off")
-	var none := CombatSettings.new()
-	none.allow_ascending = false
-	none.allow_descending = false
-	none.allow_same_cost = false
-	none.allow_same_kind = false
-	assert_eq(none.allowed_combinations().size(), 0)
-	e = _play_all([_c(1, CardData.Kind.ATTACK), _c(1, CardData.Kind.ATTACK)], none)
-	assert_eq(K.count_events(e, CombatEvent.Type.SEQUENCE_BROKEN), 1, "nothing allowed: every second card breaks")
-	assert_eq(e.sequence.entries.size(), 1)
-
-
-func test_clone_keeps_allowed_combinations() -> void:
-	var s := CombatSettings.new()
-	s.allow_same_kind = false
-	s.max_cost_step = 3
-	var e: CombatEngine = K.engine([_idle()], [], [], [], s)
-	var copy: CombatEngine = e.clone()
-	assert_eq(copy.sequence.allowed, e.sequence.allowed)
-	assert_false(copy.sequence.allowed.has(SequenceTracker.Combination.SAME_KIND))
-	assert_eq(copy.sequence.cost_step, 3)
-#endregion
-
-
-func test_sequence_clears_when_the_player_turn_ends() -> void:
-	var e: CombatEngine = K.engine([_idle()], [K.card(0, [K.dmg(2)]), K.card(1, [K.dmg(3)])])
-	e.mana = 1
-	e.play_card(0)
-	e.play_card(0)
-	assert_eq(e.sequence.entries.size(), 2)
-	e.end_turn()
-	assert_eq(e.turn, 2)
-	assert_eq(e.sequence.entries.size(), 0, "a new turn starts a new sequence")
-	assert_eq(K.count_events(e, CombatEvent.Type.SEQUENCE_CLEARED), 1)
-	var cleared: CombatEvent = null
+func _last_event(e: CombatEngine, type: CombatEvent.Type) -> CombatEvent:
+	var found: CombatEvent = null
 	for ev: CombatEvent in e.event_log:
-		if ev.type == CombatEvent.Type.SEQUENCE_CLEARED:
-			cleared = ev
-	assert_eq(cleared.entries_removed.size(), 2)
+		if ev.type == type:
+			found = ev
+	return found
 
 
-func test_empty_sequence_records_no_clear() -> void:
+func _settings(ascending: bool = true, descending: bool = false, same_cost: bool = true, same_kind: bool = true, step: int = 1) -> CombatSettings:
+	var s := CombatSettings.new()
+	s.allow_ascending = ascending
+	s.allow_descending = descending
+	s.allow_same_cost = same_cost
+	s.allow_same_kind = same_kind
+	s.max_cost_step = step
+	return s
+
+
+## Rule: a linking card extends the sequence and the whole sequence replays; the new card resolves once, and replays
+## are flagged in the activation events.
+func test_linking_card_extends_and_replays_the_whole_sequence() -> void:
+	var e: CombatEngine = _engine([_c(0, A, 2), _c(1, D, 3), _c(2, U, 5)])
+	e.play_card(0)
+	assert_eq(e.enemies[0].health, 100 - 2, "the first card resolves once")
+	assert_eq(K.count_events(e, CombatEvent.Type.ACTIVATION), 1)
+	e.play_card(0)
+	assert_eq(e.enemies[0].health, 98 - (2 + 3), "replay of the first card, then the new one")
+	e.play_card(0)
+	assert_eq(e.enemies[0].health, 93 - (2 + 3 + 5))
+	assert_eq(e.sequence.entries.size(), 3)
+	assert_eq(e.sequence.last_player_cost(), 2)
+	var flags: Array[bool] = []
+	for ev: CombatEvent in e.event_log:
+		if ev.type == CombatEvent.Type.ACTIVATION:
+			flags.append(ev.replay)
+	assert_eq(flags, [false, true, false, true, true, false] as Array[bool])
+
+
+## Rule: a card that links to nothing (a step up too big, any drop, another colour) breaks the sequence; only the new
+## card resolves and starts a new sequence.
+func test_non_linking_card_breaks_and_starts_a_new_sequence() -> void:
+	var last: CardData = _c(1, U, 10)
+	var e: CombatEngine = _engine([_c(1, D), _c(2, U), _c(3, A), last, _c(3, A, 7)])
+	for i: int in 3:
+		e.play_card(0)
+	assert_eq(e.preview_play(e.hand[0]), CombatEngine.PlayPreview.BREAK, "3 then a drop to 1 in another colour")
+	assert_eq(e.preview_combinations(e.hand[0]), [] as Array[SequenceTracker.Combination])
+	e.play_card(0)
+	assert_eq(e.enemies[0].health, 100 - 1 - 2 - 3 - 10, "after the break only the new card resolved")
+	assert_eq(e.sequence.entries.size(), 1)
+	assert_eq(e.sequence.entries[0].card, last)
+	assert_eq(_last_event(e, CombatEvent.Type.SEQUENCE_BROKEN).entries_removed.size(), 3)
+	e.play_card(0)
+	assert_eq(K.count_events(e, CombatEvent.Type.SEQUENCE_BROKEN), 2, "1 then 3 in another colour: a step too big")
+	assert_eq(e.enemies[0].health, 84 - 7)
+
+
+## Rule: the link types follow CombatSettings (same cost, same colour, ascending by the cost step, descending off unless
+## switched on, each switchable off); only the previous player card matters, links mix freely, a clone keeps them.
+func test_link_types_follow_the_combat_settings() -> void:
+	var C := SequenceTracker.Combination
+	assert_eq(_breaks([_c(0, A), _c(1, D), _c(2, U)]), 0, "ascending")
+	assert_eq(_breaks([_c(2, A), _c(2, D), _c(2, U), _c(2, A)]), 0, "same cost")
+	assert_eq(_breaks([_c(5, D), _c(0, D), _c(3, D)]), 0, "same colour, any cost")
+	# up, same cost, colour (down), colour jump up, up, same cost, colour jump down
+	assert_eq(_breaks([_c(1, A), _c(2, D), _c(2, U), _c(1, U), _c(4, U), _c(5, D), _c(5, A), _c(0, A)]), 0, "links mix freely")
+	assert_eq(_breaks([_c(1, A), _c(3, D), _c(5, U)], _settings(true, false, true, true, 2)), 0, "cost step 2 widens ascending")
+	# Descending: off in a fresh CombatSettings, replays the whole sequence when switched on.
+	assert_false(CombatSettings.new().allow_descending)
+	assert_eq(_breaks([_c(3, A), _c(2, D)]), 1, "descending off")
+	var e: CombatEngine = _play_all([_c(3, A, 5), _c(2, D, 3), _c(1, U, 2)], _settings(true, true))
+	assert_eq(e.enemies[0].health, 100 - 5 - (5 + 3) - (5 + 3 + 2), "descending on")
+	# Each link type can be switched off.
+	assert_eq(_breaks([_c(1, A), _c(2, D)], _settings(false)), 1, "ascending off")
+	assert_eq(_breaks([_c(2, A), _c(2, D)], _settings(true, false, false)), 1, "same cost off")
+	assert_eq(_breaks([_c(0, A), _c(4, A)], _settings(true, false, true, false)), 1, "same colour off")
+	var none: CombatSettings = _settings(false, false, false, false)
+	assert_eq(none.allowed_combinations().size(), 0)
+	assert_eq(_breaks([_c(1, A), _c(1, A)], none), 1, "nothing allowed: every second card breaks")
+	# Only the previous player card matters.
+	e = _play_all([_c(1, A), _c(2, D)])
+	assert_eq(e.preview_combinations(_c(3, D)), [C.ASCENDING, C.SAME_KIND] as Array[SequenceTracker.Combination])
+	assert_eq(e.preview_combinations(_c(2, U)), [C.SAME_COST] as Array[SequenceTracker.Combination])
+	assert_eq(e.preview_play(_c(0, A)), CombatEngine.PlayPreview.BREAK, "the first card's colour no longer counts")
+	assert_eq(_engine([]).preview_play(_c(4, U)), CombatEngine.PlayPreview.EXTEND, "anything starts an empty sequence")
+	# Linking costs stay inside the card cost range.
+	e = _play_all([_c(0, A)])
+	assert_eq(e.sequence.linking_costs(SequenceTracker.last_player_in(e.sequence.entries)), [0, 1] as Array[int])
+	e = _play_all([_c(5, A)])
+	assert_eq(e.sequence.linking_costs(SequenceTracker.last_player_in(e.sequence.entries)), [5] as Array[int])
+	# A clone keeps the settings.
+	var copy: CombatEngine = K.engine([_idle()], [], [], [], _settings(true, false, true, false, 3)).clone()
+	assert_false(copy.sequence.allowed.has(C.SAME_KIND))
+	assert_eq(copy.sequence.cost_step, 3)
+
+
+## Rule: playing pays the cost and discards the card; an unaffordable card cannot be played; a sacrificed card gives
+## mana and never enters the sequence.
+func test_playing_pays_and_discards_and_sacrifices_stay_out_of_the_sequence() -> void:
+	var c: CardData = _c(2, A)
+	var e: CombatEngine = K.engine([_idle()], [c])
+	e.mana = 3
+	assert_true(e.play_card(0))
+	assert_eq(e.mana, 1)
+	assert_eq(e.hand.size(), 0)
+	assert_eq(e.discard_pile, [c])
+	e.hand = [_c(2, A, 9)]
+	assert_false(e.can_play(0))
+	assert_false(e.play_card(0))
+	assert_eq(e.preview_play(e.hand[0]), CombatEngine.PlayPreview.UNAFFORDABLE)
+	assert_eq(e.hand.size(), 1)
+	var sacrificed: CardData = e.hand[0]
+	assert_true(e.sacrifice_card(0))
+	assert_eq(e.mana, 1 + e.settings.sacrifice_mana)
+	assert_eq(e.sequence.entries.size(), 1, "only the played card")
+	assert_eq(e.discard_pile, [c, sacrificed])
+	assert_eq(e.enemies[0].health, 99, "the sacrificed card did nothing")
+
+
+## Rule: the sequence clears at the end of the player turn (no clear event when empty); any card starts the next one.
+func test_sequence_clears_at_end_of_player_turn() -> void:
 	var e: CombatEngine = K.engine([_idle()], [])
 	e.end_turn()
-	assert_eq(K.count_events(e, CombatEvent.Type.SEQUENCE_CLEARED), 0)
-
-
-func test_after_the_clear_any_card_starts_the_new_sequence() -> void:
-	var e: CombatEngine = K.engine([_idle()], [K.card(3, [K.dmg(1)], R.OPPONENT_FRONT, "", CardData.Kind.ATTACK)])
-	e.mana = 3
+	assert_eq(K.count_events(e, CombatEvent.Type.SEQUENCE_CLEARED), 0, "empty sequence: no clear")
+	e.hand = [_c(2, A), _c(3, A)]
+	e.mana = 99
+	e.play_card(0)
 	e.play_card(0)
 	e.end_turn()
-	e.hand = [K.card(0, [K.dmg(1)], R.OPPONENT_FRONT, "", CardData.Kind.UTILITY)]
-	assert_eq(e.preview_play(e.hand[0]), CombatEngine.PlayPreview.EXTEND, "3 attack then 0 utility would break, but the turn cleared it")
+	assert_eq(e.sequence.entries.size(), 0)
+	assert_eq(K.count_events(e, CombatEvent.Type.SEQUENCE_CLEARED), 1)
+	assert_eq(_last_event(e, CombatEvent.Type.SEQUENCE_CLEARED).entries_removed.size(), 2)
+	e.hand = [_c(0, U)]
+	assert_eq(e.preview_play(e.hand[0]), CombatEngine.PlayPreview.EXTEND, "3 attack then 0 utility would break")
 	e.play_card(0)
 	assert_eq(K.count_events(e, CombatEvent.Type.SEQUENCE_BROKEN), 0)
 
 
-func test_enemy_actions_resolve_once_and_never_join_the_sequence() -> void:
-	var slam: EnemyActionData = K.action([K.dmg(4)])
-	var e: CombatEngine = K.engine([K.enemy(100, [slam])], [K.card(0, [K.dmg(2)])])
-	e.play_card(0)
-	e.end_turn()
-	assert_eq(e.witch.health, 36, "the enemy action resolved once on its turn")
-	assert_eq(e.enemies[0].health, 98, "the player's card did not replay on the enemy turn")
-	assert_eq(e.sequence.entries.size(), 0, "no enemy entry in the sequence")
-	e.hand = [K.card(0, [K.dmg(2)]), K.card(0, [K.dmg(2)])]
-	e.play_card(0)
-	e.play_card(0)
-	assert_eq(e.witch.health, 36, "extending the sequence never replays an enemy action")
-	assert_eq(e.enemies[0].health, 98 - 2 - 4)
-
-
-func test_enemy_activation_event_carries_the_action_outside_the_sequence() -> void:
+## Rule: each enemy's action resolves once per enemy turn, outside the sequence; its activation event carries the action.
+func test_enemy_actions_resolve_once_per_turn_outside_the_sequence() -> void:
 	var slam: EnemyActionData = K.action([K.dmg(4)], R.OPPONENT_FRONT, "Slam")
-	var e: CombatEngine = K.engine([K.enemy(100, [slam])], [])
+	var e: CombatEngine = K.engine([K.enemy(100, [slam]), K.enemy(100, [slam])], [_c(0, A, 2)])
+	var start: int = e.witch.health
+	e.play_card(0)
 	e.take_events()
 	e.end_turn()
-	var found: bool = false
+	assert_eq(e.witch.health, start - 2 * 4, "each enemy acted once")
+	assert_eq(e.enemies[0].health, 98, "the player's card did not replay on the enemy turn")
+	assert_eq(e.sequence.entries.size(), 0)
+	var activations: int = 0
 	for ev: CombatEvent in e.take_events():
 		assert_ne(ev.type, CombatEvent.Type.ENTRY_ADDED, "enemies add no entry")
 		if ev.type == CombatEvent.Type.ACTIVATION:
-			found = true
+			activations += 1
 			assert_eq(ev.action, slam)
 			assert_eq(ev.entry_index, -1)
 			assert_false(ev.replay)
 		if ev.type == CombatEvent.Type.DAMAGE:
 			assert_eq(ev.entry_index, -1)
-	assert_true(found, "the enemy action still has an activation for the view")
+	assert_eq(activations, 2)
+	e.hand = [_c(0, A, 2), _c(0, A, 2)]
+	e.play_card(0)
+	e.play_card(0)
+	assert_eq(e.witch.health, start - 8, "extending the sequence never replays an enemy action")
+	assert_eq(e.enemies[0].health, 98 - 2 - 4)
+	e.end_turn()
+	assert_eq(e.witch.health, start - 16, "once per turn, no replays across turns")
 
 
-func test_every_enemy_acts_once_per_turn() -> void:
-	var slam: EnemyActionData = K.action([K.dmg(3)])
-	var e: CombatEngine = K.engine([K.enemy(100, [slam]), K.enemy(100, [slam])], [])
-	e.end_turn()
-	assert_eq(e.witch.health, 34)
-	e.end_turn()
-	assert_eq(e.witch.health, 28, "no replays across turns either")
+func test_take_events_returns_only_new_events() -> void:
+	var e: CombatEngine = K.engine([_idle()], [_c(0, A)])
+	e.take_events()
+	e.play_card(0)
+	var fresh: Array[CombatEvent] = e.take_events()
+	assert_gt(fresh.size(), 0)
+	assert_eq(e.take_events().size(), 0)
