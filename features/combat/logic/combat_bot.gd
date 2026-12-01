@@ -151,9 +151,7 @@ func _best_plan(engine: CombatEngine) -> Dictionary:
 	for plan: Dictionary in plans:
 		var sacs: Array[CardData] = plan["sacs"]
 		var plays: Array[CardData] = plan["plays"]
-		var gained: int = 0
-		for c: CardData in sacs:
-			gained += c.sacrifice_value
+		var gained: int = engine.settings.sacrifice_mana * sacs.size()
 		var cost: int = 0
 		for c: CardData in plays:
 			cost += c.cost
@@ -202,4 +200,7 @@ func _evaluate(engine: CombatEngine, sacs: Array[CardData], plays: Array[CardDat
 	for foe: Combatant in sim.enemies:
 		score -= weight_enemy_health * foe.health + weight_enemy_block * foe.block
 	score += 25.0 * sim.fallen.size()
+	# Tie-break: with a full mana pool every turn, a hand of cards that change nothing the score sees (draws,
+	# block against an enemy that never attacks) would otherwise sit in hand forever. Playing cycles the hand.
+	score += 0.01 * plays.size()
 	return score

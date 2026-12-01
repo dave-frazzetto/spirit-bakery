@@ -5,11 +5,10 @@ extends RefCounted
 const MAP_PATH := "res://data/dungeon/abyss_map.tscn"
 
 
-static func make_card(card_name: String, cost: int = 1, sacrifice: int = 1, rarity: CardData.Rarity = CardData.Rarity.COMMON, amount: int = 3) -> CardData:
+static func make_card(card_name: String, cost: int = 1, rarity: CardData.Rarity = CardData.Rarity.COMMON, amount: int = 3) -> CardData:
 	var card := CardData.new()
 	card.display_name = card_name
 	card.cost = cost
-	card.sacrifice_value = sacrifice
 	card.rarity = rarity
 	var effect := DungeonTestEffect.new()
 	effect.amount = amount
@@ -21,7 +20,7 @@ static func make_card(card_name: String, cost: int = 1, sacrifice: int = 1, rari
 static func make_deck(count: int) -> Array[CardData]:
 	var deck: Array[CardData] = []
 	for i: int in count:
-		deck.append(make_card("Card %d" % i, i % 5, 1 + i % 3, CardData.Rarity.COMMON, i + 1))
+		deck.append(make_card("Card %d" % i, i % 5, CardData.Rarity.COMMON, i + 1))
 	return deck
 
 
@@ -37,9 +36,9 @@ static func make_pool(commons: int, mediums: int, rares: int) -> RewardPool:
 	for i: int in commons:
 		cards.append(make_card("Common %d" % i))
 	for i: int in mediums:
-		cards.append(make_card("Medium %d" % i, 1, 1, CardData.Rarity.MEDIUM))
+		cards.append(make_card("Medium %d" % i, 1, CardData.Rarity.MEDIUM))
 	for i: int in rares:
-		cards.append(make_card("Rare %d" % i, 1, 1, CardData.Rarity.RARE))
+		cards.append(make_card("Rare %d" % i, 1, CardData.Rarity.RARE))
 	pool.cards = cards
 	return pool
 

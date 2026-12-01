@@ -4,4 +4,6 @@
 
 [resource]
 script = ExtResource("1")
+mana_per_turn = 3
+sacrifice_mana = 1
 allow_same_kind = false

@@ -35,7 +35,9 @@ home; drops of fights already won are kept, the lost fight drops nothing. A comb
 previous player card (cost 1 up, same cost, or same colour of card kind, mixed freely; descending is switched off; PRD `sequence-combinations`).
 The sequence holds only the player's cards of the current turn: it clears at end of turn, enemy actions resolve once on
 their turn outside it, and the turn ends by itself when no hand card is payable even by sacrificing the others
-(PRD `second-prototype-turn-flow`). Combat balance is deliberately easy for now (balance pass deferred).
+(PRD `second-prototype-turn-flow`). Mana is a pool refilled to 3 every player turn (`CombatSettings.mana_per_turn`,
+unspent mana is lost); any card can be sacrificed for a flat 1 mana (`sacrifice_mana`, cards have no sacrifice value), and
+dragging a card over the sequence previews the play on an engine clone (PRD `static-mana-pool`). Combat balance is deliberately easy for now (balance pass deferred).
 
 ## Rules
 

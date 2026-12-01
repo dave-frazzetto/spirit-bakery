@@ -35,9 +35,9 @@ func test_new_card_resolves_once_not_twice() -> void:
 
 
 func test_card_fitting_no_combination_breaks_and_starts_new_sequence() -> void:
-	var a: CardData = K.card(1, [K.dmg(3)], 1, R.OPPONENT_FRONT, "", CardData.Kind.ATTACK)
-	var b: CardData = K.card(2, [K.dmg(4)], 1, R.OPPONENT_FRONT, "", CardData.Kind.DEFENSE)
-	var c: CardData = K.card(4, [K.dmg(7)], 1, R.OPPONENT_FRONT, "", CardData.Kind.UTILITY)
+	var a: CardData = K.card(1, [K.dmg(3)], R.OPPONENT_FRONT, "", CardData.Kind.ATTACK)
+	var b: CardData = K.card(2, [K.dmg(4)], R.OPPONENT_FRONT, "", CardData.Kind.DEFENSE)
+	var c: CardData = K.card(4, [K.dmg(7)], R.OPPONENT_FRONT, "", CardData.Kind.UTILITY)
 	var e: CombatEngine = K.engine([_idle()], [a, b, c])
 	e.mana = 7
 	e.play_card(e.hand.find(a))
@@ -52,7 +52,7 @@ func test_card_fitting_no_combination_breaks_and_starts_new_sequence() -> void:
 
 func test_big_drop_breaks_a_long_sequence() -> void:
 	# Costs 1, 2, 3 then 1: a drop of 2, in a different colour (the kit colours cards by cost).
-	var cards: Array[CardData] = [K.card(1, [K.dmg(1)]), K.card(2, [K.dmg(1)]), K.card(3, [K.dmg(1)]), K.card(1, [K.dmg(10)], 1, R.OPPONENT_FRONT, "", CardData.Kind.UTILITY)]
+	var cards: Array[CardData] = [K.card(1, [K.dmg(1)]), K.card(2, [K.dmg(1)]), K.card(3, [K.dmg(1)]), K.card(1, [K.dmg(10)], R.OPPONENT_FRONT, "", CardData.Kind.UTILITY)]
 	var e: CombatEngine = K.engine([_idle()], [])
 	e.hand = cards.duplicate()
 	e.mana = 7
@@ -88,7 +88,7 @@ func test_unaffordable_card_cannot_be_played() -> void:
 
 func test_preview_extend_vs_break() -> void:
 	var e: CombatEngine = K.engine([_idle()], [])
-	e.hand = [K.card(2, [K.dmg(1)]), K.card(2, [K.dmg(1)]), K.card(3, [K.dmg(1)]), K.card(5, [K.dmg(1)], 1, R.OPPONENT_FRONT, "", CardData.Kind.ATTACK)]
+	e.hand = [K.card(2, [K.dmg(1)]), K.card(2, [K.dmg(1)]), K.card(3, [K.dmg(1)]), K.card(5, [K.dmg(1)], R.OPPONENT_FRONT, "", CardData.Kind.ATTACK)]
 	e.mana = 20
 	assert_eq(e.preview_play(e.hand[0]), CombatEngine.PlayPreview.EXTEND, "empty sequence")
 	e.play_card(0)
@@ -99,10 +99,10 @@ func test_preview_extend_vs_break() -> void:
 
 
 func test_sacrificed_cards_do_not_enter_sequence() -> void:
-	var c: CardData = K.card(2, [K.dmg(9)], 3)
+	var c: CardData = K.card(2, [K.dmg(9)])
 	var e: CombatEngine = K.engine([_idle()], [c])
 	assert_true(e.sacrifice_card(0))
-	assert_eq(e.mana, 3)
+	assert_eq(e.mana, e.settings.sacrifice_mana)
 	assert_eq(e.sequence.entries.size(), 0)
 	assert_eq(e.discard_pile, [c])
 	assert_eq(e.enemies[0].health, 100)
@@ -143,7 +143,7 @@ func test_take_events_returns_only_new_events() -> void:
 
 #region Combinations (PRD sequence-combinations)
 func _c(cost: int, kind: CardData.Kind) -> CardData:
-	return K.card(cost, [K.dmg(1)], 1, R.OPPONENT_FRONT, "", kind)
+	return K.card(cost, [K.dmg(1)], R.OPPONENT_FRONT, "", kind)
 
 
 ## Plays [param cards] in order with plenty of mana; returns the engine.
@@ -299,11 +299,11 @@ func test_empty_sequence_records_no_clear() -> void:
 
 
 func test_after_the_clear_any_card_starts_the_new_sequence() -> void:
-	var e: CombatEngine = K.engine([_idle()], [K.card(3, [K.dmg(1)], 1, R.OPPONENT_FRONT, "", CardData.Kind.ATTACK)])
+	var e: CombatEngine = K.engine([_idle()], [K.card(3, [K.dmg(1)], R.OPPONENT_FRONT, "", CardData.Kind.ATTACK)])
 	e.mana = 3
 	e.play_card(0)
 	e.end_turn()
-	e.hand = [K.card(0, [K.dmg(1)], 1, R.OPPONENT_FRONT, "", CardData.Kind.UTILITY)]
+	e.hand = [K.card(0, [K.dmg(1)], R.OPPONENT_FRONT, "", CardData.Kind.UTILITY)]
 	assert_eq(e.preview_play(e.hand[0]), CombatEngine.PlayPreview.EXTEND, "3 attack then 0 utility would break, but the turn cleared it")
 	e.play_card(0)
 	assert_eq(K.count_events(e, CombatEvent.Type.SEQUENCE_BROKEN), 0)

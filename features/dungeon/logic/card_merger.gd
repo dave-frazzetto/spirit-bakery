@@ -1,7 +1,7 @@
 class_name CardMerger
 extends RefCounted
 ## Cauldron merge rule (SDD 8.4): the new card takes its EFFECTS (and name, art,
-## target rule and rules text) from one card and its MANA COST and SACRIFICE VALUE
+## target rule and rules text) from one card and its MANA COST
 ## from the other. Always returns a brand new [CardData]; the sources are never
 ## mutated because they are shared resources.
 
@@ -20,7 +20,6 @@ static func merge(effect_card: CardData, cost_card: CardData) -> CardData:
 	merged.resource_path = ""
 	merged.display_name = make_name(effect_card.display_name, cost_card.display_name)
 	merged.cost = cost_card.cost
-	merged.sacrifice_value = cost_card.sacrifice_value
 	merged.rarity = maxi(effect_card.rarity, cost_card.rarity) as CardData.Rarity
 	return merged
 

@@ -60,8 +60,10 @@ data-driven design guides, and the "Godot 4 Best Practices" book (data-driven de
    shared types, snake_case files/functions, PascalCase classes/nodes, signals named in the past tense (`item_collected`).
 10. **Merge-friendly files.** Text `.tscn`/`.tres`, commit `.uid` files, never commit `.godot/`; keep scenes small and focused
     (split a scene when two people would edit it), keep `project.godot` edits minimal, avoid churn in large binaries.
-11. **Tests.** Keep the headless smoke test green; add node-free unit tests for rules; add a per-module test scene
-    (e.g. a combat test scene with a canned party) so a module can be verified without playing through the game.
+11. **Tests (prototype speed).** Write tests only for core rules: node-free logic (combat engine, run state, crafting,
+    data invariants). Do not add new scene/UI/integration tests for presentation work; check UI with a screenshot instead.
+    While working, run only the subset that covers the change (`tests/run_tests.sh -gselect=<name>`); run the whole suite
+    once, right before merging.
 12. **Before adding a feature ask:** which scene owns it, which Resource holds its tunables, which signal is its contract?
     Record non-trivial architectural choices as written decisions, and when a task is a refactor keep behaviour identical.
 
@@ -74,22 +76,18 @@ so builds are easy to tell apart. `scripts/build_web.sh` does this; never overwr
 
 When a PR is ready to merge, do not merge it straight away. Have it reviewed by a fresh subagent first, unless the change is trivial (a colour/constant/texture tweak, a typo, a doc or comment edit, a one-line fix with no behaviour or architecture impact). Trivial changes need no review: run the tests, then merge and clean up. When in doubt, or if the change touches game rules, several files or shared contracts, review it.
 
-Review steps for non-trivial PRs:
+Review steps for non-trivial PRs (prototype speed: one reviewer, one round):
 
-1. Run the project tests (from inside the worktree, as in `project.md`), then spawn a new subagent (Agent tool, `general-purpose`, not a fork) as the reviewer. Give it
-   clear, self-contained context: the PR number, branch and absolute worktree path, what the change is for, the exact diff
-   command (`git -C <worktree> diff origin/main...HEAD`), and the project rules (`.claude/CLAUDE.md`,
-   `.claude/rules/project.md`). Tell it to read the files itself, and that it is read-only: it must not edit, push or merge.
-   Ask for correctness bugs, broken project rules, missing tests/docs and risky side effects, ranked by severity. Give it the
-   diff, not your conclusion about it.
-2. Be critical of the feedback. Verify each point against the code, drop false positives and nitpicks, and decide which
-   findings are a priority. Fix those, and say briefly which you skipped and why.
-3. If you fixed anything, push and have a new reviewer look again, passing it the previous findings and what you fixed or
-   skipped. Stop when a round has no priority findings, normally within 3 rounds; list any remaining findings in the PR
-   comment. If the same issue comes back twice, or round 3 still has priority findings, stop and ask the user.
-4. If a reviewer cannot be spawned or fails, retry once. If it still fails, review `git diff origin/main...HEAD` yourself and
-   state in the PR that no independent review happened. Never skip the review silently.
-5. Post the review summary (rounds, what was fixed, what was skipped) as a PR comment before merging
+1. Run the project tests once (from inside the worktree, as in `project.md`), then spawn ONE new subagent (Agent tool,
+   `general-purpose`, not a fork) as the reviewer. Give it the PR number, branch and absolute worktree path, what the change
+   is for and the diff command (`git -C <worktree> diff origin/main...HEAD`). It is read-only (no edit, push or merge) and
+   does not run the full test suite. Ask only for high-impact problems: correctness bugs and broken project rules, ranked by
+   severity, no nitpicks. Give it the diff, not your conclusion about it.
+2. Be critical of the feedback: verify each point, fix the priority ones, say briefly which you skipped and why. Do not
+   spawn another review round; list any remaining findings in the PR comment.
+3. If the reviewer cannot be spawned or fails, review `git diff origin/main...HEAD` yourself and say in the PR that no
+   independent review happened. Never skip the review silently.
+4. Post the review summary (what was fixed, what was skipped) as a PR comment before merging
    (`POST /repos/{owner}/{repo}/issues/{n}/comments`, with the same API token approach used to open the PR). GitHub does not let an author approve their own PR, so merging
    through the REST API is the approval. Then merge, and clean up as in "Finish cleanly" in `.claude/rules/project.md`,
    running the worktree removal from outside that worktree.

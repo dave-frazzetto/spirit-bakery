@@ -12,6 +12,11 @@ signal dropped(hand_index: int, zone_id: StringName)
 
 const CARD_SCENE: PackedScene = preload("res://core/ui/card_view.tscn")
 
+## Opacity of the ghost card while it hovers a drop zone, so the zone's preview under it stays readable.
+@export_range(0.0, 1.0) var ghost_alpha_over_zone: float = 0.25
+## Opacity of the ghost card elsewhere.
+@export_range(0.0, 1.0) var ghost_alpha: float = 0.92
+
 ## Node the ghost card is added to (a top-most overlay Control).
 var ghost_layer: Control
 
@@ -46,7 +51,7 @@ func begin(hand_index: int, card: CardData, pointer: Vector2) -> void:
 	_ghost = CARD_SCENE.instantiate()
 	_ghost.card = card
 	_ghost.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_ghost.modulate = Color(1, 1, 1, 0.92)
+	_ghost.modulate = Color(1, 1, 1, ghost_alpha)
 	_ghost.z_index = 50
 	if ghost_layer != null:
 		ghost_layer.add_child(_ghost)
@@ -74,6 +79,8 @@ func move_to(pointer: Vector2) -> void:
 	var zone: StringName = zone_at(pointer)
 	if zone != _hover_zone:
 		_hover_zone = zone
+		if _ghost != null:
+			_ghost.modulate.a = ghost_alpha if zone == &"" else ghost_alpha_over_zone
 		hovered_zone_changed.emit(_hand_index, zone)
 
 
