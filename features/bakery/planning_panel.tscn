@@ -1,0 +1,405 @@
+[gd_scene load_steps=14 format=3]
+
+[ext_resource type="Script" path="res://features/bakery/planning_panel.gd" id="1"]
+[ext_resource type="Script" path="res://features/bakery/plan_drop_box.gd" id="2"]
+[ext_resource type="PackedScene" path="res://core/ui/night_clock.tscn" id="3"]
+
+[sub_resource type="StyleBoxFlat" id="panel_style"]
+bg_color = Color(0.2, 0.13, 0.1, 1)
+border_width_left = 6
+border_width_top = 6
+border_width_right = 6
+border_width_bottom = 6
+border_color = Color(0.85, 0.6, 0.3, 1)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+
+[sub_resource type="StyleBoxFlat" id="section_style"]
+bg_color = Color(0.15, 0.095, 0.07, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+content_margin_left = 14.0
+content_margin_top = 14.0
+content_margin_right = 14.0
+content_margin_bottom = 14.0
+
+[sub_resource type="StyleBoxFlat" id="plan_box_style"]
+bg_color = Color(0.42, 0.28, 0.18, 1)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(0.98, 0.85, 0.55, 1)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+content_margin_left = 14.0
+content_margin_top = 14.0
+content_margin_right = 14.0
+content_margin_bottom = 14.0
+
+[sub_resource type="StyleBoxFlat" id="pastry_normal"]
+bg_color = Color(0.93, 0.55, 0.22, 1)
+border_width_bottom = 6
+border_color = Color(0.62, 0.32, 0.1, 1)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+
+[sub_resource type="StyleBoxFlat" id="pastry_hover"]
+bg_color = Color(1, 0.66, 0.3, 1)
+border_width_bottom = 6
+border_color = Color(0.62, 0.32, 0.1, 1)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+
+[sub_resource type="StyleBoxFlat" id="pastry_pressed"]
+bg_color = Color(0.85, 0.48, 0.18, 1)
+border_width_top = 4
+border_color = Color(0.62, 0.32, 0.1, 1)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+
+[sub_resource type="StyleBoxFlat" id="pastry_disabled"]
+bg_color = Color(0.4, 0.33, 0.28, 1)
+border_width_bottom = 6
+border_color = Color(0.28, 0.22, 0.18, 1)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+
+[sub_resource type="StyleBoxFlat" id="popup_style"]
+bg_color = Color(0.2, 0.13, 0.1, 1)
+border_width_left = 6
+border_width_top = 6
+border_width_right = 6
+border_width_bottom = 6
+border_color = Color(0.98, 0.78, 0.4, 1)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_right = 16
+corner_radius_bottom_left = 16
+content_margin_left = 36.0
+content_margin_top = 28.0
+content_margin_right = 36.0
+content_margin_bottom = 28.0
+
+[sub_resource type="StyleBoxFlat" id="soft_normal"]
+bg_color = Color(0.45, 0.32, 0.22, 1)
+border_width_bottom = 5
+border_color = Color(0.28, 0.18, 0.12, 1)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+
+[sub_resource type="StyleBoxFlat" id="soft_hover"]
+bg_color = Color(0.55, 0.4, 0.28, 1)
+border_width_bottom = 5
+border_color = Color(0.28, 0.18, 0.12, 1)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+
+[node name="PlanningPanel" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1")
+
+[node name="Dimmer" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 1
+color = Color(0.05, 0.03, 0.08, 0.66)
+
+[node name="Center" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 1
+
+[node name="Window" type="PanelContainer" parent="Center"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(1680, 0)
+layout_mode = 2
+mouse_filter = 1
+theme_override_styles/panel = SubResource("panel_style")
+
+[node name="Margin" type="MarginContainer" parent="Center/Window"]
+layout_mode = 2
+mouse_filter = 1
+theme_override_constants/margin_left = 32
+theme_override_constants/margin_top = 22
+theme_override_constants/margin_right = 32
+theme_override_constants/margin_bottom = 22
+
+[node name="VBox" type="VBoxContainer" parent="Center/Window/Margin"]
+layout_mode = 2
+mouse_filter = 1
+theme_override_constants/separation = 14
+
+[node name="Title" type="Label" parent="Center/Window/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.93, 0.78, 1)
+theme_override_font_sizes/font_size = 44
+text = "Working table: tonight's shift"
+horizontal_alignment = 1
+
+[node name="Subtitle" type="Label" parent="Center/Window/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9, 0.78, 0.62, 1)
+theme_override_font_sizes/font_size = 22
+text = "Double click a recipe, or drag it into the plan, to bake a batch tonight."
+horizontal_alignment = 1
+
+[node name="Body" type="HBoxContainer" parent="Center/Window/Margin/VBox"]
+layout_mode = 2
+mouse_filter = 1
+theme_override_constants/separation = 32
+
+[node name="RecipeSection" type="PanelContainer" parent="Center/Window/Margin/VBox/Body"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(900, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 1
+theme_override_styles/panel = SubResource("section_style")
+
+[node name="VBox" type="VBoxContainer" parent="Center/Window/Margin/VBox/Body/RecipeSection"]
+layout_mode = 2
+mouse_filter = 1
+theme_override_constants/separation = 10
+
+[node name="Header" type="Label" parent="Center/Window/Margin/VBox/Body/RecipeSection/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.85, 0.5, 1)
+theme_override_font_sizes/font_size = 30
+text = "Recipes"
+
+[node name="Scroll" type="ScrollContainer" parent="Center/Window/Margin/VBox/Body/RecipeSection/VBox"]
+custom_minimum_size = Vector2(0, 560)
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 1
+horizontal_scroll_mode = 0
+
+[node name="RecipeRows" type="VBoxContainer" parent="Center/Window/Margin/VBox/Body/RecipeSection/VBox/Scroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 1
+theme_override_constants/separation = 10
+
+[node name="PlanColumn" type="VBoxContainer" parent="Center/Window/Margin/VBox/Body"]
+layout_mode = 2
+mouse_filter = 1
+theme_override_constants/separation = 14
+
+[node name="Header" type="Label" parent="Center/Window/Margin/VBox/Body/PlanColumn"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.85, 0.5, 1)
+theme_override_font_sizes/font_size = 30
+text = "Tonight's plan"
+
+[node name="PlanArea" type="HBoxContainer" parent="Center/Window/Margin/VBox/Body/PlanColumn"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 1
+theme_override_constants/separation = 24
+
+[node name="PlanBox" type="PanelContainer" parent="Center/Window/Margin/VBox/Body/PlanColumn/PlanArea"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(420, 440)
+layout_mode = 2
+mouse_filter = 0
+theme_override_styles/panel = SubResource("plan_box_style")
+script = ExtResource("2")
+
+[node name="VBox" type="VBoxContainer" parent="Center/Window/Margin/VBox/Body/PlanColumn/PlanArea/PlanBox"]
+layout_mode = 2
+mouse_filter = 1
+theme_override_constants/separation = 8
+
+[node name="PlanLines" type="VBoxContainer" parent="Center/Window/Margin/VBox/Body/PlanColumn/PlanArea/PlanBox/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 1
+theme_override_constants/separation = 8
+
+[node name="EmptyPlanHint" type="Label" parent="Center/Window/Margin/VBox/Body/PlanColumn/PlanArea/PlanBox/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 6
+theme_override_colors/font_color = Color(1, 0.9, 0.72, 0.7)
+theme_override_font_sizes/font_size = 24
+text = "Drop recipes here"
+horizontal_alignment = 1
+
+[node name="ClockColumn" type="VBoxContainer" parent="Center/Window/Margin/VBox/Body/PlanColumn/PlanArea"]
+layout_mode = 2
+mouse_filter = 1
+alignment = 1
+
+[node name="ClockTitle" type="Label" parent="Center/Window/Margin/VBox/Body/PlanColumn/PlanArea/ClockColumn"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9, 0.78, 0.62, 1)
+theme_override_font_sizes/font_size = 22
+text = "Night slots"
+horizontal_alignment = 1
+
+[node name="BigClock" parent="Center/Window/Margin/VBox/Body/PlanColumn/PlanArea/ClockColumn" instance=ExtResource("3")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(240, 300)
+layout_mode = 2
+line_width = 4.0
+show_label = true
+label_font_size = 34
+
+[node name="PastryTimeButton" type="Button" parent="Center/Window/Margin/VBox/Body/PlanColumn"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(420, 80)
+layout_mode = 2
+size_flags_horizontal = 0
+mouse_default_cursor_shape = 2
+theme_override_colors/font_color = Color(1, 0.97, 0.9, 1)
+theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
+theme_override_colors/font_pressed_color = Color(1, 0.97, 0.9, 1)
+theme_override_colors/font_disabled_color = Color(0.7, 0.64, 0.58, 1)
+theme_override_font_sizes/font_size = 38
+theme_override_styles/normal = SubResource("pastry_normal")
+theme_override_styles/hover = SubResource("pastry_hover")
+theme_override_styles/pressed = SubResource("pastry_pressed")
+theme_override_styles/disabled = SubResource("pastry_disabled")
+disabled = true
+text = "Pastry Time!"
+
+[node name="SpoilNote" type="Label" parent="Center/Window/Margin/VBox/Body/PlanColumn"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.75, 0.9, 0.65, 1)
+theme_override_font_sizes/font_size = 22
+text = "Unused ingredients spoil after the shift."
+
+[node name="LockNote" type="Label" parent="Center/Window/Margin/VBox/Body/PlanColumn"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(680, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.72, 0.5, 1)
+theme_override_font_sizes/font_size = 24
+text = "Obi: We already baked tonight. Let's go to the Abyss for fresh ingredients!"
+autowrap_mode = 3
+
+[node name="CloseButton" type="Button" parent="Center/Window/Margin/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(240, 56)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_colors/font_color = Color(1, 0.95, 0.85, 1)
+theme_override_font_sizes/font_size = 26
+theme_override_styles/normal = SubResource("soft_normal")
+theme_override_styles/hover = SubResource("soft_hover")
+theme_override_styles/pressed = SubResource("soft_normal")
+text = "Close"
+
+[node name="ConfirmPopup" type="Control" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Dim" type="ColorRect" parent="ConfirmPopup"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.5)
+
+[node name="Center" type="CenterContainer" parent="ConfirmPopup"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Box" type="PanelContainer" parent="ConfirmPopup/Center"]
+custom_minimum_size = Vector2(760, 0)
+layout_mode = 2
+theme_override_styles/panel = SubResource("popup_style")
+
+[node name="VBox" type="VBoxContainer" parent="ConfirmPopup/Center/Box"]
+layout_mode = 2
+theme_override_constants/separation = 26
+
+[node name="Title" type="Label" parent="ConfirmPopup/Center/Box/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.85, 0.5, 1)
+theme_override_font_sizes/font_size = 36
+text = "Bake some more?"
+horizontal_alignment = 1
+
+[node name="ConfirmMessage" type="Label" parent="ConfirmPopup/Center/Box/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.93, 0.78, 1)
+theme_override_font_sizes/font_size = 26
+text = "We still have ingredients and night slots to bake more. Start the shift anyway?"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Buttons" type="HBoxContainer" parent="ConfirmPopup/Center/Box/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 30
+alignment = 1
+
+[node name="ConfirmBackButton" type="Button" parent="ConfirmPopup/Center/Box/VBox/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(280, 64)
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.95, 0.85, 1)
+theme_override_font_sizes/font_size = 26
+theme_override_styles/normal = SubResource("soft_normal")
+theme_override_styles/hover = SubResource("soft_hover")
+theme_override_styles/pressed = SubResource("soft_normal")
+theme_override_styles/focus = SubResource("soft_hover")
+text = "Back to planning"
+
+[node name="ConfirmStartButton" type="Button" parent="ConfirmPopup/Center/Box/VBox/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(280, 64)
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.97, 0.9, 1)
+theme_override_font_sizes/font_size = 26
+theme_override_styles/normal = SubResource("pastry_normal")
+theme_override_styles/hover = SubResource("pastry_hover")
+theme_override_styles/pressed = SubResource("pastry_pressed")
+text = "Start the shift"

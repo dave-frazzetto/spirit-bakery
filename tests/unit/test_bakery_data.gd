@@ -1,0 +1,37 @@
+extends GutTest
+## Bakery data invariants: the shipped recipe book and the planning panel's onboarding tour steps.
+## Only checks that survive any tuning (loads, unique ids, references resolve).
+
+const BOOK: RecipeBook = preload("res://data/recipe_book.tres")
+const TOUR: TourSteps = preload("res://data/night_shift/tour_steps.tres")
+
+
+
+func test_recipe_book_is_well_formed() -> void:
+	assert_false(BOOK.recipes.is_empty(), "there is something to bake")
+	var known: Dictionary[StringName, bool] = {}
+	for ingredient: IngredientData in BOOK.ingredients:
+		assert_ne(ingredient.id, &"", "ingredient has an id")
+		assert_false(known.has(ingredient.id), "unique ingredient %s" % ingredient.id)
+		known[ingredient.id] = true
+	var recipe_ids: Dictionary[StringName, bool] = {}
+	for recipe: RecipeData in BOOK.recipes:
+		assert_false(recipe_ids.has(recipe.id), "unique recipe %s" % recipe.id)
+		recipe_ids[recipe.id] = true
+		assert_false(recipe.ingredients.is_empty(), "%s needs something" % recipe.id)
+		for need: IngredientAmount in recipe.ingredients:
+			assert_not_null(need.ingredient, "%s: no empty ingredient slot" % recipe.id)
+			if need.ingredient != null:
+				assert_true(known.has(need.ingredient.id), "%s uses %s, which the book lists" % [recipe.id, need.ingredient.id])
+			assert_gt(need.amount, 0)
+
+
+func test_tour_steps_target_areas_the_planning_panel_registers() -> void:
+	assert_false(TOUR.steps.is_empty(), "the tour has steps")
+	var known: Array[StringName] = [PlanningPanel.AREA_RECIPE_LIST, PlanningPanel.AREA_PLAN, PlanningPanel.AREA_PASTRY_TIME]
+	for step: TourStep in TOUR.steps:
+		assert_not_null(step, "no empty step")
+		if step == null:
+			continue
+		assert_has(known, step.area, "step area %s is a registered panel area" % step.area)
+		assert_ne(step.line.strip_edges(), "", "step has a line")

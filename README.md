@@ -14,7 +14,7 @@ Architecture decisions are recorded with [arkouda](https://github.com/manuelmaur
 
 | Date | ADR | Decision |
 | --- | --- | --- |
-| 2026-11-30 | [bakery-recipe-book-crafting](docs/adr/bakery-recipe-book-crafting.md) | Bakery recipe book resource and node-free crafting |
+| 2026-11-30 | [bakery-recipe-book-crafting](docs/adr/bakery-recipe-book-crafting.md) | Bakery recipe book resource and node-free crafting (crafting superseded by night-shift-planning-slots-reservation-and-spoilage) |
 | 2026-11-30 | [combat-balance-bots-tuned-enemy-numbers-and-draw-cap](docs/adr/combat-balance-bots-tuned-enemy-numbers-and-draw-cap.md) | Combat balance: bots, tuned enemy numbers and draw cap |
 | 2026-11-30 | [combat-engine-instant-resolution-event-log-and-replay-model](docs/adr/combat-engine-instant-resolution-event-log-and-replay-model.md) | Combat engine: instant resolution, event log and replay model |
 | 2026-11-30 | [combat-scene-event-playback-over-a-mirrored-view-state-one-drag-controller](docs/adr/combat-scene-event-playback-over-a-mirrored-view-state-one-drag-controller.md) | Combat scene: event playback over a mirrored view state, one drag controller |
@@ -36,3 +36,6 @@ Architecture decisions are recorded with [arkouda](https://github.com/manuelmaur
 | 2026-12-01 | [static-mana-pool-flat-sacrifice-and-play-preview-on-a-clone](docs/adr/static-mana-pool-flat-sacrifice-and-play-preview-on-a-clone.md) | Static mana pool per turn, flat sacrifice mana, play preview on a clone (PRD [static-mana-pool](docs/prd/static-mana-pool.md)) |
 | 2026-12-01 | [card-csv-importer](docs/adr/card-csv-importer.md) | Card CSV importer: GDScript editor plugin, CLI and Claude skill |
 | 2026-12-01 | [starter-deck-is-a-deckdata-in-data-decks](docs/adr/starter-deck-is-a-deckdata-in-data-decks.md) | Starter deck is a DeckData in data/decks |
+| 2026-12-01 | [pastry-time-beat-clock-and-shared-juice](docs/adr/pastry-time-beat-clock-and-shared-juice.md) | Pastry Time beat clock (audio-driven, latency compensated), beat-timed count-in, combat juice shared in core/ui/juice (PRD [night-shift](docs/prd/night-shift.md)) |
+| 2026-12-01 | [night-shift-planning-slots-reservation-and-spoilage](docs/adr/night-shift-planning-slots-reservation-and-spoilage.md) | Night shift planning: slots, ingredient reservation, plan in GameState, consume on results, spoilage-enforced one shift per run (PRD [night-shift](docs/prd/night-shift.md); supersedes the crafting part of bakery-recipe-book-crafting) |
+| 2026-12-01 | [night-shift-song-pipeline-stems-and-gated-theme](docs/adr/night-shift-song-pipeline-stems-and-gated-theme.md) | Night shift song pipeline: own stdlib synth, WAV in LFS, seamless loop + beat chart, two stems with hit-gated main theme, slot-machine jingle at two tempos (PRD [night-shift](docs/prd/night-shift.md)) |

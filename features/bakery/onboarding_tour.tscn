@@ -1,0 +1,145 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://features/bakery/onboarding_tour.gd" id="1"]
+
+[sub_resource type="StyleBoxFlat" id="frame_style"]
+draw_center = false
+border_width_left = 5
+border_width_top = 5
+border_width_right = 5
+border_width_bottom = 5
+border_color = Color(1, 0.86, 0.45, 1)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_right = 16
+corner_radius_bottom_left = 16
+shadow_color = Color(1, 0.8, 0.35, 0.45)
+shadow_size = 14
+
+[sub_resource type="StyleBoxFlat" id="box_style"]
+bg_color = Color(0.16, 0.1, 0.08, 0.95)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.85, 0.6, 0.3, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+content_margin_left = 30.0
+content_margin_top = 18.0
+content_margin_right = 30.0
+content_margin_bottom = 18.0
+
+[sub_resource type="StyleBoxFlat" id="name_style"]
+bg_color = Color(0.85, 0.6, 0.3, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+content_margin_left = 16.0
+content_margin_top = 2.0
+content_margin_right = 16.0
+content_margin_bottom = 2.0
+
+[node name="OnboardingTour" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1")
+
+[node name="DimTop" type="ColorRect" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+mouse_filter = 2
+
+[node name="DimBottom" type="ColorRect" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+mouse_filter = 2
+
+[node name="DimLeft" type="ColorRect" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+mouse_filter = 2
+
+[node name="DimRight" type="ColorRect" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+mouse_filter = 2
+
+[node name="Frame" type="Panel" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("frame_style")
+
+[node name="SpeechBox" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(1400, 180)
+layout_mode = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("box_style")
+
+[node name="VBox" type="VBoxContainer" parent="SpeechBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="NameTag" type="PanelContainer" parent="SpeechBox/VBox"]
+layout_mode = 2
+size_flags_horizontal = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("name_style")
+
+[node name="SpeakerName" type="Label" parent="SpeechBox/VBox/NameTag"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.2, 0.12, 0.08, 1)
+theme_override_font_sizes/font_size = 30
+text = "Obi"
+
+[node name="LineLabel" type="Label" parent="SpeechBox/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(1300, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.95, 0.85, 1)
+theme_override_font_sizes/font_size = 32
+text = "Line"
+autowrap_mode = 3
+
+[node name="Footer" type="HBoxContainer" parent="SpeechBox/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 20
+
+[node name="StepLabel" type="Label" parent="SpeechBox/VBox/Footer"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_colors/font_color = Color(0.85, 0.7, 0.5, 1)
+theme_override_font_sizes/font_size = 22
+text = "1 / 3"
+
+[node name="Hint" type="Label" parent="SpeechBox/VBox/Footer"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_colors/font_color = Color(0.85, 0.7, 0.5, 1)
+theme_override_font_sizes/font_size = 22
+text = "Click to continue"
+horizontal_alignment = 2
+
+[node name="SkipButton" type="Button" parent="SpeechBox/VBox/Footer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(140, 44)
+layout_mode = 2
+mouse_filter = 0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 22
+text = "Skip tour"
