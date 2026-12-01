@@ -62,6 +62,8 @@ func test_preview_reports_the_play_outcome() -> void:
 	assert_eq([foe.block_lost, foe.health_lost, foe.total_damage()], [2, 5, 7])
 	assert_true(foe.dies)
 	assert_true(preview.fight_won)
+	assert_eq(e.outcome, CombatEngine.Outcome.ONGOING, "a winning preview leaves the real fight going")
+	assert_eq(e.enemies[0].health, 5, "and the real enemy untouched")
 	# The witch: block gained, heal, self damage on her new block, Sugar.
 	var card: CardData = K.card(1, [K.blk(5), K.heal(4), K.dmg(2, R.SELF), K.sugar(2)])
 	e = K.with_mana(K.engine([_idle(30)], [card], [], [], null, 30), 1)

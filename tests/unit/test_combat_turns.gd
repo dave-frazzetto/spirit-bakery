@@ -149,6 +149,13 @@ func test_turn_ends_by_itself_when_nothing_is_payable() -> void:
 	assert_true(e.play_card(e.hand.find(three)))
 	assert_eq(e.turn, 2, "0 mana + 1 from a sacrifice cannot pay for the cost-5 card")
 	assert_eq(K.count_events(e, CombatEvent.Type.TURN_AUTO_ENDED), 1)
+	# "Even by sacrificing" counts only the OTHER cards: with two cost-5 cards, sacrificing one leaves
+	# mana + sacrifice_mana = 4, which cannot pay for the other, so the turn ends (a check that also counted the
+	# card's own sacrifice would wrongly keep it going).
+	e = K.auto_end(K.engine([_foe()], [K.card(0, [K.dmg(1)]), K.card(5, [K.dmg(1)]), K.card(5, [K.dmg(1)])], [], [], rules))
+	e.mana = 5 - rules.sacrifice_mana - 1
+	assert_true(e.play_card(0))
+	assert_eq(e.turn, 2, "sacrificing one cost-5 card cannot pay for the other")
 
 
 ## Rule: a turn that starts with nothing payable ends by itself, the refilled pool counts as payable, and bots never
