@@ -20,5 +20,4 @@ id = &"plain_bun"
 display_name = "Plain Bun"
 description = "A soft, honest bun. Every spirit's favourite."
 ingredients = Array[ExtResource("2")]([SubResource("amt_0"), SubResource("amt_1")])
-slot_cost = 2
 base_yield = 4

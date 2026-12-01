@@ -1,24 +1,21 @@
-[gd_resource type="Resource" script_class="TourSteps" load_steps=6 format=3]
+[gd_resource type="Resource" script_class="TourSteps" format=3 uid="uid://0f2s67vvnwhf"]
 
-[ext_resource type="Script" path="res://core/data_types/tour_steps.gd" id="1"]
-[ext_resource type="Script" path="res://core/data_types/tour_step.gd" id="2"]
+[ext_resource type="Script" uid="uid://chn365akgyox4" path="res://core/data_types/tour_steps.gd" id="1"]
+[ext_resource type="Script" uid="uid://502aq7i8ver0" path="res://core/data_types/tour_step.gd" id="2"]
 
 [sub_resource type="Resource" id="step_recipes"]
 script = ExtResource("2")
 area = &"recipe_list"
-speaker = "Obi"
 line = "These are the recipes we can bake. Double click one, or drag it over, to add a batch to tonight's plan."
 
 [sub_resource type="Resource" id="step_plan"]
 script = ExtResource("2")
 area = &"plan_area"
-speaker = "Obi"
 line = "Everything we plan shows up here. The clock has eight slots for the night, and each batch uses some of them. Click the X to take one back."
 
 [sub_resource type="Resource" id="step_pastry"]
 script = ExtResource("2")
 area = &"pastry_time_button"
-speaker = "Obi"
 line = "When you're happy with the plan, press Pastry Time. Anything left in the pantry will spoil after the shift, so use it well!"
 
 [resource]
