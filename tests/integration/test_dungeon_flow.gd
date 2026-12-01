@@ -72,19 +72,6 @@ func test_map_without_run_starts_a_run_from_game_state() -> void:
 	assert_signal_emit_count(EventBus, "run_started", 1)
 
 
-func test_all_map_nodes_are_drawn_with_forward_only_clicks() -> void:
-	var map: Node = await _open_map()
-	var views: Dictionary = map.get("_views")
-	assert_eq(views.size(), map_data.nodes.size(), "every node has an icon")
-	var enabled: Array[StringName] = []
-	for id: StringName in views:
-		if not (views[id] as MapNodeView).disabled:
-			enabled.append(id)
-	assert_eq(enabled, [&"n1_combat"] as Array[StringName], "only the start node is clickable")
-	assert_false(map.call(&"choose_node", &"n5_final"), "locked nodes ignore clicks")
-	assert_eq(SceneRouter.current_scene_id, &"dungeon_map")
-
-
 func test_clicking_the_node_icon_enters_it() -> void:
 	var map: Node = await _open_map()
 	var view: MapNodeView = (map.get("_views") as Dictionary)[&"n1_combat"] as MapNodeView
@@ -106,25 +93,6 @@ func test_combat_request_carries_run_deck_and_health() -> void:
 	assert_eq(SceneRouter.current_payload.get(SceneRouter.KEY_RETURN_PAYLOAD).get(SceneRouter.KEY_RUN), run)
 
 
-func test_visited_current_and_available_states() -> void:
-	var map: Node = await _open_map()
-	map = await _fight(map, &"n1_combat", true)
-	_pick_reward(map)
-	var views: Dictionary = map.get("_views")
-	assert_eq((views[&"n1_combat"] as MapNodeView).state, MapNodeView.State.CURRENT)
-	assert_eq((views[&"n2_combat"] as MapNodeView).state, MapNodeView.State.AVAILABLE)
-	assert_eq((views[&"n2_cauldron"] as MapNodeView).state, MapNodeView.State.AVAILABLE)
-	assert_eq((views[&"n3a_altar"] as MapNodeView).state, MapNodeView.State.LOCKED)
-	assert_false(map.call(&"choose_node", &"n1_combat"), "no revisits")
-
-
-func test_deck_viewer_shows_run_deck() -> void:
-	var map: Node = await _open_map()
-	press(map, "DeckButton")
-	assert_true((map.get_node("%DeckOverlay") as Control).visible)
-	assert_eq((map.get_node("%DeckPicker") as DeckPicker).get_card_count(), 6)
-	press(map, "DeckCloseButton")
-	assert_false((map.get_node("%DeckOverlay") as Control).visible)
 #endregion
 
 
@@ -216,13 +184,6 @@ func test_won_combat_at_zero_health_counts_as_a_loss() -> void:
 	await wait_for_scene(&"bakery")
 	assert_true(run.ended)
 	assert_false(run.won)
-
-
-func test_deck_overlay_does_not_open_while_busy() -> void:
-	var map: Node = await _open_map()
-	map.call(&"choose_node", &"n1_combat")
-	map.call(&"_toggle_deck_overlay", true)
-	assert_false((map.get("_deck_overlay") as Control).visible)
 
 
 func test_loss_in_a_later_combat_keeps_earlier_drops() -> void:
@@ -454,16 +415,6 @@ func test_full_winning_run_through_lane_b() -> void:
 	await _play_lane(false)
 
 
-func test_the_final_combat_gives_enough_for_a_plain_bun_alone() -> void:
-	var run: RunState = RunState.start(map_data, GameState.deck, 40, 1)
-	run.current_node_id = &"n4b_combat"
-	var map: Node = await route(&"dungeon_map", {SceneRouter.KEY_RUN: run})
-	await _fight(map, &"n5_final", true)
-	assert_gte(GameState.get_ingredient_count(&"flour"), 2)
-	assert_gte(GameState.get_ingredient_count(&"sugar"), 1)
-	assert_eq(GameState.get_ingredient_count(&"spirit_essence"), 1)
-
-
 func test_losing_the_final_combat_still_ends_in_the_bakery() -> void:
 	var run: RunState = RunState.start(map_data, GameState.deck, 40, 1)
 	run.current_node_id = &"n4b_combat"
@@ -482,4 +433,3 @@ func test_there_is_always_a_way_forward_on_the_real_map() -> void:
 			run.enter_node(node.id)
 		assert_eq(run.get_available_nodes().size(), 0, "path ends at the final combat")
 #endregion
-

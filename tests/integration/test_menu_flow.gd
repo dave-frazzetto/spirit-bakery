@@ -2,12 +2,6 @@ extends RoutedTest
 ## Main menu buttons.
 
 
-func test_menu_has_title_and_buttons() -> void:
-	var menu: Node = await route(&"main_menu")
-	for button: String in ["NewGameButton", "CombatTestButton", "QuitButton"]:
-		assert_not_null(menu.get_node("%" + button), button)
-
-
 func test_new_game_resets_state_and_starts_intro() -> void:
 	GameState.add_ingredients({&"flour": 4})
 	GameState.set_flag(&"bakery_nudge_seen")

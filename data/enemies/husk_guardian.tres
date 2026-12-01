@@ -1,13 +1,13 @@
-[gd_resource type="Resource" script_class="EnemyData" load_steps=5 format=3]
+[gd_resource type="Resource" script_class="EnemyData" format=3 uid="uid://da5y325b0cfjk"]
 
-[ext_resource type="Script" path="res://core/data_types/enemy_data.gd" id="1"]
-[ext_resource type="Script" path="res://core/data_types/enemy_action_data.gd" id="2"]
-[ext_resource type="Resource" path="res://data/enemy_actions/husk_harden.tres" id="3"]
-[ext_resource type="Resource" path="res://data/enemy_actions/husk_slam.tres" id="4"]
+[ext_resource type="Script" uid="uid://daatnemk7krpk" path="res://core/data_types/enemy_data.gd" id="1"]
+[ext_resource type="Script" uid="uid://bkjyiw1jexy2x" path="res://core/data_types/enemy_action_data.gd" id="2"]
+[ext_resource type="Resource" uid="uid://dlipjkwfhayvi" path="res://data/enemy_actions/husk_harden.tres" id="3"]
+[ext_resource type="Resource" uid="uid://c8xglwuqpkyot" path="res://data/enemy_actions/husk_slam.tres" id="4"]
 
 [resource]
 script = ExtResource("1")
 display_name = "Husk Guardian"
 placeholder_color = Color(0.45, 0.4, 0.35, 1)
-max_health = 18
-actions = Array[ExtResource("2")]([ExtResource("3"), ExtResource("4")])
+max_health = 32
+actions = Array[ExtResource("2")]([ExtResource("4"), ExtResource("3")])

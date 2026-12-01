@@ -65,11 +65,14 @@ without re-asking each time.
 Several Claude sessions can work on this repository at the same time. They must never share a working tree: a shared
 tree means one checked-out branch, one set of uncommitted files and one Godot import cache for everybody.
 
-1. **Start in a worktree.** Before the first edit, check whether the session is in a linked worktree:
-   `git rev-parse --git-dir` differs from `git rev-parse --git-common-dir` there, and equals it in the main checkout.
-   If this session is in the main checkout, first create a worktree and work only inside it: use the `EnterWorktree`
-   tool, or `git fetch origin && git worktree add ../spirit-bakery-<topic> -b <branch> origin/main` and `cd` into it.
-   Read-only questions do not need one.
+1. **Worktrees are for development only.** Create one only when the session will write new code or content that goes
+   into a commit and a PR (features, fixes, data, tests). Everything else runs in the main checkout without one:
+   questions, reading code, exports and builds (e.g. a web build for itch.io), running the game or the tests,
+   screenshots. Builds go to a folder outside the repo (e.g. `../spirit-bakery-builds/`) so the checkout stays clean.
+   For development, check whether the session is already in a linked worktree (`git rev-parse --git-dir` differs from
+   `git rev-parse --git-common-dir` there, and equals it in the main checkout); if not, create one and work only inside
+   it: use the `EnterWorktree` tool, or `git fetch origin && git worktree add ../spirit-bakery-<topic> -b <branch> origin/main`
+   and `cd` into it.
 2. **One worktree, one branch, one slice.** Branches are `slice-N-<name>` (or `fix-<name>` for a fix).
 3. **Never touch what is not yours.** Do not switch branches, reset, clean, stash or `git checkout --` in the main checkout or
    in another session's worktree. Never discard uncommitted changes in files this session did not write: they belong to the
