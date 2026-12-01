@@ -35,3 +35,4 @@ Architecture decisions are recorded with [arkouda](https://github.com/manuelmaur
 | 2026-11-30 | [combat-juice-ability-sfx-and-sequence-vfx-tiers](docs/adr/combat-juice-ability-sfx-and-sequence-vfx-tiers.md) | Combat juice: ability SFX by kind and sequence-length VFX tiers |
 | 2026-12-01 | [static-mana-pool-flat-sacrifice-and-play-preview-on-a-clone](docs/adr/static-mana-pool-flat-sacrifice-and-play-preview-on-a-clone.md) | Static mana pool per turn, flat sacrifice mana, play preview on a clone (PRD [static-mana-pool](docs/prd/static-mana-pool.md)) |
 | 2026-12-01 | [card-csv-importer](docs/adr/card-csv-importer.md) | Card CSV importer: GDScript editor plugin, CLI and Claude skill |
+| 2026-12-01 | [pastry-time-beat-clock-and-shared-juice](docs/adr/pastry-time-beat-clock-and-shared-juice.md) | Pastry Time beat clock (audio-driven, latency compensated), beat-timed count-in, combat juice shared in core/ui/juice |

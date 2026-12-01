@@ -1,0 +1,32 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Material" path="res://core/ui/juice/additive.tres" id="1"]
+[ext_resource type="Texture2D" path="res://core/ui/juice/soft_dot.tres" id="2"]
+
+[sub_resource type="Curve" id="Shrink"]
+_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(1, 0.15), 0.0, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="Gradient" id="BurstRamp"]
+offsets = PackedFloat32Array(0, 0.7, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0.8, 1, 1, 1, 0)
+
+[node name="FireworkBurst" type="CPUParticles2D"]
+material = ExtResource("1")
+emitting = false
+amount = 56
+lifetime = 1.0
+one_shot = true
+explosiveness = 1.0
+local_coords = true
+texture = ExtResource("2")
+spread = 180.0
+gravity = Vector2(0, 170)
+initial_velocity_min = 110.0
+initial_velocity_max = 230.0
+damping_min = 60.0
+damping_max = 90.0
+scale_amount_min = 0.4
+scale_amount_max = 0.7
+scale_amount_curve = SubResource("Shrink")
+color_ramp = SubResource("BurstRamp")

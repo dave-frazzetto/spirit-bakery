@@ -30,6 +30,8 @@ const SCENES: Dictionary[StringName, String] = {
 	&"altar": "res://features/dungeon/perks/altar.tscn",
 	&"combat": "res://features/combat/scenes/combat_scene.tscn",
 	&"combat_test": "res://features/combat/debug/combat_test.tscn",
+	&"pastry_time": "res://features/pastry_time/pastry_time.tscn",
+	&"shift_results": "res://features/pastry_time/shift_results.tscn",
 }
 
 var current_scene_id: StringName = &""
