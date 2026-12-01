@@ -23,11 +23,13 @@ func _request(deck: Array[CardData], foes: Array[EnemyData], rng_seed: int = 3) 
 
 
 func test_from_request_draws_a_full_hand_and_starts_turn_one() -> void:
-	var e: CombatEngine = CombatEngine.from_request(_request(_deck(14), [K.enemy(50)]), CombatSettings.new())
+	var rules := CombatSettings.new()
+	rules.mana_per_turn = 4
+	var e: CombatEngine = CombatEngine.from_request(_request(_deck(14), [K.enemy(50)]), rules)
 	assert_eq(e.hand.size(), 5)
 	assert_eq(e.draw_pile.size(), 9)
 	assert_eq(e.turn, 1)
-	assert_eq(e.mana, 0)
+	assert_eq(e.mana, 4, "the first turn starts with a full mana pool")
 	assert_eq(e.outcome, CombatEngine.Outcome.ONGOING)
 
 
@@ -66,13 +68,69 @@ func test_no_maximum_hand_size() -> void:
 	assert_eq(e.hand.size(), 12)
 
 
+func _mana_rules(per_turn: int, per_sacrifice: int) -> CombatSettings:
+	var rules := CombatSettings.new()
+	rules.mana_per_turn = per_turn
+	rules.sacrifice_mana = per_sacrifice
+	return rules
+
+
 func test_mana_lost_at_end_of_turn() -> void:
-	var e: CombatEngine = K.engine([K.enemy(50)], [K.card(0, [], 3)], _deck(10))
-	e.sacrifice_card(0)
-	assert_eq(e.mana, 3)
+	var e: CombatEngine = K.engine([K.enemy(50)], [K.card(0, [])], _deck(10), [], _mana_rules(3, 1))
+	e.mana = 2
 	e.end_turn()
-	assert_eq(e.mana, 0)
-	assert_eq(K.count_events(e, CombatEvent.Type.MANA_LOST), 1)
+	var lost: Array[int] = []
+	for ev: CombatEvent in e.event_log:
+		if ev.type == CombatEvent.Type.MANA_LOST:
+			lost.append(ev.amount)
+	assert_eq(lost, [2] as Array[int], "the unspent 2 mana are discarded")
+	assert_eq(e.mana, 3, "not carried over: the new turn starts with mana_per_turn")
+
+
+func test_mana_pool_resets_every_turn() -> void:
+	var e: CombatEngine = K.engine([K.enemy(50)], [], _deck(10), [], _mana_rules(4, 1))
+	for t: int in 3:
+		e.end_turn()
+		assert_eq(e.mana, 4, "turn %d starts with the full pool" % e.turn)
+		e.mana = 0
+	e.end_turn()
+	assert_eq(e.mana, 4, "an empty pool refills too")
+
+
+func test_turn_start_records_mana_right_after_the_turn_starts() -> void:
+	var e: CombatEngine = K.engine([K.enemy(50)], [], _deck(10), [], _mana_rules(3, 1))
+	e.witch.block = 2
+	e.take_events()
+	e.end_turn()
+	var types: Array[CombatEvent.Type] = []
+	var mana_event: CombatEvent = null
+	var seen_start: bool = false
+	for ev: CombatEvent in e.take_events():
+		if ev.type == CombatEvent.Type.PLAYER_TURN_STARTED:
+			seen_start = true
+		if seen_start and ev.type in [CombatEvent.Type.PLAYER_TURN_STARTED, CombatEvent.Type.MANA_CHANGED, CombatEvent.Type.BLOCK_CLEARED, CombatEvent.Type.CARDS_DRAWN]:
+			types.append(ev.type)
+			if ev.type == CombatEvent.Type.MANA_CHANGED:
+				mana_event = ev
+	assert_eq(types, [CombatEvent.Type.PLAYER_TURN_STARTED, CombatEvent.Type.MANA_CHANGED, CombatEvent.Type.BLOCK_CLEARED, CombatEvent.Type.CARDS_DRAWN])
+	assert_eq(mana_event.amount, 3)
+
+
+func test_sacrifice_gives_flat_mana_whatever_the_card() -> void:
+	var cheap: CardData = K.card(0, [])
+	var dear: CardData = K.card(5, [K.dmg(9)])
+	var e: CombatEngine = K.engine([K.enemy(50)], [cheap, dear], [], [], _mana_rules(3, 2))
+	assert_true(e.sacrifice_card(1))
+	assert_eq(e.mana, 2)
+	assert_true(e.sacrifice_card(0))
+	assert_eq(e.mana, 4, "a cost-0 and a cost-5 card give the same")
+	assert_eq(e.discard_pile, [dear, cheap] as Array[CardData], "sacrificed cards go to the discard pile")
+	assert_eq(e.sequence.entries.size(), 0)
+	var amounts: Array[int] = []
+	for ev: CombatEvent in e.event_log:
+		if ev.type == CombatEvent.Type.CARD_SACRIFICED:
+			amounts.append(ev.amount)
+	assert_eq(amounts, [2, 2] as Array[int])
 
 
 func test_unplayed_cards_stay_in_hand() -> void:
@@ -223,10 +281,11 @@ func test_random_play_never_soft_locks() -> void:
 func test_clone_is_independent_and_equivalent() -> void:
 	var req: CombatRequest = _request(_deck(14), [K.enemy(30, [K.action([K.dmg(3)])])], 9)
 	var e: CombatEngine = CombatEngine.from_request(req, CombatSettings.new())
+	var start_mana: int = e.mana
 	var copy: CombatEngine = e.clone()
 	e.sacrifice_card(0)
 	assert_eq(copy.hand.size(), 5)
-	assert_eq(copy.mana, 0)
+	assert_eq(copy.mana, start_mana)
 	copy.end_turn()
 	assert_eq(e.turn, 1)
 	assert_eq(copy.turn, 2)
@@ -253,8 +312,9 @@ func test_playing_the_last_card_ends_the_turn_by_itself() -> void:
 
 
 func test_turn_does_not_end_while_a_sacrifice_could_pay_for_a_card() -> void:
-	var e: CombatEngine = K.auto_end(K.engine([_foe()], [K.card(2, [K.dmg(1)], 1), K.card(3, [K.dmg(1)], 2)]))
-	assert_true(e.has_playable_card(), "sacrificing the cost-3 card (2 mana) pays for the cost-2 card")
+	var e: CombatEngine = K.auto_end(K.engine([_foe()], [K.card(2, [K.dmg(1)]), K.card(3, [K.dmg(1)])], [], [], _mana_rules(3, 1)))
+	e.mana = 1
+	assert_true(e.has_playable_card(), "1 mana + sacrificing the cost-3 card (1 mana) pays for the cost-2 card")
 	assert_true(e.sacrifice_card(1))
 	assert_eq(e.turn, 1, "still the player's turn")
 	assert_eq(K.count_events(e, CombatEvent.Type.TURN_AUTO_ENDED), 0)
@@ -263,14 +323,15 @@ func test_turn_does_not_end_while_a_sacrifice_could_pay_for_a_card() -> void:
 
 
 func test_turn_ends_when_no_card_can_be_paid_for_even_by_sacrificing() -> void:
-	var e: CombatEngine = K.auto_end(K.engine([_foe()], [K.card(0, [K.dmg(1)]), K.card(5, [K.dmg(1)], 1), K.card(5, [K.dmg(1)], 1)]))
+	var e: CombatEngine = K.auto_end(K.engine([_foe()], [K.card(0, [K.dmg(1)]), K.card(5, [K.dmg(1)]), K.card(5, [K.dmg(1)])], [], [], _mana_rules(3, 1)))
+	e.mana = 3
 	assert_true(e.play_card(0))
 	assert_eq(K.count_events(e, CombatEvent.Type.TURN_AUTO_ENDED), 1)
 	assert_eq(e.turn, 2)
 
 
 func test_leftover_mana_counts_towards_playable_cards() -> void:
-	var e: CombatEngine = K.auto_end(K.engine([_foe()], [K.card(0, [K.dmg(1)]), K.card(3, [K.dmg(1)], 1)]))
+	var e: CombatEngine = K.auto_end(K.engine([_foe()], [K.card(0, [K.dmg(1)]), K.card(3, [K.dmg(1)])]))
 	e.mana = 3
 	assert_true(e.play_card(0))
 	assert_eq(e.turn, 1, "3 mana still pays for the cost-3 card")
@@ -311,12 +372,33 @@ func test_a_hand_that_can_never_play_does_not_loop_the_fight() -> void:
 
 
 func test_a_turn_that_starts_with_nothing_playable_ends_by_itself() -> void:
-	var e: CombatEngine = K.auto_end(K.engine([_foe()], [K.card(0, [K.dmg(1)]), K.card(5, [K.dmg(1)], 1)]))
+	var e: CombatEngine = K.auto_end(K.engine([_foe()], [K.card(0, [K.dmg(1)]), K.card(5, [K.dmg(1)])], [], [], _mana_rules(3, 1)))
 	e.settings.hand_size = 1
 	e.play_card(0)
 	assert_eq(e.turn, 3, "turn 1 ended after the play, turn 2 started with only the cost-5 card and ended too")
 	assert_eq(K.count_events(e, CombatEvent.Type.TURN_AUTO_ENDED), 2)
 	assert_eq(e.phase, CombatEngine.Phase.PLAYER_TURN, "turn 3 waits for the player")
+
+
+func test_turn_start_mana_counts_towards_playable_cards() -> void:
+	# Turn 2 starts with the full pool: a cost-3 card is playable without any sacrifice, so the turn waits.
+	var e: CombatEngine = K.auto_end(K.engine([_foe()], [K.card(0, [K.dmg(1)]), K.card(3, [K.dmg(1)])], [], [], _mana_rules(3, 1)))
+	e.settings.hand_size = 1
+	e.mana = 3
+	e.play_card(0)
+	assert_eq(e.turn, 1, "3 mana still pay for the cost-3 card")
+	e.mana = 0
+	e.end_turn()
+	assert_eq(e.turn, 2)
+	assert_eq(e.mana, 3)
+	assert_eq(K.count_events(e, CombatEvent.Type.TURN_AUTO_ENDED), 0, "the refilled pool pays for the cost-3 card")
+
+
+func test_sacrificing_any_card_is_allowed_on_the_player_turn() -> void:
+	var e: CombatEngine = K.engine([_foe()], [K.card(0, [K.dmg(1)]), K.card(4, [K.dmg(1)])], [], [], _mana_rules(3, 1))
+	assert_true(e.can_sacrifice(0), "even a card the player could afford")
+	assert_true(e.can_sacrifice(1))
+	assert_false(e.can_sacrifice(2), "out of range")
 
 
 func test_bots_never_end_a_turn_that_already_ended_by_itself() -> void:

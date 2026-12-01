@@ -121,20 +121,20 @@ func play_card(hand_index: int) -> bool:
 	return true
 
 
-## Sacrifices the hand card: it goes to the discard pile and its sacrifice value becomes mana.
-## Sacrificed cards do not enter the sequence.
+## Sacrifices the hand card: it goes to the discard pile and gives the flat
+## [member CombatSettings.sacrifice_mana] (every card gives the same). Sacrificed cards do not enter the sequence.
 func sacrifice_card(hand_index: int) -> bool:
 	if not can_sacrifice(hand_index):
 		return false
 	var card: CardData = hand[hand_index]
 	hand.remove_at(hand_index)
 	discard_pile.append(card)
-	mana += card.sacrifice_value
+	mana += settings.sacrifice_mana
 	var event := CombatEvent.make(CombatEvent.Type.CARD_SACRIFICED)
 	event.source = witch
 	event.card = card
 	event.hand_index = hand_index
-	event.amount = card.sacrifice_value
+	event.amount = settings.sacrifice_mana
 	record(event)
 	_record_mana()
 	idle_auto_ends = 0
@@ -142,7 +142,7 @@ func sacrifice_card(hand_index: int) -> bool:
 	return true
 
 
-## Ends the player turn: unused mana is lost, the sequence clears, every living enemy acts front to back
+## Ends the player turn: unused mana is lost (the pool refills to [member CombatSettings.mana_per_turn] next turn), the sequence clears, every living enemy acts front to back
 ## (its action resolves once, outside the sequence), then the next player turn starts (unless the fight ended).
 ## Pressing it counts as a player action for the auto end loop guard (see [member idle_auto_ends]).
 func end_turn() -> void:
@@ -186,6 +186,8 @@ func can_play(hand_index: int) -> bool:
 	return _is_player_turn() and hand_index >= 0 and hand_index < hand.size() and hand[hand_index].cost <= mana
 
 
+## Any hand card may be sacrificed during the player turn (for [member CombatSettings.sacrifice_mana]), even when
+## it does not help: the player decides; [method has_playable_card] only decides when the turn ends by itself.
 func can_sacrifice(hand_index: int) -> bool:
 	return _is_player_turn() and hand_index >= 0 and hand_index < hand.size()
 
@@ -203,14 +205,25 @@ func preview_combinations(card: CardData) -> Array[SequenceTracker.Combination]:
 	return sequence.combinations_with(card)
 
 
-## Whether some hand card can still be played this turn: its cost is covered by the current mana plus what
-## sacrificing every OTHER hand card would give. When false only pointless sacrifices are left.
+## What playing the hand card at [param hand_index] would do right now, for the drag-over preview: the play
+## and the whole sequence replay run on a [method clone] (this engine, its event log and its RNG are untouched)
+## and stop at the end of the play (no auto end turn, no enemy turn). Null when the card cannot be played now.
+func preview_play_outcome(hand_index: int) -> PlayOutcomePreview:
+	if not can_play(hand_index):
+		return null
+	var sim: CombatEngine = clone()
+	var own_settings: CombatSettings = settings.duplicate() as CombatSettings
+	own_settings.auto_end_turn = false
+	sim.settings = own_settings
+	return PlayOutcomePreview.build(self, sim, hand_index)
+
+
+## Whether some hand card can still be played this turn: its cost is covered by the current mana plus the
+## flat mana from sacrificing every OTHER hand card. When false only pointless sacrifices are left.
 func has_playable_card() -> bool:
-	var sacrificable: int = 0
+	var from_others: int = settings.sacrifice_mana * maxi(0, hand.size() - 1)
 	for card: CardData in hand:
-		sacrificable += card.sacrifice_value
-	for card: CardData in hand:
-		if card.cost <= mana + sacrificable - card.sacrifice_value:
+		if card.cost <= mana + from_others:
 			return true
 	return false
 
@@ -379,14 +392,17 @@ func _end_fight(result: Outcome) -> void:
 	record(event)
 
 
+## Turn start order: PLAYER_TURN_STARTED, MANA_CHANGED (the pool refills to mana_per_turn), BLOCK_CLEARED,
+## status ticks, CARDS_DRAWN, then the auto end check.
 func _start_player_turn() -> void:
 	phase = Phase.PLAYER_TURN
 	turn += 1
-	mana = 0
 	effect_draws_this_turn = 0
 	var started := CombatEvent.make(CombatEvent.Type.PLAYER_TURN_STARTED)
 	started.amount = turn
 	record(started)
+	mana = settings.mana_per_turn
+	_record_mana()
 	_clear_block(witch)
 	_tick_statuses(witch)
 	draw_cards(maxi(0, settings.hand_size - hand.size()))

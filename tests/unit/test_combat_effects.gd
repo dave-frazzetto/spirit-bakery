@@ -200,9 +200,9 @@ func test_draw_effect_draws_from_pile() -> void:
 
 
 func test_draw_reshuffles_discard_mid_draw() -> void:
-	var d1: CardData = K.card(1, [], 1, R.OPPONENT_FRONT, "d1")
-	var x1: CardData = K.card(2, [], 1, R.OPPONENT_FRONT, "x1")
-	var x2: CardData = K.card(3, [], 1, R.OPPONENT_FRONT, "x2")
+	var d1: CardData = K.card(1, [], R.OPPONENT_FRONT, "d1")
+	var x1: CardData = K.card(2, [], R.OPPONENT_FRONT, "x1")
+	var x2: CardData = K.card(3, [], R.OPPONENT_FRONT, "x2")
 	var e: CombatEngine = K.engine([K.enemy(50)], [K.card(0, [K.draw(3)])], [d1], [x1, x2])
 	e.play_card(0)
 	assert_eq(e.hand.size(), 3, "1 from the pile, then reshuffled discard supplied 2 (the played card is in discard too)")

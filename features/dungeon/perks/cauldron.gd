@@ -1,7 +1,7 @@
 class_name CauldronScene
 extends PerkScene
 ## Cauldron perk (SDD 8.4): two slots, one card gives the EFFECT, the other the
-## mana COST and SACRIFICE value. Live preview, swap until happy, confirm once.
+## mana COST. Live preview, swap until happy, confirm once.
 ## The picking rules live in [CauldronSession].
 
 @onready var _picker: DeckPicker = %DeckPicker

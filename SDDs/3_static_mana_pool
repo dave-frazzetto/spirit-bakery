@@ -1,0 +1,15 @@
+# objective
+
+the game has a lot of mental overload right now. Implement a few simplifications:
+
+- player has a mana pool that starts ach turnn with 3, and resets at the beginnninng of each new turn. unspent mana is discarded. This in the UI takes space in the old card sacrfifice box bottom right.
+- Cards do not have a sacrifice value anymore
+- Cards can still be sacrificed for mana, but they all give just one mana. if sacrificed a card goes to discard pile.
+- The cards that we currently have in the deck they all have to cost +1 mana. Do not rebalance as it is just a prototype.
+
+## Qualitiy of life:
+- When dragging a card over the sequence zone and hovering, the game displays the effecs of what would happen if that card was played and consequently the sequence retriggered with:
+
+- highlighting if an enemy dies
+- highlighting how much damage is dealt to enemies (small icon is ok)
+- hilighting block or healing (small icon is ok)

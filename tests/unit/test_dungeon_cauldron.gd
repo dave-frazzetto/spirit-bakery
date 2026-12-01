@@ -9,13 +9,12 @@ func before_each() -> void:
 
 
 func test_merged_card_takes_effect_from_one_and_cost_from_other() -> void:
-	var effect_card: CardData = DungeonTestSupport.make_card("Sticky Sweep", 1, 1, CardData.Rarity.COMMON, 4)
+	var effect_card: CardData = DungeonTestSupport.make_card("Sticky Sweep", 1, CardData.Rarity.COMMON, 4)
 	effect_card.target_rule = Targeting.Rule.OPPONENT_BACK
-	var cost_card: CardData = DungeonTestSupport.make_card("Iced Bulwark", 3, 2, CardData.Rarity.MEDIUM, 7)
+	var cost_card: CardData = DungeonTestSupport.make_card("Iced Bulwark", 3, CardData.Rarity.MEDIUM, 7)
 	var merged: CardData = CardMerger.merge(effect_card, cost_card)
 	assert_eq(merged.display_name, "Sticky-Iced Bake")
 	assert_eq(merged.cost, 3)
-	assert_eq(merged.sacrifice_value, 2)
 	assert_eq(merged.target_rule, Targeting.Rule.OPPONENT_BACK, "target rule comes with the effect")
 	assert_eq(merged.effects.size(), 1)
 	assert_eq((merged.effects[0] as DungeonTestEffect).amount, 4)

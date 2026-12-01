@@ -85,7 +85,7 @@ func test_sounds_by_card_kind_and_enemy_intent() -> void:
 	var cases: Dictionary = {CardData.Kind.ATTACK: CombatSfx.Sound.ATTACK, CardData.Kind.DEFENSE: CombatSfx.Sound.BLOCK, CardData.Kind.UTILITY: CombatSfx.Sound.UTILITY}
 	for kind: CardData.Kind in cases:
 		var ev := CombatEvent.make(CombatEvent.Type.ACTIVATION)
-		ev.entry = SequenceEntry.of_card(K.card(1, [], 1, Targeting.Rule.OPPONENT_FRONT, "", kind), witch)
+		ev.entry = SequenceEntry.of_card(K.card(1, [], Targeting.Rule.OPPONENT_FRONT, "", kind), witch)
 		assert_eq(CombatSfx.sound_for(ev), cases[kind])
 	var intents: Dictionary = {EnemyActionData.Intent.ATTACK: CombatSfx.Sound.ATTACK, EnemyActionData.Intent.DEFEND: CombatSfx.Sound.BLOCK,
 		EnemyActionData.Intent.BUFF: CombatSfx.Sound.UTILITY, EnemyActionData.Intent.HEAL: CombatSfx.Sound.UTILITY}
@@ -109,7 +109,7 @@ func test_sfx_data_has_every_sound() -> void:
 func test_playing_a_card_sounds_each_activation_of_the_replay() -> void:
 	var deck: Array[CardData] = []
 	for i: int in 5:
-		deck.append(K.card(0, [K.dmg(1)], 1, Targeting.Rule.OPPONENT_FRONT, "Hit%d" % i, CardData.Kind.ATTACK))
+		deck.append(K.card(0, [K.dmg(1)], Targeting.Rule.OPPONENT_FRONT, "Hit%d" % i, CardData.Kind.ATTACK))
 	var scene: CombatScene = await route(&"combat", D.payload(D.request(deck, [K.enemy(99)], 40, 2), false)) as CombatScene
 	scene.beat_seconds = 0.01
 	await scene.wait_until_idle()

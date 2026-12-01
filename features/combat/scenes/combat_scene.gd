@@ -7,7 +7,8 @@ extends Control
 ##
 ## Test API (same code paths as the UI): [method play_hand_card], [method sacrifice_hand_card],
 ## [method end_turn], [method begin_drag] / [method drag_to] / [method drop_at], [method get_engine],
-## [method is_animating], [method wait_until_idle], [method set_instant].
+## [method is_animating], [method wait_until_idle], [method set_instant], [method get_outcome_preview],
+## [method get_mana_pool].
 ## Payload (SceneRouter): KEY_COMBAT_REQUEST, optional [constant KEY_INSTANT], [constant KEY_AUTO_RETURN] and
 ## [constant KEY_SETTINGS].
 
@@ -24,6 +25,7 @@ const KEY_AUTO_RETURN := &"combat_auto_return"
 const KEY_SETTINGS := &"combat_settings"
 const HAND_CARD_SCENE: PackedScene = preload("res://features/combat/scenes/hand_card.tscn")
 const COMBATANT_SCENE: PackedScene = preload("res://features/combat/scenes/combatant_view.tscn")
+## The mana pool: dropping a hand card there sacrifices it for mana.
 const ZONE_SACRIFICE := &"sacrifice"
 const ZONE_SEQUENCE := &"sequence"
 ## Playback speed choices cycled by the speed button; 0 means instant.
@@ -60,11 +62,10 @@ const SPEED_CHOICES: Array[float] = [1.0, 2.0, 4.0, 0.0]
 @onready var _enemy_row: HBoxContainer = %EnemyRow
 @onready var _hand_row: HBoxContainer = %HandRow
 @onready var _sequence_column: SequenceColumn = %SequenceColumn
-@onready var _sacrifice_zone: CombatDropZone = %SacrificeZone
+@onready var _mana_pool: ManaPool = %ManaPool
 @onready var _drag: DragController = %DragController
 @onready var _sfx: CombatSfx = %CombatSfx
 @onready var _drag_layer: Control = %DragLayer
-@onready var _mana_label: Label = %ManaLabel
 @onready var _turn_label: Label = %TurnLabel
 @onready var _draw_button: Button = %DrawPileButton
 @onready var _discard_button: Button = %DiscardPileButton
@@ -90,6 +91,8 @@ var _finished: bool = false
 var _result: CombatResult
 var _return_options: Dictionary = {}
 var _settings: CombatSettings
+## The play preview shown while a hand card hovers over the sequence column (null otherwise).
+var _outcome_preview: PlayOutcomePreview
 
 
 func receive_payload(payload: Dictionary) -> void:
@@ -104,7 +107,7 @@ func receive_payload(payload: Dictionary) -> void:
 
 func _ready() -> void:
 	_drag.ghost_layer = _drag_layer
-	_drag.register_zone(ZONE_SACRIFICE, _sacrifice_zone)
+	_drag.register_zone(ZONE_SACRIFICE, _mana_pool)
 	_drag.register_zone(ZONE_SEQUENCE, _sequence_column)
 	_drag.hovered_zone_changed.connect(_on_hovered_zone_changed)
 	_drag.dropped.connect(_on_dropped)
@@ -217,13 +220,22 @@ func drop_at(pointer: Vector2) -> void:
 
 ## Global centre of a drop zone ([constant ZONE_SACRIFICE] or [constant ZONE_SEQUENCE]).
 func get_zone_center(zone_id: StringName) -> Vector2:
-	return (_sacrifice_zone if zone_id == ZONE_SACRIFICE else _sequence_column).get_global_rect().get_center()
+	return (_mana_pool if zone_id == ZONE_SACRIFICE else _sequence_column).get_global_rect().get_center()
 
 
 ## The hint shown on a zone right now ("" when none).
 func get_zone_hint(zone_id: StringName) -> String:
-	var zone: CombatDropZone = _sacrifice_zone if zone_id == ZONE_SACRIFICE else _sequence_column
+	var zone: CombatDropZone = _mana_pool if zone_id == ZONE_SACRIFICE else _sequence_column
 	return zone.get_hint() if zone.get_hint() != zone.idle_hint else ""
+
+
+## The play-outcome preview on the battlefield right now (null when none is shown).
+func get_outcome_preview() -> PlayOutcomePreview:
+	return _outcome_preview
+
+
+func get_mana_pool() -> ManaPool:
+	return _mana_pool
 
 
 ## True while a card is being dragged.
@@ -270,6 +282,8 @@ func _start_fight() -> void:
 	_state = CombatViewState.from_engine(_engine)
 	_sequence_column.rules = _engine.sequence
 	_build_battlefield()
+	_mana_pool.idle_hint = "Drop a card here: +%d mana" % _engine.settings.sacrifice_mana
+	_mana_pool.clear_hint()
 	_update_speed_button()
 	_refresh_all()
 	_engine.start()
@@ -322,18 +336,22 @@ func _clear_drag_visuals() -> void:
 	if _dragged != null and is_instance_valid(_dragged):
 		_dragged.set_dragging(false)
 	_dragged = null
-	_sacrifice_zone.clear_hint()
+	_mana_pool.clear_hint()
 	_sequence_column.clear_hint()
+	_clear_outcome_preview()
 
 
 func _on_hovered_zone_changed(hand_index: int, zone_id: StringName) -> void:
-	_sacrifice_zone.clear_hint()
+	_mana_pool.clear_hint()
 	_sequence_column.clear_hint()
+	_clear_outcome_preview()
 	if hand_index < 0 or hand_index >= _engine.hand.size():
 		return
 	var card: CardData = _engine.hand[hand_index]
 	if zone_id == ZONE_SACRIFICE:
-		_sacrifice_zone.set_hint("+%d mana\n(%d to %d)" % [card.sacrifice_value, _engine.mana, _engine.mana + card.sacrifice_value], extend_color)
+		var gain: int = _engine.settings.sacrifice_mana
+		_mana_pool.set_hint("Sacrifice: +%d mana" % gain, extend_color)
+		_mana_pool.show_gain(gain)
 	elif zone_id == ZONE_SEQUENCE:
 		match _engine.preview_play(card):
 			CombatEngine.PlayPreview.EXTEND:
@@ -346,6 +364,32 @@ func _on_hovered_zone_changed(hand_index: int, zone_id: StringName) -> void:
 				_sequence_column.set_hint("%s\nBREAKS: does not link, restarts" % _card_tag(card), break_color)
 			CombatEngine.PlayPreview.UNAFFORDABLE:
 				_sequence_column.set_hint("Cost %d: UNAFFORDABLE (mana %d)" % [card.cost, _engine.mana], blocked_color)
+		_show_outcome_preview(_engine.preview_play_outcome(hand_index))
+
+
+## Shows on the battlefield what playing the hovered card would do (damage, deaths, the witch's block and heal).
+## Only called while the player can act (no playback running), so the engine state is the shown state.
+func _show_outcome_preview(preview: PlayOutcomePreview) -> void:
+	_clear_outcome_preview()
+	if preview == null:
+		return
+	_outcome_preview = preview
+	for outcome: PlayOutcomePreview.EnemyOutcome in preview.enemies:
+		var view: CombatantView = _views.get(outcome.enemy)
+		if view != null:
+			view.show_outcome_preview(outcome.total_damage(), outcome.dies, outcome.block_gained, 0)
+	_witch_view.show_outcome_preview(preview.witch_health_lost + preview.witch_block_lost, preview.fight_lost,
+			preview.witch_block_gained, preview.witch_healed)
+	if preview.fight_won:
+		_sequence_column.set_hint("%s\nWINS THE FIGHT" % _sequence_column.get_hint(), extend_color)
+
+
+func _clear_outcome_preview() -> void:
+	if _outcome_preview == null:
+		return
+	_outcome_preview = null
+	for who: Combatant in _views:
+		_views[who].clear_outcome_preview()
 
 
 ## "Cost 2 Attack": what the combinations look at.
@@ -627,7 +671,7 @@ func _refresh_affordability() -> void:
 
 
 func _refresh_mana() -> void:
-	_mana_label.text = "Mana %d" % _state.mana
+	_mana_pool.show_mana(_state.mana, _engine.settings.mana_per_turn)
 	_refresh_affordability()
 
 

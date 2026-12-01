@@ -65,11 +65,10 @@ static func status_fx(bonus: int, duration: int, rule: Targeting.Rule) -> ApplyS
 
 ## A test card. Unless [param kind] is given (a [enum CardData.Kind] value), its kind is derived from the cost
 ## (cost % 3), so cards of neighbouring costs differ in colour and "same colour" does not hide breaks.
-static func card(cost: int, effects: Array[CardEffect], sac: int = 1, rule: Targeting.Rule = R.OPPONENT_FRONT, title: String = "", kind: int = -1) -> CardData:
+static func card(cost: int, effects: Array[CardEffect], rule: Targeting.Rule = R.OPPONENT_FRONT, title: String = "", kind: int = -1) -> CardData:
 	var c := CardData.new()
 	c.cost = cost
 	c.kind = (kind if kind >= 0 else cost % 3) as CardData.Kind
-	c.sacrifice_value = sac
 	c.effects = effects
 	c.target_rule = rule
 	c.display_name = title if title != "" else "Card%d" % cost

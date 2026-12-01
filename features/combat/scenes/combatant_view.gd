@@ -23,6 +23,8 @@ const INTENT_LABELS: Array[String] = ["ATK", "DEF", "BUFF", "HEAL", "DEBUFF", "?
 @export var health_color: Color = Color(0.75, 0.2, 0.2)
 ## How far (pixels) the body lunges toward its target.
 @export_range(0, 400) var lunge_distance: float = 60.0
+## Tint of the body while the drag-over preview says this combatant would die.
+@export var death_preview_tint: Color = Color(1.0, 0.35, 0.32)
 
 @onready var _intent_box: PanelContainer = %IntentBox
 @onready var _intent_art: ArtView = %IntentArt
@@ -35,6 +37,7 @@ const INTENT_LABELS: Array[String] = ["ATK", "DEF", "BUFF", "HEAL", "DEBUFF", "?
 @onready var _sugar_label: Label = %SugarLabel
 @onready var _status_label: Label = %StatusLabel
 @onready var _popup_layer: Control = %PopupLayer
+@onready var _outcome_badge: OutcomeBadge = %OutcomeBadge
 
 var _hit_tween: Tween
 var _move_tween: Tween
@@ -146,3 +149,26 @@ func spawn_popup(text: String, color: Color, duration: float) -> void:
 	popup.position = Vector2(0, 30.0 + 30.0 * (_popup_layer.get_child_count() % 3))
 	popup.size = Vector2(_popup_layer.size.x, 40)
 	popup.start(text, color, duration)
+
+
+## Shows the drag-over play preview on this combatant (see [OutcomeBadge]); [param dies] also tints the body red.
+func show_outcome_preview(damage: int, dies: bool, block: int, heal: int) -> void:
+	_outcome_badge.show_outcome(damage, dies, block, heal)
+	if _hit_tween != null and _hit_tween.is_valid():
+		_hit_tween.kill()
+	_body.modulate = death_preview_tint if dies else Color.WHITE
+
+
+func clear_outcome_preview() -> void:
+	_outcome_badge.clear()
+	if _hit_tween == null or not _hit_tween.is_valid():
+		_body.modulate = Color.WHITE
+
+
+func get_outcome_badge() -> OutcomeBadge:
+	return _outcome_badge
+
+
+## True while the body carries the death preview tint (tests).
+func is_death_previewed() -> bool:
+	return _outcome_badge.dies_shown and _body.modulate == death_preview_tint

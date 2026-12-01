@@ -9,7 +9,7 @@ const R = Targeting.Rule
 func _ladder_deck() -> Array[CardData]:
 	var out: Array[CardData] = []
 	for i: int in 15:
-		out.append(K.card(1 + i % 5, [K.dmg(1)], 2, R.OPPONENT_FRONT, "Step%d" % (1 + i % 5)))
+		out.append(K.card(1 + i % 5, [K.dmg(1)], R.OPPONENT_FRONT, "Step%d" % (1 + i % 5)))
 	return out
 
 
@@ -118,20 +118,23 @@ func test_many_seeds_stay_in_sync_with_a_random_player() -> void:
 
 
 func test_drag_to_sacrifice_shows_mana_preview_and_sacrifices() -> void:
+	var rules := CombatSettings.new()
+	rules.mana_per_turn = 2
+	rules.sacrifice_mana = 1
 	var req: CombatRequest = D.request(_ladder_deck(), [K.enemy(99)], 40, 4)
-	var scene: CombatScene = await _start(req)
+	var scene: CombatScene = await _start(req, true, rules)
 	var engine: CombatEngine = scene.get_engine()
-	var card: CardData = engine.hand[1]
+	assert_eq(engine.mana, 2, "the pool starts the turn full")
 	assert_true(scene.begin_drag(1))
 	scene.drag_to(scene.get_zone_center(CombatScene.ZONE_SACRIFICE))
-	assert_string_contains(scene.get_zone_hint(CombatScene.ZONE_SACRIFICE), "+%d mana" % card.sacrifice_value)
+	assert_string_contains(scene.get_zone_hint(CombatScene.ZONE_SACRIFICE), "+1 mana")
 	assert_eq(scene.get_zone_hint(CombatScene.ZONE_SEQUENCE), "", "only the hovered zone is highlighted")
 	scene.drag_to(Vector2(900, 400))
 	assert_eq(scene.get_zone_hint(CombatScene.ZONE_SACRIFICE), "", "highlight leaves with the pointer")
 	scene.drag_to(scene.get_zone_center(CombatScene.ZONE_SACRIFICE))
 	scene.drop_at(scene.get_zone_center(CombatScene.ZONE_SACRIFICE))
 	await scene.wait_until_idle()
-	assert_eq(engine.mana, card.sacrifice_value)
+	assert_eq(engine.mana, 3, "every card gives the flat sacrifice mana")
 	assert_eq(engine.hand.size(), 4)
 	assert_eq(engine.discard_pile.size(), 1)
 	assert_eq(scene.get_hand_views().size(), 4)
@@ -143,9 +146,12 @@ func test_drag_over_sequence_previews_extend_break_and_unaffordable() -> void:
 	var hand_costs: Array[int] = [1, 2, 4]
 	var deck: Array[CardData] = []
 	for c: int in hand_costs:
-		deck.append(K.card(c, [K.dmg(1)], 3))
+		deck.append(K.card(c, [K.dmg(1)]))
+	var rules := CombatSettings.new()
+	rules.mana_per_turn = 0
+	rules.sacrifice_mana = 3
 	var req: CombatRequest = D.request(deck, [K.enemy(99)], 40, 4)
-	var scene: CombatScene = await _start(req)
+	var scene: CombatScene = await _start(req, true, rules)
 	var engine: CombatEngine = scene.get_engine()
 	var by_cost: Dictionary[int, int] = {}
 	for i: int in engine.hand.size():
@@ -158,7 +164,7 @@ func test_drag_over_sequence_previews_extend_break_and_unaffordable() -> void:
 	scene.drop_at(seq_point)
 	assert_eq(engine.sequence.entries.size(), 0, "unaffordable drop plays nothing")
 	assert_eq(engine.hand.size(), 3)
-	# Sacrifice the cost-4 card (+3 mana), then the cost-2 card is playable.
+	# Sacrifice the cost-4 card (+3 mana, the flat sacrifice_mana of these rules), then the cost-2 card is playable.
 	scene.sacrifice_hand_card(by_cost[4])
 	by_cost.clear()
 	for i: int in engine.hand.size():
@@ -191,11 +197,11 @@ func test_sequence_column_names_combinations_and_break_hint() -> void:
 	rules.allow_same_cost = true
 	rules.allow_same_kind = true
 	rules.allow_descending = false
-	var one_a: CardData = K.card(1, [K.dmg(1)], 3, Targeting.Rule.OPPONENT_FRONT, "OneA", CardData.Kind.DEFENSE)
-	var two: CardData = K.card(2, [K.dmg(1)], 3, Targeting.Rule.OPPONENT_FRONT, "Two", CardData.Kind.UTILITY)
-	var low: CardData = K.card(0, [K.dmg(1)], 3, Targeting.Rule.OPPONENT_FRONT, "Low", CardData.Kind.ATTACK)
-	var fuel_a: CardData = K.card(0, [K.dmg(1)], 3)
-	var fuel_b: CardData = K.card(0, [K.dmg(1)], 3)
+	var one_a: CardData = K.card(1, [K.dmg(1)], Targeting.Rule.OPPONENT_FRONT, "OneA", CardData.Kind.DEFENSE)
+	var two: CardData = K.card(2, [K.dmg(1)], Targeting.Rule.OPPONENT_FRONT, "Two", CardData.Kind.UTILITY)
+	var low: CardData = K.card(0, [K.dmg(1)], Targeting.Rule.OPPONENT_FRONT, "Low", CardData.Kind.ATTACK)
+	var fuel_a: CardData = K.card(0, [K.dmg(1)])
+	var fuel_b: CardData = K.card(0, [K.dmg(1)])
 	var req: CombatRequest = D.request([one_a, two, low, fuel_a, fuel_b], [K.enemy(99)], 40, 4)
 	var scene: CombatScene = await _start(req, true, rules)
 	var engine: CombatEngine = scene.get_engine()
@@ -346,7 +352,7 @@ func test_playback_animates_with_real_timing() -> void:
 
 func test_turn_that_ends_by_itself_shows_the_notice_and_stays_in_sync() -> void:
 	# Hand: one free card and one cost-5 card that a sacrifice (1 mana) can never pay for.
-	var deck: Array[CardData] = [K.card(0, [K.dmg(1)], 1, R.OPPONENT_FRONT, "Free"), K.card(5, [K.dmg(1)], 1, R.OPPONENT_FRONT, "Dear")]
+	var deck: Array[CardData] = [K.card(0, [K.dmg(1)], R.OPPONENT_FRONT, "Free"), K.card(5, [K.dmg(1)], R.OPPONENT_FRONT, "Dear")]
 	var req: CombatRequest = D.request(deck, [K.enemy(99, [K.action([K.dmg(2)], R.OPPONENT_FRONT, "Poke")])], 40, 4)
 	var scene: CombatScene = await _start(req, false)
 	scene.beat_seconds = 0.01

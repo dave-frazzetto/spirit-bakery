@@ -64,7 +64,9 @@ func _search(state: CombatEngine, path: Array[Dictionary]) -> void:
 		return
 	_seen[key] = true
 	_nodes += 1
-	var score: float = _evaluate(state)
+	# Tie-break: prefer playing cards over holding them (a hand that changes nothing the score sees would
+	# otherwise never cycle, now that the mana pool refills every turn).
+	var score: float = _evaluate(state) + 0.01 * _plays_in(path)
 	if score > _best_score:
 		_best_score = score
 		_best_path = path.duplicate()
@@ -94,6 +96,14 @@ func _descend(next: CombatEngine, path: Array[Dictionary], type: CombatAction.Ty
 	var step: Array[Dictionary] = path.duplicate()
 	step.append({"type": type, "card": card, "hand_after": hand_signature(next)})
 	_search(next, step)
+
+
+static func _plays_in(path: Array[Dictionary]) -> int:
+	var n: int = 0
+	for step: Dictionary in path:
+		if int(step["type"]) == CombatAction.Type.PLAY:
+			n += 1
+	return n
 
 
 static func hand_signature(engine: CombatEngine) -> String:
