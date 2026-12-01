@@ -1,5 +1,6 @@
 extends GutTest
-## Effect library, targeting, Sugar, block, heal, draw, statuses (SDD 7.5, 7.6, 11.1).
+## Effect library, targeting, Sugar, block, heal, draw, statuses: one broad test per rule, so a redesign of a rule means
+## editing one test. Numbers come from the fixtures (combat_test_kit.gd) and each test's own CombatSettings.
 
 const K = preload("res://tests/support/combat_test_kit.gd")
 const R = Targeting.Rule
@@ -9,97 +10,70 @@ func _three() -> Array[EnemyData]:
 	return [K.enemy(20, [], "A"), K.enemy(20, [], "B"), K.enemy(20, [], "C")]
 
 
-func test_default_target_is_front_enemy() -> void:
-	var e: CombatEngine = K.engine(_three(), [K.card(0, [K.dmg(5)])])
+func _healths(e: CombatEngine) -> Array[int]:
+	var out: Array[int] = []
+	for foe: Combatant in e.enemies:
+		out.append(foe.health)
+	return out
+
+
+## Engine against [param foes] that plays the single card with [param effects] (cost 0); returns the engine.
+func _play(foes: Array[EnemyData], effects: Array[CardEffect], sugar: int = 0) -> CombatEngine:
+	var e: CombatEngine = K.engine(foes, [K.card(0, effects)])
+	e.witch.sugar = sugar
 	e.play_card(0)
-	assert_eq([e.enemies[0].health, e.enemies[1].health, e.enemies[2].health], [15, 20, 20])
+	return e
 
 
-func test_back_and_second_and_all_targeting() -> void:
-	var back: CardData = K.card(0, [K.dmg(3, R.OPPONENT_BACK)])
-	var e: CombatEngine = K.engine(_three(), [back])
-	e.play_card(0)
-	assert_eq(e.enemies[2].health, 17)
-	var two: CardData = K.card(1, [K.dmg(9, R.OPPONENT_FRONT), K.dmg(5, R.OPPONENT_SECOND)])
-	e = K.engine(_three(), [two])
-	e.mana = 1
-	e.play_card(0)
-	assert_eq([e.enemies[0].health, e.enemies[1].health, e.enemies[2].health], [11, 15, 20])
-	var all: CardData = K.card(0, [K.dmg(4, R.OPPONENT_ALL)])
-	e = K.engine(_three(), [all])
-	e.play_card(0)
-	assert_eq([e.enemies[0].health, e.enemies[1].health, e.enemies[2].health], [16, 16, 16])
+func _pile(n: int, cost: int) -> Array[CardData]:
+	var out: Array[CardData] = []
+	for i: int in n:
+		out.append(K.card(cost, []))
+	return out
 
 
-func test_behind_front_targeting_skips_the_front_enemy() -> void:
-	var card: CardData = K.card(0, [K.dmg(3, R.OPPONENT_BEHIND_FRONT)])
-	var e: CombatEngine = K.engine(_three(), [card])
-	e.play_card(0)
-	assert_eq([e.enemies[0].health, e.enemies[1].health, e.enemies[2].health], [20, 17, 17])
-	e = K.engine([K.enemy(50)], [card])
-	e.play_card(0)
-	assert_eq(e.enemies[0].health, 50, "a lone enemy is the front one: nothing is hit")
+## Rule: targets are picked by position: front by default, back, second, all, behind the front; with one enemy SECOND
+## falls back to the front one and BEHIND_FRONT hits nothing.
+func test_targeting_picks_enemies_by_position() -> void:
+	assert_eq(_healths(_play(_three(), [K.dmg(5)])), [15, 20, 20] as Array[int], "default: front")
+	assert_eq(_healths(_play(_three(), [K.dmg(3, R.OPPONENT_BACK)])), [20, 20, 17] as Array[int], "back")
+	assert_eq(_healths(_play(_three(), [K.dmg(9, R.OPPONENT_FRONT), K.dmg(5, R.OPPONENT_SECOND)])), [11, 15, 20] as Array[int], "second")
+	assert_eq(_healths(_play(_three(), [K.dmg(4, R.OPPONENT_ALL)])), [16, 16, 16] as Array[int], "all")
+	assert_eq(_healths(_play(_three(), [K.dmg(3, R.OPPONENT_BEHIND_FRONT)])), [20, 17, 17] as Array[int], "behind the front")
+	assert_eq(_healths(_play([K.enemy(50)], [K.dmg(9, R.OPPONENT_FRONT), K.dmg(5, R.OPPONENT_SECOND)])), [36] as Array[int], "SECOND with one enemy hits it")
+	assert_eq(_healths(_play([K.enemy(50)], [K.dmg(3, R.OPPONENT_BEHIND_FRONT)])), [50] as Array[int], "a lone enemy is the front one")
 
 
-func test_second_target_with_one_enemy_hits_the_front_one() -> void:
-	var two: CardData = K.card(0, [K.dmg(9, R.OPPONENT_FRONT), K.dmg(5, R.OPPONENT_SECOND)])
-	var e: CombatEngine = K.engine([K.enemy(50)], [two])
-	e.play_card(0)
-	assert_eq(e.enemies[0].health, 36, "documented fallback: SECOND hits the only enemy")
-
-
-func test_enemies_shift_forward_after_a_death_and_back_targets_last() -> void:
-	var kill: CardData = K.card(0, [K.dmg(20)])
-	var e: CombatEngine = K.engine(_three(), [kill, K.card(1, [K.dmg(3)]), K.card(2, [K.dmg(3, R.OPPONENT_BACK)])])
+## Rule: after a death the enemies shift forward, and positional targets are picked again on every replay.
+func test_targets_shift_after_deaths_and_retarget_on_replay() -> void:
+	var e: CombatEngine = K.engine(_three(), [K.card(0, [K.dmg(20)]), K.card(1, [K.dmg(3)]), K.card(2, [K.dmg(3, R.OPPONENT_BACK)])])
 	e.mana = 3
 	e.play_card(0)
 	assert_eq(e.enemies.size(), 2)
 	assert_eq(e.enemies[0].display_name, "B", "B shifted to the front")
 	assert_eq(e.fallen[0].display_name, "A")
 	e.play_card(0)
-	assert_eq(e.enemies.size(), 1, "the replayed 20-damage card killed B (the new front); the 3-damage card then hit C, now in front")
+	assert_eq(e.enemies.size(), 1, "the replayed 20-damage card killed B, the new front")
 	assert_eq(e.enemies[0].display_name, "C")
-	assert_eq(e.enemies[0].health, 17)
-
-
-func test_position_targeting_retargets_on_replay() -> void:
-	# kill card replays and hits whoever is in front now.
-	var kill: CardData = K.card(0, [K.dmg(20)])
-	var small: CardData = K.card(1, [K.dmg(1)])
-	var e: CombatEngine = K.engine(_three(), [kill, small])
-	e.mana = 1
+	assert_eq(e.enemies[0].health, 17, "the new card hit C, now in front")
 	e.play_card(0)
-	assert_eq(e.enemies.size(), 2)
-	e.play_card(0)
-	assert_eq(e.enemies.size(), 1, "replayed kill card killed the new front enemy, then 1 dmg to the next")
-	assert_eq(e.enemies[0].health, 19)
+	assert_eq(e.outcome, CombatEngine.Outcome.WON, "the replay's 20 hit C, the last one standing")
 
 
-func test_block_absorbs_damage() -> void:
+## Rule: block absorbs damage; the witch's block lasts through the enemy turn and clears when her turn starts, an
+## enemy's block lasts through the player turn and clears when its own turn starts.
+func test_block() -> void:
 	var foe: EnemyData = K.enemy(30, [K.action([K.dmg(5)])])
 	var e: CombatEngine = K.engine([foe], [K.card(0, [K.blk(3)])])
+	var health: int = e.witch.health
 	e.play_card(0)
 	assert_eq(e.witch.block, 3)
 	e.end_turn()
-	assert_eq(e.witch.health, 38, "5 damage minus 3 block")
-
-
-func test_witch_block_clears_at_start_of_player_turn_not_before() -> void:
-	var foe: EnemyData = K.enemy(30, [K.action([K.dmg(1)])])
-	var e: CombatEngine = K.engine([foe], [K.card(0, [K.blk(6)])])
-	e.play_card(0)
-	e.end_turn()
-	assert_eq(e.turn, 2)
+	assert_eq(e.witch.health, health - (5 - 3), "5 damage minus 3 block")
 	assert_eq(e.witch.block, 0, "cleared when the new player turn started")
-	assert_eq(e.witch.health, 40, "block survived the enemy turn and absorbed the hit")
-
-
-func test_enemy_block_clears_at_start_of_its_own_turn() -> void:
-	var foe: EnemyData = K.enemy(30, [K.action([K.blk(8)], R.SELF), K.action([K.dmg(1)])])
-	var e: CombatEngine = K.engine([foe], [K.card(0, [K.dmg(5)])])
+	foe = K.enemy(30, [K.action([K.blk(8)], R.SELF), K.action([K.dmg(1)])])
+	e = K.engine([foe])
 	e.end_turn()
-	assert_eq(e.enemies[0].block, 8)
-	assert_eq(e.turn, 2)
 	assert_eq(e.enemies[0].block, 8, "still there during the player's turn")
 	e.hand = [K.card(0, [K.dmg(5)])]
 	e.play_card(0)
@@ -108,216 +82,133 @@ func test_enemy_block_clears_at_start_of_its_own_turn() -> void:
 	assert_eq(e.enemies[0].block, 0, "cleared at the start of its next turn")
 
 
-func test_heal_never_exceeds_max() -> void:
+## Rule: healing never exceeds max health; an enemy healer heals the most damaged ally.
+func test_heal() -> void:
 	var e: CombatEngine = K.engine([K.enemy(30)], [K.card(0, [K.heal(10)])], [], [], null, 37)
 	e.play_card(0)
-	assert_eq(e.witch.health, 40)
-
-
-func test_heal_most_damaged_ally_for_enemies() -> void:
+	assert_eq(e.witch.health, e.witch.max_health)
 	var healer: EnemyData = K.enemy(20, [K.action([K.heal(6, R.ALLY_MOST_DAMAGED)], R.ALLY_MOST_DAMAGED)], "Healer")
-	var e: CombatEngine = K.engine([K.enemy(20, [], "Front"), healer])
+	e = K.engine([K.enemy(20, [], "Front"), healer])
 	e.enemies[0].health = 5
 	e.enemies[1].health = 15
 	e.end_turn()
-	assert_eq(e.enemies[0].health, 11)
-	assert_eq(e.enemies[1].health, 15)
+	assert_eq(_healths(e), [11, 15] as Array[int])
 
 
-# Sugar -------------------------------------------------------------------------------------------
-
-func test_gain_sugar_and_replay_gains_every_time() -> void:
-	var gain: CardData = K.card(0, [K.sugar(1)])
-	var next: CardData = K.card(1, [K.dmg(1)])
-	var e: CombatEngine = K.engine([K.enemy(50)], [gain, next])
+## Rule: Sugar is gained by effects (again on every replay); an optional spend adds its bonus when there is Sugar and
+## deals the base damage when there is none.
+func test_sugar_gain_and_optional_spend() -> void:
+	var e: CombatEngine = K.engine([K.enemy(50)], [K.card(0, [K.sugar(1)]), K.card(1, [K.dmg(1)])])
 	e.mana = 1
 	e.play_card(0)
 	assert_eq(e.witch.sugar, 1)
 	e.play_card(0)
 	assert_eq(e.witch.sugar, 2, "the replayed gain card added Sugar again")
-
-
-func test_optional_sugar_spend_with_sugar() -> void:
-	var rush: CardData = K.card(0, [K.sugar_dmg(4, 1, 6)])
-	var e: CombatEngine = K.engine([K.enemy(50)], [rush])
-	e.witch.sugar = 3
-	e.play_card(0)
-	assert_eq(e.enemies[0].health, 40, "4 + 6")
+	e = _play([K.enemy(50)], [K.sugar_dmg(4, 1, 6)], 3)
+	assert_eq(e.enemies[0].health, 50 - (4 + 6))
 	assert_eq(e.witch.sugar, 2)
-
-
-func test_optional_sugar_without_sugar_still_deals_base() -> void:
-	var rush: CardData = K.card(0, [K.sugar_dmg(4, 1, 6)])
-	var e: CombatEngine = K.engine([K.enemy(50)], [rush])
-	e.play_card(0)
-	assert_eq(e.enemies[0].health, 46)
+	e = _play([K.enemy(50)], [K.sugar_dmg(4, 1, 6)])
+	assert_eq(e.enemies[0].health, 50 - 4, "no Sugar: base damage")
 	assert_eq(e.witch.sugar, 0)
 
 
-func test_required_sugar_fails_whole_effect_without_sugar() -> void:
-	var rush: CardData = K.card(0, [K.sugar_dmg(4, 1, 6, true)])
-	var e: CombatEngine = K.engine([K.enemy(50)], [rush])
-	e.play_card(0)
+## Rule: a required Sugar spend fails the whole effect (spending nothing) unless the full amount is there; "all" spends
+## every Sugar; a multi-target effect spends once and gives the bonus to every target.
+func test_sugar_required_and_spend_all() -> void:
+	var e: CombatEngine = _play([K.enemy(50)], [K.sugar_dmg(4, 1, 6, true)])
 	assert_eq(e.enemies[0].health, 50, "nothing dealt")
 	assert_eq(K.count_events(e, CombatEvent.Type.EFFECT_FAILED), 1)
-
-
-func test_required_sugar_works_with_sugar() -> void:
-	var rush: CardData = K.card(0, [K.sugar_dmg(4, 2, 5, true)])
-	var e: CombatEngine = K.engine([K.enemy(50)], [rush])
-	e.witch.sugar = 2
-	e.play_card(0)
-	assert_eq(e.enemies[0].health, 36, "4 + 2*5")
+	e = _play([K.enemy(50)], [K.sugar_dmg(4, 2, 5, true)], 1)
+	assert_eq(e.enemies[0].health, 50, "needs the full amount")
+	assert_eq(e.witch.sugar, 1, "a failed effect spends nothing")
+	e = _play([K.enemy(50)], [K.sugar_dmg(4, 2, 5, true)], 2)
+	assert_eq(e.enemies[0].health, 50 - (4 + 2 * 5))
 	assert_eq(e.witch.sugar, 0)
-
-
-func test_required_sugar_needs_the_full_amount() -> void:
-	var rush: CardData = K.card(0, [K.sugar_dmg(4, 2, 5, true)])
-	var e: CombatEngine = K.engine([K.enemy(50)], [rush])
-	e.witch.sugar = 1
-	e.play_card(0)
-	assert_eq(e.enemies[0].health, 50)
-	assert_eq(e.witch.sugar, 1, "failed effect spends nothing")
-
-
-func test_spend_all_sugar() -> void:
-	var feast: CardData = K.card(0, [K.sugar_dmg(6, -1, 4)])
-	var e: CombatEngine = K.engine([K.enemy(100)], [feast])
-	e.witch.sugar = 3
-	e.play_card(0)
-	assert_eq(e.enemies[0].health, 100 - 6 - 12)
+	e = _play([K.enemy(100)], [K.sugar_dmg(6, -1, 4)], 3)
+	assert_eq(e.enemies[0].health, 100 - 6 - 3 * 4, "spend all")
 	assert_eq(e.witch.sugar, 0)
-
-
-func test_multi_target_sugar_spent_once_bonus_to_every_target() -> void:
-	var storm: CardData = K.card(0, [K.sugar(3), K.sugar_dmg(4, -1, 4, false, R.OPPONENT_ALL)])
-	var e: CombatEngine = K.engine(_three(), [storm])
-	e.play_card(0)
+	e = _play(_three(), [K.sugar(3), K.sugar_dmg(4, -1, 4, false, R.OPPONENT_ALL)])
 	assert_eq(e.witch.sugar, 0, "gained 3 then spent all, once")
-	for foe: Combatant in e.enemies:
-		assert_eq(foe.health, 20 - 4 - 12)
+	assert_eq(_healths(e), [20 - 4 - 12, 20 - 4 - 12, 20 - 4 - 12] as Array[int])
 	assert_eq(K.count_events(e, CombatEvent.Type.SUGAR_SPENT), 1)
 
 
-# Draw ---------------------------------------------------------------------------------------------
-
-func test_draw_effect_draws_from_pile() -> void:
-	var a: CardData = K.card(1, [])
-	var e: CombatEngine = K.engine([K.enemy(50)], [K.card(0, [K.draw(2)])], [a, K.card(2, []), K.card(3, [])])
+## Rule: draw effects take cards from the pile, reshuffle the discard mid draw, and draw fewer (or nothing) without error
+## when both piles run out.
+func test_draw() -> void:
+	var e: CombatEngine = K.engine([K.enemy(50)], [K.card(0, [K.draw(2)])], _pile(3, 1))
 	e.play_card(0)
 	assert_eq(e.hand.size(), 2)
 	assert_eq(e.draw_pile.size(), 1)
-
-
-func test_draw_reshuffles_discard_mid_draw() -> void:
-	var d1: CardData = K.card(1, [], R.OPPONENT_FRONT, "d1")
-	var x1: CardData = K.card(2, [], R.OPPONENT_FRONT, "x1")
-	var x2: CardData = K.card(3, [], R.OPPONENT_FRONT, "x2")
-	var e: CombatEngine = K.engine([K.enemy(50)], [K.card(0, [K.draw(3)])], [d1], [x1, x2])
+	e = K.engine([K.enemy(50)], [K.card(0, [K.draw(3)])], _pile(1, 1), _pile(2, 2))
 	e.play_card(0)
-	assert_eq(e.hand.size(), 3, "1 from the pile, then reshuffled discard supplied 2 (the played card is in discard too)")
+	assert_eq(e.hand.size(), 3, "1 from the pile, then the reshuffled discard")
 	assert_eq(K.count_events(e, CombatEvent.Type.PILE_RESHUFFLED), 1)
-
-
-func test_draw_with_both_piles_empty_draws_fewer() -> void:
-	var e: CombatEngine = K.engine([K.enemy(50)], [K.card(0, [K.draw(3)])], [K.card(1, [])])
+	e = K.engine([K.enemy(50)], [K.card(0, [K.draw(3)])], _pile(1, 1))
 	e.play_card(0)
-	assert_eq(e.hand.size() + e.draw_pile.size() + e.discard_pile.size(), 2)
+	assert_eq(e.hand.size() + e.draw_pile.size() + e.discard_pile.size(), 2, "no card made up")
 	assert_gte(e.hand.size(), 1)
-
-
-func test_no_cards_at_all_draw_nothing_and_do_not_error() -> void:
-	var e: CombatEngine = K.engine([K.enemy(50)], [])
+	e = K.engine([K.enemy(50)], [])
 	e.draw_cards(5)
-	assert_eq(e.hand.size(), 0)
+	assert_eq(e.hand.size(), 0, "no cards at all: draws nothing")
 
 
-func test_draw_cap_limits_effect_draws_per_turn() -> void:
+## Rule: effect draws are capped per turn by max_effect_draws_per_turn, also along a replayed draw chain.
+func test_draw_cap() -> void:
 	var s := CombatSettings.new()
 	s.max_effect_draws_per_turn = 2
-	var pile: Array[CardData] = []
-	for i: int in 10:
-		pile.append(K.card(1, []))
-	var e: CombatEngine = K.engine([K.enemy(50)], [K.card(0, [K.draw(5)])], pile, [], s)
+	var e: CombatEngine = K.engine([K.enemy(50)], [K.card(0, [K.draw(5)])], _pile(10, 1), [], s)
 	e.play_card(0)
-	assert_eq(e.hand.size(), 2)
+	assert_eq(e.hand.size(), s.max_effect_draws_per_turn)
 	assert_eq(K.count_events(e, CombatEvent.Type.DRAW_CAPPED), 1)
-
-
-func test_replayed_draw_chain_is_capped() -> void:
-	var s := CombatSettings.new()
 	s.max_effect_draws_per_turn = 3
-	var pile: Array[CardData] = []
-	for i: int in 20:
-		pile.append(K.card(0, []))
 	var hand: Array[CardData] = [K.card(0, [K.draw(1)]), K.card(1, [K.draw(1)]), K.card(2, [K.draw(1)]), K.card(3, [K.draw(1)])]
-	var e: CombatEngine = K.engine([K.enemy(50)], hand, pile, [], s)
+	e = K.engine([K.enemy(50)], hand, _pile(20, 0), [], s)
 	e.mana = 6
 	for i: int in 4:
 		e.play_card(0)
-	assert_eq(e.hand.size(), 3, "1+2+3+4 draws requested, only 3 allowed")
+	assert_eq(e.hand.size(), s.max_effect_draws_per_turn, "1+2+3+4 draws requested")
 
 
-# Statuses -----------------------------------------------------------------------------------------
-
-func test_status_modifies_damage_through_hooks() -> void:
-	var foe: EnemyData = K.enemy(30, [K.action([K.status_fx(2, 1, R.ALLY_ALL)], R.ALLY_ALL), K.action([K.dmg(4)])])
-	var e: CombatEngine = K.engine([foe])
-	e.end_turn()
-	assert_eq(e.enemies[0].statuses.size(), 1)
-	assert_eq(e.enemies[0].statuses[0].duration, 1, "visible counter")
-	assert_eq(e.intent_damage(e.enemies[0]), 6, "Slam intent shows the buffed damage")
-
-
-func test_status_counter_ticks_down_and_expires_at_owner_turn_start() -> void:
-	var foe: EnemyData = K.enemy(30, [K.action([K.status_fx(2, 3, R.ALLY_ALL)], R.ALLY_ALL), K.action([]), K.action([]), K.action([])])
+## Rule: statuses modify damage through hooks (intents show it); their counters tick at the start of the owner's turn
+## (the witch's at the player turn start) and expire at zero; a rally buffs the next attacks then wears off;
+## reapplying refreshes instead of stacking.
+func test_statuses() -> void:
+	var foe: EnemyData = K.enemy(30, [K.action([K.status_fx(2, 3, R.ALLY_ALL)], R.ALLY_ALL), K.action([K.dmg(4)]), K.action([]), K.action([])])
 	var e: CombatEngine = K.engine([foe])
 	e.end_turn()
 	var status: StatusEffect = e.enemies[0].statuses[0]
-	assert_eq(status.duration, 3)
+	assert_eq(status.duration, 3, "visible counter")
+	assert_eq(e.intent_damage(e.enemies[0]), 4 + 2, "the intent shows the buffed damage")
 	e.end_turn()
 	assert_eq(status.duration, 2, "ticked at the start of the enemy's turn")
 	e.end_turn()
-	assert_eq(status.duration, 1)
 	e.end_turn()
 	assert_eq(e.enemies[0].statuses.size(), 0, "expired")
 	assert_eq(K.count_events(e, CombatEvent.Type.STATUS_EXPIRED), 1)
-
-
-func test_rally_for_two_turns_buffs_the_next_enemy_attacks_then_expires() -> void:
+	# Rally: the brute's next slams deal more while it lasts.
 	var rally: EnemyActionData = K.action([K.status_fx(2, 2, R.ALLY_ALL)], R.ALLY_ALL)
-	var slam: EnemyActionData = K.action([K.dmg(4)])
-	var brute: EnemyData = K.enemy(30, [slam], "Brute")
-	var shield: EnemyActionData = K.action([K.blk(1)], R.SELF)
-	var moth: EnemyData = K.enemy(30, [rally, shield], "Moth")
-	var e: CombatEngine = K.engine([brute, moth], [K.card(0, [K.dmg(1)])])
+	var brute: EnemyData = K.enemy(30, [K.action([K.dmg(4)])], "Brute")
+	var moth: EnemyData = K.enemy(30, [rally, K.action([K.blk(1)], R.SELF)], "Moth")
+	e = K.engine([brute, moth], [K.card(0, [K.dmg(1)])])
+	var health: int = e.witch.health
 	e.end_turn()
-	assert_eq(e.witch.health, 36, "brute slams, then the moth rallies")
-	assert_eq(e.enemies[0].statuses.size(), 1, "rally applied")
+	assert_eq(e.witch.health, health - 4, "brute slams, then the moth rallies")
 	e.play_card(0)
-	assert_eq(e.witch.health, 36, "enemy actions never replay on the player's turn")
 	e.end_turn()
-	assert_eq(e.witch.health, 36 - 6, "the brute's next slam deals 4 + 2 while rallied")
+	assert_eq(e.witch.health, health - 4 - (4 + 2), "rallied slam")
 	e.end_turn()
-	assert_eq(e.witch.health, 30 - 4, "rally wore off at the start of the brute's turn after that")
-
-
-func test_witch_status_ticks_at_player_turn_start() -> void:
-	var e: CombatEngine = K.engine([K.enemy(50)], [K.card(0, [K.status_fx(1, 2, R.SELF)])])
+	assert_eq(e.witch.health, health - 10 - 4, "rally wore off at the start of the brute's turn after that")
+	# The witch's own status ticks at the player turn start; reapplying refreshes.
+	e = K.engine([K.enemy(50)], [K.card(0, [K.status_fx(1, 2, R.SELF)])])
 	e.play_card(0)
 	assert_eq(e.witch.statuses[0].duration, 2)
-	e.end_turn()
-	assert_eq(e.witch.statuses[0].duration, 1)
-
-
-func test_reapplying_status_refreshes_instead_of_stacking() -> void:
-	var up: CardData = K.card(0, [K.status_fx(2, 2, R.SELF)])
-	var e: CombatEngine = K.engine([K.enemy(50)], [up])
-	e.play_card(0)
-	e.hand = [K.card(1, [K.status_fx(2, 2, R.SELF)])]
+	e.hand = [K.card(1, [K.status_fx(1, 2, R.SELF)])]
 	e.mana = 1
 	e.play_card(0)
-	assert_eq(e.witch.statuses.size(), 1)
+	assert_eq(e.witch.statuses.size(), 1, "refreshed, not stacked")
+	e.end_turn()
+	assert_eq(e.witch.statuses[0].duration, 1)
 
 
 func test_shared_status_template_is_not_mutated() -> void:
@@ -328,6 +219,7 @@ func test_shared_status_template_is_not_mutated() -> void:
 	assert_eq(fx.status.duration, 2, "template untouched")
 
 
+## Rule: an encounter's start effects resolve once when the fight starts.
 func test_encounter_start_effects_resolve_once_at_fight_start() -> void:
 	var enc := EncounterData.new()
 	enc.enemies = [K.enemy(20), K.enemy(20)]
@@ -342,6 +234,7 @@ func test_encounter_start_effects_resolve_once_at_fight_start() -> void:
 	assert_eq(e.enemies[1].block, 5)
 
 
+## Rule: effects describe themselves for card texts.
 func test_effect_describe_texts() -> void:
 	assert_eq(K.dmg(5).describe(), "Deal 5 damage")
 	assert_eq(K.dmg(7, R.OPPONENT_BACK).describe(), "Deal 7 damage to the back enemy")
