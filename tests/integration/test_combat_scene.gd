@@ -28,7 +28,7 @@ func test_no_payload_builds_the_default_fight() -> void:
 	var scene: CombatScene = await route(&"combat") as CombatScene
 	await scene.wait_until_idle()
 	var engine: CombatEngine = scene.get_engine()
-	var starter: Array[CardData] = (load(GameState.NEW_GAME_CONFIG_PATH) as NewGameConfig).starting_deck
+	var starter: Array[CardData] = (load(GameState.NEW_GAME_CONFIG_PATH) as NewGameConfig).get_starting_cards()
 	assert_eq(engine.encounter, scene.default_encounter, "the default encounter")
 	assert_eq(engine.enemies.size(), scene.default_encounter.enemies.size())
 	assert_eq(engine.hand.size(), mini(engine.settings.hand_size, starter.size()), "a full opening hand")

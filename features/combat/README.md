@@ -63,7 +63,7 @@ Card, enemy, action and encounter are `.tres` files. A new effect kind is one sc
 
 Test API on the root (`CombatScene`): `play_hand_card(i)`, `sacrifice_hand_card(i)`, `end_turn()`, `begin_drag(i)` / `drag_to(p)` / `drop_at(p)`, `get_engine()`, `get_view_state()`, `get_outcome_preview()` (the `PlayOutcomePreview` shown, null when none), `get_mana_pool()` (`get_shown_mana()`, `get_count_text()`), `get_combatant_view(c).get_outcome_badge()` (`damage_shown`, `dies_shown`, `block_shown`, `heal_shown`), `is_animating()`, `wait_until_idle()`, `set_instant(b)`. Payload keys `combat_instant`, `combat_auto_return` (see `CombatScene.KEY_*`). `tests/support/combat_scene_driver.gd` plays whole fights through it.
 
-`debug/combat_test.tscn`: pick any encounter from `data/encounters/`, a deck (starter, all cards, any `DeckData` in `data/decks/`), seed and health, start, and read the last result.
+`debug/combat_test.tscn`: pick any encounter from `data/encounters/`, a deck (starter, all cards, any other `DeckData` in `data/decks/`), seed and health, start, and read the last result.
 
 ## Juice (`scenes/juice/`)
 

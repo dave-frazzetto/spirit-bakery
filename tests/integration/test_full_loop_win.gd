@@ -62,7 +62,7 @@ func test_new_game_through_intro_first_run_and_a_night_shift() -> void:
 	assert_eq(played, [&"intro", &"obi_bakery_nudge"] as Array[StringName], "intro, then the first-visit nudge once")
 	assert_true(GameState.get_flag(&"bakery_nudge_seen"))
 	var deck_before: Array[CardData] = GameState.deck.duplicate()
-	assert_eq(deck_before.size(), (load(GameState.NEW_GAME_CONFIG_PATH) as NewGameConfig).starting_deck.size(), "starter deck")
+	assert_eq(deck_before.size(), (load(GameState.NEW_GAME_CONFIG_PATH) as NewGameConfig).get_starting_cards().size(), "starter deck")
 
 	var path: Array = map_data.enumerate_paths()[0]
 	var map: Node = await enter_dungeon(bakery)
