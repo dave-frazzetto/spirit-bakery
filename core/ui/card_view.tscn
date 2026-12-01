@@ -40,17 +40,6 @@ text = "Card"
 horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="SacrificeLabel" type="Label" parent="VBox/Header"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(32, 0)
-layout_mode = 2
-tooltip_text = "Sacrifice value"
-mouse_filter = 2
-theme_override_colors/font_color = Color(1, 0.5, 0.45, 1)
-theme_override_font_sizes/font_size = 20
-text = "+1"
-horizontal_alignment = 1
-
 [node name="Art" type="Control" parent="VBox"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 70)

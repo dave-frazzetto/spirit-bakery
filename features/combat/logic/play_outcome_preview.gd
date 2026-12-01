@@ -1,0 +1,124 @@
+class_name PlayOutcomePreview
+extends RefCounted
+## What playing one hand card would do right now (the drag-over preview, SDD 3 "static mana pool"): the play
+## and the replay of the whole sequence, resolved on a clone of the fight. Built by
+## [method CombatEngine.preview_play_outcome]; the real engine is never touched. Stops at the end of the play:
+## no auto end turn and no enemy turn are included.
+
+
+## The effect of the play on one enemy that is alive now.
+class EnemyOutcome:
+	extends RefCounted
+	## The REAL engine's combatant (safe to look up in the view).
+	var enemy: Combatant
+	## Health the enemy would lose (sum of DAMAGE events, after block).
+	var health_lost: int = 0
+	## Block the enemy would lose to damage.
+	var block_lost: int = 0
+	## Block the enemy would gain (enemy-targeted block effects are rare but possible).
+	var block_gained: int = 0
+	## Health and block the enemy would end the play with (health 0 when it dies).
+	var health_after: int = 0
+	var block_after: int = 0
+	## True when the enemy would die during the play.
+	var dies: bool = false
+
+	## Health plus block lost (what a "damage dealt" badge shows).
+	func total_damage() -> int:
+		return health_lost + block_lost
+
+
+## The card that would be played and its current hand position.
+var card: CardData
+var hand_index: int = -1
+## True when the card would extend the sequence, false when it would break it and start a new one.
+var extends_sequence: bool = false
+## One entry per enemy alive now, front to back (same order as [member CombatEngine.enemies]).
+var enemies: Array[EnemyOutcome] = []
+## Block the witch would gain (sum of BLOCK_GAINED events on her).
+var witch_block_gained: int = 0
+## Health the witch would actually restore (sum of HEAL events on her).
+var witch_healed: int = 0
+## Health the witch would lose to her own effects (self-damage), and block lost to it.
+var witch_health_lost: int = 0
+var witch_block_lost: int = 0
+## Sugar the witch would gain and spend.
+var witch_sugar_gained: int = 0
+var witch_sugar_spent: int = 0
+## Health and block the witch would end the play with.
+var witch_health_after: int = 0
+var witch_block_after: int = 0
+## True when the play would win the fight (every enemy dies) or lose it (the witch dies).
+var fight_won: bool = false
+var fight_lost: bool = false
+
+
+## Plays the hand card [param hand_index] on [param sim] (a clone of [param real] with auto end turn off) and
+## reads the outcome off the clone's event log. Null when the clone refuses the play.
+static func build(real: CombatEngine, sim: CombatEngine, hand_index: int) -> PlayOutcomePreview:
+	var preview := PlayOutcomePreview.new()
+	preview.card = real.hand[hand_index]
+	preview.hand_index = hand_index
+	preview.extends_sequence = real.sequence.would_extend(preview.card)
+	# Clone order matches: sim.enemies[i] is real.enemies[i] (the copy is made before anything dies).
+	var by_sim: Dictionary[Combatant, EnemyOutcome] = {}
+	for i: int in real.enemies.size():
+		var outcome := EnemyOutcome.new()
+		outcome.enemy = real.enemies[i]
+		preview.enemies.append(outcome)
+		by_sim[sim.enemies[i]] = outcome
+	var start: int = sim.event_log.size()
+	if not sim.play_card(hand_index):
+		return null
+	for event: CombatEvent in sim.event_log.slice(start):
+		var on_witch: bool = event.target == sim.witch
+		var foe: EnemyOutcome = by_sim.get(event.target) as EnemyOutcome
+		match event.type:
+			CombatEvent.Type.DAMAGE:
+				if on_witch:
+					preview.witch_health_lost += event.amount
+					preview.witch_block_lost += event.blocked
+				elif foe != null:
+					foe.health_lost += event.amount
+					foe.block_lost += event.blocked
+			CombatEvent.Type.BLOCK_GAINED:
+				if on_witch:
+					preview.witch_block_gained += event.amount
+				elif foe != null:
+					foe.block_gained += event.amount
+			CombatEvent.Type.HEAL:
+				if on_witch:
+					preview.witch_healed += event.amount
+			CombatEvent.Type.SUGAR_GAINED:
+				preview.witch_sugar_gained += event.amount
+			CombatEvent.Type.SUGAR_SPENT:
+				preview.witch_sugar_spent += event.amount
+			CombatEvent.Type.ENEMY_DIED:
+				if foe != null:
+					foe.dies = true
+	for sim_enemy: Combatant in by_sim:
+		var outcome: EnemyOutcome = by_sim[sim_enemy]
+		outcome.health_after = maxi(0, sim_enemy.health)
+		outcome.block_after = sim_enemy.block
+	preview.witch_health_after = maxi(0, sim.witch.health)
+	preview.witch_block_after = sim.witch.block
+	preview.fight_won = sim.outcome == CombatEngine.Outcome.WON
+	preview.fight_lost = sim.outcome == CombatEngine.Outcome.LOST
+	return preview
+
+
+## The outcome for [param enemy] (a combatant of the real engine), or null when it was not alive.
+func outcome_for(enemy: Combatant) -> EnemyOutcome:
+	for outcome: EnemyOutcome in enemies:
+		if outcome.enemy == enemy:
+			return outcome
+	return null
+
+
+## Number of enemies that would die.
+func kills() -> int:
+	var n: int = 0
+	for outcome: EnemyOutcome in enemies:
+		if outcome.dies:
+			n += 1
+	return n

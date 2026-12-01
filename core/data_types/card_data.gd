@@ -23,10 +23,9 @@ enum Kind { ATTACK, DEFENSE, UTILITY }
 @export var kind: Kind = Kind.ATTACK
 ## Used by the reward generator.
 @export var rarity: Rarity = Rarity.COMMON
-## Mana needed to play the card.
-@export_range(0, 5) var cost: int = 0
-## Mana gained when the card is sacrificed.
-@export_range(1, 3) var sacrifice_value: int = 1
+## Mana needed to play the card. Every card sacrificed gives the same flat mana
+## ([member CombatSettings.sacrifice_mana]), so cards have no sacrifice value of their own.
+@export_range(0, 9) var cost: int = 0
 ## Default target for effects whose own target is INHERIT.
 @export var target_rule: Targeting.Rule = Targeting.Rule.OPPONENT_FRONT
 ## Effects applied in order every time the card resolves (play and every replay).

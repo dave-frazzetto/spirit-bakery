@@ -1,6 +1,6 @@
 class_name CombatDropZone
 extends PanelContainer
-## A place a dragged hand card can be dropped (sacrifice box, sequence column). While a card hovers
+## A place a dragged hand card can be dropped (the mana pool, which sacrifices it, and the sequence column). While a card hovers
 ## over it the scene shows a hint (what will happen) and the zone border takes the hint colour.
 
 @export var zone_title: String = "Zone":

@@ -1,7 +1,7 @@
 @tool
 class_name CardView
 extends PanelContainer
-## Displays a [CardData] as a placeholder card box: name, cost, sacrifice value,
+## Displays a [CardData] as a placeholder card box: name, cost,
 ## art, rules text (SDD 11.3), and its kind (body tinted with the kind colour, kind name at the bottom). Shared by combat, dungeon perks and rewards.
 ## Reports clicks upward with signals; it never acts on the card itself.
 
@@ -30,7 +30,6 @@ const SIZE := Vector2(180, 250)
 
 @onready var _name_label: Label = %NameLabel
 @onready var _cost_label: Label = %CostLabel
-@onready var _sacrifice_label: Label = %SacrificeLabel
 @onready var _art: ArtView = %Art
 @onready var _rules_label: Label = %RulesLabel
 @onready var _rarity_label: Label = %RarityLabel
@@ -61,7 +60,6 @@ func _refresh() -> void:
 	if card == null:
 		_name_label.text = "-"
 		_cost_label.text = ""
-		_sacrifice_label.text = ""
 		_rules_label.text = ""
 		_rarity_label.text = ""
 		_art.texture = null
@@ -70,7 +68,6 @@ func _refresh() -> void:
 		return
 	_name_label.text = card.display_name
 	_cost_label.text = str(card.cost)
-	_sacrifice_label.text = "+%d" % card.sacrifice_value
 	_rules_label.text = card.get_rules_text()
 	var kind_name: String = CardKindPalette.get_default().name_of(card.kind)
 	_rarity_label.text = kind_name if card.rarity == CardData.Rarity.COMMON else "%s · %s" % [kind_name, ["", "Medium", "Rare"][card.rarity]]

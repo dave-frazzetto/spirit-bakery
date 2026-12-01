@@ -5,6 +5,13 @@ extends Resource
 ## The player turn ends by itself as soon as no hand card can be played any more, even after sacrificing
 ## the others for mana (second prototype SDD). The End Turn button still works at any time.
 @export var auto_end_turn: bool = true
+@export_group("Mana")
+## The mana pool is set to this at the start of every player turn (unspent mana is lost at the end of the
+## turn, never carried over).
+@export_range(0, 12) var mana_per_turn: int = 3
+## Mana gained by sacrificing any hand card (flat: every card gives the same).
+@export_range(0, 5) var sacrifice_mana: int = 1
+@export_group("")
 @export_group("Sequence combinations")
 ## A card may cost up to [member max_cost_step] more than the previous one.
 @export var allow_ascending: bool = true
