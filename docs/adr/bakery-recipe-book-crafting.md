@@ -24,7 +24,7 @@ The recipe panel must list all recipes in a designer-controlled order, and the i
 
 ## Decision
 
-`RecipeBook` (features/bakery/recipe_book.gd) holds ordered `recipes` and `ingredients`; the instance lives at `data/recipe_book.tres` (outside data/recipes so the folder-scan test still sees exactly four recipes). `Crafting` (features/bakery/logic/crafting.gd) holds the node-free rules (`required`, `missing`, `can_craft` on plain dictionaries) and `craft`, which removes the bundle atomically via `GameState.remove_ingredients`, adds one crafted good and emits `EventBus.good_crafted`. Panels are separate sub-scenes (RecipePanel with RecipeRow, InventoryPanel) that refresh on `EventBus.ingredients_changed`; the Craft button is only enabled when affordable.
+`RecipeBook` (core/data_types/recipe_book.gd) holds ordered `recipes` and `ingredients`; the instance lives at `data/recipe_book.tres` (outside data/recipes so the folder-scan test still sees exactly four recipes). `Crafting` (features/bakery/logic/crafting.gd) holds the node-free rules (`required`, `missing`, `can_craft` on plain dictionaries) and `craft`, which removes the bundle atomically via `GameState.remove_ingredients`, adds one crafted good and emits `EventBus.good_crafted`. Panels are separate sub-scenes (RecipePanel with RecipeRow, InventoryPanel) that refresh on `EventBus.ingredients_changed`; the Craft button is only enabled when affordable.
 
 ## Consequences
 

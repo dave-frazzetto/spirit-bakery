@@ -3,7 +3,9 @@ extends Control
 ## Results of a night shift (Night Shift SDD 14): grade banner, the frozen baking meter, one line per recipe with
 ## base + bonus = total, the total, the compost note and Continue. The result is applied to GameState when the
 ## screen opens ([method NightShift.apply] in _ready), so the numbers shown are exactly what was added.
-## Reveal (14.3) timings come from [RhythmBalance]; any key or click skips to the final state. Good and Perfect
+## Reveal (14.3) timings come from [RhythmBalance]; any key or click skips to the final state. For
+## results_input_grace_sec after opening all input is ignored (leftover rhythm taps), and Continue only takes focus
+## after a natural finish of the reveal (never after a skip), so one SPACE tap cannot both skip and continue. Good and Perfect
 ## start a celebration with the banner (confetti, the shared combat fireworks and the jingle, 14.3b) that stays
 ## behind the content, never takes input, and fades out on Continue.
 ##
@@ -59,9 +61,12 @@ var _celebrating: bool = false
 var _firework_count: int = 0
 var _firework_timer: float = 0.0
 var _leaving: bool = false
+## Ticks (msec) when the screen opened; input is ignored for results_input_grace_sec after it.
+var _opened_msec: int = 0
 
 
 func _ready() -> void:
+	_opened_msec = Time.get_ticks_msec()
 	_result = GameState.last_shift_result
 	if _result == null:
 		_result = _fake_result()
@@ -128,7 +133,7 @@ func skip_reveal() -> void:
 	_total.modulate.a = 1.0
 	_total.scale = Vector2.ONE
 	_compost.modulate.a = 1.0
-	_finish_reveal()
+	_finish_reveal(false)
 
 
 ## Continue: fades the celebration and goes back to the bakery (ignored during the reveal).
@@ -179,19 +184,35 @@ func _start_reveal() -> void:
 	tween.parallel().tween_property(_total, "scale", Vector2.ONE, 0.25).from(pop).set_trans(Tween.TRANS_BACK)
 	tween.tween_property(_compost, "modulate:a", 1.0, 0.25)
 	# 5. Continue.
-	tween.tween_callback(_finish_reveal)
+	tween.tween_callback(_finish_reveal.bind(true))
 
 
-func _finish_reveal() -> void:
+## [param natural] is true when the reveal played to the end (Continue then takes focus once the grace period is
+## over); a skip leaves focus alone so the skipping tap cannot also press Continue.
+func _finish_reveal(natural: bool) -> void:
 	if not _revealing:
 		return
 	_revealing = false
 	_continue.disabled = false
-	_continue.grab_focus()
 	reveal_finished.emit()
+	if natural:
+		var wait: float = _grace_left_sec()
+		if wait > 0.0:
+			await get_tree().create_timer(wait).timeout
+		if is_inside_tree() and not _leaving:
+			_continue.grab_focus()
+
+
+## Seconds of the input grace period still to run (0 once it is over).
+func _grace_left_sec() -> float:
+	return maxf(0.0, balance.results_input_grace_sec - (Time.get_ticks_msec() - _opened_msec) / 1000.0)
 
 
 func _input(event: InputEvent) -> void:
+	if _grace_left_sec() > 0.0:
+		# Leftover taps from the song: swallow everything (no skip, no Continue).
+		get_viewport().set_input_as_handled()
+		return
 	if not _revealing:
 		return
 	var key: InputEventKey = event as InputEventKey

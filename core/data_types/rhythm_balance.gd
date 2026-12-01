@@ -40,6 +40,9 @@ extends Resource
 @export_group("Calibration and visuals")
 ## Calibration presses needed for a valid offset; fewer falls back to the last offset.
 @export_range(0, 16) var min_calibration_presses: int = 4
+## Largest calibration offset in milliseconds: warm-up presses further than this from their beat are discarded as
+## outliers, and the measured offset is clamped to +/- this.
+@export_range(0.0, 500.0, 1.0) var max_calibration_offset_ms: float = 150.0
 ## Beats ahead of a note at which the converging lines appear at the screen edges.
 @export_range(0.25, 8.0, 0.25) var lead_time_beats: float = 2.0
 ## Seconds the meter holds its final level before the results screen.
@@ -48,6 +51,8 @@ extends Resource
 @export_range(1, 8) var countdown_beats: int = 4
 
 @export_group("Results screen")
+## Seconds after the results screen opens during which all input is ignored (leftover rhythm taps).
+@export_range(0.0, 3.0, 0.05) var results_input_grace_sec: float = 0.8
 ## Seconds each pastry line takes to count up.
 @export_range(0.05, 3.0, 0.05) var reveal_line_sec: float = 0.6
 ## Scale of the pop when a line or the banner appears.

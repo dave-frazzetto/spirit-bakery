@@ -4,12 +4,18 @@ extends RefCounted
 ## timeline"). Times are song times in seconds (see [SongClock]). A press is
 ## judged at press_time - offset; a hit is within +/- hit_window_ms of a note
 ## not judged yet (the nearest one wins). A note becomes a miss once
-## now - offset is past note_time + window. A press matching no note is ignored.
+## now - offset is past note_time + window. A press matching no pending note is
+## a stray press (SDD 12.7: every scored press is a hit or a miss): it returns
+## [constant STRAY] and counts in [method strays], and the scene lowers the meter
+## for it. Notes are unaffected, so the melody gate stays per note.
 ## It emits nothing: the scene drives the [BakingMeter] from the results.
 ## After a pause rewind, judged notes stay judged and pending ones are judged
 ## when the song replays them.
 
 enum NoteState { PENDING, HIT, MISS }
+
+## [method press] result for a press that matches no pending note.
+const STRAY := -1
 
 var _times: PackedFloat32Array = PackedFloat32Array()
 var _beats: PackedFloat32Array = PackedFloat32Array()
@@ -20,6 +26,7 @@ var _offset: float = 0.0
 var _cursor: int = 0
 var _hits: int = 0
 var _misses: int = 0
+var _strays: int = 0
 
 
 ## [param offset_sec] is the calibration offset (see [Calibration]).
@@ -69,8 +76,14 @@ func misses() -> int:
 	return _misses
 
 
+## Presses that matched no pending note (each one is penalised like a miss).
+func strays() -> int:
+	return _strays
+
+
 ## Judges a press at song time [param song_time_sec]: returns the index of the
-## note it hit, or -1 when it matches no pending note (no penalty).
+## note it hit, or [constant STRAY] when it matches no pending note (a stray
+## press: the caller penalises it like a miss).
 func press(song_time_sec: float) -> int:
 	var judged: float = song_time_sec - _offset
 	var best: int = -1
@@ -88,6 +101,8 @@ func press(song_time_sec: float) -> int:
 		_states[best] = NoteState.HIT
 		_hits += 1
 		_advance_cursor()
+	else:
+		_strays += 1
 	return best
 
 

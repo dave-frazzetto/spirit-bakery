@@ -95,6 +95,8 @@ var _last_raw_position: float = -1.0
 var _stems: AudioStreamSynchronized
 ## Current linear gain of the main-theme stem (faded toward the gate's target every frame).
 var _melody_gain: float = 1.0
+## Process frame of the last miss feedback (a burst of misses and stray presses in one frame is one feedback).
+var _miss_feedback_frame: int = -1
 var _feedback_tween: Tween
 var _croissant_tween: Tween
 var _title_tween: Tween
@@ -117,7 +119,7 @@ func _ready() -> void:
 	_meter_view.setup(balance)
 	_meter_view.set_level(0.0, false)
 	_meter.changed.connect(func(level: float) -> void: _meter_view.set_level(level))
-	_calibration = Calibration.new(song, balance.min_calibration_presses)
+	_calibration = Calibration.new(song, balance.min_calibration_presses, balance.max_calibration_offset_ms)
 	_judge = RhythmJudge.new(song, balance, GameState.last_calibration_offset_sec)
 	_calibration_count = SongClock.calibration_beats(song)
 	var beats := PackedFloat32Array()
@@ -371,9 +373,7 @@ func _process(delta: float) -> void:
 			for i: int in missed:
 				_meter.miss()
 			if not missed.is_empty():
-				# A burst of misses in one frame is one feedback and one wrong note.
-				_show_feedback(miss_text, miss_color, false)
-				_play_miss_sound()
+				_signal_miss()
 			if beat >= SongClock.scored_end_beat(song):
 				_end_song()
 	_update_melody(delta, false)
@@ -445,6 +445,17 @@ func _update_melody(delta: float, snap: bool) -> void:
 	_stems.set_sync_stream_volume(1, maxf(linear_to_db(_melody_gain), -80.0))
 
 
+## Miss feedback and the wrong note, at most once per frame (a burst of misses and stray presses in one frame is
+## one feedback and one wrong note).
+func _signal_miss() -> void:
+	var frame: int = Engine.get_process_frames()
+	if frame == _miss_feedback_frame:
+		return
+	_miss_feedback_frame = frame
+	_show_feedback(miss_text, miss_color, false)
+	_play_miss_sound()
+
+
 ## The muffled wrong note, once, with a little pitch spread so repeats differ.
 func _play_miss_sound() -> void:
 	if song.miss_sound == null or _instant:
@@ -495,8 +506,14 @@ func _on_press() -> bool:
 		_meter.hit()
 		_lanes.hide_note(_calibration_count + index)
 		_show_feedback(hit_text, hit_color, true)
-	else:
+	elif t < resume_sec:
+		# Early press inside the count-in's last window that found no note: still part of the count-in, no penalty.
 		_wobble_croissant()
+	else:
+		# A stray press (SDD 12.7): every scored press is a hit or a miss and moves the meter.
+		_meter.miss()
+		_wobble_croissant()
+		_signal_miss()
 	return true
 
 
@@ -524,7 +541,7 @@ func resume() -> void:
 	for i: int in _judge.note_count():
 		if _judge.state_of(i) != RhythmJudge.NoteState.PENDING:
 			_lanes.hide_note(_calibration_count + i)
-	_start_from(RhythmTiming.resume_beat(song, _paused_beat, false))
+	_start_from(RhythmTiming.resume_beat(song, _paused_beat, false, _resume_beat))
 
 
 ## Leaves without baking: nothing is consumed and the plan is dropped.

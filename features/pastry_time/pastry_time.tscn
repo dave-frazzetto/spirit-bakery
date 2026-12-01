@@ -306,6 +306,7 @@ layout_mode = 1
 
 [node name="Music" type="AudioStreamPlayer" parent="."]
 unique_name_in_owner = true
+playback_type = 1
 
 [node name="Tick" type="AudioStreamPlayer" parent="."]
 unique_name_in_owner = true

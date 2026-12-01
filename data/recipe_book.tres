@@ -1,6 +1,6 @@
 [gd_resource type="Resource" script_class="RecipeBook" load_steps=14 format=3]
 
-[ext_resource type="Script" path="res://features/bakery/recipe_book.gd" id="1"]
+[ext_resource type="Script" path="res://core/data_types/recipe_book.gd" id="1"]
 [ext_resource type="Script" path="res://core/data_types/recipe_data.gd" id="2"]
 [ext_resource type="Script" path="res://core/data_types/ingredient_data.gd" id="3"]
 [ext_resource type="Resource" path="res://data/recipes/plain_bun.tres" id="r0"]

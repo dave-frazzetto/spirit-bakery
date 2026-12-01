@@ -40,6 +40,15 @@ and fireworks instead of new effects. Tests must run headless with no audio devi
   hit window) are ignored. Calibration starts and restarts this way from beat 0; a scored pause rewinds to the start
   of the bar. Maths in `RhythmTiming` (unit-tested). Rejected: a silent wall-clock countdown then starting the audio,
   which switches clocks at the resume beat and can jump the lines.
+- Amendment (web export): the web preset has `thread_support=false`, so web audio defaults to Sample playback, which
+  `AudioStreamSynchronized` does not support. The Music player sets `playback_type = Stream`
+  (`AudioServer.PLAYBACK_TYPE_STREAM`) in `pastry_time.tscn`; the tick, wrong-note and jingle players play plain
+  samples and keep the default.
+- Amendment (review fixes): a pause during a count-in (before the beat it leads into) resumes at that same beat, so
+  repeated pauses never rewind further (`RhythmTiming.resume_beat`). A scored press that matches no pending note is a
+  stray press (`RhythmJudge.STRAY`): it lowers the meter like a miss, with the Miss popup and the wrong note (once per
+  frame), so mashing cannot reach Perfect (SDD 12.7); the main-theme gate stays per note. Calibration discards presses
+  more than `max_calibration_offset_ms` from their beat and clamps the offset to that range.
 - The combat SequenceJuice effects moved to `core/ui/juice/` (`GlowFx` + `edge_glow.gdshader`, `FireFx`,
   `FireworksFx` + `firework_burst.tscn`, shared `soft_dot.tres` / `additive.tres`), plus a new `ConfettiFx`.
   SequenceJuice instances them with identical values; the baking meter and the results banner/celebration use them.

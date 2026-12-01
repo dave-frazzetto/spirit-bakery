@@ -30,6 +30,21 @@ func test_scored_pause_never_rewinds_into_calibration() -> void:
 	assert_eq(RhythmTiming.resume_beat(_song(), 7.8, false), 8.0)
 
 
+func test_pause_during_count_in_resumes_at_the_same_beat() -> void:
+	var song: SongData = _song()
+	# Count-in toward beat 12 (music from beat 8): pausing at 10.5 must not rewind another bar.
+	assert_eq(RhythmTiming.resume_beat(song, 10.5, false, 12.0), 12.0)
+	assert_eq(RhythmTiming.resume_beat(song, 11.99, false, 12.0), 12.0)
+	# Repeated pauses in the count-in stay on the same beat.
+	var at: float = 12.0
+	for i: int in 3:
+		at = RhythmTiming.resume_beat(song, RhythmTiming.countdown_start_beat(at, 4) + 1.0, false, at)
+	assert_eq(at, 12.0)
+	# After the resume beat it rewinds to the bar start as usual.
+	assert_eq(RhythmTiming.resume_beat(song, 13.7, false, 12.0), 12.0)
+	assert_eq(RhythmTiming.resume_beat(song, 17.2, false, 12.0), 16.0)
+
+
 func test_calibration_pause_restarts_calibration() -> void:
 	assert_eq(RhythmTiming.resume_beat(_song(), 5.5, true), 0.0)
 

@@ -15,10 +15,15 @@ static func lane_progress(note_beat: float, now_beat: float, lead_beats: float) 
 
 
 ## Beat where play continues after a pause at [param paused_beat] (SDD 12.6b): calibration restarts from its
-## first beat; the scored part rewinds to the start of the current bar, never back into calibration.
-static func resume_beat(song: SongData, paused_beat: float, in_calibration: bool) -> float:
+## first beat; the scored part rewinds to the start of the current bar, never back into calibration. A pause
+## during a count-in (before [param current_resume_beat], the beat that count-in leads into) resumes at that same
+## beat, so pausing again and again never rewinds further.
+static func resume_beat(song: SongData, paused_beat: float, in_calibration: bool,
+		current_resume_beat: float = -INF) -> float:
 	if in_calibration:
 		return 0.0
+	if paused_beat < current_resume_beat:
+		return current_resume_beat
 	return maxf(SongClock.scored_start_beat(song), SongClock.bar_start_beat(song, maxf(0.0, paused_beat)))
 
 

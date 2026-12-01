@@ -12,7 +12,7 @@ core/autoload/     event_bus.gd, game_state.gd, scene_router.gd
 core/ui/           ArtView (placeholder-or-texture visual), CardView, DeckPicker, NightClock;
                    juice/ (GlowFx, FireFx, FireworksFx, ConfettiFx: shared by combat and Pastry Time)
 core/data_types/   CardData (+ CardKindPalette), CardEffect, Targeting, EnemyData, EnemyActionData, EncounterData,
-                   IngredientData, IngredientAmount, RecipeData, NewGameConfig, CombatRequest, CombatResult,
+                   IngredientData, IngredientAmount, RecipeData, RecipeBook, NewGameConfig, CombatRequest, CombatResult,
                    night shift: NightConfig, ShiftPlan, ShiftResult, YieldLine, RhythmBalance, SongData, ChartData, TourStep(s)
 features/<name>/   one folder per module (see "Feature modules" below)
 data/              designer content, one .tres per card / enemy / action / encounter / recipe / ingredient;
