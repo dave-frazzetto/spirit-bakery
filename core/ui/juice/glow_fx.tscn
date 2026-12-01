@@ -1,0 +1,21 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://core/ui/juice/glow_fx.gd" id="1"]
+[ext_resource type="Shader" uid="uid://cmuek1n4uruq4" path="res://core/ui/juice/edge_glow.gdshader" id="2"]
+
+[sub_resource type="ShaderMaterial" id="GlowMaterial"]
+shader = ExtResource("2")
+shader_parameter/glow_color = Color(1, 0.82, 0.4, 1)
+shader_parameter/intensity = 0.9
+shader_parameter/margin = 26.0
+shader_parameter/size_px = Vector2(302, 792)
+shader_parameter/pulse_speed = 3.0
+
+[node name="GlowFx" type="ColorRect"]
+material = SubResource("GlowMaterial")
+offset_left = -26.0
+offset_top = -26.0
+offset_right = 276.0
+offset_bottom = 766.0
+mouse_filter = 2
+script = ExtResource("1")

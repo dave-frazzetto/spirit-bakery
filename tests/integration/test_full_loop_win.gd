@@ -1,6 +1,8 @@
 extends PlaythroughTest
 ## Stage 5: the whole game loop through the real scenes. New Game -> intro -> bakery -> door -> every path of the
-## dungeon map (all node types) -> final fight won by the greedy bot -> bakery with the drops -> craft a bun.
+## dungeon map (all node types) -> final fight won by the greedy bot -> bakery with the drops -> plan a night shift
+## -> Pastry Time (instant, through PastryTimeScene.auto_finish_hit_fraction) -> results -> bakery with pastries,
+## the leftovers in the compost and the shift locked -> another dungeon run unlocks it.
 ##
 ## Determinism: the door starts an unseeded run, so the test reseeds the run (WINNING_SEED) right after the map
 ## opens. Fights get their seed from the run, so with the starter deck every path below is won every time.
@@ -12,6 +14,11 @@ var map_data: DungeonMapData
 func before_each() -> void:
 	await super.before_each()
 	map_data = DungeonTestSupport.load_map()
+
+
+func after_each() -> void:
+	PastryTimeScene.auto_finish_hit_fraction = -1.0
+	await super.after_each()
 
 
 ## Walks one full path of the real map from the dungeon map scene; returns the bakery scene at the end.
@@ -41,7 +48,7 @@ func _expected_drops(path: Array) -> Dictionary[StringName, int]:
 	return total
 
 
-func test_new_game_through_intro_and_first_run_to_a_crafted_bun() -> void:
+func test_new_game_through_intro_first_run_and_a_night_shift() -> void:
 	watch_signals(EventBus)
 	var played: Array[StringName] = []
 	var record: Callable = func(timeline: StringName) -> void: played.append(timeline)
@@ -68,14 +75,66 @@ func test_new_game_through_intro_and_first_run_to_a_crafted_bun() -> void:
 	assert_eq(played.count(&"obi_bakery_nudge"), 1, "no nudge replay on return")
 	assert_false(played.has(&"obi_defeat"), "a won run plays no defeat line")
 
+	# Plan a night shift at the table.
 	press(bakery, "TableButton")
-	var panel: RecipePanel = bakery.get_node("%RecipePanel") as RecipePanel
-	var flour_before: int = GameState.get_ingredient_count(&"flour")
-	var sugar_before: int = GameState.get_ingredient_count(&"sugar")
-	press(panel.get_row(&"plain_bun"), "CraftButton")
-	assert_eq(GameState.get_crafted_count(&"plain_bun"), 1, "a plain bun was crafted")
-	assert_eq(GameState.get_ingredient_count(&"flour"), flour_before - 2)
-	assert_eq(GameState.get_ingredient_count(&"sugar"), sugar_before - 1)
+	var panel: PlanningPanel = bakery.get_node("%PlanningPanel") as PlanningPanel
+	var pantry_before: Dictionary[StringName, int] = GameState.ingredients.duplicate()
+	var bun: RecipeData = panel.get_row(&"plain_bun").recipe
+	assert_true(panel.add_recipe(bun), "a plain bun batch fits tonight")
+	assert_eq(panel.planner().batches(), [bun] as Array[RecipeData])
+	assert_true(panel.is_pastry_time_enabled(), "Pastry Time is enabled with a batch planned")
+	assert_eq(GameState.ingredients, pantry_before, "planning reserves, it consumes nothing")
+	var reserved: Dictionary[StringName, int] = panel.planner().plan().reserved_ingredients()
+
+	# Pastry Time: the rhythm scene finishes by itself with every note hit.
+	PastryTimeScene.auto_finish_hit_fraction = 1.0
+	panel.press_pastry_time()
+	if panel.is_confirm_open():
+		panel.confirm_start()
+	assert_not_null(GameState.pending_shift, "the plan waits for the rhythm game")
+	var results: ShiftResultsScene = await wait_for_scene(&"shift_results") as ShiftResultsScene
+	assert_not_null(results, "the song ended on the results screen")
+	PastryTimeScene.auto_finish_hit_fraction = -1.0
+	var result: ShiftResult = results.get_result()
+	assert_eq(result.grade, ShiftResult.Grade.PERFECT, "every note hit is Perfect")
+	assert_null(GameState.pending_shift, "the plan is used up")
+
+	# Consumed once on open, pastries on the shelves, every leftover in the compost.
+	var leftovers: Dictionary[StringName, int] = {}
+	for id: StringName in pantry_before:
+		var left: int = pantry_before[id] - reserved.get(id, 0)
+		if left > 0:
+			leftovers[id] = left
+	assert_true(GameState.ingredients.is_empty(), "the pantry is empty after a shift")
+	assert_eq(GameState.compost, leftovers, "only the unreserved ingredients spoiled")
+	assert_eq(result.spoiled, leftovers)
+	var baked: int = 0
+	for line: YieldLine in result.lines:
+		baked += line.total()
+	assert_gt(baked, 1, "a Perfect batch bakes its base yield plus a bonus")
+	assert_eq(GameState.get_crafted_count(&"plain_bun"), baked, "the pastries landed on the shelves")
+	assert_true(GameState.shift_locked, "one shift per dungeon run")
+
+	await wait_process_frames(2)
+	results.skip_reveal()
+	assert_true(results.is_continue_enabled())
+	results.press_continue()
+	bakery = await wait_for_scene(&"bakery")
+	assert_not_null(bakery, "Continue goes home")
+	await wait_process_frames(2)
+	assert_eq(GameState.compost, leftovers, "nothing applied twice on the way home")
+	assert_eq(GameState.get_crafted_count(&"plain_bun"), baked)
+	press(bakery, "TableButton")
+	panel = bakery.get_node("%PlanningPanel") as PlanningPanel
+	assert_true(panel.is_locked(), "the table is locked until the next dungeon run")
+	assert_false(panel.add_recipe(bun), "nothing can be planned while locked")
+	panel.close()
+
+	# Another run (won or lost) unlocks the next shift.
+	map = await enter_dungeon(bakery)
+	bakery = await _walk_path(map, path)
+	assert_false(GameState.shift_locked, "a finished dungeon run unlocks the night shift")
+	assert_eq(GameState.compost, leftovers, "the compost is kept")
 	DialogueManager.timeline_started.disconnect(record)
 
 

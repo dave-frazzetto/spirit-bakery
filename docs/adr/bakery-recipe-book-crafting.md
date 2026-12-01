@@ -6,8 +6,9 @@ tags: []
 generated:
   by: arkouda/0.8.0
   at: 2026-11-30T13:49:18Z
-status: stable
-lifecycle: accepted
+status: deprecated
+lifecycle: superseded
+superseded_by: night-shift-planning-slots-reservation-and-spoilage
 deciders: []
 ---
 
@@ -15,7 +16,7 @@ deciders: []
 
 ## Status
 
-Accepted
+Superseded by `night-shift-planning-slots-reservation-and-spoilage` (crafting replaced by night shift planning; the RecipeBook resource stays).
 
 ## Context
 
@@ -23,7 +24,7 @@ The recipe panel must list all recipes in a designer-controlled order, and the i
 
 ## Decision
 
-`RecipeBook` (features/bakery/recipe_book.gd) holds ordered `recipes` and `ingredients`; the instance lives at `data/recipe_book.tres` (outside data/recipes so the folder-scan test still sees exactly four recipes). `Crafting` (features/bakery/logic/crafting.gd) holds the node-free rules (`required`, `missing`, `can_craft` on plain dictionaries) and `craft`, which removes the bundle atomically via `GameState.remove_ingredients`, adds one crafted good and emits `EventBus.good_crafted`. Panels are separate sub-scenes (RecipePanel with RecipeRow, InventoryPanel) that refresh on `EventBus.ingredients_changed`; the Craft button is only enabled when affordable.
+`RecipeBook` (core/data_types/recipe_book.gd) holds ordered `recipes` and `ingredients`; the instance lives at `data/recipe_book.tres` (outside data/recipes so the folder-scan test still sees exactly four recipes). `Crafting` (features/bakery/logic/crafting.gd) holds the node-free rules (`required`, `missing`, `can_craft` on plain dictionaries) and `craft`, which removes the bundle atomically via `GameState.remove_ingredients`, adds one crafted good and emits `EventBus.good_crafted`. Panels are separate sub-scenes (RecipePanel with RecipeRow, InventoryPanel) that refresh on `EventBus.ingredients_changed`; the Craft button is only enabled when affordable.
 
 ## Consequences
 

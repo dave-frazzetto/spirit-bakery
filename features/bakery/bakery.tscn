@@ -1,10 +1,12 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://features/bakery/bakery.gd" id="1"]
 [ext_resource type="Script" path="res://core/ui/art_view.gd" id="2"]
 [ext_resource type="PackedScene" path="res://features/bakery/kitchen_spot.tscn" id="3"]
-[ext_resource type="PackedScene" path="res://features/bakery/recipe_panel.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://features/bakery/planning_panel.tscn" id="4"]
 [ext_resource type="PackedScene" path="res://features/bakery/inventory_panel.tscn" id="5"]
+[ext_resource type="PackedScene" path="res://features/bakery/compost_panel.tscn" id="6"]
+[ext_resource type="PackedScene" path="res://features/bakery/onboarding_tour.tscn" id="7"]
 
 [node name="Bakery" type="Control"]
 layout_mode = 3
@@ -375,7 +377,7 @@ offset_left = 830.0
 offset_top = 560.0
 offset_right = 1470.0
 offset_bottom = 790.0
-spot_label = "Working table\n(Recipes)"
+spot_label = "Working table\n(Night shift)"
 art_color = Color(0.78, 0.58, 0.36, 1)
 
 [node name="DoorButton" parent="." instance=ExtResource("3")]
@@ -387,6 +389,16 @@ offset_right = 1860.0
 offset_bottom = 800.0
 spot_label = "Door to\nthe Abyss"
 art_color = Color(0.25, 0.15, 0.4, 1)
+
+[node name="CompostButton" parent="." instance=ExtResource("3")]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 1600.0
+offset_top = 830.0
+offset_right = 1830.0
+offset_bottom = 1040.0
+spot_label = "Compost\nbin"
+art_color = Color(0.36, 0.45, 0.22, 1)
 
 [node name="Title" type="Label" parent="."]
 layout_mode = 0
@@ -400,21 +412,31 @@ text = "Spirit Bakery - Kitchen"
 
 [node name="Hint" type="Label" parent="."]
 layout_mode = 0
-offset_left = 360.0
+offset_left = 120.0
 offset_top = 960.0
 offset_right = 1560.0
 offset_bottom = 1010.0
 theme_override_colors/font_color = Color(1, 0.95, 0.85, 1)
 theme_override_font_sizes/font_size = 26
-text = "Table: bake   Pantry: check your stock   Door: enter the Abyss"
+text = "Table: plan the night shift   Pantry: your stock   Compost: spoiled food   Door: the Abyss"
 horizontal_alignment = 1
 
-[node name="RecipePanel" parent="." instance=ExtResource("4")]
+[node name="PlanningPanel" parent="." instance=ExtResource("4")]
 unique_name_in_owner = true
 visible = false
 layout_mode = 1
 
 [node name="InventoryPanel" parent="." instance=ExtResource("5")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+
+[node name="CompostPanel" parent="." instance=ExtResource("6")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+
+[node name="OnboardingTour" parent="." instance=ExtResource("7")]
 unique_name_in_owner = true
 visible = false
 layout_mode = 1

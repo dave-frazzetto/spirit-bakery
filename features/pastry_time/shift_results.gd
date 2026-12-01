@@ -1,0 +1,296 @@
+class_name ShiftResultsScene
+extends Control
+## Results of a night shift (Night Shift SDD 14): grade banner, the frozen baking meter, one line per recipe with
+## base + bonus = total, the total, the compost note and Continue. The result is applied to GameState when the
+## screen opens ([method NightShift.apply] in _ready), so the numbers shown are exactly what was added.
+## Reveal (14.3) timings come from [RhythmBalance]; any key or click skips to the final state. For
+## results_input_grace_sec after opening all input is ignored (leftover rhythm taps), and Continue only takes focus
+## after a natural finish of the reveal (never after a skip), so one SPACE tap cannot both skip and continue. Good and Perfect
+## start a celebration with the banner (confetti, the shared combat fireworks and the jingle, 14.3b) that stays
+## behind the content, never takes input, and fades out on Continue.
+##
+## Test API: [method is_revealing], [method skip_reveal], [method press_continue], [method get_result],
+## [method get_rows], [method is_celebrating].
+
+signal reveal_finished()
+
+const BAKERY_SCENE := &"bakery"
+
+@export var balance: RhythmBalance = preload("res://data/night_shift/rhythm_balance.tres")
+## Names of spoiled ingredients.
+@export var book: RecipeBook = preload("res://data/recipe_book.tres")
+## Plan used for a fake result when the scene runs alone (F6).
+@export var fallback_recipe: RecipeData = preload("res://data/recipes/plain_bun.tres")
+@export var row_scene: PackedScene = preload("res://features/pastry_time/scenes/yield_row.tscn")
+@export_group("Reveal")
+@export_range(0.05, 2.0) var banner_pop_sec: float = 0.4
+@export_range(0.05, 3.0) var meter_fill_sec: float = 0.7
+@export_range(0.0, 1.0) var line_gap_sec: float = 0.1
+@export_group("Banner")
+@export var miss_color: Color = Color(0.86, 0.82, 0.8)
+@export var good_color: Color = Color(1.0, 0.78, 0.36)
+@export var perfect_color: Color = Color(1.0, 0.93, 0.6)
+@export var good_glow_color: Color = Color(1.0, 0.82, 0.4)
+@export var perfect_glow_color: Color = Color(1.0, 0.5, 0.15)
+@export_group("Celebration")
+## Seconds over which one wave of fireworks (fireworks_good / fireworks_perfect bursts) goes off; waves repeat.
+@export_range(0.5, 10.0) var fireworks_wave_sec: float = 2.4
+@export_range(0.0, 2.0) var fade_out_sec: float = 0.4
+
+@onready var _celebration: Control = %Celebration
+@onready var _confetti: ConfettiFx = %Confetti
+@onready var _fireworks: FireworksFx = %Fireworks
+@onready var _banner_box: Control = %BannerBox
+@onready var _banner: Label = %Banner
+@onready var _banner_glow: GlowFx = %BannerGlow
+@onready var _banner_fire: FireFx = %BannerFire
+@onready var _meter_line: Label = %MeterLine
+@onready var _meter_box: Control = %MeterBox
+@onready var _meter: BakingMeterView = %Meter
+@onready var _lines: VBoxContainer = %Lines
+@onready var _total: Label = %Total
+@onready var _compost: Label = %Compost
+@onready var _continue: Button = %Continue
+@onready var _jingle: AudioStreamPlayer = %Jingle
+
+var _result: ShiftResult
+var _rows: Array[YieldRow] = []
+var _revealing: bool = false
+var _reveal_tween: Tween
+var _celebrating: bool = false
+var _firework_count: int = 0
+var _firework_timer: float = 0.0
+var _leaving: bool = false
+## Ticks (msec) when the screen opened; input is ignored for results_input_grace_sec after it.
+var _opened_msec: int = 0
+
+
+func _ready() -> void:
+	_opened_msec = Time.get_ticks_msec()
+	_result = GameState.last_shift_result
+	if _result == null:
+		_result = _fake_result()
+	NightShift.apply(_result, balance)
+	_meter.setup(balance)
+	_meter.set_level(0.0, false)
+	for line: YieldLine in _result.lines:
+		var row: YieldRow = row_scene.instantiate() as YieldRow
+		_lines.add_child(row)
+		row.setup(line, balance.bonus_color)
+		row.modulate.a = 0.0
+		_rows.append(row)
+	_total.text = "Total: %d pastries added to your shelves" % _result.total_pastries()
+	_total.modulate.a = 0.0
+	_compost.text = _compost_text()
+	_compost.modulate.a = 0.0
+	_meter_line.text = "Final baking meter: %d%%" % roundi(_result.final_meter * 100.0)
+	_continue.disabled = true
+	_continue.pressed.connect(press_continue)
+	_style_banner()
+	_start_reveal.call_deferred()
+
+
+#region Test API
+func get_result() -> ShiftResult:
+	return _result
+
+
+func get_rows() -> Array[YieldRow]:
+	return _rows
+
+
+func is_revealing() -> bool:
+	return _revealing
+
+
+func is_celebrating() -> bool:
+	return _celebrating
+
+
+func is_continue_enabled() -> bool:
+	return not _continue.disabled
+
+
+func get_firework_count() -> int:
+	return _fireworks.burst_count()
+
+
+## Jumps to the final state: every number shown, Continue active. The celebration keeps going.
+func skip_reveal() -> void:
+	if not _revealing:
+		return
+	if _reveal_tween != null:
+		_reveal_tween.kill()
+	_start_celebration()
+	_banner_box.modulate.a = 1.0
+	_banner_box.scale = Vector2.ONE
+	_meter_box.modulate.a = 1.0
+	_meter.set_level(_result.final_meter, false)
+	for row: YieldRow in _rows:
+		row.modulate.a = 1.0
+		row.scale = Vector2.ONE
+		row.show_final()
+	_total.modulate.a = 1.0
+	_total.scale = Vector2.ONE
+	_compost.modulate.a = 1.0
+	_finish_reveal(false)
+
+
+## Continue: fades the celebration and goes back to the bakery (ignored during the reveal).
+func press_continue() -> void:
+	if _revealing or _leaving:
+		return
+	_leaving = true
+	_continue.disabled = true
+	_confetti.stop()
+	_firework_count = 0
+	var fade: Tween = create_tween()
+	fade.tween_property(_celebration, "modulate:a", 0.0, fade_out_sec)
+	fade.tween_callback(func() -> void: SceneRouter.goto(BAKERY_SCENE))
+#endregion
+
+
+#region Reveal
+func _start_reveal() -> void:
+	_revealing = true
+	_banner_box.modulate.a = 0.0
+	_banner_box.pivot_offset = _banner_box.size * 0.5
+	_meter_box.modulate.a = 0.0
+	var pop: Vector2 = Vector2.ONE * balance.reveal_pop_scale
+	var tween: Tween = create_tween()
+	_reveal_tween = tween
+	# 1. Banner pops in; the celebration starts with it.
+	tween.tween_callback(_start_celebration)
+	tween.tween_property(_banner_box, "modulate:a", 1.0, banner_pop_sec * 0.4)
+	tween.parallel().tween_property(_banner_box, "scale", pop, banner_pop_sec * 0.6).from(Vector2(0.3, 0.3)) \
+		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_property(_banner_box, "scale", Vector2.ONE, banner_pop_sec * 0.4).set_trans(Tween.TRANS_SINE)
+	# 2. Meter recap fills to its final level.
+	tween.tween_property(_meter_box, "modulate:a", 1.0, 0.2)
+	tween.tween_method(func(v: float) -> void: _meter.set_level(v, false), 0.0, _result.final_meter, meter_fill_sec) \
+		.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	# 3. Lines one at a time, counting up from base to total with a pop.
+	for row: YieldRow in _rows:
+		tween.tween_interval(line_gap_sec)
+		tween.tween_callback(func() -> void: row.pivot_offset = row.size * 0.5)
+		tween.tween_property(row, "modulate:a", 1.0, 0.15)
+		tween.tween_method(func(v: float) -> void: row.show_count(roundi(v)),
+			float(row.line.base), float(row.line.total()), balance.reveal_line_sec)
+		tween.tween_property(row, "scale", pop, 0.08)
+		tween.tween_property(row, "scale", Vector2.ONE, 0.14).set_trans(Tween.TRANS_BACK)
+	# 4. Total, then the compost note.
+	tween.tween_callback(func() -> void: _total.pivot_offset = _total.size * 0.5)
+	tween.tween_property(_total, "modulate:a", 1.0, 0.15)
+	tween.parallel().tween_property(_total, "scale", Vector2.ONE, 0.25).from(pop).set_trans(Tween.TRANS_BACK)
+	tween.tween_property(_compost, "modulate:a", 1.0, 0.25)
+	# 5. Continue.
+	tween.tween_callback(_finish_reveal.bind(true))
+
+
+## [param natural] is true when the reveal played to the end (Continue then takes focus once the grace period is
+## over); a skip leaves focus alone so the skipping tap cannot also press Continue.
+func _finish_reveal(natural: bool) -> void:
+	if not _revealing:
+		return
+	_revealing = false
+	_continue.disabled = false
+	reveal_finished.emit()
+	if natural:
+		var wait: float = _grace_left_sec()
+		if wait > 0.0:
+			await get_tree().create_timer(wait).timeout
+		if is_inside_tree() and not _leaving:
+			_continue.grab_focus()
+
+
+## Seconds of the input grace period still to run (0 once it is over).
+func _grace_left_sec() -> float:
+	return maxf(0.0, balance.results_input_grace_sec - (Time.get_ticks_msec() - _opened_msec) / 1000.0)
+
+
+func _input(event: InputEvent) -> void:
+	if _grace_left_sec() > 0.0:
+		# Leftover taps from the song: swallow everything (no skip, no Continue).
+		get_viewport().set_input_as_handled()
+		return
+	if not _revealing:
+		return
+	var key: InputEventKey = event as InputEventKey
+	var mouse: InputEventMouseButton = event as InputEventMouseButton
+	if (key != null and key.pressed and not key.echo) or (mouse != null and mouse.pressed):
+		skip_reveal()
+		get_viewport().set_input_as_handled()
+#endregion
+
+
+#region Banner and celebration
+func _style_banner() -> void:
+	_banner.text = ShiftResult.grade_name(_result.grade) + ("!" if _result.grade != ShiftResult.Grade.MISS else "")
+	var settings: LabelSettings = _banner.label_settings.duplicate()
+	_banner_glow.visible = _result.grade != ShiftResult.Grade.MISS
+	_banner_fire.emitting = false
+	match _result.grade:
+		ShiftResult.Grade.PERFECT:
+			settings.font_color = perfect_color
+			settings.outline_color = Color(0.6, 0.2, 0.04)
+			_banner_glow.set_look(perfect_glow_color, 1.6, 7.0)
+			_banner_fire.emitting = true
+		ShiftResult.Grade.GOOD:
+			settings.font_color = good_color
+			settings.outline_color = Color(0.45, 0.2, 0.06)
+			_banner_glow.set_look(good_glow_color, 0.9, 5.0)
+		_:
+			settings.font_color = miss_color
+			settings.outline_color = Color(0.25, 0.18, 0.2)
+			settings.shadow_size = 0
+	_banner.label_settings = settings
+	_banner_glow.fit_around(_banner_box.size)
+	var box: Vector2 = _banner_box.size
+	_banner_fire.emit_around(Rect2(0.0, box.y * 0.35, box.x, box.y * 0.65))
+
+
+func _start_celebration() -> void:
+	if _celebrating or _result.grade == ShiftResult.Grade.MISS:
+		return
+	_celebrating = true
+	var perfect: bool = _result.grade == ShiftResult.Grade.PERFECT
+	_confetti.rain(size, balance.confetti_perfect if perfect else balance.confetti_good)
+	_firework_count = balance.fireworks_perfect if perfect else balance.fireworks_good
+	_firework_timer = 0.0
+	var jingle: AudioStream = balance.jingle_perfect if perfect else balance.jingle_good
+	if jingle != null:
+		_jingle.stream = jingle
+		_jingle.play()
+
+
+func _process(delta: float) -> void:
+	if not _celebrating or _firework_count <= 0:
+		return
+	_firework_timer -= delta
+	if _firework_timer > 0.0:
+		return
+	var rng: RandomNumberGenerator = _fireworks.random()
+	_firework_timer = fireworks_wave_sec / _firework_count * rng.randf_range(0.6, 1.3)
+	_fireworks.spawn(Vector2(rng.randf_range(0.08, 0.92) * size.x, rng.randf_range(0.1, 0.55) * size.y))
+#endregion
+
+
+func _compost_text() -> String:
+	if _result.spoiled.is_empty():
+		return "No ingredients were left over, nothing went to the compost bin."
+	var parts: PackedStringArray = []
+	for id: StringName in _result.spoiled:
+		parts.append("%d %s" % [_result.spoiled[id], _ingredient_name(id)])
+	return "Leftover ingredients went to the compost bin: " + ", ".join(parts) + "."
+
+
+func _ingredient_name(id: StringName) -> String:
+	for ingredient: IngredientData in book.ingredients:
+		if ingredient.id == id:
+			return ingredient.display_name
+	return String(id).capitalize()
+
+
+func _fake_result() -> ShiftResult:
+	var batches: Array[RecipeData] = [fallback_recipe]
+	return ShiftResult.new(ShiftResult.Grade.GOOD, 0.6, ShiftPlan.new(batches))

@@ -27,3 +27,5 @@ display_name = "Frog-eye Tart"
 description = "It winks at you."
 placeholder_color = Color(0.55, 0.8, 0.4, 1)
 ingredients = Array[ExtResource("2")]([SubResource("amt_0"), SubResource("amt_1"), SubResource("amt_2")])
+slot_cost = 3
+base_yield = 3

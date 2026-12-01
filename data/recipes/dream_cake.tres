@@ -32,3 +32,5 @@ display_name = "Dream Cake"
 description = "Tastes like the moment before waking."
 placeholder_color = Color(0.8, 0.65, 1, 1)
 ingredients = Array[ExtResource("2")]([SubResource("amt_0"), SubResource("amt_1"), SubResource("amt_2"), SubResource("amt_3")])
+slot_cost = 4
+base_yield = 2

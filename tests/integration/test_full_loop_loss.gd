@@ -42,8 +42,10 @@ func _lose_first_fight(bakery: Node) -> Node:
 func test_lost_run_plays_obis_line_and_returns_to_the_bakery_with_the_deck_intact() -> void:
 	watch_signals(EventBus)
 	var deck_before: Array[CardData] = GameState.deck.duplicate()
+	GameState.shift_locked = true  # as after a night shift
 	var bakery: Node = await route(&"bakery")
 	bakery = await _lose_first_fight(bakery)
+	assert_false(GameState.shift_locked, "a lost run also unlocks the next night shift")
 	assert_eq(SceneRouter.current_scene_id, &"bakery")
 	assert_eq(played.filter(func(t: StringName) -> bool: return t == &"obi_defeat").size(), 1, "Obi's defeat line played once")
 	assert_signal_emitted_with_parameters(EventBus, "run_ended", [false])

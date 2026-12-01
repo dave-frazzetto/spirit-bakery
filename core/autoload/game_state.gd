@@ -28,9 +28,33 @@ var current_orders: Array[StringName] = []
 ## Story flags, for example &"intro_seen".
 var story_flags: Dictionary[StringName, bool] = {}
 
+## Night shift (Night Shift SDD 11.8b, 16): ingredient id -> count of spoiled
+## ingredients. View only, no gameplay use yet.
+var compost: Dictionary[StringName, int] = {}
+## True after a shift finished; cleared when a dungeon run ends (win, defeat or abandon).
+var shift_locked: bool = false:
+	set(value):
+		if shift_locked == value:
+			return
+		shift_locked = value
+		EventBus.shift_lock_changed.emit(shift_locked)
+## The planned shift between Pastry Time and the results screen. Its
+## ingredients are still in [member ingredients]. Not saved.
+var pending_shift: ShiftPlan = null
+## The finished shift, set by the rhythm scene when the song ends. Not saved.
+var last_shift_result: ShiftResult = null
+## Last measured calibration offset (seconds), the fallback when a calibration
+## has too few presses. Session only, never saved.
+var last_calibration_offset_sec: float = 0.0
+
 
 func _ready() -> void:
+	EventBus.run_ended.connect(_on_run_ended)
 	start_new_game()
+
+
+func _on_run_ended(_won: bool) -> void:
+	unlock_shift()
 
 
 ## Resets everything to the values in `data/new_game.tres`.
@@ -49,7 +73,13 @@ func start_new_game(config: NewGameConfig = null) -> void:
 	bakery_upgrades = []
 	current_orders = []
 	story_flags = {}
+	compost = {}
+	shift_locked = false
+	pending_shift = null
+	last_shift_result = null
+	last_calibration_offset_sec = 0.0
 	EventBus.ingredients_changed.emit()
+	EventBus.compost_changed.emit()
 	EventBus.crafted_goods_changed.emit()
 	EventBus.deck_changed.emit()
 
@@ -127,6 +157,31 @@ func add_crafted_good(id: StringName, amount: int = 1) -> void:
 #endregion
 
 
+#region Night shift
+## Allows the next night shift; called when a dungeon run ends (win or defeat).
+func unlock_shift() -> void:
+	shift_locked = false
+
+
+func get_compost_count(id: StringName) -> int:
+	return compost.get(id, 0)
+
+
+## Moves every ingredient in the inventory to the compost bin and returns what
+## moved (ingredient id -> count). Pastries are untouched.
+func spoil_all_ingredients() -> Dictionary[StringName, int]:
+	var spoiled: Dictionary[StringName, int] = {}
+	for id: StringName in ingredients:
+		if ingredients[id] > 0:
+			spoiled[id] = ingredients[id]
+			compost[id] = get_compost_count(id) + ingredients[id]
+	ingredients = {}
+	EventBus.ingredients_changed.emit()
+	EventBus.compost_changed.emit()
+	return spoiled
+#endregion
+
+
 #region Deck
 func set_deck(cards: Array[CardData]) -> void:
 	deck = cards.duplicate()
@@ -162,5 +217,7 @@ func to_dict() -> Dictionary:
 		"bakery_upgrades": bakery_upgrades.duplicate(),
 		"current_orders": current_orders.duplicate(),
 		"story_flags": story_flags.duplicate(),
+		"compost": compost.duplicate(),
+		"shift_locked": shift_locked,
 	}
 #endregion
