@@ -292,7 +292,7 @@ func _start_fight() -> void:
 
 func _starter_deck() -> Array[CardData]:
 	var config: NewGameConfig = load(GameState.NEW_GAME_CONFIG_PATH) as NewGameConfig
-	return config.starting_deck.duplicate() if config != null else ([] as Array[CardData])
+	return config.get_starting_cards() if config != null else ([] as Array[CardData])
 
 
 func _build_battlefield() -> void:

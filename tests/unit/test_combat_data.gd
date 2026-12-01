@@ -55,8 +55,8 @@ func test_every_card_is_well_formed() -> void:
 func test_starter_deck_is_playable_content() -> void:
 	var config: NewGameConfig = load(GameState.NEW_GAME_CONFIG_PATH) as NewGameConfig
 	assert_not_null(config)
-	assert_false(config.starting_deck.is_empty(), "the starter deck has cards")
-	for card: CardData in config.starting_deck:
+	assert_false(config.get_starting_cards().is_empty(), "the starter deck has cards")
+	for card: CardData in config.get_starting_cards():
 		assert_not_null(card, "no empty slot in the starter deck")
 
 
@@ -107,7 +107,7 @@ func test_every_enemy_action_resolves_cleanly() -> void:
 	for enc: EncounterData in _encounters():
 		var req := CombatRequest.new()
 		req.encounter = enc
-		req.deck = (load(GameState.NEW_GAME_CONFIG_PATH) as NewGameConfig).starting_deck.duplicate()
+		req.deck = (load(GameState.NEW_GAME_CONFIG_PATH) as NewGameConfig).get_starting_cards()
 		req.health = 999
 		req.max_health = 999
 		req.rng_seed = 2
