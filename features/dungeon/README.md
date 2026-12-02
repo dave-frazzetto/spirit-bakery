@@ -50,4 +50,8 @@ guard tier in `data/dungeon/reward_pool.tres` (`guard_rare_chance_*`), optional 
 
 ## Keyboard
 
-`move_left/right/up/down` (A D W S, arrows), `interact` (E, Space), `toggle_map` (M, Tab). No controller support yet.
+`move_left/right/up/down` (A D W S, arrows), `interact` (E, Space), `toggle_map` (M, Tab), `inventory` (I; I or Esc closes it). No controller support yet.
+
+The inventory is the shared `core/ui/inventory_view.tscn` (`InventoryView`, also the bakery pantry). It shows everything
+in `GameState` and marks this run's gains (`RunState.gains_by_ingredient`) with "+N this run". Like the map it opens only
+while exploring (not during a fight, reward, perk overlay, the map or the deck overlay) and exploring pauses while it is open.
