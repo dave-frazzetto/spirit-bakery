@@ -1,6 +1,6 @@
 [gd_scene load_steps=3 format=3]
 
-[ext_resource type="Script" path="res://features/bakery/inventory_panel.gd" id="1"]
+[ext_resource type="Script" path="res://core/ui/inventory_view.gd" id="1"]
 
 [sub_resource type="StyleBoxFlat" id="panel_style"]
 bg_color = Color(0.2, 0.13, 0.1, 0.97)
@@ -14,7 +14,7 @@ corner_radius_top_right = 14
 corner_radius_bottom_right = 14
 corner_radius_bottom_left = 14
 
-[node name="InventoryPanel" type="Control"]
+[node name="InventoryView" type="Control"]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0

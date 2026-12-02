@@ -17,7 +17,7 @@ const NO_INGREDIENTS_TIMELINE := &"obi_no_ingredients"
 @onready var _compost: KitchenSpot = %CompostButton
 @onready var _door: KitchenSpot = %DoorButton
 @onready var _planning_panel: PlanningPanel = %PlanningPanel
-@onready var _inventory_panel: InventoryPanel = %InventoryPanel
+@onready var _inventory_panel: InventoryView = %InventoryPanel
 @onready var _compost_panel: CompostPanel = %CompostPanel
 @onready var _tour: OnboardingTour = %OnboardingTour
 ## Full-screen control that swallows mouse clicks while a dialogue overlay is up.

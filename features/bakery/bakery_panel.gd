@@ -1,6 +1,6 @@
 class_name BakeryPanel
 extends Control
-## Base for the bakery's modal panels (recipes, inventory): a dimmed full-screen
+## Base for the bakery's modal panels (planning, compost): a dimmed full-screen
 ## overlay with a Close button. Subclasses fill the content in [method _refresh].
 
 signal closed()
