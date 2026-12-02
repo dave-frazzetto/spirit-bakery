@@ -7,7 +7,7 @@ extends Node
 ## the scene enters the tree, so [code]_ready()[/code] can already use the payload.
 ## Scenes must not load each other's .tscn files: they refer to scenes by id.
 ##
-## Return convention: a scene that is "called" (combat, perk scenes) receives
+## Return convention: a scene that is "called" (combat started on its own) receives
 ## [constant KEY_RETURN_SCENE] and [constant KEY_RETURN_PAYLOAD]; when it finishes
 ## it calls [method return_to_caller] with its result keys merged in.
 
@@ -24,10 +24,7 @@ const SCENES: Dictionary[StringName, String] = {
 	&"main_menu": "res://features/main_menu/main_menu.tscn",
 	&"intro": "res://features/intro/intro.tscn",
 	&"bakery": "res://features/bakery/bakery.tscn",
-	&"dungeon_map": "res://features/dungeon/dungeon_map.tscn",
-	&"campfire": "res://features/dungeon/perks/campfire.tscn",
-	&"cauldron": "res://features/dungeon/perks/cauldron.tscn",
-	&"altar": "res://features/dungeon/perks/altar.tscn",
+	&"dungeon": "res://features/dungeon/run/dungeon_run.tscn",
 	&"combat": "res://features/combat/scenes/combat_scene.tscn",
 	&"combat_test": "res://features/combat/debug/combat_test.tscn",
 	&"pastry_time": "res://features/pastry_time/pastry_time.tscn",
@@ -81,6 +78,25 @@ func return_to_caller(result: Dictionary = {}, fallback_scene: StringName = &"ma
 	var payload: Dictionary = (current_payload.get(KEY_RETURN_PAYLOAD, {}) as Dictionary).duplicate()
 	payload.merge(result, true)
 	goto(target, payload)
+
+
+## Builds the scene registered as [param scene_id] WITHOUT switching to it: the
+## caller adds the returned node where it wants (for example the combat scene as
+## an overlay inside a dungeon room). [code]receive_payload[/code] is called
+## before it is returned, as for [method goto]. Returns null for unknown ids.
+## This keeps "never load another feature's .tscn": callers still refer by id.
+func instantiate(scene_id: StringName, payload: Dictionary = {}) -> Node:
+	if not SCENES.has(scene_id):
+		push_error("SceneRouter: unknown scene id '%s'" % scene_id)
+		return null
+	var packed: PackedScene = load(SCENES[scene_id]) as PackedScene
+	if packed == null:
+		push_error("SceneRouter: could not load '%s'" % SCENES[scene_id])
+		return null
+	var scene: Node = packed.instantiate()
+	if scene.has_method(&"receive_payload"):
+		scene.call(&"receive_payload", payload)
+	return scene
 
 
 func is_changing() -> bool:

@@ -21,6 +21,8 @@ var visited: Array[StringName] = []
 var used_perks: Dictionary[StringName, bool] = {}
 ## Ingredients dropped so far this run (ingredient id -> count), for the summary.
 var gained: Dictionary[StringName, int] = {}
+## Substance won this run (it is also added to GameState the moment it is won).
+var substance_gained: int = 0
 ## The run is over (won or lost); it must not be played further.
 var ended: bool = false
 var won: bool = false
@@ -141,6 +143,11 @@ func is_perk_used(id: StringName) -> bool:
 
 func mark_perk_used(id: StringName) -> void:
 	used_perks[id] = true
+
+
+## Remembers substance won, for the end-of-run summary.
+func record_substance(amount: int) -> void:
+	substance_gained += maxi(amount, 0)
 
 
 ## Remembers drops for the end-of-run summary.

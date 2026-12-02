@@ -30,13 +30,13 @@ static func load_map() -> DungeonMapData:
 
 
 ## A pool with the given number of cards of each rarity.
-static func make_pool(commons: int, mediums: int, rares: int) -> RewardPool:
+static func make_pool(commons: int, uncommons: int, rares: int) -> RewardPool:
 	var pool := RewardPool.new()
 	var cards: Array[CardData] = []
 	for i: int in commons:
 		cards.append(make_card("Common %d" % i))
-	for i: int in mediums:
-		cards.append(make_card("Medium %d" % i, 1, CardData.Rarity.MEDIUM))
+	for i: int in uncommons:
+		cards.append(make_card("Uncommon %d" % i, 1, CardData.Rarity.UNCOMMON))
 	for i: int in rares:
 		cards.append(make_card("Rare %d" % i, 1, CardData.Rarity.RARE))
 	pool.cards = cards

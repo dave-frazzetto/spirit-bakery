@@ -168,14 +168,20 @@ func get_compost_count(id: StringName) -> int:
 
 
 ## Moves every ingredient in the inventory to the compost bin and returns what
-## moved (ingredient id -> count). Pastries are untouched.
-func spoil_all_ingredients() -> Dictionary[StringName, int]:
+## moved (ingredient id -> count). Pastries are untouched. Ids in [param keep]
+## (non-spoiling ingredients such as substance) stay in the inventory.
+func spoil_all_ingredients(keep: Array[StringName] = []) -> Dictionary[StringName, int]:
 	var spoiled: Dictionary[StringName, int] = {}
+	var kept: Dictionary[StringName, int] = {}
 	for id: StringName in ingredients:
-		if ingredients[id] > 0:
-			spoiled[id] = ingredients[id]
-			compost[id] = get_compost_count(id) + ingredients[id]
-	ingredients = {}
+		if ingredients[id] <= 0:
+			continue
+		if keep.has(id):
+			kept[id] = ingredients[id]
+			continue
+		spoiled[id] = ingredients[id]
+		compost[id] = get_compost_count(id) + ingredients[id]
+	ingredients = kept
 	EventBus.ingredients_changed.emit()
 	EventBus.compost_changed.emit()
 	return spoiled

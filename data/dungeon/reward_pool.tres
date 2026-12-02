@@ -17,3 +17,6 @@
 [resource]
 script = ExtResource("2_4vyfj")
 cards = Array[ExtResource("1_j0jel")]([ExtResource("2_8fat8"), ExtResource("3_eyywo"), ExtResource("4_mg0n1"), ExtResource("5_i2s8w"), ExtResource("6_0vtq1"), ExtResource("7_nvjg3"), ExtResource("8_sio27"), ExtResource("9_80o08"), ExtResource("10_g8egv"), ExtResource("11_d254a"), ExtResource("12_4umju")])
+guard_rare_chance_base = 0.15
+guard_rare_chance_per_level = 0.1
+guard_rare_chance_max = 0.75

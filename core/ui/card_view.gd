@@ -70,7 +70,7 @@ func _refresh() -> void:
 	_cost_label.text = str(card.cost)
 	_rules_label.text = card.get_rules_text()
 	var kind_name: String = CardKindPalette.get_default().name_of(card.kind)
-	_rarity_label.text = kind_name if card.rarity == CardData.Rarity.COMMON else "%s · %s" % [kind_name, ["", "Medium", "Rare"][card.rarity]]
+	_rarity_label.text = kind_name if card.rarity == CardData.Rarity.COMMON else "%s · %s" % [kind_name, ["", "Uncommon", "Rare"][card.rarity]]
 	_art.texture = card.art
 	_art.color = card.placeholder_color
 	_art.label_text = "" if card.art else "art"

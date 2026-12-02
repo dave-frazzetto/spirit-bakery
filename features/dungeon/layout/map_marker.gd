@@ -25,10 +25,11 @@ const KIND_COLORS: Array[Color] = [Color(0.75, 0.25, 0.25), Color(0.35, 0.55, 0.
 	set(value):
 		next = value
 		_changed()
-## Combat stops: the fight. Empty means "combat scene default".
-@export var encounter: EncounterData
-## Combat stops: ingredients added to GameState when the fight is won.
-@export var drops: Array[IngredientAmount] = []
+## Combat stops: guard encounter per exit door slot (final stop: index 0 is the boss).
+## Empty entries use the room layout's default.
+@export var guard_encounters: Array[EncounterData] = []
+## Combat stops: encounter per optional enemy slot. Empty entries use the room layout's default.
+@export var optional_encounters: Array[EncounterData] = []
 
 
 func _ready() -> void:
@@ -50,8 +51,8 @@ func to_node_data() -> MapNodeData:
 	data.kind = kind
 	data.is_final = is_final
 	data.map_position = get_center()
-	data.encounter = encounter
-	data.drops = drops.duplicate()
+	data.guard_encounters = guard_encounters.duplicate()
+	data.optional_encounters = optional_encounters.duplicate()
 	for target: Control in next:
 		if target is MapMarker:
 			data.next.append(StringName(target.name))

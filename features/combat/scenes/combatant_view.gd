@@ -25,11 +25,15 @@ const INTENT_LABELS: Array[String] = ["ATK", "DEF", "BUFF", "HEAL", "DEBUFF", "?
 @export_range(0, 400) var lunge_distance: float = 60.0
 ## Tint of the body while the drag-over preview says this combatant would die.
 @export var death_preview_tint: Color = Color(1.0, 0.35, 0.32)
+## Width (pixels) of the badge column in badge-only mode (combat overlay over the world).
+@export_range(80, 400) var badge_width: float = 200.0
 
 @onready var _intent_box: PanelContainer = %IntentBox
 @onready var _intent_art: ArtView = %IntentArt
 @onready var _intent_label: Label = %IntentLabel
 @onready var _body: ArtView = %Body
+@onready var _body_holder: Control = $VBox/BodyHolder
+@onready var _vbox: VBoxContainer = $VBox
 @onready var _name_label: Label = %NameLabel
 @onready var _health_bar: ProgressBar = %HealthBar
 @onready var _health_label: Label = %HealthLabel
@@ -41,6 +45,8 @@ const INTENT_LABELS: Array[String] = ["ATK", "DEF", "BUFF", "HEAL", "DEBUFF", "?
 
 var _hit_tween: Tween
 var _move_tween: Tween
+var _badge_only: bool = false
+var _dead: bool = false
 
 
 func _ready() -> void:
@@ -132,6 +138,7 @@ func play_flash(color: Color, duration: float) -> void:
 
 ## Fades the view out and hides it (it leaves the row so the others shift forward).
 func play_death(duration: float) -> void:
+	_dead = true
 	if duration <= 0.0:
 		visible = false
 		return
@@ -172,3 +179,39 @@ func get_outcome_badge() -> OutcomeBadge:
 ## True while the body carries the death preview tint (tests).
 func is_death_previewed() -> bool:
 	return _outcome_badge.dies_shown and _body.modulate == death_preview_tint
+
+
+## Badge-only mode (combat overlay, Explorable Abyss SDD 7): no body, portrait or name, only the badges
+## (intent, health bar, block, Sugar, statuses, popups, outcome preview); the actor itself stands in the world
+## and the combat scene moves this view to its screen anchor with [method place_at_anchor].
+func set_badge_only(enabled: bool) -> void:
+	_badge_only = enabled
+	_body.visible = not enabled
+	_name_label.visible = not enabled
+	_body_holder.custom_minimum_size = Vector2.ZERO if enabled else Vector2(0, 190)
+	if enabled:
+		custom_minimum_size = Vector2(badge_width, 0.0)
+		size = Vector2(badge_width, _vbox.get_combined_minimum_size().y)
+
+
+func is_badge_only() -> bool:
+	return _badge_only
+
+
+## True once [method play_death] ran (the view stays hidden for the rest of the fight).
+func is_dead() -> bool:
+	return _dead
+
+
+## Places the badge column so its bottom centre sits on [param anchor] (viewport pixels, just above the actor);
+## with [param below] its TOP centre sits on the anchor (just under the actor's feet).
+## [constant Vector2.INF] (no actor) hides it; a fallen combatant stays hidden.
+func place_at_anchor(anchor: Vector2, below: bool = false) -> void:
+	if not anchor.is_finite():
+		visible = false
+		return
+	if not _dead:
+		visible = true
+	var height: float = _vbox.get_combined_minimum_size().y
+	size = Vector2(badge_width, height)
+	global_position = anchor - Vector2(badge_width * 0.5, 0.0 if below else height)

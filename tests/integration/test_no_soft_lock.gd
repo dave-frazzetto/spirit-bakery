@@ -1,9 +1,12 @@
 extends PlaythroughTest
-## Stage 5: random legal actions through the whole loop (bakery -> map -> fights and perks -> bakery) never
-## leave the player stuck. Every seed must come back to the bakery with the persistent deck untouched.
+## Random legal actions through the whole loop (bakery -> door -> rooms of the explorable dungeon -> bakery) never
+## leave the player stuck. Fights are REAL: bots and random legal actions play them in the combat overlay. In each
+## room the run randomly gathers, fights optional enemies, uses the perk, peeks at the map or abandons, then beats
+## the guard of a random door and walks through it; the final room ends on the pentagram. Every seed must come
+## back to the bakery with the persistent deck untouched.
 
 const SEEDS: Array[int] = [1, 2, 3, 4, 5, 6, 7, 8]
-const MAX_STEPS := 60
+const MAX_ROOMS := 30
 
 var _rng := RandomNumberGenerator.new()
 
@@ -19,18 +22,15 @@ func _wait_for_any(ids: Array[StringName]) -> Node:
 
 
 func _random_perk(perk: Node, kind: MapNodeData.Kind) -> void:
+	var size: int = (perk.get("run") as RunState).deck.size()
 	match kind:
 		MapNodeData.Kind.CAULDRON:
-			var picker: DeckPicker = perk.get_node("%DeckPicker") as DeckPicker
-			var size: int = (perk.get("run") as RunState).deck.size()
 			for i: int in _rng.randi_range(0, 3):
-				picker.pick(_rng.randi_range(0, size - 1))
-			var confirm: Button = perk.get_node("%ConfirmButton") as Button
-			if not confirm.disabled and _rng.randf() < 0.7:
-				confirm.pressed.emit()
+				perk.call(&"pick_card", _rng.randi_range(0, size - 1))
+			if _rng.randf() < 0.7:
+				perk.call(&"confirm")
 		MapNodeData.Kind.ALTAR:
-			var run: RunState = perk.get("run") as RunState
-			(perk.get_node("%DeckPicker") as DeckPicker).pick(_rng.randi_range(0, run.deck.size() - 1))
+			perk.call(&"select_card", _rng.randi_range(0, size - 1))
 			if _rng.randf() < 0.5:
 				perk.call(&"confirm")
 			else:
@@ -40,53 +40,78 @@ func _random_perk(perk: Node, kind: MapNodeData.Kind) -> void:
 				await rest(perk)
 
 
+## Plays a real fight against [param enemy]. True when it was won and the witch explores again; false when the
+## run went home (the bakery is current).
+func _real_fight(dungeon: DungeonRun, enemy: WorldEnemy) -> bool:
+	var scene: CombatScene = await start_fight(dungeon, enemy)
+	if scene == null:
+		return false
+	var result: CombatResult = await play_fight(scene, _rng.randf() < 0.5)
+	if result == null or not result.won or result.health <= 0:
+		await _wait_for_any([&"bakery"])
+		return false
+	var waiting: Array[DungeonRun.State] = [DungeonRun.State.REWARD, DungeonRun.State.EXPLORING]
+	if not await wait_for_state(dungeon, waiting):
+		return false
+	if dungeon.get_state() == DungeonRun.State.REWARD:
+		var picker: RewardPicker = dungeon.get_reward_picker()
+		if _rng.randf() < 0.5:
+			picker.choose(_rng.randi_range(0, picker.get_offer().size() - 1))
+		else:
+			picker.skip()
+	return await wait_for_state(dungeon, [DungeonRun.State.EXPLORING] as Array[DungeonRun.State])
+
+
 ## Plays one run with random choices. Returns true when it ended in the bakery.
 func _random_run(run_seed: int) -> bool:
 	_rng.seed = run_seed
 	bot = CombatBot.new(CombatBot.Policy.GREEDY, run_seed)
 	var bakery: Node = await route(&"bakery")
-	var map: Node = await enter_dungeon(bakery, run_seed)
-	for step: int in MAX_STEPS:
-		if SceneRouter.current_scene_id == &"bakery":
-			return true
-		var run: RunState = map.get("run") as RunState
-		var picker: RewardPicker = map.get_node("%RewardPicker") as RewardPicker
-		if (map.get_node("%SummaryOverlay") as Control).visible:
-			press(map, "ReturnButton")
-			await _wait_for_any([&"bakery"])
-			return true
-		if picker.visible:
-			if _rng.randf() < 0.5:
-				picker.choose(_rng.randi_range(0, picker.get_offer().size() - 1))
-			else:
-				picker.skip()
-			await wait_process_frames(1)
-			continue
+	var dungeon: DungeonRun = await enter_dungeon(bakery, run_seed)
+	if dungeon == null:
+		return false
+	for room: int in MAX_ROOMS:
+		var world: RoomWorld = dungeon.get_world()
+		var run: RunState = dungeon.get_run()
+		var node: MapNodeData = run.get_current_node()
+		assert_eq(dungeon.get_state(), DungeonRun.State.EXPLORING, "exploring room %s" % node.id)
 		if _rng.randf() < 0.05:
-			press(map, "AbandonButton")
-			press(map, "AbandonButton")
-			await _wait_for_any([&"bakery"])
-			return true
-		var options: Array[MapNodeData] = run.get_available_nodes()
-		if options.is_empty():
-			fail_test("Soft lock: run not ended but no node available")
+			dungeon.get_hud().press_abandon()
+			dungeon.get_hud().press_abandon()
+			return await _wait_for_any([&"bakery"]) != null
+		if _rng.randf() < 0.2:
+			assert_true(dungeon.toggle_overview(), "the map opens while exploring")
+			assert_true(dungeon.toggle_overview(), "and closes")
+		for spot: GatheringSpot in world.get_gathering_spots():
+			if _rng.randf() < 0.6:
+				world.harvest(spot)
+		if node.is_perk() and _rng.randf() < 0.7:
+			await use_perk(dungeon, func(perk: Node) -> void: await _random_perk(perk, node.kind))
+		for enemy: WorldEnemy in world.get_enemies():
+			if enemy.role == RoomRules.Role.OPTIONAL and _rng.randf() < 0.3:
+				if not await _real_fight(dungeon, enemy):
+					return SceneRouter.current_scene_id == &"bakery"
+		if node.is_final:
+			var boss: WorldEnemy = first_enemy(world, RoomRules.Role.BOSS)
+			if boss != null and not await _real_fight(dungeon, boss):
+				return SceneRouter.current_scene_id == &"bakery"
+			assert_true(world.enter_pentagram(), "the pentagram opens once the boss is beaten")
+			assert_eq(dungeon.get_state(), DungeonRun.State.SUMMARY)
+			press(dungeon, "ReturnButton")
+			return await _wait_for_any([&"bakery"]) != null
+		var next: Array[MapNodeData] = dungeon.get_next_nodes()
+		if next.is_empty():
+			fail_test("Soft lock: room %s has no way forward" % node.id)
 			return false
-		var node: MapNodeData = options[_rng.randi_range(0, options.size() - 1)]
-		assert_true(map.call(&"choose_node", node.id))
-		if node.is_combat():
-			var result: CombatResult = await play_fight(_rng.randf() < 0.5)
-			if result == null:
-				return false
-			if not result.won or result.health <= 0:
-				await _wait_for_any([&"bakery"])
-				return true
-			map = await _wait_for_any([&"dungeon_map"])
-		else:
-			var perk: Node = await _wait_for_any([StringName(node.get_perk_scene_id())])
-			await _random_perk(perk, node.kind)
-			perk.call(&"leave")
-			map = await _wait_for_any([&"dungeon_map"])
-	fail_test("Soft lock: run did not end within %d steps" % MAX_STEPS)
+		var slot: int = _rng.randi_range(0, next.size() - 1)
+		var guard: WorldEnemy = guard_for(world, slot)
+		if guard != null and not await _real_fight(dungeon, guard):
+			return SceneRouter.current_scene_id == &"bakery"
+		assert_true(world.enter_door(slot), "door %d of %s opens once its guard is beaten" % [slot, node.id])
+		if run.current_node_id != next[slot].id:
+			fail_test("Soft lock: door %d of %s did not lead on" % [slot, node.id])
+			return false
+	fail_test("Soft lock: run did not end within %d rooms" % MAX_ROOMS)
 	return false
 
 

@@ -209,7 +209,9 @@ func _fill_card(row: Dictionary, card: CardData, cells: Dictionary[String, Strin
 		else:
 			card.kind = kind as CardData.Kind
 	if not cells.get("rarity", "").is_empty():
-		var rarity: int = _enum_value(CardData.Rarity.keys(), cells["rarity"])
+		# "medium" is the old name of uncommon and stays accepted.
+		var rarity_text: String = "uncommon" if cells["rarity"].strip_edges().to_lower() == "medium" else cells["rarity"]
+		var rarity: int = _enum_value(CardData.Rarity.keys(), rarity_text)
 		if rarity < 0:
 			_add_error(row, "bad_value", "Rarity '%s' is not one of %s." % [cells["rarity"], ", ".join(_enum_names(CardData.Rarity.keys()))])
 		else:

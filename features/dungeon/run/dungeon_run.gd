@@ -1,0 +1,453 @@
+class_name DungeonRun
+extends Node
+## Host of one explorable dungeon run (Explorable Abyss SDD 3-13), scene id
+## [code]dungeon[/code]. It owns the [RunState], swaps rooms inside one [RoomWorld]
+## (no router switch between rooms), and runs the overlays: HUD, overview map,
+## "Fight!" banner, the combat overlay (built by id through
+## [method SceneRouter.instantiate]), perk overlays, card rewards and the summary.
+##
+## Flow: start node -> room. Door i -> next node i -> its room. Touching an enemy ->
+## camera frames the fight, banner, combat overlay. Lost: Obi's line, run lost,
+## bakery. Won: health back to the run, enemy gone, substance to [GameState], card
+## offer (guard tier for guards and the boss), camera back, grace, exploring.
+## Centrepiece -> perk overlay (one use per visit). Pentagram (boss beaten) -> run
+## won, summary, bakery. Ingredients and substance go to GameState the moment they
+## are gathered or won, so a defeat keeps them; the deck lives only in the run.
+
+enum State { EXPLORING, FIGHT_INTRO, COMBAT, REWARD, PERK, MAP, DIALOGUE, SUMMARY, ENDED }
+
+## Payload key (bool, tests): no glides, banners or fades; the combat overlay is instant too.
+const KEY_INSTANT := &"dungeon_instant"
+## Payload key ([CombatSettings], optional): passed on to every fight.
+const KEY_COMBAT_SETTINGS := &"combat_settings"
+# Combat overlay payload keys (the combat scene's contract: CombatScene.KEY_*).
+const _COMBAT_KEY_STAGE := &"combat_stage"
+const _COMBAT_KEY_INSTANT := &"combat_instant"
+const _COMBAT_KEY_AUTO_RETURN := &"combat_auto_return"
+
+## The hand-made map to play: a [DungeonLayout] scene (data/dungeon/abyss_map.tscn).
+@export var layout: PackedScene
+## Ready-made map data (for example from a generator); used instead of [member layout] when set.
+@export var map_data: DungeonMapData
+## Which room scene each node plays in.
+@export var room_catalog: DungeonRoomCatalog
+## Rule tunables (grace, the substance ingredient).
+@export var settings: DungeonSettings
+@export_group("Perk overlays")
+@export var campfire_overlay: PackedScene
+@export var cauldron_overlay: PackedScene
+@export var altar_overlay: PackedScene
+@export_group("Flow")
+## Scene to go to when the run ends.
+@export var bakery_scene_id: StringName = &"bakery"
+## Dialogue timeline played when the witch loses a fight.
+@export var defeat_timeline: StringName = &"obi_defeat"
+## Seconds of the camera glide that frames a fight.
+@export_range(0.0, 3.0, 0.05) var fight_glide_seconds: float = 0.6
+## Seconds the "Fight!" banner stays before the card overlay fades in.
+@export_range(0.0, 3.0, 0.05) var fight_banner_seconds: float = 0.8
+## Seconds of the camera's ease back to the follow view after a fight.
+@export_range(0.0, 3.0, 0.05) var release_seconds: float = 0.5
+
+@onready var _world: RoomWorld = %World
+@onready var _hud: DungeonHud = %Hud
+@onready var _overview: DungeonOverview = %Overview
+@onready var _fight_banner: Label = %FightBanner
+@onready var _combat_slot: Control = %CombatSlot
+@onready var _perk_slot: Control = %PerkSlot
+@onready var _reward_picker: RewardPicker = %RewardPicker
+@onready var _deck_overlay: Control = %DeckOverlay
+@onready var _deck_picker: DeckPicker = %DeckPicker
+@onready var _deck_close_button: Button = %DeckCloseButton
+@onready var _summary_overlay: Control = %SummaryOverlay
+@onready var _summary_label: Label = %SummaryLabel
+@onready var _return_button: Button = %ReturnButton
+
+var run: RunState
+var instant: bool = false
+var _combat_settings: Resource
+var _state: State = State.EXPLORING
+var _next_nodes: Array[MapNodeData] = []
+var _combat: Node
+var _perk: PerkScene
+## The enemy of the fight being played or rewarded.
+var _fight_enemy: WorldEnemy
+
+
+func receive_payload(payload: Dictionary) -> void:
+	run = payload.get(SceneRouter.KEY_RUN) as RunState
+	instant = bool(payload.get(KEY_INSTANT, false))
+	_combat_settings = payload.get(KEY_COMBAT_SETTINGS) as Resource
+
+
+func _ready() -> void:
+	if map_data == null:
+		map_data = DungeonLayout.build(layout)
+	if map_data == null:
+		push_error("DungeonRun: set 'layout' (a DungeonLayout scene) or 'map_data'; falling back to an empty map")
+		map_data = DungeonMapData.new()
+	if run == null:
+		run = RunState.start(map_data, GameState.deck, GameState.max_health)
+		EventBus.run_started.emit()
+	elif run.map == null:
+		run.map = map_data
+	_world.encounter_triggered.connect(_on_encounter_triggered)
+	_world.door_entered.connect(_on_door_entered)
+	_world.pentagram_entered.connect(_on_pentagram_entered)
+	_world.centrepiece_used.connect(_on_centrepiece_used)
+	_world.gathered.connect(_on_gathered)
+	_hud.deck_requested.connect(_toggle_deck_overlay.bind(true))
+	_hud.abandon_confirmed.connect(abandon)
+	_deck_close_button.pressed.connect(_toggle_deck_overlay.bind(false))
+	_reward_picker.card_chosen.connect(_on_reward_chosen)
+	_reward_picker.skipped.connect(_on_reward_skipped)
+	_return_button.pressed.connect(return_to_bakery)
+	_fight_banner.visible = false
+	_overview.visible = false
+	_deck_overlay.visible = false
+	_summary_overlay.visible = false
+	var start: MapNodeData = run.get_current_node()
+	if start == null:
+		var starts: Array[MapNodeData] = run.get_available_nodes()
+		if starts.is_empty() or not run.enter_node(starts[0].id):
+			push_error("DungeonRun: the map has no start node")
+			_set_state(State.ENDED)
+			return
+		start = run.get_current_node()
+	_load_node(start)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed(&"toggle_map") and not event.is_echo():
+		if toggle_overview():
+			get_viewport().set_input_as_handled()
+
+
+#region Test API
+func get_run() -> RunState:
+	return run
+
+
+func get_world() -> RoomWorld:
+	return _world
+
+
+## The combat overlay (a CombatScene) while a fight is on, else null.
+func get_combat_overlay() -> Node:
+	return _combat if is_instance_valid(_combat) else null
+
+
+func get_reward_picker() -> RewardPicker:
+	return _reward_picker
+
+
+func get_perk_overlay() -> PerkScene:
+	return _perk if is_instance_valid(_perk) else null
+
+
+func get_overview() -> DungeonOverview:
+	return _overview
+
+
+func get_hud() -> DungeonHud:
+	return _hud
+
+
+func get_state() -> State:
+	return _state
+
+
+func get_summary_text() -> String:
+	return _summary_label.text if _summary_overlay.visible else ""
+
+
+## The nodes the current room's doors lead to (index = door slot).
+func get_next_nodes() -> Array[MapNodeData]:
+	return _next_nodes.duplicate()
+
+
+func is_overview_open() -> bool:
+	return _state == State.MAP
+#endregion
+
+
+#region Rooms and doors
+func _load_node(node: MapNodeData) -> void:
+	_next_nodes = run.map.get_next_nodes(node.id)
+	var scene: PackedScene = room_catalog.scene_for(node) if room_catalog != null else null
+	if scene == null:
+		push_error("DungeonRun: no room scene for node '%s'" % node.id)
+		return
+	_world.load_room(scene, node, _next_nodes, settings)
+	_set_state(State.EXPLORING)
+
+
+func _on_door_entered(slot: int) -> void:
+	# Doors only fire while exploring (the world polls them only then).
+	if _state != State.EXPLORING or slot < 0 or slot >= _next_nodes.size():
+		return
+	if not run.enter_node(_next_nodes[slot].id):
+		return
+	_load_node(run.get_current_node())
+
+
+func _on_gathered(bundle: Dictionary[StringName, int]) -> void:
+	GameState.add_ingredients(bundle)
+	run.record_drops(bundle)
+	_hud.show_run(run)
+#endregion
+
+
+#region Overview map
+## Opens or closes the overview map. It opens only while exploring (SDD 13).
+## Returns true when it toggled.
+func toggle_overview() -> bool:
+	if _state == State.MAP:
+		_set_state(State.EXPLORING)
+		return true
+	if _state != State.EXPLORING or _deck_overlay.visible:
+		return false
+	_overview.show_run(run)
+	_set_state(State.MAP)
+	return true
+#endregion
+
+
+#region Fights
+func _on_encounter_triggered(enemy: WorldEnemy) -> void:
+	if _state != State.EXPLORING:
+		# Cannot fight now: undo the fight the world just began.
+		_world.finish_fight(enemy, false)
+		return
+	_fight_enemy = enemy
+	_set_state(State.FIGHT_INTRO)
+	await _world.frame_fight(enemy, 0.0 if instant else fight_glide_seconds)
+	if not is_inside_tree():
+		return
+	if not instant and fight_banner_seconds > 0.0:
+		await _show_fight_banner()
+		if not is_inside_tree():
+			return
+	_start_combat(enemy)
+
+
+func _show_fight_banner() -> void:
+	_fight_banner.visible = true
+	_fight_banner.modulate.a = 0.0
+	_fight_banner.pivot_offset = _fight_banner.size * 0.5
+	_fight_banner.scale = Vector2(1.6, 1.6)
+	var tween: Tween = create_tween()
+	tween.set_parallel(true)
+	tween.tween_property(_fight_banner, ^"modulate:a", 1.0, fight_banner_seconds * 0.25)
+	tween.tween_property(_fight_banner, ^"scale", Vector2.ONE, fight_banner_seconds * 0.3) \
+		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.chain().tween_interval(fight_banner_seconds * 0.45)
+	tween.chain().tween_property(_fight_banner, ^"modulate:a", 0.0, fight_banner_seconds * 0.3)
+	await tween.finished
+	_fight_banner.visible = false
+
+
+func is_fight_banner_visible() -> bool:
+	return _fight_banner.visible
+
+
+func _start_combat(enemy: WorldEnemy) -> void:
+	var request := CombatRequest.new()
+	request.encounter = enemy.encounter
+	request.deck = run.deck.duplicate()
+	request.health = run.health
+	request.max_health = run.max_health
+	# Seeded from the run, so a seeded run replays the same fights.
+	request.rng_seed = run.rng.randi()
+	var payload: Dictionary = {
+		SceneRouter.KEY_COMBAT_REQUEST: request,
+		_COMBAT_KEY_STAGE: _world.make_combat_stage(enemy),
+		_COMBAT_KEY_INSTANT: instant,
+		_COMBAT_KEY_AUTO_RETURN: false,
+	}
+	if _combat_settings != null:
+		payload[KEY_COMBAT_SETTINGS] = _combat_settings
+	_combat = SceneRouter.instantiate(&"combat", payload)
+	if _combat == null:
+		_on_combat_finished(null)
+		return
+	_combat.connect(&"combat_finished", _on_combat_finished, CONNECT_ONE_SHOT)
+	_set_state(State.COMBAT)
+	_combat_slot.add_child(_combat)
+
+
+func _on_combat_finished(result: CombatResult) -> void:
+	if is_instance_valid(_combat):
+		_combat.queue_free()
+	_combat = null
+	var enemy: WorldEnemy = _fight_enemy
+	# A "win" at 0 health is a double knock-out: treat it as a loss.
+	if result == null or not result.won or result.health <= 0:
+		_world.finish_fight(enemy, false)
+		_set_state(State.DIALOGUE)
+		await DialogueManager.play(defeat_timeline)
+		if not is_inside_tree():
+			return
+		_end_run(false)
+		_set_state(State.ENDED)
+		SceneRouter.goto(bakery_scene_id)
+		return
+	run.set_health_from_combat(result.health)
+	_world.finish_fight(enemy, true)
+	var substance: int = enemy.encounter.substance_reward if enemy.encounter != null else 0
+	if substance > 0:
+		if settings != null and settings.substance != null:
+			GameState.add_ingredient(settings.substance.id, substance)
+		run.record_substance(substance)
+	_offer_reward(enemy)
+
+
+func _offer_reward(enemy: WorldEnemy) -> void:
+	var tier: RewardGenerator.Tier = RewardGenerator.Tier.NORMAL
+	if enemy.role != RoomRules.Role.OPTIONAL:
+		tier = RewardGenerator.Tier.GUARD
+	var node: MapNodeData = run.get_current_node()
+	var depth: int = node.level if node != null else 1
+	var offer: Array[CardData] = []
+	if run.map.reward_pool != null:
+		offer = RewardGenerator.new(run.map.reward_pool).generate_offer(tier, depth, run.rng)
+	if offer.is_empty():
+		_after_reward()
+		return
+	_set_state(State.REWARD)
+	_reward_picker.show_offer(offer)
+
+
+func _on_reward_chosen(card: CardData) -> void:
+	run.add_card(card)
+	_after_reward()
+
+
+func _on_reward_skipped() -> void:
+	_after_reward()
+
+
+func _after_reward() -> void:
+	_fight_enemy = null
+	_set_state(State.FIGHT_INTRO)
+	await _world.release_camera(0.0 if instant else release_seconds)
+	if not is_inside_tree() or _state != State.FIGHT_INTRO:
+		return
+	_set_state(State.EXPLORING)
+#endregion
+
+
+#region Perks
+func _on_centrepiece_used(_kind: MapNodeData.Kind) -> void:
+	open_perk()
+
+
+## Opens the current perk room's overlay (one use per visit). Returns it, or null when
+## it cannot open (not exploring, not a perk room, or already used here).
+func open_perk() -> PerkScene:
+	var node: MapNodeData = run.get_current_node()
+	if _state != State.EXPLORING or node == null or not node.is_perk() or run.is_perk_used(node.id):
+		return null
+	var scene: PackedScene = _perk_scene_for(node.kind)
+	if scene == null:
+		return null
+	_perk = scene.instantiate() as PerkScene
+	_perk.setup_run(run)
+	_perk.finished.connect(_on_perk_finished, CONNECT_ONE_SHOT)
+	_set_state(State.PERK)
+	_perk_slot.add_child(_perk)
+	return _perk
+
+
+func _perk_scene_for(kind: MapNodeData.Kind) -> PackedScene:
+	match kind:
+		MapNodeData.Kind.CAMPFIRE:
+			return campfire_overlay
+		MapNodeData.Kind.CAULDRON:
+			return cauldron_overlay
+		MapNodeData.Kind.ALTAR:
+			return altar_overlay
+	return null
+
+
+func _on_perk_finished() -> void:
+	if is_instance_valid(_perk):
+		_perk.queue_free()
+	_perk = null
+	if run.is_perk_used(run.current_node_id):
+		_world.mark_centrepiece_spent()
+	_set_state(State.EXPLORING)
+#endregion
+
+
+#region Run end
+func _on_pentagram_entered() -> void:
+	var node: MapNodeData = run.get_current_node()
+	if _state != State.EXPLORING or node == null or not node.is_final:
+		return
+	_end_run(true)
+	_summary_label.text = _summary_text()
+	_set_state(State.SUMMARY)
+
+
+func _summary_text() -> String:
+	var lines: PackedStringArray = ["Run complete!", "", "Brought home:"]
+	if run.gained.is_empty() and run.substance_gained <= 0:
+		lines.append("  nothing this time")
+	for id: StringName in run.gained:
+		lines.append("  %s x%d" % [String(id).capitalize(), run.gained[id]])
+	if run.substance_gained > 0:
+		var substance_name: String = "Substance"
+		if settings != null and settings.substance != null:
+			substance_name = settings.substance.display_name
+		lines.append("  %s x%d" % [substance_name, run.substance_gained])
+	return "\n".join(lines)
+
+
+## Leaves the summary for the bakery.
+func return_to_bakery() -> void:
+	if _state != State.SUMMARY:
+		return
+	_set_state(State.ENDED)
+	SceneRouter.goto(bakery_scene_id)
+
+
+## Ends the run early (lost, no Obi line) and goes home. Only while exploring or
+## looking at the map. The HUD's abandon button needs two presses before calling it.
+func abandon() -> bool:
+	if _state != State.EXPLORING and _state != State.MAP:
+		return false
+	_end_run(false)
+	_set_state(State.ENDED)
+	SceneRouter.goto(bakery_scene_id)
+	return true
+
+
+func _end_run(did_win: bool) -> void:
+	if run.finish(did_win):
+		EventBus.run_ended.emit(did_win)
+#endregion
+
+
+func _set_state(state: State) -> void:
+	_state = state
+	_world.set_exploring(state == State.EXPLORING)
+	_overview.visible = state == State.MAP
+	if state == State.MAP:
+		_overview.show_run(run)
+	_summary_overlay.visible = state == State.SUMMARY
+	# Combat and perk overlays have their own UI; elsewhere the HUD shows the run.
+	_hud.visible = state != State.COMBAT and state != State.PERK and state != State.SUMMARY and state != State.ENDED
+	if state != State.EXPLORING:
+		_deck_overlay.visible = false
+		_hud.disarm_abandon()
+	_hud.show_run(run)
+
+
+func _toggle_deck_overlay(show_it: bool) -> void:
+	if show_it and _state != State.EXPLORING:
+		return
+	if show_it:
+		_deck_picker.set_cards(run.deck)
+	_deck_overlay.visible = show_it
+	_world.set_exploring(_state == State.EXPLORING and not show_it)

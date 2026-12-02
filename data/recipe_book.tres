@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="RecipeBook" load_steps=14 format=3]
+[gd_resource type="Resource" script_class="RecipeBook" load_steps=16 format=3]
 
 [ext_resource type="Script" path="res://core/data_types/recipe_book.gd" id="1"]
 [ext_resource type="Script" path="res://core/data_types/recipe_data.gd" id="2"]
@@ -7,6 +7,7 @@
 [ext_resource type="Resource" path="res://data/recipes/frog_eye_tart.tres" id="r1"]
 [ext_resource type="Resource" path="res://data/recipes/bat_wing_biscuits.tres" id="r2"]
 [ext_resource type="Resource" path="res://data/recipes/dream_cake.tres" id="r3"]
+[ext_resource type="Resource" path="res://data/recipes/substance_souffle.tres" id="r4"]
 [ext_resource type="Resource" path="res://data/ingredients/flour.tres" id="i0"]
 [ext_resource type="Resource" path="res://data/ingredients/sugar.tres" id="i1"]
 [ext_resource type="Resource" path="res://data/ingredients/butter.tres" id="i2"]
@@ -15,7 +16,9 @@
 [ext_resource type="Resource" path="res://data/ingredients/glowing_mushroom.tres" id="i5"]
 [ext_resource type="Resource" path="res://data/ingredients/spirit_essence.tres" id="i6"]
 
+[ext_resource type="Resource" path="res://data/ingredients/substance.tres" id="i7"]
+
 [resource]
 script = ExtResource("1")
-recipes = Array[ExtResource("2")]([ExtResource("r0"), ExtResource("r1"), ExtResource("r2"), ExtResource("r3")])
-ingredients = Array[ExtResource("3")]([ExtResource("i0"), ExtResource("i1"), ExtResource("i2"), ExtResource("i3"), ExtResource("i4"), ExtResource("i5"), ExtResource("i6")])
+recipes = Array[ExtResource("2")]([ExtResource("r0"), ExtResource("r1"), ExtResource("r2"), ExtResource("r3"), ExtResource("r4")])
+ingredients = Array[ExtResource("3")]([ExtResource("i0"), ExtResource("i1"), ExtResource("i2"), ExtResource("i3"), ExtResource("i4"), ExtResource("i5"), ExtResource("i6"), ExtResource("i7")])

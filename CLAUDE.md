@@ -30,17 +30,20 @@ docs/              adr/, prd/
 | `features/intro` | `intro` | `intro` timeline with a Skip button, sets flag `intro_seen`, then the bakery |
 | `features/bakery` | `bakery` | Kitchen with table (night shift planning panel: `ShiftPlanner` in `logic/`, slots, reserved ingredients, confirm popup, Obi's tour flag `night_shift_tour_seen`), pantry (inventory), compost bin and the door to the dungeon; first-visit nudge (flag `bakery_nudge_seen`) |
 | `features/pastry_time` | `pastry_time`, `shift_results` | Night shift rhythm game: node-free rules in `logic/` (beat clock, judge, calibration, meter, main-theme gate, grading, yield, `NightShift.apply`), the Pastry Time scene (title, warm-up, scored song, pause) and the results screen |
-| `features/dungeon` | `dungeon_map`, `campfire`, `cauldron`, `altar` | Node map walk (`RunState` rides in router payloads), rewards, perks, run end and summary; map is the `DungeonLayout` scene `data/dungeon/abyss_map.tscn` (drag `MapMarker` stops in the 2D editor, link them via `next`) |
-| `features/combat` | `combat`, `combat_test` | Node-free engine in `logic/`, scene in `scenes/`, debug picker in `debug/`; see `features/combat/README.md` |
+| `features/dungeon` | `dungeon` | `DungeonRun` host (`run/`) owns `RunState` for the whole run and swaps 3D rooms inside itself; `world/` (`RoomWorld`, witch, Obi, camera, enemies, gathering spots, doors, pentagram, centrepieces, billboard placeholders), `logic/` (`RoomRules`, `GatherSpotState`, `RewardGenerator`, `RunState`), `perks/` (campfire, cauldron, altar overlays), `ui/` (HUD, read-only overview map, reward picker); rooms are layout scenes in `data/dungeon/rooms/` picked by `room_catalog.tres`; the map is the `DungeonLayout` scene `data/dungeon/abyss_map.tscn`; see `features/dungeon/README.md` |
+| `features/combat` | `combat`, `combat_test` | Node-free engine in `logic/`, scene in `scenes/` (standalone, or an overlay on the dungeon world when the payload has a `CombatStage`), debug picker in `debug/`; see `features/combat/README.md` |
 | `features/dialogue` | (none) | `DialogueManager` over Dialogic: timelines, characters, portraits, style |
 
-Game loop: main menu > intro > bakery > door > dungeon map > (combat / cauldron / campfire / altar nodes) > final combat >
-summary > bakery (drops in `GameState`, deck unchanged) > table opens night shift planning (batches fill the night's
+Game loop: main menu > intro > bakery > door > dungeon (real-time 3D rooms: gather ingredients at bushes, trees and barrels;
+touch an enemy to fight it as an overlay; a guarded door opens when its guard falls and leads to the next room; campfire /
+cauldron / altar rooms hold a perk centrepiece; `M` shows a read-only overview map; keyboard only) > final room (boss, then
+the pentagram ends the run) > summary > bakery (ingredients and substance go to `GameState` as they are gathered or won, deck
+unchanged; substance never spoils; PRD `explorable-abyss`) > table opens night shift planning (batches fill the night's
 slots and reserve ingredients) > Pastry Time rhythm game (warm-up calibration, then the song; the main theme plays only
 while notes are hit) > results (grade Miss / Good / Perfect adds bonus pastries; the plan's ingredients are consumed
 there, every leftover spoils to the compost bin and the table locks) > bakery. One shift per dungeon run: any finished
 run (won or lost) unlocks the table again (Night Shift SDD `SDDs/3_rhythm_game/`, PRD `night-shift`). A lost fight plays `obi_defeat` and goes
-home; drops of fights already won are kept, the lost fight drops nothing. A combat card extends the sequence when it links to the
+home; everything gathered or won so far is kept, the lost fight gives nothing. Rarity tiers are common / uncommon / rare. A combat card extends the sequence when it links to the
 previous player card (cost 1 up, same cost, or same colour of card kind, mixed freely; descending is switched off; PRD `sequence-combinations`).
 The sequence holds only the player's cards of the current turn: it clears at end of turn, enemy actions resolve once on
 their turn outside it, and the turn ends by itself when no hand card is payable even by sacrificing the others

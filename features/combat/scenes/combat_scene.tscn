@@ -1,4 +1,4 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://features/combat/scenes/combat_scene.gd" id="1"]
 [ext_resource type="PackedScene" path="res://features/combat/scenes/combatant_view.tscn" id="2"]
@@ -9,6 +9,16 @@
 [ext_resource type="Resource" path="res://data/encounters/abyss_trio.tres" id="7"]
 [ext_resource type="Script" path="res://features/combat/scenes/juice/combat_sfx.gd" id="8"]
 [ext_resource type="Resource" path="res://data/combat/combat_sfx.tres" id="9"]
+
+[sub_resource type="Gradient" id="Gradient_hand_shade"]
+offsets = PackedFloat32Array(0, 1)
+colors = PackedColorArray(0, 0, 0, 0, 0.03, 0.02, 0.06, 0.72)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_hand_shade"]
+gradient = SubResource("Gradient_hand_shade")
+width = 16
+height = 64
+fill_to = Vector2(0, 1)
 
 [node name="CombatScene" type="Control"]
 layout_mode = 3
@@ -38,6 +48,21 @@ offset_right = 1904.0
 offset_bottom = 600.0
 mouse_filter = 2
 color = Color(0.17, 0.14, 0.22, 1)
+
+[node name="HandShade" type="TextureRect" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -340.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+texture = SubResource("GradientTexture2D_hand_shade")
+expand_mode = 1
 
 [node name="SequenceColumn" parent="." instance=ExtResource("3")]
 unique_name_in_owner = true
@@ -77,6 +102,17 @@ offset_right = 1904.0
 offset_bottom = 560.0
 mouse_filter = 2
 theme_override_constants/separation = 24
+
+[node name="BadgeLayer" type="Control" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
 
 [node name="TurnLabel" type="Label" parent="."]
 unique_name_in_owner = true

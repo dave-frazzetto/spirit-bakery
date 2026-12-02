@@ -10,3 +10,6 @@ enum Category { COMMON, SPOOKY, RARE }
 @export var category: Category = Category.COMMON
 @export var icon: Texture2D
 @export var placeholder_color: Color = Color(0.9, 0.85, 0.7)
+## False for ingredients that survive the night shift (they stay in the pantry
+## instead of spoiling into the compost bin), like substance.
+@export var spoils: bool = true

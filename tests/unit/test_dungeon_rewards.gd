@@ -58,17 +58,17 @@ func test_every_card_of_the_pool_can_appear() -> void:
 	assert_eq(seen.size(), pool.cards.size())
 
 
-func test_commons_are_offered_more_often_than_mediums() -> void:
+func test_commons_are_offered_more_often_than_uncommons() -> void:
 	var pool: RewardPool = DungeonTestSupport.make_pool(3, 3, 0)
 	var commons: int = 0
-	var mediums: int = 0
+	var uncommons: int = 0
 	for s: int in 1000:
 		for card: CardData in _offer(pool, s):
 			if card.rarity == CardData.Rarity.COMMON:
 				commons += 1
 			else:
-				mediums += 1
-	assert_gt(commons, mediums)
+				uncommons += 1
+	assert_gt(commons, uncommons)
 
 
 func test_same_seed_gives_the_same_offer() -> void:

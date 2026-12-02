@@ -1,0 +1,184 @@
+[gd_scene load_steps=14 format=3]
+
+[ext_resource type="Script" path="res://features/dungeon/run/dungeon_run.gd" id="1"]
+[ext_resource type="PackedScene" path="res://data/dungeon/abyss_map.tscn" id="2"]
+[ext_resource type="Resource" path="res://data/dungeon/room_catalog.tres" id="3"]
+[ext_resource type="Resource" path="res://data/dungeon/dungeon_settings.tres" id="4"]
+[ext_resource type="PackedScene" path="res://features/dungeon/perks/campfire.tscn" id="5"]
+[ext_resource type="PackedScene" path="res://features/dungeon/perks/cauldron.tscn" id="6"]
+[ext_resource type="PackedScene" path="res://features/dungeon/perks/altar.tscn" id="7"]
+[ext_resource type="PackedScene" path="res://features/dungeon/world/room_world.tscn" id="8"]
+[ext_resource type="PackedScene" path="res://features/dungeon/run/dungeon_hud.tscn" id="9"]
+[ext_resource type="PackedScene" path="res://features/dungeon/ui/dungeon_overview.tscn" id="10"]
+[ext_resource type="PackedScene" path="res://features/dungeon/ui/reward_picker.tscn" id="11"]
+[ext_resource type="PackedScene" path="res://core/ui/deck_picker.tscn" id="12"]
+
+[sub_resource type="LabelSettings" id="BannerFont"]
+font_size = 150
+font_color = Color(1, 0.85, 0.3, 1)
+outline_size = 28
+outline_color = Color(0.25, 0.05, 0.1, 1)
+shadow_size = 12
+shadow_color = Color(0, 0, 0, 0.5)
+
+[node name="DungeonRun" type="Node"]
+script = ExtResource("1")
+layout = ExtResource("2")
+room_catalog = ExtResource("3")
+settings = ExtResource("4")
+campfire_overlay = ExtResource("5")
+cauldron_overlay = ExtResource("6")
+altar_overlay = ExtResource("7")
+
+[node name="World" parent="." instance=ExtResource("8")]
+unique_name_in_owner = true
+
+[node name="UI" type="CanvasLayer" parent="."]
+
+[node name="Hud" parent="UI" instance=ExtResource("9")]
+unique_name_in_owner = true
+
+[node name="FightBanner" type="Label" parent="UI"]
+unique_name_in_owner = true
+visible = false
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 250.0
+offset_bottom = 450.0
+grow_horizontal = 2
+mouse_filter = 2
+text = "Fight!"
+label_settings = SubResource("BannerFont")
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="CombatSlot" type="Control" parent="UI"]
+unique_name_in_owner = true
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="PerkSlot" type="Control" parent="UI"]
+unique_name_in_owner = true
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Overview" parent="UI" instance=ExtResource("10")]
+unique_name_in_owner = true
+visible = false
+
+[node name="RewardPicker" parent="UI" instance=ExtResource("11")]
+unique_name_in_owner = true
+
+[node name="DeckOverlay" type="Control" parent="UI"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Dim" type="ColorRect" parent="UI/DeckOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.75)
+
+[node name="Center" type="CenterContainer" parent="UI/DeckOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBox" type="VBoxContainer" parent="UI/DeckOverlay/Center"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="DeckPicker" parent="UI/DeckOverlay/Center/VBox" instance=ExtResource("12")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(1240, 720)
+layout_mode = 2
+title = "Your deck for this run"
+
+[node name="DeckCloseButton" type="Button" parent="UI/DeckOverlay/Center/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(280, 64)
+layout_mode = 2
+size_flags_horizontal = 4
+focus_mode = 0
+theme_override_font_sizes/font_size = 28
+text = "Close"
+
+[node name="SummaryOverlay" type="Control" parent="UI"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Dim" type="ColorRect" parent="UI/SummaryOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.6)
+
+[node name="Center" type="CenterContainer" parent="UI/SummaryOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Panel" type="PanelContainer" parent="UI/SummaryOverlay/Center"]
+layout_mode = 2
+
+[node name="Margin" type="MarginContainer" parent="UI/SummaryOverlay/Center/Panel"]
+layout_mode = 2
+theme_override_constants/margin_left = 48
+theme_override_constants/margin_top = 36
+theme_override_constants/margin_right = 48
+theme_override_constants/margin_bottom = 36
+
+[node name="VBox" type="VBoxContainer" parent="UI/SummaryOverlay/Center/Panel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 24
+
+[node name="SummaryLabel" type="Label" parent="UI/SummaryOverlay/Center/Panel/Margin/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(620, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 34
+text = "Run complete!"
+horizontal_alignment = 1
+
+[node name="ReturnButton" type="Button" parent="UI/SummaryOverlay/Center/Panel/Margin/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(380, 72)
+layout_mode = 2
+size_flags_horizontal = 4
+focus_mode = 0
+theme_override_font_sizes/font_size = 32
+text = "Back to the bakery"

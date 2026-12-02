@@ -58,7 +58,7 @@ func open_compost() -> void:
 
 ## Starts a new dungeon run (the dungeon scene begins a run on an empty payload).
 func enter_dungeon() -> void:
-	SceneRouter.goto(&"dungeon_map", {})
+	SceneRouter.goto(&"dungeon", {})
 
 
 func _on_planning_appeared() -> void:

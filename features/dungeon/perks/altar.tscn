@@ -21,7 +21,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-color = Color(0.10, 0.03, 0.04, 1)
+color = Color(0.10, 0.03, 0.04, 0.6)
 
 [node name="Floor" type="ColorRect" parent="."]
 layout_mode = 0
@@ -30,7 +30,7 @@ offset_top = 820.0
 offset_right = 1920.0
 offset_bottom = 1080.0
 mouse_filter = 2
-color = Color(0.07, 0.02, 0.03, 1)
+color = Color(0.07, 0.02, 0.03, 0.7)
 
 [node name="AltarStone" type="Control" parent="."]
 layout_mode = 0

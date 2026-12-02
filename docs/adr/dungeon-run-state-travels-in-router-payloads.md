@@ -6,8 +6,9 @@ tags: []
 generated:
   by: arkouda/0.8.0
   at: 2026-11-30T13:26:57Z
-status: stable
-lifecycle: accepted
+status: deprecated
+lifecycle: superseded
+superseded_by: dungeonrun-host-owns-the-run-state-for-the-whole-run
 deciders: []
 ---
 
@@ -15,7 +16,7 @@ deciders: []
 
 ## Status
 
-Accepted
+Superseded by `dungeonrun-host-owns-the-run-state-for-the-whole-run` (the host scene owns the run; `RunState`, `RewardPool` and the node-free `RewardGenerator` stay).
 
 ## Context
 

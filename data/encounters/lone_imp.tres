@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="EncounterData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/enemy_data.gd" id="1_nhpln"]
+[ext_resource type="Resource" path="res://data/enemies/thorn_imp.tres" id="2_u7xkc"]
+[ext_resource type="Script" path="res://core/data_types/encounter_data.gd" id="3_2kyfp"]
+[ext_resource type="Script" path="res://core/data_types/card_effect.gd" id="4_c17kh"]
+
+[resource]
+script = ExtResource("3_2kyfp")
+display_name = "Lone Imp"
+enemies = Array[ExtResource("1_nhpln")]([ExtResource("2_u7xkc")])

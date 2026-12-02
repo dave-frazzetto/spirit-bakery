@@ -33,7 +33,7 @@ func test_first_visit_plays_nudge_once() -> void:
 
 
 func test_ingredients_brought_back_from_a_run_show_up() -> void:
-	await route(&"dungeon_map")
+	await route(&"main_menu")
 	GameState.add_ingredients({&"flour": 2, &"sugar": 1})
 	SceneRouter.goto(&"bakery")
 	var bakery: Node = await wait_for_scene(&"bakery")
@@ -44,5 +44,5 @@ func test_ingredients_brought_back_from_a_run_show_up() -> void:
 func test_door_starts_a_run_via_the_router() -> void:
 	var bakery: Node = await route(&"bakery")
 	press(bakery, "DoorButton")
-	assert_not_null(await wait_for_scene(&"dungeon_map"))
+	assert_not_null(await wait_for_scene(&"dungeon"))
 	assert_eq(SceneRouter.current_payload, {}, "empty payload starts a new run")

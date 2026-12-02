@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="DungeonRoomCatalog" format=3]
+
+[ext_resource type="PackedScene" path="res://data/dungeon/rooms/altar_room.tscn" id="1_fpe0t"]
+[ext_resource type="PackedScene" path="res://data/dungeon/rooms/campfire_room.tscn" id="2_oiq7d"]
+[ext_resource type="PackedScene" path="res://data/dungeon/rooms/cauldron_room.tscn" id="3_bahki"]
+[ext_resource type="PackedScene" path="res://data/dungeon/rooms/combat_room.tscn" id="4_5hgln"]
+[ext_resource type="PackedScene" path="res://data/dungeon/rooms/final_room.tscn" id="5_67vth"]
+[ext_resource type="Script" path="res://features/dungeon/data_types/dungeon_room_catalog.gd" id="6_60ye4"]
+
+[resource]
+script = ExtResource("6_60ye4")
+combat_room = ExtResource("4_5hgln")
+final_room = ExtResource("5_67vth")
+campfire_room = ExtResource("2_oiq7d")
+cauldron_room = ExtResource("3_bahki")
+altar_room = ExtResource("1_fpe0t")
