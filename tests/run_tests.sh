@@ -20,7 +20,7 @@ if [[ $FULL == 0 && " $* " != *" -gselect="* && " $* " != *" -gdir="* && " $* " 
   ARGS+=("-gdir=res://tests/unit")  # overrides the folders in .gutconfig.json
 fi
 
-LOG="$(mktemp -t gut_log)"
+LOG="$(mktemp "${TMPDIR:-/tmp}/gut_log.XXXXXX")"  # portable: macOS and GNU mktemp
 "$GODOT" --headless --path . -s addons/gut/gut_cmdln.gd -gconfig=res://.gutconfig.json "${ARGS[@]+"${ARGS[@]}"}" "$@" 2>&1 | tee "$LOG"
 STATUS=${PIPESTATUS[0]}
 # A run that ends without GUT's summary is not a pass.
