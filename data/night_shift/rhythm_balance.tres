@@ -1,31 +1,14 @@
-[gd_resource type="Resource" script_class="RhythmBalance" load_steps=4 format=3]
+[gd_resource type="Resource" script_class="RhythmBalance" format=3 uid="uid://clwakovu7ljb1"]
 
-[ext_resource type="Script" path="res://core/data_types/rhythm_balance.gd" id="1"]
+[ext_resource type="Script" uid="uid://b23mi8nw2traw" path="res://core/data_types/rhythm_balance.gd" id="1"]
 [ext_resource type="AudioStream" uid="uid://bqijuw6c866dw" path="res://assets/audio/music/jingle_good.wav" id="2"]
 [ext_resource type="AudioStream" uid="uid://cwrmpft1j8aem" path="res://assets/audio/music/jingle_perfect.wav" id="3"]
 
 [resource]
 script = ExtResource("1")
-good_threshold = 0.5
-perfect_threshold = 0.7
-good_bonus = 0.15
-perfect_bonus = 0.3
-hit_window_ms = 140.0
+good_bonus = 0.25
+perfect_bonus = 0.5
 meter_fill_per_hit = 0.06
 meter_drop_per_miss = 0.03
-fire_threshold = 0.85
-min_calibration_presses = 4
-lead_time_beats = 2.0
-meter_hold_sec = 1.5
-countdown_beats = 4
-reveal_line_sec = 0.6
-reveal_pop_scale = 1.3
-bonus_color = Color(1, 0.82, 0.25, 1)
-confetti_good = 80
-confetti_perfect = 200
-fireworks_good = 3
-fireworks_perfect = 8
 jingle_good = ExtResource("2")
 jingle_perfect = ExtResource("3")
-jingle_good_bpm = 130.0
-jingle_perfect_bpm = 175.0
