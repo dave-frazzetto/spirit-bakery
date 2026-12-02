@@ -8,17 +8,15 @@
 [sub_resource type="Resource" id="Resource_5ia4w"]
 script = ExtResource("2_rt4yf")
 status = ExtResource("3_m0g8m")
-target = 5
 
 [resource]
 script = ExtResource("4_ctd8c")
 display_name = "Mass Somnambulism"
 description = "The nest rises as one and walks the wrong way."
-rules_text = "Charm 1 on every enemy"
 placeholder_color = Color(0.9411765, 0.54901963, 0.84705883, 1)
 kind = 2
 school = 2
+sweep = true
 rarity = 2
-cost = 3
-target_rule = 5
+cost = 4
 effects = Array[ExtResource("1_kcutq")]([SubResource("Resource_5ia4w")])

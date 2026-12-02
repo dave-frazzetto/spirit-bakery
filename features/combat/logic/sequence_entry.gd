@@ -50,7 +50,7 @@ func effects() -> Array[CardEffect]:
 
 
 func default_rule() -> Targeting.Rule:
-	return action.target_rule if is_enemy() else card.target_rule
+	return action.target_rule if is_enemy() else card.effective_target_rule()
 
 
 func rules_text() -> String:

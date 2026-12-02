@@ -8,7 +8,6 @@
 script = ExtResource("2_ngbvm")
 bonus_per = 3
 bonus_amount = 4
-target = 5
 
 [resource]
 script = ExtResource("3_io5dd")
@@ -16,7 +15,7 @@ display_name = "Marionette Dance"
 description = "The whole brood dances, and every step tears."
 placeholder_color = Color(0.9411765, 0.54901963, 0.84705883, 1)
 school = 2
+sweep = true
 rarity = 1
 cost = 2
-target_rule = 5
 effects = Array[ExtResource("1_a3j8g")]([SubResource("Resource_556yt")])

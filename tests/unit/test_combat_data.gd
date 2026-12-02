@@ -52,6 +52,16 @@ func test_every_card_is_well_formed() -> void:
 		assert_ne(card.get_rules_text().strip_edges(), "", "%s has rules text" % label)
 
 
+## Owner rule (PRD dream-deck): a card hits the front enemy, or every enemy with Sweep. No card (nor any of its
+## effects) aims at another enemy position; self-targeting (block, draw, self-damage) is fine.
+func test_cards_target_only_the_front_enemy_or_sweep() -> void:
+	var allowed: Array[Targeting.Rule] = [Targeting.Rule.INHERIT, Targeting.Rule.SELF, Targeting.Rule.OPPONENT_FRONT]
+	for card: CardData in _cards():
+		assert_true(card.target_rule in allowed, "%s: card target must be the front enemy or self (use Sweep for all)" % card.display_name)
+		for effect: CardEffect in card.effects:
+			assert_true(effect.target in allowed, "%s: effect target must be inherit, self or front (use Sweep)" % card.display_name)
+
+
 func test_starter_deck_is_playable_content() -> void:
 	var config: NewGameConfig = load(GameState.NEW_GAME_CONFIG_PATH) as NewGameConfig
 	assert_not_null(config)

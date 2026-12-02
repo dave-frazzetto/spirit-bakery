@@ -4,43 +4,92 @@ extends RefCounted
 
 
 ## Plays [param fights] fights (seeds base_seed+1..base_seed+fights) of the starter-style [param deck] at full
-## health. Returns {fights, win_rate, avg_turns, avg_turns_won, avg_health_won, median_turns, p25_turns,
-## p75_turns, turn_histogram} (turn statistics are over WON fights).
+## health. Returns {fights, wins, win_rate, avg_turns, avg_turns_won, avg_health_won, avg_hp_lost_won, median_turns,
+## p25_turns, p75_turns, turn_histogram, max_turn_damage, avg_max_turn_damage, stuck} (turn and health statistics
+## are over WON fights; max_turn_damage is the most damage dealt to enemies in one player turn over all fights).
 static func run(deck: Array[CardData], encounter: EncounterData, policy: CombatBot.Policy, fights: int, settings: CombatSettings = null, base_seed: int = 0, health: int = 40) -> Dictionary:
 	var wins: int = 0
 	var turns_total: int = 0
 	var won_turns: Array[int] = []
 	var health_won: int = 0
 	var histogram: Dictionary[int, int] = {}
+	var max_damage: int = 0
+	var turn_damage_total: int = 0
+	var stuck: int = 0
 	for i: int in fights:
 		var rng_seed: int = base_seed + i + 1
-		var req := CombatRequest.new()
-		req.encounter = encounter
-		req.deck = deck
-		req.rng_seed = rng_seed
-		req.health = health
-		req.max_health = health
-		var engine: CombatEngine = CombatEngine.from_request(req, settings)
-		var bot := CombatBot.new(policy, rng_seed * 7919)
-		bot.play_fight(engine)
-		turns_total += engine.turn
-		if engine.outcome == CombatEngine.Outcome.WON:
+		var f: Dictionary = play_one(deck, encounter, policy, rng_seed, rng_seed * 7919, health, health, settings)
+		turns_total += int(f["turns"])
+		max_damage = maxi(max_damage, int(f["max_turn_damage"]))
+		turn_damage_total += int(f["max_turn_damage"])
+		if f["stuck"]:
+			stuck += 1
+		if f["won"]:
 			wins += 1
-			won_turns.append(engine.turn)
-			health_won += engine.witch.health
-			histogram[engine.turn] = histogram.get(engine.turn, 0) + 1
+			won_turns.append(int(f["turns"]))
+			health_won += int(f["health_end"])
+			histogram[int(f["turns"])] = histogram.get(int(f["turns"]), 0) + 1
 	won_turns.sort()
 	return {
 		"fights": fights,
+		"wins": wins,
 		"win_rate": float(wins) / fights,
 		"avg_turns": float(turns_total) / fights,
 		"avg_turns_won": _mean(won_turns),
 		"avg_health_won": float(health_won) / maxi(1, wins),
+		"avg_hp_lost_won": float(health * wins - health_won) / maxi(1, wins),
 		"median_turns": percentile(won_turns, 0.5),
 		"p25_turns": percentile(won_turns, 0.25),
 		"p75_turns": percentile(won_turns, 0.75),
 		"turn_histogram": histogram,
+		"max_turn_damage": max_damage,
+		"avg_max_turn_damage": float(turn_damage_total) / fights,
+		"stuck": stuck,
 	}
+
+
+## One seeded fight played by a bot. Returns {won, turns, health_start, health_end, hp_lost, max_turn_damage,
+## stuck (the fight was still going when the bot's turn guard stopped it)}.
+static func play_one(deck: Array[CardData], encounter: EncounterData, policy: CombatBot.Policy, rng_seed: int, bot_seed: int, health: int, max_health: int, settings: CombatSettings = null) -> Dictionary:
+	var req := CombatRequest.new()
+	req.encounter = encounter
+	req.deck = deck
+	req.rng_seed = rng_seed
+	req.health = health
+	req.max_health = max_health
+	var engine: CombatEngine = CombatEngine.from_request(req, settings)
+	var bot := CombatBot.new(policy, bot_seed)
+	bot.play_fight(engine)
+	var won: bool = engine.outcome == CombatEngine.Outcome.WON and engine.witch.health > 0
+	return {
+		"won": won,
+		"turns": engine.turn,
+		"health_start": health,
+		"health_end": engine.witch.health if won else 0,
+		"hp_lost": health - engine.witch.health if won else health,
+		"max_turn_damage": max_turn_damage(engine),
+		"stuck": not engine.is_over(),
+	}
+
+
+## Most damage (health plus block removed) dealt to enemies during one player turn, from the event log.
+## Damage enemies take on their own turn (a charmed enemy's attacks) is not counted.
+static func max_turn_damage(engine: CombatEngine) -> int:
+	var best: int = 0
+	var current: int = 0
+	var player_turn: bool = false
+	for event: CombatEvent in engine.event_log:
+		match event.type:
+			CombatEvent.Type.PLAYER_TURN_STARTED:
+				player_turn = true
+				current = 0
+			CombatEvent.Type.ENEMY_TURN_STARTED:
+				player_turn = false
+			CombatEvent.Type.DAMAGE:
+				if player_turn and event.target != null and not event.target.is_witch:
+					current += event.amount + event.blocked
+					best = maxi(best, current)
+	return best
 
 
 static func _mean(values: Array[int]) -> float:
@@ -65,6 +114,89 @@ static func load_starter_deck() -> Array[CardData]:
 	return config.get_starting_cards()
 
 
+## data/cards/<id>.tres (null with an error when missing).
+static func load_card(id: String) -> CardData:
+	var path: String = "res://data/cards/%s.tres" % id
+	if not ResourceLoader.exists(path):
+		push_error("CombatSim: no card %s" % path)
+		return null
+	return load(path) as CardData
+
+
+## data/encounters/<id>.tres (null with an error when missing).
+static func load_encounter(id: String) -> EncounterData:
+	var path: String = "res://data/encounters/%s.tres" % id
+	if not ResourceLoader.exists(path):
+		push_error("CombatSim: no encounter %s" % path)
+		return null
+	return load(path) as EncounterData
+
+
+## School by name: lullaby, sleepwalk, lucid (NONE when unknown).
+static func school_of(school_name: String) -> CardData.School:
+	match school_name.to_lower():
+		"lullaby":
+			return CardData.School.LULLABY
+		"sleepwalk":
+			return CardData.School.SLEEPWALK
+		"lucid":
+			return CardData.School.LUCID
+	return CardData.School.NONE
+
+
+## Reward-pool cards of [param school], best [constant CombatRunSim.REWARD_RANK] first.
+static func school_cards(school: CardData.School) -> Array[CardData]:
+	var pool: RewardPool = load("res://data/dungeon/reward_pool.tres") as RewardPool
+	var cards: Array[CardData] = []
+	for card: CardData in pool.cards:
+		if card != null and card.school == school and not cards.has(card):
+			cards.append(card)
+	cards.sort_custom(func(a: CardData, b: CardData) -> bool:
+		return CombatRunSim.REWARD_RANK.get(a.display_name, 0) > CombatRunSim.REWARD_RANK.get(b.display_name, 0))
+	return cards
+
+
+## Deck from a spec: "starter", "starter+card_id+card_id..." (data/cards ids) or "school:<lullaby|sleepwalk|lucid>:<n>"
+## (starter + the n best-ranked cards of that school; n above the school's size wraps around into duplicates).
+static func parse_deck(spec: String) -> Array[CardData]:
+	var deck: Array[CardData] = load_starter_deck()
+	if spec.begins_with("school:"):
+		var parts: PackedStringArray = spec.split(":")
+		var cards: Array[CardData] = school_cards(school_of(parts[1]))
+		var n: int = int(parts[2]) if parts.size() > 2 else 3
+		for i: int in n:
+			if not cards.is_empty():
+				deck.append(cards[i % cards.size()])
+		return deck
+	var ids: PackedStringArray = spec.split("+")
+	for i: int in range(1, ids.size()):
+		var card: CardData = load_card(ids[i])
+		if card != null:
+			deck.append(card)
+	return deck
+
+
+## "4x Pinch, 3x Flour Shield, ..." in first-seen order.
+static func deck_summary(deck: Array[CardData]) -> String:
+	var counts: Dictionary[String, int] = {}
+	var order: PackedStringArray = []
+	for card: CardData in deck:
+		if not counts.has(card.display_name):
+			order.append(card.display_name)
+		counts[card.display_name] = counts.get(card.display_name, 0) + 1
+	var parts: PackedStringArray = []
+	for card_name: String in order:
+		parts.append("%dx %s" % [counts[card_name], card_name])
+	return ", ".join(parts)
+
+
 static func format(label: String, r: Dictionary) -> String:
 	return "%s: fights=%d win_rate=%.1f%% turns_won median=%.1f p25=%.1f p75=%.1f avg=%.2f avg_health_when_won=%.1f hist=%s" % [
 		label, r["fights"], float(r["win_rate"]) * 100.0, r["median_turns"], r["p25_turns"], r["p75_turns"], r["avg_turns_won"], r["avg_health_won"], str(r["turn_histogram"])]
+
+
+## Longer report for the "fight" mode: win rate, HP lost when won, turns, max single-turn damage.
+static func format_fight(label: String, r: Dictionary) -> String:
+	return "%s\n  win_rate=%.1f%% (%d/%d)  avg_hp_lost_when_won=%.1f  avg_turns=%.2f (won: avg %.2f, median %.0f, p25 %.0f, p75 %.0f)\n  turn_hist(won)=%s  max_turn_damage=%d (avg of per-fight max %.1f)  stuck=%d" % [
+		label, float(r["win_rate"]) * 100.0, r["wins"], r["fights"], r["avg_hp_lost_won"], r["avg_turns"], r["avg_turns_won"],
+		r["median_turns"], r["p25_turns"], r["p75_turns"], str(r["turn_histogram"]), r["max_turn_damage"], r["avg_max_turn_damage"], r["stuck"]]

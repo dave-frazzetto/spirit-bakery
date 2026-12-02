@@ -196,6 +196,19 @@ func test_immunity_blocks_sleep() -> void:
 	assert_true(e.enemies[0].is_asleep())
 
 
+## Rule: a Sweep card's effects hit every living enemy; without Sweep the same card hits only the front enemy.
+func test_sweep_hits_every_enemy() -> void:
+	var plain: CardData = K.card(0, [K.dmg(3)])
+	var swept: CardData = K.card(0, [K.dmg(3)])
+	swept.sweep = true
+	var e: CombatEngine = _engine([_idle(20, "A"), _idle(20, "B"), _idle(20, "C")], [plain, swept])
+	e.play_card(0)
+	assert_eq(_healths(e), [17, 20, 20] as Array[int], "a plain card hits the front enemy")
+	e.play_card(0)
+	assert_eq(_healths(e), [11, 17, 17] as Array[int], "the replayed plain card hits the front again, the Sweep card hits everyone")
+	assert_true(swept.get_rules_text().begins_with("Sweep"), "the keyword shows on the card")
+
+
 ## Rule: on its turn a charmed enemy's attack hits the other enemies (itself when it is alone), never the witch; its
 ## intent shows no damage; the witch's cards still target it as an enemy; Charm 1 lasts one enemy turn.
 func test_a_charmed_enemy_attacks_its_allies_or_itself() -> void:

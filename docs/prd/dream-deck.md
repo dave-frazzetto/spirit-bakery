@@ -45,6 +45,10 @@ target is medium difficulty, between Vampire Crawlers (too easy) and Monster Tra
    new card once. Position in the chain decides how often a card fires.
 4. A played card stays in the sequence until the sequence breaks or clears at the end of the turn; only then does
    it go to the discard pile. Sacrificed cards go straight to the discard pile.
+5. Targeting on cards is simple (owner decision): a card hits the front enemy, or every enemy when it has **Sweep**
+   (`CardData.sweep`). No card aims at the back or second enemy. Powerful control (Sleep, Charm) gets Sweep only
+   on very expensive cards (cost 4: a sacrifice or a Wildcard reset is needed to reach it). The engine keeps its
+   other target rules for enemy actions.
 
 ### Keywords
 
@@ -81,19 +85,19 @@ Starter (no school): 4 Pinch, 3 Flour Shield, 2 Rummage, 1 **Yawn** (2, utility:
 | Lullaby | common | Lull (0, utility): Sleep |
 | Lullaby | common | Pillow Jab (1, attack): 4 damage, Awakening +3 |
 | Lullaby | common | Hush Ward (1, defense): 4 block, +3 per sleeping enemy |
-| Lullaby | uncommon | Counting Sheep (0, utility): Sleep the back enemy; Once: draw 1 |
+| Lullaby | uncommon | Counting Sheep (0, utility): Once: draw 1; Afterimage: Sleep 1 |
 | Lullaby | uncommon | Rude Awakening (2, attack): 6 damage, Awakening +6 |
 | Lullaby | uncommon | Dreamless (1, utility): Once: Sleep for 2 |
-| Lullaby | rare | Nightcap (3, attack): 5 damage to all enemies, Awakening +4 |
-| Lullaby | rare | Deep Slumber (3, utility): Sleep all enemies |
+| Lullaby | rare | Nightcap (3, attack): Sweep, 5 damage, Awakening +4 |
+| Lullaby | rare | Deep Slumber (4, utility): Sweep, Sleep 1 |
 | Sleepwalk | common | Beckon (2, utility): Charm |
 | Sleepwalk | common | Puppet Strings (0, attack): 2 damage, +3 per charmed enemy |
 | Sleepwalk | common | Sleepwalker's Guard (1, defense): 5 block, +3 per charmed enemy |
 | Sleepwalk | common | Sweet Nothings (0, defense): 2 block; Once: draw 1 |
-| Sleepwalk | uncommon | Lead Astray (1, utility): Charm the back enemy |
+| Sleepwalk | uncommon | Lead Astray (2, utility): Once: Charm 2 |
 | Sleepwalk | uncommon | Turned Against (1, attack): deal the target's intended attack damage to it |
-| Sleepwalk | uncommon | Marionette Dance (2, attack): 2 damage to all enemies, +4 per charmed enemy |
-| Sleepwalk | rare | Mass Somnambulism (3, utility): Charm all enemies |
+| Sleepwalk | uncommon | Marionette Dance (2, attack): Sweep, 2 damage +4 per charmed enemy |
+| Sleepwalk | rare | Mass Somnambulism (4, utility): Sweep, Charm 1 |
 | Lucid | common | Drowsy (0, defense, W): 3 block |
 | Lucid | common | Lucid Strike (1, attack): 2 damage, +2 per card in the sequence |
 | Lucid | common | Daydream (1, attack, W): 3 damage; Once: gain 1 mana |
@@ -178,3 +182,5 @@ build can come together in a short run.
 - Charmed enemies only retarget, they never guard the witch; a lone charmed enemy hurts itself.
 - The starter deck swaps Warm Bun for Yawn.
 - Enemies are parasite-infested spirits, placeholders for now.
+- Cards target only the front enemy, or all enemies with Sweep (snappier combat); Sleep and Charm get Sweep only
+  on very expensive cards. The engine's other target rules stay for enemy actions.

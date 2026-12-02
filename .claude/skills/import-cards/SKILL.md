@@ -26,7 +26,7 @@ scratchpad, never under the project: Godot imports any `.csv` under `res://` as 
 
 ## CSV format the tool reads
 
-Header row, any order: `id, name, kind, rarity, cost, target, effects, description, rules_text, color, school, wildcard` (`school`: none, lullaby, sleepwalk, lucid; `wildcard`: yes or no). A new card needs
+Header row, any order: `id, name, kind, rarity, cost, target, effects, description, rules_text, color, school, wildcard` (`school`: none, lullaby, sleepwalk, lucid; `wildcard`: yes or no; `sweep`: yes or no, the card hits every enemy. Cards target only the front enemy (`opponent_front`) or the witch (`self`): never write other enemy targets on cards, use `sweep` instead). A new card needs
 `name, kind, cost, effects`. `id` is the file name and defaults to the name in snake_case. For an existing card, empty
 cells keep the current value.
 

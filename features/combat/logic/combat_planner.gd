@@ -116,11 +116,22 @@ static func hand_signature(engine: CombatEngine) -> String:
 
 func _key(s: CombatEngine) -> String:
 	var parts: PackedStringArray = [hand_signature(s), str(s.mana), str(s.witch.health), str(s.witch.block), str(s.draw_pile.size())]
+	parts.append(_statuses_key(s.witch))
 	for e: Combatant in s.enemies:
-		parts.append("%d/%d" % [e.health, e.block])
+		# Statuses (sleep, charm, restless), phase and intent are part of the state: a play that only
+		# sleeps or charms an enemy must not be merged with one that leaves it awake.
+		parts.append("%d/%d/p%d/a%d/%s" % [e.health, e.block, e.phase, e.action_index, _statuses_key(e)])
 	for entry: SequenceEntry in s.sequence.entries:
 		parts.append(entry.display_name() + str(entry.cost))
 	return "|".join(parts)
+
+
+static func _statuses_key(c: Combatant) -> String:
+	var ids: PackedStringArray = []
+	for status: StatusEffect in c.statuses:
+		ids.append("%s%d" % [status.id, status.duration])
+	ids.sort()
+	return ",".join(ids)
 
 
 ## Score of the state after the player ends the turn here and the enemies act.

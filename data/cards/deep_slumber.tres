@@ -8,17 +8,15 @@
 [sub_resource type="Resource" id="Resource_vo2v1"]
 script = ExtResource("2_tygrg")
 status = ExtResource("3_ncr5l")
-target = 5
 
 [resource]
 script = ExtResource("4_e7eof")
 display_name = "Deep Slumber"
 description = "The burrow goes still. Even the eggs stop pulsing."
-rules_text = "Sleep 1 on every enemy"
 placeholder_color = Color(0.54901963, 0.54901963, 0.9490196, 1)
 kind = 2
 school = 1
+sweep = true
 rarity = 2
-cost = 3
-target_rule = 5
+cost = 4
 effects = Array[ExtResource("1_qgvbc")]([SubResource("Resource_vo2v1")])
