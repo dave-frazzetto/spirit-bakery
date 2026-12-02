@@ -68,7 +68,11 @@ func buy(index: int) -> CardData:
 	var card: CardData = session.buy(index)
 	if card != null:
 		_say(sale_lines, "%s joins your deck." % card.display_name)
-		_refresh()
+		# The bones left may no longer pay for a removal waiting to be confirmed.
+		if not session.can_remove():
+			pending_removal = -1
+		# Deferred: the Buy button that called this is part of the shelf being rebuilt.
+		_refresh.call_deferred()
 	return card
 
 
