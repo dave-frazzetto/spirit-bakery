@@ -9,24 +9,45 @@ const R = Targeting.Rule
 func _deck() -> Array[CardData]:
 	var out: Array[CardData] = []
 	for i: int in 16:
-		var effects: Array[CardEffect] = [K.dmg(2 + i % 3)]
+		var effects: Array[CardEffect] = [K.wake_dmg(2 + i % 3, i % 2)]
 		if i % 4 == 0:
-			effects.append(K.sugar(1))
+			effects.append(K.timed(K.mana(1), CardEffect.Timing.ONCE))
 		if i % 5 == 0:
 			effects.append(K.blk(3))
 		if i % 6 == 0:
-			effects.append(K.draw(1))
+			effects.append(K.timed(K.draw(1), CardEffect.Timing.ONCE))
 		if i % 7 == 0:
 			effects.append(K.heal(2))
-		out.append(K.card(i % 5, effects, 1 + i % 3))
+		if i % 4 == 1:
+			effects.append(K.sleep_fx(R.OPPONENT_BACK))
+		if i % 4 == 2:
+			effects.append(K.charm_fx())
+		if i % 8 == 3:
+			effects.append(K.echo(1))
+		var card: CardData = K.card(i % 5, effects, R.OPPONENT_FRONT, "", 1 + i % 3)
+		card.wildcard = i % 5 == 4
+		out.append(card)
 	return out
 
 
+## Every dream trait in play: reactive block, Restless on waking, Spores, a stacking Swell, a phase two that cleanses.
 func _foes() -> Array[EnemyData]:
 	var smack: EnemyActionData = K.action([K.dmg(3)], R.OPPONENT_FRONT, "Smack")
 	var wall: EnemyActionData = K.action([K.blk(5, R.SELF)], R.OPPONENT_FRONT, "Wall")
-	var rally: EnemyActionData = K.action([K.status_fx(2, 2, R.ALLY_ALL)], R.OPPONENT_FRONT, "Rally")
-	return [K.enemy(18, [wall, smack], "A"), K.enemy(14, [smack, rally], "B"), K.enemy(10, [rally, smack, smack], "C")]
+	var rally: EnemyActionData = K.action([K.status_fx(2, 1, R.ALLY_ALL)], R.OPPONENT_FRONT, "Rally")
+	var spore: CardData = K.card(0, [K.dmg(1, R.SELF)], R.SELF, "Spore")
+	var infest: EnemyActionData = K.action([K.add_cards(spore, 2, true), K.add_cards(spore, 1, false)], R.OPPONENT_FRONT, "Infest")
+	var gnaw: EnemyActionData = K.action([K.dmg(2), K.apply(K.swell_status(1), R.SELF)], R.OPPONENT_FRONT, "Gnaw")
+	var alarm: EnemyActionData = K.action([WakeEffect.new()], R.ALLY_ALL, "Alarm")
+	var a: EnemyData = K.enemy(18, [wall, smack, infest], "A")
+	a.block_per_card_resolved = 1
+	var b: EnemyData = K.enemy(14, [smack, rally, alarm], "B")
+	b.wake_status = K.immunity([&"sleep"])
+	var c: EnemyData = K.enemy(16, [rally, gnaw, smack], "C")
+	c.phase_two_at = 0.5
+	c.phase_two_actions = [gnaw, infest]
+	c.phase_two_immune_to = [&"sleep"]
+	return [a, b, c]
 
 
 func _engine_and_state(rng_seed: int) -> Array:
@@ -45,6 +66,7 @@ func _drain(engine: CombatEngine, state: CombatViewState) -> void:
 
 
 func test_greedy_and_random_fights_stay_in_sync_turn_by_turn() -> void:
+	var seen: Dictionary[CombatEvent.Type, int] = {}
 	for policy: CombatBot.Policy in [CombatBot.Policy.GREEDY, CombatBot.Policy.RANDOM]:
 		for rng_seed: int in 8:
 			var pair: Array = _engine_and_state(rng_seed)
@@ -57,9 +79,14 @@ func test_greedy_and_random_fights_stay_in_sync_turn_by_turn() -> void:
 			while not engine.is_over() and turns < 30:
 				bot.play_turn(engine)
 				turns += 1
+				for event: CombatEvent in engine.event_log.slice(engine._read_cursor):
+					seen[event.type] = seen.get(event.type, 0) + 1
 				_drain(engine, state)
 				assert_eq(state.diff_against(engine), "", "policy %d seed %d turn %d" % [policy, rng_seed, turns])
 			assert_eq(state.finished, engine.is_over())
+	for type: CombatEvent.Type in [CombatEvent.Type.WOKEN, CombatEvent.Type.TURN_SKIPPED, CombatEvent.Type.CARDS_ADDED,
+			CombatEvent.Type.PHASE_CHANGED, CombatEvent.Type.EFFECT_FAILED, CombatEvent.Type.STATUS_EXPIRED]:
+		assert_gt(seen.get(type, 0), 0, "the fixtures exercise %s" % CombatEvent.Type.keys()[type])
 
 
 func test_events_apply_one_at_a_time_and_lag_the_engine() -> void:

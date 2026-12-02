@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/card_effect.gd" id="1_e8uk1"]
+[ext_resource type="Script" path="res://features/combat/effects/damage_effect.gd" id="2_hswhp"]
+[ext_resource type="Script" path="res://features/combat/effects/gain_mana_effect.gd" id="3_3xo45"]
+[ext_resource type="Script" path="res://core/data_types/card_data.gd" id="4_ahhqy"]
+
+[sub_resource type="Resource" id="Resource_jlxju"]
+script = ExtResource("2_hswhp")
+amount = 3
+
+[sub_resource type="Resource" id="Resource_myyju"]
+script = ExtResource("3_3xo45")
+target = 1
+timing = 1
+
+[resource]
+script = ExtResource("4_ahhqy")
+display_name = "Daydream"
+description = "A stray thought that bites, and leaves a spark behind."
+placeholder_color = Color(0.49803922, 0.8392157, 0.78431374, 1)
+school = 3
+wildcard = true
+cost = 1
+effects = Array[ExtResource("1_e8uk1")]([SubResource("Resource_jlxju"), SubResource("Resource_myyju")])

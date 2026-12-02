@@ -2,8 +2,8 @@ class_name StatusEffect
 extends Resource
 ## A buff or debuff (SDD 7.5). Statuses modify numbers passing through hooks and define their own
 ## duration. The `.tres` is a TEMPLATE: applying it gives the target a runtime [method duplicate].
-## Duration ticks down at the start of the OWNER's turn and the status wears off at 0, so a duration of 1
-## lasts until the start of the owner's next turn.
+## Duration ticks down once per owner turn (the witch's at the start of her turn, an enemy's after it acts, see
+## [method CombatEngine._enemy_act]) and the status wears off at 0, so a duration of N covers the owner's next N turns.
 
 @export var id: StringName = &"status"
 @export var display_name: String = "Status"

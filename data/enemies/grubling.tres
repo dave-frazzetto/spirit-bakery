@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/enemy_data.gd" id="1"]
+[ext_resource type="Script" path="res://core/data_types/enemy_action_data.gd" id="2"]
+[ext_resource type="Resource" path="res://data/enemy_actions/grub_bite.tres" id="3"]
+[ext_resource type="Resource" path="res://data/enemy_actions/grub_burrow.tres" id="4"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Grubling"
+placeholder_color = Color(0.75, 0.55, 0.6, 1)
+max_health = 13
+actions = Array[ExtResource("2")]([ExtResource("3"), ExtResource("3"), ExtResource("4")])

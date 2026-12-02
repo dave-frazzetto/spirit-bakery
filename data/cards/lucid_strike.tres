@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/card_effect.gd" id="1_gq7lq"]
+[ext_resource type="Script" path="res://features/combat/effects/damage_effect.gd" id="2_qby6w"]
+[ext_resource type="Script" path="res://core/data_types/card_data.gd" id="3_5v8nc"]
+
+[sub_resource type="Resource" id="Resource_i8o76"]
+script = ExtResource("2_qby6w")
+bonus_per = 1
+bonus_amount = 2
+
+[resource]
+script = ExtResource("3_5v8nc")
+display_name = "Lucid Strike"
+description = "The deeper the dream, the sharper the knife."
+placeholder_color = Color(0.49803922, 0.8392157, 0.78431374, 1)
+school = 3
+cost = 1
+effects = Array[ExtResource("1_gq7lq")]([SubResource("Resource_i8o76")])

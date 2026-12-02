@@ -1,0 +1,180 @@
+---
+type: Product Requirements Document
+title: Dream deck
+description: 'Combat redesign: three dream schools (Lullaby sleep, Sleepwalk charm, Lucid sequence-bending), new keywords, a new card set, parasite enemies that each punish one autopilot habit, and the Brood Queen boss, aiming for medium difficulty.'
+tags: []
+generated:
+  by: arkouda/0.8.0
+  at: 2026-12-02T19:25:04Z
+status: stable
+lifecycle: approved
+owner: []
+decisions: [played-cards-stay-in-the-sequence-until-it-breaks-or-clears, dream-statuses-and-keywords-in-the-combat-engine, sugar-retired, reward-offers-lean-toward-the-decks-dream-schools, sequence-combinations-link-each-card-to-the-previous-one, static-mana-pool-flat-sacrifice-and-play-preview-on-a-clone, turn-scoped-sequence-auto-end-turn-enemy-actions-outside]
+---
+
+# Dream deck
+
+## Status
+
+Approved
+
+## Problem
+
+Combat had become a pile of numbers. Cards were "deal X" / "block Y" with little to tell them apart, the only live
+link was cost +1, so every turn played the hand in the one forced ascending order, and the enemies tested nothing:
+they hit, the player hit back harder. This is the critique of Vampire Crawlers (too easy): ascending combos remove
+choices and standard enemies are no threat. The sequence replay, the game's novelty, did not matter much because
+the order was forced anyway.
+
+## Approach
+
+Give the deck a theme (Obi is the familiar of dreams) and three dream schools that each use the replay in a
+different way, add a few keywords the engine understands, and replace the generic enemies with parasite-infested
+spirits that each punish one autopilot habit. Links stay cost +1, with a Wildcard card as the ladder reset. The
+target is medium difficulty, between Vampire Crawlers (too easy) and Monster Train (hard).
+
+## Requirements
+
+### Core rules (kept and added)
+
+1. Mana 3 per turn, any card sacrificed for 1 mana, hand 5 (PRD `static-mana-pool`).
+2. Links: only cost +1. Same cost and same colour are switched off in `data/combat/combat_settings.tres`,
+   descending stays off. New **Wildcard** (`CardData.wildcard`): links to anything and anything links to it, so it
+   restarts the cost ladder. A card that does not link breaks the sequence.
+3. Every play replays the whole sequence: in a chain of N cards the first resolves N times, the second N-1 ... the
+   new card once. Position in the chain decides how often a card fires.
+4. A played card stays in the sequence until the sequence breaks or clears at the end of the turn; only then does
+   it go to the discard pile. Sacrificed cards go straight to the discard pile.
+
+### Keywords
+
+- **Once**: the effect happens only on the card's first resolution, never on replays (draw, mana). Rules text
+  "Once: ...".
+- **Afterimage**: the effect happens only on replays. Rules text "Afterimage: ...".
+- **Sleep** (status `sleep`, duration 1): a sleeping enemy skips its turn; each skipped turn counts it down.
+  Re-applying refreshes it, it never stacks.
+- **Awakening**: any hit on a sleeping enemy wakes it and adds `CombatSettings.wake_bonus` plus the card's own
+  Awakening bonus to that hit. An enemy with a wake status gets it on waking (Restless: immune to Sleep for 1 turn).
+- **Charm** (status `charm`, duration 1): on its turn a charmed enemy attacks the other enemies, or itself when it
+  is alone; its support goes to itself and the witch. It never shields the witch, and the witch's cards still
+  target it as an enemy.
+- **Echo**: earlier cards of the sequence resolve again now (1 = the card before, 0 = every card before).
+- Bonuses can count cards in the sequence, sleeping enemies or charmed enemies.
+- Enemy statuses tick after the enemy acts (duration N covers its next N turns).
+
+### The three schools (`CardData.School`)
+
+- **Lullaby**: put enemies to Sleep, then hit them for Awakening. With replay, Lull (0) > Pillow Jab (1) > a 2-cost
+  card sleeps, wakes with a bonus hit, sleeps again, wakes again. Ending the chain on a Sleep card keeps the enemy
+  locked (it skips its turn); ending on a hit deals more but wakes it.
+- **Sleepwalk**: Charm enemies so they hit each other (or themselves when alone); strong against groups.
+- **Lucid**: bends the sequence: Wildcards, Echo, Once / Afterimage, scaling with sequence length.
+
+### Cards (first numbers; the balance pass tunes them)
+
+Format: name, cost, kind, effects. W = Wildcard.
+
+Starter (no school): 4 Pinch, 3 Flour Shield, 2 Rummage, 1 **Yawn** (2, utility: Sleep). Yawn replaces Warm Bun.
+
+| School | Rarity | Card |
+| --- | --- | --- |
+| Lullaby | common | Lull (0, utility): Sleep |
+| Lullaby | common | Pillow Jab (1, attack): 4 damage, Awakening +3 |
+| Lullaby | common | Hush Ward (1, defense): 4 block, +3 per sleeping enemy |
+| Lullaby | uncommon | Counting Sheep (0, utility): Sleep the back enemy; Once: draw 1 |
+| Lullaby | uncommon | Rude Awakening (2, attack): 6 damage, Awakening +6 |
+| Lullaby | uncommon | Dreamless (1, utility): Once: Sleep for 2 |
+| Lullaby | rare | Nightcap (3, attack): 5 damage to all enemies, Awakening +4 |
+| Lullaby | rare | Deep Slumber (3, utility): Sleep all enemies |
+| Sleepwalk | common | Beckon (2, utility): Charm |
+| Sleepwalk | common | Puppet Strings (0, attack): 2 damage, +3 per charmed enemy |
+| Sleepwalk | common | Sleepwalker's Guard (1, defense): 5 block, +3 per charmed enemy |
+| Sleepwalk | common | Sweet Nothings (0, defense): 2 block; Once: draw 1 |
+| Sleepwalk | uncommon | Lead Astray (1, utility): Charm the back enemy |
+| Sleepwalk | uncommon | Turned Against (1, attack): deal the target's intended attack damage to it |
+| Sleepwalk | uncommon | Marionette Dance (2, attack): 2 damage to all enemies, +4 per charmed enemy |
+| Sleepwalk | rare | Mass Somnambulism (3, utility): Charm all enemies |
+| Lucid | common | Drowsy (0, defense, W): 3 block |
+| Lucid | common | Lucid Strike (1, attack): 2 damage, +2 per card in the sequence |
+| Lucid | common | Daydream (1, attack, W): 3 damage; Once: gain 1 mana |
+| Lucid | common | Lucid Ward (2, defense): 3 block, +2 per card in the sequence |
+| Lucid | uncommon | Echo (1, utility): the card before this one resolves again |
+| Lucid | uncommon | Déjà Vu (`deja_vu`, 2, attack, W): Afterimage: 7 damage |
+| Lucid | uncommon | Waking Thought (0, utility): Once: draw 2 |
+| Lucid | rare | Dream Within a Dream (3, utility, W): Once: every card before this one resolves again |
+
+Junk, not in the reward pool, made by enemies during a fight: **Spore** (0, utility): 2 damage to the witch every
+time it resolves; sacrifice it for mana instead.
+
+The old reward cards (abyssal_eclair, caramel_snare, cinnamon_kick, dream_sugar_storm, feast_of_sweets,
+grandmothers_recipe, heart_tart, iced_bulwark, obis_lullaby, puffy_guard, spirit_swipe, spirit_whisk,
+sprinkle_sugar, sticky_sweep, sugar_rush, warm_bun) and the `sugar_engine` deck are deleted; Pinch, Flour Shield
+and Rummage stay.
+
+### Enemies: spirits taken over by parasites (placeholders)
+
+Each enemy shows its traits under its name and punishes one autopilot habit.
+
+| Enemy | HP | Loop | Punishes |
+| --- | --- | --- | --- |
+| Grubling | 13 | Bite 4, Bite 4, Burrow (block 5 self) | nothing: swarm filler |
+| Alarm Tick | 15 | Rattle (wake all allies, block 4 to all allies), Sting 5; immune to Sleep | Sleep-only play; usually at the back |
+| Hollow Host | 30 | Gnaw 5, then Swell (+2 damage, permanent, stacking) | slow play |
+| Spore Mother | 24 | Infest (2 Spores into the draw pile), Lash 6, Lash 6 | careless chains (a Spore at the front replays its self-damage) |
+| Chitin Shell | 26 | Snap 6, Snap 6, Brace (block 6); +2 block every time a player card resolves | long chains of small hits |
+| Warden Cyst | 18 | Shield (block 8 to the ally in front), Mend (heal 6 the most damaged ally), Spit 3 | always hitting the front |
+
+Thorn Imp, Murmur Moth and Husk Guardian stay as they are.
+
+**Boss: Brood Queen** (80 HP, with a Grubling). Restless after waking (immune to Sleep for 1 turn). Phase 1:
+Lay Spores (2 Spores into the discard pile, block 6 self), Crush 9, Shriek (Rally to all allies), Crush 9. At half
+health she molts ("Molts!"): statuses cleansed, immune to Sleep from then on, phase 2 loop Ravage 13, Infest
+(2 Spores into the draw pile, block 10), Ravage 13.
+
+Encounters (new, old ones kept): grub_pair, lone_host, spore_nest, tick_nest, chitin_grub, warden_host,
+spore_shell, brood_queen (boss). Difficulty ramps across `data/dungeon/abyss_map.tscn` with per-node encounter
+overrides: n1 easy (guards grub_pair / lone_imp), n2 medium (tick_nest / chitin_grub), n4b hard (warden_host /
+spore_shell), n6 final boss (brood_queen, also the final room's default boss encounter).
+
+### Difficulty targets
+
+- Medium: between Vampire Crawlers (too easy) and Monster Train (hard).
+- Fights take 3-5 turns, the boss 6-9.
+- Early fights cost 10-20% of the witch's health, a guard about 30%, the boss about 50%.
+- A wrong play costs about 5-8 HP, never the run.
+
+### Reward affinity
+
+Reward offers lean toward the dream schools already in the deck (`RewardPool.school_weight_per_card`), so a
+build can come together in a short run.
+
+## Non-Goals
+
+- Summons (the boss lays Spores instead of spawning enemies).
+- New card UI frames per school.
+- Meta progression.
+- Final balance numbers: the numbers above are a first pass, tuned later with the combat sims.
+- Final enemy art: all enemies are placeholders.
+
+## Success Metrics
+
+- The engine rules (Sleep, Awakening, Charm, Wildcard, Once / Afterimage, Echo, held sequence cards, phase two,
+  traits, reward affinity) are covered by unit tests on in-memory fixtures.
+- The playthrough tests and `test_no_soft_lock` still reach the bakery.
+- Combat sims land near the difficulty targets: fight length 3-5 turns (boss 6-9), health lost per fight in the
+  ranges above, and each school can win a run.
+- Playtests show different chain orders for different hands (the order is a decision, not forced).
+
+## Open Questions
+
+- Final numbers for cards, enemies and `CombatSettings.wake_bonus` (balance pass).
+- Whether more Wildcards or a second link rule are needed if cost +1 still feels forced.
+
+## Owner decisions
+
+- Links stay cost +1 only, with Wildcard as the ladder reset.
+- The builds are Lullaby / Sleepwalk / Lucid.
+- Sugar is retired.
+- Charmed enemies only retarget, they never guard the witch; a lone charmed enemy hurts itself.
+- The starter deck swaps Warm Bun for Yawn.
+- Enemies are parasite-infested spirits, placeholders for now.

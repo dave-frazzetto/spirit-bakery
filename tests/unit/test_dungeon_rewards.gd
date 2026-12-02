@@ -102,3 +102,42 @@ func test_offer_size_is_tunable() -> void:
 	var pool: RewardPool = DungeonTestSupport.make_pool(6, 0, 0)
 	pool.offer_size = 5
 	assert_eq(_offer(pool, 1).size(), 5)
+
+
+## Share of [param school] among the cards offered over [constant TRIALS] seeded offers of [param pool] to [param deck].
+func _school_share(pool: RewardPool, deck: Array[CardData], school: CardData.School) -> float:
+	var hits: int = 0
+	var total: int = 0
+	var generator := RewardGenerator.new(pool, deck)
+	for s: int in TRIALS:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = s
+		for card: CardData in generator.generate(rng):
+			total += 1
+			hits += 1 if card.school == school else 0
+	return float(hits) / float(maxi(total, 1))
+
+
+## Rule (PRD dream-deck): offers lean toward the dream schools already in the deck; an empty deck (or a weight of 0)
+## gives no lean; basic (school NONE) cards in the deck change nothing.
+func test_school_affinity_favours_the_decks_school() -> void:
+	var pool := RewardPool.new()
+	var cards: Array[CardData] = []
+	for i: int in 6:
+		var lull: CardData = DungeonTestSupport.make_card("Lullaby %d" % i)
+		lull.school = CardData.School.LULLABY
+		cards.append(lull)
+		var lucid: CardData = DungeonTestSupport.make_card("Lucid %d" % i)
+		lucid.school = CardData.School.LUCID
+		cards.append(lucid)
+	pool.cards = cards
+	pool.rare_offer_chance = 0.0
+	var neutral: float = _school_share(pool, [], CardData.School.LULLABY)
+	assert_almost_eq(neutral, 0.5, 0.05, "no lean without school cards (%.3f)" % neutral)
+	var basics: Array[CardData] = [DungeonTestSupport.make_card("Pinch"), DungeonTestSupport.make_card("Pinch")]
+	assert_almost_eq(_school_share(pool, basics, CardData.School.LULLABY), neutral, 0.0001, "basic cards change nothing")
+	var deck: Array[CardData] = [cards[0], cards[2], cards[4]]
+	var leaning: float = _school_share(pool, deck, CardData.School.LULLABY)
+	assert_gt(leaning, neutral + 0.1, "three Lullaby cards make Lullaby offers more likely (%.3f)" % leaning)
+	pool.school_weight_per_card = 0.0
+	assert_almost_eq(_school_share(pool, deck, CardData.School.LULLABY), neutral, 0.0001, "weight 0: no lean")

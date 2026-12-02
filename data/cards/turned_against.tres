@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/card_effect.gd" id="1_cwm41"]
+[ext_resource type="Script" path="res://features/combat/effects/mirror_intent_effect.gd" id="2_ktfmq"]
+[ext_resource type="Script" path="res://core/data_types/card_data.gd" id="3_4gqwf"]
+
+[sub_resource type="Resource" id="Resource_v7dhg"]
+script = ExtResource("2_ktfmq")
+
+[resource]
+script = ExtResource("3_4gqwf")
+display_name = "Turned Against"
+description = "It meant to bite you. It bites itself."
+rules_text = "Deal the enemy's intended attack damage to it"
+placeholder_color = Color(0.9411765, 0.54901963, 0.84705883, 1)
+school = 2
+rarity = 1
+cost = 1
+effects = Array[ExtResource("1_cwm41")]([SubResource("Resource_v7dhg")])

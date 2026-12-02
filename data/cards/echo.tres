@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/card_effect.gd" id="1_fqobt"]
+[ext_resource type="Script" path="res://features/combat/effects/echo_effect.gd" id="2_qlg84"]
+[ext_resource type="Script" path="res://core/data_types/card_data.gd" id="3_1vlg4"]
+
+[sub_resource type="Resource" id="Resource_hbqgw"]
+script = ExtResource("2_qlg84")
+
+[resource]
+script = ExtResource("3_1vlg4")
+display_name = "Echo"
+description = "Did that just happen? It happens again."
+placeholder_color = Color(0.49803922, 0.8392157, 0.78431374, 1)
+kind = 2
+school = 3
+rarity = 1
+cost = 1
+target_rule = 1
+effects = Array[ExtResource("1_fqobt")]([SubResource("Resource_hbqgw")])

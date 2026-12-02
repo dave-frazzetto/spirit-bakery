@@ -519,11 +519,12 @@ func _clear_block(who: Combatant) -> void:
 	who.block = 0
 
 
-## Counts every status down by one; statuses reaching 0 wear off.
-func _tick_statuses(who: Combatant) -> void:
+## Counts every status down by one; statuses reaching 0 wear off. Statuses in [param fresh] (gained during the
+## owner's own action this turn) are left alone, so they still cover its next turns.
+func _tick_statuses(who: Combatant, fresh: Array[StatusEffect] = []) -> void:
 	var kept: Array[StatusEffect] = []
 	for status: StatusEffect in who.statuses:
-		if status.permanent:
+		if status.permanent or fresh.has(status):
 			kept.append(status)
 			continue
 		status.duration -= 1
@@ -554,6 +555,7 @@ func _add_entry(entry: SequenceEntry) -> void:
 ## (Sleep 1 = one skipped turn, Charm 1 = one charmed action); the witch's tick at the start of her turn.
 func _enemy_act(enemy: Combatant) -> void:
 	_clear_block(enemy)
+	var held: Array[StatusEffect] = enemy.statuses.duplicate()
 	if enemy.is_asleep():
 		var skipped := CombatEvent.make(CombatEvent.Type.TURN_SKIPPED)
 		skipped.target = enemy
@@ -561,14 +563,22 @@ func _enemy_act(enemy: Combatant) -> void:
 		record(skipped)
 	else:
 		var action: EnemyActionData = enemy.next_action()
+		var phase_before: int = enemy.phase
 		if action != null:
 			# Enemy actions are not cards in the sequence: they resolve once, here, and are gone.
 			queue.push_entry(SequenceEntry.of_action(action, enemy))
 			_run_queue()
 		if outcome != Outcome.ONGOING or not enemy.is_alive():
 			return
-		enemy.advance_action()
-	_tick_statuses(enemy)
+		# Phase two started during its own action (a charmed enemy hitting itself) already reset the loop to its start.
+		if enemy.phase == phase_before:
+			enemy.advance_action()
+	# A status it gave itself this turn (a self Rally) still covers its next turn.
+	var fresh: Array[StatusEffect] = []
+	for status: StatusEffect in enemy.statuses:
+		if not held.has(status):
+			fresh.append(status)
+	_tick_statuses(enemy, fresh)
 	_record_intent(enemy)
 
 

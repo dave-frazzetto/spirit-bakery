@@ -54,21 +54,33 @@ static func run(policy: CombatBot.Policy, runs: int, campfire_every: int = 2, se
 	return {"runs": runs, "win_rate": float(wins) / runs, "reached": reached, "final_health_avg": float(health_sum) / maxi(1, wins)}
 
 
-## Reward ranking of a good player: the win rate of the starter deck plus that card against the Abyss Trio at
-## 24 health (a typical mid-run health), measured with the STRONG bot over 60 fights per card (`-- cards strong 60 <pool index>`). A good player takes the best of the offer. Re-measure after big
-## balance changes with `run_combat_sim.gd -- cards`.
+## Reward ranking of a good player for the dream deck (a first hand-made ranking, rares high; re-measure with
+## `run_combat_sim.gd -- cards` after the balance pass). Keyed by display name. A good player takes the best of the offer.
 const REWARD_RANK: Dictionary[String, int] = {
-	"Dream Sugar Storm": 100,
-	"Obi's Lullaby": 95,
-	"Abyssal Eclair": 95,
-	"Cinnamon Kick": 93,
-	"Sticky Sweep": 92,
-	"Spirit Whisk": 88,
-	"Grandmother's Recipe": 88,
-	"Iced Bulwark": 87,
-	"Feast of Sweets": 83,
-	"Heart Tart": 75,
-	"Caramel Snare": 70,
+	"Dream Within a Dream": 100,
+	"Deep Slumber": 97,
+	"Mass Somnambulism": 95,
+	"Nightcap": 94,
+	"Déjà Vu": 90,
+	"Rude Awakening": 88,
+	"Marionette Dance": 86,
+	"Echo": 85,
+	"Counting Sheep": 84,
+	"Dreamless": 83,
+	"Daydream": 82,
+	"Turned Against": 80,
+	"Waking Thought": 79,
+	"Lead Astray": 78,
+	"Lucid Strike": 77,
+	"Pillow Jab": 76,
+	"Lull": 75,
+	"Drowsy": 73,
+	"Puppet Strings": 72,
+	"Beckon": 70,
+	"Hush Ward": 69,
+	"Sleepwalker's Guard": 68,
+	"Lucid Ward": 67,
+	"Sweet Nothings": 65,
 }
 
 

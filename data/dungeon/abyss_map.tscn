@@ -3,7 +3,19 @@
 [ext_resource type="Script" uid="uid://hajguxc6gvgj" path="res://features/dungeon/layout/dungeon_layout.gd" id="1_vtqmg"]
 [ext_resource type="Resource" path="res://data/dungeon/reward_pool.tres" id="2_tu7gm"]
 [ext_resource type="Script" uid="uid://dkqlfrlokg6t2" path="res://features/dungeon/layout/map_marker.gd" id="3_7n0bm"]
-[ext_resource type="Resource" uid="uid://m4hxxf8jxbw2" path="res://data/encounters/abyss_trio.tres" id="4_yydse"]
+[ext_resource type="Resource" path="res://data/encounters/grub_pair.tres" id="enc_grub_pair"]
+[ext_resource type="Resource" path="res://data/encounters/lone_imp.tres" id="enc_lone_imp"]
+[ext_resource type="Resource" path="res://data/encounters/lone_moth.tres" id="enc_lone_moth"]
+[ext_resource type="Resource" path="res://data/encounters/spore_nest.tres" id="enc_spore_nest"]
+[ext_resource type="Resource" path="res://data/encounters/abyss_single.tres" id="enc_abyss_single"]
+[ext_resource type="Resource" path="res://data/encounters/tick_nest.tres" id="enc_tick_nest"]
+[ext_resource type="Resource" path="res://data/encounters/chitin_grub.tres" id="enc_chitin_grub"]
+[ext_resource type="Resource" path="res://data/encounters/lone_host.tres" id="enc_lone_host"]
+[ext_resource type="Resource" path="res://data/encounters/moth_duo.tres" id="enc_moth_duo"]
+[ext_resource type="Resource" path="res://data/encounters/warden_host.tres" id="enc_warden_host"]
+[ext_resource type="Resource" path="res://data/encounters/spore_shell.tres" id="enc_spore_shell"]
+[ext_resource type="Resource" path="res://data/encounters/abyss_duo.tres" id="enc_abyss_duo"]
+[ext_resource type="Resource" path="res://data/encounters/brood_queen.tres" id="enc_brood_queen"]
 [ext_resource type="Script" uid="uid://dhcmloxtviqub" path="res://core/data_types/encounter_data.gd" id="9_enc"]
 
 [node name="AbyssMap" type="Control" unique_id=138797115]
@@ -24,6 +36,8 @@ offset_bottom = 416.0
 mouse_filter = 2
 script = ExtResource("3_7n0bm")
 next = [NodePath("../n2_combat"), NodePath("../n2_cauldron")]
+guard_encounters = Array[ExtResource("9_enc")]([ExtResource("enc_grub_pair"), ExtResource("enc_lone_imp")])
+optional_encounters = Array[ExtResource("9_enc")]([ExtResource("enc_lone_moth"), ExtResource("enc_spore_nest"), ExtResource("enc_abyss_single")])
 
 [node name="n2_combat" type="Control" parent="." unique_id=420734656 node_paths=PackedStringArray("next")]
 custom_minimum_size = Vector2(130, 130)
@@ -35,6 +49,8 @@ offset_bottom = 265.0
 mouse_filter = 2
 script = ExtResource("3_7n0bm")
 next = [NodePath("../n3a_campfire"), NodePath("../n3a_altar")]
+guard_encounters = Array[ExtResource("9_enc")]([ExtResource("enc_tick_nest"), ExtResource("enc_chitin_grub")])
+optional_encounters = Array[ExtResource("9_enc")]([ExtResource("enc_lone_host"), ExtResource("enc_moth_duo"), ExtResource("enc_spore_nest")])
 
 [node name="n2_cauldron" type="Control" parent="." unique_id=1877097324 node_paths=PackedStringArray("next")]
 custom_minimum_size = Vector2(130, 130)
@@ -118,6 +134,8 @@ offset_bottom = 610.0
 mouse_filter = 2
 script = ExtResource("3_7n0bm")
 next = [NodePath("../n5_shop")]
+guard_encounters = Array[ExtResource("9_enc")]([ExtResource("enc_warden_host"), ExtResource("enc_spore_shell")])
+optional_encounters = Array[ExtResource("9_enc")]([ExtResource("enc_tick_nest"), ExtResource("enc_abyss_duo"), ExtResource("enc_lone_host")])
 
 [node name="n5_shop" type="Control" parent="." unique_id=1311845377 node_paths=PackedStringArray("next")]
 custom_minimum_size = Vector2(130, 130)
@@ -141,4 +159,5 @@ offset_bottom = 425.0
 mouse_filter = 2
 script = ExtResource("3_7n0bm")
 is_final = true
-guard_encounters = Array[ExtResource("9_enc")]([ExtResource("4_yydse")])
+guard_encounters = Array[ExtResource("9_enc")]([ExtResource("enc_brood_queen")])
+optional_encounters = Array[ExtResource("9_enc")]([ExtResource("enc_warden_host"), ExtResource("enc_chitin_grub"), ExtResource("enc_tick_nest")])

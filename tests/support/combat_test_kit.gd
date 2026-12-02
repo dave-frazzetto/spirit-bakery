@@ -12,19 +12,6 @@ static func dmg(amount: int, rule: Targeting.Rule = R.INHERIT) -> DamageEffect:
 	return e
 
 
-## Damage that spends Sugar. [param spend] is a count, or -1 for all Sugar.
-static func sugar_dmg(amount: int, spend: int, bonus: int, required: bool = false, rule: Targeting.Rule = R.INHERIT) -> DamageEffect:
-	var e: DamageEffect = dmg(amount, rule)
-	if spend < 0:
-		e.sugar_spend = DamageEffect.SugarSpend.ALL
-	else:
-		e.sugar_spend = DamageEffect.SugarSpend.AMOUNT
-		e.sugar_amount = spend
-	e.bonus_per_sugar = bonus
-	e.sugar_required = required
-	return e
-
-
 static func blk(amount: int, rule: Targeting.Rule = R.SELF) -> BlockEffect:
 	var e := BlockEffect.new()
 	e.amount = amount
@@ -45,8 +32,8 @@ static func draw(count: int) -> DrawEffect:
 	return e
 
 
-static func sugar(amount: int) -> GainSugarEffect:
-	var e := GainSugarEffect.new()
+static func mana(amount: int) -> GainManaEffect:
+	var e := GainManaEffect.new()
 	e.amount = amount
 	return e
 
@@ -61,6 +48,95 @@ static func status_fx(bonus: int, duration: int, rule: Targeting.Rule) -> ApplyS
 	e.status = s
 	e.target = rule
 	return e
+
+
+static func sleep_status(duration: int = 1) -> SleepStatus:
+	var s := SleepStatus.new()
+	s.id = &"sleep"
+	s.display_name = "Sleep"
+	s.duration = duration
+	return s
+
+
+static func charm_status(duration: int = 1) -> CharmStatus:
+	var s := CharmStatus.new()
+	s.id = &"charm"
+	s.display_name = "Charm"
+	s.duration = duration
+	return s
+
+
+## Immunity to [param ids] (Restless is one: immune to sleep for a turn).
+static func immunity(ids: Array[StringName], duration: int = 1) -> ImmunityStatus:
+	var s := ImmunityStatus.new()
+	s.id = &"restless"
+	s.display_name = "Restless"
+	s.immune_to = ids
+	s.duration = duration
+	return s
+
+
+## A permanent damage-up that adds its bonus again every time it is applied (Swell).
+static func swell_status(bonus: int) -> DamageUpStatus:
+	var s := DamageUpStatus.new()
+	s.id = &"swell"
+	s.display_name = "Swell"
+	s.bonus = bonus
+	s.stacking = true
+	s.permanent = true
+	s.duration = 99
+	return s
+
+
+## Applies [param status] to [param rule] ([param duration] 0 = the status' own).
+static func apply(status: StatusEffect, rule: Targeting.Rule = R.INHERIT, duration: int = 0) -> ApplyStatusEffect:
+	var e := ApplyStatusEffect.new()
+	e.status = status
+	e.target = rule
+	e.duration = duration
+	return e
+
+
+static func sleep_fx(rule: Targeting.Rule = R.INHERIT, duration: int = 0) -> ApplyStatusEffect:
+	return apply(sleep_status(), rule, duration)
+
+
+static func charm_fx(rule: Targeting.Rule = R.INHERIT) -> ApplyStatusEffect:
+	return apply(charm_status(), rule)
+
+
+## Damage with an Awakening bonus (added when the hit wakes a sleeping target).
+static func wake_dmg(amount: int, awakening_bonus: int, rule: Targeting.Rule = R.INHERIT) -> DamageEffect:
+	var e: DamageEffect = dmg(amount, rule)
+	e.awakening_bonus = awakening_bonus
+	return e
+
+
+static func echo(cards: int) -> EchoEffect:
+	var e := EchoEffect.new()
+	e.cards = cards
+	return e
+
+
+static func add_cards(what: CardData, count: int, into_draw_pile: bool) -> AddCardsEffect:
+	var e := AddCardsEffect.new()
+	e.card = what
+	e.count = count
+	e.into_draw_pile = into_draw_pile
+	return e
+
+
+## [param effect] with its [enum CardEffect.Timing] set (returns the same effect).
+static func timed(effect: CardEffect, timing: CardEffect.Timing) -> CardEffect:
+	effect.timing = timing
+	return effect
+
+
+## A Wildcard test card (links to anything, and anything links to it).
+static func wild(cost: int, effects: Array[CardEffect] = [], kind: int = -1) -> CardData:
+	var c: CardData = card(cost, effects, R.OPPONENT_FRONT, "Wild%d" % cost, kind)
+	c.wildcard = true
+	return c
 
 
 ## A test card. Unless [param kind] is given (a [enum CardData.Kind] value), its kind is derived from the cost
@@ -127,4 +203,23 @@ static func count_events(e: CombatEngine, type: CombatEvent.Type) -> int:
 	for ev: CombatEvent in e.event_log:
 		if ev.type == type:
 			n += 1
+	return n
+
+
+## Player cards the fight holds right now: hand, draw pile, discard pile and the cards waiting in the sequence
+## (a played card stays in the sequence until it breaks or clears; PRD dream-deck).
+static func cards_in_fight(e: CombatEngine) -> int:
+	var n: int = e.hand.size() + e.draw_pile.size() + e.discard_pile.size()
+	for entry: SequenceEntry in e.sequence.entries:
+		if not entry.is_enemy():
+			n += 1
+	return n
+
+
+## Cards made during the fight by effects (CARDS_ADDED, for example Spores), which join the piles for this fight.
+static func cards_added(e: CombatEngine) -> int:
+	var n: int = 0
+	for ev: CombatEvent in e.event_log:
+		if ev.type == CombatEvent.Type.CARDS_ADDED:
+			n += ev.amount
 	return n

@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/card_effect.gd" id="1_kmdu4"]
+[ext_resource type="Script" path="res://features/combat/effects/block_effect.gd" id="2_iwkvs"]
+[ext_resource type="Script" path="res://core/data_types/card_data.gd" id="3_xlwys"]
+
+[sub_resource type="Resource" id="Resource_q27hj"]
+script = ExtResource("2_iwkvs")
+amount = 4
+bonus_per = 2
+bonus_amount = 3
+target = 1
+
+[resource]
+script = ExtResource("3_xlwys")
+display_name = "Hush Ward"
+description = "The quieter the nest, the thicker the hush."
+placeholder_color = Color(0.54901963, 0.54901963, 0.9490196, 1)
+kind = 1
+school = 1
+cost = 1
+target_rule = 1
+effects = Array[ExtResource("1_kmdu4")]([SubResource("Resource_q27hj")])

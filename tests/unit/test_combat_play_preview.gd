@@ -11,11 +11,11 @@ func _idle(hp: int, title: String = "Foe") -> EnemyData:
 
 
 func _snapshot(e: CombatEngine) -> String:
-	var parts: PackedStringArray = [str(e.mana), str(e.turn), str(e.witch.health), str(e.witch.block), str(e.witch.sugar),
+	var parts: PackedStringArray = [str(e.mana), str(e.turn), str(e.witch.health), str(e.witch.block), str(e.witch.statuses.size()),
 		str(e.hand.size()), str(e.discard_pile.size()), str(e.draw_pile.size()), str(e.sequence.entries.size()),
 		str(e.event_log.size()), str(e.rng.state), str(e.outcome), str(e.enemies.size())]
 	for foe: Combatant in e.enemies:
-		parts.append("%d/%d" % [foe.health, foe.block])
+		parts.append("%d/%d/%d/%d" % [foe.health, foe.block, foe.statuses.size(), foe.phase])
 	for entry: SequenceEntry in e.sequence.entries:
 		parts.append(str(entry.times_resolved))
 	return "|".join(parts)
@@ -64,8 +64,8 @@ func test_preview_reports_the_play_outcome() -> void:
 	assert_true(preview.fight_won)
 	assert_eq(e.outcome, CombatEngine.Outcome.ONGOING, "a winning preview leaves the real fight going")
 	assert_eq(e.enemies[0].health, 5, "and the real enemy untouched")
-	# The witch: block gained, heal, self damage on her new block, Sugar.
-	var card: CardData = K.card(1, [K.blk(5), K.heal(4), K.dmg(2, R.SELF), K.sugar(2)])
+	# The witch: block gained, heal, self damage on her new block, mana.
+	var card: CardData = K.card(1, [K.blk(5), K.heal(4), K.dmg(2, R.SELF), K.mana(2)])
 	e = K.with_mana(K.engine([_idle(30)], [card], [], [], null, 30), 1)
 	preview = e.preview_play_outcome(0)
 	assert_eq(preview.witch_block_gained, 5)
@@ -74,7 +74,7 @@ func test_preview_reports_the_play_outcome() -> void:
 	assert_eq(preview.witch_health_lost, 0)
 	assert_eq(preview.witch_block_after, 3)
 	assert_eq(preview.witch_health_after, 30 + 4)
-	assert_eq(preview.witch_sugar_gained, 2)
+	assert_eq(preview.mana_gained, 2)
 	assert_eq(preview.enemies[0].health_lost, 0)
 	assert_false(preview.fight_lost)
 

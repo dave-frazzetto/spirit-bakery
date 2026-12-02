@@ -311,12 +311,14 @@ func apply(planned: Array[Dictionary], approved_updates: PackedStringArray, skip
 ## Rules text the card will show (explicit text, else the effects' descriptions), computed on live copies.
 func rules_preview(card: CardData) -> String:
 	if not card.rules_text.is_empty():
-		return card.rules_text
+		return ("Wildcard. " if card.wildcard else "") + card.rules_text
 	var parts: PackedStringArray = []
+	if card.wildcard:
+		parts.append("Wildcard")
 	for effect: CardEffect in card.effects:
 		if effect == null:
 			continue
-		var text: String = String(_live_copy(effect).call("describe"))
+		var text: String = String(_live_copy(effect).call("rules_text"))
 		if not text.is_empty():
 			parts.append(text)
 	return ". ".join(parts)

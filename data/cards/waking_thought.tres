@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/card_effect.gd" id="1_5s5td"]
+[ext_resource type="Script" path="res://features/combat/effects/draw_effect.gd" id="2_im2hx"]
+[ext_resource type="Script" path="res://core/data_types/card_data.gd" id="3_j0wsl"]
+
+[sub_resource type="Resource" id="Resource_iy8gq"]
+script = ExtResource("2_im2hx")
+count = 2
+target = 1
+timing = 1
+
+[resource]
+script = ExtResource("3_j0wsl")
+display_name = "Waking Thought"
+description = "A flash of clarity between two dreams."
+placeholder_color = Color(0.49803922, 0.8392157, 0.78431374, 1)
+kind = 2
+school = 3
+rarity = 1
+target_rule = 1
+effects = Array[ExtResource("1_5s5td")]([SubResource("Resource_iy8gq")])
