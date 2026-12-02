@@ -7,6 +7,14 @@ See `CLAUDE.md` for the layout, rules and how to run the game and the tests.
 in the Godot editor (press *Help* there for the columns and the list of abilities). Nothing is written until you press
 Import, and existing cards are only replaced if you tick them and confirm.
 
+## Play in the browser
+
+The latest `main` is playable at **https://dave-frazzetto.github.io/spirit-bakery/**. Every push to `main` runs the
+`Web release` GitHub Actions workflow (`.github/workflows/web-release.yml`): it imports the project with Godot 4.7.2, runs
+the unit tests, exports the `Web` preset (threads off, so it runs without special server headers) and replaces the
+GitHub Pages site. `version.txt` on the site shows the build tag (`YYYYMMDD-HHMMSS`) and commit; each run also keeps the
+tagged zip as a workflow artifact. To build locally: `scripts/build_web.sh [OUT_DIR]` (default `../spirit-bakery-builds`).
+
 ## Decision history
 
 Architecture decisions are recorded with [arkouda](https://github.com/manuelmauro/arkouda) in `docs/adr/`
@@ -43,3 +51,4 @@ Architecture decisions are recorded with [arkouda](https://github.com/manuelmaur
 | 2026-12-02 | [combat-overlay-through-combatstage-and-scenerouter-instantiate](docs/adr/combat-overlay-through-combatstage-and-scenerouter-instantiate.md) | Combat overlay through CombatStage and SceneRouter.instantiate; the combat scene stays world-agnostic (PRD [explorable-abyss](docs/prd/explorable-abyss.md)) |
 | 2026-12-02 | [substance-as-a-non-spoiling-ingredient-and-rewards-by-tier](docs/adr/substance-as-a-non-spoiling-ingredient-and-rewards-by-tier.md) | Substance as a non-spoiling ingredient, rewards by tier (guards: no commons, rare chance by depth), rarity MEDIUM renamed UNCOMMON (PRD [explorable-abyss](docs/prd/explorable-abyss.md)) |
 | 2026-12-02 | [dungeonrun-host-owns-the-run-state-for-the-whole-run](docs/adr/dungeonrun-host-owns-the-run-state-for-the-whole-run.md) | DungeonRun host owns the run state and swaps rooms inside itself; per-node drops removed (supersedes dungeon-run-state-travels-in-router-payloads, amends dungeon-maps-as-layout-scenes; PRD [explorable-abyss](docs/prd/explorable-abyss.md)) |
+| 2026-12-02 | [web-release-to-github-pages-with-github-actions](docs/adr/web-release-to-github-pages-with-github-actions.md) | Web release: GitHub Actions exports the threads-off Web preset on every push to main and deploys one GitHub Pages site; tagged zip kept as a workflow artifact |
