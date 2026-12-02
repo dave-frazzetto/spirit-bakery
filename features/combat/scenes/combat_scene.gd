@@ -559,7 +559,17 @@ func _on_hand_hover_changed(hand_card: HandCard, hovered: bool) -> void:
 		_hovered_card = hand_card
 	elif _hovered_card == hand_card:
 		_hovered_card = null
+	_refresh_hand_pointer_order()
 	_refresh_hover_preview()
+
+
+## The hovered card is drawn on top (z_index) but Godot picks controls by tree order, so in a squeezed hand
+## (negative separation) the next cards would take the pointer over its right edge and its skull button.
+## While a card is hovered the cards after it ignore the pointer; everything takes it again when the hover ends.
+func _refresh_hand_pointer_order() -> void:
+	var hovered: HandCard = _hovered_card if _hovered_card != null and is_instance_valid(_hovered_card) else null
+	for hand_card: HandCard in _hand_views:
+		hand_card.set_pointer_enabled(hovered == null or hand_card.index <= hovered.index)
 
 
 ## Shows the hovered hand card's link preview (as if it were dragged over the sequence column) and its
@@ -892,6 +902,7 @@ func _add_hand_cards(cards: Array[CardData]) -> void:
 		hand_card.sacrifice_requested.connect(_on_hand_sacrifice_requested)
 		_hand_views.append(hand_card)
 	_update_hand_layout()
+	_refresh_hand_pointer_order.call_deferred()
 
 
 func _remove_hand_card(index: int) -> void:
@@ -905,6 +916,7 @@ func _remove_hand_card(index: int) -> void:
 		_dragged = null
 	if _hovered_card == hand_card:
 		_hovered_card = null
+	_refresh_hand_pointer_order.call_deferred()
 	for i: int in _hand_views.size():
 		_hand_views[i].index = i
 	_update_hand_layout()

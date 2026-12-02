@@ -98,6 +98,13 @@ func get_link_hint() -> String:
 	return _link_hint.text if _link_hint.visible else ""
 
 
+## Whether the card takes the pointer at all. The scene turns it off for the cards overlapping a hovered card
+## in a squeezed hand: controls are picked by tree order, not z_index, so the later card would otherwise steal
+## the hovered card's right edge (and its skull button).
+func set_pointer_enabled(enabled: bool) -> void:
+	_view.mouse_filter = Control.MOUSE_FILTER_STOP if enabled else Control.MOUSE_FILTER_IGNORE
+
+
 ## Test hook: acts as if the pointer entered or left the card.
 func simulate_hover(hovered: bool) -> void:
 	_over_view = hovered
@@ -107,7 +114,8 @@ func simulate_hover(hovered: bool) -> void:
 
 func _on_view_gui_input(event: InputEvent) -> void:
 	var mb := event as InputEventMouseButton
-	if mb != null and mb.button_index == MOUSE_BUTTON_RIGHT and mb.pressed:
+	# A double right click is two presses, the second flagged double_click: only the first sacrifices.
+	if mb != null and mb.button_index == MOUSE_BUTTON_RIGHT and mb.pressed and not mb.double_click:
 		_view.accept_event()
 		sacrifice_requested.emit(self)
 
