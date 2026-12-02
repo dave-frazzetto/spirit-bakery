@@ -3,7 +3,7 @@ extends Resource
 ## One stop on the dungeon map (SDD 8.1). Designers add nodes to a
 ## [DungeonMapData] and connect them through [member next].
 
-enum Kind { COMBAT, CAULDRON, CAMPFIRE, ALTAR }
+enum Kind { COMBAT, CAULDRON, CAMPFIRE, ALTAR, SHOP }
 
 ## Unique id inside the map. Run progress refers to nodes by this id.
 @export var id: StringName = &""
@@ -38,5 +38,5 @@ func is_perk() -> bool:
 func get_kind_label() -> String:
 	if is_final:
 		return "FINAL"
-	return ["COMBAT", "CAULDRON", "CAMPFIRE", "ALTAR"][kind]
+	return ["COMBAT", "CAULDRON", "CAMPFIRE", "ALTAR", "SHOP"][kind]
 

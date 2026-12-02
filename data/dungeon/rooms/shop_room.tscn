@@ -1,0 +1,179 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://features/dungeon/world/room_layout.gd" id="1_room"]
+[ext_resource type="Script" path="res://features/dungeon/world/ground_patch.gd" id="2_ground"]
+[ext_resource type="Script" path="res://features/dungeon/world/wall_block.gd" id="3_wall"]
+[ext_resource type="PackedScene" path="res://features/dungeon/world/centrepiece.tscn" id="4_cp"]
+[ext_resource type="Script" path="res://features/dungeon/world/centrepiece.gd" id="5_cps"]
+[ext_resource type="PackedScene" path="res://features/dungeon/world/exit_door.tscn" id="6_door"]
+[ext_resource type="Script" path="res://features/dungeon/world/exit_door.gd" id="7_doors"]
+[ext_resource type="PackedScene" path="res://features/dungeon/world/placeholder_billboard.tscn" id="8_bb"]
+[ext_resource type="Script" path="res://features/dungeon/world/placeholder_billboard.gd" id="9_bbs"]
+
+[node name="ShopRoom" type="Node3D"]
+script = ExtResource("1_room")
+
+[node name="Spawn" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 3)
+
+[node name="EntryRoom" type="Node3D" parent="."]
+
+[node name="Ground" type="MeshInstance3D" parent="EntryRoom"]
+script = ExtResource("2_ground")
+size = Vector2(14, 10)
+tint = Color(0.36, 0.2, 0.2, 1)
+
+[node name="WallN0" type="StaticBody3D" parent="EntryRoom"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.1, 0, -5)
+script = ExtResource("3_wall")
+size = Vector3(6.3, 0.7, 0.5)
+
+[node name="WallN1" type="StaticBody3D" parent="EntryRoom"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.1, 0, -5)
+script = ExtResource("3_wall")
+size = Vector3(6.3, 0.7, 0.5)
+
+[node name="WallS0" type="StaticBody3D" parent="EntryRoom"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 5)
+script = ExtResource("3_wall")
+size = Vector3(14.5, 0.7, 0.5)
+
+[node name="WallW0" type="StaticBody3D" parent="EntryRoom"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 0, 0)
+script = ExtResource("3_wall")
+size = Vector3(0.5, 0.7, 10.5)
+
+[node name="WallE0" type="StaticBody3D" parent="EntryRoom"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 0, 0)
+script = ExtResource("3_wall")
+size = Vector3(0.5, 0.7, 10.5)
+
+[node name="Blood0" type="MeshInstance3D" parent="EntryRoom"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.8, 0.01, 0.4)
+script = ExtResource("2_ground")
+size = Vector2(2.2, 1.4)
+tint = Color(0.55, 0.02, 0.05, 1)
+texture_metres = 1.0
+
+[node name="Blood1" type="MeshInstance3D" parent="EntryRoom"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.6, 0.012, -0.2)
+script = ExtResource("2_ground")
+size = Vector2(1.6, 2.0)
+tint = Color(0.55, 0.02, 0.05, 1)
+texture_metres = 1.0
+
+[node name="Blood2" type="MeshInstance3D" parent="EntryRoom"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.2, 0.014, 1.2)
+script = ExtResource("2_ground")
+size = Vector2(3.0, 1.0)
+tint = Color(0.55, 0.02, 0.05, 1)
+texture_metres = 1.0
+
+[node name="Blood3" type="MeshInstance3D" parent="EntryRoom"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.5, 0.016, -2.8)
+script = ExtResource("2_ground")
+size = Vector2(1.4, 1.0)
+tint = Color(0.55, 0.02, 0.05, 1)
+texture_metres = 1.0
+
+[node name="Blood4" type="MeshInstance3D" parent="EntryRoom"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.8, 0.018000000000000002, 2.6)
+script = ExtResource("2_ground")
+size = Vector2(1.8, 1.1)
+tint = Color(0.55, 0.02, 0.05, 1)
+texture_metres = 1.0
+
+[node name="Blood5" type="MeshInstance3D" parent="EntryRoom"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.2, 0.02, 3.4)
+script = ExtResource("2_ground")
+size = Vector2(1.0, 0.8)
+tint = Color(0.55, 0.02, 0.05, 1)
+texture_metres = 1.0
+
+[node name="Blood6" type="MeshInstance3D" parent="EntryRoom"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.5, 0.022, -3.3)
+script = ExtResource("2_ground")
+size = Vector2(1.2, 0.9)
+tint = Color(0.55, 0.02, 0.05, 1)
+texture_metres = 1.0
+
+[node name="Blood7" type="MeshInstance3D" parent="EntryRoom"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.6, 0.024, -1.4)
+script = ExtResource("2_ground")
+size = Vector2(1.2, 1.2)
+tint = Color(0.55, 0.02, 0.05, 1)
+texture_metres = 1.0
+
+[node name="Chain0" type="Node3D" parent="EntryRoom" instance=ExtResource("8_bb")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.2, 2.2, -3.6)
+script = ExtResource("9_bbs")
+block_size = Vector2(0.2, 3.6)
+color = Color(0.42, 0.4, 0.44, 1)
+eyes = false
+decoration = 11
+
+[node name="Chain1" type="Node3D" parent="EntryRoom" instance=ExtResource("8_bb")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.4, 2.8, -4.2)
+script = ExtResource("9_bbs")
+block_size = Vector2(0.2, 2.8)
+color = Color(0.42, 0.4, 0.44, 1)
+eyes = false
+decoration = 11
+
+[node name="Chain2" type="Node3D" parent="EntryRoom" instance=ExtResource("8_bb")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.2, 2.4, -4.2)
+script = ExtResource("9_bbs")
+block_size = Vector2(0.2, 3.4)
+color = Color(0.42, 0.4, 0.44, 1)
+eyes = false
+decoration = 11
+
+[node name="Chain3" type="Node3D" parent="EntryRoom" instance=ExtResource("8_bb")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.3, 2.0, -3.0)
+script = ExtResource("9_bbs")
+block_size = Vector2(0.2, 4.0)
+color = Color(0.42, 0.4, 0.44, 1)
+eyes = false
+decoration = 11
+
+[node name="Chain4" type="Node3D" parent="EntryRoom" instance=ExtResource("8_bb")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.6, 2.6, 1.5)
+script = ExtResource("9_bbs")
+block_size = Vector2(0.2, 3.0)
+color = Color(0.42, 0.4, 0.44, 1)
+eyes = false
+decoration = 11
+
+[node name="Chain5" type="Node3D" parent="EntryRoom" instance=ExtResource("8_bb")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.6, 2.8, 1.0)
+script = ExtResource("9_bbs")
+block_size = Vector2(0.2, 2.6)
+color = Color(0.42, 0.4, 0.44, 1)
+eyes = false
+decoration = 11
+
+[node name="Chain6" type="Node3D" parent="EntryRoom" instance=ExtResource("8_bb")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.6, 3.4, -2.6)
+script = ExtResource("9_bbs")
+block_size = Vector2(0.2, 2.2)
+color = Color(0.42, 0.4, 0.44, 1)
+eyes = false
+decoration = 11
+
+[node name="Chain7" type="Node3D" parent="EntryRoom" instance=ExtResource("8_bb")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.7, 3.2, -2.4)
+script = ExtResource("9_bbs")
+block_size = Vector2(0.2, 2.4)
+color = Color(0.42, 0.4, 0.44, 1)
+eyes = false
+decoration = 11
+
+[node name="Centrepiece" type="Node3D" parent="EntryRoom" instance=ExtResource("4_cp")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.6, 0, -2.2)
+script = ExtResource("5_cps")
+kind = 4
+interact_radius = 2.8
+
+[node name="Door" type="Node3D" parent="EntryRoom" instance=ExtResource("6_door")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -5)
+script = ExtResource("7_doors")

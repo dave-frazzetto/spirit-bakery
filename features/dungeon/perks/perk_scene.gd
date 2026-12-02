@@ -52,6 +52,11 @@ func mark_used() -> void:
 	run.mark_perk_used(run.current_node_id)
 
 
+## True while the scene cannot be left yet (a line or animation is playing).
+func is_busy() -> bool:
+	return _busy
+
+
 ## Ends the visit: the host listens to [signal finished] and frees the overlay.
 func leave() -> void:
 	if _busy:

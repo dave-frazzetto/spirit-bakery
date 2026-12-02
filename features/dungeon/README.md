@@ -8,8 +8,8 @@ swaps rooms inside itself and talks to the world only through `RoomWorld`. Decis
 ## Rooms
 
 A room is a layout scene in `data/dungeon/rooms/` (`combat_room`, `final_room`, `campfire_room`, `cauldron_room`,
-`altar_room`). `data/dungeon/room_catalog.tres` (`DungeonRoomCatalog.scene_for(node)`) picks one per map node:
-final -> `final_room`, combat -> `combat_room`, perk nodes by kind.
+`altar_room`, `shop_room`). `data/dungeon/room_catalog.tres` (`DungeonRoomCatalog.scene_for(node)`) picks one per map node:
+final -> `final_room`, combat -> `combat_room`, perk nodes (and the shop) by kind.
 
 ## RoomWorld API (`world/room_world.gd`)
 
@@ -47,6 +47,18 @@ In `abyss_map.tscn` a `MapMarker` (combat or final) has `guard_encounters` (inde
 is the boss) and `optional_encounters` (index = optional enemy slot). A missing index or an empty entry keeps the room's
 default encounter. `EncounterData.substance_reward` sets the substance a win gives. Rewards: guard and boss fights use the
 guard tier in `data/dungeon/reward_pool.tres` (`guard_rare_chance_*`), optional fights the normal tier.
+
+## Bones and the shop
+
+A won fight gives `DungeonSettings.bones_per_enemy` bones per enemy of the encounter (`RunState.bones`, lost when the
+run ends). `ui/bone_burst.tscn` (`BoneBurst`) flies them from the vanished group to the HUD counter; each landing bone
+plays `assets/audio/sfx/bone_dlin.wav` (built by `tools/sfx/generate_bone_sfx.py`) a step higher. Flight and sound
+tunables are exports on that scene. The card reward waits until the bones land.
+
+The shop is map kind `SHOP` (`shop_room`: the blind spirit centrepiece, chains, blood). Its overlay `perks/shop.tscn`
+(`ShopScene`) runs `logic/shop_session.gd`: a stock drawn once per shop per run from the reward pool, prices by
+rarity and an escalating removal price from `data/dungeon/shop_settings.tres`. It is never spent; the spirit greets
+once per shop per run (`blind_spirit_shop` timeline). PRD `bone-shop`, ADR `bones-as-run-currency-and-shop-as-a-perk-node`.
 
 ## Keyboard
 

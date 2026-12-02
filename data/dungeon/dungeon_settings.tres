@@ -7,3 +7,4 @@
 script = ExtResource("1")
 grace_seconds = 1.0
 substance = ExtResource("2")
+bones_per_enemy = 5

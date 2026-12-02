@@ -7,3 +7,5 @@ extends Resource
 @export_range(0.0, 10.0, 0.1) var grace_seconds: float = 1.0
 ## The non-spoiling ingredient awarded by won fights and shown in the HUD and summary.
 @export var substance: IngredientData
+## Bones (run currency, spent in the shop) awarded for every enemy of a won encounter.
+@export_range(0, 99) var bones_per_enemy: int = 5

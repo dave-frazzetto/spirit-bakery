@@ -5,7 +5,7 @@ extends RefCounted
 ## Node-free helpers; [PlaceholderBillboard] turns the Image into a sprite.
 
 ## Extra lines drawn on top of the block.
-enum Decoration { NONE, WITCH_HAT, BERRIES, TREE, BARREL_HOOPS, FLAMES, BUBBLES, BLOOD, TEA, PASTRIES }
+enum Decoration { NONE, WITCH_HAT, BERRIES, TREE, BARREL_HOOPS, FLAMES, BUBBLES, BLOOD, TEA, PASTRIES, BANDAGE, CHAIN }
 
 const HAT_COLOR := Color(0.16, 0.08, 0.22)
 const HAT_BAND := Color(0.85, 0.65, 0.2)
@@ -67,6 +67,10 @@ static func paint(body_px: Vector2i, color: Color, eyes: bool, decoration: Decor
 		Decoration.PASTRIES:
 			for i: int in 3:
 				_disc(img, Vector2i(w / 4 + i * w / 4, body.position.y + body.size.y / 2), w / 9, Color(0.95, 0.75, 0.4))
+		Decoration.BANDAGE:
+			_paint_bandage(img, body)
+		Decoration.CHAIN:
+			_paint_chain(img, body, color)
 	return img
 
 
@@ -99,6 +103,50 @@ static func _paint_tree(img: Image, body: Rect2i, color: Color) -> void:
 	for i: int in 6:
 		var p := Vector2i(rng.randi_range(8, crown.size.x - 9), rng.randi_range(crown.position.y + 8, crown.end.y - 8))
 		_disc(img, p, 4, Color(1.0, 0.55, 0.15))
+
+
+## A dirty bandage wound around the eyes (blind spirit), its loose end hanging down one side, and blood
+## seeping from under it.
+static func _paint_bandage(img: Image, body: Rect2i) -> void:
+	var cloth := Color(0.9, 0.86, 0.74)
+	var y: int = body.position.y + body.size.y / 5
+	var band: int = maxi(body.size.y / 7, 6)
+	img.fill_rect(Rect2i(body.position.x, y, body.size.x, band), cloth)
+	for i: int in 6:
+		var x: int = body.position.x + (i + 1) * body.size.x / 7
+		_line(img, Vector2(x - band / 2, y), Vector2(x + band / 2, y + band), cloth.darkened(0.3), 2)
+	img.fill_rect(Rect2i(body.position.x + body.size.x * 3 / 4, y + band, band / 2, body.size.y / 4), cloth)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 13
+	for i: int in 4:
+		var x: int = rng.randi_range(body.position.x + 8, body.end.x - 9)
+		var length: int = rng.randi_range(body.size.y / 8, body.size.y / 3)
+		img.fill_rect(Rect2i(x, y + band, 3, length), Color(0.6, 0.0, 0.05))
+		_disc(img, Vector2i(x + 1, y + band + length), 3, Color(0.6, 0.0, 0.05))
+
+
+## A vertical chain: the block itself is not drawn, only oval links down its middle.
+static func _paint_chain(img: Image, body: Rect2i, color: Color) -> void:
+	img.fill_rect(body, Color(0, 0, 0, 0))
+	var link_w: int = maxi(body.size.x * 2 / 3, 6)
+	var link_h: int = maxi(link_w * 3 / 2, 10)
+	var cx: int = body.position.x + body.size.x / 2
+	var y: int = body.position.y
+	var flat: bool = false
+	while y < body.end.y:
+		if flat:
+			img.fill_rect(Rect2i(cx - 2, y, 4, link_h), color.darkened(0.2))
+		else:
+			_ellipse(img, Vector2i(cx, y + link_h / 2), Vector2i(link_w / 2, link_h / 2), color, 3)
+		y += link_h * 3 / 4
+		flat = not flat
+
+
+static func _ellipse(img: Image, c: Vector2i, r: Vector2i, color: Color, width: int) -> void:
+	var steps: int = maxi(int(TAU * maxi(r.x, r.y)), 12)
+	for i: int in steps:
+		var a: float = TAU * i / steps
+		_disc(img, c + Vector2i(roundi(cos(a) * r.x), roundi(sin(a) * r.y)), width / 2, color)
 
 
 static func _paint_eyes(img: Image, body: Rect2i) -> void:

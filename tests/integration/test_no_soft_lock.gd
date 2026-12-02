@@ -38,6 +38,16 @@ func _random_perk(perk: Node, kind: MapNodeData.Kind) -> void:
 		MapNodeData.Kind.CAMPFIRE:
 			if _rng.randf() < 0.6:
 				await rest(perk)
+		MapNodeData.Kind.SHOP:
+			var session: ShopSession = perk.get(&"session")
+			for i: int in _rng.randi_range(0, 3):
+				perk.call(&"buy", _rng.randi_range(0, maxi(session.get_stock().size() - 1, 0)))
+			if _rng.randf() < 0.5:
+				perk.call(&"select_removal", _rng.randi_range(0, size - 1))
+				if _rng.randf() < 0.7:
+					perk.call(&"confirm_removal")
+				else:
+					perk.call(&"cancel_removal")
 
 
 ## Plays a real fight against [param enemy]. True when it was won and the witch explores again; false when the

@@ -205,6 +205,21 @@ func release_camera(seconds: float) -> void:
 	await _camera.release(seconds)
 
 
+## Screen positions (viewport pixels) of [param enemy]'s actors, around their middle. Empty when none is
+## in front of the camera.
+func screen_points_of(enemy: WorldEnemy) -> Array[Vector2]:
+	var points: Array[Vector2] = []
+	if enemy == null:
+		return points
+	for actor: PlaceholderBillboard in enemy.get_actors():
+		if not is_instance_valid(actor):
+			continue
+		var at: Vector3 = actor.get_top_global(-actor.get_block_height() * 0.5)
+		if not _camera.is_position_behind(at):
+			points.append(_camera.unproject_position(at))
+	return points
+
+
 func make_combat_stage(enemy: WorldEnemy) -> CombatStage:
 	var actors: Array[PlaceholderBillboard] = enemy.get_actors() if enemy != null else ([] as Array[PlaceholderBillboard])
 	return WorldCombatStage.new(_camera, _witch.get_visual(), _obi.get_visual(), actors)

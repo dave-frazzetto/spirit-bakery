@@ -30,11 +30,13 @@ gdscript/warnings/untyped_declaration=1
 [dialogic]
 
 directories/dch_directory={
+"blind_spirit": "res://features/dialogue/characters/blind_spirit.dch",
 "grandmother": "res://features/dialogue/characters/grandmother.dch",
 "obi": "res://features/dialogue/characters/obi.dch",
 "witch": "res://features/dialogue/characters/witch.dch"
 }
 directories/dtl_directory={
+"blind_spirit_shop": "res://features/dialogue/timelines/blind_spirit_shop.dtl",
 "campfire": "res://features/dialogue/timelines/campfire.dtl",
 "intro": "res://features/dialogue/timelines/intro.dtl",
 "obi_bakery_nudge": "res://features/dialogue/timelines/obi_bakery_nudge.dtl",

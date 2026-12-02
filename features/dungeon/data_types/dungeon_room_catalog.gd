@@ -10,6 +10,8 @@ extends Resource
 @export var campfire_room: PackedScene
 @export var cauldron_room: PackedScene
 @export var altar_room: PackedScene
+## The bone shop: the blind spirit hanging in chains.
+@export var shop_room: PackedScene
 
 
 func scene_for(node: MapNodeData) -> PackedScene:
@@ -24,5 +26,7 @@ func scene_for(node: MapNodeData) -> PackedScene:
 			return cauldron_room
 		MapNodeData.Kind.ALTAR:
 			return altar_room
+		MapNodeData.Kind.SHOP:
+			return shop_room
 		_:
 			return combat_room
