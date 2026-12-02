@@ -12,18 +12,18 @@ func test_payload_is_delivered_before_ready() -> void:
 
 
 func test_return_to_caller_merges_result_into_return_payload() -> void:
-	await route(&"campfire", {
-		SceneRouter.KEY_RETURN_SCENE: &"dungeon_map",
+	await route(&"main_menu", {
+		SceneRouter.KEY_RETURN_SCENE: &"bakery",
 		SceneRouter.KEY_RETURN_PAYLOAD: {&"marker": 7},
 	})
 	SceneRouter.return_to_caller({&"extra": true})
-	await wait_for_scene(&"dungeon_map")
+	await wait_for_scene(&"bakery")
 	assert_eq(SceneRouter.current_payload.get(&"marker"), 7)
 	assert_eq(SceneRouter.current_payload.get(&"extra"), true)
 
 
 func test_return_to_caller_without_caller_uses_fallback() -> void:
-	await route(&"altar")
+	await route(&"main_menu")
 	SceneRouter.return_to_caller({}, &"bakery")
 	assert_not_null(await wait_for_scene(&"bakery"))
 
@@ -48,7 +48,8 @@ func test_placeholder_full_loop() -> void:
 	var bakery: Node = await wait_for_scene(&"bakery")
 	assert_true(GameState.get_flag(&"intro_seen"))
 	press(bakery, "DoorButton")
-	var map: Node = await wait_for_scene(&"dungeon_map")
-	press(map, "AbandonButton")
-	press(map, "AbandonButton")
+	var dungeon: DungeonRun = await wait_for_scene(&"dungeon") as DungeonRun
+	assert_not_null(dungeon, "the door opens the dungeon")
+	dungeon.get_hud().press_abandon()
+	dungeon.get_hud().press_abandon()
 	assert_not_null(await wait_for_scene(&"bakery"))

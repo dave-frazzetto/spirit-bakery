@@ -141,14 +141,14 @@ func test_input_is_blocked_while_playback_runs() -> void:
 func test_combat_returns_the_result_to_the_caller() -> void:
 	var req: CombatRequest = D.request(_ladder_deck(), [K.enemy(1)], 33, 3)
 	var payload: Dictionary = D.payload(req, true, true)
-	payload[SceneRouter.KEY_RETURN_SCENE] = &"dungeon_map"
+	payload[SceneRouter.KEY_RETURN_SCENE] = &"main_menu"
 	var scene: CombatScene = await route(&"combat", payload) as CombatScene
 	await scene.wait_until_idle()
 	var guard: int = 0
 	while not scene.is_finished() and guard < 10:
 		guard += 1
 		D.play_chain_turn(scene)
-	var back: Node = await wait_for_scene(&"dungeon_map")
+	var back: Node = await wait_for_scene(&"main_menu")
 	assert_not_null(back)
 	var result: CombatResult = SceneRouter.current_payload.get(SceneRouter.KEY_COMBAT_RESULT) as CombatResult
 	assert_not_null(result)

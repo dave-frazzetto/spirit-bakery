@@ -374,11 +374,13 @@ func _apply_overlay_look() -> void:
 	_banner_dim.color.a = overlay_banner_dim
 
 
-## Overlay mode: every badge column sits above its actor in the world.
+## Overlay mode: every badge column sits on its actor's anchor in the world (above it, or below it when the
+## stage says so).
 func _follow_anchors() -> void:
 	for who: Combatant in _views:
-		_views[who].place_at_anchor(_stage.get_screen_anchor(_slots.get(who, CombatStage.WITCH)))
-	_obi_view.place_at_anchor(_stage.get_screen_anchor(CombatStage.FAMILIAR))
+		var slot: int = _slots.get(who, CombatStage.WITCH)
+		_views[who].place_at_anchor(_stage.get_screen_anchor(slot), _stage.is_anchor_below(slot))
+	_obi_view.place_at_anchor(_stage.get_screen_anchor(CombatStage.FAMILIAR), _stage.is_anchor_below(CombatStage.FAMILIAR))
 
 
 func _fade_in() -> void:

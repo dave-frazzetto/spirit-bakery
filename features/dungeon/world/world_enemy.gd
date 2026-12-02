@@ -24,8 +24,8 @@ extends Node3D
 		_rebuild()
 ## How much further than the body the trigger reaches.
 @export_range(0.05, 2.0, 0.05) var trigger_margin: float = 0.35
-## Distance between the actors of the group.
-@export_range(0.3, 3.0, 0.05) var spacing: float = 0.95
+## Distance between the actors of the group (wide enough that their combat badges, about 200 px, do not overlap when a fight is framed).
+@export_range(0.3, 3.0, 0.05) var spacing: float = 1.5
 ## Actor block size in metres (a BOSS is drawn larger).
 @export var actor_size: Vector2 = Vector2(0.8, 1.0):
 	set(value):

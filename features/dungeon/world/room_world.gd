@@ -135,12 +135,17 @@ func is_exploring() -> bool:
 	return _exploring
 
 
-## Glides the camera to frame the witch, Obi and [param enemy]'s group in the upper
-## part of the screen (above the card UI). Awaitable.
+## Glides the camera to frame the witch, Obi and [param enemy]'s group, feet to head, in the open
+## space of the combat overlay ([member FollowCamera.frame_rect]). Nobody moves. Awaitable.
 func frame_fight(enemy: WorldEnemy, seconds: float) -> void:
-	var points: Array[Vector3] = [_witch.global_position, _obi.global_position]
+	var actors: Array[PlaceholderBillboard] = [_witch.get_visual(), _obi.get_visual()]
 	if enemy != null:
-		points.append_array(enemy.get_actor_positions())
+		actors.append_array(enemy.get_actors())
+	var points: Array[Vector3] = []
+	for actor: PlaceholderBillboard in actors:
+		if actor != null:
+			points.append(actor.global_position)
+			points.append(actor.get_top_global())
 	await _camera.frame_points(points, seconds)
 
 

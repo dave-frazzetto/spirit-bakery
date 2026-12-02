@@ -11,17 +11,14 @@ extends Camera3D
 @export_range(0.5, 30.0, 0.1) var follow_speed: float = 6.0
 ## The followed point relative to the target (look a little above the feet).
 @export var focus_offset: Vector3 = Vector3(0, 0.6, -1.5)
-## Where the centre of a framed fight sits, as a fraction of the screen height from the top.
-@export_range(0.1, 0.5, 0.01) var frame_screen_y: float = 0.38
-## Half of the screen height (fraction) the framed group may span vertically.
-@export_range(0.05, 0.5, 0.01) var frame_band: float = 0.2
-## Extra metres kept left and right of the framed actors.
-@export_range(0.0, 6.0, 0.1) var frame_margin: float = 1.2
-## Extra metres kept in front of and behind the framed actors.
-@export_range(0.0, 6.0, 0.1) var frame_depth_margin: float = 0.2
-## Height of the actors counted in the framing, in metres.
-@export_range(0.0, 4.0, 0.1) var frame_actor_height: float = 0.9
-@export_range(3.0, 40.0, 0.5) var frame_min_distance: float = 8.0
+## Screen area (fractions of the viewport) the framed actors' bodies, feet to head, must fit in during a
+## fight: right of the overlay's sequence column, below the top bar plus the enemies' badges (which stand on
+## their heads) and above the hand band minus the witch's and Obi's badges (which hang under their feet).
+## The group is centred in it, as close as it fits.
+@export var frame_rect: Rect2 = Rect2(0.2, 0.26, 0.73, 0.40)
+## Closest and farthest camera distance (metres from the group's centre) for a framed fight.
+@export_range(2.0, 40.0, 0.5) var frame_min_distance: float = 5.0
+@export_range(5.0, 120.0, 0.5) var frame_max_distance: float = 60.0
 
 var target: Node3D
 
@@ -53,8 +50,8 @@ func snap() -> void:
 		global_position = _follow_position()
 
 
-## Glides so every point in [param points] (actor feet) is in view in the upper part of
-## the screen. Awaitable; [param seconds] <= 0 jumps.
+## Glides so every point in [param points] (actor feet and heads) fits [member frame_rect], centred and as
+## close as it fits. Awaitable; [param seconds] <= 0 jumps.
 func frame_points(points: Array[Vector3], seconds: float) -> void:
 	_following = false
 	var to: Vector3 = framing_position(points)
@@ -68,35 +65,76 @@ func release(seconds: float) -> void:
 	_following = true
 
 
-## Camera position that frames [param points] (same rotation as always).
+## Camera position (same rotation as always) that fits [param points] in [member frame_rect]: the
+## smallest distance in [frame_min_distance, frame_max_distance] whose framing fits, with the points'
+## screen bounds centred in the rect.
 func framing_position(points: Array[Vector3]) -> Vector3:
 	if points.is_empty():
 		return global_position
-	var lo := Vector3(INF, 0, INF)
-	var hi := Vector3(-INF, 0, -INF)
+	var lo: float = frame_min_distance
+	var hi: float = maxf(frame_max_distance, lo)
+	if _fit_at(points, lo).fits:
+		return _fit_at(points, lo).position
+	for i: int in 24:
+		var mid: float = (lo + hi) * 0.5
+		if _fit_at(points, mid).fits:
+			hi = mid
+		else:
+			lo = mid
+	return _fit_at(points, hi).position
+
+
+## Places the camera [param d] metres back from the points' centre, shifted so their screen bounds are
+## centred in [member frame_rect]. Returns {position, fits}.
+func _fit_at(points: Array[Vector3], d: float) -> Dictionary:
+	var view := Basis.from_euler(Vector3(-deg_to_rad(pitch_degrees), 0.0, 0.0))
+	var right: Vector3 = view.x
+	var up: Vector3 = view.y
+	var forward: Vector3 = -view.z
+	var centre := Vector3.ZERO
 	for p: Vector3 in points:
-		lo = Vector3(minf(lo.x, p.x), 0, minf(lo.z, p.z))
-		hi = Vector3(maxf(hi.x, p.x), 0, maxf(hi.z, p.z))
-	var centre := Vector3((lo.x + hi.x) * 0.5, focus_offset.y, (lo.z + hi.z) * 0.5)
-	var half_w: float = (hi.x - lo.x) * 0.5 + frame_margin
-	var half_d: float = (hi.z - lo.z) * 0.5 + frame_depth_margin
-	var p: float = deg_to_rad(pitch_degrees)
+		centre += p
+	centre /= float(points.size())
 	var tan_v: float = tan(deg_to_rad(fov) * 0.5)
-	var aspect: float = 16.0 / 9.0
+	var tan_h: float = tan_v * _aspect()
+	var cam: Vector3 = centre - forward * d
+	# Wanted centre of the bounds in normalised device coordinates (y up).
+	var want := Vector2(frame_rect.get_center().x * 2.0 - 1.0, 1.0 - frame_rect.get_center().y * 2.0)
+	var box := Rect2()
+	for step: int in 6:
+		box = _project_bounds(points, cam, right, up, forward, tan_h, tan_v)
+		if not box.size.is_finite():
+			return {"position": cam, "fits": false}
+		var err: Vector2 = want - box.get_center()
+		# Moving the camera right moves everything left on screen (at depth ~d).
+		cam -= right * (err.x * d * tan_h) + up * (err.y * d * tan_v)
+	box = _project_bounds(points, cam, right, up, forward, tan_h, tan_v)
+	# NDC spans 2 per screen; frame_rect is in screen fractions.
+	var fits: bool = box.size.is_finite() and box.size.x * 0.5 <= frame_rect.size.x and box.size.y * 0.5 <= frame_rect.size.y
+	return {"position": cam, "fits": fits}
+
+
+static func _project_bounds(points: Array[Vector3], cam: Vector3, right: Vector3, up: Vector3, forward: Vector3,
+		tan_h: float, tan_v: float) -> Rect2:
+	var lo := Vector2(INF, INF)
+	var hi := Vector2(-INF, -INF)
+	for p: Vector3 in points:
+		var v: Vector3 = p - cam
+		var z: float = v.dot(forward)
+		if z <= 0.1:
+			return Rect2(Vector2.ZERO, Vector2.INF)
+		var ndc := Vector2(v.dot(right) / (z * tan_h), v.dot(up) / (z * tan_v))
+		lo = lo.min(ndc)
+		hi = hi.max(ndc)
+	return Rect2(lo, hi - lo)
+
+
+func _aspect() -> float:
 	if is_inside_tree():
 		var rect: Rect2 = get_viewport().get_visible_rect()
 		if rect.size.y > 0.0:
-			aspect = rect.size.x / rect.size.y
-	var tan_h: float = tan_v * aspect
-	var d_w: float = half_w / (tan_h * 0.85)
-	# Vertical extent on screen: ground depth seen at the pitch plus the sprites' height.
-	var d_h: float = (half_d * sin(p) + frame_actor_height * cos(p)) / (frame_band * 2.0 * tan_v)
-	var d: float = maxf(frame_min_distance, maxf(d_w, d_h))
-	# Shift the look-at point towards the camera so the centre lands at frame_screen_y.
-	var k: float = (0.5 - frame_screen_y) * 2.0 * tan_v
-	var s: float = k * d / maxf(sin(p) - k * cos(p), 0.05)
-	var look_at_point: Vector3 = centre + Vector3(0, 0, s)
-	return look_at_point + Vector3(0, sin(p), cos(p)) * d
+			return rect.size.x / rect.size.y
+	return 16.0 / 9.0
 
 
 func _follow_position() -> Vector3:

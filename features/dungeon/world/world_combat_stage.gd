@@ -6,6 +6,10 @@ extends CombatStage
 
 ## Metres above an actor's drawn top where its badges are anchored.
 var anchor_above: float = 0.2
+## The witch's and Obi's badges hang below their feet, so they never cover the enemies they face.
+var allies_below: bool = true
+## Metres below the feet (towards the camera) where the hanging badges start.
+var anchor_below_feet: float = 0.1
 
 var _camera: Camera3D
 var _witch: PlaceholderBillboard
@@ -39,10 +43,17 @@ func get_screen_anchor(slot: int) -> Vector2:
 	var actor: PlaceholderBillboard = get_actor(slot)
 	if actor == null or _camera == null or not is_instance_valid(_camera) or not _camera.is_inside_tree():
 		return Vector2.INF
-	var top: Vector3 = actor.get_top_global(anchor_above)
-	if _camera.is_position_behind(top):
+	var point: Vector3 = actor.get_top_global(anchor_above)
+	if is_anchor_below(slot):
+		# Just in front of the feet: on screen that is just under the actor.
+		point = actor.global_position + Vector3(0, 0, anchor_below_feet)
+	if _camera.is_position_behind(point):
 		return Vector2.INF
-	return _camera.unproject_position(top)
+	return _camera.unproject_position(point)
+
+
+func is_anchor_below(slot: int) -> bool:
+	return allies_below and (slot == WITCH or slot == FAMILIAR)
 
 
 func play_lunge(slot: int, target_slot: int, duration: float) -> void:

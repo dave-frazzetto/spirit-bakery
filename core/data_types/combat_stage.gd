@@ -15,10 +15,17 @@ const WITCH := -1
 const FAMILIAR := -2
 
 
-## Viewport position (pixels) just above the actor in [param slot], where its
-## badges are drawn. [constant Vector2.INF] when the slot has no actor.
+## Viewport position (pixels) just above the actor in [param slot] (or just below it, see
+## [method is_anchor_below]), where its badges are drawn. [constant Vector2.INF] when the slot has no actor.
 func get_screen_anchor(_slot: int) -> Vector2:
 	return Vector2.INF
+
+
+## True when the anchor of [param slot] is just BELOW the actor (its feet) and the badges hang under it
+## instead of standing on top of it. The world stage uses it for the witch and Obi, so their badges never
+## cover the enemies they fight.
+func is_anchor_below(_slot: int) -> bool:
+	return false
 
 
 ## The actor in [param slot] attacks or acts towards [param target_slot]

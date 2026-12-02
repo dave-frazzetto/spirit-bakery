@@ -23,7 +23,7 @@ Combat and perk scenes are reused from several callers (dungeon, combat test sce
 
 ## Decision
 
-- `SceneRouter.SCENES` maps scene ids (`&"combat"`, `&"dungeon_map"`, ...) to paths; it is the only place that knows feature scene paths.
+- `SceneRouter.SCENES` maps scene ids (`&"combat"`, `&"dungeon"`, ...) to paths; it is the only place that knows feature scene paths.
 - `SceneRouter.goto(id, payload)` instantiates the scene and calls `receive_payload(payload)` on its root *before* it enters the tree, so `_ready()` can use it.
 - A called scene receives `return_scene` and `return_payload`; when done it calls `SceneRouter.return_to_caller(result)`, which routes to `return_scene` with `return_payload` merged with the result.
 - Combat's contract is two core classes: `CombatRequest` (encounter, deck, health, max health, familiar, rng seed) in the payload under `combat_request`, and `CombatResult` (won, health, turns) under `combat_result`.

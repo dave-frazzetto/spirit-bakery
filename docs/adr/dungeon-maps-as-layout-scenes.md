@@ -15,7 +15,7 @@ deciders: []
 
 ## Status
 
-Accepted
+Accepted. Amended by `dungeonrun-host-owns-the-run-state-for-the-whole-run`: `MapMarker` no longer has `encounter` or `drops` (it has `guard_encounters` and `optional_encounters` overrides), and the runtime scene is `DungeonRun`, which shows the map only as a read-only overview; `DungeonMap` is removed. Authoring, level computation and `DungeonMapData` are unchanged.
 
 ## Context
 

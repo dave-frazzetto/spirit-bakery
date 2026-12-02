@@ -1,0 +1,43 @@
+# Dungeon (explorable abyss)
+
+Scene id `dungeon` (`run/dungeon_run.tscn`, class `DungeonRun`). One scene hosts the whole run: it owns the `RunState`,
+swaps rooms inside itself and talks to the world only through `RoomWorld`. Decisions: ADRs
+`dungeon-rooms-as-3d-scenes-with-billboard-placeholders`, `combat-overlay-through-combatstage-and-scenerouter-instantiate`,
+`dungeonrun-host-owns-the-run-state-for-the-whole-run`; scope in PRD `explorable-abyss`.
+
+## Rooms
+
+A room is a layout scene in `data/dungeon/rooms/` (`combat_room`, `final_room`, `campfire_room`, `cauldron_room`,
+`altar_room`). `data/dungeon/room_catalog.tres` (`DungeonRoomCatalog.scene_for(node)`) picks one per map node:
+final -> `final_room`, combat -> `combat_room`, perk nodes by kind.
+
+## RoomWorld API (`world/room_world.gd`)
+
+Signals: `encounter_triggered(enemy)`, `door_entered(slot)`, `pentagram_entered`, `centrepiece_used(kind)`,
+`gathered(bundle)`. Calls: `load_room(layout, node, next_nodes, settings)`, `set_exploring(bool)`, `frame_fight`,
+`release_camera`, `make_combat_stage(enemy)`, `finish_fight(enemy, won)`. Test calls: `get_witch`, `get_enemies`,
+`get_gathering_spots`, `get_doors`, `trigger_encounter`, `harvest`, `enter_door`, `use_centrepiece`, `enter_pentagram`,
+`teleport_witch`, `get_rules`. Rules are node-free: `logic/room_rules.gd`, `logic/gather_spot_state.gd`.
+
+## Add or edit a room (designer, no code)
+
+1. Open a room scene in `data/dungeon/rooms/` (or save a copy) and move, add or delete the entity prefabs from
+   `features/dungeon/world/`: `WorldEnemy`, `GatheringSpot`, `ExitDoor`, `Pentagram`, `Centrepiece`, `WallBlock`.
+2. `WorldEnemy`: set `encounter` (the default fight), `role` (OPTIONAL, GUARD or BOSS), `door_slot` (guard: which exit door
+   it blocks, 0..n-1) or `optional_slot` (optional enemies). A guard blocks its door until it is defeated; the boss blocks the
+   pentagram.
+3. `GatheringSpot`: label (bush, tree, barrel), `yields` per press and total `presses`. Keep at least one spot in the entry
+   room that yields enough for one recipe.
+4. `ExitDoor`: its `slot` is the index into the node's `next` links; doors beyond the number of links are hidden.
+5. For a new kind of room set the field in `room_catalog.tres`; for a variant of an existing kind just edit the scene.
+
+## Per-node encounter overrides
+
+In `abyss_map.tscn` a `MapMarker` (combat or final) has `guard_encounters` (index = exit door slot; on the final node index 0
+is the boss) and `optional_encounters` (index = optional enemy slot). A missing index or an empty entry keeps the room's
+default encounter. `EncounterData.substance_reward` sets the substance a win gives. Rewards: guard and boss fights use the
+guard tier in `data/dungeon/reward_pool.tres` (`guard_rare_chance_*`), optional fights the normal tier.
+
+## Keyboard
+
+`move_left/right/up/down` (A D W S, arrows), `interact` (E, Space), `toggle_map` (M, Tab). No controller support yet.

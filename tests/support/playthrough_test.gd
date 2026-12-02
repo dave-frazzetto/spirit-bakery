@@ -2,11 +2,13 @@ class_name PlaythroughTest
 extends RoutedTest
 ## Base for whole-game playthroughs through the real scenes and the router. Dialogue is skipped.
 ##
-## The full-loop tests check the FLOW (drops, rewards, perks, bakery, night shift, locks), not combat balance, so
-## [method fight_node] forces the fight's result with the combat scene's finish(). That way tuning cards, decks or
-## enemies never breaks them; balance is measured by the sims (tests/support/run_combat_sim.gd). Playing real fights
-## is still covered by [method play_fight] (bots or random legal actions), used by test_no_soft_lock and the combat
-## scene tests.
+## The dungeon is one host scene ([DungeonRun], id [code]dungeon[/code]) whose rooms are walked through the
+## [RoomWorld] test API: harvest spots, trigger an enemy (grace skipped), take a door slot, use the centrepiece,
+## step on the pentagram. The full-loop tests check the FLOW (gathering, substance, rewards, perks, bakery,
+## night shift, locks), not combat balance, so [method fight] forces each fight's result with the combat
+## overlay's finish(). That way tuning cards, decks, enemies or rooms never breaks them; balance is measured by
+## the sims (tests/support/run_combat_sim.gd). Real fights are played by [method play_fight] (bots or random
+## legal actions), used by test_no_soft_lock and the combat scene tests.
 
 ## Run seed used by the playthroughs so rewards and offers are deterministic (any value works; it no longer has to
 ## win fights). PLAYTHROUGH_SEED=<n> in the environment overrides it.
@@ -29,10 +31,9 @@ func after_each() -> void:
 	await super.after_each()
 
 
-## Waits for the combat scene, then plays the fight to its end with [member bot] (or random legal actions when
+## Plays the combat overlay [param scene] to its end with [member bot] (or random legal actions when
 ## [param random_policy]). Returns the result the engine reported.
-func play_fight(random_policy: bool = false) -> CombatResult:
-	var scene: CombatScene = await wait_for_scene(&"combat") as CombatScene
+func play_fight(scene: CombatScene, random_policy: bool = false) -> CombatResult:
 	if scene == null:
 		return null
 	scene.set_instant(true)
@@ -134,61 +135,220 @@ func _random_turn(scene: CombatScene, engine: CombatEngine) -> void:
 		await scene.wait_until_idle()
 
 
-## Presses the Door in the bakery and returns the dungeon map with its run reseeded to [param run_seed]
-## (the door starts an unseeded run, so fights and rewards would otherwise be random).
-func enter_dungeon(bakery: Node, run_seed: int = -1) -> Node:
+#region Dungeon
+## Presses the Door in the bakery and returns the dungeon host, switched to instant playback and with its run
+## reseeded to [param run_seed] (the door starts an unseeded run, so rewards would otherwise be random).
+func enter_dungeon(bakery: Node, run_seed: int = -1) -> DungeonRun:
 	press(bakery, "DoorButton")
-	var map: Node = await wait_for_scene(&"dungeon_map")
+	var dungeon: DungeonRun = await wait_for_scene(&"dungeon") as DungeonRun
+	if dungeon == null:
+		return null
 	var env_seed: String = OS.get_environment("PLAYTHROUGH_SEED")
 	if run_seed < 0:
 		run_seed = int(env_seed) if not env_seed.is_empty() else WINNING_SEED
-	(map.get("run") as RunState).rng.seed = run_seed
-	return map
+	dungeon.instant = true
+	dungeon.get_run().rng.seed = run_seed
+	return dungeon
 
 
-## Enters the combat node [param id] from the map, forces a win (the flow is under test, not balance), takes the
-## first reward card when [param take_reward], and returns the map again (or the bakery after the final node).
-func fight_node(map: Node, id: StringName, take_reward: bool = true) -> Node:
-	assert_true(map.call(&"choose_node", id), "node %s can be entered" % id)
-	var scene: CombatScene = await wait_for_scene(&"combat") as CombatScene
-	assert_not_null(scene, "combat scene opened for %s" % id)
+## Routes straight to the dungeon host (instant) with [param run] (null: the host starts one from GameState).
+func open_dungeon(run: RunState = null) -> DungeonRun:
+	var payload: Dictionary = {DungeonRun.KEY_INSTANT: true}
+	if run != null:
+		payload[SceneRouter.KEY_RUN] = run
+	return await route(&"dungeon", payload) as DungeonRun
+
+
+## Waits (max ~3 s) until the host is in one of [param states]. False on time-out (and fails the test).
+func wait_for_state(dungeon: DungeonRun, states: Array[DungeonRun.State], max_frames: int = 180) -> bool:
+	for i: int in max_frames:
+		if is_instance_valid(dungeon) and dungeon.is_inside_tree() and states.has(dungeon.get_state()):
+			return true
+		await get_tree().process_frame
+	var current: String = DungeonRun.State.keys()[dungeon.get_state()] if is_instance_valid(dungeon) else "freed"
+	fail_test("Timed out waiting for dungeon state %s (current: %s)" % [states, current])
+	return false
+
+
+## Ends the room's grace period at once (grace only counts down in physics time while exploring).
+func skip_grace(dungeon: DungeonRun) -> void:
+	dungeon.get_world().get_rules().tick(1000.0)
+
+
+## The living guard of door [param slot], or null.
+func guard_for(world: RoomWorld, slot: int) -> WorldEnemy:
+	for enemy: WorldEnemy in world.get_enemies():
+		if enemy.role == RoomRules.Role.GUARD and enemy.door_slot == slot:
+			return enemy
+	return null
+
+
+## The first living enemy with [param role], or null.
+func first_enemy(world: RoomWorld, role: RoomRules.Role) -> WorldEnemy:
+	for enemy: WorldEnemy in world.get_enemies():
+		if enemy.role == role:
+			return enemy
+	return null
+
+
+## Touches [param enemy] (grace skipped) and returns the combat overlay once it is up.
+func start_fight(dungeon: DungeonRun, enemy: WorldEnemy) -> CombatScene:
+	skip_grace(dungeon)
+	assert_true(dungeon.get_world().trigger_encounter(enemy), "fight with %s starts" % enemy.name)
+	if not await wait_for_state(dungeon, [DungeonRun.State.COMBAT] as Array[DungeonRun.State]):
+		return null
+	var scene: CombatScene = dungeon.get_combat_overlay() as CombatScene
+	assert_not_null(scene, "combat overlay is up")
+	if scene != null:
+		await scene.wait_until_idle()
+	return scene
+
+
+## Fights [param enemy] with a forced result (the flow is under test, not balance). Won: takes the first reward
+## card when [param take_reward] (else skips) and waits until the witch explores again; returns the host.
+## Lost: returns the bakery.
+func fight(dungeon: DungeonRun, enemy: WorldEnemy, won: bool = true, take_reward: bool = true) -> Node:
+	var scene: CombatScene = await start_fight(dungeon, enemy)
 	if scene == null:
 		return null
-	scene.finish(true)
-	var next: Node = await wait_for_scene(&"dungeon_map")
-	var picker: RewardPicker = next.get_node("%RewardPicker") as RewardPicker
-	assert_true(picker.visible, "reward offered after %s" % id)
-	if take_reward:
-		picker.choose(0)
-	else:
-		picker.skip()
-	return next
+	scene.finish(won)
+	if not won:
+		return await wait_for_scene(&"bakery")
+	await settle_reward(dungeon, take_reward)
+	return dungeon
 
 
-## Enters a perk node and runs [param act] on the perk scene, then leaves.
-func visit_perk(map: Node, id: StringName, scene_id: StringName, act: Callable) -> Node:
-	assert_true(map.call(&"choose_node", id), "perk node %s can be entered" % id)
-	var perk: Node = await wait_for_scene(scene_id)
+## After a won fight: answers the card offer (if any) and waits until exploring again.
+func settle_reward(dungeon: DungeonRun, take_reward: bool = true) -> void:
+	var waiting: Array[DungeonRun.State] = [DungeonRun.State.REWARD, DungeonRun.State.EXPLORING]
+	if not await wait_for_state(dungeon, waiting):
+		return
+	if dungeon.get_state() == DungeonRun.State.REWARD:
+		var picker: RewardPicker = dungeon.get_reward_picker()
+		assert_true(picker.visible, "reward picker shown")
+		if take_reward:
+			picker.choose(0)
+		else:
+			picker.skip()
+	await wait_for_state(dungeon, [DungeonRun.State.EXPLORING] as Array[DungeonRun.State])
+
+
+## Presses every gathering spot of the room until it is depleted. Returns the total gathered.
+func harvest_all(dungeon: DungeonRun) -> Dictionary[StringName, int]:
+	var total: Dictionary[StringName, int] = {}
+	var world: RoomWorld = dungeon.get_world()
+	for spot: GatheringSpot in world.get_gathering_spots():
+		var guard: int = 0
+		while not spot.is_depleted() and guard < 100:
+			guard += 1
+			add_bundle(total, world.harvest(spot))
+	return total
+
+
+static func add_bundle(total: Dictionary[StringName, int], bundle: Dictionary[StringName, int]) -> void:
+	for id: StringName in bundle:
+		total[id] = total.get(id, 0) + bundle[id]
+
+
+## The door slot of the current room that leads to [param id] (-1 when none).
+func slot_to(dungeon: DungeonRun, id: StringName) -> int:
+	var next: Array[MapNodeData] = dungeon.get_next_nodes()
+	for i: int in next.size():
+		if next[i].id == id:
+			return i
+	return -1
+
+
+## Goes through door [param slot]: fights its guard first (forced win) when one stands there, checking the door
+## stays shut while it lives. Returns the substance the guard fight awarded (0 when unguarded).
+func take_door(dungeon: DungeonRun, slot: int, take_reward: bool = true) -> int:
+	var world: RoomWorld = dungeon.get_world()
+	var target: MapNodeData = dungeon.get_next_nodes()[slot]
+	var substance: int = 0
+	var guard: WorldEnemy = guard_for(world, slot)
+	if guard != null:
+		assert_false(world.enter_door(slot), "door %d is shut while its guard lives" % slot)
+		substance = guard.encounter.substance_reward
+		await fight(dungeon, guard, true, take_reward)
+	assert_true(world.enter_door(slot), "door %d opens" % slot)
+	assert_eq(dungeon.get_run().current_node_id, target.id, "door %d leads to %s" % [slot, target.id])
+	assert_eq(dungeon.get_state(), DungeonRun.State.EXPLORING, "exploring the new room")
+	return substance
+
+
+## Uses the room's centrepiece, runs [param act] on the perk overlay, leaves it.
+func use_perk(dungeon: DungeonRun, act: Callable) -> PerkScene:
+	assert_true(dungeon.get_world().use_centrepiece(), "centrepiece used")
+	var perk: PerkScene = dungeon.get_perk_overlay()
+	assert_not_null(perk, "perk overlay opened")
+	if perk == null:
+		return null
+	assert_eq(dungeon.get_state(), DungeonRun.State.PERK)
 	if act.is_valid():
 		await act.call(perk)
-	perk.call(&"leave")
-	return await wait_for_scene(&"dungeon_map")
+	perk.leave()
+	await wait_for_state(dungeon, [DungeonRun.State.EXPLORING] as Array[DungeonRun.State])
+	return perk
+
+
+## In the final room: the pentagram stays shut while the boss lives; beats the boss (forced), steps on the
+## pentagram and checks the summary. Returns the boss fight's substance. Leaves the host on the summary.
+func clear_final_room(dungeon: DungeonRun, take_reward: bool = true) -> int:
+	var world: RoomWorld = dungeon.get_world()
+	var boss: WorldEnemy = first_enemy(world, RoomRules.Role.BOSS)
+	assert_not_null(boss, "the final room has a boss")
+	if boss == null:
+		return 0
+	assert_false(world.enter_pentagram(), "pentagram shut while the boss lives")
+	var substance: int = boss.encounter.substance_reward
+	await fight(dungeon, boss, true, take_reward)
+	assert_true(world.enter_pentagram(), "pentagram opens once the boss is beaten")
+	assert_eq(dungeon.get_state(), DungeonRun.State.SUMMARY, "run summary shown")
+	return substance
+
+
+## Walks [param path] (a list of MapNodeData from the start node to the final node) from the start room: harvests
+## every spot, uses every perk with [method act_for], takes the door to the next node, clears the final room,
+## then returns to the bakery. Returns what the run brought home: harvested ingredients plus the substance won
+## (under the dungeon settings' substance id).
+func walk_path(dungeon: DungeonRun, path: Array) -> Dictionary[StringName, int]:
+	var brought: Dictionary[StringName, int] = {}
+	var substance: int = 0
+	var substance_id: StringName = dungeon.settings.substance.id
+	assert_eq(dungeon.get_run().current_node_id, (path[0] as MapNodeData).id, "the run starts at the path's start")
+	for i: int in path.size():
+		var node: MapNodeData = path[i] as MapNodeData
+		add_bundle(brought, harvest_all(dungeon))
+		if node.is_perk():
+			await use_perk(dungeon, act_for(node.kind))
+		if node.is_final:
+			substance += await clear_final_room(dungeon)
+			break
+		var slot: int = slot_to(dungeon, (path[i + 1] as MapNodeData).id)
+		assert_gte(slot, 0, "%s has a door to %s" % [node.id, (path[i + 1] as MapNodeData).id])
+		if slot < 0:
+			return brought
+		substance += await take_door(dungeon, slot)
+	if substance > 0:
+		brought[substance_id] = brought.get(substance_id, 0) + substance
+	press(dungeon, "ReturnButton")
+	assert_not_null(await wait_for_scene(&"bakery"), "the summary goes home")
+	return brought
 
 
 func brew(cauldron: Node) -> void:
-	var picker: DeckPicker = cauldron.get_node("%DeckPicker") as DeckPicker
-	picker.pick(0)
-	picker.pick(1)
-	press(cauldron, "ConfirmButton")
+	cauldron.call(&"pick_card", 0)
+	cauldron.call(&"pick_card", 1)
+	cauldron.call(&"confirm")
 
 
 func sacrifice_first_card(altar: Node) -> void:
-	(altar.get_node("%DeckPicker") as DeckPicker).pick(0)
-	press(altar, "ConfirmButton")
+	altar.call(&"select_card", 0)
+	altar.call(&"confirm")
 
 
 func rest(campfire: Node) -> void:
-	press(campfire, "RestButton")
+	await campfire.call(&"rest")
 	for i: int in 10:
 		if not DialogueManager.is_playing():
 			break
@@ -204,3 +364,4 @@ func act_for(kind: MapNodeData.Kind) -> Callable:
 		MapNodeData.Kind.CAMPFIRE:
 			return func(scene: Node) -> void: await rest(scene)
 	return Callable()
+#endregion

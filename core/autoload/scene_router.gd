@@ -7,7 +7,7 @@ extends Node
 ## the scene enters the tree, so [code]_ready()[/code] can already use the payload.
 ## Scenes must not load each other's .tscn files: they refer to scenes by id.
 ##
-## Return convention: a scene that is "called" (combat, perk scenes) receives
+## Return convention: a scene that is "called" (combat started on its own) receives
 ## [constant KEY_RETURN_SCENE] and [constant KEY_RETURN_PAYLOAD]; when it finishes
 ## it calls [method return_to_caller] with its result keys merged in.
 
@@ -24,10 +24,7 @@ const SCENES: Dictionary[StringName, String] = {
 	&"main_menu": "res://features/main_menu/main_menu.tscn",
 	&"intro": "res://features/intro/intro.tscn",
 	&"bakery": "res://features/bakery/bakery.tscn",
-	&"dungeon_map": "res://features/dungeon/dungeon_map.tscn",
-	&"campfire": "res://features/dungeon/perks/campfire.tscn",
-	&"cauldron": "res://features/dungeon/perks/cauldron.tscn",
-	&"altar": "res://features/dungeon/perks/altar.tscn",
+	&"dungeon": "res://features/dungeon/run/dungeon_run.tscn",
 	&"combat": "res://features/combat/scenes/combat_scene.tscn",
 	&"combat_test": "res://features/combat/debug/combat_test.tscn",
 	&"pastry_time": "res://features/pastry_time/pastry_time.tscn",

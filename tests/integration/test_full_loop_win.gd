@@ -1,6 +1,7 @@
 extends PlaythroughTest
 ## Stage 5: the whole game loop through the real scenes. New Game -> intro -> bakery -> door -> every path of the
-## dungeon map (all node types) -> final fight (forced win) -> bakery with the drops -> plan a night shift
+## dungeon map walked room by room (spots harvested, guards beaten, every perk used) -> boss (forced win) ->
+## pentagram -> bakery with the gathered ingredients and substance -> plan a night shift
 ## -> Pastry Time (instant, through PastryTimeScene.auto_finish_hit_fraction) -> results -> bakery with pastries,
 ## the leftovers in the compost and the shift locked -> another dungeon run unlocks it.
 ##
@@ -20,31 +21,13 @@ func after_each() -> void:
 	await super.after_each()
 
 
-## Walks one full path of the real map from the dungeon map scene; returns the bakery scene at the end.
-func _walk_path(map: Node, path: Array) -> Node:
-	for entry: Variant in path:
-		var node: MapNodeData = entry as MapNodeData
-		if node.is_combat():
-			map = await fight_node(map, node.id, true)
-			assert_not_null(map, "won %s" % node.id)
-			if node.is_final:
-				break
-		else:
-			map = await visit_perk(map, node.id, node.get_perk_scene_id(), act_for(node.kind))
-	# The final node ends the run with a summary and a button back to the bakery.
-	assert_true((map.get_node("%SummaryOverlay") as Control).visible, "run summary shown")
-	press(map, "ReturnButton")
-	return await wait_for_scene(&"bakery")
-
-
-func _expected_drops(path: Array) -> Dictionary[StringName, int]:
-	var total: Dictionary[StringName, int] = {}
-	for entry: Variant in path:
-		var node: MapNodeData = entry as MapNodeData
-		var bundle: Dictionary[StringName, int] = GameState.amounts_to_bundle(node.drops)
-		for key: StringName in bundle:
-			total[key] = total.get(key, 0) + bundle[key]
-	return total
+## Ids of the ingredients that never spoil (substance), from the recipe book.
+func _non_spoiling() -> Array[StringName]:
+	var keep: Array[StringName] = []
+	for ingredient: IngredientData in (load("res://data/recipe_book.tres") as RecipeBook).ingredients:
+		if not ingredient.spoils:
+			keep.append(ingredient.id)
+	return keep
 
 
 func test_new_game_through_intro_first_run_and_a_night_shift() -> void:
@@ -64,13 +47,14 @@ func test_new_game_through_intro_first_run_and_a_night_shift() -> void:
 	assert_eq(deck_before.size(), (load(GameState.NEW_GAME_CONFIG_PATH) as NewGameConfig).get_starting_cards().size(), "starter deck")
 
 	var path: Array = map_data.enumerate_paths()[0]
-	var map: Node = await enter_dungeon(bakery)
+	var dungeon: DungeonRun = await enter_dungeon(bakery)
 	assert_signal_emitted(EventBus, "run_started")
-	bakery = await _walk_path(map, path)
+	var brought: Dictionary[StringName, int] = await walk_path(dungeon, path)
+	bakery = SceneRouter.current_scene_node
 
 	assert_signal_emitted_with_parameters(EventBus, "run_ended", [true])
 	assert_eq(GameState.deck, deck_before, "persistent deck unchanged by the run")
-	assert_eq(GameState.ingredients, _expected_drops(path), "the run's drops landed in GameState")
+	assert_eq(GameState.ingredients, brought, "what the run gathered and won landed in GameState")
 	assert_eq(played.count(&"obi_bakery_nudge"), 1, "no nudge replay on return")
 	assert_false(played.has(&"obi_defeat"), "a won run plays no defeat line")
 
@@ -98,14 +82,19 @@ func test_new_game_through_intro_first_run_and_a_night_shift() -> void:
 	assert_eq(result.grade, ShiftResult.Grade.PERFECT, "every note hit is Perfect")
 	assert_null(GameState.pending_shift, "the plan is used up")
 
-	# Consumed once on open, pastries on the shelves, every leftover in the compost.
+	# Consumed once on open, pastries on the shelves, every spoiling leftover in the compost; substance stays.
+	var keep: Array[StringName] = _non_spoiling()
 	var leftovers: Dictionary[StringName, int] = {}
+	var kept: Dictionary[StringName, int] = {}
 	for id: StringName in pantry_before:
 		var left: int = pantry_before[id] - reserved.get(id, 0)
 		if left > 0:
-			leftovers[id] = left
-	assert_true(GameState.ingredients.is_empty(), "the pantry is empty after a shift")
-	assert_eq(GameState.compost, leftovers, "only the unreserved ingredients spoiled")
+			if keep.has(id):
+				kept[id] = left
+			else:
+				leftovers[id] = left
+	assert_eq(GameState.ingredients, kept, "only non-spoiling ingredients stay in the pantry after a shift")
+	assert_eq(GameState.compost, leftovers, "only the unreserved, spoiling ingredients spoiled")
 	assert_eq(result.spoiled, leftovers)
 	var baked: int = 0
 	for line: YieldLine in result.lines:
@@ -130,8 +119,8 @@ func test_new_game_through_intro_first_run_and_a_night_shift() -> void:
 	panel.close()
 
 	# Another run (won or lost) unlocks the next shift.
-	map = await enter_dungeon(bakery)
-	bakery = await _walk_path(map, path)
+	dungeon = await enter_dungeon(bakery)
+	await walk_path(dungeon, path)
 	assert_false(GameState.shift_locked, "a finished dungeon run unlocks the night shift")
 	assert_eq(GameState.compost, leftovers, "the compost is kept")
 	DialogueManager.timeline_started.disconnect(record)
@@ -145,12 +134,13 @@ func test_every_path_of_the_map_can_be_walked_and_visits_every_node_type() -> vo
 		GameState.start_new_game()
 		var deck_before: Array[CardData] = GameState.deck.duplicate()
 		var bakery: Node = await route(&"bakery")
-		var map: Node = await enter_dungeon(bakery)
-		bakery = await _walk_path(map, path)
+		var dungeon: DungeonRun = await enter_dungeon(bakery)
+		var brought: Dictionary[StringName, int] = await walk_path(dungeon, path)
 		for entry: Variant in path:
 			kinds_seen[(entry as MapNodeData).kind] = true
-		assert_eq(SceneRouter.current_scene_id, &"bakery")
-		assert_eq(GameState.deck, deck_before, "deck unchanged after path %s" % [path.map(func(n: MapNodeData) -> StringName: return n.id)])
-		assert_eq(GameState.ingredients, _expected_drops(path), "drops of the whole path collected")
+		var ids: Array = path.map(func(n: MapNodeData) -> StringName: return n.id)
+		assert_eq(SceneRouter.current_scene_id, &"bakery", "path %s ends in the bakery" % [ids])
+		assert_eq(GameState.deck, deck_before, "deck unchanged after path %s" % [ids])
+		assert_eq(GameState.ingredients, brought, "everything gathered and won on path %s is home" % [ids])
 	for kind: MapNodeData.Kind in MapNodeData.Kind.values():
 		assert_true(kinds_seen.has(kind), "node kind %s visited" % MapNodeData.Kind.keys()[kind])

@@ -203,9 +203,10 @@ func is_dead() -> bool:
 	return _dead
 
 
-## Places the badge column so its bottom centre sits on [param anchor] (viewport pixels, just above the actor).
+## Places the badge column so its bottom centre sits on [param anchor] (viewport pixels, just above the actor);
+## with [param below] its TOP centre sits on the anchor (just under the actor's feet).
 ## [constant Vector2.INF] (no actor) hides it; a fallen combatant stays hidden.
-func place_at_anchor(anchor: Vector2) -> void:
+func place_at_anchor(anchor: Vector2, below: bool = false) -> void:
 	if not anchor.is_finite():
 		visible = false
 		return
@@ -213,4 +214,4 @@ func place_at_anchor(anchor: Vector2) -> void:
 		visible = true
 	var height: float = _vbox.get_combined_minimum_size().y
 	size = Vector2(badge_width, height)
-	global_position = anchor - Vector2(badge_width * 0.5, height)
+	global_position = anchor - Vector2(badge_width * 0.5, 0.0 if below else height)
