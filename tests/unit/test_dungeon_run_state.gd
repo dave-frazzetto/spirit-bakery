@@ -142,5 +142,20 @@ func test_perk_use_is_remembered_per_node() -> void:
 	assert_false(run.is_perk_used(&"n3b_altar"))
 
 
+func test_gains_by_ingredient_merges_drops_and_substance() -> void:
+	var run: RunState = _start()
+	assert_true(run.gains_by_ingredient(&"goo").is_empty(), "nothing gained yet")
+	var first: Dictionary[StringName, int] = {&"flour": 2}
+	var second: Dictionary[StringName, int] = {&"flour": 1, &"sugar": 3}
+	run.record_drops(first)
+	run.record_drops(second)
+	run.record_substance(4)
+	var gains: Dictionary[StringName, int] = run.gains_by_ingredient(&"goo")
+	assert_eq(gains, {&"flour": 3, &"sugar": 3, &"goo": 4} as Dictionary[StringName, int])
+	assert_false(run.gains_by_ingredient(&"").has(&"goo"), "no substance id, no substance")
+	gains[&"flour"] = 99
+	assert_eq(run.gained[&"flour"], 3, "the result is a copy")
+
+
 func test_seeded_runs_are_reproducible() -> void:
 	assert_eq(RunState.start(map, deck, 40, 7).rng.randi(), RunState.start(map, deck, 40, 7).rng.randi())

@@ -26,7 +26,7 @@ Fights now start in the middle of a walkable room, and the player should keep se
 - `CombatStage` (`core/data_types/combat_stage.gd`, RefCounted, no-op base) is the contract between combat and any host world: slots `WITCH=-1`, `FAMILIAR=-2`, enemies `0..n-1`; `get_screen_anchor(slot)`, `is_anchor_below(slot)`, `play_lunge`, `play_hit`, `play_death`.
 - `SceneRouter.instantiate(scene_id, payload)` builds a registered scene and calls `receive_payload` without switching. `DungeonRun` instances `&"combat"` this way and adds it to its overlay layer.
 - The combat scene reads `CombatScene.KEY_STAGE` from its payload. With a stage it runs in overlay mode: transparent background, no battlefield art, badge-only `CombatantView`s (health, block, intent, statuses, popups) that follow the stage anchors every frame, activations and hits and deaths forwarded to the stage, a short fade-in and a Victory/Defeat banner, then `combat_finished(result)`. In overlay mode it never calls the router. Without a stage it behaves as before (`combat_test`, standalone).
-- `WorldCombatStage` (dungeon) implements the stage over `RoomWorld`: anchors via `camera.unproject_position`, lunges and shakes by tweening the actors' sprites; `FollowCamera` frames the actors into a screen rect clear of the card UI. Actors are never moved for the fight.
+- `WorldCombatStage` (dungeon) implements the stage over `RoomWorld`: anchors via `camera.unproject_position`, lunges and shakes by tweening the actors' sprites; `FollowCamera` frames the actors into a screen rect clear of the card UI. Actors are never moved for the fight (amended by `fight-line-up-repositions-actors-on-open-floor`: they now line up on open floor when the fight starts).
 
 ## Consequences
 

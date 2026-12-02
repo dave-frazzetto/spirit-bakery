@@ -9,7 +9,7 @@ signal deck_requested
 ## The abandon button was pressed twice (first press only arms it).
 signal abandon_confirmed
 
-@export_multiline var controls_hint: String = "WASD / arrows: move    E: gather / use    M: map"
+@export_multiline var controls_hint: String = "WASD / arrows: move    E: gather / use    M: map    I: inventory"
 
 @onready var _health_label: Label = %HealthLabel
 @onready var _health_bar: ProgressBar = %HealthBar

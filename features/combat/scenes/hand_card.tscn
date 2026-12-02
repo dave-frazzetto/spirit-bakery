@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://cpk0lvlyxa1b4" path="res://features/combat/scenes/hand_card.gd" id="1"]
 [ext_resource type="PackedScene" path="res://core/ui/card_view.tscn" id="2"]
+[ext_resource type="Script" path="res://features/combat/scenes/combat_icon.gd" id="3"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_rwvf7"]
 content_margin_left = 8.0
@@ -20,6 +21,30 @@ corner_radius_bottom_right = 10
 corner_radius_bottom_left = 10
 corner_detail = 5
 
+[sub_resource type="StyleBoxFlat" id="SkullNormal"]
+bg_color = Color(0.12, 0.06, 0.08, 0.92)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.85, 0.35, 0.35, 1)
+corner_radius_top_left = 22
+corner_radius_top_right = 22
+corner_radius_bottom_right = 22
+corner_radius_bottom_left = 22
+
+[sub_resource type="StyleBoxFlat" id="SkullHover"]
+bg_color = Color(0.45, 0.1, 0.12, 0.95)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(1, 0.55, 0.5, 1)
+corner_radius_top_left = 22
+corner_radius_top_right = 22
+corner_radius_bottom_right = 22
+corner_radius_bottom_left = 22
+
 [node name="HandCard" type="Control" unique_id=741128058]
 custom_minimum_size = Vector2(180, 250)
 layout_mode = 3
@@ -33,3 +58,65 @@ script = ExtResource("1")
 unique_name_in_owner = true
 layout_mode = 0
 theme_override_styles/panel = SubResource("StyleBoxFlat_rwvf7")
+
+[node name="Overlay" type="Control" parent="CardView"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="LinkHint" type="Label" parent="CardView/Overlay"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = -20.0
+offset_top = -44.0
+offset_right = 20.0
+offset_bottom = -12.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0.05, 0.03, 0.08, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 18
+text = "EXTENDS"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="SacrificeButton" type="Button" parent="CardView/Overlay"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(44, 44)
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -36.0
+offset_top = -36.0
+offset_right = 8.0
+offset_bottom = 8.0
+grow_horizontal = 0
+grow_vertical = 0
+tooltip_text = "Sacrifice this card for mana (or right click the card)"
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("SkullNormal")
+theme_override_styles/hover = SubResource("SkullHover")
+theme_override_styles/pressed = SubResource("SkullHover")
+
+[node name="SkullIcon" type="Control" parent="CardView/Overlay/SacrificeButton"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 7.0
+offset_top = 6.0
+offset_right = -7.0
+offset_bottom = -8.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("3")
+shape = 1
+color = Color(0.95, 0.9, 0.85, 1)

@@ -3,6 +3,7 @@ extends Node
 ## Host of one explorable dungeon run (Explorable Abyss SDD 3-13), scene id
 ## [code]dungeon[/code]. It owns the [RunState], swaps rooms inside one [RoomWorld]
 ## (no router switch between rooms), and runs the overlays: HUD, overview map,
+## inventory ([InventoryView], `I`),
 ## "Fight!" banner, the combat overlay (built by id through
 ## [method SceneRouter.instantiate]), perk overlays, card rewards and the summary.
 ##
@@ -14,7 +15,7 @@ extends Node
 ## won, summary, bakery. Ingredients and substance go to GameState the moment they
 ## are gathered or won, so a defeat keeps them; the deck lives only in the run.
 
-enum State { EXPLORING, FIGHT_INTRO, COMBAT, REWARD, PERK, MAP, DIALOGUE, SUMMARY, ENDED }
+enum State { EXPLORING, FIGHT_INTRO, COMBAT, REWARD, PERK, MAP, INVENTORY, DIALOGUE, SUMMARY, ENDED }
 
 ## Payload key (bool, tests): no glides, banners or fades; the combat overlay is instant too.
 const KEY_INSTANT := &"dungeon_instant"
@@ -52,6 +53,7 @@ const _COMBAT_KEY_AUTO_RETURN := &"combat_auto_return"
 @onready var _world: RoomWorld = %World
 @onready var _hud: DungeonHud = %Hud
 @onready var _overview: DungeonOverview = %Overview
+@onready var _inventory: InventoryView = %Inventory
 @onready var _fight_banner: Label = %FightBanner
 @onready var _combat_slot: Control = %CombatSlot
 @onready var _perk_slot: Control = %PerkSlot
@@ -102,8 +104,10 @@ func _ready() -> void:
 	_reward_picker.card_chosen.connect(_on_reward_chosen)
 	_reward_picker.skipped.connect(_on_reward_skipped)
 	_return_button.pressed.connect(return_to_bakery)
+	_inventory.closed.connect(_on_inventory_closed)
 	_fight_banner.visible = false
 	_overview.visible = false
+	_inventory.visible = false
 	_deck_overlay.visible = false
 	_summary_overlay.visible = false
 	var start: MapNodeData = run.get_current_node()
@@ -121,6 +125,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"toggle_map") and not event.is_echo():
 		if toggle_overview():
 			get_viewport().set_input_as_handled()
+	elif event.is_action_pressed(&"inventory") and not event.is_echo():
+		if toggle_inventory():
+			get_viewport().set_input_as_handled()
+	elif event.is_action_pressed(&"ui_cancel") and _state == State.INVENTORY:
+		toggle_inventory()
+		get_viewport().set_input_as_handled()
 
 
 #region Test API
@@ -168,6 +178,14 @@ func get_next_nodes() -> Array[MapNodeData]:
 
 func is_overview_open() -> bool:
 	return _state == State.MAP
+
+
+func get_inventory() -> InventoryView:
+	return _inventory
+
+
+func is_inventory_open() -> bool:
+	return _state == State.INVENTORY
 #endregion
 
 
@@ -210,6 +228,30 @@ func toggle_overview() -> bool:
 	_overview.show_run(run)
 	_set_state(State.MAP)
 	return true
+#endregion
+
+
+#region Inventory
+## Opens or closes the inventory (everything owned, this run's gains marked). Like the
+## map it opens only while exploring, and exploring pauses while it is open.
+## Returns true when it toggled.
+func toggle_inventory() -> bool:
+	if _state == State.INVENTORY:
+		_inventory.close()
+		return true
+	if _state != State.EXPLORING or _deck_overlay.visible:
+		return false
+	var substance_id: StringName = settings.substance.id if settings != null and settings.substance != null else &""
+	_inventory.set_run_gains(run.gains_by_ingredient(substance_id))
+	_set_state(State.INVENTORY)
+	_inventory.open()
+	return true
+
+
+## The view's Close button, `I` or Esc.
+func _on_inventory_closed() -> void:
+	if _state == State.INVENTORY:
+		_set_state(State.EXPLORING)
 #endregion
 
 
@@ -433,6 +475,8 @@ func _set_state(state: State) -> void:
 	_state = state
 	_world.set_exploring(state == State.EXPLORING)
 	_overview.visible = state == State.MAP
+	if state != State.INVENTORY:
+		_inventory.visible = false
 	if state == State.MAP:
 		_overview.show_run(run)
 	_summary_overlay.visible = state == State.SUMMARY
