@@ -7,6 +7,19 @@ See `CLAUDE.md` for the layout, rules and how to run the game and the tests.
 in the Godot editor (press *Help* there for the columns and the list of abilities). Nothing is written until you press
 Import, and existing cards are only replaced if you tick them and confirm.
 
+## Play in the browser
+
+The latest `main` is playable at **https://dave-frazzetto.github.io/spirit-bakery/**. Every push to `main` runs the
+`Web release` GitHub Actions workflow (`.github/workflows/web-release.yml`): it imports the project with Godot 4.7.2, runs
+the unit tests, exports the `Web` preset (threads off, so it runs without special server headers) and replaces the
+GitHub Pages site. `version.txt` on the site shows the build tag (`YYYYMMDD-HHMMSS`) and commit; each run also keeps the
+tagged zip as a workflow artifact. To build locally: `scripts/build_web.sh [OUT_DIR]` (default `../spirit-bakery-builds`).
+
+## License
+
+Code: [GNU GPL v3.0 or later](LICENSE). Art, audio, story and design documents: [CC BY-SA 4.0](LICENSE-ASSETS.md).
+The bundled addons (Dialogic, GUT) keep their own MIT licenses.
+
 ## Decision history
 
 Architecture decisions are recorded with [arkouda](https://github.com/manuelmauro/arkouda) in `docs/adr/`
@@ -43,4 +56,8 @@ Architecture decisions are recorded with [arkouda](https://github.com/manuelmaur
 | 2026-12-02 | [combat-overlay-through-combatstage-and-scenerouter-instantiate](docs/adr/combat-overlay-through-combatstage-and-scenerouter-instantiate.md) | Combat overlay through CombatStage and SceneRouter.instantiate; the combat scene stays world-agnostic (PRD [explorable-abyss](docs/prd/explorable-abyss.md)) |
 | 2026-12-02 | [substance-as-a-non-spoiling-ingredient-and-rewards-by-tier](docs/adr/substance-as-a-non-spoiling-ingredient-and-rewards-by-tier.md) | Substance as a non-spoiling ingredient, rewards by tier (guards: no commons, rare chance by depth), rarity MEDIUM renamed UNCOMMON (PRD [explorable-abyss](docs/prd/explorable-abyss.md)) |
 | 2026-12-02 | [dungeonrun-host-owns-the-run-state-for-the-whole-run](docs/adr/dungeonrun-host-owns-the-run-state-for-the-whole-run.md) | DungeonRun host owns the run state and swaps rooms inside itself; per-node drops removed (supersedes dungeon-run-state-travels-in-router-payloads, amends dungeon-maps-as-layout-scenes; PRD [explorable-abyss](docs/prd/explorable-abyss.md)) |
+| 2026-12-02 | [fight-line-up-repositions-actors-on-open-floor](docs/adr/fight-line-up-repositions-actors-on-open-floor.md) | Fight line-up: witch, Obi and the group move into one ordered row on the nearest open floor, spread so badges never overlap, then framed (amends combat-overlay-through-combatstage-and-scenerouter-instantiate; QoL SDD) |
+| 2026-12-02 | [shared-inventory-view-in-core-ui](docs/adr/shared-inventory-view-in-core-ui.md) | Shared InventoryView in core/ui for the bakery pantry and the dungeon `I` overlay (pauses exploring like the map, marks this run's gains) |
+| 2026-12-02 | [web-release-to-github-pages-with-github-actions](docs/adr/web-release-to-github-pages-with-github-actions.md) | Web release: GitHub Actions exports the threads-off Web preset on every push to main and deploys one GitHub Pages site; tagged zip kept as a workflow artifact |
+| 2026-12-02 | [license-gpl-3-code-cc-by-sa-assets](docs/adr/license-gpl-3-code-cc-by-sa-assets.md) | License: GPL-3.0-or-later for code, CC BY-SA 4.0 for art, audio, story and docs; addons keep MIT |
 | 2026-12-02 | [combat-hand-hover-preview-hand-sacrifice-and-obi-juice](docs/adr/combat-hand-hover-preview-hand-sacrifice-and-obi-juice.md) | Combat hand: hovering a card shows the drag's link and outcome preview, right click or a skull button sacrifices it (same engine action as the mana-pool drop), Obi carries the sequence juice tiers (SDD 5 quality of life) |

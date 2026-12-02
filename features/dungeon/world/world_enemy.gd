@@ -82,10 +82,39 @@ func vanish() -> void:
 		_trigger.set_deferred(&"monitoring", false)
 
 
-## Lost fight: undo the fight movements.
+## Lost fight: undo the fight movements and send the actors back to their places in the group.
 func restore_look() -> void:
 	for actor: PlaceholderBillboard in _actors:
 		actor.restore()
+	return_actors()
+
+
+## Where actor [param index] stands in the group when no fight moved it (world position).
+func get_home_position(index: int) -> Vector3:
+	if index < 0 or index >= _actors.size():
+		return global_position
+	return global_transform * _home_offset(index)
+
+
+## Puts every actor back at its place in the group (after a fight line-up moved them).
+func return_actors() -> void:
+	for i: int in _actors.size():
+		_actors[i].position = _home_offset(i)
+
+
+## Actor [param index]'s place in the group, relative to the group (its parent root sits at the origin).
+func _home_offset(index: int) -> Vector3:
+	var count: int = encounter.enemies.size() if encounter != null else 1
+	var size_scale: float = BOSS_SCALE if role == RoomRules.Role.BOSS else 1.0
+	var offset: float = (index - (count - 1) * 0.5) * spacing * size_scale
+	# Small depth stagger so a row of actors does not read as one wall.
+	var stagger: float = 0.12 * (index % 2)
+	return Vector3(0, 0, offset) if body_size.z > body_size.x else Vector3(offset, 0, stagger)
+
+
+## Distance factor between this group's actors in a fight line-up (a boss is drawn larger).
+func get_size_scale() -> float:
+	return BOSS_SCALE if role == RoomRules.Role.BOSS else 1.0
 
 
 func _rebuild() -> void:
@@ -121,7 +150,6 @@ func _rebuild() -> void:
 	if encounter == null:
 		return
 	var count: int = encounter.enemies.size()
-	var along_z: bool = body_size.z > body_size.x
 	var size_scale: float = BOSS_SCALE if role == RoomRules.Role.BOSS else 1.0
 	for i: int in count:
 		var enemy: EnemyData = encounter.enemies[i]
@@ -133,9 +161,6 @@ func _rebuild() -> void:
 			actor.label_text = enemy.display_name
 		actor.block_size = actor_size * size_scale
 		actor.label_font_size = 46
-		var offset: float = (i - (count - 1) * 0.5) * spacing * size_scale
-		# Small depth stagger so a row of actors does not read as one wall.
-		var stagger: float = 0.12 * (i % 2)
-		actor.position = Vector3(0, 0, offset) if along_z else Vector3(offset, 0, stagger)
+		actor.position = _home_offset(i)
 		_actors_root.add_child(actor)
 		_actors.append(actor)

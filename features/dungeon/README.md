@@ -15,9 +15,19 @@ final -> `final_room`, combat -> `combat_room`, perk nodes by kind.
 
 Signals: `encounter_triggered(enemy)`, `door_entered(slot)`, `pentagram_entered`, `centrepiece_used(kind)`,
 `gathered(bundle)`. Calls: `load_room(layout, node, next_nodes, settings)`, `set_exploring(bool)`, `frame_fight`,
-`release_camera`, `make_combat_stage(enemy)`, `finish_fight(enemy, won)`. Test calls: `get_witch`, `get_enemies`,
+`release_camera`, `make_combat_stage(enemy)`, `finish_fight(enemy, won)`, `plan_fight_line(enemy)`. Test calls: `get_witch`, `get_enemies`,
 `get_gathering_spots`, `get_doors`, `trigger_encounter`, `harvest`, `enter_door`, `use_centrepiece`, `enter_pentagram`,
 `teleport_witch`, `get_rules`. Rules are node-free: `logic/room_rules.gd`, `logic/gather_spot_state.gd`.
+
+## Fight line-up
+
+When a fight starts, `frame_fight` moves Obi, the witch and the enemy group into one row (allies left, enemies right in
+encounter order) on the nearest open floor that fits it (ground patches minus walls, props, doors, other enemies and
+triggers, reachable by the witch without crossing a solid; if none fits nobody moves), spreads it until no two combat badges overlap on screen, and frames it with the camera. Pure geometry:
+`logic/fight_formation.gd` (`FightFormation`); tunables: `data/dungeon/fight_layout.tres` (`FightLayoutSettings`: spacing,
+gap, free-floor margins, search radius, badge width); framing: `FollowCamera.frame_rect` / `frame_min_distance`. After the
+fight the witch stays at her slot and Obi follows again; a lost fight sends the group's actors home. ADR
+`fight-line-up-repositions-actors-on-open-floor`.
 
 ## Add or edit a room (designer, no code)
 
@@ -40,4 +50,8 @@ guard tier in `data/dungeon/reward_pool.tres` (`guard_rare_chance_*`), optional 
 
 ## Keyboard
 
-`move_left/right/up/down` (A D W S, arrows), `interact` (E, Space), `toggle_map` (M, Tab). No controller support yet.
+`move_left/right/up/down` (A D W S, arrows), `interact` (E, Space), `toggle_map` (M, Tab), `inventory` (I; I or Esc closes it). No controller support yet.
+
+The inventory is the shared `core/ui/inventory_view.tscn` (`InventoryView`, also the bakery pantry). It shows everything
+in `GameState` and marks this run's gains (`RunState.gains_by_ingredient`) with "+N this run". Like the map it opens only
+while exploring (not during a fight, reward, perk overlay, the map or the deck overlay) and exploring pauses while it is open.

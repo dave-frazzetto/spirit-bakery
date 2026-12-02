@@ -5,8 +5,8 @@ extends Node3D
 ## layout instanced from the catalog. It reports what happens (encounters, doors,
 ## pentagram, centrepiece, gathering) with signals; the dungeon host decides what
 ## they mean. Rules (enemies alive, doors, grace, fights) live in [RoomRules].
-## The world never moves by itself: only the witch's input (and Obi following) and
-## the fight movements asked for by the combat stage.
+## The world never moves by itself: only the witch's input (and Obi following), the
+## fight line-up at the start of a fight and the fight movements asked for by the combat stage.
 
 ## A fight starts: the witch walked into [param enemy] (outside grace, no fight running).
 signal encounter_triggered(enemy: WorldEnemy)
@@ -23,6 +23,8 @@ signal gathered(bundle: Dictionary[StringName, int])
 @export var preview_layout: PackedScene
 ## Settings used when [method load_room] gets none.
 @export var default_settings: DungeonSettings
+## How the witch, Obi and the enemies line up when a fight starts (spacing, free floor, badge width).
+@export var fight_layout: FightLayoutSettings
 
 @onready var _witch: WorldWitch = %Witch
 @onready var _obi: WorldObi = %Obi
@@ -43,6 +45,7 @@ var _touch_counter: int = 0
 var _inside_door: int = -1
 var _on_pentagram: bool = false
 var _pending_load: Array = []
+var _line_tween: Tween
 
 
 func _ready() -> void:
@@ -139,18 +142,62 @@ func is_exploring() -> bool:
 	return _exploring
 
 
-## Glides the camera to frame the witch, Obi and [param enemy]'s group, feet to head, in the open
-## space of the combat overlay ([member FollowCamera.frame_rect]). Nobody moves. Awaitable.
+## Lines the fight up and frames it (QoL SDD: fight layout): the witch, Obi and [param enemy]'s actors
+## glide into one tidy row on the nearest open floor ([method plan_fight_line]) while the camera glides to
+## frame them, feet to head, in the open space of the combat overlay ([member FollowCamera.frame_rect]).
+## Obi stays in the row until [method finish_fight]. Awaitable; [param seconds] <= 0 jumps.
 func frame_fight(enemy: WorldEnemy, seconds: float) -> void:
-	var actors: Array[PlaceholderBillboard] = [_witch.get_visual(), _obi.get_visual()]
+	_witch.stop()
+	var actors: Array[PlaceholderBillboard] = _line_actors(enemy)
+	var targets: Array[Vector3] = []
 	if enemy != null:
-		actors.append_array(enemy.get_actors())
-	var points: Array[Vector3] = []
-	for actor: PlaceholderBillboard in actors:
-		if actor != null:
-			points.append(actor.global_position)
-			points.append(actor.get_top_global())
-	await _camera.frame_points(points, seconds)
+		targets = plan_fight_line(enemy)
+	if not targets.is_empty():
+		_obi.following = false
+		_move_into_line(actors, targets, seconds)
+	else:
+		# No open floor fits the row (or no group): nobody moves, the camera frames them where they stand.
+		for actor: PlaceholderBillboard in actors:
+			targets.append(actor.global_position)
+	await _camera.frame_points(_frame_points(actors, targets), seconds)
+
+
+## Where the witch, Obi and [param enemy]'s actors (in this order, enemies front to back) stand for the
+## fight: one row on the ground, allies on the left, the group on the right, centred on the open floor
+## nearest to the middle between the witch and the group that fits the row plus a margin (walls, props,
+## doors and other enemies stay clear) and that the witch can glide to without crossing a solid, spread until no two combat badges of the same band (allies'
+## badges hang under their feet, enemies' stand on their heads) overlap on screen once framed. When the
+## spread row fits nowhere the last row that did fit is used; empty when no row fits at all (nobody moves).
+func plan_fight_line(enemy: WorldEnemy) -> Array[Vector3]:
+	var s: FightLayoutSettings = fight_layout if fight_layout != null else FightLayoutSettings.new()
+	var actors: Array[PlaceholderBillboard] = _line_actors(enemy)
+	var enemy_count: int = actors.size() - FightFormation.FIRST_ENEMY_INDEX
+	var witch_xz := Vector2(_witch.global_position.x, _witch.global_position.z)
+	var group_xz := Vector2(enemy.global_position.x, enemy.global_position.z)
+	var preferred: Vector2 = (witch_xz + group_xz) * 0.5
+	var walkable: Array[Rect2] = _floor_rects()
+	var solids: Array[Rect2] = []
+	var obstacles: Array[Rect2] = _obstacle_rects(enemy, solids)
+	var ally: float = s.ally_spacing
+	var foe: float = s.enemy_spacing * enemy.get_size_scale()
+	var fitted: Array[Vector3] = []
+	for attempt: int in s.spread_iterations + 1:
+		var offsets: Array[float] = FightFormation.slot_offsets(enemy_count, ally, foe, s.group_gap)
+		var centre: Vector2 = _clear_centre(preferred, offsets, s, walkable, obstacles, solids, witch_xz)
+		if centre == Vector2.INF:
+			break
+		var targets: Array[Vector3] = []
+		for x: float in offsets:
+			targets.append(Vector3(centre.x + x, 0.0, centre.y))
+		fitted = targets
+		if attempt == s.spread_iterations:
+			break
+		var factor: float = _badge_spread(actors, targets, s)
+		if factor <= 1.0:
+			break
+		ally *= factor * 1.05
+		foe *= factor * 1.05
+	return fitted
 
 
 ## Eases the camera back to following the witch. Awaitable.
@@ -168,6 +215,9 @@ func make_combat_stage(enemy: WorldEnemy) -> CombatStage:
 func finish_fight(enemy: WorldEnemy, won: bool) -> void:
 	if enemy == null:
 		return
+	if _line_tween != null and _line_tween.is_valid():
+		_line_tween.kill()
+	_obi.resume_following()
 	var id: StringName = enemy.get_enemy_id()
 	if _rules.get_active_fight() == id:
 		_rules.end_fight(won)
@@ -176,6 +226,7 @@ func finish_fight(enemy: WorldEnemy, won: bool) -> void:
 			_rules.defeat(id)
 		_rules.start_grace()
 	if won:
+		enemy.return_actors()
 		enemy.vanish()
 		_enemies.erase(enemy)
 		_touch_stamp.erase(enemy)
@@ -322,6 +373,124 @@ func _start_fight(id: StringName) -> bool:
 	_witch.stop()
 	encounter_triggered.emit(enemy)
 	return true
+
+
+#region Fight line-up
+## The witch's, Obi's and [param enemy]'s actors, in slot order (see [FightFormation]).
+func _line_actors(enemy: WorldEnemy) -> Array[PlaceholderBillboard]:
+	var actors: Array[PlaceholderBillboard] = [_witch.get_visual(), _obi.get_visual()]
+	if enemy != null:
+		actors.append_array(enemy.get_actors())
+	return actors
+
+
+## Feet and heads of [param actors] once they stand at [param targets].
+func _frame_points(actors: Array[PlaceholderBillboard], targets: Array[Vector3]) -> Array[Vector3]:
+	var points: Array[Vector3] = []
+	for i: int in mini(actors.size(), targets.size()):
+		if actors[i] == null:
+			continue
+		points.append(targets[i])
+		points.append(targets[i] + (actors[i].get_top_global() - actors[i].global_position))
+	return points
+
+
+## The row's centre: the comfortable margin first, then the smallest; the witch (at [param witch_xz]) must
+## reach her slot in a straight glide past no solid. [constant Vector2.INF] when the row fits nowhere.
+func _clear_centre(preferred: Vector2, offsets: Array[float], s: FightLayoutSettings, walkable: Array[Rect2],
+		obstacles: Array[Rect2], solids: Array[Rect2], witch_xz: Vector2) -> Vector2:
+	var witch_offset := Vector2(offsets[FightFormation.WITCH_INDEX], 0.0)
+	for margin: float in [s.comfort_margin, s.min_margin]:
+		var area: Rect2 = FightFormation.footprint(offsets, s.half_depth, margin)
+		var centre: Vector2 = FightFormation.choose_anchor(preferred, area, walkable, obstacles, s.search_radius,
+				s.search_step, witch_xz, witch_offset, solids)
+		if centre != Vector2.INF:
+			return centre
+	return Vector2.INF
+
+
+## How much the row must widen so the badges of each band stay apart once the camera frames it.
+func _badge_spread(actors: Array[PlaceholderBillboard], targets: Array[Vector3], s: FightLayoutSettings) -> float:
+	var cam: Vector3 = _camera.framing_position(_frame_points(actors, targets))
+	var allies: Array[float] = []
+	var foes: Array[float] = []
+	for i: int in mini(actors.size(), targets.size()):
+		if actors[i] == null:
+			continue
+		if i < FightFormation.FIRST_ENEMY_INDEX:
+			allies.append(_camera.screen_point_from(cam, targets[i]).x)
+		else:
+			var top: Vector3 = targets[i] + (actors[i].get_top_global() - actors[i].global_position)
+			foes.append(_camera.screen_point_from(cam, top).x)
+	var gap: float = s.badge_width_px + s.badge_gap_px
+	return maxf(FightFormation.spread_factor(allies, gap), FightFormation.spread_factor(foes, gap))
+
+
+func _move_into_line(actors: Array[PlaceholderBillboard], targets: Array[Vector3], seconds: float) -> void:
+	if _line_tween != null and _line_tween.is_valid():
+		_line_tween.kill()
+	var movers: Array[Node3D] = []
+	for i: int in mini(actors.size(), targets.size()):
+		# The witch and Obi move as a whole (body, trail); an enemy's actor moves inside its group.
+		var mover: Node3D = _witch if i == 0 else (_obi if i == 1 else actors[i])
+		movers.append(mover)
+	if seconds <= 0.0 or not is_inside_tree():
+		for i: int in movers.size():
+			movers[i].global_position = targets[i]
+		return
+	_line_tween = create_tween().set_parallel()
+	for i: int in movers.size():
+		_line_tween.tween_property(movers[i], ^"global_position", targets[i], seconds) \
+			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+
+## The ground patches of the layout as rectangles (x, z). Without any, the whole plane is floor.
+func _floor_rects() -> Array[Rect2]:
+	var rects: Array[Rect2] = []
+	if _layout != null:
+		for found: Node in _layout.find_all(GroundPatch):
+			var patch := found as GroundPatch
+			var half := Vector3(patch.size.x * 0.5, 0.0, patch.size.y * 0.5)
+			rects.append(_xz_rect(patch.global_transform * AABB(-half, half * 2.0)))
+	if rects.is_empty():
+		rects.append(Rect2(-1e6, -1e6, 2e6, 2e6))
+	return rects
+
+
+## Everything the row must keep clear of (x, z): solid bodies (walls, props, closed doors, other enemies)
+## and the triggers that watch the witch (doors, pentagram, enemy and reach areas), except [param skip]'s.
+## The solid ones alone are also added to [param solids].
+func _obstacle_rects(skip: Node, solids: Array[Rect2]) -> Array[Rect2]:
+	var rects: Array[Rect2] = []
+	if _layout != null:
+		_collect_obstacles(_layout, skip, rects, solids)
+	return rects
+
+
+func _collect_obstacles(node: Node, skip: Node, rects: Array[Rect2], solids: Array[Rect2]) -> void:
+	if node == skip:
+		return
+	var body := node as CollisionObject3D
+	if body != null:
+		var area := body as Area3D
+		var solid: bool = area == null and (body.collision_layer & WorldLayers.SOLID) != 0
+		var blocks: bool = solid \
+				or (area != null and area.monitoring and (area.collision_mask & WorldLayers.WITCH) != 0)
+		if blocks:
+			for child: Node in body.get_children(true):
+				var col := child as CollisionShape3D
+				if col != null and col.shape != null and not col.disabled:
+					var rect: Rect2 = _xz_rect(col.global_transform * col.shape.get_debug_mesh().get_aabb())
+					rects.append(rect)
+					if solid:
+						solids.append(rect)
+	for child: Node in node.get_children(true):
+		_collect_obstacles(child, skip, rects, solids)
+
+
+static func _xz_rect(box: AABB) -> Rect2:
+	return Rect2(box.position.x, box.position.z, box.size.x, box.size.z)
+#endregion
 
 
 func _check_touches() -> void:

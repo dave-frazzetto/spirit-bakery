@@ -154,6 +154,15 @@ func record_substance(amount: int) -> void:
 func record_drops(bundle: Dictionary[StringName, int]) -> void:
 	for id: StringName in bundle:
 		gained[id] = gained.get(id, 0) + bundle[id]
+
+
+## Everything gained this run per ingredient id: the drops plus the substance won,
+## counted under [param substance_id] (empty id: substance left out). For the inventory.
+func gains_by_ingredient(substance_id: StringName) -> Dictionary[StringName, int]:
+	var gains: Dictionary[StringName, int] = gained.duplicate()
+	if substance_id != &"" and substance_gained > 0:
+		gains[substance_id] = gains.get(substance_id, 0) + substance_gained
+	return gains
 #endregion
 
 

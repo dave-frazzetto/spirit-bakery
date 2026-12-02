@@ -198,6 +198,26 @@ func test_the_overview_toggles_only_while_exploring() -> void:
 	assert_false(dungeon.is_overview_open())
 
 
+func test_the_inventory_toggles_only_while_exploring() -> void:
+	var dungeon: DungeonRun = await open_dungeon(_new_run())
+	assert_true(dungeon.toggle_inventory(), "opens while exploring")
+	assert_true(dungeon.is_inventory_open())
+	assert_true(dungeon.get_inventory().visible)
+	assert_false(dungeon.get_world().is_exploring(), "the world is paused under the inventory")
+	assert_false(dungeon.toggle_overview(), "no map over the inventory")
+	assert_true(dungeon.toggle_inventory(), "closes again")
+	assert_false(dungeon.get_inventory().visible)
+	assert_true(dungeon.get_world().is_exploring())
+	assert_true(dungeon.toggle_overview())
+	assert_false(dungeon.toggle_inventory(), "refused over the map")
+	assert_true(dungeon.toggle_overview())
+	var scene: CombatScene = await start_fight(dungeon, first_enemy(dungeon.get_world(), RoomRules.Role.OPTIONAL))
+	assert_false(dungeon.toggle_inventory(), "refused during a fight")
+	scene.finish(true)
+	assert_false(dungeon.toggle_inventory(), "refused while a reward is offered")
+	assert_false(dungeon.is_inventory_open())
+
+
 func test_a_perk_centrepiece_works_once_per_visit() -> void:
 	var node: MapNodeData = _node_of(MapNodeData.Kind.ALTAR)
 	assert_not_null(node, "the map has an altar")
