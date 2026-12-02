@@ -33,6 +33,8 @@ const KEY_SETTINGS := &"combat_settings"
 const KEY_STAGE := &"combat_stage"
 const HAND_CARD_SCENE: PackedScene = preload("res://features/combat/scenes/hand_card.tscn")
 const COMBATANT_SCENE: PackedScene = preload("res://features/combat/scenes/combatant_view.tscn")
+## Obi's copy of the sequence-length VFX (same tiers as the sequence column).
+const OBI_JUICE_SCENE: PackedScene = preload("res://features/combat/scenes/juice/sequence_juice.tscn")
 ## The mana pool: dropping a hand card there sacrifices it for mana.
 const ZONE_SACRIFICE := &"sacrifice"
 const ZONE_SEQUENCE := &"sequence"
@@ -62,6 +64,8 @@ const SPEED_CHOICES: Array[float] = [1.0, 2.0, 4.0, 0.0]
 @export_range(0.0, 10.0) var overlay_banner_seconds: float = 1.0
 ## Opacity of the full-screen dim behind the Victory / Defeat banner in overlay mode (the actors stay visible).
 @export_range(0.0, 1.0) var overlay_banner_dim: float = 0.3
+## Size (pixels) of the area Obi's sequence VFX surround in overlay mode, standing on Obi's screen anchor.
+@export var overlay_obi_juice_size: Vector2 = Vector2(150, 190)
 @export_group("Colours")
 @export var damage_color: Color = Color(1.0, 0.4, 0.35)
 @export var block_color: Color = Color(0.55, 0.78, 1.0)
@@ -113,6 +117,11 @@ var _return_options: Dictionary = {}
 var _settings: CombatSettings
 ## The play preview shown while a hand card hovers over the sequence column (null otherwise).
 var _outcome_preview: PlayOutcomePreview
+## The hand card under the pointer (null when none); while idle it shows the link preview and the skull.
+var _hovered_card: HandCard
+## Obi's sequence VFX: the same tiers as the sequence column, around Obi (standalone) or Obi's actor (overlay).
+var _obi_juice: SequenceJuice
+var _obi_shake_time: float = 0.0
 ## Overlay mode: where the fight is acted out (null = standalone battlefield).
 var _stage: CombatStage
 ## Overlay mode: the stage slot of every combatant ([constant CombatStage.WITCH], enemies 0..n-1 at the start).
@@ -155,9 +164,10 @@ func _ready() -> void:
 		_fade_in()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if is_overlay():
 		_follow_anchors()
+	_update_obi_juice(delta)
 
 
 ## Public so a debug caller can force a result without playing (placeholder-era contract).
@@ -266,6 +276,21 @@ func drop_at(pointer: Vector2) -> void:
 	_drag.drop_at(pointer)
 
 
+## Hovers hand card [param index] as the pointer would (false ends the hover): link preview and skull button.
+func hover_hand_card(index: int, hovered: bool = true) -> bool:
+	if index < 0 or index >= _hand_views.size():
+		return false
+	_hand_views[index].simulate_hover(hovered)
+	return true
+
+
+## What a right click on hand card [param index] (or a click on its skull button) does.
+func request_sacrifice_from_hand(index: int) -> bool:
+	if index < 0 or index >= _hand_views.size() or _drag.is_dragging():
+		return false
+	return sacrifice_hand_card(index)
+
+
 ## Global centre of a drop zone ([constant ZONE_SACRIFICE] or [constant ZONE_SEQUENCE]).
 func get_zone_center(zone_id: StringName) -> Vector2:
 	return (_mana_pool if zone_id == ZONE_SACRIFICE else _sequence_column).get_global_rect().get_center()
@@ -330,6 +355,7 @@ func _start_fight() -> void:
 	_state = CombatViewState.from_engine(_engine)
 	_sequence_column.rules = _engine.sequence
 	_build_battlefield()
+	_build_obi_juice()
 	_mana_pool.idle_hint = "Drop a card here: +%d mana" % _engine.settings.sacrifice_mana
 	_mana_pool.clear_hint()
 	_update_speed_button()
@@ -341,6 +367,56 @@ func _start_fight() -> void:
 func _starter_deck() -> Array[CardData]:
 	var config: NewGameConfig = load(GameState.NEW_GAME_CONFIG_PATH) as NewGameConfig
 	return config.get_starting_cards() if config != null else ([] as Array[CardData])
+
+
+## Obi gets the sequence column's VFX tiers (glow, fire, fireworks and the top-tier shake), synced in
+## [method _sync_obi_juice] whenever the shown sequence changes.
+func _build_obi_juice() -> void:
+	_obi_juice = OBI_JUICE_SCENE.instantiate()
+	var column_juice: SequenceJuice = _sequence_column.get_juice()
+	_obi_juice.glow_min_length = column_juice.glow_min_length
+	_obi_juice.fire_min_length = column_juice.fire_min_length
+	_obi_juice.fireworks_min_length = column_juice.fireworks_min_length
+	_obi_view.add_sibling(_obi_juice)
+	_obi_juice.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	_update_obi_juice(0.0)
+
+
+func _sync_obi_juice() -> void:
+	if _obi_juice != null:
+		_obi_juice.set_length(_sequence_column.get_entry_count())
+
+
+## Keeps Obi's VFX on Obi: around Obi's body on the standalone battlefield, over Obi's actor in the world
+## in overlay mode (a [member overlay_obi_juice_size] box standing on the anchor under its feet, or hanging
+## under the anchor over its head). Standalone, Obi wobbles at the top tier like the sequence cards.
+func _update_obi_juice(delta: float) -> void:
+	if _obi_juice == null:
+		return
+	if not is_overlay():
+		var body: Rect2 = _obi_view.get_body_global_rect()
+		_obi_juice.global_position = body.position
+		_obi_juice.size = body.size
+		if _obi_juice.is_shaking():
+			_obi_shake_time += delta
+			_obi_view.pivot_offset = Vector2(_obi_view.size.x * 0.5, _obi_view.size.y)
+			_obi_view.rotation = _obi_juice.shake_angle(0, _obi_shake_time)
+		elif _obi_view.rotation != 0.0:
+			_obi_view.rotation = 0.0
+		return
+	var anchor: Vector2 = _stage.get_screen_anchor(CombatStage.FAMILIAR)
+	_obi_juice.visible = anchor.is_finite()
+	if not anchor.is_finite():
+		return
+	var box: Vector2 = overlay_obi_juice_size
+	var top: float = anchor.y - box.y if _stage.is_anchor_below(CombatStage.FAMILIAR) else anchor.y
+	_obi_juice.global_position = Vector2(anchor.x - box.x * 0.5, top)
+	_obi_juice.size = box
+
+
+## Obi's VFX (tests and screenshots).
+func get_obi_juice() -> SequenceJuice:
+	return _obi_juice
 
 
 func _build_battlefield() -> void:
@@ -424,6 +500,7 @@ func _on_hand_double_clicked(hand_card: HandCard) -> void:
 
 
 func _start_drag(hand_card: HandCard, pointer: Vector2) -> void:
+	_clear_hover_preview()
 	_dragged = hand_card
 	hand_card.set_dragging(true)
 	_drag.begin(hand_card.index, hand_card.card, pointer)
@@ -444,24 +521,77 @@ func _on_hovered_zone_changed(hand_index: int, zone_id: StringName) -> void:
 	_clear_outcome_preview()
 	if hand_index < 0 or hand_index >= _engine.hand.size():
 		return
-	var card: CardData = _engine.hand[hand_index]
 	if zone_id == ZONE_SACRIFICE:
 		var gain: int = _engine.settings.sacrifice_mana
 		_mana_pool.set_hint("Sacrifice: +%d mana" % gain, extend_color)
 		_mana_pool.show_gain(gain)
 	elif zone_id == ZONE_SEQUENCE:
-		match _engine.preview_play(card):
-			CombatEngine.PlayPreview.EXTEND:
-				var combos: String = SequenceTracker.combination_names(_engine.preview_combinations(card))
-				if not _engine.sequence.has_player_entries():
-					_sequence_column.set_hint("%s\nSTARTS your chain (any card)" % _card_tag(card), extend_color)
-				else:
-					_sequence_column.set_hint("%s\nEXTENDS: %s" % [_card_tag(card), combos], extend_color)
-			CombatEngine.PlayPreview.BREAK:
-				_sequence_column.set_hint("%s\nBREAKS: does not link, restarts" % _card_tag(card), break_color)
-			CombatEngine.PlayPreview.UNAFFORDABLE:
-				_sequence_column.set_hint("Cost %d: UNAFFORDABLE (mana %d)" % [card.cost, _engine.mana], blocked_color)
-		_show_outcome_preview(_engine.preview_play_outcome(hand_index))
+		_show_play_preview(hand_index)
+
+
+## The play preview of hand card [param hand_index]: the sequence column hint (extends / breaks /
+## unaffordable) and the outcome badges on the battlefield. Shared by dragging a card over the sequence column
+## and hovering it in the hand; returns the short verdict and its colour for the hovered card's own hint.
+func _show_play_preview(hand_index: int) -> Array:
+	var card: CardData = _engine.hand[hand_index]
+	var verdict: Array = []
+	match _engine.preview_play(card):
+		CombatEngine.PlayPreview.EXTEND:
+			var combos: String = SequenceTracker.combination_names(_engine.preview_combinations(card))
+			if not _engine.sequence.has_player_entries():
+				_sequence_column.set_hint("%s\nSTARTS your chain (any card)" % _card_tag(card), extend_color)
+				verdict = ["STARTS", extend_color]
+			else:
+				_sequence_column.set_hint("%s\nEXTENDS: %s" % [_card_tag(card), combos], extend_color)
+				verdict = ["EXTENDS", extend_color]
+		CombatEngine.PlayPreview.BREAK:
+			_sequence_column.set_hint("%s\nBREAKS: does not link, restarts" % _card_tag(card), break_color)
+			verdict = ["BREAKS", break_color]
+		CombatEngine.PlayPreview.UNAFFORDABLE:
+			_sequence_column.set_hint("Cost %d: UNAFFORDABLE (mana %d)" % [card.cost, _engine.mana], blocked_color)
+			verdict = ["UNAFFORDABLE", blocked_color]
+	_show_outcome_preview(_engine.preview_play_outcome(hand_index))
+	return verdict
+
+
+func _on_hand_hover_changed(hand_card: HandCard, hovered: bool) -> void:
+	if hovered:
+		_hovered_card = hand_card
+	elif _hovered_card == hand_card:
+		_hovered_card = null
+	_refresh_hover_preview()
+
+
+## Shows the hovered hand card's link preview (as if it were dragged over the sequence column) and its
+## skull button. Only while idle (no drag, no playback), so the engine state is the shown state.
+func _refresh_hover_preview() -> void:
+	if _drag.is_dragging():
+		return
+	_clear_hover_preview()
+	var hand_card: HandCard = _hovered_card
+	if hand_card == null or not is_instance_valid(hand_card) or not hand_card.is_hovered() or not _can_act():
+		return
+	if hand_card.index < 0 or hand_card.index >= _engine.hand.size():
+		return
+	hand_card.set_sacrifice_available(_engine.can_sacrifice(hand_card.index))
+	var verdict: Array = _show_play_preview(hand_card.index)
+	if not verdict.is_empty():
+		hand_card.show_link_hint(verdict[0], verdict[1])
+
+
+func _clear_hover_preview() -> void:
+	for hand_card: HandCard in _hand_views:
+		hand_card.clear_link_hint()
+		hand_card.set_sacrifice_available(false)
+	_sequence_column.clear_hint()
+	_clear_outcome_preview()
+
+
+## Right click on a hand card or its skull button: the same sacrifice as dropping it on the mana pool.
+func _on_hand_sacrifice_requested(hand_card: HandCard) -> void:
+	if _drag.is_dragging() or not is_instance_valid(hand_card):
+		return
+	sacrifice_hand_card(hand_card.index)
 
 
 ## Shows on the battlefield what playing the hovered card would do (damage, deaths, the witch's block and heal).
@@ -496,12 +626,12 @@ func _card_tag(card: CardData) -> String:
 
 func _on_dropped(hand_index: int, zone_id: StringName) -> void:
 	_clear_drag_visuals()
-	if hand_index < 0:
-		return
-	if zone_id == ZONE_SACRIFICE:
-		sacrifice_hand_card(hand_index)
-	elif zone_id == ZONE_SEQUENCE:
-		play_hand_card(hand_index)
+	if hand_index >= 0:
+		if zone_id == ZONE_SACRIFICE:
+			sacrifice_hand_card(hand_index)
+		elif zone_id == ZONE_SEQUENCE:
+			play_hand_card(hand_index)
+	_refresh_hover_preview()
 
 
 func _open_pile(draw: bool) -> void:
@@ -568,6 +698,7 @@ func _present(events: Array[CombatEvent]) -> void:
 	_refresh_all()
 	_busy = false
 	_refresh_buttons()
+	_refresh_hover_preview()
 	playback_finished.emit()
 	if _engine.is_over() and not _finished:
 		await _finish_fight()
@@ -603,9 +734,11 @@ func _play_event(event: CombatEvent) -> void:
 		CombatEvent.Type.SEQUENCE_BROKEN, CombatEvent.Type.SEQUENCE_CLEARED:
 			for removed: SequenceEntry in event.entries_removed:
 				_sequence_column.remove_entry(removed)
+			_sync_obi_juice()
 			await _wait(0.3)
 		CombatEvent.Type.ENTRY_ADDED:
 			_sequence_column.add_entry(event.entry)
+			_sync_obi_juice()
 			await _wait(0.3)
 		CombatEvent.Type.ACTIVATION:
 			_sequence_column.highlight(event.entry)
@@ -755,6 +888,8 @@ func _add_hand_cards(cards: Array[CardData]) -> void:
 		hand_card.bind(_hand_views.size(), card)
 		hand_card.pressed.connect(_on_hand_pressed)
 		hand_card.double_clicked.connect(_on_hand_double_clicked)
+		hand_card.hover_changed.connect(_on_hand_hover_changed)
+		hand_card.sacrifice_requested.connect(_on_hand_sacrifice_requested)
 		_hand_views.append(hand_card)
 	_update_hand_layout()
 
@@ -768,6 +903,8 @@ func _remove_hand_card(index: int) -> void:
 	hand_card.queue_free()
 	if _dragged == hand_card:
 		_dragged = null
+	if _hovered_card == hand_card:
+		_hovered_card = null
 	for i: int in _hand_views.size():
 		_hand_views[i].index = i
 	_update_hand_layout()
