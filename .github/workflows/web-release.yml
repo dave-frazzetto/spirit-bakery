@@ -12,10 +12,14 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# Build jobs (including PR builds) only read; Pages write and OIDC are granted to the deploy job alone.
 permissions:
   contents: read
-  pages: write
-  id-token: write
+
+# bash -eo pipefail: a failing command inside a pipe (e.g. build_web.sh | tee) fails the step.
+defaults:
+  run:
+    shell: bash
 
 # One release at a time (PR builds get their own group); a run in progress finishes (a deploy is never cut off) and only the newest queued run follows.
 concurrency:
@@ -76,7 +80,8 @@ jobs:
         run: |
           "$GODOT" --headless --path . --import || true
           "$GODOT" --headless --path . --import
-          git diff --stat -- project.godot
+          # Fail if the import left project.godot changed (e.g. an emptied [dialogic] section would ship a build without dialogue).
+          git diff --exit-code -- project.godot
 
       - name: Unit tests
         run: tests/run_tests.sh
@@ -86,6 +91,7 @@ jobs:
         run: |
           scripts/build_web.sh "$RUNNER_TEMP/build" | tee "$RUNNER_TEMP/build.log"
           tag="$(grep '^BUILD_TAG=' "$RUNNER_TEMP/build.log" | tail -1 | cut -d= -f2)"
+          if [ -z "$tag" ]; then echo "::error::build_web.sh printed no BUILD_TAG"; exit 1; fi
           echo "build_tag=$tag" >> "$GITHUB_OUTPUT"
           echo "Web build \`$tag\` (commit ${GITHUB_SHA::7})" >> "$GITHUB_STEP_SUMMARY"
 
@@ -95,6 +101,7 @@ jobs:
           name: spirit-bakery-web-${{ steps.export.outputs.build_tag }}
           path: ${{ runner.temp }}/build/spirit-bakery-web-${{ steps.export.outputs.build_tag }}.zip
           retention-days: 30
+          if-no-files-found: error
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
@@ -102,8 +109,11 @@ jobs:
 
   deploy:
     needs: build
-    if: github.event_name != 'pull_request'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
