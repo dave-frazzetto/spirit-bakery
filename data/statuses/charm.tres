@@ -6,6 +6,6 @@
 script = ExtResource("1")
 id = &"charm"
 display_name = "Charm"
-description = "Fights for you: its attacks hit its allies (itself when alone), its support goes to you."
+description = "Fights for you: its attacks hit its allies (itself when alone), its support stays on itself."
 duration = 1
 placeholder_color = Color(0.95, 0.55, 0.85, 1)

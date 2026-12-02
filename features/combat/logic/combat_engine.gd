@@ -286,15 +286,13 @@ func opponents_of(source: Combatant) -> Array[Combatant]:
 	return out
 
 
-## The source's allies (itself included). A charmed enemy's allies are itself and the witch.
+## The source's allies (itself included). A charmed enemy only retargets its attacks (owner decision, PRD
+## dream-deck): its support (block, heal, buffs) stays on itself and never reaches the witch or its old allies.
 func allies_of(source: Combatant) -> Array[Combatant]:
 	if source.is_witch:
 		return [witch]
 	if source.is_charmed():
-		var out: Array[Combatant] = [source]
-		if witch.is_alive():
-			out.append(witch)
-		return out
+		return [source]
 	return enemies
 
 

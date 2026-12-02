@@ -162,6 +162,9 @@ func draw(count: int) -> void:
 func add_cards(card: CardData, count: int, into_draw_pile: bool) -> void:
 	if card == null or count <= 0:
 		return
+	if source.is_charmed():
+		fail("Charmed: its spores scatter")
+		return
 	engine.add_cards(card, count, into_draw_pile, source)
 
 

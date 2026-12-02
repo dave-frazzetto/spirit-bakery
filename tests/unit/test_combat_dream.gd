@@ -221,6 +221,16 @@ func test_a_charmed_enemy_attacks_its_allies_or_itself() -> void:
 	e.end_turn()
 	assert_eq(e.enemies[0].health, 14, "a lone charmed enemy hits itself")
 	assert_eq(e.witch.health, health)
+	# Its support stays on itself (never the witch) and cards it would add to her deck scatter.
+	var junk: CardData = K.card(0, [K.dmg(1)], R.SELF, "Junk")
+	var support: EnemyData = K.enemy(20, [K.action([K.blk(5, R.ALLY_ALL), K.add_cards(junk, 2, true)], R.SELF, "Shelter")])
+	e = _engine([support, _idle(20, "Other")], [K.card(0, [K.charm_fx()])])
+	e.play_card(0)
+	e.end_turn()
+	for ev: CombatEvent in _events(e, CombatEvent.Type.BLOCK_GAINED):
+		assert_ne(ev.target, e.witch, "a charmed enemy's block never reaches the witch")
+	assert_eq(_events(e, CombatEvent.Type.CARDS_ADDED).size(), 0, "a charmed enemy adds no cards")
+	assert_eq(_events(e, CombatEvent.Type.EFFECT_FAILED).size(), 1, "its spores scatter")
 
 
 ## Rule: Turned Against (MirrorIntentEffect) deals the target's intended attack damage to it; nothing when it means no harm.

@@ -56,7 +56,7 @@ target is medium difficulty, between Vampire Crawlers (too easy) and Monster Tra
 - **Awakening**: any hit on a sleeping enemy wakes it and adds `CombatSettings.wake_bonus` plus the card's own
   Awakening bonus to that hit. An enemy with a wake status gets it on waking (Restless: immune to Sleep for 1 turn).
 - **Charm** (status `charm`, duration 1): on its turn a charmed enemy attacks the other enemies, or itself when it
-  is alone; its support goes to itself and the witch. It never shields the witch, and the witch's cards still
+  is alone; its support (block, heal, buffs) stays on itself and its Spores scatter. It never shields the witch, and the witch's cards still
   target it as an enemy.
 - **Echo**: earlier cards of the sequence resolve again now (1 = the card before, 0 = every card before).
 - Bonuses can count cards in the sequence, sleeping enemies or charmed enemies.

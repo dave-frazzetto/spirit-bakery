@@ -1,7 +1,7 @@
 class_name CharmStatus
 extends StatusEffect
-## Charmed (PRD dream-deck): on its turns the enemy's targeting flips sides. Its attacks hit the other enemies (itself
-## when it is alone) and its support (heal, block, buffs on allies) goes to the witch; effects on itself stay on itself.
+## Charmed (PRD dream-deck): on its turns the enemy only retargets its attacks: they hit the other enemies (itself when
+## it is alone). Its support (heal, block, buffs) stays on itself and cards it would add to the witch's deck scatter.
 ## Charm never makes it shield the witch, and the witch's cards still target it like any enemy.
 
 

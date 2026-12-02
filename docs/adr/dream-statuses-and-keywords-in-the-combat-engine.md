@@ -36,7 +36,8 @@ for the scene, the bots and the sims.
   `STATUS_EXPIRED`) and adds `CombatSettings.wake_bonus` plus `DamageEffect.awakening_bonus` to that hit; the
   target then gets its `EnemyData.wake_status`. `WakeEffect` wakes without a hit (bonus 0).
 - **Charm flips `opponents_of` / `allies_of`** for a charmed enemy: opponents = the other living enemies (itself when
-  alone), allies = itself and the witch. The witch's targeting is unchanged.
+  alone), allies = itself only (its support never reaches the witch; cards it would add to her deck scatter). The
+  witch's targeting is unchanged.
 - **Enemy statuses tick after the enemy acts**, so duration N covers its next N turns (a status an enemy gives
   itself during its own action is not ticked that turn); the witch's still tick at her turn start. Rally (`damage_up_rally.tres`) went from 2 to 1 to keep its old behaviour. `StatusEffect.permanent`
   never ticks (Swell, a stacking `DamageUpStatus`).
