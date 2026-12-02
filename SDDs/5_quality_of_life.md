@@ -1,5 +1,7 @@
 # improvements
 
+- create gitlab cicd pipeline that whenever we merge or push to main it triggers a release of a web build of the game to gitlab pages so that it can be played there. We have only one gitlab page and it gets updated with every new build
+
 - when eploring the world I sense some lag. Im on a mac laptop intel chip. investigate how performance can be improved.
 
 - when fight start depending on the position in the map the layout of the witch and the enemies might seem odd. The space around the fight needs to be wide enough that the camera can zoom in a bit to show them better within the area of the screen reserved to them in the fight ui. the characters need to look in order and their boxes should not overlap as they also contain additional info like icons for statuses or next action. They must be repositionend as needed when fight starts
