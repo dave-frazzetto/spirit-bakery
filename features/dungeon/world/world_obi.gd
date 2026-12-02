@@ -9,6 +9,8 @@ extends Node3D
 @export var arrival_offset: Vector3 = Vector3(-1.0, 0.0, 0.7)
 
 var target: Node3D
+## False while a fight holds Obi in its line-up: he stays where he was put.
+var following: bool = true
 
 var _trail: Array[Vector3] = []
 
@@ -16,7 +18,7 @@ var _trail: Array[Vector3] = []
 
 
 func _physics_process(delta: float) -> void:
-	if target == null:
+	if target == null or not following:
 		return
 	var goal: Vector3 = target.global_position
 	if _trail.is_empty() or _trail.back().distance_to(goal) > 0.2:
@@ -35,6 +37,12 @@ func _physics_process(delta: float) -> void:
 func place_near(witch_position: Vector3) -> void:
 	global_position = witch_position + arrival_offset
 	_trail.clear()
+
+
+## Follows the witch again from where he stands (after a fight), forgetting the old trail.
+func resume_following() -> void:
+	_trail.clear()
+	following = true
 
 
 func get_visual() -> PlaceholderBillboard:
