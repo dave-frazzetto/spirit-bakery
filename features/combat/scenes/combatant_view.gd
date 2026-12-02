@@ -215,3 +215,8 @@ func place_at_anchor(anchor: Vector2, below: bool = false) -> void:
 	var height: float = _vbox.get_combined_minimum_size().y
 	size = Vector2(badge_width, height)
 	global_position = anchor - Vector2(badge_width * 0.5, 0.0 if below else height)
+
+
+## Global rect of the body (placeholder portrait); sequence VFX wrap around it.
+func get_body_global_rect() -> Rect2:
+	return _body_holder.get_global_rect()

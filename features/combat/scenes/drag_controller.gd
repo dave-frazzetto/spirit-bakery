@@ -136,4 +136,7 @@ func _input(event: InputEvent) -> void:
 	if button != null and button.button_index == MOUSE_BUTTON_LEFT and not button.pressed:
 		drop_at(button.position)
 	elif button != null and button.button_index == MOUSE_BUTTON_RIGHT and button.pressed:
+		# Consumed: the right click that cancels a drag must not also reach the hand card under the pointer
+		# (a right click on a hand card sacrifices it).
+		get_viewport().set_input_as_handled()
 		cancel()

@@ -1,26 +1,52 @@
 class_name HandCard
 extends Control
-## One card in the hand. Wraps a [CardView]; reports a press (start of a drag) and a double click (play)
-## upward. It never acts on the card. Hovering lifts the card.
+## One card in the hand. Wraps a [CardView]; reports a press (start of a drag), a double click (play), the
+## hover starting and ending, and a sacrifice request (right click, or the skull button that shows at the
+## bottom right while hovered) upward. It never acts on the card. Hovering lifts the card; the scene can
+## put a link hint above it ([method show_link_hint]) and allow the skull ([method set_sacrifice_available]).
 
 signal pressed(hand_card: HandCard)
 signal double_clicked(hand_card: HandCard)
+## The pointer entered ([param hovered] true) or left the card (its skull button counts as the card).
+signal hover_changed(hand_card: HandCard, hovered: bool)
+## Right click on the card or a click on its skull button.
+signal sacrifice_requested(hand_card: HandCard)
 
 ## How far (pixels) the card lifts while hovered.
 @export_range(0, 100) var hover_lift: float = 36.0
 
 @onready var _view: CardView = %CardView
+@onready var _sacrifice_button: Button = %SacrificeButton
+@onready var _link_hint: Label = %LinkHint
 
 ## Position in the hand (kept up to date by the combat scene).
 var index: int = -1
 var card: CardData
+
+var _hovered: bool = false
+var _sacrifice_available: bool = false
+## The pointer is over the card body / over the skull button (moving between them is not a hover end).
+var _over_view: bool = false
+var _over_button: bool = false
 
 
 func _ready() -> void:
 	custom_minimum_size = CardView.SIZE
 	_view.clicked.connect(func(_v: CardView) -> void: pressed.emit(self))
 	_view.double_clicked.connect(func(_v: CardView) -> void: double_clicked.emit(self))
-	_view.hovered_changed.connect(_on_hover_changed)
+	_view.hovered_changed.connect(func(_v: CardView, over: bool) -> void:
+		_over_view = over
+		_settle_hover.call_deferred())
+	_sacrifice_button.mouse_entered.connect(func() -> void:
+		_over_button = true
+		_settle_hover.call_deferred())
+	_sacrifice_button.mouse_exited.connect(func() -> void:
+		_over_button = false
+		_settle_hover.call_deferred())
+	_view.gui_input.connect(_on_view_gui_input)
+	_sacrifice_button.pressed.connect(func() -> void: sacrifice_requested.emit(self))
+	_sacrifice_button.visible = false
+	_link_hint.visible = false
 	_view.card = card
 
 
@@ -41,6 +67,71 @@ func set_dragging(dragging: bool) -> void:
 	modulate = Color(1, 1, 1, 0.3) if dragging else Color.WHITE
 
 
-func _on_hover_changed(_v: CardView, hovered: bool) -> void:
+func is_hovered() -> bool:
+	return _hovered
+
+
+## Whether the skull button may show while the card is hovered (the scene says when sacrificing is allowed).
+func set_sacrifice_available(available: bool) -> void:
+	_sacrifice_available = available
+	_sacrifice_button.visible = _hovered and available
+
+
+func is_sacrifice_button_visible() -> bool:
+	return _sacrifice_button.visible
+
+
+## The hover link preview above the card ("EXTENDS", "BREAKS", ...) in [param color].
+func show_link_hint(text: String, color: Color) -> void:
+	_link_hint.text = text
+	_link_hint.add_theme_color_override(&"font_color", color)
+	_link_hint.visible = true
+
+
+func clear_link_hint() -> void:
+	_link_hint.visible = false
+	_link_hint.text = ""
+
+
+## The link hint shown above the card ("" when none; tests read this).
+func get_link_hint() -> String:
+	return _link_hint.text if _link_hint.visible else ""
+
+
+## Whether the card takes the pointer at all. The scene turns it off for the cards overlapping a hovered card
+## in a squeezed hand: controls are picked by tree order, not z_index, so the later card would otherwise steal
+## the hovered card's right edge (and its skull button).
+func set_pointer_enabled(enabled: bool) -> void:
+	_view.mouse_filter = Control.MOUSE_FILTER_STOP if enabled else Control.MOUSE_FILTER_IGNORE
+
+
+## Test hook: acts as if the pointer entered or left the card.
+func simulate_hover(hovered: bool) -> void:
+	_over_view = hovered
+	_over_button = false
+	_set_hovered(hovered)
+
+
+func _on_view_gui_input(event: InputEvent) -> void:
+	var mb := event as InputEventMouseButton
+	# A double right click is two presses, the second flagged double_click: only the first sacrifices.
+	if mb != null and mb.button_index == MOUSE_BUTTON_RIGHT and mb.pressed and not mb.double_click:
+		_view.accept_event()
+		sacrifice_requested.emit(self)
+
+
+## Deferred so leaving the card for its skull button (exit then enter in the same frame) keeps the hover.
+func _settle_hover() -> void:
+	_set_hovered(_over_view or _over_button)
+
+
+func _set_hovered(hovered: bool) -> void:
+	if hovered == _hovered:
+		return
+	_hovered = hovered
 	z_index = 5 if hovered else 0
 	_view.position.y = -hover_lift if hovered else 0.0
+	_sacrifice_button.visible = hovered and _sacrifice_available
+	if not hovered:
+		clear_link_hint()
+	hover_changed.emit(self, hovered)
