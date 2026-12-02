@@ -49,6 +49,10 @@ func _substance() -> StringName:
 	return (load("res://data/dungeon/dungeon_settings.tres") as DungeonSettings).substance.id
 
 
+func _bones_per_enemy() -> int:
+	return (load("res://data/dungeon/dungeon_settings.tres") as DungeonSettings).bones_per_enemy
+
+
 func _wait_exploring(dungeon: DungeonRun) -> bool:
 	return await wait_for_state(dungeon, [DungeonRun.State.EXPLORING] as Array[DungeonRun.State])
 
@@ -131,6 +135,9 @@ func test_every_win_awards_substance_and_the_offer_tier_follows_the_role() -> vo
 	await _wait_exploring(dungeon)
 	assert_eq(GameState.get_ingredient_count(substance), expected, "every win awards its substance")
 	assert_eq(run.substance_gained, expected, "the run records it for the summary")
+	var bones: int = (optional.encounter.enemies.size() + guard.encounter.enemies.size()) * _bones_per_enemy()
+	assert_eq(run.bones, bones, "every defeated enemy gives its bones")
+	assert_eq(dungeon.get_hud().get_shown_bones(), bones, "the HUD counter shows them once they landed")
 	assert_eq(run.deck.size(), starting_deck.size() + 1, "the reward joins the run deck")
 	assert_true(run.deck.has(taken))
 	assert_eq(GameState.deck, starting_deck, "persistent deck untouched")
@@ -235,6 +242,26 @@ func test_a_perk_centrepiece_works_once_per_visit() -> void:
 	for door: ExitDoor in dungeon.get_world().get_doors():
 		if door.is_used():
 			assert_true(door.is_open(), "perk room doors are unguarded")
+
+
+func test_the_shop_trades_bones_for_cards_and_never_runs_out() -> void:
+	var node: MapNodeData = _node_of(MapNodeData.Kind.SHOP)
+	assert_not_null(node, "the map has a shop")
+	if node == null:
+		return
+	var dungeon: DungeonRun = await open_dungeon(_run_at(node.id))
+	var run: RunState = dungeon.get_run()
+	run.add_bones(1000)
+	var deck_before: int = run.deck.size()
+	var shop_scene: PerkScene = await use_perk(dungeon, act_for(node.kind))
+	assert_true(shop_scene is ShopScene, "the shop centrepiece opens the shop")
+	assert_eq(run.deck.size(), deck_before, "bought one card and removed one")
+	assert_lt(run.bones, 1000, "both cost bones")
+	assert_eq(GameState.deck, starting_deck, "persistent deck untouched")
+	assert_true(dungeon.get_world().use_centrepiece(), "the spirit can be visited again")
+	assert_not_null(dungeon.get_perk_overlay(), "the shop is never spent")
+	dungeon.get_perk_overlay().leave()
+	await _wait_exploring(dungeon)
 
 
 func test_the_final_pentagram_ends_the_run_won_with_the_deck_reset() -> void:

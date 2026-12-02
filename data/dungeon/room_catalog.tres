@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" path="res://data/dungeon/rooms/combat_room.tscn" id="4_5hgln"]
 [ext_resource type="PackedScene" path="res://data/dungeon/rooms/final_room.tscn" id="5_67vth"]
 [ext_resource type="Script" path="res://features/dungeon/data_types/dungeon_room_catalog.gd" id="6_60ye4"]
+[ext_resource type="PackedScene" path="res://data/dungeon/rooms/shop_room.tscn" id="7_shop"]
 
 [resource]
 script = ExtResource("6_60ye4")
@@ -14,3 +15,4 @@ final_room = ExtResource("5_67vth")
 campfire_room = ExtResource("2_oiq7d")
 cauldron_room = ExtResource("3_bahki")
 altar_room = ExtResource("1_fpe0t")
+shop_room = ExtResource("7_shop")

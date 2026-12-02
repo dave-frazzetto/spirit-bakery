@@ -286,6 +286,10 @@ func use_perk(dungeon: DungeonRun, act: Callable) -> PerkScene:
 	assert_eq(dungeon.get_state(), DungeonRun.State.PERK)
 	if act.is_valid():
 		await act.call(perk)
+	for i: int in 30:
+		if not perk.is_busy():
+			break
+		await wait_process_frames(2)
 	perk.leave()
 	await wait_for_state(dungeon, [DungeonRun.State.EXPLORING] as Array[DungeonRun.State])
 	return perk
@@ -355,6 +359,19 @@ func rest(campfire: Node) -> void:
 		await wait_process_frames(2)
 
 
+## Buys the first card the bones pay for, then removes a card if the bones still allow it.
+func shop(shop_scene: Node) -> void:
+	var stock: Array[CardData] = shop_scene.call(&"get_stock")
+	var session: ShopSession = shop_scene.get(&"session")
+	for i: int in stock.size():
+		if session.can_buy(i):
+			shop_scene.call(&"buy", i)
+			break
+	if session.can_remove():
+		shop_scene.call(&"select_removal", 0)
+		shop_scene.call(&"confirm_removal")
+
+
 func act_for(kind: MapNodeData.Kind) -> Callable:
 	match kind:
 		MapNodeData.Kind.CAULDRON:
@@ -363,5 +380,7 @@ func act_for(kind: MapNodeData.Kind) -> Callable:
 			return func(scene: Node) -> void: sacrifice_first_card(scene)
 		MapNodeData.Kind.CAMPFIRE:
 			return func(scene: Node) -> void: await rest(scene)
+		MapNodeData.Kind.SHOP:
+			return func(scene: Node) -> void: shop(scene)
 	return Callable()
 #endregion

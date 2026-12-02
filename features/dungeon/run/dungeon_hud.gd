@@ -1,6 +1,6 @@
 class_name DungeonHud
 extends Control
-## The exploring HUD of a dungeon run: health, deck button, substance and gathered
+## The exploring HUD of a dungeon run: health, deck button, substance, bones and gathered
 ## counts, the two-press abandon button and the controls hint. Presents only; it
 ## reports the buttons upward and the host decides.
 
@@ -16,11 +16,17 @@ signal abandon_confirmed
 @onready var _deck_button: Button = %DeckButton
 @onready var _abandon_button: Button = %AbandonButton
 @onready var _substance_label: Label = %SubstanceLabel
+@onready var _bones_label: Label = %BonesLabel
+@onready var _bone_icon: Control = %BoneIcon
 @onready var _gathered_label: Label = %GatheredLabel
 @onready var _hint_label: Label = %HintLabel
 @onready var _room_label: Label = %RoomLabel
 
 var _abandon_armed: bool = false
+## Bones already in the run but still flying to the counter (not shown yet).
+var _bones_in_flight: int = 0
+var _bones: int = 0
+var _bump_tween: Tween
 
 
 func _ready() -> void:
@@ -38,12 +44,53 @@ func show_run(run: RunState) -> void:
 	_health_bar.value = run.health
 	_deck_button.text = "Deck (%d)" % run.deck.size()
 	_substance_label.text = "Substance %d" % run.substance_gained
+	_bones = run.bones
+	_show_bones()
 	var gathered: int = 0
 	for id: StringName in run.gained:
 		gathered += run.gained[id]
 	_gathered_label.text = "Gathered %d" % gathered
 	var node: MapNodeData = run.get_current_node()
 	_room_label.text = "" if node == null else "Depth %d: %s" % [node.level, node.get_kind_label().capitalize()]
+
+
+#region Bone counter
+## Screen position the flying bones aim at (the bone icon of the counter).
+func get_bones_target() -> Vector2:
+	return _bone_icon.get_global_rect().get_center()
+
+
+## Holds back [param amount] bones from the counter until they land ([method land_bones]).
+func hold_bones(amount: int) -> void:
+	_bones_in_flight += maxi(amount, 0)
+	_show_bones()
+
+
+## One flying bone arrived: count [param amount] up and bump the counter.
+func land_bones(amount: int) -> void:
+	_bones_in_flight = maxi(_bones_in_flight - amount, 0)
+	_show_bones()
+	if _bump_tween != null and _bump_tween.is_valid():
+		_bump_tween.kill()
+	_bones_label.pivot_offset = _bones_label.size * 0.5
+	_bone_icon.pivot_offset = _bone_icon.size * 0.5
+	_bones_label.scale = Vector2.ONE * 1.3
+	_bone_icon.scale = Vector2.ONE * 1.4
+	_bones_label.modulate = Color(1.0, 0.95, 0.5)
+	_bump_tween = create_tween().set_parallel(true)
+	_bump_tween.tween_property(_bones_label, ^"scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_bump_tween.tween_property(_bone_icon, ^"scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_bump_tween.tween_property(_bones_label, ^"modulate", Color.WHITE, 0.25)
+
+
+## The number the counter shows now.
+func get_shown_bones() -> int:
+	return _bones - _bones_in_flight
+
+
+func _show_bones() -> void:
+	_bones_label.text = "Bones %d" % get_shown_bones()
+#endregion
 
 
 ## First press arms the button ("Really leave?"), the second emits [signal abandon_confirmed].

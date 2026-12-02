@@ -13,8 +13,9 @@ const KIND_COLORS: Array[Color] = [
 	Color(0.35, 0.55, 0.30), # cauldron
 	Color(0.90, 0.55, 0.20), # campfire
 	Color(0.45, 0.25, 0.50), # altar
+	Color(0.72, 0.64, 0.48), # shop
 ]
-const KIND_GLYPHS: Array[String] = ["><", "\\_/", "/\\", "_|_"]
+const KIND_GLYPHS: Array[String] = ["><", "\\_/", "/\\", "_|_", "o=o"]
 const FRAME_COLORS: Dictionary[int, Color] = {
 	State.LOCKED: Color(0.25, 0.22, 0.30),
 	State.AVAILABLE: Color(1.0, 0.85, 0.25),

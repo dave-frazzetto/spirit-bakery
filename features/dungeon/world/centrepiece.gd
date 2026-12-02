@@ -2,7 +2,7 @@
 class_name Centrepiece
 extends Node3D
 ## The heart of a perk room (SDD 10): campfire with tea and pastries, bubbling
-## cauldron or altar with trickles of blood. The witch walks up and presses
+## cauldron, altar with trickles of blood, or the blind spirit hanging in chains (shop). The witch walks up and presses
 ## interact; the room world reports it and the host opens the perk overlay.
 
 @export var kind: MapNodeData.Kind = MapNodeData.Kind.CAMPFIRE:
@@ -71,6 +71,13 @@ func _rebuild() -> void:
 			_add_part("cauldron", Vector2(1.9, 1.5), Color(0.12, 0.3, 0.16), PlaceholderPainter.Decoration.BUBBLES, Vector3.ZERO)
 		MapNodeData.Kind.ALTAR:
 			_add_part("altar", Vector2(2.0, 1.4), Color(0.55, 0.52, 0.55), PlaceholderPainter.Decoration.BLOOD, Vector3.ZERO)
+		MapNodeData.Kind.SHOP:
+			# The giant blind spirit hangs on chains from the ceiling, feet off the floor.
+			var chain := Color(0.42, 0.4, 0.44)
+			_add_part("", Vector2(0.25, 3.2), chain, PlaceholderPainter.Decoration.CHAIN, Vector3(-1.1, 3.4, -0.05))
+			_add_part("", Vector2(0.25, 3.2), chain, PlaceholderPainter.Decoration.CHAIN, Vector3(1.1, 3.4, -0.05))
+			_add_part("blind spirit", Vector2(2.8, 3.0), Color(0.86, 0.82, 0.78), PlaceholderPainter.Decoration.BANDAGE, Vector3(0, 0.6, 0))
+			_add_part("", Vector2(0.22, 1.2), chain, PlaceholderPainter.Decoration.CHAIN, Vector3(-0.6, -0.1, 0.05))
 		_:
 			_add_part("?", Vector2(1.0, 1.0), Color.GRAY, PlaceholderPainter.Decoration.NONE, Vector3.ZERO)
 	set_spent(_spent)

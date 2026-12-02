@@ -13,6 +13,8 @@
 [ext_resource type="PackedScene" path="res://features/dungeon/ui/reward_picker.tscn" id="11"]
 [ext_resource type="PackedScene" path="res://core/ui/deck_picker.tscn" id="12"]
 [ext_resource type="PackedScene" path="res://core/ui/inventory_view.tscn" id="13"]
+[ext_resource type="PackedScene" path="res://features/dungeon/perks/shop.tscn" id="14"]
+[ext_resource type="PackedScene" path="res://features/dungeon/ui/bone_burst.tscn" id="15"]
 
 [sub_resource type="LabelSettings" id="BannerFont"]
 font_size = 150
@@ -30,6 +32,7 @@ settings = ExtResource("4")
 campfire_overlay = ExtResource("5")
 cauldron_overlay = ExtResource("6")
 altar_overlay = ExtResource("7")
+shop_overlay = ExtResource("14")
 
 [node name="World" parent="." instance=ExtResource("8")]
 unique_name_in_owner = true
@@ -187,3 +190,6 @@ size_flags_horizontal = 4
 focus_mode = 0
 theme_override_font_sizes/font_size = 32
 text = "Back to the bakery"
+
+[node name="BoneBurst" parent="UI" instance=ExtResource("15")]
+unique_name_in_owner = true

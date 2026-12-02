@@ -7,7 +7,7 @@ extends Control
 ## built from this, so procedurally generated maps can skip markers entirely.
 
 const SIZE := Vector2(130, 130)
-const KIND_COLORS: Array[Color] = [Color(0.75, 0.25, 0.25), Color(0.35, 0.55, 0.30), Color(0.90, 0.55, 0.20), Color(0.45, 0.25, 0.50)]
+const KIND_COLORS: Array[Color] = [Color(0.75, 0.25, 0.25), Color(0.35, 0.55, 0.30), Color(0.90, 0.55, 0.20), Color(0.45, 0.25, 0.50), Color(0.72, 0.64, 0.48)]
 
 @export var kind: MapNodeData.Kind = MapNodeData.Kind.COMBAT:
 	set(value):
@@ -67,7 +67,7 @@ func _draw() -> void:
 	var rect := Rect2(Vector2.ZERO, SIZE)
 	draw_rect(rect, KIND_COLORS[kind], true)
 	draw_rect(rect, Color.WHITE if is_final else Color(0, 0, 0, 0.6), false, 6.0 if is_final else 3.0)
-	var label: String = "FINAL" if is_final else ["COMBAT", "CAULDRON", "CAMPFIRE", "ALTAR"][kind]
+	var label: String = "FINAL" if is_final else ["COMBAT", "CAULDRON", "CAMPFIRE", "ALTAR", "SHOP"][kind]
 	var font: Font = get_theme_default_font()
 	draw_string(font, Vector2(0, 58), label, HORIZONTAL_ALIGNMENT_CENTER, SIZE.x, 18, Color.WHITE)
 	draw_string(font, Vector2(0, 84), String(name), HORIZONTAL_ALIGNMENT_CENTER, SIZE.x, 13, Color(1, 1, 1, 0.8))

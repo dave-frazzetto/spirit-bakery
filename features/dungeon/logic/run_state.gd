@@ -23,6 +23,16 @@ var used_perks: Dictionary[StringName, bool] = {}
 var gained: Dictionary[StringName, int] = {}
 ## Substance won this run (it is also added to GameState the moment it is won).
 var substance_gained: int = 0
+## Bones: the run's currency, earned per defeated enemy and spent in the shop. They stay in the dungeon.
+var bones: int = 0
+## Bones earned this run (spending does not lower it), for the summary.
+var bones_gained: int = 0
+## Shop stock per shop node id (cards still for sale), so reopening the shop shows the same cards.
+var shop_stocks: Dictionary[StringName, Array] = {}
+## Cards removed at shops this run (each removal may cost more than the last).
+var shop_removals: int = 0
+## Shop nodes whose keeper already greeted the witch this run.
+var shop_greeted: Dictionary[StringName, bool] = {}
 ## The run is over (won or lost); it must not be played further.
 var ended: bool = false
 var won: bool = false
@@ -163,6 +173,32 @@ func gains_by_ingredient(substance_id: StringName) -> Dictionary[StringName, int
 	if substance_id != &"" and substance_gained > 0:
 		gains[substance_id] = gains.get(substance_id, 0) + substance_gained
 	return gains
+#endregion
+
+
+#region Bones
+## Bones a won [param encounter] gives: [param per_enemy] for every enemy in it.
+static func bones_for_encounter(encounter: EncounterData, per_enemy: int) -> int:
+	if encounter == null:
+		return 0
+	return encounter.enemies.size() * maxi(per_enemy, 0)
+
+
+func add_bones(amount: int) -> void:
+	bones += maxi(amount, 0)
+	bones_gained += maxi(amount, 0)
+
+
+func can_afford(price: int) -> bool:
+	return price >= 0 and bones >= price
+
+
+## Pays [param price] bones. Returns false (and pays nothing) when they are not enough.
+func spend_bones(price: int) -> bool:
+	if not can_afford(price):
+		return false
+	bones -= price
+	return true
 #endregion
 
 

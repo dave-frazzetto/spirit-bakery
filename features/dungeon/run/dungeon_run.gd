@@ -11,7 +11,9 @@ extends Node
 ## camera frames the fight, banner, combat overlay. Lost: Obi's line, run lost,
 ## bakery. Won: health back to the run, enemy gone, substance to [GameState], card
 ## offer (guard tier for guards and the boss), camera back, grace, exploring.
-## Centrepiece -> perk overlay (one use per visit). Pentagram (boss beaten) -> run
+## Won fights also give bones (per enemy, [member DungeonSettings.bones_per_enemy]) that fly to the HUD
+## counter ([BoneBurst]) before the card offer. Centrepiece -> perk overlay (one use per visit; the shop
+## never runs out of uses). Pentagram (boss beaten) -> run
 ## won, summary, bakery. Ingredients and substance go to GameState the moment they
 ## are gathered or won, so a defeat keeps them; the deck lives only in the run.
 
@@ -38,6 +40,7 @@ const _COMBAT_KEY_AUTO_RETURN := &"combat_auto_return"
 @export var campfire_overlay: PackedScene
 @export var cauldron_overlay: PackedScene
 @export var altar_overlay: PackedScene
+@export var shop_overlay: PackedScene
 @export_group("Flow")
 ## Scene to go to when the run ends.
 @export var bakery_scene_id: StringName = &"bakery"
@@ -64,6 +67,7 @@ const _COMBAT_KEY_AUTO_RETURN := &"combat_auto_return"
 @onready var _summary_overlay: Control = %SummaryOverlay
 @onready var _summary_label: Label = %SummaryLabel
 @onready var _return_button: Button = %ReturnButton
+@onready var _bone_burst: BoneBurst = %BoneBurst
 
 var run: RunState
 var instant: bool = false
@@ -105,6 +109,7 @@ func _ready() -> void:
 	_reward_picker.skipped.connect(_on_reward_skipped)
 	_return_button.pressed.connect(return_to_bakery)
 	_inventory.closed.connect(_on_inventory_closed)
+	_bone_burst.bone_landed.connect(func(value: int, _step: int) -> void: _hud.land_bones(value))
 	_fight_banner.visible = false
 	_overview.visible = false
 	_inventory.visible = false
@@ -335,12 +340,22 @@ func _on_combat_finished(result: CombatResult) -> void:
 		SceneRouter.goto(bakery_scene_id)
 		return
 	run.set_health_from_combat(result.health)
+	# Where the group stood on screen, before it vanishes: the bones fly out of there.
+	var bone_points: Array[Vector2] = _world.screen_points_of(enemy)
 	_world.finish_fight(enemy, true)
 	var substance: int = enemy.encounter.substance_reward if enemy.encounter != null else 0
 	if substance > 0:
 		if settings != null and settings.substance != null:
 			GameState.add_ingredient(settings.substance.id, substance)
 		run.record_substance(substance)
+	var bones: int = RunState.bones_for_encounter(enemy.encounter, settings.bones_per_enemy if settings != null else 0)
+	if bones > 0:
+		run.add_bones(bones)
+		_hud.hold_bones(bones)
+		_set_state(State.FIGHT_INTRO)
+		await _bone_burst.fly(bone_points, bones, _hud.get_bones_target(), instant)
+		if not is_inside_tree():
+			return
 	_offer_reward(enemy)
 
 
@@ -409,6 +424,8 @@ func _perk_scene_for(kind: MapNodeData.Kind) -> PackedScene:
 			return cauldron_overlay
 		MapNodeData.Kind.ALTAR:
 			return altar_overlay
+		MapNodeData.Kind.SHOP:
+			return shop_overlay
 	return null
 
 
@@ -443,6 +460,9 @@ func _summary_text() -> String:
 		if settings != null and settings.substance != null:
 			substance_name = settings.substance.display_name
 		lines.append("  %s x%d" % [substance_name, run.substance_gained])
+	if run.bones_gained > 0:
+		lines.append("")
+		lines.append("Bones earned: %d (they stay in the abyss)" % run.bones_gained)
 	return "\n".join(lines)
 
 

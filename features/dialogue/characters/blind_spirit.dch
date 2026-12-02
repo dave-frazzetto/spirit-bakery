@@ -1,0 +1,26 @@
+{
+"@path": "res://addons/dialogic/Resources/character.gd",
+"@subpath": NodePath(""),
+&"_translation_id": "",
+&"color": Color(0.86, 0.82, 0.78, 1),
+&"custom_info": {},
+&"default_portrait": "default",
+&"description": "The giant blind spirit chained in the abyss. Speaks of itself as we. Sells cards for bones.",
+&"display_name": "The Blind Spirit",
+&"mirror": false,
+&"nicknames": [],
+&"offset": Vector2(0, 0),
+&"portraits": {
+"default": {
+"export_overrides": {
+"color": "Color(0.86, 0.82, 0.78, 1)",
+"label_text": "\"Blind Spirit\""
+},
+"mirror": false,
+"offset": Vector2(0, 0),
+"scale": 1.0,
+"scene": "res://features/dialogue/portraits/placeholder_portrait.tscn"
+}
+},
+&"scale": 1.0
+}

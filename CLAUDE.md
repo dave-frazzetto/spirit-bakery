@@ -17,7 +17,7 @@ core/data_types/   CardData (+ CardKindPalette), CardEffect, Targeting, EnemyDat
 features/<name>/   one folder per module (see "Feature modules" below)
 data/              designer content, one .tres per card / enemy / action / encounter / recipe / ingredient;
                    night_shift/ (night config, rhythm balance, song + chart, tour steps)
-tools/             offline builders: music/ (song stems, chart, jingles; Python stdlib, see its README), sfx/
+tools/             offline builders: music/ (song stems, chart, jingles; Python stdlib, see its README), sfx/ (combat SFX, bone chime)
 tests/             unit/ (pure rules), integration/ (scenes driven through SceneRouter), support/
 docs/              adr/, prd/
 ```
@@ -30,13 +30,13 @@ docs/              adr/, prd/
 | `features/intro` | `intro` | `intro` timeline with a Skip button, sets flag `intro_seen`, then the bakery |
 | `features/bakery` | `bakery` | Kitchen with table (night shift planning panel: `ShiftPlanner` in `logic/`, slots, reserved ingredients, confirm popup, Obi's tour flag `night_shift_tour_seen`), pantry (inventory), compost bin and the door to the dungeon; first-visit nudge (flag `bakery_nudge_seen`) |
 | `features/pastry_time` | `pastry_time`, `shift_results` | Night shift rhythm game: node-free rules in `logic/` (beat clock, judge, calibration, meter, main-theme gate, grading, yield, `NightShift.apply`), the Pastry Time scene (title, warm-up, scored song, pause) and the results screen |
-| `features/dungeon` | `dungeon` | `DungeonRun` host (`run/`) owns `RunState` for the whole run and swaps 3D rooms inside itself; `world/` (`RoomWorld`, witch, Obi, camera, enemies, gathering spots, doors, pentagram, centrepieces, billboard placeholders), `logic/` (`RoomRules`, `GatherSpotState`, `RewardGenerator`, `RunState`), `perks/` (campfire, cauldron, altar overlays), `ui/` (HUD, read-only overview map, reward picker); rooms are layout scenes in `data/dungeon/rooms/` picked by `room_catalog.tres`; the map is the `DungeonLayout` scene `data/dungeon/abyss_map.tscn`; see `features/dungeon/README.md` |
+| `features/dungeon` | `dungeon` | `DungeonRun` host (`run/`) owns `RunState` for the whole run and swaps 3D rooms inside itself; `world/` (`RoomWorld`, witch, Obi, camera, enemies, gathering spots, doors, pentagram, centrepieces, billboard placeholders), `logic/` (`RoomRules`, `GatherSpotState`, `RewardGenerator`, `RunState`, `ShopSession`), `perks/` (campfire, cauldron, altar, shop overlays), `ui/` (HUD, read-only overview map, reward picker, `BoneBurst`); rooms are layout scenes in `data/dungeon/rooms/` picked by `room_catalog.tres`; the map is the `DungeonLayout` scene `data/dungeon/abyss_map.tscn`; see `features/dungeon/README.md` |
 | `features/combat` | `combat`, `combat_test` | Node-free engine in `logic/`, scene in `scenes/` (standalone, or an overlay on the dungeon world when the payload has a `CombatStage`), debug picker in `debug/`; see `features/combat/README.md` |
 | `features/dialogue` | (none) | `DialogueManager` over Dialogic: timelines, characters, portraits, style |
 
 Game loop: main menu > intro > bakery > door > dungeon (real-time 3D rooms: gather ingredients at bushes, trees and barrels;
 touch an enemy to fight it as an overlay; a guarded door opens when its guard falls and leads to the next room; campfire /
-cauldron / altar rooms hold a perk centrepiece; `M` shows a read-only overview map; keyboard only) > final room (boss, then
+cauldron / altar rooms hold a perk centrepiece; every won enemy gives bones (run currency, `DungeonSettings.bones_per_enemy`) that fly to the HUD counter; the shop room before the final room (a chained blind spirit) sells and removes cards for bones (PRD `bone-shop`); `M` shows a read-only overview map; keyboard only) > final room (boss, then
 the pentagram ends the run) > summary > bakery (ingredients and substance go to `GameState` as they are gathered or won, deck
 unchanged; substance never spoils; PRD `explorable-abyss`) > table opens night shift planning (batches fill the night's
 slots and reserve ingredients) > Pastry Time rhythm game (warm-up calibration, then the song; the main theme plays only
