@@ -1,0 +1,54 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://features/dungeon/world/room_world.gd" id="1"]
+[ext_resource type="PackedScene" path="res://features/dungeon/world/world_witch.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://features/dungeon/world/world_obi.tscn" id="3"]
+[ext_resource type="Script" path="res://features/dungeon/world/follow_camera.gd" id="4"]
+[ext_resource type="PackedScene" path="res://data/dungeon/rooms/combat_room.tscn" id="5"]
+[ext_resource type="Resource" path="res://data/dungeon/dungeon_settings.tres" id="6"]
+
+[sub_resource type="Environment" id="env"]
+background_mode = 1
+background_color = Color(0.09, 0.06, 0.13, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.75, 0.72, 0.85, 1)
+ambient_light_energy = 0.55
+tonemap_mode = 2
+
+[node name="RoomWorld" type="Node3D"]
+script = ExtResource("1")
+preview_layout = ExtResource("5")
+default_settings = ExtResource("6")
+
+[node name="Environment" type="WorldEnvironment" parent="."]
+environment = SubResource("env")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.866025, -0.409576, 0.286788, 0, 0.573576, 0.819152, -0.5, -0.709406, 0.496732, 0, 10, 0)
+light_energy = 0.9
+
+[node name="LayoutSlot" type="Node3D" parent="."]
+unique_name_in_owner = true
+
+[node name="Witch" parent="." instance=ExtResource("2")]
+unique_name_in_owner = true
+
+[node name="Obi" parent="." instance=ExtResource("3")]
+unique_name_in_owner = true
+
+[node name="Camera" type="Camera3D" parent="."]
+unique_name_in_owner = true
+current = true
+fov = 45.0
+far = 200.0
+script = ExtResource("4")
+
+[node name="InteractPrompt" type="Label3D" parent="."]
+unique_name_in_owner = true
+pixel_size = 0.005
+billboard = 1
+no_depth_test = true
+modulate = Color(1, 0.92, 0.45, 1)
+outline_size = 12
+font_size = 52
+text = "E: gather"

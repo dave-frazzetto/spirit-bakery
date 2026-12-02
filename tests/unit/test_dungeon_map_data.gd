@@ -35,44 +35,6 @@ func test_edges_only_go_forward() -> void:
 			assert_gt(target.level, node.level, "%s -> %s" % [node.id, target.id])
 
 
-func test_every_combat_drops_the_common_ingredients_and_one_spooky_item() -> void:
-	for node: MapNodeData in map.nodes:
-		if not node.is_combat():
-			continue
-		var bundle: Dictionary[StringName, int] = GameState.amounts_to_bundle(node.drops)
-		for id: StringName in [&"flour", &"sugar", &"butter"]:
-			assert_gt(bundle.get(id, 0), 0, "%s drops %s" % [node.id, id])
-		var spooky: int = 0
-		for part: IngredientAmount in node.drops:
-			if part.ingredient.category == IngredientData.Category.SPOOKY:
-				spooky += 1
-		assert_eq(spooky, 1, "%s drops exactly one spooky item kind" % node.id)
-		assert_eq(bundle.has(&"spirit_essence"), node.is_final, "only the final combat drops spirit essence")
-
-
-func test_perk_nodes_drop_nothing() -> void:
-	for node: MapNodeData in map.nodes:
-		if node.is_perk():
-			assert_true(node.drops.is_empty(), "%s" % node.id)
-
-
-func test_first_and_last_combat_alone_make_a_plain_bun() -> void:
-	var bun: RecipeData = load("res://data/recipes/plain_bun.tres") as RecipeData
-	var checked: Array[MapNodeData] = map.get_start_nodes()
-	for node: MapNodeData in map.nodes:
-		if node.is_final:
-			checked.append(node)
-	for node: MapNodeData in checked:
-		var bundle: Dictionary[StringName, int] = GameState.amounts_to_bundle(node.drops)
-		assert_true(_can_craft(bundle, bun), "%s drops enough for a plain bun" % node.id)
-
-
-func _can_craft(bundle: Dictionary[StringName, int], recipe: RecipeData) -> bool:
-	var need: Dictionary[StringName, int] = GameState.amounts_to_bundle(recipe.ingredients)
-	for id: StringName in need:
-		if bundle.get(id, 0) < need[id]:
-			return false
-	return true
 #endregion
 
 

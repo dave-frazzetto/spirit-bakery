@@ -1,0 +1,389 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://features/dungeon/world/room_layout.gd" id="1_hkj86"]
+[ext_resource type="Script" path="res://features/dungeon/world/ground_patch.gd" id="2_wudf4"]
+[ext_resource type="Script" path="res://features/dungeon/world/wall_block.gd" id="3_3fip3"]
+[ext_resource type="PackedScene" path="res://features/dungeon/world/gathering_spot.tscn" id="4_f56b4"]
+[ext_resource type="Script" path="res://features/dungeon/world/gathering_spot.gd" id="5_do280"]
+[ext_resource type="Script" path="res://core/data_types/ingredient_amount.gd" id="6_aqu3h"]
+[ext_resource type="Resource" path="res://data/ingredients/flour.tres" id="7_e05mx"]
+[ext_resource type="Resource" path="res://data/ingredients/sugar.tres" id="8_76ehm"]
+[ext_resource type="PackedScene" path="res://features/dungeon/world/exit_door.tscn" id="9_q6sjl"]
+[ext_resource type="Script" path="res://features/dungeon/world/exit_door.gd" id="10_vcmco"]
+[ext_resource type="PackedScene" path="res://features/dungeon/world/world_enemy.tscn" id="11_sbowb"]
+[ext_resource type="Script" path="res://features/dungeon/world/world_enemy.gd" id="12_fdk8k"]
+[ext_resource type="Resource" path="res://data/encounters/abyss_duo.tres" id="13_o61xn"]
+[ext_resource type="Resource" path="res://data/encounters/moth_duo.tres" id="14_6h71q"]
+[ext_resource type="Resource" path="res://data/encounters/lone_imp.tres" id="15_21bnw"]
+[ext_resource type="Resource" path="res://data/ingredients/frog_eyes.tres" id="16_1b1xh"]
+[ext_resource type="Resource" path="res://data/ingredients/bat_wings.tres" id="17_507rs"]
+[ext_resource type="Resource" path="res://data/encounters/lone_moth.tres" id="18_5khdn"]
+[ext_resource type="Resource" path="res://data/ingredients/butter.tres" id="19_ufw8k"]
+[ext_resource type="Resource" path="res://data/ingredients/glowing_mushroom.tres" id="20_mfiml"]
+[ext_resource type="Resource" path="res://data/encounters/abyss_single.tres" id="21_ataye"]
+[ext_resource type="Resource" path="res://data/ingredients/spirit_essence.tres" id="22_bo20i"]
+
+[sub_resource type="Resource" id="Resource_irafd"]
+script = ExtResource("6_aqu3h")
+ingredient = ExtResource("7_e05mx")
+
+[sub_resource type="Resource" id="Resource_ej7u3"]
+script = ExtResource("6_aqu3h")
+ingredient = ExtResource("8_76ehm")
+
+[sub_resource type="Resource" id="Resource_78krx"]
+script = ExtResource("6_aqu3h")
+ingredient = ExtResource("16_1b1xh")
+
+[sub_resource type="Resource" id="Resource_jbghk"]
+script = ExtResource("6_aqu3h")
+ingredient = ExtResource("17_507rs")
+
+[sub_resource type="Resource" id="Resource_00qkw"]
+script = ExtResource("6_aqu3h")
+ingredient = ExtResource("19_ufw8k")
+
+[sub_resource type="Resource" id="Resource_4q86g"]
+script = ExtResource("6_aqu3h")
+ingredient = ExtResource("20_mfiml")
+
+[sub_resource type="Resource" id="Resource_5o7xa"]
+script = ExtResource("6_aqu3h")
+ingredient = ExtResource("8_76ehm")
+
+[sub_resource type="Resource" id="Resource_iu8c0"]
+script = ExtResource("6_aqu3h")
+ingredient = ExtResource("22_bo20i")
+
+[node name="CombatRoom" type="Node3D" unique_id=93878630]
+script = ExtResource("1_hkj86")
+
+[node name="Spawn" type="Marker3D" parent="." unique_id=1123459769]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 2.5)
+
+[node name="EntryRoom" type="Node3D" parent="." unique_id=1288613516]
+
+[node name="Ground" type="MeshInstance3D" parent="EntryRoom" unique_id=2100152966]
+script = ExtResource("2_wudf4")
+size = Vector2(16, 12)
+
+[node name="WallN0" type="StaticBody3D" parent="EntryRoom" unique_id=1973655574]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.5, 0, -6)
+script = ExtResource("3_3fip3")
+size = Vector3(5.5, 0.7, 0.5)
+
+[node name="WallN1" type="StaticBody3D" parent="EntryRoom" unique_id=444367723]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.5, 0, -6)
+script = ExtResource("3_3fip3")
+size = Vector3(5.5, 0.7, 0.5)
+
+[node name="WallS0" type="StaticBody3D" parent="EntryRoom" unique_id=761336940]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.75, 0, 6)
+script = ExtResource("3_3fip3")
+size = Vector3(7, 0.7, 0.5)
+
+[node name="WallS1" type="StaticBody3D" parent="EntryRoom" unique_id=351271011]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.75, 0, 6)
+script = ExtResource("3_3fip3")
+size = Vector3(7, 0.7, 0.5)
+
+[node name="WallW0" type="StaticBody3D" parent="EntryRoom" unique_id=876374218]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0, -3.75)
+script = ExtResource("3_3fip3")
+size = Vector3(0.5, 0.7, 5)
+
+[node name="WallW1" type="StaticBody3D" parent="EntryRoom" unique_id=886175601]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0, 3.75)
+script = ExtResource("3_3fip3")
+size = Vector3(0.5, 0.7, 5)
+
+[node name="WallE0" type="StaticBody3D" parent="EntryRoom" unique_id=1657147397]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, -3.75)
+script = ExtResource("3_3fip3")
+size = Vector3(0.5, 0.7, 5)
+
+[node name="WallE1" type="StaticBody3D" parent="EntryRoom" unique_id=1058599979]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, 3.75)
+script = ExtResource("3_3fip3")
+size = Vector3(0.5, 0.7, 5)
+
+[node name="Barrel" type="Node3D" parent="EntryRoom" unique_id=755790924 instance=ExtResource("4_f56b4")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 0, -3.5)
+script = ExtResource("5_do280")
+label_text = "barrel"
+yields = Array[ExtResource("6_aqu3h")]([SubResource("Resource_irafd"), SubResource("Resource_ej7u3")])
+color = Color(0.55, 0.36, 0.2, 1)
+decoration = 4
+block_size = Vector2(0.9, 1)
+
+[node name="ExitSection" type="Node3D" parent="." unique_id=970989635]
+
+[node name="PassageGround" type="MeshInstance3D" parent="ExitSection" unique_id=1254509167]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -7.5)
+script = ExtResource("2_wudf4")
+size = Vector2(6, 3)
+
+[node name="PassageW" type="StaticBody3D" parent="ExitSection" unique_id=1317287995]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 0, -7.5)
+script = ExtResource("3_3fip3")
+size = Vector3(0.5, 0.7, 3.5)
+
+[node name="PassageE" type="StaticBody3D" parent="ExitSection" unique_id=1276941134]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0, -7.5)
+script = ExtResource("3_3fip3")
+size = Vector3(0.5, 0.7, 3.5)
+
+[node name="HallGround" type="MeshInstance3D" parent="ExitSection" unique_id=1318908759]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -13)
+script = ExtResource("2_wudf4")
+size = Vector2(20, 8)
+
+[node name="WallN0" type="StaticBody3D" parent="ExitSection" unique_id=1792960598]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.1, 0, -17)
+script = ExtResource("3_3fip3")
+size = Vector3(4.3, 0.7, 0.5)
+
+[node name="WallN1" type="StaticBody3D" parent="ExitSection" unique_id=151825126]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -17)
+script = ExtResource("3_3fip3")
+size = Vector3(8.1, 0.7, 0.5)
+
+[node name="WallN2" type="StaticBody3D" parent="ExitSection" unique_id=184993608]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.1, 0, -17)
+script = ExtResource("3_3fip3")
+size = Vector3(4.3, 0.7, 0.5)
+
+[node name="WallS0" type="StaticBody3D" parent="ExitSection" unique_id=610709903]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.5, 0, -9)
+script = ExtResource("3_3fip3")
+size = Vector3(7.5, 0.7, 0.5)
+
+[node name="WallS1" type="StaticBody3D" parent="ExitSection" unique_id=1163869387]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.5, 0, -9)
+script = ExtResource("3_3fip3")
+size = Vector3(7.5, 0.7, 0.5)
+
+[node name="WallW0" type="StaticBody3D" parent="ExitSection" unique_id=1236479193]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 0, -13)
+script = ExtResource("3_3fip3")
+size = Vector3(0.5, 0.7, 8.5)
+
+[node name="WallE0" type="StaticBody3D" parent="ExitSection" unique_id=161896414]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 0, -13)
+script = ExtResource("3_3fip3")
+size = Vector3(0.5, 0.7, 8.5)
+
+[node name="DoorLeft" type="Node3D" parent="ExitSection" unique_id=328469403 instance=ExtResource("9_q6sjl")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 0, -17)
+script = ExtResource("10_vcmco")
+
+[node name="DoorRight" type="Node3D" parent="ExitSection" unique_id=1049895535 instance=ExtResource("9_q6sjl")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 0, -17)
+script = ExtResource("10_vcmco")
+slot = 1
+
+[node name="GuardLeft" type="Node3D" parent="ExitSection" unique_id=1611029962 instance=ExtResource("11_sbowb")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 0, -15.6)
+script = ExtResource("12_fdk8k")
+encounter = ExtResource("13_o61xn")
+role = 1
+door_slot = 0
+body_size = Vector3(3.4, 2, 1.8)
+
+[node name="GuardRight" type="Node3D" parent="ExitSection" unique_id=1409439865 instance=ExtResource("11_sbowb")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 0, -15.6)
+script = ExtResource("12_fdk8k")
+encounter = ExtResource("14_6h71q")
+role = 1
+door_slot = 1
+body_size = Vector3(3.4, 2, 1.8)
+
+[node name="WestSection" type="Node3D" parent="." unique_id=1595273421]
+
+[node name="CorridorGround" type="MeshInstance3D" parent="WestSection" unique_id=445716514]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.5, 0, 0)
+script = ExtResource("2_wudf4")
+size = Vector2(5, 3)
+
+[node name="CorridorN" type="StaticBody3D" parent="WestSection" unique_id=669371300]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.5, 0, -1.5)
+script = ExtResource("3_3fip3")
+size = Vector3(5.5, 0.7, 0.5)
+
+[node name="CorridorS" type="StaticBody3D" parent="WestSection" unique_id=2077182220]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.5, 0, 1.5)
+script = ExtResource("3_3fip3")
+size = Vector3(5.5, 0.7, 0.5)
+
+[node name="OptionalWest" type="Node3D" parent="WestSection" unique_id=187407321 instance=ExtResource("11_sbowb")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.5, 0, 0)
+script = ExtResource("12_fdk8k")
+encounter = ExtResource("15_21bnw")
+optional_slot = 0
+body_size = Vector3(1.6, 2, 3)
+
+[node name="RoomGround" type="MeshInstance3D" parent="WestSection" unique_id=1651472507]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17, 0, 0)
+script = ExtResource("2_wudf4")
+size = Vector2(8, 10)
+
+[node name="WallN0" type="StaticBody3D" parent="WestSection" unique_id=1205326774]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17, 0, -5)
+script = ExtResource("3_3fip3")
+size = Vector3(8.5, 0.7, 0.5)
+
+[node name="WallS0" type="StaticBody3D" parent="WestSection" unique_id=638765746]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17, 0, 5)
+script = ExtResource("3_3fip3")
+size = Vector3(8.5, 0.7, 0.5)
+
+[node name="WallW0" type="StaticBody3D" parent="WestSection" unique_id=1341974035]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21, 0, 0)
+script = ExtResource("3_3fip3")
+size = Vector3(0.5, 0.7, 10.5)
+
+[node name="WallE0" type="StaticBody3D" parent="WestSection" unique_id=943392953]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 0, -3.25)
+script = ExtResource("3_3fip3")
+size = Vector3(0.5, 0.7, 4)
+
+[node name="WallE1" type="StaticBody3D" parent="WestSection" unique_id=1442406294]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 0, 3.25)
+script = ExtResource("3_3fip3")
+size = Vector3(0.5, 0.7, 4)
+
+[node name="SpookyBarrel" type="Node3D" parent="WestSection" unique_id=765088487 instance=ExtResource("4_f56b4")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18, 0, -2)
+script = ExtResource("5_do280")
+label_text = "spooky barrel"
+yields = Array[ExtResource("6_aqu3h")]([SubResource("Resource_78krx"), SubResource("Resource_jbghk")])
+presses = 2
+color = Color(0.3, 0.22, 0.35, 1)
+decoration = 4
+block_size = Vector2(0.9, 1)
+
+[node name="EastSection" type="Node3D" parent="." unique_id=557580996]
+
+[node name="CorridorGround" type="MeshInstance3D" parent="EastSection" unique_id=2044937433]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.5, 0, 0)
+script = ExtResource("2_wudf4")
+size = Vector2(5, 3)
+
+[node name="CorridorN" type="StaticBody3D" parent="EastSection" unique_id=1051165692]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.5, 0, -1.5)
+script = ExtResource("3_3fip3")
+size = Vector3(5.5, 0.7, 0.5)
+
+[node name="CorridorS" type="StaticBody3D" parent="EastSection" unique_id=1299935470]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.5, 0, 1.5)
+script = ExtResource("3_3fip3")
+size = Vector3(5.5, 0.7, 0.5)
+
+[node name="OptionalEast" type="Node3D" parent="EastSection" unique_id=1882839891 instance=ExtResource("11_sbowb")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.5, 0, 0)
+script = ExtResource("12_fdk8k")
+encounter = ExtResource("18_5khdn")
+optional_slot = 1
+body_size = Vector3(1.6, 2, 3)
+
+[node name="RoomGround" type="MeshInstance3D" parent="EastSection" unique_id=1271134507]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17, 0, 0)
+script = ExtResource("2_wudf4")
+size = Vector2(8, 10)
+
+[node name="WallN0" type="StaticBody3D" parent="EastSection" unique_id=333618340]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17, 0, -5)
+script = ExtResource("3_3fip3")
+size = Vector3(8.5, 0.7, 0.5)
+
+[node name="WallS0" type="StaticBody3D" parent="EastSection" unique_id=415046254]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17, 0, 5)
+script = ExtResource("3_3fip3")
+size = Vector3(8.5, 0.7, 0.5)
+
+[node name="WallW0" type="StaticBody3D" parent="EastSection" unique_id=2105499726]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 0, -3.25)
+script = ExtResource("3_3fip3")
+size = Vector3(0.5, 0.7, 4)
+
+[node name="WallW1" type="StaticBody3D" parent="EastSection" unique_id=665246339]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 0, 3.25)
+script = ExtResource("3_3fip3")
+size = Vector3(0.5, 0.7, 4)
+
+[node name="WallE0" type="StaticBody3D" parent="EastSection" unique_id=49310461]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21, 0, 0)
+script = ExtResource("3_3fip3")
+size = Vector3(0.5, 0.7, 10.5)
+
+[node name="Tree" type="Node3D" parent="EastSection" unique_id=590519237 instance=ExtResource("4_f56b4")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, 0, -2)
+script = ExtResource("5_do280")
+label_text = "tree"
+yields = Array[ExtResource("6_aqu3h")]([SubResource("Resource_00qkw"), SubResource("Resource_4q86g")])
+presses = 2
+color = Color(0.2, 0.5, 0.22, 1)
+decoration = 3
+block_size = Vector2(1.2, 1.7)
+
+[node name="SouthSection" type="Node3D" parent="." unique_id=1941487254]
+
+[node name="CorridorGround" type="MeshInstance3D" parent="SouthSection" unique_id=1328365631]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 8)
+script = ExtResource("2_wudf4")
+size = Vector2(3, 4)
+
+[node name="CorridorW" type="StaticBody3D" parent="SouthSection" unique_id=289051412]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, 0, 8)
+script = ExtResource("3_3fip3")
+size = Vector3(0.5, 0.7, 4.5)
+
+[node name="CorridorE" type="StaticBody3D" parent="SouthSection" unique_id=844218368]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, 0, 8)
+script = ExtResource("3_3fip3")
+size = Vector3(0.5, 0.7, 4.5)
+
+[node name="OptionalSouth" type="Node3D" parent="SouthSection" unique_id=1561831612 instance=ExtResource("11_sbowb")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 8)
+script = ExtResource("12_fdk8k")
+encounter = ExtResource("21_ataye")
+optional_slot = 2
+body_size = Vector3(3, 2, 1.6)
+
+[node name="RoomGround" type="MeshInstance3D" parent="SouthSection" unique_id=712350413]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 13)
+script = ExtResource("2_wudf4")
+size = Vector2(12, 6)
+
+[node name="WallN0" type="StaticBody3D" parent="SouthSection" unique_id=318549906]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.75, 0, 10)
+script = ExtResource("3_3fip3")
+size = Vector3(5, 0.7, 0.5)
+
+[node name="WallN1" type="StaticBody3D" parent="SouthSection" unique_id=1214357588]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.75, 0, 10)
+script = ExtResource("3_3fip3")
+size = Vector3(5, 0.7, 0.5)
+
+[node name="WallS0" type="StaticBody3D" parent="SouthSection" unique_id=699589987]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 16)
+script = ExtResource("3_3fip3")
+size = Vector3(12.5, 0.7, 0.5)
+
+[node name="WallW0" type="StaticBody3D" parent="SouthSection" unique_id=425075004]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 0, 13)
+script = ExtResource("3_3fip3")
+size = Vector3(0.5, 0.7, 6.5)
+
+[node name="WallE0" type="StaticBody3D" parent="SouthSection" unique_id=1226199729]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, 13)
+script = ExtResource("3_3fip3")
+size = Vector3(0.5, 0.7, 6.5)
+
+[node name="Bush" type="Node3D" parent="SouthSection" unique_id=1215237449 instance=ExtResource("4_f56b4")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0, 13)
+script = ExtResource("5_do280")
+yields = Array[ExtResource("6_aqu3h")]([SubResource("Resource_5o7xa"), SubResource("Resource_iu8c0")])
+presses = 2
+color = Color(0.22, 0.45, 0.25, 1)
+block_size = Vector2(1.1, 0.8)

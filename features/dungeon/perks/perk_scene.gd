@@ -1,15 +1,24 @@
 class_name PerkScene
 extends Control
-## Shared entry / exit routing of the three perk scenes (SDD 8.4). A perk scene
-## receives the [RunState] in its payload under [constant SceneRouter.KEY_RUN],
-## may be used once per visit, and returns to the map with the same run.
+## Shared base of the three perk overlays (SDD 8.4). The host instances the scene
+## over the 3D room and gives it the [RunState] with [method setup_run] (before
+## add_child) or a payload under [constant SceneRouter.KEY_RUN]. A perk may be
+## used once per visit; [method leave] emits [signal finished] and the host frees it.
 ##
 ## Subclasses override [method _setup] (called from _ready, after the run exists)
 ## and [method _prepare_standalone_run].
 
+## Emitted when the player leaves; the run was changed in place.
+signal finished
+
 var run: RunState
 ## True while something (dialogue, animation) must finish before the scene may be left.
 var _busy: bool = false
+
+
+## Gives the overlay the run to act on. Call before add_child.
+func setup_run(new_run: RunState) -> void:
+	run = new_run
 
 
 func receive_payload(payload: Dictionary) -> void:
@@ -43,8 +52,8 @@ func mark_used() -> void:
 	run.mark_perk_used(run.current_node_id)
 
 
-## Leaves through the router, handing the run back to the map.
+## Ends the visit: the host listens to [signal finished] and frees the overlay.
 func leave() -> void:
 	if _busy:
 		return
-	SceneRouter.return_to_caller({SceneRouter.KEY_RUN: run}, &"dungeon_map")
+	finished.emit()

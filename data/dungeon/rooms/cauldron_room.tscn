@@ -1,0 +1,65 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://features/dungeon/world/room_layout.gd" id="1_rlpj8"]
+[ext_resource type="Script" path="res://features/dungeon/world/ground_patch.gd" id="2_te108"]
+[ext_resource type="Script" path="res://features/dungeon/world/wall_block.gd" id="3_8kyk4"]
+[ext_resource type="PackedScene" path="res://features/dungeon/world/centrepiece.tscn" id="4_4824j"]
+[ext_resource type="Script" path="res://features/dungeon/world/centrepiece.gd" id="5_8gv5i"]
+[ext_resource type="PackedScene" path="res://features/dungeon/world/exit_door.tscn" id="6_4ivh8"]
+[ext_resource type="Script" path="res://features/dungeon/world/exit_door.gd" id="7_hedhi"]
+
+[node name="CauldronRoom" type="Node3D" unique_id=1467529881]
+script = ExtResource("1_rlpj8")
+
+[node name="Spawn" type="Marker3D" parent="." unique_id=970599812]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 2)
+
+[node name="EntryRoom" type="Node3D" parent="." unique_id=1175751174]
+
+[node name="Ground" type="MeshInstance3D" parent="EntryRoom" unique_id=1229372749]
+script = ExtResource("2_te108")
+size = Vector2(14, 10)
+
+[node name="WallN0" type="StaticBody3D" parent="EntryRoom" unique_id=1882276945]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.85, 0, -5)
+script = ExtResource("3_8kyk4")
+size = Vector3(2.8000002, 0.7, 0.5)
+
+[node name="WallN1" type="StaticBody3D" parent="EntryRoom" unique_id=1729933436]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -5)
+script = ExtResource("3_8kyk4")
+size = Vector3(5.1, 0.7, 0.5)
+
+[node name="WallN2" type="StaticBody3D" parent="EntryRoom" unique_id=1601907677]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.85, 0, -5)
+script = ExtResource("3_8kyk4")
+size = Vector3(2.8000002, 0.7, 0.5)
+
+[node name="WallS0" type="StaticBody3D" parent="EntryRoom" unique_id=1095022562]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 5)
+script = ExtResource("3_8kyk4")
+size = Vector3(14.5, 0.7, 0.5)
+
+[node name="WallW0" type="StaticBody3D" parent="EntryRoom" unique_id=697955042]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 0, 0)
+script = ExtResource("3_8kyk4")
+size = Vector3(0.5, 0.7, 10.5)
+
+[node name="WallE0" type="StaticBody3D" parent="EntryRoom" unique_id=1486979760]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 0, 0)
+script = ExtResource("3_8kyk4")
+size = Vector3(0.5, 0.7, 10.5)
+
+[node name="Centrepiece" type="Node3D" parent="EntryRoom" unique_id=2045824607 instance=ExtResource("4_4824j")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1.2)
+script = ExtResource("5_8gv5i")
+kind = 1
+
+[node name="DoorLeft" type="Node3D" parent="EntryRoom" unique_id=1679712631 instance=ExtResource("6_4ivh8")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.5, 0, -5)
+script = ExtResource("7_hedhi")
+
+[node name="DoorRight" type="Node3D" parent="EntryRoom" unique_id=1116887858 instance=ExtResource("6_4ivh8")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.5, 0, -5)
+script = ExtResource("7_hedhi")
+slot = 1

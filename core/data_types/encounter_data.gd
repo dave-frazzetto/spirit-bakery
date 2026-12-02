@@ -12,3 +12,5 @@ extends Resource
 ## Optional special rules: effects resolved once at the start of the fight,
 ## with the first enemy as source (for example "all enemies start with 5 block").
 @export var start_effects: Array[CardEffect] = []
+## Substance awarded every time this encounter is won (the non-spoiling ingredient).
+@export_range(0, 99) var substance_reward: int = 1

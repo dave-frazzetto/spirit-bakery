@@ -147,7 +147,7 @@ func choose_node(id: StringName) -> bool:
 	var return_payload: Dictionary = {SceneRouter.KEY_RUN: run}
 	if node.is_combat():
 		var request := CombatRequest.new()
-		request.encounter = node.encounter
+		request.encounter = node.guard_encounters[0] if not node.guard_encounters.is_empty() else null
 		request.deck = run.deck.duplicate()
 		request.health = run.health
 		request.max_health = run.max_health
@@ -159,7 +159,7 @@ func choose_node(id: StringName) -> bool:
 			SceneRouter.KEY_RETURN_PAYLOAD: return_payload,
 		})
 	else:
-		SceneRouter.goto(node.get_perk_scene_id(), {
+		SceneRouter.goto(&"campfire", {
 			SceneRouter.KEY_RUN: run,
 			SceneRouter.KEY_RETURN_SCENE: &"dungeon_map",
 			SceneRouter.KEY_RETURN_PAYLOAD: return_payload,
@@ -181,8 +181,7 @@ func _on_combat_finished(result: CombatResult) -> void:
 		return
 	run.set_health_from_combat(result.health)
 	if node != null:
-		GameState.add_ingredient_amounts(node.drops)
-		run.record_drops(GameState.amounts_to_bundle(node.drops))
+		pass
 	_refresh()
 	var generator := RewardGenerator.new(run.map.reward_pool)
 	var offer: Array[CardData] = generator.generate(run.rng)

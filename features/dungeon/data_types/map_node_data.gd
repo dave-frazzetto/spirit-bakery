@@ -17,10 +17,13 @@ enum Kind { COMBAT, CAULDRON, CAMPFIRE, ALTAR }
 @export var map_position: Vector2 = Vector2.ZERO
 ## Ids of the nodes reachable from here (forward-only).
 @export var next: Array[StringName] = []
-## Combat nodes: the fight. Empty means "combat scene default".
-@export var encounter: EncounterData
-## Combat nodes: ingredient bundle added to GameState when the fight is won.
-@export var drops: Array[IngredientAmount] = []
+## Combat nodes: encounter of the guard at each exit door (index = door slot; for the
+## final node index 0 is the boss guarding the pentagram). A missing index or a null
+## entry means "use the room layout's default encounter".
+@export var guard_encounters: Array[EncounterData] = []
+## Combat nodes: encounter of each optional enemy (index = optional enemy slot).
+## A missing index or a null entry means "use the room layout's default encounter".
+@export var optional_encounters: Array[EncounterData] = []
 
 
 func is_combat() -> bool:
@@ -37,14 +40,3 @@ func get_kind_label() -> String:
 		return "FINAL"
 	return ["COMBAT", "CAULDRON", "CAMPFIRE", "ALTAR"][kind]
 
-
-## Scene id of the perk scene for this node (empty for combat).
-func get_perk_scene_id() -> StringName:
-	match kind:
-		Kind.CAULDRON:
-			return &"cauldron"
-		Kind.CAMPFIRE:
-			return &"campfire"
-		Kind.ALTAR:
-			return &"altar"
-	return &""

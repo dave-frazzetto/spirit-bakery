@@ -9,8 +9,14 @@ extends Control
 ## [method end_turn], [method begin_drag] / [method drag_to] / [method drop_at], [method get_engine],
 ## [method is_animating], [method wait_until_idle], [method set_instant], [method get_outcome_preview],
 ## [method get_mana_pool].
-## Payload (SceneRouter): KEY_COMBAT_REQUEST, optional [constant KEY_INSTANT], [constant KEY_AUTO_RETURN] and
-## [constant KEY_SETTINGS].
+## Payload (SceneRouter): KEY_COMBAT_REQUEST, optional [constant KEY_INSTANT], [constant KEY_AUTO_RETURN],
+## [constant KEY_SETTINGS] and [constant KEY_STAGE].
+##
+## Overlay mode (Explorable Abyss SDD 7): with a [CombatStage] in the payload the scene is an overlay over the
+## live world (the caller gets it from [method SceneRouter.instantiate]). It draws no background and no
+## battlefield: every combatant gets a badge-only [CombatantView] that follows [method CombatStage.get_screen_anchor]
+## each frame, and attacks, hits and deaths are acted out by the stage. The card UI is unchanged. At the end
+## it shows a short Victory / Defeat banner, emits [signal combat_finished] and never routes.
 
 ## Emitted once when the fight is over and the banner has been dealt with, with the result for the caller.
 signal combat_finished(result: CombatResult)
@@ -23,6 +29,8 @@ const KEY_INSTANT := &"combat_instant"
 const KEY_AUTO_RETURN := &"combat_auto_return"
 ## Payload key ([CombatSettings]): rules to fight with instead of `data/combat/combat_settings.tres` (tests, debug).
 const KEY_SETTINGS := &"combat_settings"
+## Payload key ([CombatStage]): play as an overlay over a world that acts the fight out (see the class doc).
+const KEY_STAGE := &"combat_stage"
 const HAND_CARD_SCENE: PackedScene = preload("res://features/combat/scenes/hand_card.tscn")
 const COMBATANT_SCENE: PackedScene = preload("res://features/combat/scenes/combatant_view.tscn")
 ## The mana pool: dropping a hand card there sacrifices it for mana.
@@ -47,6 +55,13 @@ const SPEED_CHOICES: Array[float] = [1.0, 2.0, 4.0, 0.0]
 @export var auto_return: bool = true
 ## Fight used when no payload arrives (F6) or the request has no encounter.
 @export var default_encounter: EncounterData
+@export_group("Overlay")
+## Seconds the card UI takes to fade in over the world (overlay mode only).
+@export_range(0.0, 3.0) var overlay_fade_seconds: float = 0.35
+## How long the Victory / Defeat banner stays in overlay mode before [signal combat_finished] (a click skips it).
+@export_range(0.0, 10.0) var overlay_banner_seconds: float = 1.0
+## Opacity of the full-screen dim behind the Victory / Defeat banner in overlay mode (the actors stay visible).
+@export_range(0.0, 1.0) var overlay_banner_dim: float = 0.3
 @export_group("Colours")
 @export var damage_color: Color = Color(1.0, 0.4, 0.35)
 @export var block_color: Color = Color(0.55, 0.78, 1.0)
@@ -60,6 +75,11 @@ const SPEED_CHOICES: Array[float] = [1.0, 2.0, 4.0, 0.0]
 @onready var _witch_view: CombatantView = %WitchView
 @onready var _obi_view: CombatantView = %ObiView
 @onready var _enemy_row: HBoxContainer = %EnemyRow
+@onready var _badge_layer: Control = %BadgeLayer
+@onready var _hand_shade: Control = %HandShade
+@onready var _background: Control = $Background
+@onready var _floor: Control = $Floor
+@onready var _banner_dim: ColorRect = $Banner/Dim
 @onready var _hand_row: HBoxContainer = %HandRow
 @onready var _sequence_column: SequenceColumn = %SequenceColumn
 @onready var _mana_pool: ManaPool = %ManaPool
@@ -93,6 +113,13 @@ var _return_options: Dictionary = {}
 var _settings: CombatSettings
 ## The play preview shown while a hand card hovers over the sequence column (null otherwise).
 var _outcome_preview: PlayOutcomePreview
+## Overlay mode: where the fight is acted out (null = standalone battlefield).
+var _stage: CombatStage
+## Overlay mode: the stage slot of every combatant ([constant CombatStage.WITCH], enemies 0..n-1 at the start).
+var _slots: Dictionary[Combatant, int] = {}
+## The batch being played back and the position in it (lets an ACTIVATION look ahead for its target).
+var _playing: Array[CombatEvent] = []
+var _playing_index: int = -1
 
 
 func receive_payload(payload: Dictionary) -> void:
@@ -103,6 +130,7 @@ func receive_payload(payload: Dictionary) -> void:
 	if payload.has(KEY_AUTO_RETURN):
 		auto_return = bool(payload[KEY_AUTO_RETURN])
 	_settings = payload.get(KEY_SETTINGS) as CombatSettings
+	_stage = payload.get(KEY_STAGE) as CombatStage
 
 
 func _ready() -> void:
@@ -119,7 +147,17 @@ func _ready() -> void:
 	_banner.visible = false
 	_turn_notice.visible = false
 	_message_label.text = ""
+	if is_overlay():
+		_apply_overlay_look()
 	_start_fight()
+	if is_overlay():
+		_follow_anchors()
+		_fade_in()
+
+
+func _process(_delta: float) -> void:
+	if is_overlay():
+		_follow_anchors()
 
 
 ## Public so a debug caller can force a result without playing (placeholder-era contract).
@@ -134,6 +172,16 @@ func finish(won: bool) -> void:
 
 
 #region Test API
+## True when the scene plays as an overlay over a [CombatStage] (see [constant KEY_STAGE]).
+func is_overlay() -> bool:
+	return _stage != null
+
+
+## Overlay mode: the stage slot of [param who] (-1000 when unknown).
+func get_stage_slot(who: Combatant) -> int:
+	return _slots.get(who, -1000)
+
+
 func get_engine() -> CombatEngine:
 	return _engine
 
@@ -298,14 +346,61 @@ func _starter_deck() -> Array[CardData]:
 func _build_battlefield() -> void:
 	_witch_view.set_look("Witch", Color(0.55, 0.4, 0.8), null, false)
 	_views[_engine.witch] = _witch_view
+	_slots[_engine.witch] = CombatStage.WITCH
 	_obi_view.set_look(String(_request.familiar).capitalize(), Color(0.3, 0.3, 0.38))
-	for enemy: Combatant in _engine.enemies:
+	var parent: Control = _badge_layer if is_overlay() else _enemy_row
+	for i: int in _engine.enemies.size():
+		var enemy: Combatant = _engine.enemies[i]
 		var view: CombatantView = COMBATANT_SCENE.instantiate()
 		view.shows_intent = true
-		_enemy_row.add_child(view)
+		parent.add_child(view)
 		view.set_look(enemy.display_name, enemy.enemy_data.placeholder_color, enemy.enemy_data.sprite, true)
 		_views[enemy] = view
+		_slots[enemy] = i
 	_enemy_row.add_theme_constant_override(&"separation", 24 if _engine.enemies.size() <= 3 else 8)
+	if is_overlay():
+		_obi_view.set_badge_only(true)
+		for who: Combatant in _views:
+			_views[who].set_badge_only(true)
+
+
+## Overlay mode: no background, floor or battlefield art; a soft shade behind the hand band only.
+func _apply_overlay_look() -> void:
+	_background.visible = false
+	_floor.visible = false
+	_enemy_row.visible = false
+	_badge_layer.visible = true
+	_hand_shade.visible = true
+	_banner_dim.color.a = overlay_banner_dim
+
+
+## Overlay mode: every badge column sits above its actor in the world.
+func _follow_anchors() -> void:
+	for who: Combatant in _views:
+		_views[who].place_at_anchor(_stage.get_screen_anchor(_slots.get(who, CombatStage.WITCH)))
+	_obi_view.place_at_anchor(_stage.get_screen_anchor(CombatStage.FAMILIAR))
+
+
+func _fade_in() -> void:
+	if instant or overlay_fade_seconds <= 0.0 or not is_inside_tree():
+		return
+	modulate.a = 0.0
+	var tween: Tween = create_tween()
+	tween.tween_property(self, "modulate:a", 1.0, overlay_fade_seconds)
+
+
+## The slot an ACTIVATION lunges toward: the first DAMAGE of the same source before the next ACTIVATION;
+## else the front enemy for the witch and the witch for an enemy.
+func _lunge_target_slot(event: CombatEvent) -> int:
+	for i: int in range(_playing_index + 1, _playing.size()):
+		var next: CombatEvent = _playing[i]
+		if next.type == CombatEvent.Type.ACTIVATION:
+			break
+		if next.type == CombatEvent.Type.DAMAGE and next.source == event.source and _slots.has(next.target):
+			return _slots[next.target]
+	if event.source != null and event.source.is_witch:
+		return _slots.get(_state.enemies[0], CombatStage.WITCH) if not _state.enemies.is_empty() else CombatStage.WITCH
+	return CombatStage.WITCH
 #endregion
 
 
@@ -461,8 +556,12 @@ func _wait(fraction: float) -> void:
 func _present(events: Array[CombatEvent]) -> void:
 	_busy = true
 	_refresh_buttons()
-	for event: CombatEvent in events:
-		await _play_event(event)
+	_playing = events
+	for i: int in events.size():
+		_playing_index = i
+		await _play_event(events[i])
+	_playing = []
+	_playing_index = -1
 	_sequence_column.highlight(null)
 	_refresh_all()
 	_busy = false
@@ -511,14 +610,19 @@ func _play_event(event: CombatEvent) -> void:
 			if not instant:
 				_sfx.play_activation(event)
 			var source_view: CombatantView = _views.get(event.source)
+			if is_overlay() and _slots.has(event.source):
+				_stage.play_lunge(_slots[event.source], _lunge_target_slot(event), _beat())
 			if source_view != null:
-				source_view.play_lunge(1.0 if event.source.is_witch else -1.0, _beat())
+				if not is_overlay():
+					source_view.play_lunge(1.0 if event.source.is_witch else -1.0, _beat())
 				if event.action != null:
 					# Enemy actions are not in the sequence: name the move over the enemy instead.
 					source_view.spawn_popup(event.action.display_name, status_color, popup_time)
 			await _wait(0.5)
 		CombatEvent.Type.DAMAGE:
 			_refresh_combatant(event.target)
+			if is_overlay() and _slots.has(event.target):
+				_stage.play_hit(_slots[event.target], _beat())
 			if target_view != null:
 				target_view.play_flash(Color(1.0, 0.35, 0.3), _beat())
 				if event.amount > 0 or event.blocked == 0:
@@ -562,6 +666,8 @@ func _play_event(event: CombatEvent) -> void:
 				source_view.spawn_popup("Fizzled", blocked_color, popup_time)
 			await _wait(0.3)
 		CombatEvent.Type.ENEMY_DIED:
+			if is_overlay() and _slots.has(event.target):
+				_stage.play_death(_slots[event.target], _beat() * 2.0)
 			if target_view != null:
 				target_view.play_death(_beat() * 2.0)
 			await _wait(1.0)
@@ -605,6 +711,15 @@ func _finish_fight() -> void:
 	_banner_title.add_theme_color_override(&"font_color", extend_color if _result.won else blocked_color)
 	_banner_detail.text = "Turns: %d   Health left: %d / %d\nClick to continue" % [_result.turns, _result.health, _engine.witch.max_health]
 	_banner.visible = true
+	if is_overlay():
+		# The overlay always reports back (the host decides what follows) and never routes.
+		_banner_detail.text = "Turns: %d   Health left: %d / %d" % [_result.turns, _result.health, _engine.witch.max_health]
+		if not instant and overlay_banner_seconds > 0.0 and is_inside_tree():
+			var overlay_tween: Tween = create_tween()
+			overlay_tween.tween_interval(overlay_banner_seconds)
+			await overlay_tween.finished
+		return_to_caller()
+		return
 	if not instant and banner_seconds > 0.0 and is_inside_tree() and auto_return:
 		var tween: Tween = create_tween()
 		tween.tween_interval(banner_seconds)
@@ -613,7 +728,7 @@ func _finish_fight() -> void:
 		return_to_caller()
 
 
-## Reports the result to the caller and routes back. Safe to call more than once.
+## Reports the result to the caller and routes back (overlay mode: only reports). Safe to call more than once.
 func return_to_caller() -> void:
 	if _result == null:
 		_result = _engine.make_result() if _engine != null else CombatResult.new()
@@ -621,6 +736,8 @@ func return_to_caller() -> void:
 		return
 	_returned = true
 	combat_finished.emit(_result)
+	if is_overlay():
+		return
 	SceneRouter.return_to_caller({SceneRouter.KEY_COMBAT_RESULT: _result}, &"main_menu")
 
 

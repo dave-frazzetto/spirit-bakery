@@ -11,5 +11,11 @@ extends Resource
 @export_range(0.0, 1.0, 0.01) var rare_offer_chance: float = 1.0 / 3.0
 ## Relative chance of a common card being picked for a free slot.
 @export_range(0.0, 10.0, 0.05) var common_weight: float = 1.0
-## Relative chance of a medium card being picked for a free slot.
-@export_range(0.0, 10.0, 0.05) var medium_weight: float = 0.6
+## Relative chance of an uncommon card being picked for a free slot.
+@export_range(0.0, 10.0, 0.05) var uncommon_weight: float = 0.6
+## Guard rewards (never a common): chance that a slot is rare at depth 1 ...
+@export_range(0.0, 1.0, 0.01) var guard_rare_chance_base: float = 0.15
+## ... plus this much for every further map level ...
+@export_range(0.0, 1.0, 0.01) var guard_rare_chance_per_level: float = 0.1
+## ... but never more than this.
+@export_range(0.0, 1.0, 0.01) var guard_rare_chance_max: float = 0.75

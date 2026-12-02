@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="DungeonSettings" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://features/dungeon/data_types/dungeon_settings.gd" id="1"]
+[ext_resource type="Resource" path="res://data/ingredients/substance.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+grace_seconds = 1.0
+substance = ExtResource("2")

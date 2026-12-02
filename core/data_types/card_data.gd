@@ -2,7 +2,7 @@ class_name CardData
 extends Resource
 ## A player card (SDD 7.7). Pure data, edited in the inspector as a .tres file.
 
-enum Rarity { COMMON, MEDIUM, RARE }
+enum Rarity { COMMON, UNCOMMON, RARE }
 ## The card's colour family, used by the "same colour" sequence combination. Colours and names are in
 ## [CardKindPalette] (data/card_kind_palette.tres).
 enum Kind { ATTACK, DEFENSE, UTILITY }

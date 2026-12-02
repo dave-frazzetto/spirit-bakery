@@ -3,87 +3,8 @@
 [ext_resource type="Script" uid="uid://hajguxc6gvgj" path="res://features/dungeon/layout/dungeon_layout.gd" id="1_vtqmg"]
 [ext_resource type="Resource" path="res://data/dungeon/reward_pool.tres" id="2_tu7gm"]
 [ext_resource type="Script" uid="uid://dkqlfrlokg6t2" path="res://features/dungeon/layout/map_marker.gd" id="3_7n0bm"]
-[ext_resource type="Resource" uid="uid://burasuph6gyf" path="res://data/encounters/abyss_single.tres" id="4_7n0bm"]
 [ext_resource type="Resource" uid="uid://m4hxxf8jxbw2" path="res://data/encounters/abyss_trio.tres" id="4_yydse"]
-[ext_resource type="Script" uid="uid://cmtoef37sged6" path="res://core/data_types/ingredient_amount.gd" id="5_v5k33"]
-[ext_resource type="Resource" path="res://data/ingredients/flour.tres" id="6_rervr"]
-[ext_resource type="Resource" path="res://data/ingredients/sugar.tres" id="7_m6wal"]
-[ext_resource type="Resource" path="res://data/ingredients/butter.tres" id="8_cyt4t"]
-[ext_resource type="Resource" path="res://data/ingredients/frog_eyes.tres" id="9_h05jr"]
-[ext_resource type="Resource" path="res://data/ingredients/bat_wings.tres" id="10_0pwe0"]
-[ext_resource type="Resource" uid="uid://dg8as7kw82ads" path="res://data/encounters/abyss_duo.tres" id="10_yydse"]
-[ext_resource type="Resource" path="res://data/ingredients/glowing_mushroom.tres" id="11_aunx7"]
-[ext_resource type="Resource" path="res://data/ingredients/spirit_essence.tres" id="12_jcsaf"]
-
-[sub_resource type="Resource" id="Resource_1q23y"]
-script = ExtResource("5_v5k33")
-ingredient = ExtResource("6_rervr")
-amount = 2
-
-[sub_resource type="Resource" id="Resource_4jnv0"]
-script = ExtResource("5_v5k33")
-ingredient = ExtResource("7_m6wal")
-
-[sub_resource type="Resource" id="Resource_vtoc5"]
-script = ExtResource("5_v5k33")
-ingredient = ExtResource("8_cyt4t")
-
-[sub_resource type="Resource" id="Resource_c6xlq"]
-script = ExtResource("5_v5k33")
-ingredient = ExtResource("9_h05jr")
-
-[sub_resource type="Resource" id="Resource_jgaad"]
-script = ExtResource("5_v5k33")
-ingredient = ExtResource("6_rervr")
-
-[sub_resource type="Resource" id="Resource_aha3e"]
-script = ExtResource("5_v5k33")
-ingredient = ExtResource("7_m6wal")
-
-[sub_resource type="Resource" id="Resource_63km0"]
-script = ExtResource("5_v5k33")
-ingredient = ExtResource("8_cyt4t")
-
-[sub_resource type="Resource" id="Resource_8w5ak"]
-script = ExtResource("5_v5k33")
-ingredient = ExtResource("10_0pwe0")
-
-[sub_resource type="Resource" id="Resource_1d0v2"]
-script = ExtResource("5_v5k33")
-ingredient = ExtResource("6_rervr")
-
-[sub_resource type="Resource" id="Resource_gqoqq"]
-script = ExtResource("5_v5k33")
-ingredient = ExtResource("7_m6wal")
-
-[sub_resource type="Resource" id="Resource_5n1qc"]
-script = ExtResource("5_v5k33")
-ingredient = ExtResource("8_cyt4t")
-
-[sub_resource type="Resource" id="Resource_bgjf4"]
-script = ExtResource("5_v5k33")
-ingredient = ExtResource("10_0pwe0")
-
-[sub_resource type="Resource" id="Resource_fj27t"]
-script = ExtResource("5_v5k33")
-ingredient = ExtResource("6_rervr")
-amount = 2
-
-[sub_resource type="Resource" id="Resource_yamvo"]
-script = ExtResource("5_v5k33")
-ingredient = ExtResource("7_m6wal")
-
-[sub_resource type="Resource" id="Resource_dk1bo"]
-script = ExtResource("5_v5k33")
-ingredient = ExtResource("8_cyt4t")
-
-[sub_resource type="Resource" id="Resource_7fg2l"]
-script = ExtResource("5_v5k33")
-ingredient = ExtResource("11_aunx7")
-
-[sub_resource type="Resource" id="Resource_mm6i6"]
-script = ExtResource("5_v5k33")
-ingredient = ExtResource("12_jcsaf")
+[ext_resource type="Script" uid="uid://dhcmloxtviqub" path="res://core/data_types/encounter_data.gd" id="9_enc"]
 
 [node name="AbyssMap" type="Control" unique_id=138797115]
 layout_mode = 3
@@ -103,8 +24,6 @@ offset_bottom = 416.0
 mouse_filter = 2
 script = ExtResource("3_7n0bm")
 next = [NodePath("../n2_combat"), NodePath("../n2_cauldron")]
-encounter = ExtResource("10_yydse")
-drops = Array[ExtResource("5_v5k33")]([SubResource("Resource_1q23y"), SubResource("Resource_4jnv0"), SubResource("Resource_vtoc5"), SubResource("Resource_c6xlq")])
 
 [node name="n2_combat" type="Control" parent="." unique_id=420734656 node_paths=PackedStringArray("next")]
 custom_minimum_size = Vector2(130, 130)
@@ -116,8 +35,6 @@ offset_bottom = 265.0
 mouse_filter = 2
 script = ExtResource("3_7n0bm")
 next = [NodePath("../n3a_campfire"), NodePath("../n3a_altar")]
-encounter = ExtResource("10_yydse")
-drops = Array[ExtResource("5_v5k33")]([SubResource("Resource_jgaad"), SubResource("Resource_aha3e"), SubResource("Resource_63km0"), SubResource("Resource_8w5ak")])
 
 [node name="n2_cauldron" type="Control" parent="." unique_id=1877097324 node_paths=PackedStringArray("next")]
 custom_minimum_size = Vector2(130, 130)
@@ -201,8 +118,6 @@ offset_bottom = 610.0
 mouse_filter = 2
 script = ExtResource("3_7n0bm")
 next = [NodePath("../n5_final")]
-encounter = ExtResource("4_7n0bm")
-drops = Array[ExtResource("5_v5k33")]([SubResource("Resource_1d0v2"), SubResource("Resource_gqoqq"), SubResource("Resource_5n1qc"), SubResource("Resource_bgjf4")])
 
 [node name="n5_final" type="Control" parent="." unique_id=157621859]
 custom_minimum_size = Vector2(130, 130)
@@ -214,5 +129,4 @@ offset_bottom = 425.0
 mouse_filter = 2
 script = ExtResource("3_7n0bm")
 is_final = true
-encounter = ExtResource("4_yydse")
-drops = Array[ExtResource("5_v5k33")]([SubResource("Resource_fj27t"), SubResource("Resource_yamvo"), SubResource("Resource_dk1bo"), SubResource("Resource_7fg2l"), SubResource("Resource_mm6i6")])
+guard_encounters = Array[ExtResource("9_enc")]([ExtResource("4_yydse")])

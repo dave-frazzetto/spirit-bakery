@@ -1,0 +1,205 @@
+@tool
+class_name PlaceholderBillboard
+extends Node3D
+## A 2D placeholder actor or prop standing on the 3D ground (SDD 3, 14): a block
+## drawn in code (eyes, optional witch hat or prop lines) with its name written on
+## it. It always faces the fixed tilted camera, leaning back by [member lean] of the
+## camera pitch so it reads upright. Real art later = set [member texture].
+## Also plays the simple fight movements (lunge, hit shake, death fade).
+
+## Real art. When null the placeholder block is drawn.
+@export var texture: Texture2D:
+	set(value):
+		texture = value
+		_rebuild()
+## Size of the block in metres (the witch hat is drawn above it).
+@export var block_size: Vector2 = Vector2(0.8, 1.0):
+	set(value):
+		block_size = value
+		_rebuild()
+@export var color: Color = Color(0.5, 0.3, 0.6):
+	set(value):
+		color = value
+		_rebuild()
+@export var eyes: bool = true:
+	set(value):
+		eyes = value
+		_rebuild()
+@export var decoration: PlaceholderPainter.Decoration = PlaceholderPainter.Decoration.NONE:
+	set(value):
+		decoration = value
+		_rebuild()
+## Name written on the block.
+@export var label_text: String = "":
+	set(value):
+		label_text = value
+		_rebuild()
+@export_range(8, 128) var label_font_size: int = 56:
+	set(value):
+		label_font_size = value
+		_rebuild()
+## 1 = fully faces the camera (leans back by the whole pitch), 0 = stands vertical.
+@export_range(0.0, 1.0, 0.05) var lean: float = 0.6
+## Pitch used when no camera is current (in the editor), in degrees.
+@export_range(0.0, 89.0) var fallback_pitch_degrees: float = 52.0
+
+const PIXELS_PER_METRE := 100.0
+
+var _face: Node3D
+var _sprite: Sprite3D
+var _label: Label3D
+var _image_height_m: float = 1.0
+var _tween: Tween
+
+
+func _ready() -> void:
+	_rebuild()
+
+
+func _process(_delta: float) -> void:
+	_orient()
+
+
+## Top of the drawn image in world space, plus [param above] metres.
+func get_top_global(above: float = 0.0) -> Vector3:
+	if _face == null:
+		return global_position + Vector3.UP * (block_size.y + above)
+	return _face.global_transform * Vector3(0, _image_height_m + above, 0)
+
+
+func get_block_height() -> float:
+	return _image_height_m
+
+
+## Greys out the block (depleted spot, spent centrepiece) or restores it.
+func set_dimmed(dimmed: bool) -> void:
+	if _sprite != null:
+		_sprite.modulate = Color(0.45, 0.45, 0.5) if dimmed else Color.WHITE
+
+
+#region Fight movements
+## Slides towards [param target] (world position) and back. No target: a hop in place.
+func play_lunge(target: Variant, duration: float) -> void:
+	if _face == null:
+		return
+	_reset_motion()
+	if duration <= 0.0:
+		return
+	var offset := Vector3(0, 0.35, 0)
+	if target is Vector3:
+		var to: Vector3 = (target as Vector3) - global_position
+		to.y = 0.0
+		if to.length() > 0.05:
+			offset = to.normalized() * minf(to.length() * 0.45, 1.2)
+	_tween = create_tween()
+	_tween.tween_property(_face, ^"position", offset, duration * 0.4).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_tween.tween_property(_face, ^"position", Vector3.ZERO, duration * 0.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+
+
+## Shakes sideways and flashes red.
+func play_hit(duration: float) -> void:
+	if _face == null:
+		return
+	_reset_motion()
+	if duration <= 0.0:
+		return
+	_sprite.modulate = Color(1.0, 0.45, 0.45)
+	_tween = create_tween()
+	var step: float = duration / 5.0
+	for x: float in [0.14, -0.12, 0.08, -0.04, 0.0]:
+		_tween.tween_property(_face, ^"position", Vector3(x, 0, 0), step)
+	_tween.parallel().tween_property(_sprite, ^"modulate", Color.WHITE, step)
+
+
+## Fades out and sinks a little. The world hides the whole group after the fight.
+func play_death(duration: float) -> void:
+	if _face == null:
+		return
+	_reset_motion()
+	_sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISABLED
+	if duration <= 0.0:
+		_face.visible = false
+		return
+	_tween = create_tween().set_parallel()
+	_tween.tween_property(_sprite, ^"modulate:a", 0.0, duration)
+	_tween.tween_property(_label, ^"modulate:a", 0.0, duration)
+	_tween.tween_property(_face, ^"position", Vector3(0, -0.25, 0), duration)
+
+
+## Undoes any fight movement (lost fight: the group stays as it was).
+func restore() -> void:
+	if _face == null:
+		return
+	_reset_motion()
+	_face.visible = true
+	_sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	_sprite.modulate = Color.WHITE
+	_label.modulate = Color.WHITE
+#endregion
+
+
+func _reset_motion() -> void:
+	if _tween != null and _tween.is_valid():
+		_tween.kill()
+	_face.position = Vector3.ZERO
+	_sprite.modulate = Color(_sprite.modulate, 1.0) if _sprite.modulate.a > 0.0 else Color.WHITE
+
+
+func _rebuild() -> void:
+	if not is_node_ready():
+		return
+	if _face == null:
+		_face = Node3D.new()
+		_face.name = &"Face"
+		add_child(_face, false, Node.INTERNAL_MODE_FRONT)
+		_sprite = Sprite3D.new()
+		_sprite.name = &"Sprite"
+		_sprite.shaded = false
+		_sprite.double_sided = true
+		_sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+		_sprite.pixel_size = 1.0 / PIXELS_PER_METRE
+		_sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_face.add_child(_sprite)
+		_label = Label3D.new()
+		_label.name = &"Label"
+		_label.pixel_size = 0.004
+		_label.outline_size = 10
+		_label.modulate = Color.WHITE
+		_label.outline_modulate = Color(0.05, 0.03, 0.08)
+		_label.shaded = false
+		_label.double_sided = true
+		_label.alpha_cut = Label3D.ALPHA_CUT_DISCARD
+		_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_label.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_face.add_child(_label)
+	var tex: Texture2D = texture
+	if tex == null:
+		var body_px := Vector2i(roundi(block_size.x * PIXELS_PER_METRE), roundi(block_size.y * PIXELS_PER_METRE))
+		tex = ImageTexture.create_from_image(PlaceholderPainter.paint(body_px, color, eyes, decoration))
+	_sprite.texture = tex
+	var tex_size: Vector2 = tex.get_size()
+	_sprite.pixel_size = block_size.x / maxf(tex_size.x, 1.0)
+	_image_height_m = tex_size.y * _sprite.pixel_size
+	_sprite.offset = Vector2(0, tex_size.y * 0.5)
+	_label.text = label_text
+	_label.font_size = label_font_size
+	_label.width = maxf(block_size.x * 1.3, 0.9) / _label.pixel_size
+	_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	# Lower part of the block, slightly in front of the sprite so it is drawn on it.
+	_label.position = Vector3(0, block_size.y * 0.32, 0.02)
+	_orient()
+
+
+func _orient() -> void:
+	if _face == null:
+		return
+	var pitch: float = deg_to_rad(fallback_pitch_degrees)
+	var viewport: Viewport = get_viewport()
+	var cam: Camera3D = viewport.get_camera_3d() if viewport != null else null
+	if cam != null and cam.is_inside_tree():
+		var forward: Vector3 = -cam.global_basis.z.normalized()
+		pitch = asin(clampf(-forward.y, -1.0, 1.0))
+	var scale_now: Vector3 = global_basis.get_scale() if is_inside_tree() else Vector3.ONE
+	var basis_now := Basis(Vector3.RIGHT, -pitch * lean).scaled(scale_now)
+	if is_inside_tree():
+		_face.global_basis = basis_now

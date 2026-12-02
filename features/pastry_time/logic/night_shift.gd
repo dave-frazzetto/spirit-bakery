@@ -7,7 +7,11 @@ extends RefCounted
 ## Applying the same result twice does nothing the second time.
 
 
-static func apply(result: ShiftResult, balance: RhythmBalance) -> void:
+const DEFAULT_BOOK: RecipeBook = preload("res://data/recipe_book.tres")
+
+
+## [param book] lists the ingredients; those with [member IngredientData.spoils] false stay in the pantry.
+static func apply(result: ShiftResult, balance: RhythmBalance, book: RecipeBook = DEFAULT_BOOK) -> void:
 	if result == null or result.applied:
 		return
 	result.applied = true
@@ -20,6 +24,10 @@ static func apply(result: ShiftResult, balance: RhythmBalance) -> void:
 	for line: YieldLine in result.lines:
 		if line.total() > 0:
 			GameState.add_crafted_good(line.recipe.id, line.total())
-	result.spoiled = GameState.spoil_all_ingredients()
+	var keep: Array[StringName] = []
+	for ingredient: IngredientData in (book.ingredients if book != null else [] as Array[IngredientData]):
+		if ingredient != null and not ingredient.spoils:
+			keep.append(ingredient.id)
+	result.spoiled = GameState.spoil_all_ingredients(keep)
 	GameState.shift_locked = true
 	GameState.pending_shift = null

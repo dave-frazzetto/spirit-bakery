@@ -9,13 +9,10 @@ func test_reward_pool_holds_real_cards() -> void:
 		assert_not_null(card, "no empty slot in the reward pool")
 
 
-func test_every_combat_node_has_an_encounter() -> void:
+func test_final_node_has_a_boss_encounter_override() -> void:
 	var map: DungeonMapData = DungeonTestSupport.load_map()
-	var combats: int = 0
 	for node: MapNodeData in map.nodes:
-		if node.kind == MapNodeData.Kind.COMBAT:
-			combats += 1
-			assert_not_null(node.encounter, "%s has an encounter" % node.id)
-			if node.encounter != null:
-				assert_false(node.encounter.enemies.is_empty(), "%s has someone to fight" % node.id)
-	assert_gt(combats, 0)
+		if node.is_final:
+			assert_false(node.guard_encounters.is_empty(), "the final node names its boss")
+			assert_not_null(node.guard_encounters[0])
+			assert_false(node.guard_encounters[0].enemies.is_empty(), "the boss fight has enemies")

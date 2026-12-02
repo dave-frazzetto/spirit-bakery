@@ -1,0 +1,43 @@
+@tool
+class_name RoomLayout
+extends Node3D
+## Root of a room layout scene (`data/dungeon/rooms/*.tscn`, designer data). A layout
+## holds the ground patches, walls and placed prefabs (WorldEnemy, GatheringSpot,
+## ExitDoor, Pentagram, Centrepiece) and a `Spawn` Marker3D where the witch arrives.
+## Gathering spots under the `EntryRoom` child count as reachable without a fight.
+
+const SPAWN_NAME := &"Spawn"
+const ENTRY_ROOM_NAME := &"EntryRoom"
+
+
+func get_spawn_position() -> Vector3:
+	var spawn: Node3D = get_node_or_null(NodePath(SPAWN_NAME)) as Node3D
+	if spawn == null:
+		return global_position
+	return spawn.global_position
+
+
+## The node grouping the peaceful entry room, or null.
+func get_entry_room() -> Node3D:
+	return get_node_or_null(NodePath(ENTRY_ROOM_NAME)) as Node3D
+
+
+## Every descendant that is an instance of [param script_class] (a class_name script).
+func find_all(script_class: Script) -> Array[Node]:
+	var found: Array[Node] = []
+	_collect(self, script_class, found)
+	return found
+
+
+static func _collect(node: Node, script_class: Script, found: Array[Node]) -> void:
+	for child: Node in node.get_children():
+		if is_instance_of(child, script_class):
+			found.append(child)
+		_collect(child, script_class, found)
+
+
+func _get_configuration_warnings() -> PackedStringArray:
+	var warnings := PackedStringArray()
+	if get_node_or_null(NodePath(SPAWN_NAME)) == null:
+		warnings.append("Add a Marker3D named 'Spawn' where the witch arrives.")
+	return warnings

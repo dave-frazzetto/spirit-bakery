@@ -1,0 +1,89 @@
+@tool
+class_name Centrepiece
+extends Node3D
+## The heart of a perk room (SDD 10): campfire with tea and pastries, bubbling
+## cauldron or altar with trickles of blood. The witch walks up and presses
+## interact; the room world reports it and the host opens the perk overlay.
+
+@export var kind: MapNodeData.Kind = MapNodeData.Kind.CAMPFIRE:
+	set(value):
+		kind = value
+		_rebuild()
+## How close the witch must stand to use it, in metres.
+@export_range(0.5, 5.0, 0.1) var interact_radius: float = 2.3
+
+var _spent: bool = false
+var _parts: Array[PlaceholderBillboard] = []
+var _area: Area3D
+
+
+func _ready() -> void:
+	var body := StaticBody3D.new()
+	body.collision_layer = WorldLayers.SOLID
+	body.collision_mask = 0
+	var col := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(1.9, 2.0, 1.0)
+	col.shape = box
+	col.position = Vector3(0, 1.0, 0)
+	body.add_child(col)
+	add_child(body, false, Node.INTERNAL_MODE_FRONT)
+	_area = Area3D.new()
+	_area.collision_layer = 0
+	_area.collision_mask = WorldLayers.WITCH
+	_area.monitorable = false
+	var area_col := CollisionShape3D.new()
+	var sphere := SphereShape3D.new()
+	sphere.radius = interact_radius
+	area_col.shape = sphere
+	_area.add_child(area_col)
+	add_child(_area, false, Node.INTERNAL_MODE_FRONT)
+	_rebuild()
+
+
+func is_in_reach(body: Node3D) -> bool:
+	return _area != null and _area.overlaps_body(body)
+
+
+## Greys the centrepiece out once its perk was used (once per visit).
+func set_spent(spent: bool) -> void:
+	_spent = spent
+	for part: PlaceholderBillboard in _parts:
+		part.set_dimmed(spent)
+
+
+func is_spent() -> bool:
+	return _spent
+
+
+func _rebuild() -> void:
+	if not is_node_ready():
+		return
+	for part: PlaceholderBillboard in _parts:
+		part.queue_free()
+	_parts.clear()
+	match kind:
+		MapNodeData.Kind.CAMPFIRE:
+			_add_part("campfire", Vector2(1.7, 1.3), Color(0.45, 0.25, 0.12), PlaceholderPainter.Decoration.FLAMES, Vector3.ZERO)
+			_add_part("tea", Vector2(0.8, 0.7), Color(0.55, 0.4, 0.3), PlaceholderPainter.Decoration.TEA, Vector3(-1.6, 0, 0.4))
+			_add_part("pastries", Vector2(1.1, 0.6), Color(0.6, 0.35, 0.45), PlaceholderPainter.Decoration.PASTRIES, Vector3(1.75, 0, 0.4))
+		MapNodeData.Kind.CAULDRON:
+			_add_part("cauldron", Vector2(1.9, 1.5), Color(0.12, 0.3, 0.16), PlaceholderPainter.Decoration.BUBBLES, Vector3.ZERO)
+		MapNodeData.Kind.ALTAR:
+			_add_part("altar", Vector2(2.0, 1.4), Color(0.55, 0.52, 0.55), PlaceholderPainter.Decoration.BLOOD, Vector3.ZERO)
+		_:
+			_add_part("?", Vector2(1.0, 1.0), Color.GRAY, PlaceholderPainter.Decoration.NONE, Vector3.ZERO)
+	set_spent(_spent)
+
+
+func _add_part(text: String, size: Vector2, part_color: Color, deco: PlaceholderPainter.Decoration, at: Vector3) -> void:
+	var part := PlaceholderBillboard.new()
+	part.eyes = false
+	part.label_text = text
+	part.label_font_size = 56
+	part.block_size = size
+	part.color = part_color
+	part.decoration = deco
+	part.position = at
+	add_child(part, false, Node.INTERNAL_MODE_FRONT)
+	_parts.append(part)
