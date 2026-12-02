@@ -1,4 +1,4 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://features/combat/scenes/combat_scene.gd" id="1"]
 [ext_resource type="PackedScene" path="res://features/combat/scenes/combatant_view.tscn" id="2"]
@@ -9,6 +9,7 @@
 [ext_resource type="Resource" path="res://data/encounters/abyss_trio.tres" id="7"]
 [ext_resource type="Script" path="res://features/combat/scenes/juice/combat_sfx.gd" id="8"]
 [ext_resource type="Resource" path="res://data/combat/combat_sfx.tres" id="9"]
+[ext_resource type="PackedScene" path="res://features/combat/scenes/aim_arrow.tscn" id="10"]
 
 [sub_resource type="Gradient" id="Gradient_hand_shade"]
 offsets = PackedFloat32Array(0, 1)
@@ -228,15 +229,9 @@ sounds = ExtResource("9")
 unique_name_in_owner = true
 script = ExtResource("6")
 
-[node name="DragLayer" type="Control" parent="."]
+[node name="AimArrow" parent="." instance=ExtResource("10")]
 unique_name_in_owner = true
 layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
 
 [node name="PileViewer" parent="." instance=ExtResource("5")]
 unique_name_in_owner = true
