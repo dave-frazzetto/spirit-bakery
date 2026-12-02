@@ -10,7 +10,7 @@ From the repository root:
 
 ```sh
 python3 tools/music/build_song.py                           # rebuilds every committed output (about 40 s)
-python3 tools/music/build_song.py --bpm 100 --loops 3       # new tempo / length, no code changes
+python3 tools/music/build_song.py --bpm 100 --scored-bars 12 # new tempo / length, no code changes
 python3 tools/music/build_song.py --root /tmp/try --bpm 100 # write the whole output tree somewhere else to compare
 ```
 
@@ -21,8 +21,8 @@ The defaults reproduce the committed files byte for byte (the build is determini
 | `assets/audio/music/night_shift_song.wav` (+ `.import`, forward loop) | ONE seamless loop of `loop_bars` bars, 44.1 kHz 16-bit stereo: the backing (everything but the main theme) |
 | `assets/audio/music/night_shift_melody.wav` (+ `.import`, forward loop) | the main theme stem, sample-aligned with the backing; the game plays it only while the player hits |
 | `assets/audio/sfx/rhythm_miss.wav` (+ `.import`) | muffled wrong note played on a miss |
-| `data/night_shift/chart.tres` | `ChartData.note_beats`: scored note beats of one loop |
-| `data/night_shift/song.tres` | `SongData`: audio, bpm, beats per bar, offset 0, loop bars, loop count, calibration bars, chart |
+| `data/night_shift/chart.tres` | `ChartData.note_beats`: scored note beats from the start of the scored part, played once |
+| `data/night_shift/song.tres` | `SongData`: audio, bpm, beats per bar, offset 0, loop bars, scored bars, calibration bars, chart |
 | `assets/audio/music/jingle_good.wav`, `jingle_perfect.wav` (+ `.import`, no loop) | one jingle, two tempos |
 
 The jingles still have to be assigned to `jingle_good` / `jingle_perfect` in `data/night_shift/rhythm_balance.tres`.
@@ -34,8 +34,7 @@ The jingles still have to be assigned to `jingle_good` / `jingle_perfect` in `da
 | `--midi` | `SDDs/3_rhythm_game/spirit_theme_pastry.MID` | designer theme (format 0 or 1; tempo, time signature, notes) |
 | `--bpm` | MIDI tempo + `--tempo-offset` (104) | tempo override; the arrangement is in beats, so everything follows |
 | `--tempo-offset` | -8 | BPM added to the MIDI tempo when `--bpm` is not given |
-| `--loops` | 1 | `SongData.loop_count`, scored loops after calibration (36.9 s + 2 calibration bars = 41.5 s) |
-| `--density` | 0.5 | chart upbeats per bar on top of beats 1 and 3 (0 none, 1 one in every bar) |
+| `--scored-bars` | 8 | `SongData.scored_bars`, scored bars after calibration (18.5 s + 2 calibration bars = 23.1 s); independent of the 16-bar audio loop |
 | `--calibration-bars` | 2 | `SongData.calibration_bars` |
 | `--transpose` | 12 | semitones added to the melody (moves it into a bright piano register) |
 | `--jingle-good-bpm`, `--jingle-perfect-bpm` | `jingle_good_bpm` / `jingle_perfect_bpm` in `rhythm_balance.tres` (130 / 175) | jingle tempos |
@@ -70,12 +69,13 @@ The jingles still have to be assigned to `jingle_good` / `jingle_perfect` in `da
    twice around the loop, and the reverb is warmed up on the last 4 s of the loop before processing it, so the loop end
    flows into its start exactly as it does in looped playback. The `.import` sets `edit/loop_mode=2` (forward),
    `loop_begin=0`, `loop_end=-1`.
-7. **Chart** (`build_chart`): hits on beats 1 and 3 of every bar, plus `round(density * loop_bars)` upbeats (x.5),
-   spread over the loop (default 4: one every second bar). The game plays chart beat `k` of each scored loop at song
-   beat `calibration_beats + k`, while the audio keeps looping, so chart beat 0 sounds at audio bar 3 with 2 calibration
-   bars; upbeats are therefore placed where the melody has a note at that audio position when one exists, else on the
-   beat-4 pickup. Beats only, so the chart survives a BPM change. Designers may edit `chart.tres` by hand (it is
-   overwritten by the next build).
+7. **Chart** (`build_chart`): the hand-designed `CHART_PATTERN` table in `build_song.py`, one row of beat offsets per
+   scored bar, cycled for `--scored-bars` and played once. With 2 calibration bars scored bar 1 sounds at audio bar 3,
+   so the rows were picked against the theme notes there: mostly on melody notes (a hit keeps the theme flowing), with
+   syncopated entries (bars 5 and 7 skip the downbeat), hits on beats 2 and 4, eighth pairs and a closing eighth run
+   (26 notes over 8 bars). Beats only, so the chart survives a BPM change. Designers may edit `chart.tres` by hand (it
+   is overwritten by the next build) or the table. When the note count changes, check that `meter_fill_per_hit` in
+   `rhythm_balance.tres` still lets a clean run reach Perfect (`test_perfect_is_reachable_by_hitting_every_note`).
 8. **Jingle** (`arrange_jingle`): a slot-machine jackpot, deliberately busy (designer request: "crazier, like a slot
    machine, lots of things happening"). 7.5 beats: reels spin up (accelerating 32nd-note arcade blips over a snare roll
    and a rising siren whistle), three bell "clunks" as the reels stop, then the payout (alternating ding-ding bells, 36
