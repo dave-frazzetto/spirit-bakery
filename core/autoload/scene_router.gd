@@ -83,6 +83,25 @@ func return_to_caller(result: Dictionary = {}, fallback_scene: StringName = &"ma
 	goto(target, payload)
 
 
+## Builds the scene registered as [param scene_id] WITHOUT switching to it: the
+## caller adds the returned node where it wants (for example the combat scene as
+## an overlay inside a dungeon room). [code]receive_payload[/code] is called
+## before it is returned, as for [method goto]. Returns null for unknown ids.
+## This keeps "never load another feature's .tscn": callers still refer by id.
+func instantiate(scene_id: StringName, payload: Dictionary = {}) -> Node:
+	if not SCENES.has(scene_id):
+		push_error("SceneRouter: unknown scene id '%s'" % scene_id)
+		return null
+	var packed: PackedScene = load(SCENES[scene_id]) as PackedScene
+	if packed == null:
+		push_error("SceneRouter: could not load '%s'" % SCENES[scene_id])
+		return null
+	var scene: Node = packed.instantiate()
+	if scene.has_method(&"receive_payload"):
+		scene.call(&"receive_payload", payload)
+	return scene
+
+
 func is_changing() -> bool:
 	return _changing
 
