@@ -14,10 +14,11 @@ extends Camera3D
 ## Screen area (fractions of the viewport) the framed actors' bodies, feet to head, must fit in during a
 ## fight: right of the overlay's sequence column, below the top bar plus the enemies' badges (which stand on
 ## their heads) and above the hand band minus the witch's and Obi's badges (which hang under their feet).
-## The group is centred in it, as close as it fits.
-@export var frame_rect: Rect2 = Rect2(0.2, 0.26, 0.73, 0.40)
+## The group is centred in it, as close as it fits. The right edge leaves half a badge width free, so the
+## last enemy's badge stays on screen.
+@export var frame_rect: Rect2 = Rect2(0.2, 0.26, 0.68, 0.40)
 ## Closest and farthest camera distance (metres from the group's centre) for a framed fight.
-@export_range(2.0, 40.0, 0.5) var frame_min_distance: float = 5.0
+@export_range(2.0, 40.0, 0.5) var frame_min_distance: float = 6.0
 @export_range(5.0, 120.0, 0.5) var frame_max_distance: float = 60.0
 
 var target: Node3D
@@ -82,6 +83,21 @@ func framing_position(points: Array[Vector3]) -> Vector3:
 		else:
 			lo = mid
 	return _fit_at(points, hi).position
+
+
+## Where [param point] would be drawn (viewport pixels) with the camera at [param cam_position] and its
+## usual rotation, without moving it. [constant Vector2.INF] when the point would be behind the camera.
+func screen_point_from(cam_position: Vector3, point: Vector3) -> Vector2:
+	var view := Basis.from_euler(Vector3(-deg_to_rad(pitch_degrees), 0.0, 0.0))
+	var v: Vector3 = point - cam_position
+	var z: float = v.dot(-view.z)
+	if z <= 0.01:
+		return Vector2.INF
+	var tan_v: float = tan(deg_to_rad(fov) * 0.5)
+	var tan_h: float = tan_v * _aspect()
+	var ndc := Vector2(v.dot(view.x) / (z * tan_h), v.dot(view.y) / (z * tan_v))
+	var size: Vector2 = get_viewport().get_visible_rect().size if is_inside_tree() else Vector2(1920, 1080)
+	return Vector2((ndc.x + 1.0) * 0.5 * size.x, (1.0 - ndc.y) * 0.5 * size.y)
 
 
 ## Places the camera [param d] metres back from the points' centre, shifted so their screen bounds are
