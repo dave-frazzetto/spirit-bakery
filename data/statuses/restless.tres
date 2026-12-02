@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="ImmunityStatus" format=3]
+
+[ext_resource type="Script" path="res://features/combat/statuses/immunity_status.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"restless"
+display_name = "Restless"
+description = "Just woke up: cannot be put to sleep until after its next turn."
+duration = 1
+placeholder_color = Color(0.9, 0.7, 0.4, 1)
+immune_to = Array[StringName]([&"sleep"])

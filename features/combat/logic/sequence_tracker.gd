@@ -6,6 +6,7 @@ extends RefCounted
 ##   (PRD sequence-combinations): cost a step up, same cost or same colour (card kind); a step down is a
 ##   fourth combination that [CombatSettings] leaves switched off.
 ##   Each card is judged only against the one before it, so combinations mix freely along a sequence.
+## - A Wildcard card links to anything, and anything links to it, so it restarts the cost ladder (PRD dream-deck).
 ## - A card that does not fit BREAKS the sequence: every entry is cleared and the card starts a new one.
 ## - The sequence clears when the player turn ends. Enemy actions never join it (second prototype SDD).
 
@@ -14,10 +15,11 @@ enum Combination {
 	DESCENDING, ## Costs less than the previous player card, by at most [member cost_step].
 	SAME_COST, ## Costs the same as the previous player card.
 	SAME_KIND, ## Has the colour ([member CardData.kind]) of the previous player card.
+	WILDCARD, ## The card or the previous player card is a Wildcard ([member CardData.wildcard]): links to anything.
 }
 
 const ALL_COMBINATIONS: Array[Combination] = [
-	Combination.ASCENDING, Combination.DESCENDING, Combination.SAME_COST, Combination.SAME_KIND,
+	Combination.ASCENDING, Combination.DESCENDING, Combination.SAME_COST, Combination.SAME_KIND, Combination.WILDCARD,
 ]
 
 var entries: Array[SequenceEntry] = []
@@ -37,14 +39,21 @@ static func from_settings(settings: CombatSettings) -> SequenceTracker:
 	return SequenceTracker.new(settings.allowed_combinations(), settings.max_cost_step)
 
 
-## The allowed combinations by which a card of [param cost] and [param kind] follows [param previous]
-## (a player entry), in [constant ALL_COMBINATIONS] order. Empty = it does not fit.
-func links(previous: SequenceEntry, cost: int, kind: CardData.Kind) -> Array[Combination]:
+## The allowed combinations by which [param card] follows [param previous] (a player entry), in
+## [constant ALL_COMBINATIONS] order. Empty = it does not fit.
+func links(previous: SequenceEntry, card: CardData) -> Array[Combination]:
 	var out: Array[Combination] = []
 	for combination: Combination in ALL_COMBINATIONS:
 		if not allowed.has(combination):
 			continue
-		var linked: bool = kind == previous.kind() if combination == Combination.SAME_KIND else _cost_links(combination, cost - previous.cost)
+		var linked: bool
+		match combination:
+			Combination.SAME_KIND:
+				linked = card.kind == previous.kind()
+			Combination.WILDCARD:
+				linked = card.wildcard or previous.is_wildcard()
+			_:
+				linked = _cost_links(combination, card.cost - previous.cost)
 		if linked:
 			out.append(combination)
 	return out
@@ -73,6 +82,8 @@ static func combination_name(combination: Combination) -> String:
 			return "Same cost"
 		Combination.SAME_KIND:
 			return "Same colour"
+		Combination.WILDCARD:
+			return "Wildcard"
 	return "?"
 
 
@@ -107,7 +118,7 @@ func combinations_with(card: CardData) -> Array[Combination]:
 	var last: SequenceEntry = last_player_in(entries)
 	if last == null:
 		return []
-	return links(last, card.cost, card.kind)
+	return links(last, card)
 
 
 ## Whether [param card] extends the sequence. A sequence without player entries accepts any card.

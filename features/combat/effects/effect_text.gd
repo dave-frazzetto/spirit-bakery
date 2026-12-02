@@ -20,6 +20,8 @@ static func target_phrase(rule: Targeting.Rule) -> String:
 			return " to the most damaged ally"
 		Targeting.Rule.ALLY_ALL:
 			return " to all allies"
+		Targeting.Rule.ALLY_FRONT:
+			return " to the ally in front"
 	return ""
 
 

@@ -10,10 +10,15 @@ extends RefCounted
 enum Tier { NORMAL, GUARD }
 
 var pool: RewardPool
+## Cards per dream school in the player's deck (see [member RewardPool.school_weight_per_card]).
+var _school_counts: Dictionary[int, int] = {}
 
 
-func _init(reward_pool: RewardPool = null) -> void:
+func _init(reward_pool: RewardPool = null, deck: Array[CardData] = []) -> void:
 	pool = reward_pool
+	for card: CardData in deck:
+		if card != null and card.school != CardData.School.NONE:
+			_school_counts[card.school] = _school_counts.get(card.school, 0) + 1
 
 
 ## Offer for [param tier]; [param depth] is the 1-based [member MapNodeData.level].
@@ -40,7 +45,7 @@ func generate_offer(tier: Tier, depth: int, rng: RandomNumberGenerator) -> Array
 			source = uncommons if want_rare else rares
 		if source.is_empty():
 			break
-		var index: int = rng.randi_range(0, source.size() - 1)
+		var index: int = _pick_weighted(source, rng, false)
 		offer.append(source[index])
 		source.remove_at(index)
 	_shuffle(offer, rng)
@@ -98,18 +103,23 @@ func _shuffle(cards: Array[CardData], rng: RandomNumberGenerator) -> void:
 		cards[j] = tmp
 
 
-func _weight_of(card: CardData) -> float:
-	var weight: float = pool.common_weight if card.rarity == CardData.Rarity.COMMON else pool.uncommon_weight
+## Pick weight: rarity weight (when [param by_rarity]) times the build affinity of the card's school.
+func _weight_of(card: CardData, by_rarity: bool = true) -> float:
+	var weight: float = 1.0
+	if by_rarity:
+		weight = pool.common_weight if card.rarity == CardData.Rarity.COMMON else pool.uncommon_weight
+	if card.school != CardData.School.NONE:
+		weight *= 1.0 + pool.school_weight_per_card * float(_school_counts.get(card.school, 0))
 	return maxf(weight, 0.0001)
 
 
-func _pick_weighted(cards: Array[CardData], rng: RandomNumberGenerator) -> int:
+func _pick_weighted(cards: Array[CardData], rng: RandomNumberGenerator, by_rarity: bool = true) -> int:
 	var total: float = 0.0
 	for card: CardData in cards:
-		total += _weight_of(card)
+		total += _weight_of(card, by_rarity)
 	var roll: float = rng.randf() * total
 	for i: int in cards.size():
-		roll -= _weight_of(cards[i])
+		roll -= _weight_of(cards[i], by_rarity)
 		if roll < 0.0:
 			return i
 	return cards.size() - 1

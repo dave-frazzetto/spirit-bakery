@@ -22,6 +22,12 @@ class EnemyOutcome:
 	var block_after: int = 0
 	## True when the enemy would die during the play.
 	var dies: bool = false
+	## Dream state at the end of the play: asleep (skips its next turn), charmed (fights for you), and whether a
+	## hit would wake it during the play (Awakening hits, total bonus damage in [member wake_bonus]).
+	var asleep_after: bool = false
+	var charmed_after: bool = false
+	var woken: int = 0
+	var wake_bonus: int = 0
 
 	## Health plus block lost (what a "damage dealt" badge shows).
 	func total_damage() -> int:
@@ -42,9 +48,8 @@ var witch_healed: int = 0
 ## Health the witch would lose to her own effects (self-damage), and block lost to it.
 var witch_health_lost: int = 0
 var witch_block_lost: int = 0
-## Sugar the witch would gain and spend.
-var witch_sugar_gained: int = 0
-var witch_sugar_spent: int = 0
+## Mana the witch would gain from effects.
+var mana_gained: int = 0
 ## Health and block the witch would end the play with.
 var witch_health_after: int = 0
 var witch_block_after: int = 0
@@ -68,8 +73,10 @@ static func build(real: CombatEngine, sim: CombatEngine, hand_index: int) -> Pla
 		preview.enemies.append(outcome)
 		by_sim[sim.enemies[i]] = outcome
 	var start: int = sim.event_log.size()
+	var mana_before: int = sim.mana - preview.card.cost
 	if not sim.play_card(hand_index):
 		return null
+	preview.mana_gained = maxi(0, sim.mana - mana_before)
 	for event: CombatEvent in sim.event_log.slice(start):
 		var on_witch: bool = event.target == sim.witch
 		var foe: EnemyOutcome = by_sim.get(event.target) as EnemyOutcome
@@ -89,10 +96,10 @@ static func build(real: CombatEngine, sim: CombatEngine, hand_index: int) -> Pla
 			CombatEvent.Type.HEAL:
 				if on_witch:
 					preview.witch_healed += event.amount
-			CombatEvent.Type.SUGAR_GAINED:
-				preview.witch_sugar_gained += event.amount
-			CombatEvent.Type.SUGAR_SPENT:
-				preview.witch_sugar_spent += event.amount
+			CombatEvent.Type.WOKEN:
+				if foe != null:
+					foe.woken += 1
+					foe.wake_bonus += event.amount
 			CombatEvent.Type.ENEMY_DIED:
 				if foe != null:
 					foe.dies = true
@@ -100,6 +107,8 @@ static func build(real: CombatEngine, sim: CombatEngine, hand_index: int) -> Pla
 		var outcome: EnemyOutcome = by_sim[sim_enemy]
 		outcome.health_after = maxi(0, sim_enemy.health)
 		outcome.block_after = sim_enemy.block
+		outcome.asleep_after = sim_enemy.is_alive() and sim_enemy.is_asleep()
+		outcome.charmed_after = sim_enemy.is_alive() and sim_enemy.is_charmed()
 	preview.witch_health_after = maxi(0, sim.witch.health)
 	preview.witch_block_after = sim.witch.block
 	preview.fight_won = sim.outcome == CombatEngine.Outcome.WON

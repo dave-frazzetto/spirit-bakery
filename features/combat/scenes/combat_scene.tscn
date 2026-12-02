@@ -80,7 +80,6 @@ offset_top = 190.0
 offset_right = 560.0
 offset_bottom = 610.0
 shows_intent = false
-shows_sugar = true
 
 [node name="ObiView" parent="." instance=ExtResource("2")]
 unique_name_in_owner = true

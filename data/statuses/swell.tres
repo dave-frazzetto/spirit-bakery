@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="DamageUpStatus" format=3]
+
+[ext_resource type="Script" path="res://features/combat/statuses/damage_up_status.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"swell"
+display_name = "Swell"
+description = "The parasite grows: +2 damage every time it swells, for the rest of the fight."
+duration = 99
+placeholder_color = Color(0.85, 0.35, 0.5, 1)
+permanent = true
+bonus = 2
+stacking = true

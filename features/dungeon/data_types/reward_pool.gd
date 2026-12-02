@@ -13,6 +13,10 @@ extends Resource
 @export_range(0.0, 10.0, 0.05) var common_weight: float = 1.0
 ## Relative chance of an uncommon card being picked for a free slot.
 @export_range(0.0, 10.0, 0.05) var uncommon_weight: float = 0.6
+## Build affinity (PRD dream-deck): every card of a dream school already in the deck makes that school's cards this
+## much more likely in an offer (0.5 = each such card adds half the base weight), so a build can come together in a
+## short run.
+@export_range(0.0, 5.0, 0.05) var school_weight_per_card: float = 0.5
 ## Guard rewards (never a common): chance that a slot is rare at depth 1 ...
 @export_range(0.0, 1.0, 0.01) var guard_rare_chance_base: float = 0.15
 ## ... plus this much for every further map level ...

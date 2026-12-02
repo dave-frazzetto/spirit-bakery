@@ -6,6 +6,9 @@ enum Rarity { COMMON, UNCOMMON, RARE }
 ## The card's colour family, used by the "same colour" sequence combination. Colours and names are in
 ## [CardKindPalette] (data/card_kind_palette.tres).
 enum Kind { ATTACK, DEFENSE, UTILITY }
+## The dream school (build) a card belongs to (PRD dream-deck). NONE = basic card. Rewards lean toward the
+## schools already in the deck.
+enum School { NONE, LULLABY, SLEEPWALK, LUCID }
 
 ## Card name shown on the card.
 @export var display_name: String = "New Card"
@@ -21,6 +24,10 @@ enum Kind { ATTACK, DEFENSE, UTILITY }
 ## Colour family: Attack (orange), Defense (blue) or Utility (purple). Cards of one kind can chain as a
 ## "same colour" sequence.
 @export var kind: Kind = Kind.ATTACK
+## Dream school (build): Lullaby (sleep and wake-up hits), Sleepwalk (charm), Lucid (bending the sequence).
+@export var school: School = School.NONE
+## Wildcard: links to any card in the sequence, before and after it (it restarts the cost ladder).
+@export var wildcard: bool = false
 ## Used by the reward generator.
 @export var rarity: Rarity = Rarity.COMMON
 ## Mana needed to play the card. Every card sacrificed gives the same flat mana
@@ -35,12 +42,14 @@ enum Kind { ATTACK, DEFENSE, UTILITY }
 ## Rules text shown on the card: explicit text, otherwise the effects' descriptions.
 func get_rules_text() -> String:
 	if not rules_text.is_empty():
-		return rules_text
+		return ("Wildcard. " if wildcard else "") + rules_text
 	var parts: PackedStringArray = []
+	if wildcard:
+		parts.append("Wildcard")
 	for effect: CardEffect in effects:
 		if effect == null:
 			continue
-		var text: String = effect.describe()
+		var text: String = effect.rules_text()
 		if not text.is_empty():
 			parts.append(text)
 	return ". ".join(parts)

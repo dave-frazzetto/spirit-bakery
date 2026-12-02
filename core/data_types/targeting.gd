@@ -18,4 +18,5 @@ enum Rule {
 	ALLY_MOST_DAMAGED, ## Living ally (including self) missing the most health.
 	ALLY_ALL, ## Every living ally including self.
 	OPPONENT_BEHIND_FRONT, ## Every living opponent except the front one (nobody when only one is left).
+	ALLY_FRONT, ## Front-most living ally other than the source (the source itself when it is alone).
 }

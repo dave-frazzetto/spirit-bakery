@@ -23,12 +23,14 @@ enum Type {
 	BLOCK_GAINED, ## target, amount.
 	BLOCK_CLEARED, ## target, amount = block that wore off.
 	HEAL, ## target, amount = health actually restored.
-	SUGAR_GAINED, ## target (witch), amount.
-	SUGAR_SPENT, ## target (witch), amount.
 	STATUS_APPLIED, ## target, status, amount = duration.
 	STATUS_TICKED, ## target, status, amount = remaining duration.
 	STATUS_EXPIRED, ## target, status.
-	EFFECT_FAILED, ## A required-Sugar effect found no Sugar. text explains.
+	EFFECT_FAILED, ## An effect could not happen (for example the target is immune). text explains, status = the blocked status.
+	WOKEN, ## A sleeping target woke up: target, amount = Awakening bonus damage of the hit that woke it (0 = woken by an effect). STATUS_EXPIRED of the Sleep follows.
+	TURN_SKIPPED, ## An enemy skipped its turn: target, text = why (asleep).
+	PHASE_CHANGED, ## target = enemy entering phase two, text = phase name. STATUS_EXPIRED for each cleansed status follows, then INTENT_CHANGED.
+	CARDS_ADDED, ## Cards made by an effect: cards, amount = count, text = "draw" or "discard" (the pile they went to).
 	ENEMY_DIED, ## target = the fallen enemy.
 	INTENT_CHANGED, ## target = enemy, action = what it will do next turn.
 	FIGHT_ENDED, ## text = "won" or "lost".

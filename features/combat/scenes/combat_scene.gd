@@ -70,7 +70,8 @@ const SPEED_CHOICES: Array[float] = [1.0, 2.0, 4.0, 0.0]
 @export var damage_color: Color = Color(1.0, 0.4, 0.35)
 @export var block_color: Color = Color(0.55, 0.78, 1.0)
 @export var heal_color: Color = Color(0.5, 0.95, 0.55)
-@export var sugar_color: Color = Color(1.0, 0.72, 0.88)
+## Popups for the dream statuses (falling asleep, waking with an Awakening hit, charm).
+@export var dream_color: Color = Color(0.75, 0.7, 1.0)
 @export var status_color: Color = Color(1.0, 0.85, 0.4)
 @export var extend_color: Color = Color(0.4, 0.95, 0.5)
 @export var break_color: Color = Color(1.0, 0.6, 0.25)
@@ -431,6 +432,7 @@ func _build_battlefield() -> void:
 		view.shows_intent = true
 		parent.add_child(view)
 		view.set_look(enemy.display_name, enemy.enemy_data.placeholder_color, enemy.enemy_data.sprite, true)
+		view.show_traits(enemy.enemy_data.traits_text)
 		_views[enemy] = view
 		_slots[enemy] = i
 	_enemy_row.add_theme_constant_override(&"separation", 24 if _engine.enemies.size() <= 3 else 8)
@@ -745,6 +747,7 @@ func _play_event(event: CombatEvent) -> void:
 			for removed: SequenceEntry in event.entries_removed:
 				_sequence_column.remove_entry(removed)
 			_sync_obi_juice()
+			_refresh_piles()
 			await _wait(0.3)
 		CombatEvent.Type.ENTRY_ADDED:
 			_sequence_column.add_entry(event.entry)
@@ -792,12 +795,27 @@ func _play_event(event: CombatEvent) -> void:
 				target_view.play_flash(Color(0.6, 1.0, 0.65), _beat())
 				target_view.spawn_popup("+%d" % event.amount, heal_color, popup_time)
 			await _wait(0.4)
-		CombatEvent.Type.SUGAR_GAINED, CombatEvent.Type.SUGAR_SPENT:
+		CombatEvent.Type.WOKEN:
 			_refresh_combatant(event.target)
 			if target_view != null:
-				var sign_text: String = "+" if event.type == CombatEvent.Type.SUGAR_GAINED else "-"
-				target_view.spawn_popup("%s%d Sugar" % [sign_text, event.amount], sugar_color, popup_time)
+				target_view.spawn_popup("Rude awakening! +%d" % event.amount if event.amount > 0 else "Woke up", dream_color, popup_time)
 			await _wait(0.3)
+		CombatEvent.Type.TURN_SKIPPED:
+			if target_view != null:
+				target_view.spawn_popup("Zzz", dream_color, popup_time)
+			await _wait(0.5)
+		CombatEvent.Type.PHASE_CHANGED:
+			_refresh_combatant(event.target)
+			_show_message("%s: %s" % [event.target.display_name, event.text] if not event.text.is_empty() else "%s changes!" % event.target.display_name)
+			if target_view != null:
+				target_view.play_flash(Color(0.8, 0.3, 1.0), _beat() * 2.0)
+				target_view.spawn_popup(event.text if not event.text.is_empty() else "Phase two", blocked_color, popup_time)
+			await _wait(1.0)
+		CombatEvent.Type.CARDS_ADDED:
+			_refresh_piles()
+			if not event.cards.is_empty():
+				_show_message("%d %s added to your %s pile" % [event.amount, event.cards[0].display_name, event.text])
+			await _wait(0.4)
 		CombatEvent.Type.STATUS_APPLIED:
 			_refresh_combatant(event.target)
 			if target_view != null and event.status != null:
@@ -806,9 +824,9 @@ func _play_event(event: CombatEvent) -> void:
 		CombatEvent.Type.STATUS_TICKED, CombatEvent.Type.STATUS_EXPIRED:
 			_refresh_combatant(event.target)
 		CombatEvent.Type.EFFECT_FAILED:
-			var source_view: CombatantView = _views.get(event.source)
-			if source_view != null:
-				source_view.spawn_popup("Fizzled", blocked_color, popup_time)
+			var failed_view: CombatantView = target_view if target_view != null else _views.get(event.source)
+			if failed_view != null:
+				failed_view.spawn_popup(event.text.get_slice(" to ", 0) if event.text.begins_with("Immune") else "Fizzled", blocked_color, popup_time)
 			await _wait(0.3)
 		CombatEvent.Type.ENEMY_DIED:
 			if is_overlay() and _slots.has(event.target):
@@ -955,8 +973,14 @@ func _refresh_combatant(who: Combatant) -> void:
 		return
 	view.show_health(shown.health, shown.max_health)
 	view.show_block(shown.block)
-	view.show_sugar(shown.sugar)
 	view.show_statuses(shown.statuses)
+	if not who.is_witch:
+		var note: String = ""
+		if shown.find_status(&"sleep") >= 0:
+			note = "Asleep: skips its turn"
+		elif shown.find_status(&"charm") >= 0:
+			note = "Charmed: hits its allies"
+		view.set_intent_note(note)
 
 
 func _refresh_buttons() -> void:

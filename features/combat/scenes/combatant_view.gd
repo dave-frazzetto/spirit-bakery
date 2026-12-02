@@ -1,6 +1,6 @@
 class_name CombatantView
 extends Control
-## The witch or one enemy on the battlefield: placeholder body, health bar, block, Sugar, status counters
+## The witch or one enemy on the battlefield: placeholder body, health bar, block, traits, status counters
 ## and (enemies) the intent. It only displays what it is told; the combat scene feeds it values from the
 ## event playback. Lunge, hit flash, death fade and number popups are its own short tweens.
 
@@ -15,8 +15,6 @@ const INTENT_LABELS: Array[String] = ["ATK", "DEF", "BUFF", "HEAL", "DEBUFF", "?
 
 ## Show the intent box above the body (enemies).
 @export var shows_intent: bool = true
-## Show the Sugar counter (the witch).
-@export var shows_sugar: bool = false
 ## Show the health bar and block counter.
 @export var shows_health: bool = true
 ## Colour of the health bar fill.
@@ -38,7 +36,7 @@ const INTENT_LABELS: Array[String] = ["ATK", "DEF", "BUFF", "HEAL", "DEBUFF", "?
 @onready var _health_bar: ProgressBar = %HealthBar
 @onready var _health_label: Label = %HealthLabel
 @onready var _block_label: Label = %BlockLabel
-@onready var _sugar_label: Label = %SugarLabel
+@onready var _traits_label: Label = %TraitsLabel
 @onready var _status_label: Label = %StatusLabel
 @onready var _popup_layer: Control = %PopupLayer
 @onready var _outcome_badge: OutcomeBadge = %OutcomeBadge
@@ -47,12 +45,14 @@ var _hit_tween: Tween
 var _move_tween: Tween
 var _badge_only: bool = false
 var _dead: bool = false
+var _intent_action: EnemyActionData
+var _intent_note: String = ""
 
 
 func _ready() -> void:
 	_intent_box.visible = shows_intent
 	_health_bar.visible = shows_health
-	_sugar_label.visible = shows_sugar
+	_traits_label.visible = false
 	_block_label.visible = false
 	_status_label.text = ""
 	var fill := StyleBoxFlat.new()
@@ -85,8 +85,10 @@ func show_block(block: int) -> void:
 	_block_label.text = "Block %d" % block
 
 
-func show_sugar(sugar: int) -> void:
-	_sugar_label.text = "Sugar %d" % sugar
+## One line about the enemy's passive traits (empty hides it).
+func show_traits(text: String) -> void:
+	_traits_label.text = text
+	_traits_label.visible = not text.is_empty()
 
 
 ## [param statuses]: dictionaries with name, duration, color, description (see [CombatViewState.Shown]).
@@ -94,6 +96,10 @@ func show_statuses(statuses: Array[Dictionary]) -> void:
 	var lines: PackedStringArray = []
 	var tips: PackedStringArray = []
 	for status: Dictionary in statuses:
+		if status.get("permanent", false):
+			lines.append(status["name"])
+			tips.append("%s: %s" % [status["name"], status["description"]])
+			continue
 		lines.append("%s %d" % [status["name"], status["duration"]])
 		tips.append("%s (%d turn%s left): %s" % [status["name"], status["duration"], "" if status["duration"] == 1 else "s", status["description"]])
 	_status_label.text = "\n".join(lines)
@@ -102,6 +108,7 @@ func show_statuses(statuses: Array[Dictionary]) -> void:
 
 ## Shows what the enemy will do on its next turn (null hides it).
 func show_intent(action: EnemyActionData) -> void:
+	_intent_action = action
 	_intent_box.visible = shows_intent and action != null
 	if action == null:
 		return
@@ -111,6 +118,18 @@ func show_intent(action: EnemyActionData) -> void:
 	_intent_art.label_text = INTENT_LABELS[kind] if action.intent_icon == null else ""
 	_intent_label.text = "%s\n%s" % [action.display_name, action.get_rules_text()]
 	_intent_box.tooltip_text = "Next turn: %s" % action.get_rules_text()
+	if not _intent_note.is_empty():
+		_intent_label.text = "%s\n%s" % [_intent_note, _intent_label.text]
+		_intent_box.tooltip_text = "%s\n%s" % [_intent_note, _intent_box.tooltip_text]
+	_intent_box.modulate = Color(1, 1, 1, 0.55) if _intent_note.begins_with("Asleep") else Color.WHITE
+
+
+## A note shown over the intent while the enemy is asleep or charmed ("Asleep: skips its turn"); empty clears it.
+func set_intent_note(note: String) -> void:
+	if note == _intent_note:
+		return
+	_intent_note = note
+	show_intent(_intent_action)
 
 
 ## Body lunges [param direction] (+1 right, -1 left) and returns. [param duration] <= 0 does nothing.

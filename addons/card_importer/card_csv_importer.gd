@@ -21,7 +21,8 @@ extends RefCounted
 ##
 ## CSV columns (header row, any order, case-insensitive): [code]name[/code], [code]kind[/code], [code]cost[/code],
 ## [code]effects[/code] (required for a new card), [code]id[/code] (file name, default: snake_case of the name),
-## [code]rarity[/code], [code]target[/code], [code]description[/code], [code]rules_text[/code], [code]color[/code].
+## [code]rarity[/code], [code]target[/code], [code]description[/code], [code]rules_text[/code], [code]color[/code],
+## [code]school[/code] (none, lullaby, sleepwalk, lucid), [code]wildcard[/code] (yes / no).
 ## For an existing card an empty cell keeps the current value. Delimiter: comma, semicolon or tab (from the header).
 ##
 ## Effects cell: [code]damage(7, target=opponent_all); gain_sugar(1)[/code]. Positional values fill the effect's
@@ -34,12 +35,12 @@ const STATUS_UPDATE := "update"
 const STATUS_ERROR := "error"
 
 const KNOWN_COLUMNS: PackedStringArray = [
-	"id", "name", "kind", "rarity", "cost", "target", "effects", "description", "rules_text", "color",
+	"id", "name", "kind", "rarity", "cost", "target", "effects", "description", "rules_text", "color", "school", "wildcard",
 ]
 const REQUIRED_FOR_NEW: PackedStringArray = ["name", "kind", "cost", "effects"]
 ## Card fields compared (and shown in diffs), in display order.
 const CARD_FIELDS: PackedStringArray = [
-	"display_name", "kind", "rarity", "cost", "target_rule", "description", "rules_text", "placeholder_color", "effects",
+	"display_name", "kind", "school", "wildcard", "rarity", "cost", "target_rule", "description", "rules_text", "placeholder_color", "effects",
 ]
 const EXCLUDED_EFFECT_ROOTS: PackedStringArray = ["res://tests/", "res://addons/"]
 
@@ -81,6 +82,7 @@ func catalog() -> Dictionary:
 		"effects": effects,
 		"kinds": _enum_names(CardData.Kind.keys()),
 		"rarities": _enum_names(CardData.Rarity.keys()),
+		"schools": _enum_names(CardData.School.keys()),
 		"targets": _enum_names(Targeting.Rule.keys()),
 		"statuses": statuses,
 		"columns": KNOWN_COLUMNS,
@@ -208,6 +210,20 @@ func _fill_card(row: Dictionary, card: CardData, cells: Dictionary[String, Strin
 			_add_error(row, "bad_value", "Kind '%s' is not one of %s." % [cells["kind"], ", ".join(_enum_names(CardData.Kind.keys()))])
 		else:
 			card.kind = kind as CardData.Kind
+	if not cells.get("school", "").is_empty():
+		var school: int = _enum_value(CardData.School.keys(), cells["school"])
+		if school < 0:
+			_add_error(row, "bad_value", "School '%s' is not one of %s." % [cells["school"], ", ".join(_enum_names(CardData.School.keys()))])
+		else:
+			card.school = school as CardData.School
+	if not cells.get("wildcard", "").is_empty():
+		var w: String = cells["wildcard"].strip_edges().to_lower()
+		if w in ["true", "yes", "1", "y", "wildcard"]:
+			card.wildcard = true
+		elif w in ["false", "no", "0", "n"]:
+			card.wildcard = false
+		else:
+			_add_error(row, "bad_value", "Wildcard '%s' must be yes or no." % cells["wildcard"])
 	if not cells.get("rarity", "").is_empty():
 		# "medium" is the old name of uncommon and stays accepted.
 		var rarity_text: String = "uncommon" if cells["rarity"].strip_edges().to_lower() == "medium" else cells["rarity"]
@@ -624,6 +640,8 @@ func _field_text(card: CardData, field: String) -> String:
 			return String(CardData.Kind.keys()[card.kind]).to_lower()
 		"rarity":
 			return String(CardData.Rarity.keys()[card.rarity]).to_lower()
+		"school":
+			return String(CardData.School.keys()[card.school]).to_lower()
 		"target_rule":
 			return String(Targeting.Rule.keys()[card.target_rule]).to_lower()
 		"placeholder_color":

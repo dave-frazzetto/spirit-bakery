@@ -367,7 +367,7 @@ func _offer_reward(enemy: WorldEnemy) -> void:
 	var depth: int = node.level if node != null else 1
 	var offer: Array[CardData] = []
 	if run.map.reward_pool != null:
-		offer = RewardGenerator.new(run.map.reward_pool).generate_offer(tier, depth, run.rng)
+		offer = RewardGenerator.new(run.map.reward_pool, run.deck).generate_offer(tier, depth, run.rng)
 	if offer.is_empty():
 		_after_reward()
 		return

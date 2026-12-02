@@ -115,7 +115,7 @@ static func hand_signature(engine: CombatEngine) -> String:
 
 
 func _key(s: CombatEngine) -> String:
-	var parts: PackedStringArray = [hand_signature(s), str(s.mana), str(s.witch.health), str(s.witch.block), str(s.witch.sugar), str(s.draw_pile.size())]
+	var parts: PackedStringArray = [hand_signature(s), str(s.mana), str(s.witch.health), str(s.witch.block), str(s.draw_pile.size())]
 	for e: Combatant in s.enemies:
 		parts.append("%d/%d" % [e.health, e.block])
 	for entry: SequenceEntry in s.sequence.entries:

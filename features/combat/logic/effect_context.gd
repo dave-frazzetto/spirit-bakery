@@ -2,7 +2,7 @@ class_name EffectContext
 extends RefCounted
 ## What an effect sees while it resolves (the `ctx` argument of [method CardEffect.apply]). Resolves
 ## target RULES to combatants at resolution time and applies the primitive operations (damage, block,
-## heal, draw, Sugar, status), recording an event for each. Effects never touch the engine directly.
+## heal, draw, mana, status, sleep), recording an event for each. Effects never touch the engine directly.
 
 var engine: CombatEngine
 ## The combatant the effect belongs to (the witch for cards, the acting enemy for enemy actions).
@@ -11,6 +11,8 @@ var source: Combatant
 var default_rule: Targeting.Rule = Targeting.Rule.OPPONENT_FRONT
 var entry: SequenceEntry
 var replay: bool = false
+## How deep in a chain of Echoes this resolution is (0 = a normal resolution), see [method CombatEngine.resolve_again].
+var echo_depth: int = 0
 
 
 func _init(owner_engine: CombatEngine, from: Combatant, rule: Targeting.Rule, seq_entry: SequenceEntry = null, is_replay: bool = false) -> void:
@@ -57,6 +59,13 @@ func resolve_targets(rule: Targeting.Rule) -> Array[Combatant]:
 				out.append(best)
 		Targeting.Rule.ALLY_ALL:
 			out.append_array(allies)
+		Targeting.Rule.ALLY_FRONT:
+			for ally: Combatant in allies:
+				if ally != source:
+					out.append(ally)
+					break
+			if out.is_empty() and source.is_alive():
+				out.append(source)
 	return out
 
 
@@ -71,10 +80,16 @@ func _event(type: CombatEvent.Type, target: Combatant = null, amount: int = 0) -
 	return event
 
 
-## Damage passes the source's outgoing hooks, the target's incoming hooks, then block.
-func deal_damage(target: Combatant, base_amount: int) -> void:
+## Damage passes the source's outgoing hooks, the target's incoming hooks, then block. A hit on a sleeping
+## combatant wakes it first and adds the Awakening bonus ([member CombatSettings.wake_bonus] plus
+## [param awakening_bonus]) to the damage; the hit wakes it even when block absorbs everything.
+func deal_damage(target: Combatant, base_amount: int, awakening_bonus: int = 0) -> void:
 	if not target.is_alive() or engine.outcome != CombatEngine.Outcome.ONGOING:
 		return
+	if target.is_asleep():
+		var bonus: int = engine.settings.wake_bonus + awakening_bonus
+		wake(target, bonus)
+		base_amount += bonus
 	var amount: int = target.modify_incoming(source.modify_outgoing(base_amount))
 	var lost_blocked: Vector2i = target.take_damage(amount)
 	var event: CombatEvent = _event(CombatEvent.Type.DAMAGE, target, lost_blocked.x)
@@ -82,6 +97,22 @@ func deal_damage(target: Combatant, base_amount: int) -> void:
 	engine.record(event)
 	if not target.is_alive():
 		engine.handle_death(target)
+	elif target.should_enter_phase_two():
+		engine.enter_phase_two(target)
+
+
+## Wakes a sleeping combatant (records WOKEN with [param bonus] as the Awakening damage, then the Sleep wearing
+## off) and gives it its [member EnemyData.wake_status]. Does nothing when it is awake.
+func wake(target: Combatant, bonus: int = 0) -> void:
+	var sleep: StatusEffect = target.remove_status_of(SleepStatus)
+	if sleep == null:
+		return
+	engine.record(_event(CombatEvent.Type.WOKEN, target, bonus))
+	var expired: CombatEvent = _event(CombatEvent.Type.STATUS_EXPIRED, target, 0)
+	expired.status = sleep
+	engine.record(expired)
+	if target.enemy_data != null and target.enemy_data.wake_status != null:
+		apply_status(target, target.enemy_data.wake_status)
 
 
 func gain_block(target: Combatant, amount: int) -> void:
@@ -97,27 +128,25 @@ func heal(target: Combatant, amount: int) -> void:
 	engine.record(_event(CombatEvent.Type.HEAL, target, target.heal(amount)))
 
 
-func gain_sugar(target: Combatant, amount: int) -> void:
-	if amount <= 0:
+## Adds mana to the pool (the witch only, during her turn).
+func gain_mana(amount: int) -> void:
+	if not source.is_witch or amount <= 0:
 		return
-	target.sugar += amount
-	engine.record(_event(CombatEvent.Type.SUGAR_GAINED, target, amount))
+	engine.gain_mana(amount)
 
 
-## Removes up to [param amount] Sugar from the source. Returns how much was spent.
-func spend_sugar(amount: int) -> int:
-	var spent: int = mini(amount, source.sugar)
-	if spent <= 0:
-		return 0
-	source.sugar -= spent
-	engine.record(_event(CombatEvent.Type.SUGAR_SPENT, source, spent))
-	return spent
-
-
-func apply_status(target: Combatant, template: StatusEffect) -> void:
+## Applies a runtime copy of [param template] ([param duration] > 0 overrides its duration). An immune target
+## records EFFECT_FAILED instead.
+func apply_status(target: Combatant, template: StatusEffect, duration: int = 0) -> void:
 	if not target.is_alive() or template == null:
 		return
-	var applied: StatusEffect = target.add_status(template)
+	var applied: StatusEffect = target.add_status(template, duration)
+	if applied == null:
+		var failed: CombatEvent = _event(CombatEvent.Type.EFFECT_FAILED, target)
+		failed.text = "Immune to %s" % template.display_name
+		failed.status = template
+		engine.record(failed)
+		return
 	var event: CombatEvent = _event(CombatEvent.Type.STATUS_APPLIED, target, applied.duration)
 	event.status = applied
 	engine.record(event)
@@ -127,6 +156,29 @@ func apply_status(target: Combatant, template: StatusEffect) -> void:
 func draw(count: int) -> void:
 	if source.is_witch:
 		engine.draw_cards(count, true)
+
+
+## Shuffles [param count] copies of [param card] into the witch's draw pile, or puts them on the discard pile.
+func add_cards(card: CardData, count: int, into_draw_pile: bool) -> void:
+	if card == null or count <= 0:
+		return
+	engine.add_cards(card, count, into_draw_pile, source)
+
+
+## The current value of a bonus counter (see [enum CardEffect.Counter]).
+func count(counter: CardEffect.Counter) -> int:
+	match counter:
+		CardEffect.Counter.SEQUENCE_CARD:
+			var n: int = 0
+			for e: SequenceEntry in engine.sequence.entries:
+				if not e.is_enemy():
+					n += 1
+			return n
+		CardEffect.Counter.SLEEPING_ENEMY:
+			return engine.enemies.filter(func(c: Combatant) -> bool: return c.is_asleep()).size()
+		CardEffect.Counter.CHARMED_ENEMY:
+			return engine.enemies.filter(func(c: Combatant) -> bool: return c.is_charmed()).size()
+	return 0
 
 
 func fail(reason: String) -> void:
