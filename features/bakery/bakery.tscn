@@ -4,7 +4,7 @@
 [ext_resource type="Script" path="res://core/ui/art_view.gd" id="2"]
 [ext_resource type="PackedScene" path="res://features/bakery/kitchen_spot.tscn" id="3"]
 [ext_resource type="PackedScene" path="res://features/bakery/planning_panel.tscn" id="4"]
-[ext_resource type="PackedScene" path="res://features/bakery/inventory_panel.tscn" id="5"]
+[ext_resource type="PackedScene" path="res://core/ui/inventory_view.tscn" id="5"]
 [ext_resource type="PackedScene" path="res://features/bakery/compost_panel.tscn" id="6"]
 [ext_resource type="PackedScene" path="res://features/bakery/onboarding_tour.tscn" id="7"]
 
