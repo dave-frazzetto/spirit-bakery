@@ -9,8 +9,8 @@ It reads the designer's MIDI theme, arranges a seamless loop around it, renders 
 `synth.py`, and writes (paths relative to --root, the Godot project root):
 
     assets/audio/music/night_shift_song.wav (+ .import, looping)   one seamless loop of `loop_bars` bars
-    data/night_shift/chart.tres                                     ChartData: scored note beats of one loop
-    data/night_shift/song.tres                                      SongData: audio, bpm, loop and calibration data
+    data/night_shift/chart.tres                                     ChartData: scored note beats, played once
+    data/night_shift/song.tres                                      SongData: audio, bpm, loop, scored and calibration bars
     assets/audio/music/jingle_good.wav / jingle_perfect.wav (+ .import)   one jingle at two tempos
 
 See tools/music/README.md for the parameters and the approach.
@@ -475,33 +475,30 @@ def render(events: list[Event], bpm: float, length_samples: int, wrap: bool, fad
 
 # ================================================================================================== chart
 
-def build_chart(theme: Theme, loop_bars: int, bpb: int, density: float, calibration_bars: int) -> list[float]:
-    """Hits on beats 1 and 3 of every bar plus round(density * loop_bars) upbeats (x.5), spread evenly.
+# Designed chart: beat offsets inside each scored bar (4/4), one row per bar, cycled when --scored-bars is longer.
+# Picked against the theme onsets the scored bars play over (2 calibration bars, so scored bar 1 is audio bar 3):
+# mostly on melody notes so a hit keeps the theme flowing, with syncopated entries (bars 5 and 7 skip the downbeat),
+# hits on beats 2 and 4, eighth-note pairs and a closing run. Edit this table to change the chart.
+CHART_PATTERN: list[list[float]] = [
+    [0.0, 1.5, 3.0, 3.5],       # 1  downbeat, syncopated beat 2.5, closing eighth pair
+    [0.0, 2.0],                 # 2  breathe: two long melody notes
+    [0.0, 1.0, 2.0, 3.5],       # 3  walking beats into the beat-4 pickup
+    [0.0, 0.5, 2.0],            # 4  eighth pair on the downbeat
+    [0.5, 1.5, 2.0, 3.0],       # 5  off-beat entry, no downbeat
+    [0.0, 2.0],                 # 6  breathe
+    [1.0, 2.0, 3.5],            # 7  late entry on beat 2, pickup
+    [0.0, 0.5, 1.0, 2.0],       # 8  eighth run into the final note
+]
 
-    The game maps chart beat k of every scored loop to audio beat (calibration_beats + k) mod loop_beats (the
-    scored part starts right after calibration while the audio keeps looping), so upbeats are chosen where the
-    melody has a note on that audio position when possible, otherwise on the beat-4 pickup.
-    """
-    loop_beats = loop_bars * bpb
-    shift = calibration_bars * bpb
+
+def build_chart(scored_bars: int, bpb: int) -> list[float]:
+    """Chart beats (from the start of the scored part) for [scored_bars] bars of CHART_PATTERN, played once."""
     notes = []
-    for bar in range(loop_bars):
-        for beat in range(0, bpb, 2):  # beats 1 and 3 (0-based 0 and 2)
-            notes.append(float(bar * bpb + beat))
-    onsets = {round(s * 2) / 2 % loop_beats for s, _, _, _ in theme.notes}
-    count = max(0, min(loop_bars, int(round(density * loop_bars))))
-    upbeats = []
-    if count:
-        step = loop_bars / count
-        for k in range(count):
-            bar = int(math.floor(step * k + step - 1 + 1e-9))  # last bar of each group (bars 2, 4, 6, 8 ...)
-            b0 = bar * bpb
-            # x.5 positions between two chart hits (after beat 2 or beat 4), matching a melody onset
-            candidates = [b0 + off + 0.5 for off in range(1, bpb, 2)]
-            preferred = [c for c in candidates if (c + shift) % loop_beats in onsets]
-            choice = preferred[0] if preferred else b0 + bpb - 0.5
-            upbeats.append(choice)
-    return sorted(set(notes) | set(upbeats))
+    for bar in range(scored_bars):
+        for off in CHART_PATTERN[bar % len(CHART_PATTERN)]:
+            if off < bpb:
+                notes.append(float(bar * bpb + off))
+    return sorted(set(notes))
 
 
 # ================================================================================================== Godot files
@@ -582,7 +579,7 @@ note_beats = PackedFloat32Array({values})
 
 
 def write_song(root: str, rel: str, rel_wav: str, rel_chart: str, bpm: float, bpb: int, loop_bars: int,
-               loop_count: int, calibration_bars: int, rel_melody: str, rel_miss: str) -> None:
+               scored_bars: int, calibration_bars: int, rel_melody: str, rel_miss: str) -> None:
     text = f"""[gd_resource type="Resource" script_class="SongData" format=3 uid="{make_uid(res_path(rel))}"]
 
 [ext_resource type="Script" path="res://core/data_types/song_data.gd" id="1"]
@@ -600,8 +597,8 @@ bpm = {float(bpm)!r}
 beats_per_bar = {bpb}
 first_beat_offset_sec = 0.0
 loop_bars = {loop_bars}
-loop_count = {loop_count}
 calibration_bars = {calibration_bars}
+scored_bars = {scored_bars}
 chart = ExtResource("3")
 """
     write_text(os.path.join(root, rel), text)
@@ -632,9 +629,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--bpm", type=float, default=None, help="tempo override (default: MIDI tempo + --tempo-offset)")
     ap.add_argument("--tempo-offset", type=float, default=DEFAULT_TEMPO_OFFSET,
                     help="BPM added to the MIDI tempo when --bpm is not given (designer: 8 BPM slower)")
-    ap.add_argument("--loops", type=int, default=1, help="scored loops per shift (SongData.loop_count)")
-    ap.add_argument("--density", type=float, default=0.5,
-                    help="chart upbeats per bar on top of beats 1 and 3 (0 = none, 1 = one in every bar)")
+    ap.add_argument("--scored-bars", type=int, default=8,
+                    help="scored bars after calibration (SongData.scored_bars); the chart cycles CHART_PATTERN")
     ap.add_argument("--calibration-bars", type=int, default=2)
     ap.add_argument("--transpose", type=int, default=12, help="semitones added to the melody (piano register)")
     ap.add_argument("--out-wav", default=DEFAULT_SONG_WAV)
@@ -684,18 +680,16 @@ def main(argv: list[str] | None = None) -> int:
         os.makedirs(os.path.dirname(miss), exist_ok=True)
         synth.write_wav(miss, *synth.wrong_note(pitches[len(pitches) // 2] if pitches else 72))
         write_import(root, args.out_miss_wav, loop=False)
-        both = Theme()  # the melody rhythm sounds in both sections (piano in A, flute in B)
-        both.notes = theme.notes + [(st + section_bars * bpb, d, p, v) for st, d, p, v in theme.notes]
-        beats = build_chart(both, loop_bars, bpb, args.density, args.calibration_bars)
+        beats = build_chart(args.scored_bars, bpb)
         write_chart(root, args.out_chart, beats)
-        write_song(root, args.out_song, args.out_wav, args.out_chart, bpm, bpb, loop_bars, args.loops,
+        write_song(root, args.out_song, args.out_wav, args.out_chart, bpm, bpb, loop_bars, args.scored_bars,
                    args.calibration_bars, args.out_melody_wav, args.out_miss_wav)
         names = "C C# D Eb E F F# G Ab A Bb B".split()
         print(f"song: {bpm} BPM, {bpb}/4, {loop_bars} bars/loop = {loop_samples / synth.RATE:.3f} s, "
-              f"{args.loops} scored loops + {args.calibration_bars} calibration bars = "
-              f"{(args.loops * loop_beats + args.calibration_bars * bpb) * 60.0 / bpm:.2f} s")
+              f"{args.scored_bars} scored bars + {args.calibration_bars} calibration bars = "
+              f"{(args.scored_bars + args.calibration_bars) * bpb * 60.0 / bpm:.2f} s")
         print("chords: " + " | ".join(names[r] + ("m" if q == "min" else "") for r, q in chords))
-        print(f"chart: {len(beats)} notes per loop: {', '.join(fmt_float(b) for b in beats)}")
+        print(f"chart: {len(beats)} notes: {', '.join(fmt_float(b) for b in beats)}")
         print(f"wrote {wav}")
 
     if not args.skip_jingles:

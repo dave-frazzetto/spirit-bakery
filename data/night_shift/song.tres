@@ -15,6 +15,6 @@ bpm = 104.0
 beats_per_bar = 4
 first_beat_offset_sec = 0.0
 loop_bars = 16
-loop_count = 1
 calibration_bars = 2
+scored_bars = 8
 chart = ExtResource("3")

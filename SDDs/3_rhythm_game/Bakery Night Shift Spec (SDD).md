@@ -371,7 +371,7 @@ The designer provides one simple MIDI file with the main theme. The implementing
 4. **Generate the chart**: write a chart resource from the song's beat grid, placing hit notes on chosen downbeats and upbeats.
 5. **Commit outputs**: the rendered audio, the chart resource and the song config are committed so the game runs without needing the build tools.
 
-The build script is documented and re-runnable, and accepts the MIDI file and a few parameters (BPM override, loop count, chart density).
+The build script is documented and re-runnable, and accepts the MIDI file and a few parameters (BPM override, scored bars; the chart is the designed `CHART_PATTERN` table).
 
 ### 13.3 Song Resource
 
@@ -380,7 +380,7 @@ One song resource, editable in the Godot inspector, holds:
 - The audio file reference.
 - BPM and time signature.
 - Offset in seconds from the start of the audio to the first beat.
-- Length of one loop in bars, and how many loops the shift plays.
+- Length of one audio loop in bars, and how many bars the shift scores (independent of the loop).
 - Number of calibration bars at the start (default 2, see 12.3).
 - A reference to the chart resource.
 
@@ -398,7 +398,7 @@ One song resource, editable in the Godot inspector, holds:
 - Each scored note spawns two lines at the screen edges, timed to meet at the croissant on the note's time. Lead time is a tunable value.
 - The calibration offset from 12.3 is added to the timing of all scored hits.
 - The song loops as many times as the song resource says. When the last loop ends, the shift grade is computed.
-- Total song length should be short, about 30 to 60 seconds as a starting target, tunable through the loop count.
+- Total song length should be short, about 30 to 60 seconds as a starting target, tunable through the scored bars (now 8 bars, about 23 s with warm-up).
 
 ### 13.6 Limits and Honest Caveats
 
@@ -426,7 +426,7 @@ The result is a placeholder. The designer reviews how it sounds and asks for cha
 - The resulting song loops cleanly with no audible gap, according to the loop length in the data.
 - Changing the BPM in the build parameters and rebuilding produces a song and chart at the new tempo with no code changes.
 - The chart stores beat positions, and the converging lines hit the croissant on the beat in the running game.
-- Calibration bars, loop count and lead time are changeable from the song resource.
+- Calibration bars, scored bars and lead time are changeable from the song resource.
 - The song and chart can be swapped for different ones by pointing the song resource at other files.
 
 

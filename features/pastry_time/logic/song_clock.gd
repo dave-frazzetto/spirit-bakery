@@ -5,8 +5,8 @@ extends RefCounted
 ## beat) and only grows while the audio loops; it is derived from the audio
 ## playback position plus a loop counter, never from frame time.
 ##
-## Timeline in beats: [0, calibration_beats) calibration, then loop_count loops
-## of loop_beats beats, scored. The audio is one seamless loop: song beat b
+## Timeline in beats: [0, calibration_beats) calibration, then scored_bars bars
+## that play the chart once (independent of the audio loop length). The audio is one seamless loop: song beat b
 ## plays at audio position first_beat_offset_sec + fmod(b * spb, loop_length_sec).
 
 var song: SongData
@@ -38,7 +38,7 @@ static func scored_start_beat(s: SongData) -> float:
 
 ## Beat where the scored part ends (the song ends here).
 static func scored_end_beat(s: SongData) -> float:
-	return float(calibration_beats(s) + s.loop_count * loop_beats(s))
+	return float(calibration_beats(s) + s.scored_bars * s.beats_per_bar)
 
 
 static func beat_to_time(s: SongData, beat: float) -> float:
@@ -62,16 +62,14 @@ static func bar_start_beat(s: SongData, beat: float) -> float:
 	return floorf(beat / s.beats_per_bar) * s.beats_per_bar
 
 
-## Song beats of every scored note, in order: C + loop * loop_beats + note_beat.
+## Song beats of every scored note, in order: calibration beats + note_beat.
 static func scored_note_beats(s: SongData) -> PackedFloat32Array:
 	var result := PackedFloat32Array()
 	if s.chart == null:
 		return result
 	var start: float = scored_start_beat(s)
-	var per_loop: int = loop_beats(s)
-	for loop_index: int in s.loop_count:
-		for note_beat: float in s.chart.note_beats:
-			result.append(start + loop_index * per_loop + note_beat)
+	for note_beat: float in s.chart.note_beats:
+		result.append(start + note_beat)
 	return result
 #endregion
 

@@ -37,14 +37,15 @@ static func balance(fill: float = 0.1, drop: float = 0.05) -> RhythmBalance:
 	return b
 
 
-## 120 BPM (0.5 s per beat), 4/4, 2 calibration bars (8 beats), loops of 1 bar.
-static func song(note_beats: Array[float], loop_count: int = 2, loop_bars: int = 1) -> SongData:
+## 120 BPM (0.5 s per beat), 4/4, 2 calibration bars (8 beats), audio loops of 1 bar; the chart is played once
+## over [param scored_bars] bars.
+static func song(note_beats: Array[float], scored_bars: int = 2, loop_bars: int = 1) -> SongData:
 	var s := SongData.new()
 	s.bpm = 120.0
 	s.beats_per_bar = 4
 	s.first_beat_offset_sec = 0.0
 	s.loop_bars = loop_bars
-	s.loop_count = loop_count
+	s.scored_bars = scored_bars
 	s.calibration_bars = 2
 	s.chart = ChartData.new()
 	s.chart.note_beats = PackedFloat32Array(note_beats)

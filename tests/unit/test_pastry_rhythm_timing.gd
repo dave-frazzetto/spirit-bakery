@@ -7,7 +7,7 @@ const K = preload("res://tests/support/night_shift_kit.gd")
 
 func _song() -> SongData:
 	var beats: Array[float] = [0.0, 2.0]
-	return K.song(beats, 3, 2)
+	return K.song(beats, 6, 2)
 
 
 func test_lines_enter_at_the_edges_lead_beats_early_and_meet_on_the_note() -> void:

@@ -4,8 +4,9 @@ extends Resource
 ## `data/night_shift/song.tres`; editable in the Inspector.
 ##
 ## Song timeline in beats: [0, calibration_bars * beats_per_bar) is calibration
-## (one press per beat, never scored), then loop_count loops of the chart.
-## The audio is one seamless loop the game keeps looping.
+## (one press per beat, never scored), then [member scored_bars] scored bars that play
+## the chart once. The audio is one seamless loop the game keeps looping, so the scored
+## part may be shorter or longer than one audio loop.
 
 ## ONE seamless loop of [member loop_bars] bars: the backing (everything but the main theme).
 @export var audio: AudioStream
@@ -20,8 +21,8 @@ extends Resource
 @export var first_beat_offset_sec: float = 0.0
 ## Length of one audio loop in bars.
 @export var loop_bars: int = 4
-## Scored loops played after calibration.
-@export var loop_count: int = 2
+## Length of the scored part (after calibration) in bars; the chart spans it once.
+@export var scored_bars: int = 8
 ## Calibration bars at the start (one expected press per beat, never scored).
 @export var calibration_bars: int = 2
 @export var chart: ChartData

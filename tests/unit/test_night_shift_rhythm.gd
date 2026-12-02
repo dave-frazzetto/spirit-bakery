@@ -1,12 +1,12 @@
 extends GutTest
 ## Rhythm judging, calibration and song beat maths (Night Shift SDD 12.3, 12.5, 13.5).
-## Fixture song: 120 BPM (0.5 s per beat), 8 calibration beats, 1-bar loops.
+## Fixture song: 120 BPM (0.5 s per beat), 8 calibration beats, 1-bar audio loops, the chart played once.
 
 const K := preload("res://tests/support/night_shift_kit.gd")
 
 
 func test_scored_notes_follow_the_song_timeline() -> void:
-	var song: SongData = K.song([0.0, 2.0, 2.5] as Array[float], 2)
+	var song: SongData = K.song([0.0, 2.0, 2.5, 4.0, 6.0, 6.5] as Array[float], 2)
 	var judge := RhythmJudge.new(song, K.balance(), 0.0)
 	assert_eq(judge.note_beats(), PackedFloat32Array([8.0, 10.0, 10.5, 12.0, 14.0, 14.5]))
 	assert_eq(judge.note_times(), PackedFloat32Array([4.0, 5.0, 5.25, 6.0, 7.0, 7.25]))
@@ -45,7 +45,10 @@ func _play(song: SongData, balance: RhythmBalance, press_times: Array[float]) ->
 
 
 func test_mashing_is_not_perfect() -> void:
-	var song: SongData = K.song([0.0, 1.0, 2.0, 3.0] as Array[float], 8)  # a note every beat, 32 notes
+	var every_beat: Array[float] = []
+	for b: int in 32:
+		every_beat.append(float(b))
+	var song: SongData = K.song(every_beat, 8)  # a note every beat, 32 notes
 	var balance: RhythmBalance = K.balance(0.04, 0.02)
 	var on_beat: Array[float] = []
 	for t: float in RhythmJudge.new(song, balance, 0.0).note_times():
