@@ -9,7 +9,7 @@ Decisions are ADRs in `docs/adr/` (run `arkouda list -l`); the prototype scope i
 ```text
 addons/            Dialogic 2 (alpha-20), GUT 9.7.1 (vendored, do not edit); card_importer (ours: CSV -> data/cards)
 core/autoload/     event_bus.gd, game_state.gd, scene_router.gd
-core/ui/           ArtView (placeholder-or-texture visual), CardView, DeckPicker, NightClock;
+core/ui/           ArtView (placeholder-or-texture visual), CardView, DeckPicker, InventoryView (pantry + dungeon `I`), NightClock;
                    juice/ (GlowFx, FireFx, FireworksFx, ConfettiFx: shared by combat and Pastry Time)
 core/data_types/   CardData (+ CardKindPalette), CardEffect, Targeting, EnemyData, EnemyActionData, EncounterData,
                    IngredientData, IngredientAmount, RecipeData, RecipeBook, NewGameConfig, CombatRequest, CombatResult,
