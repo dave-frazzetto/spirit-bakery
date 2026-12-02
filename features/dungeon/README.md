@@ -23,7 +23,7 @@ Signals: `encounter_triggered(enemy)`, `door_entered(slot)`, `pentagram_entered`
 
 When a fight starts, `frame_fight` moves Obi, the witch and the enemy group into one row (allies left, enemies right in
 encounter order) on the nearest open floor that fits it (ground patches minus walls, props, doors, other enemies and
-triggers), spreads it until no two combat badges overlap on screen, and frames it with the camera. Pure geometry:
+triggers, reachable by the witch without crossing a solid; if none fits nobody moves), spreads it until no two combat badges overlap on screen, and frames it with the camera. Pure geometry:
 `logic/fight_formation.gd` (`FightFormation`); tunables: `data/dungeon/fight_layout.tres` (`FightLayoutSettings`: spacing,
 gap, free-floor margins, search radius, badge width); framing: `FollowCamera.frame_rect` / `frame_min_distance`. After the
 fight the witch stays at her slot and Obi follows again; a lost fight sends the group's actors home. ADR

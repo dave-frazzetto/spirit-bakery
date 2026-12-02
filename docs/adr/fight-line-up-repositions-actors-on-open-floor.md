@@ -34,7 +34,9 @@ characters in order, their boxes never overlapping, repositioned as needed when 
 - The row is centred on the open floor nearest the midpoint between the witch and the group: the floor is the union of the
   layout's `GroundPatch` rectangles; obstacles are every solid body (walls, props, closed doors, other enemies) and every
   trigger watching the witch (doors, pentagram, enemy triggers, reach areas) except the fought group's own, read as x/z
-  rectangles from their collision shapes. A comfortable margin is tried first, then a minimal one, else the touch point.
+  rectangles from their collision shapes. The witch's straight glide to her slot must cross no solid, so the row never lands
+  across a wall. A comfortable margin is tried first, then a minimal one; when the widened row fits nowhere the last row that
+  fitted is used, and when no row fits at all nobody moves (the camera only frames, the old behaviour).
 - The row is spread until neighbouring badges of the same band (allies' badges hang under their feet, enemies' stand on
   their heads) are at least `badge_width_px + badge_gap_px` apart once the camera frames it, using the camera's own
   framing maths at the would-be camera position. Works for any group size, no maximum is hardcoded.
@@ -50,5 +52,5 @@ characters in order, their boxes never overlapping, repositioned as needed when 
 Fights read the same wherever they start and badges never overlap, at the cost of the witch ending the fight a few metres
 from where she touched the group (always on open floor, outside triggers). The badge width is duplicated as a dungeon
 tunable (the combat scene's `CombatantView.badge_width`) because the line-up is planned before the overlay exists. Rooms
-with no open floor large enough fall back to the minimal margin, then to the touch point (the old behaviour). Rotated
+with no reachable open floor large enough fall back to the minimal margin, then to not moving anyone (the old behaviour). Rotated
 ground patches or colliders are approximated by their axis-aligned bounds.

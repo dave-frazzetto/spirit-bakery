@@ -53,9 +53,13 @@ static func is_clear(area: Rect2, walkable: Array[Rect2], obstacles: Array[Rect2
 
 
 ## The centre closest to [param preferred] (searched on a grid of [param step] within [param radius]) where
-## [param local_footprint] (relative to the centre) is clear. [constant Vector2.INF] when there is none.
+## [param local_footprint] (relative to the centre) is clear and, when [param walker_from] is given, the
+## straight glide from [param walker_from] to [code]centre + walker_offset[/code] crosses none of
+## [param solids] (so the walker never passes through a wall into a section it cannot reach).
+## [constant Vector2.INF] when there is none.
 static func choose_anchor(preferred: Vector2, local_footprint: Rect2, walkable: Array[Rect2], obstacles: Array[Rect2],
-		radius: float, step: float) -> Vector2:
+		radius: float, step: float, walker_from: Vector2 = Vector2.INF, walker_offset: Vector2 = Vector2.ZERO,
+		solids: Array[Rect2] = []) -> Vector2:
 	var s: float = maxf(step, 0.05)
 	var n: int = ceili(radius / s)
 	var candidates: Array[Vector2] = []
@@ -70,9 +74,20 @@ static func choose_anchor(preferred: Vector2, local_footprint: Rect2, walkable: 
 		return la < lb if not is_equal_approx(la, lb) else (a.x < b.x if a.x != b.x else a.y < b.y))
 	for offset: Vector2 in candidates:
 		var centre: Vector2 = preferred + offset
-		if is_clear(Rect2(local_footprint.position + centre, local_footprint.size), walkable, obstacles, s):
-			return centre
+		if not is_clear(Rect2(local_footprint.position + centre, local_footprint.size), walkable, obstacles, s):
+			continue
+		if walker_from != Vector2.INF and not is_path_clear(walker_from, centre + walker_offset, solids):
+			continue
+		return centre
 	return Vector2.INF
+
+
+## True when the straight segment [param from] -> [param to] touches none of [param solids].
+static func is_path_clear(from: Vector2, to: Vector2, solids: Array[Rect2]) -> bool:
+	for rect: Rect2 in solids:
+		if _segment_hits_rect(from, to, rect):
+			return false
+	return true
 
 
 ## How much the row must be widened so that neighbouring screen x positions in [param screen_xs] (one band
@@ -88,6 +103,17 @@ static func spread_factor(screen_xs: Array[float], min_gap: float) -> float:
 	if smallest >= min_gap:
 		return 1.0
 	return min_gap / maxf(smallest, 1.0)
+
+
+static func _segment_hits_rect(a: Vector2, b: Vector2, rect: Rect2) -> bool:
+	if rect.has_point(a) or rect.has_point(b):
+		return true
+	var corners: Array[Vector2] = [rect.position, Vector2(rect.end.x, rect.position.y), rect.end,
+		Vector2(rect.position.x, rect.end.y)]
+	for i: int in 4:
+		if Geometry2D.segment_intersects_segment(a, b, corners[i], corners[(i + 1) % 4]) != null:
+			return true
+	return false
 
 
 static func _on_floor(p: Vector2, walkable: Array[Rect2]) -> bool:

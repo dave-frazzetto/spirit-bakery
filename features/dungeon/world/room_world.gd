@@ -152,9 +152,11 @@ func frame_fight(enemy: WorldEnemy, seconds: float) -> void:
 	var targets: Array[Vector3] = []
 	if enemy != null:
 		targets = plan_fight_line(enemy)
+	if not targets.is_empty():
 		_obi.following = false
 		_move_into_line(actors, targets, seconds)
 	else:
+		# No open floor fits the row (or no group): nobody moves, the camera frames them where they stand.
 		for actor: PlaceholderBillboard in actors:
 			targets.append(actor.global_position)
 	await _camera.frame_points(_frame_points(actors, targets), seconds)
@@ -163,8 +165,9 @@ func frame_fight(enemy: WorldEnemy, seconds: float) -> void:
 ## Where the witch, Obi and [param enemy]'s actors (in this order, enemies front to back) stand for the
 ## fight: one row on the ground, allies on the left, the group on the right, centred on the open floor
 ## nearest to the middle between the witch and the group that fits the row plus a margin (walls, props,
-## doors and other enemies stay clear), spread until no two combat badges of the same band (allies'
-## badges hang under their feet, enemies' stand on their heads) overlap on screen once framed.
+## doors and other enemies stay clear) and that the witch can glide to without crossing a solid, spread until no two combat badges of the same band (allies'
+## badges hang under their feet, enemies' stand on their heads) overlap on screen once framed. When the
+## spread row fits nowhere the last row that did fit is used; empty when no row fits at all (nobody moves).
 func plan_fight_line(enemy: WorldEnemy) -> Array[Vector3]:
 	var s: FightLayoutSettings = fight_layout if fight_layout != null else FightLayoutSettings.new()
 	var actors: Array[PlaceholderBillboard] = _line_actors(enemy)
@@ -173,16 +176,20 @@ func plan_fight_line(enemy: WorldEnemy) -> Array[Vector3]:
 	var group_xz := Vector2(enemy.global_position.x, enemy.global_position.z)
 	var preferred: Vector2 = (witch_xz + group_xz) * 0.5
 	var walkable: Array[Rect2] = _floor_rects()
-	var obstacles: Array[Rect2] = _obstacle_rects(enemy)
+	var solids: Array[Rect2] = []
+	var obstacles: Array[Rect2] = _obstacle_rects(enemy, solids)
 	var ally: float = s.ally_spacing
 	var foe: float = s.enemy_spacing * enemy.get_size_scale()
-	var targets: Array[Vector3] = []
+	var fitted: Array[Vector3] = []
 	for attempt: int in s.spread_iterations + 1:
 		var offsets: Array[float] = FightFormation.slot_offsets(enemy_count, ally, foe, s.group_gap)
-		var centre: Vector2 = _clear_centre(preferred, offsets, s, walkable, obstacles)
-		targets.clear()
+		var centre: Vector2 = _clear_centre(preferred, offsets, s, walkable, obstacles, solids, witch_xz)
+		if centre == Vector2.INF:
+			break
+		var targets: Array[Vector3] = []
 		for x: float in offsets:
 			targets.append(Vector3(centre.x + x, 0.0, centre.y))
+		fitted = targets
 		if attempt == s.spread_iterations:
 			break
 		var factor: float = _badge_spread(actors, targets, s)
@@ -190,7 +197,7 @@ func plan_fight_line(enemy: WorldEnemy) -> Array[Vector3]:
 			break
 		ally *= factor * 1.05
 		foe *= factor * 1.05
-	return targets
+	return fitted
 
 
 ## Eases the camera back to following the witch. Awaitable.
@@ -388,15 +395,18 @@ func _frame_points(actors: Array[PlaceholderBillboard], targets: Array[Vector3])
 	return points
 
 
-## The row's centre: the comfortable margin first, then the smallest, else where the fight began.
+## The row's centre: the comfortable margin first, then the smallest; the witch (at [param witch_xz]) must
+## reach her slot in a straight glide past no solid. [constant Vector2.INF] when the row fits nowhere.
 func _clear_centre(preferred: Vector2, offsets: Array[float], s: FightLayoutSettings, walkable: Array[Rect2],
-		obstacles: Array[Rect2]) -> Vector2:
+		obstacles: Array[Rect2], solids: Array[Rect2], witch_xz: Vector2) -> Vector2:
+	var witch_offset := Vector2(offsets[FightFormation.WITCH_INDEX], 0.0)
 	for margin: float in [s.comfort_margin, s.min_margin]:
 		var area: Rect2 = FightFormation.footprint(offsets, s.half_depth, margin)
-		var centre: Vector2 = FightFormation.choose_anchor(preferred, area, walkable, obstacles, s.search_radius, s.search_step)
+		var centre: Vector2 = FightFormation.choose_anchor(preferred, area, walkable, obstacles, s.search_radius,
+				s.search_step, witch_xz, witch_offset, solids)
 		if centre != Vector2.INF:
 			return centre
-	return preferred
+	return Vector2.INF
 
 
 ## How much the row must widen so the badges of each band stay apart once the camera frames it.
@@ -449,28 +459,33 @@ func _floor_rects() -> Array[Rect2]:
 
 ## Everything the row must keep clear of (x, z): solid bodies (walls, props, closed doors, other enemies)
 ## and the triggers that watch the witch (doors, pentagram, enemy and reach areas), except [param skip]'s.
-func _obstacle_rects(skip: Node) -> Array[Rect2]:
+## The solid ones alone are also added to [param solids].
+func _obstacle_rects(skip: Node, solids: Array[Rect2]) -> Array[Rect2]:
 	var rects: Array[Rect2] = []
 	if _layout != null:
-		_collect_obstacles(_layout, skip, rects)
+		_collect_obstacles(_layout, skip, rects, solids)
 	return rects
 
 
-func _collect_obstacles(node: Node, skip: Node, rects: Array[Rect2]) -> void:
+func _collect_obstacles(node: Node, skip: Node, rects: Array[Rect2], solids: Array[Rect2]) -> void:
 	if node == skip:
 		return
 	var body := node as CollisionObject3D
 	if body != null:
 		var area := body as Area3D
-		var blocks: bool = (area == null and (body.collision_layer & WorldLayers.SOLID) != 0) \
+		var solid: bool = area == null and (body.collision_layer & WorldLayers.SOLID) != 0
+		var blocks: bool = solid \
 				or (area != null and area.monitoring and (area.collision_mask & WorldLayers.WITCH) != 0)
 		if blocks:
 			for child: Node in body.get_children(true):
 				var col := child as CollisionShape3D
 				if col != null and col.shape != null and not col.disabled:
-					rects.append(_xz_rect(col.global_transform * col.shape.get_debug_mesh().get_aabb()))
+					var rect: Rect2 = _xz_rect(col.global_transform * col.shape.get_debug_mesh().get_aabb())
+					rects.append(rect)
+					if solid:
+						solids.append(rect)
 	for child: Node in node.get_children(true):
-		_collect_obstacles(child, skip, rects)
+		_collect_obstacles(child, skip, rects, solids)
 
 
 static func _xz_rect(box: AABB) -> Rect2:

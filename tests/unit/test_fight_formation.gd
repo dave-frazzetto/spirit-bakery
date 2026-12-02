@@ -51,3 +51,20 @@ func test_spread_factor_keeps_badges_apart() -> void:
 	assert_eq(FightFormation.spread_factor([500.0], 216.0), 1.0, "one badge")
 	var f: float = FightFormation.spread_factor([300.0, 100.0, 200.0], 216.0)
 	assert_almost_eq(f, 2.16, 0.001, "smallest gap 100 px must grow to 216")
+
+
+func test_the_anchor_is_never_across_a_wall_from_the_witch() -> void:
+	# Two rooms side by side (z < 0 and z > 0) split by a thin wall along z = 0; the witch is in the north one.
+	var floor_rects: Array[Rect2] = [Rect2(-10, -6, 20, 12)]
+	var wall: Array[Rect2] = [Rect2(-10, -0.25, 20, 0.5)]
+	var area: Rect2 = FightFormation.footprint(FightFormation.slot_offsets(1, 1.5, 2.0, 3.0), 0.6, 0.3)
+	var witch := Vector2(0, -1.0)
+	var preferred := Vector2(0, 1.5)    # the group's midpoint is on the far side
+	var anywhere: Vector2 = FightFormation.choose_anchor(preferred, area, floor_rects, wall, 10.0, 0.5)
+	assert_gt(anywhere.y, 0.0, "without the glide check the far side wins")
+	var reachable: Vector2 = FightFormation.choose_anchor(preferred, area, floor_rects, wall, 10.0, 0.5,
+			witch, Vector2.ZERO, wall)
+	assert_ne(reachable, Vector2.INF)
+	assert_lt(reachable.y, 0.0, "stays on the witch's side")
+	assert_true(FightFormation.is_path_clear(witch, reachable, wall))
+	assert_false(FightFormation.is_path_clear(witch, anywhere, wall), "the far spot is behind the wall")
