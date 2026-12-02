@@ -32,6 +32,8 @@ var mana: int = 0
 var turn: int = 0
 var sequence: Array[SequenceEntry] = []
 var intents: Dictionary[Combatant, EnemyActionData] = {}
+## The enemy the witch's plays aim at (mirrors [member CombatEngine.aim] through AIM_CHANGED).
+var aim: Combatant = null
 var finished: bool = false
 var won: bool = false
 
@@ -49,6 +51,7 @@ static func from_engine(engine: CombatEngine) -> CombatViewState:
 	state.discard_count = engine.discard_pile.size()
 	state.mana = engine.mana
 	state.turn = engine.turn
+	state.aim = engine.aim
 	return state
 
 
@@ -137,13 +140,15 @@ func apply(event: CombatEvent) -> void:
 		CombatEvent.Type.INTENT_CHANGED:
 			if event.target != null and enemies.has(event.target):
 				intents[event.target] = event.action
+		CombatEvent.Type.AIM_CHANGED:
+			aim = event.target
 		CombatEvent.Type.FIGHT_ENDED:
 			finished = true
 			won = event.text == "won"
 
 
 ## Describes the first difference to [param engine] (health, block, statuses, piles, hand, mana,
-## sequence, living enemies), or an empty string when the shown state matches. For tests.
+## sequence, living enemies, aim), or an empty string when the shown state matches. For tests.
 func diff_against(engine: CombatEngine) -> String:
 	if hand != engine.hand:
 		return "hand differs"
@@ -157,6 +162,8 @@ func diff_against(engine: CombatEngine) -> String:
 		return "turn %d vs %d" % [turn, engine.turn]
 	if enemies != engine.enemies:
 		return "living enemies differ"
+	if aim != engine.aim:
+		return "aim differs"
 	if sequence != engine.sequence.entries:
 		return "sequence differs (%d vs %d entries)" % [sequence.size(), engine.sequence.entries.size()]
 	for who: Combatant in engine.all_combatants():

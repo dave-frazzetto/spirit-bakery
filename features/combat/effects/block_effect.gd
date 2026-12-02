@@ -23,3 +23,7 @@ func apply(ctx: Object) -> void:
 
 func describe() -> String:
 	return "Gain %d block%s%s" % [amount, CardEffect.counter_phrase(bonus_per, bonus_amount), EffectText.target_phrase(target)]
+
+
+func uses_target() -> bool:
+	return true

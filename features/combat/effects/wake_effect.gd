@@ -15,3 +15,7 @@ func apply(ctx: Object) -> void:
 
 func describe() -> String:
 	return "Wake%s" % (" all allies" if target == Targeting.Rule.ALLY_ALL else EffectText.target_phrase(target))
+
+
+func uses_target() -> bool:
+	return true

@@ -24,7 +24,8 @@ func _init(owner_engine: CombatEngine, from: Combatant, rule: Targeting.Rule, se
 
 
 ## Resolves a rule to living combatants, relative to the source (see Targeting). With one enemy left
-## OPPONENT_SECOND falls back to the front enemy; OPPONENT_BACK hits whoever is last.
+## OPPONENT_SECOND falls back to the front enemy; OPPONENT_BACK hits whoever is last. For the witch OPPONENT_FRONT
+## is her aimed enemy ([method CombatEngine.aimed_enemy]), re-read on every effect.
 func resolve_targets(rule: Targeting.Rule) -> Array[Combatant]:
 	if rule == Targeting.Rule.INHERIT:
 		rule = default_rule
@@ -38,7 +39,11 @@ func resolve_targets(rule: Targeting.Rule) -> Array[Combatant]:
 			if source.is_alive():
 				out.append(source)
 		Targeting.Rule.OPPONENT_FRONT:
-			if not opponents.is_empty():
+			# The witch's front-targeted effects hit her aimed enemy (PRD dream-deck "chain aim").
+			var aimed: Combatant = engine.aimed_enemy() if source.is_witch else null
+			if aimed != null:
+				out.append(aimed)
+			elif not opponents.is_empty():
 				out.append(opponents[0])
 		Targeting.Rule.OPPONENT_SECOND:
 			if not opponents.is_empty():

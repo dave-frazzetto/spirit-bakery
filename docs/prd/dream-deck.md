@@ -9,7 +9,7 @@ generated:
 status: stable
 lifecycle: approved
 owner: []
-decisions: [played-cards-stay-in-the-sequence-until-it-breaks-or-clears, dream-statuses-and-keywords-in-the-combat-engine, sugar-retired, reward-offers-lean-toward-the-decks-dream-schools, sequence-combinations-link-each-card-to-the-previous-one, static-mana-pool-flat-sacrifice-and-play-preview-on-a-clone, turn-scoped-sequence-auto-end-turn-enemy-actions-outside]
+decisions: [cards-target-the-front-enemy-or-every-enemy-with-sweep, each-play-aims-the-whole-replay-at-one-enemy, played-cards-stay-in-the-sequence-until-it-breaks-or-clears, dream-statuses-and-keywords-in-the-combat-engine, sugar-retired, reward-offers-lean-toward-the-decks-dream-schools, sequence-combinations-link-each-card-to-the-previous-one, static-mana-pool-flat-sacrifice-and-play-preview-on-a-clone, turn-scoped-sequence-auto-end-turn-enemy-actions-outside]
 ---
 
 # Dream deck
@@ -45,10 +45,17 @@ target is medium difficulty, between Vampire Crawlers (too easy) and Monster Tra
    new card once. Position in the chain decides how often a card fires.
 4. A played card stays in the sequence until the sequence breaks or clears at the end of the turn; only then does
    it go to the discard pile. Sacrificed cards go straight to the discard pile.
-5. Targeting on cards is simple (owner decision): a card hits the front enemy, or every enemy when it has **Sweep**
-   (`CardData.sweep`). No card aims at the back or second enemy. Powerful control (Sleep, Charm) gets Sweep only
-   on very expensive cards (cost 4: a sacrifice or a Wildcard reset is needed to reach it). The engine keeps its
-   other target rules for enemy actions.
+5. Chain aim (owner decision, "everything follows"): every play may aim at a living enemy, and the WHOLE replay
+   of that play (every earlier card resolving again, plus the new card) hits the aimed enemy, statuses included
+   (a Lull at the front of the chain puts each newly aimed enemy to sleep; any hit still wakes a sleeper). Not
+   aiming keeps the current aim, which persists across plays and turns; the first aim is the front enemy, and when
+   the aimed enemy dies (also mid-replay) the aim falls back to the front enemy. Cards with **Sweep**
+   (`CardData.sweep`) still hit every enemy; self effects (block, heal, draw, mana, self-damage) just fire on the
+   witch; a self card may still be dropped on an enemy to re-aim the replay of the earlier cards. In the scene a
+   card is aimed by dropping it on an enemy (also the dungeon overlay badges); a double click or a drop on the
+   sequence keeps the aim, and a marker shows the current aim. Card data stays "front, self or Sweep"
+   (`OPPONENT_FRONT` means "the aimed enemy"). The engine keeps its other target rules for enemy actions
+   (ADR `each-play-aims-the-whole-replay-at-one-enemy`).
 
 ### Keywords
 
@@ -89,7 +96,7 @@ Starter (no school): 4 Pinch, 3 Flour Shield, 2 Rummage, 1 **Yawn** (2, utility:
 | Lullaby | uncommon | Rude Awakening (2, attack): 6 damage, Awakening +6 |
 | Lullaby | uncommon | Dreamless (1, utility): Once: Sleep for 2 |
 | Lullaby | rare | Nightcap (3, attack): Sweep, 5 damage, Awakening +4 |
-| Lullaby | rare | Deep Slumber (4, utility): Sweep, Sleep 1 |
+| Lullaby | rare | Deep Slumber (3, utility): Sleep 2 |
 | Sleepwalk | common | Beckon (2, utility): Charm |
 | Sleepwalk | common | Puppet Strings (0, attack): 2 damage, +3 per charmed enemy |
 | Sleepwalk | common | Sleepwalker's Guard (1, defense): 5 block, +3 per charmed enemy |
@@ -97,7 +104,7 @@ Starter (no school): 4 Pinch, 3 Flour Shield, 2 Rummage, 1 **Yawn** (2, utility:
 | Sleepwalk | uncommon | Lead Astray (2, utility): Once: Charm 2 |
 | Sleepwalk | uncommon | Turned Against (1, attack): deal the target's intended attack damage to it |
 | Sleepwalk | uncommon | Marionette Dance (2, attack): Sweep, 2 damage +4 per charmed enemy |
-| Sleepwalk | rare | Mass Somnambulism (4, utility): Sweep, Charm 1 |
+| Sleepwalk | rare | Mass Somnambulism (3, utility): Charm 2 |
 | Lucid | common | Drowsy (0, defense, W): 3 block |
 | Lucid | common | Lucid Strike (1, attack): 2 damage, +2 per card in the sequence |
 | Lucid | common | Daydream (1, attack, W): 3 damage; Once: gain 1 mana |
@@ -182,5 +189,6 @@ build can come together in a short run.
 - Charmed enemies only retarget, they never guard the witch; a lone charmed enemy hurts itself.
 - The starter deck swaps Warm Bun for Yawn.
 - Enemies are parasite-infested spirits, placeholders for now.
-- Cards target only the front enemy, or all enemies with Sweep (snappier combat); Sleep and Charm get Sweep only
-  on very expensive cards. The engine's other target rules stay for enemy actions.
+- Aim the chain (option A, "everything follows"): cards target the aimed enemy, or all enemies with Sweep; every
+  play may re-aim the whole replay, statuses included. Deep Slumber and Mass Somnambulism lost Sweep (cost 3, Sleep 2 /
+  Charm 2); Sweep stays on Nightcap and Marionette Dance. The engine's other target rules stay for enemy actions.

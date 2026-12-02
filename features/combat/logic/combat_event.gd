@@ -12,7 +12,7 @@ enum Type {
 	DRAW_CAPPED, ## An effect draw was cut short by the per-turn draw cap.
 	PILE_RESHUFFLED, ## Discard shuffled into the draw pile.
 	CARD_SACRIFICED, ## card, hand_index, amount = mana gained.
-	CARD_PLAYED, ## card, hand_index, amount = cost paid.
+	CARD_PLAYED, ## card, hand_index, amount = cost paid, target = the enemy the play aims at (the aim after this play; null when no enemy is left).
 	MANA_CHANGED, ## amount = new mana total.
 	MANA_LOST, ## amount = unused mana discarded at end of turn.
 	SEQUENCE_BROKEN, ## text = reason; entries_removed lists the entries that vanished.
@@ -34,6 +34,7 @@ enum Type {
 	ENEMY_DIED, ## target = the fallen enemy.
 	INTENT_CHANGED, ## target = enemy, action = what it will do next turn.
 	FIGHT_ENDED, ## text = "won" or "lost".
+	AIM_CHANGED, ## The witch's aim moved: target = the newly aimed enemy (null when none is left). After an explicit aim, or when the aimed enemy died (falls back to the front enemy).
 }
 
 var type: Type = Type.FIGHT_STARTED

@@ -4,7 +4,8 @@ extends RefCounted
 ##
 ## - GREEDY: each step enumerates sacrifice+play plans for the current hand (cards of the same kind are
 ##   interchangeable), simulates each on a copy of the fight through the end of the enemy turn and picks
-##   the best score (kills, enemy health, own health). It cannot peek at the draw order.
+##   the best score (kills, enemy health, own health). It cannot peek at the draw order. A plan may aim its first
+##   play at another enemy (the aim persists, so the whole plan hits it).
 ## - RANDOM: uniformly random legal actions (a weak, careless player).
 ## - STRONG: searches whole-turn action sequences on clones with [CombatPlanner] (plays fair: unknown
 ##   draw order, sees intents). Replans whenever a draw changed its hand.
@@ -44,7 +45,8 @@ func play_fight(engine: CombatEngine, max_turns: int = 40) -> int:
 	return engine.turn
 
 
-## The next batch the greedy policy would do right now: {"sacs": Array[CardData], "plays": Array[CardData]}.
+## The next batch the greedy policy would do right now: {"sacs": Array[CardData], "plays": Array[CardData],
+## "target": int} (target = index in engine.enemies the first play aims at, -1 = keep the aim).
 ## Both empty means it would end the turn. Lets tests carry the plan out through the combat scene.
 func next_plan(engine: CombatEngine) -> Dictionary:
 	return _best_plan(engine)
@@ -64,7 +66,7 @@ func _random_turn(engine: CombatEngine) -> void:
 		var pick: CombatAction = actions[rng.randi_range(0, actions.size() - 1)]
 		match pick.type:
 			CombatAction.Type.PLAY:
-				engine.play_card(pick.hand_index)
+				engine.play_card(pick.hand_index, pick.target)
 			CombatAction.Type.SACRIFICE:
 				engine.sacrifice_card(pick.hand_index)
 			_:
@@ -88,7 +90,7 @@ func _strong_turn(engine: CombatEngine) -> void:
 			if index < 0:
 				break
 			if int(step["type"]) == CombatAction.Type.PLAY:
-				if not engine.play_card(index):
+				if not engine.play_card(index, CombatPlanner.target_of(engine, step)):
 					break
 			else:
 				engine.sacrifice_card(index)
@@ -113,13 +115,14 @@ func _greedy_turn(engine: CombatEngine) -> void:
 		var plays: Array[CardData] = plan["plays"]
 		if sacs.is_empty() and plays.is_empty():
 			break
-		_execute(engine, sacs, plays)
+		_execute(engine, sacs, plays, int(plan.get("target", -1)))
 	if same_turn(engine, turn):
 		engine.end_turn()
 
 
 ## Carries a plan out; stops when the fight or the turn ends (an auto-ended turn must not spill into the next).
-func _execute(engine: CombatEngine, sacs: Array[CardData], plays: Array[CardData]) -> void:
+## [param target] (index in engine.enemies, -1 = keep) aims the first play; later plays keep that aim.
+func _execute(engine: CombatEngine, sacs: Array[CardData], plays: Array[CardData], target: int = -1) -> void:
 	var turn: int = engine.turn
 	for card: CardData in sacs:
 		if not same_turn(engine, turn):
@@ -130,7 +133,9 @@ func _execute(engine: CombatEngine, sacs: Array[CardData], plays: Array[CardData
 			return
 		var index: int = engine.hand.find(card)
 		if index >= 0:
-			engine.play_card(index)
+			var aim_at: Combatant = engine.enemies[target] if target >= 0 and target < engine.enemies.size() else null
+			engine.play_card(index, aim_at)
+			target = -1
 
 
 func _best_plan(engine: CombatEngine) -> Dictionary:
@@ -145,7 +150,7 @@ func _best_plan(engine: CombatEngine) -> Dictionary:
 		if not found:
 			groups.append({"card": card, "count": 1})
 	var best_score: float = -INF
-	var best: Dictionary = {"sacs": [] as Array[CardData], "plays": [] as Array[CardData]}
+	var best: Dictionary = {"sacs": [] as Array[CardData], "plays": [] as Array[CardData], "target": -1}
 	var plans: Array[Dictionary] = []
 	_enumerate(groups, 0, [], [], plans)
 	for plan: Dictionary in plans:
@@ -157,10 +162,21 @@ func _best_plan(engine: CombatEngine) -> Dictionary:
 			cost += c.cost
 		if engine.mana + gained < cost:
 			continue
-		var score: float = _evaluate(engine, sacs, plays)
-		if score > best_score:
-			best_score = score
-			best = plan
+		var targets: Array[int] = [-1]
+		# The first play carries the aim; it matters when any planned card hits the aimed enemy, or when the first
+		# play re-aims the replay of attacks already in the sequence (engine.aim_matters).
+		if not plays.is_empty() and (engine.aim_matters(plays[0]) or (engine.enemies.size() > 1 \
+				and plays.any(func(c: CardData) -> bool: return c.hits_aimed_enemy()))):
+			var current: Combatant = engine.aimed_enemy()
+			for t: int in engine.enemies.size():
+				if engine.enemies[t] != current:
+					targets.append(t)
+		for t: int in targets:
+			var score: float = _evaluate(engine, sacs, plays, t)
+			if score > best_score:
+				best_score = score
+				best = plan.duplicate()
+				best["target"] = t
 	return best
 
 
@@ -187,9 +203,9 @@ func _enumerate(groups: Array[Dictionary], index: int, sacs: Array[CardData], pl
 			_enumerate(groups, index + 1, next_sacs, next_plays, out)
 
 
-func _evaluate(engine: CombatEngine, sacs: Array[CardData], plays: Array[CardData]) -> float:
+func _evaluate(engine: CombatEngine, sacs: Array[CardData], plays: Array[CardData], target: int = -1) -> float:
 	var sim: CombatEngine = engine.clone(true)
-	_execute(sim, sacs, plays)
+	_execute(sim, sacs, plays, target)
 	if same_turn(sim, engine.turn):
 		sim.end_turn()
 	if sim.outcome == CombatEngine.Outcome.WON:

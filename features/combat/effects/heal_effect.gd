@@ -17,3 +17,7 @@ func apply(ctx: Object) -> void:
 
 func describe() -> String:
 	return "Heal %d%s" % [amount, EffectText.target_phrase(target)]
+
+
+func uses_target() -> bool:
+	return true

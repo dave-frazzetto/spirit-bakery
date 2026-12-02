@@ -33,7 +33,8 @@ static func payload(req: CombatRequest, instant: bool = true, auto_return: bool 
 
 ## Plays one player turn through the scene: extend the chain with the cheapest card that fits, sacrifice a
 ## card that cannot extend (or the dearest one) when nothing is playable, then end the turn (unless it
-## ended by itself). Returns the number of actions taken. Needs instant playback (no waiting).
+## ended by itself). Every play is aimed as [method aim_for] says (chain aim). Returns the number of actions
+## taken. Needs instant playback (no waiting).
 static func play_chain_turn(scene: CombatScene) -> int:
 	var engine: CombatEngine = scene.get_engine()
 	var turn: int = engine.turn
@@ -47,7 +48,7 @@ static func play_chain_turn(scene: CombatScene) -> int:
 			if cost <= engine.mana and engine.sequence.would_extend(engine.hand[i]) and (best < 0 or cost < engine.hand[best].cost):
 				best = i
 		if best >= 0:
-			scene.play_hand_card(best)
+			scene.play_hand_card(best, aim_for(engine, engine.hand[best]))
 			actions += 1
 			continue
 		# Nothing playable: sacrifice a card to gain mana if a card is waiting for it.
@@ -67,7 +68,7 @@ static func play_chain_turn(scene: CombatScene) -> int:
 				if dearest < 0 or engine.hand[i].cost > engine.hand[dearest].cost:
 					dearest = i
 			if cheapest >= 0 and engine.hand[cheapest].cost <= engine.mana:
-				scene.play_hand_card(cheapest)
+				scene.play_hand_card(cheapest, aim_for(engine, engine.hand[cheapest]))
 			elif engine.hand.size() >= 2 and dearest != cheapest and engine.mana < engine.hand[cheapest].cost:
 				scene.sacrifice_hand_card(dearest)
 			else:
@@ -83,6 +84,20 @@ static func play_chain_turn(scene: CombatScene) -> int:
 	if CombatBot.same_turn(engine, turn):
 		scene.end_turn()
 	return actions + 1
+
+
+## Where the driver aims a play of [param card] (index in engine.enemies, -1 keeps the aim): when aiming matters
+## (see [method CombatEngine.aim_matters]) the living enemy with the least health and block, focusing kills like
+## the bots do; ties keep the current aim.
+static func aim_for(engine: CombatEngine, card: CardData) -> int:
+	if not engine.aim_matters(card):
+		return -1
+	var current: Combatant = engine.aimed_enemy()
+	var best: Combatant = current
+	for enemy: Combatant in engine.enemies:
+		if enemy.health + enemy.block < best.health + best.block:
+			best = enemy
+	return -1 if best == current else engine.enemies.find(best)
 
 
 ## Plays turns until the fight ends or [param max_turns] pass.

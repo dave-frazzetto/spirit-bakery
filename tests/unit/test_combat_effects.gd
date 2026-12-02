@@ -174,6 +174,11 @@ func test_statuses() -> void:
 	assert_eq(e.witch.health, health - (4 + 2), "self-rallied attack")
 	e.end_turn()
 	assert_eq(e.witch.health, health - 6 - 4, "worn off after that turn")
+	# Refreshing a status it already holds counts as fresh too (a Rally every turn stays up).
+	e = K.engine([K.enemy(50, [K.action([K.status_fx(2, 1, R.SELF), K.dmg(3)])])])
+	e.end_turn()
+	e.end_turn()
+	assert_eq(e.enemies[0].statuses.size(), 1, "re-rallied on consecutive turns, still rallied")
 	# The witch's own status ticks at the player turn start; reapplying refreshes.
 	e = K.engine([K.enemy(50)], [K.card(0, [K.status_fx(1, 2, R.SELF)])])
 	e.play_card(0)

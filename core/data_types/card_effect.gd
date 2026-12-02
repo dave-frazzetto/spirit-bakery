@@ -40,6 +40,12 @@ func describe() -> String:
 	return ""
 
 
+## Whether the effect picks combatants by its target rule (damage, block, status...). False for effects that
+## ignore targets (draw, mana, echo, made cards), so aiming them changes nothing.
+func uses_target() -> bool:
+	return false
+
+
 ## Whether the effect happens on this resolution ([param replay] = the entry already resolved before).
 func happens(replay: bool) -> bool:
 	match timing:

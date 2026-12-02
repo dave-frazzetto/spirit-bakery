@@ -23,3 +23,7 @@ func apply(ctx: Object) -> void:
 
 func describe() -> String:
 	return "Deal the target's intended attack damage%s to it%s" % [" +%d" % extra if extra > 0 else "", EffectText.target_phrase(target)]
+
+
+func uses_target() -> bool:
+	return true

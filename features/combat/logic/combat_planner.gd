@@ -7,9 +7,13 @@ extends RefCounted
 ## It plays fair: the clone's draw pile is re-shuffled (with the planner's own RNG) so the search never sees
 ## the real draw order, and what it knows about the enemies is what the player sees (their intents).
 ## Nodes are de-duplicated by a state key and capped, so a turn is decided well under a second.
+## Plays may aim (PRD dream-deck "chain aim"): a play is tried keeping the aim and, only when aiming changes
+## something ([method CombatEngine.aim_matters]), aimed at each other living enemy.
 
 ## Search budget: states expanded per planning call.
 var max_nodes: int = 700
+## Also search plays aimed at other enemies (off = always keep the aim; for sim comparisons).
+var search_aims: bool = true
 ## Weights of the end-of-turn evaluation (after the enemies acted). Sim-only tuning, not game data.
 var w_witch_health: float = 1.0
 var w_enemy_health: float = 1.0
@@ -42,7 +46,9 @@ func _init() -> void:
 
 
 ## Returns the best plan for the current turn as an ordered list of
-## {type: CombatAction.Type, card: CardData, hand_after: String}; empty means "end the turn now".
+## {type: CombatAction.Type, card: CardData, target: int, hand_after: String}; empty means "end the turn now".
+## target is the index in [member CombatEngine.enemies] (at that step) a PLAY aims at, -1 = keep the aim; use
+## [method target_of] to turn it into a combatant of the real engine.
 func plan(engine: CombatEngine, rng: RandomNumberGenerator) -> Array[Dictionary]:
 	var root: CombatEngine = engine.clone()
 	root.rng.seed = rng.randi()
@@ -78,6 +84,9 @@ func _search(state: CombatEngine, path: Array[Dictionary]) -> void:
 	for i: int in state.hand.size():
 		order.append(i)
 	order.sort_custom(func(a: int, b: int) -> bool: return state.hand[a].cost < state.hand[b].cost)
+	# Aimed plays come after every plain play and sacrifice: with the node cap, the plain search keeps its budget
+	# and re-aiming uses what is left.
+	var aimable: Array[CardData] = []
 	for i: int in order:
 		var card: CardData = state.hand[i]
 		if tried.has(card):
@@ -87,15 +96,31 @@ func _search(state: CombatEngine, path: Array[Dictionary]) -> void:
 			var next: CombatEngine = state.clone()
 			next.play_card(next.hand.find(card))
 			_descend(next, path, CombatAction.Type.PLAY, card)
+			if search_aims and state.aim_matters(card):
+				aimable.append(card)
 		var sac: CombatEngine = state.clone()
 		sac.sacrifice_card(sac.hand.find(card))
 		_descend(sac, path, CombatAction.Type.SACRIFICE, card)
+	var current: Combatant = state.aimed_enemy()
+	for card: CardData in aimable:
+		for t: int in state.enemies.size():
+			if state.enemies[t] == current:
+				continue
+			var aimed: CombatEngine = state.clone()
+			aimed.play_card(aimed.hand.find(card), aimed.enemies[t])
+			_descend(aimed, path, CombatAction.Type.PLAY, card, t)
 
 
-func _descend(next: CombatEngine, path: Array[Dictionary], type: CombatAction.Type, card: CardData) -> void:
+func _descend(next: CombatEngine, path: Array[Dictionary], type: CombatAction.Type, card: CardData, target: int = -1) -> void:
 	var step: Array[Dictionary] = path.duplicate()
-	step.append({"type": type, "card": card, "hand_after": hand_signature(next)})
+	step.append({"type": type, "card": card, "target": target, "hand_after": hand_signature(next)})
 	_search(next, step)
+
+
+## The real engine's enemy a plan step aims at (null = keep the aim, or the enemy is gone).
+static func target_of(engine: CombatEngine, step: Dictionary) -> Combatant:
+	var t: int = int(step.get("target", -1))
+	return engine.enemies[t] if t >= 0 and t < engine.enemies.size() else null
 
 
 static func _plays_in(path: Array[Dictionary]) -> int:
@@ -115,7 +140,7 @@ static func hand_signature(engine: CombatEngine) -> String:
 
 
 func _key(s: CombatEngine) -> String:
-	var parts: PackedStringArray = [hand_signature(s), str(s.mana), str(s.witch.health), str(s.witch.block), str(s.draw_pile.size())]
+	var parts: PackedStringArray = [hand_signature(s), str(s.mana), str(s.witch.health), str(s.witch.block), str(s.draw_pile.size()), "aim%d" % s.enemies.find(s.aimed_enemy())]
 	parts.append(_statuses_key(s.witch))
 	for e: Combatant in s.enemies:
 		# Statuses (sleep, charm, restless), phase and intent are part of the state: a play that only

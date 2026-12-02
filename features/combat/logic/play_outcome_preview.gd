@@ -37,6 +37,8 @@ class EnemyOutcome:
 ## The card that would be played and its current hand position.
 var card: CardData
 var hand_index: int = -1
+## The REAL engine's enemy the play aims at (the aim the play would leave; null when none is alive).
+var target: Combatant
 ## True when the card would extend the sequence, false when it would break it and start a new one.
 var extends_sequence: bool = false
 ## One entry per enemy alive now, front to back (same order as [member CombatEngine.enemies]).
@@ -60,10 +62,12 @@ var fight_lost: bool = false
 
 ## Plays the hand card [param hand_index] on [param sim] (a clone of [param real] with auto end turn off) and
 ## reads the outcome off the clone's event log. Null when the clone refuses the play.
-static func build(real: CombatEngine, sim: CombatEngine, hand_index: int) -> PlayOutcomePreview:
+## [param target] (a REAL engine enemy, or null to keep the aim) aims the play.
+static func build(real: CombatEngine, sim: CombatEngine, hand_index: int, target: Combatant = null) -> PlayOutcomePreview:
 	var preview := PlayOutcomePreview.new()
 	preview.card = real.hand[hand_index]
 	preview.hand_index = hand_index
+	preview.target = target if target != null else real.aimed_enemy()
 	preview.extends_sequence = real.sequence.would_extend(preview.card)
 	# Clone order matches: sim.enemies[i] is real.enemies[i] (the copy is made before anything dies).
 	var by_sim: Dictionary[Combatant, EnemyOutcome] = {}
@@ -74,7 +78,8 @@ static func build(real: CombatEngine, sim: CombatEngine, hand_index: int) -> Pla
 		by_sim[sim.enemies[i]] = outcome
 	var start: int = sim.event_log.size()
 	var mana_before: int = sim.mana - preview.card.cost
-	if not sim.play_card(hand_index):
+	var sim_target: Combatant = sim.enemies[real.enemies.find(target)] if target != null and real.enemies.has(target) else null
+	if not sim.play_card(hand_index, sim_target):
 		return null
 	preview.mana_gained = maxi(0, sim.mana - mana_before)
 	for event: CombatEvent in sim.event_log.slice(start):

@@ -5,9 +5,10 @@
 [ext_resource type="Resource" path="res://data/statuses/charm.tres" id="3_m0g8m"]
 [ext_resource type="Script" path="res://core/data_types/card_data.gd" id="4_ctd8c"]
 
-[sub_resource type="Resource" id="Resource_5ia4w"]
+[sub_resource type="Resource" id="Resource_kcutq"]
 script = ExtResource("2_rt4yf")
 status = ExtResource("3_m0g8m")
+duration = 2
 
 [resource]
 script = ExtResource("4_ctd8c")
@@ -16,7 +17,6 @@ description = "The nest rises as one and walks the wrong way."
 placeholder_color = Color(0.9411765, 0.54901963, 0.84705883, 1)
 kind = 2
 school = 2
-sweep = true
 rarity = 2
-cost = 4
-effects = Array[ExtResource("1_kcutq")]([SubResource("Resource_5ia4w")])
+cost = 3
+effects = Array[ExtResource("1_kcutq")]([SubResource("Resource_kcutq")])

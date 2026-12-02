@@ -30,3 +30,7 @@ func describe() -> String:
 	if awakening_bonus > 0:
 		text += ". Awakening +%d" % awakening_bonus
 	return text
+
+
+func uses_target() -> bool:
+	return true

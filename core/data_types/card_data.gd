@@ -74,3 +74,17 @@ func keyword_prefix() -> String:
 ## The target an INHERIT effect of this card uses: every enemy with Sweep, else [member target_rule].
 func effective_target_rule() -> Targeting.Rule:
 	return Targeting.Rule.OPPONENT_ALL if sweep else target_rule
+
+
+## Whether some effect of this card hits the witch's aimed enemy (an enemy-targeted effect without Sweep), so
+## aiming the play at another enemy changes what it does.
+func hits_aimed_enemy() -> bool:
+	for effect: CardEffect in effects:
+		if effect == null or not effect.uses_target():
+			continue
+		var rule: Targeting.Rule = effect.target
+		if rule == Targeting.Rule.INHERIT:
+			rule = effective_target_rule()
+		if rule == Targeting.Rule.OPPONENT_FRONT or rule == Targeting.Rule.INHERIT:
+			return true
+	return false

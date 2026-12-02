@@ -2,9 +2,9 @@
 class_name CombatIcon
 extends Control
 ## A small placeholder icon drawn in code (no texture needed): sword (damage), skull (death), shield (block),
-## heart (heal) or orb (mana). Used by the play-outcome badge and the mana pool.
+## heart (heal), orb (mana) or reticle (the aimed enemy). Used by the play-outcome badge, the mana pool and the aim marker.
 
-enum Shape { SWORD, SKULL, SHIELD, HEART, ORB }
+enum Shape { SWORD, SKULL, SHIELD, HEART, ORB, RETICLE }
 
 @export var shape: Shape = Shape.ORB:
 	set(value):
@@ -51,6 +51,13 @@ func _draw() -> void:
 			else:
 				draw_circle(o + Vector2(0.5, 0.5) * s, 0.44 * s, Color(color, 0.15))
 			draw_arc(o + Vector2(0.5, 0.5) * s, 0.44 * s, 0.0, TAU, 32, color if not filled else outline_color, maxf(1.5, 0.07 * s), true)
+		Shape.RETICLE:
+			var c: Vector2 = o + Vector2(0.5, 0.5) * s
+			var w: float = maxf(2.0, 0.1 * s)
+			draw_arc(c, 0.34 * s, 0.0, TAU, 32, color, w, true)
+			for dir: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
+				draw_line(c + dir * 0.2 * s, c + dir * 0.48 * s, color, w, true)
+			draw_circle(c, 0.08 * s, color)
 
 
 func _poly(o: Vector2, s: float, unit: Array[Vector2]) -> void:

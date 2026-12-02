@@ -24,3 +24,7 @@ func describe() -> String:
 		return "%s (%s)%s" % [status.display_name, status.describe(), EffectText.target_phrase(target)]
 	return "%s %d%s" % [status.display_name, turns, EffectText.target_phrase(target)] if status is SleepStatus or status is CharmStatus \
 		else "%s (%s) for %d turn%s%s" % [status.display_name, status.describe(), turns, "" if turns == 1 else "s", EffectText.target_phrase(target)]
+
+
+func uses_target() -> bool:
+	return true

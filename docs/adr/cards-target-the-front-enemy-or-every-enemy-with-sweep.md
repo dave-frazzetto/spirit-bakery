@@ -26,6 +26,11 @@ whole fights, so wide control must stay rare.
 
 ## Decision
 
+> **Refined by [each-play-aims-the-whole-replay-at-one-enemy](each-play-aims-the-whole-replay-at-one-enemy.md):**
+> "front enemy" below now means the **aimed enemy** (every play may aim the whole replay at a living enemy; the aim
+> starts on and falls back to the front enemy). Deep Slumber and Mass Somnambulism are no longer Sweep: rare, cost 3,
+> Sleep 2 / Charm 2. The data test is now `test_cards_target_only_the_aimed_enemy_or_sweep`.
+
 - A player card hits the **front enemy**, or **every enemy** when it has the **Sweep** keyword (`CardData.sweep`,
   shown as "Sweep" in the rules text, importer column `sweep`). `CardData.effective_target_rule()` gives
   `OPPONENT_ALL` for Sweep cards and is what `SequenceEntry.default_rule()` uses for player entries.

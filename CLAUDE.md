@@ -45,7 +45,7 @@ there, every leftover spoils to the compost bin and the table locks) > bakery. O
 run (won or lost) unlocks the table again (Night Shift SDD `SDDs/3_rhythm_game/`, PRD `night-shift`). A lost fight plays `obi_defeat` and goes
 home; everything gathered or won so far is kept, the lost fight gives nothing. Rarity tiers are common / uncommon / rare. A combat card extends the sequence when it links to the
 previous player card (cost 1 up, or a Wildcard card, which links both ways and restarts the cost ladder; same cost, same colour and
-descending are switched off in `combat_settings.tres`; PRD `sequence-combinations`, PRD `dream-deck`). Cards hit the front enemy, or every enemy with the Sweep keyword (no other targets on cards). Every play replays the whole
+descending are switched off in `combat_settings.tres`; PRD `sequence-combinations`, PRD `dream-deck`). Cards hit the aimed enemy (every play may aim at a living enemy and the whole replay follows it; the aim persists, starts on and falls back to the front enemy), or every enemy with the Sweep keyword (PRD `dream-deck` "chain aim"). Every play replays the whole
 sequence, so the first card of a chain of N resolves N times. Cards belong to dream schools (Lullaby: Sleep and Awakening hits;
 Sleepwalk: Charm turns enemies on each other; Lucid: Wildcards, Echo, Once / Afterimage); enemies are parasite-infested
 spirits, each punishing one autopilot habit; Sugar is retired (PRD `dream-deck`).
