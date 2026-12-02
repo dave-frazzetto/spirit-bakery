@@ -15,6 +15,11 @@ the unit tests, exports the `Web` preset (threads off, so it runs without specia
 GitHub Pages site. `version.txt` on the site shows the build tag (`YYYYMMDD-HHMMSS`) and commit; each run also keeps the
 tagged zip as a workflow artifact. To build locally: `scripts/build_web.sh [OUT_DIR]` (default `../spirit-bakery-builds`).
 
+## License
+
+Code: [GNU GPL v3.0 or later](LICENSE). Art, audio, story and design documents: [CC BY-SA 4.0](LICENSE-ASSETS.md).
+The bundled addons (Dialogic, GUT) keep their own MIT licenses.
+
 ## Decision history
 
 Architecture decisions are recorded with [arkouda](https://github.com/manuelmauro/arkouda) in `docs/adr/`
@@ -53,3 +58,4 @@ Architecture decisions are recorded with [arkouda](https://github.com/manuelmaur
 | 2026-12-02 | [dungeonrun-host-owns-the-run-state-for-the-whole-run](docs/adr/dungeonrun-host-owns-the-run-state-for-the-whole-run.md) | DungeonRun host owns the run state and swaps rooms inside itself; per-node drops removed (supersedes dungeon-run-state-travels-in-router-payloads, amends dungeon-maps-as-layout-scenes; PRD [explorable-abyss](docs/prd/explorable-abyss.md)) |
 | 2026-12-02 | [shared-inventory-view-in-core-ui](docs/adr/shared-inventory-view-in-core-ui.md) | Shared InventoryView in core/ui for the bakery pantry and the dungeon `I` overlay (pauses exploring like the map, marks this run's gains) |
 | 2026-12-02 | [web-release-to-github-pages-with-github-actions](docs/adr/web-release-to-github-pages-with-github-actions.md) | Web release: GitHub Actions exports the threads-off Web preset on every push to main and deploys one GitHub Pages site; tagged zip kept as a workflow artifact |
+| 2026-12-02 | [license-gpl-3-code-cc-by-sa-assets](docs/adr/license-gpl-3-code-cc-by-sa-assets.md) | License: GPL-3.0-or-later for code, CC BY-SA 4.0 for art, audio, story and docs; addons keep MIT |
