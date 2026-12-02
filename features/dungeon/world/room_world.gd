@@ -63,6 +63,10 @@ func _physics_process(delta: float) -> void:
 		return
 	_rules.tick(delta)
 	_check_touches()
+	# A touch may have started a fight this frame: nothing else may happen in it.
+	if not _exploring or _rules.is_fight_active():
+		_prompt.visible = false
+		return
 	_check_doors()
 	_check_pentagram()
 	_check_interaction()
