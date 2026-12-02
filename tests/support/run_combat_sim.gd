@@ -14,11 +14,17 @@ extends SceneTree
 ##             JSON line with raw sums (mergeable across processes).
 ##   run       the old 3-fight run (abyss_trio, campfire on half the runs).
 ##   cards     reward ranking: starter + pool card [seed_offset] vs abyss_trio at 24 HP.
+##   merge     merge <file> <file> ...: sums the JSON lines of parallel fight or dreamrun processes (saved outputs)
+##             and prints one combined report per configuration.
 ## Any other key=value is a CombatPlanner property override (w_kill=3.0).
 
 func _init() -> void:
 	var args: PackedStringArray = OS.get_cmdline_user_args()
 	var mode: String = args[0] if args.size() > 0 else "fight"
+	if mode == "merge":
+		_merge(args.slice(1))
+		quit()
+		return
 	var policy_name: String = args[1] if args.size() > 1 else "strong"
 	var count: int = int(args[2]) if args.size() > 2 else 30
 	var offset: int = int(args[3]) if args.size() > 3 else 0
@@ -81,6 +87,115 @@ func _init() -> void:
 		print("JSON " + JSON.stringify({"mode": "fight", "policy": policy_name, "enc": enc_id, "deck": deck_spec, "hp": hp, "offset": offset,
 			"n": count, "wins": fr["wins"], "hist": fr["turn_histogram"], "health": fr["avg_health_won"], "hp_lost": fr["avg_hp_lost_won"],
 			"avg_turns": fr["avg_turns"], "avg_turns_won": fr["avg_turns_won"], "max_turn_dmg": fr["max_turn_damage"],
-			"avg_max_turn_dmg": fr["avg_max_turn_damage"], "stuck": fr["stuck"]}))
+			"avg_max_turn_dmg": fr["avg_max_turn_damage"], "stuck": fr["stuck"], "flow": fr["flow"]}))
 	print("sim done in %d ms" % (Time.get_ticks_msec() - started))
 	quit()
+
+
+## Reads the "JSON " lines of saved sim outputs and prints one merged report per configuration
+## (fight: policy+enc+deck+hp; dreamrun: policy+pick+optional).
+func _merge(files: PackedStringArray) -> void:
+	var groups: Dictionary = {}
+	var order: PackedStringArray = []
+	for path: String in files:
+		var text: String = FileAccess.get_file_as_string(path)
+		for line: String in text.split("\n"):
+			if not line.begins_with("JSON "):
+				continue
+			var d: Variant = JSON.parse_string(line.substr(5))
+			if not d is Dictionary:
+				continue
+			var r: Dictionary = d
+			var key: String
+			if r.has("stages"):
+				key = "DREAMRUN %s pick=%s optional=%.2f" % [r["policy"], r["pick"], float(r["optional"])]
+			elif r.get("mode", "") == "fight":
+				key = "FIGHT %s enc=%s deck=%s hp=%d" % [r["policy"], r["enc"], r["deck"], int(r["hp"])]
+			else:
+				continue
+			if not groups.has(key):
+				groups[key] = r
+				order.append(key)
+			elif r.has("stages"):
+				groups[key] = _merge_dream(groups[key], r)
+			else:
+				groups[key] = _merge_fight(groups[key], r)
+	for key: String in order:
+		var m: Dictionary = groups[key]
+		if m.has("stages"):
+			print(CombatRunSim.format_dream("MERGED " + key, m))
+		else:
+			var n: int = int(m["n"])
+			var wins: int = int(m["wins"])
+			print("MERGED %s\n  win_rate=%.1f%% (%d/%d)  avg_hp_lost_when_won=%.1f  avg_turns=%.2f (won %.2f)\n  turn_hist(won)=%s  max_turn_damage=%d (avg of per-fight max %.1f)  stuck=%d" % [
+				key, 100.0 * wins / maxi(1, n), wins, n, float(m["hp_lost"]), float(m["avg_turns"]), float(m["avg_turns_won"]),
+				str(m["hist"]), int(m["max_turn_dmg"]), float(m["avg_max_turn_dmg"]), int(m["stuck"])])
+			print("  " + CombatSim.format_flow(m.get("flow", {})))
+		print("JSON " + JSON.stringify(m))
+
+
+static func _merge_fight(a: Dictionary, b: Dictionary) -> Dictionary:
+	var out: Dictionary = a.duplicate(true)
+	var na: int = int(a["n"])
+	var nb: int = int(b["n"])
+	var wa: int = int(a["wins"])
+	var wb: int = int(b["wins"])
+	out["n"] = na + nb
+	out["wins"] = wa + wb
+	var w: int = maxi(1, wa + wb)
+	out["hp_lost"] = (float(a["hp_lost"]) * wa + float(b["hp_lost"]) * wb) / w
+	out["health"] = (float(a["health"]) * wa + float(b["health"]) * wb) / w
+	out["avg_turns_won"] = (float(a["avg_turns_won"]) * wa + float(b["avg_turns_won"]) * wb) / w
+	out["avg_turns"] = (float(a["avg_turns"]) * na + float(b["avg_turns"]) * nb) / maxi(1, na + nb)
+	out["avg_max_turn_dmg"] = (float(a["avg_max_turn_dmg"]) * na + float(b["avg_max_turn_dmg"]) * nb) / maxi(1, na + nb)
+	out["max_turn_dmg"] = maxi(int(a["max_turn_dmg"]), int(b["max_turn_dmg"]))
+	out["stuck"] = int(a["stuck"]) + int(b["stuck"])
+	out["hist"] = _sum_dicts(a["hist"], b["hist"])
+	out["flow"] = _sum_dicts(a.get("flow", {}), b.get("flow", {}))
+	out["offset"] = "merged"
+	return out
+
+
+static func _merge_dream(a: Dictionary, b: Dictionary) -> Dictionary:
+	var out: Dictionary = a.duplicate(true)
+	for k: String in ["runs", "wins", "final_health_sum", "stuck"]:
+		out[k] = int(a[k]) + int(b[k])
+	out["win_rate"] = float(out["wins"]) / maxi(1, int(out["runs"]))
+	out["reached"] = _sum_dicts(a["reached"], b["reached"])
+	out["died_at"] = _sum_dicts(a["died_at"], b["died_at"])
+	out["school_cards"] = _sum_dicts(a["school_cards"], b["school_cards"])
+	var cards: Dictionary = out["card_runs"]
+	for name: String in b["card_runs"]:
+		var x: Array = cards.get(name, [0, 0])
+		var y: Array = b["card_runs"][name]
+		cards[name] = [int(x[0]) + int(y[0]), int(x[1]) + int(y[1])]
+	var stages: Dictionary = out["stages"]
+	var stage_order: Array = out["stage_order"]
+	for label: String in b["stage_order"]:
+		var sb: Dictionary = b["stages"][label]
+		if not stages.has(label):
+			stages[label] = sb.duplicate(true)
+			stage_order.append(label)
+			continue
+		var sa: Dictionary = stages[label]
+		for k: String in ["fights", "wins", "hp_lost", "turns", "turn_damage_sum"]:
+			sa[k] = int(sa[k]) + int(sb[k])
+		sa["max_turn_damage"] = maxi(int(sa["max_turn_damage"]), int(sb["max_turn_damage"]))
+		var encs: Dictionary = sa["encounters"]
+		for enc_id: String in sb["encounters"]:
+			var x: Array = encs.get(enc_id, [0, 0, 0])
+			var y: Array = sb["encounters"][enc_id]
+			encs[enc_id] = [int(x[0]) + int(y[0]), int(x[1]) + int(y[1]), int(x[2]) + int(y[2])]
+	var decks: Array = out["sample_decks"]
+	for d: Variant in b["sample_decks"]:
+		if decks.size() < 6:
+			decks.append(d)
+	out["offset"] = "merged"
+	return out
+
+
+static func _sum_dicts(a: Dictionary, b: Dictionary) -> Dictionary:
+	var out: Dictionary = a.duplicate()
+	for k: Variant in b:
+		out[k] = int(out.get(k, 0)) + int(b[k])
+	return out

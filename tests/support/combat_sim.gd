@@ -16,10 +16,14 @@ static func run(deck: Array[CardData], encounter: EncounterData, policy: CombatB
 	var max_damage: int = 0
 	var turn_damage_total: int = 0
 	var stuck: int = 0
+	var flow_sums: Dictionary = {"player_damage": 0, "ally_support": 0, "self_support": 0, "turns": 0}
 	for i: int in fights:
 		var rng_seed: int = base_seed + i + 1
 		var f: Dictionary = play_one(deck, encounter, policy, rng_seed, rng_seed * 7919, health, health, settings)
 		turns_total += int(f["turns"])
+		var flow: Dictionary = f["flow"]
+		for k: String in flow_sums:
+			flow_sums[k] = int(flow_sums[k]) + int(flow[k])
 		max_damage = maxi(max_damage, int(f["max_turn_damage"]))
 		turn_damage_total += int(f["max_turn_damage"])
 		if f["stuck"]:
@@ -45,6 +49,7 @@ static func run(deck: Array[CardData], encounter: EncounterData, policy: CombatB
 		"max_turn_damage": max_damage,
 		"avg_max_turn_damage": float(turn_damage_total) / fights,
 		"stuck": stuck,
+		"flow": flow_sums,
 	}
 
 
@@ -69,7 +74,30 @@ static func play_one(deck: Array[CardData], encounter: EncounterData, policy: Co
 		"hp_lost": health - engine.witch.health if won else health,
 		"max_turn_damage": max_turn_damage(engine),
 		"stuck": not engine.is_over(),
+		"flow": damage_and_support(engine),
 	}
+
+
+## Damage the witch dealt to enemies on her turns (health plus block) against the support enemies gave on their
+## turns: ally_support = block and heal one enemy gave ANOTHER enemy, self_support = block and heal on itself.
+## turns = player turns. Rally / Swell bonuses are not counted.
+static func damage_and_support(engine: CombatEngine) -> Dictionary:
+	var out: Dictionary = {"player_damage": 0, "ally_support": 0, "self_support": 0, "turns": engine.turn}
+	var player_turn: bool = false
+	for event: CombatEvent in engine.event_log:
+		match event.type:
+			CombatEvent.Type.PLAYER_TURN_STARTED:
+				player_turn = true
+			CombatEvent.Type.ENEMY_TURN_STARTED:
+				player_turn = false
+			CombatEvent.Type.DAMAGE:
+				if player_turn and event.target != null and not event.target.is_witch:
+					out["player_damage"] = int(out["player_damage"]) + event.amount + event.blocked
+			CombatEvent.Type.BLOCK_GAINED, CombatEvent.Type.HEAL:
+				if not player_turn and event.target != null and not event.target.is_witch and event.source != null:
+					var key: String = "self_support" if event.source == event.target else "ally_support"
+					out[key] = int(out[key]) + event.amount
+	return out
 
 
 ## Most damage (health plus block removed) dealt to enemies during one player turn, from the event log.
@@ -197,6 +225,17 @@ static func format(label: String, r: Dictionary) -> String:
 
 ## Longer report for the "fight" mode: win rate, HP lost when won, turns, max single-turn damage.
 static func format_fight(label: String, r: Dictionary) -> String:
-	return "%s\n  win_rate=%.1f%% (%d/%d)  avg_hp_lost_when_won=%.1f  avg_turns=%.2f (won: avg %.2f, median %.0f, p25 %.0f, p75 %.0f)\n  turn_hist(won)=%s  max_turn_damage=%d (avg of per-fight max %.1f)  stuck=%d" % [
+	return "%s\n  win_rate=%.1f%% (%d/%d)  avg_hp_lost_when_won=%.1f  avg_turns=%.2f (won: avg %.2f, median %.0f, p25 %.0f, p75 %.0f)\n  turn_hist(won)=%s  max_turn_damage=%d (avg of per-fight max %.1f)  stuck=%d\n  %s" % [
 		label, float(r["win_rate"]) * 100.0, r["wins"], r["fights"], r["avg_hp_lost_won"], r["avg_turns"], r["avg_turns_won"],
-		r["median_turns"], r["p25_turns"], r["p75_turns"], str(r["turn_histogram"]), r["max_turn_damage"], r["avg_max_turn_damage"], r["stuck"]]
+		r["median_turns"], r["p25_turns"], r["p75_turns"], str(r["turn_histogram"]), r["max_turn_damage"], r["avg_max_turn_damage"], r["stuck"],
+		format_flow(r.get("flow", {}))]
+
+
+## "dmg/turn 14.2  ally support/turn 3.1 (22%)  self support/turn 1.0" from summed damage_and_support counts.
+static func format_flow(flow: Dictionary) -> String:
+	if flow.is_empty() or int(flow.get("turns", 0)) == 0:
+		return ""
+	var t: float = float(flow["turns"])
+	var dmg: float = float(flow["player_damage"]) / t
+	var ally: float = float(flow["ally_support"]) / t
+	return "player dmg/turn %.1f  ally support/turn %.1f (%.0f%% of dmg)  self support/turn %.1f" % [dmg, ally, 100.0 * ally / maxf(1.0, dmg), float(flow["self_support"]) / t]
