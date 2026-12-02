@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/perf/explore_bench.gd" id="1"]
+
+[node name="ExploreBench" type="Node"]
+script = ExtResource("1")

@@ -77,6 +77,7 @@ tests/run_tests.sh full                   # everything incl. tests/integration (
 tests/run_tests.sh -gselect=test_combat   # a subset, searched in unit and integration
 tests/run_tests.sh -gselect=test_full_loop   # whole-game playthroughs (also test_no_soft_lock)
 $GODOT --headless --path . -s tests/support/run_combat_sim.gd -- 100 300   # combat balance sim: bots x fights
+$GODOT --path . res://tools/perf/explore_bench.tscn -- 8 combat_room final_room   # windowed exploring benchmark (frame times, hitches, jerk)
 $GODOT --headless --path . -s addons/card_importer/import_cards.gd -- cards.csv   # card import dry run (--apply, --catalog)
 python3 tools/music/build_song.py         # rebuild the night shift song stems, chart and jingles (see tools/music/README.md)
 $GODOT --path .                           # play; Main menu > "Combat Test (debug)" opens the combat test scene (pick encounter, deck, seed, health)
