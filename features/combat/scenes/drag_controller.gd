@@ -136,6 +136,7 @@ func zone_at(pointer: Vector2) -> StringName:
 
 func _clear() -> void:
 	_hand_index = -1
+	fallback_zone = &""
 
 
 func _input(event: InputEvent) -> void:
