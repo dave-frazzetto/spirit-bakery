@@ -91,11 +91,12 @@ func test_every_node_has_a_way_forward_or_is_final() -> void:
 
 func test_ended_run_offers_no_moves() -> void:
 	var run: RunState = _start()
+	var start: StringName = run.get_available_nodes()[0].id
 	assert_true(run.finish(false))
 	assert_false(run.finish(true), "ending twice is ignored")
 	assert_false(run.won)
 	assert_eq(run.get_available_nodes().size(), 0)
-	assert_false(run.enter_node(&"n1_combat"))
+	assert_false(run.enter_node(start), "not even the start node")
 
 
 func test_heal_is_one_third_rounded_down_and_clamped() -> void:

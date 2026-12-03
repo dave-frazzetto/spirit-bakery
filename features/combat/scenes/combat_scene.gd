@@ -873,6 +873,10 @@ func _play_sequence_tip() -> void:
 
 
 func _play_event(event: CombatEvent) -> void:
+	# A linking play that also ended the turn: Obi talks before the enemies act.
+	if _sequence_linked and (event.type == CombatEvent.Type.TURN_AUTO_ENDED or event.type == CombatEvent.Type.ENEMY_TURN_STARTED):
+		_sequence_linked = false
+		await _play_sequence_tip()
 	_state.apply(event)
 	var popup_time: float = _beat() * popup_beats
 	var target_view: CombatantView = _views.get(event.target) if event.target != null else null
