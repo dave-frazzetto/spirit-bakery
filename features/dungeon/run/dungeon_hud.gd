@@ -61,6 +61,10 @@ func set_exploring(exploring: bool) -> void:
 	_stick.visible = exploring
 	if not exploring:
 		_interact_button.visible = false
+		# A hidden stick never sees its finger lift: release its moves so the witch does not walk on afterwards.
+		if InputMode.is_touch():
+			for action: StringName in [&"move_left", &"move_right", &"move_up", &"move_down"]:
+				Input.action_release(action)
 
 
 ## The touch controls (tests and screenshots).

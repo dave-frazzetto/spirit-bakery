@@ -7,7 +7,7 @@ extends Control
 const MAP_NODE_VIEW: PackedScene = preload("res://features/dungeon/ui/map_node_view.tscn")
 
 ## The closing hint in touch mode (the desktop hint is the Hint label's text in the scene).
-@export var touch_hint: String = "Walk through a door to go on. Tap to close the map"
+@export var touch_hint: String = "Walk through a door to go on. Tap the map to close it"
 
 @onready var _lines: MapLines = %Lines
 @onready var _nodes_root: Control = %NodesRoot
