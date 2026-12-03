@@ -10,9 +10,11 @@ extends Control
 ## [method is_animating], [method wait_until_idle], [method set_instant], [method get_outcome_preview],
 ## [method get_mana_pool], [method get_aimed_enemy], [method get_enemy_drop_point].
 ##
-## Chain aim (PRD dream-deck): dragging a hand card onto an enemy (its body, or its badge column in overlay mode)
-## aims the play, and so the whole replay, at that enemy; dropping it on the sequence column or double clicking
-## keeps the current aim, which a reticle marker shows on the aimed enemy (from the playback, never ahead of it).
+## Chain aim (PRD dream-deck): dragging a hand card out of the hand shows an [AimArrow] (one fixed colour) from
+## the card, which stays lifted in its slot, to the pointer; over an enemy (its body, or its badge column and actor
+## in overlay mode) the arrowhead snaps to it and releasing aims the play, and so the whole replay, at that enemy.
+## Releasing on the sequence column or double clicking keeps the current aim, which a small chevron in the arrow
+## colour shows over the aimed enemy (from the playback, never ahead of it).
 ## Payload (SceneRouter): KEY_COMBAT_REQUEST, optional [constant KEY_INSTANT], [constant KEY_AUTO_RETURN],
 ## [constant KEY_SETTINGS] and [constant KEY_STAGE].
 ##
@@ -71,6 +73,12 @@ const SPEED_CHOICES: Array[float] = [1.0, 2.0, 4.0, 0.0]
 ## How far (pixels) that drop zone also reaches from the badge column over the actor (down when the badges sit
 ## above the actor, up when they sit under its feet), so a card can be dropped on the actor itself.
 @export_range(0.0, 600.0) var overlay_aim_zone_actor_reach: float = 170.0
+## Where the aim arrow snaps on an enemy in overlay mode: this far (pixels) from its badge anchor toward the
+## actor (down when the badges sit above it, up when they hang under its feet).
+@export_range(0.0, 400.0) var overlay_aim_snap_offset: float = 90.0
+## Where the aim arrow snaps on an enemy's body in standalone mode, as a fraction of the body height from its top
+## (below the middle, so the arrowhead leaves the name drawn on the body readable).
+@export_range(0.0, 1.0) var aim_snap_body_height: float = 0.8
 ## How long the Victory / Defeat banner stays in overlay mode before [signal combat_finished] (a click skips it).
 @export_range(0.0, 10.0) var overlay_banner_seconds: float = 1.0
 ## Opacity of the full-screen dim behind the Victory / Defeat banner in overlay mode (the actors stay visible).
@@ -78,6 +86,8 @@ const SPEED_CHOICES: Array[float] = [1.0, 2.0, 4.0, 0.0]
 ## Size (pixels) of the area Obi's sequence VFX surround in overlay mode, standing on Obi's screen anchor.
 @export var overlay_obi_juice_size: Vector2 = Vector2(150, 190)
 @export_group("Colours")
+## The one colour of the aim arrow and of the chevron over the aimed enemy (never changes with the outcome).
+@export var aim_color: Color = Color(1.0, 0.84, 0.3)
 @export var damage_color: Color = Color(1.0, 0.4, 0.35)
 @export var block_color: Color = Color(0.55, 0.78, 1.0)
 @export var heal_color: Color = Color(0.5, 0.95, 0.55)
@@ -101,7 +111,7 @@ const SPEED_CHOICES: Array[float] = [1.0, 2.0, 4.0, 0.0]
 @onready var _mana_pool: ManaPool = %ManaPool
 @onready var _drag: DragController = %DragController
 @onready var _sfx: CombatSfx = %CombatSfx
-@onready var _drag_layer: Control = %DragLayer
+@onready var _aim_arrow: AimArrow = %AimArrow
 @onready var _turn_label: Label = %TurnLabel
 @onready var _draw_button: Button = %DrawPileButton
 @onready var _discard_button: Button = %DiscardPileButton
@@ -143,8 +153,6 @@ var _playing: Array[CombatEvent] = []
 var _playing_index: int = -1
 ## The drop zone of every enemy (aiming a play at it), by zone id.
 var _aim_zones: Dictionary[StringName, Combatant] = {}
-## The enemy under the dragged card (null when none): its view shows the aim hover.
-var _aim_hovered: Combatant
 
 
 func receive_payload(payload: Dictionary) -> void:
@@ -159,7 +167,9 @@ func receive_payload(payload: Dictionary) -> void:
 
 
 func _ready() -> void:
-	_drag.ghost_layer = _drag_layer
+	_aim_arrow.color = aim_color
+	_aim_arrow.hide_arrow()
+	_drag.moved.connect(func(_i: int, pointer: Vector2) -> void: _update_aim_arrow(pointer))
 	_drag.register_zone(ZONE_SACRIFICE, _mana_pool)
 	_drag.register_zone(ZONE_SEQUENCE, _sequence_column)
 	_drag.exclude_area(_hand_row)
@@ -184,6 +194,8 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if is_overlay():
 		_follow_anchors()
+	if _drag.is_dragging():
+		_update_aim_arrow(_drag.get_pointer())
 	_update_obi_juice(delta)
 
 
@@ -475,6 +487,7 @@ func _build_battlefield() -> void:
 		parent.add_child(view)
 		view.set_look(enemy.display_name, enemy.enemy_data.placeholder_color, enemy.enemy_data.sprite, true)
 		view.show_traits(enemy.enemy_data.traits_text)
+		view.aim_color = aim_color
 		_views[enemy] = view
 		_slots[enemy] = i
 		var zone_id := StringName(ZONE_AIM_PREFIX + str(i))
@@ -560,10 +573,11 @@ func _on_hand_double_clicked(hand_card: HandCard) -> void:
 
 
 func _start_drag(hand_card: HandCard, pointer: Vector2) -> void:
+	_drag.cancel()
 	_clear_hover_preview()
 	_dragged = hand_card
 	hand_card.set_dragging(true)
-	_drag.begin(hand_card.index, hand_card.card, pointer)
+	_drag.begin(hand_card.index, pointer)
 
 
 func _clear_drag_visuals() -> void:
@@ -573,14 +587,45 @@ func _clear_drag_visuals() -> void:
 	_mana_pool.clear_hint()
 	_sequence_column.clear_hint()
 	_clear_outcome_preview()
-	_set_aim_hover(null)
+	_aim_arrow.hide_arrow()
+
+
+## Points the aim arrow from the dragged card to [param pointer], or to the enemy whose drop zone is under it.
+## Hidden while the pointer is still over the hand.
+func _update_aim_arrow(pointer: Vector2) -> void:
+	if _dragged == null or not is_instance_valid(_dragged) or not _drag.is_dragging() or _drag.is_excluded(pointer):
+		_aim_arrow.hide_arrow()
+		return
+	var tip: Vector2 = pointer
+	var zone_id: StringName = _drag.get_hover_zone()
+	if _aim_zones.has(zone_id) and _engine.can_aim(_aim_zones[zone_id]):
+		tip = _aim_snap_point(_aim_zones[zone_id])
+	_aim_arrow.point_at(_dragged.get_arrow_origin(), tip)
+
+
+## Where the arrowhead snaps on [param enemy]: low on its body ([member aim_snap_body_height]), or in overlay mode a point on its actor (from
+## the badge anchor toward the actor).
+func _aim_snap_point(enemy: Combatant) -> Vector2:
+	var view: CombatantView = _views[enemy]
+	if not is_overlay():
+		var body: Rect2 = view.get_body_global_rect()
+		return Vector2(body.get_center().x, body.position.y + body.size.y * aim_snap_body_height)
+	var slot: int = _slots.get(enemy, 0)
+	var anchor: Vector2 = _stage.get_screen_anchor(slot)
+	if not anchor.is_finite():
+		return view.get_global_rect().get_center()
+	return anchor + Vector2(0.0, -overlay_aim_snap_offset if _stage.is_anchor_below(slot) else overlay_aim_snap_offset)
+
+
+## The aim arrow (tests and screenshots).
+func get_aim_arrow() -> AimArrow:
+	return _aim_arrow
 
 
 func _on_hovered_zone_changed(hand_index: int, zone_id: StringName) -> void:
 	_mana_pool.clear_hint()
 	_sequence_column.clear_hint()
 	_clear_outcome_preview()
-	_set_aim_hover(null)
 	if hand_index < 0 or hand_index >= _engine.hand.size():
 		return
 	if zone_id == ZONE_SACRIFICE:
@@ -590,22 +635,10 @@ func _on_hovered_zone_changed(hand_index: int, zone_id: StringName) -> void:
 	elif zone_id == ZONE_SEQUENCE:
 		_show_play_preview(hand_index)
 	elif _aim_zones.has(zone_id) and _engine.can_aim(_aim_zones[zone_id]):
-		var enemy: Combatant = _aim_zones[zone_id]
-		var verdict: Array = _show_play_preview(hand_index, enemy)
-		if not verdict.is_empty():
-			_set_aim_hover(enemy, verdict[0], verdict[1])
+		_show_play_preview(hand_index, _aim_zones[zone_id])
 
 
-## Shows the aim hover (frame and "AIM: EXTENDS" marker) on [param enemy]; null clears it.
-func _set_aim_hover(enemy: Combatant, verdict: String = "", color: Color = Color.WHITE) -> void:
-	if _aim_hovered != null and _views.has(_aim_hovered):
-		_views[_aim_hovered].set_aim_hover("")
-	_aim_hovered = enemy
-	if enemy != null and _views.has(enemy):
-		_views[enemy].set_aim_hover("AIM: %s" % verdict, color)
-
-
-## Puts the aim marker on the enemy the shown state aims at; none once the fight is over ([param over], or the
+## Puts the aim chevron on the enemy the shown state aims at; none once the fight is over ([param over], or the
 ## engine's fight is over and its playback has finished, so the marker never shows the future).
 func _refresh_aim_marker(over: bool = false) -> void:
 	var hidden: bool = over or _finished or _state.enemies.is_empty() or (_engine.is_over() and not _busy)

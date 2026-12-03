@@ -1,25 +1,17 @@
 class_name DragController
 extends Node
-## The one drag system of the combat scene. It owns the drag state (which hand card, the ghost that follows
-## the pointer, which drop zone is under it) and reports upward with signals; it decides nothing about
-## game rules. Zones are registered by id with a Control whose global rect (grown by optional margins) is
+## The one drag system of the combat scene. It owns the drag state (which hand card, where the pointer is,
+## which drop zone is under it) and reports upward with signals; it decides nothing about game rules and
+## draws nothing (the scene points its aim arrow from the card to the pointer). Zones are registered by id with a Control whose global rect (grown by optional margins) is
 ## the hit area; the first registered zone under the pointer wins, and hidden zones never take a drop.
 
-## The ghost followed the pointer into or out of a zone ([param zone_id] is empty outside every zone).
+## The pointer moved into or out of a zone ([param zone_id] is empty outside every zone).
 signal hovered_zone_changed(hand_index: int, zone_id: StringName)
 signal drag_started(hand_index: int)
+## The pointer moved during the drag (global pixels).
+signal moved(hand_index: int, pointer: Vector2)
 ## The card was released over [param zone_id] (empty = no zone, the card goes back to the hand).
 signal dropped(hand_index: int, zone_id: StringName)
-
-const CARD_SCENE: PackedScene = preload("res://core/ui/card_view.tscn")
-
-## Opacity of the ghost card while it hovers a drop zone, so the zone's preview under it stays readable.
-@export_range(0.0, 1.0) var ghost_alpha_over_zone: float = 0.25
-## Opacity of the ghost card elsewhere.
-@export_range(0.0, 1.0) var ghost_alpha: float = 0.92
-
-## Node the ghost card is added to (a top-most overlay Control).
-var ghost_layer: Control
 
 var _zones: Dictionary[StringName, Control] = {}
 ## Per zone: how far the hit area reaches beyond its Control (left, top, right, bottom pixels).
@@ -27,10 +19,9 @@ var _margins: Dictionary[StringName, Vector4] = {}
 ## Areas where no drop happens even if a zone's (padded) area reaches them (the hand: releasing a card where it
 ## was picked up never plays it).
 var _excluded: Array[Control] = []
-var _ghost: CardView
 var _hand_index: int = -1
 var _hover_zone: StringName = &""
-var _grab_offset: Vector2 = Vector2.ZERO
+var _pointer: Vector2 = Vector2.ZERO
 
 
 ## [param margins] (left, top, right, bottom pixels) grows the hit area beyond [param area], for small areas
@@ -71,45 +62,29 @@ func get_hover_zone() -> StringName:
 	return _hover_zone
 
 
-## Starts dragging [param card] from hand slot [param hand_index]; the ghost is centred on [param pointer].
-func begin(hand_index: int, card: CardData, pointer: Vector2) -> void:
+## Starts dragging hand slot [param hand_index] with the pointer at [param pointer].
+func begin(hand_index: int, pointer: Vector2) -> void:
 	cancel()
 	_hand_index = hand_index
 	_hover_zone = &""
-	_ghost = CARD_SCENE.instantiate()
-	_ghost.card = card
-	_ghost.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_ghost.modulate = Color(1, 1, 1, ghost_alpha)
-	_ghost.z_index = 50
-	if ghost_layer != null:
-		ghost_layer.add_child(_ghost)
-	else:
-		add_child(_ghost)
-	_ghost.size = CardView.SIZE
-	_shrink_ghost.call_deferred(_ghost)
-	_grab_offset = -CardView.SIZE * 0.5
-	move_to(pointer)
 	drag_started.emit(hand_index)
+	move_to(pointer)
 
 
-## A freshly added card view lays out its wrapping labels at width 0 first and reports a huge minimum
-## height; resetting the size one frame later lets it settle at the card size.
-func _shrink_ghost(ghost: CardView) -> void:
-	if is_instance_valid(ghost):
-		ghost.reset_size()
+## The pointer position of the drag (global pixels).
+func get_pointer() -> Vector2:
+	return _pointer
 
 
 func move_to(pointer: Vector2) -> void:
 	if not is_dragging():
 		return
-	if _ghost != null:
-		_ghost.global_position = pointer + _grab_offset
+	_pointer = pointer
 	var zone: StringName = zone_at(pointer)
 	if zone != _hover_zone:
 		_hover_zone = zone
-		if _ghost != null:
-			_ghost.modulate.a = ghost_alpha if zone == &"" else ghost_alpha_over_zone
 		hovered_zone_changed.emit(_hand_index, zone)
+	moved.emit(_hand_index, pointer)
 
 
 ## Releases the card at [param pointer]; emits [signal dropped] with the zone under it.
@@ -138,10 +113,17 @@ func cancel() -> void:
 	dropped.emit(index, &"")
 
 
-func zone_at(pointer: Vector2) -> StringName:
+## True while [param pointer] is over an excluded area (the hand).
+func is_excluded(pointer: Vector2) -> bool:
 	for area: Control in _excluded:
 		if is_instance_valid(area) and area.is_visible_in_tree() and area.get_global_rect().has_point(pointer):
-			return &""
+			return true
+	return false
+
+
+func zone_at(pointer: Vector2) -> StringName:
+	if is_excluded(pointer):
+		return &""
 	for zone_id: StringName in _zones:
 		var area: Control = _zones[zone_id]
 		if is_instance_valid(area) and area.is_visible_in_tree() and get_zone_rect(zone_id).has_point(pointer):
@@ -151,9 +133,6 @@ func zone_at(pointer: Vector2) -> StringName:
 
 func _clear() -> void:
 	_hand_index = -1
-	if _ghost != null:
-		_ghost.queue_free()
-		_ghost = null
 
 
 func _input(event: InputEvent) -> void:

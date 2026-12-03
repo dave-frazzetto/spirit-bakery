@@ -72,7 +72,9 @@ Rejected alternatives:
   encounters need a rebalance (more HP or stronger front attackers), done with bots that choose targets.
 - Statuses spread: a front-of-chain Lull or Charm puts each newly aimed enemy to sleep or under charm; Awakening
   hits, Restless and Sleepless enemies cap it. The cost-4 Sweep control cards lost their reason and were redesigned.
-- UI: cards can be dropped on enemies (including the dungeon overlay badges), a marker shows the current aim, and
-  the hover and drag preview is computed against the aimed enemy.
+- UI: dragging a card out of the hand shows a targeting arrow in one fixed colour from the card (which stays in
+  its slot) to the pointer; over an enemy (including the dungeon overlay badges and actors) the arrowhead snaps
+  to it and releasing aims the play there. A small chevron in the arrow colour marks the current aim, and the
+  hover and drag preview (outcome badges, sequence column hint) is computed against the snapped enemy.
 - Bots branch over play x target; STRONG search cost grows about 1.1-1.2x with pruning, and `search_aims=0` in the
   sims turns aiming off for comparisons.

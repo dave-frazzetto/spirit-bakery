@@ -144,22 +144,7 @@ offset_bottom = 200.0
 grow_horizontal = 2
 mouse_filter = 2
 
-[node name="AimFrame" type="Panel" parent="."]
-unique_name_in_owner = true
-visible = false
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = -6.0
-offset_top = -6.0
-offset_right = 6.0
-offset_bottom = 6.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-
-[node name="AimMarker" type="PanelContainer" parent="."]
+[node name="AimChevron" type="Control" parent="."]
 unique_name_in_owner = true
 visible = false
 z_index = 5
@@ -167,31 +152,11 @@ layout_mode = 1
 anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
-offset_left = -80.0
-offset_top = -44.0
-offset_right = 80.0
-offset_bottom = -8.0
+offset_left = -17.0
+offset_top = -26.0
+offset_right = 17.0
+offset_bottom = -6.0
 grow_horizontal = 2
-mouse_filter = 2
-
-[node name="HBox" type="HBoxContainer" parent="AimMarker"]
-layout_mode = 2
-mouse_filter = 2
-alignment = 1
-theme_override_constants/separation = 6
-
-[node name="Reticle" type="Control" parent="AimMarker/HBox"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(26, 26)
-layout_mode = 2
 mouse_filter = 2
 script = ExtResource("4")
 shape = 5
-
-[node name="AimLabel" type="Label" parent="AimMarker/HBox"]
-unique_name_in_owner = true
-layout_mode = 2
-mouse_filter = 2
-theme_override_font_sizes/font_size = 17
-text = "TARGET"
-vertical_alignment = 1

@@ -25,13 +25,13 @@ const INTENT_LABELS: Array[String] = ["ATK", "DEF", "BUFF", "HEAL", "DEBUFF", "?
 @export var death_preview_tint: Color = Color(1.0, 0.35, 0.32)
 ## Width (pixels) of the badge column in badge-only mode (combat overlay over the world).
 @export_range(80, 400) var badge_width: float = 200.0
-@export_group("Aim")
-## Colour of the marker on the enemy the witch's plays aim at (PRD dream-deck "chain aim").
-@export var aim_color: Color = Color(1.0, 0.84, 0.3)
-## Text of the aim marker while this enemy is the current aim.
-@export var aim_text: String = "TARGET"
-## Background of the aim marker.
-@export var aim_background: Color = Color(0.06, 0.04, 0.09, 0.9)
+## Colour of the chevron over the enemy the witch's plays aim at (PRD dream-deck "chain aim"); the combat
+## scene sets it to its aim arrow colour.
+@export var aim_color: Color = Color(1.0, 0.84, 0.3):
+	set(value):
+		aim_color = value
+		if _aim_chevron != null:
+			_aim_chevron.color = value
 
 @onready var _intent_box: PanelContainer = %IntentBox
 @onready var _intent_art: ArtView = %IntentArt
@@ -47,10 +47,7 @@ const INTENT_LABELS: Array[String] = ["ATK", "DEF", "BUFF", "HEAL", "DEBUFF", "?
 @onready var _status_label: Label = %StatusLabel
 @onready var _popup_layer: Control = %PopupLayer
 @onready var _outcome_badge: OutcomeBadge = %OutcomeBadge
-@onready var _aim_frame: Panel = %AimFrame
-@onready var _aim_marker: PanelContainer = %AimMarker
-@onready var _aim_reticle: CombatIcon = %Reticle
-@onready var _aim_label: Label = %AimLabel
+@onready var _aim_chevron: CombatIcon = %AimChevron
 
 var _hit_tween: Tween
 var _move_tween: Tween
@@ -59,11 +56,6 @@ var _dead: bool = false
 var _intent_action: EnemyActionData
 var _intent_note: String = ""
 var _aimed: bool = false
-## Text and colour of the drag-over aim hint ("" = no card is being aimed here).
-var _aim_hover_text: String = ""
-var _aim_hover_color: Color = Color.WHITE
-var _aim_marker_style: StyleBoxFlat
-var _aim_frame_style: StyleBoxFlat
 
 
 func _ready() -> void:
@@ -80,20 +72,7 @@ func _ready() -> void:
 	back.bg_color = Color(0.2, 0.08, 0.08)
 	back.set_corner_radius_all(4)
 	_health_bar.add_theme_stylebox_override(&"background", back)
-	_aim_marker_style = StyleBoxFlat.new()
-	_aim_marker_style.bg_color = aim_background
-	_aim_marker_style.set_border_width_all(2)
-	_aim_marker_style.set_corner_radius_all(14)
-	_aim_marker_style.content_margin_left = 8.0
-	_aim_marker_style.content_margin_right = 12.0
-	_aim_marker_style.content_margin_top = 2.0
-	_aim_marker_style.content_margin_bottom = 2.0
-	_aim_marker.add_theme_stylebox_override(&"panel", _aim_marker_style)
-	_aim_frame_style = StyleBoxFlat.new()
-	_aim_frame_style.draw_center = false
-	_aim_frame_style.set_border_width_all(4)
-	_aim_frame_style.set_corner_radius_all(12)
-	_aim_frame.add_theme_stylebox_override(&"panel", _aim_frame_style)
+	_aim_chevron.color = aim_color
 	_refresh_aim()
 
 
@@ -191,7 +170,6 @@ func play_flash(color: Color, duration: float) -> void:
 func play_death(duration: float) -> void:
 	_dead = true
 	_aimed = false
-	_aim_hover_text = ""
 	_refresh_aim()
 	if duration <= 0.0:
 		visible = false
@@ -226,7 +204,7 @@ func clear_outcome_preview() -> void:
 		_body.modulate = Color.WHITE
 
 
-## Marks this enemy as the one the witch's plays aim at (the reticle marker over it).
+## Marks this enemy as the one the witch's plays aim at (the chevron over it).
 func set_aimed(aimed: bool) -> void:
 	_aimed = aimed
 	_refresh_aim()
@@ -236,30 +214,14 @@ func is_aimed() -> bool:
 	return _aimed
 
 
-## While a hand card is dragged over this enemy: a frame around it and [param text] (e.g. "AIM: EXTENDS") in
-## [param color] on the marker. An empty [param text] ends the hover.
-func set_aim_hover(text: String, color: Color = Color.WHITE) -> void:
-	_aim_hover_text = text
-	_aim_hover_color = color
-	_refresh_aim()
-
-
-func is_aim_hovered() -> bool:
-	return not _aim_hover_text.is_empty()
+## True while the aim chevron shows (tests and screenshots).
+func is_aim_chevron_visible() -> bool:
+	return _aim_chevron.visible
 
 
 func _refresh_aim() -> void:
-	if _aim_marker == null:
-		return
-	var hovered: bool = not _aim_hover_text.is_empty()
-	var color: Color = _aim_hover_color if hovered else aim_color
-	_aim_marker.visible = (_aimed or hovered) and not _dead
-	_aim_frame.visible = hovered and not _dead
-	_aim_label.text = _aim_hover_text if hovered else aim_text
-	_aim_label.add_theme_color_override(&"font_color", color)
-	_aim_reticle.color = color
-	_aim_marker_style.border_color = color
-	_aim_frame_style.border_color = color
+	if _aim_chevron != null:
+		_aim_chevron.visible = _aimed and not _dead
 
 
 func get_outcome_badge() -> OutcomeBadge:
