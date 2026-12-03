@@ -76,5 +76,6 @@ Rejected alternatives:
   its slot) to the pointer; over an enemy (including the dungeon overlay badges and actors) the arrowhead snaps
   to it and releasing aims the play there. A small chevron in the arrow colour marks the current aim, and the
   hover and drag preview (outcome badges, sequence column hint) is computed against the snapped enemy.
-- Bots branch over play x target; STRONG search cost grows about 1.1-1.2x with pruning, and `search_aims=0` in the
-  sims turns aiming off for comparisons.
+- Bots branch over play x target. STRONG searches in two passes (plain plays, then aimed plays on their own node
+  budget, kept only when at least `aim_margin` better) and weighs enemy health by threat; a turn with two or more
+  enemies costs up to about 2x. `search_aims=0` in the sims turns aiming off for comparisons.
