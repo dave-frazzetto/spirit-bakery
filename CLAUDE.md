@@ -28,7 +28,8 @@ docs/              adr/, prd/
 
 | Folder | Scene ids (`SceneRouter.SCENES`) | What it owns |
 | --- | --- | --- |
-| `features/main_menu` | `main_menu` | New Game (resets `GameState`, starts the intro), Combat Test (debug), Quit |
+| `features/main_menu` | `main_menu` | New Game (resets `GameState`, starts the intro), Grimoire, Combat Test (debug), Quit |
+| `features/grimoire` | `grimoire` | Read-only card browser: every `CardData` in `data/cards` (ADR `grimoire-lists-every-card-by-scanning-data-cards`), search / school / kind / rarity filters and sort in the node-free `GrimoireQuery` (`logic/`), a detail panel with flavour text and keywords; Back or Esc returns to the main menu |
 | `features/intro` | `intro` | `intro` timeline with a Skip button, sets flag `intro_seen`, then the bakery |
 | `features/bakery` | `bakery` | Kitchen with table (night shift planning panel: `ShiftPlanner` in `logic/`, slots, reserved ingredients, confirm popup, Obi's tour flag `night_shift_tour_seen`), pantry (inventory), compost bin and the door to the dungeon; first-visit nudge (flag `bakery_nudge_seen`) |
 | `features/pastry_time` | `pastry_time`, `shift_results` | Night shift rhythm game: node-free rules in `logic/` (beat clock, judge, calibration, meter, main-theme gate, grading, yield, `NightShift.apply`), the Pastry Time scene (title, warm-up, scored song, pause) and the results screen |

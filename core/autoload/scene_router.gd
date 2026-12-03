@@ -23,6 +23,7 @@ const KEY_RUN := &"run"
 const SCENES: Dictionary[StringName, String] = {
 	&"main_menu": "res://features/main_menu/main_menu.tscn",
 	&"intro": "res://features/intro/intro.tscn",
+	&"grimoire": "res://features/grimoire/grimoire.tscn",
 	&"bakery": "res://features/bakery/bakery.tscn",
 	&"dungeon": "res://features/dungeon/run/dungeon_run.tscn",
 	&"combat": "res://features/combat/scenes/combat_scene.tscn",
