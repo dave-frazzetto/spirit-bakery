@@ -14,7 +14,7 @@ into_draw_pile = false
 
 [sub_resource type="Resource" id="Resource_2"]
 script = ExtResource("5")
-amount = 6
+amount = 8
 target = 1
 
 [resource]

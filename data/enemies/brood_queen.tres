@@ -13,7 +13,7 @@
 script = ExtResource("1")
 display_name = "Brood Queen"
 placeholder_color = Color(0.55, 0.2, 0.35, 1)
-max_health = 80
+max_health = 105
 actions = Array[ExtResource("2")]([ExtResource("3"), ExtResource("4"), ExtResource("5"), ExtResource("4")])
 traits_text = "Boss. Restless after waking. At half health she molts: cleansed and sleepless."
 wake_status = ExtResource("6")

@@ -10,6 +10,6 @@
 script = ExtResource("1")
 display_name = "Warden Cyst"
 placeholder_color = Color(0.55, 0.75, 0.7, 1)
-max_health = 18
+max_health = 22
 actions = Array[ExtResource("2")]([ExtResource("3"), ExtResource("4"), ExtResource("5")])
 traits_text = "Shields and mends the enemy in front of it."

@@ -9,7 +9,7 @@
 script = ExtResource("1")
 display_name = "Chitin Shell"
 placeholder_color = Color(0.4, 0.45, 0.5, 1)
-max_health = 26
+max_health = 32
 actions = Array[ExtResource("2")]([ExtResource("3"), ExtResource("3"), ExtResource("4")])
 traits_text = "Carapace: +2 block every time one of your cards resolves."
 block_per_card_resolved = 2

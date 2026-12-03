@@ -9,6 +9,6 @@
 script = ExtResource("1")
 display_name = "Spore Mother"
 placeholder_color = Color(0.5, 0.6, 0.35, 1)
-max_health = 24
+max_health = 38
 actions = Array[ExtResource("2")]([ExtResource("3"), ExtResource("4"), ExtResource("4")])
 traits_text = "Infests your deck with Spores (sacrifice them for mana)."
