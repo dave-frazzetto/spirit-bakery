@@ -11,7 +11,7 @@ target = 1
 [resource]
 script = ExtResource("3_066xa")
 display_name = "Spore"
-description = "A parasite spore that hurts you every time it resolves; sacrifice it for mana instead."
+description = "A parasite spore. Enemies attach it to your cards: playing a spored card also triggers it. It falls off when the card is discarded."
 rules_text = "Deal 2 damage to yourself"
 placeholder_color = Color(0.6039216, 0.5411765, 0.2901961, 1)
 kind = 2

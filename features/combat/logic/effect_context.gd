@@ -86,15 +86,14 @@ func _event(type: CombatEvent.Type, target: Combatant = null, amount: int = 0) -
 
 
 ## Damage passes the source's outgoing hooks, the target's incoming hooks, then block. A hit on a sleeping
-## combatant wakes it first and adds the Awakening bonus ([member CombatSettings.wake_bonus] plus
-## [param awakening_bonus]) to the damage; the hit wakes it even when block absorbs everything.
+## combatant wakes it first; only a hit with the Rude Awakening ability ([param awakening_bonus] above 0) adds that
+## bonus to the damage. The hit wakes it even when block absorbs everything.
 func deal_damage(target: Combatant, base_amount: int, awakening_bonus: int = 0) -> void:
 	if not target.is_alive() or engine.outcome != CombatEngine.Outcome.ONGOING:
 		return
 	if target.is_asleep():
-		var bonus: int = engine.settings.wake_bonus + awakening_bonus
-		wake(target, bonus)
-		base_amount += bonus
+		wake(target, awakening_bonus)
+		base_amount += awakening_bonus
 	var amount: int = target.modify_incoming(source.modify_outgoing(base_amount))
 	var lost_blocked: Vector2i = target.take_damage(amount)
 	var event: CombatEvent = _event(CombatEvent.Type.DAMAGE, target, lost_blocked.x)
@@ -106,7 +105,7 @@ func deal_damage(target: Combatant, base_amount: int, awakening_bonus: int = 0) 
 		engine.enter_phase_two(target)
 
 
-## Wakes a sleeping combatant (records WOKEN with [param bonus] as the Awakening damage, then the Sleep wearing
+## Wakes a sleeping combatant (records WOKEN with [param bonus] as the Rude Awakening damage, then the Sleep wearing
 ## off) and gives it its [member EnemyData.wake_status]. Does nothing when it is awake.
 func wake(target: Combatant, bonus: int = 0) -> void:
 	var sleep: StatusEffect = target.remove_status_of(SleepStatus)
@@ -171,6 +170,16 @@ func add_cards(card: CardData, count: int, into_draw_pile: bool) -> void:
 		fail("Charmed: its spores scatter")
 		return
 	engine.add_cards(card, count, into_draw_pile, source)
+
+
+## Attaches [param spore] to [param count] cards of the witch's deck. A charmed enemy's spores scatter.
+func attach_spores(spore: CardData, count: int) -> void:
+	if spore == null or count <= 0:
+		return
+	if source.is_charmed():
+		fail("Charmed: its spores scatter")
+		return
+	engine.attach_spores(spore, count, source)
 
 
 ## The current value of a bonus counter (see [enum CardEffect.Counter]).

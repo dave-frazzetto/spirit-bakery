@@ -4,8 +4,9 @@
 [ext_resource type="Resource" path="res://data/enemies/thorn_imp.tres" id="2_u7xkc"]
 [ext_resource type="Script" path="res://core/data_types/encounter_data.gd" id="3_2kyfp"]
 [ext_resource type="Script" path="res://core/data_types/card_effect.gd" id="4_c17kh"]
+[ext_resource type="Resource" path="res://data/enemies/murmur_moth.tres" id="x_murmur_moth"]
 
 [resource]
 script = ExtResource("3_2kyfp")
-display_name = "Lone Imp"
-enemies = Array[ExtResource("1_nhpln")]([ExtResource("2_u7xkc")])
+display_name = "Imp and Moth"
+enemies = Array[ExtResource("1_nhpln")]([ExtResource("2_u7xkc"), ExtResource("x_murmur_moth")])

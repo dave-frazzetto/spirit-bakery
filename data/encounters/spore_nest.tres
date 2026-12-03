@@ -3,8 +3,9 @@
 [ext_resource type="Script" path="res://core/data_types/encounter_data.gd" id="1"]
 [ext_resource type="Script" path="res://core/data_types/enemy_data.gd" id="2"]
 [ext_resource type="Resource" path="res://data/enemies/spore_mother.tres" id="3"]
+[ext_resource type="Resource" path="res://data/enemies/grubling.tres" id="x_grubling"]
 
 [resource]
 script = ExtResource("1")
 display_name = "Spore Nest"
-enemies = Array[ExtResource("2")]([ExtResource("3")])
+enemies = Array[ExtResource("2")]([ExtResource("x_grubling"), ExtResource("3")])

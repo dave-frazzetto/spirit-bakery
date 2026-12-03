@@ -39,7 +39,8 @@ where that replay lands.
   (also mid-replay) effects fall back to the front enemy, re-evaluated per effect, and the aim moves to the front
   enemy for later plays.
 - **Sweep and self.** Sweep cards still hit every enemy. Self effects (block, heal, draw, mana, self-damage) fire on
-  the witch with no aim needed; a self card may still be dropped on an enemy to re-aim the replay of earlier cards.
+  the witch with no aim needed; (superseded 2026-12-03, owner playtest feedback: only cards that hit a single enemy aim; self and Sweep cards show
+  no arrow, play wherever they are released outside the hand and keep the aim; `aim_matters` follows the same rule).
 - **Data.** Card data stays "front, self or Sweep": `CardData.target_rule` `OPPONENT_FRONT` now means "the aimed
   enemy" (data test `test_cards_target_only_the_aimed_enemy_or_sweep`). Enemy actions are unaffected and keep the
   engine's `Targeting` rules relative to their source.

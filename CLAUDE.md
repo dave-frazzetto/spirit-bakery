@@ -45,10 +45,10 @@ there, every leftover spoils to the compost bin and the table locks) > bakery. O
 run (won or lost) unlocks the table again (Night Shift SDD `SDDs/3_rhythm_game/`, PRD `night-shift`). A lost fight plays `obi_defeat` and goes
 home; everything gathered or won so far is kept, the lost fight gives nothing. Rarity tiers are common / uncommon / rare. A combat card extends the sequence when it links to the
 previous player card (cost 1 up, or a Wildcard card, which links both ways and restarts the cost ladder; same cost, same colour and
-descending are switched off in `combat_settings.tres`; PRD `sequence-combinations`, PRD `dream-deck`). Cards hit the aimed enemy (every play may aim at a living enemy and the whole replay follows it; the aim persists, starts on and falls back to the front enemy), or every enemy with the Sweep keyword (PRD `dream-deck` "chain aim"). Every play replays the whole
-sequence, so the first card of a chain of N resolves N times. Cards belong to dream schools (Lullaby: Sleep and Awakening hits;
+descending are switched off in `combat_settings.tres`; PRD `sequence-combinations`, PRD `dream-deck`). Cards hit the aimed enemy (every play of a card that hits a single enemy may aim at a living enemy, dragging it shows the aim arrow, and the whole replay follows it; self and Sweep cards just play; the aim persists, starts on and falls back to the front enemy), or every enemy with the Sweep keyword (PRD `dream-deck` "chain aim"). Every play replays the whole
+sequence, so the first card of a chain of N resolves N times. Cards belong to dream schools (Lullaby: Sleep and Rude Awakening hits;
 Sleepwalk: Charm turns enemies on each other; Lucid: Wildcards, Echo, Once / Afterimage); enemies are parasite-infested
-spirits, each punishing one autopilot habit; Sugar is retired (PRD `dream-deck`).
+spirits, each punishing one autopilot habit; spores attach to deck cards (the spored card hurts the witch when played and loses the spore when discarded); hovering a card shows its keywords; Sugar is retired (PRD `dream-deck`).
 The sequence holds only the player's cards of the current turn: a played card stays in it until the sequence breaks or
 clears at end of turn (only then is it discarded), enemy actions resolve once on
 their turn outside it, and the turn ends by itself when no hand card is payable even by sacrificing the others

@@ -88,3 +88,28 @@ func hits_aimed_enemy() -> bool:
 		if rule == Targeting.Rule.OPPONENT_FRONT or rule == Targeting.Rule.INHERIT:
 			return true
 	return false
+
+
+## Runtime only, never saved: the spore card attached to this card during a fight (PRD dream-deck "spores"). Set
+## only on a fight-local copy made by [method with_spore]; the shared .tres is never changed.
+var spore: CardData
+## Runtime only: the card this spored copy was made from (what goes back to the discard pile).
+var spored_from: CardData
+
+
+## Whether a spore is attached to this card (the card view draws the parasite overlay).
+func is_spored() -> bool:
+	return spore != null
+
+
+## A fight-local copy of this card carrying [param spore_card]; playing it also resolves the spore's effects.
+func with_spore(spore_card: CardData) -> CardData:
+	var copy: CardData = duplicate() as CardData
+	copy.spore = spore_card
+	copy.spored_from = without_spore()
+	return copy
+
+
+## The plain card behind a spored copy (itself when it carries no spore).
+func without_spore() -> CardData:
+	return spored_from if spored_from != null else self

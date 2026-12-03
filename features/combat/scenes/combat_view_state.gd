@@ -87,6 +87,9 @@ func apply(event: CombatEvent) -> void:
 			# A played card stays in the sequence until it breaks or clears (PRD dream-deck).
 			if event.type == CombatEvent.Type.CARD_SACRIFICED:
 				discard_count += 1
+		CombatEvent.Type.SPORE_ATTACHED:
+			if event.hand_index >= 0 and event.hand_index < hand.size():
+				hand[event.hand_index] = event.card
 		CombatEvent.Type.CARDS_ADDED:
 			if event.text == "draw":
 				draw_count += event.amount

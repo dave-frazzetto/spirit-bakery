@@ -105,7 +105,7 @@ static func charm_fx(rule: Targeting.Rule = R.INHERIT) -> ApplyStatusEffect:
 	return apply(charm_status(), rule)
 
 
-## Damage with an Awakening bonus (added when the hit wakes a sleeping target).
+## Damage with a Rude Awakening bonus (added when the hit wakes a sleeping target).
 static func wake_dmg(amount: int, awakening_bonus: int, rule: Targeting.Rule = R.INHERIT) -> DamageEffect:
 	var e: DamageEffect = dmg(amount, rule)
 	e.awakening_bonus = awakening_bonus
@@ -123,6 +123,13 @@ static func add_cards(what: CardData, count: int, into_draw_pile: bool) -> AddCa
 	e.card = what
 	e.count = count
 	e.into_draw_pile = into_draw_pile
+	return e
+
+
+static func spores(spore: CardData, count: int) -> AttachSporesEffect:
+	var e := AttachSporesEffect.new()
+	e.spore = spore
+	e.count = count
 	return e
 
 

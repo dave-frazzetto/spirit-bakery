@@ -5,8 +5,9 @@
 [ext_resource type="Resource" uid="uid://da5y325b0cfjk" path="res://data/enemies/husk_guardian.tres" id="3"]
 [ext_resource type="Resource" uid="uid://cfhr24ahnic7s" path="res://data/enemies/thorn_imp.tres" id="4"]
 [ext_resource type="Script" uid="uid://bw6oohpl6s4ck" path="res://core/data_types/card_effect.gd" id="5_a1vg2"]
+[ext_resource type="Resource" path="res://data/enemies/murmur_moth.tres" id="x_murmur_moth"]
 
 [resource]
 script = ExtResource("1")
 display_name = "Abyss Duo"
-enemies = Array[ExtResource("2")]([ExtResource("4"), ExtResource("3")])
+enemies = Array[ExtResource("2")]([ExtResource("4"), ExtResource("3"), ExtResource("x_murmur_moth")])

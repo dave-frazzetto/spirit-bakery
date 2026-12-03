@@ -4,12 +4,15 @@ extends PanelContainer
 ## Displays a [CardData] as a placeholder card box: name, cost,
 ## art, rules text (SDD 11.3), and its kind (body tinted with the kind colour, kind name at the bottom). Shared by combat, dungeon perks and rewards.
 ## Reports clicks upward with signals; it never acts on the card itself.
+## Hovering shows a [KeywordTooltip] beside the card explaining the keywords in its rules text ([KeywordGlossary]);
+## a card carrying a spore ([method CardData.is_spored]) gets a parasite overlay and the Spores keyword.
 
 signal clicked(view: CardView)
 signal double_clicked(view: CardView)
 signal hovered_changed(view: CardView, is_hovered: bool)
 
 const SIZE := Vector2(180, 250)
+const TOOLTIP_SCENE: PackedScene = preload("res://core/ui/keyword_tooltip.tscn")
 
 @export var card: CardData:
 	set(value):
@@ -27,29 +30,84 @@ const SIZE := Vector2(180, 250)
 	set(value):
 		dimmed = value
 		modulate = Color(1, 1, 1, 0.45) if dimmed else Color.WHITE
+## Show the keyword tooltip beside the card while it is hovered.
+@export var show_keyword_tooltip: bool = true:
+	set(value):
+		show_keyword_tooltip = value
+		if not value:
+			_hide_tooltip()
+
+@export_group("Spore overlay")
+## Sickly tint laid over a spored card.
+@export var spore_tint: Color = Color(0.62, 0.78, 0.12, 0.3)
+## Colour of the spore blobs.
+@export var spore_blob_color: Color = Color(0.78, 0.86, 0.25, 0.9)
+## Colour of the blobs' dark cores and the overlay rim.
+@export var spore_core_color: Color = Color(0.28, 0.36, 0.05, 0.95)
+## How many spore blobs are drawn over the card.
+@export_range(0, 60) var spore_blob_count: int = 22
+@export_group("")
 
 @onready var _name_label: Label = %NameLabel
 @onready var _cost_label: Label = %CostLabel
 @onready var _art: ArtView = %Art
 @onready var _rules_label: Label = %RulesLabel
 @onready var _rarity_label: Label = %RarityLabel
+@onready var _spore_overlay: Control = %SporeOverlay
 
 var _style: StyleBoxFlat
+var _tooltip: KeywordTooltip
 
 
 func _ready() -> void:
 	custom_minimum_size = SIZE
 	_style = (get_theme_stylebox(&"panel") as StyleBoxFlat).duplicate() if get_theme_stylebox(&"panel") is StyleBoxFlat else StyleBoxFlat.new()
 	add_theme_stylebox_override(&"panel", _style)
-	mouse_entered.connect(func() -> void: hovered_changed.emit(self, true))
-	mouse_exited.connect(func() -> void: hovered_changed.emit(self, false))
+	mouse_entered.connect(_set_hovered.bind(true))
+	mouse_exited.connect(_set_hovered.bind(false))
+	_spore_overlay.draw.connect(_draw_spores)
+	visibility_changed.connect(func() -> void:
+		if not is_visible_in_tree():
+			_hide_tooltip())
 	_refresh()
+
+
+## Test hook: acts as if the pointer entered ([param over] true) or left the card (same path as real hover).
+func simulate_hover(over: bool) -> void:
+	_set_hovered(over)
+
+
+func _set_hovered(over: bool) -> void:
+	hovered_changed.emit(self, over)
+	if over:
+		_show_tooltip()
+	else:
+		_hide_tooltip()
+
+
+func _show_tooltip() -> void:
+	if Engine.is_editor_hint() or not show_keyword_tooltip or card == null:
+		return
+	var entries: Array[KeywordEntry] = KeywordGlossary.get_default().entries_for(card)
+	if entries.is_empty():
+		_hide_tooltip()
+		return
+	if _tooltip == null:
+		_tooltip = TOOLTIP_SCENE.instantiate() as KeywordTooltip
+		add_child(_tooltip)
+	_tooltip.show_entries(entries, self)
+
+
+func _hide_tooltip() -> void:
+	if _tooltip != null:
+		_tooltip.hide_tooltip()
 
 
 func _gui_input(event: InputEvent) -> void:
 	var mb := event as InputEventMouseButton
 	if mb == null or mb.button_index != MOUSE_BUTTON_LEFT or not mb.pressed:
 		return
+	_hide_tooltip()
 	if mb.double_click:
 		double_clicked.emit(self)
 	else:
@@ -57,6 +115,9 @@ func _gui_input(event: InputEvent) -> void:
 
 
 func _refresh() -> void:
+	_hide_tooltip()
+	_spore_overlay.visible = card != null and card.is_spored()
+	_spore_overlay.queue_redraw()
 	if card == null:
 		_name_label.text = "-"
 		_cost_label.text = ""
@@ -74,7 +135,6 @@ func _refresh() -> void:
 	_art.texture = card.art
 	_art.color = card.placeholder_color
 	_art.label_text = "" if card.art else "art"
-	tooltip_text = card.description
 	_refresh_style()
 
 
@@ -95,3 +155,37 @@ func _refresh_style() -> void:
 	_style.border_color = Color(0.3, 1.0, 0.5) if selected else rarity_border
 	_style.set_corner_radius_all(10)
 	_style.set_content_margin_all(8)
+
+
+## The parasite overlay of a spored card: a sickly tint and rim over the whole card, and spore blobs clustered on
+## the art and along the edges (a fixed pattern, so it does not flicker between redraws).
+func _draw_spores() -> void:
+	var margin: float = _style.get_margin(SIDE_LEFT) if _style != null else 0.0
+	var area := Rect2(-Vector2(margin, margin), _spore_overlay.size + Vector2(margin, margin) * 2.0)
+	var tint := StyleBoxFlat.new()
+	tint.bg_color = spore_tint
+	tint.border_color = spore_core_color
+	tint.set_border_width_all(2)
+	tint.set_corner_radius_all(10)
+	_spore_overlay.draw_style_box(tint, area)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7331
+	for i: int in spore_blob_count:
+		var point: Vector2
+		if i % 2 == 0:
+			# Along an edge.
+			var t: float = rng.randf()
+			match i % 4:
+				0:
+					point = Vector2(area.position.x + rng.randf_range(2, 14), area.position.y + t * area.size.y)
+				_:
+					point = Vector2(area.end.x - rng.randf_range(2, 14), area.position.y + t * area.size.y)
+		else:
+			# On the art (upper part), leaving the rules text readable.
+			point = area.position + Vector2(rng.randf() * area.size.x, rng.randf_range(0.15, 0.45) * area.size.y)
+		var radius: float = rng.randf_range(4.5, 10.0)
+		_spore_overlay.draw_circle(point, radius, spore_blob_color)
+		_spore_overlay.draw_circle(point + Vector2(radius * 0.2, -radius * 0.2), radius * 0.45, spore_core_color)
+		for j: int in 2:
+			var offset := Vector2.from_angle(rng.randf() * TAU) * radius * rng.randf_range(1.3, 2.0)
+			_spore_overlay.draw_circle(point + offset, radius * 0.3, spore_blob_color)

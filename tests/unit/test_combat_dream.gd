@@ -138,12 +138,12 @@ func test_a_sleeping_enemy_skips_its_turn_and_keeps_its_intent() -> void:
 	assert_eq(e.witch.health, health - 5)
 
 
-## Rule: a hit on a sleeping enemy wakes it (WOKEN, the Sleep expires) and adds the settings' wake bonus plus the hit's
-## own Awakening bonus; it then gets its wake status. Replays alternate: Sleep, hit and wake, Sleep again.
+## Rule: a hit on a sleeping enemy wakes it (WOKEN, the Sleep expires); only a hit with Rude Awakening adds its bonus
+## (a plain hit just wakes it). It then gets its wake status. Replays alternate: Sleep, hit and wake, Sleep again.
 func test_a_hit_wakes_a_sleeping_enemy_with_the_awakening_bonus() -> void:
 	var jab: CardData = K.card(1, [K.wake_dmg(4, 3)])
 	var e: CombatEngine = _engine([_idle()], [K.card(0, [K.sleep_fx()]), jab, K.card(2, [K.sleep_fx()])])
-	var bonus: int = e.settings.wake_bonus + 3
+	var bonus: int = 3
 	e.play_card(0)
 	e.play_card(0)
 	assert_eq(e.enemies[0].health, 100 - (4 + bonus), "the replayed Sleep, then the Awakening hit")
@@ -165,7 +165,13 @@ func test_a_hit_wakes_a_sleeping_enemy_with_the_awakening_bonus() -> void:
 	assert_true(e.enemies[0].is_immune(&"sleep"))
 	e = _engine([_idle()], [jab])
 	e.play_card(0)
-	assert_eq(e.enemies[0].health, 100 - 4, "awake: no Awakening bonus")
+	assert_eq(e.enemies[0].health, 100 - 4, "awake: no Rude Awakening bonus")
+	# A plain hit (no Rude Awakening) wakes a sleeper with no bonus.
+	e = _engine([_idle()], [K.card(0, [K.sleep_fx()]), K.card(1, [K.dmg(4)])])
+	e.play_card(0)
+	e.play_card(0)
+	assert_eq(e.enemies[0].health, 100 - 4, "woken by a plain hit: no bonus")
+	assert_false(e.enemies[0].is_asleep())
 
 
 ## Rule: an immune enemy (EnemyData.immune_to, or an ImmunityStatus such as Restless) does not get the status:
@@ -188,7 +194,7 @@ func test_immunity_blocks_sleep() -> void:
 	e.play_card(0)
 	assert_false(e.enemies[0].is_asleep())
 	assert_eq(K.count_events(e, CombatEvent.Type.EFFECT_FAILED), 2, "the replayed Sleep and the new one both failed")
-	assert_eq(e.enemies[0].health, 100 - (4 + e.settings.wake_bonus) - 4, "one Awakening hit, then a plain replayed hit")
+	assert_eq(e.enemies[0].health, 100 - 4 - 4, "a plain hit wakes it without a bonus, then a plain replayed hit")
 	e.end_turn()
 	assert_false(e.enemies[0].is_immune(&"sleep"), "Restless wore off after its turn")
 	e.hand = [K.card(0, [K.sleep_fx()])]
@@ -352,6 +358,47 @@ func test_added_cards_join_the_piles_for_this_fight_only() -> void:
 	assert_eq(K.cards_in_fight(e), deck.size() + K.cards_added(e))
 	assert_eq(deck.size(), 2, "the run's deck is untouched")
 	assert_false(deck.has(spore))
+
+
+## Rule: spores attach to a random card of the witch's deck without one (draw pile first, then the hand) as a fight-local
+## copy; playing that card also resolves the spore once (not on replays); the card can still be sacrificed, and the spore
+## falls off whenever the card goes to the discard pile. A charmed enemy's spores scatter.
+func test_spores_attach_trigger_on_play_and_fall_off_on_discard() -> void:
+	var spore: CardData = K.card(0, [K.dmg(2, R.SELF)], R.SELF, "Spore")
+	var plain: CardData = K.card(1, [K.dmg(3)], R.OPPONENT_FRONT, "Plain")
+	var filler: CardData = K.card(1, [], R.SELF, "Filler")
+	var e: CombatEngine = K.engine([_idle()], [plain], [filler], [], _ladder_only())
+	e.mana = 99
+	e.attach_spores(spore, 5)
+	assert_eq(_events(e, CombatEvent.Type.SPORE_ATTACHED).size(), 2, "one spore per card, until none is left")
+	assert_true(e.draw_pile[0].is_spored(), "draw pile first")
+	assert_true(e.hand[0].is_spored(), "then the hand")
+	assert_eq(e.hand[0].without_spore(), plain)
+	assert_false(plain.is_spored(), "the shared card is never changed")
+	e.hand.append(K.card(2, [], R.SELF, "Two"))
+	e.hand.append(K.card(1, [], R.SELF, "One"))
+	var health: int = e.witch.health
+	e.play_card(0)
+	assert_eq(e.witch.health, health - 2, "playing the spored card triggers the spore")
+	assert_eq(e.enemies[0].health, 100 - 3)
+	e.play_card(0)
+	assert_eq(e.witch.health, health - 2, "the replay does not trigger it again")
+	assert_eq(_events(e, CombatEvent.Type.SPORE_TRIGGERED).size(), 1)
+	e.play_card(0)
+	assert_true(e.discard_pile.has(plain), "broken out of the sequence: discarded without its spore")
+	for card: CardData in e.discard_pile:
+		assert_false(card.is_spored())
+	e.hand.append(e.draw_pile.pop_back())
+	assert_true(e.sacrifice_card(e.hand.size() - 1), "a spored card can be sacrificed")
+	assert_eq(e.witch.health, health - 2, "sacrificing does not trigger it")
+	assert_true(e.discard_pile.has(filler), "sacrificed: discarded without its spore")
+	# A charmed enemy's spores scatter.
+	var infest: EnemyData = K.enemy(20, [K.action([K.spores(spore, 2)], R.OPPONENT_FRONT, "Infest")])
+	e = _engine([infest], [K.card(0, [K.charm_fx()])])
+	e.draw_pile = [filler]
+	e.play_card(0)
+	e.end_turn()
+	assert_eq(_events(e, CombatEvent.Type.SPORE_ATTACHED).size(), 0, "a charmed enemy attaches no spores")
 
 
 ## Rule: a stacking permanent status (Swell) adds its bonus every time it is applied and never ticks or expires.

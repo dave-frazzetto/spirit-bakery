@@ -1,0 +1,79 @@
+[gd_resource type="Resource" script_class="KeywordGlossary" load_steps=17 format=3]
+
+[ext_resource type="Script" path="res://core/data_types/keyword_glossary.gd" id="1"]
+[ext_resource type="Script" path="res://core/data_types/keyword_entry.gd" id="2"]
+
+[sub_resource type="Resource" id="e0"]
+script = ExtResource("2")
+keyword = "Sleep"
+description = "The enemy skips its turns. A hit wakes it up."
+
+[sub_resource type="Resource" id="e1"]
+script = ExtResource("2")
+keyword = "Rude Awakening"
+description = "Bonus damage when this hit wakes a sleeping enemy (plain hits just wake it, without the bonus). Cards show it as \"Rude Awakening +N\"."
+
+[sub_resource type="Resource" id="e2"]
+script = ExtResource("2")
+keyword = "Charm"
+description = "A charmed enemy attacks the other enemies instead of you (itself when alone)."
+
+[sub_resource type="Resource" id="e3"]
+script = ExtResource("2")
+keyword = "Wildcard"
+description = "Links to any card in the sequence, before and after it, and restarts the cost ladder."
+
+[sub_resource type="Resource" id="e4"]
+script = ExtResource("2")
+keyword = "Sweep"
+description = "Hits every enemy."
+
+[sub_resource type="Resource" id="e5"]
+script = ExtResource("2")
+keyword = "Echo"
+description = "Resolves cards of the sequence again."
+
+[sub_resource type="Resource" id="e6"]
+script = ExtResource("2")
+keyword = "Once"
+description = "This effect resolves only the first time the card resolves, not on replays."
+
+[sub_resource type="Resource" id="e7"]
+script = ExtResource("2")
+keyword = "Afterimage"
+description = "This effect resolves only on replays, not the first time."
+
+[sub_resource type="Resource" id="e8"]
+script = ExtResource("2")
+keyword = "Block"
+description = "Absorbs damage until your next turn."
+
+[sub_resource type="Resource" id="e9"]
+script = ExtResource("2")
+keyword = "Restless"
+description = "Immune to Sleep."
+
+[sub_resource type="Resource" id="e10"]
+script = ExtResource("2")
+keyword = "Spores"
+description = "A parasite is attached to this card. Playing it also triggers the spore (it hurts you). You can still sacrifice it. The spores fall off when the card goes to the discard pile."
+
+[sub_resource type="Resource" id="e11"]
+script = ExtResource("2")
+keyword = "Draw"
+description = "Draw cards from your draw pile."
+
+[sub_resource type="Resource" id="e12"]
+script = ExtResource("2")
+keyword = "Mana"
+description = "Pays for cards. Refilled every turn; unspent mana is lost. Sacrifice any card in hand for mana."
+
+[sub_resource type="Resource" id="e13"]
+script = ExtResource("2")
+keyword = "Sequence"
+description = "The cards you played this turn. Every play replays the whole sequence, so earlier cards resolve again."
+
+[resource]
+script = ExtResource("1")
+entries = Array[ExtResource("2")]([SubResource("e0"), SubResource("e1"), SubResource("e2"), SubResource("e3"), SubResource("e4"), SubResource("e5"), SubResource("e6"), SubResource("e7"), SubResource("e8"), SubResource("e9"), SubResource("e10"), SubResource("e11"), SubResource("e12"), SubResource("e13")])
+spores_keyword = "Spores"

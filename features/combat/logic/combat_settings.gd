@@ -27,8 +27,6 @@ extends Resource
 @export_range(1, 5) var max_cost_step: int = 1
 @export_group("")
 @export_group("Dream statuses")
-## Extra damage when a hit wakes a sleeping enemy (Awakening). Cards can add their own Awakening bonus on top.
-@export_range(0, 99) var wake_bonus: int = 4
 @export_group("")
 ## Hand is topped up to this many cards at the start of each player turn (never discards).
 @export_range(1, 12) var hand_size: int = 5
