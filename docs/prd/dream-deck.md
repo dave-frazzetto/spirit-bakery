@@ -130,7 +130,7 @@ Each enemy shows its traits under its name and punishes one autopilot habit.
 | --- | --- | --- | --- |
 | Grubling | 13 | Bite 4, Bite 4, Burrow (block 5 self) | nothing: swarm filler |
 | Alarm Tick | 15 | Rattle (wake all allies, block 4 to all allies), Sting 5; immune to Sleep | Sleep-only play; usually at the back |
-| Hollow Host | 30 | Gnaw 5, then Swell (+2 damage, permanent, stacking) | slow play |
+| Hollow Host | 30 | Gnaw 5 and Swell every turn (+2 damage, permanent, stacking) | slow play |
 | Spore Mother | 24 | Infest (2 Spores into the draw pile), Lash 6, Lash 6 | careless chains (a Spore at the front replays its self-damage) |
 | Chitin Shell | 26 | Snap 6, Snap 6, Brace (block 6); +2 block every time a player card resolves | long chains of small hits |
 | Warden Cyst | 18 | Shield (block 8 to the ally in front), Mend (heal 6 the most damaged ally), Spit 3 | always hitting the front |
@@ -144,8 +144,8 @@ health she molts ("Molts!"): statuses cleansed, immune to Sleep from then on, ph
 
 Encounters (new, old ones kept): grub_pair, lone_host, spore_nest, tick_nest, chitin_grub, warden_host,
 spore_shell, brood_queen (boss). Difficulty ramps across `data/dungeon/abyss_map.tscn` with per-node encounter
-overrides: n1 easy (guards grub_pair / lone_imp), n2 medium (tick_nest / chitin_grub), n4b hard (warden_host /
-spore_shell), n6 final boss (brood_queen, also the final room's default boss encounter).
+overrides: n1 easy (guards grub_pair / lone_imp), n2 medium (tick_nest / chitin_grub), n4b hard (guard warden_host,
+optional spore_shell; guards are per exit door, so a one-exit room has one guard), n6 final boss (brood_queen, also the final room's default boss encounter).
 
 ### Difficulty targets
 

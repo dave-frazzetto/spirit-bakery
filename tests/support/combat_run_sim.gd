@@ -106,7 +106,10 @@ static func dream_run(policy: CombatBot.Policy, runs: int, pick: String = "best"
 			var optionals: Array[EncounterData] = _non_null(node.optional_encounters)
 			if not node.is_final and not optionals.is_empty() and rng.randf() < optional_chance:
 				fights.append({"enc": optionals[rng.randi_range(0, optionals.size() - 1)], "role": "optional", "tier": RewardGenerator.Tier.NORMAL})
+			# Guards are per exit door: only slots below the number of exits ever spawn in a room.
 			var guards: Array[EncounterData] = _non_null(node.guard_encounters)
+			if not node.is_final and node.next.size() > 0 and guards.size() > node.next.size():
+				guards = guards.slice(0, node.next.size())
 			if not guards.is_empty():
 				var g: int = 0 if node.is_final else (guard_index if guard_index >= 0 else rng.randi_range(0, guards.size() - 1))
 				fights.append({"enc": guards[mini(g, guards.size() - 1)], "role": "guard", "tier": RewardGenerator.Tier.GUARD})

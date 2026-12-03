@@ -40,7 +40,11 @@ Enemy numbers (old -> new; actions not listed are unchanged):
 
 Why: the bot blocks well, so HP alone only lengthened fights; damage was raised more than HP. Supporters stay modest: they keep lower HP than the attackers they protect (Warden 22 vs Host 54, Moth 18 vs Imp 50) and their support amounts were not raised. Chitin Shell's HP went back down (40 in round 1 made chitin_grub a 6-turn slog because of its per-card block). The boss HP was capped at 105 because Lullaby decks (no damage once the Queen molts and stops sleeping) could not finish 150.
 
-Results (dreamrun, real map path n1 > n2 > campfire > n4b > boss, 20 runs per config, seeds 1..20; HP lost per won fight / turns):
+Results (dreamrun, path n1 > n2 > campfire > n4b > boss, 20 runs per config, seeds 1..20; HP lost per won fight / turns).
+Caveats found in review: this path is harder than any real one (on the map n4b follows the n2 cauldron, not the n2 fight, so a
+real run has two guard fights before the boss, not three), and the n4b numbers averaged in spore_shell, which could not spawn
+as a second guard of a one-exit room; it is now an n4b optional and the sim only picks guards that can spawn. The real game is
+therefore somewhat easier than the table; the fine pass should simulate the real branches.
 
 | Config | Run win before -> after | n1 | n2 | n4b | Boss |
 | --- | --- | --- | --- | --- | --- |

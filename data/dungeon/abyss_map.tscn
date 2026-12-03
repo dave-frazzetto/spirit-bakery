@@ -134,8 +134,8 @@ offset_bottom = 610.0
 mouse_filter = 2
 script = ExtResource("3_7n0bm")
 next = [NodePath("../n5_shop")]
-guard_encounters = Array[ExtResource("9_enc")]([ExtResource("enc_warden_host"), ExtResource("enc_spore_shell")])
-optional_encounters = Array[ExtResource("9_enc")]([ExtResource("enc_tick_nest"), ExtResource("enc_abyss_duo"), ExtResource("enc_lone_host")])
+guard_encounters = Array[ExtResource("9_enc")]([ExtResource("enc_warden_host")])
+optional_encounters = Array[ExtResource("9_enc")]([ExtResource("enc_spore_shell"), ExtResource("enc_abyss_duo"), ExtResource("enc_lone_host")])
 
 [node name="n5_shop" type="Control" parent="." unique_id=1311845377 node_paths=PackedStringArray("next")]
 custom_minimum_size = Vector2(130, 130)
