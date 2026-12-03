@@ -330,7 +330,7 @@ anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
 offset_left = -230.0
-offset_top = -290.0
+offset_top = -372.0
 offset_right = 230.0
 offset_bottom = -54.0
 grow_horizontal = 2
@@ -348,6 +348,18 @@ theme_override_styles/normal = SubResource("button_normal")
 theme_override_styles/pressed = SubResource("button_hover")
 theme_override_styles/hover = SubResource("button_hover")
 text = "New Game"
+
+[node name="GrimoireButton" type="Button" parent="Buttons" unique_id=1287345521]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(420, 64)
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.95, 0.8, 1)
+theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 28
+theme_override_styles/normal = SubResource("button_normal")
+theme_override_styles/pressed = SubResource("button_hover")
+theme_override_styles/hover = SubResource("button_hover")
+text = "Grimoire"
 
 [node name="CombatTestButton" type="Button" parent="Buttons" unique_id=1550309596]
 unique_name_in_owner = true

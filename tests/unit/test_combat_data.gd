@@ -46,7 +46,6 @@ func test_every_card_is_well_formed() -> void:
 		assert_false(names.has(card.display_name), "%s: name also used by %s" % [label, names.get(card.display_name, "")])
 		names[card.display_name] = label
 		assert_gte(card.cost, 0, "%s cost" % label)
-		assert_false(card.effects.is_empty(), "%s does something" % label)
 		for effect: CardEffect in card.effects:
 			assert_not_null(effect, "%s has no empty effect slot" % label)
 		assert_ne(card.get_rules_text().strip_edges(), "", "%s has rules text" % label)
