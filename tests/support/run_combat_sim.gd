@@ -13,7 +13,11 @@ extends SceneTree
 ##             guard=<index> (default random guard per node), path=<node,node,...>. Prints per-node numbers and a
 ##             JSON line with raw sums (mergeable across processes).
 ##   run       the old 3-fight run (abyss_trio, campfire on half the runs).
-##   cards     reward ranking: starter + pool card [seed_offset] vs abyss_trio at 24 HP.
+##   cards     reward ranking: starter + [copies] of reward-pool card number [seed_offset] (-1 = the starter alone, the
+##             baseline) against each encounter of enc=<id,id,...> (default tick_nest,warden_host,spore_shell,brood_queen)
+##             at hp=<n> (default 40). Score = average witch health left over all fights (a loss counts 0), averaged
+##             over the encounters; the gain over the baseline is what CombatRunSim.REWARD_RANK is set from. Keys:
+##             enc, hp, copies (default 2). Seeds 1..count for every card, so cards are compared on the same fights.
 ##   merge     merge <file> <file> ...: sums the JSON lines of parallel fight or dreamrun processes (saved outputs)
 ##             and prints one combined report per configuration.
 ## Any other key=value is a CombatPlanner property override (w_kill=3.0).
@@ -29,7 +33,7 @@ func _init() -> void:
 	var count: int = int(args[2]) if args.size() > 2 else 30
 	var offset: int = int(args[3]) if args.size() > 3 else 0
 	var opts: Dictionary[String, String] = {}
-	var sim_keys: Array[String] = ["enc", "deck", "hp", "pick", "optional", "guard", "path"]
+	var sim_keys: Array[String] = ["enc", "deck", "hp", "pick", "optional", "guard", "path", "copies"]
 	for extra: String in args.slice(4):
 		var kv: PackedStringArray = extra.split("=", true, 1)
 		if kv.size() < 2:
@@ -46,14 +50,27 @@ func _init() -> void:
 		policy = CombatBot.Policy.RANDOM
 	var started: int = Time.get_ticks_msec()
 	if mode == "cards":
-		# Reward ranking: starter deck + one reward card at 24 health (see CombatRunSim.REWARD_RANK).
-		# Here [offset] picks ONE card index of the pool (so cards can be measured in parallel processes).
+		# Reward ranking (see CombatRunSim.REWARD_RANK). [offset] picks ONE card index of the pool (-1 = baseline) so
+		# cards can be measured in parallel processes.
 		var pool: RewardPool = load("res://data/dungeon/reward_pool.tres") as RewardPool
-		var enc2: EncounterData = load("res://data/encounters/abyss_trio.tres") as EncounterData
-		var deck2: Array[CardData] = CombatSim.load_starter_deck()
-		deck2.append(pool.cards[offset])
-		var cr: Dictionary = CombatSim.run(deck2, enc2, policy, count, null, 0, 24)
-		print(CombatSim.format("CARD %s" % pool.cards[offset].display_name, cr))
+		var card_deck: Array[CardData] = CombatSim.load_starter_deck()
+		var card_name: String = "BASELINE starter"
+		if offset >= 0:
+			card_name = pool.cards[offset].display_name
+			for c: int in int(opts.get("copies", "2")):
+				card_deck.append(pool.cards[offset])
+		var card_hp: int = int(opts.get("hp", "40"))
+		var parts: PackedStringArray = []
+		var score: float = 0.0
+		var enc_ids: PackedStringArray = opts.get("enc", "tick_nest,warden_host,spore_shell,brood_queen").split(",")
+		for enc_id: String in enc_ids:
+			var card_enc: EncounterData = CombatSim.load_encounter(enc_id)
+			var cr: Dictionary = CombatSim.run(card_deck, card_enc, policy, count, null, 0, card_hp)
+			var left: float = float(cr["avg_health_won"]) * int(cr["wins"]) / count
+			score += left / enc_ids.size()
+			parts.append("%s win %d/%d left %.1f turns %.2f" % [enc_id, cr["wins"], count, left, cr["avg_turns_won"]])
+		print("CARD %-22s score %.2f  [%s]" % [card_name, score, "; ".join(parts)])
+		print("JSON " + JSON.stringify({"mode": "cards", "card": card_name, "index": offset, "score": score, "policy": policy_name}))
 	elif mode == "run":
 		var rr: Dictionary = CombatRunSim.run(policy, count, 2, null, offset)
 		print(CombatRunSim.format("RUN %s" % policy_name.to_upper(), rr))

@@ -243,33 +243,37 @@ static func format_dream(label: String, r: Dictionary) -> String:
 	return "\n".join(lines)
 
 
-## Reward ranking of a good player for the dream deck (a first hand-made ranking, rares high; re-measure with
-## `run_combat_sim.gd -- cards` after the balance pass). Keyed by display name. A good player takes the best of the offer.
+## Reward ranking of a good player for the dream deck, keyed by display name; a good player takes the best of the
+## offer, and focus:<school> picks take the best of that school. Measured (chain-aim slice, STRONG bot) with
+## `run_combat_sim.gd -- cards strong 16 <pool index> enc=warden_host,spore_shell,brood_queen`: starter + 2 copies
+## of the card, score = average witch health left at the end of those fights (a loss counts 0); rank =
+## 70 + 3 x (score - the starter's score 31.1), so 70 = no better than the starter alone. One card at a time:
+## synergy cards (Echo, Lull, Nightcap, Deep Slumber) rank low alone. Re-measure after a balance pass.
 const REWARD_RANK: Dictionary[String, int] = {
-	"Dream Within a Dream": 100,
-	"Deep Slumber": 97,
-	"Mass Somnambulism": 95,
-	"Nightcap": 94,
-	"Déjà Vu": 90,
-	"Rude Awakening": 88,
-	"Marionette Dance": 86,
-	"Echo": 85,
-	"Counting Sheep": 84,
-	"Dreamless": 83,
-	"Daydream": 82,
-	"Turned Against": 80,
-	"Waking Thought": 79,
-	"Lead Astray": 78,
-	"Lucid Strike": 77,
-	"Pillow Jab": 76,
-	"Lull": 75,
-	"Drowsy": 73,
-	"Puppet Strings": 72,
-	"Beckon": 70,
-	"Hush Ward": 69,
-	"Sleepwalker's Guard": 68,
-	"Lucid Ward": 67,
-	"Sweet Nothings": 65,
+	"Lead Astray": 96, # +8.6 health left over the starter
+	"Beckon": 95, # +8.2
+	"Mass Somnambulism": 94, # +7.9
+	"Daydream": 92, # +7.4
+	"Drowsy": 89, # +6.2
+	"Déjà Vu": 88, # +6.0
+	"Lucid Ward": 86, # +5.4
+	"Dream Within a Dream": 78, # +2.8
+	"Sweet Nothings": 77, # +2.3
+	"Rude Awakening": 76, # +2.0
+	"Turned Against": 75, # +2.0
+	"Sleepwalker's Guard": 74, # +1.3
+	"Marionette Dance": 71, # +0.1
+	"Dreamless": 70, # -0.1
+	"Lucid Strike": 70, # -0.1
+	"Pillow Jab": 69, # -0.3
+	"Puppet Strings": 69, # -0.3
+	"Hush Ward": 69, # -0.4
+	"Counting Sheep": 68, # -0.5
+	"Lull": 67, # -0.9
+	"Waking Thought": 67, # -1.1
+	"Deep Slumber": 66, # -1.3
+	"Nightcap": 65, # -1.7
+	"Echo": 57, # -4.4
 }
 
 
