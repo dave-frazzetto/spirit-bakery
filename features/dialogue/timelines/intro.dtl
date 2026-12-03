@@ -1,14 +1,29 @@
-It was an ordinary walk home from school.
-Behind the bakery on the corner, a pack of stray animals had cornered something small. Something glowing.
-join witch (default) rightmost
+One ordinary morning on the way to school, a schoolgirl hastily runs with a toast in her mouth...
+join girl rightmost
+witch: I am gng to "nomnom" b late fo schl "nomnom"!
+... but in a side alley she shortcuts in she sees that a pack of stray cats had cornered a frightened little something. Something shiny.
+join girl (default) rightmost
 witch: Hey! Leave it alone!
-The animals scattered. The little creature blinked up at her with eyes like two night lights.
-join obi (default) leftmost
-obi: You... you saved me. Nobody ever sees me, you know.
-obi: I am Obi, the Spirit of Dreams. When you sleep tonight, I can take you to the Spirit World. I promise it is a wonderful place.
+The cats hiss but scatter. The girl only catches a glimpse of what the cats were chasing, until she blinks and it's gone.
+join girl rightmost 
+...???
 leave --All--
-That night, as soon as she closed her eyes, the world folded like warm dough...
-...and she woke up in the Spirit World, in front of a crooked little building that smelled of cinnamon.
+That night in her room, she has already forgotten everything. Just about when she was falling asleep, she starts smelling cinnamon and sugar...
+join obi_early  (default) leftmost
+obi: Hey are you asl
+join girl rightmost 
+witch: AAAAAHHHHHHHHHHHHHHHHHAAAAA
+The girl slams her pillow onto whatever talked there
+obi_early: Hey that was rude!
+girl: You are... what?
+obi_early: I am Obi, the Spirit of Dreams. Thank you so much for helping me before. I *totally* had the situation under control though. Just so you know.
+girl: ... am I dreaming?
+obi: Not that I know of? But for me everything is a dream, so I cannot really say. 
+girl: I am scared.
+obi: No no, you shouldn't be! Actually I was here to show you my world. As a recompense.
+girl: Your world? Do I want to go there?
+obi: You know what, let me fix that. 
+And with just a touch of his paw on her forehead, the girl insntantly falls asleep while the world folded like warm dough.
 join obi (default) leftmost
 obi: Welcome to the Spirit Bakery! I am the assistant here.
 join grandmother (default) center

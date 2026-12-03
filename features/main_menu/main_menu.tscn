@@ -1,8 +1,8 @@
 [gd_scene format=3 uid="uid://25l816jqri3l"]
 
-[ext_resource type="Script" path="res://core/ui/touch/fullscreen_button.gd" id="fullscreen_button"]
 [ext_resource type="Script" uid="uid://dtwnlom1v6w6a" path="res://features/main_menu/main_menu.gd" id="1"]
 [ext_resource type="Script" uid="uid://ba3g8n001axlc" path="res://core/ui/art_view.gd" id="2"]
+[ext_resource type="Script" uid="uid://bwq5jqy6kltra" path="res://core/ui/touch/fullscreen_button.gd" id="fullscreen_button"]
 
 [sub_resource type="StyleBoxFlat" id="banner"]
 bg_color = Color(0.3, 0.16, 0.1, 0.85)
@@ -361,7 +361,7 @@ theme_override_styles/pressed = SubResource("button_hover")
 theme_override_styles/hover = SubResource("button_hover")
 text = "Combat Test (debug)"
 
-[node name="FullscreenButton" type="Button" parent="Buttons"]
+[node name="FullscreenButton" type="Button" parent="Buttons" unique_id=152156660]
 visible = false
 custom_minimum_size = Vector2(420, 64)
 layout_mode = 2
