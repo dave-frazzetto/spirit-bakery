@@ -17,6 +17,7 @@
 [ext_resource type="Resource" path="res://data/encounters/spore_shell.tres" id="enc_spore_shell"]
 [ext_resource type="Resource" path="res://data/encounters/tick_nest.tres" id="enc_tick_nest"]
 [ext_resource type="Resource" path="res://data/encounters/warden_host.tres" id="enc_warden_host"]
+[ext_resource type="PackedScene" path="res://data/dungeon/rooms/abyss_edge_room.tscn" id="room_abyss_edge"]
 
 [node name="AbyssMap" type="Control" unique_id=138797115]
 layout_mode = 3
@@ -26,12 +27,24 @@ offset_bottom = 700.0
 script = ExtResource("1_vtqmg")
 reward_pool = ExtResource("2_tu7gm")
 
-[node name="n1_combat" type="Control" parent="." unique_id=1696063098 node_paths=PackedStringArray("next")]
+[node name="n0_edge" type="Control" parent="." unique_id=1520846113 node_paths=PackedStringArray("next")]
 custom_minimum_size = Vector2(130, 130)
 anchors_preset = 0
 offset_left = 15.0
 offset_top = 286.0
 offset_right = 145.0
+offset_bottom = 416.0
+mouse_filter = 2
+script = ExtResource("3_7n0bm")
+next = [NodePath("../n1_combat")]
+room = ExtResource("room_abyss_edge")
+
+[node name="n1_combat" type="Control" parent="." unique_id=1696063098 node_paths=PackedStringArray("next")]
+custom_minimum_size = Vector2(130, 130)
+anchors_preset = 0
+offset_left = 280.0
+offset_top = 286.0
+offset_right = 410.0
 offset_bottom = 416.0
 mouse_filter = 2
 script = ExtResource("3_7n0bm")
@@ -42,9 +55,9 @@ optional_encounters = Array[ExtResource("9_enc")]([ExtResource("enc_lone_moth"),
 [node name="n2_combat" type="Control" parent="." unique_id=420734656 node_paths=PackedStringArray("next")]
 custom_minimum_size = Vector2(130, 130)
 anchors_preset = 0
-offset_left = 330.0
+offset_left = 545.0
 offset_top = 135.0
-offset_right = 460.0
+offset_right = 675.0
 offset_bottom = 265.0
 mouse_filter = 2
 script = ExtResource("3_7n0bm")
@@ -55,9 +68,9 @@ optional_encounters = Array[ExtResource("9_enc")]([ExtResource("enc_lone_host"),
 [node name="n2_cauldron" type="Control" parent="." unique_id=1877097324 node_paths=PackedStringArray("next")]
 custom_minimum_size = Vector2(130, 130)
 anchors_preset = 0
-offset_left = 330.0
+offset_left = 545.0
 offset_top = 455.0
-offset_right = 460.0
+offset_right = 675.0
 offset_bottom = 585.0
 mouse_filter = 2
 script = ExtResource("3_7n0bm")
@@ -67,9 +80,9 @@ next = [NodePath("../n3b_campfire"), NodePath("../n3b_altar")]
 [node name="n3a_campfire" type="Control" parent="." unique_id=920391570 node_paths=PackedStringArray("next")]
 custom_minimum_size = Vector2(130, 130)
 anchors_preset = 0
-offset_left = 645.0
+offset_left = 810.0
 offset_top = 5.0
-offset_right = 775.0
+offset_right = 940.0
 offset_bottom = 135.0
 mouse_filter = 2
 script = ExtResource("3_7n0bm")
@@ -79,9 +92,9 @@ next = [NodePath("../n4a_cauldron")]
 [node name="n3a_altar" type="Control" parent="." unique_id=1475003330 node_paths=PackedStringArray("next")]
 custom_minimum_size = Vector2(130, 130)
 anchors_preset = 0
-offset_left = 645.0
+offset_left = 810.0
 offset_top = 195.0
-offset_right = 775.0
+offset_right = 940.0
 offset_bottom = 325.0
 mouse_filter = 2
 script = ExtResource("3_7n0bm")
@@ -91,9 +104,9 @@ next = [NodePath("../n4a_cauldron")]
 [node name="n3b_campfire" type="Control" parent="." unique_id=2040379400 node_paths=PackedStringArray("next")]
 custom_minimum_size = Vector2(130, 130)
 anchors_preset = 0
-offset_left = 645.0
+offset_left = 810.0
 offset_top = 385.0
-offset_right = 775.0
+offset_right = 940.0
 offset_bottom = 515.0
 mouse_filter = 2
 script = ExtResource("3_7n0bm")
@@ -103,9 +116,9 @@ next = [NodePath("../n4b_combat")]
 [node name="n3b_altar" type="Control" parent="." unique_id=189811256 node_paths=PackedStringArray("next")]
 custom_minimum_size = Vector2(130, 130)
 anchors_preset = 0
-offset_left = 645.0
+offset_left = 810.0
 offset_top = 575.0
-offset_right = 775.0
+offset_right = 940.0
 offset_bottom = 705.0
 mouse_filter = 2
 script = ExtResource("3_7n0bm")
@@ -115,9 +128,9 @@ next = [NodePath("../n4b_combat")]
 [node name="n4a_cauldron" type="Control" parent="." unique_id=399118869 node_paths=PackedStringArray("next")]
 custom_minimum_size = Vector2(130, 130)
 anchors_preset = 0
-offset_left = 960.0
+offset_left = 1075.0
 offset_top = 100.0
-offset_right = 1090.0
+offset_right = 1205.0
 offset_bottom = 230.0
 mouse_filter = 2
 script = ExtResource("3_7n0bm")
@@ -127,9 +140,9 @@ next = [NodePath("../n5_shop")]
 [node name="n4b_combat" type="Control" parent="." unique_id=1094677535 node_paths=PackedStringArray("next")]
 custom_minimum_size = Vector2(130, 130)
 anchors_preset = 0
-offset_left = 960.0
+offset_left = 1075.0
 offset_top = 480.0
-offset_right = 1090.0
+offset_right = 1205.0
 offset_bottom = 610.0
 mouse_filter = 2
 script = ExtResource("3_7n0bm")
@@ -140,9 +153,9 @@ optional_encounters = Array[ExtResource("9_enc")]([ExtResource("enc_spore_shell"
 [node name="n5_shop" type="Control" parent="." unique_id=1311845377 node_paths=PackedStringArray("next")]
 custom_minimum_size = Vector2(130, 130)
 anchors_preset = 0
-offset_left = 1275.0
+offset_left = 1340.0
 offset_top = 295.0
-offset_right = 1405.0
+offset_right = 1470.0
 offset_bottom = 425.0
 mouse_filter = 2
 script = ExtResource("3_7n0bm")
@@ -152,9 +165,9 @@ next = [NodePath("../n6_final")]
 [node name="n6_final" type="Control" parent="." unique_id=157621859]
 custom_minimum_size = Vector2(130, 130)
 anchors_preset = 0
-offset_left = 1575.0
+offset_left = 1590.0
 offset_top = 295.0
-offset_right = 1705.0
+offset_right = 1720.0
 offset_bottom = 425.0
 mouse_filter = 2
 script = ExtResource("3_7n0bm")

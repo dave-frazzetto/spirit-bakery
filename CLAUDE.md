@@ -36,7 +36,9 @@ docs/              adr/, prd/
 | `features/combat` | `combat`, `combat_test` | Node-free engine in `logic/`, scene in `scenes/` (standalone, or an overlay on the dungeon world when the payload has a `CombatStage`), debug picker in `debug/`; see `features/combat/README.md` |
 | `features/dialogue` | (none) | `DialogueManager` over Dialogic: timelines, characters, portraits, style |
 
-Game loop: main menu > intro > bakery > door > dungeon (real-time 3D rooms: gather ingredients at bushes, trees and barrels;
+Game loop: main menu > intro > bakery > door > dungeon (the first room is the edge of the abyss: a mandatory fight with
+a Strange Creature, Obi's intro lines once per game, and the first linked pair of cards makes Obi explain sequences,
+the only combat onboarding; then real-time 3D rooms: gather ingredients at bushes, trees and barrels;
 touch an enemy to fight it as an overlay; a guarded door opens when its guard falls and leads to the next room; campfire /
 cauldron / altar rooms hold a perk centrepiece; every won enemy gives bones (run currency, `DungeonSettings.bones_per_enemy`) that fly to the HUD counter; the shop room before the final room (a chained blind spirit) sells and removes cards for bones (PRD `bone-shop`); `M` shows a read-only overview map; keyboard only) > final room (boss: the Brood Queen, then
 the pentagram ends the run) > summary > bakery (ingredients and substance go to `GameState` as they are gathered or won, deck

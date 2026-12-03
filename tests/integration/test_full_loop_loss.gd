@@ -1,7 +1,8 @@
 extends PlaythroughTest
 ## Stage 5: a lost run and a second run after returning home, through the real scenes.
-## The start room is harvested, then its first door guard is forced lost through the combat overlay's
-## finish(false), so the test does not depend on balance.
+## The run walks door 0 until a room has something to gather (the edge of the abyss has nothing), harvests it,
+## then its first door guard is forced lost through the combat overlay's finish(false), so the test does not
+## depend on balance.
 
 var played: Array[StringName] = []
 
@@ -21,12 +22,19 @@ func _on_timeline_started(timeline: StringName) -> void:
 	played.append(timeline)
 
 
-## Harvests the start room, loses to its first door guard; returns the bakery and what was gathered.
+## Walks door 0 to the first room with something to gather, harvests it, loses to its first door guard;
+## returns the bakery and what was gathered.
 func _lose_first_fight(bakery: Node) -> Array:
 	var dungeon: DungeonRun = await enter_dungeon(bakery)
+	var won_substance: int = 0
+	while dungeon.get_world().get_gathering_spots().is_empty() and not dungeon.get_next_nodes().is_empty():
+		won_substance += await take_door(dungeon, 0)
 	var gathered: Dictionary[StringName, int] = harvest_all(dungeon)
+	if won_substance > 0:
+		var substance_id: StringName = (load("res://data/dungeon/dungeon_settings.tres") as DungeonSettings).substance.id
+		add_bundle(gathered, {substance_id: won_substance} as Dictionary[StringName, int])
 	var guard: WorldEnemy = guard_for(dungeon.get_world(), 0)
-	assert_not_null(guard, "the start room's first door is guarded")
+	assert_not_null(guard, "the gathering room's first door is guarded")
 	var home: Node = await fight(dungeon, guard, false)
 	return [home, gathered]
 
@@ -45,8 +53,8 @@ func test_lost_run_plays_obis_line_and_returns_to_the_bakery_with_the_deck_intac
 	assert_signal_emitted_with_parameters(EventBus, "run_ended", [false])
 	assert_eq(GameState.deck, deck_before, "deck unchanged by a lost run")
 	var gathered: Dictionary[StringName, int] = lost[1]
-	assert_false(gathered.is_empty(), "the start room had something to gather")
-	assert_eq(GameState.ingredients, gathered, "what was gathered before the loss is kept")
+	assert_false(gathered.is_empty(), "the run found something to gather")
+	assert_eq(GameState.ingredients, gathered, "what was gathered or won before the loss is kept")
 
 
 func test_second_run_after_returning_keeps_flags_and_does_not_replay_the_nudge() -> void:
@@ -73,4 +81,7 @@ func test_second_run_after_returning_keeps_flags_and_does_not_replay_the_nudge()
 	add_bundle(expected, brought)
 	assert_eq(GameState.ingredients, expected, "second run brought its ingredients home")
 	assert_eq(played.count(&"obi_bakery_nudge"), 1, "still no nudge replay after the second run")
+	var edge: EncounterData = load("res://data/encounters/abyss_edge.tres") as EncounterData
+	if edge.intro_timeline != &"":
+		assert_eq(played.count(edge.intro_timeline), 1, "the edge fight's intro plays once per game")
 	assert_true(GameState.get_flag(&"bakery_nudge_seen"))

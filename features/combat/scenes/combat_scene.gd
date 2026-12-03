@@ -37,6 +37,9 @@ const KEY_AUTO_RETURN := &"combat_auto_return"
 const KEY_SETTINGS := &"combat_settings"
 ## Payload key ([CombatStage]): play as an overlay over a world that acts the fight out (see the class doc).
 const KEY_STAGE := &"combat_stage"
+## Payload key (bool): the first time the witch links two cards in this game, Obi explains sequences
+## ([member sequence_tip_timeline], once: story flag [member sequence_tip_flag]). Off by default (tests, debug).
+const KEY_SEQUENCE_TIP := &"combat_sequence_tip"
 const HAND_CARD_SCENE: PackedScene = preload("res://features/combat/scenes/hand_card.tscn")
 const COMBATANT_SCENE: PackedScene = preload("res://features/combat/scenes/combatant_view.tscn")
 ## Obi's copy of the sequence-length VFX (same tiers as the sequence column).
@@ -63,6 +66,10 @@ const SPEED_CHOICES: Array[float] = [1.0, 2.0, 4.0, 0.0]
 @export_range(0.5, 20.0) var popup_beats: float = 4.0
 ## Route back to the caller when the fight is over.
 @export var auto_return: bool = true
+## Dialogue played the first time the witch links two cards (see [constant KEY_SEQUENCE_TIP]).
+@export var sequence_tip_timeline: StringName = &"obi_first_sequence"
+## Story flag set once the sequence tip has played.
+@export var sequence_tip_flag: StringName = &"first_sequence_seen"
 ## Fight used when no payload arrives (F6) or the request has no encounter.
 @export var default_encounter: EncounterData
 @export_group("Overlay")
@@ -160,6 +167,10 @@ var _touch_selected: HandCard
 ## Touch mode: where the current finger went down (INF when none) and the hand card under it (null when none).
 var _touch_tap_start: Vector2 = Vector2.INF
 var _touch_press_card: HandCard
+## The payload asked for the first-sequence tip (see [constant KEY_SEQUENCE_TIP]).
+var _sequence_tip: bool = false
+## The batch being played back linked a card to the one before it.
+var _sequence_linked: bool = false
 
 
 func receive_payload(payload: Dictionary) -> void:
@@ -171,6 +182,7 @@ func receive_payload(payload: Dictionary) -> void:
 		auto_return = bool(payload[KEY_AUTO_RETURN])
 	_settings = payload.get(KEY_SETTINGS) as CombatSettings
 	_stage = payload.get(KEY_STAGE) as CombatStage
+	_sequence_tip = bool(payload.get(KEY_SEQUENCE_TIP, false))
 
 
 func _ready() -> void:
@@ -949,6 +961,9 @@ func _present(events: Array[CombatEvent]) -> void:
 	_playing_index = -1
 	_sequence_column.highlight(null)
 	_refresh_all()
+	if _sequence_linked:
+		_sequence_linked = false
+		await _play_sequence_tip()
 	_busy = false
 	_refresh_buttons()
 	_refresh_hover_preview()
@@ -957,7 +972,19 @@ func _present(events: Array[CombatEvent]) -> void:
 		await _finish_fight()
 
 
+## The first linked play of the game: Obi explains sequences (input stays blocked while he talks).
+func _play_sequence_tip() -> void:
+	if not _sequence_tip or _engine.is_over() or sequence_tip_timeline == &"" or GameState.get_flag(sequence_tip_flag):
+		return
+	GameState.set_flag(sequence_tip_flag)
+	await DialogueManager.play(sequence_tip_timeline)
+
+
 func _play_event(event: CombatEvent) -> void:
+	# A linking play that also ended the turn: Obi talks before the enemies act.
+	if _sequence_linked and (event.type == CombatEvent.Type.TURN_AUTO_ENDED or event.type == CombatEvent.Type.ENEMY_TURN_STARTED):
+		_sequence_linked = false
+		await _play_sequence_tip()
 	_state.apply(event)
 	var popup_time: float = _beat() * popup_beats
 	var target_view: CombatantView = _views.get(event.target) if event.target != null else null
@@ -993,6 +1020,8 @@ func _play_event(event: CombatEvent) -> void:
 		CombatEvent.Type.ENTRY_ADDED:
 			_sequence_column.add_entry(event.entry)
 			_sync_obi_juice()
+			if event.entry_index >= 1:
+				_sequence_linked = true
 			await _wait(0.3)
 		CombatEvent.Type.ACTIVATION:
 			_sequence_column.highlight(event.entry)

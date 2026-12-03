@@ -98,3 +98,12 @@ func _node(id: StringName, next: Array, final: bool = false) -> MapNodeData:
 		n.next.append(target)
 	return n
 #endregion
+
+
+func test_a_nodes_own_room_overrides_the_catalog() -> void:
+	var catalog := DungeonRoomCatalog.new()
+	catalog.combat_room = PackedScene.new()
+	var node := MapNodeData.new()
+	assert_eq(catalog.scene_for(node), catalog.combat_room, "no override: the catalog picks by kind")
+	node.room = PackedScene.new()
+	assert_eq(catalog.scene_for(node), node.room, "the node's own room wins")

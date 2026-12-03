@@ -27,6 +27,7 @@ const KEY_COMBAT_SETTINGS := &"combat_settings"
 const _COMBAT_KEY_STAGE := &"combat_stage"
 const _COMBAT_KEY_INSTANT := &"combat_instant"
 const _COMBAT_KEY_AUTO_RETURN := &"combat_auto_return"
+const _COMBAT_KEY_SEQUENCE_TIP := &"combat_sequence_tip"
 
 ## The hand-made map to play: a [DungeonLayout] scene (data/dungeon/abyss_map.tscn).
 @export var layout: PackedScene
@@ -276,11 +277,25 @@ func _on_encounter_triggered(enemy: WorldEnemy) -> void:
 	await _world.frame_fight(enemy, 0.0 if instant else fight_glide_seconds)
 	if not is_inside_tree():
 		return
+	await _play_encounter_intro(enemy.encounter)
+	if not is_inside_tree():
+		return
 	if not instant and fight_banner_seconds > 0.0:
 		await _show_fight_banner()
 		if not is_inside_tree():
 			return
 	_start_combat(enemy)
+
+
+## Plays the encounter's intro dialogue the first time it is met in this game (flag "<timeline>_seen").
+func _play_encounter_intro(encounter: EncounterData) -> void:
+	if encounter == null or encounter.intro_timeline == &"":
+		return
+	var flag: StringName = StringName(String(encounter.intro_timeline) + "_seen")
+	if GameState.get_flag(flag):
+		return
+	GameState.set_flag(flag)
+	await DialogueManager.play(encounter.intro_timeline)
 
 
 func _show_fight_banner() -> void:
@@ -316,6 +331,8 @@ func _start_combat(enemy: WorldEnemy) -> void:
 		_COMBAT_KEY_STAGE: _world.make_combat_stage(enemy),
 		_COMBAT_KEY_INSTANT: instant,
 		_COMBAT_KEY_AUTO_RETURN: false,
+		# Obi explains sequences the first time the witch links two cards (once per game).
+		_COMBAT_KEY_SEQUENCE_TIP: true,
 	}
 	if _combat_settings != null:
 		payload[KEY_COMBAT_SETTINGS] = _combat_settings
