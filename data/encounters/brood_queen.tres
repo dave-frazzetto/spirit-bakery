@@ -8,5 +8,5 @@
 [resource]
 script = ExtResource("1")
 display_name = "Brood Queen"
-enemies = Array[ExtResource("2")]([ExtResource("3"), ExtResource("4")])
+enemies = Array[ExtResource("2")]([ExtResource("3"), ExtResource("3"), ExtResource("4")])
 substance_reward = 3

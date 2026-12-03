@@ -163,10 +163,9 @@ func _best_plan(engine: CombatEngine) -> Dictionary:
 		if engine.mana + gained < cost:
 			continue
 		var targets: Array[int] = [-1]
-		# The first play carries the aim; it matters when any planned card hits the aimed enemy, or when the first
-		# play re-aims the replay of attacks already in the sequence (engine.aim_matters).
-		if not plays.is_empty() and (engine.aim_matters(plays[0]) or (engine.enemies.size() > 1 \
-				and plays.any(func(c: CardData) -> bool: return c.hits_aimed_enemy()))):
+		# The first play carries the aim, and only a card that hits a single enemy can aim (engine.aim_matters,
+		# the same rule as the scene's aim arrow).
+		if not plays.is_empty() and engine.aim_matters(plays[0]):
 			var current: Combatant = engine.aimed_enemy()
 			for t: int in engine.enemies.size():
 				if engine.enemies[t] != current:

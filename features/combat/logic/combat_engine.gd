@@ -117,6 +117,10 @@ func play_card(hand_index: int, target: Combatant = null) -> bool:
 	if target != null:
 		_set_aim(target)
 	_record_mana()
+	if card.is_spored():
+		_trigger_spore(card)
+		if outcome != Outcome.ONGOING:
+			return true
 	if not sequence.would_extend(card):
 		var removed: Array[SequenceEntry] = sequence.break_sequence()
 		_discard_entries(removed)
@@ -140,7 +144,7 @@ func sacrifice_card(hand_index: int) -> bool:
 		return false
 	var card: CardData = hand[hand_index]
 	hand.remove_at(hand_index)
-	discard_pile.append(card)
+	_discard(card)
 	mana += settings.sacrifice_mana
 	var event := CombatEvent.make(CombatEvent.Type.CARD_SACRIFICED)
 	event.source = witch
@@ -276,20 +280,11 @@ func legal_actions() -> Array[CombatAction]:
 	return out
 
 
-## Whether aiming a play of [param card] at another enemy could change anything: more than one enemy is alive and
-## the replay it starts (the sequence it extends plus the card, or the card alone when it breaks the sequence) has
-## an enemy-targeted effect without Sweep.
+## Whether a play of [param card] can be aimed at another enemy: more than one enemy is alive and the card itself hits
+## a single enemy ([method CardData.hits_aimed_enemy]). Cards that target no enemy (block, draw, self buffs) and
+## Sweep cards just play and keep the current aim (owner decision: no aim arrow for them).
 func aim_matters(card: CardData) -> bool:
-	if enemies.size() < 2:
-		return false
-	if card.hits_aimed_enemy():
-		return true
-	if not sequence.would_extend(card):
-		return false
-	for entry: SequenceEntry in sequence.entries:
-		if not entry.is_enemy() and entry.card.hits_aimed_enemy():
-			return true
-	return false
+	return enemies.size() >= 2 and card.hits_aimed_enemy()
 
 
 ## The action [param enemy] will perform on its next turn (its intent).
@@ -424,6 +419,56 @@ func add_cards(card: CardData, count: int, into_draw_pile: bool, by: Combatant =
 	event.amount = count
 	event.text = "draw" if into_draw_pile else "discard"
 	record(event)
+
+
+## Attaches [param spore] to [param count] random cards without one: draw pile cards first, then hand cards. Each
+## spored card is a fight-local copy ([method CardData.with_spore]) put in the original's place.
+func attach_spores(spore: CardData, count: int, by: Combatant = null) -> void:
+	for i: int in count:
+		var in_hand: bool = false
+		var slots: Array[int] = _unspored_slots(draw_pile)
+		if slots.is_empty():
+			in_hand = true
+			slots = _unspored_slots(hand)
+		if slots.is_empty():
+			return
+		var slot: int = slots[rng.randi_range(0, slots.size() - 1)]
+		var pile: Array[CardData] = hand if in_hand else draw_pile
+		var spored: CardData = pile[slot].with_spore(spore)
+		pile[slot] = spored
+		var event := CombatEvent.make(CombatEvent.Type.SPORE_ATTACHED)
+		event.source = by
+		event.target = witch
+		event.card = spored
+		event.hand_index = slot if in_hand else -1
+		record(event)
+
+
+func _unspored_slots(pile: Array[CardData]) -> Array[int]:
+	var slots: Array[int] = []
+	for i: int in pile.size():
+		if not pile[i].is_spored():
+			slots.append(i)
+	return slots
+
+
+## A spored card was played: its spore's effects resolve once, from the witch.
+func _trigger_spore(card: CardData) -> void:
+	var event := CombatEvent.make(CombatEvent.Type.SPORE_TRIGGERED)
+	event.source = witch
+	event.card = card
+	record(event)
+	var ctx := EffectContext.new(self, witch, card.spore.effective_target_rule())
+	for effect: CardEffect in card.spore.effects:
+		if outcome != Outcome.ONGOING:
+			return
+		if effect != null:
+			effect.apply(ctx)
+
+
+## A card going to the discard pile loses its spore (the plain card goes there).
+func _discard(card: CardData) -> void:
+	discard_pile.append(card.without_spore())
 
 
 ## Resolves [param entry] again right now (an Echo): its ACTIVATION and every effect that happens on a replay.
@@ -661,7 +706,7 @@ func _react_to_card_resolved() -> void:
 func _discard_entries(removed: Array[SequenceEntry]) -> void:
 	for entry: SequenceEntry in removed:
 		if entry.card != null and not entry.is_enemy():
-			discard_pile.append(entry.card)
+			_discard(entry.card)
 
 
 func _replay_all() -> void:

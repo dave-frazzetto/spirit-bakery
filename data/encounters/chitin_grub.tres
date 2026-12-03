@@ -7,5 +7,5 @@
 
 [resource]
 script = ExtResource("1")
-display_name = "Chitin and Grub"
-enemies = Array[ExtResource("2")]([ExtResource("3"), ExtResource("4")])
+display_name = "Chitin and Grubs"
+enemies = Array[ExtResource("2")]([ExtResource("3"), ExtResource("4"), ExtResource("4")])

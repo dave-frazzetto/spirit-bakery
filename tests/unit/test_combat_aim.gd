@@ -107,7 +107,7 @@ func test_a_dead_aim_falls_back_to_the_front_enemy() -> void:
 
 
 ## Rule: legal_actions offers one PLAY per playable card that keeps the aim, plus one PLAY aimed at each other living
-## enemy only when aiming changes something (an enemy-targeted effect without Sweep in the replay).
+## enemy only for cards that hit a single enemy (no aim for self cards or Sweep cards, even inside a chain of hits).
 func test_legal_actions_offer_aimed_plays_only_when_useful() -> void:
 	var hit: CardData = K.card(0, [K.dmg(2)], R.OPPONENT_FRONT, "Hit")
 	var guard: CardData = K.card(0, [K.blk(3)], R.SELF, "Guard")
@@ -128,7 +128,7 @@ func test_legal_actions_offer_aimed_plays_only_when_useful() -> void:
 	for action: CombatAction in e.legal_actions():
 		if action.type == CombatAction.Type.PLAY and e.hand[action.hand_index] == guard:
 			guard_targets.append(action.target)
-	assert_eq(guard_targets.size(), 3, "a self card extending a chain with a hit may re-aim it")
+	assert_eq(guard_targets, [null], "a self card extending a chain with a hit just plays: no aim")
 	var preview: PlayOutcomePreview = e.preview_play_outcome(e.hand.find(guard), e.enemies[2])
 	assert_eq(preview.target, e.enemies[2])
 	assert_eq(preview.outcome_for(e.enemies[2]).health_lost, 2, "the preview aims the clone")

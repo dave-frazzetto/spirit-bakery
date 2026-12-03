@@ -1,11 +1,11 @@
 class_name DamageEffect
 extends CardEffect
-## Deal damage. A hit on a sleeping enemy wakes it with the Awakening bonus ([member CombatSettings.wake_bonus]
-## plus [member awakening_bonus]); an optional counter adds [member bonus_amount] per counted thing.
+## Deal damage. Any hit wakes a sleeping enemy; only a card with the Rude Awakening ability ([member awakening_bonus]
+## above 0) deals bonus damage to it then. An optional counter adds [member bonus_amount] per counted thing.
 
 ## Base damage.
 @export_range(0, 99) var amount: int = 2
-## Extra Awakening damage when this hit wakes a sleeping target (on top of the settings' wake bonus).
+## Rude Awakening: extra damage when this hit wakes a sleeping target (0 = the hit just wakes it).
 @export_range(0, 99) var awakening_bonus: int = 0
 ## What the bonus counts (cards in the sequence, sleeping or charmed enemies).
 @export var bonus_per: CardEffect.Counter = CardEffect.Counter.NONE
@@ -28,7 +28,7 @@ func apply(ctx: Object) -> void:
 func describe() -> String:
 	var text: String = "Deal %d damage%s%s" % [amount, CardEffect.counter_phrase(bonus_per, bonus_amount), EffectText.target_phrase(target)]
 	if awakening_bonus > 0:
-		text += ". Awakening +%d" % awakening_bonus
+		text += ". Rude Awakening +%d" % awakening_bonus
 	return text
 
 

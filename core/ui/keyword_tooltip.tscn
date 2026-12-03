@@ -1,0 +1,21 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://core/ui/keyword_tooltip.gd" id="1"]
+
+[sub_resource type="FontVariation" id="bold"]
+variation_embolden = 0.8
+
+[node name="KeywordTooltip" type="CanvasLayer"]
+layer = 100
+script = ExtResource("1")
+keyword_font = SubResource("bold")
+
+[node name="Panel" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+offset_right = 220.0
+mouse_filter = 2
+
+[node name="Blocks" type="VBoxContainer" parent="Panel"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2

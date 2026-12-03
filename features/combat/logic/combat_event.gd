@@ -30,6 +30,8 @@ enum Type {
 	WOKEN, ## A sleeping target woke up: target, amount = Awakening bonus damage of the hit that woke it (0 = woken by an effect). STATUS_EXPIRED of the Sleep follows.
 	TURN_SKIPPED, ## An enemy skipped its turn: target, text = why (asleep).
 	PHASE_CHANGED, ## target = enemy entering phase two, text = phase name. STATUS_EXPIRED for each cleansed status follows, then INTENT_CHANGED.
+	SPORE_ATTACHED, ## A spore attached to a witch card: card = the spored copy, hand_index = its hand slot (-1 = in the draw pile), source = the enemy.
+	SPORE_TRIGGERED, ## A spored card was played: card, source = witch. The spore's effect events follow.
 	CARDS_ADDED, ## Cards made by an effect: cards, amount = count, text = "draw" or "discard" (the pile they went to).
 	ENEMY_DIED, ## target = the fallen enemy.
 	INTENT_CHANGED, ## target = enemy, action = what it will do next turn.

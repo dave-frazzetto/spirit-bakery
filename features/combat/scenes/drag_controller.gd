@@ -19,6 +19,9 @@ var _margins: Dictionary[StringName, Vector4] = {}
 ## Areas where no drop happens even if a zone's (padded) area reaches them (the hand: releasing a card where it
 ## was picked up never plays it).
 var _excluded: Array[Control] = []
+## The zone of every spot outside the excluded areas that no registered zone covers (empty = none). The scene sets
+## it per drag: a card that targets no enemy plays wherever it is released outside the hand.
+var fallback_zone: StringName = &""
 var _hand_index: int = -1
 var _hover_zone: StringName = &""
 var _pointer: Vector2 = Vector2.ZERO
@@ -128,11 +131,12 @@ func zone_at(pointer: Vector2) -> StringName:
 		var area: Control = _zones[zone_id]
 		if is_instance_valid(area) and area.is_visible_in_tree() and get_zone_rect(zone_id).has_point(pointer):
 			return zone_id
-	return &""
+	return fallback_zone
 
 
 func _clear() -> void:
 	_hand_index = -1
+	fallback_zone = &""
 
 
 func _input(event: InputEvent) -> void:
