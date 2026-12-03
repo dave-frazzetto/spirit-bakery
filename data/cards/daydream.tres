@@ -1,9 +1,9 @@
-[gd_resource type="Resource" script_class="CardData" format=3]
+[gd_resource type="Resource" script_class="CardData" format=3 uid="uid://nrolfn48ixxu"]
 
-[ext_resource type="Script" path="res://core/data_types/card_effect.gd" id="1_e8uk1"]
-[ext_resource type="Script" path="res://features/combat/effects/damage_effect.gd" id="2_hswhp"]
-[ext_resource type="Script" path="res://features/combat/effects/gain_mana_effect.gd" id="3_3xo45"]
-[ext_resource type="Script" path="res://core/data_types/card_data.gd" id="4_ahhqy"]
+[ext_resource type="Script" uid="uid://bw6oohpl6s4ck" path="res://core/data_types/card_effect.gd" id="1_e8uk1"]
+[ext_resource type="Script" uid="uid://b4hvu6grv0is4" path="res://features/combat/effects/damage_effect.gd" id="2_hswhp"]
+[ext_resource type="Script" uid="uid://bq1qwufp3jlo7" path="res://features/combat/effects/gain_mana_effect.gd" id="3_3xo45"]
+[ext_resource type="Script" uid="uid://1bxgs700imir" path="res://core/data_types/card_data.gd" id="4_ahhqy"]
 
 [sub_resource type="Resource" id="Resource_jlxju"]
 script = ExtResource("2_hswhp")
