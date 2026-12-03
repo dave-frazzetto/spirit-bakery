@@ -23,7 +23,7 @@ class EnemyOutcome:
 	## True when the enemy would die during the play.
 	var dies: bool = false
 	## Dream state at the end of the play: asleep (skips its next turn), charmed (fights for you), and whether a
-	## hit would wake it during the play (Awakening hits, total bonus damage in [member wake_bonus]).
+	## hit would wake it during the play (Rude Awakening hits, total bonus damage in [member wake_bonus]).
 	var asleep_after: bool = false
 	var charmed_after: bool = false
 	var woken: int = 0

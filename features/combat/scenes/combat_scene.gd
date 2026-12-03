@@ -91,12 +91,14 @@ const SPEED_CHOICES: Array[float] = [1.0, 2.0, 4.0, 0.0]
 @export var damage_color: Color = Color(1.0, 0.4, 0.35)
 @export var block_color: Color = Color(0.55, 0.78, 1.0)
 @export var heal_color: Color = Color(0.5, 0.95, 0.55)
-## Popups for the dream statuses (falling asleep, waking with an Awakening hit, charm).
+## Popups for the dream statuses (falling asleep, waking, a Rude Awakening hit, charm).
 @export var dream_color: Color = Color(0.75, 0.7, 1.0)
 @export var status_color: Color = Color(1.0, 0.85, 0.4)
 @export var extend_color: Color = Color(0.4, 0.95, 0.5)
 @export var break_color: Color = Color(1.0, 0.6, 0.25)
 @export var blocked_color: Color = Color(0.9, 0.35, 0.35)
+## Popups for spores attaching to a card and bursting when it is played.
+@export var spore_color: Color = Color(0.72, 0.85, 0.3)
 
 @onready var _witch_view: CombatantView = %WitchView
 @onready var _obi_view: CombatantView = %ObiView
@@ -577,7 +579,14 @@ func _start_drag(hand_card: HandCard, pointer: Vector2) -> void:
 	_clear_hover_preview()
 	_dragged = hand_card
 	hand_card.set_dragging(true)
+	_drag.fallback_zone = &"" if _card_aims(hand_card.index) else ZONE_SEQUENCE
 	_drag.begin(hand_card.index, pointer)
+
+
+## Whether hand card [param hand_index] hits a single enemy, so dragging it shows the aim arrow. Cards that target
+## no enemy (block, draw, self buffs) and Sweep cards just play wherever they are released outside the hand.
+func _card_aims(hand_index: int) -> bool:
+	return hand_index >= 0 and hand_index < _engine.hand.size() and _engine.hand[hand_index].hits_aimed_enemy()
 
 
 func _clear_drag_visuals() -> void:
@@ -593,7 +602,8 @@ func _clear_drag_visuals() -> void:
 ## Points the aim arrow from the dragged card to [param pointer], or to the enemy whose drop zone is under it.
 ## Hidden while the pointer is still over the hand.
 func _update_aim_arrow(pointer: Vector2) -> void:
-	if _dragged == null or not is_instance_valid(_dragged) or not _drag.is_dragging() or _drag.is_excluded(pointer):
+	if _dragged == null or not is_instance_valid(_dragged) or not _drag.is_dragging() or _drag.is_excluded(pointer) \
+			or not _card_aims(_dragged.index):
 		_aim_arrow.hide_arrow()
 		return
 	var tip: Vector2 = pointer
@@ -633,6 +643,8 @@ func _on_hovered_zone_changed(hand_index: int, zone_id: StringName) -> void:
 		_mana_pool.set_hint("Sacrifice: +%d mana" % gain, extend_color)
 		_mana_pool.show_gain(gain)
 	elif zone_id == ZONE_SEQUENCE:
+		_show_play_preview(hand_index)
+	elif _aim_zones.has(zone_id) and not _card_aims(hand_index):
 		_show_play_preview(hand_index)
 	elif _aim_zones.has(zone_id) and _engine.can_aim(_aim_zones[zone_id]):
 		_show_play_preview(hand_index, _aim_zones[zone_id])
@@ -759,6 +771,8 @@ func _on_dropped(hand_index: int, zone_id: StringName) -> void:
 		if zone_id == ZONE_SACRIFICE:
 			sacrifice_hand_card(hand_index)
 		elif zone_id == ZONE_SEQUENCE:
+			play_hand_card(hand_index)
+		elif _aim_zones.has(zone_id) and not _card_aims(hand_index):
 			play_hand_card(hand_index)
 		elif _aim_zones.has(zone_id):
 			_play_card_at(hand_index, _aim_zones[zone_id])
@@ -930,6 +944,21 @@ func _play_event(event: CombatEvent) -> void:
 				target_view.play_flash(Color(0.8, 0.3, 1.0), _beat() * 2.0)
 				target_view.spawn_popup(event.text if not event.text.is_empty() else "Phase two", blocked_color, popup_time)
 			await _wait(1.0)
+		CombatEvent.Type.SPORE_ATTACHED:
+			if event.hand_index >= 0 and event.hand_index < _hand_views.size():
+				_hand_views[event.hand_index].bind(event.hand_index, event.card)
+			_show_message("Spores on %s (%s)" % [event.card.display_name, "in your hand" if event.hand_index >= 0 else "in your draw pile"])
+			var spored_view: CombatantView = _views.get(event.source)
+			if spored_view != null:
+				spored_view.spawn_popup("Spores", spore_color, popup_time)
+			await _wait(0.4)
+		CombatEvent.Type.SPORE_TRIGGERED:
+			var witch_view: CombatantView = _views.get(_engine.witch)
+			if witch_view != null:
+				witch_view.play_flash(spore_color, _beat() * 2.0)
+				witch_view.spawn_popup("Spores!", spore_color, popup_time)
+			_show_message("The spores on %s burst" % event.card.display_name)
+			await _wait(0.5)
 		CombatEvent.Type.CARDS_ADDED:
 			_refresh_piles()
 			if not event.cards.is_empty():

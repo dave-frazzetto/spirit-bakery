@@ -51,9 +51,11 @@ target is medium difficulty, between Vampire Crawlers (too easy) and Monster Tra
    aiming keeps the current aim, which persists across plays and turns; the first aim is the front enemy, and when
    the aimed enemy dies (also mid-replay) the aim falls back to the front enemy. Cards with **Sweep**
    (`CardData.sweep`) still hit every enemy; self effects (block, heal, draw, mana, self-damage) just fire on the
-   witch; a self card may still be dropped on an enemy to re-aim the replay of the earlier cards. In the scene a
-   card is aimed by dropping it on an enemy (also the dungeon overlay badges); a double click or a drop on the
-   sequence keeps the aim, and a marker shows the current aim. Card data stays "front, self or Sweep"
+   witch. Only a card that itself hits a single enemy (`CardData.hits_aimed_enemy`) can aim (owner decision after
+   the first playtest): dragging it out of the hand shows the aim arrow, and dropping it on an enemy (also the
+   dungeon overlay badges) aims the play. Cards that target no enemy (block, draw, self buffs) and Sweep cards show
+   no arrow and play wherever they are released outside the hand, keeping the aim; a double click or a drop on the
+   sequence keeps the aim too, and a marker shows the current aim. Card data stays "front, self or Sweep"
    (`OPPONENT_FRONT` means "the aimed enemy"). The engine keeps its other target rules for enemy actions
    (ADR `each-play-aims-the-whole-replay-at-one-enemy`).
 
@@ -64,11 +66,19 @@ target is medium difficulty, between Vampire Crawlers (too easy) and Monster Tra
 - **Afterimage**: the effect happens only on replays. Rules text "Afterimage: ...".
 - **Sleep** (status `sleep`, duration 1): a sleeping enemy skips its turn; each skipped turn counts it down.
   Re-applying refreshes it, it never stacks.
-- **Awakening**: any hit on a sleeping enemy wakes it and adds `CombatSettings.wake_bonus` plus the card's own
-  Awakening bonus to that hit. An enemy with a wake status gets it on waking (Restless: immune to Sleep for 1 turn).
+- **Rude Awakening** (a card ability, `DamageEffect.awakening_bonus`, rules text "Rude Awakening +N"): when this
+  hit wakes a sleeping enemy it deals +N damage. Any hit wakes a sleeper, but a hit without the ability just wakes
+  it, with no bonus (owner decision after the first playtest; the old global `wake_bonus` is gone). An enemy with a wake status gets it on waking (Restless: immune to Sleep for 1 turn).
 - **Charm** (status `charm`, duration 1): on its turn a charmed enemy attacks the other enemies, or itself when it
-  is alone; its support (block, heal, buffs) stays on itself and its Spores scatter. It never shields the witch, and the witch's cards still
+  is alone; its support (block, heal, buffs) stays on itself and its spores scatter. It never shields the witch, and the witch's cards still
   target it as an enemy.
+- **Spores** (owner decision after the first playtest): an enemy attaches a spore to a random card of the witch's
+  deck that has none (draw pile first, the hand when the draw pile has none left). The card shows a parasite
+  overlay. Playing it also triggers the spore once (2 damage to the witch; replays do not trigger it again); it
+  can still be sacrificed for mana, which does not trigger it. Whenever the card goes to the discard pile (broken
+  or cleared out of the sequence, or sacrificed) the spore falls off. Spores exist for the fight only.
+- Hovering any card (hand, piles, rewards, shop, cauldron, deck picker) shows a box beside it explaining the
+  keywords in its text (glossary `data/ui/keyword_glossary.tres`).
 - **Echo**: earlier cards of the sequence resolve again now (1 = the card before, 0 = every card before).
 - Bonuses can count cards in the sequence, sleeping enemies or charmed enemies.
 - Enemy statuses tick after the enemy acts (duration N covers its next N turns).
@@ -114,8 +124,8 @@ Starter (no school): 4 Pinch, 3 Flour Shield, 2 Rummage, 1 **Yawn** (2, utility:
 | Lucid | uncommon | Waking Thought (0, utility): Once: draw 2 |
 | Lucid | rare | Dream Within a Dream (3, utility, W): Once: every card before this one resolves again |
 
-Junk, not in the reward pool, made by enemies during a fight: **Spore** (0, utility): 2 damage to the witch every
-time it resolves; sacrifice it for mana instead.
+The spore, not a card in any pile: **Spore** (`data/cards/spore.tres`): its effect (2 damage to the witch)
+resolves when a spored card is played (see the Spores keyword).
 
 The old reward cards (abyssal_eclair, caramel_snare, cinnamon_kick, dream_sugar_storm, feast_of_sweets,
 grandmothers_recipe, heart_tart, iced_bulwark, obis_lullaby, puffy_guard, spirit_swipe, spirit_whisk,
@@ -131,21 +141,28 @@ Each enemy shows its traits under its name and punishes one autopilot habit.
 | Grubling | 13 | Bite 4, Bite 4, Burrow (block 5 self) | nothing: swarm filler |
 | Alarm Tick | 15 | Rattle (wake all allies, block 4 to all allies), Sting 5; immune to Sleep | Sleep-only play; usually at the back |
 | Hollow Host | 30 | Gnaw 5 and Swell every turn (+2 damage, permanent, stacking) | slow play |
-| Spore Mother | 24 | Infest (2 Spores into the draw pile), Lash 6, Lash 6 | careless chains (a Spore at the front replays its self-damage) |
+| Spore Mother | 24 | Infest (spores on 2 cards), Lash 6, Lash 6 | careless chains (a Spore at the front replays its self-damage) |
 | Chitin Shell | 26 | Snap 6, Snap 6, Brace (block 6); +2 block every time a player card resolves | long chains of small hits |
 | Warden Cyst | 18 | Shield (block 8 to the ally in front), Mend (heal 6 the most damaged ally), Spit 3 | always hitting the front |
 
 Thorn Imp, Murmur Moth and Husk Guardian stay as they are.
 
 **Boss: Brood Queen** (80 HP, with a Grubling). Restless after waking (immune to Sleep for 1 turn). Phase 1:
-Lay Spores (2 Spores into the discard pile, block 6 self), Crush 9, Shriek (Rally to all allies), Crush 9. At half
+Lay Spores (spores on 2 cards, block 6 self), Crush 9, Shriek (Rally to all allies), Crush 9. At half
 health she molts ("Molts!"): statuses cleansed, immune to Sleep from then on, phase 2 loop Ravage 13, Infest
-(2 Spores into the draw pile, block 10), Ravage 13.
+(spores on 2 cards, block 10), Ravage 13.
 
 Encounters (new, old ones kept): grub_pair, lone_host, spore_nest, tick_nest, chitin_grub, warden_host,
 spore_shell, brood_queen (boss). Difficulty ramps across `data/dungeon/abyss_map.tscn` with per-node encounter
 overrides: n1 easy (guards grub_pair / lone_imp), n2 medium (tick_nest / chitin_grub), n4b hard (guard warden_host,
 optional spore_shell; guards are per exit door, so a one-exit room has one guard), n6 final boss (brood_queen, also the final room's default boss encounter).
+
+Every encounter got one extra enemy after the first playtest (owner: "combats seem a bit easy"; no balancing,
+the owner plays it): abyss_duo + Murmur Moth, abyss_single + Warden Cyst ("Warded Husk"), abyss_trio + Grubling
+("Abyss Quartet", 4 enemies), brood_queen + a second Grubling, chitin_grub + Grubling, grub_pair + Grubling ("Grub
+Trio"), lone_host + Grubling, lone_imp + Murmur Moth, lone_moth + Grubling, moth_duo + Grubling, spore_nest +
+Grubling, spore_shell + Grubling, tick_nest + Murmur Moth, warden_host + Alarm Tick. Ids stay, so map references
+do not change.
 
 ### Difficulty targets
 

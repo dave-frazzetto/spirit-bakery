@@ -4,8 +4,9 @@
 [ext_resource type="Script" path="res://core/data_types/enemy_data.gd" id="2"]
 [ext_resource type="Resource" path="res://data/enemies/grubling.tres" id="3"]
 [ext_resource type="Resource" path="res://data/enemies/alarm_tick.tres" id="4"]
+[ext_resource type="Resource" path="res://data/enemies/murmur_moth.tres" id="x_murmur_moth"]
 
 [resource]
 script = ExtResource("1")
 display_name = "Tick Nest"
-enemies = Array[ExtResource("2")]([ExtResource("3"), ExtResource("4")])
+enemies = Array[ExtResource("2")]([ExtResource("3"), ExtResource("4"), ExtResource("x_murmur_moth")])

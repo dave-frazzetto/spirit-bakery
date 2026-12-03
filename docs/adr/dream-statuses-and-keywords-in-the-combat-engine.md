@@ -33,7 +33,8 @@ for the scene, the bots and the sims.
   never stacks. Immunity is `EnemyData.immune_to`, `phase_two_immune_to` or an `ImmunityStatus`
   (`restless.tres`); an immune target records `EFFECT_FAILED`.
 - **Awakening lives in `EffectContext.deal_damage`**: a hit on a sleeping target wakes it (`WOKEN`, then the Sleep's
-  `STATUS_EXPIRED`) and adds `CombatSettings.wake_bonus` plus `DamageEffect.awakening_bonus` to that hit; the
+  `STATUS_EXPIRED`) and adds `DamageEffect.awakening_bonus` (the card's Rude Awakening ability; superseded 2026-12-03:
+  the global `CombatSettings.wake_bonus` was removed, a plain hit only wakes) to that hit; the
   target then gets its `EnemyData.wake_status`. `WakeEffect` wakes without a hit (bonus 0).
 - **Charm flips `opponents_of` / `allies_of`** for a charmed enemy: opponents = the other living enemies (itself when
   alone), allies = itself only (its support never reaches the witch; cards it would add to her deck scatter). The
@@ -70,7 +71,7 @@ Rejected alternatives:
 ## Consequences
 
 - Designers add dream content with `.tres` files only (statuses, enemies with traits, cards with timing and
-  counters) and tune `wake_bonus` in `combat_settings.tres`.
+  counters) and tune each card's Rude Awakening bonus (`awakening_bonus`).
 - The scene shows the new events (`WOKEN`, `TURN_SKIPPED`, `PHASE_CHANGED`, `CARDS_ADDED`, `EFFECT_FAILED`) and the
   enemy traits text; `intent_damage` is 0 for a sleeping or charmed enemy.
 - Statuses with a duration on enemies changed meaning (they now cover the next N enemy turns), so enemy status data

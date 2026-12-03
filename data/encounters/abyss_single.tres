@@ -4,8 +4,9 @@
 [ext_resource type="Script" uid="uid://daatnemk7krpk" path="res://core/data_types/enemy_data.gd" id="2"]
 [ext_resource type="Resource" uid="uid://da5y325b0cfjk" path="res://data/enemies/husk_guardian.tres" id="3"]
 [ext_resource type="Script" uid="uid://bw6oohpl6s4ck" path="res://core/data_types/card_effect.gd" id="4_v4whf"]
+[ext_resource type="Resource" path="res://data/enemies/warden_cyst.tres" id="x_warden_cyst"]
 
 [resource]
 script = ExtResource("1")
-display_name = "Abyss Single"
-enemies = Array[ExtResource("2")]([ExtResource("3")])
+display_name = "Warded Husk"
+enemies = Array[ExtResource("2")]([ExtResource("3"), ExtResource("x_warden_cyst")])
