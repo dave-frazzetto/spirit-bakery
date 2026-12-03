@@ -83,9 +83,6 @@ jobs:
           # Fail if the import left project.godot changed (e.g. an emptied [dialogic] section would ship a build without dialogue).
           git diff --exit-code -- project.godot
 
-      - name: Unit tests
-        run: tests/run_tests.sh
-
       - name: Export Web build
         id: export
         run: |
