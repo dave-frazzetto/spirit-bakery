@@ -18,6 +18,9 @@ signal pentagram_entered
 signal centrepiece_used(kind: MapNodeData.Kind)
 ## One press on a gathering spot gave [param bundle] (ingredient id -> count).
 signal gathered(bundle: Dictionary[StringName, int])
+## What the interact action would do right now changed: "gather", "use", or "" when nothing is in reach (the touch
+## controls show their interact button only while there is something to do).
+signal interaction_changed(verb: String)
 
 ## Room shown when the scene runs on its own (F6).
 @export var preview_layout: PackedScene
@@ -46,6 +49,8 @@ var _inside_door: int = -1
 var _on_pentagram: bool = false
 var _pending_load: Array = []
 var _line_tween: Tween
+var _interaction_verb: String = ""
+var _shown_verb: String = ""
 
 
 func _ready() -> void:
@@ -61,6 +66,19 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	_step(delta)
+	var verb: String = _interaction_verb if _prompt.visible else ""
+	if verb != _shown_verb:
+		_shown_verb = verb
+		interaction_changed.emit(verb)
+
+
+## What the interact action would do right now ("gather", "use", or "" when nothing is in reach).
+func get_interaction() -> String:
+	return _shown_verb
+
+
+func _step(delta: float) -> void:
 	if _layout == null or not _exploring:
 		_prompt.visible = false
 		return
@@ -566,7 +584,9 @@ func _check_interaction() -> void:
 		return
 	_prompt.visible = true
 	_prompt.global_position = best.global_position + Vector3(0, 2.0, 0.3)
-	_prompt.text = "E: gather" if best is GatheringSpot else "E: use"
+	_interaction_verb = "gather" if best is GatheringSpot else "use"
+	# Touch mode has an on-screen button for the action, so the prompt names no key.
+	_prompt.text = _interaction_verb if InputMode.is_touch() else "E: " + _interaction_verb
 	if Input.is_action_just_pressed(&"interact"):
 		if best is GatheringSpot:
 			harvest(best as GatheringSpot)

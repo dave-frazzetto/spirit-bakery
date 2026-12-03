@@ -3,6 +3,9 @@ extends Control
 ## The exploring HUD of a dungeon run: health, deck button, substance, bones and gathered
 ## counts, the two-press abandon button and the controls hint. Presents only; it
 ## reports the buttons upward and the host decides.
+## Touch mode ([InputMode]) adds on-screen controls that press the same Input Map actions as the keys: a stick
+## (left half; it appears under the thumb), Map, Bag, and a big interact button that shows only while there is
+## something to gather or use ([method set_interaction]).
 
 ## The Deck button was pressed.
 signal deck_requested
@@ -10,6 +13,8 @@ signal deck_requested
 signal abandon_confirmed
 
 @export_multiline var controls_hint: String = "WASD / arrows: move    E: gather / use    M: map    I: inventory"
+## The hint in touch mode (the buttons name themselves).
+@export_multiline var touch_controls_hint: String = "Left thumb: move"
 
 @onready var _health_label: Label = %HealthLabel
 @onready var _health_bar: ProgressBar = %HealthBar
@@ -21,6 +26,9 @@ signal abandon_confirmed
 @onready var _gathered_label: Label = %GatheredLabel
 @onready var _hint_label: Label = %HintLabel
 @onready var _room_label: Label = %RoomLabel
+@onready var _touch_controls: TouchOnly = %TouchControls
+@onready var _stick: Control = %Stick
+@onready var _interact_button: Button = %InteractButton
 
 var _abandon_armed: bool = false
 ## Bones already in the run but still flying to the counter (not shown yet).
@@ -32,7 +40,32 @@ var _bump_tween: Tween
 func _ready() -> void:
 	_deck_button.pressed.connect(func() -> void: deck_requested.emit())
 	_abandon_button.pressed.connect(press_abandon)
-	_hint_label.text = controls_hint
+	_interact_button.visible = false
+	InputMode.mode_changed.connect(func(_touch: bool) -> void: _refresh_hint())
+	_refresh_hint()
+
+
+func _refresh_hint() -> void:
+	_hint_label.text = touch_controls_hint if InputMode.is_touch() else controls_hint
+
+
+## Touch mode: what the interact button does now ("gather", "use"; "" hides it).
+func set_interaction(verb: String) -> void:
+	_interact_button.text = verb.capitalize()
+	_interact_button.visible = not verb.is_empty()
+
+
+## Touch mode: the stick and the interact button apply only while exploring (Map and Bag stay to close their
+## overlays).
+func set_exploring(exploring: bool) -> void:
+	_stick.visible = exploring
+	if not exploring:
+		_interact_button.visible = false
+
+
+## The touch controls (tests and screenshots).
+func get_touch_controls() -> TouchOnly:
+	return _touch_controls
 
 
 ## Shows [param run]'s health, deck size, substance and gathered ingredients.

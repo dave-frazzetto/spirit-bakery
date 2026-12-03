@@ -26,6 +26,8 @@ const KEY_INSTANT := &"instant"
 ## float 0..1: instant mode that finishes by itself with this fraction of notes hit.
 const KEY_INSTANT_HIT_FRACTION := &"instant_hit_fraction"
 const INTRO_TIMELINE := &"obi_pastry_time"
+## Obi's intro on a touch screen ([InputMode]): the same lines, tapping instead of the space bar.
+const TOUCH_INTRO_TIMELINE := &"obi_pastry_time_touch"
 const RESULTS_SCENE := &"shift_results"
 const BAKERY_SCENE := &"bakery"
 
@@ -68,6 +70,7 @@ static var auto_finish_hit_fraction: float = -1.0
 @onready var _title_glow: GlowFx = %TitleGlow
 @onready var _pause_menu: PastryPauseMenu = %PauseMenu
 @onready var _stage: Control = %Stage
+@onready var _pause_button: Button = %PauseButton
 
 var _phase: Phase = Phase.INTRO
 var _plan: ShiftPlan
@@ -110,6 +113,10 @@ func receive_payload(payload: Dictionary) -> void:
 
 
 func _ready() -> void:
+	_desktop_hint = _hint.text
+	_pause_button.pressed.connect(pause)
+	InputMode.mode_changed.connect(func(_touch: bool) -> void: _refresh_hint())
+	_refresh_hint()
 	_plan = GameState.pending_shift
 	if _plan == null:
 		var batches: Array[RecipeData] = [fallback_recipe]
@@ -222,7 +229,7 @@ func _run_intro() -> void:
 	_set_phase(Phase.DIALOGUE)
 	while DialogueManager.is_playing():
 		await DialogueManager.timeline_finished
-	await DialogueManager.play(INTRO_TIMELINE)
+	await DialogueManager.play(TOUCH_INTRO_TIMELINE if InputMode.is_touch() else INTRO_TIMELINE)
 	if not is_inside_tree() or _phase != Phase.DIALOGUE:
 		return
 	_start_calibration()
@@ -269,7 +276,7 @@ func _start_calibration() -> void:
 	_calibration.reset()
 	for i: int in _calibration_count:
 		_lanes.show_note(i)
-	_show_phase_text("Warm-up: press SPACE on the beat")
+	_show_phase_text("Warm-up: %s on the beat" % _press_words())
 	_start_from(0.0)
 
 
@@ -279,7 +286,8 @@ func _begin_scored() -> void:
 	_judge = RhythmJudge.new(song, balance, offset)
 	_meter.reset()
 	_set_phase(Phase.SCORED)
-	_show_phase_text("Bake! Press SPACE when the lines meet the croissant")
+	var words: String = _press_words()
+	_show_phase_text("Bake! %s when the lines meet the croissant" % (words.left(1).to_upper() + words.substr(1)))
 
 
 ## Plays from [param beat] after a count-in of countdown_beats song beats.
@@ -469,6 +477,30 @@ func _play_miss_sound() -> void:
 
 
 #region Input and pause
+## Touch mode: the hint below the stage (the desktop hint is the Hint label's text in the scene).
+@export var touch_hint: String = "TAP anywhere: bake    II: pause"
+var _desktop_hint: String = ""
+
+
+func _refresh_hint() -> void:
+	_hint.text = touch_hint if InputMode.is_touch() else _desktop_hint
+
+
+## How the player presses: "tap" on a touch screen, "press SPACE" on a keyboard.
+func _press_words() -> String:
+	return "tap" if InputMode.is_touch() else "press SPACE"
+
+
+## Touch mode: a finger anywhere is the rhythm press (any finger: alternate thumbs for fast bars), except on the
+## pause button. Read before the controls, which would otherwise take the touch (the scene's full-screen root does).
+func _input(event: InputEvent) -> void:
+	var touch_event := event as InputEventScreenTouch
+	if touch_event == null or not touch_event.pressed or not InputMode.is_touch():
+		return
+	if not _pause_button.get_global_rect().has_point(touch_event.position) and _on_press():
+		get_viewport().set_input_as_handled()
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"ui_cancel"):
 		if _paused:

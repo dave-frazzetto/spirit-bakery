@@ -102,6 +102,7 @@ func _ready() -> void:
 	_world.pentagram_entered.connect(_on_pentagram_entered)
 	_world.centrepiece_used.connect(_on_centrepiece_used)
 	_world.gathered.connect(_on_gathered)
+	_world.interaction_changed.connect(_hud.set_interaction)
 	_hud.deck_requested.connect(_toggle_deck_overlay.bind(true))
 	_hud.abandon_confirmed.connect(abandon)
 	_deck_close_button.pressed.connect(_toggle_deck_overlay.bind(false))
@@ -135,6 +136,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 	elif event.is_action_pressed(&"ui_cancel") and _state == State.INVENTORY:
 		toggle_inventory()
+		get_viewport().set_input_as_handled()
+	elif _state == State.MAP and InputMode.is_touch() and event is InputEventScreenTouch and event.is_pressed():
+		# Touch: the map is closed by a tap anywhere (its Map button sits under it).
+		toggle_overview()
 		get_viewport().set_input_as_handled()
 
 
@@ -502,6 +507,7 @@ func _set_state(state: State) -> void:
 	_summary_overlay.visible = state == State.SUMMARY
 	# Combat and perk overlays have their own UI; elsewhere the HUD shows the run.
 	_hud.visible = state != State.COMBAT and state != State.PERK and state != State.SUMMARY and state != State.ENDED
+	_hud.set_exploring(state == State.EXPLORING)
 	if state != State.EXPLORING:
 		_deck_overlay.visible = false
 		_hud.disarm_abandon()

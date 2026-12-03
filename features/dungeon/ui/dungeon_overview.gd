@@ -6,10 +6,26 @@ extends Control
 
 const MAP_NODE_VIEW: PackedScene = preload("res://features/dungeon/ui/map_node_view.tscn")
 
+## The closing hint in touch mode (the desktop hint is the Hint label's text in the scene).
+@export var touch_hint: String = "Walk through a door to go on. Tap to close the map"
+
 @onready var _lines: MapLines = %Lines
 @onready var _nodes_root: Control = %NodesRoot
 
 var _views: Dictionary[StringName, MapNodeView] = {}
+var _desktop_hint: String = ""
+
+@onready var _hint: Label = %Hint
+
+
+func _ready() -> void:
+	_desktop_hint = _hint.text
+	InputMode.mode_changed.connect(func(_touch: bool) -> void: _refresh_hint())
+	_refresh_hint()
+
+
+func _refresh_hint() -> void:
+	_hint.text = touch_hint if InputMode.is_touch() else _desktop_hint
 
 
 ## Shows [param run]'s map and progress (rebuilds the node icons when the map changed).

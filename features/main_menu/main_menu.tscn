@@ -1,5 +1,6 @@
 [gd_scene format=3 uid="uid://25l816jqri3l"]
 
+[ext_resource type="Script" path="res://core/ui/touch/fullscreen_button.gd" id="fullscreen_button"]
 [ext_resource type="Script" uid="uid://dtwnlom1v6w6a" path="res://features/main_menu/main_menu.gd" id="1"]
 [ext_resource type="Script" uid="uid://ba3g8n001axlc" path="res://core/ui/art_view.gd" id="2"]
 
@@ -359,6 +360,19 @@ theme_override_styles/normal = SubResource("button_normal")
 theme_override_styles/pressed = SubResource("button_hover")
 theme_override_styles/hover = SubResource("button_hover")
 text = "Combat Test (debug)"
+
+[node name="FullscreenButton" type="Button" parent="Buttons"]
+visible = false
+custom_minimum_size = Vector2(420, 64)
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.95, 0.8, 1)
+theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 28
+theme_override_styles/normal = SubResource("button_normal")
+theme_override_styles/pressed = SubResource("button_hover")
+theme_override_styles/hover = SubResource("button_hover")
+text = "Full screen"
+script = ExtResource("fullscreen_button")
 
 [node name="QuitButton" type="Button" parent="Buttons" unique_id=1450787824]
 unique_name_in_owner = true
