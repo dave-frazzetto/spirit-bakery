@@ -14,3 +14,6 @@ extends Resource
 @export var start_effects: Array[CardEffect] = []
 ## Substance awarded every time this encounter is won (the non-spoiling ingredient).
 @export_range(0, 99) var substance_reward: int = 1
+## Dialogue timeline played when this fight is first met in the dungeon, before the fight starts
+## (once per game: it sets the story flag "<timeline>_seen"). Empty = none.
+@export var intro_timeline: StringName = &""

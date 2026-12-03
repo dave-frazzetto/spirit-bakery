@@ -61,18 +61,22 @@ func test_merge_creates_a_new_card_and_leaves_sources_unchanged() -> void:
 
 func test_start_nodes_then_forward_only_movement() -> void:
 	var run: RunState = _start()
-	assert_eq(run.get_available_nodes().size(), 1)
-	assert_false(run.enter_node(&"n5_final"), "cannot jump ahead")
-	assert_false(run.enter_node(&"n2_combat"), "cannot skip level 1")
-	assert_true(run.enter_node(&"n1_combat"))
+	var starts: Array[MapNodeData] = run.get_available_nodes()
+	assert_eq(starts.size(), map.get_start_nodes().size(), "the run offers the map's start nodes")
+	var start: MapNodeData = starts[0]
+	var second: Array[MapNodeData] = map.get_next_nodes(start.id)
+	assert_false(second.is_empty(), "the start leads somewhere")
+	assert_false(run.enter_node(second[0].id), "cannot skip the start")
+	assert_true(run.enter_node(start.id))
 	var ids: Array[StringName] = []
 	for node: MapNodeData in run.get_available_nodes():
 		ids.append(node.id)
-	assert_eq(ids, [&"n2_combat", &"n2_cauldron"] as Array[StringName])
-	assert_false(run.enter_node(&"n1_combat"), "no revisits")
-	assert_true(run.enter_node(&"n2_cauldron"))
-	assert_false(run.enter_node(&"n3a_altar"), "other lane is not connected")
-	assert_true(run.can_enter(&"n3b_altar"))
+	var expected: Array[StringName] = []
+	for node: MapNodeData in second:
+		expected.append(node.id)
+	assert_eq(ids, expected, "only the start's links are open")
+	assert_false(run.enter_node(start.id), "no revisits")
+	assert_true(run.enter_node(second[0].id))
 
 
 func test_every_node_has_a_way_forward_or_is_final() -> void:
@@ -87,11 +91,12 @@ func test_every_node_has_a_way_forward_or_is_final() -> void:
 
 func test_ended_run_offers_no_moves() -> void:
 	var run: RunState = _start()
+	var start: StringName = run.get_available_nodes()[0].id
 	assert_true(run.finish(false))
 	assert_false(run.finish(true), "ending twice is ignored")
 	assert_false(run.won)
 	assert_eq(run.get_available_nodes().size(), 0)
-	assert_false(run.enter_node(&"n1_combat"))
+	assert_false(run.enter_node(start), "not even the start node")
 
 
 func test_heal_is_one_third_rounded_down_and_clamped() -> void:

@@ -24,6 +24,9 @@ enum Kind { COMBAT, CAULDRON, CAMPFIRE, ALTAR, SHOP }
 ## Combat nodes: encounter of each optional enemy (index = optional enemy slot).
 ## A missing index or a null entry means "use the room layout's default encounter".
 @export var optional_encounters: Array[EncounterData] = []
+## Room layout played at this node instead of the catalog's room for its kind (for a
+## one-off room such as the edge of the abyss). Empty = [DungeonRoomCatalog] picks.
+@export var room: PackedScene
 
 
 func is_combat() -> bool:
