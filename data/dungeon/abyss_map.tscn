@@ -4,7 +4,6 @@
 [ext_resource type="Resource" path="res://data/dungeon/reward_pool.tres" id="2_tu7gm"]
 [ext_resource type="Script" uid="uid://dkqlfrlokg6t2" path="res://features/dungeon/layout/map_marker.gd" id="3_7n0bm"]
 [ext_resource type="Script" uid="uid://dhcmloxtviqub" path="res://core/data_types/encounter_data.gd" id="9_enc"]
-[ext_resource type="PackedScene" path="res://data/dungeon/rooms/abyss_edge_room.tscn" id="room_abyss_edge"]
 [ext_resource type="Resource" uid="uid://dg8as7kw82ads" path="res://data/encounters/abyss_duo.tres" id="enc_abyss_duo"]
 [ext_resource type="Resource" uid="uid://burasuph6gyf" path="res://data/encounters/abyss_single.tres" id="enc_abyss_single"]
 [ext_resource type="Resource" path="res://data/encounters/brood_queen.tres" id="enc_brood_queen"]
@@ -18,6 +17,7 @@
 [ext_resource type="Resource" path="res://data/encounters/spore_shell.tres" id="enc_spore_shell"]
 [ext_resource type="Resource" path="res://data/encounters/tick_nest.tres" id="enc_tick_nest"]
 [ext_resource type="Resource" path="res://data/encounters/warden_host.tres" id="enc_warden_host"]
+[ext_resource type="PackedScene" path="res://data/dungeon/rooms/abyss_edge_room.tscn" id="room_abyss_edge"]
 
 [node name="AbyssMap" type="Control" unique_id=138797115]
 layout_mode = 3
