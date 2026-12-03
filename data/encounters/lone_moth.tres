@@ -1,9 +1,9 @@
-[gd_resource type="Resource" script_class="EncounterData" format=3]
+[gd_resource type="Resource" script_class="EncounterData" format=3 uid="uid://b0ujxsicokawt"]
 
-[ext_resource type="Script" path="res://core/data_types/enemy_data.gd" id="1_imjr5"]
-[ext_resource type="Resource" path="res://data/enemies/murmur_moth.tres" id="2_2n6qo"]
-[ext_resource type="Script" path="res://core/data_types/encounter_data.gd" id="3_oqrfx"]
-[ext_resource type="Script" path="res://core/data_types/card_effect.gd" id="4_foayc"]
+[ext_resource type="Script" uid="uid://daatnemk7krpk" path="res://core/data_types/enemy_data.gd" id="1_imjr5"]
+[ext_resource type="Resource" uid="uid://b4fk1litve6d1" path="res://data/enemies/murmur_moth.tres" id="2_2n6qo"]
+[ext_resource type="Script" uid="uid://dhcmloxtviqub" path="res://core/data_types/encounter_data.gd" id="3_oqrfx"]
+[ext_resource type="Script" uid="uid://bw6oohpl6s4ck" path="res://core/data_types/card_effect.gd" id="4_foayc"]
 [ext_resource type="Resource" path="res://data/enemies/grubling.tres" id="x_grubling"]
 
 [resource]

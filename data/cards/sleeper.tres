@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="CardData" format=3 uid="uid://b08hx1can01cq"]
+
+[ext_resource type="Script" uid="uid://bw6oohpl6s4ck" path="res://core/data_types/card_effect.gd" id="1_mqtw8"]
+[ext_resource type="Script" uid="uid://bb46ph51xi1h" path="res://features/combat/effects/apply_status_effect.gd" id="2_isom8"]
+[ext_resource type="Resource" path="res://data/statuses/sleep.tres" id="3_hx7k4"]
+[ext_resource type="Script" uid="uid://1bxgs700imir" path="res://core/data_types/card_data.gd" id="4_5s2o8"]
+
+[sub_resource type="Resource" id="Resource_gol8c"]
+script = ExtResource("2_isom8")
+status = ExtResource("3_hx7k4")
+
+[resource]
+script = ExtResource("4_5s2o8")
+display_name = "THE SLEEPER"
+placeholder_color = Color(0.8509804, 0.7490196, 0.6, 1)
+kind = 2
+cost = 2
+effects = Array[ExtResource("1_mqtw8")]([SubResource("Resource_gol8c")])

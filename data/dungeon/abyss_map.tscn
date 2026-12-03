@@ -11,7 +11,7 @@
 [ext_resource type="Resource" path="res://data/encounters/grub_pair.tres" id="enc_grub_pair"]
 [ext_resource type="Resource" path="res://data/encounters/lone_host.tres" id="enc_lone_host"]
 [ext_resource type="Resource" path="res://data/encounters/lone_imp.tres" id="enc_lone_imp"]
-[ext_resource type="Resource" path="res://data/encounters/lone_moth.tres" id="enc_lone_moth"]
+[ext_resource type="Resource" uid="uid://b0ujxsicokawt" path="res://data/encounters/lone_moth.tres" id="enc_lone_moth"]
 [ext_resource type="Resource" path="res://data/encounters/moth_duo.tres" id="enc_moth_duo"]
 [ext_resource type="Resource" path="res://data/encounters/spore_nest.tres" id="enc_spore_nest"]
 [ext_resource type="Resource" path="res://data/encounters/spore_shell.tres" id="enc_spore_shell"]
