@@ -8,8 +8,18 @@ swaps rooms inside itself and talks to the world only through `RoomWorld`. Decis
 ## Rooms
 
 A room is a layout scene in `data/dungeon/rooms/` (`combat_room`, `final_room`, `campfire_room`, `cauldron_room`,
-`altar_room`, `shop_room`). `data/dungeon/room_catalog.tres` (`DungeonRoomCatalog.scene_for(node)`) picks one per map node:
-final -> `final_room`, combat -> `combat_room`, perk nodes (and the shop) by kind.
+`altar_room`, `shop_room`, `abyss_edge_room`). `data/dungeon/room_catalog.tres` (`DungeonRoomCatalog.scene_for(node)`) picks one per map node:
+a marker's own `room` (one-off rooms) first, else final -> `final_room`, combat -> `combat_room`, perk nodes (and the shop) by kind.
+
+## The edge of the abyss (start node)
+
+The map opens with `n0_edge`, a COMBAT marker whose `room` is `abyss_edge_room`: a rocky ledge over the void with the
+abyss entrance (door 0, to `n1_combat`) guarded by the Strange Creature (`data/encounters/abyss_edge.tres`). Nothing to
+gather; the fight is mandatory because the guard holds the only door. The encounter's `intro_timeline`
+(`obi_strange_creature`) plays once per game after the camera frames the fight (`DungeonRun` sets the story flag
+`<timeline>_seen`). Every dungeon fight asks the combat overlay for the sequence tip (`CombatScene.KEY_SEQUENCE_TIP`):
+the first time the witch links two cards, Obi plays `obi_first_sequence` (story flag `first_sequence_seen`). That tip is
+the game's only combat onboarding.
 
 ## RoomWorld API (`world/room_world.gd`)
 

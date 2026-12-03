@@ -1,0 +1,5 @@
+join obi (default) leftmost
+obi: Wow, I did not know I could do that!
+obi: When a card follows the last one you played, they link into a sequence, and the whole sequence plays again!
+obi: A card follows if it costs one more than the last card, and a Wildcard follows anything.
+obi: So the longer the chain, the more times the first cards hit. Keep it going!

@@ -17,6 +17,8 @@ extends Resource
 func scene_for(node: MapNodeData) -> PackedScene:
 	if node == null:
 		return null
+	if node.room != null:
+		return node.room
 	if node.is_final:
 		return final_room
 	match node.kind:

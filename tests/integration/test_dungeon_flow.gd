@@ -35,6 +35,18 @@ func _run_at(id: StringName) -> RunState:
 	return run
 
 
+## A run standing in the first ordinary combat room (catalog's combat room: optional enemies, guards and
+## gathering spots); the map may open with one-off rooms of its own before it.
+func _combat_run() -> RunState:
+	for path: Array in map_data.enumerate_paths():
+		for entry: Variant in path:
+			var node: MapNodeData = entry as MapNodeData
+			if node.is_combat() and not node.is_final and node.room == null:
+				return _run_at(node.id)
+	fail_test("the map has no ordinary combat room")
+	return _new_run()
+
+
 ## The first non-final node of [param kind] on the test map.
 func _node_of(kind: MapNodeData.Kind) -> MapNodeData:
 	for path: Array in map_data.enumerate_paths():
@@ -73,10 +85,10 @@ func test_a_new_run_starts_in_the_start_room_exploring() -> void:
 
 
 func test_grace_blocks_fights_at_room_entry_and_after_each_fight() -> void:
-	var dungeon: DungeonRun = await open_dungeon(_new_run())
+	var dungeon: DungeonRun = await open_dungeon(_combat_run())
 	var world: RoomWorld = dungeon.get_world()
 	var enemy: WorldEnemy = first_enemy(world, RoomRules.Role.OPTIONAL)
-	assert_not_null(enemy, "the start room has an optional enemy")
+	assert_not_null(enemy, "a combat room has an optional enemy")
 	assert_true(world.get_rules().is_in_grace(), "grace on room entry")
 	assert_false(world.trigger_encounter(enemy), "no fight during grace")
 	assert_eq(dungeon.get_state(), DungeonRun.State.EXPLORING)
@@ -89,7 +101,7 @@ func test_grace_blocks_fights_at_room_entry_and_after_each_fight() -> void:
 
 
 func test_a_guard_must_die_before_its_door_opens() -> void:
-	var dungeon: DungeonRun = await open_dungeon(_new_run())
+	var dungeon: DungeonRun = await open_dungeon(_combat_run())
 	var world: RoomWorld = dungeon.get_world()
 	var next: Array[MapNodeData] = dungeon.get_next_nodes()
 	assert_gt(next.size(), 0)
@@ -106,7 +118,7 @@ func test_a_guard_must_die_before_its_door_opens() -> void:
 
 
 func test_every_win_awards_substance_and_the_offer_tier_follows_the_role() -> void:
-	var dungeon: DungeonRun = await open_dungeon(_new_run())
+	var dungeon: DungeonRun = await open_dungeon(_combat_run())
 	var world: RoomWorld = dungeon.get_world()
 	var run: RunState = dungeon.get_run()
 	var substance: StringName = _substance()
@@ -145,7 +157,7 @@ func test_every_win_awards_substance_and_the_offer_tier_follows_the_role() -> vo
 
 func test_empty_reward_pool_goes_straight_back_to_exploring() -> void:
 	map_data.reward_pool = RewardPool.new()
-	var dungeon: DungeonRun = await open_dungeon(_new_run())
+	var dungeon: DungeonRun = await open_dungeon(_combat_run())
 	var scene: CombatScene = await start_fight(dungeon, first_enemy(dungeon.get_world(), RoomRules.Role.OPTIONAL))
 	scene.finish(true)
 	assert_true(await _wait_exploring(dungeon))
@@ -154,11 +166,11 @@ func test_empty_reward_pool_goes_straight_back_to_exploring() -> void:
 
 func test_defeat_keeps_gathered_ingredients_and_substance_and_plays_obis_line() -> void:
 	watch_signals(EventBus)
-	var dungeon: DungeonRun = await open_dungeon(_new_run())
+	var dungeon: DungeonRun = await open_dungeon(_combat_run())
 	var run: RunState = dungeon.get_run()
 	run.add_card(DungeonTestSupport.make_card("Run only"))
 	var gathered: Dictionary[StringName, int] = harvest_all(dungeon)
-	assert_false(gathered.is_empty(), "the start room has something to gather")
+	assert_false(gathered.is_empty(), "a combat room has something to gather")
 	var won: WorldEnemy = first_enemy(dungeon.get_world(), RoomRules.Role.OPTIONAL)
 	var substance: int = won.encounter.substance_reward
 	await fight(dungeon, won, true, false)
@@ -178,7 +190,7 @@ func test_defeat_keeps_gathered_ingredients_and_substance_and_plays_obis_line() 
 
 
 func test_a_won_fight_at_zero_health_counts_as_a_loss() -> void:
-	var dungeon: DungeonRun = await open_dungeon(_new_run())
+	var dungeon: DungeonRun = await open_dungeon(_combat_run())
 	var run: RunState = dungeon.get_run()
 	var scene: CombatScene = await start_fight(dungeon, first_enemy(dungeon.get_world(), RoomRules.Role.OPTIONAL))
 	# As if the engine reported a double knock-out: won, but the witch is at 0 health.
@@ -190,7 +202,7 @@ func test_a_won_fight_at_zero_health_counts_as_a_loss() -> void:
 
 
 func test_the_overview_toggles_only_while_exploring() -> void:
-	var dungeon: DungeonRun = await open_dungeon(_new_run())
+	var dungeon: DungeonRun = await open_dungeon(_combat_run())
 	assert_true(dungeon.toggle_overview(), "opens while exploring")
 	assert_true(dungeon.is_overview_open())
 	assert_false(dungeon.get_world().is_exploring(), "the world is paused under the map")
@@ -206,7 +218,7 @@ func test_the_overview_toggles_only_while_exploring() -> void:
 
 
 func test_the_inventory_toggles_only_while_exploring() -> void:
-	var dungeon: DungeonRun = await open_dungeon(_new_run())
+	var dungeon: DungeonRun = await open_dungeon(_combat_run())
 	assert_true(dungeon.toggle_inventory(), "opens while exploring")
 	assert_true(dungeon.is_inventory_open())
 	assert_true(dungeon.get_inventory().visible)
@@ -284,7 +296,7 @@ func test_the_final_pentagram_ends_the_run_won_with_the_deck_reset() -> void:
 
 func test_abandoning_needs_two_presses_and_ends_the_run() -> void:
 	watch_signals(EventBus)
-	var dungeon: DungeonRun = await open_dungeon(_new_run())
+	var dungeon: DungeonRun = await open_dungeon(_combat_run())
 	dungeon.get_hud().press_abandon()
 	assert_eq(SceneRouter.current_scene_id, &"dungeon", "first press only arms it")
 	assert_true(dungeon.get_hud().is_abandon_armed())

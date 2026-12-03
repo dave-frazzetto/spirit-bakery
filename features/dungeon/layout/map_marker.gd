@@ -30,6 +30,9 @@ const KIND_COLORS: Array[Color] = [Color(0.75, 0.25, 0.25), Color(0.35, 0.55, 0.
 @export var guard_encounters: Array[EncounterData] = []
 ## Combat stops: encounter per optional enemy slot. Empty entries use the room layout's default.
 @export var optional_encounters: Array[EncounterData] = []
+## Room layout played here instead of the catalog's room for the kind (a one-off room).
+## Empty = the room catalog picks.
+@export var room: PackedScene
 
 
 func _ready() -> void:
@@ -53,6 +56,7 @@ func to_node_data() -> MapNodeData:
 	data.map_position = get_center()
 	data.guard_encounters = guard_encounters.duplicate()
 	data.optional_encounters = optional_encounters.duplicate()
+	data.room = room
 	for target: Control in next:
 		if target is MapMarker:
 			data.next.append(StringName(target.name))

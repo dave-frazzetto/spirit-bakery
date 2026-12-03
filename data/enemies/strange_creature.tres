@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/enemy_data.gd" id="1"]
+[ext_resource type="Script" path="res://core/data_types/enemy_action_data.gd" id="2"]
+[ext_resource type="Resource" path="res://data/enemy_actions/creature_skitter.tres" id="3"]
+[ext_resource type="Resource" path="res://data/enemy_actions/creature_lunge.tres" id="4"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Strange Creature"
+placeholder_color = Color(0.32, 0.5, 0.42, 1)
+max_health = 20
+actions = Array[ExtResource("2")]([ExtResource("3"), ExtResource("4")])
