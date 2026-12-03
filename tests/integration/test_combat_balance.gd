@@ -54,10 +54,15 @@ func test_reward_choice_takes_the_best_ranked_card() -> void:
 		assert_gte(CombatRunSim.REWARD_RANK[best.display_name], CombatRunSim.REWARD_RANK[card.display_name])
 
 
+## Every encounter, so new enemy traits (Spores, phase two, reactive block) meet every card.
 func test_many_random_fights_with_all_cards_never_error_or_hang() -> void:
 	var deck: Array[CardData] = []
 	for f: String in ResourceLoader.list_directory("res://data/cards"):
 		if f.ends_with(".tres"):
 			deck.append(load("res://data/cards/" + f) as CardData)
-	var result: Dictionary = CombatSim.run(deck, _enc(), CombatBot.Policy.RANDOM, 40, CombatSettings.new())
-	assert_lt(result["avg_turns"], 40.0, "fights end")
+	for f: String in ResourceLoader.list_directory("res://data/encounters"):
+		if not f.ends_with(".tres"):
+			continue
+		var enc: EncounterData = load("res://data/encounters/" + f) as EncounterData
+		var result: Dictionary = CombatSim.run(deck, enc, CombatBot.Policy.RANDOM, 6, CombatSettings.new())
+		assert_lt(result["avg_turns"], 40.0, "%s: fights end" % f)

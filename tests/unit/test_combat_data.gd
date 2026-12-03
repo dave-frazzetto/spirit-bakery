@@ -52,6 +52,17 @@ func test_every_card_is_well_formed() -> void:
 		assert_ne(card.get_rules_text().strip_edges(), "", "%s has rules text" % label)
 
 
+## Owner rule (PRD dream-deck): a card hits the aimed enemy (OPPONENT_FRONT, which the player aims per play), or
+## every enemy with Sweep. No card (nor any of its effects) uses another enemy position; self-targeting (block, draw,
+## self-damage) is fine.
+func test_cards_target_only_the_aimed_enemy_or_sweep() -> void:
+	var allowed: Array[Targeting.Rule] = [Targeting.Rule.INHERIT, Targeting.Rule.SELF, Targeting.Rule.OPPONENT_FRONT]
+	for card: CardData in _cards():
+		assert_true(card.target_rule in allowed, "%s: card target must be the aimed enemy (opponent_front) or self (use Sweep for all)" % card.display_name)
+		for effect: CardEffect in card.effects:
+			assert_true(effect.target in allowed, "%s: effect target must be inherit, self or front (use Sweep)" % card.display_name)
+
+
 func test_starter_deck_is_playable_content() -> void:
 	var config: NewGameConfig = load(GameState.NEW_GAME_CONFIG_PATH) as NewGameConfig
 	assert_not_null(config)
@@ -100,7 +111,7 @@ func test_every_card_plays_cleanly_in_every_encounter() -> void:
 			var e: CombatEngine = CombatEngine.from_request(req, settings)
 			e.mana = card.cost
 			assert_true(e.play_card(0), "%s can be played" % card.display_name)
-			assert_eq(e.hand.size() + e.draw_pile.size() + e.discard_pile.size(), deck.size(), "%s: no card lost or duplicated" % card.display_name)
+			assert_eq(CombatTestKit.cards_in_fight(e), deck.size() + CombatTestKit.cards_added(e), "%s: no card lost or duplicated" % card.display_name)
 
 
 func test_every_enemy_action_resolves_cleanly() -> void:
@@ -120,3 +131,14 @@ func test_every_enemy_action_resolves_cleanly() -> void:
 				break
 			e.end_turn()
 		assert_false(e.is_over(), "%s: every enemy went through its whole loop" % enc.resource_path)
+		# Phase two loops too (forced, whatever the health threshold).
+		var second_loop: int = 0
+		for foe: Combatant in e.enemies.duplicate():
+			if foe.enemy_data.phase_two_at > 0.0 and not foe.enemy_data.phase_two_actions.is_empty():
+				e.enter_phase_two(foe)
+				second_loop = maxi(second_loop, foe.enemy_data.phase_two_actions.size())
+		for i: int in second_loop + 1:
+			if e.is_over():
+				break
+			e.end_turn()
+		assert_false(e.is_over(), "%s: every enemy went through its phase two loop" % enc.resource_path)

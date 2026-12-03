@@ -72,7 +72,7 @@ func _strong_turn(scene: CombatScene, engine: CombatEngine) -> void:
 			if index < 0:
 				break
 			if int(step["type"]) == CombatAction.Type.PLAY:
-				scene.play_hand_card(index)
+				scene.play_hand_card(index, engine.enemies.find(CombatPlanner.target_of(engine, step)))
 			else:
 				scene.sacrifice_hand_card(index)
 			await scene.wait_until_idle()
@@ -102,10 +102,13 @@ func _greedy_turn(scene: CombatScene, engine: CombatEngine) -> void:
 				return
 			scene.sacrifice_hand_card(engine.hand.find(card))
 			await scene.wait_until_idle()
+		var target: int = int(plan.get("target", -1))
 		for card: CardData in plays:
 			if not CombatBot.same_turn(engine, turn):
 				return
-			scene.play_hand_card(engine.hand.find(card))
+			# The bot aims only its first play; the aim then persists.
+			scene.play_hand_card(engine.hand.find(card), target)
+			target = -1
 			await scene.wait_until_idle()
 	if CombatBot.same_turn(engine, turn):
 		scene.end_turn()
@@ -121,7 +124,7 @@ func _random_turn(scene: CombatScene, engine: CombatEngine) -> void:
 		var pick: CombatAction = actions[bot.rng.randi_range(0, actions.size() - 1)]
 		match pick.type:
 			CombatAction.Type.PLAY:
-				scene.play_hand_card(pick.hand_index)
+				scene.play_hand_card(pick.hand_index, engine.enemies.find(pick.target))
 				await scene.wait_until_idle()
 			CombatAction.Type.SACRIFICE:
 				scene.sacrifice_hand_card(pick.hand_index)

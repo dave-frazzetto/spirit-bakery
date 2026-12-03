@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/card_effect.gd" id="1_ai0ay"]
+[ext_resource type="Script" path="res://features/combat/effects/block_effect.gd" id="2_lc2yd"]
+[ext_resource type="Script" path="res://core/data_types/card_data.gd" id="3_8fecs"]
+
+[sub_resource type="Resource" id="Resource_uxlqc"]
+script = ExtResource("2_lc2yd")
+amount = 5
+bonus_per = 3
+bonus_amount = 3
+target = 1
+
+[resource]
+script = ExtResource("3_8fecs")
+display_name = "Sleepwalker's Guard"
+description = "Hide behind whatever is walking in its sleep."
+placeholder_color = Color(0.9411765, 0.54901963, 0.84705883, 1)
+kind = 1
+school = 2
+cost = 1
+target_rule = 1
+effects = Array[ExtResource("1_ai0ay")]([SubResource("Resource_uxlqc")])

@@ -1,8 +1,9 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://features/combat/scenes/combatant_view.gd" id="1"]
 [ext_resource type="Script" path="res://core/ui/art_view.gd" id="2"]
 [ext_resource type="PackedScene" path="res://features/combat/scenes/outcome_badge.tscn" id="3"]
+[ext_resource type="Script" path="res://features/combat/scenes/combat_icon.gd" id="4"]
 
 [node name="CombatantView" type="Control"]
 custom_minimum_size = Vector2(230, 420)
@@ -115,15 +116,15 @@ theme_override_font_sizes/font_size = 20
 text = "Block 0"
 horizontal_alignment = 1
 
-[node name="SugarLabel" type="Label" parent="VBox"]
+[node name="TraitsLabel" type="Label" parent="VBox"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(180, 0)
 layout_mode = 2
-tooltip_text = "Sugar: gained by some cards, spent by others for extra effect. Resets every fight."
 mouse_filter = 0
-theme_override_colors/font_color = Color(1, 0.7, 0.85, 1)
-theme_override_font_sizes/font_size = 22
-text = "Sugar 0"
+theme_override_colors/font_color = Color(0.95, 0.75, 0.55, 1)
+theme_override_font_sizes/font_size = 16
 horizontal_alignment = 1
+autowrap_mode = 3
 
 [node name="StatusLabel" type="Label" parent="VBox"]
 unique_name_in_owner = true
@@ -142,3 +143,20 @@ offset_top = 80.0
 offset_bottom = 200.0
 grow_horizontal = 2
 mouse_filter = 2
+
+[node name="AimChevron" type="Control" parent="."]
+unique_name_in_owner = true
+visible = false
+z_index = 5
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -17.0
+offset_top = -26.0
+offset_right = 17.0
+offset_bottom = -6.0
+grow_horizontal = 2
+mouse_filter = 2
+script = ExtResource("4")
+shape = 5

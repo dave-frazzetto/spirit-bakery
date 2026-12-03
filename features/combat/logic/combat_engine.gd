@@ -18,6 +18,11 @@ var enemies: Array[Combatant] = []
 ## Enemies that died, in order of death (kept so the view can finish their animation).
 var fallen: Array[Combatant] = []
 var sequence: SequenceTracker
+## The enemy the witch's plays aim at (PRD dream-deck "chain aim"): OPPONENT_FRONT effects of her cards hit it on
+## every resolution of the replay. Starts on the front enemy, changes when a play aims elsewhere and persists across
+## plays and turns; when it dies it falls back to the front enemy. Null only when no enemy is alive.
+## Read it through [method aimed_enemy] (that also covers a dead aim mid-resolution).
+var aim: Combatant = null
 var queue := ActionQueue.new()
 
 var draw_pile: Array[CardData] = []
@@ -77,6 +82,7 @@ func start() -> void:
 	if enemies.is_empty():
 		_end_fight(Outcome.WON)
 		return
+	_set_aim(enemies[0])
 	var start_ctx := EffectContext.new(self, enemies[0], Targeting.Rule.OPPONENT_FRONT)
 	for effect: CardEffect in encounter.start_effects:
 		if outcome == Outcome.ONGOING and effect != null:
@@ -88,26 +94,32 @@ func start() -> void:
 
 
 #region Player actions
-## Plays the hand card at [param hand_index]. The card moves to the discard pile and its effect enters the
-## sequence (extending it when this card links to the last player entry by some combination, see
+## Plays the hand card at [param hand_index]. The card enters the sequence and stays there until the sequence
+## breaks or clears (only then does it go to the discard pile, so it cannot be redrawn and replayed in the same
+## turn; PRD dream-deck). It enters (extending it when this card links to the last player entry by some combination, see
 ## [SequenceTracker], otherwise breaking it and starting a new one). Then the WHOLE sequence replays in
-## order; the new entry resolves once, as part of that replay (not twice). Returns false when the play is illegal.
-func play_card(hand_index: int) -> bool:
-	if not can_play(hand_index):
+## order; the new entry resolves once, as part of that replay (not twice). [param target] aims the play (and so
+## the whole replay) at that living enemy; null keeps the current [member aim]. Returns false when the play is
+## illegal (cannot pay, or [param target] is not a living enemy).
+func play_card(hand_index: int, target: Combatant = null) -> bool:
+	if not can_play(hand_index) or not can_aim(target):
 		return false
 	var card: CardData = hand[hand_index]
 	hand.remove_at(hand_index)
-	discard_pile.append(card)
 	mana -= card.cost
 	var played := CombatEvent.make(CombatEvent.Type.CARD_PLAYED)
 	played.source = witch
 	played.card = card
 	played.hand_index = hand_index
 	played.amount = card.cost
+	played.target = target if target != null else aimed_enemy()
 	record(played)
+	if target != null:
+		_set_aim(target)
 	_record_mana()
 	if not sequence.would_extend(card):
 		var removed: Array[SequenceEntry] = sequence.break_sequence()
+		_discard_entries(removed)
 		var broke := CombatEvent.make(CombatEvent.Type.SEQUENCE_BROKEN)
 		broke.card = card
 		broke.entries_removed = removed
@@ -163,6 +175,7 @@ func _end_turn() -> void:
 	if not sequence.entries.is_empty():
 		var cleared := CombatEvent.make(CombatEvent.Type.SEQUENCE_CLEARED)
 		cleared.entries_removed = sequence.break_sequence()
+		_discard_entries(cleared.entries_removed)
 		cleared.text = "Turn over: the sequence clears"
 		record(cleared)
 	phase = Phase.ENEMY_TURN
@@ -186,6 +199,19 @@ func can_play(hand_index: int) -> bool:
 	return _is_player_turn() and hand_index >= 0 and hand_index < hand.size() and hand[hand_index].cost <= mana
 
 
+## Whether a play may aim at [param target]: null (keep the aim) or a living enemy (a charmed one too).
+func can_aim(target: Combatant) -> bool:
+	return target == null or enemies.has(target)
+
+
+## The enemy the witch's front-targeted effects hit right now: [member aim] while it lives, else the front enemy
+## (null when none is left).
+func aimed_enemy() -> Combatant:
+	if aim != null and enemies.has(aim):
+		return aim
+	return enemies[0] if not enemies.is_empty() else null
+
+
 ## Any hand card may be sacrificed during the player turn (for [member CombatSettings.sacrifice_mana]), even when
 ## it does not help: the player decides; [method has_playable_card] only decides when the turn ends by itself.
 func can_sacrifice(hand_index: int) -> bool:
@@ -207,15 +233,17 @@ func preview_combinations(card: CardData) -> Array[SequenceTracker.Combination]:
 
 ## What playing the hand card at [param hand_index] would do right now, for the drag-over preview: the play
 ## and the whole sequence replay run on a [method clone] (this engine, its event log and its RNG are untouched)
-## and stop at the end of the play (no auto end turn, no enemy turn). Null when the card cannot be played now.
-func preview_play_outcome(hand_index: int) -> PlayOutcomePreview:
-	if not can_play(hand_index):
+## and stop at the end of the play (no auto end turn, no enemy turn). [param target] aims the play as in
+## [method play_card] (null = the current aim). Null when the card cannot be played now or the target is not a
+## living enemy.
+func preview_play_outcome(hand_index: int, target: Combatant = null) -> PlayOutcomePreview:
+	if not can_play(hand_index) or not can_aim(target):
 		return null
 	var sim: CombatEngine = clone()
 	var own_settings: CombatSettings = settings.duplicate() as CombatSettings
 	own_settings.auto_end_turn = false
 	sim.settings = own_settings
-	return PlayOutcomePreview.build(self, sim, hand_index)
+	return PlayOutcomePreview.build(self, sim, hand_index, target)
 
 
 ## Whether some hand card can still be played this turn: its cost is covered by the current mana plus the
@@ -228,17 +256,40 @@ func has_playable_card() -> bool:
 	return false
 
 
-## All legal player actions. END_TURN is always included while the fight is ongoing (no soft lock).
+## All legal player actions. END_TURN is always included while the fight is ongoing (no soft lock). Every playable
+## card gives a PLAY that keeps the aim (target null) and, only when aiming changes something (see
+## [method aim_matters]), one PLAY aimed at each other living enemy.
 func legal_actions() -> Array[CombatAction]:
 	var out: Array[CombatAction] = []
 	if not _is_player_turn():
 		return out
+	var current: Combatant = aimed_enemy()
 	for i: int in hand.size():
 		if can_play(i):
 			out.append(CombatAction.make(CombatAction.Type.PLAY, i))
+			if aim_matters(hand[i]):
+				for enemy: Combatant in enemies:
+					if enemy != current:
+						out.append(CombatAction.make(CombatAction.Type.PLAY, i, enemy))
 		out.append(CombatAction.make(CombatAction.Type.SACRIFICE, i))
 	out.append(CombatAction.make(CombatAction.Type.END_TURN))
 	return out
+
+
+## Whether aiming a play of [param card] at another enemy could change anything: more than one enemy is alive and
+## the replay it starts (the sequence it extends plus the card, or the card alone when it breaks the sequence) has
+## an enemy-targeted effect without Sweep.
+func aim_matters(card: CardData) -> bool:
+	if enemies.size() < 2:
+		return false
+	if card.hits_aimed_enemy():
+		return true
+	if not sequence.would_extend(card):
+		return false
+	for entry: SequenceEntry in sequence.entries:
+		if not entry.is_enemy() and entry.card.hits_aimed_enemy():
+			return true
+	return false
 
 
 ## The action [param enemy] will perform on its next turn (its intent).
@@ -247,9 +298,10 @@ func get_intent(enemy: Combatant) -> EnemyActionData:
 
 
 ## Damage the enemy's intent would deal to the witch right now (its current statuses included, before block).
+## 0 while it is asleep or charmed (its next turn does not hit the witch).
 func intent_damage(enemy: Combatant) -> int:
 	var action: EnemyActionData = enemy.next_action()
-	if action == null:
+	if action == null or enemy.is_asleep() or enemy.is_charmed():
 		return 0
 	var total: int = 0
 	for effect: CardEffect in action.effects:
@@ -265,18 +317,31 @@ func all_combatants() -> Array[Combatant]:
 	return out
 
 
+## The source's opponents. A charmed enemy fights for the witch: its opponents are the other living enemies, or
+## itself when it is the only one left (it sleepwalks into a wall; PRD dream-deck).
 func opponents_of(source: Combatant) -> Array[Combatant]:
 	if source.is_witch:
 		return enemies
 	var out: Array[Combatant] = []
+	if source.is_charmed():
+		for enemy: Combatant in enemies:
+			if enemy != source:
+				out.append(enemy)
+		if out.is_empty() and source.is_alive():
+			out.append(source)
+		return out
 	if witch.is_alive():
 		out.append(witch)
 	return out
 
 
+## The source's allies (itself included). A charmed enemy only retargets its attacks (owner decision, PRD
+## dream-deck): its support (block, heal, buffs) stays on itself and never reaches the witch or its old allies.
 func allies_of(source: Combatant) -> Array[Combatant]:
 	if source.is_witch:
 		return [witch]
+	if source.is_charmed():
+		return [source]
 	return enemies
 
 
@@ -312,8 +377,76 @@ func handle_death(who: Combatant) -> void:
 	var died := CombatEvent.make(CombatEvent.Type.ENEMY_DIED)
 	died.target = who
 	record(died)
+	if who == aim:
+		_set_aim(enemies[0] if not enemies.is_empty() else null)
 	if enemies.is_empty():
 		_end_fight(Outcome.WON)
+
+
+## Phase two of [param enemy] (see [member EnemyData.phase_two_at]): its action loop changes, statuses may be
+## cleansed, and its new intent is shown.
+func enter_phase_two(enemy: Combatant) -> void:
+	var removed: Array[StatusEffect] = enemy.enter_phase_two()
+	var event := CombatEvent.make(CombatEvent.Type.PHASE_CHANGED)
+	event.target = enemy
+	event.text = enemy.enemy_data.phase_two_name
+	record(event)
+	for status: StatusEffect in removed:
+		var expired := CombatEvent.make(CombatEvent.Type.STATUS_EXPIRED)
+		expired.target = enemy
+		expired.status = status
+		record(expired)
+	_record_intent(enemy)
+
+
+## Adds mana to the pool during the player turn (GainManaEffect).
+func gain_mana(amount: int) -> void:
+	if not _is_player_turn() or amount <= 0:
+		return
+	mana += amount
+	_record_mana()
+
+
+## Puts [param count] copies of [param card] into the draw pile (shuffled in) or on the discard pile. The copies
+## exist for this fight only: the run's deck is never touched.
+func add_cards(card: CardData, count: int, into_draw_pile: bool, by: Combatant = null) -> void:
+	var made: Array[CardData] = []
+	for i: int in count:
+		made.append(card)
+		if into_draw_pile:
+			draw_pile.insert(rng.randi_range(0, draw_pile.size()), card)
+		else:
+			discard_pile.append(card)
+	var event := CombatEvent.make(CombatEvent.Type.CARDS_ADDED)
+	event.source = by
+	event.target = witch
+	event.cards = made
+	event.amount = count
+	event.text = "draw" if into_draw_pile else "discard"
+	record(event)
+
+
+## Resolves [param entry] again right now (an Echo): its ACTIVATION and every effect that happens on a replay.
+## [param depth] guards chains of Echoes.
+func resolve_again(entry: SequenceEntry, depth: int = 0) -> void:
+	if entry == null or depth > sequence.entries.size() or outcome != Outcome.ONGOING:
+		return
+	var event := CombatEvent.make(CombatEvent.Type.ACTIVATION)
+	event.source = entry.owner
+	event.entry = entry
+	event.entry_index = sequence.index_of(entry)
+	event.replay = true
+	record(event)
+	var ctx := EffectContext.new(self, entry.owner, entry.default_rule(), entry, true)
+	ctx.echo_depth = depth + 1
+	entry.times_resolved += 1
+	if not entry.is_enemy():
+		_react_to_card_resolved()
+	for effect: CardEffect in entry.effects():
+		if outcome != Outcome.ONGOING:
+			return
+		if effect != null and effect.happens(true):
+			effect.apply(ctx)
 
 
 ## Draws up to [param count] cards, reshuffling the discard pile into the draw pile mid-draw. Draws fewer
@@ -357,6 +490,17 @@ func _record_cards_drawn(drawn: Array[CardData]) -> void:
 	event.target = witch
 	event.amount = drawn.size()
 	event.cards = drawn.duplicate()
+	record(event)
+
+
+## Moves the aim, recording AIM_CHANGED when it changed.
+func _set_aim(target: Combatant) -> void:
+	if target == aim:
+		return
+	aim = target
+	var event := CombatEvent.make(CombatEvent.Type.AIM_CHANGED)
+	event.source = witch
+	event.target = target
 	record(event)
 
 
@@ -435,10 +579,14 @@ func _clear_block(who: Combatant) -> void:
 	who.block = 0
 
 
-## Counts every status down by one; statuses reaching 0 wear off.
-func _tick_statuses(who: Combatant) -> void:
+## Counts every status down by one; statuses reaching 0 wear off. Statuses in [param fresh] (gained during the
+## owner's own action this turn) are left alone, so they still cover its next turns.
+func _tick_statuses(who: Combatant, fresh: Array[StatusEffect] = []) -> void:
 	var kept: Array[StatusEffect] = []
 	for status: StatusEffect in who.statuses:
+		if status.permanent or fresh.has(status):
+			kept.append(status)
+			continue
 		status.duration -= 1
 		var event: CombatEvent
 		if status.duration <= 0:
@@ -462,16 +610,58 @@ func _add_entry(entry: SequenceEntry) -> void:
 	record(event)
 
 
+## One enemy's turn: its block wears off, then it acts (or skips the turn while asleep: its intent stays), then
+## its statuses count down. Enemy statuses tick AFTER acting, so a status of duration N covers its next N turns
+## (Sleep 1 = one skipped turn, Charm 1 = one charmed action); the witch's tick at the start of her turn.
 func _enemy_act(enemy: Combatant) -> void:
 	_clear_block(enemy)
-	_tick_statuses(enemy)
-	var action: EnemyActionData = enemy.next_action()
-	if action != null:
-		# Enemy actions are not cards in the sequence: they resolve once, here, and are gone.
-		queue.push_entry(SequenceEntry.of_action(action, enemy))
-		_run_queue()
-	enemy.advance_action()
+	var held: Array[StatusEffect] = enemy.statuses.duplicate()
+	var mark: int = event_log.size()
+	if enemy.is_asleep():
+		var skipped := CombatEvent.make(CombatEvent.Type.TURN_SKIPPED)
+		skipped.target = enemy
+		skipped.text = "Asleep"
+		record(skipped)
+	else:
+		var action: EnemyActionData = enemy.next_action()
+		var phase_before: int = enemy.phase
+		if action != null:
+			# Enemy actions are not cards in the sequence: they resolve once, here, and are gone.
+			queue.push_entry(SequenceEntry.of_action(action, enemy))
+			_run_queue()
+		if outcome != Outcome.ONGOING or not enemy.is_alive():
+			return
+		# Phase two started during its own action (a charmed enemy hitting itself) already reset the loop to its start.
+		if enemy.phase == phase_before:
+			enemy.advance_action()
+	# A status it gave itself this turn (a self Rally, also one refreshed into a held copy) still covers its next turn.
+	var fresh: Array[StatusEffect] = []
+	for status: StatusEffect in enemy.statuses:
+		if not held.has(status):
+			fresh.append(status)
+	for i: int in range(mark, event_log.size()):
+		var event: CombatEvent = event_log[i]
+		if event.type == CombatEvent.Type.STATUS_APPLIED and event.target == enemy and event.status != null \
+				and not fresh.has(event.status):
+			fresh.append(event.status)
+	_tick_statuses(enemy, fresh)
 	_record_intent(enemy)
+
+
+## Every enemy with [member EnemyData.block_per_card_resolved] hardens when a player card resolves (replays too).
+func _react_to_card_resolved() -> void:
+	for enemy: Combatant in enemies:
+		var amount: int = enemy.enemy_data.block_per_card_resolved if enemy.enemy_data != null else 0
+		if amount > 0:
+			var ctx := EffectContext.new(self, enemy, Targeting.Rule.SELF)
+			ctx.gain_block(enemy, amount)
+
+
+## Cards leaving the sequence (break or clear) go to the discard pile, in sequence order.
+func _discard_entries(removed: Array[SequenceEntry]) -> void:
+	for entry: SequenceEntry in removed:
+		if entry.card != null and not entry.is_enemy():
+			discard_pile.append(entry.card)
 
 
 func _replay_all() -> void:
@@ -500,7 +690,9 @@ func _run_queue() -> void:
 			record(event)
 			ctx = EffectContext.new(self, entry.owner, entry.default_rule(), entry, entry.times_resolved > 0)
 			entry.times_resolved += 1
-		if item.effect != null:
+			if not entry.is_enemy():
+				_react_to_card_resolved()
+		if item.effect != null and item.effect.happens(ctx.replay):
 			item.effect.apply(ctx)
 	queue.clear()
 
@@ -524,6 +716,8 @@ func clone(shuffle_draw_pile: bool = false) -> CombatEngine:
 		var f: Combatant = enemy.clone()
 		map[enemy] = f
 		copy.fallen.append(f)
+	if aim != null:
+		copy.aim = map.get(aim) as Combatant
 	copy.sequence = SequenceTracker.new(sequence.allowed, sequence.cost_step)
 	for entry: SequenceEntry in sequence.entries:
 		var e2 := SequenceEntry.new()

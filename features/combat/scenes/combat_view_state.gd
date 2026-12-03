@@ -10,7 +10,6 @@ class Shown:
 	var health: int = 0
 	var max_health: int = 1
 	var block: int = 0
-	var sugar: int = 0
 	var alive: bool = true
 	## One dictionary per status: id, name, duration, color.
 	var statuses: Array[Dictionary] = []
@@ -33,6 +32,8 @@ var mana: int = 0
 var turn: int = 0
 var sequence: Array[SequenceEntry] = []
 var intents: Dictionary[Combatant, EnemyActionData] = {}
+## The enemy the witch's plays aim at (mirrors [member CombatEngine.aim] through AIM_CHANGED).
+var aim: Combatant = null
 var finished: bool = false
 var won: bool = false
 
@@ -50,6 +51,7 @@ static func from_engine(engine: CombatEngine) -> CombatViewState:
 	state.discard_count = engine.discard_pile.size()
 	state.mana = engine.mana
 	state.turn = engine.turn
+	state.aim = engine.aim
 	return state
 
 
@@ -58,14 +60,13 @@ func _track(who: Combatant) -> void:
 	s.health = who.health
 	s.max_health = who.max_health
 	s.block = who.block
-	s.sugar = who.sugar
 	shown[who] = s
 	for status: StatusEffect in who.statuses:
 		s.statuses.append(_status_dict(status, status.duration))
 
 
 func _status_dict(status: StatusEffect, duration: int) -> Dictionary:
-	return {"id": status.id, "name": status.display_name, "duration": duration, "color": status.placeholder_color, "description": status.description}
+	return {"id": status.id, "name": status.display_name, "duration": duration, "color": status.placeholder_color, "description": status.description, "permanent": status.permanent}
 
 
 ## Advances the shown state by one event.
@@ -83,12 +84,21 @@ func apply(event: CombatEvent) -> void:
 		CombatEvent.Type.CARD_PLAYED, CombatEvent.Type.CARD_SACRIFICED:
 			if event.hand_index >= 0 and event.hand_index < hand.size():
 				hand.remove_at(event.hand_index)
-			discard_count += 1
+			# A played card stays in the sequence until it breaks or clears (PRD dream-deck).
+			if event.type == CombatEvent.Type.CARD_SACRIFICED:
+				discard_count += 1
+		CombatEvent.Type.CARDS_ADDED:
+			if event.text == "draw":
+				draw_count += event.amount
+			else:
+				discard_count += event.amount
 		CombatEvent.Type.MANA_CHANGED:
 			mana = event.amount
 		CombatEvent.Type.SEQUENCE_BROKEN, CombatEvent.Type.SEQUENCE_CLEARED:
 			for entry: SequenceEntry in event.entries_removed:
 				sequence.erase(entry)
+				if not entry.is_enemy():
+					discard_count += 1
 		CombatEvent.Type.ENTRY_ADDED:
 			sequence.append(event.entry)
 		CombatEvent.Type.DAMAGE:
@@ -104,12 +114,6 @@ func apply(event: CombatEvent) -> void:
 		CombatEvent.Type.HEAL:
 			if target != null:
 				target.health = mini(target.max_health, target.health + event.amount)
-		CombatEvent.Type.SUGAR_GAINED:
-			if target != null:
-				target.sugar += event.amount
-		CombatEvent.Type.SUGAR_SPENT:
-			if target != null:
-				target.sugar = maxi(0, target.sugar - event.amount)
 		CombatEvent.Type.STATUS_APPLIED:
 			if target != null and event.status != null:
 				var at: int = target.find_status(event.status.id)
@@ -136,13 +140,15 @@ func apply(event: CombatEvent) -> void:
 		CombatEvent.Type.INTENT_CHANGED:
 			if event.target != null and enemies.has(event.target):
 				intents[event.target] = event.action
+		CombatEvent.Type.AIM_CHANGED:
+			aim = event.target
 		CombatEvent.Type.FIGHT_ENDED:
 			finished = true
 			won = event.text == "won"
 
 
-## Describes the first difference to [param engine] (health, block, Sugar, statuses, piles, hand, mana,
-## sequence, living enemies), or an empty string when the shown state matches. For tests.
+## Describes the first difference to [param engine] (health, block, statuses, piles, hand, mana,
+## sequence, living enemies, aim), or an empty string when the shown state matches. For tests.
 func diff_against(engine: CombatEngine) -> String:
 	if hand != engine.hand:
 		return "hand differs"
@@ -156,12 +162,14 @@ func diff_against(engine: CombatEngine) -> String:
 		return "turn %d vs %d" % [turn, engine.turn]
 	if enemies != engine.enemies:
 		return "living enemies differ"
+	if aim != engine.aim:
+		return "aim differs"
 	if sequence != engine.sequence.entries:
 		return "sequence differs (%d vs %d entries)" % [sequence.size(), engine.sequence.entries.size()]
 	for who: Combatant in engine.all_combatants():
 		var s: Shown = shown[who]
-		if s.health != who.health or s.block != who.block or s.sugar != who.sugar:
-			return "%s: shown hp/block/sugar %d/%d/%d vs %d/%d/%d" % [who.display_name, s.health, s.block, s.sugar, who.health, who.block, who.sugar]
+		if s.health != who.health or s.block != who.block:
+			return "%s: shown hp/block %d/%d vs %d/%d" % [who.display_name, s.health, s.block, who.health, who.block]
 		if s.statuses.size() != who.statuses.size():
 			return "%s: status count" % who.display_name
 		for i: int in s.statuses.size():

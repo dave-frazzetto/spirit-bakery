@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/card_effect.gd" id="1_rw1xt"]
+[ext_resource type="Script" path="res://features/combat/effects/damage_effect.gd" id="2_2cp3u"]
+[ext_resource type="Script" path="res://core/data_types/card_data.gd" id="3_cvqm7"]
+
+[sub_resource type="Resource" id="Resource_25elq"]
+script = ExtResource("2_2cp3u")
+amount = 7
+timing = 2
+
+[resource]
+script = ExtResource("3_cvqm7")
+display_name = "Déjà Vu"
+description = "You have struck here before. You will strike here again."
+placeholder_color = Color(0.49803922, 0.8392157, 0.78431374, 1)
+school = 3
+wildcard = true
+rarity = 1
+cost = 2
+effects = Array[ExtResource("1_rw1xt")]([SubResource("Resource_25elq")])

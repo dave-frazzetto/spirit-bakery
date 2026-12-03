@@ -36,6 +36,11 @@ func kind() -> CardData.Kind:
 	return card.kind if card != null else CardData.Kind.ATTACK
 
 
+## Whether this is a Wildcard player card (links to anything, see [SequenceTracker]).
+func is_wildcard() -> bool:
+	return card != null and card.wildcard
+
+
 func display_name() -> String:
 	return action.display_name if is_enemy() else card.display_name
 
@@ -45,7 +50,7 @@ func effects() -> Array[CardEffect]:
 
 
 func default_rule() -> Targeting.Rule:
-	return action.target_rule if is_enemy() else card.target_rule
+	return action.target_rule if is_enemy() else card.effective_target_rule()
 
 
 func rules_text() -> String:

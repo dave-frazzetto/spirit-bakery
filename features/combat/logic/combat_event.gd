@@ -12,7 +12,7 @@ enum Type {
 	DRAW_CAPPED, ## An effect draw was cut short by the per-turn draw cap.
 	PILE_RESHUFFLED, ## Discard shuffled into the draw pile.
 	CARD_SACRIFICED, ## card, hand_index, amount = mana gained.
-	CARD_PLAYED, ## card, hand_index, amount = cost paid.
+	CARD_PLAYED, ## card, hand_index, amount = cost paid, target = the enemy the play aims at (the aim after this play; null when no enemy is left).
 	MANA_CHANGED, ## amount = new mana total.
 	MANA_LOST, ## amount = unused mana discarded at end of turn.
 	SEQUENCE_BROKEN, ## text = reason; entries_removed lists the entries that vanished.
@@ -23,15 +23,18 @@ enum Type {
 	BLOCK_GAINED, ## target, amount.
 	BLOCK_CLEARED, ## target, amount = block that wore off.
 	HEAL, ## target, amount = health actually restored.
-	SUGAR_GAINED, ## target (witch), amount.
-	SUGAR_SPENT, ## target (witch), amount.
 	STATUS_APPLIED, ## target, status, amount = duration.
 	STATUS_TICKED, ## target, status, amount = remaining duration.
 	STATUS_EXPIRED, ## target, status.
-	EFFECT_FAILED, ## A required-Sugar effect found no Sugar. text explains.
+	EFFECT_FAILED, ## An effect could not happen (for example the target is immune). text explains, status = the blocked status.
+	WOKEN, ## A sleeping target woke up: target, amount = Awakening bonus damage of the hit that woke it (0 = woken by an effect). STATUS_EXPIRED of the Sleep follows.
+	TURN_SKIPPED, ## An enemy skipped its turn: target, text = why (asleep).
+	PHASE_CHANGED, ## target = enemy entering phase two, text = phase name. STATUS_EXPIRED for each cleansed status follows, then INTENT_CHANGED.
+	CARDS_ADDED, ## Cards made by an effect: cards, amount = count, text = "draw" or "discard" (the pile they went to).
 	ENEMY_DIED, ## target = the fallen enemy.
 	INTENT_CHANGED, ## target = enemy, action = what it will do next turn.
 	FIGHT_ENDED, ## text = "won" or "lost".
+	AIM_CHANGED, ## The witch's aim moved: target = the newly aimed enemy (null when none is left). After an explicit aim, or when the aimed enemy died (falls back to the front enemy).
 }
 
 var type: Type = Type.FIGHT_STARTED

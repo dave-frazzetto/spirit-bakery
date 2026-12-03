@@ -26,11 +26,11 @@ scratchpad, never under the project: Godot imports any `.csv` under `res://` as 
 
 ## CSV format the tool reads
 
-Header row, any order: `id, name, kind, rarity, cost, target, effects, description, rules_text, color`. A new card needs
+Header row, any order: `id, name, kind, rarity, cost, target, effects, description, rules_text, color, school, wildcard` (`school`: none, lullaby, sleepwalk, lucid; `wildcard`: yes or no; `sweep`: yes or no, the card hits every enemy. Cards target only the front enemy (`opponent_front`) or the witch (`self`): never write other enemy targets on cards, use `sweep` instead). A new card needs
 `name, kind, cost, effects`. `id` is the file name and defaults to the name in snake_case. For an existing card, empty
 cells keep the current value.
 
-`effects` holds abilities separated by `;`, for example `damage(6, target=opponent_all); gain_sugar(1); apply_status(rally, target=ally_all)`.
+`effects` holds abilities separated by `;`, for example `damage(6, target=opponent_all); apply_status(sleep, timing=once); draw(1, timing=once)`.
 Positional values fill the effect's parameters in order; `name=value` sets one by name. The catalog is the source of
 truth for names, parameters, ranges and enum values. Effects are discovered from the `CardEffect` scripts, so do not
 rely on memory.

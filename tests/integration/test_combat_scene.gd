@@ -107,7 +107,7 @@ func test_many_seeds_stay_in_sync_with_a_random_player() -> void:
 			var pick: CombatAction = actions[rng.randi_range(0, actions.size() - 1)]
 			match pick.type:
 				CombatAction.Type.PLAY:
-					scene.play_hand_card(pick.hand_index)
+					scene.play_hand_card(pick.hand_index, scene.get_engine().enemies.find(pick.target))
 				CombatAction.Type.SACRIFICE:
 					scene.sacrifice_hand_card(pick.hand_index)
 				_:

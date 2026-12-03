@@ -36,7 +36,7 @@ docs/              adr/, prd/
 
 Game loop: main menu > intro > bakery > door > dungeon (real-time 3D rooms: gather ingredients at bushes, trees and barrels;
 touch an enemy to fight it as an overlay; a guarded door opens when its guard falls and leads to the next room; campfire /
-cauldron / altar rooms hold a perk centrepiece; every won enemy gives bones (run currency, `DungeonSettings.bones_per_enemy`) that fly to the HUD counter; the shop room before the final room (a chained blind spirit) sells and removes cards for bones (PRD `bone-shop`); `M` shows a read-only overview map; keyboard only) > final room (boss, then
+cauldron / altar rooms hold a perk centrepiece; every won enemy gives bones (run currency, `DungeonSettings.bones_per_enemy`) that fly to the HUD counter; the shop room before the final room (a chained blind spirit) sells and removes cards for bones (PRD `bone-shop`); `M` shows a read-only overview map; keyboard only) > final room (boss: the Brood Queen, then
 the pentagram ends the run) > summary > bakery (ingredients and substance go to `GameState` as they are gathered or won, deck
 unchanged; substance never spoils; PRD `explorable-abyss`) > table opens night shift planning (batches fill the night's
 slots and reserve ingredients) > Pastry Time rhythm game (warm-up calibration, then the song; the main theme plays only
@@ -44,8 +44,13 @@ while notes are hit) > results (grade Miss / Good / Perfect adds bonus pastries;
 there, every leftover spoils to the compost bin and the table locks) > bakery. One shift per dungeon run: any finished
 run (won or lost) unlocks the table again (Night Shift SDD `SDDs/3_rhythm_game/`, PRD `night-shift`). A lost fight plays `obi_defeat` and goes
 home; everything gathered or won so far is kept, the lost fight gives nothing. Rarity tiers are common / uncommon / rare. A combat card extends the sequence when it links to the
-previous player card (cost 1 up, same cost, or same colour of card kind, mixed freely; descending is switched off; PRD `sequence-combinations`).
-The sequence holds only the player's cards of the current turn: it clears at end of turn, enemy actions resolve once on
+previous player card (cost 1 up, or a Wildcard card, which links both ways and restarts the cost ladder; same cost, same colour and
+descending are switched off in `combat_settings.tres`; PRD `sequence-combinations`, PRD `dream-deck`). Cards hit the aimed enemy (every play may aim at a living enemy and the whole replay follows it; the aim persists, starts on and falls back to the front enemy), or every enemy with the Sweep keyword (PRD `dream-deck` "chain aim"). Every play replays the whole
+sequence, so the first card of a chain of N resolves N times. Cards belong to dream schools (Lullaby: Sleep and Awakening hits;
+Sleepwalk: Charm turns enemies on each other; Lucid: Wildcards, Echo, Once / Afterimage); enemies are parasite-infested
+spirits, each punishing one autopilot habit; Sugar is retired (PRD `dream-deck`).
+The sequence holds only the player's cards of the current turn: a played card stays in it until the sequence breaks or
+clears at end of turn (only then is it discarded), enemy actions resolve once on
 their turn outside it, and the turn ends by itself when no hand card is payable even by sacrificing the others
 (PRD `second-prototype-turn-flow`). Mana is a pool refilled to 3 every player turn (`CombatSettings.mana_per_turn`,
 unspent mana is lost); any card can be sacrificed for a flat 1 mana (`sacrifice_mana`, cards have no sacrifice value), and

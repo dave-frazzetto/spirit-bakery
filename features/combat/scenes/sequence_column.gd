@@ -72,6 +72,10 @@ func _refresh_combinations() -> void:
 	if last == null:
 		_combo_label.text = "Any card starts a sequence"
 		return
+	var wild: bool = rules.allowed.has(SequenceTracker.Combination.WILDCARD)
+	if wild and last.is_wildcard():
+		_combo_label.text = "Next: any card (Wildcard)"
+		return
 	var parts: PackedStringArray = []
 	var costs: Array[int] = rules.linking_costs(last)
 	if not costs.is_empty():
@@ -81,6 +85,8 @@ func _refresh_combinations() -> void:
 		parts.append("cost " + ", ".join(numbers))
 	if rules.allowed.has(SequenceTracker.Combination.SAME_KIND):
 		parts.append(CardKindPalette.get_default().name_of(last.kind()))
+	if wild:
+		parts.append("a Wildcard")
 	if parts.is_empty():
 		_combo_label.text = "Nothing fits: the next card breaks it"
 		return

@@ -116,6 +116,7 @@ func test_link_types_follow_the_combat_settings() -> void:
 	assert_eq(_breaks([_c(2, A), _c(2, D)], _settings(true, false, false)), 1, "same cost off")
 	assert_eq(_breaks([_c(0, A), _c(4, A)], _settings(true, false, true, false)), 1, "same colour off")
 	var none: CombatSettings = _settings(false, false, false, false)
+	none.allow_wildcard = false
 	assert_eq(none.allowed_combinations().size(), 0)
 	assert_eq(_breaks([_c(1, A), _c(1, A)], none), 1, "nothing allowed: every second card breaks")
 	# Only the previous player card matters.
@@ -135,16 +136,18 @@ func test_link_types_follow_the_combat_settings() -> void:
 	assert_eq(copy.sequence.cost_step, 3)
 
 
-## Rule: playing pays the cost and discards the card; an unaffordable card cannot be played; a sacrificed card gives
-## mana and never enters the sequence.
-func test_playing_pays_and_discards_and_sacrifices_stay_out_of_the_sequence() -> void:
+## Rule: playing pays the cost and the card waits in the sequence (it reaches the discard pile when the sequence
+## clears or breaks, see test_combat_dream); an unaffordable card cannot be played; a sacrificed card gives mana, goes
+## straight to the discard pile and never enters the sequence.
+func test_playing_pays_and_sacrifices_stay_out_of_the_sequence() -> void:
 	var c: CardData = _c(2, A)
 	var e: CombatEngine = K.engine([_idle()], [c])
 	e.mana = 3
 	assert_true(e.play_card(0))
 	assert_eq(e.mana, 1)
 	assert_eq(e.hand.size(), 0)
-	assert_eq(e.discard_pile, [c])
+	assert_eq(e.discard_pile, [] as Array[CardData], "the played card waits in the sequence")
+	assert_eq(e.sequence.entries[0].card, c)
 	e.hand = [_c(2, A, 9)]
 	assert_false(e.can_play(0))
 	assert_false(e.play_card(0))
@@ -154,7 +157,7 @@ func test_playing_pays_and_discards_and_sacrifices_stay_out_of_the_sequence() ->
 	assert_true(e.sacrifice_card(0))
 	assert_eq(e.mana, 1 + e.settings.sacrifice_mana)
 	assert_eq(e.sequence.entries.size(), 1, "only the played card")
-	assert_eq(e.discard_pile, [c, sacrificed])
+	assert_eq(e.discard_pile, [sacrificed] as Array[CardData], "sacrificed straight to the discard pile")
 	assert_eq(e.enemies[0].health, 99, "the sacrificed card did nothing")
 
 

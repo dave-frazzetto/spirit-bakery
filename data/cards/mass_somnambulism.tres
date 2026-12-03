@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/card_effect.gd" id="1_kcutq"]
+[ext_resource type="Script" path="res://features/combat/effects/apply_status_effect.gd" id="2_rt4yf"]
+[ext_resource type="Resource" path="res://data/statuses/charm.tres" id="3_m0g8m"]
+[ext_resource type="Script" path="res://core/data_types/card_data.gd" id="4_ctd8c"]
+
+[sub_resource type="Resource" id="Resource_kcutq"]
+script = ExtResource("2_rt4yf")
+status = ExtResource("3_m0g8m")
+duration = 2
+
+[resource]
+script = ExtResource("4_ctd8c")
+display_name = "Mass Somnambulism"
+description = "The nest rises as one and walks the wrong way."
+placeholder_color = Color(0.9411765, 0.54901963, 0.84705883, 1)
+kind = 2
+school = 2
+rarity = 2
+cost = 3
+effects = Array[ExtResource("1_kcutq")]([SubResource("Resource_kcutq")])

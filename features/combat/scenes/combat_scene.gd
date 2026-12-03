@@ -8,7 +8,13 @@ extends Control
 ## Test API (same code paths as the UI): [method play_hand_card], [method sacrifice_hand_card],
 ## [method end_turn], [method begin_drag] / [method drag_to] / [method drop_at], [method get_engine],
 ## [method is_animating], [method wait_until_idle], [method set_instant], [method get_outcome_preview],
-## [method get_mana_pool].
+## [method get_mana_pool], [method get_aimed_enemy], [method get_enemy_drop_point].
+##
+## Chain aim (PRD dream-deck): dragging a hand card out of the hand shows an [AimArrow] (one fixed colour) from
+## the card, which stays lifted in its slot, to the pointer; over an enemy (its body, or its badge column and actor
+## in overlay mode) the arrowhead snaps to it and releasing aims the play, and so the whole replay, at that enemy.
+## Releasing on the sequence column or double clicking keeps the current aim, which a small chevron in the arrow
+## colour shows over the aimed enemy (from the playback, never ahead of it).
 ## Payload (SceneRouter): KEY_COMBAT_REQUEST, optional [constant KEY_INSTANT], [constant KEY_AUTO_RETURN],
 ## [constant KEY_SETTINGS] and [constant KEY_STAGE].
 ##
@@ -38,6 +44,8 @@ const OBI_JUICE_SCENE: PackedScene = preload("res://features/combat/scenes/juice
 ## The mana pool: dropping a hand card there sacrifices it for mana.
 const ZONE_SACRIFICE := &"sacrifice"
 const ZONE_SEQUENCE := &"sequence"
+## Prefix of the per-enemy drop zones ("aim_0", "aim_1", ... by encounter index): dropping there aims the play.
+const ZONE_AIM_PREFIX := "aim_"
 ## Playback speed choices cycled by the speed button; 0 means instant.
 const SPEED_CHOICES: Array[float] = [1.0, 2.0, 4.0, 0.0]
 
@@ -60,6 +68,17 @@ const SPEED_CHOICES: Array[float] = [1.0, 2.0, 4.0, 0.0]
 @export_group("Overlay")
 ## Seconds the card UI takes to fade in over the world (overlay mode only).
 @export_range(0.0, 3.0) var overlay_fade_seconds: float = 0.35
+## How far (pixels) an enemy's drop zone (aiming a card) reaches beyond its badge column in overlay mode.
+@export_range(0.0, 200.0) var overlay_aim_zone_padding: float = 30.0
+## How far (pixels) that drop zone also reaches from the badge column over the actor (down when the badges sit
+## above the actor, up when they sit under its feet), so a card can be dropped on the actor itself.
+@export_range(0.0, 600.0) var overlay_aim_zone_actor_reach: float = 170.0
+## Where the aim arrow snaps on an enemy in overlay mode: this far (pixels) from its badge anchor toward the
+## actor (down when the badges sit above it, up when they hang under its feet).
+@export_range(0.0, 400.0) var overlay_aim_snap_offset: float = 90.0
+## Where the aim arrow snaps on an enemy's body in standalone mode, as a fraction of the body height from its top
+## (below the middle, so the arrowhead leaves the name drawn on the body readable).
+@export_range(0.0, 1.0) var aim_snap_body_height: float = 0.8
 ## How long the Victory / Defeat banner stays in overlay mode before [signal combat_finished] (a click skips it).
 @export_range(0.0, 10.0) var overlay_banner_seconds: float = 1.0
 ## Opacity of the full-screen dim behind the Victory / Defeat banner in overlay mode (the actors stay visible).
@@ -67,10 +86,13 @@ const SPEED_CHOICES: Array[float] = [1.0, 2.0, 4.0, 0.0]
 ## Size (pixels) of the area Obi's sequence VFX surround in overlay mode, standing on Obi's screen anchor.
 @export var overlay_obi_juice_size: Vector2 = Vector2(150, 190)
 @export_group("Colours")
+## The one colour of the aim arrow and of the chevron over the aimed enemy (never changes with the outcome).
+@export var aim_color: Color = Color(1.0, 0.84, 0.3)
 @export var damage_color: Color = Color(1.0, 0.4, 0.35)
 @export var block_color: Color = Color(0.55, 0.78, 1.0)
 @export var heal_color: Color = Color(0.5, 0.95, 0.55)
-@export var sugar_color: Color = Color(1.0, 0.72, 0.88)
+## Popups for the dream statuses (falling asleep, waking with an Awakening hit, charm).
+@export var dream_color: Color = Color(0.75, 0.7, 1.0)
 @export var status_color: Color = Color(1.0, 0.85, 0.4)
 @export var extend_color: Color = Color(0.4, 0.95, 0.5)
 @export var break_color: Color = Color(1.0, 0.6, 0.25)
@@ -89,7 +111,7 @@ const SPEED_CHOICES: Array[float] = [1.0, 2.0, 4.0, 0.0]
 @onready var _mana_pool: ManaPool = %ManaPool
 @onready var _drag: DragController = %DragController
 @onready var _sfx: CombatSfx = %CombatSfx
-@onready var _drag_layer: Control = %DragLayer
+@onready var _aim_arrow: AimArrow = %AimArrow
 @onready var _turn_label: Label = %TurnLabel
 @onready var _draw_button: Button = %DrawPileButton
 @onready var _discard_button: Button = %DiscardPileButton
@@ -129,6 +151,8 @@ var _slots: Dictionary[Combatant, int] = {}
 ## The batch being played back and the position in it (lets an ACTIVATION look ahead for its target).
 var _playing: Array[CombatEvent] = []
 var _playing_index: int = -1
+## The drop zone of every enemy (aiming a play at it), by zone id.
+var _aim_zones: Dictionary[StringName, Combatant] = {}
 
 
 func receive_payload(payload: Dictionary) -> void:
@@ -143,9 +167,12 @@ func receive_payload(payload: Dictionary) -> void:
 
 
 func _ready() -> void:
-	_drag.ghost_layer = _drag_layer
+	_aim_arrow.color = aim_color
+	_aim_arrow.hide_arrow()
+	_drag.moved.connect(func(_i: int, pointer: Vector2) -> void: _update_aim_arrow(pointer))
 	_drag.register_zone(ZONE_SACRIFICE, _mana_pool)
 	_drag.register_zone(ZONE_SEQUENCE, _sequence_column)
+	_drag.exclude_area(_hand_row)
 	_drag.hovered_zone_changed.connect(_on_hovered_zone_changed)
 	_drag.dropped.connect(_on_dropped)
 	_draw_button.pressed.connect(_open_pile.bind(true))
@@ -167,6 +194,8 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if is_overlay():
 		_follow_anchors()
+	if _drag.is_dragging():
+		_update_aim_arrow(_drag.get_pointer())
 	_update_obi_juice(delta)
 
 
@@ -224,15 +253,41 @@ func wait_until_idle() -> void:
 		await playback_finished
 
 
-## Plays the hand card at [param index]. False when input is blocked or the play is illegal.
-func play_hand_card(index: int) -> bool:
+## Plays the hand card at [param index], aimed at [code]engine.enemies[target_index][/code] (-1 keeps the current
+## aim). False when input is blocked or the play is illegal (unaffordable, no such living enemy).
+func play_hand_card(index: int, target_index: int = -1) -> bool:
+	var target: Combatant = null
+	if target_index >= 0:
+		if _engine == null or target_index >= _engine.enemies.size():
+			return false
+		target = _engine.enemies[target_index]
+	return _play_card_at(index, target)
+
+
+## The enemy the witch's plays aim at as shown right now (the engine's aim once playback is idle; null when none).
+func get_aimed_enemy() -> Combatant:
+	return _state.aim if _state != null else null
+
+
+## A point inside [param enemy]'s drop zone (global pixels; INF when it has none), for dragging a card onto it.
+func get_enemy_drop_point(enemy: Combatant) -> Vector2:
+	for zone_id: StringName in _aim_zones:
+		if _aim_zones[zone_id] == enemy:
+			return _drag.get_zone_rect(zone_id).get_center()
+	return Vector2.INF
+
+
+func _play_card_at(index: int, target: Combatant) -> bool:
 	if not _can_act():
 		return false
 	if not _engine.can_play(index):
 		_show_message("Not enough mana (%d needed, you have %d)" % [_engine.hand[index].cost if index >= 0 and index < _engine.hand.size() else 0, _engine.mana])
 		return false
+	if not _engine.can_aim(target):
+		_show_message("%s cannot be aimed at" % target.display_name if target != null else "Cannot aim there")
+		return false
 	_clear_drag_visuals()
-	_engine.play_card(index)
+	_engine.play_card(index, target)
 	_present(_engine.take_events())
 	return true
 
@@ -431,13 +486,28 @@ func _build_battlefield() -> void:
 		view.shows_intent = true
 		parent.add_child(view)
 		view.set_look(enemy.display_name, enemy.enemy_data.placeholder_color, enemy.enemy_data.sprite, true)
+		view.show_traits(enemy.enemy_data.traits_text)
+		view.aim_color = aim_color
 		_views[enemy] = view
 		_slots[enemy] = i
+		var zone_id := StringName(ZONE_AIM_PREFIX + str(i))
+		_aim_zones[zone_id] = enemy
+		_drag.register_zone(zone_id, view, _aim_zone_margins(i))
 	_enemy_row.add_theme_constant_override(&"separation", 24 if _engine.enemies.size() <= 3 else 8)
 	if is_overlay():
 		_obi_view.set_badge_only(true)
 		for who: Combatant in _views:
 			_views[who].set_badge_only(true)
+
+
+## The drop zone margins of enemy slot [param slot]: none on the standalone battlefield (the view covers the
+## body); around the badge column and over the actor in overlay mode.
+func _aim_zone_margins(slot: int) -> Vector4:
+	if not is_overlay():
+		return Vector4.ZERO
+	var pad: float = overlay_aim_zone_padding
+	var reach: float = pad + overlay_aim_zone_actor_reach
+	return Vector4(pad, reach, pad, pad) if _stage.is_anchor_below(slot) else Vector4(pad, pad, pad, reach)
 
 
 ## Overlay mode: no background, floor or battlefield art; a soft shade behind the hand band only.
@@ -468,7 +538,7 @@ func _fade_in() -> void:
 
 
 ## The slot an ACTIVATION lunges toward: the first DAMAGE of the same source before the next ACTIVATION;
-## else the front enemy for the witch and the witch for an enemy.
+## else the aimed enemy for the witch and the witch for an enemy.
 func _lunge_target_slot(event: CombatEvent) -> int:
 	for i: int in range(_playing_index + 1, _playing.size()):
 		var next: CombatEvent = _playing[i]
@@ -477,7 +547,10 @@ func _lunge_target_slot(event: CombatEvent) -> int:
 		if next.type == CombatEvent.Type.DAMAGE and next.source == event.source and _slots.has(next.target):
 			return _slots[next.target]
 	if event.source != null and event.source.is_witch:
-		return _slots.get(_state.enemies[0], CombatStage.WITCH) if not _state.enemies.is_empty() else CombatStage.WITCH
+		var aimed: Combatant = _state.aim if _state.aim != null and _state.enemies.has(_state.aim) else null
+		if aimed == null and not _state.enemies.is_empty():
+			aimed = _state.enemies[0]
+		return _slots.get(aimed, CombatStage.WITCH) if aimed != null else CombatStage.WITCH
 	return CombatStage.WITCH
 #endregion
 
@@ -500,10 +573,11 @@ func _on_hand_double_clicked(hand_card: HandCard) -> void:
 
 
 func _start_drag(hand_card: HandCard, pointer: Vector2) -> void:
+	_drag.cancel()
 	_clear_hover_preview()
 	_dragged = hand_card
 	hand_card.set_dragging(true)
-	_drag.begin(hand_card.index, hand_card.card, pointer)
+	_drag.begin(hand_card.index, pointer)
 
 
 func _clear_drag_visuals() -> void:
@@ -513,6 +587,39 @@ func _clear_drag_visuals() -> void:
 	_mana_pool.clear_hint()
 	_sequence_column.clear_hint()
 	_clear_outcome_preview()
+	_aim_arrow.hide_arrow()
+
+
+## Points the aim arrow from the dragged card to [param pointer], or to the enemy whose drop zone is under it.
+## Hidden while the pointer is still over the hand.
+func _update_aim_arrow(pointer: Vector2) -> void:
+	if _dragged == null or not is_instance_valid(_dragged) or not _drag.is_dragging() or _drag.is_excluded(pointer):
+		_aim_arrow.hide_arrow()
+		return
+	var tip: Vector2 = pointer
+	var zone_id: StringName = _drag.get_hover_zone()
+	if _aim_zones.has(zone_id) and _engine.can_aim(_aim_zones[zone_id]):
+		tip = _aim_snap_point(_aim_zones[zone_id])
+	_aim_arrow.point_at(_dragged.get_arrow_origin(), tip)
+
+
+## Where the arrowhead snaps on [param enemy]: low on its body ([member aim_snap_body_height]), or in overlay mode a point on its actor (from
+## the badge anchor toward the actor).
+func _aim_snap_point(enemy: Combatant) -> Vector2:
+	var view: CombatantView = _views[enemy]
+	if not is_overlay():
+		var body: Rect2 = view.get_body_global_rect()
+		return Vector2(body.get_center().x, body.position.y + body.size.y * aim_snap_body_height)
+	var slot: int = _slots.get(enemy, 0)
+	var anchor: Vector2 = _stage.get_screen_anchor(slot)
+	if not anchor.is_finite():
+		return view.get_global_rect().get_center()
+	return anchor + Vector2(0.0, -overlay_aim_snap_offset if _stage.is_anchor_below(slot) else overlay_aim_snap_offset)
+
+
+## The aim arrow (tests and screenshots).
+func get_aim_arrow() -> AimArrow:
+	return _aim_arrow
 
 
 func _on_hovered_zone_changed(hand_index: int, zone_id: StringName) -> void:
@@ -527,30 +634,42 @@ func _on_hovered_zone_changed(hand_index: int, zone_id: StringName) -> void:
 		_mana_pool.show_gain(gain)
 	elif zone_id == ZONE_SEQUENCE:
 		_show_play_preview(hand_index)
+	elif _aim_zones.has(zone_id) and _engine.can_aim(_aim_zones[zone_id]):
+		_show_play_preview(hand_index, _aim_zones[zone_id])
+
+
+## Puts the aim chevron on the enemy the shown state aims at; none once the fight is over ([param over], or the
+## engine's fight is over and its playback has finished, so the marker never shows the future).
+func _refresh_aim_marker(over: bool = false) -> void:
+	var hidden: bool = over or _finished or _state.enemies.is_empty() or (_engine.is_over() and not _busy)
+	for enemy: Combatant in _aim_zones.values():
+		_views[enemy].set_aimed(not hidden and enemy == _state.aim)
 
 
 ## The play preview of hand card [param hand_index]: the sequence column hint (extends / breaks /
 ## unaffordable) and the outcome badges on the battlefield. Shared by dragging a card over the sequence column
 ## and hovering it in the hand; returns the short verdict and its colour for the hovered card's own hint.
-func _show_play_preview(hand_index: int) -> Array:
+## [param target] (a living enemy) previews the play aimed at it ("AIM <name>: ..."); null keeps the current aim.
+func _show_play_preview(hand_index: int, target: Combatant = null) -> Array:
 	var card: CardData = _engine.hand[hand_index]
 	var verdict: Array = []
+	var aim: String = "AIM %s: " % target.display_name if target != null else ""
 	match _engine.preview_play(card):
 		CombatEngine.PlayPreview.EXTEND:
 			var combos: String = SequenceTracker.combination_names(_engine.preview_combinations(card))
 			if not _engine.sequence.has_player_entries():
-				_sequence_column.set_hint("%s\nSTARTS your chain (any card)" % _card_tag(card), extend_color)
+				_sequence_column.set_hint("%s\n%sSTARTS your chain (any card)" % [_card_tag(card), aim], extend_color)
 				verdict = ["STARTS", extend_color]
 			else:
-				_sequence_column.set_hint("%s\nEXTENDS: %s" % [_card_tag(card), combos], extend_color)
+				_sequence_column.set_hint("%s\n%sEXTENDS: %s" % [_card_tag(card), aim, combos], extend_color)
 				verdict = ["EXTENDS", extend_color]
 		CombatEngine.PlayPreview.BREAK:
-			_sequence_column.set_hint("%s\nBREAKS: does not link, restarts" % _card_tag(card), break_color)
+			_sequence_column.set_hint("%s\n%sBREAKS: does not link, restarts" % [_card_tag(card), aim], break_color)
 			verdict = ["BREAKS", break_color]
 		CombatEngine.PlayPreview.UNAFFORDABLE:
 			_sequence_column.set_hint("Cost %d: UNAFFORDABLE (mana %d)" % [card.cost, _engine.mana], blocked_color)
 			verdict = ["UNAFFORDABLE", blocked_color]
-	_show_outcome_preview(_engine.preview_play_outcome(hand_index))
+	_show_outcome_preview(_engine.preview_play_outcome(hand_index, target))
 	return verdict
 
 
@@ -641,6 +760,8 @@ func _on_dropped(hand_index: int, zone_id: StringName) -> void:
 			sacrifice_hand_card(hand_index)
 		elif zone_id == ZONE_SEQUENCE:
 			play_hand_card(hand_index)
+		elif _aim_zones.has(zone_id):
+			_play_card_at(hand_index, _aim_zones[zone_id])
 	_refresh_hover_preview()
 
 
@@ -745,6 +866,7 @@ func _play_event(event: CombatEvent) -> void:
 			for removed: SequenceEntry in event.entries_removed:
 				_sequence_column.remove_entry(removed)
 			_sync_obi_juice()
+			_refresh_piles()
 			await _wait(0.3)
 		CombatEvent.Type.ENTRY_ADDED:
 			_sequence_column.add_entry(event.entry)
@@ -792,12 +914,27 @@ func _play_event(event: CombatEvent) -> void:
 				target_view.play_flash(Color(0.6, 1.0, 0.65), _beat())
 				target_view.spawn_popup("+%d" % event.amount, heal_color, popup_time)
 			await _wait(0.4)
-		CombatEvent.Type.SUGAR_GAINED, CombatEvent.Type.SUGAR_SPENT:
+		CombatEvent.Type.WOKEN:
 			_refresh_combatant(event.target)
 			if target_view != null:
-				var sign_text: String = "+" if event.type == CombatEvent.Type.SUGAR_GAINED else "-"
-				target_view.spawn_popup("%s%d Sugar" % [sign_text, event.amount], sugar_color, popup_time)
+				target_view.spawn_popup("Rude awakening! +%d" % event.amount if event.amount > 0 else "Woke up", dream_color, popup_time)
 			await _wait(0.3)
+		CombatEvent.Type.TURN_SKIPPED:
+			if target_view != null:
+				target_view.spawn_popup("Zzz", dream_color, popup_time)
+			await _wait(0.5)
+		CombatEvent.Type.PHASE_CHANGED:
+			_refresh_combatant(event.target)
+			_show_message("%s: %s" % [event.target.display_name, event.text] if not event.text.is_empty() else "%s changes!" % event.target.display_name)
+			if target_view != null:
+				target_view.play_flash(Color(0.8, 0.3, 1.0), _beat() * 2.0)
+				target_view.spawn_popup(event.text if not event.text.is_empty() else "Phase two", blocked_color, popup_time)
+			await _wait(1.0)
+		CombatEvent.Type.CARDS_ADDED:
+			_refresh_piles()
+			if not event.cards.is_empty():
+				_show_message("%d %s added to your %s pile" % [event.amount, event.cards[0].display_name, event.text])
+			await _wait(0.4)
 		CombatEvent.Type.STATUS_APPLIED:
 			_refresh_combatant(event.target)
 			if target_view != null and event.status != null:
@@ -806,9 +943,9 @@ func _play_event(event: CombatEvent) -> void:
 		CombatEvent.Type.STATUS_TICKED, CombatEvent.Type.STATUS_EXPIRED:
 			_refresh_combatant(event.target)
 		CombatEvent.Type.EFFECT_FAILED:
-			var source_view: CombatantView = _views.get(event.source)
-			if source_view != null:
-				source_view.spawn_popup("Fizzled", blocked_color, popup_time)
+			var failed_view: CombatantView = target_view if target_view != null else _views.get(event.source)
+			if failed_view != null:
+				failed_view.spawn_popup(event.text.get_slice(" to ", 0) if event.text.begins_with("Immune") else "Fizzled", blocked_color, popup_time)
 			await _wait(0.3)
 		CombatEvent.Type.ENEMY_DIED:
 			if is_overlay() and _slots.has(event.target):
@@ -819,7 +956,11 @@ func _play_event(event: CombatEvent) -> void:
 		CombatEvent.Type.INTENT_CHANGED:
 			if target_view != null and event.target != null:
 				target_view.show_intent(event.action)
-		CombatEvent.Type.FIGHT_ENDED, CombatEvent.Type.FIGHT_STARTED:
+		CombatEvent.Type.AIM_CHANGED:
+			_refresh_aim_marker()
+		CombatEvent.Type.FIGHT_ENDED:
+			_refresh_aim_marker(true)
+		CombatEvent.Type.FIGHT_STARTED:
 			pass
 		_:
 			pass
@@ -851,6 +992,7 @@ func is_turn_notice_visible() -> bool:
 
 func _finish_fight() -> void:
 	_finished = true
+	_refresh_aim_marker()
 	_result = _engine.make_result()
 	_banner_title.text = "VICTORY" if _result.won else "DEFEAT"
 	_banner_title.add_theme_color_override(&"font_color", extend_color if _result.won else blocked_color)
@@ -955,8 +1097,14 @@ func _refresh_combatant(who: Combatant) -> void:
 		return
 	view.show_health(shown.health, shown.max_health)
 	view.show_block(shown.block)
-	view.show_sugar(shown.sugar)
 	view.show_statuses(shown.statuses)
+	if not who.is_witch:
+		var note: String = ""
+		if shown.find_status(&"sleep") >= 0:
+			note = "Asleep: skips its turn"
+		elif shown.find_status(&"charm") >= 0:
+			note = "Charmed: hits its allies"
+		view.set_intent_note(note)
 
 
 func _refresh_buttons() -> void:
@@ -970,5 +1118,6 @@ func _refresh_all() -> void:
 		_views[enemy].show_intent(_state.intents.get(enemy))
 	_refresh_mana()
 	_refresh_piles()
+	_refresh_aim_marker()
 	_turn_label.text = "Turn %d" % _state.turn
 #endregion

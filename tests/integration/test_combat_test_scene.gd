@@ -10,8 +10,12 @@ func test_lists_encounters_and_decks_and_starts_a_fight() -> void:
 	var encounters: OptionButton = picker_scene.get_node("%EncounterPicker") as OptionButton
 	var decks: OptionButton = picker_scene.get_node("%DeckPicker") as OptionButton
 	assert_gt(encounters.item_count, 0, "encounters found in data/encounters")
-	assert_gt(decks.item_count, 2, "starter deck, all cards and the presets in data/decks")
 	var config: NewGameConfig = load(GameState.NEW_GAME_CONFIG_PATH) as NewGameConfig
+	var presets: int = 0
+	for file_name: String in DirAccess.get_files_at("res://data/decks"):
+		if file_name.ends_with(".tres") and load("res://data/decks".path_join(file_name)) != config.starting_deck:
+			presets += 1
+	assert_eq(decks.item_count, 2 + presets, "starter deck, all cards and the presets in data/decks")
 	var starter_size: int = config.get_starting_cards().size()
 	assert_eq(picker_scene.call(&"get_selected_deck").size(), starter_size, "starter deck")
 	decks.select(1)
@@ -20,8 +24,9 @@ func test_lists_encounters_and_decks_and_starts_a_fight() -> void:
 		if file_name.ends_with(".tres"):
 			card_files += 1
 	assert_eq(picker_scene.call(&"get_selected_deck").size(), card_files, "every card file once")
-	decks.select(2)
-	assert_gt(picker_scene.call(&"get_selected_deck").size(), 0, "a preset deck")
+	if presets > 0:
+		decks.select(2)
+		assert_gt(picker_scene.call(&"get_selected_deck").size(), 0, "a preset deck")
 	decks.select(0)
 	(picker_scene.get_node("%SeedBox") as SpinBox).value = 7
 	var picked: EncounterData = picker_scene.call(&"get_selected_encounter") as EncounterData

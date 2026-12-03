@@ -8,5 +8,6 @@
 [resource]
 script = ExtResource("1")
 display_name = "Thorn Imp"
+max_health = 50
 placeholder_color = Color(0.7, 0.3, 0.35, 1)
 actions = Array[ExtResource("2")]([ExtResource("3"), ExtResource("3"), ExtResource("4")])

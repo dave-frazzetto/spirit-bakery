@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/card_effect.gd" id="1_4ungr"]
+[ext_resource type="Script" path="res://features/combat/effects/apply_status_effect.gd" id="2_t6bwr"]
+[ext_resource type="Resource" path="res://data/statuses/sleep.tres" id="3_skbha"]
+[ext_resource type="Script" path="res://core/data_types/card_data.gd" id="4_qu8l0"]
+
+[sub_resource type="Resource" id="Resource_l1xlm"]
+script = ExtResource("2_t6bwr")
+status = ExtResource("3_skbha")
+duration = 2
+timing = 1
+
+[resource]
+script = ExtResource("4_qu8l0")
+display_name = "Dreamless"
+description = "A sleep so deep the spores forget to grow."
+placeholder_color = Color(0.54901963, 0.54901963, 0.9490196, 1)
+kind = 2
+school = 1
+rarity = 1
+cost = 1
+effects = Array[ExtResource("1_4ungr")]([SubResource("Resource_l1xlm")])

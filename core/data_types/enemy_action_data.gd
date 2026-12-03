@@ -27,7 +27,7 @@ func get_rules_text() -> String:
 	for effect: CardEffect in effects:
 		if effect == null:
 			continue
-		var text: String = effect.describe()
+		var text: String = effect.rules_text()
 		if not text.is_empty():
 			parts.append(text)
 	return ". ".join(parts)

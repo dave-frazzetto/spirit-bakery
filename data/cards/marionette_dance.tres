@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/card_effect.gd" id="1_a3j8g"]
+[ext_resource type="Script" path="res://features/combat/effects/damage_effect.gd" id="2_ngbvm"]
+[ext_resource type="Script" path="res://core/data_types/card_data.gd" id="3_io5dd"]
+
+[sub_resource type="Resource" id="Resource_556yt"]
+script = ExtResource("2_ngbvm")
+bonus_per = 3
+bonus_amount = 4
+
+[resource]
+script = ExtResource("3_io5dd")
+display_name = "Marionette Dance"
+description = "The whole brood dances, and every step tears."
+placeholder_color = Color(0.9411765, 0.54901963, 0.84705883, 1)
+school = 2
+sweep = true
+rarity = 1
+cost = 2
+effects = Array[ExtResource("1_a3j8g")]([SubResource("Resource_556yt")])

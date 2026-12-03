@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/card_effect.gd" id="1_14j1q"]
+[ext_resource type="Script" path="res://features/combat/effects/draw_effect.gd" id="2_smldj"]
+[ext_resource type="Script" path="res://features/combat/effects/apply_status_effect.gd" id="3_sq0km"]
+[ext_resource type="Resource" path="res://data/statuses/sleep.tres" id="4_ey5w4"]
+[ext_resource type="Script" path="res://core/data_types/card_data.gd" id="5_b7bdp"]
+
+[sub_resource type="Resource" id="Resource_1dskc"]
+script = ExtResource("2_smldj")
+target = 1
+timing = 1
+
+[sub_resource type="Resource" id="Resource_xkxla"]
+script = ExtResource("3_sq0km")
+status = ExtResource("4_ey5w4")
+timing = 2
+
+[resource]
+script = ExtResource("5_b7bdp")
+display_name = "Counting Sheep"
+description = "One, two... by the third count the parasite stops twitching."
+placeholder_color = Color(0.54901963, 0.54901963, 0.9490196, 1)
+kind = 2
+school = 1
+rarity = 1
+effects = Array[ExtResource("1_14j1q")]([SubResource("Resource_1dskc"), SubResource("Resource_xkxla")])

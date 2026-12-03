@@ -7,5 +7,5 @@ script = ExtResource("1")
 id = &"rally"
 display_name = "Rally"
 description = "Deals more damage."
-duration = 2
+duration = 1
 bonus = 2

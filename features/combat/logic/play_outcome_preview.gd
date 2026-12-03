@@ -22,6 +22,12 @@ class EnemyOutcome:
 	var block_after: int = 0
 	## True when the enemy would die during the play.
 	var dies: bool = false
+	## Dream state at the end of the play: asleep (skips its next turn), charmed (fights for you), and whether a
+	## hit would wake it during the play (Awakening hits, total bonus damage in [member wake_bonus]).
+	var asleep_after: bool = false
+	var charmed_after: bool = false
+	var woken: int = 0
+	var wake_bonus: int = 0
 
 	## Health plus block lost (what a "damage dealt" badge shows).
 	func total_damage() -> int:
@@ -31,6 +37,8 @@ class EnemyOutcome:
 ## The card that would be played and its current hand position.
 var card: CardData
 var hand_index: int = -1
+## The REAL engine's enemy the play aims at (the aim the play would leave; null when none is alive).
+var target: Combatant
 ## True when the card would extend the sequence, false when it would break it and start a new one.
 var extends_sequence: bool = false
 ## One entry per enemy alive now, front to back (same order as [member CombatEngine.enemies]).
@@ -42,9 +50,8 @@ var witch_healed: int = 0
 ## Health the witch would lose to her own effects (self-damage), and block lost to it.
 var witch_health_lost: int = 0
 var witch_block_lost: int = 0
-## Sugar the witch would gain and spend.
-var witch_sugar_gained: int = 0
-var witch_sugar_spent: int = 0
+## Mana the witch would gain from effects.
+var mana_gained: int = 0
 ## Health and block the witch would end the play with.
 var witch_health_after: int = 0
 var witch_block_after: int = 0
@@ -55,10 +62,12 @@ var fight_lost: bool = false
 
 ## Plays the hand card [param hand_index] on [param sim] (a clone of [param real] with auto end turn off) and
 ## reads the outcome off the clone's event log. Null when the clone refuses the play.
-static func build(real: CombatEngine, sim: CombatEngine, hand_index: int) -> PlayOutcomePreview:
+## [param target] (a REAL engine enemy, or null to keep the aim) aims the play.
+static func build(real: CombatEngine, sim: CombatEngine, hand_index: int, target: Combatant = null) -> PlayOutcomePreview:
 	var preview := PlayOutcomePreview.new()
 	preview.card = real.hand[hand_index]
 	preview.hand_index = hand_index
+	preview.target = target if target != null else real.aimed_enemy()
 	preview.extends_sequence = real.sequence.would_extend(preview.card)
 	# Clone order matches: sim.enemies[i] is real.enemies[i] (the copy is made before anything dies).
 	var by_sim: Dictionary[Combatant, EnemyOutcome] = {}
@@ -68,8 +77,11 @@ static func build(real: CombatEngine, sim: CombatEngine, hand_index: int) -> Pla
 		preview.enemies.append(outcome)
 		by_sim[sim.enemies[i]] = outcome
 	var start: int = sim.event_log.size()
-	if not sim.play_card(hand_index):
+	var mana_before: int = sim.mana - preview.card.cost
+	var sim_target: Combatant = sim.enemies[real.enemies.find(target)] if target != null and real.enemies.has(target) else null
+	if not sim.play_card(hand_index, sim_target):
 		return null
+	preview.mana_gained = maxi(0, sim.mana - mana_before)
 	for event: CombatEvent in sim.event_log.slice(start):
 		var on_witch: bool = event.target == sim.witch
 		var foe: EnemyOutcome = by_sim.get(event.target) as EnemyOutcome
@@ -89,10 +101,10 @@ static func build(real: CombatEngine, sim: CombatEngine, hand_index: int) -> Pla
 			CombatEvent.Type.HEAL:
 				if on_witch:
 					preview.witch_healed += event.amount
-			CombatEvent.Type.SUGAR_GAINED:
-				preview.witch_sugar_gained += event.amount
-			CombatEvent.Type.SUGAR_SPENT:
-				preview.witch_sugar_spent += event.amount
+			CombatEvent.Type.WOKEN:
+				if foe != null:
+					foe.woken += 1
+					foe.wake_bonus += event.amount
 			CombatEvent.Type.ENEMY_DIED:
 				if foe != null:
 					foe.dies = true
@@ -100,6 +112,8 @@ static func build(real: CombatEngine, sim: CombatEngine, hand_index: int) -> Pla
 		var outcome: EnemyOutcome = by_sim[sim_enemy]
 		outcome.health_after = maxi(0, sim_enemy.health)
 		outcome.block_after = sim_enemy.block
+		outcome.asleep_after = sim_enemy.is_alive() and sim_enemy.is_asleep()
+		outcome.charmed_after = sim_enemy.is_alive() and sim_enemy.is_charmed()
 	preview.witch_health_after = maxi(0, sim.witch.health)
 	preview.witch_block_after = sim.witch.block
 	preview.fight_won = sim.outcome == CombatEngine.Outcome.WON

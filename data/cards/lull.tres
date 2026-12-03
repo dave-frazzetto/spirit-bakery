@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/card_effect.gd" id="1_bgplt"]
+[ext_resource type="Script" path="res://features/combat/effects/apply_status_effect.gd" id="2_3mthk"]
+[ext_resource type="Resource" path="res://data/statuses/sleep.tres" id="3_8gxqo"]
+[ext_resource type="Script" path="res://core/data_types/card_data.gd" id="4_rqdua"]
+
+[sub_resource type="Resource" id="Resource_r0wvr"]
+script = ExtResource("2_3mthk")
+status = ExtResource("3_8gxqo")
+
+[resource]
+script = ExtResource("4_rqdua")
+display_name = "Lull"
+description = "Obi hums. Something with too many legs stops twitching."
+placeholder_color = Color(0.54901963, 0.54901963, 0.9490196, 1)
+kind = 2
+school = 1
+effects = Array[ExtResource("1_bgplt")]([SubResource("Resource_r0wvr")])

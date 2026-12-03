@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/card_effect.gd" id="1_voqtj"]
+[ext_resource type="Script" path="res://features/combat/effects/apply_status_effect.gd" id="2_6bu60"]
+[ext_resource type="Resource" path="res://data/statuses/charm.tres" id="3_xog1w"]
+[ext_resource type="Script" path="res://core/data_types/card_data.gd" id="4_57xxu"]
+
+[sub_resource type="Resource" id="Resource_7tjbm"]
+script = ExtResource("2_6bu60")
+status = ExtResource("3_xog1w")
+
+[resource]
+script = ExtResource("4_57xxu")
+display_name = "Beckon"
+description = "A crooked finger. The parasite follows the dream instead of its host."
+placeholder_color = Color(0.9411765, 0.54901963, 0.84705883, 1)
+kind = 2
+school = 2
+cost = 2
+effects = Array[ExtResource("1_voqtj")]([SubResource("Resource_7tjbm")])

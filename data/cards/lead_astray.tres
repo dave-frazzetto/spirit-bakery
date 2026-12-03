@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/card_effect.gd" id="1_ax8fe"]
+[ext_resource type="Script" path="res://features/combat/effects/apply_status_effect.gd" id="2_qayjn"]
+[ext_resource type="Resource" path="res://data/statuses/charm.tres" id="3_okbkd"]
+[ext_resource type="Script" path="res://core/data_types/card_data.gd" id="4_3gsdb"]
+
+[sub_resource type="Resource" id="Resource_tljqa"]
+script = ExtResource("2_qayjn")
+status = ExtResource("3_okbkd")
+duration = 2
+timing = 1
+
+[resource]
+script = ExtResource("4_3gsdb")
+display_name = "Lead Astray"
+description = "The host wanders off with the wrong crowd for a while."
+placeholder_color = Color(0.9411765, 0.54901963, 0.84705883, 1)
+kind = 2
+school = 2
+rarity = 1
+cost = 2
+effects = Array[ExtResource("1_ax8fe")]([SubResource("Resource_tljqa")])

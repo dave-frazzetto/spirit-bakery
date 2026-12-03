@@ -2,9 +2,10 @@
 class_name CombatIcon
 extends Control
 ## A small placeholder icon drawn in code (no texture needed): sword (damage), skull (death), shield (block),
-## heart (heal) or orb (mana). Used by the play-outcome badge and the mana pool.
+## heart (heal), orb (mana) or a downward chevron (the aimed enemy). Used by the play-outcome badge, the mana pool and
+## the aim chevron.
 
-enum Shape { SWORD, SKULL, SHIELD, HEART, ORB }
+enum Shape { SWORD, SKULL, SHIELD, HEART, ORB, CHEVRON }
 
 @export var shape: Shape = Shape.ORB:
 	set(value):
@@ -51,6 +52,15 @@ func _draw() -> void:
 			else:
 				draw_circle(o + Vector2(0.5, 0.5) * s, 0.44 * s, Color(color, 0.15))
 			draw_arc(o + Vector2(0.5, 0.5) * s, 0.44 * s, 0.0, TAU, 32, color if not filled else outline_color, maxf(1.5, 0.07 * s), true)
+		Shape.CHEVRON:
+			# Drawn over the whole rect (not a square): a wide, flat V pointing down.
+			var points := PackedVector2Array()
+			for p: Vector2 in [Vector2(0.04, 0.06), Vector2(0.5, 0.56), Vector2(0.96, 0.06), Vector2(0.96, 0.44),
+					Vector2(0.5, 0.96), Vector2(0.04, 0.44)]:
+				points.append(p * size)
+			draw_colored_polygon(points, color)
+			points.append(points[0])
+			draw_polyline(points, outline_color, maxf(1.5, 0.08 * minf(size.x, size.y)), true)
 
 
 func _poly(o: Vector2, s: float, unit: Array[Vector2]) -> void:

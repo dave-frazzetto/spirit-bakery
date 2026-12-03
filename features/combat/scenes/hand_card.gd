@@ -14,6 +14,13 @@ signal sacrifice_requested(hand_card: HandCard)
 
 ## How far (pixels) the card lifts while hovered.
 @export_range(0, 100) var hover_lift: float = 36.0
+## How far (pixels) the card lifts while it is dragged (the aim arrow leaves from it).
+@export_range(0, 200) var drag_lift: float = 48.0
+## Tint of the card while it is dragged (above 1 brightens).
+@export var drag_tint: Color = Color(1.18, 1.18, 1.1)
+## How far (pixels) below the card's top edge the aim arrow starts (negative: above it, so the arrow's origin dot
+## sits on the edge and leaves the card's name readable).
+@export_range(-60, 100) var drag_arrow_inset: float = -4.0
 
 @onready var _view: CardView = %CardView
 @onready var _sacrifice_button: Button = %SacrificeButton
@@ -24,6 +31,7 @@ var index: int = -1
 var card: CardData
 
 var _hovered: bool = false
+var _dragging: bool = false
 var _sacrifice_available: bool = false
 ## The pointer is over the card body / over the skull button (moving between them is not a hover end).
 var _over_view: bool = false
@@ -62,9 +70,16 @@ func set_affordable(affordable: bool) -> void:
 	_view.dimmed = not affordable
 
 
-## Greys the card while it is being dragged (its ghost follows the pointer).
+## While the card is dragged it stays in its slot, lifted and brightened; the scene's aim arrow leaves from it.
 func set_dragging(dragging: bool) -> void:
-	modulate = Color(1, 1, 1, 0.3) if dragging else Color.WHITE
+	_dragging = dragging
+	_refresh_lift()
+
+
+## Where the aim arrow leaves the card (global pixels): the top centre of the (lifted) card.
+func get_arrow_origin() -> Vector2:
+	var rect: Rect2 = _view.get_global_rect()
+	return Vector2(rect.get_center().x, rect.position.y + drag_arrow_inset)
 
 
 func is_hovered() -> bool:
@@ -129,9 +144,14 @@ func _set_hovered(hovered: bool) -> void:
 	if hovered == _hovered:
 		return
 	_hovered = hovered
-	z_index = 5 if hovered else 0
-	_view.position.y = -hover_lift if hovered else 0.0
+	_refresh_lift()
 	_sacrifice_button.visible = hovered and _sacrifice_available
 	if not hovered:
 		clear_link_hint()
 	hover_changed.emit(self, hovered)
+
+
+func _refresh_lift() -> void:
+	z_index = 6 if _dragging else (5 if _hovered else 0)
+	_view.position.y = -drag_lift if _dragging else (-hover_lift if _hovered else 0.0)
+	modulate = drag_tint if _dragging else Color.WHITE
