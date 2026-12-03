@@ -1,13 +1,7 @@
 [gd_resource type="Resource" script_class="CardData" format=3 uid="uid://cd4bqgixklk6w"]
 
 [ext_resource type="Script" uid="uid://bw6oohpl6s4ck" path="res://core/data_types/card_effect.gd" id="1_6a5xj"]
-[ext_resource type="Script" uid="uid://t8oqbwegffdl" path="res://features/combat/effects/block_effect.gd" id="2_c4c1p"]
 [ext_resource type="Script" uid="uid://1bxgs700imir" path="res://core/data_types/card_data.gd" id="3_ssfmg"]
-
-[sub_resource type="Resource" id="Resource_sh657"]
-script = ExtResource("2_c4c1p")
-amount = 3
-target = 1
 
 [resource]
 script = ExtResource("3_ssfmg")
@@ -17,5 +11,5 @@ placeholder_color = Color(0.49803922, 0.8392157, 0.78431374, 1)
 kind = 1
 school = 3
 wildcard = true
+rarity = 2
 target_rule = 1
-effects = Array[ExtResource("1_6a5xj")]([SubResource("Resource_sh657")])
