@@ -20,6 +20,7 @@ config/features=PackedStringArray("4.7")
 EventBus="*res://core/autoload/event_bus.gd"
 GameState="*res://core/autoload/game_state.gd"
 SceneRouter="*res://core/autoload/scene_router.gd"
+InputMode="*res://core/autoload/input_mode.gd"
 Dialogic="*uid://ds2q0uclmolvu"
 DialogueManager="*res://features/dialogue/dialogue_manager.gd"
 
@@ -44,6 +45,7 @@ directories/dtl_directory={
 "obi_first_sequence": "res://features/dialogue/timelines/obi_first_sequence.dtl",
 "obi_no_ingredients": "res://features/dialogue/timelines/obi_no_ingredients.dtl",
 "obi_pastry_time": "res://features/dialogue/timelines/obi_pastry_time.dtl",
+"obi_pastry_time_touch": "res://features/dialogue/timelines/obi_pastry_time_touch.dtl",
 "obi_strange_creature": "res://features/dialogue/timelines/obi_strange_creature.dtl"
 }
 layout/style_directory={}
@@ -122,3 +124,4 @@ textures/canvas_textures/default_texture_filter=0
 gl_compatibility/driver.macos="opengl3_angle"
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
+textures/vram_compression/import_etc2_astc=true

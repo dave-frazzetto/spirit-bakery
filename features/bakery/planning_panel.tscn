@@ -1,5 +1,6 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene format=3]
 
+[ext_resource type="Script" path="res://core/ui/touch/touch_text.gd" id="touch_text"]
 [ext_resource type="Script" path="res://features/bakery/planning_panel.gd" id="1"]
 [ext_resource type="Script" path="res://features/bakery/plan_drop_box.gd" id="2"]
 [ext_resource type="PackedScene" path="res://core/ui/night_clock.tscn" id="3"]
@@ -403,3 +404,7 @@ theme_override_styles/normal = SubResource("pastry_normal")
 theme_override_styles/hover = SubResource("pastry_hover")
 theme_override_styles/pressed = SubResource("pastry_pressed")
 text = "Start the shift"
+
+[node name="TouchText" type="Node" parent="Center/Window/Margin/VBox/Subtitle"]
+script = ExtResource("touch_text")
+touch_text = "Tap a recipe, or drag it into the plan, to bake a batch tonight."

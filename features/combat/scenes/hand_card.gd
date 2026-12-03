@@ -4,6 +4,10 @@ extends Control
 ## hover starting and ending, and a sacrifice request (right click, or the skull button that shows at the
 ## bottom right while hovered) upward. It never acts on the card. Hovering lifts the card; the scene can
 ## put a link hint above it ([method show_link_hint]) and allow the skull ([method set_sacrifice_available]).
+## Touch mode ([InputMode]) has no hover and the card reports no presses: the combat scene reads the finger itself
+## (overlapping cards are picked in tree order, not in the order they are drawn) and selects the tapped card, which
+## then looks hovered and grows to be readable ([method set_touch_selected]); a long press opens the card inspector
+## (CardView).
 
 signal pressed(hand_card: HandCard)
 signal double_clicked(hand_card: HandCard)
@@ -36,19 +40,29 @@ var _sacrifice_available: bool = false
 ## The pointer is over the card body / over the skull button (moving between them is not a hover end).
 var _over_view: bool = false
 var _over_button: bool = false
+## Touch mode: the scene selected this card (a tap).
+var _touch_selected: bool = false
 
 
 func _ready() -> void:
 	custom_minimum_size = CardView.SIZE
-	_view.clicked.connect(func(_v: CardView) -> void: pressed.emit(self))
-	_view.double_clicked.connect(func(_v: CardView) -> void: double_clicked.emit(self))
+	_view.clicked.connect(func(_v: CardView) -> void:
+		if not InputMode.is_touch():
+			pressed.emit(self))
+	_view.double_clicked.connect(func(_v: CardView) -> void:
+		if not InputMode.is_touch():
+			double_clicked.emit(self))
 	_view.hovered_changed.connect(func(_v: CardView, over: bool) -> void:
 		_over_view = over
 		_settle_hover.call_deferred())
 	_sacrifice_button.mouse_entered.connect(func() -> void:
+		if InputMode.is_touch():
+			return
 		_over_button = true
 		_settle_hover.call_deferred())
 	_sacrifice_button.mouse_exited.connect(func() -> void:
+		if InputMode.is_touch():
+			return
 		_over_button = false
 		_settle_hover.call_deferred())
 	_view.gui_input.connect(_on_view_gui_input)
@@ -120,6 +134,28 @@ func set_pointer_enabled(enabled: bool) -> void:
 	_view.mouse_filter = Control.MOUSE_FILTER_STOP if enabled else Control.MOUSE_FILTER_IGNORE
 
 
+## Touch mode's hover: the tapped card is selected (lifted, grown from its bottom edge so it is readable, link hint
+## and skull button as when hovered). False puts it back.
+func set_touch_selected(selected: bool) -> void:
+	_touch_selected = selected
+	simulate_hover(selected)
+	_refresh_lift()
+
+
+func is_touch_selected() -> bool:
+	return _touch_selected
+
+
+## The card's on-screen rect (global pixels, grown while selected).
+func get_card_rect() -> Rect2:
+	return _view.get_global_rect()
+
+
+## True when [param point] (global pixels) is on the visible skull button.
+func is_on_sacrifice_button(point: Vector2) -> bool:
+	return _sacrifice_button.is_visible_in_tree() and _sacrifice_button.get_global_rect().has_point(point)
+
+
 ## Test hook: acts as if the pointer entered or left the card.
 func simulate_hover(hovered: bool) -> void:
 	_over_view = hovered
@@ -152,6 +188,9 @@ func _set_hovered(hovered: bool) -> void:
 
 
 func _refresh_lift() -> void:
-	z_index = 6 if _dragging else (5 if _hovered else 0)
+	var grow: float = InputMode.settings.selected_card_scale if _touch_selected and not _dragging else 1.0
+	_view.pivot_offset = Vector2(_view.size.x * 0.5, _view.size.y)
+	_view.scale = Vector2.ONE * grow
+	z_index = 6 if _dragging or _touch_selected else (5 if _hovered else 0)
 	_view.position.y = -drag_lift if _dragging else (-hover_lift if _hovered else 0.0)
 	modulate = drag_tint if _dragging else Color.WHITE

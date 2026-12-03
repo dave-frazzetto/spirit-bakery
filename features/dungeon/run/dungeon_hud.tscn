@@ -1,7 +1,9 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://features/dungeon/run/dungeon_hud.gd" id="1"]
 [ext_resource type="Script" path="res://features/dungeon/ui/bone_icon.gd" id="2"]
+[ext_resource type="Script" path="res://core/ui/touch/touch_only.gd" id="3"]
+[ext_resource type="Script" path="res://core/ui/touch/touch_action_button.gd" id="4"]
 
 [sub_resource type="StyleBoxFlat" id="HealthFill"]
 bg_color = Color(0.85, 0.25, 0.3, 1)
@@ -16,6 +18,92 @@ corner_radius_top_left = 14
 corner_radius_top_right = 14
 corner_radius_bottom_right = 14
 corner_radius_bottom_left = 14
+
+[sub_resource type="StyleBoxFlat" id="StickBase"]
+bg_color = Color(0.1, 0.08, 0.16, 0.35)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(0.85, 0.8, 1, 0.45)
+corner_radius_top_left = 999
+corner_radius_top_right = 999
+corner_radius_bottom_right = 999
+corner_radius_bottom_left = 999
+
+[sub_resource type="StyleBoxFlat" id="StickBasePressed"]
+bg_color = Color(0.1, 0.08, 0.16, 0.5)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(0.95, 0.9, 1, 0.8)
+corner_radius_top_left = 999
+corner_radius_top_right = 999
+corner_radius_bottom_right = 999
+corner_radius_bottom_left = 999
+
+[sub_resource type="StyleBoxFlat" id="StickTip"]
+bg_color = Color(0.85, 0.8, 1, 0.55)
+corner_radius_top_left = 999
+corner_radius_top_right = 999
+corner_radius_bottom_right = 999
+corner_radius_bottom_left = 999
+
+[sub_resource type="StyleBoxFlat" id="StickTipPressed"]
+bg_color = Color(0.95, 0.9, 1, 0.9)
+corner_radius_top_left = 999
+corner_radius_top_right = 999
+corner_radius_bottom_right = 999
+corner_radius_bottom_left = 999
+
+[sub_resource type="StyleBoxFlat" id="TouchButton"]
+bg_color = Color(0.12, 0.09, 0.18, 0.78)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(0.7, 0.62, 0.9, 0.9)
+corner_radius_top_left = 999
+corner_radius_top_right = 999
+corner_radius_bottom_right = 999
+corner_radius_bottom_left = 999
+
+[sub_resource type="StyleBoxFlat" id="TouchButtonPressed"]
+bg_color = Color(0.35, 0.26, 0.5, 0.92)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(1, 0.95, 1, 1)
+corner_radius_top_left = 999
+corner_radius_top_right = 999
+corner_radius_bottom_right = 999
+corner_radius_bottom_left = 999
+
+[sub_resource type="StyleBoxFlat" id="InteractButton"]
+bg_color = Color(0.2, 0.42, 0.16, 0.88)
+border_width_left = 5
+border_width_top = 5
+border_width_right = 5
+border_width_bottom = 5
+border_color = Color(0.75, 1, 0.6, 1)
+corner_radius_top_left = 999
+corner_radius_top_right = 999
+corner_radius_bottom_right = 999
+corner_radius_bottom_left = 999
+
+[sub_resource type="StyleBoxFlat" id="InteractButtonPressed"]
+bg_color = Color(0.35, 0.65, 0.28, 0.95)
+border_width_left = 5
+border_width_top = 5
+border_width_right = 5
+border_width_bottom = 5
+border_color = Color(1, 1, 0.9, 1)
+corner_radius_top_left = 999
+corner_radius_top_right = 999
+corner_radius_bottom_right = 999
+corner_radius_bottom_left = 999
 
 [node name="DungeonHud" type="Control"]
 layout_mode = 3
@@ -145,3 +233,99 @@ theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 8
 theme_override_font_sizes/font_size = 28
 horizontal_alignment = 1
+
+[node name="TouchControls" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("3")
+
+[node name="Stick" type="VirtualJoystick" parent="TouchControls"]
+unique_name_in_owner = true
+layout_mode = 1
+anchor_top = 0.16
+anchor_right = 0.5
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+joystick_mode = 1
+joystick_size = 260.0
+tip_size = 110.0
+deadzone_ratio = 0.12
+initial_offset_ratio = Vector2(0.32, 0.68)
+action_left = &"move_left"
+action_right = &"move_right"
+action_up = &"move_up"
+action_down = &"move_down"
+theme_override_styles/normal_joystick = SubResource("StickBase")
+theme_override_styles/pressed_joystick = SubResource("StickBasePressed")
+theme_override_styles/normal_tip = SubResource("StickTip")
+theme_override_styles/pressed_tip = SubResource("StickTipPressed")
+
+[node name="Buttons" type="VBoxContainer" parent="TouchControls"]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -300.0
+offset_top = -620.0
+offset_right = -40.0
+offset_bottom = -40.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+theme_override_constants/separation = 24
+alignment = 0
+
+[node name="Row" type="HBoxContainer" parent="TouchControls/Buttons"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 24
+alignment = 2
+
+[node name="MapButton" type="Button" parent="TouchControls/Buttons/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(118, 118)
+layout_mode = 2
+theme_override_font_sizes/font_size = 30
+theme_override_styles/normal = SubResource("TouchButton")
+theme_override_styles/hover = SubResource("TouchButton")
+theme_override_styles/pressed = SubResource("TouchButtonPressed")
+theme_override_styles/focus = SubResource("TouchButton")
+text = "Map"
+script = ExtResource("4")
+action = &"toggle_map"
+
+[node name="BagButton" type="Button" parent="TouchControls/Buttons/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(118, 118)
+layout_mode = 2
+theme_override_font_sizes/font_size = 30
+theme_override_styles/normal = SubResource("TouchButton")
+theme_override_styles/hover = SubResource("TouchButton")
+theme_override_styles/pressed = SubResource("TouchButtonPressed")
+theme_override_styles/focus = SubResource("TouchButton")
+text = "Bag"
+script = ExtResource("4")
+action = &"inventory"
+
+[node name="InteractButton" type="Button" parent="TouchControls/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(260, 260)
+layout_mode = 2
+size_flags_horizontal = 8
+theme_override_font_sizes/font_size = 44
+theme_override_styles/normal = SubResource("InteractButton")
+theme_override_styles/hover = SubResource("InteractButton")
+theme_override_styles/pressed = SubResource("InteractButtonPressed")
+theme_override_styles/focus = SubResource("InteractButton")
+text = "Gather"
+script = ExtResource("4")
+action = &"interact"

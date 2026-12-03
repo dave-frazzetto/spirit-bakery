@@ -162,6 +162,11 @@ var _playing: Array[CombatEvent] = []
 var _playing_index: int = -1
 ## The drop zone of every enemy (aiming a play at it), by zone id.
 var _aim_zones: Dictionary[StringName, Combatant] = {}
+## Touch mode: the hand card the player tapped (selected: grown, previewed; a tap on a zone plays it).
+var _touch_selected: HandCard
+## Touch mode: where the current finger went down (INF when none) and the hand card under it (null when none).
+var _touch_tap_start: Vector2 = Vector2.INF
+var _touch_press_card: HandCard
 ## The payload asked for the first-sequence tip (see [constant KEY_SEQUENCE_TIP]).
 var _sequence_tip: bool = false
 ## The batch being played back linked a card to the one before it.
@@ -588,6 +593,7 @@ func _on_hand_double_clicked(hand_card: HandCard) -> void:
 
 func _start_drag(hand_card: HandCard, pointer: Vector2) -> void:
 	_drag.cancel()
+	_select_touch_card(null)
 	_clear_hover_preview()
 	_dragged = hand_card
 	hand_card.set_dragging(true)
@@ -712,7 +718,8 @@ func _on_hand_hover_changed(hand_card: HandCard, hovered: bool) -> void:
 func _refresh_hand_pointer_order() -> void:
 	var hovered: HandCard = _hovered_card if _hovered_card != null and is_instance_valid(_hovered_card) else null
 	for hand_card: HandCard in _hand_views:
-		hand_card.set_pointer_enabled(hovered == null or hand_card.index <= hovered.index)
+		# Touch mode picks hand cards by where they are drawn (see _touch_card_at): every card takes the finger.
+		hand_card.set_pointer_enabled(InputMode.is_touch() or hovered == null or hand_card.index <= hovered.index)
 
 
 ## Shows the hovered hand card's link preview (as if it were dragged over the sequence column) and its
@@ -738,6 +745,107 @@ func _clear_hover_preview() -> void:
 		hand_card.set_sacrifice_available(false)
 	_sequence_column.clear_hint()
 	_clear_outcome_preview()
+
+
+#region Touch
+## Touch mode reads the finger here rather than on the cards (overlapping cards are picked in tree order, not in
+## the order they are drawn, and the selected card is drawn grown over its neighbours). A tap on a hand card selects
+## it (the hover of touch: grown, link hint, outcome preview, skull); a tap on the selected card puts it back; a
+## finger sliding off a card drags it as the mouse does. With a card selected, a tap on the sequence column or an
+## enemy plays it there and a tap on the mana pool sacrifices it; a tap anywhere else puts it back. Playing is a
+## second, deliberate gesture, so reading a card never plays it; a long press (inspect, tooltip) never plays.
+func _input(event: InputEvent) -> void:
+	if not InputMode.is_touch():
+		return
+	var motion := event as InputEventMouseMotion
+	if motion != null:
+		if _touch_press_card != null and is_instance_valid(_touch_press_card) and not _drag.is_dragging() \
+				and _touch_tap_start.is_finite() and motion.position.distance_to(_touch_tap_start) > InputMode.settings.tap_slop \
+				and _can_act() and not InputMode.gesture_consumed():
+			var card: HandCard = _touch_press_card
+			_touch_press_card = null
+			_start_drag(card, motion.position)
+		return
+	var button := event as InputEventMouseButton
+	if button == null or button.button_index != MOUSE_BUTTON_LEFT:
+		return
+	if button.pressed:
+		_touch_tap_start = button.position
+		_touch_press_card = null if InputMode.is_inspector_open() else _touch_card_at(button.position)
+		return
+	var start: Vector2 = _touch_tap_start
+	var pressed_card: HandCard = _touch_press_card
+	_touch_tap_start = Vector2.INF
+	_touch_press_card = null
+	if not start.is_finite() or button.position.distance_to(start) > InputMode.settings.tap_slop \
+			or InputMode.gesture_consumed() or InputMode.is_inspector_open() or _drag.is_dragging():
+		return
+	if pressed_card != null and is_instance_valid(pressed_card):
+		tap_hand_card(pressed_card.index)
+	elif _is_over_hand(button.position):
+		return
+	else:
+		touch_tap_at(button.position)
+
+
+## The hand card a finger at [param point] means: the selected card wherever it is drawn, else the topmost card
+## under it (later cards are drawn over earlier ones). Null over its skull button (the button takes the tap).
+func _touch_card_at(point: Vector2) -> HandCard:
+	var selected: HandCard = get_touch_selected()
+	if selected != null and selected.get_card_rect().has_point(point):
+		return null if selected.is_on_sacrifice_button(point) else selected
+	for i: int in range(_hand_views.size() - 1, -1, -1):
+		if _hand_views[i].get_card_rect().has_point(point):
+			return _hand_views[i]
+	return null
+
+
+func _is_over_hand(point: Vector2) -> bool:
+	return _touch_card_at(point) != null or _drag.is_excluded(point) \
+			or (get_touch_selected() != null and get_touch_selected().get_card_rect().has_point(point))
+
+
+## A tap on hand card [param index] in touch mode: selects it, or puts it back when it was selected.
+func tap_hand_card(index: int) -> bool:
+	if not _can_act() or _drag.is_dragging() or index < 0 or index >= _hand_views.size():
+		return false
+	var hand_card: HandCard = _hand_views[index]
+	_select_touch_card(null if _touch_selected == hand_card else hand_card)
+	return true
+
+
+func _select_touch_card(hand_card: HandCard) -> void:
+	if _touch_selected == hand_card:
+		return
+	if _touch_selected != null and is_instance_valid(_touch_selected):
+		_touch_selected.set_touch_selected(false)
+	_touch_selected = hand_card
+	if hand_card != null:
+		hand_card.set_touch_selected(true)
+
+
+## The selected hand card in touch mode (null when none; tests).
+func get_touch_selected() -> HandCard:
+	return _touch_selected if _touch_selected != null and is_instance_valid(_touch_selected) else null
+
+
+## What a tap at [param point] (global pixels, outside the hand) does while a card is selected; true when it played
+## or sacrificed the card.
+func touch_tap_at(point: Vector2) -> bool:
+	var hand_card: HandCard = get_touch_selected()
+	if hand_card == null or not _can_act():
+		return false
+	var zone_id: StringName = _drag.zone_at(point)
+	var index: int = hand_card.index
+	_select_touch_card(null)
+	if zone_id == ZONE_SACRIFICE:
+		return sacrifice_hand_card(index)
+	if zone_id == ZONE_SEQUENCE or _aim_zones.has(zone_id):
+		if _aim_zones.has(zone_id) and _card_aims(index):
+			return _play_card_at(index, _aim_zones[zone_id])
+		return play_hand_card(index)
+	return false
+#endregion
 
 
 ## Right click on a hand card or its skull button: the same sacrifice as dropping it on the mana pool.
@@ -1116,6 +1224,8 @@ func _remove_hand_card(index: int) -> void:
 		_dragged = null
 	if _hovered_card == hand_card:
 		_hovered_card = null
+	if _touch_selected == hand_card:
+		_touch_selected = null
 	_refresh_hand_pointer_order.call_deferred()
 	for i: int in _hand_views.size():
 		_hand_views[i].index = i

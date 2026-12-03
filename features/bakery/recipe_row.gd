@@ -5,8 +5,9 @@ extends PanelContainer
 ## yield and a mini night clock with the slot cost. Double click or drag it to
 ## the plan box to add a batch. The row only reports; the panel asks the planner.
 ## Greyed out with a tooltip when the planner says the recipe cannot be added.
+## Touch mode ([InputMode]): a tap adds a batch (no double tap needed), a long press shows the tooltip.
 
-## Emitted on a double click.
+## Emitted on a double click (touch mode: a tap).
 signal add_requested(recipe: RecipeData)
 
 ## Drag payload kind for a recipe dragged from the list.
@@ -24,12 +25,15 @@ const BLOCK_LOCKED := &"locked"
 @export var ingredients_tooltip: String = "Missing ingredients"
 @export var locked_tooltip: String = "We already baked tonight"
 @export var addable_tooltip: String = "Double click, or drag it to the plan, to add a batch"
+## The addable tooltip in touch mode.
+@export var touch_addable_tooltip: String = "Tap, or drag it to the plan, to add a batch"
 
 var recipe: RecipeData
 ## Ingredient id -> the label showing "left/need" for it.
 var ingredient_labels: Dictionary[StringName, Label] = {}
 ## Why the recipe cannot be added (ShiftPlanner.BLOCK_* or [constant BLOCK_LOCKED]).
 var block_reason: StringName = ShiftPlanner.BLOCK_NONE
+var _gesture: TouchGesture
 
 @onready var _icon: ArtView = %Icon
 @onready var _name_label: Label = %NameLabel
@@ -76,7 +80,7 @@ func refresh(planner: ShiftPlanner, locked: bool = false) -> void:
 		BLOCK_LOCKED:
 			tooltip_text = locked_tooltip
 		_:
-			tooltip_text = addable_tooltip
+			tooltip_text = touch_addable_tooltip if InputMode.is_touch() else addable_tooltip
 	mouse_default_cursor_shape = Control.CURSOR_FORBIDDEN if is_blocked() else Control.CURSOR_POINTING_HAND
 
 
@@ -109,8 +113,32 @@ func _ingredient_name(id: StringName) -> String:
 
 
 func _on_gui_input(event: InputEvent) -> void:
+	if InputMode.is_touch():
+		_on_touch_input(event)
+		return
 	var click: InputEventMouseButton = event as InputEventMouseButton
 	if click != null and click.pressed and click.double_click and click.button_index == MOUSE_BUTTON_LEFT:
+		accept_event()
+		add_requested.emit(recipe)
+
+
+## Touch mode: a tap (a release where the finger went down, no long press) adds a batch.
+func _on_touch_input(event: InputEvent) -> void:
+	if _gesture == null:
+		_gesture = TouchGesture.from_settings(InputMode.settings)
+	var now: float = Time.get_ticks_msec() / 1000.0
+	var motion: InputEventMouseMotion = event as InputEventMouseMotion
+	if motion != null:
+		_gesture.move(motion.position, now)
+		return
+	var click: InputEventMouseButton = event as InputEventMouseButton
+	if click == null or click.button_index != MOUSE_BUTTON_LEFT:
+		return
+	if click.pressed:
+		_gesture.press(click.position, now)
+		return
+	var kind: TouchGesture.Kind = _gesture.release(click.position, now)
+	if (kind == TouchGesture.Kind.TAP or kind == TouchGesture.Kind.DOUBLE_TAP) and not InputMode.gesture_consumed():
 		accept_event()
 		add_requested.emit(recipe)
 

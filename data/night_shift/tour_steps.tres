@@ -7,11 +7,13 @@
 script = ExtResource("2")
 area = &"recipe_list"
 line = "These are the recipes we can bake. Double click one, or drag it over, to add a batch to tonight's plan."
+touch_line = "These are the recipes we can bake. Tap one, or drag it over, to add a batch to tonight's plan."
 
 [sub_resource type="Resource" id="step_plan"]
 script = ExtResource("2")
 area = &"plan_area"
 line = "Everything we plan shows up here. The clock has eight slots for the night, and each batch uses some of them. Click the X to take one back."
+touch_line = "Everything we plan shows up here. The clock has eight slots for the night, and each batch uses some of them. Tap the X to take one back."
 
 [sub_resource type="Resource" id="step_pastry"]
 script = ExtResource("2")

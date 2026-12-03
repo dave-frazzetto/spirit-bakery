@@ -8,15 +8,17 @@ Decisions are ADRs in `docs/adr/` (run `arkouda list -l`); the prototype scope i
 
 ```text
 addons/            Dialogic 2 (alpha-20), GUT 9.7.1 (vendored, do not edit); card_importer (ours: CSV -> data/cards)
-core/autoload/     event_bus.gd, game_state.gd, scene_router.gd
+core/autoload/     event_bus.gd, game_state.gd, scene_router.gd, input_mode.gd (touch mode: phones / tablets)
 core/ui/           ArtView (placeholder-or-texture visual), CardView, DeckPicker, InventoryView (pantry + dungeon `I`), NightClock;
-                   juice/ (GlowFx, FireFx, FireworksFx, ConfettiFx: shared by combat and Pastry Time)
+                   juice/ (GlowFx, FireFx, FireworksFx, ConfettiFx: shared by combat and Pastry Time);
+                   touch/ (TouchGesture, CardInspector, TouchTooltip, TouchActionButton, TouchOnly, TouchText, FullscreenButton)
 core/data_types/   CardData (+ CardKindPalette), CardEffect, Targeting, EnemyData, EnemyActionData, EncounterData,
                    IngredientData, IngredientAmount, RecipeData, RecipeBook, NewGameConfig, CombatRequest, CombatResult,
                    night shift: NightConfig, ShiftPlan, ShiftResult, YieldLine, RhythmBalance, SongData, ChartData, TourStep(s)
 features/<name>/   one folder per module (see "Feature modules" below)
 data/              designer content, one .tres per card / enemy / action / encounter / recipe / ingredient;
                    night_shift/ (night config, rhythm balance, song + chart, tour steps)
+web/               head_include.html: the mobile web page shell (synced into export_presets.cfg by scripts/sync_web_head.py)
 tools/             offline builders: music/ (song stems, chart, jingles; Python stdlib, see its README), sfx/ (combat SFX, bone chime)
 tests/             unit/ (pure rules), integration/ (scenes driven through SceneRouter), support/
 docs/              adr/, prd/
@@ -57,6 +59,14 @@ their turn outside it, and the turn ends by itself when no hand card is payable 
 (PRD `second-prototype-turn-flow`). Mana is a pool refilled to 3 every player turn (`CombatSettings.mana_per_turn`,
 unspent mana is lost); any card can be sacrificed for a flat 1 mana (`sacrifice_mana`, cards have no sacrifice value), and
 dragging a card over the sequence previews the play on an engine clone (PRD `static-mana-pool`). Combat balance is deliberately easy for now (balance pass deferred).
+
+## Touch mode (mobile web)
+
+Phones and tablets play in touch mode (`InputMode.is_touch()`, ADR `touch-mode-for-mobile-web`); mouse and keyboard
+play must stay unchanged, so every touch behaviour is gated on it. Hover is a long press (a `touch_long_pressed(at)`
+method, else the control's tooltip text), key-only actions get a `TouchActionButton` in a `TouchOnly` container, and
+text naming a key or a click gets a `TouchText` child. Try it on a desktop with `$GODOT --path . -- --touch` (the mouse
+acts as a finger) or the web build with `?touch=1`. Tunables: `data/ui/touch_settings.tres`.
 
 ## Rules
 

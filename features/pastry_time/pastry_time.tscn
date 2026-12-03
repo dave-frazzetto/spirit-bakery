@@ -1,4 +1,4 @@
-[gd_scene load_steps=20 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://features/pastry_time/pastry_time.gd" id="1"]
 [ext_resource type="PackedScene" path="res://features/pastry_time/scenes/note_lanes.tscn" id="2"]
@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" path="res://features/pastry_time/scenes/baking_meter_view.tscn" id="4"]
 [ext_resource type="PackedScene" path="res://features/pastry_time/scenes/pause_menu.tscn" id="5"]
 [ext_resource type="PackedScene" path="res://core/ui/juice/glow_fx.tscn" id="6"]
+[ext_resource type="Script" path="res://core/ui/touch/touch_only.gd" id="touch_only"]
 
 [sub_resource type="Gradient" id="SkyGradient"]
 offsets = PackedFloat32Array(0, 0.6, 1)
@@ -298,6 +299,32 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(240, 240)
 layout_mode = 2
 size_flags_vertical = 4
+
+[node name="TouchControls" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("touch_only")
+
+[node name="PauseButton" type="Button" parent="TouchControls"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 120)
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -156.0
+offset_top = 36.0
+offset_right = -36.0
+offset_bottom = 156.0
+grow_horizontal = 0
+focus_mode = 0
+theme_override_font_sizes/font_size = 44
+text = "II"
 
 [node name="PauseMenu" parent="." instance=ExtResource("5")]
 unique_name_in_owner = true

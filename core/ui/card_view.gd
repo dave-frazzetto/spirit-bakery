@@ -6,10 +6,15 @@ extends PanelContainer
 ## Reports clicks upward with signals; it never acts on the card itself.
 ## Hovering shows a [KeywordTooltip] beside the card explaining the keywords in its rules text ([KeywordGlossary]);
 ## a card carrying a spore ([method CardData.is_spored]) gets a parasite overlay and the Spores keyword.
+## Touch mode ([InputMode]): no hover; a tap (on release) clicks, a second quick tap double clicks, a long press opens
+## the [CardInspector] (never also a click), and a finger that slides off is a drag ([signal touch_drag_started]), not a
+## click. The card passes the finger on to its parents so a scrolling list of cards still scrolls.
 
 signal clicked(view: CardView)
 signal double_clicked(view: CardView)
 signal hovered_changed(view: CardView, is_hovered: bool)
+## Touch mode: the finger pressed on the card and slid past the tap slop (a drag starts; no click follows).
+signal touch_drag_started(view: CardView)
 
 const SIZE := Vector2(180, 250)
 const TOOLTIP_SCENE: PackedScene = preload("res://core/ui/keyword_tooltip.tscn")
@@ -57,14 +62,20 @@ const TOOLTIP_SCENE: PackedScene = preload("res://core/ui/keyword_tooltip.tscn")
 
 var _style: StyleBoxFlat
 var _tooltip: KeywordTooltip
+## Touch mode: the gesture of the finger on the card.
+var _gesture: TouchGesture
 
 
 func _ready() -> void:
 	custom_minimum_size = SIZE
 	_style = (get_theme_stylebox(&"panel") as StyleBoxFlat).duplicate() if get_theme_stylebox(&"panel") is StyleBoxFlat else StyleBoxFlat.new()
 	add_theme_stylebox_override(&"panel", _style)
-	mouse_entered.connect(_set_hovered.bind(true))
-	mouse_exited.connect(_set_hovered.bind(false))
+	mouse_entered.connect(_on_pointer_over.bind(true))
+	mouse_exited.connect(_on_pointer_over.bind(false))
+	if not Engine.is_editor_hint():
+		_gesture = TouchGesture.from_settings(InputMode.settings)
+		InputMode.mode_changed.connect(func(_touch: bool) -> void: _apply_input_mode())
+		_apply_input_mode()
 	_spore_overlay.draw.connect(_draw_spores)
 	visibility_changed.connect(func() -> void:
 		if not is_visible_in_tree():
@@ -75,6 +86,36 @@ func _ready() -> void:
 ## Test hook: acts as if the pointer entered ([param over] true) or left the card (same path as real hover).
 func simulate_hover(over: bool) -> void:
 	_set_hovered(over)
+
+
+## The pointer entered or left the card: a hover on mouse and keyboard; touch has no hover.
+func _on_pointer_over(over: bool) -> void:
+	if not _is_touch():
+		_set_hovered(over)
+
+
+func _is_touch() -> bool:
+	return not Engine.is_editor_hint() and InputMode.is_touch()
+
+
+## Touch mode passes the finger on to the parents (a ScrollContainer scrolls a list of cards by dragging); the
+## mouse keeps the card's own filter. Callers that change mouse_filter themselves win.
+func _apply_input_mode() -> void:
+	if _is_touch() and mouse_filter == Control.MOUSE_FILTER_STOP:
+		mouse_filter = Control.MOUSE_FILTER_PASS
+	elif not _is_touch() and mouse_filter == Control.MOUSE_FILTER_PASS:
+		mouse_filter = Control.MOUSE_FILTER_STOP
+	if _is_touch():
+		_hide_tooltip()
+
+
+## Touch mode's hover: a long press opens the card inspector (InputMode calls this).
+func touch_long_pressed(_at: Vector2) -> bool:
+	if card == null:
+		return false
+	_gesture.cancel()
+	InputMode.inspect_card(card)
+	return true
 
 
 func _set_hovered(over: bool) -> void:
@@ -104,6 +145,9 @@ func _hide_tooltip() -> void:
 
 
 func _gui_input(event: InputEvent) -> void:
+	if _is_touch():
+		_touch_gui_input(event)
+		return
 	var mb := event as InputEventMouseButton
 	if mb == null or mb.button_index != MOUSE_BUTTON_LEFT or not mb.pressed:
 		return
@@ -112,6 +156,31 @@ func _gui_input(event: InputEvent) -> void:
 		double_clicked.emit(self)
 	else:
 		clicked.emit(self)
+
+
+## Touch mode: clicks on release (a tap), double clicks on a quick second tap, reports a drag once the finger slides.
+func _touch_gui_input(event: InputEvent) -> void:
+	var now: float = Time.get_ticks_msec() / 1000.0
+	var motion := event as InputEventMouseMotion
+	if motion != null:
+		if _gesture.is_down() and _gesture.move(motion.position, now) == TouchGesture.Kind.DRAG:
+			touch_drag_started.emit(self)
+		return
+	var mb := event as InputEventMouseButton
+	if mb == null or mb.button_index != MOUSE_BUTTON_LEFT:
+		return
+	if mb.pressed:
+		_gesture.press(mb.position, now)
+		return
+	if not _gesture.is_down():
+		return
+	var kind: TouchGesture.Kind = _gesture.release(mb.position, now)
+	if InputMode.gesture_consumed():
+		return
+	if kind == TouchGesture.Kind.TAP:
+		clicked.emit(self)
+	elif kind == TouchGesture.Kind.DOUBLE_TAP:
+		double_clicked.emit(self)
 
 
 func _refresh() -> void:

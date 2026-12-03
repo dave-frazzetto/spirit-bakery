@@ -127,7 +127,7 @@ func _show_step(step: TourStep) -> void:
 	_frame.position = target.position
 	_frame.size = target.size
 	_name_label.text = step.speaker
-	_line_label.text = step.line
+	_line_label.text = step.get_line()
 	_step_label.text = "%d / %d" % [_index + 1, tour.steps.size()]
 	_place_box(target, screen)
 	# Wrapped label heights settle after one layout pass: place again then.

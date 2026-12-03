@@ -10,3 +10,10 @@ extends Resource
 @export var speaker: String = "Obi"
 ## The line shown for this step.
 @export_multiline var line: String = ""
+## The line on a touch screen ([InputMode]), when it differs (empty: [member line]).
+@export_multiline var touch_line: String = ""
+
+
+## The line for the current input mode.
+func get_line() -> String:
+	return touch_line if InputMode.is_touch() and not touch_line.is_empty() else line

@@ -1,0 +1,84 @@
+class_name CardInspector
+extends CanvasLayer
+## Touch mode's answer to hovering a card: a long press on any [CardView] opens this full-screen view of the card,
+## big enough to read on a phone, with the keyword explanations beside it ([KeywordGlossary]). The next tap
+## anywhere closes it and does nothing else (the dim backdrop takes it). Opened by [method InputMode.inspect_card].
+
+signal closed
+
+const CARD_SCENE: PackedScene = preload("res://core/ui/card_view.tscn")
+
+## Colour of the keyword names / the explanations.
+@export var keyword_color: Color = Color(1.0, 0.82, 0.4)
+@export var description_color: Color = Color(0.92, 0.9, 0.97)
+## Width of the keyword column (pixels, 1920x1080 space).
+@export_range(200, 1200) var keyword_column_width: float = 720.0
+
+@onready var _backdrop: ColorRect = %Backdrop
+@onready var _card_holder: Control = %CardHolder
+@onready var _keywords: VBoxContainer = %Keywords
+@onready var _keyword_panel: PanelContainer = %KeywordPanel
+
+var _card_view: CardView
+
+
+func _ready() -> void:
+	visible = false
+	_backdrop.gui_input.connect(_on_backdrop_input)
+	_card_view = CARD_SCENE.instantiate() as CardView
+	_card_view.show_keyword_tooltip = false
+	_card_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_card_holder.add_child(_card_view)
+
+
+func open(card: CardData, settings: TouchSettings) -> void:
+	var scale_factor: float = settings.inspector_card_scale if settings != null else 2.5
+	_card_view.card = card
+	_card_view.scale = Vector2.ONE * scale_factor
+	_card_view.position = Vector2.ZERO
+	# Outside a container a card keeps any size its text once asked for: pin it to the card size.
+	_card_view.size = CardView.SIZE
+	_card_view.set_deferred(&"size", CardView.SIZE)
+	_card_holder.custom_minimum_size = CardView.SIZE * scale_factor
+	for child: Node in _keywords.get_children():
+		_keywords.remove_child(child)
+		child.queue_free()
+	var entries: Array[KeywordEntry] = KeywordGlossary.get_default().entries_for(card)
+	_keyword_panel.visible = not entries.is_empty()
+	for entry: KeywordEntry in entries:
+		var name_label := Label.new()
+		name_label.text = entry.keyword
+		name_label.add_theme_font_size_override(&"font_size", settings.inspector_keyword_font_size if settings else 36)
+		name_label.add_theme_color_override(&"font_color", keyword_color)
+		_keywords.add_child(name_label)
+		var description := Label.new()
+		description.text = entry.description
+		description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		description.custom_minimum_size.x = keyword_column_width
+		description.add_theme_font_size_override(&"font_size", settings.inspector_description_font_size if settings else 30)
+		description.add_theme_color_override(&"font_color", description_color)
+		_keywords.add_child(description)
+	visible = true
+
+
+func is_open() -> bool:
+	return visible
+
+
+func get_card() -> CardData:
+	return _card_view.card if visible else null
+
+
+func close() -> void:
+	if not visible:
+		return
+	visible = false
+	closed.emit()
+
+
+func _on_backdrop_input(event: InputEvent) -> void:
+	var button := event as InputEventMouseButton
+	if button != null and button.pressed and button.button_index == MOUSE_BUTTON_LEFT:
+		_backdrop.accept_event()
+		InputMode.consume_gesture()
+		close()
