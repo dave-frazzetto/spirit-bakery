@@ -30,7 +30,7 @@ overlay framed on the room, then an ending of its own. Everything except the ope
   `features/dungeon/data_types/prologue_settings.gd`, instance `data/dungeon/prologue.tres`). Scene id `prologue` is
   `features/dungeon/run/prologue_run.tscn`, an inherited scene of `dungeon_run.tscn` that only sets that field.
 - In prologue mode the host builds its map from `PrologueSettings.layout` (`data/dungeon/prologue_map.tscn`, a normal
-  `DungeonLayout` whose start marker reuses `abyss_edge_room` with a guard override), its throwaway `RunState` from the
+  `DungeonLayout` with one final stop and no links, played in its own dark room `prologue_room` whose door is a dead end), its throwaway `RunState` from the
   prologue deck and `GameState.max_health` with health set to `start_health`; it emits no run events, skips
   rewards, bones and substance, refuses map / inventory / abandon, and puts the HUD in walk-only mode
   (`DungeonHud.set_walk_only`: the stick and the hint stay for touch play).

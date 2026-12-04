@@ -36,9 +36,10 @@ greeting beat is once per shop node per run). Beats live in `data/story` (design
 
 Scene id `prologue` (`run/prologue_run.tscn`): an inherited `dungeon_run.tscn` whose `prologue` field holds
 `data/dungeon/prologue.tres` (`PrologueSettings`: map, deck, start health, fall, ambush, flashback text and fade,
-next scene: structure only). New Game routes there. The map `data/dungeon/prologue_map.tscn` plays `abyss_edge_room` with the guard
-overridden to `data/encounters/prologue_brood_queen.tres` (the Brood Queen alone); `n1_beyond` and `n2_end` only exist so
-door 0 shows and the map validates. The deck is `data/decks/intro.tres` (the starter deck's cost-1 cards: no sequence can
+next scene: structure only). New Game routes there. The map `data/dungeon/prologue_map.tscn` is one final stop with no links,
+played in its own room `data/dungeon/rooms/prologue_room.tscn`: a dark copy of the abyss edge (`light_scale` 0.35) whose
+door is a dead end (`ExitDoor.dead_end`: looks closed, never opens, leads nowhere, keeps its guard) and whose guard is
+`data/encounters/prologue_brood_queen.tres` (the Brood Queen alone). It is not connected to the dungeon map. The deck is `data/decks/intro.tres` (the starter deck's cost-1 cards: no sequence can
 form). Its lines are story beats with the condition `run_mode == prologue` (`data/story/prologue_*.tres`); the host
 only fires the same triggers as a run. Flow: `RoomWorld.play_fall_in` -> `room_entered` (beat `prologue_arrival`) ->
 exploring; the guard is set as an ambush (`RoomWorld.set_ambush`) and appears when the witch comes within
@@ -78,7 +79,8 @@ fight the witch stays at her slot and Obi follows again; a lost fight sends the 
    pentagram.
 3. `GatheringSpot`: label (bush, tree, barrel), `yields` per press and total `presses`. Keep at least one spot in the entry
    room that yields enough for one recipe.
-4. `ExitDoor`: its `slot` is the index into the node's `next` links; doors beyond the number of links are hidden.
+4. `ExitDoor`: its `slot` is the index into the node's `next` links; doors beyond the number of links are hidden, unless
+   `dead_end` is set (a prop door: looks closed, never opens, keeps its guard). `RoomLayout.light_scale` dims or brightens a room.
 5. For a new kind of room set the field in `room_catalog.tres`; for a variant of an existing kind just edit the scene.
 
 ## Per-node encounter overrides

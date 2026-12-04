@@ -38,7 +38,8 @@ New Game routes to scene id `prologue`: the dungeon host (`DungeonRun`) in prolo
 ## Requirements
 
 1. New Game (main menu) resets `GameState` and opens the prologue on every new game; the intro is no longer the first scene.
-2. The room is `data/dungeon/rooms/abyss_edge_room.tscn`, unchanged, no new art.
+2. The room is its own `data/dungeon/rooms/prologue_room.tscn`: a dark copy of the abyss edge whose door looks like a
+   door but leads nowhere (the prologue map is one stop, not connected to the dungeon). No new art.
 3. The witch and Obi fall into the room from above (camera holds the landing view, they drop in from the top of the screen).
 4. Dialogue `prologue_arrival` plays; both speakers are shown as "..." (characters `obi_prologue`, `witch_early`):
    Witch "Oof, we almost died there." / Obi "No, we didn't. We totally had everything under control." / Witch "Like,

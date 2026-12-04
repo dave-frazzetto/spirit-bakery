@@ -16,6 +16,9 @@ const MAP_NODE_VIEW := preload("res://features/dungeon/ui/map_node_view.tscn")
 @export var wall_color: Color = Color(0.36, 0.3, 0.38)
 ## Height of the icon above the ground, in metres.
 @export_range(1.0, 8.0, 0.1) var icon_height: float = 3.0
+## A prop door: it looks like a closed door but never opens and leads nowhere, even when the map node has no room
+## for its slot (its guard stays too). For rooms that are a closed world, such as the prologue.
+@export var dead_end: bool = false
 
 var _open: bool = false
 var _used: bool = true
@@ -139,7 +142,7 @@ func _refresh() -> void:
 	if _panel == null:
 		return
 	_body.set_deferred(&"collision_layer", 0 if _open else WorldLayers.SOLID)
-	if not _used:
+	if not _used and not dead_end:
 		_panel_mat.albedo_color = wall_color
 		_panel_mat.emission_enabled = false
 	elif _open:
