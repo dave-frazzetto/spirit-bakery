@@ -30,6 +30,8 @@ extends Resource
 @export_group("Ending")
 ## Dialogue timeline played when the witch loses the fight (instead of Obi's defeat line).
 @export var defeat_timeline: StringName = &"prologue_defeat"
+## Seconds of the fade to black after the defeat, before the witch's line plays over the black (0 = cut to black).
+@export_range(0.0, 5.0, 0.05) var defeat_fade_seconds: float = 1.2
 ## Text shown on the black screen before the flashback.
 @export var flashback_text: String = "Some time earlier..."
 ## Seconds of the fade to black (and of the text's fade-in).

@@ -48,8 +48,8 @@ New Game routes to scene id `prologue`: the dungeon host (`DungeonRun`) in prolo
 6. The fight: encounter `prologue_brood_queen` (the Brood Queen alone, no intro timeline); the witch has
    `GameState.max_health` max health but starts at `start_health` (10); deck `data/decks/intro.tres` ("Intro deck"): only
    the cost-1 cards of the starter deck, so no sequence can form. No sequence tip. The defeat is not scripted.
-7. Lost: Obi's `obi_defeat` does not play; the witch ("...") says "How did I get myself into this?" (`prologue_defeat`),
-   then the screen fades to black with "Some time earlier..." and the `intro` scene plays (then the bakery as before).
+7. Lost: Obi's `obi_defeat` does not play; everything fades to black first (`defeat_fade_seconds`), then the witch
+   ("...") says "How did I get myself into this?" (`prologue_defeat`) over the black, as a thought; then the screen fades to black with "Some time earlier..." and the `intro` scene plays (then the bakery as before).
 8. Won: no reward, bones or line; straight to the fade, the text and the intro.
 9. A Skip button (mouse and touch), visible during the whole prologue, jumps to the fade and the intro; it ends any
    dialogue, drops a running fight and never routes twice.

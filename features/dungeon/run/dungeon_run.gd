@@ -82,6 +82,8 @@ const _COMBAT_KEY_SEQUENCE_TIP := &"combat_sequence_tip"
 @onready var _flashback: Control = %Flashback
 @onready var _flashback_black: ColorRect = %FlashbackBlack
 @onready var _flashback_label: Label = %FlashbackLabel
+## Prologue defeat: the black under the dialogue layer, so the witch's last line plays over black (in her head).
+@onready var _defeat_black: ColorRect = %DefeatBlack
 
 var run: RunState
 var instant: bool = false
@@ -603,6 +605,17 @@ func _finish_prologue_fight(enemy: WorldEnemy, result: CombatResult) -> void:
 	_fight_enemy = null
 	if lost:
 		_set_state(State.DIALOGUE)
+		# Everything fades to black first; her line then plays over the black, as a thought.
+		_hud.visible = false
+		_defeat_black.visible = true
+		_defeat_black.modulate.a = 1.0
+		if not instant and prologue.defeat_fade_seconds > 0.0:
+			_defeat_black.modulate.a = 0.0
+			var tween: Tween = create_tween()
+			tween.tween_property(_defeat_black, ^"modulate:a", 1.0, prologue.defeat_fade_seconds)
+			await tween.finished
+			if not is_inside_tree() or _prologue_ending:
+				return
 		await DialogueManager.play(prologue.defeat_timeline)
 		if not is_inside_tree() or _prologue_ending:
 			return
@@ -635,10 +648,12 @@ func _play_flashback() -> void:
 		_flashback_black.modulate.a = 1.0
 		_flashback_label.modulate.a = 1.0
 	else:
-		_flashback_black.modulate.a = 0.0
+		# Already black after a defeat: only the text fades in.
+		_flashback_black.modulate.a = 1.0 if _defeat_black.visible and _defeat_black.modulate.a >= 1.0 else 0.0
 		_flashback_label.modulate.a = 0.0
 		var tween: Tween = create_tween()
-		tween.tween_property(_flashback_black, ^"modulate:a", 1.0, prologue.fade_seconds)
+		if _flashback_black.modulate.a < 1.0:
+			tween.tween_property(_flashback_black, ^"modulate:a", 1.0, prologue.fade_seconds)
 		tween.tween_property(_flashback_label, ^"modulate:a", 1.0, prologue.fade_seconds)
 		tween.tween_interval(prologue.flashback_hold_seconds)
 		await tween.finished
