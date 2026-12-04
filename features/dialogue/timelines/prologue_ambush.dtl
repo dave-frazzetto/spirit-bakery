@@ -1,0 +1,4 @@
+join prologue_monster (default) leftmost
+join witch_early (default) rightmost
+prologue_monster: WRAAAAAA
+witch_early: I knew it...

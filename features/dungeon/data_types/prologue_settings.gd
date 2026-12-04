@@ -24,9 +24,14 @@ extends Resource
 @export_range(0.5, 20.0, 0.1) var ambush_radius: float = 2.5
 ## Seconds of the enemy's pop-in when it appears.
 @export_range(0.0, 2.0, 0.05) var ambush_pop_seconds: float = 0.25
+## Dialogue timeline played when the enemy has appeared and the camera frames the fight, before the "Fight!" banner
+## (empty = none).
+@export var ambush_timeline: StringName = &"prologue_ambush"
 @export_group("Ending")
 ## Dialogue timeline played when the witch loses the fight (instead of Obi's defeat line).
 @export var defeat_timeline: StringName = &"prologue_defeat"
+## Seconds of the fade to black after the defeat, before the witch's line plays over the black (0 = cut to black).
+@export_range(0.0, 5.0, 0.05) var defeat_fade_seconds: float = 1.2
 ## Text shown on the black screen before the flashback.
 @export var flashback_text: String = "Some time earlier..."
 ## Seconds of the fade to black (and of the text's fade-in).
