@@ -9,6 +9,9 @@ extends Node3D
 const SPAWN_NAME := &"Spawn"
 const ENTRY_ROOM_NAME := &"EntryRoom"
 
+## How bright the room is: scales the world's sun and ambient light while this room is loaded (1 = normal).
+@export_range(0.05, 2.0, 0.05) var light_scale: float = 1.0
+
 
 func get_spawn_position() -> Vector3:
 	var spawn: Node3D = get_node_or_null(NodePath(SPAWN_NAME)) as Node3D
