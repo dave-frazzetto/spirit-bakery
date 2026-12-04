@@ -2,15 +2,10 @@ extends Control
 ## Bakery kitchen (SDD 9, Night Shift SDD 11): one 2D kitchen with clickable
 ## spots. The working table opens the night shift planning panel, the pantry the
 ## inventory, the compost bin the spoiled ingredients and the door starts a
-## dungeon run. On the first visit Obi suggests going to the Abyss; with an empty
-## pantry the table opens greyed out and Obi hints at the dungeon (16.1); the
-## first time something can be planned, Obi's tour of the panel plays (15).
-
-## Story flag set (once) when Obi's first-visit nudge has been shown.
-const NUDGE_FLAG := &"bakery_nudge_seen"
-const NUDGE_TIMELINE := &"obi_bakery_nudge"
-## Obi's hint when the table opens with nothing in the pantry.
-const NO_INGREDIENTS_TIMELINE := &"obi_no_ingredients"
+## dungeon run. Its story moments are triggers for the StoryDirector: every visit announces
+## [constant StoryTriggers.BAKERY_ENTERED] (Obi's once-per-game nudge to the Abyss is a beat), and the table
+## opening with an empty pantry announces [constant StoryTriggers.PLANNING_WITHOUT_INGREDIENTS] (Obi's hint,
+## 16.1). The first time something can be planned, Obi's tour of the panel plays (15).
 
 @onready var _table: KitchenSpot = %TableButton
 @onready var _inventory: KitchenSpot = %InventoryButton
@@ -37,15 +32,14 @@ func _ready() -> void:
 	EventBus.dialogue_started.connect(_on_dialogue_started)
 	EventBus.dialogue_finished.connect(_on_dialogue_finished)
 	_blocker.visible = DialogueManager.is_playing()
-	if not GameState.get_flag(NUDGE_FLAG):
-		_play_nudge()
+	_tell(StoryTriggers.BAKERY_ENTERED)
 
 
 ## Opens the planning panel (read only with a note when tonight's shift is done).
 func open_table() -> void:
 	_planning_panel.open()
 	if not _planning_panel.is_locked() and _planning_panel.is_pantry_empty():
-		_play_line(NO_INGREDIENTS_TIMELINE)
+		_tell(StoryTriggers.PLANNING_WITHOUT_INGREDIENTS)
 
 
 func open_inventory() -> void:
@@ -66,20 +60,20 @@ func _on_planning_appeared() -> void:
 		_tour.maybe_start(_planning_panel)
 
 
-func _play_nudge() -> void:
-	# Set first so the nudge can never play twice, even if the player leaves early.
-	GameState.set_flag(NUDGE_FLAG)
-	await _play_line(NUDGE_TIMELINE)
-
-
-## Plays an Obi timeline with the kitchen input blocked.
-func _play_line(timeline: StringName) -> void:
+## Announces a story trigger with the kitchen input blocked while its beats play.
+func _tell(trigger: StringName) -> void:
+	var context: Dictionary = {StoryTriggers.TOUCH: InputMode.is_touch()}
+	if StoryDirector.select(trigger, context).is_empty():
+		return
 	# Block input right away: dialogue_started only fires a frame later.
 	_blocker.show()
 	# The intro may still be shutting its overlay down (skip button): let it finish first.
 	while DialogueManager.is_playing():
 		await DialogueManager.timeline_finished
-	await DialogueManager.play(timeline)
+	await StoryDirector.fire(trigger, context)
+	if is_inside_tree() and not DialogueManager.is_playing():
+		# Nothing may have played after all (e.g. its once record was set meanwhile): never leave the kitchen blocked.
+		_blocker.hide()
 
 
 func _on_dialogue_started(_timeline: StringName) -> void:

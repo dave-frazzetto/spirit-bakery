@@ -8,16 +8,22 @@ Decisions are ADRs in `docs/adr/` (run `arkouda list -l`); the prototype scope i
 
 ```text
 addons/            Dialogic 2 (alpha-20), GUT 9.7.1 (vendored, do not edit); card_importer (ours: CSV -> data/cards)
-core/autoload/     event_bus.gd, game_state.gd, scene_router.gd, input_mode.gd (touch mode: phones / tablets)
+core/autoload/     event_bus.gd, game_state.gd, scene_router.gd, input_mode.gd (touch mode: phones / tablets),
+                   story_director.gd (StoryDirector: plays the story beats a trigger selects, owns the story fade)
+core/narrative/    StoryTriggers (trigger ids + context keys), BeatSelector (node-free pick rule), StoryFacts,
+                   StoryBeatLibrary (scans data/story), BeatRunner
 core/ui/           ArtView (placeholder-or-texture visual), CardView, DeckPicker, InventoryView (pantry + dungeon `I`), NightClock;
                    juice/ (GlowFx, FireFx, FireworksFx, ConfettiFx: shared by combat and Pastry Time);
                    touch/ (TouchGesture, CardInspector, TouchTooltip, TouchActionButton, TouchOnly, TouchText, FullscreenButton)
 core/data_types/   CardData (+ CardKindPalette), CardEffect, Targeting, EnemyData, EnemyActionData, EncounterData,
                    IngredientData, IngredientAmount, RecipeData, RecipeBook, NewGameConfig, CombatRequest, CombatResult,
-                   night shift: NightConfig, ShiftPlan, ShiftResult, YieldLine, RhythmBalance, SongData, ChartData, TourStep(s)
+                   night shift: NightConfig, ShiftPlan, ShiftResult, YieldLine, RhythmBalance, SongData, ChartData, TourStep(s);
+                   narrative/: StoryBeat, BeatCondition (FlagCondition, ContextCondition), BeatAction (PlayTimelineAction,
+                   FadeAction, SetFlagAction, WaitAction)
 features/<name>/   one folder per module (see "Feature modules" below)
 data/              designer content, one .tres per card / enemy / action / encounter / recipe / ingredient;
-                   night_shift/ (night config, rhythm balance, song + chart, tour steps)
+                   night_shift/ (night config, rhythm balance, song + chart, tour steps);
+                   story/ (one StoryBeat per file: which line plays at which trigger; designer guide data/story/README.md)
 web/               head_include.html: the mobile web page shell (synced into export_presets.cfg by scripts/sync_web_head.py)
 tools/             offline builders: music/ (song stems, chart, jingles; Python stdlib, see its README), sfx/ (combat SFX, bone chime)
 tests/             unit/ (pure rules), integration/ (scenes driven through SceneRouter), support/
@@ -35,7 +41,7 @@ docs/              adr/, prd/
 | `features/pastry_time` | `pastry_time`, `shift_results` | Night shift rhythm game: node-free rules in `logic/` (beat clock, judge, calibration, meter, main-theme gate, grading, yield, `NightShift.apply`), the Pastry Time scene (title, warm-up, scored song, pause) and the results screen |
 | `features/dungeon` | `dungeon`, `prologue` | `DungeonRun` host (`run/`) owns `RunState` for the whole run and swaps 3D rooms inside itself; `world/` (`RoomWorld`, witch, Obi, camera, enemies, gathering spots, doors, pentagram, centrepieces, billboard placeholders), `logic/` (`RoomRules`, `GatherSpotState`, `RewardGenerator`, `RunState`, `ShopSession`), `perks/` (campfire, cauldron, altar, shop overlays), `ui/` (HUD, read-only overview map, reward picker, `BoneBurst`); rooms are layout scenes in `data/dungeon/rooms/` picked by `room_catalog.tres`; the map is the `DungeonLayout` scene `data/dungeon/abyss_map.tscn`; the prologue is `DungeonRun` in prologue mode (`run/prologue_run.tscn`, `data/dungeon/prologue.tres`); see `features/dungeon/README.md` |
 | `features/combat` | `combat`, `combat_test` | Node-free engine in `logic/`, scene in `scenes/` (standalone, or an overlay on the dungeon world when the payload has a `CombatStage`), debug picker in `debug/`; see `features/combat/README.md` |
-| `features/dialogue` | (none) | `DialogueManager` over Dialogic: timelines, characters, portraits, style |
+| `features/dialogue` | (none) | `DialogueManager` over Dialogic: timelines, characters, portraits, style (Dialogic on canvas layer 20). Which timeline plays when is decided by story beats in `data/story`, played by the `StoryDirector` autoload |
 
 Game loop: main menu > prologue (New Game, every time: the witch and Obi fall into the abyss edge room, talk as "...",
 the hidden Brood Queen ambushes the witch near the door, intro deck of cost-1 starter cards at 10 HP; lost: the witch's
@@ -74,7 +80,10 @@ acts as a finger) or the web build with `?touch=1`. Tunables: `data/ui/touch_set
 ## Rules
 
 - A feature may use `core/` and `data/` only. Cross-feature communication goes through `GameState` (persistent data),
-  `SceneRouter` (scene switches with payloads) and `EventBus` (signals). Narrative goes through `DialogueManager.play(&"name")`.
+  `SceneRouter` (scene switches with payloads) and `EventBus` (signals). Narrative is data: a host announces a moment with `await StoryDirector.fire(StoryTriggers.X,
+  context)` and never names a timeline; which lines play (conditions, slots, once-only) is a `StoryBeat` `.tres` in
+  `data/story` (ADR `story-beats-selected-from-data-by-a-story-director`). A new kind of moment is a new trigger in
+  `StoryTriggers`; only the intro scene plays its own timeline through `DialogueManager`.
 - Never load another feature's `.tscn`; route by id: `SceneRouter.goto(&"combat", payload)`. Called scenes (combat, perks)
   finish with `SceneRouter.return_to_caller(result)`. Scenes get their payload in `receive_payload(payload)` before `_ready`.
 - Content is data: add a card / enemy / encounter / recipe by adding a `.tres`. Cards from a CSV go through the card

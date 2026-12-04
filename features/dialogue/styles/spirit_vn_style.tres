@@ -10,7 +10,9 @@
 
 [sub_resource type="Resource" id="base"]
 script = ExtResource("2")
-overrides = {}
+overrides = {
+"canvas_layer": "20"
+}
 
 [sub_resource type="Resource" id="background"]
 script = ExtResource("2")

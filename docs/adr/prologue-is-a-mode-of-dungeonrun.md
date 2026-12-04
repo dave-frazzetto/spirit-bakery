@@ -31,11 +31,19 @@ overlay framed on the room, then an ending of its own. Everything except the ope
   `features/dungeon/run/prologue_run.tscn`, an inherited scene of `dungeon_run.tscn` that only sets that field.
 - In prologue mode the host builds its map from `PrologueSettings.layout` (`data/dungeon/prologue_map.tscn`, a normal
   `DungeonLayout` whose start marker reuses `abyss_edge_room` with a guard override), its throwaway `RunState` from the
-  prologue deck and `GameState.max_health` with health set to `start_health`; it emits no run events, skips the
-  encounter intro, the sequence tip, rewards, bones and substance, refuses map / inventory / abandon, and puts the HUD
-  in walk-only mode (`DungeonHud.set_walk_only`: the stick and the hint stay for touch play).
-- The end (won, lost after the witch's line, or Skip) is one guarded path: a fade to black with the flashback text on a
-  top canvas layer of `dungeon_run.tscn`, then `SceneRouter.goto(PrologueSettings.next_scene_id)`.
+  prologue deck and `GameState.max_health` with health set to `start_health`; it emits no run events, skips
+  rewards, bones and substance, refuses map / inventory / abandon, and puts the HUD in walk-only mode
+  (`DungeonHud.set_walk_only`: the stick and the hint stay for touch play).
+- Narrative is not a mode branch (updated by ADR `story-beats-selected-from-data-by-a-story-director`): the host fires
+  the same story triggers as a run with `run_mode = prologue` in its context, and the prologue's lines are beats in
+  `data/story` with that condition: `prologue_arrival` (`room_entered`, fired after the fall-in), `prologue_ambush`
+  (`fight_starting`) and `prologue_defeat` (`fight_lost`, slot `defeat_line`: a fade to black by the StoryDirector, then
+  the witch's line), which overrides the default `obi_defeat` by specificity. The encounter intro and the sequence tip
+  simply have no prologue beat. `PrologueSettings` keeps only structure (layout, deck, health, fall, ambush, flashback,
+  next scene).
+- The end (won, lost after the witch's line, or Skip, which calls `StoryDirector.cancel()`) is one guarded path: the
+  flashback text on a top canvas layer (50) of `dungeon_run.tscn` (already black when the defeat beat faded to black),
+  then `SceneRouter.goto(PrologueSettings.next_scene_id)`.
 - `RoomWorld` gets two generic calls usable by any room: `play_fall_in(height, seconds)` (witch and Obi drop onto where
   they stand while `FollowCamera.hold()` keeps the landing view) and `set_ambush(enemy, radius, pop_seconds)`
   (`WorldEnemy.hide_for_ambush` / `reveal`: hidden, not solid, no trigger, until the witch is within the radius; then
@@ -44,8 +52,8 @@ overlay framed on the room, then an ending of its own. Everything except the ope
 ## Consequences
 
 - No duplicated room, camera or combat-overlay code; the prologue follows any change to the dungeon for free.
-- `DungeonRun` grows a few `is_prologue()` branches; if more cold-open variants appear, the branches should move into
-  a small strategy object instead of growing further.
+- `DungeonRun` keeps a few structural `is_prologue()` reads (map, run, HUD, the ending); its narrative branches moved to
+  story beats. If more cold-open variants appear, the structural reads should move into a small strategy object.
 - The prologue map needs two extra markers so door 0 is shown (doors beyond a node's links are hidden) and the map
   validates; only its first stop is ever played.
 - Playthrough tests that press New Game skip the prologue through `RoutedTest.pass_prologue()`.

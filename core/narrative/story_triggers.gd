@@ -1,0 +1,78 @@
+class_name StoryTriggers
+extends RefCounted
+## The fixed list of story trigger ids and the context keys hosts pass with them (ADR
+## `story-beats-selected-from-data-by-a-story-director`, designer guide `data/story/README.md`).
+##
+## Gameplay code never names a timeline: at one of these moments it calls
+## [code]await StoryDirector.fire(StoryTriggers.X, context)[/code] and the [StoryDirector] plays whatever
+## [StoryBeat]s in `data/story` match. Keep the list short and coarse; every trigger is documented with the
+## host that fires it and the context keys it carries. A beat whose trigger is not in [constant ALL] is a data
+## error (the data test checks it).
+
+#region Triggers
+## The dungeon host loaded a room and the witch can act in it (in the prologue: after the fall-in).
+## Fired by DungeonRun. Context: run_mode, node_id.
+const ROOM_ENTERED := &"room_entered"
+## The camera has framed a fight, before the "Fight!" banner. Fired by DungeonRun for every fight.
+## Context: run_mode, node_id, encounter.
+const FIGHT_STARTING := &"fight_starting"
+## The witch lost a fight (or a double knock-out), before the run ends. Fired by DungeonRun.
+## Context: run_mode, node_id, encounter.
+const FIGHT_LOST := &"fight_lost"
+## The witch won a fight, before bones and rewards. Fired by DungeonRun. Context: run_mode, node_id, encounter.
+const FIGHT_WON := &"fight_won"
+## A play linked a card to the previous one (the sequence grew), after its playback. Fired by the combat scene
+## only when its payload carries a story context ([code]CombatScene.KEY_STORY_CONTEXT[/code]).
+## Context: the host's story context (run_mode, node_id, encounter).
+const SEQUENCE_LINKED := &"sequence_linked"
+## The witch rested at a campfire (after the heal). Fired by the campfire perk. Context: run_mode, node_id.
+const CAMPFIRE_RESTED := &"campfire_rested"
+## The bone shop opened on a node. Fired by the shop perk. Context: run_mode, node_id.
+const SHOP_OPENED := &"shop_opened"
+## The bakery scene is ready (every visit). Fired by the bakery. Context: touch.
+const BAKERY_ENTERED := &"bakery_entered"
+## The table opened the night shift planning with an empty pantry (and the table not locked). Fired by the
+## bakery. Context: touch.
+const PLANNING_WITHOUT_INGREDIENTS := &"planning_without_ingredients"
+## Pastry Time's title has gone, before the warm-up (every shift). Fired by Pastry Time. Context: touch.
+const PASTRY_TIME_STARTED := &"pastry_time_started"
+
+## Every trigger id. A beat's trigger must be one of these.
+const ALL: Array[StringName] = [
+	ROOM_ENTERED,
+	FIGHT_STARTING,
+	FIGHT_LOST,
+	FIGHT_WON,
+	SEQUENCE_LINKED,
+	CAMPFIRE_RESTED,
+	SHOP_OPENED,
+	BAKERY_ENTERED,
+	PLANNING_WITHOUT_INGREDIENTS,
+	PASTRY_TIME_STARTED,
+]
+#endregion
+
+#region Context keys
+## StringName: [constant MODE_RUN] for a dungeon run, [constant MODE_PROLOGUE] for the New Game prologue.
+const RUN_MODE := &"run_mode"
+## StringName: the [EncounterData] file's basename, e.g. &"abyss_edge" (see [method encounter_id]).
+const ENCOUNTER := &"encounter"
+## StringName: the current map node id of the run.
+const NODE_ID := &"node_id"
+## bool: touch mode is on ([code]InputMode.is_touch()[/code]).
+const TOUCH := &"touch"
+
+## Every context key, for documentation and data checks.
+const CONTEXT_KEYS: Array[StringName] = [RUN_MODE, ENCOUNTER, NODE_ID, TOUCH]
+
+## Values of [constant RUN_MODE].
+const MODE_RUN := &"run"
+const MODE_PROLOGUE := &"prologue"
+#endregion
+
+
+## The [constant ENCOUNTER] value of [param encounter]: its file's basename (&"" when it has no file).
+static func encounter_id(encounter: Resource) -> StringName:
+	if encounter == null or encounter.resource_path.is_empty():
+		return &""
+	return StringName(encounter.resource_path.get_file().get_basename())

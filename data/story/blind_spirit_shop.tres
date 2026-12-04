@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="StoryBeat" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/narrative/story_beat.gd" id="1"]
+[ext_resource type="Script" path="res://core/data_types/narrative/beat_action.gd" id="2"]
+[ext_resource type="Script" path="res://core/data_types/narrative/play_timeline_action.gd" id="3"]
+
+[sub_resource type="Resource" id="action_1"]
+script = ExtResource("3")
+timeline = &"blind_spirit_shop"
+
+[resource]
+script = ExtResource("1")
+id = &"blind_spirit_shop"
+trigger = &"shop_opened"
+once = 1
+once_per = &"node_id"
+actions = Array[ExtResource("2")]([SubResource("action_1")])

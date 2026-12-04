@@ -1,0 +1,71 @@
+# Story beats (designer guide)
+
+Every line the game plays at a gameplay moment is a **story beat**: one `StoryBeat` `.tres` in this folder. The game
+code only announces moments (triggers); the `StoryDirector` picks the beats that match and plays them. Adding,
+changing or overriding a line never needs code. Decision: ADR `story-beats-selected-from-data-by-a-story-director`.
+
+## Add a beat
+
+1. Write the timeline in `features/dialogue/timelines/<name>.dtl` (Dialogic editor).
+2. In the FileSystem dock: right-click `data/story` > New > Resource > `StoryBeat`, save it as `<id>.tres`.
+3. Fill in the Inspector:
+   - `id`: unique, by convention the file name.
+   - `trigger`: one of the triggers below.
+   - `conditions`: add `ContextCondition` (a context key equals a value, or not with `negate`) or `FlagCondition`
+     (a story flag is true or false). All must hold.
+   - `slot`, `priority`, `once`, `once_flag`, `once_per`: see below.
+   - `actions`, played in order: `PlayTimelineAction` (timeline name), `FadeAction` (to black or back, seconds),
+     `SetFlagAction` (sets a story flag), `WaitAction` (seconds).
+     Fades and waits end when the scene changes, and the screen is cleared then. The new scene's `_ready` runs
+     before that, so a fade or wait in a beat fired from a scene's `_ready` (e.g. `bakery_entered`) is cut short:
+     use them only on triggers fired after a scene has started.
+4. Run `tests/run_tests.sh -gselect=test_story_data`: it checks ids, triggers, context keys, timelines and slots.
+
+The folder is scanned at start (subfolders too), so there is no list to update.
+
+## Triggers and context keys
+
+| Trigger | When | Context |
+| --- | --- | --- |
+| `room_entered` | the dungeon loaded a room (prologue: after the fall-in) | run_mode, node_id, touch |
+| `fight_starting` | the camera framed a fight, before the "Fight!" banner | run_mode, node_id, touch, encounter |
+| `fight_lost` | the witch lost a fight, before going home | run_mode, node_id, touch, encounter |
+| `fight_won` | the witch won a fight, before bones and the card offer | run_mode, node_id, touch, encounter |
+| `sequence_linked` | in a dungeon fight, a play linked a card to the previous one | run_mode, node_id, touch, encounter |
+| `campfire_rested` | the witch rested at a campfire | run_mode, node_id, touch |
+| `shop_opened` | the bone shop opened | run_mode, node_id, touch |
+| `bakery_entered` | every arrival in the bakery | touch |
+| `planning_without_ingredients` | the table opened with an empty pantry | touch |
+| `pastry_time_started` | Pastry Time's title has gone, before the warm-up | touch |
+
+Context keys (`StoryTriggers`): `run_mode` is `run` or `prologue`; `encounter` is the encounter file's name without
+`.tres` (e.g. `abyss_edge`); `node_id` is the map node; `touch` is true on phones and tablets. A trigger list change is
+code (`core/narrative/story_triggers.gd`).
+
+## Slots and specificity
+
+Beats with an empty `slot` are additive: they all play, higher `priority` first (then by id).
+Beats sharing a `slot` compete for one moment and exactly one plays: the highest `priority`, then the one with the
+**most conditions** (the most specific), then the smallest id. So a no-condition beat is the default, and a beat with a
+condition overrides it where the condition holds, with no code. Example, slot `defeat_line` on `fight_lost`:
+`obi_defeat` (no condition) plays after a lost fight; `prologue_defeat` (`run_mode == prologue`) replaces it in the
+prologue. The data test requires rivals in a slot to differ in priority or number of conditions.
+
+## Once-only beats
+
+- `once = None`: plays every time it matches.
+- `once = Run`: once per dungeon run (forgotten when a new run starts).
+- `once = Save`: once per game; recorded as a story flag in GameState (saved). The flag is `once_flag`, or
+  `<id>_seen` when empty; keep an existing flag name when moving an old line here so saved games remember it.
+- `once_per`: a context key; the record is kept per value (e.g. `node_id`: the shop greets once per shop).
+
+The record is set when the beat **starts**, so skipping or leaving mid-line does not replay it. A spent beat in a slot
+lets the next candidate win.
+
+## What plays where today
+
+`obi_strange_creature` (first fight at the edge, once per game), `obi_first_sequence` (first linked play outside the
+prologue), `obi_defeat` / `prologue_defeat` (slot `defeat_line`), `prologue_arrival`, `prologue_ambush`,
+`campfire_rest`, `blind_spirit_shop` (once per shop per run), `obi_bakery_nudge` (once per game),
+`obi_no_ingredients`, `obi_pastry_time` / `obi_pastry_time_touch` (slot `pastry_intro`).
+The intro scene's own `intro` timeline and Obi's night shift tour (TourSteps) are not beats.

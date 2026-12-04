@@ -12,6 +12,9 @@ extends Control
 signal finished
 
 var run: RunState
+## The host's story context ([StoryTriggers] keys) for the perk's story triggers. Set by the host before
+## add_child; when empty (F6) the perk builds a run-mode one for the current node.
+var story_context: Dictionary = {}
 ## True while something (dialogue, animation) must finish before the scene may be left.
 var _busy: bool = false
 
@@ -30,6 +33,12 @@ func _ready() -> void:
 		# Started on its own (F6): make a throwaway run from the persistent state.
 		run = RunState.start(null, GameState.deck, GameState.max_health)
 		_prepare_standalone_run()
+	if story_context.is_empty():
+		story_context = {
+			StoryTriggers.RUN_MODE: StoryTriggers.MODE_RUN,
+			StoryTriggers.NODE_ID: run.current_node_id,
+			StoryTriggers.TOUCH: InputMode.is_touch(),
+		}
 	_setup()
 
 

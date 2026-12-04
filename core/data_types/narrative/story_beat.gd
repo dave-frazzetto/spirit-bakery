@@ -1,0 +1,58 @@
+class_name StoryBeat
+extends Resource
+## One story beat (designer guide `data/story/README.md`): when [member trigger] fires and every condition holds,
+## the [code]StoryDirector[/code] plays [member actions] in order. Save one `.tres` per beat in `data/story`.
+##
+## Selection ([BeatSelector]): beats with an empty [member slot] are additive and all play (higher
+## [member priority] first). Beats sharing a slot compete and exactly one plays: the highest priority, then the
+## most conditions (the most specific wins, so a beat with a condition overrides a no-condition default), then
+## the id. A once-only beat is skipped once its record is set; the record is set when the beat STARTS, so a
+## skipped or interrupted beat does not replay. Shared Resource: never changed at runtime.
+
+## How often a beat may play.
+enum OnceScope {
+	NONE, ## Every time it matches.
+	RUN, ## Once per dungeon run (the record is cleared when a run starts).
+	SAVE, ## Once per game: the record is the story flag [member once_flag] in GameState (saved with the game).
+}
+
+## Unique id (by convention the file name), used for ordering, logs, events and the default once flag.
+@export var id: StringName = &""
+## The trigger it answers, one of [constant StoryTriggers.ALL] (e.g. &"fight_lost").
+@export var trigger: StringName = &""
+## All must hold for the beat to play. Their count is the beat's specificity.
+@export var conditions: Array[BeatCondition] = []
+## Higher plays first among additive beats, and wins a slot before specificity is compared.
+@export var priority: int = 0
+## Exclusive group: of the matching beats in one slot only one plays. Empty = additive (always plays).
+@export var slot: StringName = &""
+## How often it may play.
+@export var once: OnceScope = OnceScope.NONE
+## [constant OnceScope.SAVE]: the story flag recording that it played. Empty = "<id>_seen". Set it to keep an
+## existing flag name (saved games keep working).
+@export var once_flag: StringName = &""
+## Optional context key: the once record is kept per value of this key (e.g. &"node_id": once per shop node).
+@export var once_per: StringName = &""
+## What it does, in order.
+@export var actions: Array[BeatAction] = []
+
+
+## The SAVE-scope story flag: [member once_flag], or "<id>_seen" when empty.
+func get_once_flag() -> StringName:
+	if once_flag != &"":
+		return once_flag
+	return StringName(String(id) + "_seen")
+
+
+## Specificity: the number of conditions.
+func specificity() -> int:
+	return conditions.size()
+
+
+## Every timeline its actions play (data checks, tests).
+func timelines() -> Array[StringName]:
+	var out: Array[StringName] = []
+	for action: BeatAction in actions:
+		if action is PlayTimelineAction and (action as PlayTimelineAction).timeline != &"":
+			out.append((action as PlayTimelineAction).timeline)
+	return out

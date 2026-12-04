@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="StoryBeat" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/narrative/story_beat.gd" id="1"]
+[ext_resource type="Script" path="res://core/data_types/narrative/beat_action.gd" id="2"]
+[ext_resource type="Script" path="res://core/data_types/narrative/beat_condition.gd" id="3"]
+[ext_resource type="Script" path="res://core/data_types/narrative/context_condition.gd" id="4"]
+[ext_resource type="Script" path="res://core/data_types/narrative/play_timeline_action.gd" id="5"]
+
+[sub_resource type="Resource" id="cond_1"]
+script = ExtResource("4")
+key = &"run_mode"
+value = &"prologue"
+
+[sub_resource type="Resource" id="action_1"]
+script = ExtResource("5")
+timeline = &"prologue_ambush"
+
+[resource]
+script = ExtResource("1")
+id = &"prologue_ambush"
+trigger = &"fight_starting"
+conditions = Array[ExtResource("3")]([SubResource("cond_1")])
+actions = Array[ExtResource("2")]([SubResource("action_1")])

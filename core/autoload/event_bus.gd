@@ -32,3 +32,7 @@ signal scene_changed(scene_id: StringName)
 ## Emitted by DialogueManager when a timeline starts / ends.
 signal dialogue_started(timeline: StringName)
 signal dialogue_finished(timeline: StringName)
+## Emitted by StoryDirector when a story beat starts / ends (its id). Finished is emitted even when the beat was
+## cut short by StoryDirector.cancel().
+signal story_beat_started(beat_id: StringName)
+signal story_beat_finished(beat_id: StringName)

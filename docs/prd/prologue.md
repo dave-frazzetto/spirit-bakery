@@ -11,6 +11,7 @@ lifecycle: approved
 owner: [owner]
 decisions:
   - prologue-is-a-mode-of-dungeonrun
+  - story-beats-selected-from-data-by-a-story-director
   - abyss-edge-start-room-and-one-time-obi-onboarding
   - dungeonrun-host-owns-the-run-state-for-the-whole-run
 ---
@@ -48,15 +49,18 @@ New Game routes to scene id `prologue`: the dungeon host (`DungeonRun`) in prolo
 6. The fight: encounter `prologue_brood_queen` (the Brood Queen alone, no intro timeline); the witch has
    `GameState.max_health` max health but starts at `start_health` (10); deck `data/decks/intro.tres` ("Intro deck"): only
    the cost-1 cards of the starter deck, so no sequence can form. No sequence tip. The defeat is not scripted.
-7. Lost: Obi's `obi_defeat` does not play; everything fades to black first (`defeat_fade_seconds`), then the witch
+7. Lost: Obi's `obi_defeat` does not play; everything fades to black first (the `prologue_defeat` beat's fade), then the witch
    ("...") says "How did I get myself into this?" (`prologue_defeat`) over the black, as a thought; then the screen fades to black with "Some time earlier..." and the `intro` scene plays (then the bakery as before).
 8. Won: no reward, bones or line; straight to the fade, the text and the intro.
 9. A Skip button (mouse and touch), visible during the whole prologue, jumps to the fade and the intro; it ends any
    dialogue, drops a running fight and never routes twice.
 10. Nothing persistent changes: no `run_started` / `run_ended`, `GameState` deck, ingredients and flags untouched, no
     story flags, no encounter intro. No map, inventory, deck or abandon during the prologue (the HUD shows only how to walk).
-11. Every number and text is a designer field of `PrologueSettings` (fall height and time, ambush radius and pop-in,
-    fade and hold time, flashback text, timelines, next scene).
+11. Every number and text is designer data: `PrologueSettings` holds the structure (map, deck, start health, fall height
+    and time, ambush radius and pop-in, flashback fade, hold time and text, next scene); the lines (items 4, 5 and 7) are
+    story beats in `data/story` with the condition `run_mode == prologue` (`prologue_arrival` on `room_entered`,
+    `prologue_ambush` on `fight_starting`, `prologue_defeat` in slot `defeat_line` on `fight_lost`, overriding the
+    default `obi_defeat` by specificity; ADR `story-beats-selected-from-data-by-a-story-director`).
 
 ## Non-Goals
 

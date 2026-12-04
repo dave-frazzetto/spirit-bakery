@@ -8,4 +8,3 @@
 script = ExtResource("1")
 display_name = "Strange Creature"
 enemies = Array[ExtResource("2")]([ExtResource("3")])
-intro_timeline = &"obi_strange_creature"

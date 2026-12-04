@@ -8,7 +8,7 @@ extends Node
 ## [method SceneRouter.instantiate]), perk overlays, card rewards and the summary.
 ##
 ## Flow: start node -> room. Door i -> next node i -> its room. Touching an enemy ->
-## camera frames the fight, banner, combat overlay. Lost: Obi's line, run lost,
+## camera frames the fight, banner, combat overlay. Lost: the defeat line, run lost,
 ## bakery. Won: health back to the run, enemy gone, substance to [GameState], card
 ## offer (guard tier for guards and the boss), camera back, grace, exploring.
 ## Won fights also give bones (per enemy, [member DungeonSettings.bones_per_enemy]) that fly to the HUD
@@ -17,12 +17,17 @@ extends Node
 ## won, summary, bakery. Ingredients and substance go to GameState the moment they
 ## are gathered or won, so a defeat keeps them; the deck lives only in the run.
 ##
+## Narrative is data (ADR `story-beats-selected-from-data-by-a-story-director`): the host only announces moments
+## to the [code]StoryDirector[/code] ([StoryTriggers]: room entered, fight starting, fight lost / won) with its
+## story context ([method story_context]) and waits for the beats in the DIALOGUE state. It never names a timeline.
+##
 ## Prologue mode ([member prologue] set, scene id [code]prologue[/code], PRD `prologue`): the cold open of a new
 ## game. The map, deck and starting health come from the [PrologueSettings]; the witch and Obi fall into the
-## room, talk, the hidden guard ambushes the witch near the door, and win or lose (lost: the witch's line instead
-## of Obi's) the screen fades to black with the flashback text and routes to [member PrologueSettings.next_scene_id].
-## A Skip button jumps to that fade at any time. Nothing persistent changes: no run events, no encounter intro, no
-## sequence tip, no rewards, no flags; the HUD only shows how to walk (no map, inventory, deck or abandon).
+## room, the hidden guard ambushes the witch near the door, and win or lose the screen fades to black with the
+## flashback text and routes to [member PrologueSettings.next_scene_id]. Its lines (arrival, ambush, the witch's
+## defeat line) are beats whose condition is run_mode == prologue. A Skip button cancels the story and jumps to
+## the flashback at any time. Nothing persistent changes: no run events, no rewards; the HUD only shows how to
+## walk (no map, inventory, deck or abandon).
 
 enum State { EXPLORING, FIGHT_INTRO, COMBAT, REWARD, PERK, MAP, INVENTORY, DIALOGUE, SUMMARY, ENDED }
 
@@ -34,7 +39,7 @@ const KEY_COMBAT_SETTINGS := &"combat_settings"
 const _COMBAT_KEY_STAGE := &"combat_stage"
 const _COMBAT_KEY_INSTANT := &"combat_instant"
 const _COMBAT_KEY_AUTO_RETURN := &"combat_auto_return"
-const _COMBAT_KEY_SEQUENCE_TIP := &"combat_sequence_tip"
+const _COMBAT_KEY_STORY_CONTEXT := &"combat_story_context"
 
 ## The hand-made map to play: a [DungeonLayout] scene (data/dungeon/abyss_map.tscn).
 @export var layout: PackedScene
@@ -52,8 +57,6 @@ const _COMBAT_KEY_SEQUENCE_TIP := &"combat_sequence_tip"
 @export_group("Flow")
 ## Scene to go to when the run ends.
 @export var bakery_scene_id: StringName = &"bakery"
-## Dialogue timeline played when the witch loses a fight.
-@export var defeat_timeline: StringName = &"obi_defeat"
 ## Seconds of the camera glide that frames a fight.
 @export_range(0.0, 3.0, 0.05) var fight_glide_seconds: float = 0.6
 ## Seconds the "Fight!" banner stays before the card overlay fades in.
@@ -82,8 +85,6 @@ const _COMBAT_KEY_SEQUENCE_TIP := &"combat_sequence_tip"
 @onready var _flashback: Control = %Flashback
 @onready var _flashback_black: ColorRect = %FlashbackBlack
 @onready var _flashback_label: Label = %FlashbackLabel
-## Prologue defeat: the black on its own canvas layer 0 (above the world, under the dialogue layer 1), so the witch's last line plays over black (in her head).
-@onready var _defeat_black: ColorRect = %DefeatBlack
 
 var run: RunState
 var instant: bool = false
@@ -155,6 +156,8 @@ func _ready() -> void:
 	_load_node(start)
 	if is_prologue():
 		_play_prologue_arrival()
+	else:
+		_announce_room()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -234,6 +237,41 @@ func is_prologue() -> bool:
 
 func is_flashback_visible() -> bool:
 	return _flashback.visible
+
+
+## The story context of this run ([StoryTriggers] keys): run mode, current node, touch, and the encounter's id
+## when [param encounter] is given.
+func story_context(encounter: EncounterData = null) -> Dictionary:
+	var context: Dictionary = {
+		StoryTriggers.RUN_MODE: StoryTriggers.MODE_PROLOGUE if is_prologue() else StoryTriggers.MODE_RUN,
+		StoryTriggers.NODE_ID: run.current_node_id if run != null else &"",
+		StoryTriggers.TOUCH: InputMode.is_touch(),
+	}
+	if encounter != null:
+		context[StoryTriggers.ENCOUNTER] = StoryTriggers.encounter_id(encounter)
+	return context
+#endregion
+
+
+#region Story
+## Announces [param trigger] to the StoryDirector with this run's context and waits for its beats. While beats
+## play the host is in [param state] (DIALOGUE by default); with no matching beat the state is untouched.
+## Returns true when the host may go on (still in the tree, the prologue not ending).
+func _tell(trigger: StringName, encounter: EncounterData = null, state: State = State.DIALOGUE) -> bool:
+	var context: Dictionary = story_context(encounter)
+	if not StoryDirector.select(trigger, context).is_empty():
+		_set_state(state)
+	await StoryDirector.fire(trigger, context)
+	return is_inside_tree() and not _prologue_ending
+
+
+## A room was loaded (doors and the start): its beats play, then the witch explores.
+func _announce_room() -> void:
+	var before: State = _state
+	if not await _tell(StoryTriggers.ROOM_ENTERED):
+		return
+	if _state == State.DIALOGUE and before == State.EXPLORING:
+		_set_state(State.EXPLORING)
 #endregion
 
 
@@ -255,6 +293,7 @@ func _on_door_entered(slot: int) -> void:
 	if not run.enter_node(_next_nodes[slot].id):
 		return
 	_load_node(run.get_current_node())
+	_announce_room()
 
 
 func _on_gathered(bundle: Dictionary[StringName, int]) -> void:
@@ -314,34 +353,15 @@ func _on_encounter_triggered(enemy: WorldEnemy) -> void:
 	await _world.frame_fight(enemy, 0.0 if instant else fight_glide_seconds)
 	if not is_inside_tree() or _prologue_ending:
 		return
-	if is_prologue():
-		# The prologue's own line when the enemy appears (never the encounter intro: that sets a story flag).
-		if prologue.ambush_timeline != &"":
-			_set_state(State.DIALOGUE)
-			await DialogueManager.play(prologue.ambush_timeline)
-			if not is_inside_tree() or _prologue_ending:
-				return
-			_set_state(State.FIGHT_INTRO)
-	else:
-		await _play_encounter_intro(enemy.encounter)
-		if not is_inside_tree():
-			return
+	# Encounter intros, the prologue's ambush line...
+	if not await _tell(StoryTriggers.FIGHT_STARTING, enemy.encounter):
+		return
+	_set_state(State.FIGHT_INTRO)
 	if not instant and fight_banner_seconds > 0.0:
 		await _show_fight_banner()
 		if not is_inside_tree() or _prologue_ending:
 			return
 	_start_combat(enemy)
-
-
-## Plays the encounter's intro dialogue the first time it is met in this game (flag "<timeline>_seen").
-func _play_encounter_intro(encounter: EncounterData) -> void:
-	if encounter == null or encounter.intro_timeline == &"":
-		return
-	var flag: StringName = StringName(String(encounter.intro_timeline) + "_seen")
-	if GameState.get_flag(flag):
-		return
-	GameState.set_flag(flag)
-	await DialogueManager.play(encounter.intro_timeline)
 
 
 func _show_fight_banner() -> void:
@@ -377,8 +397,8 @@ func _start_combat(enemy: WorldEnemy) -> void:
 		_COMBAT_KEY_STAGE: _world.make_combat_stage(enemy),
 		_COMBAT_KEY_INSTANT: instant,
 		_COMBAT_KEY_AUTO_RETURN: false,
-		# Obi explains sequences the first time the witch links two cards (once per game; never in the prologue).
-		_COMBAT_KEY_SEQUENCE_TIP: not is_prologue(),
+		# Combat announces sequence_linked with it (Obi's sequence tip is a beat).
+		_COMBAT_KEY_STORY_CONTEXT: story_context(enemy.encounter),
 	}
 	if _combat_settings != null:
 		payload[KEY_COMBAT_SETTINGS] = _combat_settings
@@ -395,25 +415,31 @@ func _on_combat_finished(result: CombatResult) -> void:
 	if is_instance_valid(_combat):
 		_combat.queue_free()
 	_combat = null
-	var enemy: WorldEnemy = _fight_enemy
-	if is_prologue():
-		_finish_prologue_fight(enemy, result)
+	if _prologue_ending:
 		return
+	var enemy: WorldEnemy = _fight_enemy
 	# A "win" at 0 health is a double knock-out: treat it as a loss.
-	if result == null or not result.won or result.health <= 0:
-		_world.finish_fight(enemy, false)
-		_set_state(State.DIALOGUE)
-		await DialogueManager.play(defeat_timeline)
-		if not is_inside_tree():
+	var won: bool = result != null and result.won and result.health > 0
+	# Where the group stood on screen, before it vanishes: the bones fly out of there.
+	var bone_points: Array[Vector2] = _world.screen_points_of(enemy) if won else ([] as Array[Vector2])
+	_world.finish_fight(enemy, won)
+	if is_prologue():
+		# The prologue's only fight: no rewards, bones or substance. The host is done (HUD hidden) while its
+		# closing beats play (lost: fade to black, the witch's line), then the flashback.
+		_fight_enemy = null
+		if await _tell(StoryTriggers.FIGHT_WON if won else StoryTriggers.FIGHT_LOST, enemy.encounter, State.ENDED):
+			_play_flashback()
+		return
+	if not won:
+		if not await _tell(StoryTriggers.FIGHT_LOST, enemy.encounter):
 			return
 		_end_run(false)
 		_set_state(State.ENDED)
 		SceneRouter.goto(bakery_scene_id)
 		return
 	run.set_health_from_combat(result.health)
-	# Where the group stood on screen, before it vanishes: the bones fly out of there.
-	var bone_points: Array[Vector2] = _world.screen_points_of(enemy)
-	_world.finish_fight(enemy, true)
+	if not await _tell(StoryTriggers.FIGHT_WON, enemy.encounter):
+		return
 	var substance: int = enemy.encounter.substance_reward if enemy.encounter != null else 0
 	if substance > 0:
 		if settings != null and settings.substance != null:
@@ -481,6 +507,7 @@ func open_perk() -> PerkScene:
 		return null
 	_perk = scene.instantiate() as PerkScene
 	_perk.setup_run(run)
+	_perk.story_context = story_context()
 	_perk.finished.connect(_on_perk_finished, CONNECT_ONE_SHOT)
 	_set_state(State.PERK)
 	_perk_slot.add_child(_perk)
@@ -590,39 +617,12 @@ func _play_prologue_arrival() -> void:
 	await _world.play_fall_in(prologue.fall_height, 0.0 if instant else prologue.fall_seconds)
 	if not is_inside_tree() or _prologue_ending:
 		return
-	await DialogueManager.play(prologue.arrival_timeline)
-	if not is_inside_tree() or _prologue_ending:
+	if not await _tell(StoryTriggers.ROOM_ENTERED):
 		return
 	_set_state(State.EXPLORING)
 
 
-## The prologue fight ended: no rewards, bones or substance. Lost: the witch's line. Then the flashback.
-func _finish_prologue_fight(enemy: WorldEnemy, result: CombatResult) -> void:
-	if _prologue_ending:
-		return
-	var lost: bool = result == null or not result.won or result.health <= 0
-	_world.finish_fight(enemy, not lost)
-	_fight_enemy = null
-	if lost:
-		_set_state(State.DIALOGUE)
-		# Everything fades to black first; her line then plays over the black, as a thought.
-		_hud.visible = false
-		_defeat_black.visible = true
-		_defeat_black.modulate.a = 1.0
-		if not instant and prologue.defeat_fade_seconds > 0.0:
-			_defeat_black.modulate.a = 0.0
-			var tween: Tween = create_tween()
-			tween.tween_property(_defeat_black, ^"modulate:a", 1.0, prologue.defeat_fade_seconds)
-			await tween.finished
-			if not is_inside_tree() or _prologue_ending:
-				return
-		await DialogueManager.play(prologue.defeat_timeline)
-		if not is_inside_tree() or _prologue_ending:
-			return
-	_play_flashback()
-
-
-## Skip button: ends any dialogue, drops a running fight and goes straight to the flashback.
+## Skip button: cancels the story, drops a running fight and goes straight to the flashback.
 func skip_prologue() -> void:
 	if not is_prologue() or _prologue_ending:
 		return
@@ -640,7 +640,7 @@ func _play_flashback() -> void:
 		return
 	_prologue_ending = true
 	_set_state(State.ENDED)
-	DialogueManager.skip()
+	StoryDirector.cancel()
 	_prologue_skip_button.visible = false
 	_flashback_label.text = prologue.flashback_text
 	_flashback.visible = true
@@ -648,8 +648,8 @@ func _play_flashback() -> void:
 		_flashback_black.modulate.a = 1.0
 		_flashback_label.modulate.a = 1.0
 	else:
-		# Already black after a defeat: only the text fades in.
-		_flashback_black.modulate.a = 1.0 if _defeat_black.visible and _defeat_black.modulate.a >= 1.0 else 0.0
+		# Already black after a defeat (the defeat beat's fade): only the text fades in.
+		_flashback_black.modulate.a = 1.0 if StoryDirector.is_faded_to_black() else 0.0
 		_flashback_label.modulate.a = 0.0
 		var tween: Tween = create_tween()
 		if _flashback_black.modulate.a < 1.0:

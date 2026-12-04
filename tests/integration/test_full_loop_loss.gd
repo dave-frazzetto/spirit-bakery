@@ -83,6 +83,7 @@ func test_second_run_after_returning_keeps_flags_and_does_not_replay_the_nudge()
 	assert_eq(GameState.ingredients, expected, "second run brought its ingredients home")
 	assert_eq(played.count(&"obi_bakery_nudge"), 1, "still no nudge replay after the second run")
 	var edge: EncounterData = load("res://data/encounters/abyss_edge.tres") as EncounterData
-	if edge.intro_timeline != &"":
-		assert_eq(played.count(edge.intro_timeline), 1, "the edge fight's intro plays once per game")
+	var edge_context: Dictionary = {StoryTriggers.RUN_MODE: StoryTriggers.MODE_RUN, StoryTriggers.ENCOUNTER: StoryTriggers.encounter_id(edge)}
+	for line: StringName in story_timelines(StoryTriggers.FIGHT_STARTING, edge_context):
+		assert_eq(played.count(line), 1, "the edge fight's intro %s plays once per game" % line)
 	assert_true(GameState.get_flag(&"bakery_nudge_seen"))

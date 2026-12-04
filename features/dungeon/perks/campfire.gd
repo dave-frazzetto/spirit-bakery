@@ -1,12 +1,10 @@
 class_name CampfireScene
 extends PerkScene
 ## Campfire perk (SDD 8.4): rest to heal a fraction of max health, once per
-## visit, while Obi says a short line.
+## visit; resting announces [constant StoryTriggers.CAMPFIRE_RESTED] (Obi's short line is a story beat).
 
 ## Share of max health restored by resting (one third: 13 of 40).
 @export_range(0.0, 1.0, 0.01) var heal_fraction: float = 1.0 / 3.0
-## Dialogue timeline played after resting.
-@export var rest_timeline: StringName = &"campfire"
 
 @onready var _rest_button: Button = %RestButton
 @onready var _leave_button: Button = %LeaveButton
@@ -24,7 +22,7 @@ func _prepare_standalone_run() -> void:
 	run.health = int(run.max_health * 0.5)
 
 
-## Heals, then plays Obi's line. Only the first call per visit does anything.
+## Heals, then plays the campfire's story beats. Only the first call per visit does anything.
 func rest() -> void:
 	if is_used() or _busy:
 		return
@@ -33,7 +31,7 @@ func rest() -> void:
 	_message_label.text = "You rest by the fire and recover %d health." % healed
 	_busy = true
 	_refresh()
-	await DialogueManager.play(rest_timeline)
+	await StoryDirector.fire(StoryTriggers.CAMPFIRE_RESTED, story_context)
 	if not is_inside_tree():
 		return
 	_busy = false

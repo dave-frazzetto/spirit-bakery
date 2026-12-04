@@ -23,6 +23,7 @@ SceneRouter="*res://core/autoload/scene_router.gd"
 InputMode="*res://core/autoload/input_mode.gd"
 Dialogic="*uid://ds2q0uclmolvu"
 DialogueManager="*res://features/dialogue/dialogue_manager.gd"
+StoryDirector="*res://core/autoload/story_director.gd"
 
 [debug]
 
