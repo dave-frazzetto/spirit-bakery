@@ -34,6 +34,11 @@ signal interaction_changed(verb: String)
 @onready var _camera: FollowCamera = %Camera
 @onready var _layout_slot: Node3D = %LayoutSlot
 @onready var _prompt: Label3D = %InteractPrompt
+@onready var _sun: DirectionalLight3D = get_node_or_null(^"Sun") as DirectionalLight3D
+@onready var _environment: WorldEnvironment = get_node_or_null(^"Environment") as WorldEnvironment
+## The world's own light levels, scaled per room.
+var _sun_energy: float = 1.0
+var _ambient_energy: float = 1.0
 
 var _layout: RoomLayout
 var _rules: RoomRules = RoomRules.new()
@@ -62,6 +67,12 @@ func _ready() -> void:
 	_camera.target = _witch
 	_obi.target = _witch
 	_prompt.visible = false
+	if _sun != null:
+		_sun_energy = _sun.light_energy
+	if _environment != null and _environment.environment != null:
+		# A copy: room light scaling must not change the scene's shared Environment resource.
+		_environment.environment = _environment.environment.duplicate() as Environment
+		_ambient_energy = _environment.environment.ambient_light_energy
 	if not _pending_load.is_empty():
 		var args: Array = _pending_load
 		_pending_load = []
@@ -126,7 +137,7 @@ func load_room(layout: PackedScene, node: MapNodeData, next_nodes: Array[MapNode
 	_enemies.clear()
 	for found: Node in _layout.find_all(WorldEnemy):
 		var enemy := found as WorldEnemy
-		if enemy.role == RoomRules.Role.GUARD and enemy.door_slot >= next_nodes.size():
+		if enemy.role == RoomRules.Role.GUARD and enemy.door_slot >= next_nodes.size() and not _is_dead_end(enemy.door_slot):
 			enemy.get_parent().remove_child(enemy)
 			enemy.free()
 			continue
@@ -137,6 +148,7 @@ func load_room(layout: PackedScene, node: MapNodeData, next_nodes: Array[MapNode
 		_rules.add_enemy(enemy.get_enemy_id(), enemy.role, slot)
 		_enemies.append(enemy)
 	_layout_slot.add_child(_layout)
+	_apply_light(_layout.light_scale)
 	for door: ExitDoor in _doors:
 		if door.slot >= 0 and door.slot < next_nodes.size():
 			door.set_destination(next_nodes[door.slot])
@@ -675,6 +687,22 @@ func _check_interaction() -> void:
 			harvest(best as GatheringSpot)
 		else:
 			use_centrepiece()
+
+
+## True when the layout's door for [param slot] is a dead-end prop door (it keeps its guard without a next room).
+func _is_dead_end(slot: int) -> bool:
+	for door: ExitDoor in _doors:
+		if door.slot == slot and door.dead_end:
+			return true
+	return false
+
+
+## Scales the sun and the ambient light for the room ([member RoomLayout.light_scale]).
+func _apply_light(scale: float) -> void:
+	if _sun != null:
+		_sun.light_energy = _sun_energy * scale
+	if _environment != null and _environment.environment != null:
+		_environment.environment.ambient_light_energy = _ambient_energy * scale
 
 
 func _refresh_gates() -> void:
