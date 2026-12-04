@@ -102,6 +102,10 @@ func _ready() -> void:
 
 ## Leads to [param node]: shows its icon. The door starts closed.
 func set_destination(node: MapNodeData) -> void:
+	if dead_end:
+		# A prop door leads nowhere, whatever the map says.
+		set_unused()
+		return
 	_used = true
 	_destination = node
 	if _view != null and node != null:
