@@ -6,7 +6,7 @@ extends GutTest
 
 func test_character_directory_lists_every_character() -> void:
 	var dir: Dictionary = ProjectSettings.get_setting("dialogic/directories/dch_directory", {})
-	for id: String in ["obi", "witch", "grandmother", "blind_spirit", "obi_early", "obi_prologue", "witch_early"]:
+	for id: String in ["obi", "witch", "grandmother", "blind_spirit", "obi_early", "obi_prologue", "witch_early", "prologue_monster"]:
 		assert_true(dir.has(id), "dch_directory has '%s' (run --import a second time if this fails on a fresh checkout)" % id)
 
 

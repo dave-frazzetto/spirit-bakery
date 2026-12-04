@@ -37,6 +37,7 @@ directories/dch_directory={
 "obi": "res://features/dialogue/characters/obi.dch",
 "obi_early": "res://features/dialogue/characters/obi_early.dch",
 "obi_prologue": "res://features/dialogue/characters/obi_prologue.dch",
+"prologue_monster": "res://features/dialogue/characters/prologue_monster.dch",
 "witch": "res://features/dialogue/characters/witch.dch",
 "witch_early": "res://features/dialogue/characters/witch_early.dch"
 }
@@ -51,6 +52,7 @@ directories/dtl_directory={
 "obi_pastry_time": "res://features/dialogue/timelines/obi_pastry_time.dtl",
 "obi_pastry_time_touch": "res://features/dialogue/timelines/obi_pastry_time_touch.dtl",
 "obi_strange_creature": "res://features/dialogue/timelines/obi_strange_creature.dtl",
+"prologue_ambush": "res://features/dialogue/timelines/prologue_ambush.dtl",
 "prologue_arrival": "res://features/dialogue/timelines/prologue_arrival.dtl",
 "prologue_defeat": "res://features/dialogue/timelines/prologue_defeat.dtl"
 }
