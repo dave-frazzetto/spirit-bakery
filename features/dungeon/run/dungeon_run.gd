@@ -312,7 +312,15 @@ func _on_encounter_triggered(enemy: WorldEnemy) -> void:
 	await _world.frame_fight(enemy, 0.0 if instant else fight_glide_seconds)
 	if not is_inside_tree() or _prologue_ending:
 		return
-	if not is_prologue():
+	if is_prologue():
+		# The prologue's own line when the enemy appears (never the encounter intro: that sets a story flag).
+		if prologue.ambush_timeline != &"":
+			_set_state(State.DIALOGUE)
+			await DialogueManager.play(prologue.ambush_timeline)
+			if not is_inside_tree() or _prologue_ending:
+				return
+			_set_state(State.FIGHT_INTRO)
+	else:
 		await _play_encounter_intro(enemy.encounter)
 		if not is_inside_tree():
 			return

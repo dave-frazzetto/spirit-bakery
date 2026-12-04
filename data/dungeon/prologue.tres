@@ -14,6 +14,7 @@ fall_seconds = 0.9
 arrival_timeline = &"prologue_arrival"
 ambush_radius = 2.5
 ambush_pop_seconds = 0.25
+ambush_timeline = &"prologue_ambush"
 defeat_timeline = &"prologue_defeat"
 flashback_text = "Some time earlier..."
 fade_seconds = 1.0
