@@ -20,7 +20,7 @@
 "default": {
 "export_overrides": {
 "color": "Color(0.55, 0.75, 1, 1)",
-"label_text": "\"...\""
+"label_text": "\"Obi\""
 },
 "mirror": false,
 "offset": Vector2(0, 0),

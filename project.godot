@@ -36,6 +36,7 @@ directories/dch_directory={
 "grandmother": "res://features/dialogue/characters/grandmother.dch",
 "obi": "res://features/dialogue/characters/obi.dch",
 "obi_early": "res://features/dialogue/characters/obi_early.dch",
+"obi_prologue": "res://features/dialogue/characters/obi_prologue.dch",
 "witch": "res://features/dialogue/characters/witch.dch",
 "witch_early": "res://features/dialogue/characters/witch_early.dch"
 }
