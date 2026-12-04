@@ -71,6 +71,9 @@ func _tell(trigger: StringName) -> void:
 	while DialogueManager.is_playing():
 		await DialogueManager.timeline_finished
 	await StoryDirector.fire(trigger, context)
+	if is_inside_tree() and not DialogueManager.is_playing():
+		# Nothing may have played after all (e.g. its once record was set meanwhile): never leave the kitchen blocked.
+		_blocker.hide()
 
 
 func _on_dialogue_started(_timeline: StringName) -> void:

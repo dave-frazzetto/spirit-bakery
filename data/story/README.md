@@ -16,6 +16,9 @@ changing or overriding a line never needs code. Decision: ADR `story-beats-selec
    - `slot`, `priority`, `once`, `once_flag`, `once_per`: see below.
    - `actions`, played in order: `PlayTimelineAction` (timeline name), `FadeAction` (to black or back, seconds),
      `SetFlagAction` (sets a story flag), `WaitAction` (seconds).
+     Fades and waits end when the scene changes, and the screen is cleared then. The new scene's `_ready` runs
+     before that, so a fade or wait in a beat fired from a scene's `_ready` (e.g. `bakery_entered`) is cut short:
+     use them only on triggers fired after a scene has started.
 4. Run `tests/run_tests.sh -gselect=test_story_data`: it checks ids, triggers, context keys, timelines and slots.
 
 The folder is scanned at start (subfolders too), so there is no list to update.

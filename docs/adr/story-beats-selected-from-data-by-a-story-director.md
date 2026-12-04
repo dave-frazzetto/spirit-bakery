@@ -84,5 +84,11 @@ line, never when it runs.
 - Unit tests cover the selector on in-memory beats; a data test checks the library's invariants (ids, triggers,
   context keys, timelines exist, slot rivals differ in priority or specificity). Flow tests derive expected lines from
   the library instead of naming timelines.
+- A fire that selects no beat returns at once instead of queueing, so a stuck beat can only hold up the host that
+  fired it, never hosts whose triggers play nothing (as before this change).
+- `StoryDirector` lives in `core/` but calls the `DialogueManager` autoload, which lives in `features/dialogue`. That
+  is accepted: autoloads are global services, and the director only uses its public `play` / `skip` API.
+- Fades and waits are settled when the scene changes, which the router signals after the new scene's `_ready`, so
+  beats fired from a `_ready` must not rely on them (documented in `data/story/README.md`).
 - Deferred, as the research advised: an expression language for conditions, counters, weighted or least-recently-seen
   picks, interrupting a playing beat, an editor plugin.

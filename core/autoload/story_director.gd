@@ -84,6 +84,10 @@ func _ready() -> void:
 func fire(trigger: StringName, context: Dictionary = {}) -> void:
 	if not StoryTriggers.ALL.has(trigger):
 		push_warning("StoryDirector: unknown trigger '%s' (add it to StoryTriggers)" % trigger)
+	# Nothing to play: return at once instead of waiting behind other beats, so one stuck beat can never
+	# hold up hosts whose trigger plays nothing.
+	if select(trigger, context).is_empty():
+		return
 	var request := _Fire.new(trigger, context.duplicate())
 	_queue.append(request)
 	if not _pumping:

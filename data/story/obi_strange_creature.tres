@@ -11,6 +11,12 @@ script = ExtResource("4")
 key = &"encounter"
 value = &"abyss_edge"
 
+[sub_resource type="Resource" id="cond_2"]
+script = ExtResource("4")
+key = &"run_mode"
+value = &"prologue"
+negate = true
+
 [sub_resource type="Resource" id="action_1"]
 script = ExtResource("5")
 timeline = &"obi_strange_creature"
@@ -19,7 +25,7 @@ timeline = &"obi_strange_creature"
 script = ExtResource("1")
 id = &"obi_strange_creature"
 trigger = &"fight_starting"
-conditions = Array[ExtResource("3")]([SubResource("cond_1")])
+conditions = Array[ExtResource("3")]([SubResource("cond_1"), SubResource("cond_2")])
 once = 2
 once_flag = &"obi_strange_creature_seen"
 actions = Array[ExtResource("2")]([SubResource("action_1")])
