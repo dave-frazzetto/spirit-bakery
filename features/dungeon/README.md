@@ -15,25 +15,41 @@ a marker's own `room` (one-off rooms) first, else final -> `final_room`, combat 
 
 The map opens with `n0_edge`, a COMBAT marker whose `room` is `abyss_edge_room`: a rocky ledge over the void with the
 abyss entrance (door 0, to `n1_combat`) guarded by the Strange Creature (`data/encounters/abyss_edge.tres`). Nothing to
-gather; the fight is mandatory because the guard holds the only door. The encounter's `intro_timeline`
-(`obi_strange_creature`) plays once per game after the camera frames the fight (`DungeonRun` sets the story flag
-`<timeline>_seen`). Every dungeon fight asks the combat overlay for the sequence tip (`CombatScene.KEY_SEQUENCE_TIP`):
-the first time the witch links two cards, Obi plays `obi_first_sequence` (story flag `first_sequence_seen`). That tip is
-the game's only combat onboarding.
+gather; the fight is mandatory because the guard holds the only door. Obi's intro to it is the story beat
+`data/story/obi_strange_creature.tres` (trigger `fight_starting`, condition `encounter == abyss_edge`, once per game
+through the story flag `obi_strange_creature_seen`). Every dungeon fight hands the combat overlay its story context
+(`CombatScene.KEY_STORY_CONTEXT`), so combat announces `sequence_linked`: the first time the witch links two cards the
+beat `obi_first_sequence` plays (story flag `first_sequence_seen`, not in the prologue). That tip is the game's only
+combat onboarding.
+
+## Story triggers
+
+`DungeonRun` never names a timeline: it announces moments to the `StoryDirector` autoload with `story_context()`
+(`run_mode`, `node_id`, `touch`, and `encounter` for fights) and waits in the `DIALOGUE` state while the beats play:
+`room_entered` (after loading a room; in the prologue after the fall-in), `fight_starting` (after the camera frames a
+fight, before the banner), `fight_lost` (before the run ends; the default beat in slot `defeat_line` is `obi_defeat`) and
+`fight_won` (before bones and the card offer). The campfire announces `campfire_rested`, the shop `shop_opened` (the
+greeting beat is once per shop node per run). Beats live in `data/story` (designer guide `data/story/README.md`, ADR
+`story-beats-selected-from-data-by-a-story-director`).
 
 ## Prologue
 
 Scene id `prologue` (`run/prologue_run.tscn`): an inherited `dungeon_run.tscn` whose `prologue` field holds
-`data/dungeon/prologue.tres` (`PrologueSettings`: map, deck, start health, fall, ambush, timelines, fade, flashback text,
-next scene). New Game routes there. The map `data/dungeon/prologue_map.tscn` plays `abyss_edge_room` with the guard
+`data/dungeon/prologue.tres` (`PrologueSettings`: map, deck, start health, fall, ambush, flashback text and fade,
+next scene: structure only). New Game routes there. The map `data/dungeon/prologue_map.tscn` plays `abyss_edge_room` with the guard
 overridden to `data/encounters/prologue_brood_queen.tres` (the Brood Queen alone); `n1_beyond` and `n2_end` only exist so
 door 0 shows and the map validates. The deck is `data/decks/intro.tres` (the starter deck's cost-1 cards: no sequence can
-form). Flow: `RoomWorld.play_fall_in` -> `prologue_arrival` -> exploring; the guard is set as an ambush
-(`RoomWorld.set_ambush`) and appears when the witch comes within `ambush_radius`; once the camera frames the fight `ambush_timeline`
-(`prologue_ambush`: the monster "???" roars, the witch answers) plays before the banner; the fight skips the encounter
-intro and the sequence tip; lost -> fade to black (`DefeatBlack` on canvas layer 0, under the dialogue layer) -> `prologue_defeat` over the black, then (won or lost, or the Skip button at any time) the fade to black
-with the flashback text and `SceneRouter.goto(next_scene_id)` (the intro). No run events, rewards, bones, substance or
-flags; the HUD is walk-only (`DungeonHud.set_walk_only`). ADR `prologue-is-a-mode-of-dungeonrun`, PRD `prologue`.
+form). Its lines are story beats with the condition `run_mode == prologue` (`data/story/prologue_*.tres`); the host
+only fires the same triggers as a run. Flow: `RoomWorld.play_fall_in` -> `room_entered` (beat `prologue_arrival`) ->
+exploring; the guard is set as an ambush (`RoomWorld.set_ambush`) and appears when the witch comes within
+`ambush_radius`; once the camera frames the fight `fight_starting` plays beat `prologue_ambush` (the monster "???" roars,
+the witch answers) before the banner (the prologue's encounter has no intro beat, and `obi_first_sequence` excludes the
+prologue); lost -> `fight_lost` picks the more specific `prologue_defeat` beat over the default `obi_defeat` in slot
+`defeat_line`: the StoryDirector's fade to black (canvas layer 15, under the dialogue at 20) then the witch's line over the
+black. Then (won or lost, or the Skip button at any time, which calls `StoryDirector.cancel()`) the flashback on canvas
+layer 50: already black after a defeat (`StoryDirector.is_faded_to_black()`), so only its text fades in; then
+`SceneRouter.goto(next_scene_id)` (the intro), which clears the director's fade. No run events, rewards, bones or
+substance; the HUD is walk-only (`DungeonHud.set_walk_only`). ADR `prologue-is-a-mode-of-dungeonrun`, PRD `prologue`.
 
 ## RoomWorld API (`world/room_world.gd`)
 
@@ -82,7 +98,7 @@ tunables are exports on that scene. The card reward waits until the bones land.
 The shop is map kind `SHOP` (`shop_room`: the blind spirit centrepiece, chains, blood). Its overlay `perks/shop.tscn`
 (`ShopScene`) runs `logic/shop_session.gd`: a stock drawn once per shop per run from the reward pool, prices by
 rarity and an escalating removal price from `data/dungeon/shop_settings.tres`. It is never spent; the spirit greets
-once per shop per run (`blind_spirit_shop` timeline). PRD `bone-shop`, ADR `bones-as-run-currency-and-shop-as-a-perk-node`.
+once per shop per run (story beat `blind_spirit_shop`, trigger `shop_opened`, once per run per `node_id`). PRD `bone-shop`, ADR `bones-as-run-currency-and-shop-as-a-perk-node`.
 
 ## Keyboard
 

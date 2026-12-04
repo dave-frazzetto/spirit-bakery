@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="StoryBeat" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/narrative/story_beat.gd" id="1"]
+[ext_resource type="Script" path="res://core/data_types/narrative/beat_action.gd" id="2"]
+[ext_resource type="Script" path="res://core/data_types/narrative/play_timeline_action.gd" id="3"]
+
+[sub_resource type="Resource" id="action_1"]
+script = ExtResource("3")
+timeline = &"obi_defeat"
+
+[resource]
+script = ExtResource("1")
+id = &"obi_defeat"
+trigger = &"fight_lost"
+slot = &"defeat_line"
+actions = Array[ExtResource("2")]([SubResource("action_1")])

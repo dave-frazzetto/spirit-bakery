@@ -31,8 +31,6 @@ var bones_gained: int = 0
 var shop_stocks: Dictionary[StringName, Array] = {}
 ## Cards removed at shops this run (each removal may cost more than the last).
 var shop_removals: int = 0
-## Shop nodes whose keeper already greeted the witch this run.
-var shop_greeted: Dictionary[StringName, bool] = {}
 ## The run is over (won or lost); it must not be played further.
 var ended: bool = false
 var won: bool = false

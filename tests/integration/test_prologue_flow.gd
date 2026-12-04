@@ -21,6 +21,11 @@ func _on_timeline_started(timeline: StringName) -> void:
 	played.append(timeline)
 
 
+## The timelines the prologue's beats play for [param trigger].
+func _prologue_lines(trigger: StringName) -> Array[StringName]:
+	return story_timelines(trigger, {StoryTriggers.RUN_MODE: StoryTriggers.MODE_PROLOGUE})
+
+
 func _open_prologue() -> DungeonRun:
 	var prologue: DungeonRun = await route(&"prologue", {DungeonRun.KEY_INSTANT: true}) as DungeonRun
 	assert_not_null(prologue)
@@ -74,17 +79,24 @@ func test_lost_fight_plays_the_witch_line_then_the_flashback_and_the_intro() -> 
 	watch_signals(EventBus)
 	var deck_before: Array[CardData] = GameState.deck.duplicate()
 	var prologue: DungeonRun = await _open_prologue()
-	var defeat_line: StringName = prologue.prologue.defeat_timeline
+	var defeat_lines: Array[StringName] = _prologue_lines(StoryTriggers.FIGHT_LOST)
+	assert_false(defeat_lines.is_empty(), "the prologue has a defeat line")
 	var scene: CombatScene = await _spring_ambush(prologue)
-	assert_true(played.has(prologue.prologue.arrival_timeline), "arrival line played")
-	assert_false(scene.get(&"_sequence_tip") as bool, "no sequence tip in the prologue")
+	for line: StringName in _prologue_lines(StoryTriggers.ROOM_ENTERED):
+		assert_true(played.has(line), "arrival line %s played" % line)
+	var story: Dictionary = scene.get(&"_story_context") as Dictionary
+	assert_eq(story.get(StoryTriggers.RUN_MODE), StoryTriggers.MODE_PROLOGUE, "combat announces in prologue mode")
+	assert_true(_prologue_lines(StoryTriggers.SEQUENCE_LINKED).is_empty(), "no sequence tip in the prologue")
 	var routed: Array[StringName] = []
 	SceneRouter.scene_changed.connect(func(id: StringName) -> void: routed.append(id), CONNECT_ONE_SHOT)
 	scene.finish(false)
 	assert_not_null(await wait_for_scene(&"bakery"), "the intro hands over to the bakery")
 	assert_eq(routed, [&"intro"] as Array[StringName], "the lost fight ends at the intro")
-	assert_true(played.has(defeat_line), "the witch's line")
-	assert_false(played.has(&"obi_defeat"), "Obi's defeat line does not play")
+	for line: StringName in defeat_lines:
+		assert_true(played.has(line), "the witch's line %s" % line)
+	for line: StringName in story_timelines(StoryTriggers.FIGHT_LOST, {StoryTriggers.RUN_MODE: StoryTriggers.MODE_RUN}):
+		if not defeat_lines.has(line):
+			assert_false(played.has(line), "the run's defeat line %s does not play" % line)
 	assert_signal_not_emitted(EventBus, "run_ended")
 	assert_signal_not_emitted(EventBus, "run_started")
 	assert_eq(GameState.deck, deck_before, "the persistent deck is untouched")
@@ -95,7 +107,7 @@ func test_won_fight_goes_straight_to_the_intro_without_rewards() -> void:
 	watch_signals(EventBus)
 	var deck_before: Array[CardData] = GameState.deck.duplicate()
 	var prologue: DungeonRun = await _open_prologue()
-	var defeat_line: StringName = prologue.prologue.defeat_timeline
+	var defeat_lines: Array[StringName] = _prologue_lines(StoryTriggers.FIGHT_LOST)
 	var scene: CombatScene = await _spring_ambush(prologue)
 	var routed: Array[StringName] = []
 	SceneRouter.scene_changed.connect(func(id: StringName) -> void: routed.append(id), CONNECT_ONE_SHOT)
@@ -104,7 +116,8 @@ func test_won_fight_goes_straight_to_the_intro_without_rewards() -> void:
 	assert_eq(prologue.get_run().bones, 0, "no bones")
 	assert_not_null(await wait_for_scene(&"bakery"), "the intro hands over to the bakery")
 	assert_eq(routed, [&"intro"] as Array[StringName], "the won fight ends at the intro")
-	assert_false(played.has(defeat_line), "no witch line after a win")
+	for line: StringName in defeat_lines:
+		assert_false(played.has(line), "no witch line %s after a win" % line)
 	assert_signal_not_emitted(EventBus, "run_ended")
 	assert_eq(GameState.deck, deck_before)
 	assert_true(GameState.ingredients.is_empty(), "no substance")

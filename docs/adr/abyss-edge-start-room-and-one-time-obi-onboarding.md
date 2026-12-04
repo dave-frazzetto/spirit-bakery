@@ -45,3 +45,7 @@ sequences. That explanation is the only onboarding the game needs. Rooms were pi
   level deeper, so guard rewards there are slightly more likely to be rare (`guard_rare_chance_per_level`).
 - The tip can also fire in a later fight if the player never linked two cards at the edge.
 - Tests that used "the start room" as a typical combat room now pick the first node using the catalog's combat room.
+- Update (ADR `story-beats-selected-from-data-by-a-story-director`): the encounter intro and the sequence tip are now
+  story beats (`data/story/obi_strange_creature.tres` on `fight_starting` with `encounter == abyss_edge`;
+  `data/story/obi_first_sequence.tres` on `sequence_linked`, not in the prologue). `EncounterData.intro_timeline` and
+  `combat_sequence_tip` are gone; the story flags `obi_strange_creature_seen` and `first_sequence_seen` are kept.

@@ -1,14 +1,14 @@
 extends Node
-## DialogueManager autoload: the only entry point for in-game narrative (SDD 6.1).
+## DialogueManager autoload: plays a Dialogic timeline by name (SDD 6.1); the only wrapper around Dialogic.
 ##
-## Scenes call a timeline by NAME, never by path and never Dialogic directly:
-## [codeblock]
-## await DialogueManager.play(&"obi_bakery_nudge")
-## [/codeblock]
+## Gameplay code does not call it: triggered narrative is a story beat in `data/story`, played by the
+## StoryDirector autoload ([code]await StoryDirector.fire(StoryTriggers.X, context)[/code]), which calls
+## [code]DialogueManager.play(&"name")[/code]. Only the intro scene plays its own timeline directly.
 ## Timelines live in `features/dialogue/timelines/<name>.dtl`, one file each,
 ## named after where they play. Writers edit them without touching code.
 ##
-## Dialogic shows its layout on its own canvas layer on top of the current scene;
+## Dialogic shows its layout on its own canvas layer (20, set in the style's base layer: above every scene's UI
+## and the StoryDirector's fade at 15, below the prologue / intro Skip layers at 50) on top of the current scene;
 ## its full-screen input catcher swallows mouse clicks, so the scene underneath
 ## stays loaded and its input pauses while dialogue plays.
 

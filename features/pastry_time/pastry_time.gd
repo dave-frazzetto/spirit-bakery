@@ -25,9 +25,6 @@ enum Phase { INTRO, DIALOGUE, CALIBRATION, SCORED, HOLD, DONE }
 const KEY_INSTANT := &"instant"
 ## float 0..1: instant mode that finishes by itself with this fraction of notes hit.
 const KEY_INSTANT_HIT_FRACTION := &"instant_hit_fraction"
-const INTRO_TIMELINE := &"obi_pastry_time"
-## Obi's intro on a touch screen ([InputMode]): the same lines, tapping instead of the space bar.
-const TOUCH_INTRO_TIMELINE := &"obi_pastry_time_touch"
 const RESULTS_SCENE := &"shift_results"
 const BAKERY_SCENE := &"bakery"
 
@@ -229,7 +226,8 @@ func _run_intro() -> void:
 	_set_phase(Phase.DIALOGUE)
 	while DialogueManager.is_playing():
 		await DialogueManager.timeline_finished
-	await DialogueManager.play(TOUCH_INTRO_TIMELINE if InputMode.is_touch() else INTRO_TIMELINE)
+	# Obi's intro (a touch variant on touch screens) is a story beat.
+	await StoryDirector.fire(StoryTriggers.PASTRY_TIME_STARTED, {StoryTriggers.TOUCH: InputMode.is_touch()})
 	if not is_inside_tree() or _phase != Phase.DIALOGUE:
 		return
 	_start_calibration()

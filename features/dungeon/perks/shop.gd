@@ -2,14 +2,13 @@ class_name ShopScene
 extends PerkScene
 ## The bone shop (PRD `bone-shop`): the giant blind spirit, hanging in chains, sells cards and removes
 ## cards for bones. Unlike the other perks it is never used up: the witch may buy and remove as long as her
-## bones last, and talk to the spirit again before leaving. The spirit greets her once per shop per run.
+## bones last, and talk to the spirit again before leaving. Opening announces [constant StoryTriggers.SHOP_OPENED]:
+## the spirit's greeting is a story beat (once per shop node per run).
 ## Rules live in [ShopSession]; prices in [ShopSettings].
 
 const OFFER_VIEW_SCENE: PackedScene = preload("res://features/dungeon/perks/shop_offer_view.tscn")
 
 @export var settings: ShopSettings
-## Spirit's greeting, played the first time the shop opens on this node.
-@export var greeting_timeline: StringName = &"blind_spirit_shop"
 ## Lines the spirit says after a sale or a removal (the plural is deliberate: the spirit is "we").
 @export var sale_lines: Array[String] = [
 	"We hear the bones clatter. Good. Take it.",
@@ -46,15 +45,15 @@ func _setup() -> void:
 	_leave_button.pressed.connect(leave)
 	_message_label.text = "\"Bones for cards. Bones to forget a card. We are not a threat... unless we need to be.\""
 	_refresh()
-	if not run.shop_greeted.get(run.current_node_id, false):
-		run.shop_greeted[run.current_node_id] = true
-		_busy = true
-		_leave_button.disabled = true
-		await DialogueManager.play(greeting_timeline)
-		if not is_inside_tree():
-			return
-		_busy = false
-		_refresh()
+	if StoryDirector.select(StoryTriggers.SHOP_OPENED, story_context).is_empty():
+		return
+	_busy = true
+	_leave_button.disabled = true
+	await StoryDirector.fire(StoryTriggers.SHOP_OPENED, story_context)
+	if not is_inside_tree():
+		return
+	_busy = false
+	_refresh()
 
 
 func _prepare_standalone_run() -> void:

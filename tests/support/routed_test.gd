@@ -14,6 +14,9 @@ func before_each() -> void:
 	SceneRouter.set_host(host)
 	DialogueManager.skip_all = true
 	GameState.start_new_game()
+	# Story beats: no queue or run-scoped once record left over from another test.
+	StoryDirector.cancel()
+	StoryDirector.clear_run_records()
 
 
 func after_each() -> void:
@@ -59,6 +62,15 @@ func pass_prologue(max_frames: int = 180) -> bool:
 	if not routed.has(&"intro"):
 		fail_test("The prologue did not hand over to the intro (routed: %s)" % [routed])
 	return routed.has(&"intro")
+
+
+## The timelines the beats in data/story would play for [param trigger] with [param context] on a fresh game (no
+## story flag or run record set). Lets flow tests expect lines without pinning timeline names.
+static func story_timelines(trigger: StringName, context: Dictionary) -> Array[StringName]:
+	var out: Array[StringName] = []
+	for beat: StoryBeat in BeatSelector.select(trigger, context, StoryBeatLibrary.load_beats(), StoryFacts.new()):
+		out.append_array(beat.timelines())
+	return out
 
 
 ## Presses the Button with unique name [param button_name] in [param scene].
