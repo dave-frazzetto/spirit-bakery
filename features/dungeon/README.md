@@ -31,7 +31,7 @@ door 0 shows and the map validates. The deck is `data/decks/intro.tres` (the sta
 form). Flow: `RoomWorld.play_fall_in` -> `prologue_arrival` -> exploring; the guard is set as an ambush
 (`RoomWorld.set_ambush`) and appears when the witch comes within `ambush_radius`; once the camera frames the fight `ambush_timeline`
 (`prologue_ambush`: the monster "???" roars, the witch answers) plays before the banner; the fight skips the encounter
-intro and the sequence tip; lost -> fade to black (`DefeatBlack`, under the dialogue layer) -> `prologue_defeat` over the black, then (won or lost, or the Skip button at any time) the fade to black
+intro and the sequence tip; lost -> fade to black (`DefeatBlack` on canvas layer 0, under the dialogue layer) -> `prologue_defeat` over the black, then (won or lost, or the Skip button at any time) the fade to black
 with the flashback text and `SceneRouter.goto(next_scene_id)` (the intro). No run events, rewards, bones, substance or
 flags; the HUD is walk-only (`DungeonHud.set_walk_only`). ADR `prologue-is-a-mode-of-dungeonrun`, PRD `prologue`.
 

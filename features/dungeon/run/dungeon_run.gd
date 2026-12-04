@@ -82,7 +82,7 @@ const _COMBAT_KEY_SEQUENCE_TIP := &"combat_sequence_tip"
 @onready var _flashback: Control = %Flashback
 @onready var _flashback_black: ColorRect = %FlashbackBlack
 @onready var _flashback_label: Label = %FlashbackLabel
-## Prologue defeat: the black under the dialogue layer, so the witch's last line plays over black (in her head).
+## Prologue defeat: the black on its own canvas layer 0 (above the world, under the dialogue layer 1), so the witch's last line plays over black (in her head).
 @onready var _defeat_black: ColorRect = %DefeatBlack
 
 var run: RunState
