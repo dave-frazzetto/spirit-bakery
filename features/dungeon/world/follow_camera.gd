@@ -51,6 +51,12 @@ func snap() -> void:
 		global_position = _follow_position()
 
 
+## Stops following and stays where it is (until [method snap], [method frame_points] or [method release]).
+func hold() -> void:
+	_kill_tween()
+	_following = false
+
+
 ## Glides so every point in [param points] (actor feet and heads) fits [member frame_rect], centred and as
 ## close as it fits. Awaitable; [param seconds] <= 0 jumps.
 func frame_points(points: Array[Vector3], seconds: float) -> void:

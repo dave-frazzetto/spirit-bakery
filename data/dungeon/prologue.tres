@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="PrologueSettings" format=3]
+
+[ext_resource type="Script" path="res://features/dungeon/data_types/prologue_settings.gd" id="1"]
+[ext_resource type="PackedScene" path="res://data/dungeon/prologue_map.tscn" id="2"]
+[ext_resource type="Resource" path="res://data/decks/intro.tres" id="3"]
+
+[resource]
+script = ExtResource("1")
+layout = ExtResource("2")
+deck = ExtResource("3")
+start_health = 10
+fall_height = 9.0
+fall_seconds = 0.9
+arrival_timeline = &"prologue_arrival"
+ambush_radius = 2.5
+ambush_pop_seconds = 0.25
+defeat_timeline = &"prologue_defeat"
+flashback_text = "Some time earlier..."
+fade_seconds = 1.0
+flashback_hold_seconds = 1.6
+next_scene_id = &"intro"

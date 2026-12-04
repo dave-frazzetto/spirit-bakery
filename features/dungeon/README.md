@@ -21,10 +21,23 @@ gather; the fight is mandatory because the guard holds the only door. The encoun
 the first time the witch links two cards, Obi plays `obi_first_sequence` (story flag `first_sequence_seen`). That tip is
 the game's only combat onboarding.
 
+## Prologue
+
+Scene id `prologue` (`run/prologue_run.tscn`): an inherited `dungeon_run.tscn` whose `prologue` field holds
+`data/dungeon/prologue.tres` (`PrologueSettings`: map, deck, start health, fall, ambush, timelines, fade, flashback text,
+next scene). New Game routes there. The map `data/dungeon/prologue_map.tscn` plays `abyss_edge_room` with the guard
+overridden to `data/encounters/prologue_brood_queen.tres` (the Brood Queen alone); `n1_beyond` and `n2_end` only exist so
+door 0 shows and the map validates. The deck is `data/decks/intro.tres` (the starter deck's cost-1 cards: no sequence can
+form). Flow: `RoomWorld.play_fall_in` -> `prologue_arrival` -> exploring; the guard is set as an ambush
+(`RoomWorld.set_ambush`) and appears and attacks when the witch comes within `ambush_radius`; the fight skips the encounter
+intro and the sequence tip; lost -> `prologue_defeat`, then (won or lost, or the Skip button at any time) the fade to black
+with the flashback text and `SceneRouter.goto(next_scene_id)` (the intro). No run events, rewards, bones, substance or
+flags; the HUD is walk-only (`DungeonHud.set_walk_only`). ADR `prologue-is-a-mode-of-dungeonrun`, PRD `prologue`.
+
 ## RoomWorld API (`world/room_world.gd`)
 
 Signals: `encounter_triggered(enemy)`, `door_entered(slot)`, `pentagram_entered`, `centrepiece_used(kind)`,
-`gathered(bundle)`. Calls: `load_room(layout, node, next_nodes, settings)`, `set_exploring(bool)`, `frame_fight`,
+`gathered(bundle)`. Calls: `load_room(layout, node, next_nodes, settings)`, `set_exploring(bool)`, `play_fall_in(height, seconds)`, `set_ambush(enemy, radius, pop_seconds)`, `frame_fight`,
 `release_camera`, `make_combat_stage(enemy)`, `finish_fight(enemy, won)`, `plan_fight_line(enemy)`. Test calls: `get_witch`, `get_enemies`,
 `get_gathering_spots`, `get_doors`, `trigger_encounter`, `harvest`, `enter_door`, `use_centrepiece`, `enter_pentagram`,
 `teleport_witch`, `get_rules`. Rules are node-free: `logic/room_rules.gd`, `logic/gather_spot_state.gd`.

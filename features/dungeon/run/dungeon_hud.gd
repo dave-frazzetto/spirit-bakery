@@ -15,6 +15,8 @@ signal abandon_confirmed
 @export_multiline var controls_hint: String = "WASD / arrows: move    E: gather / use    M: map    I: inventory"
 ## The hint in touch mode (the buttons name themselves).
 @export_multiline var touch_controls_hint: String = "Left thumb: move"
+## The keyboard hint in walk-only mode ([method set_walk_only]).
+@export_multiline var walk_only_hint: String = "WASD / arrows: move"
 
 @onready var _health_label: Label = %HealthLabel
 @onready var _health_bar: ProgressBar = %HealthBar
@@ -29,12 +31,15 @@ signal abandon_confirmed
 @onready var _touch_controls: TouchOnly = %TouchControls
 @onready var _stick: Control = %Stick
 @onready var _interact_button: Button = %InteractButton
+@onready var _top_bar: Control = $TopBar
+@onready var _map_bag_row: Control = $TouchControls/Buttons/Row
 
 var _abandon_armed: bool = false
 ## Bones already in the run but still flying to the counter (not shown yet).
 var _bones_in_flight: int = 0
 var _bones: int = 0
 var _bump_tween: Tween
+var _walk_only: bool = false
 
 
 func _ready() -> void:
@@ -46,7 +51,19 @@ func _ready() -> void:
 
 
 func _refresh_hint() -> void:
-	_hint_label.text = touch_controls_hint if InputMode.is_touch() else controls_hint
+	if InputMode.is_touch():
+		_hint_label.text = touch_controls_hint
+	else:
+		_hint_label.text = walk_only_hint if _walk_only else controls_hint
+
+
+## Walk-only mode (the prologue): only moving is shown (the stick and the hint); the top bar (health, deck,
+## abandon) and the Map and Bag buttons are hidden.
+func set_walk_only(walk_only: bool) -> void:
+	_walk_only = walk_only
+	_top_bar.visible = not walk_only
+	_map_bag_row.visible = not walk_only
+	_refresh_hint()
 
 
 ## Touch mode: what the interact button does now ("gather", "use"; "" hides it).

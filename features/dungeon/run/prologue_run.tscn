@@ -1,0 +1,7 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://features/dungeon/run/dungeon_run.tscn" id="1_run"]
+[ext_resource type="Resource" path="res://data/dungeon/prologue.tres" id="2_prologue"]
+
+[node name="PrologueRun" instance=ExtResource("1_run")]
+prologue = ExtResource("2_prologue")

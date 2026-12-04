@@ -1,0 +1,50 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" uid="uid://hajguxc6gvgj" path="res://features/dungeon/layout/dungeon_layout.gd" id="1_layout"]
+[ext_resource type="Script" uid="uid://dkqlfrlokg6t2" path="res://features/dungeon/layout/map_marker.gd" id="2_marker"]
+[ext_resource type="Script" uid="uid://dhcmloxtviqub" path="res://core/data_types/encounter_data.gd" id="3_enc"]
+[ext_resource type="Resource" path="res://data/encounters/prologue_brood_queen.tres" id="4_queen"]
+[ext_resource type="PackedScene" path="res://data/dungeon/rooms/abyss_edge_room.tscn" id="5_room"]
+
+[node name="PrologueMap" type="Control"]
+layout_mode = 3
+anchors_preset = 0
+offset_right = 1720.0
+offset_bottom = 700.0
+script = ExtResource("1_layout")
+display_name = "The edge of the abyss"
+
+[node name="n0_prologue" type="Control" parent="." node_paths=PackedStringArray("next")]
+custom_minimum_size = Vector2(130, 130)
+anchors_preset = 0
+offset_left = 15.0
+offset_top = 286.0
+offset_right = 145.0
+offset_bottom = 416.0
+mouse_filter = 2
+script = ExtResource("2_marker")
+next = [NodePath("../n1_beyond")]
+guard_encounters = Array[ExtResource("3_enc")]([ExtResource("4_queen")])
+room = ExtResource("5_room")
+
+[node name="n1_beyond" type="Control" parent="." node_paths=PackedStringArray("next")]
+custom_minimum_size = Vector2(130, 130)
+anchors_preset = 0
+offset_left = 280.0
+offset_top = 286.0
+offset_right = 410.0
+offset_bottom = 416.0
+mouse_filter = 2
+script = ExtResource("2_marker")
+next = [NodePath("../n2_end")]
+
+[node name="n2_end" type="Control" parent="."]
+custom_minimum_size = Vector2(130, 130)
+anchors_preset = 0
+offset_left = 545.0
+offset_top = 286.0
+offset_right = 675.0
+offset_bottom = 416.0
+mouse_filter = 2
+script = ExtResource("2_marker")
+is_final = true

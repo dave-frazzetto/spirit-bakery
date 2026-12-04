@@ -28,16 +28,18 @@ docs/              adr/, prd/
 
 | Folder | Scene ids (`SceneRouter.SCENES`) | What it owns |
 | --- | --- | --- |
-| `features/main_menu` | `main_menu` | New Game (resets `GameState`, starts the intro), Grimoire, Combat Test (debug), Quit |
+| `features/main_menu` | `main_menu` | New Game (resets `GameState`, starts the prologue), Grimoire, Combat Test (debug), Quit |
 | `features/grimoire` | `grimoire` | Read-only card browser: every `CardData` in `data/cards` (ADR `grimoire-lists-every-card-by-scanning-data-cards`), search / school / kind / rarity filters and sort in the node-free `GrimoireQuery` (`logic/`), a detail panel with flavour text and keywords; Back or Esc returns to the main menu |
-| `features/intro` | `intro` | `intro` timeline with a Skip button, sets flag `intro_seen`, then the bakery |
+| `features/intro` | `intro` | `intro` timeline with a Skip button, sets flag `intro_seen`, then the bakery (reached from the prologue) |
 | `features/bakery` | `bakery` | Kitchen with table (night shift planning panel: `ShiftPlanner` in `logic/`, slots, reserved ingredients, confirm popup, Obi's tour flag `night_shift_tour_seen`), pantry (inventory), compost bin and the door to the dungeon; first-visit nudge (flag `bakery_nudge_seen`) |
 | `features/pastry_time` | `pastry_time`, `shift_results` | Night shift rhythm game: node-free rules in `logic/` (beat clock, judge, calibration, meter, main-theme gate, grading, yield, `NightShift.apply`), the Pastry Time scene (title, warm-up, scored song, pause) and the results screen |
-| `features/dungeon` | `dungeon` | `DungeonRun` host (`run/`) owns `RunState` for the whole run and swaps 3D rooms inside itself; `world/` (`RoomWorld`, witch, Obi, camera, enemies, gathering spots, doors, pentagram, centrepieces, billboard placeholders), `logic/` (`RoomRules`, `GatherSpotState`, `RewardGenerator`, `RunState`, `ShopSession`), `perks/` (campfire, cauldron, altar, shop overlays), `ui/` (HUD, read-only overview map, reward picker, `BoneBurst`); rooms are layout scenes in `data/dungeon/rooms/` picked by `room_catalog.tres`; the map is the `DungeonLayout` scene `data/dungeon/abyss_map.tscn`; see `features/dungeon/README.md` |
+| `features/dungeon` | `dungeon`, `prologue` | `DungeonRun` host (`run/`) owns `RunState` for the whole run and swaps 3D rooms inside itself; `world/` (`RoomWorld`, witch, Obi, camera, enemies, gathering spots, doors, pentagram, centrepieces, billboard placeholders), `logic/` (`RoomRules`, `GatherSpotState`, `RewardGenerator`, `RunState`, `ShopSession`), `perks/` (campfire, cauldron, altar, shop overlays), `ui/` (HUD, read-only overview map, reward picker, `BoneBurst`); rooms are layout scenes in `data/dungeon/rooms/` picked by `room_catalog.tres`; the map is the `DungeonLayout` scene `data/dungeon/abyss_map.tscn`; the prologue is `DungeonRun` in prologue mode (`run/prologue_run.tscn`, `data/dungeon/prologue.tres`); see `features/dungeon/README.md` |
 | `features/combat` | `combat`, `combat_test` | Node-free engine in `logic/`, scene in `scenes/` (standalone, or an overlay on the dungeon world when the payload has a `CombatStage`), debug picker in `debug/`; see `features/combat/README.md` |
 | `features/dialogue` | (none) | `DialogueManager` over Dialogic: timelines, characters, portraits, style |
 
-Game loop: main menu > intro > bakery > door > dungeon (the first room is the edge of the abyss: a mandatory fight with
+Game loop: main menu > prologue (New Game, every time: the witch and Obi fall into the abyss edge room, talk as "...",
+the hidden Brood Queen ambushes the witch near the door, intro deck of cost-1 starter cards at 10 HP; lost: the witch's
+line, won or Skip: nothing; then a fade to "Some time earlier..."; nothing persistent changes; PRD `prologue`) > intro > bakery > door > dungeon (the first room is the edge of the abyss: a mandatory fight with
 a Strange Creature, Obi's intro lines once per game, and the first linked pair of cards makes Obi explain sequences,
 the only combat onboarding; then real-time 3D rooms: gather ingredients at bushes, trees and barrels;
 touch an enemy to fight it as an overlay; a guarded door opens when its guard falls and leads to the next room; campfire /

@@ -36,7 +36,9 @@ directories/dch_directory={
 "grandmother": "res://features/dialogue/characters/grandmother.dch",
 "obi": "res://features/dialogue/characters/obi.dch",
 "obi_early": "res://features/dialogue/characters/obi_early.dch",
-"witch": "res://features/dialogue/characters/witch.dch"
+"obi_prologue": "res://features/dialogue/characters/obi_prologue.dch",
+"witch": "res://features/dialogue/characters/witch.dch",
+"witch_early": "res://features/dialogue/characters/witch_early.dch"
 }
 directories/dtl_directory={
 "blind_spirit_shop": "res://features/dialogue/timelines/blind_spirit_shop.dtl",
@@ -48,7 +50,9 @@ directories/dtl_directory={
 "obi_no_ingredients": "res://features/dialogue/timelines/obi_no_ingredients.dtl",
 "obi_pastry_time": "res://features/dialogue/timelines/obi_pastry_time.dtl",
 "obi_pastry_time_touch": "res://features/dialogue/timelines/obi_pastry_time_touch.dtl",
-"obi_strange_creature": "res://features/dialogue/timelines/obi_strange_creature.dtl"
+"obi_strange_creature": "res://features/dialogue/timelines/obi_strange_creature.dtl",
+"prologue_arrival": "res://features/dialogue/timelines/prologue_arrival.dtl",
+"prologue_defeat": "res://features/dialogue/timelines/prologue_defeat.dtl"
 }
 layout/style_directory={}
 layout/style_list=[]

@@ -6,11 +6,11 @@ extends GutTest
 
 func test_character_directory_lists_every_character() -> void:
 	var dir: Dictionary = ProjectSettings.get_setting("dialogic/directories/dch_directory", {})
-	for id: String in ["obi", "witch", "grandmother", "blind_spirit"]:
+	for id: String in ["obi", "witch", "grandmother", "blind_spirit", "obi_early", "obi_prologue", "witch_early"]:
 		assert_true(dir.has(id), "dch_directory has '%s' (run --import a second time if this fails on a fresh checkout)" % id)
 
 
 func test_timeline_directory_lists_every_timeline() -> void:
 	var dir: Dictionary = ProjectSettings.get_setting("dialogic/directories/dtl_directory", {})
-	for id: String in ["intro", "obi_bakery_nudge", "obi_defeat", "campfire", "obi_pastry_time", "obi_no_ingredients", "blind_spirit_shop"]:
+	for id: String in ["intro", "obi_bakery_nudge", "obi_defeat", "campfire", "obi_pastry_time", "obi_no_ingredients", "blind_spirit_shop", "prologue_arrival", "prologue_defeat"]:
 		assert_true(dir.has(id), "dtl_directory has '%s' (run --import a second time if this fails on a fresh checkout)" % id)

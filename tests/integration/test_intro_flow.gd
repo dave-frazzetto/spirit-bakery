@@ -1,5 +1,5 @@
 extends RoutedTest
-## New Game -> intro -> bakery, skip and double-finish guards.
+## New Game -> prologue (skipped) -> intro -> bakery, skip and double-finish guards.
 
 
 func after_each() -> void:
@@ -50,7 +50,7 @@ func test_new_game_from_menu_reaches_bakery_with_empty_inventory() -> void:
 	GameState.add_ingredients({&"flour": 9})
 	var menu: Node = await route(&"main_menu")
 	press(menu, "NewGameButton")
-	assert_not_null(await wait_for_scene(&"intro"))
+	assert_true(await pass_prologue(), "New Game -> prologue -> intro")
 	var bakery: Node = await wait_for_scene(&"bakery")
 	assert_not_null(bakery)
 	assert_true(GameState.ingredients.is_empty(), "new game resets the inventory")

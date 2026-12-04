@@ -82,6 +82,42 @@ func vanish() -> void:
 		_trigger.set_deferred(&"monitoring", false)
 
 
+## Ambush (see [method RoomWorld.set_ambush]): the group is invisible and neither blocks nor triggers
+## until [method reveal].
+func hide_for_ambush() -> void:
+	visible = false
+	if _body != null:
+		_body.set_deferred(&"collision_layer", 0)
+	if _trigger != null:
+		_trigger.set_deferred(&"monitoring", false)
+
+
+## Ends [method hide_for_ambush]: the group appears with a short pop-in ([param seconds] <= 0: at once)
+## and blocks and triggers again once it has popped in.
+func reveal(seconds: float) -> void:
+	if _defeated or visible:
+		return
+	visible = true
+	if seconds <= 0.0 or not is_inside_tree():
+		_enable_contact()
+		return
+	var tween := create_tween().set_parallel()
+	for actor: PlaceholderBillboard in _actors:
+		actor.scale = Vector3.ONE * 0.05
+		tween.tween_property(actor, ^"scale", Vector3.ONE, seconds) \
+			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.chain().tween_callback(_enable_contact)
+
+
+func _enable_contact() -> void:
+	if _defeated:
+		return
+	if _body != null:
+		_body.set_deferred(&"collision_layer", WorldLayers.SOLID)
+	if _trigger != null:
+		_trigger.set_deferred(&"monitoring", true)
+
+
 ## Lost fight: undo the fight movements and send the actors back to their places in the group.
 func restore_look() -> void:
 	for actor: PlaceholderBillboard in _actors:

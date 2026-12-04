@@ -39,6 +39,28 @@ func wait_for_scene(scene_id: StringName, max_frames: int = 180) -> Node:
 	return null
 
 
+## New Game starts the prologue: waits for it, skips it (instant fade, as its Skip button would) and waits
+## until the router has switched to the intro. With dialogue skipped the intro may hand over to the bakery
+## within a frame, so this watches the switch instead of the current scene. True once the intro was routed to.
+func pass_prologue(max_frames: int = 180) -> bool:
+	var prologue: DungeonRun = await wait_for_scene(&"prologue") as DungeonRun
+	if prologue == null:
+		return false
+	var routed: Array[StringName] = []
+	var record: Callable = func(id: StringName) -> void: routed.append(id)
+	SceneRouter.scene_changed.connect(record)
+	prologue.instant = true
+	prologue.skip_prologue()
+	for i: int in max_frames:
+		if routed.has(&"intro"):
+			break
+		await get_tree().process_frame
+	SceneRouter.scene_changed.disconnect(record)
+	if not routed.has(&"intro"):
+		fail_test("The prologue did not hand over to the intro (routed: %s)" % [routed])
+	return routed.has(&"intro")
+
+
 ## Presses the Button with unique name [param button_name] in [param scene].
 func press(scene: Node, button_name: String) -> void:
 	var button: BaseButton = scene.get_node("%" + button_name) as BaseButton
