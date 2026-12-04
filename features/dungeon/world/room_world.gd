@@ -51,6 +51,11 @@ var _pending_load: Array = []
 var _line_tween: Tween
 var _interaction_verb: String = ""
 var _shown_verb: String = ""
+## Hidden enemies waiting for the witch (enemy -> [ground radius in metres, pop-in seconds]).
+var _ambushes: Dictionary[WorldEnemy, Vector2] = {}
+## Revealed ambushers still popping in: seconds left before their fight may start (so it is framed at full size).
+var _ambush_pops: Dictionary[WorldEnemy, float] = {}
+var _fall_tween: Tween
 
 
 func _ready() -> void:
@@ -83,6 +88,7 @@ func _step(delta: float) -> void:
 		_prompt.visible = false
 		return
 	_rules.tick(delta)
+	_check_ambushes(delta)
 	_check_touches()
 	# A touch may have started a fight this frame: nothing else may happen in it.
 	if not _exploring or _rules.is_fight_active():
@@ -145,6 +151,56 @@ func load_room(layout: PackedScene, node: MapNodeData, next_nodes: Array[MapNode
 	_inside_door = -1
 	_on_pentagram = false
 	_rules.start_grace()
+
+
+## Hides [param enemy] (of the loaded room) until the witch comes within [param radius] metres of it on the
+## ground: then it appears with a [param pop_seconds] pop-in and its fight starts as soon as the pop-in ends
+## (through [signal encounter_triggered], honouring grace and a running fight; the fight is framed on the
+## full-size actors). Rooms without ambushes are unchanged.
+func set_ambush(enemy: WorldEnemy, radius: float, pop_seconds: float = 0.25) -> void:
+	if enemy == null or not _enemies.has(enemy):
+		return
+	_ambushes[enemy] = Vector2(radius, pop_seconds)
+	enemy.hide_for_ambush()
+
+
+func is_ambush_pending(enemy: WorldEnemy) -> bool:
+	return _ambushes.has(enemy)
+
+
+## The witch and Obi drop from [param height] metres above where they stand onto it, in [param seconds]
+## (<= 0: they are simply there). The camera holds the landing view meanwhile, so they fall into it from
+## the top of the screen. Awaitable.
+func play_fall_in(height: float, seconds: float) -> void:
+	_camera.snap()
+	if _fall_tween != null and _fall_tween.is_valid():
+		_fall_tween.kill()
+	var witch_to: Vector3 = _witch.global_position
+	var obi_to: Vector3 = _obi.global_position
+	if seconds <= 0.0 or height <= 0.0 or not is_inside_tree():
+		_land(witch_to, obi_to)
+		return
+	_camera.hold()
+	_obi.following = false
+	_witch.global_position = witch_to + Vector3.UP * height
+	_obi.global_position = obi_to + Vector3.UP * height
+	_fall_tween = create_tween().set_parallel()
+	_fall_tween.tween_property(_witch, ^"global_position", witch_to, seconds) \
+		.set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+	# Obi floats down a beat behind her.
+	_fall_tween.tween_property(_obi, ^"global_position", obi_to, seconds * 1.2) \
+		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT).set_delay(seconds * 0.1)
+	await _fall_tween.finished
+	if is_inside_tree():
+		_land(witch_to, obi_to)
+
+
+func _land(witch_to: Vector3, obi_to: Vector3) -> void:
+	_witch.global_position = witch_to
+	_witch.stop()
+	_obi.global_position = obi_to
+	_obi.resume_following()
+	_camera.snap()
 
 
 ## Turns the witch's input (and touches, doors, interaction) on or off.
@@ -545,6 +601,33 @@ func _check_touches() -> void:
 	_start_fight(_rules.pick_encounter(ids))
 
 
+func _check_ambushes(delta: float) -> void:
+	if _ambushes.is_empty():
+		return
+	var at := Vector2(_witch.global_position.x, _witch.global_position.z)
+	for enemy: WorldEnemy in _ambushes.keys():
+		if not is_instance_valid(enemy) or not _enemies.has(enemy):
+			_ambushes.erase(enemy)
+			_ambush_pops.erase(enemy)
+			continue
+		var ambush: Vector2 = _ambushes[enemy]
+		if not _ambush_pops.has(enemy):
+			if at.distance_to(Vector2(enemy.global_position.x, enemy.global_position.z)) > ambush.x:
+				continue
+			enemy.reveal(ambush.y)
+			_ambush_pops[enemy] = ambush.y
+		# The fight waits for the pop-in: framing reads the actors' size, which grows from almost nothing.
+		_ambush_pops[enemy] -= delta
+		if _ambush_pops[enemy] > 0.0:
+			continue
+		var touched: Array[StringName] = [enemy.get_enemy_id()]
+		# Grace (or a running fight) delays the fight; the enemy stays revealed and is tried again next frame.
+		if _start_fight(_rules.pick_encounter(touched)):
+			_ambushes.erase(enemy)
+			_ambush_pops.erase(enemy)
+			return
+
+
 func _check_doors() -> void:
 	var inside: int = -1
 	for door: ExitDoor in _doors:
@@ -608,6 +691,8 @@ func _clear_layout() -> void:
 		_layout.queue_free()
 	_layout = null
 	_enemies.clear()
+	_ambushes.clear()
+	_ambush_pops.clear()
 	_spots.clear()
 	_doors.clear()
 	_centrepiece = null

@@ -2,7 +2,7 @@ extends GutTest
 ## Every timeline plays for real (no skip_all) and advances to its end with the
 ## default action, with no engine errors.
 
-const TIMELINES: Array[StringName] = [&"intro", &"obi_bakery_nudge", &"obi_defeat", &"campfire", &"obi_strange_creature", &"obi_first_sequence"]
+const TIMELINES: Array[StringName] = [&"intro", &"obi_bakery_nudge", &"obi_defeat", &"campfire", &"obi_strange_creature", &"obi_first_sequence", &"prologue_arrival", &"prologue_defeat"]
 
 
 func after_each() -> void:

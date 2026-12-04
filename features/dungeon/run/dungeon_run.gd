@@ -16,6 +16,13 @@ extends Node
 ## never runs out of uses). Pentagram (boss beaten) -> run
 ## won, summary, bakery. Ingredients and substance go to GameState the moment they
 ## are gathered or won, so a defeat keeps them; the deck lives only in the run.
+##
+## Prologue mode ([member prologue] set, scene id [code]prologue[/code], PRD `prologue`): the cold open of a new
+## game. The map, deck and starting health come from the [PrologueSettings]; the witch and Obi fall into the
+## room, talk, the hidden guard ambushes the witch near the door, and win or lose (lost: the witch's line instead
+## of Obi's) the screen fades to black with the flashback text and routes to [member PrologueSettings.next_scene_id].
+## A Skip button jumps to that fade at any time. Nothing persistent changes: no run events, no encounter intro, no
+## sequence tip, no rewards, no flags; the HUD only shows how to walk (no map, inventory, deck or abandon).
 
 enum State { EXPLORING, FIGHT_INTRO, COMBAT, REWARD, PERK, MAP, INVENTORY, DIALOGUE, SUMMARY, ENDED }
 
@@ -53,6 +60,8 @@ const _COMBAT_KEY_SEQUENCE_TIP := &"combat_sequence_tip"
 @export_range(0.0, 3.0, 0.05) var fight_banner_seconds: float = 0.8
 ## Seconds of the camera's ease back to the follow view after a fight.
 @export_range(0.0, 3.0, 0.05) var release_seconds: float = 0.5
+## Set: this host plays the prologue instead of a run (see the class description).
+@export var prologue: PrologueSettings
 
 @onready var _world: RoomWorld = %World
 @onready var _hud: DungeonHud = %Hud
@@ -69,6 +78,10 @@ const _COMBAT_KEY_SEQUENCE_TIP := &"combat_sequence_tip"
 @onready var _summary_label: Label = %SummaryLabel
 @onready var _return_button: Button = %ReturnButton
 @onready var _bone_burst: BoneBurst = %BoneBurst
+@onready var _prologue_skip_button: Button = %PrologueSkipButton
+@onready var _flashback: Control = %Flashback
+@onready var _flashback_black: ColorRect = %FlashbackBlack
+@onready var _flashback_label: Label = %FlashbackLabel
 
 var run: RunState
 var instant: bool = false
@@ -79,6 +92,8 @@ var _combat: Node
 var _perk: PerkScene
 ## The enemy of the fight being played or rewarded.
 var _fight_enemy: WorldEnemy
+## Prologue: the ending (fade, flashback, routing) has begun; every pending step stops.
+var _prologue_ending: bool = false
 
 
 func receive_payload(payload: Dictionary) -> void:
@@ -89,11 +104,16 @@ func receive_payload(payload: Dictionary) -> void:
 
 func _ready() -> void:
 	if map_data == null:
-		map_data = DungeonLayout.build(layout)
+		map_data = DungeonLayout.build(prologue.layout if is_prologue() else layout)
 	if map_data == null:
 		push_error("DungeonRun: set 'layout' (a DungeonLayout scene) or 'map_data'; falling back to an empty map")
 		map_data = DungeonMapData.new()
-	if run == null:
+	if is_prologue():
+		# A throwaway run: its own deck and health, no run events, GameState untouched.
+		var cards: Array[CardData] = prologue.deck.cards if prologue.deck != null else ([] as Array[CardData])
+		run = RunState.start(map_data, cards, GameState.max_health)
+		run.health = clampi(prologue.start_health, 1, run.max_health)
+	elif run == null:
 		run = RunState.start(map_data, GameState.deck, GameState.max_health)
 		EventBus.run_started.emit()
 	elif run.map == null:
@@ -111,6 +131,11 @@ func _ready() -> void:
 	_reward_picker.skipped.connect(_on_reward_skipped)
 	_return_button.pressed.connect(return_to_bakery)
 	_inventory.closed.connect(_on_inventory_closed)
+	_prologue_skip_button.pressed.connect(skip_prologue)
+	_prologue_skip_button.visible = is_prologue()
+	# The prologue shows only how to walk: no map, inventory, deck or abandon (it is not a run).
+	_hud.set_walk_only(is_prologue())
+	_flashback.visible = false
 	_bone_burst.bone_landed.connect(func(value: int, _step: int) -> void: _hud.land_bones(value))
 	_fight_banner.visible = false
 	_overview.visible = false
@@ -126,6 +151,8 @@ func _ready() -> void:
 			return
 		start = run.get_current_node()
 	_load_node(start)
+	if is_prologue():
+		_play_prologue_arrival()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -197,6 +224,14 @@ func get_inventory() -> InventoryView:
 
 func is_inventory_open() -> bool:
 	return _state == State.INVENTORY
+
+
+func is_prologue() -> bool:
+	return prologue != null
+
+
+func is_flashback_visible() -> bool:
+	return _flashback.visible
 #endregion
 
 
@@ -234,7 +269,7 @@ func toggle_overview() -> bool:
 	if _state == State.MAP:
 		_set_state(State.EXPLORING)
 		return true
-	if _state != State.EXPLORING or _deck_overlay.visible:
+	if _state != State.EXPLORING or _deck_overlay.visible or is_prologue():
 		return false
 	_overview.show_run(run)
 	_set_state(State.MAP)
@@ -250,7 +285,7 @@ func toggle_inventory() -> bool:
 	if _state == State.INVENTORY:
 		_inventory.close()
 		return true
-	if _state != State.EXPLORING or _deck_overlay.visible:
+	if _state != State.EXPLORING or _deck_overlay.visible or is_prologue():
 		return false
 	var substance_id: StringName = settings.substance.id if settings != null and settings.substance != null else &""
 	_inventory.set_run_gains(run.gains_by_ingredient(substance_id))
@@ -275,14 +310,15 @@ func _on_encounter_triggered(enemy: WorldEnemy) -> void:
 	_fight_enemy = enemy
 	_set_state(State.FIGHT_INTRO)
 	await _world.frame_fight(enemy, 0.0 if instant else fight_glide_seconds)
-	if not is_inside_tree():
+	if not is_inside_tree() or _prologue_ending:
 		return
-	await _play_encounter_intro(enemy.encounter)
-	if not is_inside_tree():
-		return
+	if not is_prologue():
+		await _play_encounter_intro(enemy.encounter)
+		if not is_inside_tree():
+			return
 	if not instant and fight_banner_seconds > 0.0:
 		await _show_fight_banner()
-		if not is_inside_tree():
+		if not is_inside_tree() or _prologue_ending:
 			return
 	_start_combat(enemy)
 
@@ -331,8 +367,8 @@ func _start_combat(enemy: WorldEnemy) -> void:
 		_COMBAT_KEY_STAGE: _world.make_combat_stage(enemy),
 		_COMBAT_KEY_INSTANT: instant,
 		_COMBAT_KEY_AUTO_RETURN: false,
-		# Obi explains sequences the first time the witch links two cards (once per game).
-		_COMBAT_KEY_SEQUENCE_TIP: true,
+		# Obi explains sequences the first time the witch links two cards (once per game; never in the prologue).
+		_COMBAT_KEY_SEQUENCE_TIP: not is_prologue(),
 	}
 	if _combat_settings != null:
 		payload[KEY_COMBAT_SETTINGS] = _combat_settings
@@ -350,6 +386,9 @@ func _on_combat_finished(result: CombatResult) -> void:
 		_combat.queue_free()
 	_combat = null
 	var enemy: WorldEnemy = _fight_enemy
+	if is_prologue():
+		_finish_prologue_fight(enemy, result)
+		return
 	# A "win" at 0 health is a double knock-out: treat it as a loss.
 	if result == null or not result.won or result.health <= 0:
 		_world.finish_fight(enemy, false)
@@ -499,7 +538,7 @@ func return_to_bakery() -> void:
 ## Ends the run early (lost, no Obi line) and goes home. Only while exploring or
 ## looking at the map. The HUD's abandon button needs two presses before calling it.
 func abandon() -> bool:
-	if _state != State.EXPLORING and _state != State.MAP:
+	if is_prologue() or (_state != State.EXPLORING and _state != State.MAP):
 		return false
 	_end_run(false)
 	_set_state(State.ENDED)
@@ -529,6 +568,76 @@ func _set_state(state: State) -> void:
 		_deck_overlay.visible = false
 		_hud.disarm_abandon()
 	_hud.show_run(run)
+
+
+#region Prologue
+## The witch and Obi fall into the room, the arrival dialogue plays, then the witch walks; the room's
+## enemies stay hidden until she comes near (the guard's ambush starts the fight).
+func _play_prologue_arrival() -> void:
+	for enemy: WorldEnemy in _world.get_enemies():
+		_world.set_ambush(enemy, prologue.ambush_radius, 0.0 if instant else prologue.ambush_pop_seconds)
+	_set_state(State.DIALOGUE)
+	await _world.play_fall_in(prologue.fall_height, 0.0 if instant else prologue.fall_seconds)
+	if not is_inside_tree() or _prologue_ending:
+		return
+	await DialogueManager.play(prologue.arrival_timeline)
+	if not is_inside_tree() or _prologue_ending:
+		return
+	_set_state(State.EXPLORING)
+
+
+## The prologue fight ended: no rewards, bones or substance. Lost: the witch's line. Then the flashback.
+func _finish_prologue_fight(enemy: WorldEnemy, result: CombatResult) -> void:
+	if _prologue_ending:
+		return
+	var lost: bool = result == null or not result.won or result.health <= 0
+	_world.finish_fight(enemy, not lost)
+	_fight_enemy = null
+	if lost:
+		_set_state(State.DIALOGUE)
+		await DialogueManager.play(prologue.defeat_timeline)
+		if not is_inside_tree() or _prologue_ending:
+			return
+	_play_flashback()
+
+
+## Skip button: ends any dialogue, drops a running fight and goes straight to the flashback.
+func skip_prologue() -> void:
+	if not is_prologue() or _prologue_ending:
+		return
+	if is_instance_valid(_combat):
+		if _combat.is_connected(&"combat_finished", _on_combat_finished):
+			_combat.disconnect(&"combat_finished", _on_combat_finished)
+		_combat.queue_free()
+	_combat = null
+	_play_flashback()
+
+
+## Fades to black, shows the flashback text, holds, then routes to the prologue's next scene. Runs once.
+func _play_flashback() -> void:
+	if _prologue_ending:
+		return
+	_prologue_ending = true
+	_set_state(State.ENDED)
+	DialogueManager.skip()
+	_prologue_skip_button.visible = false
+	_flashback_label.text = prologue.flashback_text
+	_flashback.visible = true
+	if instant:
+		_flashback_black.modulate.a = 1.0
+		_flashback_label.modulate.a = 1.0
+	else:
+		_flashback_black.modulate.a = 0.0
+		_flashback_label.modulate.a = 0.0
+		var tween: Tween = create_tween()
+		tween.tween_property(_flashback_black, ^"modulate:a", 1.0, prologue.fade_seconds)
+		tween.tween_property(_flashback_label, ^"modulate:a", 1.0, prologue.fade_seconds)
+		tween.tween_interval(prologue.flashback_hold_seconds)
+		await tween.finished
+		if not is_inside_tree():
+			return
+	SceneRouter.goto(prologue.next_scene_id)
+#endregion
 
 
 func _toggle_deck_overlay(show_it: bool) -> void:

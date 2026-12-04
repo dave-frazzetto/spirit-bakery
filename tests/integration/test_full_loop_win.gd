@@ -1,5 +1,5 @@
 extends PlaythroughTest
-## Stage 5: the whole game loop through the real scenes. New Game -> intro -> bakery -> door -> every path of the
+## Stage 5: the whole game loop through the real scenes. New Game -> prologue (skipped) -> intro -> bakery -> door -> every path of the
 ## dungeon map walked room by room (spots harvested, guards beaten, every perk used) -> boss (forced win) ->
 ## pentagram -> bakery with the gathered ingredients and substance -> plan a night shift
 ## -> Pastry Time (instant, through PastryTimeScene.auto_finish_hit_fraction) -> results -> bakery with pastries,
@@ -37,11 +37,13 @@ func test_new_game_through_intro_first_run_and_a_night_shift() -> void:
 	DialogueManager.timeline_started.connect(record)
 	var menu: Node = await route(&"main_menu")
 	press(menu, "NewGameButton")
-	assert_not_null(await wait_for_scene(&"intro"))
+	assert_true(await pass_prologue(), "New Game -> prologue -> intro")
 	var bakery: Node = await wait_for_scene(&"bakery")
 	assert_true(GameState.get_flag(&"intro_seen"), "intro marked as seen")
 	await wait_process_frames(3)
-	assert_eq(played, [&"intro", &"obi_bakery_nudge"] as Array[StringName], "intro, then the first-visit nudge once")
+	# The skipped prologue may have started its arrival line; it is not under test here.
+	var after_prologue: Array[StringName] = Array(played.filter(func(t: StringName) -> bool: return not String(t).begins_with("prologue_")), TYPE_STRING_NAME, &"", null)
+	assert_eq(after_prologue, [&"intro", &"obi_bakery_nudge"] as Array[StringName], "intro, then the first-visit nudge once")
 	assert_true(GameState.get_flag(&"bakery_nudge_seen"))
 	var deck_before: Array[CardData] = GameState.deck.duplicate()
 	assert_eq(deck_before.size(), (load(GameState.NEW_GAME_CONFIG_PATH) as NewGameConfig).get_starting_cards().size(), "starter deck")

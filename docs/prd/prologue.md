@@ -1,0 +1,73 @@
+---
+type: Product Requirements Document
+title: Prologue
+description: New Game opens with a short playable cold open at the edge of the abyss (fall in, banter, Brood Queen ambush with the intro deck at 10 HP) that ends in a 'Some time earlier...' flashback to the narrative intro, touching no persistent progress.
+tags: []
+generated:
+  by: arkouda/0.8.0
+  at: 2026-12-04T15:05:18Z
+status: stable
+lifecycle: approved
+owner: [owner]
+decisions:
+  - prologue-is-a-mode-of-dungeonrun
+  - abyss-edge-start-room-and-one-time-obi-onboarding
+  - dungeonrun-host-owns-the-run-state-for-the-whole-run
+---
+
+# Prologue
+
+## Status
+
+Approved
+
+## Problem
+
+New Game went straight into the narrative intro (a dialogue over a backdrop). The owner wants the game to open on
+action instead: a short playable cold open in the abyss that the player cannot really win, which then flashes back to
+the intro ("Some time earlier..."). It must not introduce mechanics too early (sequences are taught later by Obi's
+one-time tip) and must not change any progress.
+
+## Approach
+
+New Game routes to scene id `prologue`: the dungeon host (`DungeonRun`) in prologue mode, configured by
+`data/dungeon/prologue.tres` (`PrologueSettings`). It plays the existing abyss edge room from a one-stop map
+(`data/dungeon/prologue_map.tscn`) with the Brood Queen alone as the door guard, then routes to the unchanged `intro`.
+
+## Requirements
+
+1. New Game (main menu) resets `GameState` and opens the prologue on every new game; the intro is no longer the first scene.
+2. The room is `data/dungeon/rooms/abyss_edge_room.tscn`, unchanged, no new art.
+3. The witch and Obi fall into the room from above (camera holds the landing view, they drop in from the top of the screen).
+4. Dialogue `prologue_arrival` plays; both speakers are shown as "..." (characters `obi_early`, `witch_early`):
+   Witch "Oof, we almost died there." / Obi "No, we didn't. We totally had everything under control." / Witch "Like,
+   can we go home now?" / Obi "Oh, come on, can we push a little bit more?" / Witch "Like, mm, okay, but just a little bit more."
+5. The player then walks the witch toward the door (door 0). The enemy is invisible until she comes within
+   `ambush_radius` of it: it pops in and the fight starts immediately.
+6. The fight: encounter `prologue_brood_queen` (the Brood Queen alone, no intro timeline); the witch has
+   `GameState.max_health` max health but starts at `start_health` (10); deck `data/decks/intro.tres` ("Intro deck"): only
+   the cost-1 cards of the starter deck, so no sequence can form. No sequence tip. The defeat is not scripted.
+7. Lost: Obi's `obi_defeat` does not play; the witch ("...") says "How did I get myself into this?" (`prologue_defeat`),
+   then the screen fades to black with "Some time earlier..." and the `intro` scene plays (then the bakery as before).
+8. Won: no reward, bones or line; straight to the fade, the text and the intro.
+9. A Skip button (mouse and touch), visible during the whole prologue, jumps to the fade and the intro; it ends any
+   dialogue, drops a running fight and never routes twice.
+10. Nothing persistent changes: no `run_started` / `run_ended`, `GameState` deck, ingredients and flags untouched, no
+    story flags, no encounter intro. No map, inventory, deck or abandon during the prologue (the HUD shows only how to walk).
+11. Every number and text is a designer field of `PrologueSettings` (fall height and time, ambush radius and pop-in,
+    fade and hold time, flashback text, timelines, next scene).
+
+## Non-Goals
+
+- New art, a new room or a new enemy; balancing the fight (losing is expected, winning is allowed).
+- Saving that the prologue was seen or letting the player skip it from the menu (it plays on every New Game).
+- Changing the intro scene or the bakery onboarding.
+
+## Success Metrics
+
+- New Game -> prologue -> intro -> bakery works lost, won and skipped (integration test `test_prologue_flow`).
+- No sequence can be formed with the intro deck; the persistent deck after the prologue equals the starter deck.
+
+## Open Questions
+
+- Whether the prologue should be skippable for returning players from the main menu (for now: the Skip button).

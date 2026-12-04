@@ -1,5 +1,5 @@
 extends Control
-## Main menu (SDD 6). New Game resets GameState and starts the intro; Grimoire browses every card.
+## Main menu (SDD 6). New Game resets GameState and starts the prologue (which hands over to the intro); Grimoire browses every card.
 
 @onready var _new_game_button: Button = %NewGameButton
 @onready var _grimoire_button: Button = %GrimoireButton
@@ -16,4 +16,4 @@ func _ready() -> void:
 
 func start_new_game() -> void:
 	GameState.start_new_game()
-	SceneRouter.goto(&"intro")
+	SceneRouter.goto(&"prologue")

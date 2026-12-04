@@ -60,6 +60,7 @@ func test_lost_run_plays_obis_line_and_returns_to_the_bakery_with_the_deck_intac
 func test_second_run_after_returning_keeps_flags_and_does_not_replay_the_nudge() -> void:
 	var menu: Node = await route(&"main_menu")
 	press(menu, "NewGameButton")
+	await pass_prologue()
 	var bakery: Node = await wait_for_scene(&"bakery")
 	await wait_process_frames(3)
 	assert_eq(played.count(&"obi_bakery_nudge"), 1)

@@ -1,4 +1,4 @@
-[gd_scene load_steps=15 format=3]
+[gd_scene load_steps=16 format=3]
 
 [ext_resource type="Script" path="res://features/dungeon/run/dungeon_run.gd" id="1"]
 [ext_resource type="PackedScene" path="res://data/dungeon/abyss_map.tscn" id="2"]
@@ -23,6 +23,10 @@ outline_size = 28
 outline_color = Color(0.25, 0.05, 0.1, 1)
 shadow_size = 12
 shadow_color = Color(0, 0, 0, 0.5)
+
+[sub_resource type="LabelSettings" id="FlashbackFont"]
+font_size = 64
+font_color = Color(0.92, 0.88, 0.98, 1)
 
 [node name="DungeonRun" type="Node"]
 script = ExtResource("1")
@@ -193,3 +197,55 @@ text = "Back to the bakery"
 
 [node name="BoneBurst" parent="UI" instance=ExtResource("15")]
 unique_name_in_owner = true
+
+[node name="PrologueLayer" type="CanvasLayer" parent="."]
+layer = 50
+
+[node name="Flashback" type="Control" parent="PrologueLayer"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="FlashbackBlack" type="ColorRect" parent="PrologueLayer/Flashback"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 1)
+
+[node name="FlashbackLabel" type="Label" parent="PrologueLayer/Flashback"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+text = "Some time earlier..."
+label_settings = SubResource("FlashbackFont")
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="PrologueSkipButton" type="Button" parent="PrologueLayer"]
+unique_name_in_owner = true
+visible = false
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -560.0
+offset_top = 18.0
+offset_right = -380.0
+offset_bottom = 78.0
+grow_horizontal = 0
+focus_mode = 0
+theme_override_font_sizes/font_size = 26
+text = "Skip"
