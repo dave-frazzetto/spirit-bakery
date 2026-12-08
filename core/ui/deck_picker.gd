@@ -56,8 +56,6 @@ func _rebuild() -> void:
 		view.card = _cards[i]
 		view.dimmed = _disabled.has(i)
 		view.clicked.connect(_on_card_clicked.bind(i))
-		# A quick second click arrives as a double click: it is still a click (e.g. taking a card back out of a slot).
-		view.double_clicked.connect(_on_card_clicked.bind(i))
 		_grid.add_child(view)
 		_views.append(view)
 
