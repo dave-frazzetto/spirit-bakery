@@ -33,6 +33,8 @@ static func resolve(orders: Array[CustomerOrder], stock: Dictionary[StringName, 
 		if event.success:
 			working[event.recipe_id] = have - order.quantity
 			event.obols = order.reward
+		else:
+			event.missing = maxi(order.quantity - have, 0)
 		events.append(event)
 	for i: int in maxi(walk_ins, 0):
 		var event := ShopCustomer.new()

@@ -15,6 +15,8 @@ var quantity: int = 0
 ## Obols paid; 0 when failed.
 var obols: int = 0
 var success: bool = false
+## Failed order: how many pastries were missing (0 when successful or for walk-ins).
+var missing: int = 0
 ## Index into the day's orders, -1 for walk-ins.
 var order_index: int = -1
 
