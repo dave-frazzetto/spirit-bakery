@@ -40,5 +40,13 @@ func _refresh() -> void:
 	for id: StringName in GameState.compost:
 		compost += maxi(GameState.compost[id], 0)
 	_compost_label.text = compost_format % compost
+	# Unsold pastries join the compost at bedtime, before the garden grows.
+	var stock: Dictionary[StringName, int] = GameState.crafted_goods
+	if GameState.shop_open:
+		var unserved: Array[ShopCustomer] = GameState.shop_customers.slice(GameState.shop_cursor)
+		stock = ShopOpening.remaining_stock(GameState.crafted_goods, unserved)
+	for id: StringName in stock:
+		compost += maxi(stock[id], 0)
+	@warning_ignore("integer_division")
 	var tomorrow: int = mini(compost / per, maxi(config.max_ingredients_per_day, 0))
 	_tomorrow_label.text = tomorrow_format % tomorrow if tomorrow > 0 else nothing_text

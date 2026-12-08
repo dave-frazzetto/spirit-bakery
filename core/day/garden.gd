@@ -40,6 +40,7 @@ static func harvest(compost: Dictionary[StringName, int], p_config: GardenConfig
 	var total: int = 0
 	for id: StringName in compost:
 		total += maxi(compost[id], 0)
+	@warning_ignore("integer_division")
 	var grown: int = mini(total / per, maxi(p_config.max_ingredients_per_day, 0))
 	if grown <= 0:
 		return result
