@@ -1,0 +1,143 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://features/bakery/order_card.gd" id="1"]
+[ext_resource type="Script" path="res://core/ui/art_view.gd" id="2"]
+[ext_resource type="Script" path="res://core/ui/coin_icon.gd" id="3"]
+
+[sub_resource type="StyleBoxFlat" id="card_style"]
+bg_color = Color(0.96, 0.9, 0.76, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.6, 0.42, 0.24, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+content_margin_left = 14.0
+content_margin_top = 10.0
+content_margin_right = 18.0
+content_margin_bottom = 10.0
+shadow_color = Color(0, 0, 0, 0.3)
+shadow_size = 4
+shadow_offset = Vector2(3, 4)
+
+[sub_resource type="StyleBoxFlat" id="checks_style"]
+bg_color = Color(0.3, 0.2, 0.13, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+content_margin_left = 10.0
+content_margin_top = 4.0
+content_margin_right = 10.0
+content_margin_bottom = 4.0
+
+[node name="OrderCard" type="PanelContainer"]
+custom_minimum_size = Vector2(0, 120)
+mouse_filter = 1
+theme_override_styles/panel = SubResource("card_style")
+script = ExtResource("1")
+
+[node name="HBox" type="HBoxContainer" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 18
+
+[node name="Portrait" type="Control" parent="HBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(88, 88)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+script = ExtResource("2")
+label_color = Color(0.15, 0.1, 0.2, 1)
+font_size = 44
+border_width = 3.0
+
+[node name="Text" type="VBoxContainer" parent="HBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="NameRow" type="HBoxContainer" parent="HBox/Text"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 14
+
+[node name="NameLabel" type="Label" parent="HBox/Text/NameRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.3, 0.16, 0.08, 1)
+theme_override_font_sizes/font_size = 30
+text = "Spirit"
+
+[node name="WantsLabel" type="Label" parent="HBox/Text/NameRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 8
+theme_override_colors/font_color = Color(0.25, 0.18, 0.12, 1)
+theme_override_font_sizes/font_size = 26
+text = "wants 2 x Plain Bun"
+
+[node name="SlotsLabel" type="Label" parent="HBox/Text"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.45, 0.33, 0.22, 1)
+theme_override_font_sizes/font_size = 20
+text = "1 batch, 1 night slot"
+
+[node name="ChecksBack" type="PanelContainer" parent="HBox/Text"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("checks_style")
+
+[node name="Checks" type="HFlowContainer" parent="HBox/Text/ChecksBack"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/h_separation = 22
+
+[node name="StatusLabel" type="Label" parent="HBox/Text"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Ready at the shop"
+
+[node name="Reward" type="VBoxContainer" parent="HBox"]
+custom_minimum_size = Vector2(110, 0)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+alignment = 1
+
+[node name="RewardRow" type="HBoxContainer" parent="HBox/Reward"]
+layout_mode = 2
+mouse_filter = 2
+alignment = 1
+
+[node name="Coin" type="Control" parent="HBox/Reward/RewardRow"]
+custom_minimum_size = Vector2(36, 36)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+script = ExtResource("3")
+
+[node name="RewardLabel" type="Label" parent="HBox/Reward/RewardRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.55, 0.36, 0.05, 1)
+theme_override_font_sizes/font_size = 34
+text = "8"
+
+[node name="RewardCaption" type="Label" parent="HBox/Reward"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.45, 0.33, 0.22, 1)
+theme_override_font_sizes/font_size = 18
+text = "Obols"
+horizontal_alignment = 1

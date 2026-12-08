@@ -66,10 +66,29 @@ horizontal_alignment = 1
 layout_mode = 2
 theme_override_colors/font_color = Color(0.8, 0.88, 0.62, 1)
 theme_override_font_sizes/font_size = 24
-text = "Ingredients left over after a shift spoil and end up here."
+text = "Ingredients left over after a shift, and pastries unsold at bedtime, end up here."
 horizontal_alignment = 1
 
+[node name="IngredientHeader" type="Label" parent="Center/Panel/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.8, 0.88, 0.62, 1)
+theme_override_font_sizes/font_size = 28
+text = "Ingredients"
+
 [node name="CompostGrid" type="GridContainer" parent="Center/Panel/Margin/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 30
+theme_override_constants/v_separation = 10
+columns = 3
+
+[node name="PastryHeader" type="Label" parent="Center/Panel/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.8, 0.88, 0.62, 1)
+theme_override_font_sizes/font_size = 28
+text = "Pastries"
+
+[node name="PastryGrid" type="GridContainer" parent="Center/Panel/Margin/VBox"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/h_separation = 30

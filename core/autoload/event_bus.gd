@@ -7,8 +7,8 @@ extends Node
 ## Rules: only declare signals here, no state and no logic. Signals are named in
 ## the past tense. Emitters are documented next to each signal.
 
-## Emitted by GameState when gold changes.
-signal gold_changed(new_gold: int)
+## Emitted by GameState when the Obols (permanent currency) change.
+signal obols_changed(new_obols: int)
 ## Emitted by GameState when the ingredient inventory changes.
 signal ingredients_changed()
 ## Emitted by GameState when the crafted goods inventory changes.
@@ -20,13 +20,15 @@ signal story_flag_changed(flag: StringName, value: bool)
 ## Emitted when an order is completed (reserved; no orders in the prototype).
 signal order_completed(order_id: StringName)
 ## Emitted by the dungeon when a run starts / ends (win, defeat or abandon).
-## GameState listens to run_ended to unlock the next night shift.
+## GameState listens to run_started to lock the door for the rest of the day.
 signal run_started()
 signal run_ended(won: bool)
 ## Emitted by GameState when the compost bin changes (ingredients spoiled after a shift).
 signal compost_changed()
-## Emitted by GameState when the one-shift-per-trip lock changes.
+## Emitted by GameState when the one-preparation-per-day lock changes.
 signal shift_lock_changed(locked: bool)
+## Emitted by GameState when the one-expedition-per-day door lock changes.
+signal door_lock_changed(locked: bool)
 ## Emitted by SceneRouter after a new scene became current.
 signal scene_changed(scene_id: StringName)
 ## Emitted by DialogueManager when a timeline starts / ends.

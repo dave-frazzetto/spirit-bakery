@@ -15,3 +15,9 @@ extends Resource
 @export_range(1, 24) var slot_cost: int = 2
 ## Pastries one batch yields before the shift grade bonus.
 @export_range(1, 99) var base_yield: int = 2
+## Obols paid per pastry when it fills a spirit's order (PRD bakery-day-loop FR-4). 0 = never ordered.
+@export_range(0, 999) var order_price: int = 0
+## Obols a walk-in customer pays for one pastry (below the order price, FR-8).
+@export_range(0, 999) var walk_in_price: int = 0
+## How likely a walk-in picks this pastry among what is left (0 = never, FR-8).
+@export_range(0.0, 1.0, 0.05) var popularity: float = 0.5

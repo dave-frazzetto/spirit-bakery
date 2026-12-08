@@ -3,7 +3,8 @@ extends RefCounted
 ## Applies a finished night shift to GameState (Night Shift SDD 11.8b, 14.4,
 ## 16.4): computes the yield lines, consumes the plan's ingredients once, adds
 ## the pastries, spoils every remaining ingredient into the compost bin, locks
-## the next shift until a dungeon run ends and clears the pending plan.
+## the table for the rest of the day, clears the pending plan and opens the shop
+## (DayCycle.open_shop, PRD bakery-day-loop).
 ## Applying the same result twice does nothing the second time.
 
 
@@ -31,3 +32,4 @@ static func apply(result: ShiftResult, balance: RhythmBalance, book: RecipeBook 
 	result.spoiled = GameState.spoil_all_ingredients(keep)
 	GameState.shift_locked = true
 	GameState.pending_shift = null
+	DayCycle.open_shop()

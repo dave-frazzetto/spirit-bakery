@@ -23,8 +23,10 @@ const BLOCK_LOCKED := &"locked"
 @export_range(0.1, 1.0) var blocked_alpha: float = 0.42
 @export var slots_tooltip: String = "Not enough night slots"
 @export var ingredients_tooltip: String = "Missing ingredients"
-@export var locked_tooltip: String = "We already baked tonight"
+@export var locked_tooltip: String = "Today's baking is done"
 @export var addable_tooltip: String = "Double click, or drag it to the plan, to add a batch"
+## Text of the badge for a recipe ordered today; %d is the pastries ordered.
+@export var ordered_format: String = "ordered: %d"
 ## The addable tooltip in touch mode.
 @export var touch_addable_tooltip: String = "Tap, or drag it to the plan, to add a batch"
 
@@ -37,6 +39,7 @@ var _gesture: TouchGesture
 
 @onready var _icon: ArtView = %Icon
 @onready var _name_label: Label = %NameLabel
+@onready var _ordered_badge: Label = %OrderedBadge
 @onready var _ingredients_box: HFlowContainer = %Ingredients
 @onready var _yield_label: Label = %YieldLabel
 @onready var _clock: NightClock = %MiniClock
@@ -52,6 +55,17 @@ func set_recipe(new_recipe: RecipeData) -> void:
 	recipe = new_recipe
 	if is_node_ready():
 		_build()
+
+
+## Shows the "ordered: N" badge (PRD bakery-day-loop FR-6) for [param pastries] ordered today; 0 hides it.
+func set_ordered(pastries: int) -> void:
+	_ordered_badge.text = ordered_format % pastries
+	_ordered_badge.visible = pastries > 0
+
+
+## The badge text, or "" when hidden (read by tests).
+func ordered_text() -> String:
+	return _ordered_badge.text if _ordered_badge.visible else ""
 
 
 func is_blocked() -> bool:

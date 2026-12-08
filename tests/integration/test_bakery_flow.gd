@@ -46,3 +46,26 @@ func test_door_starts_a_run_via_the_router() -> void:
 	press(bakery, "DoorButton")
 	assert_not_null(await wait_for_scene(&"dungeon"))
 	assert_eq(SceneRouter.current_payload, {}, "empty payload starts a new run")
+
+
+func test_door_locks_for_the_day_and_waking_shows_the_summary_then_the_orders() -> void:
+	var bakery: Node = await route(&"bakery")
+	var door: KitchenSpot = bakery.get_node("%DoorButton") as KitchenSpot
+	assert_false(door.is_locked(), "the door is open on a new day")
+	EventBus.run_started.emit()
+	assert_true(door.is_locked(), "one expedition a day: the door locks once a run started")
+	bakery.enter_dungeon()
+	assert_eq(SceneRouter.current_scene_id, &"bakery", "a locked door goes nowhere")
+	DayCycle.sleep()
+	SceneRouter.goto(&"bakery")
+	bakery = await wait_for_scene(&"bakery")
+	door = bakery.get_node("%DoorButton") as KitchenSpot
+	assert_false(door.is_locked(), "sleeping unlocks the door")
+	var popup: DaySummaryPopup = bakery.summary_popup()
+	assert_true(popup.visible, "waking shows yesterday's summary")
+	assert_eq(popup.order_line_texts().size(), popup.summary.orders_failed() + popup.summary.orders_filled())
+	popup.close()
+	assert_null(GameState.last_day_summary, "the summary shows once")
+	assert_true(bakery.orders_panel().visible, "closing it opens today's orders")
+	assert_eq(bakery.orders_panel().cards.size(), GameState.current_orders.size())
+	assert_true(GameState.orders_board_seen_today)

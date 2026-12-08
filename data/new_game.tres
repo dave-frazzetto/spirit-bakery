@@ -7,4 +7,4 @@
 script = ExtResource("1")
 starting_deck = ExtResource("2")
 max_health = 40
-starting_gold = 0
+starting_obols = 0

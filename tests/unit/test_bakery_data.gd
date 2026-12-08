@@ -35,3 +35,16 @@ func test_tour_steps_target_areas_the_planning_panel_registers() -> void:
 			continue
 		assert_has(known, step.area, "step area %s is a registered panel area" % step.area)
 		assert_ne(step.line.strip_edges(), "", "step has a line")
+
+
+func test_day_loop_configs_load_and_something_can_be_ordered() -> void:
+	var orders: OrdersConfig = load("res://data/bakery/orders_config.tres") as OrdersConfig
+	var shop: ShopConfig = load("res://data/bakery/shop_config.tres") as ShopConfig
+	assert_not_null(orders)
+	assert_not_null(shop)
+	if orders == null:
+		return
+	assert_true(orders.min_orders <= orders.max_orders, "order count range")
+	assert_true(orders.min_slots_needed <= orders.max_slots_needed, "slot range")
+	assert_false(orders.customer_names.is_empty(), "spirits have names")
+	assert_false(OrderGenerator.orderable_recipes(BOOK).is_empty(), "some recipe has an order price")

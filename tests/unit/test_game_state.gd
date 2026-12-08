@@ -35,5 +35,5 @@ func test_crafted_goods_and_signal() -> void:
 
 func test_to_dict_is_plain_data() -> void:
 	var d: Dictionary = GameState.to_dict()
-	for key: String in ["day", "gold", "ingredients", "crafted_goods", "deck", "max_health", "familiars", "story_flags"]:
+	for key: String in ["day", "obols", "ingredients", "crafted_goods", "deck", "max_health", "familiars", "story_flags"]:
 		assert_true(d.has(key), "has %s" % key)

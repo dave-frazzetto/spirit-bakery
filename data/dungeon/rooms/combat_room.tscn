@@ -1,8 +1,8 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://features/dungeon/world/room_layout.gd" id="1_hkj86"]
-[ext_resource type="Script" path="res://features/dungeon/world/ground_patch.gd" id="2_wudf4"]
-[ext_resource type="Script" path="res://features/dungeon/world/wall_block.gd" id="3_3fip3"]
+[ext_resource type="Script" path="res://core/world/ground_patch.gd" id="2_wudf4"]
+[ext_resource type="Script" path="res://core/world/wall_block.gd" id="3_3fip3"]
 [ext_resource type="PackedScene" path="res://features/dungeon/world/gathering_spot.tscn" id="4_f56b4"]
 [ext_resource type="Script" path="res://features/dungeon/world/gathering_spot.gd" id="5_do280"]
 [ext_resource type="Script" path="res://core/data_types/ingredient_amount.gd" id="6_aqu3h"]

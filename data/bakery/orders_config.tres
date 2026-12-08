@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="OrdersConfig" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/orders_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+min_orders = 2
+max_orders = 4
+min_slots_needed = 6
+max_slots_needed = 12
+max_slots_per_order = 8
+max_batches_per_order = 3
+customer_names = Array[String](["Wisp of Ember", "Old Mossback", "Little Hollow", "Lantern Moth", "Mistress Gloam", "Nib the Drowsy", "Pale Tobias", "Sister Cinder", "Whisperkin", "Grey Marrow", "Pip of the Well", "Auntie Fog"])
+customer_colors = Array[Color]([Color(0.62, 0.78, 0.95, 1), Color(0.75, 0.9, 0.7, 1), Color(0.95, 0.75, 0.55, 1), Color(0.85, 0.7, 0.95, 1), Color(0.95, 0.9, 0.6, 1), Color(0.7, 0.92, 0.9, 1), Color(0.95, 0.65, 0.75, 1), Color(0.8, 0.8, 0.85, 1)])

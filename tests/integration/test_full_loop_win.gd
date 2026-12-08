@@ -3,7 +3,8 @@ extends PlaythroughTest
 ## dungeon map walked room by room (spots harvested, guards beaten, every perk used) -> boss (forced win) ->
 ## pentagram -> bakery with the gathered ingredients and substance -> plan a night shift
 ## -> Pastry Time (instant, through PastryTimeScene.auto_finish_hit_fraction) -> results -> bakery with pastries,
-## the leftovers in the compost and the shift locked -> another dungeon run unlocks it.
+## the leftovers in the compost, the shop open and the table and door locked for the day -> Go to sleep settles the
+## opening and unlocks both on the next day -> another dungeon run.
 ##
 ## Fights are forced won (the flow is under test, not balance), so tuning cards, decks or enemies never breaks it.
 ## The door starts an unseeded run, so the test reseeds it (WINNING_SEED) to keep rewards deterministic.
@@ -103,7 +104,8 @@ func test_new_game_through_intro_first_run_and_a_night_shift() -> void:
 		baked += line.total()
 	assert_gt(baked, 1, "a Perfect batch bakes its base yield plus a bonus")
 	assert_eq(GameState.get_crafted_count(&"plain_bun"), baked, "the pastries landed on the shelves")
-	assert_true(GameState.shift_locked, "one shift per dungeon run")
+	assert_true(GameState.shift_locked, "one preparation per day")
+	assert_true(GameState.shop_open, "the shop opens when Pastry Time ends")
 
 	await wait_process_frames(2)
 	results.skip_reveal()
@@ -116,15 +118,23 @@ func test_new_game_through_intro_first_run_and_a_night_shift() -> void:
 	assert_eq(GameState.get_crafted_count(&"plain_bun"), baked)
 	press(bakery, "TableButton")
 	panel = bakery.get_node("%PlanningPanel") as PlanningPanel
-	assert_true(panel.is_locked(), "the table is locked until the next dungeon run")
+	assert_true(panel.is_locked(), "the table is locked until the next day")
 	assert_false(panel.add_recipe(bun), "nothing can be planned while locked")
 	panel.close()
+	assert_true(GameState.door_used_today, "one expedition per day")
 
-	# Another run (won or lost) unlocks the next shift.
+	# Go to sleep: the opening settles, unsold pastries spoil, the next day unlocks the door and the table.
+	bakery = await sleep_until_tomorrow()
+	assert_eq(GameState.day, 2)
+	assert_false(GameState.shift_locked, "a new day unlocks the table")
+	assert_false(GameState.door_used_today, "a new day unlocks the door")
+	assert_eq(GameState.get_crafted_count(&"plain_bun"), 0, "every pastry was sold or composted")
+	for id: StringName in leftovers:
+		assert_eq(GameState.get_compost_count(id), leftovers[id], "the compost is kept")
 	dungeon = await enter_dungeon(bakery)
+	assert_not_null(dungeon, "the door opens again the next day")
 	await walk_path(dungeon, path)
-	assert_false(GameState.shift_locked, "a finished dungeon run unlocks the night shift")
-	assert_eq(GameState.compost, leftovers, "the compost is kept")
+	assert_true(GameState.door_used_today)
 	DialogueManager.timeline_started.disconnect(record)
 
 

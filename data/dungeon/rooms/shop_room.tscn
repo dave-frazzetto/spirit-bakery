@@ -1,14 +1,14 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://features/dungeon/world/room_layout.gd" id="1_room"]
-[ext_resource type="Script" path="res://features/dungeon/world/ground_patch.gd" id="2_ground"]
-[ext_resource type="Script" path="res://features/dungeon/world/wall_block.gd" id="3_wall"]
+[ext_resource type="Script" path="res://core/world/ground_patch.gd" id="2_ground"]
+[ext_resource type="Script" path="res://core/world/wall_block.gd" id="3_wall"]
 [ext_resource type="PackedScene" path="res://features/dungeon/world/centrepiece.tscn" id="4_cp"]
 [ext_resource type="Script" path="res://features/dungeon/world/centrepiece.gd" id="5_cps"]
 [ext_resource type="PackedScene" path="res://features/dungeon/world/exit_door.tscn" id="6_door"]
 [ext_resource type="Script" path="res://features/dungeon/world/exit_door.gd" id="7_doors"]
-[ext_resource type="PackedScene" path="res://features/dungeon/world/placeholder_billboard.tscn" id="8_bb"]
-[ext_resource type="Script" path="res://features/dungeon/world/placeholder_billboard.gd" id="9_bbs"]
+[ext_resource type="PackedScene" path="res://core/world/placeholder_billboard.tscn" id="8_bb"]
+[ext_resource type="Script" path="res://core/world/placeholder_billboard.gd" id="9_bbs"]
 
 [node name="ShopRoom" type="Node3D"]
 script = ExtResource("1_room")

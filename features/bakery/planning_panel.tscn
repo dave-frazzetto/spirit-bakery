@@ -279,6 +279,16 @@ line_width = 4.0
 show_label = true
 label_font_size = 34
 
+[node name="OrdersHint" type="Label" parent="Center/Window/Margin/VBox/Body/PlanColumn"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(680, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.85, 0.5, 1)
+theme_override_font_sizes/font_size = 26
+text = "This plan fills 0 of today's 0 orders"
+autowrap_mode = 3
+
 [node name="PastryTimeButton" type="Button" parent="Center/Window/Margin/VBox/Body/PlanColumn"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(420, 80)
@@ -310,7 +320,7 @@ custom_minimum_size = Vector2(680, 0)
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.72, 0.5, 1)
 theme_override_font_sizes/font_size = 24
-text = "Obi: We already baked tonight. Let's go to the Abyss for fresh ingredients!"
+text = "Obi: Today's baking is done. Open the shop, and sleep when you are ready: tomorrow we bake again!"
 autowrap_mode = 3
 
 [node name="CloseButton" type="Button" parent="Center/Window/Margin/VBox"]

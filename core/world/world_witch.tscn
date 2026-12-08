@@ -1,7 +1,7 @@
 [gd_scene load_steps=4 format=3]
 
-[ext_resource type="Script" path="res://features/dungeon/world/world_witch.gd" id="1"]
-[ext_resource type="Script" path="res://features/dungeon/world/placeholder_billboard.gd" id="2"]
+[ext_resource type="Script" path="res://core/world/world_witch.gd" id="1"]
+[ext_resource type="Script" path="res://core/world/placeholder_billboard.gd" id="2"]
 
 [sub_resource type="CylinderShape3D" id="shape"]
 height = 1.6
