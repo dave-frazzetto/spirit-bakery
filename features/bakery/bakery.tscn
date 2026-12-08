@@ -1,4 +1,4 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene load_steps=15 format=3]
 
 [ext_resource type="Script" path="res://features/bakery/bakery.gd" id="1"]
 [ext_resource type="Script" path="res://core/ui/art_view.gd" id="2"]
@@ -10,6 +10,8 @@
 [ext_resource type="PackedScene" path="res://core/ui/day_hud.tscn" id="8"]
 [ext_resource type="PackedScene" path="res://features/bakery/orders_board_panel.tscn" id="9"]
 [ext_resource type="PackedScene" path="res://features/bakery/day_summary_popup.tscn" id="10"]
+[ext_resource type="PackedScene" path="res://features/bakery/upgrades_panel.tscn" id="11"]
+[ext_resource type="PackedScene" path="res://features/bakery/garden_panel.tscn" id="12"]
 
 [node name="Bakery" type="Control"]
 layout_mode = 3
@@ -423,6 +425,29 @@ offset_bottom = 550.0
 spot_label = "Shop front\n(serving hatch)"
 art_color = Color(0.55, 0.3, 0.32, 1)
 
+[node name="LedgerButton" parent="." instance=ExtResource("3")]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 80.0
+offset_top = 830.0
+offset_right = 420.0
+offset_bottom = 950.0
+tooltip_text = "Renovation ledger: buy bakery upgrades with Obols"
+spot_label = "Renovation ledger\n(Upgrades)"
+art_color = Color(0.62, 0.45, 0.28, 1)
+
+[node name="GardenButton" parent="." instance=ExtResource("3")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+offset_left = 1310.0
+offset_top = 830.0
+offset_right = 1570.0
+offset_bottom = 950.0
+tooltip_text = "Back door to the kitchen garden"
+spot_label = "Garden\n(back door)"
+art_color = Color(0.32, 0.55, 0.3, 1)
+
 [node name="Title" type="Label" parent="."]
 layout_mode = 0
 offset_left = 40.0
@@ -436,9 +461,9 @@ text = "Spirit Bakery - Kitchen"
 [node name="Hint" type="Label" parent="."]
 layout_mode = 0
 offset_left = 120.0
-offset_top = 960.0
+offset_top = 990.0
 offset_right = 1560.0
-offset_bottom = 1010.0
+offset_bottom = 1040.0
 theme_override_colors/font_color = Color(1, 0.95, 0.85, 1)
 theme_override_font_sizes/font_size = 26
 text = "Board: today's orders   Table: bake   Shop: sell   Pantry: stock   Door: the Abyss   Moon: sleep"
@@ -459,6 +484,16 @@ visible = false
 layout_mode = 1
 
 [node name="CompostPanel" parent="." instance=ExtResource("6")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+
+[node name="UpgradesPanel" parent="." instance=ExtResource("11")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+
+[node name="GardenPanel" parent="." instance=ExtResource("12")]
 unique_name_in_owner = true
 visible = false
 layout_mode = 1

@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="BakeryUpgrade" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/bakery_upgrade.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"stand_mixer"
+display_name = "Stand Mixer"
+description = "Kneads while you sleep. +1 pastry from every batch."
+placeholder_color = Color(0.9, 0.75, 0.8, 1)
+cost = 120
+extra_yield_per_batch = 1

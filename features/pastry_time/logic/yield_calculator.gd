@@ -3,10 +3,13 @@ extends RefCounted
 ## Pastries per recipe for a finished shift (Night Shift SDD 6, 14.4).
 ## Per batch: base = base_yield; bonus = 0 on MISS, otherwise
 ## max(1, roundi(base_yield * bonus fraction)). Batches of the same recipe are
-## merged into one line, in first-appearance order.
+## merged into one line, in first-appearance order. Bakery upgrades add
+## [param extra_per_batch] pastries to every batch ([member YieldLine.upgrade_bonus],
+## not scaled by the grade).
 
 
-static func calculate(plan: ShiftPlan, grade: ShiftResult.Grade, balance: RhythmBalance) -> Array[YieldLine]:
+static func calculate(plan: ShiftPlan, grade: ShiftResult.Grade, balance: RhythmBalance,
+		extra_per_batch: int = 0) -> Array[YieldLine]:
 	var lines: Array[YieldLine] = []
 	if plan == null:
 		return lines
@@ -23,6 +26,7 @@ static func calculate(plan: ShiftPlan, grade: ShiftResult.Grade, balance: Rhythm
 		line.batches += 1
 		line.base += recipe.base_yield
 		line.bonus += batch_bonus(recipe.base_yield, grade, pct)
+		line.upgrade_bonus += maxi(extra_per_batch, 0)
 	return lines
 
 

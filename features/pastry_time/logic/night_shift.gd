@@ -4,7 +4,8 @@ extends RefCounted
 ## 16.4): computes the yield lines, consumes the plan's ingredients once, adds
 ## the pastries, spoils every remaining ingredient into the compost bin, locks
 ## the table for the rest of the day, clears the pending plan and opens the shop
-## (DayCycle.open_shop, PRD bakery-day-loop).
+## (DayCycle.open_shop, PRD bakery-day-loop). Bakery upgrades (BakeryModifiers) add
+## pastries per batch and can keep ingredients from spoiling.
 ## Applying the same result twice does nothing the second time.
 
 
@@ -16,7 +17,8 @@ static func apply(result: ShiftResult, balance: RhythmBalance, book: RecipeBook 
 	if result == null or result.applied:
 		return
 	result.applied = true
-	result.lines = YieldCalculator.calculate(result.plan, result.grade, balance)
+	var mods: BakeryModifiers = BakeryModifiers.current()
+	result.lines = YieldCalculator.calculate(result.plan, result.grade, balance, mods.extra_yield_per_batch)
 	var reserved: Dictionary[StringName, int] = result.plan.reserved_ingredients()
 	if not GameState.remove_ingredients(reserved):
 		# Should not happen (the plan was checked); consume what is there.
@@ -25,11 +27,14 @@ static func apply(result: ShiftResult, balance: RhythmBalance, book: RecipeBook 
 	for line: YieldLine in result.lines:
 		if line.total() > 0:
 			GameState.add_crafted_good(line.recipe.id, line.total())
-	var keep: Array[StringName] = []
-	for ingredient: IngredientData in (book.ingredients if book != null else [] as Array[IngredientData]):
-		if ingredient != null and not ingredient.spoils:
-			keep.append(ingredient.id)
-	result.spoiled = GameState.spoil_all_ingredients(keep)
+	if mods.ingredients_never_spoil:
+		result.spoiled = {}
+	else:
+		var keep: Array[StringName] = []
+		for ingredient: IngredientData in (book.ingredients if book != null else [] as Array[IngredientData]):
+			if ingredient != null and not ingredient.spoils:
+				keep.append(ingredient.id)
+		result.spoiled = GameState.spoil_all_ingredients(keep)
 	GameState.shift_locked = true
 	GameState.pending_shift = null
 	DayCycle.open_shop()

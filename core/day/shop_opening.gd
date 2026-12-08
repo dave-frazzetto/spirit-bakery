@@ -6,7 +6,8 @@ extends RefCounted
 ## Orders come first, in board order, all or nothing (enough pastries: filled for the full reward, else failed with
 ## no partial pay). Then each walk-in buys one remaining pastry picked at random weighted by
 ## [member RecipeData.popularity] (popularity 0 is never picked), paying [member RecipeData.walk_in_price]; when
-## nothing pickable is left the walk-in leaves empty-handed.
+## nothing pickable is left the walk-in leaves empty-handed. With [param drink_income] > 0 (cafe upgrades) every
+## walk-in also buys a drink for that many Obols, pastry or not ([member ShopCustomer.drink_obols]).
 
 const WALK_IN_NAME := "Walk-in spirit"
 
@@ -14,7 +15,7 @@ const WALK_IN_NAME := "Walk-in spirit"
 ## [param names] / [param colors] dress the walk-ins (optional; a generic name and white otherwise).
 static func resolve(orders: Array[CustomerOrder], stock: Dictionary[StringName, int], walk_ins: int,
 		book: RecipeBook, rng: RandomNumberGenerator, names: Array[String] = [],
-		colors: Array[Color] = []) -> Array[ShopCustomer]:
+		colors: Array[Color] = [], drink_income: int = 0) -> Array[ShopCustomer]:
 	var events: Array[ShopCustomer] = []
 	var working: Dictionary[StringName, int] = stock.duplicate()
 	for i: int in orders.size():
@@ -39,6 +40,7 @@ static func resolve(orders: Array[CustomerOrder], stock: Dictionary[StringName, 
 		event.kind = ShopCustomer.Kind.WALK_IN
 		event.customer_name = WALK_IN_NAME if names.is_empty() else names[rng.randi_range(0, names.size() - 1)]
 		event.customer_color = Color.WHITE if colors.is_empty() else colors[rng.randi_range(0, colors.size() - 1)]
+		event.drink_obols = maxi(drink_income, 0)
 		var recipe: RecipeData = _pick_walk_in(book, working, rng)
 		if recipe != null:
 			event.success = true

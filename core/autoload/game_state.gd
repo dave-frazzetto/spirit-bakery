@@ -22,7 +22,7 @@ var deck: Array[CardData] = []
 var max_health: int = 40
 ## Familiar id -> bond level.
 var familiars: Dictionary[StringName, int] = {}
-## Bakery upgrade ids (reserved).
+## Owned bakery upgrade ids (PRD bakery-day-loop FR-12); bought through UpgradeShop.
 var bakery_upgrades: Array[StringName] = []
 ## Today's spirits' orders, in board order (built by DayCycle.start_day; runtime objects, recipes shared).
 var current_orders: Array[CustomerOrder] = []
@@ -235,6 +235,17 @@ func spoil_all_ingredients(keep: Array[StringName] = []) -> Dictionary[StringNam
 	EventBus.ingredients_changed.emit()
 	EventBus.compost_changed.emit()
 	return spoiled
+
+
+## Removes a bundle (id -> amount) from the compost bin, clamped to what is there.
+func remove_compost(bundle: Dictionary[StringName, int]) -> void:
+	for id: StringName in bundle:
+		var left: int = get_compost_count(id) - maxi(bundle[id], 0)
+		if left <= 0:
+			compost.erase(id)
+		else:
+			compost[id] = left
+	EventBus.compost_changed.emit()
 
 
 ## Adds to the compost bin (ingredient or recipe id).

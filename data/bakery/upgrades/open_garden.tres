@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="BakeryUpgrade" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/bakery_upgrade.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"open_garden"
+display_name = "Open Garden"
+description = "Open the back door to a little garden. Each morning it turns compost into fresh common ingredients."
+placeholder_color = Color(0.4, 0.7, 0.35, 1)
+cost = 200
+unlocks_garden = true

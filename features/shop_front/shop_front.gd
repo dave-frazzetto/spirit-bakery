@@ -10,6 +10,8 @@ extends Node3D
 ## a speech bubble tells how it went, coins fly to the Obols counter, and the spirit walks out. Pacing comes from
 ## [ShopConfig] through [ShopQueue]; the fast-forward button speeds it up, then serves everyone at once. Customers
 ## not served yet when the witch leaves are served next visit (or settled by Go to sleep).
+## With the Open Cafe upgrade tables and chairs stand in the room; walk-ins who bought a drink (cafe upgrades) say
+## so in their bubble and pay for it with the pastry.
 
 ## Pacing; null reads the designer file through [method DayCycle.shop_config].
 @export var shop_config: ShopConfig
@@ -36,6 +38,10 @@ extends Node3D
 @export var order_failed_line: String = "No {pastry}...? I ordered {qty}..."
 @export var walk_in_line: String = "One {pastry}, please!"
 @export var nothing_left_line: String = "Nothing left...?"
+## Added on a new line when the walk-in also bought a drink.
+@export var drink_suffix: String = "+ coffee"
+## A walk-in who found no pastry but bought a drink.
+@export var drink_only_line: String = "Nothing left...? Just a coffee, then."
 
 @onready var _witch: WorldWitch = %Witch
 @onready var _obi: WorldObi = %Obi
@@ -49,6 +55,7 @@ extends Node3D
 @onready var _entrance_inside: Marker3D = %EntranceInside
 @onready var _entrance_outside: Marker3D = %EntranceOutside
 @onready var _witch_spawn: Marker3D = %WitchSpawn
+@onready var _cafe_tables: Node3D = %CafeTables
 
 var _queue: ShopQueue
 ## Customers walking to or standing in the line, front first.
@@ -70,6 +77,8 @@ func _ready() -> void:
 	var config: ShopConfig = shop_config if shop_config != null else DayCycle.shop_config()
 	_queue = ShopQueue.new(config.seconds_per_customer, max_in_line)
 	_hud.fast_forward_pressed.connect(fast_forward)
+	EventBus.bakery_upgrades_changed.connect(_refresh_cafe)
+	_refresh_cafe()
 	_refresh_state()
 
 
@@ -110,6 +119,11 @@ func get_door() -> KitchenDoor:
 	return _door
 
 
+## True when the cafe tables and chairs are shown (Open Cafe).
+func has_cafe_tables() -> bool:
+	return _cafe_tables.visible
+
+
 func get_sign_text() -> String:
 	return _sign.text
 
@@ -144,8 +158,7 @@ func serve_everyone_now() -> int:
 	var earned: int = 0
 	var event: ShopCustomer = DayCycle.apply_next_customer()
 	while event != null:
-		if event.success:
-			earned += event.obols
+		earned += event.total_obols()
 		event = DayCycle.apply_next_customer()
 	if earned > 0:
 		_hud.pop_coins(_screen_point(_counter_spot.global_position + Vector3.UP * 1.2), earned)
@@ -226,8 +239,8 @@ func _serve(front: Shopper) -> void:
 		_bubbles[front] = bubble
 		bubble.say(line_for(event), _mood_for(event))
 		bubble.point_at(_screen_point(front.top(bubble_height)))
-	if event.success and event.obols > 0:
-		_hud.pop_coins(_screen_point(front.top(0.0)), event.obols, _queue.speed())
+	if event.total_obols() > 0:
+		_hud.pop_coins(_screen_point(front.top(0.0)), event.total_obols(), _queue.speed())
 	_refresh_state()
 
 
@@ -238,12 +251,15 @@ func line_for(event: ShopCustomer) -> String:
 	if event.kind == ShopCustomer.Kind.ORDER:
 		return (order_thanks_line if event.success else order_failed_line).format(values)
 	if event.success:
-		return walk_in_line.format(values)
-	return nothing_left_line.format(values)
+		var line: String = walk_in_line.format(values)
+		return line + "\n" + drink_suffix if event.drink_obols > 0 else line
+	return drink_only_line.format(values) if event.drink_obols > 0 else nothing_left_line.format(values)
 
 
 func _mood_for(event: ShopCustomer) -> SpeechBubble.Mood:
-	return SpeechBubble.Mood.HAPPY if event.success else SpeechBubble.Mood.SAD
+	if event.success:
+		return SpeechBubble.Mood.HAPPY
+	return SpeechBubble.Mood.NEUTRAL if event.drink_obols > 0 else SpeechBubble.Mood.SAD
 
 
 func _send_away(shopper: Shopper) -> void:
@@ -302,6 +318,10 @@ func _pastry_name(id: StringName) -> String:
 			return recipe.display_name
 	return String(id).capitalize()
 #endregion
+
+
+func _refresh_cafe() -> void:
+	_cafe_tables.visible = BakeryModifiers.current().cafe_tables
 
 
 func _check_door() -> void:
