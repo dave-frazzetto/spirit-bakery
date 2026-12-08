@@ -1,7 +1,7 @@
 class_name PlanLine
 extends PanelContainer
-## One batch in the shift plan box (Night Shift SDD 11.2): recipe icon, name,
-## mini night clock and an X button. X, or dragging the line out of the plan
+## One batch in the shift plan box (Night Shift SDD 11.2), a line of tonight's incantation (PRD spell-book-planning
+## FR-4): recipe icon, name, the slot cost as candles and an X button. X, or dragging the line out of the plan
 ## box, asks the panel to remove the batch; the line itself changes nothing.
 
 ## Emitted when the X button is pressed.
@@ -13,11 +13,10 @@ const DRAG_KIND := &"batch"
 var recipe: RecipeData
 ## Position of this batch in the plan.
 var index: int = -1
-var _clock_total: int = 8
 
 @onready var _icon: ArtView = %Icon
 @onready var _name_label: Label = %NameLabel
-@onready var _clock: NightClock = %MiniClock
+@onready var _candles: CandleRow = %Candles
 @onready var _remove_button: Button = %RemoveButton
 
 
@@ -26,11 +25,11 @@ func _ready() -> void:
 	_apply()
 
 
-## Shows batch [param batch_index] of [param batch_recipe] on a clock of [param total_slots].
-func setup(batch_recipe: RecipeData, batch_index: int, total_slots: int) -> void:
+## Shows batch [param batch_index] of [param batch_recipe] ([param _total_slots]: the night's slots, unused by the
+## candle drawing; kept so callers pass the plan's context).
+func setup(batch_recipe: RecipeData, batch_index: int, _total_slots: int) -> void:
 	recipe = batch_recipe
 	index = batch_index
-	_clock_total = total_slots
 	if is_node_ready():
 		_apply()
 
@@ -42,7 +41,7 @@ func _apply() -> void:
 	_icon.texture = recipe.icon
 	_icon.label_text = ""
 	_name_label.text = recipe.display_name
-	_clock.set_slots(recipe.slot_cost, _clock_total)
+	_candles.count = recipe.slot_cost
 
 
 func _get_drag_data(_at_position: Vector2) -> Variant:
@@ -52,6 +51,8 @@ func _get_drag_data(_at_position: Vector2) -> Variant:
 	preview.add_theme_stylebox_override(&"panel", get_theme_stylebox(&"panel"))
 	var label := Label.new()
 	label.text = "  %s  " % recipe.display_name
+	label.add_theme_font_override(&"font", get_theme_font(&"font", &"GrimoireSpellName"))
+	label.add_theme_color_override(&"font_color", get_theme_color(&"font_color", &"GrimoireSpellName"))
 	label.add_theme_font_size_override(&"font_size", 24)
 	preview.add_child(label)
 	preview.modulate.a = 0.85

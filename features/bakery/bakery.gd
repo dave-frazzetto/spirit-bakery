@@ -1,15 +1,15 @@
 extends Control
 ## Bakery kitchen (SDD 9, Night Shift SDD 11): one 2D kitchen with clickable
-## spots. The working table opens the night shift planning panel, the pantry the
+## spots. The cauldron (the working-table spot, node TableButton) opens the night shift spell book, the pantry the
 ## inventory, the compost bin the spoiled ingredients and the door starts a
 ## dungeon run. Its story moments are triggers for the StoryDirector: every visit announces
-## [constant StoryTriggers.BAKERY_ENTERED] (Obi's once-per-game nudge to the Abyss is a beat), and the table
+## [constant StoryTriggers.BAKERY_ENTERED] (Obi's once-per-game nudge to the Abyss is a beat), and the cauldron
 ## opening with an empty pantry announces [constant StoryTriggers.PLANNING_WITHOUT_INGREDIENTS] (Obi's hint,
 ## 16.1). The first time something can be planned, Obi's tour of the panel plays (15).
 ##
 ## The day loop (PRD bakery-day-loop): the orders board lists today's orders, the shop spot goes to the shop front,
-## the door allows one expedition a day (locked with a note once used), the table one preparation a day (a note
-## once done), and the DayHud shows the day, the Obols and the Go to sleep moon. On waking the summary of
+## the door allows one expedition a day (locked with a note once used), the cauldron one preparation a day (cold, with
+## a note, once done: PRD spell-book-planning FR-1), and the DayHud shows the day, the Obols and the Go to sleep moon. On waking the summary of
 ## yesterday's sales shows first; closing it opens the orders board once that day.
 ##
 ## Upgrades (PRD bakery-day-loop slice 2): the renovation ledger opens the Upgrades panel; the garden's back door
@@ -19,10 +19,11 @@ extends Control
 const SHOP_FRONT_SCENE := &"shop_front"
 ## Door note and tooltip once today's expedition was made.
 @export var door_locked_text: String = "Come back tomorrow"
-## Table note once today's preparation is done.
-@export var table_done_text: String = "Today's baking is done"
+## Cauldron note once today's preparation is done (the cauldron goes cold).
+@export var table_done_text: String = "The cauldron is cold until tomorrow"
 
 @onready var _table: KitchenSpot = %TableButton
+@onready var _cauldron: Cauldron = %Cauldron
 @onready var _inventory: KitchenSpot = %InventoryButton
 @onready var _compost: KitchenSpot = %CompostButton
 @onready var _door: KitchenSpot = %DoorButton
@@ -75,7 +76,7 @@ func _ready() -> void:
 	_tell(StoryTriggers.BAKERY_ENTERED)
 
 
-## Opens the planning panel (read only with a note when tonight's shift is done).
+## Opens the spell book (planning panel; read only with a note when tonight's shift is done).
 func open_table() -> void:
 	_planning_panel.open()
 	if not _planning_panel.is_locked() and _planning_panel.is_pantry_empty():
@@ -141,6 +142,7 @@ func day_hud() -> DayHud:
 func _refresh_locks() -> void:
 	_door.set_locked(GameState.door_used_today, door_locked_text)
 	_table.set_note(table_done_text if GameState.shift_locked else "")
+	_cauldron.set_hot(not GameState.shift_locked)
 
 
 ## The garden's back door shows only once the garden is owned.
