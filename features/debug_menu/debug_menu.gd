@@ -1,0 +1,231 @@
+extends Control
+## Debug menu (main menu > Debug; PRD bakery-day-loop FR-11, ADR debug-menu-in-the-main-menu). One tab per area,
+## each button changes [GameState] directly or calls the shared [DayCycle] rules, so testers reach any state in a few
+## clicks and features stay free of debug code. A new area adds a tab to the .tscn and its handlers here.
+## The status line under the title shows day, Obols, deck size and pantry total after every action.
+## Back (or Esc) returns to the main menu.
+
+## Folder whose CardData .tres files the Cards tab offers.
+@export_dir var cards_dir: String = "res://data/cards"
+## Recipe book read for the pantry fill and the pastries.
+@export var recipe_book: RecipeBook = preload("res://data/recipe_book.tres")
+## Pantry fill: how many of every ingredient of the recipe book.
+@export_range(1, 99) var pantry_fill_amount: int = 5
+## Obols added by the two Obols buttons.
+@export var small_obols: int = 100
+@export var large_obols: int = 1000
+## Story flags set by "Start fresh game at bakery" so the prologue and the intro count as seen.
+@export var fresh_game_flags: Array[StringName] = [&"intro_seen"]
+## Colour of the "last action" line.
+@export var action_color: Color = Color(0.7, 1.0, 0.7)
+
+@onready var _status_label: Label = %StatusLabel
+@onready var _action_label: Label = %ActionLabel
+@onready var _add_100_button: Button = %Add100ObolsButton
+@onready var _add_1000_button: Button = %Add1000ObolsButton
+@onready var _fill_pantry_button: Button = %FillPantryButton
+@onready var _add_pastries_button: Button = %AddPastriesButton
+@onready var _regenerate_orders_button: Button = %RegenerateOrdersButton
+@onready var _sleep_button: Button = %SleepNowButton
+@onready var _clear_compost_button: Button = %ClearCompostButton
+@onready var _max_hp_spin: SpinBox = %MaxHpSpin
+@onready var _set_max_hp_button: Button = %SetMaxHpButton
+@onready var _unlock_door_button: Button = %UnlockDoorButton
+@onready var _all_cards_list: ItemList = %AllCardsList
+@onready var _deck_list: ItemList = %DeckList
+@onready var _add_card_button: Button = %AddCardButton
+@onready var _remove_card_button: Button = %RemoveCardButton
+@onready var _reset_deck_button: Button = %ResetDeckButton
+@onready var _combat_test_button: Button = %CombatTestButton
+@onready var _fresh_game_button: Button = %FreshGameButton
+@onready var _go_to_bakery_button: Button = %GoToBakeryButton
+@onready var _back_button: Button = %BackButton
+
+var _all_cards: Array[CardData] = []
+
+
+func _ready() -> void:
+	_all_cards = load_cards(cards_dir)
+	_all_cards.sort_custom(func(a: CardData, b: CardData) -> bool: return a.display_name < b.display_name)
+	for card: CardData in _all_cards:
+		_all_cards_list.add_item(_card_line(card))
+	_add_100_button.text = "+%d Obols" % small_obols
+	_add_1000_button.text = "+%d Obols" % large_obols
+	_fill_pantry_button.text = "Fill pantry (%d of every ingredient)" % pantry_fill_amount
+	_add_100_button.pressed.connect(func() -> void: add_obols(small_obols))
+	_add_1000_button.pressed.connect(func() -> void: add_obols(large_obols))
+	_fill_pantry_button.pressed.connect(fill_pantry)
+	_add_pastries_button.pressed.connect(add_pastries)
+	_regenerate_orders_button.pressed.connect(regenerate_orders)
+	_sleep_button.pressed.connect(sleep_now)
+	_clear_compost_button.pressed.connect(clear_compost)
+	_set_max_hp_button.pressed.connect(func() -> void: set_max_health(int(_max_hp_spin.value)))
+	_unlock_door_button.pressed.connect(unlock_door)
+	_add_card_button.pressed.connect(_on_add_card_pressed)
+	_all_cards_list.item_activated.connect(func(_index: int) -> void: _on_add_card_pressed())
+	_remove_card_button.pressed.connect(_on_remove_card_pressed)
+	_deck_list.item_activated.connect(func(_index: int) -> void: _on_remove_card_pressed())
+	_reset_deck_button.pressed.connect(reset_deck)
+	_combat_test_button.pressed.connect(func() -> void: SceneRouter.goto(&"combat_test"))
+	_fresh_game_button.pressed.connect(start_fresh_game_at_bakery)
+	_go_to_bakery_button.pressed.connect(func() -> void: SceneRouter.goto(&"bakery"))
+	_back_button.pressed.connect(go_back)
+	_max_hp_spin.value = GameState.max_health
+	_action_label.add_theme_color_override(&"font_color", action_color)
+	_action_label.text = ""
+	_refresh()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed(&"ui_cancel"):
+		get_viewport().set_input_as_handled()
+		go_back()
+
+
+#region Bakery
+func add_obols(amount: int) -> void:
+	GameState.add_obols(amount)
+	_done("+%d Obols" % amount)
+
+
+## Adds [member pantry_fill_amount] of every ingredient of the recipe book to the pantry.
+func fill_pantry() -> void:
+	var bundle: Dictionary[StringName, int] = {}
+	for ingredient: IngredientData in recipe_book.ingredients:
+		if ingredient != null and ingredient.id != &"":
+			bundle[ingredient.id] = pantry_fill_amount
+	GameState.add_ingredients(bundle)
+	_done("Pantry filled: %d of %d ingredients" % [pantry_fill_amount, bundle.size()])
+
+
+## Adds one batch (base yield) of every recipe to today's pastries.
+func add_pastries() -> void:
+	var added: int = 0
+	for recipe: RecipeData in recipe_book.recipes:
+		if recipe != null and recipe.id != &"":
+			GameState.add_crafted_good(recipe.id, recipe.base_yield)
+			added += recipe.base_yield
+	_done("Added %d pastries" % added)
+
+
+func regenerate_orders() -> void:
+	DayCycle.regenerate_orders()
+	_done("Today's orders regenerated (%d orders)" % GameState.current_orders.size())
+
+
+## Goes to sleep without leaving the menu: the summary waits in GameState for the kitchen.
+func sleep_now() -> void:
+	var summary: DaySummary = DayCycle.sleep()
+	_done("Slept: day %d ended, %d Obols earned. Now day %d" % [summary.day, summary.obols_earned, GameState.day])
+
+
+func clear_compost() -> void:
+	GameState.compost = {}
+	EventBus.compost_changed.emit()
+	_done("Compost cleared")
+#endregion
+
+
+#region Dungeon
+func set_max_health(value: int) -> void:
+	GameState.max_health = maxi(value, 1)
+	_done("Max HP set to %d" % GameState.max_health)
+
+
+func unlock_door() -> void:
+	GameState.door_used_today = false
+	_done("Door unlocked for today")
+#endregion
+
+
+#region Cards
+## Every CardData in [param dir] (the grimoire's scan).
+static func load_cards(dir: String) -> Array[CardData]:
+	var out: Array[CardData] = []
+	for file: String in ResourceLoader.list_directory(dir):
+		if file.ends_with("/"):
+			continue
+		var res: Resource = load(dir.path_join(file))
+		if res is CardData:
+			out.append(res as CardData)
+	return out
+
+
+func add_card(card: CardData) -> void:
+	var cards: Array[CardData] = GameState.deck.duplicate()
+	cards.append(card)
+	GameState.set_deck(cards)
+	_done("Added %s to the deck" % card.display_name)
+
+
+func remove_card_at(index: int) -> void:
+	if index < 0 or index >= GameState.deck.size():
+		return
+	var cards: Array[CardData] = GameState.deck.duplicate()
+	var removed: CardData = cards.pop_at(index)
+	GameState.set_deck(cards)
+	_done("Removed %s from the deck" % removed.display_name)
+
+
+## Resets the deck to the starting deck of data/new_game.tres.
+func reset_deck() -> void:
+	var config: NewGameConfig = load(GameState.NEW_GAME_CONFIG_PATH) as NewGameConfig
+	GameState.set_deck(config.get_starting_cards() if config != null else [] as Array[CardData])
+	_done("Deck reset to the starting deck")
+
+
+func _on_add_card_pressed() -> void:
+	var selected: PackedInt32Array = _all_cards_list.get_selected_items()
+	if selected.is_empty():
+		_done("Select a card to add")
+		return
+	add_card(_all_cards[selected[0]])
+	_all_cards_list.select(selected[0])
+
+
+func _on_remove_card_pressed() -> void:
+	var selected: PackedInt32Array = _deck_list.get_selected_items()
+	if selected.is_empty():
+		_done("Select a deck card to remove")
+		return
+	remove_card_at(selected[0])
+	if _deck_list.item_count > 0:
+		_deck_list.select(mini(selected[0], _deck_list.item_count - 1))
+#endregion
+
+
+## Resets GameState, marks the prologue and intro as seen and lands in the kitchen on day 1.
+func start_fresh_game_at_bakery() -> void:
+	GameState.start_new_game()
+	for flag: StringName in fresh_game_flags:
+		GameState.set_flag(flag)
+	SceneRouter.goto(&"bakery")
+
+
+func go_back() -> void:
+	SceneRouter.goto(&"main_menu")
+
+
+func _done(message: String) -> void:
+	_action_label.text = message
+	_refresh()
+
+
+func _refresh() -> void:
+	var pantry: int = 0
+	for id: StringName in GameState.ingredients:
+		pantry += GameState.ingredients[id]
+	var pastries: int = 0
+	for id: StringName in GameState.crafted_goods:
+		pastries += GameState.crafted_goods[id]
+	_status_label.text = "Day %d   |   %d Obols   |   Deck %d cards   |   Pantry %d   |   Pastries %d   |   Max HP %d   |   Door %s" % [
+		GameState.day, GameState.obols, GameState.deck.size(), pantry, pastries, GameState.max_health,
+		"used today" if GameState.door_used_today else "open"]
+	_deck_list.clear()
+	for card: CardData in GameState.deck:
+		_deck_list.add_item(_card_line(card))
+	_max_hp_spin.value = GameState.max_health
+
+
+func _card_line(card: CardData) -> String:
+	return "%s  (cost %d)" % [card.display_name, card.cost]

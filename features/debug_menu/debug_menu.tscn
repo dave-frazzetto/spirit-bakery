@@ -1,0 +1,356 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://features/debug_menu/debug_menu.gd" id="1"]
+
+[sub_resource type="StyleBoxFlat" id="panel"]
+bg_color = Color(0.13, 0.09, 0.17, 0.95)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(0.75, 0.55, 0.3, 1)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_right = 16
+corner_radius_bottom_left = 16
+content_margin_left = 24.0
+content_margin_top = 20.0
+content_margin_right = 24.0
+content_margin_bottom = 20.0
+
+[sub_resource type="StyleBoxFlat" id="button_normal"]
+bg_color = Color(0.45, 0.27, 0.14, 0.95)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(1, 0.75, 0.4, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+content_margin_left = 18.0
+content_margin_top = 8.0
+content_margin_right = 18.0
+content_margin_bottom = 8.0
+
+[sub_resource type="StyleBoxFlat" id="button_hover"]
+bg_color = Color(0.62, 0.38, 0.18, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(1, 0.9, 0.55, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+content_margin_left = 18.0
+content_margin_top = 8.0
+content_margin_right = 18.0
+content_margin_bottom = 8.0
+
+[sub_resource type="StyleBoxFlat" id="list_bg"]
+bg_color = Color(0.08, 0.06, 0.12, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.5, 0.38, 0.25, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+content_margin_left = 10.0
+content_margin_top = 8.0
+content_margin_right = 10.0
+content_margin_bottom = 8.0
+
+[sub_resource type="Theme" id="theme"]
+default_font_size = 24
+Button/colors/font_color = Color(1, 0.95, 0.8, 1)
+Button/colors/font_hover_color = Color(1, 1, 1, 1)
+Button/styles/normal = SubResource("button_normal")
+Button/styles/hover = SubResource("button_hover")
+Button/styles/pressed = SubResource("button_hover")
+Button/styles/focus = SubResource("button_hover")
+ItemList/styles/panel = SubResource("list_bg")
+ItemList/colors/font_color = Color(0.92, 0.9, 0.97, 1)
+Label/colors/font_color = Color(0.92, 0.9, 0.97, 1)
+TabContainer/font_sizes/font_size = 28
+
+[node name="DebugMenu" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = SubResource("theme")
+script = ExtResource("1")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.07, 0.05, 0.12, 1)
+
+[node name="Margin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 48
+theme_override_constants/margin_top = 32
+theme_override_constants/margin_right = 48
+theme_override_constants/margin_bottom = 32
+
+[node name="VBox" type="VBoxContainer" parent="Margin"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Title" type="Label" parent="Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.9, 0.65, 1)
+theme_override_colors/font_outline_color = Color(0.25, 0.1, 0.05, 1)
+theme_override_constants/outline_size = 10
+theme_override_font_sizes/font_size = 56
+text = "Debug"
+horizontal_alignment = 1
+
+[node name="StatusLabel" type="Label" parent="Margin/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.85, 0.5, 1)
+theme_override_font_sizes/font_size = 26
+text = "Day 1"
+horizontal_alignment = 1
+
+[node name="ActionLabel" type="Label" parent="Margin/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 34)
+layout_mode = 2
+horizontal_alignment = 1
+
+[node name="Tabs" type="TabContainer" parent="Margin/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+current_tab = 0
+
+[node name="Bakery" type="MarginContainer" parent="Margin/VBox/Tabs"]
+layout_mode = 2
+metadata/_tab_index = 0
+theme_override_constants/margin_left = 32
+theme_override_constants/margin_top = 28
+theme_override_constants/margin_right = 32
+theme_override_constants/margin_bottom = 28
+
+[node name="Grid" type="GridContainer" parent="Margin/VBox/Tabs/Bakery"]
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_constants/h_separation = 28
+theme_override_constants/v_separation = 20
+columns = 2
+
+[node name="Add100ObolsButton" type="Button" parent="Margin/VBox/Tabs/Bakery/Grid"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(520, 64)
+text = "+100 Obols"
+
+[node name="Add1000ObolsButton" type="Button" parent="Margin/VBox/Tabs/Bakery/Grid"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(520, 64)
+text = "+1000 Obols"
+
+[node name="FillPantryButton" type="Button" parent="Margin/VBox/Tabs/Bakery/Grid"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(520, 64)
+text = "Fill pantry"
+
+[node name="AddPastriesButton" type="Button" parent="Margin/VBox/Tabs/Bakery/Grid"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(520, 64)
+text = "Add pastries of every recipe"
+
+[node name="RegenerateOrdersButton" type="Button" parent="Margin/VBox/Tabs/Bakery/Grid"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(520, 64)
+text = "Regenerate today's orders"
+
+[node name="SleepNowButton" type="Button" parent="Margin/VBox/Tabs/Bakery/Grid"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(520, 64)
+text = "Sleep now (next day)"
+
+[node name="ClearCompostButton" type="Button" parent="Margin/VBox/Tabs/Bakery/Grid"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(520, 64)
+text = "Clear compost"
+
+[node name="Dungeon" type="MarginContainer" parent="Margin/VBox/Tabs"]
+layout_mode = 2
+metadata/_tab_index = 1
+theme_override_constants/margin_left = 32
+theme_override_constants/margin_top = 28
+theme_override_constants/margin_right = 32
+theme_override_constants/margin_bottom = 28
+
+[node name="VBox" type="VBoxContainer" parent="Margin/VBox/Tabs/Dungeon"]
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_constants/separation = 24
+
+[node name="MaxHpRow" type="HBoxContainer" parent="Margin/VBox/Tabs/Dungeon/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="MaxHpLabel" type="Label" parent="Margin/VBox/Tabs/Dungeon/VBox/MaxHpRow"]
+layout_mode = 2
+text = "Witch max HP"
+size_flags_vertical = 4
+
+[node name="MaxHpSpin" type="SpinBox" parent="Margin/VBox/Tabs/Dungeon/VBox/MaxHpRow"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(180, 64)
+size_flags_vertical = 4
+min_value = 1.0
+max_value = 999.0
+value = 40.0
+
+[node name="SetMaxHpButton" type="Button" parent="Margin/VBox/Tabs/Dungeon/VBox/MaxHpRow"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(260, 64)
+text = "Set max HP"
+
+[node name="UnlockDoorButton" type="Button" parent="Margin/VBox/Tabs/Dungeon/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(520, 64)
+text = "Unlock the door today"
+
+[node name="Cards" type="MarginContainer" parent="Margin/VBox/Tabs"]
+layout_mode = 2
+metadata/_tab_index = 2
+theme_override_constants/margin_left = 32
+theme_override_constants/margin_top = 28
+theme_override_constants/margin_right = 32
+theme_override_constants/margin_bottom = 28
+
+[node name="HBox" type="HBoxContainer" parent="Margin/VBox/Tabs/Cards"]
+layout_mode = 2
+theme_override_constants/separation = 36
+
+[node name="AllCol" type="VBoxContainer" parent="Margin/VBox/Tabs/Cards/HBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 12
+
+[node name="AllLabel" type="Label" parent="Margin/VBox/Tabs/Cards/HBox/AllCol"]
+layout_mode = 2
+text = "Every card (data/cards)"
+
+[node name="AllCardsList" type="ItemList" parent="Margin/VBox/Tabs/Cards/HBox/AllCol"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="AddCardButton" type="Button" parent="Margin/VBox/Tabs/Cards/HBox/AllCol"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 64)
+text = "Add to deck"
+
+[node name="DeckCol" type="VBoxContainer" parent="Margin/VBox/Tabs/Cards/HBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 12
+
+[node name="DeckLabel" type="Label" parent="Margin/VBox/Tabs/Cards/HBox/DeckCol"]
+layout_mode = 2
+text = "Current deck"
+
+[node name="DeckList" type="ItemList" parent="Margin/VBox/Tabs/Cards/HBox/DeckCol"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="DeckButtons" type="HBoxContainer" parent="Margin/VBox/Tabs/Cards/HBox/DeckCol"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="RemoveCardButton" type="Button" parent="Margin/VBox/Tabs/Cards/HBox/DeckCol/DeckButtons"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 64)
+size_flags_horizontal = 3
+text = "Remove from deck"
+
+[node name="ResetDeckButton" type="Button" parent="Margin/VBox/Tabs/Cards/HBox/DeckCol/DeckButtons"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 64)
+size_flags_horizontal = 3
+text = "Reset to starting deck"
+
+[node name="Combat" type="MarginContainer" parent="Margin/VBox/Tabs"]
+layout_mode = 2
+metadata/_tab_index = 3
+theme_override_constants/margin_left = 32
+theme_override_constants/margin_top = 28
+theme_override_constants/margin_right = 32
+theme_override_constants/margin_bottom = 28
+
+[node name="VBox" type="VBoxContainer" parent="Margin/VBox/Tabs/Combat"]
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_constants/separation = 20
+
+[node name="Hint" type="Label" parent="Margin/VBox/Tabs/Combat/VBox"]
+layout_mode = 2
+text = "Pick an encounter, deck, seed and health, then fight."
+horizontal_alignment = 1
+
+[node name="CombatTestButton" type="Button" parent="Margin/VBox/Tabs/Combat/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(520, 64)
+text = "Combat Test"
+
+[node name="BottomBar" type="HBoxContainer" parent="Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 24
+alignment = 1
+
+[node name="FreshGameButton" type="Button" parent="Margin/VBox/BottomBar"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(420, 64)
+text = "Start fresh game at bakery"
+
+[node name="GoToBakeryButton" type="Button" parent="Margin/VBox/BottomBar"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(300, 64)
+text = "Go to bakery"
+
+[node name="BackButton" type="Button" parent="Margin/VBox/BottomBar"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(220, 64)
+text = "Back"

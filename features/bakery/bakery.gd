@@ -6,11 +6,28 @@ extends Control
 ## [constant StoryTriggers.BAKERY_ENTERED] (Obi's once-per-game nudge to the Abyss is a beat), and the table
 ## opening with an empty pantry announces [constant StoryTriggers.PLANNING_WITHOUT_INGREDIENTS] (Obi's hint,
 ## 16.1). The first time something can be planned, Obi's tour of the panel plays (15).
+##
+## The day loop (PRD bakery-day-loop): the orders board lists today's orders, the shop spot goes to the shop front,
+## the door allows one expedition a day (locked with a note once used), the table one preparation a day (a note
+## once done), and the DayHud shows the day, the Obols and the Go to sleep moon. On waking the summary of
+## yesterday's sales shows first; closing it opens the orders board once that day.
+
+## Scene id of the shop front.
+const SHOP_FRONT_SCENE := &"shop_front"
+## Door note and tooltip once today's expedition was made.
+@export var door_locked_text: String = "Come back tomorrow"
+## Table note once today's preparation is done.
+@export var table_done_text: String = "Today's baking is done"
 
 @onready var _table: KitchenSpot = %TableButton
 @onready var _inventory: KitchenSpot = %InventoryButton
 @onready var _compost: KitchenSpot = %CompostButton
 @onready var _door: KitchenSpot = %DoorButton
+@onready var _orders_board: KitchenSpot = %OrdersBoardButton
+@onready var _shop: KitchenSpot = %ShopButton
+@onready var _orders_panel: OrdersBoardPanel = %OrdersBoardPanel
+@onready var _summary_popup: DaySummaryPopup = %DaySummaryPopup
+@onready var _day_hud: DayHud = %DayHud
 @onready var _planning_panel: PlanningPanel = %PlanningPanel
 @onready var _inventory_panel: InventoryView = %InventoryPanel
 @onready var _compost_panel: CompostPanel = %CompostPanel
@@ -24,14 +41,24 @@ func _ready() -> void:
 	_inventory.pressed.connect(open_inventory)
 	_compost.pressed.connect(open_compost)
 	_door.pressed.connect(enter_dungeon)
+	_orders_board.pressed.connect(open_orders_board)
+	_shop.pressed.connect(open_shop_front)
 	_planning_panel.appeared.connect(_on_planning_appeared)
+	_summary_popup.closed.connect(_on_summary_closed)
 	_planning_panel.hide()
 	_inventory_panel.hide()
 	_compost_panel.hide()
+	_orders_panel.hide()
+	_summary_popup.hide()
 	_blocker.hide()
+	EventBus.door_lock_changed.connect(func(_locked: bool) -> void: _refresh_locks())
+	EventBus.shift_lock_changed.connect(func(_locked: bool) -> void: _refresh_locks())
+	_refresh_locks()
 	EventBus.dialogue_started.connect(_on_dialogue_started)
 	EventBus.dialogue_finished.connect(_on_dialogue_finished)
 	_blocker.visible = DialogueManager.is_playing()
+	if GameState.last_day_summary != null:
+		_summary_popup.show_summary(GameState.last_day_summary)
 	_tell(StoryTriggers.BAKERY_ENTERED)
 
 
@@ -50,9 +77,46 @@ func open_compost() -> void:
 	_compost_panel.open()
 
 
-## Starts a new dungeon run (the dungeon scene begins a run on an empty payload).
+## Opens today's orders board (marks it seen today).
+func open_orders_board() -> void:
+	_orders_panel.open()
+
+
+## Goes to the shop front.
+func open_shop_front() -> void:
+	SceneRouter.goto(SHOP_FRONT_SCENE)
+
+
+## Starts a new dungeon run (the dungeon scene begins a run on an empty payload). One expedition a day.
 func enter_dungeon() -> void:
+	if GameState.door_used_today:
+		return
 	SceneRouter.goto(&"dungeon", {})
+
+
+## The wake-up summary popup (read by tests).
+func summary_popup() -> DaySummaryPopup:
+	return _summary_popup
+
+
+func orders_panel() -> OrdersBoardPanel:
+	return _orders_panel
+
+
+func day_hud() -> DayHud:
+	return _day_hud
+
+
+func _refresh_locks() -> void:
+	_door.set_locked(GameState.door_used_today, door_locked_text)
+	_table.set_note(table_done_text if GameState.shift_locked else "")
+
+
+## The summary was read: it is not shown again, and the day's orders follow once.
+func _on_summary_closed() -> void:
+	GameState.last_day_summary = null
+	if not GameState.orders_board_seen_today:
+		open_orders_board()
 
 
 func _on_planning_appeared() -> void:

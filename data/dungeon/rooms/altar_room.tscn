@@ -1,8 +1,8 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://features/dungeon/world/room_layout.gd" id="1_bmip8"]
-[ext_resource type="Script" path="res://features/dungeon/world/ground_patch.gd" id="2_f6a2f"]
-[ext_resource type="Script" path="res://features/dungeon/world/wall_block.gd" id="3_tocyf"]
+[ext_resource type="Script" path="res://core/world/ground_patch.gd" id="2_f6a2f"]
+[ext_resource type="Script" path="res://core/world/wall_block.gd" id="3_tocyf"]
 [ext_resource type="PackedScene" path="res://features/dungeon/world/centrepiece.tscn" id="4_gg2b0"]
 [ext_resource type="Script" path="res://features/dungeon/world/centrepiece.gd" id="5_tqjq3"]
 [ext_resource type="PackedScene" path="res://features/dungeon/world/exit_door.tscn" id="6_6ostk"]

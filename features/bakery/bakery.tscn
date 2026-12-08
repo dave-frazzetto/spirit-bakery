@@ -1,4 +1,4 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://features/bakery/bakery.gd" id="1"]
 [ext_resource type="Script" path="res://core/ui/art_view.gd" id="2"]
@@ -7,6 +7,9 @@
 [ext_resource type="PackedScene" path="res://core/ui/inventory_view.tscn" id="5"]
 [ext_resource type="PackedScene" path="res://features/bakery/compost_panel.tscn" id="6"]
 [ext_resource type="PackedScene" path="res://features/bakery/onboarding_tour.tscn" id="7"]
+[ext_resource type="PackedScene" path="res://core/ui/day_hud.tscn" id="8"]
+[ext_resource type="PackedScene" path="res://features/bakery/orders_board_panel.tscn" id="9"]
+[ext_resource type="PackedScene" path="res://features/bakery/day_summary_popup.tscn" id="10"]
 
 [node name="Bakery" type="Control"]
 layout_mode = 3
@@ -400,6 +403,26 @@ offset_bottom = 1040.0
 spot_label = "Compost\nbin"
 art_color = Color(0.36, 0.45, 0.22, 1)
 
+[node name="OrdersBoardButton" parent="." instance=ExtResource("3")]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 870.0
+offset_top = 396.0
+offset_right = 1150.0
+offset_bottom = 550.0
+spot_label = "Orders\nboard"
+art_color = Color(0.7, 0.5, 0.3, 1)
+
+[node name="ShopButton" parent="." instance=ExtResource("3")]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 1190.0
+offset_top = 396.0
+offset_right = 1470.0
+offset_bottom = 550.0
+spot_label = "Shop front\n(serving hatch)"
+art_color = Color(0.55, 0.3, 0.32, 1)
+
 [node name="Title" type="Label" parent="."]
 layout_mode = 0
 offset_left = 40.0
@@ -418,8 +441,12 @@ offset_right = 1560.0
 offset_bottom = 1010.0
 theme_override_colors/font_color = Color(1, 0.95, 0.85, 1)
 theme_override_font_sizes/font_size = 26
-text = "Table: plan the night shift   Pantry: your stock   Compost: spoiled food   Door: the Abyss"
+text = "Board: today's orders   Table: bake   Shop: sell   Pantry: stock   Door: the Abyss   Moon: sleep"
 horizontal_alignment = 1
+
+[node name="DayHud" parent="." instance=ExtResource("8")]
+unique_name_in_owner = true
+layout_mode = 1
 
 [node name="PlanningPanel" parent="." instance=ExtResource("4")]
 unique_name_in_owner = true
@@ -432,6 +459,16 @@ visible = false
 layout_mode = 1
 
 [node name="CompostPanel" parent="." instance=ExtResource("6")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+
+[node name="OrdersBoardPanel" parent="." instance=ExtResource("9")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+
+[node name="DaySummaryPopup" parent="." instance=ExtResource("10")]
 unique_name_in_owner = true
 visible = false
 layout_mode = 1

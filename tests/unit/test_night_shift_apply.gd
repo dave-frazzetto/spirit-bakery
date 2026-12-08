@@ -47,19 +47,24 @@ func test_apply_is_idempotent() -> void:
 func test_compost_accumulates_over_shifts() -> void:
 	GameState.add_ingredients({&"flour": 3, &"sugar": 1} as Dictionary[StringName, int])
 	NightShift.apply(_result(ShiftResult.Grade.MISS, [_bun] as Array[RecipeData]), K.balance())
-	GameState.unlock_shift()
+	GameState.shift_locked = false
 	GameState.add_ingredients({&"flour": 5, &"sugar": 1} as Dictionary[StringName, int])
 	NightShift.apply(_result(ShiftResult.Grade.MISS, [_bun] as Array[RecipeData]), K.balance())
 	assert_eq(GameState.compost, {&"flour": 4})
 
 
-func test_run_end_unlocks_the_shift() -> void:
+func test_run_end_no_longer_unlocks_the_shift() -> void:
 	GameState.shift_locked = true
 	EventBus.run_ended.emit(false)
-	assert_false(GameState.shift_locked, "a lost run unlocks too")
-	GameState.shift_locked = true
-	EventBus.run_ended.emit(true)
-	assert_false(GameState.shift_locked)
+	assert_true(GameState.shift_locked, "the table stays locked until the next day")
+
+
+func test_apply_opens_the_shop() -> void:
+	GameState.add_ingredients({&"flour": 2, &"sugar": 1} as Dictionary[StringName, int])
+	assert_false(GameState.shop_open)
+	NightShift.apply(_result(ShiftResult.Grade.MISS, [_bun] as Array[RecipeData]), K.balance())
+	assert_true(GameState.shop_open, "the shop opens when Pastry Time ends")
+	assert_eq(GameState.shop_cursor, 0, "no customer applied yet")
 
 
 func test_new_game_resets_night_shift_state() -> void:

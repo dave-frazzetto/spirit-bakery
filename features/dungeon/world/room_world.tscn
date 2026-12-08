@@ -1,9 +1,9 @@
 [gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://features/dungeon/world/room_world.gd" id="1"]
-[ext_resource type="PackedScene" path="res://features/dungeon/world/world_witch.tscn" id="2"]
-[ext_resource type="PackedScene" path="res://features/dungeon/world/world_obi.tscn" id="3"]
-[ext_resource type="Script" path="res://features/dungeon/world/follow_camera.gd" id="4"]
+[ext_resource type="PackedScene" path="res://core/world/world_witch.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://core/world/world_obi.tscn" id="3"]
+[ext_resource type="Script" path="res://core/world/follow_camera.gd" id="4"]
 [ext_resource type="PackedScene" path="res://data/dungeon/rooms/combat_room.tscn" id="5"]
 [ext_resource type="Resource" path="res://data/dungeon/dungeon_settings.tres" id="6"]
 [ext_resource type="Resource" path="res://data/dungeon/fight_layout.tres" id="7"]

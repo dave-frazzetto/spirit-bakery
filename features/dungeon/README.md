@@ -3,7 +3,9 @@
 Scene id `dungeon` (`run/dungeon_run.tscn`, class `DungeonRun`). One scene hosts the whole run: it owns the `RunState`,
 swaps rooms inside itself and talks to the world only through `RoomWorld`. Decisions: ADRs
 `dungeon-rooms-as-3d-scenes-with-billboard-placeholders`, `combat-overlay-through-combatstage-and-scenerouter-instantiate`,
-`dungeonrun-host-owns-the-run-state-for-the-whole-run`; scope in PRD `explorable-abyss`.
+`dungeonrun-host-owns-the-run-state-for-the-whole-run`; scope in PRD `explorable-abyss`. The generic world pieces
+(`WorldWitch`, `WorldObi`, `FollowCamera`, `PlaceholderBillboard`, `PlaceholderPainter`, `WallBlock`, `GroundPatch`,
+`WorldLayers`) live in `core/world/`, shared with other walkable rooms (ADR `shared-3d-world-pieces-in-core-world`).
 
 ## Rooms
 
@@ -73,7 +75,8 @@ fight the witch stays at her slot and Obi follows again; a lost fight sends the 
 ## Add or edit a room (designer, no code)
 
 1. Open a room scene in `data/dungeon/rooms/` (or save a copy) and move, add or delete the entity prefabs from
-   `features/dungeon/world/`: `WorldEnemy`, `GatheringSpot`, `ExitDoor`, `Pentagram`, `Centrepiece`, `WallBlock`.
+   `features/dungeon/world/` (`WorldEnemy`, `GatheringSpot`, `ExitDoor`, `Pentagram`, `Centrepiece`) and `core/world/`
+   (`WallBlock`, `GroundPatch`, `PlaceholderBillboard`).
 2. `WorldEnemy`: set `encounter` (the default fight), `role` (OPTIONAL, GUARD or BOSS), `door_slot` (guard: which exit door
    it blocks, 0..n-1) or `optional_slot` (optional enemies). A guard blocks its door until it is defeated; the boss blocks the
    pentagram.

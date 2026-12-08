@@ -47,7 +47,8 @@ func test_lost_run_plays_obis_line_and_returns_to_the_bakery_with_the_deck_intac
 	var lost: Array = await _lose_first_fight(bakery)
 	bakery = lost[0]
 	assert_not_null(bakery, "the lost fight goes home")
-	assert_false(GameState.shift_locked, "a lost run also unlocks the next night shift")
+	assert_true(GameState.shift_locked, "a lost run no longer unlocks the table (it unlocks the next day)")
+	assert_true(GameState.door_used_today, "the door stays locked for the rest of the day")
 	assert_eq(SceneRouter.current_scene_id, &"bakery")
 	assert_eq(played.filter(func(t: StringName) -> bool: return t == &"obi_defeat").size(), 1, "Obi's defeat line played once")
 	assert_signal_emitted_with_parameters(EventBus, "run_ended", [false])
@@ -70,7 +71,8 @@ func test_second_run_after_returning_keeps_flags_and_does_not_replay_the_nudge()
 	assert_true(GameState.get_flag(&"bakery_nudge_seen"), "nudge flag kept")
 	assert_eq(played.count(&"obi_bakery_nudge"), 1, "nudge not replayed after the lost run")
 	assert_eq(played.count(&"intro"), 1)
-	# Second run: win it from the same bakery scene.
+	# Second run, the next day (one expedition per day): win it.
+	bakery = await sleep_until_tomorrow()
 	var map_data: DungeonMapData = DungeonTestSupport.load_map()
 	var path: Array = map_data.enumerate_paths()[0]
 	var before: Dictionary[StringName, int] = GameState.ingredients.duplicate()

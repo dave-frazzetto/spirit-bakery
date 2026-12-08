@@ -30,3 +30,6 @@ placeholder_color = Color(0.55, 0.9, 0.85, 1)
 ingredients = Array[ExtResource("2")]([SubResource("amt_0"), SubResource("amt_1"), SubResource("amt_2")])
 slot_cost = 3
 base_yield = 6
+order_price = 7
+walk_in_price = 3
+popularity = 0.25

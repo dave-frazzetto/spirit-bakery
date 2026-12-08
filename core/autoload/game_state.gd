@@ -8,10 +8,11 @@ extends Node
 const NEW_GAME_CONFIG_PATH := "res://data/new_game.tres"
 
 var day: int = 1
-var gold: int = 0:
+## Obols: the permanent currency (PRD bakery-day-loop FR-9). Only New Game resets them.
+var obols: int = 0:
 	set(value):
-		gold = value
-		EventBus.gold_changed.emit(gold)
+		obols = value
+		EventBus.obols_changed.emit(obols)
 ## Ingredient id -> count.
 var ingredients: Dictionary[StringName, int] = {}
 ## Crafted good (recipe id) -> count.
@@ -23,21 +24,39 @@ var max_health: int = 40
 var familiars: Dictionary[StringName, int] = {}
 ## Bakery upgrade ids (reserved).
 var bakery_upgrades: Array[StringName] = []
-## Current order ids (reserved).
-var current_orders: Array[StringName] = []
+## Today's spirits' orders, in board order (built by DayCycle.start_day; runtime objects, recipes shared).
+var current_orders: Array[CustomerOrder] = []
 ## Story flags, for example &"intro_seen".
 var story_flags: Dictionary[StringName, bool] = {}
 
 ## Night shift (Night Shift SDD 11.8b, 16): ingredient id -> count of spoiled
-## ingredients. View only, no gameplay use yet.
+## ingredients, and recipe id -> pastries left unsold at bedtime. View only, no gameplay use yet.
 var compost: Dictionary[StringName, int] = {}
-## True after a shift finished; cleared when a dungeon run ends (win, defeat or abandon).
+## True once today's preparation (planning + Pastry Time) is done; cleared by DayCycle.start_day (sleep).
 var shift_locked: bool = false:
 	set(value):
 		if shift_locked == value:
 			return
 		shift_locked = value
 		EventBus.shift_lock_changed.emit(shift_locked)
+## Seeds the daily orders and openings; randomized by New Game.
+var world_seed: int = 0
+## True once today's dungeon expedition started (whatever its outcome); cleared by DayCycle.start_day.
+var door_used_today: bool = false:
+	set(value):
+		if door_used_today == value:
+			return
+		door_used_today = value
+		EventBus.door_lock_changed.emit(door_used_today)
+## True once Pastry Time ended today: the opening below is being played.
+var shop_open: bool = false
+## Today's opening, every customer event in order (DayCycle.open_shop), and how many are applied.
+var shop_customers: Array[ShopCustomer] = []
+var shop_cursor: int = 0
+## Yesterday's sales, shown on waking; null when there is nothing to show (the kitchen clears it after showing).
+var last_day_summary: DaySummary = null
+## True once the orders board was shown today.
+var orders_board_seen_today: bool = false
 ## The planned shift between Pastry Time and the results screen. Its
 ## ingredients are still in [member ingredients]. Not saved.
 var pending_shift: ShiftPlan = null
@@ -49,12 +68,12 @@ var last_calibration_offset_sec: float = 0.0
 
 
 func _ready() -> void:
-	EventBus.run_ended.connect(_on_run_ended)
+	EventBus.run_started.connect(_on_run_started)
 	start_new_game()
 
 
-func _on_run_ended(_won: bool) -> void:
-	unlock_shift()
+func _on_run_started() -> void:
+	door_used_today = true
 
 
 ## Resets everything to the values in `data/new_game.tres`.
@@ -64,7 +83,7 @@ func start_new_game(config: NewGameConfig = null) -> void:
 	if config == null:
 		config = NewGameConfig.new()
 	day = 1
-	gold = config.starting_gold
+	obols = config.starting_obols
 	ingredients = {}
 	crafted_goods = {}
 	deck = config.get_starting_cards()
@@ -78,10 +97,13 @@ func start_new_game(config: NewGameConfig = null) -> void:
 	pending_shift = null
 	last_shift_result = null
 	last_calibration_offset_sec = 0.0
+	world_seed = randi()
+	last_day_summary = null
 	EventBus.ingredients_changed.emit()
 	EventBus.compost_changed.emit()
 	EventBus.crafted_goods_changed.emit()
 	EventBus.deck_changed.emit()
+	DayCycle.start_day()
 
 
 #region Ingredients
@@ -154,15 +176,43 @@ func get_crafted_count(id: StringName) -> int:
 func add_crafted_good(id: StringName, amount: int = 1) -> void:
 	crafted_goods[id] = get_crafted_count(id) + amount
 	EventBus.crafted_goods_changed.emit()
+
+
+## Removes [param amount]; returns false (and changes nothing) if not enough.
+func remove_crafted_good(id: StringName, amount: int = 1) -> bool:
+	var have: int = get_crafted_count(id)
+	if amount < 0 or have < amount:
+		return false
+	if have == amount:
+		crafted_goods.erase(id)
+	else:
+		crafted_goods[id] = have - amount
+	EventBus.crafted_goods_changed.emit()
+	return true
+
+
+## Moves every crafted good to the compost bin (keyed by recipe id) and returns what moved.
+func compost_all_crafted_goods() -> Dictionary[StringName, int]:
+	var moved: Dictionary[StringName, int] = {}
+	for id: StringName in crafted_goods:
+		if crafted_goods[id] > 0:
+			moved[id] = crafted_goods[id]
+			compost[id] = get_compost_count(id) + crafted_goods[id]
+	crafted_goods = {}
+	EventBus.crafted_goods_changed.emit()
+	EventBus.compost_changed.emit()
+	return moved
+#endregion
+
+
+#region Obols
+func add_obols(amount: int) -> void:
+	if amount != 0:
+		obols += amount
 #endregion
 
 
 #region Night shift
-## Allows the next night shift; called when a dungeon run ends (win or defeat).
-func unlock_shift() -> void:
-	shift_locked = false
-
-
 func get_compost_count(id: StringName) -> int:
 	return compost.get(id, 0)
 
@@ -185,6 +235,14 @@ func spoil_all_ingredients(keep: Array[StringName] = []) -> Dictionary[StringNam
 	EventBus.ingredients_changed.emit()
 	EventBus.compost_changed.emit()
 	return spoiled
+
+
+## Adds to the compost bin (ingredient or recipe id).
+func add_compost(id: StringName, amount: int) -> void:
+	if amount <= 0:
+		return
+	compost[id] = get_compost_count(id) + amount
+	EventBus.compost_changed.emit()
 #endregion
 
 
@@ -212,18 +270,27 @@ func to_dict() -> Dictionary:
 	var deck_paths: Array[String] = []
 	for card: CardData in deck:
 		deck_paths.append(card.resource_path)
+	var orders: Array[Dictionary] = []
+	for order: CustomerOrder in current_orders:
+		orders.append({"recipe": String(order.recipe_id()), "quantity": order.quantity,
+				"customer": order.customer_name})
 	return {
 		"day": day,
-		"gold": gold,
+		"obols": obols,
 		"ingredients": ingredients.duplicate(),
 		"crafted_goods": crafted_goods.duplicate(),
 		"deck": deck_paths,
 		"max_health": max_health,
 		"familiars": familiars.duplicate(),
 		"bakery_upgrades": bakery_upgrades.duplicate(),
-		"current_orders": current_orders.duplicate(),
+		"current_orders": orders,
 		"story_flags": story_flags.duplicate(),
 		"compost": compost.duplicate(),
 		"shift_locked": shift_locked,
+		"world_seed": world_seed,
+		"door_used_today": door_used_today,
+		"shop_open": shop_open,
+		"shop_cursor": shop_cursor,
+		"orders_board_seen_today": orders_board_seen_today,
 	}
 #endregion
