@@ -45,6 +45,8 @@ func test_orders_fill_in_board_order_all_or_nothing() -> void:
 	assert_false(events[1].success, "only 2 buns left: no partial fill")
 	assert_eq(events[1].obols, 0)
 	assert_eq(events[1].order_index, 1)
+	assert_eq(events[1].missing, 1, "3 wanted, 2 left")
+	assert_eq(events[0].missing, 0)
 	assert_true(events[2].success)
 	assert_eq(ShopOpening.remaining_stock(_stock({&"bun": 5, &"tart": 1}), events), _stock({&"bun": 2}))
 

@@ -90,8 +90,8 @@ func _build() -> void:
 		if _event.success:
 			_status_label.text = "Collected" if _played else "Ready at the shop"
 		else:
-			_status_label.text = "Failed: not enough %s" % recipe_name if _played \
-					else "Not enough %s baked" % recipe_name
+			_status_label.text = "Failed: %d %s short" % [_event.missing, recipe_name] if _played \
+					else "%d %s short" % [_event.missing, recipe_name]
 		_status_label.add_theme_color_override(&"font_color",
 				good_status_color if _event.success else bad_status_color)
 

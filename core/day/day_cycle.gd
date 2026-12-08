@@ -97,6 +97,7 @@ static func apply_next_customer() -> ShopCustomer:
 		if GameState.remove_crafted_good(event.recipe_id, event.quantity):
 			GameState.add_obols(event.obols)
 		else:
+			event.missing = maxi(event.quantity - GameState.get_crafted_count(event.recipe_id), 0)
 			event.success = false
 			event.obols = 0
 	GameState.add_obols(event.drink_obols)
