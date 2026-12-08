@@ -2,7 +2,7 @@ class_name RecipeRow
 extends PanelContainer
 ## One recipe in the planning panel's list (Night Shift SDD 11.2), drawn as a spell in the grimoire (PRD
 ## spell-book-planning FR-3): illustration, name as the spell title, each ingredient in ink as "left/need" (left =
-## after the plan's reservations), base yield, the slot cost as candles and the "ordered: N" bookmark ribbon.
+## after the plan's reservations), base yield, the slot cost as a mini night clock (matching the rune clock) and the "ordered: N" bookmark ribbon.
 ## Double click or drag it to the plan box to add a batch. The row only reports; the panel asks the planner.
 ## Greyed out with a tooltip when the planner says the recipe cannot be added.
 ## Touch mode ([InputMode]): a tap adds a batch (no double tap needed), a long press shows the tooltip.
@@ -26,7 +26,7 @@ const BLOCK_LOCKED := &"locked"
 @export var hover_variation: StringName = &"GrimoireSpellHover"
 ## Yield line; %d is the base yield.
 @export var yield_format: String = "yields %d pastries"
-## Candle caption: one candle, several (%d).
+## Slot-cost caption under the mini clock: one slot, several (%d).
 @export var cost_one_text: String = "1 night slot"
 @export var cost_many_format: String = "%d night slots"
 ## Alpha of a row that cannot be added.
@@ -53,7 +53,7 @@ var _gesture: TouchGesture
 @onready var _ordered_badge: Label = %OrderedBadge
 @onready var _ingredients_box: HFlowContainer = %Ingredients
 @onready var _yield_label: Label = %YieldLabel
-@onready var _candles: CandleRow = %Candles
+@onready var _clock: NightClock = %MiniClock
 @onready var _cost_label: Label = %CostLabel
 
 
@@ -91,6 +91,7 @@ func is_blocked() -> bool:
 func refresh(planner: ShiftPlanner, locked: bool = false) -> void:
 	if recipe == null or not is_node_ready() or planner == null:
 		return
+	_clock.set_slots(recipe.slot_cost, planner.total_slots())
 	var need: Dictionary[StringName, int] = GameState.amounts_to_bundle(recipe.ingredients)
 	for id: StringName in ingredient_labels:
 		var left: int = planner.remaining_ingredient(id)
@@ -124,7 +125,7 @@ func _build() -> void:
 	_icon.label_text = ""
 	_name_label.text = recipe.display_name
 	_yield_label.text = yield_format % recipe.base_yield
-	_candles.count = recipe.slot_cost
+	_clock.set_slots(recipe.slot_cost, _clock.total_slots)
 	_cost_label.text = cost_one_text if recipe.slot_cost == 1 else cost_many_format % recipe.slot_cost
 	for part: IngredientAmount in recipe.ingredients:
 		if part == null or part.ingredient == null or ingredient_labels.has(part.ingredient.id):

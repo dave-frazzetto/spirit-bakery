@@ -23,7 +23,7 @@ const SHOP_FRONT_SCENE := &"shop_front"
 @export var table_done_text: String = "The cauldron is cold until tomorrow"
 
 @onready var _table: KitchenSpot = %TableButton
-@onready var _cauldron: Cauldron = %Cauldron
+@onready var _cauldron: Cauldron = _table.art_node() as Cauldron
 @onready var _inventory: KitchenSpot = %InventoryButton
 @onready var _compost: KitchenSpot = %CompostButton
 @onready var _door: KitchenSpot = %DoorButton

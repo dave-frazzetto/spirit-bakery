@@ -386,10 +386,7 @@ offset_bottom = 800.0
 tooltip_text = "Cauldron: open the spell book and plan tonight's baking"
 spot_label = ""
 art_color = Color(0, 0, 0, 0)
-
-[node name="Cauldron" parent="TableButton/Art" instance=ExtResource("13")]
-unique_name_in_owner = true
-layout_mode = 1
+art_scene = ExtResource("13")
 
 [node name="DoorButton" parent="." instance=ExtResource("3")]
 unique_name_in_owner = true
