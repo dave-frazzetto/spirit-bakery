@@ -1,15 +1,11 @@
-[gd_resource type="Theme" format=3]
+[gd_resource type="Theme" load_steps=4 format=3]
 
-[sub_resource type="SystemFont" id="serif"]
-font_names = PackedStringArray("Palatino", "Palatino Linotype", "Book Antiqua", "Georgia", "Garamond", "Times New Roman", "Times", "serif")
+[ext_resource type="FontFile" path="res://assets/fonts/im_fell_english/im_fell_english_roman.ttf" id="fell_roman"]
+[ext_resource type="FontFile" path="res://assets/fonts/im_fell_english/im_fell_english_italic.ttf" id="fell_italic"]
 
-[sub_resource type="SystemFont" id="serif_bold"]
-font_names = PackedStringArray("Palatino", "Palatino Linotype", "Book Antiqua", "Georgia", "Garamond", "Times New Roman", "Times", "serif")
-font_weight = 700
-
-[sub_resource type="SystemFont" id="serif_italic"]
-font_names = PackedStringArray("Palatino", "Palatino Linotype", "Book Antiqua", "Georgia", "Garamond", "Times New Roman", "Times", "serif")
-font_italic = true
+[sub_resource type="FontVariation" id="serif_bold"]
+base_font = ExtResource("fell_roman")
+variation_embolden = 0.6
 
 [sub_resource type="StyleBoxFlat" id="cover"]
 bg_color = Color(0.3, 0.12, 0.1, 1)
@@ -335,7 +331,7 @@ grow_begin = -40.0
 grow_end = -40.0
 
 [resource]
-default_font = SubResource("serif")
+default_font = ExtResource("fell_roman")
 default_font_size = 22
 Label/colors/font_color = Color(0.24, 0.14, 0.08, 1)
 Button/fonts/font = SubResource("serif_bold")
@@ -366,11 +362,11 @@ GrimoireHeading/fonts/font = SubResource("serif_bold")
 GrimoireHeading/font_sizes/font_size = 24
 GrimoireNote/base_type = &"Label"
 GrimoireNote/colors/font_color = Color(0.38, 0.26, 0.16, 1)
-GrimoireNote/fonts/font = SubResource("serif_italic")
+GrimoireNote/fonts/font = ExtResource("fell_italic")
 GrimoireNote/font_sizes/font_size = 20
 GrimoireWarning/base_type = &"Label"
 GrimoireWarning/colors/font_color = Color(0.5, 0.1, 0.07, 1)
-GrimoireWarning/fonts/font = SubResource("serif_italic")
+GrimoireWarning/fonts/font = ExtResource("fell_italic")
 GrimoireWarning/font_sizes/font_size = 22
 GrimoireSpellName/base_type = &"Label"
 GrimoireSpellName/colors/font_color = Color(0.3, 0.12, 0.06, 1)
@@ -381,11 +377,11 @@ GrimoireInk/colors/font_color = Color(0.24, 0.14, 0.08, 1)
 GrimoireInk/font_sizes/font_size = 20
 GrimoireRibbonText/base_type = &"Label"
 GrimoireRibbonText/colors/font_color = Color(1, 0.93, 0.8, 1)
-GrimoireRibbonText/fonts/font = SubResource("serif_italic")
+GrimoireRibbonText/fonts/font = ExtResource("fell_italic")
 GrimoireRibbonText/font_sizes/font_size = 18
 GrimoireCoverText/base_type = &"Label"
 GrimoireCoverText/colors/font_color = Color(0.95, 0.82, 0.55, 1)
-GrimoireCoverText/fonts/font = SubResource("serif_italic")
+GrimoireCoverText/fonts/font = ExtResource("fell_italic")
 GrimoireCoverText/font_sizes/font_size = 20
 GrimoireRibbon/base_type = &"PanelContainer"
 GrimoireRibbon/styles/panel = SubResource("ribbon")
