@@ -12,8 +12,8 @@ touch_line = "This is our spell book: every recipe we can bake is a spell. Tap o
 [sub_resource type="Resource" id="step_plan"]
 script = ExtResource("2")
 area = &"plan_area"
-line = "Everything we plan shows up here. The runes are the night's slots: each batch burns some candles and lights that many runes. Click the X to take one back."
-touch_line = "Everything we plan shows up here. The runes are the night's slots: each batch burns some candles and lights that many runes. Tap the X to take one back."
+line = "Everything we plan shows up here. The runes are the night's slots: each batch takes some slots, shown on its little clock, and lights that many runes. Click the X to take one back."
+touch_line = "Everything we plan shows up here. The runes are the night's slots: each batch takes some slots, shown on its little clock, and lights that many runes. Tap the X to take one back."
 
 [sub_resource type="Resource" id="step_pastry"]
 script = ExtResource("2")
