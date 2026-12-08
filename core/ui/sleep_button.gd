@@ -28,6 +28,9 @@ signal slept(summary: DaySummary)
 @export_range(0.2, 0.9) var bite: float = 0.55
 
 
+var _slept: bool = false
+
+
 func _ready() -> void:
 	disabled = not enabled
 	pressed.connect(go_to_sleep)
@@ -37,8 +40,10 @@ func _ready() -> void:
 
 ## Ends the day and wakes up in [member wake_scene]. Returns the day's summary (null when disabled).
 func go_to_sleep() -> DaySummary:
-	if not enabled:
+	# Guard re-entry: a double click, or a press while another scene switch is pending, must not end two days.
+	if not enabled or _slept or SceneRouter.is_changing():
 		return null
+	_slept = true
 	var summary: DaySummary = DayCycle.sleep()
 	slept.emit(summary)
 	SceneRouter.goto(wake_scene)

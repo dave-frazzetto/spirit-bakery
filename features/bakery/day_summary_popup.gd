@@ -86,7 +86,7 @@ func _order_line(event: ShopCustomer) -> Control:
 	if event.success:
 		label.text = "%s collected %s: +%d Obols" % [event.customer_name, wanted, event.obols]
 	else:
-		label.text = "%s wanted %s: not enough in stock" % [event.customer_name, wanted]
+		label.text = "%s wanted %s: %d short" % [event.customer_name, wanted, event.missing]
 	label.add_theme_font_size_override(&"font_size", line_font_size)
 	label.add_theme_color_override(&"font_color", good_color if event.success else bad_color)
 	line.add_child(label)

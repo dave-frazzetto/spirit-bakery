@@ -109,6 +109,10 @@ func add_pastries() -> void:
 
 
 func regenerate_orders() -> void:
+	if GameState.shop_open:
+		# The opening was resolved from today's orders: new orders would no longer match its customers.
+		_done("The shop is already open today: sleep first to get new orders")
+		return
 	DayCycle.regenerate_orders()
 	_done("Today's orders regenerated (%d orders)" % GameState.current_orders.size())
 
