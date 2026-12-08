@@ -6,19 +6,19 @@
 [sub_resource type="Resource" id="step_recipes"]
 script = ExtResource("2")
 area = &"recipe_list"
-line = "These are the recipes we can bake. Double click one, or drag it over, to add a batch to tonight's plan."
-touch_line = "These are the recipes we can bake. Tap one, or drag it over, to add a batch to tonight's plan."
+line = "This is our spell book: every recipe we can bake is a spell. Double click one, or drag it across, to add a batch to tonight's incantation."
+touch_line = "This is our spell book: every recipe we can bake is a spell. Tap one, or drag it across, to add a batch to tonight's incantation."
 
 [sub_resource type="Resource" id="step_plan"]
 script = ExtResource("2")
 area = &"plan_area"
-line = "Everything we plan shows up here. The clock has eight slots for the night, and each batch uses some of them. Click the X to take one back."
-touch_line = "Everything we plan shows up here. The clock has eight slots for the night, and each batch uses some of them. Tap the X to take one back."
+line = "Everything we plan shows up here. The runes are the night's slots: each batch burns some candles and lights that many runes. Click the X to take one back."
+touch_line = "Everything we plan shows up here. The runes are the night's slots: each batch burns some candles and lights that many runes. Tap the X to take one back."
 
 [sub_resource type="Resource" id="step_pastry"]
 script = ExtResource("2")
 area = &"pastry_time_button"
-line = "When you're happy with the plan, press Pastry Time. Anything left in the pantry will spoil after the shift, so use it well!"
+line = "When you're happy with the incantation, press Brew. Anything left in the pantry will spoil after the shift, so use it well!"
 
 [resource]
 script = ExtResource("1")

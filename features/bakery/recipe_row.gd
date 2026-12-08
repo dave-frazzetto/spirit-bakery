@@ -1,9 +1,9 @@
 class_name RecipeRow
 extends PanelContainer
-## One recipe in the planning panel's list (Night Shift SDD 11.2): icon, name,
-## each ingredient as "left/need" (left = after the plan's reservations), base
-## yield and a mini night clock with the slot cost. Double click or drag it to
-## the plan box to add a batch. The row only reports; the panel asks the planner.
+## One recipe in the planning panel's list (Night Shift SDD 11.2), drawn as a spell in the grimoire (PRD
+## spell-book-planning FR-3): illustration, name as the spell title, each ingredient in ink as "left/need" (left =
+## after the plan's reservations), base yield, the slot cost as candles and the "ordered: N" bookmark ribbon.
+## Double click or drag it to the plan box to add a batch. The row only reports; the panel asks the planner.
 ## Greyed out with a tooltip when the planner says the recipe cannot be added.
 ## Touch mode ([InputMode]): a tap adds a batch (no double tap needed), a long press shows the tooltip.
 
@@ -15,20 +15,30 @@ const DRAG_KIND := &"recipe"
 ## Block reason used when the shift is locked (already baked tonight).
 const BLOCK_LOCKED := &"locked"
 
-## Colour of an ingredient there is enough of.
-@export var have_color: Color = Color(0.82, 1.0, 0.8)
-## Colour of an ingredient that is short.
-@export var missing_color: Color = Color(1.0, 0.45, 0.4)
+## Ink colour of an ingredient there is enough of.
+@export var have_color: Color = Color(0.18, 0.36, 0.14)
+## Ink colour of an ingredient that is short.
+@export var missing_color: Color = Color(0.68, 0.1, 0.06)
+## Font size of the ingredient lines.
+@export_range(8, 64) var ingredient_font_size: int = 20
+## Theme type variation of the entry, and of the entry under the pointer (an addable one).
+@export var normal_variation: StringName = &"GrimoireSpell"
+@export var hover_variation: StringName = &"GrimoireSpellHover"
+## Yield line; %d is the base yield.
+@export var yield_format: String = "yields %d pastries"
+## Candle caption: one candle, several (%d).
+@export var cost_one_text: String = "1 night slot"
+@export var cost_many_format: String = "%d night slots"
 ## Alpha of a row that cannot be added.
 @export_range(0.1, 1.0) var blocked_alpha: float = 0.42
 @export var slots_tooltip: String = "Not enough night slots"
 @export var ingredients_tooltip: String = "Missing ingredients"
 @export var locked_tooltip: String = "Today's baking is done"
-@export var addable_tooltip: String = "Double click, or drag it to the plan, to add a batch"
+@export var addable_tooltip: String = "Double click, or drag it onto tonight's incantation, to add a batch"
 ## Text of the badge for a recipe ordered today; %d is the pastries ordered.
 @export var ordered_format: String = "ordered: %d"
 ## The addable tooltip in touch mode.
-@export var touch_addable_tooltip: String = "Tap, or drag it to the plan, to add a batch"
+@export var touch_addable_tooltip: String = "Tap, or drag it onto tonight's incantation, to add a batch"
 
 var recipe: RecipeData
 ## Ingredient id -> the label showing "left/need" for it.
@@ -39,14 +49,18 @@ var _gesture: TouchGesture
 
 @onready var _icon: ArtView = %Icon
 @onready var _name_label: Label = %NameLabel
+@onready var _ordered_ribbon: Control = %OrderedRibbon
 @onready var _ordered_badge: Label = %OrderedBadge
 @onready var _ingredients_box: HFlowContainer = %Ingredients
 @onready var _yield_label: Label = %YieldLabel
-@onready var _clock: NightClock = %MiniClock
+@onready var _candles: CandleRow = %Candles
+@onready var _cost_label: Label = %CostLabel
 
 
 func _ready() -> void:
 	gui_input.connect(_on_gui_input)
+	mouse_entered.connect(_set_hover.bind(true))
+	mouse_exited.connect(_set_hover.bind(false))
 	_build()
 
 
@@ -60,12 +74,12 @@ func set_recipe(new_recipe: RecipeData) -> void:
 ## Shows the "ordered: N" badge (PRD bakery-day-loop FR-6) for [param pastries] ordered today; 0 hides it.
 func set_ordered(pastries: int) -> void:
 	_ordered_badge.text = ordered_format % pastries
-	_ordered_badge.visible = pastries > 0
+	_ordered_ribbon.visible = pastries > 0
 
 
 ## The badge text, or "" when hidden (read by tests).
 func ordered_text() -> String:
-	return _ordered_badge.text if _ordered_badge.visible else ""
+	return _ordered_badge.text if _ordered_ribbon.visible else ""
 
 
 func is_blocked() -> bool:
@@ -83,7 +97,6 @@ func refresh(planner: ShiftPlanner, locked: bool = false) -> void:
 		var label: Label = ingredient_labels[id]
 		label.text = "%s %d/%d" % [_ingredient_name(id), left, need.get(id, 0)]
 		label.add_theme_color_override(&"font_color", have_color if left >= need.get(id, 0) else missing_color)
-	_clock.set_slots(recipe.slot_cost, planner.total_slots())
 	block_reason = BLOCK_LOCKED if locked else planner.block_reason(recipe)
 	modulate.a = blocked_alpha if is_blocked() else 1.0
 	match block_reason:
@@ -96,6 +109,8 @@ func refresh(planner: ShiftPlanner, locked: bool = false) -> void:
 		_:
 			tooltip_text = touch_addable_tooltip if InputMode.is_touch() else addable_tooltip
 	mouse_default_cursor_shape = Control.CURSOR_FORBIDDEN if is_blocked() else Control.CURSOR_POINTING_HAND
+	if is_blocked():
+		_set_hover(false)
 
 
 func _build() -> void:
@@ -108,13 +123,15 @@ func _build() -> void:
 	_icon.texture = recipe.icon
 	_icon.label_text = ""
 	_name_label.text = recipe.display_name
-	_yield_label.text = "Yields %d" % recipe.base_yield
-	_clock.set_slots(recipe.slot_cost, _clock.total_slots)
+	_yield_label.text = yield_format % recipe.base_yield
+	_candles.count = recipe.slot_cost
+	_cost_label.text = cost_one_text if recipe.slot_cost == 1 else cost_many_format % recipe.slot_cost
 	for part: IngredientAmount in recipe.ingredients:
 		if part == null or part.ingredient == null or ingredient_labels.has(part.ingredient.id):
 			continue
 		var label := Label.new()
-		label.add_theme_font_size_override(&"font_size", 20)
+		label.theme_type_variation = &"GrimoireInk"
+		label.add_theme_font_size_override(&"font_size", ingredient_font_size)
 		_ingredients_box.add_child(label)
 		ingredient_labels[part.ingredient.id] = label
 
@@ -164,11 +181,18 @@ func _get_drag_data(_at_position: Vector2) -> Variant:
 	return {&"kind": DRAG_KIND, &"recipe": recipe}
 
 
+## Highlights the entry under the pointer (only an addable one).
+func _set_hover(hovered: bool) -> void:
+	theme_type_variation = hover_variation if hovered and not is_blocked() else normal_variation
+
+
 func _make_preview() -> Control:
 	var preview := PanelContainer.new()
-	preview.add_theme_stylebox_override(&"panel", get_theme_stylebox(&"panel"))
+	preview.add_theme_stylebox_override(&"panel", get_theme_stylebox(&"panel", &"GrimoireBatch"))
 	var label := Label.new()
 	label.text = "  %s  " % recipe.display_name
+	label.add_theme_font_override(&"font", get_theme_font(&"font", &"GrimoireSpellName"))
+	label.add_theme_color_override(&"font_color", get_theme_color(&"font_color", &"GrimoireSpellName"))
 	label.add_theme_font_size_override(&"font_size", 26)
 	preview.add_child(label)
 	preview.modulate.a = 0.85

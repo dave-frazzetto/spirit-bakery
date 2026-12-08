@@ -1,7 +1,10 @@
 class_name PlanningPanel
 extends BakeryPanel
-## The working table's planning screen (Night Shift SDD 11, 11.8b, 16.1, 16.3):
-## recipe list, shift plan box, big night clock and the Pastry Time button.
+## The cauldron's spell book: the night shift planning screen (Night Shift SDD 11, 11.8b, 16.1, 16.3), drawn as an
+## open grimoire (PRD spell-book-planning): the left page lists the recipes as spells (paged when they overflow), the
+## right page is "Tonight's incantation" with the plan box, the night slots as runes, the reserved ingredients, the
+## orders hint and the Brew button (the old Pastry Time button: same node, same confirm popup flow).
+## Colours, fonts and sizes live in the theme grimoire/grimoire_theme.tres and in the exports below.
 ## All plan changes (double click, drag in, X, drag out) go through one
 ## [ShiftPlanner], built from a snapshot of GameState.ingredients on [method open].
 ## Nothing in GameState changes until Pastry Time, which stores the plan in
@@ -33,9 +36,26 @@ const AREA_PASTRY_TIME := &"pastry_time_button"
 ## Scale the panel grows from when it opens.
 @export_range(0.5, 1.0, 0.01) var appear_from_scale: float = 0.94
 ## Plan hint (PRD bakery-day-loop FR-6): orders the plan fills, today's orders.
-@export var orders_hint_format: String = "This plan fills %d of today's %d orders"
-@export var orders_hint_all_color: Color = Color(0.6, 1.0, 0.55)
-@export var orders_hint_some_color: Color = Color(1.0, 0.85, 0.5)
+@export var orders_hint_format: String = "This incantation fills %d of today's %d orders"
+@export var orders_hint_all_color: Color = Color(0.16, 0.42, 0.12)
+@export var orders_hint_some_color: Color = Color(0.62, 0.3, 0.04)
+## Reserved ingredients line; %s is the list ("Flour 2, Sugar 1").
+@export var reserved_format: String = "Set aside: %s"
+@export var reserved_empty_text: String = "Set aside: nothing yet"
+## Plan box text while the plan is empty; and once today's baking is done (read-only book).
+@export var empty_plan_text: String = "Drop spells here to weave them into tonight's baking"
+@export var locked_plan_text: String = "The cauldron is cold: no more spells until tomorrow"
+
+@export_group("Pages")
+## Spells shown on the left page at once; more turn the page.
+@export_range(1, 12) var recipes_per_page: int = 4
+## Seconds a page turn takes (0: no animation).
+@export_range(0.0, 2.0, 0.01) var page_turn_time: float = 0.32
+## Page counter; %d is the page, %d the pages.
+@export var page_label_format: String = "page %d of %d"
+## Tint of the turning sheet at the end of its turn.
+@export var page_turn_shade: Color = Color(0.78, 0.7, 0.58)
+@export_group("")
 
 ## One row per recipe, in book order.
 var rows: Array[RecipeRow] = []
@@ -45,13 +65,26 @@ var _locked: bool = false
 var _pantry_empty: bool = true
 var _areas: Dictionary[StringName, Control] = {}
 var _appear_tween: Tween = null
+var _turn_tween: Tween = null
+var _page: int = 0
+## Ingredient id -> display name, from the book's recipes (for the reserved line).
+var _ingredient_names: Dictionary[StringName, String] = {}
 
 @onready var _window: Control = %Window
 @onready var _rows_box: VBoxContainer = %RecipeRows
 @onready var _plan_box: PlanDropBox = %PlanBox
 @onready var _lines_box: VBoxContainer = %PlanLines
 @onready var _empty_hint: Label = %EmptyPlanHint
-@onready var _clock: NightClock = %BigClock
+@onready var _runes: SlotRunes = %SlotRunes
+@onready var _reserved_label: Label = %ReservedLabel
+@onready var _spoil_note: Label = %SpoilNote
+@onready var _recipe_page: Control = %RecipeSection
+@onready var _subtitle: Label = %Subtitle
+@onready var _page_nav: Control = %PageNav
+@onready var _page_label: Label = %PageLabel
+@onready var _prev_page: Button = %PrevPageButton
+@onready var _next_page: Button = %NextPageButton
+@onready var _turn_sheet: Control = %TurnSheet
 @onready var _pastry_button: Button = %PastryTimeButton
 @onready var _lock_note: Label = %LockNote
 @onready var _orders_hint: Label = %OrdersHint
@@ -68,6 +101,13 @@ func _ready() -> void:
 		row.add_requested.connect(add_recipe)
 		_rows_box.add_child(row)
 		rows.append(row)
+		for part: IngredientAmount in recipe.ingredients:
+			if part != null and part.ingredient != null:
+				_ingredient_names[part.ingredient.id] = part.ingredient.display_name
+	_prev_page.pressed.connect(turn_page.bind(-1))
+	_next_page.pressed.connect(turn_page.bind(1))
+	_turn_sheet.hide()
+	_show_page()
 	_plan_box.recipe_dropped.connect(add_recipe)
 	_pastry_button.pressed.connect(press_pastry_time)
 	_confirm_back.pressed.connect(confirm_back)
@@ -89,6 +129,8 @@ func open() -> void:
 			_pantry_empty = false
 	_planner = _new_planner(GameState.ingredients)
 	_confirm.hide()
+	_page = 0
+	_show_page()
 	super.open()
 	_play_appear()
 
@@ -215,6 +257,26 @@ func is_pastry_time_enabled() -> bool:
 	return not _pastry_button.disabled
 
 
+## Pages of spells on the left page.
+func page_count() -> int:
+	return maxi(1, ceili(float(rows.size()) / float(maxi(recipes_per_page, 1))))
+
+
+## The left page shown (0-based).
+func current_page() -> int:
+	return _page
+
+
+## Turns the spell pages by [param step] (+1 next, -1 previous), clamped; plays the page turn.
+func turn_page(step: int) -> void:
+	var target: int = clampi(_page + step, 0, page_count() - 1)
+	if target == _page:
+		return
+	_page = target
+	_show_page()
+	_play_page_turn(step)
+
+
 ## Names of the areas a tour can highlight.
 func area_names() -> Array[StringName]:
 	var names: Array[StringName] = []
@@ -256,7 +318,12 @@ func _refresh() -> void:
 		line.remove_requested.connect(remove_batch)
 		_lines_box.add_child(line)
 	_empty_hint.visible = batches.is_empty()
-	_clock.set_slots(_planner.used_slots(), _planner.total_slots())
+	_empty_hint.text = locked_plan_text if _locked else empty_plan_text
+	_spoil_note.visible = not _locked
+	_subtitle.visible = not _locked
+	_runes.set_slots(_planner.used_slots(), _planner.total_slots())
+	_reserved_label.visible = not _locked
+	_reserved_label.text = _reserved_text()
 	_pastry_button.disabled = _locked or _planner.is_empty()
 	_lock_note.visible = _locked
 	var orders: int = GameState.current_orders.size()
@@ -266,6 +333,50 @@ func _refresh() -> void:
 		_orders_hint.text = orders_hint_format % [filled, orders]
 		_orders_hint.add_theme_color_override(&"font_color",
 				orders_hint_all_color if filled == orders else orders_hint_some_color)
+
+
+## "Set aside: Flour 2, Sugar 1" for the plan's reserved ingredients, in book order.
+func _reserved_text() -> String:
+	var reserved: Dictionary[StringName, int] = _planner.reserved_ingredients()
+	var parts: PackedStringArray = []
+	for id: StringName in _ingredient_names:
+		if reserved.get(id, 0) > 0:
+			parts.append("%s %d" % [_ingredient_names[id], reserved[id]])
+	for id: StringName in reserved:
+		if not _ingredient_names.has(id) and reserved[id] > 0:
+			parts.append("%s %d" % [id, reserved[id]])
+	return reserved_empty_text if parts.is_empty() else reserved_format % ", ".join(parts)
+
+
+## Shows the rows of the current page and the page arrows (only when the spells overflow one page).
+func _show_page() -> void:
+	var per_page: int = maxi(recipes_per_page, 1)
+	_page = clampi(_page, 0, page_count() - 1)
+	for i: int in rows.size():
+		rows[i].visible = floori(float(i) / float(per_page)) == _page
+	_page_nav.visible = page_count() > 1
+	_page_label.text = page_label_format % [_page + 1, page_count()]
+	_prev_page.disabled = _page == 0
+	_next_page.disabled = _page >= page_count() - 1
+
+
+## A blank sheet over the spell page folds away toward the spine (next) or the outer edge (previous).
+func _play_page_turn(step: int) -> void:
+	if _turn_tween != null and _turn_tween.is_valid():
+		_turn_tween.kill()
+	if page_turn_time <= 0.0 or not is_visible_in_tree():
+		_turn_sheet.hide()
+		return
+	_turn_sheet.global_position = _recipe_page.global_position
+	_turn_sheet.size = _recipe_page.size
+	_turn_sheet.pivot_offset = Vector2(_recipe_page.size.x if step > 0 else 0.0, _recipe_page.size.y * 0.5)
+	_turn_sheet.scale = Vector2.ONE
+	_turn_sheet.modulate = Color.WHITE
+	_turn_sheet.show()
+	_turn_tween = create_tween().set_parallel(true)
+	_turn_tween.tween_property(_turn_sheet, "scale:x", 0.0, page_turn_time).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	_turn_tween.tween_property(_turn_sheet, "modulate", page_turn_shade, page_turn_time)
+	_turn_tween.chain().tween_callback(_turn_sheet.hide)
 
 
 func _new_planner(inventory: Dictionary) -> ShiftPlanner:

@@ -12,6 +12,7 @@
 [ext_resource type="PackedScene" path="res://features/bakery/day_summary_popup.tscn" id="10"]
 [ext_resource type="PackedScene" path="res://features/bakery/upgrades_panel.tscn" id="11"]
 [ext_resource type="PackedScene" path="res://features/bakery/garden_panel.tscn" id="12"]
+[ext_resource type="PackedScene" path="res://features/bakery/cauldron.tscn" id="13"]
 
 [node name="Bakery" type="Control"]
 layout_mode = 3
@@ -378,12 +379,17 @@ art_color = Color(0.6, 0.4, 0.22, 1)
 [node name="TableButton" parent="." instance=ExtResource("3")]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 830.0
+offset_left = 960.0
 offset_top = 560.0
-offset_right = 1470.0
-offset_bottom = 790.0
-spot_label = "Working table\n(Night shift)"
-art_color = Color(0.78, 0.58, 0.36, 1)
+offset_right = 1380.0
+offset_bottom = 800.0
+tooltip_text = "Cauldron: open the spell book and plan tonight's baking"
+spot_label = ""
+art_color = Color(0, 0, 0, 0)
+
+[node name="Cauldron" parent="TableButton/Art" instance=ExtResource("13")]
+unique_name_in_owner = true
+layout_mode = 1
 
 [node name="DoorButton" parent="." instance=ExtResource("3")]
 unique_name_in_owner = true
@@ -466,7 +472,7 @@ offset_right = 1560.0
 offset_bottom = 1040.0
 theme_override_colors/font_color = Color(1, 0.95, 0.85, 1)
 theme_override_font_sizes/font_size = 26
-text = "Board: today's orders   Table: bake   Shop: sell   Pantry: stock   Door: the Abyss   Moon: sleep"
+text = "Board: today's orders   Cauldron: bake   Shop: sell   Pantry: stock   Door: the Abyss   Moon: sleep"
 horizontal_alignment = 1
 
 [node name="DayHud" parent="." instance=ExtResource("8")]
