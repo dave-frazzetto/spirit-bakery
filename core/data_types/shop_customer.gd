@@ -19,8 +19,16 @@ var success: bool = false
 var missing: int = 0
 ## Index into the day's orders, -1 for walk-ins.
 var order_index: int = -1
+## Obols a walk-in pays for a drink (cafe upgrades, BakeryModifiers.drink_income), paid even when no pastry was
+## left; 0 for orders.
+var drink_obols: int = 0
 
 
 ## Pastries this event takes from stock (0 when failed).
 func pastries_taken() -> int:
 	return quantity if success else 0
+
+
+## Obols this event pays in all: the pastries when successful plus the drink.
+func total_obols() -> int:
+	return (obols if success else 0) + drink_obols

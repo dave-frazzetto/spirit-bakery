@@ -29,6 +29,8 @@ signal compost_changed()
 signal shift_lock_changed(locked: bool)
 ## Emitted by GameState when the one-expedition-per-day door lock changes.
 signal door_lock_changed(locked: bool)
+## Emitted by UpgradeShop when the owned bakery upgrades (GameState.bakery_upgrades) change.
+signal bakery_upgrades_changed()
 ## Emitted by SceneRouter after a new scene became current.
 signal scene_changed(scene_id: StringName)
 ## Emitted by DialogueManager when a timeline starts / ends.

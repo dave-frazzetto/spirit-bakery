@@ -53,6 +53,15 @@ layout_mode = 2
 text = "+1"
 label_settings = SubResource("Bonus")
 
+[node name="Upgrade" type="Label" parent="."]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(90, 0)
+layout_mode = 2
+mouse_filter = 1
+text = "+1"
+label_settings = SubResource("Bonus")
+
 [node name="Equals" type="Label" parent="."]
 layout_mode = 2
 text = "="

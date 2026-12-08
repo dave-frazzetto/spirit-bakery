@@ -1,7 +1,8 @@
 class_name DaySummaryPopup
 extends BakeryPanel
 ## The wake-up summary (PRD bakery-day-loop FR-3): yesterday's orders filled and failed (customer and what was
-## missing), walk-ins served, leftovers sent to the compost and the Obols earned. View only; the kitchen shows it
+## missing), walk-ins served, leftovers sent to the compost and the Obols earned; with bakery upgrades also the
+## drinks sold and the garden's morning harvest. View only; the kitchen shows it
 ## on waking and decides what closing it means.
 
 ## Recipe names.
@@ -9,6 +10,10 @@ extends BakeryPanel
 @export var title_format: String = "Good morning! Yesterday at the shop (day %d)"
 @export var never_opened_text: String = "The shop never opened yesterday: no baking, so every order failed."
 @export var line_font_size: int = 26
+## Drinks line: walk-ins with a drink, Obols.
+@export var drinks_format: String = "Drinks sold: %d, +%d Obols"
+## Garden line: what grew, compost used.
+@export var garden_format: String = "The garden grew: %s (from %d compost)"
 @export var good_color: Color = Color(0.75, 1.0, 0.7)
 @export var bad_color: Color = Color(1.0, 0.62, 0.55)
 @export var plain_color: Color = Color(1.0, 0.93, 0.8)
@@ -22,6 +27,8 @@ var summary: DaySummary = null
 @onready var _walk_ins_label: Label = %WalkInsLabel
 @onready var _leftovers_label: Label = %LeftoversLabel
 @onready var _obols_label: Label = %ObolsLabel
+@onready var _drinks_label: Label = %DrinksLabel
+@onready var _garden_label: Label = %GardenLabel
 
 
 ## Shows [param day_summary] and opens the popup.
@@ -38,6 +45,14 @@ func order_line_texts() -> Array[String]:
 			continue
 		out.append((line.get_child(1) as Label).text)
 	return out
+
+
+func drinks_text() -> String:
+	return _drinks_label.text if _drinks_label.visible else ""
+
+
+func garden_text() -> String:
+	return _garden_label.text if _garden_label.visible else ""
 
 
 func obols_text() -> String:
@@ -71,6 +86,25 @@ func _refresh() -> void:
 	_leftovers_label.text = ("Sent to the compost: %s" % _list_text(summary.leftovers)) \
 			if not summary.leftovers.is_empty() else "Nothing left over for the compost."
 	_obols_label.text = "+%d Obols" % summary.obols_earned
+	_refresh_upgrade_lines()
+
+
+## Drinks and garden lines, shown only when there is something to tell.
+func _refresh_upgrade_lines() -> void:
+	var drinks: int = 0
+	for event: ShopCustomer in summary.customers:
+		if event.drink_obols > 0:
+			drinks += 1
+	_drinks_label.visible = summary.drink_obols() > 0
+	_drinks_label.text = drinks_format % [drinks, summary.drink_obols()]
+	_garden_label.visible = not summary.garden_gained.is_empty()
+	var used: int = 0
+	for id: StringName in summary.garden_used:
+		used += summary.garden_used[id]
+	var parts: Array[String] = []
+	for id: StringName in summary.garden_gained:
+		parts.append("%s x%d" % [_ingredient_name(id), summary.garden_gained[id]])
+	_garden_label.text = garden_format % [", ".join(parts), used]
 
 
 func _order_line(event: ShopCustomer) -> Control:
@@ -99,6 +133,13 @@ func _list_text(counts: Dictionary[StringName, int]) -> String:
 	for id: StringName in counts:
 		parts.append("%s x%d" % [_recipe_name(id), counts[id]])
 	return ", ".join(parts)
+
+
+func _ingredient_name(id: StringName) -> String:
+	for ingredient: IngredientData in book.ingredients:
+		if ingredient.id == id:
+			return ingredient.display_name
+	return String(id).capitalize()
 
 
 func _recipe_name(id: StringName) -> String:

@@ -13,6 +13,7 @@
 [ext_resource type="PackedScene" path="res://features/shop_front/world/display_shelf.tscn" id="11"]
 [ext_resource type="PackedScene" path="res://features/shop_front/ui/shop_hud.tscn" id="12"]
 [ext_resource type="Resource" path="res://data/bakery/shop_config.tres" id="13"]
+[ext_resource type="PackedScene" path="res://features/shop_front/world/cafe_table.tscn" id="14"]
 
 [sub_resource type="Environment" id="env"]
 background_mode = 1
@@ -172,6 +173,19 @@ color = Color(0.95, 0.6, 0.25, 1)
 eyes = false
 decoration = 5
 label_text = ""
+
+[node name="CafeTables" type="Node3D" parent="Room"]
+unique_name_in_owner = true
+visible = false
+
+[node name="CafeTable1" parent="Room/CafeTables" instance=ExtResource("14")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.2, 0, 1.2)
+
+[node name="CafeTable2" parent="Room/CafeTables" instance=ExtResource("14")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.4, 0, 3.9)
+
+[node name="CafeTable3" parent="Room/CafeTables" instance=ExtResource("14")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.2, 0, 0.0)
 
 [node name="Markers" type="Node3D" parent="."]
 

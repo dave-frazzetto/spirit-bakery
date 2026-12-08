@@ -8,7 +8,12 @@ var shop_opened: bool = false
 var customers: Array[ShopCustomer] = []
 ## Recipe id -> pastries sent to compost.
 var leftovers: Dictionary[StringName, int] = {}
+## Every Obol earned: pastries and drinks.
 var obols_earned: int = 0
+## Ingredient id -> amount the garden grew this morning (empty without the garden).
+var garden_gained: Dictionary[StringName, int] = {}
+## Compost id -> amount the garden used for it.
+var garden_used: Dictionary[StringName, int] = {}
 
 
 func orders_filled() -> int:
@@ -21,6 +26,15 @@ func orders_failed() -> int:
 
 func walk_ins_served() -> int:
 	return _count(ShopCustomer.Kind.WALK_IN, true)
+
+
+## Obols paid for drinks over every event.
+func drink_obols() -> int:
+	var n: int = 0
+	for c: ShopCustomer in customers:
+		if c != null:
+			n += c.drink_obols
+	return n
 
 
 func _count(kind: ShopCustomer.Kind, success: bool) -> int:

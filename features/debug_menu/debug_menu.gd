@@ -28,6 +28,8 @@ extends Control
 @onready var _regenerate_orders_button: Button = %RegenerateOrdersButton
 @onready var _sleep_button: Button = %SleepNowButton
 @onready var _clear_compost_button: Button = %ClearCompostButton
+## One CheckButton per catalog upgrade (FR-16), built in code from the catalog.
+@onready var _upgrade_toggles: VBoxContainer = %UpgradeToggles
 @onready var _max_hp_spin: SpinBox = %MaxHpSpin
 @onready var _set_max_hp_button: Button = %SetMaxHpButton
 @onready var _unlock_door_button: Button = %UnlockDoorButton
@@ -42,6 +44,8 @@ extends Control
 @onready var _back_button: Button = %BackButton
 
 var _all_cards: Array[CardData] = []
+## Upgrade id -> its toggle.
+var _upgrade_buttons: Dictionary[StringName, CheckButton] = {}
 
 
 func _ready() -> void:
@@ -70,6 +74,8 @@ func _ready() -> void:
 	_fresh_game_button.pressed.connect(start_fresh_game_at_bakery)
 	_go_to_bakery_button.pressed.connect(func() -> void: SceneRouter.goto(&"bakery"))
 	_back_button.pressed.connect(go_back)
+	_build_upgrade_toggles()
+	EventBus.bakery_upgrades_changed.connect(_refresh)
 	_max_hp_spin.value = GameState.max_health
 	_action_label.add_theme_color_override(&"font_color", action_color)
 	_action_label.text = ""
@@ -121,6 +127,28 @@ func regenerate_orders() -> void:
 func sleep_now() -> void:
 	var summary: DaySummary = DayCycle.sleep()
 	_done("Slept: day %d ended, %d Obols earned. Now day %d" % [summary.day, summary.obols_earned, GameState.day])
+
+
+## Debug: owns the upgrade [param id] for free (requirements ignored) or removes it (no refund).
+func set_upgrade_owned(id: StringName, owned: bool) -> void:
+	var upgrade: BakeryUpgrade = BakeryModifiers.catalog().find(id)
+	var label: String = upgrade.display_name if upgrade != null else String(id)
+	if owned:
+		UpgradeShop.grant(id)
+	else:
+		UpgradeShop.remove(id)
+	_done("%s %s" % [label, "owned" if owned else "removed"])
+
+
+func _build_upgrade_toggles() -> void:
+	for upgrade: BakeryUpgrade in BakeryModifiers.catalog().upgrades:
+		if upgrade == null:
+			continue
+		var toggle := CheckButton.new()
+		toggle.text = "%s  (%d)" % [upgrade.display_name, upgrade.cost]
+		toggle.toggled.connect(func(on: bool) -> void: set_upgrade_owned(upgrade.id, on))
+		_upgrade_toggles.add_child(toggle)
+		_upgrade_buttons[upgrade.id] = toggle
 
 
 func clear_compost() -> void:
@@ -229,6 +257,8 @@ func _refresh() -> void:
 	for card: CardData in GameState.deck:
 		_deck_list.add_item(_card_line(card))
 	_max_hp_spin.value = GameState.max_health
+	for id: StringName in _upgrade_buttons:
+		_upgrade_buttons[id].set_pressed_no_signal(GameState.bakery_upgrades.has(id))
 
 
 func _card_line(card: CardData) -> String:

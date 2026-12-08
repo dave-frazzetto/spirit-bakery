@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="BakeryUpgrade" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/bakery_upgrade.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"fridge"
+display_name = "Fridge"
+description = "A humming cold box. Ingredients no longer spoil after the night shift."
+placeholder_color = Color(0.6, 0.8, 0.95, 1)
+cost = 300
+ingredients_never_spoil = true

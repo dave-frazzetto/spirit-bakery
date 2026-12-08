@@ -73,8 +73,10 @@ static func open_shop() -> void:
 	rng.seed = hash([GameState.world_seed, GameState.day, "shop"])
 	var shop: ShopConfig = shop_config()
 	var orders_cfg: OrdersConfig = orders_config()
+	var mods: BakeryModifiers = BakeryModifiers.current()
 	GameState.shop_customers = ShopOpening.resolve(GameState.current_orders, GameState.crafted_goods.duplicate(),
-			shop.walk_in_customers, book(), rng, orders_cfg.customer_names, orders_cfg.customer_colors)
+			shop.walk_in_customers + mods.extra_walk_ins, book(), rng, orders_cfg.customer_names,
+			orders_cfg.customer_colors, mods.drink_income)
 	GameState.shop_cursor = 0
 	GameState.shop_open = true
 
@@ -98,6 +100,7 @@ static func apply_next_customer() -> ShopCustomer:
 			event.missing = maxi(event.quantity - GameState.get_crafted_count(event.recipe_id), 0)
 			event.success = false
 			event.obols = 0
+	GameState.add_obols(event.drink_obols)
 	return event
 
 
@@ -123,12 +126,12 @@ static func sleep() -> DaySummary:
 			failed.order_index = i
 			summary.customers.append(failed)
 	for event: ShopCustomer in summary.customers:
-		if event.success:
-			summary.obols_earned += event.obols
+		summary.obols_earned += event.total_obols()
 	summary.leftovers = GameState.compost_all_crafted_goods()
 	GameState.last_day_summary = summary
 	GameState.pending_shift = null
 	GameState.day += 1
+	_grow_garden(summary)
 	start_day()
 	return summary
 
@@ -136,6 +139,21 @@ static func sleep() -> DaySummary:
 ## How many of today's orders [param stock] (recipe id -> pastries) would fill: the planning hint.
 static func orders_filled_by(stock: Dictionary[StringName, int]) -> int:
 	return ShopOpening.orders_filled(GameState.current_orders, stock)
+
+
+## The garden's morning harvest (Open Garden upgrade): compost used, ingredients added, both on [param summary].
+static func _grow_garden(summary: DaySummary) -> void:
+	if not BakeryModifiers.current().garden:
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([GameState.world_seed, GameState.day, "garden"])
+	var harvest: Dictionary = Garden.harvest(GameState.compost, Garden.config(), rng)
+	summary.garden_used = harvest["used"]
+	summary.garden_gained = harvest["gained"]
+	if not summary.garden_used.is_empty():
+		GameState.remove_compost(summary.garden_used)
+	if not summary.garden_gained.is_empty():
+		GameState.add_ingredients(summary.garden_gained)
 
 
 static func _generate_orders(seed_value: int) -> Array[CustomerOrder]:

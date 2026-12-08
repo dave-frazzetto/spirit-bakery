@@ -276,6 +276,8 @@ func _process(delta: float) -> void:
 
 
 func _compost_text() -> String:
+	if _result.spoiled.is_empty() and BakeryModifiers.current().ingredients_never_spoil:
+		return "The fridge keeps your leftover ingredients fresh: nothing went to the compost bin."
 	if _result.spoiled.is_empty():
 		return "No ingredients were left over, nothing went to the compost bin."
 	var parts: PackedStringArray = []

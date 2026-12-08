@@ -11,6 +11,9 @@ extends Control
 ## the door allows one expedition a day (locked with a note once used), the table one preparation a day (a note
 ## once done), and the DayHud shows the day, the Obols and the Go to sleep moon. On waking the summary of
 ## yesterday's sales shows first; closing it opens the orders board once that day.
+##
+## Upgrades (PRD bakery-day-loop slice 2): the renovation ledger opens the Upgrades panel; the garden's back door
+## appears once the Open Garden upgrade is owned and opens the garden panel.
 
 ## Scene id of the shop front.
 const SHOP_FRONT_SCENE := &"shop_front"
@@ -25,6 +28,10 @@ const SHOP_FRONT_SCENE := &"shop_front"
 @onready var _door: KitchenSpot = %DoorButton
 @onready var _orders_board: KitchenSpot = %OrdersBoardButton
 @onready var _shop: KitchenSpot = %ShopButton
+@onready var _ledger: KitchenSpot = %LedgerButton
+@onready var _garden: KitchenSpot = %GardenButton
+@onready var _upgrades_panel: UpgradesPanel = %UpgradesPanel
+@onready var _garden_panel: GardenPanel = %GardenPanel
 @onready var _orders_panel: OrdersBoardPanel = %OrdersBoardPanel
 @onready var _summary_popup: DaySummaryPopup = %DaySummaryPopup
 @onready var _day_hud: DayHud = %DayHud
@@ -43,6 +50,8 @@ func _ready() -> void:
 	_door.pressed.connect(enter_dungeon)
 	_orders_board.pressed.connect(open_orders_board)
 	_shop.pressed.connect(open_shop_front)
+	_ledger.pressed.connect(open_upgrades)
+	_garden.pressed.connect(open_garden)
 	_planning_panel.appeared.connect(_on_planning_appeared)
 	_summary_popup.closed.connect(_on_summary_closed)
 	_planning_panel.hide()
@@ -50,7 +59,11 @@ func _ready() -> void:
 	_compost_panel.hide()
 	_orders_panel.hide()
 	_summary_popup.hide()
+	_upgrades_panel.hide()
+	_garden_panel.hide()
 	_blocker.hide()
+	EventBus.bakery_upgrades_changed.connect(_refresh_upgrades)
+	_refresh_upgrades()
 	EventBus.door_lock_changed.connect(func(_locked: bool) -> void: _refresh_locks())
 	EventBus.shift_lock_changed.connect(func(_locked: bool) -> void: _refresh_locks())
 	_refresh_locks()
@@ -75,6 +88,24 @@ func open_inventory() -> void:
 
 func open_compost() -> void:
 	_compost_panel.open()
+
+
+## Opens the renovation ledger (bakery upgrades).
+func open_upgrades() -> void:
+	_upgrades_panel.open()
+
+
+## Opens the garden panel (only reachable once the garden is owned).
+func open_garden() -> void:
+	_garden_panel.open()
+
+
+func upgrades_panel() -> UpgradesPanel:
+	return _upgrades_panel
+
+
+func garden_spot() -> KitchenSpot:
+	return _garden
 
 
 ## Opens today's orders board (marks it seen today).
@@ -110,6 +141,13 @@ func day_hud() -> DayHud:
 func _refresh_locks() -> void:
 	_door.set_locked(GameState.door_used_today, door_locked_text)
 	_table.set_note(table_done_text if GameState.shift_locked else "")
+
+
+## The garden's back door shows only once the garden is owned.
+func _refresh_upgrades() -> void:
+	_garden.visible = BakeryModifiers.current().garden
+	if not _garden.visible:
+		_garden_panel.hide()
 
 
 ## The summary was read: it is not shown again, and the day's orders follow once.

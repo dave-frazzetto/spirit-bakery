@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="GardenConfig" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/garden_config.gd" id="1"]
+[ext_resource type="Script" path="res://core/data_types/ingredient_data.gd" id="s"]
+[ext_resource type="Resource" path="res://data/ingredients/flour.tres" id="2"]
+[ext_resource type="Resource" path="res://data/ingredients/butter.tres" id="3"]
+[ext_resource type="Resource" path="res://data/ingredients/sugar.tres" id="4"]
+
+[resource]
+script = ExtResource("1")
+compost_per_ingredient = 3
+max_ingredients_per_day = 3
+ingredients = Array[ExtResource("s")]([ExtResource("2"), ExtResource("3"), ExtResource("4")])

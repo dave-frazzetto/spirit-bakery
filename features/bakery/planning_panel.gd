@@ -180,13 +180,15 @@ func ordered_today(recipe_id: StringName) -> int:
 
 
 ## How many of today's orders the current plan would fill (PRD bakery-day-loop FR-6): pastries already in stock
-## plus each planned batch at its base yield (the grade's bonus pastries come on top), by the shop's order rule.
+## plus each planned batch at its base yield and the bakery upgrades' extra pastries (the grade's bonus pastries come
+## on top), by the shop's order rule.
 func plan_fills_orders() -> int:
 	var stock: Dictionary[StringName, int] = {}
 	for id: StringName in GameState.crafted_goods:
 		stock[id] = GameState.crafted_goods[id]
+	var extra: int = maxi(BakeryModifiers.current().extra_yield_per_batch, 0)
 	for recipe: RecipeData in _planner.batches():
-		stock[recipe.id] = stock.get(recipe.id, 0) + recipe.base_yield
+		stock[recipe.id] = stock.get(recipe.id, 0) + recipe.base_yield + extra
 	return DayCycle.orders_filled_by(stock)
 
 

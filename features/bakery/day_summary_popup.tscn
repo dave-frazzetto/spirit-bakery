@@ -112,6 +112,24 @@ theme_override_font_sizes/font_size = 26
 text = "Nothing left over."
 autowrap_mode = 3
 
+[node name="DrinksLabel" type="Label" parent="Center/Panel/Margin/VBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.8, 0.62, 1)
+theme_override_font_sizes/font_size = 26
+text = "Drinks sold: 0"
+autowrap_mode = 3
+
+[node name="GardenLabel" type="Label" parent="Center/Panel/Margin/VBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7, 0.95, 0.6, 1)
+theme_override_font_sizes/font_size = 26
+text = "The garden grew: nothing"
+autowrap_mode = 3
+
 [node name="ObolsRow" type="HBoxContainer" parent="Center/Panel/Margin/VBox"]
 layout_mode = 2
 theme_override_constants/separation = 12
