@@ -7,6 +7,9 @@ extends Node3D
 ## ahead. A door beyond the node's next-room count is unused: it looks like wall.
 
 const MAP_NODE_VIEW := preload("res://features/dungeon/ui/map_node_view.tscn")
+## Metres the witch's centre may stand outside the trigger box and still count as inside (her own radius plus room
+## to spare): the position check only rejects stale overlaps, it must not make the door harder to walk into.
+const TRIGGER_SLACK := 0.6
 
 ## Index into the map node's `next` list (and its guard's door_slot).
 @export var slot: int = 0
@@ -27,6 +30,8 @@ var _body: StaticBody3D
 var _panel: MeshInstance3D
 var _panel_mat: StandardMaterial3D
 var _trigger: Area3D
+var _trigger_box: BoxShape3D
+var _trigger_col: CollisionShape3D
 var _viewport: SubViewport
 var _view: MapNodeView
 var _icon: Sprite3D
@@ -72,12 +77,12 @@ func _ready() -> void:
 	_trigger.collision_layer = 0
 	_trigger.collision_mask = WorldLayers.WITCH
 	_trigger.monitorable = false
-	var trig_col := CollisionShape3D.new()
-	var trig_box := BoxShape3D.new()
-	trig_box.size = Vector3(door_size.x, 2.0, 1.4)
-	trig_col.shape = trig_box
-	trig_col.position = Vector3(0, 1.0, 0.4)
-	_trigger.add_child(trig_col)
+	_trigger_col = CollisionShape3D.new()
+	_trigger_box = BoxShape3D.new()
+	_trigger_box.size = Vector3(door_size.x, 2.0, 1.4)
+	_trigger_col.shape = _trigger_box
+	_trigger_col.position = Vector3(0, 1.0, 0.4)
+	_trigger.add_child(_trigger_col)
 	add_child(_trigger, false, Node.INTERNAL_MODE_FRONT)
 	_viewport = SubViewport.new()
 	_viewport.size = Vector2i(150, 190)
@@ -138,8 +143,15 @@ func get_destination() -> MapNodeData:
 	return _destination
 
 
+## True while [param body] stands in the open door's trigger. The physics overlap is confirmed against where the
+## body really is: right after a room swap a new door's area can still report the witch at the spot she left in the
+## previous room (perk rooms put their doors at the same places), which used to send her straight through.
 func is_witch_inside(body: Node3D) -> bool:
-	return _open and _trigger != null and _trigger.overlaps_body(body)
+	if not _open or _trigger == null or not _trigger.overlaps_body(body):
+		return false
+	var local: Vector3 = _trigger_col.global_transform.affine_inverse() * body.global_position
+	var half: Vector3 = _trigger_box.size * 0.5 + Vector3.ONE * TRIGGER_SLACK
+	return absf(local.x) <= half.x and absf(local.z) <= half.z
 
 
 func _refresh() -> void:
