@@ -24,12 +24,18 @@ extends Button
 		art_texture = value
 		if is_node_ready():
 			_art.texture = art_texture
+## Scene drawn as this spot's art (e.g. the cauldron), instantiated inside the art block at runtime so the spot's
+## hover and lock tints apply to it. Instancing it from code (not as a child added under the instanced spot in the
+## kitchen scene) keeps it in exported builds: a node added below an instanced scene's inner node was dropped by the
+## web export.
+@export var art_scene: PackedScene
 ## Brightness multiplier applied to the art while the mouse is over the spot.
 @export_range(1.0, 2.0, 0.05) var hover_brightness: float = 1.25
 ## Brightness of the art while the spot is locked.
 @export_range(0.1, 1.0, 0.05) var locked_brightness: float = 0.5
 
 var _locked: bool = false
+var _art_node: Node = null
 
 @onready var _art: ArtView = %Art
 @onready var _note: Label = %Note
@@ -39,8 +45,19 @@ func _ready() -> void:
 	_art.label_text = spot_label
 	_art.color = art_color
 	_art.texture = art_texture
+	if art_scene != null:
+		_art_node = art_scene.instantiate()
+		if _art_node is Control:
+			(_art_node as Control).set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			(_art_node as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_art.add_child(_art_node)
 	mouse_entered.connect(_on_hover.bind(true))
 	mouse_exited.connect(_on_hover.bind(false))
+
+
+## The instance of [member art_scene] (null when the spot has none).
+func art_node() -> Node:
+	return _art_node
 
 
 ## Shows [param text] as a small note on the spot; "" hides it.

@@ -38,7 +38,7 @@ grimoire spread. `ShiftPlanner`, slots, reservations, order hints and Pastry Tim
 - FR-2 The planning panel is an open grimoire: two parchment pages with a spine, page edges and a leather cover
   border, with a serif or handwritten-style placeholder font and ink colours.
 - FR-3 The left page lists the recipes as spells. Each entry has a placeholder illustration (the recipe colour or
-  icon), the name as a spell title, the ingredients in ink with have and need, the slot cost drawn as candles, the
+  icon), the name as a spell title, the ingredients in ink with have and need, the slot cost on a mini night clock (candles were tried and dropped), the
   "ordered: N" hint as a bookmark ribbon, and the existing add interaction (click, drag, touch). If the recipes do not
   fit on one page, page-turn tabs or arrows browse them.
 - FR-4 The right page is "Tonight's incantation": the night's slots drawn as runes (lit when used), the planned
