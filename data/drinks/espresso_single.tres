@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="DrinkData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/drink_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"espresso_single"
+display_name = "Espresso"
+placeholder_color = Color(0.36, 0.2, 0.1, 1)
+shots = 1
+needs_milk = false
+price = 3
+requires_upgrade = &"coffee_machine"

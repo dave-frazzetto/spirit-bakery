@@ -16,6 +16,11 @@ extends Node3D
 ## the pastry's icon and a patience clock) and wait. The witch takes a pastry from the counter tray, carries it
 ## (its badge floats above her head) and serves it at a table. Close shop (HUD) ends the session early; leaving through the
 ## kitchen door asks first. Every session ends with its card ([SessionEndCard]).
+## [br]With the Espresso Machine owned ([member BakeryModifiers.espresso_machine]) the machine stands on the counter:
+## using it with empty hands while the shop is open brings up the espresso mini game ([EspressoGame], FR-23..FR-27), a
+## full-screen overlay; the session keeps running underneath and the witch stands still. Its finished drink goes into
+## her hands ([method CafeSession.hold_item]); stage 3 has no drink bubbles yet, so guests refuse it and the counter
+## (or the machine) pours it away.
 
 ## The spirit prefab (order spirits and guests).
 @export var shopper_scene: PackedScene
@@ -55,16 +60,26 @@ extends Node3D
 @export var counter_prompt: String = "E: counter"
 @export var put_back_prompt: String = "E: put back {pastry}"
 @export var serve_prompt: String = "E: serve {pastry}"
+## At the espresso machine.
+@export var espresso_prompt: String = "E: espresso machine"
+## Carrying a drink at the counter or the machine: it is poured away. {pastry} is the drink.
+@export var pour_away_prompt: String = "E: pour away {pastry}"
 ## Shown at the sign (keyboard and touch) when the shop cannot open.
 @export var bake_first_text: String = "Bake tonight's pastries first"
 @export var closed_today_text: String = "Closed for today"
 @export var counter_empty_text: String = "Nothing left on the counter"
+## Shown at the espresso machine (keyboard and touch) while the shop is not open.
+@export var espresso_closed_text: String = "Open the shop to brew espresso"
+## Shown at the espresso machine while the witch carries a pastry.
+@export var espresso_hands_full_text: String = "Hands full"
 ## The touch interact button's words.
 @export var open_verb: String = "open shop"
 @export var kitchen_verb: String = "kitchen"
 @export var counter_verb: String = "counter"
 @export var put_back_verb: String = "put back"
 @export var serve_verb: String = "serve"
+@export var espresso_verb: String = "espresso"
+@export var pour_away_verb: String = "pour away"
 
 @export_group("Status")
 @export var ready_text: String = "Pastries ready: open the shop at the sign."
@@ -132,6 +147,9 @@ class Interaction:
 @onready var _entrance_outside: Marker3D = %EntranceOutside
 @onready var _witch_spawn: Marker3D = %WitchSpawn
 @onready var _cafe_tables: Node3D = %CafeTables
+@onready var _espresso_machine: Node3D = %EspressoMachine
+@onready var _espresso_spot: ShopSpot = %EspressoSpot
+@onready var _espresso: EspressoGame = %EspressoGame
 
 ## Today's live session, null until the witch opens the shop.
 var session: CafeSession = null
@@ -175,6 +193,7 @@ func _ready() -> void:
 	_hud.pastry_picked.connect(func(id: StringName) -> void: pick_up(id))
 	_hud.tray_closed.connect(close_tray)
 	_hud.end_card_continued.connect(continue_after_card)
+	_espresso.drink_finished.connect(_on_drink_finished)
 	EventBus.bakery_upgrades_changed.connect(_refresh_cafe)
 	_refresh_cafe()
 	_refresh_state()
@@ -272,6 +291,29 @@ func is_tray_open() -> bool:
 	return _hud.get_tray().visible
 
 
+## True when the espresso machine stands on the counter (Espresso Machine owned).
+func has_espresso_machine() -> bool:
+	return _espresso_machine.visible
+
+
+func is_espresso_open() -> bool:
+	return _espresso.is_open()
+
+
+func get_espresso() -> EspressoGame:
+	return _espresso
+
+
+## The espresso machine: opens the mini game while the session runs and the witch's hands are empty (stage 3: no
+## ticket). False when it cannot open.
+func open_espresso() -> bool:
+	if not has_espresso_machine() or not is_session_running() or session.is_holding() or _espresso.is_open():
+		return false
+	close_tray()
+	_espresso.open(DayCycle.bakery_settings(), DayCycle.drink_menu())
+	return true
+
+
 ## The sign's action: opens today's session (FR-12). False when the shop cannot open.
 func open_shop() -> bool:
 	if not can_open():
@@ -328,7 +370,8 @@ func continue_after_card() -> void:
 
 ## Fast forward (order spirits only): the first press speeds them up, the second serves them all at once.
 func fast_forward() -> void:
-	if not _orders_phase():
+	# The F shortcut reaches the HUD button even behind a panel (tray, espresso game): it must not act unseen.
+	if not _orders_phase() or _panel_open():
 		return
 	if not _fast:
 		_fast = true
@@ -506,12 +549,21 @@ func _animate_guest_event(event: CafeSession.Event) -> void:
 			_on_guest_left(event)
 
 
+## The mini game closed: a finished drink goes into the witch's hands.
+func _on_drink_finished(drink: DrinkData) -> void:
+	if drink == null or not is_session_running():
+		return
+	_handle(session.hold_item(CafeSession.ItemKind.DRINK, drink.id))
+	_refresh_status()
+
+
 func _finish_session() -> void:
 	if _card_shown:
 		return
 	_card_shown = true
 	_fast = false
 	close_tray()
+	_espresso.close_without_drink()
 	_hud.hide_leave_confirm()
 	_apply_end()
 	_refresh_held()
@@ -847,6 +899,11 @@ func _refresh_held() -> void:
 	if item == null:
 		_hud.get_held_badge().clear()
 		return
+	if item.kind == CafeSession.ItemKind.DRINK:
+		var drink: DrinkData = DayCycle.drink_menu().find(item.id)
+		_hud.get_held_badge().show_item(drink.icon if drink != null else null,
+				drink.placeholder_color if drink != null else Color(0.4, 0.25, 0.15), _item_name(item))
+		return
 	var recipe: RecipeData = _recipe(item.id)
 	_hud.get_held_badge().show_item(recipe.icon if recipe != null else null,
 			recipe.placeholder_color if recipe != null else Color(0.9, 0.8, 0.6), _pastry_name(item.id))
@@ -859,7 +916,7 @@ func _place_held() -> void:
 
 
 func _panel_open() -> bool:
-	return is_tray_open() or _hud.is_leave_confirm_shown() or is_end_card_shown()
+	return is_tray_open() or _hud.is_leave_confirm_shown() or is_end_card_shown() or is_espresso_open()
 
 
 func _check_interactions() -> void:
@@ -906,11 +963,26 @@ func _pick_interaction() -> Interaction:
 		else:
 			options.append(_option("", bake_first_text if not GameState.shop_open else closed_today_text,
 					Callable(), _sign_spot.prompt_position(), _sign_spot.ground_distance(_witch)))
+	if has_espresso_machine() and _espresso_spot.is_in_reach(_witch):
+		var distance: float = _espresso_spot.ground_distance(_witch)
+		var at: Vector3 = _espresso_spot.prompt_position()
+		if not is_session_running():
+			options.append(_option("", espresso_closed_text, Callable(), at, distance))
+		elif not session.is_holding():
+			options.append(_option(espresso_verb, espresso_prompt, open_espresso, at, distance))
+		elif session.held_item().kind == CafeSession.ItemKind.DRINK:
+			options.append(_option(pour_away_verb, pour_away_prompt.format({"pastry": _item_name(session.held_item())}),
+					put_back, at, distance))
+		else:
+			options.append(_option("", espresso_hands_full_text, Callable(), at, distance))
 	if is_session_running():
-		var pastry: String = _pastry_name(session.held_item().id) if session.is_holding() else ""
+		var pastry: String = _item_name(session.held_item()) if session.is_holding() else ""
 		if _tray_spot.is_in_reach(_witch):
 			var distance: float = _tray_spot.ground_distance(_witch)
-			if session.is_holding():
+			if session.is_holding() and session.held_item().kind == CafeSession.ItemKind.DRINK:
+				options.append(_option(pour_away_verb, pour_away_prompt.format({"pastry": pastry}), put_back,
+						_tray_spot.prompt_position(), distance))
+			elif session.is_holding():
 				options.append(_option(put_back_verb, put_back_prompt.format({"pastry": pastry}), put_back,
 						_tray_spot.prompt_position(), distance))
 			elif not session.stock().is_empty():
@@ -947,8 +1019,12 @@ func _ground_distance(node: Node3D) -> float:
 
 
 func _refresh_cafe() -> void:
-	var cafe: bool = BakeryModifiers.current().cafe_tables
+	var mods: BakeryModifiers = BakeryModifiers.current()
+	var cafe: bool = mods.cafe_tables
 	_cafe_tables.visible = cafe
+	_espresso_machine.visible = mods.espresso_machine
+	if not mods.espresso_machine:
+		_espresso.close_without_drink()
 	# The chairs are counted when the session starts; a mid-session change (debug) only shows or hides the tables.
 	if session != null:
 		return
@@ -1002,7 +1078,7 @@ func _refresh_status() -> void:
 	else:
 		text = last_orders_status
 	if session.is_holding():
-		text += "\n" + carrying_status.format({"pastry": _pastry_name(session.held_item().id)})
+		text += "\n" + carrying_status.format({"pastry": _item_name(session.held_item())})
 	if text != _status_shown:
 		_status_shown = text
 		_hud.show_open(text)
@@ -1019,6 +1095,16 @@ func _recipe(id: StringName) -> RecipeData:
 func _pastry_name(id: StringName) -> String:
 	var recipe: RecipeData = _recipe(id)
 	return recipe.display_name if recipe != null else String(id).capitalize()
+
+
+## The name of a carried item: a pastry's recipe or a drink of the menu.
+func _item_name(item: CafeSession.Item) -> String:
+	if item == null:
+		return ""
+	if item.kind == CafeSession.ItemKind.DRINK:
+		var drink: DrinkData = DayCycle.drink_menu().find(item.id)
+		return drink.display_name if drink != null else String(item.id).capitalize()
+	return _pastry_name(item.id)
 
 
 func _screen_point(world: Vector3) -> Vector2:

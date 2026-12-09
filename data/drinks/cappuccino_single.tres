@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="DrinkData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/drink_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"cappuccino_single"
+display_name = "Cappuccino"
+placeholder_color = Color(0.82, 0.66, 0.48, 1)
+shots = 1
+needs_milk = true
+price = 6
+requires_upgrade = &"fancy_drinks"
