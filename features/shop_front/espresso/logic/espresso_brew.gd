@@ -12,11 +12,28 @@ extends RefCounted
 ## ([method load_into_machine]: the empty cup waits on the machine's cup warmer), then places it under the
 ## portafilter ([method place_under_portafilter]). [method brew] starts the pour, which lasts
 ## [member BakerySettings.brew_pour_seconds] of [method advance] and ends by itself. [method result] then describes the
-## drink and finds its [DrinkData] in the menu by shots and milk. [method trash] throws everything away (cup, grounds in
-## the portafilter; in stage 4 the milk too) and the brew starts over from NONE.
+## drink and finds its [DrinkData] in the menu by shots and milk. [method trash] throws the cup away (cup, grounds in
+## the portafilter, the cup's milk; never the jug) and the brew starts over from NONE.
 ##
-## Stage 4 (milk, PRD FR-25) adds a jug beside the cup: fill, steam, pour onto a BREWED cup. The extension points are
-## marked "Stage 4" below; nothing of it is implemented yet, so every result has no milk.
+## [br][br]Stage 4 (milk, PRD FR-25), only when built with [code]milk_steamer[/code] (the Milk Steamer upgrade owned;
+## without it every milk command does nothing and the brew plays exactly as stage 3): a jug beside the cup goes
+## through the [enum Milk] states, independently of the cup.
+## [br]- EMPTY: [method start_fill] pours oat milk from the carton (POURING); [method advance] raises
+## [method fill_level] by [member BakerySettings.milk_fill_per_second]. Passing
+## [member BakerySettings.milk_fill_target_max] spills it at once (RUINED, overfilled). [method stop_fill] inside
+## [code][milk_fill_target_min, milk_fill_target_max][/code] makes FILLED; below the min the jug stays EMPTY with
+## its milk, to be topped up.
+## [br]- FILLED: [method start_steam] (STEAMING) raises [method temperature] from
+## [member BakerySettings.milk_start_celsius] by [member BakerySettings.steam_rise_per_second] on [method advance].
+## Passing [member BakerySettings.steam_target_max_celsius] is overshoot (RUINED, scalded). [method stop_steam]
+## inside the target range makes STEAMED; below it the jug stays FILLED, warm, to steam again.
+## [br]- STEAMED: [method pour_milk] onto a BREWED cup without milk gives the cup its milk ([method has_milk]; the
+## result now matches a milk drink) and opens the latte art step ([method is_art_pending]); the jug is empty again.
+## The latte art is unscored: [method confirm_art] only ends the step (a finished cup with milk is a finished drink
+## either way, FR-26).
+## [br]- RUINED: only [method trash_jug] helps. [method trash_jug] empties the jug at any state but POURING or
+## STEAMING (back to EMPTY) and never touches the cup; [method trash] (the cup) throws the cup's milk away with it but
+## leaves the jug alone.
 
 ## Where the cup is.
 enum Stage {
@@ -27,6 +44,16 @@ enum Stage {
 	PLACED, ## The cup stands under the portafilter, ready to brew.
 	BREWING, ## The espresso pours ([method pour_ratio]).
 	BREWED, ## The espresso is in the cup.
+}
+
+## The milk jug (stage 4), see the class doc.
+enum Milk {
+	EMPTY, ## No milk, or too little to steam (below the fill target zone).
+	POURING, ## Oat milk flows from the carton into the jug.
+	FILLED, ## Fill inside the target zone; cold or not hot enough yet.
+	STEAMING, ## The steam wand heats the milk.
+	STEAMED, ## Steamed inside the target range: ready to pour onto a brewed cup.
+	RUINED, ## Overfilled or scalded: trash the jug and redo.
 }
 
 ## Most grinds (shots) one cup takes: the second click makes a double, more clicks are ignored.
@@ -52,15 +79,24 @@ var _stage: Stage = Stage.NONE
 var _grounds: int = 0
 var _pour_left: float = 0.0
 var _pour_total: float = 0.0
-## Stage 4: true once steamed milk was poured onto the brewed cup. Always false in stage 3.
+## Stage 4: true once steamed milk was poured onto the brewed cup. Always false without the steamer.
 var _milk: bool = false
+## Stage 4: the latte art step is open (milk just poured, not confirmed yet).
+var _art_pending: bool = false
+var _milk_steamer: bool = false
+var _jug: Milk = Milk.EMPTY
+var _fill: float = 0.0
+var _temperature: float = 0.0
 
 
 ## [param settings]: the tunables (null: BakerySettings defaults). [param menu]: the drinks a finished cup is matched
-## against (null: an empty menu, so no cup matches a drink).
-func _init(settings: BakerySettings = null, menu: DrinkMenu = null) -> void:
+## against (null: an empty menu, so no cup matches a drink). [param milk_steamer]: the Milk Steamer is owned (stage 4:
+## the jug works); false plays stage 3.
+func _init(settings: BakerySettings = null, menu: DrinkMenu = null, milk_steamer: bool = false) -> void:
 	_settings = settings if settings != null else BakerySettings.new()
 	_menu = menu if menu != null else DrinkMenu.new()
+	_milk_steamer = milk_steamer
+	_temperature = _settings.milk_start_celsius
 
 
 #region Queries
@@ -121,6 +157,47 @@ func has_milk() -> bool:
 	return _milk
 
 
+## True when the milk station works (the Milk Steamer is owned).
+func has_milk_steamer() -> bool:
+	return _milk_steamer
+
+
+## The jug's state (EMPTY without the steamer).
+func jug() -> Milk:
+	return _jug
+
+
+## Milk in the jug, 0 empty to 1 full.
+func fill_level() -> float:
+	return _fill
+
+
+## The jug's milk temperature in Celsius.
+func temperature() -> float:
+	return _temperature
+
+
+## True when the jug was ruined by overfilling (false when it was scalded, or is not ruined).
+func is_overfilled() -> bool:
+	return _jug == Milk.RUINED and _fill > _settings.milk_fill_target_max
+
+
+## True while the latte art step is open (milk poured, art not confirmed).
+func is_art_pending() -> bool:
+	return _art_pending
+
+
+## True when the jug may be dragged (to the cup or the trash): the steamer is owned and the milk is not flowing or
+## steaming.
+func can_drag_jug() -> bool:
+	return _milk_steamer and _jug != Milk.POURING and _jug != Milk.STEAMING
+
+
+## True when steamed milk can go onto the cup now: a BREWED cup without milk and a STEAMED jug.
+func can_pour_milk() -> bool:
+	return _milk_steamer and _jug == Milk.STEAMED and _stage == Stage.BREWED and not _milk
+
+
 ## The finished cup (shots, milk, the matching menu drink), null while nothing is brewed.
 func result() -> Result:
 	if _stage != Stage.BREWED:
@@ -141,6 +218,7 @@ func take_cup() -> bool:
 	_stage = Stage.EMPTY
 	_grounds = 0
 	_milk = false
+	_art_pending = false
 	return true
 
 
@@ -198,16 +276,34 @@ func brew() -> bool:
 	return true
 
 
-## Runs the pour by [param delta] seconds. Returns true when the pour finished during this call.
+## Runs the espresso pour and the milk (carton pouring, steaming) by [param delta] seconds. Returns true when a
+## state changed by itself during this call (the espresso pour finished, the jug overflowed or the milk scalded).
 func advance(delta: float) -> bool:
+	var step: float = maxf(delta, 0.0)
+	var changed: bool = _advance_milk(step)
 	if _stage != Stage.BREWING:
-		return false
-	_pour_left -= maxf(delta, 0.0)
+		return changed
+	_pour_left -= step
 	if _pour_left > 0.0:
-		return false
+		return changed
 	_pour_left = 0.0
 	_stage = Stage.BREWED
 	return true
+
+
+func _advance_milk(step: float) -> bool:
+	match _jug:
+		Milk.POURING:
+			_fill = minf(_fill + _settings.milk_fill_per_second * step, 1.0)
+			if _fill > _settings.milk_fill_target_max:
+				_jug = Milk.RUINED
+				return true
+		Milk.STEAMING:
+			_temperature += _settings.steam_rise_per_second * step
+			if _temperature > _settings.steam_target_max_celsius:
+				_jug = Milk.RUINED
+				return true
+	return false
 
 
 ## The cup went into the trash bin: the cup, its grounds and the portafilter's grounds are thrown away (stage 4:
@@ -221,11 +317,74 @@ func trash() -> bool:
 	_pour_left = 0.0
 	_pour_total = 0.0
 	_milk = false
+	_art_pending = false
 	return true
 
-# Stage 4 extension points (PRD FR-25), not implemented yet:
-# - the jug: fill_jug(amount) into [milk_fill_target_min, milk_fill_target_max]; steam(delta) raising the
-#   temperature by steam_rise_per_second; stop_steaming() inside [steam_target_min_celsius, steam_target_max_celsius],
-#   overshoot means redo; trash_jug() empties it.
-# - pour_milk(): only on a BREWED cup with a steamed jug; sets _milk = true (latte art is unscored).
+
+## Stage 4: the oat milk carton starts pouring into the jug. Only from EMPTY (a first fill or a top-up).
+func start_fill() -> bool:
+	if not _milk_steamer or _jug != Milk.EMPTY:
+		return false
+	_jug = Milk.POURING
+	return true
+
+
+## Stage 4: the carton stops pouring: FILLED inside the target zone, EMPTY (top up) below it. False when it was not
+## pouring (e.g. it already overflowed).
+func stop_fill() -> bool:
+	if _jug != Milk.POURING:
+		return false
+	_jug = Milk.FILLED if _fill >= _settings.milk_fill_target_min else Milk.EMPTY
+	return true
+
+
+## Stage 4: the steam wand starts heating the jug. Only from FILLED.
+func start_steam() -> bool:
+	if _jug != Milk.FILLED:
+		return false
+	_jug = Milk.STEAMING
+	return true
+
+
+## Stage 4: the steam wand stops: STEAMED inside the target range, FILLED (steam again) below it. False when it was
+## not steaming (e.g. the milk already scalded).
+func stop_steam() -> bool:
+	if _jug != Milk.STEAMING:
+		return false
+	_jug = Milk.STEAMED if _temperature >= _settings.steam_target_min_celsius else Milk.FILLED
+	return true
+
+
+## Stage 4: the steamed jug was dropped on the cup: the cup gets its milk and the latte art step opens; the jug is
+## empty again. Only when [method can_pour_milk].
+func pour_milk() -> bool:
+	if not can_pour_milk():
+		return false
+	_milk = true
+	_art_pending = true
+	_empty_jug()
+	return true
+
+
+## Stage 4: the latte art is done (unscored). Only while the step is open.
+func confirm_art() -> bool:
+	if not _art_pending:
+		return false
+	_art_pending = false
+	return true
+
+
+## Stage 4: the jug went into the trash bin: its milk is thrown away (EMPTY, fresh and cold); the cup is untouched.
+## False with nothing to throw away, or while the milk flows or steams.
+func trash_jug() -> bool:
+	if not can_drag_jug() or (_jug == Milk.EMPTY and _fill <= 0.0):
+		return false
+	_empty_jug()
+	return true
+
+
+func _empty_jug() -> void:
+	_jug = Milk.EMPTY
+	_fill = 0.0
+	_temperature = _settings.milk_start_celsius
 #endregion

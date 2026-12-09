@@ -26,5 +26,8 @@ extends Resource
 ## The espresso machine stands behind the shop front's counter: the witch brews drinks in its mini game (PRD
 ## cafe-and-popularity FR-23).
 @export var unlocks_espresso_machine: bool = false
+## The milk station of the espresso mini game works: fill, steam and pour oat milk for cappuccinos (PRD
+## cafe-and-popularity FR-25).
+@export var unlocks_milk_steamer: bool = false
 ## The kitchen garden appears: each morning it turns compost into ingredients (GardenConfig).
 @export var unlocks_garden: bool = false

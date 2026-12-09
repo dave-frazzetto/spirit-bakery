@@ -151,3 +151,201 @@ func test_drink_lookup_by_shots_and_milk() -> void:
 	assert_null(_menu.matching(2, true))
 	assert_eq(_menu.find(&"double"), _double)
 	assert_null(_menu.find(&"nope"))
+
+
+#region Stage 4: milk (PRD FR-25)
+func _milk_settings() -> void:
+	_settings.milk_fill_target_min = 0.6
+	_settings.milk_fill_target_max = 0.8
+	_settings.milk_fill_per_second = 0.5
+	_settings.milk_start_celsius = 5.0
+	_settings.steam_target_min_celsius = 60.0
+	_settings.steam_target_max_celsius = 70.0
+	_settings.steam_rise_per_second = 10.0
+
+
+## Seconds the carton must pour (or the wand steam) to reach the middle of [param from]..[param to] at [param rate].
+func _to_middle(from: float, to: float, start: float, rate: float) -> float:
+	return ((from + to) * 0.5 - start) / rate
+
+
+## A steamer brew whose jug was filled into the zone (FILLED).
+func _filled(brew: EspressoBrew) -> void:
+	assert_true(brew.start_fill())
+	brew.advance(_to_middle(_settings.milk_fill_target_min, _settings.milk_fill_target_max, 0.0,
+			_settings.milk_fill_per_second))
+	assert_true(brew.stop_fill())
+	assert_eq(brew.jug(), EspressoBrew.Milk.FILLED)
+
+
+func _steamed(brew: EspressoBrew) -> void:
+	_filled(brew)
+	assert_true(brew.start_steam())
+	brew.advance(_to_middle(_settings.steam_target_min_celsius, _settings.steam_target_max_celsius,
+			_settings.milk_start_celsius, _settings.steam_rise_per_second))
+	assert_true(brew.stop_steam())
+	assert_eq(brew.jug(), EspressoBrew.Milk.STEAMED)
+
+
+func _steamer_brewed(grinds: int) -> EspressoBrew:
+	var brew := EspressoBrew.new(_settings, _menu, true)
+	for i: int in grinds:
+		brew.grind()
+	brew.drop_cup_on_machine()
+	brew.drop_cup_on_machine()
+	brew.brew()
+	brew.advance(_settings.brew_pour_seconds)
+	assert_true(brew.is_finished())
+	return brew
+
+
+func test_fill_stopped_in_the_zone_is_a_good_fill() -> void:
+	_milk_settings()
+	var brew := EspressoBrew.new(_settings, _menu, true)
+	assert_true(brew.start_fill())
+	brew.advance(_settings.milk_fill_target_min * 0.5 / _settings.milk_fill_per_second)
+	assert_true(brew.stop_fill())
+	assert_eq(brew.jug(), EspressoBrew.Milk.EMPTY, "below the zone: top it up")
+	assert_false(brew.start_steam(), "too little milk to steam")
+	assert_true(brew.start_fill(), "a top-up")
+	brew.advance(_to_middle(_settings.milk_fill_target_min, _settings.milk_fill_target_max, brew.fill_level(),
+			_settings.milk_fill_per_second))
+	assert_true(brew.stop_fill())
+	assert_eq(brew.jug(), EspressoBrew.Milk.FILLED)
+	assert_between(brew.fill_level(), _settings.milk_fill_target_min, _settings.milk_fill_target_max)
+
+
+func test_overfilling_ruins_the_milk_until_the_jug_is_trashed() -> void:
+	_milk_settings()
+	var brew := EspressoBrew.new(_settings, _menu, true)
+	brew.start_fill()
+	assert_true(brew.advance((_settings.milk_fill_target_max + 0.05) / _settings.milk_fill_per_second),
+			"the jug overflows by itself")
+	assert_eq(brew.jug(), EspressoBrew.Milk.RUINED)
+	assert_true(brew.is_overfilled())
+	assert_false(brew.stop_fill(), "it already spilled")
+	assert_false(brew.start_steam())
+	assert_false(brew.start_fill())
+	assert_true(brew.trash_jug())
+	assert_eq(brew.jug(), EspressoBrew.Milk.EMPTY)
+	assert_eq(brew.fill_level(), 0.0)
+	assert_true(brew.start_fill(), "redo")
+
+
+func test_steam_stopped_in_range_makes_steamed_milk() -> void:
+	_milk_settings()
+	var brew := EspressoBrew.new(_settings, _menu, true)
+	_filled(brew)
+	assert_eq(brew.temperature(), _settings.milk_start_celsius, "fresh milk is cold")
+	assert_true(brew.start_steam())
+	assert_false(brew.can_drag_jug(), "the jug stays under the wand while steaming")
+	brew.advance(1.0)
+	assert_almost_eq(brew.temperature(), _settings.milk_start_celsius + _settings.steam_rise_per_second, 0.001)
+	assert_true(brew.stop_steam())
+	assert_eq(brew.jug(), EspressoBrew.Milk.FILLED, "not hot enough: steam again")
+	assert_true(brew.start_steam())
+	brew.advance(_to_middle(_settings.steam_target_min_celsius, _settings.steam_target_max_celsius,
+			brew.temperature(), _settings.steam_rise_per_second))
+	assert_true(brew.stop_steam())
+	assert_eq(brew.jug(), EspressoBrew.Milk.STEAMED)
+
+
+func test_steam_overshoot_must_be_redone() -> void:
+	_milk_settings()
+	var brew := EspressoBrew.new(_settings, _menu, true)
+	_filled(brew)
+	brew.start_steam()
+	assert_true(brew.advance((_settings.steam_target_max_celsius + 1.0 - _settings.milk_start_celsius)
+			/ _settings.steam_rise_per_second), "the milk scalds by itself")
+	assert_eq(brew.jug(), EspressoBrew.Milk.RUINED)
+	assert_false(brew.is_overfilled(), "scalded, not overfilled")
+	assert_false(brew.stop_steam())
+	assert_true(brew.trash_jug())
+	assert_eq(brew.temperature(), _settings.milk_start_celsius, "a fresh jug")
+	_steamed(brew)
+
+
+func test_pouring_onto_a_brewed_cup_makes_the_milk_drink() -> void:
+	_milk_settings()
+	var cappuccino_double := _drink(&"milky_double", 2, true)
+	_menu.drinks.append(cappuccino_double)
+	var brew := EspressoBrew.new(_settings, _menu, true)
+	_steamed(brew)
+	assert_false(brew.pour_milk(), "no brewed cup yet")
+	for grinds: int in [1, 2]:
+		var cup: EspressoBrew = _steamer_brewed(grinds)
+		_steamed(cup)
+		assert_true(cup.can_pour_milk())
+		assert_true(cup.pour_milk())
+		assert_true(cup.has_milk())
+		assert_true(cup.is_art_pending(), "the latte art step opens")
+		assert_eq(cup.jug(), EspressoBrew.Milk.EMPTY, "the jug was poured out")
+		var result: EspressoBrew.Result = cup.result()
+		assert_true(result.milk)
+		assert_eq(result.drink, _milky if grinds == 1 else cappuccino_double)
+		assert_false(cup.pour_milk(), "the cup has its milk")
+		assert_true(cup.confirm_art())
+		assert_false(cup.is_art_pending())
+		assert_false(cup.confirm_art())
+		assert_eq(cup.result().drink, result.drink, "the art is unscored")
+
+
+func test_only_steamed_milk_can_be_poured() -> void:
+	_milk_settings()
+	var cup: EspressoBrew = _steamer_brewed(1)
+	assert_eq(cup.jug(), EspressoBrew.Milk.EMPTY)
+	assert_false(cup.pour_milk(), "an empty jug")
+	_filled(cup)
+	assert_false(cup.pour_milk(), "cold milk")
+	assert_true(cup.start_steam())
+	assert_false(cup.pour_milk(), "still steaming")
+	cup.advance(1.0)
+	assert_true(cup.stop_steam())
+	assert_eq(cup.jug(), EspressoBrew.Milk.FILLED, "under-steamed")
+	assert_false(cup.pour_milk(), "under-steamed milk")
+	assert_true(cup.start_steam())
+	cup.advance((_settings.steam_target_max_celsius + 1.0 - cup.temperature()) / _settings.steam_rise_per_second)
+	assert_eq(cup.jug(), EspressoBrew.Milk.RUINED)
+	assert_false(cup.pour_milk(), "scalded milk")
+	assert_false(cup.has_milk())
+	assert_true(cup.is_finished(), "the cup still waits for good milk")
+	assert_true(cup.trash_jug())
+	_steamed(cup)
+	assert_true(cup.pour_milk(), "steamed milk pours")
+
+
+func test_trash_jug_resets_only_the_milk() -> void:
+	_milk_settings()
+	var brew: EspressoBrew = _steamer_brewed(1)
+	_steamed(brew)
+	assert_true(brew.trash_jug())
+	assert_eq(brew.jug(), EspressoBrew.Milk.EMPTY)
+	assert_true(brew.is_finished(), "the cup is untouched")
+	assert_eq(brew.result().drink, _single)
+	assert_false(brew.trash_jug(), "nothing left in the jug")
+	_steamed(brew)
+	assert_true(brew.trash(), "the cup goes")
+	assert_eq(brew.jug(), EspressoBrew.Milk.STEAMED, "the jug is untouched by the cup's trash")
+	var milky: EspressoBrew = _steamer_brewed(1)
+	_steamed(milky)
+	milky.pour_milk()
+	milky.trash()
+	assert_false(milky.has_milk(), "the cup's milk goes with the cup")
+	assert_false(milky.is_art_pending())
+
+
+func test_without_the_steamer_there_is_no_milk() -> void:
+	_milk_settings()
+	var brew: EspressoBrew = _brewed(1)
+	assert_false(brew.has_milk_steamer())
+	assert_false(brew.start_fill())
+	assert_false(brew.advance(10.0))
+	assert_eq(brew.fill_level(), 0.0)
+	assert_false(brew.start_steam())
+	assert_false(brew.can_drag_jug())
+	assert_false(brew.pour_milk())
+	assert_false(brew.trash_jug())
+	assert_eq(brew.jug(), EspressoBrew.Milk.EMPTY)
+	assert_false(brew.result().milk)
+	assert_eq(brew.result().drink, _single)
+#endregion
