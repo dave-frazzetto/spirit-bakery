@@ -127,6 +127,15 @@ class GuestView:
 	var bubble: GuestBubble
 
 
+## A bubble hanging over a spirit. Bubbles and spirits free themselves on their own tweens, so the fields are
+## untyped: a freed object must never reach a typed variable, a typed parameter or a typed Dictionary key (Godot
+## raises "previously freed instance" there, which halts the game in the editor). Check is_instance_valid first.
+class BubbleAnchor:
+	extends RefCounted
+	var bubble: Object
+	var shopper: Object
+
+
 ## What the witch can do (or read) where she stands.
 class Interaction:
 	extends RefCounted
@@ -169,9 +178,8 @@ var _visits: Dictionary[int, OrderVisit] = {}
 var _guests: Dictionary[int, GuestView] = {}
 ## Guest ids standing in the seat queue, front first.
 var _seat_line: Array[int] = []
-## Bubbles hanging over a spirit: SpeechBubble -> Shopper. Untyped on purpose: tweens free bubbles and shoppers while
-## they are still anchored, and a typed Dictionary errors on any lookup or erase of a freed key.
-var _anchors: Dictionary = {}
+## Bubbles hanging over a spirit (see BubbleAnchor).
+var _anchors: Array[BubbleAnchor] = []
 ## Chair -> where its guest sits.
 var _seat_positions: Array[Vector3] = []
 ## Placed table -> its chairs (indices into _seat_positions).
@@ -838,7 +846,7 @@ func _show_guest_bubble(guest_id: int, seat: int) -> void:
 		bubble.add_item(recipe.icon if recipe != null else null,
 				recipe.placeholder_color if recipe != null else PASTRY_COLOR, _pastry_name(b.id))
 	view.bubble = bubble
-	_anchors[bubble as SpeechBubble] = view.shopper
+	_anchor(bubble, view.shopper)
 	bubble.point_at(_screen_point(view.shopper.top(bubble_height)))
 	_refresh_guest_bubble(guest_id, view)
 
@@ -978,41 +986,47 @@ func _say(shopper: Shopper, text: String, mood: SpeechBubble.Mood) -> SpeechBubb
 	_drop_bubbles_of(shopper)
 	var bubble := bubble_scene.instantiate() as SpeechBubble
 	_hud.add_bubble(bubble)
-	_anchors[bubble] = shopper
+	_anchor(bubble, shopper)
 	bubble.say(text, mood)
 	bubble.point_at(_screen_point(shopper.top(bubble_height)))
 	return bubble
 
 
-## Anchors hold bubbles and shoppers that tweens free (dismiss, vanish), so both loops read them untyped and check
-## them before any typed cast: a typed variable or Dictionary raises an error when given a freed instance.
+func _anchor(bubble: SpeechBubble, shopper: Shopper) -> void:
+	var anchor := BubbleAnchor.new()
+	anchor.bubble = bubble
+	anchor.shopper = shopper
+	_anchors.append(anchor)
+
+
 func _drop_bubbles_of(shopper: Shopper) -> void:
-	for key: Variant in _anchors.keys():
-		var value: Variant = _anchors[key]
-		if not is_instance_valid(value) or value != shopper:
+	for anchor: BubbleAnchor in _anchors.duplicate():
+		if not is_instance_valid(anchor.shopper) or anchor.shopper != shopper:
 			continue
-		_anchors.erase(key)
-		if is_instance_valid(key):
-			(key as SpeechBubble).dismiss()
+		_anchors.erase(anchor)
+		if _is_live(anchor.bubble):
+			(anchor.bubble as SpeechBubble).dismiss()
 
 
 func _place_bubbles() -> void:
-	for key: Variant in _anchors.keys():
-		var value: Variant = _anchors[key]
-		if not is_instance_valid(key) or (key as Node).is_queued_for_deletion():
-			_anchors.erase(key)
+	for anchor: BubbleAnchor in _anchors.duplicate():
+		if not _is_live(anchor.bubble):
+			_anchors.erase(anchor)
 			continue
-		var bubble: SpeechBubble = key
-		if not is_instance_valid(value) or (value as Node).is_queued_for_deletion():
-			_anchors.erase(key)
+		var bubble := anchor.bubble as SpeechBubble
+		if not _is_live(anchor.shopper):
+			_anchors.erase(anchor)
 			bubble.dismiss()
 			continue
-		var shopper: Shopper = value
-		var at: Vector3 = shopper.top(bubble_height)
+		var at: Vector3 = (anchor.shopper as Shopper).top(bubble_height)
 		bubble.visible = not _camera.is_position_behind(at)
 		bubble.point_at(_camera.unproject_position(at))
 	_hud.sort_bubbles()
 #endregion
+
+
+static func _is_live(node: Variant) -> bool:
+	return is_instance_valid(node) and not (node as Node).is_queued_for_deletion()
 
 
 #region Witch, interactions, state
