@@ -13,8 +13,10 @@ enum Kind { ORDER, GUEST, HAPPY_BONUS }
 var kind: Kind = Kind.ORDER
 var customer_name: String = ""
 var customer_color: Color = Color.WHITE
-## Order: the ordered recipe. Guest: the recipe the bubble asked for.
+## Order: the ordered recipe. Guest: the recipe (or, when [member drink], the drink id) the bubble asked for.
 var recipe_id: StringName = &""
+## Guest: true for a drink bubble (PRD cafe-and-popularity FR-29): [member recipe_id] is a [DrinkData] id.
+var drink: bool = false
 ## Order: the ordered quantity (also shown when failed). Guest: 1.
 var quantity: int = 0
 ## Obols paid; 0 when failed.

@@ -35,6 +35,9 @@ extends Resource
 @export_range(1.0, 600.0, 1.0) var pastry_patience_seconds: float = 60.0
 ## Seconds a guest's drink bubble waits before it fails.
 @export_range(1.0, 600.0, 1.0) var drink_patience_seconds: float = 75.0
+## Longest walk to a chair: a guest sits down (and its patience clocks start) after this many seconds even if the
+## scene has not reported it at the chair yet.
+@export_range(0.5, 30.0, 0.5) var guest_walk_max_seconds: float = 8.0
 ## Seconds a served guest eats before leaving the chair.
 @export_range(0.0, 60.0, 0.5) var eating_seconds: float = 4.0
 ## Guests per session at popularity 0 (the count rises linearly up to the max at popularity 100).

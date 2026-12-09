@@ -19,9 +19,13 @@ extends Node3D
 ## [br]With the Espresso Machine owned ([member BakeryModifiers.espresso_machine]) the machine stands on the counter:
 ## using it with empty hands while the shop is open brings up the espresso mini game ([EspressoGame], FR-23..FR-27), a
 ## full-screen overlay; the session keeps running underneath and the witch stands still. With the Milk Steamer too
-## ([member BakeryModifiers.milk_steamer]) its milk station works (stage 4: cappuccinos). Its finished drink goes into
-## her hands ([method CafeSession.hold_item]); stage 3 has no drink bubbles yet, so guests refuse it and the counter
-## (or the machine) pours it away.
+## ([member BakeryModifiers.milk_steamer]) its milk station works (stage 4: cappuccinos). Stage 5 (FR-23, FR-26,
+## FR-29): guests' bubbles may ask for a drink (its own patience clock). At the machine with empty hands, no open drink
+## bubble opens the game with no ticket, one opens it on that bubble's ticket, several bring up the ticket rail
+## ([TicketRail], oldest first) to pick one; the overlay shows the ticket's drink and its guest's patience clock. The
+## finished drink goes into her hands ([method CafeSession.hold_item]), not bound to the ticket's guest: she serves it
+## at a table like a pastry (the chair whose drink bubble it matches first). A drink nobody wants is poured away at
+## the counter or the machine.
 
 ## The spirit prefab (order spirits and guests).
 @export var shopper_scene: PackedScene
@@ -142,6 +146,10 @@ class Interaction:
 	var distance: float = INF
 
 
+## Placeholder colours of an unknown pastry or drink.
+const PASTRY_COLOR := Color(0.9, 0.8, 0.6)
+const DRINK_COLOR := Color(0.4, 0.25, 0.15)
+
 @onready var _witch: WorldWitch = %Witch
 @onready var _obi: WorldObi = %Obi
 @onready var _camera: FollowCamera = %Camera
@@ -187,6 +195,8 @@ var _interaction: String = ""
 var _status_shown: String = ""
 var _panels_hidden: bool = false
 var _left: bool = false
+## The drink bubbles the ticket rail shows, oldest first.
+var _rail_bubbles: Array[CafeSession.Bubble] = []
 
 
 func _ready() -> void:
@@ -202,6 +212,8 @@ func _ready() -> void:
 	_hud.leave_confirmed.connect(leave_now)
 	_hud.pastry_picked.connect(func(id: StringName) -> void: pick_up(id))
 	_hud.tray_closed.connect(close_tray)
+	_hud.ticket_picked.connect(func(index: int) -> void: pick_ticket(index))
+	_hud.ticket_rail_closed.connect(close_ticket_rail)
 	_hud.end_card_continued.connect(continue_after_card)
 	_espresso.drink_finished.connect(_on_drink_finished)
 	EventBus.bakery_upgrades_changed.connect(_refresh_cafe)
@@ -314,14 +326,77 @@ func get_espresso() -> EspressoGame:
 	return _espresso
 
 
-## The espresso machine: opens the mini game while the session runs and the witch's hands are empty (no ticket
-## until drink bubbles, stage 5; the milk station works with the Milk Steamer owned). False when it cannot open.
+## The espresso machine (FR-23): while the session runs and the witch's hands are empty, opens the mini game with no
+## ticket when no drink bubble is open, on the only open drink bubble's ticket, or shows the ticket rail when several
+## are open (the game opens once one is picked). The milk station works with the Milk Steamer owned. False when
+## neither could open.
 func open_espresso() -> bool:
-	if not has_espresso_machine() or not is_session_running() or session.is_holding() or _espresso.is_open():
+	if not _can_use_espresso():
 		return false
 	close_tray()
-	_espresso.open(DayCycle.bakery_settings(), DayCycle.drink_menu(), BakeryModifiers.current().milk_steamer)
+	var open: Array[CafeSession.Bubble] = session.open_drink_bubbles()
+	if open.size() > 1:
+		_open_ticket_rail(open)
+		return true
+	_open_espresso_on(open[0] if not open.is_empty() else null)
 	return true
+
+
+func is_ticket_rail_open() -> bool:
+	return _hud.get_ticket_rail().visible
+
+
+## The drink bubbles the ticket rail shows, oldest first (empty while it is closed).
+func ticket_rail_bubbles() -> Array[CafeSession.Bubble]:
+	return _rail_bubbles.duplicate() if is_ticket_rail_open() else [] as Array[CafeSession.Bubble]
+
+
+## The ticket rail's pick: opens the mini game on ticket [param index] (oldest first). False when it cannot.
+func pick_ticket(index: int) -> bool:
+	if not is_ticket_rail_open() or index < 0 or index >= _rail_bubbles.size():
+		return false
+	var bubble: CafeSession.Bubble = _rail_bubbles[index]
+	close_ticket_rail()
+	if not _can_use_espresso():
+		return false
+	_open_espresso_on(bubble)
+	return true
+
+
+func close_ticket_rail() -> void:
+	_rail_bubbles.clear()
+	_hud.get_ticket_rail().close()
+
+
+## The ticket the mini game opens with for [param bubble] (an empty ticket for null): its drink and a Callable giving
+## its guest's patience left (0 once the bubble is no longer open).
+func ticket_for(bubble: CafeSession.Bubble) -> Dictionary:
+	if bubble == null:
+		return {}
+	return {EspressoGame.TICKET_DRINK: bubble.id, EspressoGame.TICKET_PATIENCE: func() -> float:
+		return bubble.patience_ratio() if bubble.state == CafeSession.BubbleState.OPEN else 0.0}
+
+
+func _can_use_espresso() -> bool:
+	return has_espresso_machine() and is_session_running() and not session.is_holding() and not _espresso.is_open() \
+			and not is_ticket_rail_open()
+
+
+func _open_espresso_on(bubble: CafeSession.Bubble) -> void:
+	_espresso.open(DayCycle.bakery_settings(), DayCycle.drink_menu(), BakeryModifiers.current().milk_steamer,
+			ticket_for(bubble))
+
+
+func _open_ticket_rail(bubbles: Array[CafeSession.Bubble]) -> void:
+	_rail_bubbles = bubbles.duplicate()
+	var entries: Array[Dictionary] = []
+	for bubble: CafeSession.Bubble in bubbles:
+		var drink: DrinkData = DayCycle.drink_menu().find(bubble.id)
+		var g: CafeSession.Guest = session.guest(bubble.guest_id)
+		entries.append({"texture": drink.icon if drink != null else null,
+				"color": drink.placeholder_color if drink != null else DRINK_COLOR,
+				"name": _drink_name(bubble.id), "detail": g.customer_name if g != null else ""})
+	_hud.get_ticket_rail().open(entries)
 
 
 ## The sign's action: opens today's session (FR-12). False when the shop cannot open.
@@ -331,6 +406,8 @@ func open_shop() -> bool:
 	session = CafeBridge.start(seat_count())
 	if session == null:
 		return false
+	# Guests walk to their chair; their patience clocks start when they sit down there.
+	session.set_guests_walk_to_seats(true)
 	_refresh_state()
 	# The first order spirit (or guest) comes at once.
 	_handle(session.advance(0.0))
@@ -425,6 +502,17 @@ func step_session(seconds: float, step: float = 0.5) -> void:
 		left -= dt
 
 
+## Test API: every seated guest still walking to its chair sits down at once (its request bubble pops up).
+func seat_guests_now() -> void:
+	for id: int in _guests.keys():
+		var view: GuestView = _guests[id]
+		if is_instance_valid(view.shopper) and not is_instance_valid(view.bubble):
+			var guest: CafeSession.Guest = session.guest(id) if session != null else null
+			if guest != null and guest.state == CafeSession.GuestState.SEATED and guest.walking:
+				view.shopper.finish_walk()
+				_handle(session.sit_down(id))
+
+
 ## Opens the counter tray (interact at the counter with empty hands).
 func open_tray() -> void:
 	if not is_session_running() or session.is_holding():
@@ -441,7 +529,7 @@ func open_tray() -> void:
 	for id: StringName in ids:
 		var recipe: RecipeData = _recipe(id)
 		entries.append({"id": id, "texture": recipe.icon if recipe != null else null,
-				"color": recipe.placeholder_color if recipe != null else Color(0.9, 0.8, 0.6),
+				"color": recipe.placeholder_color if recipe != null else PASTRY_COLOR,
 				"name": _pastry_name(id), "count": stock[id]})
 	_hud.get_tray().open(entries)
 
@@ -542,6 +630,9 @@ func _animate_guest_event(event: CafeSession.Event) -> void:
 			_layout_seat_line()
 		CafeSession.EventKind.GUEST_SAT:
 			_on_guest_sat(event)
+		CafeSession.EventKind.GUEST_SETTLED:
+			var g: CafeSession.Guest = session.guest(event.guest_id)
+			_show_guest_bubble(event.guest_id, g.seat if g != null else event.seat)
 		CafeSession.EventKind.GUEST_TURNED_AWAY:
 			_on_guest_turned_away(event)
 		CafeSession.EventKind.BUBBLE_SERVED, CafeSession.EventKind.BUBBLE_FAILED, \
@@ -573,6 +664,7 @@ func _finish_session() -> void:
 	_card_shown = true
 	_fast = false
 	close_tray()
+	close_ticket_rail()
 	_espresso.close_without_drink()
 	_hud.hide_leave_confirm()
 	_apply_end()
@@ -719,22 +811,47 @@ func _on_guest_sat(event: CafeSession.Event) -> void:
 		return
 	if event.seat >= 0 and event.seat < _seat_positions.size():
 		_walk_to(view.shopper, _seat_positions[event.seat])
-	if guest_bubble_scene == null:
+	# At the chair the guest sits down: the session starts its clocks and its request bubble pops up (GUEST_SETTLED).
+	if view.shopper.is_walking():
+		view.shopper.arrived.connect(_on_guest_reached_chair.bind(event.guest_id), CONNECT_ONE_SHOT)
+	else:
+		_on_guest_reached_chair(event.guest_id)
+
+
+func _on_guest_reached_chair(guest_id: int) -> void:
+	# The one-shot connection may outlive the walk (settled by the time limit, or sent away mid-walk): only a guest
+	# still walking to its chair sits down.
+	var g: CafeSession.Guest = session.guest(guest_id) if session != null else null
+	if g != null and g.state == CafeSession.GuestState.SEATED and g.walking:
+		_handle(session.sit_down(guest_id))
+
+
+## Pops up a seated guest's request bubble (one item per bubble of the guest, with its patience clock).
+func _show_guest_bubble(guest_id: int, seat: int) -> void:
+	var view: GuestView = _guests.get(guest_id, null)
+	if view == null or not is_instance_valid(view.shopper) or is_instance_valid(view.bubble):
+		return
+	var guest: CafeSession.Guest = session.guest(guest_id) if session != null else null
+	if guest == null or guest_bubble_scene == null or not guest.state in [CafeSession.GuestState.SEATED,
+			CafeSession.GuestState.EATING]:
 		return
 	var bubble := guest_bubble_scene.instantiate() as GuestBubble
-	bubble.tail_shift = _seat_tail_shift(event.seat)
+	bubble.tail_shift = _seat_tail_shift(seat)
 	_hud.add_bubble(bubble)
 	bubble.pop_in()
-	var g: CafeSession.Guest = session.guest(event.guest_id)
-	if g != null:
-		for b: CafeSession.Bubble in g.bubbles:
-			var recipe: RecipeData = _recipe(b.id)
-			bubble.add_item(recipe.icon if recipe != null else null,
-					recipe.placeholder_color if recipe != null else Color(0.9, 0.8, 0.6), _pastry_name(b.id))
+	for b: CafeSession.Bubble in guest.bubbles:
+		if b.kind == CafeSession.ItemKind.DRINK:
+			var drink: DrinkData = DayCycle.drink_menu().find(b.id)
+			bubble.add_item(drink.icon if drink != null else null,
+					drink.placeholder_color if drink != null else DRINK_COLOR, _drink_name(b.id))
+			continue
+		var recipe: RecipeData = _recipe(b.id)
+		bubble.add_item(recipe.icon if recipe != null else null,
+				recipe.placeholder_color if recipe != null else PASTRY_COLOR, _pastry_name(b.id))
 	view.bubble = bubble
 	_anchor(bubble, view.shopper)
 	bubble.point_at(_screen_point(view.shopper.top(bubble_height)))
-	_refresh_guest_bubble(event.guest_id, view)
+	_refresh_guest_bubble(guest_id, view)
 
 
 func _on_guest_turned_away(event: CafeSession.Event) -> void:
@@ -924,11 +1041,11 @@ func _refresh_held() -> void:
 	if item.kind == CafeSession.ItemKind.DRINK:
 		var drink: DrinkData = DayCycle.drink_menu().find(item.id)
 		_hud.get_held_badge().show_item(drink.icon if drink != null else null,
-				drink.placeholder_color if drink != null else Color(0.4, 0.25, 0.15), _item_name(item))
+				drink.placeholder_color if drink != null else DRINK_COLOR, _item_name(item))
 		return
 	var recipe: RecipeData = _recipe(item.id)
 	_hud.get_held_badge().show_item(recipe.icon if recipe != null else null,
-			recipe.placeholder_color if recipe != null else Color(0.9, 0.8, 0.6), _pastry_name(item.id))
+			recipe.placeholder_color if recipe != null else PASTRY_COLOR, _pastry_name(item.id))
 
 
 func _place_held() -> void:
@@ -938,7 +1055,8 @@ func _place_held() -> void:
 
 
 func _panel_open() -> bool:
-	return is_tray_open() or _hud.is_leave_confirm_shown() or is_end_card_shown() or is_espresso_open()
+	return is_tray_open() or is_ticket_rail_open() or _hud.is_leave_confirm_shown() or is_end_card_shown() \
+			or is_espresso_open()
 
 
 func _check_interactions() -> void:
@@ -953,6 +1071,8 @@ func _check_interactions() -> void:
 		_set_interaction(null)
 		if is_tray_open() and Input.is_action_just_pressed(&"interact"):
 			close_tray()
+		elif is_ticket_rail_open() and Input.is_action_just_pressed(&"interact"):
+			close_ticket_rail()
 		return
 	var choice: Interaction = null if _left else _pick_interaction()
 	_set_interaction(choice)
@@ -1124,9 +1244,13 @@ func _item_name(item: CafeSession.Item) -> String:
 	if item == null:
 		return ""
 	if item.kind == CafeSession.ItemKind.DRINK:
-		var drink: DrinkData = DayCycle.drink_menu().find(item.id)
-		return drink.display_name if drink != null else String(item.id).capitalize()
+		return _drink_name(item.id)
 	return _pastry_name(item.id)
+
+
+func _drink_name(id: StringName) -> String:
+	var drink: DrinkData = DayCycle.drink_menu().find(id)
+	return drink.display_name if drink != null else String(id).capitalize()
 
 
 func _screen_point(world: Vector3) -> Vector2:

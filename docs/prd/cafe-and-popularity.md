@@ -7,7 +7,7 @@ generated:
   by: arkouda/0.8.0
   at: 2026-12-09T14:27:36Z
 status: stable
-lifecycle: approved
+lifecycle: shipped
 resource: https://trello.com/c/bPsCtklk/41-cafe-espresso-machine-and-popularity-sdd
 owner: []
 decisions:
@@ -21,7 +21,7 @@ decisions:
 
 ## Status
 
-Approved
+Shipped (all five stages merged; stage 5, drinks in guest orders, completes FR-14..FR-30)
 
 ## Problem
 
@@ -92,7 +92,9 @@ session and cafe pastries, (3) espresso mini game, espresso only, (4) milk drink
   both (placeholder 45 / 25 / 30) among the possible options. When no option is possible the guest does not come in,
   and the session ends once no further guest could be served, without penalty.
 - FR-17 Each bubble shows the item's icon (the same field as the counter tray) and its own patience clock
-  (`pastry_patience_seconds` 60, `drink_patience_seconds` 75). An expired bubble fails.
+  (`pastry_patience_seconds` 60, `drink_patience_seconds` 75). The bubble pops up and its clock starts when the guest
+  sits down at its chair (at the latest `guest_walk_max_seconds` after getting it); a guest still walking there cannot
+  be served. An expired bubble fails.
 - FR-18 Serving: at the counter, interact opens the counter tray (today's pastries in stock: icon, name, count); a
   click or tap puts one pastry in the witch's hands (shown above her). One item at a time; interacting at the counter
   again puts it back into stock. At a table, interact delivers to the nearer chair whose open bubble matches the item,
@@ -114,7 +116,7 @@ session and cafe pastries, (3) espresso mini game, espresso only, (4) milk drink
 - FR-23 With the Espresso Machine owned, the machine stands behind the counter. Interacting with empty hands opens the
   mini game, a full-screen 2D overlay of the shop front; the shop keeps running underneath and every clock keeps
   ticking. When several drink bubbles are open a ticket rail asks which to make (oldest first); with one it opens
-  straight away; in stage 3 (no drink orders yet) it opens with no ticket.
+  straight away; with none open it opens with no ticket.
 - FR-24 Screen and steps as in SDD section 8: order ticket (tap to zoom and read the name), the ticket guest's
   patience clock, trash bin (drag a cup or the jug to start over), Done button (the screen never closes by itself).
   Grind: one click single, two clicks double; brew: drag the cup into the machine, put the cup under the portafilter,

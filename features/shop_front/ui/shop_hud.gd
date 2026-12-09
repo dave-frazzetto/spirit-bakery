@@ -2,9 +2,9 @@ class_name ShopHud
 extends Control
 ## The shop front's HUD: the shared [DayHud] (day, Obols, popularity, Go to sleep), the shop's status, the Close shop
 ## and fast-forward buttons of a running session, the confirm before leaving mid-session, the counter tray, the
-## session's end card, the controls hint, the speech and order bubbles and the flying coins. Touch mode
-## ([InputMode]) adds a stick and an interact button that press the same Input Map actions as the keys. Presents
-## only; every press goes upward as a signal.
+## espresso ticket rail, the session's end card, the controls hint, the speech and order bubbles and the flying
+## coins. Touch mode ([InputMode]) adds a stick and an interact button that press the same Input Map actions as the
+## keys. Presents only; every press goes upward as a signal.
 
 ## The fast-forward button was pressed (order spirits only).
 signal fast_forward_pressed
@@ -16,6 +16,10 @@ signal leave_confirmed
 signal pastry_picked(recipe_id: StringName)
 ## The counter tray was closed without picking.
 signal tray_closed
+## A ticket of the espresso ticket rail was picked (its index, oldest first).
+signal ticket_picked(index: int)
+## The ticket rail was closed without picking.
+signal ticket_rail_closed
 ## The end card's Continue was pressed.
 signal end_card_continued
 
@@ -47,6 +51,7 @@ signal end_card_continued
 @onready var _leave_button: Button = %LeaveButton
 @onready var _stay_button: Button = %StayButton
 @onready var _tray: CounterTray = %CounterTray
+@onready var _ticket_rail: TicketRail = %TicketRail
 @onready var _end_card: SessionEndCard = %SessionEndCard
 @onready var _world_prompt: Label = %WorldPrompt
 @onready var _held_badge: HeldItemBadge = %HeldItemBadge
@@ -61,6 +66,8 @@ func _ready() -> void:
 	_stay_button.pressed.connect(hide_leave_confirm)
 	_tray.pastry_picked.connect(func(id: StringName) -> void: pastry_picked.emit(id))
 	_tray.closed.connect(func() -> void: tray_closed.emit())
+	_ticket_rail.ticket_picked.connect(func(index: int) -> void: ticket_picked.emit(index))
+	_ticket_rail.closed.connect(func() -> void: ticket_rail_closed.emit())
 	_end_card.continued.connect(func() -> void: end_card_continued.emit())
 	_fast_forward.visible = false
 	_close_shop.visible = false
@@ -151,6 +158,10 @@ func set_touch_controls_hidden(hidden: bool) -> void:
 
 func get_tray() -> CounterTray:
 	return _tray
+
+
+func get_ticket_rail() -> TicketRail:
+	return _ticket_rail
 
 
 func get_end_card() -> SessionEndCard:

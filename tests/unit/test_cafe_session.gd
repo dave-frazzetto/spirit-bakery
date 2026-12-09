@@ -435,3 +435,58 @@ func test_events_make_shop_log_entries() -> void:
 	assert_eq(entry.taken_id, &"bun")
 	assert_eq(entry.pastries_taken(), 1)
 	assert_null(CafeSession.Event.new(E.PICKED_UP).to_shop_entry(), "moving nothing makes no entry")
+
+
+## A one-chair session where guests walk to their chair: returns the session with its first guest walking there.
+func _one_walking_bun_guest() -> CafeSession:
+	var session: CafeSession = _session({&"bun": 3}, [], 0, true, 1)
+	session.set_guests_walk_to_seats(true)
+	var events: Array[CafeSession.Event] = session.advance(0.0)
+	assert_not_null(_first(events, E.GUEST_SAT), "the guest gets the chair")
+	assert_null(_first(events, E.GUEST_SETTLED), "but walks there first")
+	return session
+
+
+func test_without_walking_a_guest_settles_the_moment_it_gets_its_chair() -> void:
+	var session: CafeSession = _session({&"bun": 3}, [], 0, true, 1)
+	var events: Array[CafeSession.Event] = session.advance(0.0)
+	var sat: CafeSession.Event = _first(events, E.GUEST_SAT)
+	var settled: CafeSession.Event = _first(events, E.GUEST_SETTLED)
+	assert_not_null(settled)
+	assert_gt(events.find(settled), events.find(sat), "settled right after sitting")
+
+
+func test_patience_starts_when_the_guest_sits_down() -> void:
+	_settings.customers_per_session_base = 1
+	_settings.guest_walk_max_seconds = _settings.pastry_patience_seconds * 4.0
+	var session: CafeSession = _one_walking_bun_guest()
+	var g: CafeSession.Guest = session.seated_guests()[0]
+	assert_null(_first(session.advance(_settings.pastry_patience_seconds * 2.0), E.BUBBLE_EXPIRED),
+			"no clock while walking")
+	assert_eq(g.bubbles[0].patience_ratio(), 1.0)
+	var settled: Array[CafeSession.Event] = session.sit_down(g.id)
+	assert_not_null(_first(settled, E.GUEST_SETTLED))
+	assert_true(session.sit_down(g.id).is_empty(), "sits down once")
+	session.advance(_settings.pastry_patience_seconds * 0.5)
+	assert_almost_eq(g.bubbles[0].patience_ratio(), 0.5, 0.01, "the clock runs once seated")
+
+
+func test_a_walking_guest_sits_down_anyway_after_the_longest_walk() -> void:
+	_settings.customers_per_session_base = 1
+	var session: CafeSession = _one_walking_bun_guest()
+	var events: Array[CafeSession.Event] = _run(session, _settings.guest_walk_max_seconds + 0.5)
+	assert_not_null(_first(events, E.GUEST_SETTLED), "the safety net seats it")
+
+
+func test_a_walking_guest_cannot_be_served_nor_ticketed() -> void:
+	_settings.customers_per_session_base = 1
+	var session: CafeSession = _one_walking_bun_guest()
+	var g: CafeSession.Guest = session.seated_guests()[0]
+	assert_false(session.pick_up(&"bun").is_empty())
+	assert_eq(session.best_seat_for([g.seat]), -1, "nobody to serve at that chair yet")
+	assert_true(session.deliver(g.seat).is_empty(), "the walking guest takes nothing")
+	assert_true(session.is_holding())
+	assert_true(session.open_drink_bubbles().is_empty())
+	session.sit_down(g.id)
+	assert_eq(session.best_seat_for([g.seat]), g.seat)
+	assert_not_null(_first(session.deliver(g.seat), E.BUBBLE_SERVED))

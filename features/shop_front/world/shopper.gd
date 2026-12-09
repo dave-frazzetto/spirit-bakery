@@ -83,6 +83,17 @@ func top(above: float = 0.0) -> Vector3:
 	return _visual.get_top_global(above)
 
 
+## Jumps to the end of its path at once and reports [signal arrived] (tests skip the walk with it).
+func finish_walk() -> void:
+	if _path.is_empty():
+		return
+	var to: Vector3 = _path.back()
+	global_position = Vector3(to.x, global_position.y, to.z)
+	_path.clear()
+	_visual.position.y = 0.0
+	arrived.emit()
+
+
 ## Shrinks away and frees itself.
 func vanish() -> void:
 	_path.clear()

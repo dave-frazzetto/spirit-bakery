@@ -13,9 +13,16 @@ extends RefCounted
 ## [br][b]Guests[/b] follow when the cafe is owned: [method guests_total] of them (fixed at start from the starting
 ## popularity), at the same pace. An arriving guest joins a FIFO standing seat queue (no bubble, no clock) and sits as
 ## soon as a chair is free (a random free chair, 0 .. seat_count - 1). Its bubbles are rolled when it sits, from the
-## [i]current[/i] popularity tier: one pastry bubble in stage 2 (the guest mix weights already choose between pastry
-## only / drink only / both among the possible options; drinks come in stage 5). A guest with nothing possible does
-## not come in (GUEST_TURNED_AWAY, no penalty, not counted).
+## [i]current[/i] popularity tier (FR-16): the guest mix weights (pastry only / drink only / both) choose among the
+## options possible right now: a pastry option needs a [method pastry_candidates] recipe, a drink option a
+## [method drink_candidates] drink (the unlocked drinks given at start, cost tier from the price at or below the
+## tier); both needs both. The pastry is picked by demand weight, the drink evenly. A guest with nothing possible
+## does not come in (GUEST_TURNED_AWAY, no penalty, not counted).
+## [br][b]Drinks[/b] (stage 5, FR-28, FR-29) are not stock: the witch brews them at the espresso machine and the
+## scene hands them over with [method hold_item]. A drink bubble has its own clock (drink_patience_seconds). A drink
+## is right for a drink bubble when it is the same drink, or has the same shots and milk ([method drink_matches]);
+## a right drink pays its price (no table bonus) and raises popularity like a pastry, a wrong one fails only the
+## drink bubble. [method open_drink_bubbles] lists the open drink bubbles oldest first (the espresso ticket rail).
 ## [br][b]Stock[/b]: [method stock] is today's pastries minus the order spirits' reservations, what the counter tray
 ## shows; the witch's held pastry is out of it. A seated guest's pastry bubble promises one unit; new bubbles only
 ## pick from [method available] units (stock + the held pastry - promised).
@@ -25,8 +32,7 @@ extends RefCounted
 
 ## Where the session is: order spirits arriving, cafe guests arriving, over.
 enum Phase { ORDERS, GUESTS, ENDED }
-## What a bubble asks for and what the witch can hold. DRINK is for stage 5 (drink bubbles) and the espresso machine
-## (stage 3); stage 2 only rolls PASTRY bubbles.
+## What a bubble asks for and what the witch can hold: a pastry from the counter, a drink from the espresso machine.
 enum ItemKind { PASTRY, DRINK }
 ## A bubble: still waiting, served, or failed (expired or a wrong item).
 enum BubbleState { OPEN, SERVED, FAILED }
@@ -41,7 +47,7 @@ enum EventKind {
 	ORDER_FAILED, ## Its order could not be filled: popularity_delta (negative), missing pastries in quantity_missing.
 	GUEST_ARRIVED, ## A guest came to the door (guest_id, name / color).
 	GUEST_QUEUED, ## The guest waits standing in the seat queue (no free chair).
-	GUEST_SAT, ## The guest sat at chair `seat`; its bubbles are open (recipe_id: its pastry bubble).
+	GUEST_SAT, ## The guest got chair `seat` and its bubbles (recipe_id: its first bubble); it walks there now.
 	GUEST_TURNED_AWAY, ## Nothing the guest could order: it does not come in (or leaves the queue). No penalty.
 	BUBBLE_SERVED, ## The right item was delivered: obols (with the table bonus), popularity_delta, stock_id / stock_taken.
 	BUBBLE_FAILED, ## A wrong item of the bubble's kind was handed over unpaid: popularity_delta, stock_id / stock_taken.
@@ -52,6 +58,7 @@ enum EventKind {
 	PICKED_UP, ## The witch took an item (item_kind, recipe_id) in her hands.
 	PUT_BACK, ## The held item went back to the stock (or was dropped, for a non-pastry).
 	SESSION_ENDED, ## The session is over (end_reason); a happy bonus brings obols and popularity_delta.
+	GUEST_SETTLED, ## The guest sits down at its chair: its bubbles show and their patience clocks start now.
 }
 
 ## One thing that happened, for the scene to animate and [method CafeBridge.apply] to record.
@@ -64,7 +71,7 @@ class Event:
 	var seat: int = -1
 	## Kind of the item or bubble concerned.
 	var item_kind: ItemKind = ItemKind.PASTRY
-	## The recipe (pastry) concerned: the order's, the bubble's, the held item's.
+	## The recipe (pastry) or drink concerned: the order's, the bubble's, the held item's.
 	var recipe_id: StringName = &""
 	## Order spirits: the ordered quantity.
 	var quantity: int = 0
@@ -96,6 +103,7 @@ class Event:
 		entry.customer_name = customer_name
 		entry.customer_color = customer_color
 		entry.recipe_id = recipe_id
+		entry.drink = item_kind == ItemKind.DRINK
 		entry.obols = obols
 		entry.popularity_delta = popularity_delta
 		entry.taken_id = stock_id
@@ -125,7 +133,7 @@ class Event:
 class Item:
 	extends RefCounted
 	var kind: ItemKind = ItemKind.PASTRY
-	## Recipe id for a pastry (stage 3+: a drink id).
+	## Recipe id for a pastry, drink id for a drink.
 	var id: StringName = &""
 
 	func _init(p_kind: ItemKind = ItemKind.PASTRY, p_id: StringName = &"") -> void:
@@ -137,8 +145,12 @@ class Item:
 class Bubble:
 	extends RefCounted
 	var kind: ItemKind = ItemKind.PASTRY
-	## The recipe (pastry) asked for.
+	## The recipe (pastry) or drink asked for.
 	var id: StringName = &""
+	## The guest asking.
+	var guest_id: int = -1
+	## Opening order over the whole session (lower is older).
+	var serial: int = 0
 	## Seconds left before the bubble fails.
 	var patience_left: float = 0.0
 	## Seconds the bubble started with (for the clock's fill).
@@ -162,8 +174,12 @@ class Guest:
 	var bubbles: Array[Bubble] = []
 	## Seconds of eating left (EATING only).
 	var eating_left: float = 0.0
+	## True while a SEATED guest walks to its chair: its bubbles wait, their clocks do not run, it cannot be served.
+	var walking: bool = false
+	## Seconds left before a walking guest sits down anyway (the safety net of [method sit_down]).
+	var walk_left: float = 0.0
 
-	## Open bubbles of [param kind].
+	## Open bubbles of [param kind]. A [member walking] guest's bubbles are open but cannot be served yet: check it.
 	func open_bubbles(kind: ItemKind) -> Array[Bubble]:
 		var out: Array[Bubble] = []
 		for bubble: Bubble in bubbles:
@@ -191,8 +207,10 @@ class Summary:
 	extends RefCounted
 	var orders_filled: int = 0
 	var orders_failed: int = 0
-	## Guests' bubbles served (one bubble per guest in stage 2).
+	## Guests' bubbles served, pastries and drinks.
 	var bubbles_served: int = 0
+	## Of [member bubbles_served], the drink bubbles.
+	var drinks_served: int = 0
 	## Guests' bubbles failed: expired or a wrong item.
 	var bubbles_failed: int = 0
 	## Guests who did not come in (nothing they could order). Not a failure.
@@ -220,8 +238,12 @@ var guest_colors: Array[Color] = []
 
 var _settings: BakerySettings
 var _book: RecipeBook
+## Drinks guests may order (unlocked at start), menu order.
+var _drinks: Array[DrinkData] = []
+var _next_bubble_serial: int = 0
 var _rng := RandomNumberGenerator.new()
 var _cafe_owned: bool = false
+var _guests_walk: bool = false
 var _seat_count: int = 0
 var _start_popularity: int = 0
 var _popularity: int = 0
@@ -254,12 +276,16 @@ var _successes: int = 0
 ## tier then follows the session's own popularity as it changes). [param stock]: recipe id -> pastries (copied).
 ## [param orders]: today's orders not collected yet, null for collected ones (indices kept, as
 ## [method DayCycle.uncollected_orders]). [param cafe_owned]: guests come only with the Open Cafe upgrade.
-## [param seat_count]: chairs in the room. [param rng_seed]: seeds every roll.
+## [param seat_count]: chairs in the room. [param rng_seed]: seeds every roll. [param drinks]: the drinks guests may
+## order, those whose required upgrade is owned ([method DayCycle.unlocked_drinks]; empty: pastries only).
 func _init(settings: BakerySettings = null, book: RecipeBook = null, popularity: int = 0,
 		stock: Dictionary[StringName, int] = {}, orders: Array[CustomerOrder] = [], cafe_owned: bool = false,
-		seat_count: int = 0, rng_seed: int = 0) -> void:
+		seat_count: int = 0, rng_seed: int = 0, drinks: Array[DrinkData] = []) -> void:
 	_settings = settings if settings != null else BakerySettings.new()
 	_book = book if book != null else RecipeBook.new()
+	for drink: DrinkData in drinks:
+		if drink != null and drink.id != &"":
+			_drinks.append(drink)
 	_rng.seed = rng_seed
 	_cafe_owned = cafe_owned
 	_seat_count = maxi(seat_count, 0)
@@ -388,6 +414,13 @@ func queue() -> Array[Guest]:
 	return _queue.duplicate()
 
 
+## When on, a guest given a chair first walks there: its bubbles' clocks start only at [method sit_down] (the
+## scene calls it when the guest reaches the chair), or after BakerySettings.guest_walk_max_seconds at the latest.
+## Off (the default, for rules without a scene): a guest sits down the moment it gets its chair.
+func set_guests_walk_to_seats(on: bool) -> void:
+	_guests_walk = on
+
+
 ## Guests on chairs (seated or eating), by chair.
 func seated_guests() -> Array[Guest]:
 	var out: Array[Guest] = []
@@ -396,6 +429,16 @@ func seated_guests() -> Array[Guest]:
 	seats.sort()
 	for seat: int in seats:
 		out.append(_seats[seat])
+	return out
+
+
+## Open drink bubbles of seated guests, oldest first (the espresso machine's ticket rail, FR-23).
+func open_drink_bubbles() -> Array[Bubble]:
+	var out: Array[Bubble] = []
+	for g: Guest in _guests.values():
+		if g.state == GuestState.SEATED and not g.walking:
+			out.append_array(g.open_bubbles(ItemKind.DRINK))
+	out.sort_custom(func(a: Bubble, b: Bubble) -> bool: return a.serial < b.serial)
 	return out
 
 
@@ -408,10 +451,10 @@ func best_seat_for(seats: Array[int]) -> int:
 	var fallback: int = -1
 	for seat: int in seats:
 		var g: Guest = guest_at(seat)
-		if g == null:
+		if g == null or g.walking:
 			continue
 		for bubble: Bubble in g.open_bubbles(_held.kind):
-			if bubble.id == _held.id:
+			if item_matches(bubble, _held):
 				return seat
 		if fallback < 0:
 			fallback = seat
@@ -433,7 +476,11 @@ func advance(delta: float) -> Array[Event]:
 		return events
 	delta = maxf(delta, 0.0)
 	for g: Guest in seated_guests():
-		if g.state == GuestState.SEATED:
+		if g.state == GuestState.SEATED and g.walking:
+			g.walk_left -= delta
+			if g.walk_left <= 0.0:
+				_settle(g, events)
+		elif g.state == GuestState.SEATED:
 			for bubble: Bubble in g.bubbles:
 				if bubble.state != BubbleState.OPEN:
 					continue
@@ -497,8 +544,9 @@ func put_back() -> Array[Event]:
 	return events
 
 
-## Delivers the held item to the guest on chair [param seat] (FR-19). Right item for an open bubble of its kind:
-## BUBBLE_SERVED (walk-in price x (1 + table_service_money_bonus), rounded down; + win popularity). Wrong item for an
+## Delivers the held item to the guest on chair [param seat] (FR-19, FR-29). Right item for an open bubble of its
+## kind ([method item_matches]): BUBBLE_SERVED (a pastry: walk-in price x (1 + table_service_money_bonus), rounded
+## down; a drink: its price, no table bonus; + win popularity). Wrong item for an
 ## open bubble of its kind: that bubble fails (BUBBLE_FAILED, the item is handed over unpaid; - fail popularity). No
 ## open bubble of the item's kind: DELIVERY_REFUSED, nothing changes, the item stays held. Nothing at all with empty
 ## hands or a free chair. Followed by GUEST_EATING / GUEST_LEFT when the guest is done, then seating and the end.
@@ -507,7 +555,7 @@ func deliver(seat: int) -> Array[Event]:
 	if is_ended() or _held == null:
 		return events
 	var g: Guest = guest_at(seat)
-	if g == null:
+	if g == null or g.walking:
 		return events
 	var open: Array[Bubble] = g.open_bubbles(_held.kind)
 	if open.is_empty():
@@ -517,20 +565,24 @@ func deliver(seat: int) -> Array[Event]:
 		events.append(refused)
 		return events
 	var target: Bubble = open[0]
+	var right: bool = false
 	for bubble: Bubble in open:
-		if bubble.id == _held.id:
+		if item_matches(bubble, _held):
 			target = bubble
+			right = true
 			break
 	var item: Item = _held
 	_held = null
 	_unpromise(target)
 	var event: Event
-	if target.id == item.id:
+	if right:
 		target.state = BubbleState.SERVED
 		event = _guest_event(EventKind.BUBBLE_SERVED, g)
-		event.obols = table_price(item.id)
+		event.obols = table_price(item.id) if item.kind == ItemKind.PASTRY else drink_price(target.id)
 		event.popularity_delta = _change_popularity(Popularity.win_amount(_settings))
 		_summary.bubbles_served += 1
+		if item.kind == ItemKind.DRINK:
+			_summary.drinks_served += 1
 		_successes += 1
 	else:
 		target.state = BubbleState.FAILED
@@ -578,6 +630,44 @@ func table_price(recipe_id: StringName) -> int:
 	return floori(float(recipe.walk_in_price) * (1.0 + _settings.table_service_money_bonus) + 0.000001)
 
 
+## What a drink bubble asking for [param drink_id] pays when served: the drink's price, no table bonus (FR-29); 0 for
+## a drink the session does not know.
+func drink_price(drink_id: StringName) -> int:
+	var drink: DrinkData = _drink(drink_id)
+	return maxi(drink.price, 0) if drink != null else 0
+
+
+## True when [param item] is right for [param bubble]: same kind and the same pastry; for drinks the same drink, or
+## one with the same shots and milk (a drink that differs in shot count or milk is wrong, FR-29).
+func item_matches(bubble: Bubble, item: Item) -> bool:
+	if bubble == null or item == null or bubble.kind != item.kind:
+		return false
+	if bubble.kind == ItemKind.DRINK:
+		return drink_matches(bubble.id, item.id)
+	return bubble.id == item.id
+
+
+## True when the drink [param given_id] satisfies a bubble asking for [param wanted_id]: the same id, or two known
+## drinks with the same shots and milk.
+func drink_matches(wanted_id: StringName, given_id: StringName) -> bool:
+	if wanted_id == given_id:
+		return wanted_id != &""
+	var wanted: DrinkData = _drink(wanted_id)
+	var given: DrinkData = _drink(given_id)
+	return wanted != null and given != null and wanted.shots == given.shots and wanted.needs_milk == given.needs_milk
+
+
+## Drinks a guest sitting now may ask for: the session's unlocked drinks with a cost tier (from the price) at or
+## below the current popularity tier. Menu order. Drinks are brewed on demand, so stock never limits them.
+func drink_candidates() -> Array[DrinkData]:
+	var out: Array[DrinkData] = []
+	var tier: Popularity.Tier = Popularity.tier_for(_popularity, _settings)
+	for drink: DrinkData in _drinks:
+		if Popularity.cost_tier(drink.price, _settings) <= tier:
+			out.append(drink)
+	return out
+
+
 ## Recipes a guest sitting now may ask for: demand weight above 0, a unit [method available] and a cost tier at or
 ## below the current popularity tier. Book order.
 func pastry_candidates() -> Array[RecipeData]:
@@ -594,7 +684,7 @@ func pastry_candidates() -> Array[RecipeData]:
 
 ## True when a guest sitting now could ask for anything.
 func can_serve_a_guest() -> bool:
-	return not pastry_candidates().is_empty() or not _drink_candidates().is_empty()
+	return not pastry_candidates().is_empty() or not drink_candidates().is_empty()
 #endregion
 
 
@@ -675,6 +765,9 @@ func _fill_seats(events: Array[Event]) -> void:
 		g.state = GuestState.SEATED
 		g.bubbles = bubbles
 		for bubble: Bubble in bubbles:
+			bubble.guest_id = g.id
+			bubble.serial = _next_bubble_serial
+			_next_bubble_serial += 1
 			if bubble.kind == ItemKind.PASTRY:
 				_promised[bubble.id] = promised(bubble.id) + 1
 		_seats[g.seat] = g
@@ -682,14 +775,37 @@ func _fill_seats(events: Array[Event]) -> void:
 		sat.recipe_id = bubbles[0].id
 		sat.item_kind = bubbles[0].kind
 		events.append(sat)
+		if _guests_walk:
+			g.walking = true
+			g.walk_left = _settings.guest_walk_max_seconds
+		else:
+			_settle(g, events)
+
+
+## The guest [param guest_id] reached its chair and sits down (the scene calls it on arrival): its bubbles' patience
+## clocks start. Returns GUEST_SETTLED, or nothing when that guest is not walking to a chair.
+func sit_down(guest_id: int) -> Array[Event]:
+	var events: Array[Event] = []
+	var g: Guest = guest(guest_id)
+	if is_ended() or g == null or g.state != GuestState.SEATED or not g.walking:
+		return events
+	_settle(g, events)
+	return events
+
+
+func _settle(g: Guest, events: Array[Event]) -> void:
+	g.walking = false
+	g.walk_left = 0.0
+	events.append(_guest_event(EventKind.GUEST_SETTLED, g))
 
 
 ## The bubbles of a guest sitting now (FR-16): the guest mix (pastry only / drink only / both) weighted among the
-## options possible right now, then a pastry picked by demand weight. Empty when nothing is possible.
+## options possible right now, then a pastry picked by demand weight and a drink picked evenly (pastry first). Empty
+## when nothing is possible.
 func _roll_bubbles() -> Array[Bubble]:
 	var bubbles: Array[Bubble] = []
 	var pastries: Array[RecipeData] = pastry_candidates()
-	var drinks: Array[StringName] = _drink_candidates()
+	var drinks: Array[DrinkData] = drink_candidates()
 	var options: Array[int] = []
 	var weights: Array[float] = []
 	if not pastries.is_empty():
@@ -711,13 +827,14 @@ func _roll_bubbles() -> Array[Bubble]:
 		bubble.patience_total = _settings.pastry_patience_seconds
 		bubble.patience_left = bubble.patience_total
 		bubbles.append(bubble)
-	# Stage 5: options 1 and 2 add a DRINK bubble (drink_patience_seconds) here.
+	if option == 1 or option == 2:
+		var drink_bubble := Bubble.new()
+		drink_bubble.kind = ItemKind.DRINK
+		drink_bubble.id = drinks[_rng.randi_range(0, drinks.size() - 1)].id
+		drink_bubble.patience_total = _settings.drink_patience_seconds
+		drink_bubble.patience_left = drink_bubble.patience_total
+		bubbles.append(drink_bubble)
 	return bubbles
-
-
-## Drinks a guest sitting now may ask for. Stage 5 (DrinkData, owned machines, the tier rule); none in stage 2.
-func _drink_candidates() -> Array[StringName]:
-	return [] as Array[StringName]
 
 
 func _pick_pastry(candidates: Array[RecipeData]) -> RecipeData:
@@ -870,6 +987,13 @@ func _guest_event(kind: EventKind, g: Guest) -> Event:
 	event.customer_name = g.customer_name
 	event.customer_color = g.customer_color
 	return event
+
+
+func _drink(drink_id: StringName) -> DrinkData:
+	for drink: DrinkData in _drinks:
+		if drink.id == drink_id:
+			return drink
+	return null
 
 
 func _recipe(recipe_id: StringName) -> RecipeData:
