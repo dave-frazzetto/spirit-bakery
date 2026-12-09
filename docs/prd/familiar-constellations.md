@@ -72,10 +72,11 @@ obfuscated with a hint, waiting for a later unlock. Charts and stars are designe
   lightable star lights it at once: it flares, the line from its parent glows in, the stars it opens start to pulse and
   the substance count updates. Clicking any other star shakes it and says why.
 - FR-11 Stars cost substance, the non-spoiling abyss drop held in the pantry, so lighting stars competes with the
-  recipes that use it (Substance Souffle). Obols only buy bakery upgrades.
+  recipes that use it (Substance Souffle). Obols only buy bakery upgrades. Substance set aside by tonight's plan cannot
+  be spent on stars; the chart shows only what is left.
 - FR-12 Sacrificing a hand card for mana is locked in dungeon fights until Obi's Heart (the root star) is lit: no
   sacrifice button, dropping a card on the mana pool says it is locked, and the auto end turn does not count
-  sacrifices. The prologue and the Combat Test keep it unlocked.
+  sacrifices. The prologue never has it; the Combat Test keeps it unlocked.
 
 ## Non-Goals
 

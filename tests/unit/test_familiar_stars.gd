@@ -96,6 +96,15 @@ func test_light_spends_the_currency_ingredient_and_emits() -> void:
 	assert_eq(GameState.get_ingredient_count(COIN), 15, "a refused light costs nothing")
 
 
+func test_light_never_spends_the_reserved_amount() -> void:
+	GameState.add_ingredient(COIN, 12)
+	assert_eq(StarChart.can_light(FAM, &"root", 3), StarChart.Verdict.TOO_POOR, "12 held, 3 set aside: 9 < 10")
+	assert_false(StarChart.light(FAM, &"root", 3))
+	assert_eq(GameState.get_ingredient_count(COIN), 12, "nothing spent")
+	assert_true(StarChart.light(FAM, &"root", 2))
+	assert_eq(GameState.get_ingredient_count(COIN), 2, "the reserved amount is left")
+
+
 func test_grant_ignores_requirements_and_cost_but_not_hidden() -> void:
 	assert_true(StarChart.grant(FAM, &"b"))
 	assert_eq(GameState.get_ingredient_count(COIN), 0)
@@ -164,7 +173,8 @@ func test_run_adds_the_max_hp_bonus_and_heals_after_won_fights() -> void:
 	var plain: RunState = RunState.start(null, [] as Array[CardData], 30, 1)
 	assert_eq(plain.max_health, 30)
 	assert_eq(plain.heal_after_won_fight(), 0)
-	assert_null(plain.witch_passives(), "no stars: no passives")
+	assert_not_null(plain.witch_passives(), "no stars (the prologue): empty passives, never null")
+	assert_false(plain.witch_passives().sacrifice_unlocked, "so sacrificing stays locked")
 
 
 func test_every_star_chart_is_well_formed() -> void:

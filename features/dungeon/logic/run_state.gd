@@ -122,9 +122,10 @@ func heal_after_won_fight() -> int:
 	return heal(familiar_mods.heal_after_won_fight)
 
 
-## The witch's bonuses for one fight of this run (null when the run has no familiar stars).
+## The witch's bonuses for one fight of this run. Never null: a run without familiar stars (the prologue) gets empty
+## passives, so sacrificing stays locked in every dungeon fight until a star unlocks it.
 func witch_passives() -> WitchPassives:
-	return familiar_mods.to_witch_passives() if familiar_mods != null else null
+	return familiar_mods.to_witch_passives() if familiar_mods != null else WitchPassives.new()
 #endregion
 
 

@@ -427,7 +427,7 @@ func _start_fight() -> void:
 	if _request.deck.is_empty():
 		_request.deck = _starter_deck()
 	_engine = CombatEngine.new()
-	# Also carries the lit familiar stars (null for the prologue and the combat test), applied by start().
+	# Also carries the lit familiar stars (empty for the prologue, null for the combat test), applied by start().
 	_engine.setup_from_request(_request, _settings)
 	_state = CombatViewState.from_engine(_engine)
 	_sequence_column.rules = _engine.sequence

@@ -113,7 +113,7 @@ The sequence holds only the player's cards of the current turn: a played card st
 clears at end of turn (only then is it discarded), enemy actions resolve once on
 their turn outside it, and the turn ends by itself when no hand card is payable even by sacrificing the others
 (PRD `second-prototype-turn-flow`). Mana is a pool refilled to 3 every player turn (`CombatSettings.mana_per_turn`,
-unspent mana is lost); once unlocked (Obi's Heart; always in the prologue and Combat Test) any card can be sacrificed for a flat 1 mana (`sacrifice_mana`, cards have no sacrifice value), and
+unspent mana is lost); once unlocked (Obi's Heart; locked in the prologue, always open in the Combat Test) any card can be sacrificed for a flat 1 mana (`sacrifice_mana`, cards have no sacrifice value), and
 dragging a card over the sequence previews the play on an engine clone (PRD `static-mana-pool`). Combat balance is deliberately easy for now (balance pass deferred).
 
 ## Touch mode (mobile web)

@@ -37,8 +37,8 @@ for how.
    `CombatSettings.mana_per_turn`). Unspent mana is discarded at the end of the turn, never carried over.
 2. In the combat scene the mana pool takes the place of the old sacrifice box (bottom right).
 3. Cards have no sacrifice value any more.
-4. Once sacrificing is unlocked (in the dungeon: Obi's Heart lit, ADR `substance-lights-the-familiar-stars`; always in
-   the prologue and the Combat Test), any hand card can be sacrificed during the player turn; every card gives the same 1 mana
+4. Once sacrificing is unlocked (in the dungeon: Obi's Heart lit, ADR `substance-lights-the-familiar-stars`; never in
+   the prologue, always in the Combat Test), any hand card can be sacrificed during the player turn; every card gives the same 1 mana
    (`CombatSettings.sacrifice_mana`) and goes to the discard pile. Sacrificed cards never enter the sequence.
 5. Every card in `data/cards/` costs exactly 1 more mana than before. Nothing else is rebalanced.
 6. The turn still ends by itself when no hand card can be paid for with the current mana plus sacrificing every

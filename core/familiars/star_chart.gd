@@ -78,16 +78,17 @@ static func held(chart: StarChartData) -> int:
 	return GameState.get_ingredient_count(chart.currency_id())
 
 
-## Whether [param star_id] of [param familiar_id] can be lit now with GameState's stars and currency.
-static func can_light(familiar_id: StringName, star_id: StringName) -> Verdict:
+## Whether [param star_id] of [param familiar_id] can be lit now with GameState's stars and currency, minus
+## [param reserved] of it set aside elsewhere (tonight's bake plan).
+static func can_light(familiar_id: StringName, star_id: StringName, reserved: int = 0) -> Verdict:
 	var chart: StarChartData = chart_of(familiar_id)
-	return check(chart, lit_stars(familiar_id), star_id, held(chart))
+	return check(chart, lit_stars(familiar_id), star_id, held(chart) - maxi(reserved, 0))
 
 
-## Lights [param star_id], paying its cost in the chart's currency at once (taken from GameState's ingredients);
-## false (nothing changes) when [method can_light] says no.
-static func light(familiar_id: StringName, star_id: StringName) -> bool:
-	if can_light(familiar_id, star_id) != Verdict.OK:
+## Lights [param star_id], paying its cost in the chart's currency at once (taken from GameState's ingredients),
+## never touching the [param reserved] amount; false (nothing changes) when [method can_light] says no.
+static func light(familiar_id: StringName, star_id: StringName, reserved: int = 0) -> bool:
+	if can_light(familiar_id, star_id, reserved) != Verdict.OK:
 		return false
 	var chart: StarChartData = chart_of(familiar_id)
 	var cost: int = chart.find_star(star_id).cost

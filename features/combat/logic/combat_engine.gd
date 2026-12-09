@@ -236,7 +236,7 @@ func can_sacrifice(hand_index: int) -> bool:
 
 
 ## Whether this fight allows sacrificing at all: the witch's passives say so (a lit star unlocks it, ADR
-## substance-lights-the-familiar-stars); a fight without passives (the prologue, the combat test) is unrestricted.
+## substance-lights-the-familiar-stars); a fight without passives (the combat test) is unrestricted.
 func sacrifice_unlocked() -> bool:
 	return witch_passives == null or witch_passives.sacrifice_unlocked
 

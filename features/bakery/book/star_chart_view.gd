@@ -39,12 +39,16 @@ extends Control
 @export var too_poor_format: String = "Not enough %s (%d more needed)"
 ## %d is the cost, %s the currency's name.
 @export var cost_format: String = "Cost: %d %s"
+## Added to the too-poor note while tonight's plan sets some aside: %d is that amount.
+@export var reserved_format: String = "%d set aside for tonight's bake"
 ## Shown when a familiar has no chart.
 @export var no_chart_text: String = "No stars answer yet..."
 ## Seconds the refusal note stays before fading.
 @export_range(0.2, 6.0, 0.1) var whisper_seconds: float = 1.8
 
 var _familiar: FamiliarData = null
+## Ingredient id -> amount set aside by tonight's plan (the book's planner): never spent on stars.
+var _reserved: Dictionary[StringName, int] = {}
 var _chart: StarChartData = null
 ## Star id -> its button.
 var _buttons: Dictionary[StringName, StarButton] = {}
@@ -79,6 +83,23 @@ func set_familiar(familiar: FamiliarData) -> void:
 		_build()
 
 
+## Sets the ingredients tonight's plan sets aside (id -> amount); stars can only spend what is left.
+func set_reserved(reserved: Dictionary[StringName, int]) -> void:
+	_reserved = reserved.duplicate()
+	refresh()
+
+
+## How much of the chart's currency can be spent on stars: held minus what the plan sets aside.
+func available() -> int:
+	if _chart == null:
+		return 0
+	return maxi(0, StarChart.held(_chart) - _reserved_currency())
+
+
+func _reserved_currency() -> int:
+	return _reserved.get(_chart.currency_id(), 0) if _chart != null else 0
+
+
 ## The button of star [param star_id] (null when not shown; read by checks and screenshots).
 func star_button(star_id: StringName) -> StarButton:
 	return _buttons.get(star_id) as StarButton
@@ -96,8 +117,8 @@ func press_star(star_id: StringName) -> bool:
 		return false
 	var button: StarButton = star_button(star_id)
 	var verdict: StarChart.Verdict = StarChart.check(_chart, GameState.get_lit_stars(_familiar.id), star_id,
-			StarChart.held(_chart))
-	if verdict == StarChart.Verdict.OK and StarChart.light(_familiar.id, star_id):
+			available())
+	if verdict == StarChart.Verdict.OK and StarChart.light(_familiar.id, star_id, _reserved_currency()):
 		_celebrate(star_id)
 		return true
 	if button != null:
@@ -161,7 +182,7 @@ func refresh() -> void:
 	var lit: Array[StringName] = GameState.get_lit_stars(_familiar.id)
 	for star_id: StringName in _buttons:
 		var star: StarData = _chart.find_star(star_id)
-		var verdict: StarChart.Verdict = StarChart.check(_chart, lit, star_id, StarChart.held(_chart))
+		var verdict: StarChart.Verdict = StarChart.check(_chart, lit, star_id, available())
 		_buttons[star_id].setup(star, _state_for(verdict), _tooltip_for(star, verdict))
 	queue_redraw()
 
@@ -200,8 +221,11 @@ func _reason(verdict: StarChart.Verdict, star: StarData) -> String:
 		StarChart.Verdict.LOCKED:
 			return locked_text
 		StarChart.Verdict.TOO_POOR:
-			return too_poor_format % [_chart.currency_name(),
-					maxi(0, (star.cost if star != null else 0) - StarChart.held(_chart))]
+			var note: String = too_poor_format % [_chart.currency_name(),
+					maxi(0, (star.cost if star != null else 0) - available())]
+			if _reserved_currency() > 0:
+				note += "\n" + reserved_format % _reserved_currency()
+			return note
 	return StarChart.verdict_text(verdict)
 
 
@@ -211,10 +235,12 @@ func _refresh_currency() -> void:
 	_currency_box.visible = currency != null
 	if currency == null:
 		return
-	_currency_label.text = str(StarChart.held(_chart))
+	_currency_label.text = str(available())
 	_currency_icon.coin_color = currency.placeholder_color
 	_currency_icon.rim_color = currency.placeholder_color.darkened(0.5)
 	_currency_box.tooltip_text = "%s to spend on stars" % currency.display_name
+	if _reserved_currency() > 0:
+		_currency_box.tooltip_text += " (%s)" % (reserved_format % _reserved_currency())
 
 
 ## The star just lit flares, the lines from its lit parents glow in; refresh() already made its children pulse.

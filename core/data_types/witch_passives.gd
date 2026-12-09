@@ -1,11 +1,11 @@
 class_name WitchPassives
 extends RefCounted
 ## Permanent bonuses the witch brings into one fight (PRD familiar-constellations), filled by the dungeon from
-## [FamiliarModifiers] into [member CombatRequest.witch_passives]. The prologue and the combat test leave it null,
-## which also leaves sacrificing unrestricted there. Node-free: the combat engine reads it at the start of the fight.
+## [FamiliarModifiers] into [member CombatRequest.witch_passives] (the prologue gets empty passives: no bonus,
+## sacrificing locked). The combat test leaves it null, which also leaves sacrificing unrestricted there. Node-free: the combat engine reads it at the start of the fight.
 
 ## Whether the witch may sacrifice hand cards for mana. False until a star that unlocks it is lit (Obi's Heart):
-## a dungeon fight always has passives, so sacrificing is gated there.
+## every dungeon fight (prologue included) has passives, so sacrificing is gated there.
 var sacrifice_unlocked: bool = false
 
 ## Block the witch starts the fight with (after the first turn's block reset, so it covers the first enemy turn).
