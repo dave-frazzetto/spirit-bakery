@@ -3,8 +3,8 @@ extends RefCounted
 ## Applies a finished night shift to GameState (Night Shift SDD 11.8b, 14.4,
 ## 16.4): computes the yield lines, consumes the plan's ingredients once, adds
 ## the pastries, spoils every remaining ingredient into the compost bin, locks
-## the table for the rest of the day, clears the pending plan and opens the shop
-## (DayCycle.open_shop, PRD bakery-day-loop). Bakery upgrades (BakeryModifiers) add
+## the table for the rest of the day, clears the pending plan and makes today's shop
+## session available (DayCycle.open_shop, PRD cafe-and-popularity FR-12; no customer is resolved here). Bakery upgrades (BakeryModifiers) add
 ## pastries per batch and can keep ingredients from spoiling.
 ## Applying the same result twice does nothing the second time.
 

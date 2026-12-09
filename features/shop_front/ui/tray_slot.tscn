@@ -1,0 +1,77 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://features/shop_front/ui/tray_slot.gd" id="1"]
+[ext_resource type="Script" path="res://core/ui/art_view.gd" id="2"]
+
+[sub_resource type="StyleBoxFlat" id="slot"]
+bg_color = Color(0.32, 0.21, 0.13, 0.95)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.7, 0.5, 0.28, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[sub_resource type="StyleBoxFlat" id="slot_hover"]
+bg_color = Color(0.48, 0.32, 0.18, 0.98)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(1, 0.88, 0.55, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[node name="TraySlot" type="Button"]
+custom_minimum_size = Vector2(150, 160)
+theme_override_styles/normal = SubResource("slot")
+theme_override_styles/hover = SubResource("slot_hover")
+theme_override_styles/pressed = SubResource("slot_hover")
+theme_override_styles/focus = SubResource("slot_hover")
+script = ExtResource("1")
+
+[node name="VBox" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 8.0
+offset_top = 10.0
+offset_right = -8.0
+offset_bottom = -8.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="Icon" type="Control" parent="VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(76, 60)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+script = ExtResource("2")
+color = Color(0.95, 0.8, 0.55, 1)
+
+[node name="SlotName" type="Label" parent="VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.93, 0.78, 1)
+theme_override_font_sizes/font_size = 18
+text = "Pastry"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Count" type="Label" parent="VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 10
+theme_override_colors/font_color = Color(1, 0.86, 0.35, 1)
+theme_override_font_sizes/font_size = 22
+text = "x 1"
+horizontal_alignment = 1

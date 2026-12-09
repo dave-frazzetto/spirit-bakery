@@ -1,7 +1,8 @@
 class_name Shopper
 extends Node3D
-## A customer spirit of the shop front: a placeholder billboard in the customer's colour that walks a path of
-## points on the ground. It has no collision and no rules; the shop front tells it where to go and when to leave.
+## A spirit of the shop front (an order spirit or a cafe guest): a placeholder billboard in the customer's colour
+## that walks a path of points on the ground. It has no collision and no rules; the shop front tells it where to go
+## and when to leave.
 
 ## The last point of the path was reached.
 signal arrived
@@ -13,12 +14,6 @@ signal arrived
 
 ## Fast-forward multiplier set by the shop front.
 var speed_scale: float = 1.0
-## The day's event this spirit plays (set by the shop front).
-var event: ShopCustomer
-## True once its sale was applied at the counter.
-var served: bool = false
-## Seconds left at the counter after the sale (the shop front counts it down).
-var service_left: float = 0.0
 
 var _path: Array[Vector3] = []
 var _bob_time: float = 0.0
@@ -66,6 +61,11 @@ func walk(points: Array[Vector3]) -> void:
 
 func is_walking() -> bool:
 	return not _path.is_empty()
+
+
+## The next point it walks to (its own position when standing).
+func next_point() -> Vector3:
+	return _path[0] if not _path.is_empty() else global_position
 
 
 ## Points of the path not reached yet.

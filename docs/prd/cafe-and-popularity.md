@@ -103,8 +103,9 @@ session and cafe pastries, (3) espresso mini game, espresso only, (4) milk drink
   hands, with no penalty.
 - FR-20 A guest leaves once every bubble is resolved, after eating for `eating_seconds` when at least one bubble was
   served; the chair frees.
-- FR-21 Happy-customers bonus: when the session ends on its own (not Close shop or leaving) and nothing failed (every
-  order spirit filled, every bubble of every seated guest served), the player gets `happy_bonus_money_fraction`
+- FR-21 Happy-customers bonus: when the session ends on its own (not Close shop or leaving), nothing failed (every
+  order spirit filled, every bubble of every seated guest served) and at least one visitor was served (an order
+  collected or a bubble served, so an empty shop cannot farm popularity), the player gets `happy_bonus_money_fraction`
   (0.25) of the session's Obols (orders included, rounded down) and `happy_bonus_popularity` (+2).
 - FR-22 Every session ends with a card: guests served and failed, Obols earned, popularity change, the bonus line.
 

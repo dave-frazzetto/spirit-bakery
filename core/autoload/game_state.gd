@@ -54,11 +54,15 @@ var door_used_today: bool = false:
 			return
 		door_used_today = value
 		EventBus.door_lock_changed.emit(door_used_today)
-## True once Pastry Time ended today: the opening below is being played.
+## True once today's Pastry Time ended (DayCycle.open_shop): the shop may hold today's session. Cleared by
+## DayCycle.start_day (sleep). See DayCycle.shop_available.
 var shop_open: bool = false
-## Today's opening, every customer event in order (DayCycle.open_shop), and how many are applied.
-var shop_customers: Array[ShopCustomer] = []
-var shop_cursor: int = 0
+## True once today's shop session started (one a day, PRD cafe-and-popularity FR-12); cleared by DayCycle.start_day.
+var shop_session_done_today: bool = false
+## Today's shop log, in the order things happened: orders collected or failed, cafe guests' bubbles served or failed,
+## happy bonuses (DayCycle.record_shop_entry). Today's order i is collected when an ORDER entry has order_index i.
+## Cleared by DayCycle.start_day; the day's summary is built from it at sleep.
+var shop_log: Array[ShopCustomer] = []
 ## Yesterday's sales, shown on waking; null when there is nothing to show (the kitchen clears it after showing).
 var last_day_summary: DaySummary = null
 ## True once the orders board was shown today.
@@ -336,7 +340,8 @@ func to_dict() -> Dictionary:
 		"world_seed": world_seed,
 		"door_used_today": door_used_today,
 		"shop_open": shop_open,
-		"shop_cursor": shop_cursor,
+		"shop_session_done_today": shop_session_done_today,
+		"orders_collected": DayCycle.collected_order_indices(),
 		"orders_board_seen_today": orders_board_seen_today,
 	}
 #endregion

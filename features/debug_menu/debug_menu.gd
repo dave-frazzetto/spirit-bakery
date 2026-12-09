@@ -141,24 +141,24 @@ func add_pastries() -> void:
 
 
 func regenerate_orders() -> void:
-	if GameState.shop_open:
-		# The opening was resolved from today's orders: new orders would no longer match its customers.
-		_done("The shop is already open today: sleep first to get new orders")
+	if not GameState.shop_log.is_empty():
+		# Entries of the shop log point at today's orders by index: new orders would no longer match them.
+		_done("Orders were already collected today: sleep first to get new orders")
 		return
 	DayCycle.regenerate_orders()
 	_done("Today's orders regenerated (%d orders)" % GameState.current_orders.size())
 
 
-## Resolves today's opening again from the pastries left and the current popularity (PRD cafe-and-popularity FR-11):
-## customers already served stay served, the rest come again. The shop front plays them on the next visit.
+## Lets today's shop session be held again (PRD cafe-and-popularity FR-11): orders already collected stay collected.
+## The witch opens it at the shop sign on the next visit.
 func reopen_shop() -> void:
 	DayCycle.reopen_shop()
-	var walk_ins: int = 0
-	for i: int in range(GameState.shop_cursor, GameState.shop_customers.size()):
-		if GameState.shop_customers[i].kind == ShopCustomer.Kind.WALK_IN:
-			walk_ins += 1
-	_done("Shop reopened: %d customers to serve (%d walk-ins), popularity %d (%s)" % [DayCycle.customers_left(),
-			walk_ins, GameState.popularity, Popularity.tier_name(Popularity.tier())])
+	var left: int = 0
+	for order: CustomerOrder in DayCycle.uncollected_orders():
+		if order != null:
+			left += 1
+	_done("Shop reopened: %d orders still to collect, popularity %d (%s)" % [left, GameState.popularity,
+			Popularity.tier_name(Popularity.tier())])
 
 
 ## Goes to sleep without leaving the menu: the summary waits in GameState for the kitchen.
