@@ -204,17 +204,22 @@ func test_a_drink_with_the_same_shots_and_milk_is_right() -> void:
 
 func test_wrong_shots_or_milk_fail_only_the_drink_bubble() -> void:
 	_mix(0, 0, 1)
-	for wrong: DrinkData in [_double, _cappuccino]:
-		# Only the espresso is on offer, so the bubble asks for it; the wrong drinks differ in shots or milk.
-		var session: CafeSession = _seated({&"bun": 5}, [_espresso], _settings.popularity_tier_mid_from - 1)
+	# Every drink is on offer, so the wrong one is a known drink: only its shots or milk set it apart.
+	var menu: Array[DrinkData] = [_espresso, _double, _cappuccino]
+	for wrong_index: int in menu.size() - 1:
+		var session: CafeSession = _seated({&"bun": 5}, menu, _settings.popularity_tier_mid_from - 1)
 		var g: CafeSession.Guest = session.guest_at(0)
 		var drink_bubble: CafeSession.Bubble = g.bubbles[1]
-		assert_eq(drink_bubble.id, &"espresso")
+		assert_eq(drink_bubble.kind, DRINK)
+		var others: Array[DrinkData] = menu.filter(func(d: DrinkData) -> bool: return d.id != drink_bubble.id)
+		assert_eq(others.size(), menu.size() - 1, "the bubble asks for a drink of the menu")
+		var wrong: DrinkData = others[wrong_index]
+		assert_false(session.drink_matches(drink_bubble.id, wrong.id), "%s is not a %s" % [wrong.id, drink_bubble.id])
 		var start: int = session.popularity()
 		session.hold_item(DRINK, wrong.id)
 		var events: Array[CafeSession.Event] = session.deliver(0)
 		var failed: CafeSession.Event = _first(events, E.BUBBLE_FAILED)
-		assert_not_null(failed, "%s is not an espresso" % wrong.id)
+		assert_not_null(failed, "%s is not a %s" % [wrong.id, drink_bubble.id])
 		assert_eq(failed.item_kind, DRINK)
 		assert_eq(failed.obols, 0)
 		assert_eq(failed.popularity_delta, -Popularity.fail_amount(_settings))

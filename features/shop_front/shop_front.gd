@@ -169,8 +169,9 @@ var _visits: Dictionary[int, OrderVisit] = {}
 var _guests: Dictionary[int, GuestView] = {}
 ## Guest ids standing in the seat queue, front first.
 var _seat_line: Array[int] = []
-## Bubbles hanging over a spirit.
-var _anchors: Dictionary[SpeechBubble, Shopper] = {}
+## Bubbles hanging over a spirit: SpeechBubble -> Shopper. Untyped on purpose: tweens free bubbles and shoppers while
+## they are still anchored, and a typed Dictionary errors on any lookup or erase of a freed key.
+var _anchors: Dictionary = {}
 ## Chair -> where its guest sits.
 var _seat_positions: Array[Vector3] = []
 ## Placed table -> its chairs (indices into _seat_positions).
@@ -950,24 +951,30 @@ func _say(shopper: Shopper, text: String, mood: SpeechBubble.Mood) -> SpeechBubb
 	return bubble
 
 
+## Anchors hold bubbles and shoppers that tweens free (dismiss, vanish), so both loops read them untyped and check
+## them before any typed cast: a typed variable or Dictionary raises an error when given a freed instance.
 func _drop_bubbles_of(shopper: Shopper) -> void:
-	for bubble: SpeechBubble in _anchors.keys():
-		if _anchors[bubble] == shopper:
-			_anchors.erase(bubble)
-			if is_instance_valid(bubble):
-				bubble.dismiss()
+	for key: Variant in _anchors.keys():
+		var value: Variant = _anchors[key]
+		if not is_instance_valid(value) or value != shopper:
+			continue
+		_anchors.erase(key)
+		if is_instance_valid(key):
+			(key as SpeechBubble).dismiss()
 
 
 func _place_bubbles() -> void:
-	for bubble: SpeechBubble in _anchors.keys():
-		var shopper: Shopper = _anchors[bubble]
-		if not is_instance_valid(bubble) or bubble.is_queued_for_deletion():
-			_anchors.erase(bubble)
+	for key: Variant in _anchors.keys():
+		var value: Variant = _anchors[key]
+		if not is_instance_valid(key) or (key as Node).is_queued_for_deletion():
+			_anchors.erase(key)
 			continue
-		if not is_instance_valid(shopper) or shopper.is_queued_for_deletion():
-			_anchors.erase(bubble)
+		var bubble: SpeechBubble = key
+		if not is_instance_valid(value) or (value as Node).is_queued_for_deletion():
+			_anchors.erase(key)
 			bubble.dismiss()
 			continue
+		var shopper: Shopper = value
 		var at: Vector3 = shopper.top(bubble_height)
 		bubble.visible = not _camera.is_position_behind(at)
 		bubble.point_at(_camera.unproject_position(at))

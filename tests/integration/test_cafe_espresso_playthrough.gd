@@ -110,7 +110,8 @@ func test_a_cafe_session_with_drinks_is_played_to_its_end_card() -> void:
 			assert_true(session.is_holding(), "Done puts the drink in her hands")
 			assert_eq(session.held_item().kind, CafeSession.ItemKind.DRINK)
 			assert_ne(shop.held_item_text(), "", "the carried drink floats above the witch")
-			assert_eq(shop.deliver_at(shop.table_of_seat(g.seat)), g.seat, "served at the guest's chair")
+			# Handed to the ticket guest's own chair: deliver_at may rightly pick a nearer guest with a matching drink (FR-26).
+			assert_false(shop.deliver(g.seat).is_empty(), "served at the guest's chair")
 			assert_eq(oldest.state, CafeSession.BubbleState.SERVED)
 			assert_eq(GameState.obols - obols_before, drink.price, "a drink pays its price, no table bonus")
 			assert_eq(GameState.shop_log.size(), log_before + 1)
