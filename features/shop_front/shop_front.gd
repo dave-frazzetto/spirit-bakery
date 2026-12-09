@@ -492,6 +492,16 @@ func step_session(seconds: float, step: float = 0.5) -> void:
 		left -= dt
 
 
+## Test API: every seated guest still walking to its chair sits down at once (its request bubble pops up).
+func seat_guests_now() -> void:
+	for id: int in _guests.keys():
+		var view: GuestView = _guests[id]
+		if is_instance_valid(view.shopper) and not is_instance_valid(view.bubble):
+			var guest: CafeSession.Guest = session.guest(id) if session != null else null
+			if guest != null and guest.state == CafeSession.GuestState.SEATED:
+				view.shopper.finish_walk()
+
+
 ## Opens the counter tray (interact at the counter with empty hands).
 func open_tray() -> void:
 	if not is_session_running() or session.is_holding():
@@ -787,27 +797,39 @@ func _on_guest_sat(event: CafeSession.Event) -> void:
 		return
 	if event.seat >= 0 and event.seat < _seat_positions.size():
 		_walk_to(view.shopper, _seat_positions[event.seat])
-	if guest_bubble_scene == null:
+	# The request bubble pops up once the guest has sat down at the chair, not while walking to it.
+	if view.shopper.is_walking():
+		view.shopper.arrived.connect(_show_guest_bubble.bind(event.guest_id, event.seat), CONNECT_ONE_SHOT)
+	else:
+		_show_guest_bubble(event.guest_id, event.seat)
+
+
+## Pops up a seated guest's request bubble (one item per bubble of the guest, with its patience clock).
+func _show_guest_bubble(guest_id: int, seat: int) -> void:
+	var view: GuestView = _guests.get(guest_id, null)
+	if view == null or not is_instance_valid(view.shopper) or is_instance_valid(view.bubble):
+		return
+	var guest: CafeSession.Guest = session.guest(guest_id) if session != null else null
+	if guest == null or guest_bubble_scene == null or not guest.state in [CafeSession.GuestState.SEATED,
+			CafeSession.GuestState.EATING]:
 		return
 	var bubble := guest_bubble_scene.instantiate() as GuestBubble
-	bubble.tail_shift = _seat_tail_shift(event.seat)
+	bubble.tail_shift = _seat_tail_shift(seat)
 	_hud.add_bubble(bubble)
 	bubble.pop_in()
-	var g: CafeSession.Guest = session.guest(event.guest_id)
-	if g != null:
-		for b: CafeSession.Bubble in g.bubbles:
-			if b.kind == CafeSession.ItemKind.DRINK:
-				var drink: DrinkData = DayCycle.drink_menu().find(b.id)
-				bubble.add_item(drink.icon if drink != null else null,
-						drink.placeholder_color if drink != null else DRINK_COLOR, _drink_name(b.id))
-				continue
-			var recipe: RecipeData = _recipe(b.id)
-			bubble.add_item(recipe.icon if recipe != null else null,
-					recipe.placeholder_color if recipe != null else PASTRY_COLOR, _pastry_name(b.id))
+	for b: CafeSession.Bubble in guest.bubbles:
+		if b.kind == CafeSession.ItemKind.DRINK:
+			var drink: DrinkData = DayCycle.drink_menu().find(b.id)
+			bubble.add_item(drink.icon if drink != null else null,
+					drink.placeholder_color if drink != null else DRINK_COLOR, _drink_name(b.id))
+			continue
+		var recipe: RecipeData = _recipe(b.id)
+		bubble.add_item(recipe.icon if recipe != null else null,
+				recipe.placeholder_color if recipe != null else PASTRY_COLOR, _pastry_name(b.id))
 	view.bubble = bubble
 	_anchors[bubble as SpeechBubble] = view.shopper
 	bubble.point_at(_screen_point(view.shopper.top(bubble_height)))
-	_refresh_guest_bubble(event.guest_id, view)
+	_refresh_guest_bubble(guest_id, view)
 
 
 func _on_guest_turned_away(event: CafeSession.Event) -> void:

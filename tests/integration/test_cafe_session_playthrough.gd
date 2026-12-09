@@ -57,6 +57,7 @@ func test_a_cafe_session_is_played_to_its_end_card_and_back_to_the_bakery() -> v
 	for step: int in 4000:
 		if session.is_ended():
 			break
+		shop.seat_guests_now()
 		for g: CafeSession.Guest in session.seated_guests():
 			if g.state != CafeSession.GuestState.SEATED:
 				continue
