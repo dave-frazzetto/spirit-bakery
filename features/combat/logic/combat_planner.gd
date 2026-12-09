@@ -126,9 +126,10 @@ func _search(state: CombatEngine, path: Array[Dictionary]) -> void:
 			_descend(next, path, CombatAction.Type.PLAY, card)
 			if _aims and state.aim_matters(card):
 				aimable.append(card)
-		var sac: CombatEngine = state.clone()
-		sac.sacrifice_card(sac.hand.find(card))
-		_descend(sac, path, CombatAction.Type.SACRIFICE, card)
+		if state.can_sacrifice(i):
+			var sac: CombatEngine = state.clone()
+			sac.sacrifice_card(sac.hand.find(card))
+			_descend(sac, path, CombatAction.Type.SACRIFICE, card)
 	var current: Combatant = state.aimed_enemy()
 	for card: CardData in aimable:
 		for t: int in state.enemies.size():

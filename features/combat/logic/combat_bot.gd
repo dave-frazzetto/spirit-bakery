@@ -156,6 +156,8 @@ func _best_plan(engine: CombatEngine) -> Dictionary:
 	for plan: Dictionary in plans:
 		var sacs: Array[CardData] = plan["sacs"]
 		var plays: Array[CardData] = plan["plays"]
+		if not sacs.is_empty() and not engine.sacrifice_unlocked():
+			continue
 		var gained: int = engine.settings.sacrifice_mana * sacs.size()
 		var cost: int = 0
 		for c: CardData in plays:

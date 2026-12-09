@@ -89,6 +89,8 @@ const SPEED_CHOICES: Array[float] = [1.0, 2.0, 4.0, 0.0]
 @export_range(0.0, 1.0) var overlay_banner_dim: float = 0.3
 ## Size (pixels) of the area Obi's sequence VFX surround in overlay mode, standing on Obi's screen anchor.
 @export var overlay_obi_juice_size: Vector2 = Vector2(150, 190)
+## Shown on the mana pool while a card hovers it and sacrificing is locked (no lit star unlocks it yet).
+@export var sacrifice_locked_hint: String = "Sacrifice is locked:\nlight Obi's Heart"
 @export_group("Colours")
 ## The one colour of the aim arrow and of the chevron over the aimed enemy (never changes with the outcome).
 @export var aim_color: Color = Color(1.0, 0.84, 0.3)
@@ -425,13 +427,14 @@ func _start_fight() -> void:
 	if _request.deck.is_empty():
 		_request.deck = _starter_deck()
 	_engine = CombatEngine.new()
-	# Also carries the lit familiar stars (null for the prologue and the combat test), applied by start().
+	# Also carries the lit familiar stars (empty for the prologue, null for the combat test), applied by start().
 	_engine.setup_from_request(_request, _settings)
 	_state = CombatViewState.from_engine(_engine)
 	_sequence_column.rules = _engine.sequence
 	_build_battlefield()
 	_build_obi_juice()
-	_mana_pool.idle_hint = "Drop a card here: +%d mana" % _engine.settings.sacrifice_mana
+	_mana_pool.idle_hint = ("Drop a card here: +%d mana" % _engine.settings.sacrifice_mana
+			if _engine.sacrifice_unlocked() else "")
 	_mana_pool.clear_hint()
 	_update_speed_button()
 	_refresh_all()
@@ -657,7 +660,9 @@ func _on_hovered_zone_changed(hand_index: int, zone_id: StringName) -> void:
 	_clear_outcome_preview()
 	if hand_index < 0 or hand_index >= _engine.hand.size():
 		return
-	if zone_id == ZONE_SACRIFICE:
+	if zone_id == ZONE_SACRIFICE and not _engine.sacrifice_unlocked():
+		_mana_pool.set_hint(sacrifice_locked_hint, blocked_color)
+	elif zone_id == ZONE_SACRIFICE:
 		var gain: int = _engine.settings.sacrifice_mana
 		_mana_pool.set_hint("Sacrifice: +%d mana" % gain, extend_color)
 		_mana_pool.show_gain(gain)

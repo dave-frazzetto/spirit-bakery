@@ -1,6 +1,7 @@
 extends GutTest
 ## The witch's passives from lit familiar stars (PRD familiar-constellations): start block, sequence damage that
-## multiplies her hits only once the sequence is long enough (highest tier only), and the play preview clone keeps it.
+## multiplies her hits only once the sequence is long enough (highest tier only), sacrificing locked until a star
+## unlocks it, and the play preview clone keeps it.
 
 const Kit = preload("res://tests/support/combat_test_kit.gd")
 
@@ -37,6 +38,33 @@ func test_start_block_is_gained_at_the_first_turn() -> void:
 	assert_eq(e.witch.block, 3)
 	var plain: CombatEngine = _engine(null, [] as Array[CardData])
 	assert_eq(plain.witch.block, 0)
+
+
+## Sacrificing is gated by the passives (ADR substance-lights-the-familiar-stars): locked passives refuse it, offer no
+## SACRIFICE action and do not count it when deciding whether a card is still payable; no passives (prologue, combat
+## test) leave it open.
+func test_sacrifice_is_locked_until_a_star_unlocks_it() -> void:
+	var hand: Array[CardData] = [Kit.card(2, [Kit.dmg(1)] as Array[CardEffect]),
+			Kit.card(2, [Kit.dmg(1)] as Array[CardEffect])] as Array[CardData]
+	var locked: CombatEngine = _engine(_passives(0, {}), hand)
+	locked.mana = 1
+	assert_false(locked.sacrifice_unlocked())
+	assert_false(locked.can_sacrifice(0))
+	assert_false(locked.sacrifice_card(0))
+	assert_eq(locked.hand.size(), 2, "a refused sacrifice changes nothing")
+	assert_eq(locked.mana, 1)
+	for action: CombatAction in locked.legal_actions():
+		assert_ne(action.type, CombatAction.Type.SACRIFICE, "no sacrifice is offered")
+	assert_false(locked.has_playable_card(), "sacrificing the other card does not count while locked")
+	var unlocked_passives: WitchPassives = _passives(0, {})
+	unlocked_passives.sacrifice_unlocked = true
+	var unlocked: CombatEngine = _engine(unlocked_passives, hand)
+	unlocked.mana = 1
+	assert_true(unlocked.has_playable_card())
+	assert_true(unlocked.sacrifice_card(0))
+	assert_eq(unlocked.mana, 1 + unlocked.settings.sacrifice_mana)
+	assert_true(_engine(null, hand).can_sacrifice(0), "no passives: unrestricted")
+	assert_false(_engine(_passives(0, {}), hand).clone().can_sacrifice(0), "the preview clone keeps the lock")
 
 
 func test_sequence_damage_needs_the_minimum_length() -> void:

@@ -40,20 +40,22 @@ text = "The Lantern"
 vertical_alignment = 1
 text_overrun_behavior = 3
 
-[node name="ObolsBox" type="HBoxContainer" parent="Header"]
+[node name="CurrencyBox" type="HBoxContainer" parent="Header"]
+unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 8
-tooltip_text = "Obols to spend on stars"
+tooltip_text = "Substance to spend on stars"
 
-[node name="Coin" type="Control" parent="Header/ObolsBox"]
+[node name="CurrencyIcon" type="Control" parent="Header/CurrencyBox"]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(30, 30)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
 script = ExtResource("2")
 
-[node name="ObolsLabel" type="Label" parent="Header/ObolsBox"]
+[node name="CurrencyLabel" type="Label" parent="Header/CurrencyBox"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"StageHeading"
@@ -93,14 +95,14 @@ grow_horizontal = 2
 grow_vertical = 0
 mouse_filter = 2
 theme_type_variation = &"StageNote"
-text = "Click a glowing star to light it with Obols. Hover a star to read it."
+text = "Click a glowing star to light it with substance. Hover a star to read it."
 horizontal_alignment = 1
 vertical_alignment = 1
 autowrap_mode = 3
 
 [node name="TouchText" type="Node" parent="HelpLabel"]
 script = ExtResource("3")
-touch_text = "Tap a glowing star to light it with Obols. Hold a star to read it."
+touch_text = "Tap a glowing star to light it with substance. Hold a star to read it."
 
 [node name="Whisper" type="Label" parent="."]
 unique_name_in_owner = true
@@ -109,6 +111,6 @@ layout_mode = 0
 offset_right = 40.0
 offset_bottom = 23.0
 mouse_filter = 2
-text = "Not enough Obols"
+text = "Not enough substance"
 label_settings = SubResource("whisper_settings")
 horizontal_alignment = 1

@@ -10,6 +10,8 @@ const ROSTER_PATH := "res://data/familiars/familiar_roster.tres"
 ## Tests inject an in-memory roster here; null reads the designer file above.
 static var roster_override: FamiliarRoster = null
 
+## Whether a lit star unlocks sacrificing a card for mana in dungeon fights.
+var sacrifice_unlocked: bool = false
 ## Added to the witch's max HP at the start of a run.
 var max_health_bonus: int = 0
 ## HP healed after each won fight of a run.
@@ -58,6 +60,7 @@ static func reset_overrides() -> void:
 
 ## Adds [param star]'s effects.
 func add_star(star: StarData) -> void:
+	sacrifice_unlocked = sacrifice_unlocked or star.unlocks_sacrifice
 	max_health_bonus += star.max_health_bonus
 	heal_after_won_fight += star.heal_after_won_fight
 	start_block += star.start_block
@@ -71,9 +74,10 @@ func sequence_multiplier(length: int) -> float:
 	return WitchPassives.best_multiplier(sequence_damage, length)
 
 
-## The fight-time part (start block, sequence damage) for a [CombatRequest].
+## The fight-time part (sacrifice, start block, sequence damage) for a [CombatRequest].
 func to_witch_passives() -> WitchPassives:
 	var passives := WitchPassives.new()
+	passives.sacrifice_unlocked = sacrifice_unlocked
 	passives.start_block = start_block
 	passives.sequence_damage = sequence_damage.duplicate()
 	return passives
