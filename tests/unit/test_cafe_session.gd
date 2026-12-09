@@ -304,6 +304,23 @@ func test_an_item_of_another_kind_is_refused() -> void:
 	assert_eq(session.popularity(), start)
 
 
+func test_a_held_drink_is_put_back_by_dropping_it() -> void:
+	var session: CafeSession = _one_seated_bun_guest()
+	var stock_before: Dictionary[StringName, int] = session.stock()
+	assert_eq(_first(session.hold_item(CafeSession.ItemKind.DRINK, &"espresso"), E.PICKED_UP).item_kind,
+			CafeSession.ItemKind.DRINK)
+	assert_true(session.hold_item(CafeSession.ItemKind.DRINK, &"espresso").is_empty(), "hands already full")
+	var events: Array[CafeSession.Event] = session.put_back()
+	assert_eq(events.size(), 1)
+	assert_eq(events[0].kind, E.PUT_BACK)
+	assert_eq(events[0].item_kind, CafeSession.ItemKind.DRINK)
+	assert_eq(events[0].recipe_id, &"espresso")
+	assert_false(session.is_holding(), "the drink is gone")
+	assert_eq(session.stock(), stock_before, "a drink never goes into the pastry stock")
+	assert_eq(session.stock_of(&"espresso"), 0)
+	assert_null(events[0].to_shop_entry(), "dropping a drink moves no Obols, popularity or stock")
+
+
 func test_put_back_and_delivery_with_empty_hands() -> void:
 	var session: CafeSession = _one_seated_bun_guest()
 	assert_true(session.deliver(0).is_empty(), "empty hands: nothing happens")

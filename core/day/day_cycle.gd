@@ -13,11 +13,13 @@ extends RefCounted
 const RECIPE_BOOK_PATH := "res://data/recipe_book.tres"
 const ORDERS_CONFIG_PATH := "res://data/bakery/orders_config.tres"
 const BAKERY_SETTINGS_PATH := "res://data/bakery/bakery_settings.tres"
+const DRINK_MENU_PATH := "res://data/drinks/drink_menu.tres"
 
 ## Tests inject in-memory data here; null reads the designer files above.
 static var book_override: RecipeBook = null
 static var orders_config_override: OrdersConfig = null
 static var bakery_settings_override: BakerySettings = null
+static var drink_menu_override: DrinkMenu = null
 
 ## Bumped by [method regenerate_orders] so each regeneration draws new orders.
 static var _reroll: int = 0
@@ -44,11 +46,24 @@ static func bakery_settings() -> BakerySettings:
 	return BakerySettings.new()
 
 
+## Every drink the cafe knows (PRD cafe-and-popularity FR-28).
+static func drink_menu() -> DrinkMenu:
+	if drink_menu_override != null:
+		return drink_menu_override
+	return load(DRINK_MENU_PATH) as DrinkMenu if ResourceLoader.exists(DRINK_MENU_PATH) else DrinkMenu.new()
+
+
+## The drinks of the menu whose required upgrade is owned, in menu order.
+static func unlocked_drinks() -> Array[DrinkData]:
+	return drink_menu().unlocked(GameState.bakery_upgrades)
+
+
 ## Clears the test overrides.
 static func reset_overrides() -> void:
 	book_override = null
 	orders_config_override = null
 	bakery_settings_override = null
+	drink_menu_override = null
 
 
 ## A new morning: today's orders (seeded from the world seed and the day), door and table unlocked, shop closed and

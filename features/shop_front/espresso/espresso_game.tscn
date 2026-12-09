@@ -1,0 +1,624 @@
+[gd_scene load_steps=15 format=3]
+
+[ext_resource type="Script" path="res://features/shop_front/espresso/espresso_game.gd" id="1"]
+[ext_resource type="Script" path="res://features/shop_front/espresso/espresso_cup.gd" id="2"]
+[ext_resource type="Script" path="res://core/ui/art_view.gd" id="3"]
+[ext_resource type="Script" path="res://features/shop_front/ui/patience_clock.gd" id="4"]
+[ext_resource type="Script" path="res://core/ui/touch/touch_text.gd" id="5"]
+
+[sub_resource type="StyleBoxEmpty" id="Flat"]
+
+[sub_resource type="StyleBoxFlat" id="Ticket"]
+bg_color = Color(0.96, 0.92, 0.8, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.45, 0.3, 0.18, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="Brew"]
+bg_color = Color(0.78, 0.22, 0.18, 1)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(0.35, 0.08, 0.06, 1)
+corner_radius_top_left = 60
+corner_radius_top_right = 60
+corner_radius_bottom_right = 60
+corner_radius_bottom_left = 60
+
+[sub_resource type="StyleBoxFlat" id="BrewHover"]
+bg_color = Color(0.92, 0.32, 0.25, 1)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(0.35, 0.08, 0.06, 1)
+corner_radius_top_left = 60
+corner_radius_top_right = 60
+corner_radius_bottom_right = 60
+corner_radius_bottom_left = 60
+
+[sub_resource type="StyleBoxFlat" id="BrewDisabled"]
+bg_color = Color(0.42, 0.36, 0.36, 1)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(0.25, 0.2, 0.2, 1)
+corner_radius_top_left = 60
+corner_radius_top_right = 60
+corner_radius_bottom_right = 60
+corner_radius_bottom_left = 60
+
+[sub_resource type="StyleBoxFlat" id="Done"]
+bg_color = Color(0.3, 0.55, 0.3, 1)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(1, 0.86, 0.45, 1)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_right = 16
+corner_radius_bottom_left = 16
+
+[sub_resource type="StyleBoxFlat" id="DoneHover"]
+bg_color = Color(0.38, 0.66, 0.38, 1)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(1, 0.9, 0.55, 1)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_right = 16
+corner_radius_bottom_left = 16
+
+[sub_resource type="StyleBoxFlat" id="Hint"]
+bg_color = Color(0.1, 0.06, 0.05, 0.85)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.85, 0.6, 0.3, 1)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+content_margin_left = 20.0
+content_margin_top = 8.0
+content_margin_right = 20.0
+content_margin_bottom = 8.0
+
+[sub_resource type="StyleBoxFlat" id="Shelf"]
+bg_color = Color(0.3, 0.2, 0.14, 1)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(0.5, 0.34, 0.2, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[node name="EspressoGame" type="CanvasLayer"]
+layer = 10
+script = ExtResource("1")
+
+[node name="Root" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Backdrop" type="ColorRect" parent="Root"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.16, 0.1, 0.08, 1)
+
+[node name="Wall" type="ColorRect" parent="Root"]
+layout_mode = 0
+offset_right = 1920.0
+offset_bottom = 640.0
+mouse_filter = 2
+color = Color(0.33, 0.23, 0.19, 1)
+
+[node name="Backsplash" type="ColorRect" parent="Root"]
+layout_mode = 0
+offset_top = 400.0
+offset_right = 1920.0
+offset_bottom = 800.0
+mouse_filter = 2
+color = Color(0.4, 0.3, 0.25, 1)
+
+[node name="Bench" type="ColorRect" parent="Root"]
+layout_mode = 0
+offset_top = 800.0
+offset_right = 1920.0
+offset_bottom = 1080.0
+mouse_filter = 2
+color = Color(0.48, 0.3, 0.17, 1)
+
+[node name="BenchEdge" type="ColorRect" parent="Root"]
+layout_mode = 0
+offset_top = 800.0
+offset_right = 1920.0
+offset_bottom = 826.0
+mouse_filter = 2
+color = Color(0.62, 0.41, 0.24, 1)
+
+[node name="CupStack" type="Button" parent="Root"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 60.0
+offset_top = 560.0
+offset_right = 240.0
+offset_bottom = 815.0
+tooltip_text = "Cups: take a clean cup"
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("Flat")
+theme_override_styles/hover = SubResource("Flat")
+theme_override_styles/pressed = SubResource("Flat")
+theme_override_styles/disabled = SubResource("Flat")
+theme_override_styles/focus = SubResource("Flat")
+
+[node name="Cups" type="Control" parent="Root/CupStack"]
+layout_mode = 0
+offset_left = 35.0
+offset_top = 40.0
+offset_right = 145.0
+offset_bottom = 205.0
+mouse_filter = 2
+script = ExtResource("3")
+color = Color(0.97, 0.95, 0.9, 1)
+label_text = "Cups"
+label_color = Color(0.3, 0.2, 0.14, 1)
+font_size = 26
+
+[node name="Saucers" type="Control" parent="Root/CupStack"]
+layout_mode = 0
+offset_left = 10.0
+offset_top = 205.0
+offset_right = 170.0
+offset_bottom = 245.0
+mouse_filter = 2
+script = ExtResource("3")
+color = Color(0.9, 0.86, 0.8, 1)
+
+[node name="Grinder" type="Button" parent="Root"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 290.0
+offset_top = 180.0
+offset_right = 590.0
+offset_bottom = 820.0
+tooltip_text = "Grinder: once for a single shot, twice for a double"
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("Flat")
+theme_override_styles/hover = SubResource("Flat")
+theme_override_styles/pressed = SubResource("Flat")
+theme_override_styles/disabled = SubResource("Flat")
+theme_override_styles/focus = SubResource("Flat")
+
+[node name="GrinderBody" type="Control" parent="Root/Grinder"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_right = 300.0
+offset_bottom = 640.0
+mouse_filter = 2
+
+[node name="Hopper" type="Control" parent="Root/Grinder/GrinderBody"]
+layout_mode = 0
+offset_top = 0.0
+offset_left = 60.0
+offset_right = 240.0
+offset_bottom = 150.0
+mouse_filter = 2
+script = ExtResource("3")
+color = Color(0.62, 0.42, 0.26, 1)
+label_text = "Beans"
+font_size = 28
+
+[node name="Body" type="Control" parent="Root/Grinder/GrinderBody"]
+layout_mode = 0
+offset_left = 40.0
+offset_top = 140.0
+offset_right = 260.0
+offset_bottom = 360.0
+mouse_filter = 2
+script = ExtResource("3")
+color = Color(0.3, 0.3, 0.34, 1)
+label_text = "Grinder"
+font_size = 32
+
+[node name="Spout" type="Control" parent="Root/Grinder/GrinderBody"]
+layout_mode = 0
+offset_left = 125.0
+offset_top = 360.0
+offset_right = 175.0
+offset_bottom = 400.0
+mouse_filter = 2
+script = ExtResource("3")
+color = Color(0.2, 0.2, 0.22, 1)
+
+[node name="GrindStream" type="ColorRect" parent="Root/Grinder/GrinderBody"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+offset_left = 138.0
+offset_top = 400.0
+offset_right = 162.0
+offset_bottom = 520.0
+mouse_filter = 2
+color = Color(0.36, 0.22, 0.12, 1)
+
+[node name="Base" type="Control" parent="Root/Grinder/GrinderBody"]
+layout_mode = 0
+offset_left = 20.0
+offset_top = 600.0
+offset_right = 280.0
+offset_bottom = 640.0
+mouse_filter = 2
+script = ExtResource("3")
+color = Color(0.25, 0.25, 0.28, 1)
+
+[node name="GrinderSpot" type="Control" parent="Root/Grinder"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 150.0
+offset_top = 600.0
+offset_right = 150.0
+offset_bottom = 600.0
+mouse_filter = 2
+
+[node name="Machine" type="Control" parent="Root"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 660.0
+offset_top = 300.0
+offset_right = 1260.0
+offset_bottom = 820.0
+mouse_filter = 2
+
+[node name="Warmer" type="Control" parent="Root/Machine"]
+layout_mode = 0
+offset_top = 0.0
+offset_left = 60.0
+offset_right = 540.0
+offset_bottom = 30.0
+mouse_filter = 2
+script = ExtResource("3")
+color = Color(0.75, 0.75, 0.78, 1)
+
+[node name="WarmerSpot" type="Control" parent="Root/Machine"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 460.0
+offset_top = 10.0
+offset_right = 460.0
+offset_bottom = 10.0
+mouse_filter = 2
+
+[node name="Body" type="Control" parent="Root/Machine"]
+layout_mode = 0
+offset_left = 40.0
+offset_top = 30.0
+offset_right = 560.0
+offset_bottom = 480.0
+mouse_filter = 2
+script = ExtResource("3")
+color = Color(0.62, 0.62, 0.66, 1)
+
+[node name="Title" type="Label" parent="Root/Machine"]
+layout_mode = 0
+offset_left = 60.0
+offset_top = 45.0
+offset_right = 540.0
+offset_bottom = 95.0
+theme_override_colors/font_color = Color(0.15, 0.12, 0.12, 1)
+theme_override_font_sizes/font_size = 32
+text = "Espresso machine"
+horizontal_alignment = 1
+
+[node name="GroupHead" type="Control" parent="Root/Machine"]
+layout_mode = 0
+offset_left = 230.0
+offset_top = 110.0
+offset_right = 370.0
+offset_bottom = 160.0
+mouse_filter = 2
+script = ExtResource("3")
+color = Color(0.4, 0.4, 0.44, 1)
+
+[node name="Portafilter" type="Control" parent="Root/Machine"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 190.0
+offset_top = 160.0
+offset_right = 410.0
+offset_bottom = 205.0
+mouse_filter = 2
+script = ExtResource("3")
+color = Color(0.55, 0.55, 0.58, 1)
+label_text = "Portafilter"
+font_size = 22
+
+[node name="Handle" type="ColorRect" parent="Root/Machine"]
+layout_mode = 0
+offset_left = 410.0
+offset_top = 170.0
+offset_right = 520.0
+offset_bottom = 195.0
+mouse_filter = 2
+color = Color(0.15, 0.1, 0.08, 1)
+
+[node name="PourStream" type="ColorRect" parent="Root/Machine"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+offset_left = 290.0
+offset_top = 205.0
+offset_right = 310.0
+offset_bottom = 430.0
+mouse_filter = 2
+color = Color(0.32, 0.16, 0.06, 1)
+
+[node name="DripTray" type="Control" parent="Root/Machine"]
+layout_mode = 0
+offset_left = 150.0
+offset_top = 440.0
+offset_right = 450.0
+offset_bottom = 480.0
+mouse_filter = 2
+script = ExtResource("3")
+color = Color(0.3, 0.3, 0.33, 1)
+
+[node name="BrewSpot" type="Control" parent="Root/Machine"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 300.0
+offset_top = 452.0
+offset_right = 300.0
+offset_bottom = 452.0
+mouse_filter = 2
+
+[node name="Base" type="Control" parent="Root/Machine"]
+layout_mode = 0
+offset_left = 20.0
+offset_top = 480.0
+offset_right = 580.0
+offset_bottom = 520.0
+mouse_filter = 2
+script = ExtResource("3")
+color = Color(0.35, 0.35, 0.38, 1)
+
+[node name="BrewButton" type="Button" parent="Root/Machine"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 430.0
+offset_top = 220.0
+offset_right = 530.0
+offset_bottom = 320.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_colors/font_color = Color(1, 0.95, 0.85, 1)
+theme_override_colors/font_disabled_color = Color(0.75, 0.7, 0.7, 1)
+theme_override_font_sizes/font_size = 28
+theme_override_styles/normal = SubResource("Brew")
+theme_override_styles/hover = SubResource("BrewHover")
+theme_override_styles/pressed = SubResource("Brew")
+theme_override_styles/disabled = SubResource("BrewDisabled")
+theme_override_styles/focus = SubResource("Flat")
+text = "Brew"
+
+[node name="MilkStation" type="Panel" parent="Root"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 1330.0
+offset_top = 330.0
+offset_right = 1640.0
+offset_bottom = 800.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("Shelf")
+
+[node name="Title" type="Label" parent="Root/MilkStation"]
+layout_mode = 0
+offset_left = 10.0
+offset_top = 16.0
+offset_right = 300.0
+offset_bottom = 60.0
+theme_override_colors/font_color = Color(1, 0.93, 0.78, 1)
+theme_override_font_sizes/font_size = 30
+text = "Milk station"
+horizontal_alignment = 1
+
+[node name="Note" type="Label" parent="Root/MilkStation"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 76.0
+offset_right = 294.0
+offset_bottom = 160.0
+theme_override_colors/font_color = Color(1, 0.86, 0.6, 1)
+theme_override_font_sizes/font_size = 22
+text = "Comes with the Milk Steamer"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Carton" type="Control" parent="Root/MilkStation"]
+layout_mode = 0
+offset_left = 30.0
+offset_top = 230.0
+offset_right = 130.0
+offset_bottom = 450.0
+mouse_filter = 2
+script = ExtResource("3")
+color = Color(0.9, 0.86, 0.72, 1)
+label_text = "Oat
+milk"
+label_color = Color(0.3, 0.2, 0.14, 1)
+font_size = 24
+
+[node name="Jug" type="Control" parent="Root/MilkStation"]
+layout_mode = 0
+offset_left = 170.0
+offset_top = 330.0
+offset_right = 280.0
+offset_bottom = 450.0
+mouse_filter = 2
+script = ExtResource("3")
+color = Color(0.78, 0.8, 0.84, 1)
+label_text = "Jug"
+label_color = Color(0.2, 0.2, 0.24, 1)
+font_size = 24
+
+[node name="Trash" type="Control" parent="Root"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 1690.0
+offset_top = 560.0
+offset_right = 1870.0
+offset_bottom = 815.0
+mouse_filter = 2
+
+[node name="Lid" type="Control" parent="Root/Trash"]
+layout_mode = 0
+offset_left = -10.0
+offset_top = 20.0
+offset_right = 190.0
+offset_bottom = 55.0
+mouse_filter = 2
+script = ExtResource("3")
+color = Color(0.24, 0.28, 0.24, 1)
+
+[node name="Bin" type="Control" parent="Root/Trash"]
+layout_mode = 0
+offset_top = 55.0
+offset_right = 180.0
+offset_bottom = 255.0
+mouse_filter = 2
+script = ExtResource("3")
+color = Color(0.32, 0.38, 0.32, 1)
+label_text = "Trash"
+font_size = 30
+
+[node name="Cup" type="Control" parent="Root"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 340.0
+offset_top = 400.0
+offset_right = 540.0
+offset_bottom = 650.0
+script = ExtResource("2")
+
+[node name="Ticket" type="Button" parent="Root"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 30.0
+offset_top = 30.0
+offset_right = 330.0
+offset_bottom = 170.0
+focus_mode = 0
+theme_override_styles/normal = SubResource("Ticket")
+theme_override_styles/hover = SubResource("Ticket")
+theme_override_styles/pressed = SubResource("Ticket")
+theme_override_styles/disabled = SubResource("Ticket")
+theme_override_styles/focus = SubResource("Flat")
+
+[node name="TicketLabel" type="Label" parent="Root/Ticket"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 16.0
+offset_top = 14.0
+offset_right = 284.0
+offset_bottom = 90.0
+theme_override_colors/font_color = Color(0.25, 0.16, 0.1, 1)
+theme_override_font_sizes/font_size = 32
+text = "No ticket"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="TicketSwatch" type="ColorRect" parent="Root/Ticket"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+offset_left = 120.0
+offset_top = 96.0
+offset_right = 180.0
+offset_bottom = 126.0
+mouse_filter = 2
+color = Color(0.36, 0.2, 0.1, 1)
+
+[node name="PatienceClock" type="Control" parent="Root"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+offset_left = 900.0
+offset_top = 30.0
+offset_right = 1020.0
+offset_bottom = 150.0
+mouse_filter = 2
+script = ExtResource("4")
+
+[node name="Hint" type="Label" parent="Root"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 360.0
+offset_top = 860.0
+offset_right = 1560.0
+offset_bottom = 930.0
+theme_override_colors/font_color = Color(1, 0.93, 0.78, 1)
+theme_override_font_sizes/font_size = 32
+theme_override_styles/normal = SubResource("Hint")
+text = "Grind once for a single shot, twice for a double"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="DoneButton" type="Button" parent="Root"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 1640.0
+offset_top = 950.0
+offset_right = 1880.0
+offset_bottom = 1050.0
+focus_mode = 0
+theme_override_colors/font_color = Color(1, 0.96, 0.85, 1)
+theme_override_font_sizes/font_size = 40
+theme_override_styles/normal = SubResource("Done")
+theme_override_styles/hover = SubResource("DoneHover")
+theme_override_styles/pressed = SubResource("Done")
+theme_override_styles/focus = SubResource("Flat")
+text = "Done"
+
+[node name="CloseHint" type="Label" parent="Root"]
+layout_mode = 0
+offset_left = 40.0
+offset_top = 990.0
+offset_right = 900.0
+offset_bottom = 1040.0
+theme_override_colors/font_color = Color(1, 0.9, 0.75, 0.8)
+theme_override_font_sizes/font_size = 24
+text = "Esc: close without a drink"
+vertical_alignment = 1
+
+[node name="TouchText" type="Node" parent="Root/CloseHint"]
+script = ExtResource("5")
+touch_text = "Done without a finished drink hands over nothing"
