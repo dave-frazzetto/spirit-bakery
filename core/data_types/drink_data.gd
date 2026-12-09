@@ -3,7 +3,7 @@ extends Resource
 ## One drink the cafe can brew at the espresso machine (PRD cafe-and-popularity FR-28). One `.tres` per drink in
 ## `data/drinks/`, listed in `data/drinks/drink_menu.tres` ([DrinkMenu]). A brewed cup is matched to its drink by
 ## [member shots] and [member needs_milk] ([method DrinkMenu.matching]); [member id] is what the witch carries and what
-## a guest's drink bubble asks for (stage 5).
+## a guest's drink bubble asks for.
 
 ## Stable id (held items, drink bubbles). Never change after release.
 @export var id: StringName = &""

@@ -7,7 +7,7 @@ generated:
   by: arkouda/0.8.0
   at: 2026-12-09T14:27:36Z
 status: stable
-lifecycle: approved
+lifecycle: shipped
 resource: https://trello.com/c/bPsCtklk/41-cafe-espresso-machine-and-popularity-sdd
 owner: []
 decisions:
@@ -21,7 +21,7 @@ decisions:
 
 ## Status
 
-Approved
+Shipped (all five stages merged; stage 5, drinks in guest orders, completes FR-14..FR-30)
 
 ## Problem
 
@@ -114,7 +114,7 @@ session and cafe pastries, (3) espresso mini game, espresso only, (4) milk drink
 - FR-23 With the Espresso Machine owned, the machine stands behind the counter. Interacting with empty hands opens the
   mini game, a full-screen 2D overlay of the shop front; the shop keeps running underneath and every clock keeps
   ticking. When several drink bubbles are open a ticket rail asks which to make (oldest first); with one it opens
-  straight away; in stage 3 (no drink orders yet) it opens with no ticket.
+  straight away; with none open it opens with no ticket.
 - FR-24 Screen and steps as in SDD section 8: order ticket (tap to zoom and read the name), the ticket guest's
   patience clock, trash bin (drag a cup or the jug to start over), Done button (the screen never closes by itself).
   Grind: one click single, two clicks double; brew: drag the cup into the machine, put the cup under the portafilter,

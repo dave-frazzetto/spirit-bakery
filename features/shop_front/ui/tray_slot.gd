@@ -24,3 +24,10 @@ func setup(id: StringName, texture: Texture2D, color: Color, item_name: String, 
 
 func item_name() -> String:
 	return _name.text
+
+
+## Replaces the count line with [param text] (the espresso ticket rail shows the guest there).
+func set_detail(text: String) -> void:
+	if not is_node_ready():
+		await ready
+	_count.text = text

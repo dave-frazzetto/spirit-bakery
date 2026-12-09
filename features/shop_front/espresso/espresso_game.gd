@@ -13,8 +13,9 @@ extends CanvasLayer
 ## unscored) closes with Confirm. A ruined jug goes into the trash bin. Done hands over whatever is finished (FR-26),
 ## a cup with milk even before the art is confirmed.
 ##
-## Stage 5 hook: [method open] takes an optional ticket (the drink a guest asked for and its patience) shown on the
-## ticket, which zooms on a click to read the drink's name; without one (stage 3) the ticket reads "No ticket".
+## Stage 5 (FR-23): [method open] takes an optional ticket (the drink a guest asked for and its patience) shown on the
+## ticket, which zooms on a click to read the drink's name, with the guest's patience clock; without one (no drink
+## bubble open) the ticket reads "No ticket". The finished drink is whatever was brewed, not bound to the ticket.
 
 ## The overlay closed: [param drink] is the finished drink the witch now carries, null for nothing.
 signal drink_finished(drink: DrinkData)
@@ -285,6 +286,17 @@ func toggle_ticket_zoom() -> void:
 	create_tween().tween_property(_ticket_button, ^"scale", Vector2.ONE * (ticket_zoom if _ticket_zoomed else 1.0),
 			0.15).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_refresh_ticket()
+
+
+## The open ticket's drink id, &"" without a ticket (tests and screenshots).
+func ticket_drink_id() -> StringName:
+	return _ticket.get(TICKET_DRINK, &"") if _open else &""
+
+
+## The open ticket guest's patience left, 0 to 1 (-1 without a ticket).
+func ticket_patience() -> float:
+	var patience: Callable = _ticket.get(TICKET_PATIENCE, Callable()) if _open else Callable()
+	return float(patience.call()) if patience.is_valid() else -1.0
 
 
 ## The hint shown now (tests and screenshots).

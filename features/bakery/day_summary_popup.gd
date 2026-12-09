@@ -151,8 +151,12 @@ func _ingredient_name(id: StringName) -> String:
 	return String(id).capitalize()
 
 
+## A recipe's name, or a drink's (cafe guests' drink bubbles share the bought list).
 func _recipe_name(id: StringName) -> String:
 	for recipe: RecipeData in book.recipes:
 		if recipe.id == id:
 			return recipe.display_name
+	var drink: DrinkData = DayCycle.drink_menu().find(id)
+	if drink != null:
+		return drink.display_name
 	return String(id).capitalize()

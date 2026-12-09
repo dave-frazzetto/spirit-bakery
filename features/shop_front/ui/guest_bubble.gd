@@ -1,7 +1,7 @@
 class_name GuestBubble
 extends SpeechBubble
 ## A seated cafe guest's order bubble (PRD cafe-and-popularity FR-17): one [BubbleItem] per thing the guest asks for
-## (its icon, name and patience clock; one pastry in stage 2, a drink next to it from stage 5) and a short line
+## (its icon, name and patience clock: a pastry, a drink or both) and a short line
 ## under them ("Thank you!", "Too slow..."). The host places it with [method SpeechBubble.point_at] like any speech
 ## bubble and feeds the clocks every frame. Presentation only.
 
