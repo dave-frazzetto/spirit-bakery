@@ -41,9 +41,15 @@ func test_tour_steps_target_areas_the_planning_panel_registers() -> void:
 
 func test_day_loop_configs_load_and_something_can_be_ordered() -> void:
 	var orders: OrdersConfig = load("res://data/bakery/orders_config.tres") as OrdersConfig
-	var shop: ShopConfig = load("res://data/bakery/shop_config.tres") as ShopConfig
+	var settings: BakerySettings = load("res://data/bakery/bakery_settings.tres") as BakerySettings
 	assert_not_null(orders)
-	assert_not_null(shop)
+	assert_not_null(settings)
+	if settings != null:
+		assert_true(settings.popularity_min <= settings.popularity_start
+				and settings.popularity_start <= settings.popularity_max, "start popularity inside the range")
+		assert_true(settings.popularity_tier_mid_from <= settings.popularity_tier_high_from, "popularity tiers ordered")
+		assert_true(settings.cost_tier_mid_from <= settings.cost_tier_high_from, "cost tiers ordered")
+		assert_eq(settings.tier_names.size(), Popularity.Tier.size(), "one word per tier")
 	if orders == null:
 		return
 	assert_true(orders.min_orders <= orders.max_orders, "order count range")

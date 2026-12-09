@@ -9,14 +9,10 @@ const CATALOG_PATH := "res://data/bakery/upgrade_catalog.tres"
 ## Tests inject an in-memory catalog here; null reads the designer file above.
 static var catalog_override: UpgradeCatalog = null
 
-## Extra walk-in customers each opening.
-var extra_walk_ins: int = 0
 ## Extra pastries per baked batch.
 var extra_yield_per_batch: int = 0
-## Obols each walk-in pays for a drink.
-var drink_income: int = 0
 var ingredients_never_spoil: bool = false
-## Tables and chairs in the shop front.
+## Tables and chairs in the shop front: cafe guests come (PRD cafe-and-popularity FR-5).
 var cafe_tables: bool = false
 ## The kitchen garden is open.
 var garden: bool = false
@@ -40,9 +36,7 @@ static func from_owned(p_catalog: UpgradeCatalog, owned: Array[StringName]) -> B
 		if upgrade == null or not owned.has(upgrade.id) or counted.has(upgrade.id):
 			continue
 		counted[upgrade.id] = true
-		mods.extra_walk_ins += upgrade.extra_walk_ins
 		mods.extra_yield_per_batch += upgrade.extra_yield_per_batch
-		mods.drink_income += upgrade.drink_income
 		mods.ingredients_never_spoil = mods.ingredients_never_spoil or upgrade.ingredients_never_spoil
 		mods.cafe_tables = mods.cafe_tables or upgrade.unlocks_cafe_tables
 		mods.garden = mods.garden or upgrade.unlocks_garden

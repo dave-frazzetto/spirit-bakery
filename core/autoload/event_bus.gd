@@ -9,6 +9,9 @@ extends Node
 
 ## Emitted by GameState when the Obols (permanent currency) change.
 signal obols_changed(new_obols: int)
+## Emitted by Popularity (core/day) when the shop-wide popularity (GameState.popularity) moves: the new value and the
+## delta actually applied after clamping (PRD cafe-and-popularity FR-1). New Game emits it with delta 0.
+signal popularity_changed(new_popularity: int, delta: int)
 ## Emitted by GameState when the ingredient inventory changes.
 signal ingredients_changed()
 ## Emitted by GameState when the crafted goods inventory changes.

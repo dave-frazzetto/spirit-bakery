@@ -5,17 +5,19 @@ extends RefCounted
 ##
 ## Orders come first, in board order, all or nothing (enough pastries: filled for the full reward, else failed with
 ## no partial pay). Then each walk-in buys one remaining pastry picked at random weighted by
-## [member RecipeData.popularity] (popularity 0 is never picked), paying [member RecipeData.walk_in_price]; when
-## nothing pickable is left the walk-in leaves empty-handed. With [param drink_income] > 0 (cafe upgrades) every
-## walk-in also buys a drink for that many Obols, pastry or not ([member ShopCustomer.drink_obols]).
+## [member RecipeData.demand_weight] (weight 0 is never picked), paying [member RecipeData.walk_in_price]; when
+## nothing pickable is left the walk-in leaves empty-handed. The caller passes how many walk-ins come (none before
+## the Open Cafe upgrade) and which recipes they may pick (the popularity tier filter, PRD cafe-and-popularity
+## FR-5, FR-16: interim rule until the live cafe session).
 
 const WALK_IN_NAME := "Walk-in spirit"
 
 
 ## [param names] / [param colors] dress the walk-ins (optional; a generic name and white otherwise).
+## [param pickable] (RecipeData -> bool, optional) filters the recipes a walk-in may pick; every recipe when invalid.
 static func resolve(orders: Array[CustomerOrder], stock: Dictionary[StringName, int], walk_ins: int,
 		book: RecipeBook, rng: RandomNumberGenerator, names: Array[String] = [],
-		colors: Array[Color] = [], drink_income: int = 0) -> Array[ShopCustomer]:
+		colors: Array[Color] = [], pickable: Callable = Callable()) -> Array[ShopCustomer]:
 	var events: Array[ShopCustomer] = []
 	var working: Dictionary[StringName, int] = stock.duplicate()
 	for i: int in orders.size():
@@ -42,8 +44,7 @@ static func resolve(orders: Array[CustomerOrder], stock: Dictionary[StringName, 
 		event.kind = ShopCustomer.Kind.WALK_IN
 		event.customer_name = WALK_IN_NAME if names.is_empty() else names[rng.randi_range(0, names.size() - 1)]
 		event.customer_color = Color.WHITE if colors.is_empty() else colors[rng.randi_range(0, colors.size() - 1)]
-		event.drink_obols = maxi(drink_income, 0)
-		var recipe: RecipeData = _pick_walk_in(book, working, rng)
+		var recipe: RecipeData = _pick_walk_in(book, working, rng, pickable)
 		if recipe != null:
 			event.success = true
 			event.recipe_id = recipe.id
@@ -76,21 +77,26 @@ static func orders_filled(orders: Array[CustomerOrder], stock: Dictionary[String
 	return filled
 
 
-## A book recipe still in stock, weighted by popularity (book order, so a seed always picks the same).
-static func _pick_walk_in(book: RecipeBook, working: Dictionary[StringName, int], rng: RandomNumberGenerator) -> RecipeData:
+## A book recipe still in stock that [param pickable] allows, weighted by demand (book order, so a seed always picks
+## the same).
+static func _pick_walk_in(book: RecipeBook, working: Dictionary[StringName, int], rng: RandomNumberGenerator,
+		pickable: Callable) -> RecipeData:
 	if book == null or rng == null:
 		return null
 	var candidates: Array[RecipeData] = []
 	var total: float = 0.0
 	for recipe: RecipeData in book.recipes:
-		if recipe != null and recipe.popularity > 0.0 and working.get(recipe.id, 0) > 0:
-			candidates.append(recipe)
-			total += recipe.popularity
+		if recipe == null or recipe.demand_weight <= 0.0 or working.get(recipe.id, 0) <= 0:
+			continue
+		if pickable.is_valid() and not pickable.call(recipe):
+			continue
+		candidates.append(recipe)
+		total += recipe.demand_weight
 	if candidates.is_empty():
 		return null
 	var roll: float = rng.randf() * total
 	for recipe: RecipeData in candidates:
-		roll -= recipe.popularity
+		roll -= recipe.demand_weight
 		if roll < 0.0:
 			return recipe
 	return candidates[candidates.size() - 1]

@@ -13,6 +13,9 @@ var obols: int = 0:
 	set(value):
 		obols = value
 		EventBus.obols_changed.emit(obols)
+## Shop-wide popularity (PRD cafe-and-popularity FR-1), from BakerySettings.popularity_min to popularity_max.
+## Changed only through Popularity (core/day), which clamps and emits EventBus.popularity_changed.
+var popularity: int = 0
 ## Ingredient id -> count.
 var ingredients: Dictionary[StringName, int] = {}
 ## Crafted good (recipe id) -> count.
@@ -87,6 +90,10 @@ func start_new_game(config: NewGameConfig = null) -> void:
 		config = NewGameConfig.new()
 	day = 1
 	obols = config.starting_obols
+	var popularity_before: int = popularity
+	popularity = Popularity.clamp_value(DayCycle.bakery_settings().popularity_start)
+	if popularity != popularity_before:
+		EventBus.popularity_changed.emit(popularity, 0)
 	ingredients = {}
 	crafted_goods = {}
 	deck = config.get_starting_cards()
@@ -314,6 +321,7 @@ func to_dict() -> Dictionary:
 	return {
 		"day": day,
 		"obols": obols,
+		"popularity": popularity,
 		"ingredients": ingredients.duplicate(),
 		"crafted_goods": crafted_goods.duplicate(),
 		"deck": deck_paths,

@@ -15,13 +15,10 @@ func _upgrade(id: StringName, cost: int, requires: Array[StringName] = []) -> Ba
 
 func before_each() -> void:
 	var cafe := _upgrade(&"cafe", 10)
-	cafe.extra_walk_ins = 3
 	cafe.unlocks_cafe_tables = true
 	var coffee := _upgrade(&"coffee", 20, [&"cafe"] as Array[StringName])
-	coffee.drink_income = 2
 	var fancy := _upgrade(&"fancy", 30, [&"coffee"] as Array[StringName])
-	fancy.drink_income = 3
-	fancy.extra_walk_ins = 1
+	fancy.extra_yield_per_batch = 2
 	var mixer := _upgrade(&"mixer", 5)
 	mixer.extra_yield_per_batch = 1
 	var fridge := _upgrade(&"fridge", 50)
@@ -41,20 +38,16 @@ func after_each() -> void:
 
 func test_no_upgrades_means_no_modifiers() -> void:
 	var mods: BakeryModifiers = BakeryModifiers.from_owned(_catalog, [] as Array[StringName])
-	assert_eq(mods.extra_walk_ins, 0)
 	assert_eq(mods.extra_yield_per_batch, 0)
-	assert_eq(mods.drink_income, 0)
 	assert_false(mods.ingredients_never_spoil)
 	assert_false(mods.cafe_tables)
 	assert_false(mods.garden)
 
 
 func test_modifiers_sum_owned_effects_and_ignore_unknown_or_duplicate_ids() -> void:
-	var owned: Array[StringName] = [&"cafe", &"coffee", &"fancy", &"fridge", &"garden", &"nope", &"cafe"]
+	var owned: Array[StringName] = [&"cafe", &"coffee", &"fancy", &"fridge", &"garden", &"nope", &"cafe", &"fancy"]
 	var mods: BakeryModifiers = BakeryModifiers.from_owned(_catalog, owned)
-	assert_eq(mods.extra_walk_ins, 3 + 1)
-	assert_eq(mods.drink_income, 2 + 3, "drink income stacks")
-	assert_eq(mods.extra_yield_per_batch, 0, "mixer not owned")
+	assert_eq(mods.extra_yield_per_batch, 2, "fancy counted once, mixer not owned")
 	assert_true(mods.ingredients_never_spoil)
 	assert_true(mods.cafe_tables)
 	assert_true(mods.garden)

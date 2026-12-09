@@ -1,17 +1,22 @@
 class_name DaySummaryPopup
 extends BakeryPanel
 ## The wake-up summary (PRD bakery-day-loop FR-3): yesterday's orders filled and failed (customer and what was
-## missing), walk-ins served, leftovers sent to the compost and the Obols earned; with bakery upgrades also the
-## drinks sold and the garden's morning harvest. View only; the kitchen shows it
-## on waking and decides what closing it means.
+## missing), walk-ins served (cafe), leftovers sent to the compost, the Obols earned and the popularity change (PRD
+## cafe-and-popularity FR-4, FR-5); with the Open Garden upgrade also the garden's morning harvest. View only; the
+## kitchen shows it on waking and decides what closing it means.
 
 ## Recipe names.
 @export var book: RecipeBook = preload("res://data/recipe_book.tres")
 @export var title_format: String = "Good morning! Yesterday at the shop (day %d)"
+## Shown when the shop never opened (no baking) and no order could be filled from the pantry.
 @export var never_opened_text: String = "The shop never opened yesterday: no baking, so every order failed."
+## Shown when the shop never opened but some orders were filled from pastries already in stock.
+@export var never_opened_filled_text: String = "The shop never opened yesterday: orders were filled from the pastries in stock."
 @export var line_font_size: int = 26
-## Drinks line: walk-ins with a drink, Obols.
-@export var drinks_format: String = "Drinks sold: %d, +%d Obols"
+## Popularity line: {delta} the change with its sign, {value} the popularity now, {tier} its tier word.
+@export var popularity_format: String = "Popularity: {delta} (now {value}, {tier})"
+## Walk-ins line when the shop opened without the cafe (no walk-ins).
+@export var no_cafe_walk_ins_text: String = "No walk-ins: open a cafe to bring guests in."
 ## Garden line: what grew, compost used.
 @export var garden_format: String = "The garden grew: %s (from %d compost)"
 @export var good_color: Color = Color(0.75, 1.0, 0.7)
@@ -27,7 +32,7 @@ var summary: DaySummary = null
 @onready var _walk_ins_label: Label = %WalkInsLabel
 @onready var _leftovers_label: Label = %LeftoversLabel
 @onready var _obols_label: Label = %ObolsLabel
-@onready var _drinks_label: Label = %DrinksLabel
+@onready var _popularity_label: Label = %PopularityLabel
 @onready var _garden_label: Label = %GardenLabel
 
 
@@ -47,8 +52,8 @@ func order_line_texts() -> Array[String]:
 	return out
 
 
-func drinks_text() -> String:
-	return _drinks_label.text if _drinks_label.visible else ""
+func popularity_text() -> String:
+	return _popularity_label.text
 
 
 func garden_text() -> String:
@@ -63,7 +68,7 @@ func _refresh() -> void:
 	if not is_node_ready() or summary == null:
 		return
 	_title.text = title_format % summary.day
-	_closed_note.text = never_opened_text
+	_closed_note.text = never_opened_filled_text if summary.orders_filled() > 0 else never_opened_text
 	_closed_note.visible = not summary.shop_opened
 	for child: Node in _order_lines.get_children():
 		_order_lines.remove_child(child)
@@ -78,7 +83,9 @@ func _refresh() -> void:
 			walk_ins += 1
 			if event.success:
 				bought[event.recipe_id] = bought.get(event.recipe_id, 0) + 1
-	if summary.shop_opened:
+	if summary.shop_opened and walk_ins == 0:
+		_walk_ins_label.text = no_cafe_walk_ins_text
+	elif summary.shop_opened:
 		_walk_ins_label.text = "Walk-ins served: %d of %d%s" % [summary.walk_ins_served(), walk_ins,
 				(" (bought %s)" % _list_text(bought)) if not bought.is_empty() else ""]
 	else:
@@ -86,17 +93,17 @@ func _refresh() -> void:
 	_leftovers_label.text = ("Sent to the compost: %s" % _list_text(summary.leftovers)) \
 			if not summary.leftovers.is_empty() else "Nothing left over for the compost."
 	_obols_label.text = "+%d Obols" % summary.obols_earned
-	_refresh_upgrade_lines()
+	var change: int = summary.popularity_change()
+	_popularity_label.text = popularity_format.format({"delta": ("+%d" % change) if change >= 0 else str(change),
+			"value": summary.popularity_after,
+			"tier": Popularity.tier_name(Popularity.tier_for(summary.popularity_after))})
+	_popularity_label.add_theme_color_override(&"font_color",
+			good_color if change > 0 else (bad_color if change < 0 else plain_color))
+	_refresh_garden_line()
 
 
-## Drinks and garden lines, shown only when there is something to tell.
-func _refresh_upgrade_lines() -> void:
-	var drinks: int = 0
-	for event: ShopCustomer in summary.customers:
-		if event.drink_obols > 0:
-			drinks += 1
-	_drinks_label.visible = summary.drink_obols() > 0
-	_drinks_label.text = drinks_format % [drinks, summary.drink_obols()]
+## The garden line, shown only when there is something to tell.
+func _refresh_garden_line() -> void:
 	_garden_label.visible = not summary.garden_gained.is_empty()
 	var used: int = 0
 	for id: StringName in summary.garden_used:

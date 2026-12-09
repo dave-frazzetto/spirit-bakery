@@ -3,6 +3,8 @@ extends PanelContainer
 ## One recipe in the planning panel's list (Night Shift SDD 11.2), drawn as a spell in the grimoire (PRD
 ## spell-book-planning FR-3): illustration, name as the spell title, each ingredient in ink as "left/need" (left =
 ## after the plan's reservations), base yield, the slot cost as a mini night clock (matching the rune clock) and the "ordered: N" bookmark ribbon.
+## Next to the name 1 to 3 coin pips show the recipe's cost tier; when it is above today's popularity tier a muted
+## note says cafe guests won't order it yet (PRD cafe-and-popularity FR-8).
 ## Double click or drag it to the plan box to add a batch. The row only reports; the panel asks the planner.
 ## Greyed out with a tooltip when the planner says the recipe cannot be added.
 ## Touch mode ([InputMode]): a tap adds a batch (no double tap needed), a long press shows the tooltip.
@@ -37,6 +39,17 @@ const BLOCK_LOCKED := &"locked"
 @export var addable_tooltip: String = "Double click, or drag it onto tonight's incantation, to add a batch"
 ## Text of the badge for a recipe ordered today; %d is the pastries ordered.
 @export var ordered_format: String = "ordered: %d"
+## Note under a recipe above today's popularity tier; {tier} is the recipe's cost tier word.
+@export var tier_note_format: String = "Cafe guests won't order this until popularity is {tier}."
+## Tooltip of the coin pips; {tier} is the recipe's cost tier word.
+@export var cost_tier_tooltip: String = "Cost tier: {tier}"
+## Colours of a coin pip of the tier.
+@export var pip_color: Color = Color(0.98, 0.8, 0.3)
+@export var pip_rim_color: Color = Color(0.62, 0.42, 0.12)
+## Colour of a coin pip that is not part of the tier.
+@export var empty_pip_color: Color = Color(0.82, 0.74, 0.6, 0.55)
+## Rim colour of a coin pip that is not part of the tier.
+@export var empty_pip_rim_color: Color = Color(0.6, 0.5, 0.38, 0.55)
 ## The addable tooltip in touch mode.
 @export var touch_addable_tooltip: String = "Tap, or drag it onto tonight's incantation, to add a batch"
 
@@ -55,6 +68,8 @@ var _gesture: TouchGesture
 @onready var _yield_label: Label = %YieldLabel
 @onready var _clock: NightClock = %MiniClock
 @onready var _cost_label: Label = %CostLabel
+@onready var _cost_pips: HBoxContainer = %CostPips
+@onready var _tier_note: Label = %TierNote
 
 
 func _ready() -> void:
@@ -75,6 +90,11 @@ func set_recipe(new_recipe: RecipeData) -> void:
 func set_ordered(pastries: int) -> void:
 	_ordered_badge.text = ordered_format % pastries
 	_ordered_ribbon.visible = pastries > 0
+
+
+## The popularity tier note, or "" when hidden.
+func tier_note_text() -> String:
+	return _tier_note.text if _tier_note.visible else ""
 
 
 ## The badge text, or "" when hidden (read by tests).
@@ -98,6 +118,7 @@ func refresh(planner: ShiftPlanner, locked: bool = false) -> void:
 		var label: Label = ingredient_labels[id]
 		label.text = "%s %d/%d" % [_ingredient_name(id), left, need.get(id, 0)]
 		label.add_theme_color_override(&"font_color", have_color if left >= need.get(id, 0) else missing_color)
+	_refresh_tier_note()
 	block_reason = BLOCK_LOCKED if locked else planner.block_reason(recipe)
 	modulate.a = blocked_alpha if is_blocked() else 1.0
 	match block_reason:
@@ -127,6 +148,8 @@ func _build() -> void:
 	_yield_label.text = yield_format % recipe.base_yield
 	_clock.set_slots(recipe.slot_cost, _clock.total_slots)
 	_cost_label.text = cost_one_text if recipe.slot_cost == 1 else cost_many_format % recipe.slot_cost
+	_build_cost_pips()
+	_refresh_tier_note()
 	for part: IngredientAmount in recipe.ingredients:
 		if part == null or part.ingredient == null or ingredient_labels.has(part.ingredient.id):
 			continue
@@ -135,6 +158,26 @@ func _build() -> void:
 		label.add_theme_font_size_override(&"font_size", ingredient_font_size)
 		_ingredients_box.add_child(label)
 		ingredient_labels[part.ingredient.id] = label
+
+
+## One filled coin pip per cost tier step (low 1, mid 2, high 3), the rest faded.
+func _build_cost_pips() -> void:
+	var filled: int = Popularity.recipe_tier(recipe) + 1
+	var pips: Array[Node] = _cost_pips.get_children()
+	for i: int in pips.size():
+		var pip: CoinIcon = pips[i] as CoinIcon
+		if pip == null:
+			continue
+		pip.coin_color = pip_color if i < filled else empty_pip_color
+		pip.rim_color = pip_rim_color if i < filled else empty_pip_rim_color
+	_cost_pips.tooltip_text = cost_tier_tooltip.format({"tier": Popularity.tier_name(Popularity.recipe_tier(recipe))})
+
+
+## Shows the note when the recipe's cost tier is above today's popularity tier.
+func _refresh_tier_note() -> void:
+	var recipe_tier: Popularity.Tier = Popularity.recipe_tier(recipe)
+	_tier_note.visible = recipe_tier > Popularity.tier()
+	_tier_note.text = tier_note_format.format({"tier": Popularity.tier_name(recipe_tier)})
 
 
 func _ingredient_name(id: StringName) -> String:

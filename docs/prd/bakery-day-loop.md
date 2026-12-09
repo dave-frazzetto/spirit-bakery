@@ -57,7 +57,9 @@ Delivered in two slices, each its own PR merged before the next: (1) orders, day
 - FR-3 Wake-up summary. On waking, a popup in the kitchen summarises yesterday's sales: orders filled and failed (with
   the customer and what was missing), walk-ins served, leftovers sent to compost, Obols earned. It always shows, even
   if the opening was watched. Closing it opens the orders board once that day. If no preparation happened the summary
-  says the shop never opened and every order failed.
+  says the shop never opened and every order failed. Since PRD `cafe-and-popularity` (FR-4, FR-5) sleep fills orders
+  not collected from whatever is in stock even when the shop never opened, every order moves popularity, and the
+  summary shows the popularity change.
 - FR-4 Orders. Each day the game picks orders with a seeded RNG: count in a tunable range (2-4), each with a customer
   (name from a pool, placeholder portrait colour), one recipe, a quantity, and a reward of `RecipeData.order_price` x
   quantity. The quantity is a multiple of or less than the recipe's `base_yield`. Orders are added until the slots
@@ -72,6 +74,9 @@ Delivered in two slices, each its own PR merged before the next: (1) orders, day
 - FR-8 Walk-ins. A tunable number of walk-in customers per day (3 to start, `ShopConfig`) arrive after the order
   customers; each buys one leftover pastry picked at random weighted by `RecipeData.popularity` (0-1), paying
   `RecipeData.walk_in_price` (below the order price); when stock is empty they leave with nothing.
+  Superseded by PRD `cafe-and-popularity` (FR-5, FR-9): there are no walk-ins before the Open Cafe upgrade, the
+  weight is `RecipeData.demand_weight`, cafe guests follow the shop's popularity, and `ShopConfig` is replaced by
+  `BakerySettings`.
 - FR-9 Obols. `gold` is renamed `obols` (GameState, EventBus signal, NewGameConfig). They are permanent across days and
   runs; only New Game resets them. An Obols counter with the day label ("Day N") is shown in the kitchen and shop front
   HUD next to the moon button.
@@ -79,7 +84,8 @@ Delivered in two slices, each its own PR merged before the next: (1) orders, day
   props (counter, display shelf, entrance, kitchen door), the witch and Obi, reached from a kitchen spot. Before
   Pastry Time it is closed and empty. Once open, customers enter as placeholder billboard spirits, queue at the counter,
   show a speech bubble (order taken with thanks, order failed sadly, walk-in purchase, nothing left), coins pop and fly
-  to the Obols counter, and they walk out; about 1.5 s per customer (tunable) with a fast-forward button. Each
+  to the Obols counter, and they walk out; one customer per `Popularity.arrival_interval()` (PRD
+  `cafe-and-popularity`; was about 1.5 s) with a fast-forward button. Each
   customer's sale is counted the moment it plays, so leaving or sleeping only settles the customers not yet seen. The
   kitchen door returns to the kitchen.
 - FR-11 Debug menu. A Debug button on the main menu (every build) opens a tabbed debug menu: Bakery (+100 / +1000
@@ -106,6 +112,9 @@ Delivered in two slices, each its own PR merged before the next: (1) orders, day
   Obols); Barista (150, requires Coffee Machine, +2 walk-ins); Fancy Drinks (120, requires Coffee Machine, drinks +3
   Obols); Waiter (150, requires Open Cafe, +2 walk-ins); Open Garden (200, a garden spot appears in the kitchen; each
   morning it turns every 3 compost items into 1 random common ingredient, up to a daily cap, removing the compost used).
+  Superseded by PRD `cafe-and-popularity` FR-10: Waiter and Barista are removed, Open Cafe only adds the tables (cafe
+  guests come with it), Coffee Machine is the Espresso Machine and Fancy Drinks the Milk Steamer, with no flat drink
+  income.
 - FR-16 The debug menu's Bakery tab can buy or remove each upgrade.
 
 ## Non-Goals

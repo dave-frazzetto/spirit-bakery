@@ -1,4 +1,4 @@
-[gd_scene load_steps=20 format=3]
+[gd_scene load_steps=19 format=3]
 
 [ext_resource type="Script" path="res://features/shop_front/shop_front.gd" id="1"]
 [ext_resource type="PackedScene" path="res://features/shop_front/world/shopper.tscn" id="2"]
@@ -12,7 +12,6 @@
 [ext_resource type="PackedScene" path="res://features/shop_front/world/kitchen_door.tscn" id="10"]
 [ext_resource type="PackedScene" path="res://features/shop_front/world/display_shelf.tscn" id="11"]
 [ext_resource type="PackedScene" path="res://features/shop_front/ui/shop_hud.tscn" id="12"]
-[ext_resource type="Resource" path="res://data/bakery/shop_config.tres" id="13"]
 [ext_resource type="PackedScene" path="res://features/shop_front/world/cafe_table.tscn" id="14"]
 
 [sub_resource type="Environment" id="env"]
@@ -39,7 +38,6 @@ roughness = 0.8
 
 [node name="ShopFront" type="Node3D"]
 script = ExtResource("1")
-shop_config = ExtResource("13")
 shopper_scene = ExtResource("2")
 bubble_scene = ExtResource("3")
 
