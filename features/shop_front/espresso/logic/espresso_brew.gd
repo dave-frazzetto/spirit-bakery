@@ -211,9 +211,10 @@ func advance(delta: float) -> bool:
 
 
 ## The cup went into the trash bin: the cup, its grounds and the portafilter's grounds are thrown away (stage 4:
-## the cup's milk too) and the brew is back to NONE. False when no cup is out.
+## the cup's milk too) and the brew is back to NONE. False when no cup is out or the cup is still pouring (it cannot
+## move then, see [method can_drag_cup]).
 func trash() -> bool:
-	if _stage == Stage.NONE:
+	if _stage == Stage.NONE or _stage == Stage.BREWING:
 		return false
 	_stage = Stage.NONE
 	_grounds = 0

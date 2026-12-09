@@ -118,6 +118,14 @@ func test_trash_resets_the_brew() -> void:
 	assert_null(done.result(), "a trashed drink is gone")
 
 
+func test_a_pouring_cup_cannot_be_trashed() -> void:
+	var brew: EspressoBrew = _placed(2)
+	assert_true(brew.brew())
+	assert_false(brew.trash(), "the cup cannot leave the machine while it pours")
+	assert_eq(brew.stage(), S.BREWING)
+	assert_eq(brew.grounds(), 2, "the pour goes on untouched")
+
+
 func test_result_is_null_until_brewed() -> void:
 	var brew := EspressoBrew.new(_settings, _menu)
 	assert_null(brew.result(), "nothing")

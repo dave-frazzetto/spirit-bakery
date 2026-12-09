@@ -370,7 +370,8 @@ func continue_after_card() -> void:
 
 ## Fast forward (order spirits only): the first press speeds them up, the second serves them all at once.
 func fast_forward() -> void:
-	if not _orders_phase():
+	# The F shortcut reaches the HUD button even behind a panel (tray, espresso game): it must not act unseen.
+	if not _orders_phase() or _panel_open():
 		return
 	if not _fast:
 		_fast = true
