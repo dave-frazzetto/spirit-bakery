@@ -29,3 +29,21 @@ func test_debug_fresh_game_lands_in_the_bakery_with_the_intro_seen() -> void:
 	assert_true(GameState.ingredients.is_empty())
 	assert_true(GameState.get_flag(&"intro_seen"))
 	assert_eq(GameState.day, 1)
+
+
+func test_debug_end_game_lands_in_the_bakery_with_everything_unlocked() -> void:
+	var debug: Node = await route(&"debug_menu")
+	var flags: Array[StringName] = debug.end_game_story_flags()
+	press(debug, "EndGameButton")
+	assert_not_null(await wait_for_scene(&"bakery"))
+	assert_eq(GameState.day, 1)
+	assert_true(GameState.get_flag(&"intro_seen"))
+	for flag: StringName in flags:
+		assert_true(GameState.get_flag(flag), "flag %s set" % flag)
+	for upgrade: BakeryUpgrade in BakeryModifiers.catalog().upgrades:
+		if upgrade != null:
+			assert_true(GameState.bakery_upgrades.has(upgrade.id), "%s owned" % upgrade.id)
+	var chart: StarChartData = StarChart.chart_of(&"obi")
+	assert_eq(StarChart.lit_stars(&"obi").size(), chart.revealed_stars().size())
+	assert_eq(GameState.popularity, DayCycle.bakery_settings().popularity_max)
+	assert_false(GameState.ingredients.is_empty())

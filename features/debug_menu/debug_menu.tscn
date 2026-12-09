@@ -434,6 +434,13 @@ layout_mode = 2
 custom_minimum_size = Vector2(420, 64)
 text = "Start fresh game at bakery"
 
+[node name="EndGameButton" type="Button" parent="Margin/VBox/BottomBar"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(420, 64)
+tooltip_text = "New game at the bakery with the prologue, intro and every onboarding skipped, every upgrade owned, every star lit, popularity maxed, Obols and a full pantry"
+text = "End game at bakery (all unlocked)"
+
 [node name="GoToBakeryButton" type="Button" parent="Margin/VBox/BottomBar"]
 unique_name_in_owner = true
 layout_mode = 2
