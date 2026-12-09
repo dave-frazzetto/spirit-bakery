@@ -1,10 +1,12 @@
 extends GutTest
-## Familiar star charts (PRD familiar-constellations): StarChart lighting rules, FamiliarModifiers sums, the run's
-## max HP bonus and heal after a won fight, and data invariants of every chart. Rules use an in-memory roster injected
+## Familiar star charts (PRD familiar-constellations, ADR substance-lights-the-familiar-stars): StarChart lighting
+## rules (paid in the chart's currency ingredient), FamiliarModifiers sums, the sacrifice unlock, the run's max HP bonus
+## and heal after a won fight, and data invariants of every chart. Rules use an in-memory roster injected
 ## through FamiliarModifiers.roster_override; the data test derives everything from the data.
 
 const ROSTER_PATH := "res://data/familiars/familiar_roster.tres"
 const FAM := &"fam"
+const COIN := &"test_currency"
 
 var _roster: FamiliarRoster
 var _chart: StarChartData
@@ -29,6 +31,7 @@ func _constellation(id: StringName, revealed: bool) -> ConstellationData:
 func before_each() -> void:
 	var root := _star(&"root", 10, [] as Array[StringName], &"")
 	root.max_health_bonus = 5
+	root.unlocks_sacrifice = true
 	var a := _star(&"a", 20, [&"root"] as Array[StringName])
 	a.heal_after_won_fight = 2
 	var b := _star(&"b", 30, [&"a"] as Array[StringName])
@@ -41,6 +44,9 @@ func before_each() -> void:
 	var hidden := _star(&"hidden", 1, [&"root"] as Array[StringName], &"veiled")
 	hidden.max_health_bonus = 100
 	_chart = StarChartData.new()
+	var currency := IngredientData.new()
+	currency.id = COIN
+	_chart.currency = currency
 	_chart.root_star = &"root"
 	_chart.constellations = [_constellation(&"shown", true), _constellation(&"veiled", false)] as Array[ConstellationData]
 	_chart.stars = [root, a, b, c, hidden] as Array[StarData]
@@ -68,7 +74,7 @@ func test_a_star_needs_its_requirements_lit() -> void:
 			"connected only through a lit star")
 
 
-func test_obols_revealed_constellation_and_no_double_light() -> void:
+func test_currency_revealed_constellation_and_no_double_light() -> void:
 	var lit: Array[StringName] = [&"root"]
 	assert_eq(StarChart.check(_chart, lit, &"a", 19), StarChart.Verdict.TOO_POOR)
 	assert_eq(StarChart.check(_chart, lit, &"hidden", 999), StarChart.Verdict.HIDDEN)
@@ -76,28 +82,38 @@ func test_obols_revealed_constellation_and_no_double_light() -> void:
 	assert_eq(StarChart.check(_chart, lit, &"nope", 999), StarChart.Verdict.UNKNOWN)
 
 
-func test_light_spends_obols_and_emits() -> void:
-	GameState.obols = 25
+func test_light_spends_the_currency_ingredient_and_emits() -> void:
+	GameState.obols = 999
+	GameState.add_ingredient(COIN, 25)
 	watch_signals(EventBus)
 	assert_true(StarChart.light(FAM, &"root"))
-	assert_eq(GameState.obols, 15, "the cost is paid at once")
+	assert_eq(GameState.get_ingredient_count(COIN), 15, "the cost is paid at once, in the chart's currency")
+	assert_eq(GameState.obols, 999, "Obols are not spent on stars")
 	assert_eq(StarChart.lit_stars(FAM), [&"root"] as Array[StringName])
 	assert_signal_emitted_with_parameters(EventBus, "familiar_stars_changed", [FAM])
 	assert_false(StarChart.light(FAM, &"root"), "no double light")
 	assert_false(StarChart.light(FAM, &"a"), "too poor")
-	assert_eq(GameState.obols, 15, "a refused light costs nothing")
+	assert_eq(GameState.get_ingredient_count(COIN), 15, "a refused light costs nothing")
+
+
+func test_light_never_spends_the_reserved_amount() -> void:
+	GameState.add_ingredient(COIN, 12)
+	assert_eq(StarChart.can_light(FAM, &"root", 3), StarChart.Verdict.TOO_POOR, "12 held, 3 set aside: 9 < 10")
+	assert_false(StarChart.light(FAM, &"root", 3))
+	assert_eq(GameState.get_ingredient_count(COIN), 12, "nothing spent")
+	assert_true(StarChart.light(FAM, &"root", 2))
+	assert_eq(GameState.get_ingredient_count(COIN), 2, "the reserved amount is left")
 
 
 func test_grant_ignores_requirements_and_cost_but_not_hidden() -> void:
-	GameState.obols = 0
 	assert_true(StarChart.grant(FAM, &"b"))
-	assert_eq(GameState.obols, 0)
+	assert_eq(GameState.get_ingredient_count(COIN), 0)
 	assert_false(StarChart.grant(FAM, &"hidden"), "hidden constellation")
 	assert_false(StarChart.grant(FAM, &"b"), "already lit")
 
 
 func test_unlight_and_reset_refund_nothing() -> void:
-	GameState.obols = 100
+	GameState.add_ingredient(COIN, 100)
 	StarChart.light(FAM, &"root")
 	StarChart.light(FAM, &"a")
 	assert_true(StarChart.unlight(FAM, &"root"))
@@ -105,7 +121,7 @@ func test_unlight_and_reset_refund_nothing() -> void:
 	assert_false(StarChart.unlight(FAM, &"root"))
 	StarChart.reset(FAM)
 	assert_eq(StarChart.lit_stars(FAM).size(), 0)
-	assert_eq(GameState.obols, 70, "no refund")
+	assert_eq(GameState.get_ingredient_count(COIN), 70, "no refund")
 
 
 func test_counts_cover_the_root_and_revealed_constellations() -> void:
@@ -131,14 +147,19 @@ func test_modifiers_sum_lit_stars_and_keep_only_the_best_multiplier() -> void:
 	assert_eq(mods.sequence_multiplier(2), 1.0)
 	assert_eq(mods.sequence_multiplier(3), 1.25)
 	assert_eq(mods.sequence_multiplier(6), 1.5, "the highest applicable multiplier, never 1.25 x 1.5")
+	assert_true(mods.sacrifice_unlocked)
 	assert_eq(FamiliarModifiers.from_lit(_roster, {}).max_health_bonus, 0)
+	assert_false(FamiliarModifiers.from_lit(_roster, {}).sacrifice_unlocked)
 
 
 func test_current_reads_game_state() -> void:
 	StarChart.grant(FAM, &"root")
 	assert_eq(FamiliarModifiers.current().max_health_bonus, 5)
+	assert_false(FamiliarModifiers.from_lit(_roster, {}).to_witch_passives().sacrifice_unlocked,
+			"no star lit: sacrificing is locked in dungeon fights")
 	var passives: WitchPassives = FamiliarModifiers.current().to_witch_passives()
-	assert_true(passives.is_empty(), "the root has no fight-time effect")
+	assert_true(passives.sacrifice_unlocked, "the root unlocks sacrificing")
+	assert_eq(passives.start_block, 0)
 
 
 func test_run_adds_the_max_hp_bonus_and_heals_after_won_fights() -> void:
@@ -152,7 +173,8 @@ func test_run_adds_the_max_hp_bonus_and_heals_after_won_fights() -> void:
 	var plain: RunState = RunState.start(null, [] as Array[CardData], 30, 1)
 	assert_eq(plain.max_health, 30)
 	assert_eq(plain.heal_after_won_fight(), 0)
-	assert_null(plain.witch_passives(), "no stars: no passives")
+	assert_not_null(plain.witch_passives(), "no stars (the prologue): empty passives, never null")
+	assert_false(plain.witch_passives().sacrifice_unlocked, "so sacrificing stays locked")
 
 
 func test_every_star_chart_is_well_formed() -> void:
@@ -167,6 +189,7 @@ func test_every_star_chart_is_well_formed() -> void:
 		charts += 1
 		var chart: StarChartData = familiar.star_chart
 		var where: String = String(familiar.id)
+		assert_not_null(chart.currency, "%s: the chart has a currency" % where)
 		var root: StarData = chart.find_star(chart.root_star)
 		assert_not_null(root, "%s: the root star exists" % where)
 		if root != null:

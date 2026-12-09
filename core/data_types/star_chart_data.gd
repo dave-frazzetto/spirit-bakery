@@ -3,10 +3,24 @@ extends Resource
 ## A familiar's star chart (PRD familiar-constellations): a root star shared by every constellation, the
 ## constellations and all their stars. Read-only data; the rules are in [StarChart] (core/familiars).
 
+## What its stars cost: an ingredient from GameState's pantry (Obi's chart: substance, won in the abyss), so lighting
+## stars competes with recipes that need the same ingredient (ADR substance-lights-the-familiar-stars).
+@export var currency: IngredientData
+
 ## Id of the star every constellation grows from (it has no requirements and belongs to no constellation).
 @export var root_star: StringName = &""
 @export var constellations: Array[ConstellationData] = []
 @export var stars: Array[StarData] = []
+
+
+## Id of [member currency] (empty when none is set).
+func currency_id() -> StringName:
+	return currency.id if currency != null else &""
+
+
+## Display name of [member currency] ("Substance"; "?" when none is set).
+func currency_name() -> String:
+	return currency.display_name if currency != null else "?"
 
 
 ## The star with [param id], or null.

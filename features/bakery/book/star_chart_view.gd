@@ -2,17 +2,17 @@ class_name StarChartView
 extends Control
 ## A familiar's star chart on the spell book's night stage (Familiars section, PRD familiar-constellations): the stars
 ## of its [StarChartData] at their normalized positions scaled to the chart area, a line between each star and the
-## stars it requires, the revealed constellations' names and the Obols at hand. Each star is a [StarButton] instanced
+## stars it requires, the revealed constellations' names and the chart's currency at hand (Obi: substance). Each star is a [StarButton] instanced
 ## at runtime; the lines are drawn here, under them. Lit lines glow gold; the stars of a hidden constellation are
 ## faint outlines with no lines and the constellation's hint near them.
 ##
 ## Clicking a lightable star lights it at once through [method StarChart.light] (no confirm): it flares, the line from
 ## the star it grew from glows in and the stars it opens start to pulse. Clicking any other star shakes it and says
-## why. The chart follows EventBus.obols_changed and familiar_stars_changed. FamiliarStage instances this scene and
+## why. The chart follows EventBus.ingredients_changed and familiar_stars_changed. FamiliarStage instances this scene and
 ## calls [method set_familiar].
 
 @export var star_scene: PackedScene = preload("res://features/bakery/book/star_button.tscn")
-## Space kept free around the chart area (left, top, right, bottom pixels): the top holds the title and the Obols,
+## Space kept free around the chart area (left, top, right, bottom pixels): the top holds the title and the currency,
 ## the bottom the help line.
 @export var chart_margins: Vector4 = Vector4(40.0, 86.0, 40.0, 70.0):
 	set(value):
@@ -35,15 +35,20 @@ extends Control
 @export var can_light_text: String = "Can light: click to light it"
 @export var can_light_touch_text: String = "Can light: tap to light it"
 @export var locked_text: String = "Needs a connected lit star"
-## %d is the Obols still missing.
-@export var too_poor_format: String = "Not enough Obols (%d more needed)"
-@export var cost_format: String = "Cost: %d Obols"
+## %s is the currency's name, %d how much is still missing.
+@export var too_poor_format: String = "Not enough %s (%d more needed)"
+## %d is the cost, %s the currency's name.
+@export var cost_format: String = "Cost: %d %s"
+## Added to the too-poor note while tonight's plan sets some aside: %d is that amount.
+@export var reserved_format: String = "%d set aside for tonight's bake"
 ## Shown when a familiar has no chart.
 @export var no_chart_text: String = "No stars answer yet..."
 ## Seconds the refusal note stays before fading.
 @export_range(0.2, 6.0, 0.1) var whisper_seconds: float = 1.8
 
 var _familiar: FamiliarData = null
+## Ingredient id -> amount set aside by tonight's plan (the book's planner): never spent on stars.
+var _reserved: Dictionary[StringName, int] = {}
 var _chart: StarChartData = null
 ## Star id -> its button.
 var _buttons: Dictionary[StringName, StarButton] = {}
@@ -55,7 +60,9 @@ var _whisper_tween: Tween = null
 @onready var _stars: Control = %Stars
 @onready var _hints: Control = %Hints
 @onready var _title: Label = %TitleLabel
-@onready var _obols_label: Label = %ObolsLabel
+@onready var _currency_box: Control = %CurrencyBox
+@onready var _currency_icon: CoinIcon = %CurrencyIcon
+@onready var _currency_label: Label = %CurrencyLabel
 @onready var _whisper: Label = %Whisper
 
 
@@ -63,7 +70,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_whisper.visible = false
 	resized.connect(_layout)
-	EventBus.obols_changed.connect(func(_obols: int) -> void: refresh())
+	EventBus.ingredients_changed.connect(refresh)
 	EventBus.familiar_stars_changed.connect(_on_familiar_stars_changed)
 	InputMode.mode_changed.connect(func(_touch: bool) -> void: refresh())
 	_build()
@@ -74,6 +81,23 @@ func set_familiar(familiar: FamiliarData) -> void:
 	_familiar = familiar
 	if is_node_ready():
 		_build()
+
+
+## Sets the ingredients tonight's plan sets aside (id -> amount); stars can only spend what is left.
+func set_reserved(reserved: Dictionary[StringName, int]) -> void:
+	_reserved = reserved.duplicate()
+	refresh()
+
+
+## How much of the chart's currency can be spent on stars: held minus what the plan sets aside.
+func available() -> int:
+	if _chart == null:
+		return 0
+	return maxi(0, StarChart.held(_chart) - _reserved_currency())
+
+
+func _reserved_currency() -> int:
+	return _reserved.get(_chart.currency_id(), 0) if _chart != null else 0
 
 
 ## The button of star [param star_id] (null when not shown; read by checks and screenshots).
@@ -93,8 +117,8 @@ func press_star(star_id: StringName) -> bool:
 		return false
 	var button: StarButton = star_button(star_id)
 	var verdict: StarChart.Verdict = StarChart.check(_chart, GameState.get_lit_stars(_familiar.id), star_id,
-			GameState.obols)
-	if verdict == StarChart.Verdict.OK and StarChart.light(_familiar.id, star_id):
+			available())
+	if verdict == StarChart.Verdict.OK and StarChart.light(_familiar.id, star_id, _reserved_currency()):
 		_celebrate(star_id)
 		return true
 	if button != null:
@@ -140,11 +164,12 @@ func _build() -> void:
 	_layout()
 
 
-## Updates every star's state and tooltip, the title and the Obols (after a purchase, new Obols, a debug change).
+## Updates every star's state and tooltip, the title and the currency at hand (after lighting, new substance, a
+## debug change).
 func refresh() -> void:
 	if not is_node_ready():
 		return
-	_obols_label.text = str(GameState.obols)
+	_refresh_currency()
 	if _chart == null:
 		_title.text = no_chart_text
 		queue_redraw()
@@ -157,7 +182,7 @@ func refresh() -> void:
 	var lit: Array[StringName] = GameState.get_lit_stars(_familiar.id)
 	for star_id: StringName in _buttons:
 		var star: StarData = _chart.find_star(star_id)
-		var verdict: StarChart.Verdict = StarChart.check(_chart, lit, star_id, GameState.obols)
+		var verdict: StarChart.Verdict = StarChart.check(_chart, lit, star_id, available())
 		_buttons[star_id].setup(star, _state_for(verdict), _tooltip_for(star, verdict))
 	queue_redraw()
 
@@ -182,7 +207,7 @@ func _tooltip_for(star: StarData, verdict: StarChart.Verdict) -> String:
 	if not effect.is_empty():
 		lines.append(effect)
 	if verdict != StarChart.Verdict.LIT:
-		lines.append(cost_format % star.cost)
+		lines.append(cost_format % [star.cost, _chart.currency_name()])
 	lines.append(_reason(verdict, star) if verdict != StarChart.Verdict.OK
 			else (can_light_touch_text if InputMode.is_touch() else can_light_text))
 	return "\n".join(lines)
@@ -196,8 +221,26 @@ func _reason(verdict: StarChart.Verdict, star: StarData) -> String:
 		StarChart.Verdict.LOCKED:
 			return locked_text
 		StarChart.Verdict.TOO_POOR:
-			return too_poor_format % maxi(0, (star.cost if star != null else 0) - GameState.obols)
+			var note: String = too_poor_format % [_chart.currency_name(),
+					maxi(0, (star.cost if star != null else 0) - available())]
+			if _reserved_currency() > 0:
+				note += "\n" + reserved_format % _reserved_currency()
+			return note
 	return StarChart.verdict_text(verdict)
+
+
+## The currency box: the chart's currency, in its placeholder colour, and how much GameState holds.
+func _refresh_currency() -> void:
+	var currency: IngredientData = _chart.currency if _chart != null else null
+	_currency_box.visible = currency != null
+	if currency == null:
+		return
+	_currency_label.text = str(available())
+	_currency_icon.coin_color = currency.placeholder_color
+	_currency_icon.rim_color = currency.placeholder_color.darkened(0.5)
+	_currency_box.tooltip_text = "%s to spend on stars" % currency.display_name
+	if _reserved_currency() > 0:
+		_currency_box.tooltip_text += " (%s)" % (reserved_format % _reserved_currency())
 
 
 ## The star just lit flares, the lines from its lit parents glow in; refresh() already made its children pulse.

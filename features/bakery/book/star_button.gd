@@ -15,7 +15,7 @@ enum State {
 	LIT,
 	## Can be lit now: pulses.
 	LIGHTABLE,
-	## Revealed but not lightable now (a required star is unlit, or the Obols are short): dim.
+	## Revealed but not lightable now (a required star is unlit, or the currency is short): dim.
 	BLOCKED,
 	## Its constellation is hidden: faint blurred outline, no input.
 	HIDDEN,

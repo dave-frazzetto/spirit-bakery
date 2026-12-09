@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = &"obi_heart"
 display_name = "Obi's Heart"
-description = "The star every constellation grows from. +5 max HP."
-cost = 15
+description = "The star every constellation grows from. Sacrifice a card for 1 mana in fights."
+cost = 2
 position = Vector2(0.5, 0.6)
-max_health_bonus = 5
+unlocks_sacrifice = true

@@ -1,7 +1,7 @@
 ---
 type: Product Requirements Document
 title: Familiar constellations
-description: Each familiar has a star chart; Obi's first constellation, The Lantern, lets the witch spend Obols to light stars that permanently boost her in the dungeon (max HP, heal after won fights, sequence damage, start block).
+description: Each familiar has a star chart; Obi's first constellation, The Lantern, lets the witch spend substance to light stars that permanently boost her in the dungeon (sacrificing cards for mana, max HP, heal after won fights, sequence damage, start block).
 tags: []
 generated:
   by: arkouda/0.8.0
@@ -10,6 +10,7 @@ status: stable
 lifecycle: approved
 owner: []
 decisions:
+  - substance-lights-the-familiar-stars
   - familiar-star-charts-as-data-and-witch-passives-through-the-combat-request
   - bakery-book-overlay-with-sections-and-a-stage
   - day-cycle-rules-in-core-day
@@ -33,24 +34,24 @@ bakery -> dungeon: sell pastries, light a star, fight a little stronger.
 ## Approach
 
 Each familiar has a star chart: a root star shared by a few constellations branching out of it. Stars are lit with
-Obols, one at a time, along the lines of the chart; every lit star is a permanent bonus for the witch (Obi stays a
+substance (Obols until ADR `substance-lights-the-familiar-stars`), one at a time, along the lines of the chart; every lit star is a permanent bonus for the witch (Obi stays a
 visual companion in combat). For Obi only the first constellation, The Lantern, is usable; the other two are shown
 obfuscated with a hint, waiting for a later unlock. Charts and stars are designer data; the rules are node-free.
 
 ## Requirements
 
 - FR-1 Every familiar may have a star chart (data): a root star, constellations (id, name, revealed, hint) and stars
-  (id, name, description, Obols cost, required stars, constellation, position on the chart, effects). One `.tres` per
+  (id, name, description, cost in the chart's currency ingredient, required stars, constellation, position on the chart, effects). One `.tres` per
   star under `data/familiars/<familiar>/stars/`, one per constellation, one chart per familiar referenced by its
   `FamiliarData`. Unknown familiars have no chart.
-- FR-2 Obi's chart: the root star (+5 max HP) shared by three constellations. The Lantern (placeholder name) is
+- FR-2 Obi's chart: the root star (Obi's Heart: unlocks sacrificing a card for mana in dungeon fights; ADR `substance-lights-the-familiar-stars`) shared by three constellations. The Lantern (placeholder name) is
   revealed and usable; two more are obfuscated (faint, blurred star outlines, no lines, a hint each: "Stars that
   answer to the moon...", "A cold, patient light..."), cannot be lit and have no unlock rule yet.
 - FR-3 The Lantern: branch A, from the root: +5 max HP -> Heal 2 HP after each won fight -> +10 max HP; branch B, from
   the root: sequences of 3+ cards deal x1.25 damage -> sequences of 5+ cards deal x1.5 damage -> start each fight with
-  3 Block. Each star requires the previous one. Costs are placeholders (15 to 60 Obols) in the data.
+  3 Block. Each star requires the previous one. Costs are placeholders (2 to 12 substance) in the data.
 - FR-4 A star can be lit only when every star it requires is lit, its constellation is revealed (the root always
-  is), it is not lit yet and the Obols cover its cost. Lighting spends the Obols at once, with no confirmation.
+  is), it is not lit yet and the substance held covers its cost. Lighting spends the substance at once, with no confirmation.
 - FR-5 Lit stars are permanent for the game: no refund, no respec. New Game puts every star out.
 - FR-6 Bonuses apply to the witch: the summed max HP bonus is added on top of the base max HP when a dungeon run
   starts; after every won fight of a run she heals the summed amount, capped at her max; while the current sequence
@@ -64,12 +65,18 @@ obfuscated with a hint, waiting for a later unlock. Charts and stars are designe
 - FR-9 The debug menu has a Familiars tab: one toggle per litable star of Obi's chart (on: lit for free, requirements
   ignored; off: put out, no refund) and "Reset Obi's stars"; the status line shows the stars lit.
 - FR-10 The star chart on the book's stage (`StarChartView`, one `StarButton` per star) shows the chart under the
-  night sky: the revealed constellations' names and the Obols at hand on top; lit stars bright gold with a glow and
+  night sky: the revealed constellations' names and the substance at hand on top; lit stars bright gold with a glow and
   glowing lines between them; stars that can be lit now pulse; blocked stars are dim; the hidden constellations are
   faint blurred outlines with no lines, their hint near them, and take no input. Hovering a star (touch: a long press)
-  shows its name, effect, cost and state (lit, can light, needs a connected lit star, not enough Obols). Clicking a
+  shows its name, effect, cost and state (lit, can light, needs a connected lit star, not enough substance). Clicking a
   lightable star lights it at once: it flares, the line from its parent glows in, the stars it opens start to pulse and
-  the Obols update. Clicking any other star shakes it and says why.
+  the substance count updates. Clicking any other star shakes it and says why.
+- FR-11 Stars cost substance, the non-spoiling abyss drop held in the pantry, so lighting stars competes with the
+  recipes that use it (Substance Souffle). Obols only buy bakery upgrades. Substance set aside by tonight's plan cannot
+  be spent on stars; the chart shows only what is left.
+- FR-12 Sacrificing a hand card for mana is locked in dungeon fights until Obi's Heart (the root star) is lit: no
+  sacrifice button, dropping a card on the mana pool says it is locked, and the auto end turn does not count
+  sacrifices. The prologue never has it; the Combat Test keeps it unlocked.
 
 ## Non-Goals
 

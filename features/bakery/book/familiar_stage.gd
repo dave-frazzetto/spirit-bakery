@@ -11,6 +11,7 @@ extends Control
 
 var _chart: Control = null
 var _familiar: FamiliarData = null
+var _reserved: Dictionary[StringName, int] = {}
 
 @onready var _chart_holder: Control = %ChartHolder
 @onready var _altar_view: Control = %AltarView
@@ -24,6 +25,7 @@ func _ready() -> void:
 		_chart_holder.add_child(_chart)
 		_chart.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	show_familiar(_familiar)
+	set_reserved(_reserved)
 
 
 ## Shows [param familiar]'s chart (revealed) or the summoning altar (unknown or null).
@@ -36,6 +38,13 @@ func show_familiar(familiar: FamiliarData) -> void:
 	_altar_view.visible = not revealed
 	if revealed and _chart != null and _chart.has_method(&"set_familiar"):
 		_chart.call(&"set_familiar", familiar)
+
+
+## Passes the ingredients tonight's plan sets aside to the chart (stars never spend them).
+func set_reserved(reserved: Dictionary[StringName, int]) -> void:
+	_reserved = reserved.duplicate()
+	if _chart != null and _chart.has_method(&"set_reserved"):
+		_chart.call(&"set_reserved", _reserved)
 
 
 ## True while the star chart (not the altar) is shown (read by checks and screenshots).
