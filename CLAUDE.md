@@ -19,13 +19,14 @@ core/day/          the bakery's day, node-free rules: DayCycle (start_day, open_
 core/familiars/    familiar star charts, node-free rules over GameState.familiar_stars: StarChart (check / can_light / light
                    with Obols, debug grant / unlight / reset, lit counts), FamiliarModifiers (summed effects of lit stars:
                    max HP bonus, heal after won fight, start Block, sequence damage tiers; to_witch_passives)
-core/world/        shared 2.5D room pieces: WorldWitch, WorldObi, FollowCamera, PlaceholderBillboard (+ PlaceholderPainter),
+core/world/        shared 2.5D room pieces: WorldWitch, WorldObi, FollowCamera (@tool: previews the game view in the editor;
+                   every room layout has an editor-only CameraPreview), PlaceholderBillboard (+ PlaceholderPainter),
                    WallBlock, GroundPatch, WorldLayers (dungeon rooms and the shop front)
 core/ui/           ArtView (placeholder-or-texture visual), CardView, DeckPicker, InventoryView (pantry + dungeon `I`), NightClock,
                    DayHud (Day N, Obols, SleepButton: the Go to sleep moon), CoinIcon;
                    juice/ (GlowFx, FireFx, FireworksFx, ConfettiFx: shared by combat and Pastry Time);
                    touch/ (TouchGesture, CardInspector, TouchTooltip, TouchActionButton, TouchOnly, TouchText, FullscreenButton)
-core/data_types/   CardData (+ CardKindPalette), CardEffect, Targeting, EnemyData, EnemyActionData, EncounterData,
+core/data_types/   CardData (+ CardKindPalette), CameraSettings, CardEffect, Targeting, EnemyData, EnemyActionData, EncounterData,
                    IngredientData, IngredientAmount, RecipeData, RecipeBook, NewGameConfig, CombatRequest, CombatResult,
                    day loop: OrdersConfig, ShopConfig, CustomerOrder, ShopCustomer, DaySummary,
                    BakeryUpgrade, UpgradeCatalog, GardenConfig; spell book familiars: FamiliarData, FamiliarRoster,
@@ -35,7 +36,8 @@ core/data_types/   CardData (+ CardKindPalette), CardEffect, Targeting, EnemyDat
                    FadeAction, SetFlagAction, WaitAction)
 features/<name>/   one folder per module (see "Feature modules" below)
 data/              designer content, one .tres per card / enemy / action / encounter / recipe / ingredient;
-                   bakery/ (orders_config.tres, shop_config.tres, upgrade_catalog.tres + upgrades/ one BakeryUpgrade
+                   world/camera_settings.tres (CameraSettings: the 3D camera of the whole game, lens, tilt, distance,
+                   fight framing); bakery/ (orders_config.tres, shop_config.tres, upgrade_catalog.tres + upgrades/ one BakeryUpgrade
                    per file, garden_config.tres); familiars/ (one FamiliarData per file + familiar_roster.tres; obi/: Obi's star chart, constellations/ and
                    stars/ one StarData per file);
                    night_shift/ (night config, rhythm balance, song + chart, tour steps);

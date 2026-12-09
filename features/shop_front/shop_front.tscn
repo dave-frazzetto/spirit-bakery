@@ -214,14 +214,15 @@ unique_name_in_owner = true
 [node name="Obi" parent="." instance=ExtResource("8")]
 unique_name_in_owner = true
 
-[node name="Camera" type="Camera3D" parent="."]
+[node name="Camera" type="Camera3D" parent="." node_paths=PackedStringArray("editor_focus")]
 unique_name_in_owner = true
 current = true
 fov = 45.0
 far = 200.0
 script = ExtResource("9")
-distance = 18.0
-focus_offset = Vector3(0, 0.6, 2.2)
+extra_distance = 2.0
+focus_shift = Vector3(0, 0, 3.7)
+editor_focus = NodePath("../Markers/WitchSpawn")
 
 [node name="InteractPrompt" type="Label3D" parent="."]
 unique_name_in_owner = true

@@ -230,7 +230,7 @@ func is_exploring() -> bool:
 
 ## Lines the fight up and frames it (QoL SDD: fight layout): the witch, Obi and [param enemy]'s actors
 ## glide into one tidy row on the nearest open floor ([method plan_fight_line]) while the camera glides to
-## frame them, feet to head, in the open space of the combat overlay ([member FollowCamera.frame_rect]).
+## frame them, feet to head, in the open space of the combat overlay ([member CameraSettings.frame_rect]).
 ## Obi stays in the row until [method finish_fight]. Awaitable; [param seconds] <= 0 jumps.
 func frame_fight(enemy: WorldEnemy, seconds: float) -> void:
 	_witch.stop()

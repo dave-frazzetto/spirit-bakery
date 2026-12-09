@@ -7,6 +7,7 @@
 [ext_resource type="PackedScene" path="res://features/dungeon/world/world_enemy.tscn" id="6_enemy"]
 [ext_resource type="Resource" path="res://data/encounters/abyss_edge.tres" id="8_enc"]
 [ext_resource type="PackedScene" path="res://core/world/placeholder_billboard.tscn" id="9_bb"]
+[ext_resource type="Script" path="res://core/world/follow_camera.gd" id="camera_preview_script"]
 
 [sub_resource type="PlaneMesh" id="void_mesh"]
 size = Vector2(70, 60)
@@ -184,3 +185,9 @@ encounter = ExtResource("8_enc")
 role = 1
 door_slot = 0
 body_size = Vector3(3.4, 2, 1.8)
+
+[node name="CameraPreview" type="Camera3D" parent="." node_paths=PackedStringArray("editor_focus")]
+current = false
+script = ExtResource("camera_preview_script")
+editor_focus = NodePath("../Spawn")
+editor_only = true

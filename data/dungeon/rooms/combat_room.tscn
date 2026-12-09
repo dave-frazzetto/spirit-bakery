@@ -22,6 +22,7 @@
 [ext_resource type="Resource" path="res://data/ingredients/glowing_mushroom.tres" id="20_mfiml"]
 [ext_resource type="Resource" path="res://data/encounters/abyss_single.tres" id="21_ataye"]
 [ext_resource type="Resource" path="res://data/ingredients/spirit_essence.tres" id="22_bo20i"]
+[ext_resource type="Script" path="res://core/world/follow_camera.gd" id="camera_preview_script"]
 
 [sub_resource type="Resource" id="Resource_irafd"]
 script = ExtResource("6_aqu3h")
@@ -387,3 +388,9 @@ yields = Array[ExtResource("6_aqu3h")]([SubResource("Resource_5o7xa"), SubResour
 presses = 2
 color = Color(0.22, 0.45, 0.25, 1)
 block_size = Vector2(1.1, 0.8)
+
+[node name="CameraPreview" type="Camera3D" parent="." node_paths=PackedStringArray("editor_focus")]
+current = false
+script = ExtResource("camera_preview_script")
+editor_focus = NodePath("../Spawn")
+editor_only = true
