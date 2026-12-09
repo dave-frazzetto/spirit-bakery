@@ -148,6 +148,37 @@ func test_walk_ins_only_buy_recipes_up_to_the_popularity_tier() -> void:
 	assert_eq(GameState.shop_customers[0].recipe_id, &"tart", "mid popularity: tarts sell")
 
 
+func test_reopen_keeps_served_customers_and_resolves_the_rest_at_the_new_popularity() -> void:
+	UpgradeShop.grant(&"cafe")
+	_set_orders([CustomerOrder.new(_bun, 2, "A"), CustomerOrder.new(_tart, 1, "B")])
+	GameState.add_crafted_good(&"bun", 2)
+	GameState.add_crafted_good(&"tart", 5)
+	Popularity.set_value(_settings.popularity_tier_mid_from - 1)
+	DayCycle.open_shop()
+	var first: ShopCustomer = DayCycle.apply_next_customer()
+	assert_true(first.success, "the buns order is served")
+	var obols: int = GameState.obols
+	Popularity.set_value(_settings.popularity_tier_mid_from)
+	DayCycle.reopen_shop()
+	assert_true(GameState.shop_open)
+	assert_eq(GameState.shop_cursor, 1, "the served customer stays served")
+	assert_eq(GameState.shop_customers[0], first)
+	assert_eq(DayCycle.customers_left(), 1 + Popularity.guests_for(GameState.popularity, _settings),
+			"the tarts order, then the walk-ins of the new popularity")
+	assert_eq(GameState.shop_customers[1].order_index, 1)
+	assert_eq(GameState.shop_customers[2].recipe_id, &"tart", "mid popularity: walk-ins buy tarts now")
+	DayCycle.apply_next_customer()
+	assert_eq(GameState.obols, obols + _tart.order_price, "the tarts order pays, the buns order is not paid twice")
+
+
+func test_reopen_opens_a_closed_shop() -> void:
+	_set_orders([CustomerOrder.new(_bun, 2, "A")])
+	DayCycle.reopen_shop()
+	assert_true(GameState.shop_open)
+	assert_eq(GameState.shop_cursor, 0)
+	assert_eq(GameState.shop_customers.size(), 1)
+
+
 func test_walk_ins_never_change_popularity() -> void:
 	UpgradeShop.grant(&"cafe")
 	_set_orders([])

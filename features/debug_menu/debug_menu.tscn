@@ -194,6 +194,12 @@ layout_mode = 2
 custom_minimum_size = Vector2(520, 64)
 text = "Regenerate today's orders"
 
+[node name="ReopenShopButton" type="Button" parent="Margin/VBox/Tabs/Bakery/Columns/Grid"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(520, 64)
+text = "Reopen the shop today"
+
 [node name="SleepNowButton" type="Button" parent="Margin/VBox/Tabs/Bakery/Columns/Grid"]
 unique_name_in_owner = true
 layout_mode = 2

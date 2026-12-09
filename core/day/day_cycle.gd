@@ -76,14 +76,39 @@ static func regenerate_orders() -> void:
 static func open_shop() -> void:
 	if GameState.shop_open:
 		return
+	GameState.shop_customers = _resolve_opening(GameState.current_orders)
+	GameState.shop_cursor = 0
+	GameState.shop_open = true
+
+
+## Debug (PRD cafe-and-popularity FR-11): today's opening resolved again from the pastries left and today's
+## popularity, so a designer can replay a day at another popularity. Customers already served stay served (their sale
+## is kept, an order served is not served twice); the customers not met yet are replaced by the new opening (the
+## orders not served yet, then the walk-ins today's popularity brings). Opens the shop if it was closed.
+## Stage 2 (live cafe session) turns this into clearing GameState.shop_session_done_today.
+static func reopen_shop() -> void:
+	var served: Array[ShopCustomer] = []
+	var orders: Array[CustomerOrder] = GameState.current_orders.duplicate()
+	if GameState.shop_open:
+		for i: int in mini(GameState.shop_cursor, GameState.shop_customers.size()):
+			var event: ShopCustomer = GameState.shop_customers[i]
+			served.append(event)
+			if event.kind == ShopCustomer.Kind.ORDER and event.order_index >= 0 and event.order_index < orders.size():
+				orders[event.order_index] = null
+	var customers: Array[ShopCustomer] = served.duplicate()
+	customers.append_array(_resolve_opening(orders))
+	GameState.shop_customers = customers
+	GameState.shop_cursor = served.size()
+	GameState.shop_open = true
+
+
+## The opening of [param orders] (null entries are skipped, their indices kept) on today's stock, popularity and cafe.
+static func _resolve_opening(orders: Array[CustomerOrder]) -> Array[ShopCustomer]:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([GameState.world_seed, GameState.day, "shop"])
 	var orders_cfg: OrdersConfig = orders_config()
-	GameState.shop_customers = ShopOpening.resolve(GameState.current_orders, GameState.crafted_goods.duplicate(),
-			walk_ins_today(), book(), rng, orders_cfg.customer_names, orders_cfg.customer_colors,
-			Popularity.guests_may_order)
-	GameState.shop_cursor = 0
-	GameState.shop_open = true
+	return ShopOpening.resolve(orders, GameState.crafted_goods.duplicate(), walk_ins_today(), book(), rng,
+			orders_cfg.customer_names, orders_cfg.customer_colors, Popularity.guests_may_order)
 
 
 ## Walk-ins of today's opening: none before the Open Cafe upgrade, else the guests today's popularity brings.

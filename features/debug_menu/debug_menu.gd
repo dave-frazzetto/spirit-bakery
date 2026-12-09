@@ -30,6 +30,7 @@ extends Control
 @onready var _fill_pantry_button: Button = %FillPantryButton
 @onready var _add_pastries_button: Button = %AddPastriesButton
 @onready var _regenerate_orders_button: Button = %RegenerateOrdersButton
+@onready var _reopen_shop_button: Button = %ReopenShopButton
 @onready var _sleep_button: Button = %SleepNowButton
 @onready var _clear_compost_button: Button = %ClearCompostButton
 ## One CheckButton per catalog upgrade (FR-16), built in code from the catalog.
@@ -74,6 +75,7 @@ func _ready() -> void:
 	_fill_pantry_button.pressed.connect(fill_pantry)
 	_add_pastries_button.pressed.connect(add_pastries)
 	_regenerate_orders_button.pressed.connect(regenerate_orders)
+	_reopen_shop_button.pressed.connect(reopen_shop)
 	_sleep_button.pressed.connect(sleep_now)
 	_clear_compost_button.pressed.connect(clear_compost)
 	var settings: BakerySettings = DayCycle.bakery_settings()
@@ -145,6 +147,18 @@ func regenerate_orders() -> void:
 		return
 	DayCycle.regenerate_orders()
 	_done("Today's orders regenerated (%d orders)" % GameState.current_orders.size())
+
+
+## Resolves today's opening again from the pastries left and the current popularity (PRD cafe-and-popularity FR-11):
+## customers already served stay served, the rest come again. The shop front plays them on the next visit.
+func reopen_shop() -> void:
+	DayCycle.reopen_shop()
+	var walk_ins: int = 0
+	for i: int in range(GameState.shop_cursor, GameState.shop_customers.size()):
+		if GameState.shop_customers[i].kind == ShopCustomer.Kind.WALK_IN:
+			walk_ins += 1
+	_done("Shop reopened: %d customers to serve (%d walk-ins), popularity %d (%s)" % [DayCycle.customers_left(),
+			walk_ins, GameState.popularity, Popularity.tier_name(Popularity.tier())])
 
 
 ## Goes to sleep without leaving the menu: the summary waits in GameState for the kitchen.
