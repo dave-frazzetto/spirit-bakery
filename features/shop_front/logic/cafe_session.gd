@@ -47,7 +47,7 @@ enum EventKind {
 	ORDER_FAILED, ## Its order could not be filled: popularity_delta (negative), missing pastries in quantity_missing.
 	GUEST_ARRIVED, ## A guest came to the door (guest_id, name / color).
 	GUEST_QUEUED, ## The guest waits standing in the seat queue (no free chair).
-	GUEST_SAT, ## The guest sat at chair `seat`; its bubbles are open (recipe_id: its pastry bubble).
+	GUEST_SAT, ## The guest got chair `seat` and its bubbles (recipe_id: its first bubble); it walks there now.
 	GUEST_TURNED_AWAY, ## Nothing the guest could order: it does not come in (or leaves the queue). No penalty.
 	BUBBLE_SERVED, ## The right item was delivered: obols (with the table bonus), popularity_delta, stock_id / stock_taken.
 	BUBBLE_FAILED, ## A wrong item of the bubble's kind was handed over unpaid: popularity_delta, stock_id / stock_taken.
@@ -58,6 +58,7 @@ enum EventKind {
 	PICKED_UP, ## The witch took an item (item_kind, recipe_id) in her hands.
 	PUT_BACK, ## The held item went back to the stock (or was dropped, for a non-pastry).
 	SESSION_ENDED, ## The session is over (end_reason); a happy bonus brings obols and popularity_delta.
+	GUEST_SETTLED, ## The guest sits down at its chair: its bubbles show and their patience clocks start now.
 }
 
 ## One thing that happened, for the scene to animate and [method CafeBridge.apply] to record.
@@ -173,6 +174,10 @@ class Guest:
 	var bubbles: Array[Bubble] = []
 	## Seconds of eating left (EATING only).
 	var eating_left: float = 0.0
+	## True while a SEATED guest walks to its chair: its bubbles wait, their clocks do not run, it cannot be served.
+	var walking: bool = false
+	## Seconds left before a walking guest sits down anyway (the safety net of [method sit_down]).
+	var walk_left: float = 0.0
 
 	## Open bubbles of [param kind].
 	func open_bubbles(kind: ItemKind) -> Array[Bubble]:
@@ -238,6 +243,7 @@ var _drinks: Array[DrinkData] = []
 var _next_bubble_serial: int = 0
 var _rng := RandomNumberGenerator.new()
 var _cafe_owned: bool = false
+var _guests_walk: bool = false
 var _seat_count: int = 0
 var _start_popularity: int = 0
 var _popularity: int = 0
@@ -408,6 +414,13 @@ func queue() -> Array[Guest]:
 	return _queue.duplicate()
 
 
+## When on, a guest given a chair first walks there: its bubbles' clocks start only at [method sit_down] (the
+## scene calls it when the guest reaches the chair), or after BakerySettings.guest_walk_max_seconds at the latest.
+## Off (the default, for rules without a scene): a guest sits down the moment it gets its chair.
+func set_guests_walk_to_seats(on: bool) -> void:
+	_guests_walk = on
+
+
 ## Guests on chairs (seated or eating), by chair.
 func seated_guests() -> Array[Guest]:
 	var out: Array[Guest] = []
@@ -423,7 +436,7 @@ func seated_guests() -> Array[Guest]:
 func open_drink_bubbles() -> Array[Bubble]:
 	var out: Array[Bubble] = []
 	for g: Guest in _guests.values():
-		if g.state == GuestState.SEATED:
+		if g.state == GuestState.SEATED and not g.walking:
 			out.append_array(g.open_bubbles(ItemKind.DRINK))
 	out.sort_custom(func(a: Bubble, b: Bubble) -> bool: return a.serial < b.serial)
 	return out
@@ -438,7 +451,7 @@ func best_seat_for(seats: Array[int]) -> int:
 	var fallback: int = -1
 	for seat: int in seats:
 		var g: Guest = guest_at(seat)
-		if g == null:
+		if g == null or g.walking:
 			continue
 		for bubble: Bubble in g.open_bubbles(_held.kind):
 			if item_matches(bubble, _held):
@@ -463,7 +476,11 @@ func advance(delta: float) -> Array[Event]:
 		return events
 	delta = maxf(delta, 0.0)
 	for g: Guest in seated_guests():
-		if g.state == GuestState.SEATED:
+		if g.state == GuestState.SEATED and g.walking:
+			g.walk_left -= delta
+			if g.walk_left <= 0.0:
+				_settle(g, events)
+		elif g.state == GuestState.SEATED:
 			for bubble: Bubble in g.bubbles:
 				if bubble.state != BubbleState.OPEN:
 					continue
@@ -538,7 +555,7 @@ func deliver(seat: int) -> Array[Event]:
 	if is_ended() or _held == null:
 		return events
 	var g: Guest = guest_at(seat)
-	if g == null:
+	if g == null or g.walking:
 		return events
 	var open: Array[Bubble] = g.open_bubbles(_held.kind)
 	if open.is_empty():
@@ -758,6 +775,28 @@ func _fill_seats(events: Array[Event]) -> void:
 		sat.recipe_id = bubbles[0].id
 		sat.item_kind = bubbles[0].kind
 		events.append(sat)
+		if _guests_walk:
+			g.walking = true
+			g.walk_left = _settings.guest_walk_max_seconds
+		else:
+			_settle(g, events)
+
+
+## The guest [param guest_id] reached its chair and sits down (the scene calls it on arrival): its bubbles' patience
+## clocks start. Returns GUEST_SETTLED, or nothing when that guest is not walking to a chair.
+func sit_down(guest_id: int) -> Array[Event]:
+	var events: Array[Event] = []
+	var g: Guest = guest(guest_id)
+	if is_ended() or g == null or g.state != GuestState.SEATED or not g.walking:
+		return events
+	_settle(g, events)
+	return events
+
+
+func _settle(g: Guest, events: Array[Event]) -> void:
+	g.walking = false
+	g.walk_left = 0.0
+	events.append(_guest_event(EventKind.GUEST_SETTLED, g))
 
 
 ## The bubbles of a guest sitting now (FR-16): the guest mix (pastry only / drink only / both) weighted among the

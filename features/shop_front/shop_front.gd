@@ -398,6 +398,8 @@ func open_shop() -> bool:
 	session = CafeBridge.start(seat_count())
 	if session == null:
 		return false
+	# Guests walk to their chair; their patience clocks start when they sit down there.
+	session.set_guests_walk_to_seats(true)
 	_refresh_state()
 	# The first order spirit (or guest) comes at once.
 	_handle(session.advance(0.0))
@@ -498,8 +500,9 @@ func seat_guests_now() -> void:
 		var view: GuestView = _guests[id]
 		if is_instance_valid(view.shopper) and not is_instance_valid(view.bubble):
 			var guest: CafeSession.Guest = session.guest(id) if session != null else null
-			if guest != null and guest.state == CafeSession.GuestState.SEATED:
+			if guest != null and guest.state == CafeSession.GuestState.SEATED and guest.walking:
 				view.shopper.finish_walk()
+				_handle(session.sit_down(id))
 
 
 ## Opens the counter tray (interact at the counter with empty hands).
@@ -619,6 +622,9 @@ func _animate_guest_event(event: CafeSession.Event) -> void:
 			_layout_seat_line()
 		CafeSession.EventKind.GUEST_SAT:
 			_on_guest_sat(event)
+		CafeSession.EventKind.GUEST_SETTLED:
+			var g: CafeSession.Guest = session.guest(event.guest_id)
+			_show_guest_bubble(event.guest_id, g.seat if g != null else event.seat)
 		CafeSession.EventKind.GUEST_TURNED_AWAY:
 			_on_guest_turned_away(event)
 		CafeSession.EventKind.BUBBLE_SERVED, CafeSession.EventKind.BUBBLE_FAILED, \
@@ -797,11 +803,16 @@ func _on_guest_sat(event: CafeSession.Event) -> void:
 		return
 	if event.seat >= 0 and event.seat < _seat_positions.size():
 		_walk_to(view.shopper, _seat_positions[event.seat])
-	# The request bubble pops up once the guest has sat down at the chair, not while walking to it.
+	# At the chair the guest sits down: the session starts its clocks and its request bubble pops up (GUEST_SETTLED).
 	if view.shopper.is_walking():
-		view.shopper.arrived.connect(_show_guest_bubble.bind(event.guest_id, event.seat), CONNECT_ONE_SHOT)
+		view.shopper.arrived.connect(_on_guest_reached_chair.bind(event.guest_id), CONNECT_ONE_SHOT)
 	else:
-		_show_guest_bubble(event.guest_id, event.seat)
+		_on_guest_reached_chair(event.guest_id)
+
+
+func _on_guest_reached_chair(guest_id: int) -> void:
+	if session != null:
+		_handle(session.sit_down(guest_id))
 
 
 ## Pops up a seated guest's request bubble (one item per bubble of the guest, with its patience clock).

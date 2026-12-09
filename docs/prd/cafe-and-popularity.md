@@ -92,7 +92,9 @@ session and cafe pastries, (3) espresso mini game, espresso only, (4) milk drink
   both (placeholder 45 / 25 / 30) among the possible options. When no option is possible the guest does not come in,
   and the session ends once no further guest could be served, without penalty.
 - FR-17 Each bubble shows the item's icon (the same field as the counter tray) and its own patience clock
-  (`pastry_patience_seconds` 60, `drink_patience_seconds` 75). An expired bubble fails.
+  (`pastry_patience_seconds` 60, `drink_patience_seconds` 75). The bubble pops up and its clock starts when the guest
+  sits down at its chair (at the latest `guest_walk_max_seconds` after getting it); a guest still walking there cannot
+  be served. An expired bubble fails.
 - FR-18 Serving: at the counter, interact opens the counter tray (today's pastries in stock: icon, name, count); a
   click or tap puts one pastry in the witch's hands (shown above her). One item at a time; interacting at the counter
   again puts it back into stock. At a table, interact delivers to the nearer chair whose open bubble matches the item,

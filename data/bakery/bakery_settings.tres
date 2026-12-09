@@ -16,6 +16,7 @@ cost_tier_mid_from = 5
 cost_tier_high_from = 10
 table_service_money_bonus = 0.5
 pastry_patience_seconds = 60.0
+guest_walk_max_seconds = 8.0
 drink_patience_seconds = 75.0
 eating_seconds = 4.0
 customers_per_session_base = 8
