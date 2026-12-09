@@ -5,15 +5,17 @@ extends Control
 ## dungeon run. Its story moments are triggers for the StoryDirector: every visit announces
 ## [constant StoryTriggers.BAKERY_ENTERED] (Obi's once-per-game nudge to the Abyss is a beat), and the cauldron
 ## opening with an empty pantry announces [constant StoryTriggers.PLANNING_WITHOUT_INGREDIENTS] (Obi's hint,
-## 16.1). The first time something can be planned, Obi's tour of the panel plays (15).
+## 16.1; its beat is once per run, so reopening the book for the upgrades does not replay it). The first time something can be planned, Obi's tour of the panel plays (15).
 ##
 ## The day loop (PRD bakery-day-loop): the orders board lists today's orders, the shop spot goes to the shop front,
 ## the door allows one expedition a day (locked with a note once used), the cauldron one preparation a day (cold, with
 ## a note, once done: PRD spell-book-planning FR-1), and the DayHud shows the day, the Obols and the Go to sleep moon. On waking the summary of
 ## yesterday's sales shows first; closing it opens the orders board once that day.
 ##
-## Upgrades (PRD bakery-day-loop slice 2): the renovation ledger opens the Upgrades panel; the garden's back door
-## appears once the Open Garden upgrade is owned and opens the garden panel.
+## The spell book is one overlay with three sections (ADR bakery-book-overlay-with-sections-and-a-stage): recipes
+## (tonight's planning), upgrades (bought with Obols, PRD bakery-day-loop slice 2) and familiars; it opens from the
+## cauldron, hot or cold. The garden's back door appears once the Open Garden upgrade is owned and opens the garden
+## panel.
 
 ## Scene id of the shop front.
 const SHOP_FRONT_SCENE := &"shop_front"
@@ -29,9 +31,7 @@ const SHOP_FRONT_SCENE := &"shop_front"
 @onready var _door: KitchenSpot = %DoorButton
 @onready var _orders_board: KitchenSpot = %OrdersBoardButton
 @onready var _shop: KitchenSpot = %ShopButton
-@onready var _ledger: KitchenSpot = %LedgerButton
 @onready var _garden: KitchenSpot = %GardenButton
-@onready var _upgrades_panel: UpgradesPanel = %UpgradesPanel
 @onready var _garden_panel: GardenPanel = %GardenPanel
 @onready var _orders_panel: OrdersBoardPanel = %OrdersBoardPanel
 @onready var _summary_popup: DaySummaryPopup = %DaySummaryPopup
@@ -51,7 +51,6 @@ func _ready() -> void:
 	_door.pressed.connect(enter_dungeon)
 	_orders_board.pressed.connect(open_orders_board)
 	_shop.pressed.connect(open_shop_front)
-	_ledger.pressed.connect(open_upgrades)
 	_garden.pressed.connect(open_garden)
 	_planning_panel.appeared.connect(_on_planning_appeared)
 	_summary_popup.closed.connect(_on_summary_closed)
@@ -60,7 +59,6 @@ func _ready() -> void:
 	_compost_panel.hide()
 	_orders_panel.hide()
 	_summary_popup.hide()
-	_upgrades_panel.hide()
 	_garden_panel.hide()
 	_blocker.hide()
 	EventBus.bakery_upgrades_changed.connect(_refresh_upgrades)
@@ -76,7 +74,7 @@ func _ready() -> void:
 	_tell(StoryTriggers.BAKERY_ENTERED)
 
 
-## Opens the spell book (planning panel; read only with a note when tonight's shift is done).
+## Opens the spell book on its recipes (planning read only, with a note, when tonight's shift is done).
 func open_table() -> void:
 	_planning_panel.open()
 	if not _planning_panel.is_locked() and _planning_panel.is_pantry_empty():
@@ -91,18 +89,9 @@ func open_compost() -> void:
 	_compost_panel.open()
 
 
-## Opens the renovation ledger (bakery upgrades).
-func open_upgrades() -> void:
-	_upgrades_panel.open()
-
-
 ## Opens the garden panel (only reachable once the garden is owned).
 func open_garden() -> void:
 	_garden_panel.open()
-
-
-func upgrades_panel() -> UpgradesPanel:
-	return _upgrades_panel
 
 
 func garden_spot() -> KitchenSpot:

@@ -5,8 +5,16 @@
 [ext_resource type="Script" path="res://features/bakery/plan_drop_box.gd" id="2"]
 [ext_resource type="Theme" path="res://features/bakery/grimoire/grimoire_theme.tres" id="3"]
 [ext_resource type="Script" path="res://features/bakery/grimoire/grimoire_page.gd" id="4"]
-[ext_resource type="Script" path="res://features/bakery/grimoire/grimoire_spine.gd" id="5"]
+[ext_resource type="Script" path="res://features/bakery/grimoire/bookmark_ribbon.gd" id="5"]
 [ext_resource type="Script" path="res://features/bakery/grimoire/slot_runes.gd" id="6"]
+[ext_resource type="Script" path="res://features/bakery/cauldron.gd" id="7"]
+[ext_resource type="Script" path="res://features/bakery/book/stage_backdrop.gd" id="8"]
+[ext_resource type="PackedScene" path="res://features/bakery/book/upgrades_book.tscn" id="9"]
+[ext_resource type="PackedScene" path="res://features/bakery/book/familiars_book.tscn" id="10"]
+[ext_resource type="PackedScene" path="res://features/bakery/book/upgrades_stage.tscn" id="11"]
+[ext_resource type="PackedScene" path="res://features/bakery/book/familiar_stage.tscn" id="12"]
+
+[sub_resource type="StyleBoxEmpty" id="stage_panel"]
 
 [node name="PlanningPanel" type="Control"]
 layout_mode = 3
@@ -26,9 +34,10 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 1
-color = Color(0.05, 0.03, 0.08, 0.72)
+color = Color(0.05, 0.03, 0.08, 0.88)
 
-[node name="Center" type="CenterContainer" parent="."]
+[node name="Window" type="MarginContainer" parent="."]
+unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -36,214 +45,321 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 1
+theme_override_constants/margin_left = 30
+theme_override_constants/margin_top = 22
+theme_override_constants/margin_right = 30
+theme_override_constants/margin_bottom = 14
 
-[node name="Window" type="PanelContainer" parent="Center"]
-unique_name_in_owner = true
+[node name="VBox" type="VBoxContainer" parent="Window"]
 layout_mode = 2
 mouse_filter = 1
-theme_type_variation = &"GrimoireCover"
+theme_override_constants/separation = 8
 
-[node name="VBox" type="VBoxContainer" parent="Center/Window"]
+[node name="Body" type="HBoxContainer" parent="Window/VBox"]
 layout_mode = 2
-mouse_filter = 1
-theme_override_constants/separation = 12
-
-[node name="Spread" type="HBoxContainer" parent="Center/Window/VBox"]
-layout_mode = 2
+size_flags_vertical = 3
 mouse_filter = 1
 theme_override_constants/separation = 0
 
-[node name="RecipeSection" type="PanelContainer" parent="Center/Window/VBox/Spread"]
+[node name="BookCover" type="PanelContainer" parent="Window/VBox/Body"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 45.0
+mouse_filter = 1
+theme_type_variation = &"GrimoireCover"
+
+[node name="BookPage" type="PanelContainer" parent="Window/VBox/Body/BookCover"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(900, 850)
 layout_mode = 2
 mouse_filter = 1
 theme_type_variation = &"GrimoirePageLeft"
 script = ExtResource("4")
 
-[node name="VBox" type="VBoxContainer" parent="Center/Window/VBox/Spread/RecipeSection"]
+[node name="VBox" type="VBoxContainer" parent="Window/VBox/Body/BookCover/BookPage"]
 layout_mode = 2
 mouse_filter = 1
 theme_override_constants/separation = 8
 
-[node name="Title" type="Label" parent="Center/Window/VBox/Spread/RecipeSection/VBox"]
+[node name="PageTitle" type="Label" parent="Window/VBox/Body/BookCover/BookPage/VBox"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"GrimoireTitle"
 text = "Book of Hearth Spells"
 horizontal_alignment = 1
 
-[node name="Subtitle" type="Label" parent="Center/Window/VBox/Spread/RecipeSection/VBox"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"GrimoireNote"
-text = "Double click a spell, or drag it onto tonight's incantation, to bake a batch."
-horizontal_alignment = 1
-autowrap_mode = 3
-
-[node name="TouchText" type="Node" parent="Center/Window/VBox/Spread/RecipeSection/VBox/Subtitle"]
-script = ExtResource("touch_text")
-touch_text = "Tap a spell, or drag it onto tonight's incantation, to bake a batch."
-
-[node name="Rule" type="HSeparator" parent="Center/Window/VBox/Spread/RecipeSection/VBox"]
+[node name="Rule" type="HSeparator" parent="Window/VBox/Body/BookCover/BookPage/VBox"]
 layout_mode = 2
 theme_type_variation = &"GrimoireRule"
 
-[node name="RecipeRows" type="VBoxContainer" parent="Center/Window/VBox/Spread/RecipeSection/VBox"]
+[node name="RecipeSection" type="VBoxContainer" parent="Window/VBox/Body/BookCover/BookPage/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 1
+theme_override_constants/separation = 8
+
+[node name="Subtitle" type="Label" parent="Window/VBox/Body/BookCover/BookPage/VBox/RecipeSection"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"GrimoireNote"
+text = "Double click a spell, or drag it into the cauldron, to bake a batch."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="TouchText" type="Node" parent="Window/VBox/Body/BookCover/BookPage/VBox/RecipeSection/Subtitle"]
+script = ExtResource("touch_text")
+touch_text = "Tap a spell, or drag it into the cauldron, to bake a batch."
+
+[node name="RecipeRows" type="VBoxContainer" parent="Window/VBox/Body/BookCover/BookPage/VBox/RecipeSection"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 1
 theme_override_constants/separation = 6
 
-[node name="Spacer" type="Control" parent="Center/Window/VBox/Spread/RecipeSection/VBox"]
-layout_mode = 2
-size_flags_vertical = 3
-mouse_filter = 1
-
-[node name="PageNav" type="HBoxContainer" parent="Center/Window/VBox/Spread/RecipeSection/VBox"]
+[node name="UpgradesBook" parent="Window/VBox/Body/BookCover/BookPage/VBox" instance=ExtResource("9")]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
+
+[node name="FamiliarsBook" parent="Window/VBox/Body/BookCover/BookPage/VBox" instance=ExtResource("10")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+
+[node name="PageNav" type="HBoxContainer" parent="Window/VBox/Body/BookCover/BookPage/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
 mouse_filter = 1
-theme_override_constants/separation = 28
+theme_override_constants/separation = 24
 alignment = 1
 
-[node name="PrevPageButton" type="Button" parent="Center/Window/VBox/Spread/RecipeSection/VBox/PageNav"]
+[node name="PrevPageButton" type="Button" parent="Window/VBox/Body/BookCover/BookPage/VBox/PageNav"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(200, 44)
+custom_minimum_size = Vector2(170, 44)
 layout_mode = 2
 tooltip_text = "Turn back a page"
 mouse_default_cursor_shape = 2
 theme_type_variation = &"GrimoireNavButton"
 text = "<  previous"
 
-[node name="PageLabel" type="Label" parent="Center/Window/VBox/Spread/RecipeSection/VBox/PageNav"]
+[node name="PageLabel" type="Label" parent="Window/VBox/Body/BookCover/BookPage/VBox/PageNav"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(160, 0)
 layout_mode = 2
 theme_type_variation = &"GrimoireNote"
-text = "page 1 of 1"
+text = "Recipes 1/1"
 horizontal_alignment = 1
 
-[node name="NextPageButton" type="Button" parent="Center/Window/VBox/Spread/RecipeSection/VBox/PageNav"]
+[node name="NextPageButton" type="Button" parent="Window/VBox/Body/BookCover/BookPage/VBox/PageNav"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(200, 44)
+custom_minimum_size = Vector2(170, 44)
 layout_mode = 2
 tooltip_text = "Turn the page"
 mouse_default_cursor_shape = 2
 theme_type_variation = &"GrimoireNavButton"
 text = "next  >"
 
-[node name="Spine" type="Control" parent="Center/Window/VBox/Spread"]
-custom_minimum_size = Vector2(34, 0)
+[node name="Tabs" type="VBoxContainer" parent="Window/VBox/Body"]
+custom_minimum_size = Vector2(176, 0)
 layout_mode = 2
 mouse_filter = 1
+theme_override_constants/separation = 14
+
+[node name="TopGap" type="Control" parent="Window/VBox/Body/Tabs"]
+custom_minimum_size = Vector2(0, 70)
+layout_mode = 2
+mouse_filter = 1
+
+[node name="RecipesTab" type="PanelContainer" parent="Window/VBox/Body/Tabs"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(172, 0)
+layout_mode = 2
+size_flags_horizontal = 0
+mouse_filter = 1
+theme_type_variation = &"GrimoireRibbon"
 script = ExtResource("5")
 
-[node name="IncantationPage" type="PanelContainer" parent="Center/Window/VBox/Spread"]
+[node name="RecipesTabButton" type="Button" parent="Window/VBox/Body/Tabs/RecipesTab"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(790, 850)
 layout_mode = 2
 mouse_filter = 1
-theme_type_variation = &"GrimoirePageRight"
-script = ExtResource("4")
-side = 1
+tooltip_text = "Recipes: plan tonight's baking"
+mouse_default_cursor_shape = 2
+theme_type_variation = &"GrimoireTabButton"
+text = "Recipes"
+alignment = 0
 
-[node name="VBox" type="VBoxContainer" parent="Center/Window/VBox/Spread/IncantationPage"]
+[node name="UpgradesTab" type="PanelContainer" parent="Window/VBox/Body/Tabs"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 0)
+layout_mode = 2
+size_flags_horizontal = 0
+mouse_filter = 1
+theme_type_variation = &"GrimoireRibbon"
+script = ExtResource("5")
+ribbon_color = Color(0.2, 0.4, 0.18, 1)
+fold_color = Color(0.1, 0.22, 0.08, 1)
+
+[node name="UpgradesTabButton" type="Button" parent="Window/VBox/Body/Tabs/UpgradesTab"]
+unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 1
-theme_override_constants/separation = 10
+tooltip_text = "Upgrades: improve the bakery with Obols"
+mouse_default_cursor_shape = 2
+theme_type_variation = &"GrimoireTabButton"
+text = "Upgrades"
+alignment = 0
 
-[node name="Header" type="Label" parent="Center/Window/VBox/Spread/IncantationPage/VBox"]
+[node name="FamiliarsTab" type="PanelContainer" parent="Window/VBox/Body/Tabs"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 0)
 layout_mode = 2
-theme_type_variation = &"GrimoireTitle"
+size_flags_horizontal = 0
+mouse_filter = 1
+theme_type_variation = &"GrimoireRibbon"
+script = ExtResource("5")
+ribbon_color = Color(0.2, 0.22, 0.52, 1)
+fold_color = Color(0.09, 0.1, 0.3, 1)
+
+[node name="FamiliarsTabButton" type="Button" parent="Window/VBox/Body/Tabs/FamiliarsTab"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 1
+tooltip_text = "Familiars: the spirits bound to the bakery"
+mouse_default_cursor_shape = 2
+theme_type_variation = &"GrimoireTabButton"
+text = "Familiars"
+alignment = 0
+
+[node name="Stage" type="PanelContainer" parent="Window/VBox/Body"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 55.0
+mouse_filter = 1
+theme_override_styles/panel = SubResource("stage_panel")
+
+[node name="StageBackdrop" type="Control" parent="Window/VBox/Body/Stage"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("8")
+
+[node name="StageMargin" type="MarginContainer" parent="Window/VBox/Body/Stage"]
+layout_mode = 2
+mouse_filter = 1
+theme_override_constants/margin_left = 34
+theme_override_constants/margin_top = 22
+theme_override_constants/margin_right = 34
+theme_override_constants/margin_bottom = 22
+
+[node name="RecipeStage" type="VBoxContainer" parent="Window/VBox/Body/Stage/StageMargin"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 1
+theme_override_constants/separation = 8
+
+[node name="Header" type="Label" parent="Window/VBox/Body/Stage/StageMargin/RecipeStage"]
+layout_mode = 2
+theme_type_variation = &"StageTitle"
 text = "Tonight's Incantation"
 horizontal_alignment = 1
 
-[node name="Rule" type="HSeparator" parent="Center/Window/VBox/Spread/IncantationPage/VBox"]
-layout_mode = 2
-theme_type_variation = &"GrimoireRule"
-
-[node name="PlanArea" type="HBoxContainer" parent="Center/Window/VBox/Spread/IncantationPage/VBox"]
+[node name="PlanArea" type="VBoxContainer" parent="Window/VBox/Body/Stage/StageMargin/RecipeStage"]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_vertical = 3
 mouse_filter = 1
-theme_override_constants/separation = 18
+theme_override_constants/separation = 6
 
-[node name="PlanBox" type="PanelContainer" parent="Center/Window/VBox/Spread/IncantationPage/VBox/PlanArea"]
+[node name="CauldronDrop" type="PanelContainer" parent="Window/VBox/Body/Stage/StageMargin/RecipeStage/PlanArea"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(420, 330)
+custom_minimum_size = Vector2(340, 330)
 layout_mode = 2
-size_flags_horizontal = 3
-mouse_filter = 0
-theme_type_variation = &"GrimoireCircle"
+size_flags_vertical = 3
+mouse_filter = 1
+theme_override_styles/panel = SubResource("stage_panel")
 script = ExtResource("2")
 
-[node name="VBox" type="VBoxContainer" parent="Center/Window/VBox/Spread/IncantationPage/VBox/PlanArea/PlanBox"]
-layout_mode = 2
-mouse_filter = 1
-theme_override_constants/separation = 6
-
-[node name="PlanLines" type="VBoxContainer" parent="Center/Window/VBox/Spread/IncantationPage/VBox/PlanArea/PlanBox/VBox"]
+[node name="SlotRunes" type="Control" parent="Window/VBox/Body/Stage/StageMargin/RecipeStage/PlanArea/CauldronDrop"]
 unique_name_in_owner = true
-layout_mode = 2
-mouse_filter = 1
-theme_override_constants/separation = 6
-
-[node name="EmptyPlanHint" type="Label" parent="Center/Window/VBox/Spread/IncantationPage/VBox/PlanArea/PlanBox/VBox"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_vertical = 6
-theme_type_variation = &"GrimoireNote"
-theme_override_font_sizes/font_size = 22
-text = "Drop spells here to weave them into tonight's baking"
-horizontal_alignment = 1
-autowrap_mode = 3
-
-[node name="RuneColumn" type="VBoxContainer" parent="Center/Window/VBox/Spread/IncantationPage/VBox/PlanArea"]
-layout_mode = 2
-mouse_filter = 1
-theme_override_constants/separation = 4
-alignment = 1
-
-[node name="RuneTitle" type="Label" parent="Center/Window/VBox/Spread/IncantationPage/VBox/PlanArea/RuneColumn"]
-layout_mode = 2
-theme_type_variation = &"GrimoireHeading"
-text = "Night slots"
-horizontal_alignment = 1
-
-[node name="SlotRunes" type="Control" parent="Center/Window/VBox/Spread/IncantationPage/VBox/PlanArea/RuneColumn"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(250, 250)
 layout_mode = 2
 mouse_filter = 1
 tooltip_text = "Lit runes are the night slots tonight's batches burn"
 script = ExtResource("6")
+rune_size = 36.0
+unlit_color = Color(0.96, 0.86, 0.66, 0.3)
+lit_color = Color(1, 0.62, 0.2, 1)
+glow_color = Color(1, 0.72, 0.25, 0.35)
+ring_color = Color(0.95, 0.75, 0.4, 0.35)
+show_label = false
 
-[node name="ReservedLabel" type="Label" parent="Center/Window/VBox/Spread/IncantationPage/VBox"]
+[node name="StageCauldron" type="Control" parent="Window/VBox/Body/Stage/StageMargin/RecipeStage/PlanArea/CauldronDrop/SlotRunes"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(690, 0)
+layout_mode = 0
+offset_right = 180.0
+offset_bottom = 180.0
+mouse_filter = 2
+script = ExtResource("7")
+label_text = ""
+
+[node name="SlotsLabel" type="Label" parent="Window/VBox/Body/Stage/StageMargin/RecipeStage/PlanArea"]
+unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"GrimoireInk"
-text = "Set aside: nothing yet"
+theme_type_variation = &"StageHeading"
+text = "Night slots 0/8"
+horizontal_alignment = 1
+
+[node name="PlanBox" type="PanelContainer" parent="Window/VBox/Body/Stage/StageMargin/RecipeStage/PlanArea"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 92)
+layout_mode = 2
+theme_type_variation = &"StagePlanBox"
+script = ExtResource("2")
+
+[node name="VBox" type="VBoxContainer" parent="Window/VBox/Body/Stage/StageMargin/RecipeStage/PlanArea/PlanBox"]
+layout_mode = 2
+mouse_filter = 1
+theme_override_constants/separation = 6
+
+[node name="PlanLines" type="GridContainer" parent="Window/VBox/Body/Stage/StageMargin/RecipeStage/PlanArea/PlanBox/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 1
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 6
+columns = 2
+
+[node name="EmptyPlanHint" type="Label" parent="Window/VBox/Body/Stage/StageMargin/RecipeStage/PlanArea/PlanBox/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 6
+theme_type_variation = &"StageNote"
+text = "Drop spells here or into the cauldron to weave them into tonight's baking"
+horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="OrdersHint" type="Label" parent="Center/Window/VBox/Spread/IncantationPage/VBox"]
+[node name="ReservedLabel" type="Label" parent="Window/VBox/Body/Stage/StageMargin/RecipeStage"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"StageText"
+text = "Set aside: nothing yet"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="OrdersHint" type="Label" parent="Window/VBox/Body/Stage/StageMargin/RecipeStage"]
 unique_name_in_owner = true
 visible = false
-custom_minimum_size = Vector2(690, 0)
 layout_mode = 2
-theme_type_variation = &"GrimoireHeading"
+theme_type_variation = &"StageHeading"
 text = "This incantation fills 0 of today's 0 orders"
+horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="Spacer" type="Control" parent="Center/Window/VBox/Spread/IncantationPage/VBox"]
-layout_mode = 2
-size_flags_vertical = 3
-mouse_filter = 1
-
-[node name="PastryTimeButton" type="Button" parent="Center/Window/VBox/Spread/IncantationPage/VBox"]
+[node name="PastryTimeButton" type="Button" parent="Window/VBox/Body/Stage/StageMargin/RecipeStage"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(320, 80)
+custom_minimum_size = Vector2(320, 72)
 layout_mode = 2
 size_flags_horizontal = 4
 tooltip_text = "Brew tonight's incantation: start the night shift"
@@ -252,32 +368,42 @@ theme_type_variation = &"GrimoireBrewButton"
 disabled = true
 text = "Brew"
 
-[node name="SpoilNote" type="Label" parent="Center/Window/VBox/Spread/IncantationPage/VBox"]
+[node name="SpoilNote" type="Label" parent="Window/VBox/Body/Stage/StageMargin/RecipeStage"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"GrimoireNote"
+theme_type_variation = &"StageNote"
 text = "Reagents left unused spoil after the night."
 horizontal_alignment = 1
 
-[node name="LockNote" type="Label" parent="Center/Window/VBox/Spread/IncantationPage/VBox"]
+[node name="LockNote" type="Label" parent="Window/VBox/Body/Stage/StageMargin/RecipeStage"]
 unique_name_in_owner = true
 visible = false
-custom_minimum_size = Vector2(690, 0)
 layout_mode = 2
-theme_type_variation = &"GrimoireWarning"
+theme_type_variation = &"StageWarning"
 text = "Obi: Today's baking is done. Open the shop, and sleep when you are ready: tomorrow we bake again!"
 horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="Footer" type="HBoxContainer" parent="Center/Window/VBox"]
+[node name="UpgradesStage" parent="Window/VBox/Body/Stage/StageMargin" instance=ExtResource("11")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+
+[node name="FamiliarStage" parent="Window/VBox/Body/Stage/StageMargin" instance=ExtResource("12")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+
+[node name="Footer" type="HBoxContainer" parent="Window/VBox"]
 layout_mode = 2
 mouse_filter = 1
 alignment = 1
 
-[node name="CloseButton" type="Button" parent="Center/Window/VBox/Footer"]
+[node name="CloseButton" type="Button" parent="Window/VBox/Footer"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(260, 50)
+custom_minimum_size = Vector2(260, 48)
 layout_mode = 2
+tooltip_text = "Close the book (Esc)"
 mouse_default_cursor_shape = 2
 theme_type_variation = &"GrimoireCoverButton"
 text = "Close the book"
@@ -286,8 +412,8 @@ text = "Close the book"
 unique_name_in_owner = true
 visible = false
 layout_mode = 0
-offset_right = 900.0
-offset_bottom = 850.0
+offset_right = 700.0
+offset_bottom = 900.0
 mouse_filter = 2
 theme_type_variation = &"GrimoirePageLeft"
 script = ExtResource("4")

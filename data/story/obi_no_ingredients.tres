@@ -12,4 +12,5 @@ timeline = &"obi_no_ingredients"
 script = ExtResource("1")
 id = &"obi_no_ingredients"
 trigger = &"planning_without_ingredients"
+once = 1
 actions = Array[ExtResource("2")]([SubResource("action_1")])

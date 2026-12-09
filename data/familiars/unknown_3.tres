@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="FamiliarData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/familiar_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"unknown_3"
+display_name = "Unknown familiar"
+placeholder_color = Color(0.16, 0.14, 0.2, 1)

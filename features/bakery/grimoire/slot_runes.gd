@@ -2,7 +2,8 @@
 class_name SlotRunes
 extends Control
 ## The night's slots as a ring of runes (PRD spell-book-planning FR-4): one rune per slot, lit (glowing) when the
-## plan uses it, faded ink when free, with "used/total" in the middle. Placeholder art drawn in [method _draw].
+## plan uses it, faded ink when free, with "used/total" in the middle (unless [member show_label] is off, e.g. when the
+## ring is drawn around the cauldron and a separate label shows the count). Placeholder art drawn in [method _draw].
 
 ## Rune strokes in a unit box (-0.5..0.5, y down): one array of polylines per rune, cycled past the last one.
 const GLYPHS: Array = [
@@ -53,6 +54,11 @@ const GLYPHS: Array = [
 	set(value):
 		label_color = value
 		queue_redraw()
+## Draw "used/total" in the middle of the ring.
+@export var show_label: bool = true:
+	set(value):
+		show_label = value
+		queue_redraw()
 @export_range(8, 96) var label_font_size: int = 34:
 	set(value):
 		label_font_size = value
@@ -83,6 +89,8 @@ func _draw() -> void:
 			draw_circle(pos, rune_size * 0.62, glow_color)
 			draw_circle(pos, rune_size * 0.4, glow_color)
 		_draw_glyph(GLYPHS[i % GLYPHS.size()], pos, lit_color if lit else unlit_color)
+	if not show_label:
+		return
 	var font: Font = get_theme_default_font()
 	var y: float = center.y + font.get_ascent(label_font_size) * 0.4
 	draw_string(font, Vector2(0.0, y), label_text(), HORIZONTAL_ALIGNMENT_CENTER, size.x, label_font_size, label_color)

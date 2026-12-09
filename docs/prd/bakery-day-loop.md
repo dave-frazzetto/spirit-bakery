@@ -14,6 +14,7 @@ decisions:
   - day-cycle-rules-in-core-day
   - shared-3d-world-pieces-in-core-world
   - debug-menu-in-the-main-menu
+  - bakery-book-overlay-with-sections-and-a-stage
 ---
 
 # Bakery day loop
@@ -92,8 +93,11 @@ Delivered in two slices, each its own PR merged before the next: (1) orders, day
 
 - FR-12 Upgrades are `BakeryUpgrade` `.tres` resources (id, name, description, cost, `requires`, numeric effect fields),
   each bought once, owned ids in `GameState.bakery_upgrades`. An upgrade whose requirements are not all owned is hidden.
-- FR-13 A renovation ledger spot in the kitchen opens an Upgrades panel: a grid of cards (placeholder icon, name,
-  description, cost, Buy greyed when unaffordable, "Owned" when bought).
+- FR-13 Upgrades are bought in the spell book's Upgrades section (opened from the cauldron; PRD
+  `spell-book-planning` FR-10; it replaced the renovation ledger spot and its Upgrades panel on 2026-12-09): the page
+  lists what can still be bought (placeholder icon, name, description, cost, Buy disabled with the reason when
+  unaffordable or a requirement is missing), the stage lists what is owned with its effect. The same book has a
+  Familiars section (Obi and unknown familiars, display only).
 - FR-14 A node-free `BakeryModifiers` sums owned upgrade effects; the shop opening, yield, spoilage and garden rules
   read it.
 - FR-15 First catalogue (costs are placeholders): Open Cafe (60, +3 walk-ins, tables and chairs appear in the shop

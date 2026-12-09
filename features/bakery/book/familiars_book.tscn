@@ -1,0 +1,55 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://features/bakery/book/familiars_book.gd" id="1"]
+
+[node name="FamiliarsBook" type="VBoxContainer"]
+size_flags_vertical = 3
+mouse_filter = 1
+theme_override_constants/separation = 14
+script = ExtResource("1")
+
+[node name="Note" type="Label" parent="."]
+layout_mode = 2
+theme_type_variation = &"GrimoireNote"
+text = "The spirits bound to this bakery. Choose one to read its stars."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Center" type="CenterContainer" parent="."]
+layout_mode = 2
+mouse_filter = 1
+
+[node name="MedallionGrid" type="GridContainer" parent="Center"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 1
+theme_override_constants/h_separation = 56
+theme_override_constants/v_separation = 18
+columns = 2
+
+[node name="Rule" type="HSeparator" parent="."]
+layout_mode = 2
+theme_type_variation = &"GrimoireRule"
+
+[node name="InfoName" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"GrimoireSpellName"
+text = "Obi"
+horizontal_alignment = 1
+
+[node name="InfoFlavour" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"GrimoireNote"
+theme_override_font_sizes/font_size = 22
+text = "Flavour"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="InfoStars" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"GrimoireHeading"
+text = "Stars lit: 0/6"
+horizontal_alignment = 1

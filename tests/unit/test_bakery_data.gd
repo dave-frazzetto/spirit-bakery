@@ -1,9 +1,11 @@
 extends GutTest
-## Bakery data invariants: the shipped recipe book and the planning panel's onboarding tour steps.
+## Bakery data invariants: the shipped recipe book, the planning panel's onboarding tour steps and the spell book's
+## familiar roster.
 ## Only checks that survive any tuning (loads, unique ids, references resolve).
 
 const BOOK: RecipeBook = preload("res://data/recipe_book.tres")
 const TOUR: TourSteps = preload("res://data/night_shift/tour_steps.tres")
+const ROSTER_PATH := "res://data/familiars/familiar_roster.tres"
 
 
 
@@ -48,3 +50,25 @@ func test_day_loop_configs_load_and_something_can_be_ordered() -> void:
 	assert_true(orders.min_slots_needed <= orders.max_slots_needed, "slot range")
 	assert_false(orders.customer_names.is_empty(), "spirits have names")
 	assert_false(OrderGenerator.orderable_recipes(BOOK).is_empty(), "some recipe has an order price")
+
+
+func test_familiar_roster_is_well_formed() -> void:
+	var roster: FamiliarRoster = load(ROSTER_PATH) as FamiliarRoster
+	assert_not_null(roster, "the familiar roster loads")
+	if roster == null:
+		return
+	assert_false(roster.familiars.is_empty(), "the roster lists familiars")
+	var ids: Dictionary[StringName, bool] = {}
+	var any_revealed: bool = false
+	for familiar: FamiliarData in roster.familiars:
+		assert_not_null(familiar, "no empty roster slot")
+		if familiar == null:
+			continue
+		assert_ne(familiar.id, &"", "familiar has an id")
+		assert_false(ids.has(familiar.id), "unique familiar %s" % familiar.id)
+		ids[familiar.id] = true
+		any_revealed = any_revealed or familiar.revealed
+	var chosen: FamiliarData = roster.default_familiar()
+	assert_not_null(chosen, "the book has a familiar to select")
+	if chosen != null and any_revealed:
+		assert_true(chosen.revealed, "the book selects a revealed familiar when there is one")

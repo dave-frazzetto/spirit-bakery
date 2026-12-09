@@ -211,3 +211,7 @@ func _input(event: InputEvent) -> void:
 	if is_running() and event.is_action_pressed(&"ui_accept"):
 		get_viewport().set_input_as_handled()
 		advance()
+	elif is_running() and event.is_action_pressed(&"ui_cancel"):
+		# Esc skips the tour (and never reaches the book under it, which would close).
+		get_viewport().set_input_as_handled()
+		skip()
