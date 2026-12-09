@@ -1,17 +1,23 @@
 class_name PlanningPanel
 extends BakeryPanel
-## The cauldron's spell book: the night shift planning screen (Night Shift SDD 11, 11.8b, 16.1, 16.3), drawn as an
-## open grimoire (PRD spell-book-planning): the left page lists the recipes as spells (paged when they overflow), the
-## right page is "Tonight's incantation" with the plan box, the night slots as runes, the reserved ingredients, the
-## orders hint and the Brew button (the old Pastry Time button: same node, same confirm popup flow).
-## Colours, fonts and sizes live in the theme grimoire/grimoire_theme.tres and in the exports below.
-## All plan changes (double click, drag in, X, drag out) go through one
-## [ShiftPlanner], built from a snapshot of GameState.ingredients on [method open].
-## Nothing in GameState changes until Pastry Time, which stores the plan in
-## GameState.pending_shift and routes to the pastry time scene.
+## The cauldron's spell book (PRD spell-book-planning, ADR bakery-book-overlay-with-sections-and-a-stage): one
+## full-screen overlay opened from the cauldron, hot or cold. On the left a single tall grimoire page that pages
+## through the whole book; on the right a stage drawn "in the world" for the section shown. Three bookmark ribbons
+## jump to a section, the arrows page through every section in turn (each move plays the page turn), and the book
+## always opens on the first recipe page.
 ##
-## Highlightable areas are registered by stable names (AREA_*) so a separate
-## component (the onboarding tour) can find them through [method highlight_rect].
+## - Recipes: the recipe rows as spells (paged); the stage is the cauldron inside the ring of night-slot runes with
+##   "Tonight's incantation" under it (plan lines, reserved ingredients, orders hint, Brew and its confirm popup).
+##   Night Shift SDD 11, 11.8b, 16.1, 16.3. All plan changes (click, drag in, X, drag out) go through one
+##   [ShiftPlanner], built from a snapshot of GameState.ingredients on [method open]. Nothing in GameState changes
+##   until Brew, which stores the plan in GameState.pending_shift and routes to the pastry time scene. Cold cauldron
+##   (GameState.shift_locked): read only, the cauldron drawn cold, Brew disabled.
+## - Upgrades ([UpgradesBook] on the page, [UpgradesStage] on the stage): buy bakery upgrades with Obols.
+## - Familiars ([FamiliarsBook], [FamiliarStage]): the familiar medallions and the selected one's stars or altar.
+##
+## Colours, fonts and sizes live in the theme grimoire/grimoire_theme.tres and in the exports below.
+## Highlightable areas are registered by stable names (AREA_*) so a separate component (the onboarding tour) can
+## find them through [method highlight_rect].
 
 ## Emitted when the open animation has finished.
 signal appeared()
@@ -26,6 +32,11 @@ const LINE_SCENE: PackedScene = preload("res://features/bakery/plan_line.tscn")
 const AREA_RECIPE_LIST := &"recipe_list"
 const AREA_PLAN := &"plan_area"
 const AREA_PASTRY_TIME := &"pastry_time_button"
+## The book's sections, in page order.
+const SECTION_RECIPES := 0
+const SECTION_UPGRADES := 1
+const SECTION_FAMILIARS := 2
+const SECTION_COUNT := 3
 
 ## Designer-ordered list of recipes to show.
 @export var book: RecipeBook = preload("res://data/recipe_book.tres")
@@ -37,22 +48,38 @@ const AREA_PASTRY_TIME := &"pastry_time_button"
 @export_range(0.5, 1.0, 0.01) var appear_from_scale: float = 0.94
 ## Plan hint (PRD bakery-day-loop FR-6): orders the plan fills, today's orders.
 @export var orders_hint_format: String = "This incantation fills %d of today's %d orders"
-@export var orders_hint_all_color: Color = Color(0.16, 0.42, 0.12)
-@export var orders_hint_some_color: Color = Color(0.62, 0.3, 0.04)
+@export var orders_hint_all_color: Color = Color(0.62, 0.95, 0.5)
+@export var orders_hint_some_color: Color = Color(1.0, 0.72, 0.32)
 ## Reserved ingredients line; %s is the list ("Flour 2, Sugar 1").
 @export var reserved_format: String = "Set aside: %s"
 @export var reserved_empty_text: String = "Set aside: nothing yet"
 ## Plan box text while the plan is empty; and once today's baking is done (read-only book).
-@export var empty_plan_text: String = "Drop spells here to weave them into tonight's baking"
+@export var empty_plan_text: String = "Drop spells here or into the cauldron to weave them into tonight's baking"
 @export var locked_plan_text: String = "The cauldron is cold: no more spells until tomorrow"
+## Size of the cauldron inside the rune ring, as a fraction of the ring's box (the ring grows with the free room).
+@export_range(0.2, 0.9, 0.01) var cauldron_fraction: float = 0.56
+## Count under the rune ring; %d used, %d total.
+@export var slots_format: String = "Night slots %d/%d"
+
+@export_group("Sections")
+## Page title of each section (Recipes, Upgrades, Familiars).
+@export var section_titles: PackedStringArray = ["Book of Hearth Spells", "Renovations", "Familiars"]
+## Short section names, for the page label.
+@export var section_names: PackedStringArray = ["Recipes", "Upgrades", "Familiars"]
+## Page label; %s is the section name, %d the page in the section, %d the section's pages.
+@export var page_label_format: String = "%s %d/%d"
+## Width of the ribbon of the section shown, and of the others.
+@export_range(80.0, 400.0, 1.0) var active_tab_width: float = 172.0
+@export_range(80.0, 400.0, 1.0) var inactive_tab_width: float = 150.0
+## Tint of the ribbons of the sections not shown.
+@export var inactive_tab_tint: Color = Color(0.78, 0.74, 0.7)
+@export_group("")
 
 @export_group("Pages")
-## Spells shown on the left page at once; more turn the page.
+## Spells shown on the page at once; more turn the page.
 @export_range(1, 12) var recipes_per_page: int = 4
 ## Seconds a page turn takes (0: no animation).
 @export_range(0.0, 2.0, 0.01) var page_turn_time: float = 0.32
-## Page counter; %d is the page, %d the pages.
-@export var page_label_format: String = "page %d of %d"
 ## Tint of the turning sheet at the end of its turn.
 @export var page_turn_shade: Color = Color(0.78, 0.7, 0.58)
 @export_group("")
@@ -66,25 +93,39 @@ var _pantry_empty: bool = true
 var _areas: Dictionary[StringName, Control] = {}
 var _appear_tween: Tween = null
 var _turn_tween: Tween = null
-var _page: int = 0
+var _section: int = SECTION_RECIPES
+## Page shown inside the current section (0-based).
+var _section_page: int = 0
 ## Ingredient id -> display name, from the book's recipes (for the reserved line).
 var _ingredient_names: Dictionary[StringName, String] = {}
+var _tab_ribbons: Array[Control] = []
+var _tab_buttons: Array[Button] = []
 
 @onready var _window: Control = %Window
+@onready var _book_page: Control = %BookPage
+@onready var _page_title: Label = %PageTitle
 @onready var _rows_box: VBoxContainer = %RecipeRows
-@onready var _plan_box: PlanDropBox = %PlanBox
-@onready var _lines_box: VBoxContainer = %PlanLines
-@onready var _empty_hint: Label = %EmptyPlanHint
-@onready var _runes: SlotRunes = %SlotRunes
-@onready var _reserved_label: Label = %ReservedLabel
-@onready var _spoil_note: Label = %SpoilNote
-@onready var _recipe_page: Control = %RecipeSection
+@onready var _recipe_section: Control = %RecipeSection
 @onready var _subtitle: Label = %Subtitle
-@onready var _page_nav: Control = %PageNav
+@onready var _upgrades_book: UpgradesBook = %UpgradesBook
+@onready var _familiars_book: FamiliarsBook = %FamiliarsBook
 @onready var _page_label: Label = %PageLabel
 @onready var _prev_page: Button = %PrevPageButton
 @onready var _next_page: Button = %NextPageButton
 @onready var _turn_sheet: Control = %TurnSheet
+@onready var _backdrop: StageBackdrop = %StageBackdrop
+@onready var _recipe_stage: Control = %RecipeStage
+@onready var _upgrades_stage: Control = %UpgradesStage
+@onready var _familiar_stage: FamiliarStage = %FamiliarStage
+@onready var _cauldron: Cauldron = %StageCauldron
+@onready var _cauldron_drop: PlanDropBox = %CauldronDrop
+@onready var _plan_box: PlanDropBox = %PlanBox
+@onready var _lines_box: GridContainer = %PlanLines
+@onready var _empty_hint: Label = %EmptyPlanHint
+@onready var _runes: SlotRunes = %SlotRunes
+@onready var _slots_label: Label = %SlotsLabel
+@onready var _reserved_label: Label = %ReservedLabel
+@onready var _spoil_note: Label = %SpoilNote
 @onready var _pastry_button: Button = %PastryTimeButton
 @onready var _lock_note: Label = %LockNote
 @onready var _orders_hint: Label = %OrdersHint
@@ -104,23 +145,34 @@ func _ready() -> void:
 		for part: IngredientAmount in recipe.ingredients:
 			if part != null and part.ingredient != null:
 				_ingredient_names[part.ingredient.id] = part.ingredient.display_name
+	_tab_ribbons.assign([%RecipesTab, %UpgradesTab, %FamiliarsTab])
+	_tab_buttons.assign([%RecipesTabButton, %UpgradesTabButton, %FamiliarsTabButton])
 	_prev_page.pressed.connect(turn_page.bind(-1))
 	_next_page.pressed.connect(turn_page.bind(1))
+	for i: int in _tab_buttons.size():
+		_tab_buttons[i].pressed.connect(open_section.bind(i))
+	_upgrades_book.pages_changed.connect(_on_section_pages_changed)
+	# An upgrade bought in the book can change what the plan fills (extra pastries per batch).
+	EventBus.bakery_upgrades_changed.connect(_refresh)
+	_familiars_book.familiar_selected.connect(_familiar_stage.show_familiar)
+	_familiar_stage.show_familiar(_familiars_book.selected())
 	_turn_sheet.hide()
-	_show_page()
 	_plan_box.recipe_dropped.connect(add_recipe)
+	_cauldron_drop.recipe_dropped.connect(add_recipe)
+	_runes.resized.connect(_fit_cauldron)
 	_pastry_button.pressed.connect(press_pastry_time)
 	_confirm_back.pressed.connect(confirm_back)
 	_confirm_start.pressed.connect(confirm_start)
 	_window.resized.connect(func() -> void: _window.pivot_offset = _window.size * 0.5)
 	_confirm.hide()
-	_areas[AREA_RECIPE_LIST] = %RecipeSection
+	_areas[AREA_RECIPE_LIST] = _recipe_section
 	_areas[AREA_PLAN] = %PlanArea
 	_areas[AREA_PASTRY_TIME] = _pastry_button
+	_show_section()
 	super._ready()
 
 
-## Opens the screen with an empty plan over a fresh snapshot of the pantry.
+## Opens the book on the first recipe page, with an empty plan over a fresh snapshot of the pantry.
 func open() -> void:
 	_locked = GameState.shift_locked
 	_pantry_empty = true
@@ -129,8 +181,12 @@ func open() -> void:
 			_pantry_empty = false
 	_planner = _new_planner(GameState.ingredients)
 	_confirm.hide()
-	_page = 0
-	_show_page()
+	_cauldron.set_hot(not _locked)
+	_upgrades_book.reset()
+	_familiars_book.select_default()
+	_section = SECTION_RECIPES
+	_section_page = 0
+	_show_section()
 	super.open()
 	_play_appear()
 
@@ -161,7 +217,7 @@ func remove_batch(index: int) -> void:
 		_planner.remove_at(index)
 
 
-## Same as clicking Pastry Time: starts the shift, or shows the confirm popup when
+## Same as clicking Brew: starts the shift, or shows the confirm popup when
 ## more could still be added (SDD 16.3). Does nothing while disabled.
 func press_pastry_time() -> void:
 	if _pastry_button.disabled:
@@ -257,24 +313,78 @@ func is_pastry_time_enabled() -> bool:
 	return not _pastry_button.disabled
 
 
-## Pages of spells on the left page.
+## Pages of the whole book (every section).
 func page_count() -> int:
-	return maxi(1, ceili(float(rows.size()) / float(maxi(recipes_per_page, 1))))
+	var total: int = 0
+	for section: int in SECTION_COUNT:
+		total += section_page_count(section)
+	return total
 
 
-## The left page shown (0-based).
+## The page shown, counted through the whole book (0-based).
 func current_page() -> int:
-	return _page
+	var index: int = _section_page
+	for section: int in _section:
+		index += section_page_count(section)
+	return index
 
 
-## Turns the spell pages by [param step] (+1 next, -1 previous), clamped; plays the page turn.
+## Pages of [param section] (SECTION_*).
+func section_page_count(section: int) -> int:
+	match section:
+		SECTION_RECIPES:
+			return maxi(1, ceili(float(rows.size()) / float(maxi(recipes_per_page, 1))))
+		SECTION_UPGRADES:
+			return _upgrades_book.page_count()
+		_:
+			return 1
+
+
+## The section shown (SECTION_*).
+func current_section() -> int:
+	return _section
+
+
+## Turns the pages by [param step] (+1 next, -1 previous) through the whole book, crossing sections; clamped at the
+## covers. Plays the page turn.
 func turn_page(step: int) -> void:
-	var target: int = clampi(_page + step, 0, page_count() - 1)
-	if target == _page:
+	var target: int = clampi(current_page() + step, 0, page_count() - 1)
+	if target == current_page():
 		return
-	_page = target
-	_show_page()
-	_play_page_turn(step)
+	var section: int = 0
+	var page: int = target
+	while section < SECTION_COUNT - 1 and page >= section_page_count(section):
+		page -= section_page_count(section)
+		section += 1
+	_go_to(section, page)
+
+
+## Jumps to the first page of [param section] (a bookmark ribbon). Plays the page turn.
+func open_section(section: int) -> void:
+	section = clampi(section, 0, SECTION_COUNT - 1)
+	if section == _section and _section_page == 0:
+		return
+	_go_to(section, 0)
+
+
+## The upgrades pages (read by checks and screenshots).
+func upgrades_book() -> UpgradesBook:
+	return _upgrades_book
+
+
+## The familiars page (read by checks and screenshots).
+func familiars_book() -> FamiliarsBook:
+	return _familiars_book
+
+
+## The familiars stage (read by checks and screenshots).
+func familiar_stage() -> FamiliarStage:
+	return _familiar_stage
+
+
+## The cauldron drawn on the recipes stage (read by checks and screenshots).
+func stage_cauldron() -> Cauldron:
+	return _cauldron
 
 
 ## Names of the areas a tour can highlight.
@@ -291,6 +401,17 @@ func highlight_rect(area_name: StringName) -> Rect2:
 		return Rect2()
 	return area.get_global_rect()
 #endregion
+
+
+## Esc closes the "bake more?" popup, else the book.
+func _unhandled_input(event: InputEvent) -> void:
+	if not visible or not event.is_action_pressed(&"ui_cancel") or DialogueManager.is_playing():
+		return
+	get_viewport().set_input_as_handled()
+	if is_confirm_open():
+		confirm_back()
+	else:
+		close()
 
 
 ## Drops of a plan line anywhere outside the plan box land here: remove it.
@@ -315,13 +436,16 @@ func _refresh() -> void:
 	for i: int in batches.size():
 		var line: PlanLine = LINE_SCENE.instantiate() as PlanLine
 		line.setup(batches[i], i, _planner.total_slots())
+		line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		line.remove_requested.connect(remove_batch)
 		_lines_box.add_child(line)
+	_lines_box.visible = not batches.is_empty()
 	_empty_hint.visible = batches.is_empty()
 	_empty_hint.text = locked_plan_text if _locked else empty_plan_text
 	_spoil_note.visible = not _locked
 	_subtitle.visible = not _locked
 	_runes.set_slots(_planner.used_slots(), _planner.total_slots())
+	_slots_label.text = slots_format % [_planner.used_slots(), _planner.total_slots()]
 	_reserved_label.visible = not _locked
 	_reserved_label.text = _reserved_text()
 	_pastry_button.disabled = _locked or _planner.is_empty()
@@ -348,28 +472,76 @@ func _reserved_text() -> String:
 	return reserved_empty_text if parts.is_empty() else reserved_format % ", ".join(parts)
 
 
-## Shows the rows of the current page and the page arrows (only when the spells overflow one page).
-func _show_page() -> void:
+## Shows [param page] of [param section] with the page turn (forward when it lies later in the book).
+func _go_to(section: int, page: int) -> void:
+	var before: int = current_page()
+	var arriving: bool = section != _section
+	_section = section
+	_section_page = page
+	if arriving and section == SECTION_FAMILIARS:
+		_familiars_book.select_default()
+	_show_section()
+	_play_page_turn(1 if current_page() >= before else -1)
+
+
+## Shows the current section's page and stage, the ribbons and the page arrows.
+func _show_section() -> void:
+	_section_page = clampi(_section_page, 0, section_page_count(_section) - 1)
+	_recipe_section.visible = _section == SECTION_RECIPES
+	_upgrades_book.visible = _section == SECTION_UPGRADES
+	_familiars_book.visible = _section == SECTION_FAMILIARS
+	_recipe_stage.visible = _section == SECTION_RECIPES
+	_upgrades_stage.visible = _section == SECTION_UPGRADES
+	_familiar_stage.visible = _section == SECTION_FAMILIARS
+	_backdrop.set_mood(StageBackdrop.Mood.NIGHT if _section == SECTION_FAMILIARS else StageBackdrop.Mood.WARM)
+	if _section < section_titles.size():
+		_page_title.text = section_titles[_section]
 	var per_page: int = maxi(recipes_per_page, 1)
-	_page = clampi(_page, 0, page_count() - 1)
+	var recipe_page: int = _section_page if _section == SECTION_RECIPES else 0
 	for i: int in rows.size():
-		rows[i].visible = floori(float(i) / float(per_page)) == _page
-	_page_nav.visible = page_count() > 1
-	_page_label.text = page_label_format % [_page + 1, page_count()]
-	_prev_page.disabled = _page == 0
-	_next_page.disabled = _page >= page_count() - 1
+		rows[i].visible = floori(float(i) / float(per_page)) == recipe_page
+	if _section == SECTION_UPGRADES:
+		_upgrades_book.set_page(_section_page)
+	for i: int in _tab_ribbons.size():
+		var active: bool = i == _section
+		_tab_ribbons[i].custom_minimum_size.x = active_tab_width if active else inactive_tab_width
+		_tab_ribbons[i].modulate = Color.WHITE if active else inactive_tab_tint
+	_update_nav()
 
 
-## A blank sheet over the spell page folds away toward the spine (next) or the outer edge (previous).
+func _update_nav() -> void:
+	var section_name: String = section_names[_section] if _section < section_names.size() else ""
+	_page_label.text = page_label_format % [section_name, _section_page + 1, section_page_count(_section)]
+	_prev_page.disabled = current_page() == 0
+	_next_page.disabled = current_page() >= page_count() - 1
+
+
+## The cauldron keeps inside the rune ring, whose size follows the room left on the stage.
+func _fit_cauldron() -> void:
+	var box: Vector2 = _runes.size
+	var side: float = floorf(minf(box.x, box.y) * cauldron_fraction)
+	_cauldron.size = Vector2(side, side)
+	_cauldron.position = (box - _cauldron.size) * 0.5
+
+
+## A purchase changed the number of upgrade pages: keep the page shown valid.
+func _on_section_pages_changed() -> void:
+	if _section == SECTION_UPGRADES:
+		_section_page = mini(_section_page, section_page_count(_section) - 1)
+		_upgrades_book.set_page(_section_page)
+	_update_nav()
+
+
+## A blank sheet over the book page folds away toward the spine (next) or the outer edge (previous).
 func _play_page_turn(step: int) -> void:
 	if _turn_tween != null and _turn_tween.is_valid():
 		_turn_tween.kill()
 	if page_turn_time <= 0.0 or not is_visible_in_tree():
 		_turn_sheet.hide()
 		return
-	_turn_sheet.global_position = _recipe_page.global_position
-	_turn_sheet.size = _recipe_page.size
-	_turn_sheet.pivot_offset = Vector2(_recipe_page.size.x if step > 0 else 0.0, _recipe_page.size.y * 0.5)
+	_turn_sheet.global_position = _book_page.global_position
+	_turn_sheet.size = _book_page.size
+	_turn_sheet.pivot_offset = Vector2(_book_page.size.x if step > 0 else 0.0, _book_page.size.y * 0.5)
 	_turn_sheet.scale = Vector2.ONE
 	_turn_sheet.modulate = Color.WHITE
 	_turn_sheet.show()

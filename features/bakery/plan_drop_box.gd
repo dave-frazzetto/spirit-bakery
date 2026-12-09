@@ -2,7 +2,8 @@ class_name PlanDropBox
 extends PanelContainer
 ## The shift plan box (Night Shift SDD 11.4): accepts recipes dragged from the
 ## list and reports them; the panel adds the batch through the planner. Batches
-## dragged inside the box are ignored (dropping them outside removes them).
+## dragged inside the box are ignored (dropping them outside removes them). Plan lines it does not accept pass up
+## to the panel when its mouse filter is Pass (the stage cauldron), so a drop there removes them too.
 
 ## Emitted when a recipe from the list is dropped on the box.
 signal recipe_dropped(recipe: RecipeData)

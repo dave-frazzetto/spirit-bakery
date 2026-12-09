@@ -1,7 +1,7 @@
 class_name UpgradeCatalog
 extends Resource
 ## Every bakery upgrade on sale (PRD bakery-day-loop FR-12). Edit `data/bakery/upgrade_catalog.tres`; the order
-## here is the order of the Upgrades panel.
+## here is the order of the spell book's Upgrades pages.
 
 @export var upgrades: Array[BakeryUpgrade] = []
 

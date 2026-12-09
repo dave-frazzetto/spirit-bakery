@@ -1,0 +1,65 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://features/bakery/book/upgrades_book.gd" id="1"]
+[ext_resource type="Script" path="res://core/ui/coin_icon.gd" id="2"]
+
+[node name="UpgradesBook" type="VBoxContainer"]
+size_flags_vertical = 3
+mouse_filter = 1
+theme_override_constants/separation = 8
+script = ExtResource("1")
+
+[node name="ObolsRow" type="HBoxContainer" parent="."]
+layout_mode = 2
+mouse_filter = 1
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="Coin" type="Control" parent="ObolsRow"]
+custom_minimum_size = Vector2(38, 38)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+script = ExtResource("2")
+
+[node name="ObolsLabel" type="Label" parent="ObolsRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"GrimoireHeading"
+theme_override_colors/font_color = Color(0.55, 0.36, 0.06, 1)
+theme_override_font_sizes/font_size = 30
+text = "0 Obols to spend"
+
+[node name="BoughtLabel" type="Label" parent="ObolsRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"GrimoireHeading"
+theme_override_colors/font_color = Color(0.16, 0.42, 0.12, 1)
+
+[node name="Note" type="Label" parent="."]
+layout_mode = 2
+theme_type_variation = &"GrimoireNote"
+text = "Spend the shop's Obols to improve the bakery. Each is bought once; new ones appear as you build. Shop upgrades count from the next opening."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Rule" type="HSeparator" parent="."]
+layout_mode = 2
+theme_type_variation = &"GrimoireRule"
+
+[node name="Entries" type="VBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 1
+theme_override_constants/separation = 6
+
+[node name="EmptyLabel" type="Label" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 6
+theme_type_variation = &"GrimoireNote"
+theme_override_font_sizes/font_size = 24
+text = "Every renovation on offer is yours. More will come as the bakery grows."
+horizontal_alignment = 1
+autowrap_mode = 3

@@ -330,6 +330,40 @@ thickness = 2
 grow_begin = -40.0
 grow_end = -40.0
 
+[sub_resource type="StyleBoxEmpty" id="tab_button"]
+content_margin_left = 4.0
+content_margin_top = 6.0
+content_margin_right = 6.0
+content_margin_bottom = 6.0
+
+[sub_resource type="StyleBoxFlat" id="stage_box"]
+bg_color = Color(0.1, 0.06, 0.04, 0.55)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.85, 0.64, 0.32, 0.45)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+content_margin_left = 14.0
+content_margin_top = 12.0
+content_margin_right = 14.0
+content_margin_bottom = 12.0
+
+[sub_resource type="StyleBoxFlat" id="stage_entry"]
+bg_color = Color(0.13, 0.08, 0.05, 0.6)
+border_width_left = 3
+border_width_bottom = 1
+border_color = Color(0.92, 0.7, 0.35, 0.6)
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+content_margin_left = 16.0
+content_margin_top = 8.0
+content_margin_right = 14.0
+content_margin_bottom = 8.0
+
 [resource]
 default_font = ExtResource("fell_roman")
 default_font_size = 22
@@ -432,3 +466,44 @@ GrimoireCoverButton/styles/pressed = SubResource("soft_hover")
 GrimoireCoverButton/styles/hover_pressed = SubResource("soft_hover")
 GrimoireNavButton/base_type = &"Button"
 GrimoireNavButton/font_sizes/font_size = 22
+GrimoireTabButton/base_type = &"Button"
+GrimoireTabButton/colors/font_color = Color(1, 0.93, 0.8, 1)
+GrimoireTabButton/colors/font_hover_color = Color(1, 1, 0.92, 1)
+GrimoireTabButton/colors/font_pressed_color = Color(1, 0.93, 0.8, 1)
+GrimoireTabButton/colors/font_focus_color = Color(1, 0.93, 0.8, 1)
+GrimoireTabButton/fonts/font = SubResource("serif_bold")
+GrimoireTabButton/font_sizes/font_size = 24
+GrimoireTabButton/styles/normal = SubResource("tab_button")
+GrimoireTabButton/styles/hover = SubResource("tab_button")
+GrimoireTabButton/styles/pressed = SubResource("tab_button")
+GrimoireTabButton/styles/hover_pressed = SubResource("tab_button")
+GrimoireTabButton/styles/focus = SubResource("empty")
+GrimoireMedallion/base_type = &"Button"
+GrimoireMedallion/styles/normal = SubResource("empty")
+GrimoireMedallion/styles/hover = SubResource("empty")
+GrimoireMedallion/styles/pressed = SubResource("empty")
+GrimoireMedallion/styles/hover_pressed = SubResource("empty")
+GrimoireMedallion/styles/focus = SubResource("empty")
+StageTitle/base_type = &"Label"
+StageTitle/colors/font_color = Color(1, 0.86, 0.55, 1)
+StageTitle/fonts/font = SubResource("serif_bold")
+StageTitle/font_sizes/font_size = 38
+StageHeading/base_type = &"Label"
+StageHeading/colors/font_color = Color(1, 0.86, 0.55, 1)
+StageHeading/fonts/font = SubResource("serif_bold")
+StageHeading/font_sizes/font_size = 24
+StageText/base_type = &"Label"
+StageText/colors/font_color = Color(0.96, 0.9, 0.78, 1)
+StageText/font_sizes/font_size = 21
+StageNote/base_type = &"Label"
+StageNote/colors/font_color = Color(0.86, 0.78, 0.66, 0.9)
+StageNote/fonts/font = ExtResource("fell_italic")
+StageNote/font_sizes/font_size = 21
+StageWarning/base_type = &"Label"
+StageWarning/colors/font_color = Color(1, 0.72, 0.45, 1)
+StageWarning/fonts/font = ExtResource("fell_italic")
+StageWarning/font_sizes/font_size = 23
+StagePlanBox/base_type = &"PanelContainer"
+StagePlanBox/styles/panel = SubResource("stage_box")
+StageEntry/base_type = &"PanelContainer"
+StageEntry/styles/panel = SubResource("stage_entry")
