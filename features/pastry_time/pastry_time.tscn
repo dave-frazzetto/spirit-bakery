@@ -4,9 +4,7 @@
 [ext_resource type="PackedScene" path="res://features/pastry_time/scenes/note_lanes.tscn" id="2"]
 [ext_resource type="PackedScene" path="res://features/pastry_time/scenes/croissant_art.tscn" id="3"]
 [ext_resource type="PackedScene" path="res://features/pastry_time/scenes/baking_meter_view.tscn" id="4"]
-[ext_resource type="PackedScene" path="res://features/pastry_time/scenes/pause_menu.tscn" id="5"]
 [ext_resource type="PackedScene" path="res://core/ui/juice/glow_fx.tscn" id="6"]
-[ext_resource type="Script" path="res://core/ui/touch/touch_only.gd" id="touch_only"]
 
 [sub_resource type="Gradient" id="SkyGradient"]
 offsets = PackedFloat32Array(0, 0.6, 1)
@@ -80,6 +78,36 @@ font_color = Color(1, 0.93, 0.8, 0.55)
 bg_color = Color(0.36, 0.2, 0.12, 1)
 border_width_top = 10
 border_color = Color(0.55, 0.33, 0.18, 1)
+
+[sub_resource type="StyleBoxFlat" id="FastButton"]
+bg_color = Color(0.36, 0.2, 0.12, 0.92)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.93, 0.8, 0.6, 1)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_right = 16
+corner_radius_bottom_left = 16
+
+[sub_resource type="StyleBoxFlat" id="FastButtonPressed"]
+bg_color = Color(0.55, 0.33, 0.18, 0.95)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(1, 0.9, 0.7, 1)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_right = 16
+corner_radius_bottom_left = 16
+
+[sub_resource type="InputEventKey" id="FastKey"]
+physical_keycode = 70
+
+[sub_resource type="Shortcut" id="FastShortcut"]
+events = [SubResource("FastKey")]
 
 [node name="PastryTime" type="Control"]
 layout_mode = 3
@@ -237,7 +265,7 @@ offset_top = -64.0
 offset_right = 600.0
 offset_bottom = -24.0
 grow_vertical = 0
-text = "SPACE: bake    ESC: pause"
+text = "SPACE: bake    F: fast forward    ESC: menu"
 label_settings = SubResource("Hint")
 
 [node name="Meter" parent="Stage" instance=ExtResource("4")]
@@ -300,36 +328,28 @@ custom_minimum_size = Vector2(240, 240)
 layout_mode = 2
 size_flags_vertical = 4
 
-[node name="TouchControls" type="Control" parent="."]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-script = ExtResource("touch_only")
-
-[node name="PauseButton" type="Button" parent="TouchControls"]
+[node name="FastForwardButton" type="Button" parent="."]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(120, 120)
+custom_minimum_size = Vector2(0, 64)
 layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -156.0
-offset_top = 36.0
-offset_right = -36.0
-offset_bottom = 156.0
+offset_left = -300.0
+offset_top = 24.0
+offset_right = -24.0
+offset_bottom = 88.0
 grow_horizontal = 0
 focus_mode = 0
-theme_override_font_sizes/font_size = 44
-text = "II"
-
-[node name="PauseMenu" parent="." instance=ExtResource("5")]
-unique_name_in_owner = true
-visible = false
-layout_mode = 1
+tooltip_text = "End the shift now: no score, no bonus pastries"
+theme_override_colors/font_color = Color(1, 0.93, 0.78, 1)
+theme_override_font_sizes/font_size = 26
+theme_override_styles/normal = SubResource("FastButton")
+theme_override_styles/hover = SubResource("FastButtonPressed")
+theme_override_styles/pressed = SubResource("FastButtonPressed")
+theme_override_styles/focus = SubResource("FastButton")
+shortcut = SubResource("FastShortcut")
+text = "Fast forward  >>"
 
 [node name="Music" type="AudioStreamPlayer" parent="."]
 unique_name_in_owner = true

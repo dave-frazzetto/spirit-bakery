@@ -13,6 +13,10 @@ extends Control
 ## Every (re)start of play goes through a count-in of countdown_beats on the song's own beat: the music starts
 ## that many beats early, softly, and presses before the resume point are ignored (SDD 12.6b).
 ##
+## Pause is the global GameMenu (Esc, its corner button, or losing focus): the song stops when the menu opens
+## (EventBus.game_menu_opened) and resumes after a count-in when it closes with Resume; the menu lists
+## "Abandon the shift". Fast forward (button or F) ends the shift at once with no score: grade Miss, no bonus.
+##
 ## Test API (no audio needed): payload [constant KEY_INSTANT] skips the intro, dialogue and audio and waits for
 ## [method finish_instantly]; payload [constant KEY_INSTANT_HIT_FRACTION] (or the static
 ## [member auto_finish_hit_fraction] for tests that arrive through other scenes) finishes by itself.
@@ -50,6 +54,8 @@ static var auto_finish_hit_fraction: float = -1.0
 @export var hit_color: Color = Color(1.0, 0.85, 0.35)
 @export var miss_color: Color = Color(0.75, 0.68, 0.78)
 @export var warmup_color: Color = Color(0.65, 0.85, 1.0)
+## Label of the game menu's scene action that leaves without baking.
+@export var abandon_text: String = "Abandon the shift"
 
 @onready var _music: AudioStreamPlayer = %Music
 @onready var _tick: AudioStreamPlayer = %Tick
@@ -65,9 +71,8 @@ static var auto_finish_hit_fraction: float = -1.0
 @onready var _title_label: Label = %TitleLabel
 @onready var _title_croissant: CroissantArt = %TitleCroissant
 @onready var _title_glow: GlowFx = %TitleGlow
-@onready var _pause_menu: PastryPauseMenu = %PauseMenu
 @onready var _stage: Control = %Stage
-@onready var _pause_button: Button = %PauseButton
+@onready var _fast_forward_button: Button = %FastForwardButton
 
 var _phase: Phase = Phase.INTRO
 var _plan: ShiftPlan
@@ -111,7 +116,10 @@ func receive_payload(payload: Dictionary) -> void:
 
 func _ready() -> void:
 	_desktop_hint = _hint.text
-	_pause_button.pressed.connect(pause)
+	_fast_forward_button.pressed.connect(fast_forward)
+	GameMenu.add_scene_action(abandon_text, abandon)
+	EventBus.game_menu_opened.connect(_on_game_menu_opened)
+	EventBus.game_menu_closed.connect(_on_game_menu_closed)
 	InputMode.mode_changed.connect(func(_touch: bool) -> void: _refresh_hint())
 	_refresh_hint()
 	_plan = GameState.pending_shift
@@ -135,9 +143,6 @@ func _ready() -> void:
 	_setup_music()
 	_tick.stream = TickSound.make(tick_frequency_hz)
 	_output_latency = AudioServer.get_output_latency()
-	_pause_menu.close()
-	_pause_menu.resume_requested.connect(resume)
-	_pause_menu.abandon_requested.connect(abandon)
 	_feedback.modulate.a = 0.0
 	_countdown.modulate.a = 0.0
 	_phase_label.text = ""
@@ -332,6 +337,21 @@ func _finish() -> void:
 	var level: float = _meter.level
 	GameState.last_shift_result = ShiftResult.new(ShiftGrading.grade_for(level, balance), level, _plan)
 	SceneRouter.goto(RESULTS_SCENE)
+
+
+## Fast forward (button or F): ends the shift now, from any phase before the results, with no score: grade Miss
+## (base yield, no bonus pastries; upgrades still add theirs). The plan is baked and consumed as usual.
+func fast_forward() -> void:
+	if _phase == Phase.DONE:
+		return
+	StoryDirector.cancel()
+	_stop_play()
+	_paused = false
+	if _title_tween != null:
+		_title_tween.kill()
+	_set_phase(Phase.DONE)
+	GameState.last_shift_result = ShiftResult.new(ShiftResult.Grade.MISS, 0.0, _plan)
+	SceneRouter.goto(RESULTS_SCENE)
 #endregion
 
 
@@ -476,7 +496,7 @@ func _play_miss_sound() -> void:
 
 #region Input and pause
 ## Touch mode: the hint below the stage (the desktop hint is the Hint label's text in the scene).
-@export var touch_hint: String = "TAP anywhere: bake    II: pause"
+@export var touch_hint: String = "TAP anywhere: bake    II: menu"
 var _desktop_hint: String = ""
 
 
@@ -490,29 +510,26 @@ func _press_words() -> String:
 
 
 ## Touch mode: a finger anywhere is the rhythm press (any finger: alternate thumbs for fast bars), except on the
-## pause button. Read before the controls, which would otherwise take the touch (the scene's full-screen root does).
+## fast forward and menu buttons. Read before the controls, which would otherwise take the touch (the scene's full-screen root does).
 func _input(event: InputEvent) -> void:
 	var touch_event := event as InputEventScreenTouch
 	if touch_event == null or not touch_event.pressed or not InputMode.is_touch():
 		return
-	if not _pause_button.get_global_rect().has_point(touch_event.position) and _on_press():
+	if _fast_forward_button.get_global_rect().has_point(touch_event.position) \
+			or GameMenu.is_over_corner_button(touch_event.position):
+		return
+	if _on_press():
 		get_viewport().set_input_as_handled()
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed(&"ui_cancel"):
-		if _paused:
-			resume()
-		else:
-			pause()
-		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed(&"rhythm_press") and not event.is_echo():
+	if event.is_action_pressed(&"rhythm_press") and not event.is_echo():
 		if _on_press():
 			get_viewport().set_input_as_handled()
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and _playing:
 		pause()
 
 
@@ -547,23 +564,31 @@ func _on_press() -> bool:
 	return true
 
 
-## Pauses the song and the lines together and opens the pause menu (only while the song plays).
+## Opens the game menu; the song stops with it (see [method _on_game_menu_opened]).
 func pause() -> void:
+	GameMenu.open()
+
+
+## Stops the song and the lines together (only while the song plays).
+func _on_game_menu_opened() -> void:
 	if _paused or not _playing or (_phase != Phase.CALIBRATION and _phase != Phase.SCORED):
 		return
 	_paused = true
 	_paused_beat = SongClock.time_to_beat(song, _song_time)
 	_music.stop()
 	_hide_countdown()
-	_pause_menu.open()
 
 
-## Closes the pause menu and resumes: calibration restarts from its first bar, the scored part rewinds to the
-## start of the current bar; both after a count-in on the song's beat.
+func _on_game_menu_closed(resumed: bool) -> void:
+	if resumed:
+		resume()
+
+
+## Resumes after a pause: calibration restarts from its first bar, the scored part rewinds to the start of the
+## current bar; both after a count-in on the song's beat.
 func resume() -> void:
-	if not _paused:
+	if not _paused or _phase == Phase.DONE:
 		return
-	_pause_menu.close()
 	if _phase == Phase.CALIBRATION:
 		_start_calibration()
 		return
@@ -576,6 +601,9 @@ func resume() -> void:
 
 ## Leaves without baking: nothing is consumed and the plan is dropped.
 func abandon() -> void:
+	if _phase == Phase.DONE:
+		return
+	StoryDirector.cancel()
 	_stop_play()
 	_paused = false
 	_set_phase(Phase.DONE)

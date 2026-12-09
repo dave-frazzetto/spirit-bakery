@@ -16,6 +16,11 @@ extends Control
 @export var large_obols: int = 1000
 ## Story flags set by "Start fresh game at bakery" so the prologue and the intro count as seen.
 @export var fresh_game_flags: Array[StringName] = [&"intro_seen"]
+## Story flags set by "End game at bakery" on top of [member fresh_game_flags] and of every save-scoped once-only
+## story beat flag of data/story (all onboarding counts as seen). Flags no story beat records, such as Obi's tour.
+@export var end_game_flags: Array[StringName] = [&"night_shift_tour_seen"]
+## Obols the end game starts with.
+@export var end_game_obols: int = 9999
 ## Popularity moved by the -/+ buttons of the Bakery tab.
 @export_range(1, 100) var popularity_step: int = 10
 ## Familiar whose star chart the Familiars tab toggles.
@@ -52,6 +57,7 @@ extends Control
 @onready var _star_toggles: VBoxContainer = %StarToggles
 @onready var _reset_stars_button: Button = %ResetStarsButton
 @onready var _fresh_game_button: Button = %FreshGameButton
+@onready var _end_game_button: Button = %EndGameButton
 @onready var _go_to_bakery_button: Button = %GoToBakeryButton
 @onready var _back_button: Button = %BackButton
 
@@ -95,6 +101,7 @@ func _ready() -> void:
 	_reset_deck_button.pressed.connect(reset_deck)
 	_combat_test_button.pressed.connect(func() -> void: SceneRouter.goto(&"combat_test"))
 	_fresh_game_button.pressed.connect(start_fresh_game_at_bakery)
+	_end_game_button.pressed.connect(start_end_game_at_bakery)
 	_go_to_bakery_button.pressed.connect(func() -> void: SceneRouter.goto(&"bakery"))
 	_back_button.pressed.connect(go_back)
 	_build_upgrade_toggles()
@@ -318,6 +325,41 @@ func start_fresh_game_at_bakery() -> void:
 	for flag: StringName in fresh_game_flags:
 		GameState.set_flag(flag)
 	SceneRouter.goto(&"bakery")
+
+
+## Debug "end game": a new game with every onboarding skipped (prologue, intro, Obi's tours and nudges: every
+## save-scoped once-only story beat counts as played), every upgrade owned, every revealed star of
+## [member stars_familiar] lit, popularity at its maximum, [member end_game_obols] Obols and a full pantry; then the
+## kitchen on day 1. The deck stays the starting deck (the Cards tab adds more).
+func start_end_game_at_bakery() -> void:
+	GameState.start_new_game()
+	for flag: StringName in end_game_story_flags():
+		GameState.set_flag(flag)
+	for upgrade: BakeryUpgrade in BakeryModifiers.catalog().upgrades:
+		if upgrade != null:
+			UpgradeShop.grant(upgrade.id)
+	var chart: StarChartData = StarChart.chart_of(stars_familiar)
+	if chart != null:
+		for star: StarData in chart.revealed_stars():
+			StarChart.grant(stars_familiar, star.id)
+	Popularity.set_value(DayCycle.bakery_settings().popularity_max)
+	GameState.add_obols(end_game_obols - GameState.obols)
+	fill_pantry()
+	SceneRouter.goto(&"bakery")
+
+
+## Every story flag the end game sets: [member fresh_game_flags], [member end_game_flags] and the flag of every
+## save-scoped once-only beat of data/story (beats once per context value are left out: their flag has a suffix).
+func end_game_story_flags() -> Array[StringName]:
+	var flags: Array[StringName] = []
+	flags.append_array(fresh_game_flags)
+	flags.append_array(end_game_flags)
+	for beat: StoryBeat in StoryBeatLibrary.load_beats():
+		if beat != null and beat.once == StoryBeat.OnceScope.SAVE and beat.once_per == &"":
+			var flag: StringName = beat.get_once_flag()
+			if not flags.has(flag):
+				flags.append(flag)
+	return flags
 
 
 func go_back() -> void:
