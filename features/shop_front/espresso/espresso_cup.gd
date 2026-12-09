@@ -22,6 +22,11 @@ signal released(at: Vector2)
 	set(value):
 		fill = clampf(value, 0.0, 1.0)
 		queue_redraw()
+## Stage 4: steamed oat milk on the espresso (a cappuccino).
+@export var milk: bool = false:
+	set(value):
+		milk = value
+		queue_redraw()
 ## Text under the cup ("" for none).
 @export var caption: String = "":
 	set(value):
@@ -38,6 +43,8 @@ signal released(at: Vector2)
 @export var grounds_speck_color: Color = Color(0.24, 0.13, 0.06)
 @export var espresso_color: Color = Color(0.25, 0.12, 0.05)
 @export var crema_color: Color = Color(0.82, 0.56, 0.3)
+@export var milk_color: Color = Color(0.86, 0.72, 0.52)
+@export var foam_color: Color = Color(1, 0.98, 0.92)
 ## Share of the cup's inside height a single's grounds fill (a double fills twice as much).
 @export_range(0.05, 0.5, 0.01) var single_grounds_height: float = 0.2
 @export var caption_color: Color = Color(1, 0.93, 0.78)
@@ -131,6 +138,10 @@ func _draw() -> void:
 		var top: float = minf(ground_top + fill * (0.9 - ground_top), 0.9)
 		draw_colored_polygon(_band(ground_top, top), espresso_color)
 		draw_colored_polygon(_band(maxf(top - 0.06, ground_top), top), crema_color)
+		if milk:
+			var milk_from: float = ground_top + (top - ground_top) * 0.45
+			draw_colored_polygon(_band(milk_from, top), milk_color)
+			draw_colored_polygon(_band(maxf(top - 0.1, milk_from), top), foam_color)
 	# Handle and rim.
 	var handle_c := Vector2(w * 0.78, h * 0.4)
 	draw_arc(handle_c, w * 0.12, -PI * 0.45, PI * 0.45, 16, rim_color, maxf(w * 0.05, 3.0), true)

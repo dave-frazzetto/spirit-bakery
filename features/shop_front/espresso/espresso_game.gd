@@ -1,11 +1,17 @@
 class_name EspressoGame
 extends CanvasLayer
-## The espresso mini game (PRD cafe-and-popularity FR-23, FR-24, FR-26, FR-27; stage 3: espresso only): a full-screen
-## 2D overlay over the shop front, laid out left to right as cup stack, grinder, espresso machine, milk station (stage
-## 4: a locked shelf for now) and trash bin, with the order ticket top-left, its guest's patience clock top-centre and
-## the Done button. The rules are an [EspressoBrew]; this scene shows its state and forwards the player's clicks and
+## The espresso mini game (PRD cafe-and-popularity FR-23..FR-27): a full-screen 2D overlay over the shop front, laid
+## out left to right as cup stack, grinder, espresso machine, milk station and trash bin, with the order ticket
+## top-left, its guest's patience clock top-centre and the Done button. The rules are an [EspressoBrew]; this scene shows its state and forwards the player's clicks and
 ## drags. The shop keeps running underneath (nothing is paused). The screen never closes by itself: Done reports
 ## the finished drink (null with nothing finished), Esc closes with nothing, both through [signal drink_finished].
+##
+## Stage 4 (FR-25), only when [method open] is told the Milk Steamer is owned (otherwise the milk station is a locked
+## shelf and the game plays as stage 3): hold the oat milk carton to fill the [MilkJug] (the fill [MilkGauge] shows
+## the target zone; past it the milk spills), press Steam and press it again (Stop) with the thermometer inside its
+## band (past it the milk scalds), then drag the jug onto the brewed cup; the latte art panel ([LatteArtCanvas],
+## unscored) closes with Confirm. A ruined jug goes into the trash bin. Done hands over whatever is finished (FR-26),
+## a cup with milk even before the art is confirmed.
 ##
 ## Stage 5 hook: [method open] takes an optional ticket (the drink a guest asked for and its patience) shown on the
 ## ticket, which zooms on a click to read the drink's name; without one (stage 3) the ticket reads "No ticket".
@@ -30,6 +36,14 @@ const TICKET_PATIENCE := &"patience"
 @export var hint_brewed: String = "{drink} ready! Done hands it to the witch"
 @export var hint_unknown: String = "Nobody orders this. Drag it into the trash and start over"
 @export var grinder_full_text: String = "A double is the most"
+@export var hint_brewed_milk: String = "{drink} ready! Done hands it over, or add steamed milk"
+@export var hint_filling: String = "Pouring oat milk... let go inside the green zone"
+@export var hint_steaming: String = "Steaming... press Stop inside the green band"
+@export var hint_pour_milk: String = "Milk steamed. Drag the jug onto the cup"
+@export var hint_overfilled: String = "The milk spilled over. Drag the jug into the trash and pour again"
+@export var hint_scalded: String = "The milk scalded. Drag the jug into the trash and start the milk over"
+@export var hint_art: String = "Draw some latte art, then Confirm"
+@export var no_brewed_cup_text: String = "Brew an espresso first"
 
 @export_group("Words")
 ## Under the cup: its grounds.
@@ -40,6 +54,14 @@ const TICKET_PATIENCE := &"patience"
 ## The portafilter's words once loaded. {shots}.
 @export var portafilter_loaded_text: String = "{shots} shot(s)"
 @export var portafilter_empty_text: String = "Portafilter"
+@export var steam_text: String = "Steam"
+@export var stop_steam_text: String = "Stop"
+
+@export_group("Milk")
+## Top of the thermometer in Celsius (its bottom is 0).
+@export_range(10.0, 200.0, 1.0) var thermometer_max_celsius: float = 100.0
+## Pixels around the cup that still count as a drop of the jug onto it.
+@export_range(0.0, 200.0, 1.0) var jug_drop_margin: float = 60.0
 
 @export_group("Motion")
 ## Seconds the cup takes to slide back to its place after a drop.
@@ -50,6 +72,7 @@ const TICKET_PATIENCE := &"patience"
 @export_range(1.0, 3.0, 0.05) var ticket_zoom: float = 1.8
 
 var _brew: EspressoBrew = null
+var _settings: BakerySettings = null
 var _menu: DrinkMenu = null
 var _ticket: Dictionary = {}
 var _ticket_zoomed: bool = false
@@ -71,6 +94,19 @@ var _open: bool = false
 @onready var _brew_spot: Control = %BrewSpot
 @onready var _brew_button: Button = %BrewButton
 @onready var _milk_station: Control = %MilkStation
+@onready var _milk_locked: Control = %MilkLocked
+@onready var _milk_tools: Control = %MilkTools
+@onready var _carton: Button = %Carton
+@onready var _milk_stream: ColorRect = %MilkStream
+@onready var _steam_button: Button = %SteamButton
+@onready var _steam_puff: Label = %SteamPuff
+@onready var _jug_spot: Control = %JugSpot
+@onready var _fill_gauge: MilkGauge = %FillGauge
+@onready var _thermometer: MilkGauge = %Thermometer
+@onready var _jug: MilkJug = %Jug
+@onready var _latte_art: Control = %LatteArt
+@onready var _art_canvas: LatteArtCanvas = %ArtCanvas
+@onready var _confirm_art: Button = %ConfirmArt
 @onready var _trash: Control = %Trash
 @onready var _ticket_button: Button = %Ticket
 @onready var _ticket_label: Label = %TicketLabel
@@ -88,24 +124,33 @@ func _ready() -> void:
 	_brew_button.pressed.connect(brew)
 	_done.pressed.connect(done)
 	_ticket_button.pressed.connect(toggle_ticket_zoom)
-	_milk_station.modulate = Color(1, 1, 1, 0.45)
+	_carton.button_down.connect(start_fill)
+	_carton.button_up.connect(stop_fill)
+	_steam_button.pressed.connect(toggle_steam)
+	_jug.grabbed.connect(func() -> void: _jug.move_to_front())
+	_jug.released.connect(_on_jug_released)
+	_confirm_art.pressed.connect(confirm_art)
 	_pour_stream.visible = false
 	_grind_stream.visible = false
 	if get_parent() == get_tree().root:
-		# Run on its own (F6): a brew with the designer data.
-		open(DayCycle.bakery_settings(), DayCycle.drink_menu())
+		# Run on its own (F6): a brew with the designer data, milk station included.
+		open(DayCycle.bakery_settings(), DayCycle.drink_menu(), true)
 	else:
 		_set_open(false)
 
 
 #region Host API
-## Opens the overlay on a fresh brew: [param settings] and [param menu] are injected into the [EspressoBrew]; the
-## optional [param ticket] (stage 5) holds [constant TICKET_DRINK] (a drink id) and [constant TICKET_PATIENCE] (a
-## Callable returning 0..1). A clean cup waits under the grinder.
-func open(settings: BakerySettings, menu: DrinkMenu, ticket: Dictionary = {}) -> void:
+## Opens the overlay on a fresh brew: [param settings] and [param menu] are injected into the [EspressoBrew];
+## [param milk_steamer] (the Milk Steamer owned) opens the milk station (stage 4); the optional [param ticket]
+## (stage 5) holds [constant TICKET_DRINK] (a drink id) and [constant TICKET_PATIENCE] (a Callable returning 0..1). A
+## clean cup waits under the grinder.
+func open(settings: BakerySettings, menu: DrinkMenu, milk_steamer: bool = false, ticket: Dictionary = {}) -> void:
+	_settings = settings if settings != null else BakerySettings.new()
 	_menu = menu if menu != null else DrinkMenu.new()
-	_brew = EspressoBrew.new(settings, _menu)
+	_brew = EspressoBrew.new(_settings, _menu, milk_steamer)
 	_brew.take_cup()
+	_art_canvas.clear()
+	_setup_milk_station()
 	_ticket = ticket
 	_ticket_zoomed = false
 	_flash_left = 0.0
@@ -181,6 +226,56 @@ func brew() -> void:
 	_refresh(false)
 
 
+## Stage 4: the carton starts pouring oat milk into the jug (held down).
+func start_fill() -> void:
+	if _open and _brew.start_fill():
+		_refresh_milk()
+
+
+## Stage 4: the carton is let go.
+func stop_fill() -> void:
+	if _open and _brew.stop_fill():
+		_refresh_milk()
+
+
+## Stage 4: the steam button: starts steaming, or stops it.
+func toggle_steam() -> void:
+	if not _open:
+		return
+	if _brew.jug() == EspressoBrew.Milk.STEAMING:
+		_brew.stop_steam()
+	else:
+		_brew.start_steam()
+	_refresh_milk()
+
+
+## Stage 4: the jug was dropped on the cup: the steamed milk goes in and the latte art opens. True when it was poured.
+func drop_jug_on_cup() -> bool:
+	if not _open:
+		return false
+	if not _brew.pour_milk():
+		if _brew.jug() == EspressoBrew.Milk.STEAMED and not _brew.is_finished():
+			_flash(no_brewed_cup_text)
+		return false
+	_art_canvas.clear()
+	_refresh(false)
+	return true
+
+
+## Stage 4: the jug was dropped in the trash bin: its milk is thrown away. True when there was milk.
+func drop_jug_in_trash() -> bool:
+	if not _open or not _brew.trash_jug():
+		return false
+	_refresh_milk()
+	return true
+
+
+## Stage 4: the latte art's Confirm button.
+func confirm_art() -> void:
+	if _open and _brew.confirm_art():
+		_refresh(false)
+
+
 ## The ticket zooms in to show its drink's name, or back out.
 func toggle_ticket_zoom() -> void:
 	if _ticket.is_empty():
@@ -201,11 +296,15 @@ func hint_text() -> String:
 func _process(delta: float) -> void:
 	if not _open:
 		return
+	var was_brewing: bool = _brew.is_brewing()
 	if _brew.advance(delta):
-		_stop_pour()
+		if was_brewing and not _brew.is_brewing():
+			_stop_pour()
 		_refresh(false)
 	if _brew.is_brewing():
 		_cup.fill = _brew.pour_ratio()
+	if _brew.jug() == EspressoBrew.Milk.POURING or _brew.jug() == EspressoBrew.Milk.STEAMING:
+		_refresh_milk_view()
 	if _flash_left > 0.0:
 		_flash_left -= delta
 		if _flash_left <= 0.0:
@@ -258,15 +357,20 @@ func _refresh(place_cup: bool) -> void:
 	_brew_button.disabled = not _brew.can_brew()
 	_cup_stack.disabled = _brew.has_cup()
 	_grinder.disabled = not _brew.can_grind() and stage != EspressoBrew.Stage.GROUND
+	_cup.milk = _brew.has_milk()
+	_latte_art.visible = _brew.is_art_pending()
 	if place_cup:
 		_snap_cup(true)
-	_refresh_hint()
+	_refresh_milk()
 
 
 func _refresh_hint() -> void:
 	if _flash_left > 0.0:
 		return
-	var text: String = ""
+	var text: String = _milk_hint()
+	if not text.is_empty():
+		_hint.text = text
+		return
 	match _brew.stage():
 		EspressoBrew.Stage.NONE:
 			text = hint_no_cup
@@ -282,8 +386,31 @@ func _refresh_hint() -> void:
 			text = hint_brewing
 		EspressoBrew.Stage.BREWED:
 			var result: EspressoBrew.Result = _brew.result()
-			text = hint_brewed.format({"drink": result.drink.display_name}) if result.drink != null else hint_unknown
+			if result.drink == null:
+				text = hint_unknown
+			elif _brew.has_milk_steamer() and not _brew.has_milk():
+				text = hint_brewed_milk.format({"drink": result.drink.display_name})
+			else:
+				text = hint_brewed.format({"drink": result.drink.display_name})
 	_hint.text = text
+
+
+## The milk step's hint when it comes first (art, a ruined jug, milk flowing or steaming, milk ready for the cup),
+## "" otherwise.
+func _milk_hint() -> String:
+	if _brew.is_art_pending():
+		return hint_art
+	match _brew.jug():
+		EspressoBrew.Milk.RUINED:
+			return hint_overfilled if _brew.is_overfilled() else hint_scalded
+		EspressoBrew.Milk.POURING:
+			return hint_filling
+		EspressoBrew.Milk.STEAMING:
+			return hint_steaming
+		EspressoBrew.Milk.STEAMED:
+			if _brew.can_pour_milk():
+				return hint_pour_milk
+	return ""
 
 
 func _refresh_ticket() -> void:
@@ -334,6 +461,69 @@ func _on_cup_released(at: Vector2) -> void:
 	if _machine.get_global_rect().has_point(at) and drop_cup_on_machine():
 		return
 	_snap_cup(true)
+
+
+## Shows the milk station: locked shelf without the steamer, the working tools (carton, jug, gauges, wand) with it;
+## the gauges' target bands come from the settings.
+func _setup_milk_station() -> void:
+	var steamer: bool = _brew.has_milk_steamer()
+	_milk_locked.visible = not steamer
+	_milk_tools.visible = steamer
+	_milk_station.modulate = Color.WHITE if steamer else Color(1, 1, 1, 0.45)
+	_jug.visible = steamer
+	_fill_gauge.band_min = _settings.milk_fill_target_min
+	_fill_gauge.band_max = _settings.milk_fill_target_max
+	_thermometer.band_min = _settings.steam_target_min_celsius / thermometer_max_celsius
+	_thermometer.band_max = _settings.steam_target_max_celsius / thermometer_max_celsius
+	_latte_art.visible = false
+
+
+## Shows the jug's state (and the hint), putting the jug back in its place.
+func _refresh_milk() -> void:
+	_refresh_milk_view()
+	if _brew.has_milk_steamer() and not _jug.is_dragging():
+		_snap_jug()
+	_refresh_hint()
+
+
+## The jug, gauges, carton stream and steam button (every frame while the milk flows or steams).
+func _refresh_milk_view() -> void:
+	if not _brew.has_milk_steamer():
+		return
+	var jug: EspressoBrew.Milk = _brew.jug()
+	var heat_span: float = maxf(_settings.steam_target_max_celsius - _settings.milk_start_celsius, 0.001)
+	_jug.fill = _brew.fill_level()
+	_jug.warmth = (_brew.temperature() - _settings.milk_start_celsius) / heat_span
+	_jug.foamed = jug == EspressoBrew.Milk.STEAMED
+	_jug.ruined = jug == EspressoBrew.Milk.RUINED
+	_jug.draggable = _brew.can_drag_jug()
+	_fill_gauge.value = _brew.fill_level()
+	_thermometer.value = _brew.temperature() / thermometer_max_celsius
+	_milk_stream.visible = jug == EspressoBrew.Milk.POURING
+	_steam_puff.visible = jug == EspressoBrew.Milk.STEAMING
+	var steaming: bool = jug == EspressoBrew.Milk.STEAMING
+	_steam_button.text = stop_steam_text if steaming else steam_text
+	_steam_button.disabled = not steaming and jug != EspressoBrew.Milk.FILLED
+	_carton.disabled = jug != EspressoBrew.Milk.EMPTY and jug != EspressoBrew.Milk.POURING
+
+
+func _snap_jug() -> void:
+	var target: Vector2 = _jug_spot.global_position - Vector2(_jug.size.x * 0.5, _jug.size.y)
+	if snap_seconds <= 0.0 or not _jug.visible:
+		_jug.global_position = target
+		return
+	_jug.create_tween().tween_property(_jug, ^"global_position", target, snap_seconds) \
+			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+
+
+func _on_jug_released(at: Vector2) -> void:
+	if _trash.get_global_rect().has_point(at) and drop_jug_in_trash():
+		return
+	var on_cup: bool = _cup.get_global_rect().grow(jug_drop_margin).has_point(at) \
+			or _machine.get_global_rect().has_point(at)
+	if on_cup and drop_jug_on_cup():
+		return
+	_snap_jug()
 
 
 func _flash(text: String) -> void:

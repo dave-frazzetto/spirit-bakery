@@ -65,6 +65,10 @@ extends Resource
 @export_range(0.0, 1.0, 0.01) var milk_fill_target_min: float = 0.6
 ## Highest fill of the milk jug inside the target zone.
 @export_range(0.0, 1.0, 0.01) var milk_fill_target_max: float = 0.8
+## Share of the jug the oat milk fills per second while the carton pours; above the target zone it spills (redo).
+@export_range(0.01, 2.0, 0.01) var milk_fill_per_second: float = 0.25
+## Temperature (Celsius) of fresh milk in the jug, where the thermometer starts.
+@export_range(0.0, 100.0, 0.5) var milk_start_celsius: float = 5.0
 ## Lowest steamed milk temperature (Celsius) inside the target range.
 @export_range(0.0, 100.0, 0.5) var steam_target_min_celsius: float = 60.0
 ## Highest steamed milk temperature (Celsius) inside the target range; above it the milk must be redone.

@@ -6,7 +6,8 @@
 script = ExtResource("1")
 id = &"fancy_drinks"
 display_name = "Milk Steamer"
-description = "A milk steamer for the espresso machine: steam oat milk into cappuccinos for the cafe guests (coming soon)."
+description = "A milk steamer for the espresso machine: steam oat milk into cappuccinos in the espresso mini game (guests order them soon)."
 placeholder_color = Color(0.7, 0.5, 0.9, 1)
 cost = 120
 requires = Array[StringName]([&"coffee_machine"])
+unlocks_milk_steamer = true

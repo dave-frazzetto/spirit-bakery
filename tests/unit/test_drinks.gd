@@ -86,3 +86,24 @@ func test_some_espresso_drink_is_brewable_once_its_machine_is_owned() -> void:
 		if not drink.needs_milk:
 			without_milk += 1
 	assert_gt(without_milk, 0, "the machine alone brews some drink")
+
+
+func test_milk_drinks_need_the_upgrade_that_brings_the_milk_steamer() -> void:
+	var menu: DrinkMenu = load(MENU_PATH) as DrinkMenu
+	var catalog: UpgradeCatalog = load(CATALOG_PATH) as UpgradeCatalog
+	for drink: DrinkData in menu.drinks:
+		if drink == null or not drink.needs_milk:
+			continue
+		var upgrade: BakeryUpgrade = catalog.find(drink.requires_upgrade)
+		assert_true(upgrade != null and upgrade.unlocks_milk_steamer,
+				"%s needs milk, so its upgrade brings the milk steamer (else it is never brewable)" % drink.id)
+
+
+func test_the_milk_steamer_flag_is_summed_from_owned_upgrades() -> void:
+	var steamer := BakeryUpgrade.new()
+	steamer.id = &"steamer"
+	steamer.unlocks_milk_steamer = true
+	var catalog := UpgradeCatalog.new()
+	catalog.upgrades = [steamer] as Array[BakeryUpgrade]
+	assert_false(BakeryModifiers.from_owned(catalog, [] as Array[StringName]).milk_steamer)
+	assert_true(BakeryModifiers.from_owned(catalog, [&"steamer"] as Array[StringName]).milk_steamer)

@@ -18,7 +18,8 @@ extends Node3D
 ## kitchen door asks first. Every session ends with its card ([SessionEndCard]).
 ## [br]With the Espresso Machine owned ([member BakeryModifiers.espresso_machine]) the machine stands on the counter:
 ## using it with empty hands while the shop is open brings up the espresso mini game ([EspressoGame], FR-23..FR-27), a
-## full-screen overlay; the session keeps running underneath and the witch stands still. Its finished drink goes into
+## full-screen overlay; the session keeps running underneath and the witch stands still. With the Milk Steamer too
+## ([member BakeryModifiers.milk_steamer]) its milk station works (stage 4: cappuccinos). Its finished drink goes into
 ## her hands ([method CafeSession.hold_item]); stage 3 has no drink bubbles yet, so guests refuse it and the counter
 ## (or the machine) pours it away.
 
@@ -304,13 +305,13 @@ func get_espresso() -> EspressoGame:
 	return _espresso
 
 
-## The espresso machine: opens the mini game while the session runs and the witch's hands are empty (stage 3: no
-## ticket). False when it cannot open.
+## The espresso machine: opens the mini game while the session runs and the witch's hands are empty (no ticket
+## until drink bubbles, stage 5; the milk station works with the Milk Steamer owned). False when it cannot open.
 func open_espresso() -> bool:
 	if not has_espresso_machine() or not is_session_running() or session.is_holding() or _espresso.is_open():
 		return false
 	close_tray()
-	_espresso.open(DayCycle.bakery_settings(), DayCycle.drink_menu())
+	_espresso.open(DayCycle.bakery_settings(), DayCycle.drink_menu(), BakeryModifiers.current().milk_steamer)
 	return true
 
 
