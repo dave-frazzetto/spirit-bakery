@@ -230,8 +230,15 @@ func aimed_enemy() -> Combatant:
 
 ## Any hand card may be sacrificed during the player turn (for [member CombatSettings.sacrifice_mana]), even when
 ## it does not help: the player decides; [method has_playable_card] only decides when the turn ends by itself.
+## Never while [method sacrifice_unlocked] is false.
 func can_sacrifice(hand_index: int) -> bool:
-	return _is_player_turn() and hand_index >= 0 and hand_index < hand.size()
+	return sacrifice_unlocked() and _is_player_turn() and hand_index >= 0 and hand_index < hand.size()
+
+
+## Whether this fight allows sacrificing at all: the witch's passives say so (a lit star unlocks it, ADR
+## substance-lights-the-familiar-stars); a fight without passives (the prologue, the combat test) is unrestricted.
+func sacrifice_unlocked() -> bool:
+	return witch_passives == null or witch_passives.sacrifice_unlocked
 
 
 ## What playing [param card] would do right now.
@@ -263,9 +270,10 @@ func preview_play_outcome(hand_index: int, target: Combatant = null) -> PlayOutc
 
 
 ## Whether some hand card can still be played this turn: its cost is covered by the current mana plus the
-## flat mana from sacrificing every OTHER hand card. When false only pointless sacrifices are left.
+## flat mana from sacrificing every OTHER hand card (none while sacrificing is locked). When false only pointless
+## sacrifices are left.
 func has_playable_card() -> bool:
-	var from_others: int = settings.sacrifice_mana * maxi(0, hand.size() - 1)
+	var from_others: int = settings.sacrifice_mana * maxi(0, hand.size() - 1) if sacrifice_unlocked() else 0
 	for card: CardData in hand:
 		if card.cost <= mana + from_others:
 			return true
@@ -287,7 +295,8 @@ func legal_actions() -> Array[CombatAction]:
 				for enemy: Combatant in enemies:
 					if enemy != current:
 						out.append(CombatAction.make(CombatAction.Type.PLAY, i, enemy))
-		out.append(CombatAction.make(CombatAction.Type.SACRIFICE, i))
+		if can_sacrifice(i):
+			out.append(CombatAction.make(CombatAction.Type.SACRIFICE, i))
 	out.append(CombatAction.make(CombatAction.Type.END_TURN))
 	return out
 

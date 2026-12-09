@@ -1,6 +1,7 @@
 class_name StarChart
 extends RefCounted
-## Lighting the stars of a familiar's star chart with Obols (PRD familiar-constellations). The pure [method check]
+## Lighting the stars of a familiar's star chart with its currency, an ingredient (Obi: substance; PRD
+## familiar-constellations, ADR substance-lights-the-familiar-stars). The pure [method check]
 ## takes its inputs; [method light], [method grant], [method unlight] and [method reset] change GameState (whose
 ## setter emits EventBus.familiar_stars_changed). Lighting is permanent for the game: no refund, no respec; only New
 ## Game (and the debug menu) clears stars. Charts come from the roster of [method FamiliarModifiers.roster].
@@ -16,13 +17,14 @@ enum Verdict {
 	HIDDEN,
 	## A required star is not lit yet.
 	LOCKED,
-	## Not enough Obols.
+	## Not enough of the chart's currency.
 	TOO_POOR,
 }
 
 
-## Whether [param star_id] of [param chart] can be lit with [param lit] stars already lit and [param obols] to spend.
-static func check(chart: StarChartData, lit: Array[StringName], star_id: StringName, obols: int) -> Verdict:
+## Whether [param star_id] of [param chart] can be lit with [param lit] stars already lit and [param held] of the
+## chart's currency to spend.
+static func check(chart: StarChartData, lit: Array[StringName], star_id: StringName, held: int) -> Verdict:
 	var star: StarData = chart.find_star(star_id) if chart != null else null
 	if star == null:
 		return Verdict.UNKNOWN
@@ -33,7 +35,7 @@ static func check(chart: StarChartData, lit: Array[StringName], star_id: StringN
 	for required: StringName in star.requires:
 		if not lit.has(required):
 			return Verdict.LOCKED
-	if obols < star.cost:
+	if held < star.cost:
 		return Verdict.TOO_POOR
 	return Verdict.OK
 
@@ -50,7 +52,7 @@ static func verdict_text(verdict: Verdict) -> String:
 		Verdict.LOCKED:
 			return "Light the stars before it first"
 		Verdict.TOO_POOR:
-			return "Not enough Obols"
+			return "Not enough to pay for it"
 	return ""
 
 
@@ -69,16 +71,28 @@ static func is_lit(familiar_id: StringName, star_id: StringName) -> bool:
 	return lit_stars(familiar_id).has(star_id)
 
 
-## Whether [param star_id] of [param familiar_id] can be lit now with GameState's stars and Obols.
+## How much of [param chart]'s currency GameState holds (0 without a chart or currency).
+static func held(chart: StarChartData) -> int:
+	if chart == null or chart.currency_id() == &"":
+		return 0
+	return GameState.get_ingredient_count(chart.currency_id())
+
+
+## Whether [param star_id] of [param familiar_id] can be lit now with GameState's stars and currency.
 static func can_light(familiar_id: StringName, star_id: StringName) -> Verdict:
-	return check(chart_of(familiar_id), lit_stars(familiar_id), star_id, GameState.obols)
+	var chart: StarChartData = chart_of(familiar_id)
+	return check(chart, lit_stars(familiar_id), star_id, held(chart))
 
 
-## Lights [param star_id], paying its cost in Obols at once; false (nothing changes) when [method can_light] says no.
+## Lights [param star_id], paying its cost in the chart's currency at once (taken from GameState's ingredients);
+## false (nothing changes) when [method can_light] says no.
 static func light(familiar_id: StringName, star_id: StringName) -> bool:
 	if can_light(familiar_id, star_id) != Verdict.OK:
 		return false
-	GameState.add_obols(-chart_of(familiar_id).find_star(star_id).cost)
+	var chart: StarChartData = chart_of(familiar_id)
+	var cost: int = chart.find_star(star_id).cost
+	if cost > 0 and not GameState.remove_ingredient(chart.currency_id(), cost):
+		return false
 	_add(familiar_id, star_id)
 	return true
 
