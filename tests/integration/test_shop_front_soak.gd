@@ -65,9 +65,9 @@ func after_each() -> void:
 	await super.after_each()
 
 
-func _grant_cafe_and_espresso() -> void:
+func _grant_cafe_and_espresso(espresso: bool = true) -> void:
 	for upgrade: BakeryUpgrade in BakeryModifiers.catalog().upgrades:
-		if upgrade != null and (upgrade.unlocks_cafe_tables or upgrade.unlocks_espresso_machine):
+		if upgrade != null and (upgrade.unlocks_cafe_tables or (espresso and upgrade.unlocks_espresso_machine)):
 			UpgradeShop.grant(upgrade.id)
 
 
@@ -211,7 +211,7 @@ func _serve_someone(shop: ShopFront) -> void:
 	if session == null or not shop.is_session_running():
 		return
 	for g: CafeSession.Guest in session.seated_guests():
-		if g.state != CafeSession.GuestState.SEATED:
+		if g.state != CafeSession.GuestState.SEATED or g.walking:
 			continue
 		var open: Array[CafeSession.Bubble] = g.open_bubbles(CafeSession.ItemKind.PASTRY)
 		if open.is_empty():
@@ -403,6 +403,7 @@ func test_one_served_guest_walking_out_raises_no_runtime_error() -> void:
 	var session: CafeSession = shop.get_session()
 	var served: bool = false
 	for step: int in 400:
+		shop.seat_guests_now()  # step_session runs no frames: the guests would never reach their chairs
 		for g: CafeSession.Guest in session.seated_guests():
 			var open: Array[CafeSession.Bubble] = g.open_bubbles(CafeSession.ItemKind.PASTRY)
 			if g.state == CafeSession.GuestState.SEATED and not open.is_empty() and shop.pick_up(open[0].id):
@@ -423,7 +424,7 @@ func test_one_served_guest_walking_out_raises_no_runtime_error() -> void:
 ## away; its "Nothing for me today" bubble fades and frees itself while the spirit still walks out.
 func test_turned_away_guest_raises_no_runtime_error() -> void:
 	Popularity.set_value(100)
-	_grant_cafe_and_espresso()
+	_grant_cafe_and_espresso(false)  # drinks never run out: without them the second guest has nothing to order
 	GameState.current_orders = []
 	var recipe: RecipeData = null
 	for r: RecipeData in DayCycle.book().recipes:

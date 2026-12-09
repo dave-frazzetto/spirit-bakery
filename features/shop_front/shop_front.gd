@@ -819,7 +819,10 @@ func _on_guest_sat(event: CafeSession.Event) -> void:
 
 
 func _on_guest_reached_chair(guest_id: int) -> void:
-	if session != null:
+	# The one-shot connection may outlive the walk (settled by the time limit, or sent away mid-walk): only a guest
+	# still walking to its chair sits down.
+	var g: CafeSession.Guest = session.guest(guest_id) if session != null else null
+	if g != null and g.state == CafeSession.GuestState.SEATED and g.walking:
 		_handle(session.sit_down(guest_id))
 
 

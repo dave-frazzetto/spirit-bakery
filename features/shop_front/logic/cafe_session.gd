@@ -179,7 +179,7 @@ class Guest:
 	## Seconds left before a walking guest sits down anyway (the safety net of [method sit_down]).
 	var walk_left: float = 0.0
 
-	## Open bubbles of [param kind].
+	## Open bubbles of [param kind]. A [member walking] guest's bubbles are open but cannot be served yet: check it.
 	func open_bubbles(kind: ItemKind) -> Array[Bubble]:
 		var out: Array[Bubble] = []
 		for bubble: Bubble in bubbles:

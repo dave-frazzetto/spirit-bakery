@@ -216,6 +216,8 @@ func _play_one(seed_value: int) -> void:
 	var seats: int = _rng.randi_range(-1, 8)
 	var session := CafeSession.new(settings, book, _rng.randi_range(-20, 120), stock, orders, _rng.randf() < 0.8,
 			seats, seed_value)
+	if _rng.randf() < 0.5:
+		session.set_guests_walk_to_seats(true)
 	if _rng.randf() < 0.7:
 		session.guest_names = ["A", "B", "C"] as Array[String]
 	if _rng.randf() < 0.7:
@@ -257,6 +259,12 @@ func _play_one(seed_value: int) -> void:
 			9:
 				if _rng.randf() < 0.03:
 					events = session.close()
+				else:
+					# A guest reaches its chair (or a stale / unknown id: nothing happens).
+					var seated: Array[CafeSession.Guest] = session.seated_guests()
+					var id: int = seated[_rng.randi_range(0, seated.size() - 1)].id if not seated.is_empty() \
+							else _rng.randi_range(-1, 20)
+					events = session.sit_down(id)
 		_absorb(t, events, session, seed_value, step)
 		_check(session, t, start_stock, seed_value, step)
 		if session.is_ended() and _rng.randf() < 0.05:
