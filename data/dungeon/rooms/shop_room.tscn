@@ -9,6 +9,7 @@
 [ext_resource type="Script" path="res://features/dungeon/world/exit_door.gd" id="7_doors"]
 [ext_resource type="PackedScene" path="res://core/world/placeholder_billboard.tscn" id="8_bb"]
 [ext_resource type="Script" path="res://core/world/placeholder_billboard.gd" id="9_bbs"]
+[ext_resource type="Script" path="res://core/world/follow_camera.gd" id="camera_preview_script"]
 
 [node name="ShopRoom" type="Node3D"]
 script = ExtResource("1_room")
@@ -177,3 +178,9 @@ interact_radius = 2.8
 [node name="Door" type="Node3D" parent="EntryRoom" instance=ExtResource("6_door")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -5)
 script = ExtResource("7_doors")
+
+[node name="CameraPreview" type="Camera3D" parent="." node_paths=PackedStringArray("editor_focus")]
+current = false
+script = ExtResource("camera_preview_script")
+editor_focus = NodePath("../Spawn")
+editor_only = true

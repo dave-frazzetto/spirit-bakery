@@ -40,8 +40,6 @@ extends Node3D
 		_rebuild()
 ## 1 = fully faces the camera (leans back by the whole pitch), 0 = stands vertical.
 @export_range(0.0, 1.0, 0.05) var lean: float = 0.6
-## Pitch used when no camera is current (in the editor), in degrees.
-@export_range(0.0, 89.0) var fallback_pitch_degrees: float = 52.0
 
 const PIXELS_PER_METRE := 100.0
 
@@ -193,12 +191,15 @@ func _rebuild() -> void:
 func _orient() -> void:
 	if _face == null:
 		return
-	var pitch: float = deg_to_rad(fallback_pitch_degrees)
+	var pitch: float
 	var viewport: Viewport = get_viewport()
 	var cam: Camera3D = viewport.get_camera_3d() if viewport != null else null
 	if cam != null and cam.is_inside_tree():
 		var forward: Vector3 = -cam.global_basis.z.normalized()
 		pitch = asin(clampf(-forward.y, -1.0, 1.0))
+	else:
+		# No current camera (in the editor): lean as the game camera will (data/world/camera_settings.tres).
+		pitch = deg_to_rad(CameraSettings.load_default().pitch_degrees)
 	var scale_now: Vector3 = global_basis.get_scale() if is_inside_tree() else Vector3.ONE
 	var basis_now := Basis(Vector3.RIGHT, -pitch * lean).scaled(scale_now)
 	if is_inside_tree():

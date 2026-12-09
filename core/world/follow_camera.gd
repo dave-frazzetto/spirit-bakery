@@ -1,41 +1,58 @@
+@tool
 class_name FollowCamera
 extends Camera3D
-## The room camera (SDD 5, 7): perspective, fixed tilt, no yaw. It follows
+## The world camera (SDD 5, 7): perspective, fixed tilt, no yaw. It follows
 ## [member target] smoothly while exploring, glides to frame a fight in the
 ## upper part of the screen (above the card UI) and eases back afterwards.
+## Its lens, tilt, distance and framing come from [CameraSettings] (`data/world/camera_settings.tres`, shared by
+## the whole game). In the editor it previews the game view over [member editor_focus]: select it and tick
+## "Preview" in the 3D viewport, then edit the settings file and watch the view change.
 
-@export_range(20.0, 85.0, 0.5) var pitch_degrees: float = 52.0
-## Distance from the followed point while exploring, in metres.
-@export_range(3.0, 60.0, 0.5) var distance: float = 16.0
-## Higher = snappier follow.
-@export_range(0.5, 30.0, 0.1) var follow_speed: float = 6.0
-## The followed point relative to the target (look a little above the feet).
-@export var focus_offset: Vector3 = Vector3(0, 0.6, -1.5)
-## Screen area (fractions of the viewport) the framed actors' bodies, feet to head, must fit in during a
-## fight: right of the overlay's sequence column, below the top bar plus the enemies' badges (which stand on
-## their heads) and above the hand band minus the witch's and Obi's badges (which hang under their feet).
-## The group is centred in it, as close as it fits. The right edge leaves half a badge width free, so the
-## last enemy's badge stays on screen.
-@export var frame_rect: Rect2 = Rect2(0.2, 0.26, 0.68, 0.40)
-## Closest and farthest camera distance (metres from the group's centre) for a framed fight.
-@export_range(2.0, 40.0, 0.5) var frame_min_distance: float = 6.0
-@export_range(5.0, 120.0, 0.5) var frame_max_distance: float = 60.0
+## The settings to use. Empty = the shared `data/world/camera_settings.tres` (leave it empty unless testing).
+@export var settings: CameraSettings
+## This scene's own extra follow distance on top of the shared one, in metres (the shop front stands further back).
+@export var extra_distance: float = 0.0
+## This scene's own move of the followed point on top of the shared [member CameraSettings.focus_offset].
+@export var focus_shift: Vector3 = Vector3.ZERO
+
+@export_group("Editor preview")
+## In the editor the camera sits where it would be with the witch standing on this node (on the floor).
+@export var editor_focus: Node3D
+## A preview-only camera (room layouts): it removes itself when the game runs.
+@export var editor_only: bool = false
 
 var target: Node3D
 
 var _following: bool = true
 var _tween: Tween
+var _settings: CameraSettings
 
 
 func _ready() -> void:
-	rotation = Vector3(-deg_to_rad(pitch_degrees), 0.0, 0.0)
+	if editor_only and not Engine.is_editor_hint():
+		current = false
+		queue_free()
+		return
+	_apply_lens()
 
 
 func _process(delta: float) -> void:
+	if Engine.is_editor_hint():
+		_preview_in_editor()
+		return
 	if not _following or target == null:
 		return
 	var wanted: Vector3 = _follow_position()
-	global_position = global_position.lerp(wanted, 1.0 - exp(-follow_speed * delta))
+	global_position = global_position.lerp(wanted, 1.0 - exp(-get_settings().follow_speed * delta))
+
+
+## The settings in use: [member settings], or the shared file.
+func get_settings() -> CameraSettings:
+	if settings != null:
+		return settings
+	if _settings == null:
+		_settings = CameraSettings.load_default()
+	return _settings
 
 
 func is_following() -> bool:
@@ -46,7 +63,7 @@ func is_following() -> bool:
 func snap() -> void:
 	_kill_tween()
 	_following = true
-	rotation = Vector3(-deg_to_rad(pitch_degrees), 0.0, 0.0)
+	_apply_lens()
 	if target != null:
 		global_position = _follow_position()
 
@@ -57,7 +74,7 @@ func hold() -> void:
 	_following = false
 
 
-## Glides so every point in [param points] (actor feet and heads) fits [member frame_rect], centred and as
+## Glides so every point in [param points] (actor feet and heads) fits [member CameraSettings.frame_rect], centred and as
 ## close as it fits. Awaitable; [param seconds] <= 0 jumps.
 func frame_points(points: Array[Vector3], seconds: float) -> void:
 	_following = false
@@ -72,14 +89,14 @@ func release(seconds: float) -> void:
 	_following = true
 
 
-## Camera position (same rotation as always) that fits [param points] in [member frame_rect]: the
-## smallest distance in [frame_min_distance, frame_max_distance] whose framing fits, with the points'
+## Camera position (same rotation as always) that fits [param points] in [member CameraSettings.frame_rect]: the
+## smallest distance in [CameraSettings.frame_min_distance, CameraSettings.frame_max_distance] whose framing fits, with the points'
 ## screen bounds centred in the rect.
 func framing_position(points: Array[Vector3]) -> Vector3:
 	if points.is_empty():
 		return global_position
-	var lo: float = frame_min_distance
-	var hi: float = maxf(frame_max_distance, lo)
+	var lo: float = get_settings().frame_min_distance
+	var hi: float = maxf(get_settings().frame_max_distance, lo)
 	if _fit_at(points, lo).fits:
 		return _fit_at(points, lo).position
 	for i: int in 24:
@@ -94,7 +111,7 @@ func framing_position(points: Array[Vector3]) -> Vector3:
 ## Where [param point] would be drawn (viewport pixels) with the camera at [param cam_position] and its
 ## usual rotation, without moving it. [constant Vector2.INF] when the point would be behind the camera.
 func screen_point_from(cam_position: Vector3, point: Vector3) -> Vector2:
-	var view := Basis.from_euler(Vector3(-deg_to_rad(pitch_degrees), 0.0, 0.0))
+	var view := Basis.from_euler(get_settings().view_rotation())
 	var v: Vector3 = point - cam_position
 	var z: float = v.dot(-view.z)
 	if z <= 0.01:
@@ -107,9 +124,9 @@ func screen_point_from(cam_position: Vector3, point: Vector3) -> Vector2:
 
 
 ## Places the camera [param d] metres back from the points' centre, shifted so their screen bounds are
-## centred in [member frame_rect]. Returns {position, fits}.
+## centred in [member CameraSettings.frame_rect]. Returns {position, fits}.
 func _fit_at(points: Array[Vector3], d: float) -> Dictionary:
-	var view := Basis.from_euler(Vector3(-deg_to_rad(pitch_degrees), 0.0, 0.0))
+	var view := Basis.from_euler(get_settings().view_rotation())
 	var right: Vector3 = view.x
 	var up: Vector3 = view.y
 	var forward: Vector3 = -view.z
@@ -119,6 +136,7 @@ func _fit_at(points: Array[Vector3], d: float) -> Dictionary:
 	centre /= float(points.size())
 	var tan_v: float = tan(deg_to_rad(fov) * 0.5)
 	var tan_h: float = tan_v * _aspect()
+	var frame_rect: Rect2 = get_settings().frame_rect
 	var cam: Vector3 = centre - forward * d
 	# Wanted centre of the bounds in normalised device coordinates (y up).
 	var want := Vector2(frame_rect.get_center().x * 2.0 - 1.0, 1.0 - frame_rect.get_center().y * 2.0)
@@ -160,8 +178,31 @@ func _aspect() -> float:
 
 
 func _follow_position() -> Vector3:
-	var p: float = deg_to_rad(pitch_degrees)
-	return target.global_position + focus_offset + Vector3(0, sin(p), cos(p)) * distance
+	return get_settings().follow_position(target.global_position, extra_distance, focus_shift)
+
+
+func _apply_lens() -> void:
+	var s: CameraSettings = get_settings()
+	fov = s.fov
+	far = s.far
+	rotation = s.view_rotation()
+
+
+## Editor only: show the game view over [member editor_focus]. Assigns only on change, so an idle preview does
+## not touch the scene.
+func _preview_in_editor() -> void:
+	if editor_focus == null or not is_inside_tree() or not editor_focus.is_inside_tree():
+		return
+	var s: CameraSettings = get_settings()
+	if not is_equal_approx(fov, s.fov):
+		fov = s.fov
+	if not is_equal_approx(far, s.far):
+		far = s.far
+	if not rotation.is_equal_approx(s.view_rotation()):
+		rotation = s.view_rotation()
+	var wanted: Vector3 = s.follow_position(editor_focus.global_position * Vector3(1, 0, 1), extra_distance, focus_shift)
+	if not global_position.is_equal_approx(wanted):
+		global_position = wanted
 
 
 func _glide(to: Vector3, seconds: float) -> void:
