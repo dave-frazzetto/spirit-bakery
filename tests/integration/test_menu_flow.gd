@@ -47,3 +47,25 @@ func test_debug_end_game_lands_in_the_bakery_with_everything_unlocked() -> void:
 	assert_eq(StarChart.lit_stars(&"obi").size(), chart.revealed_stars().size())
 	assert_eq(GameState.popularity, DayCycle.bakery_settings().popularity_max)
 	assert_false(GameState.ingredients.is_empty())
+
+
+func test_game_menu_pauses_resumes_and_leaves_to_the_main_menu() -> void:
+	await route(&"bakery")
+	assert_true(GameMenu.is_available())
+	GameMenu.open()
+	assert_true(GameMenu.is_open())
+	assert_true(get_tree().paused)
+	GameMenu.close()
+	assert_false(get_tree().paused)
+	GameMenu.open()
+	press(GameMenu, "MainMenuButton")
+	assert_not_null(await wait_for_scene(&"main_menu"))
+	assert_false(get_tree().paused)
+	assert_false(GameMenu.is_available(), "no game menu on the main menu")
+
+
+func test_pastry_time_fast_forward_ends_the_shift_with_no_score() -> void:
+	var pastry: PastryTimeScene = await route(&"pastry_time", {PastryTimeScene.KEY_INSTANT: true})
+	pastry.fast_forward()
+	assert_not_null(await wait_for_scene(&"shift_results"))
+	assert_eq(GameState.last_shift_result.grade, ShiftResult.Grade.MISS)
