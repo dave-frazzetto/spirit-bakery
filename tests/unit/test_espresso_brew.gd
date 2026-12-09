@@ -290,6 +290,30 @@ func test_pouring_onto_a_brewed_cup_makes_the_milk_drink() -> void:
 		assert_eq(cup.result().drink, result.drink, "the art is unscored")
 
 
+func test_only_steamed_milk_can_be_poured() -> void:
+	_milk_settings()
+	var cup: EspressoBrew = _steamer_brewed(1)
+	assert_eq(cup.jug(), EspressoBrew.Milk.EMPTY)
+	assert_false(cup.pour_milk(), "an empty jug")
+	_filled(cup)
+	assert_false(cup.pour_milk(), "cold milk")
+	assert_true(cup.start_steam())
+	assert_false(cup.pour_milk(), "still steaming")
+	cup.advance(1.0)
+	assert_true(cup.stop_steam())
+	assert_eq(cup.jug(), EspressoBrew.Milk.FILLED, "under-steamed")
+	assert_false(cup.pour_milk(), "under-steamed milk")
+	assert_true(cup.start_steam())
+	cup.advance((_settings.steam_target_max_celsius + 1.0 - cup.temperature()) / _settings.steam_rise_per_second)
+	assert_eq(cup.jug(), EspressoBrew.Milk.RUINED)
+	assert_false(cup.pour_milk(), "scalded milk")
+	assert_false(cup.has_milk())
+	assert_true(cup.is_finished(), "the cup still waits for good milk")
+	assert_true(cup.trash_jug())
+	_steamed(cup)
+	assert_true(cup.pour_milk(), "steamed milk pours")
+
+
 func test_trash_jug_resets_only_the_milk() -> void:
 	_milk_settings()
 	var brew: EspressoBrew = _steamer_brewed(1)
