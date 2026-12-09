@@ -37,15 +37,22 @@ var won: bool = false
 ## A deck can never shrink below this many cards (the altar refuses).
 var min_deck_size: int = 1
 var rng := RandomNumberGenerator.new()
+## The lit familiar stars' bonuses for this run (PRD familiar-constellations), fixed when it starts; null = none
+## (the prologue and perk scenes started on their own).
+var familiar_mods: FamiliarModifiers = null
 
 
-## Starts a run from the persistent state. [param rng_seed] -1 means random.
-static func start(map_data: DungeonMapData, source_deck: Array[CardData], max_hp: int, rng_seed: int = -1) -> RunState:
+## Starts a run from the persistent state. [param rng_seed] -1 means random. [param mods] (the lit familiar stars)
+## adds its max HP bonus on top of [param max_hp] and is kept for the heal after won fights and each fight's
+## [WitchPassives].
+static func start(map_data: DungeonMapData, source_deck: Array[CardData], max_hp: int, rng_seed: int = -1,
+		mods: FamiliarModifiers = null) -> RunState:
 	var run := RunState.new()
 	run.map = map_data
 	run.deck = source_deck.duplicate()
-	run.max_health = max_hp
-	run.health = max_hp
+	run.familiar_mods = mods
+	run.max_health = max_hp + (mods.max_health_bonus if mods != null else 0)
+	run.health = run.max_health
 	if rng_seed >= 0:
 		run.rng.seed = rng_seed
 	else:
@@ -105,6 +112,19 @@ func heal(amount: int) -> int:
 
 func set_health_from_combat(value: int) -> void:
 	health = clampi(value, 0, max_health)
+
+
+## After a won fight: heals the lit stars' [member FamiliarModifiers.heal_after_won_fight] (capped at max health).
+## Returns what was really healed.
+func heal_after_won_fight() -> int:
+	if familiar_mods == null or familiar_mods.heal_after_won_fight <= 0:
+		return 0
+	return heal(familiar_mods.heal_after_won_fight)
+
+
+## The witch's bonuses for one fight of this run (null when the run has no familiar stars).
+func witch_passives() -> WitchPassives:
+	return familiar_mods.to_witch_passives() if familiar_mods != null else null
 #endregion
 
 

@@ -117,7 +117,8 @@ func _ready() -> void:
 		run = RunState.start(map_data, cards, GameState.max_health)
 		run.health = clampi(prologue.start_health, 1, run.max_health)
 	elif run == null:
-		run = RunState.start(map_data, GameState.deck, GameState.max_health)
+		# Lit familiar stars: max HP on top of the base, heal after won fights, each fight's witch passives.
+		run = RunState.start(map_data, GameState.deck, GameState.max_health, -1, FamiliarModifiers.current())
 		EventBus.run_started.emit()
 	elif run.map == null:
 		run.map = map_data
@@ -390,6 +391,7 @@ func _start_combat(enemy: WorldEnemy) -> void:
 	request.deck = run.deck.duplicate()
 	request.health = run.health
 	request.max_health = run.max_health
+	request.witch_passives = run.witch_passives()
 	# Seeded from the run, so a seeded run replays the same fights.
 	request.rng_seed = run.rng.randi()
 	var payload: Dictionary = {
@@ -438,6 +440,8 @@ func _on_combat_finished(result: CombatResult) -> void:
 		SceneRouter.goto(bakery_scene_id)
 		return
 	run.set_health_from_combat(result.health)
+	if run.heal_after_won_fight() > 0:
+		_hud.show_run(run)
 	if not await _tell(StoryTriggers.FIGHT_WON, enemy.encounter):
 		return
 	var substance: int = enemy.encounter.substance_reward if enemy.encounter != null else 0

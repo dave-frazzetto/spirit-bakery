@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="StarData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/star_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"moon_1"
+display_name = "Unknown star"
+cost = 45
+requires = Array[StringName]([&"obi_heart"])
+constellation = &"moon"
+position = Vector2(0.38, 0.73)

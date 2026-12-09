@@ -28,6 +28,9 @@ extends Resource
 @export_group("")
 @export_group("Dream statuses")
 @export_group("")
+## Template of the witch's sequence damage status from lit familiar stars ([SequenceMightStatus]: name, text,
+## colour; its tiers come from the fight's [WitchPassives]). Null: a plain default.
+@export var sequence_might: SequenceMightStatus = null
 ## Hand is topped up to this many cards at the start of each player turn (never discards).
 @export_range(1, 12) var hand_size: int = 5
 ## Safeguard against runaway replayed draw cards (SDD balance watch): effect draws allowed per player turn

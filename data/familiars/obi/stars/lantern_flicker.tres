@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="StarData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/star_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"lantern_flicker"
+display_name = "Flicker"
+description = "Sequences of 3+ cards deal x1.25 damage."
+cost = 25
+requires = Array[StringName]([&"obi_heart"])
+constellation = &"lantern"
+position = Vector2(0.62, 0.47)
+sequence_damage_min_length = 3
+sequence_damage_multiplier = 1.25

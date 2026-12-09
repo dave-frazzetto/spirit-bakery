@@ -13,3 +13,6 @@ var max_health: int = 40
 var familiar: StringName = &"obi"
 ## Seed for shuffling; -1 means random.
 var rng_seed: int = -1
+## Permanent bonuses of the witch for this fight (lit familiar stars, PRD familiar-constellations). Filled by the
+## dungeon run only; the prologue and the combat test leave it null (no bonuses).
+var witch_passives: WitchPassives = null

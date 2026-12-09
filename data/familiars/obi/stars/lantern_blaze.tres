@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="StarData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/star_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"lantern_blaze"
+display_name = "Blaze"
+description = "Sequences of 5+ cards deal x1.5 damage."
+cost = 45
+requires = Array[StringName]([&"lantern_flicker"])
+constellation = &"lantern"
+position = Vector2(0.72, 0.33)
+sequence_damage_min_length = 5
+sequence_damage_multiplier = 1.5

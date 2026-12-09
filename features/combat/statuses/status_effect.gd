@@ -20,6 +20,12 @@ func modify_outgoing_damage(amount: int) -> int:
 	return amount
 
 
+## Hook: outgoing damage dealt by the owner while the current sequence holds [param sequence_cards] player cards,
+## after every [method modify_outgoing_damage]. Only called for the witch's hits on others (0 cards: not called).
+func modify_sequence_damage(amount: int, _sequence_cards: int) -> int:
+	return amount
+
+
 ## Hook: incoming damage received by the owner, before block.
 func modify_incoming_damage(amount: int) -> int:
 	return amount

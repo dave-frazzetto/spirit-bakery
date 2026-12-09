@@ -121,9 +121,14 @@ func remove_status_of(script: Script) -> StatusEffect:
 	return found
 
 
-func modify_outgoing(amount: int) -> int:
+## Outgoing damage through every status: flat modifiers first, then (when [param sequence_cards] > 0, the player
+## cards of the current sequence) the sequence modifiers ([method StatusEffect.modify_sequence_damage]).
+func modify_outgoing(amount: int, sequence_cards: int = 0) -> int:
 	for status: StatusEffect in statuses:
 		amount = status.modify_outgoing_damage(amount)
+	if sequence_cards > 0:
+		for status: StatusEffect in statuses:
+			amount = status.modify_sequence_damage(amount, sequence_cards)
 	return maxi(0, amount)
 
 

@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="StarData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/star_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"frost_3"
+display_name = "Unknown star"
+cost = 75
+requires = Array[StringName]([&"frost_2"])
+constellation = &"frost"
+position = Vector2(0.87, 0.88)
