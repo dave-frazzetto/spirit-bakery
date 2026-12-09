@@ -24,6 +24,9 @@ var sequence: SequenceTracker
 ## Read it through [method aimed_enemy] (that also covers a dead aim mid-resolution).
 var aim: Combatant = null
 var queue := ActionQueue.new()
+## The witch's permanent bonuses for this fight (lit familiar stars; [member CombatRequest.witch_passives]), applied
+## by [method start]: block at the first turn and a [SequenceMightStatus]. Null = none. Set it before [method start].
+var witch_passives: WitchPassives = null
 
 var draw_pile: Array[CardData] = []
 var hand: Array[CardData] = []
@@ -47,9 +50,16 @@ var _read_cursor: int = 0
 ## Builds an engine from a request and starts the fight. Settings default to `data/combat/combat_settings.tres`.
 static func from_request(request: CombatRequest, combat_settings: CombatSettings = null) -> CombatEngine:
 	var engine := CombatEngine.new()
-	engine.setup(request.encounter, request.deck, request.health, request.max_health, request.rng_seed, combat_settings)
+	engine.setup_from_request(request, combat_settings)
 	engine.start()
 	return engine
+
+
+## Prepares state from a request without starting (no events yet): [method setup] plus the request's
+## [member CombatRequest.witch_passives]. Call [method start] next (the combat scene builds its views in between).
+func setup_from_request(request: CombatRequest, combat_settings: CombatSettings = null) -> void:
+	setup(request.encounter, request.deck, request.health, request.max_health, request.rng_seed, combat_settings)
+	witch_passives = request.witch_passives
 
 
 ## Prepares state without starting (no events yet). Call [method start] next.
@@ -76,13 +86,15 @@ static func load_default_settings() -> CombatSettings:
 	return CombatSettings.new()
 
 
-## Starts the fight: encounter start effects, intents, then the first player turn.
+## Starts the fight: the witch's passive status, encounter start effects, intents, then the first player turn
+## (where the passive start block is gained).
 func start() -> void:
 	record(CombatEvent.make(CombatEvent.Type.FIGHT_STARTED))
 	if enemies.is_empty():
 		_end_fight(Outcome.WON)
 		return
 	_set_aim(enemies[0])
+	_apply_sequence_might()
 	var start_ctx := EffectContext.new(self, enemies[0], Targeting.Rule.OPPONENT_FRONT)
 	for effect: CardEffect in encounter.start_effects:
 		if outcome == Outcome.ONGOING and effect != null:
@@ -593,9 +605,27 @@ func _start_player_turn() -> void:
 	mana = settings.mana_per_turn
 	_record_mana()
 	_clear_block(witch)
+	if turn == 1 and witch_passives != null and witch_passives.start_block > 0:
+		# After the turn's block reset, so the passive block covers the first enemy turn.
+		EffectContext.new(self, witch, Targeting.Rule.SELF).gain_block(witch, witch_passives.start_block)
 	_tick_statuses(witch)
 	draw_cards(maxi(0, settings.hand_size - hand.size()))
 	_auto_end_if_stuck(true)
+
+
+## Gives the witch her [SequenceMightStatus] when [member witch_passives] has sequence damage (STATUS_APPLIED).
+func _apply_sequence_might() -> void:
+	if witch_passives == null or witch_passives.sequence_damage.is_empty():
+		return
+	var template: SequenceMightStatus = settings.sequence_might
+	var might: SequenceMightStatus = template.duplicate() as SequenceMightStatus if template != null \
+			else SequenceMightStatus.new()
+	if template == null:
+		might.id = &"sequence_might"
+		might.display_name = "Sequence Might"
+	might.permanent = true
+	might.tiers = witch_passives.sequence_damage.duplicate()
+	EffectContext.new(self, witch, Targeting.Rule.SELF).apply_status(witch, might)
 
 
 ## Ends the player turn by itself when [member CombatSettings.auto_end_turn] is on and no hand card can be
@@ -781,6 +811,7 @@ func clone(shuffle_draw_pile: bool = false) -> CombatEngine:
 	copy.phase = phase
 	copy.effect_draws_this_turn = effect_draws_this_turn
 	copy.idle_auto_ends = idle_auto_ends
+	copy.witch_passives = witch_passives
 	if shuffle_draw_pile:
 		copy.rng.randomize()
 		copy._shuffle(copy.draw_pile)

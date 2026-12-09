@@ -2,7 +2,8 @@ class_name FamiliarData
 extends Resource
 ## One familiar of the witch (the spell book's Familiars section). One `.tres` per familiar in `data/familiars/`,
 ## listed in `data/familiars/familiar_roster.tres`. Obi is the only one revealed for now; the others are shown as
-## dark "?" medallions until a later feature reveals them. Presentation data only: no rules read it yet.
+## dark "?" medallions until a later feature reveals them. A revealed familiar has a [member star_chart] whose lit
+## stars boost the witch (PRD familiar-constellations, rules in core/familiars).
 
 ## Stable id. Never change after release.
 @export var id: StringName = &""
@@ -17,3 +18,5 @@ extends Resource
 @export var revealed: bool = false
 ## Optional line shown under "Unknown familiar" for an unrevealed one.
 @export var hint: String = ""
+## The familiar's star chart (null for an unknown familiar or one without stars yet).
+@export var star_chart: StarChartData

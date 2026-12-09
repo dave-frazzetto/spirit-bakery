@@ -22,6 +22,9 @@ var deck: Array[CardData] = []
 var max_health: int = 40
 ## Familiar id -> bond level.
 var familiars: Dictionary[StringName, int] = {}
+## Familiar id -> lit star ids (each value an Array[StringName]; PRD familiar-constellations). Changed through
+## StarChart (core/familiars) via [method set_lit_stars]; permanent for the game, only New Game clears it.
+var familiar_stars: Dictionary[StringName, Array] = {}
 ## Owned bakery upgrade ids (PRD bakery-day-loop FR-12); bought through UpgradeShop.
 var bakery_upgrades: Array[StringName] = []
 ## Today's spirits' orders, in board order (built by DayCycle.start_day; runtime objects, recipes shared).
@@ -89,6 +92,11 @@ func start_new_game(config: NewGameConfig = null) -> void:
 	deck = config.get_starting_cards()
 	max_health = config.max_health
 	familiars = config.starting_familiars.duplicate()
+	var had_stars: Array[StringName] = []
+	had_stars.assign(familiar_stars.keys())
+	familiar_stars = {}
+	for familiar_id: StringName in had_stars:
+		EventBus.familiar_stars_changed.emit(familiar_id)
 	bakery_upgrades = []
 	current_orders = []
 	story_flags = {}
@@ -257,6 +265,24 @@ func add_compost(id: StringName, amount: int) -> void:
 #endregion
 
 
+#region Familiar stars
+## Lit star ids of [param familiar_id] (a typed copy; empty when none).
+func get_lit_stars(familiar_id: StringName) -> Array[StringName]:
+	var out: Array[StringName] = []
+	out.assign(familiar_stars.get(familiar_id, []))
+	return out
+
+
+## Replaces the lit star ids of [param familiar_id] (stored as a copy) and emits familiar_stars_changed.
+func set_lit_stars(familiar_id: StringName, star_ids: Array[StringName]) -> void:
+	if star_ids.is_empty():
+		familiar_stars.erase(familiar_id)
+	else:
+		familiar_stars[familiar_id] = star_ids.duplicate()
+	EventBus.familiar_stars_changed.emit(familiar_id)
+#endregion
+
+
 #region Deck
 func set_deck(cards: Array[CardData]) -> void:
 	deck = cards.duplicate()
@@ -293,6 +319,7 @@ func to_dict() -> Dictionary:
 		"deck": deck_paths,
 		"max_health": max_health,
 		"familiars": familiars.duplicate(),
+		"familiar_stars": familiar_stars.duplicate(true),
 		"bakery_upgrades": bakery_upgrades.duplicate(),
 		"current_orders": orders,
 		"story_flags": story_flags.duplicate(),

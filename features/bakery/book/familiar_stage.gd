@@ -1,11 +1,11 @@
 class_name FamiliarStage
 extends Control
-## The spell book's stage for the Familiars section: the selected familiar's star chart under the night sky (for now
-## a placeholder scene, [member chart_scene], instanced at runtime so a later chart can replace it), or, for an
-## unknown familiar, the display-only summoning altar. Presentation only: the overlay calls [method show_familiar].
+## The spell book's stage for the Familiars section: the selected familiar's star chart under the night sky
+## ([member chart_scene], a [StarChartView], instanced at runtime), or, for an unknown familiar, the display-only
+## summoning altar. Presentation only: the overlay calls [method show_familiar].
 
 ## The star chart shown for a revealed familiar (needs a set_familiar(FamiliarData) method).
-@export var chart_scene: PackedScene = preload("res://features/bakery/book/star_chart_placeholder.tscn")
+@export var chart_scene: PackedScene = preload("res://features/bakery/book/star_chart_view.tscn")
 ## Line under the altar of an unknown familiar.
 @export var unanswered_text: String = "This circle has not answered yet..."
 

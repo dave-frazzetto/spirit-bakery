@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="StarChartData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/star_chart_data.gd" id="1"]
+[ext_resource type="Script" path="res://core/data_types/star_data.gd" id="s"]
+[ext_resource type="Script" path="res://core/data_types/constellation_data.gd" id="c"]
+[ext_resource type="Resource" path="res://data/familiars/obi/constellations/lantern.tres" id="c_lantern"]
+[ext_resource type="Resource" path="res://data/familiars/obi/constellations/moon.tres" id="c_moon"]
+[ext_resource type="Resource" path="res://data/familiars/obi/constellations/frost.tres" id="c_frost"]
+[ext_resource type="Resource" path="res://data/familiars/obi/stars/obi_heart.tres" id="s_obi_heart"]
+[ext_resource type="Resource" path="res://data/familiars/obi/stars/lantern_wick.tres" id="s_lantern_wick"]
+[ext_resource type="Resource" path="res://data/familiars/obi/stars/lantern_glow.tres" id="s_lantern_glow"]
+[ext_resource type="Resource" path="res://data/familiars/obi/stars/lantern_hearth.tres" id="s_lantern_hearth"]
+[ext_resource type="Resource" path="res://data/familiars/obi/stars/lantern_flicker.tres" id="s_lantern_flicker"]
+[ext_resource type="Resource" path="res://data/familiars/obi/stars/lantern_blaze.tres" id="s_lantern_blaze"]
+[ext_resource type="Resource" path="res://data/familiars/obi/stars/lantern_shelter.tres" id="s_lantern_shelter"]
+[ext_resource type="Resource" path="res://data/familiars/obi/stars/moon_1.tres" id="s_moon_1"]
+[ext_resource type="Resource" path="res://data/familiars/obi/stars/moon_2.tres" id="s_moon_2"]
+[ext_resource type="Resource" path="res://data/familiars/obi/stars/moon_3.tres" id="s_moon_3"]
+[ext_resource type="Resource" path="res://data/familiars/obi/stars/frost_1.tres" id="s_frost_1"]
+[ext_resource type="Resource" path="res://data/familiars/obi/stars/frost_2.tres" id="s_frost_2"]
+[ext_resource type="Resource" path="res://data/familiars/obi/stars/frost_3.tres" id="s_frost_3"]
+
+[resource]
+script = ExtResource("1")
+root_star = &"obi_heart"
+constellations = Array[ExtResource("c")]([ExtResource("c_lantern"), ExtResource("c_moon"), ExtResource("c_frost")])
+stars = Array[ExtResource("s")]([ExtResource("s_obi_heart"), ExtResource("s_lantern_wick"), ExtResource("s_lantern_glow"), ExtResource("s_lantern_hearth"), ExtResource("s_lantern_flicker"), ExtResource("s_lantern_blaze"), ExtResource("s_lantern_shelter"), ExtResource("s_moon_1"), ExtResource("s_moon_2"), ExtResource("s_moon_3"), ExtResource("s_frost_1"), ExtResource("s_frost_2"), ExtResource("s_frost_3")])

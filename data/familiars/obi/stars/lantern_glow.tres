@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="StarData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/star_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"lantern_glow"
+display_name = "Kindly Glow"
+description = "Heal 2 HP after each won fight."
+cost = 35
+requires = Array[StringName]([&"lantern_wick"])
+constellation = &"lantern"
+position = Vector2(0.28, 0.33)
+heal_after_won_fight = 2

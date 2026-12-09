@@ -2,16 +2,15 @@ class_name FamiliarsBook
 extends VBoxContainer
 ## The spell book's Familiars page: the roster as a grid of round medallions ([FamiliarMedallion]), the selected one
 ## ringed in gold, and under the grid what is known about it (name, flavour, stars lit; an unknown one says so).
-## Selecting one reports [signal familiar_selected] so the overlay shows its stage. Reads only the roster resource.
+## Selecting one reports [signal familiar_selected] so the overlay shows its stage. Reads the roster resource and the
+## lit stars in GameState ([StarChart]); the stars line follows EventBus.familiar_stars_changed.
 
 signal familiar_selected(familiar: FamiliarData)
 
 @export var roster: FamiliarRoster = preload("res://data/familiars/familiar_roster.tres")
 @export var medallion_scene: PackedScene = preload("res://features/bakery/book/familiar_medallion.tscn")
-## Stars line of a revealed familiar; %d lit, %d total. The star chart arrives later: none is lit yet.
+## Stars line of a revealed familiar; %d lit, %d total (the root and the stars of revealed constellations).
 @export var stars_format: String = "Stars lit: %d/%d"
-## Stars of the placeholder chart, until familiars carry their own charts.
-@export_range(1, 24) var placeholder_star_total: int = 6
 ## Name line of an unrevealed familiar.
 @export var unknown_text: String = "Unknown familiar"
 
@@ -36,6 +35,7 @@ func _ready() -> void:
 			_grid.add_child(medallion)
 			medallions.append(medallion)
 	select_default()
+	EventBus.familiar_stars_changed.connect(_on_familiar_stars_changed)
 
 
 ## Selects the roster's default familiar (Obi).
@@ -52,9 +52,23 @@ func select(familiar: FamiliarData) -> void:
 	_name_label.text = familiar.display_name if revealed else unknown_text
 	_flavour_label.text = familiar.flavour if revealed else (familiar.hint if familiar != null else "")
 	_flavour_label.visible = not _flavour_label.text.is_empty()
-	_stars_label.visible = revealed
-	_stars_label.text = stars_format % [0, placeholder_star_total]
+	_stars_label.visible = revealed and familiar.star_chart != null
+	_refresh_stars()
 	familiar_selected.emit(familiar)
+
+
+func _refresh_stars() -> void:
+	if _selected == null or _selected.star_chart == null:
+		_stars_label.text = ""
+		return
+	var chart: StarChartData = _selected.star_chart
+	_stars_label.text = stars_format % [StarChart.count_lit(chart, GameState.get_lit_stars(_selected.id)),
+			chart.revealed_stars().size()]
+
+
+func _on_familiar_stars_changed(familiar_id: StringName) -> void:
+	if _selected != null and _selected.id == familiar_id:
+		_refresh_stars()
 
 
 func selected() -> FamiliarData:

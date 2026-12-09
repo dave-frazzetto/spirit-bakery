@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="StarData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/star_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"lantern_wick"
+display_name = "Warm Wick"
+description = "+5 max HP."
+cost = 20
+requires = Array[StringName]([&"obi_heart"])
+constellation = &"lantern"
+position = Vector2(0.38, 0.47)
+max_health_bonus = 5

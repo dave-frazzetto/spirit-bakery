@@ -73,8 +73,8 @@ FR-2 to FR-4 are reshaped: the two-page spread becomes one book page beside a st
   (PRD `bakery-day-loop` FR-13).
 - FR-11 Familiars: the page shows a 2x2 grid of round medallions from the familiar roster (Obi with a placeholder
   portrait, three dark "?" medallions); clicking selects one (gold ring), Obi is selected on arriving. Under the grid:
-  Obi's flavour line and "Stars lit: 0/6", or "Unknown familiar". The stage shows Obi's star chart placeholder under a
-  night sky ("Obi's stars are still faint...") or, for a "?", a display-only summoning altar ("This circle has not
+  Obi's flavour line and "Stars lit: N/M" (the real count since PRD `familiar-constellations`), or "Unknown familiar". The stage shows Obi's star chart under a
+  night sky (the placeholder chart until PRD `familiar-constellations` FR-10 made it the real, clickable chart) or, for a "?", a display-only summoning altar ("This circle has not
   answered yet..."). No summoning, no story beats.
 
 ## Non-Goals
@@ -82,7 +82,7 @@ FR-2 to FR-4 are reshaped: the two-page spread becomes one book page beside a st
 - Changing any planning rule, slot count, recipe or the Pastry Time flow.
 - Final art: every visual is a placeholder.
 - Animations beyond the cauldron bubbles and a simple page-turn.
-- The familiars' real star chart, summoning and any familiar rules (a later PRD).
+- The familiars' real star chart and its rules (now PRD `familiar-constellations`); summoning.
 
 ## Success Metrics
 

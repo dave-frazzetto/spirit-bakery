@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="StarData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/star_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"lantern_shelter"
+display_name = "Shelter of Light"
+description = "Start each fight with 3 Block."
+cost = 50
+requires = Array[StringName]([&"lantern_blaze"])
+constellation = &"lantern"
+position = Vector2(0.78, 0.17)
+start_block = 3

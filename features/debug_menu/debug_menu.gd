@@ -16,6 +16,8 @@ extends Control
 @export var large_obols: int = 1000
 ## Story flags set by "Start fresh game at bakery" so the prologue and the intro count as seen.
 @export var fresh_game_flags: Array[StringName] = [&"intro_seen"]
+## Familiar whose star chart the Familiars tab toggles.
+@export var stars_familiar: StringName = &"obi"
 ## Colour of the "last action" line.
 @export var action_color: Color = Color(0.7, 1.0, 0.7)
 
@@ -39,6 +41,9 @@ extends Control
 @onready var _remove_card_button: Button = %RemoveCardButton
 @onready var _reset_deck_button: Button = %ResetDeckButton
 @onready var _combat_test_button: Button = %CombatTestButton
+## One CheckButton per star of the familiar's chart that can be lit (root and revealed constellations).
+@onready var _star_toggles: VBoxContainer = %StarToggles
+@onready var _reset_stars_button: Button = %ResetStarsButton
 @onready var _fresh_game_button: Button = %FreshGameButton
 @onready var _go_to_bakery_button: Button = %GoToBakeryButton
 @onready var _back_button: Button = %BackButton
@@ -46,6 +51,8 @@ extends Control
 var _all_cards: Array[CardData] = []
 ## Upgrade id -> its toggle.
 var _upgrade_buttons: Dictionary[StringName, CheckButton] = {}
+## Star id -> its toggle (Familiars tab).
+var _star_buttons: Dictionary[StringName, CheckButton] = {}
 
 
 func _ready() -> void:
@@ -76,6 +83,9 @@ func _ready() -> void:
 	_back_button.pressed.connect(go_back)
 	_build_upgrade_toggles()
 	EventBus.bakery_upgrades_changed.connect(_refresh)
+	_build_star_toggles()
+	_reset_stars_button.pressed.connect(reset_stars)
+	EventBus.familiar_stars_changed.connect(func(_familiar_id: StringName) -> void: _refresh())
 	_max_hp_spin.value = GameState.max_health
 	_action_label.add_theme_color_override(&"font_color", action_color)
 	_action_label.text = ""
@@ -226,6 +236,40 @@ func _on_remove_card_pressed() -> void:
 #endregion
 
 
+#region Familiars
+## Debug: lights the star [param id] of [member stars_familiar] for free (requirements ignored) or puts it out (no
+## refund; stars that require it stay lit).
+func set_star_lit(id: StringName, lit: bool) -> void:
+	var chart: StarChartData = StarChart.chart_of(stars_familiar)
+	var star: StarData = chart.find_star(id) if chart != null else null
+	var label: String = star.display_name if star != null else String(id)
+	if lit:
+		StarChart.grant(stars_familiar, id)
+	else:
+		StarChart.unlight(stars_familiar, id)
+	_done("%s %s" % [label, "lit" if lit else "put out"])
+
+
+## Debug: puts out every star of [member stars_familiar] (no refund).
+func reset_stars() -> void:
+	StarChart.reset(stars_familiar)
+	_done("%s's stars reset" % String(stars_familiar).capitalize())
+
+
+func _build_star_toggles() -> void:
+	var chart: StarChartData = StarChart.chart_of(stars_familiar)
+	if chart == null:
+		return
+	for star: StarData in chart.revealed_stars():
+		var toggle := CheckButton.new()
+		var effect: String = star.effect_text()
+		toggle.text = "%s  (%d)%s" % [star.display_name, star.cost, ("  " + effect) if not effect.is_empty() else ""]
+		toggle.toggled.connect(func(on: bool) -> void: set_star_lit(star.id, on))
+		_star_toggles.add_child(toggle)
+		_star_buttons[star.id] = toggle
+#endregion
+
+
 ## Resets GameState, marks the prologue and intro as seen and lands in the kitchen on day 1.
 func start_fresh_game_at_bakery() -> void:
 	GameState.start_new_game()
@@ -250,15 +294,19 @@ func _refresh() -> void:
 	var pastries: int = 0
 	for id: StringName in GameState.crafted_goods:
 		pastries += GameState.crafted_goods[id]
-	_status_label.text = "Day %d   |   %d Obols   |   Deck %d cards   |   Pantry %d   |   Pastries %d   |   Max HP %d   |   Door %s" % [
+	_status_label.text = "Day %d   |   %d Obols   |   Deck %d cards   |   Pantry %d   |   Pastries %d   |   Max HP %d   |   Door %s   |   Stars %d/%d" % [
 		GameState.day, GameState.obols, GameState.deck.size(), pantry, pastries, GameState.max_health,
-		"used today" if GameState.door_used_today else "open"]
+		"used today" if GameState.door_used_today else "open", StarChart.lit_count(stars_familiar),
+		StarChart.total_count(stars_familiar)]
 	_deck_list.clear()
 	for card: CardData in GameState.deck:
 		_deck_list.add_item(_card_line(card))
 	_max_hp_spin.value = GameState.max_health
 	for id: StringName in _upgrade_buttons:
 		_upgrade_buttons[id].set_pressed_no_signal(GameState.bakery_upgrades.has(id))
+	var lit: Array[StringName] = StarChart.lit_stars(stars_familiar)
+	for id: StringName in _star_buttons:
+		_star_buttons[id].set_pressed_no_signal(lit.has(id))
 
 
 func _card_line(card: CardData) -> String:

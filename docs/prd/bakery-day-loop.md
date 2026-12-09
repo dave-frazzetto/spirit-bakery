@@ -110,7 +110,7 @@ Delivered in two slices, each its own PR merged before the next: (1) orders, day
 
 ## Non-Goals
 
-- Grandma's bedroom and Obi's constellation skill tree (a later PRD; Obi has no combat stats yet).
+- Grandma's bedroom. (Obi's constellation skill tree, once a non-goal here, is now PRD `familiar-constellations`.)
 - Saving to disk.
 - Onboarding, Obi lines or story beats for the new loop.
 - Customer trust, reputation or individual customer behaviour; penalties for failed orders.

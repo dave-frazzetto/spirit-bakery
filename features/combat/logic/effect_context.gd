@@ -85,7 +85,8 @@ func _event(type: CombatEvent.Type, target: Combatant = null, amount: int = 0) -
 	return event
 
 
-## Damage passes the source's outgoing hooks, the target's incoming hooks, then block. A hit on a sleeping
+## Damage passes the source's outgoing hooks (for the witch hitting someone else also the sequence hooks, with the
+## player cards in the sequence), the target's incoming hooks, then block. A hit on a sleeping
 ## combatant wakes it first; only a hit with the Rude Awakening ability ([param awakening_bonus] above 0) adds that
 ## bonus to the damage. The hit wakes it even when block absorbs everything.
 func deal_damage(target: Combatant, base_amount: int, awakening_bonus: int = 0) -> void:
@@ -94,7 +95,9 @@ func deal_damage(target: Combatant, base_amount: int, awakening_bonus: int = 0) 
 	if target.is_asleep():
 		wake(target, awakening_bonus)
 		base_amount += awakening_bonus
-	var amount: int = target.modify_incoming(source.modify_outgoing(base_amount))
+	# The witch's hits on others see the sequence length (familiar stars' sequence damage); self-damage does not.
+	var sequence_cards: int = count(CardEffect.Counter.SEQUENCE_CARD) if source.is_witch and target != source else 0
+	var amount: int = target.modify_incoming(source.modify_outgoing(base_amount, sequence_cards))
 	var lost_blocked: Vector2i = target.take_damage(amount)
 	var event: CombatEvent = _event(CombatEvent.Type.DAMAGE, target, lost_blocked.x)
 	event.blocked = lost_blocked.y

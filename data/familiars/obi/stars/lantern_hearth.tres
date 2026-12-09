@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="StarData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/star_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"lantern_hearth"
+display_name = "Hearth Flame"
+description = "+10 max HP."
+cost = 60
+requires = Array[StringName]([&"lantern_glow"])
+constellation = &"lantern"
+position = Vector2(0.22, 0.17)
+max_health_bonus = 10
