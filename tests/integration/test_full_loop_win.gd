@@ -3,8 +3,9 @@ extends PlaythroughTest
 ## dungeon map walked room by room (spots harvested, guards beaten, every perk used) -> boss (forced win) ->
 ## pentagram -> bakery with the gathered ingredients and substance -> plan a night shift
 ## -> Pastry Time (instant, through PastryTimeScene.auto_finish_hit_fraction) -> results -> bakery with pastries,
-## the leftovers in the compost, the shop open and the table and door locked for the day -> Go to sleep settles the
-## opening and unlocks both on the next day -> another dungeon run.
+## the leftovers in the compost, the shop ready to open and the table and door locked for the day -> Go to sleep
+## (the shop session skipped: test_cafe_session_playthrough plays it) fills the orders and unlocks both on the next
+## day -> another dungeon run.
 ##
 ## Fights are forced won (the flow is under test, not balance), so tuning cards, decks or enemies never breaks it.
 ## The door starts an unseeded run, so the test reseeds it (WINNING_SEED) to keep rewards deterministic.
@@ -105,7 +106,7 @@ func test_new_game_through_intro_first_run_and_a_night_shift() -> void:
 	assert_gt(baked, 1, "a Perfect batch bakes its base yield plus a bonus")
 	assert_eq(GameState.get_crafted_count(&"plain_bun"), baked, "the pastries landed on the shelves")
 	assert_true(GameState.shift_locked, "one preparation per day")
-	assert_true(GameState.shop_open, "the shop opens when Pastry Time ends")
+	assert_true(DayCycle.shop_available(), "the shop can open at its sign once Pastry Time ends")
 
 	await wait_process_frames(2)
 	results.skip_reveal()
@@ -123,7 +124,7 @@ func test_new_game_through_intro_first_run_and_a_night_shift() -> void:
 	panel.close()
 	assert_true(GameState.door_used_today, "one expedition per day")
 
-	# Go to sleep: the opening settles, unsold pastries spoil, the next day unlocks the door and the table.
+	# Go to sleep: the orders not collected are filled, unsold pastries spoil, the next day unlocks the door and the table.
 	bakery = await sleep_until_tomorrow()
 	assert_eq(GameState.day, 2)
 	assert_false(GameState.shift_locked, "a new day unlocks the table")
