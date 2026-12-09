@@ -1,0 +1,163 @@
+---
+type: Product Requirements Document
+title: Cafe and popularity
+description: A shop-wide popularity score, live cafe sessions with seated guests served by the witch, and an espresso mini game with drink orders, built in five stages.
+tags: []
+generated:
+  by: arkouda/0.8.0
+  at: 2026-12-09T14:27:36Z
+status: stable
+lifecycle: approved
+resource: https://trello.com/c/bPsCtklk/41-cafe-espresso-machine-and-popularity-sdd
+owner: []
+decisions:
+  - live-cafe-session-replaces-the-pre-resolved-shop-opening
+  - bakerysettings-replaces-shopconfig
+  - recipe-cost-tier-derived-from-walk-in-price
+  - day-cycle-rules-in-core-day
+---
+
+# Cafe and popularity
+
+## Status
+
+Approved
+
+## Problem
+
+The shop front is a spectacle: every customer is resolved the moment Pastry Time ends and Go to sleep settles whoever
+was not watched, so serving needs no play and good or bad service changes nothing. The cafe upgrades only add flat
+walk-ins and drink income. The design (SDD "Spirit Bakery - Cafe, Espresso and Popularity Spec", Trello card 41) wants
+a cozy service layer: a popularity score that rewards good service and decides how busy the shop gets and which
+pastries guests buy, a cafe where the witch carries pastries to seated guests, and an espresso mini game for drink
+orders. Decisions settled in a grilling session on 2026-12-09.
+
+## Approach
+
+Popularity is one shop-wide score in `GameState`. The shop is no longer pre-resolved: once a day, after Pastry Time,
+the witch opens the shop at its sign and a live session runs in the shop front (node-free `CafeSession`). Order spirits
+come first and collect automatically; with the cafe owned, guests then sit at chairs, show order bubbles with patience
+clocks, and the witch walks pastries (and, later, drinks made in the espresso mini game) to them. Going to sleep fills
+any orders not collected. Built in five stages, one PR each, merged in order: (1) settings and popularity, (2) shop
+session and cafe pastries, (3) espresso mini game, espresso only, (4) milk drinks, (5) drinks in guest orders.
+
+## Requirements
+
+### Popularity and settings (stage 1)
+
+- FR-1 `GameState.popularity` is an int from `popularity_min` to `popularity_max` (0 to 100), starting at
+  `popularity_start` (10) on a new game, saved with the game. Every change goes through `core/day/Popularity`, clamps,
+  and emits `EventBus.popularity_changed`.
+- FR-2 Popularity has three tiers, low / mid / high, split by two `BakerySettings` thresholds (placeholder: mid from
+  33, high from 66).
+- FR-3 Every tunable of this PRD lives in `BakerySettings` (`data/bakery/bakery_settings.tres`), which replaces
+  `ShopConfig` (ADR `bakerysettings-replaces-shopconfig`): the SDD section 4 values plus tier thresholds, guest mix
+  weights and espresso targets.
+- FR-4 Popularity changes: a filled order or a correct delivery gives `+order_win_popularity` (4); a failed order,
+  an expired bubble or a wrong delivery gives `-order_win_popularity * order_fail_factor` (-2).
+- FR-5 Go to sleep fills every order not yet collected from stock (board order, all or nothing): filled orders pay
+  their reward and raise popularity, unfilled ones lower it. Before the Open Cafe upgrade there are no walk-ins at all:
+  only orders sell, the rest goes to the compost at sleep.
+- FR-6 The `DayHud` shows popularity everywhere it appears: the number, the tier word and a +N / -N float on change.
+- FR-7 A recipe's cost tier comes from its `walk_in_price`: below `cost_tier_mid_from` (5) low, below
+  `cost_tier_high_from` (10) mid, else high (ADR `recipe-cost-tier-derived-from-walk-in-price`). Prices are spread:
+  Plain Bun 2 / 4 (walk-in / order), Bat-wing Biscuits 3 / 5, Frog-eye Tart 6 / 9, Substance Souffle 7 / 10, Dream
+  Cake 12 / 16. The order price stays above the walk-in price.
+- FR-8 The spell book's recipe page shows each recipe's cost tier as 1 to 3 coin pips and, when it is above the
+  current popularity tier, "Cafe guests won't order this until popularity is <tier>".
+- FR-9 `RecipeData.popularity` is renamed `demand_weight` (a hidden designer weight for which pastry a guest picks).
+- FR-10 Upgrades: Waiter, Barista and `BakeryUpgrade.extra_walk_ins` are removed; Open Cafe only adds the tables;
+  `drink_income` and `ShopCustomer.drink_obols` are removed. `coffee_machine` becomes the Espresso Machine (espresso
+  drinks) and `fancy_drinks` the Milk Steamer (milk drinks); ids unchanged.
+- FR-11 Debug menu, Bakery tab: popularity slider 0-100 and -10 / +10 buttons, "Reopen the shop today", popularity
+  and its tier on the status line.
+
+### Shop session and cafe pastries (stage 2)
+
+- FR-12 One session a day, available once today's Pastry Time is done (`GameState.shop_session_done_today`). The
+  witch opens it at the shop sign (interact; `TouchActionButton` in touch mode). It ends when every visitor is handled
+  or no guest could be served, with the Close shop button in the shop HUD, or when the witch leaves through the
+  kitchen door (with a confirm). Closing early has no penalty.
+- FR-13 Order spirits come first, at the counter, automatically (today's sale, bubble and coin shower), at the
+  arrival pace. Their pastries are reserved at session start. Without the cafe a session is only the order spirits.
+- FR-14 With the cafe owned, guests follow: `round(lerp(customers_per_session_base, customers_per_session_max,
+  popularity / 100))` of them (8 to 16), one every `lerp(arrival_interval_seconds_low, _high, popularity / 100)`
+  seconds (14 s to 6 s). The linear scaling may later become a curve without gameplay code changes.
+- FR-15 One guest per chair of every placed `CafeTable` (seat markers in the table scene; 6 seats today). When no
+  chair is free guests wait in a standing seat queue inside the entrance, with no bubble and no clock; when a chair
+  frees the front of the queue sits.
+- FR-16 A guest's bubbles are rolled when they sit: pastry candidates are recipes in stock, not promised to a seated
+  guest, with a cost tier at or below the popularity tier, picked by `demand_weight`; drink candidates (stage 5) are
+  drinks whose `requires_upgrade` is owned, with the same tier rule. The mix is weighted pastry only / drink only /
+  both (placeholder 45 / 25 / 30) among the possible options. When no option is possible the guest does not come in,
+  and the session ends once no further guest could be served, without penalty.
+- FR-17 Each bubble shows the item's icon (the same field as the counter tray) and its own patience clock
+  (`pastry_patience_seconds` 60, `drink_patience_seconds` 75). An expired bubble fails.
+- FR-18 Serving: at the counter, interact opens the counter tray (today's pastries in stock: icon, name, count); a
+  click or tap puts one pastry in the witch's hands (shown above her). One item at a time; interacting at the counter
+  again puts it back into stock. At a table, interact delivers to the nearer chair whose open bubble matches the item,
+  else to the nearer seated guest.
+- FR-19 A correct pastry delivery pays `walk_in_price * (1 + table_service_money_bonus)` (+50%, rounded down) and
+  raises popularity. A wrong item fails only the open bubble of its own kind (pastry or drink): the item is handed
+  over unpaid and popularity drops. An item of a kind the guest did not ask for is refused and stays in the witch's
+  hands, with no penalty.
+- FR-20 A guest leaves once every bubble is resolved, after eating for `eating_seconds` when at least one bubble was
+  served; the chair frees.
+- FR-21 Happy-customers bonus: when the session ends on its own (not Close shop or leaving) and nothing failed (every
+  order spirit filled, every bubble of every seated guest served), the player gets `happy_bonus_money_fraction`
+  (0.25) of the session's Obols (orders included, rounded down) and `happy_bonus_popularity` (+2).
+- FR-22 Every session ends with a card: guests served and failed, Obols earned, popularity change, the bonus line.
+
+### Espresso mini game (stages 3 and 4)
+
+- FR-23 With the Espresso Machine owned, the machine stands behind the counter. Interacting with empty hands opens the
+  mini game, a full-screen 2D overlay of the shop front; the shop keeps running underneath and every clock keeps
+  ticking. When several drink bubbles are open a ticket rail asks which to make (oldest first); with one it opens
+  straight away; in stage 3 (no drink orders yet) it opens with no ticket.
+- FR-24 Screen and steps as in SDD section 8: order ticket (tap to zoom and read the name), the ticket guest's
+  patience clock, trash bin (drag a cup or the jug to start over), Done button (the screen never closes by itself).
+  Grind: one click single, two clicks double; brew: drag the cup into the machine, put the cup under the portafilter,
+  press brew, the pour ends by itself.
+- FR-25 Stage 4, Milk Steamer owned: fill the jug from the oat milk carton into a target zone; steam with a rising
+  thermometer, stop inside the target range, overshoot means redo; pour onto the cup and draw latte art (unscored),
+  confirmed with a button.
+- FR-26 Done with a drink puts it in the witch's hands; Done with nothing (or closing) hands over nothing. The drink
+  is not bound to the ticket's guest.
+- FR-27 Mouse drag and drop and touch drag both work.
+
+### Drinks in guest orders (stage 5)
+
+- FR-28 `DrinkData` (`core/data_types/drink_data.gd`): id, display name, icon or placeholder colour, shots, needs
+  milk, price (Obols), `requires_upgrade`. One `.tres` per drink in `data/drinks/`, listed in
+  `data/drinks/drink_menu.tres`. Starting menu: espresso single and double (Espresso Machine), cappuccino single and
+  double (Milk Steamer).
+- FR-29 A correct drink pays its price (no table bonus) and raises popularity. A drink that differs from the bubble's
+  (shot count, or milk) is wrong and fails the drink bubble (FR-19).
+
+### Tests
+
+- FR-30 Unit tests on in-memory fixtures for `Popularity`, the tiers, `CafeSession` and `EspressoBrew`: clamping, win
+  and half-win deltas, guest count and arrival scaling, table bonus, seat queue order, guest rolls, wrong-item rules,
+  drink correctness, happy bonus condition. Existing playthroughs follow the new flow; new session playthroughs at
+  stage 2 (cafe pastries) and stage 5 (cafe plus espresso). The mini game stages are checked by screenshots.
+
+## Non-Goals
+
+- Scoring latte art, tips.
+- Popularity decay over time.
+- Tier-gating the daily orders: only cafe guests follow the popularity tier.
+- Real art, audio and animation polish: placeholders through the shared billboard and ArtView pieces.
+- Balance: prices, upgrade costs and session numbers are placeholders tuned later.
+
+## Success Metrics
+
+- A full day with the cafe owned is played from opening the shop to its end card with no soft lock (playthroughs and
+  `test_no_soft_lock`).
+- Serving well raises popularity, which visibly brings more guests and unlocks mid and high tier recipes in guest
+  orders.
+- Every tunable is edited in `bakery_settings.tres`; a drink is added by adding a `.tres`.
+
+## Open Questions
+
+- Final values for the happy bonus, drink prices, patience clocks and tier thresholds (playtests).
+- Whether customer count and arrival pace should follow a curve instead of a line.
