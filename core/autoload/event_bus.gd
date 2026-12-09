@@ -46,3 +46,8 @@ signal dialogue_finished(timeline: StringName)
 ## cut short by StoryDirector.cancel().
 signal story_beat_started(beat_id: StringName)
 signal story_beat_finished(beat_id: StringName)
+## Emitted by the GameMenu autoload when the in-game menu opens (the tree is paused).
+signal game_menu_opened()
+## Emitted by the GameMenu autoload when the in-game menu closes: [param resumed] is true for Resume / Esc, false when
+## it closes for a scene switch or a scene action (the scene must not restart its clock).
+signal game_menu_closed(resumed: bool)
