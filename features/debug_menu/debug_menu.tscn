@@ -194,6 +194,12 @@ layout_mode = 2
 custom_minimum_size = Vector2(520, 64)
 text = "Regenerate today's orders"
 
+[node name="ReopenShopButton" type="Button" parent="Margin/VBox/Tabs/Bakery/Columns/Grid"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(520, 64)
+text = "Reopen the shop today"
+
 [node name="SleepNowButton" type="Button" parent="Margin/VBox/Tabs/Bakery/Columns/Grid"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -220,6 +226,41 @@ text = "Upgrades (on: owned for free, off: removed)"
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 4
+
+[node name="PopularityHeader" type="Label" parent="Margin/VBox/Tabs/Bakery/Columns/UpgradesCol"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.85, 0.5, 1)
+text = "Popularity (0-100)"
+
+[node name="PopularityRow" type="HBoxContainer" parent="Margin/VBox/Tabs/Bakery/Columns/UpgradesCol"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="PopularityMinusButton" type="Button" parent="Margin/VBox/Tabs/Bakery/Columns/UpgradesCol/PopularityRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(72, 48)
+layout_mode = 2
+text = "-10"
+
+[node name="PopularitySlider" type="HSlider" parent="Margin/VBox/Tabs/Bakery/Columns/UpgradesCol/PopularityRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+max_value = 100.0
+step = 1.0
+
+[node name="PopularityPlusButton" type="Button" parent="Margin/VBox/Tabs/Bakery/Columns/UpgradesCol/PopularityRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(72, 48)
+layout_mode = 2
+text = "+10"
+
+[node name="PopularityValueLabel" type="Label" parent="Margin/VBox/Tabs/Bakery/Columns/UpgradesCol/PopularityRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(110, 0)
+layout_mode = 2
+text = "10 (Low)"
 
 [node name="Dungeon" type="MarginContainer" parent="Margin/VBox/Tabs"]
 layout_mode = 2

@@ -5,9 +5,8 @@
 [resource]
 script = ExtResource("1")
 id = &"fancy_drinks"
-display_name = "Fancy Drinks"
-description = "Moonlight lattes and ghost-pepper cocoa. Drinks pay +3 Obols more."
+display_name = "Milk Steamer"
+description = "A milk steamer for the espresso machine: steam oat milk into cappuccinos for the cafe guests (coming soon)."
 placeholder_color = Color(0.7, 0.5, 0.9, 1)
 cost = 120
 requires = Array[StringName]([&"coffee_machine"])
-drink_income = 3

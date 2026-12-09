@@ -7,14 +7,13 @@ extends Node3D
 ## Closed (before tonight's Pastry Time): the sign reads CLOSED and nobody comes. Open: the day's customers
 ## ([member GameState.shop_customers], from [member GameState.shop_cursor]) come in one by one through the entrance,
 ## queue at the counter and, at the moment of the sale, the sale is applied ([method DayCycle.apply_next_customer]):
-## a speech bubble tells how it went, coins fly to the Obols counter, and the spirit walks out. Pacing comes from
-## [ShopConfig] through [ShopQueue]; the fast-forward button speeds it up, then serves everyone at once. Customers
-## not served yet when the witch leaves are served next visit (or settled by Go to sleep).
-## With the Open Cafe upgrade tables and chairs stand in the room; walk-ins who bought a drink (cafe upgrades) say
-## so in their bubble and pay for it with the pastry.
+## a speech bubble tells how it went, coins fly to the Obols counter, and the spirit walks out. A new customer comes
+## every [method Popularity.arrival_interval] seconds (faster as the shop grows popular) through [ShopQueue]; the
+## fast-forward button speeds it up, then serves everyone at once. Customers not served yet when the witch leaves are
+## served next visit (or settled by Go to sleep).
+## With the Open Cafe upgrade tables and chairs stand in the room and walk-ins come (PRD cafe-and-popularity, interim
+## rule until the live cafe session).
 
-## Pacing; null reads the designer file through [method DayCycle.shop_config].
-@export var shop_config: ShopConfig
 ## The customer prefab.
 @export var shopper_scene: PackedScene
 ## The speech bubble prefab.
@@ -38,10 +37,6 @@ extends Node3D
 @export var order_failed_line: String = "No {pastry}...? I ordered {qty}..."
 @export var walk_in_line: String = "One {pastry}, please!"
 @export var nothing_left_line: String = "Nothing left...?"
-## Added on a new line when the walk-in also bought a drink.
-@export var drink_suffix: String = "+ coffee"
-## A walk-in who found no pastry but bought a drink.
-@export var drink_only_line: String = "Nothing left...? Just a coffee, then."
 
 @onready var _witch: WorldWitch = %Witch
 @onready var _obi: WorldObi = %Obi
@@ -74,8 +69,7 @@ func _ready() -> void:
 	_camera.snap()
 	_witch.input_enabled = true
 	_prompt.visible = false
-	var config: ShopConfig = shop_config if shop_config != null else DayCycle.shop_config()
-	_queue = ShopQueue.new(config.seconds_per_customer, max_in_line)
+	_queue = ShopQueue.new(Popularity.arrival_interval(), max_in_line)
 	_hud.fast_forward_pressed.connect(fast_forward)
 	EventBus.bakery_upgrades_changed.connect(_refresh_cafe)
 	_refresh_cafe()
@@ -250,16 +244,11 @@ func line_for(event: ShopCustomer) -> String:
 			"pastry": _pastry_name(event.recipe_id)}
 	if event.kind == ShopCustomer.Kind.ORDER:
 		return (order_thanks_line if event.success else order_failed_line).format(values)
-	if event.success:
-		var line: String = walk_in_line.format(values)
-		return line + "\n" + drink_suffix if event.drink_obols > 0 else line
-	return drink_only_line.format(values) if event.drink_obols > 0 else nothing_left_line.format(values)
+	return walk_in_line.format(values) if event.success else nothing_left_line.format(values)
 
 
 func _mood_for(event: ShopCustomer) -> SpeechBubble.Mood:
-	if event.success:
-		return SpeechBubble.Mood.HAPPY
-	return SpeechBubble.Mood.NEUTRAL if event.drink_obols > 0 else SpeechBubble.Mood.SAD
+	return SpeechBubble.Mood.HAPPY if event.success else SpeechBubble.Mood.SAD
 
 
 func _send_away(shopper: Shopper) -> void:

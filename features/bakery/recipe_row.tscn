@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://core/ui/art_view.gd" id="2"]
 [ext_resource type="PackedScene" path="res://core/ui/night_clock.tscn" id="3"]
 [ext_resource type="Script" path="res://features/bakery/grimoire/bookmark_ribbon.gd" id="4"]
+[ext_resource type="Script" path="res://core/ui/coin_icon.gd" id="5"]
 
 [node name="RecipeRow" type="PanelContainer"]
 custom_minimum_size = Vector2(0, 124)
@@ -44,6 +45,31 @@ layout_mode = 2
 theme_type_variation = &"GrimoireSpellName"
 text = "Recipe"
 
+[node name="CostPips" type="HBoxContainer" parent="HBox/Text/NameRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 1
+theme_override_constants/separation = 3
+
+[node name="Pip1" type="Control" parent="HBox/Text/NameRow/CostPips"]
+custom_minimum_size = Vector2(20, 20)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("5")
+
+[node name="Pip2" type="Control" parent="HBox/Text/NameRow/CostPips"]
+custom_minimum_size = Vector2(20, 20)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("5")
+
+[node name="Pip3" type="Control" parent="HBox/Text/NameRow/CostPips"]
+custom_minimum_size = Vector2(20, 20)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("5")
+
 [node name="OrderedRibbon" type="PanelContainer" parent="HBox/Text/NameRow"]
 unique_name_in_owner = true
 visible = false
@@ -70,6 +96,16 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"GrimoireNote"
 text = "yields 2 pastries"
+
+[node name="TierNote" type="Label" parent="HBox/Text"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"GrimoireNote"
+theme_override_colors/font_color = Color(0.45, 0.36, 0.3, 1)
+theme_override_font_sizes/font_size = 17
+text = "Cafe guests won't order this until popularity is Mid."
+autowrap_mode = 3
 
 [node name="Cost" type="VBoxContainer" parent="HBox"]
 custom_minimum_size = Vector2(110, 0)

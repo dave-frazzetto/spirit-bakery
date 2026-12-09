@@ -19,9 +19,9 @@ var success: bool = false
 var missing: int = 0
 ## Index into the day's orders, -1 for walk-ins.
 var order_index: int = -1
-## Obols a walk-in pays for a drink (cafe upgrades, BakeryModifiers.drink_income), paid even when no pastry was
-## left; 0 for orders.
-var drink_obols: int = 0
+## Popularity this event changed once applied (orders: + win when filled, - fail when failed, after clamping;
+## walk-ins: 0). PRD cafe-and-popularity FR-4.
+var popularity_delta: int = 0
 
 
 ## Pastries this event takes from stock (0 when failed).
@@ -29,6 +29,6 @@ func pastries_taken() -> int:
 	return quantity if success else 0
 
 
-## Obols this event pays in all: the pastries when successful plus the drink.
+## Obols this event pays in all: the pastries when successful.
 func total_obols() -> int:
-	return (obols if success else 0) + drink_obols
+	return obols if success else 0

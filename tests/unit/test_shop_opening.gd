@@ -1,5 +1,6 @@
 extends GutTest
-## ShopOpening: orders all or nothing in board order, then walk-ins by popularity (PRD bakery-day-loop FR-7, FR-8).
+## ShopOpening: orders all or nothing in board order, then walk-ins by demand weight, only among the recipes the
+## caller allows (PRD bakery-day-loop FR-7, PRD cafe-and-popularity FR-5).
 
 const K := preload("res://tests/support/night_shift_kit.gd")
 
@@ -15,11 +16,11 @@ func before_each() -> void:
 	_book.recipes = [_bun, _tart] as Array[RecipeData]
 
 
-func _recipe(id: StringName, order_price: int, walk_in_price: int, popularity: float) -> RecipeData:
+func _recipe(id: StringName, order_price: int, walk_in_price: int, demand_weight: float) -> RecipeData:
 	var r: RecipeData = K.recipe(id, {&"flour": 1}, 2, 4)
 	r.order_price = order_price
 	r.walk_in_price = walk_in_price
-	r.popularity = popularity
+	r.demand_weight = demand_weight
 	return r
 
 
@@ -72,15 +73,25 @@ func test_walk_ins_buy_leftovers_then_leave_empty_handed() -> void:
 	assert_eq(stock, _stock({&"bun": 1, &"tart": 1}), "the input stock is untouched")
 
 
-func test_walk_ins_come_after_orders_and_never_pick_popularity_zero() -> void:
-	_tart.popularity = 0.0
+func test_walk_ins_come_after_orders_and_never_pick_demand_zero() -> void:
+	_tart.demand_weight = 0.0
 	var orders: Array[CustomerOrder] = [CustomerOrder.new(_bun, 1, "A")] as Array[CustomerOrder]
 	for s: int in 30:
 		var events: Array[ShopCustomer] = ShopOpening.resolve(orders, _stock({&"bun": 2, &"tart": 5}), 2, _book, _rng(s))
 		assert_eq(events[0].kind, ShopCustomer.Kind.ORDER)
 		assert_true(events[0].success)
 		assert_eq(events[1].recipe_id, &"bun", "the one bun left")
-		assert_false(events[2].success, "tarts are never picked at popularity 0")
+		assert_false(events[2].success, "tarts are never picked at demand weight 0")
+
+
+func test_walk_ins_only_pick_recipes_the_filter_allows() -> void:
+	var only_buns := func(recipe: RecipeData) -> bool: return recipe.id == &"bun"
+	for s: int in 20:
+		var events: Array[ShopCustomer] = ShopOpening.resolve([] as Array[CustomerOrder],
+				_stock({&"bun": 1, &"tart": 5}), 3, _book, _rng(s), [], [], only_buns)
+		assert_eq(events[0].recipe_id, &"bun", "the bun is allowed")
+		assert_false(events[1].success, "tarts are filtered out")
+		assert_false(events[2].success)
 
 
 func test_same_seed_same_opening() -> void:

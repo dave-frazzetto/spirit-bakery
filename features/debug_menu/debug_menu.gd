@@ -16,6 +16,8 @@ extends Control
 @export var large_obols: int = 1000
 ## Story flags set by "Start fresh game at bakery" so the prologue and the intro count as seen.
 @export var fresh_game_flags: Array[StringName] = [&"intro_seen"]
+## Popularity moved by the -/+ buttons of the Bakery tab.
+@export_range(1, 100) var popularity_step: int = 10
 ## Familiar whose star chart the Familiars tab toggles.
 @export var stars_familiar: StringName = &"obi"
 ## Colour of the "last action" line.
@@ -28,10 +30,15 @@ extends Control
 @onready var _fill_pantry_button: Button = %FillPantryButton
 @onready var _add_pastries_button: Button = %AddPastriesButton
 @onready var _regenerate_orders_button: Button = %RegenerateOrdersButton
+@onready var _reopen_shop_button: Button = %ReopenShopButton
 @onready var _sleep_button: Button = %SleepNowButton
 @onready var _clear_compost_button: Button = %ClearCompostButton
 ## One CheckButton per catalog upgrade (FR-16), built in code from the catalog.
 @onready var _upgrade_toggles: VBoxContainer = %UpgradeToggles
+@onready var _popularity_slider: HSlider = %PopularitySlider
+@onready var _popularity_minus_button: Button = %PopularityMinusButton
+@onready var _popularity_plus_button: Button = %PopularityPlusButton
+@onready var _popularity_value_label: Label = %PopularityValueLabel
 @onready var _max_hp_spin: SpinBox = %MaxHpSpin
 @onready var _set_max_hp_button: Button = %SetMaxHpButton
 @onready var _unlock_door_button: Button = %UnlockDoorButton
@@ -68,8 +75,17 @@ func _ready() -> void:
 	_fill_pantry_button.pressed.connect(fill_pantry)
 	_add_pastries_button.pressed.connect(add_pastries)
 	_regenerate_orders_button.pressed.connect(regenerate_orders)
+	_reopen_shop_button.pressed.connect(reopen_shop)
 	_sleep_button.pressed.connect(sleep_now)
 	_clear_compost_button.pressed.connect(clear_compost)
+	var settings: BakerySettings = DayCycle.bakery_settings()
+	_popularity_slider.min_value = settings.popularity_min
+	_popularity_slider.max_value = settings.popularity_max
+	_popularity_minus_button.text = "-%d" % popularity_step
+	_popularity_plus_button.text = "+%d" % popularity_step
+	_popularity_slider.value_changed.connect(func(value: float) -> void: set_popularity(roundi(value)))
+	_popularity_minus_button.pressed.connect(func() -> void: change_popularity(-popularity_step))
+	_popularity_plus_button.pressed.connect(func() -> void: change_popularity(popularity_step))
 	_set_max_hp_button.pressed.connect(func() -> void: set_max_health(int(_max_hp_spin.value)))
 	_unlock_door_button.pressed.connect(unlock_door)
 	_add_card_button.pressed.connect(_on_add_card_pressed)
@@ -133,6 +149,18 @@ func regenerate_orders() -> void:
 	_done("Today's orders regenerated (%d orders)" % GameState.current_orders.size())
 
 
+## Resolves today's opening again from the pastries left and the current popularity (PRD cafe-and-popularity FR-11):
+## customers already served stay served, the rest come again. The shop front plays them on the next visit.
+func reopen_shop() -> void:
+	DayCycle.reopen_shop()
+	var walk_ins: int = 0
+	for i: int in range(GameState.shop_cursor, GameState.shop_customers.size()):
+		if GameState.shop_customers[i].kind == ShopCustomer.Kind.WALK_IN:
+			walk_ins += 1
+	_done("Shop reopened: %d customers to serve (%d walk-ins), popularity %d (%s)" % [DayCycle.customers_left(),
+			walk_ins, GameState.popularity, Popularity.tier_name(Popularity.tier())])
+
+
 ## Goes to sleep without leaving the menu: the summary waits in GameState for the kitchen.
 func sleep_now() -> void:
 	var summary: DaySummary = DayCycle.sleep()
@@ -159,6 +187,20 @@ func _build_upgrade_toggles() -> void:
 		toggle.toggled.connect(func(on: bool) -> void: set_upgrade_owned(upgrade.id, on))
 		_upgrade_toggles.add_child(toggle)
 		_upgrade_buttons[upgrade.id] = toggle
+
+
+## Sets the shop's popularity (through Popularity: clamped, the HUD follows).
+func set_popularity(value: int) -> void:
+	if value == GameState.popularity:
+		return
+	Popularity.set_value(value)
+	_done("Popularity set to %d (%s)" % [GameState.popularity, Popularity.tier_name(Popularity.tier())])
+
+
+## Moves the shop's popularity by [param delta] (through Popularity).
+func change_popularity(delta: int) -> void:
+	var applied: int = Popularity.change(delta)
+	_done("Popularity %+d: now %d (%s)" % [applied, GameState.popularity, Popularity.tier_name(Popularity.tier())])
 
 
 func clear_compost() -> void:
@@ -294,14 +336,17 @@ func _refresh() -> void:
 	var pastries: int = 0
 	for id: StringName in GameState.crafted_goods:
 		pastries += GameState.crafted_goods[id]
-	_status_label.text = "Day %d   |   %d Obols   |   Deck %d cards   |   Pantry %d   |   Pastries %d   |   Max HP %d   |   Door %s   |   Stars %d/%d" % [
-		GameState.day, GameState.obols, GameState.deck.size(), pantry, pastries, GameState.max_health,
+	var popularity_line: String = "%d (%s)" % [GameState.popularity, Popularity.tier_name(Popularity.tier())]
+	_status_label.text = "Day %d   |   %d Obols   |   Popularity %s   |   Deck %d cards   |   Pantry %d   |   Pastries %d   |   Max HP %d   |   Door %s   |   Stars %d/%d" % [
+		GameState.day, GameState.obols, popularity_line, GameState.deck.size(), pantry, pastries, GameState.max_health,
 		"used today" if GameState.door_used_today else "open", StarChart.lit_count(stars_familiar),
 		StarChart.total_count(stars_familiar)]
 	_deck_list.clear()
 	for card: CardData in GameState.deck:
 		_deck_list.add_item(_card_line(card))
 	_max_hp_spin.value = GameState.max_health
+	_popularity_slider.set_value_no_signal(GameState.popularity)
+	_popularity_value_label.text = popularity_line
 	for id: StringName in _upgrade_buttons:
 		_upgrade_buttons[id].set_pressed_no_signal(GameState.bakery_upgrades.has(id))
 	var lit: Array[StringName] = StarChart.lit_stars(stars_familiar)

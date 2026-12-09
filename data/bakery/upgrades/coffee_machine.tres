@@ -5,9 +5,8 @@
 [resource]
 script = ExtResource("1")
 id = &"coffee_machine"
-display_name = "Coffee Machine"
-description = "Every walk-in also buys a drink: +2 Obols each."
+display_name = "Espresso Machine"
+description = "An espresso machine behind the counter: cafe guests can order espresso (coming soon)."
 placeholder_color = Color(0.45, 0.3, 0.2, 1)
 cost = 80
 requires = Array[StringName]([&"open_cafe"])
-drink_income = 2

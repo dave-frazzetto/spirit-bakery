@@ -8,8 +8,10 @@ var shop_opened: bool = false
 var customers: Array[ShopCustomer] = []
 ## Recipe id -> pastries sent to compost.
 var leftovers: Dictionary[StringName, int] = {}
-## Every Obol earned: pastries and drinks.
+## Every Obol earned.
 var obols_earned: int = 0
+## Popularity when the day ended (PRD cafe-and-popularity FR-4, FR-5).
+var popularity_after: int = 0
 ## Ingredient id -> amount the garden grew this morning (empty without the garden).
 var garden_gained: Dictionary[StringName, int] = {}
 ## Compost id -> amount the garden used for it.
@@ -28,12 +30,12 @@ func walk_ins_served() -> int:
 	return _count(ShopCustomer.Kind.WALK_IN, true)
 
 
-## Obols paid for drinks over every event.
-func drink_obols() -> int:
+## Popularity gained (or lost, negative) over the day's events: orders collected in the shop and filled at sleep.
+func popularity_change() -> int:
 	var n: int = 0
 	for c: ShopCustomer in customers:
 		if c != null:
-			n += c.drink_obols
+			n += c.popularity_delta
 	return n
 
 

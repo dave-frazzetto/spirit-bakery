@@ -10,7 +10,7 @@ extends RefCounted
 ## Fast-forward steps: normal speed, faster, then everything at once.
 enum Pace { NORMAL, FAST, INSTANT }
 
-## Seconds one customer takes (ShopConfig.seconds_per_customer).
+## Seconds between two customers (Popularity.arrival_interval).
 var seconds_per_customer: float = 1.5
 ## Customers allowed in the line at once, the one at the counter included.
 var max_in_line: int = 4

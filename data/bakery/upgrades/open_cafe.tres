@@ -6,8 +6,7 @@
 script = ExtResource("1")
 id = &"open_cafe"
 display_name = "Open Cafe"
-description = "Put a few tables and chairs in the shop front. Spirits linger: +3 walk-in customers a day."
+description = "Put a few tables and chairs in the shop front. Spirits come in to sit down: cafe guests order pastries at the tables, more of them as the shop grows popular."
 placeholder_color = Color(0.85, 0.55, 0.35, 1)
 cost = 60
-extra_walk_ins = 3
 unlocks_cafe_tables = true

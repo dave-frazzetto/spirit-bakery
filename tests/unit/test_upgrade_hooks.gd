@@ -1,11 +1,11 @@
 extends GutTest
-## Upgrade effects hooked into the day (PRD bakery-day-loop FR-14): extra walk-ins and drinks in the shop opening,
-## extra yield per batch and no spoilage in the night shift. In-memory catalog, recipes and configs.
+## Upgrade effects hooked into the day (PRD bakery-day-loop FR-14, PRD cafe-and-popularity FR-5, FR-10): the cafe's
+## walk-ins in the shop opening, extra yield per batch and no spoilage in the night shift. In-memory catalog, recipes,
+## configs and settings.
 
 const K := preload("res://tests/support/night_shift_kit.gd")
 
 var _bun: RecipeData
-var _shop: ShopConfig
 
 
 func _upgrade(id: StringName) -> BakeryUpgrade:
@@ -20,12 +20,11 @@ func before_each() -> void:
 	_bun.walk_in_price = 2
 	var book := RecipeBook.new()
 	book.recipes = [_bun] as Array[RecipeData]
-	_shop = ShopConfig.new()
-	_shop.walk_in_customers = 2
+	var settings := BakerySettings.new()
+	settings.cost_tier_mid_from = _bun.walk_in_price + 1
 	var cafe := _upgrade(&"cafe")
-	cafe.extra_walk_ins = 3
+	cafe.unlocks_cafe_tables = true
 	var coffee := _upgrade(&"coffee")
-	coffee.drink_income = 2
 	var mixer := _upgrade(&"mixer")
 	mixer.extra_yield_per_batch = 1
 	var fridge := _upgrade(&"fridge")
@@ -35,7 +34,7 @@ func before_each() -> void:
 	BakeryModifiers.catalog_override = catalog
 	DayCycle.book_override = book
 	DayCycle.orders_config_override = OrdersConfig.new()
-	DayCycle.shop_config_override = _shop
+	DayCycle.bakery_settings_override = settings
 	GameState.start_new_game()
 	GameState.current_orders.assign([])
 
@@ -46,44 +45,16 @@ func after_each() -> void:
 	GameState.start_new_game()
 
 
-func _walk_ins() -> int:
-	var n: int = 0
-	for event: ShopCustomer in GameState.shop_customers:
-		if event.kind == ShopCustomer.Kind.WALK_IN:
-			n += 1
-	return n
-
-
-func test_extra_walk_ins_join_the_opening() -> void:
-	DayCycle.open_shop()
-	var base: int = _walk_ins()
-	assert_eq(base, _shop.walk_in_customers)
-	GameState.shop_open = false
+func test_cafe_brings_walk_ins_with_no_drinks() -> void:
+	assert_eq(DayCycle.walk_ins_today(), 0, "no cafe, no walk-ins")
 	UpgradeShop.grant(&"cafe")
-	DayCycle.open_shop()
-	assert_eq(_walk_ins(), base + 3)
-
-
-func test_every_walk_in_buys_a_drink_even_without_pastries() -> void:
-	UpgradeShop.grant(&"coffee")
 	GameState.add_crafted_good(&"bun", 1)
 	DayCycle.open_shop()
-	for event: ShopCustomer in GameState.shop_customers:
-		assert_eq(event.drink_obols, 2)
+	assert_eq(GameState.shop_customers.size(), Popularity.guests_for_session())
 	var summary: DaySummary = DayCycle.sleep()
-	assert_eq(summary.walk_ins_served(), 1, "one bun for two walk-ins")
-	assert_eq(summary.drink_obols(), 2 * _shop.walk_in_customers)
-	assert_eq(summary.obols_earned, _bun.walk_in_price + 2 * _shop.walk_in_customers)
+	assert_eq(summary.walk_ins_served(), 1, "one bun for every walk-in")
+	assert_eq(summary.obols_earned, _bun.walk_in_price, "walk-ins pay only for pastries")
 	assert_eq(GameState.obols, summary.obols_earned, "watching and skipping agree")
-
-
-func test_orders_buy_no_drinks() -> void:
-	UpgradeShop.grant(&"coffee")
-	GameState.current_orders.assign([CustomerOrder.new(_bun, 2, "A")])
-	GameState.add_crafted_good(&"bun", 2)
-	DayCycle.open_shop()
-	assert_eq(GameState.shop_customers[0].kind, ShopCustomer.Kind.ORDER)
-	assert_eq(GameState.shop_customers[0].drink_obols, 0)
 
 
 func test_extra_yield_per_batch_is_added_to_each_batch() -> void:

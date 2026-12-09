@@ -1,0 +1,75 @@
+class_name BakerySettings
+extends Resource
+## Every tunable of the cafe, the shop-wide popularity and the espresso mini game (PRD cafe-and-popularity FR-3,
+## ADR bakerysettings-replaces-shopconfig). Edit `data/bakery/bakery_settings.tres`; read it through
+## [method DayCycle.bakery_settings]. Rules over these numbers live in [Popularity] (core/day).
+
+@export_group("Popularity")
+## Popularity of a new game.
+@export_range(0, 100) var popularity_start: int = 10
+## Lowest popularity: changes clamp here.
+@export_range(0, 100) var popularity_min: int = 0
+## Highest popularity: changes clamp here.
+@export_range(0, 100) var popularity_max: int = 100
+## Popularity gained by a filled order or a correct delivery.
+@export_range(0, 50) var order_win_popularity: int = 4
+## A failed order, an expired bubble or a wrong delivery loses order_win_popularity times this (rounded).
+@export_range(0.0, 2.0, 0.05) var order_fail_factor: float = 0.5
+## Popularity from which the tier is mid.
+@export_range(0, 100) var popularity_tier_mid_from: int = 33
+## Popularity from which the tier is high.
+@export_range(0, 100) var popularity_tier_high_from: int = 66
+## Tier words shown to the player: low, mid, high (also the cost tier of a recipe).
+@export var tier_names: Array[String] = ["Low", "Mid", "High"]
+
+@export_group("Recipe cost tiers")
+## A walk-in price at or above this is a mid cost tier (below it: low).
+@export_range(0, 999) var cost_tier_mid_from: int = 5
+## A walk-in price at or above this is a high cost tier.
+@export_range(0, 999) var cost_tier_high_from: int = 10
+
+@export_group("Cafe session")
+## A pastry delivered at a table pays its walk-in price times (1 + this), rounded down.
+@export_range(0.0, 3.0, 0.05) var table_service_money_bonus: float = 0.5
+## Seconds a guest's pastry bubble waits before it fails.
+@export_range(1.0, 600.0, 1.0) var pastry_patience_seconds: float = 60.0
+## Seconds a guest's drink bubble waits before it fails.
+@export_range(1.0, 600.0, 1.0) var drink_patience_seconds: float = 75.0
+## Seconds a served guest eats before leaving the chair.
+@export_range(0.0, 60.0, 0.5) var eating_seconds: float = 4.0
+## Guests per session at popularity 0 (the count rises linearly up to the max at popularity 100).
+@export_range(0, 100) var customers_per_session_base: int = 8
+## Guests per session at popularity 100.
+@export_range(0, 100) var customers_per_session_max: int = 16
+## Seconds between arrivals at popularity 0.
+@export_range(0.1, 120.0, 0.1) var arrival_interval_seconds_low: float = 14.0
+## Seconds between arrivals at popularity 100.
+@export_range(0.1, 120.0, 0.1) var arrival_interval_seconds_high: float = 6.0
+
+@export_group("Guest mix")
+## Relative weight of a guest asking for a pastry only.
+@export_range(0, 100) var guest_mix_pastry_only: int = 45
+## Relative weight of a guest asking for a drink only.
+@export_range(0, 100) var guest_mix_drink_only: int = 25
+## Relative weight of a guest asking for a pastry and a drink.
+@export_range(0, 100) var guest_mix_both: int = 30
+
+@export_group("Happy customers bonus")
+## Share of the session's Obols paid on top when the session ends on its own with nothing failed (rounded down).
+@export_range(0.0, 2.0, 0.05) var happy_bonus_money_fraction: float = 0.25
+## Popularity gained with the happy customers bonus.
+@export_range(0, 50) var happy_bonus_popularity: int = 2
+
+@export_group("Espresso (placeholders)")
+## Lowest fill of the milk jug (0 empty, 1 full) inside the target zone.
+@export_range(0.0, 1.0, 0.01) var milk_fill_target_min: float = 0.6
+## Highest fill of the milk jug inside the target zone.
+@export_range(0.0, 1.0, 0.01) var milk_fill_target_max: float = 0.8
+## Lowest steamed milk temperature (Celsius) inside the target range.
+@export_range(0.0, 100.0, 0.5) var steam_target_min_celsius: float = 60.0
+## Highest steamed milk temperature (Celsius) inside the target range; above it the milk must be redone.
+@export_range(0.0, 100.0, 0.5) var steam_target_max_celsius: float = 70.0
+## Degrees the thermometer rises per second while steaming.
+@export_range(0.1, 100.0, 0.1) var steam_rise_per_second: float = 8.0
+## Seconds the espresso pour takes once brewing starts.
+@export_range(0.1, 30.0, 0.1) var brew_pour_seconds: float = 3.0
