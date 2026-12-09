@@ -64,7 +64,8 @@ func test_apply_opens_the_shop() -> void:
 	assert_false(GameState.shop_open)
 	NightShift.apply(_result(ShiftResult.Grade.MISS, [_bun] as Array[RecipeData]), K.balance())
 	assert_true(GameState.shop_open, "the shop opens when Pastry Time ends")
-	assert_eq(GameState.shop_cursor, 0, "no customer applied yet")
+	assert_true(DayCycle.shop_available(), "today's session can be held")
+	assert_true(GameState.shop_log.is_empty(), "no customer resolved")
 
 
 func test_new_game_resets_night_shift_state() -> void:

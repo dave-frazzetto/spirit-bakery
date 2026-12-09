@@ -8,15 +8,15 @@ extends BakeryPanel
 ## Recipe names.
 @export var book: RecipeBook = preload("res://data/recipe_book.tres")
 @export var title_format: String = "Good morning! Yesterday at the shop (day %d)"
-## Shown when the shop never opened (no baking) and no order could be filled from the pantry.
-@export var never_opened_text: String = "The shop never opened yesterday: no baking, so every order failed."
-## Shown when the shop never opened but some orders were filled from pastries already in stock.
+## Shown when the shop never opened and no order could be filled from the pastries in stock.
+@export var never_opened_text: String = "The shop never opened yesterday, and no order could be filled at bedtime."
+## Shown when the shop never opened but some orders were filled from pastries in stock at bedtime.
 @export var never_opened_filled_text: String = "The shop never opened yesterday: orders were filled from the pastries in stock."
 @export var line_font_size: int = 26
 ## Popularity line: {delta} the change with its sign, {value} the popularity now, {tier} its tier word.
 @export var popularity_format: String = "Popularity: {delta} (now {value}, {tier})"
-## Walk-ins line when the shop opened without the cafe (no walk-ins).
-@export var no_cafe_walk_ins_text: String = "No walk-ins: open a cafe to bring guests in."
+## Cafe line when the shop opened but no guest sat (no cafe, or nothing guests could order).
+@export var no_cafe_walk_ins_text: String = "No cafe guests: open a cafe to bring guests in."
 ## Garden line: what grew, compost used.
 @export var garden_format: String = "The garden grew: %s (from %d compost)"
 @export var good_color: Color = Color(0.75, 1.0, 0.7)
@@ -74,22 +74,24 @@ func _refresh() -> void:
 		_order_lines.remove_child(child)
 		child.queue_free()
 	_orders_header.text = "Orders: %d filled, %d failed" % [summary.orders_filled(), summary.orders_failed()]
-	var walk_ins: int = 0
+	var guests: int = 0
 	var bought: Dictionary[StringName, int] = {}
 	for event: ShopCustomer in summary.customers:
 		if event.kind == ShopCustomer.Kind.ORDER:
 			_order_lines.add_child(_order_line(event))
-		else:
-			walk_ins += 1
+		elif event.kind == ShopCustomer.Kind.GUEST:
+			guests += 1
 			if event.success:
 				bought[event.recipe_id] = bought.get(event.recipe_id, 0) + 1
-	if summary.shop_opened and walk_ins == 0:
+	if summary.shop_opened and guests == 0:
 		_walk_ins_label.text = no_cafe_walk_ins_text
 	elif summary.shop_opened:
-		_walk_ins_label.text = "Walk-ins served: %d of %d%s" % [summary.walk_ins_served(), walk_ins,
-				(" (bought %s)" % _list_text(bought)) if not bought.is_empty() else ""]
+		_walk_ins_label.text = "Cafe guests: %d served, %d failed%s%s" % [summary.guests_served(),
+				summary.guests_failed(), (" (bought %s)" % _list_text(bought)) if not bought.is_empty() else "",
+				(", happy customers bonus +%d Obols" % summary.happy_bonus_obols()) \
+						if summary.happy_bonus_obols() > 0 else ""]
 	else:
-		_walk_ins_label.text = "No walk-ins: the door stayed shut."
+		_walk_ins_label.text = "No guests: the shop never opened."
 	_leftovers_label.text = ("Sent to the compost: %s" % _list_text(summary.leftovers)) \
 			if not summary.leftovers.is_empty() else "Nothing left over for the compost."
 	_obols_label.text = "+%d Obols" % summary.obols_earned

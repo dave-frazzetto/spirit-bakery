@@ -59,13 +59,13 @@ func show_closed() -> void:
 	_refresh_hint()
 
 
-## Open shop with [param customers_left] customers still to be served; [param pace] names the fast-forward step.
-func show_open(customers_left: int, pace: ShopQueue.Pace) -> void:
+## Open shop: green title and [param status] (the live session's text, set by the shop front). No fast forward
+## (the live cafe session, PRD cafe-and-popularity stage 2, has none).
+func show_open(status: String) -> void:
 	_title.text = open_title
 	_title.add_theme_color_override(&"font_color", open_color)
-	_status.text = customers_left_format % customers_left if customers_left > 0 else all_served_text
-	_fast_forward.visible = customers_left > 0 and pace != ShopQueue.Pace.INSTANT
-	_fast_forward.text = fast_forward_text if pace == ShopQueue.Pace.NORMAL else finish_now_text
+	_status.text = status
+	_fast_forward.visible = false
 	_refresh_hint()
 
 

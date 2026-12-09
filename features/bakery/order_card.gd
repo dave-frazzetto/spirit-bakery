@@ -38,7 +38,8 @@ func _ready() -> void:
 
 
 ## Shows [param new_order]. [param pantry]: ingredient id -> count (the have side). [param event]: this order's
-## shop event once the shop is open (null before), [param played]: whether the shop front already played it.
+## shop log entry once collected, or how it would go on today's stock once the shop is open (null before);
+## [param played]: true when it was collected (its spirit came, or Go to sleep filled it).
 func setup(new_order: CustomerOrder, pantry: Dictionary, event: ShopCustomer = null, played: bool = false) -> void:
 	order = new_order
 	_pantry = pantry

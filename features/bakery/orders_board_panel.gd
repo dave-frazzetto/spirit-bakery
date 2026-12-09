@@ -37,12 +37,15 @@ func _refresh() -> void:
 	cards.clear()
 	var slots: int = 0
 	var reward: int = 0
+	var preview: Dictionary[int, ShopCustomer] = _preview()
 	for i: int in GameState.current_orders.size():
 		var order: CustomerOrder = GameState.current_orders[i]
 		var card: OrderCard = CARD_SCENE.instantiate() as OrderCard
-		var event: ShopCustomer = _event_for(i)
-		var event_index: int = GameState.shop_customers.find(event)
-		card.setup(order, GameState.ingredients, event, event != null and event_index < GameState.shop_cursor)
+		var event: ShopCustomer = DayCycle.order_entry(i)
+		var collected: bool = event != null
+		if event == null:
+			event = preview.get(i, null)
+		card.setup(order, GameState.ingredients, event, collected)
 		_list.add_child(card)
 		cards.append(card)
 		slots += order.slots_needed()
@@ -59,11 +62,12 @@ func _fit_list() -> void:
 		_scroll.custom_minimum_size.y = minf(_list.get_combined_minimum_size().y, max_list_height)
 
 
-## Today's shop event for order [param index], or null while the shop is closed.
-func _event_for(index: int) -> ShopCustomer:
+## Once the shop is open (Pastry Time done): order index -> how each order not collected yet would go on today's
+## stock (board order, all or nothing). Empty before.
+func _preview() -> Dictionary[int, ShopCustomer]:
+	var out: Dictionary[int, ShopCustomer] = {}
 	if not GameState.shop_open:
-		return null
-	for event: ShopCustomer in GameState.shop_customers:
-		if event.kind == ShopCustomer.Kind.ORDER and event.order_index == index:
-			return event
-	return null
+		return out
+	for entry: ShopCustomer in ShopOpening.resolve(DayCycle.uncollected_orders(), GameState.crafted_goods.duplicate()):
+		out[entry.order_index] = entry
+	return out

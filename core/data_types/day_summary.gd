@@ -1,10 +1,13 @@
 class_name DaySummary
 extends RefCounted
-## What happened during a day's shop opening, shown on waking (PRD bakery-day-loop FR-3). Built by DayCycle.sleep().
+## What happened at the shop during a day, shown on waking (PRD bakery-day-loop FR-3, PRD cafe-and-popularity FR-5).
+## Built by DayCycle.sleep() from the day's shop log.
 
 var day: int = 0
+## True when the shop session ran that day (the witch opened the shop at its sign).
 var shop_opened: bool = false
-## Every event, in order (failed orders included).
+## The day's shop log, in order: orders collected or failed (in the session or filled at sleep), cafe guests' bubbles
+## served or failed and the happy customers bonus.
 var customers: Array[ShopCustomer] = []
 ## Recipe id -> pastries sent to compost.
 var leftovers: Dictionary[StringName, int] = {}
@@ -26,11 +29,26 @@ func orders_failed() -> int:
 	return _count(ShopCustomer.Kind.ORDER, false)
 
 
-func walk_ins_served() -> int:
-	return _count(ShopCustomer.Kind.WALK_IN, true)
+## Cafe guests' bubbles served.
+func guests_served() -> int:
+	return _count(ShopCustomer.Kind.GUEST, true)
 
 
-## Popularity gained (or lost, negative) over the day's events: orders collected in the shop and filled at sleep.
+## Cafe guests' bubbles failed (expired or a wrong pastry).
+func guests_failed() -> int:
+	return _count(ShopCustomer.Kind.GUEST, false)
+
+
+## Obols of the happy customers bonus (0 when none).
+func happy_bonus_obols() -> int:
+	var n: int = 0
+	for c: ShopCustomer in customers:
+		if c != null and c.kind == ShopCustomer.Kind.HAPPY_BONUS:
+			n += c.obols
+	return n
+
+
+## Popularity gained (or lost, negative) over the day's entries.
 func popularity_change() -> int:
 	var n: int = 0
 	for c: ShopCustomer in customers:

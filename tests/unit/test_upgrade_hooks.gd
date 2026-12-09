@@ -1,6 +1,6 @@
 extends GutTest
-## Upgrade effects hooked into the day (PRD bakery-day-loop FR-14, PRD cafe-and-popularity FR-5, FR-10): the cafe's
-## walk-ins in the shop opening, extra yield per batch and no spoilage in the night shift. In-memory catalog, recipes,
+## Upgrade effects hooked into the day (PRD bakery-day-loop FR-14, PRD cafe-and-popularity FR-10, FR-14): the cafe's
+## guests in the shop session, extra yield per batch and no spoilage in the night shift. In-memory catalog, recipes,
 ## configs and settings.
 
 const K := preload("res://tests/support/night_shift_kit.gd")
@@ -45,16 +45,15 @@ func after_each() -> void:
 	GameState.start_new_game()
 
 
-func test_cafe_brings_walk_ins_with_no_drinks() -> void:
-	assert_eq(DayCycle.walk_ins_today(), 0, "no cafe, no walk-ins")
-	UpgradeShop.grant(&"cafe")
+func test_cafe_owned_brings_guests_to_the_session() -> void:
 	GameState.add_crafted_good(&"bun", 1)
 	DayCycle.open_shop()
-	assert_eq(GameState.shop_customers.size(), Popularity.guests_for_session())
-	var summary: DaySummary = DayCycle.sleep()
-	assert_eq(summary.walk_ins_served(), 1, "one bun for every walk-in")
-	assert_eq(summary.obols_earned, _bun.walk_in_price, "walk-ins pay only for pastries")
-	assert_eq(GameState.obols, summary.obols_earned, "watching and skipping agree")
+	var closed: CafeSession = CafeBridge.start(6)
+	assert_eq(closed.guests_total(), 0, "no cafe, no guests")
+	UpgradeShop.grant(&"cafe")
+	DayCycle.reopen_shop()
+	var open: CafeSession = CafeBridge.start(6)
+	assert_eq(open.guests_total(), Popularity.guests_for_session(), "the cafe brings today's popularity's guests")
 
 
 func test_extra_yield_per_batch_is_added_to_each_batch() -> void:
