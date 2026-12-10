@@ -1,38 +1,12 @@
-[gd_resource type="Resource" script_class="BakerySettings" format=3]
+[gd_resource type="Resource" script_class="BakerySettings" format=3 uid="uid://hblnp2q56rdn"]
 
-[ext_resource type="Script" path="res://core/data_types/bakery_settings.gd" id="1"]
+[ext_resource type="Script" uid="uid://bv3bw0jdrgriu" path="res://core/data_types/bakery_settings.gd" id="1"]
 
 [resource]
 script = ExtResource("1")
-popularity_start = 10
-popularity_min = 0
-popularity_max = 100
-order_win_popularity = 4
-order_fail_factor = 0.5
-popularity_tier_mid_from = 33
-popularity_tier_high_from = 66
-tier_names = Array[String](["Low", "Mid", "High"])
-cost_tier_mid_from = 5
-cost_tier_high_from = 10
-table_service_money_bonus = 0.5
-pastry_patience_seconds = 60.0
-guest_walk_max_seconds = 8.0
-drink_patience_seconds = 75.0
-eating_seconds = 4.0
-customers_per_session_base = 8
-customers_per_session_max = 16
-arrival_interval_seconds_low = 14.0
-arrival_interval_seconds_high = 6.0
-guest_mix_pastry_only = 45
-guest_mix_drink_only = 25
-guest_mix_both = 30
-happy_bonus_money_fraction = 0.25
-happy_bonus_popularity = 2
-milk_fill_target_min = 0.6
-milk_fill_target_max = 0.8
-milk_fill_per_second = 0.25
-milk_start_celsius = 5.0
-steam_target_min_celsius = 60.0
-steam_target_max_celsius = 70.0
-steam_rise_per_second = 8.0
-brew_pour_seconds = 3.0
+pastry_patience_seconds = 90.0
+drink_patience_seconds = 90.0
+customers_per_session_base = 4
+customers_per_session_max = 10
+arrival_interval_seconds_low = 24.0
+arrival_interval_seconds_high = 12.0
