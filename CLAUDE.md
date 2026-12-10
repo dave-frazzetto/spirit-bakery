@@ -46,13 +46,14 @@ features/<name>/   one folder per module (see "Feature modules" below)
 data/              designer content, one .tres per card / enemy / action / encounter / recipe / ingredient;
                    world/camera_settings.tres (CameraSettings: the 3D camera of the whole game, lens, tilt, distance,
                    fight framing); bakery/ (orders_config.tres, bakery_settings.tres, upgrade_catalog.tres + upgrades/ one BakeryUpgrade
-                   per file, garden_config.tres); drinks/ (one DrinkData per file + drink_menu.tres, read through
+                   per file, garden_config.tres); drinks/ (one DrinkData per file, its icon from assets/art/drinks/, + drink_menu.tres, read through
                    DayCycle.drink_menu()); familiars/ (one FamiliarData per file + familiar_roster.tres; obi/: Obi's star chart, constellations/ and
                    stars/ one StarData per file);
                    night_shift/ (night config, rhythm balance, song + chart, tour steps);
                    story/ (one StoryBeat per file: which line plays at which trigger; designer guide data/story/README.md)
 web/               head_include.html: the mobile web page shell (synced into export_presets.cfg by scripts/sync_web_head.py)
-tools/             offline builders: music/ (song stems, chart, jingles; Python stdlib, see its README), sfx/ (combat SFX, bone chime)
+tools/             offline builders: music/ (song stems, chart, jingles; Python stdlib, see its README), sfx/ (combat SFX, bone chime),
+                   art/ (placeholder drink icons: build_drink_icons.gd draws assets/art/drinks/*.png)
 tests/             unit/ (pure rules), integration/ (scenes driven through SceneRouter), support/
 docs/              adr/, prd/
 ```
