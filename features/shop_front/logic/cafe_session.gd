@@ -1,18 +1,19 @@
 class_name CafeSession
 extends RefCounted
-## One live shop session (PRD cafe-and-popularity FR-12..FR-22, ADR
-## live-cafe-session-replaces-the-pre-resolved-shop-opening): node-free rules, seeded RNG, no GameState access. The
-## shop front builds it (usually through [CafeBridge]), drives it with [method advance] and the witch's commands,
-## animates the [CafeSession.Event]s they return and passes each one to [method CafeBridge.apply] so GameState gets the
-## Obols, the popularity and the stock changes.
+## One live cafe session (PRD cafe-and-popularity FR-12..FR-22, ADRs
+## live-cafe-session-replaces-the-pre-resolved-shop-opening and cafe-session-is-a-fixed-time-window): node-free rules,
+## seeded RNG, no GameState access. The shop front builds it (usually through [CafeBridge]) when the witch opens the
+## cafe at the sign, drives it with [method advance] and the witch's commands, animates the [CafeSession.Event]s they
+## return and passes each one to [method CafeBridge.apply] so GameState gets the Obols, the popularity and the stock
+## changes. Order spirits are not part of it: they collect on entry ([OrderPickup]).
 ##
-## [b]Order spirits[/b] come first, one per [method arrival_interval] (the first on the first [method advance]). Their
-## pastries are reserved when the session starts (board order, all or nothing, [ShopOpening]); each spirit resolves
-## at once on arrival: ORDER_SPIRIT_ARRIVED then ORDER_COLLECTED (reward, + win popularity) or ORDER_FAILED (- fail).
-## The scene plays the sale when the spirit reaches the counter.
-## [br][b]Guests[/b] follow when the cafe is owned: [method guests_total] of them (fixed at start from the starting
-## popularity), at the same pace. An arriving guest joins a FIFO standing seat queue (no bubble, no clock) and sits as
-## soon as a chair is free (a random free chair, 0 .. seat_count - 1). Its bubbles are rolled when it sits, from the
+## [b]Time window[/b]: the session lasts [method duration] seconds (BakerySettings.cafe_session_seconds). Guests
+## arrive one per [method arrival_interval] (fixed from the starting popularity), the first on the first
+## [method advance], as long as the window is open. When it runs out ([method time_left] 0, or [method run_out]) the
+## session ends at once (TIME_UP): the held pastry returns to the counter (a drink is poured away), every guest still
+## queued, seated or eating leaves with no penalty, open bubbles do not count as failed.
+## [br][b]Guests[/b]: an arriving guest joins a FIFO standing seat queue (no bubble, no clock) and sits as soon as a
+## chair is free (a random free chair, 0 .. seat_count - 1). Its bubbles are rolled when it sits, from the
 ## [i]current[/i] popularity tier (FR-16): the guest mix weights (pastry only / drink only / both) choose among the
 ## options possible right now: a pastry option needs a [method pastry_candidates] recipe, a drink option a
 ## [method drink_candidates] drink (the unlocked drinks given at start, cost tier from the price at or below the
@@ -23,15 +24,13 @@ extends RefCounted
 ## is right for a drink bubble when it is the same drink, or has the same shots and milk ([method drink_matches]);
 ## a right drink pays its price (no table bonus) and raises popularity like a pastry, a wrong one fails only the
 ## drink bubble. [method open_drink_bubbles] lists the open drink bubbles oldest first (the espresso ticket rail).
-## [br][b]Stock[/b]: [method stock] is today's pastries minus the order spirits' reservations, what the counter tray
-## shows; the witch's held pastry is out of it. A seated guest's pastry bubble promises one unit; new bubbles only
-## pick from [method available] units (stock + the held pastry - promised).
-## [br][b]Ending[/b]: on its own when every order spirit came and (no cafe, or every guest arrived and left, or no
-## further guest could be served: nothing possible and nobody seated); or with [method close] (no penalty). The happy
-## customers bonus is paid only on a natural end with nothing failed and at least one visitor served (FR-21).
+## [br][b]Stock[/b]: [method stock] is today's pastries, what the counter tray shows; the witch's held pastry is out
+## of it. A seated guest's pastry bubble promises one unit; new bubbles only pick from [method available] units
+## (stock + the held pastry - promised).
+## [br][b]Ending[/b]: TIME_UP when the window runs out; SOLD_OUT earlier when nobody is queued or on a chair and no
+## guest could be served any more (no pastry available, no drink); CLOSED with [method close] (no penalty). The happy
+## customers bonus is paid on TIME_UP or SOLD_OUT with nothing failed and at least one bubble served (FR-21).
 
-## Where the session is: order spirits arriving, cafe guests arriving, over.
-enum Phase { ORDERS, GUESTS, ENDED }
 ## What a bubble asks for and what the witch can hold: a pastry from the counter, a drink from the espresso machine.
 enum ItemKind { PASTRY, DRINK }
 ## A bubble: still waiting, served, or failed (expired or a wrong item).
@@ -39,7 +38,7 @@ enum BubbleState { OPEN, SERVED, FAILED }
 ## A guest's life: standing in the seat queue, seated with bubbles, eating after being served, gone, or never came in.
 enum GuestState { QUEUED, SEATED, EATING, LEFT, TURNED_AWAY }
 ## How the session ended.
-enum EndReason { NONE, NATURAL, CLOSED }
+enum EndReason { NONE, TIME_UP, SOLD_OUT, CLOSED }
 ## What an [CafeSession.Event] reports.
 enum EventKind {
 	ORDER_SPIRIT_ARRIVED, ## An order spirit came in (customer_name / color, order_index, recipe_id, quantity).
@@ -205,8 +204,6 @@ class Guest:
 ## The session's end card numbers (FR-22).
 class Summary:
 	extends RefCounted
-	var orders_filled: int = 0
-	var orders_failed: int = 0
 	## Guests' bubbles served, pastries and drinks.
 	var bubbles_served: int = 0
 	## Of [member bubbles_served], the drink bubbles.
@@ -215,7 +212,7 @@ class Summary:
 	var bubbles_failed: int = 0
 	## Guests who did not come in (nothing they could order). Not a failure.
 	var guests_turned_away: int = 0
-	## Obols earned from orders and guests, without the bonus.
+	## Obols earned from guests, without the bonus.
 	var obols: int = 0
 	## Obols of the happy customers bonus (0 without).
 	var bonus_obols: int = 0
@@ -242,25 +239,23 @@ var _book: RecipeBook
 var _drinks: Array[DrinkData] = []
 var _next_bubble_serial: int = 0
 var _rng := RandomNumberGenerator.new()
-var _cafe_owned: bool = false
 var _guests_walk: bool = false
 var _seat_count: int = 0
 var _start_popularity: int = 0
 var _popularity: int = 0
 var _arrival_interval: float = 1.0
-var _until_arrival: float = 0.0
-var _guests_total: int = 0
+var _duration: float = 60.0
+var _elapsed: float = 0.0
+## Session time of the next arrival.
+var _next_arrival_at: float = 0.0
 var _guests_arrived: int = 0
 var _next_guest_id: int = 0
-var _phase: Phase = Phase.ORDERS
+var _ended: bool = false
 var _end_reason: EndReason = EndReason.NONE
-## Recipe id -> pastries on the counter (reservations and the held item out).
+## Recipe id -> pastries on the counter (the held item out).
 var _stock: Dictionary[StringName, int] = {}
 ## Recipe id -> units promised to seated guests' open bubbles.
 var _promised: Dictionary[StringName, int] = {}
-## Order spirits still to come (ORDER entries from ShopOpening, with their outcome decided at start).
-var _order_spirits: Array[ShopCustomer] = []
-var _order_spirits_total: int = 0
 var _queue: Array[Guest] = []
 ## Chair -> its guest (seated or eating).
 var _seats: Dictionary[int, Guest] = {}
@@ -272,46 +267,34 @@ var _successes: int = 0
 
 
 ## [param settings]: the tunables (null: BakerySettings defaults). [param book]: the recipes guests pick from (prices,
-## demand weights, cost tiers). [param popularity]: the popularity at the start (fixes the guest count and pace; the
-## tier then follows the session's own popularity as it changes). [param stock]: recipe id -> pastries (copied).
-## [param orders]: today's orders not collected yet, null for collected ones (indices kept, as
-## [method DayCycle.uncollected_orders]). [param cafe_owned]: guests come only with the Open Cafe upgrade.
-## [param seat_count]: chairs in the room. [param rng_seed]: seeds every roll. [param drinks]: the drinks guests may
-## order, those whose required upgrade is owned ([method DayCycle.unlocked_drinks]; empty: pastries only).
+## demand weights, cost tiers). [param popularity]: the popularity at the start (fixes the pace; the tier then follows
+## the session's own popularity as it changes). [param stock]: recipe id -> pastries on the counter (copied).
+## [param seat_count]: chairs in the room (no chairs: no guest comes). [param rng_seed]: seeds every roll.
+## [param drinks]: the drinks guests may order, those whose required upgrade is owned
+## ([method DayCycle.unlocked_drinks]; empty: pastries only).
 func _init(settings: BakerySettings = null, book: RecipeBook = null, popularity: int = 0,
-		stock: Dictionary[StringName, int] = {}, orders: Array[CustomerOrder] = [], cafe_owned: bool = false,
-		seat_count: int = 0, rng_seed: int = 0, drinks: Array[DrinkData] = []) -> void:
+		stock: Dictionary[StringName, int] = {}, seat_count: int = 0, rng_seed: int = 0,
+		drinks: Array[DrinkData] = []) -> void:
 	_settings = settings if settings != null else BakerySettings.new()
 	_book = book if book != null else RecipeBook.new()
 	for drink: DrinkData in drinks:
 		if drink != null and drink.id != &"":
 			_drinks.append(drink)
 	_rng.seed = rng_seed
-	_cafe_owned = cafe_owned
 	_seat_count = maxi(seat_count, 0)
 	_popularity = Popularity.clamp_value(popularity, _settings)
 	_start_popularity = _popularity
 	_arrival_interval = Popularity.arrival_interval_for(_start_popularity, _settings)
-	_guests_total = Popularity.guests_for(_start_popularity, _settings) if _cafe_owned and _seat_count > 0 else 0
+	_duration = maxf(_settings.cafe_session_seconds, 0.0)
 	for id: StringName in stock:
 		if stock[id] > 0:
 			_stock[id] = stock[id]
-	_order_spirits = ShopOpening.resolve(orders, _stock)
-	_order_spirits_total = _order_spirits.size()
-	for spirit: ShopCustomer in _order_spirits:
-		if spirit.success:
-			_take_stock(spirit.taken_id, spirit.taken)
-	_phase = Phase.ORDERS if not _order_spirits.is_empty() else Phase.GUESTS
 	_summary.end_reason = EndReason.NONE
 
 
 #region Queries
-func phase() -> Phase:
-	return _phase
-
-
 func is_ended() -> bool:
-	return _phase == Phase.ENDED
+	return _ended
 
 
 func end_reason() -> EndReason:
@@ -323,34 +306,29 @@ func popularity() -> int:
 	return _popularity
 
 
-## Popularity when the session started (fixes the guest count and the pace).
+## Popularity when the session started (fixes the pace).
 func start_popularity() -> int:
 	return _start_popularity
 
 
-## Seconds between two arrivals (order spirits and guests), fixed at start.
+## Seconds between two guest arrivals, fixed at start.
 func arrival_interval() -> float:
 	return _arrival_interval
 
 
-## Seconds until the next arrival (may be <= 0 when nobody is left to come).
-func time_to_next_arrival() -> float:
-	return _until_arrival
+## Seconds the session lasts (its window).
+func duration() -> float:
+	return _duration
 
 
-## Order spirits of this session (today's orders not collected yet).
-func order_spirits_total() -> int:
-	return _order_spirits_total
+## Seconds of the window left (0 once it ran out).
+func time_left() -> float:
+	return maxf(_duration - _elapsed, 0.0)
 
 
-## Order spirits not arrived yet.
-func order_spirits_left() -> int:
-	return _order_spirits.size()
-
-
-## Guests this session brings (0 without the cafe or without chairs).
-func guests_total() -> int:
-	return _guests_total
+## Share of the window left, 1 at the start to 0 at the end (the hourglass).
+func time_left_ratio() -> float:
+	return clampf(time_left() / _duration, 0.0, 1.0) if _duration > 0.0 else 0.0
 
 
 ## Guests that came to the door so far (turned away ones included).
@@ -363,8 +341,7 @@ func seat_count() -> int:
 	return _seat_count
 
 
-## Recipe id -> pastries on the counter (a copy): today's stock minus the order spirits' reservations and the held
-## pastry. The counter tray shows these; promised units are still in it (the witch carries them to their guest).
+## Recipe id -> pastries on the counter (a copy): today's stock minus the held pastry. The counter tray shows these; promised units are still in it (the witch carries them to their guest).
 func stock() -> Dictionary[StringName, int]:
 	return _stock.duplicate()
 
@@ -468,8 +445,8 @@ func summary() -> Summary:
 
 
 #region Commands
-## Runs the session's clocks by [param delta] seconds: patience of open bubbles, eating, arrivals (order spirits, then
-## guests), seating from the queue and the natural end. Returns what happened, in order.
+## Runs the session's clocks by [param delta] seconds: patience of open bubbles, eating, guest arrivals while the
+## window is open, seating from the queue, then the end (time up or sold out). Returns what happened, in order.
 func advance(delta: float) -> Array[Event]:
 	var events: Array[Event] = []
 	if is_ended():
@@ -492,14 +469,29 @@ func advance(delta: float) -> Array[Event]:
 			g.eating_left -= delta
 			if g.eating_left <= 0.0:
 				_leave(g, events)
+	_elapsed += delta
 	_fill_seats(events)
-	_check_natural_end(events)
-	_until_arrival -= delta
-	while not is_ended() and _until_arrival <= 0.0 and _has_arrival_left():
-		_arrive_next(events)
-		_until_arrival += _arrival_interval
+	if _elapsed < _duration:
+		_check_sold_out(events)
+	while not is_ended() and _next_arrival_at <= _elapsed and _has_arrival_left():
+		_arrive_guest(events)
+		_next_arrival_at += _arrival_interval
 		_fill_seats(events)
-		_check_natural_end(events)
+	if not is_ended() and _elapsed >= _duration:
+		_time_up(events)
+	_check_sold_out(events)
+	return events
+
+
+## Fast forward (and the window's own end): the time runs out now. Same as reaching the end of the window: the held
+## item goes back (a drink is poured away), every guest leaves with no penalty, SESSION_ENDED (TIME_UP, the happy
+## bonus when nothing failed). Nothing when already over.
+func run_out() -> Array[Event]:
+	var events: Array[Event] = []
+	if is_ended():
+		return events
+	_elapsed = maxf(_elapsed, _duration)
+	_time_up(events)
 	return events
 
 
@@ -599,23 +591,18 @@ func deliver(seat: int) -> Array[Event]:
 	events.append(event)
 	_check_guest_done(g, events)
 	_fill_seats(events)
-	_check_natural_end(events)
+	_check_sold_out(events)
 	return events
 
 
 ## Ends the session now (Close shop, or the witch leaves; FR-12): no penalty, no bonus. The held pastry returns to the
-## counter (PUT_BACK), guests still queued or seated leave (GUEST_LEFT), order spirits and guests not arrived never
-## come. Returns those events and SESSION_ENDED; nothing when already over.
+## counter (PUT_BACK), guests still queued or seated leave (GUEST_LEFT), guests not arrived never come. Returns those
+## events and SESSION_ENDED; nothing when already over.
 func close() -> Array[Event]:
 	var events: Array[Event] = []
 	if is_ended():
 		return events
-	if _held != null:
-		_put_back(events)
-	for g: Guest in seated_guests():
-		_leave(g, events)
-	while not _queue.is_empty():
-		_leave(_queue.pop_front(), events)
+	_empty_room(events)
 	_end(EndReason.CLOSED, events)
 	return events
 #endregion
@@ -689,18 +676,10 @@ func can_serve_a_guest() -> bool:
 
 
 func _has_arrival_left() -> bool:
-	if not _order_spirits.is_empty():
-		return true
-	return _guests_arrived < _guests_total
+	return _seat_count > 0 and _next_arrival_at < _duration
 
 
-func _arrive_next(events: Array[Event]) -> void:
-	if not _order_spirits.is_empty():
-		_arrive_order_spirit(_order_spirits.pop_front(), events)
-		if _order_spirits.is_empty() and _phase == Phase.ORDERS:
-			_phase = Phase.GUESTS
-		return
-	_phase = Phase.GUESTS
+func _arrive_guest(events: Array[Event]) -> void:
 	_guests_arrived += 1
 	var g := Guest.new()
 	g.id = _next_guest_id
@@ -717,36 +696,6 @@ func _arrive_next(events: Array[Event]) -> void:
 	_fill_seats(events)
 	if g.state == GuestState.QUEUED:
 		events.append(_guest_event(EventKind.GUEST_QUEUED, g))
-
-
-func _arrive_order_spirit(spirit: ShopCustomer, events: Array[Event]) -> void:
-	var arrived := Event.new(EventKind.ORDER_SPIRIT_ARRIVED)
-	_fill_order_event(arrived, spirit)
-	events.append(arrived)
-	var outcome := Event.new(EventKind.ORDER_COLLECTED if spirit.success else EventKind.ORDER_FAILED)
-	_fill_order_event(outcome, spirit)
-	if spirit.success:
-		outcome.obols = spirit.obols
-		outcome.stock_id = spirit.taken_id
-		outcome.stock_taken = spirit.taken
-		outcome.popularity_delta = _change_popularity(Popularity.win_amount(_settings))
-		_summary.orders_filled += 1
-		_successes += 1
-	else:
-		outcome.quantity_missing = spirit.missing
-		outcome.popularity_delta = _change_popularity(-Popularity.fail_amount(_settings))
-		_summary.orders_failed += 1
-		_failures += 1
-	_record(outcome)
-	events.append(outcome)
-
-
-func _fill_order_event(event: Event, spirit: ShopCustomer) -> void:
-	event.customer_name = spirit.customer_name
-	event.customer_color = spirit.customer_color
-	event.order_index = spirit.order_index
-	event.recipe_id = spirit.recipe_id
-	event.quantity = spirit.quantity
 
 
 ## Seats the queue's front while a chair is free; a guest with nothing to order is turned away instead.
@@ -905,29 +854,40 @@ func _turn_away(g: Guest, events: Array[Event]) -> void:
 	events.append(_guest_event(EventKind.GUEST_TURNED_AWAY, g))
 
 
-## Ends on its own once every order spirit came and the cafe is done: no cafe, every guest arrived and gone, or no
-## further guest could be served (nothing possible, nobody on a chair; the queue is turned away).
-func _check_natural_end(events: Array[Event]) -> void:
-	if is_ended() or not _order_spirits.is_empty():
+## Ends early (SOLD_OUT) when nobody is queued or on a chair and no further guest could be served (no pastry
+## available, no drink). The window's end is [method _time_up].
+func _check_sold_out(events: Array[Event]) -> void:
+	if is_ended() or not _seats.is_empty() or not _queue.is_empty() or can_serve_a_guest():
 		return
-	var all_handled: bool = _guests_arrived >= _guests_total and _queue.is_empty() and _seats.is_empty()
-	var none_servable: bool = _seats.is_empty() and not can_serve_a_guest()
-	if not all_handled and not none_servable:
-		return
-	while not _queue.is_empty():
-		_turn_away(_queue[0], events)
 	if _held != null:
 		_put_back(events)
-	_end(EndReason.NATURAL, events)
+	_end(EndReason.SOLD_OUT, events)
+
+
+## The window ran out: everyone leaves with no penalty, then SESSION_ENDED (TIME_UP).
+func _time_up(events: Array[Event]) -> void:
+	_empty_room(events)
+	_end(EndReason.TIME_UP, events)
+
+
+## The held item goes back (a drink is dropped), every guest on a chair or in the queue leaves (GUEST_LEFT, open
+## bubbles stay unresolved: no penalty).
+func _empty_room(events: Array[Event]) -> void:
+	if _held != null:
+		_put_back(events)
+	for g: Guest in seated_guests():
+		_leave(g, events)
+	while not _queue.is_empty():
+		_leave(_queue.pop_front(), events)
 
 
 func _end(reason: EndReason, events: Array[Event]) -> void:
-	_phase = Phase.ENDED
+	_ended = true
 	_end_reason = reason
 	_summary.end_reason = reason
 	var event := Event.new(EventKind.SESSION_ENDED)
 	event.end_reason = reason
-	if reason == EndReason.NATURAL and _failures == 0 and _successes > 0:
+	if reason != EndReason.CLOSED and _failures == 0 and _successes > 0:
 		_summary.happy = true
 		event.happy = true
 		_summary.bonus_obols = floori(float(_summary.obols) * _settings.happy_bonus_money_fraction + 0.000001)

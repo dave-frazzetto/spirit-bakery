@@ -1,6 +1,7 @@
 extends GutTest
-## CafeBridge: today's session built from GameState and its events recorded back (Obols, popularity, stock, orders
-## collected), then Go to sleep filling only the orders not collected (PRD cafe-and-popularity FR-5, FR-12, FR-13).
+## CafeBridge: today's order spirits and cafe session built from GameState and their events recorded back (Obols,
+## popularity, stock, orders collected), then Go to sleep filling only the orders not collected (PRD
+## cafe-and-popularity FR-5, FR-12, FR-13; ADR cafe-session-is-a-fixed-time-window).
 ## In-memory recipes, configs, settings and upgrade catalog through the DayCycle and BakeryModifiers overrides.
 
 var _bun: RecipeData
@@ -37,6 +38,7 @@ func after_each() -> void:
 
 
 func test_start_needs_pastry_time_and_holds_one_session_a_day() -> void:
+	UpgradeShop.grant(&"cafe")
 	assert_null(CafeBridge.start(6), "closed before Pastry Time")
 	DayCycle.open_shop()
 	assert_not_null(CafeBridge.start(6))
@@ -44,21 +46,23 @@ func test_start_needs_pastry_time_and_holds_one_session_a_day() -> void:
 	assert_null(CafeBridge.start(6), "one session a day")
 
 
-func test_events_are_recorded_into_game_state_and_sleep_fills_the_rest() -> void:
+func test_order_spirits_come_once_after_pastry_time_and_sleep_fills_the_rest() -> void:
 	GameState.add_crafted_good(&"bun", 5)
+	assert_true(CafeBridge.order_pickup().is_empty(), "nobody comes before Pastry Time")
 	DayCycle.open_shop()
-	var session: CafeSession = CafeBridge.start(6)
 	var start: int = GameState.popularity
-	CafeBridge.apply(session.advance(0.0))
+	var events: Array[CafeSession.Event] = CafeBridge.order_pickup()
+	assert_eq(events.size(), 4, "both spirits come at once: arrival and outcome each")
+	# Only the first spirit's sale is recorded (it reached the counter); the second never did.
+	CafeBridge.apply_one(events[1])
 	assert_true(DayCycle.is_order_collected(0), "the first spirit collected its order")
 	assert_eq(GameState.get_crafted_count(&"bun"), 3)
 	assert_eq(GameState.obols, 2 * _bun.order_price)
-	assert_eq(GameState.popularity, session.popularity())
-	CafeBridge.apply(session.close())
-	assert_false(DayCycle.is_order_collected(1), "closing early: the second spirit never came")
 	assert_eq(GameState.popularity, start + Popularity.win_amount(_settings))
+	var again: Array[CafeSession.Event] = CafeBridge.order_pickup()
+	assert_eq(again.size(), 2, "only the order not collected comes back")
+	assert_eq(again[1].order_index, 1)
 	var summary: DaySummary = DayCycle.sleep()
-	assert_true(summary.shop_opened)
 	assert_eq(summary.orders_filled(), 2, "the second order is filled at bedtime")
 	assert_eq(summary.obols_earned, 4 * _bun.order_price)
 	assert_eq(summary.leftovers, {&"bun": 1} as Dictionary[StringName, int])

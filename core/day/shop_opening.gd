@@ -2,8 +2,8 @@ class_name ShopOpening
 extends RefCounted
 ## Resolves a day's orders against a stock (PRD bakery-day-loop FR-7, ADR
 ## live-cafe-session-replaces-the-pre-resolved-shop-opening): board order, all or nothing (enough pastries: filled for
-## the full reward, else failed with no partial pay). Used when a shop session starts (the order spirits' pastries are
-## reserved) and by Go to sleep (orders not collected are filled from stock). Node-free, never touches GameState: it
+## the full reward, else failed with no partial pay). Used when the order spirits come to the shop front ([OrderPickup]) and
+## by Go to sleep (orders not collected are filled from stock). Node-free, never touches GameState: it
 ## works on a copy of the stock. Cafe guests are live, in [CafeSession] (features/shop_front).
 
 
