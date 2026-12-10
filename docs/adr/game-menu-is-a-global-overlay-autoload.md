@@ -63,6 +63,10 @@ Alternatives considered:
 - A new scene gets the menu for free. If the corner button covers its HUD, the scene gets an entry in
   `corner_position_by_scene`. A scene whose clock must not run while paused, or that reads raw touches, listens to the
   two signals or skips `GameMenu.is_over_corner_button()`.
+- A debug change made over a paused scene can leave that scene stale when it resumes (accepted, debug only). For
+  example, "Sleep now" during a live cafe session lets the session keep selling into the new day, and a deck or max HP
+  change mid-run is ignored by the run's own `RunState`. Use "Go to bakery" when the scene must be rebuilt from
+  `GameState`.
 - Leaving through Main menu (or a debug action that routes) mid-run is like quitting: whatever is already in `GameState` stays, and the run is
   gone.
 - The Debug button lets testers jump into the debug menu from anywhere, during the whole prototype (as with ADR
