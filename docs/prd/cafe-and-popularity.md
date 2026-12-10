@@ -35,11 +35,12 @@ orders. Decisions settled in a grilling session on 2026-12-09.
 
 ## Approach
 
-Popularity is one shop-wide score in `GameState`. The shop is no longer pre-resolved: once a day, after Pastry Time,
-the witch opens the shop at its sign and a live session runs in the shop front (node-free `CafeSession`). Order spirits
-come first and collect automatically; with the cafe owned, guests then sit at chairs, show order bubbles with patience
-clocks, and the witch walks pastries (and, later, drinks made in the espresso mini game) to them. Going to sleep fills
-any orders not collected. Built in five stages, one PR each, merged in order: (1) settings and popularity, (2) shop
+Popularity is one shop-wide score in `GameState`. The shop is no longer pre-resolved: after Pastry Time, the order
+spirits all come in at once when the witch enters the shop front and collect automatically. With the cafe owned, she
+opens the cafe at its sign once a day and a live session runs in the shop front (node-free `CafeSession`) for a fixed
+window under an hourglass (ADR `cafe-session-is-a-fixed-time-window`, 2026-12-10): guests sit at chairs, show order
+bubbles with patience clocks, and the witch walks pastries (and drinks made in the espresso mini game) to them. Going
+to sleep fills any orders not collected. Built in five stages, one PR each, merged in order: (1) settings and popularity, (2) shop
 session and cafe pastries, (3) espresso mini game, espresso only, (4) milk drinks, (5) drinks in guest orders.
 
 ## Requirements

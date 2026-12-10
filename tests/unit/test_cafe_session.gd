@@ -512,3 +512,15 @@ func test_a_walking_guest_cannot_be_served_nor_ticketed() -> void:
 	session.sit_down(g.id)
 	assert_eq(session.best_seat_for([g.seat]), g.seat)
 	assert_not_null(_first(session.deliver(g.seat), E.BUBBLE_SERVED))
+
+
+func test_a_long_last_frame_fails_nothing_after_the_window() -> void:
+	_one_guest_only()
+	_settings.cafe_session_seconds = _settings.pastry_patience_seconds - 1.0
+	var session: CafeSession = _one_seated_bun_guest()
+	session.advance(_settings.cafe_session_seconds - 0.5)
+	# The bubble has 1.5 s left, the window 0.5 s: one long frame must end the window before the clock.
+	var events: Array[CafeSession.Event] = session.advance(2.0)
+	assert_null(_first(events, E.BUBBLE_EXPIRED), "the hard stop comes first")
+	assert_eq(_first(events, E.SESSION_ENDED).end_reason, CafeSession.EndReason.TIME_UP)
+	assert_eq(session.summary().bubbles_failed, 0)

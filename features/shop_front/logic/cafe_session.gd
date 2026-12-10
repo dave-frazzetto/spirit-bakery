@@ -452,21 +452,23 @@ func advance(delta: float) -> Array[Event]:
 	if is_ended():
 		return events
 	delta = maxf(delta, 0.0)
+	# The guests' clocks stop when the window does: nothing fails or finishes after 0:00 (a long frame included).
+	var clock: float = minf(delta, maxf(_duration - _elapsed, 0.0))
 	for g: Guest in seated_guests():
 		if g.state == GuestState.SEATED and g.walking:
-			g.walk_left -= delta
+			g.walk_left -= clock
 			if g.walk_left <= 0.0:
 				_settle(g, events)
 		elif g.state == GuestState.SEATED:
 			for bubble: Bubble in g.bubbles:
 				if bubble.state != BubbleState.OPEN:
 					continue
-				bubble.patience_left -= delta
+				bubble.patience_left -= clock
 				if bubble.patience_left <= 0.0:
 					_expire(g, bubble, events)
 			_check_guest_done(g, events)
 		elif g.state == GuestState.EATING:
-			g.eating_left -= delta
+			g.eating_left -= clock
 			if g.eating_left <= 0.0:
 				_leave(g, events)
 	_elapsed += delta

@@ -15,7 +15,8 @@ deciders: []
 
 ## Status
 
-Accepted
+Accepted; amended by ADR `cafe-session-is-a-fixed-time-window` (2026-12-10): order spirits are no longer part of the
+session (they collect on entry), and the session lasts a fixed time window instead of a guest count.
 
 ## Context
 
