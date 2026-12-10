@@ -28,8 +28,6 @@ func before_each() -> void:
 	orders.customer_names = ["A", "B", "C"] as Array[String]
 	_settings = BakerySettings.new()
 	_settings.popularity_start = 50
-	_settings.customers_per_session_base = 2
-	_settings.customers_per_session_max = 2
 	# Buns are a low cost tier, tarts a mid one.
 	_settings.cost_tier_mid_from = _tart.walk_in_price
 	_settings.cost_tier_high_from = _tart.walk_in_price + 10

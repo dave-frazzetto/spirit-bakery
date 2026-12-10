@@ -171,7 +171,8 @@ static func record_shop_entry(entry: ShopCustomer) -> ShopCustomer:
 static func sleep() -> DaySummary:
 	var summary := DaySummary.new()
 	summary.day = GameState.day
-	summary.shop_opened = GameState.shop_session_done_today
+	# The shop counts as opened when the cafe session was held or the order spirits came to the shop front.
+	summary.shop_opened = GameState.shop_session_done_today or not GameState.shop_log.is_empty()
 	for entry: ShopCustomer in ShopOpening.resolve(uncollected_orders(), GameState.crafted_goods.duplicate()):
 		entry.popularity_delta = Popularity.win_amount() if entry.success else -Popularity.fail_amount()
 		record_shop_entry(entry)

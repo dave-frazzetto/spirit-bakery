@@ -1,4 +1,4 @@
-[gd_scene load_steps=23 format=3]
+[gd_scene load_steps=24 format=3]
 
 [ext_resource type="Script" path="res://features/shop_front/shop_front.gd" id="1"]
 [ext_resource type="PackedScene" path="res://features/shop_front/world/shopper.tscn" id="2"]
@@ -16,6 +16,7 @@
 [ext_resource type="PackedScene" path="res://features/shop_front/ui/guest_bubble.tscn" id="15"]
 [ext_resource type="Script" path="res://features/shop_front/world/shop_spot.gd" id="16"]
 [ext_resource type="PackedScene" path="res://features/shop_front/espresso/espresso_game.tscn" id="17"]
+[ext_resource type="Script" path="res://features/shop_front/ui/hourglass.gd" id="18"]
 
 [sub_resource type="Environment" id="env"]
 background_mode = 1
@@ -269,3 +270,21 @@ unique_name_in_owner = true
 
 [node name="EspressoGame" parent="." instance=ExtResource("17")]
 unique_name_in_owner = true
+
+[node name="HourglassLayer" type="CanvasLayer" parent="."]
+layer = 11
+
+[node name="Hourglass" type="Control" parent="HourglassLayer"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 3
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -50.0
+offset_top = 10.0
+offset_right = 50.0
+offset_bottom = 160.0
+grow_horizontal = 2
+mouse_filter = 2
+script = ExtResource("18")

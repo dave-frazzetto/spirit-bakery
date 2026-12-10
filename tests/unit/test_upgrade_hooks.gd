@@ -45,15 +45,18 @@ func after_each() -> void:
 	GameState.start_new_game()
 
 
-func test_cafe_owned_brings_guests_to_the_session() -> void:
+func test_only_the_cafe_opens_a_session() -> void:
 	GameState.add_crafted_good(&"bun", 1)
 	DayCycle.open_shop()
-	var closed: CafeSession = CafeBridge.start(6)
-	assert_eq(closed.guests_total(), 0, "no cafe, no guests")
+	assert_false(CafeBridge.can_start(), "no cafe, nothing to open")
+	assert_null(CafeBridge.start(6))
+	assert_false(GameState.shop_session_done_today, "the day's session is not spent")
 	UpgradeShop.grant(&"cafe")
-	DayCycle.reopen_shop()
 	var open: CafeSession = CafeBridge.start(6)
-	assert_eq(open.guests_total(), Popularity.guests_for_session(), "the cafe brings today's popularity's guests")
+	assert_not_null(open)
+	assert_almost_eq(open.arrival_interval(), Popularity.arrival_interval(), 0.001, "today's popularity's pace")
+	assert_eq(open.advance(0.0).filter(func(e: CafeSession.Event) -> bool:
+			return e.kind == CafeSession.EventKind.GUEST_ARRIVED).size(), 1, "a guest comes at once")
 
 
 func test_extra_yield_per_batch_is_added_to_each_batch() -> void:

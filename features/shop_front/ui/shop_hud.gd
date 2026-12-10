@@ -6,7 +6,7 @@ extends Control
 ## coins. Touch mode ([InputMode]) adds a stick and an interact button that press the same Input Map actions as the
 ## keys. Presents only; every press goes upward as a signal.
 
-## The fast-forward button was pressed (order spirits only).
+## The fast-forward button was pressed (order spirits: hurry; cafe: run the time out).
 signal fast_forward_pressed
 ## Close shop was pressed.
 signal close_shop_pressed
@@ -33,6 +33,8 @@ signal end_card_continued
 @export var open_title: String = "Open"
 @export var fast_forward_text: String = "Fast forward"
 @export var finish_now_text: String = "Serve the orders now"
+## The fast-forward button during the cafe: the hourglass empties at once.
+@export var run_out_text: String = "Skip to closing time"
 @export var closed_color: Color = Color(1.0, 0.55, 0.5)
 @export var open_color: Color = Color(0.6, 1.0, 0.6)
 
@@ -102,9 +104,9 @@ func show_open(status: String) -> void:
 
 
 ## The fast-forward button: shown while [param shown]; [param fast] (already fast) names the next press "serve
-## the orders now".
-func set_fast_forward(shown: bool, fast: bool) -> void:
-	_fast_forward.text = finish_now_text if fast else fast_forward_text
+## the orders now"; [param cafe] (the cafe is open) names it "skip to closing time".
+func set_fast_forward(shown: bool, fast: bool, cafe: bool = false) -> void:
+	_fast_forward.text = run_out_text if cafe else (finish_now_text if fast else fast_forward_text)
 	if _fast_forward.visible != shown:
 		_fast_forward.visible = shown
 		_refresh_hint()

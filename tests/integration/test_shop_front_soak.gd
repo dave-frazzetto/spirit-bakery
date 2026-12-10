@@ -1,14 +1,15 @@
 extends RoutedTest
-## Soak test of the live cafe (PRD cafe-and-popularity): the real shop front scene, Open Cafe and the Espresso
-## Machine owned, high popularity for many guests, then for several seeds a long string of random player actions
-## (the scene test API, the interact key at every spot, F fast forward, Esc, the counter tray, the espresso overlay,
-## the end card, the sleep moon, leaving) with real frames between them, so walks, tweens, bubble fades, coin bursts
+## Soak test of the live cafe (PRD cafe-and-popularity): the real shop front scene, today's order spirits on entry,
+## Open Cafe and the Espresso Machine owned (every fifth seed not: order spirits only), high popularity for many guests, then for
+## several seeds a long string of random player actions (the scene test API, the interact key at every spot, F fast
+## forward (order spirits, then the cafe's time running out), Esc, the counter tray, the espresso overlay, the end
+## card, the sleep moon, leaving) with real frames between them, so walks, tweens, bubble fades, coin bursts
 ## and frees actually run. It checks no rule, only that playing never raises a runtime error: GUT fails the test on
 ## any engine or script error ("failure_error_types"), and the console log can be grepped for "SCRIPT ERROR".
 
 ## Seeds picked for coverage (Close shop, the tray, held pastries and drinks, the
-## espresso overlay, the pause menu, the leave confirm, the end card).
-const SEEDS: Array[int] = [4, 9]
+## espresso overlay, the pause menu, the leave confirm, the end card; 10: no cafe, order spirits only).
+const SEEDS: Array[int] = [4, 9, 10]
 ## Random actions per seed.
 const STEPS: int = 200
 ## Longer soaks: the environment variable SOAK_SEEDS=N plays seeds 1..N instead of [constant SEEDS], SOAK_STEPS=N
@@ -46,6 +47,7 @@ func _note(shop: ShopFront) -> void:
 		"holding_drink": session != null and session.is_holding()
 				and session.held_item().kind == CafeSession.ItemKind.DRINK,
 		"queue": session != null and not session.queue().is_empty(),
+		"order_spirits": shop.has_order_spirits(),
 		"menu": GameMenu.is_open(),
 	}
 	for key: String in flags:
@@ -242,7 +244,10 @@ func _one_action(shop: ShopFront) -> void:
 		0, 1:
 			shop.open_shop()
 		2:
-			shop.serve_orders_now()
+			if _rng.randf() < 0.5:
+				shop.serve_orders_now()
+			elif _rng.randf() < 0.2:
+				shop.run_out_now()
 		3:
 			shop.fast_forward()
 		4:
@@ -323,7 +328,10 @@ func _one_action(shop: ShopFront) -> void:
 func _soak(seed_value: int) -> void:
 	_rng.seed = seed_value
 	Popularity.set_value(_rng.randi_range(60, 100))
-	_grant_cafe_and_espresso()
+	DayCycle.start_day()
+	# Every fifth seed has no cafe: only today's order spirits come, the sign stays shut.
+	if seed_value % 5 != 0:
+		_grant_cafe_and_espresso()
 	_stock([0, 1, 2, 4, 10, 30][_rng.randi_range(0, 5)])
 	DayCycle.open_shop()
 	Engine.time_scale = [1.0, 2.0, 4.0, 8.0][_rng.randi_range(0, 3)]
@@ -354,12 +362,10 @@ func _soak(seed_value: int) -> void:
 		await _frames(_rng.randi_range(0, 8))
 	if session != null:
 		var summary: CafeSession.Summary = session.summary()
-		_seen["orders_filled"] = summary.orders_filled
-		_seen["orders_failed"] = summary.orders_failed
 		_seen["bubbles_served"] = summary.bubbles_served
 		_seen["bubbles_failed"] = summary.bubbles_failed
-		_seen["guests"] = session.guests_total()
-		_seen["ended_closed"] = int(session.end_reason() == CafeSession.EndReason.CLOSED) if session.is_ended() else -1
+		_seen["guests"] = session.guests_arrived()
+		_seen["end_reason"] = session.end_reason()
 	gut.p("seed %d reached %s" % [seed_value, _seen])
 	# Whatever was left in flight (walks, fades, coins, a pending scene switch) plays out.
 	if GameMenu.is_open():
@@ -398,8 +404,8 @@ func test_one_served_guest_walking_out_raises_no_runtime_error() -> void:
 			GameState.add_crafted_good(order.recipe.id, order.quantity)
 	DayCycle.open_shop()
 	var shop: ShopFront = await route(&"shop_front") as ShopFront
-	assert_true(shop.open_shop())
 	shop.serve_orders_now()
+	assert_true(shop.open_shop())
 	var session: CafeSession = shop.get_session()
 	var served: bool = false
 	for step: int in 400:

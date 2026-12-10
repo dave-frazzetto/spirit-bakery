@@ -4,9 +4,9 @@ extends RefCounted
 ## Built by DayCycle.sleep() from the day's shop log.
 
 var day: int = 0
-## True when the shop session ran that day (the witch opened the shop at its sign).
+## True when the shop was open that day: the order spirits came to the shop front or the cafe session was held.
 var shop_opened: bool = false
-## The day's shop log, in order: orders collected or failed (in the session or filled at sleep), cafe guests' bubbles
+## The day's shop log, in order: orders collected or failed (at the shop front or filled at sleep), cafe guests' bubbles
 ## served or failed and the happy customers bonus.
 var customers: Array[ShopCustomer] = []
 ## Recipe id -> pastries sent to compost.

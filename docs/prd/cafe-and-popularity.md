@@ -12,6 +12,7 @@ resource: https://trello.com/c/bPsCtklk/41-cafe-espresso-machine-and-popularity-
 owner: []
 decisions:
   - live-cafe-session-replaces-the-pre-resolved-shop-opening
+  - cafe-session-is-a-fixed-time-window
   - bakerysettings-replaces-shopconfig
   - recipe-cost-tier-derived-from-walk-in-price
   - day-cycle-rules-in-core-day
@@ -34,11 +35,12 @@ orders. Decisions settled in a grilling session on 2026-12-09.
 
 ## Approach
 
-Popularity is one shop-wide score in `GameState`. The shop is no longer pre-resolved: once a day, after Pastry Time,
-the witch opens the shop at its sign and a live session runs in the shop front (node-free `CafeSession`). Order spirits
-come first and collect automatically; with the cafe owned, guests then sit at chairs, show order bubbles with patience
-clocks, and the witch walks pastries (and, later, drinks made in the espresso mini game) to them. Going to sleep fills
-any orders not collected. Built in five stages, one PR each, merged in order: (1) settings and popularity, (2) shop
+Popularity is one shop-wide score in `GameState`. The shop is no longer pre-resolved: after Pastry Time, the order
+spirits all come in at once when the witch enters the shop front and collect automatically. With the cafe owned, she
+opens the cafe at its sign once a day and a live session runs in the shop front (node-free `CafeSession`) for a fixed
+window under an hourglass (ADR `cafe-session-is-a-fixed-time-window`, 2026-12-10): guests sit at chairs, show order
+bubbles with patience clocks, and the witch walks pastries (and drinks made in the espresso mini game) to them. Going
+to sleep fills any orders not collected. Built in five stages, one PR each, merged in order: (1) settings and popularity, (2) shop
 session and cafe pastries, (3) espresso mini game, espresso only, (4) milk drinks, (5) drinks in guest orders.
 
 ## Requirements
@@ -74,15 +76,21 @@ session and cafe pastries, (3) espresso mini game, espresso only, (4) milk drink
 
 ### Shop session and cafe pastries (stage 2)
 
-- FR-12 One session a day, available once today's Pastry Time is done (`GameState.shop_session_done_today`). The
-  witch opens it at the shop sign (interact; `TouchActionButton` in touch mode). It ends when every visitor is handled
-  or no guest could be served, with the Close shop button in the shop HUD, or when the witch leaves through the
-  kitchen door (with a confirm). Closing early has no penalty.
-- FR-13 Order spirits come first, at the counter, automatically (today's sale, bubble and coin shower), at the
-  arrival pace. Their pastries are reserved at session start. Without the cafe a session is only the order spirits.
-- FR-14 With the cafe owned, guests follow: `round(lerp(customers_per_session_base, customers_per_session_max,
-  popularity / 100))` of them (8 to 16), one every `lerp(arrival_interval_seconds_low, _high, popularity / 100)`
-  seconds (14 s to 6 s). The linear scaling may later become a curve without gameplay code changes.
+- FR-12 One cafe session a day, available once today's Pastry Time is done and only with the cafe owned
+  (`GameState.shop_session_done_today`). The witch opens it at the shop sign (interact; `TouchActionButton` in touch
+  mode). It lasts `cafe_session_seconds` (60), shown by a big hourglass at the top of the screen (red and pulsing in
+  its last 10 seconds, also over the espresso mini game). When the time runs out the session ends at once: guests
+  still queued, seated or eating leave with no penalty, the held pastry returns to the counter, a held or brewing
+  drink is lost. It also ends early when no further guest could be served (sold out), with the Close shop button in
+  the shop HUD, or when the witch leaves through the kitchen door (with a confirm). Closing early has no penalty.
+  Fast forward during the session runs the time out at once (ADR `cafe-session-is-a-fixed-time-window`).
+- FR-13 Order spirits are not part of the session: the first time the witch enters the shop front after Pastry Time,
+  every order not collected yet comes at once, walks to the counter and collects automatically (today's sale, bubble
+  and coin shower), whether or not the cafe is owned. Fast forward speeds them up, a second press serves them all at
+  once; opening the cafe serves those still in the room at once.
+- FR-14 Guests arrive one every `lerp(arrival_interval_seconds_low, _high, popularity / 100)` seconds (10 s to 4 s),
+  the first as the cafe opens, as long as the window is open; the guest count is whatever arrives in the window. The
+  linear scaling may later become a curve without gameplay code changes.
 - FR-15 One guest per chair of every placed `CafeTable` (seat markers in the table scene; 6 seats today). When no
   chair is free guests wait in a standing seat queue inside the entrance, with no bubble and no clock; when a chair
   frees the front of the queue sits.
@@ -105,10 +113,10 @@ session and cafe pastries, (3) espresso mini game, espresso only, (4) milk drink
   hands, with no penalty.
 - FR-20 A guest leaves once every bubble is resolved, after eating for `eating_seconds` when at least one bubble was
   served; the chair frees.
-- FR-21 Happy-customers bonus: when the session ends on its own (not Close shop or leaving), nothing failed (every
-  order spirit filled, every bubble of every seated guest served) and at least one visitor was served (an order
-  collected or a bubble served, so an empty shop cannot farm popularity), the player gets `happy_bonus_money_fraction`
-  (0.25) of the session's Obols (orders included, rounded down) and `happy_bonus_popularity` (+2).
+- FR-21 Happy-customers bonus: when the session ends on its own (time up or sold out, not Close shop or leaving),
+  no bubble failed (guests sent away by the time running out do not count) and at least one bubble was served (so an
+  empty shop cannot farm popularity), the player gets `happy_bonus_money_fraction` (0.25) of the session's Obols
+  (rounded down) and `happy_bonus_popularity` (+2).
 - FR-22 Every session ends with a card: guests served and failed, Obols earned, popularity change, the bonus line.
 
 ### Espresso mini game (stages 3 and 4)
@@ -140,7 +148,7 @@ session and cafe pastries, (3) espresso mini game, espresso only, (4) milk drink
 ### Tests
 
 - FR-30 Unit tests on in-memory fixtures for `Popularity`, the tiers, `CafeSession` and `EspressoBrew`: clamping, win
-  and half-win deltas, guest count and arrival scaling, table bonus, seat queue order, guest rolls, wrong-item rules,
+  and half-win deltas, arrival scaling and the time window, table bonus, seat queue order, guest rolls, wrong-item rules,
   drink correctness, happy bonus condition. Existing playthroughs follow the new flow; new session playthroughs at
   stage 2 (cafe pastries) and stage 5 (cafe plus espresso). The mini game stages are checked by screenshots.
 
@@ -163,4 +171,4 @@ session and cafe pastries, (3) espresso mini game, espresso only, (4) milk drink
 ## Open Questions
 
 - Final values for the happy bonus, drink prices, patience clocks and tier thresholds (playtests).
-- Whether customer count and arrival pace should follow a curve instead of a line.
+- Whether the arrival pace should follow a curve instead of a line.
