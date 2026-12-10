@@ -64,6 +64,8 @@ func play(game: EspressoGame, parts: Array[EspressoTourPlan.Part]) -> void:
 	_game = game
 	_playing = true
 	visible = true
+	# Over a cup or jug the player dragged earlier (a drag brings it to the front).
+	move_to_front()
 	_hand.held = false
 	var view: Rect2 = get_viewport_rect()
 	_hand.point_at(Vector2(view.size.x * 0.5, view.size.y + _hand.size.y))
@@ -236,14 +238,14 @@ func _drag(run: int, item: StringName, to: Vector2) -> bool:
 ## Draws a heart in the latte art, one stroke, in [member art_seconds].
 func _draw_heart(run: int) -> bool:
 	var canvas: Rect2 = _game.tour_rect(&"art_canvas")
-	var scale: float = minf(canvas.size.x, canvas.size.y) * 0.016
+	var heart_scale: float = minf(canvas.size.x, canvas.size.y) * 0.016
 	var steps: int = 40
-	var first: Vector2 = canvas.get_center() + _heart(0.0) * scale
+	var first: Vector2 = canvas.get_center() + _heart(0.0) * heart_scale
 	if not await _move(run, first):
 		return false
 	_hand.held = true
 	for i: int in steps + 1:
-		var at: Vector2 = canvas.get_center() + _heart(TAU * float(i) / float(steps)) * scale
+		var at: Vector2 = canvas.get_center() + _heart(TAU * float(i) / float(steps)) * heart_scale
 		_hand.point_at(at)
 		_game.tour_art_point(at, i == 0)
 		if not await _wait(run, art_seconds / float(steps)):
