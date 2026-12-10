@@ -5,7 +5,11 @@ extends CanvasLayer
 ## Scenes that use Esc themselves (closing a panel) consume it first; the menu only gets the Esc nobody used.
 ## Contract: [signal EventBus.game_menu_opened] / [signal EventBus.game_menu_closed] (resumed = Resume or Esc, not a
 ## scene switch), so scenes with their own clock (Pastry Time's song) pause and resume with it.
+## Debug opens the debug menu as an overlay over the still paused scene (not a scene switch): its Back (or Esc) comes
+## back to this menu with the scene exactly as it was; a debug action that routes elsewhere closes it.
 
+## Scene id of the debug menu, shown as an overlay over the paused scene.
+@export var debug_scene_id: StringName = &"debug_menu"
 ## Scenes with no menu (they are menus themselves): no corner button, Esc is theirs.
 @export var hidden_in_scenes: Array[StringName] = [&"main_menu", &"debug_menu", &"grimoire"]
 ## Top-left position of the corner button, in pixels of the 1920x1080 design view.
@@ -29,6 +33,8 @@ extends CanvasLayer
 
 ## Label -> Callable of the current scene's extra actions, in insertion order.
 var _scene_actions: Dictionary[String, Callable] = {}
+## The debug menu while it is shown over the paused scene, else null.
+var _debug_overlay: Node = null
 
 
 func _ready() -> void:
@@ -37,13 +43,13 @@ func _ready() -> void:
 	_corner_button.pressed.connect(open)
 	_resume_button.pressed.connect(close)
 	_main_menu_button.pressed.connect(func() -> void: _leave_to(&"main_menu"))
-	_debug_button.pressed.connect(func() -> void: _leave_to(&"debug_menu"))
+	_debug_button.pressed.connect(open_debug)
 	SceneRouter.scene_changed.connect(_on_scene_changed)
 	_on_scene_changed.call_deferred(SceneRouter.current_scene_id)
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not event.is_action_pressed(&"ui_cancel") or event.is_echo():
+	if not event.is_action_pressed(&"ui_cancel") or event.is_echo() or is_debug_open():
 		return
 	if is_open():
 		close()
@@ -86,6 +92,39 @@ func open() -> void:
 	_resume_button.grab_focus()
 
 
+## True while the debug menu is shown over the paused scene.
+func is_debug_open() -> bool:
+	return _debug_overlay != null
+
+
+## Swaps the open menu for the debug menu, over the scene that stays paused. Back returns to this menu.
+func open_debug() -> void:
+	if not is_open() or is_debug_open():
+		return
+	_debug_overlay = SceneRouter.instantiate(debug_scene_id, {&"overlay": true})
+	if _debug_overlay == null:
+		return
+	_overlay.hide()
+	_debug_overlay.connect(&"back_requested", close_debug)
+	add_child(_debug_overlay)
+
+
+## Closes the debug menu and shows this menu again, the scene still paused as it was.
+func close_debug() -> void:
+	if not is_debug_open():
+		return
+	_free_debug_overlay()
+	_overlay.show()
+	_resume_button.grab_focus()
+
+
+func _free_debug_overlay() -> void:
+	if is_instance_valid(_debug_overlay):
+		# Not remove_child: Back calls this from inside the overlay's own signal.
+		_debug_overlay.queue_free()
+	_debug_overlay = null
+
+
 ## Closes the menu and resumes the game.
 func close() -> void:
 	_close(true)
@@ -111,6 +150,11 @@ func _run_scene_action(action: Callable) -> void:
 
 
 func _on_scene_changed(_scene_id: StringName) -> void:
+	if is_debug_open():
+		# A debug action routed elsewhere (fresh game, go to bakery, Combat Test): leave it like Main menu would.
+		_free_debug_overlay()
+		get_tree().paused = false
+		EventBus.game_menu_closed.emit(false)
 	_close(false)
 	# Keep only the actions of the scene now current (it adds them in _ready, before this signal).
 	for label: String in _scene_actions.keys():
