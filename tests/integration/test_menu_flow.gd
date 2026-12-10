@@ -69,3 +69,30 @@ func test_pastry_time_fast_forward_ends_the_shift_with_no_score() -> void:
 	pastry.fast_forward()
 	assert_not_null(await wait_for_scene(&"shift_results"))
 	assert_eq(GameState.last_shift_result.grade, ShiftResult.Grade.MISS)
+
+
+func test_debug_from_the_game_menu_comes_back_to_the_same_paused_scene() -> void:
+	var bakery: Node = await route(&"bakery")
+	GameMenu.open()
+	press(GameMenu, "DebugButton")
+	assert_true(GameMenu.is_debug_open())
+	assert_true(get_tree().paused, "the scene stays paused under the debug menu")
+	assert_eq(SceneRouter.current_scene_node, bakery, "no scene switch")
+	var debug: Node = GameMenu.find_child("DebugMenu", true, false)
+	press(debug, "BackButton")
+	assert_false(GameMenu.is_debug_open())
+	assert_true(GameMenu.is_open(), "Back returns to the game menu")
+	assert_eq(SceneRouter.current_scene_node, bakery, "the same scene, exactly as it was")
+	GameMenu.close()
+	assert_false(get_tree().paused)
+
+
+func test_debug_overlay_action_that_routes_closes_it_and_unpauses() -> void:
+	await route(&"bakery")
+	GameMenu.open()
+	press(GameMenu, "DebugButton")
+	var debug: Node = GameMenu.find_child("DebugMenu", true, false)
+	press(debug, "GoToBakeryButton")
+	assert_not_null(await wait_for_scene(&"bakery"))
+	assert_false(GameMenu.is_debug_open())
+	assert_false(get_tree().paused)

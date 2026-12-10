@@ -3,7 +3,15 @@ extends Control
 ## each button changes [GameState] directly or calls the shared [DayCycle] rules, so testers reach any state in a few
 ## clicks and features stay free of debug code. A new area adds a tab to the .tscn and its handlers here.
 ## The status line under the title shows day, Obols, deck size and pantry total after every action.
-## Back (or Esc) returns to the main menu.
+## Back (or Esc) returns where the menu was opened from: the main menu when routed from it, or, when the GameMenu
+## shows it as an overlay over a paused scene ([constant KEY_OVERLAY]), the game menu with that scene exactly as it was
+## (it emits [signal back_requested] and the GameMenu closes it).
+
+## Emitted by Back (or Esc) when shown as an overlay: the host closes it.
+signal back_requested()
+
+## Payload key: true when the menu is an overlay over a paused scene, not a routed scene.
+const KEY_OVERLAY := &"overlay"
 
 ## Folder whose CardData .tres files the Cards tab offers.
 @export_dir var cards_dir: String = "res://data/cards"
@@ -62,10 +70,15 @@ extends Control
 @onready var _back_button: Button = %BackButton
 
 var _all_cards: Array[CardData] = []
+var _is_overlay: bool = false
 ## Upgrade id -> its toggle.
 var _upgrade_buttons: Dictionary[StringName, CheckButton] = {}
 ## Star id -> its toggle (Familiars tab).
 var _star_buttons: Dictionary[StringName, CheckButton] = {}
+
+
+func receive_payload(payload: Dictionary) -> void:
+	_is_overlay = payload.get(KEY_OVERLAY, false)
 
 
 func _ready() -> void:
@@ -363,7 +376,10 @@ func end_game_story_flags() -> Array[StringName]:
 
 
 func go_back() -> void:
-	SceneRouter.goto(&"main_menu")
+	if _is_overlay:
+		back_requested.emit()
+	else:
+		SceneRouter.goto(&"main_menu")
 
 
 func _done(message: String) -> void:

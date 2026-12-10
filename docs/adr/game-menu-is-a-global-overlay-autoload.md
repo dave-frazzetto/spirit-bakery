@@ -34,7 +34,13 @@ Alternatives considered:
 
 - One `GameMenu` autoload, the scene `core/ui/game_menu/game_menu.tscn`: a CanvasLayer (layer 50, above Dialogic's 20)
   with `process_mode` ALWAYS. Opening pauses the tree (`get_tree().paused`). It lists Resume, the current scene's
-  actions, Main menu and Debug. The last two route by id through `SceneRouter`.
+  actions, Main menu and Debug. Main menu routes by id through `SceneRouter`.
+- Debug does not switch scenes: the menu builds the debug menu with `SceneRouter.instantiate(&"debug_menu",
+  {overlay: true})` and shows it in its own layer over the scene, which stays paused and untouched. The debug menu's
+  Back (or Esc) emits `back_requested` and the game menu comes back, with the scene exactly as it was (mid-run,
+  mid-fight, mid-song). A debug action that routes (fresh game, go to the bakery, Combat Test) closes the overlay and
+  unpauses, like Main menu. Debug changes reach the paused scene only through the `EventBus` signals it already listens
+  to. Opened from the main menu, the debug menu is a routed scene as before and Back returns to the main menu.
 - Esc opens it through `_unhandled_input`. The current scene is later in the tree than the autoloads, so it sees Esc
   first: a scene that uses Esc (to close a panel, cancel a tour or confirm leaving) consumes it, and the menu opens only
   on an Esc nobody used. Esc or Resume closes it again.
@@ -57,7 +63,7 @@ Alternatives considered:
 - A new scene gets the menu for free. If the corner button covers its HUD, the scene gets an entry in
   `corner_position_by_scene`. A scene whose clock must not run while paused, or that reads raw touches, listens to the
   two signals or skips `GameMenu.is_over_corner_button()`.
-- Leaving through Main menu or Debug mid-run is like quitting: whatever is already in `GameState` stays, and the run is
+- Leaving through Main menu (or a debug action that routes) mid-run is like quitting: whatever is already in `GameState` stays, and the run is
   gone.
 - The Debug button lets testers jump into the debug menu from anywhere, during the whole prototype (as with ADR
   `debug-menu-in-the-main-menu`).
