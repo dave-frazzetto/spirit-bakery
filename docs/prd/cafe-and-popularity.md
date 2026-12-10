@@ -115,7 +115,7 @@ session and cafe pastries, (3) espresso mini game, espresso only, (4) milk drink
 
 - FR-23 With the Espresso Machine owned, the machine stands behind the counter. Interacting with empty hands opens the
   mini game, a full-screen 2D overlay of the shop front; the shop keeps running underneath and every clock keeps
-  ticking. When several drink bubbles are open a ticket rail asks which to make (oldest first); with one it opens
+  ticking (except during the onboarding demo, FR-31). When several drink bubbles are open a ticket rail asks which to make (oldest first); with one it opens
   straight away; with none open it opens with no ticket.
 - FR-24 Screen and steps as in SDD section 8: order ticket (tap to zoom and read the name), the ticket guest's
   patience clock, trash bin (drag a cup or the jug to start over), Done button (the screen never closes by itself).
@@ -127,6 +127,20 @@ session and cafe pastries, (3) espresso mini game, espresso only, (4) milk drink
 - FR-26 Done with a drink puts it in the witch's hands; Done with nothing (or closing) hands over nothing. The drink
   is not bound to the ticket's guest.
 - FR-27 Mouse drag and drop and touch drag both work.
+
+### Espresso onboarding (wordless)
+
+- FR-31 No text on the bench explains the steps (no step hint line; station tooltips only name the station). The first
+  time the machine is opened, a wordless onboarding demo plays: a ghost hand acts out the routine on the real bench
+  (espresso part: grind twice, into the machine, under the portafilter, Brew, the pour; milk part: fill the jug into
+  the target zone, steam and stop inside the band, jug onto the cup, a latte-art heart, Confirm; then a tap on Done).
+  The espresso part plays on the first use, the milk part on the first use with the Milk Steamer owned (back to back
+  when both are new); each part once per game (story flags `espresso_tour_seen`, `milk_tour_seen`, set as it starts,
+  reset by New Game, set by the debug end game). A Skip button (or Esc) ends it and counts as seen; there is no
+  replay. While it plays the bench ignores input and the whole cafe is frozen (patience clocks, arrivals, walkers);
+  it ends on a clean bench. Failures speak without text: an overfilled jug shows milk over the rim, a scalded jug
+  turns brown and smokes, a drink nobody orders gets a red cross, and the trash bin pulses until the ruined item goes
+  in. Pacing is tunable on `EspressoTour`; which parts play is the node-free `EspressoTourPlan`.
 
 ### Drinks in guest orders (stage 5)
 

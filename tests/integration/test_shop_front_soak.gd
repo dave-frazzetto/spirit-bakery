@@ -324,6 +324,10 @@ func _soak(seed_value: int) -> void:
 	_rng.seed = seed_value
 	Popularity.set_value(_rng.randi_range(60, 100))
 	_grant_cafe_and_espresso()
+	# Half the seeds meet the espresso onboarding demo on their first brew (the random clicks land on it).
+	var demo_seen: bool = _rng.randf() < 0.5
+	GameState.set_flag(EspressoTourPlan.ESPRESSO_SEEN, demo_seen)
+	GameState.set_flag(EspressoTourPlan.MILK_SEEN, demo_seen)
 	_stock([0, 1, 2, 4, 10, 30][_rng.randi_range(0, 5)])
 	DayCycle.open_shop()
 	Engine.time_scale = [1.0, 2.0, 4.0, 8.0][_rng.randi_range(0, 3)]
