@@ -4,23 +4,20 @@ extends Node3D
 ## with the counter, the shop sign, the display shelf, the front entrance, the cafe tables (Open Cafe) and the door
 ## back to the kitchen. The witch walks it like a dungeon room (core/world pieces); Obi follows her.
 ##
-## Order spirits come first (ADR cafe-session-is-a-fixed-time-window): the first time the witch enters after Pastry
-## Time, every order not collected yet comes at once ([method CafeBridge.order_pickup]). The spirits walk in together,
-## line up at the counter and collect in turn (speech bubble, coins to the Obols counter, the sale recorded there);
-## fast forward speeds them up, then serves them all at once.
-## [br]The sign opens the cafe (Open Cafe owned, once a day after Pastry Time, [method CafeBridge.can_start]): a
-## node-free [CafeSession] built by [method CafeBridge.start] that this scene drives with [method CafeSession.advance]
-## every frame and the witch's commands. Every event it returns is animated here and recorded into GameState with
-## [method CafeBridge.apply_one] (the happy bonus with the end card, everything else at once). The session is a time
-## window: an [Hourglass] (its own canvas layer, above the espresso overlay) shows the time left; when it runs out
-## everyone leaves with no penalty. Fast forward during the cafe runs the time out at once.
-## [br]Guests arrive at the popularity's pace: they stand in a
+## The shop stays closed until the witch opens it at the sign, once a day after Pastry Time
+## ([method DayCycle.shop_available]). Opening starts today's live session: a node-free [CafeSession] built by
+## [method CafeBridge.start] that this scene drives with [method CafeSession.advance] every frame and the witch's
+## commands. Every event the session returns is animated here and recorded into GameState with
+## [method CafeBridge.apply_one] (an order spirit's sale when it reaches the counter, the happy bonus with the end
+## card, everything else at once).
+## [br]Order spirits walk to the counter, collect their order (speech bubble, coins to the Obols counter) and leave;
+## fast forward speeds them up, then serves them all at once. With the cafe owned, guests follow: they stand in a
 ## seat queue inside the entrance, walk to a free chair (a [CafeTable] seat), show an order bubble ([GuestBubble]:
 ## the pastry's icon and a patience clock) and wait. The witch takes a pastry from the counter tray, carries it
 ## (its badge floats above her head) and serves it at a table. Close shop (HUD) ends the session early; leaving through the
 ## kitchen door asks first. Every session ends with its card ([SessionEndCard]).
 ## [br]With the Espresso Machine owned ([member BakeryModifiers.espresso_machine]) the machine stands on the counter:
-## using it with empty hands while the cafe is open brings up the espresso mini game ([EspressoGame], FR-23..FR-27), a
+## using it with empty hands while the shop is open brings up the espresso mini game ([EspressoGame], FR-23..FR-27), a
 ## full-screen overlay; the session keeps running underneath and the witch stands still. With the Milk Steamer too
 ## ([member BakeryModifiers.milk_steamer]) its milk station works (stage 4: cappuccinos). Stage 5 (FR-23, FR-26,
 ## FR-29): guests' bubbles may ask for a drink (its own patience clock). At the machine with empty hands, no open drink
@@ -28,7 +25,7 @@ extends Node3D
 ## ([TicketRail], oldest first) to pick one; the overlay shows the ticket's drink and its guest's patience clock. The
 ## finished drink goes into her hands ([method CafeSession.hold_item]), not bound to the ticket's guest: she serves it
 ## at a table like a pastry (the chair whose drink bubble it matches first). A drink nobody wants is poured away at
-## the counter or the machine. When the time runs out the overlay closes and her hands are emptied.
+## the counter or the machine.
 
 ## The spirit prefab (order spirits and guests).
 @export var shopper_scene: PackedScene
@@ -46,16 +43,12 @@ extends Node3D
 @export_range(0.0, 0.4, 0.01) var seat_bubble_lean: float = 0.3
 ## Seconds an order spirit stays at the counter after its sale.
 @export_range(0.0, 10.0, 0.1) var order_service_seconds: float = 1.6
-## How much faster the order spirits walk and collect while fast forward is on.
+## How much faster the order spirits come while fast forward is on.
 @export_range(1.0, 10.0, 0.5) var fast_forward_speed: float = 4.0
-## Metres between two order spirits as they walk in together.
-@export_range(0.0, 5.0, 0.1) var order_spawn_gap: float = 1.2
 ## Seconds a leaving guest's bubble stays up while it walks away.
 @export_range(0.0, 5.0, 0.1) var leaving_bubble_seconds: float = 1.4
 ## Seconds a refused delivery's line shows.
 @export_range(0.0, 5.0, 0.1) var refused_seconds: float = 1.6
-## How far the hourglass moves while the espresso mini game is open (its ticket clock sits at the top centre).
-@export var espresso_hourglass_shift: Vector2 = Vector2(110, 0)
 ## Metres above the witch's head where the carried item's badge hangs.
 @export_range(0.0, 2.0, 0.05) var held_item_height: float = 0.3
 
@@ -67,7 +60,7 @@ extends Node3D
 
 @export_group("Prompts")
 ## Floating prompts (keyboard). {pastry} is the carried pastry.
-@export var open_prompt: String = "E: open the cafe"
+@export var open_prompt: String = "E: open the shop"
 @export var kitchen_prompt: String = "E: kitchen"
 @export var counter_prompt: String = "E: counter"
 @export var put_back_prompt: String = "E: put back {pastry}"
@@ -79,15 +72,13 @@ extends Node3D
 ## Shown at the sign (keyboard and touch) when the shop cannot open.
 @export var bake_first_text: String = "Bake tonight's pastries first"
 @export var closed_today_text: String = "Closed for today"
-## Shown at the sign (keyboard and touch) without the Open Cafe upgrade.
-@export var no_cafe_text: String = "The cafe needs the Open Cafe upgrade"
 @export var counter_empty_text: String = "Nothing left on the counter"
-## Shown at the espresso machine (keyboard and touch) while the cafe is not open.
-@export var espresso_closed_text: String = "Open the cafe to brew espresso"
+## Shown at the espresso machine (keyboard and touch) while the shop is not open.
+@export var espresso_closed_text: String = "Open the shop to brew espresso"
 ## Shown at the espresso machine while the witch carries a pastry.
 @export var espresso_hands_full_text: String = "Hands full"
 ## The touch interact button's words.
-@export var open_verb: String = "open cafe"
+@export var open_verb: String = "open shop"
 @export var kitchen_verb: String = "kitchen"
 @export var counter_verb: String = "counter"
 @export var put_back_verb: String = "put back"
@@ -96,14 +87,13 @@ extends Node3D
 @export var pour_away_verb: String = "pour away"
 
 @export_group("Status")
-@export var ready_text: String = "Pastries ready: open the cafe at the sign."
+@export var ready_text: String = "Pastries ready: open the shop at the sign."
 @export var done_text: String = "Closed for today. Open again after tomorrow's Pastry Time."
-## Pastry Time done, the orders collected, no Open Cafe.
-@export var orders_only_text: String = "Today's orders are collected. Guests come once the cafe is open (Open Cafe)."
-## {left}: order spirits still collecting.
-@export var orders_status: String = "Order spirits collecting: {left}"
-## {arrived}, {waiting}.
-@export var guests_status: String = "Guests: {arrived}    waiting for a chair: {waiting}"
+## {left}: order spirits still to come.
+@export var orders_status: String = "Order spirits to come: {left}"
+## {arrived}, {total}, {waiting}.
+@export var guests_status: String = "Guests: {arrived} / {total}    waiting for a chair: {waiting}"
+@export var last_orders_status: String = "Serving the last customers"
 ## Added under the status while the witch carries something; {pastry}.
 @export var carrying_status: String = "Carrying: {pastry}"
 
@@ -178,9 +168,8 @@ const DRINK_COLOR := Color(0.4, 0.25, 0.15)
 @onready var _espresso_machine: Node3D = %EspressoMachine
 @onready var _espresso_spot: ShopSpot = %EspressoSpot
 @onready var _espresso: EspressoGame = %EspressoGame
-@onready var _hourglass: Hourglass = %Hourglass
 
-## Today's cafe session, null until the witch opens the cafe.
+## Today's live session, null until the witch opens the shop.
 var session: CafeSession = null
 ## Order spirits walking in or at the counter, front first.
 var _line: Array[OrderVisit] = []
@@ -200,6 +189,8 @@ var _end_applied: bool = false
 var _card_shown: bool = false
 var _leave_after_card: bool = false
 var _fast: bool = false
+var _instant: bool = false
+var _instant_obols: int = 0
 var _interaction: String = ""
 var _status_shown: String = ""
 var _panels_hidden: bool = false
@@ -228,15 +219,11 @@ func _ready() -> void:
 	EventBus.bakery_upgrades_changed.connect(_refresh_cafe)
 	_refresh_cafe()
 	_refresh_state()
-	_welcome_order_spirits()
 
 
 func _process(delta: float) -> void:
 	if is_session_running() or _ending():
 		_tick(delta)
-	if not _line.is_empty():
-		_update_line(delta)
-		_refresh_status()
 	_place_bubbles()
 	_place_held()
 	_check_interactions()
@@ -247,19 +234,9 @@ func _exit_tree() -> void:
 
 
 #region Host / test API
-## True when the witch can open the cafe at the sign now (Open Cafe owned, Pastry Time done, not held yet today).
+## True when the witch can open the shop at the sign now (today's session not held yet, Pastry Time done).
 func can_open() -> bool:
-	return session == null and CafeBridge.can_start()
-
-
-## True while order spirits are in the room (walking in, or at the counter before their sale).
-func has_order_spirits() -> bool:
-	return not _line.is_empty() or not _visits.is_empty()
-
-
-## The hourglass over the cafe (shown while the session runs).
-func get_hourglass() -> Hourglass:
-	return _hourglass
+	return session == null and DayCycle.shop_available()
 
 
 ## True while today's session runs (opened, not ended).
@@ -422,22 +399,18 @@ func _open_ticket_rail(bubbles: Array[CafeSession.Bubble]) -> void:
 	_hud.get_ticket_rail().open(entries)
 
 
-## The sign's action: opens today's cafe session (FR-12), its hourglass starts. Order spirits still in the room
-## collect at once first. False when the cafe cannot open.
+## The sign's action: opens today's session (FR-12). False when the shop cannot open.
 func open_shop() -> bool:
 	if not can_open():
 		return false
-	if has_order_spirits():
-		serve_orders_now()
 	session = CafeBridge.start(seat_count())
 	if session == null:
 		return false
 	# Guests walk to their chair; their patience clocks start when they sit down there.
 	session.set_guests_walk_to_seats(true)
 	_refresh_state()
-	# The first guest comes at once.
+	# The first order spirit (or guest) comes at once.
 	_handle(session.advance(0.0))
-	_refresh_hourglass()
 	_refresh_status()
 	return true
 
@@ -448,6 +421,7 @@ func close_shop() -> void:
 		return
 	close_tray()
 	_handle(session.close())
+	_settle_orders_now()
 	_finish_session()
 
 
@@ -481,53 +455,42 @@ func continue_after_card() -> void:
 	_refresh_state()
 
 
-## Fast forward: with order spirits in the room the first press speeds them up and the second serves them all at
-## once; during the cafe it runs the time out (the session ends as when the hourglass empties).
+## Fast forward (order spirits only): the first press speeds them up, the second serves them all at once.
 func fast_forward() -> void:
 	# The F shortcut reaches the HUD button even behind a panel (tray, espresso game): it must not act unseen.
-	if _panel_open():
+	if not _orders_phase() or _panel_open():
 		return
-	if has_order_spirits():
-		if not _fast:
-			_fast = true
-			for visit: OrderVisit in _line:
-				visit.shopper.speed_scale = fast_forward_speed
-		else:
-			serve_orders_now()
-	elif is_session_running():
-		run_out_now()
+	if not _fast:
+		_fast = true
+		for visit: OrderVisit in _line:
+			visit.shopper.speed_scale = fast_forward_speed
+	else:
+		serve_orders_now()
 	_refresh_status()
 
 
-## The cafe's time runs out now (fast forward): everyone leaves with no penalty, then the end card.
-func run_out_now() -> void:
-	if not is_session_running():
-		return
-	close_tray()
-	_handle(session.run_out())
-	_finish_session()
-
-
-## Every order spirit in the room collects at once (no walk); one coin burst flies from the counter.
+## Every order spirit left collects at once (no walk); one coin burst flies from the counter. Guests are not hurried.
 func serve_orders_now() -> void:
-	var obols: int = 0
+	if session == null:
+		return
+	_instant = true
+	_instant_obols = 0
 	for visit: OrderVisit in _line:
-		if not visit.served:
-			obols += visit.outcome.obols if visit.outcome != null else 0
-			_record_visit(visit)
-			_drop_bubbles_of(visit.shopper)
-			visit.shopper.vanish()
-		else:
+		if visit.served:
 			_send_away(visit.shopper)
-	_line.clear()
-	for visit: OrderVisit in _visits.values():
-		obols += visit.outcome.obols if visit.outcome != null else 0
+			continue
+		_drop_bubbles_of(visit.shopper)
+		visit.shopper.vanish()
 		_record_visit(visit)
-	_visits.clear()
+		_instant_obols += visit.outcome.obols if visit.outcome != null else 0
+	_line.clear()
+	while not session.is_ended() and session.order_spirits_left() > 0:
+		_handle(session.advance(maxf(session.time_to_next_arrival(), 0.0)))
+	_instant = false
 	_fast = false
-	if obols > 0:
-		_hud.pop_coins(_screen_point(_counter_spot.global_position + Vector3.UP * 1.2), obols)
-	_refresh_state()
+	if _instant_obols > 0:
+		_hud.pop_coins(_screen_point(_counter_spot.global_position + Vector3.UP * 1.2), _instant_obols)
+	_refresh_status()
 
 
 ## Advances the session by [param seconds] in steps of [param step] (tests: time passes without waiting).
@@ -616,25 +579,25 @@ func deliver(seat: int) -> Array[CafeSession.Event]:
 #region Session
 func _tick(delta: float) -> void:
 	if is_session_running():
-		_handle(session.advance(delta))
+		_handle(session.advance(delta * _time_scale()))
+	_update_line(delta)
 	_refresh_guest_bubbles()
-	_refresh_hourglass()
-	if _end_event != null and not _card_shown:
+	if _end_event != null and not _card_shown and _visits.is_empty():
 		_finish_session()
 	_refresh_status()
 
 
-## Ended by the rules, end card not shown yet.
+## Ended by the rules, end card not shown yet (an order spirit still walking to the counter).
 func _ending() -> bool:
 	return session != null and session.is_ended() and not _card_shown
 
 
-func _refresh_hourglass() -> void:
-	var running: bool = is_session_running()
-	_hourglass.visible = running
-	if running:
-		_hourglass.set_time(session.time_left(), session.duration())
-		_hourglass.offset = espresso_hourglass_shift if is_espresso_open() else Vector2.ZERO
+func _orders_phase() -> bool:
+	return is_session_running() and session.phase() == CafeSession.Phase.ORDERS
+
+
+func _time_scale() -> float:
+	return fast_forward_speed if _fast and _orders_phase() else 1.0
 
 
 ## Animates [param events] and records into GameState the ones that are not deferred (an order's sale waits for
@@ -706,8 +669,7 @@ func _finish_session() -> void:
 	_hud.hide_leave_confirm()
 	_apply_end()
 	_refresh_held()
-	_hourglass.visible = false
-	_hud.get_end_card().show_summary(session.summary())
+	_hud.get_end_card().show_summary(session.summary(), session.guests_total() > 0)
 	_refresh_state()
 
 
@@ -717,12 +679,20 @@ func _apply_end() -> void:
 		CafeBridge.apply_one(_end_event)
 
 
-## Leaving or freed mid-session: everything decided reaches GameState, with no animation (order spirits' sales and
-## the cafe session's end).
-func _close_session_quietly() -> void:
+## Records every order spirit's sale not recorded yet (Close shop): those in line say their line and leave.
+func _settle_orders_now() -> void:
+	for visit: OrderVisit in _line:
+		if not visit.served:
+			_serve_visit(visit)
+		_send_away(visit.shopper)
+	_line.clear()
 	for visit: OrderVisit in _visits.values():
 		_record_visit(visit)
 	_visits.clear()
+
+
+## Leaving or freed mid-session: everything the session decided reaches GameState, with no animation.
+func _close_session_quietly() -> void:
 	if session == null:
 		return
 	if not session.is_ended():
@@ -731,6 +701,9 @@ func _close_session_quietly() -> void:
 				_end_event = event
 			else:
 				CafeBridge.apply_one(event)
+	for visit: OrderVisit in _visits.values():
+		_record_visit(visit)
+	_visits.clear()
 	_apply_end()
 
 
@@ -745,24 +718,14 @@ func _leave() -> void:
 
 
 #region Order spirits
-## On entry: today's order spirits not collected yet all come in together (none before Pastry Time).
-func _welcome_order_spirits() -> void:
-	_handle(CafeBridge.order_pickup())
-	_refresh_state()
-
-
 func _on_order_arrived(event: CafeSession.Event) -> void:
 	var visit := OrderVisit.new()
 	_visits[event.order_index] = visit
-	if shopper_scene == null:
+	if _instant or shopper_scene == null:
 		return
-	var place: int = _line.size()
 	visit.shopper = _spawn(event.customer_name, event.customer_color)
-	# They come in together: each starts a step further out, so they walk in single file.
-	var outward: Vector3 = (_entrance_outside.global_position - _entrance_inside.global_position).normalized()
-	visit.shopper.global_position = _entrance_outside.global_position + outward * order_spawn_gap * place
-	visit.shopper.speed_scale = fast_forward_speed if _fast else 1.0
-	visit.shopper.walk([_entrance_inside.global_position, _slot(place)] as Array[Vector3])
+	visit.shopper.speed_scale = _time_scale()
+	visit.shopper.walk([_entrance_inside.global_position, _slot(_line.size())] as Array[Vector3])
 	_line.append(visit)
 
 
@@ -774,6 +737,7 @@ func _on_order_outcome(event: CafeSession.Event) -> void:
 	visit.outcome = event
 	if visit.shopper == null:
 		_record_visit(visit)
+		_instant_obols += event.obols
 
 
 ## The front spirit reached the counter: its sale happens now; it leaves after a moment.
@@ -790,9 +754,6 @@ func _update_line(delta: float) -> void:
 		_line.pop_front()
 		_send_away(front.shopper)
 		_move_line_up()
-		if _line.is_empty():
-			_fast = false
-			_refresh_state()
 
 
 func _serve_visit(visit: OrderVisit) -> void:
@@ -1142,8 +1103,8 @@ func _pick_interaction() -> Interaction:
 			options.append(_option(open_verb, open_prompt, open_shop, _sign_spot.prompt_position(),
 					_sign_spot.ground_distance(_witch)))
 		else:
-			options.append(_option("", _sign_text(), Callable(), _sign_spot.prompt_position(),
-					_sign_spot.ground_distance(_witch)))
+			options.append(_option("", bake_first_text if not GameState.shop_open else closed_today_text,
+					Callable(), _sign_spot.prompt_position(), _sign_spot.ground_distance(_witch)))
 	if has_espresso_machine() and _espresso_spot.is_in_reach(_witch):
 		var distance: float = _espresso_spot.ground_distance(_witch)
 		var at: Vector3 = _espresso_spot.prompt_position()
@@ -1224,49 +1185,46 @@ func _refresh_cafe() -> void:
 		_table_seats[table] = seats
 
 
-## Why the sign cannot open the cafe now.
-func _sign_text() -> String:
-	if not GameState.shop_open:
-		return bake_first_text
-	if not BakeryModifiers.current().cafe_tables:
-		return no_cafe_text
-	return closed_today_text
-
-
 func _refresh_state() -> void:
 	var running: bool = is_session_running()
 	_sign.text = open_sign_text if running else closed_sign_text
 	_sign.modulate = open_sign_color if running else closed_sign_color
-	_hud.get_day_hud().sleep_button().enabled = not running and not _ending() and not has_order_spirits()
+	_hud.get_day_hud().sleep_button().enabled = not running and not _ending()
 	_status_shown = ""
-	_refresh_status()
+	if running:
+		_refresh_status()
+	elif session != null or GameState.shop_session_done_today:
+		_hud.show_closed(done_text)
+	elif DayCycle.shop_available():
+		_hud.show_closed(ready_text)
+	else:
+		_hud.show_closed()
 
 
 func _refresh_status() -> void:
+	if not is_session_running():
+		_hud.set_fast_forward(false, false)
+		if _ending() and _sign.text != closed_sign_text:
+			# Ended by the rules while an order spirit still walks to the counter: the sign closes already.
+			_sign.text = closed_sign_text
+			_sign.modulate = closed_sign_color
+			_hud.show_closed(last_orders_status)
+		return
+	var waiting_orders: int = session.order_spirits_left() + _visits.size()
 	var text: String
-	if is_session_running():
-		text = guests_status.format({"arrived": session.guests_arrived(), "waiting": session.queue().size()})
-		if session.is_holding():
-			text += "\n" + carrying_status.format({"pastry": _item_name(session.held_item())})
-	elif has_order_spirits():
-		text = orders_status.format({"left": _visits.size()})
-	elif session != null or GameState.shop_session_done_today:
-		text = done_text
-	elif not GameState.shop_open:
-		text = ""
-	elif can_open():
-		text = ready_text
+	if session.phase() == CafeSession.Phase.ORDERS or (waiting_orders > 0 and session.guests_total() == 0):
+		text = orders_status.format({"left": waiting_orders})
+	elif session.guests_total() > 0:
+		text = guests_status.format({"arrived": session.guests_arrived(), "total": session.guests_total(),
+				"waiting": session.queue().size()})
 	else:
-		text = orders_only_text
-	var key: String = ("open:" if is_session_running() else "closed:") + text
-	if key != _status_shown:
-		_status_shown = key
-		if is_session_running():
-			_hud.show_open(text)
-		else:
-			_hud.show_closed(text)
-	_hud.set_fast_forward(has_order_spirits() or is_session_running(), _fast and has_order_spirits(),
-			is_session_running())
+		text = last_orders_status
+	if session.is_holding():
+		text += "\n" + carrying_status.format({"pastry": _item_name(session.held_item())})
+	if text != _status_shown:
+		_status_shown = text
+		_hud.show_open(text)
+	_hud.set_fast_forward(_orders_phase(), _fast)
 
 
 func _recipe(id: StringName) -> RecipeData:

@@ -1,10 +1,9 @@
 extends GutTest
-## CafeSession fuzz: random sessions (in-memory recipes, book, drinks, settings, stock, time window; nothing from
-## data/) driven by random interleavings of advance (0, small, huge deltas), pick_up, hold_item, put_back, deliver
-## (valid and invalid chairs), best_seat_for, sit_down, run_out and close, over many seeds. Checks the invariants after
-## every command: chairs and guests agree, stock never negative and conserved, promises match open bubbles, Obols and
-## popularity match the events, no guest arrives once the window is over, the session is over once its window ran
-## out, the happy bonus follows the end reason and the failures, and every session ends.
+## CafeSession fuzz: random sessions (in-memory recipes, book, settings, orders, stock; nothing from data/) driven by
+## random interleavings of advance (0, small, huge deltas), pick_up, hold_item, put_back, deliver (valid and invalid
+## chairs), best_seat_for and close, over many seeds. Checks the invariants after every command: chairs and guests
+## agree, stock never negative and conserved, promises match open bubbles, Obols and popularity match the events,
+## and every session ends.
 
 const E := CafeSession.EventKind
 const SEEDS: int = 300
@@ -14,8 +13,6 @@ var _rng := RandomNumberGenerator.new()
 var _problems: Array[String] = []
 ## Event kind -> how often it happened over every session (the fuzz must reach the serving paths).
 var _seen: Dictionary[int, int] = {}
-## End reason -> how many sessions ended so.
-var _reasons: Dictionary[int, int] = {}
 
 
 func _recipe(id: StringName, walk_in: int, order: int, demand: float) -> RecipeData:
@@ -41,9 +38,9 @@ func _random_settings() -> BakerySettings:
 	s.table_service_money_bonus = _rng.randf_range(-0.5, 1.0)
 	s.pastry_patience_seconds = [0.0, 0.5, 5.0, 30.0][_rng.randi_range(0, 3)]
 	s.eating_seconds = [0.0, 0.1, 2.0, 10.0][_rng.randi_range(0, 3)]
-	s.drink_patience_seconds = [0.0, 0.5, 5.0, 30.0][_rng.randi_range(0, 3)]
-	s.cafe_session_seconds = [0.0, 0.5, 5.0, 20.0, 60.0][_rng.randi_range(0, 4)]
-	s.arrival_interval_seconds_low = [0.05, 0.5, 3.0, 10.0][_rng.randi_range(0, 3)]
+	s.customers_per_session_base = _rng.randi_range(0, 6)
+	s.customers_per_session_max = _rng.randi_range(0, 14)
+	s.arrival_interval_seconds_low = [0.0, 0.5, 3.0, 10.0][_rng.randi_range(0, 3)]
 	s.arrival_interval_seconds_high = [0.0, 0.5, 2.0][_rng.randi_range(0, 2)]
 	s.happy_bonus_money_fraction = _rng.randf_range(0.0, 0.5)
 	s.happy_bonus_popularity = _rng.randi_range(-2, 5)
@@ -68,20 +65,6 @@ func _random_book() -> RecipeBook:
 	return book
 
 
-func _random_drinks() -> Array[DrinkData]:
-	var drinks: Array[DrinkData] = []
-	for i: int in _rng.randi_range(0, 3):
-		var d := DrinkData.new()
-		d.id = StringName("d%d" % i)
-		d.shots = _rng.randi_range(1, 2)
-		d.needs_milk = _rng.randf() < 0.5
-		d.price = _rng.randi_range(0, 14)
-		drinks.append(d)
-	if _rng.randf() < 0.1:
-		drinks.append(null)
-	return drinks
-
-
 func _ids(book: RecipeBook) -> Array[StringName]:
 	var ids: Array[StringName] = [&"ghost"]
 	for r: RecipeData in book.recipes:
@@ -103,13 +86,6 @@ class Tally:
 	var ended: int = 0
 	var taken: Dictionary[StringName, int] = {}
 	var guests_seen: Dictionary[int, bool] = {}
-	## Session seconds passed (positive deltas of advance; run_out jumps to the end).
-	var elapsed: float = 0.0
-	var ran_out: bool = false
-	## True once the clock was run at all (advance or run_out): a 0 s window is over only then.
-	var ticked: bool = false
-	## True when the session had already ended when the time ran out.
-	var ended_before_run_out: bool = false
 
 
 func _absorb(t: Tally, events: Array[CafeSession.Event], session: CafeSession, seed_value: int, step: int) -> void:
@@ -128,8 +104,6 @@ func _absorb(t: Tally, events: Array[CafeSession.Event], session: CafeSession, s
 			t.taken[e.stock_id] = t.taken.get(e.stock_id, 0) + e.stock_taken
 		if e.kind == E.GUEST_ARRIVED:
 			t.guests_seen[e.guest_id] = true
-			if t.ran_out:
-				_problem(seed_value, step, "guest %d arrived after the window ran out" % e.guest_id)
 		elif e.guest_id >= 0 and not t.guests_seen.has(e.guest_id):
 			_problem(seed_value, step, "event %s for unknown guest %d" % [E.keys()[e.kind], e.guest_id])
 		if e.obols < 0:
@@ -203,29 +177,6 @@ func _check(session: CafeSession, t: Tally, start_stock: Dictionary[StringName, 
 		_problem(seed_value, step, "ended with an item in hand")
 	if session.is_ended() and (not session.seated_guests().is_empty() or not session.queue().is_empty()):
 		_problem(seed_value, step, "ended with guests still in")
-	# The time window: guests arrive one per interval while it is open, and once it ran out the session is over.
-	if t.ticked and t.elapsed >= session.duration() and not session.is_ended():
-		_problem(seed_value, step, "%.2f s passed, the window is %.2f s, still running" % [t.elapsed, session.duration()])
-	if session.seat_count() > 0:
-		# Arrivals at 0, interval, 2 x interval ... before the end (one more allowed for float rounding).
-		var due: int = floori(session.duration() / session.arrival_interval()) + 1 if session.duration() > 0.0 else 0
-		if session.guests_arrived() > due:
-			_problem(seed_value, step, "%d guests arrived, at most %d fit the window" % [session.guests_arrived(), due])
-	elif session.guests_arrived() > 0:
-		_problem(seed_value, step, "guests arrived with no chair")
-	if session.time_left() < 0.0 or session.time_left_ratio() < 0.0 or session.time_left_ratio() > 1.0:
-		_problem(seed_value, step, "time left %.2f ratio %.2f" % [session.time_left(), session.time_left_ratio()])
-	if session.is_ended():
-		var reason: CafeSession.EndReason = session.end_reason()
-		if reason == CafeSession.EndReason.NONE:
-			_problem(seed_value, step, "ended with no reason")
-		var happy: bool = reason != CafeSession.EndReason.CLOSED and summary.bubbles_failed == 0 \
-				and summary.bubbles_served > 0
-		if summary.happy != happy:
-			_problem(seed_value, step, "happy %s with reason %d, %d served, %d failed"
-					% [summary.happy, reason, summary.bubbles_served, summary.bubbles_failed])
-		if t.ran_out and reason != CafeSession.EndReason.TIME_UP and not t.ended_before_run_out:
-			_problem(seed_value, step, "ran out but ended %d" % reason)
 
 
 func _random_delta() -> float:
@@ -252,13 +203,19 @@ func _play_one(seed_value: int) -> void:
 	for id: StringName in ids:
 		if _rng.randf() < 0.8:
 			stock[id] = _rng.randi_range(-1, 6)
-	var drinks: Array[DrinkData] = _random_drinks()
-	var drink_ids: Array[StringName] = [&"latte", &"", ids[0]]
-	for d: DrinkData in drinks:
-		if d != null:
-			drink_ids.append(d.id)
+	var orders: Array[CustomerOrder] = []
+	for i: int in _rng.randi_range(0, 4):
+		if _rng.randf() < 0.15:
+			orders.append(null)
+			continue
+		var recipe: RecipeData = book.recipes[_rng.randi_range(0, book.recipes.size() - 1)] \
+				if not book.recipes.is_empty() else null
+		var order := CustomerOrder.new(recipe, _rng.randi_range(0, 4), "O%d" % i)
+		order.reward = _rng.randi_range(0, 20)
+		orders.append(order)
 	var seats: int = _rng.randi_range(-1, 8)
-	var session := CafeSession.new(settings, book, _rng.randi_range(-20, 120), stock, seats, seed_value, drinks)
+	var session := CafeSession.new(settings, book, _rng.randi_range(-20, 120), stock, orders, _rng.randf() < 0.8,
+			seats, seed_value)
 	if _rng.randf() < 0.5:
 		session.set_guests_walk_to_seats(true)
 	if _rng.randf() < 0.7:
@@ -269,21 +226,14 @@ func _play_one(seed_value: int) -> void:
 	var t := Tally.new()
 	for step: int in STEPS:
 		var events: Array[CafeSession.Event] = []
-		# Set when this step runs the window out (applied after its events: arrivals inside the step are fine).
-		var runs_out: bool = false
-		var was_ended: bool = session.is_ended()
 		match _rng.randi_range(0, 9):
 			0, 1, 2:
-				var delta: float = _random_delta()
-				events = session.advance(delta)
-				t.ticked = true
-				t.elapsed += maxf(delta, 0.0)
-				runs_out = t.elapsed >= session.duration()
+				events = session.advance(_random_delta())
 			3:
 				events = session.pick_up(ids[_rng.randi_range(0, ids.size() - 1)])
 			4:
 				events = session.hold_item(CafeSession.ItemKind.DRINK if _rng.randf() < 0.7
-						else CafeSession.ItemKind.PASTRY, drink_ids[_rng.randi_range(0, drink_ids.size() - 1)])
+						else CafeSession.ItemKind.PASTRY, [&"latte", &"", ids[0]][_rng.randi_range(0, 2)])
 			5:
 				events = session.put_back()
 			6, 7:
@@ -309,12 +259,6 @@ func _play_one(seed_value: int) -> void:
 			9:
 				if _rng.randf() < 0.03:
 					events = session.close()
-				elif _rng.randf() < 0.03:
-					# Fast forward: the window runs out now.
-					events = session.run_out()
-					t.ticked = true
-					runs_out = true
-					t.elapsed = maxf(t.elapsed, session.duration())
 				else:
 					# A guest reaches its chair (or a stale / unknown id: nothing happens).
 					var seated: Array[CafeSession.Guest] = session.seated_guests()
@@ -322,29 +266,26 @@ func _play_one(seed_value: int) -> void:
 							else _rng.randi_range(-1, 20)
 					events = session.sit_down(id)
 		_absorb(t, events, session, seed_value, step)
-		if runs_out and not t.ran_out:
-			t.ran_out = true
-			t.ended_before_run_out = was_ended
 		_check(session, t, start_stock, seed_value, step)
 		if session.is_ended() and _rng.randf() < 0.05:
 			break
-	# Always ends: one advance past the window.
+	# Always ends: a long enough run (patience and eating bounded) or close.
+	var guard: int = 0
+	while not session.is_ended() and guard < 200:
+		_absorb(t, session.advance(1000.0), session, seed_value, STEPS)
+		guard += 1
 	if not session.is_ended():
-		_absorb(t, session.advance(session.time_left() + 0.01), session, seed_value, STEPS)
-	if not session.is_ended():
-		_problem(seed_value, STEPS, "did not end once its window ran out")
+		_problem(seed_value, STEPS, "did not end on its own after long advances (phase %d)" % session.phase())
 		_absorb(t, session.close(), session, seed_value, STEPS)
 	_check(session, t, start_stock, seed_value, STEPS + 1)
 	if not session.is_ended():
 		_problem(seed_value, STEPS, "did not end even after close")
-	_reasons[session.end_reason()] = _reasons.get(session.end_reason(), 0) + 1
 	# Commands after the end do nothing.
 	var after: Array[CafeSession.Event] = []
 	after.append_array(session.advance(5.0))
 	after.append_array(session.pick_up(ids[0]))
 	after.append_array(session.deliver(0))
 	after.append_array(session.close())
-	after.append_array(session.run_out())
 	after.append_array(session.hold_item(CafeSession.ItemKind.DRINK, &"latte"))
 	if not after.is_empty():
 		_problem(seed_value, STEPS, "%d events after the end" % after.size())
@@ -353,15 +294,11 @@ func _play_one(seed_value: int) -> void:
 func test_random_sessions_keep_their_invariants() -> void:
 	_problems.clear()
 	_seen.clear()
-	_reasons.clear()
 	for seed_value: int in SEEDS:
 		_play_one(seed_value + 1)
 	for kind: CafeSession.EventKind in [E.GUEST_SAT, E.BUBBLE_SERVED, E.BUBBLE_FAILED, E.BUBBLE_EXPIRED,
 			E.DELIVERY_REFUSED, E.GUEST_EATING, E.GUEST_LEFT, E.GUEST_QUEUED, E.GUEST_TURNED_AWAY, E.PUT_BACK,
-			E.GUEST_SETTLED]:
+			E.ORDER_COLLECTED, E.ORDER_FAILED]:
 		assert_gt(_seen.get(kind, 0), 0, "the fuzz reached %s" % E.keys()[kind])
-	for reason: CafeSession.EndReason in [CafeSession.EndReason.TIME_UP, CafeSession.EndReason.SOLD_OUT,
-			CafeSession.EndReason.CLOSED]:
-		assert_gt(_reasons.get(reason, 0), 0, "some session ended %s" % CafeSession.EndReason.keys()[reason])
-	gut.p("events seen: %s, end reasons: %s" % [str(_seen), str(_reasons)])
+	gut.p("events seen: %s" % str(_seen))
 	assert_eq(_problems, [] as Array[String], "invariants held over %d random sessions" % SEEDS)

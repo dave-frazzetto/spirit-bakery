@@ -56,6 +56,11 @@ static func tier() -> Tier:
 	return tier_for(GameState.popularity)
 
 
+## Guests a cafe session brings at today's popularity.
+static func guests_for_session() -> int:
+	return guests_for(GameState.popularity)
+
+
 ## Seconds between two arrivals at today's popularity.
 static func arrival_interval() -> float:
 	return arrival_interval_for(GameState.popularity)
@@ -124,6 +129,13 @@ static func progress(popularity_value: int, settings: BakerySettings = null) -> 
 	if s.popularity_max <= s.popularity_min:
 		return 0.0
 	return clampf(inverse_lerp(float(s.popularity_min), float(s.popularity_max), float(popularity_value)), 0.0, 1.0)
+
+
+## Guests a session brings: base to max, linear in popularity, rounded.
+static func guests_for(popularity_value: int, settings: BakerySettings = null) -> int:
+	var s: BakerySettings = settings_or_default(settings)
+	return maxi(roundi(lerpf(s.customers_per_session_base, s.customers_per_session_max,
+			progress(popularity_value, s))), 0)
 
 
 ## Seconds between arrivals: the low-popularity interval to the high-popularity one, linear in popularity.

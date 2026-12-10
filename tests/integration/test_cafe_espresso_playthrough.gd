@@ -2,7 +2,7 @@ extends RoutedTest
 ## PRD cafe-and-popularity stage 5 (FR-23, FR-26, FR-29, FR-30): a live session with the cafe and the espresso
 ## machine (and the milk steamer) through the real shop front scene. Guests ask for pastries and drinks; the witch
 ## carries pastries from the counter and brews each drink at the machine (on the oldest ticket, through the ticket
-## rail when several are open), then serves it at the guest's table until the time window runs out. Flow only:
+## rail when several are open), then serves it at the guest's table until the session ends on its own. Flow only:
 ## the drinks, prices and stock come from the data, nothing is pinned.
 
 
@@ -27,7 +27,6 @@ func _open_shop_front() -> ShopFront:
 	_grant(&"unlocks_cafe_tables")
 	_grant(&"unlocks_espresso_machine")
 	_grant(&"unlocks_milk_steamer")
-	DayCycle.start_day()
 	_stock_plenty()
 	# The high tier: every unlocked drink may be ordered, and popularity can still rise.
 	Popularity.set_value(DayCycle.bakery_settings().popularity_tier_high_from)
@@ -67,10 +66,10 @@ func test_a_cafe_session_with_drinks_is_played_to_its_end_card() -> void:
 	assert_not_null(shop)
 	assert_true(shop.has_espresso_machine(), "the Espresso Machine stands on the counter")
 	assert_false(DayCycle.unlocked_drinks().is_empty(), "the machines unlock drinks")
-	shop.serve_orders_now()
 	var popularity_before: int = GameState.popularity
 	assert_true(shop.open_shop())
 	var session: CafeSession = shop.get_session()
+	shop.serve_orders_now()
 
 	var drinks_served: int = 0
 	var pastries_served: int = 0
@@ -124,7 +123,7 @@ func test_a_cafe_session_with_drinks_is_played_to_its_end_card() -> void:
 		shop.step_session(1.0)
 
 	assert_true(session.is_ended(), "the session ends on its own")
-	assert_eq(session.end_reason(), CafeSession.EndReason.TIME_UP, "drinks never sell out: the window runs out")
+	assert_eq(session.end_reason(), CafeSession.EndReason.NATURAL)
 	assert_gt(drinks_served, 0, "guests ordered drinks and got them")
 	assert_eq(session.summary().drinks_served, drinks_served)
 	assert_eq(session.summary().bubbles_served, drinks_served + pastries_served)
@@ -141,9 +140,9 @@ func test_a_cafe_session_with_drinks_is_played_to_its_end_card() -> void:
 
 func test_several_drink_bubbles_bring_up_the_ticket_rail() -> void:
 	var shop: ShopFront = await _open_shop_front()
-	shop.serve_orders_now()
 	assert_true(shop.open_shop())
 	var session: CafeSession = shop.get_session()
+	shop.serve_orders_now()
 	for step: int in 600:
 		if session.open_drink_bubbles().size() > 1 or session.is_ended():
 			break

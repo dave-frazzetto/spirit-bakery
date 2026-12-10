@@ -16,6 +16,8 @@ func before_each() -> void:
 	_settings.popularity_tier_high_from = 70
 	_settings.cost_tier_mid_from = 5
 	_settings.cost_tier_high_from = 10
+	_settings.customers_per_session_base = 8
+	_settings.customers_per_session_max = 16
 	_settings.arrival_interval_seconds_low = 14.0
 	_settings.arrival_interval_seconds_high = 6.0
 	DayCycle.bakery_settings_override = _settings
@@ -87,6 +89,15 @@ func test_cost_tier_thresholds() -> void:
 	assert_false(Popularity.guests_may_order(recipe), "a mid popularity shop: no high tier for guests")
 	Popularity.set_value(_settings.popularity_tier_high_from)
 	assert_true(Popularity.guests_may_order(recipe))
+
+
+func test_guests_scale_from_base_to_max() -> void:
+	assert_eq(Popularity.guests_for(_settings.popularity_min, _settings), _settings.customers_per_session_base)
+	assert_eq(Popularity.guests_for(_settings.popularity_max, _settings), _settings.customers_per_session_max)
+	var half: int = roundi((_settings.popularity_min + _settings.popularity_max) / 2.0)
+	assert_eq(Popularity.guests_for(half, _settings),
+			roundi((_settings.customers_per_session_base + _settings.customers_per_session_max) / 2.0))
+	assert_true(Popularity.guests_for(half + 10, _settings) >= Popularity.guests_for(half, _settings), "never fewer")
 
 
 func test_arrival_interval_shrinks_with_popularity() -> void:
