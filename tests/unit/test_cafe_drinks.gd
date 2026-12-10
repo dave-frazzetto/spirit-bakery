@@ -30,8 +30,8 @@ func before_each() -> void:
 	_settings.pastry_patience_seconds = 30.0
 	_settings.drink_patience_seconds = 20.0
 	_settings.eating_seconds = 2.0
-	# A long window: guests keep coming for every test below (one ends it early on purpose).
-	_settings.cafe_session_seconds = 1000.0
+	_settings.customers_per_session_base = 4
+	_settings.customers_per_session_max = 12
 	_settings.arrival_interval_seconds_low = 10.0
 	_settings.arrival_interval_seconds_high = 2.0
 	_settings.happy_bonus_money_fraction = 0.25
@@ -73,7 +73,8 @@ func _session(stock: Dictionary, drinks: Array, popularity: int = 0, seats: int 
 	typed_stock.assign(stock)
 	var typed_drinks: Array[DrinkData] = []
 	typed_drinks.assign(drinks)
-	return CafeSession.new(_settings, _book, popularity, typed_stock, seats, seed_value, typed_drinks)
+	return CafeSession.new(_settings, _book, popularity, typed_stock, [] as Array[CustomerOrder], true, seats,
+			seed_value, typed_drinks)
 
 
 func _of(events: Array[CafeSession.Event], kind: CafeSession.EventKind) -> Array[CafeSession.Event]:
@@ -130,12 +131,11 @@ func test_drink_rolls_follow_the_unlocked_drinks_and_the_tier() -> void:
 	assert_false(bubbles.is_empty())
 	for bubble: CafeSession.Bubble in bubbles:
 		assert_eq(bubble.kind, PASTRY)
-	# Neither a pastry nor an eligible drink: nobody could be served, the session ends sold out.
+	# Neither a pastry nor an eligible drink: nobody could be served, the session ends on its own.
 	var nothing: CafeSession = _session({}, [_dear], 0)
 	var events: Array[CafeSession.Event] = nothing.advance(0.0)
 	assert_null(_first(events, E.GUEST_SAT))
 	assert_true(nothing.is_ended())
-	assert_eq(nothing.end_reason(), CafeSession.EndReason.SOLD_OUT)
 
 
 func test_the_unlocked_menu_gates_drinks_by_owned_upgrade() -> void:
@@ -292,16 +292,14 @@ func test_best_seat_prefers_the_matching_drink_bubble() -> void:
 
 
 func test_happy_bonus_counts_drinks() -> void:
-	# The window closes before a second guest is due: one guest only.
-	_settings.cafe_session_seconds = _settings.arrival_interval_seconds_low
+	_settings.customers_per_session_base = 1
+	_settings.customers_per_session_max = 1
 	var session: CafeSession = _seated({}, [_espresso])
 	session.hold_item(DRINK, &"espresso")
 	session.deliver(0)
-	var events: Array[CafeSession.Event] = session.advance(session.time_left() + _settings.eating_seconds + 0.01)
-	assert_eq(session.guests_arrived(), 1)
+	var events: Array[CafeSession.Event] = session.advance(_settings.eating_seconds + 0.01)
 	var ended: CafeSession.Event = _first(events, E.SESSION_ENDED)
-	assert_not_null(ended, "the window ran out: the session ends")
-	assert_eq(ended.end_reason, CafeSession.EndReason.TIME_UP)
+	assert_not_null(ended, "the only guest left: the session ends on its own")
 	assert_true(ended.happy)
 	assert_eq(session.summary().bonus_obols,
 			floori(_espresso.price * _settings.happy_bonus_money_fraction + 0.000001))
