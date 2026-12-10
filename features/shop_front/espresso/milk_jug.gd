@@ -31,6 +31,14 @@ signal released(at: Vector2)
 @export var ruined: bool = false:
 	set(value):
 		ruined = value
+		set_process(scalded and ruined)
+		queue_redraw()
+## Ruined by heat rather than by overfilling: a scorched brown milk with smoke over the jug (otherwise a ruined jug
+## shows milk overflowing the rim).
+@export var scalded: bool = false:
+	set(value):
+		scalded = value
+		set_process(scalded and ruined)
 		queue_redraw()
 ## False while the jug must stay put (pouring, steaming, no steamer).
 @export var draggable: bool = true
@@ -41,21 +49,30 @@ signal released(at: Vector2)
 @export var milk_color: Color = Color(0.96, 0.94, 0.86)
 @export var warm_milk_color: Color = Color(0.98, 0.88, 0.74)
 @export var foam_color: Color = Color(1, 1, 0.97)
-@export var ruined_color: Color = Color(0.86, 0.5, 0.35)
+@export var ruined_color: Color = Color(0.96, 0.94, 0.86)
+@export var scalded_color: Color = Color(0.45, 0.25, 0.12)
+@export var smoke_color: Color = Color(0.35, 0.33, 0.32, 0.75)
 ## Scale of the jug while it is held.
 @export_range(1.0, 1.5, 0.01) var held_scale: float = 1.08
 
 var _dragging: bool = false
 var _grab: Vector2 = Vector2.ZERO
+var _smoke_time: float = 0.0
 
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	mouse_default_cursor_shape = Control.CURSOR_DRAG
+	set_process(scalded and ruined)
 	visibility_changed.connect(func() -> void:
 		if not is_visible_in_tree():
 			_dragging = false
 			scale = Vector2.ONE)
+
+
+func _process(delta: float) -> void:
+	_smoke_time += delta
+	queue_redraw()
 
 
 func is_dragging() -> bool:
@@ -103,7 +120,9 @@ func _draw() -> void:
 	var body: PackedVector2Array = _body()
 	draw_colored_polygon(body, steel_shade_color)
 	if fill > 0.0:
-		var milk: Color = ruined_color if ruined else milk_color.lerp(warm_milk_color, clampf(warmth, 0.0, 1.0))
+		var milk: Color = milk_color.lerp(warm_milk_color, clampf(warmth, 0.0, 1.0))
+		if ruined:
+			milk = scalded_color if scalded else ruined_color
 		draw_colored_polygon(_band(0.0, fill), milk)
 		if foamed:
 			draw_colored_polygon(_band(maxf(fill - 0.12, 0.0), fill), foam_color)
@@ -113,9 +132,20 @@ func _draw() -> void:
 	draw_colored_polygon(PackedVector2Array([body[0], Vector2(w * 0.02, h * 0.02), Vector2(w * 0.24, h * 0.2)]),
 			steel_color)
 	draw_arc(Vector2(w * 0.8, h * 0.45), w * 0.16, -PI * 0.45, PI * 0.45, 16, steel_color, maxf(w * 0.07, 3.0), true)
-	if ruined:
-		# Milk running down the side.
-		draw_line(Vector2(w * 0.25, h * 0.1), Vector2(w * 0.2, h * 0.7), ruined_color, maxf(w * 0.05, 3.0))
+	if ruined and not scalded:
+		# Milk overflowing the rim, running down both sides into a puddle.
+		var milk_w: float = maxf(w * 0.07, 3.0)
+		draw_circle(Vector2(w * 0.46, h * 0.08), w * 0.22, ruined_color)
+		draw_line(Vector2(w * 0.2, h * 0.08), Vector2(w * 0.12, h * 0.8), ruined_color, milk_w)
+		draw_line(Vector2(w * 0.72, h * 0.08), Vector2(w * 0.8, h * 0.62), ruined_color, milk_w)
+		draw_circle(Vector2(w * 0.12, h * 0.8), milk_w * 0.7, ruined_color)
+		draw_rect(Rect2(Vector2(-w * 0.05, h * 0.95), Vector2(w * 0.9, h * 0.05)), ruined_color)
+	elif ruined:
+		# Smoke curling up from the scorched milk.
+		for i: int in 3:
+			var t: float = fmod(_smoke_time * 0.6 + float(i) / 3.0, 1.0)
+			var at := Vector2(w * (0.3 + 0.18 * float(i)) + sin(t * TAU + float(i)) * w * 0.06, h * 0.05 - t * h * 0.45)
+			draw_circle(at, w * (0.08 + 0.1 * t), Color(smoke_color, smoke_color.a * (1.0 - t)))
 	var outline := body.duplicate()
 	outline.append(body[0])
 	draw_polyline(outline, steel_color.lightened(0.3), maxf(w * 0.03, 2.0), true)

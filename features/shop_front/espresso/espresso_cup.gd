@@ -32,6 +32,11 @@ signal released(at: Vector2)
 	set(value):
 		caption = value
 		queue_redraw()
+## A drink nobody orders: a red cross over the cup (it belongs in the trash).
+@export var rejected: bool = false:
+	set(value):
+		rejected = value
+		queue_redraw()
 ## False while the cup must stay put (pouring, no cup).
 @export var draggable: bool = true
 
@@ -47,6 +52,7 @@ signal released(at: Vector2)
 @export var foam_color: Color = Color(1, 0.98, 0.92)
 ## Share of the cup's inside height a single's grounds fill (a double fills twice as much).
 @export_range(0.05, 0.5, 0.01) var single_grounds_height: float = 0.2
+@export var rejected_color: Color = Color(0.85, 0.15, 0.12)
 @export var caption_color: Color = Color(1, 0.93, 0.78)
 @export var caption_back_color: Color = Color(0.1, 0.06, 0.04, 0.85)
 @export_range(8, 64) var caption_font_size: int = 24
@@ -148,6 +154,14 @@ func _draw() -> void:
 	var outline := body.duplicate()
 	outline.append(body[0])
 	draw_polyline(outline, rim_color, maxf(w * 0.035, 2.5), true)
+	if rejected:
+		var c := Vector2(w * 0.82, h * 0.1)
+		var r: float = w * 0.14
+		draw_circle(c, r, rejected_color)
+		draw_arc(c, r, 0.0, TAU, 24, Color.WHITE, maxf(w * 0.02, 2.0), true)
+		var k: float = r * 0.5
+		draw_line(c + Vector2(-k, -k), c + Vector2(k, k), Color.WHITE, maxf(w * 0.035, 3.0), true)
+		draw_line(c + Vector2(-k, k), c + Vector2(k, -k), Color.WHITE, maxf(w * 0.035, 3.0), true)
 	if caption.is_empty():
 		return
 	var font: Font = get_theme_default_font()

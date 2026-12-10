@@ -31,6 +31,17 @@ func clear() -> void:
 	queue_redraw()
 
 
+## Draws at [param at] (local) as a finger would: [param new_stroke] starts a stroke (the onboarding demo).
+func add_point(at: Vector2, new_stroke: bool) -> void:
+	if new_stroke or _strokes.is_empty():
+		_strokes.append(PackedVector2Array([at]))
+	else:
+		var stroke: PackedVector2Array = _strokes[-1]
+		stroke.append(at)
+		_strokes[-1] = stroke
+	queue_redraw()
+
+
 func stroke_count() -> int:
 	return _strokes.size()
 

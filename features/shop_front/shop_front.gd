@@ -216,13 +216,16 @@ func _ready() -> void:
 	_hud.ticket_rail_closed.connect(close_ticket_rail)
 	_hud.end_card_continued.connect(continue_after_card)
 	_espresso.drink_finished.connect(_on_drink_finished)
+	_espresso.tour_started.connect(_on_espresso_tour_toggled.bind(true))
+	_espresso.tour_ended.connect(func(_skipped: bool) -> void: _on_espresso_tour_toggled(false))
 	EventBus.bakery_upgrades_changed.connect(_refresh_cafe)
 	_refresh_cafe()
 	_refresh_state()
 
 
 func _process(delta: float) -> void:
-	if is_session_running() or _ending():
+	# The espresso onboarding demo freezes the whole cafe (clocks, arrivals, walkers) while it plays.
+	if (is_session_running() or _ending()) and not _espresso.is_tour_playing():
 		_tick(delta)
 	_place_bubbles()
 	_place_held()
@@ -383,8 +386,21 @@ func _can_use_espresso() -> bool:
 
 
 func _open_espresso_on(bubble: CafeSession.Bubble) -> void:
-	_espresso.open(DayCycle.bakery_settings(), DayCycle.drink_menu(), BakeryModifiers.current().milk_steamer,
-			ticket_for(bubble))
+	var steamer: bool = BakeryModifiers.current().milk_steamer
+	_espresso.open(DayCycle.bakery_settings(), DayCycle.drink_menu(), steamer, ticket_for(bubble))
+	# The onboarding demo, each part once per game (FR-31): seen as soon as it starts, so skipping counts.
+	var parts: Array[EspressoTourPlan.Part] = EspressoTourPlan.parts(steamer,
+			GameState.get_flag(EspressoTourPlan.ESPRESSO_SEEN), GameState.get_flag(EspressoTourPlan.MILK_SEEN))
+	if parts.is_empty():
+		return
+	for part: EspressoTourPlan.Part in parts:
+		GameState.set_flag(EspressoTourPlan.flag_for(part))
+	_espresso.play_tour(parts)
+
+
+## The espresso onboarding demo started or ended: the order spirits and guests stop or go on walking.
+func _on_espresso_tour_toggled(playing: bool) -> void:
+	_customers.process_mode = Node.PROCESS_MODE_DISABLED if playing else Node.PROCESS_MODE_INHERIT
 
 
 func _open_ticket_rail(bubbles: Array[CafeSession.Bubble]) -> void:

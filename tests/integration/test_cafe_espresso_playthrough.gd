@@ -23,7 +23,10 @@ func _stock_plenty() -> void:
 			GameState.add_crafted_good(recipe.id, 40)
 
 
-func _open_shop_front() -> ShopFront:
+## [param demo_seen]: the espresso onboarding demo was already seen (the other tests brew without it).
+func _open_shop_front(demo_seen: bool = true) -> ShopFront:
+	GameState.set_flag(EspressoTourPlan.ESPRESSO_SEEN, demo_seen)
+	GameState.set_flag(EspressoTourPlan.MILK_SEEN, demo_seen)
 	_grant(&"unlocks_cafe_tables")
 	_grant(&"unlocks_espresso_machine")
 	_grant(&"unlocks_milk_steamer")
@@ -162,3 +165,65 @@ func test_several_drink_bubbles_bring_up_the_ticket_rail() -> void:
 	assert_false(session.is_holding(), "Done with nothing hands over nothing")
 	shop.close_shop()
 	assert_true(shop.is_end_card_shown())
+
+
+## FR-31: the first use of the machine plays the onboarding demo (espresso and milk: the steamer is owned) with the
+## whole cafe frozen; it ends by itself on a clean bench, the flags are set and it never plays again.
+func test_the_first_espresso_plays_the_onboarding_demo_once_with_the_cafe_frozen() -> void:
+	var shop: ShopFront = await _open_shop_front(false)
+	assert_true(shop.open_shop())
+	var session: CafeSession = shop.get_session()
+	shop.serve_orders_now()
+	assert_true(shop.open_espresso())
+	if shop.is_ticket_rail_open():
+		assert_true(shop.pick_ticket(0))
+	var game: EspressoGame = shop.get_espresso()
+	assert_true(game.is_tour_playing(), "the first use plays the demo")
+	assert_true(GameState.get_flag(EspressoTourPlan.ESPRESSO_SEEN) and GameState.get_flag(EspressoTourPlan.MILK_SEEN),
+			"both parts count as seen once they start")
+	var next_arrival: float = session.time_to_next_arrival()
+	Engine.time_scale = 6.0
+	await wait_seconds(1.0)
+	assert_eq(session.time_to_next_arrival(), next_arrival, "the cafe is frozen while the demo plays")
+	var saw_milk: bool = false
+	for i: int in 600:
+		if not game.is_tour_playing():
+			break
+		saw_milk = saw_milk or game.get_brew().has_milk()
+		await wait_process_frames(2)
+	Engine.time_scale = 1.0
+	assert_false(game.is_tour_playing(), "the demo ends by itself")
+	assert_true(saw_milk, "the demo went all the way to the cappuccino")
+	assert_true(game.is_open(), "the overlay stays open for the player")
+	assert_eq(game.get_brew().stage(), EspressoBrew.Stage.EMPTY, "a clean cup waits under the grinder")
+	assert_eq(game.get_brew().jug(), EspressoBrew.Milk.EMPTY, "and an empty jug")
+	game.close_without_drink()
+	assert_true(shop.open_espresso())
+	if shop.is_ticket_rail_open():
+		assert_true(shop.pick_ticket(0))
+	assert_false(shop.get_espresso().is_tour_playing(), "the demo plays only once")
+
+
+func test_skipping_the_demo_counts_as_seen_and_unfreezes_the_cafe() -> void:
+	var shop: ShopFront = await _open_shop_front(false)
+	assert_true(shop.open_shop())
+	shop.serve_orders_now()
+	assert_true(shop.open_espresso())
+	if shop.is_ticket_rail_open():
+		assert_true(shop.pick_ticket(0))
+	var game: EspressoGame = shop.get_espresso()
+	assert_true(game.is_tour_playing())
+	await wait_seconds(0.5)
+	game.skip_tour()
+	assert_false(game.is_tour_playing())
+	assert_eq(game.get_brew().stage(), EspressoBrew.Stage.EMPTY, "Skip leaves a clean bench")
+	var session: CafeSession = shop.get_session()
+	var next_arrival: float = session.time_to_next_arrival()
+	await wait_seconds(0.3)
+	if not session.is_ended():
+		assert_ne(session.time_to_next_arrival(), next_arrival, "the cafe runs again")
+	game.close_without_drink()
+	assert_true(shop.open_espresso())
+	if shop.is_ticket_rail_open():
+		assert_true(shop.pick_ticket(0))
+	assert_false(shop.get_espresso().is_tour_playing(), "skipped counts as seen")
