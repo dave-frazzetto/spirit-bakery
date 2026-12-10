@@ -111,7 +111,7 @@ var _open: bool = false
 @onready var _trash: Control = %Trash
 @onready var _ticket_button: Button = %Ticket
 @onready var _ticket_label: Label = %TicketLabel
-@onready var _ticket_swatch: ColorRect = %TicketSwatch
+@onready var _ticket_icon: ArtView = %TicketIcon
 @onready var _clock: PatienceClock = %PatienceClock
 @onready var _hint: Label = %Hint
 @onready var _done: Button = %DoneButton
@@ -431,9 +431,10 @@ func _refresh_ticket() -> void:
 	_ticket_button.disabled = not has_ticket
 	_ticket_button.modulate = Color.WHITE if has_ticket else Color(1, 1, 1, 0.55)
 	var drink: DrinkData = _menu.find(_ticket.get(TICKET_DRINK, &"")) if has_ticket and _menu != null else null
-	_ticket_swatch.visible = drink != null
+	_ticket_icon.visible = drink != null
 	if drink != null:
-		_ticket_swatch.color = drink.placeholder_color
+		_ticket_icon.texture = drink.icon
+		_ticket_icon.color = drink.placeholder_color
 	if not has_ticket:
 		_ticket_label.text = no_ticket_text
 	elif _ticket_zoomed and drink != null:
