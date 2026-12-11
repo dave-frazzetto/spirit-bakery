@@ -1,15 +1,8 @@
-[gd_resource type="Resource" script_class="CameraSettings" format=3]
+[gd_resource type="Resource" script_class="CameraSettings" format=3 uid="uid://dqnlmhwhu855u"]
 
-[ext_resource type="Script" path="res://core/data_types/camera_settings.gd" id="1"]
+[ext_resource type="Script" uid="uid://defyxu04qi4nj" path="res://core/data_types/camera_settings.gd" id="1"]
 
 [resource]
 script = ExtResource("1")
-fov = 45.0
-far = 200.0
-pitch_degrees = 52.0
-distance = 16.0
-follow_speed = 6.0
-focus_offset = Vector3(0, 0.6, -1.5)
-frame_rect = Rect2(0.2, 0.26, 0.68, 0.4)
-frame_min_distance = 6.0
-frame_max_distance = 60.0
+pitch_degrees = 36.0
+distance = 8.0
