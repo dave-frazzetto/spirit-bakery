@@ -24,8 +24,8 @@ func _names(cards: Array[CardData]) -> Array[String]:
 
 func _deck() -> Array[CardData]:
 	return [
-		_card("Bravo", 2, CardData.School.LULLABY, CardData.Kind.ATTACK, CardData.Rarity.RARE, "Sleep"),
-		_card("alpha", 1, CardData.School.LUCID, CardData.Kind.UTILITY, CardData.Rarity.COMMON, "Draw 1"),
+		_card("Bravo", 2, CardData.School.DREAMS, CardData.Kind.ATTACK, CardData.Rarity.RARE, "Sleep"),
+		_card("alpha", 1, CardData.School.NONE, CardData.Kind.UTILITY, CardData.Rarity.COMMON, "Draw 1"),
 		_card("Charlie", 1, CardData.School.NONE, CardData.Kind.DEFENSE, CardData.Rarity.UNCOMMON, "Block 3"),
 	]
 
@@ -40,7 +40,7 @@ func test_filters_combine() -> void:
 	q.kind = CardData.Kind.DEFENSE
 	assert_eq(_names(q.apply(_deck())), ["Charlie"] as Array[String])
 	q.kind = GrimoireQuery.ANY
-	q.school = CardData.School.LULLABY
+	q.school = CardData.School.DREAMS
 	q.rarity = CardData.Rarity.COMMON
 	assert_true(q.apply(_deck()).is_empty(), "school and rarity must both match")
 

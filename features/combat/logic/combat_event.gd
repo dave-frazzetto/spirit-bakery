@@ -9,7 +9,7 @@ enum Type {
 	ENEMY_TURN_STARTED,
 	TURN_AUTO_ENDED, ## The player turn ends by itself: no hand card can be played any more. text = reason.
 	CARDS_DRAWN, ## target = witch, amount = count drawn, cards = the cards.
-	DRAW_CAPPED, ## An effect draw was cut short by the per-turn draw cap.
+	HAND_DISCARDED, ## End of the player turn: the whole hand goes to the discard pile. target = witch, cards = the discarded cards, amount = count.
 	PILE_RESHUFFLED, ## Discard shuffled into the draw pile.
 	CARD_SACRIFICED, ## card, hand_index, amount = mana gained.
 	CARD_PLAYED, ## card, hand_index, amount = cost paid, target = the enemy the play aims at (the aim after this play; null when no enemy is left).
@@ -23,9 +23,10 @@ enum Type {
 	BLOCK_GAINED, ## target, amount.
 	BLOCK_CLEARED, ## target, amount = block that wore off.
 	HEAL, ## target, amount = health actually restored.
-	STATUS_APPLIED, ## target, status, amount = duration.
-	STATUS_TICKED, ## target, status, amount = remaining duration.
-	STATUS_EXPIRED, ## target, status.
+	STATUS_APPLIED, ## target, status, amount = stack count after applying.
+	STATUS_CHANGED, ## target, status, amount = stack count now (stacks spent or changed without a new application).
+	STATUS_EXPIRED, ## target, status. Every status expires at the end of its owner's turn.
+	ATTACK_BONUS_CHANGED, ## target, amount = total permanent attack bonus (Swell trait) now.
 	EFFECT_FAILED, ## An effect could not happen (for example the target is immune). text explains, status = the blocked status.
 	WOKEN, ## A sleeping target woke up: target, amount = Awakening bonus damage of the hit that woke it (0 = woken by an effect). STATUS_EXPIRED of the Sleep follows.
 	TURN_SKIPPED, ## An enemy skipped its turn: target, text = why (asleep).
@@ -37,6 +38,9 @@ enum Type {
 	INTENT_CHANGED, ## target = enemy, action = what it will do next turn.
 	FIGHT_ENDED, ## text = "won" or "lost".
 	AIM_CHANGED, ## The witch's aim moved: target = the newly aimed enemy (null when none is left). After an explicit aim, or when the aimed enemy died (falls back to the front enemy).
+	DISCOUNT_CHANGED, ## The discount on the next card played changed (Moonrise sets it, a play uses it up, the turn end drops it): amount = discount now.
+	CARDS_EXILED, ## Ethereal cards left the sequence for good (after SEQUENCE_BROKEN / SEQUENCE_CLEARED): cards, amount = count.
+	MOON_PHASE_FIZZLED, ## A Moon-phase card could not pay its Moonlight: entry, entry_index, amount = the cost, text. The sequence breaks after the replay.
 }
 
 var type: Type = Type.FIGHT_STARTED

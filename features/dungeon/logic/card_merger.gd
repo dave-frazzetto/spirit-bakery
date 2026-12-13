@@ -20,6 +20,7 @@ static func merge(effect_card: CardData, cost_card: CardData) -> CardData:
 	merged.resource_path = ""
 	merged.display_name = make_name(effect_card.display_name, cost_card.display_name)
 	merged.cost = cost_card.cost
+	merged.dynamic_cost = cost_card.dynamic_cost
 	merged.rarity = maxi(effect_card.rarity, cost_card.rarity) as CardData.Rarity
 	return merged
 

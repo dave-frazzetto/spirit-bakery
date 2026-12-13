@@ -38,7 +38,8 @@ var _line: int = 0
 
 func _setup() -> void:
 	var pool: RewardPool = run.map.reward_pool if run.map != null else null
-	session = ShopSession.new(run, settings, pool, run.current_node_id)
+	var node: MapNodeData = run.get_current_node()
+	session = ShopSession.new(run, settings, pool, run.current_node_id, node.level if node != null else 1)
 	_picker.card_picked.connect(func(index: int, _card: CardData) -> void: select_removal(index))
 	_confirm_button.pressed.connect(confirm_removal)
 	_cancel_button.pressed.connect(cancel_removal)

@@ -7,6 +7,9 @@ extends GutTest
 ## the sims (`tests/support/run_combat_sim.gd`), not asserted here.
 
 const CARDS_DIR := "res://data/cards"
+const TOKENS_DIR := "res://data/cards/tokens"
+## The enemy-only card (the Brood Queen's spore actions): no school, in no deck and no pool.
+const SPORE_PATH := "res://data/cards/spore.tres"
 const ENCOUNTERS_DIR := "res://data/encounters"
 
 
@@ -18,9 +21,10 @@ static func _load_all(dir: String) -> Array[Resource]:
 	return out
 
 
+## Every card of data/cards and of its tokens folder.
 func _cards() -> Array[CardData]:
 	var out: Array[CardData] = []
-	for res: Resource in _load_all(CARDS_DIR):
+	for res: Resource in _load_all(CARDS_DIR) + _load_all(TOKENS_DIR):
 		assert_true(res is CardData, "%s is a CardData" % res.resource_path)
 		if res is CardData:
 			out.append(res as CardData)
@@ -49,6 +53,18 @@ func test_every_card_is_well_formed() -> void:
 		for effect: CardEffect in card.effects:
 			assert_not_null(effect, "%s has no empty effect slot" % label)
 		assert_ne(card.get_rules_text().strip_edges(), "", "%s has rules text" % label)
+
+
+## Rule (SDD 6 FR-2, FR-5): tokens live in tokens/ and are flagged; nothing else is flagged; every card is school Dreams
+## except the enemy-only Spore.
+func test_tokens_are_flagged_and_every_card_has_its_school() -> void:
+	for card: CardData in _cards():
+		var in_tokens: bool = card.resource_path.begins_with(TOKENS_DIR + "/")
+		assert_eq(card.token, in_tokens, "%s: token flag matches its folder" % card.resource_path)
+		if card.resource_path == SPORE_PATH:
+			assert_eq(card.school, CardData.School.NONE, "the spore has no school")
+		else:
+			assert_eq(card.school, CardData.School.DREAMS, "%s is a Dreams card" % card.resource_path)
 
 
 ## Owner rule (PRD dream-deck): a card hits the aimed enemy (OPPONENT_FRONT, which the player aims per play), or
@@ -108,7 +124,7 @@ func test_every_card_plays_cleanly_in_every_encounter() -> void:
 			var settings := CombatSettings.new()
 			settings.auto_end_turn = false
 			var e: CombatEngine = CombatEngine.from_request(req, settings)
-			e.mana = card.cost
+			e.mana = e.live_cost(card)
 			assert_true(e.play_card(0), "%s can be played" % card.display_name)
 			assert_eq(CombatTestKit.cards_in_fight(e), deck.size() + CombatTestKit.cards_added(e), "%s: no card lost or duplicated" % card.display_name)
 

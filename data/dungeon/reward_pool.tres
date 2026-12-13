@@ -2,34 +2,25 @@
 
 [ext_resource type="Script" path="res://core/data_types/card_data.gd" id="1_j0jel"]
 [ext_resource type="Script" path="res://features/dungeon/data_types/reward_pool.gd" id="2_4vyfj"]
-[ext_resource type="Resource" path="res://data/cards/lull.tres" id="c1_lull"]
-[ext_resource type="Resource" path="res://data/cards/pillow_jab.tres" id="c2_pillow_jab"]
-[ext_resource type="Resource" path="res://data/cards/hush_ward.tres" id="c3_hush_ward"]
-[ext_resource type="Resource" path="res://data/cards/counting_sheep.tres" id="c4_counting_sheep"]
-[ext_resource type="Resource" path="res://data/cards/rude_awakening.tres" id="c5_rude_awakening"]
-[ext_resource type="Resource" path="res://data/cards/dreamless.tres" id="c6_dreamless"]
-[ext_resource type="Resource" path="res://data/cards/nightcap.tres" id="c7_nightcap"]
-[ext_resource type="Resource" path="res://data/cards/deep_slumber.tres" id="c8_deep_slumber"]
-[ext_resource type="Resource" path="res://data/cards/beckon.tres" id="c9_beckon"]
-[ext_resource type="Resource" path="res://data/cards/puppet_strings.tres" id="c10_puppet_strings"]
-[ext_resource type="Resource" path="res://data/cards/sleepwalkers_guard.tres" id="c11_sleepwalkers_guard"]
-[ext_resource type="Resource" path="res://data/cards/sweet_nothings.tres" id="c12_sweet_nothings"]
-[ext_resource type="Resource" path="res://data/cards/lead_astray.tres" id="c13_lead_astray"]
-[ext_resource type="Resource" path="res://data/cards/turned_against.tres" id="c14_turned_against"]
-[ext_resource type="Resource" path="res://data/cards/marionette_dance.tres" id="c15_marionette_dance"]
-[ext_resource type="Resource" path="res://data/cards/mass_somnambulism.tres" id="c16_mass_somnambulism"]
-[ext_resource type="Resource" path="res://data/cards/drowsy.tres" id="c17_drowsy"]
-[ext_resource type="Resource" path="res://data/cards/lucid_strike.tres" id="c18_lucid_strike"]
-[ext_resource type="Resource" path="res://data/cards/daydream.tres" id="c19_daydream"]
-[ext_resource type="Resource" path="res://data/cards/lucid_ward.tres" id="c20_lucid_ward"]
-[ext_resource type="Resource" path="res://data/cards/echo.tres" id="c21_echo"]
-[ext_resource type="Resource" path="res://data/cards/deja_vu.tres" id="c22_deja_vu"]
-[ext_resource type="Resource" path="res://data/cards/waking_thought.tres" id="c23_waking_thought"]
-[ext_resource type="Resource" path="res://data/cards/dream_within_a_dream.tres" id="c24_dream_within_a_dream"]
+[ext_resource type="Resource" path="res://data/cards/lullaby.tres" id="c_lullaby"]
+[ext_resource type="Resource" path="res://data/cards/daydreaming.tres" id="c_daydreaming"]
+[ext_resource type="Resource" path="res://data/cards/moonrise.tres" id="c_moonrise"]
+[ext_resource type="Resource" path="res://data/cards/comet_shower.tres" id="c_comet_shower"]
+[ext_resource type="Resource" path="res://data/cards/waning_moon.tres" id="c_waning_moon"]
+[ext_resource type="Resource" path="res://data/cards/slumber_party.tres" id="c_slumber_party"]
+[ext_resource type="Resource" path="res://data/cards/deep_sleep.tres" id="c_deep_sleep"]
+[ext_resource type="Resource" path="res://data/cards/rem.tres" id="c_rem"]
+[ext_resource type="Resource" path="res://data/cards/channel.tres" id="c_channel"]
+[ext_resource type="Resource" path="res://data/cards/moonfall.tres" id="c_moonfall"]
+[ext_resource type="Resource" path="res://data/cards/dreamweaver.tres" id="c_dreamweaver"]
+[ext_resource type="Resource" path="res://data/cards/eclipse.tres" id="c_eclipse"]
+[ext_resource type="Resource" path="res://data/cards/goodnight_kiss.tres" id="c_goodnight_kiss"]
+[ext_resource type="Resource" path="res://data/cards/spiritual_instinct.tres" id="c_spiritual_instinct"]
 
 [resource]
 script = ExtResource("2_4vyfj")
-cards = Array[ExtResource("1_j0jel")]([ExtResource("c1_lull"), ExtResource("c2_pillow_jab"), ExtResource("c3_hush_ward"), ExtResource("c4_counting_sheep"), ExtResource("c5_rude_awakening"), ExtResource("c6_dreamless"), ExtResource("c7_nightcap"), ExtResource("c8_deep_slumber"), ExtResource("c9_beckon"), ExtResource("c10_puppet_strings"), ExtResource("c11_sleepwalkers_guard"), ExtResource("c12_sweet_nothings"), ExtResource("c13_lead_astray"), ExtResource("c14_turned_against"), ExtResource("c15_marionette_dance"), ExtResource("c16_mass_somnambulism"), ExtResource("c17_drowsy"), ExtResource("c18_lucid_strike"), ExtResource("c19_daydream"), ExtResource("c20_lucid_ward"), ExtResource("c21_echo"), ExtResource("c22_deja_vu"), ExtResource("c23_waking_thought"), ExtResource("c24_dream_within_a_dream")])
-guard_rare_chance_base = 0.15
-guard_rare_chance_per_level = 0.1
-guard_rare_chance_max = 0.75
+cards = Array[ExtResource("1_j0jel")]([ExtResource("c_lullaby"), ExtResource("c_daydreaming"), ExtResource("c_moonrise"), ExtResource("c_comet_shower"), ExtResource("c_waning_moon"), ExtResource("c_slumber_party"), ExtResource("c_deep_sleep"), ExtResource("c_rem"), ExtResource("c_channel"), ExtResource("c_moonfall"), ExtResource("c_dreamweaver"), ExtResource("c_eclipse"), ExtResource("c_goodnight_kiss"), ExtResource("c_spiritual_instinct")])
+uncommon_per_level = 0.12
+uncommon_cap = 0.5
+rare_per_level = 0.06
+rare_cap = 0.3

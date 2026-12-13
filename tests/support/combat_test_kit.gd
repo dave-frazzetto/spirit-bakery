@@ -38,67 +38,104 @@ static func mana(amount: int) -> GainManaEffect:
 	return e
 
 
-static func status_fx(bonus: int, duration: int, rule: Targeting.Rule) -> ApplyStatusEffect:
+## A flat damage-up status ([param bonus] per stack, like Rally) applied with [param stacks] stacks to [param rule].
+static func status_fx(bonus: int, stacks: int, rule: Targeting.Rule) -> ApplyStatusEffect:
 	var s := DamageUpStatus.new()
 	s.id = &"test_up"
 	s.display_name = "Up"
 	s.bonus = bonus
-	s.duration = duration
-	var e := ApplyStatusEffect.new()
-	e.status = s
-	e.target = rule
-	return e
+	return apply(s, rule, stacks)
 
 
-static func sleep_status(duration: int = 1) -> SleepStatus:
+static func sleep_status() -> SleepStatus:
 	var s := SleepStatus.new()
 	s.id = &"sleep"
 	s.display_name = "Sleep"
-	s.duration = duration
+	s.shows_stacks = false
 	return s
 
 
-static func charm_status(duration: int = 1) -> CharmStatus:
+static func charm_status() -> CharmStatus:
 	var s := CharmStatus.new()
 	s.id = &"charm"
 	s.display_name = "Charm"
-	s.duration = duration
+	s.shows_stacks = false
 	return s
 
 
-## Immunity to [param ids] (Restless is one: immune to sleep for a turn).
-static func immunity(ids: Array[StringName], duration: int = 1) -> ImmunityStatus:
-	var s := ImmunityStatus.new()
-	s.id = &"restless"
-	s.display_name = "Restless"
-	s.immune_to = ids
-	s.duration = duration
+## Weak: -[param percent]% damage per stack on the owner's direct hits.
+static func weak_status(percent: int = 10) -> WeakStatus:
+	var s := WeakStatus.new()
+	s.id = &"weak"
+	s.display_name = "Weak"
+	s.percent_per_stack = percent
 	return s
 
 
-## A permanent damage-up that adds its bonus again every time it is applied (Swell).
-static func swell_status(bonus: int) -> DamageUpStatus:
-	var s := DamageUpStatus.new()
-	s.id = &"swell"
-	s.display_name = "Swell"
-	s.bonus = bonus
-	s.stacking = true
-	s.permanent = true
-	s.duration = 99
-	return s
+static func weak_fx(stacks: int = 1, rule: Targeting.Rule = R.INHERIT) -> ApplyStatusEffect:
+	return apply(weak_status(), rule, stacks)
 
 
-## Applies [param status] to [param rule] ([param duration] 0 = the status' own).
-static func apply(status: StatusEffect, rule: Targeting.Rule = R.INHERIT, duration: int = 0) -> ApplyStatusEffect:
-	var e := ApplyStatusEffect.new()
-	e.status = status
+## A permanent attack bonus trait gain (Swell) of [param amount] on [param rule] (default the source itself).
+static func attack_bonus_fx(amount: int, rule: Targeting.Rule = R.SELF) -> GainAttackBonusEffect:
+	var e := GainAttackBonusEffect.new()
+	e.amount = amount
 	e.target = rule
-	e.duration = duration
 	return e
 
 
-static func sleep_fx(rule: Targeting.Rule = R.INHERIT, duration: int = 0) -> ApplyStatusEffect:
-	return apply(sleep_status(), rule, duration)
+## Gain [param amount] Moonlight plus [param bonus_amount] per [param bonus_per].
+static func moon(amount: int, bonus_per: CardEffect.Counter = CardEffect.Counter.NONE, bonus_amount: int = 0) -> GainMoonlightEffect:
+	var e := GainMoonlightEffect.new()
+	e.amount = amount
+	e.bonus_per = bonus_per
+	e.bonus_amount = bonus_amount
+	return e
+
+
+static func double_moon() -> DoubleMoonlightEffect:
+	return DoubleMoonlightEffect.new()
+
+
+static func draw_per_moon(per: int) -> DrawPerMoonlightEffect:
+	var e := DrawPerMoonlightEffect.new()
+	e.per = per
+	return e
+
+
+static func halve(moonlight_cost: int, rule: Targeting.Rule = R.INHERIT) -> HalveHealthEffect:
+	var e := HalveHealthEffect.new()
+	e.moonlight_cost = moonlight_cost
+	e.target = rule
+	return e
+
+
+## Damage multiplied by a counter (Moonfall, Slumber Party), optionally doubling per resolution (Goodnight Kiss).
+static func mult_dmg(amount: int, multiplier: CardEffect.Counter, doubles: bool = false, rule: Targeting.Rule = R.INHERIT) -> DamageEffect:
+	var e: DamageEffect = dmg(amount, rule)
+	e.multiplier = multiplier
+	e.doubles_each_resolution = doubles
+	return e
+
+
+## Damage hitting 1 + count([param per]) times (R.E.M.: the sequence position).
+static func multi_hit(amount: int, per: CardEffect.Counter, rule: Targeting.Rule = R.INHERIT) -> DamageEffect:
+	var e: DamageEffect = dmg(amount, rule)
+	e.extra_hits_per = per
+	return e
+
+
+## Applies [param stacks] stacks of [param status] to [param rule].
+static func apply(status: StatusEffect, rule: Targeting.Rule = R.INHERIT, stacks: int = 1) -> ApplyStatusEffect:
+	var e := ApplyStatusEffect.new()
+	e.status = status
+	e.target = rule
+	e.stacks = stacks
+	return e
+
+
+static func sleep_fx(rule: Targeting.Rule = R.INHERIT) -> ApplyStatusEffect:
+	return apply(sleep_status(), rule)
 
 
 static func charm_fx(rule: Targeting.Rule = R.INHERIT) -> ApplyStatusEffect:
@@ -109,6 +146,12 @@ static func charm_fx(rule: Targeting.Rule = R.INHERIT) -> ApplyStatusEffect:
 static func wake_dmg(amount: int, awakening_bonus: int, rule: Targeting.Rule = R.INHERIT) -> DamageEffect:
 	var e: DamageEffect = dmg(amount, rule)
 	e.awakening_bonus = awakening_bonus
+	return e
+
+
+static func discount(amount: int = 1) -> DiscountNextCardEffect:
+	var e := DiscountNextCardEffect.new()
+	e.amount = amount
 	return e
 
 
@@ -213,10 +256,10 @@ static func count_events(e: CombatEngine, type: CombatEvent.Type) -> int:
 	return n
 
 
-## Player cards the fight holds right now: hand, draw pile, discard pile and the cards waiting in the sequence
-## (a played card stays in the sequence until it breaks or clears; PRD dream-deck).
+## Player cards the fight holds right now: hand, draw pile, discard pile, exile pile and the cards waiting in the
+## sequence (a played card stays in the sequence until it breaks or clears; PRD dream-deck).
 static func cards_in_fight(e: CombatEngine) -> int:
-	var n: int = e.hand.size() + e.draw_pile.size() + e.discard_pile.size()
+	var n: int = e.hand.size() + e.draw_pile.size() + e.discard_pile.size() + e.exile_pile.size()
 	for entry: SequenceEntry in e.sequence.entries:
 		if not entry.is_enemy():
 			n += 1

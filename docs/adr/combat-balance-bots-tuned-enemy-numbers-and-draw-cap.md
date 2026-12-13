@@ -16,6 +16,9 @@ deciders: []
 
 ## Status
 
+The draw cap is also removed by [hand-of-three-discarded-every-turn-no-draw-cap](hand-of-three-discarded-every-turn-no-draw-cap.md).
+
+
 Superseded by [combat-and-run-balance-strong-search-bot-sdd-closer-enemy-numbers](combat-and-run-balance-strong-search-bot-sdd-closer-enemy-numbers.md) (the draw cap and the bot harness stay in force)
 
 ## Context

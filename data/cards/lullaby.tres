@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/card_effect.gd" id="1_r4ivc"]
+[ext_resource type="Script" path="res://features/combat/effects/block_effect.gd" id="2_eb4m5"]
+[ext_resource type="Resource" path="res://data/cards/tokens/sweet_dream.tres" id="3_tsdxl"]
+[ext_resource type="Script" path="res://features/combat/effects/add_cards_effect.gd" id="4_80vbv"]
+[ext_resource type="Script" path="res://core/data_types/card_data.gd" id="5_75fcf"]
+
+[sub_resource type="Resource" id="Resource_seeqd"]
+script = ExtResource("2_eb4m5")
+amount = 3
+target = 1
+
+[sub_resource type="Resource" id="Resource_p6jco"]
+script = ExtResource("4_80vbv")
+card = ExtResource("3_tsdxl")
+
+[resource]
+script = ExtResource("5_75fcf")
+display_name = "Lullaby"
+description = "Hummed low enough to carry a dream along."
+rules_text = "Gain 3 block. Shuffle a Sweet Dream into your draw pile"
+kind = 1
+school = 1
+cost = 1
+target_rule = 1
+effects = Array[ExtResource("1_r4ivc")]([SubResource("Resource_seeqd"), SubResource("Resource_p6jco")])

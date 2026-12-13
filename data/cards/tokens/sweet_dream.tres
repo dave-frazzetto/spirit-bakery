@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/card_effect.gd" id="1_1s4lq"]
+[ext_resource type="Script" path="res://features/combat/effects/damage_effect.gd" id="2_6s6ql"]
+[ext_resource type="Script" path="res://features/combat/effects/gain_moonlight_effect.gd" id="3_0cm5m"]
+[ext_resource type="Script" path="res://core/data_types/card_data.gd" id="4_kuwug"]
+
+[sub_resource type="Resource" id="Resource_34rv3"]
+script = ExtResource("2_6s6ql")
+amount = 1
+
+[sub_resource type="Resource" id="Resource_xwppo"]
+script = ExtResource("3_0cm5m")
+target = 1
+
+[resource]
+script = ExtResource("4_kuwug")
+display_name = "Sweet Dream"
+description = "A passing dream that does not stay."
+school = 1
+ethereal = true
+token = true
+effects = Array[ExtResource("1_1s4lq")]([SubResource("Resource_34rv3"), SubResource("Resource_xwppo")])

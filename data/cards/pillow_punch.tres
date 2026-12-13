@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/card_effect.gd" id="1_wf3ev"]
+[ext_resource type="Script" path="res://features/combat/effects/damage_effect.gd" id="2_rsywi"]
+[ext_resource type="Script" path="res://core/data_types/card_data.gd" id="3_l85e5"]
+
+[sub_resource type="Resource" id="Resource_my5qw"]
+script = ExtResource("2_rsywi")
+amount = 4
+
+[resource]
+script = ExtResource("3_l85e5")
+display_name = "Pillow Punch"
+description = "Soft on the outside and surprisingly firm inside."
+school = 1
+cost = 1
+effects = Array[ExtResource("1_wf3ev")]([SubResource("Resource_my5qw")])

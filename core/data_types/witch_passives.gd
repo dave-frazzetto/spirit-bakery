@@ -19,6 +19,18 @@ func is_empty() -> bool:
 	return not sacrifice_unlocked and start_block <= 0 and sequence_damage.is_empty()
 
 
+## One line for the witch's trait badge, for example "Lantern's Might: 3+ cards x1.5, 5+ cards x2" ([param label]
+## names the passive). Just the label when there is no sequence damage.
+func describe(label: String) -> String:
+	var keys: Array[int] = []
+	keys.assign(sequence_damage.keys())
+	keys.sort()
+	var parts: PackedStringArray = []
+	for min_length: int in keys:
+		parts.append("%d+ cards x%s" % [min_length, String.num(sequence_damage[min_length], 2)])
+	return "%s: %s" % [label, ", ".join(parts)] if not parts.is_empty() else label
+
+
 ## The multiplier for a sequence of [param length] player cards: the highest one whose minimum length is reached,
 ## 1.0 when none is.
 func sequence_multiplier(length: int) -> float:

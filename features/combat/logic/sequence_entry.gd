@@ -6,17 +6,23 @@ var card: CardData
 var action: EnemyActionData
 ## Who resolves it: the witch for player entries, the acting enemy for enemy entries.
 var owner: Combatant
-## Mana cost (player entries only; enemy entries have none and do not affect the order).
+## CHAIN COST (player entries only; enemy entries have none): the cost the next card is judged against, fixed when
+## the card entered the sequence (SDD 6 FR-17, FR-18). The card's cost, 0 for a Fits anywhere card, the previous chain
+## cost + 1 for a dynamic cost card (R.E.M.). Discounts never change it (see [member mana_paid]).
 var cost: int = 0
+## Mana actually paid for the play (after the Moonrise discount; SDD 6 FR-19).
+var mana_paid: int = 0
 ## How many times this entry has resolved so far (0 = its next resolution is the first one).
 var times_resolved: int = 0
 
 
-static func of_card(played: CardData, witch: Combatant) -> SequenceEntry:
+## A player entry for [param played] with [param chain_cost] ([method SequenceTracker.chain_cost_for]; -1 = the card's
+## own cost).
+static func of_card(played: CardData, witch: Combatant, chain_cost: int = -1) -> SequenceEntry:
 	var e := SequenceEntry.new()
 	e.card = played
 	e.owner = witch
-	e.cost = played.cost
+	e.cost = chain_cost if chain_cost >= 0 else played.cost
 	return e
 
 

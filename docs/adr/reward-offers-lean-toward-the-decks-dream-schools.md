@@ -15,6 +15,9 @@ deciders: []
 
 ## Status
 
+Amended by [reward-rarity-by-map-depth-for-every-fight-and-the-shop](reward-rarity-by-map-depth-for-every-fight-and-the-shop.md) and [dreams-cards-authored-as-a-csv-in-data-cards-with-tokens-in-data-cards-tokens](dreams-cards-authored-as-a-csv-in-data-cards-with-tokens-in-data-cards-tokens.md): the school weight stays but has no effect while every card is Dreams.
+
+
 Accepted
 
 ## Context

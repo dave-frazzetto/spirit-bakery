@@ -52,6 +52,7 @@ func test_the_whole_replay_follows_the_aim() -> void:
 	assert_eq(_healths(e), [23, 29, 21] as Array[int], "two hits and the swept 1 on A, the swept 1 on B and C")
 	e.end_turn()
 	e.mana = 99
+	e.hand = [hit] as Array[CardData]
 	assert_eq(e.aim, a, "the aim persists into the next turn")
 	assert_true(e.play_card(0))
 	assert_eq(_healths(e), [21, 29, 21] as Array[int])

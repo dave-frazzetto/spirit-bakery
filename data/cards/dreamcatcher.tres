@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/card_effect.gd" id="1_vw1vq"]
+[ext_resource type="Script" path="res://features/combat/effects/block_effect.gd" id="2_8ckax"]
+[ext_resource type="Script" path="res://core/data_types/card_data.gd" id="3_3iopm"]
+
+[sub_resource type="Resource" id="Resource_60drn"]
+script = ExtResource("2_8ckax")
+target = 1
+
+[resource]
+script = ExtResource("3_3iopm")
+display_name = "Dreamcatcher"
+description = "Bad dreams get tangled in the strings."
+kind = 1
+school = 1
+cost = 1
+target_rule = 1
+effects = Array[ExtResource("1_vw1vq")]([SubResource("Resource_60drn")])

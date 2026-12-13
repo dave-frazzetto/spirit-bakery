@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/card_effect.gd" id="1_77kqs"]
+[ext_resource type="Script" path="res://features/combat/effects/draw_per_moonlight_effect.gd" id="2_ibmwf"]
+[ext_resource type="Script" path="res://core/data_types/card_data.gd" id="3_x2v5p"]
+
+[sub_resource type="Resource" id="Resource_oycd4"]
+script = ExtResource("2_ibmwf")
+target = 1
+
+[resource]
+script = ExtResource("3_x2v5p")
+display_name = "Dreamweaver"
+description = "Spins moonlight into whatever comes next."
+kind = 2
+school = 1
+rarity = 2
+cost = 3
+target_rule = 1
+effects = Array[ExtResource("1_77kqs")]([SubResource("Resource_oycd4")])

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="MoonlightStatus" format=3]
+
+[ext_resource type="Script" path="res://features/combat/statuses/moonlight_status.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"moonlight"
+display_name = "Moonlight"
+description = "+1 damage per stack to every hit you deal to enemies this turn."
+placeholder_color = Color(0.68, 0.82, 1, 1)
+shows_stacks = true

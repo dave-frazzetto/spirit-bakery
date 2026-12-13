@@ -112,3 +112,12 @@ func test_bone_burst_shares_the_amount_among_its_icons() -> void:
 		for i: int in icons:
 			total += BoneBurst._share(amount, icons, i)
 		assert_eq(total, amount, "%d bones" % amount)
+
+
+func test_stock_uses_the_shop_level_and_stock_size() -> void:
+	var pool: RewardPool = DungeonTestSupport.make_pool(6, 4, 4)
+	var settings := _settings()
+	var stock: Array[CardData] = ShopSession.new(_run(0), settings, pool, &"shop", 1).get_stock()
+	assert_eq(stock.size(), settings.stock_size)
+	for card: CardData in stock:
+		assert_eq(card.rarity, CardData.Rarity.COMMON, "level 1 sells commons only")

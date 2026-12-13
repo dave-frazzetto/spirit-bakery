@@ -1,0 +1,48 @@
+class_name DamageCalc
+extends RefCounted
+## The single damage pipeline for one hit (SDD 6 dreams card pool, "Damage order"; FR-9, FR-20). Node-free, static.
+##
+## (base + Moonlight [the witch hitting an enemy, read live] + flat bonuses (attack bonus trait, flat statuses such as
+## Rally)) x card multiplier x Sequence Might (the witch hitting someone else) x Weak (the source's status factors),
+## rounded once at the end (rounded down while a factor below 1 applies, else to the nearest), then the target's
+## incoming hooks ([method Combatant.modify_incoming]). Block is applied afterwards by the caller.
+
+
+## Damage of one hit from [param source] on [param target] before block. [param multiplier] is the card's own integer
+## multiplier (1 = none).
+static func hit(engine: CombatEngine, source: Combatant, target: Combatant, base: int, multiplier: int = 1) -> int:
+	var flat: int = base + flat_bonus(source)
+	# Moonlight: +1 per stack on every hit the witch deals to an enemy (never self-damage, never block; SDD 6 FR-9).
+	if source.is_witch and not target.is_witch and engine != null:
+		flat += engine.moonlight()
+	var value: float = float(maxi(0, flat)) * multiplier
+	if source.is_witch and target != source and engine != null:
+		value *= engine.sequence_multiplier()
+	var weak: float = weak_factor(source)
+	value *= weak
+	var rounded: int = floori(value + 1e-6) if weak < 1.0 else roundi(value)
+	return target.modify_incoming(maxi(0, rounded))
+
+
+## Damage [param source] would deal with a hit of [param base] before any target (no Sequence Might, no target hooks):
+## flat bonuses, then Weak, rounded as in [method hit]. For intent previews of enemy attack rates.
+static func outgoing(source: Combatant, base: int) -> int:
+	var weak: float = weak_factor(source)
+	var value: float = float(maxi(0, base + flat_bonus(source))) * weak
+	return maxi(0, floori(value + 1e-6) if weak < 1.0 else roundi(value))
+
+
+## Product of the source's statuses' [method StatusEffect.damage_factor] (Weak), never below 0.
+static func weak_factor(source: Combatant) -> float:
+	var factor: float = 1.0
+	for status: StatusEffect in source.statuses:
+		factor *= status.damage_factor()
+	return maxf(0.0, factor)
+
+
+## Flat damage the source adds to every hit: its attack bonus trait plus its statuses' flat bonuses.
+static func flat_bonus(source: Combatant) -> int:
+	var bonus: int = source.attack_bonus
+	for status: StatusEffect in source.statuses:
+		bonus += status.flat_damage_bonus()
+	return bonus

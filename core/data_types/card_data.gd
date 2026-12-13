@@ -6,9 +6,8 @@ enum Rarity { COMMON, UNCOMMON, RARE }
 ## The card's colour family, used by the "same colour" sequence combination. Colours and names are in
 ## [CardKindPalette] (data/card_kind_palette.tres).
 enum Kind { ATTACK, DEFENSE, UTILITY }
-## The dream school (build) a card belongs to (PRD dream-deck). NONE = basic card. Rewards lean toward the
-## schools already in the deck.
-enum School { NONE, LULLABY, SLEEPWALK, LUCID }
+## The school a card belongs to. NONE = no school (the enemy-only Spore); DREAMS = the Dreams familiar (SDD 6).
+enum School { NONE, DREAMS }
 
 ## Card name shown on the card.
 @export var display_name: String = "New Card"
@@ -24,7 +23,7 @@ enum School { NONE, LULLABY, SLEEPWALK, LUCID }
 ## Colour family: Attack (orange), Defense (blue) or Utility (purple). Cards of one kind can chain as a
 ## "same colour" sequence.
 @export var kind: Kind = Kind.ATTACK
-## Dream school (build): Lullaby (sleep and wake-up hits), Sleepwalk (charm), Lucid (bending the sequence).
+## School: DREAMS for every player card, NONE for the enemy-only Spore.
 @export var school: School = School.NONE
 ## Wildcard: links to any card in the sequence, before and after it (it restarts the cost ladder).
 @export var wildcard: bool = false
@@ -36,6 +35,21 @@ enum School { NONE, LULLABY, SLEEPWALK, LUCID }
 ## Mana needed to play the card. Every card sacrificed gives the same flat mana
 ## ([member CombatSettings.sacrifice_mana]), so cards have no sacrifice value of their own.
 @export_range(0, 9) var cost: int = 0
+## Dynamic cost (R.E.M., SDD 6 FR-18): in a fight the card costs the previous chain cost + 1 (1 as the first card of a
+## sequence) and always links. [member cost] then only stores the first-card cost 1, for sorting and lists.
+@export var dynamic_cost: bool = false
+## Ethereal (SDD 6 FR-16): resolves once (never on replays), still counts as a link, and is exiled for the rest of the
+## fight when the sequence breaks or clears. Sacrificed or discarded from the hand it goes to the discard pile.
+@export var ethereal: bool = false
+## Moon-phase (SDD 6 FR-15): the card after it may be any cost. On each resolution with a following card it pays
+## [member moon_phase_cost] Moonlight after its own effects; when short, the link fizzles and the sequence breaks.
+@export var moon_phase: bool = false
+## Moonlight a Moon-phase card pays per resolution with a following card.
+@export_range(0, 9) var moon_phase_cost: int = 2
+## Fits anywhere (SDD 6 FR-17): links after any card and then counts as chain cost 0 (the next card must cost 1).
+@export var fits_anywhere: bool = false
+## Token: made in fights only (Sweet Dream); kept out of the Grimoire, rewards, the shop and debug card lists.
+@export var token: bool = false
 ## Default target for effects whose own target is INHERIT. Player cards use OPPONENT_FRONT (enemies) or SELF (block,
 ## draw); set [member sweep] to hit every enemy instead.
 @export var target_rule: Targeting.Rule = Targeting.Rule.OPPONENT_FRONT
@@ -47,33 +61,78 @@ enum School { NONE, LULLABY, SLEEPWALK, LUCID }
 func get_rules_text() -> String:
 	if not rules_text.is_empty():
 		return keyword_prefix() + rules_text
-	var parts: PackedStringArray = []
-	if wildcard:
-		parts.append("Wildcard")
-	if sweep:
-		parts.append("Sweep")
+	var parts: PackedStringArray = keywords()
 	for effect: CardEffect in effects:
 		if effect == null:
 			continue
-		var text: String = effect.rules_text()
+		var text: String = effect.rules_text_for(text_target_rule())
 		if not text.is_empty():
 			parts.append(text)
 	return ". ".join(parts)
 
 
-## "Wildcard. Sweep. " (the keywords in front of an explicit rules text).
+## [method get_rules_text] with the live numbers of the effects ([method CardEffect.live_text]). A card with an
+## explicit [member rules_text] keeps it.
+func get_live_rules_text(info: Dictionary) -> String:
+	if not rules_text.is_empty():
+		return get_rules_text()
+	var live_info: Dictionary = info.duplicate()
+	live_info["inherited_target"] = text_target_rule()
+	var parts: PackedStringArray = keywords()
+	for effect: CardEffect in effects:
+		if effect == null:
+			continue
+		var text: String = effect.live_text(live_info)
+		if not text.is_empty():
+			parts.append(text)
+	return ". ".join(parts)
+
+
+## The live formulas of the effects, one per line ([method CardEffect.live_formula]); empty when there are none.
+func get_live_formula(info: Dictionary) -> String:
+	var lines: PackedStringArray = []
+	for effect: CardEffect in effects:
+		if effect == null:
+			continue
+		var line: String = effect.live_formula(info)
+		if not line.is_empty():
+			lines.append(line)
+	return "\n".join(lines)
+
+
+## The card's keywords in display order: Ethereal, Moon-phase (N), Fits anywhere, Wildcard, Sweep.
+func keywords() -> PackedStringArray:
+	var out: PackedStringArray = []
+	if ethereal:
+		out.append("Ethereal")
+	if moon_phase:
+		out.append("Moon-phase (%d)" % moon_phase_cost)
+	if fits_anywhere:
+		out.append("Fits anywhere")
+	if wildcard:
+		out.append("Wildcard")
+	if sweep:
+		out.append("Sweep")
+	return out
+
+
+## "Ethereal. Sweep. " (the keywords in front of an explicit rules text).
 func keyword_prefix() -> String:
 	var out: String = ""
-	if wildcard:
-		out += "Wildcard. "
-	if sweep:
-		out += "Sweep. "
+	for keyword: String in keywords():
+		out += keyword + ". "
 	return out
 
 
 ## The target an INHERIT effect of this card uses: every enemy with Sweep, else [member target_rule].
 func effective_target_rule() -> Targeting.Rule:
 	return Targeting.Rule.OPPONENT_ALL if sweep else target_rule
+
+
+## The INHERIT target the generated rules text names: every enemy with Sweep; otherwise none (the front enemy is the
+## unspoken default).
+func text_target_rule() -> Targeting.Rule:
+	return Targeting.Rule.OPPONENT_ALL if sweep else Targeting.Rule.INHERIT
 
 
 ## Whether some effect of this card hits the witch's aimed enemy (an enemy-targeted effect without Sweep), so

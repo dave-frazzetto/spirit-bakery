@@ -79,6 +79,14 @@ func bind(hand_index: int, data: CardData) -> void:
 		_view.card = data
 
 
+## The live cost and numbers of the fight on the card (see [member CardView.cost_override], [member CardView.live_info]).
+func set_live(cost: int, info: Dictionary) -> void:
+	if _view.cost_override == cost and _view.live_info == info:
+		return
+	_view.cost_override = cost
+	_view.live_info = info
+
+
 ## Dimmed look for cards that cannot be afforded right now.
 func set_affordable(affordable: bool) -> void:
 	_view.dimmed = not affordable

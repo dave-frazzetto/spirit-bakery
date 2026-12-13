@@ -108,7 +108,9 @@ func test_the_request_carries_the_passives_into_the_fight() -> void:
 	own.auto_end_turn = false
 	var e: CombatEngine = CombatEngine.from_request(request, own)
 	assert_eq(e.witch.block, 2)
-	assert_not_null(e.witch.find_status_of(SequenceMightStatus), "the sequence damage shows as a permanent status")
+	assert_eq(e.witch_passives, request.witch_passives)
+	assert_true(e.witch.statuses.is_empty(), "Sequence Might is a passive, not a status")
+	assert_eq(e.witch_passives.describe("Might"), "Might: 3+ cards x1.5")
 
 
 func test_setup_from_request_carries_the_passives_too() -> void:

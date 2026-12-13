@@ -22,14 +22,23 @@ extends RefCounted
 ## CSV columns (header row, any order, case-insensitive): [code]name[/code], [code]kind[/code], [code]cost[/code],
 ## [code]effects[/code] (required for a new card), [code]id[/code] (file name, default: snake_case of the name),
 ## [code]rarity[/code], [code]target[/code], [code]description[/code], [code]rules_text[/code], [code]color[/code],
-## [code]school[/code] (none, lullaby, sleepwalk, lucid), [code]wildcard[/code] (yes / no), [code]sweep[/code] (yes / no: the
-## card hits every enemy; cards otherwise hit the front enemy, so use [code]target[/code] only for opponent_front or self).
-## For an existing card an empty cell keeps the current value. Delimiter: comma, semicolon or tab (from the header).
+## [code]school[/code] (none, dreams), [code]wildcard[/code], [code]sweep[/code] (the card hits every enemy; cards
+## otherwise hit the front enemy, so use [code]target[/code] only for opponent_front or self), [code]ethereal[/code],
+## [code]moon_phase[/code], [code]moon_phase_cost[/code] (0..9), [code]fits_anywhere[/code], [code]dynamic_cost[/code]
+## and [code]token[/code] (every flag is yes / no). A [code]token = yes[/code] card is written to
+## [code]cards_dir/tokens/<id>.tres[/code] (made in fights only, kept out of lists and rewards).
+## For an existing card an empty cell keeps the current value; a [code]rules_text[/code] cell of [code]-[/code]
+## ([constant CLEAR_MARK]) clears the explicit rules text, so the card shows its generated text again. Delimiter: comma, semicolon or tab (from the header).
 ##
 ## Effects cell: [code]damage(7, target=opponent_all); gain_sugar(1)[/code]. Positional values fill the effect's
 ## parameters in declaration order (target excluded); [code]key=value[/code] names one. Enums take their names
 ## (case-insensitive, spaces or underscores), statuses take a status id or file name from [member statuses_dir].
+## An effects cell of [code]none[/code] means no effects. A parameter that holds a card (add_cards) takes a card id: an
+## existing card (cards_dir or its tokens folder) or one created by any row of the same CSV. [method apply] saves the
+## referenced cards first and points the effect at the saved file, so the reference is external, never an embedded copy.
 
+## A rules_text cell that clears the card's explicit rules text.
+const CLEAR_MARK := "-"
 const STATUS_NEW := "new"
 const STATUS_UNCHANGED := "unchanged"
 const STATUS_UPDATE := "update"
@@ -37,12 +46,19 @@ const STATUS_ERROR := "error"
 
 const KNOWN_COLUMNS: PackedStringArray = [
 	"id", "name", "kind", "rarity", "cost", "target", "effects", "description", "rules_text", "color", "school", "wildcard", "sweep",
+	"ethereal", "moon_phase", "moon_phase_cost", "fits_anywhere", "dynamic_cost", "token",
 ]
 const REQUIRED_FOR_NEW: PackedStringArray = ["name", "kind", "cost", "effects"]
 ## Card fields compared (and shown in diffs), in display order.
 const CARD_FIELDS: PackedStringArray = [
-	"display_name", "kind", "school", "wildcard", "sweep", "rarity", "cost", "target_rule", "description", "rules_text", "placeholder_color", "effects",
+	"display_name", "kind", "school", "wildcard", "sweep", "ethereal", "moon_phase", "moon_phase_cost", "fits_anywhere", "dynamic_cost", "token",
+	"rarity", "cost", "target_rule", "description", "rules_text", "placeholder_color", "effects",
 ]
+## Columns holding a yes / no flag, and the card field each one sets.
+const BOOL_COLUMNS: PackedStringArray = ["wildcard", "sweep", "ethereal", "moon_phase", "fits_anywhere", "dynamic_cost", "token"]
+const TOKENS_FOLDER := "tokens"
+## resource_name of a stub card standing for a card the CSV creates, until [method apply] saves it.
+const CSV_REF_PREFIX := "csv:"
 const EXCLUDED_EFFECT_ROOTS: PackedStringArray = ["res://tests/", "res://addons/"]
 
 var cards_dir: String = "res://data/cards"
@@ -50,6 +66,8 @@ var statuses_dir: String = "res://data/statuses"
 
 var _effects: Dictionary[String, Dictionary] = {}
 var _statuses: Dictionary[String, StatusEffect] = {}
+## Card ids a row of the plan being built creates (so an effect may reference a card defined later in the CSV).
+var _csv_card_ids: PackedStringArray = []
 
 
 func _init() -> void:
@@ -78,7 +96,7 @@ func catalog() -> Dictionary:
 		if s in listed:
 			continue
 		listed.append(s)
-		statuses.append({"id": status_id, "name": s.display_name, "duration": s.duration, "description": s.description})
+		statuses.append({"id": status_id, "name": s.display_name, "description": s.description})
 	return {
 		"effects": effects,
 		"kinds": _enum_names(CardData.Kind.keys()),
@@ -121,6 +139,7 @@ func plan(csv_text: String) -> Array[Dictionary]:
 		out.append(_file_error("missing_column", "The CSV needs a 'name' (or 'id') column."))
 		return out
 	var existing: Dictionary[String, CardData] = _load_existing_cards()
+	_csv_card_ids = _ids_in_table(table, header)
 	var name_owner: Dictionary[String, String] = {}
 	for existing_id: String in existing:
 		name_owner[existing[existing_id].display_name.to_lower()] = existing_id
@@ -153,7 +172,26 @@ func plan(csv_text: String) -> Array[Dictionary]:
 			_add_error(row, "duplicate_id", "Card '%s' is listed more than once in the CSV (lines %s); keep one row." % [row["id"], ", ".join(Array(same_id).map(func(n: int) -> String: return str(n)))])
 		elif same_name.size() > 1:
 			_add_error(row, "duplicate_name", "Name '%s' is used more than once in the CSV (lines %s); keep one row." % [row["name"], ", ".join(Array(same_name).map(func(n: int) -> String: return str(n)))])
+	_name_stubs(out)
 	return out
+
+
+## Gives each stub card reference the display name of the CSV row it stands for (so previews read "Sweet Dream").
+func _name_stubs(rows: Array[Dictionary]) -> void:
+	var names: Dictionary[String, String] = {}
+	for row: Dictionary in rows:
+		if row["card"] != null:
+			names[row["id"]] = (row["card"] as CardData).display_name
+	for row: Dictionary in rows:
+		if row["card"] == null:
+			continue
+		for effect: CardEffect in (row["card"] as CardData).effects:
+			if effect == null:
+				continue
+			for prop: Dictionary in (effect.get_script() as Script).get_script_property_list():
+				var value: Variant = effect.get(prop["name"])
+				if value is CardData and (value as CardData).resource_name.begins_with(CSV_REF_PREFIX):
+					(value as CardData).display_name = names.get(_card_ref_id(value as CardData), (value as CardData).display_name)
 
 
 func _plan_row(line: int, cells: Dictionary[String, String], existing: Dictionary[String, CardData], name_owner: Dictionary[String, String]) -> Dictionary:
@@ -162,7 +200,7 @@ func _plan_row(line: int, cells: Dictionary[String, String], existing: Dictionar
 	if id.is_empty():
 		id = make_id(name)
 	var row: Dictionary = {
-		"line": line, "id": id, "name": name, "path": cards_dir.path_join(id + ".tres"), "status": STATUS_NEW,
+		"line": line, "id": id, "name": name, "path": _card_path(id, false), "status": STATUS_NEW,
 		"errors": [] as Array[Dictionary], "warnings": PackedStringArray(), "changes": [] as Array[Dictionary], "card": null,
 	}
 	if cells.values().all(func(v: String) -> bool: return v.is_empty()):
@@ -172,7 +210,11 @@ func _plan_row(line: int, cells: Dictionary[String, String], existing: Dictionar
 	if id.is_empty() or not id.is_valid_ascii_identifier() or id != id.to_lower():
 		_add_error(row, "bad_value", "Id '%s' must be snake_case letters, digits and underscores." % id)
 		return row
+	var is_token: bool = _is_yes(cells.get("token", "")) if not cells.get("token", "").is_empty() else false
 	var old: CardData = existing.get(id, null)
+	if old != null:
+		is_token = old.token if cells.get("token", "").is_empty() else is_token
+	row["path"] = _card_path(id, is_token)
 	if old == null and FileAccess.file_exists(row["path"]):
 		_add_error(row, "unreadable_existing", "%s already exists but cannot be read as a card (broken file or merge conflict?). Fix or remove it first; it is never overwritten." % row["path"])
 		return row
@@ -181,9 +223,9 @@ func _plan_row(line: int, cells: Dictionary[String, String], existing: Dictionar
 			if cells.get(column, "").is_empty():
 				_add_error(row, "missing_field", "A new card needs '%s'." % column)
 		if not name.is_empty() and name_owner.has(name.to_lower()):
-			_add_error(row, "name_taken", "Name '%s' is already used by data/cards/%s.tres; set that id to update it, or rename." % [name, name_owner[name.to_lower()]])
+			_add_error(row, "name_taken", "Name '%s' is already used by card '%s'; set that id to update it, or rename." % [name, name_owner[name.to_lower()]])
 	elif not name.is_empty() and name_owner.get(name.to_lower(), id) != id:
-		_add_error(row, "name_taken", "Name '%s' is already used by data/cards/%s.tres." % [name, name_owner[name.to_lower()]])
+		_add_error(row, "name_taken", "Name '%s' is already used by card '%s'." % [name, name_owner[name.to_lower()]])
 	if row["name"] == "" and old != null:
 		row["name"] = old.display_name
 	var card: CardData = CardData.new() if old == null else old.duplicate(true) as CardData
@@ -217,22 +259,20 @@ func _fill_card(row: Dictionary, card: CardData, cells: Dictionary[String, Strin
 			_add_error(row, "bad_value", "School '%s' is not one of %s." % [cells["school"], ", ".join(_enum_names(CardData.School.keys()))])
 		else:
 			card.school = school as CardData.School
-	if not cells.get("wildcard", "").is_empty():
-		var w: String = cells["wildcard"].strip_edges().to_lower()
-		if w in ["true", "yes", "1", "y", "wildcard"]:
-			card.wildcard = true
-		elif w in ["false", "no", "0", "n"]:
-			card.wildcard = false
+	for column: String in BOOL_COLUMNS:
+		if cells.get(column, "").is_empty():
+			continue
+		var flag: int = _parse_bool(cells[column])
+		if flag < 0:
+			_add_error(row, "bad_value", "%s '%s' must be yes or no." % [column.capitalize(), cells[column]])
 		else:
-			_add_error(row, "bad_value", "Wildcard '%s' must be yes or no." % cells["wildcard"])
-	if not cells.get("sweep", "").is_empty():
-		var sw: String = cells["sweep"].strip_edges().to_lower()
-		if sw in ["true", "yes", "1", "y", "sweep"]:
-			card.sweep = true
-		elif sw in ["false", "no", "0", "n"]:
-			card.sweep = false
+			card.set(column, flag == 1)
+	if not cells.get("moon_phase_cost", "").is_empty():
+		var phase_text: String = cells["moon_phase_cost"]
+		if not phase_text.is_valid_int() or int(phase_text) < 0 or int(phase_text) > 9:
+			_add_error(row, "bad_value", "Moon-phase cost '%s' must be a whole number from 0 to 9." % phase_text)
 		else:
-			_add_error(row, "bad_value", "Sweep '%s' must be yes or no." % cells["sweep"])
+			card.moon_phase_cost = int(phase_text)
 	if not cells.get("rarity", "").is_empty():
 		# "medium" is the old name of uncommon and stays accepted.
 		var rarity_text: String = "uncommon" if cells["rarity"].strip_edges().to_lower() == "medium" else cells["rarity"]
@@ -255,18 +295,24 @@ func _fill_card(row: Dictionary, card: CardData, cells: Dictionary[String, Strin
 			card.target_rule = rule as Targeting.Rule
 	if not cells.get("description", "").is_empty():
 		card.description = cells["description"]
-	if not cells.get("rules_text", "").is_empty():
-		card.rules_text = cells["rules_text"]
+	var rules_cell: String = cells.get("rules_text", "")
+	if rules_cell.strip_edges() == CLEAR_MARK:
+		card.rules_text = ""
+	elif not rules_cell.is_empty():
+		card.rules_text = rules_cell
 	if not cells.get("color", "").is_empty():
 		if not Color.html_is_valid(cells["color"]):
 			_add_error(row, "bad_value", "Color '%s' is not an html colour like #f0c070." % cells["color"])
 		else:
 			card.placeholder_color = Color.html(cells["color"])
 	if not cells.get("effects", "").is_empty():
-		var effects: Array[CardEffect] = _parse_effects(row, cells["effects"])
-		if effects.is_empty() and (row["errors"] as Array).is_empty():
-			_add_error(row, "bad_value", "The effects cell has no effect.")
-		card.effects = effects
+		if cells["effects"].strip_edges().to_lower() == "none":
+			card.effects = [] as Array[CardEffect]
+		else:
+			var effects: Array[CardEffect] = _parse_effects(row, cells["effects"])
+			if effects.is_empty() and (row["errors"] as Array).is_empty():
+				_add_error(row, "bad_value", "The effects cell has no effect (write none for a card without effects).")
+			card.effects = effects
 
 
 # --- Apply ------------------------------------------------------------------------------------------------------
@@ -278,8 +324,9 @@ func _fill_card(row: Dictionary, card: CardData, cells: Dictionary[String, Strin
 ## Returns one result per row: [code]{id, path, action: "created"|"updated"|"skipped"|"failed", reason}[/code].
 func apply(planned: Array[Dictionary], approved_updates: PackedStringArray, skip_ids: PackedStringArray = PackedStringArray()) -> Array[Dictionary]:
 	var results: Array[Dictionary] = []
+	var saved: Dictionary[String, String] = {}  # card id -> path, of the rows saved so far
 	DirAccess.make_dir_recursive_absolute(cards_dir)
-	for row: Dictionary in planned:
+	for row: Dictionary in _saving_order(planned):
 		var result: Dictionary = {"id": row["id"], "path": row["path"], "action": "skipped", "reason": ""}
 		var id: String = row["id"]
 		if id in skip_ids:
@@ -309,37 +356,42 @@ func apply(planned: Array[Dictionary], approved_updates: PackedStringArray, skip
 				target.set(field, card.get(field))
 			card = target as CardData
 		if result["action"] == "created" or result["action"] == "updated":
-			var err: Error = ResourceSaver.save(card, row["path"])
-			if err != OK:
+			DirAccess.make_dir_recursive_absolute(String(row["path"]).get_base_dir())
+			var unresolved: String = _point_card_refs_at_saved(card, saved)
+			var err: Error = ResourceSaver.save(card, row["path"]) if unresolved.is_empty() else ERR_DOES_NOT_EXIST
+			if not unresolved.is_empty():
+				result["action"] = "failed"
+				result["reason"] = "referenced card '%s' was not saved" % unresolved
+			elif err != OK:
 				result["action"] = "failed"
 				result["reason"] = error_string(err)
+			else:
+				saved[id] = row["path"]
 		results.append(result)
+	# Back to the plan's order (saving order only matters for the files).
+	var position: Dictionary[String, int] = {}
+	for i: int in planned.size():
+		position[planned[i]["id"]] = i
+	results.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return position[a["id"]] < position[b["id"]])
 	return results
 
 
 ## Rules text the card will show (explicit text, else the effects' descriptions), computed on live copies.
 func rules_preview(card: CardData) -> String:
-	if not card.rules_text.is_empty():
-		return ("Wildcard. " if card.wildcard else "") + ("Sweep. " if card.sweep else "") + card.rules_text
-	var parts: PackedStringArray = []
-	if card.wildcard:
-		parts.append("Wildcard")
-	if card.sweep:
-		parts.append("Sweep")
+	var live: CardData = _live_copy(card) as CardData
+	var effects: Array[CardEffect] = []
 	for effect: CardEffect in card.effects:
-		if effect == null:
-			continue
-		var text: String = String(_live_copy(effect).call("rules_text"))
-		if not text.is_empty():
-			parts.append(text)
-	return ". ".join(parts)
+		effects.append(_live_copy(effect) as CardEffect if effect != null else null)
+	live.effects = effects
+	return live.get_rules_text()
 
 
 ## A starter CSV with the header and two example rows.
 func template_csv() -> String:
 	var lines: PackedStringArray = [",".join(KNOWN_COLUMNS)]
-	lines.append(',Example Strike,attack,common,1,opponent_front,"damage(5)",A plain hit.,,')
-	lines.append(',Example Guard,defense,common,2,,"block(4); draw(1)",,,#4f8ff0')
+	var padding: String = ",".repeat(KNOWN_COLUMNS.size() - 1 - KNOWN_COLUMNS.find("color"))
+	lines.append(',Example Strike,attack,common,1,opponent_front,"damage(5)",A plain hit.,,' + padding)
+	lines.append(',Example Guard,defense,common,2,,"block(4); draw(1)",,,#4f8ff0' + padding)
 	return "\n".join(lines) + "\n"
 
 
@@ -421,12 +473,38 @@ func _build_effect(row: Dictionary, key: String, args_text: String) -> CardEffec
 			next_positional += 1
 		var parsed: Array = _parse_value(param, value_text)
 		if parsed.size() != 1:
-			_add_error(row, "unknown_status" if param.get("resource_type", "") == "StatusEffect" else "bad_value",
+			_add_error(row, _bad_param_code(param),
 				"Effect '%s', %s = '%s': %s." % [key, param["name"], value_text, _param_type_text(param)])
 			ok = false
 			continue
 		effect.set(param["name"], parsed[0])
 	return effect if ok else null
+
+
+static func _bad_param_code(param: Dictionary) -> String:
+	match param.get("resource_type", ""):
+		"StatusEffect":
+			return "unknown_status"
+		"CardData":
+			return "unknown_card"
+	return "bad_value"
+
+
+## A card id given to a CardData parameter: the existing card (cards_dir or its tokens folder), else a stub standing
+## for a card some row of this CSV creates ([method apply] swaps the stub for the saved file). [] when unknown.
+func _resolve_card_ref(text: String) -> Array:
+	var id: String = text.strip_edges().to_lower()
+	for token: bool in [false, true]:
+		var path: String = _card_path(id, token)
+		if FileAccess.file_exists(path):
+			var existing: CardData = load(path) as CardData
+			if existing != null:
+				return [existing]
+	if id in _csv_card_ids:
+		var stub := CardData.new()
+		stub.resource_name = CSV_REF_PREFIX + id
+		return [stub]
+	return []
 
 
 ## Returns [value] on success, [] on failure.
@@ -448,17 +526,15 @@ func _parse_value(param: Dictionary, text: String) -> Array:
 		TYPE_FLOAT:
 			return [float(text)] if text.is_valid_float() else []
 		TYPE_BOOL:
-			var t: String = text.to_lower()
-			if t in ["true", "yes", "1", "y"]:
-				return [true]
-			if t in ["false", "no", "0", "n"]:
-				return [false]
-			return []
+			var flag: int = _parse_bool(text)
+			return [flag == 1] if flag >= 0 else []
 		TYPE_STRING:
 			return [text]
 		TYPE_STRING_NAME:
 			return [StringName(text)]
 		TYPE_OBJECT:
+			if param.get("resource_type", "") == "CardData":
+				return _resolve_card_ref(text)
 			if param.get("resource_type", "") == "StatusEffect":
 				_load_statuses()
 				var status: StatusEffect = _statuses.get(text.to_lower(), null)
@@ -556,6 +632,20 @@ static func _effect_key(effect_name: String) -> String:
 
 
 # --- Helpers ----------------------------------------------------------------------------------------------------
+
+
+## 1 for yes / true, 0 for no / false, -1 for anything else (the one parser of every yes / no cell).
+static func _parse_bool(text: String) -> int:
+	var t: String = text.strip_edges().to_lower()
+	if t in ["true", "yes", "1", "y"]:
+		return 1
+	if t in ["false", "no", "0", "n"]:
+		return 0
+	return -1
+
+
+static func _is_yes(text: String) -> bool:
+	return _parse_bool(text) == 1
 
 
 ## File name for a card name: "Obi's Lullaby" -> "obis_lullaby".
@@ -670,6 +760,8 @@ func _value_text(param: Dictionary, value: Variant) -> String:
 		return names[value].to_lower()
 	if value is StatusEffect:
 		return String((value as StatusEffect).id)
+	if value is CardData:
+		return _card_ref_id(value as CardData)
 	if value == null:
 		return "none"
 	return str(value)
@@ -684,6 +776,8 @@ func _param_type_text(param: Dictionary) -> String:
 	if param.get("resource_type", "") == "StatusEffect":
 		_load_statuses()
 		return "status id (%s)" % "|".join(PackedStringArray(_statuses.keys()))
+	if param.get("resource_type", "") == "CardData":
+		return "card id (an existing card, or one created in the same CSV)"
 	if param.has("min"):
 		return "int %d..%d" % [param["min"], param["max"]]
 	return type_string(param["type"]).to_lower()
@@ -691,11 +785,97 @@ func _param_type_text(param: Dictionary) -> String:
 
 func _load_existing_cards() -> Dictionary[String, CardData]:
 	var out: Dictionary[String, CardData] = {}
-	for f: String in _list_tres(cards_dir):
-		var card: CardData = load(cards_dir.path_join(f)) as CardData
-		if card != null:
-			out[f.get_basename()] = card
+	for dir: String in [cards_dir, cards_dir.path_join(TOKENS_FOLDER)]:
+		for f: String in _list_tres(dir):
+			var card: CardData = load(dir.path_join(f)) as CardData
+			if card != null:
+				out[f.get_basename()] = card
 	return out
+
+
+## Where card [param id] lives: cards_dir, or its tokens folder for a token.
+func _card_path(id: String, token: bool) -> String:
+	var dir: String = cards_dir.path_join(TOKENS_FOLDER) if token else cards_dir
+	return dir.path_join(id + ".tres")
+
+
+## The card ids that appear in [param table] (explicit id, else the snake_case name).
+static func _ids_in_table(table: Array[PackedStringArray], header: PackedStringArray) -> PackedStringArray:
+	var out: PackedStringArray = []
+	var id_col: int = header.find("id")
+	var name_col: int = header.find("name")
+	for i: int in range(1, table.size()):
+		var id: String = ""
+		if id_col >= 0 and id_col < table[i].size():
+			id = table[i][id_col].strip_edges()
+		if id.is_empty() and name_col >= 0 and name_col < table[i].size():
+			id = make_id(table[i][name_col].strip_edges())
+		if not id.is_empty():
+			out.append(id)
+	return out
+
+
+static func _card_ref_id(card: CardData) -> String:
+	if card.resource_name.begins_with(CSV_REF_PREFIX):
+		return card.resource_name.trim_prefix(CSV_REF_PREFIX)
+	if not card.resource_path.is_empty():
+		return card.resource_path.get_file().get_basename()
+	return card.display_name
+
+
+## The ids of the CSV cards that [param card]'s effects reference through a stub.
+static func _stub_refs(card: CardData) -> PackedStringArray:
+	var out: PackedStringArray = []
+	for effect: CardEffect in card.effects:
+		if effect == null:
+			continue
+		for prop: Dictionary in (effect.get_script() as Script).get_script_property_list():
+			var value: Variant = effect.get(prop["name"])
+			if value is CardData and (value as CardData).resource_name.begins_with(CSV_REF_PREFIX):
+				out.append(_card_ref_id(value as CardData))
+	return out
+
+
+## [param planned] with every card placed after the cards its effects reference.
+func _saving_order(planned: Array[Dictionary]) -> Array[Dictionary]:
+	var by_id: Dictionary[String, Dictionary] = {}
+	for row: Dictionary in planned:
+		by_id[row["id"]] = row
+	var out: Array[Dictionary] = []
+	var done: Dictionary[String, bool] = {}
+	var visit: Callable = func(row: Dictionary, visit_self: Callable) -> void:
+		if done.has(row["id"]):
+			return
+		done[row["id"]] = true
+		if row["card"] != null:
+			for ref_id: String in _stub_refs(row["card"]):
+				if by_id.has(ref_id):
+					visit_self.call(by_id[ref_id], visit_self)
+		out.append(row)
+	for row: Dictionary in planned:
+		visit.call(row, visit)
+	return out
+
+
+## Replaces every stub card reference of [param card]'s effects with the file saved for it. Returns the id of a
+## reference that was not saved ("" when all resolved).
+func _point_card_refs_at_saved(card: CardData, saved: Dictionary[String, String]) -> String:
+	for effect: CardEffect in card.effects:
+		if effect == null:
+			continue
+		for prop: Dictionary in (effect.get_script() as Script).get_script_property_list():
+			var value: Variant = effect.get(prop["name"])
+			if value is CardData and (value as CardData).resource_name.begins_with(CSV_REF_PREFIX):
+				var ref_id: String = _card_ref_id(value as CardData)
+				var path: String = saved.get(ref_id, "")
+				if path.is_empty():
+					for token: bool in [false, true]:
+						if FileAccess.file_exists(_card_path(ref_id, token)):
+							path = _card_path(ref_id, token)
+				if path.is_empty():
+					return ref_id
+				effect.set(prop["name"], load(path))
+	return ""
 
 
 func _load_statuses() -> void:

@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/card_effect.gd" id="1_w4lpu"]
+[ext_resource type="Script" path="res://features/combat/effects/double_moonlight_effect.gd" id="2_cm7mh"]
+[ext_resource type="Script" path="res://core/data_types/card_data.gd" id="3_x6t3b"]
+
+[sub_resource type="Resource" id="Resource_b42bm"]
+script = ExtResource("2_cm7mh")
+target = 1
+
+[resource]
+script = ExtResource("3_x6t3b")
+display_name = "Channel"
+description = "Pour the whole night into one vessel."
+kind = 2
+school = 1
+rarity = 1
+cost = 3
+target_rule = 1
+effects = Array[ExtResource("1_w4lpu")]([SubResource("Resource_b42bm")])

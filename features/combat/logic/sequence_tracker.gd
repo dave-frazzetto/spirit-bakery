@@ -8,6 +8,10 @@ extends RefCounted
 ##   Each card is judged only against the one before it, so combinations mix freely along a sequence.
 ## - A Wildcard card links to anything, and anything links to it, so it restarts the cost ladder (PRD dream-deck).
 ## - A card that does not fit BREAKS the sequence: every entry is cleared and the card starts a new one.
+## - Card flags link by themselves, whatever [member allowed] says (SDD 6 FR-15, FR-17, FR-18): any card links after a
+##   Moon-phase card; a Fits anywhere card links after any card (then counts as chain cost 0); a dynamic cost card
+##   (R.E.M.) always links (its chain cost is the previous one + 1). Cost combinations compare the card's chain cost
+##   ([method chain_cost_for]) with the previous entry's chain cost ([member SequenceEntry.cost]).
 ## - The sequence clears when the player turn ends. Enemy actions never join it (second prototype SDD).
 
 enum Combination {
@@ -16,7 +20,13 @@ enum Combination {
 	SAME_COST, ## Costs the same as the previous player card.
 	SAME_KIND, ## Has the colour ([member CardData.kind]) of the previous player card.
 	WILDCARD, ## The card or the previous player card is a Wildcard ([member CardData.wildcard]): links to anything.
+	MOON_PHASE, ## The previous player card is Moon-phase ([member CardData.moon_phase]): any card links after it. Always on.
+	FITS_ANYWHERE, ## The card is Fits anywhere ([member CardData.fits_anywhere]): links after any card. Always on.
+	FOLLOWS_CHAIN, ## The card has a dynamic cost ([member CardData.dynamic_cost]): always links. Always on.
 }
+
+## Combinations given by card flags: active whatever [member allowed] says.
+const FLAG_COMBINATIONS: Array[Combination] = [Combination.MOON_PHASE, Combination.FITS_ANYWHERE, Combination.FOLLOWS_CHAIN]
 
 const ALL_COMBINATIONS: Array[Combination] = [
 	Combination.ASCENDING, Combination.DESCENDING, Combination.SAME_COST, Combination.SAME_KIND, Combination.WILDCARD,
@@ -39,10 +49,11 @@ static func from_settings(settings: CombatSettings) -> SequenceTracker:
 	return SequenceTracker.new(settings.allowed_combinations(), settings.max_cost_step)
 
 
-## The allowed combinations by which [param card] follows [param previous] (a player entry), in
-## [constant ALL_COMBINATIONS] order. Empty = it does not fit.
+## The combinations by which [param card] follows [param previous] (a player entry): the allowed ones in
+## [constant ALL_COMBINATIONS] order, then the card-flag ones ([constant FLAG_COMBINATIONS]). Empty = it does not fit.
 func links(previous: SequenceEntry, card: CardData) -> Array[Combination]:
 	var out: Array[Combination] = []
+	var chain_cost: int = _chain_cost_after(previous, card)
 	for combination: Combination in ALL_COMBINATIONS:
 		if not allowed.has(combination):
 			continue
@@ -53,10 +64,30 @@ func links(previous: SequenceEntry, card: CardData) -> Array[Combination]:
 			Combination.WILDCARD:
 				linked = card.wildcard or previous.is_wildcard()
 			_:
-				linked = _cost_links(combination, card.cost - previous.cost)
+				linked = _cost_links(combination, chain_cost - previous.cost)
 		if linked:
 			out.append(combination)
+	if previous.card != null and previous.card.moon_phase:
+		out.append(Combination.MOON_PHASE)
+	if card.fits_anywhere:
+		out.append(Combination.FITS_ANYWHERE)
+	if card.dynamic_cost:
+		out.append(Combination.FOLLOWS_CHAIN)
 	return out
+
+
+## The chain cost [param card] would enter with right now (SDD 6 FR-17, FR-18): 0 for a Fits anywhere card; for a
+## dynamic cost card the last player entry's chain cost + 1 (1 when there is none); otherwise the card's cost.
+func chain_cost_for(card: CardData) -> int:
+	return _chain_cost_after(last_player_in(entries), card)
+
+
+func _chain_cost_after(previous: SequenceEntry, card: CardData) -> int:
+	if card.fits_anywhere:
+		return 0
+	if card.dynamic_cost:
+		return previous.cost + 1 if previous != null else 1
+	return card.cost
 
 
 ## Whether a cost difference of [param diff] (new minus previous) satisfies a cost combination.
@@ -84,6 +115,12 @@ static func combination_name(combination: Combination) -> String:
 			return "Same colour"
 		Combination.WILDCARD:
 			return "Wildcard"
+		Combination.MOON_PHASE:
+			return "Moon-phase"
+		Combination.FITS_ANYWHERE:
+			return "Fits anywhere"
+		Combination.FOLLOWS_CHAIN:
+			return "Follows the chain"
 	return "?"
 
 
@@ -102,7 +139,7 @@ static func last_player_in(list: Array[SequenceEntry]) -> SequenceEntry:
 	return null
 
 
-## Cost of the last player entry, or -1 when there is none (any card then fits).
+## Chain cost of the last player entry, or -1 when there is none (any card then fits).
 func last_player_cost() -> int:
 	var last: SequenceEntry = last_player_in(entries)
 	return last.cost if last != null else -1
@@ -126,7 +163,8 @@ func would_extend(card: CardData) -> bool:
 	return not has_player_entries() or not combinations_with(card).is_empty()
 
 
-## The card costs (within [param min_cost]..[param max_cost]) that would follow [param previous] by cost alone.
+## The card costs (within [param min_cost]..[param max_cost]) that would follow [param previous] by cost alone (its
+## chain cost: after a Fits anywhere card that is 0, so cost 1 follows).
 func linking_costs(previous: SequenceEntry, min_cost: int = 0, max_cost: int = 5) -> Array[int]:
 	var out: Array[int] = []
 	for cost: int in range(min_cost, max_cost + 1):

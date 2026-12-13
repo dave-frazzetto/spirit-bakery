@@ -24,25 +24,28 @@ func _deck() -> Array[CardData]:
 			effects.append(K.charm_fx())
 		if i % 8 == 3:
 			effects.append(K.echo(1))
+		if i % 8 == 5:
+			effects.append(K.weak_fx(1))
 		var card: CardData = K.card(i % 5, effects, R.OPPONENT_FRONT, "", 1 + i % 3)
 		card.wildcard = i % 5 == 4
 		out.append(card)
 	return out
 
 
-## Every dream trait in play: reactive block, Restless on waking, Spores, a stacking Swell, a phase two that cleanses.
+## Every dream trait in play: reactive block, Restless (immune to Sleep), Spores, the Swell attack bonus, a phase two that
+## cleanses.
 func _foes() -> Array[EnemyData]:
 	var smack: EnemyActionData = K.action([K.dmg(3)], R.OPPONENT_FRONT, "Smack")
 	var wall: EnemyActionData = K.action([K.blk(5, R.SELF)], R.OPPONENT_FRONT, "Wall")
 	var rally: EnemyActionData = K.action([K.status_fx(2, 1, R.ALLY_ALL)], R.OPPONENT_FRONT, "Rally")
 	var spore: CardData = K.card(0, [K.dmg(1, R.SELF)], R.SELF, "Spore")
 	var infest: EnemyActionData = K.action([K.add_cards(spore, 2, true), K.add_cards(spore, 1, false)], R.OPPONENT_FRONT, "Infest")
-	var gnaw: EnemyActionData = K.action([K.dmg(2), K.apply(K.swell_status(1), R.SELF)], R.OPPONENT_FRONT, "Gnaw")
+	var gnaw: EnemyActionData = K.action([K.dmg(2), K.attack_bonus_fx(1)], R.OPPONENT_FRONT, "Gnaw")
 	var alarm: EnemyActionData = K.action([WakeEffect.new()], R.ALLY_ALL, "Alarm")
 	var a: EnemyData = K.enemy(18, [wall, smack, infest], "A")
 	a.block_per_card_resolved = 1
 	var b: EnemyData = K.enemy(14, [smack, rally, alarm], "B")
-	b.wake_status = K.immunity([&"sleep"])
+	b.immune_to = [&"sleep"]
 	var c: EnemyData = K.enemy(16, [rally, gnaw, smack], "C")
 	c.phase_two_at = 0.5
 	c.phase_two_actions = [gnaw, infest]
@@ -85,7 +88,8 @@ func test_greedy_and_random_fights_stay_in_sync_turn_by_turn() -> void:
 				assert_eq(state.diff_against(engine), "", "policy %d seed %d turn %d" % [policy, rng_seed, turns])
 			assert_eq(state.finished, engine.is_over())
 	for type: CombatEvent.Type in [CombatEvent.Type.WOKEN, CombatEvent.Type.TURN_SKIPPED, CombatEvent.Type.CARDS_ADDED,
-			CombatEvent.Type.PHASE_CHANGED, CombatEvent.Type.EFFECT_FAILED, CombatEvent.Type.STATUS_EXPIRED]:
+			CombatEvent.Type.PHASE_CHANGED, CombatEvent.Type.EFFECT_FAILED, CombatEvent.Type.STATUS_EXPIRED,
+			CombatEvent.Type.ATTACK_BONUS_CHANGED]:
 		assert_gt(seen.get(type, 0), 0, "the fixtures exercise %s" % CombatEvent.Type.keys()[type])
 
 
@@ -95,7 +99,6 @@ func test_events_apply_one_at_a_time_and_lag_the_engine() -> void:
 	var state: CombatViewState = pair[1]
 	_drain(engine, state)
 	var enemy: Combatant = engine.enemies[0]
-	engine.sacrifice_card(0)
 	engine.sacrifice_card(0)
 	engine.sacrifice_card(0)
 	engine.take_events().map(func(e: CombatEvent) -> void: state.apply(e))
@@ -121,9 +124,57 @@ func test_hand_mirror_uses_the_hand_index_of_each_event() -> void:
 	var engine: CombatEngine = pair[0]
 	var state: CombatViewState = pair[1]
 	_drain(engine, state)
-	var card: CardData = engine.hand[3]
-	engine.sacrifice_card(3)
+	var card: CardData = engine.hand[1]
+	engine.sacrifice_card(1)
 	_drain(engine, state)
 	assert_eq(state.hand, engine.hand)
 	assert_eq(state.discard_count, 1)
 	assert_false(state.hand.has(card) and engine.hand.count(card) != state.hand.count(card))
+
+
+## Moonlight (gained, read by hits, spent, expired at the end of the turn) and the end-of-turn hand discard (spores
+## falling off) stay in sync with the engine.
+func test_moonlight_and_hand_discard_stay_in_sync() -> void:
+	var enc := EncounterData.new()
+	var boss: EnemyData = K.enemy(80, [K.action([K.dmg(2)])], "Boss")
+	boss.phase_two_at = 0.5
+	boss.phase_two_actions = [K.action([K.dmg(3)])] as Array[EnemyActionData]
+	enc.enemies = [boss, K.enemy(30, [K.action([K.blk(2, R.SELF)])], "Wall")] as Array[EnemyData]
+	var deck: Array[CardData] = []
+	var spore: CardData = K.card(0, [K.dmg(1, R.SELF)], R.SELF, "Spore")
+	for i: int in 3:
+		deck.append(K.card(0, [K.dmg(1), K.moon(1)], R.OPPONENT_FRONT, "Beam"))
+		deck.append(K.card(1, [K.double_moon(), K.moon(0, CardEffect.Counter.SEQUENCE_CARD, 1)], R.SELF, "Channel"))
+		deck.append(K.card(2, [K.halve(3)], R.OPPONENT_FRONT, "Eclipse"))
+		deck.append(K.card(3, [K.mult_dmg(1, CardEffect.Counter.MOONLIGHT)], R.OPPONENT_ALL, "Moonfall").with_spore(spore))
+	var settings := CombatSettings.new()
+	settings.allow_same_cost = false
+	settings.allow_same_kind = false
+	var engine := CombatEngine.new()
+	engine.setup(enc, deck, 40, 40, 5, settings)
+	var state: CombatViewState = CombatViewState.from_engine(engine)
+	engine.start()
+	_drain(engine, state)
+	var bot := CombatBot.new(CombatBot.Policy.GREEDY, 3)
+	var turns: int = 0
+	while not engine.is_over() and turns < 12:
+		turns += 1
+		bot.play_turn(engine)
+		_drain(engine, state)
+		assert_eq(state.diff_against(engine), "", "turn %d" % turns)
+	assert_gt(K.count_events(engine, CombatEvent.Type.HAND_DISCARDED) + (1 if engine.is_over() else 0), 0, "a hand was discarded or the fight ended")
+	var gained: bool = engine.event_log.any(func(ev: CombatEvent) -> bool: return ev.type == CombatEvent.Type.STATUS_APPLIED and ev.status is MoonlightStatus)
+	assert_true(gained, "Moonlight was gained")
+	# A scripted turn too: gain, spend, then the end of the turn discards the hand and expires Moonlight.
+	if not engine.is_over():
+		engine.hand = [K.card(0, [K.moon(4)], R.SELF, "Gain"), K.card(1, [K.halve(3)], R.OPPONENT_FRONT, "Spend"), K.card(5, [])] as Array[CardData]
+		state.hand = engine.hand.duplicate()
+		engine.mana = 3
+		_drain(engine, state)
+		engine.play_card(0)
+		engine.play_card(0)
+		_drain(engine, state)
+		assert_eq(state.diff_against(engine), "", "after gaining and spending")
+		engine.end_turn()
+		_drain(engine, state)
+		assert_eq(state.diff_against(engine), "", "after the hand discard and the expiry")

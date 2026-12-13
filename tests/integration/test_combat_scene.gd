@@ -79,7 +79,10 @@ func test_long_sequences_with_many_replays_and_enemy_actions() -> void:
 	var tock: EnemyActionData = K.action([K.blk(2, R.SELF)], R.OPPONENT_FRONT, "Tock")
 	var foes: Array[EnemyData] = [K.enemy(999, [tick, tock]), K.enemy(999, [tock, tick]), K.enemy(999, [tick])]
 	var req: CombatRequest = D.request(_ladder_deck(), foes, 9999, 21)
-	var scene: CombatScene = await _start(req)
+	# A big hand of its own, so the chain is long enough to replay a lot (the hand rule itself is a unit test).
+	var settings := CombatSettings.new()
+	settings.hand_size = 5
+	var scene: CombatScene = await _start(req, true, settings)
 	for turn: int in 8:
 		D.play_chain_turn(scene)
 		assert_eq(scene.get_sequence_column().get_entry_count(), scene.get_engine().sequence.entries.size(), "column shows every entry")
@@ -92,6 +95,28 @@ func test_long_sequences_with_many_replays_and_enemy_actions() -> void:
 	assert_gte(longest, 3, "a sequence of several cards was built within a turn")
 	assert_gt(K.count_events(scene.get_engine(), CombatEvent.Type.ACTIVATION), 40, "many replays resolved")
 	assert_false(scene.get_engine().is_over())
+
+
+## Moonlight is a status badge under the witch: STATUS_* events on her refresh her view; the end-of-turn hand discard
+## removes the hand card views before the fresh hand is drawn.
+func test_moonlight_badge_and_hand_discard() -> void:
+	var deck: Array[CardData] = []
+	for i: int in 6:
+		deck.append(K.card(0, [K.moon(2)], R.SELF, "Glow"))
+	var req: CombatRequest = D.request(deck, [K.enemy(99)], 40, 4)
+	var scene: CombatScene = await _start(req)
+	var engine: CombatEngine = scene.get_engine()
+	var witch_view: CombatantView = scene.get_combatant_view(engine.witch)
+	assert_false(witch_view.get_status_text().contains("Moonlight"))
+	assert_true(scene.play_hand_card(0))
+	await scene.wait_until_idle()
+	assert_true(witch_view.get_status_text().contains("Moonlight %d" % engine.moonlight()), "the badge shows the stacks")
+	assert_true(scene.end_turn())
+	await scene.wait_until_idle()
+	assert_false(witch_view.get_status_text().contains("Moonlight"), "expired at the end of the turn")
+	assert_gt(K.count_events(engine, CombatEvent.Type.HAND_DISCARDED), 0)
+	assert_eq(scene.get_hand_views().size(), engine.hand.size(), "one view per card of the fresh hand")
+	_assert_in_sync(scene)
 
 
 func test_many_seeds_stay_in_sync_with_a_random_player() -> void:

@@ -58,10 +58,22 @@ func entries_in(text: String) -> Array[KeywordEntry]:
 
 
 ## The entries the tooltip of [param card] shows: keywords in its rules text, plus Spores when a spore is attached.
-func entries_for(card: CardData) -> Array[KeywordEntry]:
+## With [param live_info] (see [method CombatEngine.live_info]) the keywords are read from the live text and the
+## damage formula comes first as an extra entry.
+func entries_for(card: CardData, live_info: Dictionary = {}) -> Array[KeywordEntry]:
 	if card == null:
 		return []
-	var out: Array[KeywordEntry] = entries_in(card.get_rules_text())
+	var out: Array[KeywordEntry] = []
+	if live_info.is_empty():
+		out = entries_in(card.get_rules_text())
+	else:
+		out = entries_in(card.get_live_rules_text(live_info))
+		var formula: String = card.get_live_formula(live_info)
+		if not formula.is_empty():
+			var entry := KeywordEntry.new()
+			entry.keyword = "Damage now"
+			entry.description = formula
+			out.push_front(entry)
 	if card.is_spored():
 		var spores: KeywordEntry = find(spores_keyword)
 		if spores != null and not out.has(spores):

@@ -2,8 +2,8 @@ class_name CombatBot
 extends RefCounted
 ## Automatic players for the engine, used by the balance simulation and automated playthrough tests.
 ##
-## - GREEDY: each step enumerates sacrifice+play plans for the current hand (cards of the same kind are
-##   interchangeable), simulates each on a copy of the fight through the end of the enemy turn and picks
+## - GREEDY: each step enumerates sacrifice+play plans for the current hand (every ordered choice of cards to play,
+##   copies of a card interchangeable, plus the sacrifices to make first), simulates each on a copy of the fight through the end of the enemy turn and picks
 ##   the best score (kills, enemy health, own health). It cannot peek at the draw order. A plan may aim its first
 ##   play at another enemy (the aim persists, so the whole plan hits it).
 ## - RANDOM: uniformly random legal actions (a weak, careless player).
@@ -121,49 +121,40 @@ func _greedy_turn(engine: CombatEngine) -> void:
 
 
 ## Carries a plan out; stops when the fight or the turn ends (an auto-ended turn must not spill into the next).
-## [param target] (index in engine.enemies, -1 = keep) aims the first play; later plays keep that aim.
-func _execute(engine: CombatEngine, sacs: Array[CardData], plays: Array[CardData], target: int = -1) -> void:
+## [param target] (index in engine.enemies, -1 = keep) aims the first play; later plays keep that aim. Returns false
+## when a step was refused (a card missing or a play the engine rejected, for example one it cannot pay).
+func _execute(engine: CombatEngine, sacs: Array[CardData], plays: Array[CardData], target: int = -1) -> bool:
 	var turn: int = engine.turn
 	for card: CardData in sacs:
 		if not same_turn(engine, turn):
-			return
-		engine.sacrifice_card(engine.hand.find(card))
+			return true
+		if not engine.sacrifice_card(engine.hand.find(card)):
+			return false
 	for card: CardData in plays:
 		if not same_turn(engine, turn):
-			return
+			return true
 		var index: int = engine.hand.find(card)
-		if index >= 0:
-			var aim_at: Combatant = engine.enemies[target] if target >= 0 and target < engine.enemies.size() else null
-			engine.play_card(index, aim_at)
-			target = -1
+		if index < 0:
+			return false
+		var aim_at: Combatant = engine.enemies[target] if target >= 0 and target < engine.enemies.size() else null
+		if not engine.play_card(index, aim_at):
+			return false
+		target = -1
+	return true
+
+
+## Most plans the greedy bot simulates per step (a big hand after draws is cut down to this many).
+const MAX_PLANS: int = 400
+## Most cards one greedy plan plays (the hand is 3; draws can make it bigger).
+const MAX_PLAYS: int = 4
 
 
 func _best_plan(engine: CombatEngine) -> Dictionary:
-	var groups: Array[Dictionary] = []
-	for card: CardData in engine.hand:
-		var found: bool = false
-		for g: Dictionary in groups:
-			if g["card"] == card:
-				g["count"] = int(g["count"]) + 1
-				found = true
-				break
-		if not found:
-			groups.append({"card": card, "count": 1})
 	var best_score: float = -INF
 	var best: Dictionary = {"sacs": [] as Array[CardData], "plays": [] as Array[CardData], "target": -1}
-	var plans: Array[Dictionary] = []
-	_enumerate(groups, 0, [], [], plans)
+	var plans: Array[Dictionary] = _enumerate(engine.hand, engine.sacrifice_unlocked())
 	for plan: Dictionary in plans:
-		var sacs: Array[CardData] = plan["sacs"]
 		var plays: Array[CardData] = plan["plays"]
-		if not sacs.is_empty() and not engine.sacrifice_unlocked():
-			continue
-		var gained: int = engine.settings.sacrifice_mana * sacs.size()
-		var cost: int = 0
-		for c: CardData in plays:
-			cost += c.cost
-		if engine.mana + gained < cost:
-			continue
 		var targets: Array[int] = [-1]
 		# The first play carries the aim, and only a card that hits a single enemy can aim (engine.aim_matters,
 		# the same rule as the scene's aim arrow).
@@ -173,7 +164,7 @@ func _best_plan(engine: CombatEngine) -> Dictionary:
 				if engine.enemies[t] != current:
 					targets.append(t)
 		for t: int in targets:
-			var score: float = _evaluate(engine, sacs, plays, t)
+			var score: float = _evaluate(engine, plan["sacs"], plays, t)
 			if score > best_score:
 				best_score = score
 				best = plan.duplicate()
@@ -181,32 +172,78 @@ func _best_plan(engine: CombatEngine) -> Dictionary:
 	return best
 
 
-## Each card kind: play it (0 or 1 copy) and/or sacrifice some copies. Plays must have distinct costs.
-func _enumerate(groups: Array[Dictionary], index: int, sacs: Array[CardData], plays: Array[CardData], out: Array[Dictionary]) -> void:
-	if index >= groups.size():
-		var sorted_plays: Array[CardData] = plays.duplicate()
-		sorted_plays.sort_custom(func(a: CardData, b: CardData) -> bool: return a.cost < b.cost)
-		for i: int in range(1, sorted_plays.size()):
-			if sorted_plays[i].cost == sorted_plays[i - 1].cost:
-				return
-		out.append({"sacs": sacs.duplicate(), "plays": sorted_plays})
+## Every plan for [param hand]: an ORDERED list of distinct hand cards to play (any costs, any order: live costs,
+## Moon-phase, discounts and dynamic costs decide what works, so the simulation judges them), with each choice of
+## the remaining cards to sacrifice first (only when [param can_sacrifice]). Copies of one card are interchangeable.
+## Sacrificing without playing is never planned. The empty plan (end the turn) comes first.
+static func _enumerate(hand: Array[CardData], can_sacrifice: bool) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var sequences: Array[Array] = []
+	_play_orders(hand.duplicate(), [], sequences)
+	for plays: Array in sequences:
+		var played: Array[CardData] = []
+		played.assign(plays)
+		var rest: Array[CardData] = hand.duplicate()
+		for card: CardData in played:
+			rest.erase(card)
+		var sac_options: Array[Array] = [[]]
+		if can_sacrifice and not played.is_empty():
+			sac_options = _sub_multisets(rest)
+		for sac_list: Array in sac_options:
+			if out.size() >= MAX_PLANS:
+				return out
+			var sacs: Array[CardData] = []
+			sacs.assign(sac_list)
+			out.append({"sacs": sacs, "plays": played})
+	return out
+
+
+## Every ordered selection (up to [constant MAX_PLAYS] cards) of [param left], copies of one card counted once.
+static func _play_orders(left: Array[CardData], prefix: Array, out: Array[Array]) -> void:
+	out.append(prefix.duplicate())
+	if prefix.size() >= MAX_PLAYS or out.size() >= MAX_PLANS:
 		return
-	var card: CardData = groups[index]["card"]
-	var count: int = groups[index]["count"]
-	for play: int in range(0, mini(1, count) + 1):
-		for sac: int in range(0, count - play + 1):
-			var next_sacs: Array[CardData] = sacs.duplicate()
-			for i: int in sac:
-				next_sacs.append(card)
-			var next_plays: Array[CardData] = plays.duplicate()
-			for i: int in play:
-				next_plays.append(card)
-			_enumerate(groups, index + 1, next_sacs, next_plays, out)
+	var tried: Dictionary[CardData, bool] = {}
+	for i: int in left.size():
+		var card: CardData = left[i]
+		if tried.has(card):
+			continue
+		tried[card] = true
+		var rest: Array[CardData] = left.duplicate()
+		rest.remove_at(i)
+		var next: Array = prefix.duplicate()
+		next.append(card)
+		_play_orders(rest, next, out)
+
+
+## Every sub-multiset of [param cards] (copies of one card are interchangeable), the empty one first.
+static func _sub_multisets(cards: Array[CardData]) -> Array[Array]:
+	var groups: Array[CardData] = []
+	var counts: Array[int] = []
+	for card: CardData in cards:
+		var at: int = groups.find(card)
+		if at < 0:
+			groups.append(card)
+			counts.append(1)
+		else:
+			counts[at] += 1
+	var out: Array[Array] = [[]]
+	for g: int in groups.size():
+		var grown: Array[Array] = []
+		for base: Array in out:
+			for n: int in range(0, counts[g] + 1):
+				var next: Array = base.duplicate()
+				for k: int in n:
+					next.append(groups[g])
+				grown.append(next)
+		out = grown
+	return out
 
 
 func _evaluate(engine: CombatEngine, sacs: Array[CardData], plays: Array[CardData], target: int = -1) -> float:
 	var sim: CombatEngine = engine.clone(true)
-	_execute(sim, sacs, plays, target)
+	if not _execute(sim, sacs, plays, target):
+		return -INF
 	if same_turn(sim, engine.turn):
 		sim.end_turn()
 	if sim.outcome == CombatEngine.Outcome.WON:

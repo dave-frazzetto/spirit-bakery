@@ -90,8 +90,11 @@ fight the witch stays at her slot and Obi follows again; a lost fight sends the 
 
 In `abyss_map.tscn` a `MapMarker` (combat or final) has `guard_encounters` (index = exit door slot; on the final node index 0
 is the boss) and `optional_encounters` (index = optional enemy slot). A missing index or an empty entry keeps the room's
-default encounter. `EncounterData.substance_reward` sets the substance a win gives. Rewards: guard and boss fights use the
-guard tier in `data/dungeon/reward_pool.tres` (`guard_rare_chance_*`), optional fights the normal tier.
+default encounter. `EncounterData.substance_reward` sets the substance a win gives. Rewards (SDD 6 FR-25): there is no guard tier. Every
+won fight (guard, boss, optional) offers cards through `RewardGenerator.generate_offer(level, rng)` with `level` = the node's
+`MapNodeData.level` (the first node is 1); `RewardPool` holds the curve (`uncommon_per_level`, `uncommon_cap`,
+`rare_per_level`, `rare_cap`), each offer slot rolls its rarity on its own (common takes the rest, empty buckets fall back
+down, then up), tokens are never offered. The school weight is kept but has no effect while every card is Dreams.
 
 ## Bones and the shop
 
@@ -101,7 +104,7 @@ plays `assets/audio/sfx/bone_dlin.wav` (built by `tools/sfx/generate_bone_sfx.py
 tunables are exports on that scene. The card reward waits until the bones land.
 
 The shop is map kind `SHOP` (`shop_room`: the blind spirit centrepiece, chains, blood). Its overlay `perks/shop.tscn`
-(`ShopScene`) runs `logic/shop_session.gd`: a stock drawn once per shop per run from the reward pool, prices by
+(`ShopScene`) runs `logic/shop_session.gd`: a stock drawn once per shop per run from the reward pool with the same depth curve (`ShopSession` takes the shop node's level), prices by
 rarity and an escalating removal price from `data/dungeon/shop_settings.tres`. It is never spent; the spirit greets
 once per shop per run (story beat `blind_spirit_shop`, trigger `shop_opened`, once per run per `node_id`). PRD `bone-shop`, ADR `bones-as-run-currency-and-shop-as-a-perk-node`.
 

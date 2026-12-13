@@ -1,6 +1,6 @@
 extends GutTest
 ## Dream deck rules (PRD dream-deck): held sequence cards, Wildcard, Once / Afterimage, Sleep and Awakening, immunity,
-## Charm, Echo, phase two, reactive block, cards added mid-fight, stacking permanent statuses, mana gain. One broad test
+## Charm, Echo, phase two, reactive block, cards added mid-fight, the attack bonus trait, mana gain. One broad test
 ## per rule on in-memory fixtures (combat_test_kit.gd); numbers come from the fixtures and the engine's own settings.
 
 const K = preload("res://tests/support/combat_test_kit.gd")
@@ -108,8 +108,8 @@ func test_once_fires_first_and_afterimage_only_on_replays() -> void:
 	assert_eq(first.get_rules_text(), "Deal 1 damage. Once: Deal 10 damage. Afterimage: Deal 100 damage")
 
 
-## Rule: a sleeping enemy skips its turn (TURN_SKIPPED) and keeps its intent for later; every skipped turn counts the Sleep
-## down; re-applying refreshes it (never stacks); its intent shows no damage while it sleeps.
+## Rule: a sleeping enemy skips its next turn (TURN_SKIPPED) and keeps its intent for later; the Sleep expires at the end
+## of that turn whatever its stacks (a replay only adds a stack); its intent shows no damage while it sleeps.
 func test_a_sleeping_enemy_skips_its_turn_and_keeps_its_intent() -> void:
 	var bite: EnemyActionData = K.action([K.dmg(5)], R.OPPONENT_FRONT, "Bite")
 	var foe: EnemyData = K.enemy(50, [bite, K.action([K.dmg(9)], R.OPPONENT_FRONT, "Crush")])
@@ -118,28 +118,20 @@ func test_a_sleeping_enemy_skips_its_turn_and_keeps_its_intent() -> void:
 	e.play_card(0)
 	e.play_card(0)
 	assert_true(e.enemies[0].is_asleep())
-	assert_eq(e.enemies[0].statuses.size(), 1, "the replayed Sleep refreshed, not stacked")
-	assert_eq(e.enemies[0].statuses[0].duration, 1)
+	assert_eq(e.enemies[0].statuses.size(), 1, "the replayed Sleep merged into one status")
+	assert_eq(e.enemies[0].statuses[0].stacks, 2)
 	assert_eq(e.intent_damage(e.enemies[0]), 0, "asleep: no damage shown")
 	e.end_turn()
 	assert_eq(e.witch.health, health, "it slept through its turn")
 	assert_eq(K.count_events(e, CombatEvent.Type.TURN_SKIPPED), 1)
-	assert_false(e.enemies[0].is_asleep(), "Sleep 1 wore off after one skipped turn")
+	assert_false(e.enemies[0].is_asleep(), "the Sleep wore off after one skipped turn")
 	assert_eq(e.get_intent(e.enemies[0]), bite, "the intent was kept")
 	e.end_turn()
 	assert_eq(e.witch.health, health - 5, "awake: the kept intent")
-	# Sleep 2 skips two turns.
-	e = _engine([foe], [K.card(0, [K.sleep_fx(R.INHERIT, 2)])])
-	e.play_card(0)
-	e.end_turn()
-	e.end_turn()
-	assert_eq(e.witch.health, health)
-	e.end_turn()
-	assert_eq(e.witch.health, health - 5)
 
 
 ## Rule: a hit on a sleeping enemy wakes it (WOKEN, the Sleep expires); only a hit with Rude Awakening adds its bonus
-## (a plain hit just wakes it). It then gets its wake status. Replays alternate: Sleep, hit and wake, Sleep again.
+## (a plain hit just wakes it). Replays alternate: Sleep, hit and wake, Sleep again.
 func test_a_hit_wakes_a_sleeping_enemy_with_the_awakening_bonus() -> void:
 	var jab: CardData = K.card(1, [K.wake_dmg(4, 3)])
 	var e: CombatEngine = _engine([_idle()], [K.card(0, [K.sleep_fx()]), jab, K.card(2, [K.sleep_fx()])])
@@ -155,14 +147,7 @@ func test_a_hit_wakes_a_sleeping_enemy_with_the_awakening_bonus() -> void:
 	assert_eq(e.enemies[0].health, 100 - 2 * (4 + bonus), "sleep, wake with a bonus, sleep again")
 	assert_true(e.enemies[0].is_asleep(), "ending the chain on a Sleep keeps it locked")
 	assert_eq(K.count_events(e, CombatEvent.Type.WOKEN), 2)
-	# A hit on an awake enemy has no bonus; the wake status is applied on waking.
-	var restless: EnemyData = _idle()
-	restless.wake_status = K.immunity([&"sleep"])
-	e = _engine([restless], [K.card(0, [K.sleep_fx()]), jab])
-	e.play_card(0)
-	e.play_card(0)
-	assert_not_null(e.enemies[0].find_status_of(ImmunityStatus), "woke up Restless")
-	assert_true(e.enemies[0].is_immune(&"sleep"))
+	# A hit on an awake enemy has no bonus.
 	e = _engine([_idle()], [jab])
 	e.play_card(0)
 	assert_eq(e.enemies[0].health, 100 - 4, "awake: no Rude Awakening bonus")
@@ -174,8 +159,8 @@ func test_a_hit_wakes_a_sleeping_enemy_with_the_awakening_bonus() -> void:
 	assert_false(e.enemies[0].is_asleep())
 
 
-## Rule: an immune enemy (EnemyData.immune_to, or an ImmunityStatus such as Restless) does not get the status:
-## EFFECT_FAILED is recorded instead. Restless wears off after the enemy's next turn.
+## Rule: an immune enemy (the EnemyData.immune_to trait, for example Restless: immune to Sleep) does not get the status:
+## EFFECT_FAILED is recorded instead.
 func test_immunity_blocks_sleep() -> void:
 	var sleepless: EnemyData = _idle()
 	sleepless.immune_to = [&"sleep"]
@@ -185,21 +170,6 @@ func test_immunity_blocks_sleep() -> void:
 	var failed: Array[CombatEvent] = _events(e, CombatEvent.Type.EFFECT_FAILED)
 	assert_eq(failed.size(), 1)
 	assert_true(failed[0].status is SleepStatus)
-	# Restless after waking: Sleep fails until its next turn is over.
-	var restless: EnemyData = _idle()
-	restless.wake_status = K.immunity([&"sleep"])
-	e = _engine([restless], [K.card(0, [K.sleep_fx()]), K.card(1, [K.dmg(4)]), K.card(2, [K.sleep_fx()])])
-	e.play_card(0)
-	e.play_card(0)
-	e.play_card(0)
-	assert_false(e.enemies[0].is_asleep())
-	assert_eq(K.count_events(e, CombatEvent.Type.EFFECT_FAILED), 2, "the replayed Sleep and the new one both failed")
-	assert_eq(e.enemies[0].health, 100 - 4 - 4, "a plain hit wakes it without a bonus, then a plain replayed hit")
-	e.end_turn()
-	assert_false(e.enemies[0].is_immune(&"sleep"), "Restless wore off after its turn")
-	e.hand = [K.card(0, [K.sleep_fx()])]
-	e.play_card(0)
-	assert_true(e.enemies[0].is_asleep())
 
 
 ## Rule: a Sweep card's effects hit every living enemy; without Sweep the same card hits only the front enemy.
@@ -216,7 +186,7 @@ func test_sweep_hits_every_enemy() -> void:
 
 
 ## Rule: on its turn a charmed enemy's attack hits the other enemies (itself when it is alone), never the witch; its
-## intent shows no damage; the witch's cards still target it as an enemy; Charm 1 lasts one enemy turn.
+## intent shows no damage; the witch's cards still target it as an enemy; Charm lasts until the end of its next turn.
 func test_a_charmed_enemy_attacks_its_allies_or_itself() -> void:
 	var claw: EnemyData = K.enemy(20, [K.action([K.dmg(6)], R.OPPONENT_FRONT, "Claw")], "A")
 	var poke: EnemyData = K.enemy(20, [K.action([K.dmg(1)], R.OPPONENT_FRONT, "Poke")], "B")
@@ -230,7 +200,7 @@ func test_a_charmed_enemy_attacks_its_allies_or_itself() -> void:
 	e.end_turn()
 	assert_eq(_healths(e), [18, 14] as Array[int], "A clawed B")
 	assert_eq(e.witch.health, health - 1, "only B hit the witch")
-	assert_false(e.enemies[0].is_charmed(), "Charm 1 lasted one turn")
+	assert_false(e.enemies[0].is_charmed(), "the Charm expired at the end of its turn")
 	e.end_turn()
 	assert_eq(e.witch.health, health - 1 - 6 - 1, "A fights the witch again")
 	# Alone, it hurts itself.
@@ -401,18 +371,21 @@ func test_spores_attach_trigger_on_play_and_fall_off_on_discard() -> void:
 	assert_eq(_events(e, CombatEvent.Type.SPORE_ATTACHED).size(), 0, "a charmed enemy attaches no spores")
 
 
-## Rule: a stacking permanent status (Swell) adds its bonus every time it is applied and never ticks or expires.
-func test_stacking_permanent_status_grows_and_never_expires() -> void:
-	var gnaw: EnemyActionData = K.action([K.dmg(5), K.apply(K.swell_status(2), R.SELF)], R.OPPONENT_FRONT, "Gnaw")
+## Rule (FR-8): the attack bonus trait (Swell) is permanent and adds up: every gain raises every later hit, it is not a
+## status and never expires (ATTACK_BONUS_CHANGED carries the total).
+func test_attack_bonus_is_permanent_and_adds_up() -> void:
+	var gnaw: EnemyActionData = K.action([K.dmg(5), K.attack_bonus_fx(2)], R.OPPONENT_FRONT, "Gnaw")
 	var e: CombatEngine = _engine([K.enemy(50, [gnaw])], [])
 	var health: int = e.witch.health
 	for i: int in 3:
 		e.end_turn()
 	assert_eq(e.witch.health, health - 5 - 7 - 9, "it hit harder every turn")
-	assert_eq(e.enemies[0].statuses.size(), 1)
-	assert_eq((e.enemies[0].statuses[0] as DamageUpStatus).bonus, 6)
-	assert_eq(K.count_events(e, CombatEvent.Type.STATUS_TICKED), 0)
-	assert_eq(K.count_events(e, CombatEvent.Type.STATUS_EXPIRED), 0)
+	assert_eq(e.enemies[0].attack_bonus, 6)
+	assert_true(e.enemies[0].statuses.is_empty(), "a trait, not a status")
+	assert_eq(e.intent_damage(e.enemies[0]), 5 + 6)
+	var bonus_events: Array[CombatEvent] = _events(e, CombatEvent.Type.ATTACK_BONUS_CHANGED)
+	assert_eq(bonus_events.size(), 3)
+	assert_eq(bonus_events[2].amount, 6)
 
 
 ## Rule: GainMana adds to the pool on the player's turn; a Once gain does not refill on replays, an Always gain does.

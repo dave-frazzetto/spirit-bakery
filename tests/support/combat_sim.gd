@@ -142,9 +142,11 @@ static func load_starter_deck() -> Array[CardData]:
 	return config.get_starting_cards()
 
 
-## data/cards/<id>.tres (null with an error when missing).
+## data/cards/<id>.tres or data/cards/tokens/<id>.tres (null with an error when missing).
 static func load_card(id: String) -> CardData:
 	var path: String = "res://data/cards/%s.tres" % id
+	if not ResourceLoader.exists(path):
+		path = "res://data/cards/tokens/%s.tres" % id
 	if not ResourceLoader.exists(path):
 		push_error("CombatSim: no card %s" % path)
 		return null
@@ -160,42 +162,9 @@ static func load_encounter(id: String) -> EncounterData:
 	return load(path) as EncounterData
 
 
-## School by name: lullaby, sleepwalk, lucid (NONE when unknown).
-static func school_of(school_name: String) -> CardData.School:
-	match school_name.to_lower():
-		"lullaby":
-			return CardData.School.LULLABY
-		"sleepwalk":
-			return CardData.School.SLEEPWALK
-		"lucid":
-			return CardData.School.LUCID
-	return CardData.School.NONE
-
-
-## Reward-pool cards of [param school], best [constant CombatRunSim.REWARD_RANK] first.
-static func school_cards(school: CardData.School) -> Array[CardData]:
-	var pool: RewardPool = load("res://data/dungeon/reward_pool.tres") as RewardPool
-	var cards: Array[CardData] = []
-	for card: CardData in pool.cards:
-		if card != null and card.school == school and not cards.has(card):
-			cards.append(card)
-	cards.sort_custom(func(a: CardData, b: CardData) -> bool:
-		return CombatRunSim.REWARD_RANK.get(a.display_name, 0) > CombatRunSim.REWARD_RANK.get(b.display_name, 0))
-	return cards
-
-
-## Deck from a spec: "starter", "starter+card_id+card_id..." (data/cards ids) or "school:<lullaby|sleepwalk|lucid>:<n>"
-## (starter + the n best-ranked cards of that school; n above the school's size wraps around into duplicates).
+## Deck from a spec: "starter" or "starter+card_id+card_id..." (data/cards ids).
 static func parse_deck(spec: String) -> Array[CardData]:
 	var deck: Array[CardData] = load_starter_deck()
-	if spec.begins_with("school:"):
-		var parts: PackedStringArray = spec.split(":")
-		var cards: Array[CardData] = school_cards(school_of(parts[1]))
-		var n: int = int(parts[2]) if parts.size() > 2 else 3
-		for i: int in n:
-			if not cards.is_empty():
-				deck.append(cards[i % cards.size()])
-		return deck
 	var ids: PackedStringArray = spec.split("+")
 	for i: int in range(1, ids.size()):
 		var card: CardData = load_card(ids[i])

@@ -21,12 +21,12 @@ $IMPORT <scratch>/cards.csv --json=<scratch>/plan.json # dry run (exit 2 = some 
 $IMPORT <scratch>/cards.csv --apply --overwrite=id1,id2 --skip=id3   # write; --overwrite=all only if the user said so
 ```
 
-A run ends with `CARD_IMPORT_DONE exit=<n>`. A run without that line crashed: treat it as a failure. Keep CSVs in the
-scratchpad, never under the project: Godot imports any `.csv` under `res://` as a translation.
+A run ends with `CARD_IMPORT_DONE exit=<n>`. A run without that line crashed: treat it as a failure. Keep throwaway CSVs in the
+scratchpad. The project's card source is `data/cards/dreams_cards.csv` (every card, tokens included): the exception to "never put CSVs under res://" (ADR `card-csv-importer`), because its sibling `dreams_cards.csv.import` has `importer="keep"`, so Godot keeps it as a plain file instead of importing a translation. Any other CSV goes outside the project. Edit that CSV and re-run the importer with `--apply --overwrite=<ids>` to change a card.
 
 ## CSV format the tool reads
 
-Header row, any order: `id, name, kind, rarity, cost, target, effects, description, rules_text, color, school, wildcard` (`school`: none, lullaby, sleepwalk, lucid; `wildcard`: yes or no; `sweep`: yes or no, the card hits every enemy. Cards target only the front enemy (`opponent_front`) or the witch (`self`): never write other enemy targets on cards, use `sweep` instead). A new card needs
+Header row, any order: `id, name, kind, rarity, cost, target, effects, description, rules_text, color, school, wildcard, sweep, ethereal, moon_phase, moon_phase_cost, fits_anywhere, dynamic_cost, token` (`school`: none, dreams (every player card is dreams); referencing cards by id: `add_cards(sweet_dream)`; every flag column is yes or no; `moon_phase_cost` 0..9; `sweep`: the card hits every enemy; `token = yes` writes the card to `data/cards/tokens/`; an effects cell of `none` means no effects; a `rules_text` cell of `-` clears an existing card's explicit rules text (an empty cell keeps it); `add_cards(<card id>)` takes an existing card or one created in the same CSV). Cards target only the front enemy (`opponent_front`) or the witch (`self`): never write other enemy targets on cards, use `sweep` instead). A new card needs
 `name, kind, cost, effects`. `id` is the file name and defaults to the name in snake_case. For an existing card, empty
 cells keep the current value.
 

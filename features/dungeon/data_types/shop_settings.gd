@@ -3,10 +3,8 @@ extends Resource
 ## Prices and stock of the bone shop (the blind spirit's room). Edit `data/dungeon/shop_settings.tres`.
 ## All numbers are prototype placeholders; the balance pass comes later.
 
-## Cards for sale on each visit, drawn from the map's reward pool like a normal reward offer.
+## Cards for sale on each visit, drawn from the map's reward pool like a reward offer at the shop node's level.
 @export_range(1, 10) var stock_size: int = 5
-## Chance that the stock holds one rare card.
-@export_range(0.0, 1.0, 0.01) var rare_chance: float = 0.5
 @export_group("Prices (bones)")
 @export_range(0, 999) var price_common: int = 15
 @export_range(0, 999) var price_uncommon: int = 25

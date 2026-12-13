@@ -460,15 +460,12 @@ func _on_combat_finished(result: CombatResult) -> void:
 	_offer_reward(enemy)
 
 
-func _offer_reward(enemy: WorldEnemy) -> void:
-	var tier: RewardGenerator.Tier = RewardGenerator.Tier.NORMAL
-	if enemy.role != RoomRules.Role.OPTIONAL:
-		tier = RewardGenerator.Tier.GUARD
+func _offer_reward(_enemy: WorldEnemy) -> void:
 	var node: MapNodeData = run.get_current_node()
 	var depth: int = node.level if node != null else 1
 	var offer: Array[CardData] = []
 	if run.map.reward_pool != null:
-		offer = RewardGenerator.new(run.map.reward_pool, run.deck).generate_offer(tier, depth, run.rng)
+		offer = RewardGenerator.new(run.map.reward_pool, run.deck).generate_offer(depth, run.rng)
 	if offer.is_empty():
 		_after_reward()
 		return

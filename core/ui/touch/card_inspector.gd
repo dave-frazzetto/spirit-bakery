@@ -31,8 +31,9 @@ func _ready() -> void:
 	_card_holder.add_child(_card_view)
 
 
-func open(card: CardData, settings: TouchSettings) -> void:
+func open(card: CardData, settings: TouchSettings, live_info: Dictionary = {}) -> void:
 	var scale_factor: float = settings.inspector_card_scale if settings != null else 2.5
+	_card_view.live_info = live_info
 	_card_view.card = card
 	_card_view.scale = Vector2.ONE * scale_factor
 	_card_view.position = Vector2.ZERO
@@ -43,7 +44,7 @@ func open(card: CardData, settings: TouchSettings) -> void:
 	for child: Node in _keywords.get_children():
 		_keywords.remove_child(child)
 		child.queue_free()
-	var entries: Array[KeywordEntry] = KeywordGlossary.get_default().entries_for(card)
+	var entries: Array[KeywordEntry] = KeywordGlossary.get_default().entries_for(card, live_info)
 	_keyword_panel.visible = not entries.is_empty()
 	for entry: KeywordEntry in entries:
 		var name_label := Label.new()
