@@ -6,8 +6,9 @@ extends CombatStage
 
 ## Metres above an actor's drawn top where its badges are anchored.
 var anchor_above: float = 0.2
-## The witch's and Obi's badges hang below their feet, so they never cover the enemies they face.
-var allies_below: bool = true
+## Every actor's badges (health, block, statuses, enemy intents) hang below its feet, on the ground, so the
+## witch's never cover the enemies she faces and both sides read the same way.
+var badges_below: bool = true
 ## Metres below the feet (towards the camera) where the hanging badges start.
 var anchor_below_feet: float = 0.1
 
@@ -53,7 +54,7 @@ func get_screen_anchor(slot: int) -> Vector2:
 
 
 func is_anchor_below(slot: int) -> bool:
-	return allies_below and (slot == WITCH or slot == FAMILIAR)
+	return badges_below
 
 
 func play_lunge(slot: int, target_slot: int, duration: float) -> void:

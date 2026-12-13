@@ -8,7 +8,7 @@ extends Control
 ## Test API (same code paths as the UI): [method play_hand_card], [method sacrifice_hand_card],
 ## [method end_turn], [method begin_drag] / [method drag_to] / [method drop_at], [method get_engine],
 ## [method is_animating], [method wait_until_idle], [method set_instant], [method get_outcome_preview],
-## [method get_mana_pool], [method get_aimed_enemy], [method get_enemy_drop_point].
+## [method get_mana_pool], [method get_aimed_enemy], [method get_enemy_drop_point], [method touch_tap_intent_at].
 ##
 ## Chain aim (PRD dream-deck): dragging a hand card out of the hand shows an [AimArrow] (one fixed colour) from
 ## the card, which stays lifted in its slot, to the pointer; over an enemy (its body, or its badge column and actor
@@ -70,6 +70,19 @@ const SPEED_CHOICES: Array[float] = [1.0, 2.0, 4.0, 0.0]
 @export var auto_return: bool = true
 ## Fight used when no payload arrives (F6) or the request has no encounter.
 @export var default_encounter: EncounterData
+@export_group("Hand")
+## The peeking hand (FR-35): the fraction of a hand card's height on screen at rest (its top band: cost and name).
+@export_range(0.1, 1.0, 0.01) var hand_peek_fraction: float = 0.35
+## Scale of a raised hand card (hovered, focused by a click or dragged), grown from its bottom edge. Touch mode uses
+## the touch settings' selected card scale instead.
+@export_range(1.0, 2.5, 0.05) var hand_raised_scale: float = 1.35
+## Gap (pixels) between a raised card's bottom edge and the bottom of the screen. Keep 0: with a gap the pointer at
+## the very bottom edge leaves the raised card and it flickers between raised and resting.
+@export_range(0.0, 80.0) var hand_raise_margin: float = 0.0
+## Seconds a hand card takes to rise or sink.
+@export_range(0.0, 1.0, 0.01) var hand_raise_seconds: float = 0.12
+## How far (pixels) the mouse may move between press and release on a hand card for the click to focus it.
+@export_range(0.0, 40.0) var hand_click_slop: float = 8.0
 @export_group("Overlay")
 ## Seconds the card UI takes to fade in over the world (overlay mode only).
 @export_range(0.0, 3.0) var overlay_fade_seconds: float = 0.35
@@ -168,6 +181,9 @@ var _touch_selected: HandCard
 ## Touch mode: where the current finger went down (INF when none) and the hand card under it (null when none).
 var _touch_tap_start: Vector2 = Vector2.INF
 var _touch_press_card: HandCard
+## Mouse mode: the hand card a click keeps raised (null when none) and where the mouse pressed a hand card.
+var _focused_card: HandCard
+var _press_point: Vector2 = Vector2.INF
 ## The host's story context (see [constant KEY_STORY_CONTEXT]).
 var _story_context: Dictionary = {}
 ## The payload had a story context: combat announces linked plays.
@@ -208,6 +224,7 @@ func _ready() -> void:
 	_banner.visible = false
 	_turn_notice.visible = false
 	_message_label.text = ""
+	_layout_peeking_hand()
 	if is_overlay():
 		_apply_overlay_look()
 	_start_fight()
@@ -524,6 +541,7 @@ func _build_battlefield() -> void:
 		var zone_id := StringName(ZONE_AIM_PREFIX + str(i))
 		_aim_zones[zone_id] = enemy
 		_drag.register_zone(zone_id, view, _aim_zone_margins(i))
+		view.set_hover_margins(_aim_zone_margins(i))
 	_enemy_row.add_theme_constant_override(&"separation", 24 if _engine.enemies.size() <= 3 else 8)
 	if is_overlay():
 		_obi_view.set_badge_only(true)
@@ -594,6 +612,7 @@ func _can_act() -> bool:
 func _on_hand_pressed(hand_card: HandCard) -> void:
 	if _can_act():
 		_start_drag(hand_card, get_global_mouse_position())
+		_press_point = get_global_mouse_position()
 
 
 func _on_hand_double_clicked(hand_card: HandCard) -> void:
@@ -607,10 +626,12 @@ func _start_drag(hand_card: HandCard, pointer: Vector2) -> void:
 	_drag.cancel()
 	_select_touch_card(null)
 	_clear_hover_preview()
+	_press_point = Vector2.INF
 	_dragged = hand_card
 	hand_card.set_dragging(true)
 	_drag.fallback_zone = &"" if _card_aims(hand_card.index) else ZONE_SEQUENCE
-	_drag.begin(hand_card.index, pointer)
+	_set_intent_tooltips_suppressed(true)
+	_drag.begin(hand_card.index, pointer, hand_card.get_card_control())
 
 
 ## Whether hand card [param hand_index] hits a single enemy, so dragging it shows the aim arrow. Cards that target
@@ -619,10 +640,22 @@ func _card_aims(hand_index: int) -> bool:
 	return hand_index >= 0 and hand_index < _engine.hand.size() and _engine.hand[hand_index].hits_aimed_enemy()
 
 
+## Hides (or restores) the enemies' intent tooltips: none while a card is dragged.
+func _set_intent_tooltips_suppressed(on: bool) -> void:
+	if _state == null:
+		return
+	var who_list: Array[Combatant] = [_engine.witch]
+	who_list.append_array(_state.enemies)
+	for enemy: Combatant in who_list:
+		if _views.has(enemy):
+			_views[enemy].set_tooltips_suppressed(on)
+
+
 func _clear_drag_visuals() -> void:
 	if _dragged != null and is_instance_valid(_dragged):
 		_dragged.set_dragging(false)
 	_dragged = null
+	_set_intent_tooltips_suppressed(false)
 	_mana_pool.clear_hint()
 	_sequence_column.clear_hint()
 	_clear_outcome_preview()
@@ -764,6 +797,57 @@ func _clear_hover_preview() -> void:
 	_clear_outcome_preview()
 
 
+#region Peeking hand
+## The peeking hand (FR-35): the hand row stands on the bottom edge with only [member hand_peek_fraction] of a
+## card above it; the rest of the card hangs below the screen until it is raised.
+func _layout_peeking_hand() -> void:
+	var visible_band: float = roundf(CardView.SIZE.y * hand_peek_fraction)
+	_hand_row.anchor_top = 1.0
+	_hand_row.anchor_bottom = 1.0
+	_hand_row.offset_top = -visible_band
+	_hand_row.offset_bottom = CardView.SIZE.y - visible_band
+
+
+func _configure_peek(hand_card: HandCard) -> void:
+	var visible_band: float = roundf(CardView.SIZE.y * hand_peek_fraction)
+	hand_card.configure_peek(CardView.SIZE.y - visible_band + hand_raise_margin, hand_raised_scale,
+			0.0 if instant else hand_raise_seconds)
+
+
+## Mouse mode: a click on a hand card (released where it was pressed, no drop zone) keeps it raised.
+func focus_hand_card(index: int) -> bool:
+	if index < 0 or index >= _hand_views.size():
+		return false
+	_set_focused_card(_hand_views[index])
+	return true
+
+
+## The hand card a click keeps raised (null when none; tests).
+func get_focused_card() -> HandCard:
+	return _focused_card if _focused_card != null and is_instance_valid(_focused_card) else null
+
+
+func _set_focused_card(hand_card: HandCard) -> void:
+	if get_focused_card() == hand_card:
+		return
+	if get_focused_card() != null:
+		_focused_card.set_focused(false)
+	_focused_card = hand_card
+	if hand_card != null:
+		hand_card.set_focused(true)
+
+
+## Mouse mode: a press anywhere but on the focused card puts it back (a press on another card then focuses that
+## one when it is released in place).
+func _mouse_unfocus_input(event: InputEvent) -> void:
+	var button := event as InputEventMouseButton
+	if button == null or not button.pressed or get_focused_card() == null:
+		return
+	if not _focused_card.get_card_rect().has_point(button.position):
+		_set_focused_card(null)
+#endregion
+
+
 #region Touch
 ## Touch mode reads the finger here rather than on the cards (overlapping cards are picked in tree order, not in
 ## the order they are drawn, and the selected card is drawn grown over its neighbours). A tap on a hand card selects
@@ -773,6 +857,7 @@ func _clear_hover_preview() -> void:
 ## second, deliberate gesture, so reading a card never plays it; a long press (inspect, tooltip) never plays.
 func _input(event: InputEvent) -> void:
 	if not InputMode.is_touch():
+		_mouse_unfocus_input(event)
 		return
 	var motion := event as InputEventMouseMotion
 	if motion != null:
@@ -801,7 +886,7 @@ func _input(event: InputEvent) -> void:
 		tap_hand_card(pressed_card.index)
 	elif _is_over_hand(button.position):
 		return
-	else:
+	elif get_touch_selected() != null or not touch_tap_intent_at(button.position):
 		touch_tap_at(button.position)
 
 
@@ -844,6 +929,23 @@ func _select_touch_card(hand_card: HandCard) -> void:
 ## The selected hand card in touch mode (null when none; tests).
 func get_touch_selected() -> HandCard:
 	return _touch_selected if _touch_selected != null and is_instance_valid(_touch_selected) else null
+
+
+## A tap on an enemy's intent icon with no hand card selected shows its tooltip bubble; true when it did.
+## (With a card selected the tap plays it instead, see [method touch_tap_at].)
+func touch_tap_intent_at(point: Vector2) -> bool:
+	if get_touch_selected() != null:
+		return false
+	var who_list: Array[Combatant] = [_engine.witch]
+	who_list.append_array(_state.enemies)
+	for enemy: Combatant in who_list:
+		if not _views.has(enemy):
+			continue
+		var tip: String = _views[enemy].intent_tooltip_at(point)
+		if not tip.is_empty():
+			InputMode.show_tooltip(tip, point)
+			return true
+	return false
 
 
 ## What a tap at [param point] (global pixels, outside the hand) does while a card is selected; true when it played
@@ -916,7 +1018,13 @@ func _card_tag(card: CardData) -> String:
 
 
 func _on_dropped(hand_index: int, zone_id: StringName) -> void:
+	var clicked: HandCard = _dragged
 	_clear_drag_visuals()
+	if zone_id == &"" and not _drag.was_cancelled and clicked != null and is_instance_valid(clicked) \
+			and _press_point.is_finite() \
+			and get_global_mouse_position().distance_to(_press_point) <= hand_click_slop:
+		_set_focused_card(clicked)
+	_press_point = Vector2.INF
 	if hand_index >= 0:
 		if zone_id == ZONE_SACRIFICE:
 			sacrifice_hand_card(hand_index)
@@ -1190,7 +1298,7 @@ func _play_event(event: CombatEvent) -> void:
 			await _wait(1.0)
 		CombatEvent.Type.INTENT_CHANGED:
 			if target_view != null and event.target != null:
-				target_view.show_intent(event.action)
+				_show_intent(event.target, event.action)
 		CombatEvent.Type.AIM_CHANGED:
 			_refresh_aim_marker()
 		CombatEvent.Type.FIGHT_ENDED:
@@ -1277,6 +1385,7 @@ func _add_hand_cards(cards: Array[CardData]) -> void:
 		hand_card.double_clicked.connect(_on_hand_double_clicked)
 		hand_card.hover_changed.connect(_on_hand_hover_changed)
 		hand_card.sacrifice_requested.connect(_on_hand_sacrifice_requested)
+		_configure_peek(hand_card)
 		_hand_views.append(hand_card)
 	_update_hand_layout()
 	_refresh_hand_pointer_order.call_deferred()
@@ -1295,6 +1404,8 @@ func _remove_hand_card(index: int) -> void:
 		_hovered_card = null
 	if _touch_selected == hand_card:
 		_touch_selected = null
+	if _focused_card == hand_card:
+		_focused_card = null
 	_refresh_hand_pointer_order.call_deferred()
 	for i: int in _hand_views.size():
 		_hand_views[i].index = i
@@ -1387,11 +1498,19 @@ func _refresh_buttons() -> void:
 	_end_turn_button.disabled = _busy or _finished or (_engine != null and _engine.is_over())
 
 
+## Shows [param enemy]'s intent icons. The numbers are computed from the live engine: mid-playback they may
+## already include later events of the same batch; _refresh_all at the end of every batch (when the shown state
+## equals the engine) makes them exact.
+func _show_intent(enemy: Combatant, action: EnemyActionData) -> void:
+	if _views.has(enemy):
+		_views[enemy].show_intent(action, IntentForecast.parts(_engine, enemy, action))
+
+
 func _refresh_all() -> void:
 	for who: Combatant in _views:
 		_refresh_combatant(who)
 	for enemy: Combatant in _state.enemies:
-		_views[enemy].show_intent(_state.intents.get(enemy))
+		_show_intent(enemy, _state.intents.get(enemy))
 	_refresh_mana()
 	_refresh_piles()
 	_refresh_aim_marker()

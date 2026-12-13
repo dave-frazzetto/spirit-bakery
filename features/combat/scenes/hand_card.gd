@@ -2,8 +2,11 @@ class_name HandCard
 extends Control
 ## One card in the hand. Wraps a [CardView]; reports a press (start of a drag), a double click (play), the
 ## hover starting and ending, and a sacrifice request (right click, or the skull button that shows at the
-## bottom right while hovered) upward. It never acts on the card. Hovering lifts the card; the scene can
-## put a link hint above it ([method show_link_hint]) and allow the skull ([method set_sacrifice_available]).
+## bottom right while hovered) upward. It never acts on the card. The hand peeks (FR-35): at rest the card sits low
+## with only its top band on screen; hovering, focusing ([method set_focused], a click) or dragging raises it fully
+## and grows it from its bottom edge ([method configure_peek] sets how far and how much, the scene owns the numbers).
+## The scene can put a link hint above it ([method show_link_hint]) and allow the skull
+## ([method set_sacrifice_available]).
 ## Touch mode ([InputMode]) has no hover and the card reports no presses: the combat scene reads the finger itself
 ## (overlapping cards are picked in tree order, not in the order they are drawn) and selects the tapped card, which
 ## then looks hovered and grows to be readable ([method set_touch_selected]); a long press opens the card inspector
@@ -16,10 +19,6 @@ signal hover_changed(hand_card: HandCard, hovered: bool)
 ## Right click on the card or a click on its skull button.
 signal sacrifice_requested(hand_card: HandCard)
 
-## How far (pixels) the card lifts while hovered.
-@export_range(0, 100) var hover_lift: float = 36.0
-## How far (pixels) the card lifts while it is dragged (the aim arrow leaves from it).
-@export_range(0, 200) var drag_lift: float = 48.0
 ## Tint of the card while it is dragged (above 1 brightens).
 @export var drag_tint: Color = Color(1.18, 1.18, 1.1)
 ## How far (pixels) below the card's top edge the aim arrow starts (negative: above it, so the arrow's origin dot
@@ -42,6 +41,14 @@ var _over_view: bool = false
 var _over_button: bool = false
 ## Touch mode: the scene selected this card (a tap).
 var _touch_selected: bool = false
+## Mouse mode: a click keeps the card raised until the next click elsewhere (the scene decides).
+var _focused: bool = false
+## How far (pixels) the card rises when raised, its scale then (mouse; touch uses the touch settings' selected
+## scale) and the seconds the move takes (0 = at once). Set by the scene with [method configure_peek].
+var _raise_height: float = 36.0
+var _raised_scale: float = 1.0
+var _raise_seconds: float = 0.0
+var _lift_tween: Tween
 
 
 func _ready() -> void:
@@ -70,6 +77,7 @@ func _ready() -> void:
 	_sacrifice_button.visible = false
 	_link_hint.visible = false
 	_view.card = card
+	_fit_view.call_deferred()
 
 
 func bind(hand_index: int, data: CardData) -> void:
@@ -77,6 +85,44 @@ func bind(hand_index: int, data: CardData) -> void:
 	card = data
 	if is_node_ready():
 		_view.card = data
+		_fit_view.call_deferred()
+
+
+## The card face's wrapping labels can report a tall minimum size before their width settles, and a free Control
+## never shrinks back by itself: put the drawn card back to its real size so it rises, grows and is hit where it
+## is drawn.
+func _fit_view() -> void:
+	_view.size = Vector2.ZERO
+	_view.pivot_offset = Vector2(_view.size.x * 0.5, _view.size.y)
+
+
+## The peeking hand (FR-35): raised, the card rises [param raise_height] pixels and grows to [param raised_scale]
+## (from its bottom edge) over [param seconds].
+func configure_peek(raise_height: float, raised_scale: float, seconds: float) -> void:
+	_raise_height = raise_height
+	_raised_scale = raised_scale
+	_raise_seconds = seconds
+	_refresh_lift(true)
+
+
+## Mouse mode: a clicked card stays raised (focused) until the scene puts it back.
+func set_focused(focused: bool) -> void:
+	_focused = focused
+	_refresh_lift()
+
+
+func is_focused() -> bool:
+	return _focused
+
+
+## Raised: hovered, focused, selected by a tap or dragged (fully on screen, grown).
+func is_raised() -> bool:
+	return _dragging or _hovered or _focused or _touch_selected
+
+
+## The drawn card (it rises above the card's slot; the drag controller treats it as part of the hand).
+func get_card_control() -> Control:
+	return _view
 
 
 ## The live cost and numbers of the fight on the card (see [member CardView.cost_override], [member CardView.live_info]).
@@ -92,7 +138,7 @@ func set_affordable(affordable: bool) -> void:
 	_view.dimmed = not affordable
 
 
-## While the card is dragged it stays in its slot, lifted and brightened; the scene's aim arrow leaves from it.
+## While the card is dragged it stays in its slot, raised and brightened; the scene's aim arrow leaves from it.
 func set_dragging(dragging: bool) -> void:
 	_dragging = dragging
 	_refresh_lift()
@@ -142,7 +188,7 @@ func set_pointer_enabled(enabled: bool) -> void:
 	_view.mouse_filter = Control.MOUSE_FILTER_STOP if enabled else Control.MOUSE_FILTER_IGNORE
 
 
-## Touch mode's hover: the tapped card is selected (lifted, grown from its bottom edge so it is readable, link hint
+## Touch mode's hover: the tapped card is selected (raised, grown from its bottom edge so it is readable, link hint
 ## and skull button as when hovered). False puts it back.
 func set_touch_selected(selected: bool) -> void:
 	_touch_selected = selected
@@ -195,10 +241,25 @@ func _set_hovered(hovered: bool) -> void:
 	hover_changed.emit(self, hovered)
 
 
-func _refresh_lift() -> void:
-	var grow: float = InputMode.settings.selected_card_scale if _touch_selected and not _dragging else 1.0
+## Raised or at rest (see [method is_raised]), tweened unless [param at_once]. The hovered card draws over a
+## focused one, the selected and the dragged card over everything.
+func _refresh_lift(at_once: bool = false) -> void:
+	_view.size = Vector2.ZERO
+	var raised: bool = is_raised()
+	var grow: float = 1.0
+	if raised:
+		grow = InputMode.settings.selected_card_scale if InputMode.is_touch() else _raised_scale
 	_view.pivot_offset = Vector2(_view.size.x * 0.5, _view.size.y)
-	_view.scale = Vector2.ONE * grow
-	z_index = 6 if _dragging or _touch_selected else (5 if _hovered else 0)
-	_view.position.y = -drag_lift if _dragging else (-hover_lift if _hovered else 0.0)
+	z_index = 7 if _dragging else (6 if _touch_selected or _hovered else (5 if _focused else 0))
 	modulate = drag_tint if _dragging else Color.WHITE
+	var target_y: float = -_raise_height if raised else 0.0
+	if _lift_tween != null:
+		_lift_tween.kill()
+		_lift_tween = null
+	if at_once or _raise_seconds <= 0.0 or not is_inside_tree():
+		_view.position.y = target_y
+		_view.scale = Vector2.ONE * grow
+		return
+	_lift_tween = create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_lift_tween.tween_property(_view, "position:y", target_y, _raise_seconds)
+	_lift_tween.tween_property(_view, "scale", Vector2.ONE * grow, _raise_seconds)

@@ -6,13 +6,6 @@ extends Control
 
 const POPUP_SCENE: PackedScene = preload("res://features/combat/scenes/number_popup.tscn")
 
-## Intent colours by [enum EnemyActionData.Intent] (placeholder icon colour).
-const INTENT_COLORS: Array[Color] = [
-	Color(0.9, 0.3, 0.3), Color(0.35, 0.6, 0.95), Color(0.95, 0.75, 0.25),
-	Color(0.4, 0.85, 0.5), Color(0.75, 0.4, 0.9), Color(0.6, 0.6, 0.6),
-]
-const INTENT_LABELS: Array[String] = ["ATK", "DEF", "BUFF", "HEAL", "DEBUFF", "?"]
-
 ## Show the intent box above the body (enemies).
 @export var shows_intent: bool = true
 ## Show the health bar and block counter.
@@ -29,6 +22,10 @@ const INTENT_LABELS: Array[String] = ["ATK", "DEF", "BUFF", "HEAL", "DEBUFF", "?
 @export var attack_bonus_label: String = "Swell"
 ## Tooltip text of the attack bonus trait line.
 @export var attack_bonus_description: String = "Every hit deals that much more damage for the rest of the fight."
+## Placeholder colour of the passive traits icon.
+@export var traits_color: Color = Color(0.95, 0.75, 0.55)
+## Placeholder colour of the attack bonus icon.
+@export var attack_bonus_color: Color = Color(0.95, 0.55, 0.25)
 ## Colour of the chevron over the enemy the witch's plays aim at (PRD dream-deck "chain aim"); the combat
 ## scene sets it to its aim arrow colour.
 @export var aim_color: Color = Color(1.0, 0.84, 0.3):
@@ -37,9 +34,10 @@ const INTENT_LABELS: Array[String] = ["ATK", "DEF", "BUFF", "HEAL", "DEBUFF", "?
 		if _aim_chevron != null:
 			_aim_chevron.color = value
 
+@onready var _hover_area: TooltipArea = %HoverArea
 @onready var _intent_box: PanelContainer = %IntentBox
-@onready var _intent_art: ArtView = %IntentArt
-@onready var _intent_label: Label = %IntentLabel
+@onready var _intent_note_label: Label = %IntentNote
+@onready var _intent_row: IntentRow = %IntentRow
 @onready var _body: ArtView = %Body
 @onready var _body_holder: Control = $VBox/BodyHolder
 @onready var _vbox: VBoxContainer = $VBox
@@ -47,8 +45,7 @@ const INTENT_LABELS: Array[String] = ["ATK", "DEF", "BUFF", "HEAL", "DEBUFF", "?
 @onready var _health_bar: ProgressBar = %HealthBar
 @onready var _health_label: Label = %HealthLabel
 @onready var _block_label: Label = %BlockLabel
-@onready var _traits_label: Label = %TraitsLabel
-@onready var _status_label: Label = %StatusLabel
+@onready var _status_row: IntentRow = %StatusRow
 @onready var _popup_layer: Control = %PopupLayer
 @onready var _outcome_badge: OutcomeBadge = %OutcomeBadge
 @onready var _aim_chevron: CombatIcon = %AimChevron
@@ -58,16 +55,36 @@ var _move_tween: Tween
 var _badge_only: bool = false
 var _dead: bool = false
 var _intent_action: EnemyActionData
+var _intent_parts: Array[IntentForecast.Part] = []
 var _intent_note: String = ""
+var _traits_text: String = ""
+var _status_text: String = ""
+var _statuses: Array[Dictionary] = []
+var _attack_bonus: int = 0
+@export_group("Badges")
+## Outline colour of the badge texts (name, health, block, traits, statuses).
+@export var badge_outline_color: Color = Color(0.02, 0.01, 0.04, 1)
+## Outline thickness of the badge texts, in pixels.
+@export_range(0, 16) var badge_outline_size: int = 6
+## Colour of the dark plate behind block, traits, statuses and the intent.
+@export var badge_plate_color: Color = Color(0.04, 0.03, 0.07, 0.78)
+## Plate content margins (x: left and right, y: top and bottom).
+@export var badge_plate_margin: Vector2 = Vector2(8, 2)
+## Corner radius of the badge plate.
+@export_range(0, 24) var badge_plate_corner: int = 6
+@export_group("")
+
 var _aimed: bool = false
+var _hover_margins: Vector4 = Vector4.ZERO
 
 
 func _ready() -> void:
 	_intent_box.visible = shows_intent
 	_health_bar.visible = shows_health
-	_traits_label.visible = false
 	_block_label.visible = false
-	_status_label.text = ""
+	_style_badges()
+	_intent_row.apply_badge_style(badge_outline_color, badge_outline_size, make_badge_plate())
+	_status_row.apply_badge_style(badge_outline_color, badge_outline_size, make_badge_plate())
 	var fill := StyleBoxFlat.new()
 	fill.bg_color = health_color
 	fill.set_corner_radius_all(4)
@@ -78,6 +95,30 @@ func _ready() -> void:
 	_health_bar.add_theme_stylebox_override(&"background", back)
 	_aim_chevron.color = aim_color
 	_refresh_aim()
+	_hover_area.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# item_rect_changed fires on moves as well as resizes: the body slides when the intent box above it grows.
+	item_rect_changed.connect(_layout_hover_area)
+	_body_holder.item_rect_changed.connect(_layout_hover_area)
+
+
+## A new dark plate under badge text, from the Badges exports (also for icon + number widgets).
+func make_badge_plate() -> StyleBoxFlat:
+	var plate := StyleBoxFlat.new()
+	plate.bg_color = badge_plate_color
+	plate.set_corner_radius_all(badge_plate_corner)
+	plate.content_margin_left = badge_plate_margin.x
+	plate.content_margin_right = badge_plate_margin.x
+	plate.content_margin_top = badge_plate_margin.y
+	plate.content_margin_bottom = badge_plate_margin.y
+	return plate
+
+
+func _style_badges() -> void:
+	for label: Label in [_intent_note_label, _name_label, _health_label, _block_label]:
+		label.add_theme_color_override(&"font_outline_color", badge_outline_color)
+		label.add_theme_constant_override(&"outline_size", badge_outline_size)
+	_block_label.add_theme_stylebox_override(&"normal", make_badge_plate())
+	_intent_box.add_theme_stylebox_override(&"panel", make_badge_plate())
 
 
 ## Sets the placeholder body and name.
@@ -100,53 +141,85 @@ func show_block(block: int) -> void:
 	_block_label.text = "Block %d" % block
 
 
-## One line about the enemy's passive traits (empty hides it).
+## The passive traits as one icon whose tooltip is [param text] (empty hides it).
 func show_traits(text: String) -> void:
-	_traits_label.text = text
-	_traits_label.visible = not text.is_empty()
+	_traits_text = text
+	_refresh_status_row()
 
 
-## [param statuses]: dictionaries with name, stacks, shows_stacks, description (see [CombatViewState.Shown]). The badge
-## number is the stack count (statuses that do not stack show the name only). [param attack_bonus] above 0 adds the
-## permanent attack bonus trait as a line ("Swell +N", see [member attack_bonus_label]).
+## [param statuses]: dictionaries with name, stacks, shows_stacks, color, description (see [CombatViewState.Shown]).
+## One [BadgeIcon] each, its number the stack count (none for statuses that do not stack). [param attack_bonus]
+## other than 0 adds the permanent attack bonus trait (Swell) with its total.
 func show_statuses(statuses: Array[Dictionary], attack_bonus: int = 0) -> void:
+	_statuses = statuses
+	_attack_bonus = attack_bonus
+	_refresh_status_row()
+
+
+func _refresh_status_row() -> void:
+	var parts: Array[IntentForecast.Part] = []
 	var lines: PackedStringArray = []
-	var tips: PackedStringArray = []
-	if attack_bonus != 0:
-		lines.append("%s %+d" % [attack_bonus_label, attack_bonus])
-		tips.append("%s %+d: %s" % [attack_bonus_label, attack_bonus, attack_bonus_description])
-	for status: Dictionary in statuses:
+	if not _traits_text.is_empty():
+		var trait_part := IntentForecast.Part.new()
+		trait_part.kind = &"trait"
+		trait_part.fallback_kind = IntentIconSet.BUFF
+		trait_part.color = traits_color
+		trait_part.text = "Traits: %s" % _traits_text
+		parts.append(trait_part)
+	if _attack_bonus != 0:
+		var bonus := IntentForecast.Part.new()
+		bonus.kind = &"attack_bonus"
+		bonus.fallback_kind = IntentIconSet.BUFF
+		bonus.color = attack_bonus_color
+		bonus.amount = absi(_attack_bonus)
+		bonus.text = "%s %+d: %s" % [attack_bonus_label, _attack_bonus, attack_bonus_description]
+		parts.append(bonus)
+		lines.append("%s %+d" % [attack_bonus_label, _attack_bonus])
+	for status: Dictionary in _statuses:
+		var part := IntentForecast.Part.new()
+		part.kind = status["id"]
+		part.fallback_kind = IntentIconSet.BUFF
+		part.color = status.get("color", Color(0, 0, 0, 0))
 		var stacks: int = status.get("stacks", 1)
 		if status.get("shows_stacks", true):
+			part.amount = stacks
+			part.text = "%s (%d): %s Lasts until the end of its turn." % [status["name"], stacks, status["description"]]
 			lines.append("%s %d" % [status["name"], stacks])
-			tips.append("%s (%d): %s Lasts until the end of its turn." % [status["name"], stacks, status["description"]])
 		else:
+			part.text = "%s: %s Lasts until the end of its turn." % [status["name"], status["description"]]
 			lines.append(status["name"])
-			tips.append("%s: %s Lasts until the end of its turn." % [status["name"], status["description"]])
-	_status_label.text = "\n".join(lines)
-	_status_label.tooltip_text = "\n".join(tips)
+		parts.append(part)
+	_status_text = "\n".join(lines)
+	_status_row.show_parts(parts, "")
+	_status_row.visible = not parts.is_empty()
 
 
 ## The status lines shown right now (test API).
 func get_status_text() -> String:
-	return _status_label.text
+	return _status_text
 
 
-## Shows what the enemy will do on its next turn (null hides it).
-func show_intent(action: EnemyActionData) -> void:
+## The status icons (test API).
+func get_status_row() -> IntentRow:
+	return _status_row
+
+
+## Shows what the enemy will do on its next turn as icons with numbers ([param parts] from [IntentForecast]);
+## null hides it.
+func show_intent(action: EnemyActionData, parts: Array[IntentForecast.Part] = []) -> void:
 	_intent_action = action
+	_intent_parts = parts
 	_intent_box.visible = shows_intent and action != null
-	if action == null:
+	if action == null or not shows_intent:
+		_set_hover_tip("")
 		return
-	var kind: int = clampi(action.intent, 0, INTENT_COLORS.size() - 1)
-	_intent_art.color = INTENT_COLORS[kind]
-	_intent_art.texture = action.intent_icon
-	_intent_art.label_text = INTENT_LABELS[kind] if action.intent_icon == null else ""
-	_intent_label.text = "%s\n%s" % [action.display_name, action.get_rules_text()]
-	_intent_box.tooltip_text = "Next turn: %s" % action.get_rules_text()
+	var tip: String = IntentForecast.tooltip(action)
+	_intent_note_label.text = _intent_note
+	_intent_note_label.visible = not _intent_note.is_empty()
 	if not _intent_note.is_empty():
-		_intent_label.text = "%s\n%s" % [_intent_note, _intent_label.text]
-		_intent_box.tooltip_text = "%s\n%s" % [_intent_note, _intent_box.tooltip_text]
+		tip = "%s\n%s" % [_intent_note, tip]
+	_intent_row.show_parts(parts, tip)
+	_set_hover_tip(tip)
 	_intent_box.modulate = Color(1, 1, 1, 0.55) if _intent_note.begins_with("Asleep") else Color.WHITE
 
 
@@ -155,7 +228,7 @@ func set_intent_note(note: String) -> void:
 	if note == _intent_note:
 		return
 	_intent_note = note
-	show_intent(_intent_action)
+	show_intent(_intent_action, _intent_parts)
 
 
 ## Body lunges [param direction] (+1 right, -1 left) and returns. [param duration] <= 0 does nothing.
@@ -259,6 +332,7 @@ func set_badge_only(enabled: bool) -> void:
 	if enabled:
 		custom_minimum_size = Vector2(badge_width, 0.0)
 		size = Vector2(badge_width, _vbox.get_combined_minimum_size().y)
+	_layout_hover_area()
 
 
 func is_badge_only() -> bool:
@@ -279,11 +353,79 @@ func place_at_anchor(anchor: Vector2, below: bool = false) -> void:
 		return
 	if not _dead:
 		visible = true
+	_order_for_anchor(below)
 	var height: float = _vbox.get_combined_minimum_size().y
 	size = Vector2(badge_width, height)
 	global_position = anchor - Vector2(badge_width * 0.5, 0.0 if below else height)
+	_layout_hover_area()
+
+
+## Hanging below the actor, the health bar comes first and the intent right under it; above the actor (or
+## standalone) the intent stays on top, nearest the enemy's head.
+func _order_for_anchor(below: bool) -> void:
+	var intent_box: Control = _vbox.get_node(^"IntentBox")
+	var health_bar: Control = _vbox.get_node(^"HealthBar")
+	if below and intent_box.get_index() < health_bar.get_index():
+		_vbox.move_child(intent_box, health_bar.get_index())  # lands right after the health bar
+	elif not below and intent_box.get_index() != 0:
+		_vbox.move_child(intent_box, 0)
 
 
 ## Global rect of the body (placeholder portrait); sequence VFX wrap around it.
 func get_body_global_rect() -> Rect2:
 	return _body_holder.get_global_rect()
+
+
+## How far (left, top, right, bottom pixels) the hover area reaches past the badge column in badge-only mode,
+## so it covers the actor standing in the world (the same margins as the enemy's drop zone).
+func set_hover_margins(margins: Vector4) -> void:
+	_hover_margins = margins
+	_layout_hover_area()
+
+
+## The hover area covers the body (standalone) or the badge column grown by the hover margins (badge-only).
+func _layout_hover_area() -> void:
+	if _hover_area == null:
+		return
+	if _badge_only:
+		# Only the actor's side of the column (the reach margin), never the badge column itself, so a neighbour's
+		# hover area cannot cover this view's own badge icons and steal their tooltips.
+		var width: float = size.x + _hover_margins.x + _hover_margins.z
+		if _hover_margins.y >= _hover_margins.w:
+			_hover_area.position = Vector2(-_hover_margins.x, -_hover_margins.y)
+			_hover_area.size = Vector2(width, _hover_margins.y)
+		else:
+			_hover_area.position = Vector2(-_hover_margins.x, size.y)
+			_hover_area.size = Vector2(width, _hover_margins.w)
+	else:
+		var rect: Rect2 = _body_holder.get_global_rect()
+		_hover_area.global_position = rect.position
+		_hover_area.size = rect.size
+
+
+## The intent tip lives on the hover area; empty (no intent) makes it ignore the pointer.
+func _set_hover_tip(tip: String) -> void:
+	_hover_area.tooltip_text = tip
+	_hover_area.mouse_filter = Control.MOUSE_FILTER_PASS if not tip.is_empty() else Control.MOUSE_FILTER_IGNORE
+	_layout_hover_area()
+	_layout_hover_area.call_deferred()
+
+
+## Hides the intent tooltips (icons and hover area) while a card is dragged.
+func set_tooltips_suppressed(on: bool) -> void:
+	_hover_area.suppressed = on
+	_intent_row.set_tooltips_suppressed(on)
+	_status_row.set_tooltips_suppressed(on)
+
+
+## The intent tip of the icon under [param global_point] with the note in front ("" when no icon is there).
+func intent_tooltip_at(global_point: Vector2) -> String:
+	if _dead:
+		return ""
+	if _status_row.visible:
+		var status_tip: String = _status_row.tooltip_at(global_point)
+		if not status_tip.is_empty():
+			return status_tip
+	if not _intent_box.visible:
+		return ""
+	return _intent_row.tooltip_at(global_point)
