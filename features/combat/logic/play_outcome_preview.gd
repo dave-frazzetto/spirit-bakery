@@ -28,6 +28,10 @@ class EnemyOutcome:
 	var charmed_after: bool = false
 	var woken: int = 0
 	var wake_bonus: int = 0
+	## Shield charges the play would spend on this enemy (one per hit while it has any) and the charges it would
+	## end the play with (SDD 6 FR-32).
+	var shields_spent: int = 0
+	var shields_after: int = 0
 
 	## Health plus block lost (what a "damage dealt" badge shows).
 	func total_damage() -> int:
@@ -58,6 +62,9 @@ var witch_block_after: int = 0
 ## True when a Moon-phase card in the replay could not pay its Moonlight, so the sequence breaks after the play
 ## (SDD 6 FR-15: the drag preview warns of it).
 var breaks_after: bool = false
+## Enemies the play would spawn (on-death splits, SDD 6 FR-32). They are not in [member enemies] (they are not alive
+## now), and a last enemy that splits does not win the fight.
+var spawned: int = 0
 ## True when the play would win the fight (every enemy dies) or lose it (the witch dies).
 var fight_won: bool = false
 var fight_lost: bool = false
@@ -72,7 +79,8 @@ static func build(real: CombatEngine, sim: CombatEngine, hand_index: int, target
 	preview.hand_index = hand_index
 	preview.target = target if target != null else real.aimed_enemy()
 	preview.extends_sequence = real.sequence.would_extend(preview.card)
-	# Clone order matches: sim.enemies[i] is real.enemies[i] (the copy is made before anything dies).
+	# Clone order matches: sim.enemies[i] is real.enemies[i] (the copy is made before anything dies or spawns; sim
+	# enemies spawned during the play are simply not in by_sim).
 	var by_sim: Dictionary[Combatant, EnemyOutcome] = {}
 	for i: int in real.enemies.size():
 		var outcome := EnemyOutcome.new()
@@ -111,12 +119,18 @@ static func build(real: CombatEngine, sim: CombatEngine, hand_index: int, target
 			CombatEvent.Type.ENEMY_DIED:
 				if foe != null:
 					foe.dies = true
+			CombatEvent.Type.SHIELD_CHANGED:
+				if foe != null and event.text == "spent":
+					foe.shields_spent += 1
 			CombatEvent.Type.MOON_PHASE_FIZZLED:
 				preview.breaks_after = true
+			CombatEvent.Type.ENEMY_SPAWNED:
+				preview.spawned += 1
 	for sim_enemy: Combatant in by_sim:
 		var outcome: EnemyOutcome = by_sim[sim_enemy]
 		outcome.health_after = maxi(0, sim_enemy.health)
 		outcome.block_after = sim_enemy.block
+		outcome.shields_after = sim_enemy.shield_charges
 		outcome.asleep_after = sim_enemy.is_alive() and sim_enemy.is_asleep()
 		outcome.charmed_after = sim_enemy.is_alive() and sim_enemy.is_charmed()
 	preview.witch_health_after = maxi(0, sim.witch.health)

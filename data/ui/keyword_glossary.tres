@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="KeywordGlossary" load_steps=14 format=3]
+[gd_resource type="Resource" script_class="KeywordGlossary" load_steps=18 format=3]
 
 [ext_resource type="Script" path="res://core/data_types/keyword_glossary.gd" id="1"]
 [ext_resource type="Script" path="res://core/data_types/keyword_entry.gd" id="2"]
@@ -58,7 +58,27 @@ script = ExtResource("2")
 keyword = "Sequence"
 description = "The cards you played this turn. Every play replays the whole sequence, so earlier cards resolve again."
 
+[sub_resource type="Resource" id="e11"]
+script = ExtResource("2")
+keyword = "Poison"
+description = "Loses that much health at the end of its turn, ignoring block. Lasts until the end of its turn."
+
+[sub_resource type="Resource" id="e12"]
+script = ExtResource("2")
+keyword = "Frail"
+description = "Gains 10% less block per stack, rounded down. Lasts until the end of its turn."
+
+[sub_resource type="Resource" id="e13"]
+script = ExtResource("2")
+keyword = "Shield"
+description = "Each hit on a shielded enemy breaks one shield charge and deals no damage. A Sweep is one hit per enemy."
+
+[sub_resource type="Resource" id="e14"]
+script = ExtResource("2")
+keyword = "On death"
+description = "Happens when this enemy dies, whatever killed it."
+
 [resource]
 script = ExtResource("1")
-entries = Array[ExtResource("2")]([SubResource("e0"), SubResource("e1"), SubResource("e2"), SubResource("e3"), SubResource("e4"), SubResource("e5"), SubResource("e6"), SubResource("e7"), SubResource("e8"), SubResource("e9"), SubResource("e10")])
+entries = Array[ExtResource("2")]([SubResource("e0"), SubResource("e1"), SubResource("e2"), SubResource("e3"), SubResource("e4"), SubResource("e5"), SubResource("e6"), SubResource("e7"), SubResource("e8"), SubResource("e9"), SubResource("e10"), SubResource("e11"), SubResource("e12"), SubResource("e13"), SubResource("e14")])
 spores_keyword = "Spores"

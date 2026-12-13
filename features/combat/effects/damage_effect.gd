@@ -31,17 +31,14 @@ func apply(ctx: Object) -> void:
 	var c: EffectContext = EffectText.cast(ctx)
 	if c.resolve_targets(target).is_empty():
 		return
-	var hits: int = 1
-	if extra_hits_per != CardEffect.Counter.NONE:
-		hits += maxi(0, c.count(extra_hits_per))
-	for h: int in hits:
+	for h: int in hits_for(c):
 		# Targets and counts are re-read at each hit (a death earlier changes later hits); Moonlight is read by the
 		# damage pipeline at every single hit.
 		var targets: Array[Combatant] = c.resolve_targets(target)
 		if targets.is_empty():
 			return
-		var base: int = _base(c)
-		var times: int = _multiplier(c)
+		var base: int = base_for(c)
+		var times: int = multiplier_for(c)
 		for t: Combatant in targets:
 			if c.engine.outcome != CombatEngine.Outcome.ONGOING:
 				return
@@ -49,17 +46,26 @@ func apply(ctx: Object) -> void:
 
 
 ## Base damage of one hit right now (before Moonlight): amount, doubled per resolution, plus the counter bonus.
-func _base(c: EffectContext) -> int:
+## Public so the intent forecast uses the same math as [method apply].
+func base_for(c: EffectContext) -> int:
 	var base: int = amount
 	if doubles_each_resolution and c.entry != null:
 		base *= 1 << clampi(c.entry.times_resolved - 1, 0, MAX_DOUBLINGS)
 	return base + bonus_amount * c.count(bonus_per)
 
 
-func _multiplier(c: EffectContext) -> int:
+## The count the hit is multiplied by right now (1 without a multiplier counter, never below 0).
+func multiplier_for(c: EffectContext) -> int:
 	if multiplier == CardEffect.Counter.NONE:
 		return 1
 	return maxi(0, c.count(multiplier))
+
+
+## Number of hits right now: 1 + the extra-hits counter (never below 1).
+func hits_for(c: EffectContext) -> int:
+	if extra_hits_per == CardEffect.Counter.NONE:
+		return 1
+	return 1 + maxi(0, c.count(extra_hits_per))
 
 
 func describe() -> String:

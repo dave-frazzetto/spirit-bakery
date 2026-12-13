@@ -13,6 +13,9 @@ var entry: SequenceEntry
 var replay: bool = false
 ## How deep in a chain of Echoes this resolution is (0 = a normal resolution), see [method CombatEngine.resolve_again].
 var echo_depth: int = 0
+## Index in [member CombatEngine.enemies] where spawns go (-1 = right behind a living source, else at the back). Set to
+## the dead enemy's old place for on-death effects, so a split takes its place.
+var spawn_at: int = -1
 
 
 func _init(owner_engine: CombatEngine, from: Combatant, rule: Targeting.Rule, seq_entry: SequenceEntry = null, is_replay: bool = false) -> void:
@@ -94,12 +97,21 @@ func _event(type: CombatEvent.Type, target: Combatant = null, amount: int = 0) -
 ## Sequence Might, Weak, the target's incoming hooks), then block. A hit on a sleeping combatant wakes it first; only a
 ## hit with the Rude Awakening ability ([param awakening_bonus] above 0) adds that bonus to the base damage. The hit
 ## wakes it even when block absorbs everything.
+## Every call is one hit (each target of a Sweep, each hit of a multi-hit). A target with shield charges (SDD 6 FR-32)
+## spends one and takes nothing, whatever the hit's size (a 0-damage hit such as Moonfall at 0 Moonlight spends one
+## too): SHIELD_CHANGED "spent" instead of DAMAGE, block untouched, no death or phase-two check.
 func deal_damage(target: Combatant, base_amount: int, awakening_bonus: int = 0, multiplier: int = 1) -> void:
 	if not target.is_alive() or engine.outcome != CombatEngine.Outcome.ONGOING:
 		return
 	if target.is_asleep():
 		wake(target, awakening_bonus)
 		base_amount += awakening_bonus
+	if target.shield_charges > 0:
+		target.shield_charges -= 1
+		var spent: CombatEvent = _event(CombatEvent.Type.SHIELD_CHANGED, target, target.shield_charges)
+		spent.text = "spent"
+		engine.record(spent)
+		return
 	var amount: int = DamageCalc.hit(engine, source, target, base_amount, multiplier)
 	var lost_blocked: Vector2i = target.take_damage(amount)
 	var event: CombatEvent = _event(CombatEvent.Type.DAMAGE, target, lost_blocked.x)
@@ -113,6 +125,7 @@ func deal_damage(target: Combatant, base_amount: int, awakening_bonus: int = 0, 
 
 ## [param target] loses [param amount] health directly (Eclipse's halving, SDD 6 FR-21): no damage pipeline, no
 ## Moonlight, ignores block. Records DAMAGE (blocked 0) and runs the death and phase-two checks.
+## Shield charges never stop it and are not spent (SDD 6 FR-32: halving ignores them).
 func lose_health(target: Combatant, amount: int) -> void:
 	if not target.is_alive() or engine.outcome != CombatEngine.Outcome.ONGOING:
 		return
@@ -161,11 +174,27 @@ func wake(target: Combatant, bonus: int = 0) -> void:
 	engine.record(expired)
 
 
+## [param target] gains [param amount] block, cut by its Frail ([method DamageCalc.block_gain]). Every block path (cards,
+## enemy block, block given to allies, the witch passive start block) goes through here. Nothing is recorded when
+## no block is left to gain.
 func gain_block(target: Combatant, amount: int) -> void:
-	if not target.is_alive() or amount <= 0:
+	if not target.is_alive():
+		return
+	amount = DamageCalc.block_gain(target, amount)
+	if amount <= 0:
 		return
 	target.block += amount
 	engine.record(_event(CombatEvent.Type.BLOCK_GAINED, target, amount))
+
+
+## [param target] gains [param amount] shield charges (SHIELD_CHANGED "gained", amount = the charges now).
+func gain_shield(target: Combatant, amount: int) -> void:
+	if not target.is_alive() or amount <= 0:
+		return
+	target.shield_charges += amount
+	var event: CombatEvent = _event(CombatEvent.Type.SHIELD_CHANGED, target, target.shield_charges)
+	event.text = "gained"
+	engine.record(event)
 
 
 func heal(target: Combatant, amount: int) -> void:
@@ -231,6 +260,21 @@ func attach_spores(spore: CardData, count: int) -> void:
 		fail("Charmed: its spores scatter")
 		return
 	engine.attach_spores(spore, count, source)
+
+
+## Spawns [param count] copies of [param data] ([method CombatEngine.spawn_enemies]): at [member spawn_at] when set,
+## else right behind a living enemy source, else at the back. A witch source fails (only enemies spawn).
+func spawn_enemies(data: EnemyData, count: int) -> void:
+	if data == null or count <= 0:
+		return
+	if source.is_witch:
+		fail("Only enemies can spawn")
+		return
+	var at: int = spawn_at
+	if at < 0:
+		var own: int = engine.enemies.find(source)
+		at = own + 1 if own >= 0 else engine.enemies.size()
+	engine.spawn_enemies(data, count, at, source)
 
 
 ## The current value of a bonus counter (see [enum CardEffect.Counter]).

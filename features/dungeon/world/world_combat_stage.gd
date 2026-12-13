@@ -16,6 +16,11 @@ var _camera: Camera3D
 var _witch: PlaceholderBillboard
 var _familiar: PlaceholderBillboard
 var _enemies: Array[PlaceholderBillboard] = []
+## Actors made for enemies spawned during the fight; freed by [method free_spawned].
+var _spawned: Array[PlaceholderBillboard] = []
+
+## Offset (metres) from the spawner's actor to the first spawn; each further spawn fans out by the same step.
+var spawn_offset: Vector3 = Vector3(0.7, 0.0, 0.25)
 
 
 func _init(camera: Camera3D, witch: PlaceholderBillboard, familiar: PlaceholderBillboard,
@@ -75,3 +80,34 @@ func play_death(slot: int, duration: float) -> void:
 	var actor: PlaceholderBillboard = get_actor(slot)
 	if actor != null:
 		actor.play_death(duration)
+
+
+func add_enemy_actor(slot: int, near_slot: int, enemy: EnemyData) -> void:
+	var near: PlaceholderBillboard = get_actor(near_slot)
+	if near == null:
+		near = get_actor(WITCH)
+	if near == null or slot < 0:
+		return
+	var actor := PlaceholderBillboard.new()
+	actor.name = "Spawn%d" % _spawned.size()
+	if enemy != null:
+		actor.texture = enemy.sprite
+		actor.color = enemy.placeholder_color
+		actor.label_text = enemy.display_name
+	actor.block_size = near.block_size if near.block_size != Vector2.ZERO else Vector2(0.8, 1.0)
+	actor.label_font_size = 46
+	var parent: Node = near.get_parent()
+	parent.add_child(actor)
+	actor.position = near.position + spawn_offset * float(_spawned.size() + 1)
+	_spawned.append(actor)
+	while _enemies.size() <= slot:
+		_enemies.append(null)
+	_enemies[slot] = actor
+
+
+## Removes every actor made for a spawned enemy (the fight is over).
+func free_spawned() -> void:
+	for actor: PlaceholderBillboard in _spawned:
+		if is_instance_valid(actor):
+			actor.queue_free()
+	_spawned.clear()

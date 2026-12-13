@@ -2,8 +2,10 @@ class_name IntentForecast
 extends RefCounted
 ## What an enemy's next action will do, as one icon part per effect (SDD 6 FR-30): its kind (an
 ## [IntentIconSet] kind), its final number and its rules text. Damage numbers come from the engine itself
-## ([method CombatEngine.intent_hit_damage]: the enemy's buffs and the witch's incoming modifiers, before block), so
-## new damage modifiers flow in without touching this class.
+## ([method CombatEngine.intent_hit_damage]: the enemy's buffs, multipliers and extra hits, Weak and the witch's incoming
+## modifiers, before block), so new damage modifiers flow in without touching this class. Block goes through
+## [method CombatEngine.intent_block] (Frail of the gainer); Poison and other statuses show their stacks, a shield part
+## its charges and a spawn part its count.
 ##
 ## Numbers are computed as if the enemy acts: an asleep or charmed enemy is not zeroed here (the view's existing
 ## note and dimming say it skips its turn / hits its allies). Stateless: nothing to clone and no planner key; the
@@ -63,8 +65,7 @@ static func _part_for(engine: CombatEngine, enemy: Combatant, action: EnemyActio
 	elif effect is BlockEffect:
 		var block: BlockEffect = effect as BlockEffect
 		part.kind = IntentIconSet.BLOCK
-		# Slice 3 Frail must route this through the engine's block modifier once it exists.
-		part.amount = block.amount + block.bonus_amount * _count(engine, enemy, action, block.bonus_per)
+		part.amount = engine.intent_block(enemy, block, action)
 	elif effect is HealEffect:
 		part.kind = IntentIconSet.HEAL
 		part.amount = (effect as HealEffect).amount
@@ -74,6 +75,14 @@ static func _part_for(engine: CombatEngine, enemy: Combatant, action: EnemyActio
 		part.fallback_kind = IntentIconSet.DEBUFF if _hits_opponents(effect, action) else IntentIconSet.BUFF
 		part.amount = _status_amount(status_fx)
 		part.color = status_fx.status.placeholder_color
+	elif effect is GainShieldEffect:
+		part.kind = IntentIconSet.SHIELD
+		part.fallback_kind = IntentIconSet.BUFF
+		part.amount = (effect as GainShieldEffect).amount
+	elif effect is SpawnEnemiesEffect:
+		part.kind = IntentIconSet.SPAWN
+		part.fallback_kind = IntentIconSet.BUFF
+		part.amount = (effect as SpawnEnemiesEffect).count
 	elif effect is AttachSporesEffect:
 		part.kind = IntentIconSet.SPORES
 		part.amount = (effect as AttachSporesEffect).count
@@ -95,20 +104,7 @@ static func _status_amount(effect: ApplyStatusEffect) -> int:
 
 ## Whether [param effect] lands on the enemy's opponents (a debuff) rather than itself or its allies (a buff).
 static func _hits_opponents(effect: CardEffect, action: EnemyActionData) -> bool:
-	var rule: Targeting.Rule = effect.target
-	if rule == Targeting.Rule.INHERIT:
-		rule = action.target_rule
-	if rule == Targeting.Rule.INHERIT:
-		rule = Targeting.Rule.OPPONENT_FRONT
-	match rule:
-		Targeting.Rule.SELF, Targeting.Rule.ALLY_MOST_DAMAGED, Targeting.Rule.ALLY_ALL, Targeting.Rule.ALLY_FRONT:
-			return false
-	return true
-
-
-## Read-only counter value for the enemy's action (the same count its effects would see).
-static func _count(engine: CombatEngine, enemy: Combatant, action: EnemyActionData, counter: CardEffect.Counter) -> int:
-	return EffectContext.new(engine, enemy, action.target_rule).count(counter)
+	return Targeting.hits_opponents(Targeting.effective(effect.target, action.target_rule))
 
 
 static func _intent_kind(intent: EnemyActionData.Intent) -> StringName:

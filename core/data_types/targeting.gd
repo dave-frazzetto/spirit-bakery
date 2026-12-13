@@ -20,3 +20,22 @@ enum Rule {
 	OPPONENT_BEHIND_FRONT, ## Every living opponent except the front one (nobody when only one is left).
 	ALLY_FRONT, ## Front-most living ally other than the source (the source itself when it is alone).
 }
+
+
+## The rule an effect really uses: its own [param effect_rule], else the owner's [param owner_rule] (INHERIT), else
+## OPPONENT_FRONT.
+static func effective(effect_rule: Rule, owner_rule: Rule) -> Rule:
+	if effect_rule == Rule.INHERIT:
+		effect_rule = owner_rule
+	if effect_rule == Rule.INHERIT:
+		effect_rule = Rule.OPPONENT_FRONT
+	return effect_rule
+
+
+## Whether [param rule] lands on the source's opponents (a debuff, an attack) rather than itself or its allies.
+## INHERIT counts as OPPONENT_FRONT; resolve it with [method effective] first.
+static func hits_opponents(rule: Rule) -> bool:
+	match rule:
+		Rule.SELF, Rule.ALLY_MOST_DAMAGED, Rule.ALLY_ALL, Rule.ALLY_FRONT:
+			return false
+	return true

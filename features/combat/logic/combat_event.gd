@@ -19,7 +19,7 @@ enum Type {
 	SEQUENCE_CLEARED, ## The player turn ended: entries_removed lists the entries that vanished.
 	ENTRY_ADDED, ## entry, entry_index (player cards only: enemy actions never join the sequence).
 	ACTIVATION, ## An entry starts resolving: source, entry, entry_index (-1 for an enemy action, which is not in the sequence), action (enemy actions), replay (false = first resolution of that entry).
-	DAMAGE, ## source, target, amount = health lost, blocked = absorbed by block.
+	DAMAGE, ## source, target, amount = health lost, blocked = absorbed by block. A status tick at the end of a turn (Poison) has source = target = the owner, blocked 0, status = the ticking status and text = its name.
 	BLOCK_GAINED, ## target, amount.
 	BLOCK_CLEARED, ## target, amount = block that wore off.
 	HEAL, ## target, amount = health actually restored.
@@ -41,6 +41,9 @@ enum Type {
 	DISCOUNT_CHANGED, ## The discount on the next card played changed (Moonrise sets it, a play uses it up, the turn end drops it): amount = discount now.
 	CARDS_EXILED, ## Ethereal cards left the sequence for good (after SEQUENCE_BROKEN / SEQUENCE_CLEARED): cards, amount = count.
 	MOON_PHASE_FIZZLED, ## A Moon-phase card could not pay its Moonlight: entry, entry_index, amount = the cost, text. The sequence breaks after the replay.
+	SHIELD_CHANGED, ## target, amount = shield charges now, text = "spent" (a hit spent one and dealt 0) or "gained".
+	ON_DEATH_TRIGGERED, ## target = the dead enemy whose on-death effects resolve now (their events follow). After its ENEMY_DIED.
+	ENEMY_SPAWNED, ## target = the new enemy, source = the spawner (alive or just dead), amount = its index in CombatEngine.enemies. INTENT_CHANGED for it follows.
 }
 
 var type: Type = Type.FIGHT_STARTED

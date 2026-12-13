@@ -32,11 +32,11 @@ func _deck() -> Array[CardData]:
 	return out
 
 
-## Every dream trait in play: reactive block, Restless (immune to Sleep), Spores, the Swell attack bonus, a phase two that
-## cleanses.
+## Every dream trait in play: reactive block, shield charges (spent and gained), Restless (immune to Sleep), Spores, the
+## Swell attack bonus, a phase two that cleanses.
 func _foes() -> Array[EnemyData]:
 	var smack: EnemyActionData = K.action([K.dmg(3)], R.OPPONENT_FRONT, "Smack")
-	var wall: EnemyActionData = K.action([K.blk(5, R.SELF)], R.OPPONENT_FRONT, "Wall")
+	var wall: EnemyActionData = K.action([K.blk(5, R.SELF), K.shield_fx(1)], R.OPPONENT_FRONT, "Wall")
 	var rally: EnemyActionData = K.action([K.status_fx(2, 1, R.ALLY_ALL)], R.OPPONENT_FRONT, "Rally")
 	var spore: CardData = K.card(0, [K.dmg(1, R.SELF)], R.SELF, "Spore")
 	var infest: EnemyActionData = K.action([K.add_cards(spore, 2, true), K.add_cards(spore, 1, false)], R.OPPONENT_FRONT, "Infest")
@@ -44,6 +44,7 @@ func _foes() -> Array[EnemyData]:
 	var alarm: EnemyActionData = K.action([WakeEffect.new()], R.ALLY_ALL, "Alarm")
 	var a: EnemyData = K.enemy(18, [wall, smack, infest], "A")
 	a.block_per_card_resolved = 1
+	a.shield_charges = 2
 	var b: EnemyData = K.enemy(14, [smack, rally, alarm], "B")
 	b.immune_to = [&"sleep"]
 	var c: EnemyData = K.enemy(16, [rally, gnaw, smack], "C")
@@ -89,7 +90,7 @@ func test_greedy_and_random_fights_stay_in_sync_turn_by_turn() -> void:
 			assert_eq(state.finished, engine.is_over())
 	for type: CombatEvent.Type in [CombatEvent.Type.WOKEN, CombatEvent.Type.TURN_SKIPPED, CombatEvent.Type.CARDS_ADDED,
 			CombatEvent.Type.PHASE_CHANGED, CombatEvent.Type.EFFECT_FAILED, CombatEvent.Type.STATUS_EXPIRED,
-			CombatEvent.Type.ATTACK_BONUS_CHANGED]:
+			CombatEvent.Type.ATTACK_BONUS_CHANGED, CombatEvent.Type.SHIELD_CHANGED]:
 		assert_gt(seen.get(type, 0), 0, "the fixtures exercise %s" % CombatEvent.Type.keys()[type])
 
 
@@ -99,6 +100,9 @@ func test_events_apply_one_at_a_time_and_lag_the_engine() -> void:
 	var state: CombatViewState = pair[1]
 	_drain(engine, state)
 	var enemy: Combatant = engine.enemies[0]
+	# Drop the front enemy's shield charges so the play's hits reach its health.
+	enemy.shield_charges = 0
+	state.shown[enemy].shield_charges = 0
 	engine.sacrifice_card(0)
 	engine.sacrifice_card(0)
 	engine.take_events().map(func(e: CombatEvent) -> void: state.apply(e))
@@ -178,3 +182,31 @@ func test_moonlight_and_hand_discard_stay_in_sync() -> void:
 		engine.end_turn()
 		_drain(engine, state)
 		assert_eq(state.diff_against(engine), "", "after the hand discard and the expiry")
+
+
+## Splits (SDD 6 FR-32): a spawned enemy is shown from fresh values when its ENEMY_SPAWNED is applied, even though the
+## engine has already hit it further by then.
+func test_splits_stay_in_sync() -> void:
+	var spawn: EnemyData = K.enemy(6, [K.action([K.dmg(1)], R.OPPONENT_FRONT, "Nip")], "Spawn")
+	spawn.shield_charges = 1
+	var splitter: EnemyData = K.enemy(5, [K.action([K.dmg(2)])], "Splitter")
+	splitter.on_death_effects = [K.spawn_fx(spawn, 2), K.dmg(1, R.OPPONENT_FRONT)] as Array[CardEffect]
+	var enc := EncounterData.new()
+	enc.enemies = [K.enemy(20, [K.action([K.dmg(1)])], "Front"), splitter] as Array[EnemyData]
+	var engine := CombatEngine.new()
+	engine.setup(enc, [] as Array[CardData], 40, 40, 3, CombatSettings.new())
+	var state: CombatViewState = CombatViewState.from_engine(engine)
+	engine.start()
+	_drain(engine, state)
+	# One play: kill the splitter, then the replay hits its first spawn (spending its shield) in the same burst.
+	engine.hand = [K.card(0, [K.dmg(9)], R.OPPONENT_FRONT, "A"), K.card(1, [K.dmg(2)], R.OPPONENT_ALL, "B")] as Array[CardData]
+	state.hand = engine.hand.duplicate()
+	engine.mana = 3
+	engine.play_card(0, engine.enemies[1])
+	engine.play_card(0)
+	_drain(engine, state)
+	assert_gt(K.count_events(engine, CombatEvent.Type.ENEMY_SPAWNED), 0)
+	assert_eq(state.diff_against(engine), "", "after the split")
+	engine.end_turn()
+	_drain(engine, state)
+	assert_eq(state.diff_against(engine), "", "after the enemy turn")

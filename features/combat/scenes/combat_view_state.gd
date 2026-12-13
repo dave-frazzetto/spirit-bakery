@@ -15,6 +15,8 @@ class Shown:
 	var statuses: Array[Dictionary] = []
 	## Permanent attack bonus trait (Swell).
 	var attack_bonus: int = 0
+	## Shield charges left (SDD 6 FR-32).
+	var shield_charges: int = 0
 
 	func find_status(id: StringName) -> int:
 		for i: int in statuses.size():
@@ -66,9 +68,19 @@ func _track(who: Combatant) -> void:
 	s.max_health = who.max_health
 	s.block = who.block
 	s.attack_bonus = who.attack_bonus
+	s.shield_charges = who.shield_charges
 	shown[who] = s
 	for status: StatusEffect in who.statuses:
 		s.statuses.append(_status_dict(status, status.stacks))
+
+
+## A just-spawned enemy as it enters the fight: full health, no block, no statuses, its data's shield charges.
+func _track_fresh(who: Combatant) -> void:
+	var s := Shown.new()
+	s.health = who.max_health
+	s.max_health = who.max_health
+	s.shield_charges = who.enemy_data.shield_charges if who.enemy_data != null else 0
+	shown[who] = s
 
 
 func _status_dict(status: StatusEffect, stacks: int) -> Dictionary:
@@ -145,6 +157,9 @@ func apply(event: CombatEvent) -> void:
 		CombatEvent.Type.ATTACK_BONUS_CHANGED:
 			if target != null:
 				target.attack_bonus = event.amount
+		CombatEvent.Type.SHIELD_CHANGED:
+			if target != null:
+				target.shield_charges = event.amount
 		CombatEvent.Type.STATUS_EXPIRED:
 			if target != null and event.status != null:
 				var at: int = target.find_status(event.status.id)
@@ -156,6 +171,12 @@ func apply(event: CombatEvent) -> void:
 				target.health = 0
 			enemies.erase(event.target)
 			intents.erase(event.target)
+		CombatEvent.Type.ENEMY_SPAWNED:
+			# A split (SDD 6 FR-32): shown from its data's fresh values, never the live combatant (the engine has
+			# moved on by the time playback reaches this event). Its INTENT_CHANGED follows.
+			if event.target != null and not enemies.has(event.target):
+				enemies.insert(clampi(event.amount, 0, enemies.size()), event.target)
+				_track_fresh(event.target)
 		CombatEvent.Type.INTENT_CHANGED:
 			if event.target != null and enemies.has(event.target):
 				intents[event.target] = event.action
@@ -166,7 +187,7 @@ func apply(event: CombatEvent) -> void:
 			won = event.text == "won"
 
 
-## Describes the first difference to [param engine] (health, block, attack bonus, statuses, piles, hand, mana,
+## Describes the first difference to [param engine] (health, block, attack bonus, shield charges, statuses, piles, hand, mana,
 ## sequence, living enemies, aim), or an empty string when the shown state matches. For tests.
 func diff_against(engine: CombatEngine) -> String:
 	if hand != engine.hand:
@@ -193,6 +214,8 @@ func diff_against(engine: CombatEngine) -> String:
 			return "%s: shown hp/block %d/%d vs %d/%d" % [who.display_name, s.health, s.block, who.health, who.block]
 		if s.attack_bonus != who.attack_bonus:
 			return "%s: shown attack bonus %d vs %d" % [who.display_name, s.attack_bonus, who.attack_bonus]
+		if s.shield_charges != who.shield_charges:
+			return "%s: shown shield charges %d vs %d" % [who.display_name, s.shield_charges, who.shield_charges]
 		if s.statuses.size() != who.statuses.size():
 			return "%s: status count" % who.display_name
 		for i: int in s.statuses.size():

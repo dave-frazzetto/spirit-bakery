@@ -16,6 +16,10 @@ decisions:
   - hand-of-three-discarded-every-turn-no-draw-cap
   - reward-rarity-by-map-depth-for-every-fight-and-the-shop
   - dreams-cards-authored-as-a-csv-in-data-cards-with-tokens-in-data-cards-tokens
+  - enemy-on-death-effects-resolve-inside-handle-death-before-the-win-check
+  - shield-charges-are-combatant-state-spent-per-hit-in-deal-damage
+  - weak-and-frail-share-one-percentstatus-poison-ticks-at-the-end-of-the-witch-s-turn-ignoring-block
+  - archetype-enemy-roster-and-a-hand-placed-encounter-ramp-by-node-level
 ---
 
 # Dreams card pool
@@ -47,6 +51,17 @@ effects (FR-9..FR-12, FR-14, FR-21..FR-23), live card text and cost display (FR-
 Fits anywhere, R.E.M. and the Moonrise discount (FR-15..FR-19), card UI for them (FR-16, FR-19, FR-26), the story tips
 (FR-27), reward rarity by map depth (FR-25) and the clone, planner and bot support (FR-28). Decisions are in the ADRs
 listed in `decisions`.
+
+### Slice 3 delivered
+
+FR-31..FR-33 are in: the old roster is replaced by eight archetype enemies and the Brood Queen (glass cannon, crowd, two
+dies-with-a-bang enemies, shielded, debuffer / DoT, support / shielded, tank / scaler), each action loop with 2-3
+actions and at least one damaging or Poison action (FR-31). New mechanics (FR-32): on-death effects and splits capped at
+4 living enemies with no bones for spawns, shield charges spent per hit, Poison ticking at the end of the witch's turn,
+Frail sharing one percent status with Weak, block to allies for the Tank; the intent forecast, planner, bots, drag preview
+and view state follow all of it. Encounters are hand-placed per map node and ramp by node level (FR-33); the Combat Test
+and the sims default to `mite_pair`. All numbers are placeholders for slice 4. Decisions are in the ADRs listed in
+`decisions`.
 
 ## Non-Goals
 

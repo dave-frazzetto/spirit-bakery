@@ -40,6 +40,21 @@ static func weak_factor(source: Combatant) -> float:
 	return maxf(0.0, factor)
 
 
+## Block [param gainer] really gains from [param amount]: the product of its statuses'
+## [method StatusEffect.block_factor] (Frail, never below 0), rounded down while that factor is below 1; never below 0.
+## Frail is read from the combatant GAINING the block, whoever gives it: the witch's Frail cuts her block, an enemy's
+## Frail cuts the block it receives (its own or a Tank ally's). The one block formula, used by
+## [method EffectContext.gain_block] and the intent forecast ([method CombatEngine.intent_block]).
+static func block_gain(gainer: Combatant, amount: int) -> int:
+	var factor: float = 1.0
+	for status: StatusEffect in gainer.statuses:
+		factor *= status.block_factor()
+	factor = maxf(0.0, factor)
+	if factor < 1.0:
+		return maxi(0, floori(amount * factor + 1e-6))
+	return maxi(0, amount)
+
+
 ## Flat damage the source adds to every hit: its attack bonus trait plus its statuses' flat bonuses.
 static func flat_bonus(source: Combatant) -> int:
 	var bonus: int = source.attack_bonus

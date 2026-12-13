@@ -4,6 +4,8 @@ extends Control
 ## when the fight returns here.
 
 const ENCOUNTER_DIR := "res://data/encounters"
+## The picker starts on the first fight after the scripted onboarding (the first fight of the ramp).
+const DEFAULT_ENCOUNTER_PATH := "res://data/encounters/mite_pair.tres"
 const CARD_DIR := "res://data/cards"
 const DECK_DIR := "res://data/decks"
 const DECK_STARTER := 0
@@ -63,7 +65,11 @@ func _fill_encounters() -> void:
 			_encounters.append(encounter)
 			_encounter_picker.add_item("%s (%d enemies)" % [encounter.display_name, encounter.enemies.size()])
 	if not _encounters.is_empty():
-		_encounter_picker.select(0)
+		var default_index: int = 0
+		for i: int in _encounters.size():
+			if _encounters[i].resource_path == DEFAULT_ENCOUNTER_PATH:
+				default_index = i
+		_encounter_picker.select(default_index)
 
 
 func _fill_decks() -> void:
