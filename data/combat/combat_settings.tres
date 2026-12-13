@@ -8,5 +8,5 @@ script = ExtResource("1")
 allow_same_cost = false
 allow_same_kind = false
 allow_wildcard = false
-hand_size = 3
+hand_size = 4
 moonlight = ExtResource("2")

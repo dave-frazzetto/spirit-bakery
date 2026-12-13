@@ -1,7 +1,7 @@
-[gd_resource type="Resource" script_class="CardData" format=3]
+[gd_resource type="Resource" script_class="CardData" format=3 uid="uid://db51xwkb6dm4v"]
 
-[ext_resource type="Script" path="res://core/data_types/card_effect.gd" id="1_sossd"]
-[ext_resource type="Script" path="res://core/data_types/card_data.gd" id="2_3rhn0"]
+[ext_resource type="Script" uid="uid://bw6oohpl6s4ck" path="res://core/data_types/card_effect.gd" id="1_sossd"]
+[ext_resource type="Script" uid="uid://1bxgs700imir" path="res://core/data_types/card_data.gd" id="2_3rhn0"]
 
 [resource]
 script = ExtResource("2_3rhn0")
@@ -10,6 +10,5 @@ description = "Obi always knows where the next step goes."
 kind = 2
 school = 1
 rarity = 2
-ethereal = true
 fits_anywhere = true
 target_rule = 1

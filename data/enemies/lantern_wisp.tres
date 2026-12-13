@@ -1,11 +1,11 @@
-[gd_resource type="Resource" script_class="EnemyData" format=3]
+[gd_resource type="Resource" script_class="EnemyData" format=3 uid="uid://cwxfydy8flnlb"]
 
-[ext_resource type="Script" path="res://core/data_types/enemy_data.gd" id="1"]
-[ext_resource type="Script" path="res://core/data_types/enemy_action_data.gd" id="2"]
-[ext_resource type="Script" path="res://core/data_types/card_effect.gd" id="3"]
-[ext_resource type="Resource" path="res://data/enemy_actions/wisp_mend.tres" id="4"]
-[ext_resource type="Resource" path="res://data/enemy_actions/wisp_ward.tres" id="5"]
-[ext_resource type="Resource" path="res://data/enemy_actions/wisp_zap.tres" id="6"]
+[ext_resource type="Script" uid="uid://daatnemk7krpk" path="res://core/data_types/enemy_data.gd" id="1"]
+[ext_resource type="Script" uid="uid://bkjyiw1jexy2x" path="res://core/data_types/enemy_action_data.gd" id="2"]
+[ext_resource type="Script" uid="uid://bw6oohpl6s4ck" path="res://core/data_types/card_effect.gd" id="3"]
+[ext_resource type="Resource" uid="uid://uobbtdq831cw" path="res://data/enemy_actions/wisp_mend.tres" id="4"]
+[ext_resource type="Resource" uid="uid://b56pc4hw4t44h" path="res://data/enemy_actions/wisp_ward.tres" id="5"]
+[ext_resource type="Resource" uid="uid://dvo1sqal0k5ka" path="res://data/enemy_actions/wisp_zap.tres" id="6"]
 
 [resource]
 script = ExtResource("1")

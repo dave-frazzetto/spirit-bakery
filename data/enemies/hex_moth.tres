@@ -1,11 +1,11 @@
-[gd_resource type="Resource" script_class="EnemyData" format=3]
+[gd_resource type="Resource" script_class="EnemyData" format=3 uid="uid://7ouwotsff4ns"]
 
-[ext_resource type="Script" path="res://core/data_types/enemy_data.gd" id="1"]
-[ext_resource type="Script" path="res://core/data_types/enemy_action_data.gd" id="2"]
-[ext_resource type="Script" path="res://core/data_types/card_effect.gd" id="3"]
-[ext_resource type="Resource" path="res://data/enemy_actions/moth_dust.tres" id="4"]
-[ext_resource type="Resource" path="res://data/enemy_actions/moth_shroud.tres" id="5"]
-[ext_resource type="Resource" path="res://data/enemy_actions/moth_sting.tres" id="6"]
+[ext_resource type="Script" uid="uid://daatnemk7krpk" path="res://core/data_types/enemy_data.gd" id="1"]
+[ext_resource type="Script" uid="uid://bkjyiw1jexy2x" path="res://core/data_types/enemy_action_data.gd" id="2"]
+[ext_resource type="Script" uid="uid://bw6oohpl6s4ck" path="res://core/data_types/card_effect.gd" id="3"]
+[ext_resource type="Resource" uid="uid://djwho3j8t74m2" path="res://data/enemy_actions/moth_dust.tres" id="4"]
+[ext_resource type="Resource" uid="uid://lw44i5coq1qb" path="res://data/enemy_actions/moth_shroud.tres" id="5"]
+[ext_resource type="Resource" uid="uid://cwr1wur7ga54i" path="res://data/enemy_actions/moth_sting.tres" id="6"]
 
 [resource]
 script = ExtResource("1")

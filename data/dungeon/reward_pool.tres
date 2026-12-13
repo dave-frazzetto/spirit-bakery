@@ -1,26 +1,24 @@
-[gd_resource type="Resource" script_class="RewardPool" format=3]
+[gd_resource type="Resource" script_class="RewardPool" format=3 uid="uid://0bs1jh5uw1q8"]
 
-[ext_resource type="Script" path="res://core/data_types/card_data.gd" id="1_j0jel"]
-[ext_resource type="Script" path="res://features/dungeon/data_types/reward_pool.gd" id="2_4vyfj"]
-[ext_resource type="Resource" path="res://data/cards/lullaby.tres" id="c_lullaby"]
-[ext_resource type="Resource" path="res://data/cards/daydreaming.tres" id="c_daydreaming"]
-[ext_resource type="Resource" path="res://data/cards/moonrise.tres" id="c_moonrise"]
-[ext_resource type="Resource" path="res://data/cards/comet_shower.tres" id="c_comet_shower"]
-[ext_resource type="Resource" path="res://data/cards/waning_moon.tres" id="c_waning_moon"]
-[ext_resource type="Resource" path="res://data/cards/slumber_party.tres" id="c_slumber_party"]
-[ext_resource type="Resource" path="res://data/cards/deep_sleep.tres" id="c_deep_sleep"]
-[ext_resource type="Resource" path="res://data/cards/rem.tres" id="c_rem"]
-[ext_resource type="Resource" path="res://data/cards/channel.tres" id="c_channel"]
-[ext_resource type="Resource" path="res://data/cards/moonfall.tres" id="c_moonfall"]
-[ext_resource type="Resource" path="res://data/cards/dreamweaver.tres" id="c_dreamweaver"]
-[ext_resource type="Resource" path="res://data/cards/eclipse.tres" id="c_eclipse"]
-[ext_resource type="Resource" path="res://data/cards/goodnight_kiss.tres" id="c_goodnight_kiss"]
-[ext_resource type="Resource" path="res://data/cards/spiritual_instinct.tres" id="c_spiritual_instinct"]
+[ext_resource type="Script" uid="uid://1bxgs700imir" path="res://core/data_types/card_data.gd" id="1_j0jel"]
+[ext_resource type="Script" uid="uid://b4keiaim7yapn" path="res://features/dungeon/data_types/reward_pool.gd" id="2_4vyfj"]
+[ext_resource type="Resource" uid="uid://3tfv1otet5sp" path="res://data/cards/channel.tres" id="c_channel"]
+[ext_resource type="Resource" uid="uid://biyb83ers7rp3" path="res://data/cards/comet_shower.tres" id="c_comet_shower"]
+[ext_resource type="Resource" uid="uid://cateh7d6w5lb6" path="res://data/cards/daydreaming.tres" id="c_daydreaming"]
+[ext_resource type="Resource" uid="uid://bk4700jyivui" path="res://data/cards/deep_sleep.tres" id="c_deep_sleep"]
+[ext_resource type="Resource" uid="uid://cd3wpmkc234qc" path="res://data/cards/dreamweaver.tres" id="c_dreamweaver"]
+[ext_resource type="Resource" uid="uid://cmeq2lgkri6wr" path="res://data/cards/eclipse.tres" id="c_eclipse"]
+[ext_resource type="Resource" uid="uid://dao6vx12q2ce" path="res://data/cards/goodnight_kiss.tres" id="c_goodnight_kiss"]
+[ext_resource type="Resource" uid="uid://xrk3bm6bnngp" path="res://data/cards/lullaby.tres" id="c_lullaby"]
+[ext_resource type="Resource" uid="uid://c4h7kb4nu1i7k" path="res://data/cards/moonfall.tres" id="c_moonfall"]
+[ext_resource type="Resource" uid="uid://b4nmemapshdf3" path="res://data/cards/moonrise.tres" id="c_moonrise"]
+[ext_resource type="Resource" uid="uid://byvhgrdw26b30" path="res://data/cards/rem.tres" id="c_rem"]
+[ext_resource type="Resource" uid="uid://ce5b6kjv058wu" path="res://data/cards/slumber_party.tres" id="c_slumber_party"]
+[ext_resource type="Resource" uid="uid://db51xwkb6dm4v" path="res://data/cards/spiritual_instinct.tres" id="c_spiritual_instinct"]
+[ext_resource type="Resource" uid="uid://jmx2j85oqp2t" path="res://data/cards/waning_moon.tres" id="c_waning_moon"]
 
 [resource]
 script = ExtResource("2_4vyfj")
 cards = Array[ExtResource("1_j0jel")]([ExtResource("c_lullaby"), ExtResource("c_daydreaming"), ExtResource("c_moonrise"), ExtResource("c_comet_shower"), ExtResource("c_waning_moon"), ExtResource("c_slumber_party"), ExtResource("c_deep_sleep"), ExtResource("c_rem"), ExtResource("c_channel"), ExtResource("c_moonfall"), ExtResource("c_dreamweaver"), ExtResource("c_eclipse"), ExtResource("c_goodnight_kiss"), ExtResource("c_spiritual_instinct")])
-uncommon_per_level = 0.12
-uncommon_cap = 0.5
-rare_per_level = 0.06
-rare_cap = 0.3
+uncommon_per_level = 0.08
+rare_per_level = 0.04

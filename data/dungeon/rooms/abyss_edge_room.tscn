@@ -36,28 +36,28 @@ data = {
 [sub_resource type="ImageTexture" id="ImageTexture_g38sj"]
 image = SubResource("Image_4uivn")
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_g38sj"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_vtqps"]
 albedo_color = Color(0.4, 0.36, 0.4, 1)
 albedo_texture = SubResource("ImageTexture_g38sj")
 uv1_scale = Vector3(2, 3, 1)
 
-[sub_resource type="PlaneMesh" id="PlaneMesh_vtqps"]
+[sub_resource type="PlaneMesh" id="PlaneMesh_t7e33"]
 size = Vector2(8, 12)
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_t7e33"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_oii7o"]
 albedo_color = Color(0.12, 0.08, 0.16, 1)
 albedo_texture = SubResource("ImageTexture_g38sj")
 uv1_scale = Vector3(1.2, 2.6, 1)
 
-[sub_resource type="PlaneMesh" id="PlaneMesh_oii7o"]
+[sub_resource type="PlaneMesh" id="PlaneMesh_7b07y"]
 size = Vector2(1.2, 2.6)
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_7b07y"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_i0lyx"]
 albedo_color = Color(0.12, 0.08, 0.16, 1)
 albedo_texture = SubResource("ImageTexture_g38sj")
 uv1_scale = Vector3(1, 3, 1)
 
-[sub_resource type="PlaneMesh" id="PlaneMesh_i0lyx"]
+[sub_resource type="PlaneMesh" id="PlaneMesh_56qj7"]
 size = Vector2(1, 3)
 
 [node name="AbyssEdgeRoom" type="Node3D" unique_id=677228891]
@@ -90,18 +90,18 @@ surface_material_override/0 = SubResource("glow_mat")
 
 [node name="Ledge" type="MeshInstance3D" parent="EntryRoom" unique_id=1801800854]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1)
-material_override = SubResource("StandardMaterial3D_g38sj")
+material_override = SubResource("StandardMaterial3D_vtqps")
 cast_shadow = 0
-mesh = SubResource("PlaneMesh_vtqps")
+mesh = SubResource("PlaneMesh_t7e33")
 script = ExtResource("2_ground")
 size = Vector2(8, 12)
 tint = Color(0.4, 0.36, 0.4, 1)
 
 [node name="Crack0" type="MeshInstance3D" parent="EntryRoom" unique_id=1583865520]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.2, 0.01, 1.5)
-material_override = SubResource("StandardMaterial3D_t7e33")
+material_override = SubResource("StandardMaterial3D_oii7o")
 cast_shadow = 0
-mesh = SubResource("PlaneMesh_oii7o")
+mesh = SubResource("PlaneMesh_7b07y")
 script = ExtResource("2_ground")
 size = Vector2(1.2, 2.6)
 tint = Color(0.12, 0.08, 0.16, 1)
@@ -109,9 +109,9 @@ texture_metres = 1.0
 
 [node name="Crack1" type="MeshInstance3D" parent="EntryRoom" unique_id=1016401030]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.3, 0.01, -2.5)
-material_override = SubResource("StandardMaterial3D_7b07y")
+material_override = SubResource("StandardMaterial3D_i0lyx")
 cast_shadow = 0
-mesh = SubResource("PlaneMesh_i0lyx")
+mesh = SubResource("PlaneMesh_56qj7")
 script = ExtResource("2_ground")
 size = Vector2(1, 3)
 tint = Color(0.12, 0.08, 0.16, 1)

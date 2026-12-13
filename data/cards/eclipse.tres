@@ -1,8 +1,8 @@
-[gd_resource type="Resource" script_class="CardData" format=3]
+[gd_resource type="Resource" script_class="CardData" format=3 uid="uid://cmeq2lgkri6wr"]
 
-[ext_resource type="Script" path="res://core/data_types/card_effect.gd" id="1_ffryd"]
-[ext_resource type="Script" path="res://features/combat/effects/halve_health_effect.gd" id="2_0yyrb"]
-[ext_resource type="Script" path="res://core/data_types/card_data.gd" id="3_q6oek"]
+[ext_resource type="Script" uid="uid://bw6oohpl6s4ck" path="res://core/data_types/card_effect.gd" id="1_ffryd"]
+[ext_resource type="Script" uid="uid://cules40url8u4" path="res://features/combat/effects/halve_health_effect.gd" id="2_0yyrb"]
+[ext_resource type="Script" uid="uid://1bxgs700imir" path="res://core/data_types/card_data.gd" id="3_q6oek"]
 
 [sub_resource type="Resource" id="Resource_sfagf"]
 script = ExtResource("2_0yyrb")
@@ -14,5 +14,4 @@ description = "The moon swallows half of anything."
 school = 1
 rarity = 2
 cost = 2
-ethereal = true
 effects = Array[ExtResource("1_ffryd")]([SubResource("Resource_sfagf")])
