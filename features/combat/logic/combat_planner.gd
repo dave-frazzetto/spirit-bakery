@@ -35,6 +35,8 @@ var w_next_threat: float = 0.4
 ## enemy; at 0 a point of health on a harmless back-row supporter counts as much as on the main attacker, and the
 ## one-turn lookahead happily trades witch health for it.
 var w_threat_focus: float = 0.8
+## Enemy health one shield charge is worth in the score (a charge eats a whole hit; placeholder for slice 4).
+var w_shield_hp: float = 4.0
 
 ## Below this health every missing point counts [member w_low_health] extra: a careful player trades damage
 ## for safety when the witch is low (matters across a dungeon run where health carries over).
@@ -173,9 +175,10 @@ func _key(s: CombatEngine) -> String:
 			"d%d" % s.cost_discount, "x%d" % s.exile_pile.size()]
 	parts.append(_statuses_key(s.witch))
 	for e: Combatant in s.enemies:
-		# Statuses (sleep, charm, weak), attack bonus, phase and intent are part of the state: a play that only
-		# sleeps or charms an enemy must not be merged with one that leaves it awake.
-		parts.append("%d/%d/p%d/a%d/b%d/%s" % [e.health, e.block, e.phase, e.action_index, e.attack_bonus, _statuses_key(e)])
+		# Statuses (sleep, charm, weak), attack bonus, shield charges, phase and intent are part of the state: a play
+		# that only sleeps or charms an enemy (or spends a shield charge) must not be merged with one that does not.
+		parts.append("%d/%d/p%d/a%d/b%d/s%d/%s" % [e.health, e.block, e.phase, e.action_index, e.attack_bonus,
+				e.shield_charges, _statuses_key(e)])
 	for entry: SequenceEntry in s.sequence.entries:
 		# The chain cost decides what links next; times_resolved matters for cards that grow along their own
 		# resolutions (Goodnight Kiss) and for Ethereal cards (resolved once).
@@ -207,8 +210,8 @@ func _evaluate(state: CombatEngine) -> float:
 	for foe: Combatant in sim.enemies + sim.fallen:
 		top_rate = maxf(top_rate, attack_rate(foe))
 	for foe: Combatant in sim.enemies:
-		score -= w_enemy_health * _threat_weight(foe, top_rate) * (foe.health + foe.block)
-		var next_damage: int = sim.intent_damage(foe)
+		score -= w_enemy_health * _threat_weight(foe, top_rate) * (foe.health + foe.block + w_shield_hp * foe.shield_charges)
+		var next_damage: int = sim.intent_damage(foe) + sim.intent_poison(foe)
 		threat += next_damage
 		score -= w_next_threat * next_damage
 	score -= w_lethal_threat * maxi(0, threat - sim.witch.health + 1)
@@ -224,13 +227,15 @@ func _threat_weight(foe: Combatant, top_rate: float) -> float:
 
 
 ## Average damage per turn [param foe]'s action loop (current phase) deals to its opponents, with its current
-## outgoing modifiers (attack bonus, flat statuses, Weak; see [DamageCalc]). Support actions (block, heal, buffs on allies, added cards) count 0.
+## outgoing modifiers (attack bonus, flat statuses, Weak; see [DamageCalc]). Poison it applies to its opponents counts
+## as damage (its stacks). Support actions (block, heal, buffs on allies, added cards) count 0.
 static func attack_rate(foe: Combatant) -> float:
 	var loop: Array[EnemyActionData] = foe._action_loop()
 	if loop.is_empty():
 		return 0.0
 	var total: int = 0
 	for action: EnemyActionData in loop:
+		total += CombatEngine.action_poison(action)
 		for effect: CardEffect in action.effects:
 			var dmg: DamageEffect = effect as DamageEffect
 			if dmg == null:

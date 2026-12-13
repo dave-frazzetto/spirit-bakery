@@ -54,6 +54,8 @@ var _inside_door: int = -1
 var _on_pentagram: bool = false
 var _pending_load: Array = []
 var _line_tween: Tween
+## The stage of the running fight (its spawned actors are freed when the fight ends).
+var _combat_stage: WorldCombatStage
 var _interaction_verb: String = ""
 var _shown_verb: String = ""
 ## Hidden enemies waiting for the witch (enemy -> [ground radius in metres, pop-in seconds]).
@@ -308,12 +310,16 @@ func screen_points_of(enemy: WorldEnemy) -> Array[Vector2]:
 
 func make_combat_stage(enemy: WorldEnemy) -> CombatStage:
 	var actors: Array[PlaceholderBillboard] = enemy.get_actors() if enemy != null else ([] as Array[PlaceholderBillboard])
-	return WorldCombatStage.new(_camera, _witch.get_visual(), _obi.get_visual(), actors)
+	_combat_stage = WorldCombatStage.new(_camera, _witch.get_visual(), _obi.get_visual(), actors)
+	return _combat_stage
 
 
 ## Ends the running fight. Won: the group disappears for good and the door or
 ## corridor it blocked opens. Any end restarts the grace period.
 func finish_fight(enemy: WorldEnemy, won: bool) -> void:
+	if _combat_stage != null:
+		_combat_stage.free_spawned()
+		_combat_stage = null
 	if enemy == null:
 		return
 	if _line_tween != null and _line_tween.is_valid():

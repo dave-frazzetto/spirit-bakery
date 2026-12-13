@@ -127,7 +127,7 @@ func test_moon_phase_effects_land_before_the_payment() -> void:
 	var paid_at: int = -1
 	for i: int in events.size():
 		var ev: CombatEvent = events[i]
-		if ev.type == CombatEvent.Type.STATUS_APPLIED and ev.status is WeakStatus:
+		if ev.type == CombatEvent.Type.STATUS_APPLIED and ev.status is PercentStatus:
 			weak_at = i
 		if ev.type == CombatEvent.Type.STATUS_CHANGED and ev.status is MoonlightStatus:
 			paid_at = i

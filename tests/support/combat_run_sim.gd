@@ -14,7 +14,7 @@ const COMBATS: int = 3
 ## 2, 3), final_health_avg (won runs)}.
 static func run(policy: CombatBot.Policy, runs: int, campfire_every: int = 2, settings: CombatSettings = null, base_seed: int = 0, encounter: EncounterData = null) -> Dictionary:
 	var pool: RewardPool = load("res://data/dungeon/reward_pool.tres") as RewardPool
-	var enc: EncounterData = encounter if encounter != null else load("res://data/encounters/abyss_trio.tres") as EncounterData
+	var enc: EncounterData = encounter if encounter != null else load("res://data/encounters/mite_pair.tres") as EncounterData
 	var max_health: int = (load("res://data/new_game.tres") as NewGameConfig).max_health
 	var wins: int = 0
 	var reached: Array[int] = [0, 0, 0]

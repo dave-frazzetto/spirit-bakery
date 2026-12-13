@@ -38,3 +38,13 @@ func test_final_node_has_a_boss_encounter_override() -> void:
 			assert_false(node.guard_encounters.is_empty(), "the final node names its boss")
 			assert_not_null(node.guard_encounters[0])
 			assert_false(node.guard_encounters[0].enemies.is_empty(), "the boss fight has enemies")
+
+
+func test_every_map_encounter_fits_the_enemy_cap() -> void:
+	var cap: int = CombatSettings.new().max_living_enemies
+	var map: DungeonMapData = DungeonTestSupport.load_map()
+	for node: MapNodeData in map.nodes:
+		for enc: EncounterData in node.guard_encounters + node.optional_encounters:
+			assert_not_null(enc, "%s: no empty encounter slot" % node.id)
+			if enc != null:
+				assert_between(enc.enemies.size(), 1, cap, "%s: %s fits the cap" % [node.id, enc.display_name])

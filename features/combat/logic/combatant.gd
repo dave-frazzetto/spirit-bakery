@@ -14,6 +14,10 @@ var block: int = 0
 var statuses: Array[StatusEffect] = []
 ## Permanent flat damage added to every hit this combatant deals (the Swell trait; never expires, adds up).
 var attack_bonus: int = 0
+## Shield charges left (SDD 6 FR-32): each hit spends one and deals 0; they persist across turns.
+var shield_charges: int = 0
+## Made during the fight (a split, SDD 6 FR-32): not part of the encounter, so it gives no bones.
+var spawned: bool = false
 ## 1, or 2 once the enemy reached [member EnemyData.phase_two_at] (it then uses its phase two actions).
 var phase: int = 1
 ## Index of the NEXT action in the enemy's loop (the intent).
@@ -35,6 +39,7 @@ static func make_enemy(data: EnemyData) -> Combatant:
 	c.enemy_data = data
 	c.max_health = data.max_health
 	c.health = data.max_health
+	c.shield_charges = data.shield_charges
 	return c
 
 
@@ -170,6 +175,8 @@ func clone() -> Combatant:
 	c.health = health
 	c.block = block
 	c.attack_bonus = attack_bonus
+	c.shield_charges = shield_charges
+	c.spawned = spawned
 	c.phase = phase
 	c.action_index = action_index
 	for status: StatusEffect in statuses:

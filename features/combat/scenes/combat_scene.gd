@@ -117,6 +117,8 @@ const SPEED_CHOICES: Array[float] = [1.0, 2.0, 4.0, 0.0]
 @export var extend_color: Color = Color(0.4, 0.95, 0.5)
 @export var break_color: Color = Color(1.0, 0.6, 0.25)
 @export var blocked_color: Color = Color(0.9, 0.35, 0.35)
+## Popup of a Poison tick on the witch.
+@export var poison_color: Color = Color(0.55, 0.85, 0.3)
 ## Popups for spores attaching to a card and bursting when it is played.
 @export var spore_color: Color = Color(0.72, 0.85, 0.3)
 
@@ -171,6 +173,8 @@ var _obi_shake_time: float = 0.0
 var _stage: CombatStage
 ## Overlay mode: the stage slot of every combatant ([constant CombatStage.WITCH], enemies 0..n-1 at the start).
 var _slots: Dictionary[Combatant, int] = {}
+## The next free enemy slot (enemies spawned mid-fight take the slots after the starting ones).
+var _next_enemy_slot: int = 0
 ## The batch being played back and the position in it (lets an ACTIVATION look ahead for its target).
 var _playing: Array[CombatEvent] = []
 var _playing_index: int = -1
@@ -527,26 +531,34 @@ func _build_battlefield() -> void:
 	if passives != null and not passives.sequence_damage.is_empty():
 		_witch_view.show_traits(passives.describe(_engine.settings.sequence_might_name))
 	_obi_view.set_look(String(_request.familiar).capitalize(), Color(0.3, 0.3, 0.38))
-	var parent: Control = _badge_layer if is_overlay() else _enemy_row
 	for i: int in _engine.enemies.size():
-		var enemy: Combatant = _engine.enemies[i]
-		var view: CombatantView = COMBATANT_SCENE.instantiate()
-		view.shows_intent = true
-		parent.add_child(view)
-		view.set_look(enemy.display_name, enemy.enemy_data.placeholder_color, enemy.enemy_data.sprite, true)
-		view.show_traits(enemy.enemy_data.traits_text)
-		view.aim_color = aim_color
-		_views[enemy] = view
-		_slots[enemy] = i
-		var zone_id := StringName(ZONE_AIM_PREFIX + str(i))
-		_aim_zones[zone_id] = enemy
-		_drag.register_zone(zone_id, view, _aim_zone_margins(i))
-		view.set_hover_margins(_aim_zone_margins(i))
+		_add_enemy_view(_engine.enemies[i], i)
+	_next_enemy_slot = _engine.enemies.size()
 	_enemy_row.add_theme_constant_override(&"separation", 24 if _engine.enemies.size() <= 3 else 8)
 	if is_overlay():
 		_obi_view.set_badge_only(true)
 		for who: Combatant in _views:
 			_views[who].set_badge_only(true)
+
+
+## Instantiates the view of [param enemy] standing in [param slot] (the starting line-up and spawns).
+func _add_enemy_view(enemy: Combatant, slot: int) -> CombatantView:
+	var view: CombatantView = COMBATANT_SCENE.instantiate()
+	view.shows_intent = true
+	(_badge_layer if is_overlay() else _enemy_row).add_child(view)
+	view.set_look(enemy.display_name, enemy.enemy_data.placeholder_color, enemy.enemy_data.sprite, true)
+	view.show_traits(enemy.enemy_data.traits_text)
+	view.show_on_death(enemy.enemy_data.on_death_text())
+	view.aim_color = aim_color
+	_views[enemy] = view
+	_slots[enemy] = slot
+	var zone_id := StringName(ZONE_AIM_PREFIX + str(slot))
+	_aim_zones[zone_id] = enemy
+	_drag.register_zone(zone_id, view, _aim_zone_margins(slot))
+	view.set_hover_margins(_aim_zone_margins(slot))
+	if is_overlay():
+		view.set_badge_only(true)
+	return view
 
 
 ## The drop zone margins of enemy slot [param slot]: none on the standalone battlefield (the view covers the
@@ -1207,6 +1219,25 @@ func _play_event(event: CombatEvent) -> void:
 					# Enemy actions are not in the sequence: name the move over the enemy instead.
 					source_view.spawn_popup(event.action.display_name, status_color, popup_time)
 			await _wait(0.5)
+		CombatEvent.Type.SHIELD_CHANGED:
+			_refresh_combatant(event.target)
+			if event.text == "spent":
+				if is_overlay() and _slots.has(event.target):
+					_stage.play_hit(_slots[event.target], _beat())
+				if target_view != null:
+					target_view.play_flash(Color(0.6, 0.8, 1.0), _beat())
+					target_view.spawn_popup("Shield", block_color, popup_time)
+			elif target_view != null:
+				target_view.spawn_popup("+%d Shield" % event.amount, block_color, popup_time)
+			await _wait(0.4)
+		CombatEvent.Type.ON_DEATH_TRIGGERED:
+			if target_view != null:
+				target_view.spawn_popup("On death!", blocked_color, popup_time)
+			else:
+				_show_message("%s bursts" % event.target.display_name)
+			await _wait(0.4)
+		CombatEvent.Type.ENEMY_SPAWNED:
+			await _play_spawn(event)
 		CombatEvent.Type.DAMAGE:
 			_refresh_combatant(event.target)
 			if is_overlay() and _slots.has(event.target):
@@ -1217,7 +1248,9 @@ func _play_event(event: CombatEvent) -> void:
 					var text: String = "-%d" % event.amount
 					if event.blocked > 0:
 						text += " (%d blocked)" % event.blocked
-					target_view.spawn_popup(text, damage_color, popup_time)
+					if event.status != null:
+						text = "%s -%d" % [event.status.display_name, event.amount]
+					target_view.spawn_popup(text, poison_color if event.status != null else damage_color, popup_time)
 				else:
 					target_view.spawn_popup("Blocked %d" % event.blocked, block_color, popup_time)
 			await _wait(0.5)
@@ -1477,6 +1510,28 @@ func _refresh_piles() -> void:
 	_refresh_exile()
 
 
+## An enemy spawned: its actor (overlay) or view (standalone row, right after the spawner) appears.
+func _play_spawn(event: CombatEvent) -> void:
+	var enemy: Combatant = event.target
+	var slot: int = _next_enemy_slot
+	_next_enemy_slot += 1
+	if is_overlay():
+		_stage.add_enemy_actor(slot, _slots.get(event.source, CombatStage.WITCH), enemy.enemy_data)
+	var view: CombatantView = _add_enemy_view(enemy, slot)
+	if not is_overlay():
+		var spawner_view: CombatantView = _views.get(event.source)
+		if spawner_view != null and spawner_view.get_parent() == _enemy_row:
+			_enemy_row.move_child(view, spawner_view.get_index() + 1)
+		var living: int = _engine.enemies.filter(func(e: Combatant) -> bool: return e.is_alive()).size()
+		_enemy_row.add_theme_constant_override(&"separation", 24 if living <= 3 else 8)
+	else:
+		view.place_at_anchor(_stage.get_screen_anchor(slot), _stage.is_anchor_below(slot))
+	_refresh_combatant(enemy)
+	view.play_flash(Color(1, 1, 1), _beat())
+	view.spawn_popup("Spawned", status_color, _beat() * popup_beats)
+	await _wait(0.4)
+
+
 func _refresh_combatant(who: Combatant) -> void:
 	var view: CombatantView = _views.get(who)
 	var shown: CombatViewState.Shown = _state.shown.get(who)
@@ -1484,7 +1539,7 @@ func _refresh_combatant(who: Combatant) -> void:
 		return
 	view.show_health(shown.health, shown.max_health)
 	view.show_block(shown.block)
-	view.show_statuses(shown.statuses, shown.attack_bonus)
+	view.show_statuses(shown.statuses, shown.attack_bonus, shown.shield_charges)
 	if not who.is_witch:
 		var note: String = ""
 		if shown.find_status(&"sleep") >= 0:

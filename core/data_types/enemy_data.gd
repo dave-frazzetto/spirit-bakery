@@ -19,6 +19,14 @@ extends Resource
 ## Block this enemy gains every time a player card resolves, replays included (a reactive carapace: long chains of
 ## small hits feed it, one big hit beats it).
 @export_range(0, 99) var block_per_card_resolved: int = 0
+## Shield charges at the start of the fight: each hit on this enemy spends one charge and deals 0, whatever its size;
+## a Sweep is one hit per enemy; charges persist across turns; Eclipse's halving and Poison ignore them.
+@export_range(0, 99) var shield_charges: int = 0
+## Resolved once right after this enemy dies, whatever killed it (a hit, a Sweep, Eclipse's halving), with the dead
+## enemy as source: OPPONENT_FRONT (and INHERIT) hits the witch, ALLY_* rules reach the surviving enemies,
+## a SpawnEnemiesEffect spawns in its place (SDD 6 FR-32, the Dies with a bang archetype). Never spawn this enemy's
+## own type (a cyclic resource).
+@export var on_death_effects: Array[CardEffect] = []
 @export_group("")
 
 @export_group("Phase two")
@@ -33,3 +41,16 @@ extends Resource
 ## Phase two removes every status on the enemy.
 @export var phase_two_cleanses: bool = true
 @export_group("")
+
+
+## The on-death effects as one line ("On death: ..." badge text), each effect's rules text joined with ". ";
+## empty when the enemy has none.
+func on_death_text() -> String:
+	var parts: PackedStringArray = []
+	for effect: CardEffect in on_death_effects:
+		if effect == null:
+			continue
+		var text: String = effect.rules_text_for(Targeting.Rule.OPPONENT_FRONT)
+		if not text.is_empty():
+			parts.append(text)
+	return ". ".join(parts)

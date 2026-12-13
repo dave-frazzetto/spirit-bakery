@@ -80,3 +80,49 @@ func test_icon_set_lookup_order() -> void:
 
 func test_data_icon_set_loads() -> void:
 	assert_true(load("res://data/combat/intent_icon_set.tres") is IntentIconSet)
+
+
+func test_multiplier_and_extra_hits_match_what_the_enemy_deals() -> void:
+	var hit: DamageEffect = K.dmg(3)
+	hit.multiplier = CardEffect.Counter.LIVING_ENEMY
+	hit.extra_hits_per = CardEffect.Counter.LIVING_ENEMY
+	var e: CombatEngine = K.engine([K.enemy(30, [K.action([hit])]), K.enemy(30, [K.action([K.blk(1)])])])
+	var foe: Combatant = e.enemies[0]
+	var forecast: int = e.intent_hit_damage(foe, hit)
+	assert_gt(forecast, 3, "the multiplier and the extra hits are in the number")
+	var sim: CombatEngine = e.clone()
+	var before: int = sim.witch.health + sim.witch.block
+	sim.end_turn()
+	assert_eq(before - (sim.witch.health + sim.witch.block), forecast, "the forecast is what the action deals")
+	assert_eq(IntentForecast.parts(e, foe)[0].amount, forecast, "the part shows it")
+
+
+func test_weak_on_the_enemy_shows_in_the_number() -> void:
+	var hit: DamageEffect = K.dmg(10)
+	var e: CombatEngine = _engine_with(K.action([hit]))
+	var foe: Combatant = e.enemies[0]
+	var plain: int = e.intent_hit_damage(foe, hit)
+	foe.statuses.append(K.weak_status(50))
+	assert_lt(e.intent_hit_damage(foe, hit), plain, "Weak lowers the shown damage")
+
+
+func test_shield_spawn_and_poison_parts() -> void:
+	var minion: EnemyData = K.enemy(5)
+	var action: EnemyActionData = K.action([K.shield_fx(2), K.spawn_fx(minion, 3), K.poison_fx(4)])
+	var e: CombatEngine = _engine_with(action)
+	var parts: Array[IntentForecast.Part] = IntentForecast.parts(e, e.enemies[0])
+	assert_eq(parts[0].kind, IntentIconSet.SHIELD)
+	assert_eq(parts[0].amount, 2, "its charges")
+	assert_eq(parts[1].kind, IntentIconSet.SPAWN)
+	assert_eq(parts[1].amount, 3, "its count")
+	assert_eq(parts[2].kind, &"poison")
+	assert_eq(parts[2].amount, 4, "its stacks")
+
+
+func test_block_on_a_frail_enemy_is_reduced() -> void:
+	var block: BlockEffect = K.blk(10)
+	var e: CombatEngine = _engine_with(K.action([block], R.SELF))
+	var foe: Combatant = e.enemies[0]
+	var plain: int = IntentForecast.parts(e, foe)[0].amount
+	foe.statuses.append(K.frail_status(50))
+	assert_lt(IntentForecast.parts(e, foe)[0].amount, plain, "Frail cuts the shown block")

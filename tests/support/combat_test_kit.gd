@@ -64,8 +64,9 @@ static func charm_status() -> CharmStatus:
 
 
 ## Weak: -[param percent]% damage per stack on the owner's direct hits.
-static func weak_status(percent: int = 10) -> WeakStatus:
-	var s := WeakStatus.new()
+static func weak_status(percent: int = 10) -> PercentStatus:
+	var s := PercentStatus.new()
+	s.stat = PercentStatus.Stat.DAMAGE_DEALT
 	s.id = &"weak"
 	s.display_name = "Weak"
 	s.percent_per_stack = percent
@@ -76,9 +77,43 @@ static func weak_fx(stacks: int = 1, rule: Targeting.Rule = R.INHERIT) -> ApplyS
 	return apply(weak_status(), rule, stacks)
 
 
+## Frail: -[param percent]% block gained per stack (the same script as Weak, the other stat).
+static func frail_status(percent: int = 10) -> PercentStatus:
+	var s := PercentStatus.new()
+	s.stat = PercentStatus.Stat.BLOCK_GAINED
+	s.id = &"frail"
+	s.display_name = "Frail"
+	s.percent_per_stack = percent
+	return s
+
+
+static func frail_fx(stacks: int = 1, rule: Targeting.Rule = R.INHERIT) -> ApplyStatusEffect:
+	return apply(frail_status(), rule, stacks)
+
+
+## Poison: loses its stacks as health at the end of the owner's turn, ignoring block.
+static func poison_status() -> PoisonStatus:
+	var s := PoisonStatus.new()
+	s.id = &"poison"
+	s.display_name = "Poison"
+	return s
+
+
+static func poison_fx(stacks: int = 1, rule: Targeting.Rule = R.OPPONENT_FRONT) -> ApplyStatusEffect:
+	return apply(poison_status(), rule, stacks)
+
+
 ## A permanent attack bonus trait gain (Swell) of [param amount] on [param rule] (default the source itself).
 static func attack_bonus_fx(amount: int, rule: Targeting.Rule = R.SELF) -> GainAttackBonusEffect:
 	var e := GainAttackBonusEffect.new()
+	e.amount = amount
+	e.target = rule
+	return e
+
+
+## Shield charges (the Shielded archetype): [param rule] gains [param amount] charges (default the source itself).
+static func shield_fx(amount: int, rule: Targeting.Rule = R.SELF) -> GainShieldEffect:
+	var e := GainShieldEffect.new()
 	e.amount = amount
 	e.target = rule
 	return e
@@ -215,6 +250,27 @@ static func enemy(hp: int, actions: Array[EnemyActionData] = [], title: String =
 	d.actions = actions
 	d.display_name = title
 	return d
+
+
+## An enemy that starts the fight with [param charges] shield charges.
+static func shielded_enemy(hp: int, charges: int, actions: Array[EnemyActionData] = [], title: String = "Shielded") -> EnemyData:
+	var d: EnemyData = enemy(hp, actions, title)
+	d.shield_charges = charges
+	return d
+
+
+## [param data] with [param effects] as its on-death effects (returns the same resource, for chaining).
+static func with_on_death(data: EnemyData, effects: Array[CardEffect]) -> EnemyData:
+	data.on_death_effects = effects
+	return data
+
+
+## Spawns [param count] copies of [param data] (a split when used as an on-death effect).
+static func spawn_fx(data: EnemyData, count: int = 1) -> SpawnEnemiesEffect:
+	var e := SpawnEnemiesEffect.new()
+	e.enemy = data
+	e.count = count
+	return e
 
 
 ## Engine with an empty deck at turn 1; [param hand], piles and mana are then set directly.

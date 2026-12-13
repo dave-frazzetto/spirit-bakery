@@ -10,6 +10,8 @@ const SHAPES: Dictionary[StringName, CombatIcon.Shape] = {
 	IntentIconSet.BLOCK: CombatIcon.Shape.SHIELD,
 	IntentIconSet.HEAL: CombatIcon.Shape.HEART,
 	IntentIconSet.SPORES: CombatIcon.Shape.SKULL,
+	IntentIconSet.SHIELD: CombatIcon.Shape.SHIELD,
+	IntentIconSet.ON_DEATH: CombatIcon.Shape.SKULL,
 }
 
 ## Art and placeholder colours per kind.

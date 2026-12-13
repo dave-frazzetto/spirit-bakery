@@ -9,7 +9,7 @@ const RANDOM_FIGHTS := 50
 
 
 func _enc() -> EncounterData:
-	return load("res://data/encounters/abyss_trio.tres") as EncounterData
+	return load("res://data/encounters/mite_pair.tres") as EncounterData
 
 
 func test_strong_and_random_bots_finish_their_fights() -> void:

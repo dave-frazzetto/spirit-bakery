@@ -27,6 +27,18 @@ func damage_factor() -> float:
 	return 1.0
 
 
+## Hook: factor on the block the owner GAINS, whoever gives it; the result is rounded down (Frail). 1.0 = unchanged.
+## Read through [method DamageCalc.block_gain].
+func block_factor() -> float:
+	return 1.0
+
+
+## Hook: health the owner loses at the end of its turn, ignoring block (Poison). 0 = none. Read by
+## [method CombatEngine._tick_end_of_turn] before the statuses expire.
+func end_of_turn_damage() -> int:
+	return 0
+
+
 ## Hook: incoming damage received by the owner, before block.
 func modify_incoming_damage(amount: int) -> int:
 	return amount

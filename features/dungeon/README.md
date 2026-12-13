@@ -88,6 +88,8 @@ fight the witch stays at her slot and Obi follows again; a lost fight sends the 
 
 ## Per-node encounter overrides
 
+Encounters ramp with the node level (PRD `dreams-card-pool` slice 3, SDD 6 FR-33), hand-placed here: level 2 guards are one or two enemies (`mite_pair`, `beetle_lone`), level 3 two (`sac_and_mite`, `husk_lone`), level 5 three to four mixed archetypes with kill-order puzzles (`husk_wisp_beetle`), the final node's boss is `brood_queen` and its optionals have four; each optional fight sits on its node's tier. At most 4 enemies per encounter. The room scenes' default encounters (`combat_room`, `final_room`) point at ramp fights. Enemies spawned mid-fight (splits) get a world actor from `WorldCombatStage.add_enemy_actor(slot, near_slot, enemy)` (a `PlaceholderBillboard` beside its spawner); `RoomWorld.finish_fight` calls `free_spawned()` on a win or a loss.
+
 In `abyss_map.tscn` a `MapMarker` (combat or final) has `guard_encounters` (index = exit door slot; on the final node index 0
 is the boss) and `optional_encounters` (index = optional enemy slot). A missing index or an empty entry keeps the room's
 default encounter. `EncounterData.substance_reward` sets the substance a win gives. Rewards (SDD 6 FR-25): there is no guard tier. Every

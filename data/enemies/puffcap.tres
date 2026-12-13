@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/enemy_data.gd" id="1"]
+[ext_resource type="Script" path="res://core/data_types/enemy_action_data.gd" id="2"]
+[ext_resource type="Script" path="res://core/data_types/card_effect.gd" id="3"]
+[ext_resource type="Resource" path="res://data/enemy_actions/puff_spit.tres" id="4"]
+[ext_resource type="Resource" path="res://data/enemy_actions/puff_inflate.tres" id="5"]
+[ext_resource type="Script" path="res://features/combat/effects/damage_effect.gd" id="6"]
+
+[sub_resource type="Resource" id="D0"]
+script = ExtResource("6")
+amount = 6
+target = 2
+
+[resource]
+script = ExtResource("1")
+display_name = "Puffcap"
+placeholder_color = Color(0.8, 0.35, 0.5, 1)
+max_health = 12
+actions = Array[ExtResource("2")]([ExtResource("4"), ExtResource("5")])
+traits_text = "Explodes when it dies: 6 damage to you."
+on_death_effects = Array[ExtResource("3")]([SubResource("D0")])

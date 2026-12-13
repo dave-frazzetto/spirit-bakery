@@ -32,6 +32,10 @@ extends Resource
 ## Cards drawn at the start of each player turn. The whole hand is discarded at the end of the turn, so every turn
 ## starts with a fresh hand of this size (SDD 6 FR-6). Draws by effects have no per-turn limit.
 @export_range(1, 12) var hand_size: int = 3
+@export_group("Enemies")
+## Most enemies alive at once (SDD 6 FR-32): a spawn (a split) past it fails.
+@export_range(1, 8) var max_living_enemies: int = 4
+@export_group("")
 @export_group("Moonlight")
 ## Template of the witch's Moonlight status (+1 damage per stack on every hit she deals to enemies this turn; SDD 6
 ## FR-9). Null = a plain [MoonlightStatus] with id `moonlight`.

@@ -22,6 +22,14 @@ const POPUP_SCENE: PackedScene = preload("res://features/combat/scenes/number_po
 @export var attack_bonus_label: String = "Swell"
 ## Tooltip text of the attack bonus trait line.
 @export var attack_bonus_description: String = "Every hit deals that much more damage for the rest of the fight."
+## Label and tooltip of the shield charges trait ("Shield 2").
+@export var shield_label: String = "Shield"
+@export var shield_description: String = "each hit breaks one charge and deals no damage."
+## Label of the on-death trait tooltip ("On death: Splits into two").
+@export var on_death_label: String = "On death"
+## Placeholder colours of the shield and on-death icons.
+@export var shield_color: Color = Color(0.55, 0.78, 1.0)
+@export var on_death_color: Color = Color(0.85, 0.45, 0.35)
 ## Placeholder colour of the passive traits icon.
 @export var traits_color: Color = Color(0.95, 0.75, 0.55)
 ## Placeholder colour of the attack bonus icon.
@@ -58,6 +66,8 @@ var _intent_action: EnemyActionData
 var _intent_parts: Array[IntentForecast.Part] = []
 var _intent_note: String = ""
 var _traits_text: String = ""
+var _on_death_text: String = ""
+var _shield_charges: int = 0
 var _status_text: String = ""
 var _statuses: Array[Dictionary] = []
 var _attack_bonus: int = 0
@@ -150,9 +160,16 @@ func show_traits(text: String) -> void:
 ## [param statuses]: dictionaries with name, stacks, shows_stacks, color, description (see [CombatViewState.Shown]).
 ## One [BadgeIcon] each, its number the stack count (none for statuses that do not stack). [param attack_bonus]
 ## other than 0 adds the permanent attack bonus trait (Swell) with its total.
-func show_statuses(statuses: Array[Dictionary], attack_bonus: int = 0) -> void:
+func show_statuses(statuses: Array[Dictionary], attack_bonus: int = 0, shield_charges: int = 0) -> void:
 	_statuses = statuses
 	_attack_bonus = attack_bonus
+	_shield_charges = shield_charges
+	_refresh_status_row()
+
+
+## The on-death trait as one icon whose tooltip is [param text] (empty hides it).
+func show_on_death(text: String) -> void:
+	_on_death_text = text
 	_refresh_status_row()
 
 
@@ -166,6 +183,22 @@ func _refresh_status_row() -> void:
 		trait_part.color = traits_color
 		trait_part.text = "Traits: %s" % _traits_text
 		parts.append(trait_part)
+	if not _on_death_text.is_empty():
+		var death_part := IntentForecast.Part.new()
+		death_part.kind = IntentIconSet.ON_DEATH
+		death_part.fallback_kind = IntentIconSet.BUFF
+		death_part.color = on_death_color
+		death_part.text = "%s: %s" % [on_death_label, _on_death_text]
+		parts.append(death_part)
+	if _shield_charges > 0:
+		var shield_part := IntentForecast.Part.new()
+		shield_part.kind = IntentIconSet.SHIELD
+		shield_part.fallback_kind = IntentIconSet.BUFF
+		shield_part.color = shield_color
+		shield_part.amount = _shield_charges
+		shield_part.text = "%s (%d): %s" % [shield_label, _shield_charges, shield_description]
+		parts.append(shield_part)
+		lines.append("%s %d" % [shield_label, _shield_charges])
 	if _attack_bonus != 0:
 		var bonus := IntentForecast.Part.new()
 		bonus.kind = &"attack_bonus"

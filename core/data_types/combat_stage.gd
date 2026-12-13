@@ -42,3 +42,8 @@ func play_hit(_slot: int, _duration: float) -> void:
 ## The actor in [param slot] falls. The world removes it for good after the fight.
 func play_death(_slot: int, _duration: float) -> void:
 	pass
+
+
+## An enemy spawned mid-fight gets an actor in [param slot], next to the actor of [param near_slot].
+func add_enemy_actor(_slot: int, _near_slot: int, _enemy: EnemyData) -> void:
+	pass

@@ -20,6 +20,8 @@ var weight_enemy_health: float = 1.0
 var weight_enemy_block: float = 0.3
 var weight_witch_health: float = 1.3
 var weight_witch_block: float = 0.0
+## Score of one enemy shield charge (it eats a whole hit; placeholder for slice 4).
+var weight_enemy_shield: float = 4.0
 
 
 func _init(bot_policy: Policy = Policy.GREEDY, rng_seed: int = 1) -> void:
@@ -252,7 +254,8 @@ func _evaluate(engine: CombatEngine, sacs: Array[CardData], plays: Array[CardDat
 		return -10000.0
 	var score: float = weight_witch_health * sim.witch.health + weight_witch_block * sim.witch.block
 	for foe: Combatant in sim.enemies:
-		score -= weight_enemy_health * foe.health + weight_enemy_block * foe.block
+		score -= weight_enemy_health * foe.health + weight_enemy_block * foe.block \
+				+ weight_enemy_shield * weight_enemy_health * foe.shield_charges
 	score += 25.0 * sim.fallen.size()
 	# Tie-break: with a full mana pool every turn, a hand of cards that change nothing the score sees (draws,
 	# block against an enemy that never attacks) would otherwise sit in hand forever. Playing cycles the hand.

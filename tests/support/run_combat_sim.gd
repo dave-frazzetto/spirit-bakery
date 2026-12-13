@@ -3,7 +3,7 @@ extends SceneTree
 ##   godot --headless --path . -s tests/support/run_combat_sim.gd -- <mode> <policy> <count> [seed_offset] [key=value ...]
 ## policy: strong, greedy or random. Run several processes in parallel with different seed offsets for big
 ## samples (the STRONG bot searches, about 1 s per fight). Modes:
-##   fight     one encounter. Keys: enc=<data/encounters id> (default abyss_trio), deck=<spec> (default starter),
+##   fight     one encounter. Keys: enc=<data/encounters id> (default mite_pair), deck=<spec> (default starter),
 ##             hp=<n> (default 40). Deck spec: starter | starter+card_id+card_id... (data/cards ids).
 ##             Prints win rate, HP lost when won, turn
 ##             histogram, max single-turn damage and a JSON line.
@@ -12,9 +12,9 @@ extends SceneTree
 ##             optional=<0..1> (chance of one optional fight before each non-final guard, default 0),
 ##             guard=<index> (default random guard per node), path=<node,node,...>. Prints per-node numbers and a
 ##             JSON line with raw sums (mergeable across processes).
-##   run       the old 3-fight run (abyss_trio, campfire on half the runs).
+##   run       the old 3-fight run (mite_pair, campfire on half the runs).
 ##   cards     per-card gain report (no ranking table is kept): starter + [copies] of reward-pool card number [seed_offset] (-1 = the starter alone, the
-##             baseline) against each encounter of enc=<id,id,...> (default tick_nest,warden_host,spore_shell,brood_queen)
+##             baseline) against each encounter of enc=<id,id,...> (default mite_pair,sac_and_mite,husk_wisp_beetle,brood_queen)
 ##             at hp=<n> (default 40). Score = average witch health left over all fights (a loss counts 0), averaged
 ##             over the encounters; the gain over the baseline is the card's value. Keys:
 ##             enc, hp, copies (default 2). Seeds 1..count for every card, so cards are compared on the same fights.
@@ -62,7 +62,7 @@ func _init() -> void:
 		var card_hp: int = int(opts.get("hp", "40"))
 		var parts: PackedStringArray = []
 		var score: float = 0.0
-		var enc_ids: PackedStringArray = opts.get("enc", "tick_nest,warden_host,spore_shell,brood_queen").split(",")
+		var enc_ids: PackedStringArray = opts.get("enc", "mite_pair,sac_and_mite,husk_wisp_beetle,brood_queen").split(",")
 		for enc_id: String in enc_ids:
 			var card_enc: EncounterData = CombatSim.load_encounter(enc_id)
 			var cr: Dictionary = CombatSim.run(card_deck, card_enc, policy, count, null, 0, card_hp)
@@ -91,7 +91,7 @@ func _init() -> void:
 		json["offset"] = offset
 		print("JSON " + JSON.stringify(json))
 	else:
-		var enc_id: String = opts.get("enc", "abyss_trio")
+		var enc_id: String = opts.get("enc", "mite_pair")
 		var deck_spec: String = opts.get("deck", "starter")
 		var hp: int = int(opts.get("hp", "40"))
 		var deck: Array[CardData] = CombatSim.parse_deck(deck_spec)

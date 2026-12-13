@@ -107,6 +107,151 @@ func test_every_encounter_and_enemy_is_well_formed() -> void:
 				assert_ne(action.get_rules_text().strip_edges(), "", "%s / %s has rules text" % [foe.display_name, action.display_name])
 
 
+func _all_enemies() -> Array[EnemyData]:
+	var out: Array[EnemyData] = []
+	for enc: EncounterData in _encounters():
+		for foe: EnemyData in enc.enemies:
+			if foe != null and not (foe in out):
+				out.append(foe)
+	# Spawned types count as roster too.
+	var i: int = 0
+	while i < out.size():
+		for fx: CardEffect in out[i].on_death_effects:
+			var sp: SpawnEnemiesEffect = fx as SpawnEnemiesEffect
+			if sp != null and sp.enemy != null and not (sp.enemy in out):
+				out.append(sp.enemy)
+		for loop: Array[EnemyActionData] in [out[i].actions, out[i].phase_two_actions]:
+			for action: EnemyActionData in loop:
+				for fx: CardEffect in action.effects:
+					var sp2: SpawnEnemiesEffect = fx as SpawnEnemiesEffect
+					if sp2 != null and sp2.enemy != null and not (sp2.enemy in out):
+						out.append(sp2.enemy)
+		i += 1
+	return out
+
+
+## True when [param action] hurts its opponents directly (a damage effect) or poisons them.
+func _action_threatens(action: EnemyActionData) -> bool:
+	for fx: CardEffect in action.effects:
+		var rule: Targeting.Rule = Targeting.effective(fx.target, action.target_rule)
+		if not Targeting.hits_opponents(rule):
+			continue
+		if fx is DamageEffect:
+			return true
+		var st: ApplyStatusEffect = fx as ApplyStatusEffect
+		if st != null and st.status is PoisonStatus:
+			return true
+	return false
+
+
+func _check_loop(foe: EnemyData, loop: Array[EnemyActionData], what: String) -> void:
+	assert_between(loop.size(), 2, 3, "%s %s has 2-3 actions" % [foe.display_name, what])
+	var threatens: bool = false
+	for action: EnemyActionData in loop:
+		assert_not_null(action, "%s %s: no empty slot" % [foe.display_name, what])
+		if action != null and _action_threatens(action):
+			threatens = true
+	assert_true(threatens, "%s %s has a damaging or poisoning action" % [foe.display_name, what])
+
+
+func test_every_encounter_is_sized_and_every_loop_is_valid() -> void:
+	var cap: int = CombatSettings.new().max_living_enemies
+	for enc: EncounterData in _encounters():
+		assert_between(enc.enemies.size(), 1, cap, "%s has 1..%d enemies" % [enc.resource_path, cap])
+	for foe: EnemyData in _all_enemies():
+		_check_loop(foe, foe.actions, "loop")
+		if not foe.phase_two_actions.is_empty():
+			_check_loop(foe, foe.phase_two_actions, "phase two loop")
+
+
+func test_on_death_effects_and_spawn_graph_are_sound() -> void:
+	var roster: Array[EnemyData] = _all_enemies()
+	for foe: EnemyData in roster:
+		for fx: CardEffect in foe.on_death_effects:
+			assert_not_null(fx, "%s: no empty on-death slot" % foe.display_name)
+			if fx != null:
+				assert_ne(fx.rules_text().strip_edges(), "", "%s on-death has rules text" % foe.display_name)
+		assert_true(foe.on_death_effects.is_empty() or foe.on_death_text() != "", "%s on-death text" % foe.display_name)
+		for fx: CardEffect in foe.on_death_effects:
+			var sp: SpawnEnemiesEffect = fx as SpawnEnemiesEffect
+			if sp != null:
+				assert_not_null(sp.enemy, "%s spawns a named enemy" % foe.display_name)
+	# No enemy spawns itself, directly or through other spawns (on death or in its loops).
+	for foe: EnemyData in roster:
+		var seen: Array[EnemyData] = []
+		var todo: Array[EnemyData] = _spawns_of(foe)
+		while not todo.is_empty():
+			var next: EnemyData = todo.pop_back()
+			assert_ne(next, foe, "%s never spawns itself, even transitively" % foe.display_name)
+			if next in seen:
+				continue
+			seen.append(next)
+			todo.append_array(_spawns_of(next))
+
+
+func _spawns_of(foe: EnemyData) -> Array[EnemyData]:
+	var out: Array[EnemyData] = []
+	var effects: Array[CardEffect] = foe.on_death_effects.duplicate()
+	for loop: Array[EnemyActionData] in [foe.actions, foe.phase_two_actions]:
+		for action: EnemyActionData in loop:
+			effects.append_array(action.effects)
+	for fx: CardEffect in effects:
+		var sp: SpawnEnemiesEffect = fx as SpawnEnemiesEffect
+		if sp != null and sp.enemy != null:
+			out.append(sp.enemy)
+	return out
+
+
+func test_kept_ids_exist() -> void:
+	var edge: EncounterData = load("res://data/encounters/abyss_edge.tres") as EncounterData
+	var found: bool = false
+	for foe: EnemyData in edge.enemies:
+		found = found or foe.resource_path == "res://data/enemies/strange_creature.tres"
+	assert_true(found, "abyss_edge holds the Strange Creature")
+	for path: String in ["res://data/encounters/brood_queen.tres", "res://data/encounters/prologue_brood_queen.tres"]:
+		var enc: EncounterData = load(path) as EncounterData
+		var queen: EnemyData = null
+		for foe: EnemyData in enc.enemies:
+			if foe.resource_path == "res://data/enemies/brood_queen.tres":
+				queen = foe
+		assert_not_null(queen, "%s holds the Brood Queen" % path)
+		if queen == null:
+			continue
+		assert_gt(queen.phase_two_at, 0.0, "the queen has a phase two")
+		var spores: bool = false
+		for loop: Array[EnemyActionData] in [queen.actions, queen.phase_two_actions]:
+			for action: EnemyActionData in loop:
+				for fx: CardEffect in action.effects:
+					var at: AttachSporesEffect = fx as AttachSporesEffect
+					spores = spores or (at != null and at.spore != null and at.spore.resource_path == SPORE_PATH)
+		assert_true(spores, "the queen lays the Spore card")
+
+
+func test_every_on_death_resolves_cleanly() -> void:
+	var cap: int = CombatSettings.new().max_living_enemies
+	for enc: EncounterData in _encounters():
+		var req := CombatRequest.new()
+		req.encounter = enc
+		req.deck = (load(GameState.NEW_GAME_CONFIG_PATH) as NewGameConfig).get_starting_cards()
+		req.health = 999
+		req.max_health = 999
+		req.rng_seed = 3
+		var e: CombatEngine = CombatEngine.from_request(req, CombatSettings.new())
+		var ctx := EffectContext.new(e, e.witch, Targeting.Rule.OPPONENT_FRONT)
+		var steps: int = 0
+		while not e.is_over() and steps < 20:
+			var target: Combatant = null
+			for foe: Combatant in e.enemies:
+				if foe.is_alive():
+					target = foe
+					break
+			if target == null:
+				break
+			ctx.lose_health(target, target.health + target.block)
+			steps += 1
+			assert_lte(e.enemies.size(), cap, "%s: never more than %d enemies" % [enc.resource_path, cap])
+
+
 func test_default_settings_file_loads() -> void:
 	var settings: CombatSettings = load("res://data/combat/combat_settings.tres") as CombatSettings
 	assert_not_null(settings)

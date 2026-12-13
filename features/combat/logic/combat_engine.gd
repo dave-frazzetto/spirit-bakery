@@ -7,6 +7,8 @@ extends RefCounted
 enum Outcome { ONGOING, WON, LOST }
 enum Phase { PLAYER_TURN, ENEMY_TURN, OVER }
 enum PlayPreview { EXTEND, BREAK, UNAFFORDABLE }
+## Deepest chain of on-death effects resolved (an on-death kill triggering another on-death...).
+const MAX_DEATH_DEPTH: int = 8
 
 var settings: CombatSettings
 var rng := RandomNumberGenerator.new()
@@ -47,6 +49,8 @@ var phase: Phase = Phase.PLAYER_TURN
 ## Player turns in a row that ended by themselves at their start, with no play, sacrifice or End Turn since
 ## (loop guard: only one such turn is skipped per player action, so a hand that can never play cannot spin the fight).
 var idle_auto_ends: int = 0
+## How deep in a chain of on-death effects the engine is (transient recursion guard, never cloned).
+var _death_depth: int = 0
 
 ## Full event log since the fight started.
 var event_log: Array[CombatEvent] = []
@@ -182,7 +186,7 @@ func sacrifice_card(hand_index: int) -> bool:
 	return true
 
 
-## Ends the player turn: unused mana is lost (the pool refills to [member CombatSettings.mana_per_turn] next turn), the sequence clears, the whole hand is discarded (SDD 6 FR-6), the witch's statuses expire (Moonlight too), every living enemy acts front to back
+## Ends the player turn: unused mana is lost (the pool refills to [member CombatSettings.mana_per_turn] next turn), the sequence clears, the whole hand is discarded (SDD 6 FR-6), end-of-turn status damage ticks on the witch (Poison; it can end the fight), her statuses expire (Moonlight too), every living enemy's block wears off, every living enemy acts front to back
 ## (its action resolves once, outside the sequence), then the next player turn starts (unless the fight ended).
 ## Pressing it counts as a player action for the auto end loop guard (see [member idle_auto_ends]).
 func end_turn() -> void:
@@ -218,10 +222,20 @@ func _end_turn() -> void:
 			_discard(card)
 		hand.clear()
 		record(discarded)
+	# End-of-turn status damage (Poison) ticks before her statuses expire; it can end the fight.
+	_tick_end_of_turn(witch)
+	if outcome != Outcome.ONGOING:
+		return
 	# Every status of the witch lasts until the end of her turn (SDD 6 FR-7).
 	_expire_statuses(witch)
 	phase = Phase.ENEMY_TURN
 	record(CombatEvent.make(CombatEvent.Type.ENEMY_TURN_STARTED))
+	# Every enemy's block wears off once, before any of them acts: block one enemy gives another (the Tank's
+	# Bulwark, ALLY_ALL) during this turn then lasts through the witch's next turn instead of being cleared when
+	# the ally acts after the giver.
+	for enemy: Combatant in enemies:
+		if enemy.is_alive():
+			_clear_block(enemy)
 	for enemy: Combatant in enemies.duplicate():
 		if outcome != Outcome.ONGOING:
 			break
@@ -387,9 +401,49 @@ func sequence_multiplier() -> float:
 ## Damage one DamageEffect of [param enemy]'s next action would deal to the witch right now, before block: the
 ## same DamageCalc pipeline as EffectContext.deal_damage (base + counter bonus, flat bonuses, Weak, the witch's
 ## incoming hooks). The one intent damage formula, so Weak / Frail and damage-order changes show up automatically.
+## Honours the effect's multiplier counter and extra hits (read now, as the action will at resolution), so the number is
+## damage per hit x hits. Doubling per resolution is x1 here: an enemy action resolves once (times_resolved is 1, 1 << 0)
+## and the context has no sequence entry, so the base is not doubled.
 func intent_hit_damage(enemy: Combatant, effect: DamageEffect) -> int:
-	var base: int = effect.amount + effect.bonus_amount * EffectContext.new(self, enemy, Targeting.Rule.SELF).count(effect.bonus_per)
-	return DamageCalc.hit(self, enemy, witch, base)
+	var ctx := EffectContext.new(self, enemy, Targeting.Rule.SELF)
+	var per_hit: int = DamageCalc.hit(self, enemy, witch, effect.base_for(ctx), effect.multiplier_for(ctx))
+	return per_hit * effect.hits_for(ctx)
+
+
+## Block one BlockEffect of [param enemy]'s next action (or [param action]) would give right now: amount plus its
+## counter bonus, cut by the Frail of whoever gains it (the first target of the effect's rule; fallback the enemy).
+## The same [method DamageCalc.block_gain] as [method EffectContext.gain_block].
+func intent_block(enemy: Combatant, effect: BlockEffect, action: EnemyActionData = null) -> int:
+	if action == null:
+		action = enemy.next_action()
+	var rule: Targeting.Rule = action.target_rule if action != null else Targeting.Rule.SELF
+	var ctx := EffectContext.new(self, enemy, rule)
+	var base: int = effect.amount + effect.bonus_amount * ctx.count(effect.bonus_per)
+	var targets: Array[Combatant] = ctx.resolve_targets(effect.target)
+	var gainer: Combatant = targets[0] if not targets.is_empty() else enemy
+	return DamageCalc.block_gain(gainer, base)
+
+
+## Poison stacks [param enemy]'s next action would put on its opponents (the witch): the stacks of every
+## ApplyStatusEffect of a [PoisonStatus] whose rule lands on opponents. 0 while it is asleep or charmed (its next turn
+## does not reach the witch), or without an action. Part of its threat (the bots, the forecast).
+func intent_poison(enemy: Combatant) -> int:
+	var action: EnemyActionData = enemy.next_action()
+	if action == null or enemy.is_asleep() or enemy.is_charmed():
+		return 0
+	return action_poison(action)
+
+
+## Poison stacks [param action] applies to its owner's opponents (see [method intent_poison]).
+static func action_poison(action: EnemyActionData) -> int:
+	var total: int = 0
+	for effect: CardEffect in action.effects:
+		var fx: ApplyStatusEffect = effect as ApplyStatusEffect
+		if fx == null or not (fx.status is PoisonStatus):
+			continue
+		if Targeting.hits_opponents(Targeting.effective(fx.target, action.target_rule)):
+			total += fx.stacks
+	return total
 
 
 func all_combatants() -> Array[Combatant]:
@@ -447,12 +501,15 @@ func record(event: CombatEvent) -> void:
 	event_log.append(event)
 
 
-## Removes a dead enemy and ends the fight when it was the last one.
-## A dead witch ends the fight as LOST at once.
+## Removes a dead enemy, resolves its on-death effects ([member EnemyData.on_death_effects], SDD 6 FR-32) and ends
+## the fight when no enemy is left after them (a last enemy that splits keeps the fight going). Every kill path comes
+## here (a hit, each Sweep target, Eclipse's halving), so on-death effects trigger whatever killed it.
+## A dead witch ends the fight as LOST at once (also when an on-death effect kills her).
 func handle_death(who: Combatant) -> void:
 	if who.is_witch:
 		_end_fight(Outcome.LOST)
 		return
+	var index: int = enemies.find(who)
 	enemies.erase(who)
 	fallen.append(who)
 	var died := CombatEvent.make(CombatEvent.Type.ENEMY_DIED)
@@ -460,8 +517,66 @@ func handle_death(who: Combatant) -> void:
 	record(died)
 	if who == aim:
 		_set_aim(enemies[0] if not enemies.is_empty() else null)
-	if enemies.is_empty():
+	_resolve_on_death(who, maxi(0, index))
+	if aim == null and not enemies.is_empty():
+		_set_aim(enemies[0])
+	if outcome == Outcome.ONGOING and enemies.is_empty():
 		_end_fight(Outcome.WON)
+
+
+## Spawns up to [param count] fresh enemies of [param data] (SpawnEnemiesEffect, splits; SDD 6 FR-32), front to back
+## from [param at_index], never past [member CombatSettings.max_living_enemies] alive: the ones that do not fit fail
+## (one EFFECT_FAILED). Each records ENEMY_SPAWNED then its INTENT_CHANGED; a spawn made during the enemy turn acts
+## from the next enemy turn on (that turn iterates a copy of the list). Spawns never join [member encounter] (shared,
+## never mutated), so they give no bones ([method RunState.bones_for_encounter] counts the encounter's enemies).
+## Returns how many were spawned.
+func spawn_enemies(data: EnemyData, count: int, at_index: int, by: Combatant) -> int:
+	if data == null or count <= 0:
+		return 0
+	var room: int = maxi(0, settings.max_living_enemies - enemies.size())
+	var made: int = mini(count, room)
+	for k: int in made:
+		var c: Combatant = Combatant.make_enemy(data)
+		c.spawned = true
+		var at: int = clampi(at_index + k, 0, enemies.size())
+		enemies.insert(at, c)
+		var event := CombatEvent.make(CombatEvent.Type.ENEMY_SPAWNED)
+		event.target = c
+		event.source = by
+		event.amount = at
+		record(event)
+		_record_intent(c)
+	if made < count:
+		var failed := CombatEvent.make(CombatEvent.Type.EFFECT_FAILED)
+		failed.source = by
+		failed.text = "No room for more enemies"
+		record(failed)
+	if aim == null and not enemies.is_empty():
+		_set_aim(enemies[0])
+	return made
+
+
+## Resolves the on-death effects of [param who] (dead, removed from [member enemies] at [param index]) with it as
+## source: ON_DEATH_TRIGGERED, then each effect's events. Spawns take its place. A chained death (an on-death effect
+## that kills another enemy) recurses through [method handle_death], bounded by [member _death_depth].
+func _resolve_on_death(who: Combatant, index: int) -> void:
+	if who.enemy_data == null or who.enemy_data.on_death_effects.is_empty() or outcome != Outcome.ONGOING:
+		return
+	if _death_depth >= MAX_DEATH_DEPTH:
+		return
+	_death_depth += 1
+	var triggered := CombatEvent.make(CombatEvent.Type.ON_DEATH_TRIGGERED)
+	triggered.target = who
+	triggered.source = who
+	record(triggered)
+	var ctx := EffectContext.new(self, who, Targeting.Rule.OPPONENT_FRONT)
+	ctx.spawn_at = index
+	for effect: CardEffect in who.enemy_data.on_death_effects:
+		if outcome != Outcome.ONGOING:
+			break
+		if effect != null and effect.happens(false):
+			effect.apply(ctx)
+	_death_depth -= 1
 
 
 ## Phase two of [param enemy] (see [member EnemyData.phase_two_at]): its action loop changes, statuses may be
@@ -758,6 +873,34 @@ func _clear_block(who: Combatant) -> void:
 	who.block = 0
 
 
+## End-of-turn status damage of [param who] (Poison, SDD 6 FR-32): each status's
+## [method StatusEffect.end_of_turn_damage] is lost as health, ignoring block. It is not a hit: no Weak, Moonlight,
+## attack bonus or shields (FR-20 keeps damage over time out of Weak). One DAMAGE event per status (source = target =
+## [param who], status = the status). Only the witch ticks for now (the SDD puts Poison on the witch only); called
+## before [method _expire_statuses], so Poison applied on an enemy turn ticks once at the end of her next turn.
+func _tick_end_of_turn(who: Combatant) -> void:
+	for status: StatusEffect in who.statuses.duplicate():
+		if not who.is_alive() or outcome != Outcome.ONGOING:
+			return
+		var amount: int = status.end_of_turn_damage()
+		if amount <= 0:
+			continue
+		var lost: int = clampi(amount, 0, who.health)
+		who.health -= lost
+		var event := CombatEvent.make(CombatEvent.Type.DAMAGE)
+		event.source = who
+		event.target = who
+		event.amount = lost
+		event.status = status
+		event.text = status.display_name
+		record(event)
+		if not who.is_alive():
+			handle_death(who)
+			return
+		elif who.should_enter_phase_two():
+			enter_phase_two(who)
+
+
 ## The end of [param who]'s turn: every status expires (one STATUS_EXPIRED each; SDD 6 FR-7).
 func _expire_statuses(who: Combatant) -> void:
 	for status: StatusEffect in who.expire_statuses():
@@ -776,11 +919,10 @@ func _add_entry(entry: SequenceEntry) -> void:
 	record(event)
 
 
-## One enemy's turn: its block wears off, then it acts (or skips the turn while asleep: its intent stays), then
+## One enemy's turn (its block already wore off at the start of the enemy turn, see [method _end_turn]): it acts (or skips the turn while asleep: its intent stays), then
 ## its turn ends and every status it has expires (SDD 6 FR-7): a status the witch gave it covers exactly this turn
 ## (Sleep = one skipped turn, Charm = one charmed action); one it gained during this turn ends with it.
 func _enemy_act(enemy: Combatant) -> void:
-	_clear_block(enemy)
 	if enemy.is_asleep():
 		var skipped := CombatEvent.make(CombatEvent.Type.TURN_SKIPPED)
 		skipped.target = enemy

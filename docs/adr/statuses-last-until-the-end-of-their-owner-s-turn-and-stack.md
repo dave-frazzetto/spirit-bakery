@@ -25,7 +25,7 @@ Sleep, Charm and Rally lasted a number of turns with per-status tick rules, Swel
 
 - A status is one `StatusEffect` with an `@export_storage stacks` count (`shows_stacks` decides whether the badge prints it). Re-applying a status with the same id adds stacks (`merge`); `duration`, `permanent` and the tick events are gone.
 - A status expires at the end of its OWNER's turn: the current turn when gained during it, otherwise the owner's next turn. The witch's statuses expire in `_end_turn` right after `SEQUENCE_CLEARED`; an enemy's at the end of its `_enemy_act`, also after a skipped (asleep) turn. `Combatant.expire_statuses()` records `STATUS_EXPIRED`; changes record `STATUS_APPLIED` / `STATUS_CHANGED` with the stack count.
-- Hooks are `flat_damage_bonus()` (Rally: `bonus` x stacks), `damage_factor()` (Weak: minus `percent_per_stack` % per stack, `WeakStatus`, `data/statuses/weak.tres`) and `modify_incoming_damage()`.
+- Hooks are `flat_damage_bonus()` (Rally: `bonus` x stacks), `damage_factor()` (Weak: minus `percent_per_stack` % per stack, `PercentStatus` with stat DAMAGE_DEALT, `data/statuses/weak.tres`; the same script with stat BLOCK_GAINED is Frail, `block_factor()`, `data/statuses/frail.tres`) and `modify_incoming_damage()`.
 - Swell is no status: it is `Combatant.attack_bonus`, a permanent trait raised by `GainAttackBonusEffect` (`ATTACK_BONUS_CHANGED`) for the rest of the fight. Restless is no status: it is `EnemyData.immune_to`. Sequence Might is the witch passive `WitchPassives.sequence_damage` read through `engine.sequence_multiplier()`; `ImmunityStatus` and `SequenceMightStatus` are deleted.
 - Sleep and Charm keep their code and tests (dormant: no card applies them).
 
