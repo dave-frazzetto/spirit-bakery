@@ -13,6 +13,9 @@ signal moved(hand_index: int, pointer: Vector2)
 ## The card was released over [param zone_id] (empty = no zone, the card goes back to the hand).
 signal dropped(hand_index: int, zone_id: StringName)
 
+## True when the last [signal dropped] came from [method cancel], not a real release.
+var was_cancelled: bool = false
+
 var _zones: Dictionary[StringName, Control] = {}
 ## Per zone: how far the hit area reaches beyond its Control (left, top, right, bottom pixels).
 var _margins: Dictionary[StringName, Vector4] = {}
@@ -105,6 +108,7 @@ func drop_at(pointer: Vector2) -> void:
 	if _hover_zone != &"":
 		hovered_zone_changed.emit(index, &"")
 	_hover_zone = &""
+	was_cancelled = false
 	dropped.emit(index, zone)
 
 
@@ -118,6 +122,7 @@ func cancel() -> void:
 	_hover_zone = &""
 	if had_zone:
 		hovered_zone_changed.emit(index, &"")
+	was_cancelled = true
 	dropped.emit(index, &"")
 
 

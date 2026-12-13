@@ -388,8 +388,15 @@ func _layout_hover_area() -> void:
 	if _hover_area == null:
 		return
 	if _badge_only:
-		_hover_area.position = Vector2(-_hover_margins.x, -_hover_margins.y)
-		_hover_area.size = size + Vector2(_hover_margins.x + _hover_margins.z, _hover_margins.y + _hover_margins.w)
+		# Only the actor's side of the column (the reach margin), never the badge column itself, so a neighbour's
+		# hover area cannot cover this view's own badge icons and steal their tooltips.
+		var width: float = size.x + _hover_margins.x + _hover_margins.z
+		if _hover_margins.y >= _hover_margins.w:
+			_hover_area.position = Vector2(-_hover_margins.x, -_hover_margins.y)
+			_hover_area.size = Vector2(width, _hover_margins.y)
+		else:
+			_hover_area.position = Vector2(-_hover_margins.x, size.y)
+			_hover_area.size = Vector2(width, _hover_margins.w)
 	else:
 		var rect: Rect2 = _body_holder.get_global_rect()
 		_hover_area.global_position = rect.position

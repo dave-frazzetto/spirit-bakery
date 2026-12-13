@@ -76,8 +76,9 @@ const SPEED_CHOICES: Array[float] = [1.0, 2.0, 4.0, 0.0]
 ## Scale of a raised hand card (hovered, focused by a click or dragged), grown from its bottom edge. Touch mode uses
 ## the touch settings' selected card scale instead.
 @export_range(1.0, 2.5, 0.05) var hand_raised_scale: float = 1.35
-## Gap (pixels) between a raised card's bottom edge and the bottom of the screen.
-@export_range(0.0, 80.0) var hand_raise_margin: float = 8.0
+## Gap (pixels) between a raised card's bottom edge and the bottom of the screen. Keep 0: with a gap the pointer at
+## the very bottom edge leaves the raised card and it flickers between raised and resting.
+@export_range(0.0, 80.0) var hand_raise_margin: float = 0.0
 ## Seconds a hand card takes to rise or sink.
 @export_range(0.0, 1.0, 0.01) var hand_raise_seconds: float = 0.12
 ## How far (pixels) the mouse may move between press and release on a hand card for the click to focus it.
@@ -1019,7 +1020,8 @@ func _card_tag(card: CardData) -> String:
 func _on_dropped(hand_index: int, zone_id: StringName) -> void:
 	var clicked: HandCard = _dragged
 	_clear_drag_visuals()
-	if zone_id == &"" and clicked != null and is_instance_valid(clicked) and _press_point.is_finite() \
+	if zone_id == &"" and not _drag.was_cancelled and clicked != null and is_instance_valid(clicked) \
+			and _press_point.is_finite() \
 			and get_global_mouse_position().distance_to(_press_point) <= hand_click_slop:
 		_set_focused_card(clicked)
 	_press_point = Vector2.INF
