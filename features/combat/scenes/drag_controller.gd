@@ -22,6 +22,9 @@ var _excluded: Array[Control] = []
 ## The zone of every spot outside the excluded areas that no registered zone covers (empty = none). The scene sets
 ## it per drag: a card that targets no enemy plays wherever it is released outside the hand.
 var fallback_zone: StringName = &""
+## The dragged card itself (drawn raised above the hand row by the peeking hand): releasing over it never plays,
+## as over the hand. Set per drag by [method begin].
+var _held: Control
 var _hand_index: int = -1
 var _hover_zone: StringName = &""
 var _pointer: Vector2 = Vector2.ZERO
@@ -65,10 +68,12 @@ func get_hover_zone() -> StringName:
 	return _hover_zone
 
 
-## Starts dragging hand slot [param hand_index] with the pointer at [param pointer].
-func begin(hand_index: int, pointer: Vector2) -> void:
+## Starts dragging hand slot [param hand_index] with the pointer at [param pointer]; [param held] is the drawn
+## card (an excluded area for this drag).
+func begin(hand_index: int, pointer: Vector2, held: Control = null) -> void:
 	cancel()
 	_hand_index = hand_index
+	_held = held
 	_hover_zone = &""
 	drag_started.emit(hand_index)
 	move_to(pointer)
@@ -118,6 +123,8 @@ func cancel() -> void:
 
 ## True while [param pointer] is over an excluded area (the hand).
 func is_excluded(pointer: Vector2) -> bool:
+	if _held != null and is_instance_valid(_held) and _held.is_visible_in_tree() and _held.get_global_rect().has_point(pointer):
+		return true
 	for area: Control in _excluded:
 		if is_instance_valid(area) and area.is_visible_in_tree() and area.get_global_rect().has_point(pointer):
 			return true
@@ -136,6 +143,7 @@ func zone_at(pointer: Vector2) -> StringName:
 
 func _clear() -> void:
 	_hand_index = -1
+	_held = null
 	fallback_zone = &""
 
 

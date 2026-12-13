@@ -8,9 +8,7 @@ enum Intent { ATTACK, DEFEND, BUFF, HEAL, DEBUFF, UNKNOWN }
 
 ## Name shown on the enemy card in the sequence and on the intent tooltip.
 @export var display_name: String = "Action"
-## Intent icon. When empty a placeholder derived from [member intent] is drawn.
-@export var intent_icon: Texture2D
-## Intent category (drives the placeholder icon and colour).
+## Fallback icon kind when the action has no effects, and the sound it plays.
 @export var intent: Intent = Intent.ATTACK
 ## Default target for effects whose own target is INHERIT.
 @export var target_rule: Targeting.Rule = Targeting.Rule.OPPONENT_FRONT

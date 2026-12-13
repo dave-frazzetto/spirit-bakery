@@ -10,7 +10,8 @@ extends MeshInstance3D
 	set(value):
 		size = value
 		_rebuild()
-@export var tint: Color = Color(0.42, 0.62, 0.3):
+## Default: the dark abyss ground; rooms that set their own tint keep it.
+@export var tint: Color = Color(0.22, 0.30, 0.18):
 	set(value):
 		tint = value
 		_rebuild()

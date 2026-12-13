@@ -368,7 +368,7 @@ func intent_damage(enemy: Combatant) -> int:
 	for effect: CardEffect in action.effects:
 		var dmg: DamageEffect = effect as DamageEffect
 		if dmg != null:
-			total += DamageCalc.hit(self, enemy, witch, dmg.amount)
+			total += intent_hit_damage(enemy, dmg)
 	return total
 
 
@@ -382,6 +382,14 @@ func sequence_multiplier() -> float:
 		if not e.is_enemy():
 			cards += 1
 	return witch_passives.sequence_multiplier(cards)
+
+
+## Damage one DamageEffect of [param enemy]'s next action would deal to the witch right now, before block: the
+## same DamageCalc pipeline as EffectContext.deal_damage (base + counter bonus, flat bonuses, Weak, the witch's
+## incoming hooks). The one intent damage formula, so Weak / Frail and damage-order changes show up automatically.
+func intent_hit_damage(enemy: Combatant, effect: DamageEffect) -> int:
+	var base: int = effect.amount + effect.bonus_amount * EffectContext.new(self, enemy, Targeting.Rule.SELF).count(effect.bonus_per)
+	return DamageCalc.hit(self, enemy, witch, base)
 
 
 func all_combatants() -> Array[Combatant]:

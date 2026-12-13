@@ -1,0 +1,10 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://features/combat/scenes/intent_row.gd" id="1"]
+[ext_resource type="Resource" path="res://data/combat/intent_icon_set.tres" id="2"]
+
+[node name="IntentRow" type="HFlowContainer"]
+mouse_filter = 2
+alignment = 1
+script = ExtResource("1")
+icon_set = ExtResource("2")
