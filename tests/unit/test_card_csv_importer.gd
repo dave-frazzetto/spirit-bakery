@@ -114,6 +114,16 @@ func test_changed_card_needs_approval_and_keeps_unlisted_fields() -> void:
 	assert_eq(card.effects.size(), 1)
 
 
+func test_dash_clears_rules_text() -> void:
+	_import("name,kind,cost,effects,rules_text\nHoney Slam,attack,2,damage(6),Hits hard\n")
+	_importer = _make_importer()
+	var rows: Array[Dictionary] = _importer.plan("name,rules_text\nHoney Slam,-\n")
+	assert_eq(rows[0]["status"], CardCsvImporter.STATUS_UPDATE)
+	_importer.apply(rows, ["honey_slam"])
+	var card: CardData = ResourceLoader.load(CARDS + "/honey_slam.tres", "", ResourceLoader.CACHE_MODE_IGNORE) as CardData
+	assert_eq(card.rules_text, "")
+
+
 func test_errors_are_reported_per_row() -> void:
 	var rows: Array[Dictionary] = _importer.plan(HEADER
 		+ "Freeze,attack,common,1,,freeze(2),\n"
@@ -180,3 +190,56 @@ func test_file_created_after_the_plan_is_not_overwritten() -> void:
 	var results: Array[Dictionary] = _importer.apply(rows, [])
 	assert_eq(results[0]["action"], "failed")
 	assert_eq(FileAccess.get_file_as_string(CARDS + "/late.tres"), "someone else's card")
+
+
+func test_flag_columns_are_parsed_and_bad_ones_rejected() -> void:
+	var csv: String = "name,kind,cost,effects,ethereal,moon_phase,moon_phase_cost,fits_anywhere,dynamic_cost,sweep\n" \
+		+ "Flags,attack,1,damage(3),yes,yes,4,y,true,no\n"
+	var rows: Array[Dictionary] = _import(csv)
+	var card: CardData = load(CARDS + "/flags.tres") as CardData
+	assert_true(card.ethereal and card.moon_phase and card.fits_anywhere and card.dynamic_cost)
+	assert_false(card.sweep)
+	assert_false(card.token)
+	assert_eq(card.moon_phase_cost, 4)
+	assert_eq(rows[0]["status"], CardCsvImporter.STATUS_NEW)
+	var bad: Array[Dictionary] = _importer.plan("name,kind,cost,effects,ethereal,moon_phase_cost\nBad,attack,1,damage(3),maybe,12\n")
+	assert_eq(bad[0]["errors"].size(), 2, "a bad flag and a bad moon-phase cost")
+
+
+func test_effects_none_makes_a_card_without_effects() -> void:
+	_import("name,kind,cost,effects\nQuiet,utility,0,none\n")
+	var card: CardData = load(CARDS + "/quiet.tres") as CardData
+	assert_not_null(card)
+	assert_true(card.effects.is_empty())
+
+
+func test_token_rows_go_to_the_tokens_folder_and_are_found_there() -> void:
+	_import("name,kind,cost,effects,token\nWisp,attack,0,damage(1),yes\n")
+	assert_true(FileAccess.file_exists(CARDS + "/tokens/wisp.tres"))
+	assert_false(FileAccess.file_exists(CARDS + "/wisp.tres"))
+	assert_true((load(CARDS + "/tokens/wisp.tres") as CardData).token)
+	var again: Array[Dictionary] = _make_importer().plan("name,kind,cost,effects,token\nWisp,attack,0,damage(1),yes\n")
+	assert_eq(again[0]["status"], CardCsvImporter.STATUS_UNCHANGED)
+	var clash: Array[Dictionary] = _make_importer().plan("id,name,kind,cost,effects\nother_wisp,Wisp,attack,1,damage(2)\n")
+	assert_has(_codes(clash[0]), "name_taken", "names clash across the cards and tokens folders")
+
+
+func test_card_reference_to_a_token_in_the_same_csv_is_an_external_reference() -> void:
+	# The referencing card comes first: the token must still be saved first and linked as a file.
+	var csv: String = "name,kind,cost,effects,token\n" \
+		+ "Maker,defense,1,\"block(2); add_cards(wisp, 1)\",\n" \
+		+ "Wisp,attack,0,damage(1),yes\n"
+	var results: Array[Dictionary] = _importer.apply(_importer.plan(csv), [])
+	assert_eq(results[0]["action"], "created")
+	assert_eq(results[1]["action"], "created")
+	var text: String = FileAccess.get_file_as_string(CARDS + "/maker.tres")
+	assert_true(text.contains(CARDS + "/tokens/wisp.tres"), "the effect points at the token file")
+	assert_false(text.contains("display_name = \"Wisp\""), "the token is not embedded")
+	var maker: CardData = load(CARDS + "/maker.tres") as CardData
+	var made: Resource = (maker.effects[1] as AddCardsEffect).card
+	assert_eq(made.resource_path, CARDS + "/tokens/wisp.tres")
+
+
+func test_unknown_card_reference_is_an_error() -> void:
+	var rows: Array[Dictionary] = _importer.plan("name,kind,cost,effects\nMaker,defense,1,\"add_cards(nothing, 1)\"\n")
+	assert_has(_codes(rows[0]), "unknown_card")

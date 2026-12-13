@@ -26,16 +26,29 @@ extends Resource
 ## Largest cost difference that still counts as ascending or descending (1 = neighbouring costs only).
 @export_range(1, 5) var max_cost_step: int = 1
 @export_group("")
-@export_group("Dream statuses")
+## Label of the witch's sequence damage passive from lit familiar stars (shown as a trait line under her, see
+## [method WitchPassives.describe]).
+@export var sequence_might_name: String = "Lantern's Might"
+## Cards drawn at the start of each player turn. The whole hand is discarded at the end of the turn, so every turn
+## starts with a fresh hand of this size (SDD 6 FR-6). Draws by effects have no per-turn limit.
+@export_range(1, 12) var hand_size: int = 3
+@export_group("Moonlight")
+## Template of the witch's Moonlight status (+1 damage per stack on every hit she deals to enemies this turn; SDD 6
+## FR-9). Null = a plain [MoonlightStatus] with id `moonlight`.
+@export var moonlight: MoonlightStatus
+## Most Moonlight the witch can hold at once (SDD 6 FR-11). 0 = no cap.
+@export_range(0, 999) var moonlight_cap: int = 0
 @export_group("")
-## Template of the witch's sequence damage status from lit familiar stars ([SequenceMightStatus]: name, text,
-## colour; its tiers come from the fight's [WitchPassives]). Null: a plain default.
-@export var sequence_might: SequenceMightStatus = null
-## Hand is topped up to this many cards at the start of each player turn (never discards).
-@export_range(1, 12) var hand_size: int = 5
-## Safeguard against runaway replayed draw cards (SDD balance watch): effect draws allowed per player turn
-## (start-of-turn refill does not count). 0 = unlimited.
-@export_range(0, 99) var max_effect_draws_per_turn: int = 8
+
+
+## The Moonlight status template ([member moonlight], or a default one).
+func moonlight_template() -> MoonlightStatus:
+	if moonlight != null:
+		return moonlight
+	var fallback := MoonlightStatus.new()
+	fallback.id = &"moonlight"
+	fallback.display_name = "Moonlight"
+	return fallback
 
 
 ## The combinations switched on above, as [enum SequenceTracker.Combination] values.

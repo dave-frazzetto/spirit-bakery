@@ -117,7 +117,7 @@ func test_a_guard_must_die_before_its_door_opens() -> void:
 	assert_true(dungeon.get_run().has_visited(next[slot].id))
 
 
-func test_every_win_awards_substance_and_the_offer_tier_follows_the_role() -> void:
+func test_every_win_awards_substance_and_offers_cards() -> void:
 	var dungeon: DungeonRun = await open_dungeon(_combat_run())
 	var world: RoomWorld = dungeon.get_world()
 	var run: RunState = dungeon.get_run()
@@ -140,8 +140,6 @@ func test_every_win_awards_substance_and_the_offer_tier_follows_the_role() -> vo
 	assert_eq(dungeon.get_state(), DungeonRun.State.REWARD)
 	var offer: Array[CardData] = dungeon.get_reward_picker().get_offer()
 	assert_gt(offer.size(), 0, "a guard offers cards")
-	for card: CardData in offer:
-		assert_ne(card.rarity, CardData.Rarity.COMMON, "guard offers have no commons (%s)" % card.display_name)
 	var taken: CardData = offer[0]
 	dungeon.get_reward_picker().choose(0)
 	await _wait_exploring(dungeon)

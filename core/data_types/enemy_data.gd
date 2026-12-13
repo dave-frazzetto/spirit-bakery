@@ -14,13 +14,11 @@ extends Resource
 @export_group("Traits")
 ## One line shown under the enemy's name explaining its passive traits ("Sleepless. Hardens when you play").
 @export_multiline var traits_text: String = ""
-## Status ids this enemy never gets (for example &"sleep" for a sleepless parasite).
+## Status ids this enemy never gets (for example &"sleep" for a sleepless parasite or a Restless boss).
 @export var immune_to: Array[StringName] = []
 ## Block this enemy gains every time a player card resolves, replays included (a reactive carapace: long chains of
 ## small hits feed it, one big hit beats it).
 @export_range(0, 99) var block_per_card_resolved: int = 0
-## Status this enemy gets when a hit wakes it up (for example Restless: cannot be put to sleep again at once).
-@export var wake_status: StatusEffect
 @export_group("")
 
 @export_group("Phase two")

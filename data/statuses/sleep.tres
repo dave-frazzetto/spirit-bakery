@@ -6,6 +6,6 @@
 script = ExtResource("1")
 id = &"sleep"
 display_name = "Sleep"
-description = "Skips its turns. A hit wakes it up (cards with Rude Awakening deal bonus damage then)."
-duration = 1
+description = "Skips its next turn. A hit wakes it up (cards with Rude Awakening deal bonus damage then)."
 placeholder_color = Color(0.55, 0.55, 0.95, 1)
+shows_stacks = false

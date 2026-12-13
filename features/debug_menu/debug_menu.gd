@@ -244,14 +244,14 @@ func unlock_door() -> void:
 
 
 #region Cards
-## Every CardData in [param dir] (the grimoire's scan).
+## Every non-token CardData in [param dir] (the grimoire's scan; other files are skipped).
 static func load_cards(dir: String) -> Array[CardData]:
 	var out: Array[CardData] = []
 	for file: String in ResourceLoader.list_directory(dir):
-		if file.ends_with("/"):
+		if not file.ends_with(".tres"):
 			continue
 		var res: Resource = load(dir.path_join(file))
-		if res is CardData:
+		if res is CardData and not (res as CardData).token:
 			out.append(res as CardData)
 	return out
 

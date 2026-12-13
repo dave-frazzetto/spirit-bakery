@@ -55,6 +55,9 @@ var mana_gained: int = 0
 ## Health and block the witch would end the play with.
 var witch_health_after: int = 0
 var witch_block_after: int = 0
+## True when a Moon-phase card in the replay could not pay its Moonlight, so the sequence breaks after the play
+## (SDD 6 FR-15: the drag preview warns of it).
+var breaks_after: bool = false
 ## True when the play would win the fight (every enemy dies) or lose it (the witch dies).
 var fight_won: bool = false
 var fight_lost: bool = false
@@ -77,7 +80,7 @@ static func build(real: CombatEngine, sim: CombatEngine, hand_index: int, target
 		preview.enemies.append(outcome)
 		by_sim[sim.enemies[i]] = outcome
 	var start: int = sim.event_log.size()
-	var mana_before: int = sim.mana - preview.card.cost
+	var mana_before: int = sim.mana - sim.live_cost(sim.hand[hand_index])
 	var sim_target: Combatant = sim.enemies[real.enemies.find(target)] if target != null and real.enemies.has(target) else null
 	if not sim.play_card(hand_index, sim_target):
 		return null
@@ -108,6 +111,8 @@ static func build(real: CombatEngine, sim: CombatEngine, hand_index: int, target
 			CombatEvent.Type.ENEMY_DIED:
 				if foe != null:
 					foe.dies = true
+			CombatEvent.Type.MOON_PHASE_FIZZLED:
+				preview.breaks_after = true
 	for sim_enemy: Combatant in by_sim:
 		var outcome: EnemyOutcome = by_sim[sim_enemy]
 		outcome.health_after = maxi(0, sim_enemy.health)

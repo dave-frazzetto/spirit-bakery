@@ -11,8 +11,10 @@ class Shown:
 	var max_health: int = 1
 	var block: int = 0
 	var alive: bool = true
-	## One dictionary per status: id, name, duration, color.
+	## One dictionary per status: id, name, stacks, shows_stacks, color, description.
 	var statuses: Array[Dictionary] = []
+	## Permanent attack bonus trait (Swell).
+	var attack_bonus: int = 0
 
 	func find_status(id: StringName) -> int:
 		for i: int in statuses.size():
@@ -28,6 +30,8 @@ var enemies: Array[Combatant] = []
 var hand: Array[CardData] = []
 var draw_count: int = 0
 var discard_count: int = 0
+## Ethereal cards exiled so far (SDD 6 FR-16).
+var exile_count: int = 0
 var mana: int = 0
 var turn: int = 0
 var sequence: Array[SequenceEntry] = []
@@ -49,6 +53,7 @@ static func from_engine(engine: CombatEngine) -> CombatViewState:
 	state.hand = engine.hand.duplicate()
 	state.draw_count = engine.draw_pile.size()
 	state.discard_count = engine.discard_pile.size()
+	state.exile_count = engine.exile_pile.size()
 	state.mana = engine.mana
 	state.turn = engine.turn
 	state.aim = engine.aim
@@ -60,13 +65,14 @@ func _track(who: Combatant) -> void:
 	s.health = who.health
 	s.max_health = who.max_health
 	s.block = who.block
+	s.attack_bonus = who.attack_bonus
 	shown[who] = s
 	for status: StatusEffect in who.statuses:
-		s.statuses.append(_status_dict(status, status.duration))
+		s.statuses.append(_status_dict(status, status.stacks))
 
 
-func _status_dict(status: StatusEffect, duration: int) -> Dictionary:
-	return {"id": status.id, "name": status.display_name, "duration": duration, "color": status.placeholder_color, "description": status.description, "permanent": status.permanent}
+func _status_dict(status: StatusEffect, stacks: int) -> Dictionary:
+	return {"id": status.id, "name": status.display_name, "stacks": stacks, "shows_stacks": status.shows_stacks, "color": status.placeholder_color, "description": status.description}
 
 
 ## Advances the shown state by one event.
@@ -87,6 +93,10 @@ func apply(event: CombatEvent) -> void:
 			# A played card stays in the sequence until it breaks or clears (PRD dream-deck).
 			if event.type == CombatEvent.Type.CARD_SACRIFICED:
 				discard_count += 1
+		CombatEvent.Type.HAND_DISCARDED:
+			# End of the turn: the whole hand goes to the discard pile (SDD 6 FR-6).
+			hand.clear()
+			discard_count += event.amount
 		CombatEvent.Type.SPORE_ATTACHED:
 			if event.hand_index >= 0 and event.hand_index < hand.size():
 				hand[event.hand_index] = event.card
@@ -100,8 +110,11 @@ func apply(event: CombatEvent) -> void:
 		CombatEvent.Type.SEQUENCE_BROKEN, CombatEvent.Type.SEQUENCE_CLEARED:
 			for entry: SequenceEntry in event.entries_removed:
 				sequence.erase(entry)
-				if not entry.is_enemy():
+				# Ethereal cards are exiled (CARDS_EXILED follows), the others go to the discard pile.
+				if not entry.is_enemy() and not entry.card.ethereal:
 					discard_count += 1
+		CombatEvent.Type.CARDS_EXILED:
+			exile_count += event.amount
 		CombatEvent.Type.ENTRY_ADDED:
 			sequence.append(event.entry)
 		CombatEvent.Type.DAMAGE:
@@ -121,14 +134,17 @@ func apply(event: CombatEvent) -> void:
 			if target != null and event.status != null:
 				var at: int = target.find_status(event.status.id)
 				if at >= 0:
-					target.statuses[at]["duration"] = event.amount
+					target.statuses[at]["stacks"] = event.amount
 				else:
 					target.statuses.append(_status_dict(event.status, event.amount))
-		CombatEvent.Type.STATUS_TICKED:
+		CombatEvent.Type.STATUS_CHANGED:
 			if target != null and event.status != null:
 				var at: int = target.find_status(event.status.id)
 				if at >= 0:
-					target.statuses[at]["duration"] = event.amount
+					target.statuses[at]["stacks"] = event.amount
+		CombatEvent.Type.ATTACK_BONUS_CHANGED:
+			if target != null:
+				target.attack_bonus = event.amount
 		CombatEvent.Type.STATUS_EXPIRED:
 			if target != null and event.status != null:
 				var at: int = target.find_status(event.status.id)
@@ -150,7 +166,7 @@ func apply(event: CombatEvent) -> void:
 			won = event.text == "won"
 
 
-## Describes the first difference to [param engine] (health, block, statuses, piles, hand, mana,
+## Describes the first difference to [param engine] (health, block, attack bonus, statuses, piles, hand, mana,
 ## sequence, living enemies, aim), or an empty string when the shown state matches. For tests.
 func diff_against(engine: CombatEngine) -> String:
 	if hand != engine.hand:
@@ -159,6 +175,8 @@ func diff_against(engine: CombatEngine) -> String:
 		return "draw count %d vs %d" % [draw_count, engine.draw_pile.size()]
 	if discard_count != engine.discard_pile.size():
 		return "discard count %d vs %d" % [discard_count, engine.discard_pile.size()]
+	if exile_count != engine.exile_pile.size():
+		return "exile count %d vs %d" % [exile_count, engine.exile_pile.size()]
 	if mana != engine.mana:
 		return "mana %d vs %d" % [mana, engine.mana]
 	if turn != engine.turn:
@@ -173,10 +191,12 @@ func diff_against(engine: CombatEngine) -> String:
 		var s: Shown = shown[who]
 		if s.health != who.health or s.block != who.block:
 			return "%s: shown hp/block %d/%d vs %d/%d" % [who.display_name, s.health, s.block, who.health, who.block]
+		if s.attack_bonus != who.attack_bonus:
+			return "%s: shown attack bonus %d vs %d" % [who.display_name, s.attack_bonus, who.attack_bonus]
 		if s.statuses.size() != who.statuses.size():
 			return "%s: status count" % who.display_name
 		for i: int in s.statuses.size():
-			if s.statuses[i]["id"] != who.statuses[i].id or s.statuses[i]["duration"] != who.statuses[i].duration:
+			if s.statuses[i]["id"] != who.statuses[i].id or s.statuses[i]["stacks"] != who.statuses[i].stacks:
 				return "%s: status %s" % [who.display_name, who.statuses[i].id]
 	for enemy: Combatant in engine.enemies:
 		if intents.get(enemy) != enemy.next_action():

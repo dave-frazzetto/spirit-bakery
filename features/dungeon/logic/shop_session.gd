@@ -10,12 +10,12 @@ var settings: ShopSettings
 var node_id: StringName
 
 
-func _init(run_state: RunState, shop_settings: ShopSettings, pool: RewardPool, shop_node_id: StringName) -> void:
+func _init(run_state: RunState, shop_settings: ShopSettings, pool: RewardPool, shop_node_id: StringName, level: int = 1) -> void:
 	run = run_state
 	settings = shop_settings if shop_settings != null else ShopSettings.new()
 	node_id = shop_node_id
 	if not run.shop_stocks.has(node_id):
-		run.shop_stocks[node_id] = _draw_stock(pool)
+		run.shop_stocks[node_id] = _draw_stock(pool, level)
 
 
 ## Cards still for sale.
@@ -70,11 +70,7 @@ func remove(index: int) -> bool:
 	return true
 
 
-func _draw_stock(pool: RewardPool) -> Array[CardData]:
+func _draw_stock(pool: RewardPool, level: int) -> Array[CardData]:
 	if pool == null:
 		return []
-	# A throwaway copy sized for the shelf: the shared pool resource is never changed.
-	var shelf: RewardPool = pool.duplicate() as RewardPool
-	shelf.offer_size = settings.stock_size
-	shelf.rare_offer_chance = settings.rare_chance
-	return RewardGenerator.new(shelf).generate(run.rng)
+	return RewardGenerator.new(pool).generate_offer(level, run.rng, settings.stock_size)

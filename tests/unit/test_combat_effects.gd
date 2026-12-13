@@ -114,89 +114,127 @@ func test_draw() -> void:
 	assert_eq(e.hand.size(), 0, "no cards at all: draws nothing")
 
 
-## Rule: effect draws are capped per turn by max_effect_draws_per_turn, also along a replayed draw chain.
-func test_draw_cap() -> void:
-	var s := CombatSettings.new()
-	s.max_effect_draws_per_turn = 2
-	var e: CombatEngine = K.engine([K.enemy(50)], [K.card(0, [K.draw(5)])], _pile(10, 1), [], s)
+## Rule (SDD 6 FR-7): every status lasts until the end of its owner's turn. One the witch gives herself ends with her
+## turn (STATUS_EXPIRED before the enemy turn starts).
+func test_status_the_witch_gives_herself_expires_at_the_end_of_her_turn() -> void:
+	var e: CombatEngine = K.engine([K.enemy(50)], [K.card(0, [K.status_fx(1, 1, R.SELF)])])
 	e.play_card(0)
-	assert_eq(e.hand.size(), s.max_effect_draws_per_turn)
-	assert_eq(K.count_events(e, CombatEvent.Type.DRAW_CAPPED), 1)
-	s.max_effect_draws_per_turn = 3
-	var hand: Array[CardData] = [K.card(0, [K.draw(1)]), K.card(1, [K.draw(1)]), K.card(2, [K.draw(1)]), K.card(3, [K.draw(1)])]
-	e = K.engine([K.enemy(50)], hand, _pile(20, 0), [], s)
-	e.mana = 6
-	for i: int in 4:
-		e.play_card(0)
-	assert_eq(e.hand.size(), s.max_effect_draws_per_turn, "1+2+3+4 draws requested")
+	assert_eq(e.witch.statuses.size(), 1)
+	var mark: int = e.event_log.size()
+	e.end_turn()
+	assert_eq(e.witch.statuses.size(), 0, "expired at the end of her turn")
+	var expired_at: int = -1
+	var enemy_turn_at: int = -1
+	for i: int in range(mark, e.event_log.size()):
+		var ev: CombatEvent = e.event_log[i]
+		if ev.type == CombatEvent.Type.STATUS_EXPIRED and ev.target == e.witch and expired_at < 0:
+			expired_at = i
+		if ev.type == CombatEvent.Type.ENEMY_TURN_STARTED and enemy_turn_at < 0:
+			enemy_turn_at = i
+	assert_true(expired_at >= 0 and expired_at < enemy_turn_at, "expires before the enemy turn")
 
 
-## Rule: statuses modify damage through hooks (intents show it); an enemy's statuses tick AFTER it acts, so a status
-## of duration N covers its next N turns, then expires; a rally of duration 1 buffs the ally's next attack then wears
-## off; the witch's statuses tick at the start of her turn; reapplying refreshes instead of stacking.
-func test_statuses() -> void:
+## Rule: a status an enemy puts on the witch during its turn lasts through her next turn and expires at its end.
+func test_status_an_enemy_gives_the_witch_lasts_through_her_next_turn() -> void:
+	var curse: EnemyActionData = K.action([K.status_fx(2, 1, R.OPPONENT_FRONT)], R.OPPONENT_FRONT, "Curse")
+	var foe: EnemyData = K.enemy(50, [curse, K.action([K.blk(1)], R.SELF)])
+	var e: CombatEngine = K.engine([foe], [K.card(0, [K.dmg(3)])])
+	e.end_turn()
+	assert_eq(e.witch.statuses.size(), 1, "still on her during her next turn")
+	var health: int = e.enemies[0].health
+	e.play_card(0)
+	assert_eq(e.enemies[0].health, health - (3 + 2), "it works during her turn")
+	e.end_turn()
+	assert_eq(e.witch.statuses.size(), 0, "expired at the end of that turn")
+
+
+## Rule: a status the witch puts on an enemy affects that enemy's next action, then expires at the end of its turn.
+func test_status_the_witch_gives_an_enemy_covers_its_next_turn() -> void:
 	var foe: EnemyData = K.enemy(30, [K.action([K.dmg(4)])])
-	var e: CombatEngine = K.engine([foe], [K.card(0, [K.status_fx(2, 2, R.OPPONENT_FRONT)])])
+	var e: CombatEngine = K.engine([foe], [K.card(0, [K.status_fx(2, 1, R.OPPONENT_FRONT)])])
 	var health: int = e.witch.health
 	e.play_card(0)
-	var status: StatusEffect = e.enemies[0].statuses[0]
-	assert_eq(status.duration, 2, "visible counter")
 	assert_eq(e.intent_damage(e.enemies[0]), 4 + 2, "the intent shows the buffed damage")
 	e.end_turn()
-	assert_eq(e.witch.health, health - 6, "buffed hit on its first turn")
-	assert_eq(status.duration, 1, "ticked after the enemy acted")
+	assert_eq(e.witch.health, health - 6, "buffed hit on its next turn")
+	assert_eq(e.enemies[0].statuses.size(), 0, "expired at the end of its turn")
 	e.end_turn()
-	assert_eq(e.witch.health, health - 12, "still buffed on its second turn")
-	assert_eq(e.enemies[0].statuses.size(), 0, "expired after its second turn")
-	assert_eq(K.count_events(e, CombatEvent.Type.STATUS_EXPIRED), 1)
-	e.end_turn()
-	assert_eq(e.witch.health, health - 16, "plain hit again")
-	# Rally: the brute's next slam deals more, then it wears off.
-	var rally: EnemyActionData = K.action([K.status_fx(2, 1, R.ALLY_ALL)], R.ALLY_ALL)
-	var brute: EnemyData = K.enemy(30, [K.action([K.dmg(4)])], "Brute")
-	var moth: EnemyData = K.enemy(30, [rally, K.action([K.blk(1)], R.SELF)], "Moth")
-	e = K.engine([brute, moth], [K.card(0, [K.dmg(1)])])
-	health = e.witch.health
-	e.end_turn()
-	assert_eq(e.witch.health, health - 4, "brute slams, then the moth rallies")
-	e.play_card(0)
-	e.end_turn()
-	assert_eq(e.witch.health, health - 4 - (4 + 2), "rallied slam")
-	e.end_turn()
-	assert_eq(e.witch.health, health - 10 - 4, "the rally wore off after the brute's rallied turn")
-	# A status an enemy gives itself on its turn still covers its next turn (a self Rally buffs its next attack).
-	var shriek: EnemyActionData = K.action([K.status_fx(2, 1, R.SELF)], R.SELF, "Shriek")
-	e = K.engine([K.enemy(30, [shriek, K.action([K.dmg(4)]), K.action([K.dmg(4)])])])
-	health = e.witch.health
-	e.end_turn()
-	assert_eq(e.enemies[0].statuses.size(), 1, "not ticked away on the turn it was gained")
-	e.end_turn()
-	assert_eq(e.witch.health, health - (4 + 2), "self-rallied attack")
-	e.end_turn()
-	assert_eq(e.witch.health, health - 6 - 4, "worn off after that turn")
-	# Refreshing a status it already holds counts as fresh too (a Rally every turn stays up).
-	e = K.engine([K.enemy(50, [K.action([K.status_fx(2, 1, R.SELF), K.dmg(3)])])])
-	e.end_turn()
-	e.end_turn()
-	assert_eq(e.enemies[0].statuses.size(), 1, "re-rallied on consecutive turns, still rallied")
-	# The witch's own status ticks at the player turn start; reapplying refreshes.
-	e = K.engine([K.enemy(50)], [K.card(0, [K.status_fx(1, 2, R.SELF)])])
-	e.play_card(0)
-	assert_eq(e.witch.statuses[0].duration, 2)
-	e.hand = [K.card(1, [K.status_fx(1, 2, R.SELF)])]
+	assert_eq(e.witch.health, health - 6 - 4, "plain hit again")
+
+
+## Rule: re-applying a status adds stacks (a replay re-applies it); STATUS_APPLIED carries the stack count after.
+func test_reapplying_a_status_adds_stacks() -> void:
+	var e: CombatEngine = K.engine([K.enemy(50)], [K.card(0, [K.status_fx(1, 2, R.OPPONENT_FRONT)]), K.card(1, [])])
 	e.mana = 1
 	e.play_card(0)
-	assert_eq(e.witch.statuses.size(), 1, "refreshed, not stacked")
+	e.play_card(0)
+	assert_eq(e.enemies[0].statuses.size(), 1, "one status")
+	assert_eq(e.enemies[0].statuses[0].stacks, 4, "2 stacks, then 2 more from the replay")
+	var last_applied: int = 0
+	for ev: CombatEvent in e.event_log:
+		if ev.type == CombatEvent.Type.STATUS_APPLIED:
+			last_applied = ev.amount
+	assert_eq(last_applied, 4)
+
+
+## Rule: a flat damage-up status (Rally) adds its bonus per stack.
+func test_rally_bonus_times_stacks() -> void:
+	var foe: EnemyData = K.enemy(30, [K.action([K.dmg(4)])])
+	var e: CombatEngine = K.engine([foe], [K.card(0, [K.status_fx(2, 3, R.OPPONENT_FRONT)])])
+	var health: int = e.witch.health
+	e.play_card(0)
 	e.end_turn()
-	assert_eq(e.witch.statuses[0].duration, 1)
+	assert_eq(e.witch.health, health - (4 + 2 * 3))
+
+
+## Rule (FR-20): Weak takes 10% per stack off direct hits, rounded down (4 -> 3.6 -> 3); it never touches block.
+func test_weak_rounds_down_and_never_touches_block() -> void:
+	var foe: EnemyData = K.enemy(30, [K.action([K.dmg(4), K.blk(5, R.SELF)])])
+	var e: CombatEngine = K.engine([foe], [K.card(0, [K.weak_fx(1, R.OPPONENT_FRONT)])])
+	var health: int = e.witch.health
+	e.play_card(0)
+	assert_eq(e.intent_damage(e.enemies[0]), 3, "the intent shows the weakened hit")
+	e.end_turn()
+	assert_eq(e.witch.health, health - 3)
+	assert_eq(e.enemies[0].block, 5, "block is untouched")
+
+
+## Rule: Weak floors at 0 damage however many stacks.
+func test_weak_floors_at_zero() -> void:
+	var foe: EnemyData = K.enemy(30, [K.action([K.dmg(4)])])
+	var e: CombatEngine = K.engine([foe], [K.card(0, [K.weak_fx(15, R.OPPONENT_FRONT)])])
+	var health: int = e.witch.health
+	e.play_card(0)
+	assert_eq(e.intent_damage(e.enemies[0]), 0)
+	e.end_turn()
+	assert_eq(e.witch.health, health)
+
+
+## Rule: damage order (base + flat) x Sequence Might x Weak, rounded once at the end: base 10 with a 1.5 tier is 15;
+## with Weak 1 on the witch it is floor(13.5) = 13.
+func test_damage_order_sequence_might_then_weak() -> void:
+	var passives := WitchPassives.new()
+	passives.sequence_damage = {1: 1.5}
+	var e: CombatEngine = K.engine([K.enemy(100)], [K.card(0, [K.dmg(10)])])
+	e.witch_passives = passives
+	e.play_card(0)
+	assert_eq(e.enemies[0].health, 100 - 15)
+	e = K.engine([K.enemy(100)], [K.card(0, [K.dmg(10)])])
+	e.witch_passives = passives
+	e.witch.add_status(K.weak_status(), 1)
+	e.play_card(0)
+	assert_eq(e.enemies[0].health, 100 - 13)
 
 
 func test_shared_status_template_is_not_mutated() -> void:
 	var fx: ApplyStatusEffect = K.status_fx(2, 2, R.SELF)
-	var e: CombatEngine = K.engine([K.enemy(50)], [K.card(0, [fx])])
+	var e: CombatEngine = K.engine([K.enemy(50)], [K.card(0, [fx]), K.card(1, [])])
+	e.mana = 1
 	e.play_card(0)
+	e.play_card(0)
+	assert_eq(e.witch.statuses[0].stacks, 4)
 	e.end_turn()
-	assert_eq(fx.status.duration, 2, "template untouched")
+	assert_eq(fx.status.stacks, 1, "template untouched")
 
 
 ## Rule: an encounter's start effects resolve once when the fight starts.

@@ -21,6 +21,9 @@ enum Counter {
 	SEQUENCE_CARD, ## Player cards in the sequence right now (this one included).
 	SLEEPING_ENEMY, ## Living enemies that are asleep.
 	CHARMED_ENEMY, ## Living enemies that are charmed.
+	MOONLIGHT, ## The witch's Moonlight right now (read live).
+	LIVING_ENEMY, ## Living enemies right now (the target included).
+	SEQUENCE_POSITION, ## This card's position in the sequence (1 = first).
 }
 
 ## Who this effect hits. [code]INHERIT[/code] uses the card's / action's rule.
@@ -58,7 +61,35 @@ func happens(replay: bool) -> bool:
 
 ## [method describe] with the timing keyword in front ("Once: draw 1 card").
 func rules_text() -> String:
-	var text: String = describe()
+	return _with_timing(describe())
+
+
+## [method describe] for an effect on a card whose INHERIT target is [param inherited] (a Sweep card passes
+## [code]OPPONENT_ALL[/code], so its text says it hits every enemy). The default ignores it.
+func describe_for(_inherited: Targeting.Rule) -> String:
+	return describe()
+
+
+## [method describe_for] with the timing keyword in front.
+func rules_text_for(inherited: Targeting.Rule) -> String:
+	return _with_timing(describe_for(inherited))
+
+
+## [method rules_text] with the live numbers of the combat filled in. [param info] holds "moonlight" (the witch's
+## Moonlight), "living_enemies" and "position" (the card's place in the sequence if played now, 1 = first), as
+## [method CombatEngine.live_info] builds it, and optionally "inherited_target" (see [method describe_for]). The
+## default is the plain rules text.
+func live_text(info: Dictionary) -> String:
+	return rules_text_for(int(info.get("inherited_target", Targeting.Rule.INHERIT)) as Targeting.Rule)
+
+
+## The arithmetic behind [method live_text] ("(4 + 5 Moonlight) x 3 enemies = 27"), shown in the card's tooltip. Empty
+## when there is nothing live to explain.
+func live_formula(_info: Dictionary) -> String:
+	return ""
+
+
+func _with_timing(text: String) -> String:
 	if text.is_empty():
 		return text
 	match timing:
@@ -78,4 +109,10 @@ static func counter_phrase(counter: Counter, amount: int) -> String:
 			return " +%d per sleeping enemy" % amount
 		Counter.CHARMED_ENEMY:
 			return " +%d per charmed enemy" % amount
+		Counter.MOONLIGHT:
+			return " +%d per Moonlight" % amount
+		Counter.LIVING_ENEMY:
+			return " +%d per living enemy" % amount
+		Counter.SEQUENCE_POSITION:
+			return " +%d per position in the sequence" % amount
 	return ""

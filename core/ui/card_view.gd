@@ -24,6 +24,20 @@ const TOOLTIP_SCENE: PackedScene = preload("res://core/ui/keyword_tooltip.tscn")
 		card = value
 		if is_node_ready():
 			_refresh()
+## Live numbers of the fight ([method CombatEngine.live_info]: Moonlight, living enemies, position). When not empty the
+## rules text shows the live damage and the tooltip adds the formula. Set by the combat scene for hand cards.
+var live_info: Dictionary = {}:
+	set(value):
+		live_info = value
+		if is_node_ready():
+			_refresh()
+## The cost shown instead of the card's own (the live cost in combat), -1 for none. A dynamic cost card without an
+## override shows "X+1".
+var cost_override: int = -1:
+	set(value):
+		cost_override = value
+		if is_node_ready():
+			_refresh_cost()
 ## Visual selection state (for pickers).
 @export var selected: bool = false:
 	set(value):
@@ -114,7 +128,7 @@ func touch_long_pressed(_at: Vector2) -> bool:
 	if card == null:
 		return false
 	_gesture.cancel()
-	InputMode.inspect_card(card)
+	InputMode.inspect_card(card, live_info)
 	return true
 
 
@@ -129,7 +143,7 @@ func _set_hovered(over: bool) -> void:
 func _show_tooltip() -> void:
 	if Engine.is_editor_hint() or not show_keyword_tooltip or card == null:
 		return
-	var entries: Array[KeywordEntry] = KeywordGlossary.get_default().entries_for(card)
+	var entries: Array[KeywordEntry] = KeywordGlossary.get_default().entries_for(card, live_info)
 	if entries.is_empty():
 		_hide_tooltip()
 		return
@@ -197,14 +211,23 @@ func _refresh() -> void:
 		_refresh_style()
 		return
 	_name_label.text = card.display_name
-	_cost_label.text = str(card.cost)
-	_rules_label.text = card.get_rules_text()
+	_refresh_cost()
+	_rules_label.text = card.get_live_rules_text(live_info) if not live_info.is_empty() else card.get_rules_text()
 	var kind_name: String = CardKindPalette.get_default().name_of(card.kind)
 	_rarity_label.text = kind_name if card.rarity == CardData.Rarity.COMMON else "%s · %s" % [kind_name, ["", "Uncommon", "Rare"][card.rarity]]
 	_art.texture = card.art
 	_art.color = card.placeholder_color
 	_art.label_text = "" if card.art else "art"
 	_refresh_style()
+
+
+func _refresh_cost() -> void:
+	if card == null:
+		return
+	if cost_override >= 0:
+		_cost_label.text = str(cost_override)
+	else:
+		_cost_label.text = "X+1" if card.dynamic_cost else str(card.cost)
 
 
 func _refresh_style() -> void:

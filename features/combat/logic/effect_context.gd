@@ -74,6 +74,11 @@ func resolve_targets(rule: Targeting.Rule) -> Array[Combatant]:
 	return out
 
 
+## An event carrying this context's source, entry, entry index and replay flag.
+func make_event(type: CombatEvent.Type, target: Combatant = null, amount: int = 0) -> CombatEvent:
+	return _event(type, target, amount)
+
+
 func _event(type: CombatEvent.Type, target: Combatant = null, amount: int = 0) -> CombatEvent:
 	var event := CombatEvent.make(type)
 	event.source = source
@@ -85,19 +90,17 @@ func _event(type: CombatEvent.Type, target: Combatant = null, amount: int = 0) -
 	return event
 
 
-## Damage passes the source's outgoing hooks (for the witch hitting someone else also the sequence hooks, with the
-## player cards in the sequence), the target's incoming hooks, then block. A hit on a sleeping
-## combatant wakes it first; only a hit with the Rude Awakening ability ([param awakening_bonus] above 0) adds that
-## bonus to the damage. The hit wakes it even when block absorbs everything.
-func deal_damage(target: Combatant, base_amount: int, awakening_bonus: int = 0) -> void:
+## One hit through the single damage pipeline ([method DamageCalc.hit]: flat bonuses, card [param multiplier],
+## Sequence Might, Weak, the target's incoming hooks), then block. A hit on a sleeping combatant wakes it first; only a
+## hit with the Rude Awakening ability ([param awakening_bonus] above 0) adds that bonus to the base damage. The hit
+## wakes it even when block absorbs everything.
+func deal_damage(target: Combatant, base_amount: int, awakening_bonus: int = 0, multiplier: int = 1) -> void:
 	if not target.is_alive() or engine.outcome != CombatEngine.Outcome.ONGOING:
 		return
 	if target.is_asleep():
 		wake(target, awakening_bonus)
 		base_amount += awakening_bonus
-	# The witch's hits on others see the sequence length (familiar stars' sequence damage); self-damage does not.
-	var sequence_cards: int = count(CardEffect.Counter.SEQUENCE_CARD) if source.is_witch and target != source else 0
-	var amount: int = target.modify_incoming(source.modify_outgoing(base_amount, sequence_cards))
+	var amount: int = DamageCalc.hit(engine, source, target, base_amount, multiplier)
 	var lost_blocked: Vector2i = target.take_damage(amount)
 	var event: CombatEvent = _event(CombatEvent.Type.DAMAGE, target, lost_blocked.x)
 	event.blocked = lost_blocked.y
@@ -108,8 +111,46 @@ func deal_damage(target: Combatant, base_amount: int, awakening_bonus: int = 0) 
 		engine.enter_phase_two(target)
 
 
+## [param target] loses [param amount] health directly (Eclipse's halving, SDD 6 FR-21): no damage pipeline, no
+## Moonlight, ignores block. Records DAMAGE (blocked 0) and runs the death and phase-two checks.
+func lose_health(target: Combatant, amount: int) -> void:
+	if not target.is_alive() or engine.outcome != CombatEngine.Outcome.ONGOING:
+		return
+	var lost: int = clampi(amount, 0, target.health)
+	target.health -= lost
+	engine.record(_event(CombatEvent.Type.DAMAGE, target, lost))
+	if not target.is_alive():
+		engine.handle_death(target)
+	elif target.should_enter_phase_two():
+		engine.enter_phase_two(target)
+
+
+## The witch's Moonlight right now ([method CombatEngine.moonlight]).
+func moonlight() -> int:
+	return engine.moonlight()
+
+
+## The witch gains Moonlight (only a witch source; [method CombatEngine.gain_moonlight]).
+func gain_moonlight(amount: int) -> void:
+	if source.is_witch:
+		engine.gain_moonlight(amount, entry)
+
+
+## The witch spends Moonlight (only a witch source); false when she has too little and nothing was spent.
+func spend_moonlight(amount: int) -> bool:
+	if not source.is_witch:
+		return false
+	return engine.spend_moonlight(amount, entry)
+
+
+## Sets the discount on the witch's next card play (only a witch source; [method CombatEngine.set_cost_discount]).
+func set_cost_discount(amount: int) -> void:
+	if source.is_witch:
+		engine.set_cost_discount(amount, entry)
+
+
 ## Wakes a sleeping combatant (records WOKEN with [param bonus] as the Rude Awakening damage, then the Sleep wearing
-## off) and gives it its [member EnemyData.wake_status]. Does nothing when it is awake.
+## off). Does nothing when it is awake.
 func wake(target: Combatant, bonus: int = 0) -> void:
 	var sleep: StatusEffect = target.remove_status_of(SleepStatus)
 	if sleep == null:
@@ -118,8 +159,6 @@ func wake(target: Combatant, bonus: int = 0) -> void:
 	var expired: CombatEvent = _event(CombatEvent.Type.STATUS_EXPIRED, target, 0)
 	expired.status = sleep
 	engine.record(expired)
-	if target.enemy_data != null and target.enemy_data.wake_status != null:
-		apply_status(target, target.enemy_data.wake_status)
 
 
 func gain_block(target: Combatant, amount: int) -> void:
@@ -142,27 +181,36 @@ func gain_mana(amount: int) -> void:
 	engine.gain_mana(amount)
 
 
-## Applies a runtime copy of [param template] ([param duration] > 0 overrides its duration). An immune target
-## records EFFECT_FAILED instead.
-func apply_status(target: Combatant, template: StatusEffect, duration: int = 0) -> void:
+## Applies [param stacks] stacks of a runtime copy of [param template] (STATUS_APPLIED, amount = the stack count
+## after applying). An immune target records EFFECT_FAILED instead.
+func apply_status(target: Combatant, template: StatusEffect, stacks: int = 1) -> void:
 	if not target.is_alive() or template == null:
 		return
-	var applied: StatusEffect = target.add_status(template, duration)
+	var applied: StatusEffect = target.add_status(template, stacks)
 	if applied == null:
 		var failed: CombatEvent = _event(CombatEvent.Type.EFFECT_FAILED, target)
 		failed.text = "Immune to %s" % template.display_name
 		failed.status = template
 		engine.record(failed)
 		return
-	var event: CombatEvent = _event(CombatEvent.Type.STATUS_APPLIED, target, applied.duration)
+	var event: CombatEvent = _event(CombatEvent.Type.STATUS_APPLIED, target, applied.stacks)
 	event.status = applied
 	engine.record(event)
 
 
-## Draws for the witch (enemies cannot draw). Subject to the per-turn effect-draw cap.
+## Raises the target's permanent attack bonus trait (Swell) by [param amount] (ATTACK_BONUS_CHANGED, amount = the new
+## total).
+func gain_attack_bonus(target: Combatant, amount: int) -> void:
+	if not target.is_alive() or amount == 0:
+		return
+	target.attack_bonus += amount
+	engine.record(_event(CombatEvent.Type.ATTACK_BONUS_CHANGED, target, target.attack_bonus))
+
+
+## Draws for the witch (enemies cannot draw). Bounded only by the piles.
 func draw(count: int) -> void:
-	if source.is_witch:
-		engine.draw_cards(count, true)
+	if source.is_witch and count > 0:
+		engine.draw_cards(count)
 
 
 ## Shuffles [param count] copies of [param card] into the witch's draw pile, or puts them on the discard pile.
@@ -198,6 +246,13 @@ func count(counter: CardEffect.Counter) -> int:
 			return engine.enemies.filter(func(c: Combatant) -> bool: return c.is_asleep()).size()
 		CardEffect.Counter.CHARMED_ENEMY:
 			return engine.enemies.filter(func(c: Combatant) -> bool: return c.is_charmed()).size()
+		CardEffect.Counter.MOONLIGHT:
+			return engine.moonlight()
+		CardEffect.Counter.LIVING_ENEMY:
+			return engine.enemies.size()
+		CardEffect.Counter.SEQUENCE_POSITION:
+			var at: int = engine.sequence.index_of(entry) if entry != null else -1
+			return at + 1 if at >= 0 else 1
 	return 0
 
 

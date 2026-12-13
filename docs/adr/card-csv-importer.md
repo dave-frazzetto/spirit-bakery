@@ -15,6 +15,9 @@ deciders: []
 
 ## Status
 
+Amended by [dreams-cards-authored-as-a-csv-in-data-cards-with-tokens-in-data-cards-tokens](dreams-cards-authored-as-a-csv-in-data-cards-with-tokens-in-data-cards-tokens.md): new columns, token rows, card references, and data/cards/dreams_cards.csv kept as a plain file.
+
+
 Accepted
 
 ## Context

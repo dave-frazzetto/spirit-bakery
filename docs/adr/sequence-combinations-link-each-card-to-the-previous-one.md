@@ -15,6 +15,9 @@ deciders: []
 
 ## Status
 
+Amended by [sequence-entries-carry-a-chain-cost-and-one-live-cost-function](sequence-entries-carry-a-chain-cost-and-one-live-cost-function.md): links compare chain costs.
+
+
 Accepted. Supersedes `sequence-combinations-narrow-as-the-sequence-grows`.
 
 ## Context

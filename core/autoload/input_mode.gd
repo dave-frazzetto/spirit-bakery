@@ -75,14 +75,15 @@ func consume_gesture() -> void:
 	_consumed_frame = Engine.get_process_frames()
 
 
-## Opens the full-screen card inspector on [param card] (closes on the next tap).
-func inspect_card(card: CardData) -> void:
+## Opens the full-screen card inspector on [param card] (closes on the next tap). [param live_info] (see
+## [method CardView.live_info]) shows the card's live numbers and formula.
+func inspect_card(card: CardData, live_info: Dictionary = {}) -> void:
 	if card == null:
 		return
 	if _inspector == null or not is_instance_valid(_inspector):
 		_inspector = INSPECTOR_SCENE.instantiate() as CardInspector
 		add_child(_inspector)
-	_inspector.open(card, settings)
+	_inspector.open(card, settings, live_info)
 
 
 ## True while the card inspector covers the screen (scenes ignore taps meant for it).

@@ -105,7 +105,7 @@ func _print_catalog(cat: Dictionary) -> void:
 		print("  %s(%s)   [%s]" % [e["name"], ", ".join(params), e["path"]])
 	print("Statuses:")
 	for s: Dictionary in cat["statuses"]:
-		print("  %s: %s, %d turn(s). %s" % [s["id"], s["name"], s["duration"], s["description"]])
+		print("  %s: %s. %s" % [s["id"], s["name"], s["description"]])
 
 
 func _write(path: String, text: String) -> int:

@@ -16,7 +16,7 @@ func apply(ctx: Object) -> void:
 			for effect: CardEffect in action.effects:
 				var dmg: DamageEffect = effect as DamageEffect
 				if dmg != null:
-					intended += t.modify_outgoing(dmg.amount)
+					intended += DamageCalc.outgoing(t, dmg.amount)
 		if intended + extra > 0:
 			c.deal_damage(t, intended + extra)
 

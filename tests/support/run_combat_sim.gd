@@ -4,19 +4,19 @@ extends SceneTree
 ## policy: strong, greedy or random. Run several processes in parallel with different seed offsets for big
 ## samples (the STRONG bot searches, about 1 s per fight). Modes:
 ##   fight     one encounter. Keys: enc=<data/encounters id> (default abyss_trio), deck=<spec> (default starter),
-##             hp=<n> (default 40). Deck spec: starter | starter+card_id+card_id... | school:<lullaby|sleepwalk|lucid>:<n>
-##             (starter + the n best-ranked cards of that school). Prints win rate, HP lost when won, turn
+##             hp=<n> (default 40). Deck spec: starter | starter+card_id+card_id... (data/cards ids).
+##             Prints win rate, HP lost when won, turn
 ##             histogram, max single-turn damage and a JSON line.
 ##   dreamrun  whole runs on the real map (data/dungeon/abyss_map.tscn), default path n1 guard > n2 guard >
-##             campfire > n4b guard > shop (skipped) > boss. Keys: pick=focus:<school>|best|first (default best),
+##             campfire > n4b guard > shop (skipped) > boss. Keys: pick=rarest|random|first (default rarest: the highest rarity offered),
 ##             optional=<0..1> (chance of one optional fight before each non-final guard, default 0),
 ##             guard=<index> (default random guard per node), path=<node,node,...>. Prints per-node numbers and a
 ##             JSON line with raw sums (mergeable across processes).
 ##   run       the old 3-fight run (abyss_trio, campfire on half the runs).
-##   cards     reward ranking: starter + [copies] of reward-pool card number [seed_offset] (-1 = the starter alone, the
+##   cards     per-card gain report (no ranking table is kept): starter + [copies] of reward-pool card number [seed_offset] (-1 = the starter alone, the
 ##             baseline) against each encounter of enc=<id,id,...> (default tick_nest,warden_host,spore_shell,brood_queen)
 ##             at hp=<n> (default 40). Score = average witch health left over all fights (a loss counts 0), averaged
-##             over the encounters; the gain over the baseline is what CombatRunSim.REWARD_RANK is set from. Keys:
+##             over the encounters; the gain over the baseline is the card's value. Keys:
 ##             enc, hp, copies (default 2). Seeds 1..count for every card, so cards are compared on the same fights.
 ##   merge     merge <file> <file> ...: sums the JSON lines of parallel fight or dreamrun processes (saved outputs)
 ##             and prints one combined report per configuration.
@@ -50,7 +50,7 @@ func _init() -> void:
 		policy = CombatBot.Policy.RANDOM
 	var started: int = Time.get_ticks_msec()
 	if mode == "cards":
-		# Reward ranking (see CombatRunSim.REWARD_RANK). [offset] picks ONE card index of the pool (-1 = baseline) so
+		# Per-card gain report. [offset] picks ONE card index of the pool (-1 = baseline) so
 		# cards can be measured in parallel processes.
 		var pool: RewardPool = load("res://data/dungeon/reward_pool.tres") as RewardPool
 		var card_deck: Array[CardData] = CombatSim.load_starter_deck()
@@ -76,7 +76,7 @@ func _init() -> void:
 		print(CombatRunSim.format("RUN %s" % policy_name.to_upper(), rr))
 		print("JSON " + JSON.stringify({"n": count, "wins": int(round(rr["win_rate"] * count)), "reached": rr["reached"], "health": rr["final_health_avg"]}))
 	elif mode == "dreamrun":
-		var pick: String = opts.get("pick", "best")
+		var pick: String = opts.get("pick", "rarest")
 		var chance: float = float(opts.get("optional", "0"))
 		var guard: int = int(opts.get("guard", "-1"))
 		var path: PackedStringArray = CombatRunSim.DREAM_PATH
@@ -180,7 +180,6 @@ static func _merge_dream(a: Dictionary, b: Dictionary) -> Dictionary:
 	out["win_rate"] = float(out["wins"]) / maxi(1, int(out["runs"]))
 	out["reached"] = _sum_dicts(a["reached"], b["reached"])
 	out["died_at"] = _sum_dicts(a["died_at"], b["died_at"])
-	out["school_cards"] = _sum_dicts(a["school_cards"], b["school_cards"])
 	var cards: Dictionary = out["card_runs"]
 	for name: String in b["card_runs"]:
 		var x: Array = cards.get(name, [0, 0])

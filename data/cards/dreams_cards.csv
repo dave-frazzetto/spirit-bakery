@@ -1,0 +1,19 @@
+id,name,kind,rarity,cost,target,effects,school,sweep,ethereal,moon_phase,moon_phase_cost,fits_anywhere,dynamic_cost,token,rules_text,description
+moonlight_beam,Moonlight Beam,attack,common,0,opponent_front,damage(1); gain_moonlight(1),dreams,,,,,,,,,A sliver of moon on a sleepy nose.
+pillow_punch,Pillow Punch,attack,common,1,opponent_front,damage(4),dreams,,,,,,,,,Soft on the outside and surprisingly firm inside.
+dreamcatcher,Dreamcatcher,defense,common,1,self,block(2),dreams,,,,,,,,,Bad dreams get tangled in the strings.
+lullaby,Lullaby,defense,common,1,self,"block(3); add_cards(sweet_dream, 1)",dreams,,,,,,,,Gain 3 block. Shuffle a Sweet Dream into your draw pile,Hummed low enough to carry a dream along.
+daydreaming,Daydreaming,utility,common,1,self,draw(1); gain_moonlight(1),dreams,,,,,,,,,Eyes open and miles away.
+moonrise,Moonrise,utility,common,2,self,gain_moonlight(2); discount_next_card(1),dreams,,,,,,,,,The night gets lighter and so does the next step.
+comet_shower,Comet Shower,attack,common,2,opponent_front,damage(4),dreams,yes,,,,,,,,Wish on every one of them.
+waning_moon,Waning Moon,utility,common,2,opponent_front,"apply_status(weak, 1)",dreams,,,yes,2,,,,,Everything gets a little weaker as the light thins.
+slumber_party,Slumber Party,attack,common,3,opponent_front,"damage(8, multiplier=living_enemy); gain_mana(1)",dreams,,,,,,,,,The more guests the louder the pillow fight.
+deep_sleep,Deep Sleep,defense,uncommon,1,self,"block(2); gain_moonlight(0, bonus_per=sequence_card, bonus_amount=1)",dreams,,,,,,,,,The longer the night the deeper the rest.
+rem,R.E.M.,attack,uncommon,1,opponent_front,"damage(4, extra_hits_per=sequence_position)",dreams,,,,,,yes,,,Eyes darting faster with every step of the dream.
+channel,Channel,utility,uncommon,3,self,double_moonlight,dreams,,,,,,,,,Pour the whole night into one vessel.
+moonfall,Moonfall,attack,uncommon,3,opponent_front,"damage(1, multiplier=moonlight)",dreams,yes,,,,,,,,All that stored light comes down at once.
+dreamweaver,Dreamweaver,utility,rare,3,self,draw_per_moonlight(2),dreams,,,,,,,,,Spins moonlight into whatever comes next.
+eclipse,Eclipse,attack,rare,2,opponent_front,halve_health(3),dreams,,yes,,,,,,,The moon swallows half of anything.
+goodnight_kiss,Goodnight Kiss,attack,rare,1,opponent_front,"damage(2, multiplier=moonlight, doubles_each_resolution=yes)",dreams,,,,,,,,,Sweeter and heavier every time.
+spiritual_instinct,Spiritual Instinct,utility,rare,0,self,none,dreams,,yes,,,yes,,,,Obi always knows where the next step goes.
+sweet_dream,Sweet Dream,attack,common,0,opponent_front,damage(1); gain_moonlight(1),dreams,,yes,,,,,yes,,A passing dream that does not stay.

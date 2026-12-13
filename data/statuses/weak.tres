@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="WeakStatus" format=3]
+
+[ext_resource type="Script" path="res://features/combat/statuses/weak_status.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"weak"
+display_name = "Weak"
+description = "Deals 10% less damage per stack until the end of its turn."
+placeholder_color = Color(0.6, 0.75, 0.55, 1)
+percent_per_stack = 10

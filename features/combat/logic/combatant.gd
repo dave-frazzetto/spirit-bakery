@@ -1,6 +1,6 @@
 class_name Combatant
 extends RefCounted
-## The witch or one enemy during a fight: health, block, statuses, dream phase. Node-free runtime state;
+## The witch or one enemy during a fight: health, block, statuses, attack bonus, dream phase. Node-free runtime state;
 ## the shared EnemyData resource is never mutated.
 
 var display_name: String = ""
@@ -10,8 +10,10 @@ var enemy_data: EnemyData
 var max_health: int = 1
 var health: int = 1
 var block: int = 0
-## Runtime copies of applied statuses (never the shared templates).
+## Runtime copies of applied statuses (never the shared templates). All of them expire at the end of the owner's turn.
 var statuses: Array[StatusEffect] = []
+## Permanent flat damage added to every hit this combatant deals (the Swell trait; never expires, adds up).
+var attack_bonus: int = 0
 ## 1, or 2 once the enemy reached [member EnemyData.phase_two_at] (it then uses its phase two actions).
 var phase: int = 1
 ## Index of the NEXT action in the enemy's loop (the intent).
@@ -99,18 +101,11 @@ func find_status_of(script: Script) -> StatusEffect:
 	return null
 
 
-## Whether this combatant cannot get statuses with [param id] (its traits, phase two, or an ImmunityStatus).
+## Whether this combatant cannot get statuses with [param id] (its traits, for example Restless, or phase two).
 func is_immune(id: StringName) -> bool:
-	if enemy_data != null:
-		if enemy_data.immune_to.has(id):
-			return true
-		if phase >= 2 and enemy_data.phase_two_immune_to.has(id):
-			return true
-	for status: StatusEffect in statuses:
-		var immunity: ImmunityStatus = status as ImmunityStatus
-		if immunity != null and immunity.immune_to.has(id):
-			return true
-	return false
+	if enemy_data == null:
+		return false
+	return enemy_data.immune_to.has(id) or (phase >= 2 and enemy_data.phase_two_immune_to.has(id))
 
 
 ## Removes the status that is an instance of [param script]. Returns it, or null when there was none.
@@ -119,17 +114,6 @@ func remove_status_of(script: Script) -> StatusEffect:
 	if found != null:
 		statuses.erase(found)
 	return found
-
-
-## Outgoing damage through every status: flat modifiers first, then (when [param sequence_cards] > 0, the player
-## cards of the current sequence) the sequence modifiers ([method StatusEffect.modify_sequence_damage]).
-func modify_outgoing(amount: int, sequence_cards: int = 0) -> int:
-	for status: StatusEffect in statuses:
-		amount = status.modify_outgoing_damage(amount)
-	if sequence_cards > 0:
-		for status: StatusEffect in statuses:
-			amount = status.modify_sequence_damage(amount, sequence_cards)
-	return maxi(0, amount)
 
 
 func modify_incoming(amount: int) -> int:
@@ -154,21 +138,27 @@ func heal(amount: int) -> int:
 	return restored
 
 
-## Adds a status from a template (a runtime copy, [param duration] > 0 overrides the template's). Re-applying the
-## same id merges into the existing one (refreshes the duration; see [method StatusEffect.merge]). Returns null when
-## this combatant is immune to it.
-func add_status(template: StatusEffect, duration: int = 0) -> StatusEffect:
+## Adds [param stacks] stacks of a status from a template (a runtime copy). Re-applying the same id merges into the
+## existing one (the stacks add up; see [method StatusEffect.merge]). Returns the status the combatant now has, or
+## null when it is immune.
+func add_status(template: StatusEffect, stacks: int = 1) -> StatusEffect:
 	if is_immune(template.id):
 		return null
 	var copy: StatusEffect = template.duplicate() as StatusEffect
-	if duration > 0:
-		copy.duration = duration
+	copy.stacks = stacks
 	for existing: StatusEffect in statuses:
 		if existing.id == template.id:
 			existing.merge(copy)
 			return existing
 	statuses.append(copy)
 	return copy
+
+
+## The end of this combatant's turn: every status expires. Returns the removed statuses.
+func expire_statuses() -> Array[StatusEffect]:
+	var removed: Array[StatusEffect] = statuses.duplicate()
+	statuses.clear()
+	return removed
 
 
 func clone() -> Combatant:
@@ -179,6 +169,7 @@ func clone() -> Combatant:
 	c.max_health = max_health
 	c.health = health
 	c.block = block
+	c.attack_bonus = attack_bonus
 	c.phase = phase
 	c.action_index = action_index
 	for status: StatusEffect in statuses:

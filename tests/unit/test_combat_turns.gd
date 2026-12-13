@@ -54,8 +54,9 @@ func _types(events: Array[CombatEvent], wanted: Array[CombatEvent.Type]) -> Arra
 	return out
 
 
-## Rule: a fight starts on turn 1 with a full hand; each turn tops the hand up to hand_size without discarding
-## (unplayed cards stay), and there is no maximum hand size.
+## Rule (SDD 6 FR-6): a fight starts on turn 1 with hand_size cards; at the end of the turn the whole hand is discarded
+## (HAND_DISCARDED, after SEQUENCE_CLEARED and before the witch's statuses expire; spores fall off) and a fresh
+## hand_size is drawn; effect draws are bounded only by the piles.
 func test_hand_draw() -> void:
 	var rules: CombatSettings = _rules(4, 1, 4)
 	var e: CombatEngine = CombatEngine.from_request(_request(_deck(14), [K.enemy(50)]), rules)
@@ -63,16 +64,38 @@ func test_hand_draw() -> void:
 	assert_eq(e.draw_pile.size(), 14 - rules.hand_size)
 	assert_eq(e.turn, 1)
 	assert_eq(e.outcome, CombatEngine.Outcome.ONGOING)
-	var keep: CardData = K.card(2, [])
-	e = K.engine([K.enemy(50)], [keep, K.card(1, [])], _deck(10), [], rules)
+	var plain: CardData = K.card(2, [])
+	var spore: CardData = K.card(0, [K.dmg(1, R.SELF)], R.SELF, "Spore")
+	var spored: CardData = K.card(1, []).with_spore(spore)
+	e = K.engine([K.enemy(50)], [plain, spored], _deck(10), [], rules)
+	e.witch.add_status(K.weak_status())
+	e.take_events()
 	e.end_turn()
-	assert_eq(e.hand.size(), rules.hand_size, "2 kept, the rest drawn")
-	assert_true(e.hand.has(keep), "unplayed cards stay in hand")
-	e = K.engine([K.enemy(50)], _deck(rules.hand_size + 3), _deck(10), [], rules)
+	var events: Array[CombatEvent] = e.take_events()
+	var T := CombatEvent.Type
+	assert_eq(_amounts(events, T.HAND_DISCARDED), [2] as Array[int], "the whole hand is discarded")
+	assert_eq(_types(events, [T.HAND_DISCARDED, T.STATUS_EXPIRED, T.ENEMY_TURN_STARTED]),
+		[T.HAND_DISCARDED, T.STATUS_EXPIRED, T.ENEMY_TURN_STARTED] as Array[CombatEvent.Type])
+	assert_eq(e.hand.size(), rules.hand_size, "a fresh hand")
+	assert_false(e.hand.has(plain), "unplayed cards do not stay")
+	assert_eq(e.discard_pile.size(), 2)
+	for card: CardData in e.discard_pile:
+		assert_false(card.is_spored(), "spores fall off on the discard")
+	# An empty hand discards nothing.
+	e = K.engine([K.enemy(50)], [], _deck(10), [], rules)
 	e.end_turn()
-	assert_eq(e.hand.size(), rules.hand_size + 3, "never discards, never draws when above the hand size")
-	e.draw_cards(4)
-	assert_eq(e.hand.size(), rules.hand_size + 7)
+	assert_eq(K.count_events(e, T.HAND_DISCARDED), 0)
+	assert_eq(e.hand.size(), rules.hand_size)
+	# No per-turn draw cap: a draw effect replayed along a chain draws everything it asks for.
+	var drawer: Array[CardData] = [K.card(0, [K.draw(4)]), K.card(1, [K.draw(4)]), K.card(2, [K.draw(4)])]
+	e = K.engine([K.enemy(50)], drawer, _deck(30), [], rules)
+	e.mana = 3
+	for i: int in 3:
+		e.play_card(0)
+	assert_eq(e.hand.size(), 4 * (1 + 2 + 3), "every requested draw happens (the 3 drawers were played)")
+	e = K.engine([K.enemy(50)], [K.card(0, [K.draw(9)])], _deck(3), [], rules)
+	e.play_card(0)
+	assert_eq(e.hand.size(), 3, "only the piles bound the draws")
 
 
 ## Rule: mana is a pool refilled to mana_per_turn every player turn (recorded right after the turn starts), unspent mana
@@ -216,9 +239,10 @@ func test_enemies_follow_their_action_loop_front_to_back() -> void:
 ## reports the outcome, turns and health.
 func test_fight_end() -> void:
 	var extra: CardData = K.card(0, [K.dmg(5)])
-	var e: CombatEngine = K.engine([K.enemy(10)], [K.card(0, [K.dmg(4)]), K.card(1, [K.blk(5)]), K.card(2, [K.dmg(10)]), extra])
+	var e: CombatEngine = K.engine([K.enemy(10)])
 	var health: int = e.witch.health
 	e.end_turn()
+	e.hand = [K.card(0, [K.dmg(4)]), K.card(1, [K.blk(5)]), K.card(2, [K.dmg(10)]), extra] as Array[CardData]
 	e.mana = 3
 	e.play_card(0)
 	e.play_card(0)
@@ -317,7 +341,7 @@ func test_clone_is_independent_and_equivalent() -> void:
 	var start_mana: int = e.mana
 	var copy: CombatEngine = e.clone()
 	e.sacrifice_card(0)
-	assert_eq(copy.hand.size(), 5)
+	assert_eq(copy.hand.size(), e.settings.hand_size)
 	assert_eq(copy.mana, start_mana)
 	copy.end_turn()
 	assert_eq(e.turn, 1)

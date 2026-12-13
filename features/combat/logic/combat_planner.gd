@@ -111,7 +111,7 @@ func _search(state: CombatEngine, path: Array[Dictionary]) -> void:
 	var order: Array[int] = []
 	for i: int in state.hand.size():
 		order.append(i)
-	order.sort_custom(func(a: int, b: int) -> bool: return state.hand[a].cost < state.hand[b].cost)
+	order.sort_custom(func(a: int, b: int) -> bool: return state.live_cost(state.hand[a]) < state.live_cost(state.hand[b]))
 	# Aimed plays come after every plain play and sacrifice: with the node cap, the plain search keeps its budget
 	# and re-aiming uses what is left.
 	var aimable: Array[CardData] = []
@@ -169,21 +169,24 @@ static func hand_signature(engine: CombatEngine) -> String:
 
 
 func _key(s: CombatEngine) -> String:
-	var parts: PackedStringArray = [hand_signature(s), str(s.mana), str(s.witch.health), str(s.witch.block), str(s.draw_pile.size()), "aim%d" % s.enemies.find(s.aimed_enemy())]
+	var parts: PackedStringArray = [hand_signature(s), str(s.mana), str(s.witch.health), str(s.witch.block), str(s.draw_pile.size()), "aim%d" % s.enemies.find(s.aimed_enemy()),
+			"d%d" % s.cost_discount, "x%d" % s.exile_pile.size()]
 	parts.append(_statuses_key(s.witch))
 	for e: Combatant in s.enemies:
-		# Statuses (sleep, charm, restless), phase and intent are part of the state: a play that only
+		# Statuses (sleep, charm, weak), attack bonus, phase and intent are part of the state: a play that only
 		# sleeps or charms an enemy must not be merged with one that leaves it awake.
-		parts.append("%d/%d/p%d/a%d/%s" % [e.health, e.block, e.phase, e.action_index, _statuses_key(e)])
+		parts.append("%d/%d/p%d/a%d/b%d/%s" % [e.health, e.block, e.phase, e.action_index, e.attack_bonus, _statuses_key(e)])
 	for entry: SequenceEntry in s.sequence.entries:
-		parts.append(entry.display_name() + str(entry.cost))
+		# The chain cost decides what links next; times_resolved matters for cards that grow along their own
+		# resolutions (Goodnight Kiss) and for Ethereal cards (resolved once).
+		parts.append("%s%d r%d" % [entry.display_name(), entry.cost, entry.times_resolved])
 	return "|".join(parts)
 
 
 static func _statuses_key(c: Combatant) -> String:
 	var ids: PackedStringArray = []
 	for status: StatusEffect in c.statuses:
-		ids.append("%s%d" % [status.id, status.duration])
+		ids.append("%s%d" % [status.id, status.stacks])
 	ids.sort()
 	return ",".join(ids)
 
@@ -221,7 +224,7 @@ func _threat_weight(foe: Combatant, top_rate: float) -> float:
 
 
 ## Average damage per turn [param foe]'s action loop (current phase) deals to its opponents, with its current
-## outgoing modifiers (Swell). Support actions (block, heal, buffs on allies, added cards) count 0.
+## outgoing modifiers (attack bonus, flat statuses, Weak; see [DamageCalc]). Support actions (block, heal, buffs on allies, added cards) count 0.
 static func attack_rate(foe: Combatant) -> float:
 	var loop: Array[EnemyActionData] = foe._action_loop()
 	if loop.is_empty():
@@ -235,6 +238,6 @@ static func attack_rate(foe: Combatant) -> float:
 			var rule: Targeting.Rule = effect.target if effect.target != Targeting.Rule.INHERIT else action.target_rule
 			if rule in [Targeting.Rule.OPPONENT_FRONT, Targeting.Rule.OPPONENT_SECOND, Targeting.Rule.OPPONENT_BACK,
 					Targeting.Rule.OPPONENT_ALL, Targeting.Rule.OPPONENT_BEHIND_FRONT]:
-				total += foe.modify_outgoing(dmg.amount)
+				total += DamageCalc.outgoing(foe, dmg.amount)
 	return float(total) / loop.size()
 

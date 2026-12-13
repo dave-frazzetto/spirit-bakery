@@ -1,7 +1,7 @@
 class_name DrawEffect
 extends CardEffect
 ## Draw cards (witch only). Reshuffles the discard pile when the draw pile runs dry; draws fewer when both
-## are empty. Limited by `max_effect_draws_per_turn` in the combat settings (runaway-draw safeguard).
+## are empty. No per-turn limit (SDD 6 FR-6).
 
 @export_range(1, 10) var count: int = 1
 

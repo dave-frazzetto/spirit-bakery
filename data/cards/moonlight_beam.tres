@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/card_effect.gd" id="1_galo0"]
+[ext_resource type="Script" path="res://features/combat/effects/damage_effect.gd" id="2_yv6d6"]
+[ext_resource type="Script" path="res://features/combat/effects/gain_moonlight_effect.gd" id="3_ylkqw"]
+[ext_resource type="Script" path="res://core/data_types/card_data.gd" id="4_cxx24"]
+
+[sub_resource type="Resource" id="Resource_xxvbq"]
+script = ExtResource("2_yv6d6")
+amount = 1
+
+[sub_resource type="Resource" id="Resource_qa0mt"]
+script = ExtResource("3_ylkqw")
+target = 1
+
+[resource]
+script = ExtResource("4_cxx24")
+display_name = "Moonlight Beam"
+description = "A sliver of moon on a sleepy nose."
+school = 1
+effects = Array[ExtResource("1_galo0")]([SubResource("Resource_xxvbq"), SubResource("Resource_qa0mt")])

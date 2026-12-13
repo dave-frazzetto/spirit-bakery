@@ -39,7 +39,8 @@ const KEY_SETTINGS := &"combat_settings"
 const KEY_STAGE := &"combat_stage"
 ## Payload key (Dictionary, the host's story context: [StoryTriggers] keys): when present, a play that links a
 ## card to the previous one announces [constant StoryTriggers.SEQUENCE_LINKED] to the StoryDirector with it, and
-## input waits for its beats (Obi's sequence tip). Absent (tests, combat test, debug): combat fires nothing.
+## input waits for its beats (Obi's sequence tip). A play that gains the witch Moonlight likewise announces
+## [constant StoryTriggers.MOONLIGHT_GAINED] (after the sequence tip when both happen). Absent (tests, combat test, debug): combat fires nothing.
 const KEY_STORY_CONTEXT := &"combat_story_context"
 const HAND_CARD_SCENE: PackedScene = preload("res://features/combat/scenes/hand_card.tscn")
 const COMBATANT_SCENE: PackedScene = preload("res://features/combat/scenes/combatant_view.tscn")
@@ -123,6 +124,7 @@ const SPEED_CHOICES: Array[float] = [1.0, 2.0, 4.0, 0.0]
 @onready var _turn_label: Label = %TurnLabel
 @onready var _draw_button: Button = %DrawPileButton
 @onready var _discard_button: Button = %DiscardPileButton
+@onready var _exile_label: Label = %ExileLabel
 @onready var _end_turn_button: Button = %EndTurnButton
 @onready var _speed_button: Button = %SpeedButton
 @onready var _message_label: Label = %MessageLabel
@@ -172,6 +174,8 @@ var _story_context: Dictionary = {}
 var _announces_story: bool = false
 ## The batch being played back linked a card to the one before it.
 var _sequence_linked: bool = false
+## A play gave the witch Moonlight; announced after the playback like [member _sequence_linked].
+var _moonlight_gained: bool = false
 
 
 func receive_payload(payload: Dictionary) -> void:
@@ -302,7 +306,7 @@ func _play_card_at(index: int, target: Combatant) -> bool:
 	if not _can_act():
 		return false
 	if not _engine.can_play(index):
-		_show_message("Not enough mana (%d needed, you have %d)" % [_engine.hand[index].cost if index >= 0 and index < _engine.hand.size() else 0, _engine.mana])
+		_show_message("Not enough mana (%d needed, you have %d)" % [_engine.live_cost(_engine.hand[index]) if index >= 0 and index < _engine.hand.size() else 0, _engine.mana])
 		return false
 	if not _engine.can_aim(target):
 		_show_message("%s cannot be aimed at" % target.display_name if target != null else "Cannot aim there")
@@ -501,6 +505,10 @@ func _build_battlefield() -> void:
 	_witch_view.set_look("Witch", Color(0.55, 0.4, 0.8), null, false)
 	_views[_engine.witch] = _witch_view
 	_slots[_engine.witch] = CombatStage.WITCH
+	# Sequence Might is a witch passive, not a status: one trait line under her.
+	var passives: WitchPassives = _engine.witch_passives
+	if passives != null and not passives.sequence_damage.is_empty():
+		_witch_view.show_traits(passives.describe(_engine.settings.sequence_might_name))
 	_obi_view.set_look(String(_request.familiar).capitalize(), Color(0.3, 0.3, 0.38))
 	var parent: Control = _badge_layer if is_overlay() else _enemy_row
 	for i: int in _engine.enemies.size():
@@ -703,9 +711,12 @@ func _show_play_preview(hand_index: int, target: Combatant = null) -> Array:
 			_sequence_column.set_hint("%s\n%sBREAKS: does not link, restarts" % [_card_tag(card), aim], break_color)
 			verdict = ["BREAKS", break_color]
 		CombatEngine.PlayPreview.UNAFFORDABLE:
-			_sequence_column.set_hint("Cost %d: UNAFFORDABLE (mana %d)" % [card.cost, _engine.mana], blocked_color)
+			_sequence_column.set_hint("Cost %d: UNAFFORDABLE (mana %d)" % [_engine.live_cost(card), _engine.mana], blocked_color)
 			verdict = ["UNAFFORDABLE", blocked_color]
-	_show_outcome_preview(_engine.preview_play_outcome(hand_index, target))
+	var outcome: PlayOutcomePreview = _engine.preview_play_outcome(hand_index, target)
+	_show_outcome_preview(outcome)
+	if outcome != null and outcome.breaks_after:
+		_sequence_column.set_hint("%s\n... then BREAKS: needs %d Moonlight" % [_sequence_column.get_hint(), _moon_phase_need(card)], break_color)
 	return verdict
 
 
@@ -878,6 +889,16 @@ func _show_outcome_preview(preview: PlayOutcomePreview) -> void:
 		_sequence_column.set_hint("%s\nWINS THE FIGHT" % _sequence_column.get_hint(), extend_color)
 
 
+## The Moonlight a Moon-phase link of the preview asks for: the played card's own cost, else the dearest Moon-phase
+## card already in the sequence.
+func _moon_phase_need(card: CardData) -> int:
+	var need: int = card.moon_phase_cost if card.moon_phase else 0
+	for entry: SequenceEntry in _engine.sequence.entries:
+		if not entry.is_enemy() and entry.card.moon_phase:
+			need = maxi(need, entry.card.moon_phase_cost)
+	return need
+
+
 func _clear_outcome_preview() -> void:
 	if _outcome_preview == null:
 		return
@@ -888,7 +909,10 @@ func _clear_outcome_preview() -> void:
 
 ## "Cost 2 Attack": what the combinations look at.
 func _card_tag(card: CardData) -> String:
-	return "Cost %d %s" % [card.cost, CardKindPalette.get_default().name_of(card.kind)]
+	# The chain cost decides the link (a dynamic cost card links by what it would cost in the chain, a discount does not
+	# change it); the unaffordable hint names the live cost.
+	var chain_cost: int = _engine.sequence.chain_cost_for(card) if card.dynamic_cost else card.cost
+	return "Cost %d %s" % [chain_cost, CardKindPalette.get_default().name_of(card.kind)]
 
 
 func _on_dropped(hand_index: int, zone_id: StringName) -> void:
@@ -970,8 +994,12 @@ func _present(events: Array[CombatEvent]) -> void:
 	if _sequence_linked:
 		_sequence_linked = false
 		await _announce_sequence_linked()
+	if _moonlight_gained:
+		_moonlight_gained = false
+		await _announce_moonlight_gained()
 	_busy = false
 	_refresh_buttons()
+	_refresh_hand_live()
 	_refresh_hover_preview()
 	playback_finished.emit()
 	if _engine.is_over() and not _finished:
@@ -986,11 +1014,22 @@ func _announce_sequence_linked() -> void:
 	await StoryDirector.fire(StoryTriggers.SEQUENCE_LINKED, _story_context)
 
 
+## A play that gave the witch Moonlight: announces it to the StoryDirector (Obi's once-per-game Moonlight tip).
+func _announce_moonlight_gained() -> void:
+	if not _announces_story or _engine.is_over():
+		return
+	await StoryDirector.fire(StoryTriggers.MOONLIGHT_GAINED, _story_context)
+
+
 func _play_event(event: CombatEvent) -> void:
-	# A linking play that also ended the turn: Obi talks before the enemies act.
-	if _sequence_linked and (event.type == CombatEvent.Type.TURN_AUTO_ENDED or event.type == CombatEvent.Type.ENEMY_TURN_STARTED):
-		_sequence_linked = false
-		await _announce_sequence_linked()
+	# A linking or Moonlight play that also ended the turn: Obi talks before the enemies act.
+	if (_sequence_linked or _moonlight_gained) and (event.type == CombatEvent.Type.TURN_AUTO_ENDED or event.type == CombatEvent.Type.ENEMY_TURN_STARTED):
+		if _sequence_linked:
+			_sequence_linked = false
+			await _announce_sequence_linked()
+		if _moonlight_gained:
+			_moonlight_gained = false
+			await _announce_moonlight_gained()
 	_state.apply(event)
 	var popup_time: float = _beat() * popup_beats
 	var target_view: CombatantView = _views.get(event.target) if event.target != null else null
@@ -1009,8 +1048,9 @@ func _play_event(event: CombatEvent) -> void:
 		CombatEvent.Type.PILE_RESHUFFLED:
 			_show_message("Discard pile shuffled into the draw pile")
 			_refresh_piles()
-		CombatEvent.Type.DRAW_CAPPED:
-			_show_message(event.text)
+		CombatEvent.Type.HAND_DISCARDED:
+			await _discard_hand_views()
+			_refresh_piles()
 		CombatEvent.Type.CARD_SACRIFICED, CombatEvent.Type.CARD_PLAYED:
 			_remove_hand_card(event.hand_index)
 			_refresh_piles()
@@ -1018,11 +1058,27 @@ func _play_event(event: CombatEvent) -> void:
 		CombatEvent.Type.MANA_CHANGED, CombatEvent.Type.MANA_LOST:
 			_refresh_mana()
 		CombatEvent.Type.SEQUENCE_BROKEN, CombatEvent.Type.SEQUENCE_CLEARED:
+			# Ethereal entries are exiled: they fade out of the column before they go.
+			var exiled: Array[SequenceEntry] = event.entries_removed.filter(
+					func(e: SequenceEntry) -> bool: return not e.is_enemy() and e.card.ethereal)
+			if not exiled.is_empty() and not instant and is_inside_tree() and _beat() > 0.0:
+				await _sequence_column.fade_entries(exiled, _beat() * 0.5)
 			for removed: SequenceEntry in event.entries_removed:
 				_sequence_column.remove_entry(removed)
 			_sync_obi_juice()
 			_refresh_piles()
 			await _wait(0.3)
+		CombatEvent.Type.CARDS_EXILED:
+			await _exile_counter_pulse()
+			_refresh_piles()
+		CombatEvent.Type.MOON_PHASE_FIZZLED:
+			_show_message("Not enough Moonlight for %s: the sequence will break" % event.entry.display_name())
+			var moon_view: CombatantView = _views.get(_engine.witch)
+			if moon_view != null:
+				moon_view.spawn_popup("Moon-phase fizzles", blocked_color, popup_time)
+			await _wait(0.4)
+		CombatEvent.Type.DISCOUNT_CHANGED:
+			_show_message("Next card -%d" % event.amount if event.amount > 0 else "")
 		CombatEvent.Type.ENTRY_ADDED:
 			_sequence_column.add_entry(event.entry)
 			_sync_obi_juice()
@@ -1108,12 +1164,19 @@ func _play_event(event: CombatEvent) -> void:
 				_show_message("%d %s added to your %s pile" % [event.amount, event.cards[0].display_name, event.text])
 			await _wait(0.4)
 		CombatEvent.Type.STATUS_APPLIED:
+			if event.target != null and event.target.is_witch and event.status != null and event.status.id == &"moonlight":
+				_moonlight_gained = true
 			_refresh_combatant(event.target)
 			if target_view != null and event.status != null:
 				target_view.spawn_popup(event.status.display_name, status_color, popup_time)
 			await _wait(0.3)
-		CombatEvent.Type.STATUS_TICKED, CombatEvent.Type.STATUS_EXPIRED:
+		CombatEvent.Type.STATUS_CHANGED, CombatEvent.Type.STATUS_EXPIRED:
 			_refresh_combatant(event.target)
+		CombatEvent.Type.ATTACK_BONUS_CHANGED:
+			_refresh_combatant(event.target)
+			if target_view != null:
+				target_view.spawn_popup("%s %+d" % [target_view.attack_bonus_label, event.amount], status_color, popup_time)
+			await _wait(0.3)
 		CombatEvent.Type.EFFECT_FAILED:
 			var failed_view: CombatantView = target_view if target_view != null else _views.get(event.source)
 			if failed_view != null:
@@ -1251,7 +1314,45 @@ func _update_hand_layout() -> void:
 
 func _refresh_affordability() -> void:
 	for hand_card: HandCard in _hand_views:
-		hand_card.set_affordable(hand_card.card.cost <= _state.mana)
+		hand_card.set_affordable(_engine.live_cost(hand_card.card) <= _state.mana)
+
+
+## Whenever the player can act the shown state equals the engine, so every hand card shows its live cost and live
+## numbers (SDD 6 FR-13, FR-18, FR-19). During a playback the engine is ahead, so cards keep what they showed.
+func _refresh_hand_live() -> void:
+	if _busy or _engine == null:
+		return
+	for hand_card: HandCard in _hand_views:
+		hand_card.set_live(_engine.live_cost(hand_card.card), _engine.live_info(hand_card.card))
+	_refresh_affordability()
+
+
+## End of turn: the hand views fade out together before they are removed.
+func _discard_hand_views() -> void:
+	var views: Array[HandCard] = _hand_views.duplicate()
+	if not instant and is_inside_tree() and _beat() > 0.0 and not views.is_empty():
+		var tween: Tween = create_tween().set_parallel(true)
+		for view: HandCard in views:
+			tween.tween_property(view, "modulate:a", 0.0, _beat() * 0.3)
+		await tween.finished
+	for i: int in range(_hand_views.size() - 1, -1, -1):
+		_remove_hand_card(i)
+	await _wait(0.1)
+
+
+## The exile counter counts the cards that just left the sequence for good and flashes.
+func _exile_counter_pulse() -> void:
+	_refresh_exile()
+	if instant or not is_inside_tree() or _beat() <= 0.0:
+		return
+	_exile_label.modulate = Color(1.0, 0.9, 0.5)
+	create_tween().tween_property(_exile_label, "modulate", Color.WHITE, _beat() * 0.8)
+	await _wait(0.2)
+
+
+func _refresh_exile() -> void:
+	_exile_label.visible = _state.exile_count > 0
+	_exile_label.text = "Exiled %d" % _state.exile_count
 
 
 func _refresh_mana() -> void:
@@ -1262,6 +1363,7 @@ func _refresh_mana() -> void:
 func _refresh_piles() -> void:
 	_draw_button.text = "Draw pile\n%d" % _state.draw_count
 	_discard_button.text = "Discard\n%d" % _state.discard_count
+	_refresh_exile()
 
 
 func _refresh_combatant(who: Combatant) -> void:
@@ -1271,7 +1373,7 @@ func _refresh_combatant(who: Combatant) -> void:
 		return
 	view.show_health(shown.health, shown.max_health)
 	view.show_block(shown.block)
-	view.show_statuses(shown.statuses)
+	view.show_statuses(shown.statuses, shown.attack_bonus)
 	if not who.is_witch:
 		var note: String = ""
 		if shown.find_status(&"sleep") >= 0:

@@ -54,6 +54,21 @@ func remove_entry(entry: SequenceEntry) -> void:
 	_juice.set_length(_views.size())
 
 
+## Fades the views of [param entries] out over [param seconds] (they stay in the column until removed).
+func fade_entries(entries: Array[SequenceEntry], seconds: float) -> void:
+	var tween: Tween = create_tween().set_parallel(true)
+	var any: bool = false
+	for entry: SequenceEntry in entries:
+		var view: SequenceEntryView = _views.get(entry)
+		if view != null:
+			tween.tween_property(view, "modulate:a", 0.0, seconds)
+			any = true
+	if any:
+		await tween.finished
+	else:
+		tween.kill()
+
+
 func clear() -> void:
 	for entry: SequenceEntry in _views.keys():
 		remove_entry(entry)
@@ -75,6 +90,10 @@ func _refresh_combinations() -> void:
 	var wild: bool = rules.allowed.has(SequenceTracker.Combination.WILDCARD)
 	if wild and last.is_wildcard():
 		_combo_label.text = "Next: any card (Wildcard)"
+		return
+	if last.card != null and last.card.moon_phase:
+		# Moon-phase: any card links after it; each resolution with a card after it pays its Moonlight.
+		_combo_label.text = "Next: any card (%d Moonlight)" % last.card.moon_phase_cost
 		return
 	var parts: PackedStringArray = []
 	var costs: Array[int] = rules.linking_costs(last)

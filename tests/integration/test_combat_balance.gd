@@ -44,22 +44,28 @@ func test_a_run_plays_three_fights_and_reports_progress() -> void:
 	assert_true(result["reached"][1] <= 2 and result["reached"][2] <= result["reached"][1])
 
 
-func test_reward_choice_takes_the_best_ranked_card() -> void:
-	var pool: RewardPool = load("res://data/dungeon/reward_pool.tres") as RewardPool
-	for card: CardData in pool.cards:
-		assert_true(CombatRunSim.REWARD_RANK.has(card.display_name), "%s has a rank" % card.display_name)
-	var offer: Array[CardData] = [pool.cards[0], pool.cards[1], pool.cards[2]]
-	var best: CardData = CombatRunSim.best_of(offer)
-	for card: CardData in offer:
-		assert_gte(CombatRunSim.REWARD_RANK[best.display_name], CombatRunSim.REWARD_RANK[card.display_name])
+func test_rarest_pick_takes_a_card_of_the_highest_offered_rarity() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var offer: Array[CardData] = []
+	for rarity: CardData.Rarity in [CardData.Rarity.COMMON, CardData.Rarity.RARE, CardData.Rarity.UNCOMMON, CardData.Rarity.RARE]:
+		var card := CardData.new()
+		card.rarity = rarity
+		offer.append(card)
+	for i: int in 20:
+		assert_eq(CombatRunSim.pick_from(offer, "rarest", rng).rarity, CardData.Rarity.RARE)
+	assert_eq(CombatRunSim.pick_from(offer, "first", rng), offer[0])
+	assert_true(offer.has(CombatRunSim.pick_from(offer, "random", rng)))
+	assert_null(CombatRunSim.pick_from([] as Array[CardData], "rarest", rng))
 
 
 ## Every encounter, so new enemy traits (Spores, phase two, reactive block) meet every card.
 func test_many_random_fights_with_all_cards_never_error_or_hang() -> void:
 	var deck: Array[CardData] = []
-	for f: String in ResourceLoader.list_directory("res://data/cards"):
-		if f.ends_with(".tres"):
-			deck.append(load("res://data/cards/" + f) as CardData)
+	for dir: String in ["res://data/cards", "res://data/cards/tokens"]:
+		for f: String in ResourceLoader.list_directory(dir):
+			if f.ends_with(".tres"):
+				deck.append(load(dir.path_join(f)) as CardData)
 	for f: String in ResourceLoader.list_directory("res://data/encounters"):
 		if not f.ends_with(".tres"):
 			continue

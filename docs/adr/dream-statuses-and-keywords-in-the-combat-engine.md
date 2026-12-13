@@ -15,6 +15,9 @@ deciders: []
 
 ## Status
 
+Amended by [statuses-last-until-the-end-of-their-owner-s-turn-and-stack](statuses-last-until-the-end-of-their-owner-s-turn-and-stack.md): durations, wake status and permanent statuses are gone; Sleep and Charm are dormant (no card uses them).
+
+
 Accepted
 
 ## Context

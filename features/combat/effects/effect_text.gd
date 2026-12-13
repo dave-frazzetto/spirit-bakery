@@ -13,7 +13,7 @@ static func target_phrase(rule: Targeting.Rule) -> String:
 		Targeting.Rule.OPPONENT_BACK:
 			return " to the back enemy"
 		Targeting.Rule.OPPONENT_ALL:
-			return " to all enemies"
+			return " to every enemy"
 		Targeting.Rule.OPPONENT_BEHIND_FRONT:
 			return " to all enemies behind the front"
 		Targeting.Rule.ALLY_MOST_DAMAGED:

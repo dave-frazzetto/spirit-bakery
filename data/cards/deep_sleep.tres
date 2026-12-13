@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/card_effect.gd" id="1_w1ne1"]
+[ext_resource type="Script" path="res://features/combat/effects/block_effect.gd" id="2_rxpgt"]
+[ext_resource type="Script" path="res://features/combat/effects/gain_moonlight_effect.gd" id="3_cw855"]
+[ext_resource type="Script" path="res://core/data_types/card_data.gd" id="4_5l447"]
+
+[sub_resource type="Resource" id="Resource_k2848"]
+script = ExtResource("2_rxpgt")
+target = 1
+
+[sub_resource type="Resource" id="Resource_5mwup"]
+script = ExtResource("3_cw855")
+amount = 0
+bonus_per = 1
+bonus_amount = 1
+target = 1
+
+[resource]
+script = ExtResource("4_5l447")
+display_name = "Deep Sleep"
+description = "The longer the night the deeper the rest."
+kind = 1
+school = 1
+rarity = 1
+cost = 1
+target_rule = 1
+effects = Array[ExtResource("1_w1ne1")]([SubResource("Resource_k2848"), SubResource("Resource_5mwup")])

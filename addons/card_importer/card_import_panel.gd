@@ -292,7 +292,7 @@ func _show_help() -> void:
 		t += "[b]%s[/b]\n    %s\n" % [e["name"], "\n    ".join(params)]
 	t += "\n[b]Statuses[/b] (for apply_status)\n"
 	for s: Dictionary in cat["statuses"]:
-		t += "[b]%s[/b]: %s, %d turn(s). %s\n" % [s["id"], s["name"], s["duration"], s["description"]]
+		t += "[b]%s[/b]: %s. %s\n" % [s["id"], s["name"], s["description"]]
 	_help_text.text = t
 	_help_dialog.popup_centered_ratio(0.7)
 

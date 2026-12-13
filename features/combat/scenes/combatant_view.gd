@@ -25,6 +25,10 @@ const INTENT_LABELS: Array[String] = ["ATK", "DEF", "BUFF", "HEAL", "DEBUFF", "?
 @export var death_preview_tint: Color = Color(1.0, 0.35, 0.32)
 ## Width (pixels) of the badge column in badge-only mode (combat overlay over the world).
 @export_range(80, 400) var badge_width: float = 200.0
+## Label of the permanent attack bonus trait line in the badge list ("Swell +2").
+@export var attack_bonus_label: String = "Swell"
+## Tooltip text of the attack bonus trait line.
+@export var attack_bonus_description: String = "Every hit deals that much more damage for the rest of the fight."
 ## Colour of the chevron over the enemy the witch's plays aim at (PRD dream-deck "chain aim"); the combat
 ## scene sets it to its aim arrow colour.
 @export var aim_color: Color = Color(1.0, 0.84, 0.3):
@@ -102,19 +106,30 @@ func show_traits(text: String) -> void:
 	_traits_label.visible = not text.is_empty()
 
 
-## [param statuses]: dictionaries with name, duration, color, description (see [CombatViewState.Shown]).
-func show_statuses(statuses: Array[Dictionary]) -> void:
+## [param statuses]: dictionaries with name, stacks, shows_stacks, description (see [CombatViewState.Shown]). The badge
+## number is the stack count (statuses that do not stack show the name only). [param attack_bonus] above 0 adds the
+## permanent attack bonus trait as a line ("Swell +N", see [member attack_bonus_label]).
+func show_statuses(statuses: Array[Dictionary], attack_bonus: int = 0) -> void:
 	var lines: PackedStringArray = []
 	var tips: PackedStringArray = []
+	if attack_bonus != 0:
+		lines.append("%s %+d" % [attack_bonus_label, attack_bonus])
+		tips.append("%s %+d: %s" % [attack_bonus_label, attack_bonus, attack_bonus_description])
 	for status: Dictionary in statuses:
-		if status.get("permanent", false):
+		var stacks: int = status.get("stacks", 1)
+		if status.get("shows_stacks", true):
+			lines.append("%s %d" % [status["name"], stacks])
+			tips.append("%s (%d): %s Lasts until the end of its turn." % [status["name"], stacks, status["description"]])
+		else:
 			lines.append(status["name"])
-			tips.append("%s: %s" % [status["name"], status["description"]])
-			continue
-		lines.append("%s %d" % [status["name"], status["duration"]])
-		tips.append("%s (%d turn%s left): %s" % [status["name"], status["duration"], "" if status["duration"] == 1 else "s", status["description"]])
+			tips.append("%s: %s Lasts until the end of its turn." % [status["name"], status["description"]])
 	_status_label.text = "\n".join(lines)
 	_status_label.tooltip_text = "\n".join(tips)
+
+
+## The status lines shown right now (test API).
+func get_status_text() -> String:
+	return _status_label.text
 
 
 ## Shows what the enemy will do on its next turn (null hides it).

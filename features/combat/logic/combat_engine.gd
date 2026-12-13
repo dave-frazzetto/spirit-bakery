@@ -25,19 +25,25 @@ var sequence: SequenceTracker
 var aim: Combatant = null
 var queue := ActionQueue.new()
 ## The witch's permanent bonuses for this fight (lit familiar stars; [member CombatRequest.witch_passives]), applied
-## by [method start]: block at the first turn and a [SequenceMightStatus]. Null = none. Set it before [method start].
+## by the engine: block at the first turn and Sequence Might in every hit on others ([method sequence_multiplier]).
+## Null = none. Set it before [method start].
 var witch_passives: WitchPassives = null
 
 var draw_pile: Array[CardData] = []
 var hand: Array[CardData] = []
 var discard_pile: Array[CardData] = []
+## Ethereal cards that left the sequence (SDD 6 FR-16): out of this fight for good (the run's deck is never touched).
+var exile_pile: Array[CardData] = []
 var mana: int = 0
+## Mana off the next card played (Moonrise, SDD 6 FR-19): set, never stacked; the next play uses it up (even a 0-cost or
+## breaking one), a sacrifice does not, and it is lost at the end of the turn. Read costs through [method live_cost].
+var cost_discount: int = 0
+## Set during a replay when a Moon-phase card could not pay: the sequence breaks once the replay finishes.
+var _moon_phase_fizzled: bool = false
 ## Player turns started so far (1 during the first player turn).
 var turn: int = 0
 var outcome: Outcome = Outcome.ONGOING
 var phase: Phase = Phase.PLAYER_TURN
-## Effect draws used since the last player turn started (see CombatSettings.max_effect_draws_per_turn).
-var effect_draws_this_turn: int = 0
 ## Player turns in a row that ended by themselves at their start, with no play, sacrifice or End Turn since
 ## (loop guard: only one such turn is skipped per player action, so a hand that can never play cannot spin the fight).
 var idle_auto_ends: int = 0
@@ -86,15 +92,14 @@ static func load_default_settings() -> CombatSettings:
 	return CombatSettings.new()
 
 
-## Starts the fight: the witch's passive status, encounter start effects, intents, then the first player turn
-## (where the passive start block is gained).
+## Starts the fight: encounter start effects, intents, then the first player turn (where the passive start block is
+## gained).
 func start() -> void:
 	record(CombatEvent.make(CombatEvent.Type.FIGHT_STARTED))
 	if enemies.is_empty():
 		_end_fight(Outcome.WON)
 		return
 	_set_aim(enemies[0])
-	_apply_sequence_might()
 	var start_ctx := EffectContext.new(self, enemies[0], Targeting.Rule.OPPONENT_FRONT)
 	for effect: CardEffect in encounter.start_effects:
 		if outcome == Outcome.ONGOING and effect != null:
@@ -117,31 +122,38 @@ func play_card(hand_index: int, target: Combatant = null) -> bool:
 	if not can_play(hand_index) or not can_aim(target):
 		return false
 	var card: CardData = hand[hand_index]
+	var cost: int = live_cost(card)
 	hand.remove_at(hand_index)
-	mana -= card.cost
+	mana -= cost
 	var played := CombatEvent.make(CombatEvent.Type.CARD_PLAYED)
 	played.source = witch
 	played.card = card
 	played.hand_index = hand_index
-	played.amount = card.cost
+	played.amount = cost
 	played.target = target if target != null else aimed_enemy()
 	record(played)
 	if target != null:
 		_set_aim(target)
 	_record_mana()
+	# The discount is used up by this play, whatever it costs and whether it links (SDD 6 FR-19).
+	if cost_discount > 0:
+		set_cost_discount(0)
 	if card.is_spored():
 		_trigger_spore(card)
 		if outcome != Outcome.ONGOING:
 			return true
 	if not sequence.would_extend(card):
+		var chain_cost: int = sequence.chain_cost_for(card)
 		var removed: Array[SequenceEntry] = sequence.break_sequence()
-		_discard_entries(removed)
 		var broke := CombatEvent.make(CombatEvent.Type.SEQUENCE_BROKEN)
 		broke.card = card
 		broke.entries_removed = removed
-		broke.text = "%s (cost %d) does not link to the last card" % [card.display_name, card.cost]
+		broke.text = "%s (cost %d) does not link to the last card" % [card.display_name, chain_cost]
 		record(broke)
-	var entry: SequenceEntry = SequenceEntry.of_card(card, witch)
+		_discard_entries(removed)
+	# The chain cost is fixed on entry, after a possible break (a dynamic cost card starts a new sequence at 1).
+	var entry: SequenceEntry = SequenceEntry.of_card(card, witch, sequence.chain_cost_for(card))
+	entry.mana_paid = cost
 	_add_entry(entry)
 	_replay_all()
 	idle_auto_ends = 0
@@ -170,7 +182,7 @@ func sacrifice_card(hand_index: int) -> bool:
 	return true
 
 
-## Ends the player turn: unused mana is lost (the pool refills to [member CombatSettings.mana_per_turn] next turn), the sequence clears, every living enemy acts front to back
+## Ends the player turn: unused mana is lost (the pool refills to [member CombatSettings.mana_per_turn] next turn), the sequence clears, the whole hand is discarded (SDD 6 FR-6), the witch's statuses expire (Moonlight too), every living enemy acts front to back
 ## (its action resolves once, outside the sequence), then the next player turn starts (unless the fight ended).
 ## Pressing it counts as a player action for the auto end loop guard (see [member idle_auto_ends]).
 func end_turn() -> void:
@@ -188,12 +200,26 @@ func _end_turn() -> void:
 		record(lost)
 		mana = 0
 		_record_mana()
+	if cost_discount > 0:
+		set_cost_discount(0)
 	if not sequence.entries.is_empty():
 		var cleared := CombatEvent.make(CombatEvent.Type.SEQUENCE_CLEARED)
 		cleared.entries_removed = sequence.break_sequence()
-		_discard_entries(cleared.entries_removed)
 		cleared.text = "Turn over: the sequence clears"
 		record(cleared)
+		_discard_entries(cleared.entries_removed)
+	# The whole hand is discarded: a fresh hand_size is drawn next turn (SDD 6 FR-6).
+	if not hand.is_empty():
+		var discarded := CombatEvent.make(CombatEvent.Type.HAND_DISCARDED)
+		discarded.target = witch
+		discarded.cards = hand.duplicate()
+		discarded.amount = hand.size()
+		for card: CardData in hand:
+			_discard(card)
+		hand.clear()
+		record(discarded)
+	# Every status of the witch lasts until the end of her turn (SDD 6 FR-7).
+	_expire_statuses(witch)
 	phase = Phase.ENEMY_TURN
 	record(CombatEvent.make(CombatEvent.Type.ENEMY_TURN_STARTED))
 	for enemy: Combatant in enemies.duplicate():
@@ -212,7 +238,25 @@ func is_over() -> bool:
 
 
 func can_play(hand_index: int) -> bool:
-	return _is_player_turn() and hand_index >= 0 and hand_index < hand.size() and hand[hand_index].cost <= mana
+	return _is_player_turn() and hand_index >= 0 and hand_index < hand.size() and live_cost(hand[hand_index]) <= mana
+
+
+## The mana [param card] costs right now (SDD 6 FR-19): its cost (a dynamic cost card: its chain cost now,
+## [method SequenceTracker.chain_cost_for]) minus [member cost_discount], never below 0. Every affordability check
+## (playable, auto end turn, preview, bots, card views) uses this.
+func live_cost(card: CardData) -> int:
+	var base: int = sequence.chain_cost_for(card) if card.dynamic_cost else card.cost
+	return maxi(0, base - cost_discount)
+
+
+## The live numbers a card's text shows in hand (see [method CardEffect.live_text]): the witch's Moonlight, the living
+## enemies and the card's position in the sequence if it were played now (player entries + 1 when it links, else 1:
+## a play that breaks restarts the sequence).
+func live_info(card: CardData) -> Dictionary:
+	var position: int = 1
+	if sequence.has_player_entries() and sequence.would_extend(card):
+		position = sequence.entries.filter(func(e: SequenceEntry) -> bool: return not e.is_enemy()).size() + 1
+	return {"moonlight": moonlight(), "living_enemies": enemies.size(), "position": position}
 
 
 ## Whether a play may aim at [param target]: null (keep the aim) or a living enemy (a charmed one too).
@@ -243,7 +287,7 @@ func sacrifice_unlocked() -> bool:
 
 ## What playing [param card] would do right now.
 func preview_play(card: CardData) -> PlayPreview:
-	if card.cost > mana:
+	if live_cost(card) > mana:
 		return PlayPreview.UNAFFORDABLE
 	return PlayPreview.EXTEND if sequence.would_extend(card) else PlayPreview.BREAK
 
@@ -275,7 +319,7 @@ func preview_play_outcome(hand_index: int, target: Combatant = null) -> PlayOutc
 func has_playable_card() -> bool:
 	var from_others: int = settings.sacrifice_mana * maxi(0, hand.size() - 1) if sacrifice_unlocked() else 0
 	for card: CardData in hand:
-		if card.cost <= mana + from_others:
+		if live_cost(card) <= mana + from_others:
 			return true
 	return false
 
@@ -313,7 +357,8 @@ func get_intent(enemy: Combatant) -> EnemyActionData:
 	return enemy.next_action()
 
 
-## Damage the enemy's intent would deal to the witch right now (its current statuses included, before block).
+## Damage the enemy's intent would deal to the witch right now through [method DamageCalc.hit] (its attack bonus and
+## current statuses included, before block).
 ## 0 while it is asleep or charmed (its next turn does not hit the witch).
 func intent_damage(enemy: Combatant) -> int:
 	var action: EnemyActionData = enemy.next_action()
@@ -323,8 +368,20 @@ func intent_damage(enemy: Combatant) -> int:
 	for effect: CardEffect in action.effects:
 		var dmg: DamageEffect = effect as DamageEffect
 		if dmg != null:
-			total += witch.modify_incoming(enemy.modify_outgoing(dmg.amount))
+			total += DamageCalc.hit(self, enemy, witch, dmg.amount)
 	return total
+
+
+## The witch's Sequence Might multiplier right now (lit familiar stars): the best tier reached by the player cards
+## in the sequence, 1.0 without passives.
+func sequence_multiplier() -> float:
+	if witch_passives == null:
+		return 1.0
+	var cards: int = 0
+	for e: SequenceEntry in sequence.entries:
+		if not e.is_enemy():
+			cards += 1
+	return witch_passives.sequence_multiplier(cards)
 
 
 func all_combatants() -> Array[Combatant]:
@@ -423,6 +480,58 @@ func gain_mana(amount: int) -> void:
 	_record_mana()
 
 
+## The witch's Moonlight right now: the stacks of her [MoonlightStatus], 0 when she has none (SDD 6 FR-9).
+func moonlight() -> int:
+	var status: StatusEffect = witch.find_status_of(MoonlightStatus) if witch != null else null
+	return status.stacks if status != null else 0
+
+
+## The witch gains [param amount] Moonlight through the normal status path (STATUS_APPLIED, amount = stacks after).
+## Clamped to [member CombatSettings.moonlight_cap] when one is set; nothing happens for 0 or less. [param entry] is
+## the sequence entry gaining it (carried by the event).
+func gain_moonlight(amount: int, entry: SequenceEntry = null) -> void:
+	if amount <= 0 or witch == null or not witch.is_alive():
+		return
+	if settings.moonlight_cap > 0:
+		amount = mini(amount, settings.moonlight_cap - moonlight())
+		if amount <= 0:
+			return
+	_witch_context(entry).apply_status(witch, settings.moonlight_template(), amount)
+
+
+## The witch spends [param amount] Moonlight (SDD 6 FR-12): false and no event when she has less. Otherwise the stacks
+## drop (STATUS_CHANGED, amount = stacks now), and at 0 the status goes (STATUS_EXPIRED).
+func spend_moonlight(amount: int, entry: SequenceEntry = null) -> bool:
+	if amount <= 0:
+		return true
+	var status: StatusEffect = witch.find_status_of(MoonlightStatus)
+	if status == null or status.stacks < amount:
+		return false
+	status.stacks -= amount
+	var ctx: EffectContext = _witch_context(entry)
+	var changed: CombatEvent = ctx.make_event(CombatEvent.Type.STATUS_CHANGED, witch, status.stacks)
+	changed.status = status
+	record(changed)
+	if status.stacks <= 0:
+		witch.statuses.erase(status)
+		var expired: CombatEvent = ctx.make_event(CombatEvent.Type.STATUS_EXPIRED, witch, 0)
+		expired.status = status
+		record(expired)
+	return true
+
+
+## Sets the discount on the next card played (Moonrise sets it, a play uses it up, the end of the turn drops it):
+## replaces any discount there was (no stacking) and records DISCOUNT_CHANGED. [param entry] is the entry setting it.
+func set_cost_discount(amount: int, entry: SequenceEntry = null) -> void:
+	cost_discount = maxi(0, amount)
+	record(_witch_context(entry).make_event(CombatEvent.Type.DISCOUNT_CHANGED, witch, cost_discount))
+
+
+## A context for the witch's own events on behalf of [param entry] (its index and replay flag carried along).
+func _witch_context(entry: SequenceEntry) -> EffectContext:
+	return EffectContext.new(self, witch, Targeting.Rule.SELF, entry, entry != null and entry.times_resolved > 1)
+
+
 ## Puts [param count] copies of [param card] into the draw pile (shuffled in) or on the discard pile. The copies
 ## exist for this fight only: the run's deck is never touched.
 func add_cards(card: CardData, count: int, into_draw_pile: bool, by: Combatant = null) -> void:
@@ -497,6 +606,8 @@ func _discard(card: CardData) -> void:
 func resolve_again(entry: SequenceEntry, depth: int = 0) -> void:
 	if entry == null or depth > sequence.entries.size() or outcome != Outcome.ONGOING:
 		return
+	if _resolves_no_more(entry):
+		return
 	var event := CombatEvent.make(CombatEvent.Type.ACTIVATION)
 	event.source = entry.owner
 	event.entry = entry
@@ -516,15 +627,10 @@ func resolve_again(entry: SequenceEntry, depth: int = 0) -> void:
 
 
 ## Draws up to [param count] cards, reshuffling the discard pile into the draw pile mid-draw. Draws fewer
-## when both piles are empty. When [param from_effect] is true the per-turn draw cap applies.
-func draw_cards(count: int, from_effect: bool = false) -> void:
+## when both piles are empty (no per-turn draw limit: SDD 6 FR-6).
+func draw_cards(count: int) -> void:
 	var drawn: Array[CardData] = []
 	for i: int in count:
-		if from_effect and settings.max_effect_draws_per_turn > 0 and effect_draws_this_turn >= settings.max_effect_draws_per_turn:
-			var capped := CombatEvent.make(CombatEvent.Type.DRAW_CAPPED)
-			capped.text = "Draw limit reached this turn"
-			record(capped)
-			break
 		if draw_pile.is_empty():
 			if discard_pile.is_empty():
 				break
@@ -538,8 +644,6 @@ func draw_cards(count: int, from_effect: bool = false) -> void:
 		var card: CardData = draw_pile.pop_back()
 		hand.append(card)
 		drawn.append(card)
-		if from_effect:
-			effect_draws_this_turn += 1
 	_record_cards_drawn(drawn)
 #endregion
 
@@ -603,11 +707,10 @@ func _end_fight(result: Outcome) -> void:
 
 
 ## Turn start order: PLAYER_TURN_STARTED, MANA_CHANGED (the pool refills to mana_per_turn), BLOCK_CLEARED,
-## status ticks, CARDS_DRAWN, then the auto end check.
+## CARDS_DRAWN (a fresh hand: the last one was discarded at the end of the turn), then the auto end check.
 func _start_player_turn() -> void:
 	phase = Phase.PLAYER_TURN
 	turn += 1
-	effect_draws_this_turn = 0
 	var started := CombatEvent.make(CombatEvent.Type.PLAYER_TURN_STARTED)
 	started.amount = turn
 	record(started)
@@ -617,24 +720,8 @@ func _start_player_turn() -> void:
 	if turn == 1 and witch_passives != null and witch_passives.start_block > 0:
 		# After the turn's block reset, so the passive block covers the first enemy turn.
 		EffectContext.new(self, witch, Targeting.Rule.SELF).gain_block(witch, witch_passives.start_block)
-	_tick_statuses(witch)
 	draw_cards(maxi(0, settings.hand_size - hand.size()))
 	_auto_end_if_stuck(true)
-
-
-## Gives the witch her [SequenceMightStatus] when [member witch_passives] has sequence damage (STATUS_APPLIED).
-func _apply_sequence_might() -> void:
-	if witch_passives == null or witch_passives.sequence_damage.is_empty():
-		return
-	var template: SequenceMightStatus = settings.sequence_might
-	var might: SequenceMightStatus = template.duplicate() as SequenceMightStatus if template != null \
-			else SequenceMightStatus.new()
-	if template == null:
-		might.id = &"sequence_might"
-		might.display_name = "Sequence Might"
-	might.permanent = true
-	might.tiers = witch_passives.sequence_damage.duplicate()
-	EffectContext.new(self, witch, Targeting.Rule.SELF).apply_status(witch, might)
 
 
 ## Ends the player turn by itself when [member CombatSettings.auto_end_turn] is on and no hand card can be
@@ -663,26 +750,13 @@ func _clear_block(who: Combatant) -> void:
 	who.block = 0
 
 
-## Counts every status down by one; statuses reaching 0 wear off. Statuses in [param fresh] (gained during the
-## owner's own action this turn) are left alone, so they still cover its next turns.
-func _tick_statuses(who: Combatant, fresh: Array[StatusEffect] = []) -> void:
-	var kept: Array[StatusEffect] = []
-	for status: StatusEffect in who.statuses:
-		if status.permanent or fresh.has(status):
-			kept.append(status)
-			continue
-		status.duration -= 1
-		var event: CombatEvent
-		if status.duration <= 0:
-			event = CombatEvent.make(CombatEvent.Type.STATUS_EXPIRED)
-		else:
-			event = CombatEvent.make(CombatEvent.Type.STATUS_TICKED)
-			kept.append(status)
+## The end of [param who]'s turn: every status expires (one STATUS_EXPIRED each; SDD 6 FR-7).
+func _expire_statuses(who: Combatant) -> void:
+	for status: StatusEffect in who.expire_statuses():
+		var event := CombatEvent.make(CombatEvent.Type.STATUS_EXPIRED)
 		event.target = who
 		event.status = status
-		event.amount = maxi(0, status.duration)
 		record(event)
-	who.statuses = kept
 
 
 func _add_entry(entry: SequenceEntry) -> void:
@@ -695,12 +769,10 @@ func _add_entry(entry: SequenceEntry) -> void:
 
 
 ## One enemy's turn: its block wears off, then it acts (or skips the turn while asleep: its intent stays), then
-## its statuses count down. Enemy statuses tick AFTER acting, so a status of duration N covers its next N turns
-## (Sleep 1 = one skipped turn, Charm 1 = one charmed action); the witch's tick at the start of her turn.
+## its turn ends and every status it has expires (SDD 6 FR-7): a status the witch gave it covers exactly this turn
+## (Sleep = one skipped turn, Charm = one charmed action); one it gained during this turn ends with it.
 func _enemy_act(enemy: Combatant) -> void:
 	_clear_block(enemy)
-	var held: Array[StatusEffect] = enemy.statuses.duplicate()
-	var mark: int = event_log.size()
 	if enemy.is_asleep():
 		var skipped := CombatEvent.make(CombatEvent.Type.TURN_SKIPPED)
 		skipped.target = enemy
@@ -718,17 +790,7 @@ func _enemy_act(enemy: Combatant) -> void:
 		# Phase two started during its own action (a charmed enemy hitting itself) already reset the loop to its start.
 		if enemy.phase == phase_before:
 			enemy.advance_action()
-	# A status it gave itself this turn (a self Rally, also one refreshed into a held copy) still covers its next turn.
-	var fresh: Array[StatusEffect] = []
-	for status: StatusEffect in enemy.statuses:
-		if not held.has(status):
-			fresh.append(status)
-	for i: int in range(mark, event_log.size()):
-		var event: CombatEvent = event_log[i]
-		if event.type == CombatEvent.Type.STATUS_APPLIED and event.target == enemy and event.status != null \
-				and not fresh.has(event.status):
-			fresh.append(event.status)
-	_tick_statuses(enemy, fresh)
+	_expire_statuses(enemy)
 	_record_intent(enemy)
 
 
@@ -741,29 +803,88 @@ func _react_to_card_resolved() -> void:
 			ctx.gain_block(enemy, amount)
 
 
-## Cards leaving the sequence (break or clear) go to the discard pile, in sequence order.
+## Cards leaving the sequence (break or clear) go to the discard pile, in sequence order; Ethereal cards are exiled
+## instead (SDD 6 FR-16: CARDS_EXILED, after the break or clear event).
 func _discard_entries(removed: Array[SequenceEntry]) -> void:
+	var exiled: Array[CardData] = []
 	for entry: SequenceEntry in removed:
-		if entry.card != null and not entry.is_enemy():
+		if entry.card == null or entry.is_enemy():
+			continue
+		if entry.card.ethereal:
+			var plain: CardData = entry.card.without_spore()
+			exile_pile.append(plain)
+			exiled.append(plain)
+		else:
 			_discard(entry.card)
+	if not exiled.is_empty():
+		var event := CombatEvent.make(CombatEvent.Type.CARDS_EXILED)
+		event.target = witch
+		event.cards = exiled
+		event.amount = exiled.size()
+		record(event)
 
 
+## Replays the whole sequence; a Moon-phase card that could not pay breaks the sequence once the replay is over.
 func _replay_all() -> void:
 	for entry: SequenceEntry in sequence.entries:
 		queue.push_entry(entry)
 	_run_queue()
+	if _moon_phase_fizzled:
+		_moon_phase_fizzled = false
+		if outcome == Outcome.ONGOING and not sequence.entries.is_empty():
+			var removed: Array[SequenceEntry] = sequence.break_sequence()
+			var broke := CombatEvent.make(CombatEvent.Type.SEQUENCE_BROKEN)
+			broke.entries_removed = removed
+			broke.text = "Not enough Moonlight: the sequence breaks"
+			record(broke)
+			_discard_entries(removed)
+
+
+## An Ethereal entry resolves once (SDD 6 FR-16): never on replays, never again.
+func _resolves_no_more(entry: SequenceEntry) -> bool:
+	return entry.card != null and entry.card.ethereal and entry.times_resolved > 0
+
+
+## A player entry finished one resolution (all its effects applied). A Moon-phase card with a later entry in the
+## sequence pays its Moonlight now (SDD 6 FR-15); when short nothing is spent, the link fizzles and the sequence
+## breaks after the replay.
+func _after_resolution(entry: SequenceEntry) -> void:
+	if entry == null or entry.is_enemy() or outcome != Outcome.ONGOING or not entry.card.moon_phase:
+		return
+	var at: int = sequence.index_of(entry)
+	if at < 0 or at >= sequence.entries.size() - 1:
+		return
+	if spend_moonlight(entry.card.moon_phase_cost, entry):
+		return
+	var fizzled: CombatEvent = _witch_context(entry).make_event(CombatEvent.Type.MOON_PHASE_FIZZLED, witch, entry.card.moon_phase_cost)
+	fizzled.text = "Not enough Moonlight: the link fizzles"
+	record(fizzled)
+	_moon_phase_fizzled = true
 
 
 ## Processes the queue one effect at a time. An entry whose enemy died is skipped; the fight ending clears the rest.
+## An Ethereal entry that already resolved is skipped whole (no activation). When a player entry finishes a
+## resolution (the next item belongs to another entry, or the queue drained), [method _after_resolution] runs.
 func _run_queue() -> void:
 	var activated: SequenceEntry = null
+	var skipped: SequenceEntry = null
 	var ctx: EffectContext = null
 	while not queue.is_empty() and outcome == Outcome.ONGOING:
 		var item: ActionQueue.Item = queue.pop()
 		var entry: SequenceEntry = item.entry
 		if entry.is_enemy() and not entry.owner.is_alive():
 			continue
+		if entry == skipped:
+			continue
 		if entry != activated:
+			_after_resolution(activated)
+			activated = null
+			skipped = null
+			if outcome != Outcome.ONGOING:
+				break
+			if _resolves_no_more(entry):
+				skipped = entry
+				continue
 			activated = entry
 			var event := CombatEvent.make(CombatEvent.Type.ACTIVATION)
 			event.source = entry.owner
@@ -778,6 +899,8 @@ func _run_queue() -> void:
 				_react_to_card_resolved()
 		if item.effect != null and item.effect.happens(ctx.replay):
 			item.effect.apply(ctx)
+	if outcome == Outcome.ONGOING:
+		_after_resolution(activated)
 	queue.clear()
 
 
@@ -808,17 +931,19 @@ func clone(shuffle_draw_pile: bool = false) -> CombatEngine:
 		e2.card = entry.card
 		e2.action = entry.action
 		e2.cost = entry.cost
+		e2.mana_paid = entry.mana_paid
 		e2.times_resolved = entry.times_resolved
 		e2.owner = map[entry.owner]
 		copy.sequence.entries.append(e2)
 	copy.draw_pile = draw_pile.duplicate()
 	copy.hand = hand.duplicate()
 	copy.discard_pile = discard_pile.duplicate()
+	copy.exile_pile = exile_pile.duplicate()
 	copy.mana = mana
+	copy.cost_discount = cost_discount
 	copy.turn = turn
 	copy.outcome = outcome
 	copy.phase = phase
-	copy.effect_draws_this_turn = effect_draws_this_turn
 	copy.idle_auto_ends = idle_auto_ends
 	copy.witch_passives = witch_passives
 	if shuffle_draw_pile:

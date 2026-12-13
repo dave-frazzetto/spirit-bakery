@@ -15,6 +15,9 @@ deciders: []
 
 ## Status
 
+The guard reward tier is replaced by [reward-rarity-by-map-depth-for-every-fight-and-the-shop](reward-rarity-by-map-depth-for-every-fight-and-the-shop.md).
+
+
 Accepted
 
 ## Context
