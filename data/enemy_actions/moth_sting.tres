@@ -8,7 +8,7 @@
 [sub_resource type="Resource" id="E0"]
 script = ExtResource("3")
 status = ExtResource("4")
-stacks = 3
+stacks = 4
 
 [resource]
 script = ExtResource("1")

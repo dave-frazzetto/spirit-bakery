@@ -58,7 +58,7 @@ data/              designer content, one .tres per card / enemy / action / encou
 web/               head_include.html: the mobile web page shell (synced into export_presets.cfg by scripts/sync_web_head.py)
 tools/             offline builders: music/ (song stems, chart, jingles; Python stdlib, see its README), sfx/ (combat SFX, bone chime),
                    art/ (placeholder drink icons: build_drink_icons.gd draws assets/art/drinks/*.png)
-tests/             unit/ (pure rules), integration/ (scenes driven through SceneRouter), support/
+tests/             unit/ (pure rules), integration/ (scenes driven through SceneRouter), support/ (test kits and sims: combat_sim, combat_run_sim, route_sim)
 docs/              adr/, prd/
 ```
 
@@ -123,7 +123,7 @@ clears at end of turn (only then is it discarded), enemy actions resolve once on
 their turn outside it, and the turn ends by itself when no hand card is payable even by sacrificing the others
 (PRD `second-prototype-turn-flow`). Mana is a pool refilled to 3 every player turn (`CombatSettings.mana_per_turn`,
 unspent mana is lost); once unlocked (Obi's Heart; locked in the prologue, always open in the Combat Test) any card can be sacrificed for a flat 1 mana (`sacrifice_mana`, cards have no sacrifice value), and
-dragging a card over the sequence previews the play on an engine clone (PRD `static-mana-pool`). Combat balance is deliberately easy for now (balance pass deferred).
+dragging a card over the sequence previews the play on an engine clone (PRD `static-mana-pool`). Enemy HP and action numbers are tuned by the route sim (FR-34, ADR `enemy-numbers-are-tuned-with-a-greedy-route-sim-on-the-real-map-to-half-the-combat-nodes-cleared`) so a first run (greedy bot, starter deck, Obi's Heart only) clears about half the combat nodes; cards are untouched.
 
 ## Touch mode (mobile web)
 
@@ -161,6 +161,7 @@ tests/run_tests.sh full                   # everything incl. tests/integration (
                                           # once before merging a PR
 tests/run_tests.sh -gselect=test_combat   # a subset, searched in unit and integration
 tests/run_tests.sh -gselect=test_full_loop   # whole-game playthroughs (also test_no_soft_lock)
+$GODOT --headless --path . -s tests/support/run_route_sim.gd -- 200   # FR-34 difficulty yardstick: full runs on the real map, greedy bot, rarest + random picks (~2.5 min; parallel processes by seed offset, then `-- merge <outputs>`, see the script header)
 $GODOT --headless --path . -s tests/support/run_combat_sim.gd -- 100 300   # combat balance sim: bots x fights (default fight mite_pair, the first ramp fight)
 $GODOT --path . res://tools/perf/explore_bench.tscn -- 8 combat_room final_room   # windowed exploring benchmark (frame times, hitches, jerk)
 $GODOT --headless --path . -s addons/card_importer/import_cards.gd -- cards.csv   # card import dry run (--apply, --catalog)

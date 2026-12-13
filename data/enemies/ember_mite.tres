@@ -10,6 +10,6 @@
 script = ExtResource("1")
 display_name = "Ember Mite"
 placeholder_color = Color(0.9, 0.5, 0.2, 1)
-max_health = 6
+max_health = 12
 actions = Array[ExtResource("2")]([ExtResource("4"), ExtResource("5")])
 traits_text = "Weak alone; comes in swarms."

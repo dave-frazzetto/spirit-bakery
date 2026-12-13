@@ -10,7 +10,7 @@
 script = ExtResource("1")
 display_name = "Shell Beetle"
 placeholder_color = Color(0.25, 0.4, 0.6, 1)
-max_health = 18
+max_health = 35
 actions = Array[ExtResource("2")]([ExtResource("4"), ExtResource("5")])
 traits_text = "Shielded: each hit only breaks a shield charge."
-shield_charges = 3
+shield_charges = 2

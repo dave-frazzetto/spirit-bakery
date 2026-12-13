@@ -21,8 +21,16 @@ extends SceneTree
 ##   merge     merge <file> <file> ...: sums the JSON lines of parallel fight or dreamrun processes (saved outputs)
 ##             and prints one combined report per configuration.
 ## Any other key=value is a CombatPlanner property override (w_kill=3.0).
+## CombatRunSim is loaded at runtime on purpose: a -s script is compiled before the autoloads exist, and
+## CombatRunSim depends on RunState / FamiliarModifiers, which name GameState ("Identifier not found: GameState").
 
-func _init() -> void:
+const RUN_SIM_PATH := "res://tests/support/combat_run_sim.gd"
+
+var _run_sim: GDScript
+
+
+func _initialize() -> void:
+	_run_sim = load(RUN_SIM_PATH)
 	var args: PackedStringArray = OS.get_cmdline_user_args()
 	var mode: String = args[0] if args.size() > 0 else "fight"
 	if mode == "merge":
@@ -72,18 +80,18 @@ func _init() -> void:
 		print("CARD %-22s score %.2f  [%s]" % [card_name, score, "; ".join(parts)])
 		print("JSON " + JSON.stringify({"mode": "cards", "card": card_name, "index": offset, "score": score, "policy": policy_name}))
 	elif mode == "run":
-		var rr: Dictionary = CombatRunSim.run(policy, count, 2, null, offset)
-		print(CombatRunSim.format("RUN %s" % policy_name.to_upper(), rr))
+		var rr: Dictionary = _run_sim.call("run", policy, count, 2, null, offset)
+		print(_run_sim.call("format", "RUN %s" % policy_name.to_upper(), rr))
 		print("JSON " + JSON.stringify({"n": count, "wins": int(round(rr["win_rate"] * count)), "reached": rr["reached"], "health": rr["final_health_avg"]}))
 	elif mode == "dreamrun":
 		var pick: String = opts.get("pick", "rarest")
 		var chance: float = float(opts.get("optional", "0"))
 		var guard: int = int(opts.get("guard", "-1"))
-		var path: PackedStringArray = CombatRunSim.DREAM_PATH
+		var path: PackedStringArray = _run_sim.get_script_constant_map()["DREAM_PATH"]
 		if opts.has("path"):
 			path = opts["path"].split(",")
-		var dr: Dictionary = CombatRunSim.dream_run(policy, count, pick, chance, offset, path, guard)
-		print(CombatRunSim.format_dream("DREAMRUN %s pick=%s optional=%.2f seeds=%d.." % [policy_name.to_upper(), pick, chance, offset + 1], dr))
+		var dr: Dictionary = _run_sim.call("dream_run", policy, count, pick, chance, offset, path, guard)
+		print(_run_sim.call("format_dream", "DREAMRUN %s pick=%s optional=%.2f seeds=%d.." % [policy_name.to_upper(), pick, chance, offset + 1], dr))
 		var json: Dictionary = dr.duplicate()
 		json["policy"] = policy_name
 		json["pick"] = pick
@@ -140,7 +148,7 @@ func _merge(files: PackedStringArray) -> void:
 	for key: String in order:
 		var m: Dictionary = groups[key]
 		if m.has("stages"):
-			print(CombatRunSim.format_dream("MERGED " + key, m))
+			print(_run_sim.call("format_dream", "MERGED " + key, m))
 		else:
 			var n: int = int(m["n"])
 			var wins: int = int(m["wins"])

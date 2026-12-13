@@ -14,7 +14,7 @@ count = 2
 
 [sub_resource type="Resource" id="E1"]
 script = ExtResource("5")
-amount = 10
+amount = 6
 target = 1
 
 [sub_resource type="Resource" id="E2"]
