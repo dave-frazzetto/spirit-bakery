@@ -22,7 +22,8 @@ var _style_outline_size: int = 0
 var _style_plate: StyleBox
 
 
-## One icon per part (reusing the old ones, hiding extras); every icon carries [param tip], the whole action.
+## One icon per part (reusing the old ones, hiding extras); every icon carries [param tip], the whole action
+## (an empty tip gives each icon its own [member IntentForecast.Part.text], as the status row does).
 func show_parts(parts: Array[IntentForecast.Part], tip: String) -> void:
 	var grey: Color = Color(0.6, 0.6, 0.6)
 	for i: int in parts.size():
@@ -46,7 +47,7 @@ func show_parts(parts: Array[IntentForecast.Part], tip: String) -> void:
 		badge.visible = true
 		badge.show_icon(texture, shape, color)
 		badge.set_count(part.amount)
-		badge.set_tip(tip)
+		badge.set_tip(tip if not tip.is_empty() else part.text)
 	for i: int in range(parts.size(), _icons.size()):
 		_icons[i].visible = false
 

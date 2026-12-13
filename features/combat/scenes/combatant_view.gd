@@ -22,6 +22,10 @@ const POPUP_SCENE: PackedScene = preload("res://features/combat/scenes/number_po
 @export var attack_bonus_label: String = "Swell"
 ## Tooltip text of the attack bonus trait line.
 @export var attack_bonus_description: String = "Every hit deals that much more damage for the rest of the fight."
+## Placeholder colour of the passive traits icon.
+@export var traits_color: Color = Color(0.95, 0.75, 0.55)
+## Placeholder colour of the attack bonus icon.
+@export var attack_bonus_color: Color = Color(0.95, 0.55, 0.25)
 ## Colour of the chevron over the enemy the witch's plays aim at (PRD dream-deck "chain aim"); the combat
 ## scene sets it to its aim arrow colour.
 @export var aim_color: Color = Color(1.0, 0.84, 0.3):
@@ -41,8 +45,7 @@ const POPUP_SCENE: PackedScene = preload("res://features/combat/scenes/number_po
 @onready var _health_bar: ProgressBar = %HealthBar
 @onready var _health_label: Label = %HealthLabel
 @onready var _block_label: Label = %BlockLabel
-@onready var _traits_label: Label = %TraitsLabel
-@onready var _status_label: Label = %StatusLabel
+@onready var _status_row: IntentRow = %StatusRow
 @onready var _popup_layer: Control = %PopupLayer
 @onready var _outcome_badge: OutcomeBadge = %OutcomeBadge
 @onready var _aim_chevron: CombatIcon = %AimChevron
@@ -54,6 +57,10 @@ var _dead: bool = false
 var _intent_action: EnemyActionData
 var _intent_parts: Array[IntentForecast.Part] = []
 var _intent_note: String = ""
+var _traits_text: String = ""
+var _status_text: String = ""
+var _statuses: Array[Dictionary] = []
+var _attack_bonus: int = 0
 @export_group("Badges")
 ## Outline colour of the badge texts (name, health, block, traits, statuses).
 @export var badge_outline_color: Color = Color(0.02, 0.01, 0.04, 1)
@@ -74,12 +81,10 @@ var _hover_margins: Vector4 = Vector4.ZERO
 func _ready() -> void:
 	_intent_box.visible = shows_intent
 	_health_bar.visible = shows_health
-	_traits_label.visible = false
 	_block_label.visible = false
-	_status_label.text = ""
-	_status_label.visible = false
 	_style_badges()
 	_intent_row.apply_badge_style(badge_outline_color, badge_outline_size, make_badge_plate())
+	_status_row.apply_badge_style(badge_outline_color, badge_outline_size, make_badge_plate())
 	var fill := StyleBoxFlat.new()
 	fill.bg_color = health_color
 	fill.set_corner_radius_all(4)
@@ -109,11 +114,10 @@ func make_badge_plate() -> StyleBoxFlat:
 
 
 func _style_badges() -> void:
-	for label: Label in [_intent_note_label, _name_label, _health_label, _block_label, _traits_label, _status_label]:
+	for label: Label in [_intent_note_label, _name_label, _health_label, _block_label]:
 		label.add_theme_color_override(&"font_outline_color", badge_outline_color)
 		label.add_theme_constant_override(&"outline_size", badge_outline_size)
-	for label: Label in [_block_label, _traits_label, _status_label]:
-		label.add_theme_stylebox_override(&"normal", make_badge_plate())
+	_block_label.add_theme_stylebox_override(&"normal", make_badge_plate())
 	_intent_box.add_theme_stylebox_override(&"panel", make_badge_plate())
 
 
@@ -137,37 +141,67 @@ func show_block(block: int) -> void:
 	_block_label.text = "Block %d" % block
 
 
-## One line about the enemy's passive traits (empty hides it).
+## The passive traits as one icon whose tooltip is [param text] (empty hides it).
 func show_traits(text: String) -> void:
-	_traits_label.text = text
-	_traits_label.visible = not text.is_empty()
+	_traits_text = text
+	_refresh_status_row()
 
 
-## [param statuses]: dictionaries with name, stacks, shows_stacks, description (see [CombatViewState.Shown]). The badge
-## number is the stack count (statuses that do not stack show the name only). [param attack_bonus] above 0 adds the
-## permanent attack bonus trait as a line ("Swell +N", see [member attack_bonus_label]).
+## [param statuses]: dictionaries with name, stacks, shows_stacks, color, description (see [CombatViewState.Shown]).
+## One [BadgeIcon] each, its number the stack count (none for statuses that do not stack). [param attack_bonus]
+## other than 0 adds the permanent attack bonus trait (Swell) with its total.
 func show_statuses(statuses: Array[Dictionary], attack_bonus: int = 0) -> void:
+	_statuses = statuses
+	_attack_bonus = attack_bonus
+	_refresh_status_row()
+
+
+func _refresh_status_row() -> void:
+	var parts: Array[IntentForecast.Part] = []
 	var lines: PackedStringArray = []
-	var tips: PackedStringArray = []
-	if attack_bonus != 0:
-		lines.append("%s %+d" % [attack_bonus_label, attack_bonus])
-		tips.append("%s %+d: %s" % [attack_bonus_label, attack_bonus, attack_bonus_description])
-	for status: Dictionary in statuses:
+	if not _traits_text.is_empty():
+		var trait_part := IntentForecast.Part.new()
+		trait_part.kind = &"trait"
+		trait_part.fallback_kind = IntentIconSet.BUFF
+		trait_part.color = traits_color
+		trait_part.text = "Traits: %s" % _traits_text
+		parts.append(trait_part)
+	if _attack_bonus != 0:
+		var bonus := IntentForecast.Part.new()
+		bonus.kind = &"attack_bonus"
+		bonus.fallback_kind = IntentIconSet.BUFF
+		bonus.color = attack_bonus_color
+		bonus.amount = absi(_attack_bonus)
+		bonus.text = "%s %+d: %s" % [attack_bonus_label, _attack_bonus, attack_bonus_description]
+		parts.append(bonus)
+		lines.append("%s %+d" % [attack_bonus_label, _attack_bonus])
+	for status: Dictionary in _statuses:
+		var part := IntentForecast.Part.new()
+		part.kind = status["id"]
+		part.fallback_kind = IntentIconSet.BUFF
+		part.color = status.get("color", Color(0, 0, 0, 0))
 		var stacks: int = status.get("stacks", 1)
 		if status.get("shows_stacks", true):
+			part.amount = stacks
+			part.text = "%s (%d): %s Lasts until the end of its turn." % [status["name"], stacks, status["description"]]
 			lines.append("%s %d" % [status["name"], stacks])
-			tips.append("%s (%d): %s Lasts until the end of its turn." % [status["name"], stacks, status["description"]])
 		else:
+			part.text = "%s: %s Lasts until the end of its turn." % [status["name"], status["description"]]
 			lines.append(status["name"])
-			tips.append("%s: %s Lasts until the end of its turn." % [status["name"], status["description"]])
-	_status_label.text = "\n".join(lines)
-	_status_label.tooltip_text = "\n".join(tips)
-	_status_label.visible = not _status_label.text.is_empty()
+		parts.append(part)
+	_status_text = "\n".join(lines)
+	_status_row.show_parts(parts, "")
+	_status_row.visible = not parts.is_empty()
 
 
 ## The status lines shown right now (test API).
 func get_status_text() -> String:
-	return _status_label.text
+	return _status_text
+
+
+## The status icons (test API).
+func get_status_row() -> IntentRow:
+	return _status_row
 
 
 ## Shows what the enemy will do on its next turn as icons with numbers ([param parts] from [IntentForecast]);
@@ -374,10 +408,17 @@ func _set_hover_tip(tip: String) -> void:
 func set_tooltips_suppressed(on: bool) -> void:
 	_hover_area.suppressed = on
 	_intent_row.set_tooltips_suppressed(on)
+	_status_row.set_tooltips_suppressed(on)
 
 
 ## The intent tip of the icon under [param global_point] with the note in front ("" when no icon is there).
 func intent_tooltip_at(global_point: Vector2) -> String:
-	if not _intent_box.visible or _dead:
+	if _dead:
+		return ""
+	if _status_row.visible:
+		var status_tip: String = _status_row.tooltip_at(global_point)
+		if not status_tip.is_empty():
+			return status_tip
+	if not _intent_box.visible:
 		return ""
 	return _intent_row.tooltip_at(global_point)

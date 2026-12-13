@@ -643,7 +643,9 @@ func _card_aims(hand_index: int) -> bool:
 func _set_intent_tooltips_suppressed(on: bool) -> void:
 	if _state == null:
 		return
-	for enemy: Combatant in _state.enemies:
+	var who_list: Array[Combatant] = [_engine.witch]
+	who_list.append_array(_state.enemies)
+	for enemy: Combatant in who_list:
 		if _views.has(enemy):
 			_views[enemy].set_tooltips_suppressed(on)
 
@@ -933,7 +935,9 @@ func get_touch_selected() -> HandCard:
 func touch_tap_intent_at(point: Vector2) -> bool:
 	if get_touch_selected() != null:
 		return false
-	for enemy: Combatant in _state.enemies:
+	var who_list: Array[Combatant] = [_engine.witch]
+	who_list.append_array(_state.enemies)
+	for enemy: Combatant in who_list:
 		if not _views.has(enemy):
 			continue
 		var tip: String = _views[enemy].intent_tooltip_at(point)
