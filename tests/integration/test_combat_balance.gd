@@ -2,7 +2,8 @@ extends GutTest
 ## The bots and sims behind the balance numbers work on the real content: fights end, bots play fair, runs report
 ## progress. Win rates and turn counts are NOT asserted here (they change with every tuning pass); measure them with
 ## `godot --headless --path . -s tests/support/run_combat_sim.gd -- <fight|run> <strong|greedy|random> <n> [offset]`
-## and record them in docs/adr/combat-and-run-balance-*.
+## and record them in docs/adr/combat-and-run-balance-*. The difficulty of the real map (share of combat nodes cleared)
+## comes from `tests/support/run_route_sim.gd` (FR-34).
 
 const STRONG_FIGHTS := 8
 const RANDOM_FIGHTS := 50

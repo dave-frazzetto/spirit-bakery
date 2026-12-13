@@ -117,3 +117,5 @@ once per shop per run (story beat `blind_spirit_shop`, trigger `shop_opened`, on
 The inventory is the shared `core/ui/inventory_view.tscn` (`InventoryView`, also the bakery pantry). It shows everything
 in `GameState` and marks this run's gains (`RunState.gains_by_ingredient`) with "+N this run". Like the map it opens only
 while exploring (not during a fight, reward, perk overlay, the map or the deck overlay) and exploring pauses while it is open.
+
+- The route sim (`tests/support/route_sim.gd`, CLI `run_route_sim.gd`) reads `data/dungeon/abyss_map.tscn` and the room catalog, so map and room edits (links, guards, encounters) are reflected in it; re-run it after such edits.

@@ -9,14 +9,14 @@
 
 [sub_resource type="Resource" id="D0"]
 script = ExtResource("6")
-amount = 6
+amount = 7
 target = 2
 
 [resource]
 script = ExtResource("1")
 display_name = "Puffcap"
 placeholder_color = Color(0.8, 0.35, 0.5, 1)
-max_health = 12
+max_health = 14
 actions = Array[ExtResource("2")]([ExtResource("4"), ExtResource("5")])
-traits_text = "Explodes when it dies: 6 damage to you."
+traits_text = "Explodes when it dies: 7 damage to you."
 on_death_effects = Array[ExtResource("3")]([SubResource("D0")])

@@ -11,7 +11,7 @@
 script = ExtResource("1")
 display_name = "Lantern Wisp"
 placeholder_color = Color(0.95, 0.85, 0.45, 1)
-max_health = 12
+max_health = 13
 actions = Array[ExtResource("2")]([ExtResource("4"), ExtResource("5"), ExtResource("6")])
 traits_text = "Mends and shields its allies."
 shield_charges = 2

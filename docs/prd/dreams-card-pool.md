@@ -20,6 +20,7 @@ decisions:
   - shield-charges-are-combatant-state-spent-per-hit-in-deal-damage
   - weak-and-frail-share-one-percentstatus-poison-ticks-at-the-end-of-the-witch-s-turn-ignoring-block
   - archetype-enemy-roster-and-a-hand-placed-encounter-ramp-by-node-level
+  - enemy-numbers-are-tuned-with-a-greedy-route-sim-on-the-real-map-to-half-the-combat-nodes-cleared
 ---
 
 # Dreams card pool
@@ -63,6 +64,10 @@ and view state follow all of it. Encounters are hand-placed per map node and ram
 and the sims default to `mite_pair`. All numbers are placeholders for slice 4. Decisions are in the ADRs listed in
 `decisions`.
 
+### Slice 4 delivered
+
+FR-34 is in: a route sim (`tests/support/route_sim.gd`, CLI `run_route_sim.gd`) plays full runs on the real map with the greedy bot, the starter deck, Obi's Heart only, campfire heals and depth rewards (rarest pick and random pick on identical routes). Metric: share of combat nodes cleared along a route (boss included). Before: median 75% / mean 63.1% / boss win 0%. After tuning enemy HP and action numbers only: median 50% / mean 51.5% / boss win 0% (random pick: 50% / 51.7%; fresh seeds 1001-1200: 50% / 51.2%). The level 5 guard and the boss stay walls for the greedy bot (0% won), an open owner decision (SDD 6 decision 36). Cards, decks, settings, map and encounter composition are unchanged. Numbers and per-encounter table: `features/combat/README.md`. Decision: the ADR listed in `decisions`.
+
 ## Non-Goals
 
 Nightmares familiar, Drowsy, Sleep and Charm payoff cards, Echo content, taunt, save migration.
@@ -70,4 +75,4 @@ Nightmares familiar, Drowsy, Sleep and Charm payoff cards, Echo content, taunt, 
 ## Success Metrics
 
 The cards play cleanly in every encounter, `test_no_soft_lock` reaches the bakery for every seed, and the slice 4 sim
-reports about 50% of the dungeon cleared on a first run.
+reports about 50% of the dungeon cleared on a first run (met: median 50%, mean 51.5%, rarest pick, 200 runs; no simulated first run beats the boss, see SDD 6 decision 36).
