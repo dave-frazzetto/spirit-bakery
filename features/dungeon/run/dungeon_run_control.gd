@@ -41,6 +41,10 @@ func set_health(value: int) -> void:
 	_host.on_run_edited()
 
 
+func get_base_max_health() -> int:
+	return _run.base_max_health
+
+
 func set_base_max_health(value: int) -> void:
 	_run.set_base_max_health(value)
 	_host.on_run_edited()

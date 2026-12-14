@@ -204,7 +204,9 @@ func can_edit_run_health() -> bool:
 
 ## The game menu closed: a run set to 0 HP from the debug menu is lost now, exactly like a lost fight (Obi's
 ## defeat line, home, everything gathered is kept).
-func _on_game_menu_closed(_resumed: bool) -> void:
+func _on_game_menu_closed(resumed: bool) -> void:
+	if not resumed:
+		return
 	if run == null or run.ended or run.health > 0 or _lost_by_debug or not can_edit_run_health():
 		return
 	_lost_by_debug = true

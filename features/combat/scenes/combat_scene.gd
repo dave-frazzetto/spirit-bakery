@@ -282,7 +282,9 @@ func debug_set_witch_health(value: int) -> void:
 
 ## The game menu closed: when the debug menu killed the witch the loss plays now (events, banner, result), through
 ## the same path as any lost fight; mid-playback the end of the playback finishes it.
-func _on_game_menu_closed(_resumed: bool) -> void:
+func _on_game_menu_closed(resumed: bool) -> void:
+	if not resumed:
+		return
 	if _engine != null and _engine.is_over() and not _finished and not _busy:
 		_present(_engine.take_events())
 

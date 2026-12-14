@@ -243,14 +243,15 @@ func clear_compost() -> void:
 
 #region Dungeon
 func set_max_health(value: int) -> void:
-	GameState.max_health = maxi(value, 1)
 	var run_control: LiveRunControl = LiveSession.run
 	if run_control != null:
-		# A run is live: its max becomes base + the stars' bonus, current HP moves by the same delta.
-		run_control.set_base_max_health(GameState.max_health)
-		_done("Max HP set to %d (the live run: %d / %d)" % [GameState.max_health, run_control.get_health(),
+		# A run is live: only the run's base changes (GameState.max_health, the next runs' base, is left alone);
+		# its max becomes base + the stars' bonus, current HP moves by the same delta.
+		run_control.set_base_max_health(maxi(value, 1))
+		_done("Run base max HP set to %d (the live run: %d / %d)" % [maxi(value, 1), run_control.get_health(),
 				run_control.get_max_health()])
 		return
+	GameState.max_health = maxi(value, 1)
 	_done("Max HP set to %d" % GameState.max_health)
 
 
@@ -476,7 +477,7 @@ func _refresh() -> void:
 	var fight: LiveFightControl = LiveSession.active_fight()
 	_fight_hp.refresh(fight != null, fight.get_health() if fight != null else 0,
 			fight.get_max_health() if fight != null else 0)
-	_max_hp_spin.value = run_control.get_max_health() if run_control != null else GameState.max_health
+	_max_hp_spin.value = run_control.get_base_max_health() if run_control != null else GameState.max_health
 	_popularity_slider.set_value_no_signal(GameState.popularity)
 	_popularity_value_label.text = popularity_line
 	for id: StringName in _upgrade_buttons:

@@ -83,6 +83,26 @@ func test_zero_run_hp_ends_the_run_like_a_lost_fight_when_the_menu_closes() -> v
 	assert_signal_emitted_with_parameters(EventBus, "run_ended", [false])
 
 
+func test_leaving_through_the_menu_does_not_lose_a_zero_hp_run() -> void:
+	var dungeon: DungeonRun = await open_dungeon(_run_at(MapNodeData.Kind.CAMPFIRE))
+	var run: RunState = dungeon.get_run()
+	LiveSession.run.set_health(0)
+	EventBus.game_menu_closed.emit(false)
+	await get_tree().process_frame
+	assert_false(run.ended, "leaving is not resuming: the loss does not play")
+
+
+func test_base_max_hp_round_trip_does_not_double_count_the_stars() -> void:
+	var dungeon: DungeonRun = await open_dungeon(_run_at(MapNodeData.Kind.CAMPFIRE))
+	var control: LiveRunControl = LiveSession.run
+	var run: RunState = dungeon.get_run()
+	var persistent: int = GameState.max_health
+	var max_before: int = run.max_health
+	control.set_base_max_health(control.get_base_max_health())
+	assert_eq(run.max_health, max_before, "setting the shown base again changes nothing")
+	assert_eq(GameState.max_health, persistent)
+
+
 func test_live_fight_hp_is_set_through_the_contract_and_zero_loses() -> void:
 	var dungeon: DungeonRun = await open_dungeon(_run_at(MapNodeData.Kind.COMBAT))
 	var scene: CombatScene = await start_fight(dungeon, first_enemy(dungeon.get_world(), RoomRules.Role.OPTIONAL))

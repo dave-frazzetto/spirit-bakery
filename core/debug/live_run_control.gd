@@ -24,6 +24,11 @@ func get_max_health() -> int:
 	return 0
 
 
+## The base max HP (before the stars' bonus).
+func get_base_max_health() -> int:
+	return 0
+
+
 ## False while the run's health cannot be edited (a fight is on: its health is the fight's, see [LiveFightControl]).
 func can_set_health() -> bool:
 	return false
