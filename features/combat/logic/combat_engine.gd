@@ -516,6 +516,16 @@ func allies_of(source: Combatant) -> Array[Combatant]:
 	return enemies
 
 
+## Debug: sets the witch's health (clamped 0..max) outside any play. 0 kills her through the normal loss path
+## ([method handle_death]: the fight ends LOST and FIGHT_ENDED is recorded for the presentation). No-op once over.
+func set_witch_health(value: int) -> void:
+	if is_over():
+		return
+	witch.health = clampi(value, 0, witch.max_health)
+	if not witch.is_alive():
+		handle_death(witch)
+
+
 func make_result() -> CombatResult:
 	var result := CombatResult.new()
 	result.won = outcome == Outcome.WON

@@ -343,6 +343,7 @@ size_flags_horizontal = 3
 theme_override_constants/separation = 12
 
 [node name="DeckLabel" type="Label" parent="Margin/VBox/Tabs/Cards/HBox/DeckCol"]
+unique_name_in_owner = true
 layout_mode = 2
 text = "Current deck"
 

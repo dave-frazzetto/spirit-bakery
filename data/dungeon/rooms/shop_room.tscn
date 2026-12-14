@@ -7,6 +7,14 @@
 [ext_resource type="PackedScene" path="res://features/dungeon/world/exit_door.tscn" id="6_door"]
 [ext_resource type="PackedScene" path="res://core/world/placeholder_billboard.tscn" id="8_bb"]
 [ext_resource type="Script" uid="uid://6sc7msmb2gng" path="res://core/world/follow_camera.gd" id="camera_preview_script"]
+[ext_resource type="PackedScene" path="res://features/dungeon/world/gathering_spot.tscn" id="gs_scene"]
+[ext_resource type="Script" path="res://core/data_types/ingredient_amount.gd" id="gs_amount"]
+[ext_resource type="Resource" path="res://data/ingredients/sugar.tres" id="gs_ing"]
+
+[sub_resource type="Resource" id="Resource_gather"]
+script = ExtResource("gs_amount")
+ingredient = ExtResource("gs_ing")
+amount = 2
 
 [sub_resource type="Image" id="Image_huyb1"]
 data = {
@@ -281,6 +289,15 @@ interact_radius = 2.8
 
 [node name="Door" parent="EntryRoom" unique_id=332284979 instance=ExtResource("6_door")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -5)
+
+[node name="GatherSpot" parent="EntryRoom" instance=ExtResource("gs_scene")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.8, 0, 0.5)
+label_text = "sugar jar"
+yields = Array[ExtResource("gs_amount")]([SubResource("Resource_gather")])
+presses = 2
+color = Color(0.9, 0.9, 0.95, 1)
+decoration = 2
+block_size = Vector2(0.8, 0.9)
 
 [node name="CameraPreview" type="Camera3D" parent="." unique_id=2008360769 node_paths=PackedStringArray("editor_focus")]
 transform = Transform3D(1, 0, 0, 0, 0.6156615, 0.7880107, 0, -0.7880107, 0.6156615, 0, 13.208173, 11.350584)

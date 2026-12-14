@@ -97,6 +97,9 @@ var _perk: PerkScene
 var _fight_enemy: WorldEnemy
 ## Prologue: the ending (fade, flashback, routing) has begun; every pending step stops.
 var _prologue_ending: bool = false
+## Debug contract: the control registered in [LiveSession] while this (non-prologue) run exists.
+var _run_control: DungeonRunControl
+var _lost_by_debug: bool = false
 
 
 func receive_payload(payload: Dictionary) -> void:
@@ -122,6 +125,11 @@ func _ready() -> void:
 		EventBus.run_started.emit()
 	elif run.map == null:
 		run.map = map_data
+	if not is_prologue():
+		# Debug contract: the debug menu edits this live run through a control in LiveSession.
+		_run_control = DungeonRunControl.new(self, run)
+		LiveSession.register_run(_run_control)
+		EventBus.game_menu_closed.connect(_on_game_menu_closed)
 	_world.encounter_triggered.connect(_on_encounter_triggered)
 	_world.door_entered.connect(_on_door_entered)
 	_world.pentagram_entered.connect(_on_pentagram_entered)
@@ -175,6 +183,43 @@ func _unhandled_input(event: InputEvent) -> void:
 		# Touch: the map is closed by a tap anywhere (its Map button sits under it).
 		toggle_overview()
 		get_viewport().set_input_as_handled()
+
+
+func _exit_tree() -> void:
+	if _run_control != null:
+		LiveSession.unregister_run(_run_control)
+
+
+#region Debug contract
+## The debug menu changed the run (deck, stars, health): the HUD shows it.
+func on_run_edited() -> void:
+	_hud.show_run(run)
+
+
+## Run health can be edited while exploring (a fight's health is the fight's, see [CombatFightControl]).
+func can_edit_run_health() -> bool:
+	return not is_prologue() and not run.ended and (
+			_state == State.EXPLORING or _state == State.MAP or _state == State.INVENTORY)
+
+
+## The game menu closed: a run set to 0 HP from the debug menu is lost now, exactly like a lost fight (Obi's
+## defeat line, home, everything gathered is kept).
+func _on_game_menu_closed(resumed: bool) -> void:
+	if not resumed:
+		return
+	if run == null or run.ended or run.health > 0 or _lost_by_debug or not can_edit_run_health():
+		return
+	_lost_by_debug = true
+	await _lose_run()
+
+
+func _lose_run() -> void:
+	if not await _tell(StoryTriggers.FIGHT_LOST):
+		return
+	_end_run(false)
+	_set_state(State.ENDED)
+	SceneRouter.goto(bakery_scene_id)
+#endregion
 
 
 #region Test API

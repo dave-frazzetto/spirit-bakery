@@ -13,7 +13,10 @@ var map: DungeonMapData
 ## Run copy of the deck (the CardData resources themselves are shared, never mutated).
 var deck: Array[CardData] = []
 var health: int = 40
+## Max health = [member base_max_health] + the lit stars' bonus.
 var max_health: int = 40
+## Max health before the stars' bonus (the witch's base, [member GameState.max_health] when the run started).
+var base_max_health: int = 40
 ## Node the witch stands on; empty before the first node is entered.
 var current_node_id: StringName = &""
 var visited: Array[StringName] = []
@@ -51,6 +54,7 @@ static func start(map_data: DungeonMapData, source_deck: Array[CardData], max_hp
 	run.map = map_data
 	run.deck = source_deck.duplicate()
 	run.familiar_mods = mods
+	run.base_max_health = max_hp
 	run.max_health = max_hp + (mods.max_health_bonus if mods != null else 0)
 	run.health = run.max_health
 	if rng_seed >= 0:
@@ -108,6 +112,33 @@ func heal(amount: int) -> int:
 	var before: int = health
 	health = clampi(health + amount, 0, max_health)
 	return health - before
+
+
+## Debug: sets the current health, clamped to 0..max. 0 means the witch is down.
+func set_health(value: int) -> void:
+	health = clampi(value, 0, max_health)
+
+
+## Live change of the lit stars ([param mods], null = none): max HP becomes base + the new bonus and current HP moves
+## by the same delta (never below 1 for a living witch; a smaller max clamps it). The next fight reads the rest.
+func apply_familiar_modifiers(mods: FamiliarModifiers) -> void:
+	familiar_mods = mods
+	_resize_max_health(base_max_health + (mods.max_health_bonus if mods != null else 0))
+
+
+## Live change of the base max HP (Debug "Max HP"): the stars' bonus stays on top, current HP moves by the delta.
+func set_base_max_health(value: int) -> void:
+	base_max_health = maxi(value, 1)
+	_resize_max_health(base_max_health + (familiar_mods.max_health_bonus if familiar_mods != null else 0))
+
+
+func _resize_max_health(new_max: int) -> void:
+	var delta: int = new_max - max_health
+	max_health = maxi(new_max, 1)
+	if health > 0:
+		health = clampi(health + delta, 1, max_health)
+	else:
+		health = 0
 
 
 func set_health_from_combat(value: int) -> void:
