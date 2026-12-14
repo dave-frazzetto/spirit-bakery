@@ -30,7 +30,7 @@ Bones are a run currency: every enemy of a won encounter gives a tunable number 
 ## Requirements
 
 - FR-1 A won fight gives `DungeonSettings.bones_per_enemy` bones for every enemy in its encounter; a lost fight gives none. Bones belong to the run (`RunState.bones`) and are lost when it ends; the summary lists the bones earned.
-- FR-2 When the group vanishes, bone icons pop out of its screen position and fly to the HUD bones counter (next to substance and gathered). The counter counts up as each bone lands, and each landing plays a short chime that rises in pitch, so more bones sound richer. The card reward is offered after the bones land.
+- FR-2 When the group vanishes, bone icons pop out of its screen position and fly to the ankh of Obi's EXP bar in the HUD (the bones earned are Obi's EXP, PRD `obi-level-and-sacrificial-well`). The bar fills as each bone lands, and each landing plays a short chime that rises in pitch, so more bones sound richer. Card offers come only from Obi's level-ups, after the bones land: one per level gained (ADR `obi-levels-trigger-card-offers`).
 - FR-3 Map node kind `SHOP` with its own room (`shop_room`), overview colour and glyph. In the shipped map it sits between the last non-final nodes and the final node.
 - FR-4 The shop room holds the blind spirit (bandaged eyes, hanging on chains), chains hanging from the ceiling and blood on the floor, as placeholder billboards.
 - FR-5 The spirit speaks of itself in the plural and says it is not a threat unless it needs to be (`blind_spirit_shop` timeline, played the first time the shop opens on a node in a run).

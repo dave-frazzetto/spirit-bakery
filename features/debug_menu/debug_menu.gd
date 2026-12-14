@@ -22,6 +22,8 @@ const KEY_OVERLAY := &"overlay"
 ## Obols added by the two Obols buttons.
 @export var small_obols: int = 100
 @export var large_obols: int = 1000
+## Bones the Dungeon tab's "+N bones" adds to the live run.
+@export_range(1, 999) var debug_bones: int = 10
 ## Story flags set by "Start fresh game at bakery" so the prologue and the intro count as seen.
 @export var fresh_game_flags: Array[StringName] = [&"intro_seen"]
 ## Story flags set by "End game at bakery" on top of [member fresh_game_flags] and of every save-scoped once-only
@@ -116,6 +118,7 @@ func _ready() -> void:
 	_unlock_door_button.pressed.connect(unlock_door)
 	_run_hp = HpControl.new(_dungeon_box, "Current HP (exploring)", "No run is active",
 			func(value: int) -> void: set_run_health(value))
+	_build_bone_buttons()
 	_fight_hp = HpControl.new(_combat_box, "Current HP (live fight)", "No fight is running",
 			func(value: int) -> void: set_fight_health(value))
 	_add_card_button.pressed.connect(_on_add_card_pressed)
@@ -253,6 +256,42 @@ func set_max_health(value: int) -> void:
 		return
 	GameState.max_health = maxi(value, 1)
 	_done("Max HP set to %d" % GameState.max_health)
+
+
+## The Dungeon tab's "+N bones" and "+1 level" for the live run (their level-up offers open when play resumes).
+func _build_bone_buttons() -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override(&"separation", 16)
+	var bones_button := Button.new()
+	bones_button.text = "+%d bones (live run)" % debug_bones
+	bones_button.pressed.connect(func() -> void: add_run_bones(debug_bones))
+	var level_button := Button.new()
+	level_button.text = "+1 Obi level (live run)"
+	level_button.pressed.connect(add_run_level)
+	row.add_child(bones_button)
+	row.add_child(level_button)
+	_dungeon_box.add_child(row)
+
+
+## Adds [param amount] bones (and Obi's EXP) to the live run; levels reached give their offers on resume.
+func add_run_bones(amount: int) -> void:
+	var run_control: LiveRunControl = LiveSession.run
+	if run_control == null:
+		_done("No run is active")
+		return
+	run_control.add_bones(amount)
+	_done("+%d bones: %d bones, Obi level %d (offers open when you resume)" % [amount, run_control.get_bones(),
+			run_control.get_level()])
+
+
+## Adds the bones the live run needs for Obi's next level.
+func add_run_level() -> void:
+	var run_control: LiveRunControl = LiveSession.run
+	if run_control == null:
+		_done("No run is active")
+		return
+	run_control.add_level()
+	_done("Obi level %d, %d bones (the offer opens when you resume)" % [run_control.get_level(), run_control.get_bones()])
 
 
 ## Sets the live run's current HP (Dungeon tab, while exploring). 0 ends the run like a lost fight when play resumes.

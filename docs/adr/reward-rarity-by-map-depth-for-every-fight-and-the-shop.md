@@ -6,8 +6,9 @@ tags: []
 generated:
   by: arkouda/0.8.0
   at: 2026-12-13T12:49:16Z
-status: stable
-lifecycle: accepted
+status: deprecated
+lifecycle: superseded
+superseded_by: obi-levels-trigger-card-offers
 deciders: []
 ---
 
@@ -15,7 +16,7 @@ deciders: []
 
 ## Status
 
-Accepted
+Superseded by `obi-levels-trigger-card-offers` (offers now come from Obi's level-ups; the rarity rule stays).
 
 ## Context
 

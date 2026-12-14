@@ -9,3 +9,9 @@ extends Resource
 @export var substance: IngredientData
 ## Bones (run currency, spent in the shop) awarded for every enemy of a won encounter.
 @export_range(0, 99) var bones_per_enemy: int = 5
+@export_group("Obi level")
+## Obi's EXP is the bones earned this run ([member RunState.bones_gained]). Level 1 costs this many enemies' bones
+## ([code]first_level_enemies * bones_per_enemy[/code]); see [ObiLevel].
+@export_range(1, 20) var first_level_enemies: int = 1
+## Each next level costs this many times the previous one (geometric, uncapped; every step rounded up).
+@export_range(1.0, 4.0, 0.05) var level_growth: float = 1.6

@@ -40,6 +40,7 @@ directories/dch_directory={
 "obi_early": "res://features/dialogue/characters/obi_early.dch",
 "obi_prologue": "res://features/dialogue/characters/obi_prologue.dch",
 "prologue_monster": "res://features/dialogue/characters/prologue_monster.dch",
+"well": "res://features/dialogue/characters/well.dch",
 "witch": "res://features/dialogue/characters/witch.dch",
 "witch_early": "res://features/dialogue/characters/witch_early.dch"
 }
@@ -56,7 +57,12 @@ directories/dtl_directory={
 "obi_strange_creature": "res://features/dialogue/timelines/obi_strange_creature.dtl",
 "prologue_ambush": "res://features/dialogue/timelines/prologue_ambush.dtl",
 "prologue_arrival": "res://features/dialogue/timelines/prologue_arrival.dtl",
-"prologue_defeat": "res://features/dialogue/timelines/prologue_defeat.dtl"
+"prologue_defeat": "res://features/dialogue/timelines/prologue_defeat.dtl",
+"well_approach": "res://features/dialogue/timelines/well_approach.dtl",
+"well_charity": "res://features/dialogue/timelines/well_charity.dtl",
+"well_poor": "res://features/dialogue/timelines/well_poor.dtl",
+"well_spent": "res://features/dialogue/timelines/well_spent.dtl",
+"well_thanks": "res://features/dialogue/timelines/well_thanks.dtl"
 }
 layout/style_directory={}
 layout/style_list=[]

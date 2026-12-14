@@ -27,6 +27,9 @@ enum Kind { COMBAT, CAULDRON, CAMPFIRE, ALTAR, SHOP }
 ## Room layout played at this node instead of the catalog's room for its kind (for a
 ## one-off room such as the edge of the abyss). Empty = [DungeonRoomCatalog] picks.
 @export var room: PackedScene
+## Combat nodes: path (inside the room layout) of the gathering spot a sacrificial well replaces here, e.g.
+## [code]WestSection/SpookyBarrel[/code]. Empty = no well. The well's id is this node's [member id].
+@export var well_spot: NodePath
 
 
 func is_combat() -> bool:

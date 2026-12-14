@@ -30,7 +30,7 @@ combat onboarding.
 (`run_mode`, `node_id`, `touch`, and `encounter` for fights) and waits in the `DIALOGUE` state while the beats play:
 `room_entered` (after loading a room; in the prologue after the fall-in), `fight_starting` (after the camera frames a
 fight, before the banner), `fight_lost` (before the run ends; the default beat in slot `defeat_line` is `obi_defeat`) and
-`fight_won` (before bones and the card offer). The campfire announces `campfire_rested`, the shop `shop_opened` (the
+`fight_won` (before bones and the level-up offers). The campfire announces `campfire_rested`, the shop `shop_opened` (the
 greeting beat is once per shop node per run). Beats live in `data/story` (designer guide `data/story/README.md`, ADR
 `story-beats-selected-from-data-by-a-story-director`).
 
@@ -93,7 +93,7 @@ Encounters ramp with the node level (PRD `dreams-card-pool` slice 3, SDD 6 FR-33
 In `abyss_map.tscn` a `MapMarker` (combat or final) has `guard_encounters` (index = exit door slot; on the final node index 0
 is the boss) and `optional_encounters` (index = optional enemy slot). A missing index or an empty entry keeps the room's
 default encounter. `EncounterData.substance_reward` sets the substance a win gives. Rewards (SDD 6 FR-25): there is no guard tier. Every
-won fight (guard, boss, optional) offers cards through `RewardGenerator.generate_offer(level, rng)` with `level` = the node's
+Obi level-up (ADR `obi-levels-trigger-card-offers`: bones earned are Obi's EXP, `logic/obi_level.gd`, one offer per level gained, queued in `DungeonRun`) offers cards through `RewardGenerator.generate_offer(level, rng)` with `level` = the node's
 `MapNodeData.level` (the first node is 1); `RewardPool` holds the curve (`uncommon_per_level`, `uncommon_cap`,
 `rare_per_level`, `rare_cap`), each offer slot rolls its rarity on its own (common takes the rest, empty buckets fall back
 down, then up), tokens are never offered. The school weight is kept but has no effect while every card is Dreams.
@@ -101,9 +101,15 @@ down, then up), tokens are never offered. The school weight is kept but has no e
 ## Bones and the shop
 
 A won fight gives `DungeonSettings.bones_per_enemy` bones per enemy of the encounter (`RunState.bones`, lost when the
-run ends). `ui/bone_burst.tscn` (`BoneBurst`) flies them from the vanished group to the HUD's bones target (`DungeonHud.get_bones_target()`: the health bar until an EXP bar takes them; the count is shown as "Bones: N" at the top of the inventory); each landing bone
+run ends). `ui/bone_burst.tscn` (`BoneBurst`) flies them from the vanished group to the HUD's bones target (`DungeonHud.get_bones_target()`: the ankh of Obi's EXP bar, which fills as they land and flashes "Level up!"; the count is shown as "Bones: N" at the top of the inventory); each landing bone
 plays `assets/audio/sfx/bone_dlin.wav` (built by `tools/sfx/generate_bone_sfx.py`) a step higher. Flight and sound
-tunables are exports on that scene. The card reward waits until the bones land.
+tunables are exports on that scene. The level-up offers wait until the bones land.
+
+Sacrificial wells (PRD `obi-level-and-sacrificial-well`): a map node's `well_spot` names a gathering spot of its room
+that `RoomWorld` replaces with `world/sacrificial_well.tscn` (id = node id). Approaching it fires `well_approached`,
+then `ui/WellPanel` ("Feed N bones" / "Leave"); `logic/well_rules.gd` prices (8 + 4 per earlier well), refuses the
+poor (greyed Feed) and the healthy (nothing spent), heals and spends the well; replies are `well_answered` beats and
+the heal flies as `ui/BloodDrops` into the HP bar. Tunables `data/dungeon/well_settings.tres`.
 
 The shop is map kind `SHOP` (`shop_room`: the blind spirit centrepiece, chains, blood). Its overlay `perks/shop.tscn`
 (`ShopScene`) runs `logic/shop_session.gd`: a stock drawn once per shop per run from the reward pool with the same depth curve (`ShopSession` takes the shop node's level), prices by

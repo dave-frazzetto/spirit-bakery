@@ -41,6 +41,13 @@ const PLANNING_WITHOUT_INGREDIENTS := &"planning_without_ingredients"
 ## Pastry Time's title has gone, before the warm-up (every shift). Fired by Pastry Time. Context: touch.
 const PASTRY_TIME_STARTED := &"pastry_time_started"
 
+## The witch approached a sacrificial well (before its choice). Fired by DungeonRun.
+## Context: run_mode, node_id, well_state ([constant WELL_READY] or [constant WELL_SPENT]).
+const WELL_APPROACHED := &"well_approached"
+## The sacrificial well answers: the witch cannot pay, offers bones at full health, or fed it. Fired by DungeonRun.
+## Context: run_mode, node_id, well_reply ([constant REPLY_POOR], [constant REPLY_CHARITY], [constant REPLY_FED]).
+const WELL_ANSWERED := &"well_answered"
+
 ## Every trigger id. A beat's trigger must be one of these.
 const ALL: Array[StringName] = [
 	ROOM_ENTERED,
@@ -54,6 +61,8 @@ const ALL: Array[StringName] = [
 	BAKERY_ENTERED,
 	PLANNING_WITHOUT_INGREDIENTS,
 	PASTRY_TIME_STARTED,
+	WELL_APPROACHED,
+	WELL_ANSWERED,
 ]
 #endregion
 
@@ -67,8 +76,21 @@ const NODE_ID := &"node_id"
 ## bool: touch mode is on ([code]InputMode.is_touch()[/code]).
 const TOUCH := &"touch"
 
+## StringName: whether the approached well can still be fed ([constant WELL_READY], [constant WELL_SPENT]).
+const WELL_STATE := &"well_state"
+## StringName: the well's answer ([constant REPLY_POOR], [constant REPLY_CHARITY], [constant REPLY_FED]).
+const WELL_REPLY := &"well_reply"
+
 ## Every context key, for documentation and data checks.
-const CONTEXT_KEYS: Array[StringName] = [RUN_MODE, ENCOUNTER, NODE_ID, TOUCH]
+const CONTEXT_KEYS: Array[StringName] = [RUN_MODE, ENCOUNTER, NODE_ID, TOUCH, WELL_STATE, WELL_REPLY]
+
+## Values of [constant WELL_STATE].
+const WELL_READY := &"ready"
+const WELL_SPENT := &"spent"
+## Values of [constant WELL_REPLY].
+const REPLY_POOR := &"poor"
+const REPLY_CHARITY := &"charity"
+const REPLY_FED := &"fed"
 
 ## Values of [constant RUN_MODE].
 const MODE_RUN := &"run"

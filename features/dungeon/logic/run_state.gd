@@ -28,8 +28,12 @@ var gained: Dictionary[StringName, int] = {}
 var substance_gained: int = 0
 ## Bones: the run's currency, earned per defeated enemy and spent in the shop. They stay in the dungeon.
 var bones: int = 0
-## Bones earned this run (spending does not lower it), for the summary.
+## Bones earned this run (spending does not lower it): Obi's EXP ([ObiLevel]) and the summary.
 var bones_gained: int = 0
+## Obi levels whose card offer was already given (one offer per level gained, see [method pending_level_offers]).
+var levels_offered: int = 0
+## Sacrificial wells fed this run (their map node ids, [WellRules]).
+var wells_fed: Array[StringName] = []
 ## Shop stock per shop node id (cards still for sale), so reopening the shop shows the same cards.
 var shop_stocks: Dictionary[StringName, Array] = {}
 ## Cards removed at shops this run (each removal may cost more than the last).
@@ -249,6 +253,28 @@ func spend_bones(price: int) -> bool:
 		return false
 	bones -= price
 	return true
+
+
+## Obi's level now ([ObiLevel] over [member bones_gained]).
+func obi_level(settings: DungeonSettings) -> int:
+	return ObiLevel.level_for(bones_gained, settings)
+
+
+## Levels gained whose card offer has not been given yet.
+func pending_level_offers(settings: DungeonSettings) -> int:
+	return maxi(obi_level(settings) - levels_offered, 0)
+
+
+## One level's card offer was given (taken or skipped).
+func mark_level_offered() -> void:
+	levels_offered += 1
+
+
+## Debug: earns exactly the bones that reach the next level. Returns them.
+func add_bones_to_next_level(settings: DungeonSettings) -> int:
+	var missing: int = ObiLevel.threshold(obi_level(settings) + 1, settings) - bones_gained
+	add_bones(missing)
+	return missing
 #endregion
 
 

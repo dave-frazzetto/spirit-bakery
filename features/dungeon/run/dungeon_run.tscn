@@ -1,4 +1,4 @@
-[gd_scene load_steps=16 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://features/dungeon/run/dungeon_run.gd" id="1"]
 [ext_resource type="PackedScene" path="res://data/dungeon/abyss_map.tscn" id="2"]
@@ -15,6 +15,9 @@
 [ext_resource type="PackedScene" path="res://core/ui/inventory_view.tscn" id="13"]
 [ext_resource type="PackedScene" path="res://features/dungeon/perks/shop.tscn" id="14"]
 [ext_resource type="PackedScene" path="res://features/dungeon/ui/bone_burst.tscn" id="15"]
+[ext_resource type="PackedScene" path="res://features/dungeon/ui/well_panel.tscn" id="16"]
+[ext_resource type="Script" path="res://features/dungeon/ui/blood_drops.gd" id="17"]
+[ext_resource type="Resource" path="res://data/dungeon/well_settings.tres" id="18"]
 
 [sub_resource type="LabelSettings" id="BannerFont"]
 font_size = 150
@@ -37,6 +40,7 @@ campfire_overlay = ExtResource("5")
 cauldron_overlay = ExtResource("6")
 altar_overlay = ExtResource("7")
 shop_overlay = ExtResource("14")
+well_settings = ExtResource("18")
 
 [node name="World" parent="." instance=ExtResource("8")]
 unique_name_in_owner = true
@@ -197,6 +201,20 @@ text = "Back to the bakery"
 
 [node name="BoneBurst" parent="UI" instance=ExtResource("15")]
 unique_name_in_owner = true
+
+[node name="WellPanel" parent="UI" instance=ExtResource("16")]
+unique_name_in_owner = true
+
+[node name="BloodDrops" type="Control" parent="UI"]
+unique_name_in_owner = true
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("17")
 
 [node name="PrologueLayer" type="CanvasLayer" parent="."]
 layer = 50

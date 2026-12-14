@@ -232,18 +232,23 @@ func fight(dungeon: DungeonRun, enemy: WorldEnemy, won: bool = true, take_reward
 	return dungeon
 
 
-## After a won fight: answers the card offer (if any) and waits until exploring again.
+## After a won fight: answers every level-up card offer (if any) and waits until exploring again.
 func settle_reward(dungeon: DungeonRun, take_reward: bool = true) -> void:
 	var waiting: Array[DungeonRun.State] = [DungeonRun.State.REWARD, DungeonRun.State.EXPLORING]
 	if not await wait_for_state(dungeon, waiting):
 		return
-	if dungeon.get_state() == DungeonRun.State.REWARD:
+	# One offer per Obi level gained in the fight, one after another.
+	var guard: int = 0
+	while dungeon.get_state() == DungeonRun.State.REWARD and guard < 20:
+		guard += 1
 		var picker: RewardPicker = dungeon.get_reward_picker()
 		assert_true(picker.visible, "reward picker shown")
 		if take_reward:
 			picker.choose(0)
 		else:
 			picker.skip()
+		if not await wait_for_state(dungeon, waiting):
+			return
 	await wait_for_state(dungeon, [DungeonRun.State.EXPLORING] as Array[DungeonRun.State])
 
 

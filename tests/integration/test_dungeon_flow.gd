@@ -117,44 +117,90 @@ func test_a_guard_must_die_before_its_door_opens() -> void:
 	assert_true(dungeon.get_run().has_visited(next[slot].id))
 
 
-func test_every_win_awards_substance_and_offers_cards() -> void:
+func _settings() -> DungeonSettings:
+	return load("res://data/dungeon/dungeon_settings.tres") as DungeonSettings
+
+
+## Answers every level-up offer of the fight just won (taking the first card when [param take]). Returns how many.
+func _answer_offers(dungeon: DungeonRun, take: bool) -> int:
+	var offers: int = 0
+	var waiting: Array[DungeonRun.State] = [DungeonRun.State.REWARD, DungeonRun.State.EXPLORING]
+	while await wait_for_state(dungeon, waiting) and dungeon.get_state() == DungeonRun.State.REWARD and offers < 20:
+		offers += 1
+		assert_eq(dungeon.get_reward_picker().get_offer().size(), 3, "a level-up offers three cards")
+		if take:
+			dungeon.get_reward_picker().choose(0)
+		else:
+			dungeon.get_reward_picker().skip()
+	return offers
+
+
+func test_every_win_awards_substance_and_bones_and_each_obi_level_offers_cards() -> void:
 	var dungeon: DungeonRun = await open_dungeon(_combat_run())
 	var world: RoomWorld = dungeon.get_world()
 	var run: RunState = dungeon.get_run()
+	var settings: DungeonSettings = _settings()
 	var substance: StringName = _substance()
 	var expected: int = 0
 	var optional: WorldEnemy = first_enemy(world, RoomRules.Role.OPTIONAL)
 	expected += optional.encounter.substance_reward
 	var scene: CombatScene = await start_fight(dungeon, optional)
 	scene.finish(true)
-	assert_eq(dungeon.get_state(), DungeonRun.State.REWARD)
-	assert_eq(dungeon.get_reward_picker().get_offer().size(), 3, "an optional enemy offers three cards")
-	dungeon.get_reward_picker().skip()
+	var levels: int = ObiLevel.level_for(run.bones_gained, settings)
+	assert_eq(await _answer_offers(dungeon, false), levels, "one offer per Obi level gained")
 	await _wait_exploring(dungeon)
 	assert_eq(GameState.get_ingredient_count(substance), expected, "a skipped reward still keeps the substance")
 
+	var deck_before: int = run.deck.size()
 	var guard: WorldEnemy = guard_for(world, 0)
 	expected += guard.encounter.substance_reward
 	scene = await start_fight(dungeon, guard)
 	scene.finish(true)
-	assert_eq(dungeon.get_state(), DungeonRun.State.REWARD)
-	var offer: Array[CardData] = dungeon.get_reward_picker().get_offer()
-	assert_gt(offer.size(), 0, "a guard offers cards")
-	var taken: CardData = offer[0]
-	dungeon.get_reward_picker().choose(0)
+	var gained: int = ObiLevel.level_for(run.bones_gained, settings) - levels
+	assert_eq(await _answer_offers(dungeon, true), gained, "levels gained in this fight, and only those, offer")
 	await _wait_exploring(dungeon)
+	assert_eq(run.deck.size(), deck_before + gained, "every taken reward joins the run deck")
 	assert_eq(GameState.get_ingredient_count(substance), expected, "every win awards its substance")
 	assert_eq(run.substance_gained, expected, "the run records it for the summary")
 	var bones: int = (optional.encounter.enemies.size() + guard.encounter.enemies.size()) * _bones_per_enemy()
 	assert_eq(run.bones, bones, "every defeated enemy gives its bones")
 	assert_eq(dungeon.get_hud().get_shown_bones(), bones, "every bone landed")
+	assert_eq(dungeon.get_hud().get_level_text(), "Lv %d" % run.obi_level(settings), "the EXP bar shows Obi's level")
 	dungeon.get_hud().press_inventory()
 	assert_true(dungeon.is_inventory_open(), "the HUD's Inventory button opens the inventory")
 	assert_eq(dungeon.get_inventory().bones_text(), "Bones: %d" % bones, "the inventory shows the run's bones")
 	dungeon.toggle_inventory()
-	assert_eq(run.deck.size(), starting_deck.size() + 1, "the reward joins the run deck")
-	assert_true(run.deck.has(taken))
 	assert_eq(GameState.deck, starting_deck, "persistent deck untouched")
+
+
+func test_a_well_heals_for_bones_once_and_refuses_the_poor() -> void:
+	var node_id: StringName = &""
+	for node: MapNodeData in map_data.nodes:
+		if not node.well_spot.is_empty() and node.room == null and not node.is_final:
+			node_id = node.id
+			break
+	assert_ne(node_id, &"", "the map has a well")
+	var run: RunState = _run_at(node_id)
+	var dungeon: DungeonRun = await open_dungeon(run)
+	assert_not_null(dungeon.get_world().get_well(), "the node's well replaced its gathering spot")
+	assert_true(dungeon.approach_well())
+	assert_true(await wait_for_state(dungeon, [DungeonRun.State.WELL] as Array[DungeonRun.State]))
+	await wait_until(func() -> bool: return dungeon.get_well_panel().visible, 5.0)
+	assert_false(dungeon.get_well_panel().is_feed_enabled(), "no bones: Feed is greyed out")
+	dungeon.get_well_panel().leave()
+	assert_true(await _wait_exploring(dungeon))
+	run.add_bones(100)
+	run.set_health(1)
+	assert_true(dungeon.approach_well())
+	await wait_until(func() -> bool: return dungeon.get_well_panel().visible, 5.0)
+	assert_true(dungeon.get_well_panel().is_feed_enabled())
+	dungeon.get_well_panel().feed()
+	assert_true(await _wait_exploring(dungeon))
+	assert_gt(run.health, 1, "the well healed")
+	assert_lt(run.bones, 100, "it took bones")
+	assert_eq(run.bones_gained, 100, "Obi's EXP unchanged")
+	assert_true(dungeon.get_world().get_well().is_spent(), "the well goes dark")
+	assert_eq(dungeon.get_hud().get_shown_health(), run.health, "every drop landed")
 
 
 func test_empty_reward_pool_goes_straight_back_to_exploring() -> void:
