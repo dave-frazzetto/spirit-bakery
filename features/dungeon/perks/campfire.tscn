@@ -59,7 +59,7 @@ mouse_filter = 2
 script = ExtResource("art")
 color = Color(0.40, 0.25, 0.12, 1)
 label_text = "log"
-font_size = 18
+font_size = 22
 
 [node name="LogRight" type="Control" parent="."]
 layout_mode = 0
@@ -71,7 +71,7 @@ mouse_filter = 2
 script = ExtResource("art")
 color = Color(0.35, 0.22, 0.10, 1)
 label_text = "log"
-font_size = 18
+font_size = 22
 
 [node name="Fire" type="Control" parent="."]
 layout_mode = 0
@@ -131,7 +131,7 @@ mouse_filter = 2
 script = ExtResource("art")
 color = Color(0.60, 0.40, 0.25, 1)
 label_text = "tea"
-font_size = 20
+font_size = 22
 
 [node name="Pastries" type="Control" parent="."]
 layout_mode = 0
@@ -143,7 +143,7 @@ mouse_filter = 2
 script = ExtResource("art")
 color = Color(0.90, 0.75, 0.45, 1)
 label_text = "pastry"
-font_size = 18
+font_size = 22
 
 [node name="Title" type="Label" parent="."]
 layout_mode = 0

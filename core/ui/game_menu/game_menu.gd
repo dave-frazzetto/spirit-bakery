@@ -104,6 +104,7 @@ func open_debug() -> void:
 	_debug_overlay = SceneRouter.instantiate(debug_scene_id, {&"overlay": true})
 	if _debug_overlay == null:
 		return
+	InputMode.hide_tooltip()
 	_overlay.hide()
 	_debug_overlay.connect(&"back_requested", close_debug)
 	add_child(_debug_overlay)
@@ -113,6 +114,7 @@ func open_debug() -> void:
 func close_debug() -> void:
 	if not is_debug_open():
 		return
+	InputMode.hide_tooltip()
 	_free_debug_overlay()
 	_overlay.show()
 	_resume_button.grab_focus()

@@ -10,7 +10,7 @@ extends Control
 		icon_size = value
 		custom_minimum_size = value
 ## Font size of the count.
-@export_range(8, 48) var count_font_size: int = 18:
+@export_range(8, 48) var count_font_size: int = 22:
 	set(value):
 		count_font_size = value
 		if is_node_ready():

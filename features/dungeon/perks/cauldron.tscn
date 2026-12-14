@@ -42,13 +42,13 @@ unique_name_in_owner = true
 layout_mode = 0
 offset_left = 40.0
 offset_top = 100.0
-offset_right = 1220.0
+offset_right = 860.0
 offset_bottom = 1040.0
-columns = 5
+columns = 3
 
 [node name="Right" type="VBoxContainer" parent="."]
 layout_mode = 0
-offset_left = 1260.0
+offset_left = 900.0
 offset_top = 100.0
 offset_right = 1880.0
 offset_bottom = 1040.0

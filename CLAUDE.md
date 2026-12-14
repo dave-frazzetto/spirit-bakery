@@ -128,6 +128,15 @@ their turn outside it, and the turn ends by itself when no hand card is payable 
 unspent mana is lost); once unlocked (Obi's Heart; locked in the prologue, always open in the Combat Test) any card can be sacrificed for a flat 1 mana (`sacrifice_mana`, cards have no sacrifice value), and
 dragging a card over the sequence previews the play on an engine clone (PRD `static-mana-pool`). Enemy HP and action numbers are tuned by the route sim (FR-34, ADR `enemy-numbers-are-tuned-with-a-greedy-route-sim-on-the-real-map-to-half-the-combat-nodes-cleared`) so a first run (greedy bot, starter deck, Obi's Heart only) clears about half the combat nodes; cards are untouched.
 
+## Readability (every platform)
+
+Text and card size are the one exception to "desktop unchanged" (ADR `readability-bigger-text-and-cards-on-every-platform`):
+`data/ui/base_theme.tres` (project `gui/theme/custom`) sets the default font to 24 and buttons to 28, no hard-coded font
+size under 22 in `features/` / `core/`, `CardView.SIZE` is 252x350 (rules 22, name 24, cost 36; use the constant, never
+literals), reward and bone shop cards are drawn at 1.15x (`DeckPicker.card_scale`, `DeckPicker.wrap_scaled`), the raised
+hand card and the touch-selected card zoom 1.25. The touch tooltip bubble hides on scene change, menu open / close, any
+key, and when its source control is hidden or freed (`InputMode.hide_tooltip()`); native hover tooltips are off in touch mode.
+
 ## Touch mode (mobile web)
 
 Phones and tablets play in touch mode (`InputMode.is_touch()`, ADR `touch-mode-for-mobile-web`); mouse and keyboard

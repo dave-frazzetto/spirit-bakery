@@ -62,7 +62,7 @@ func touch_long_pressed(at: Vector2) -> bool:
 	var reason: String = block_reason()
 	if reason.is_empty():
 		return false
-	InputMode.show_tooltip(reason, at)
+	InputMode.show_tooltip(reason, at, self)
 	return true
 
 

@@ -26,5 +26,5 @@ offset_bottom = 20.0
 grow_horizontal = 2
 mouse_filter = 2
 theme_type_variation = &"StageNote"
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 24
 horizontal_alignment = 1

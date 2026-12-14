@@ -42,10 +42,11 @@ horizontal_alignment = 1
 
 [node name="Picker" parent="Center/VBox" instance=ExtResource("2")]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(620, 330)
+custom_minimum_size = Vector2(980, 560)
 layout_mode = 2
 title = "Pick one card for the rest of this run"
 columns = 3
+card_scale = 1.15
 
 [node name="SkipButton" type="Button" parent="Center/VBox"]
 unique_name_in_owner = true

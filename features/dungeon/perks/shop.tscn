@@ -758,10 +758,10 @@ color = Color(0.55, 0.02, 0.05, 0.9)
 
 [node name="Title" type="Label" parent="."]
 layout_mode = 0
-offset_left = 500.0
-offset_top = 16.0
+offset_left = 380.0
+offset_top = 6.0
 offset_right = 1500.0
-offset_bottom = 90.0
+offset_bottom = 72.0
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.92, 0.3, 0.3, 1)
 theme_override_font_sizes/font_size = 52
@@ -772,9 +772,9 @@ vertical_alignment = 1
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 1500.0
-offset_top = 16.0
+offset_top = 4.0
 offset_right = 1880.0
-offset_bottom = 90.0
+offset_bottom = 66.0
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.95, 0.92, 0.82, 1)
 theme_override_font_sizes/font_size = 40
@@ -785,10 +785,10 @@ vertical_alignment = 1
 [node name="MessageLabel" type="Label" parent="."]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 500.0
-offset_top = 90.0
+offset_left = 380.0
+offset_top = 72.0
 offset_right = 1880.0
-offset_bottom = 160.0
+offset_bottom = 130.0
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.9, 0.78, 0.75, 1)
 theme_override_font_sizes/font_size = 26
@@ -797,10 +797,10 @@ vertical_alignment = 1
 
 [node name="ForSale" type="Label" parent="."]
 layout_mode = 0
-offset_left = 500.0
-offset_top = 165.0
+offset_left = 380.0
+offset_top = 132.0
 offset_right = 1880.0
-offset_bottom = 205.0
+offset_bottom = 166.0
 mouse_filter = 2
 theme_override_font_sizes/font_size = 28
 text = "For sale"
@@ -808,28 +808,28 @@ text = "For sale"
 [node name="StockRow" type="HBoxContainer" parent="."]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 500.0
-offset_top = 210.0
+offset_left = 380.0
+offset_top = 168.0
 offset_right = 1880.0
-offset_bottom = 530.0
-theme_override_constants/separation = 24
+offset_bottom = 636.0
+theme_override_constants/separation = 10
 
 [node name="DeckPicker" parent="." instance=ExtResource("picker")]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 500.0
-offset_top = 545.0
+offset_left = 380.0
+offset_top = 644.0
 offset_right = 1880.0
-offset_bottom = 905.0
-columns = 7
+offset_bottom = 1044.0
+columns = 5
 
 [node name="LeaveButton" type="Button" parent="."]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 1580.0
-offset_top = 950.0
-offset_right = 1880.0
-offset_bottom = 1040.0
+offset_left = 60.0
+offset_top = 900.0
+offset_right = 350.0
+offset_bottom = 990.0
 theme_override_font_sizes/font_size = 30
 text = "Leave"
 
@@ -837,10 +837,10 @@ text = "Leave"
 unique_name_in_owner = true
 visible = false
 layout_mode = 0
-offset_left = 500.0
-offset_top = 920.0
-offset_right = 1500.0
-offset_bottom = 1060.0
+offset_left = 560.0
+offset_top = 680.0
+offset_right = 1560.0
+offset_bottom = 820.0
 
 [node name="VBox" type="VBoxContainer" parent="ConfirmPanel"]
 layout_mode = 2

@@ -135,7 +135,7 @@ mouse_filter = 2
 script = ExtResource("2")
 color = Color(0.75, 0.2, 0.3, 1)
 label_text = "Jam"
-font_size = 18
+font_size = 22
 label_color = Color(0.25, 0.15, 0.08, 1)
 
 [node name="Jar1" type="Control" parent="Kitchen"]
@@ -148,7 +148,7 @@ mouse_filter = 2
 script = ExtResource("2")
 color = Color(0.45, 0.6, 0.35, 1)
 label_text = "Tea"
-font_size = 18
+font_size = 22
 label_color = Color(0.25, 0.15, 0.08, 1)
 
 [node name="Jar2" type="Control" parent="Kitchen"]
@@ -161,7 +161,7 @@ mouse_filter = 2
 script = ExtResource("2")
 color = Color(0.9, 0.9, 0.9, 1)
 label_text = "Salt"
-font_size = 18
+font_size = 22
 label_color = Color(0.25, 0.15, 0.08, 1)
 
 [node name="Jar3" type="Control" parent="Kitchen"]
@@ -174,7 +174,7 @@ mouse_filter = 2
 script = ExtResource("2")
 color = Color(0.95, 0.75, 0.2, 1)
 label_text = "Honey"
-font_size = 18
+font_size = 22
 label_color = Color(0.25, 0.15, 0.08, 1)
 
 [node name="Jar4" type="Control" parent="Kitchen"]
@@ -187,7 +187,7 @@ mouse_filter = 2
 script = ExtResource("2")
 color = Color(0.8, 0.4, 0.15, 1)
 label_text = "Spice"
-font_size = 18
+font_size = 22
 label_color = Color(0.25, 0.15, 0.08, 1)
 
 [node name="Jar5" type="Control" parent="Kitchen"]
@@ -200,7 +200,7 @@ mouse_filter = 2
 script = ExtResource("2")
 color = Color(0.4, 0.22, 0.15, 1)
 label_text = "Cocoa"
-font_size = 18
+font_size = 22
 label_color = Color(0.25, 0.15, 0.08, 1)
 
 [node name="Dish0" type="Control" parent="Kitchen"]
@@ -213,7 +213,7 @@ mouse_filter = 2
 script = ExtResource("2")
 color = Color(0.9, 0.9, 0.95, 1)
 label_text = "Plates"
-font_size = 18
+font_size = 22
 label_color = Color(0.25, 0.15, 0.08, 1)
 
 [node name="Dish1" type="Control" parent="Kitchen"]
@@ -226,7 +226,7 @@ mouse_filter = 2
 script = ExtResource("2")
 color = Color(0.7, 0.8, 0.9, 1)
 label_text = "Bowls"
-font_size = 18
+font_size = 22
 label_color = Color(0.25, 0.15, 0.08, 1)
 
 [node name="Dish2" type="Control" parent="Kitchen"]
@@ -239,7 +239,7 @@ mouse_filter = 2
 script = ExtResource("2")
 color = Color(0.95, 0.85, 0.8, 1)
 label_text = "Cups"
-font_size = 18
+font_size = 22
 label_color = Color(0.25, 0.15, 0.08, 1)
 
 [node name="Dish3" type="Control" parent="Kitchen"]
@@ -252,7 +252,7 @@ mouse_filter = 2
 script = ExtResource("2")
 color = Color(0.7, 0.7, 0.72, 1)
 label_text = "Tins"
-font_size = 18
+font_size = 22
 label_color = Color(0.25, 0.15, 0.08, 1)
 
 [node name="PotRail" type="Control" parent="Kitchen"]
@@ -277,7 +277,7 @@ mouse_filter = 2
 script = ExtResource("2")
 color = Color(0.55, 0.55, 0.6, 1)
 label_text = "Ladle"
-font_size = 18
+font_size = 22
 
 [node name="Hanging1" type="Control" parent="Kitchen"]
 layout_mode = 0
@@ -289,7 +289,7 @@ mouse_filter = 2
 script = ExtResource("2")
 color = Color(0.55, 0.55, 0.6, 1)
 label_text = "Pan"
-font_size = 18
+font_size = 22
 
 [node name="Hanging2" type="Control" parent="Kitchen"]
 layout_mode = 0
@@ -301,7 +301,7 @@ mouse_filter = 2
 script = ExtResource("2")
 color = Color(0.55, 0.55, 0.6, 1)
 label_text = "Whisk"
-font_size = 18
+font_size = 22
 
 [node name="Oven" type="Control" parent="Kitchen"]
 layout_mode = 0

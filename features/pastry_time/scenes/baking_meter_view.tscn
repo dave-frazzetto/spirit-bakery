@@ -24,7 +24,7 @@ corner_radius_bottom_right = 14
 corner_radius_bottom_left = 14
 
 [sub_resource type="LabelSettings" id="Small"]
-font_size = 20
+font_size = 22
 font_color = Color(1, 0.93, 0.8, 0.75)
 outline_size = 6
 outline_color = Color(0.12, 0.06, 0.05, 1)
