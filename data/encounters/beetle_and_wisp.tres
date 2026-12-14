@@ -1,9 +1,10 @@
-[gd_resource type="Resource" script_class="EncounterData" format=3]
+[gd_resource type="Resource" script_class="EncounterData" format=3 uid="uid://fwq4kn48s11b"]
 
-[ext_resource type="Script" path="res://core/data_types/encounter_data.gd" id="1"]
-[ext_resource type="Script" path="res://core/data_types/enemy_data.gd" id="2"]
-[ext_resource type="Resource" path="res://data/enemies/shell_beetle.tres" id="3"]
-[ext_resource type="Resource" path="res://data/enemies/lantern_wisp.tres" id="4"]
+[ext_resource type="Script" uid="uid://dhcmloxtviqub" path="res://core/data_types/encounter_data.gd" id="1"]
+[ext_resource type="Script" uid="uid://daatnemk7krpk" path="res://core/data_types/enemy_data.gd" id="2"]
+[ext_resource type="Resource" uid="uid://cnjx0wfagtoc4" path="res://data/enemies/shell_beetle.tres" id="3"]
+[ext_resource type="Resource" uid="uid://cwxfydy8flnlb" path="res://data/enemies/lantern_wisp.tres" id="4"]
+[ext_resource type="Script" uid="uid://bw6oohpl6s4ck" path="res://core/data_types/card_effect.gd" id="5_nlvp1"]
 
 [resource]
 script = ExtResource("1")
