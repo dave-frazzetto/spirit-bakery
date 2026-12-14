@@ -76,6 +76,8 @@ var cost_override: int = -1:
 
 var _style: StyleBoxFlat
 var _tooltip: KeywordTooltip
+## Hovered now (pointer, or a touch selection through [method simulate_hover]).
+var _hovered: bool = false
 ## Touch mode: the gesture of the finger on the card.
 var _gesture: TouchGesture
 
@@ -133,6 +135,7 @@ func touch_long_pressed(_at: Vector2) -> bool:
 
 
 func _set_hovered(over: bool) -> void:
+	_hovered = over
 	hovered_changed.emit(self, over)
 	if over:
 		_show_tooltip()
@@ -141,7 +144,7 @@ func _set_hovered(over: bool) -> void:
 
 
 func _show_tooltip() -> void:
-	if Engine.is_editor_hint() or not show_keyword_tooltip or card == null:
+	if Engine.is_editor_hint() or not show_keyword_tooltip or card == null or not is_inside_tree():
 		return
 	var entries: Array[KeywordEntry] = KeywordGlossary.get_default().entries_for(card, live_info)
 	if entries.is_empty():
@@ -219,6 +222,9 @@ func _refresh() -> void:
 	_art.color = card.placeholder_color
 	_art.label_text = "" if card.art else "art"
 	_refresh_style()
+	# Touch: a selected card keeps its keyword box while its live numbers change.
+	if _hovered and _is_touch():
+		_show_tooltip.call_deferred()
 
 
 func _refresh_cost() -> void:

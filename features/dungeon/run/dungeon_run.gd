@@ -57,6 +57,9 @@ const _COMBAT_KEY_STORY_CONTEXT := &"combat_story_context"
 @export_group("Flow")
 ## Scene to go to when the run ends.
 @export var bakery_scene_id: StringName = &"bakery"
+## Label of the pause menu's abandon action, and what it says after the first press.
+@export var abandon_text: String = "Abandon run"
+@export var abandon_confirm_text: String = "Really leave?"
 ## Seconds of the camera glide that frames a fight.
 @export_range(0.0, 3.0, 0.05) var fight_glide_seconds: float = 0.6
 ## Seconds the "Fight!" banner stays before the card overlay fades in.
@@ -93,6 +96,8 @@ var _state: State = State.EXPLORING
 var _next_nodes: Array[MapNodeData] = []
 var _combat: Node
 var _perk: PerkScene
+## Set by [method abandon]: pending story waits and fight follow-ups stop.
+var _abandoned: bool = false
 ## The enemy of the fight being played or rewarded.
 var _fight_enemy: WorldEnemy
 ## Prologue: the ending (fade, flashback, routing) has begun; every pending step stops.
@@ -130,6 +135,8 @@ func _ready() -> void:
 		_run_control = DungeonRunControl.new(self, run)
 		LiveSession.register_run(_run_control)
 		EventBus.game_menu_closed.connect(_on_game_menu_closed)
+		# The pause menu's "Abandon run" (two presses: the first asks "Really leave?").
+		GameMenu.add_scene_action(abandon_text, abandon, abandon_confirm_text)
 	_world.encounter_triggered.connect(_on_encounter_triggered)
 	_world.door_entered.connect(_on_door_entered)
 	_world.pentagram_entered.connect(_on_pentagram_entered)
@@ -137,7 +144,7 @@ func _ready() -> void:
 	_world.gathered.connect(_on_gathered)
 	_world.interaction_changed.connect(_hud.set_interaction)
 	_hud.deck_requested.connect(_toggle_deck_overlay.bind(true))
-	_hud.abandon_confirmed.connect(abandon)
+	_hud.inventory_requested.connect(toggle_inventory)
 	_deck_close_button.pressed.connect(_toggle_deck_overlay.bind(false))
 	_reward_picker.card_chosen.connect(_on_reward_chosen)
 	_reward_picker.skipped.connect(_on_reward_skipped)
@@ -308,7 +315,7 @@ func _tell(trigger: StringName, encounter: EncounterData = null, state: State = 
 	if not StoryDirector.select(trigger, context).is_empty():
 		_set_state(state)
 	await StoryDirector.fire(trigger, context)
-	return is_inside_tree() and not _prologue_ending
+	return is_inside_tree() and not _prologue_ending and not _abandoned
 
 
 ## A room was loaded (doors and the start): its beats play, then the witch explores.
@@ -376,6 +383,7 @@ func toggle_inventory() -> bool:
 		return false
 	var substance_id: StringName = settings.substance.id if settings != null and settings.substance != null else &""
 	_inventory.set_run_gains(run.gains_by_ingredient(substance_id))
+	_inventory.set_run_bones(run.bones)
 	_set_state(State.INVENTORY)
 	_inventory.open()
 	return true
@@ -500,7 +508,7 @@ func _on_combat_finished(result: CombatResult) -> void:
 		_hud.hold_bones(bones)
 		_set_state(State.FIGHT_INTRO)
 		await _bone_burst.fly(bone_points, bones, _hud.get_bones_target(), instant)
-		if not is_inside_tree():
+		if not is_inside_tree() or _abandoned:
 			return
 	_offer_reward(enemy)
 
@@ -618,13 +626,29 @@ func return_to_bakery() -> void:
 	SceneRouter.goto(bakery_scene_id)
 
 
-## Ends the run early (lost, no Obi line) and goes home. Only while exploring or
-## looking at the map. The HUD's abandon button needs two presses before calling it.
+## Ends the run early (lost, no Obi line) and goes home, from any state (exploring, the map, the inventory, a
+## dialogue, mid-fight, a reward or a perk): the open overlays close and everything gathered so far is kept. The
+## GameMenu's "Abandon run" action calls it after two presses. Not in the prologue, nor once the run has ended.
 func abandon() -> bool:
-	if is_prologue() or (_state != State.EXPLORING and _state != State.MAP):
+	if is_prologue() or _state == State.ENDED:
 		return false
-	_end_run(false)
+	_abandoned = true
 	_set_state(State.ENDED)
+	StoryDirector.cancel()
+	if is_instance_valid(_combat):
+		if _combat.is_connected(&"combat_finished", _on_combat_finished):
+			_combat.disconnect(&"combat_finished", _on_combat_finished)
+		_combat.queue_free()
+	_combat = null
+	if is_instance_valid(_perk):
+		if _perk.finished.is_connected(_on_perk_finished):
+			_perk.finished.disconnect(_on_perk_finished)
+		_perk.queue_free()
+	_perk = null
+	_fight_enemy = null
+	_reward_picker.visible = false
+	_fight_banner.visible = false
+	_end_run(false)
 	SceneRouter.goto(bakery_scene_id)
 	return true
 
@@ -649,7 +673,6 @@ func _set_state(state: State) -> void:
 	_hud.set_exploring(state == State.EXPLORING)
 	if state != State.EXPLORING:
 		_deck_overlay.visible = false
-		_hud.disarm_abandon()
 	_hud.show_run(run)
 
 

@@ -50,6 +50,5 @@ func test_placeholder_full_loop() -> void:
 	press(bakery, "DoorButton")
 	var dungeon: DungeonRun = await wait_for_scene(&"dungeon") as DungeonRun
 	assert_not_null(dungeon, "the door opens the dungeon")
-	dungeon.get_hud().press_abandon()
-	dungeon.get_hud().press_abandon()
+	assert_true(dungeon.abandon())
 	assert_not_null(await wait_for_scene(&"bakery"))

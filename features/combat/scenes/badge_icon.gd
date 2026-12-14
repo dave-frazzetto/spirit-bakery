@@ -18,6 +18,8 @@ extends Control
 
 ## While true the tooltip is empty (the combat scene hides tooltips mid-animation or while dragging).
 var tooltips_suppressed: bool = false
+## Mouse play: a click on the badge hides its tooltip until the pointer leaves it.
+var _clicked_away: bool = false
 
 @onready var _plate: Panel = %Plate
 @onready var _art: TextureRect = %Art
@@ -27,6 +29,7 @@ var tooltips_suppressed: bool = false
 
 func _ready() -> void:
 	custom_minimum_size = icon_size
+	mouse_exited.connect(func() -> void: _clicked_away = false)
 	_count.add_theme_font_size_override(&"font_size", count_font_size)
 
 
@@ -50,7 +53,13 @@ func set_tip(text: String) -> void:
 
 
 func _get_tooltip(_at: Vector2) -> String:
-	return "" if tooltips_suppressed else tooltip_text
+	return "" if tooltips_suppressed or _clicked_away else tooltip_text
+
+
+func _gui_input(event: InputEvent) -> void:
+	var button := event as InputEventMouseButton
+	if button != null and button.pressed and not InputMode.is_touch():
+		_clicked_away = true
 
 
 ## Outline of the count and the plate behind the icon.

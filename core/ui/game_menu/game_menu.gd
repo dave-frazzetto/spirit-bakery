@@ -14,13 +14,14 @@ extends CanvasLayer
 @export var hidden_in_scenes: Array[StringName] = [&"main_menu", &"debug_menu", &"grimoire"]
 ## Top-left position of the corner button, in pixels of the 1920x1080 design view.
 @export var corner_position: Vector2 = Vector2(12, 12)
-## Per scene id: where the corner button goes instead, so it stays clear of that scene's own HUD (the dungeon spot also
-## clears the combat overlay's sequence column, since a fight there keeps the scene id).
+## Per scene id: where the corner button goes instead, so it stays clear of that scene's own HUD (the dungeon spot is
+## the right slot of its HUD bar, and stays clear of the combat overlay's Speed button, since a fight there keeps the
+## scene id).
 @export var corner_position_by_scene: Dictionary[StringName, Vector2] = {
 	&"bakery": Vector2(440, 14),
 	&"shop_front": Vector2(576, 14),
-	&"dungeon": Vector2(276, 112),
-	&"prologue": Vector2(276, 112),
+	&"dungeon": Vector2(1810, 28),
+	&"prologue": Vector2(1810, 28),
 	&"combat": Vector2(276, 14),
 }
 
@@ -33,6 +34,10 @@ extends CanvasLayer
 
 ## Label -> Callable of the current scene's extra actions, in insertion order.
 var _scene_actions: Dictionary[String, Callable] = {}
+## Label -> confirm label of the actions that need two presses.
+var _confirm_labels: Dictionary[String, String] = {}
+## Label of the two-press action armed by its first press, else "".
+var _armed_action: String = ""
 ## The debug menu while it is shown over the paused scene, else null.
 var _debug_overlay: Node = null
 
@@ -75,10 +80,36 @@ func is_over_corner_button(screen_position: Vector2) -> bool:
 
 
 ## Adds an action for the current scene, listed under Resume; [param action] must be a method of the scene's root
-## (the menu drops it when another scene becomes current).
-func add_scene_action(label: String, action: Callable) -> void:
+## (the menu drops it when another scene becomes current). With a [param confirm_label] it needs two presses: the
+## first relabels the button with it, the second runs the action (closing the menu disarms it).
+func add_scene_action(label: String, action: Callable, confirm_label: String = "") -> void:
 	_scene_actions[label] = action
+	if confirm_label.is_empty():
+		_confirm_labels.erase(label)
+	else:
+		_confirm_labels[label] = confirm_label
 	_rebuild_scene_actions()
+
+
+## Presses the scene action [param label] as its button would (tests). Returns false when there is none.
+func press_scene_action(label: String) -> bool:
+	if not _scene_actions.has(label):
+		return false
+	_on_scene_action_pressed(label)
+	return true
+
+
+## True when the two-press action [param label] had its first press.
+func is_scene_action_armed(label: String) -> bool:
+	return _armed_action == label
+
+
+## The text of the scene action [param label]'s button now ("" when there is none).
+func scene_action_text(label: String) -> String:
+	for button: Node in _actions_box.get_children():
+		if button.has_meta(&"action_label") and button.get_meta(&"action_label") == label and not button.is_queued_for_deletion():
+			return (button as Button).text
+	return ""
 
 
 ## Opens the menu and pauses the game (does nothing where the menu is not available or already open).
@@ -135,6 +166,7 @@ func close() -> void:
 func _close(resumed: bool) -> void:
 	if not is_open():
 		return
+	_disarm()
 	_overlay.hide()
 	get_tree().paused = false
 	_corner_button.visible = is_available()
@@ -146,9 +178,29 @@ func _leave_to(scene_id: StringName) -> void:
 	SceneRouter.goto(scene_id)
 
 
-func _run_scene_action(action: Callable) -> void:
+func _on_scene_action_pressed(label: String) -> void:
+	if _confirm_labels.has(label) and _armed_action != label:
+		_disarm()
+		_armed_action = label
+		_relabel(label, _confirm_labels[label])
+		return
+	var action: Callable = _scene_actions[label]
 	_close(false)
 	action.call()
+
+
+func _disarm() -> void:
+	if _armed_action.is_empty():
+		return
+	var label: String = _armed_action
+	_armed_action = ""
+	_relabel(label, label)
+
+
+func _relabel(label: String, text: String) -> void:
+	for child: Node in _actions_box.get_children():
+		if child.get_meta(&"action_label", "") == label:
+			(child as Button).text = text
 
 
 func _on_scene_changed(_scene_id: StringName) -> void:
@@ -163,20 +215,23 @@ func _on_scene_changed(_scene_id: StringName) -> void:
 		var owner_node: Object = _scene_actions[label].get_object()
 		if not is_instance_valid(owner_node) or owner_node != SceneRouter.current_scene_node:
 			_scene_actions.erase(label)
+			_confirm_labels.erase(label)
 	_rebuild_scene_actions()
 	_corner_button.visible = is_available()
 	_corner_button.position = corner_position_by_scene.get(SceneRouter.current_scene_id, corner_position)
 
 
 func _rebuild_scene_actions() -> void:
+	_armed_action = ""
 	for child: Node in _actions_box.get_children():
+		_actions_box.remove_child(child)
 		child.queue_free()
 	for label: String in _scene_actions:
 		var button := Button.new()
 		button.text = label
+		button.set_meta(&"action_label", label)
 		button.custom_minimum_size = _resume_button.custom_minimum_size
 		button.add_theme_font_size_override(&"font_size", _resume_button.get_theme_font_size(&"font_size"))
-		var action: Callable = _scene_actions[label]
-		button.pressed.connect(func() -> void: _run_scene_action(action))
+		button.pressed.connect(_on_scene_action_pressed.bind(label))
 		_actions_box.add_child(button)
 	_actions_box.visible = not _scene_actions.is_empty()

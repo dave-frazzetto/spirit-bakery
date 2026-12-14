@@ -1,16 +1,17 @@
 class_name DungeonHud
 extends Control
-## The exploring HUD of a dungeon run: health, deck button, substance, bones and gathered
-## counts, the two-press abandon button and the controls hint. Presents only; it
-## reports the buttons upward and the host decides.
+## The exploring HUD of a dungeon run: health, the Deck and Inventory buttons and the controls hint (the GameMenu's
+## corner button sits in the bar's right slot; abandoning is its "Abandon run" action). Presents only; it reports
+## the buttons upward and the host decides. Bones fly to [method get_bones_target] after a won fight (the health
+## area for now); their count is shown in the inventory.
 ## Touch mode ([InputMode]) adds on-screen controls that press the same Input Map actions as the keys: a stick
 ## (left half; it appears under the thumb), Map, Bag, and a big interact button that shows only while there is
 ## something to gather or use ([method set_interaction]).
 
 ## The Deck button was pressed.
 signal deck_requested
-## The abandon button was pressed twice (first press only arms it).
-signal abandon_confirmed
+## The Inventory button was pressed.
+signal inventory_requested
 
 @export_multiline var controls_hint: String = "WASD / arrows: move    E: gather / use    M: map    I: inventory"
 ## The hint in touch mode (the buttons name themselves).
@@ -21,21 +22,15 @@ signal abandon_confirmed
 @onready var _health_label: Label = %HealthLabel
 @onready var _health_bar: ProgressBar = %HealthBar
 @onready var _deck_button: Button = %DeckButton
-@onready var _abandon_button: Button = %AbandonButton
-@onready var _substance_label: Label = %SubstanceLabel
-@onready var _bones_label: Label = %BonesLabel
-@onready var _bone_icon: Control = %BoneIcon
-@onready var _gathered_label: Label = %GatheredLabel
+@onready var _inventory_button: Button = %InventoryButton
 @onready var _hint_label: Label = %HintLabel
-@onready var _room_label: Label = %RoomLabel
 @onready var _touch_controls: TouchOnly = %TouchControls
 @onready var _stick: Control = %Stick
 @onready var _interact_button: Button = %InteractButton
 @onready var _top_bar: Control = $TopBar
 @onready var _map_bag_row: Control = $TouchControls/Buttons/Row
 
-var _abandon_armed: bool = false
-## Bones already in the run but still flying to the counter (not shown yet).
+## Bones already in the run but still flying (not counted as landed yet).
 var _bones_in_flight: int = 0
 var _bones: int = 0
 var _bump_tween: Tween
@@ -44,10 +39,15 @@ var _walk_only: bool = false
 
 func _ready() -> void:
 	_deck_button.pressed.connect(func() -> void: deck_requested.emit())
-	_abandon_button.pressed.connect(press_abandon)
+	_inventory_button.pressed.connect(func() -> void: inventory_requested.emit())
 	_interact_button.visible = false
 	InputMode.mode_changed.connect(func(_touch: bool) -> void: _refresh_hint())
 	_refresh_hint()
+
+
+## Presses the Inventory button (tests).
+func press_inventory() -> void:
+	_inventory_button.pressed.emit()
 
 
 func _refresh_hint() -> void:
@@ -58,7 +58,7 @@ func _refresh_hint() -> void:
 
 
 ## Walk-only mode (the prologue): only moving is shown (the stick and the hint); the top bar (health, deck,
-## abandon) and the Map and Bag buttons are hidden.
+## inventory) and the Map and Bag buttons are hidden.
 func set_walk_only(walk_only: bool) -> void:
 	_walk_only = walk_only
 	_top_bar.visible = not walk_only
@@ -89,7 +89,7 @@ func get_touch_controls() -> TouchOnly:
 	return _touch_controls
 
 
-## Shows [param run]'s health, deck size, substance and gathered ingredients.
+## Shows [param run]'s health and deck size.
 func show_run(run: RunState) -> void:
 	if run == null:
 		return
@@ -97,70 +97,34 @@ func show_run(run: RunState) -> void:
 	_health_bar.max_value = run.max_health
 	_health_bar.value = run.health
 	_deck_button.text = "Deck (%d)" % run.deck.size()
-	_substance_label.text = "Substance %d" % run.substance_gained
 	_bones = run.bones
-	_show_bones()
-	var gathered: int = 0
-	for id: StringName in run.gained:
-		gathered += run.gained[id]
-	_gathered_label.text = "Gathered %d" % gathered
-	var node: MapNodeData = run.get_current_node()
-	_room_label.text = "" if node == null else "Depth %d: %s" % [node.level, node.get_kind_label().capitalize()]
 
 
-#region Bone counter
-## Screen position the flying bones aim at (the bone icon of the counter).
+#region Bone landing
+## Screen position the flying bones aim at (the health area until an EXP bar takes them).
 func get_bones_target() -> Vector2:
-	return _bone_icon.get_global_rect().get_center()
+	return _health_bar.get_global_rect().get_center()
 
 
-## Holds back [param amount] bones from the counter until they land ([method land_bones]).
+## Holds back [param amount] bones until they land ([method land_bones]).
 func hold_bones(amount: int) -> void:
 	_bones_in_flight += maxi(amount, 0)
-	_show_bones()
 
 
-## One flying bone arrived: count [param amount] up and bump the counter.
+## One flying bone arrived: count [param amount] as landed and bump the target.
 func land_bones(amount: int) -> void:
 	_bones_in_flight = maxi(_bones_in_flight - amount, 0)
-	_show_bones()
 	if _bump_tween != null and _bump_tween.is_valid():
 		_bump_tween.kill()
-	_bones_label.pivot_offset = _bones_label.size * 0.5
-	_bone_icon.pivot_offset = _bone_icon.size * 0.5
-	_bones_label.scale = Vector2.ONE * 1.3
-	_bone_icon.scale = Vector2.ONE * 1.4
-	_bones_label.modulate = Color(1.0, 0.95, 0.5)
+	_health_bar.pivot_offset = _health_bar.size * 0.5
+	_health_bar.scale = Vector2.ONE * 1.12
+	_health_bar.modulate = Color(1.0, 0.95, 0.6)
 	_bump_tween = create_tween().set_parallel(true)
-	_bump_tween.tween_property(_bones_label, ^"scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	_bump_tween.tween_property(_bone_icon, ^"scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	_bump_tween.tween_property(_bones_label, ^"modulate", Color.WHITE, 0.25)
+	_bump_tween.tween_property(_health_bar, ^"scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_bump_tween.tween_property(_health_bar, ^"modulate", Color.WHITE, 0.25)
 
 
-## The number the counter shows now.
+## The bones that have landed so far (the run's bones minus those still flying).
 func get_shown_bones() -> int:
 	return _bones - _bones_in_flight
-
-
-func _show_bones() -> void:
-	_bones_label.text = "Bones %d" % get_shown_bones()
 #endregion
-
-
-## First press arms the button ("Really leave?"), the second emits [signal abandon_confirmed].
-func press_abandon() -> void:
-	if not _abandon_armed:
-		_abandon_armed = true
-		_abandon_button.text = "Really leave?"
-		return
-	disarm_abandon()
-	abandon_confirmed.emit()
-
-
-func disarm_abandon() -> void:
-	_abandon_armed = false
-	_abandon_button.text = "Abandon run"
-
-
-func is_abandon_armed() -> bool:
-	return _abandon_armed

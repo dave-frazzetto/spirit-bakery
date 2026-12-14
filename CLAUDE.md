@@ -30,7 +30,8 @@ core/world/        shared 2.5D room pieces: WorldWitch, WorldObi, FollowCamera (
                    WallBlock, GroundPatch (dark abyss default tint; a room may set its own), WorldLayers (dungeon rooms and the shop front)
 core/ui/           game_menu/ (GameMenu autoload: the in-game menu, Esc or a corner button, pauses the tree: Resume, scene
                    actions, Main menu, Debug: the debug menu as an overlay over the paused scene, Back returns to it;
-                   ADR game-menu-is-a-global-overlay-autoload), ArtView (placeholder-or-texture visual), CardView, DeckPicker, InventoryView (pantry + dungeon `I`), NightClock,
+                   ADR game-menu-is-a-global-overlay-autoload; `add_scene_action(label, action, confirm_label)`: a confirm label makes it
+                   a two-press action; in the dungeon the corner button sits in the HUD bar's right slot), ArtView (placeholder-or-texture visual), CardView, DeckPicker, InventoryView (pantry + dungeon `I`, with "Bones: N" in a run), NightClock,
                    DayHud (Day N, Obols, SleepButton: the Go to sleep moon, popularity with its tier and a +N / -N float),
                    CoinIcon;
                    juice/ (GlowFx, FireFx, FireworksFx, ConfettiFx: shared by combat and Pastry Time; CastFx2D: the Combat Test's cast);
@@ -86,7 +87,7 @@ line, won or Skip: nothing; then a fade to "Some time earlier..."; nothing persi
 a Strange Creature, Obi's intro lines once per game, and the first linked pair of cards makes Obi explain sequences,
 the only combat onboarding; then real-time 3D rooms: gather ingredients at bushes, trees and barrels;
 touch an enemy to fight it as an overlay (each enemy's intent shows one icon per effect of its next action with the final number; its tooltip comes on hover, long press or a tap on the icon); a guarded door opens when its guard falls and leads to the next room; campfire /
-cauldron / altar rooms hold a perk centrepiece and one small gathering spot of a common ingredient (flour, mushrooms, candles; the shop room a sugar jar), two presses each; every won enemy gives bones (run currency, `DungeonSettings.bones_per_enemy`) that fly to the HUD counter; the shop room before the final room (a chained blind spirit) sells and removes cards for bones (PRD `bone-shop`); `M` shows a read-only overview map; keyboard only) > final room (boss: the Brood Queen, then
+cauldron / altar rooms hold a perk centrepiece and one small gathering spot of a common ingredient (flour, mushrooms, candles; the shop room a sugar jar), two presses each; every won enemy gives bones (run currency, `DungeonSettings.bones_per_enemy`) that fly to the HUD (counted in the inventory, `I` or the HUD's Inventory button); the shop room before the final room (a chained blind spirit) sells and removes cards for bones (PRD `bone-shop`); `M` shows a read-only overview map; the pause menu's two-press "Abandon run" ends the run as lost from any state, mid-fight included; keyboard only) > final room (boss: the Brood Queen, then
 the pentagram ends the run) > summary > bakery (ingredients and substance go to `GameState` as they are gathered or won, deck
 unchanged; substance never spoils; PRD `explorable-abyss`) > the cauldron opens the spell book, the night shift planning (batches fill the night's
 slots and reserve ingredients) > Pastry Time rhythm game (warm-up calibration, then the song; the main theme plays only
