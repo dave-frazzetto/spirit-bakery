@@ -7,10 +7,10 @@ extends Resource
 @export var cards: Array[CardData] = []
 ## How many cards an offer shows.
 @export_range(1, 6) var offer_size: int = 3
-## Rarity by map depth (SDD dreams card pool FR-25), the same for every fight and the bone shop. Level 1 is the
-## first map node. Each offer slot rolls independently; common takes the rest.
 ## Levels up to and including this one offer commons only (0% uncommon, 0% rare); the ramp below is unchanged after it.
 @export_range(0, 20) var common_only_levels: int = 2
+## Rarity by map depth (SDD dreams card pool FR-25), the same for every fight and the bone shop. Level 1 is the
+## first map node. Each offer slot rolls independently; common takes the rest.
 ## Uncommon chance per level above the first ...
 @export_range(0.0, 1.0, 0.01) var uncommon_per_level: float = 0.12
 ## ... but never more than this.
