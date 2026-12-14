@@ -10,6 +10,7 @@ func _pool(commons: int = 8, uncommons: int = 8, rares: int = 8) -> RewardPool:
 	pool.uncommon_cap = 0.4
 	pool.rare_per_level = 0.05
 	pool.rare_cap = 0.2
+	pool.common_only_levels = 0
 	return pool
 
 
@@ -34,6 +35,19 @@ func test_level_one_offers_only_commons() -> void:
 func test_level_two_never_offers_a_rare() -> void:
 	assert_eq(_count(_pool(), 2, CardData.Rarity.RARE), 0)
 	assert_gt(_count(_pool(), 2, CardData.Rarity.UNCOMMON), 0)
+
+
+func test_common_only_levels_roll_no_uncommon_or_rare_and_the_ramp_resumes_after() -> void:
+	var pool: RewardPool = _pool()
+	pool.common_only_levels = 3
+	var generator := RewardGenerator.new(pool)
+	for level: int in [0, 1, 2, 3]:
+		assert_eq(generator.rarity_chances(level), Vector2.ZERO, "level %d is common only" % level)
+	assert_eq(_count(pool, 3, CardData.Rarity.UNCOMMON) + _count(pool, 3, CardData.Rarity.RARE), 0)
+	var after: Vector2 = generator.rarity_chances(4)
+	assert_almost_eq(after.x, pool.uncommon_per_level * 3.0, 0.0001, "the ramp itself is unchanged")
+	assert_almost_eq(after.y, pool.rare_per_level * 2.0, 0.0001)
+	assert_gt(_count(pool, 4, CardData.Rarity.UNCOMMON), 0)
 
 
 func test_chances_follow_the_formula_and_caps() -> void:

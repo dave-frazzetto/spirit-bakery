@@ -92,7 +92,7 @@ func _refresh_combinations() -> void:
 		_combo_label.text = "Next: any card (Wildcard)"
 		return
 	if last.card != null and last.card.moon_phase:
-		# Moon-phase: any card links after it; each resolution with a card after it pays its Moonlight.
+		# Moon-phase: any card links after it, paying its Moonlight once when that card is played.
 		_combo_label.text = "Next: any card (%d Moonlight)" % last.card.moon_phase_cost
 		return
 	var parts: PackedStringArray = []

@@ -115,27 +115,7 @@ func test_moon_phase_card_itself_must_link() -> void:
 	assert_eq(e.preview_play(e.hand[0]), CombatEngine.PlayPreview.BREAK, "forward only: the Moon-phase card needs cost + 1")
 
 
-func test_moon_phase_effects_land_before_the_payment() -> void:
-	var phase: CardData = _moon_phase(1, [K.weak_fx(1)])
-	var e: CombatEngine = _engine([phase, _filler(5)])
-	e.gain_moonlight(phase.moon_phase_cost)
-	e.play_card(0)
-	e.take_events()
-	e.play_card(0)
-	var events: Array[CombatEvent] = e.take_events()
-	var weak_at: int = -1
-	var paid_at: int = -1
-	for i: int in events.size():
-		var ev: CombatEvent = events[i]
-		if ev.type == CombatEvent.Type.STATUS_APPLIED and ev.status is PercentStatus:
-			weak_at = i
-		if ev.type == CombatEvent.Type.STATUS_CHANGED and ev.status is MoonlightStatus:
-			paid_at = i
-	assert_gt(weak_at, -1, "Weak landed")
-	assert_gt(paid_at, weak_at, "Moonlight paid after the card's own effects")
-
-
-func test_moon_phase_pays_on_each_resolution_with_a_follower() -> void:
+func test_moon_phase_pays_once_at_play_time_and_replays_do_not_charge_again() -> void:
 	var phase: CardData = _moon_phase(1)
 	var e: CombatEngine = _engine([phase, _filler(5), _filler(6)])
 	var start: int = phase.moon_phase_cost * 5
@@ -143,29 +123,58 @@ func test_moon_phase_pays_on_each_resolution_with_a_follower() -> void:
 	e.play_card(0)
 	assert_eq(e.moonlight(), start, "no follower yet: nothing paid")
 	e.play_card(0)
-	assert_eq(e.moonlight(), start - phase.moon_phase_cost)
+	assert_eq(e.moonlight(), start - phase.moon_phase_cost, "paid when the follower was played")
 	e.play_card(0)
-	assert_eq(e.moonlight(), start - 2 * phase.moon_phase_cost, "paid again on the next replay")
-	assert_eq(e.sequence.entries.size(), 3)
+	assert_eq(e.moonlight(), start - phase.moon_phase_cost, "the third card links to the second: nothing more to pay")
+	assert_eq(e.sequence.entries.size(), 3, "the link held")
 
 
-func test_short_moon_phase_fizzles_finishes_the_replay_then_breaks() -> void:
-	var phase: CardData = _moon_phase(1)
+func test_moon_phase_is_paid_before_anything_resolves() -> void:
+	var phase: CardData = _moon_phase(1, [K.weak_fx(1)])
+	var e: CombatEngine = _engine([phase, _filler(5)])
+	e.gain_moonlight(phase.moon_phase_cost)
+	e.play_card(0)
+	e.take_events()
+	e.play_card(0)
+	var events: Array[CombatEvent] = e.take_events()
+	var paid_at: int = -1
+	var activated_at: int = _index_of_type(events, CombatEvent.Type.ACTIVATION)
+	for i: int in events.size():
+		if events[i].type == CombatEvent.Type.STATUS_CHANGED and events[i].status is MoonlightStatus:
+			paid_at = i
+	assert_gt(paid_at, -1, "Moonlight was paid")
+	assert_lt(paid_at, activated_at, "paid before the first resolution of the replay")
+
+
+func test_short_moon_phase_breaks_with_no_replay_and_the_card_starts_alone() -> void:
+	var phase: CardData = _moon_phase(1, [K.dmg(2)])
 	var hitter: CardData = K.card(4, [K.dmg(3)])
 	var e: CombatEngine = _engine([phase, hitter])
 	var start: int = phase.moon_phase_cost - 1
 	e.gain_moonlight(start)
 	e.play_card(0)
 	e.take_events()
+	assert_eq(e.preview_play(e.hand[0]), CombatEngine.PlayPreview.BREAK, "the preview says it breaks")
+	assert_true(e.moon_phase_short(e.hand[0]))
+	assert_true(e.preview_combinations(e.hand[0]).is_empty())
+	assert_false(e.preview_play_outcome(0).extends_sequence)
 	assert_true(e.play_card(0), "playing with too little Moonlight is legal")
 	var events: Array[CombatEvent] = e.take_events()
 	assert_eq(_of_type(events, CombatEvent.Type.MOON_PHASE_FIZZLED).size(), 1)
 	assert_eq(e.moonlight(), start, "nothing spent")
-	assert_eq(_enemy_hits(events), [3 + start] as Array[int], "the rest of the replay still resolved")
-	var broke_at: int = _index_of_type(events, CombatEvent.Type.SEQUENCE_BROKEN)
-	assert_gt(broke_at, _index_of_type(events, CombatEvent.Type.DAMAGE), "the break comes after the replay")
-	assert_eq(e.sequence.entries.size(), 0, "the sequence broke")
-	assert_eq(e.discard_pile.size(), 2, "both cards went to the discard pile")
+	assert_eq(_enemy_hits(events), [3 + start] as Array[int], "only the new card resolved, once: the old sequence did not replay")
+	assert_eq(e.sequence.entries.size(), 1, "the card started a sequence of its own")
+	assert_eq(e.discard_pile.size(), 1, "the Moon-phase card was discarded")
+
+
+func test_moon_phase_preview_extends_when_the_moonlight_is_there() -> void:
+	var phase: CardData = _moon_phase(1)
+	var e: CombatEngine = _engine([phase, _filler(2)])
+	e.play_card(0)
+	assert_eq(e.preview_play(e.hand[0]), CombatEngine.PlayPreview.BREAK, "no Moonlight")
+	e.gain_moonlight(phase.moon_phase_cost)
+	assert_eq(e.preview_play(e.hand[0]), CombatEngine.PlayPreview.EXTEND)
+	assert_true(e.preview_play_outcome(0).extends_sequence)
 #endregion
 
 
@@ -358,16 +367,6 @@ func test_playable_check_and_auto_end_use_the_live_cost() -> void:
 
 
 #region Preview, clone and bots
-func test_preview_warns_of_a_moon_phase_break() -> void:
-	var phase: CardData = _moon_phase(1)
-	var e: CombatEngine = _engine([phase, _filler(2)])
-	e.play_card(0)
-	var short: PlayOutcomePreview = e.preview_play_outcome(0)
-	assert_true(short.breaks_after, "no Moonlight: the sequence would break")
-	e.gain_moonlight(phase.moon_phase_cost)
-	assert_false(e.preview_play_outcome(0).breaks_after, "enough Moonlight: no break")
-
-
 func test_clone_copies_discount_exile_and_chain_costs() -> void:
 	var ghost: CardData = _ethereal(0)
 	var e: CombatEngine = _engine([ghost, _filler(4), _fits_anywhere(), _moonrise(1)])

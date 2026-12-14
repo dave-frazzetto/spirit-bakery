@@ -59,9 +59,6 @@ var mana_gained: int = 0
 ## Health and block the witch would end the play with.
 var witch_health_after: int = 0
 var witch_block_after: int = 0
-## True when a Moon-phase card in the replay could not pay its Moonlight, so the sequence breaks after the play
-## (SDD 6 FR-15: the drag preview warns of it).
-var breaks_after: bool = false
 ## Enemies the play would spawn (on-death splits, SDD 6 FR-32). They are not in [member enemies] (they are not alive
 ## now), and a last enemy that splits does not win the fight.
 var spawned: int = 0
@@ -78,7 +75,7 @@ static func build(real: CombatEngine, sim: CombatEngine, hand_index: int, target
 	preview.card = real.hand[hand_index]
 	preview.hand_index = hand_index
 	preview.target = target if target != null else real.aimed_enemy()
-	preview.extends_sequence = real.sequence.would_extend(preview.card)
+	preview.extends_sequence = real.would_extend(preview.card)
 	# Clone order matches: sim.enemies[i] is real.enemies[i] (the copy is made before anything dies or spawns; sim
 	# enemies spawned during the play are simply not in by_sim).
 	var by_sim: Dictionary[Combatant, EnemyOutcome] = {}
@@ -122,8 +119,6 @@ static func build(real: CombatEngine, sim: CombatEngine, hand_index: int, target
 			CombatEvent.Type.SHIELD_CHANGED:
 				if foe != null and event.text == "spent":
 					foe.shields_spent += 1
-			CombatEvent.Type.MOON_PHASE_FIZZLED:
-				preview.breaks_after = true
 			CombatEvent.Type.ENEMY_SPAWNED:
 				preview.spawned += 1
 	for sim_enemy: Combatant in by_sim:

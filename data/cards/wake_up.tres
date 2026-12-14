@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/card_effect.gd" id="1_mehrr"]
+[ext_resource type="Script" path="res://features/combat/effects/gain_mana_effect.gd" id="2_eu2ef"]
+[ext_resource type="Script" path="res://core/data_types/card_data.gd" id="3_pn3jn"]
+
+[sub_resource type="Resource" id="Resource_3luma"]
+script = ExtResource("2_eu2ef")
+target = 1
+
+[resource]
+script = ExtResource("3_pn3jn")
+display_name = "Wake up"
+description = "A stretch, a yawn, a little more energy."
+kind = 2
+school = 1
+rarity = 1
+target_rule = 1
+effects = Array[ExtResource("1_mehrr")]([SubResource("Resource_3luma")])

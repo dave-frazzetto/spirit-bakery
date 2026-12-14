@@ -753,15 +753,14 @@ func _show_play_preview(hand_index: int, target: Combatant = null) -> Array:
 				_sequence_column.set_hint("%s\n%sEXTENDS: %s" % [_card_tag(card), aim, combos], extend_color)
 				verdict = ["EXTENDS", extend_color]
 		CombatEngine.PlayPreview.BREAK:
-			_sequence_column.set_hint("%s\n%sBREAKS: does not link, restarts" % [_card_tag(card), aim], break_color)
+			var why: String = "not enough Moonlight (needs %d), restarts" % _moon_phase_need() if _engine.moon_phase_short(card) else "does not link, restarts"
+			_sequence_column.set_hint("%s\n%sBREAKS: %s" % [_card_tag(card), aim, why], break_color)
 			verdict = ["BREAKS", break_color]
 		CombatEngine.PlayPreview.UNAFFORDABLE:
 			_sequence_column.set_hint("Cost %d: UNAFFORDABLE (mana %d)" % [_engine.live_cost(card), _engine.mana], blocked_color)
 			verdict = ["UNAFFORDABLE", blocked_color]
 	var outcome: PlayOutcomePreview = _engine.preview_play_outcome(hand_index, target)
 	_show_outcome_preview(outcome)
-	if outcome != null and outcome.breaks_after:
-		_sequence_column.set_hint("%s\n... then BREAKS: needs %d Moonlight" % [_sequence_column.get_hint(), _moon_phase_need(card)], break_color)
 	return verdict
 
 
@@ -1003,14 +1002,10 @@ func _show_outcome_preview(preview: PlayOutcomePreview) -> void:
 		_sequence_column.set_hint("%s\nWINS THE FIGHT" % _sequence_column.get_hint(), extend_color)
 
 
-## The Moonlight a Moon-phase link of the preview asks for: the played card's own cost, else the dearest Moon-phase
-## card already in the sequence.
-func _moon_phase_need(card: CardData) -> int:
-	var need: int = card.moon_phase_cost if card.moon_phase else 0
-	for entry: SequenceEntry in _engine.sequence.entries:
-		if not entry.is_enemy() and entry.card.moon_phase:
-			need = maxi(need, entry.card.moon_phase_cost)
-	return need
+## The Moonlight the last Moon-phase card in the sequence asks of the next card.
+func _moon_phase_need() -> int:
+	var last: SequenceEntry = SequenceTracker.last_player_in(_engine.sequence.entries)
+	return last.card.moon_phase_cost if last != null and last.card != null and last.card.moon_phase else 0
 
 
 func _clear_outcome_preview() -> void:
@@ -1192,7 +1187,7 @@ func _play_event(event: CombatEvent) -> void:
 			await _exile_counter_pulse()
 			_refresh_piles()
 		CombatEvent.Type.MOON_PHASE_FIZZLED:
-			_show_message("Not enough Moonlight for %s: the sequence will break" % event.entry.display_name())
+			_show_message("Not enough Moonlight for %s: the link fizzles" % event.entry.display_name())
 			var moon_view: CombatantView = _views.get(_engine.witch)
 			if moon_view != null:
 				moon_view.spawn_popup("Moon-phase fizzles", blocked_color, popup_time)

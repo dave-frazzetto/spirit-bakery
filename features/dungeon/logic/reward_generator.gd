@@ -19,7 +19,7 @@ func _init(reward_pool: RewardPool = null, deck: Array[CardData] = []) -> void:
 ## Chances for one slot at 1-based map [param level] (a [member MapNodeData.level]): x = uncommon, y = rare.
 ## Common takes the rest; the sum is kept at 1 at most (rare first).
 func rarity_chances(level: int) -> Vector2:
-	if pool == null:
+	if pool == null or level <= pool.common_only_levels:
 		return Vector2.ZERO
 	var rare: float = clampf(pool.rare_per_level * float(level - 2), 0.0, pool.rare_cap)
 	var uncommon: float = clampf(pool.uncommon_per_level * float(level - 1), 0.0, pool.uncommon_cap)

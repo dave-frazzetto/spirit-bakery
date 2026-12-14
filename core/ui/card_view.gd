@@ -224,7 +224,9 @@ func _refresh() -> void:
 func _refresh_cost() -> void:
 	if card == null:
 		return
-	if cost_override >= 0:
+	if card.wildcard:
+		_cost_label.text = ""  # A Wildcard links to anything: no cost corner, wherever the card is drawn.
+	elif cost_override >= 0:
 		_cost_label.text = str(cost_override)
 	else:
 		_cost_label.text = "X+1" if card.dynamic_cost else str(card.cost)

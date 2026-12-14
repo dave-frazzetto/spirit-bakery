@@ -45,7 +45,7 @@ static func play_chain_turn(scene: CombatScene) -> int:
 		var best: int = -1
 		for i: int in engine.hand.size():
 			var cost: int = engine.live_cost(engine.hand[i])
-			if cost <= engine.mana and engine.sequence.would_extend(engine.hand[i]) and (best < 0 or cost < engine.live_cost(engine.hand[best])):
+			if cost <= engine.mana and engine.would_extend(engine.hand[i]) and (best < 0 or cost < engine.live_cost(engine.hand[best])):
 				best = i
 		if best >= 0:
 			scene.play_hand_card(best, aim_for(engine, engine.hand[best]))
@@ -54,7 +54,7 @@ static func play_chain_turn(scene: CombatScene) -> int:
 		# Nothing playable: sacrifice a card to gain mana if a card is waiting for it.
 		var wanted: int = -1
 		for i: int in engine.hand.size():
-			if engine.live_cost(engine.hand[i]) > engine.mana and engine.sequence.would_extend(engine.hand[i]):
+			if engine.live_cost(engine.hand[i]) > engine.mana and engine.would_extend(engine.hand[i]):
 				wanted = i
 				break
 		if wanted < 0 or engine.hand.size() < 2:
@@ -77,7 +77,7 @@ static func play_chain_turn(scene: CombatScene) -> int:
 			continue
 		var fodder: int = -1
 		for i: int in engine.hand.size():
-			if i != wanted and (fodder < 0 or not engine.sequence.would_extend(engine.hand[i]) or engine.live_cost(engine.hand[i]) > engine.live_cost(engine.hand[fodder])):
+			if i != wanted and (fodder < 0 or not engine.would_extend(engine.hand[i]) or engine.live_cost(engine.hand[i]) > engine.live_cost(engine.hand[fodder])):
 				fodder = i
 		scene.sacrifice_hand_card(fodder)
 		actions += 1

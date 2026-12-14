@@ -40,7 +40,7 @@ enum Type {
 	AIM_CHANGED, ## The witch's aim moved: target = the newly aimed enemy (null when none is left). After an explicit aim, or when the aimed enemy died (falls back to the front enemy).
 	DISCOUNT_CHANGED, ## The discount on the next card played changed (Moonrise sets it, a play uses it up, the turn end drops it): amount = discount now.
 	CARDS_EXILED, ## Ethereal cards left the sequence for good (after SEQUENCE_BROKEN / SEQUENCE_CLEARED): cards, amount = count.
-	MOON_PHASE_FIZZLED, ## A Moon-phase card could not pay its Moonlight: entry, entry_index, amount = the cost, text. The sequence breaks after the replay.
+	MOON_PHASE_FIZZLED, ## A Moon-phase card could not pay its Moonlight: entry, entry_index, amount = the cost, text. The card played after it breaks the sequence and starts a new one (nothing was spent).
 	SHIELD_CHANGED, ## target, amount = shield charges now, text = "spent" (a hit spent one and dealt 0) or "gained".
 	ON_DEATH_TRIGGERED, ## target = the dead enemy whose on-death effects resolve now (their events follow). After its ENEMY_DIED.
 	ENEMY_SPAWNED, ## target = the new enemy, source = the spawner (alive or just dead), amount = its index in CombatEngine.enemies. INTENT_CHANGED for it follows.

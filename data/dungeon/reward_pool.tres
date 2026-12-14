@@ -16,9 +16,15 @@
 [ext_resource type="Resource" uid="uid://ce5b6kjv058wu" path="res://data/cards/slumber_party.tres" id="c_slumber_party"]
 [ext_resource type="Resource" uid="uid://db51xwkb6dm4v" path="res://data/cards/spiritual_instinct.tres" id="c_spiritual_instinct"]
 [ext_resource type="Resource" uid="uid://jmx2j85oqp2t" path="res://data/cards/waning_moon.tres" id="c_waning_moon"]
+[ext_resource type="Resource" path="res://data/cards/pillow_flurry.tres" id="c_pillow_flurry"]
+[ext_resource type="Resource" path="res://data/cards/dream_shield.tres" id="c_dream_shield"]
+[ext_resource type="Resource" path="res://data/cards/moonlight_crystal.tres" id="c_moonlight_crystal"]
+[ext_resource type="Resource" path="res://data/cards/wake_up.tres" id="c_wake_up"]
+[ext_resource type="Resource" path="res://data/cards/lucid_glimpse.tres" id="c_lucid_glimpse"]
 
 [resource]
 script = ExtResource("2_4vyfj")
-cards = Array[ExtResource("1_j0jel")]([ExtResource("c_lullaby"), ExtResource("c_daydreaming"), ExtResource("c_moonrise"), ExtResource("c_comet_shower"), ExtResource("c_waning_moon"), ExtResource("c_slumber_party"), ExtResource("c_deep_sleep"), ExtResource("c_rem"), ExtResource("c_channel"), ExtResource("c_moonfall"), ExtResource("c_dreamweaver"), ExtResource("c_eclipse"), ExtResource("c_goodnight_kiss"), ExtResource("c_spiritual_instinct")])
+cards = Array[ExtResource("1_j0jel")]([ExtResource("c_lullaby"), ExtResource("c_daydreaming"), ExtResource("c_moonrise"), ExtResource("c_comet_shower"), ExtResource("c_waning_moon"), ExtResource("c_slumber_party"), ExtResource("c_deep_sleep"), ExtResource("c_rem"), ExtResource("c_channel"), ExtResource("c_moonfall"), ExtResource("c_dreamweaver"), ExtResource("c_eclipse"), ExtResource("c_goodnight_kiss"), ExtResource("c_spiritual_instinct"), ExtResource("c_pillow_flurry"), ExtResource("c_dream_shield"), ExtResource("c_moonlight_crystal"), ExtResource("c_wake_up"), ExtResource("c_lucid_glimpse")])
 uncommon_per_level = 0.08
 rare_per_level = 0.04
+common_only_levels = 2

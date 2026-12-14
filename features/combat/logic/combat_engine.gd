@@ -40,8 +40,6 @@ var mana: int = 0
 ## Mana off the next card played (Moonrise, SDD 6 FR-19): set, never stacked; the next play uses it up (even a 0-cost or
 ## breaking one), a sacrifice does not, and it is lost at the end of the turn. Read costs through [method live_cost].
 var cost_discount: int = 0
-## Set during a replay when a Moon-phase card could not pay: the sequence breaks once the replay finishes.
-var _moon_phase_fizzled: bool = false
 ## Player turns started so far (1 during the first player turn).
 var turn: int = 0
 var outcome: Outcome = Outcome.ONGOING
@@ -146,13 +144,25 @@ func play_card(hand_index: int, target: Combatant = null) -> bool:
 		_trigger_spore(card)
 		if outcome != Outcome.ONGOING:
 			return true
-	if not sequence.would_extend(card):
+	var links: bool = sequence.would_extend(card)
+	var broke_text: String = ""
+	if links:
+		# A card played right after a Moon-phase card pays its Moonlight once, now, before anything resolves: the link
+		# holds (later replays do not charge again) or, when short, fizzles and the card starts a sequence of its own.
+		var phase_entry: SequenceEntry = _moon_phase_link_source(card)
+		if phase_entry != null and not spend_moonlight(phase_entry.card.moon_phase_cost, phase_entry):
+			var fizzled: CombatEvent = _witch_context(phase_entry).make_event(CombatEvent.Type.MOON_PHASE_FIZZLED, witch, phase_entry.card.moon_phase_cost)
+			fizzled.text = "Not enough Moonlight: the link fizzles"
+			record(fizzled)
+			links = false
+			broke_text = "Not enough Moonlight for %s: the sequence breaks" % phase_entry.display_name()
+	if not links:
 		var chain_cost: int = sequence.chain_cost_for(card)
 		var removed: Array[SequenceEntry] = sequence.break_sequence()
 		var broke := CombatEvent.make(CombatEvent.Type.SEQUENCE_BROKEN)
 		broke.card = card
 		broke.entries_removed = removed
-		broke.text = "%s (cost %d) does not link to the last card" % [card.display_name, chain_cost]
+		broke.text = broke_text if broke_text != "" else "%s (cost %d) does not link to the last card" % [card.display_name, chain_cost]
 		record(broke)
 		_discard_entries(removed)
 	# The chain cost is fixed on entry, after a possible break (a dynamic cost card starts a new sequence at 1).
@@ -268,7 +278,7 @@ func live_cost(card: CardData) -> int:
 ## a play that breaks restarts the sequence).
 func live_info(card: CardData) -> Dictionary:
 	var position: int = 1
-	if sequence.has_player_entries() and sequence.would_extend(card):
+	if sequence.has_player_entries() and would_extend(card):
 		position = sequence.entries.filter(func(e: SequenceEntry) -> bool: return not e.is_enemy()).size() + 1
 	return {"moonlight": moonlight(), "living_enemies": enemies.size(), "position": position}
 
@@ -303,12 +313,38 @@ func sacrifice_unlocked() -> bool:
 func preview_play(card: CardData) -> PlayPreview:
 	if live_cost(card) > mana:
 		return PlayPreview.UNAFFORDABLE
-	return PlayPreview.EXTEND if sequence.would_extend(card) else PlayPreview.BREAK
+	return PlayPreview.EXTEND if would_extend(card) else PlayPreview.BREAK
+
+
+## The Moon-phase entry that [param card] would link after and so pay for (the last player entry, when it is Moon-phase
+## and the card extends the sequence), or null.
+func _moon_phase_link_source(card: CardData) -> SequenceEntry:
+	var last: SequenceEntry = SequenceTracker.last_player_in(sequence.entries)
+	if last != null and last.card != null and last.card.moon_phase and sequence.would_extend(card):
+		return last
+	return null
+
+
+## Whether [param card] would extend the sequence right now: it links ([method SequenceTracker.would_extend]) and, after
+## a Moon-phase card, the witch has the Moonlight that card asks for (paid once, at play time). Previews, bots and
+## views use this; [method play_card] follows the same rule.
+func would_extend(card: CardData) -> bool:
+	var phase_entry: SequenceEntry = _moon_phase_link_source(card)
+	if phase_entry != null and moonlight() < phase_entry.card.moon_phase_cost:
+		return false
+	return sequence.would_extend(card)
+
+
+## Whether [param card] would link but the witch is short of the Moon-phase cost (the play then breaks).
+func moon_phase_short(card: CardData) -> bool:
+	return sequence.would_extend(card) and not would_extend(card)
 
 
 ## The combinations linking [param card] to the last player entry (empty when it would break the sequence,
 ## or when there is no player entry yet).
 func preview_combinations(card: CardData) -> Array[SequenceTracker.Combination]:
+	if moon_phase_short(card):
+		return []
 	return sequence.combinations_with(card)
 
 
@@ -974,20 +1010,11 @@ func _discard_entries(removed: Array[SequenceEntry]) -> void:
 		record(event)
 
 
-## Replays the whole sequence; a Moon-phase card that could not pay breaks the sequence once the replay is over.
+## Replays the whole sequence.
 func _replay_all() -> void:
 	for entry: SequenceEntry in sequence.entries:
 		queue.push_entry(entry)
 	_run_queue()
-	if _moon_phase_fizzled:
-		_moon_phase_fizzled = false
-		if outcome == Outcome.ONGOING and not sequence.entries.is_empty():
-			var removed: Array[SequenceEntry] = sequence.break_sequence()
-			var broke := CombatEvent.make(CombatEvent.Type.SEQUENCE_BROKEN)
-			broke.entries_removed = removed
-			broke.text = "Not enough Moonlight: the sequence breaks"
-			record(broke)
-			_discard_entries(removed)
 
 
 ## An Ethereal entry resolves once (SDD 6 FR-16): never on replays, never again.
@@ -995,26 +1022,8 @@ func _resolves_no_more(entry: SequenceEntry) -> bool:
 	return entry.card != null and entry.card.ethereal and entry.times_resolved > 0
 
 
-## A player entry finished one resolution (all its effects applied). A Moon-phase card with a later entry in the
-## sequence pays its Moonlight now (SDD 6 FR-15); when short nothing is spent, the link fizzles and the sequence
-## breaks after the replay.
-func _after_resolution(entry: SequenceEntry) -> void:
-	if entry == null or entry.is_enemy() or outcome != Outcome.ONGOING or not entry.card.moon_phase:
-		return
-	var at: int = sequence.index_of(entry)
-	if at < 0 or at >= sequence.entries.size() - 1:
-		return
-	if spend_moonlight(entry.card.moon_phase_cost, entry):
-		return
-	var fizzled: CombatEvent = _witch_context(entry).make_event(CombatEvent.Type.MOON_PHASE_FIZZLED, witch, entry.card.moon_phase_cost)
-	fizzled.text = "Not enough Moonlight: the link fizzles"
-	record(fizzled)
-	_moon_phase_fizzled = true
-
-
 ## Processes the queue one effect at a time. An entry whose enemy died is skipped; the fight ending clears the rest.
-## An Ethereal entry that already resolved is skipped whole (no activation). When a player entry finishes a
-## resolution (the next item belongs to another entry, or the queue drained), [method _after_resolution] runs.
+## An Ethereal entry that already resolved is skipped whole (no activation).
 func _run_queue() -> void:
 	var activated: SequenceEntry = null
 	var skipped: SequenceEntry = null
@@ -1027,7 +1036,6 @@ func _run_queue() -> void:
 		if entry == skipped:
 			continue
 		if entry != activated:
-			_after_resolution(activated)
 			activated = null
 			skipped = null
 			if outcome != Outcome.ONGOING:
@@ -1049,8 +1057,6 @@ func _run_queue() -> void:
 				_react_to_card_resolved()
 		if item.effect != null and item.effect.happens(ctx.replay):
 			item.effect.apply(ctx)
-	if outcome == Outcome.ONGOING:
-		_after_resolution(activated)
 	queue.clear()
 
 
