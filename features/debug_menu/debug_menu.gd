@@ -56,6 +56,9 @@ const KEY_OVERLAY := &"overlay"
 @onready var _max_hp_spin: SpinBox = %MaxHpSpin
 @onready var _set_max_hp_button: Button = %SetMaxHpButton
 @onready var _unlock_door_button: Button = %UnlockDoorButton
+@onready var _dungeon_box: VBoxContainer = $Margin/VBox/Tabs/Dungeon/VBox
+@onready var _combat_box: VBoxContainer = $Margin/VBox/Tabs/Combat/VBox
+@onready var _deck_label: Label = %DeckLabel
 @onready var _all_cards_list: ItemList = %AllCardsList
 @onready var _deck_list: ItemList = %DeckList
 @onready var _add_card_button: Button = %AddCardButton
@@ -70,6 +73,9 @@ const KEY_OVERLAY := &"overlay"
 @onready var _go_to_bakery_button: Button = %GoToBakeryButton
 @onready var _back_button: Button = %BackButton
 
+## The "Current HP" controls of the Dungeon tab (the live run) and of the Combat tab (the live fight).
+var _run_hp: HpControl
+var _fight_hp: HpControl
 var _all_cards: Array[CardData] = []
 var _is_overlay: bool = false
 ## Upgrade id -> its toggle.
@@ -108,6 +114,10 @@ func _ready() -> void:
 	_popularity_plus_button.pressed.connect(func() -> void: change_popularity(popularity_step))
 	_set_max_hp_button.pressed.connect(func() -> void: set_max_health(int(_max_hp_spin.value)))
 	_unlock_door_button.pressed.connect(unlock_door)
+	_run_hp = HpControl.new(_dungeon_box, "Current HP (exploring)", "No run is active",
+			func(value: int) -> void: set_run_health(value))
+	_fight_hp = HpControl.new(_combat_box, "Current HP (live fight)", "No fight is running",
+			func(value: int) -> void: set_fight_health(value))
 	_add_card_button.pressed.connect(_on_add_card_pressed)
 	_all_cards_list.item_activated.connect(func(_index: int) -> void: _on_add_card_pressed())
 	_remove_card_button.pressed.connect(_on_remove_card_pressed)
@@ -234,7 +244,37 @@ func clear_compost() -> void:
 #region Dungeon
 func set_max_health(value: int) -> void:
 	GameState.max_health = maxi(value, 1)
+	var run_control: LiveRunControl = LiveSession.run
+	if run_control != null:
+		# A run is live: its max becomes base + the stars' bonus, current HP moves by the same delta.
+		run_control.set_base_max_health(GameState.max_health)
+		_done("Max HP set to %d (the live run: %d / %d)" % [GameState.max_health, run_control.get_health(),
+				run_control.get_max_health()])
+		return
 	_done("Max HP set to %d" % GameState.max_health)
+
+
+## Sets the live run's current HP (Dungeon tab, while exploring). 0 ends the run like a lost fight when play resumes.
+func set_run_health(value: int) -> void:
+	var run_control: LiveRunControl = LiveSession.run
+	if run_control == null or not run_control.can_set_health():
+		_done("No run to edit right now")
+		return
+	run_control.set_health(value)
+	_done("Run HP set to %d / %d%s" % [run_control.get_health(), run_control.get_max_health(),
+			" (the run is lost when you resume)" if run_control.get_health() <= 0 else ""])
+
+
+## Sets the witch's HP in the live fight at once (Combat tab). 0 kills her: the fight is lost when play resumes.
+func set_fight_health(value: int) -> void:
+	var fight: LiveFightControl = LiveSession.active_fight()
+	if fight == null:
+		_done("No fight is running")
+		return
+	var max_hp: int = fight.get_max_health()
+	fight.set_health(value)
+	_done("Fight HP set to %d / %d%s" % [clampi(value, 0, max_hp), max_hp,
+			" (the fight is lost when you resume)" if value <= 0 else ""])
 
 
 func unlock_door() -> void:
@@ -256,27 +296,43 @@ static func load_cards(dir: String) -> Array[CardData]:
 	return out
 
 
+## The deck the Cards tab shows and edits: the live run's deck during an expedition, else [member GameState.deck].
+func edited_deck() -> Array[CardData]:
+	return LiveSession.run.get_deck() if LiveSession.run != null else GameState.deck
+
+
+func _set_edited_deck(cards: Array[CardData]) -> void:
+	if LiveSession.run != null:
+		LiveSession.run.set_deck(cards)
+	else:
+		GameState.set_deck(cards)
+
+
+func _deck_name() -> String:
+	return "expedition deck" if LiveSession.run != null else "deck"
+
+
 func add_card(card: CardData) -> void:
-	var cards: Array[CardData] = GameState.deck.duplicate()
+	var cards: Array[CardData] = edited_deck().duplicate()
 	cards.append(card)
-	GameState.set_deck(cards)
-	_done("Added %s to the deck" % card.display_name)
+	_set_edited_deck(cards)
+	_done("Added %s to the %s" % [card.display_name, _deck_name()])
 
 
 func remove_card_at(index: int) -> void:
-	if index < 0 or index >= GameState.deck.size():
+	var cards: Array[CardData] = edited_deck().duplicate()
+	if index < 0 or index >= cards.size():
 		return
-	var cards: Array[CardData] = GameState.deck.duplicate()
 	var removed: CardData = cards.pop_at(index)
-	GameState.set_deck(cards)
-	_done("Removed %s from the deck" % removed.display_name)
+	_set_edited_deck(cards)
+	_done("Removed %s from the %s" % [removed.display_name, _deck_name()])
 
 
-## Resets the deck to the starting deck of data/new_game.tres.
+## Resets the deck (the expedition's during a run) to the starting deck of data/new_game.tres.
 func reset_deck() -> void:
 	var config: NewGameConfig = load(GameState.NEW_GAME_CONFIG_PATH) as NewGameConfig
-	GameState.set_deck(config.get_starting_cards() if config != null else [] as Array[CardData])
-	_done("Deck reset to the starting deck")
+	_set_edited_deck(config.get_starting_cards() if config != null else [] as Array[CardData])
+	_done("%s reset to the starting deck" % _deck_name().capitalize())
 
 
 func _on_add_card_pressed() -> void:
@@ -310,12 +366,17 @@ func set_star_lit(id: StringName, lit: bool) -> void:
 		StarChart.grant(stars_familiar, id)
 	else:
 		StarChart.unlight(stars_familiar, id)
+	if LiveSession.run != null:
+		# The live run reads the new stars from its next fight on (max HP follows at once).
+		LiveSession.run.refresh_familiar_modifiers()
 	_done("%s %s" % [label, "lit" if lit else "put out"])
 
 
 ## Debug: puts out every star of [member stars_familiar] (no refund).
 func reset_stars() -> void:
 	StarChart.reset(stars_familiar)
+	if LiveSession.run != null:
+		LiveSession.run.refresh_familiar_modifiers()
 	_done("%s's stars reset" % String(stars_familiar).capitalize())
 
 
@@ -395,15 +456,27 @@ func _refresh() -> void:
 	var pastries: int = 0
 	for id: StringName in GameState.crafted_goods:
 		pastries += GameState.crafted_goods[id]
+	var run_control: LiveRunControl = LiveSession.run
+	var deck: Array[CardData] = edited_deck()
+	var deck_text: String = "Deck %d cards" % GameState.deck.size()
+	if run_control != null and deck != GameState.deck:
+		deck_text = "Deck %d cards (expedition %d)" % [GameState.deck.size(), deck.size()]
 	var popularity_line: String = "%d (%s)" % [GameState.popularity, Popularity.tier_name(Popularity.tier())]
-	_status_label.text = "Day %d   |   %d Obols   |   Popularity %s   |   Deck %d cards   |   Pantry %d   |   Pastries %d   |   Max HP %d   |   Door %s   |   Stars %d/%d" % [
-		GameState.day, GameState.obols, popularity_line, GameState.deck.size(), pantry, pastries, GameState.max_health,
+	_status_label.text = "Day %d   |   %d Obols   |   Popularity %s   |   %s   |   Pantry %d   |   Pastries %d   |   Max HP %d   |   Door %s   |   Stars %d/%d" % [
+		GameState.day, GameState.obols, popularity_line, deck_text, pantry, pastries, GameState.max_health,
 		"used today" if GameState.door_used_today else "open", StarChart.lit_count(stars_familiar),
 		StarChart.total_count(stars_familiar)]
 	_deck_list.clear()
-	for card: CardData in GameState.deck:
+	_deck_label.text = "Current expedition deck" if run_control != null else "Current deck"
+	for card: CardData in deck:
 		_deck_list.add_item(_card_line(card))
-	_max_hp_spin.value = GameState.max_health
+	_run_hp.refresh(run_control != null and run_control.can_set_health(),
+			run_control.get_health() if run_control != null else 0,
+			run_control.get_max_health() if run_control != null else 0)
+	var fight: LiveFightControl = LiveSession.active_fight()
+	_fight_hp.refresh(fight != null, fight.get_health() if fight != null else 0,
+			fight.get_max_health() if fight != null else 0)
+	_max_hp_spin.value = run_control.get_max_health() if run_control != null else GameState.max_health
 	_popularity_slider.set_value_no_signal(GameState.popularity)
 	_popularity_value_label.text = popularity_line
 	for id: StringName in _upgrade_buttons:
@@ -415,3 +488,67 @@ func _refresh() -> void:
 
 func _card_line(card: CardData) -> String:
 	return "%s  (cost %d)" % [card.display_name, card.cost]
+
+
+## One "Current HP" control: a SpinBox 0..max with "Full heal" and "Set to 1". [member apply] gets the new value;
+## [method refresh] shows the live health, or [member idle_text] and disabled buttons when there is nothing to edit.
+class HpControl:
+	extends RefCounted
+
+	var apply: Callable
+	var idle_text: String
+	var spin: SpinBox
+	var full_button: Button
+	var one_button: Button
+	var note: Label
+	var _max: int = 1
+
+	func _init(parent: Container, title: String, p_idle_text: String, p_apply: Callable) -> void:
+		apply = p_apply
+		idle_text = p_idle_text
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override(&"separation", 20)
+		parent.add_child(row)
+		var label := Label.new()
+		label.text = title
+		label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(label)
+		spin = SpinBox.new()
+		spin.custom_minimum_size = Vector2(180, 64)
+		spin.min_value = 0
+		spin.max_value = 999
+		spin.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(spin)
+		var set_button := Button.new()
+		set_button.text = "Set HP"
+		set_button.custom_minimum_size = Vector2(180, 64)
+		set_button.pressed.connect(func() -> void: apply.call(int(spin.value)))
+		row.add_child(set_button)
+		full_button = Button.new()
+		full_button.text = "Full heal"
+		full_button.custom_minimum_size = Vector2(180, 64)
+		full_button.pressed.connect(func() -> void: apply.call(_max))
+		row.add_child(full_button)
+		one_button = Button.new()
+		one_button.text = "Set to 1"
+		one_button.custom_minimum_size = Vector2(180, 64)
+		one_button.pressed.connect(func() -> void: apply.call(1))
+		row.add_child(one_button)
+		note = Label.new()
+		note.text = idle_text
+		parent.add_child(note)
+		set_button.set_meta(&"hp_set_button", true)
+		spin.set_meta(&"hp_set_button", set_button)
+
+	func refresh(enabled: bool, health: int, max_health: int) -> void:
+		_max = maxi(max_health, 1)
+		spin.max_value = _max
+		spin.editable = enabled
+		(spin.get_meta(&"hp_set_button") as Button).disabled = not enabled
+		full_button.disabled = not enabled
+		one_button.disabled = not enabled
+		if enabled:
+			spin.set_value_no_signal(health)
+			note.text = "HP %d / %d" % [health, max_health]
+		else:
+			note.text = idle_text

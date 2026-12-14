@@ -70,7 +70,7 @@ func test_every_catalog_room_loads() -> void:
 			assert_not_null(world.get_centrepiece(), "%s has a centrepiece" % node.id)
 			assert_eq(world.get_centrepiece().kind, node.kind, "centrepiece matches the perk")
 			assert_eq(world.get_enemies().size(), 0, "perk rooms have no enemies")
-			assert_eq(world.get_gathering_spots().size(), 0, "perk rooms have no spots")
+			assert_false(world.get_gathering_spots().is_empty(), "perk rooms have a gathering spot")
 			for door: ExitDoor in world.get_doors():
 				assert_true(door.is_open(), "unguarded door is open")
 		else:

@@ -8,6 +8,14 @@
 [ext_resource type="PackedScene" path="res://features/dungeon/world/exit_door.tscn" id="6_6ostk"]
 [ext_resource type="Script" path="res://features/dungeon/world/exit_door.gd" id="7_0cpr0"]
 [ext_resource type="Script" path="res://core/world/follow_camera.gd" id="camera_preview_script"]
+[ext_resource type="PackedScene" path="res://features/dungeon/world/gathering_spot.tscn" id="gs_scene"]
+[ext_resource type="Script" path="res://core/data_types/ingredient_amount.gd" id="gs_amount"]
+[ext_resource type="Resource" path="res://data/ingredients/bat_wings.tres" id="gs_ing"]
+
+[sub_resource type="Resource" id="Resource_gather"]
+script = ExtResource("gs_amount")
+ingredient = ExtResource("gs_ing")
+amount = 2
 
 [node name="AltarRoom" type="Node3D" unique_id=45729007]
 script = ExtResource("1_bmip8")
@@ -64,6 +72,15 @@ script = ExtResource("7_0cpr0")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.5, 0, -5)
 script = ExtResource("7_0cpr0")
 slot = 1
+
+[node name="GatherSpot" parent="EntryRoom" instance=ExtResource("gs_scene")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.8, 0, 2.5)
+label_text = "candles"
+yields = Array[ExtResource("gs_amount")]([SubResource("Resource_gather")])
+presses = 2
+color = Color(0.6, 0.55, 0.4, 1)
+decoration = 2
+block_size = Vector2(0.9, 0.8)
 
 [node name="CameraPreview" type="Camera3D" parent="." node_paths=PackedStringArray("editor_focus")]
 current = false

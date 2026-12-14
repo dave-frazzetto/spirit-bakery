@@ -1,0 +1,51 @@
+class_name DungeonRunControl
+extends LiveRunControl
+## The dungeon host's end of the debug contract ([LiveSession], ADR debug-menu-reaches-the-live-run-through-a-core-
+## contract): edits the live [RunState] on behalf of the debug menu. Rules sit in [RunState]; the host only learns
+## about changes (HUD refresh) and a health set to 0 (the run is lost once the game menu closes).
+
+var _host: DungeonRun
+var _run: RunState
+
+
+func _init(host: DungeonRun, run: RunState) -> void:
+	_host = host
+	_run = run
+
+
+func get_deck() -> Array[CardData]:
+	return _run.deck.duplicate()
+
+
+func set_deck(cards: Array[CardData]) -> void:
+	_run.deck = cards.duplicate()
+	_host.on_run_edited()
+
+
+func get_health() -> int:
+	return _run.health
+
+
+func get_max_health() -> int:
+	return _run.max_health
+
+
+func can_set_health() -> bool:
+	return _host.can_edit_run_health()
+
+
+func set_health(value: int) -> void:
+	if not can_set_health():
+		return
+	_run.set_health(value)
+	_host.on_run_edited()
+
+
+func set_base_max_health(value: int) -> void:
+	_run.set_base_max_health(value)
+	_host.on_run_edited()
+
+
+func refresh_familiar_modifiers() -> void:
+	_run.apply_familiar_modifiers(FamiliarModifiers.current())
+	_host.on_run_edited()

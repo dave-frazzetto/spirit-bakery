@@ -159,6 +159,7 @@ var _hand_views: Array[HandCard] = []
 var _dragged: HandCard
 var _busy: bool = false
 var _finished: bool = false
+var _fight_control: CombatFightControl
 var _result: CombatResult
 var _return_options: Dictionary = {}
 var _settings: CombatSettings
@@ -254,6 +255,36 @@ func finish(won: bool) -> void:
 	_result = forced
 	_finished = true
 	return_to_caller()
+
+
+func _exit_tree() -> void:
+	if _fight_control != null:
+		LiveSession.unregister_fight(_fight_control)
+
+
+## True while the debug menu may still set the witch's health (the fight is on).
+func can_debug_set_health() -> bool:
+	return _engine != null and not _finished and not _engine.is_over()
+
+
+## Debug (through [CombatFightControl]): sets the witch's health in the live fight now. At 0 the engine records
+## the loss and the next [method _on_game_menu_closed] plays it out.
+func debug_set_witch_health(value: int) -> void:
+	if not can_debug_set_health():
+		return
+	_engine.set_witch_health(value)
+	var shown: CombatViewState.Shown = _state.shown.get(_engine.witch)
+	if shown != null:
+		shown.health = _engine.witch.health
+		shown.max_health = _engine.witch.max_health
+	_refresh_combatant(_engine.witch)
+
+
+## The game menu closed: when the debug menu killed the witch the loss plays now (events, banner, result), through
+## the same path as any lost fight; mid-playback the end of the playback finishes it.
+func _on_game_menu_closed(_resumed: bool) -> void:
+	if _engine != null and _engine.is_over() and not _finished and not _busy:
+		_present(_engine.take_events())
 
 
 #region Test API
@@ -463,6 +494,10 @@ func _start_fight() -> void:
 	_mana_pool.clear_hint()
 	_update_speed_button()
 	_refresh_all()
+	# Debug contract: the debug menu may set the witch's health in this live fight (LiveSession).
+	_fight_control = CombatFightControl.new(self)
+	LiveSession.register_fight(_fight_control)
+	EventBus.game_menu_closed.connect(_on_game_menu_closed)
 	_engine.start()
 	_present(_engine.take_events())
 
