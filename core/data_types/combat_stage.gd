@@ -34,6 +34,14 @@ func play_lunge(_slot: int, _target_slot: int, _duration: float) -> void:
 	pass
 
 
+## Obi casts the witch's card (playtest 13/12): a spell of [param kind] ([enum CardData.Kind]) lasting about
+## [param duration] seconds. Attack: a bolt flies to each of [param target_slots]; Defense: a ward blooms around
+## the witch; Utility: sparkles rise from Obi. [param tier] is the sequence-length tier (0 none, 1 glow,
+## 2 fire, 3 fireworks) and escalates the look ([CastSettings]).
+func play_cast(_kind: int, _target_slots: Array[int], _tier: int, _duration: float) -> void:
+	pass
+
+
 ## The actor in [param slot] is hit (shake / flash).
 func play_hit(_slot: int, _duration: float) -> void:
 	pass

@@ -19,6 +19,10 @@ var _enemies: Array[PlaceholderBillboard] = []
 ## Actors made for enemies spawned during the fight; freed by [method free_spawned].
 var _spawned: Array[PlaceholderBillboard] = []
 
+## The cast effects (built on the first cast, freed with the fight) and their tunables.
+var cast_settings: CastSettings
+var _cast_fx: CastFx3D
+
 ## Offset (metres) from the spawner's actor to the first spawn; each further spawn fans out by the same step.
 var spawn_offset: Vector3 = Vector3(0.7, 0.0, 0.25)
 
@@ -70,6 +74,24 @@ func play_lunge(slot: int, target_slot: int, duration: float) -> void:
 	actor.play_lunge(target.global_position if target != null else null, duration)
 
 
+func play_cast(kind: int, target_slots: Array[int], tier: int, duration: float) -> void:
+	var caster: PlaceholderBillboard = get_actor(FAMILIAR)
+	if caster == null:
+		caster = get_actor(WITCH)
+	if caster == null or duration <= 0.0:
+		return
+	if _cast_fx == null or not is_instance_valid(_cast_fx):
+		_cast_fx = CastFx3D.new(cast_settings)
+		caster.get_parent().add_child(_cast_fx)
+		_cast_fx.top_level = true
+	var targets: Array[PlaceholderBillboard] = []
+	for slot: int in target_slots:
+		var actor: PlaceholderBillboard = get_actor(slot)
+		if actor != null and actor != caster:
+			targets.append(actor)
+	_cast_fx.cast(caster, get_actor(WITCH), kind, targets, tier, duration)
+
+
 func play_hit(slot: int, duration: float) -> void:
 	var actor: PlaceholderBillboard = get_actor(slot)
 	if actor != null:
@@ -111,3 +133,6 @@ func free_spawned() -> void:
 		if is_instance_valid(actor):
 			actor.queue_free()
 	_spawned.clear()
+	if _cast_fx != null and is_instance_valid(_cast_fx):
+		_cast_fx.queue_free()
+	_cast_fx = null
