@@ -632,6 +632,10 @@ func return_to_bakery() -> void:
 func abandon() -> bool:
 	if is_prologue() or _state == State.ENDED:
 		return false
+	if _state == State.SUMMARY:
+		# The run is already won and recorded: leaving now is just going home.
+		return_to_bakery()
+		return true
 	_abandoned = true
 	_set_state(State.ENDED)
 	StoryDirector.cancel()
