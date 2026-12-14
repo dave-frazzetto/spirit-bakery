@@ -94,6 +94,41 @@ func play_lunge(target: Variant, duration: float) -> void:
 	_tween.tween_property(_face, ^"position", Vector3.ZERO, duration * 0.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
 
 
+## Hops by [param offset] (billboard-local metres) and back: a small bob, no target needed.
+func play_hop(offset: Vector3, duration: float) -> void:
+	if _face == null:
+		return
+	_reset_motion()
+	if duration <= 0.0:
+		return
+	_tween = create_tween()
+	_tween.tween_property(_face, ^"position", offset, duration * 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_tween.tween_property(_face, ^"position", Vector3.ZERO, duration * 0.65).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+
+
+## Turns once around the vertical axis (the flat sprite squashes through its edge).
+func play_spin(duration: float) -> void:
+	if _face == null:
+		return
+	_reset_motion()
+	if duration <= 0.0:
+		return
+	_tween = create_tween()
+	_tween.tween_method(_set_spin, 0.0, 1.0, duration)
+	_tween.tween_callback(_set_spin.bind(0.0))
+
+
+## Rises by [param height] metres and settles back.
+func play_rise(height: float, duration: float) -> void:
+	play_hop(Vector3(0, height, 0), duration)
+
+
+func _set_spin(t: float) -> void:
+	var x: float = cos(t * TAU)
+	_sprite.scale.x = x
+	_label.scale.x = x
+
+
 ## Shakes sideways and flashes red.
 func play_hit(duration: float) -> void:
 	if _face == null:
@@ -140,6 +175,8 @@ func _reset_motion() -> void:
 	if _tween != null and _tween.is_valid():
 		_tween.kill()
 	_face.position = Vector3.ZERO
+	_sprite.scale = Vector3.ONE
+	_label.scale = Vector3.ONE
 	_sprite.modulate = Color(_sprite.modulate, 1.0) if _sprite.modulate.a > 0.0 else Color.WHITE
 
 

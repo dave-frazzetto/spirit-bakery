@@ -170,6 +170,9 @@ var _hovered_card: HandCard
 ## Obi's sequence VFX: the same tiers as the sequence column, around Obi (standalone) or Obi's actor (overlay).
 var _obi_juice: SequenceJuice
 var _obi_shake_time: float = 0.0
+## Standalone Combat Test: the 2D cast effects (built on the first cast) and the tunables of every cast.
+var _cast_fx: CastFx2D
+var _cast_settings_cache: CastSettings
 ## Overlay mode: where the fight is acted out (null = standalone battlefield).
 var _stage: CombatStage
 ## Overlay mode: the stage slot of every combatant ([constant CombatStage.WITCH], enemies 0..n-1 at the start).
@@ -650,6 +653,56 @@ func _lunge_target_slot(event: CombatEvent) -> int:
 			aimed = _state.enemies[0]
 		return _slots.get(aimed, CombatStage.WITCH) if aimed != null else CombatStage.WITCH
 	return CombatStage.WITCH
+
+
+## Every enemy slot the witch's activation hits: each DAMAGE target of the same source before the next
+## ACTIVATION (a Sweep card fans one per enemy); else the single aimed slot.
+func _cast_target_slots(event: CombatEvent) -> Array[int]:
+	var slots: Array[int] = []
+	for i: int in range(_playing_index + 1, _playing.size()):
+		var next: CombatEvent = _playing[i]
+		if next.type == CombatEvent.Type.ACTIVATION:
+			break
+		if next.type == CombatEvent.Type.DAMAGE and next.source == event.source and _slots.has(next.target):
+			var slot: int = _slots[next.target]
+			if not slots.has(slot):
+				slots.append(slot)
+	if slots.is_empty():
+		slots.append(_lunge_target_slot(event))
+	return slots
+
+
+## Obi's cast for the card of an ACTIVATION (playtest 13/12): the overlay's stage plays it with Obi's actor, the
+## standalone Combat Test draws the same spell from the witch's view. Same full cast on every resolution.
+func _play_cast(event: CombatEvent) -> void:
+	var duration: float = 0.0 if instant else _cast_settings().duration / playback_speed
+	var kind: int = event.entry.kind()
+	var tier: int = _obi_juice.tier if _obi_juice != null else 0
+	var slots: Array[int] = []
+	if kind == CardData.Kind.ATTACK:
+		slots = _cast_target_slots(event)
+	if is_overlay():
+		_stage.play_cast(kind, slots, tier, duration)
+		return
+	if duration <= 0.0:
+		return
+	if _cast_fx == null:
+		_cast_fx = CastFx2D.new(_cast_settings())
+		add_child(_cast_fx)
+	var points: Array[Vector2] = []
+	for enemy: Combatant in _state.enemies:
+		if slots.has(_slots.get(enemy, -1000)) and _views.has(enemy):
+			points.append((_views[enemy] as CombatantView).get_body_global_rect().get_center())
+	var witch_center: Vector2 = _witch_view.get_body_global_rect().get_center()
+	_cast_fx.cast(witch_center, kind, points, tier, duration)
+	if kind != CardData.Kind.ATTACK:
+		_witch_view.play_flash(_cast_settings().kind_color(kind).lightened(0.4), duration)
+
+
+func _cast_settings() -> CastSettings:
+	if _cast_settings_cache == null:
+		_cast_settings_cache = CastSettings.load_default()
+	return _cast_settings_cache
 #endregion
 
 
@@ -1242,10 +1295,14 @@ func _play_event(event: CombatEvent) -> void:
 			if not instant:
 				_sfx.play_activation(event)
 			var source_view: CombatantView = _views.get(event.source)
-			if is_overlay() and _slots.has(event.source):
+			var casts: bool = event.source != null and event.source.is_witch and event.entry != null and event.entry.card != null
+			if casts:
+				# The witch does not lunge: Obi casts a spell for the card's kind, every resolution (replays too).
+				_play_cast(event)
+			elif is_overlay() and _slots.has(event.source):
 				_stage.play_lunge(_slots[event.source], _lunge_target_slot(event), _beat())
 			if source_view != null:
-				if not is_overlay():
+				if not is_overlay() and not casts:
 					source_view.play_lunge(1.0 if event.source.is_witch else -1.0, _beat())
 				if event.action != null:
 					# Enemy actions are not in the sequence: name the move over the enemy instead.

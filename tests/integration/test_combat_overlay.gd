@@ -22,6 +22,9 @@ class FakeStage:
 	func play_lunge(slot: int, target_slot: int, _duration: float) -> void:
 		calls.append("lunge %d>%d" % [slot, target_slot])
 
+	func play_cast(kind: int, target_slots: Array[int], tier: int, _duration: float) -> void:
+		calls.append("cast %d>%s t%d" % [kind, target_slots, tier])
+
 	func play_hit(slot: int, _duration: float) -> void:
 		calls.append("hit %d" % slot)
 
@@ -45,7 +48,7 @@ func test_overlay_fight_uses_the_stage_and_never_routes() -> void:
 	var hit: EnemyActionData = K.action([K.dmg(2)], R.OPPONENT_FRONT, "Poke")
 	var deck: Array[CardData] = []
 	for i: int in 12:
-		deck.append(K.card(1, [K.dmg(3)], R.OPPONENT_FRONT, "Jab"))
+		deck.append(K.card(1, [K.dmg(3)], R.OPPONENT_FRONT, "Jab", CardData.Kind.ATTACK))
 	var req: CombatRequest = D.request(deck, [K.enemy(4, [hit], "A"), K.enemy(30, [hit], "B")], 40, 7)
 	var stage := FakeStage.new()
 	var routed_before: StringName = SceneRouter.current_scene_id
@@ -75,7 +78,8 @@ func test_overlay_fight_uses_the_stage_and_never_routes() -> void:
 	var turns: int = D.play_until_over(scene)
 	assert_true(engine.is_over(), "fight over after %d turns" % turns)
 	assert_eq(engine.outcome, CombatEngine.Outcome.WON)
-	assert_gt(stage.count("lunge -1>0"), 0, "the witch lunges at the front enemy")
+	assert_eq(stage.count("lunge -1"), 0, "the witch never lunges: Obi casts")
+	assert_gt(stage.count("cast 0>[0]"), 0, "Obi casts an attack bolt at the front enemy")
 	assert_gt(stage.count("hit 0"), 0, "the front enemy is hit")
 	assert_gt(stage.count("death 0"), 0, "enemy A falls")
 	assert_gt(stage.count("death 1"), 0, "enemy B falls")
