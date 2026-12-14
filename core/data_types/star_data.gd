@@ -10,7 +10,7 @@ extends Resource
 @export var display_name: String = "Star"
 ## What lighting it does, shown on the chart.
 @export_multiline var description: String = ""
-## Price in the chart's currency ([member StarChartData.currency], substance for Obi), paid when it is lit.
+## Price in the chart's currency ([member StarChartData.currency]; Obols when none, as for Obi), paid when it is lit.
 @export_range(0, 9999) var cost: int = 2
 ## Star ids (same chart) that must all be lit before this one can be lit: the lines of the constellation.
 @export var requires: Array[StringName] = []
