@@ -9,10 +9,14 @@ extends Node
 ##
 ## Flow: start node -> room. Door i -> next node i -> its room. Touching an enemy ->
 ## camera frames the fight, banner, combat overlay. Lost: the defeat line, run lost,
-## bakery. Won: health back to the run, enemy gone, substance to [GameState], card
-## offer (guard tier for guards and the boss), camera back, grace, exploring.
-## Won fights also give bones (per enemy, [member DungeonSettings.bones_per_enemy]) that fly to the HUD
-## counter ([BoneBurst]) before the card offer. Centrepiece -> perk overlay (one use per visit; the shop
+## bakery. Won: health back to the run, enemy gone, substance to [GameState], bones, camera back, grace, exploring.
+## Won fights give bones (per enemy, [member DungeonSettings.bones_per_enemy]) that fly to the HUD's ankh
+## ([BoneBurst]) and fill Obi's EXP bar: the bones earned are Obi's EXP ([ObiLevel], ADR
+## obi-levels-trigger-card-offers). Once they have landed, every level gained gives one 3-card offer (rarity by the
+## node's depth), shown one after another, each skippable; the camera is released once, after the last.
+## Sacrificial well ([SacrificialWell], [WellRules]): approaching it announces [constant StoryTriggers.WELL_APPROACHED],
+## then "Feed N bones" / "Leave"; its replies are [constant StoryTriggers.WELL_ANSWERED] beats; a feeding's heal flies
+## as blood drops ([BloodDrops]) into the health bar. Centrepiece -> perk overlay (one use per visit; the shop
 ## never runs out of uses). Pentagram (boss beaten) -> run
 ## won, summary, bakery. Ingredients and substance go to GameState the moment they
 ## are gathered or won, so a defeat keeps them; the deck lives only in the run.
@@ -29,7 +33,7 @@ extends Node
 ## the flashback at any time. Nothing persistent changes: no run events, no rewards; the HUD only shows how to
 ## walk (no map, inventory, deck or abandon).
 
-enum State { EXPLORING, FIGHT_INTRO, COMBAT, REWARD, PERK, MAP, INVENTORY, DIALOGUE, SUMMARY, ENDED }
+enum State { EXPLORING, FIGHT_INTRO, COMBAT, REWARD, PERK, MAP, INVENTORY, DIALOGUE, SUMMARY, ENDED, WELL }
 
 ## Payload key (bool, tests): no glides, banners or fades; the combat overlay is instant too.
 const KEY_INSTANT := &"dungeon_instant"
@@ -49,6 +53,8 @@ const _COMBAT_KEY_STORY_CONTEXT := &"combat_story_context"
 @export var room_catalog: DungeonRoomCatalog
 ## Rule tunables (grace, the substance ingredient).
 @export var settings: DungeonSettings
+## Sacrificial well tunables (price, heal).
+@export var well_settings: WellSettings
 @export_group("Perk overlays")
 @export var campfire_overlay: PackedScene
 @export var cauldron_overlay: PackedScene
@@ -84,6 +90,8 @@ const _COMBAT_KEY_STORY_CONTEXT := &"combat_story_context"
 @onready var _summary_label: Label = %SummaryLabel
 @onready var _return_button: Button = %ReturnButton
 @onready var _bone_burst: BoneBurst = %BoneBurst
+@onready var _well_panel: WellPanel = %WellPanel
+@onready var _blood_drops: BloodDrops = %BloodDrops
 @onready var _prologue_skip_button: Button = %PrologueSkipButton
 @onready var _flashback: Control = %Flashback
 @onready var _flashback_black: ColorRect = %FlashbackBlack
@@ -105,6 +113,10 @@ var _prologue_ending: bool = false
 ## Debug contract: the control registered in [LiveSession] while this (non-prologue) run exists.
 var _run_control: DungeonRunControl
 var _lost_by_debug: bool = false
+## The level offers being shown follow a fight (true: the camera is released after the last one).
+var _offers_after_fight: bool = false
+## The well being talked to.
+var _well: SacrificialWell
 
 
 func receive_payload(payload: Dictionary) -> void:
@@ -143,6 +155,11 @@ func _ready() -> void:
 	_world.centrepiece_used.connect(_on_centrepiece_used)
 	_world.gathered.connect(_on_gathered)
 	_world.interaction_changed.connect(_hud.set_interaction)
+	_world.well_approached.connect(_on_well_approached)
+	_well_panel.feed_pressed.connect(_on_well_feed)
+	_well_panel.leave_pressed.connect(_on_well_leave)
+	_blood_drops.drop_landed.connect(_hud.land_health)
+	_hud.set_level_settings(settings)
 	_hud.deck_requested.connect(_toggle_deck_overlay.bind(true))
 	_hud.inventory_requested.connect(toggle_inventory)
 	_deck_close_button.pressed.connect(_toggle_deck_overlay.bind(false))
@@ -214,6 +231,11 @@ func can_edit_run_health() -> bool:
 func _on_game_menu_closed(resumed: bool) -> void:
 	if not resumed:
 		return
+	if run != null and not run.ended and run.health > 0 and _state == State.EXPLORING and _pending_offers() > 0:
+		# Debug "+10 bones" / "+1 level": the levels' offers open now, as after a fight.
+		_set_state(State.FIGHT_INTRO)
+		_start_level_offers(false)
+		return
 	if run == null or run.ended or run.health > 0 or _lost_by_debug or not can_edit_run_health():
 		return
 	_lost_by_debug = true
@@ -241,6 +263,14 @@ func get_world() -> RoomWorld:
 ## The combat overlay (a CombatScene) while a fight is on, else null.
 func get_combat_overlay() -> Node:
 	return _combat if is_instance_valid(_combat) else null
+
+
+func get_well_panel() -> WellPanel:
+	return _well_panel
+
+
+func get_blood_drops() -> BloodDrops:
+	return _blood_drops
 
 
 func get_reward_picker() -> RewardPicker:
@@ -310,8 +340,9 @@ func story_context(encounter: EncounterData = null) -> Dictionary:
 ## Announces [param trigger] to the StoryDirector with this run's context and waits for its beats. While beats
 ## play the host is in [param state] (DIALOGUE by default); with no matching beat the state is untouched.
 ## Returns true when the host may go on (still in the tree, the prologue not ending).
-func _tell(trigger: StringName, encounter: EncounterData = null, state: State = State.DIALOGUE) -> bool:
+func _tell(trigger: StringName, encounter: EncounterData = null, state: State = State.DIALOGUE, extra: Dictionary = {}) -> bool:
 	var context: Dictionary = story_context(encounter)
+	context.merge(extra, true)
 	if not StoryDirector.select(trigger, context).is_empty():
 		_set_state(state)
 	await StoryDirector.fire(trigger, context)
@@ -336,6 +367,8 @@ func _load_node(node: MapNodeData) -> void:
 		push_error("DungeonRun: no room scene for node '%s'" % node.id)
 		return
 	_world.load_room(scene, node, _next_nodes, settings)
+	if _world.get_well() != null and WellRules.is_spent(run, _world.get_well().well_id):
+		_world.mark_well_spent()
 	_set_state(State.EXPLORING)
 
 
@@ -510,29 +543,57 @@ func _on_combat_finished(result: CombatResult) -> void:
 		await _bone_burst.fly(bone_points, bones, _hud.get_bones_target(), instant)
 		if not is_inside_tree() or _abandoned:
 			return
-	_offer_reward(enemy)
+	_start_level_offers(true)
 
 
-func _offer_reward(_enemy: WorldEnemy) -> void:
+func _pending_offers() -> int:
+	return run.pending_level_offers(settings) if settings != null and run != null else 0
+
+
+## Every Obi level gained and not yet rewarded gives one card offer, one after another. The EXP bar flashes
+## "Level up!" first. [param after_fight]: the camera is released after the last offer (else the witch explores).
+func _start_level_offers(after_fight: bool) -> void:
+	_offers_after_fight = after_fight
+	if _pending_offers() > 0:
+		_hud.show_run(run)
+		await _hud.play_level_up(instant)
+		if not is_inside_tree() or _abandoned:
+			return
+	_next_level_offer()
+
+
+## Shows the next pending level's offer, or ends the offers.
+func _next_level_offer() -> void:
+	while _pending_offers() > 0:
+		run.mark_level_offered()
+		var offer: Array[CardData] = _make_offer()
+		if offer.is_empty():
+			continue
+		_set_state(State.REWARD)
+		_reward_picker.show_offer(offer)
+		return
+	if _offers_after_fight:
+		_after_reward()
+	else:
+		_set_state(State.EXPLORING)
+
+
+## A 3-card offer whose rarity follows the current node's depth.
+func _make_offer() -> Array[CardData]:
 	var node: MapNodeData = run.get_current_node()
 	var depth: int = node.level if node != null else 1
-	var offer: Array[CardData] = []
-	if run.map.reward_pool != null:
-		offer = RewardGenerator.new(run.map.reward_pool, run.deck).generate_offer(depth, run.rng)
-	if offer.is_empty():
-		_after_reward()
-		return
-	_set_state(State.REWARD)
-	_reward_picker.show_offer(offer)
+	if run.map.reward_pool == null:
+		return []
+	return RewardGenerator.new(run.map.reward_pool, run.deck).generate_offer(depth, run.rng)
 
 
 func _on_reward_chosen(card: CardData) -> void:
 	run.add_card(card)
-	_after_reward()
+	_next_level_offer()
 
 
 func _on_reward_skipped() -> void:
-	_after_reward()
+	_next_level_offer()
 
 
 func _after_reward() -> void:
@@ -588,6 +649,73 @@ func _on_perk_finished() -> void:
 	if run.is_perk_used(run.current_node_id):
 		_world.mark_centrepiece_spent()
 	_set_state(State.EXPLORING)
+#endregion
+
+
+#region Sacrificial well
+func _on_well_approached(well: SacrificialWell) -> void:
+	if _state != State.EXPLORING or is_prologue() or well_settings == null:
+		return
+	_well = well
+	_set_state(State.WELL)
+	var spent: bool = WellRules.is_spent(run, well.well_id)
+	var mood: StringName = StoryTriggers.WELL_SPENT if spent else StoryTriggers.WELL_READY
+	if not await _tell(StoryTriggers.WELL_APPROACHED, null, State.WELL, {StoryTriggers.WELL_STATE: mood}):
+		return
+	if spent:
+		_end_well()
+		return
+	var price: int = WellRules.price(run, well_settings)
+	var can_pay: bool = run.can_afford(price)
+	if not can_pay:
+		if not await _tell(StoryTriggers.WELL_ANSWERED, null, State.WELL, {StoryTriggers.WELL_REPLY: StoryTriggers.REPLY_POOR}):
+			return
+	_set_state(State.WELL)
+	_well_panel.open(price, can_pay)
+
+
+func _on_well_feed() -> void:
+	if _state != State.WELL or _well == null:
+		return
+	_well_panel.close()
+	var result: Dictionary = WellRules.feed(run, _well.well_id, well_settings)
+	match result["outcome"]:
+		WellRules.Outcome.FULL_HEALTH:
+			if not await _tell(StoryTriggers.WELL_ANSWERED, null, State.WELL, {StoryTriggers.WELL_REPLY: StoryTriggers.REPLY_CHARITY}):
+				return
+		WellRules.Outcome.FED:
+			var healed: int = int(result["healed"])
+			_hud.hold_health(healed)
+			_hud.show_run(run)
+			if not await _tell(StoryTriggers.WELL_ANSWERED, null, State.WELL, {StoryTriggers.WELL_REPLY: StoryTriggers.REPLY_FED}):
+				return
+			_set_state(State.WELL)
+			await _blood_drops.fly(_world.well_screen_point(), healed, _hud.get_health_target(), instant)
+			if not is_inside_tree() or _abandoned:
+				return
+			_world.mark_well_spent()
+	_end_well()
+
+
+func _on_well_leave() -> void:
+	if _state != State.WELL:
+		return
+	_end_well()
+
+
+func _end_well() -> void:
+	_well_panel.close()
+	_well = null
+	_set_state(State.EXPLORING)
+
+
+## Approaches the room's well (tests): as if the witch pressed interact in reach.
+func approach_well() -> bool:
+	return _world.approach_well()
+
+
+func is_well_open() -> bool:
+	return _state == State.WELL
 #endregion
 
 
@@ -651,6 +779,7 @@ func abandon() -> bool:
 	_perk = null
 	_fight_enemy = null
 	_reward_picker.visible = false
+	_well_panel.close()
 	_fight_banner.visible = false
 	_end_run(false)
 	SceneRouter.goto(bakery_scene_id)
@@ -672,6 +801,8 @@ func _set_state(state: State) -> void:
 	if state == State.MAP:
 		_overview.show_run(run)
 	_summary_overlay.visible = state == State.SUMMARY
+	if state != State.WELL:
+		_well_panel.close()
 	# Combat and perk overlays have their own UI; elsewhere the HUD shows the run.
 	_hud.visible = state != State.COMBAT and state != State.PERK and state != State.SUMMARY and state != State.ENDED
 	_hud.set_exploring(state == State.EXPLORING)

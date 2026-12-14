@@ -18,9 +18,11 @@ signal pentagram_entered
 signal centrepiece_used(kind: MapNodeData.Kind)
 ## One press on a gathering spot gave [param bundle] (ingredient id -> count).
 signal gathered(bundle: Dictionary[StringName, int])
-## What the interact action would do right now changed: "gather", "use", or "" when nothing is in reach (the touch
+## What the interact action would do right now changed: "gather", "use", "approach", or "" when nothing is in reach (the touch
 ## controls show their interact button only while there is something to do).
 signal interaction_changed(verb: String)
+## The witch approached the room's sacrificial well (interact in reach; also once it is spent).
+signal well_approached(well: SacrificialWell)
 
 ## Room shown when the scene runs on its own (F6).
 @export var preview_layout: PackedScene
@@ -28,6 +30,8 @@ signal interaction_changed(verb: String)
 @export var default_settings: DungeonSettings
 ## How the witch, Obi and the enemies line up when a fight starts (spacing, free floor, badge width).
 @export var fight_layout: FightLayoutSettings
+## The sacrificial well placed where a node's [member MapNodeData.well_spot] names a gathering spot.
+@export var well_scene: PackedScene
 
 @onready var _witch: WorldWitch = %Witch
 @onready var _obi: WorldObi = %Obi
@@ -48,6 +52,7 @@ var _spots: Array[GatheringSpot] = []
 var _doors: Array[ExitDoor] = []
 var _centrepiece: Centrepiece
 var _pentagram: Pentagram
+var _well: SacrificialWell
 var _touch_stamp: Dictionary[WorldEnemy, int] = {}
 var _touch_counter: int = 0
 var _inside_door: int = -1
@@ -130,6 +135,7 @@ func load_room(layout: PackedScene, node: MapNodeData, next_nodes: Array[MapNode
 		push_error("RoomWorld: room layout root must be a RoomLayout")
 		instance.free()
 		return
+	_place_well(node)
 	_doors.assign(_layout.find_all(ExitDoor))
 	_spots.assign(_layout.find_all(GatheringSpot))
 	var centrepieces: Array[Node] = _layout.find_all(Centrepiece)
@@ -342,6 +348,19 @@ func finish_fight(enemy: WorldEnemy, won: bool) -> void:
 	_refresh_gates()
 
 
+## Darkens the room's well for good (it was fed).
+func mark_well_spent() -> void:
+	if _well != null:
+		_well.set_spent(true)
+
+
+## Screen position (viewport pixels) of the well's lip, where its blood drops start.
+func well_screen_point() -> Vector2:
+	if _well == null or _camera.is_position_behind(_well.get_lip_global()):
+		return get_viewport().get_visible_rect().size * 0.5
+	return _camera.unproject_position(_well.get_lip_global())
+
+
 ## Greys out the centrepiece after its perk was used.
 func mark_centrepiece_spent() -> void:
 	if _centrepiece != null:
@@ -391,6 +410,10 @@ func get_centrepiece() -> Centrepiece:
 	return _centrepiece
 
 
+func get_well() -> SacrificialWell:
+	return _well
+
+
 func get_pentagram() -> Pentagram:
 	return _pentagram
 
@@ -430,6 +453,14 @@ func use_centrepiece() -> bool:
 	if _centrepiece == null:
 		return false
 	centrepiece_used.emit(_centrepiece.kind)
+	return true
+
+
+## Approaches the room's well. Returns true when well_approached was emitted.
+func approach_well() -> bool:
+	if _well == null:
+		return false
+	well_approached.emit(_well)
 	return true
 
 
@@ -679,20 +710,45 @@ func _check_interaction() -> void:
 	if _centrepiece != null and not _centrepiece.is_spent() and _centrepiece.is_in_reach(_witch):
 		var d: float = _centrepiece.global_position.distance_to(_witch.global_position)
 		if d < best_dist:
+			best_dist = d
 			best = _centrepiece
+	if _well != null and _well.is_in_reach(_witch):
+		var d: float = _well.global_position.distance_to(_witch.global_position)
+		if d < best_dist:
+			best = _well
 	if best == null:
 		_prompt.visible = false
 		return
 	_prompt.visible = true
 	_prompt.global_position = best.global_position + Vector3(0, 2.0, 0.3)
-	_interaction_verb = "gather" if best is GatheringSpot else "use"
+	_interaction_verb = "gather" if best is GatheringSpot else ("approach" if best is SacrificialWell else "use")
 	# Touch mode has an on-screen button for the action, so the prompt names no key.
 	_prompt.text = _interaction_verb if InputMode.is_touch() else "E: " + _interaction_verb
 	if Input.is_action_just_pressed(&"interact"):
 		if best is GatheringSpot:
 			harvest(best as GatheringSpot)
+		elif best is SacrificialWell:
+			approach_well()
 		else:
 			use_centrepiece()
+
+
+## Replaces the gathering spot that [param node]'s [member MapNodeData.well_spot] names with a sacrificial well
+## (same place), whose id is the node's id.
+func _place_well(node: MapNodeData) -> void:
+	_well = null
+	if node == null or node.well_spot.is_empty() or well_scene == null:
+		return
+	var spot: Node3D = _layout.get_node_or_null(node.well_spot) as Node3D
+	if spot == null:
+		push_error("RoomWorld: node '%s' has no well spot '%s' in its room" % [node.id, node.well_spot])
+		return
+	_well = well_scene.instantiate() as SacrificialWell
+	_well.well_id = node.id
+	_well.transform = spot.transform
+	spot.get_parent().add_child(_well)
+	spot.get_parent().remove_child(spot)
+	spot.free()
 
 
 ## True when the layout's door for [param slot] is a dead-end prop door (it keeps its guard without a next room).
@@ -731,6 +787,7 @@ func _clear_layout() -> void:
 	_doors.clear()
 	_centrepiece = null
 	_pentagram = null
+	_well = null
 
 
 func _load_preview_if_empty() -> void:

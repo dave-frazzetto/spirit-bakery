@@ -48,3 +48,24 @@ func set_base_max_health(_value: int) -> void:
 ## max HP).
 func refresh_familiar_modifiers() -> void:
 	pass
+
+
+## The run's bones (spendable).
+func get_bones() -> int:
+	return 0
+
+
+## Obi's level in the run.
+func get_level() -> int:
+	return 0
+
+
+## Adds [param amount] bones, counted as earned (Obi's EXP): levels reached give their card offers at the next safe
+## moment (when play resumes while exploring).
+func add_bones(_amount: int) -> void:
+	pass
+
+
+## Adds exactly the bones Obi needs for his next level (its card offer as with [method add_bones]).
+func add_level() -> void:
+	pass

@@ -53,3 +53,23 @@ func set_base_max_health(value: int) -> void:
 func refresh_familiar_modifiers() -> void:
 	_run.apply_familiar_modifiers(FamiliarModifiers.current())
 	_host.on_run_edited()
+
+
+func get_bones() -> int:
+	return _run.bones
+
+
+func get_level() -> int:
+	return _run.obi_level(_host.settings) if _host.settings != null else 0
+
+
+func add_bones(amount: int) -> void:
+	_run.add_bones(amount)
+	_host.on_run_edited()
+
+
+func add_level() -> void:
+	if _host.settings == null:
+		return
+	_run.add_bones_to_next_level(_host.settings)
+	_host.on_run_edited()

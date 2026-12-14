@@ -50,7 +50,7 @@ FR-1..FR-28 are in: the card wipe and the 17-card Dreams pool with the Sweet Dre
 no draw cap (FR-6), stacking one-turn statuses, Weak and the attack-bonus trait (FR-7, FR-8, FR-20), Moonlight and its
 effects (FR-9..FR-12, FR-14, FR-21..FR-23), live card text and cost display (FR-13), chain cost, Moon-phase, Ethereal,
 Fits anywhere, R.E.M. and the Moonrise discount (FR-15..FR-19), card UI for them (FR-16, FR-19, FR-26), the story tips
-(FR-27), reward rarity by map depth (FR-25) and the clone, planner and bot support (FR-28). Decisions are in the ADRs
+(FR-27), reward rarity by map depth (FR-25; since ADR `obi-levels-trigger-card-offers` the offers come from Obi's level-ups, not from every won fight, with the same depth rarity) and the clone, planner and bot support (FR-28). Decisions are in the ADRs
 listed in `decisions`.
 
 ### Slice 3 delivered

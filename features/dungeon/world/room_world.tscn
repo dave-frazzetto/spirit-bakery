@@ -1,4 +1,4 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://features/dungeon/world/room_world.gd" id="1"]
 [ext_resource type="PackedScene" path="res://core/world/world_witch.tscn" id="2"]
@@ -7,6 +7,7 @@
 [ext_resource type="PackedScene" path="res://data/dungeon/rooms/combat_room.tscn" id="5"]
 [ext_resource type="Resource" path="res://data/dungeon/dungeon_settings.tres" id="6"]
 [ext_resource type="Resource" path="res://data/dungeon/fight_layout.tres" id="7"]
+[ext_resource type="PackedScene" path="res://features/dungeon/world/sacrificial_well.tscn" id="well"]
 
 [sub_resource type="Environment" id="env"]
 background_mode = 1
@@ -21,6 +22,7 @@ script = ExtResource("1")
 preview_layout = ExtResource("5")
 default_settings = ExtResource("6")
 fight_layout = ExtResource("7")
+well_scene = ExtResource("well")
 
 [node name="Environment" type="WorldEnvironment" parent="."]
 environment = SubResource("env")

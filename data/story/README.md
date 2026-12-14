@@ -30,7 +30,7 @@ The folder is scanned at start (subfolders too), so there is no list to update.
 | `room_entered` | the dungeon loaded a room (prologue: after the fall-in) | run_mode, node_id, touch |
 | `fight_starting` | the camera framed a fight, before the "Fight!" banner | run_mode, node_id, touch, encounter |
 | `fight_lost` | the witch lost a fight, before going home | run_mode, node_id, touch, encounter |
-| `fight_won` | the witch won a fight, before bones and the card offer | run_mode, node_id, touch, encounter |
+| `fight_won` | the witch won a fight, before bones and Obi's level-up offers | run_mode, node_id, touch, encounter |
 | `sequence_linked` | in a dungeon fight, a play linked a card to the previous one | run_mode, node_id, touch, encounter |
 | `moonlight_gained` | in a dungeon fight, the witch gained Moonlight (announced once the sequence tip has played) | run_mode, node_id, touch, encounter |
 | `campfire_rested` | the witch rested at a campfire | run_mode, node_id, touch |
@@ -38,9 +38,12 @@ The folder is scanned at start (subfolders too), so there is no list to update.
 | `bakery_entered` | every arrival in the bakery | touch |
 | `planning_without_ingredients` | the table opened with an empty pantry | touch |
 | `pastry_time_started` | Pastry Time's title has gone, before the warm-up | touch |
+| `well_approached` | the witch approached a sacrificial well, before its Feed / Leave choice | run_mode, node_id, touch, well_state |
+| `well_answered` | the well answers: cannot pay, offered at full health, or fed | run_mode, node_id, touch, well_reply |
 
 Context keys (`StoryTriggers`): `run_mode` is `run` or `prologue`; `encounter` is the encounter file's name without
-`.tres` (e.g. `abyss_edge`); `node_id` is the map node; `touch` is true on phones and tablets. A trigger list change is
+`.tres` (e.g. `abyss_edge`); `node_id` is the map node; `touch` is true on phones and tablets; `well_state` is `ready` or `spent`; `well_reply`
+is `poor`, `charity` or `fed`. A trigger list change is
 code (`core/narrative/story_triggers.gd`).
 
 ## Slots and specificity
@@ -68,5 +71,6 @@ lets the next candidate win.
 `obi_strange_creature` (first fight at the edge, once per game), `obi_first_sequence` (first linked play outside the
 prologue), `obi_defeat` / `prologue_defeat` (slot `defeat_line`), `prologue_arrival`, `prologue_ambush`,
 `campfire_rest`, `blind_spirit_shop` (once per shop per run), `obi_bakery_nudge` (once per game),
-`obi_no_ingredients` (once per run: the book also holds the upgrades, so the hint plays once each morning, not at every opening), `obi_pastry_time` / `obi_pastry_time_touch` (slot `pastry_intro`).
+`obi_no_ingredients` (once per run: the book also holds the upgrades, so the hint plays once each morning, not at every opening), `obi_pastry_time` / `obi_pastry_time_touch` (slot `pastry_intro`), the sacrificial well's `well_approach` /
+`well_spent` (on `well_approached`) and `well_poor` / `well_charity` / `well_thanks` (on `well_answered`).
 The intro scene's own `intro` timeline and Obi's night shift tour (TourSteps) are not beats.

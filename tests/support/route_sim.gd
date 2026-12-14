@@ -5,8 +5,9 @@ extends RefCounted
 ##
 ## The witch starts with the starter deck and the max health of data/new_game.tres, carried between fights, with
 ## Obi's Heart lit and nothing else (sacrifice unlocked, built through [FamiliarModifiers] exactly as the game does).
-## Campfires heal as the campfire perk does; cauldron, altar and shop nodes are skipped (no card changes). Each won
-## fight offers a reward from the real [RewardGenerator] at the node's depth (map level), picked by a policy
+## Campfires heal as the campfire perk does; cauldron, altar and shop nodes are skipped (no card changes); wells are
+## ignored. Each won fight gives its bones (Obi's EXP, data/dungeon/dungeon_settings.tres) and every Obi level gained
+## ([ObiLevel]) offers a reward from the real [RewardGenerator] at the node's depth (map level), picked by a policy
 ## ("rarest" or "random", see [method CombatRunSim.pick_from]).
 ##
 ## Fights come from the room layouts the map nodes are played in, read without instantiating them (their scripts
@@ -25,6 +26,7 @@ const MAP_PATH := "res://data/dungeon/abyss_map.tscn"
 const CATALOG_PATH := "res://data/dungeon/room_catalog.tres"
 const NEW_GAME_PATH := "res://data/new_game.tres"
 const OBI_ID: StringName = &"obi"
+const DUNGEON_SETTINGS_PATH := "res://data/dungeon/dungeon_settings.tres"
 
 ## Room scene path -> its enemies (see [method room_enemies]).
 static var _room_cache: Dictionary = {}
@@ -166,6 +168,7 @@ static func play_run(map: DungeonMapData, catalog: DungeonRoomCatalog, run_seed:
 	var max_health: int = (load(NEW_GAME_PATH) as NewGameConfig).max_health
 	var run: RunState = RunState.start(map, CombatSim.load_starter_deck(), max_health, run_seed, heart_only_mods())
 	var heal_fraction: float = CombatRunSim.campfire_heal_fraction()
+	var dungeon_settings: DungeonSettings = load(DUNGEON_SETTINGS_PATH) as DungeonSettings
 	var route: PackedStringArray = []
 	var combat_total: int = 0
 	for step: Dictionary in plan:
@@ -227,8 +230,13 @@ static func play_run(map: DungeonMapData, catalog: DungeonRoomCatalog, run_seed:
 				break
 			run.set_health_from_combat(int(f["health_end"]))
 			run.heal_after_won_fight()
-			var offer: Array[CardData] = RewardGenerator.new(map.reward_pool, run.deck).generate_offer(node.level, reward_rng)
-			run.add_card(CombatRunSim.pick_from(offer, pick, pick_rng))
+			# Cards come from Obi's level-ups (one offer per level gained), as in DungeonRun.
+			run.add_bones(RunState.bones_for_encounter(enc, dungeon_settings.bones_per_enemy))
+			while run.pending_level_offers(dungeon_settings) > 0:
+				run.mark_level_offered()
+				var offer: Array[CardData] = RewardGenerator.new(map.reward_pool, run.deck).generate_offer(node.level, reward_rng)
+				if not offer.is_empty():
+					run.add_card(CombatRunSim.pick_from(offer, pick, pick_rng))
 		if not alive:
 			break
 		if node_cleared:

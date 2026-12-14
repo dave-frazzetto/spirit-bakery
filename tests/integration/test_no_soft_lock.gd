@@ -63,12 +63,16 @@ func _real_fight(dungeon: DungeonRun, enemy: WorldEnemy) -> bool:
 	var waiting: Array[DungeonRun.State] = [DungeonRun.State.REWARD, DungeonRun.State.EXPLORING]
 	if not await wait_for_state(dungeon, waiting):
 		return false
-	if dungeon.get_state() == DungeonRun.State.REWARD:
+	var guard: int = 0
+	while dungeon.get_state() == DungeonRun.State.REWARD and guard < 20:
+		guard += 1
 		var picker: RewardPicker = dungeon.get_reward_picker()
 		if _rng.randf() < 0.5:
 			picker.choose(_rng.randi_range(0, picker.get_offer().size() - 1))
 		else:
 			picker.skip()
+		if not await wait_for_state(dungeon, waiting):
+			return false
 	return await wait_for_state(dungeon, [DungeonRun.State.EXPLORING] as Array[DungeonRun.State])
 
 
