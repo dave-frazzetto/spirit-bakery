@@ -31,6 +31,7 @@ var _quads: Array[MeshInstance3D] = []
 var _next_quad: int = 0
 var _particles: Array[CPUParticles3D] = []
 var _next_particle: int = 0
+var _tweens: Dictionary = {}
 var _ring: MeshInstance3D
 var _rng := RandomNumberGenerator.new()
 
@@ -129,7 +130,7 @@ func _attack(caster: PlaceholderBillboard, targets: Array[PlaceholderBillboard],
 		index += 1
 		var quad: MeshInstance3D = _take_quad()
 		_set_quad(quad, muzzle, _settings.bolt_size * scale_mult, color, 0.0)
-		var path := create_tween()
+		var path := _track(quad)
 		path.tween_interval(delay)
 		path.tween_callback(_set_quad.bind(quad, muzzle, _settings.bolt_size * scale_mult, color, 1.0))
 		path.tween_property(quad, ^"global_position", end, travel).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
@@ -139,7 +140,7 @@ func _attack(caster: PlaceholderBillboard, targets: Array[PlaceholderBillboard],
 func _impact(quad: MeshInstance3D, at: Vector3, color: Color, scale_mult: float, duration: float) -> void:
 	var flash_time: float = maxf(duration * 0.35, 0.05)
 	var size: float = _settings.bolt_size * scale_mult
-	var fade := create_tween().set_parallel()
+	var fade := _track(quad).set_parallel()
 	fade.tween_property(quad, ^"scale", Vector3.ONE * size * 2.6, flash_time)
 	fade.tween_property(quad.material_override, ^"albedo_color:a", 0.0, flash_time)
 	fade.chain().tween_callback(func() -> void: quad.visible = false)
@@ -163,7 +164,7 @@ func _ward(witch: PlaceholderBillboard, tier: int, scale_mult: float, duration: 
 	_ring.scale = Vector3.ONE * radius * 0.5
 	var mat: StandardMaterial3D = _ring.material_override as StandardMaterial3D
 	mat.albedo_color = Color(color, 0.0)
-	var grow := create_tween().set_parallel()
+	var grow := _track(_ring).set_parallel()
 	grow.tween_property(_ring, ^"scale", Vector3.ONE * radius * 2.0, duration * 0.8).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	grow.tween_property(mat, ^"albedo_color:a", 0.95, duration * 0.3)
 	grow.chain().tween_property(mat, ^"albedo_color:a", 0.0, duration * 0.7)
@@ -199,7 +200,7 @@ func _tier_glow(at: Vector3, tier: int, duration: float) -> void:
 	var color: Color = _settings.tier_color(tier)
 	_set_quad(quad, at, _settings.tier_glow_size(tier), color, 0.0)
 	var mat: StandardMaterial3D = quad.material_override as StandardMaterial3D
-	var t := create_tween()
+	var t := _track(quad)
 	t.tween_property(mat, ^"albedo_color:a", 0.75, duration * 0.35)
 	t.tween_property(mat, ^"albedo_color:a", 0.0, duration * 0.9)
 	t.tween_callback(func() -> void: quad.visible = false)
@@ -303,3 +304,14 @@ func _material(billboard: bool, ring: bool, vertex_color: bool = false) -> Stand
 		mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 		mat.billboard_keep_scale = true
 	return mat
+
+
+## A tween owned by a pooled node: the node's previous tween is killed first, so a reused node is never
+## hidden or faded by an older cast.
+func _track(node: Node) -> Tween:
+	var old: Tween = _tweens.get(node)
+	if old != null and old.is_valid():
+		old.kill()
+	var t: Tween = create_tween()
+	_tweens[node] = t
+	return t

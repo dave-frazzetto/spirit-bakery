@@ -14,6 +14,7 @@ var _sprites: Array[Sprite2D] = []
 var _next_sprite: int = 0
 var _particles: Array[CPUParticles2D] = []
 var _next_particle: int = 0
+var _tweens: Dictionary = {}
 var _ring: Sprite2D
 var _rng := RandomNumberGenerator.new()
 
@@ -82,7 +83,7 @@ func _attack(from: Vector2, targets: Array[Vector2], ppm: float, scale_mult: flo
 	for end: Vector2 in targets:
 		var sprite: Sprite2D = _take_sprite()
 		_place(sprite, from, size, color, 0.0)
-		var path := create_tween()
+		var path := _track(sprite)
 		path.tween_interval(duration * _settings.bolt_launch + 0.02 * index)
 		index += 1
 		path.tween_callback(_place.bind(sprite, from, size, color, 1.0))
@@ -92,7 +93,7 @@ func _attack(from: Vector2, targets: Array[Vector2], ppm: float, scale_mult: flo
 
 func _impact(sprite: Sprite2D, at: Vector2, size: float, color: Color, duration: float) -> void:
 	var flash: float = maxf(duration * 0.35, 0.05)
-	var fade := create_tween().set_parallel()
+	var fade := _track(sprite).set_parallel()
 	fade.tween_property(sprite, ^"scale", Vector2.ONE * _sprite_scale(size * 2.6), flash)
 	fade.tween_property(sprite, ^"modulate:a", 0.0, flash)
 	fade.chain().tween_callback(func() -> void: sprite.visible = false)
@@ -106,7 +107,7 @@ func _ward(from: Vector2, ppm: float, scale_mult: float, tier: int, duration: fl
 	_ring.global_position = from
 	_ring.scale = Vector2.ONE * diameter * 0.25 / 128.0
 	_ring.modulate = Color(color, 0.0)
-	var grow := create_tween().set_parallel()
+	var grow := _track(_ring).set_parallel()
 	grow.tween_property(_ring, ^"scale", Vector2.ONE * diameter / 128.0, duration * 0.8).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	grow.tween_property(_ring, ^"modulate:a", 0.95, duration * 0.3)
 	grow.chain().tween_property(_ring, ^"modulate:a", 0.0, duration * 0.7)
@@ -117,7 +118,7 @@ func _ward(from: Vector2, ppm: float, scale_mult: float, tier: int, duration: fl
 func _glow(at: Vector2, size: float, color: Color, duration: float) -> void:
 	var sprite: Sprite2D = _take_sprite()
 	_place(sprite, at, size, color, 0.0)
-	var t := create_tween()
+	var t := _track(sprite)
 	t.tween_property(sprite, ^"modulate:a", 0.75, duration * 0.35)
 	t.tween_property(sprite, ^"modulate:a", 0.0, duration * 0.9)
 	t.tween_callback(func() -> void: sprite.visible = false)
@@ -168,3 +169,14 @@ func _place(sprite: Sprite2D, at: Vector2, size: float, color: Color, alpha: flo
 ## Scale that draws a 32 px soft dot (or 128 px ring) about [param size] pixels wide.
 func _sprite_scale(size: float) -> float:
 	return size / 32.0
+
+
+## A tween owned by a pooled node: the node's previous tween is killed first, so a reused node is never
+## hidden or faded by an older cast.
+func _track(node: Node) -> Tween:
+	var old: Tween = _tweens.get(node)
+	if old != null and old.is_valid():
+		old.kill()
+	var t: Tween = create_tween()
+	_tweens[node] = t
+	return t

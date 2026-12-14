@@ -663,7 +663,8 @@ func _cast_target_slots(event: CombatEvent) -> Array[int]:
 		var next: CombatEvent = _playing[i]
 		if next.type == CombatEvent.Type.ACTIVATION:
 			break
-		if next.type == CombatEvent.Type.DAMAGE and next.source == event.source and _slots.has(next.target):
+		if next.type == CombatEvent.Type.DAMAGE and next.source == event.source and _slots.has(next.target) \
+				and next.target != null and not next.target.is_witch:
 			var slot: int = _slots[next.target]
 			if not slots.has(slot):
 				slots.append(slot)
