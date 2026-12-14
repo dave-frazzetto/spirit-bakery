@@ -6,7 +6,7 @@
 [ext_resource type="Resource" uid="uid://cv2rc5s70bvvn" path="res://data/enemy_actions/sac_slam.tres" id="4"]
 [ext_resource type="Resource" uid="uid://wydlyjyxlwcy" path="res://data/enemy_actions/sac_quiver.tres" id="5"]
 [ext_resource type="Script" uid="uid://chlfotn1fpi5t" path="res://features/combat/effects/spawn_enemies_effect.gd" id="6"]
-[ext_resource type="Resource" path="res://data/enemies/ember_mite.tres" id="7"]
+[ext_resource type="Resource" uid="uid://gcslc0m3m6xe" path="res://data/enemies/ember_mite.tres" id="7"]
 
 [sub_resource type="Resource" id="D0"]
 script = ExtResource("6")

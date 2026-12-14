@@ -3,7 +3,7 @@
 [ext_resource type="Script" uid="uid://bkjyiw1jexy2x" path="res://core/data_types/enemy_action_data.gd" id="1"]
 [ext_resource type="Script" uid="uid://bw6oohpl6s4ck" path="res://core/data_types/card_effect.gd" id="2"]
 [ext_resource type="Script" uid="uid://chlfotn1fpi5t" path="res://features/combat/effects/spawn_enemies_effect.gd" id="3"]
-[ext_resource type="Resource" path="res://data/enemies/ember_mite.tres" id="4"]
+[ext_resource type="Resource" uid="uid://gcslc0m3m6xe" path="res://data/enemies/ember_mite.tres" id="4"]
 [ext_resource type="Script" uid="uid://b4hvu6grv0is4" path="res://features/combat/effects/damage_effect.gd" id="5"]
 
 [sub_resource type="Resource" id="E0"]
