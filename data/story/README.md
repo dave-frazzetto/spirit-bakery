@@ -66,7 +66,7 @@ lets the next candidate win.
 ## What plays where today
 
 `obi_strange_creature` (first fight at the edge, once per game), `obi_first_sequence` (first linked play outside the
-prologue), `obi_first_moonlight` (first Moonlight gained outside the prologue, once per game), `obi_defeat` / `prologue_defeat` (slot `defeat_line`), `prologue_arrival`, `prologue_ambush`,
+prologue), `obi_defeat` / `prologue_defeat` (slot `defeat_line`), `prologue_arrival`, `prologue_ambush`,
 `campfire_rest`, `blind_spirit_shop` (once per shop per run), `obi_bakery_nudge` (once per game),
 `obi_no_ingredients` (once per run: the book also holds the upgrades, so the hint plays once each morning, not at every opening), `obi_pastry_time` / `obi_pastry_time_touch` (slot `pastry_intro`).
 The intro scene's own `intro` timeline and Obi's night shift tour (TourSteps) are not beats.

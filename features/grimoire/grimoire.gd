@@ -133,7 +133,8 @@ func _show_detail(card: CardData) -> void:
 	_detail_name.text = card.display_name
 	var school: String = "Basic card" if card.school == CardData.School.NONE \
 		else "%s school" % _enum_names(CardData.School)[card.school]
-	_detail_meta.text = "Cost %s  ·  %s  ·  %s  ·  %s" % ["X+1" if card.dynamic_cost else str(card.cost), CardKindPalette.get_default().name_of(card.kind),
+	var cost_part: String = "" if card.wildcard else "Cost %s  ·  " % ("X+1" if card.dynamic_cost else str(card.cost))
+	_detail_meta.text = "%s%s  ·  %s  ·  %s" % [cost_part, CardKindPalette.get_default().name_of(card.kind),
 		RARITY_NAMES[card.rarity], school]
 	_detail_flavor.text = card.description
 	_detail_flavor.visible = not card.description.is_empty()

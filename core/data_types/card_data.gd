@@ -41,10 +41,11 @@ enum School { NONE, DREAMS }
 ## Ethereal (SDD 6 FR-16): resolves once (never on replays), still counts as a link, and is exiled for the rest of the
 ## fight when the sequence breaks or clears. Sacrificed or discarded from the hand it goes to the discard pile.
 @export var ethereal: bool = false
-## Moon-phase (SDD 6 FR-15): the card after it may be any cost. On each resolution with a following card it pays
-## [member moon_phase_cost] Moonlight after its own effects; when short, the link fizzles and the sequence breaks.
+## Moon-phase (SDD 6 FR-15): the card after it may be any cost. When the next card is played right after it, it pays
+## [member moon_phase_cost] Moonlight once, before anything resolves (replays do not charge again); when short, the link
+## fizzles: the sequence breaks and that card starts a new one on its own.
 @export var moon_phase: bool = false
-## Moonlight a Moon-phase card pays per resolution with a following card.
+## Moonlight a Moon-phase card asks of the card played after it (paid once, at play time).
 @export_range(0, 9) var moon_phase_cost: int = 2
 ## Fits anywhere (SDD 6 FR-17): links after any card and then counts as chain cost 0 (the next card must cost 1).
 @export var fits_anywhere: bool = false

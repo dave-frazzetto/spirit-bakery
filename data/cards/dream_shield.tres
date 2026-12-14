@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/card_effect.gd" id="1_atrjs"]
+[ext_resource type="Script" path="res://features/combat/effects/block_effect.gd" id="2_8cwq4"]
+[ext_resource type="Script" path="res://core/data_types/card_data.gd" id="3_q2wy0"]
+
+[sub_resource type="Resource" id="Resource_ycwgr"]
+script = ExtResource("2_8cwq4")
+amount = 8
+target = 1
+
+[resource]
+script = ExtResource("3_q2wy0")
+display_name = "Dream Shield"
+description = "A quilt of sleep wrapped tight around you."
+kind = 1
+school = 1
+cost = 1
+target_rule = 1
+effects = Array[ExtResource("1_atrjs")]([SubResource("Resource_ycwgr")])
