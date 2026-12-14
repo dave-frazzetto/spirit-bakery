@@ -142,7 +142,7 @@ func touch_long_pressed(at: Vector2) -> bool:
 	if state == State.HIDDEN or tooltip_text.is_empty():
 		return false
 	_gesture.cancel()
-	InputMode.show_tooltip(tooltip_text, at)
+	InputMode.show_tooltip(tooltip_text, at, self)
 	return true
 
 

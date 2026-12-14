@@ -150,7 +150,7 @@ func _show_detail(card: CardData) -> void:
 		var description := Label.new()
 		description.text = entry.description
 		description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		description.add_theme_font_size_override(&"font_size", 20)
+		description.add_theme_font_size_override(&"font_size", 24)
 		description.add_theme_color_override(&"font_color", keyword_description_color)
 		_keywords.add_child(description)
 

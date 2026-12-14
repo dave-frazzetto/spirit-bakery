@@ -75,7 +75,7 @@ const SPEED_CHOICES: Array[float] = [1.0, 2.0, 4.0, 0.0]
 @export_range(0.1, 1.0, 0.01) var hand_peek_fraction: float = 0.35
 ## Scale of a raised hand card (hovered, focused by a click or dragged), grown from its bottom edge. Touch mode uses
 ## the touch settings' selected card scale instead.
-@export_range(1.0, 2.5, 0.05) var hand_raised_scale: float = 1.35
+@export_range(1.0, 2.5, 0.05) var hand_raised_scale: float = 1.25
 ## Gap (pixels) between a raised card's bottom edge and the bottom of the screen. Keep 0: with a gap the pointer at
 ## the very bottom edge leaves the raised card and it flickers between raised and resting.
 @export_range(0.0, 80.0) var hand_raise_margin: float = 0.0

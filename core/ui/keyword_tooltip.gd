@@ -6,7 +6,7 @@ extends CanvasLayer
 ## mouse. Call [method show_entries] / [method hide_tooltip]; the owner hides it when the card goes away.
 
 ## Width of the box in pixels.
-@export_range(120, 600) var box_width: float = 230.0
+@export_range(120, 600) var box_width: float = 340.0
 ## Gap between the card and the box.
 @export_range(0, 60) var gap: float = 10.0
 ## Minimum distance from the screen edges.
@@ -17,8 +17,8 @@ extends CanvasLayer
 @export var keyword_color: Color = Color(1.0, 0.82, 0.4)
 ## Colour of the explanations.
 @export var description_color: Color = Color(0.9, 0.88, 0.95)
-@export_range(8, 40) var keyword_font_size: int = 18
-@export_range(8, 40) var description_font_size: int = 15
+@export_range(8, 60) var keyword_font_size: int = 26
+@export_range(8, 60) var description_font_size: int = 22
 ## Box background and border.
 @export var background_color: Color = Color(0.08, 0.06, 0.11, 0.94)
 @export var border_color: Color = Color(0.55, 0.45, 0.7, 0.9)
@@ -43,6 +43,9 @@ func _ready() -> void:
 	_panel.add_theme_stylebox_override(&"panel", style)
 	_blocks.add_theme_constant_override(&"separation", block_spacing)
 	hide_tooltip()
+	# Hover has no end when the card is not freed but the game menu covers it or the scene is swapped.
+	EventBus.game_menu_opened.connect(hide_tooltip)
+	EventBus.scene_changed.connect(func(_id: StringName) -> void: hide_tooltip())
 
 
 ## Shows [param entries] beside [param anchor] (nothing when the list is empty).

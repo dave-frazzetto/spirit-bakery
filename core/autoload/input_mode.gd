@@ -36,12 +36,18 @@ var _consumed_frame: int = -1
 var _last_touch_sec: float = -INF
 var _inspector: CardInspector
 var _tooltip: TouchTooltip
+var _tooltip_source: Control
+var _native_tooltip_delay: Variant
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	settings = TouchSettings.get_default()
 	_gesture = TouchGesture.from_settings(settings)
+	# A bubble must not outlive the moment it was about: a new scene, the game menu or the debug overlay.
+	EventBus.scene_changed.connect(func(_id: StringName) -> void: hide_tooltip())
+	EventBus.game_menu_opened.connect(hide_tooltip)
+	EventBus.game_menu_closed.connect(func(_resumed: bool) -> void: hide_tooltip())
 	var forced: int = _forced_mode()
 	if forced >= 0:
 		_forced = true
@@ -97,13 +103,15 @@ func close_inspector() -> void:
 
 
 ## Shows [param text] in a bubble above [param at] (global pixels) until the next press.
-func show_tooltip(text: String, at: Vector2) -> void:
+## [param source] is the control that asked for it: the bubble goes when that control is hidden or freed.
+func show_tooltip(text: String, at: Vector2, source: Control = null) -> void:
 	if text.strip_edges().is_empty():
 		return
 	if _tooltip == null or not is_instance_valid(_tooltip):
 		_tooltip = TOOLTIP_SCENE.instantiate() as TouchTooltip
 		add_child(_tooltip)
 	_tooltip.show_text(text, at, settings.tooltip_font_size)
+	_tooltip_source = source
 
 
 func get_tooltip_text() -> String:
@@ -114,6 +122,7 @@ func _set_touch(on: bool) -> void:
 	if on == _touch:
 		return
 	_touch = on
+	_set_native_tooltips(not on)
 	get_tree().root.scaling_3d_scale = settings.scaling_3d_scale if on else 1.0
 	if not on:
 		close_inspector()
@@ -146,6 +155,9 @@ func _now() -> float:
 
 
 func _input(event: InputEvent) -> void:
+	var key := event as InputEventKey
+	if key != null and key.pressed:
+		hide_tooltip()
 	var touch_event := event as InputEventScreenTouch
 	if touch_event != null:
 		_last_touch_sec = _now()
@@ -180,6 +192,8 @@ func _feed_touch(event: InputEventScreenTouch) -> void:
 
 
 func _process(_delta: float) -> void:
+	if _tooltip_source != null and (not is_instance_valid(_tooltip_source) or not _tooltip_source.is_visible_in_tree()):
+		hide_tooltip()
 	if _touch and _gesture.is_down() and _gesture.update(_now()) == TouchGesture.Kind.LONG_PRESS:
 		_gesture_consumed = true
 		_dispatch_long_press(_gesture.get_start())
@@ -187,8 +201,22 @@ func _process(_delta: float) -> void:
 
 #region Long press
 func _hide_tooltip() -> void:
+	hide_tooltip()
+
+
+## Hides the touch tooltip bubble (no-op when none is shown).
+func hide_tooltip() -> void:
+	_tooltip_source = null
 	if _tooltip != null and is_instance_valid(_tooltip):
 		_tooltip.visible = false
+
+
+## A finger cannot dismiss Godot's native hover tooltips, so in touch mode they never open (a huge delay);
+## the long-press bubble is the only tooltip there.
+func _set_native_tooltips(on: bool) -> void:
+	if _native_tooltip_delay == null:
+		_native_tooltip_delay = ProjectSettings.get_setting("gui/timers/tooltip_delay_sec", 0.5)
+	ProjectSettings.set_setting("gui/timers/tooltip_delay_sec", _native_tooltip_delay if on else 100000.0)
 
 
 ## Finds the control under [param at] and lets it (or the nearest ancestor that cares) handle the long press.
@@ -204,7 +232,7 @@ func _dispatch_long_press(at: Vector2) -> void:
 		if control != null and not control is BaseButton:
 			var tip: String = control.get_tooltip(control.get_global_transform_with_canvas().affine_inverse() * at)
 			if not tip.strip_edges().is_empty():
-				show_tooltip(tip, at)
+				show_tooltip(tip, at, control)
 				return
 		node = node.get_parent()
 

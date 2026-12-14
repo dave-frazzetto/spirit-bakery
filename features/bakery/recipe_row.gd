@@ -22,7 +22,7 @@ const BLOCK_LOCKED := &"locked"
 ## Ink colour of an ingredient that is short.
 @export var missing_color: Color = Color(0.68, 0.1, 0.06)
 ## Font size of the ingredient lines.
-@export_range(8, 64) var ingredient_font_size: int = 20
+@export_range(8, 64) var ingredient_font_size: int = 24
 ## Theme type variation of the entry, and of the entry under the pointer (an addable one).
 @export var normal_variation: StringName = &"GrimoireSpell"
 @export var hover_variation: StringName = &"GrimoireSpellHover"

@@ -36,7 +36,7 @@ extends Control
 @export var band_color: Color = Color(0.45, 0.85, 0.45, 0.35)
 @export var frame_color: Color = Color(1, 0.9, 0.7)
 @export var caption_color: Color = Color(1, 0.93, 0.78)
-@export_range(8, 64) var caption_font_size: int = 20
+@export_range(8, 64) var caption_font_size: int = 22
 
 
 ## The bar's area: the whole width, leaving room for the caption (and the bulb).

@@ -21,6 +21,9 @@ const CARD_VIEW_SCENE: PackedScene = preload("res://core/ui/card_view.tscn")
 		if is_node_ready():
 			_grid.columns = columns
 
+## Size of the cards: 1 is [constant CardView.SIZE]; more grows the whole card (text too), as in a reward offer.
+@export_range(0.5, 2.0, 0.05) var card_scale: float = 1.0
+
 @onready var _title_label: Label = %TitleLabel
 @onready var _grid: GridContainer = %Grid
 
@@ -48,15 +51,16 @@ func set_cards(cards: Array[CardData], disabled_indices: Array[int] = []) -> voi
 
 func _rebuild() -> void:
 	for view: CardView in _views:
-		_grid.remove_child(view)
-		view.queue_free()
+		var holder: Node = view.get_parent()
+		_grid.remove_child(holder)
+		holder.queue_free()
 	_views.clear()
 	for i: int in _cards.size():
 		var view: CardView = CARD_VIEW_SCENE.instantiate()
 		view.card = _cards[i]
 		view.dimmed = _disabled.has(i)
 		view.clicked.connect(_on_card_clicked.bind(i))
-		_grid.add_child(view)
+		_grid.add_child(wrap_scaled(view, card_scale))
 		_views.append(view)
 
 
@@ -79,3 +83,16 @@ func pick(index: int) -> void:
 
 func _on_card_clicked(_view: CardView, index: int) -> void:
 	pick(index)
+
+
+## Puts [param view] in a holder that takes [param factor] times the card's size and draws the card scaled to fit
+## (text included), so a bigger card lays out like one control. Returns the holder to add to the layout.
+static func wrap_scaled(view: CardView, factor: float) -> Control:
+	var holder := Control.new()
+	holder.custom_minimum_size = CardView.SIZE * factor
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.add_child(view)
+	view.position = Vector2.ZERO
+	view.size = CardView.SIZE
+	view.scale = Vector2(factor, factor)
+	return holder

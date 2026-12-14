@@ -16,7 +16,7 @@ signal hovered_changed(view: CardView, is_hovered: bool)
 ## Touch mode: the finger pressed on the card and slid past the tap slop (a drag starts; no click follows).
 signal touch_drag_started(view: CardView)
 
-const SIZE := Vector2(180, 250)
+const SIZE := Vector2(252, 350)
 const TOOLTIP_SCENE: PackedScene = preload("res://core/ui/keyword_tooltip.tscn")
 
 @export var card: CardData:

@@ -1,0 +1,11 @@
+[gd_resource type="Theme" format=3]
+
+[resource]
+default_font_size = 24
+Button/font_sizes/font_size = 28
+CheckBox/font_sizes/font_size = 28
+CheckButton/font_sizes/font_size = 28
+OptionButton/font_sizes/font_size = 28
+MenuButton/font_sizes/font_size = 28
+TabContainer/font_sizes/font_size = 28
+TabBar/font_sizes/font_size = 28

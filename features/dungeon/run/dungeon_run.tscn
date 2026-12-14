@@ -124,7 +124,7 @@ theme_override_constants/separation = 16
 
 [node name="DeckPicker" parent="UI/DeckOverlay/Center/VBox" instance=ExtResource("12")]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(1240, 720)
+custom_minimum_size = Vector2(1640, 800)
 layout_mode = 2
 title = "Your deck for this run"
 
