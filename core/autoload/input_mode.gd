@@ -118,6 +118,12 @@ func get_tooltip_text() -> String:
 	return _tooltip.get_text() if _tooltip != null and is_instance_valid(_tooltip) and _tooltip.visible else ""
 
 
+func _notification(what: int) -> void:
+	# The Android back button.
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		hide_tooltip()
+
+
 func _set_touch(on: bool) -> void:
 	if on == _touch:
 		return
@@ -156,7 +162,7 @@ func _now() -> float:
 
 func _input(event: InputEvent) -> void:
 	var key := event as InputEventKey
-	if key != null and key.pressed:
+	if (key != null and key.pressed) or event.is_action_pressed(&"ui_cancel"):
 		hide_tooltip()
 	var touch_event := event as InputEventScreenTouch
 	if touch_event != null:
