@@ -3,8 +3,9 @@ extends Resource
 ## A familiar's star chart (PRD familiar-constellations): a root star shared by every constellation, the
 ## constellations and all their stars. Read-only data; the rules are in [StarChart] (core/familiars).
 
-## What its stars cost: an ingredient from GameState's pantry (Obi's chart: substance, won in the abyss), so lighting
-## stars competes with recipes that need the same ingredient (ADR substance-lights-the-familiar-stars).
+## What its stars cost: null (the default, Obi's chart) = Obols, the permanent currency (ADR
+## familiar-stars-cost-obols); or an ingredient from GameState's pantry, so lighting stars competes with the recipes
+## that need it (the ingredient path of ADR substance-lights-the-familiar-stars).
 @export var currency: IngredientData
 
 ## Id of the star every constellation grows from (it has no requirements and belongs to no constellation).
@@ -18,9 +19,14 @@ func currency_id() -> StringName:
 	return currency.id if currency != null else &""
 
 
-## Display name of [member currency] ("Substance"; "?" when none is set).
+## Whether the stars are paid in Obols (no ingredient currency set).
+func uses_obols() -> bool:
+	return currency == null
+
+
+## Display name of the currency ("Obols" when none is set).
 func currency_name() -> String:
-	return currency.display_name if currency != null else "?"
+	return currency.display_name if currency != null else "Obols"
 
 
 ## The star with [param id], or null.

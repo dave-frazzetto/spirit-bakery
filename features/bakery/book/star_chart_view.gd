@@ -2,13 +2,13 @@ class_name StarChartView
 extends Control
 ## A familiar's star chart on the spell book's night stage (Familiars section, PRD familiar-constellations): the stars
 ## of its [StarChartData] at their normalized positions scaled to the chart area, a line between each star and the
-## stars it requires, the revealed constellations' names and the chart's currency at hand (Obi: substance). Each star is a [StarButton] instanced
+## stars it requires, the revealed constellations' names and the chart's currency at hand (Obi: Obols, with the coin icon). Each star is a [StarButton] instanced
 ## at runtime; the lines are drawn here, under them. Lit lines glow gold; the stars of a hidden constellation are
 ## faint outlines with no lines and the constellation's hint near them.
 ##
 ## Clicking a lightable star lights it at once through [method StarChart.light] (no confirm): it flares, the line from
 ## the star it grew from glows in and the stars it opens start to pulse. Clicking any other star shakes it and says
-## why. The chart follows EventBus.ingredients_changed and familiar_stars_changed. FamiliarStage instances this scene and
+## why. The chart follows EventBus.obols_changed, ingredients_changed and familiar_stars_changed. FamiliarStage instances this scene and
 ## calls [method set_familiar].
 
 @export var star_scene: PackedScene = preload("res://features/bakery/book/star_button.tscn")
@@ -71,6 +71,7 @@ func _ready() -> void:
 	_whisper.visible = false
 	resized.connect(_layout)
 	EventBus.ingredients_changed.connect(refresh)
+	EventBus.obols_changed.connect(func(_obols: int) -> void: refresh())
 	EventBus.familiar_stars_changed.connect(_on_familiar_stars_changed)
 	InputMode.mode_changed.connect(func(_touch: bool) -> void: refresh())
 	_build()
@@ -96,8 +97,11 @@ func available() -> int:
 	return maxi(0, StarChart.held(_chart) - _reserved_currency())
 
 
+## Only an ingredient currency can be set aside by the plan; Obols never are.
 func _reserved_currency() -> int:
-	return _reserved.get(_chart.currency_id(), 0) if _chart != null else 0
+	if _chart == null or _chart.uses_obols():
+		return 0
+	return _reserved.get(_chart.currency_id(), 0)
 
 
 ## The button of star [param star_id] (null when not shown; read by checks and screenshots).
@@ -164,7 +168,7 @@ func _build() -> void:
 	_layout()
 
 
-## Updates every star's state and tooltip, the title and the currency at hand (after lighting, new substance, a
+## Updates every star's state and tooltip, the title and the currency at hand (after lighting, new Obols, a
 ## debug change).
 func refresh() -> void:
 	if not is_node_ready():
@@ -229,16 +233,20 @@ func _reason(verdict: StarChart.Verdict, star: StarData) -> String:
 	return StarChart.verdict_text(verdict)
 
 
-## The currency box: the chart's currency, in its placeholder colour, and how much GameState holds.
+## The currency box: the Obol balance (default gold coin) or the chart's ingredient in its placeholder colour.
 func _refresh_currency() -> void:
-	var currency: IngredientData = _chart.currency if _chart != null else null
-	_currency_box.visible = currency != null
-	if currency == null:
+	_currency_box.visible = _chart != null
+	if _chart == null:
 		return
 	_currency_label.text = str(available())
-	_currency_icon.coin_color = currency.placeholder_color
-	_currency_icon.rim_color = currency.placeholder_color.darkened(0.5)
-	_currency_box.tooltip_text = "%s to spend on stars" % currency.display_name
+	var currency: IngredientData = _chart.currency
+	if currency == null:
+		_currency_icon.coin_color = Color(0.98, 0.8, 0.3)
+		_currency_icon.rim_color = Color(0.62, 0.42, 0.12)
+	else:
+		_currency_icon.coin_color = currency.placeholder_color
+		_currency_icon.rim_color = currency.placeholder_color.darkened(0.5)
+	_currency_box.tooltip_text = "%s to spend on stars" % _chart.currency_name()
 	if _reserved_currency() > 0:
 		_currency_box.tooltip_text += " (%s)" % (reserved_format % _reserved_currency())
 
