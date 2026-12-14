@@ -86,8 +86,7 @@ func _random_run(run_seed: int) -> bool:
 		var node: MapNodeData = run.get_current_node()
 		assert_eq(dungeon.get_state(), DungeonRun.State.EXPLORING, "exploring room %s" % node.id)
 		if _rng.randf() < 0.05:
-			dungeon.get_hud().press_abandon()
-			dungeon.get_hud().press_abandon()
+			assert_true(dungeon.abandon())
 			return await _wait_for_any([&"bakery"]) != null
 		if _rng.randf() < 0.2:
 			assert_true(dungeon.toggle_overview(), "the map opens while exploring")

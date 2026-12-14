@@ -587,7 +587,6 @@ func _add_enemy_view(enemy: Combatant, slot: int) -> CombatantView:
 	view.shows_intent = true
 	(_badge_layer if is_overlay() else _enemy_row).add_child(view)
 	view.set_look(enemy.display_name, enemy.enemy_data.placeholder_color, enemy.enemy_data.sprite, true)
-	view.show_traits(enemy.enemy_data.traits_text)
 	view.show_on_death(enemy.enemy_data.on_death_text())
 	view.aim_color = aim_color
 	_views[enemy] = view
@@ -1043,9 +1042,12 @@ func touch_tap_intent_at(point: Vector2) -> bool:
 	for enemy: Combatant in who_list:
 		if not _views.has(enemy):
 			continue
-		var tip: String = _views[enemy].intent_tooltip_at(point)
+		var view: CombatantView = _views[enemy]
+		var tip: String = view.intent_tooltip_at(point)
 		if not tip.is_empty():
-			InputMode.show_tooltip(tip, point)
+			# A second tap on the same badge closes its bubble (the press already hid it) instead of reopening it.
+			if not InputMode.was_hidden_by_press(view, tip):
+				InputMode.show_tooltip(tip, point, view)
 			return true
 	return false
 

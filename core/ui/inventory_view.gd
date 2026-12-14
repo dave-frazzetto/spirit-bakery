@@ -4,7 +4,7 @@ extends Control
 ## panel with the ingredient counts (all ingredients of the [RecipeBook], zero
 ## counts dimmed) and the crafted goods counts (SDD 9.1), read from [GameState].
 ## Optional run gains ([method set_run_gains]) mark what was gained this run with a
-## "+N this run" line under the entry. Close reports [signal closed]; the host decides
+## "+N this run" line under the entry, and the run's bones ([method set_run_bones]) a "Bones: N" line at the top. Close reports [signal closed]; the host decides
 ## what closing means.
 
 signal closed()
@@ -31,6 +31,7 @@ var _run_gains: Dictionary[StringName, int] = {}
 @onready var _ingredients_grid: GridContainer = %IngredientsGrid
 @onready var _goods_grid: GridContainer = %GoodsGrid
 @onready var _close_button: Button = %CloseButton
+@onready var _bones_label: Label = %BonesLabel
 
 
 func _ready() -> void:
@@ -59,6 +60,17 @@ func close() -> void:
 func set_run_gains(gains: Dictionary[StringName, int]) -> void:
 	_run_gains = gains.duplicate()
 	_refresh()
+
+
+## Shows "Bones: N" at the top (the dungeon run's bones); a negative [param bones] hides the line (the bakery).
+func set_run_bones(bones: int) -> void:
+	_bones_label.visible = bones >= 0
+	_bones_label.text = "Bones: %d" % maxi(bones, 0)
+
+
+## The bones line, or "" while it is hidden.
+func bones_text() -> String:
+	return _bones_label.text if _bones_label.visible else ""
 
 
 ## Text shown for an ingredient, e.g. "Flour x3".

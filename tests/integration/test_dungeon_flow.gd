@@ -147,7 +147,11 @@ func test_every_win_awards_substance_and_offers_cards() -> void:
 	assert_eq(run.substance_gained, expected, "the run records it for the summary")
 	var bones: int = (optional.encounter.enemies.size() + guard.encounter.enemies.size()) * _bones_per_enemy()
 	assert_eq(run.bones, bones, "every defeated enemy gives its bones")
-	assert_eq(dungeon.get_hud().get_shown_bones(), bones, "the HUD counter shows them once they landed")
+	assert_eq(dungeon.get_hud().get_shown_bones(), bones, "every bone landed")
+	dungeon.get_hud().press_inventory()
+	assert_true(dungeon.is_inventory_open(), "the HUD's Inventory button opens the inventory")
+	assert_eq(dungeon.get_inventory().bones_text(), "Bones: %d" % bones, "the inventory shows the run's bones")
+	dungeon.toggle_inventory()
 	assert_eq(run.deck.size(), starting_deck.size() + 1, "the reward joins the run deck")
 	assert_true(run.deck.has(taken))
 	assert_eq(GameState.deck, starting_deck, "persistent deck untouched")
@@ -292,13 +296,20 @@ func test_the_final_pentagram_ends_the_run_won_with_the_deck_reset() -> void:
 	assert_signal_emit_count(EventBus, "run_ended", 1, "ended once")
 
 
-func test_abandoning_needs_two_presses_and_ends_the_run() -> void:
+func test_abandoning_from_the_pause_menu_needs_two_presses_and_works_mid_fight() -> void:
 	watch_signals(EventBus)
 	var dungeon: DungeonRun = await open_dungeon(_combat_run())
-	dungeon.get_hud().press_abandon()
-	assert_eq(SceneRouter.current_scene_id, &"dungeon", "first press only arms it")
-	assert_true(dungeon.get_hud().is_abandon_armed())
-	dungeon.get_hud().press_abandon()
+	var label: String = dungeon.abandon_text
+	var enemy: WorldEnemy = dungeon.get_world().get_enemies()[0]
+	await start_fight(dungeon, enemy)
+	assert_eq(dungeon.get_state(), DungeonRun.State.COMBAT)
+	GameMenu.open()
+	assert_true(GameMenu.press_scene_action(label), "the pause menu offers Abandon run")
+	assert_true(GameMenu.is_open(), "first press only arms it")
+	assert_eq(GameMenu.scene_action_text(label), dungeon.abandon_confirm_text)
+	assert_eq(SceneRouter.current_scene_id, &"dungeon")
+	assert_true(GameMenu.press_scene_action(label))
+	assert_false(GameMenu.is_open())
 	assert_not_null(await wait_for_scene(&"bakery"))
 	assert_signal_emit_count(EventBus, "run_ended", 1)
 	assert_signal_emitted_with_parameters(EventBus, "run_ended", [false])

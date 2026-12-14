@@ -21,6 +21,8 @@ const INSPECTOR_SCENE: PackedScene = preload("res://core/ui/touch/card_inspector
 const TOOLTIP_SCENE: PackedScene = preload("res://core/ui/touch/touch_tooltip.tscn")
 ## Seconds after a touch during which mouse moves are taken for the browser's touch-to-mouse echoes.
 const _MOUSE_ECHO_SEC := 1.0
+## A touch press and its emulated mouse press arrive within this many seconds of each other.
+const _PRESS_PAIR_SEC := 0.3
 
 var settings: TouchSettings
 
@@ -37,6 +39,11 @@ var _last_touch_sec: float = -INF
 var _inspector: CardInspector
 var _tooltip: TouchTooltip
 var _tooltip_source: Control
+## The bubble the latest press hid (source and text), so a tap on the same badge toggles it off
+## ([method was_hidden_by_press]); cleared by a press that hid nothing and by a new bubble.
+var _press_hidden_source: Control
+var _press_hidden_text: String = ""
+var _press_hidden_sec: float = -1.0
 var _native_tooltip_delay: Variant
 
 
@@ -112,6 +119,27 @@ func show_tooltip(text: String, at: Vector2, source: Control = null) -> void:
 		add_child(_tooltip)
 	_tooltip.show_text(text, at, settings.tooltip_font_size)
 	_tooltip_source = source
+	_press_hidden_source = null
+	_press_hidden_text = ""
+
+
+## True when the latest press (the start of this tap) hid a bubble from [param source] with [param text]: the tap
+## on the same badge closes it instead of showing it again.
+func was_hidden_by_press(source: Control, text: String) -> bool:
+	return source != null and _press_hidden_source == source and _press_hidden_text == text
+
+
+## A press anywhere hides the bubble and remembers what it hid (the touch event and its emulated mouse press may
+## both arrive, not always in the same frame: the second one within [constant _PRESS_PAIR_SEC] keeps the record).
+func _hide_tooltip_on_press() -> void:
+	if get_tooltip_text() != "":
+		_press_hidden_source = _tooltip_source
+		_press_hidden_text = get_tooltip_text()
+		_press_hidden_sec = _now()
+	elif _now() - _press_hidden_sec > _PRESS_PAIR_SEC:
+		_press_hidden_source = null
+		_press_hidden_text = ""
+	hide_tooltip()
 
 
 func get_tooltip_text() -> String:
@@ -164,6 +192,10 @@ func _input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	if (key != null and key.pressed) or event.is_action_pressed(&"ui_cancel"):
 		hide_tooltip()
+	var mouse_press := event as InputEventMouseButton
+	if mouse_press != null and mouse_press.pressed and _touch:
+		# Touch mode on the web or with --touch: the emulated mouse press of a tap also closes the bubble.
+		_hide_tooltip_on_press()
 	var touch_event := event as InputEventScreenTouch
 	if touch_event != null:
 		_last_touch_sec = _now()
@@ -191,7 +223,7 @@ func _feed_touch(event: InputEventScreenTouch) -> void:
 		# The emulated mouse press can reach the controls before this touch event: a control that used the press up
 		# in this frame (the inspector closing) consumed the gesture too.
 		_gesture_consumed = is_inspector_open() or _consumed_frame == Engine.get_process_frames()
-		_hide_tooltip()
+		_hide_tooltip_on_press()
 		_gesture.press(event.position, _now())
 	else:
 		_gesture.release(event.position, _now())

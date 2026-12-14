@@ -92,7 +92,8 @@ func _process(_delta: float) -> void:
 	if not visible:
 		return
 	if _anchor == null or not is_instance_valid(_anchor) or not _anchor.is_visible_in_tree() \
-			or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+			or (Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and not InputMode.is_touch()):
+		# Touch mode: a finger's emulated mouse press is not a click away; the owner hides it on deselect.
 		hide_tooltip()
 		return
 	_place()

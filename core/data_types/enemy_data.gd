@@ -12,7 +12,7 @@ extends Resource
 @export var actions: Array[EnemyActionData] = []
 
 @export_group("Traits")
-## One line shown under the enemy's name explaining its passive traits ("Sleepless. Hardens when you play").
+## Designer note on its passive traits, not shown in combat ("Sleepless. Hardens when you play").
 @export_multiline var traits_text: String = ""
 ## Status ids this enemy never gets (for example &"sleep" for a sleepless parasite or a Restless boss).
 @export var immune_to: Array[StringName] = []

@@ -141,6 +141,8 @@ func set_affordable(affordable: bool) -> void:
 ## While the card is dragged it stays in its slot, raised and brightened; the scene's aim arrow leaves from it.
 func set_dragging(dragging: bool) -> void:
 	_dragging = dragging
+	if dragging and InputMode.is_touch():
+		_view.simulate_hover(false)
 	_refresh_lift()
 
 
@@ -193,6 +195,9 @@ func set_pointer_enabled(enabled: bool) -> void:
 func set_touch_selected(selected: bool) -> void:
 	_touch_selected = selected
 	simulate_hover(selected)
+	# Touch has no pointer hover: the selected card shows its keyword box ("Damage now") until deselected.
+	if InputMode.is_touch():
+		_view.simulate_hover(selected and not _dragging)
 	_refresh_lift()
 
 
