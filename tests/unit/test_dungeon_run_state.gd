@@ -28,7 +28,7 @@ func test_removal_and_merge_do_not_touch_the_source_deck() -> void:
 	var run: RunState = _start()
 	assert_true(run.remove_card_at(0))
 	var merged: CardData = CardMerger.merge(run.deck[0], run.deck[1])
-	assert_true(run.replace_cards(0, 1, merged))
+	run.add_card(merged)
 	assert_eq(deck, before, "source deck holds the same cards in the same order")
 	assert_eq(deck[0].display_name, "Card 0", "source cards are not renamed")
 
@@ -39,7 +39,7 @@ func test_game_state_deck_is_untouched_by_a_whole_run() -> void:
 	var run: RunState = RunState.start(map, GameState.deck, GameState.max_health)
 	run.add_card(DungeonTestSupport.make_card("Reward"))
 	run.remove_card_at(2)
-	run.replace_cards(0, 1, CardMerger.merge(run.deck[0], run.deck[1]))
+	run.add_card(CardMerger.merge(run.deck[0], run.deck[1]))
 	run.finish(true)
 	assert_eq(GameState.deck, snapshot, "persistent deck identical after the run ended")
 	GameState.start_new_game()
@@ -126,17 +126,6 @@ func test_last_card_cannot_be_removed() -> void:
 	assert_false(run.can_remove_card())
 	assert_false(run.remove_card_at(0))
 	assert_eq(run.deck.size(), 1)
-
-
-func test_replace_cards_validates_indices() -> void:
-	var run: RunState = _start()
-	var merged: CardData = DungeonTestSupport.make_card("Merged")
-	assert_false(run.replace_cards(1, 1, merged))
-	assert_false(run.replace_cards(0, 9, merged))
-	assert_false(run.replace_cards(0, 1, null))
-	assert_true(run.replace_cards(4, 1, merged), "indices in either order")
-	assert_eq(run.deck.size(), 5)
-	assert_eq(run.deck[4], merged)
 
 
 func test_perk_use_is_remembered_per_node() -> void:

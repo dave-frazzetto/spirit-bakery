@@ -123,43 +123,43 @@ font_size = 8
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="EffectBox" type="VBoxContainer" parent="Right/Slots"]
+[node name="FirstBox" type="VBoxContainer" parent="Right/Slots"]
 layout_mode = 2
 theme_override_constants/separation = 6
 
-[node name="EffectTitle" type="Label" parent="Right/Slots/EffectBox"]
+[node name="FirstTitle" type="Label" parent="Right/Slots/FirstBox"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 22
-text = "EFFECT from"
+text = "FIRST card"
 horizontal_alignment = 1
 
-[node name="EffectCard" parent="Right/Slots/EffectBox" instance=ExtResource("card")]
+[node name="FirstCard" parent="Right/Slots/FirstBox" instance=ExtResource("card")]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="EffectClearButton" type="Button" parent="Right/Slots/EffectBox"]
+[node name="FirstClearButton" type="Button" parent="Right/Slots/FirstBox"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 22
 text = "Clear"
 
-[node name="CostBox" type="VBoxContainer" parent="Right/Slots"]
+[node name="SecondBox" type="VBoxContainer" parent="Right/Slots"]
 layout_mode = 2
 theme_override_constants/separation = 6
 
-[node name="CostTitle" type="Label" parent="Right/Slots/CostBox"]
+[node name="SecondTitle" type="Label" parent="Right/Slots/SecondBox"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 22
-text = "COST from"
+text = "SECOND card"
 horizontal_alignment = 1
 
-[node name="CostCard" parent="Right/Slots/CostBox" instance=ExtResource("card")]
+[node name="SecondCard" parent="Right/Slots/SecondBox" instance=ExtResource("card")]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="CostClearButton" type="Button" parent="Right/Slots/CostBox"]
+[node name="SecondClearButton" type="Button" parent="Right/Slots/SecondBox"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 22
@@ -173,7 +173,7 @@ theme_override_constants/separation = 6
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 22
-text = "RESULT"
+text = "NEW CARD"
 horizontal_alignment = 1
 
 [node name="PreviewCard" parent="Right/Slots/PreviewBox" instance=ExtResource("card")]
@@ -185,7 +185,7 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 60)
 layout_mode = 2
 theme_override_font_sizes/font_size = 26
-text = "Swap effect and cost cards"
+text = "Swap first and second cards"
 
 [node name="StatusLabel" type="Label" parent="Right"]
 unique_name_in_owner = true
