@@ -59,12 +59,6 @@ static func next_price(deck: Array[CardData]) -> int:
 	return HexSettings.get_default().price_after(hexed_count(deck))
 
 
-## The index of the first copy of [param card] in [param deck] that is not hexed yet (-1 when there is none): the copy
-## a hex of that card replaces.
-static func first_copy_index(deck: Array[CardData], card: CardData) -> int:
-	return deck.find(card)
-
-
 ## Why copy [param index] of [param deck] cannot be hexed with [param obols] ("" when it can).
 static func block_reason(deck: Array[CardData], index: int, obols: int) -> String:
 	if index < 0 or index >= deck.size() or deck[index] == null:
