@@ -228,13 +228,13 @@ func test_a_spored_copy_is_saved_as_its_source() -> void:
 func test_card_ref_nesting_and_size_are_capped() -> void:
 	var ref: Variant = _cards[0].resource_path
 	for i: int in CardRefs.MAX_DEPTH + 2:
-		ref = {"effect": ref, "cost": _cards[1].resource_path}
+		ref = {"first": ref, "second": _cards[1].resource_path}
 	assert_null(CardRefs.decode(ref), "too deep")
 	var wide: Variant = _cards[0].resource_path
 	for i: int in 6:
-		wide = {"effect": wide, "cost": wide.duplicate(true) if wide is Dictionary else wide}
+		wide = {"first": wide, "second": wide.duplicate(true) if wide is Dictionary else wide}
 	assert_null(CardRefs.decode(wide), "too many refs")
-	assert_null(CardRefs.decode({"effect": _cards[0].resource_path}), "recipe needs both halves")
+	assert_null(CardRefs.decode({"first": _cards[0].resource_path}), "recipe needs both halves")
 	assert_null(CardRefs.decode("user://x.tres"), "only res:// paths")
 #endregion
 
