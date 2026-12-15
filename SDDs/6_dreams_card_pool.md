@@ -194,7 +194,7 @@ token Sweet Dream.
   or the enemy shows "Next turn: <name>: <text>", ignored while dragging. Touch: long press always; tap on the icon when
   no hand card is selected. Traits (on-death, shield charges, Swell) and statuses use the same widget and tooltip.
 - FR-35 Peeking hand: at rest the hand cards sit low on the bottom edge, only their top band on screen (cost and name,
-  `CombatScene.hand_peek_fraction`, 0.35 of the card height); the hand row and the overlay's hand shade shrink to that
+  `CombatScene.hand_peek_fraction`, 0.5 of the card height); the hand row and the overlay's hand shade shrink to that
   band. Desktop: hovering a card raises it fully and grows it from its bottom edge (`hand_raised_scale` 1.35) over its
   neighbours with a short tween (`hand_raise_seconds`); a click (released in place) keeps it raised until the next click
   elsewhere; dragging works from the resting and the raised card as before (releasing over the raised card never
