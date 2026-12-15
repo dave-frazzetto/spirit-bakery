@@ -72,7 +72,7 @@ const SPEED_CHOICES: Array[float] = [1.0, 2.0, 4.0, 0.0]
 @export var default_encounter: EncounterData
 @export_group("Hand")
 ## The peeking hand (FR-35): the fraction of a hand card's height on screen at rest (its top band: cost and name).
-@export_range(0.1, 1.0, 0.01) var hand_peek_fraction: float = 0.35
+@export_range(0.1, 1.0, 0.01) var hand_peek_fraction: float = 0.5
 ## Scale of a raised hand card (hovered, focused by a click or dragged), grown from its bottom edge. Touch mode uses
 ## the touch settings' selected card scale instead.
 @export_range(1.0, 2.5, 0.05) var hand_raised_scale: float = 1.25

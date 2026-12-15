@@ -31,7 +31,7 @@ which would have kept desktop small.
   `core/` (tiny glyph badges and empty-label art placeholders excepted).
 - `CardView.SIZE` is 252x350 (1.4x): rules 22, name 24, cost 36. Reward cards (`DeckPicker.card_scale`, the reward
   picker) and the bone shop stock are drawn at 1.15x (about 290x400) through `DeckPicker.wrap_scaled`. The hand still
-  peeks at `hand_peek_fraction` 0.35; the raised hand card and the touch-selected card zoom 1.25
+  peeks at `hand_peek_fraction` 0.5; the raised hand card and the touch-selected card zoom 1.25
   (`hand_raised_scale`, `TouchSettings.selected_card_scale`); the inspector scale drops to 1.8 so the long-press card
   keeps its on-screen size.
 - Panels that held cards were enlarged or re-laid (bone shop, cauldron, altar, deck overlay, mana pool).
