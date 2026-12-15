@@ -13,6 +13,8 @@
 [ext_resource type="PackedScene" path="res://features/bakery/book/familiars_book.tscn" id="10"]
 [ext_resource type="PackedScene" path="res://features/bakery/book/upgrades_stage.tscn" id="11"]
 [ext_resource type="PackedScene" path="res://features/bakery/book/familiar_stage.tscn" id="12"]
+[ext_resource type="PackedScene" path="res://features/bakery/book/hexes_book.tscn" id="hexes_book"]
+[ext_resource type="PackedScene" path="res://features/bakery/book/hexes_stage.tscn" id="hexes_stage"]
 
 [sub_resource type="StyleBoxEmpty" id="stage_panel"]
 
@@ -127,6 +129,11 @@ unique_name_in_owner = true
 visible = false
 layout_mode = 2
 
+[node name="HexesBook" parent="Window/VBox/Body/BookCover/BookPage/VBox" instance=ExtResource("hexes_book")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+
 [node name="PageNav" type="HBoxContainer" parent="Window/VBox/Body/BookCover/BookPage/VBox"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -230,6 +237,27 @@ tooltip_text = "Familiars: the spirits bound to the bakery"
 mouse_default_cursor_shape = 2
 theme_type_variation = &"GrimoireTabButton"
 text = "Familiars"
+alignment = 0
+
+[node name="HexesTab" type="PanelContainer" parent="Window/VBox/Body/Tabs"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 0)
+layout_mode = 2
+size_flags_horizontal = 0
+mouse_filter = 1
+theme_type_variation = &"GrimoireRibbon"
+script = ExtResource("5")
+ribbon_color = Color(0.42, 0.18, 0.55, 1)
+fold_color = Color(0.22, 0.08, 0.32, 1)
+
+[node name="HexesTabButton" type="Button" parent="Window/VBox/Body/Tabs/HexesTab"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 1
+tooltip_text = "Hexes: hex a card of your deck for good"
+mouse_default_cursor_shape = 2
+theme_type_variation = &"GrimoireTabButton"
+text = "Hexes"
 alignment = 0
 
 [node name="Stage" type="PanelContainer" parent="Window/VBox/Body"]
@@ -394,6 +422,11 @@ unique_name_in_owner = true
 visible = false
 layout_mode = 2
 
+[node name="HexesStage" parent="Window/VBox/Body/Stage/StageMargin" instance=ExtResource("hexes_stage")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+
 [node name="Footer" type="HBoxContainer" parent="Window/VBox"]
 layout_mode = 2
 mouse_filter = 1
@@ -490,3 +523,76 @@ mouse_default_cursor_shape = 2
 theme_type_variation = &"GrimoireBrewButton"
 theme_override_font_sizes/font_size = 28
 text = "Brew anyway"
+
+[node name="HexConfirmPopup" type="Control" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Dim" type="ColorRect" parent="HexConfirmPopup"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.5)
+
+[node name="Center" type="CenterContainer" parent="HexConfirmPopup"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Box" type="PanelContainer" parent="HexConfirmPopup/Center"]
+custom_minimum_size = Vector2(760, 0)
+layout_mode = 2
+theme_type_variation = &"GrimoirePopup"
+
+[node name="VBox" type="VBoxContainer" parent="HexConfirmPopup/Center/Box"]
+layout_mode = 2
+theme_override_constants/separation = 26
+
+[node name="Title" type="Label" parent="HexConfirmPopup/Center/Box/VBox"]
+layout_mode = 2
+theme_type_variation = &"GrimoireTitle"
+theme_override_font_sizes/font_size = 36
+text = "Hex this card?"
+horizontal_alignment = 1
+
+[node name="HexConfirmMessage" type="Label" parent="HexConfirmPopup/Center/Box/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+text = "Hex Pillow Punch for 20 Obols? This is permanent."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Buttons" type="HBoxContainer" parent="HexConfirmPopup/Center/Box/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 30
+alignment = 1
+
+[node name="HexConfirmBackButton" type="Button" parent="HexConfirmPopup/Center/Box/VBox/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(280, 64)
+layout_mode = 2
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 26
+text = "Not now"
+
+[node name="HexConfirmYesButton" type="Button" parent="HexConfirmPopup/Center/Box/VBox/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(280, 64)
+layout_mode = 2
+mouse_default_cursor_shape = 2
+theme_type_variation = &"GrimoireBrewButton"
+theme_override_font_sizes/font_size = 28
+text = "Hex it"

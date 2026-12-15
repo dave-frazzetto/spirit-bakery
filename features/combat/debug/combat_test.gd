@@ -99,7 +99,7 @@ func get_selected_deck() -> Array[CardData]:
 	elif selected == DECK_ALL_CARDS:
 		for res: Resource in list_resources(CARD_DIR):
 			var card: CardData = res as CardData
-			if card != null and not card.token:
+			if card != null and not card.token and not card.hexed:
 				cards.append(card)
 	elif selected - 2 < _preset_decks.size():
 		cards.append_array(_preset_decks[selected - 2].cards)

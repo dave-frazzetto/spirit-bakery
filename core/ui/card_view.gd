@@ -73,6 +73,7 @@ var cost_override: int = -1:
 @onready var _rules_label: Label = %RulesLabel
 @onready var _rarity_label: Label = %RarityLabel
 @onready var _spore_overlay: Control = %SporeOverlay
+@onready var _hex_border: ColorRect = %HexBorder
 
 var _style: StyleBoxFlat
 var _tooltip: KeywordTooltip
@@ -93,6 +94,7 @@ func _ready() -> void:
 		InputMode.mode_changed.connect(func(_touch: bool) -> void: _apply_input_mode())
 		_apply_input_mode()
 	_spore_overlay.draw.connect(_draw_spores)
+	_setup_hex_border()
 	visibility_changed.connect(func() -> void:
 		if not is_visible_in_tree():
 			_hide_tooltip())
@@ -204,6 +206,7 @@ func _refresh() -> void:
 	_hide_tooltip()
 	_spore_overlay.visible = card != null and card.is_spored()
 	_spore_overlay.queue_redraw()
+	_hex_border.visible = card != null and card.hexed
 	if card == null:
 		_name_label.text = "-"
 		_cost_label.text = ""
@@ -289,3 +292,25 @@ func _draw_spores() -> void:
 		for j: int in 2:
 			var offset := Vector2.from_angle(rng.randf() * TAU) * radius * rng.randf_range(1.3, 2.0)
 			_spore_overlay.draw_circle(point + offset, radius * 0.3, spore_blob_color)
+
+
+## The animated iridescent border of a hexed card: its own shader material (the look's colours and speeds), drawn over
+## the card's edge only.
+func _setup_hex_border() -> void:
+	var look: HexedLook = HexedLook.get_default()
+	var mat := _hex_border.material as ShaderMaterial
+	if mat == null:
+		return
+	mat = mat.duplicate() as ShaderMaterial
+	_hex_border.material = mat
+	mat.set_shader_parameter(&"rect_size", size)
+	mat.set_shader_parameter(&"border_px", look.border_width)
+	mat.set_shader_parameter(&"purple", look.purple)
+	mat.set_shader_parameter(&"gold", look.gold)
+	mat.set_shader_parameter(&"highlight", look.highlight)
+	mat.set_shader_parameter(&"flow_speed", look.flow_speed)
+	mat.set_shader_parameter(&"flow_cycles", float(look.flow_cycles))
+	mat.set_shader_parameter(&"sweep_period", look.sweep_period)
+	mat.set_shader_parameter(&"sweep_width", look.sweep_width)
+	mat.set_shader_parameter(&"sweep_strength", look.sweep_strength)
+	resized.connect(func() -> void: mat.set_shader_parameter(&"rect_size", size))

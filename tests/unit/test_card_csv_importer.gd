@@ -243,3 +243,29 @@ func test_card_reference_to_a_token_in_the_same_csv_is_an_external_reference() -
 func test_unknown_card_reference_is_an_error() -> void:
 	var rows: Array[Dictionary] = _importer.plan("name,kind,cost,effects\nMaker,defense,1,\"add_cards(nothing, 1)\"\n")
 	assert_has(_codes(rows[0]), "unknown_card")
+
+
+func test_hexed_rows_go_to_the_hexed_folder_and_may_share_their_base_name() -> void:
+	_import("name,kind,cost,effects\nPunch,attack,1,damage(4)\n")
+	_import("id,name,kind,cost,effects,hexed_of\npunch_hexed,Punch,attack,1,damage(6),punch\n")
+	var hexed: CardData = load(CARDS + "/hexed/punch_hexed.tres") as CardData
+	assert_not_null(hexed)
+	assert_true(hexed.hexed, "hexed_of implies hexed")
+	assert_eq(hexed.hexed_of, &"punch")
+	assert_eq(hexed.display_name, "Punch")
+	assert_false(FileAccess.file_exists(CARDS + "/punch_hexed.tres"))
+	var again: Array[Dictionary] = _make_importer().plan("id,name,kind,cost,effects,hexed_of\npunch_hexed,Punch,attack,1,damage(6),punch\n")
+	assert_eq(again[0]["status"], CardCsvImporter.STATUS_UNCHANGED)
+	var clash: Array[Dictionary] = _make_importer().plan("id,name,kind,cost,effects\nother_punch,Punch,attack,1,damage(2)\n")
+	assert_has(_codes(clash[0]), "name_taken", "a plain card still cannot reuse a name")
+
+
+func test_a_hexed_row_needs_a_known_base_card() -> void:
+	var rows: Array[Dictionary] = _importer.plan("id,name,kind,cost,effects,hexed\nlost_hexed,Lost,attack,1,damage(6),yes\n")
+	assert_has(_codes(rows[0]), "missing_field")
+	rows = _importer.plan("id,name,kind,cost,effects,hexed_of\nlost_hexed,Lost,attack,1,damage(6),nobody\n")
+	assert_has(_codes(rows[0]), "unknown_card")
+	rows = _importer.plan("id,name,kind,cost,effects\nbase,Base,attack,1,damage(2)\nbase_hexed,Base,attack,1,damage(3)\n")
+	assert_eq(rows[1]["status"], CardCsvImporter.STATUS_ERROR, "without hexed_of the shared name is a clash")
+	rows = _importer.plan("id,name,kind,cost,effects,hexed_of\nbase,Base,attack,1,damage(2),\nbase_hexed,Base,attack,1,damage(3),base\n")
+	assert_eq(rows[1]["status"], CardCsvImporter.STATUS_NEW, "a base card created in the same CSV is a valid base")

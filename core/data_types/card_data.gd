@@ -51,6 +51,13 @@ enum School { NONE, DREAMS }
 @export var fits_anywhere: bool = false
 ## Token: made in fights only (Sweet Dream); kept out of the Grimoire, rewards, the shop and debug card lists.
 @export var token: bool = false
+## Hexed (PRD hexed-cards): the permanent upgrade the owner buys for one copy of a deck card at the cauldron's Hexes
+## page. A hexed card is its own file in data/cards/hexed/ ([member hexed_of] names its base card), with the same name
+## and cost and stronger numbers; the card view draws it with an iridescent border. Kept out of the Grimoire, rewards,
+## the shop and debug card lists like a token.
+@export var hexed: bool = false
+## For a hexed card: the id (file name) of the base card it upgrades. Empty on every other card.
+@export var hexed_of: StringName = &""
 ## Default target for effects whose own target is INHERIT. Player cards use OPPONENT_FRONT (enemies) or SELF (block,
 ## draw); set [member sweep] to hit every enemy instead.
 @export var target_rule: Targeting.Rule = Targeting.Rule.OPPONENT_FRONT

@@ -1,0 +1,84 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://features/bakery/book/hexes_stage.gd" id="1"]
+[ext_resource type="Script" path="res://core/ui/cauldron.gd" id="2"]
+
+[node name="HexesStage" type="VBoxContainer"]
+mouse_filter = 1
+theme_override_constants/separation = 12
+script = ExtResource("1")
+
+[node name="Title" type="Label" parent="."]
+layout_mode = 2
+theme_type_variation = &"StageTitle"
+text = "The Hexing Circle"
+horizontal_alignment = 1
+
+[node name="Subtitle" type="Label" parent="."]
+layout_mode = 2
+theme_type_variation = &"StageNote"
+text = "The card as it is, and as the hex would leave it. Same cost, same name, stronger numbers."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Cards" type="HBoxContainer" parent="."]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 1
+theme_override_constants/separation = 24
+alignment = 1
+
+[node name="PlainHolder" type="Control" parent="Cards"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(214, 297)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+
+[node name="Arrow" type="Label" parent="Cards"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"StageTitle"
+theme_override_font_sizes/font_size = 64
+text = "->"
+vertical_alignment = 1
+
+[node name="HexedHolder" type="Control" parent="Cards"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(214, 297)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+
+[node name="HexCauldron" type="Control" parent="."]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(190, 150)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+script = ExtResource("2")
+label_text = ""
+
+[node name="StatusLabel" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"StageText"
+text = ""
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="HexButton" type="Button" parent="."]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(320, 72)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_default_cursor_shape = 2
+theme_type_variation = &"GrimoireBrewButton"
+disabled = true
+text = "Hex for 20 Obols"
+
+[node name="DoneLabel" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"StageHeading"
+horizontal_alignment = 1
