@@ -83,6 +83,7 @@ func reroll() -> bool:
 	if _busy or not session.reroll():
 		return false
 	_message_label.text = "\"New wares, then. Try again.\""
+	SaveGame.save_soon(&"reroll")
 	_refresh()
 	return true
 

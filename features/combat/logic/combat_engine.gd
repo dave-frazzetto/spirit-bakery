@@ -637,7 +637,7 @@ func set_witch_health(value: int) -> void:
 		return
 	witch.health = clampi(value, 0, witch.max_health)
 	if not witch.is_alive():
-		handle_death(witch)
+		_end_fight(Outcome.LOST)
 
 
 func make_result() -> CombatResult:
@@ -1061,7 +1061,8 @@ func _tick_end_of_turn(who: Combatant) -> void:
 		record(event)
 		if not who.is_alive():
 			handle_death(who)
-			return
+			if outcome != Outcome.ONGOING or not who.is_alive():
+				return
 		elif who.should_enter_phase_two():
 			enter_phase_two(who)
 
