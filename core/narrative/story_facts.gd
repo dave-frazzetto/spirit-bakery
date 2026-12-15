@@ -29,3 +29,17 @@ func add_run_record(key: StringName) -> void:
 ## Forgets every run-scoped record (a new run started).
 func clear_run_records() -> void:
 	_run_records.clear()
+
+
+## The run-scoped record keys, for the save (they are kept only inside a dungeon run).
+func run_records() -> Array[StringName]:
+	var out: Array[StringName] = []
+	out.assign(_run_records.keys())
+	return out
+
+
+## Replaces the run-scoped records with [param keys] (a dungeon run resumed from a save).
+func set_run_records(keys: Array[StringName]) -> void:
+	_run_records.clear()
+	for key: StringName in keys:
+		_run_records[key] = true

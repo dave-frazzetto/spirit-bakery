@@ -11,6 +11,17 @@ extends RefCounted
 ## Payload key a resumed scene reads in receive_payload: the dictionary its provider returned when saved.
 const KEY_RESUME := &"save_resume"
 
+## Key a provider may put in its dictionary to send Continue to another scene instead (its state is then not saved):
+## `{KEY_CONTINUE_AS: &"bakery"}`. A scene that cannot describe itself right now (a dungeon run that just ended) uses it.
+const KEY_CONTINUE_AS := &"continue_as"
+
+## Scenes whose saved data is checked at launch, before Continue is offered: scene id -> script with a
+## `static func validate_resume(data: Dictionary) -> String` ("" = usable, else why not). Paths by string so core never
+## imports a feature (same pattern as [member SceneRouter.SCENES]). A scene absent here has nothing to check.
+const RESUME_VALIDATORS: Dictionary[StringName, String] = {
+	&"dungeon": "res://features/dungeon/logic/run_save.gd",
+}
+
 static var _active: Dictionary = {}
 
 
@@ -48,8 +59,20 @@ static func snapshot() -> Dictionary:
 		return {}
 	var provider: Callable = _active["provider"]
 	var data: Dictionary = provider.call() if provider.is_valid() else {}
+	if data.has(KEY_CONTINUE_AS):
+		return {"id": String(data[KEY_CONTINUE_AS]), "data": {}}
 	var continue_as: StringName = _active["continue_as"]
 	return {"id": String(continue_as if continue_as != &"" else _active["id"]), "data": data}
+
+
+## Why the saved [param data] of [param scene_id] cannot be resumed, or "" when it can (or the scene has no validator).
+static func validate_resume(scene_id: StringName, data: Dictionary) -> String:
+	if not RESUME_VALIDATORS.has(scene_id):
+		return ""
+	var script: GDScript = load(RESUME_VALIDATORS[scene_id]) as GDScript
+	if script == null:
+		return "no validator for %s" % scene_id
+	return String(script.call("validate_resume", data))
 
 
 static func clear() -> void:

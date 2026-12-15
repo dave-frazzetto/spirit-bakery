@@ -132,3 +132,13 @@ running fight or perk overlay, ends the run as lost (no Obi line, gathered items
 `abandon-run-lives-in-the-pause-menu-and-works-from-any-state`).
 
 - The route sim (`tests/support/route_sim.gd`, CLI `run_route_sim.gd`) reads `data/dungeon/abyss_map.tscn` and the room catalog, so map and room edits (links, guards, encounters) are reflected in it; re-run it after such edits.
+
+## Saving and resuming
+
+A run is saved at room level (PRD `save-game` FR-13, ADR `dungeon-resume-is-room-level-and-fights-restart-from-turn-1`). `DungeonRun` registers `_save_provider` with `SaveScenes` when the run walks a layout scene (injected `map_data`, as in tests, and the prologue are not saved). The data (`RunSave`, node-free): the map path, `RunState.to_dict()`, the room's changing state (`RoomWorld.snapshot_state()`: presses left per gathering spot by its path inside the layout, names of beaten enemies), the Obi offer on screen, `announced` (the room's arrival lines finished; false replays them), the fight checkpoint and the once-per-run story records.
+
+- Autosaves: room entered, fight start, fight won (after substance and bones are in the run, so the save holds the win).
+- A fight is never saved mid-turn. At fight start `_fight_checkpoint` keeps the run, the room and the fight seed; every save while the fight lasts (manual, focus-out, main menu, even the closing dialogue) writes it, and Continue starts that fight again at once from turn 1 with the same seed.
+- Open overlays (perk, shop, well, inventory, map, deck) are not restored: their effects are already in the run. A pending Obi offer comes back with the same three cards (the level counts as offered only once chosen or skipped).
+- An ended or lost run, or one that cannot be described (a card without a path or merge recipe), saves as the bakery (`SaveScenes.KEY_CONTINUE_AS`).
+- Layout edits: gathering spot paths and enemy names in the room block are matched against the layout and unknown ones ignored; an unknown map node or a card that no longer exists makes the saved run invalid, and Continue then opens the bakery with the rest of the save kept.

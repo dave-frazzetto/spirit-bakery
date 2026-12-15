@@ -68,7 +68,7 @@ static func encode(state: Node) -> Dictionary:
 ## Validates [param data] and, only when it is whole, writes it into [param state]. Returns "" on success, else why
 ## the save cannot be used (state untouched).
 static func decode(data: Dictionary, state: Node) -> String:
-	var r := _Reader.new(data)
+	var r := SaveReader.new(data)
 	var day: int = r.integer("day", 1)
 	var obols: int = r.integer("obols", 0)
 	var popularity: int = Popularity.clamp_value(r.integer("popularity", -1000000))
@@ -84,7 +84,7 @@ static func decode(data: Dictionary, state: Node) -> String:
 		return r.error
 
 	var recipe_ids: Dictionary = _recipe_ids()
-	var ingredient_ids: Dictionary = _ingredient_ids()
+	var ingredient_ids: Dictionary = known_ingredient_ids()
 	var ingredients: Dictionary[StringName, int] = r.counts("ingredients", ingredient_ids)
 	var crafted: Dictionary[StringName, int] = r.counts("crafted_goods", recipe_ids)
 	var all_ids: Dictionary = ingredient_ids.duplicate()
@@ -171,7 +171,7 @@ static func _recipe_ids() -> Dictionary:
 
 
 ## Ingredient ids of the recipe book plus every IngredientData in data/ingredients (id -> true).
-static func _ingredient_ids() -> Dictionary:
+static func known_ingredient_ids() -> Dictionary:
 	var out: Dictionary = {}
 	for ingredient: IngredientData in DayCycle.book().ingredients:
 		if ingredient != null:
@@ -192,164 +192,3 @@ static func _familiar_ids() -> Dictionary:
 		if familiar != null:
 			out[familiar.id] = true
 	return out
-
-
-## Validation helpers over the raw dictionary; the first failure is kept in [member error], later reads return
-## harmless defaults.
-class _Reader extends RefCounted:
-	var data: Dictionary
-	var error: String = ""
-
-	func _init(p_data: Dictionary) -> void:
-		data = p_data
-
-	func fail(reason: String) -> void:
-		if error.is_empty():
-			error = reason
-
-	func integer(key: String, minimum: int) -> int:
-		var value: Variant = data.get(key)
-		if typeof(value) != TYPE_INT and typeof(value) != TYPE_FLOAT:
-			fail("%s is missing or not a number" % key)
-			return 0
-		if int(value) < minimum:
-			fail("%s is out of range" % key)
-			return 0
-		return int(value)
-
-	func boolean(key: String) -> bool:
-		var value: Variant = data.get(key)
-		if typeof(value) != TYPE_BOOL:
-			fail("%s is missing or not a bool" % key)
-			return false
-		return value
-
-	func dictionary(key: String) -> Dictionary:
-		var value: Variant = data.get(key)
-		if typeof(value) != TYPE_DICTIONARY:
-			fail("%s is missing or not a dictionary" % key)
-			return {}
-		return value
-
-	func array(key: String) -> Array:
-		var value: Variant = data.get(key)
-		if typeof(value) != TYPE_ARRAY:
-			fail("%s is missing or not an array" % key)
-			return []
-		return value
-
-	## id -> count, every id must be in [param known] (a Dictionary of id -> true) and every count >= 0.
-	func counts(key: String, known: Dictionary) -> Dictionary[StringName, int]:
-		var out: Dictionary[StringName, int] = {}
-		var raw: Dictionary = dictionary(key)
-		for raw_id: Variant in raw:
-			var value: Variant = raw[raw_id]
-			if typeof(raw_id) != TYPE_STRING or (typeof(value) != TYPE_INT and typeof(value) != TYPE_FLOAT) \
-					or int(value) < 0:
-				fail("%s has a bad entry" % key)
-				return {}
-			var id := StringName(raw_id)
-			if not known.has(id):
-				fail("%s: unknown id %s" % [key, raw_id])
-				return {}
-			out[id] = int(value)
-		return out
-
-	func flags(key: String) -> Dictionary[StringName, bool]:
-		var out: Dictionary[StringName, bool] = {}
-		var raw: Dictionary = dictionary(key)
-		for raw_id: Variant in raw:
-			if typeof(raw_id) != TYPE_STRING or typeof(raw[raw_id]) != TYPE_BOOL:
-				fail("%s has a bad entry" % key)
-				return {}
-			out[StringName(raw_id)] = raw[raw_id]
-		return out
-
-	func deck(key: String) -> Array[CardData]:
-		var out: Array[CardData] = []
-		for path: Variant in array(key):
-			if typeof(path) != TYPE_STRING or not ResourceLoader.exists(path):
-				fail("%s: card %s is gone" % [key, path])
-				return []
-			var card: CardData = load(path) as CardData
-			if card == null:
-				fail("%s: %s is not a card" % [key, path])
-				return []
-			out.append(card)
-		return out
-
-	func upgrades(key: String) -> Array[StringName]:
-		var out: Array[StringName] = []
-		for raw_id: Variant in array(key):
-			if typeof(raw_id) != TYPE_STRING or BakeryModifiers.catalog().find(StringName(raw_id)) == null:
-				fail("%s: unknown upgrade %s" % [key, raw_id])
-				return []
-			out.append(StringName(raw_id))
-		return out
-
-	func stars(key: String) -> Dictionary[StringName, Array]:
-		var out: Dictionary[StringName, Array] = {}
-		var raw: Dictionary = dictionary(key)
-		for raw_familiar: Variant in raw:
-			var chart: StarChartData = null
-			if typeof(raw_familiar) == TYPE_STRING:
-				chart = StarChart.chart_of(StringName(raw_familiar))
-			if chart == null or typeof(raw[raw_familiar]) != TYPE_ARRAY:
-				fail("%s: unknown familiar %s" % [key, raw_familiar])
-				return {}
-			var ids: Array = []
-			for raw_star: Variant in raw[raw_familiar]:
-				if typeof(raw_star) != TYPE_STRING or chart.find_star(StringName(raw_star)) == null:
-					fail("%s: unknown star %s" % [key, raw_star])
-					return {}
-				ids.append(StringName(raw_star))
-			out[StringName(raw_familiar)] = ids
-		return out
-
-	func orders(key: String, recipes: Dictionary) -> Array[CustomerOrder]:
-		var out: Array[CustomerOrder] = []
-		var by_id: Dictionary = {}
-		for recipe: RecipeData in DayCycle.book().recipes:
-			if recipe != null:
-				by_id[recipe.id] = recipe
-		for raw: Variant in array(key):
-			if typeof(raw) != TYPE_DICTIONARY:
-				fail("%s has a bad entry" % key)
-				return []
-			var recipe_id: Variant = raw.get("recipe")
-			var quantity: Variant = raw.get("quantity")
-			var customer: Variant = raw.get("customer")
-			var color: Variant = raw.get("color")
-			if typeof(recipe_id) != TYPE_STRING or not by_id.has(StringName(recipe_id)) \
-					or (typeof(quantity) != TYPE_INT and typeof(quantity) != TYPE_FLOAT) or int(quantity) < 0 \
-					or typeof(customer) != TYPE_STRING or typeof(color) != TYPE_STRING \
-					or not String(color).is_valid_html_color():
-				fail("%s has a bad entry" % key)
-				return []
-			out.append(CustomerOrder.new(by_id[StringName(recipe_id)], int(quantity), customer, Color.html(color)))
-		return out
-
-	func shop_log(key: String, recipes: Dictionary, order_count: int) -> Array[ShopCustomer]:
-		var out: Array[ShopCustomer] = []
-		var drinks: DrinkMenu = DayCycle.drink_menu()
-		for raw: Variant in array(key):
-			var entry: ShopCustomer = ShopCustomer.from_dict(raw) if typeof(raw) == TYPE_DICTIONARY else null
-			if entry == null:
-				fail("%s has a bad entry" % key)
-				return []
-			if entry.kind == ShopCustomer.Kind.ORDER and (entry.order_index < 0 or entry.order_index >= order_count):
-				fail("%s: order index out of range" % key)
-				return []
-			if entry.kind == ShopCustomer.Kind.GUEST and entry.recipe_id != &"":
-				var known: bool = drinks.find(entry.recipe_id) != null if entry.drink else recipes.has(entry.recipe_id)
-				if not known:
-					fail("%s: unknown item %s" % [key, entry.recipe_id])
-					return []
-			elif entry.kind == ShopCustomer.Kind.ORDER and not recipes.has(entry.recipe_id):
-				fail("%s: unknown recipe %s" % [key, entry.recipe_id])
-				return []
-			if entry.taken_id != &"" and not recipes.has(entry.taken_id):
-				fail("%s: unknown pastry %s" % [key, entry.taken_id])
-				return []
-			out.append(entry)
-		return out

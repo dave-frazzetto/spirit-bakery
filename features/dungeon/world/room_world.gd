@@ -68,6 +68,8 @@ var _ambushes: Dictionary[WorldEnemy, Vector2] = {}
 ## Revealed ambushers still popping in: seconds left before their fight may start (so it is framed at full size).
 var _ambush_pops: Dictionary[WorldEnemy, float] = {}
 var _fall_tween: Tween
+## Names of the enemies of the loaded room beaten so far (saved with the run, see [method snapshot_state]).
+var _defeated: Array[StringName] = []
 
 
 func _ready() -> void:
@@ -128,6 +130,7 @@ func load_room(layout: PackedScene, node: MapNodeData, next_nodes: Array[MapNode
 		_pending_load = [layout, node, next_nodes, settings]
 		return
 	_clear_layout()
+	_defeated.clear()
 	_rules = RoomRules.new(settings if settings != null else default_settings)
 	var instance: Node = layout.instantiate()
 	_layout = instance as RoomLayout
@@ -339,6 +342,7 @@ func finish_fight(enemy: WorldEnemy, won: bool) -> void:
 			_rules.defeat(id)
 		_rules.start_grace()
 	if won:
+		_defeated.append(id)
 		enemy.return_actors()
 		enemy.vanish()
 		_enemies.erase(enemy)
@@ -346,6 +350,56 @@ func finish_fight(enemy: WorldEnemy, won: bool) -> void:
 	else:
 		enemy.restore_look()
 	_refresh_gates()
+
+
+## The loaded room's changing state, for the save: presses left of every gathering spot (by path inside the layout)
+## and the names of the beaten enemies. Layout content itself is rebuilt from the scene.
+func snapshot_state() -> Dictionary:
+	var spots: Dictionary = {}
+	if _layout != null:
+		for spot: GatheringSpot in _spots:
+			spots[String(_layout.get_path_to(spot))] = spot.get_presses_left()
+	var beaten: Array[String] = []
+	for id: StringName in _defeated:
+		beaten.append(String(id))
+	return {"spots": spots, "defeated": beaten}
+
+
+## Applies [method snapshot_state] data to the freshly loaded room. Entries the layout no longer has are ignored.
+func restore_state(state: Dictionary) -> void:
+	if _layout == null:
+		return
+	var spots: Dictionary = state.get("spots", {})
+	for key: Variant in spots:
+		var spot := _layout.get_node_or_null(NodePath(String(key))) as GatheringSpot
+		if spot != null:
+			spot.set_presses_left(int(spots[key]))
+	for enemy_name: Variant in state.get("defeated", []):
+		for enemy: WorldEnemy in _enemies.duplicate():
+			if enemy.get_enemy_id() == StringName(enemy_name):
+				_rules.defeat(enemy.get_enemy_id())
+				_defeated.append(enemy.get_enemy_id())
+				_ambushes.erase(enemy)
+				_ambush_pops.erase(enemy)
+				enemy.vanish()
+				_enemies.erase(enemy)
+				_touch_stamp.erase(enemy)
+	_refresh_gates()
+
+
+## Starts the fight with the enemy named [param enemy_id] at once, without grace, ambush pop-in or the
+## [signal encounter_triggered] signal (a resumed fight). Returns the enemy, or null when the room has none by that name.
+func begin_fight_now(enemy_id: StringName) -> WorldEnemy:
+	for enemy: WorldEnemy in _enemies:
+		if enemy.get_enemy_id() == enemy_id:
+			_ambushes.erase(enemy)
+			_ambush_pops.erase(enemy)
+			if not enemy.visible:
+				enemy.reveal(0.0)
+			_rules.begin_fight(enemy_id)
+			_witch.stop()
+			return enemy
+	return null
 
 
 ## Darkens the room's well for good (it was fed).

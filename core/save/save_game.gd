@@ -65,6 +65,7 @@ func consume_discard_notice() -> bool:
 	return notice
 
 
+## True once after a saved expedition could not be restored at launch; reading it clears it.
 ## Reads the save into GameState. A missing file is silent; any other problem discards the save and raises the
 ## discard notice. GameState is untouched when anything is wrong.
 func load_at_boot() -> void:
@@ -165,13 +166,20 @@ func _apply(game: Dictionary) -> String:
 	var reason: String = GameState.from_dict(state)
 	if not reason.is_empty():
 		return reason
+	# The scene's own data (a dungeon run) is checked now, once the game state it depends on is loaded. Strict (ADR
+	# strict-save-format-versioning...): a run that cannot be restored discards the whole save, and GameState goes back
+	# to a fresh game.
+	var resume_problem: String = SaveScenes.validate_resume(StringName(scene_id), scene["data"])
+	if not resume_problem.is_empty():
+		GameState.start_new_game()
+		return "the saved %s cannot be resumed (%s)" % [scene_id, resume_problem]
 	_saved_scene = {"id": scene_id, "data": scene["data"]}
 	_has_save = true
 	return ""
 
 
 func _write(reason: StringName, scene: Dictionary, show_icon: bool) -> bool:
-	var payload: Dictionary = {"state": GameState.to_dict(), "scene": scene, "dungeon": {}}
+	var payload: Dictionary = {"state": GameState.to_dict(), "scene": scene}
 	var digest: int = hash(JSON.stringify(payload))
 	var frame: int = Engine.get_process_frames()
 	if frame == _last_frame and digest == _last_digest:

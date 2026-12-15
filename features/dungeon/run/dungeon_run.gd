@@ -117,15 +117,41 @@ var _lost_by_debug: bool = false
 var _offers_after_fight: bool = false
 ## The well being talked to.
 var _well: SacrificialWell
+## The saved run to resume (payload [constant SaveScenes.KEY_RESUME]); empty for a new run.
+var _resume: Dictionary = {}
+## The layout scene path the save names as this run's map ("" when the map was injected: the run cannot be saved).
+var _map_path: String = ""
+## The state at the start of the running fight ([method RunSave.checkpoint]); saves write it while it lasts, so a quit
+## during a fight (or its closing lines) restarts the fight. Empty outside a fight.
+var _fight_checkpoint: Dictionary = {}
+## A fight was lost and its closing lines are playing: a save now continues at the bakery, the defeat is final.
+var _fight_lost: bool = false
+## The Obi card offer on screen (saved, so quitting does not reroll it); empty otherwise.
+var _offer_on_screen: Array[CardData] = []
+## The current room's arrival lines have finished (saved: false replays them on resume).
+var _announced: bool = true
 
 
 func receive_payload(payload: Dictionary) -> void:
 	run = payload.get(SceneRouter.KEY_RUN) as RunState
 	instant = bool(payload.get(KEY_INSTANT, false))
 	_combat_settings = payload.get(KEY_COMBAT_SETTINGS) as Resource
+	_resume = payload.get(SaveScenes.KEY_RESUME, {})
 
 
 func _ready() -> void:
+	var resumed: Dictionary = {}
+	if not is_prologue() and run == null and not _resume.is_empty():
+		resumed = RunSave.decode(_resume)
+		if not String(resumed["error"]).is_empty():
+			# Checked at launch already; only a layout edited since then lands here. The run counts as abandoned.
+			push_error("DungeonRun: the saved run cannot be restored (%s); going home" % resumed["error"])
+			SceneRouter.goto.call_deferred(bakery_scene_id)
+			return
+		map_data = resumed["map"]
+		_map_path = resumed["map_path"]
+	elif not is_prologue() and map_data == null and layout != null:
+		_map_path = layout.resource_path
 	if map_data == null:
 		map_data = DungeonLayout.build(prologue.layout if is_prologue() else layout)
 	if map_data == null:
@@ -136,6 +162,10 @@ func _ready() -> void:
 		var cards: Array[CardData] = prologue.deck.cards if prologue.deck != null else ([] as Array[CardData])
 		run = RunState.start(map_data, cards, GameState.max_health)
 		run.health = clampi(prologue.start_health, 1, run.max_health)
+	elif not resumed.is_empty():
+		# Continue: the saved run, no run_started (the day and the story records are already as they were).
+		run = resumed["run"]
+		StoryDirector.facts.set_run_records(resumed["story_records"])
 	elif run == null:
 		# Lit familiar stars: max HP on top of the base, heal after won fights, each fight's witch passives.
 		run = RunState.start(map_data, GameState.deck, GameState.max_health, -1, FamiliarModifiers.current())
@@ -146,8 +176,11 @@ func _ready() -> void:
 		# Debug contract: the debug menu edits this live run through a control in LiveSession.
 		_run_control = DungeonRunControl.new(self, run)
 		LiveSession.register_run(_run_control)
-		# Autosave: a run is not resumable yet, Continue lands in the bakery (no manual Save game here).
-		SaveScenes.register(&"dungeon", func() -> Dictionary: return {}, &"bakery", false)
+		# Saves: a run on a layout scene resumes at its room; one on injected map data (tests) continues in the bakery.
+		if _map_path.is_empty():
+			SaveScenes.register(&"dungeon", func() -> Dictionary: return {}, &"bakery", false)
+		else:
+			SaveScenes.register(&"dungeon", _save_provider)
 		EventBus.game_menu_closed.connect(_on_game_menu_closed)
 		# The pause menu's "Abandon run" (two presses: the first asks "Really leave?").
 		GameMenu.add_scene_action(abandon_text, abandon, abandon_confirm_text)
@@ -188,6 +221,10 @@ func _ready() -> void:
 			_set_state(State.ENDED)
 			return
 		start = run.get_current_node()
+	if not resumed.is_empty():
+		_load_node(start, true, resumed["room"])
+		_resume_run(resumed)
+		return
 	_load_node(start)
 	if is_prologue():
 		_play_prologue_arrival()
@@ -222,6 +259,11 @@ func _exit_tree() -> void:
 ## The debug menu changed the run (deck, stars, health): the HUD shows it.
 func on_run_edited() -> void:
 	_hud.show_run(run)
+	if not _fight_checkpoint.is_empty():
+		# A resume restarts the fight from this run block: keep the edit (deck, stars, bones) in it.
+		var edited: Dictionary = run.to_dict()
+		if not edited.is_empty():
+			_fight_checkpoint["run"] = edited
 
 
 ## Run health can be edited while exploring (a fight's health is the fight's, see [CombatFightControl]).
@@ -244,6 +286,57 @@ func _on_game_menu_closed(resumed: bool) -> void:
 		return
 	_lost_by_debug = true
 	await _lose_run()
+
+
+#region Saving and resuming
+## What the save holds for the dungeon entry: the whole run at room level, or a redirect to the bakery when the run
+## cannot be described (ended, lost, no room yet, a card that cannot be saved): the loot is already in GameState.
+func _save_provider() -> Dictionary:
+	if run == null or run.ended or run.health < 1 or _fight_lost or _state == State.ENDED or _state == State.SUMMARY \
+			or run.current_node_id == &"" or _map_path.is_empty():
+		return _bakery_redirect()
+	var data: Dictionary = RunSave.encode(run, _map_path, _world.snapshot_state(), _offer_on_screen,
+			StoryDirector.facts.run_records(), _announced, _fight_checkpoint)
+	return data if not data.is_empty() else _bakery_redirect()
+
+
+func _bakery_redirect() -> Dictionary:
+	return {SaveScenes.KEY_CONTINUE_AS: bakery_scene_id}
+
+
+## Continue: the room is loaded and its state restored; picks up what was going on. Overlays that were open are not
+## restored (their effects were already stored in the run); the witch stands at the room's spawn.
+func _resume_run(saved: Dictionary) -> void:
+	_announced = true
+	var fight: Dictionary = saved["fight"]
+	if not fight.is_empty():
+		# The fight restarts from turn 1 at once with the same seed (same shuffle).
+		var enemy: WorldEnemy = _world.begin_fight_now(fight["enemy"])
+		if enemy != null:
+			_fight_checkpoint = {"run": saved["raw_run"], "room": saved["raw_room"],
+					"fight": {"enemy": String(fight["enemy"]), "seed": int(fight["seed"])}}
+			_fight_enemy = enemy
+			_set_state(State.FIGHT_INTRO)
+			await _world.frame_fight(enemy, 0.0)
+			if not is_inside_tree() or _abandoned:
+				return
+			_start_combat(enemy, int(fight["seed"]))
+			return
+	var offer: Array[CardData] = saved["offer"]
+	if not offer.is_empty():
+		_offers_after_fight = false
+		_offer_on_screen = offer
+		_set_state(State.REWARD)
+		_reward_picker.show_offer(offer)
+		return
+	if not saved["announced"]:
+		await _announce_room()
+		if not is_inside_tree() or _abandoned or _state != State.EXPLORING:
+			return
+	if _pending_offers() > 0:
+		_set_state(State.FIGHT_INTRO)
+		_start_level_offers(false)
+#endregion
 
 
 func _lose_run() -> void:
@@ -360,21 +453,28 @@ func _announce_room() -> void:
 		return
 	if _state == State.DIALOGUE and before == State.EXPLORING:
 		_set_state(State.EXPLORING)
+	_announced = true
 #endregion
 
 
 #region Rooms and doors
-func _load_node(node: MapNodeData) -> void:
+func _load_node(node: MapNodeData, resuming: bool = false, room_state: Dictionary = {}) -> void:
 	_next_nodes = run.map.get_next_nodes(node.id)
 	var scene: PackedScene = room_catalog.scene_for(node) if room_catalog != null else null
 	if scene == null:
 		push_error("DungeonRun: no room scene for node '%s'" % node.id)
 		return
 	_world.load_room(scene, node, _next_nodes, settings)
+	if resuming:
+		_world.restore_state(room_state)
+	elif not is_prologue():
+		_announced = false
+	if run.is_perk_used(node.id):
+		_world.mark_centrepiece_spent()
 	if _world.get_well() != null and WellRules.is_spent(run, _world.get_well().well_id):
 		_world.mark_well_spent()
 	_set_state(State.EXPLORING)
-	if not is_prologue():
+	if not is_prologue() and not resuming:
 		SaveGame.save_now(&"room")
 
 
@@ -477,7 +577,8 @@ func is_fight_banner_visible() -> bool:
 	return _fight_banner.visible
 
 
-func _start_combat(enemy: WorldEnemy) -> void:
+## [param forced_seed] >= 0 resumes a saved fight: that seed, no new checkpoint and no save (the file holds them).
+func _start_combat(enemy: WorldEnemy, forced_seed: int = -1) -> void:
 	var request := CombatRequest.new()
 	request.encounter = enemy.encounter
 	request.deck = run.deck.duplicate()
@@ -485,8 +586,13 @@ func _start_combat(enemy: WorldEnemy) -> void:
 	request.max_health = run.max_health
 	request.witch_passives = run.witch_passives()
 	# Seeded from the run, so a seeded run replays the same fights.
-	request.rng_seed = run.rng.randi()
-	SaveGame.save_now(&"fight_start")
+	var fight_seed: int = forced_seed if forced_seed >= 0 else run.rng.randi()
+	request.rng_seed = fight_seed
+	if forced_seed < 0:
+		if not is_prologue():
+			# After the seed draw: a resume must not draw again. Saves write this until the fight is settled.
+			_fight_checkpoint = RunSave.checkpoint(run, _world.snapshot_state(), enemy.get_enemy_id(), fight_seed)
+		SaveGame.save_now(&"fight_start")
 	var payload: Dictionary = {
 		SceneRouter.KEY_COMBAT_REQUEST: request,
 		_COMBAT_KEY_STAGE: _world.make_combat_stage(enemy),
@@ -525,7 +631,11 @@ func _on_combat_finished(result: CombatResult) -> void:
 		if await _tell(StoryTriggers.FIGHT_WON if won else StoryTriggers.FIGHT_LOST, enemy.encounter, State.ENDED):
 			_play_flashback()
 		return
+	# Settled in one synchronous block, before any await: a save during the closing lines holds the result, so a
+	# fight is never replayed after a win and a defeat is final.
+	_fight_checkpoint = {}
 	if not won:
+		_fight_lost = true
 		if not await _tell(StoryTriggers.FIGHT_LOST, enemy.encounter):
 			return
 		_end_run(false)
@@ -533,20 +643,22 @@ func _on_combat_finished(result: CombatResult) -> void:
 		SceneRouter.goto(bakery_scene_id)
 		return
 	run.set_health_from_combat(result.health)
-	if run.heal_after_won_fight() > 0:
-		_hud.show_run(run)
-	if not await _tell(StoryTriggers.FIGHT_WON, enemy.encounter):
-		return
+	var healed: bool = run.heal_after_won_fight() > 0
 	var substance: int = enemy.encounter.substance_reward if enemy.encounter != null else 0
 	if substance > 0:
 		if settings != null and settings.substance != null:
 			GameState.add_ingredient(settings.substance.id, substance)
 		run.record_substance(substance)
-	SaveGame.save_now(&"fight_end")
 	var bones: int = RunState.bones_for_encounter(enemy.encounter, settings.bones_per_enemy if settings != null else 0)
 	if bones > 0:
 		run.add_bones(bones)
 		_hud.hold_bones(bones)
+	if healed or bones > 0:
+		_hud.show_run(run)
+	SaveGame.save_now(&"fight_end")
+	if not await _tell(StoryTriggers.FIGHT_WON, enemy.encounter):
+		return
+	if bones > 0:
 		_set_state(State.FIGHT_INTRO)
 		await _bone_burst.fly(bone_points, bones, _hud.get_bones_target(), instant)
 		if not is_inside_tree() or _abandoned:
@@ -573,10 +685,12 @@ func _start_level_offers(after_fight: bool) -> void:
 ## Shows the next pending level's offer, or ends the offers.
 func _next_level_offer() -> void:
 	while _pending_offers() > 0:
-		run.mark_level_offered()
 		var offer: Array[CardData] = _make_offer()
 		if offer.is_empty():
+			run.mark_level_offered()
 			continue
+		# Counted as offered once chosen or skipped, so a save while it is on screen keeps it.
+		_offer_on_screen = offer
 		_set_state(State.REWARD)
 		_reward_picker.show_offer(offer)
 		return
@@ -596,11 +710,15 @@ func _make_offer() -> Array[CardData]:
 
 
 func _on_reward_chosen(card: CardData) -> void:
+	_offer_on_screen = []
+	run.mark_level_offered()
 	run.add_card(card)
 	_next_level_offer()
 
 
 func _on_reward_skipped() -> void:
+	_offer_on_screen = []
+	run.mark_level_offered()
 	_next_level_offer()
 
 
@@ -795,6 +913,8 @@ func abandon() -> bool:
 
 
 func _end_run(did_win: bool) -> void:
+	_fight_checkpoint = {}
+	_offer_on_screen = []
 	if run.finish(did_win):
 		EventBus.run_ended.emit(did_win)
 #endregion
