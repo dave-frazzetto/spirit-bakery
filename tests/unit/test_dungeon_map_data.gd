@@ -14,7 +14,7 @@ func before_each() -> void:
 #region The shipped map is playable
 func test_map_loads_and_validates() -> void:
 	assert_not_null(map)
-	assert_eq(map.validate(), PackedStringArray(), "map has no structural problems")
+	assert_eq(map.validate(true), PackedStringArray(), "map has no structural problems (the final room has a well)")
 
 
 func test_starts_with_a_combat_and_every_route_ends_in_a_final_combat() -> void:
@@ -56,6 +56,18 @@ func test_layout_scene_builds_ids_positions_links_and_levels() -> void:
 	assert_eq(data.get_node_data(&"b").level, 2)
 	assert_eq(data.get_node_data(&"c").level, 3, "level is the longest route to the node")
 	assert_eq(data.validate(), PackedStringArray())
+
+
+func test_a_final_node_without_a_well_is_reported_when_asked() -> void:
+	var map: DungeonMapData = DungeonTestSupport.load_map()
+	var final: MapNodeData = null
+	for node: MapNodeData in map.nodes:
+		if node.is_final:
+			final = node
+	assert_not_null(final)
+	final.well_spot = NodePath()
+	assert_eq(map.validate().size(), 0, "not required by default")
+	assert_eq(map.validate(true).size(), 1, "the final room must name a well spot")
 
 
 func test_layout_reports_problems_as_editor_warnings() -> void:

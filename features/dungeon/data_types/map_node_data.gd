@@ -32,12 +32,20 @@ enum Kind { COMBAT, CAULDRON, CAMPFIRE, ALTAR, SHOP }
 @export var well_spot: NodePath
 
 
-func is_combat() -> bool:
-	return kind == Kind.COMBAT
+## Every room is a combat room: each node has guards at its doors and usually optional enemies. [member kind] is only
+## what the room promises (its gate icon): a feature (cauldron, campfire, altar, shop) hidden inside the room, or nothing.
+func has_fights() -> bool:
+	return true
 
 
+## True for a node whose kind promises a feature (the perk centrepiece placed at the room's [FeatureSpot]).
 func is_perk() -> bool:
 	return kind != Kind.COMBAT
+
+
+## True for a node that promises nothing (a plain combat node, and the final room).
+func is_combat() -> bool:
+	return kind == Kind.COMBAT
 
 
 ## Short label drawn on the node icon.

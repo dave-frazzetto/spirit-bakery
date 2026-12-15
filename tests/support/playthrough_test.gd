@@ -331,10 +331,10 @@ func clear_final_room(dungeon: DungeonRun, take_reward: bool = true) -> int:
 
 
 ## Walks [param path] (a list of MapNodeData from the start node to the final node) from the start room: harvests
-## every spot, uses every perk with [method act_for], takes the door to the next node, clears the final room,
+## every spot, uses every perk with [method act_for] (unless [param use_features] is false), fights the guard at the chosen door of every room, takes the door to the next node, clears the final room,
 ## then returns to the bakery. Returns what the run brought home: harvested ingredients plus the substance won
 ## (under the dungeon settings' substance id).
-func walk_path(dungeon: DungeonRun, path: Array) -> Dictionary[StringName, int]:
+func walk_path(dungeon: DungeonRun, path: Array, use_features: bool = true) -> Dictionary[StringName, int]:
 	var brought: Dictionary[StringName, int] = {}
 	var substance: int = 0
 	var substance_id: StringName = dungeon.settings.substance.id
@@ -342,7 +342,7 @@ func walk_path(dungeon: DungeonRun, path: Array) -> Dictionary[StringName, int]:
 	for i: int in path.size():
 		var node: MapNodeData = path[i] as MapNodeData
 		add_bundle(brought, harvest_all(dungeon))
-		if node.is_perk():
+		if node.is_perk() and use_features:
 			await use_perk(dungeon, act_for(node.kind))
 		if node.is_final:
 			substance += await clear_final_room(dungeon)

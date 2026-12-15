@@ -157,3 +157,16 @@ func test_every_path_of_the_map_can_be_walked_and_visits_every_node_type() -> vo
 		assert_eq(GameState.ingredients, brought, "everything gathered and won on path %s is home" % [ids])
 	for kind: MapNodeData.Kind in MapNodeData.Kind.values():
 		assert_true(kinds_seen.has(kind), "node kind %s visited" % MapNodeData.Kind.keys()[kind])
+
+
+func test_every_path_reaches_the_bakery_skipping_every_hidden_feature() -> void:
+	var paths: Array[Array] = map_data.enumerate_paths()
+	for path: Array in paths:
+		GameState.start_new_game()
+		var deck_before: Array[CardData] = GameState.deck.duplicate()
+		var bakery: Node = await route(&"bakery")
+		var dungeon: DungeonRun = await enter_dungeon(bakery)
+		await walk_path(dungeon, path, false)
+		var ids: Array = path.map(func(n: MapNodeData) -> StringName: return n.id)
+		assert_eq(SceneRouter.current_scene_id, &"bakery", "path %s without features ends in the bakery" % [ids])
+		assert_eq(GameState.deck, deck_before, "deck unchanged after path %s without features" % [ids])

@@ -20,7 +20,7 @@ func _run_at(kind: MapNodeData.Kind) -> RunState:
 		for entry: Variant in path:
 			var node: MapNodeData = entry as MapNodeData
 			ids.append(node.id)
-			if node.kind == kind and not node.is_final and node.room == null:
+			if node.kind == kind and not node.is_final and node.level > 1:
 				found = true
 				break
 		if found:
@@ -43,7 +43,6 @@ func test_perk_rooms_have_gathering_spots_that_feed_the_pantry() -> void:
 		assert_eq(GameState.ingredients, got, "gathered ingredients reach GameState")
 		for id: StringName in got:
 			assert_ne(id, &"substance")
-			assert_ne(id, &"spirit_essence")
 		dungeon.queue_free()
 		await get_tree().process_frame
 

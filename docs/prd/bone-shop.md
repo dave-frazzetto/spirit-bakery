@@ -10,6 +10,7 @@ status: stable
 lifecycle: approved
 owner: []
 decisions:
+  - promised-features-are-hidden-in-combat-rooms-at-a-featurespot-from-the-node-kind
   - bones-as-run-currency-and-shop-as-a-perk-node
 ---
 
@@ -28,6 +29,8 @@ The dungeon gives cards only as fight rewards and removes them only at the altar
 Bones are a run currency: every enemy of a won encounter gives a tunable number of bones, which fly out of the vanished group to a HUD counter with a rising "dlin" per bone. A new map node, the shop, sits right before the final room: every node that led to the final room now leads to the shop, and the shop leads only to the final room. In the shop room a giant blind spirit, bandaged eyes, hangs on chains from the ceiling in a blood-soaked room; talking to it opens a shop where bones buy cards and pay for removing cards. All art and prices are placeholders.
 
 ## Requirements
+
+> Amended 2026-12-15 (PRD `combat-rooms-with-hidden-features`): the shop node (FR-3) is no longer a perk room of its own: it keeps `Kind.SHOP` but is a large combat room, and the blind spirit is hidden at a `FeatureSpot`. `shop_room` stays in the catalog. FR-4 to FR-9 are unchanged.
 
 - FR-1 A won fight gives `DungeonSettings.bones_per_enemy` bones for every enemy in its encounter; a lost fight gives none. Bones belong to the run (`RunState.bones`) and are lost when it ends; the summary lists the bones earned.
 - FR-2 When the group vanishes, bone icons pop out of its screen position and fly to the ankh of Obi's EXP bar in the HUD (the bones earned are Obi's EXP, PRD `obi-level-and-sacrificial-well`). The bar fills as each bone lands, and each landing plays a short chime that rises in pitch, so more bones sound richer. Card offers come only from Obi's level-ups, after the bones land: one per level gained (ADR `obi-levels-trigger-card-offers`).

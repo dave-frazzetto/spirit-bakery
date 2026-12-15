@@ -24,6 +24,8 @@ signal interaction_changed(verb: String)
 ## The witch approached the room's sacrificial well (interact in reach; also once it is spent).
 signal well_approached(well: SacrificialWell)
 
+const FEATURE_SCENE: PackedScene = preload("res://features/dungeon/world/centrepiece.tscn")
+
 ## Room shown when the scene runs on its own (F6).
 @export var preview_layout: PackedScene
 ## Settings used when [method load_room] gets none.
@@ -143,6 +145,8 @@ func load_room(layout: PackedScene, node: MapNodeData, next_nodes: Array[MapNode
 	_spots.assign(_layout.find_all(GatheringSpot))
 	var centrepieces: Array[Node] = _layout.find_all(Centrepiece)
 	_centrepiece = centrepieces[0] as Centrepiece if not centrepieces.is_empty() else null
+	if _centrepiece == null and node != null and node.is_perk():
+		_centrepiece = _place_feature(node)
 	var pentagrams: Array[Node] = _layout.find_all(Pentagram)
 	_pentagram = pentagrams[0] as Pentagram if not pentagrams.is_empty() else null
 	_enemies.clear()
@@ -785,6 +789,19 @@ func _check_interaction() -> void:
 			approach_well()
 		else:
 			use_centrepiece()
+
+
+## Instances the node's feature (a [Centrepiece] of its kind) at the layout's [FeatureSpot], as a child of the spot.
+## A combat or final node leaves the spot empty. Returns null (and reports) when a perk node's layout has no spot.
+func _place_feature(node: MapNodeData) -> Centrepiece:
+	var spots: Array[Node] = _layout.find_all(FeatureSpot)
+	if spots.is_empty():
+		push_error("RoomWorld: perk node '%s' has neither a Centrepiece nor a FeatureSpot in its layout" % node.id)
+		return null
+	var piece := FEATURE_SCENE.instantiate() as Centrepiece
+	piece.kind = node.kind
+	spots[0].add_child(piece)
+	return piece
 
 
 ## Replaces the gathering spot that [param node]'s [member MapNodeData.well_spot] names with a sacrificial well
