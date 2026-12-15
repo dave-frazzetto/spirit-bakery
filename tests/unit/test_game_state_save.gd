@@ -30,6 +30,7 @@ func before_each() -> void:
 	BakeryModifiers.catalog_override = catalog
 	var star := StarData.new()
 	star.id = &"test_star"
+	star.max_rank = 3
 	var chart := StarChartData.new()
 	chart.root_star = &"test_star"
 	chart.stars = [star] as Array[StarData]
@@ -72,7 +73,8 @@ func _populate() -> void:
 	GameState.compost = {&"test_flour": 1, &"test_bun": 4} as Dictionary[StringName, int]
 	GameState.deck = _cards.duplicate()
 	GameState.familiars = {&"test_familiar": 2} as Dictionary[StringName, int]
-	GameState.set_lit_stars(&"test_familiar", [&"test_star"] as Array[StringName])
+	GameState.set_star_ranks(&"test_familiar", {&"test_star": 2} as Dictionary[StringName, int])
+	GameState.set_stars_bought(&"test_familiar", 3)
 	GameState.bakery_upgrades = [&"test_upgrade"] as Array[StringName]
 	GameState.set_flag(&"intro_seen")
 	GameState.shift_locked = true
@@ -127,7 +129,8 @@ func test_round_trip_restores_every_field() -> void:
 	assert_eq(GameState.get_compost_count(&"test_bun"), 4)
 	assert_eq(GameState.deck, _cards)
 	assert_eq(GameState.familiars[&"test_familiar"], 2)
-	assert_eq(GameState.get_lit_stars(&"test_familiar"), [&"test_star"] as Array[StringName])
+	assert_eq(GameState.get_star_ranks(&"test_familiar"), {&"test_star": 2} as Dictionary[StringName, int])
+	assert_eq(GameState.get_stars_bought(&"test_familiar"), 3)
 	assert_eq(GameState.bakery_upgrades, [&"test_upgrade"] as Array[StringName])
 	assert_true(GameState.get_flag(&"intro_seen"))
 	assert_true(GameState.shift_locked)
@@ -214,10 +217,21 @@ func test_unknown_upgrade_is_refused() -> void:
 
 func test_unknown_star_and_familiar_are_refused() -> void:
 	var saved: Dictionary = _through_json(GameState.to_dict())
-	saved["familiar_stars"] = {"test_familiar": ["gone"]}
+	saved["familiar_stars"] = {"test_familiar": {"gone": 1}}
 	_assert_refused_and_untouched(saved, "star")
-	saved["familiar_stars"] = {"gone": []}
+	saved["familiar_stars"] = {"gone": {}}
 	_assert_refused_and_untouched(saved, "familiar")
+
+
+func test_bad_star_ranks_are_refused() -> void:
+	var saved: Dictionary = _through_json(GameState.to_dict())
+	saved["familiar_stars"] = {"test_familiar": {"test_star": 0}}
+	_assert_refused_and_untouched(saved, "rank 0")
+	saved["familiar_stars"] = {"test_familiar": {"test_star": 4}}
+	_assert_refused_and_untouched(saved, "rank above max")
+	saved["familiar_stars"] = {"test_familiar": {"test_star": 3}}
+	saved["familiar_stars_bought"] = {"test_familiar": 2}
+	_assert_refused_and_untouched(saved, "more spent than bought")
 
 
 func test_missing_key_is_refused() -> void:

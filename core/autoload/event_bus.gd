@@ -34,8 +34,8 @@ signal shift_lock_changed(locked: bool)
 signal door_lock_changed(locked: bool)
 ## Emitted by UpgradeShop when the owned bakery upgrades (GameState.bakery_upgrades) change.
 signal bakery_upgrades_changed()
-## Emitted by GameState when the lit stars of a familiar (GameState.familiar_stars) change (StarChart lights or
-## puts them out; New Game clears them).
+## Emitted by GameState when the stars of a familiar change: stars bought or ranks spent (GameState.familiar_stars,
+## familiar_stars_bought; StarChart buys, spends and respecs; New Game clears them).
 signal familiar_stars_changed(familiar_id: StringName)
 ## Emitted by SceneRouter after a new scene became current.
 signal scene_changed(scene_id: StringName)

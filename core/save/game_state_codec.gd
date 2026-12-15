@@ -29,10 +29,7 @@ static func encode(state: Node) -> Dictionary:
 			log_entries.append(entry.to_dict())
 	var stars: Dictionary = {}
 	for familiar_id: StringName in state.familiar_stars:
-		var ids: Array[String] = []
-		for star_id: StringName in state.familiar_stars[familiar_id]:
-			ids.append(String(star_id))
-		stars[String(familiar_id)] = ids
+		stars[String(familiar_id)] = _counts_out(state.familiar_stars[familiar_id])
 	var upgrades: Array[String] = []
 	for id: StringName in state.bakery_upgrades:
 		upgrades.append(String(id))
@@ -51,6 +48,7 @@ static func encode(state: Node) -> Dictionary:
 		"deck": deck_paths,
 		"familiars": _counts_out(state.familiars),
 		"familiar_stars": stars,
+		"familiar_stars_bought": _counts_out(state.familiar_stars_bought),
 		"bakery_upgrades": upgrades,
 		"story_flags": flags,
 		"shift_locked": state.shift_locked,
@@ -94,7 +92,14 @@ static func decode(data: Dictionary, state: Node) -> String:
 	var flags: Dictionary[StringName, bool] = r.flags("story_flags")
 	var deck: Array[CardData] = r.deck("deck")
 	var upgrades: Array[StringName] = r.upgrades("bakery_upgrades")
-	var stars: Dictionary[StringName, Array] = r.stars("familiar_stars")
+	var stars: Dictionary[StringName, Dictionary] = r.stars("familiar_stars")
+	var stars_bought: Dictionary[StringName, int] = r.counts("familiar_stars_bought", _familiar_ids())
+	for familiar_id: StringName in stars:
+		var spent: int = 0
+		for rank: int in stars[familiar_id].values():
+			spent += rank
+		if spent > stars_bought.get(familiar_id, 0):
+			r.fail("familiar_stars: more stars spent than bought for %s" % familiar_id)
 	var orders: Array[CustomerOrder] = r.orders("current_orders", recipe_ids)
 	var log_entries: Array[ShopCustomer] = r.shop_log("shop_log", recipe_ids, orders.size())
 	var summary: DaySummary = null
@@ -112,6 +117,9 @@ static func decode(data: Dictionary, state: Node) -> String:
 	# Phase 2: nothing failed, write everything.
 	var familiars_before: Array[StringName] = []
 	familiars_before.assign(state.familiar_stars.keys())
+	for id: StringName in state.familiar_stars_bought:
+		if not familiars_before.has(id):
+			familiars_before.append(id)
 	var popularity_before: int = state.popularity
 	state.day = day
 	state.obols = obols
@@ -124,6 +132,7 @@ static func decode(data: Dictionary, state: Node) -> String:
 	state.deck = deck
 	state.familiars = familiars
 	state.familiar_stars = stars
+	state.familiar_stars_bought = stars_bought
 	state.bakery_upgrades = upgrades
 	state.story_flags = flags
 	state.current_orders = orders
@@ -148,6 +157,8 @@ static func decode(data: Dictionary, state: Node) -> String:
 	for id: StringName in familiars_before:
 		touched[id] = true
 	for id: StringName in stars:
+		touched[id] = true
+	for id: StringName in stars_bought:
 		touched[id] = true
 	for id: StringName in touched:
 		EventBus.familiar_stars_changed.emit(id)

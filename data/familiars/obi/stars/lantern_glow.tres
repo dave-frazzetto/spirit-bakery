@@ -6,9 +6,8 @@
 script = ExtResource("1")
 id = &"lantern_glow"
 display_name = "Kindly Glow"
-description = "Heal 2 HP after each won fight."
-cost = 35
+max_rank = 3
 requires = Array[StringName]([&"lantern_wick"])
 constellation = &"lantern"
-position = Vector2(0.28, 0.33)
-heal_after_won_fight = 2
+position = Vector2(0.2, 0.45)
+heal_after_won_fight = 1

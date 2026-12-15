@@ -6,7 +6,6 @@
 script = ExtResource("1")
 id = &"frost_2"
 display_name = "Unknown star"
-cost = 60
 requires = Array[StringName]([&"frost_1"])
 constellation = &"frost"
 position = Vector2(0.74, 0.82)

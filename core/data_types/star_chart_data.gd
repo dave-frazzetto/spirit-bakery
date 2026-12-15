@@ -3,10 +3,12 @@ extends Resource
 ## A familiar's star chart (PRD familiar-constellations): a root star shared by every constellation, the
 ## constellations and all their stars. Read-only data; the rules are in [StarChart] (core/familiars).
 
-## What its stars cost: null (the default, Obi's chart) = Obols, the permanent currency (ADR
-## familiar-stars-cost-obols); or an ingredient from GameState's pantry, so lighting stars competes with the recipes
-## that need it (the ingredient path of ADR substance-lights-the-familiar-stars).
-@export var currency: IngredientData
+## Price of the first star bought, in Obols (ADR familiar-stars-are-a-capped-point-currency-bought-with-obols).
+@export_range(0, 9999) var star_base_price: int = 10
+## What each further star costs more than the one before: the n-th star bought costs base + step * (n - 1).
+@export_range(0, 999) var star_price_step: int = 5
+## Stars that can be bought: this fraction of the total ranks of the purchasable stars (rounded down).
+@export_range(0.0, 1.0, 0.05) var cap_fraction: float = 0.6
 
 ## Id of the star every constellation grows from (it has no requirements and belongs to no constellation).
 @export var root_star: StringName = &""
@@ -14,19 +16,23 @@ extends Resource
 @export var stars: Array[StarData] = []
 
 
-## Id of [member currency] (empty when none is set).
-func currency_id() -> StringName:
-	return currency.id if currency != null else &""
+## Total ranks of the stars that can be spent on now: the root and the stars of revealed constellations (the
+## unrevealed placeholder stars do not count).
+func total_ranks() -> int:
+	var n: int = 0
+	for star: StarData in revealed_stars():
+		n += star.max_rank
+	return n
 
 
-## Whether the stars are paid in Obols (no ingredient currency set).
-func uses_obols() -> bool:
-	return currency == null
+## Most stars the player can buy: floor([member cap_fraction] x [method total_ranks]).
+func star_cap() -> int:
+	return floori(cap_fraction * float(total_ranks()) + 0.0001)
 
 
-## Display name of the currency ("Obols" when none is set).
-func currency_name() -> String:
-	return currency.display_name if currency != null else "Obols"
+## Obols the next star costs when [param bought] stars were bought so far (respec never lowers it).
+func star_price(bought: int) -> int:
+	return star_base_price + star_price_step * maxi(bought, 0)
 
 
 ## The star with [param id], or null.

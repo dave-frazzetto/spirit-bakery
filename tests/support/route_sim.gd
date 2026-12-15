@@ -111,16 +111,16 @@ static func _entry(list: Array[EncounterData], index: int) -> EncounterData:
 
 
 #region Witch setup
-## Familiar modifiers with only Obi's root star (Obi's Heart: unlocks sacrifice) lit, built the way the game builds
-## them (FamiliarModifiers.from_lit over the designer roster); no other star bonus.
+## Familiar modifiers with only Obi's root star (Obi's Heart: unlocks sacrifice) at rank 1, built the way the game builds
+## them (FamiliarModifiers.from_ranks over the designer roster); no other star bonus.
 static func heart_only_mods() -> FamiliarModifiers:
 	var roster: FamiliarRoster = load(FamiliarModifiers.ROSTER_PATH) as FamiliarRoster
 	var lit: Dictionary = {}
 	if roster != null:
 		for familiar: FamiliarData in roster.familiars:
 			if familiar != null and familiar.id == OBI_ID and familiar.star_chart != null:
-				lit[familiar.id] = [familiar.star_chart.root_star]
-	var mods: FamiliarModifiers = FamiliarModifiers.from_lit(roster, lit)
+				lit[familiar.id] = {familiar.star_chart.root_star: 1}
+	var mods: FamiliarModifiers = FamiliarModifiers.from_ranks(roster, lit)
 	if not mods.sacrifice_unlocked:
 		push_error("RouteSim: Obi's root star does not unlock sacrifice")
 	return mods

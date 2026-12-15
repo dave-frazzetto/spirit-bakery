@@ -380,6 +380,54 @@ content_margin_top = 8.0
 content_margin_right = 14.0
 content_margin_bottom = 8.0
 
+[sub_resource type="StyleBoxFlat" id="stage_button"]
+bg_color = Color(0.1, 0.1, 0.24, 0.8)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.8, 0.4, 0.8)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+content_margin_left = 16.0
+content_margin_top = 6.0
+content_margin_right = 16.0
+content_margin_bottom = 6.0
+
+[sub_resource type="StyleBoxFlat" id="stage_button_hover"]
+bg_color = Color(0.2, 0.18, 0.34, 0.9)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.88, 0.55, 1)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+content_margin_left = 16.0
+content_margin_top = 6.0
+content_margin_right = 16.0
+content_margin_bottom = 6.0
+
+[sub_resource type="StyleBoxFlat" id="stage_button_disabled"]
+bg_color = Color(0.08, 0.08, 0.18, 0.5)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.6, 0.6, 0.75, 0.3)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+content_margin_left = 16.0
+content_margin_top = 6.0
+content_margin_right = 16.0
+content_margin_bottom = 6.0
+
 [resource]
 default_font = ExtResource("fell_roman")
 default_font_size = 22
@@ -511,6 +559,18 @@ StageHeading/font_sizes/font_size = 24
 StageText/base_type = &"Label"
 StageText/colors/font_color = Color(0.96, 0.9, 0.78, 1)
 StageText/font_sizes/font_size = 24
+StageButton/base_type = &"Button"
+StageButton/colors/font_color = Color(1, 0.9, 0.62, 1)
+StageButton/colors/font_hover_color = Color(1, 0.96, 0.8, 1)
+StageButton/colors/font_pressed_color = Color(1, 0.96, 0.8, 1)
+StageButton/colors/font_focus_color = Color(1, 0.9, 0.62, 1)
+StageButton/colors/font_disabled_color = Color(0.7, 0.72, 0.9, 0.5)
+StageButton/font_sizes/font_size = 24
+StageButton/styles/normal = SubResource("stage_button")
+StageButton/styles/hover = SubResource("stage_button_hover")
+StageButton/styles/pressed = SubResource("stage_button_hover")
+StageButton/styles/hover_pressed = SubResource("stage_button_hover")
+StageButton/styles/disabled = SubResource("stage_button_disabled")
 StageNote/base_type = &"Label"
 StageNote/colors/font_color = Color(0.86, 0.78, 0.66, 0.9)
 StageNote/fonts/font = ExtResource("fell_italic")

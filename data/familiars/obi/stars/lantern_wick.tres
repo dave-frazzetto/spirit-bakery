@@ -6,9 +6,8 @@
 script = ExtResource("1")
 id = &"lantern_wick"
 display_name = "Warm Wick"
-description = "+5 max HP."
-cost = 20
+max_rank = 3
 requires = Array[StringName]([&"obi_heart"])
 constellation = &"lantern"
-position = Vector2(0.38, 0.47)
+position = Vector2(0.36, 0.52)
 max_health_bonus = 5

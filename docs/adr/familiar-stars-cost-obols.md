@@ -16,7 +16,9 @@ deciders: []
 ## Status
 
 Accepted. Supersedes the currency part of `substance-lights-the-familiar-stars` (the rest of it, Obi's Heart unlocking
-sacrifice through `WitchPassives.sacrifice_unlocked`, still stands).
+sacrifice through `WitchPassives.sacrifice_unlocked`, still stands). Partly superseded by
+`familiar-stars-are-a-capped-point-currency-bought-with-obols`: Obols now buy stars (a point currency) instead of lighting
+each star, and the ingredient currency option is gone.
 
 ## Context
 
