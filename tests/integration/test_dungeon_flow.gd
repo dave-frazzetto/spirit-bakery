@@ -36,12 +36,12 @@ func _run_at(id: StringName) -> RunState:
 
 
 ## A run standing in the first ordinary combat room (catalog's combat room: optional enemies, guards and
-## gathering spots); the map may open with one-off rooms of its own before it.
+## gathering spots); the first node, the edge of the abyss, is a one-off room and is skipped.
 func _combat_run() -> RunState:
 	for path: Array in map_data.enumerate_paths():
 		for entry: Variant in path:
 			var node: MapNodeData = entry as MapNodeData
-			if node.is_combat() and not node.is_final and node.room == null:
+			if node.is_combat() and not node.is_final and node.level > 1:
 				return _run_at(node.id)
 	fail_test("the map has no ordinary combat room")
 	return _new_run()
@@ -176,7 +176,7 @@ func test_every_win_awards_substance_and_bones_and_each_obi_level_offers_cards()
 func test_a_well_heals_for_bones_once_and_refuses_the_poor() -> void:
 	var node_id: StringName = &""
 	for node: MapNodeData in map_data.nodes:
-		if not node.well_spot.is_empty() and node.room == null and not node.is_final:
+		if not node.well_spot.is_empty() and node.level > 1 and not node.is_final:
 			node_id = node.id
 			break
 	assert_ne(node_id, &"", "the map has a well")

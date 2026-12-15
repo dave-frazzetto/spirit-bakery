@@ -98,8 +98,7 @@ static func dream_run(policy: CombatBot.Policy, runs: int, pick: String = "rares
 			reached[node_id] = int(reached.get(node_id, 0)) + 1
 			if node.kind == MapNodeData.Kind.CAMPFIRE:
 				health = mini(max_health, health + RunState.heal_amount_for(max_health, heal_fraction))
-				continue
-			if not node.is_combat():
+			if not node.has_fights():
 				continue
 			var fights: Array[Dictionary] = []
 			var optionals: Array[EncounterData] = _non_null(node.optional_encounters)

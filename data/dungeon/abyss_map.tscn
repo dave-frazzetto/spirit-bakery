@@ -13,7 +13,6 @@
 [ext_resource type="Resource" path="res://data/encounters/husk_wisp_beetle.tres" id="enc_husk_wisp_beetle"]
 [ext_resource type="Resource" path="res://data/encounters/mite_pair.tres" id="enc_mite_pair"]
 [ext_resource type="Resource" uid="uid://bl4kf67p6g7sw" path="res://data/encounters/mite_swarm.tres" id="enc_mite_swarm"]
-[ext_resource type="Resource" uid="uid://dg710ptisfnnh" path="res://data/encounters/mite_duo.tres" id="enc_mite_duo"]
 [ext_resource type="Resource" path="res://data/encounters/moth_lone.tres" id="enc_moth_lone"]
 [ext_resource type="Resource" path="res://data/encounters/puffcap_and_moth.tres" id="enc_puffcap_and_moth"]
 [ext_resource type="Resource" path="res://data/encounters/puffcap_lone.tres" id="enc_puffcap_lone"]
@@ -69,7 +68,7 @@ mouse_filter = 2
 script = ExtResource("3_7n0bm")
 next = [NodePath("../n3a_campfire"), NodePath("../n3a_altar")]
 guard_encounters = Array[ExtResource("9_enc")]([ExtResource("enc_sac_and_mite"), ExtResource("enc_husk_lone")])
-optional_encounters = Array[ExtResource("9_enc")]([ExtResource("enc_beetle_and_wisp"), ExtResource("enc_puffcap_and_moth"), ExtResource("enc_mite_duo")])
+optional_encounters = Array[ExtResource("9_enc")]([ExtResource("enc_beetle_and_wisp"), ExtResource("enc_puffcap_and_moth"), ExtResource("enc_mite_pair")])
 well_spot = NodePath("EastSection/Tree")
 
 [node name="n2_cauldron" type="Control" parent="." unique_id=1877097324 node_paths=PackedStringArray("next")]

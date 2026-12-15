@@ -13,6 +13,10 @@ A room is a layout scene in `data/dungeon/rooms/` (`combat_room`, `final_room`, 
 `altar_room`, `shop_room`, `abyss_edge_room`). `data/dungeon/room_catalog.tres` (`DungeonRoomCatalog.scene_for(node)`) picks one per map node:
 a marker's own `room` (one-off rooms) first, else final -> `final_room`, combat -> `combat_room`, perk nodes (and the shop) by kind.
 
+Feature spot and room checks: a perk node's room holds one `FeatureSpot` (a `Marker3D`); `RoomWorld.load_room` instances a
+`Centrepiece` of the node's kind there (a hand-placed `Centrepiece`, as in the old perk rooms, still works). Authors check a
+layout with `tests/support/run_layout_check.gd` and see it with `tools/rooms/shoot_room.tscn`.
+
 ## The edge of the abyss (start node)
 
 The map opens with `n0_edge`, a COMBAT marker whose `room` is `abyss_edge_room`: a rocky ledge over the void with the

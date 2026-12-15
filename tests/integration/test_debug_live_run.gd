@@ -20,7 +20,7 @@ func _run_at(kind: MapNodeData.Kind) -> RunState:
 		for entry: Variant in path:
 			var node: MapNodeData = entry as MapNodeData
 			ids.append(node.id)
-			if node.kind == kind and not node.is_final and node.room == null:
+			if node.kind == kind and not node.is_final and node.level > 1:
 				found = true
 				break
 		if found:

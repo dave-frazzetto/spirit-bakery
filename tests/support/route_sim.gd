@@ -82,7 +82,7 @@ static func room_enemies(scene: PackedScene) -> Array[Dictionary]:
 static func node_fights(node: MapNodeData, catalog: DungeonRoomCatalog) -> Dictionary:
 	var guards: Dictionary = {}
 	var optionals: Array[EncounterData] = []
-	if node == null or not node.is_combat() or catalog == null:
+	if node == null or not node.has_fights() or catalog == null:
 		return {"guards": guards, "optionals": optionals}
 	for enemy: Dictionary in room_enemies(catalog.scene_for(node)):
 		var role: int = int(enemy["role"])
@@ -144,7 +144,7 @@ static func plan_route(map: DungeonMapData, catalog: DungeonRoomCatalog, route_r
 		if not node.next.is_empty():
 			door = route_rng.randi_range(0, node.next.size() - 1)
 		var takes: Array[bool] = []
-		if node.is_combat():
+		if node.has_fights():
 			var fights: Dictionary = node_fights(node, catalog)
 			for _e: EncounterData in fights["optionals"]:
 				takes.append(route_rng.randf() < optional_chance)
@@ -174,7 +174,7 @@ static func play_run(map: DungeonMapData, catalog: DungeonRoomCatalog, run_seed:
 	for step: Dictionary in plan:
 		var step_node: MapNodeData = step["node"]
 		route.append(String(step_node.id))
-		if step_node.is_combat():
+		if step_node.has_fights():
 			combat_total += 1
 	var cleared: int = 0
 	var alive: bool = true
@@ -190,15 +190,10 @@ static func play_run(map: DungeonMapData, catalog: DungeonRoomCatalog, run_seed:
 		if not run.enter_node(node.id):
 			push_error("RouteSim: cannot enter %s" % node.id)
 			break
-		match node.kind:
-			MapNodeData.Kind.CAMPFIRE:
-				run.heal(RunState.heal_amount_for(run.max_health, heal_fraction))
-				run.mark_perk_used(node.id)
-				continue
-			MapNodeData.Kind.COMBAT:
-				pass
-			_:
-				continue # Cauldron, altar and shop: skipped.
+		if node.kind == MapNodeData.Kind.CAMPFIRE:
+			run.heal(RunState.heal_amount_for(run.max_health, heal_fraction))
+			run.mark_perk_used(node.id)
+		# Cauldron, altar and shop features are skipped; every room is fought.
 		var fights: Dictionary = node_fights(node, catalog)
 		var queue: Array[Dictionary] = []
 		var optionals: Array[EncounterData] = fights["optionals"]

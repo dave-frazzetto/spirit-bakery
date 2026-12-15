@@ -10,6 +10,7 @@ status: stable
 lifecycle: approved
 owner: []
 decisions:
+  - promised-features-are-hidden-in-combat-rooms-at-a-featurespot-from-the-node-kind
   - dungeon-rooms-as-3d-scenes-with-billboard-placeholders
   - combat-overlay-through-combatstage-and-scenerouter-instantiate
   - substance-as-a-non-spoiling-ingredient-and-rewards-by-tier
@@ -31,6 +32,8 @@ The dungeon was a node map: the player clicked a stop, a scene switched, and not
 A run is one `DungeonRun` scene hosting a 3D `RoomWorld` (flat ground, tilted camera, billboard placeholders). Rooms come from a catalog by node kind. Touching an enemy starts the existing card combat as an overlay over the world. Rewards, perks, the run map and the run summary are overlays of the same host. Ingredients and the new substance go straight to `GameState`.
 
 ## Requirements
+
+> Amended 2026-12-15 (PRD `combat-rooms-with-hidden-features`): perk nodes are no longer rooms of their own with a visible centrepiece. Every node except `n0_edge` is a large combat room (`MapNodeData.room`) and the campfire / cauldron / altar centrepiece is hidden at a `FeatureSpot` chosen from the node kind. The room catalog by kind stays for the old rooms. FR-8 below describes the old rooms.
 
 - FR-1 Real-time exploration with the keyboard only (WASD and arrows to move, `interact`, `toggle_map`). The witch moves, Obi follows, the camera is a fixed tilted perspective that follows smoothly.
 - FR-2 The bakery door starts the run in the first start node's room. A room has an entry area, gathering spots, optional enemies behind side corridors, exit doors (one per outgoing map link) each guarded by an enemy, and, in the final room, a pentagram guarded by the boss.
