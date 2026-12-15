@@ -43,6 +43,8 @@ enum Type {
 	MOON_PHASE_FIZZLED, ## A Moon-phase card could not pay its Moonlight: entry, entry_index, amount = the cost, text. The card played after it breaks the sequence and starts a new one (nothing was spent).
 	SHIELD_CHANGED, ## target, amount = shield charges now, text = "spent" (a hit spent one and dealt 0) or "gained".
 	ON_DEATH_TRIGGERED, ## target = the dead enemy whose on-death effects resolve now (their events follow). After its ENEMY_DIED.
+	PAW_CHANGED, ## Obi's Paw: amount = uses left (not counting an armed one), text = "armed", "disarmed" or "spent".
+	SECOND_WIND, ## A lethal hit left the witch standing: target = witch, amount = her health now (Second Wind, once per run).
 	ENEMY_SPAWNED, ## target = the new enemy, source = the spawner (alive or just dead), amount = its index in CombatEngine.enemies. INTENT_CHANGED for it follows.
 }
 

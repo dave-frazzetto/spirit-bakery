@@ -69,6 +69,8 @@ func _run() -> RunState:
 	run.spend_bones(5)
 	run.levels_offered = 1
 	run.shop_removals = 2
+	run.rerolls_used = 2
+	run.second_wind_used = true
 	run.substance_gained = 3
 	var ingredient: StringName = GameStateCodec.known_ingredient_ids().keys()[0]
 	run.gained = {ingredient: 4} as Dictionary[StringName, int]
@@ -120,6 +122,8 @@ func test_run_round_trips_through_json() -> void:
 	assert_eq(back.wells_fed, run.wells_fed)
 	assert_eq(back.shop_stocks, run.shop_stocks)
 	assert_eq(back.shop_removals, run.shop_removals)
+	assert_eq(back.rerolls_used, 2, "Keen Eye's rerolls spent are saved")
+	assert_true(back.second_wind_used, "Second Wind spent is saved with the run")
 	assert_false(back.ended)
 	assert_eq(result["room"]["spots"], {"Spot/A": 1})
 	assert_eq(result["room"]["defeated"], [&"EnemyA"] as Array[StringName])

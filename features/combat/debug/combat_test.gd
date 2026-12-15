@@ -16,6 +16,7 @@ const DECK_ALL_CARDS := 1
 @onready var _deck_picker: OptionButton = %DeckPicker
 @onready var _seed_box: SpinBox = %SeedBox
 @onready var _health_box: SpinBox = %HealthBox
+@onready var _paw_box: SpinBox = %PawBox
 @onready var _start_button: Button = %StartButton
 @onready var _menu_button: Button = %MenuButton
 
@@ -118,6 +119,12 @@ func start_fight() -> void:
 	request.max_health = int(_health_box.value)
 	request.health = request.max_health
 	request.rng_seed = int(_seed_box.value)
+	if int(_paw_box.value) > 0:
+		# The test ignores familiar stars, but can borrow Obi's Paw; sacrificing stays open as without passives.
+		var passives := WitchPassives.new()
+		passives.sacrifice_unlocked = true
+		passives.paw_uses = int(_paw_box.value)
+		request.witch_passives = passives
 	SceneRouter.goto(&"combat", {
 		SceneRouter.KEY_COMBAT_REQUEST: request,
 		SceneRouter.KEY_RETURN_SCENE: &"combat_test",

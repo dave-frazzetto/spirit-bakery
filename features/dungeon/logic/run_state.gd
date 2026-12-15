@@ -38,6 +38,11 @@ var wells_fed: Array[StringName] = []
 var shop_stocks: Dictionary[StringName, Array] = {}
 ## Cards removed at shops this run (each removal may cost more than the last).
 var shop_removals: int = 0
+## Free rerolls spent this run (Keen Eye gives [member FamiliarModifiers.rerolls]): level-up offers and the bone shop
+## stock share them.
+var rerolls_used: int = 0
+## Second Wind already saved the witch this run (once per run).
+var second_wind_used: bool = false
 ## The run is over (won or lost); it must not be played further.
 var ended: bool = false
 var won: bool = false
@@ -110,6 +115,8 @@ func to_dict() -> Dictionary:
 		"wells_fed": _strings(wells_fed),
 		"shop_stocks": stocks,
 		"shop_removals": shop_removals,
+		"rerolls_used": rerolls_used,
+		"second_wind_used": second_wind_used,
 	}
 
 
@@ -135,6 +142,8 @@ static func parse(d: Dictionary, map: DungeonMapData, mods: FamiliarModifiers) -
 	var bones_total: int = r.integer("bones_gained", 0)
 	var offered: int = r.integer("levels_offered", 0)
 	var removals: int = r.integer("shop_removals", 0)
+	var rerolled: int = r.integer("rerolls_used", 0)
+	var wind_spent: bool = r.boolean("second_wind_used")
 	var node_id := StringName(r.text("current_node"))
 	var visited_ids: Array[StringName] = r.ids("visited")
 	var perk_ids: Array[StringName] = r.ids("used_perks")
@@ -178,6 +187,8 @@ static func parse(d: Dictionary, map: DungeonMapData, mods: FamiliarModifiers) -
 	run.wells_fed = well_ids
 	run.shop_stocks = stocks
 	run.shop_removals = removals
+	run.rerolls_used = rerolled
+	run.second_wind_used = wind_spent
 	# Seed first, state last: setting the seed resets the state.
 	run.rng.seed = rng_seed
 	run.rng.state = rng_state
@@ -320,7 +331,49 @@ func heal_after_won_fight() -> int:
 ## The witch's bonuses for one fight of this run. Never null: a run without familiar stars (the prologue) gets empty
 ## passives, so sacrificing stays locked in every dungeon fight until a star unlocks it.
 func witch_passives() -> WitchPassives:
-	return familiar_mods.to_witch_passives() if familiar_mods != null else WitchPassives.new()
+	return familiar_mods.to_witch_passives(second_wind_used) if familiar_mods != null else WitchPassives.new()
+
+
+## A fight reported that Second Wind saved the witch: it is spent for the rest of the run.
+func spend_second_wind() -> void:
+	second_wind_used = true
+#endregion
+
+
+#region Obi's stars in the run (Keen Eye, Lucky Basket, Bone Hoard)
+## Free rerolls the run has left (Keen Eye).
+func rerolls_left() -> int:
+	return maxi((familiar_mods.rerolls if familiar_mods != null else 0) - rerolls_used, 0)
+
+
+## Whether the run has the star at all (the reroll buttons show only then).
+func has_rerolls() -> bool:
+	return familiar_mods != null and familiar_mods.rerolls > 0
+
+
+## Spends one free reroll. False (nothing spent) when none is left.
+func use_reroll() -> bool:
+	if rerolls_left() <= 0:
+		return false
+	rerolls_used += 1
+	return true
+
+
+## Extra bones per defeated enemy of an encounter (Bone Hoard).
+func bones_per_enemy_bonus() -> int:
+	return familiar_mods.bones_per_enemy if familiar_mods != null else 0
+
+
+## [param bundle] of one gathering press with Lucky Basket's extra ingredients: the bonus goes onto the spot's first
+## ingredient (the original is untouched). The same bundle back without the star or when it is empty.
+func with_gather_bonus(bundle: Dictionary[StringName, int]) -> Dictionary[StringName, int]:
+	var extra: int = familiar_mods.gather_bonus if familiar_mods != null else 0
+	if extra <= 0 or bundle.is_empty():
+		return bundle
+	var out: Dictionary[StringName, int] = bundle.duplicate()
+	var first: StringName = out.keys()[0]
+	out[first] += extra
+	return out
 #endregion
 
 
@@ -386,11 +439,12 @@ func gains_by_ingredient(substance_id: StringName) -> Dictionary[StringName, int
 
 
 #region Bones
-## Bones a won [param encounter] gives: [param per_enemy] for every enemy in it.
-static func bones_for_encounter(encounter: EncounterData, per_enemy: int) -> int:
+## Bones a won [param encounter] gives: [param per_enemy] (plus Bone Hoard's [param bonus_per_enemy]) for every enemy
+## in it; spawned enemies are not in the encounter, so they give none.
+static func bones_for_encounter(encounter: EncounterData, per_enemy: int, bonus_per_enemy: int = 0) -> int:
 	if encounter == null:
 		return 0
-	return encounter.enemies.size() * maxi(per_enemy, 0)
+	return encounter.enemies.size() * (maxi(per_enemy, 0) + maxi(bonus_per_enemy, 0))
 
 
 func add_bones(amount: int) -> void:

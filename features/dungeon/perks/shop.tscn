@@ -823,6 +823,17 @@ offset_right = 1880.0
 offset_bottom = 1044.0
 columns = 5
 
+[node name="RerollButton" type="Button" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+offset_left = 60.0
+offset_top = 780.0
+offset_right = 350.0
+offset_bottom = 860.0
+theme_override_font_sizes/font_size = 26
+text = "Reroll stock"
+
 [node name="LeaveButton" type="Button" parent="."]
 unique_name_in_owner = true
 layout_mode = 0

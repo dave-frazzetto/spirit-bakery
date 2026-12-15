@@ -200,6 +200,7 @@ func _ready() -> void:
 	_deck_close_button.pressed.connect(_toggle_deck_overlay.bind(false))
 	_reward_picker.card_chosen.connect(_on_reward_chosen)
 	_reward_picker.skipped.connect(_on_reward_skipped)
+	_reward_picker.reroll_requested.connect(_on_reward_rerolled)
 	_return_button.pressed.connect(return_to_bakery)
 	_inventory.closed.connect(_on_inventory_closed)
 	_prologue_skip_button.pressed.connect(skip_prologue)
@@ -327,7 +328,7 @@ func _resume_run(saved: Dictionary) -> void:
 		_offers_after_fight = false
 		_offer_on_screen = offer
 		_set_state(State.REWARD)
-		_reward_picker.show_offer(offer)
+		_show_offer(offer)
 		return
 	if not saved["announced"]:
 		await _announce_room()
@@ -489,8 +490,9 @@ func _on_door_entered(slot: int) -> void:
 
 
 func _on_gathered(bundle: Dictionary[StringName, int]) -> void:
-	GameState.add_ingredients(bundle)
-	run.record_drops(bundle)
+	var with_bonus: Dictionary[StringName, int] = run.with_gather_bonus(bundle)
+	GameState.add_ingredients(with_bonus)
+	run.record_drops(with_bonus)
 	_hud.show_run(run)
 #endregion
 
@@ -643,13 +645,16 @@ func _on_combat_finished(result: CombatResult) -> void:
 		SceneRouter.goto(bakery_scene_id)
 		return
 	run.set_health_from_combat(result.health)
+	if result.second_wind_used:
+		run.spend_second_wind()
 	var healed: bool = run.heal_after_won_fight() > 0
 	var substance: int = enemy.encounter.substance_reward if enemy.encounter != null else 0
 	if substance > 0:
 		if settings != null and settings.substance != null:
 			GameState.add_ingredient(settings.substance.id, substance)
 		run.record_substance(substance)
-	var bones: int = RunState.bones_for_encounter(enemy.encounter, settings.bones_per_enemy if settings != null else 0)
+	var bones: int = RunState.bones_for_encounter(enemy.encounter, settings.bones_per_enemy if settings != null else 0,
+			run.bones_per_enemy_bonus())
 	if bones > 0:
 		run.add_bones(bones)
 		_hud.hold_bones(bones)
@@ -692,7 +697,7 @@ func _next_level_offer() -> void:
 		# Counted as offered once chosen or skipped, so a save while it is on screen keeps it.
 		_offer_on_screen = offer
 		_set_state(State.REWARD)
-		_reward_picker.show_offer(offer)
+		_show_offer(offer)
 		return
 	if _offers_after_fight:
 		_after_reward()
@@ -707,6 +712,23 @@ func _make_offer() -> Array[CardData]:
 	if run.map.reward_pool == null:
 		return []
 	return RewardGenerator.new(run.map.reward_pool, run.deck).generate_offer(depth, run.rng)
+
+
+## Puts [param offer] on screen with the Reroll button of the run's Keen Eye (hidden without the star).
+func _show_offer(offer: Array[CardData]) -> void:
+	_reward_picker.show_offer(offer, run.rerolls_left() if run.has_rerolls() else -1)
+
+
+## Keen Eye: a free reroll swaps the offer on screen for a new one of the same depth.
+func _on_reward_rerolled() -> void:
+	if _offer_on_screen.is_empty() or not run.use_reroll():
+		return
+	var offer: Array[CardData] = _make_offer()
+	if offer.is_empty():
+		return
+	_offer_on_screen = offer
+	_show_offer(offer)
+	SaveGame.save_soon(&"reroll")
 
 
 func _on_reward_chosen(card: CardData) -> void:

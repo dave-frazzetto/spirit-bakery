@@ -9,5 +9,5 @@ display_name = "Shelter of Light"
 max_rank = 3
 requires = Array[StringName]([&"lantern_glow"])
 constellation = &"lantern"
-position = Vector2(0.1, 0.3)
+position = Vector2(0.15, 0.3)
 start_block = 1

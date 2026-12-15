@@ -142,6 +142,9 @@ func apply(event: CombatEvent) -> void:
 		CombatEvent.Type.HEAL:
 			if target != null:
 				target.health = mini(target.max_health, target.health + event.amount)
+		CombatEvent.Type.SECOND_WIND:
+			if target != null:
+				target.health = event.amount
 		CombatEvent.Type.STATUS_APPLIED:
 			if target != null and event.status != null:
 				var at: int = target.find_status(event.status.id)

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="StarData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/star_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"lantern_bones"
+display_name = "Bone Hoard"
+max_rank = 3
+requires = Array[StringName]([&"lantern_shelter"])
+constellation = &"lantern"
+position = Vector2(0.18, 0.15)
+bones_per_enemy = 1

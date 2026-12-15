@@ -494,16 +494,19 @@ func start_fresh_game_at_bakery() -> void:
 	SceneRouter.goto(&"bakery")
 
 
-## Buys every star up to the cap for free and spends them down the chart in its order (each star up to its max rank
-## before the next, so a line is filled from the root outwards).
+## Buys every star up to the cap for free and spends them one rank at a time round the chart (every star gets a rank
+## before any gets a second), so every branch is lit and the ranks that are left deepen it from the root outwards.
 func fill_stars() -> void:
 	var chart: StarChartData = StarChart.chart_of(stars_familiar)
 	if chart == null:
 		return
 	GameState.set_stars_bought(stars_familiar, maxi(StarChart.bought(stars_familiar), chart.star_cap()))
-	for star: StarData in chart.revealed_stars():
-		while StarChart.spend(stars_familiar, star.id):
-			pass
+	var spent_one: bool = true
+	while spent_one:
+		spent_one = false
+		for star: StarData in chart.revealed_stars():
+			if StarChart.spend(stars_familiar, star.id):
+				spent_one = true
 
 
 ## Debug "end game": a new game with every onboarding skipped (prologue, intro, Obi's tours and nudges: every

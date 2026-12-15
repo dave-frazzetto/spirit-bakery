@@ -29,6 +29,7 @@ const OFFER_VIEW_SCENE: PackedScene = preload("res://features/dungeon/perks/shop
 @onready var _confirm_button: Button = %ConfirmButton
 @onready var _cancel_button: Button = %CancelButton
 @onready var _leave_button: Button = %LeaveButton
+@onready var _reroll_button: Button = %RerollButton
 
 var session: ShopSession
 ## Deck index waiting for the removal confirmation, -1 when none.
@@ -44,6 +45,7 @@ func _setup() -> void:
 	_confirm_button.pressed.connect(confirm_removal)
 	_cancel_button.pressed.connect(cancel_removal)
 	_leave_button.pressed.connect(leave)
+	_reroll_button.pressed.connect(reroll)
 	_message_label.text = "\"Bones for cards. Bones to forget a card. We are not a threat... unless we need to be.\""
 	_refresh()
 	if StoryDirector.select(StoryTriggers.SHOP_OPENED, story_context).is_empty():
@@ -74,6 +76,16 @@ func buy(index: int) -> CardData:
 		# Deferred: the Buy button that called this is part of the shelf being rebuilt.
 		_refresh.call_deferred()
 	return card
+
+
+## Spends a free reroll (Keen Eye) on a new stock. False when the run has none left.
+func reroll() -> bool:
+	if _busy or not session.reroll():
+		return false
+	_message_label.text = "\"New wares, then. Try again.\""
+	SaveGame.save_soon(&"reroll")
+	_refresh()
+	return true
 
 
 ## Asks for confirmation to remove the deck card at [param index].
@@ -142,3 +154,6 @@ func _refresh() -> void:
 	if pending_removal >= 0:
 		_confirm_label.text = "Give %s to the spirit for %d bones?" % [run.deck[pending_removal].display_name, session.removal_price()]
 	_leave_button.disabled = _busy
+	_reroll_button.visible = run.has_rerolls()
+	_reroll_button.disabled = _busy or not session.can_reroll()
+	_reroll_button.text = "Reroll stock (%d left)" % run.rerolls_left()
