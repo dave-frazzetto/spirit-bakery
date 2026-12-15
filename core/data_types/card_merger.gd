@@ -5,7 +5,7 @@ extends RefCounted
 ## brand new [CardData]; the sources are never mutated because they are shared resources.
 ##
 ## Choices where the design was silent:
-## - Kind, school, art and flavour come from the first card; rarity is the higher of the two.
+## - Kind, school, art and flavour come from the first card; rarity is always Legendary; the name is both full names.
 ## - Each effect keeps the target of its own card: an effect that inherits its card's rule gets that rule written in
 ##   (every enemy for a Sweep source, the witch for a self card), so Sweep only widens the sweep card's effects. A plain
 ##   front-enemy effect stays inherited, so the merged card aims like any attack.
@@ -15,7 +15,6 @@ extends RefCounted
 ##   Fits anywhere and R.E.M.-style dynamic cost cards.
 ## - The rules text is always generated from both cards' effects (an explicit rules text of a source is not copied).
 
-const NAME_SUFFIX := " Bake"
 const MAX_COST := 9
 
 
@@ -39,7 +38,7 @@ static func merge(first: CardData, second: CardData) -> CardData:
 	merged.placeholder_color = first.placeholder_color
 	merged.kind = first.kind
 	merged.school = first.school
-	merged.rarity = maxi(first.rarity, second.rarity) as CardData.Rarity
+	merged.rarity = CardData.Rarity.LEGENDARY
 	merged.cost = clampi(first.cost + second.cost, 0, MAX_COST)
 	merged.ethereal = first.ethereal or second.ethereal
 	merged.moon_phase = first.moon_phase or second.moon_phase
@@ -71,15 +70,12 @@ static func _append_effects(into: Array[CardEffect], source: CardData) -> void:
 		into.append(copy)
 
 
-## "Sticky Sweep" + "Iced Bulwark" -> "Sticky-Iced Bake". Merged names stay short:
-## only the first word of each name is used.
+## "Pillow Punch" + "Dreamcatcher" -> "Pillow Punch Dreamcatcher": the two full names, first card first. A merged
+## card's name is used as is when it is merged again.
 static func make_name(first_name: String, second_name: String) -> String:
-	return "%s-%s%s" % [_first_word(first_name), _first_word(second_name), NAME_SUFFIX]
-
-
-static func _first_word(card_name: String) -> String:
-	var clean: String = card_name.trim_suffix(NAME_SUFFIX).strip_edges()
-	var space: int = clean.find(" ")
-	if space > 0:
-		clean = clean.substr(0, space)
-	return clean if not clean.is_empty() else "Mystery"
+	var parts: PackedStringArray = []
+	for part: String in [first_name, second_name]:
+		var clean: String = part.strip_edges()
+		if not clean.is_empty():
+			parts.append(clean)
+	return " ".join(parts) if not parts.is_empty() else "Mystery"

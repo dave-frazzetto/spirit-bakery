@@ -7,7 +7,7 @@ extends Control
 
 const CARD_VIEW_SCENE: PackedScene = preload("res://core/ui/card_view.tscn")
 const SORT_NAMES: PackedStringArray = ["Cost", "Name", "School", "Rarity"]
-const RARITY_NAMES: PackedStringArray = ["Common", "Uncommon", "Rare"]
+const RARITY_NAMES: PackedStringArray = ["Common", "Uncommon", "Rare", "Legendary"]
 
 ## Folder whose CardData .tres files are the cards shown.
 @export_dir var cards_dir: String = "res://data/cards"

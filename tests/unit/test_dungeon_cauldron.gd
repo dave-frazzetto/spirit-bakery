@@ -12,9 +12,9 @@ func test_merged_card_does_both_effects_in_order_for_the_summed_cost() -> void:
 	var first: CardData = DungeonTestSupport.make_card("Sticky Sweep", 1, CardData.Rarity.COMMON, 4)
 	var second: CardData = DungeonTestSupport.make_card("Iced Bulwark", 3, CardData.Rarity.UNCOMMON, 7)
 	var merged: CardData = CardMerger.merge(first, second)
-	assert_eq(merged.display_name, "Sticky-Iced Bake")
+	assert_eq(merged.display_name, "Sticky Sweep Iced Bulwark")
 	assert_eq(merged.cost, 4)
-	assert_eq(merged.rarity, CardData.Rarity.UNCOMMON, "the higher rarity")
+	assert_eq(merged.rarity, CardData.Rarity.LEGENDARY, "cauldron cards are Legendary")
 	assert_eq(merged.effects.size(), 2)
 	assert_eq((merged.effects[0] as DungeonTestEffect).amount, 4, "the first card's effect resolves first")
 	assert_eq((merged.effects[1] as DungeonTestEffect).amount, 7)
@@ -76,9 +76,15 @@ func test_keywords_are_combined_and_odd_cards_are_refused() -> void:
 		assert_null(CardMerger.merge(odd, a), flag)
 
 
-func test_names_stay_short_when_merging_merged_cards() -> void:
-	assert_eq(CardMerger.make_name("Sticky-Iced Bake", "Heart Tart"), "Sticky-Iced-Heart Bake")
-	assert_eq(CardMerger.make_name("", "X"), "Mystery-X Bake")
+func test_names_are_both_full_names_in_order() -> void:
+	assert_eq(CardMerger.make_name("Pillow Punch", "Dreamcatcher"), "Pillow Punch Dreamcatcher")
+	assert_eq(CardMerger.make_name("Pillow Punch Dreamcatcher", "Heart Tart"), "Pillow Punch Dreamcatcher Heart Tart")
+	assert_eq(CardMerger.make_name("", ""), "Mystery")
+
+
+func test_merging_a_legendary_card_stays_legendary() -> void:
+	var merged: CardData = CardMerger.merge(DungeonTestSupport.make_card("A"), DungeonTestSupport.make_card("B", 1, CardData.Rarity.RARE))
+	assert_eq(CardMerger.merge(merged, DungeonTestSupport.make_card("C")).rarity, CardData.Rarity.LEGENDARY)
 
 
 func test_merge_with_null_is_refused() -> void:
