@@ -2,19 +2,20 @@ class_name StarChartView
 extends Control
 ## A familiar's star chart on the spell book's night stage (Familiars section, PRD familiar-constellations): the stars
 ## of its [StarChartData] at their normalized positions scaled to the chart area, a line between each star and the
-## stars it requires, the revealed constellations' names and the chart's currency at hand (Obi: Obols, with the coin icon). Each star is a [StarButton] instanced
-## at runtime; the lines are drawn here, under them. Lit lines glow gold; the stars of a hidden constellation are
-## faint outlines with no lines and the constellation's hint near them.
+## stars it requires, the revealed constellations' names, the Obols at hand and the star currency (header "Stars: U
+## unspent · B / CAP owned", the Buy button with the next price, the two-press Reset). Each star is a [StarButton]
+## instanced at runtime; the lines are drawn here, under them. Lit lines glow gold; the stars of a hidden
+## constellation are faint outlines with no lines and the constellation's hint near them.
 ##
-## Clicking a lightable star lights it at once through [method StarChart.light] (no confirm): it flares, the line from
-## the star it grew from glows in and the stars it opens start to pulse. Clicking any other star shakes it and says
-## why. The chart follows EventBus.obols_changed, ingredients_changed and familiar_stars_changed. FamiliarStage instances this scene and
-## calls [method set_familiar].
+## Clicking a star that can take one spends an unspent star on it ([method StarChart.spend]): it lights (rank 1) or
+## ranks up, flares, the line from the star it grew from glows in and the stars it opens start to pulse. Clicking any
+## other star shakes it and says why. The chart follows EventBus.obols_changed and familiar_stars_changed.
+## FamiliarStage instances this scene and calls [method set_familiar].
 
 @export var star_scene: PackedScene = preload("res://features/bakery/book/star_button.tscn")
 ## Space kept free around the chart area (left, top, right, bottom pixels): the top holds the title and the currency,
 ## the bottom the help line.
-@export var chart_margins: Vector4 = Vector4(40.0, 86.0, 40.0, 70.0):
+@export var chart_margins: Vector4 = Vector4(40.0, 150.0, 40.0, 70.0):
 	set(value):
 		chart_margins = value
 		_layout()
@@ -31,24 +32,33 @@ extends Control
 
 @export_group("Text")
 ## Tooltip state lines.
-@export var lit_text: String = "Lit"
-@export var can_light_text: String = "Can light: click to light it"
-@export var can_light_touch_text: String = "Can light: tap to light it"
-@export var locked_text: String = "Needs a connected lit star"
-## %s is the currency's name, %d how much is still missing.
-@export var too_poor_format: String = "Not enough %s (%d more needed)"
-## %d is the cost, %s the currency's name.
-@export var cost_format: String = "Cost: %d %s"
-## Added to the too-poor note while tonight's plan sets some aside: %d is that amount.
-@export var reserved_format: String = "%d set aside for tonight's bake"
+@export var can_spend_text: String = "Click to spend a star"
+@export var can_spend_touch_text: String = "Tap to spend a star"
+@export var locked_text: String = "Light the star before it first"
+@export var no_stars_text: String = "No unspent star: buy one first"
+@export var maxed_text: String = "Fully ranked"
+## %d is the rank, %d its maximum.
+@export var rank_format: String = "Rank %d / %d"
+## %s is the effect now (the current rank), %s the effect of the next rank.
+@export var now_format: String = "Now: %s"
+@export var next_format: String = "Next: %s"
+## %d unspent stars, %d stars bought, %d the cap.
+@export var stars_format: String = "Stars: %d unspent · %d / %d owned"
+## %d is the price in Obols.
+@export var buy_format: String = "Buy a star (%d Obols)"
+@export var buy_maxed_text: String = "All stars owned"
+@export var buy_poor_tooltip: String = "Not enough Obols"
+@export var reset_text: String = "Reset stars"
+@export var reset_confirm_text: String = "Press again to reset"
+@export var reset_tooltip: String = "Takes every spent star back, for free. Only here, in the bakery."
+## Seconds the reset button waits for its second press.
+@export_range(0.5, 10.0, 0.5) var reset_confirm_seconds: float = 3.0
 ## Shown when a familiar has no chart.
 @export var no_chart_text: String = "No stars answer yet..."
 ## Seconds the refusal note stays before fading.
 @export_range(0.2, 6.0, 0.1) var whisper_seconds: float = 1.8
 
 var _familiar: FamiliarData = null
-## Ingredient id -> amount set aside by tonight's plan (the book's planner): never spent on stars.
-var _reserved: Dictionary[StringName, int] = {}
 var _chart: StarChartData = null
 ## Star id -> its button.
 var _buttons: Dictionary[StringName, StarButton] = {}
@@ -56,6 +66,8 @@ var _buttons: Dictionary[StringName, StarButton] = {}
 var _line_progress: Dictionary[String, float] = {}
 var _hint_labels: Array[Label] = []
 var _whisper_tween: Tween = null
+var _reset_armed: bool = false
+var _reset_timer: SceneTreeTimer = null
 
 @onready var _stars: Control = %Stars
 @onready var _hints: Control = %Hints
@@ -64,13 +76,17 @@ var _whisper_tween: Tween = null
 @onready var _currency_icon: CoinIcon = %CurrencyIcon
 @onready var _currency_label: Label = %CurrencyLabel
 @onready var _whisper: Label = %Whisper
+@onready var _stars_label: Label = %StarsLabel
+@onready var _buy_button: Button = %BuyButton
+@onready var _reset_button: Button = %ResetButton
 
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_whisper.visible = false
 	resized.connect(_layout)
-	EventBus.ingredients_changed.connect(refresh)
+	_buy_button.pressed.connect(buy_star)
+	_reset_button.pressed.connect(press_reset)
 	EventBus.obols_changed.connect(func(_obols: int) -> void: refresh())
 	EventBus.familiar_stars_changed.connect(_on_familiar_stars_changed)
 	InputMode.mode_changed.connect(func(_touch: bool) -> void: refresh())
@@ -84,26 +100,6 @@ func set_familiar(familiar: FamiliarData) -> void:
 		_build()
 
 
-## Sets the ingredients tonight's plan sets aside (id -> amount); stars can only spend what is left.
-func set_reserved(reserved: Dictionary[StringName, int]) -> void:
-	_reserved = reserved.duplicate()
-	refresh()
-
-
-## How much of the chart's currency can be spent on stars: held minus what the plan sets aside.
-func available() -> int:
-	if _chart == null:
-		return 0
-	return maxi(0, StarChart.held(_chart) - _reserved_currency())
-
-
-## Only an ingredient currency can be set aside by the plan; Obols never are.
-func _reserved_currency() -> int:
-	if _chart == null or _chart.uses_obols():
-		return 0
-	return _reserved.get(_chart.currency_id(), 0)
-
-
 ## The button of star [param star_id] (null when not shown; read by checks and screenshots).
 func star_button(star_id: StringName) -> StarButton:
 	return _buttons.get(star_id) as StarButton
@@ -115,21 +111,54 @@ func star_state(star_id: StringName) -> StarButton.State:
 	return button.state if button != null else StarButton.State.HIDDEN
 
 
-## Clicks star [param star_id]: lights it when it can be lit, else shakes it and says why. True when it was lit.
+## Clicks star [param star_id]: spends an unspent star on it when it can take one, else shakes it and says why.
+## True when a star was spent.
 func press_star(star_id: StringName) -> bool:
 	if _familiar == null or _chart == null:
 		return false
 	var button: StarButton = star_button(star_id)
-	var verdict: StarChart.Verdict = StarChart.check(_chart, GameState.get_lit_stars(_familiar.id), star_id,
-			available())
-	if verdict == StarChart.Verdict.OK and StarChart.light(_familiar.id, star_id, _reserved_currency()):
+	var verdict: StarChart.Verdict = StarChart.can_spend(_familiar.id, star_id)
+	if verdict == StarChart.Verdict.OK and StarChart.spend(_familiar.id, star_id):
 		SaveGame.save_now(&"star")
 		_celebrate(star_id)
 		return true
 	if button != null:
 		button.shake()
-		_show_whisper(_reason(verdict, _chart.find_star(star_id)), button)
+		_show_whisper(_reason(verdict), button)
 	return false
+
+
+## Buys one star with Obols (the Buy button). True when bought.
+func buy_star() -> bool:
+	if _familiar == null or not StarChart.buy(_familiar.id):
+		return false
+	SaveGame.save_now(&"star")
+	return true
+
+
+## The Reset button: the first press arms it, a second press within [member reset_confirm_seconds] takes every
+## spent star back. True when the stars were reset.
+func press_reset() -> bool:
+	if _familiar == null or StarChart.spent(_familiar.id) == 0:
+		_disarm_reset()
+		return false
+	if not _reset_armed:
+		_reset_armed = true
+		_reset_timer = get_tree().create_timer(reset_confirm_seconds)
+		_reset_timer.timeout.connect(_disarm_reset)
+		_refresh_toolbar()
+		return false
+	_disarm_reset()
+	StarChart.respec(_familiar.id)
+	SaveGame.save_now(&"star")
+	return true
+
+
+func _disarm_reset() -> void:
+	_reset_armed = false
+	_reset_timer = null
+	if is_node_ready():
+		_refresh_toolbar()
 
 
 ## Rebuilds the star buttons and hint labels for the current familiar.
@@ -169,12 +198,12 @@ func _build() -> void:
 	_layout()
 
 
-## Updates every star's state and tooltip, the title and the currency at hand (after lighting, new Obols, a
-## debug change).
+## Updates every star's state and tooltip, the title and the toolbar (after spending, new Obols, a debug change).
 func refresh() -> void:
 	if not is_node_ready():
 		return
 	_refresh_currency()
+	_refresh_toolbar()
 	if _chart == null:
 		_title.text = no_chart_text
 		queue_redraw()
@@ -184,82 +213,107 @@ func refresh() -> void:
 		if constellation != null and constellation.revealed:
 			names.append(constellation.display_name)
 	_title.text = " · ".join(names)
-	var lit: Array[StringName] = GameState.get_lit_stars(_familiar.id)
+	var ranks: Dictionary[StringName, int] = GameState.get_star_ranks(_familiar.id)
+	var unspent: int = StarChart.unspent(_familiar.id)
 	for star_id: StringName in _buttons:
 		var star: StarData = _chart.find_star(star_id)
-		var verdict: StarChart.Verdict = StarChart.check(_chart, lit, star_id, available())
-		_buttons[star_id].setup(star, _state_for(verdict), _tooltip_for(star, verdict))
+		var verdict: StarChart.Verdict = StarChart.check(_chart, ranks, star_id, unspent)
+		var rank: int = ranks.get(star_id, 0)
+		_buttons[star_id].setup(star, _state_for(verdict, rank), _tooltip_for(star, verdict, rank), rank,
+				verdict == StarChart.Verdict.OK)
 	queue_redraw()
 
 
-func _state_for(verdict: StarChart.Verdict) -> StarButton.State:
+func _state_for(verdict: StarChart.Verdict, rank: int) -> StarButton.State:
 	match verdict:
-		StarChart.Verdict.LIT:
-			return StarButton.State.LIT
-		StarChart.Verdict.OK:
-			return StarButton.State.LIGHTABLE
 		StarChart.Verdict.HIDDEN, StarChart.Verdict.UNKNOWN:
 			return StarButton.State.HIDDEN
-	return StarButton.State.BLOCKED
+		StarChart.Verdict.OK:
+			return StarButton.State.LIT if rank > 0 else StarButton.State.LIGHTABLE
+	return StarButton.State.LIT if rank > 0 else StarButton.State.BLOCKED
 
 
-## Name, effect, cost and state of [param star].
-func _tooltip_for(star: StarData, verdict: StarChart.Verdict) -> String:
+## Name, rank, the effect now and next, and what the click does for [param star].
+func _tooltip_for(star: StarData, verdict: StarChart.Verdict, rank: int) -> String:
 	if verdict == StarChart.Verdict.HIDDEN or verdict == StarChart.Verdict.UNKNOWN:
 		return ""
 	var lines: PackedStringArray = [star.display_name]
-	var effect: String = star.description if not star.description.is_empty() else star.effect_text()
-	if not effect.is_empty():
-		lines.append(effect)
-	if verdict != StarChart.Verdict.LIT:
-		lines.append(cost_format % [star.cost, _chart.currency_name()])
-	lines.append(_reason(verdict, star) if verdict != StarChart.Verdict.OK
-			else (can_light_touch_text if InputMode.is_touch() else can_light_text))
+	if not star.description.is_empty():
+		lines.append(star.description)
+	if star.max_rank > 1:
+		lines.append(rank_format % [rank, star.max_rank])
+	var now: String = star.effect_text(rank) if rank > 0 else ""
+	if not now.is_empty():
+		lines.append(now_format % now)
+	if rank < star.max_rank:
+		var next: String = star.effect_text(rank + 1)
+		if not next.is_empty():
+			lines.append(next_format % next)
+	if verdict == StarChart.Verdict.OK:
+		lines.append(can_spend_touch_text if InputMode.is_touch() else can_spend_text)
+	elif not (verdict == StarChart.Verdict.MAXED and star.max_rank == 1):
+		lines.append(_reason(verdict))
 	return "\n".join(lines)
 
 
-## Why [param star] cannot be lit (or "Lit").
-func _reason(verdict: StarChart.Verdict, star: StarData) -> String:
+## Why a star cannot take one more star.
+func _reason(verdict: StarChart.Verdict) -> String:
 	match verdict:
-		StarChart.Verdict.LIT:
-			return lit_text
+		StarChart.Verdict.MAXED:
+			return maxed_text
 		StarChart.Verdict.LOCKED:
 			return locked_text
-		StarChart.Verdict.TOO_POOR:
-			var note: String = too_poor_format % [_chart.currency_name(),
-					maxi(0, (star.cost if star != null else 0) - available())]
-			if _reserved_currency() > 0:
-				note += "\n" + reserved_format % _reserved_currency()
-			return note
+		StarChart.Verdict.NO_STARS:
+			return no_stars_text
 	return StarChart.verdict_text(verdict)
 
 
-## The currency box: the Obol balance (default gold coin) or the chart's ingredient in its placeholder colour.
+## The Obol balance (default gold coin).
 func _refresh_currency() -> void:
 	_currency_box.visible = _chart != null
 	if _chart == null:
 		return
-	_currency_label.text = str(available())
-	var currency: IngredientData = _chart.currency
-	if currency == null:
-		_currency_icon.coin_color = Color(0.98, 0.8, 0.3)
-		_currency_icon.rim_color = Color(0.62, 0.42, 0.12)
+	_currency_label.text = str(GameState.obols)
+	_currency_icon.coin_color = Color(0.98, 0.8, 0.3)
+	_currency_icon.rim_color = Color(0.62, 0.42, 0.12)
+	_currency_box.tooltip_text = "Obols to buy stars with"
+
+
+## The stars line, the Buy button (price, cap, too poor) and the two-press Reset.
+func _refresh_toolbar() -> void:
+	var has_chart: bool = _chart != null and _familiar != null
+	_stars_label.visible = has_chart
+	_buy_button.visible = has_chart
+	_reset_button.visible = has_chart
+	if not has_chart:
+		return
+	var id: StringName = _familiar.id
+	_stars_label.text = stars_format % [StarChart.unspent(id), StarChart.bought(id), StarChart.cap(id)]
+	if StarChart.at_cap(id):
+		_buy_button.text = buy_maxed_text
+		_buy_button.disabled = true
+		_buy_button.tooltip_text = ""
 	else:
-		_currency_icon.coin_color = currency.placeholder_color
-		_currency_icon.rim_color = currency.placeholder_color.darkened(0.5)
-	_currency_box.tooltip_text = "%s to spend on stars" % _chart.currency_name()
-	if _reserved_currency() > 0:
-		_currency_box.tooltip_text += " (%s)" % (reserved_format % _reserved_currency())
+		_buy_button.text = buy_format % StarChart.next_price(id)
+		_buy_button.disabled = not StarChart.can_buy(id)
+		_buy_button.tooltip_text = buy_poor_tooltip if _buy_button.disabled else ""
+	var any_spent: bool = StarChart.spent(id) > 0
+	if not any_spent:
+		_reset_armed = false
+	_reset_button.text = reset_confirm_text if _reset_armed else reset_text
+	_reset_button.disabled = not any_spent
+	_reset_button.tooltip_text = reset_tooltip
 
 
-## The star just lit flares, the lines from its lit parents glow in; refresh() already made its children pulse.
+## The star just spent on flares; when it just lit, the lines from its lit parents glow in too (refresh() already made
+## its children pulse).
 func _celebrate(star_id: StringName) -> void:
 	var button: StarButton = star_button(star_id)
 	if button != null:
 		button.flare()
 	var star: StarData = _chart.find_star(star_id)
-	if star == null:
-		return
+	if star == null or StarChart.rank(_familiar.id, star_id) > 1:
+		return  # A rank up only flares the star; the lines glow in when it first lights.
 	for required: StringName in star.requires:
 		var key: String = _line_key(required, star_id)
 		_line_progress[key] = 0.0
@@ -375,7 +429,7 @@ func _label_side(star: StarData) -> StarButton.LabelSide:
 func _draw() -> void:
 	if _chart == null:
 		return
-	var lit: Array[StringName] = GameState.get_lit_stars(_familiar.id) if _familiar != null else [] as Array[StringName]
+	var lit: Dictionary[StringName, int] = GameState.get_star_ranks(_familiar.id) if _familiar != null else {}
 	for star: StarData in _chart.stars:
 		if star == null or not _chart.is_star_revealed(star):
 			continue

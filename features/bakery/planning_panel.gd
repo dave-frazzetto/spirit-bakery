@@ -448,8 +448,6 @@ func _refresh() -> void:
 	_slots_label.text = slots_format % [_planner.used_slots(), _planner.total_slots()]
 	_reserved_label.visible = not _locked
 	_reserved_label.text = _reserved_text()
-	# A chart paid in an ingredient must not spend what the plan sets aside (Obi's stars cost Obols: nothing to reserve).
-	_familiar_stage.set_reserved(_planner.reserved_ingredients())
 	_pastry_button.disabled = _locked or _planner.is_empty()
 	_lock_note.visible = _locked
 	var orders: int = GameState.current_orders.size()

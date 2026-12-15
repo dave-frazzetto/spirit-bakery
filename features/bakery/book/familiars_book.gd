@@ -3,14 +3,14 @@ extends VBoxContainer
 ## The spell book's Familiars page: the roster as a grid of round medallions ([FamiliarMedallion]), the selected one
 ## ringed in gold, and under the grid what is known about it (name, flavour, stars lit; an unknown one says so).
 ## Selecting one reports [signal familiar_selected] so the overlay shows its stage. Reads the roster resource and the
-## lit stars in GameState ([StarChart]); the stars line follows EventBus.familiar_stars_changed.
+## star ranks in GameState ([StarChart]); the stars line follows EventBus.familiar_stars_changed.
 
 signal familiar_selected(familiar: FamiliarData)
 
 @export var roster: FamiliarRoster = preload("res://data/familiars/familiar_roster.tres")
 @export var medallion_scene: PackedScene = preload("res://features/bakery/book/familiar_medallion.tscn")
-## Stars line of a revealed familiar; %d lit, %d total (the root and the stars of revealed constellations).
-@export var stars_format: String = "Stars lit: %d/%d"
+## Stars line of a revealed familiar; %d unspent, %d bought, %d the cap of stars that can be bought.
+@export var stars_format: String = "Stars: %d unspent · %d / %d owned"
 ## Name line of an unrevealed familiar.
 @export var unknown_text: String = "Unknown familiar"
 
@@ -62,8 +62,8 @@ func _refresh_stars() -> void:
 		_stars_label.text = ""
 		return
 	var chart: StarChartData = _selected.star_chart
-	_stars_label.text = stars_format % [StarChart.count_lit(chart, GameState.get_lit_stars(_selected.id)),
-			chart.revealed_stars().size()]
+	_stars_label.text = stars_format % [StarChart.unspent(_selected.id), StarChart.bought(_selected.id),
+			chart.star_cap()]
 
 
 func _on_familiar_stars_changed(familiar_id: StringName) -> void:

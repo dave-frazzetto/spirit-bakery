@@ -1,7 +1,7 @@
 ---
 type: Product Requirements Document
 title: Familiar constellations
-description: Each familiar has a star chart; Obi's first constellation, The Lantern, lets the witch spend Obols to light stars that permanently boost her in the dungeon (sacrificing cards for mana, max HP, heal after won fights, sequence damage, start block).
+description: Each familiar has a star chart; the player buys stars with Obols (a capped point currency) and spends them on Obi's first constellation, The Lantern, to light stars and rank them up (1 to 3 ranks), permanently boosting the witch in the dungeon (sacrificing cards for mana, max HP, heal after won fights, start block); free respec in the bakery.
 tags: []
 generated:
   by: arkouda/0.8.0
@@ -12,6 +12,7 @@ owner: []
 decisions:
   - substance-lights-the-familiar-stars
   - familiar-stars-cost-obols
+  - familiar-stars-are-a-capped-point-currency-bought-with-obols
   - familiar-star-charts-as-data-and-witch-passives-through-the-combat-request
   - bakery-book-overlay-with-sections-and-a-stage
   - day-cycle-rules-in-core-day
@@ -26,7 +27,7 @@ Approved
 
 ## Problem
 
-Obols, the permanent currency, only buy bakery upgrades (until ADR `familiar-stars-cost-obols`), so nothing earned at the bakery makes the next expedition
+Obols, the permanent currency, only buy bakery upgrades (until the stars), so nothing earned at the bakery makes the next expedition
 easier, and the spell book's Familiars section (PRD `spell-book-planning`, ADR `bakery-book-overlay-with-sections-and-a-stage`)
 shows Obi with a placeholder chart and "Stars lit: 0/6". The bakery day loop listed Obi's constellation skill tree as a
 later PRD (PRD `bakery-day-loop`, non-goals); this is it. A small, permanent progression for the witch closes the loop
@@ -34,47 +35,57 @@ bakery -> dungeon: sell pastries, light a star, fight a little stronger.
 
 ## Approach
 
-Each familiar has a star chart: a root star shared by a few constellations branching out of it. Stars are lit with
-Obols (ADR `familiar-stars-cost-obols`; a chart may set an ingredient currency instead), one at a time, along the lines of the chart; every lit star is a permanent bonus for the witch (Obi stays a
+Each familiar has a star chart: a root star shared by a few constellations branching out of it. The player buys stars
+with Obols (a point currency with a rising price and a cap, ADR `familiar-stars-are-a-capped-point-currency-bought-with-obols`)
+and spends each on a star of the chart along its lines: the first lights it, more add ranks; a respec is free. Every ranked star is a permanent bonus for the witch (Obi stays a
 visual companion in combat). For Obi only the first constellation, The Lantern, is usable; the other two are shown
 obfuscated with a hint, waiting for a later unlock. Charts and stars are designer data; the rules are node-free.
 
 ## Requirements
 
 - FR-1 Every familiar may have a star chart (data): a root star, constellations (id, name, revealed, hint) and stars
-  (id, name, description, cost in the chart's currency (Obols unless the chart sets an ingredient), required stars, constellation, position on the chart, effects). One `.tres` per
+  (id, name, max rank 1..3, required stars, constellation, position on the chart, effects per rank), and the chart's
+  star price tunables (`star_base_price`, `star_price_step`, `cap_fraction`). One `.tres` per
   star under `data/familiars/<familiar>/stars/`, one per constellation, one chart per familiar referenced by its
   `FamiliarData`. Unknown familiars have no chart.
-- FR-2 Obi's chart: the root star (Obi's Heart: unlocks sacrificing a card for mana in dungeon fights; ADR `substance-lights-the-familiar-stars`) shared by three constellations. The Lantern (placeholder name) is
+- FR-2 Obi's chart: the root star (Obi's Heart, 1 rank: unlocks sacrificing a card for mana in dungeon fights; ADR
+  `substance-lights-the-familiar-stars`) shared by three constellations. The Lantern (placeholder name) is
   revealed and usable; two more are obfuscated (faint, blurred star outlines, no lines, a hint each: "Stars that
-  answer to the moon...", "A cold, patient light..."), cannot be lit and have no unlock rule yet.
-- FR-3 The Lantern: branch A, from the root: +5 max HP -> Heal 2 HP after each won fight -> +10 max HP; branch B, from
-  the root: sequences of 3+ cards deal x1.25 damage -> sequences of 5+ cards deal x1.5 damage -> start each fight with
-  3 Block. Each star requires the previous one. Costs are placeholders (15 to 75 Obols) in the data.
-- FR-4 A star can be lit only when every star it requires is lit, its constellation is revealed (the root always
-  is), it is not lit yet and the Obols held cover its cost. Lighting spends the Obols at once, with no confirmation.
-- FR-5 Lit stars are permanent for the game: no refund, no respec. New Game puts every star out.
-- FR-6 Bonuses apply to the witch: the summed max HP bonus is added on top of the base max HP when a dungeon run
-  starts; after every won fight of a run she heals the summed amount, capped at her max; while the current sequence
-  holds at least N player cards her card damage on enemies is multiplied, and when several such stars are lit only the
-  highest applicable multiplier applies (no stacking); she starts every dungeon fight with the summed Block. The
-  damage preview of a dragged card includes the multiplier.
+  answer to the moon...", "A cold, patient light..."), cannot be lit, have no unlock rule yet and do not count toward the cap.
+- FR-3 The Lantern grows two single-line branches from Obi's Heart, each star requiring the previous one, each with 3
+  ranks. Shelter branch (left): Warm Wick (+5 max HP per rank) -> Kindly Glow (heal 1 HP after each won fight per rank)
+  -> Shelter of Light (1 Block at the start of each fight per rank); later stars continue the line. The Might branch
+  (right) is reserved for later stars. Numbers are placeholders in the data.
+- FR-4 Stars are a point currency (ADR `familiar-stars-are-a-capped-point-currency-bought-with-obols`). Buying: the n-th
+  star bought costs `star_base_price + star_price_step * (n - 1)` Obols (Obi: 10 + 5 per star), paid at once; at most
+  `floor(cap_fraction * total ranks)` stars can be bought (0.6; the total counts the root and the stars of revealed
+  constellations by max rank). The price depends only on the stars bought, never on a respec. Spending: one unspent star
+  on a star lights it (rank 1) or adds a rank up to its max; a star can take a star only when every star it requires has
+  rank 1 or more, its constellation is revealed and it is not at max rank. Spending is immediate, with no confirmation.
+- FR-5 Respec is free: a two-press "Reset stars" button on the familiar's page, only in the bakery (never during a run),
+  returns every spent star to the unspent pool (the stars bought and the price stay). New Game clears stars and ranks.
+  The save keeps stars bought and the rank of each star (`SaveFile.SAVE_VERSION` 2; older saves are dropped).
+- FR-6 Bonuses apply to the witch, each effect value times the star's rank: the summed max HP bonus is added on top of the
+  base max HP when a dungeon run starts; after every won fight of a run she heals the summed amount, capped at her max;
+  she starts every dungeon fight with the summed Block.
 - FR-7 The prologue and the Combat Test ignore stars (fixed decks and health). The debug menu's "Set max HP" still sets
   the base max HP.
-- FR-8 The spell book's Familiars section shows "Stars lit: N/M" from the real count (M = the root plus the stars of
-  revealed constellations) and updates when a star is lit.
-- FR-9 The debug menu has a Familiars tab: one toggle per litable star of Obi's chart (on: lit for free, requirements
-  ignored; off: put out, no refund) and "Reset Obi's stars"; the status line shows the stars lit.
+- FR-8 The spell book's Familiars section shows "Stars: U unspent · B / CAP owned" from the real counts and updates when
+  a star is bought or spent.
+- FR-9 The debug menu has a Familiars tab: a rank SpinBox (0 to max) per litable star of Obi's chart (free, requirements
+  ignored, stars bought as needed), "+1 star (free)" and "Reset Obi's stars" (stars bought too); the status line shows
+  stars bought / cap and spent. The end-game preset buys the cap and spends it down the chart in order.
 - FR-10 The star chart on the book's stage (`StarChartView`, one `StarButton` per star) shows the chart under the
-  night sky: the revealed constellations' names and the Obol balance (coin icon) on top; lit stars bright gold with a glow and
-  glowing lines between them; stars that can be lit now pulse; blocked stars are dim; the hidden constellations are
-  faint blurred outlines with no lines, their hint near them, and take no input. Hovering a star (touch: a long press)
-  shows its name, effect, cost and state (lit, can light, needs a connected lit star, not enough Obols). Clicking a
-  lightable star lights it at once: it flares, the line from its parent glows in, the stars it opens start to pulse and
-  the Obol count updates. Clicking any other star shakes it and says why.
-- FR-11 Stars cost Obols (ADR `familiar-stars-cost-obols`; `StarChartData.currency` null). A chart may instead set an
-  ingredient currency, then the cost is paid from the pantry and ingredients set aside by tonight's plan cannot be spent
-  (only then does the chart show a "set aside" note). Substance is only for recipes (Substance Souffle).
+  night sky: the revealed constellations' names and the Obol balance (coin icon) on top, then the header "Stars: U
+  unspent · B / CAP owned" with the Buy button ("Buy a star (P Obols)", "All stars owned" at the cap, disabled when
+  Obols are short) and the two-press Reset button. Ranked stars are bright gold with a glow and glowing lines between
+  them; stars with several ranks show rank pips (filled or empty, for example ●●○); stars that can take a star now
+  pulse; blocked stars are dim; the hidden constellations are faint blurred outlines with no lines, their hint near
+  them, and take no input. Hovering a star (touch: a long press) shows its name, rank, the effect of the current rank
+  and of the next one (in percentages where the effect is a percentage) and the state (click to spend, needs a lit
+  star, no unspent star, fully ranked). Clicking a star that can take one spends it: it flares, the line from its
+  parent glows in on first light and the stars it opens start to pulse. Clicking any other star shakes it and says why.
+- FR-11 Obols buy stars; substance is only for recipes (Substance Souffle).
 - FR-12 Sacrificing a hand card for mana is locked in dungeon fights until Obi's Heart (the root star) is lit: no
   sacrifice button, dropping a card on the mana pool says it is locked, and the auto end turn does not count
   sacrifices. The prologue never has it; the Combat Test keeps it unlocked.
@@ -83,15 +94,15 @@ obfuscated with a hint, waiting for a later unlock. Charts and stars are designe
 
 - Revealing the hidden constellations, other familiars' charts, bond levels (`GameState.familiars`).
 - Bonuses for Obi in combat, or any combat stats for familiars.
-- Refunds, respec or confirmation popups.
+- Refunds of Obols, confirmation popups for spending a star (the respec has a two-press button).
 - Bonuses in the prologue or the Combat Test.
-- Saving to disk; final art and balance (every cost and number is a placeholder).
+- Final art and balance (every cost and number is a placeholder).
 
 ## Success Metrics
 
-- A player who sells pastries can light a Lantern star the same day and sees the bonus in the next expedition (more
-  max HP, Block at the start, bigger numbers on long sequences).
-- Lighting rules, sums and combat passives are covered by unit tests on in-memory fixtures; no test pins data values.
+- A player who sells pastries can buy a star the same day, spend it on a Lantern star and see the bonus in the next
+  expedition (more max HP, Block at the start).
+- Buy, cap, spend and respec rules, per-rank sums and combat passives are covered by unit tests on in-memory fixtures; no test pins data values.
 
 ## Open Questions
 

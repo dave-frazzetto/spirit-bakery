@@ -25,9 +25,12 @@ var deck: Array[CardData] = []
 var max_health: int = 40
 ## Familiar id -> bond level.
 var familiars: Dictionary[StringName, int] = {}
-## Familiar id -> lit star ids (each value an Array[StringName]; PRD familiar-constellations). Changed through
-## StarChart (core/familiars) via [method set_lit_stars]; permanent for the game, only New Game clears it.
-var familiar_stars: Dictionary[StringName, Array] = {}
+## Familiar id -> {star id -> rank, 1 or more} of the stars spent on its chart (PRD familiar-constellations). Changed
+## through StarChart (core/familiars) via [method set_star_ranks]; only New Game clears it (a respec empties the ranks).
+var familiar_stars: Dictionary[StringName, Dictionary] = {}
+## Familiar id -> how many stars were ever bought for its chart (with Obols); sets the next star's price and, minus the
+## ranks spent, the unspent stars. A respec never lowers it. Changed through [method set_stars_bought].
+var familiar_stars_bought: Dictionary[StringName, int] = {}
 ## Owned bakery upgrade ids (PRD bakery-day-loop FR-12); bought through UpgradeShop.
 var bakery_upgrades: Array[StringName] = []
 ## Today's spirits' orders, in board order (built by DayCycle.start_day; runtime objects, recipes shared).
@@ -105,7 +108,11 @@ func start_new_game(config: NewGameConfig = null) -> void:
 	familiars = config.starting_familiars.duplicate()
 	var had_stars: Array[StringName] = []
 	had_stars.assign(familiar_stars.keys())
+	for familiar_id: StringName in familiar_stars_bought:
+		if not had_stars.has(familiar_id):
+			had_stars.append(familiar_id)
 	familiar_stars = {}
+	familiar_stars_bought = {}
 	for familiar_id: StringName in had_stars:
 		EventBus.familiar_stars_changed.emit(familiar_id)
 	bakery_upgrades = []
@@ -277,19 +284,40 @@ func add_compost(id: StringName, amount: int) -> void:
 
 
 #region Familiar stars
-## Lit star ids of [param familiar_id] (a typed copy; empty when none).
-func get_lit_stars(familiar_id: StringName) -> Array[StringName]:
-	var out: Array[StringName] = []
-	out.assign(familiar_stars.get(familiar_id, []))
+## Star id -> rank of the stars spent on [param familiar_id]'s chart (a copy; empty when none).
+func get_star_ranks(familiar_id: StringName) -> Dictionary[StringName, int]:
+	var out: Dictionary[StringName, int] = {}
+	var stored: Dictionary = familiar_stars.get(familiar_id, {})
+	for star_id: StringName in stored:
+		out[star_id] = stored[star_id]
 	return out
 
 
-## Replaces the lit star ids of [param familiar_id] (stored as a copy) and emits familiar_stars_changed.
-func set_lit_stars(familiar_id: StringName, star_ids: Array[StringName]) -> void:
-	if star_ids.is_empty():
+## Replaces the star ranks of [param familiar_id] (stored as a copy; ranks of 0 or less are dropped) and emits
+## familiar_stars_changed.
+func set_star_ranks(familiar_id: StringName, ranks: Dictionary[StringName, int]) -> void:
+	var kept: Dictionary = {}
+	for star_id: StringName in ranks:
+		if ranks[star_id] > 0:
+			kept[star_id] = ranks[star_id]
+	if kept.is_empty():
 		familiar_stars.erase(familiar_id)
 	else:
-		familiar_stars[familiar_id] = star_ids.duplicate()
+		familiar_stars[familiar_id] = kept
+	EventBus.familiar_stars_changed.emit(familiar_id)
+
+
+## How many stars were ever bought for [param familiar_id]'s chart.
+func get_stars_bought(familiar_id: StringName) -> int:
+	return familiar_stars_bought.get(familiar_id, 0)
+
+
+## Sets how many stars were bought for [param familiar_id]'s chart and emits familiar_stars_changed.
+func set_stars_bought(familiar_id: StringName, count: int) -> void:
+	if count <= 0:
+		familiar_stars_bought.erase(familiar_id)
+	else:
+		familiar_stars_bought[familiar_id] = count
 	EventBus.familiar_stars_changed.emit(familiar_id)
 #endregion
 

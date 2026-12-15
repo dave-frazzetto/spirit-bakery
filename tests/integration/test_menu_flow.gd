@@ -44,7 +44,9 @@ func test_debug_end_game_lands_in_the_bakery_with_everything_unlocked() -> void:
 		if upgrade != null:
 			assert_true(GameState.bakery_upgrades.has(upgrade.id), "%s owned" % upgrade.id)
 	var chart: StarChartData = StarChart.chart_of(&"obi")
-	assert_eq(StarChart.lit_stars(&"obi").size(), chart.revealed_stars().size())
+	assert_eq(StarChart.bought(&"obi"), chart.star_cap())
+	assert_eq(StarChart.unspent(&"obi"), 0, "the end game spends every bought star")
+	assert_true(StarChart.is_lit(&"obi", chart.root_star))
 	assert_eq(GameState.popularity, DayCycle.bakery_settings().popularity_max)
 	assert_false(GameState.ingredients.is_empty())
 

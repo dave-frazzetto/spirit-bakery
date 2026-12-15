@@ -11,7 +11,7 @@ extends Control
 signal pressed(star_id: StringName)
 
 enum State {
-	## Lit: bright gold, glowing.
+	## Lit (rank 1 or more): bright gold, glowing; with [member spendable] it also pulses (one more rank can be spent).
 	LIT,
 	## Can be lit now: pulses.
 	LIGHTABLE,
@@ -37,12 +37,21 @@ enum LabelSide {BELOW, LEFT, RIGHT, ABOVE}
 @export_range(1.0, 3.0, 0.05) var flare_scale: float = 1.8
 ## Pixels between the star's centre and its name label.
 @export_range(0.0, 80.0, 1.0) var label_gap: float = 24.0
+## Pixels between the rank pips, their radius, and how far under the star's centre they sit.
+@export_range(4.0, 30.0, 0.5) var pip_spacing: float = 13.0
+@export_range(1.0, 10.0, 0.5) var pip_radius: float = 4.0
+@export_range(10.0, 60.0, 1.0) var pip_drop: float = 25.0
+@export var pip_empty_color: Color = Color(0.7, 0.75, 0.95, 0.5)
 ## Pixels a blocked star moves sideways when it shakes.
 @export_range(0.0, 30.0, 0.5) var shake_pixels: float = 6.0
 
 var star: StarData = null
 var state: State = State.BLOCKED
 var label_side: LabelSide = LabelSide.BELOW
+## Spent stars on it (0..max_rank): drawn as filled pips of the star's max_rank.
+var rank: int = 0
+## Whether one more star can be spent on it right now (a lit star pulses, a dark one is lightable).
+var spendable: bool = false
 ## 0..1, the lightable star's breath (driven by a looping tween).
 var pulse: float = 0.0:
 	set(value):
@@ -80,11 +89,18 @@ func _ready() -> void:
 	_place_label()
 
 
-## Shows [param p_star] in [param p_state] with [param tip] as its tooltip.
-func setup(p_star: StarData, p_state: State, tip: String) -> void:
+## Shows [param p_star] in [param p_state] with [param tip] as its tooltip, [param p_rank] pips filled and
+## [param p_spendable]: one more star can go on it.
+func setup(p_star: StarData, p_state: State, tip: String, p_rank: int = 0, p_spendable: bool = false) -> void:
 	star = p_star
+	rank = p_rank
+	spendable = p_spendable
 	tooltip_text = tip
-	set_state(p_state)
+	state = p_state
+	if is_node_ready():
+		_apply_state()
+		_place_label()
+	queue_redraw()
 
 
 func set_state(p_state: State) -> void:
@@ -200,11 +216,16 @@ func _place_label() -> void:
 			box = Rect2(-width * 0.5, -label_gap + 6.0 - height, width, height)
 		_:
 			_name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			box = Rect2(-width * 0.5, label_gap - 6.0, width, height)
+			box = Rect2(-width * 0.5, label_gap - 6.0 + _pip_extra(), width, height)
 	_name_label.offset_left = box.position.x
 	_name_label.offset_top = box.position.y
 	_name_label.offset_right = box.end.x
 	_name_label.offset_bottom = box.end.y
+
+
+## Extra room under the star for the rank pips (a name label below sits under them).
+func _pip_extra() -> float:
+	return 12.0 if star != null and star.max_rank > 1 else 0.0
 
 
 func _set_hovered(over: bool) -> void:
@@ -216,19 +237,23 @@ func _apply_state() -> void:
 	var hidden: bool = state == State.HIDDEN
 	mouse_filter = Control.MOUSE_FILTER_IGNORE if hidden else Control.MOUSE_FILTER_STOP
 	focus_mode = Control.FOCUS_NONE if hidden else Control.FOCUS_ALL
-	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if state == State.LIGHTABLE else Control.CURSOR_ARROW
+	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if _is_spendable() else Control.CURSOR_ARROW
 	_name_label.text = star.display_name if star != null and not hidden else ""
 	_name_label.modulate = Color(1, 1, 1, 1.0 if state == State.LIT else (0.9 if state == State.LIGHTABLE else 0.55))
 	if _pulse_tween != null:
 		_pulse_tween.kill()
 		_pulse_tween = null
 	pulse = 0.0
-	if state == State.LIGHTABLE:
+	if _is_spendable():
 		_pulse_tween = create_tween().set_loops()
 		_pulse_tween.tween_property(self, "pulse", 1.0, pulse_seconds * 0.5) \
 				.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 		_pulse_tween.tween_property(self, "pulse", 0.0, pulse_seconds * 0.5) \
 				.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+
+func _is_spendable() -> bool:
+	return state == State.LIGHTABLE or (state == State.LIT and spendable)
 
 
 func _draw() -> void:
@@ -248,6 +273,8 @@ func _draw() -> void:
 			draw_circle(c, r * 0.5, Color(1.0, 0.98, 0.88))
 			if flare_amount > 0.0:
 				draw_arc(c, r * (1.5 + (1.0 - flare_amount) * 3.5), 0.0, TAU, 40, Color(lit_color, flare_amount * 0.8), 3.0, true)
+			if spendable:
+				draw_arc(c, r * (1.5 + pulse * 0.3), 0.0, TAU, 32, Color(lit_color, 0.25 + pulse * 0.45), 2.0, true)
 		State.LIGHTABLE:
 			_draw_glow(c, r * (1.6 + pulse * 1.0), Color(lightable_color, 0.1 + pulse * 0.18), 5)
 			draw_arc(c, r * (1.35 + pulse * 0.35), 0.0, TAU, 32, Color(lit_color, 0.35 + pulse * 0.45), 2.0, true)
@@ -256,6 +283,7 @@ func _draw() -> void:
 		_:
 			_draw_glow(c, r * 1.5, Color(blocked_color, blocked_color.a * 0.25), 3)
 			draw_circle(c, r * 0.55, blocked_color)
+	_draw_pips(c)
 	if state != State.HIDDEN and (_hovered or has_focus()):
 		draw_arc(c, r * 2.1, 0.0, TAU, 36, focus_color, 2.0, true)
 
@@ -271,3 +299,17 @@ func _draw_glow(c: Vector2, radius: float, color: Color, steps: int) -> void:
 func _draw_rays(c: Vector2, length: float, color: Color, width: float) -> void:
 	draw_line(c - Vector2(length, 0.0), c + Vector2(length, 0.0), color, width, true)
 	draw_line(c - Vector2(0.0, length), c + Vector2(0.0, length), color, width, true)
+
+
+## One pip per rank of a star with several ranks, centred under it: filled gold for the ranks spent.
+func _draw_pips(c: Vector2) -> void:
+	if star == null or state == State.HIDDEN or star.max_rank < 2:
+		return
+	var first: float = -pip_spacing * float(star.max_rank - 1) * 0.5
+	for i: int in star.max_rank:
+		var at: Vector2 = c + Vector2(first + pip_spacing * float(i), pip_drop)
+		if i < rank:
+			draw_circle(at, pip_radius + 1.5, Color(lit_glow_color, 0.5))
+			draw_circle(at, pip_radius, lit_color)
+		else:
+			draw_arc(at, pip_radius, 0.0, TAU, 16, pip_empty_color, 1.5, true)

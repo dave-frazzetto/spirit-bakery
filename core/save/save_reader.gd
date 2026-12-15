@@ -111,23 +111,30 @@ func upgrades(key: String) -> Array[StringName]:
 	return out
 
 
-func stars(key: String) -> Dictionary[StringName, Array]:
-	var out: Dictionary[StringName, Array] = {}
+## Star ranks: familiar id -> {star id -> rank 1..max_rank}.
+func stars(key: String) -> Dictionary[StringName, Dictionary]:
+	var out: Dictionary[StringName, Dictionary] = {}
 	var raw: Dictionary = dictionary(key)
 	for raw_familiar: Variant in raw:
 		var chart: StarChartData = null
 		if typeof(raw_familiar) == TYPE_STRING:
 			chart = StarChart.chart_of(StringName(raw_familiar))
-		if chart == null or typeof(raw[raw_familiar]) != TYPE_ARRAY:
+		if chart == null or typeof(raw[raw_familiar]) != TYPE_DICTIONARY:
 			fail("%s: unknown familiar %s" % [key, raw_familiar])
 			return {}
-		var ids: Array = []
-		for raw_star: Variant in raw[raw_familiar]:
-			if typeof(raw_star) != TYPE_STRING or chart.find_star(StringName(raw_star)) == null:
+		var ranks: Dictionary = {}
+		var raw_ranks: Dictionary = raw[raw_familiar]
+		for raw_star: Variant in raw_ranks:
+			var star: StarData = chart.find_star(StringName(raw_star)) if typeof(raw_star) == TYPE_STRING else null
+			if star == null:
 				fail("%s: unknown star %s" % [key, raw_star])
 				return {}
-			ids.append(StringName(raw_star))
-		out[StringName(raw_familiar)] = ids
+			var rank: Variant = raw_ranks[raw_star]
+			if not is_whole_number(rank) or int(rank) < 1 or int(rank) > star.max_rank:
+				fail("%s: bad rank for star %s" % [key, raw_star])
+				return {}
+			ranks[StringName(raw_star)] = int(rank)
+		out[StringName(raw_familiar)] = ranks
 	return out
 
 

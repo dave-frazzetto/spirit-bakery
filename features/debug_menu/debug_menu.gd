@@ -67,8 +67,9 @@ const KEY_OVERLAY := &"overlay"
 @onready var _remove_card_button: Button = %RemoveCardButton
 @onready var _reset_deck_button: Button = %ResetDeckButton
 @onready var _combat_test_button: Button = %CombatTestButton
-## One CheckButton per star of the familiar's chart that can be lit (root and revealed constellations).
+## One rank SpinBox per star of the familiar's chart that can be lit (root and revealed constellations).
 @onready var _star_toggles: VBoxContainer = %StarToggles
+@onready var _grant_star_button: Button = %GrantStarButton
 @onready var _reset_stars_button: Button = %ResetStarsButton
 @onready var _fresh_game_button: Button = %FreshGameButton
 @onready var _end_game_button: Button = %EndGameButton
@@ -84,8 +85,8 @@ var _is_overlay: bool = false
 var _delete_save_armed: bool = false
 ## Upgrade id -> its toggle.
 var _upgrade_buttons: Dictionary[StringName, CheckButton] = {}
-## Star id -> its toggle (Familiars tab).
-var _star_buttons: Dictionary[StringName, CheckButton] = {}
+## Star id -> its rank SpinBox (Familiars tab).
+var _star_spins: Dictionary[StringName, SpinBox] = {}
 
 
 func receive_payload(payload: Dictionary) -> void:
@@ -139,6 +140,7 @@ func _ready() -> void:
 	EventBus.bakery_upgrades_changed.connect(_refresh)
 	_build_star_toggles()
 	_reset_stars_button.pressed.connect(reset_stars)
+	_grant_star_button.pressed.connect(grant_star)
 	EventBus.familiar_stars_changed.connect(func(_familiar_id: StringName) -> void: _refresh())
 	_max_hp_spin.value = GameState.max_health
 	_action_label.add_theme_color_override(&"font_color", action_color)
@@ -400,28 +402,34 @@ func _on_remove_card_pressed() -> void:
 
 
 #region Familiars
-## Debug: lights the star [param id] of [member stars_familiar] for free (requirements ignored) or puts it out (no
-## refund; stars that require it stay lit).
-func set_star_lit(id: StringName, lit: bool) -> void:
+## Debug: sets the rank of the star [param id] of [member stars_familiar] for free (0 puts it out, requirements
+## ignored; stars are bought as needed so none is spent that was not bought).
+func set_star_rank(id: StringName, rank: int) -> void:
 	var chart: StarChartData = StarChart.chart_of(stars_familiar)
 	var star: StarData = chart.find_star(id) if chart != null else null
 	var label: String = star.display_name if star != null else String(id)
-	if lit:
-		StarChart.grant(stars_familiar, id)
-	else:
-		StarChart.unlight(stars_familiar, id)
-	if LiveSession.run != null:
-		# The live run reads the new stars from its next fight on (max HP follows at once).
-		LiveSession.run.refresh_familiar_modifiers()
-	_done("%s %s" % [label, "lit" if lit else "put out"])
+	StarChart.set_rank(stars_familiar, id, rank)
+	_refresh_familiar_run()
+	_done("%s rank %d" % [label, StarChart.rank(stars_familiar, id)])
 
 
-## Debug: puts out every star of [member stars_familiar] (no refund).
+## Debug: one more star bought for [member stars_familiar], free.
+func grant_star() -> void:
+	StarChart.grant_star(stars_familiar)
+	_done("+1 star (%d bought)" % StarChart.bought(stars_familiar))
+
+
+## Debug: forgets every star bought and spent of [member stars_familiar] (no refund).
 func reset_stars() -> void:
 	StarChart.reset(stars_familiar)
+	_refresh_familiar_run()
+	_done("%s's stars reset" % String(stars_familiar).capitalize())
+
+
+## The live run reads the new stars from its next fight on (max HP follows at once).
+func _refresh_familiar_run() -> void:
 	if LiveSession.run != null:
 		LiveSession.run.refresh_familiar_modifiers()
-	_done("%s's stars reset" % String(stars_familiar).capitalize())
 
 
 func _build_star_toggles() -> void:
@@ -429,12 +437,23 @@ func _build_star_toggles() -> void:
 	if chart == null:
 		return
 	for star: StarData in chart.revealed_stars():
-		var toggle := CheckButton.new()
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 12)
+		var name_label := Label.new()
 		var effect: String = star.effect_text()
-		toggle.text = "%s  (%d)%s" % [star.display_name, star.cost, ("  " + effect) if not effect.is_empty() else ""]
-		toggle.toggled.connect(func(on: bool) -> void: set_star_lit(star.id, on))
-		_star_toggles.add_child(toggle)
-		_star_buttons[star.id] = toggle
+		name_label.text = "%s%s" % [star.display_name, ("  (per rank: " + effect + ")") if not effect.is_empty() else ""]
+		name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(name_label)
+		var spin := SpinBox.new()
+		spin.min_value = 0
+		spin.max_value = star.max_rank
+		spin.step = 1
+		spin.value_changed.connect(func(value: float) -> void: set_star_rank(star.id, int(value)))
+		row.add_child(spin)
+		_star_toggles.add_child(row)
+		_star_spins[star.id] = spin
+
+
 #endregion
 
 
@@ -447,9 +466,21 @@ func start_fresh_game_at_bakery() -> void:
 	SceneRouter.goto(&"bakery")
 
 
+## Buys every star up to the cap for free and spends them down the chart in its order (each star up to its max rank
+## before the next, so a line is filled from the root outwards).
+func fill_stars() -> void:
+	var chart: StarChartData = StarChart.chart_of(stars_familiar)
+	if chart == null:
+		return
+	GameState.set_stars_bought(stars_familiar, chart.star_cap())
+	for star: StarData in chart.revealed_stars():
+		while StarChart.spend(stars_familiar, star.id):
+			pass
+
+
 ## Debug "end game": a new game with every onboarding skipped (prologue, intro, Obi's tours and nudges: every
-## save-scoped once-only story beat counts as played), every upgrade owned, every revealed star of
-## [member stars_familiar] lit, popularity at its maximum, [member end_game_obols] Obols and a full pantry; then the
+## save-scoped once-only story beat counts as played), every upgrade owned, the stars of
+## [member stars_familiar] bought up to the cap and spent down its chart, popularity at its maximum, [member end_game_obols] Obols and a full pantry; then the
 ## kitchen on day 1. The deck stays the starting deck (the Cards tab adds more).
 func start_end_game_at_bakery() -> void:
 	GameState.start_new_game()
@@ -458,10 +489,7 @@ func start_end_game_at_bakery() -> void:
 	for upgrade: BakeryUpgrade in BakeryModifiers.catalog().upgrades:
 		if upgrade != null:
 			UpgradeShop.grant(upgrade.id)
-	var chart: StarChartData = StarChart.chart_of(stars_familiar)
-	if chart != null:
-		for star: StarData in chart.revealed_stars():
-			StarChart.grant(stars_familiar, star.id)
+	fill_stars()
 	Popularity.set_value(DayCycle.bakery_settings().popularity_max)
 	GameState.add_obols(end_game_obols - GameState.obols)
 	fill_pantry()
@@ -524,10 +552,10 @@ func _refresh() -> void:
 	if run_control != null and deck != GameState.deck:
 		deck_text = "Deck %d cards (expedition %d)" % [GameState.deck.size(), deck.size()]
 	var popularity_line: String = "%d (%s)" % [GameState.popularity, Popularity.tier_name(Popularity.tier())]
-	_status_label.text = "Day %d   |   %d Obols   |   Popularity %s   |   %s   |   Pantry %d   |   Pastries %d   |   Max HP %d   |   Door %s   |   Stars %d/%d" % [
+	_status_label.text = "Day %d   |   %d Obols   |   Popularity %s   |   %s   |   Pantry %d   |   Pastries %d   |   Max HP %d   |   Door %s   |   Stars %d/%d bought (%d spent)" % [
 		GameState.day, GameState.obols, popularity_line, deck_text, pantry, pastries, GameState.max_health,
-		"used today" if GameState.door_used_today else "open", StarChart.lit_count(stars_familiar),
-		StarChart.total_count(stars_familiar)]
+		"used today" if GameState.door_used_today else "open", StarChart.bought(stars_familiar),
+		StarChart.cap(stars_familiar), StarChart.spent(stars_familiar)]
 	_deck_list.clear()
 	_deck_label.text = "Current expedition deck" if run_control != null else "Current deck"
 	for card: CardData in deck:
@@ -544,9 +572,8 @@ func _refresh() -> void:
 	_popularity_value_label.text = popularity_line
 	for id: StringName in _upgrade_buttons:
 		_upgrade_buttons[id].set_pressed_no_signal(GameState.bakery_upgrades.has(id))
-	var lit: Array[StringName] = StarChart.lit_stars(stars_familiar)
-	for id: StringName in _star_buttons:
-		_star_buttons[id].set_pressed_no_signal(lit.has(id))
+	for id: StringName in _star_spins:
+		_star_spins[id].set_value_no_signal(StarChart.rank(stars_familiar, id))
 
 
 func _card_line(card: CardData) -> String:

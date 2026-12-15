@@ -6,9 +6,8 @@
 script = ExtResource("1")
 id = &"lantern_shelter"
 display_name = "Shelter of Light"
-description = "Start each fight with 3 Block."
-cost = 50
-requires = Array[StringName]([&"lantern_blaze"])
+max_rank = 3
+requires = Array[StringName]([&"lantern_glow"])
 constellation = &"lantern"
-position = Vector2(0.78, 0.17)
-start_block = 3
+position = Vector2(0.1, 0.3)
+start_block = 1
