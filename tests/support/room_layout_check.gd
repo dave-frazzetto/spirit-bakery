@@ -68,7 +68,11 @@ static func _check_doors_and_fights(world: RoomWorld, node: MapNodeData, next: A
 	var guards_by_slot: Dictionary[int, int] = {}
 	var bosses: int = 0
 	var optionals: int = 0
+	var seen_names: Dictionary[StringName, bool] = {}
 	for enemy: WorldEnemy in world.get_enemies():
+		if seen_names.has(enemy.get_enemy_id()):
+			problems.append("two enemies are named '%s' (the node name is the enemy id: rename one)" % enemy.name)
+		seen_names[enemy.get_enemy_id()] = true
 		match enemy.role:
 			RoomRules.Role.GUARD:
 				guards_by_slot[enemy.door_slot] = guards_by_slot.get(enemy.door_slot, 0) + 1

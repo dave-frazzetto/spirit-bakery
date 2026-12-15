@@ -299,9 +299,6 @@ func test_a_perk_centrepiece_works_once_per_visit() -> void:
 	assert_null(dungeon.get_perk_overlay(), "a spent centrepiece opens nothing")
 	assert_null(dungeon.open_perk(), "once per visit")
 	assert_eq(dungeon.get_state(), DungeonRun.State.EXPLORING)
-	for door: ExitDoor in dungeon.get_world().get_doors():
-		if door.is_used():
-			assert_true(door.is_open(), "perk room doors are unguarded")
 
 
 func test_the_shop_trades_bones_for_cards_and_never_runs_out() -> void:

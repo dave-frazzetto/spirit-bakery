@@ -9,13 +9,23 @@ swaps rooms inside itself and talks to the world only through `RoomWorld`. Decis
 
 ## Rooms
 
-A room is a layout scene in `data/dungeon/rooms/` (`combat_room`, `final_room`, `campfire_room`, `cauldron_room`,
-`altar_room`, `shop_room`, `abyss_edge_room`). `data/dungeon/room_catalog.tres` (`DungeonRoomCatalog.scene_for(node)`) picks one per map node:
-a marker's own `room` (one-off rooms) first, else final -> `final_room`, combat -> `combat_room`, perk nodes (and the shop) by kind.
+A room is a layout scene in `data/dungeon/rooms/`. Every node after the edge sets its own room on its `MapNodeData`
+(`room_n1`, `room_n2_combat`, `room_n2_cauldron`, `room_n3a_campfire`, `room_n3a_altar`, `room_n3b_campfire`,
+`room_n3b_altar`, `room_n4a_cauldron`, `room_n4b_combat`, `room_n5_shop`, `room_n6_final`; PRD
+`combat-rooms-with-hidden-features`), plus `abyss_edge_room` and `prologue_room`. The older `combat_room`, `final_room`,
+`campfire_room`, `cauldron_room`, `altar_room` and `shop_room` stay as the fallback of
+`data/dungeon/room_catalog.tres` (`DungeonRoomCatalog.scene_for(node)`: a marker's own `room` first, else final ->
+`final_room`, combat -> `combat_room`, perk nodes and the shop by kind).
 
-Feature spot and room checks: a perk node's room holds one `FeatureSpot` (a `Marker3D`); `RoomWorld.load_room` instances a
-`Centrepiece` of the node's kind there (a hand-placed `Centrepiece`, as in the old perk rooms, still works). Authors check a
-layout with `tests/support/run_layout_check.gd` and see it with `tools/rooms/shoot_room.tscn`.
+As built: each room has its own silhouette (fork, ring, serpentine, hub, bridge, spiral, cross, comb, cavern, bazaar,
+terraced hall), one door per link each with exactly one guard (`door_slot`), optional enemies in `optional_slot`s that
+match `MapNodeData.optional_encounters` (up to six; the final room too), one `FeatureSpot` hidden deep (a perk or shop
+node; `RoomWorld.load_room` instances the `Centrepiece` of the node's kind there), at times an optional enemy as a
+blocker of the feature or the exit, a special `GatheringSpot` near the feature, a bush or barrel near the spawn, and a
+well spot (`well_spot`) in the rooms with a well. The node name of a `WorldEnemy` is its enemy id, so names must be
+unique within a room. The checker is `tests/support/room_layout_check.gd` (run it with
+`tests/support/run_layout_check.gd`, or `test_room_layouts` for the whole map); `tools/rooms/shoot_room.tscn` takes the
+overview and spawn screenshots.
 
 ## The edge of the abyss (start node)
 
