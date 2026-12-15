@@ -236,7 +236,7 @@ func _refresh() -> void:
 ## Long names (merged cards) drop to the readable minimum, then wrap onto more lines (the label autowraps).
 func _fit_name() -> void:
 	var font: Font = _name_label.get_theme_font(&"font")
-	var width: float = SIZE.x - 40.0
+	var width: float = SIZE.x - 80.0  # the name shares its row with the cost corner
 	var size: int = NAME_FONT_SIZE
 	if font != null and font.get_string_size(_name_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > width:
 		size = NAME_FONT_MIN
