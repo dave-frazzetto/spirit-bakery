@@ -63,3 +63,66 @@ func _count(kind: ShopCustomer.Kind, success: bool) -> int:
 		if c != null and c.kind == kind and c.success == success:
 			n += 1
 	return n
+
+
+## Plain-data form for the save file (SaveFile).
+func to_dict() -> Dictionary:
+	var entries: Array[Dictionary] = []
+	for c: ShopCustomer in customers:
+		if c != null:
+			entries.append(c.to_dict())
+	return {
+		"day": day, "shop_opened": shop_opened, "customers": entries,
+		"leftovers": _counts_to_dict(leftovers), "obols_earned": obols_earned,
+		"popularity_after": popularity_after, "garden_gained": _counts_to_dict(garden_gained),
+		"garden_used": _counts_to_dict(garden_used),
+	}
+
+
+## Rebuilds a summary from [method to_dict] output; null when a field is missing or malformed.
+static func from_dict(data: Dictionary) -> DaySummary:
+	var summary := DaySummary.new()
+	for key: String in ["day", "obols_earned", "popularity_after"]:
+		if not ShopCustomer._is_number(data.get(key)):
+			return null
+	if typeof(data.get("shop_opened")) != TYPE_BOOL or typeof(data.get("customers")) != TYPE_ARRAY:
+		return null
+	summary.day = int(data["day"])
+	summary.shop_opened = data["shop_opened"]
+	summary.obols_earned = int(data["obols_earned"])
+	summary.popularity_after = int(data["popularity_after"])
+	for raw: Variant in data["customers"]:
+		if typeof(raw) != TYPE_DICTIONARY:
+			return null
+		var entry: ShopCustomer = ShopCustomer.from_dict(raw)
+		if entry == null:
+			return null
+		summary.customers.append(entry)
+	var leftovers_in: Variant = _counts_from_dict(data.get("leftovers"))
+	var gained_in: Variant = _counts_from_dict(data.get("garden_gained"))
+	var used_in: Variant = _counts_from_dict(data.get("garden_used"))
+	if leftovers_in == null or gained_in == null or used_in == null:
+		return null
+	summary.leftovers = leftovers_in
+	summary.garden_gained = gained_in
+	summary.garden_used = used_in
+	return summary
+
+
+static func _counts_to_dict(counts: Dictionary[StringName, int]) -> Dictionary:
+	var out: Dictionary = {}
+	for id: StringName in counts:
+		out[String(id)] = counts[id]
+	return out
+
+
+## id -> count from a JSON dictionary; null when it is not a dictionary of numbers.
+static func _counts_from_dict(raw: Variant) -> Variant:
+	if typeof(raw) != TYPE_DICTIONARY:
+		return null
+	var out: Dictionary[StringName, int] = {}
+	for key: Variant in raw:
+		if typeof(key) != TYPE_STRING or not ShopCustomer._is_number(raw[key]):
+			return null
+		out[StringName(key)] = int(raw[key])
+	return out

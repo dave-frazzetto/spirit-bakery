@@ -330,12 +330,25 @@ anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
 offset_left = -230.0
-offset_top = -372.0
+offset_top = -462.0
 offset_right = 230.0
 offset_bottom = -54.0
 grow_horizontal = 2
 grow_vertical = 0
 theme_override_constants/separation = 18
+
+[node name="ContinueButton" type="Button" parent="Buttons"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(420, 72)
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.95, 0.8, 1)
+theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 34
+theme_override_styles/normal = SubResource("button_normal")
+theme_override_styles/pressed = SubResource("button_hover")
+theme_override_styles/hover = SubResource("button_hover")
+text = "Continue"
 
 [node name="NewGameButton" type="Button" parent="Buttons" unique_id=1593450748]
 unique_name_in_owner = true
@@ -397,3 +410,29 @@ theme_override_styles/normal = SubResource("button_normal")
 theme_override_styles/pressed = SubResource("button_hover")
 theme_override_styles/hover = SubResource("button_hover")
 text = "Quit"
+
+[node name="DiscardNotice" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -480.0
+offset_top = -150.0
+offset_right = 480.0
+offset_bottom = -30.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_styles/panel = SubResource("banner")
+
+[node name="Text" type="Label" parent="DiscardNotice"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.9, 0.65, 1)
+theme_override_font_sizes/font_size = 26
+text = "Your saved game is from an older version and was removed."
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3

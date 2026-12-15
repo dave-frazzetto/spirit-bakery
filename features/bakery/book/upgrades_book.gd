@@ -44,6 +44,7 @@ func buy(id: StringName) -> bool:
 	var upgrade: BakeryUpgrade = BakeryModifiers.catalog().find(id)
 	if not UpgradeShop.buy(id):
 		return false
+	SaveGame.save_now(&"upgrade")
 	_bought_label.text = bought_format % upgrade.display_name
 	return true
 

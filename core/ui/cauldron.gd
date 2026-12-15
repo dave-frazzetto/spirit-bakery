@@ -12,7 +12,13 @@ extends Control
 		hot = value
 		if not hot:
 			_bubbles.clear()
-		set_process(hot)
+		set_process(hot or ladle)
+		queue_redraw()
+## A wooden ladle stirring the brew (the save indicator and the boot notice); the bakery's pot has none.
+@export var ladle: bool = false:
+	set(value):
+		ladle = value
+		set_process(hot or ladle)
 		queue_redraw()
 ## Text drawn on the pot's belly.
 @export var label_text: String = "Cauldron":
@@ -49,6 +55,14 @@ extends Control
 @export var log_color: Color = Color(0.38, 0.22, 0.12)
 @export var ash_color: Color = Color(0.45, 0.43, 0.42)
 
+@export_group("Ladle")
+## Stirs back and forth per second.
+@export_range(0.1, 4.0, 0.05) var ladle_speed: float = 0.9
+## How far the ladle sweeps, as a fraction of the pot width.
+@export_range(0.05, 0.6, 0.01) var ladle_sweep: float = 0.22
+@export var ladle_color: Color = Color(0.62, 0.42, 0.22)
+@export var ladle_bowl_color: Color = Color(0.45, 0.3, 0.15)
+
 @export_group("Motion")
 ## Bubbles spawned per second while hot.
 @export_range(0.0, 30.0, 0.5) var bubble_rate: float = 9.0
@@ -64,11 +78,12 @@ var _bubbles: Array[Vector4] = []
 var _spawn_debt: float = 0.0
 var _time: float = 0.0
 var _rng := RandomNumberGenerator.new()
+var _ladle_phase: float = 0.0
 
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	set_process(hot)
+	set_process(hot or ladle)
 
 
 ## Lights or puts out the fire under the pot.
@@ -87,6 +102,10 @@ func bubble_count() -> int:
 
 func _process(delta: float) -> void:
 	_time += delta
+	_ladle_phase += delta * TAU * ladle_speed
+	if not hot:
+		queue_redraw()
+		return
 	_spawn_debt += bubble_rate * delta
 	while _spawn_debt >= 1.0:
 		_spawn_debt -= 1.0
@@ -178,11 +197,24 @@ func _draw() -> void:
 			draw_arc(pos, r, 0.0, TAU, 20, c, 2.5, true)
 			draw_circle(pos + Vector2(-r * 0.35, -r * 0.35), maxf(r * 0.22, 1.0), Color(1, 1, 1, c.a))
 
+	if ladle:
+		_draw_ladle(cx, rim_y, pot_w, rim_r)
+
 	# Label on the belly.
 	if not label_text.is_empty():
 		var font: Font = get_theme_default_font()
 		var y: float = belly_center.y + font.get_ascent(font_size) * 0.5
 		draw_string(font, Vector2(0.0, y), label_text, HORIZONTAL_ALIGNMENT_CENTER, size.x, font_size, label_color)
+
+
+## The handle runs from a pivot above and right of the pot to a tip that sweeps across the brew surface.
+func _draw_ladle(cx: float, rim_y: float, pot_w: float, rim_r: Vector2) -> void:
+	var pivot := Vector2(cx + pot_w * 0.42, rim_y - size.y * 0.35)
+	var tip := Vector2(cx + sin(_ladle_phase) * ladle_sweep * pot_w,
+			rim_y + rim_r.y * 0.1 + cos(_ladle_phase) * rim_r.y * 0.25)
+	draw_line(pivot, tip, ladle_color, maxf(pot_w * 0.035, 3.0), true)
+	draw_circle(tip, maxf(pot_w * 0.055, 4.0), ladle_bowl_color)
+	draw_circle(tip + Vector2(0.0, -1.0), maxf(pot_w * 0.035, 2.5), ladle_color.darkened(0.15))
 
 
 func _draw_flame(base: Vector2, half_width: float, height: float, color: Color) -> void:

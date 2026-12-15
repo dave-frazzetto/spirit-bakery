@@ -11,7 +11,7 @@ extends CanvasLayer
 ## Scene id of the debug menu, shown as an overlay over the paused scene.
 @export var debug_scene_id: StringName = &"debug_menu"
 ## Scenes with no menu (they are menus themselves): no corner button, Esc is theirs.
-@export var hidden_in_scenes: Array[StringName] = [&"main_menu", &"debug_menu", &"grimoire"]
+@export var hidden_in_scenes: Array[StringName] = [&"boot_notice", &"main_menu", &"debug_menu", &"grimoire"]
 ## Top-left position of the corner button, in pixels of the 1920x1080 design view.
 @export var corner_position: Vector2 = Vector2(12, 12)
 ## Per scene id: where the corner button goes instead, so it stays clear of that scene's own HUD (the dungeon spot is
@@ -29,6 +29,7 @@ extends CanvasLayer
 @onready var _overlay: Control = %Overlay
 @onready var _actions_box: VBoxContainer = %SceneActions
 @onready var _resume_button: Button = %ResumeButton
+@onready var _save_button: Button = %SaveButton
 @onready var _main_menu_button: Button = %MainMenuButton
 @onready var _debug_button: Button = %DebugButton
 
@@ -47,6 +48,7 @@ func _ready() -> void:
 	_overlay.hide()
 	_corner_button.pressed.connect(open)
 	_resume_button.pressed.connect(close)
+	_save_button.pressed.connect(_on_save_pressed)
 	_main_menu_button.pressed.connect(func() -> void: _leave_to(&"main_menu"))
 	_debug_button.pressed.connect(open_debug)
 	SceneRouter.scene_changed.connect(_on_scene_changed)
@@ -118,6 +120,7 @@ func open() -> void:
 		return
 	_overlay.show()
 	_corner_button.hide()
+	_refresh_save_button()
 	get_tree().paused = true
 	EventBus.game_menu_opened.emit()
 	_resume_button.grab_focus()
@@ -148,6 +151,7 @@ func close_debug() -> void:
 	InputMode.hide_tooltip()
 	_free_debug_overlay()
 	_overlay.show()
+	_refresh_save_button()
 	_resume_button.grab_focus()
 
 
@@ -173,7 +177,23 @@ func _close(resumed: bool) -> void:
 	EventBus.game_menu_closed.emit(resumed)
 
 
+## Save game is offered only where the live scene can be resumed faithfully (never the prologue or the intro).
+func _refresh_save_button() -> void:
+	_save_button.visible = SaveGame.enabled and SaveScenes.can_manual_save()
+	_save_button.text = "Save game"
+
+
+func _on_save_pressed() -> void:
+	if SaveGame.save_now(&"manual"):
+		_save_button.text = "Saved"
+	else:
+		_save_button.text = "Could not save"
+
+
 func _leave_to(scene_id: StringName) -> void:
+	if scene_id == &"main_menu":
+		# Main menu from in game saves first (silently: the scene is about to go).
+		SaveGame.save_now(&"main_menu", false)
 	_close(false)
 	SceneRouter.goto(scene_id)
 

@@ -448,6 +448,12 @@ layout_mode = 2
 custom_minimum_size = Vector2(300, 64)
 text = "Go to bakery"
 
+[node name="DeleteSaveButton" type="Button" parent="Margin/VBox/BottomBar"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(300, 64)
+text = "Delete save"
+
 [node name="BackButton" type="Button" parent="Margin/VBox/BottomBar"]
 unique_name_in_owner = true
 layout_mode = 2

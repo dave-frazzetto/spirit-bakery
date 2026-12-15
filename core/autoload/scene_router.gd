@@ -21,6 +21,7 @@ const KEY_RUN := &"run"
 
 ## Scene id -> scene path. The one place that knows where feature scenes live.
 const SCENES: Dictionary[StringName, String] = {
+	&"boot_notice": "res://core/ui/boot_notice/boot_notice.tscn",
 	&"main_menu": "res://features/main_menu/main_menu.tscn",
 	&"intro": "res://features/intro/intro.tscn",
 	&"grimoire": "res://features/grimoire/grimoire.tscn",

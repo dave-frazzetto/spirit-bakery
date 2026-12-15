@@ -11,7 +11,7 @@
 [ext_resource type="PackedScene" path="res://features/bakery/orders_board_panel.tscn" id="9"]
 [ext_resource type="PackedScene" path="res://features/bakery/day_summary_popup.tscn" id="10"]
 [ext_resource type="PackedScene" path="res://features/bakery/garden_panel.tscn" id="12"]
-[ext_resource type="PackedScene" path="res://features/bakery/cauldron.tscn" id="13"]
+[ext_resource type="PackedScene" path="res://core/ui/cauldron.tscn" id="13"]
 
 [node name="Bakery" type="Control"]
 layout_mode = 3
