@@ -31,6 +31,14 @@ func test_every_card_of_the_pool_can_appear() -> void:
 	assert_eq(seen.size(), pool.cards.size())
 
 
+func test_legendary_cards_are_never_offered() -> void:
+	var pool: RewardPool = DungeonTestSupport.make_pool(4, 3, 4)
+	var legendary: CardData = DungeonTestSupport.make_card("Legend", 1, CardData.Rarity.LEGENDARY)
+	pool.cards.append(legendary)
+	for s: int in 300:
+		assert_false(_offer(pool, s).has(legendary))
+
+
 func test_same_seed_gives_the_same_offer() -> void:
 	var pool: RewardPool = DungeonTestSupport.make_pool(4, 3, 4)
 	assert_eq(_offer(pool, 42), _offer(pool, 42))

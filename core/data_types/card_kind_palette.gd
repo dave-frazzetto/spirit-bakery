@@ -7,6 +7,8 @@ const DEFAULT_PATH := "res://data/card_kind_palette.tres"
 @export var attack_color: Color = Color(0.95, 0.55, 0.2)
 @export var defense_color: Color = Color(0.3, 0.55, 0.95)
 @export var utility_color: Color = Color(0.65, 0.4, 0.9)
+## Card border of Legendary (cauldron-made) cards.
+@export var legendary_border_color: Color = Color(0.7, 0.3, 1.0)
 @export var attack_name: String = "Attack"
 @export var defense_name: String = "Defense"
 @export var utility_name: String = "Utility"

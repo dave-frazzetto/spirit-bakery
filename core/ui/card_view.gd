@@ -17,6 +17,8 @@ signal hovered_changed(view: CardView, is_hovered: bool)
 signal touch_drag_started(view: CardView)
 
 const SIZE := Vector2(252, 350)
+const NAME_FONT_SIZE := 24
+const NAME_FONT_MIN := 22
 const TOOLTIP_SCENE: PackedScene = preload("res://core/ui/keyword_tooltip.tscn")
 
 @export var card: CardData:
@@ -217,10 +219,11 @@ func _refresh() -> void:
 		_refresh_style()
 		return
 	_name_label.text = card.display_name
+	_fit_name()
 	_refresh_cost()
 	_rules_label.text = card.get_live_rules_text(live_info) if not live_info.is_empty() else card.get_rules_text()
 	var kind_name: String = CardKindPalette.get_default().name_of(card.kind)
-	_rarity_label.text = kind_name if card.rarity == CardData.Rarity.COMMON else "%s · %s" % [kind_name, ["", "Uncommon", "Rare"][card.rarity]]
+	_rarity_label.text = kind_name if card.rarity == CardData.Rarity.COMMON else "%s · %s" % [kind_name, ["", "Uncommon", "Rare", "Legendary"][card.rarity]]
 	_art.texture = card.art
 	_art.color = card.placeholder_color
 	_art.label_text = "" if card.art else "art"
@@ -228,6 +231,16 @@ func _refresh() -> void:
 	# Touch: a selected card keeps its keyword box while its live numbers change.
 	if _hovered and _is_touch():
 		_show_tooltip.call_deferred()
+
+
+## Long names (merged cards) drop to the readable minimum, then wrap onto more lines (the label autowraps).
+func _fit_name() -> void:
+	var font: Font = _name_label.get_theme_font(&"font")
+	var width: float = SIZE.x - 80.0  # the name shares its row with the cost corner
+	var size: int = NAME_FONT_SIZE
+	if font != null and font.get_string_size(_name_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > width:
+		size = NAME_FONT_MIN
+	_name_label.add_theme_font_size_override(&"font_size", size)
 
 
 func _refresh_cost() -> void:
@@ -254,7 +267,7 @@ func _refresh_style() -> void:
 	_style.set_border_width_all(6 if selected else 3)
 	var rarity_border: Color = Color(0.7, 0.65, 0.55)
 	if card != null:
-		rarity_border = [Color(0.7, 0.65, 0.55), Color(0.4, 0.7, 1.0), Color(1.0, 0.75, 0.2)][card.rarity]
+		rarity_border = [Color(0.7, 0.65, 0.55), Color(0.4, 0.7, 1.0), Color(1.0, 0.75, 0.2), CardKindPalette.get_default().legendary_border_color][card.rarity]
 	_style.border_color = Color(0.3, 1.0, 0.5) if selected else rarity_border
 	_style.set_corner_radius_all(10)
 	_style.set_content_margin_all(8)

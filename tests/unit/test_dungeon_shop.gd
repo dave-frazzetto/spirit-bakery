@@ -47,6 +47,16 @@ func test_spending_needs_enough_bones_and_keeps_the_earned_total() -> void:
 	assert_eq(run.bones_gained, 10, "spending does not lower what was earned")
 
 
+func test_stock_never_holds_a_legendary_card() -> void:
+	var pool: RewardPool = DungeonTestSupport.make_pool(4, 3, 4)
+	var legendary: CardData = DungeonTestSupport.make_card("Legend", 1, CardData.Rarity.LEGENDARY)
+	pool.cards.append(legendary)
+	for s: int in 50:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = s
+		assert_false(RewardGenerator.new(pool).generate_offer(6, rng, 8).has(legendary))
+
+
 func test_stock_comes_from_the_pool_once_per_shop_and_leaves_the_pool_alone() -> void:
 	var pool: RewardPool = DungeonTestSupport.make_pool(4, 3, 4)
 	var offer_size: int = pool.offer_size
