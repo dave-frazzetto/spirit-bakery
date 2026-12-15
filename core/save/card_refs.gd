@@ -1,7 +1,7 @@
 class_name CardRefs
 extends RefCounted
 ## A card as saved data. A card with a resource path is saved as that path; a merged card (cauldron perk, no path) is
-## a pure function of its two sources, so it is saved as the recipe `{"effect": ref, "cost": ref}` (refs nest: a merged
+## a pure function of its two sources, so it is saved as the recipe `{"first": ref, "second": ref}` (refs nest: a merged
 ## card may be merged again). Node-free and static.
 ##
 ## Decoding is strict (null when anything is gone or malformed) and bounded, so a hand-edited file cannot make it loop
@@ -28,11 +28,11 @@ static func _encode(card: CardData, depth: int) -> Variant:
 		return card.resource_path
 	if card.merged_from.size() != 2:
 		return null
-	var effect_ref: Variant = _encode(card.merged_from[0], depth + 1)
-	var cost_ref: Variant = _encode(card.merged_from[1], depth + 1)
-	if effect_ref == null or cost_ref == null:
+	var first_ref: Variant = _encode(card.merged_from[0], depth + 1)
+	var second_ref: Variant = _encode(card.merged_from[1], depth + 1)
+	if first_ref == null or second_ref == null:
 		return null
-	return {"effect": effect_ref, "cost": cost_ref}
+	return {"first": first_ref, "second": second_ref}
 
 
 ## The card behind a saved ref, or null (path gone, not a CardData, malformed recipe, too deep or too big).
@@ -53,12 +53,12 @@ static func _decode(raw: Variant, depth: int, budget: Array[int]) -> CardData:
 	if typeof(raw) != TYPE_DICTIONARY or raw.size() != 2:
 		return null
 	var recipe: Dictionary = raw
-	if not recipe.has("effect") or not recipe.has("cost"):
+	if not recipe.has("first") or not recipe.has("second"):
 		return null
-	var effect_card: CardData = _decode(recipe["effect"], depth + 1, budget)
-	if effect_card == null:
+	var first_card: CardData = _decode(recipe["first"], depth + 1, budget)
+	if first_card == null:
 		return null
-	var cost_card: CardData = _decode(recipe["cost"], depth + 1, budget)
-	if cost_card == null:
+	var second_card: CardData = _decode(recipe["second"], depth + 1, budget)
+	if second_card == null:
 		return null
-	return CardMerger.merge(effect_card, cost_card)
+	return CardMerger.merge(first_card, second_card)

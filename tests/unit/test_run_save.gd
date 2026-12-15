@@ -46,7 +46,7 @@ func _real_cards(count: int) -> Array[CardData]:
 	for file: String in DirAccess.get_files_at("res://data/cards"):
 		if file.ends_with(".tres") and out.size() < count:
 			var card: CardData = load("res://data/cards/%s" % file) as CardData
-			if card != null and not card.token:
+			if CardMerger.can_merge_card(card):
 				out.append(card)
 	return out
 
@@ -185,9 +185,21 @@ func test_merged_card_round_trips_as_its_recipe() -> void:
 		assert_eq(back.merged_from.size(), 2)
 
 
+func test_merged_card_keeps_effects_cost_and_rejects_broken_recipes() -> void:
+	var merged: CardData = CardMerger.merge(_cards[0], _cards[1])
+	var ref: Dictionary = CardRefs.encode(merged)
+	assert_eq(ref.keys(), ["first", "second"])
+	var back: CardData = CardRefs.decode(JSON.parse_string(JSON.stringify(ref)))
+	assert_eq(back.cost, merged.cost)
+	assert_eq(back.effects.size(), _cards[0].effects.size() + _cards[1].effects.size())
+	assert_null(CardRefs.decode({"effect": ref["first"], "cost": ref["second"]}), "the old recipe shape is refused")
+	assert_null(CardRefs.decode({"first": ref["first"], "second": "res://nope.tres"}))
+	assert_null(CardRefs.decode({"first": ref["first"]}))
+
+
 func test_merged_card_in_a_saved_deck() -> void:
 	var run: RunState = _run()
-	run.replace_cards(0, 1, CardMerger.merge(run.deck[0], run.deck[1]))
+	run.add_card(CardMerger.merge(run.deck[0], run.deck[1]))
 	var back: RunState = _decode(_saved(run))["run"]
 	assert_eq(back.deck.size(), run.deck.size())
 	assert_eq(back.deck.back().display_name, run.deck.back().display_name)

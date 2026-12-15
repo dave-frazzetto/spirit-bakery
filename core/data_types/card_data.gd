@@ -155,7 +155,7 @@ func hits_aimed_enemy() -> bool:
 var spore: CardData
 ## Runtime only: the card this spored copy was made from (what goes back to the discard pile).
 var spored_from: CardData
-## Runtime only: for a card made by [CardMerger.merge], its two sources `[effect card, cost card]` (a merged card has no
+## Runtime only: for a card made by [CardMerger.merge], its two sources `[first card, second card]` (a merged card has no
 ## resource path, so a save stores this recipe instead). A plain `var`, not an export: `duplicate()` does not copy it.
 var merged_from: Array[CardData] = []
 

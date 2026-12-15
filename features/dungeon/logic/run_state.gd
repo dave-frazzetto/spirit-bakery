@@ -343,20 +343,15 @@ func remove_card_at(index: int) -> bool:
 	return true
 
 
+## Whether the cauldron has something to brew: two cards that [method CardMerger.can_merge_card] accepts.
 func can_merge() -> bool:
-	return deck.size() >= 2
+	var usable: int = 0
+	for card: CardData in deck:
+		if CardMerger.can_merge_card(card):
+			usable += 1
+	return usable >= 2
 
 
-## Replaces the cards at the two indices with [param merged].
-func replace_cards(index_a: int, index_b: int, merged: CardData) -> bool:
-	if index_a == index_b or merged == null:
-		return false
-	if index_a < 0 or index_b < 0 or index_a >= deck.size() or index_b >= deck.size():
-		return false
-	deck.remove_at(maxi(index_a, index_b))
-	deck.remove_at(mini(index_a, index_b))
-	deck.append(merged)
-	return true
 #endregion
 
 

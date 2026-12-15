@@ -246,7 +246,7 @@ Every combat node uses the same fixed encounter in the prototype (section 7.11).
 Each perk node is its own scene with its own visual identity. All three share the same deck-picker component and the same entry and exit routing through the SceneRouter. Each can be used once per visit.
 
 - **Campfire (healing).** A small campfire in a clearing of the Abyss where the witch has tea and pastries with Obi. Heals one third of max health (about 13 of 40). Obi can say a short line through Dialogic.
-- **The witch's cauldron (merge).** A bubbling cauldron. The player picks two cards with two slots: one to take the **effect** from and one to take the **mana cost and sacrifice value** from. A live preview shows the resulting card, and the player can swap cards until satisfied. On confirm, both cards are consumed and the new card joins the deck.
+- **The witch's cauldron (merge).** A bubbling cauldron. The player picks two cards with two slots, a **first** and a **second** card. A live preview shows the new card, which does the first card's effects and then the second's for the **sum** of their mana costs (at most 9); the player can swap the order until satisfied. On confirm the new card joins the deck and **both source cards stay**. Tokens, Wildcard, Fits anywhere and dynamic-cost cards cannot be brewed. Each effect keeps its own card's target, so a Sweep card only widens its own effects.
 - **The sacrifice altar (removal).** An uncanny scene: a stone altar with trickles of red blood. The player picks one card to remove from the deck for the rest of the run, with a confirm step since it cannot be undone.
 
 ## 9. Bakery
