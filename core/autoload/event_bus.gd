@@ -51,3 +51,8 @@ signal game_menu_opened()
 ## Emitted by the GameMenu autoload when the in-game menu closes: [param resumed] is true for Resume / Esc, false when
 ## it closes for a scene switch or a scene action (the scene must not restart its clock).
 signal game_menu_closed(resumed: bool)
+## Emitted by SaveGame after the save file was written / when writing it failed (the reason names the autosave moment,
+## for example &"fight_end"), and when the save was deleted (New Game, the debug menu, or a discarded old save).
+signal game_saved(reason: StringName)
+signal save_failed(reason: StringName)
+signal save_deleted()

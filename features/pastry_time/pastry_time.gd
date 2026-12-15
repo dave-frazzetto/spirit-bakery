@@ -114,6 +114,10 @@ func receive_payload(payload: Dictionary) -> void:
 		_instant_fraction = float(payload[KEY_INSTANT_HIT_FRACTION])
 
 
+func _exit_tree() -> void:
+	SaveScenes.unregister(&"pastry_time", self)
+
+
 func _ready() -> void:
 	_desktop_hint = _hint.text
 	_fast_forward_button.pressed.connect(fast_forward)
@@ -123,6 +127,8 @@ func _ready() -> void:
 	InputMode.mode_changed.connect(func(_touch: bool) -> void: _refresh_hint())
 	_refresh_hint()
 	_plan = GameState.pending_shift
+	# A quit mid-song means the shift never happened: Continue lands in the bakery, nothing consumed, no autosave here.
+	SaveScenes.register(&"pastry_time", func() -> Dictionary: return {}, &"bakery")
 	if _plan == null:
 		var batches: Array[RecipeData] = [fallback_recipe]
 		_plan = ShiftPlan.new(batches)

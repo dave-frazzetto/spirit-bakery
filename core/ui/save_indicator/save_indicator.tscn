@@ -1,0 +1,29 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://core/ui/save_indicator/save_indicator.gd" id="1"]
+[ext_resource type="PackedScene" path="res://core/ui/cauldron.tscn" id="2"]
+
+[node name="SaveIndicator" type="CanvasLayer"]
+layer = 100
+script = ExtResource("1")
+
+[node name="Root" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 3
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -128.0
+offset_top = -128.0
+offset_right = -24.0
+offset_bottom = -24.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+
+[node name="Cauldron" parent="Root" instance=ExtResource("2")]
+layout_mode = 1
+label_text = ""
+ladle = true

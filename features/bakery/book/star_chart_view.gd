@@ -123,6 +123,7 @@ func press_star(star_id: StringName) -> bool:
 	var verdict: StarChart.Verdict = StarChart.check(_chart, GameState.get_lit_stars(_familiar.id), star_id,
 			available())
 	if verdict == StarChart.Verdict.OK and StarChart.light(_familiar.id, star_id, _reserved_currency()):
+		SaveGame.save_now(&"star")
 		_celebrate(star_id)
 		return true
 	if button != null:

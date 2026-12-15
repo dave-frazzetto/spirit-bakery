@@ -73,6 +73,7 @@ const KEY_OVERLAY := &"overlay"
 @onready var _fresh_game_button: Button = %FreshGameButton
 @onready var _end_game_button: Button = %EndGameButton
 @onready var _go_to_bakery_button: Button = %GoToBakeryButton
+@onready var _delete_save_button: Button = %DeleteSaveButton
 @onready var _back_button: Button = %BackButton
 
 ## The "Current HP" controls of the Dungeon tab (the live run) and of the Combat tab (the live fight).
@@ -80,6 +81,7 @@ var _run_hp: HpControl
 var _fight_hp: HpControl
 var _all_cards: Array[CardData] = []
 var _is_overlay: bool = false
+var _delete_save_armed: bool = false
 ## Upgrade id -> its toggle.
 var _upgrade_buttons: Dictionary[StringName, CheckButton] = {}
 ## Star id -> its toggle (Familiars tab).
@@ -130,6 +132,8 @@ func _ready() -> void:
 	_fresh_game_button.pressed.connect(start_fresh_game_at_bakery)
 	_end_game_button.pressed.connect(start_end_game_at_bakery)
 	_go_to_bakery_button.pressed.connect(func() -> void: SceneRouter.goto(&"bakery"))
+	_delete_save_button.pressed.connect(_on_delete_save_pressed)
+	_delete_save_button.focus_exited.connect(_disarm_delete_save)
 	_back_button.pressed.connect(go_back)
 	_build_upgrade_toggles()
 	EventBus.bakery_upgrades_changed.connect(_refresh)
@@ -439,6 +443,7 @@ func start_fresh_game_at_bakery() -> void:
 	GameState.start_new_game()
 	for flag: StringName in fresh_game_flags:
 		GameState.set_flag(flag)
+	SaveGame.replace_with_current(&"debug_fresh")
 	SceneRouter.goto(&"bakery")
 
 
@@ -460,6 +465,7 @@ func start_end_game_at_bakery() -> void:
 	Popularity.set_value(DayCycle.bakery_settings().popularity_max)
 	GameState.add_obols(end_game_obols - GameState.obols)
 	fill_pantry()
+	SaveGame.replace_with_current(&"debug_end_game")
 	SceneRouter.goto(&"bakery")
 
 
@@ -482,6 +488,22 @@ func go_back() -> void:
 		back_requested.emit()
 	else:
 		SceneRouter.goto(&"main_menu")
+
+
+## Two presses: the first arms the button, the second deletes the save file (the running game is untouched).
+func _on_delete_save_pressed() -> void:
+	if not _delete_save_armed:
+		_delete_save_armed = true
+		_delete_save_button.text = "Really delete the save?"
+		return
+	SaveGame.delete_save()
+	_disarm_delete_save()
+	_done("Save deleted")
+
+
+func _disarm_delete_save() -> void:
+	_delete_save_armed = false
+	_delete_save_button.text = "Delete save"
 
 
 func _done(message: String) -> void:
@@ -517,6 +539,7 @@ func _refresh() -> void:
 	_fight_hp.refresh(fight != null, fight.get_health() if fight != null else 0,
 			fight.get_max_health() if fight != null else 0)
 	_max_hp_spin.value = run_control.get_base_max_health() if run_control != null else GameState.max_health
+	_delete_save_button.disabled = not SaveGame.has_save_file()
 	_popularity_slider.set_value_no_signal(GameState.popularity)
 	_popularity_value_label.text = popularity_line
 	for id: StringName in _upgrade_buttons:

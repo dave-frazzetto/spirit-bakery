@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://features/bakery/cauldron.gd" id="1"]
+[ext_resource type="Script" path="res://core/ui/cauldron.gd" id="1"]
 
 [node name="Cauldron" type="Control"]
 layout_mode = 3

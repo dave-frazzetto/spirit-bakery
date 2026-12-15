@@ -65,12 +65,19 @@ var _leaving: bool = false
 var _opened_msec: int = 0
 
 
+func _exit_tree() -> void:
+	SaveScenes.unregister(&"shift_results", self)
+
+
 func _ready() -> void:
 	_opened_msec = Time.get_ticks_msec()
 	_result = GameState.last_shift_result
 	if _result == null:
 		_result = _fake_result()
+	# Continue lands in the bakery: the results are applied exactly once.
+	SaveScenes.register(&"shift_results", func() -> Dictionary: return {}, &"bakery")
 	NightShift.apply(_result, balance)
+	SaveGame.save_now(&"results")
 	_meter.setup(balance)
 	_meter.set_level(0.0, false)
 	for line: YieldLine in _result.lines:

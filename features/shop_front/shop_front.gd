@@ -221,6 +221,9 @@ func _ready() -> void:
 	EventBus.bakery_upgrades_changed.connect(_refresh_cafe)
 	_refresh_cafe()
 	_refresh_state()
+	# A quit inside a session lands here closed: the session already counts as done once it starts.
+	SaveScenes.register(&"shop_front", func() -> Dictionary: return {})
+	SaveGame.save_now(&"shop")
 
 
 func _process(delta: float) -> void:
@@ -233,6 +236,7 @@ func _process(delta: float) -> void:
 
 
 func _exit_tree() -> void:
+	SaveScenes.unregister(&"shop_front", self)
 	_close_session_quietly()
 
 
@@ -424,6 +428,7 @@ func open_shop() -> bool:
 		return false
 	# Guests walk to their chair; their patience clocks start when they sit down there.
 	session.set_guests_walk_to_seats(true)
+	SaveGame.save_now(&"shop_open", false)
 	_refresh_state()
 	# The first order spirit (or guest) comes at once.
 	_handle(session.advance(0.0))
@@ -634,6 +639,8 @@ func _handle(events: Array[CafeSession.Event]) -> void:
 	if not events.is_empty():
 		# A delivery empties the hands without its own event.
 		_refresh_held()
+		# Earnings so far survive a closed tab (silent, throttled).
+		SaveGame.save_soon(&"shop_progress")
 
 
 func _animate_guest_event(event: CafeSession.Event) -> void:
@@ -684,6 +691,7 @@ func _finish_session() -> void:
 	_espresso.close_without_drink()
 	_hud.hide_leave_confirm()
 	_apply_end()
+	SaveGame.save_now(&"shop_end")
 	_refresh_held()
 	_hud.get_end_card().show_summary(session.summary(), session.guests_total() > 0)
 	_refresh_state()
@@ -789,6 +797,7 @@ func _record_visit(visit: OrderVisit) -> void:
 		return
 	_visits.erase(visit.outcome.order_index)
 	CafeBridge.apply_one(visit.outcome)
+	SaveGame.save_soon(&"shop_progress")
 
 
 ## What an order spirit says at the counter.

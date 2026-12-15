@@ -25,6 +25,15 @@ static var drink_menu_override: DrinkMenu = null
 static var _reroll: int = 0
 
 
+## The regeneration counter, saved with the game so [method regenerate_orders] stays deterministic after a load.
+static func reroll() -> int:
+	return _reroll
+
+
+static func set_reroll(value: int) -> void:
+	_reroll = maxi(value, 0)
+
+
 static func book() -> RecipeBook:
 	if book_override != null:
 		return book_override

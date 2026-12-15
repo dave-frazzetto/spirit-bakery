@@ -146,6 +146,8 @@ func _ready() -> void:
 		# Debug contract: the debug menu edits this live run through a control in LiveSession.
 		_run_control = DungeonRunControl.new(self, run)
 		LiveSession.register_run(_run_control)
+		# Autosave: a run is not resumable yet, Continue lands in the bakery (no manual Save game here).
+		SaveScenes.register(&"dungeon", func() -> Dictionary: return {}, &"bakery", false)
 		EventBus.game_menu_closed.connect(_on_game_menu_closed)
 		# The pause menu's "Abandon run" (two presses: the first asks "Really leave?").
 		GameMenu.add_scene_action(abandon_text, abandon, abandon_confirm_text)
@@ -210,6 +212,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _exit_tree() -> void:
+	if not is_prologue():
+		SaveScenes.unregister(&"dungeon", self)
 	if _run_control != null:
 		LiveSession.unregister_run(_run_control)
 
@@ -370,6 +374,8 @@ func _load_node(node: MapNodeData) -> void:
 	if _world.get_well() != null and WellRules.is_spent(run, _world.get_well().well_id):
 		_world.mark_well_spent()
 	_set_state(State.EXPLORING)
+	if not is_prologue():
+		SaveGame.save_now(&"room")
 
 
 func _on_door_entered(slot: int) -> void:
@@ -480,6 +486,7 @@ func _start_combat(enemy: WorldEnemy) -> void:
 	request.witch_passives = run.witch_passives()
 	# Seeded from the run, so a seeded run replays the same fights.
 	request.rng_seed = run.rng.randi()
+	SaveGame.save_now(&"fight_start")
 	var payload: Dictionary = {
 		SceneRouter.KEY_COMBAT_REQUEST: request,
 		_COMBAT_KEY_STAGE: _world.make_combat_stage(enemy),
@@ -535,6 +542,7 @@ func _on_combat_finished(result: CombatResult) -> void:
 		if settings != null and settings.substance != null:
 			GameState.add_ingredient(settings.substance.id, substance)
 		run.record_substance(substance)
+	SaveGame.save_now(&"fight_end")
 	var bones: int = RunState.bones_for_encounter(enemy.encounter, settings.bones_per_enemy if settings != null else 0)
 	if bones > 0:
 		run.add_bones(bones)

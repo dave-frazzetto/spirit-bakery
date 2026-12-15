@@ -43,3 +43,51 @@ func pastries_taken() -> int:
 ## Obols this entry pays in all.
 func total_obols() -> int:
 	return obols
+
+
+## Plain-data form for the save file (SaveFile): every id and key is a String.
+func to_dict() -> Dictionary:
+	return {
+		"kind": int(kind), "customer": customer_name, "color": customer_color.to_html(true),
+		"recipe_id": String(recipe_id), "drink": drink, "quantity": quantity, "obols": obols,
+		"success": success, "missing": missing, "order_index": order_index,
+		"popularity_delta": popularity_delta, "taken_id": String(taken_id), "taken": taken,
+	}
+
+
+## Rebuilds an entry from [method to_dict] output (ints may be floats after JSON); null when a field is missing or
+## has the wrong type, or the kind is unknown.
+static func from_dict(data: Dictionary) -> ShopCustomer:
+	var entry := ShopCustomer.new()
+	var kind_value: Variant = data.get("kind")
+	if not _is_number(kind_value) or int(kind_value) < 0 or int(kind_value) >= Kind.size():
+		return null
+	entry.kind = int(kind_value) as Kind
+	for key: String in ["customer", "color", "recipe_id", "taken_id"]:
+		if typeof(data.get(key)) != TYPE_STRING:
+			return null
+	if not String(data["color"]).is_valid_html_color():
+		return null
+	for key: String in ["drink", "success"]:
+		if typeof(data.get(key)) != TYPE_BOOL:
+			return null
+	for key: String in ["quantity", "obols", "missing", "order_index", "popularity_delta", "taken"]:
+		if not _is_number(data.get(key)):
+			return null
+	entry.customer_name = data["customer"]
+	entry.customer_color = Color.html(data["color"])
+	entry.recipe_id = StringName(data["recipe_id"])
+	entry.drink = data["drink"]
+	entry.quantity = int(data["quantity"])
+	entry.obols = int(data["obols"])
+	entry.success = data["success"]
+	entry.missing = int(data["missing"])
+	entry.order_index = int(data["order_index"])
+	entry.popularity_delta = int(data["popularity_delta"])
+	entry.taken_id = StringName(data["taken_id"])
+	entry.taken = int(data["taken"])
+	return entry
+
+
+static func _is_number(value: Variant) -> bool:
+	return typeof(value) == TYPE_INT or typeof(value) == TYPE_FLOAT

@@ -313,35 +313,13 @@ func set_flag(flag: StringName, value: bool = true) -> void:
 
 
 #region Serialization
-## Plain-data snapshot for saving. Cards are stored by resource path.
+## Plain-data snapshot for saving (see GameStateCodec). Cards are stored by resource path. Not saved: pending_shift,
+## last_shift_result, last_calibration_offset_sec.
 func to_dict() -> Dictionary:
-	var deck_paths: Array[String] = []
-	for card: CardData in deck:
-		deck_paths.append(card.resource_path)
-	var orders: Array[Dictionary] = []
-	for order: CustomerOrder in current_orders:
-		orders.append({"recipe": String(order.recipe_id()), "quantity": order.quantity,
-				"customer": order.customer_name})
-	return {
-		"day": day,
-		"obols": obols,
-		"popularity": popularity,
-		"ingredients": ingredients.duplicate(),
-		"crafted_goods": crafted_goods.duplicate(),
-		"deck": deck_paths,
-		"max_health": max_health,
-		"familiars": familiars.duplicate(),
-		"familiar_stars": familiar_stars.duplicate(true),
-		"bakery_upgrades": bakery_upgrades.duplicate(),
-		"current_orders": orders,
-		"story_flags": story_flags.duplicate(),
-		"compost": compost.duplicate(),
-		"shift_locked": shift_locked,
-		"world_seed": world_seed,
-		"door_used_today": door_used_today,
-		"shop_open": shop_open,
-		"shop_session_done_today": shop_session_done_today,
-		"orders_collected": DayCycle.collected_order_indices(),
-		"orders_board_seen_today": orders_board_seen_today,
-	}
+	return GameStateCodec.encode(self)
+
+
+## Loads a [method to_dict] snapshot. Returns "" on success, else why it was refused; GameState is untouched on failure.
+func from_dict(data: Dictionary) -> String:
+	return GameStateCodec.decode(data, self)
 #endregion

@@ -71,7 +71,14 @@ func _ready() -> void:
 	_blocker.visible = DialogueManager.is_playing()
 	if GameState.last_day_summary != null:
 		_summary_popup.show_summary(GameState.last_day_summary)
+	# Autosave on arrival: waking up, back from a run, after the intro or Pastry Time (before the story beat awaits).
+	SaveScenes.register(&"bakery", func() -> Dictionary: return {})
+	SaveGame.save_now(&"wake" if GameState.last_day_summary != null else &"bakery")
 	_tell(StoryTriggers.BAKERY_ENTERED)
+
+
+func _exit_tree() -> void:
+	SaveScenes.unregister(&"bakery", self)
 
 
 ## Opens the spell book on its recipes (planning read only, with a note, when tonight's shift is done).
