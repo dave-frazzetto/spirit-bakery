@@ -68,6 +68,166 @@ static func start(map_data: DungeonMapData, source_deck: Array[CardData], max_hp
 	return run
 
 
+#region Save
+## The run as saved data (the "run" block of [RunSave]); `{}` when a card cannot be saved (no path, no merge recipe).
+## The rng seed and state are Strings: they are 64-bit ints and a JSON number holds 53 bits.
+func to_dict() -> Dictionary:
+	var deck_refs: Array = []
+	for card: CardData in deck:
+		var ref: Variant = CardRefs.encode(card)
+		if ref == null:
+			return {}
+		deck_refs.append(ref)
+	var stocks: Dictionary = {}
+	for node_id: StringName in shop_stocks:
+		var refs: Array = []
+		for card: CardData in shop_stocks[node_id]:
+			var ref: Variant = CardRefs.encode(card)
+			if ref == null:
+				return {}
+			refs.append(ref)
+		stocks[String(node_id)] = refs
+	var perks: Array[String] = []
+	for id: StringName in used_perks:
+		if used_perks[id]:
+			perks.append(String(id))
+	var drops: Dictionary = {}
+	for id: StringName in gained:
+		drops[String(id)] = gained[id]
+	return {
+		"rng": {"seed": str(rng.seed), "state": str(rng.state)},
+		"deck": deck_refs,
+		"health": health,
+		"base_max_health": base_max_health,
+		"current_node": String(current_node_id),
+		"visited": _strings(visited),
+		"used_perks": perks,
+		"gained": drops,
+		"substance_gained": substance_gained,
+		"bones": bones,
+		"bones_gained": bones_gained,
+		"levels_offered": levels_offered,
+		"wells_fed": _strings(wells_fed),
+		"shop_stocks": stocks,
+		"shop_removals": shop_removals,
+	}
+
+
+## Rebuilds a run from [method to_dict] data over [param map]. Returns `{"error": String, "run": RunState}`: the error
+## is "" and the run set, or the reason the data cannot be used and a null run. Strict: a wrong type, an id the map or
+## the ingredients do not know, a card that is gone, or a path through the map that is not a forward chain refuses the
+## whole run. Max HP is recomputed from [param mods] (the stars lit now), so a retuned star still applies; the data is
+## never modified. [param mods] may be null.
+static func parse(d: Dictionary, map: DungeonMapData, mods: FamiliarModifiers) -> Dictionary:
+	var r := SaveReader.new(d)
+	var rng_data := SaveReader.new(r.dictionary("rng"))
+	var rng_seed: int = rng_data.big_int("seed")
+	var rng_state: int = rng_data.big_int("state")
+	if not rng_data.error.is_empty():
+		r.fail("rng: " + rng_data.error)
+	var deck_cards: Array[CardData] = r.cards("deck")
+	if r.error.is_empty() and deck_cards.is_empty():
+		r.fail("deck is empty")
+	var life: int = r.integer("health", 1)
+	var base_hp: int = r.integer("base_max_health", 1)
+	var substance: int = r.integer("substance_gained", 0)
+	var bone_count: int = r.integer("bones", 0)
+	var bones_total: int = r.integer("bones_gained", 0)
+	var offered: int = r.integer("levels_offered", 0)
+	var removals: int = r.integer("shop_removals", 0)
+	var node_id := StringName(r.text("current_node"))
+	var visited_ids: Array[StringName] = r.ids("visited")
+	var perk_ids: Array[StringName] = r.ids("used_perks")
+	var well_ids: Array[StringName] = r.ids("wells_fed")
+	var drops: Dictionary[StringName, int] = r.counts("gained", GameStateCodec.known_ingredient_ids())
+	var stocks: Dictionary[StringName, Array] = {}
+	var raw_stocks: Dictionary = r.dictionary("shop_stocks")
+	if r.error.is_empty():
+		for raw_id: Variant in raw_stocks:
+			var stock_reader := SaveReader.new({"stock": raw_stocks[raw_id]})
+			var stock: Array[CardData] = stock_reader.cards("stock")
+			if typeof(raw_id) != TYPE_STRING or not stock_reader.error.is_empty():
+				r.fail("shop_stocks has a bad entry")
+				break
+			var shop: MapNodeData = map.get_node_data(StringName(raw_id))
+			if shop == null or shop.kind != MapNodeData.Kind.SHOP:
+				r.fail("shop_stocks: %s is not a shop" % raw_id)
+				break
+			stocks[StringName(raw_id)] = stock
+	if r.error.is_empty():
+		r.fail(_map_problem(map, node_id, visited_ids, perk_ids, well_ids))
+	if not r.error.is_empty():
+		return {"error": r.error, "run": null}
+
+	var run := RunState.new()
+	run.map = map
+	run.familiar_mods = mods
+	run.deck = deck_cards
+	run.base_max_health = base_hp
+	run.max_health = maxi(base_hp + (mods.max_health_bonus if mods != null else 0), 1)
+	run.health = mini(life, run.max_health)
+	run.current_node_id = node_id
+	run.visited = visited_ids
+	for id: StringName in perk_ids:
+		run.used_perks[id] = true
+	run.gained = drops
+	run.substance_gained = substance
+	run.bones = bone_count
+	run.bones_gained = bones_total
+	run.levels_offered = offered
+	run.wells_fed = well_ids
+	run.shop_stocks = stocks
+	run.shop_removals = removals
+	# Seed first, state last: setting the seed resets the state.
+	run.rng.seed = rng_seed
+	run.rng.state = rng_state
+	return {"error": "", "run": run}
+
+
+## The run, or null when [param d] cannot be used (see [method parse] for why).
+static func from_dict(d: Dictionary, map: DungeonMapData, mods: FamiliarModifiers) -> RunState:
+	return parse(d, map, mods)["run"]
+
+
+## Why the map position of a saved run is impossible ("" when fine): every id exists on the map, perks are perk nodes,
+## wells have a well spot, and the visited nodes are a forward chain from a start node ending at the current node.
+static func _map_problem(map: DungeonMapData, current: StringName, visited_ids: Array[StringName],
+		perk_ids: Array[StringName], well_ids: Array[StringName]) -> String:
+	if map == null:
+		return "no map"
+	if map.get_node_data(current) == null:
+		return "unknown node %s" % current
+	if visited_ids.is_empty() or visited_ids.back() != current:
+		return "visited does not end at the current node"
+	for i: int in visited_ids.size():
+		var node: MapNodeData = map.get_node_data(visited_ids[i])
+		if node == null:
+			return "unknown node %s" % visited_ids[i]
+		if i == 0:
+			var starts: Array[MapNodeData] = map.get_start_nodes()
+			if not starts.has(node):
+				return "visited does not start at a start node"
+		elif not map.get_next_nodes(visited_ids[i - 1]).has(node):
+			return "visited is not a forward chain at %s" % node.id
+	for id: StringName in perk_ids:
+		var node: MapNodeData = map.get_node_data(id)
+		if node == null or not node.is_perk():
+			return "used perk %s is not a perk node" % id
+	for id: StringName in well_ids:
+		var node: MapNodeData = map.get_node_data(id)
+		if node == null or node.well_spot.is_empty():
+			return "fed well %s is not a well" % id
+	return ""
+
+
+static func _strings(ids: Array[StringName]) -> Array[String]:
+	var out: Array[String] = []
+	for id: StringName in ids:
+		out.append(String(id))
+	return out
+#endregion
+
+
 #region Map progress
 ## Nodes the witch may enter now: the start nodes, then the successors of the current node.
 func get_available_nodes() -> Array[MapNodeData]:

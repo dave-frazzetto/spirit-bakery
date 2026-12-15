@@ -1,0 +1,155 @@
+class_name RunSave
+extends RefCounted
+## A dungeon run as saved data: the value of `scene.data` of the dungeon entry in the save (PRD save-game FR-13, ADR
+## dungeon-resume-is-room-level-and-fights-restart-from-turn-1). Node-free and static; the dungeon host feeds it what
+## it knows and applies what [method decode] returns.
+##
+## Shape:
+## [codeblock]
+## { "map": "res://data/dungeon/abyss_map.tscn",   # the map the run walks, rebuilt from its layout scene
+##   "run": RunState.to_dict(),
+##   "room": {"spots": {path in the layout: presses left}, "defeated": [enemy names]},   # the current room only
+##   "announced": bool,           # the room's arrival lines finished (false: replay them on resume)
+##   "offer": [card ref],         # the Obi card offer on screen, [] when none
+##   "fight": {"enemy": name, "seed": int} | null,   # the fight-start checkpoint (the fight restarts from turn 1)
+##   "story_records": [key] }     # once-per-run story lines already told
+## [/codeblock]
+## Strict where a wrong value would corrupt the run (types, ids of the map, cards, the fight), lenient where a
+## designer's layout edit can legitimately move things (unknown room entries, story keys, an offer count above the
+## current Obi levels): those are ignored, never a reason to refuse.
+
+## Fight seeds are `randi()`: 32 bits.
+const MAX_SEED := 4294967295
+
+
+## The whole save dictionary for the live run, or `{}` when it cannot be saved (no run, ended, no HP, a card without a
+## path or recipe): the caller then redirects Continue to the bakery ([constant SaveScenes.KEY_CONTINUE_AS]), it never
+## stores `{}`. [param room] is [code]RoomWorld.snapshot_state()[/code]. A non-empty [param checkpoint] (see
+## [method checkpoint]) replaces the live run, room and fight (a save during a fight restarts it) and the offer.
+static func encode(run: RunState, map_path: String, room: Dictionary, offer: Array[CardData],
+		story_records: Array[StringName], announced: bool, checkpoint: Dictionary = {}) -> Dictionary:
+	if run == null or run.ended or run.health < 1 or map_path.is_empty() or run.current_node_id == &"":
+		return {}
+	var run_block: Dictionary = checkpoint["run"] if not checkpoint.is_empty() else run.to_dict()
+	if run_block.is_empty():
+		return {}
+	var offer_refs: Array = []
+	if checkpoint.is_empty():
+		for card: CardData in offer:
+			var ref: Variant = CardRefs.encode(card)
+			if ref == null:
+				return {}
+			offer_refs.append(ref)
+	var records: Array[String] = []
+	for key: StringName in story_records:
+		records.append(String(key))
+	return {
+		"map": map_path,
+		"run": run_block,
+		"room": checkpoint["room"] if not checkpoint.is_empty() else room,
+		"announced": announced,
+		"offer": offer_refs,
+		"fight": checkpoint["fight"] if not checkpoint.is_empty() else null,
+		"story_records": records,
+	}
+
+
+## The state at the start of a fight, kept in memory while the fight lasts: [param run] and [param room] already
+## encoded (so later changes do not leak in), the enemy and the seed of its combat. `{}` when the run cannot be saved.
+static func checkpoint(run: RunState, room: Dictionary, enemy_id: StringName, fight_seed: int) -> Dictionary:
+	var run_block: Dictionary = run.to_dict()
+	if run_block.is_empty():
+		return {}
+	return {
+		"run": run_block,
+		"room": room.duplicate(true),
+		"fight": {"enemy": String(enemy_id), "seed": fight_seed},
+	}
+
+
+## Reads a saved dungeon dictionary (never modified, nothing in the result aliases it). Returns `{"error": String, ...}`;
+## when the error is "" the rest is set: `map` (DungeonMapData), `map_path`, `run` (RunState, max HP from the stars
+## lit now), `raw_run` and `raw_room` (copies of the saved blocks, to write the same bytes again), `room`
+## (`{"spots": {String: int}, "defeated": Array[StringName]}`), `announced`, `offer` (Array[CardData]), `fight` (`{}`
+## or `{"enemy": StringName, "seed": int}`) and `story_records` (Array[StringName]).
+## [param map_override] stands in for the map the file names (tests build one in memory); the path is still read.
+static func decode(data: Dictionary, map_override: DungeonMapData = null) -> Dictionary:
+	var r := SaveReader.new(data)
+	var map_path: String = r.text("map")
+	var announced: bool = r.boolean("announced")
+	var offer: Array[CardData] = r.cards("offer")
+	var records: Array[StringName] = r.ids("story_records")
+	var raw_run: Dictionary = r.dictionary("run").duplicate(true)
+	var raw_room: Dictionary = r.dictionary("room").duplicate(true)
+	var room: Dictionary = _room(raw_room, r)
+	var fight: Dictionary = _fight(data.get("fight"), r)
+	if r.error.is_empty() and not fight.is_empty() and not offer.is_empty():
+		r.fail("a fight and an offer on screen together")
+	var map: DungeonMapData = null
+	if r.error.is_empty():
+		map = map_override if map_override != null else _build_map(map_path, r)
+	var run: RunState = null
+	if r.error.is_empty():
+		var parsed: Dictionary = RunState.parse(raw_run, map, FamiliarModifiers.current())
+		if not String(parsed["error"]).is_empty():
+			r.fail("run: " + String(parsed["error"]))
+		else:
+			run = parsed["run"]
+	if not r.error.is_empty():
+		return {"error": r.error}
+	return {
+		"error": "", "map": map, "map_path": map_path, "run": run, "raw_run": raw_run, "raw_room": raw_room,
+		"room": room, "announced": announced, "offer": offer, "fight": fight, "story_records": records,
+	}
+
+
+## The hook [method SaveScenes.validate_resume] calls at launch: why the saved run cannot be resumed, or "".
+static func validate_resume(data: Dictionary) -> String:
+	return String(decode(data)["error"])
+
+
+## The room block: spots (path -> presses left) and defeated enemy names. Types are strict, the names are not checked
+## against the layout (a moved bush or a renamed enemy is ignored when applied).
+static func _room(raw_room: Dictionary, r: SaveReader) -> Dictionary:
+	var reader := SaveReader.new(raw_room)
+	var raw_spots: Dictionary = reader.dictionary("spots")
+	var spots: Dictionary = {}
+	for key: Variant in raw_spots:
+		var presses: Variant = raw_spots[key]
+		if typeof(key) != TYPE_STRING or not SaveReader.is_whole_number(presses) or int(presses) < 0:
+			reader.fail("spots has a bad entry")
+			break
+		spots[String(key)] = int(presses)
+	var defeated: Array[StringName] = reader.ids("defeated")
+	if not reader.error.is_empty():
+		r.fail("room: " + reader.error)
+	return {"spots": spots, "defeated": defeated}
+
+
+## `{}` for no fight; else `{"enemy": StringName, "seed": int}` (a non-empty name, a 32-bit seed).
+static func _fight(raw: Variant, r: SaveReader) -> Dictionary:
+	if raw == null:
+		return {}
+	if typeof(raw) != TYPE_DICTIONARY:
+		r.fail("fight is not a dictionary")
+		return {}
+	var reader := SaveReader.new(raw)
+	var enemy: String = reader.text("enemy")
+	var fight_seed: int = reader.integer("seed", 0)
+	if reader.error.is_empty() and (enemy.is_empty() or fight_seed > MAX_SEED):
+		reader.fail("enemy or seed out of range")
+	if not reader.error.is_empty():
+		r.fail("fight: " + reader.error)
+		return {}
+	return {"enemy": StringName(enemy), "seed": fight_seed}
+
+
+static func _build_map(map_path: String, r: SaveReader) -> DungeonMapData:
+	if not map_path.begins_with("res://") or not ResourceLoader.exists(map_path):
+		r.fail("map %s is gone" % map_path)
+		return null
+	var scene: PackedScene = load(map_path) as PackedScene
+	var map: DungeonMapData = DungeonLayout.build(scene)
+	if map == null:
+		r.fail("map %s is not a dungeon layout" % map_path)
+	return map

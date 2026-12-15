@@ -22,6 +22,8 @@ static func merge(effect_card: CardData, cost_card: CardData) -> CardData:
 	merged.cost = cost_card.cost
 	merged.dynamic_cost = cost_card.dynamic_cost
 	merged.rarity = maxi(effect_card.rarity, cost_card.rarity) as CardData.Rarity
+	# The recipe a save stores (see CardRefs); set after the duplicate, which does not carry it.
+	merged.merged_from = [effect_card, cost_card] as Array[CardData]
 	return merged
 
 

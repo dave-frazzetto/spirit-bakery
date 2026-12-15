@@ -70,6 +70,13 @@ func harvest() -> Dictionary[StringName, int]:
 	return bundle
 
 
+## Sets the presses left (a resumed room), clamped to 0..[member presses].
+func set_presses_left(count: int) -> void:
+	if _state != null:
+		_state.presses_left = clampi(count, 0, presses)
+		_refresh()
+
+
 func is_depleted() -> bool:
 	return _state == null or _state.is_depleted()
 
