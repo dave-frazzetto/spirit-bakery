@@ -32,7 +32,7 @@ lines finished. The map is saved as its layout scene path and rebuilt. Max HP is
 
 - The rng seed and state are saved as strings (they are 64-bit ints, a JSON number holds 53 bits), so the next rolls
   match an uninterrupted run.
-- A cauldron-merged card has no resource path: it is saved as its recipe (`{"first", "second"}, SAVE_VERSION 2`, nested) through
+- A cauldron-merged card has no resource path: it is saved as its recipe (`{"first", "second"}, SAVE_VERSION 3`, nested) through
   `CardRefs`, rebuilt with `CardMerger.merge` (`CardData.merged_from`).
 - A fight is checkpointed when it starts (run block, room block, enemy and seed, all already encoded). Any save during
   the fight or its closing dialogue writes the checkpoint, so Continue restarts the fight at once from turn 1 with the
