@@ -472,7 +472,7 @@ func fill_stars() -> void:
 	var chart: StarChartData = StarChart.chart_of(stars_familiar)
 	if chart == null:
 		return
-	GameState.set_stars_bought(stars_familiar, chart.star_cap())
+	GameState.set_stars_bought(stars_familiar, maxi(StarChart.bought(stars_familiar), chart.star_cap()))
 	for star: StarData in chart.revealed_stars():
 		while StarChart.spend(stars_familiar, star.id):
 			pass
