@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/card_effect.gd" id="1_5lsg7"]
+[ext_resource type="Script" path="res://features/combat/effects/gain_moonlight_effect.gd" id="2_t5qks"]
+[ext_resource type="Script" path="res://core/data_types/card_data.gd" id="3_dy7h5"]
+
+[sub_resource type="Resource" id="Resource_huqh7"]
+script = ExtResource("2_t5qks")
+amount = 5
+target = 1
+
+[resource]
+script = ExtResource("3_dy7h5")
+display_name = "Moonlight Crystal"
+description = "A pocketful of night, kept for later."
+kind = 2
+school = 1
+hexed = true
+hexed_of = &"moonlight_crystal"
+target_rule = 1
+effects = Array[ExtResource("1_5lsg7")]([SubResource("Resource_huqh7")])

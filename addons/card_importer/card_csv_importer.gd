@@ -27,6 +27,9 @@ extends RefCounted
 ## [code]moon_phase[/code], [code]moon_phase_cost[/code] (0..9), [code]fits_anywhere[/code], [code]dynamic_cost[/code]
 ## and [code]token[/code] (every flag is yes / no). A [code]token = yes[/code] card is written to
 ## [code]cards_dir/tokens/<id>.tres[/code] (made in fights only, kept out of lists and rewards).
+## A [code]hexed = yes[/code] card (the permanent upgrade of a deck card, PRD hexed-cards) is written to
+## [code]cards_dir/hexed/<id>.tres[/code]; its [code]hexed_of[/code] cell names the base card id (required, it must exist
+## or be created by the CSV) and it may share the base card's name.
 ## For an existing card an empty cell keeps the current value; a [code]rules_text[/code] cell of [code]-[/code]
 ## ([constant CLEAR_MARK]) clears the explicit rules text, so the card shows its generated text again. Delimiter: comma, semicolon or tab (from the header).
 ##
@@ -46,17 +49,18 @@ const STATUS_ERROR := "error"
 
 const KNOWN_COLUMNS: PackedStringArray = [
 	"id", "name", "kind", "rarity", "cost", "target", "effects", "description", "rules_text", "color", "school", "wildcard", "sweep",
-	"ethereal", "moon_phase", "moon_phase_cost", "fits_anywhere", "dynamic_cost", "token",
+	"ethereal", "moon_phase", "moon_phase_cost", "fits_anywhere", "dynamic_cost", "token", "hexed", "hexed_of",
 ]
 const REQUIRED_FOR_NEW: PackedStringArray = ["name", "kind", "cost", "effects"]
 ## Card fields compared (and shown in diffs), in display order.
 const CARD_FIELDS: PackedStringArray = [
-	"display_name", "kind", "school", "wildcard", "sweep", "ethereal", "moon_phase", "moon_phase_cost", "fits_anywhere", "dynamic_cost", "token",
+	"display_name", "kind", "school", "wildcard", "sweep", "ethereal", "moon_phase", "moon_phase_cost", "fits_anywhere", "dynamic_cost", "token", "hexed", "hexed_of",
 	"rarity", "cost", "target_rule", "description", "rules_text", "placeholder_color", "effects",
 ]
 ## Columns holding a yes / no flag, and the card field each one sets.
-const BOOL_COLUMNS: PackedStringArray = ["wildcard", "sweep", "ethereal", "moon_phase", "fits_anywhere", "dynamic_cost", "token"]
+const BOOL_COLUMNS: PackedStringArray = ["wildcard", "sweep", "ethereal", "moon_phase", "fits_anywhere", "dynamic_cost", "token", "hexed"]
 const TOKENS_FOLDER := "tokens"
+const HEXED_FOLDER := "hexed"
 ## resource_name of a stub card standing for a card the CSV creates, until [method apply] saves it.
 const CSV_REF_PREFIX := "csv:"
 const EXCLUDED_EFFECT_ROOTS: PackedStringArray = ["res://tests/", "res://addons/"]
@@ -142,7 +146,8 @@ func plan(csv_text: String) -> Array[Dictionary]:
 	_csv_card_ids = _ids_in_table(table, header)
 	var name_owner: Dictionary[String, String] = {}
 	for existing_id: String in existing:
-		name_owner[existing[existing_id].display_name.to_lower()] = existing_id
+		if not existing[existing_id].hexed:  # A hexed card keeps its base card's name.
+			name_owner[existing[existing_id].display_name.to_lower()] = existing_id
 	var lines_by_id: Dictionary[String, PackedInt32Array] = {}
 	var lines_by_name: Dictionary[String, PackedInt32Array] = {}
 	for i: int in range(1, table.size()):
@@ -154,6 +159,8 @@ func plan(csv_text: String) -> Array[Dictionary]:
 			(row["warnings"] as PackedStringArray).append_array(header_warnings)
 		var id: String = row["id"]
 		var lower_name: String = String(row["name"]).to_lower()
+		if row["card"] != null and (row["card"] as CardData).hexed:
+			lower_name = ""
 		if row["card"] != null or row["status"] == STATUS_ERROR:  # Skip blank lines.
 			if not id.is_empty():
 				if not lines_by_id.has(id):
@@ -211,10 +218,14 @@ func _plan_row(line: int, cells: Dictionary[String, String], existing: Dictionar
 		_add_error(row, "bad_value", "Id '%s' must be snake_case letters, digits and underscores." % id)
 		return row
 	var is_token: bool = _is_yes(cells.get("token", "")) if not cells.get("token", "").is_empty() else false
+	var is_hexed: bool = (_is_yes(cells.get("hexed", "")) if not cells.get("hexed", "").is_empty() else false) \
+			or not cells.get("hexed_of", "").is_empty()
 	var old: CardData = existing.get(id, null)
 	if old != null:
 		is_token = old.token if cells.get("token", "").is_empty() else is_token
-	row["path"] = _card_path(id, is_token)
+		if cells.get("hexed", "").is_empty() and cells.get("hexed_of", "").is_empty():
+			is_hexed = old.hexed
+	row["path"] = _card_path(id, is_token, is_hexed)
 	if old == null and FileAccess.file_exists(row["path"]):
 		_add_error(row, "unreadable_existing", "%s already exists but cannot be read as a card (broken file or merge conflict?). Fix or remove it first; it is never overwritten." % row["path"])
 		return row
@@ -222,14 +233,15 @@ func _plan_row(line: int, cells: Dictionary[String, String], existing: Dictionar
 		for column: String in REQUIRED_FOR_NEW:
 			if cells.get(column, "").is_empty():
 				_add_error(row, "missing_field", "A new card needs '%s'." % column)
-		if not name.is_empty() and name_owner.has(name.to_lower()):
+		if not name.is_empty() and not is_hexed and name_owner.has(name.to_lower()):
 			_add_error(row, "name_taken", "Name '%s' is already used by card '%s'; set that id to update it, or rename." % [name, name_owner[name.to_lower()]])
-	elif not name.is_empty() and name_owner.get(name.to_lower(), id) != id:
+	elif not name.is_empty() and not is_hexed and name_owner.get(name.to_lower(), id) != id:
 		_add_error(row, "name_taken", "Name '%s' is already used by card '%s'." % [name, name_owner[name.to_lower()]])
 	if row["name"] == "" and old != null:
 		row["name"] = old.display_name
 	var card: CardData = CardData.new() if old == null else old.duplicate(true) as CardData
 	_fill_card(row, card, cells)
+	_check_hexed(row, card, existing)
 	if not (row["errors"] as Array).is_empty():
 		row["status"] = STATUS_ERROR
 		return row
@@ -242,6 +254,20 @@ func _plan_row(line: int, cells: Dictionary[String, String], existing: Dictionar
 				(row["changes"] as Array[Dictionary]).append({"field": field, "old": before, "new": after})
 		row["status"] = STATUS_UPDATE if not (row["changes"] as Array).is_empty() else STATUS_UNCHANGED
 	return row
+
+
+## A hexed card needs a base card (existing, or created by a row of this CSV) and is never a token.
+func _check_hexed(row: Dictionary, card: CardData, existing: Dictionary[String, CardData]) -> void:
+	if not card.hexed:
+		if card.hexed_of != &"":
+			card.hexed_of = &""
+		return
+	if card.hexed_of == &"":
+		_add_error(row, "missing_field", "A hexed card needs 'hexed_of' (the id of its base card).")
+	elif String(card.hexed_of) == row["id"] or not (existing.has(String(card.hexed_of)) or String(card.hexed_of) in _csv_card_ids):
+		_add_error(row, "unknown_card", "hexed_of '%s' is not a card id (an existing card, or one created in the same CSV)." % card.hexed_of)
+	if card.token:
+		_add_error(row, "bad_value", "A card cannot be both hexed and a token.")
 
 
 func _fill_card(row: Dictionary, card: CardData, cells: Dictionary[String, String]) -> void:
@@ -267,6 +293,9 @@ func _fill_card(row: Dictionary, card: CardData, cells: Dictionary[String, Strin
 			_add_error(row, "bad_value", "%s '%s' must be yes or no." % [column.capitalize(), cells[column]])
 		else:
 			card.set(column, flag == 1)
+	if not cells.get("hexed_of", "").is_empty():
+		card.hexed_of = StringName(cells["hexed_of"].strip_edges().to_lower())
+		card.hexed = true
 	if not cells.get("moon_phase_cost", "").is_empty():
 		var phase_text: String = cells["moon_phase_cost"]
 		if not phase_text.is_valid_int() or int(phase_text) < 0 or int(phase_text) > 9:
@@ -494,12 +523,11 @@ static func _bad_param_code(param: Dictionary) -> String:
 ## for a card some row of this CSV creates ([method apply] swaps the stub for the saved file). [] when unknown.
 func _resolve_card_ref(text: String) -> Array:
 	var id: String = text.strip_edges().to_lower()
-	for token: bool in [false, true]:
-		var path: String = _card_path(id, token)
-		if FileAccess.file_exists(path):
-			var existing: CardData = load(path) as CardData
-			if existing != null:
-				return [existing]
+	var found: String = _find_card_file(id)
+	if not found.is_empty():
+		var existing: CardData = load(found) as CardData
+		if existing != null:
+			return [existing]
 	if id in _csv_card_ids:
 		var stub := CardData.new()
 		stub.resource_name = CSV_REF_PREFIX + id
@@ -785,7 +813,7 @@ func _param_type_text(param: Dictionary) -> String:
 
 func _load_existing_cards() -> Dictionary[String, CardData]:
 	var out: Dictionary[String, CardData] = {}
-	for dir: String in [cards_dir, cards_dir.path_join(TOKENS_FOLDER)]:
+	for dir: String in [cards_dir, cards_dir.path_join(TOKENS_FOLDER), cards_dir.path_join(HEXED_FOLDER)]:
 		for f: String in _list_tres(dir):
 			var card: CardData = load(dir.path_join(f)) as CardData
 			if card != null:
@@ -793,10 +821,23 @@ func _load_existing_cards() -> Dictionary[String, CardData]:
 	return out
 
 
-## Where card [param id] lives: cards_dir, or its tokens folder for a token.
-func _card_path(id: String, token: bool) -> String:
-	var dir: String = cards_dir.path_join(TOKENS_FOLDER) if token else cards_dir
+## Where card [param id] lives: cards_dir, or its tokens / hexed folder.
+func _card_path(id: String, token: bool, hexed: bool = false) -> String:
+	var dir: String = cards_dir
+	if token:
+		dir = cards_dir.path_join(TOKENS_FOLDER)
+	elif hexed:
+		dir = cards_dir.path_join(HEXED_FOLDER)
 	return dir.path_join(id + ".tres")
+
+
+## The file of card [param id] in cards_dir, its tokens or its hexed folder ("" when there is none).
+func _find_card_file(id: String) -> String:
+	for kind: int in 3:
+		var path: String = _card_path(id, kind == 1, kind == 2)
+		if FileAccess.file_exists(path):
+			return path
+	return ""
 
 
 ## The card ids that appear in [param table] (explicit id, else the snake_case name).
@@ -869,9 +910,7 @@ func _point_card_refs_at_saved(card: CardData, saved: Dictionary[String, String]
 				var ref_id: String = _card_ref_id(value as CardData)
 				var path: String = saved.get(ref_id, "")
 				if path.is_empty():
-					for token: bool in [false, true]:
-						if FileAccess.file_exists(_card_path(ref_id, token)):
-							path = _card_path(ref_id, token)
+					path = _find_card_file(ref_id)
 				if path.is_empty():
 					return ref_id
 				effect.set(prop["name"], load(path))

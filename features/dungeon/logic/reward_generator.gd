@@ -38,7 +38,7 @@ func generate_offer(level: int, rng: RandomNumberGenerator, size: int = -1) -> A
 	var rares: Array[CardData] = []
 	var seen: Dictionary[CardData, bool] = {}
 	for card: CardData in pool.cards:
-		if card == null or card.token or seen.has(card):
+		if card == null or card.token or card.hexed or seen.has(card):
 			continue
 		seen[card] = true
 		match card.rarity:

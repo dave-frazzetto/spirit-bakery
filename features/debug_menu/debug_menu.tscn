@@ -363,6 +363,13 @@ custom_minimum_size = Vector2(0, 64)
 size_flags_horizontal = 3
 text = "Remove from deck"
 
+[node name="HexCardButton" type="Button" parent="Margin/VBox/Tabs/Cards/HBox/DeckCol/DeckButtons"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 64)
+size_flags_horizontal = 3
+text = "Hex / unhex selected"
+
 [node name="ResetDeckButton" type="Button" parent="Margin/VBox/Tabs/Cards/HBox/DeckCol/DeckButtons"]
 unique_name_in_owner = true
 layout_mode = 2

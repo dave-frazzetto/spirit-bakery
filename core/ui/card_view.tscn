@@ -1,7 +1,12 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://core/ui/card_view.gd" id="1"]
 [ext_resource type="Script" path="res://core/ui/art_view.gd" id="2"]
+
+[ext_resource type="Shader" path="res://core/ui/hexed_border.gdshader" id="3"]
+
+[sub_resource type="ShaderMaterial" id="hex_material"]
+shader = ExtResource("3")
 
 [node name="CardView" type="PanelContainer"]
 custom_minimum_size = Vector2(252, 350)
@@ -35,6 +40,7 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
+theme_override_colors/font_color = Color(0.875, 0.875, 0.875, 1)
 theme_override_font_sizes/font_size = 24
 text = "Card"
 horizontal_alignment = 1
@@ -53,6 +59,7 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
 mouse_filter = 2
+theme_override_colors/font_color = Color(0.875, 0.875, 0.875, 1)
 theme_override_font_sizes/font_size = 22
 text = "Rules"
 horizontal_alignment = 1
@@ -89,3 +96,10 @@ theme_override_constants/outline_size = 5
 theme_override_font_sizes/font_size = 22
 text = "Spores"
 horizontal_alignment = 1
+
+[node name="HexBorder" type="ColorRect" parent="."]
+unique_name_in_owner = true
+visible = false
+material = SubResource("hex_material")
+layout_mode = 2
+mouse_filter = 2

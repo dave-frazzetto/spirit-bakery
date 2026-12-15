@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="HexSettings" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/hex_settings.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+base_price = 20
+price_step = 10

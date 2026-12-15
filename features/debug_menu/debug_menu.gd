@@ -66,6 +66,7 @@ const KEY_OVERLAY := &"overlay"
 @onready var _add_card_button: Button = %AddCardButton
 @onready var _remove_card_button: Button = %RemoveCardButton
 @onready var _reset_deck_button: Button = %ResetDeckButton
+@onready var _hex_card_button: Button = %HexCardButton
 @onready var _combat_test_button: Button = %CombatTestButton
 ## One rank SpinBox per star of the familiar's chart that can be lit (root and revealed constellations).
 @onready var _star_toggles: VBoxContainer = %StarToggles
@@ -129,6 +130,7 @@ func _ready() -> void:
 	_remove_card_button.pressed.connect(_on_remove_card_pressed)
 	_deck_list.item_activated.connect(func(_index: int) -> void: _on_remove_card_pressed())
 	_reset_deck_button.pressed.connect(reset_deck)
+	_hex_card_button.pressed.connect(_on_hex_card_pressed)
 	_combat_test_button.pressed.connect(func() -> void: SceneRouter.goto(&"combat_test"))
 	_fresh_game_button.pressed.connect(start_fresh_game_at_bakery)
 	_end_game_button.pressed.connect(start_end_game_at_bakery)
@@ -337,7 +339,7 @@ static func load_cards(dir: String) -> Array[CardData]:
 		if not file.ends_with(".tres"):
 			continue
 		var res: Resource = load(dir.path_join(file))
-		if res is CardData and not (res as CardData).token:
+		if res is CardData and not (res as CardData).token and not (res as CardData).hexed:
 			out.append(res as CardData)
 	return out
 
@@ -374,6 +376,22 @@ func remove_card_at(index: int) -> void:
 	_done("Removed %s from the %s" % [removed.display_name, _deck_name()])
 
 
+## Hexes the deck copy at [param index], or unhexes it when it is hexed, for free (PRD hexed-cards). The expedition's
+## deck during a run.
+func toggle_hex_at(index: int) -> void:
+	var cards: Array[CardData] = edited_deck().duplicate()
+	if index < 0 or index >= cards.size():
+		return
+	var replacement: CardData = CardHexes.flipped(cards[index])
+	if replacement == null:
+		_done("%s has no hexed version" % cards[index].display_name)
+		return
+	var was_hexed: bool = cards[index].hexed
+	cards[index] = replacement
+	_set_edited_deck(cards)
+	_done("%s %s" % [replacement.display_name, "unhexed" if was_hexed else "hexed"])
+
+
 ## Resets the deck (the expedition's during a run) to the starting deck of data/new_game.tres.
 func reset_deck() -> void:
 	var config: NewGameConfig = load(GameState.NEW_GAME_CONFIG_PATH) as NewGameConfig
@@ -388,6 +406,16 @@ func _on_add_card_pressed() -> void:
 		return
 	add_card(_all_cards[selected[0]])
 	_all_cards_list.select(selected[0])
+
+
+func _on_hex_card_pressed() -> void:
+	var selected: PackedInt32Array = _deck_list.get_selected_items()
+	if selected.is_empty():
+		_done("Select a deck card to hex or unhex")
+		return
+	toggle_hex_at(selected[0])
+	if _deck_list.item_count > 0:
+		_deck_list.select(mini(selected[0], _deck_list.item_count - 1))
 
 
 func _on_remove_card_pressed() -> void:
@@ -577,7 +605,7 @@ func _refresh() -> void:
 
 
 func _card_line(card: CardData) -> String:
-	return "%s  (cost %d)" % [card.display_name, card.cost]
+	return "%s%s  (cost %d)" % [card.display_name, " [hexed]" if card.hexed else "", card.cost]
 
 
 ## One "Current HP" control: a SpinBox 0..max with "Full heal" and "Set to 1". [member apply] gets the new value;

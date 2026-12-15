@@ -14,6 +14,8 @@ extends BakeryPanel
 ##   (GameState.shift_locked): read only, the cauldron drawn cold, Brew disabled.
 ## - Upgrades ([UpgradesBook] on the page, [UpgradesStage] on the stage): buy bakery upgrades with Obols.
 ## - Familiars ([FamiliarsBook], [FamiliarStage]): the familiar medallions and the selected one's stars or altar.
+## - Hexes ([HexesBook], [HexesStage]; PRD hexed-cards): hex one copy of a deck card for good with Obols, a confirm
+##   popup first. Open while the cauldron is cold too: only the Recipes section is read only then.
 ##
 ## Colours, fonts and sizes live in the theme grimoire/grimoire_theme.tres and in the exports below.
 ## Highlightable areas are registered by stable names (AREA_*) so a separate component (the onboarding tour) can
@@ -36,7 +38,8 @@ const AREA_PASTRY_TIME := &"pastry_time_button"
 const SECTION_RECIPES := 0
 const SECTION_UPGRADES := 1
 const SECTION_FAMILIARS := 2
-const SECTION_COUNT := 3
+const SECTION_HEXES := 3
+const SECTION_COUNT := 4
 
 ## Designer-ordered list of recipes to show.
 @export var book: RecipeBook = preload("res://data/recipe_book.tres")
@@ -63,9 +66,9 @@ const SECTION_COUNT := 3
 
 @export_group("Sections")
 ## Page title of each section (Recipes, Upgrades, Familiars).
-@export var section_titles: PackedStringArray = ["Book of Hearth Spells", "Renovations", "Familiars"]
+@export var section_titles: PackedStringArray = ["Book of Hearth Spells", "Renovations", "Familiars", "Hexes"]
 ## Short section names, for the page label.
-@export var section_names: PackedStringArray = ["Recipes", "Upgrades", "Familiars"]
+@export var section_names: PackedStringArray = ["Recipes", "Upgrades", "Familiars", "Hexes"]
 ## Page label; %s is the section name, %d the page in the section, %d the section's pages.
 @export var page_label_format: String = "%s %d/%d"
 ## Width of the ribbon of the section shown, and of the others.
@@ -109,6 +112,12 @@ var _tab_buttons: Array[Button] = []
 @onready var _subtitle: Label = %Subtitle
 @onready var _upgrades_book: UpgradesBook = %UpgradesBook
 @onready var _familiars_book: FamiliarsBook = %FamiliarsBook
+@onready var _hexes_book: HexesBook = %HexesBook
+@onready var _hexes_stage: HexesStage = %HexesStage
+@onready var _hex_confirm: Control = %HexConfirmPopup
+@onready var _hex_confirm_message: Label = %HexConfirmMessage
+@onready var _hex_confirm_back: Button = %HexConfirmBackButton
+@onready var _hex_confirm_yes: Button = %HexConfirmYesButton
 @onready var _page_label: Label = %PageLabel
 @onready var _prev_page: Button = %PrevPageButton
 @onready var _next_page: Button = %NextPageButton
@@ -145,8 +154,8 @@ func _ready() -> void:
 		for part: IngredientAmount in recipe.ingredients:
 			if part != null and part.ingredient != null:
 				_ingredient_names[part.ingredient.id] = part.ingredient.display_name
-	_tab_ribbons.assign([%RecipesTab, %UpgradesTab, %FamiliarsTab])
-	_tab_buttons.assign([%RecipesTabButton, %UpgradesTabButton, %FamiliarsTabButton])
+	_tab_ribbons.assign([%RecipesTab, %UpgradesTab, %FamiliarsTab, %HexesTab])
+	_tab_buttons.assign([%RecipesTabButton, %UpgradesTabButton, %FamiliarsTabButton, %HexesTabButton])
 	_prev_page.pressed.connect(turn_page.bind(-1))
 	_next_page.pressed.connect(turn_page.bind(1))
 	for i: int in _tab_buttons.size():
@@ -156,6 +165,11 @@ func _ready() -> void:
 	EventBus.bakery_upgrades_changed.connect(_refresh)
 	_familiars_book.familiar_selected.connect(_familiar_stage.show_familiar)
 	_familiar_stage.show_familiar(_familiars_book.selected())
+	_hexes_book.copy_selected.connect(_hexes_stage.show_copy)
+	_hexes_stage.hex_requested.connect(_on_hex_requested)
+	_hex_confirm_back.pressed.connect(_hex_confirm.hide)
+	_hex_confirm_yes.pressed.connect(confirm_hex)
+	_hex_confirm.hide()
 	_turn_sheet.hide()
 	_plan_box.recipe_dropped.connect(add_recipe)
 	_cauldron_drop.recipe_dropped.connect(add_recipe)
@@ -184,6 +198,8 @@ func open() -> void:
 	_cauldron.set_hot(not _locked)
 	_upgrades_book.reset()
 	_familiars_book.select_default()
+	_hex_confirm.hide()
+	_hexes_book.reset()
 	_section = SECTION_RECIPES
 	_section_page = 0
 	_show_section()
@@ -382,6 +398,34 @@ func familiar_stage() -> FamiliarStage:
 	return _familiar_stage
 
 
+## The Hexes page and stage (read by checks and screenshots).
+func hexes_book() -> HexesBook:
+	return _hexes_book
+
+
+func hexes_stage() -> HexesStage:
+	return _hexes_stage
+
+
+func is_hex_confirm_open() -> bool:
+	return _hex_confirm.visible
+
+
+## The popup's "Hex it": spends the Obols and swaps the picked copy for its hexed version, saves, flares the cauldron.
+## False when the copy can no longer be hexed.
+func confirm_hex() -> bool:
+	_hex_confirm.hide()
+	var index: int = _hexes_book.selected_index()
+	var name_text: String = GameState.deck[index].display_name if index >= 0 and index < GameState.deck.size() else ""
+	if not CardHexes.hex_copy(index):
+		return false
+	SaveGame.save_now(&"hex")
+	_hexes_stage.show_copy(index)
+	_hexes_stage.set_done_text("%s is hexed!" % name_text)
+	_hexes_stage.play_flare()
+	return true
+
+
 ## The cauldron drawn on the recipes stage (read by checks and screenshots).
 func stage_cauldron() -> Cauldron:
 	return _cauldron
@@ -408,7 +452,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not visible or not event.is_action_pressed(&"ui_cancel") or DialogueManager.is_playing():
 		return
 	get_viewport().set_input_as_handled()
-	if is_confirm_open():
+	if _hex_confirm.visible:
+		_hex_confirm.hide()
+	elif is_confirm_open():
 		confirm_back()
 	else:
 		close()
@@ -493,7 +539,9 @@ func _show_section() -> void:
 	_recipe_stage.visible = _section == SECTION_RECIPES
 	_upgrades_stage.visible = _section == SECTION_UPGRADES
 	_familiar_stage.visible = _section == SECTION_FAMILIARS
-	_backdrop.set_mood(StageBackdrop.Mood.NIGHT if _section == SECTION_FAMILIARS else StageBackdrop.Mood.WARM)
+	_hexes_book.visible = _section == SECTION_HEXES
+	_hexes_stage.visible = _section == SECTION_HEXES
+	_backdrop.set_mood(StageBackdrop.Mood.NIGHT if _section == SECTION_FAMILIARS or _section == SECTION_HEXES else StageBackdrop.Mood.WARM)
 	if _section < section_titles.size():
 		_page_title.text = section_titles[_section]
 	var per_page: int = maxi(recipes_per_page, 1)
@@ -573,3 +621,12 @@ func _play_appear() -> void:
 	_appear_tween.tween_property(_window, "modulate:a", 1.0, appear_time)
 	_appear_tween.tween_property(_window, "scale", Vector2.ONE, appear_time).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_appear_tween.chain().tween_callback(appeared.emit)
+
+
+## The Hex button: asks for confirmation first (a hex is permanent).
+func _on_hex_requested(deck_index: int, price: int) -> void:
+	if deck_index < 0 or deck_index >= GameState.deck.size():
+		return
+	_hex_confirm_message.text = "Hex %s for %d Obols? This is permanent." % [GameState.deck[deck_index].display_name, price]
+	_hex_confirm.show()
+	_hex_confirm_back.grab_focus()

@@ -8,6 +8,7 @@ extends GutTest
 
 const CARDS_DIR := "res://data/cards"
 const TOKENS_DIR := "res://data/cards/tokens"
+const HEXED_DIR := "res://data/cards/hexed"
 ## The enemy-only card (the Brood Queen's spore actions): no school, in no deck and no pool.
 const SPORE_PATH := "res://data/cards/spore.tres"
 const ENCOUNTERS_DIR := "res://data/encounters"
@@ -24,7 +25,7 @@ static func _load_all(dir: String) -> Array[Resource]:
 ## Every card of data/cards and of its tokens folder.
 func _cards() -> Array[CardData]:
 	var out: Array[CardData] = []
-	for res: Resource in _load_all(CARDS_DIR) + _load_all(TOKENS_DIR):
+	for res: Resource in _load_all(CARDS_DIR) + _load_all(TOKENS_DIR) + _load_all(HEXED_DIR):
 		assert_true(res is CardData, "%s is a CardData" % res.resource_path)
 		if res is CardData:
 			out.append(res as CardData)
@@ -47,8 +48,9 @@ func test_every_card_is_well_formed() -> void:
 	for card: CardData in cards:
 		var label: String = card.resource_path
 		assert_ne(card.display_name.strip_edges(), "", "%s has a name" % label)
-		assert_false(names.has(card.display_name), "%s: name also used by %s" % [label, names.get(card.display_name, "")])
-		names[card.display_name] = label
+		if not card.hexed:  # A hexed card keeps its base card's name.
+			assert_false(names.has(card.display_name), "%s: name also used by %s" % [label, names.get(card.display_name, "")])
+			names[card.display_name] = label
 		assert_gte(card.cost, 0, "%s cost" % label)
 		for effect: CardEffect in card.effects:
 			assert_not_null(effect, "%s has no empty effect slot" % label)
