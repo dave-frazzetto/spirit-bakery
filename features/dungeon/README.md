@@ -116,6 +116,18 @@ The shop is map kind `SHOP` (`shop_room`: the blind spirit centrepiece, chains, 
 rarity and an escalating removal price from `data/dungeon/shop_settings.tres`. It is never spent; the spirit greets
 once per shop per run (story beat `blind_spirit_shop`, trigger `shop_opened`, once per run per `node_id`). PRD `bone-shop`, ADR `bones-as-run-currency-and-shop-as-a-perk-node`.
 
+## Obi's stars in the run
+
+The lit stars are summed once into `RunState.familiar_mods` (`FamiliarModifiers`) when a run starts. Besides max HP and the
+heal after a won fight, the run reads: Bone Hoard (`bones_per_enemy_bonus()`, added per enemy of the encounter by
+`RunState.bones_for_encounter`; spawned enemies are not in the encounter, so they give none), Lucky Basket
+(`with_gather_bonus(bundle)`: +N on the first ingredient of every press, applied in `DungeonRun._on_gathered` before the pantry and the summary),
+Keen Eye (`rerolls_left()` / `use_reroll()`: one count shared by the level-up offers, where `RewardPicker` shows "Reroll (N left)" and
+`DungeonRun._on_reward_rerolled` draws a new offer of the same depth, and the bone shop, where `ShopSession.reroll()` redraws
+the stock) and Second Wind (`witch_passives()` leaves it out once `second_wind_used`; a fight result with
+`CombatResult.second_wind_used` calls `spend_second_wind()`). `rerolls_used` and `second_wind_used` are saved in the run
+block (`SaveFile.SAVE_VERSION` 3). Fight effects (Obi's Paw, Moonlight, damage percents) are in `features/combat/README.md`.
+
 ## Keyboard
 
 `move_left/right/up/down` (A D W S, arrows), `interact` (E, Space), `toggle_map` (M, Tab), `inventory` (I; I or Esc closes it). No controller support yet.

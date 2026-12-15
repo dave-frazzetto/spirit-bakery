@@ -3,7 +3,8 @@ extends RefCounted
 ## The single damage pipeline for one hit (SDD 6 dreams card pool, "Damage order"; FR-9, FR-20). Node-free, static.
 ##
 ## (base + Moonlight [the witch hitting an enemy, read live] + flat bonuses (attack bonus trait, flat statuses such as
-## Rally)) x card multiplier x Sequence Might (the witch hitting someone else) x Weak (the source's status factors),
+## Rally)) x card multiplier x Sequence Might (the witch hitting someone else) x the witch's star percents (Desperation, Shellbreaker: added
+## into one factor, the witch hitting an enemy) x Weak (the source's status factors),
 ## rounded once at the end (rounded down while a factor below 1 applies, else to the nearest), then the target's
 ## incoming hooks ([method Combatant.modify_incoming]). Block is applied afterwards by the caller.
 
@@ -18,6 +19,9 @@ static func hit(engine: CombatEngine, source: Combatant, target: Combatant, base
 	var value: float = float(maxi(0, flat)) * multiplier
 	if source.is_witch and target != source and engine != null:
 		value *= engine.sequence_multiplier()
+		if not target.is_witch:
+			# Desperation and Shellbreaker (Obi's stars): their percents add up into one factor.
+			value *= 1.0 + float(engine.witch_damage_percent(target)) / 100.0
 	var weak: float = weak_factor(source)
 	value *= weak
 	var rounded: int = floori(value + 1e-6) if weak < 1.0 else roundi(value)

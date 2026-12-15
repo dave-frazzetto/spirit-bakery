@@ -8,12 +8,16 @@ extends RefCounted
 var run: RunState
 var settings: ShopSettings
 var node_id: StringName
+var _pool: RewardPool
+var _level: int = 1
 
 
 func _init(run_state: RunState, shop_settings: ShopSettings, pool: RewardPool, shop_node_id: StringName, level: int = 1) -> void:
 	run = run_state
 	settings = shop_settings if shop_settings != null else ShopSettings.new()
 	node_id = shop_node_id
+	_pool = pool
+	_level = level
 	if not run.shop_stocks.has(node_id):
 		run.shop_stocks[node_id] = _draw_stock(pool, level)
 
@@ -74,3 +78,18 @@ func _draw_stock(pool: RewardPool, level: int) -> Array[CardData]:
 	if pool == null:
 		return []
 	return RewardGenerator.new(pool).generate_offer(level, run.rng, settings.stock_size)
+
+
+## Whether a free reroll (Keen Eye) can redraw the stock now.
+func can_reroll() -> bool:
+	return run.rerolls_left() > 0 and _pool != null
+
+
+## Spends one of the run's free rerolls and draws a new stock for this shop (the cards still on the shelf are replaced;
+## prices follow the new cards). False, nothing changes, without a reroll left.
+func reroll() -> bool:
+	if not can_reroll():
+		return false
+	run.use_reroll()
+	run.shop_stocks[node_id] = _draw_stock(_pool, _level)
+	return true

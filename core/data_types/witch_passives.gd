@@ -12,11 +12,27 @@ var sacrifice_unlocked: bool = false
 var start_block: int = 0
 ## Minimum sequence length (player cards) -> damage multiplier. Only the highest applicable multiplier applies.
 var sequence_damage: Dictionary[int, float] = {}
+## Moonlight a play gains when it leaves [member chain_min_cards] or more player cards in the sequence (Kindled Chain).
+var chain_moonlight: int = 0
+var chain_min_cards: int = 3
+## Extra damage percent while at or below [member low_health_percent] of max HP (Desperation).
+var low_health_damage_percent: int = 0
+var low_health_percent: int = 50
+## Extra damage percent against an enemy with Block (Shellbreaker).
+var block_breaker_percent: int = 0
+## Uses of Obi's Paw this fight (armed by clicking Obi: the next card costs 0 mana).
+var paw_uses: int = 0
+## Moonlight at the start of every player turn (Blaze).
+var turn_moonlight: int = 0
+## Percent of max HP a lethal hit leaves her at, once (Second Wind); 0 = none or already used this run.
+var second_wind_percent: int = 0
 
 
 ## Whether no bonus applies (sacrificing locked included).
 func is_empty() -> bool:
-	return not sacrifice_unlocked and start_block <= 0 and sequence_damage.is_empty()
+	return not sacrifice_unlocked and start_block <= 0 and sequence_damage.is_empty() and chain_moonlight <= 0 \
+			and low_health_damage_percent <= 0 and block_breaker_percent <= 0 and paw_uses <= 0 \
+			and turn_moonlight <= 0 and second_wind_percent <= 0
 
 
 ## One line for the witch's trait badge, for example "Lantern's Might: 3+ cards x1.5, 5+ cards x2" ([param label]

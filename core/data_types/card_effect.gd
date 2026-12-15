@@ -49,6 +49,11 @@ func uses_target() -> bool:
 	return false
 
 
+## Whether the effect hits for damage (the star percents of [method CardData.get_live_formula] apply to it).
+func deals_damage() -> bool:
+	return false
+
+
 ## Whether the effect happens on this resolution ([param replay] = the entry already resolved before).
 func happens(replay: bool) -> bool:
 	match timing:

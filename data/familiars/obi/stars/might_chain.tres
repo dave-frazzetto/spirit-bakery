@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="StarData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/star_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"might_chain"
+display_name = "Kindled Chain"
+max_rank = 3
+requires = Array[StringName]([&"obi_heart"])
+constellation = &"lantern"
+position = Vector2(0.64, 0.5)
+chain_moonlight = 1
+chain_min_cards = 3

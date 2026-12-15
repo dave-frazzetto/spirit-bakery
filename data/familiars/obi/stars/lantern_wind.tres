@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="StarData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/star_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"lantern_wind"
+display_name = "Second Wind"
+max_rank = 3
+requires = Array[StringName]([&"lantern_eye"])
+constellation = &"lantern"
+position = Vector2(0.5, 0.28)
+second_wind_percent = 30
+second_wind_percent_per_rank = 10

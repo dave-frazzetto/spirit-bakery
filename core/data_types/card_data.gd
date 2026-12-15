@@ -97,7 +97,8 @@ func get_live_rules_text(info: Dictionary) -> String:
 	return ". ".join(parts)
 
 
-## The live formulas of the effects, one per line ([method CardEffect.live_formula]); empty when there are none.
+## The live formulas of the effects, one per line ([method CardEffect.live_formula]) and, for a card that deals damage,
+## the star percent notes of [code]info.damage_notes[/code] ([method CombatEngine.damage_notes]); empty when there are none.
 func get_live_formula(info: Dictionary) -> String:
 	var lines: PackedStringArray = []
 	for effect: CardEffect in effects:
@@ -106,6 +107,10 @@ func get_live_formula(info: Dictionary) -> String:
 		var line: String = effect.live_formula(info)
 		if not line.is_empty():
 			lines.append(line)
+	# The witch's star percents (Desperation, Shellbreaker) apply to every hit the card deals.
+	if effects.any(func(e: CardEffect) -> bool: return e != null and e.deals_damage()):
+		for note: String in info.get("damage_notes", []):
+			lines.append(note)
 	return "\n".join(lines)
 
 

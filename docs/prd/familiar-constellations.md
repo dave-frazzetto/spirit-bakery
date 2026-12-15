@@ -1,7 +1,7 @@
 ---
 type: Product Requirements Document
 title: Familiar constellations
-description: Each familiar has a star chart; the player buys stars with Obols (a capped point currency) and spends them on Obi's first constellation, The Lantern, to light stars and rank them up (1 to 3 ranks), permanently boosting the witch in the dungeon (sacrificing cards for mana, max HP, heal after won fights, start block); free respec in the bakery.
+description: Each familiar has a star chart; the player buys stars with Obols (a capped point currency) and spends them on Obi's first constellation, The Lantern, to light stars and rank them up (1 to 3 ranks), permanently boosting the witch in the dungeon (sacrificing cards for mana, max HP, heal after won fights, start block, bones, gathering, rerolls, Second Wind, Moonlight and damage bonuses, Obi's Paw); free respec in the bakery.
 tags: []
 generated:
   by: arkouda/0.8.0
@@ -14,6 +14,7 @@ decisions:
   - familiar-stars-cost-obols
   - familiar-stars-are-a-capped-point-currency-bought-with-obols
   - familiar-star-charts-as-data-and-witch-passives-through-the-combat-request
+  - obi-s-star-effects-are-per-rank-stardata-fields-summed-into-witchpassives-per-run-state-lives-in-the-saved-runstate
   - bakery-book-overlay-with-sections-and-a-stage
   - day-cycle-rules-in-core-day
   - debug-menu-in-the-main-menu
@@ -53,9 +54,23 @@ obfuscated with a hint, waiting for a later unlock. Charts and stars are designe
   revealed and usable; two more are obfuscated (faint, blurred star outlines, no lines, a hint each: "Stars that
   answer to the moon...", "A cold, patient light..."), cannot be lit, have no unlock rule yet and do not count toward the cap.
 - FR-3 The Lantern grows two single-line branches from Obi's Heart, each star requiring the previous one, each with 3
-  ranks. Shelter branch (left): Warm Wick (+5 max HP per rank) -> Kindly Glow (heal 1 HP after each won fight per rank)
-  -> Shelter of Light (1 Block at the start of each fight per rank); later stars continue the line. The Might branch
-  (right) is reserved for later stars. Numbers are placeholders in the data.
+  ranks (37 ranks in all with the root: cap 22). Shelter branch (left): Warm Wick (+5 max HP per rank) -> Kindly Glow
+  (heal 1 HP after each won fight per rank) -> Shelter of Light (1 Block at the start of each fight per rank) -> Bone
+  Hoard (+1 bone per defeated enemy per rank; spawned enemies still give none) -> Lucky Basket (+1 ingredient on every
+  press of a gathering spot per rank, added to the spot's first ingredient) -> Keen Eye (+1 free reroll per run per rank,
+  one count shared by the Obi level-up card offers and the bone shop stock, a Reroll button on each) -> Second Wind
+  (capstone: once per run a lethal hit leaves the witch at 30% / 40% / 50% of max HP by rank, rounded up, at least 1; saved
+  with the run). Might branch (right): Kindled Chain (each card play after which the sequence holds 3+ cards gives +1
+  Moonlight per rank, gained before that play's replay resolves) -> Desperation (+15% damage per rank while at or below
+  50% max HP) -> Shellbreaker (+25% damage per rank to an enemy that has Block; shield charges are not pierced) ->
+  Obi's Paw (1 use per fight per rank: click or tap Obi's paw button during the player's turn to arm it, the next card
+  costs 0 mana but keeps its chain cost and links, Moon-phase Moonlight is still paid, click again to take it back, an
+  armed use is lost when the fight ends; the counter shows the uses left and it glows while armed; the Combat Test can
+  borrow it; bots and sims ignore it) -> Blaze (capstone: +1 Moonlight per rank at the start of every player turn).
+  Desperation and Shellbreaker percents add into one factor in the damage pipeline and show in the card's "Damage now"
+  tooltip. All values are per-rank fields of the star data (placeholders). The effects of the stars read from the run
+  at its start, and the fight ones through the combat request's witch passives (ADR
+  `obi-s-star-effects-are-per-rank-stardata-fields-summed-into-witchpassives-per-run-state-lives-in-the-saved-runstate`).
 - FR-4 Stars are a point currency (ADR `familiar-stars-are-a-capped-point-currency-bought-with-obols`). Buying: the n-th
   star bought costs `star_base_price + star_price_step * (n - 1)` Obols (Obi: 10 + 5 per star), paid at once; at most
   `floor(cap_fraction * total ranks)` stars can be bought (0.6; the total counts the root and the stars of revealed
@@ -65,7 +80,7 @@ obfuscated with a hint, waiting for a later unlock. Charts and stars are designe
 - FR-5 Respec is free: a two-press "Reset stars" button on the familiar's page, only in the bakery (never during a run),
   returns every spent star to the unspent pool (the stars bought and the price stay). New Game clears stars and ranks.
   The save keeps stars bought and the rank of each star (`SaveFile.SAVE_VERSION` 2; older saves are dropped).
-- FR-6 Bonuses apply to the witch, each effect value times the star's rank: the summed max HP bonus is added on top of the
+- FR-6 Bonuses apply to the witch, each effect value times the star's rank (FR-3 lists the later stars): the summed max HP bonus is added on top of the
   base max HP when a dungeon run starts; after every won fight of a run she heals the summed amount, capped at her max;
   she starts every dungeon fight with the summed Block.
 - FR-7 The prologue and the Combat Test ignore stars (fixed decks and health). The debug menu's "Set max HP" still sets
@@ -74,7 +89,7 @@ obfuscated with a hint, waiting for a later unlock. Charts and stars are designe
   a star is bought or spent.
 - FR-9 The debug menu has a Familiars tab: a rank SpinBox (0 to max) per litable star of Obi's chart (free, requirements
   ignored, stars bought as needed), "+1 star (free)" and "Reset Obi's stars" (stars bought too); the status line shows
-  stars bought / cap and spent. The end-game preset buys the cap and spends it down the chart in order.
+  stars bought / cap and spent. The end-game preset buys the cap and spends one rank at a time round the chart, so every branch is lit.
 - FR-10 The star chart on the book's stage (`StarChartView`, one `StarButton` per star) shows the chart under the
   night sky: the revealed constellations' names and the Obol balance (coin icon) on top, then the header "Stars: U
   unspent · B / CAP owned" with the Buy button ("Buy a star (P Obols)", "All stars owned" at the cap, disabled when

@@ -18,6 +18,21 @@ var max_health_bonus: int = 0
 var heal_after_won_fight: int = 0
 ## Block at the start of every dungeon fight.
 var start_block: int = 0
+## Extra bones per defeated enemy of an encounter.
+var bones_per_enemy: int = 0
+## Extra ingredients per gathering press.
+var gather_bonus: int = 0
+## Free rerolls per run.
+var rerolls: int = 0
+var chain_moonlight: int = 0
+var chain_min_cards: int = 3
+var low_health_damage_percent: int = 0
+var low_health_percent: int = 50
+var block_breaker_percent: int = 0
+var paw_uses: int = 0
+var turn_moonlight: int = 0
+## Second Wind's percent (the best one of the ranked stars), 0 = none.
+var second_wind_percent: int = 0
 
 
 ## The familiar roster (override or designer file; empty when missing).
@@ -63,11 +78,33 @@ func add_star(star: StarData, rank: int = 1) -> void:
 	max_health_bonus += star.max_health_bonus * rank
 	heal_after_won_fight += star.heal_after_won_fight * rank
 	start_block += star.start_block * rank
+	bones_per_enemy += star.bones_per_enemy * rank
+	gather_bonus += star.gather_bonus * rank
+	rerolls += star.rerolls * rank
+	if star.chain_moonlight > 0:
+		chain_moonlight += star.chain_moonlight * rank
+		chain_min_cards = star.chain_min_cards
+	if star.low_health_damage_percent > 0:
+		low_health_damage_percent += star.low_health_damage_percent * rank
+		low_health_percent = star.low_health_percent
+	block_breaker_percent += star.block_breaker_percent * rank
+	paw_uses += star.paw_uses * rank
+	turn_moonlight += star.turn_moonlight * rank
+	second_wind_percent = maxi(second_wind_percent, star.second_wind_at(rank))
 
 
-## The fight-time part (sacrifice, start block) for a [CombatRequest].
-func to_witch_passives() -> WitchPassives:
+## The fight-time part for a [CombatRequest]. [param second_wind_spent]: Second Wind was already used this run (the
+## passive is then left out).
+func to_witch_passives(second_wind_spent: bool = false) -> WitchPassives:
 	var passives := WitchPassives.new()
 	passives.sacrifice_unlocked = sacrifice_unlocked
 	passives.start_block = start_block
+	passives.chain_moonlight = chain_moonlight
+	passives.chain_min_cards = chain_min_cards
+	passives.low_health_damage_percent = low_health_damage_percent
+	passives.low_health_percent = low_health_percent
+	passives.block_breaker_percent = block_breaker_percent
+	passives.paw_uses = paw_uses
+	passives.turn_moonlight = turn_moonlight
+	passives.second_wind_percent = 0 if second_wind_spent else second_wind_percent
 	return passives

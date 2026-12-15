@@ -45,6 +45,7 @@ const KEY_STORY_CONTEXT := &"combat_story_context"
 const HAND_CARD_SCENE: PackedScene = preload("res://features/combat/scenes/hand_card.tscn")
 const COMBATANT_SCENE: PackedScene = preload("res://features/combat/scenes/combatant_view.tscn")
 ## Obi's copy of the sequence-length VFX (same tiers as the sequence column).
+const PAW_BUTTON_SCENE: PackedScene = preload("res://features/combat/scenes/paw_button.tscn")
 const OBI_JUICE_SCENE: PackedScene = preload("res://features/combat/scenes/juice/sequence_juice.tscn")
 ## The mana pool: dropping a hand card there sacrifices it for mana.
 const ZONE_SACRIFICE := &"sacrifice"
@@ -103,6 +104,8 @@ const SPEED_CHOICES: Array[float] = [1.0, 2.0, 4.0, 0.0]
 @export_range(0.0, 1.0) var overlay_banner_dim: float = 0.3
 ## Size (pixels) of the area Obi's sequence VFX surround in overlay mode, standing on Obi's screen anchor.
 @export var overlay_obi_juice_size: Vector2 = Vector2(150, 190)
+## Obi's Paw button: pixels it floats over Obi's head (or under his feet).
+@export_range(0, 400) var paw_lift: float = 8.0
 ## Shown on the mana pool while a card hovers it and sacrificing is locked (no lit star unlocks it yet).
 @export var sacrifice_locked_hint: String = "Sacrifice is locked:\nlight Obi's Heart"
 @export_group("Colours")
@@ -200,6 +203,8 @@ var _announces_story: bool = false
 var _sequence_linked: bool = false
 ## A play gave the witch Moonlight; announced after the playback like [member _sequence_linked].
 var _moonlight_gained: bool = false
+## Obi's Paw button (null without the star), placed by Obi each frame.
+var _paw_button: PawButton
 
 
 func receive_payload(payload: Dictionary) -> void:
@@ -247,6 +252,7 @@ func _process(delta: float) -> void:
 	if _drag.is_dragging():
 		_update_aim_arrow(_drag.get_pointer())
 	_update_obi_juice(delta)
+	_place_paw_button()
 
 
 ## Public so a debug caller can force a result without playing (placeholder-era contract).
@@ -290,6 +296,76 @@ func _on_game_menu_closed(resumed: bool) -> void:
 		return
 	if _engine != null and _engine.is_over() and not _finished and not _busy:
 		_present(_engine.take_events())
+
+
+#region Obi's Paw
+## The Paw button stands by Obi when the witch has the star (uses > 0 at the start). Clicking Obi's body in the standalone
+## battlefield does the same.
+func _build_paw_button() -> void:
+	var passives: WitchPassives = _engine.witch_passives
+	if passives == null or passives.paw_uses <= 0:
+		return
+	_paw_button = PAW_BUTTON_SCENE.instantiate()
+	add_child(_paw_button)
+	_paw_button.pressed.connect(_on_paw_pressed)
+	if not is_overlay():
+		_obi_view.mouse_filter = Control.MOUSE_FILTER_STOP
+		_obi_view.gui_input.connect(_on_obi_view_input)
+	_refresh_paw()
+
+
+func _on_obi_view_input(event: InputEvent) -> void:
+	var click := event as InputEventMouseButton
+	if click != null and click.button_index == MOUSE_BUTTON_LEFT and click.pressed:
+		_on_paw_pressed()
+
+
+## Where the button stands: just above Obi (below his feet when the stage hangs his badges below).
+func _place_paw_button() -> void:
+	if _paw_button == null:
+		return
+	var anchor: Vector2
+	var below: bool = false
+	if is_overlay():
+		anchor = _stage.get_screen_anchor(CombatStage.FAMILIAR)
+		below = _stage.is_anchor_below(CombatStage.FAMILIAR)
+	else:
+		var body: Rect2 = _obi_view.get_global_rect()
+		anchor = Vector2(body.get_center().x, body.position.y)
+	_paw_button.visible = anchor.is_finite()
+	if not anchor.is_finite():
+		return
+	var spot := Vector2(anchor.x - _paw_button.size.x * 0.5, anchor.y - (0.0 if below else _paw_button.size.y + paw_lift))
+	if below:
+		spot.y = anchor.y + paw_lift
+	_paw_button.global_position = spot
+
+
+## A click or tap on Obi (the paw): arms the Paw, or takes the armed one back. Player turn only.
+func _on_paw_pressed() -> void:
+	toggle_paw()
+
+
+## Arms Obi's Paw, or disarms it when armed (the UI click and the test API). False when nothing changed.
+func toggle_paw() -> bool:
+	if not _can_act() or _paw_button == null:
+		return false
+	var changed: bool = _engine.disarm_paw() if _engine.paw_armed else _engine.arm_paw()
+	if changed:
+		_present(_engine.take_events())
+	return changed
+
+
+func _refresh_paw() -> void:
+	if _paw_button == null or _engine == null:
+		return
+	_paw_button.show_state(_engine.paw_charges, _engine.paw_armed, not _finished and not _engine.is_over())
+
+
+## The Paw button (null without the star), for tests and screenshots.
+func get_paw_button() -> PawButton:
+	return _paw_button
+#endregion
 
 
 #region Test API
@@ -494,6 +570,7 @@ func _start_fight() -> void:
 	_sequence_column.rules = _engine.sequence
 	_build_battlefield()
 	_build_obi_juice()
+	_build_paw_button()
 	_mana_pool.idle_hint = ("Drop a card here: +%d mana" % _engine.settings.sacrifice_mana
 			if _engine.sacrifice_unlocked() else "")
 	_mana_pool.clear_hint()
@@ -1285,6 +1362,20 @@ func _play_event(event: CombatEvent) -> void:
 			if moon_view != null:
 				moon_view.spawn_popup("Moon-phase fizzles", blocked_color, popup_time)
 			await _wait(0.4)
+		CombatEvent.Type.PAW_CHANGED:
+			_refresh_paw()
+			match event.text:
+				"armed":
+					_show_message("Obi's Paw: the next card costs 0 mana")
+				"disarmed":
+					_show_message("")
+		CombatEvent.Type.SECOND_WIND:
+			_refresh_combatant(event.target)
+			if target_view != null:
+				target_view.play_flash(Color(1.0, 0.95, 0.7), _beat())
+				target_view.spawn_popup("Second Wind!", heal_color, popup_time)
+			_show_message("Second Wind: Obi keeps you on your feet")
+			await _wait(0.8)
 		CombatEvent.Type.DISCOUNT_CHANGED:
 			_show_message("Next card -%d" % event.amount if event.amount > 0 else "")
 		CombatEvent.Type.ENTRY_ADDED:
@@ -1642,6 +1733,7 @@ func _refresh_combatant(who: Combatant) -> void:
 
 
 func _refresh_buttons() -> void:
+	_refresh_paw()
 	_end_turn_button.disabled = _busy or _finished or (_engine != null and _engine.is_over())
 
 

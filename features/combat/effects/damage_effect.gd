@@ -191,3 +191,7 @@ static func _counter_noun(counter: CardEffect.Counter) -> String:
 
 func uses_target() -> bool:
 	return true
+
+
+func deals_damage() -> bool:
+	return true

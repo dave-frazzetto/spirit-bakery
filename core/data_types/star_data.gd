@@ -30,10 +30,42 @@ extends Resource
 @export_range(0, 99) var heal_after_won_fight: int = 0
 ## Block the witch starts every dungeon fight with, per rank.
 @export_range(0, 99) var start_block: int = 0
+## Extra bones every defeated enemy of the encounter gives (spawned enemies still give none), per rank.
+@export_range(0, 99) var bones_per_enemy: int = 0
+## Extra ingredients of the spot's first yield on every press of a gathering spot, per rank.
+@export_range(0, 99) var gather_bonus: int = 0
+## Free rerolls per run (shared by every Obi level-up offer and the bone shop stock), per rank.
+@export_range(0, 99) var rerolls: int = 0
+## Moonlight gained by each card play after which the sequence holds [member chain_min_cards] or more player cards,
+## gained before that play's replay resolves, per rank.
+@export_range(0, 99) var chain_moonlight: int = 0
+## Player cards the sequence must hold for [member chain_moonlight] (3 for Kindled Chain).
+@export_range(1, 20) var chain_min_cards: int = 3
+## Extra damage percent while the witch is at or below [member low_health_percent] of her max HP, per rank.
+@export_range(0, 999) var low_health_damage_percent: int = 0
+## The share of max HP (percent) at or below which [member low_health_damage_percent] applies.
+@export_range(1, 100) var low_health_percent: int = 50
+## Extra damage percent against an enemy that has Block (shield charges are not pierced), per rank.
+@export_range(0, 999) var block_breaker_percent: int = 0
+## Uses of Obi's Paw per fight, per rank (click Obi to arm it: the next card costs 0 mana).
+@export_range(0, 9) var paw_uses: int = 0
+## Moonlight gained at the start of every player turn, per rank.
+@export_range(0, 99) var turn_moonlight: int = 0
+## Once per run a lethal hit leaves the witch at this percent of her max HP at rank 1 (rounded up, at least 1).
+@export_range(0, 100) var second_wind_percent: int = 0
+## Added to [member second_wind_percent] for every rank above the first.
+@export_range(0, 100) var second_wind_percent_per_rank: int = 0
+
+
+## Second Wind's percent at [param rank] (0 when the star has none).
+func second_wind_at(rank: int) -> int:
+	if second_wind_percent <= 0 or rank < 1:
+		return 0
+	return mini(second_wind_percent + second_wind_percent_per_rank * (rank - 1), 100)
 
 
 ## The effect lines of the star at [param rank] (rank 0 reads as rank 1: what lighting it gives), built from the
-## effect fields, joined with ", ". Empty when the star has no effect.
+## effect fields, joined with ", ". Empty when the star has no effect. Percentages only, never multipliers.
 func effect_text(rank: int = 1) -> String:
 	var n: int = maxi(rank, 1)
 	var parts: PackedStringArray = []
@@ -45,4 +77,22 @@ func effect_text(rank: int = 1) -> String:
 		parts.append("Heal %d HP after each won fight" % (heal_after_won_fight * n))
 	if start_block > 0:
 		parts.append("Start each fight with %d Block" % (start_block * n))
+	if bones_per_enemy > 0:
+		parts.append("+%d bone per defeated enemy" % (bones_per_enemy * n))
+	if gather_bonus > 0:
+		parts.append("+%d ingredient per gathering press" % (gather_bonus * n))
+	if rerolls > 0:
+		parts.append("%d free reroll%s per run (card offers, bone shop)" % [rerolls * n, "" if rerolls * n == 1 else "s"])
+	if chain_moonlight > 0:
+		parts.append("+%d Moonlight when a play leaves %d+ cards in the sequence" % [chain_moonlight * n, chain_min_cards])
+	if low_health_damage_percent > 0:
+		parts.append("+%d%% damage at or below %d%% HP" % [low_health_damage_percent * n, low_health_percent])
+	if block_breaker_percent > 0:
+		parts.append("+%d%% damage to enemies with Block" % (block_breaker_percent * n))
+	if paw_uses > 0:
+		parts.append("Obi's Paw: %d use%s per fight, click Obi, the next card costs 0 mana" % [paw_uses * n, "" if paw_uses * n == 1 else "s"])
+	if turn_moonlight > 0:
+		parts.append("+%d Moonlight at the start of every turn" % (turn_moonlight * n))
+	if second_wind_percent > 0:
+		parts.append("Once per run, a lethal hit leaves you at %d%% HP" % second_wind_at(n))
 	return ", ".join(parts)

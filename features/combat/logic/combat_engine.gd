@@ -30,6 +30,12 @@ var queue := ActionQueue.new()
 ## by the engine: block at the first turn and Sequence Might in every hit on others ([method sequence_multiplier]).
 ## Null = none. Set it before [method start].
 var witch_passives: WitchPassives = null
+## Obi's Paw uses left this fight (not counting an armed one), from [member WitchPassives.paw_uses] at [method start].
+var paw_charges: int = 0
+## Obi's Paw is armed: the next card played costs 0 mana (see [method arm_paw]). Lost when the fight ends.
+var paw_armed: bool = false
+## Second Wind was spent this fight (the dungeon run remembers it for the rest of the run).
+var second_wind_used: bool = false
 
 var draw_pile: Array[CardData] = []
 var hand: Array[CardData] = []
@@ -98,6 +104,8 @@ static func load_default_settings() -> CombatSettings:
 ## gained).
 func start() -> void:
 	record(CombatEvent.make(CombatEvent.Type.FIGHT_STARTED))
+	paw_charges = witch_passives.paw_uses if witch_passives != null else 0
+	paw_armed = false
 	if enemies.is_empty():
 		_end_fight(Outcome.WON)
 		return
@@ -125,6 +133,7 @@ func play_card(hand_index: int, target: Combatant = null) -> bool:
 		return false
 	var card: CardData = hand[hand_index]
 	var cost: int = live_cost(card)
+	var used_paw: bool = paw_armed
 	hand.remove_at(hand_index)
 	mana -= cost
 	var played := CombatEvent.make(CombatEvent.Type.CARD_PLAYED)
@@ -137,8 +146,12 @@ func play_card(hand_index: int, target: Combatant = null) -> bool:
 	if target != null:
 		_set_aim(target)
 	_record_mana()
-	# The discount is used up by this play, whatever it costs and whether it links (SDD 6 FR-19).
-	if cost_discount > 0:
+	if used_paw:
+		# Obi's Paw paid for this card (its chain cost and links are untouched): a Moonrise discount waits for the next play.
+		paw_armed = false
+		_record_paw("spent")
+	elif cost_discount > 0:
+		# The discount is used up by this play, whatever it costs and whether it links (SDD 6 FR-19).
 		set_cost_discount(0)
 	if card.is_spored():
 		_trigger_spore(card)
@@ -169,6 +182,7 @@ func play_card(hand_index: int, target: Combatant = null) -> bool:
 	var entry: SequenceEntry = SequenceEntry.of_card(card, witch, sequence.chain_cost_for(card))
 	entry.mana_paid = cost
 	_add_entry(entry)
+	_gain_chain_moonlight(entry)
 	_replay_all()
 	idle_auto_ends = 0
 	_auto_end_if_stuck(false)
@@ -267,8 +281,11 @@ func can_play(hand_index: int) -> bool:
 
 ## The mana [param card] costs right now (SDD 6 FR-19): its cost (a dynamic cost card: its chain cost now,
 ## [method SequenceTracker.chain_cost_for]) minus [member cost_discount], never below 0. Every affordability check
-## (playable, auto end turn, preview, bots, card views) uses this.
+## (playable, auto end turn, preview, bots, card views) uses this. Obi's Paw armed makes every card cost 0 mana (the
+## chain cost is a separate thing, see [method SequenceTracker.chain_cost_for]).
 func live_cost(card: CardData) -> int:
+	if paw_armed:
+		return 0
 	var base: int = sequence.chain_cost_for(card) if card.dynamic_cost else card.cost
 	return maxi(0, base - cost_discount)
 
@@ -280,7 +297,7 @@ func live_info(card: CardData) -> Dictionary:
 	var position: int = 1
 	if sequence.has_player_entries() and would_extend(card):
 		position = sequence.entries.filter(func(e: SequenceEntry) -> bool: return not e.is_enemy()).size() + 1
-	return {"moonlight": moonlight(), "living_enemies": enemies.size(), "position": position}
+	return {"moonlight": moonlight(), "living_enemies": enemies.size(), "position": position, "damage_notes": damage_notes()}
 
 
 ## Whether a play may aim at [param target]: null (keep the aim) or a living enemy (a charmed one too).
@@ -367,6 +384,9 @@ func preview_play_outcome(hand_index: int, target: Combatant = null) -> PlayOutc
 ## flat mana from sacrificing every OTHER hand card (none while sacrificing is locked). When false only pointless
 ## sacrifices are left.
 func has_playable_card() -> bool:
+	# Obi's Paw can still make any hand card free, so the turn does not end under the player's hands.
+	if paw_charges > 0 and not hand.is_empty():
+		return true
 	var from_others: int = settings.sacrifice_mana * maxi(0, hand.size() - 1) if sacrifice_unlocked() else 0
 	for card: CardData in hand:
 		if live_cost(card) <= mana + from_others:
@@ -420,6 +440,100 @@ func intent_damage(enemy: Combatant) -> int:
 		if dmg != null:
 			total += intent_hit_damage(enemy, dmg)
 	return total
+
+
+#region Obi's stars
+## Whether the Paw can be armed now: a player turn, a use left and not armed already.
+func can_arm_paw() -> bool:
+	return _is_player_turn() and not paw_armed and paw_charges > 0
+
+
+## Arms Obi's Paw: the next card played costs 0 mana (its chain cost and links stay). Takes one use now, so the
+## counter shows what is left; false when it cannot be armed.
+func arm_paw() -> bool:
+	if not can_arm_paw():
+		return false
+	paw_charges -= 1
+	paw_armed = true
+	_record_paw("armed")
+	return true
+
+
+## Takes the armed Paw back (the use returns). False when it is not armed or it is not the player turn.
+func disarm_paw() -> bool:
+	if not paw_armed or not _is_player_turn():
+		return false
+	paw_armed = false
+	paw_charges += 1
+	_record_paw("disarmed")
+	return true
+
+
+func _record_paw(text: String) -> void:
+	var event := CombatEvent.make(CombatEvent.Type.PAW_CHANGED)
+	event.source = witch
+	event.amount = paw_charges
+	event.text = text
+	record(event)
+
+
+## Extra damage percent the witch's stars add to a hit on [param target] right now: Desperation (while she is at or
+## below its share of max HP) plus Shellbreaker (the target has Block). Added together, then one factor in
+## [method DamageCalc.hit].
+func witch_damage_percent(target: Combatant) -> int:
+	if witch_passives == null or witch == null:
+		return 0
+	var percent: int = 0
+	if witch_passives.low_health_damage_percent > 0 and is_low_health():
+		percent += witch_passives.low_health_damage_percent
+	if witch_passives.block_breaker_percent > 0 and target != null and not target.is_witch and target.block > 0:
+		percent += witch_passives.block_breaker_percent
+	return percent
+
+
+## Whether the witch is at or below Desperation's share of her max HP.
+func is_low_health() -> bool:
+	return witch_passives != null and witch.health * 100 <= witch.max_health * witch_passives.low_health_percent
+
+
+## Lines the "Damage now" tooltip adds for the percent bonuses of her stars ([method CardData.get_live_formula]):
+## Desperation while it applies, Shellbreaker whenever she has it (it depends on the target).
+func damage_notes() -> Array[String]:
+	var notes: Array[String] = []
+	if witch_passives == null:
+		return notes
+	if witch_passives.low_health_damage_percent > 0 and is_low_health():
+		notes.append("+%d%% Desperation (low HP)" % witch_passives.low_health_damage_percent)
+	if witch_passives.block_breaker_percent > 0:
+		notes.append("+%d%% Shellbreaker vs Block" % witch_passives.block_breaker_percent)
+	return notes
+
+
+## Kindled Chain: a play that leaves enough player cards in the sequence gives Moonlight, before the replay resolves.
+func _gain_chain_moonlight(entry: SequenceEntry) -> void:
+	if witch_passives == null or witch_passives.chain_moonlight <= 0:
+		return
+	var cards: int = 0
+	for e: SequenceEntry in sequence.entries:
+		if not e.is_enemy():
+			cards += 1
+	if cards >= witch_passives.chain_min_cards:
+		gain_moonlight(witch_passives.chain_moonlight, entry)
+
+
+## Second Wind: the lethal hit leaves the witch at the passive's percent of max HP (rounded up, at least 1), once per
+## run. True when it saved her (she is alive again, SECOND_WIND recorded).
+func _try_second_wind() -> bool:
+	if witch_passives == null or witch_passives.second_wind_percent <= 0 or second_wind_used:
+		return false
+	second_wind_used = true
+	witch.health = clampi(ceili(witch.max_health * witch_passives.second_wind_percent / 100.0 - 0.0001), 1, witch.max_health)
+	var event := CombatEvent.make(CombatEvent.Type.SECOND_WIND)
+	event.target = witch
+	event.amount = witch.health
+	record(event)
+	return true
+#endregion
 
 
 ## The witch's Sequence Might multiplier right now (lit familiar stars): the best tier reached by the player cards
@@ -531,6 +645,7 @@ func make_result() -> CombatResult:
 	result.won = outcome == Outcome.WON
 	result.health = witch.health
 	result.turns = turn
+	result.second_wind_used = second_wind_used
 	return result
 
 
@@ -553,6 +668,8 @@ func record(event: CombatEvent) -> void:
 ## A dead witch ends the fight as LOST at once (also when an on-death effect kills her).
 func handle_death(who: Combatant) -> void:
 	if who.is_witch:
+		if outcome == Outcome.ONGOING and _try_second_wind():
+			return
 		_end_fight(Outcome.LOST)
 		return
 	var index: int = enemies.find(who)
@@ -886,6 +1003,8 @@ func _start_player_turn() -> void:
 	mana = settings.mana_per_turn
 	_record_mana()
 	_clear_block(witch)
+	if witch_passives != null and witch_passives.turn_moonlight > 0:
+		gain_moonlight(witch_passives.turn_moonlight)
 	if turn == 1 and witch_passives != null and witch_passives.start_block > 0:
 		# After the turn's block reset, so the passive block covers the first enemy turn.
 		EffectContext.new(self, witch, Targeting.Rule.SELF).gain_block(witch, witch_passives.start_block)
@@ -1112,6 +1231,9 @@ func clone(shuffle_draw_pile: bool = false) -> CombatEngine:
 	copy.phase = phase
 	copy.idle_auto_ends = idle_auto_ends
 	copy.witch_passives = witch_passives
+	copy.paw_charges = paw_charges
+	copy.paw_armed = paw_armed
+	copy.second_wind_used = second_wind_used
 	if shuffle_draw_pile:
 		copy.rng.randomize()
 		copy._shuffle(copy.draw_pile)
