@@ -1,13 +1,13 @@
 ---
 type: Architecture Decision Record
 title: Moonlight is a per-turn currency spent through a spend gate
-description: 'Moonlight loses its passive damage and block bonus and becomes a per-turn currency: a spend_moonlight gate effect pays on every resolution it can afford, if_paid / paid_bonus effects follow it, Moon-phase charges only when it is the sole link; proposed, supersedes the passive-bonus ADRs if merged'
+description: 'Moonlight loses its passive damage and block bonus and becomes a per-turn currency: a spend_moonlight gate effect pays on every resolution it can afford, if_paid / paid_bonus effects follow it, Moon-phase charges only when it is the sole link; supersedes the passive-bonus ADRs'
 tags: []
 generated:
   by: arkouda/0.8.0
   at: 2026-12-16T15:36:44Z
-status: draft
-lifecycle: proposed
+status: stable
+lifecycle: accepted
 deciders: []
 ---
 
@@ -15,7 +15,7 @@ deciders: []
 
 ## Status
 
-Proposed. Lives on the test branch `slice-66-moonlight-currency`; if it merges it supersedes
+Accepted (played on the `slice-66-moonlight-currency` preview, then merged). Supersedes
 `moonlight-is-a-witch-status-read-live-through-one-damage-pipeline` (the passive bonus part),
 `moonlight-also-adds-to-the-block-the-witch-gains` and amends `moon-phase-pays-once-when-the-next-card-is-played`.
 

@@ -25,7 +25,7 @@ decisions:
   - enemy-numbers-are-tuned-with-a-greedy-route-sim-on-the-real-map-to-half-the-combat-nodes-cleared
 ---
 
-> **Superseded in part (test branch slice-66):** the Moonlight currency rework (PRD `moonlight-currency`, ADR `moonlight-is-a-per-turn-currency-spent-through-a-spend-gate`) replaces the Moonlight rules below (the passive +1 damage and block, the multiplier cards, the once-paid Moon-phase and spenders, FR-7 / FR-9..FR-12, FR-21) and the card list. History is kept as written; the PRD is the current spec.
+> **Superseded in part:** the Moonlight currency rework (PRD `moonlight-currency`, ADR `moonlight-is-a-per-turn-currency-spent-through-a-spend-gate`) replaces the Moonlight rules below (the passive +1 damage and block, the multiplier cards, the once-paid Moon-phase and spenders, FR-7 / FR-9..FR-12, FR-21) and the card list. History is kept as written; the PRD is the current spec.
 
 # Dreams card pool
 

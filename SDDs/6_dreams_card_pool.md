@@ -4,7 +4,7 @@ Version 2026-12-13. Source: the designer's SDD (Claude Doc https://claude.ai/art
 2026-12-12), with every open point settled in a design grilling session on 2026-12-13. Where the two differ, this
 document wins.
 
-> **Superseded in part (test branch slice-66):** the Moonlight currency rework (PRD `moonlight-currency`, ADR `moonlight-is-a-per-turn-currency-spent-through-a-spend-gate`) replaces the Moonlight rules below (the passive +1 damage and block, the multiplier cards, the once-paid Moon-phase and spenders, FR-7 / FR-9..FR-12, FR-21) and the card list. History is kept as written; the PRD is the current spec.
+> **Superseded in part:** the Moonlight currency rework (PRD `moonlight-currency`, ADR `moonlight-is-a-per-turn-currency-spent-through-a-spend-gate`) replaces the Moonlight rules below (the passive +1 damage and block, the multiplier cards, the once-paid Moon-phase and spenders, FR-7 / FR-9..FR-12, FR-21) and the card list. History is kept as written; the PRD is the current spec.
 
 ## Purpose and scope
 

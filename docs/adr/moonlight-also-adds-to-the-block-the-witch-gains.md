@@ -6,12 +6,13 @@ tags: []
 generated:
   by: arkouda/0.8.0
   at: 2026-12-16T07:52:04Z
-status: stable
-lifecycle: accepted
+status: deprecated
+lifecycle: superseded
+superseded_by: moonlight-is-a-per-turn-currency-spent-through-a-spend-gate
 deciders: []
 ---
 
-> Proposed to be superseded by `moonlight-is-a-per-turn-currency-spent-through-a-spend-gate` (test branch).
+> Superseded by `moonlight-is-a-per-turn-currency-spent-through-a-spend-gate`: Moonlight no longer adds to block.
 
 # Moonlight also adds to the block the witch gains
 

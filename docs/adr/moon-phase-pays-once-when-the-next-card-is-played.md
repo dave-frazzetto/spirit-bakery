@@ -11,7 +11,7 @@ lifecycle: accepted
 deciders: []
 ---
 
-> Proposed to be superseded by `moonlight-is-a-per-turn-currency-spent-through-a-spend-gate` (test branch).
+> Amended by `moonlight-is-a-per-turn-currency-spent-through-a-spend-gate`: Moon-phase charges only when it is the sole link.
 
 # Moon-phase pays once when the next card is played
 

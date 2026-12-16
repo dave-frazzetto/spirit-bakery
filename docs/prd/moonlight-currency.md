@@ -1,13 +1,13 @@
 ---
 type: Product Requirements Document
 title: Moonlight currency
-description: 'Moonlight becomes a per-turn currency with no passive bonus: generators fill it, spenders (activate, empower, spend all) and Moon-phase links consume it; every card reworked, six new cards, test branch'
+description: 'Moonlight becomes a per-turn currency with no passive bonus: generators fill it, spenders (activate, empower, spend all) and Moon-phase links consume it; every card reworked, six new cards'
 tags: []
 generated:
   by: arkouda/0.8.0
   at: 2026-12-16T15:36:44Z
-status: draft
-lifecycle: draft
+status: stable
+lifecycle: shipped
 owner: []
 decisions:
   - moonlight-is-a-per-turn-currency-spent-through-a-spend-gate
@@ -17,8 +17,7 @@ decisions:
 
 ## Status
 
-Draft. A test branch (`slice-66-moonlight-currency`, draft PR with the `preview` label): not merged into `main` until the
-owner has played it.
+Shipped. Built on the test branch `slice-66-moonlight-currency`, played by the owner on its web preview, then merged.
 
 ## Problem
 
