@@ -25,7 +25,8 @@ extends RefCounted
 ## [code]school[/code] (none, dreams), [code]wildcard[/code], [code]sweep[/code] (the card hits every enemy; cards
 ## otherwise hit the front enemy, so use [code]target[/code] only for opponent_front or self), [code]ethereal[/code],
 ## [code]moon_phase[/code], [code]moon_phase_cost[/code] (0..9), [code]fits_anywhere[/code], [code]dynamic_cost[/code]
-## and [code]token[/code] (every flag is yes / no). A [code]token = yes[/code] card is written to
+## and [code]token[/code] (every flag is yes / no), and [code]reward[/code] (yes / no: whether the dungeon may offer the card
+## as a reward, field [code]in_reward_pool[/code]; an empty cell keeps the card's value, a new card is in the pool). A [code]token = yes[/code] card is written to
 ## [code]cards_dir/tokens/<id>.tres[/code] (made in fights only, kept out of lists and rewards).
 ## A [code]hexed = yes[/code] card (the permanent upgrade of a deck card, PRD hexed-cards) is written to
 ## [code]cards_dir/hexed/<id>.tres[/code]; its [code]hexed_of[/code] cell names the base card id (required, it must exist
@@ -49,12 +50,12 @@ const STATUS_ERROR := "error"
 
 const KNOWN_COLUMNS: PackedStringArray = [
 	"id", "name", "kind", "rarity", "cost", "target", "effects", "description", "rules_text", "color", "school", "wildcard", "sweep",
-	"ethereal", "moon_phase", "moon_phase_cost", "fits_anywhere", "dynamic_cost", "token", "hexed", "hexed_of",
+	"ethereal", "moon_phase", "moon_phase_cost", "fits_anywhere", "dynamic_cost", "token", "hexed", "hexed_of", "reward",
 ]
 const REQUIRED_FOR_NEW: PackedStringArray = ["name", "kind", "cost", "effects"]
 ## Card fields compared (and shown in diffs), in display order.
 const CARD_FIELDS: PackedStringArray = [
-	"display_name", "kind", "school", "wildcard", "sweep", "ethereal", "moon_phase", "moon_phase_cost", "fits_anywhere", "dynamic_cost", "token", "hexed", "hexed_of",
+	"display_name", "kind", "school", "wildcard", "sweep", "ethereal", "moon_phase", "moon_phase_cost", "fits_anywhere", "dynamic_cost", "token", "hexed", "hexed_of", "in_reward_pool",
 	"rarity", "cost", "target_rule", "description", "rules_text", "placeholder_color", "effects",
 ]
 ## Columns holding a yes / no flag, and the card field each one sets.
@@ -293,6 +294,12 @@ func _fill_card(row: Dictionary, card: CardData, cells: Dictionary[String, Strin
 			_add_error(row, "bad_value", "%s '%s' must be yes or no." % [column.capitalize(), cells[column]])
 		else:
 			card.set(column, flag == 1)
+	if not cells.get("reward", "").is_empty():
+		var reward: int = _parse_bool(cells["reward"])
+		if reward < 0:
+			_add_error(row, "bad_value", "Reward '%s' must be yes or no." % cells["reward"])
+		else:
+			card.in_reward_pool = reward == 1
 	if not cells.get("hexed_of", "").is_empty():
 		card.hexed_of = StringName(cells["hexed_of"].strip_edges().to_lower())
 		card.hexed = true

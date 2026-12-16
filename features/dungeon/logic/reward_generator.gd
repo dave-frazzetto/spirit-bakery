@@ -36,11 +36,7 @@ func generate_offer(level: int, rng: RandomNumberGenerator, size: int = -1) -> A
 	var commons: Array[CardData] = []
 	var uncommons: Array[CardData] = []
 	var rares: Array[CardData] = []
-	var seen: Dictionary[CardData, bool] = {}
-	for card: CardData in pool.cards:
-		if card == null or card.token or card.hexed or card.rarity == CardData.Rarity.LEGENDARY or seen.has(card):
-			continue
-		seen[card] = true
+	for card: CardData in pool.available_cards():
 		match card.rarity:
 			CardData.Rarity.RARE:
 				rares.append(card)

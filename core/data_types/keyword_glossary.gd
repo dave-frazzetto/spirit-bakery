@@ -71,7 +71,7 @@ func entries_for(card: CardData, live_info: Dictionary = {}) -> Array[KeywordEnt
 		var formula: String = card.get_live_formula(live_info)
 		if not formula.is_empty():
 			var entry := KeywordEntry.new()
-			entry.keyword = "Damage now"
+			entry.keyword = "Damage now" if card.effects.any(func(e: CardEffect) -> bool: return e != null and e.deals_damage()) else "Block now"
 			entry.description = formula
 			out.push_front(entry)
 	if card.is_spored():

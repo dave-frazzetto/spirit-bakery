@@ -5,8 +5,9 @@
 [ext_resource type="Resource" path="res://data/cards/moonlight_beam.tres" id="c_moonlight_beam"]
 [ext_resource type="Resource" path="res://data/cards/pillow_punch.tres" id="c_pillow_punch"]
 [ext_resource type="Resource" path="res://data/cards/dreamcatcher.tres" id="c_dreamcatcher"]
+[ext_resource type="Resource" path="res://data/cards/moon_protection.tres" id="c_moon_protection"]
 
 [resource]
 script = ExtResource("1")
 display_name = "Starter deck"
-cards = Array[ExtResource("2")]([ExtResource("c_moonlight_beam"), ExtResource("c_moonlight_beam"), ExtResource("c_pillow_punch"), ExtResource("c_pillow_punch"), ExtResource("c_pillow_punch"), ExtResource("c_dreamcatcher"), ExtResource("c_dreamcatcher"), ExtResource("c_dreamcatcher")])
+cards = Array[ExtResource("2")]([ExtResource("c_moonlight_beam"), ExtResource("c_moonlight_beam"), ExtResource("c_pillow_punch"), ExtResource("c_pillow_punch"), ExtResource("c_pillow_punch"), ExtResource("c_dreamcatcher"), ExtResource("c_dreamcatcher"), ExtResource("c_dreamcatcher"), ExtResource("c_moon_protection"), ExtResource("c_moon_protection")])

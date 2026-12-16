@@ -87,3 +87,33 @@ func test_tokens_are_never_offered() -> void:
 		var rng := RandomNumberGenerator.new()
 		rng.seed = s
 		assert_does_not_have(generator.generate_offer(1, rng, 5), token)
+
+
+## Rule (ADR reward-pool-scans-data-cards...): the pool offers cards with in_reward_pool on, never a token, a hexed or a
+## Legendary card, and it scans a folder when no card list is injected. The folder is a fixture written by the test.
+func test_pool_honours_in_reward_pool_flag_and_scans_a_folder() -> void:
+	var dir: String = "user://reward_pool_scan_test"
+	DirAccess.make_dir_recursive_absolute(dir)
+	var made: Dictionary[String, CardData] = {}
+	for key: String in ["offered", "excluded", "token", "hexed", "legendary"]:
+		var card: CardData = DungeonTestSupport.make_card(key)
+		card.in_reward_pool = key != "excluded"
+		card.token = key == "token"
+		card.hexed = key == "hexed"
+		if key == "legendary":
+			card.rarity = CardData.Rarity.LEGENDARY
+		assert_eq(ResourceSaver.save(card, dir + "/" + key + ".tres"), OK)
+		made[key] = card
+	var pool := RewardPool.new()
+	pool.scan_dir = dir
+	var names: Array[String] = []
+	for card: CardData in pool.available_cards():
+		names.append(card.display_name)
+	assert_eq(names, ["offered"] as Array[String], "only the flagged, plain card of the folder")
+	assert_eq(RewardPool.new().available_cards().size(), 0, "no scan folder and no cards: empty")
+	var injected := RewardPool.new()
+	injected.scan_dir = dir
+	injected.cards = [made["excluded"], made["offered"]] as Array[CardData]
+	assert_eq(injected.available_cards(), [made["offered"]] as Array[CardData], "an injected list replaces the scan and still honours the flag")
+	for f: String in DirAccess.get_files_at(dir):
+		DirAccess.remove_absolute(dir + "/" + f)

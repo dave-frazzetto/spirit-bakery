@@ -37,8 +37,8 @@ extends Resource
 @export_range(1, 8) var max_living_enemies: int = 4
 @export_group("")
 @export_group("Moonlight")
-## Template of the witch's Moonlight status (+1 damage per stack on every hit she deals to enemies this turn; SDD 6
-## FR-9). Null = a plain [MoonlightStatus] with id `moonlight`.
+## Template of the witch's Moonlight status (+1 damage per stack on every hit she deals to enemies and +1 block per stack on every block she gains
+## this turn; SDD 6 FR-9). Null = a plain [MoonlightStatus] with id `moonlight`.
 @export var moonlight: MoonlightStatus
 ## Most Moonlight the witch can hold at once (SDD 6 FR-11). 0 = no cap.
 @export_range(0, 999) var moonlight_cap: int = 0

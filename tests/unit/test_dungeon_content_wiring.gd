@@ -4,9 +4,7 @@ extends GutTest
 
 func test_reward_pool_holds_real_cards() -> void:
 	var pool: RewardPool = load("res://data/dungeon/reward_pool.tres")
-	assert_false(pool.cards.is_empty(), "there is something to win")
-	for card: CardData in pool.cards:
-		assert_not_null(card, "no empty slot in the reward pool")
+	assert_false(pool.available_cards().is_empty(), "there is something to win")
 
 
 ## Rule (SDD 6 FR-4, FR-5): the reward pool and every deck hold no token and no Spore, the pool has no duplicates and no
@@ -23,7 +21,7 @@ func test_pool_and_decks_hold_only_player_cards() -> void:
 			assert_false(card.token, "%s: no token in a deck" % card.display_name)
 			assert_ne(card.resource_path, "res://data/cards/spore.tres", "no Spore in a deck")
 	var seen: Dictionary[CardData, bool] = {}
-	for card: CardData in pool.cards:
+	for card: CardData in pool.available_cards():
 		assert_false(seen.has(card), "%s is in the pool once" % card.display_name)
 		seen[card] = true
 		assert_false(card.token, "%s: no token in the pool" % card.display_name)

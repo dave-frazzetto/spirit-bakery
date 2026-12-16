@@ -12,6 +12,8 @@ owner: []
 decisions:
   - statuses-last-until-the-end-of-their-owner-s-turn-and-stack
   - moonlight-is-a-witch-status-read-live-through-one-damage-pipeline
+  - moonlight-also-adds-to-the-block-the-witch-gains
+  - reward-pool-scans-data-cards-with-a-per-card-in-reward-pool-flag
   - sequence-entries-carry-a-chain-cost-and-one-live-cost-function
   - hand-of-three-discarded-every-turn-no-draw-cap
   - reward-rarity-by-map-depth-for-every-fight-and-the-shop

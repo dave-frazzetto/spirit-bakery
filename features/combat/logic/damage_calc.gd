@@ -2,6 +2,7 @@ class_name DamageCalc
 extends RefCounted
 ## The single damage pipeline for one hit (SDD 6 dreams card pool, "Damage order"; FR-9, FR-20). Node-free, static.
 ##
+## (Block has its own, shorter pipeline, [method block_gain]: base + the witch's Moonlight, then Frail.)
 ## (base + Moonlight [the witch hitting an enemy, read live] + flat bonuses (attack bonus trait, flat statuses such as
 ## Rally)) x card multiplier x Sequence Might (the witch hitting someone else) x the witch's star percents (Desperation, Shellbreaker: added
 ## into one factor, the witch hitting an enemy) x Weak (the source's status factors),
@@ -13,7 +14,7 @@ extends RefCounted
 ## multiplier (1 = none).
 static func hit(engine: CombatEngine, source: Combatant, target: Combatant, base: int, multiplier: int = 1) -> int:
 	var flat: int = base + flat_bonus(source)
-	# Moonlight: +1 per stack on every hit the witch deals to an enemy (never self-damage, never block; SDD 6 FR-9).
+	# Moonlight: +1 per stack on every hit the witch deals to an enemy (never self-damage; block has its own, see block_gain).
 	if source.is_witch and not target.is_witch and engine != null:
 		flat += engine.moonlight()
 	var value: float = float(maxi(0, flat)) * multiplier
@@ -44,19 +45,28 @@ static func weak_factor(source: Combatant) -> float:
 	return maxf(0.0, factor)
 
 
-## Block [param gainer] really gains from [param amount]: the product of its statuses'
-## [method StatusEffect.block_factor] (Frail, never below 0), rounded down while that factor is below 1; never below 0.
-## Frail is read from the combatant GAINING the block, whoever gives it: the witch's Frail cuts her block, an enemy's
-## Frail cuts the block it receives (its own or a Tank ally's). The one block formula, used by
-## [method EffectContext.gain_block] and the intent forecast ([method CombatEngine.intent_block]).
-static func block_gain(gainer: Combatant, amount: int) -> int:
-	var factor: float = 1.0
-	for status: StatusEffect in gainer.statuses:
-		factor *= status.block_factor()
-	factor = maxf(0.0, factor)
+## Block [param gainer] really gains from [param amount]: [param moonlight] (the witch's Moonlight, +1 per stack, added
+## once to a gain of at least 1; pass 0 for anyone else) is added to the base, THEN the product of the gainer's statuses'
+## [method StatusEffect.block_factor] (Frail, never below 0) applies, rounded down while that factor is below 1; never
+## below 0. Frail is read from the combatant GAINING the block, whoever gives it: the witch's Frail cuts her block, an
+## enemy's Frail cuts the block it receives (its own or a Tank ally's). The one block formula, used by
+## [method EffectContext.gain_block] and the intent forecast ([method CombatEngine.intent_block], which never passes
+## Moonlight: only the witch's own block grows with it).
+static func block_gain(gainer: Combatant, amount: int, moonlight: int = 0) -> int:
+	if amount > 0:
+		amount += maxi(0, moonlight)
+	var factor: float = block_factor(gainer)
 	if factor < 1.0:
 		return maxi(0, floori(amount * factor + 1e-6))
 	return maxi(0, amount)
+
+
+## Product of the gainer's statuses' [method StatusEffect.block_factor] (Frail), never below 0.
+static func block_factor(gainer: Combatant) -> float:
+	var factor: float = 1.0
+	for status: StatusEffect in gainer.statuses:
+		factor *= status.block_factor()
+	return maxf(0.0, factor)
 
 
 ## Flat damage the source adds to every hit: its attack bonus trait plus its statuses' flat bonuses.

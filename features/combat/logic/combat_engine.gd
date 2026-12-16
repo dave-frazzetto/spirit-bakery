@@ -290,14 +290,15 @@ func live_cost(card: CardData) -> int:
 	return maxi(0, base - cost_discount)
 
 
-## The live numbers a card's text shows in hand (see [method CardEffect.live_text]): the witch's Moonlight, the living
-## enemies and the card's position in the sequence if it were played now (player entries + 1 when it links, else 1:
+## The live numbers a card's text shows in hand (see [method CardEffect.live_text]): the witch's Moonlight, her Frail
+## ([code]block_factor[/code]), the living enemies and the card's position in the sequence if it were played now (player entries + 1 when it links, else 1:
 ## a play that breaks restarts the sequence).
 func live_info(card: CardData) -> Dictionary:
 	var position: int = 1
 	if sequence.has_player_entries() and would_extend(card):
 		position = sequence.entries.filter(func(e: SequenceEntry) -> bool: return not e.is_enemy()).size() + 1
-	return {"moonlight": moonlight(), "living_enemies": enemies.size(), "position": position, "damage_notes": damage_notes()}
+	return {"moonlight": moonlight(), "living_enemies": enemies.size(), "position": position, "damage_notes": damage_notes(),
+			"block_factor": DamageCalc.block_factor(witch)}
 
 
 ## Whether a play may aim at [param target]: null (keep the aim) or a living enemy (a charmed one too).
