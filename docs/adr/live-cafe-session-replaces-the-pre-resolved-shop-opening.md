@@ -15,7 +15,7 @@ deciders: []
 
 ## Status
 
-Accepted
+Accepted. The order parts (order spirits first, uncollected orders filled at sleep) are superseded by `orders-removed-the-cafe-is-open-from-day-one`; the live session stands.
 
 ## Context
 

@@ -45,7 +45,6 @@ const KEY_OVERLAY := &"overlay"
 @onready var _add_1000_button: Button = %Add1000ObolsButton
 @onready var _fill_pantry_button: Button = %FillPantryButton
 @onready var _add_pastries_button: Button = %AddPastriesButton
-@onready var _regenerate_orders_button: Button = %RegenerateOrdersButton
 @onready var _reopen_shop_button: Button = %ReopenShopButton
 @onready var _sleep_button: Button = %SleepNowButton
 @onready var _clear_compost_button: Button = %ClearCompostButton
@@ -106,7 +105,6 @@ func _ready() -> void:
 	_add_1000_button.pressed.connect(func() -> void: add_obols(large_obols))
 	_fill_pantry_button.pressed.connect(fill_pantry)
 	_add_pastries_button.pressed.connect(add_pastries)
-	_regenerate_orders_button.pressed.connect(regenerate_orders)
 	_reopen_shop_button.pressed.connect(reopen_shop)
 	_sleep_button.pressed.connect(sleep_now)
 	_clear_compost_button.pressed.connect(clear_compost)
@@ -182,24 +180,11 @@ func add_pastries() -> void:
 	_done("Added %d pastries" % added)
 
 
-func regenerate_orders() -> void:
-	if not GameState.shop_log.is_empty():
-		# Entries of the shop log point at today's orders by index: new orders would no longer match them.
-		_done("Orders were already collected today: sleep first to get new orders")
-		return
-	DayCycle.regenerate_orders()
-	_done("Today's orders regenerated (%d orders)" % GameState.current_orders.size())
-
-
-## Lets today's shop session be held again (PRD cafe-and-popularity FR-11): orders already collected stay collected.
+## Lets today's shop session be held again (PRD cafe-and-popularity FR-11).
 ## The witch opens it at the shop sign on the next visit.
 func reopen_shop() -> void:
 	DayCycle.reopen_shop()
-	var left: int = 0
-	for order: CustomerOrder in DayCycle.uncollected_orders():
-		if order != null:
-			left += 1
-	_done("Shop reopened: %d orders still to collect, popularity %d (%s)" % [left, GameState.popularity,
+	_done("Shop reopened: popularity %d (%s)" % [GameState.popularity,
 			Popularity.tier_name(Popularity.tier())])
 
 

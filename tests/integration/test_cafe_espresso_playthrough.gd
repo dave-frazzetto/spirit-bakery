@@ -1,5 +1,5 @@
 extends RoutedTest
-## PRD cafe-and-popularity stage 5 (FR-23, FR-26, FR-29, FR-30): a live session with the cafe and the espresso
+## PRD cafe-and-popularity stage 5 (FR-23, FR-26, FR-29, FR-30): a live session with the espresso
 ## machine (and the milk steamer) through the real shop front scene. Guests ask for pastries and drinks; the witch
 ## carries pastries from the counter and brews each drink at the machine (on the oldest ticket, through the ticket
 ## rail when several are open), then serves it at the guest's table until the session ends on its own. Flow only:
@@ -15,9 +15,6 @@ func _grant(flag: StringName) -> void:
 
 
 func _stock_plenty() -> void:
-	for order: CustomerOrder in GameState.current_orders:
-		if order != null and order.recipe != null:
-			GameState.add_crafted_good(order.recipe.id, order.quantity)
 	for recipe: RecipeData in DayCycle.book().recipes:
 		if recipe != null and recipe.id != &"":
 			GameState.add_crafted_good(recipe.id, 40)
@@ -27,7 +24,6 @@ func _stock_plenty() -> void:
 func _open_shop_front(demo_seen: bool = true) -> ShopFront:
 	GameState.set_flag(EspressoTourPlan.ESPRESSO_SEEN, demo_seen)
 	GameState.set_flag(EspressoTourPlan.MILK_SEEN, demo_seen)
-	_grant(&"unlocks_cafe_tables")
 	_grant(&"unlocks_espresso_machine")
 	_grant(&"unlocks_milk_steamer")
 	_stock_plenty()
@@ -72,7 +68,6 @@ func test_a_cafe_session_with_drinks_is_played_to_its_end_card() -> void:
 	var popularity_before: int = GameState.popularity
 	assert_true(shop.open_shop())
 	var session: CafeSession = shop.get_session()
-	shop.serve_orders_now()
 
 	var drinks_served: int = 0
 	var pastries_served: int = 0
@@ -145,7 +140,6 @@ func test_several_drink_bubbles_bring_up_the_ticket_rail() -> void:
 	var shop: ShopFront = await _open_shop_front()
 	assert_true(shop.open_shop())
 	var session: CafeSession = shop.get_session()
-	shop.serve_orders_now()
 	for step: int in 600:
 		if session.open_drink_bubbles().size() > 1 or session.is_ended():
 			break
@@ -173,7 +167,6 @@ func test_the_first_espresso_plays_the_onboarding_demo_once_with_the_cafe_frozen
 	var shop: ShopFront = await _open_shop_front(false)
 	assert_true(shop.open_shop())
 	var session: CafeSession = shop.get_session()
-	shop.serve_orders_now()
 	assert_true(shop.open_espresso())
 	if shop.is_ticket_rail_open():
 		assert_true(shop.pick_ticket(0))
@@ -207,7 +200,6 @@ func test_the_first_espresso_plays_the_onboarding_demo_once_with_the_cafe_frozen
 func test_skipping_the_demo_counts_as_seen_and_unfreezes_the_cafe() -> void:
 	var shop: ShopFront = await _open_shop_front(false)
 	assert_true(shop.open_shop())
-	shop.serve_orders_now()
 	assert_true(shop.open_espresso())
 	if shop.is_ticket_rail_open():
 		assert_true(shop.pick_ticket(0))

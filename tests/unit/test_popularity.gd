@@ -10,8 +10,8 @@ func before_each() -> void:
 	_settings.popularity_start = 10
 	_settings.popularity_min = 0
 	_settings.popularity_max = 100
-	_settings.order_win_popularity = 4
-	_settings.order_fail_factor = 0.5
+	_settings.serve_win_popularity = 4
+	_settings.serve_fail_factor = 0.5
 	_settings.popularity_tier_mid_from = 30
 	_settings.popularity_tier_high_from = 70
 	_settings.cost_tier_mid_from = 5
@@ -54,10 +54,10 @@ func test_no_signal_when_nothing_moves() -> void:
 
 
 func test_win_and_fail_amounts() -> void:
-	assert_eq(Popularity.win_amount(_settings), _settings.order_win_popularity)
-	assert_eq(Popularity.fail_amount(_settings), roundi(_settings.order_win_popularity * _settings.order_fail_factor))
+	assert_eq(Popularity.win_amount(_settings), _settings.serve_win_popularity)
+	assert_eq(Popularity.fail_amount(_settings), roundi(_settings.serve_win_popularity * _settings.serve_fail_factor))
 	var start: int = GameState.popularity
-	assert_eq(Popularity.win(), _settings.order_win_popularity)
+	assert_eq(Popularity.win(), _settings.serve_win_popularity)
 	assert_eq(Popularity.fail(), -Popularity.fail_amount(_settings))
 	assert_eq(GameState.popularity, start + Popularity.win_amount(_settings) - Popularity.fail_amount(_settings))
 

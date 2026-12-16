@@ -33,8 +33,6 @@ var familiar_stars: Dictionary[StringName, Dictionary] = {}
 var familiar_stars_bought: Dictionary[StringName, int] = {}
 ## Owned bakery upgrade ids (PRD bakery-day-loop FR-12); bought through UpgradeShop.
 var bakery_upgrades: Array[StringName] = []
-## Today's spirits' orders, in board order (built by DayCycle.start_day; runtime objects, recipes shared).
-var current_orders: Array[CustomerOrder] = []
 ## Story flags, for example &"intro_seen".
 var story_flags: Dictionary[StringName, bool] = {}
 
@@ -48,7 +46,7 @@ var shift_locked: bool = false:
 			return
 		shift_locked = value
 		EventBus.shift_lock_changed.emit(shift_locked)
-## Seeds the daily orders and openings; randomized by New Game.
+## Seeds the daily random draws (garden); randomized by New Game.
 var world_seed: int = 0
 ## True once today's dungeon expedition started (whatever its outcome); cleared by DayCycle.start_day.
 var door_used_today: bool = false:
@@ -62,14 +60,12 @@ var door_used_today: bool = false:
 var shop_open: bool = false
 ## True once today's shop session started (one a day, PRD cafe-and-popularity FR-12); cleared by DayCycle.start_day.
 var shop_session_done_today: bool = false
-## Today's shop log, in the order things happened: orders collected or failed, cafe guests' bubbles served or failed,
-## happy bonuses (DayCycle.record_shop_entry). Today's order i is collected when an ORDER entry has order_index i.
+## Today's shop log, in the order things happened: cafe guests' bubbles served or failed,
+## happy bonuses (DayCycle.record_shop_entry).
 ## Cleared by DayCycle.start_day; the day's summary is built from it at sleep.
 var shop_log: Array[ShopCustomer] = []
 ## Yesterday's sales, shown on waking; null when there is nothing to show (the kitchen clears it after showing).
 var last_day_summary: DaySummary = null
-## True once the orders board was shown today.
-var orders_board_seen_today: bool = false
 ## The planned shift between Pastry Time and the results screen. Its
 ## ingredients are still in [member ingredients]. Not saved.
 var pending_shift: ShiftPlan = null
@@ -116,7 +112,6 @@ func start_new_game(config: NewGameConfig = null) -> void:
 	for familiar_id: StringName in had_stars:
 		EventBus.familiar_stars_changed.emit(familiar_id)
 	bakery_upgrades = []
-	current_orders = []
 	story_flags = {}
 	compost = {}
 	shift_locked = false

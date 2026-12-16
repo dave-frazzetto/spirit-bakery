@@ -24,8 +24,8 @@ func before_each() -> void:
 	_settings.popularity_tier_high_from = 80
 	_settings.cost_tier_mid_from = 5
 	_settings.cost_tier_high_from = 10
-	_settings.order_win_popularity = 4
-	_settings.order_fail_factor = 0.5
+	_settings.serve_win_popularity = 4
+	_settings.serve_fail_factor = 0.5
 	_settings.table_service_money_bonus = 0.5
 	_settings.pastry_patience_seconds = 30.0
 	_settings.drink_patience_seconds = 20.0
@@ -40,7 +40,6 @@ func before_each() -> void:
 	_bun = RecipeData.new()
 	_bun.id = &"bun"
 	_bun.walk_in_price = 3
-	_bun.order_price = 5
 	_bun.demand_weight = 1.0
 	_book = RecipeBook.new()
 	_book.recipes = [_bun] as Array[RecipeData]
@@ -73,7 +72,7 @@ func _session(stock: Dictionary, drinks: Array, popularity: int = 0, seats: int 
 	typed_stock.assign(stock)
 	var typed_drinks: Array[DrinkData] = []
 	typed_drinks.assign(drinks)
-	return CafeSession.new(_settings, _book, popularity, typed_stock, [] as Array[CustomerOrder], true, seats,
+	return CafeSession.new(_settings, _book, popularity, typed_stock, seats,
 			seed_value, typed_drinks)
 
 

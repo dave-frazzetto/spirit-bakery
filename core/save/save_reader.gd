@@ -138,31 +138,7 @@ func stars(key: String) -> Dictionary[StringName, Dictionary]:
 	return out
 
 
-func orders(key: String, recipes: Dictionary) -> Array[CustomerOrder]:
-	var out: Array[CustomerOrder] = []
-	var by_id: Dictionary = {}
-	for recipe: RecipeData in DayCycle.book().recipes:
-		if recipe != null:
-			by_id[recipe.id] = recipe
-	for raw: Variant in array(key):
-		if typeof(raw) != TYPE_DICTIONARY:
-			fail("%s has a bad entry" % key)
-			return []
-		var recipe_id: Variant = raw.get("recipe")
-		var quantity: Variant = raw.get("quantity")
-		var customer: Variant = raw.get("customer")
-		var color: Variant = raw.get("color")
-		if typeof(recipe_id) != TYPE_STRING or not by_id.has(StringName(recipe_id)) \
-				or (typeof(quantity) != TYPE_INT and typeof(quantity) != TYPE_FLOAT) or int(quantity) < 0 \
-				or typeof(customer) != TYPE_STRING or typeof(color) != TYPE_STRING \
-				or not String(color).is_valid_html_color():
-			fail("%s has a bad entry" % key)
-			return []
-		out.append(CustomerOrder.new(by_id[StringName(recipe_id)], int(quantity), customer, Color.html(color)))
-	return out
-
-
-func shop_log(key: String, recipes: Dictionary, order_count: int) -> Array[ShopCustomer]:
+func shop_log(key: String, recipes: Dictionary) -> Array[ShopCustomer]:
 	var out: Array[ShopCustomer] = []
 	var drinks: DrinkMenu = DayCycle.drink_menu()
 	for raw: Variant in array(key):
@@ -170,17 +146,11 @@ func shop_log(key: String, recipes: Dictionary, order_count: int) -> Array[ShopC
 		if entry == null:
 			fail("%s has a bad entry" % key)
 			return []
-		if entry.kind == ShopCustomer.Kind.ORDER and (entry.order_index < 0 or entry.order_index >= order_count):
-			fail("%s: order index out of range" % key)
-			return []
 		if entry.kind == ShopCustomer.Kind.GUEST and entry.recipe_id != &"":
 			var known: bool = drinks.find(entry.recipe_id) != null if entry.drink else recipes.has(entry.recipe_id)
 			if not known:
 				fail("%s: unknown item %s" % [key, entry.recipe_id])
 				return []
-		elif entry.kind == ShopCustomer.Kind.ORDER and not recipes.has(entry.recipe_id):
-			fail("%s: unknown recipe %s" % [key, entry.recipe_id])
-			return []
 		if entry.taken_id != &"" and not recipes.has(entry.taken_id):
 			fail("%s: unknown pastry %s" % [key, entry.taken_id])
 			return []

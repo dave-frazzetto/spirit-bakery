@@ -15,7 +15,7 @@ deciders: []
 
 ## Status
 
-Accepted
+Accepted. The order parts (daily orders, `OrderGenerator`, `ShopOpening`, orders filled at sleep) are superseded by `orders-removed-the-cafe-is-open-from-day-one`; the rest stands.
 
 ## Context
 

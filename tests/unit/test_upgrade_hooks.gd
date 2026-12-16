@@ -16,27 +16,22 @@ func _upgrade(id: StringName) -> BakeryUpgrade:
 
 func before_each() -> void:
 	_bun = K.recipe(&"bun", {&"flour": 1}, 2, 4)
-	_bun.order_price = 4
 	_bun.walk_in_price = 2
 	var book := RecipeBook.new()
 	book.recipes = [_bun] as Array[RecipeData]
 	var settings := BakerySettings.new()
 	settings.cost_tier_mid_from = _bun.walk_in_price + 1
-	var cafe := _upgrade(&"cafe")
-	cafe.unlocks_cafe_tables = true
 	var coffee := _upgrade(&"coffee")
 	var mixer := _upgrade(&"mixer")
 	mixer.extra_yield_per_batch = 1
 	var fridge := _upgrade(&"fridge")
 	fridge.ingredients_never_spoil = true
 	var catalog := UpgradeCatalog.new()
-	catalog.upgrades = [cafe, coffee, mixer, fridge] as Array[BakeryUpgrade]
+	catalog.upgrades = [coffee, mixer, fridge] as Array[BakeryUpgrade]
 	BakeryModifiers.catalog_override = catalog
 	DayCycle.book_override = book
-	DayCycle.orders_config_override = OrdersConfig.new()
 	DayCycle.bakery_settings_override = settings
 	GameState.start_new_game()
-	GameState.current_orders.assign([])
 
 
 func after_each() -> void:
@@ -45,15 +40,14 @@ func after_each() -> void:
 	GameState.start_new_game()
 
 
-func test_cafe_owned_brings_guests_to_the_session() -> void:
+func test_day_one_cafe_brings_guests_with_no_upgrades() -> void:
+	assert_true(GameState.bakery_upgrades.is_empty())
 	GameState.add_crafted_good(&"bun", 1)
 	DayCycle.open_shop()
-	var closed: CafeSession = CafeBridge.start(6)
-	assert_eq(closed.guests_total(), 0, "no cafe, no guests")
-	UpgradeShop.grant(&"cafe")
-	DayCycle.reopen_shop()
-	var open: CafeSession = CafeBridge.start(6)
-	assert_eq(open.guests_total(), Popularity.guests_for_session(), "the cafe brings today's popularity's guests")
+	var session: CafeSession = CafeBridge.start(6)
+	assert_gt(session.guests_total(), 0, "guests come on day one")
+	assert_eq(session.guests_total(), Popularity.guests_for(GameState.popularity),
+			"as many as the starting popularity brings")
 
 
 func test_extra_yield_per_batch_is_added_to_each_batch() -> void:

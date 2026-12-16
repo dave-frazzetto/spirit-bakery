@@ -3,7 +3,6 @@
 [ext_resource type="Script" path="res://features/bakery/recipe_row.gd" id="1"]
 [ext_resource type="Script" path="res://core/ui/art_view.gd" id="2"]
 [ext_resource type="PackedScene" path="res://core/ui/night_clock.tscn" id="3"]
-[ext_resource type="Script" path="res://features/bakery/grimoire/bookmark_ribbon.gd" id="4"]
 [ext_resource type="Script" path="res://core/ui/coin_icon.gd" id="5"]
 
 [node name="RecipeRow" type="PanelContainer"]
@@ -69,21 +68,6 @@ custom_minimum_size = Vector2(20, 20)
 layout_mode = 2
 mouse_filter = 2
 script = ExtResource("5")
-
-[node name="OrderedRibbon" type="PanelContainer" parent="HBox/Text/NameRow"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-size_flags_vertical = 4
-mouse_filter = 2
-theme_type_variation = &"GrimoireRibbon"
-script = ExtResource("4")
-
-[node name="OrderedBadge" type="Label" parent="HBox/Text/NameRow/OrderedRibbon"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"GrimoireRibbonText"
-text = "ordered: 0"
 
 [node name="Ingredients" type="HFlowContainer" parent="HBox/Text"]
 unique_name_in_owner = true

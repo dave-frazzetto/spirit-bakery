@@ -1,6 +1,6 @@
 class_name KitchenSpot
 extends Button
-## A clickable spot in the kitchen (working table, pantry, door, orders board, shop). Draws a labelled
+## A clickable spot in the kitchen (working table, pantry, door, shop). Draws a labelled
 ## placeholder block through ArtView and highlights on hover. Emits the normal
 ## Button signal [signal BaseButton.pressed] when clicked. A spot can carry a small note
 ## ([method set_note], e.g. "Today's baking is done") and be locked ([method set_locked]: disabled and dimmed,

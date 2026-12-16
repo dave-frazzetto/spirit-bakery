@@ -12,7 +12,6 @@ func before_each() -> void:
 	_ingredient.id = &"test_flour"
 	_recipe = RecipeData.new()
 	_recipe.id = &"test_bun"
-	_recipe.order_price = 5
 	_recipe.base_yield = 2
 	var book := RecipeBook.new()
 	book.recipes = [_recipe] as Array[RecipeData]
@@ -81,20 +80,17 @@ func _populate() -> void:
 	GameState.door_used_today = true
 	GameState.shop_open = true
 	GameState.shop_session_done_today = true
-	GameState.orders_board_seen_today = true
-	GameState.current_orders = [CustomerOrder.new(_recipe, 3, "Mo", Color(0.2, 0.4, 0.6))] as Array[CustomerOrder]
 	var entry := ShopCustomer.new()
-	entry.kind = ShopCustomer.Kind.ORDER
+	entry.kind = ShopCustomer.Kind.GUEST
 	entry.customer_name = "Mo"
 	entry.customer_color = Color(0.2, 0.4, 0.6)
 	entry.recipe_id = &"test_bun"
-	entry.quantity = 3
+	entry.quantity = 1
 	entry.obols = 15
 	entry.success = true
-	entry.order_index = 0
 	entry.popularity_delta = 2
 	entry.taken_id = &"test_bun"
-	entry.taken = 3
+	entry.taken = 1
 	GameState.shop_log = [entry] as Array[ShopCustomer]
 	var summary := DaySummary.new()
 	summary.day = 3
@@ -105,7 +101,6 @@ func _populate() -> void:
 	summary.popularity_after = 20
 	summary.garden_gained = {&"test_flour": 2} as Dictionary[StringName, int]
 	GameState.last_day_summary = summary
-	DayCycle.set_reroll(2)
 
 
 ## to_dict through a real JSON text, as the save file does.
@@ -137,14 +132,6 @@ func test_round_trip_restores_every_field() -> void:
 	assert_true(GameState.door_used_today)
 	assert_true(GameState.shop_open)
 	assert_true(GameState.shop_session_done_today)
-	assert_true(GameState.orders_board_seen_today)
-	assert_eq(GameState.current_orders.size(), 1)
-	var order: CustomerOrder = GameState.current_orders[0]
-	assert_eq(order.recipe, _recipe)
-	assert_eq(order.quantity, 3)
-	assert_eq(order.customer_name, "Mo")
-	assert_eq(order.reward, 15)
-	assert_true(order.customer_color.is_equal_approx(Color(0.2, 0.4, 0.6)))
 	assert_eq(GameState.shop_log.size(), 1)
 	assert_eq(GameState.shop_log[0].obols, 15)
 	assert_eq(GameState.shop_log[0].popularity_delta, 2)
@@ -153,7 +140,6 @@ func test_round_trip_restores_every_field() -> void:
 	assert_eq(GameState.last_day_summary.customers.size(), 1)
 	assert_eq(GameState.last_day_summary.leftovers[&"test_bun"], 1)
 	assert_eq(GameState.last_day_summary.garden_gained[&"test_flour"], 2)
-	assert_eq(DayCycle.reroll(), 2)
 
 
 func test_null_summary_round_trips() -> void:
@@ -196,10 +182,10 @@ func test_unknown_card_path_is_refused() -> void:
 	_assert_refused_and_untouched(saved, "card")
 
 
-func test_unknown_recipe_in_orders_is_refused() -> void:
+func test_unknown_recipe_in_the_shop_log_is_refused() -> void:
 	_populate()
 	var saved: Dictionary = _through_json(GameState.to_dict())
-	saved["current_orders"][0]["recipe"] = "gone"
+	saved["shop_log"][0]["recipe_id"] = "gone"
 	_assert_refused_and_untouched(saved, "recipe")
 
 
@@ -235,7 +221,7 @@ func test_bad_star_ranks_are_refused() -> void:
 
 
 func test_missing_key_is_refused() -> void:
-	for key: String in ["day", "deck", "current_orders", "shop_log", "last_day_summary", "story_flags", "reroll"]:
+	for key: String in ["day", "deck", "shop_log", "last_day_summary", "story_flags"]:
 		var saved: Dictionary = _through_json(GameState.to_dict())
 		saved.erase(key)
 		_assert_refused_and_untouched(saved, key)
@@ -245,10 +231,3 @@ func test_wrong_type_is_refused() -> void:
 	var saved: Dictionary = _through_json(GameState.to_dict())
 	saved["obols"] = "lots"
 	_assert_refused_and_untouched(saved, "obols")
-
-
-func test_order_index_out_of_range_is_refused() -> void:
-	_populate()
-	var saved: Dictionary = _through_json(GameState.to_dict())
-	saved["shop_log"][0]["order_index"] = 5
-	_assert_refused_and_untouched(saved, "order index")

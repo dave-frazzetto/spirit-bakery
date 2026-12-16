@@ -8,7 +8,6 @@
 [ext_resource type="PackedScene" path="res://features/bakery/compost_panel.tscn" id="6"]
 [ext_resource type="PackedScene" path="res://features/bakery/onboarding_tour.tscn" id="7"]
 [ext_resource type="PackedScene" path="res://core/ui/day_hud.tscn" id="8"]
-[ext_resource type="PackedScene" path="res://features/bakery/orders_board_panel.tscn" id="9"]
 [ext_resource type="PackedScene" path="res://features/bakery/day_summary_popup.tscn" id="10"]
 [ext_resource type="PackedScene" path="res://features/bakery/garden_panel.tscn" id="12"]
 [ext_resource type="PackedScene" path="res://core/ui/cauldron.tscn" id="13"]
@@ -407,16 +406,6 @@ offset_bottom = 1040.0
 spot_label = "Compost\nbin"
 art_color = Color(0.36, 0.45, 0.22, 1)
 
-[node name="OrdersBoardButton" parent="." instance=ExtResource("3")]
-unique_name_in_owner = true
-layout_mode = 0
-offset_left = 870.0
-offset_top = 396.0
-offset_right = 1150.0
-offset_bottom = 550.0
-spot_label = "Orders\nboard"
-art_color = Color(0.7, 0.5, 0.3, 1)
-
 [node name="ShopButton" parent="." instance=ExtResource("3")]
 unique_name_in_owner = true
 layout_mode = 0
@@ -457,7 +446,7 @@ offset_right = 1560.0
 offset_bottom = 1040.0
 theme_override_colors/font_color = Color(1, 0.95, 0.85, 1)
 theme_override_font_sizes/font_size = 26
-text = "Board: today's orders   Cauldron: bake   Shop: sell   Pantry: stock   Door: the Abyss   Moon: sleep"
+text = "Cauldron: bake   Shop: sell   Pantry: stock   Door: the Abyss   Moon: sleep"
 horizontal_alignment = 1
 
 [node name="DayHud" parent="." instance=ExtResource("8")]
@@ -480,11 +469,6 @@ visible = false
 layout_mode = 1
 
 [node name="GardenPanel" parent="." instance=ExtResource("12")]
-unique_name_in_owner = true
-visible = false
-layout_mode = 1
-
-[node name="OrdersBoardPanel" parent="." instance=ExtResource("9")]
 unique_name_in_owner = true
 visible = false
 layout_mode = 1

@@ -1,13 +1,11 @@
 class_name ShopHud
 extends Control
 ## The shop front's HUD: the shared [DayHud] (day, Obols, popularity, Go to sleep), the shop's status, the Close shop
-## and fast-forward buttons of a running session, the confirm before leaving mid-session, the counter tray, the
-## espresso ticket rail, the session's end card, the controls hint, the speech and order bubbles and the flying
+## button of a running session, the confirm before leaving mid-session, the counter tray, the
+## espresso ticket rail, the session's end card, the controls hint, the speech bubbles and the flying
 ## coins. Touch mode ([InputMode]) adds a stick and an interact button that press the same Input Map actions as the
 ## keys. Presents only; every press goes upward as a signal.
 
-## The fast-forward button was pressed (order spirits only).
-signal fast_forward_pressed
 ## Close shop was pressed.
 signal close_shop_pressed
 ## The witch confirmed leaving mid-session (the shop closes).
@@ -24,22 +22,17 @@ signal ticket_rail_closed
 signal end_card_continued
 
 @export_multiline var controls_hint: String = "WASD / arrows: move    E: interact"
-## Added to the keyboard hint while the fast-forward button shows.
-@export var fast_forward_hint: String = "    F: fast forward"
 ## The hint in touch mode (the buttons name themselves).
 @export_multiline var touch_controls_hint: String = "Left thumb: move"
 @export var closed_title: String = "Closed"
 @export_multiline var closed_text: String = "Bake in Pastry Time tonight to open the shop."
 @export var open_title: String = "Open"
-@export var fast_forward_text: String = "Fast forward"
-@export var finish_now_text: String = "Serve the orders now"
 @export var closed_color: Color = Color(1.0, 0.55, 0.5)
 @export var open_color: Color = Color(0.6, 1.0, 0.6)
 
 @onready var _day_hud: DayHud = %DayHud
 @onready var _title: Label = %StatusTitle
 @onready var _status: Label = %StatusText
-@onready var _fast_forward: Button = %FastForwardButton
 @onready var _close_shop: Button = %CloseShopButton
 @onready var _hint: Label = %HintLabel
 @onready var _bubbles: Control = %Bubbles
@@ -58,7 +51,6 @@ signal end_card_continued
 
 
 func _ready() -> void:
-	_fast_forward.pressed.connect(func() -> void: fast_forward_pressed.emit())
 	_close_shop.pressed.connect(func() -> void: close_shop_pressed.emit())
 	_leave_button.pressed.connect(func() -> void:
 		_leave_confirm.visible = false
@@ -69,7 +61,6 @@ func _ready() -> void:
 	_ticket_rail.ticket_picked.connect(func(index: int) -> void: ticket_picked.emit(index))
 	_ticket_rail.closed.connect(func() -> void: ticket_rail_closed.emit())
 	_end_card.continued.connect(func() -> void: end_card_continued.emit())
-	_fast_forward.visible = false
 	_close_shop.visible = false
 	_leave_confirm.visible = false
 	_interact_button.visible = false
@@ -81,7 +72,7 @@ func _refresh_hint() -> void:
 	if InputMode.is_touch():
 		_hint.text = touch_controls_hint
 	else:
-		_hint.text = controls_hint + (fast_forward_hint if _fast_forward.visible else "")
+		_hint.text = controls_hint
 
 
 ## Closed shop: red title and [param text] (default: bake tonight first). No session buttons.
@@ -90,7 +81,6 @@ func show_closed(text: String = "") -> void:
 	_title.add_theme_color_override(&"font_color", closed_color)
 	_status.text = text if not text.is_empty() else closed_text
 	_close_shop.visible = false
-	set_fast_forward(false, false)
 
 
 ## Open shop: green title, [param status] (the live session's text, set by the shop front) and Close shop.
@@ -99,15 +89,6 @@ func show_open(status: String) -> void:
 	_title.add_theme_color_override(&"font_color", open_color)
 	_status.text = status
 	_close_shop.visible = true
-
-
-## The fast-forward button: shown while [param shown]; [param fast] (already fast) names the next press "serve
-## the orders now".
-func set_fast_forward(shown: bool, fast: bool) -> void:
-	_fast_forward.text = finish_now_text if fast else fast_forward_text
-	if _fast_forward.visible != shown:
-		_fast_forward.visible = shown
-		_refresh_hint()
 
 
 ## Touch mode: what the interact button does now ("" hides it).
@@ -193,10 +174,6 @@ func pop_coins(from: Vector2, amount: int, speed: float = 1.0) -> void:
 
 func get_day_hud() -> DayHud:
 	return _day_hud
-
-
-func get_fast_forward_button() -> Button:
-	return _fast_forward
 
 
 func get_close_shop_button() -> Button:

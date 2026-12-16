@@ -1,22 +1,18 @@
 class_name DaySummaryPopup
 extends BakeryPanel
-## The wake-up summary (PRD bakery-day-loop FR-3): yesterday's orders filled and failed (customer and what was
-## missing), walk-ins served (cafe), leftovers sent to the compost, the Obols earned and the popularity change (PRD
+## The wake-up summary (PRD bakery-day-loop FR-3): yesterday's guests served (cafe), leftovers sent to the compost, the Obols earned and the popularity change (PRD
 ## cafe-and-popularity FR-4, FR-5); with the Open Garden upgrade also the garden's morning harvest. View only; the
 ## kitchen shows it on waking and decides what closing it means.
 
 ## Recipe names.
 @export var book: RecipeBook = preload("res://data/recipe_book.tres")
 @export var title_format: String = "Good morning! Yesterday at the shop (day %d)"
-## Shown when the shop never opened and no order could be filled from the pastries in stock.
-@export var never_opened_text: String = "The shop never opened yesterday, and no order could be filled at bedtime."
-## Shown when the shop never opened but some orders were filled from pastries in stock at bedtime.
-@export var never_opened_filled_text: String = "The shop never opened yesterday: orders were filled from the pastries in stock."
-@export var line_font_size: int = 26
+## Shown when the shop never opened.
+@export var never_opened_text: String = "The shop never opened yesterday."
 ## Popularity line: {delta} the change with its sign, {value} the popularity now, {tier} its tier word.
 @export var popularity_format: String = "Popularity: {delta} (now {value}, {tier})"
-## Cafe line when the shop opened but no guest sat (no cafe, or nothing guests could order).
-@export var no_cafe_walk_ins_text: String = "No cafe guests: open a cafe to bring guests in."
+## Cafe line when the shop opened but no guest sat (no chairs, or nothing guests could order).
+@export var no_cafe_walk_ins_text: String = "No cafe guests came."
 ## Garden line: what grew, compost used.
 @export var garden_format: String = "The garden grew: %s (from %d compost)"
 @export var good_color: Color = Color(0.75, 1.0, 0.7)
@@ -27,8 +23,6 @@ var summary: DaySummary = null
 
 @onready var _title: Label = %Title
 @onready var _closed_note: Label = %ClosedNote
-@onready var _orders_header: Label = %OrdersHeader
-@onready var _order_lines: VBoxContainer = %OrderLines
 @onready var _walk_ins_label: Label = %WalkInsLabel
 @onready var _leftovers_label: Label = %LeftoversLabel
 @onready var _obols_label: Label = %ObolsLabel
@@ -40,16 +34,6 @@ var summary: DaySummary = null
 func show_summary(day_summary: DaySummary) -> void:
 	summary = day_summary
 	open()
-
-
-## The order lines' texts, in order (read by tests).
-func order_line_texts() -> Array[String]:
-	var out: Array[String] = []
-	for line: Node in _order_lines.get_children():
-		if line.is_queued_for_deletion():
-			continue
-		out.append((line.get_child(1) as Label).text)
-	return out
 
 
 func popularity_text() -> String:
@@ -68,18 +52,12 @@ func _refresh() -> void:
 	if not is_node_ready() or summary == null:
 		return
 	_title.text = title_format % summary.day
-	_closed_note.text = never_opened_filled_text if summary.orders_filled() > 0 else never_opened_text
+	_closed_note.text = never_opened_text
 	_closed_note.visible = not summary.shop_opened
-	for child: Node in _order_lines.get_children():
-		_order_lines.remove_child(child)
-		child.queue_free()
-	_orders_header.text = "Orders: %d filled, %d failed" % [summary.orders_filled(), summary.orders_failed()]
 	var guests: int = 0
 	var bought: Dictionary[StringName, int] = {}
 	for event: ShopCustomer in summary.customers:
-		if event.kind == ShopCustomer.Kind.ORDER:
-			_order_lines.add_child(_order_line(event))
-		elif event.kind == ShopCustomer.Kind.GUEST:
+		if event.kind == ShopCustomer.Kind.GUEST:
 			guests += 1
 			if event.success:
 				bought[event.recipe_id] = bought.get(event.recipe_id, 0) + 1
@@ -114,26 +92,6 @@ func _refresh_garden_line() -> void:
 	for id: StringName in summary.garden_gained:
 		parts.append("%s x%d" % [_ingredient_name(id), summary.garden_gained[id]])
 	_garden_label.text = garden_format % [", ".join(parts), used]
-
-
-func _order_line(event: ShopCustomer) -> Control:
-	var line := HBoxContainer.new()
-	line.add_theme_constant_override(&"separation", 12)
-	var mark := CheckMark.new()
-	mark.custom_minimum_size = Vector2(28, 28)
-	mark.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	mark.ok = event.success
-	line.add_child(mark)
-	var label := Label.new()
-	var wanted: String = "%s x%d" % [_recipe_name(event.recipe_id), event.quantity]
-	if event.success:
-		label.text = "%s collected %s: +%d Obols" % [event.customer_name, wanted, event.obols]
-	else:
-		label.text = "%s wanted %s: %d short" % [event.customer_name, wanted, event.missing]
-	label.add_theme_font_size_override(&"font_size", line_font_size)
-	label.add_theme_color_override(&"font_color", good_color if event.success else bad_color)
-	line.add_child(label)
-	return line
 
 
 ## "Plain Bun x2, Dream Cake x1" for recipe id -> count.

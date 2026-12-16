@@ -7,10 +7,10 @@ extends Control
 ## opening with an empty pantry announces [constant StoryTriggers.PLANNING_WITHOUT_INGREDIENTS] (Obi's hint,
 ## 16.1; its beat is once per run, so reopening the book for the upgrades does not replay it). The first time something can be planned, Obi's tour of the panel plays (15).
 ##
-## The day loop (PRD bakery-day-loop): the orders board lists today's orders, the shop spot goes to the shop front,
+## The day loop (PRD bakery-day-loop): the shop spot goes to the shop front,
 ## the door allows one expedition a day (locked with a note once used), the cauldron one preparation a day (cold, with
 ## a note, once done: PRD spell-book-planning FR-1), and the DayHud shows the day, the Obols and the Go to sleep moon. On waking the summary of
-## yesterday's sales shows first; closing it opens the orders board once that day.
+## yesterday's sales shows first.
 ##
 ## The spell book is one overlay with three sections (ADR bakery-book-overlay-with-sections-and-a-stage): recipes
 ## (tonight's planning), upgrades (bought with Obols, PRD bakery-day-loop slice 2) and familiars; it opens from the
@@ -29,11 +29,9 @@ const SHOP_FRONT_SCENE := &"shop_front"
 @onready var _inventory: KitchenSpot = %InventoryButton
 @onready var _compost: KitchenSpot = %CompostButton
 @onready var _door: KitchenSpot = %DoorButton
-@onready var _orders_board: KitchenSpot = %OrdersBoardButton
 @onready var _shop: KitchenSpot = %ShopButton
 @onready var _garden: KitchenSpot = %GardenButton
 @onready var _garden_panel: GardenPanel = %GardenPanel
-@onready var _orders_panel: OrdersBoardPanel = %OrdersBoardPanel
 @onready var _summary_popup: DaySummaryPopup = %DaySummaryPopup
 @onready var _day_hud: DayHud = %DayHud
 @onready var _planning_panel: PlanningPanel = %PlanningPanel
@@ -49,7 +47,6 @@ func _ready() -> void:
 	_inventory.pressed.connect(open_inventory)
 	_compost.pressed.connect(open_compost)
 	_door.pressed.connect(enter_dungeon)
-	_orders_board.pressed.connect(open_orders_board)
 	_shop.pressed.connect(open_shop_front)
 	_garden.pressed.connect(open_garden)
 	_planning_panel.appeared.connect(_on_planning_appeared)
@@ -57,7 +54,6 @@ func _ready() -> void:
 	_planning_panel.hide()
 	_inventory_panel.hide()
 	_compost_panel.hide()
-	_orders_panel.hide()
 	_summary_popup.hide()
 	_garden_panel.hide()
 	_blocker.hide()
@@ -105,11 +101,6 @@ func garden_spot() -> KitchenSpot:
 	return _garden
 
 
-## Opens today's orders board (marks it seen today).
-func open_orders_board() -> void:
-	_orders_panel.open()
-
-
 ## Goes to the shop front.
 func open_shop_front() -> void:
 	SceneRouter.goto(SHOP_FRONT_SCENE)
@@ -125,10 +116,6 @@ func enter_dungeon() -> void:
 ## The wake-up summary popup (read by tests).
 func summary_popup() -> DaySummaryPopup:
 	return _summary_popup
-
-
-func orders_panel() -> OrdersBoardPanel:
-	return _orders_panel
 
 
 func day_hud() -> DayHud:
@@ -148,11 +135,9 @@ func _refresh_upgrades() -> void:
 		_garden_panel.hide()
 
 
-## The summary was read: it is not shown again, and the day's orders follow once.
+## The summary was read: it is not shown again.
 func _on_summary_closed() -> void:
 	GameState.last_day_summary = null
-	if not GameState.orders_board_seen_today:
-		open_orders_board()
 
 
 func _on_planning_appeared() -> void:

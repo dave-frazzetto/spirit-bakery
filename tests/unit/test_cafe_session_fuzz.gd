@@ -1,5 +1,5 @@
 extends GutTest
-## CafeSession fuzz: random sessions (in-memory recipes, book, settings, orders, stock; nothing from data/) driven by
+## CafeSession fuzz: random sessions (in-memory recipes, book, settings, stock; nothing from data/) driven by
 ## random interleavings of advance (0, small, huge deltas), pick_up, hold_item, put_back, deliver (valid and invalid
 ## chairs), best_seat_for and close, over many seeds. Checks the invariants after every command: chairs and guests
 ## agree, stock never negative and conserved, promises match open bubbles, Obols and popularity match the events,
@@ -15,12 +15,11 @@ var _problems: Array[String] = []
 var _seen: Dictionary[int, int] = {}
 
 
-func _recipe(id: StringName, walk_in: int, order: int, demand: float) -> RecipeData:
+func _recipe(id: StringName, walk_in: int, demand: float) -> RecipeData:
 	var r := RecipeData.new()
 	r.id = id
 	r.display_name = String(id).capitalize()
 	r.walk_in_price = walk_in
-	r.order_price = order
 	r.demand_weight = demand
 	return r
 
@@ -33,8 +32,8 @@ func _random_settings() -> BakerySettings:
 	s.popularity_tier_high_from = _rng.randi_range(s.popularity_tier_mid_from, 100)
 	s.cost_tier_mid_from = _rng.randi_range(0, 8)
 	s.cost_tier_high_from = _rng.randi_range(s.cost_tier_mid_from, 15)
-	s.order_win_popularity = _rng.randi_range(-2, 8)
-	s.order_fail_factor = _rng.randf_range(0.0, 2.0)
+	s.serve_win_popularity = _rng.randi_range(-2, 8)
+	s.serve_fail_factor = _rng.randf_range(0.0, 2.0)
 	s.table_service_money_bonus = _rng.randf_range(-0.5, 1.0)
 	s.pastry_patience_seconds = [0.0, 0.5, 5.0, 30.0][_rng.randi_range(0, 3)]
 	s.eating_seconds = [0.0, 0.1, 2.0, 10.0][_rng.randi_range(0, 3)]
@@ -55,12 +54,12 @@ func _random_book() -> RecipeBook:
 	var recipes: Array[RecipeData] = []
 	var n: int = _rng.randi_range(0, 5)
 	for i: int in n:
-		recipes.append(_recipe(StringName("r%d" % i), _rng.randi_range(0, 14), _rng.randi_range(0, 20),
+		recipes.append(_recipe(StringName("r%d" % i), _rng.randi_range(0, 14),
 				[0.0, 0.5, 1.0, 3.0][_rng.randi_range(0, 3)]))
 	if _rng.randf() < 0.1:
 		recipes.append(null)
 	if _rng.randf() < 0.1:
-		recipes.append(_recipe(&"", 3, 3, 1.0))
+		recipes.append(_recipe(&"", 3, 1.0))
 	book.recipes = recipes
 	return book
 
@@ -108,7 +107,7 @@ func _absorb(t: Tally, events: Array[CafeSession.Event], session: CafeSession, s
 			_problem(seed_value, step, "event %s for unknown guest %d" % [E.keys()[e.kind], e.guest_id])
 		if e.obols < 0:
 			_problem(seed_value, step, "negative obols in %s" % E.keys()[e.kind])
-		# The scene builds a shop log entry for every non-order event.
+		# The scene builds a shop log entry for every event that moves something.
 		e.to_shop_entry()
 
 
@@ -203,18 +202,8 @@ func _play_one(seed_value: int) -> void:
 	for id: StringName in ids:
 		if _rng.randf() < 0.8:
 			stock[id] = _rng.randi_range(-1, 6)
-	var orders: Array[CustomerOrder] = []
-	for i: int in _rng.randi_range(0, 4):
-		if _rng.randf() < 0.15:
-			orders.append(null)
-			continue
-		var recipe: RecipeData = book.recipes[_rng.randi_range(0, book.recipes.size() - 1)] \
-				if not book.recipes.is_empty() else null
-		var order := CustomerOrder.new(recipe, _rng.randi_range(0, 4), "O%d" % i)
-		order.reward = _rng.randi_range(0, 20)
-		orders.append(order)
 	var seats: int = _rng.randi_range(-1, 8)
-	var session := CafeSession.new(settings, book, _rng.randi_range(-20, 120), stock, orders, _rng.randf() < 0.8,
+	var session := CafeSession.new(settings, book, _rng.randi_range(-20, 120), stock,
 			seats, seed_value)
 	if _rng.randf() < 0.5:
 		session.set_guests_walk_to_seats(true)
@@ -297,8 +286,7 @@ func test_random_sessions_keep_their_invariants() -> void:
 	for seed_value: int in SEEDS:
 		_play_one(seed_value + 1)
 	for kind: CafeSession.EventKind in [E.GUEST_SAT, E.BUBBLE_SERVED, E.BUBBLE_FAILED, E.BUBBLE_EXPIRED,
-			E.DELIVERY_REFUSED, E.GUEST_EATING, E.GUEST_LEFT, E.GUEST_QUEUED, E.GUEST_TURNED_AWAY, E.PUT_BACK,
-			E.ORDER_COLLECTED, E.ORDER_FAILED]:
+			E.DELIVERY_REFUSED, E.GUEST_EATING, E.GUEST_LEFT, E.GUEST_QUEUED, E.GUEST_TURNED_AWAY, E.PUT_BACK]:
 		assert_gt(_seen.get(kind, 0), 0, "the fuzz reached %s" % E.keys()[kind])
 	gut.p("events seen: %s" % str(_seen))
 	assert_eq(_problems, [] as Array[String], "invariants held over %d random sessions" % SEEDS)

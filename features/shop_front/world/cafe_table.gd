@@ -1,6 +1,6 @@
 class_name CafeTable
 extends Node3D
-## A cafe table of the shop front (Open Cafe, PRD cafe-and-popularity FR-15): a table between two chairs. Each chair
+## A cafe table of the shop front (PRD cafe-and-popularity FR-15): a table between two chairs. Each chair
 ## has a seat marker (a [Marker3D] child of [member seats_root]) where a guest sits; the shop front numbers every
 ## placed table's seats into the session's chairs. The witch serves at the table when she stands within
 ## [member reach] of its centre. Presentation only.

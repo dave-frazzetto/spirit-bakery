@@ -7,7 +7,7 @@ extends BakeryPanel
 ## always opens on the first recipe page.
 ##
 ## - Recipes: the recipe rows as spells (paged); the stage is the cauldron inside the ring of night-slot runes with
-##   "Tonight's incantation" under it (plan lines, reserved ingredients, orders hint, Brew and its confirm popup).
+##   "Tonight's incantation" under it (plan lines, reserved ingredients, Brew and its confirm popup).
 ##   Night Shift SDD 11, 11.8b, 16.1, 16.3. All plan changes (click, drag in, X, drag out) go through one
 ##   [ShiftPlanner], built from a snapshot of GameState.ingredients on [method open]. Nothing in GameState changes
 ##   until Brew, which stores the plan in GameState.pending_shift and routes to the pastry time scene. Cold cauldron
@@ -49,10 +49,6 @@ const SECTION_COUNT := 4
 @export_range(0.0, 1.0, 0.01) var appear_time: float = 0.22
 ## Scale the panel grows from when it opens.
 @export_range(0.5, 1.0, 0.01) var appear_from_scale: float = 0.94
-## Plan hint (PRD bakery-day-loop FR-6): orders the plan fills, today's orders.
-@export var orders_hint_format: String = "This incantation fills %d of today's %d orders"
-@export var orders_hint_all_color: Color = Color(0.62, 0.95, 0.5)
-@export var orders_hint_some_color: Color = Color(1.0, 0.72, 0.32)
 ## Reserved ingredients line; %s is the list ("Flour 2, Sugar 1").
 @export var reserved_format: String = "Set aside: %s"
 @export var reserved_empty_text: String = "Set aside: nothing yet"
@@ -137,7 +133,6 @@ var _tab_buttons: Array[Button] = []
 @onready var _spoil_note: Label = %SpoilNote
 @onready var _pastry_button: Button = %PastryTimeButton
 @onready var _lock_note: Label = %LockNote
-@onready var _orders_hint: Label = %OrdersHint
 @onready var _confirm: Control = %ConfirmPopup
 @onready var _confirm_back: Button = %ConfirmBackButton
 @onready var _confirm_start: Button = %ConfirmStartButton
@@ -282,32 +277,6 @@ func is_pantry_empty() -> bool:
 ## True when at least one recipe could be added right now.
 func has_addable_recipe() -> bool:
 	return not _locked and _planner.could_add_more()
-
-
-## Pastries of [param recipe_id] ordered today (all orders summed).
-func ordered_today(recipe_id: StringName) -> int:
-	var total: int = 0
-	for order: CustomerOrder in GameState.current_orders:
-		if order.recipe_id() == recipe_id:
-			total += order.quantity
-	return total
-
-
-## How many of today's orders the current plan would fill (PRD bakery-day-loop FR-6): pastries already in stock
-## plus each planned batch at its base yield and the bakery upgrades' extra pastries (the grade's bonus pastries come
-## on top), by the shop's order rule.
-func plan_fills_orders() -> int:
-	var stock: Dictionary[StringName, int] = {}
-	for id: StringName in GameState.crafted_goods:
-		stock[id] = GameState.crafted_goods[id]
-	var extra: int = maxi(BakeryModifiers.current().extra_yield_per_batch, 0)
-	for recipe: RecipeData in _planner.batches():
-		stock[recipe.id] = stock.get(recipe.id, 0) + recipe.base_yield + extra
-	return DayCycle.orders_filled_by(stock)
-
-
-func orders_hint_text() -> String:
-	return _orders_hint.text if _orders_hint.visible else ""
 
 
 func get_row(recipe_id: StringName) -> RecipeRow:
@@ -474,7 +443,6 @@ func _refresh() -> void:
 		return
 	for row: RecipeRow in rows:
 		row.refresh(_planner, _locked)
-		row.set_ordered(ordered_today(row.recipe.id))
 	for child: Node in _lines_box.get_children():
 		_lines_box.remove_child(child)
 		child.queue_free()
@@ -496,13 +464,6 @@ func _refresh() -> void:
 	_reserved_label.text = _reserved_text()
 	_pastry_button.disabled = _locked or _planner.is_empty()
 	_lock_note.visible = _locked
-	var orders: int = GameState.current_orders.size()
-	_orders_hint.visible = not _locked and orders > 0
-	if _orders_hint.visible:
-		var filled: int = plan_fills_orders()
-		_orders_hint.text = orders_hint_format % [filled, orders]
-		_orders_hint.add_theme_color_override(&"font_color",
-				orders_hint_all_color if filled == orders else orders_hint_some_color)
 
 
 ## "Set aside: Flour 2, Sugar 1" for the plan's reserved ingredients, in book order.

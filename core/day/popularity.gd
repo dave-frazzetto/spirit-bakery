@@ -41,12 +41,12 @@ static func set_value(new_value: int) -> int:
 	return after - before
 
 
-## Adds the win amount (a filled order, a correct delivery). Returns the delta applied.
+## Adds the win amount (a correct serve). Returns the delta applied.
 static func win() -> int:
 	return change(win_amount())
 
 
-## Takes the fail amount off (a failed order, an expired bubble, a wrong delivery). Returns the delta applied.
+## Takes the fail amount off (a failed serve, an expired bubble, a wrong delivery). Returns the delta applied.
 static func fail() -> int:
 	return change(-fail_amount())
 
@@ -79,15 +79,15 @@ static func clamp_value(new_value: int, settings: BakerySettings = null) -> int:
 	return clampi(new_value, s.popularity_min, maxi(s.popularity_max, s.popularity_min))
 
 
-## Popularity a filled order or a correct delivery gives.
+## Popularity a correct serve gives.
 static func win_amount(settings: BakerySettings = null) -> int:
-	return maxi(settings_or_default(settings).order_win_popularity, 0)
+	return maxi(settings_or_default(settings).serve_win_popularity, 0)
 
 
 ## Popularity a failure takes off (a positive number): the win amount times the fail factor, rounded.
 static func fail_amount(settings: BakerySettings = null) -> int:
 	var s: BakerySettings = settings_or_default(settings)
-	return maxi(roundi(win_amount(s) * s.order_fail_factor), 0)
+	return maxi(roundi(win_amount(s) * s.serve_fail_factor), 0)
 
 
 ## The tier of popularity [param popularity_value].

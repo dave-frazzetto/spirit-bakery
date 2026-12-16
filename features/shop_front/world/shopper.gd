@@ -1,6 +1,6 @@
 class_name Shopper
 extends Node3D
-## A spirit of the shop front (an order spirit or a cafe guest): a placeholder billboard in the customer's colour
+## A spirit of the shop front (a cafe guest): a placeholder billboard in the customer's colour
 ## that walks a path of points on the ground. It has no collision and no rules; the shop front tells it where to go
 ## and when to leave.
 
@@ -12,7 +12,7 @@ signal arrived
 ## Seconds of the fade in when it appears and the fade out when it leaves.
 @export_range(0.0, 2.0, 0.05) var fade_seconds: float = 0.3
 
-## Fast-forward multiplier set by the shop front.
+## Walking speed multiplier.
 var speed_scale: float = 1.0
 
 var _path: Array[Vector3] = []

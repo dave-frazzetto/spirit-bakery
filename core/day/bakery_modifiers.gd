@@ -12,8 +12,6 @@ static var catalog_override: UpgradeCatalog = null
 ## Extra pastries per baked batch.
 var extra_yield_per_batch: int = 0
 var ingredients_never_spoil: bool = false
-## Tables and chairs in the shop front: cafe guests come (PRD cafe-and-popularity FR-5).
-var cafe_tables: bool = false
 ## The espresso machine stands behind the counter (PRD cafe-and-popularity FR-23).
 var espresso_machine: bool = false
 ## The espresso mini game's milk station works: cappuccinos (PRD cafe-and-popularity FR-25).
@@ -42,7 +40,6 @@ static func from_owned(p_catalog: UpgradeCatalog, owned: Array[StringName]) -> B
 		counted[upgrade.id] = true
 		mods.extra_yield_per_batch += upgrade.extra_yield_per_batch
 		mods.ingredients_never_spoil = mods.ingredients_never_spoil or upgrade.ingredients_never_spoil
-		mods.cafe_tables = mods.cafe_tables or upgrade.unlocks_cafe_tables
 		mods.espresso_machine = mods.espresso_machine or upgrade.unlocks_espresso_machine
 		mods.milk_steamer = mods.milk_steamer or upgrade.unlocks_milk_steamer
 		mods.garden = mods.garden or upgrade.unlocks_garden

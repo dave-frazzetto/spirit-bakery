@@ -1,8 +1,8 @@
 class_name SleepButton
 extends Button
 ## "Go to sleep" (PRD bakery-day-loop FR-2): a half-moon button for a top corner of the kitchen and the shop front.
-## Pressing it asks no confirmation: [method DayCycle.sleep] settles the day (remaining customers, leftovers to the
-## compost, next day's orders) and the player wakes up in [member wake_scene]. The moon is drawn (no font glyph), so
+## Pressing it asks no confirmation: [method DayCycle.sleep] settles the day (leftovers to the
+## compost) and the player wakes up in [member wake_scene]. The moon is drawn (no font glyph), so
 ## it renders the same on every platform. In touch mode a long press shows the tooltip, a tap sleeps.
 
 ## Emitted right after the day was settled, before routing.

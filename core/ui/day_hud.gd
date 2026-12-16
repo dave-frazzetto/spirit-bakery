@@ -12,7 +12,7 @@ extends PanelContainer
 ## Popularity line: {value} the popularity, {tier} its tier word.
 @export var popularity_format: String = "Popularity {value} · {tier}"
 ## Tooltip of the popularity row.
-@export var popularity_tooltip: String = "Popularity: filled orders and happy guests raise it, failures lower it. Higher popularity brings more cafe guests and lets them order pricier pastries."
+@export var popularity_tooltip: String = "Popularity: served guests raise it, failures lower it. Higher popularity brings more cafe guests and lets them order pricier pastries."
 
 @export_group("Popularity float")
 ## Colour of the "+N" float.

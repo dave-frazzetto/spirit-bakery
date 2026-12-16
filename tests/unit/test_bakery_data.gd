@@ -39,10 +39,8 @@ func test_tour_steps_target_areas_the_planning_panel_registers() -> void:
 		assert_ne(step.line.strip_edges(), "", "step has a line")
 
 
-func test_day_loop_configs_load_and_something_can_be_ordered() -> void:
-	var orders: OrdersConfig = load("res://data/bakery/orders_config.tres") as OrdersConfig
+func test_day_loop_configs_load() -> void:
 	var settings: BakerySettings = load("res://data/bakery/bakery_settings.tres") as BakerySettings
-	assert_not_null(orders)
 	assert_not_null(settings)
 	if settings != null:
 		assert_true(settings.popularity_min <= settings.popularity_start
@@ -50,12 +48,7 @@ func test_day_loop_configs_load_and_something_can_be_ordered() -> void:
 		assert_true(settings.popularity_tier_mid_from <= settings.popularity_tier_high_from, "popularity tiers ordered")
 		assert_true(settings.cost_tier_mid_from <= settings.cost_tier_high_from, "cost tiers ordered")
 		assert_eq(settings.tier_names.size(), Popularity.Tier.size(), "one word per tier")
-	if orders == null:
-		return
-	assert_true(orders.min_orders <= orders.max_orders, "order count range")
-	assert_true(orders.min_slots_needed <= orders.max_slots_needed, "slot range")
-	assert_false(orders.customer_names.is_empty(), "spirits have names")
-	assert_false(OrderGenerator.orderable_recipes(BOOK).is_empty(), "some recipe has an order price")
+		assert_false(settings.guest_names.is_empty(), "guests have names")
 
 
 func test_familiar_roster_is_well_formed() -> void:

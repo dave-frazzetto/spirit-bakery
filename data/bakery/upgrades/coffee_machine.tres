@@ -9,5 +9,4 @@ display_name = "Espresso Machine"
 description = "An espresso machine behind the counter: brew single and double espressos for the cafe guests who order them."
 placeholder_color = Color(0.45, 0.3, 0.2, 1)
 cost = 80
-requires = Array[StringName]([&"open_cafe"])
 unlocks_espresso_machine = true

@@ -4,6 +4,12 @@ extends Resource
 ## ADR bakerysettings-replaces-shopconfig). Edit `data/bakery/bakery_settings.tres`; read it through
 ## [method DayCycle.bakery_settings]. Rules over these numbers live in [Popularity] (core/day).
 
+@export_group("Guests")
+## Spirit names drawn for the cafe guests ("Guest" when empty).
+@export var guest_names: Array[String] = []
+## Placeholder portrait colours drawn for the cafe guests (white when empty).
+@export var guest_colors: Array[Color] = []
+
 @export_group("Popularity")
 ## Popularity of a new game.
 @export_range(0, 100) var popularity_start: int = 10
@@ -11,10 +17,10 @@ extends Resource
 @export_range(0, 100) var popularity_min: int = 0
 ## Highest popularity: changes clamp here.
 @export_range(0, 100) var popularity_max: int = 100
-## Popularity gained by a filled order or a correct delivery.
-@export_range(0, 50) var order_win_popularity: int = 4
-## A failed order, an expired bubble or a wrong delivery loses order_win_popularity times this (rounded).
-@export_range(0.0, 2.0, 0.05) var order_fail_factor: float = 0.5
+## Popularity gained by a correct serve.
+@export_range(0, 50) var serve_win_popularity: int = 4
+## A failed serve, an expired bubble or a wrong delivery loses serve_win_popularity times this (rounded).
+@export_range(0.0, 2.0, 0.05) var serve_fail_factor: float = 0.5
 ## Popularity from which the tier is mid.
 @export_range(0, 100) var popularity_tier_mid_from: int = 33
 ## Popularity from which the tier is high.

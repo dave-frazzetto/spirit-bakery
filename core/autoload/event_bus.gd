@@ -20,8 +20,6 @@ signal crafted_goods_changed()
 signal deck_changed()
 ## Emitted by GameState when a story flag is set.
 signal story_flag_changed(flag: StringName, value: bool)
-## Emitted when an order is completed (reserved; no orders in the prototype).
-signal order_completed(order_id: StringName)
 ## Emitted by the dungeon when a run starts / ends (win, defeat or abandon).
 ## GameState listens to run_started to lock the door for the rest of the day.
 signal run_started()

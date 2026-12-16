@@ -376,15 +376,6 @@ text = "Set aside: nothing yet"
 horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="OrdersHint" type="Label" parent="Window/VBox/Body/Stage/StageMargin/RecipeStage"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-theme_type_variation = &"StageHeading"
-text = "This incantation fills 0 of today's 0 orders"
-horizontal_alignment = 1
-autowrap_mode = 3
-
 [node name="PastryTimeButton" type="Button" parent="Window/VBox/Body/Stage/StageMargin/RecipeStage"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(320, 72)
