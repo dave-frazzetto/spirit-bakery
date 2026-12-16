@@ -4,14 +4,15 @@ extends BakeryPanel
 ## the morning harvest from [GardenConfig] ([method Garden.config]), what it grows, the compost in the bin now and
 ## how many ingredients that makes tomorrow morning.
 
-@export var rule_format: String = "Every morning the garden turns %d compost into 1 ingredient, up to %d a day."
-@export var grows_format: String = "It grows: %s."
-@export var compost_format: String = "Compost in the bin: %d"
-@export var tomorrow_format: String = "Tomorrow morning it grows %d ingredient(s)."
-@export var nothing_text: String = "Not enough compost for tomorrow: leftovers and unsold pastries feed the garden."
+const ITEM_ICON := preload("res://core/ui/item_icon.tscn")
+
+@export var rule_format: String = "%d compost = 1, max %d a day"
+@export var compost_format: String = "Compost: %d"
+@export var tomorrow_format: String = "Tomorrow: +%d"
+@export var nothing_text: String = "Tomorrow: +0"
 
 @onready var _rule_label: Label = %RuleLabel
-@onready var _grows_label: Label = %GrowsLabel
+@onready var _grows_row: HBoxContainer = %GrowsRow
 @onready var _compost_label: Label = %CompostLabel
 @onready var _tomorrow_label: Label = %TomorrowLabel
 
@@ -31,11 +32,15 @@ func _refresh() -> void:
 	var config: GardenConfig = Garden.config()
 	var per: int = maxi(config.compost_per_ingredient, 1)
 	_rule_label.text = rule_format % [per, config.max_ingredients_per_day]
-	var names: Array[String] = []
+	for child: Node in _grows_row.get_children():
+		_grows_row.remove_child(child)
+		child.queue_free()
 	for ingredient: IngredientData in config.ingredients:
 		if ingredient != null:
-			names.append(ingredient.display_name)
-	_grows_label.text = grows_format % ", ".join(names)
+			var icon: ItemIcon = ITEM_ICON.instantiate()
+			icon.icon_size = ItemIcon.IconSize.MEDIUM
+			_grows_row.add_child(icon)
+			icon.set_item(ingredient)
 	var compost: int = 0
 	for id: StringName in GameState.compost:
 		compost += maxi(GameState.compost[id], 0)

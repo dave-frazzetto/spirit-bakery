@@ -332,7 +332,7 @@ func test_the_final_pentagram_ends_the_run_won_with_the_deck_reset() -> void:
 	assert_signal_emit_count(EventBus, "run_ended", 1)
 	assert_signal_emitted_with_parameters(EventBus, "run_ended", [true])
 	if substance > 0:
-		assert_string_contains(dungeon.get_summary_text(), "x%d" % run.substance_gained, "the summary lists the substance")
+		assert_true(dungeon.get_summary_counts().values().has(run.substance_gained), "the summary lists the substance as an icon")
 	press(dungeon, "ReturnButton")
 	assert_not_null(await wait_for_scene(&"bakery"))
 	assert_eq(GameState.deck, starting_deck, "persistent deck is exactly as before the run")

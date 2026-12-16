@@ -102,8 +102,6 @@ func _refresh() -> void:
 	if _state == null or Engine.is_editor_hint():
 		_visual.label_text = label_text
 		return
-	if _state.is_depleted():
-		_visual.label_text = "%s\n(empty)" % label_text
-	else:
-		_visual.label_text = "%s\n%d left" % [label_text, _state.presses_left]
+	# No name on the prop: the icons show in the interact prompt when the witch is close.
+	_visual.label_text = "" if _state.is_depleted() else "x%d" % _state.presses_left
 	_visual.set_dimmed(_state.is_depleted())

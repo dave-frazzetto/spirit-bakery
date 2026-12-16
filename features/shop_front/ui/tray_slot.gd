@@ -6,28 +6,32 @@ extends Button
 ## The pastry this slot shows.
 var recipe_id: StringName = &""
 
-@onready var _icon: ArtView = %Icon
-@onready var _name: Label = %SlotName
-@onready var _count: Label = %Count
+@onready var _icon: ItemIcon = %Icon
+@onready var _detail: Label = %Detail
 
 
-## Shows [param count] of the pastry [param id]: [param texture] (null for the placeholder), [param color], name.
-func setup(id: StringName, texture: Texture2D, color: Color, item_name: String, count: int) -> void:
+## Shows [param count] of [param item] (a [RecipeData] or [DrinkData]; a negative count hides the badge) for the
+## pastry [param id]. The name is the tooltip.
+func setup(id: StringName, item: Resource, count: int) -> void:
 	recipe_id = id
 	if not is_node_ready():
 		await ready
-	_icon.texture = texture
-	_icon.color = color
-	_name.text = item_name
-	_count.text = "x %d" % count
+	_icon.set_item(item, count)
+	tooltip_text = _icon.tip_text()
 
 
 func item_name() -> String:
-	return _name.text
+	return _icon.display_name() if is_node_ready() else ""
 
 
-## Replaces the count line with [param text] (the espresso ticket rail shows the guest there).
+## A small line under the icon, "" hides it (the espresso ticket rail shows the guest there).
 func set_detail(text: String) -> void:
 	if not is_node_ready():
 		await ready
-	_count.text = text
+	_detail.text = text
+	_detail.visible = not text.is_empty()
+
+
+## Touch mode's hover: a long press shows the name in a bubble.
+func touch_long_pressed(at: Vector2) -> bool:
+	return _icon.touch_long_pressed(at)

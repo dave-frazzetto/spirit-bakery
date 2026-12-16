@@ -1,7 +1,7 @@
 class_name DisplayShelf
 extends Node3D
-## The shop front's display shelf: shows today's pastries (GameState.crafted_goods) as small placeholder billboards
-## in each recipe's colour along its top, and follows the stock as customers buy. Presentation only.
+## The shop front's display shelf: shows today's pastries (GameState.crafted_goods) as small billboards of the
+## recipe icons (its placeholder colour when it has none) along its top, and follows the stock as customers buy. Presentation only.
 
 ## The billboard prefab one pastry is drawn with.
 @export var pastry_scene: PackedScene
@@ -28,19 +28,19 @@ func refresh() -> void:
 		child.queue_free()
 	if pastry_scene == null:
 		return
-	var colors: Array[Color] = []
+	var recipes: Array[RecipeData] = []
 	var book: RecipeBook = DayCycle.book()
 	for recipe: RecipeData in book.recipes:
 		if recipe == null:
 			continue
 		for i: int in GameState.get_crafted_count(recipe.id):
-			colors.append(recipe.placeholder_color)
-	# Stock not in the book still shows, in a neutral colour.
+			recipes.append(recipe)
+	# Stock not in the book still shows, as a neutral block.
 	for id: StringName in GameState.crafted_goods:
 		if _find(book, id) == null:
 			for i: int in GameState.get_crafted_count(id):
-				colors.append(Color(0.9, 0.8, 0.6))
-	var shown: int = mini(colors.size(), max_shown)
+				recipes.append(null)
+	var shown: int = mini(recipes.size(), max_shown)
 	if shown == 0:
 		return
 	var rows: int = 2 if shown > max_shown / 2 else 1
@@ -50,7 +50,9 @@ func refresh() -> void:
 		var col: int = i % per_row
 		var pastry := pastry_scene.instantiate() as PlaceholderBillboard
 		pastry.block_size = pastry_size
-		pastry.color = colors[i]
+		var recipe: RecipeData = recipes[i]
+		pastry.texture = recipe.icon if recipe != null else null
+		pastry.color = recipe.placeholder_color if recipe != null else Color(0.9, 0.8, 0.6)
 		pastry.eyes = false
 		pastry.label_text = ""
 		var spacing: float = display_width / maxf(per_row, 1)

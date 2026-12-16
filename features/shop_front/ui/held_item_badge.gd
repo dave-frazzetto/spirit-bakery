@@ -1,7 +1,7 @@
 class_name HeldItemBadge
 extends PanelContainer
 ## What the witch carries on the shop front (PRD cafe-and-popularity FR-18): a small badge with the item's icon (an
-## [ArtView]: the recipe's texture, else its placeholder colour) and name, floating above her head with a little
+## [ItemIcon], no name text), floating above her head with a little
 ## bob. It lives in the HUD above the guests' bubbles so it is never hidden; the shop front places it each frame.
 
 ## Seconds of one bob up and down.
@@ -11,23 +11,20 @@ extends PanelContainer
 
 var _time: float = 0.0
 
-@onready var _icon: ArtView = %Icon
-@onready var _name: Label = %ItemName
+@onready var _icon: ItemIcon = %Icon
 
 
 func _ready() -> void:
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_icon.mouse_filter = Control.MOUSE_FILTER_STOP  # hover / long press reads the name
 
 
-## Shows the item: [param texture] (null for the placeholder), [param color] and [param item_name]. Pops in when it
-## changes.
-func show_item(texture: Texture2D, color: Color, item_name: String) -> void:
-	if visible and _name.text == item_name and _icon.color == color and _icon.texture == texture:
+## Shows [param item] (a [RecipeData] or [DrinkData]). Pops in when it changes.
+func show_item(item: Resource) -> void:
+	if visible and _icon.item == item:
 		return
-	_icon.texture = texture
-	_icon.color = color
-	_name.text = item_name
+	_icon.set_item(item)
 	reset_size()
 	visible = true
 	scale = Vector2.ONE * 0.2
@@ -42,7 +39,7 @@ func clear() -> void:
 
 ## The item's name shown ("" with empty hands).
 func item_name() -> String:
-	return _name.text if visible else ""
+	return _icon.display_name() if visible else ""
 
 
 ## Puts the badge's bottom centre on [param screen_point] (above the witch's head).

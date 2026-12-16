@@ -441,8 +441,7 @@ func _refresh(place_cup: bool) -> void:
 	if in_cup:
 		_cup.caption = single_caption if _brew.grounds() == 1 else double_caption
 	elif stage == EspressoBrew.Stage.BREWED:
-		var result: EspressoBrew.Result = _brew.result()
-		_cup.caption = result.drink.display_name if result.drink != null else ""
+		_cup.caption = ""
 	else:
 		_cup.caption = ""
 	_cup.rejected = stage == EspressoBrew.Stage.BREWED and _brew.result().drink == null
@@ -476,8 +475,6 @@ func _refresh_ticket() -> void:
 		_ticket_icon.color = drink.placeholder_color
 	if not has_ticket:
 		_ticket_label.text = no_ticket_text
-	elif _ticket_zoomed and drink != null:
-		_ticket_label.text = drink.display_name
 	else:
 		_ticket_label.text = ticket_text
 

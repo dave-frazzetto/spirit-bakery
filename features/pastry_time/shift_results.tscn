@@ -197,8 +197,9 @@ theme_override_constants/separation = 16
 
 [node name="MeterLine" type="Label" parent="Body/ListPanel/List"]
 unique_name_in_owner = true
+visible = false
 layout_mode = 2
-text = "Final baking meter: 82%"
+text = "82%"
 label_settings = SubResource("Sub")
 
 [node name="Heading" type="Label" parent="Body/ListPanel/List"]
@@ -219,16 +220,15 @@ mouse_filter = 2
 [node name="Total" type="Label" parent="Body/ListPanel/List"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Total: 0 pastries"
+text = "Total x0"
 label_settings = SubResource("TotalText")
 
-[node name="Compost" type="Label" parent="Body/ListPanel/List"]
+[node name="Compost" type="HFlowContainer" parent="Body/ListPanel/List"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(880, 0)
 layout_mode = 2
-text = "Leftover ingredients went to the compost bin."
-label_settings = SubResource("Note")
-autowrap_mode = 3
+mouse_filter = 2
+theme_override_constants/h_separation = 12
 
 [node name="Continue" type="Button" parent="."]
 unique_name_in_owner = true

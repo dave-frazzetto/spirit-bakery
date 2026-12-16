@@ -84,38 +84,40 @@ text = "The shop never opened."
 horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="WalkInsLabel" type="Label" parent="Center/Panel/Margin/VBox"]
+[node name="GuestsRow" type="HFlowContainer" parent="Center/Panel/Margin/VBox"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.93, 0.8, 1)
-theme_override_font_sizes/font_size = 26
-text = "Walk-ins served: 0"
-autowrap_mode = 3
+theme_override_constants/h_separation = 14
+theme_override_constants/v_separation = 8
+alignment = 1
 
-[node name="LeftoversLabel" type="Label" parent="Center/Panel/Margin/VBox"]
+[node name="BoughtRow" type="HFlowContainer" parent="Center/Panel/Margin/VBox"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.8, 0.88, 0.62, 1)
-theme_override_font_sizes/font_size = 26
-text = "Nothing left over."
-autowrap_mode = 3
+theme_override_constants/h_separation = 14
+theme_override_constants/v_separation = 8
+alignment = 1
 
-[node name="PopularityLabel" type="Label" parent="Center/Panel/Margin/VBox"]
+[node name="LeftoversRow" type="HFlowContainer" parent="Center/Panel/Margin/VBox"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.95, 0.8, 0.62, 1)
-theme_override_font_sizes/font_size = 26
-text = "Popularity: +0 (now 10, Low)"
-autowrap_mode = 3
+theme_override_constants/h_separation = 14
+theme_override_constants/v_separation = 8
+alignment = 1
 
-[node name="GardenLabel" type="Label" parent="Center/Panel/Margin/VBox"]
+[node name="PopularityRow" type="HFlowContainer" parent="Center/Panel/Margin/VBox"]
 unique_name_in_owner = true
-visible = false
 layout_mode = 2
-theme_override_colors/font_color = Color(0.7, 0.95, 0.6, 1)
-theme_override_font_sizes/font_size = 26
-text = "The garden grew: nothing"
-autowrap_mode = 3
+theme_override_constants/h_separation = 14
+theme_override_constants/v_separation = 8
+alignment = 1
+
+[node name="GardenRow" type="HFlowContainer" parent="Center/Panel/Margin/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 14
+theme_override_constants/v_separation = 8
+alignment = 1
 
 [node name="ObolsRow" type="HBoxContainer" parent="Center/Panel/Margin/VBox"]
 layout_mode = 2
@@ -133,7 +135,7 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.85, 0.4, 1)
 theme_override_font_sizes/font_size = 48
-text = "+0 Obols"
+text = "+0"
 
 [node name="CloseButton" type="Button" parent="Center/Panel/Margin/VBox"]
 unique_name_in_owner = true

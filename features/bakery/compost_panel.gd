@@ -4,7 +4,7 @@ extends BakeryPanel
 ## ingredient spoiled after past shifts and how many of each pastry was left unsold at bedtime
 ## (GameState.compost, keyed by ingredient or recipe id), zero counts dimmed.
 
-const ENTRY_SIZE := Vector2(300, 56)
+const ITEM_ICON := preload("res://core/ui/item_icon.tscn")
 
 ## Designer-ordered list of ingredients and pastries to show (names and colours).
 @export var book: RecipeBook = preload("res://data/recipe_book.tres")
@@ -21,16 +21,16 @@ var entries: Dictionary[StringName, Control] = {}
 
 func _ready() -> void:
 	for ingredient: IngredientData in book.ingredients:
-		entries[ingredient.id] = _make_entry(_grid, ingredient.placeholder_color)
+		entries[ingredient.id] = _make_entry(_grid, ingredient)
 	for recipe: RecipeData in book.recipes:
-		entries[recipe.id] = _make_entry(_pastry_grid, recipe.placeholder_color)
+		entries[recipe.id] = _make_entry(_pastry_grid, recipe)
 	EventBus.compost_changed.connect(_on_data_changed)
 	super._ready()
 
 
-## Text shown for an ingredient or pastry, e.g. "Flour x3".
+## Count shown for an ingredient or pastry, e.g. "x3".
 func entry_text(id: StringName) -> String:
-	return (entries[id].get_child(1) as Label).text
+	return "x%d" % (entries[id] as ItemIcon).count
 
 
 func _refresh() -> void:
@@ -38,32 +38,21 @@ func _refresh() -> void:
 		return
 	var total: int = 0
 	for ingredient: IngredientData in book.ingredients:
-		var count: int = GameState.get_compost_count(ingredient.id)
-		total += count
-		var entry: Control = entries[ingredient.id]
-		(entry.get_child(1) as Label).text = "%s x%d" % [ingredient.display_name, count]
-		entry.modulate.a = 1.0 if count > 0 else empty_alpha
+		total += _show(entries[ingredient.id], ingredient, GameState.get_compost_count(ingredient.id))
 	for recipe: RecipeData in book.recipes:
-		var count: int = GameState.get_compost_count(recipe.id)
-		total += count
-		var entry: Control = entries[recipe.id]
-		(entry.get_child(1) as Label).text = "%s x%d" % [recipe.display_name, count]
-		entry.modulate.a = 1.0 if count > 0 else empty_alpha
+		total += _show(entries[recipe.id], recipe, GameState.get_compost_count(recipe.id))
 	_empty_note.visible = total == 0
 
 
-func _make_entry(grid: GridContainer, color: Color) -> Control:
-	var entry := HBoxContainer.new()
-	entry.custom_minimum_size = ENTRY_SIZE
-	entry.add_theme_constant_override(&"separation", 12)
-	var swatch := ArtView.new()
-	swatch.custom_minimum_size = Vector2(44, 44)
-	swatch.color = color.lerp(Color(0.35, 0.4, 0.2), 0.45)
-	swatch.border_width = 2.0
-	entry.add_child(swatch)
-	var label := Label.new()
-	label.add_theme_font_size_override(&"font_size", 26)
-	label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	entry.add_child(label)
-	grid.add_child(entry)
-	return entry
+func _show(entry: Control, item: Resource, count: int) -> int:
+	(entry as ItemIcon).set_item(item, count)
+	entry.modulate.a = 1.0 if count > 0 else empty_alpha
+	return count
+
+
+func _make_entry(grid: GridContainer, item: Resource) -> Control:
+	var icon: ItemIcon = ITEM_ICON.instantiate()
+	icon.icon_size = ItemIcon.IconSize.MEDIUM
+	grid.add_child(icon)
+	icon.set_item(item, 0)
+	return icon

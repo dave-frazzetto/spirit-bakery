@@ -190,6 +190,14 @@ theme_override_font_sizes/font_size = 34
 text = "Run complete!"
 horizontal_alignment = 1
 
+[node name="SummaryIcons" type="HFlowContainer" parent="UI/SummaryOverlay/Center/Panel/Margin/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(620, 0)
+layout_mode = 2
+theme_override_constants/h_separation = 20
+theme_override_constants/v_separation = 12
+alignment = 1
+
 [node name="ReturnButton" type="Button" parent="UI/SummaryOverlay/Center/Panel/Margin/VBox"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(380, 72)

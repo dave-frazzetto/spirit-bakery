@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://features/bakery/plan_line.gd" id="1"]
-[ext_resource type="Script" path="res://core/ui/art_view.gd" id="2"]
+[ext_resource type="PackedScene" path="res://core/ui/item_icon.tscn" id="2"]
 [ext_resource type="PackedScene" path="res://core/ui/night_clock.tscn" id="3"]
 
 [node name="PlanLine" type="PanelContainer"]
@@ -16,24 +16,16 @@ layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 12
 
-[node name="Icon" type="Control" parent="HBox"]
+[node name="Icon" parent="HBox" instance=ExtResource("2")]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(36, 36)
 layout_mode = 2
 size_flags_vertical = 4
-mouse_filter = 2
-script = ExtResource("2")
-border_width = 2.0
+icon_size = 0
 
-[node name="NameLabel" type="Label" parent="HBox"]
-unique_name_in_owner = true
+[node name="Spacer" type="Control" parent="HBox"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_type_variation = &"GrimoireSpellName"
-theme_override_font_sizes/font_size = 22
-text = "Batch"
-vertical_alignment = 1
-text_overrun_behavior = 3
+mouse_filter = 2
 
 [node name="MiniClock" parent="HBox" instance=ExtResource("3")]
 unique_name_in_owner = true

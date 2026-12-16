@@ -1,7 +1,7 @@
 class_name PlanLine
 extends PanelContainer
 ## One batch in the shift plan box (Night Shift SDD 11.2), a line of tonight's incantation (PRD spell-book-planning
-## FR-4): recipe icon, name, the slot cost as a mini night clock and an X button. X, or dragging the line out of the plan
+## FR-4): recipe icon (name in its tooltip), the slot cost as a mini night clock and an X button. X, or dragging the line out of the plan
 ## box, asks the panel to remove the batch; the line itself changes nothing.
 
 ## Emitted when the X button is pressed.
@@ -14,8 +14,7 @@ var recipe: RecipeData
 ## Position of this batch in the plan.
 var index: int = -1
 
-@onready var _icon: ArtView = %Icon
-@onready var _name_label: Label = %NameLabel
+@onready var _icon: ItemIcon = %Icon
 var _clock_total: int = 8
 
 @onready var _clock: NightClock = %MiniClock
@@ -39,24 +38,16 @@ func setup(batch_recipe: RecipeData, batch_index: int, total_slots: int) -> void
 func _apply() -> void:
 	if recipe == null:
 		return
-	_icon.color = recipe.placeholder_color
-	_icon.texture = recipe.icon
-	_icon.label_text = ""
-	_name_label.text = recipe.display_name
+	_icon.set_item(recipe)
 	_clock.set_slots(recipe.slot_cost, _clock_total)
 
 
 func _get_drag_data(_at_position: Vector2) -> Variant:
 	if recipe == null:
 		return null
-	var preview := PanelContainer.new()
-	preview.add_theme_stylebox_override(&"panel", get_theme_stylebox(&"panel"))
-	var label := Label.new()
-	label.text = "  %s  " % recipe.display_name
-	label.add_theme_font_override(&"font", get_theme_font(&"font", &"GrimoireSpellName"))
-	label.add_theme_color_override(&"font_color", get_theme_color(&"font_color", &"GrimoireSpellName"))
-	label.add_theme_font_size_override(&"font_size", 24)
-	preview.add_child(label)
+	var preview: ItemIcon = (load("res://core/ui/item_icon.tscn") as PackedScene).instantiate() as ItemIcon
+	preview.icon_size = ItemIcon.IconSize.SMALL
+	preview.set_item(recipe)
 	preview.modulate.a = 0.85
 	set_drag_preview(preview)
 	return {&"kind": DRAG_KIND, &"index": index}

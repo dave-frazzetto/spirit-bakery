@@ -64,6 +64,10 @@ var _line_tween: Tween
 ## The stage of the running fight (its spawned actors are freed when the fight ends).
 var _combat_stage: WorldCombatStage
 var _interaction_verb: String = ""
+## The icons of what the spot in reach gives (a child of the prompt), and the ingredient lookup for the gathered float.
+var _prompt_icons: GatherIcons
+var _shown_spot: GatheringSpot
+var _shown_presses: int = -1
 var _shown_verb: String = ""
 ## Hidden enemies waiting for the witch (enemy -> [ground radius in metres, pop-in seconds]).
 var _ambushes: Dictionary[WorldEnemy, Vector2] = {}
@@ -78,6 +82,9 @@ func _ready() -> void:
 	_camera.target = _witch
 	_obi.target = _witch
 	_prompt.visible = false
+	_prompt_icons = GatherIcons.new()
+	_prompt_icons.position = Vector3(0, 0.55, 0)
+	_prompt.add_child(_prompt_icons)
 	if _sun != null:
 		_sun_energy = _sun.light_energy
 	if _environment != null and _environment.environment != null:
@@ -493,6 +500,7 @@ func trigger_encounter(enemy: WorldEnemy) -> bool:
 func harvest(spot: GatheringSpot) -> Dictionary[StringName, int]:
 	var bundle: Dictionary[StringName, int] = spot.harvest() if spot != null else ({} as Dictionary[StringName, int])
 	if not bundle.is_empty():
+		_float_gain(spot, bundle)
 		gathered.emit(bundle)
 	return bundle
 
@@ -776,8 +784,10 @@ func _check_interaction() -> void:
 			best = _well
 	if best == null:
 		_prompt.visible = false
+		_shown_spot = null
 		return
 	_prompt.visible = true
+	_show_spot_icons(best as GatheringSpot)
 	_prompt.global_position = best.global_position + Vector3(0, 2.0, 0.3)
 	_interaction_verb = "gather" if best is GatheringSpot else ("approach" if best is SacrificialWell else "use")
 	# Touch mode has an on-screen button for the action, so the prompt names no key.
@@ -789,6 +799,46 @@ func _check_interaction() -> void:
 			approach_well()
 		else:
 			use_centrepiece()
+
+
+## The prompt's icon row: what the spot gives per press (+N) and the presses left (xN); only for a gathering spot.
+func _show_spot_icons(spot: GatheringSpot) -> void:
+	if spot == null:
+		_shown_spot = null
+		_prompt_icons.show_entries([] as Array[IngredientData], PackedStringArray())
+		return
+	if spot == _shown_spot and spot.get_presses_left() == _shown_presses:
+		return
+	_shown_spot = spot
+	_shown_presses = spot.get_presses_left()
+	var ingredients: Array[IngredientData] = []
+	var texts: PackedStringArray = []
+	for part: IngredientAmount in spot.yields:
+		if part != null and part.ingredient != null and part.amount > 0:
+			ingredients.append(part.ingredient)
+			texts.append("+%d" % part.amount)
+	if not texts.is_empty():
+		texts[texts.size() - 1] += "  x%d" % _shown_presses
+	_prompt_icons.show_entries(ingredients, texts)
+
+
+## A float over [param spot]: the icons of [param spot]'s last press with "+N", rising and fading.
+func _float_gain(spot: GatheringSpot, bundle: Dictionary[StringName, int]) -> void:
+	var ingredients: Array[IngredientData] = []
+	var texts: PackedStringArray = []
+	for part: IngredientAmount in spot.yields:
+		if part != null and part.ingredient != null and bundle.has(part.ingredient.id) and not ingredients.has(part.ingredient):
+			ingredients.append(part.ingredient)
+			texts.append("+%d" % bundle[part.ingredient.id])
+	if ingredients.is_empty():
+		return
+	var icons := GatherIcons.new()
+	add_child(icons)
+	icons.global_position = spot.global_position + Vector3(0, 3.0, 0.3)
+	icons.show_entries(ingredients, texts)
+	var tween: Tween = create_tween().set_parallel(true)
+	tween.tween_property(icons, ^"position:y", icons.position.y + 0.9, 1.0)
+	tween.chain().tween_callback(icons.queue_free)
 
 
 ## Instances the node's feature (a [Centrepiece] of its kind) at the layout's [FeatureSpot], as a child of the spot.
