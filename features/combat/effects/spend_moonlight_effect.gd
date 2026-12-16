@@ -26,7 +26,8 @@ func apply(ctx: Object) -> void:
 	if (all and pool <= 0) or not c.spend_moonlight(amount):
 		c.paid = false
 		c.spent = 0
-		if not _card_has_base(c):
+		# Only the first resolution reports it: a replay of an unpayable spender would queue a popup per replay.
+		if not c.replay and not _card_has_base(c):
 			c.fail("Not enough Moonlight")
 		return
 	c.record_payment(amount)

@@ -86,8 +86,8 @@ spend clause. Costs are mana. C / U / R = common / uncommon / rare. Hexed: see F
 | dream_bridge | Dream Bridge (new) | U | 1 | paid link | Moon-phase (1). Gain 2 block. |
 | channel | Channel | U | 1 | converter | Gain 1 Moonlight. Spend 2: gain 4 Moonlight. |
 | wake_up | Wake up | U | 1 | empower: mana | Spend 2: Gain 1 mana. |
-| goodnight_kiss | Goodnight Kiss | U | 1 | activate: tanks | Spend 2: Deal 8 damage, doubled if it already paid this turn (max 16). |
-| rem | R.E.M. | U | dynamic | link, empower: shields | Deal 2 damage per position (max 4 hits). Spend 2: hit again as many times. |
+| goodnight_kiss | Goodnight Kiss | U | 1 | activate: tanks | Spend 2: Deal 8 damage, doubled if it already paid in this sequence (max 16). |
+| rem | R.E.M. | U | dynamic | link, empower: shields | Deal 2 damage (position + 1) times, max 4 hits. Spend 2: hit again as many times. |
 | cuddle_up | Cuddle Up | U | 2 | empower: spikes | Gain 1 Shield (max 3). Spend 2: +1 Shield. |
 | moonfall | Moonfall | U | 2 | spend all, Sweep: swarms | Spend all: Deal 2 damage to every enemy per Moonlight spent. |
 | dreamweaver | Dreamweaver | R | 2 | spend all: draw | Spend all: Draw 1 card per 2 Moonlight spent. |

@@ -103,8 +103,8 @@ func _doubling_phrase() -> String:
 	if not doubles_per_payment or max_doublings <= 0:
 		return ""
 	if max_doublings == 1:
-		return ", doubled if it already paid this turn (max %d)" % (amount * 2)
-	return ", doubled each time it paid this turn (max %d)" % (amount << max_doublings)
+		return ", doubled if it already paid in this sequence (max %d)" % (amount * 2)
+	return ", doubled each time it paid in this sequence (max %d)" % (amount << max_doublings)
 
 
 func _multiplier_phrase() -> String:

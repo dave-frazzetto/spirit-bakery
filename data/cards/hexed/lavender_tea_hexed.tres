@@ -32,4 +32,4 @@ cost = 1
 hexed = true
 hexed_of = &"lavender_tea"
 target_rule = 1
-effects = Array[ExtResource("1_gadfa")]([SubResource("Resource_sewlr"), SubResource("Resource_1xmqk"), SubResource("Resource_vhtrv")])
+effects = Array[ExtResource("1_gadfa")]([SubResource("Resource_sewlr"), SubResource("Resource_vhtrv"), SubResource("Resource_1xmqk")])

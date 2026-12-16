@@ -153,6 +153,17 @@ func test_short_gate_fizzles_and_only_an_activate_card_shows_it() -> void:
 	assert_eq(K.count_events(e, CombatEvent.Type.EFFECT_FAILED), 0)
 
 
+func test_a_short_gate_reports_the_fizzle_once_not_on_every_replay() -> void:
+	var spender: CardData = K.card(1, [K.spend(99), K.paid(K.dmg(5))])
+	var e: CombatEngine = _feed(1, spender)
+	e.play_card(0)
+	e.play_card(0)
+	e.play_card(0)
+	e.play_card(0)
+	assert_eq(_enemy_hits(e.event_log), [] as Array[int], "never payable")
+	assert_eq(K.count_events(e, CombatEvent.Type.EFFECT_FAILED), 1, "only the card's first resolution shows the fizzle")
+
+
 func test_empower_adds_the_bonus_to_the_same_hit_and_the_same_block() -> void:
 	var cost: int = 2
 	var base: int = 4

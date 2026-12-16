@@ -29,4 +29,4 @@ kind = 1
 school = 1
 cost = 1
 target_rule = 1
-effects = Array[ExtResource("1_np5gy")]([SubResource("Resource_17axh"), SubResource("Resource_8jwyn"), SubResource("Resource_lgigu")])
+effects = Array[ExtResource("1_np5gy")]([SubResource("Resource_17axh"), SubResource("Resource_lgigu"), SubResource("Resource_8jwyn")])

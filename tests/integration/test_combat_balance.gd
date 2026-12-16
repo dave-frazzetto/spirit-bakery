@@ -71,7 +71,10 @@ func test_many_random_fights_with_all_cards_never_error_or_hang() -> void:
 		if not f.ends_with(".tres"):
 			continue
 		var enc: EncounterData = load("res://data/encounters/" + f) as EncounterData
-		var result: Dictionary = CombatSim.run(deck, enc, CombatBot.Policy.RANDOM, 6, CombatSettings.new())
-		# A random bot may never break a mending, shielded enemy without Moonlight; its turn guard (40 turns) stops it.
-		# What matters is that no card errors or hangs a fight.
-		assert_lte(result["avg_turns"], 41.0, "%s: the bot's turn guard ends every fight" % f)
+		# A random bot may never break a mending, shielded enemy without Moonlight (its turn guard stops it), so only
+		# "no card errors or hangs a fight" is asserted for it: the run finishes every fight it starts.
+		var random_run: Dictionary = CombatSim.run(deck, enc, CombatBot.Policy.RANDOM, 6, CombatSettings.new())
+		assert_eq(int(random_run["fights"]), 6, "%s: every random fight returns" % f)
+		# A bot that spends its cards on purpose always ends a fight (Moonlight breaks a mending or shielded enemy).
+		var greedy_run: Dictionary = CombatSim.run(deck, enc, CombatBot.Policy.GREEDY, 4, CombatSettings.new())
+		assert_eq(int(greedy_run["stuck"]), 0, "%s: a greedy bot with every card ends every fight" % f)
