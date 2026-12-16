@@ -249,7 +249,7 @@ The rhythm game is a single-button game. The player presses the space bar when t
 - One standard rhythm game per shift, unrelated to the recipes planned (see 11.8d).
 - A single input: the space bar on the computer keyboard.
 - A calibration phase of about two bars at the start, introduced by an Obi dialogue. Calibration hits count only for calibration and never for the score.
-- A visual timing cue: a bubbling cauldron in the center and two lines moving in from the left and right edges. The player presses when the lines meet at the cauldron.
+- A visual timing cue: a static cauldron in the center (no animation, so nothing lags the beat; it only pops its scale on a hit) and two lines moving in from the left and right edges. The player presses when the lines meet at the cauldron.
 - Each scored note is judged only as a hit or a miss, using a fairly generous timing window (not frame-perfect).
 - A baking meter fills on every hit and drops slightly on every miss. Its level at the very end of the song sets the grade.
 - Final meter between 50% and 70% is Good, giving a 15% bonus on the total baked goods. Final meter between 70% and 100% is Perfect, giving a 30% bonus. Below 50% is a Miss with no bonus.
@@ -275,7 +275,7 @@ The rhythm game is a single-button game. The player presses the space bar when t
 
 ### 12.4 Visuals and Input
 
-- A bubbling cauldron sits in the center of the screen as the target.
+- A static cauldron sits in the center of the screen as the target; it is drawn once and only pops its scale on a hit.
 - Two lines start at the left and right edges and move toward the cauldron at constant speed, timed so that they meet exactly on the beat.
 - The player presses the space bar at the moment the lines meet.
 - Each press shows a short feedback cue (hit or miss) near the cauldron, and the baking meter reacts at the same time (see 12.5).

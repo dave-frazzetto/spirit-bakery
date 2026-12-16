@@ -157,6 +157,7 @@ func _ready() -> void:
 	if instant_mode or _instant or auto_finish_hit_fraction >= 0.0:
 		_instant = true
 		_title.hide()
+		_title_cauldron.animated = false
 		if _instant_fraction < 0.0 and auto_finish_hit_fraction >= 0.0:
 			_instant_fraction = auto_finish_hit_fraction
 		if _instant_fraction >= 0.0:
@@ -286,6 +287,7 @@ func _play_title() -> void:
 	_title_tween.tween_property(_stage, "modulate:a", 1.0, 0.35)
 	await _title_tween.finished
 	_title.hide()
+	_title_cauldron.animated = false  # the title is gone: stop its per-frame stirring for the song
 
 
 func _start_calibration() -> void:
@@ -414,7 +416,6 @@ func _process(delta: float) -> void:
 				_meter.miss()
 			if not missed.is_empty():
 				_signal_miss()
-				_cauldron.sputter()
 			if beat >= SongClock.scored_end_beat(song):
 				_end_song()
 	_update_melody(delta, false)
@@ -660,7 +661,6 @@ func _bounce_cauldron() -> void:
 	if _cauldron_tween != null:
 		_cauldron_tween.kill()
 	_cauldron.scale = Vector2(1.25, 1.25)
-	_cauldron.pulse()
 	_cauldron_tween = create_tween()
 	_cauldron_tween.tween_property(_cauldron, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK)
 
