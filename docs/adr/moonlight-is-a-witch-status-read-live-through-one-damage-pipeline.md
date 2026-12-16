@@ -6,10 +6,13 @@ tags: []
 generated:
   by: arkouda/0.8.0
   at: 2026-12-13T12:49:16Z
-status: stable
-lifecycle: accepted
+status: deprecated
+lifecycle: superseded
+superseded_by: moonlight-is-a-per-turn-currency-spent-through-a-spend-gate
 deciders: []
 ---
+
+> Superseded by `moonlight-is-a-per-turn-currency-spent-through-a-spend-gate`: Moonlight is no longer read by DamageCalc; the rest of the pipeline order still holds.
 
 # Moonlight is a witch status read live through one damage pipeline
 

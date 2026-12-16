@@ -16,6 +16,16 @@ var echo_depth: int = 0
 ## Index in [member CombatEngine.enemies] where spawns go (-1 = right behind a living source, else at the back). Set to
 ## the dead enemy's old place for on-death effects, so a split takes its place.
 var spawn_at: int = -1
+## Moonlight currency (PRD moonlight-currency): whether the card's nearest spend gate ([SpendMoonlightEffect]) paid on THIS
+## resolution. A context lives for one resolution, so every first play, replay, echo and on-death run starts unpaid.
+## Effects after the gate read it ([member CardEffect.if_paid], [member CardEffect.paid_bonus]).
+var paid: bool = false
+## Moonlight the nearest gate paid on this resolution (the SPENT counter); 0 when it did not pay.
+var spent: int = 0
+## How many times this entry's gate had paid before this resolution began (a snapshot, so Goodnight Kiss doubles from
+## the NEXT resolution on).
+var paid_before: int = 0
+var _counted_payment: bool = false
 
 
 func _init(owner_engine: CombatEngine, from: Combatant, rule: Targeting.Rule, seq_entry: SequenceEntry = null, is_replay: bool = false) -> void:
@@ -24,6 +34,32 @@ func _init(owner_engine: CombatEngine, from: Combatant, rule: Targeting.Rule, se
 	default_rule = rule
 	entry = seq_entry
 	replay = is_replay
+	paid_before = seq_entry.times_paid if seq_entry != null else 0
+
+
+## Whether [param effect] happens on this resolution: its timing allows it ([method CardEffect.happens]) and, for an
+## [member CardEffect.if_paid] effect, the spend gate paid. A gate forgets the previous gate's payment first, so every
+## paid effect belongs to the nearest gate before it (a merged card with two gates keeps them apart).
+func runs(effect: CardEffect) -> bool:
+	if effect is SpendMoonlightEffect:
+		paid = false
+		spent = 0
+	return effect.happens(replay) and (not effect.if_paid or paid)
+
+
+## The gate paid [param amount] Moonlight on this resolution: effects after it see [member paid] and [member spent], and
+## the entry remembers one more payment ([member SequenceEntry.times_paid], once per resolution however many gates).
+func record_payment(amount: int) -> void:
+	paid = true
+	spent = amount
+	if entry != null and not _counted_payment:
+		_counted_payment = true
+		entry.times_paid += 1
+
+
+## The bonus of [param effect] on this resolution: its [member CardEffect.paid_bonus] while the gate paid, else 0.
+func bonus_of(effect: CardEffect) -> int:
+	return effect.paid_bonus if paid else 0
 
 
 ## Resolves a rule to living combatants, relative to the source (see Targeting). With one enemy left
@@ -98,7 +134,7 @@ func _event(type: CombatEvent.Type, target: Combatant = null, amount: int = 0) -
 ## hit with the Rude Awakening ability ([param awakening_bonus] above 0) adds that bonus to the base damage. The hit
 ## wakes it even when block absorbs everything.
 ## Every call is one hit (each target of a Sweep, each hit of a multi-hit). A target with shield charges (SDD 6 FR-32)
-## spends one and takes nothing, whatever the hit's size (a 0-damage hit such as Moonfall at 0 Moonlight spends one
+## spends one and takes nothing, whatever the hit's size (a 0-damage hit such as Moonfall's at 0 Moonlight spends one
 ## too): SHIELD_CHANGED "spent" instead of DAMAGE, block untouched, no death or phase-two check.
 func deal_damage(target: Combatant, base_amount: int, awakening_bonus: int = 0, multiplier: int = 1) -> void:
 	if not target.is_alive() or engine.outcome != CombatEngine.Outcome.ONGOING:
@@ -124,7 +160,7 @@ func deal_damage(target: Combatant, base_amount: int, awakening_bonus: int = 0, 
 
 
 ## [param target] loses [param amount] health directly (Eclipse's halving, SDD 6 FR-21): no damage pipeline, no
-## Moonlight, ignores block. Records DAMAGE (blocked 0) and runs the death and phase-two checks.
+## bonuses, ignores block. Records DAMAGE (blocked 0) and runs the death and phase-two checks.
 ## Shield charges never stop it and are not spent (SDD 6 FR-32: halving ignores them).
 func lose_health(target: Combatant, amount: int) -> void:
 	if not target.is_alive() or engine.outcome != CombatEngine.Outcome.ONGOING:
@@ -174,13 +210,12 @@ func wake(target: Combatant, bonus: int = 0) -> void:
 	engine.record(expired)
 
 
-## [param target] gains [param amount] block: the witch gets her Moonlight on top (+1 per stack, once per call, read
-## live), then Frail cuts it ([method DamageCalc.block_gain]). Every block path (cards, enemy block, block given to allies,
+## [param target] gains [param amount] block, then Frail cuts it ([method DamageCalc.block_gain]). Every block path (cards, enemy block, block given to allies,
 ## the witch passive start block) goes through here. Nothing is recorded when no block is left to gain.
 func gain_block(target: Combatant, amount: int) -> void:
 	if not target.is_alive():
 		return
-	amount = DamageCalc.block_gain(target, amount, engine.moonlight() if target.is_witch else 0)
+	amount = DamageCalc.block_gain(target, amount)
 	if amount <= 0:
 		return
 	target.block += amount
@@ -195,6 +230,32 @@ func gain_shield(target: Combatant, amount: int) -> void:
 	var event: CombatEvent = _event(CombatEvent.Type.SHIELD_CHANGED, target, target.shield_charges)
 	event.text = "gained"
 	engine.record(event)
+
+
+## Removes up to [param count] shield charges from [param target] (not a hit): one SHIELD_CHANGED "spent" per charge removed,
+## amount = the charges left. Nothing is recorded when it has none.
+func strip_shield(target: Combatant, count: int) -> void:
+	if not target.is_alive():
+		return
+	for i: int in count:
+		if target.shield_charges <= 0:
+			return
+		target.shield_charges -= 1
+		var event: CombatEvent = _event(CombatEvent.Type.SHIELD_CHANGED, target, target.shield_charges)
+		event.text = "spent"
+		engine.record(event)
+
+
+## Removes every debuff ([method StatusEffect.is_debuff]) of [param target]: one STATUS_EXPIRED each. Other statuses
+## (Moonlight, buffs) stay.
+func cleanse(target: Combatant) -> void:
+	for status: StatusEffect in target.statuses.duplicate():
+		if not status.is_debuff():
+			continue
+		target.statuses.erase(status)
+		var expired: CombatEvent = _event(CombatEvent.Type.STATUS_EXPIRED, target, 0)
+		expired.status = status
+		engine.record(expired)
 
 
 func heal(target: Combatant, amount: int) -> void:
@@ -292,6 +353,10 @@ func count(counter: CardEffect.Counter) -> int:
 			return engine.enemies.filter(func(c: Combatant) -> bool: return c.is_charmed()).size()
 		CardEffect.Counter.MOONLIGHT:
 			return engine.moonlight()
+		CardEffect.Counter.SPENT:
+			return spent
+		CardEffect.Counter.HAND_OTHER:
+			return entry.hand_others if entry != null else 0
 		CardEffect.Counter.LIVING_ENEMY:
 			return engine.enemies.size()
 		CardEffect.Counter.SEQUENCE_POSITION:

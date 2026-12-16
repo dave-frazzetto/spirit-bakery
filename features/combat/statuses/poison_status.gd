@@ -5,6 +5,10 @@ extends StatusEffect
 ## [method CombatEngine._tick_end_of_turn]). Then it expires like every status, so the DoT enemy re-applies it.
 
 
+func is_debuff() -> bool:
+	return true
+
+
 func end_of_turn_damage() -> int:
 	return stacks
 

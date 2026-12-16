@@ -136,7 +136,7 @@ func test_hand_mirror_uses_the_hand_index_of_each_event() -> void:
 	assert_false(state.hand.has(card) and engine.hand.count(card) != state.hand.count(card))
 
 
-## Moonlight (gained, read by hits, spent, expired at the end of the turn) and the end-of-turn hand discard (spores
+## Moonlight (gained, spent through a gate, expired at the end of the turn) and the end-of-turn hand discard (spores
 ## falling off) stay in sync with the engine.
 func test_moonlight_and_hand_discard_stay_in_sync() -> void:
 	var enc := EncounterData.new()
@@ -148,9 +148,9 @@ func test_moonlight_and_hand_discard_stay_in_sync() -> void:
 	var spore: CardData = K.card(0, [K.dmg(1, R.SELF)], R.SELF, "Spore")
 	for i: int in 3:
 		deck.append(K.card(0, [K.dmg(1), K.moon(1)], R.OPPONENT_FRONT, "Beam"))
-		deck.append(K.card(1, [K.double_moon(), K.moon(0, CardEffect.Counter.SEQUENCE_CARD, 1)], R.SELF, "Channel"))
-		deck.append(K.card(2, [K.halve(3)], R.OPPONENT_FRONT, "Eclipse"))
-		deck.append(K.card(3, [K.mult_dmg(1, CardEffect.Counter.MOONLIGHT)], R.OPPONENT_ALL, "Moonfall").with_spore(spore))
+		deck.append(K.card(1, [K.moon(1), K.moon(0, CardEffect.Counter.SEQUENCE_CARD, 1)], R.SELF, "Channel"))
+		deck.append(K.card(2, [K.spend(3), K.paid(K.halve())], R.OPPONENT_FRONT, "Eclipse"))
+		deck.append(K.card(3, [K.spend(0, true), K.paid(K.mult_dmg(1, CardEffect.Counter.SPENT))], R.OPPONENT_ALL, "Moonfall").with_spore(spore))
 	var settings := CombatSettings.new()
 	settings.allow_same_cost = false
 	settings.allow_same_kind = false
@@ -171,7 +171,7 @@ func test_moonlight_and_hand_discard_stay_in_sync() -> void:
 	assert_true(gained, "Moonlight was gained")
 	# A scripted turn too: gain, spend, then the end of the turn discards the hand and expires Moonlight.
 	if not engine.is_over():
-		engine.hand = [K.card(0, [K.moon(4)], R.SELF, "Gain"), K.card(1, [K.halve(3)], R.OPPONENT_FRONT, "Spend"), K.card(5, [])] as Array[CardData]
+		engine.hand = [K.card(0, [K.moon(4)], R.SELF, "Gain"), K.card(1, [K.spend(3), K.paid(K.halve())], R.OPPONENT_FRONT, "Spend"), K.card(5, [])] as Array[CardData]
 		state.hand = engine.hand.duplicate()
 		engine.mana = 3
 		_drain(engine, state)
@@ -179,9 +179,11 @@ func test_moonlight_and_hand_discard_stay_in_sync() -> void:
 		engine.play_card(0)
 		_drain(engine, state)
 		assert_eq(state.diff_against(engine), "", "after gaining and spending")
+		assert_eq(state.moonlight(), engine.moonlight(), "the shown Moonlight is the pool")
 		engine.end_turn()
 		_drain(engine, state)
 		assert_eq(state.diff_against(engine), "", "after the hand discard and the expiry")
+		assert_eq(state.moonlight(), 0, "the pool is empty after the expiry")
 
 
 ## Splits (SDD 6 FR-32): a spawned enemy is shown from fresh values when its ENEMY_SPAWNED is applied, even though the

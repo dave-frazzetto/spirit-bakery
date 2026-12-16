@@ -21,9 +21,9 @@ func test_lists_encounters_and_decks_and_starts_a_fight() -> void:
 	decks.select(1)
 	var card_files: int = 0
 	for file_name: String in DirAccess.get_files_at("res://data/cards"):
-		if file_name.ends_with(".tres"):
+		if file_name.ends_with(".tres") and not (load("res://data/cards".path_join(file_name)) as CardData).hidden:
 			card_files += 1
-	assert_eq(picker_scene.call(&"get_selected_deck").size(), card_files, "every card file once")
+	assert_eq(picker_scene.call(&"get_selected_deck").size(), card_files, "every visible card file once")
 	if presets > 0:
 		decks.select(2)
 		assert_gt(picker_scene.call(&"get_selected_deck").size(), 0, "a preset deck")

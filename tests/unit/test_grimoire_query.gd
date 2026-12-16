@@ -61,12 +61,30 @@ func test_sort_by_name_and_rarity() -> void:
 	assert_eq(_names(q.apply(_deck())), ["alpha", "Charlie", "Bravo"] as Array[String])
 
 
-func test_load_cards_finds_every_card_file() -> void:
+func test_load_cards_finds_every_plain_card_file() -> void:
 	var dir := "res://data/cards"
-	var expected: int = 0
-	for file: String in ResourceLoader.list_directory(dir):
-		if file.ends_with(".tres"):
-			expected += 1
 	var cards: Array[CardData] = GrimoireQuery.load_cards(dir)
 	assert_gt(cards.size(), 0)
-	assert_eq(cards.size(), expected)
+	for card: CardData in cards:
+		assert_true(card.resource_path.begins_with(dir + "/"), "%s is a card file of the folder" % card.display_name)
+		assert_false(card.token or card.hexed or card.hidden, "%s is a plain, visible card" % card.display_name)
+
+
+## Hidden cards (the prologue deck's plain copies) are never listed, like tokens and hexed cards. A fixture folder.
+func test_load_cards_skips_hidden_tokens_and_hexed_cards() -> void:
+	var dir := "user://grimoire_scan_test"
+	DirAccess.make_dir_recursive_absolute(dir)
+	for key: String in ["plain", "hidden", "token", "hexed"]:
+		var card := CardData.new()
+		card.display_name = key
+		card.hidden = key == "hidden"
+		card.token = key == "token"
+		card.hexed = key == "hexed"
+		assert_eq(ResourceSaver.save(card, dir + "/" + key + ".tres"), OK)
+	var names: Array[String] = []
+	for card: CardData in GrimoireQuery.load_cards(dir):
+		names.append(card.display_name)
+	assert_eq(names, ["plain"] as Array[String])
+	for f: String in DirAccess.get_files_at(dir):
+		DirAccess.remove_absolute(dir + "/" + f)
+	DirAccess.remove_absolute(dir)

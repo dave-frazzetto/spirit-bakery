@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/card_effect.gd" id="1_w1ojg"]
+[ext_resource type="Script" path="res://features/combat/effects/spend_moonlight_effect.gd" id="2_14j1q"]
+[ext_resource type="Script" path="res://features/combat/effects/draw_effect.gd" id="3_smldj"]
+[ext_resource type="Script" path="res://core/data_types/card_data.gd" id="4_sq0km"]
+
+[sub_resource type="Resource" id="Resource_ey5w4"]
+script = ExtResource("2_14j1q")
+target = 1
+
+[sub_resource type="Resource" id="Resource_b7bdp"]
+script = ExtResource("3_smldj")
+count = 2
+target = 1
+if_paid = true
+
+[resource]
+script = ExtResource("4_sq0km")
+display_name = "Counting Sheep"
+description = "One sheep, two sheep, a few more cards."
+kind = 2
+school = 1
+cost = 1
+target_rule = 1
+effects = Array[ExtResource("1_w1ojg")]([SubResource("Resource_ey5w4"), SubResource("Resource_b7bdp")])

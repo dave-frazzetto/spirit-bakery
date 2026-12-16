@@ -136,6 +136,7 @@ const SPEED_CHOICES: Array[float] = [1.0, 2.0, 4.0, 0.0]
 @onready var _hand_row: HBoxContainer = %HandRow
 @onready var _sequence_column: SequenceColumn = %SequenceColumn
 @onready var _mana_pool: ManaPool = %ManaPool
+@onready var _moonlight_counter: MoonlightCounter = %MoonlightCounter
 @onready var _drag: DragController = %DragController
 @onready var _sfx: CombatSfx = %CombatSfx
 @onready var _aim_arrow: AimArrow = %AimArrow
@@ -522,6 +523,11 @@ func get_outcome_preview() -> PlayOutcomePreview:
 
 func get_mana_pool() -> ManaPool:
 	return _mana_pool
+
+
+## The Moonlight counter next to the mana orbs (tests, screenshots).
+func get_moonlight_counter() -> MoonlightCounter:
+	return _moonlight_counter
 
 
 ## True while a card is being dragged.
@@ -1491,11 +1497,15 @@ func _play_event(event: CombatEvent) -> void:
 			if event.target != null and event.target.is_witch and event.status != null and event.status.id == &"moonlight":
 				_moonlight_gained = true
 			_refresh_combatant(event.target)
-			if target_view != null and event.status != null:
+			if _is_moonlight_event(event):
+				_refresh_moonlight(true)
+			elif target_view != null and event.status != null:
 				target_view.spawn_popup(event.status.display_name, status_color, popup_time)
 			await _wait(0.3)
 		CombatEvent.Type.STATUS_CHANGED, CombatEvent.Type.STATUS_EXPIRED:
 			_refresh_combatant(event.target)
+			if _is_moonlight_event(event):
+				_refresh_moonlight(true)
 		CombatEvent.Type.ATTACK_BONUS_CHANGED:
 			_refresh_combatant(event.target)
 			if target_view != null:
@@ -1687,6 +1697,20 @@ func _refresh_mana() -> void:
 	_refresh_affordability()
 
 
+## The witch's Moonlight changed (gained, spent or faded): the counter by the mana orbs and the spend clauses on the
+## hand cards follow the SHOWN value (PRD moonlight-currency FR-15, FR-16), also in the middle of a replay.
+func _refresh_moonlight(animate: bool = false) -> void:
+	var shown_moonlight: int = _state.moonlight()
+	_moonlight_counter.show_moonlight(shown_moonlight, animate and not instant)
+	for hand_card: HandCard in _hand_views:
+		hand_card.set_moonlight(shown_moonlight)
+
+
+## Whether [param event] changes the witch's Moonlight status.
+func _is_moonlight_event(event: CombatEvent) -> bool:
+	return event.target != null and event.target.is_witch and event.status != null and event.status.id == &"moonlight"
+
+
 func _refresh_piles() -> void:
 	_draw_button.text = "Draw pile\n%d" % _state.draw_count
 	_discard_button.text = "Discard\n%d" % _state.discard_count
@@ -1722,7 +1746,7 @@ func _refresh_combatant(who: Combatant) -> void:
 		return
 	view.show_health(shown.health, shown.max_health)
 	view.show_block(shown.block)
-	view.show_statuses(shown.statuses, shown.attack_bonus, shown.shield_charges)
+	view.show_statuses(_badge_statuses(who, shown), shown.attack_bonus, shown.shield_charges)
 	if not who.is_witch:
 		var note: String = ""
 		if shown.find_status(&"sleep") >= 0:
@@ -1730,6 +1754,17 @@ func _refresh_combatant(who: Combatant) -> void:
 		elif shown.find_status(&"charm") >= 0:
 			note = "Charmed: hits its allies"
 		view.set_intent_note(note)
+
+
+## The status badges of a combatant: the witch's Moonlight has its own counter, so it gets no badge.
+func _badge_statuses(who: Combatant, shown: CombatViewState.Shown) -> Array[Dictionary]:
+	if not who.is_witch:
+		return shown.statuses
+	var out: Array[Dictionary] = []
+	for status: Dictionary in shown.statuses:
+		if status["id"] != &"moonlight":
+			out.append(status)
+	return out
 
 
 func _refresh_buttons() -> void:
@@ -1751,6 +1786,7 @@ func _refresh_all() -> void:
 	for enemy: Combatant in _state.enemies:
 		_show_intent(enemy, _state.intents.get(enemy))
 	_refresh_mana()
+	_refresh_moonlight()
 	_refresh_piles()
 	_refresh_aim_marker()
 	_turn_label.text = "Turn %d" % _state.turn

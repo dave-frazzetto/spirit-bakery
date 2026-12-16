@@ -67,6 +67,6 @@ func _key(card: CardData) -> int:
 	return 0
 
 
-## Every non-token, non-hexed [CardData] saved in [param dir] (see [method CardLibrary.load_cards]).
+## Every non-token, non-hexed, non-hidden [CardData] saved in [param dir] (see [method CardLibrary.load_cards]).
 static func load_cards(dir: String) -> Array[CardData]:
 	return CardLibrary.load_cards(dir)

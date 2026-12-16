@@ -133,6 +133,16 @@ func set_live(cost: int, info: Dictionary) -> void:
 	_view.live_info = info
 
 
+## The Moonlight pool the card's spend clause reads while a play is being shown (its live numbers stay as they were).
+## Cards that have no live numbers yet keep their plain text.
+func set_moonlight(moonlight: int) -> void:
+	if _view.live_info.is_empty() or int(_view.live_info.get("moonlight", -1)) == moonlight:
+		return
+	var info: Dictionary = _view.live_info.duplicate()
+	info["moonlight"] = moonlight
+	_view.live_info = info
+
+
 ## Dimmed look for cards that cannot be afforded right now.
 func set_affordable(affordable: bool) -> void:
 	_view.dimmed = not affordable

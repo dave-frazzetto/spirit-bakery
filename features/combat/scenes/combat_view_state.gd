@@ -190,6 +190,15 @@ func apply(event: CombatEvent) -> void:
 			won = event.text == "won"
 
 
+## The Moonlight the witch shows now (0 when she has none): what the counter next to the mana orbs reads.
+func moonlight() -> int:
+	var s: Shown = shown.get(witch)
+	if s == null:
+		return 0
+	var at: int = s.find_status(&"moonlight")
+	return int(s.statuses[at]["stacks"]) if at >= 0 else 0
+
+
 ## Describes the first difference to [param engine] (health, block, attack bonus, shield charges, statuses, piles, hand, mana,
 ## sequence, living enemies, aim), or an empty string when the shown state matches. For tests.
 func diff_against(engine: CombatEngine) -> String:

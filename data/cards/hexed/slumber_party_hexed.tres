@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/card_effect.gd" id="1_ps6pc"]
+[ext_resource type="Script" path="res://features/combat/effects/spend_moonlight_effect.gd" id="2_x8cb1"]
+[ext_resource type="Script" path="res://features/combat/effects/damage_effect.gd" id="3_lr5sb"]
+[ext_resource type="Script" path="res://core/data_types/card_data.gd" id="4_8vl5w"]
+
+[sub_resource type="Resource" id="Resource_100kb"]
+script = ExtResource("2_x8cb1")
+cost = 1
+target = 1
+
+[sub_resource type="Resource" id="Resource_ossur"]
+script = ExtResource("3_lr5sb")
+amount = 3
+multiplier = 5
+paid_bonus = 3
+
+[resource]
+script = ExtResource("4_8vl5w")
+display_name = "Slumber Party"
+description = "The more guests the louder the pillow fight."
+school = 1
+cost = 3
+hexed = true
+hexed_of = &"slumber_party"
+effects = Array[ExtResource("1_ps6pc")]([SubResource("Resource_100kb"), SubResource("Resource_ossur")])

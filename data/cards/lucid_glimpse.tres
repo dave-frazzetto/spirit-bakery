@@ -1,11 +1,17 @@
-[gd_resource type="Resource" script_class="CardData" format=3 uid="uid://bst2id81bv66v"]
+[gd_resource type="Resource" script_class="CardData" format=3]
 
-[ext_resource type="Script" uid="uid://bw6oohpl6s4ck" path="res://core/data_types/card_effect.gd" id="1_xq73k"]
-[ext_resource type="Script" uid="uid://c05746cx82ixw" path="res://features/combat/effects/draw_effect.gd" id="2_8qbsb"]
-[ext_resource type="Script" uid="uid://1bxgs700imir" path="res://core/data_types/card_data.gd" id="3_7053u"]
+[ext_resource type="Script" path="res://core/data_types/card_effect.gd" id="1_xq73k"]
+[ext_resource type="Script" path="res://features/combat/effects/draw_effect.gd" id="2_8qbsb"]
+[ext_resource type="Script" path="res://features/combat/effects/gain_moonlight_effect.gd" id="3_8qbsb"]
+[ext_resource type="Script" path="res://core/data_types/card_data.gd" id="3_7053u"]
+
+[sub_resource type="Resource" id="Resource_7053u"]
+script = ExtResource("2_8qbsb")
+target = 1
 
 [sub_resource type="Resource" id="Resource_p8rg1"]
-script = ExtResource("2_8qbsb")
+script = ExtResource("3_8qbsb")
+amount = 2
 target = 1
 
 [resource]
@@ -15,5 +21,6 @@ description = "For a moment you know you are dreaming."
 kind = 2
 school = 1
 rarity = 1
+cost = 1
 target_rule = 1
-effects = Array[ExtResource("1_xq73k")]([SubResource("Resource_p8rg1")])
+effects = Array[ExtResource("1_xq73k")]([SubResource("Resource_7053u"), SubResource("Resource_p8rg1")])

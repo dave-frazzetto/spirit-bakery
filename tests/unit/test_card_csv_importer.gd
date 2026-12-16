@@ -269,3 +269,61 @@ func test_a_hexed_row_needs_a_known_base_card() -> void:
 	assert_eq(rows[1]["status"], CardCsvImporter.STATUS_ERROR, "without hexed_of the shared name is a clash")
 	rows = _importer.plan("id,name,kind,cost,effects,hexed_of\nbase,Base,attack,1,damage(2),\nbase_hexed,Base,attack,1,damage(3),base\n")
 	assert_eq(rows[1]["status"], CardCsvImporter.STATUS_NEW, "a base card created in the same CSV is a valid base")
+
+
+func test_the_moonlight_currency_syntax_round_trips() -> void:
+	var effects: String = "\"spend_moonlight(2); damage(4, paid_bonus=4); draw(2, if_paid=yes); strip_shield(1, if_paid=yes); cleanse(if_paid=yes)\""
+	var rows: Array[Dictionary] = _import(HEADER + "Spender,attack,common,1,,%s,\n" % effects)
+	assert_eq(rows[0]["status"], CardCsvImporter.STATUS_NEW, str(rows[0]["errors"]))
+	var card: CardData = ResourceLoader.load(CARDS + "/spender.tres", "", ResourceLoader.CACHE_MODE_IGNORE) as CardData
+	assert_true(card.effects[0] is SpendMoonlightEffect)
+	assert_eq((card.effects[0] as SpendMoonlightEffect).cost, 2)
+	assert_false((card.effects[0] as SpendMoonlightEffect).all)
+	assert_eq((card.effects[1] as DamageEffect).paid_bonus, 4)
+	assert_false(card.effects[1].if_paid)
+	assert_true(card.effects[2].if_paid)
+	assert_true(card.effects[3] is StripShieldEffect and card.effects[3].if_paid)
+	assert_true(card.effects[4] is CleanseEffect and card.effects[4].if_paid)
+	assert_eq(_importer.effects_to_text(card.effects), "spend_moonlight(2); damage(4, paid_bonus=4); draw(2, if_paid=true); strip_shield(1, if_paid=true); cleanse(if_paid=true)")
+	assert_eq(_importer.rules_preview(card), "Deal 4 damage. Spend 2: +4 damage, Draw 2 cards, Remove 1 shield charge first, remove your debuffs")
+	var again: Array[Dictionary] = _make_importer().plan(HEADER + "Spender,attack,common,1,,%s,\n" % effects)
+	assert_eq(again[0]["status"], CardCsvImporter.STATUS_UNCHANGED, "the same CSV changes nothing")
+
+
+func test_spend_all_counters_and_caps_parse() -> void:
+	var csv: String = "name,kind,cost,effects,sweep\n" \
+			+ "Fall,attack,2,\"spend_moonlight(all=yes); damage(2, multiplier=spent, if_paid=yes)\",yes\n" \
+			+ "Pool,utility,0,\"gain_moonlight(0, bonus_per=hand_other, bonus_amount=1, max_amount=3)\",\n" \
+			+ "Hug,defense,1,\"gain_shield(1, cap=3, paid_bonus=1)\",\n" \
+			+ "Rem,attack,1,\"damage(2, extra_hits_per=sequence_position, max_extra_hits=3)\",\n" \
+			+ "Kiss,attack,1,\"spend_moonlight(2); damage(8, doubles_per_payment=yes, max_doublings=1, if_paid=yes)\",\n"
+	var rows: Array[Dictionary] = _import(csv)
+	for row: Dictionary in rows:
+		assert_eq(row["status"], CardCsvImporter.STATUS_NEW, "%s: %s" % [row["name"], row["errors"]])
+	var fall: CardData = load(CARDS + "/fall.tres") as CardData
+	assert_true((fall.effects[0] as SpendMoonlightEffect).all)
+	assert_eq((fall.effects[1] as DamageEffect).multiplier, CardEffect.Counter.SPENT)
+	assert_eq(fall.get_rules_text(), "Sweep. Spend all: Deal 2 damage to every enemy per Moonlight spent")
+	var pool: GainMoonlightEffect = (load(CARDS + "/pool.tres") as CardData).effects[0] as GainMoonlightEffect
+	assert_eq(pool.bonus_per, CardEffect.Counter.HAND_OTHER)
+	assert_eq(pool.max_amount, 3)
+	assert_eq(((load(CARDS + "/hug.tres") as CardData).effects[0] as GainShieldEffect).cap, 3)
+	assert_eq(((load(CARDS + "/rem.tres") as CardData).effects[0] as DamageEffect).max_extra_hits, 3)
+	assert_true(((load(CARDS + "/kiss.tres") as CardData).effects[1] as DamageEffect).doubles_per_payment)
+	var bad: Array[Dictionary] = _importer.plan(HEADER + "Bad,attack,common,1,,\"spend_moonlight(2, nope=1)\",\n")
+	assert_has(_codes(bad[0]), "unknown_param")
+
+
+func test_a_hidden_card_may_share_a_visible_cards_name() -> void:
+	_import("id,name,kind,cost,effects\npunch,Punch,attack,1,damage(4)\n")
+	_import("id,name,kind,cost,effects,hidden\nprologue_punch,Punch,attack,1,damage(4),yes\n")
+	var plain: CardData = load(CARDS + "/prologue_punch.tres") as CardData
+	assert_not_null(plain)
+	assert_true(plain.hidden)
+	assert_eq(plain.display_name, "Punch")
+	var again: Array[Dictionary] = _make_importer().plan("id,name,kind,cost,effects,hidden\nprologue_punch,Punch,attack,1,damage(4),yes\n")
+	assert_eq(again[0]["status"], CardCsvImporter.STATUS_UNCHANGED)
+	var clash: Array[Dictionary] = _make_importer().plan("id,name,kind,cost,effects\nother_punch,Punch,attack,1,damage(2)\n")
+	assert_has(_codes(clash[0]), "name_taken", "a visible card still cannot reuse a name")
+	var twice: Array[Dictionary] = _make_importer().plan("id,name,kind,cost,effects,hidden\nh1,Punch,attack,1,damage(1),yes\nh2,Punch,attack,1,damage(1),yes\n")
+	assert_ne(twice[0]["status"], CardCsvImporter.STATUS_ERROR, "hidden copies do not clash with each other either")

@@ -10,19 +10,10 @@ func _info(moonlight: int, enemies: int, position: int) -> Dictionary:
 	return {"moonlight": moonlight, "living_enemies": enemies, "position": position}
 
 
-func test_moonlight_multiplier_text_follows_moonlight() -> void:
-	var base: int = 1
-	var card: CardData = K.card(1, [K.mult_dmg(base, C.MOONLIGHT)])
-	for m: int in [0, 3, 5]:
-		var value: int = (base + m) * m
-		assert_string_contains(card.get_live_rules_text(_info(m, 1, 1)), "Deal %d damage" % value)
-	assert_string_contains(card.get_live_formula(_info(3, 1, 1)), "= %d" % ((base + 3) * 3))
-
-
 func test_living_enemies_multiplier() -> void:
 	var card: CardData = K.card(2, [K.mult_dmg(8, C.LIVING_ENEMY)])
 	for n: int in [1, 3]:
-		assert_string_contains(card.get_live_rules_text(_info(2, n, 1)), "Deal %d damage" % ((8 + 2) * n))
+		assert_string_contains(card.get_live_rules_text(_info(2, n, 1)), "Deal %d damage" % (8 * n), "Moonlight in the pool adds nothing")
 	assert_string_contains(card.get_live_formula(_info(2, 3, 1)), "3 enemies")
 
 
@@ -33,37 +24,41 @@ func test_multi_hit_follows_position() -> void:
 	assert_string_contains(card.get_live_rules_text(_info(0, 1, 1)), "2 times")
 
 
-func test_doubling_card_shows_first_resolution() -> void:
-	var card: CardData = K.card(1, [K.mult_dmg(2, C.MOONLIGHT, true)])
-	assert_string_contains(card.get_live_rules_text(_info(3, 1, 1)), "Deal %d damage" % ((2 + 3) * 3))
-
-
 func test_sweep_card_text_is_live_and_names_every_enemy() -> void:
-	var base: int = 1
-	var card: CardData = K.card(3, [K.mult_dmg(base, C.MOONLIGHT)])
+	var base: int = 3
+	var card: CardData = K.card(3, [K.mult_dmg(base, C.LIVING_ENEMY)])
 	card.sweep = true
-	var m: int = 4
-	var live: String = card.get_live_rules_text(_info(m, 3, 1))
-	assert_string_contains(live, "Deal %d damage" % ((base + m) * m))
+	var live: String = card.get_live_rules_text(_info(0, 4, 1))
+	assert_string_contains(live, "Deal %d damage" % (base * 4))
 	assert_string_contains(live, "every enemy")
 	assert_string_contains(card.get_rules_text(), "every enemy")
 	var front: CardData = K.card(1, [K.dmg(4)])
 	assert_false(front.get_rules_text().contains("enemy"), "front-targeted cards keep the short text")
 
 
-## Rule: a block card shows the live block (base + the witch's Moonlight); without Moonlight it keeps its normal text.
-func test_block_card_shows_live_block_with_moonlight() -> void:
+func test_hand_other_and_spent_counters_read_the_live_info() -> void:
+	var card: CardData = K.card(1, [K.mult_dmg(2, C.HAND_OTHER)])
+	var info: Dictionary = _info(0, 1, 1)
+	info["hand_others"] = 3
+	assert_string_contains(card.get_live_rules_text(info), "Deal %d damage" % (2 * 3))
+	assert_string_contains(card.get_live_formula(info), "= %d" % (2 * 3))
+
+
+## Rule: a block card shows its plain text; the pool adds nothing, only Frail changes the live number.
+func test_block_card_shows_its_text_whatever_the_moonlight() -> void:
 	var card: CardData = K.card(1, [K.blk(5)])
 	assert_eq(card.get_live_rules_text(_info(0, 2, 2)), card.get_rules_text())
-	assert_eq(card.get_live_formula(_info(0, 2, 2)), "")
-	assert_eq(card.get_live_rules_text(_info(4, 2, 2)), "Gain %d block" % (5 + 4))
-	assert_eq(card.get_live_formula(_info(4, 2, 2)), "5 + 4 Moonlight = %d" % (5 + 4))
+	assert_eq(card.get_live_rules_text(_info(4, 2, 2)), card.get_rules_text())
+	assert_eq(card.get_live_formula(_info(4, 2, 2)), "")
+	var frail: Dictionary = _info(4, 2, 2)
+	frail["block_factor"] = 0.8
+	assert_eq(card.get_live_rules_text(frail), "Gain %d block" % floori(5 * 0.8 + 1e-6))
 
 
-func test_plain_damage_has_no_formula_without_moonlight() -> void:
+func test_plain_damage_has_no_formula() -> void:
 	var card: CardData = K.card(1, [K.dmg(4)])
 	assert_eq(card.get_live_formula(_info(0, 1, 1)), "")
-	assert_string_contains(card.get_live_formula(_info(2, 1, 1)), "= 6")
+	assert_eq(card.get_live_formula(_info(5, 1, 1)), "", "Moonlight explains nothing")
 
 
 func test_engine_live_info_counts_position_and_enemies() -> void:

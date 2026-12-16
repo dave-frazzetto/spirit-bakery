@@ -91,10 +91,6 @@ func _refresh_combinations() -> void:
 	if wild and last.is_wildcard():
 		_combo_label.text = "Next: any card (Wildcard)"
 		return
-	if last.card != null and last.card.moon_phase:
-		# Moon-phase: any card links after it, paying its Moonlight once when that card is played.
-		_combo_label.text = "Next: any card (%d Moonlight)" % last.card.moon_phase_cost
-		return
 	var parts: PackedStringArray = []
 	var costs: Array[int] = rules.linking_costs(last)
 	if not costs.is_empty():
@@ -106,6 +102,9 @@ func _refresh_combinations() -> void:
 		parts.append(CardKindPalette.get_default().name_of(last.kind()))
 	if wild:
 		parts.append("a Wildcard")
+	if last.card != null and last.card.moon_phase:
+		# Moon-phase: any card links after it, but one that would not link by itself pays its Moonlight once when played.
+		parts.append("any other card for %d Moonlight" % last.card.moon_phase_cost)
 	if parts.is_empty():
 		_combo_label.text = "Nothing fits: the next card breaks it"
 		return

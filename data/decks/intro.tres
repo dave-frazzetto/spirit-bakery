@@ -2,10 +2,10 @@
 
 [ext_resource type="Script" uid="uid://bv0ovapu76gec" path="res://core/data_types/deck_data.gd" id="1"]
 [ext_resource type="Script" uid="uid://1bxgs700imir" path="res://core/data_types/card_data.gd" id="2"]
-[ext_resource type="Resource" path="res://data/cards/pillow_punch.tres" id="c_pillow_punch"]
-[ext_resource type="Resource" path="res://data/cards/dreamcatcher.tres" id="c_dreamcatcher"]
+[ext_resource type="Resource" path="res://data/cards/prologue_pillow_punch.tres" id="c_prologue_punch"]
+[ext_resource type="Resource" path="res://data/cards/prologue_dreamcatcher.tres" id="c_prologue_catcher"]
 
 [resource]
 script = ExtResource("1")
 display_name = "Intro deck"
-cards = Array[ExtResource("2")]([ExtResource("c_pillow_punch"), ExtResource("c_pillow_punch"), ExtResource("c_pillow_punch"), ExtResource("c_pillow_punch"), ExtResource("c_pillow_punch"), ExtResource("c_dreamcatcher"), ExtResource("c_dreamcatcher"), ExtResource("c_dreamcatcher")])
+cards = Array[ExtResource("2")]([ExtResource("c_prologue_punch"), ExtResource("c_prologue_punch"), ExtResource("c_prologue_punch"), ExtResource("c_prologue_punch"), ExtResource("c_prologue_punch"), ExtResource("c_prologue_catcher"), ExtResource("c_prologue_catcher"), ExtResource("c_prologue_catcher")])

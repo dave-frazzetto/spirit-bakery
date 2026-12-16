@@ -162,19 +162,53 @@ func test_short_moon_phase_breaks_with_no_replay_and_the_card_starts_alone() -> 
 	var events: Array[CombatEvent] = e.take_events()
 	assert_eq(_of_type(events, CombatEvent.Type.MOON_PHASE_FIZZLED).size(), 1)
 	assert_eq(e.moonlight(), start, "nothing spent")
-	assert_eq(_enemy_hits(events), [3 + start] as Array[int], "only the new card resolved, once: the old sequence did not replay")
+	assert_eq(_enemy_hits(events), [3] as Array[int], "only the new card resolved, once: the old sequence did not replay")
 	assert_eq(e.sequence.entries.size(), 1, "the card started a sequence of its own")
 	assert_eq(e.discard_pile.size(), 1, "the Moon-phase card was discarded")
 
 
 func test_moon_phase_preview_extends_when_the_moonlight_is_there() -> void:
 	var phase: CardData = _moon_phase(1)
-	var e: CombatEngine = _engine([phase, _filler(2)])
+	var e: CombatEngine = _engine([phase, _filler(4)])
 	e.play_card(0)
 	assert_eq(e.preview_play(e.hand[0]), CombatEngine.PlayPreview.BREAK, "no Moonlight")
 	e.gain_moonlight(phase.moon_phase_cost)
 	assert_eq(e.preview_play(e.hand[0]), CombatEngine.PlayPreview.EXTEND)
 	assert_true(e.preview_play_outcome(0).extends_sequence)
+
+
+## PRD moonlight-currency FR-6: the Moonlight is charged only when Moon-phase is the sole link; a card that links by
+## itself (a cost step, Fits anywhere, R.E.M.) follows for free, even with an empty pool.
+func test_moon_phase_costs_nothing_when_the_card_links_by_itself() -> void:
+	var phase: CardData = _moon_phase(1)
+	var e: CombatEngine = _engine([phase, _filler(2)])
+	e.play_card(0)
+	assert_false(e.sequence.links_only_by_moon_phase(e.hand[0]), "cost 2 after cost 1 links by the ladder")
+	assert_eq(e.preview_play(e.hand[0]), CombatEngine.PlayPreview.EXTEND, "no Moonlight needed")
+	e.play_card(0)
+	assert_eq(e.sequence.entries.size(), 2, "the link held")
+	assert_eq(K.count_events(e, CombatEvent.Type.MOON_PHASE_FIZZLED), 0)
+	e = _engine([phase, _filler(2)])
+	e.gain_moonlight(phase.moon_phase_cost + 1)
+	e.play_card(0)
+	e.play_card(0)
+	assert_eq(e.moonlight(), phase.moon_phase_cost + 1, "nothing was paid")
+	e = _engine([phase, _fits_anywhere()])
+	e.play_card(0)
+	assert_eq(e.preview_play(e.hand[0]), CombatEngine.PlayPreview.EXTEND, "Fits anywhere links by itself")
+	e = _engine([phase, _dynamic()])
+	e.play_card(0)
+	assert_eq(e.preview_play(e.hand[0]), CombatEngine.PlayPreview.EXTEND, "so does a dynamic cost card")
+	e.play_card(0)
+	assert_eq(e.moonlight(), 0)
+
+
+func test_moon_phase_is_the_sole_link_only_when_nothing_else_fits() -> void:
+	var phase: CardData = _moon_phase(1)
+	var e: CombatEngine = _engine([phase, _filler(4), _filler(2)])
+	e.play_card(0)
+	assert_true(e.sequence.links_only_by_moon_phase(e.hand[0]), "cost 4 after cost 1: only Moon-phase links it")
+	assert_false(e.sequence.links_only_by_moon_phase(e.hand[1]), "cost 2 links by the ladder as well")
 #endregion
 
 

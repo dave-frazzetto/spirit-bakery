@@ -1,18 +1,19 @@
-[gd_resource type="Resource" script_class="CardData" format=3 uid="uid://ce5b6kjv058wu"]
+[gd_resource type="Resource" script_class="CardData" format=3]
 
-[ext_resource type="Script" uid="uid://bw6oohpl6s4ck" path="res://core/data_types/card_effect.gd" id="1_8bvv7"]
-[ext_resource type="Script" uid="uid://b4hvu6grv0is4" path="res://features/combat/effects/damage_effect.gd" id="2_4u8yp"]
-[ext_resource type="Script" uid="uid://bq1qwufp3jlo7" path="res://features/combat/effects/gain_mana_effect.gd" id="3_0i8i4"]
-[ext_resource type="Script" uid="uid://1bxgs700imir" path="res://core/data_types/card_data.gd" id="4_2nda6"]
+[ext_resource type="Script" path="res://core/data_types/card_effect.gd" id="1_8bvv7"]
+[ext_resource type="Script" path="res://features/combat/effects/damage_effect.gd" id="2_4u8yp"]
+[ext_resource type="Script" path="res://features/combat/effects/spend_moonlight_effect.gd" id="2_8bvv7"]
+[ext_resource type="Script" path="res://core/data_types/card_data.gd" id="4_2nda6"]
 
-[sub_resource type="Resource" id="Resource_luqj5"]
-script = ExtResource("2_4u8yp")
-amount = 8
-multiplier = 5
-
-[sub_resource type="Resource" id="Resource_exydb"]
-script = ExtResource("3_0i8i4")
+[sub_resource type="Resource" id="Resource_4u8yp"]
+script = ExtResource("2_8bvv7")
 target = 1
+
+[sub_resource type="Resource" id="Resource_0i8i4"]
+script = ExtResource("2_4u8yp")
+amount = 3
+multiplier = 5
+paid_bonus = 3
 
 [resource]
 script = ExtResource("4_2nda6")
@@ -20,4 +21,4 @@ display_name = "Slumber Party"
 description = "The more guests the louder the pillow fight."
 school = 1
 cost = 3
-effects = Array[ExtResource("1_8bvv7")]([SubResource("Resource_luqj5"), SubResource("Resource_exydb")])
+effects = Array[ExtResource("1_8bvv7")]([SubResource("Resource_4u8yp"), SubResource("Resource_0i8i4")])

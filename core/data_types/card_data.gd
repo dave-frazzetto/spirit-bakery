@@ -57,6 +57,10 @@ enum School { NONE, DREAMS }
 ## and cost and stronger numbers; the card view draws it with an iridescent border. Kept out of the Grimoire, rewards,
 ## the shop and debug card lists like a token.
 @export var hexed: bool = false
+## Hidden (PRD moonlight-currency FR-11): a plain copy that exists only to be played (the prologue deck's cards): left
+## out of the Grimoire, the debug Cards tab, the Combat Test's card lists and the reward pool, and allowed to share a
+## display name with a visible card.
+@export var hidden: bool = false
 ## For a hexed card: the id (file name) of the base card it upgrades. Empty on every other card.
 @export var hexed_of: StringName = &""
 ## In reward pool: the dungeon scans data/cards and offers every card with this on (Obi's level-up offers and the bone
@@ -74,41 +78,113 @@ enum School { NONE, DREAMS }
 func get_rules_text() -> String:
 	if not rules_text.is_empty():
 		return keyword_prefix() + rules_text
-	var parts: PackedStringArray = keywords()
-	for effect: CardEffect in effects:
-		if effect == null:
-			continue
-		var text: String = effect.rules_text_for(text_target_rule())
-		if not text.is_empty():
-			parts.append(text)
-	return ". ".join(parts)
+	return _join_parts(rules_parts({}, false))
 
 
 ## [method get_rules_text] with the live numbers of the effects ([method CardEffect.live_text]). A card with an
-## explicit [member rules_text] keeps it.
+## explicit [member rules_text] keeps it. [param info] is [method CombatEngine.live_info].
 func get_live_rules_text(info: Dictionary) -> String:
 	if not rules_text.is_empty():
 		return get_rules_text()
+	return _join_parts(rules_parts(info, true))
+
+
+## The generated rules text as pieces, for views that style them (the card view lights a spend clause): keywords first,
+## then one sentence per unconditional effect in data order (identical neighbours merge: "Deal 3 damage twice"), then one
+## SPEND CLAUSE per spend gate ("Spend 2: +4 damage", "Spend all: Draw 1 card per 2 Moonlight spent"). Each piece is
+## [code]{text: String, clause: bool, lit: bool}[/code]; a clause is [code]lit[/code] when [param live] and the pool in
+## [param info] ([code]info.moonlight[/code]) can pay its gate ([method SpendMoonlightEffect.would_pay]). Empty for a card
+## with an explicit [member rules_text].
+func rules_parts(info: Dictionary, live: bool) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for keyword: String in keywords():
+		out.append({"text": keyword, "clause": false, "lit": false})
+	var inherited: Targeting.Rule = text_target_rule()
 	var live_info: Dictionary = info.duplicate()
-	live_info["inherited_target"] = text_target_rule()
-	var parts: PackedStringArray = keywords()
+	live_info["inherited_target"] = inherited
+	var sentences: Array[String] = []
+	var clauses: Array[Dictionary] = []
+	var clause: Dictionary = {}
+	var prior: CardEffect = null
 	for effect: CardEffect in effects:
 		if effect == null:
 			continue
-		var text: String = effect.live_text(live_info)
-		if not text.is_empty():
-			parts.append(text)
-	return ". ".join(parts)
+		if effect is SpendMoonlightEffect:
+			var gate: SpendMoonlightEffect = effect as SpendMoonlightEffect
+			clause = {"gate": gate, "bonus": [] as Array[String], "paid": [] as Array[String], "lit": live and gate.would_pay(info)}
+			clauses.append(clause)
+			live_info["spent"] = gate.would_spend(info) if live else 0
+			continue
+		if effect.if_paid and not clause.is_empty():
+			var text: String = effect.describe_paid_live(inherited, prior, live_info) if clause["lit"] else effect.describe_paid(inherited, prior)
+			if not text.is_empty():
+				(clause["paid"] as Array[String]).append(text)
+			continue
+		if effect.paid_bonus > 0 and not clause.is_empty():
+			var phrase: String = effect.paid_bonus_phrase()
+			if not phrase.is_empty():
+				(clause["bonus"] as Array[String]).append(phrase)
+		var sentence: String = effect.live_text(live_info) if live else effect.rules_text_for(inherited)
+		if not sentence.is_empty():
+			sentences.append(sentence)
+		prior = effect
+	for sentence: String in _merge_repeats(sentences):
+		out.append({"text": sentence, "clause": false, "lit": false})
+	for c: Dictionary in clauses:
+		var items: PackedStringArray = PackedStringArray((c["bonus"] as Array[String]) + (c["paid"] as Array[String]))
+		var prefix: String = (c["gate"] as SpendMoonlightEffect).clause_prefix()
+		out.append({"text": "%s %s" % [prefix, ", ".join(items)] if not items.is_empty() else prefix.trim_suffix(":"),
+				"clause": true, "lit": c["lit"]})
+	return out
+
+
+## Whether the card has a spend gate ([SpendMoonlightEffect]): the card view shows its spend clause lit or grey.
+func has_spend_gate() -> bool:
+	return effects.any(func(e: CardEffect) -> bool: return e is SpendMoonlightEffect)
+
+
+## Whether some spend gate of this card can pay from the pool in [param info] ([code]info.moonlight[/code]).
+func can_pay_spend(info: Dictionary) -> bool:
+	for effect: CardEffect in effects:
+		var gate: SpendMoonlightEffect = effect as SpendMoonlightEffect
+		if gate != null and gate.would_pay(info):
+			return true
+	return false
+
+
+static func _join_parts(parts: Array[Dictionary]) -> String:
+	var texts: PackedStringArray = []
+	for part: Dictionary in parts:
+		texts.append(part["text"])
+	return ". ".join(texts)
+
+
+## Identical neighbouring sentences become one with a count ("Deal 3 damage twice", "... 3 times").
+static func _merge_repeats(sentences: Array[String]) -> Array[String]:
+	var out: Array[String] = []
+	var i: int = 0
+	while i < sentences.size():
+		var run: int = 1
+		while i + run < sentences.size() and sentences[i + run] == sentences[i]:
+			run += 1
+		out.append(sentences[i] if run == 1 else "%s %s" % [sentences[i], "twice" if run == 2 else "%d times" % run])
+		i += run
+	return out
 
 
 ## The live formulas of the effects, one per line ([method CardEffect.live_formula]) and, for a card that deals damage,
 ## the star percent notes of [code]info.damage_notes[/code] ([method CombatEngine.damage_notes]); empty when there are none.
 func get_live_formula(info: Dictionary) -> String:
 	var lines: PackedStringArray = []
+	var formula_info: Dictionary = info.duplicate()
 	for effect: CardEffect in effects:
 		if effect == null:
 			continue
-		var line: String = effect.live_formula(info)
+		if effect is SpendMoonlightEffect:
+			# What the gate would pay now: the SPENT counters of the effects after it read it.
+			formula_info["spent"] = (effect as SpendMoonlightEffect).would_spend(info)
+			continue
+		var line: String = effect.live_formula(formula_info)
 		if not line.is_empty():
 			lines.append(line)
 	# The witch's star percents (Desperation, Shellbreaker) apply to every hit the card deals.

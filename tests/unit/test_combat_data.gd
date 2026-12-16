@@ -48,7 +48,7 @@ func test_every_card_is_well_formed() -> void:
 	for card: CardData in cards:
 		var label: String = card.resource_path
 		assert_ne(card.display_name.strip_edges(), "", "%s has a name" % label)
-		if not card.hexed:  # A hexed card keeps its base card's name.
+		if not card.hexed and not card.hidden:  # A hexed or hidden card keeps its base card's name.
 			assert_false(names.has(card.display_name), "%s: name also used by %s" % [label, names.get(card.display_name, "")])
 			names[card.display_name] = label
 		assert_gte(card.cost, 0, "%s cost" % label)
@@ -274,6 +274,27 @@ func test_every_card_plays_cleanly_in_every_encounter() -> void:
 			e.mana = e.live_cost(card)
 			assert_true(e.play_card(0), "%s can be played" % card.display_name)
 			assert_eq(CombatTestKit.cards_in_fight(e), deck.size() + CombatTestKit.cards_added(e), "%s: no card lost or duplicated" % card.display_name)
+
+
+## Spend gates pay their way too: every card played with a full Moonlight pool resolves cleanly, and its live rules text
+## (lit or grey) always builds.
+func test_every_card_plays_cleanly_with_moonlight_and_has_live_text() -> void:
+	for enc: EncounterData in _encounters():
+		for card: CardData in _cards():
+			var req := CombatRequest.new()
+			req.encounter = enc
+			req.deck = [card, card, card, card, card, card] as Array[CardData]
+			req.rng_seed = 4
+			var settings := CombatSettings.new()
+			settings.auto_end_turn = false
+			var e: CombatEngine = CombatEngine.from_request(req, settings)
+			e.mana = e.live_cost(card)
+			e.gain_moonlight(9)
+			assert_true(e.play_card(0), "%s can be played with Moonlight" % card.display_name)
+	for card: CardData in _cards():
+		for pool: int in [0, 9]:
+			var info: Dictionary = {"moonlight": pool, "living_enemies": 2, "hand_others": 3, "position": 2}
+			assert_ne(card.get_live_rules_text(info).strip_edges(), "", "%s live text with %d Moonlight" % [card.display_name, pool])
 
 
 func test_every_enemy_action_resolves_cleanly() -> void:

@@ -58,6 +58,11 @@ var cost_override: int = -1:
 		if not value:
 			_hide_tooltip()
 
+@export_group("Spend clause")
+## Colour of a "Spend N:" clause the Moonlight pool can pay now (and of every clause where there is no pool to read).
+@export var spend_lit_color: Color = Color(0.55, 0.78, 1.0)
+## Colour of a "Spend N:" clause the pool cannot pay now.
+@export var spend_grey_color: Color = Color(0.5, 0.5, 0.56)
 @export_group("Spore overlay")
 ## Sickly tint laid over a spored card.
 @export var spore_tint: Color = Color(0.62, 0.78, 0.12, 0.3)
@@ -72,7 +77,7 @@ var cost_override: int = -1:
 @onready var _name_label: Label = %NameLabel
 @onready var _cost_label: Label = %CostLabel
 @onready var _art: ArtView = %Art
-@onready var _rules_label: Label = %RulesLabel
+@onready var _rules_label: RichTextLabel = %RulesLabel
 @onready var _rarity_label: Label = %RarityLabel
 @onready var _spore_overlay: Control = %SporeOverlay
 @onready var _hex_border: ColorRect = %HexBorder
@@ -221,7 +226,7 @@ func _refresh() -> void:
 	_name_label.text = card.display_name
 	_fit_name()
 	_refresh_cost()
-	_rules_label.text = card.get_live_rules_text(live_info) if not live_info.is_empty() else card.get_rules_text()
+	_rules_label.text = _rules_bbcode()
 	var kind_name: String = CardKindPalette.get_default().name_of(card.kind)
 	_rarity_label.text = kind_name if card.rarity == CardData.Rarity.COMMON else "%s · %s" % [kind_name, ["", "Uncommon", "Rare", "Legendary"][card.rarity]]
 	_art.texture = card.art
@@ -231,6 +236,30 @@ func _refresh() -> void:
 	# Touch: a selected card keeps its keyword box while its live numbers change.
 	if _hovered and _is_touch():
 		_show_tooltip.call_deferred()
+
+
+## The rules text as BBCode, centred. A "Spend N:" clause is moon blue; with a fight's live numbers it is lit when the
+## Moonlight pool can pay it now and grey when it cannot (PRD moonlight-currency FR-16). A card with its own rules text
+## is drawn as written.
+func _rules_bbcode() -> String:
+	var live: bool = not live_info.is_empty()
+	var pieces: PackedStringArray = []
+	if not card.rules_text.is_empty():
+		pieces.append(_bb_escape(card.get_live_rules_text(live_info) if live else card.get_rules_text()))
+	else:
+		for part: Dictionary in card.rules_parts(live_info, live):
+			var text: String = _bb_escape(part["text"])
+			if part["clause"]:
+				# "Spend 2:" never breaks between the word and its number.
+				text = text.replace("Spend ", "Spend\u00a0")
+				var tint: Color = spend_lit_color if (part["lit"] or not live) else spend_grey_color
+				text = "[color=#%s]%s[/color]" % [tint.to_html(false), text]
+			pieces.append(text)
+	return "[center]%s[/center]" % ". ".join(pieces)
+
+
+static func _bb_escape(text: String) -> String:
+	return text.replace("[", "[lb]")
 
 
 ## Long names (merged cards) drop to the readable minimum, then wrap onto more lines (the label autowraps).

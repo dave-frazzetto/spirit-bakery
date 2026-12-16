@@ -30,10 +30,14 @@ func test_live_info_adds_the_formula_entry_first() -> void:
 	var card := CardData.new()
 	var hit := DamageEffect.new()
 	hit.amount = 4
+	hit.multiplier = CardEffect.Counter.LIVING_ENEMY
 	card.effects = [hit] as Array[CardEffect]
-	var info: Dictionary = {"moonlight": 3, "living_enemies": 1, "position": 1}
+	var info: Dictionary = {"moonlight": 3, "living_enemies": 3, "position": 1}
 	var entries: Array[KeywordEntry] = _glossary().entries_for(card, info)
 	assert_eq(entries.size(), 1)
-	assert_string_contains(entries[0].description, "= 7")
-	assert_eq(_glossary().entries_for(card, {"moonlight": 0, "living_enemies": 1, "position": 1}).size(), 0, "nothing to explain at 0 Moonlight")
-
+	assert_string_contains(entries[0].description, "= %d" % (hit.amount * 3))
+	var plain := CardData.new()
+	var plain_hit := DamageEffect.new()
+	plain_hit.amount = 4
+	plain.effects = [plain_hit] as Array[CardEffect]
+	assert_eq(_glossary().entries_for(plain, info).size(), 0, "a plain hit has nothing to explain, whatever the Moonlight")

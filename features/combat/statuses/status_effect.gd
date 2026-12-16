@@ -13,8 +13,16 @@ extends Resource
 @export var placeholder_color: Color = Color(0.9, 0.5, 0.3)
 ## Whether the badge shows the stack count (Sleep and Charm do not stack visually: name only).
 @export var shows_stacks: bool = true
+## Marks a harmful status: Cleanse ([CleanseEffect]) removes every debuff of the witch. Weak, Frail and Poison always
+## count (see [method is_debuff]); set this on any other harmful status.
+@export var debuff: bool = false
 ## How many stacks the owner has. Runtime state, stored so [method duplicate] copies it (clones, previews).
 @export_storage var stacks: int = 1
+
+
+## Whether this status is harmful, so a cleanse removes it ([member debuff]; Weak, Frail and Poison override it).
+func is_debuff() -> bool:
+	return debuff
 
 
 ## Hook: flat damage added to every hit the owner deals (before multipliers).
