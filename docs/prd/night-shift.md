@@ -43,7 +43,7 @@ first-time tour explains the panel. Details and acceptance criteria per part are
   with the reason; drag, double click and X edit the plan; Pastry Time is disabled with an empty plan and asks for
   confirmation while something could still be added (16.3).
 - One standard rhythm game per shift, the same whatever the plan (11.8d): calibration bars, converging lines meeting
-  the croissant on each chart note, hit window +/- `hit_window_ms`, a baking meter that fills on hits and drops on
+  the cauldron (hot and bubbling: it bounces and bursts bubbles on a hit, sputters grey smoke on a missed note) on each chart note, hit window +/- `hit_window_ms`, a baking meter that fills on hits and drops on
   misses; pause on Esc or focus loss with a beat-timed count-in on resume; quitting drops the plan and consumes
   nothing (16.4).
 - The main theme stem plays only while the player hits; a miss mutes it until the next note and plays a muffled

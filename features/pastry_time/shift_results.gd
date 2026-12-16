@@ -240,16 +240,16 @@ func _style_banner() -> void:
 	match _result.grade:
 		ShiftResult.Grade.PERFECT:
 			settings.font_color = perfect_color
-			settings.outline_color = Color(0.6, 0.2, 0.04)
+			settings.outline_color = Color(0.3, 0.12, 0.5)
 			_banner_glow.set_look(perfect_glow_color, 1.6, 7.0)
 			_banner_fire.emitting = true
 		ShiftResult.Grade.GOOD:
 			settings.font_color = good_color
-			settings.outline_color = Color(0.45, 0.2, 0.06)
+			settings.outline_color = Color(0.24, 0.1, 0.42)
 			_banner_glow.set_look(good_glow_color, 0.9, 5.0)
 		_:
 			settings.font_color = miss_color
-			settings.outline_color = Color(0.25, 0.18, 0.2)
+			settings.outline_color = Color(0.16, 0.12, 0.28)
 			settings.shadow_size = 0
 	_banner.label_settings = settings
 	_banner_glow.fit_around(_banner_box.size)

@@ -15,7 +15,7 @@ func test_lines_enter_at_the_edges_lead_beats_early_and_meet_on_the_note() -> vo
 	assert_almost_eq(RhythmTiming.lane_progress(10.0, 9.0, 2.0), 0.5, 0.0001, "constant speed")
 	assert_almost_eq(RhythmTiming.lane_progress(10.0, 10.0, 2.0), 1.0, 0.0001, "meet on the beat")
 	assert_lt(RhythmTiming.lane_progress(10.0, 7.0, 2.0), 0.0, "not on screen yet")
-	assert_gt(RhythmTiming.lane_progress(10.0, 10.5, 2.0), 1.0, "past the croissant")
+	assert_gt(RhythmTiming.lane_progress(10.0, 10.5, 2.0), 1.0, "past the cauldron")
 
 
 func test_scored_pause_rewinds_to_the_start_of_the_bar() -> void:

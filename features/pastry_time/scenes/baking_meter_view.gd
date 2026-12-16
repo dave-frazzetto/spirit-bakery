@@ -12,7 +12,7 @@ enum Tier { NONE, GOOD, PERFECT, FIRE }
 @export var dough_color: Color = Color(0.96, 0.87, 0.68)
 @export var good_color: Color = Color(1.0, 0.76, 0.32)
 @export var perfect_color: Color = Color(1.0, 0.52, 0.2)
-@export var tick_color: Color = Color(1.0, 0.95, 0.85, 0.45)
+@export var tick_color: Color = Color(0.92, 0.9, 1.0, 0.5)
 ## Same colours and strengths as the combat SequenceJuice glow / fire tiers.
 @export var glow_color: Color = Color(1.0, 0.82, 0.4)
 @export var fire_glow_color: Color = Color(1.0, 0.5, 0.15)

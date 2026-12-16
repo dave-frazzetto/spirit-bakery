@@ -2,13 +2,13 @@
 
 [ext_resource type="Script" path="res://features/pastry_time/pastry_time.gd" id="1"]
 [ext_resource type="PackedScene" path="res://features/pastry_time/scenes/note_lanes.tscn" id="2"]
-[ext_resource type="PackedScene" path="res://features/pastry_time/scenes/croissant_art.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://core/ui/cauldron.tscn" id="3"]
 [ext_resource type="PackedScene" path="res://features/pastry_time/scenes/baking_meter_view.tscn" id="4"]
 [ext_resource type="PackedScene" path="res://core/ui/juice/glow_fx.tscn" id="6"]
 
 [sub_resource type="Gradient" id="SkyGradient"]
 offsets = PackedFloat32Array(0, 0.6, 1)
-colors = PackedColorArray(0.1, 0.06, 0.15, 1, 0.2, 0.11, 0.16, 1, 0.3, 0.16, 0.1, 1)
+colors = PackedColorArray(0.05, 0.05, 0.17, 1, 0.11, 0.08, 0.27, 1, 0.19, 0.12, 0.37, 1)
 
 [sub_resource type="GradientTexture2D" id="Sky"]
 gradient = SubResource("SkyGradient")
@@ -19,7 +19,7 @@ fill_to = Vector2(0, 1)
 
 [sub_resource type="Gradient" id="WarmGradient"]
 offsets = PackedFloat32Array(0, 0.45, 1)
-colors = PackedColorArray(1, 0.62, 0.28, 0.42, 1, 0.5, 0.2, 0.14, 1, 0.45, 0.2, 0)
+colors = PackedColorArray(0.62, 0.5, 1, 0.4, 0.5, 0.4, 0.95, 0.14, 0.4, 0.3, 0.9, 0)
 
 [sub_resource type="GradientTexture2D" id="Warm"]
 gradient = SubResource("WarmGradient")
@@ -29,32 +29,20 @@ fill = 1
 fill_from = Vector2(0.5, 0.5)
 fill_to = Vector2(1, 0.5)
 
-[sub_resource type="StyleBoxFlat" id="PlateStyle"]
-bg_color = Color(0.98, 0.93, 0.84, 0.12)
-border_width_left = 4
-border_width_top = 4
-border_width_right = 4
-border_width_bottom = 4
-border_color = Color(1, 0.9, 0.7, 0.45)
-corner_radius_top_left = 140
-corner_radius_top_right = 140
-corner_radius_bottom_right = 140
-corner_radius_bottom_left = 140
-
 [sub_resource type="LabelSettings" id="TitleText"]
 font_size = 156
 font_color = Color(1, 0.91, 0.6, 1)
 outline_size = 26
-outline_color = Color(0.55, 0.22, 0.06, 1)
+outline_color = Color(0.23, 0.1, 0.46, 1)
 shadow_size = 14
-shadow_color = Color(0.15, 0.04, 0.02, 0.6)
+shadow_color = Color(0.04, 0.02, 0.16, 0.6)
 shadow_offset = Vector2(6, 8)
 
 [sub_resource type="LabelSettings" id="Countdown"]
 font_size = 190
-font_color = Color(1, 0.95, 0.82, 1)
+font_color = Color(0.94, 0.91, 1, 1)
 outline_size = 22
-outline_color = Color(0.45, 0.18, 0.06, 1)
+outline_color = Color(0.2, 0.11, 0.43, 1)
 shadow_size = 10
 shadow_color = Color(0, 0, 0, 0.45)
 shadow_offset = Vector2(4, 6)
@@ -62,42 +50,42 @@ shadow_offset = Vector2(4, 6)
 [sub_resource type="LabelSettings" id="Feedback"]
 font_size = 64
 outline_size = 14
-outline_color = Color(0.25, 0.1, 0.05, 1)
+outline_color = Color(0.12, 0.07, 0.28, 1)
 
 [sub_resource type="LabelSettings" id="Phase"]
 font_size = 40
-font_color = Color(1, 0.93, 0.8, 1)
+font_color = Color(0.93, 0.91, 1, 1)
 outline_size = 10
-outline_color = Color(0.2, 0.08, 0.05, 1)
+outline_color = Color(0.1, 0.06, 0.26, 1)
 
 [sub_resource type="LabelSettings" id="Hint"]
 font_size = 24
-font_color = Color(1, 0.93, 0.8, 0.55)
+font_color = Color(0.9, 0.88, 1, 0.6)
 
 [sub_resource type="StyleBoxFlat" id="CounterStyle"]
-bg_color = Color(0.36, 0.2, 0.12, 1)
+bg_color = Color(0.16, 0.11, 0.32, 1)
 border_width_top = 10
-border_color = Color(0.55, 0.33, 0.18, 1)
+border_color = Color(0.43, 0.33, 0.7, 1)
 
 [sub_resource type="StyleBoxFlat" id="FastButton"]
-bg_color = Color(0.36, 0.2, 0.12, 0.92)
+bg_color = Color(0.2, 0.14, 0.4, 0.92)
 border_width_left = 3
 border_width_top = 3
 border_width_right = 3
 border_width_bottom = 3
-border_color = Color(0.93, 0.8, 0.6, 1)
+border_color = Color(0.8, 0.74, 0.97, 1)
 corner_radius_top_left = 16
 corner_radius_top_right = 16
 corner_radius_bottom_right = 16
 corner_radius_bottom_left = 16
 
 [sub_resource type="StyleBoxFlat" id="FastButtonPressed"]
-bg_color = Color(0.55, 0.33, 0.18, 0.95)
+bg_color = Color(0.34, 0.25, 0.6, 0.95)
 border_width_left = 3
 border_width_top = 3
 border_width_right = 3
 border_width_bottom = 3
-border_color = Color(1, 0.9, 0.7, 1)
+border_color = Color(0.93, 0.91, 1, 1)
 corner_radius_top_left = 16
 corner_radius_top_right = 16
 corner_radius_bottom_right = 16
@@ -168,23 +156,7 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="Plate" type="Panel" parent="Stage"]
-layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -130.0
-offset_top = -130.0
-offset_right = 130.0
-offset_bottom = 130.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-theme_override_styles/panel = SubResource("PlateStyle")
-
-[node name="Croissant" parent="Stage" instance=ExtResource("3")]
+[node name="Cauldron" parent="Stage" instance=ExtResource("3")]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 8
@@ -192,13 +164,16 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -115.0
-offset_top = -115.0
-offset_right = 115.0
-offset_bottom = 115.0
+offset_left = -150.0
+offset_top = -150.0
+offset_right = 150.0
+offset_bottom = 150.0
 grow_horizontal = 2
 grow_vertical = 2
-pivot_offset = Vector2(115, 115)
+pivot_offset = Vector2(150, 150)
+hot = true
+ladle = false
+label_text = ""
 
 [node name="Lanes" parent="Stage" instance=ExtResource("2")]
 unique_name_in_owner = true
@@ -322,11 +297,14 @@ text = "Pastry Time!"
 label_settings = SubResource("TitleText")
 vertical_alignment = 1
 
-[node name="TitleCroissant" parent="Title/Row" instance=ExtResource("3")]
+[node name="TitleCauldron" parent="Title/Row" instance=ExtResource("3")]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(240, 240)
 layout_mode = 2
 size_flags_vertical = 4
+hot = true
+ladle = true
+label_text = ""
 
 [node name="FastForwardButton" type="Button" parent="."]
 unique_name_in_owner = true
@@ -342,7 +320,7 @@ offset_bottom = 88.0
 grow_horizontal = 0
 focus_mode = 0
 tooltip_text = "End the shift now: no score, no bonus pastries"
-theme_override_colors/font_color = Color(1, 0.93, 0.78, 1)
+theme_override_colors/font_color = Color(0.94, 0.92, 1, 1)
 theme_override_font_sizes/font_size = 26
 theme_override_styles/normal = SubResource("FastButton")
 theme_override_styles/hover = SubResource("FastButtonPressed")
