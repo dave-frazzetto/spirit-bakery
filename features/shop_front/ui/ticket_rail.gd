@@ -22,7 +22,7 @@ func _ready() -> void:
 	_close.pressed.connect(func() -> void: closed.emit())
 
 
-## Opens with [param entries], oldest first: one Dictionary per ticket with texture, color, name and detail.
+## Opens with [param entries], oldest first: one Dictionary per ticket with item (its [DrinkData]) and detail.
 func open(entries: Array[Dictionary]) -> void:
 	for child: Node in _slots.get_children():
 		_slots.remove_child(child)
@@ -31,7 +31,7 @@ func open(entries: Array[Dictionary]) -> void:
 		var entry: Dictionary = entries[i]
 		var slot := slot_scene.instantiate() as TraySlot
 		_slots.add_child(slot)
-		slot.setup(&"", entry.get("texture", null), entry.get("color", Color.WHITE), entry.get("name", ""), 0)
+		slot.setup(&"", entry.get("item", null), -1)
 		slot.set_detail(entry.get("detail", ""))
 		slot.pressed.connect(func() -> void: ticket_picked.emit(i))
 	visible = true

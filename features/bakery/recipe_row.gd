@@ -16,6 +16,7 @@ signal add_requested(recipe: RecipeData)
 const DRAG_KIND := &"recipe"
 ## Block reason used when the shift is locked (already baked tonight).
 const BLOCK_LOCKED := &"locked"
+const ITEM_ICON_SCENE: PackedScene = preload("res://core/ui/item_icon.tscn")
 
 ## Ink colour of an ingredient there is enough of.
 @export var have_color: Color = Color(0.18, 0.36, 0.14)
@@ -52,20 +53,17 @@ const BLOCK_LOCKED := &"locked"
 @export var touch_addable_tooltip: String = "Tap, or drag it onto tonight's incantation, to add a batch"
 
 var recipe: RecipeData
-## Ingredient id -> the label showing "left/need" for it.
-var ingredient_labels: Dictionary[StringName, Label] = {}
+## Ingredient id -> its icon (the "xN" badge is the amount needed, red when the plan leaves too little).
+var ingredient_icons: Dictionary[StringName, ItemIcon] = {}
+var _tier_note: String = ""
 ## Why the recipe cannot be added (ShiftPlanner.BLOCK_* or [constant BLOCK_LOCKED]).
 var block_reason: StringName = ShiftPlanner.BLOCK_NONE
 var _gesture: TouchGesture
 
-@onready var _icon: ArtView = %Icon
-@onready var _name_label: Label = %NameLabel
+@onready var _icon: ItemIcon = %Icon
 @onready var _ingredients_box: HFlowContainer = %Ingredients
-@onready var _yield_label: Label = %YieldLabel
 @onready var _clock: NightClock = %MiniClock
-@onready var _cost_label: Label = %CostLabel
 @onready var _cost_pips: HBoxContainer = %CostPips
-@onready var _tier_note: Label = %TierNote
 
 
 func _ready() -> void:
@@ -84,7 +82,7 @@ func set_recipe(new_recipe: RecipeData) -> void:
 
 ## The popularity tier note, or "" when hidden.
 func tier_note_text() -> String:
-	return _tier_note.text if _tier_note.visible else ""
+	return _tier_note
 
 
 func is_blocked() -> bool:
@@ -98,11 +96,11 @@ func refresh(planner: ShiftPlanner, locked: bool = false) -> void:
 		return
 	_clock.set_slots(recipe.slot_cost, planner.total_slots())
 	var need: Dictionary[StringName, int] = GameState.amounts_to_bundle(recipe.ingredients)
-	for id: StringName in ingredient_labels:
+	for id: StringName in ingredient_icons:
 		var left: int = planner.remaining_ingredient(id)
-		var label: Label = ingredient_labels[id]
-		label.text = "%s %d/%d" % [_ingredient_name(id), left, need.get(id, 0)]
-		label.add_theme_color_override(&"font_color", have_color if left >= need.get(id, 0) else missing_color)
+		var badge: Label = ingredient_icons[id].get_node("Badge") as Label
+		badge.add_theme_color_override(&"font_color", Color.WHITE if left >= need.get(id, 0) else missing_color)
+		ingredient_icons[id].modulate = Color.WHITE if left >= need.get(id, 0) else Color(1, 0.75, 0.75)
 	_refresh_tier_note()
 	block_reason = BLOCK_LOCKED if locked else planner.block_reason(recipe)
 	modulate.a = blocked_alpha if is_blocked() else 1.0
@@ -123,26 +121,22 @@ func refresh(planner: ShiftPlanner, locked: bool = false) -> void:
 func _build() -> void:
 	for child: Node in _ingredients_box.get_children():
 		child.queue_free()
-	ingredient_labels.clear()
+	ingredient_icons.clear()
 	if recipe == null:
 		return
-	_icon.color = recipe.placeholder_color
-	_icon.texture = recipe.icon
-	_icon.label_text = ""
-	_name_label.text = recipe.display_name
-	_yield_label.text = yield_format % recipe.base_yield
+	_icon.set_item(recipe, recipe.base_yield)
 	_clock.set_slots(recipe.slot_cost, _clock.total_slots)
-	_cost_label.text = cost_one_text if recipe.slot_cost == 1 else cost_many_format % recipe.slot_cost
+	_clock.tooltip_text = cost_one_text if recipe.slot_cost == 1 else cost_many_format % recipe.slot_cost
 	_build_cost_pips()
 	_refresh_tier_note()
 	for part: IngredientAmount in recipe.ingredients:
-		if part == null or part.ingredient == null or ingredient_labels.has(part.ingredient.id):
+		if part == null or part.ingredient == null or ingredient_icons.has(part.ingredient.id):
 			continue
-		var label := Label.new()
-		label.theme_type_variation = &"GrimoireInk"
-		label.add_theme_font_size_override(&"font_size", ingredient_font_size)
-		_ingredients_box.add_child(label)
-		ingredient_labels[part.ingredient.id] = label
+		var icon: ItemIcon = ITEM_ICON_SCENE.instantiate() as ItemIcon
+		icon.icon_size = ItemIcon.IconSize.MEDIUM
+		_ingredients_box.add_child(icon)
+		icon.set_item(part.ingredient, GameState.amounts_to_bundle(recipe.ingredients).get(part.ingredient.id, part.amount))
+		ingredient_icons[part.ingredient.id] = icon
 
 
 ## One filled coin pip per cost tier step (low 1, mid 2, high 3), the rest faded.
@@ -161,15 +155,10 @@ func _build_cost_pips() -> void:
 ## Shows the note when the recipe's cost tier is above today's popularity tier.
 func _refresh_tier_note() -> void:
 	var recipe_tier: Popularity.Tier = Popularity.recipe_tier(recipe)
-	_tier_note.visible = recipe_tier > Popularity.tier()
-	_tier_note.text = tier_note_format.format({"tier": Popularity.tier_name(recipe_tier)})
-
-
-func _ingredient_name(id: StringName) -> String:
-	for part: IngredientAmount in recipe.ingredients:
-		if part != null and part.ingredient != null and part.ingredient.id == id:
-			return part.ingredient.display_name
-	return String(id)
+	_tier_note = tier_note_format.format({"tier": Popularity.tier_name(recipe_tier)}) if recipe_tier > Popularity.tier() else ""
+	_cost_pips.tooltip_text = cost_tier_tooltip.format({"tier": Popularity.tier_name(recipe_tier)})
+	if not _tier_note.is_empty():
+		_cost_pips.tooltip_text += "\n" + _tier_note
 
 
 func _on_gui_input(event: InputEvent) -> void:
@@ -216,13 +205,8 @@ func _set_hover(hovered: bool) -> void:
 
 
 func _make_preview() -> Control:
-	var preview := PanelContainer.new()
-	preview.add_theme_stylebox_override(&"panel", get_theme_stylebox(&"panel", &"GrimoireBatch"))
-	var label := Label.new()
-	label.text = "  %s  " % recipe.display_name
-	label.add_theme_font_override(&"font", get_theme_font(&"font", &"GrimoireSpellName"))
-	label.add_theme_color_override(&"font_color", get_theme_color(&"font_color", &"GrimoireSpellName"))
-	label.add_theme_font_size_override(&"font_size", 26)
-	preview.add_child(label)
+	var preview: ItemIcon = ITEM_ICON_SCENE.instantiate() as ItemIcon
+	preview.icon_size = ItemIcon.IconSize.MEDIUM
+	preview.set_item(recipe)
 	preview.modulate.a = 0.85
 	return preview

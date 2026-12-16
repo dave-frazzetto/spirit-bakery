@@ -29,6 +29,7 @@ signal shift_started(plan: ShiftPlan)
 ## Scene id of the rhythm scene (registered in SceneRouter by the pastry time feature).
 const PASTRY_TIME_SCENE := &"pastry_time"
 const ROW_SCENE: PackedScene = preload("res://features/bakery/recipe_row.tscn")
+const ITEM_ICON_SCENE: PackedScene = preload("res://core/ui/item_icon.tscn")
 const LINE_SCENE: PackedScene = preload("res://features/bakery/plan_line.tscn")
 ## Stable names of the highlightable areas.
 const AREA_RECIPE_LIST := &"recipe_list"
@@ -49,9 +50,6 @@ const SECTION_COUNT := 4
 @export_range(0.0, 1.0, 0.01) var appear_time: float = 0.22
 ## Scale the panel grows from when it opens.
 @export_range(0.5, 1.0, 0.01) var appear_from_scale: float = 0.94
-## Reserved ingredients line; %s is the list ("Flour 2, Sugar 1").
-@export var reserved_format: String = "Set aside: %s"
-@export var reserved_empty_text: String = "Set aside: nothing yet"
 ## Plan box text while the plan is empty; and once today's baking is done (read-only book).
 @export var empty_plan_text: String = "Drop spells here or into the cauldron to weave them into tonight's baking"
 @export var locked_plan_text: String = "The cauldron is cold: no more spells until tomorrow"
@@ -96,7 +94,7 @@ var _section: int = SECTION_RECIPES
 ## Page shown inside the current section (0-based).
 var _section_page: int = 0
 ## Ingredient id -> display name, from the book's recipes (for the reserved line).
-var _ingredient_names: Dictionary[StringName, String] = {}
+var _ingredients: Dictionary[StringName, IngredientData] = {}
 var _tab_ribbons: Array[Control] = []
 var _tab_buttons: Array[Button] = []
 
@@ -129,7 +127,7 @@ var _tab_buttons: Array[Button] = []
 @onready var _empty_hint: Label = %EmptyPlanHint
 @onready var _runes: SlotRunes = %SlotRunes
 @onready var _slots_label: Label = %SlotsLabel
-@onready var _reserved_label: Label = %ReservedLabel
+@onready var _reserved_box: HFlowContainer = %ReservedBox
 @onready var _spoil_note: Label = %SpoilNote
 @onready var _pastry_button: Button = %PastryTimeButton
 @onready var _lock_note: Label = %LockNote
@@ -148,7 +146,7 @@ func _ready() -> void:
 		rows.append(row)
 		for part: IngredientAmount in recipe.ingredients:
 			if part != null and part.ingredient != null:
-				_ingredient_names[part.ingredient.id] = part.ingredient.display_name
+				_ingredients[part.ingredient.id] = part.ingredient
 	_tab_ribbons.assign([%RecipesTab, %UpgradesTab, %FamiliarsTab, %HexesTab])
 	_tab_buttons.assign([%RecipesTabButton, %UpgradesTabButton, %FamiliarsTabButton, %HexesTabButton])
 	_prev_page.pressed.connect(turn_page.bind(-1))
@@ -460,23 +458,25 @@ func _refresh() -> void:
 	_subtitle.visible = not _locked
 	_runes.set_slots(_planner.used_slots(), _planner.total_slots())
 	_slots_label.text = slots_format % [_planner.used_slots(), _planner.total_slots()]
-	_reserved_label.visible = not _locked
-	_reserved_label.text = _reserved_text()
+	_reserved_box.visible = not _locked
+	_refresh_reserved()
 	_pastry_button.disabled = _locked or _planner.is_empty()
 	_lock_note.visible = _locked
 
 
-## "Set aside: Flour 2, Sugar 1" for the plan's reserved ingredients, in book order.
-func _reserved_text() -> String:
+## One "xN" icon per reserved ingredient, in book order (no text).
+func _refresh_reserved() -> void:
+	for child: Node in _reserved_box.get_children():
+		_reserved_box.remove_child(child)
+		child.queue_free()
 	var reserved: Dictionary[StringName, int] = _planner.reserved_ingredients()
-	var parts: PackedStringArray = []
-	for id: StringName in _ingredient_names:
-		if reserved.get(id, 0) > 0:
-			parts.append("%s %d" % [_ingredient_names[id], reserved[id]])
-	for id: StringName in reserved:
-		if not _ingredient_names.has(id) and reserved[id] > 0:
-			parts.append("%s %d" % [id, reserved[id]])
-	return reserved_empty_text if parts.is_empty() else reserved_format % ", ".join(parts)
+	for id: StringName in _ingredients:
+		if reserved.get(id, 0) <= 0:
+			continue
+		var icon: ItemIcon = ITEM_ICON_SCENE.instantiate() as ItemIcon
+		icon.icon_size = ItemIcon.IconSize.MEDIUM
+		_reserved_box.add_child(icon)
+		icon.set_item(_ingredients[id], reserved[id])
 
 
 ## Shows [param page] of [param section] with the page turn (forward when it lies later in the book).

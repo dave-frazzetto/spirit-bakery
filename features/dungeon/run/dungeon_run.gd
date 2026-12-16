@@ -35,6 +35,8 @@ extends Node
 
 enum State { EXPLORING, FIGHT_INTRO, COMBAT, REWARD, PERK, MAP, INVENTORY, DIALOGUE, SUMMARY, ENDED, WELL }
 
+const SUMMARY_ICON: PackedScene = preload("res://core/ui/item_icon.tscn")
+const SUMMARY_BOOK: RecipeBook = preload("res://data/recipe_book.tres")
 ## Payload key (bool, tests): no glides, banners or fades; the combat overlay is instant too.
 const KEY_INSTANT := &"dungeon_instant"
 ## Payload key ([CombatSettings], optional): passed on to every fight.
@@ -88,6 +90,7 @@ const _COMBAT_KEY_STORY_CONTEXT := &"combat_story_context"
 @onready var _deck_close_button: Button = %DeckCloseButton
 @onready var _summary_overlay: Control = %SummaryOverlay
 @onready var _summary_label: Label = %SummaryLabel
+@onready var _summary_icons: HFlowContainer = %SummaryIcons
 @onready var _return_button: Button = %ReturnButton
 @onready var _bone_burst: BoneBurst = %BoneBurst
 @onready var _well_panel: WellPanel = %WellPanel
@@ -393,6 +396,14 @@ func get_state() -> State:
 
 func get_summary_text() -> String:
 	return _summary_label.text if _summary_overlay.visible else ""
+
+
+## The summary's brought-home icons (ingredient id -> the count on its badge), for tests.
+func get_summary_counts() -> Dictionary[StringName, int]:
+	var counts: Dictionary[StringName, int] = {}
+	for icon: ItemIcon in _summary_icons.get_children():
+		counts[(icon.item as IngredientData).id] = icon.count
+	return counts
 
 
 ## The nodes the current room's doors lead to (index = door slot).
@@ -874,6 +885,7 @@ func _on_pentagram_entered() -> void:
 		return
 	_end_run(true)
 	_summary_label.text = _summary_text()
+	_fill_summary_icons()
 	_set_state(State.SUMMARY)
 
 
@@ -881,17 +893,26 @@ func _summary_text() -> String:
 	var lines: PackedStringArray = ["Run complete!", "", "Brought home:"]
 	if run.gained.is_empty() and run.substance_gained <= 0:
 		lines.append("  nothing this time")
-	for id: StringName in run.gained:
-		lines.append("  %s x%d" % [String(id).capitalize(), run.gained[id]])
-	if run.substance_gained > 0:
-		var substance_name: String = "Substance"
-		if settings != null and settings.substance != null:
-			substance_name = settings.substance.display_name
-		lines.append("  %s x%d" % [substance_name, run.substance_gained])
 	if run.bones_gained > 0:
 		lines.append("")
 		lines.append("Bones earned: %d (they stay in the abyss)" % run.bones_gained)
 	return "\n".join(lines)
+
+
+## Fills the brought-home row: one icon with an "xN" badge per ingredient (names are the icons' tooltips).
+func _fill_summary_icons() -> void:
+	for child: Node in _summary_icons.get_children():
+		_summary_icons.remove_child(child)
+		child.queue_free()
+	var totals: Dictionary[StringName, int] = run.gained.duplicate()
+	if run.substance_gained > 0 and settings != null and settings.substance != null:
+		totals[settings.substance.id] = totals.get(settings.substance.id, 0) + run.substance_gained
+	for ingredient: IngredientData in SUMMARY_BOOK.ingredients:
+		if totals.get(ingredient.id, 0) > 0:
+			var icon: ItemIcon = SUMMARY_ICON.instantiate()
+			icon.icon_size = ItemIcon.IconSize.MEDIUM
+			icon.set_item(ingredient, totals[ingredient.id])
+			_summary_icons.add_child(icon)
 
 
 ## Leaves the summary for the bakery.

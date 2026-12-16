@@ -15,9 +15,10 @@ extends Control
 signal reveal_finished()
 
 const BAKERY_SCENE := &"bakery"
+const ITEM_ICON: PackedScene = preload("res://core/ui/item_icon.tscn")
 
 @export var balance: RhythmBalance = preload("res://data/night_shift/rhythm_balance.tres")
-## Names of spoiled ingredients.
+## Ingredients, to find the spoiled ones.
 @export var book: RecipeBook = preload("res://data/recipe_book.tres")
 ## Plan used for a fake result when the scene runs alone (F6).
 @export var fallback_recipe: RecipeData = preload("res://data/recipes/plain_bun.tres")
@@ -49,7 +50,7 @@ const BAKERY_SCENE := &"bakery"
 @onready var _meter: BakingMeterView = %Meter
 @onready var _lines: VBoxContainer = %Lines
 @onready var _total: Label = %Total
-@onready var _compost: Label = %Compost
+@onready var _compost: Control = %Compost
 @onready var _continue: Button = %Continue
 @onready var _jingle: AudioStreamPlayer = %Jingle
 
@@ -86,11 +87,11 @@ func _ready() -> void:
 		row.setup(line, balance.bonus_color)
 		row.modulate.a = 0.0
 		_rows.append(row)
-	_total.text = "Total: %d pastries added to your shelves" % _result.total_pastries()
+	_total.text = "Total x%d" % _result.total_pastries()
 	_total.modulate.a = 0.0
-	_compost.text = _compost_text()
+	_fill_compost()
 	_compost.modulate.a = 0.0
-	_meter_line.text = "Final baking meter: %d%%" % roundi(_result.final_meter * 100.0)
+	_meter_line.text = "%d%%" % roundi(_result.final_meter * 100.0)
 	_continue.disabled = true
 	_continue.pressed.connect(press_continue)
 	_style_banner()
@@ -282,22 +283,24 @@ func _process(delta: float) -> void:
 #endregion
 
 
-func _compost_text() -> String:
-	if _result.spoiled.is_empty() and BakeryModifiers.current().ingredients_never_spoil:
-		return "The fridge keeps your leftover ingredients fresh: nothing went to the compost bin."
-	if _result.spoiled.is_empty():
-		return "No ingredients were left over, nothing went to the compost bin."
-	var parts: PackedStringArray = []
+## Leftover ingredients that went to the compost bin, as icons with counts (nothing shown when none did).
+func _fill_compost() -> void:
 	for id: StringName in _result.spoiled:
-		parts.append("%d %s" % [_result.spoiled[id], _ingredient_name(id)])
-	return "Leftover ingredients went to the compost bin: " + ", ".join(parts) + "."
+		var ingredient: IngredientData = _ingredient(id)
+		if ingredient == null:
+			continue
+		var icon: ItemIcon = ITEM_ICON.instantiate() as ItemIcon
+		icon.icon_size = ItemIcon.IconSize.MEDIUM
+		_compost.add_child(icon)
+		icon.set_item(ingredient, _result.spoiled[id])
+	_compost.visible = _compost.get_child_count() > 0
 
 
-func _ingredient_name(id: StringName) -> String:
+func _ingredient(id: StringName) -> IngredientData:
 	for ingredient: IngredientData in book.ingredients:
 		if ingredient.id == id:
-			return ingredient.display_name
-	return String(id).capitalize()
+			return ingredient
+	return null
 
 
 func _fake_result() -> ShiftResult:

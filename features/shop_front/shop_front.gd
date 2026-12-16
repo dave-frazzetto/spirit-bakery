@@ -51,16 +51,16 @@ extends Node3D
 @export var closed_sign_color: Color = Color(1.0, 0.45, 0.4)
 
 @export_group("Prompts")
-## Floating prompts (keyboard). {pastry} is the carried pastry.
+## Floating prompts (keyboard).
 @export var open_prompt: String = "E: open the shop"
 @export var kitchen_prompt: String = "E: kitchen"
 @export var counter_prompt: String = "E: counter"
-@export var put_back_prompt: String = "E: put back {pastry}"
-@export var serve_prompt: String = "E: serve {pastry}"
+@export var put_back_prompt: String = "E: put back"
+@export var serve_prompt: String = "E: serve"
 ## At the espresso machine.
 @export var espresso_prompt: String = "E: espresso machine"
 ## Carrying a drink at the counter or the machine: it is poured away. {pastry} is the drink.
-@export var pour_away_prompt: String = "E: pour away {pastry}"
+@export var pour_away_prompt: String = "E: pour away"
 ## Shown at the sign (keyboard and touch) when the shop cannot open.
 @export var bake_first_text: String = "Bake tonight's pastries first"
 @export var closed_today_text: String = "Closed for today"
@@ -84,8 +84,6 @@ extends Node3D
 ## {arrived}, {total}, {waiting}.
 @export var guests_status: String = "Guests: {arrived} / {total}    waiting for a chair: {waiting}"
 @export var last_orders_status: String = "Serving the last customers"
-## Added under the status while the witch carries something; {pastry}.
-@export var carrying_status: String = "Carrying: {pastry}"
 
 @export_group("Speech bubbles")
 ## Guest lines.
@@ -122,10 +120,6 @@ class Interaction:
 	var at: Vector3
 	var distance: float = INF
 
-
-## Placeholder colours of an unknown pastry or drink.
-const PASTRY_COLOR := Color(0.9, 0.8, 0.6)
-const DRINK_COLOR := Color(0.4, 0.25, 0.15)
 
 @onready var _witch: WorldWitch = %Witch
 @onready var _obi: WorldObi = %Obi
@@ -373,12 +367,9 @@ func _on_espresso_tour_toggled(playing: bool) -> void:
 func _open_ticket_rail(bubbles: Array[CafeSession.Bubble]) -> void:
 	_rail_bubbles = bubbles.duplicate()
 	var entries: Array[Dictionary] = []
-	for bubble: CafeSession.Bubble in bubbles:
-		var drink: DrinkData = DayCycle.drink_menu().find(bubble.id)
-		var g: CafeSession.Guest = session.guest(bubble.guest_id)
-		entries.append({"texture": drink.icon if drink != null else null,
-				"color": drink.placeholder_color if drink != null else DRINK_COLOR,
-				"name": _drink_name(bubble.id), "detail": g.customer_name if g != null else ""})
+	for i: int in bubbles.size():
+		var drink: DrinkData = DayCycle.drink_menu().find(bubbles[i].id)
+		entries.append({"item": drink, "detail": str(i + 1)})
 	_hud.get_ticket_rail().open(entries)
 
 
@@ -473,9 +464,7 @@ func open_tray() -> void:
 			ids.append(id)
 	for id: StringName in ids:
 		var recipe: RecipeData = _recipe(id)
-		entries.append({"id": id, "texture": recipe.icon if recipe != null else null,
-				"color": recipe.placeholder_color if recipe != null else PASTRY_COLOR,
-				"name": _pastry_name(id), "count": stock[id]})
+		entries.append({"id": id, "item": recipe, "count": stock[id]})
 	_hud.get_tray().open(entries)
 
 
@@ -684,12 +673,10 @@ func _show_guest_bubble(guest_id: int, seat: int) -> void:
 	for b: CafeSession.Bubble in guest.bubbles:
 		if b.kind == CafeSession.ItemKind.DRINK:
 			var drink: DrinkData = DayCycle.drink_menu().find(b.id)
-			bubble.add_item(drink.icon if drink != null else null,
-					drink.placeholder_color if drink != null else DRINK_COLOR, _drink_name(b.id))
+			bubble.add_item(drink)
 			continue
 		var recipe: RecipeData = _recipe(b.id)
-		bubble.add_item(recipe.icon if recipe != null else null,
-				recipe.placeholder_color if recipe != null else PASTRY_COLOR, _pastry_name(b.id))
+		bubble.add_item(recipe)
 	view.bubble = bubble
 	_anchor(bubble, view.shopper)
 	bubble.point_at(_screen_point(view.shopper.top(bubble_height)))
@@ -882,12 +869,10 @@ func _refresh_held() -> void:
 		return
 	if item.kind == CafeSession.ItemKind.DRINK:
 		var drink: DrinkData = DayCycle.drink_menu().find(item.id)
-		_hud.get_held_badge().show_item(drink.icon if drink != null else null,
-				drink.placeholder_color if drink != null else DRINK_COLOR, _item_name(item))
+		_hud.get_held_badge().show_item(drink)
 		return
 	var recipe: RecipeData = _recipe(item.id)
-	_hud.get_held_badge().show_item(recipe.icon if recipe != null else null,
-			recipe.placeholder_color if recipe != null else PASTRY_COLOR, _pastry_name(item.id))
+	_hud.get_held_badge().show_item(recipe)
 
 
 func _place_held() -> void:
@@ -955,19 +940,18 @@ func _pick_interaction() -> Interaction:
 		elif not session.is_holding():
 			options.append(_option(espresso_verb, espresso_prompt, open_espresso, at, distance))
 		elif session.held_item().kind == CafeSession.ItemKind.DRINK:
-			options.append(_option(pour_away_verb, pour_away_prompt.format({"pastry": _item_name(session.held_item())}),
+			options.append(_option(pour_away_verb, pour_away_prompt,
 					put_back, at, distance))
 		else:
 			options.append(_option("", espresso_hands_full_text, Callable(), at, distance))
 	if is_session_running():
-		var pastry: String = _item_name(session.held_item()) if session.is_holding() else ""
 		if _tray_spot.is_in_reach(_witch):
 			var distance: float = _tray_spot.ground_distance(_witch)
 			if session.is_holding() and session.held_item().kind == CafeSession.ItemKind.DRINK:
-				options.append(_option(pour_away_verb, pour_away_prompt.format({"pastry": pastry}), put_back,
+				options.append(_option(pour_away_verb, pour_away_prompt, put_back,
 						_tray_spot.prompt_position(), distance))
 			elif session.is_holding():
-				options.append(_option(put_back_verb, put_back_prompt.format({"pastry": pastry}), put_back,
+				options.append(_option(put_back_verb, put_back_prompt, put_back,
 						_tray_spot.prompt_position(), distance))
 			elif not session.stock().is_empty():
 				options.append(_option(counter_verb, counter_prompt, open_tray, _tray_spot.prompt_position(),
@@ -977,7 +961,7 @@ func _pick_interaction() -> Interaction:
 		if session.is_holding():
 			for table: CafeTable in _table_seats:
 				if table.is_in_reach(_witch) and _seat_for(table) >= 0:
-					options.append(_option(serve_verb, serve_prompt.format({"pastry": pastry}),
+					options.append(_option(serve_verb, serve_prompt,
 							func() -> void: deliver_at(table),
 							table.global_position + Vector3.UP * table.prompt_height, table.ground_distance(_witch)))
 	var best: Interaction = null
@@ -1053,8 +1037,6 @@ func _refresh_status() -> void:
 				"waiting": session.queue().size()})
 	else:
 		text = last_orders_status
-	if session.is_holding():
-		text += "\n" + carrying_status.format({"pastry": _item_name(session.held_item())})
 	if text != _status_shown:
 		_status_shown = text
 		_hud.show_open(text)
@@ -1065,25 +1047,6 @@ func _recipe(id: StringName) -> RecipeData:
 		if recipe != null and recipe.id == id:
 			return recipe
 	return null
-
-
-func _pastry_name(id: StringName) -> String:
-	var recipe: RecipeData = _recipe(id)
-	return recipe.display_name if recipe != null else String(id).capitalize()
-
-
-## The name of a carried item: a pastry's recipe or a drink of the menu.
-func _item_name(item: CafeSession.Item) -> String:
-	if item == null:
-		return ""
-	if item.kind == CafeSession.ItemKind.DRINK:
-		return _drink_name(item.id)
-	return _pastry_name(item.id)
-
-
-func _drink_name(id: StringName) -> String:
-	var drink: DrinkData = DayCycle.drink_menu().find(id)
-	return drink.display_name if drink != null else String(id).capitalize()
 
 
 func _screen_point(world: Vector3) -> Vector2:

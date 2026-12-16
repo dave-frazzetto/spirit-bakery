@@ -1,7 +1,7 @@
 class_name GuestBubble
 extends SpeechBubble
 ## A seated cafe guest's order bubble (PRD cafe-and-popularity FR-17): one [BubbleItem] per thing the guest asks for
-## (its icon, name and patience clock: a pastry, a drink or both) and a short line
+## (its icon and patience clock: a pastry, a drink or both) and a short line
 ## under them ("Thank you!", "Too slow..."). The host places it with [method SpeechBubble.point_at] like any speech
 ## bubble and feeds the clocks every frame. Presentation only.
 
@@ -14,13 +14,13 @@ var _flash_token: int = 0
 var _line: String = ""
 
 
-## Adds an item row: [param texture] (null for the placeholder), [param color], [param item_name]. Returns it.
-func add_item(texture: Texture2D, color: Color, item_name: String) -> BubbleItem:
+## Adds an item row for [param item] (a [RecipeData] or [DrinkData]). Returns it.
+func add_item(item_data: Resource) -> BubbleItem:
 	if not is_node_ready():
 		await ready
 	var item := item_scene.instantiate() as BubbleItem
 	_items.add_child(item)
-	item.setup(texture, color, item_name)
+	item.setup(item_data)
 	_set_text("")
 	return item
 

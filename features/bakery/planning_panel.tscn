@@ -368,13 +368,13 @@ text = "Drop spells here or into the cauldron to weave them into tonight's bakin
 horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="ReservedLabel" type="Label" parent="Window/VBox/Body/Stage/StageMargin/RecipeStage"]
+[node name="ReservedBox" type="HFlowContainer" parent="Window/VBox/Body/Stage/StageMargin/RecipeStage"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"StageText"
-text = "Set aside: nothing yet"
-horizontal_alignment = 1
-autowrap_mode = 3
+tooltip_text = "Set aside for tonight"
+mouse_filter = 1
+alignment = 1
+theme_override_constants/h_separation = 10
 
 [node name="PastryTimeButton" type="Button" parent="Window/VBox/Body/Stage/StageMargin/RecipeStage"]
 unique_name_in_owner = true

@@ -1,7 +1,7 @@
 [gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://features/shop_front/ui/held_item_badge.gd" id="1"]
-[ext_resource type="Script" path="res://core/ui/art_view.gd" id="2"]
+[ext_resource type="PackedScene" path="res://core/ui/item_icon.tscn" id="2"]
 
 [sub_resource type="StyleBoxFlat" id="badge"]
 bg_color = Color(0.17, 0.11, 0.08, 0.92)
@@ -29,18 +29,9 @@ layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 6
 
-[node name="Icon" type="Control" parent="HBox"]
+[node name="Icon" parent="HBox" instance=ExtResource("2")]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(38, 30)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
-script = ExtResource("2")
-color = Color(0.95, 0.8, 0.55, 1)
-
-[node name="ItemName" type="Label" parent="HBox"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.93, 0.78, 1)
-theme_override_font_sizes/font_size = 24
-text = "Pastry"
+icon_size = 1
