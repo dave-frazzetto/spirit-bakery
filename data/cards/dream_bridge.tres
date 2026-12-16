@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/card_effect.gd" id="1_kpgem"]
+[ext_resource type="Script" path="res://features/combat/effects/block_effect.gd" id="2_nea0y"]
+[ext_resource type="Script" path="res://core/data_types/card_data.gd" id="3_ybyy2"]
+
+[sub_resource type="Resource" id="Resource_t4moc"]
+script = ExtResource("2_nea0y")
+target = 1
+
+[resource]
+script = ExtResource("3_ybyy2")
+display_name = "Dream Bridge"
+description = "Any step is possible if you believe it."
+kind = 1
+school = 1
+rarity = 1
+cost = 1
+moon_phase = true
+moon_phase_cost = 1
+target_rule = 1
+effects = Array[ExtResource("1_kpgem")]([SubResource("Resource_t4moc")])

@@ -1,12 +1,19 @@
-[gd_resource type="Resource" script_class="CardData" format=3 uid="uid://bv4fnjumfn1x0"]
+[gd_resource type="Resource" script_class="CardData" format=3]
 
 [ext_resource type="Script" path="res://core/data_types/card_effect.gd" id="1_hfta7"]
 [ext_resource type="Script" path="res://features/combat/effects/gain_shield_effect.gd" id="2_hfta7"]
+[ext_resource type="Script" path="res://features/combat/effects/spend_moonlight_effect.gd" id="2_jmgxq"]
 [ext_resource type="Script" path="res://core/data_types/card_data.gd" id="3_hhfad"]
 
-[sub_resource type="Resource" id="Resource_hfta7"]
-script = ExtResource("2_hfta7")
+[sub_resource type="Resource" id="Resource_hhfad"]
+script = ExtResource("2_jmgxq")
 target = 1
+
+[sub_resource type="Resource" id="Resource_pp2f8"]
+script = ExtResource("2_hfta7")
+cap = 3
+target = 1
+paid_bonus = 1
 
 [resource]
 script = ExtResource("3_hhfad")
@@ -15,6 +22,6 @@ description = "Stay in bed."
 kind = 1
 school = 1
 rarity = 1
-cost = 1
+cost = 2
 target_rule = 1
-effects = Array[ExtResource("1_hfta7")]([SubResource("Resource_hfta7")])
+effects = Array[ExtResource("1_hfta7")]([SubResource("Resource_hhfad"), SubResource("Resource_pp2f8")])

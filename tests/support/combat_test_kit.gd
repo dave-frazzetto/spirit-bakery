@@ -128,10 +128,6 @@ static func moon(amount: int, bonus_per: CardEffect.Counter = CardEffect.Counter
 	return e
 
 
-static func double_moon() -> DoubleMoonlightEffect:
-	return DoubleMoonlightEffect.new()
-
-
 ## The spend gate: pays [param cost] Moonlight on every resolution it can afford, or ALL of the pool with [param all].
 static func spend(cost: int = 2, all: bool = false) -> SpendMoonlightEffect:
 	var e := SpendMoonlightEffect.new()

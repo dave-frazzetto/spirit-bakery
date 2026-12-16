@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/card_effect.gd" id="1_1dgav"]
+[ext_resource type="Script" path="res://features/combat/effects/spend_moonlight_effect.gd" id="2_tvmow"]
+[ext_resource type="Script" path="res://features/combat/effects/strip_shield_effect.gd" id="3_0xwkf"]
+[ext_resource type="Script" path="res://features/combat/effects/damage_effect.gd" id="4_ukch5"]
+[ext_resource type="Script" path="res://core/data_types/card_data.gd" id="5_u8xyi"]
+
+[sub_resource type="Resource" id="Resource_kieeq"]
+script = ExtResource("2_tvmow")
+target = 1
+
+[sub_resource type="Resource" id="Resource_j45qn"]
+script = ExtResource("3_0xwkf")
+count = 2
+if_paid = true
+
+[sub_resource type="Resource" id="Resource_jeata"]
+script = ExtResource("4_ukch5")
+amount = 3
+
+[resource]
+script = ExtResource("5_u8xyi")
+display_name = "Starlight Needle"
+description = "Sews a hole in the hardest shell."
+school = 1
+cost = 1
+effects = Array[ExtResource("1_1dgav")]([SubResource("Resource_kieeq"), SubResource("Resource_j45qn"), SubResource("Resource_jeata")])

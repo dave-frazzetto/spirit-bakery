@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/card_effect.gd" id="1_gadfa"]
+[ext_resource type="Script" path="res://features/combat/effects/spend_moonlight_effect.gd" id="2_4iefh"]
+[ext_resource type="Script" path="res://features/combat/effects/block_effect.gd" id="3_20x0y"]
+[ext_resource type="Script" path="res://features/combat/effects/cleanse_effect.gd" id="4_qyk2h"]
+[ext_resource type="Script" path="res://core/data_types/card_data.gd" id="5_84aaq"]
+
+[sub_resource type="Resource" id="Resource_sewlr"]
+script = ExtResource("2_4iefh")
+cost = 1
+target = 1
+
+[sub_resource type="Resource" id="Resource_1xmqk"]
+script = ExtResource("3_20x0y")
+amount = 4
+target = 1
+paid_bonus = 3
+
+[sub_resource type="Resource" id="Resource_vhtrv"]
+script = ExtResource("4_qyk2h")
+target = 1
+if_paid = true
+
+[resource]
+script = ExtResource("5_84aaq")
+display_name = "Lavender Tea"
+description = "Warm, purple and very calming."
+kind = 1
+school = 1
+cost = 1
+hexed = true
+hexed_of = &"lavender_tea"
+target_rule = 1
+effects = Array[ExtResource("1_gadfa")]([SubResource("Resource_sewlr"), SubResource("Resource_1xmqk"), SubResource("Resource_vhtrv")])

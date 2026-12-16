@@ -276,6 +276,27 @@ func test_every_card_plays_cleanly_in_every_encounter() -> void:
 			assert_eq(CombatTestKit.cards_in_fight(e), deck.size() + CombatTestKit.cards_added(e), "%s: no card lost or duplicated" % card.display_name)
 
 
+## Spend gates pay their way too: every card played with a full Moonlight pool resolves cleanly, and its live rules text
+## (lit or grey) always builds.
+func test_every_card_plays_cleanly_with_moonlight_and_has_live_text() -> void:
+	for enc: EncounterData in _encounters():
+		for card: CardData in _cards():
+			var req := CombatRequest.new()
+			req.encounter = enc
+			req.deck = [card, card, card, card, card, card] as Array[CardData]
+			req.rng_seed = 4
+			var settings := CombatSettings.new()
+			settings.auto_end_turn = false
+			var e: CombatEngine = CombatEngine.from_request(req, settings)
+			e.mana = e.live_cost(card)
+			e.gain_moonlight(9)
+			assert_true(e.play_card(0), "%s can be played with Moonlight" % card.display_name)
+	for card: CardData in _cards():
+		for pool: int in [0, 9]:
+			var info: Dictionary = {"moonlight": pool, "living_enemies": 2, "hand_others": 3, "position": 2}
+			assert_ne(card.get_live_rules_text(info).strip_edges(), "", "%s live text with %d Moonlight" % [card.display_name, pool])
+
+
 func test_every_enemy_action_resolves_cleanly() -> void:
 	for enc: EncounterData in _encounters():
 		var req := CombatRequest.new()

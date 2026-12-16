@@ -1,12 +1,18 @@
-[gd_resource type="Resource" script_class="CardData" format=3 uid="uid://biyb83ers7rp3"]
+[gd_resource type="Resource" script_class="CardData" format=3]
 
-[ext_resource type="Script" uid="uid://bw6oohpl6s4ck" path="res://core/data_types/card_effect.gd" id="1_abwq7"]
-[ext_resource type="Script" uid="uid://b4hvu6grv0is4" path="res://features/combat/effects/damage_effect.gd" id="2_tvp0l"]
-[ext_resource type="Script" uid="uid://1bxgs700imir" path="res://core/data_types/card_data.gd" id="3_kwhic"]
+[ext_resource type="Script" path="res://core/data_types/card_effect.gd" id="1_abwq7"]
+[ext_resource type="Script" path="res://features/combat/effects/spend_moonlight_effect.gd" id="2_kwhic"]
+[ext_resource type="Script" path="res://features/combat/effects/damage_effect.gd" id="2_tvp0l"]
+[ext_resource type="Script" path="res://core/data_types/card_data.gd" id="3_kwhic"]
 
-[sub_resource type="Resource" id="Resource_abwq7"]
+[sub_resource type="Resource" id="Resource_kj2is"]
+script = ExtResource("2_kwhic")
+target = 1
+
+[sub_resource type="Resource" id="Resource_kf38k"]
 script = ExtResource("2_tvp0l")
-amount = 4
+amount = 3
+paid_bonus = 3
 
 [resource]
 script = ExtResource("3_kwhic")
@@ -15,4 +21,4 @@ description = "Wish on every one of them."
 school = 1
 sweep = true
 cost = 2
-effects = Array[ExtResource("1_abwq7")]([SubResource("Resource_abwq7")])
+effects = Array[ExtResource("1_abwq7")]([SubResource("Resource_kj2is"), SubResource("Resource_kf38k")])

@@ -155,7 +155,7 @@ func describe_paid(inherited: Targeting.Rule, prior: CardEffect = null) -> Strin
 			and before.bonus_per == bonus_per and before.bonus_amount == bonus_amount and before.target == target:
 		if extra_hits_per == CardEffect.Counter.NONE:
 			return "hit once more"
-		return "hit again as many times"
+		return "repeat the hits"
 	var text: String = describe_for(inherited)
 	return text.substr(0, 1).to_upper() + text.substr(1)
 

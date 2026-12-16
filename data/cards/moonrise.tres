@@ -1,17 +1,18 @@
-[gd_resource type="Resource" script_class="CardData" format=3 uid="uid://b4nmemapshdf3"]
+[gd_resource type="Resource" script_class="CardData" format=3]
 
-[ext_resource type="Script" uid="uid://bw6oohpl6s4ck" path="res://core/data_types/card_effect.gd" id="1_4jdwx"]
-[ext_resource type="Script" uid="uid://cnre2hdi2hial" path="res://features/combat/effects/gain_moonlight_effect.gd" id="2_835fr"]
-[ext_resource type="Script" uid="uid://dotx8o11iktt2" path="res://features/combat/effects/discount_next_card_effect.gd" id="3_3n3jq"]
-[ext_resource type="Script" uid="uid://1bxgs700imir" path="res://core/data_types/card_data.gd" id="4_rsnje"]
+[ext_resource type="Script" path="res://core/data_types/card_effect.gd" id="1_4jdwx"]
+[ext_resource type="Script" path="res://features/combat/effects/gain_moonlight_effect.gd" id="2_835fr"]
+[ext_resource type="Script" path="res://features/combat/effects/discount_next_card_effect.gd" id="3_3n3jq"]
+[ext_resource type="Script" path="res://core/data_types/card_data.gd" id="4_rsnje"]
 
-[sub_resource type="Resource" id="Resource_6d3oq"]
+[sub_resource type="Resource" id="Resource_4jdwx"]
 script = ExtResource("2_835fr")
-amount = 2
+amount = 3
 target = 1
 
-[sub_resource type="Resource" id="Resource_txdpb"]
+[sub_resource type="Resource" id="Resource_835fr"]
 script = ExtResource("3_3n3jq")
+amount = 2
 target = 1
 
 [resource]
@@ -22,4 +23,4 @@ kind = 2
 school = 1
 cost = 2
 target_rule = 1
-effects = Array[ExtResource("1_4jdwx")]([SubResource("Resource_6d3oq"), SubResource("Resource_txdpb")])
+effects = Array[ExtResource("1_4jdwx")]([SubResource("Resource_4jdwx"), SubResource("Resource_835fr")])

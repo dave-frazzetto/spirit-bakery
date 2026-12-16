@@ -80,6 +80,12 @@ func describe_paid(inherited: Targeting.Rule, _prior: CardEffect = null) -> Stri
 	return text.substr(0, 1).to_upper() + text.substr(1)
 
 
+## [method describe_paid] with the live numbers of [param info] (an effect whose paid text changes with what the gate
+## would spend, like Moonfall's damage). The default is the plain paid text.
+func describe_paid_live(inherited: Targeting.Rule, prior: CardEffect, _info: Dictionary) -> String:
+	return describe_paid(inherited, prior)
+
+
 ## The "+N damage" style phrase this effect adds to the spend clause for its [member paid_bonus]. Empty by default.
 func paid_bonus_phrase() -> String:
 	return ""

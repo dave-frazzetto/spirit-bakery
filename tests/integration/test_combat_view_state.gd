@@ -148,7 +148,7 @@ func test_moonlight_and_hand_discard_stay_in_sync() -> void:
 	var spore: CardData = K.card(0, [K.dmg(1, R.SELF)], R.SELF, "Spore")
 	for i: int in 3:
 		deck.append(K.card(0, [K.dmg(1), K.moon(1)], R.OPPONENT_FRONT, "Beam"))
-		deck.append(K.card(1, [K.double_moon(), K.moon(0, CardEffect.Counter.SEQUENCE_CARD, 1)], R.SELF, "Channel"))
+		deck.append(K.card(1, [K.moon(1), K.moon(0, CardEffect.Counter.SEQUENCE_CARD, 1)], R.SELF, "Channel"))
 		deck.append(K.card(2, [K.spend(3), K.paid(K.halve())], R.OPPONENT_FRONT, "Eclipse"))
 		deck.append(K.card(3, [K.spend(0, true), K.paid(K.mult_dmg(1, CardEffect.Counter.SPENT))], R.OPPONENT_ALL, "Moonfall").with_spore(spore))
 	var settings := CombatSettings.new()

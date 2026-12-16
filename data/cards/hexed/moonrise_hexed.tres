@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/card_effect.gd" id="1_lehba"]
+[ext_resource type="Script" path="res://features/combat/effects/gain_moonlight_effect.gd" id="2_47srv"]
+[ext_resource type="Script" path="res://features/combat/effects/discount_next_card_effect.gd" id="3_jrlvg"]
+[ext_resource type="Script" path="res://core/data_types/card_data.gd" id="4_cb3on"]
+
+[sub_resource type="Resource" id="Resource_lvnor"]
+script = ExtResource("2_47srv")
+amount = 4
+target = 1
+
+[sub_resource type="Resource" id="Resource_w2y4f"]
+script = ExtResource("3_jrlvg")
+amount = 2
+target = 1
+
+[resource]
+script = ExtResource("4_cb3on")
+display_name = "Moonrise"
+description = "The night gets lighter and so does the next step."
+kind = 2
+school = 1
+cost = 2
+hexed = true
+hexed_of = &"moonrise"
+target_rule = 1
+effects = Array[ExtResource("1_lehba")]([SubResource("Resource_lvnor"), SubResource("Resource_w2y4f")])
