@@ -19,7 +19,7 @@ Accepted
 
 ## Context
 
-Pastry Time (Night Shift SDD 11.6, 12, 13.5, 14) needs converging lines that meet the croissant on the beat as
+Pastry Time (Night Shift SDD 11.6, 12, 13.5, 14) needs converging lines that meet the cauldron on the beat as
 heard, pause/resume on the song's own beat, and a baking meter and results screen that reuse the combat glow, fire
 and fireworks instead of new effects. Tests must run headless with no audio device.
 

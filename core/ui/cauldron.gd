@@ -12,13 +12,15 @@ extends Control
 		hot = value
 		if not hot:
 			_bubbles.clear()
-		set_process(hot or ladle)
+		if not hot:
+			_clear_effects()
+		_refresh_processing()
 		queue_redraw()
 ## A wooden ladle stirring the brew (the save indicator and the boot notice); the bakery's pot has none.
 @export var ladle: bool = false:
 	set(value):
 		ladle = value
-		set_process(hot or ladle)
+		_refresh_processing()
 		queue_redraw()
 ## Text drawn on the pot's belly.
 @export var label_text: String = "Cauldron":
@@ -73,17 +75,53 @@ extends Control
 ## Glow and flame pulses per second.
 @export_range(0.0, 5.0, 0.05) var pulse_speed: float = 1.2
 
+@export_group("Pulse")
+## Bubbles thrown up by one [method pulse] at strength 1.
+@export_range(0, 60) var pulse_bubble_count: int = 12
+## How fast the surge (glow, flames, lighter brew) and the flash fade after a pulse, per second.
+@export_range(0.5, 20.0, 0.1) var pulse_decay: float = 3.5
+## Extra glow radius and alpha at full surge, as a fraction of the normal glow.
+@export_range(0.0, 3.0, 0.05) var pulse_glow_boost: float = 0.7
+## Extra flame height at full surge, as a fraction of the normal height.
+@export_range(0.0, 3.0, 0.05) var pulse_flame_boost: float = 0.7
+## How much lighter the brew gets at full surge (0..1).
+@export_range(0.0, 1.0, 0.05) var pulse_brew_lighten: float = 0.5
+## Colour the pot and brew flash towards on a pulse.
+@export var flash_color: Color = Color(1.0, 0.97, 0.8)
+## How far the pot flashes towards [member flash_color] at full flash (0..1).
+@export_range(0.0, 1.0, 0.05) var flash_mix: float = 0.3
+
+@export_group("Sputter")
+## Grey smoke puffs released by one [method sputter].
+@export_range(0, 20) var sputter_puff_count: int = 4
+## How much the flames shrink at the start of a sputter (0..1; 1 puts them out for an instant).
+@export_range(0.0, 1.0, 0.05) var sputter_dip: float = 0.7
+## How fast the flames recover, per second (a sputter lasts 1 / this).
+@export_range(0.5, 20.0, 0.1) var sputter_decay: float = 3.0
+@export var smoke_color: Color = Color(0.7, 0.68, 0.74, 0.75)
+## Smoke rise speed in control heights per second, and how high it climbs before it fades.
+@export_range(0.05, 2.0, 0.01) var smoke_speed: float = 0.3
+@export_range(0.1, 2.0, 0.01) var smoke_rise: float = 0.55
+
 ## Live bubbles: x (fraction of the brew width, -1..1), rise (0..1), radius (px), wobble phase.
 var _bubbles: Array[Vector4] = []
 var _spawn_debt: float = 0.0
 var _time: float = 0.0
 var _rng := RandomNumberGenerator.new()
 var _ladle_phase: float = 0.0
+## 0..1 after a [method pulse]: boosts glow, flames and the brew, fades by itself.
+var _surge: float = 0.0
+## 0..1 after a [method sputter]: dips the flames, fades by itself.
+var _sputter: float = 0.0
+## 0..1 pot flash after a [method pulse].
+var _flash: float = 0.0
+## Live smoke puffs: x (fraction of the brew width, -1..1), rise (0..1), radius (px), wobble phase.
+var _smoke: Array[Vector4] = []
 
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	set_process(hot or ladle)
+	_refresh_processing()
 
 
 ## Lights or puts out the fire under the pot.
@@ -100,11 +138,67 @@ func bubble_count() -> int:
 	return _bubbles.size()
 
 
+## A hit: bursts bubbles from the brew and flares the glow and flames for a moment while the pot flashes.
+## Does nothing while cold. [param strength] scales the burst (1 = normal).
+func pulse(strength: float = 1.0) -> void:
+	if not hot:
+		return
+	strength = maxf(strength, 0.0)
+	_surge = minf(maxf(_surge, strength), 2.0)
+	_flash = minf(maxf(_flash, strength), 1.0)
+	for i: int in roundi(pulse_bubble_count * strength):
+		_bubbles.append(Vector4(_rng.randf_range(-0.8, 0.8), _rng.randf_range(0.0, 0.2), _rng.randf_range(6.0, 13.0),
+				_rng.randf() * TAU))
+	_refresh_processing()
+	queue_redraw()
+
+
+## A miss: the flames dip for a moment and a small puff of grey smoke rises from the brew. Does nothing while cold.
+func sputter() -> void:
+	if not hot:
+		return
+	_sputter = 1.0
+	for i: int in sputter_puff_count:
+		_smoke.append(Vector4(_rng.randf_range(-0.6, 0.6), -_rng.randf_range(0.0, 0.12), _rng.randf_range(14.0, 24.0),
+				_rng.randf() * TAU))
+	_refresh_processing()
+	queue_redraw()
+
+
+## True while a pulse or a sputter is still fading out.
+func is_reacting() -> bool:
+	return _surge > 0.0 or _sputter > 0.0 or _flash > 0.0 or not _smoke.is_empty()
+
+
+func _clear_effects() -> void:
+	_bubbles.clear()
+	_smoke.clear()
+	_surge = 0.0
+	_sputter = 0.0
+	_flash = 0.0
+
+
+func _refresh_processing() -> void:
+	set_process(hot or ladle or is_reacting())
+
+
 func _process(delta: float) -> void:
 	_time += delta
 	_ladle_phase += delta * TAU * ladle_speed
+	_surge = maxf(_surge - pulse_decay * delta, 0.0)
+	_flash = maxf(_flash - pulse_decay * delta, 0.0)
+	_sputter = maxf(_sputter - sputter_decay * delta, 0.0)
+	var smoke_step: float = smoke_speed * delta / maxf(smoke_rise, 0.01)
+	for i: int in range(_smoke.size() - 1, -1, -1):
+		var p: Vector4 = _smoke[i]
+		p.y += smoke_step
+		if p.y >= 1.0:
+			_smoke.remove_at(i)
+		else:
+			_smoke[i] = p
 	if not hot:
 		queue_redraw()
+		_refresh_processing()
 		return
 	_spawn_debt += bubble_rate * delta
 	while _spawn_debt >= 1.0:
@@ -119,6 +213,7 @@ func _process(delta: float) -> void:
 		else:
 			_bubbles[i] = b
 	queue_redraw()
+	_refresh_processing()
 
 
 func _draw() -> void:
@@ -131,13 +226,18 @@ func _draw() -> void:
 	var pot_top: float = pot_bottom - pot_h
 	var rim_y: float = pot_top + pot_h * 0.12
 	var pulse: float = 0.5 + 0.5 * sin(_time * TAU * pulse_speed)
+	var surge: float = minf(_surge, 1.0)
+	var flame_scale: float = (1.0 + pulse_flame_boost * _surge) * (1.0 - sputter_dip * _sputter)
+	var body_color: Color = pot_color.lerp(flash_color, _flash * flash_mix)
+	var body_shine: Color = pot_shine_color.lerp(flash_color, _flash * flash_mix)
+	var body_rim: Color = rim_color.lerp(flash_color, _flash * flash_mix)
 
 	# Glow behind the pot.
 	if hot:
 		var glow: Color = glow_color
 		for i: int in 5:
-			var r: float = pot_w * (0.36 + 0.08 * i) * (0.95 + 0.08 * pulse)
-			glow.a = glow_color.a * (1.0 - i / 5.0) * 0.55
+			var r: float = pot_w * (0.36 + 0.08 * i) * (0.95 + 0.08 * pulse) * (1.0 + pulse_glow_boost * surge * 0.5)
+			glow.a = minf(glow_color.a * (1.0 - i / 5.0) * 0.55 * (1.0 + pulse_glow_boost * surge), 1.0)
 			draw_circle(Vector2(cx, rim_y), r, glow)
 
 	# Fire (or cold ashes) between the legs.
@@ -147,7 +247,7 @@ func _draw() -> void:
 		for i: int in 5:
 			var fx: float = cx + (i - 2) * log_w * 0.18
 			var flick: float = 0.75 + 0.25 * sin(_time * TAU * pulse_speed * 1.7 + i * 1.3)
-			var fh: float = base_h * 1.3 * flick * (1.0 - absf(i - 2) * 0.18)
+			var fh: float = base_h * 1.3 * flick * (1.0 - absf(i - 2) * 0.18) * flame_scale
 			_draw_flame(Vector2(fx, fire_y), log_w * 0.11, fh, flame_color)
 			_draw_flame(Vector2(fx, fire_y), log_w * 0.06, fh * 0.6, flame_core_color)
 	else:
@@ -165,14 +265,16 @@ func _draw() -> void:
 	# Belly: a squashed circle below the rim.
 	var belly_center := Vector2(cx, pot_top + pot_h * 0.55)
 	var belly := _ellipse(belly_center, Vector2(pot_w * 0.5, pot_h * 0.47), 40)
-	draw_colored_polygon(belly, pot_color)
+	draw_colored_polygon(belly, body_color)
 	var shine := _ellipse(belly_center + Vector2(-pot_w * 0.22, -pot_h * 0.08), Vector2(pot_w * 0.07, pot_h * 0.2), 20)
-	draw_colored_polygon(shine, pot_shine_color)
+	draw_colored_polygon(shine, body_shine)
 
 	# Rim and brew surface.
 	var rim_r := Vector2(pot_w * 0.47, pot_h * 0.11)
-	draw_colored_polygon(_ellipse(Vector2(cx, rim_y), rim_r, 40), rim_color)
+	draw_colored_polygon(_ellipse(Vector2(cx, rim_y), rim_r, 40), body_rim)
 	var brew: Color = brew_color.lerp(brew_color.lightened(0.25), pulse * 0.6) if hot else cold_brew_color
+	if _surge > 0.0:
+		brew = brew.lerp(brew.lightened(0.5), surge * pulse_brew_lighten).lerp(flash_color, _flash * flash_mix * 0.5)
 	draw_colored_polygon(_ellipse(Vector2(cx, rim_y + 2.0), rim_r * Vector2(0.86, 0.62), 40), brew)
 	draw_polyline(_ellipse(Vector2(cx, rim_y), rim_r, 40, true), pot_shine_color, 2.0, true)
 
@@ -196,6 +298,15 @@ func _draw() -> void:
 			draw_circle(pos, r, fill)
 			draw_arc(pos, r, 0.0, TAU, 20, c, 2.5, true)
 			draw_circle(pos + Vector2(-r * 0.35, -r * 0.35), maxf(r * 0.22, 1.0), Color(1, 1, 1, c.a))
+
+	# Smoke from a sputter: grey puffs swelling and fading as they rise.
+	for p: Vector4 in _smoke:
+		if p.y < 0.0:
+			continue
+		var puff := Vector2(cx + p.x * rim_r.x * 0.7 + sin(p.w + p.y * 6.0) * pot_w * 0.04, rim_y - p.y * h * smoke_rise)
+		var smoke: Color = smoke_color
+		smoke.a *= 1.0 - p.y
+		draw_circle(puff, p.z * (0.7 + p.y * 1.3), smoke)
 
 	if ladle:
 		_draw_ladle(cx, rim_y, pot_w, rim_r)

@@ -5,7 +5,7 @@ extends Control
 ##
 ## Beat clock: song time comes from the audio playback position (plus the time since the last mix, minus the
 ## output latency) through [SongClock], never from frame time; the converging lines are drawn from it every frame
-## so they meet the croissant on the beat as heard. The calibration offset shifts only the judgement.
+## so they meet the cauldron on the beat as heard. The calibration offset shifts only the judgement.
 ## Music is two sample-aligned stems in one [AudioStreamSynchronized] on one player (backing + main theme), so
 ## seeking, pausing, the count-in duck and the end fade always treat both together and the clock reads one
 ## playback position. The main theme is gated by [MelodyGate]: a missed note mutes it until the next note's
@@ -61,7 +61,7 @@ static var auto_finish_hit_fraction: float = -1.0
 @onready var _tick: AudioStreamPlayer = %Tick
 @onready var _miss_sound: AudioStreamPlayer = %MissSound
 @onready var _lanes: NoteLanes = %Lanes
-@onready var _croissant: CroissantArt = %Croissant
+@onready var _cauldron: Cauldron = %Cauldron
 @onready var _meter_view: BakingMeterView = %Meter
 @onready var _feedback: Label = %Feedback
 @onready var _countdown: Label = %Countdown
@@ -69,7 +69,7 @@ static var auto_finish_hit_fraction: float = -1.0
 @onready var _hint: Label = %Hint
 @onready var _title: Control = %Title
 @onready var _title_label: Label = %TitleLabel
-@onready var _title_croissant: CroissantArt = %TitleCroissant
+@onready var _title_cauldron: Cauldron = %TitleCauldron
 @onready var _title_glow: GlowFx = %TitleGlow
 @onready var _stage: Control = %Stage
 @onready var _fast_forward_button: Button = %FastForwardButton
@@ -103,7 +103,7 @@ var _melody_gain: float = 1.0
 ## Process frame of the last miss feedback (a burst of misses and stray presses in one frame is one feedback).
 var _miss_feedback_frame: int = -1
 var _feedback_tween: Tween
-var _croissant_tween: Tween
+var _cauldron_tween: Tween
 var _title_tween: Tween
 
 
@@ -119,6 +119,8 @@ func _exit_tree() -> void:
 
 
 func _ready() -> void:
+	_keep_pivot_centred(_cauldron)
+	_keep_pivot_centred(_title_cauldron)
 	_desktop_hint = _hint.text
 	_fast_forward_button.pressed.connect(fast_forward)
 	GameMenu.add_scene_action(abandon_text, abandon)
@@ -161,6 +163,12 @@ func _ready() -> void:
 			finish_instantly.call_deferred(_instant_fraction)
 		return
 	_run_intro()
+
+
+## The cauldron does not centre its own pivot: bounces and swings turn around its middle.
+func _keep_pivot_centred(control: Control) -> void:
+	control.pivot_offset = control.size * 0.5
+	control.resized.connect(func() -> void: control.pivot_offset = control.size * 0.5)
 
 
 #region Test API
@@ -244,7 +252,7 @@ func _run_intro() -> void:
 	_start_calibration()
 
 
-## Big, bouncy, glowing "Pastry Time!" with the croissant (SDD 11.6). Returns when it has gone.
+## Big, bouncy, glowing "Pastry Time!" with a hot, stirring cauldron (SDD 11.6). Returns when it has gone.
 func _play_title() -> void:
 	_title.modulate.a = 0.0
 	_title.show()
@@ -255,7 +263,7 @@ func _play_title() -> void:
 		return
 	_title.pivot_offset = _title.size * 0.5
 	_title.scale = Vector2(0.1, 0.1)
-	var content: Rect2 = _title_label.get_rect().merge(_title_croissant.get_rect())
+	var content: Rect2 = _title_label.get_rect().merge(_title_cauldron.get_rect())
 	_title_glow.fit_around(content.grow_individual(40.0, 0.0, 30.0, 0.0).size,
 		content.grow_individual(40.0, 0.0, 30.0, 0.0).position)
 	_title_glow.set_look(Color(1.0, 0.75, 0.35), 1.6, 6.0)
@@ -263,15 +271,15 @@ func _play_title() -> void:
 	_title_tween.tween_property(_title, "modulate:a", 1.0, 0.18)
 	_title_tween.parallel().tween_property(_title, "scale", Vector2.ONE, 0.75) \
 		.set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
-	_title_tween.parallel().tween_property(_title_croissant, "rotation", deg_to_rad(-14.0), 0.25) \
+	_title_tween.parallel().tween_property(_title_cauldron, "rotation", deg_to_rad(-14.0), 0.25) \
 		.set_trans(Tween.TRANS_SINE)
 	# Three happy bounces while it holds.
 	var bounce: float = title_hold_sec / 6.0
 	for i: int in 3:
 		_title_tween.tween_property(_title, "scale", Vector2(1.08, 0.94), bounce).set_trans(Tween.TRANS_SINE)
-		_title_tween.parallel().tween_property(_title_croissant, "rotation", deg_to_rad(12.0), bounce)
+		_title_tween.parallel().tween_property(_title_cauldron, "rotation", deg_to_rad(12.0), bounce)
 		_title_tween.tween_property(_title, "scale", Vector2(0.97, 1.05), bounce).set_trans(Tween.TRANS_BACK)
-		_title_tween.parallel().tween_property(_title_croissant, "rotation", deg_to_rad(-12.0), bounce)
+		_title_tween.parallel().tween_property(_title_cauldron, "rotation", deg_to_rad(-12.0), bounce)
 	_title_tween.tween_property(_title, "scale", Vector2(1.6, 1.6), 0.3).set_trans(Tween.TRANS_BACK) \
 		.set_ease(Tween.EASE_IN)
 	_title_tween.parallel().tween_property(_title, "modulate:a", 0.0, 0.3)
@@ -296,7 +304,7 @@ func _begin_scored() -> void:
 	_meter.reset()
 	_set_phase(Phase.SCORED)
 	var words: String = _press_words()
-	_show_phase_text("Bake! %s when the lines meet the croissant" % (words.left(1).to_upper() + words.substr(1)))
+	_show_phase_text("Bake! %s when the lines meet the cauldron" % (words.left(1).to_upper() + words.substr(1)))
 
 
 ## Plays from [param beat] after a count-in of countdown_beats song beats.
@@ -406,6 +414,7 @@ func _process(delta: float) -> void:
 				_meter.miss()
 			if not missed.is_empty():
 				_signal_miss()
+				_cauldron.sputter()
 			if beat >= SongClock.scored_end_beat(song):
 				_end_song()
 	_update_melody(delta, false)
@@ -552,7 +561,7 @@ func _on_press() -> bool:
 			_lanes.hide_note(roundi(SongClock.time_to_beat(song, t)))
 			_show_feedback(warmup_text, warmup_color, true)
 		else:
-			_wobble_croissant()
+			_wobble_cauldron()
 		return true
 	var index: int = _judge.press(t)
 	if index >= 0:
@@ -561,11 +570,11 @@ func _on_press() -> bool:
 		_show_feedback(hit_text, hit_color, true)
 	elif t < resume_sec:
 		# Early press inside the count-in's last window that found no note: still part of the count-in, no penalty.
-		_wobble_croissant()
+		_wobble_cauldron()
 	else:
 		# A stray press (SDD 12.7): every scored press is a hit or a miss and moves the meter.
 		_meter.miss()
-		_wobble_croissant()
+		_wobble_cauldron()
 		_signal_miss()
 	return true
 
@@ -640,28 +649,27 @@ func _show_feedback(text: String, color: Color, good: bool) -> void:
 	_feedback_tween.parallel().tween_property(_feedback, "position:y", _feedback_base_y() - 40.0, 0.5)
 	_feedback_tween.tween_property(_feedback, "modulate:a", 0.0, 0.2)
 	if good:
-		_bounce_croissant()
+		_bounce_cauldron()
 
 
 func _feedback_base_y() -> float:
-	return _croissant.position.y - _feedback.size.y - 10.0
+	return _cauldron.position.y - _feedback.size.y - 10.0
 
 
-func _bounce_croissant() -> void:
-	if _croissant_tween != null:
-		_croissant_tween.kill()
-	_croissant.scale = Vector2(1.25, 1.25)
-	_croissant.flash = 1.0
-	_croissant_tween = create_tween().set_parallel()
-	_croissant_tween.tween_property(_croissant, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK)
-	_croissant_tween.tween_property(_croissant, "flash", 0.0, 0.3)
+func _bounce_cauldron() -> void:
+	if _cauldron_tween != null:
+		_cauldron_tween.kill()
+	_cauldron.scale = Vector2(1.25, 1.25)
+	_cauldron.pulse()
+	_cauldron_tween = create_tween()
+	_cauldron_tween.tween_property(_cauldron, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK)
 
 
-func _wobble_croissant() -> void:
-	if _croissant_tween != null:
-		_croissant_tween.kill()
-	_croissant_tween = create_tween()
-	_croissant_tween.tween_property(_croissant, "rotation", deg_to_rad(6.0), 0.05)
-	_croissant_tween.tween_property(_croissant, "rotation", deg_to_rad(-6.0), 0.08)
-	_croissant_tween.tween_property(_croissant, "rotation", 0.0, 0.05)
+func _wobble_cauldron() -> void:
+	if _cauldron_tween != null:
+		_cauldron_tween.kill()
+	_cauldron_tween = create_tween()
+	_cauldron_tween.tween_property(_cauldron, "rotation", deg_to_rad(6.0), 0.05)
+	_cauldron_tween.tween_property(_cauldron, "rotation", deg_to_rad(-6.0), 0.08)
+	_cauldron_tween.tween_property(_cauldron, "rotation", 0.0, 0.05)
 #endregion

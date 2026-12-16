@@ -12,10 +12,10 @@ extends Control
 @export var line_height: float = 150.0
 @export var line_width: float = 10.0
 ## Colour of scored-note lines and of calibration (warm-up) lines.
-@export var note_color: Color = Color(1.0, 0.78, 0.42)
+@export var note_color: Color = Color(0.45, 0.95, 0.5)
 @export var calibration_color: Color = Color(0.62, 0.8, 1.0)
 ## The faint track the lines travel along.
-@export var track_color: Color = Color(1.0, 0.9, 0.75, 0.08)
+@export var track_color: Color = Color(0.8, 0.75, 1.0, 0.08)
 @export var track_height: float = 70.0
 ## Beats after the meeting point during which a line fades out.
 @export_range(0.0, 2.0) var fade_beats: float = 0.25

@@ -5,12 +5,12 @@
 [ext_resource type="PackedScene" path="res://core/ui/juice/fire_fx.tscn" id="3"]
 
 [sub_resource type="StyleBoxFlat" id="FrameStyle"]
-bg_color = Color(0.16, 0.09, 0.07, 0.9)
+bg_color = Color(0.09, 0.06, 0.2, 0.9)
 border_width_left = 4
 border_width_top = 4
 border_width_right = 4
 border_width_bottom = 4
-border_color = Color(0.93, 0.8, 0.6, 1)
+border_color = Color(0.8, 0.74, 0.97, 1)
 corner_radius_top_left = 22
 corner_radius_top_right = 22
 corner_radius_bottom_right = 22
@@ -25,9 +25,9 @@ corner_radius_bottom_left = 14
 
 [sub_resource type="LabelSettings" id="Small"]
 font_size = 22
-font_color = Color(1, 0.93, 0.8, 0.75)
+font_color = Color(0.92, 0.9, 1, 0.8)
 outline_size = 6
-outline_color = Color(0.12, 0.06, 0.05, 1)
+outline_color = Color(0.07, 0.04, 0.18, 1)
 
 [node name="BakingMeterView" type="Control"]
 custom_minimum_size = Vector2(200, 660)

@@ -6,7 +6,7 @@ extends RefCounted
 
 
 ## How far the two lines of a note at [param note_beat] have travelled at [param now_beat]: 0 when they enter
-## at the screen edges ([param lead_beats] before the note), 1 exactly on the note (they meet at the croissant),
+## at the screen edges ([param lead_beats] before the note), 1 exactly on the note (they meet at the cauldron),
 ## above 1 after it. Constant speed, so it is linear in the beat.
 static func lane_progress(note_beat: float, now_beat: float, lead_beats: float) -> float:
 	if lead_beats <= 0.0:

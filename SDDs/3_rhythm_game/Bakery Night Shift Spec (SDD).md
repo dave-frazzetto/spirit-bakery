@@ -175,7 +175,7 @@ A drop or double click on a recipe that does not fit does nothing. The recipe is
 
 ### 11.6 Pastry Time Transition
 
-Pressing Pastry Time opens a new scene. It starts with a big, flashy, bouncy and glowing "Pastry Time!" title with a small croissant image next to it, fully stylized. When the intro animation ends, the rhythm game starts. The rhythm game itself is defined in a later section.
+Pressing Pastry Time opens a new scene. It starts with a big, flashy, bouncy and glowing "Pastry Time!" title with a hot, stirring cauldron next to it, fully stylized. When the intro animation ends, the rhythm game starts. The rhythm game itself is defined in a later section.
 
 ### 11.7 Data and Implementation Notes
 
@@ -242,14 +242,14 @@ Acceptance criteria for this rule:
 
 ## 12. Detail: Rhythm Game Mechanics
 
-The rhythm game is a single-button game. The player presses the space bar when two lines converging from the sides of the screen meet at a croissant in the center, in time with the song. It opens with a short calibration phase, then plays the full song, and ends with one overall grade for the shift.
+The rhythm game is a single-button game. The player presses the space bar when two lines converging from the sides of the screen meet at a cauldron in the center, in time with the song. It opens with a short calibration phase, then plays the full song, and ends with one overall grade for the shift.
 
 ### 12.1 Decisions Made
 
 - One standard rhythm game per shift, unrelated to the recipes planned (see 11.8d).
 - A single input: the space bar on the computer keyboard.
 - A calibration phase of about two bars at the start, introduced by an Obi dialogue. Calibration hits count only for calibration and never for the score.
-- A visual timing cue: a croissant in the center and two lines moving in from the left and right edges. The player presses when the lines meet at the croissant.
+- A visual timing cue: a bubbling cauldron in the center and two lines moving in from the left and right edges. The player presses when the lines meet at the cauldron.
 - Each scored note is judged only as a hit or a miss, using a fairly generous timing window (not frame-perfect).
 - A baking meter fills on every hit and drops slightly on every miss. Its level at the very end of the song sets the grade.
 - Final meter between 50% and 70% is Good, giving a 15% bonus on the total baked goods. Final meter between 70% and 100% is Perfect, giving a 30% bonus. Below 50% is a Miss with no bonus.
@@ -259,7 +259,7 @@ The rhythm game is a single-button game. The player presses the space bar when t
 
 1. The Pastry Time intro (11.6) finishes and the rhythm scene starts.
 2. An Obi dialogue plays through the existing Dialogic setup. Obi starts with something like "But wait, I don't know how to bake." and then says "Let's do it together, I'll show you." The exact wording is a placeholder.
-3. The calibration phase begins: the first two bars of the song play with the croissant and converging lines, and the player presses the space bar on each beat.
+3. The calibration phase begins: the first two bars of the song play with the cauldron and converging lines, and the player presses the space bar on each beat.
 4. The game measures the player's average timing offset from calibration and applies it to all scored hits.
 5. The scored part of the song plays with the same visuals and input. Every note is judged.
 6. When the song ends, the overall grade is computed and passed on to the yield calculation and results screen.
@@ -275,10 +275,10 @@ The rhythm game is a single-button game. The player presses the space bar when t
 
 ### 12.4 Visuals and Input
 
-- A croissant sits in the center of the screen as the target.
-- Two lines start at the left and right edges and move toward the croissant at constant speed, timed so that they meet exactly on the beat.
+- A bubbling cauldron sits in the center of the screen as the target.
+- Two lines start at the left and right edges and move toward the cauldron at constant speed, timed so that they meet exactly on the beat.
 - The player presses the space bar at the moment the lines meet.
-- Each press shows a short feedback cue (hit or miss) near the croissant, and the baking meter reacts at the same time (see 12.5).
+- Each press shows a short feedback cue (hit or miss) near the cauldron, and the baking meter reacts at the same time (see 12.5).
 - Visuals are placeholders and can be restyled later.
 
 ### 12.5 Judging and Grading
@@ -301,7 +301,7 @@ The rhythm game is a single-button game. The player presses the space bar when t
 
 The baking meter is the on-screen bar that shows how well the shift is going. It replaces per-note Good and Perfect judgments.
 
-- **Placement**: a visible bar on the rhythm screen, away from the croissant so it does not block the converging lines.
+- **Placement**: a visible bar on the rhythm screen, away from the cauldron so it does not block the converging lines.
 - **Behavior**: it fills smoothly on each hit and drops a little on each miss. It starts empty and is clamped between 0% and 100%.
 - **Zones**: the 50% to 70% range is the Good zone and the 70% to 100% range is the Perfect zone. Faint tick marks show where the zones begin.
 - **Good zone feedback**: when the meter is in the Good zone it glows.
@@ -332,7 +332,7 @@ All of these live in one rhythm balance resource, editable by designers without 
 
 - After the Pastry Time intro, an Obi dialogue plays and then the two-bar calibration starts.
 - During calibration, the space bar presses are used only to compute a timing offset and never affect the grade.
-- The converging lines meet at the croissant exactly on each beat once the offset is applied.
+- The converging lines meet at the cauldron exactly on each beat once the offset is applied.
 - Each press in the scored part is judged a hit or a miss, shows feedback, and fills or lowers the baking meter.
 - With a final meter of 70% or more the shift grade is Perfect, with a 30% bonus on every batch.
 - With a final meter from 50% up to 70% the shift grade is Good, with a 15% bonus on every batch.
@@ -353,7 +353,7 @@ All of these live in one rhythm balance resource, editable by designers without 
 
 ## 13. Detail: Song and Chart Pipeline
 
-The designer provides one simple MIDI file with the main theme. The implementing agent turns it into a full looping song, pre-rendered to an audio file, plus a data chart that tells the converging lines when to arrive at the croissant. Everything is data-driven, so tempo and chart can be changed and rebuilt without touching game code.
+The designer provides one simple MIDI file with the main theme. The implementing agent turns it into a full looping song, pre-rendered to an audio file, plus a data chart that tells the converging lines when to arrive at the cauldron. Everything is data-driven, so tempo and chart can be changed and rebuilt without touching game code.
 
 ### 13.1 Decisions Made
 
@@ -395,7 +395,7 @@ One song resource, editable in the Godot inspector, holds:
 ### 13.5 Runtime Behavior
 
 - The audio plays from the start of the song scene. The beat clock is driven by the audio playback position, not by frame time, so the visuals cannot drift from the music.
-- Each scored note spawns two lines at the screen edges, timed to meet at the croissant on the note's time. Lead time is a tunable value.
+- Each scored note spawns two lines at the screen edges, timed to meet at the cauldron on the note's time. Lead time is a tunable value.
 - The calibration offset from 12.3 is added to the timing of all scored hits.
 - The song loops as many times as the song resource says. When the last loop ends, the shift grade is computed.
 - Total song length should be short, about 30 to 60 seconds as a starting target, tunable through the scored bars (now 8 bars, about 23 s with warm-up).
@@ -425,7 +425,7 @@ The result is a placeholder. The designer reviews how it sounds and asks for cha
 - Given the designer's MIDI file, one command builds the audio file, the song resource and the chart resource.
 - The resulting song loops cleanly with no audible gap, according to the loop length in the data.
 - Changing the BPM in the build parameters and rebuilding produces a song and chart at the new tempo with no code changes.
-- The chart stores beat positions, and the converging lines hit the croissant on the beat in the running game.
+- The chart stores beat positions, and the converging lines hit the cauldron on the beat in the running game.
 - Calibration bars, scored bars and lead time are changeable from the song resource.
 - The song and chart can be swapped for different ones by pointing the song resource at other files.
 

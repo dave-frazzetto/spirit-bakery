@@ -5,15 +5,15 @@
 
 [sub_resource type="LabelSettings" id="Text"]
 font_size = 36
-font_color = Color(0.98, 0.92, 0.82, 1)
+font_color = Color(0.95, 0.93, 1, 1)
 outline_size = 6
-outline_color = Color(0.2, 0.1, 0.06, 1)
+outline_color = Color(0.1, 0.06, 0.26, 1)
 
 [sub_resource type="LabelSettings" id="Bonus"]
 font_size = 36
 font_color = Color(1, 1, 1, 1)
 outline_size = 6
-outline_color = Color(0.3, 0.15, 0.02, 1)
+outline_color = Color(0.16, 0.09, 0.36, 1)
 
 [node name="YieldRow" type="HBoxContainer"]
 custom_minimum_size = Vector2(0, 112)
