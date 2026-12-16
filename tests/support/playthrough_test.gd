@@ -155,11 +155,10 @@ func enter_dungeon(bakery: Node, run_seed: int = -1) -> DungeonRun:
 
 
 ## Go to sleep (DayCycle.sleep, as the moon button does) and wake up in the bakery on the next day. The wake-up
-## summary popup and the orders board are presentation, so they are marked as seen. Returns the bakery.
+## summary popup is presentation, so it is marked as seen. Returns the bakery.
 func sleep_until_tomorrow() -> Node:
 	DayCycle.sleep()
 	GameState.last_day_summary = null
-	GameState.orders_board_seen_today = true
 	SceneRouter.goto(&"bakery")
 	await get_tree().process_frame
 	return await wait_for_scene(&"bakery")

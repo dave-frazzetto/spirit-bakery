@@ -15,9 +15,7 @@ extends Resource
 @export_range(1, 24) var slot_cost: int = 2
 ## Pastries one batch yields before the shift grade bonus.
 @export_range(1, 99) var base_yield: int = 2
-## Obols paid per pastry when it fills a spirit's order (PRD bakery-day-loop FR-4). 0 = never ordered.
-@export_range(0, 999) var order_price: int = 0
-## Obols a walk-in or cafe guest pays for one pastry (below the order price). It also sets the recipe's cost tier
+## Obols a cafe guest pays for one pastry. It also sets the recipe's cost tier
 ## (BakerySettings cost tier thresholds, ADR recipe-cost-tier-derived-from-walk-in-price): cafe guests order it only
 ## once the shop's popularity tier reaches that tier.
 @export_range(0, 999) var walk_in_price: int = 0

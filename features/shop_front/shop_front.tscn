@@ -189,7 +189,6 @@ label_font_size = 48
 
 [node name="CafeTables" type="Node3D" parent="Room"]
 unique_name_in_owner = true
-visible = false
 
 [node name="CafeTable1" parent="Room/CafeTables" instance=ExtResource("14")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.2, 0, 1.2)

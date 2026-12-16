@@ -19,10 +19,6 @@ static func encode(state: Node) -> Dictionary:
 			push_warning("GameStateCodec: a deck card without a resource path is not saved")
 			continue
 		deck_paths.append(card.resource_path)
-	var orders: Array[Dictionary] = []
-	for order: CustomerOrder in state.current_orders:
-		orders.append({"recipe": String(order.recipe_id()), "quantity": order.quantity,
-				"customer": order.customer_name, "color": order.customer_color.to_html(true)})
 	var log_entries: Array[Dictionary] = []
 	for entry: ShopCustomer in state.shop_log:
 		if entry != null:
@@ -55,11 +51,8 @@ static func encode(state: Node) -> Dictionary:
 		"door_used_today": state.door_used_today,
 		"shop_open": state.shop_open,
 		"shop_session_done_today": state.shop_session_done_today,
-		"orders_board_seen_today": state.orders_board_seen_today,
-		"current_orders": orders,
 		"shop_log": log_entries,
 		"last_day_summary": state.last_day_summary.to_dict() if state.last_day_summary != null else null,
-		"reroll": DayCycle.reroll(),
 	}
 
 
@@ -72,12 +65,10 @@ static func decode(data: Dictionary, state: Node) -> String:
 	var popularity: int = Popularity.clamp_value(r.integer("popularity", -1000000))
 	var max_health: int = r.integer("max_health", 1)
 	var world_seed: int = r.integer("world_seed", -2147483648)
-	var reroll: int = r.integer("reroll", 0)
 	var shift_locked: bool = r.boolean("shift_locked")
 	var door_used: bool = r.boolean("door_used_today")
 	var shop_open: bool = r.boolean("shop_open")
 	var session_done: bool = r.boolean("shop_session_done_today")
-	var board_seen: bool = r.boolean("orders_board_seen_today")
 	if not r.error.is_empty():
 		return r.error
 
@@ -100,8 +91,7 @@ static func decode(data: Dictionary, state: Node) -> String:
 			spent += rank
 		if spent > stars_bought.get(familiar_id, 0):
 			r.fail("familiar_stars: more stars spent than bought for %s" % familiar_id)
-	var orders: Array[CustomerOrder] = r.orders("current_orders", recipe_ids)
-	var log_entries: Array[ShopCustomer] = r.shop_log("shop_log", recipe_ids, orders.size())
+	var log_entries: Array[ShopCustomer] = r.shop_log("shop_log", recipe_ids)
 	var summary: DaySummary = null
 	if r.error.is_empty():
 		var raw_summary: Variant = data.get("last_day_summary", "missing")
@@ -135,17 +125,14 @@ static func decode(data: Dictionary, state: Node) -> String:
 	state.familiar_stars_bought = stars_bought
 	state.bakery_upgrades = upgrades
 	state.story_flags = flags
-	state.current_orders = orders
 	state.shop_log = log_entries
 	state.last_day_summary = summary
 	state.shift_locked = shift_locked
 	state.door_used_today = door_used
 	state.shop_open = shop_open
 	state.shop_session_done_today = session_done
-	state.orders_board_seen_today = board_seen
 	state.pending_shift = null
 	state.last_shift_result = null
-	DayCycle.set_reroll(reroll)
 	if popularity != popularity_before:
 		EventBus.popularity_changed.emit(popularity, popularity - popularity_before)
 	EventBus.ingredients_changed.emit()

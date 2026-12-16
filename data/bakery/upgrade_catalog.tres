@@ -2,7 +2,6 @@
 
 [ext_resource type="Script" path="res://core/data_types/upgrade_catalog.gd" id="1"]
 [ext_resource type="Script" path="res://core/data_types/bakery_upgrade.gd" id="s"]
-[ext_resource type="Resource" path="res://data/bakery/upgrades/open_cafe.tres" id="2"]
 [ext_resource type="Resource" path="res://data/bakery/upgrades/fridge.tres" id="3"]
 [ext_resource type="Resource" path="res://data/bakery/upgrades/stand_mixer.tres" id="4"]
 [ext_resource type="Resource" path="res://data/bakery/upgrades/second_oven.tres" id="5"]
@@ -12,4 +11,4 @@
 
 [resource]
 script = ExtResource("1")
-upgrades = Array[ExtResource("s")]([ExtResource("2"), ExtResource("3"), ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("8"), ExtResource("10")])
+upgrades = Array[ExtResource("s")]([ExtResource("3"), ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("8"), ExtResource("10")])

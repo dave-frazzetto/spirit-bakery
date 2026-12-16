@@ -2,7 +2,7 @@ class_name RecipeRow
 extends PanelContainer
 ## One recipe in the planning panel's list (Night Shift SDD 11.2), drawn as a spell in the grimoire (PRD
 ## spell-book-planning FR-3): illustration, name as the spell title, each ingredient in ink as "left/need" (left =
-## after the plan's reservations), base yield, the slot cost as a mini night clock (matching the rune clock) and the "ordered: N" bookmark ribbon.
+## after the plan's reservations), base yield, the slot cost as a mini night clock (matching the rune clock).
 ## Next to the name 1 to 3 coin pips show the recipe's cost tier; when it is above today's popularity tier a muted
 ## note says cafe guests won't order it yet (PRD cafe-and-popularity FR-8).
 ## Double click or drag it to the plan box to add a batch. The row only reports; the panel asks the planner.
@@ -37,8 +37,6 @@ const BLOCK_LOCKED := &"locked"
 @export var ingredients_tooltip: String = "Missing ingredients"
 @export var locked_tooltip: String = "Today's baking is done"
 @export var addable_tooltip: String = "Double click, or drag it onto tonight's incantation, to add a batch"
-## Text of the badge for a recipe ordered today; %d is the pastries ordered.
-@export var ordered_format: String = "ordered: %d"
 ## Note under a recipe above today's popularity tier; {tier} is the recipe's cost tier word.
 @export var tier_note_format: String = "Cafe guests won't order this until popularity is {tier}."
 ## Tooltip of the coin pips; {tier} is the recipe's cost tier word.
@@ -62,8 +60,6 @@ var _gesture: TouchGesture
 
 @onready var _icon: ArtView = %Icon
 @onready var _name_label: Label = %NameLabel
-@onready var _ordered_ribbon: Control = %OrderedRibbon
-@onready var _ordered_badge: Label = %OrderedBadge
 @onready var _ingredients_box: HFlowContainer = %Ingredients
 @onready var _yield_label: Label = %YieldLabel
 @onready var _clock: NightClock = %MiniClock
@@ -86,20 +82,9 @@ func set_recipe(new_recipe: RecipeData) -> void:
 		_build()
 
 
-## Shows the "ordered: N" badge (PRD bakery-day-loop FR-6) for [param pastries] ordered today; 0 hides it.
-func set_ordered(pastries: int) -> void:
-	_ordered_badge.text = ordered_format % pastries
-	_ordered_ribbon.visible = pastries > 0
-
-
 ## The popularity tier note, or "" when hidden.
 func tier_note_text() -> String:
 	return _tier_note.text if _tier_note.visible else ""
-
-
-## The badge text, or "" when hidden (read by tests).
-func ordered_text() -> String:
-	return _ordered_badge.text if _ordered_ribbon.visible else ""
 
 
 func is_blocked() -> bool:

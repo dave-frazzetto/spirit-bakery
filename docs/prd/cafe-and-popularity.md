@@ -32,6 +32,9 @@ a cozy service layer: a popularity score that rewards good service and decides h
 pastries guests buy, a cafe where the witch carries pastries to seated guests, and an espresso mini game for drink
 orders. Decisions settled in a grilling session on 2026-12-09.
 
+
+Update (ADR `orders-removed-the-cafe-is-open-from-day-one`): orders are removed and the cafe is open from day one. Every mention below of orders, order spirits, the Open Cafe upgrade and "without the cafe" is superseded: FR-5 and FR-13 are removed, guests are the only visitors from day one, the popularity tunables are `serve_win_popularity` / `serve_fail_factor`, and there is no fast forward in the shop.
+
 ## Approach
 
 Popularity is one shop-wide score in `GameState`. The shop is no longer pre-resolved: once a day, after Pastry Time,
@@ -53,9 +56,9 @@ session and cafe pastries, (3) espresso mini game, espresso only, (4) milk drink
 - FR-3 Every tunable of this PRD lives in `BakerySettings` (`data/bakery/bakery_settings.tres`), which replaces
   `ShopConfig` (ADR `bakerysettings-replaces-shopconfig`): the SDD section 4 values plus tier thresholds, guest mix
   weights and espresso targets.
-- FR-4 Popularity changes: a filled order or a correct delivery gives `+order_win_popularity` (4); a failed order,
-  an expired bubble or a wrong delivery gives `-order_win_popularity * order_fail_factor` (-2).
-- FR-5 Go to sleep fills every order not yet collected from stock (board order, all or nothing): filled orders pay
+- FR-4 Popularity changes: a filled order or a correct delivery gives `+serve_win_popularity` (4); a failed order,
+  an expired bubble or a wrong delivery gives `-serve_win_popularity * serve_fail_factor` (-2).
+- FR-5 **Removed.** Go to sleep fills every order not yet collected from stock (board order, all or nothing): filled orders pay
   their reward and raise popularity, unfilled ones lower it. Before the Open Cafe upgrade there are no walk-ins at all:
   only orders sell, the rest goes to the compost at sleep.
 - FR-6 The `DayHud` shows popularity everywhere it appears: the number, the tier word and a +N / -N float on change.
@@ -66,7 +69,7 @@ session and cafe pastries, (3) espresso mini game, espresso only, (4) milk drink
 - FR-8 The spell book's recipe page shows each recipe's cost tier as 1 to 3 coin pips and, when it is above the
   current popularity tier, "Cafe guests won't order this until popularity is <tier>".
 - FR-9 `RecipeData.popularity` is renamed `demand_weight` (a hidden designer weight for which pastry a guest picks).
-- FR-10 Upgrades: Waiter, Barista and `BakeryUpgrade.extra_walk_ins` are removed; Open Cafe only adds the tables;
+- FR-10 (Open Cafe is deleted; the cafe is open from day one) Upgrades: Waiter, Barista and `BakeryUpgrade.extra_walk_ins` are removed; Open Cafe only adds the tables;
   `drink_income` and `ShopCustomer.drink_obols` are removed. `coffee_machine` becomes the Espresso Machine (espresso
   drinks) and `fancy_drinks` the Milk Steamer (milk drinks); ids unchanged.
 - FR-11 Debug menu, Bakery tab: popularity slider 0-100 and -10 / +10 buttons, "Reopen the shop today", popularity
@@ -78,9 +81,9 @@ session and cafe pastries, (3) espresso mini game, espresso only, (4) milk drink
   witch opens it at the shop sign (interact; `TouchActionButton` in touch mode). It ends when every visitor is handled
   or no guest could be served, with the Close shop button in the shop HUD, or when the witch leaves through the
   kitchen door (with a confirm). Closing early has no penalty.
-- FR-13 Order spirits come first, at the counter, automatically (today's sale, bubble and coin shower), at the
+- FR-13 **Removed.** Order spirits come first, at the counter, automatically (today's sale, bubble and coin shower), at the
   arrival pace. Their pastries are reserved at session start. Without the cafe a session is only the order spirits.
-- FR-14 With the cafe owned, guests follow: `round(lerp(customers_per_session_base, customers_per_session_max,
+- FR-14 From day one guests come (no upgrade): `round(lerp(customers_per_session_base, customers_per_session_max,
   popularity / 100))` of them (8 to 16), one every `lerp(arrival_interval_seconds_low, _high, popularity / 100)`
   seconds (14 s to 6 s). The linear scaling may later become a curve without gameplay code changes.
 - FR-15 One guest per chair of every placed `CafeTable` (seat markers in the table scene; 6 seats today). When no

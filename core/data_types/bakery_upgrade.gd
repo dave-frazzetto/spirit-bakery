@@ -21,8 +21,6 @@ extends Resource
 @export_range(0, 20) var extra_yield_per_batch: int = 0
 ## Ingredients no longer spoil into the compost after the night shift.
 @export var ingredients_never_spoil: bool = false
-## Tables and chairs appear in the shop front, and cafe guests come (PRD cafe-and-popularity).
-@export var unlocks_cafe_tables: bool = false
 ## The espresso machine stands behind the shop front's counter: the witch brews drinks in its mini game (PRD
 ## cafe-and-popularity FR-23).
 @export var unlocks_espresso_machine: bool = false

@@ -10,3 +10,5 @@ customers_per_session_base = 4
 customers_per_session_max = 10
 arrival_interval_seconds_low = 24.0
 arrival_interval_seconds_high = 12.0
+guest_names = Array[String](["Wisp of Ember", "Old Mossback", "Little Hollow", "Lantern Moth", "Mistress Gloam", "Nib the Drowsy", "Pale Tobias", "Sister Cinder", "Whisperkin", "Grey Marrow", "Pip of the Well", "Auntie Fog"])
+guest_colors = Array[Color]([Color(0.62, 0.78, 0.95, 1), Color(0.75, 0.9, 0.7, 1), Color(0.95, 0.75, 0.55, 1), Color(0.85, 0.7, 0.95, 1), Color(0.95, 0.9, 0.6, 1), Color(0.7, 0.92, 0.9, 1), Color(0.95, 0.65, 0.75, 1), Color(0.8, 0.8, 0.85, 1)])

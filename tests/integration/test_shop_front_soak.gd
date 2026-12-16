@@ -1,7 +1,7 @@
 extends RoutedTest
-## Soak test of the live cafe (PRD cafe-and-popularity): the real shop front scene, Open Cafe and the Espresso
+## Soak test of the live cafe (PRD cafe-and-popularity): the real shop front scene, the Espresso
 ## Machine owned, high popularity for many guests, then for several seeds a long string of random player actions
-## (the scene test API, the interact key at every spot, F fast forward, Esc, the counter tray, the espresso overlay,
+## (the scene test API, the interact key at every spot, Esc, the counter tray, the espresso overlay,
 ## the end card, the sleep moon, leaving) with real frames between them, so walks, tweens, bubble fades, coin bursts
 ## and frees actually run. It checks no rule, only that playing never raises a runtime error: GUT fails the test on
 ## any engine or script error ("failure_error_types"), and the console log can be grepped for "SCRIPT ERROR".
@@ -65,16 +65,13 @@ func after_each() -> void:
 	await super.after_each()
 
 
-func _grant_cafe_and_espresso(espresso: bool = true) -> void:
+func _grant_espresso(espresso: bool = true) -> void:
 	for upgrade: BakeryUpgrade in BakeryModifiers.catalog().upgrades:
-		if upgrade != null and (upgrade.unlocks_cafe_tables or (espresso and upgrade.unlocks_espresso_machine)):
+		if upgrade != null and espresso and upgrade.unlocks_espresso_machine:
 			UpgradeShop.grant(upgrade.id)
 
 
 func _stock(per_recipe: int) -> void:
-	for order: CustomerOrder in GameState.current_orders:
-		if order != null and order.recipe != null and _rng.randf() < 0.8:
-			GameState.add_crafted_good(order.recipe.id, order.quantity)
 	for recipe: RecipeData in DayCycle.book().recipes:
 		if recipe != null and recipe.id != &"" and per_recipe > 0:
 			GameState.add_crafted_good(recipe.id, _rng.randi_range(0, per_recipe))
@@ -241,12 +238,6 @@ func _one_action(shop: ShopFront) -> void:
 	match r:
 		0, 1:
 			shop.open_shop()
-		2:
-			shop.serve_orders_now()
-		3:
-			shop.fast_forward()
-		4:
-			await _key(KEY_F)
 		5, 6:
 			shop.step_session(_rng.randf_range(0.1, 12.0), _rng.randf_range(0.05, 1.0))
 		7, 8, 9:
@@ -323,7 +314,7 @@ func _one_action(shop: ShopFront) -> void:
 func _soak(seed_value: int) -> void:
 	_rng.seed = seed_value
 	Popularity.set_value(_rng.randi_range(60, 100))
-	_grant_cafe_and_espresso()
+	_grant_espresso()
 	# Half the seeds meet the espresso onboarding demo on their first brew (the random clicks land on it).
 	var demo_seen: bool = _rng.randf() < 0.5
 	GameState.set_flag(EspressoTourPlan.ESPRESSO_SEEN, demo_seen)
@@ -358,8 +349,6 @@ func _soak(seed_value: int) -> void:
 		await _frames(_rng.randi_range(0, 8))
 	if session != null:
 		var summary: CafeSession.Summary = session.summary()
-		_seen["orders_filled"] = summary.orders_filled
-		_seen["orders_failed"] = summary.orders_failed
 		_seen["bubbles_served"] = summary.bubbles_served
 		_seen["bubbles_failed"] = summary.bubbles_failed
 		_seen["guests"] = session.guests_total()
@@ -393,17 +382,13 @@ func test_random_play_raises_no_runtime_error(seed_value: int = use_parameters(_
 func test_one_served_guest_walking_out_raises_no_runtime_error() -> void:
 	_rng.seed = 7
 	Popularity.set_value(100)
-	_grant_cafe_and_espresso()
+	_grant_espresso()
 	for recipe: RecipeData in DayCycle.book().recipes:
 		if recipe != null and recipe.id != &"":
 			GameState.add_crafted_good(recipe.id, 20)
-	for order: CustomerOrder in GameState.current_orders:
-		if order != null and order.recipe != null:
-			GameState.add_crafted_good(order.recipe.id, order.quantity)
 	DayCycle.open_shop()
 	var shop: ShopFront = await route(&"shop_front") as ShopFront
 	assert_true(shop.open_shop())
-	shop.serve_orders_now()
 	var session: CafeSession = shop.get_session()
 	var served: bool = false
 	for step: int in 400:
@@ -424,12 +409,11 @@ func test_one_served_guest_walking_out_raises_no_runtime_error() -> void:
 	assert_true(true)
 
 
-## The other path to the freed bubble error: one pastry and no orders, so the first guest sits and the next is turned
+## The other path to the freed bubble error: one pastry, so the first guest sits and the next is turned
 ## away; its "Nothing for me today" bubble fades and frees itself while the spirit still walks out.
 func test_turned_away_guest_raises_no_runtime_error() -> void:
 	Popularity.set_value(100)
-	_grant_cafe_and_espresso(false)  # drinks never run out: without them the second guest has nothing to order
-	GameState.current_orders = []
+	_grant_espresso(false)  # drinks never run out: without them the second guest has nothing to order
 	var recipe: RecipeData = null
 	for r: RecipeData in DayCycle.book().recipes:
 		if r != null and r.id != &"":
