@@ -14,6 +14,10 @@ enum Stat { DAMAGE_DEALT, BLOCK_GAINED }
 @export_range(0, 100) var percent_per_stack: int = 10
 
 
+func is_debuff() -> bool:
+	return true
+
+
 func damage_factor() -> float:
 	return _factor() if stat == Stat.DAMAGE_DEALT else 1.0
 

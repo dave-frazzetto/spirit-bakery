@@ -30,7 +30,9 @@ extends RefCounted
 ## [code]cards_dir/tokens/<id>.tres[/code] (made in fights only, kept out of lists and rewards).
 ## A [code]hexed = yes[/code] card (the permanent upgrade of a deck card, PRD hexed-cards) is written to
 ## [code]cards_dir/hexed/<id>.tres[/code]; its [code]hexed_of[/code] cell names the base card id (required, it must exist
-## or be created by the CSV) and it may share the base card's name.
+## or be created by the CSV) and it may share the base card's name. A [code]hidden = yes[/code] card (a plain copy that only
+## exists to be played, the prologue deck's cards) is left out of every card list and the reward pool and may share the
+## name of a visible card.
 ## For an existing card an empty cell keeps the current value; a [code]rules_text[/code] cell of [code]-[/code]
 ## ([constant CLEAR_MARK]) clears the explicit rules text, so the card shows its generated text again. Delimiter: comma, semicolon or tab (from the header).
 ##
@@ -50,16 +52,18 @@ const STATUS_ERROR := "error"
 
 const KNOWN_COLUMNS: PackedStringArray = [
 	"id", "name", "kind", "rarity", "cost", "target", "effects", "description", "rules_text", "color", "school", "wildcard", "sweep",
-	"ethereal", "moon_phase", "moon_phase_cost", "fits_anywhere", "dynamic_cost", "token", "hexed", "hexed_of", "reward",
+	"ethereal", "moon_phase", "moon_phase_cost", "fits_anywhere", "dynamic_cost", "token", "hexed", "hexed_of", "reward", "hidden",
 ]
 const REQUIRED_FOR_NEW: PackedStringArray = ["name", "kind", "cost", "effects"]
 ## Card fields compared (and shown in diffs), in display order.
 const CARD_FIELDS: PackedStringArray = [
-	"display_name", "kind", "school", "wildcard", "sweep", "ethereal", "moon_phase", "moon_phase_cost", "fits_anywhere", "dynamic_cost", "token", "hexed", "hexed_of", "in_reward_pool",
+	"display_name", "kind", "school", "wildcard", "sweep", "ethereal", "moon_phase", "moon_phase_cost", "fits_anywhere", "dynamic_cost", "token", "hexed", "hexed_of", "in_reward_pool", "hidden",
 	"rarity", "cost", "target_rule", "description", "rules_text", "placeholder_color", "effects",
 ]
 ## Columns holding a yes / no flag, and the card field each one sets.
-const BOOL_COLUMNS: PackedStringArray = ["wildcard", "sweep", "ethereal", "moon_phase", "fits_anywhere", "dynamic_cost", "token", "hexed"]
+const BOOL_COLUMNS: PackedStringArray = ["wildcard", "sweep", "ethereal", "moon_phase", "fits_anywhere", "dynamic_cost", "token", "hexed", "hidden"]
+## Parameters every effect inherits from [CardEffect]: shown by name when not default, never as the main number.
+const INHERITED_PARAMS: PackedStringArray = ["timing", "if_paid", "paid_bonus"]
 const TOKENS_FOLDER := "tokens"
 const HEXED_FOLDER := "hexed"
 ## resource_name of a stub card standing for a card the CSV creates, until [method apply] saves it.
@@ -147,7 +151,7 @@ func plan(csv_text: String) -> Array[Dictionary]:
 	_csv_card_ids = _ids_in_table(table, header)
 	var name_owner: Dictionary[String, String] = {}
 	for existing_id: String in existing:
-		if not existing[existing_id].hexed:  # A hexed card keeps its base card's name.
+		if not existing[existing_id].hexed and not existing[existing_id].hidden:  # A hexed or hidden card may share a name.
 			name_owner[existing[existing_id].display_name.to_lower()] = existing_id
 	var lines_by_id: Dictionary[String, PackedInt32Array] = {}
 	var lines_by_name: Dictionary[String, PackedInt32Array] = {}
@@ -160,7 +164,7 @@ func plan(csv_text: String) -> Array[Dictionary]:
 			(row["warnings"] as PackedStringArray).append_array(header_warnings)
 		var id: String = row["id"]
 		var lower_name: String = String(row["name"]).to_lower()
-		if row["card"] != null and (row["card"] as CardData).hexed:
+		if row["card"] != null and ((row["card"] as CardData).hexed or (row["card"] as CardData).hidden):
 			lower_name = ""
 		if row["card"] != null or row["status"] == STATUS_ERROR:  # Skip blank lines.
 			if not id.is_empty():
@@ -230,13 +234,14 @@ func _plan_row(line: int, cells: Dictionary[String, String], existing: Dictionar
 	if old == null and FileAccess.file_exists(row["path"]):
 		_add_error(row, "unreadable_existing", "%s already exists but cannot be read as a card (broken file or merge conflict?). Fix or remove it first; it is never overwritten." % row["path"])
 		return row
+	var is_hidden: bool = _is_yes(cells.get("hidden", "")) if not cells.get("hidden", "").is_empty() else (old != null and old.hidden)
 	if old == null:
 		for column: String in REQUIRED_FOR_NEW:
 			if cells.get(column, "").is_empty():
 				_add_error(row, "missing_field", "A new card needs '%s'." % column)
-		if not name.is_empty() and not is_hexed and name_owner.has(name.to_lower()):
+		if not name.is_empty() and not is_hexed and not is_hidden and name_owner.has(name.to_lower()):
 			_add_error(row, "name_taken", "Name '%s' is already used by card '%s'; set that id to update it, or rename." % [name, name_owner[name.to_lower()]])
-	elif not name.is_empty() and not is_hexed and name_owner.get(name.to_lower(), id) != id:
+	elif not name.is_empty() and not is_hexed and not is_hidden and name_owner.get(name.to_lower(), id) != id:
 		_add_error(row, "name_taken", "Name '%s' is already used by card '%s'." % [name, name_owner[name.to_lower()]])
 	if row["name"] == "" and old != null:
 		row["name"] = old.display_name
@@ -587,11 +592,12 @@ func _effect_to_text(effect: CardEffect) -> String:
 	if key.is_empty():
 		return (effect.get_script() as Script).resource_path.get_file().get_basename()
 	# The first parameter (the main number or status) is always shown positionally, the others only when not default.
+	# The parameters every effect inherits (timing, if_paid, paid_bonus) are never "the main number".
 	var args: PackedStringArray = []
 	var first: bool = true
 	for p: Dictionary in _effects[key]["params"]:
 		var value: Variant = effect.get(p["name"])
-		if first and p["name"] != "target":
+		if first and p["name"] != "target" and p["name"] not in INHERITED_PARAMS:
 			args.append(_value_text(p, value))
 		elif value != p["default"]:
 			args.append("%s=%s" % [p["name"], _value_text(p, value)])

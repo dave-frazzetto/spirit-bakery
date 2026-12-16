@@ -14,6 +14,10 @@ var cost: int = 0
 var mana_paid: int = 0
 ## How many times this entry has resolved so far (0 = its next resolution is the first one).
 var times_resolved: int = 0
+## How many resolutions of this entry so far paid a spend gate ([SpendMoonlightEffect]): Goodnight Kiss doubles by it.
+var times_paid: int = 0
+## Other cards left in the hand when this card was played (the HAND_OTHER counter: a snapshot, so every replay agrees).
+var hand_others: int = 0
 
 
 ## A player entry for [param played] with [param chain_cost] ([method SequenceTracker.chain_cost_for]; -1 = the card's

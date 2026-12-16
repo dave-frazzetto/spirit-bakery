@@ -48,7 +48,7 @@ func test_every_card_is_well_formed() -> void:
 	for card: CardData in cards:
 		var label: String = card.resource_path
 		assert_ne(card.display_name.strip_edges(), "", "%s has a name" % label)
-		if not card.hexed:  # A hexed card keeps its base card's name.
+		if not card.hexed and not card.hidden:  # A hexed or hidden card keeps its base card's name.
 			assert_false(names.has(card.display_name), "%s: name also used by %s" % [label, names.get(card.display_name, "")])
 			names[card.display_name] = label
 		assert_gte(card.cost, 0, "%s cost" % label)

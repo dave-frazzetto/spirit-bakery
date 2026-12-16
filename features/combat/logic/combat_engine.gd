@@ -160,8 +160,9 @@ func play_card(hand_index: int, target: Combatant = null) -> bool:
 	var links: bool = sequence.would_extend(card)
 	var broke_text: String = ""
 	if links:
-		# A card played right after a Moon-phase card pays its Moonlight once, now, before anything resolves: the link
-		# holds (later replays do not charge again) or, when short, fizzles and the card starts a sequence of its own.
+		# A card that links ONLY because the card before it is Moon-phase pays that card's Moonlight once, now, before
+		# anything resolves: the link holds (later replays do not charge again) or, when short, fizzles and the card
+		# starts a sequence of its own. A card that links by itself pays nothing.
 		var phase_entry: SequenceEntry = _moon_phase_link_source(card)
 		if phase_entry != null and not spend_moonlight(phase_entry.card.moon_phase_cost, phase_entry):
 			var fizzled: CombatEvent = _witch_context(phase_entry).make_event(CombatEvent.Type.MOON_PHASE_FIZZLED, witch, phase_entry.card.moon_phase_cost)
@@ -181,6 +182,7 @@ func play_card(hand_index: int, target: Combatant = null) -> bool:
 	# The chain cost is fixed on entry, after a possible break (a dynamic cost card starts a new sequence at 1).
 	var entry: SequenceEntry = SequenceEntry.of_card(card, witch, sequence.chain_cost_for(card))
 	entry.mana_paid = cost
+	entry.hand_others = hand.size()
 	_add_entry(entry)
 	_gain_chain_moonlight(entry)
 	_replay_all()
@@ -290,15 +292,17 @@ func live_cost(card: CardData) -> int:
 	return maxi(0, base - cost_discount)
 
 
-## The live numbers a card's text shows in hand (see [method CardEffect.live_text]): the witch's Moonlight, her Frail
-## ([code]block_factor[/code]), the living enemies and the card's position in the sequence if it were played now (player entries + 1 when it links, else 1:
+## The live numbers a card's text shows in hand (see [method CardEffect.live_text]): the witch's Moonlight pool (the spend
+## gate lights its clause by it), her Frail
+## ([code]block_factor[/code]), the living enemies, the other cards in the hand and the card's position in the sequence if it were played now (player entries + 1 when it links, else 1:
 ## a play that breaks restarts the sequence).
 func live_info(card: CardData) -> Dictionary:
 	var position: int = 1
 	if sequence.has_player_entries() and would_extend(card):
 		position = sequence.entries.filter(func(e: SequenceEntry) -> bool: return not e.is_enemy()).size() + 1
+	var others: int = maxi(0, hand.size() - (1 if hand.has(card) else 0))
 	return {"moonlight": moonlight(), "living_enemies": enemies.size(), "position": position, "damage_notes": damage_notes(),
-			"block_factor": DamageCalc.block_factor(witch)}
+			"block_factor": DamageCalc.block_factor(witch), "hand_others": others}
 
 
 ## Whether a play may aim at [param target]: null (keep the aim) or a living enemy (a charmed one too).
@@ -334,17 +338,18 @@ func preview_play(card: CardData) -> PlayPreview:
 	return PlayPreview.EXTEND if would_extend(card) else PlayPreview.BREAK
 
 
-## The Moon-phase entry that [param card] would link after and so pay for (the last player entry, when it is Moon-phase
-## and the card extends the sequence), or null.
+## The Moon-phase entry that [param card] would link after and so pay for: the last player entry, when it is Moon-phase
+## and Moon-phase is the ONLY thing linking the card to it ([method SequenceTracker.links_only_by_moon_phase]); a card
+## that links anyway (cost step, colour, Wildcard, Fits anywhere, R.E.M.) pays nothing. Null when nobody is paid.
 func _moon_phase_link_source(card: CardData) -> SequenceEntry:
 	var last: SequenceEntry = SequenceTracker.last_player_in(sequence.entries)
-	if last != null and last.card != null and last.card.moon_phase and sequence.would_extend(card):
+	if last != null and last.card != null and last.card.moon_phase and sequence.links_only_by_moon_phase(card):
 		return last
 	return null
 
 
-## Whether [param card] would extend the sequence right now: it links ([method SequenceTracker.would_extend]) and, after
-## a Moon-phase card, the witch has the Moonlight that card asks for (paid once, at play time). Previews, bots and
+## Whether [param card] would extend the sequence right now: it links ([method SequenceTracker.would_extend]) and, when
+## Moon-phase is its only link, the witch has the Moonlight that card asks for (paid once, at play time). Previews, bots and
 ## views use this; [method play_card] follows the same rule.
 func would_extend(card: CardData) -> bool:
 	var phase_entry: SequenceEntry = _moon_phase_link_source(card)
@@ -353,7 +358,7 @@ func would_extend(card: CardData) -> bool:
 	return sequence.would_extend(card)
 
 
-## Whether [param card] would link but the witch is short of the Moon-phase cost (the play then breaks).
+## Whether [param card] would link only through Moon-phase but the witch is short of its cost (the play then breaks).
 func moon_phase_short(card: CardData) -> bool:
 	return sequence.would_extend(card) and not would_extend(card)
 
@@ -738,7 +743,7 @@ func _resolve_on_death(who: Combatant, index: int) -> void:
 	for effect: CardEffect in who.enemy_data.on_death_effects:
 		if outcome != Outcome.ONGOING:
 			break
-		if effect != null and effect.happens(false):
+		if effect != null and ctx.runs(effect):
 			effect.apply(ctx)
 	_death_depth -= 1
 
@@ -909,7 +914,7 @@ func resolve_again(entry: SequenceEntry, depth: int = 0) -> void:
 	for effect: CardEffect in entry.effects():
 		if outcome != Outcome.ONGOING:
 			return
-		if effect != null and effect.happens(true):
+		if effect != null and ctx.runs(effect):
 			effect.apply(ctx)
 
 
@@ -1186,7 +1191,7 @@ func _run_queue() -> void:
 			entry.times_resolved += 1
 			if not entry.is_enemy():
 				_react_to_card_resolved()
-		if item.effect != null and item.effect.happens(ctx.replay):
+		if item.effect != null and ctx.runs(item.effect):
 			item.effect.apply(ctx)
 	queue.clear()
 
@@ -1220,6 +1225,8 @@ func clone(shuffle_draw_pile: bool = false) -> CombatEngine:
 		e2.cost = entry.cost
 		e2.mana_paid = entry.mana_paid
 		e2.times_resolved = entry.times_resolved
+		e2.times_paid = entry.times_paid
+		e2.hand_others = entry.hand_others
 		e2.owner = map[entry.owner]
 		copy.sequence.entries.append(e2)
 	copy.draw_pile = draw_pile.duplicate()

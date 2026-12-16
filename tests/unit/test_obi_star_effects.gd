@@ -108,7 +108,17 @@ func test_kindled_chain_gives_moonlight_before_the_replay_resolves() -> void:
 	var from: int = e.event_log.size()
 	e.play_card(0)
 	assert_eq(e.moonlight(), 2)
-	assert_eq(_first_damage(e, from), 4 + 2, "the Moonlight is there when the first card resolves")
+	var gained_at: int = -1
+	var activated_at: int = -1
+	for i: int in range(from, e.event_log.size()):
+		var ev: CombatEvent = e.event_log[i]
+		if ev.type == CombatEvent.Type.STATUS_APPLIED and gained_at < 0 and ev.status is MoonlightStatus:
+			gained_at = i
+		if ev.type == CombatEvent.Type.ACTIVATION and activated_at < 0:
+			activated_at = i
+	assert_gt(gained_at, -1)
+	assert_lt(gained_at, activated_at, "the Moonlight is there before the first card resolves")
+	assert_eq(_first_damage(e, from), 4, "and adds nothing to the hit")
 	e.hand = [_hit(4)] as Array[CardData]
 	e.play_card(0)
 	assert_eq(e.moonlight(), 4, "every play that leaves 3+ cards gives it")

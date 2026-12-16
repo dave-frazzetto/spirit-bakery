@@ -180,9 +180,9 @@ func _key(s: CombatEngine) -> String:
 		parts.append("%d/%d/p%d/a%d/b%d/s%d/%s" % [e.health, e.block, e.phase, e.action_index, e.attack_bonus,
 				e.shield_charges, _statuses_key(e)])
 	for entry: SequenceEntry in s.sequence.entries:
-		# The chain cost decides what links next; times_resolved matters for cards that grow along their own
-		# resolutions (Goodnight Kiss) and for Ethereal cards (resolved once).
-		parts.append("%s%d r%d" % [entry.display_name(), entry.cost, entry.times_resolved])
+		# The chain cost decides what links next; times_resolved matters for Ethereal cards (resolved once) and
+		# times_paid for cards that grow along their own payments (Goodnight Kiss).
+		parts.append("%s%d r%d p%d" % [entry.display_name(), entry.cost, entry.times_resolved, entry.times_paid])
 	return "|".join(parts)
 
 

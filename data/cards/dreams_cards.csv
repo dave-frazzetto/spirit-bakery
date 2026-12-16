@@ -14,7 +14,7 @@ rem,R.E.M.,attack,uncommon,1,opponent_front,"damage(4, extra_hits_per=sequence_p
 channel,Channel,utility,uncommon,3,self,double_moonlight,dreams,,,,,,,,,,Pour the whole night into one vessel.,,,
 moonfall,Moonfall,attack,uncommon,3,opponent_front,"damage(1, multiplier=moonlight)",dreams,,yes,,,,,,,,All that stored light comes down at once.,,,
 dreamweaver,Dreamweaver,utility,rare,3,self,draw_per_moonlight(2),dreams,,,,,,,,,,Spins moonlight into whatever comes next.,,,
-eclipse,Eclipse,attack,rare,2,opponent_front,halve_health(3),dreams,,,,,,,,,,The moon swallows half of anything.,,,
+eclipse,Eclipse,attack,rare,2,opponent_front,"spend_moonlight(5); halve_health(if_paid=yes)",dreams,,,,,,,,,,The moon swallows half of anything.,,,
 goodnight_kiss,Goodnight Kiss,attack,rare,1,opponent_front,"damage(2, multiplier=moonlight, doubles_each_resolution=yes)",dreams,,,,,,,,,,Sweeter and heavier every time.,,,
 spiritual_instinct,Spiritual Instinct,utility,rare,0,self,none,dreams,yes,,yes,,,no,,,,Obi always knows where the next step goes.,,,
 pillow_flurry,Pillow Flurry,attack,common,1,opponent_front,damage(4); damage(4),dreams,,,,,,,,,,Two soft thumps before the feathers settle.,,,

@@ -132,24 +132,56 @@ static func double_moon() -> DoubleMoonlightEffect:
 	return DoubleMoonlightEffect.new()
 
 
+## The spend gate: pays [param cost] Moonlight on every resolution it can afford, or ALL of the pool with [param all].
+static func spend(cost: int = 2, all: bool = false) -> SpendMoonlightEffect:
+	var e := SpendMoonlightEffect.new()
+	e.cost = cost
+	e.all = all
+	return e
+
+
+## [param effect] marked [member CardEffect.if_paid] (it happens only when the gate before it paid).
+static func paid(effect: CardEffect) -> CardEffect:
+	effect.if_paid = true
+	return effect
+
+
+## [param effect] with a [member CardEffect.paid_bonus] of [param bonus] (EMPOWER: the gate before it adds to its number).
+static func empower(effect: CardEffect, bonus: int) -> CardEffect:
+	effect.paid_bonus = bonus
+	return effect
+
+
+## Draws 1 card per [param per] Moonlight the gate before it spent.
 static func draw_per_moon(per: int) -> DrawPerMoonlightEffect:
 	var e := DrawPerMoonlightEffect.new()
 	e.per = per
 	return e
 
 
-static func halve(moonlight_cost: int, rule: Targeting.Rule = R.INHERIT) -> HalveHealthEffect:
+## Halves the target's current HP (Eclipse; put [method paid] around it after a [method spend] gate for the price).
+static func halve(rule: Targeting.Rule = R.INHERIT) -> HalveHealthEffect:
 	var e := HalveHealthEffect.new()
-	e.moonlight_cost = moonlight_cost
 	e.target = rule
 	return e
 
 
-## Damage multiplied by a counter (Moonfall, Slumber Party), optionally doubling per resolution (Goodnight Kiss).
+static func strip(count: int = 1, rule: Targeting.Rule = R.INHERIT) -> StripShieldEffect:
+	var e := StripShieldEffect.new()
+	e.count = count
+	e.target = rule
+	return e
+
+
+static func cleanse_fx() -> CleanseEffect:
+	return CleanseEffect.new()
+
+
+## Damage multiplied by a counter (Moonfall, Slumber Party), optionally doubling per payment of its gate (Goodnight Kiss).
 static func mult_dmg(amount: int, multiplier: CardEffect.Counter, doubles: bool = false, rule: Targeting.Rule = R.INHERIT) -> DamageEffect:
 	var e: DamageEffect = dmg(amount, rule)
 	e.multiplier = multiplier
-	e.doubles_each_resolution = doubles
+	e.doubles_per_payment = doubles
 	return e
 
 

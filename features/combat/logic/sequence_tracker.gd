@@ -163,6 +163,14 @@ func would_extend(card: CardData) -> bool:
 	return not has_player_entries() or not combinations_with(card).is_empty()
 
 
+## Whether Moon-phase is the ONLY thing linking [param card] to the last player entry: the previous card is Moon-phase and
+## no other combination fits (the paid link, PRD moonlight-currency FR-6). A card that links by cost, colour, Wildcard,
+## Fits anywhere or R.E.M. pays nothing for it.
+func links_only_by_moon_phase(card: CardData) -> bool:
+	var combos: Array[Combination] = combinations_with(card)
+	return combos.size() == 1 and combos[0] == Combination.MOON_PHASE
+
+
 ## The card costs (within [param min_cost]..[param max_cost]) that would follow [param previous] by cost alone (its
 ## chain cost: after a Fits anywhere card that is 0, so cost 1 follows).
 func linking_costs(previous: SequenceEntry, min_cost: int = 0, max_cost: int = 5) -> Array[int]:

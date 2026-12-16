@@ -317,14 +317,14 @@ func unlock_door() -> void:
 
 
 #region Cards
-## Every non-token CardData in [param dir] (the grimoire's scan; other files are skipped).
+## Every non-token, non-hexed, non-hidden CardData in [param dir] (the grimoire's scan; other files are skipped).
 static func load_cards(dir: String) -> Array[CardData]:
 	var out: Array[CardData] = []
 	for file: String in ResourceLoader.list_directory(dir):
 		if not file.ends_with(".tres"):
 			continue
 		var res: Resource = load(dir.path_join(file))
-		if res is CardData and not (res as CardData).token and not (res as CardData).hexed:
+		if res is CardData and not (res as CardData).token and not (res as CardData).hexed and not (res as CardData).hidden:
 			out.append(res as CardData)
 	return out
 
