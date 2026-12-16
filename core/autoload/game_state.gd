@@ -35,6 +35,8 @@ var familiar_stars_bought: Dictionary[StringName, int] = {}
 var bakery_upgrades: Array[StringName] = []
 ## Story flags, for example &"intro_seen".
 var story_flags: Dictionary[StringName, bool] = {}
+## The day of the last spell book onboarding (Obi's recipe tour or a tab reveal, see BookTabs); 0 = never.
+var book_last_reveal_day: int = 0
 
 ## Night shift (Night Shift SDD 11.8b, 16): ingredient id -> count of spoiled
 ## ingredients, and recipe id -> pastries left unsold at bedtime. View only, no gameplay use yet.
@@ -113,6 +115,7 @@ func start_new_game(config: NewGameConfig = null) -> void:
 		EventBus.familiar_stars_changed.emit(familiar_id)
 	bakery_upgrades = []
 	story_flags = {}
+	book_last_reveal_day = 0
 	compost = {}
 	shift_locked = false
 	pending_shift = null

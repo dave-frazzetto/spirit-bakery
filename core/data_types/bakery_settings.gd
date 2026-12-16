@@ -86,3 +86,11 @@ extends Resource
 @export_range(0.1, 100.0, 0.1) var steam_rise_per_second: float = 8.0
 ## Seconds the espresso pour takes once brewing starts.
 @export_range(0.1, 30.0, 0.1) var brew_pour_seconds: float = 3.0
+
+@export_group("Spell book tabs")
+## First day the Familiars tab can be revealed (one tab or tour a day, see BookTabs).
+@export_range(1, 99) var familiars_tab_day: int = 2
+## First day the Upgrades tab can be revealed (after Familiars).
+@export_range(1, 99) var upgrades_tab_day: int = 3
+## First day the Hexes tab can be revealed (after Upgrades).
+@export_range(1, 99) var hexes_tab_day: int = 4

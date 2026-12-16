@@ -65,3 +65,38 @@ func test_door_locks_for_the_day_and_waking_shows_the_summary() -> void:
 	assert_true(popup.visible, "waking shows yesterday's summary")
 	popup.close()
 	assert_null(GameState.last_day_summary, "the summary shows once")
+
+
+func test_book_tabs_are_absent_until_revealed_and_nav_skips_them() -> void:
+	await route(&"main_menu")
+	SceneRouter.goto(&"bakery")
+	var bakery: Node = await wait_for_scene(&"bakery")
+	var panel: PlanningPanel = _open_table(bakery)
+	assert_eq(panel.visible_sections(), [PlanningPanel.SECTION_RECIPES] as Array[int], "a new game shows Recipes only")
+	panel.open_section(PlanningPanel.SECTION_HEXES)
+	assert_eq(panel.current_section(), PlanningPanel.SECTION_RECIPES, "a hidden section does not open")
+	var recipe_pages: int = panel.page_count()
+	GameState.set_flag(BookTabs.revealed_flag(BookTabs.HEXES))
+	panel.close()
+	panel.open()
+	assert_eq(panel.visible_sections(), [PlanningPanel.SECTION_RECIPES, PlanningPanel.SECTION_HEXES] as Array[int])
+	assert_eq(panel.page_count(), recipe_pages + 1, "pages of a skipped hidden section do not count")
+	assert_true(panel.is_tab_pulsing(PlanningPanel.SECTION_HEXES), "revealed, not clicked: pulses")
+	panel.open_section(PlanningPanel.SECTION_HEXES)
+	assert_eq(panel.current_section(), PlanningPanel.SECTION_HEXES)
+	assert_false(panel.is_tab_pulsing(PlanningPanel.SECTION_HEXES), "the first click ends the pulse")
+	assert_true(GameState.get_flag(BookTabs.visited_flag(BookTabs.HEXES)))
+
+
+func test_due_tab_is_revealed_when_the_book_opens() -> void:
+	await route(&"main_menu")
+	GameState.set_flag(BookTabs.TOUR_FLAG)
+	GameState.day = 40
+	SceneRouter.goto(&"bakery")
+	var bakery: Node = await wait_for_scene(&"bakery")
+	var panel: PlanningPanel = _open_table(bakery)
+	await wait_process_frames(40)
+	assert_true(BookTabs.is_visible(BookTabs.FAMILIARS), "the next tab in order is revealed")
+	assert_false(BookTabs.is_visible(BookTabs.UPGRADES), "one onboarding a day")
+	assert_eq(GameState.book_last_reveal_day, GameState.day)
+	assert_true(panel.is_section_visible(PlanningPanel.SECTION_FAMILIARS))

@@ -47,6 +47,7 @@ static func encode(state: Node) -> Dictionary:
 		"familiar_stars_bought": _counts_out(state.familiar_stars_bought),
 		"bakery_upgrades": upgrades,
 		"story_flags": flags,
+		"book_last_reveal_day": state.book_last_reveal_day,
 		"shift_locked": state.shift_locked,
 		"door_used_today": state.door_used_today,
 		"shop_open": state.shop_open,
@@ -62,6 +63,7 @@ static func decode(data: Dictionary, state: Node) -> String:
 	var r := SaveReader.new(data)
 	var day: int = r.integer("day", 1)
 	var obols: int = r.integer("obols", 0)
+	var book_reveal_day: int = r.integer("book_last_reveal_day", 0)
 	var popularity: int = Popularity.clamp_value(r.integer("popularity", -1000000))
 	var max_health: int = r.integer("max_health", 1)
 	var world_seed: int = r.integer("world_seed", -2147483648)
@@ -125,6 +127,7 @@ static func decode(data: Dictionary, state: Node) -> String:
 	state.familiar_stars_bought = stars_bought
 	state.bakery_upgrades = upgrades
 	state.story_flags = flags
+	state.book_last_reveal_day = book_reveal_day
 	state.shop_log = log_entries
 	state.last_day_summary = summary
 	state.shift_locked = shift_locked

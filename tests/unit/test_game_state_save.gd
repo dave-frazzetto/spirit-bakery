@@ -63,6 +63,7 @@ func _two_real_cards() -> Array[CardData]:
 
 func _populate() -> void:
 	GameState.day = 4
+	GameState.book_last_reveal_day = 3
 	GameState.obols = 77
 	GameState.popularity = 22
 	GameState.max_health = 31
@@ -115,6 +116,7 @@ func test_round_trip_restores_every_field() -> void:
 	GameState.start_new_game()
 	assert_eq(GameState.from_dict(saved), "")
 	assert_eq(GameState.day, 4)
+	assert_eq(GameState.book_last_reveal_day, 3)
 	assert_eq(GameState.obols, 77)
 	assert_eq(GameState.popularity, Popularity.clamp_value(22))
 	assert_eq(GameState.max_health, 31)
@@ -221,7 +223,7 @@ func test_bad_star_ranks_are_refused() -> void:
 
 
 func test_missing_key_is_refused() -> void:
-	for key: String in ["day", "deck", "shop_log", "last_day_summary", "story_flags"]:
+	for key: String in ["day", "deck", "shop_log", "last_day_summary", "story_flags", "book_last_reveal_day"]:
 		var saved: Dictionary = _through_json(GameState.to_dict())
 		saved.erase(key)
 		_assert_refused_and_untouched(saved, key)
