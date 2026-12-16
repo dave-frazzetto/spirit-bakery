@@ -13,6 +13,8 @@ on:
   # from its build by web-deploy.yml.
   pull_request:
     branches: [main]
+    # labeled: adding the "preview" label builds the PR at once, so web-deploy.yml publishes its preview.
+    types: [opened, synchronize, reopened, labeled]
   workflow_dispatch:
 
 # Builds only read; Pages write and OIDC belong to web-deploy.yml alone.
@@ -24,17 +26,18 @@ defaults:
   run:
     shell: bash
 
-# One release at a time (PR builds get their own group); a run in progress finishes (a deploy is never cut off) and only the newest queued run follows.
-concurrency:
-  group: web-release-${{ github.event_name == 'pull_request' && github.head_ref || 'main' }}
-  cancel-in-progress: false
-
 env:
   GODOT_VERSION: 4.7.2
   GODOT_RELEASE: 4.7.2-stable
 
 jobs:
   build:
+    if: github.event.action != 'labeled' || github.event.label.name == 'preview'
+    # One build per branch at a time (job level, so a skipped label event never takes the queue slot); a run in
+    # progress finishes and only the newest queued run follows.
+    concurrency:
+      group: web-release-${{ github.event_name == 'pull_request' && github.head_ref || 'main' }}
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
