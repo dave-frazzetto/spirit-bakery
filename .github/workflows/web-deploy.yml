@@ -25,23 +25,18 @@ defaults:
   run:
     shell: bash
 
-# One deploy at a time; a deploy in progress finishes and only the newest queued one follows (each rebuilds the whole site).
-concurrency:
-  group: web-deploy
-  cancel-in-progress: false
-
 env:
   GH_TOKEN: ${{ github.token }}
   GH_REPO: ${{ github.repository }}
   PREVIEW_LABEL: preview
 
 jobs:
-  assemble:
+  # A cheap gate with no concurrency group, so a run that changes nothing never takes the publish job's queue slot
+  # (GitHub keeps one pending run per group, and a newer pending run cancels the older one).
+  gate:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     permissions:
-      contents: read
-      actions: read
       pull-requests: read
     outputs:
       deploy: ${{ steps.gate.outputs.deploy }}
@@ -75,21 +70,40 @@ jobs:
           echo "deploy=$deploy" >> "$GITHUB_OUTPUT"
           echo "Deploy: $deploy ($EVENT)" >> "$GITHUB_STEP_SUMMARY"
 
+  publish:
+    needs: gate
+    if: needs.gate.outputs.deploy == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # One publish at a time; one in progress finishes and only the newest queued one follows (each rebuilds the whole site
+    # from the latest builds, so dropping an older queued one loses nothing).
+    concurrency:
+      group: web-deploy
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - name: Assemble the site
-        if: steps.gate.outputs.deploy == 'true'
         run: |
           set -euo pipefail
           site="$RUNNER_TEMP/site"; tmp="$RUNNER_TEMP/dl"
           mkdir -p "$site" "$tmp"
 
-          # Unzips the web zip of workflow run $1 into directory $2.
+          # Unzips the web zip of workflow run $1 into directory $2; on any failure $2 is removed.
           unpack() {
             rm -rf "$tmp"/*
-            gh run download "$1" --pattern 'spirit-bakery-web-*' --dir "$tmp"
+            gh run download "$1" --pattern 'spirit-bakery-web-*' --dir "$tmp" || return 1
             zip="$(find "$tmp" -name 'spirit-bakery-web-*.zip' | head -1)"
             [ -n "$zip" ] || { echo "::error::run $1 has no web zip"; return 1; }
             mkdir -p "$2"
-            unzip -q "$zip" -d "$2"
+            if ! unzip -oq "$zip" -d "$2" || [ ! -s "$2/index.html" ]; then rm -rf "$2"; return 1; fi
           }
 
           main_run="$(gh run list --workflow web-release.yml --branch main --status success --limit 30 \
@@ -103,9 +117,14 @@ jobs:
 
           mkdir -p "$site/preview"
           links=""
+          # Listed first so a failing API call stops the deploy instead of publishing main with every preview dropped.
+          prs="$(gh pr list --state open --label "$PREVIEW_LABEL" --limit 50 \
+            --json number,headRefName,isCrossRepository --jq '.[] | select(.isCrossRepository | not) | "\(.number)\t\(.headRefName)"')"
           while IFS=$'\t' read -r number branch; do
             [ -n "$number" ] || continue
             name="$(printf '%s' "$branch" | sed -E 's/^(slice-[0-9]+-|fix-)//; s/[^A-Za-z0-9._-]+/-/g')"
+            # Two branches with the same name, or one called index.html: the later PR gets its number appended.
+            if [ -z "$name" ] || [ -e "$site/preview/$name" ] || [ "$name" = index.html ]; then name="$name-pr$number"; fi
             # Only runs of this repository's branch: a fork PR can carry a branch of the same name.
             run="$(gh api "repos/$GH_REPO/actions/workflows/web-release.yml/runs?event=pull_request&status=success&per_page=20" \
               -f branch="$branch" -X GET --jq "[.workflow_runs[] | select(.head_repository.full_name == \"$GH_REPO\")][0].id // empty")"
@@ -119,28 +138,14 @@ jobs:
             else
               echo "- PR #$number ($branch): zip expired or missing, skipped" >> "$GITHUB_STEP_SUMMARY"
             fi
-          done < <(gh pr list --state open --label "$PREVIEW_LABEL" --limit 50 \
-            --json number,headRefName,isCrossRepository --jq '.[] | select(.isCrossRepository | not) | "\(.number)\t\(.headRefName)"')
+          done <<< "$prs"
           printf '<!DOCTYPE html><meta charset="utf-8"><meta name="viewport" content="width=device-width">%s<h1>Spirit Bakery previews</h1><ul>%s</ul><p><a href="../">main</a></p>\n' \
             '<title>Spirit Bakery previews</title>' "${links:-<li>none</li>}" > "$site/preview/index.html"
 
       - name: Upload Pages artifact
-        if: steps.gate.outputs.deploy == 'true'
         uses: actions/upload-pages-artifact@v3
         with:
           path: ${{ runner.temp }}/site
-
-  deploy:
-    needs: assemble
-    if: needs.assemble.outputs.deploy == 'true'
-    runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
