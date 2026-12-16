@@ -1,18 +1,21 @@
-# Web release: every push to main exports the "Web" preset and publishes it to GitHub Pages
-# (one site, overwritten by each build): https://dave-frazzetto.github.io/spirit-bakery/
-# The tagged zip (spirit-bakery-web-<YYYYMMDD-HHMMSS>.zip) is also kept as a workflow artifact.
-# ADR: docs/adr/web-release-to-github-pages-with-github-actions.md
+# Web release: every push to main and every pull request into main exports the "Web" preset into a tagged zip
+# (spirit-bakery-web-<YYYYMMDD-HHMMSS>.zip), kept as a workflow artifact. This workflow only builds: "Web deploy"
+# (web-deploy.yml) runs after it, from main, and publishes main at https://dave-frazzetto.github.io/spirit-bakery/
+# plus every open PR labelled "preview" at .../spirit-bakery/preview/<name>/.
+# ADRs: docs/adr/web-release-to-github-pages-with-github-actions.md,
+#       docs/adr/web-previews-of-branches-under-preview-on-github-pages.md
 name: Web release
 
 on:
   push:
     branches: [main]
-  # Pull requests into main run the build job only (no deploy), so a broken export shows up before merging.
+  # Pull requests into main build too: a broken export shows up before merging, and a PR labelled "preview" is deployed
+  # from its build by web-deploy.yml.
   pull_request:
     branches: [main]
   workflow_dispatch:
 
-# Build jobs (including PR builds) only read; Pages write and OIDC are granted to the deploy job alone.
+# Builds only read; Pages write and OIDC belong to web-deploy.yml alone.
 permissions:
   contents: read
 
@@ -34,8 +37,6 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    outputs:
-      build_tag: ${{ steps.export.outputs.build_tag }}
     steps:
       - uses: actions/checkout@v4
 
@@ -97,24 +98,6 @@ jobs:
         with:
           name: spirit-bakery-web-${{ steps.export.outputs.build_tag }}
           path: ${{ runner.temp }}/build/spirit-bakery-web-${{ steps.export.outputs.build_tag }}.zip
-          retention-days: 30
+          # main builds are kept longer: every preview deploy republishes the latest main build next to it.
+          retention-days: ${{ github.event_name == 'pull_request' && 30 || 90 }}
           if-no-files-found: error
-      - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: ${{ runner.temp }}/build/web
-
-  deploy:
-    needs: build
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4

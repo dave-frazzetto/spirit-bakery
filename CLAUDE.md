@@ -10,7 +10,7 @@ Decisions are ADRs in `docs/adr/` (run `arkouda list -l`); the prototype scope i
 addons/            Dialogic 2 (alpha-20), GUT 9.7.1 (vendored, do not edit); card_importer (ours: CSV -> data/cards)
 core/autoload/     event_bus.gd, game_state.gd, scene_router.gd, input_mode.gd (touch mode: phones / tablets),
                    story_director.gd (StoryDirector: plays the story beats a trigger selects, owns the story fade)
-core/save/         the save game (PRD save-game): SaveFile (node-free: user://save.json, SAVE_VERSION, atomic write, read status, delete;
+core/save/         the save game (PRD save-game): SaveFile (node-free: user://save.json (a web preview under /preview/<name>/ uses save_<name>.json), SAVE_VERSION, atomic write, read status, delete;
                    `path_override` for tests), GameStateCodec (GameState <-> plain data, two-phase strict decode: a missing resource refuses the
                    whole save), SaveReader / CardRefs (shared strict reading of saved data; a card ref is its path or, for a cauldron merge, `{first, second}`; `CardMerger` lives in `core/data_types/`), SaveScenes (static registry of the ONE live scene (`KEY_CONTINUE_AS` in a provider's dict redirects Continue; `RESUME_VALIDATORS` names the feature script that checks a scene's saved data at launch: a bad run drops to the bakery, the rest of the save is kept): `register(id, provider, continue_as, manual_save)`,
                    `unregister(id, owner)`, `snapshot()`, `has_active()`, `can_manual_save()`, `KEY_RESUME` payload key), SaveGame autoload
@@ -69,6 +69,8 @@ data/              designer content, one .tres per card / enemy / action / encou
                    stars/ one StarData per file);
                    night_shift/ (night config, rhythm balance, song + chart, tour steps);
                    story/ (one StoryBeat per file: which line plays at which trigger; designer guide data/story/README.md)
+.github/workflows/ web-release.yml (builds the web zip: main, PRs into main), web-deploy.yml (Pages from main: main at the root, open PRs
+                   labelled `preview` at /spirit-bakery/preview/<name>/; ADR web-previews-of-branches-under-preview-on-github-pages)
 web/               head_include.html: the mobile web page shell (synced into export_presets.cfg by scripts/sync_web_head.py)
 tools/             offline builders: music/ (song stems, chart, jingles; Python stdlib, see its README), sfx/ (combat SFX, bone chime),
                    art/ (placeholder icons drawn by script: build_drink_icons.gd, build_ingredient_icons.gd (+ the substance eye frames), build_pastry_icons.gd, shared painter icon_canvas.gd)

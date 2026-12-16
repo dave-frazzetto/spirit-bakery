@@ -1,0 +1,146 @@
+# Web deploy: publishes GitHub Pages from the zips "Web release" (web-release.yml) builds. One site holds
+#   https://dave-frazzetto.github.io/spirit-bakery/                  the latest successful build of main
+#   https://dave-frazzetto.github.io/spirit-bakery/preview/<name>/   each open same-repo PR labelled "preview"
+#                                                                    (<name>: its branch without "slice-N-" / "fix-")
+# Pages replaces the whole site on every deploy, so each run reassembles all of it. It always runs from main (workflow_run
+# and pull_request_target use the default branch's copy of this file), which the github-pages environment allows; PR
+# code is never checked out or run here, only its exported web files are published. The "preview" label is the gate
+# (only people with write access can add labels).
+# ADR: docs/adr/web-previews-of-branches-under-preview-on-github-pages.md
+name: Web deploy
+
+on:
+  workflow_run:
+    workflows: [Web release]
+    types: [completed]
+  # Adding or removing the label, or closing the PR, adds or removes its preview.
+  pull_request_target:
+    types: [labeled, unlabeled, closed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+# One deploy at a time; a deploy in progress finishes and only the newest queued one follows (each rebuilds the whole site).
+concurrency:
+  group: web-deploy
+  cancel-in-progress: false
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+  PREVIEW_LABEL: preview
+
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    outputs:
+      deploy: ${{ steps.gate.outputs.deploy }}
+    steps:
+      # Skip runs that change nothing: a failed build, a build of a PR without the label, another label.
+      - name: Decide
+        id: gate
+        env:
+          EVENT: ${{ github.event_name }}
+          RUN_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          RUN_EVENT: ${{ github.event.workflow_run.event }}
+          RUN_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          LABEL: ${{ github.event.label.name }}
+          PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+        run: |
+          deploy=true
+          case "$EVENT" in
+            workflow_run)
+              if [ "$RUN_CONCLUSION" != success ]; then deploy=false
+              elif [ "$RUN_EVENT" = pull_request ]; then
+                labelled="$(gh pr list --state open --head "$RUN_BRANCH" --label "$PREVIEW_LABEL" --json number --jq length)"
+                [ "$labelled" -gt 0 ] || deploy=false
+              fi ;;
+            pull_request_target)
+              if [ -n "$LABEL" ]; then
+                [ "$LABEL" = "$PREVIEW_LABEL" ] || deploy=false
+              else
+                case ",$PR_LABELS," in *",$PREVIEW_LABEL,"*) ;; *) deploy=false ;; esac
+              fi ;;
+          esac
+          echo "deploy=$deploy" >> "$GITHUB_OUTPUT"
+          echo "Deploy: $deploy ($EVENT)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Assemble the site
+        if: steps.gate.outputs.deploy == 'true'
+        run: |
+          set -euo pipefail
+          site="$RUNNER_TEMP/site"; tmp="$RUNNER_TEMP/dl"
+          mkdir -p "$site" "$tmp"
+
+          # Unzips the web zip of workflow run $1 into directory $2.
+          unpack() {
+            rm -rf "$tmp"/*
+            gh run download "$1" --pattern 'spirit-bakery-web-*' --dir "$tmp"
+            zip="$(find "$tmp" -name 'spirit-bakery-web-*.zip' | head -1)"
+            [ -n "$zip" ] || { echo "::error::run $1 has no web zip"; return 1; }
+            mkdir -p "$2"
+            unzip -q "$zip" -d "$2"
+          }
+
+          main_run="$(gh run list --workflow web-release.yml --branch main --status success --limit 30 \
+            --json databaseId,event --jq '[.[] | select(.event != "pull_request")][0].databaseId // empty')"
+          if [ -z "$main_run" ]; then
+            echo "::error::no successful main build with an unexpired zip; push to main or run Web release on main first"
+            exit 1
+          fi
+          unpack "$main_run" "$site"
+          echo "- main: run $main_run ($(head -1 "$site/version.txt"))" >> "$GITHUB_STEP_SUMMARY"
+
+          mkdir -p "$site/preview"
+          links=""
+          while IFS=$'\t' read -r number branch; do
+            [ -n "$number" ] || continue
+            name="$(printf '%s' "$branch" | sed -E 's/^(slice-[0-9]+-|fix-)//; s/[^A-Za-z0-9._-]+/-/g')"
+            # Only runs of this repository's branch: a fork PR can carry a branch of the same name.
+            run="$(gh api "repos/$GH_REPO/actions/workflows/web-release.yml/runs?event=pull_request&status=success&per_page=20" \
+              -f branch="$branch" -X GET --jq "[.workflow_runs[] | select(.head_repository.full_name == \"$GH_REPO\")][0].id // empty")"
+            if [ -z "$run" ]; then
+              echo "- PR #$number ($branch): no successful build yet, skipped" >> "$GITHUB_STEP_SUMMARY"
+              continue
+            fi
+            if unpack "$run" "$site/preview/$name"; then
+              echo "- PR #$number: preview/$name/, run $run ($(head -1 "$site/preview/$name/version.txt"))" >> "$GITHUB_STEP_SUMMARY"
+              links="$links<li><a href=\"$name/\">$name</a> (PR #$number, $(head -1 "$site/preview/$name/version.txt"))</li>"
+            else
+              echo "- PR #$number ($branch): zip expired or missing, skipped" >> "$GITHUB_STEP_SUMMARY"
+            fi
+          done < <(gh pr list --state open --label "$PREVIEW_LABEL" --limit 50 \
+            --json number,headRefName,isCrossRepository --jq '.[] | select(.isCrossRepository | not) | "\(.number)\t\(.headRefName)"')
+          printf '<!DOCTYPE html><meta charset="utf-8"><meta name="viewport" content="width=device-width">%s<h1>Spirit Bakery previews</h1><ul>%s</ul><p><a href="../">main</a></p>\n' \
+            '<title>Spirit Bakery previews</title>' "${links:-<li>none</li>}" > "$site/preview/index.html"
+
+      - name: Upload Pages artifact
+        if: steps.gate.outputs.deploy == 'true'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ runner.temp }}/site
+
+  deploy:
+    needs: assemble
+    if: needs.assemble.outputs.deploy == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
