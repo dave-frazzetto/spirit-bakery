@@ -7,4 +7,3 @@ script = ExtResource("2_4vyfj")
 scan_dir = "res://data/cards"
 uncommon_per_level = 0.08
 rare_per_level = 0.04
-common_only_levels = 2
