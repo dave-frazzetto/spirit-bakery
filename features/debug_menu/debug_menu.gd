@@ -505,6 +505,7 @@ func start_end_game_at_bakery() -> void:
 	for upgrade: BakeryUpgrade in BakeryModifiers.catalog().upgrades:
 		if upgrade != null:
 			UpgradeShop.grant(upgrade.id)
+	BookTabs.reveal_all_quietly()
 	fill_stars()
 	Popularity.set_value(DayCycle.bakery_settings().popularity_max)
 	GameState.add_obols(end_game_obols - GameState.obols)

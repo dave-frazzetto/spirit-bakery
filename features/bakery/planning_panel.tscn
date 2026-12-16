@@ -13,6 +13,7 @@
 [ext_resource type="PackedScene" path="res://features/bakery/book/familiars_book.tscn" id="10"]
 [ext_resource type="PackedScene" path="res://features/bakery/book/upgrades_stage.tscn" id="11"]
 [ext_resource type="PackedScene" path="res://features/bakery/book/familiar_stage.tscn" id="12"]
+[ext_resource type="Script" path="res://features/bakery/grimoire/tab_reveal.gd" id="tab_reveal"]
 [ext_resource type="PackedScene" path="res://features/bakery/book/hexes_book.tscn" id="hexes_book"]
 [ext_resource type="PackedScene" path="res://features/bakery/book/hexes_stage.tscn" id="hexes_stage"]
 
@@ -197,27 +198,6 @@ theme_type_variation = &"GrimoireTabButton"
 text = "Recipes"
 alignment = 0
 
-[node name="UpgradesTab" type="PanelContainer" parent="Window/VBox/Body/Tabs"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(150, 0)
-layout_mode = 2
-size_flags_horizontal = 0
-mouse_filter = 1
-theme_type_variation = &"GrimoireRibbon"
-script = ExtResource("5")
-ribbon_color = Color(0.2, 0.4, 0.18, 1)
-fold_color = Color(0.1, 0.22, 0.08, 1)
-
-[node name="UpgradesTabButton" type="Button" parent="Window/VBox/Body/Tabs/UpgradesTab"]
-unique_name_in_owner = true
-layout_mode = 2
-mouse_filter = 1
-tooltip_text = "Upgrades: improve the bakery with Obols"
-mouse_default_cursor_shape = 2
-theme_type_variation = &"GrimoireTabButton"
-text = "Upgrades"
-alignment = 0
-
 [node name="FamiliarsTab" type="PanelContainer" parent="Window/VBox/Body/Tabs"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(150, 0)
@@ -237,6 +217,27 @@ tooltip_text = "Familiars: the spirits bound to the bakery"
 mouse_default_cursor_shape = 2
 theme_type_variation = &"GrimoireTabButton"
 text = "Familiars"
+alignment = 0
+
+[node name="UpgradesTab" type="PanelContainer" parent="Window/VBox/Body/Tabs"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 0)
+layout_mode = 2
+size_flags_horizontal = 0
+mouse_filter = 1
+theme_type_variation = &"GrimoireRibbon"
+script = ExtResource("5")
+ribbon_color = Color(0.2, 0.4, 0.18, 1)
+fold_color = Color(0.1, 0.22, 0.08, 1)
+
+[node name="UpgradesTabButton" type="Button" parent="Window/VBox/Body/Tabs/UpgradesTab"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 1
+tooltip_text = "Upgrades: improve the bakery with Obols"
+mouse_default_cursor_shape = 2
+theme_type_variation = &"GrimoireTabButton"
+text = "Upgrades"
 alignment = 0
 
 [node name="HexesTab" type="PanelContainer" parent="Window/VBox/Body/Tabs"]
@@ -587,3 +588,7 @@ mouse_default_cursor_shape = 2
 theme_type_variation = &"GrimoireBrewButton"
 theme_override_font_sizes/font_size = 28
 text = "Hex it"
+
+[node name="TabReveal" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("tab_reveal")
