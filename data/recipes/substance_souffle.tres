@@ -5,6 +5,7 @@
 [ext_resource type="Resource" path="res://data/ingredients/flour.tres" id="ing_0"]
 [ext_resource type="Resource" path="res://data/ingredients/sugar.tres" id="ing_1"]
 [ext_resource type="Resource" path="res://data/ingredients/substance.tres" id="ing_2"]
+[ext_resource type="Texture2D" uid="uid://cw1tgloppbuvb" path="res://assets/art/pastries/substance_souffle.png" id="icon_png"]
 
 [sub_resource type="Resource" id="amt_0"]
 script = ExtResource("2")
@@ -25,6 +26,7 @@ amount = 3
 script = ExtResource("1")
 id = &"substance_souffle"
 display_name = "Substance Souffle"
+icon = ExtResource("icon_png")
 description = "Placeholder high-value pastry made of pure dungeon substance."
 placeholder_color = Color(0.55, 0.9, 0.85, 1)
 ingredients = Array[ExtResource("2")]([SubResource("amt_0"), SubResource("amt_1"), SubResource("amt_2")])

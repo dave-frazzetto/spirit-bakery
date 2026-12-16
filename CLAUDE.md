@@ -40,13 +40,13 @@ core/ui/           game_menu/ (GameMenu autoload: the in-game menu, Esc or a cor
                    ADR game-menu-is-a-global-overlay-autoload; `add_scene_action(label, action, confirm_label)`: a confirm label makes it
                    a two-press action; in the dungeon the corner button sits in the HUD bar's right slot), ArtView (placeholder-or-texture visual), CardView, DeckPicker, InventoryView (pantry + dungeon `I`, with "Bones: N" in a run), NightClock,
                    DayHud (Day N, Obols, SleepButton: the Go to sleep moon, popularity with its tier and a +N / -N float),
-                   CoinIcon; Cauldron (the drawn cauldron, shared by the kitchen and the save icon, optional stirring ladle);
+                   CoinIcon; ItemIcon (one icon of an IngredientData / RecipeData / DrinkData via `set_item(res, count)`: art or placeholder colour, "xN" badge, SMALL / MEDIUM / LARGE, name tooltip, long press on touch, blinks when the ingredient has an `icon_animation`), BlinkFrames (a Node that plays an IconAnimation on its parent's / `target`'s `texture` property: TextureRect, Sprite3D, ArtView; each instance rolls its own timing); Cauldron (the drawn cauldron, shared by the kitchen and the save icon, optional stirring ladle);
                    save_indicator/ (SaveIndicator autoload: the stirring cauldron in the bottom-right corner on every visible
                    save, no text, red when the write failed); boot_notice/ (the main scene: every launch, the auto-save notice,
                    ~3 s or any input, then the main menu);
                    juice/ (GlowFx, FireFx, FireworksFx, ConfettiFx: shared by combat and Pastry Time; CastFx2D: the Combat Test's cast);
                    touch/ (TouchGesture, CardInspector, TouchTooltip, TouchActionButton, TouchOnly, TouchText, FullscreenButton)
-core/data_types/   CardData (+ CardKindPalette; `hexed` / `hexed_of`: a hexed card is its own file in `data/cards/hexed/`, see PRD hexed-cards; HexSettings (hex prices), HexedLook (border colours); flags ethereal, moon_phase / moon_phase_cost, fits_anywhere, dynamic_cost, token; School {NONE, DREAMS}), IntentIconSet (enemy intent / badge art by kind, incl. shield / on_death / spawn), CameraSettings, CardEffect, Targeting, EnemyData (+ `shield_charges`, `on_death_effects` / `on_death_text()`), CombatStage (+ `add_enemy_actor` for spawned enemies, `play_cast`: Obi's card spells), CastSettings (`data/combat/cast_settings.tres`: duration, colours, sizes, tier escalation of Obi's casts), EnemyActionData, EncounterData,
+core/data_types/   IconAnimation (blink / glance frames and timings, `data/icons/substance_blink.tres`; `IngredientData.icon_animation`), CardData (+ CardKindPalette; `hexed` / `hexed_of`: a hexed card is its own file in `data/cards/hexed/`, see PRD hexed-cards; HexSettings (hex prices), HexedLook (border colours); flags ethereal, moon_phase / moon_phase_cost, fits_anywhere, dynamic_cost, token; School {NONE, DREAMS}), IntentIconSet (enemy intent / badge art by kind, incl. shield / on_death / spawn), CameraSettings, CardEffect, Targeting, EnemyData (+ `shield_charges`, `on_death_effects` / `on_death_text()`), CombatStage (+ `add_enemy_actor` for spawned enemies, `play_cast`: Obi's card spells), CastSettings (`data/combat/cast_settings.tres`: duration, colours, sizes, tier escalation of Obi's casts), EnemyActionData, EncounterData,
                    IngredientData, IngredientAmount, RecipeData, RecipeBook, NewGameConfig, CombatRequest, CombatResult,
                    day loop: BakerySettings (every cafe / popularity / espresso tunable),
                    ShopCustomer (one shop log entry), DaySummary,
@@ -71,7 +71,7 @@ data/              designer content, one .tres per card / enemy / action / encou
                    story/ (one StoryBeat per file: which line plays at which trigger; designer guide data/story/README.md)
 web/               head_include.html: the mobile web page shell (synced into export_presets.cfg by scripts/sync_web_head.py)
 tools/             offline builders: music/ (song stems, chart, jingles; Python stdlib, see its README), sfx/ (combat SFX, bone chime),
-                   art/ (placeholder drink icons: build_drink_icons.gd draws assets/art/drinks/*.png)
+                   art/ (placeholder icons drawn by script: build_drink_icons.gd, build_ingredient_icons.gd (+ the substance eye frames), build_pastry_icons.gd, shared painter icon_canvas.gd)
 tests/             unit/ (pure rules), integration/ (scenes driven through SceneRouter), support/ (test kits and sims: combat_sim, combat_run_sim, route_sim)
 docs/              adr/, prd/
 ```

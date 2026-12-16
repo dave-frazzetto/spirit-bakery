@@ -4,6 +4,7 @@
 [ext_resource type="Script" uid="uid://cmtoef37sged6" path="res://core/data_types/ingredient_amount.gd" id="2"]
 [ext_resource type="Resource" path="res://data/ingredients/flour.tres" id="ing_0"]
 [ext_resource type="Resource" path="res://data/ingredients/sugar.tres" id="ing_1"]
+[ext_resource type="Texture2D" uid="uid://djrlr84tup4ou" path="res://assets/art/pastries/plain_bun.png" id="icon_png"]
 
 [sub_resource type="Resource" id="amt_0"]
 script = ExtResource("2")
@@ -18,6 +19,7 @@ ingredient = ExtResource("ing_1")
 script = ExtResource("1")
 id = &"plain_bun"
 display_name = "Plain Bun"
+icon = ExtResource("icon_png")
 description = "A soft, honest bun. Every spirit's favourite."
 ingredients = Array[ExtResource("2")]([SubResource("amt_0"), SubResource("amt_1")])
 base_yield = 4

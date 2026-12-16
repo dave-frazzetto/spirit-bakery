@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="IconAnimation" load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://core/data_types/icon_animation.gd" id="1"]
+[ext_resource type="Texture2D" uid="uid://bb8vkuqm6722r" path="res://assets/art/ingredients/substance/open.png" id="open"]
+[ext_resource type="Texture2D" uid="uid://ct0rlsaoybs8v" path="res://assets/art/ingredients/substance/half.png" id="half"]
+[ext_resource type="Texture2D" uid="uid://dwvrp2lv6yp52" path="res://assets/art/ingredients/substance/closed.png" id="closed"]
+[ext_resource type="Texture2D" uid="uid://jkh2rxqqd24j" path="res://assets/art/ingredients/substance/look_left.png" id="left"]
+[ext_resource type="Texture2D" uid="uid://c0s55uix621qy" path="res://assets/art/ingredients/substance/look_right.png" id="right"]
+[ext_resource type="Texture2D" uid="uid://ulcdjv8javjx" path="res://assets/art/ingredients/substance/look_up.png" id="up"]
+
+[resource]
+script = ExtResource("1")
+frames = Array[Texture2D]([ExtResource("open"), ExtResource("half"), ExtResource("closed")])
+glance_frames = Array[Texture2D]([ExtResource("left"), ExtResource("right"), ExtResource("up")])
+min_interval = 2.0
+max_interval = 5.0
+blink_duration = 0.15
+glance_chance = 0.25
+glance_duration = 0.6
