@@ -19,7 +19,7 @@ site shows the build tag (`YYYYMMDD-HHMMSS`) and commit. To build locally: `scri
 **Branch previews:** open a pull request into `main` (a draft is fine) and add the `preview` label; after its build it is
 playable at `https://dave-frazzetto.github.io/spirit-bakery/preview/<name>/`, where `<name>` is the branch without its
 `slice-N-` / `fix-` prefix (all previews: `.../spirit-bakery/preview/`). A preview keeps its own save, separate from
-main's. Closing the PR or removing the label takes it down.
+main's. Closing the PR or removing the label takes it down at the next deploy.
 
 ## License
 
