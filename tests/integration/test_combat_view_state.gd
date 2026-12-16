@@ -179,9 +179,11 @@ func test_moonlight_and_hand_discard_stay_in_sync() -> void:
 		engine.play_card(0)
 		_drain(engine, state)
 		assert_eq(state.diff_against(engine), "", "after gaining and spending")
+		assert_eq(state.moonlight(), engine.moonlight(), "the shown Moonlight is the pool")
 		engine.end_turn()
 		_drain(engine, state)
 		assert_eq(state.diff_against(engine), "", "after the hand discard and the expiry")
+		assert_eq(state.moonlight(), 0, "the pool is empty after the expiry")
 
 
 ## Splits (SDD 6 FR-32): a spawned enemy is shown from fresh values when its ENEMY_SPAWNED is applied, even though the
