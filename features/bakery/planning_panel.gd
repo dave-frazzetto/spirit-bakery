@@ -36,9 +36,10 @@ const AREA_RECIPE_LIST := &"recipe_list"
 const AREA_PLAN := &"plan_area"
 const AREA_PASTRY_TIME := &"pastry_time_button"
 ## The book's sections, in page order.
+## Section i is the tab [code]BookTabs.ORDER[i][/code]; a tab not revealed yet is absent (no ribbon, no pages).
 const SECTION_RECIPES := 0
-const SECTION_UPGRADES := 1
-const SECTION_FAMILIARS := 2
+const SECTION_FAMILIARS := 1
+const SECTION_UPGRADES := 2
 const SECTION_HEXES := 3
 const SECTION_COUNT := 4
 
@@ -59,10 +60,10 @@ const SECTION_COUNT := 4
 @export var slots_format: String = "Night slots %d/%d"
 
 @export_group("Sections")
-## Page title of each section (Recipes, Upgrades, Familiars).
-@export var section_titles: PackedStringArray = ["Book of Hearth Spells", "Renovations", "Familiars", "Hexes"]
+## Page title of each section (Recipes, Familiars, Upgrades, Hexes).
+@export var section_titles: PackedStringArray = ["Book of Hearth Spells", "Familiars", "Renovations", "Hexes"]
 ## Short section names, for the page label.
-@export var section_names: PackedStringArray = ["Recipes", "Upgrades", "Familiars", "Hexes"]
+@export var section_names: PackedStringArray = ["Recipes", "Familiars", "Upgrades", "Hexes"]
 ## Page label; %s is the section name, %d the page in the section, %d the section's pages.
 @export var page_label_format: String = "%s %d/%d"
 ## Width of the ribbon of the section shown, and of the others.
@@ -98,6 +99,7 @@ var _ingredients: Dictionary[StringName, IngredientData] = {}
 var _tab_ribbons: Array[Control] = []
 var _tab_buttons: Array[Button] = []
 
+@onready var _tab_reveal: TabReveal = %TabReveal
 @onready var _window: Control = %Window
 @onready var _book_page: Control = %BookPage
 @onready var _page_title: Label = %PageTitle
@@ -147,13 +149,14 @@ func _ready() -> void:
 		for part: IngredientAmount in recipe.ingredients:
 			if part != null and part.ingredient != null:
 				_ingredients[part.ingredient.id] = part.ingredient
-	_tab_ribbons.assign([%RecipesTab, %UpgradesTab, %FamiliarsTab, %HexesTab])
-	_tab_buttons.assign([%RecipesTabButton, %UpgradesTabButton, %FamiliarsTabButton, %HexesTabButton])
+	_tab_ribbons.assign([%RecipesTab, %FamiliarsTab, %UpgradesTab, %HexesTab])
+	_tab_buttons.assign([%RecipesTabButton, %FamiliarsTabButton, %UpgradesTabButton, %HexesTabButton])
 	_prev_page.pressed.connect(turn_page.bind(-1))
 	_next_page.pressed.connect(turn_page.bind(1))
 	for i: int in _tab_buttons.size():
 		_tab_buttons[i].pressed.connect(open_section.bind(i))
 	_upgrades_book.pages_changed.connect(_on_section_pages_changed)
+	appeared.connect(_on_appeared)
 	# An upgrade bought in the book can change what the plan fills (extra pastries per batch).
 	EventBus.bakery_upgrades_changed.connect(_refresh)
 	_familiars_book.familiar_selected.connect(_familiar_stage.show_familiar)
@@ -195,7 +198,9 @@ func open() -> void:
 	_hexes_book.reset()
 	_section = SECTION_RECIPES
 	_section_page = 0
+	_tab_reveal.stop_all(_tab_ribbons)
 	_show_section()
+	_refresh_pulses()
 	super.open()
 	_play_appear()
 
@@ -204,6 +209,7 @@ func open() -> void:
 func close() -> void:
 	_confirm.hide()
 	_planner.clear()
+	_tab_reveal.stop_all(_tab_ribbons)
 	super.close()
 
 
@@ -296,10 +302,34 @@ func is_pastry_time_enabled() -> bool:
 	return not _pastry_button.disabled
 
 
-## Pages of the whole book (every section).
+## True when [param section] (SECTION_*) has its ribbon and pages (its tab is revealed).
+func is_section_visible(section: int) -> bool:
+	return section >= 0 and section < SECTION_COUNT and BookTabs.is_visible(BookTabs.ORDER[section])
+
+
+## The shown sections in book order.
+func visible_sections() -> Array[int]:
+	var sections: Array[int] = []
+	for section: int in SECTION_COUNT:
+		if is_section_visible(section):
+			sections.append(section)
+	return sections
+
+
+## True while a tab's reveal animation plays.
+func is_revealing() -> bool:
+	return _tab_reveal.is_revealing()
+
+
+## True when the ribbon of [param section] glows (revealed, not clicked yet).
+func is_tab_pulsing(section: int) -> bool:
+	return section >= 0 and section < _tab_ribbons.size() and _tab_reveal.is_pulsing(_tab_ribbons[section])
+
+
+## Pages of the whole book (every shown section).
 func page_count() -> int:
 	var total: int = 0
-	for section: int in SECTION_COUNT:
+	for section: int in visible_sections():
 		total += section_page_count(section)
 	return total
 
@@ -307,7 +337,9 @@ func page_count() -> int:
 ## The page shown, counted through the whole book (0-based).
 func current_page() -> int:
 	var index: int = _section_page
-	for section: int in _section:
+	for section: int in visible_sections():
+		if section >= _section:
+			break
 		index += section_page_count(section)
 	return index
 
@@ -328,23 +360,26 @@ func current_section() -> int:
 	return _section
 
 
-## Turns the pages by [param step] (+1 next, -1 previous) through the whole book, crossing sections; clamped at the
-## covers. Plays the page turn.
+## Turns the pages by [param step] (+1 next, -1 previous) through the whole book, crossing shown sections; clamped at
+## the covers. Plays the page turn.
 func turn_page(step: int) -> void:
 	var target: int = clampi(current_page() + step, 0, page_count() - 1)
 	if target == current_page():
 		return
-	var section: int = 0
 	var page: int = target
-	while section < SECTION_COUNT - 1 and page >= section_page_count(section):
+	for section: int in visible_sections():
+		if page < section_page_count(section):
+			_go_to(section, page)
+			return
 		page -= section_page_count(section)
-		section += 1
-	_go_to(section, page)
 
 
-## Jumps to the first page of [param section] (a bookmark ribbon). Plays the page turn.
+## Jumps to the first page of [param section] (a bookmark ribbon). Plays the page turn. Does nothing for a section
+## whose tab is not revealed. The first click on a revealed tab stops its glow.
 func open_section(section: int) -> void:
-	section = clampi(section, 0, SECTION_COUNT - 1)
+	if not is_section_visible(section):
+		return
+	_mark_visited(section)
 	if section == _section and _section_page == 0:
 		return
 	_go_to(section, 0)
@@ -513,6 +548,7 @@ func _show_section() -> void:
 		_upgrades_book.set_page(_section_page)
 	for i: int in _tab_ribbons.size():
 		var active: bool = i == _section
+		_tab_ribbons[i].visible = is_section_visible(i)
 		_tab_ribbons[i].custom_minimum_size.x = active_tab_width if active else inactive_tab_width
 		_tab_ribbons[i].modulate = Color.WHITE if active else inactive_tab_tint
 	_update_nav()
@@ -591,3 +627,47 @@ func _on_hex_requested(deck_index: int, price: int) -> void:
 	_hex_confirm_message.text = "Hex %s for %d Obols? This is permanent." % [GameState.deck[deck_index].display_name, price]
 	_hex_confirm.show()
 	_hex_confirm_back.grab_focus()
+
+
+## The book's appear animation ended: reveal the tab that is due, if any (the tour, when it can start, wins: each
+## onboarding takes the day).
+func _on_appeared() -> void:
+	if not visible or DialogueManager.is_playing():
+		return
+	if BookTabs.tour_may_start() and has_addable_recipe():
+		return  # Obi's tour starts at this opening and wins the day
+	var tab: StringName = BookTabs.due_tab()
+	if tab == &"":
+		return
+	BookTabs.mark_revealed(tab)
+	var section: int = BookTabs.ORDER.find(tab)
+	_show_section()
+	var ribbon: Control = _tab_ribbons[section]
+	# Hidden from the first frame: the ribbon needs its laid-out size before it unfurls.
+	ribbon.scale.x = 0.0
+	ribbon.self_modulate.a = 0.0
+	await get_tree().process_frame
+	if not visible:
+		return
+	_tab_reveal.play_reveal(ribbon)
+	await _tab_reveal.reveal_finished
+	if visible and BookTabs.needs_pulse(tab):
+		_tab_reveal.start_pulse(ribbon)
+
+
+## Revealed tabs the player never clicked glow on every opening.
+func _refresh_pulses() -> void:
+	for section: int in range(1, SECTION_COUNT):
+		var ribbon: Control = _tab_ribbons[section]
+		if BookTabs.needs_pulse(BookTabs.ORDER[section]):
+			_tab_reveal.start_pulse(ribbon)
+		else:
+			_tab_reveal.stop_pulse(ribbon)
+
+
+func _mark_visited(section: int) -> void:
+	var tab: StringName = BookTabs.ORDER[section]
+	if tab != BookTabs.RECIPES and not GameState.get_flag(BookTabs.visited_flag(tab)):
+		BookTabs.mark_visited(tab)
+		if _tab_reveal.is_pulsing(_tab_ribbons[section]):
+			_tab_reveal.stop_pulse(_tab_ribbons[section])

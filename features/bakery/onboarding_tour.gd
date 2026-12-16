@@ -65,7 +65,7 @@ func _ready() -> void:
 ## Starts the tour over [param panel] when it was never seen and something can be
 ## planned (SDD 16.2). Returns true when it started.
 func maybe_start(panel: PlanningPanel) -> bool:
-	if GameState.get_flag(SEEN_FLAG) or panel == null or not panel.has_addable_recipe():
+	if not BookTabs.tour_may_start() or panel == null or not panel.has_addable_recipe():
 		return false
 	if tour == null or tour.steps.is_empty():
 		return false
@@ -77,6 +77,7 @@ func maybe_start(panel: PlanningPanel) -> bool:
 func start(panel: PlanningPanel) -> void:
 	_source = panel
 	_index = -1
+	BookTabs.record_onboarding()
 	show()
 	advance()
 
