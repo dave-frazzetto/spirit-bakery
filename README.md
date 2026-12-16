@@ -10,10 +10,16 @@ Import, and existing cards are only replaced if you tick them and confirm.
 ## Play in the browser
 
 The latest `main` is playable at **https://dave-frazzetto.github.io/spirit-bakery/**. Every push to `main` runs the
-`Web release` GitHub Actions workflow (`.github/workflows/web-release.yml`): it imports the project with Godot 4.7.2, runs
-the unit tests, exports the `Web` preset (threads off, so it runs without special server headers) and replaces the
-GitHub Pages site. `version.txt` on the site shows the build tag (`YYYYMMDD-HHMMSS`) and commit; each run also keeps the
-tagged zip as a workflow artifact. To build locally: `scripts/build_web.sh [OUT_DIR]` (default `../spirit-bakery-builds`).
+`Web release` GitHub Actions workflow (`.github/workflows/web-release.yml`): it imports the project with Godot 4.7.2 and
+exports the `Web` preset (threads off, so it runs without special server headers) into a tagged zip kept as a workflow
+artifact; then `Web deploy` (`.github/workflows/web-deploy.yml`) republishes the GitHub Pages site. `version.txt` on the
+site shows the build tag (`YYYYMMDD-HHMMSS`) and commit. To build locally: `scripts/build_web.sh [OUT_DIR]` (default
+`../spirit-bakery-builds`).
+
+**Branch previews:** open a pull request into `main` (a draft is fine) and add the `preview` label; after its build it is
+playable at `https://dave-frazzetto.github.io/spirit-bakery/preview/<name>/`, where `<name>` is the branch without its
+`slice-N-` / `fix-` prefix (all previews: `.../spirit-bakery/preview/`). A preview keeps its own save, separate from
+main's. Closing the PR or removing the label takes it down.
 
 ## License
 
@@ -119,3 +125,4 @@ Architecture decisions are recorded with [arkouda](https://github.com/manuelmaur
 | 2026-12-16 | [moonlight-also-adds-to-the-block-the-witch-gains](docs/adr/moonlight-also-adds-to-the-block-the-witch-gains.md) | Moonlight also adds to the block the witch gains: +1 per stack once per gain, before Frail, enemies never; block cards show live numbers |
 | 2026-12-16 | [orders-removed-the-cafe-is-open-from-day-one](docs/adr/orders-removed-the-cafe-is-open-from-day-one.md) | Orders removed; the cafe is open from day one: no daily orders, orders board, OrderGenerator, ShopOpening or Open Cafe upgrade; popularity tunables renamed serve_win_popularity / serve_fail_factor; shop fast forward removed; save version 4; supersedes the order parts of day-cycle-rules-in-core-day and live-cafe-session-replaces-the-pre-resolved-shop-opening |
 | 2026-12-16 | [one-onboarding-per-day-for-spell-book-tabs-unlocked-by-calendar-day](docs/adr/one-onboarding-per-day-for-spell-book-tabs-unlocked-by-calendar-day.md) | One onboarding per day for spell book tabs, unlocked by calendar day: Familiars day 2, Upgrades day 3, Hexes day 4; Obi's recipe tour counts; saved book_last_reveal_day (PRD [spell-book-tab-onboarding](docs/prd/spell-book-tab-onboarding.md)) |
+| 2026-12-16 | [web-previews-of-branches-under-preview-on-github-pages](docs/adr/web-previews-of-branches-under-preview-on-github-pages.md) | Web previews of branches: open PRs labelled preview are published at /spirit-bakery/preview/<name>/ next to main by a Web deploy workflow run from main; previews keep their own save file; Web release only builds (amends web-release-to-github-pages-with-github-actions) |

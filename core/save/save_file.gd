@@ -13,10 +13,30 @@ enum Status { OK, MISSING, VERSION_MISMATCH, CORRUPT, WRITE_FAILED }
 
 ## Tests point the file somewhere else (for example user://test_save.json).
 static var path_override: String = ""
+## The web build's save path, read once from the page URL (see [method _web_preview_path]).
+static var _web_path: String = ""
 
 
 static func path() -> String:
-	return path_override if not path_override.is_empty() else PATH
+	if not path_override.is_empty():
+		return path_override
+	return _web_preview_path()
+
+
+## Every page of the same origin shares one browser storage, so a branch preview of the web build
+## (served under /spirit-bakery/preview/<name>/, ADR web-previews-of-branches-under-preview-on-github-pages) keeps its
+## own save file, user://save_<name>.json, and never reads or overwrites the main build's save.
+static func _web_preview_path() -> String:
+	if not OS.has_feature("web"):
+		return PATH
+	if _web_path.is_empty():
+		_web_path = PATH
+		var location: Variant = JavaScriptBridge.eval("window.location.pathname", true)
+		var match := RegEx.create_from_string("/preview/([A-Za-z0-9._-]+)").search(str(location))
+		if match != null:
+			_web_path = "user://save_%s.json" % match.get_string(1)
+	return _web_path
+
 
 
 static func exists() -> bool:
