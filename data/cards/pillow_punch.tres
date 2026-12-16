@@ -1,9 +1,9 @@
-[gd_resource type="Resource" script_class="CardData" format=3]
+[gd_resource type="Resource" script_class="CardData" format=3 uid="uid://cmvce6dbswn5y"]
 
-[ext_resource type="Script" path="res://core/data_types/card_effect.gd" id="1_wf3ev"]
-[ext_resource type="Script" path="res://features/combat/effects/spend_moonlight_effect.gd" id="2_l85e5"]
-[ext_resource type="Script" path="res://features/combat/effects/damage_effect.gd" id="2_rsywi"]
-[ext_resource type="Script" path="res://core/data_types/card_data.gd" id="3_l85e5"]
+[ext_resource type="Script" uid="uid://bw6oohpl6s4ck" path="res://core/data_types/card_effect.gd" id="1_wf3ev"]
+[ext_resource type="Script" uid="uid://b7qtmbag5uw3t" path="res://features/combat/effects/spend_moonlight_effect.gd" id="2_l85e5"]
+[ext_resource type="Script" uid="uid://b4hvu6grv0is4" path="res://features/combat/effects/damage_effect.gd" id="2_rsywi"]
+[ext_resource type="Script" uid="uid://1bxgs700imir" path="res://core/data_types/card_data.gd" id="3_l85e5"]
 
 [sub_resource type="Resource" id="Resource_my5qw"]
 script = ExtResource("2_l85e5")
@@ -12,7 +12,7 @@ target = 1
 [sub_resource type="Resource" id="Resource_814ui"]
 script = ExtResource("2_rsywi")
 amount = 4
-paid_bonus = 4
+paid_bonus = 2
 
 [resource]
 script = ExtResource("3_l85e5")
