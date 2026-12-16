@@ -233,9 +233,8 @@ theme_override_constants/separation = 16
 
 [node name="MeterLine" type="Label" parent="Body/ListPanel/List"]
 unique_name_in_owner = true
-visible = false
 layout_mode = 2
-text = "82%"
+text = "Final baking meter: 82%"
 label_settings = SubResource("Sub")
 
 [node name="Heading" type="Label" parent="Body/ListPanel/List"]
@@ -256,8 +255,36 @@ mouse_filter = 2
 [node name="Total" type="Label" parent="Body/ListPanel/List"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Total x0"
+text = "Total: 0 pastries added to your shelves"
 label_settings = SubResource("TotalText")
+
+[node name="Notes" type="VBoxContainer" parent="Body/ListPanel/List"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(880, 0)
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="BonusNote" type="Label" parent="Body/ListPanel/List/Notes"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Gold numbers: bonus pastries for a Good shift (+15% per batch)."
+label_settings = SubResource("Note")
+autowrap_mode = 3
+
+[node name="UpgradeNote" type="Label" parent="Body/ListPanel/List/Notes"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Blue numbers: extra pastries from your bakery upgrades."
+label_settings = SubResource("Note")
+autowrap_mode = 3
+
+[node name="CompostNote" type="Label" parent="Body/ListPanel/List/Notes"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Leftover ingredients went to the compost bin:"
+label_settings = SubResource("Note")
+autowrap_mode = 3
 
 [node name="Compost" type="HFlowContainer" parent="Body/ListPanel/List"]
 unique_name_in_owner = true

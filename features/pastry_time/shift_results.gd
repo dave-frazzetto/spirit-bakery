@@ -1,7 +1,8 @@
 class_name ShiftResultsScene
 extends Control
-## Results of a night shift (Night Shift SDD 14): grade banner, the frozen baking meter, one line per recipe with
-## base + bonus = total, the total, the compost note and Continue. The result is applied to GameState when the
+## Results of a night shift (Night Shift SDD 14): grade banner, the frozen baking meter and its final value, one line
+## per recipe with base + bonus = total, the total, notes that explain the gold grade bonus and the blue upgrade
+## pastries (or why there is no bonus), the compost note with the spoiled ingredients' icons, and Continue. The result is applied to GameState when the
 ## screen opens ([method NightShift.apply] in _ready), so the numbers shown are exactly what was added.
 ## Reveal (14.3) timings come from [RhythmBalance]; any key or click skips to the final state. For
 ## results_input_grace_sec after opening all input is ignored (leftover rhythm taps), and Continue only takes focus
@@ -23,6 +24,19 @@ const ITEM_ICON: PackedScene = preload("res://core/ui/item_icon.tscn")
 ## Plan used for a fake result when the scene runs alone (F6).
 @export var fallback_recipe: RecipeData = preload("res://data/recipes/plain_bun.tres")
 @export var row_scene: PackedScene = preload("res://features/pastry_time/scenes/yield_row.tscn")
+@export_group("Text")
+@export var meter_line_format: String = "Final baking meter: %d%%"
+@export var total_format: String = "Total: %d pastries added to your shelves"
+## Note under a Good / Perfect shift; {grade} is the grade name, {pct} its bonus percent.
+@export var bonus_note_format: String = "Gold numbers: bonus pastries for a {grade} shift (+{pct}% per batch)."
+## Note under a missed shift (fast forward included); {good} and {perfect} are the two bonus percents.
+@export var no_bonus_note_format: String = "No bonus pastries tonight: a Good shift adds +{good}% per batch, a Perfect one +{perfect}%."
+@export var upgrade_note: String = "Blue numbers: extra pastries from your bakery upgrades."
+@export var compost_note: String = "Leftover ingredients went to the compost bin:"
+@export var compost_none_note: String = "No ingredients were left over, nothing went to the compost bin."
+@export var compost_fridge_note: String = "The fridge keeps your leftover ingredients fresh: nothing went to the compost bin."
+## Colour of the upgrade note (matches [member YieldRow.upgrade_color]).
+@export var upgrade_note_color: Color = Color(0.6, 0.85, 1.0)
 @export_group("Reveal")
 @export_range(0.05, 2.0) var banner_pop_sec: float = 0.4
 @export_range(0.05, 3.0) var meter_fill_sec: float = 0.7
@@ -51,6 +65,10 @@ const ITEM_ICON: PackedScene = preload("res://core/ui/item_icon.tscn")
 @onready var _lines: VBoxContainer = %Lines
 @onready var _total: Label = %Total
 @onready var _compost: Control = %Compost
+@onready var _notes: Control = %Notes
+@onready var _bonus_note: Label = %BonusNote
+@onready var _upgrade_note: Label = %UpgradeNote
+@onready var _compost_note: Label = %CompostNote
 @onready var _continue: Button = %Continue
 @onready var _jingle: AudioStreamPlayer = %Jingle
 
@@ -84,14 +102,16 @@ func _ready() -> void:
 	for line: YieldLine in _result.lines:
 		var row: YieldRow = row_scene.instantiate() as YieldRow
 		_lines.add_child(row)
-		row.setup(line, balance.bonus_color)
+		row.setup(line, balance.bonus_color, ShiftResult.grade_name(_result.grade))
 		row.modulate.a = 0.0
 		_rows.append(row)
-	_total.text = "Total x%d" % _result.total_pastries()
+	_total.text = total_format % _result.total_pastries()
 	_total.modulate.a = 0.0
 	_fill_compost()
+	_fill_notes()
 	_compost.modulate.a = 0.0
-	_meter_line.text = "%d%%" % roundi(_result.final_meter * 100.0)
+	_notes.modulate.a = 0.0
+	_meter_line.text = meter_line_format % roundi(_result.final_meter * 100.0)
 	_continue.disabled = true
 	_continue.pressed.connect(press_continue)
 	_style_banner()
@@ -141,6 +161,7 @@ func skip_reveal() -> void:
 	_total.modulate.a = 1.0
 	_total.scale = Vector2.ONE
 	_compost.modulate.a = 1.0
+	_notes.modulate.a = 1.0
 	_finish_reveal(false)
 
 
@@ -190,7 +211,8 @@ func _start_reveal() -> void:
 	tween.tween_callback(func() -> void: _total.pivot_offset = _total.size * 0.5)
 	tween.tween_property(_total, "modulate:a", 1.0, 0.15)
 	tween.parallel().tween_property(_total, "scale", Vector2.ONE, 0.25).from(pop).set_trans(Tween.TRANS_BACK)
-	tween.tween_property(_compost, "modulate:a", 1.0, 0.25)
+	tween.tween_property(_notes, "modulate:a", 1.0, 0.25)
+	tween.parallel().tween_property(_compost, "modulate:a", 1.0, 0.25)
 	# 5. Continue.
 	tween.tween_callback(_finish_reveal.bind(true))
 
@@ -294,6 +316,36 @@ func _fill_compost() -> void:
 		_compost.add_child(icon)
 		icon.set_item(ingredient, _result.spoiled[id])
 	_compost.visible = _compost.get_child_count() > 0
+
+
+## The notes under the total: what the gold +N is (or why there is none), the blue +N when upgrades added pastries,
+## and where the leftover ingredients went.
+func _fill_notes() -> void:
+	var pct: int = roundi(ShiftGrading.bonus_for(_result.grade, balance) * 100.0)
+	if _result.grade == ShiftResult.Grade.MISS:
+		_bonus_note.text = no_bonus_note_format.format({
+			"good": roundi(balance.good_bonus * 100.0), "perfect": roundi(balance.perfect_bonus * 100.0)})
+	else:
+		_bonus_note.text = bonus_note_format.format({"grade": ShiftResult.grade_name(_result.grade), "pct": pct})
+		_tint(_bonus_note, balance.bonus_color)
+	var upgrades: bool = false
+	for line: YieldLine in _result.lines:
+		upgrades = upgrades or line.upgrade_bonus > 0
+	_upgrade_note.text = upgrade_note
+	_upgrade_note.visible = upgrades
+	_tint(_upgrade_note, upgrade_note_color)
+	if not _result.spoiled.is_empty():
+		_compost_note.text = compost_note
+	elif BakeryModifiers.current().ingredients_never_spoil:
+		_compost_note.text = compost_fridge_note
+	else:
+		_compost_note.text = compost_none_note
+
+
+func _tint(label: Label, color: Color) -> void:
+	var settings: LabelSettings = label.label_settings.duplicate()
+	settings.font_color = color
+	label.label_settings = settings
 
 
 func _ingredient(id: StringName) -> IngredientData:
