@@ -39,7 +39,7 @@ Each slice is merged before the next starts.
 - **Statuses:** every status lasts until the end of its owner's turn (the current turn if gained during it, otherwise
   the owner's next turn). Re-applying adds stacks; the badge number is the stack count.
 - **Moonlight:** a stacking self status. Each stack adds +1 to the base damage of every hit the witch deals to
-  enemies. Never boosts block or self-damage. Resets at the end of the witch's turn only (not on break, not on
+  enemies and +1 to every block she gains (once per gain, before Frail; slice 61). Never boosts self-damage. Resets at the end of the witch's turn only (not on break, not on
   sacrifice). Read live at each hit.
 - **Damage order:** (base + Moonlight), then the card's Moonlight multiplier if any, then Sequence Might (Obi's stars),
   then Weak, rounded once at the end (Weak rounds down).
@@ -124,8 +124,8 @@ token Sweet Dream.
 
 **Moonlight**
 - FR-9 Moonlight is a stacking status on the witch shown as a badge under her. Each stack adds +1 to the base damage of
-  every hit she deals to enemies (every hit, every Sweep target, every R.E.M. hit), never to self-damage and never to
-  block. Damage order: (base + Moonlight), then Moonlight multiplier cards, then Sequence Might, then Weak, rounded
+  every hit she deals to enemies (every hit, every Sweep target, every R.E.M. hit), never to self-damage; it also adds +1 to every
+  block she gains (once per gain, then Frail; slice 61). Damage order: (base + Moonlight), then Moonlight multiplier cards, then Sequence Might, then Weak, rounded
   once at the end. It is read live at each hit (gains earlier in a replay boost later hits) and resets only at the end
   of the witch's turn (not on break, not on sacrifice).
 - FR-10 Multiplier cards: Moonfall deals (1 + M) x M, Goodnight Kiss (b + M) x M where b = 2, 4, 8... doubling along

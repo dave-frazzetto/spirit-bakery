@@ -61,12 +61,13 @@ func _initialize() -> void:
 		# Per-card gain report. [offset] picks ONE card index of the pool (-1 = baseline) so
 		# cards can be measured in parallel processes.
 		var pool: RewardPool = load("res://data/dungeon/reward_pool.tres") as RewardPool
+		var pool_cards: Array[CardData] = pool.available_cards()
 		var card_deck: Array[CardData] = CombatSim.load_starter_deck()
 		var card_name: String = "BASELINE starter"
 		if offset >= 0:
-			card_name = pool.cards[offset].display_name
+			card_name = pool_cards[offset].display_name
 			for c: int in int(opts.get("copies", "2")):
-				card_deck.append(pool.cards[offset])
+				card_deck.append(pool_cards[offset])
 		var card_hp: int = int(opts.get("hp", "40"))
 		var parts: PackedStringArray = []
 		var score: float = 0.0

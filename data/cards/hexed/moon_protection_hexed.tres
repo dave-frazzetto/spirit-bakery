@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/card_effect.gd" id="1_nnqyy"]
+[ext_resource type="Script" path="res://features/combat/effects/block_effect.gd" id="2_iwyxi"]
+[ext_resource type="Script" path="res://features/combat/effects/gain_moonlight_effect.gd" id="3_ut2hc"]
+[ext_resource type="Script" path="res://core/data_types/card_data.gd" id="4_76bvd"]
+
+[sub_resource type="Resource" id="Resource_fbrxs"]
+script = ExtResource("2_iwyxi")
+target = 1
+
+[sub_resource type="Resource" id="Resource_cxm63"]
+script = ExtResource("3_ut2hc")
+amount = 2
+target = 1
+
+[resource]
+script = ExtResource("4_76bvd")
+display_name = "Moon Protection"
+description = "A blanket of moonbeams, thin but warm."
+kind = 1
+school = 1
+hexed = true
+hexed_of = &"moon_protection"
+in_reward_pool = false
+target_rule = 1
+effects = Array[ExtResource("1_nnqyy")]([SubResource("Resource_fbrxs"), SubResource("Resource_cxm63")])

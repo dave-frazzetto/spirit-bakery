@@ -59,6 +59,10 @@ enum School { NONE, DREAMS }
 @export var hexed: bool = false
 ## For a hexed card: the id (file name) of the base card it upgrades. Empty on every other card.
 @export var hexed_of: StringName = &""
+## In reward pool: the dungeon scans data/cards and offers every card with this on (Obi's level-up offers and the bone
+## shop stock). Off for the starter deck's cards and the enemy-only Spore. Tokens, hexed and Legendary cards are never
+## offered whatever this says (ADR reward-pool-scans-data-cards-with-a-per-card-in-reward-pool-flag).
+@export var in_reward_pool: bool = true
 ## Default target for effects whose own target is INHERIT. Player cards use OPPONENT_FRONT (enemies) or SELF (block,
 ## draw); set [member sweep] to hit every enemy instead.
 @export var target_rule: Targeting.Rule = Targeting.Rule.OPPONENT_FRONT

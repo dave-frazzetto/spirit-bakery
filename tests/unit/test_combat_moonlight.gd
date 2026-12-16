@@ -64,14 +64,32 @@ func test_worked_example_beam_then_punch() -> void:
 	assert_not_null(applied[applied.size() - 1].entry, "the event carries the entry gaining it")
 
 
-## Moonlight never boosts block or self-damage; every Sweep target gets +M.
-func test_moonlight_boosts_only_hits_on_enemies() -> void:
+## Moonlight adds +1 per stack to the block the witch gains (once per gain, read live, BEFORE Frail floors it); it never
+## adds to self-damage; every Sweep target gets +M. Enemy block is unchanged.
+func test_moonlight_boosts_witch_block_then_frail_floors_and_never_self_damage() -> void:
 	var e: CombatEngine = _engine([_idle(), _idle(), _idle()], [K.card(0, [K.blk(2), K.dmg(2, R.SELF)], R.SELF)])
 	e.gain_moonlight(3)
 	e.play_card(0)
-	assert_eq(_of_type(e.event_log, CombatEvent.Type.BLOCK_GAINED)[0].amount, 2, "block unchanged")
+	assert_eq(_of_type(e.event_log, CombatEvent.Type.BLOCK_GAINED)[0].amount, 2 + 3, "block + Moonlight")
 	var self_hit: CombatEvent = _of_type(e.event_log, CombatEvent.Type.DAMAGE)[0]
 	assert_eq(self_hit.amount + self_hit.blocked, 2, "self-damage unchanged")
+	# Frail applies after Moonlight: floor((base + M) x (1 - 10% x stacks)).
+	var frail_stacks: int = 2
+	e = _engine([_idle()], [K.card(0, [K.blk(4)], R.SELF)])
+	e.witch.add_status(K.frail_status(), frail_stacks)
+	e.gain_moonlight(3)
+	e.play_card(0)
+	var factor: float = 1.0 - 0.1 * frail_stacks
+	assert_eq(_of_type(e.event_log, CombatEvent.Type.BLOCK_GAINED)[0].amount, floori((4 + 3) * factor + 1e-6), "Frail floors the sum")
+	# The live text and formula read the same numbers.
+	var card: CardData = K.card(0, [K.blk(4)], R.SELF)
+	var info: Dictionary = e.live_info(card)
+	assert_eq(card.get_live_rules_text(info), "Gain %d block" % floori((4 + 3) * factor + 1e-6))
+	assert_false(card.get_live_formula(info).is_empty(), "Block now explains the sum")
+	# An enemy's block never gets the witch's Moonlight.
+	var ctx := EffectContext.new(e, e.enemies[0], R.SELF)
+	ctx.gain_block(e.enemies[0], 5)
+	assert_eq(e.enemies[0].block, 5, "enemy block unchanged")
 	e = _engine([_idle(), _idle(), _idle()], [K.card(0, [K.dmg(3)], R.OPPONENT_ALL)])
 	e.gain_moonlight(2)
 	e.play_card(0)

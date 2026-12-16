@@ -6,6 +6,6 @@
 script = ExtResource("1")
 id = &"moonlight"
 display_name = "Moonlight"
-description = "+1 damage per stack to every hit you deal to enemies this turn."
+description = "+1 damage per stack to every hit you deal to enemies and +1 block per stack to every block you gain this turn."
 placeholder_color = Color(0.68, 0.82, 1, 1)
 shows_stacks = true

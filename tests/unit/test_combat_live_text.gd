@@ -51,10 +51,13 @@ func test_sweep_card_text_is_live_and_names_every_enemy() -> void:
 	assert_false(front.get_rules_text().contains("enemy"), "front-targeted cards keep the short text")
 
 
-func test_card_without_damage_keeps_normal_text() -> void:
+## Rule: a block card shows the live block (base + the witch's Moonlight); without Moonlight it keeps its normal text.
+func test_block_card_shows_live_block_with_moonlight() -> void:
 	var card: CardData = K.card(1, [K.blk(5)])
-	assert_eq(card.get_live_rules_text(_info(4, 2, 2)), card.get_rules_text())
-	assert_eq(card.get_live_formula(_info(4, 2, 2)), "")
+	assert_eq(card.get_live_rules_text(_info(0, 2, 2)), card.get_rules_text())
+	assert_eq(card.get_live_formula(_info(0, 2, 2)), "")
+	assert_eq(card.get_live_rules_text(_info(4, 2, 2)), "Gain %d block" % (5 + 4))
+	assert_eq(card.get_live_formula(_info(4, 2, 2)), "5 + 4 Moonlight = %d" % (5 + 4))
 
 
 func test_plain_damage_has_no_formula_without_moonlight() -> void:

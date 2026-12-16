@@ -6,7 +6,7 @@
 [sub_resource type="Resource" id="e0"]
 script = ExtResource("2")
 keyword = "Moonlight"
-description = "Each stack adds 1 damage to every hit you deal to enemies. Resets at the end of your turn."
+description = "Each stack adds 1 damage to every hit you deal to enemies and 1 to every block you gain. Resets at the end of your turn."
 
 [sub_resource type="Resource" id="e1"]
 script = ExtResource("2")
@@ -16,7 +16,7 @@ description = "Resolves once, never on replays. Exiled for the rest of the fight
 [sub_resource type="Resource" id="e2"]
 script = ExtResource("2")
 keyword = "Moon-phase"
-description = "The next card may have any cost. Each time this card resolves with a card after it, it pays its Moonlight; if you are short, the sequence breaks after the replay."
+description = "Any card may follow. It pays N Moonlight when played; if you can't, it starts a new sequence."
 
 [sub_resource type="Resource" id="e3"]
 script = ExtResource("2")

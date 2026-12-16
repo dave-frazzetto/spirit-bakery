@@ -1,10 +1,10 @@
 [gd_resource type="Resource" script_class="CardData" format=3 uid="uid://sx7qln8ivvun"]
 
-[ext_resource type="Script" uid="uid://bw6oohpl6s4ck" path="res://core/data_types/card_effect.gd" id="1_vw1vq"]
-[ext_resource type="Script" uid="uid://t8oqbwegffdl" path="res://features/combat/effects/block_effect.gd" id="2_8ckax"]
-[ext_resource type="Script" uid="uid://1bxgs700imir" path="res://core/data_types/card_data.gd" id="3_3iopm"]
+[ext_resource type="Script" path="res://core/data_types/card_effect.gd" id="1_vw1vq"]
+[ext_resource type="Script" path="res://features/combat/effects/block_effect.gd" id="2_8ckax"]
+[ext_resource type="Script" path="res://core/data_types/card_data.gd" id="3_3iopm"]
 
-[sub_resource type="Resource" id="Resource_60drn"]
+[sub_resource type="Resource" id="Resource_vw1vq"]
 script = ExtResource("2_8ckax")
 amount = 4
 target = 1
@@ -16,5 +16,6 @@ description = "Bad dreams get tangled in the strings."
 kind = 1
 school = 1
 cost = 1
+in_reward_pool = false
 target_rule = 1
-effects = Array[ExtResource("1_vw1vq")]([SubResource("Resource_60drn")])
+effects = Array[ExtResource("1_vw1vq")]([SubResource("Resource_vw1vq")])

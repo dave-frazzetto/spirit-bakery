@@ -15,5 +15,6 @@ description = "A parasite spore. Enemies attach it to your cards: playing a spor
 rules_text = "Deal 2 damage to yourself"
 placeholder_color = Color(0.6039216, 0.5411765, 0.2901961, 1)
 kind = 2
+in_reward_pool = false
 target_rule = 1
 effects = Array[ExtResource("1_i0er8")]([SubResource("Resource_poxox")])

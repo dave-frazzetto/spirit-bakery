@@ -174,13 +174,13 @@ func wake(target: Combatant, bonus: int = 0) -> void:
 	engine.record(expired)
 
 
-## [param target] gains [param amount] block, cut by its Frail ([method DamageCalc.block_gain]). Every block path (cards,
-## enemy block, block given to allies, the witch passive start block) goes through here. Nothing is recorded when
-## no block is left to gain.
+## [param target] gains [param amount] block: the witch gets her Moonlight on top (+1 per stack, once per call, read
+## live), then Frail cuts it ([method DamageCalc.block_gain]). Every block path (cards, enemy block, block given to allies,
+## the witch passive start block) goes through here. Nothing is recorded when no block is left to gain.
 func gain_block(target: Combatant, amount: int) -> void:
 	if not target.is_alive():
 		return
-	amount = DamageCalc.block_gain(target, amount)
+	amount = DamageCalc.block_gain(target, amount, engine.moonlight() if target.is_witch else 0)
 	if amount <= 0:
 		return
 	target.block += amount
