@@ -22,6 +22,10 @@ const ITEM_ICON_SCENE: PackedScene = preload("res://core/ui/item_icon.tscn")
 @export var have_color: Color = Color(0.18, 0.36, 0.14)
 ## Ink colour of an ingredient that is short.
 @export var missing_color: Color = Color(0.68, 0.1, 0.06)
+## Ingredient badge: first %d is what is left after tonight's plan, second the amount one batch needs.
+@export var ingredient_badge_format: String = "%d/%d"
+## Ingredient tooltip line: have, need.
+@export var ingredient_tip_format: String = "have %d, need %d"
 ## Font size of the ingredient lines.
 @export_range(8, 64) var ingredient_font_size: int = 24
 ## Theme type variation of the entry, and of the entry under the pointer (an addable one).
@@ -53,7 +57,7 @@ const ITEM_ICON_SCENE: PackedScene = preload("res://core/ui/item_icon.tscn")
 @export var touch_addable_tooltip: String = "Tap, or drag it onto tonight's incantation, to add a batch"
 
 var recipe: RecipeData
-## Ingredient id -> its icon (the "xN" badge is the amount needed, red when the plan leaves too little).
+## Ingredient id -> its icon (the "left/need" badge, red when the plan leaves too little).
 var ingredient_icons: Dictionary[StringName, ItemIcon] = {}
 var _tier_note: String = ""
 ## Why the recipe cannot be added (ShiftPlanner.BLOCK_* or [constant BLOCK_LOCKED]).
@@ -98,9 +102,11 @@ func refresh(planner: ShiftPlanner, locked: bool = false) -> void:
 	var need: Dictionary[StringName, int] = GameState.amounts_to_bundle(recipe.ingredients)
 	for id: StringName in ingredient_icons:
 		var left: int = planner.remaining_ingredient(id)
-		var badge: Label = ingredient_icons[id].get_node("Badge") as Label
-		badge.add_theme_color_override(&"font_color", Color.WHITE if left >= need.get(id, 0) else missing_color)
-		ingredient_icons[id].modulate = Color.WHITE if left >= need.get(id, 0) else Color(1, 0.75, 0.75)
+		var needed: int = need.get(id, 0)
+		var icon: ItemIcon = ingredient_icons[id]
+		icon.set_badge_text(ingredient_badge_format % [left, needed], ingredient_tip_format % [left, needed])
+		icon.badge().add_theme_color_override(&"font_color", Color.WHITE if left >= needed else missing_color)
+		icon.modulate = Color.WHITE if left >= needed else Color(1, 0.75, 0.75)
 	_refresh_tier_note()
 	block_reason = BLOCK_LOCKED if locked else planner.block_reason(recipe)
 	modulate.a = blocked_alpha if is_blocked() else 1.0

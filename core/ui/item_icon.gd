@@ -21,6 +21,10 @@ const EDGES: Dictionary[int, float] = {IconSize.SMALL: 48.0, IconSize.MEDIUM: 72
 var item: Resource
 ## The count in the badge; negative hides it.
 var count: int = -1
+## Replaces the "xN" badge text when not empty (e.g. "3/2"); set with [method set_badge_text].
+var badge_override: String = ""
+## Extra tooltip line under the name (e.g. "have 3, need 2"); set with [method set_badge_text].
+var tip_suffix: String = ""
 
 @onready var _art: ArtView = $Art
 @onready var _badge: Label = $Badge
@@ -40,6 +44,20 @@ func set_item(resource: Resource, amount: int = -1) -> void:
 		_refresh()
 
 
+## Shows [param text] in the badge instead of "xN" and [param tooltip_extra] as a second tooltip line.
+## Call after [method set_item]; passing "" for both restores the default.
+func set_badge_text(text: String, tooltip_extra: String = "") -> void:
+	badge_override = text
+	tip_suffix = tooltip_extra
+	if is_node_ready():
+		_refresh()
+
+
+## The badge label, for colouring (the tint of a short ingredient).
+func badge() -> Label:
+	return _badge
+
+
 func display_name() -> String:
 	if item == null:
 		return ""
@@ -52,6 +70,8 @@ func tip_text() -> String:
 	var text: String = display_name()
 	if item is RecipeData and not (item as RecipeData).description.is_empty():
 		text += "\n" + (item as RecipeData).description
+	if not tip_suffix.is_empty():
+		text += "\n" + tip_suffix
 	return text
 
 
@@ -95,5 +115,5 @@ func _refresh() -> void:
 	_art.border_width = 2.0
 	_blink.animation = (item as IngredientData).icon_animation if item is IngredientData else null
 	tooltip_text = tip_text()
-	_badge.visible = count >= 0
-	_badge.text = "x%d" % count
+	_badge.visible = count >= 0 or not badge_override.is_empty()
+	_badge.text = badge_override if not badge_override.is_empty() else "x%d" % count

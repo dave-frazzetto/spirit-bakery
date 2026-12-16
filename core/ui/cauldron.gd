@@ -5,7 +5,21 @@ extends Control
 ## its brew glowing and bubbles rising from the surface while it is hot. Cold (today's baking done): no fire, no glow,
 ## no bubbles, a dull brew. Pure presentation: the kitchen calls [method set_hot]; it reads no game state.
 ## Everything is drawn in [method _draw] relative to the control's size, so it scales with the spot it sits in.
+## With [member animated] off it is drawn once, static: no [method _process], no redraw loop, and [method pulse] /
+## [method sputter] do nothing (Pastry Time's rhythm target, where any per-frame cost lags the beat).
 
+## Animates (bubbles, flames, glow, ladle, [method pulse], [method sputter]). Off: drawn once, static, and it costs
+## nothing per frame (the rhythm game's target cauldron).
+@export var animated: bool = true:
+	set(value):
+		animated = value
+		if not animated:
+			_bubbles.clear()
+			_clear_effects()
+			_time = 0.0
+			_ladle_phase = 0.0
+		_refresh_processing()
+		queue_redraw()
 ## Hot (bubbling) or cold.
 @export var hot: bool = true:
 	set(value):
@@ -141,7 +155,7 @@ func bubble_count() -> int:
 ## A hit: bursts bubbles from the brew and flares the glow and flames for a moment while the pot flashes.
 ## Does nothing while cold. [param strength] scales the burst (1 = normal).
 func pulse(strength: float = 1.0) -> void:
-	if not hot:
+	if not hot or not animated:
 		return
 	strength = maxf(strength, 0.0)
 	_surge = minf(maxf(_surge, strength), 2.0)
@@ -155,7 +169,7 @@ func pulse(strength: float = 1.0) -> void:
 
 ## A miss: the flames dip for a moment and a small puff of grey smoke rises from the brew. Does nothing while cold.
 func sputter() -> void:
-	if not hot:
+	if not hot or not animated:
 		return
 	_sputter = 1.0
 	for i: int in sputter_puff_count:
@@ -179,7 +193,7 @@ func _clear_effects() -> void:
 
 
 func _refresh_processing() -> void:
-	set_process(hot or ladle or is_reacting())
+	set_process(animated and (hot or ladle or is_reacting()))
 
 
 func _process(delta: float) -> void:
