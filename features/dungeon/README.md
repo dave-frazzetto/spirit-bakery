@@ -124,6 +124,10 @@ and contains the `RewardPicker`. The picker owns the cards (`ui/reward_card.tscn
 down and closed; the reveal turns those same nodes over in ascending rarity and then opens the picker. `DungeonRun` calls `play` per
 level, `redeal` after a reroll, `show_ready` for an offer restored from a save, `close` after the last and `cancel` on abandon. Order and steps
 are node-free in `logic/level_reveal_plan.gd`, every number is in `data/dungeon/level_reveal_settings.tres`. `instant` skips the reveal.
+The first offer of a batch opens with the ritual: a layer behind the cards (`BallInside`: halo, depth, haze) and one in front (`BallFront`: `fog.gdshader`,
+glass) scale together with the picker, so the viewer sinks into the ball while the fog clears. Taps on the screen skip it
+(`logic/level_reveal_skip.gd`: never the first ritual of a save, story flag `level_reveal_seen`). Art: `tools/art/build_reveal_art.gd` bakes
+`assets/art/cards/card_back.png` and `assets/art/reveal/`; replace the PNGs to change it.
 Look at it with `$GODOT --path . res://tools/reveal/shoot_reveal.tscn -- <out_dir> cur 2,4,open` (rarities c / u / r, moments in seconds).
 
 Sacrificial wells (PRD `obi-level-and-sacrificial-well`): a map node's `well_spot` names a gathering spot of its room

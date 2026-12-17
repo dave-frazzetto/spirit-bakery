@@ -45,3 +45,11 @@ func test_each_rarity_plays_its_own_effect_and_a_reroll_plays_the_same_for_all()
 		assert_eq(step.effect, LevelRevealPlan.Effect.PLAIN)
 		assert_eq(step.flip_seconds, settings.redeal_flip_seconds)
 	assert_eq(LevelRevealPlan.effect_of(CardData.Rarity.LEGENDARY), LevelRevealPlan.Effect.RARE)
+
+
+func test_the_first_ritual_cannot_be_skipped_and_later_ones_take_the_set_taps() -> void:
+	var first := LevelRevealSkip.new(false, 3)
+	for i: int in 10:
+		assert_false(first.tap(), "never on the first one")
+	var later := LevelRevealSkip.new(true, 3)
+	assert_eq([later.tap(), later.tap(), later.tap(), later.tap()], [false, false, true, false], "once, on the third")

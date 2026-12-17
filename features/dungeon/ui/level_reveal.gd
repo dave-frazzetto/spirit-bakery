@@ -1,8 +1,12 @@
 class_name LevelReveal
 extends Control
-## The screen of Obi's level-up offers (PRD `level-up-crystal-ball-reveal`): it covers the dungeon, deals the offer's
-## cards face down and turns them over one by one in ascending rarity; then the player picks on the same cards
-## ([RewardPicker], a child of this scene). It stays up for a whole batch of levels.
+## The screen of Obi's level-up offers (PRD `level-up-crystal-ball-reveal`). It covers the dungeon, sinks into a foggy
+## crystal ball until the fog clears on the offer's card backs (the ritual, once per batch of levels), and turns them
+## over one by one in ascending rarity; then the player picks on the same cards ([RewardPicker], a child of this scene).
+## It stays up for the whole batch.
+##
+## The ball has a layer behind the cards (its inside) and one in front (fog and glass); both and the cards scale
+## together ([method _set_ball_size]), so the cards lie inside the ball all the way in.
 ##
 ## The host ([DungeonRun]) owns the offers: it calls [method play] for each one, [method redeal] after a reroll,
 ## [method show_ready] for an offer restored from a save and [method close] when none is left, and listens to the
@@ -14,6 +18,11 @@ signal revealed()
 @export var settings: LevelRevealSettings
 
 @onready var _backdrop: ColorRect = %Backdrop
+@onready var _ball_inside: Control = %BallInside
+@onready var _ball_front: Control = %BallFront
+@onready var _fog: ColorRect = %Fog
+@onready var _haze: ColorRect = %Haze
+@onready var _glass: TextureRect = %Glass
 @onready var _picker: RewardPicker = %RewardPicker
 
 ## Counts the sequences started: one that finds a newer number after a wait has been replaced and stops.
@@ -21,12 +30,38 @@ var _sequence: int = 0
 var _tween: Tween
 ## The card just taken (it leaves last); -1 when the offer was skipped.
 var _taken: int = -1
+## Set while the ritual plays and taps count towards skipping it.
+var _skip: LevelRevealSkip
+var _drift: float = 0.0
+var _zoom: float = 1.0
+var _thickness: float = 0.0
 
 
 func _ready() -> void:
 	_picker.card_chosen.connect(func(card: CardData) -> void: _taken = _picker.get_offer().find(card))
 	_picker.skipped.connect(func() -> void: _taken = -1)
 	cancel()
+
+
+func _process(delta: float) -> void:
+	if not visible:
+		return
+	_drift += delta * settings.fog_speed
+	_set_fog(&"drift", _drift)
+	(_haze.material as ShaderMaterial).set_shader_parameter(&"drift", -_drift * 0.6)
+
+
+## Taps and clicks anywhere on the screen (the cards ignore the pointer until they can be picked).
+func _gui_input(event: InputEvent) -> void:
+	var click := event as InputEventMouseButton
+	if click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT:
+		tap()
+
+
+## One tap during the ritual; the last of [member LevelRevealSettings.skip_taps] jumps to the card backs.
+func tap() -> void:
+	if _skip != null and _skip.tap():
+		_skip_ritual()
 
 
 func get_picker() -> RewardPicker:
@@ -45,12 +80,14 @@ func play(offer: Array[CardData], rerolls_left: int = -1, instant: bool = false)
 	if already_open:
 		if not await _clear_table(sequence):
 			return
-	else:
-		_picker.clear()
-		_new_tween().tween_property(_backdrop, ^"modulate:a", 1.0, settings.fade_in_seconds)
-		if not await _tween_done(sequence):
-			return
-	await _deal_and_flip(sequence, offer, rerolls_left, false)
+		_inside_the_ball()
+		_picker.deal(offer, rerolls_left)
+		if await _lay_backs(sequence):
+			await _flip_all(sequence, false)
+		return
+	_picker.deal(offer, rerolls_left)
+	if await _ritual(sequence):
+		await _flip_all(sequence, false)
 
 
 ## A reroll: new backs in place of the cards, then quick flips that are the same for every rarity.
@@ -58,14 +95,17 @@ func redeal(offer: Array[CardData], rerolls_left: int = -1, instant: bool = fals
 	if instant:
 		show_ready(offer, rerolls_left)
 		return
-	await _deal_and_flip(_begin(), offer, rerolls_left, true)
+	var sequence: int = _begin()
+	_picker.deal(offer, rerolls_left)
+	_picker.get_buttons().modulate.a = 1.0  # They stay put (closed) while the new cards turn.
+	await _flip_all(sequence, true)
 
 
 ## Shows [param offer] face up, with no reveal (an offer restored from a save).
 func show_ready(offer: Array[CardData], rerolls_left: int = -1) -> void:
 	_begin()
 	_open_screen()
-	_backdrop.modulate.a = 1.0
+	_inside_the_ball()
 	_picker.show_offer(offer, rerolls_left)
 	revealed.emit()
 
@@ -90,8 +130,13 @@ func close(instant: bool = false) -> void:
 func cancel() -> void:
 	_begin()
 	_picker.clear()
-	_backdrop.modulate.a = 0.0
+	_set_shown(0.0)
 	hide()
+
+
+## How thick the fog is now: 1 = the ball is full, 0 = clear.
+func get_fog() -> float:
+	return _thickness if _fog.visible else 0.0
 
 
 func _open_screen() -> void:
@@ -100,21 +145,103 @@ func _open_screen() -> void:
 	show()
 
 
-func _deal_and_flip(sequence: int, offer: Array[CardData], rerolls_left: int, plain: bool) -> void:
-	_picker.deal(offer, rerolls_left)
-	if plain:
-		_picker.get_buttons().modulate.a = 1.0  # They stay put (disabled) while the new cards turn.
-	else:
-		var tween: Tween = _new_tween().set_parallel()
-		for view: RewardCard in _picker.get_cards():
-			view.get_turn().modulate.a = 0.0
-			tween.tween_property(view.get_turn(), ^"modulate:a", 1.0, settings.backs_fade_seconds)
-		if not await _tween_done(sequence) or not await _wait(sequence, settings.backs_pause_seconds):
-			return
-	for step: LevelRevealPlan.Step in LevelRevealPlan.steps(offer, settings, plain):
+#region Ritual
+## The dark background and the foggy ball appear, the viewer sinks into the ball and the fog clears on the backs.
+func _ritual(sequence: int) -> bool:
+	_set_zoom(0.0)
+	_set_thickness(1.0)
+	_set_shown(0.0)
+	_picker.modulate.a = 0.0
+	_skip = LevelRevealSkip.new(GameState.get_flag(LevelRevealSkip.SEEN_FLAG), settings.skip_taps)
+	var clear_at: float = settings.fade_in_seconds + settings.zoom_seconds * settings.fog_clear_start
+	var tween: Tween = _new_tween().set_parallel()
+	tween.tween_method(_set_shown, 0.0, 1.0, settings.fade_in_seconds)
+	tween.tween_method(_set_zoom, 0.0, 1.0, settings.zoom_seconds).set_delay(settings.fade_in_seconds) \
+			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	# The cards are there from the moment the fog starts to clear; until then it hides them.
+	tween.tween_property(_picker, ^"modulate:a", 1.0, 0.01).set_delay(clear_at)
+	tween.tween_method(_set_thickness, 1.0, 0.0, settings.fog_clear_seconds).set_delay(clear_at)
+	if not await _tween_done(sequence):
+		return false
+	_skip = null
+	return true
+
+
+## Jumps to the card backs: the rest of the ritual in a moment. The flips always play.
+func _skip_ritual() -> void:
+	var sequence: int = _begin()
+	var zoom: float = _zoom
+	var thickness: float = _thickness
+	_picker.modulate.a = 1.0
+	var tween: Tween = _new_tween().set_parallel()
+	tween.tween_method(_set_shown, _backdrop.modulate.a, 1.0, settings.skip_seconds)
+	tween.tween_method(_set_zoom, zoom, 1.0, settings.skip_seconds).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
+	tween.tween_method(_set_thickness, thickness, 0.0, settings.skip_seconds)
+	if await _tween_done(sequence):
+		await _flip_all(sequence, false)
+
+
+## The state the ritual ends in, at once.
+func _inside_the_ball() -> void:
+	_set_shown(1.0)
+	_set_zoom(1.0)
+	_set_thickness(0.0)
+	_picker.modulate.a = 1.0
+
+
+func _set_shown(amount: float) -> void:
+	_backdrop.modulate.a = amount
+	_ball_inside.modulate.a = amount
+	_ball_front.modulate.a = amount
+
+
+## 0 = the ball as it appears, 1 = inside it. The size grows by a constant factor per step, like walking closer.
+func _set_zoom(amount: float) -> void:
+	_zoom = amount
+	_glass.modulate.a = lerpf(1.0, settings.glass_inside_alpha, amount)  # Seen from inside, the glass is faint.
+	_set_ball_size(settings.ball_start_size * pow(settings.ball_end_size / settings.ball_start_size, amount))
+
+
+func _set_ball_size(pixels: float) -> void:
+	for layer: Control in [_ball_inside, _ball_front]:
+		layer.pivot_offset = layer.size * 0.5
+		layer.scale = Vector2.ONE * (pixels / _fog.size.x)
+	_picker.pivot_offset = _picker.size * 0.5
+	_picker.scale = Vector2.ONE * (pixels / settings.ball_end_size)
+
+
+func _set_thickness(amount: float) -> void:
+	_thickness = amount
+	_set_fog(&"thickness", amount)
+	_fog.visible = amount > 0.0
+
+
+func _set_fog(parameter: StringName, value: float) -> void:
+	(_fog.material as ShaderMaterial).set_shader_parameter(parameter, value)
+#endregion
+
+
+#region Cards
+## The backs of the next level of a batch appear, with no ritual.
+func _lay_backs(sequence: int) -> bool:
+	var tween: Tween = _new_tween().set_parallel()
+	for view: RewardCard in _picker.get_cards():
+		view.get_turn().modulate.a = 0.0
+		tween.tween_property(view.get_turn(), ^"modulate:a", 1.0, settings.backs_fade_seconds)
+	return await _tween_done(sequence)
+
+
+## Turns the dealt cards over one by one, then lets the player choose.
+func _flip_all(sequence: int, plain: bool) -> void:
+	if not plain and not await _wait(sequence, settings.backs_pause_seconds):
+		return
+	for step: LevelRevealPlan.Step in LevelRevealPlan.steps(_picker.get_offer(), settings, plain):
 		_picker.get_cards()[step.index].add_flip(_new_tween(), step.flip_seconds)
 		if not await _tween_done(sequence) or not await _wait(sequence, step.pause_seconds):
 			return
+	if not GameState.get_flag(LevelRevealSkip.SEEN_FLAG):
+		GameState.set_flag(LevelRevealSkip.SEEN_FLAG)
+		SaveGame.save_soon(LevelRevealSkip.SEEN_FLAG)
 	if not await _wait(sequence, settings.pick_guard_seconds):
 		return
 	_picker.open(settings.leave_seconds)
@@ -138,12 +265,14 @@ func _clear_table(sequence: int) -> bool:
 		return false
 	_picker.clear()
 	return true
+#endregion
 
 
 #region Sequencing
 ## Starts a new sequence: whatever was playing stops.
 func _begin() -> int:
 	_sequence += 1
+	_skip = null
 	if _tween != null:
 		_tween.kill()
 	_tween = null

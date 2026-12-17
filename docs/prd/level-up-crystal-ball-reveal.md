@@ -32,7 +32,7 @@ Level-ups are the main reward moment of a run and felt like a menu opening; rari
 - FR-2 The offer is sorted once (`LevelRevealPlan.sorted`): common, uncommon, rare, Legendary last; stable within a rarity.
 - FR-3 The player picks inside the ball: the cards stay where they landed, glows included; Skip and Reroll fade in below.
   Cards can be picked about 0.4 s after the last flip. On a pick the others fade out, then the taken one leaves.
-- FR-4 Ritual: dark background, a foggy crystal ball, a slow zoom until it fills the screen, the fog clears on the backs.
+- FR-4 Ritual: dark background, a foggy crystal ball with a sharp glass edge on a red cushion, a slow zoom until it fills the screen, the fog clears on the backs.
   Long on purpose.
 - FR-5 The first ritual of a save cannot be skipped (flag `level_reveal_seen`, set when its flips finish). Later, three taps
   or clicks anywhere skip the ritual to the backs. Flips are never skipped and nothing explains the skip.
