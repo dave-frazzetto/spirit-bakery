@@ -3,7 +3,7 @@ extends Node
 ## with an offer of the given rarities and saves a PNG at each moment. Exits by itself.
 ##   $GODOT --path . res://tools/reveal/shoot_reveal.tscn -- <out_dir> <rarities> <seconds,seconds,...>
 ## rarities: one letter per card, c / u / r (for example "cur"); seconds count from the start of the reveal.
-## The word "open" as a moment waits until the cards can be picked.
+## Words as moments: "open" waits until the cards can be picked, "pick" then takes the last card and shows it leaving.
 
 const REVEAL: PackedScene = preload("res://features/dungeon/ui/level_reveal.tscn")
 const ROOM_WORLD: PackedScene = preload("res://features/dungeon/world/room_world.tscn")
@@ -37,6 +37,10 @@ func _run() -> void:
 			while not reveal.get_picker().is_open():
 				await get_tree().process_frame
 			await get_tree().create_timer(0.5).timeout
+		elif moment == "pick":
+			reveal.get_picker().choose(args[1].length() - 1)
+			reveal.close()
+			await get_tree().create_timer(reveal.settings.leave_seconds * 1.1).timeout
 		else:
 			while clock[0] < float(moment):
 				await get_tree().process_frame

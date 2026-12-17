@@ -38,6 +38,40 @@ extends Resource
 @export_range(0.0, 2.0, 0.05, "suffix:s") var pick_guard_seconds: float = 0.4
 ## Seconds the cards not taken need to fade out; the taken one follows.
 @export_range(0.0, 2.0, 0.05, "suffix:s") var leave_seconds: float = 0.3
+@export_group("Common")
+## Sparkles of the small puff when the card turns.
+@export_range(0, 200) var common_sparkles: int = 10
+@export var common_color: Color = Color(1.0, 0.95, 0.82)
+@export_group("Uncommon")
+## Seconds the card shakes before it turns.
+@export_range(0.0, 5.0, 0.05, "suffix:s") var uncommon_shake_seconds: float = 0.5
+## Strength of the shake, in degrees of turn (it also moves a little).
+@export_range(0.0, 20.0, 0.1) var uncommon_shake: float = 2.0
+@export_range(0, 200) var uncommon_sparkles: int = 28
+## Glow and sparkles; the card's border colour.
+@export var uncommon_color: Color = Color(0.4, 0.7, 1.0)
+@export_range(0.0, 3.0, 0.05) var uncommon_glow: float = 0.9
+## Speed of the glow's pulse.
+@export_range(0.0, 10.0, 0.1) var uncommon_pulse: float = 2.4
+@export_group("Rare")
+## Seconds the card shakes; the shake starts like an uncommon's and grows to [member rare_shake].
+@export_range(0.0, 10.0, 0.05, "suffix:s") var rare_shake_seconds: float = 1.5
+@export_range(0.0, 30.0, 0.1) var rare_shake: float = 7.0
+## Seconds of the flight around the viewer, and how many times it goes round.
+@export_range(0.0, 10.0, 0.05, "suffix:s") var rare_flight_seconds: float = 2.0
+@export_range(1, 3) var rare_flight_turns: int = 1
+## Sparkles of the landing (each of the two colours).
+@export_range(0, 300) var rare_sparkles: int = 70
+@export var rare_gold: Color = Color(1.0, 0.68, 0.16)
+@export var rare_purple: Color = Color(0.5, 0.16, 1.0)
+@export_range(0.0, 3.0, 0.05) var rare_glow: float = 1.15
+@export_range(0.0, 10.0, 0.1) var rare_pulse: float = 1.5
+## Strength of the screen flash at the landing (0 = none) and how long it takes to fade.
+@export_range(0.0, 1.0, 0.05) var rare_flash: float = 0.55
+@export_range(0.0, 2.0, 0.05, "suffix:s") var rare_flash_seconds: float = 0.45
+## How far the screen shakes at the landing, and for how long.
+@export_range(0.0, 60.0, 1.0, "suffix:px") var rare_quake: float = 14.0
+@export_range(0.0, 2.0, 0.05, "suffix:s") var rare_quake_seconds: float = 0.45
 @export_group("Reroll")
 ## Seconds of each quick flip after a reroll (the same for every rarity).
 @export_range(0.05, 3.0, 0.05, "suffix:s") var redeal_flip_seconds: float = 0.2

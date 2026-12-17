@@ -128,6 +128,9 @@ The first offer of a batch opens with the ritual: a layer behind the cards (`Bal
 glass) scale together with the picker, so the viewer sinks into the ball while the fog clears. Taps on the screen skip it
 (`logic/level_reveal_skip.gd`: never the first ritual of a save, story flag `level_reveal_seen`). Art: `tools/art/build_reveal_art.gd` bakes
 `assets/art/cards/card_back.png` and `assets/art/reveal/`; replace the PNGs to change it.
+What each flip plays comes from `LevelRevealPlan.Step`: the shake and the glow are on `RewardCard`, bursts, rings and the flash are 2D in `ui/reveal_fx.gd` (one
+layer over the cards, one under them), and a rare card flies round the viewer in `ui/card_flight.tscn`, a small 3D world that renders only while a card is in
+the air. The card's sides are drawn one z step above the glows, so a glow never lies over the next card.
 Look at it with `$GODOT --path . res://tools/reveal/shoot_reveal.tscn -- <out_dir> cur 2,4,open` (rarities c / u / r, moments in seconds).
 
 Sacrificial wells (PRD `obi-level-and-sacrificial-well`): a map node's `well_spot` names a gathering spot of its room
