@@ -1,5 +1,5 @@
 extends GutTest
-## The effects of Obi's later stars (PRD familiar-constellations): Kindled Chain, Desperation, Shellbreaker, Obi's Paw,
+## The effects of Obi's later stars (PRD familiar-constellations): Desperation, Shellbreaker, Obi's Paw,
 ## Blaze, Second Wind in the combat engine; the sums of FamiliarModifiers; Bone Hoard, Lucky Basket, Keen Eye and
 ## Second Wind in the run. In-memory fixtures only, no designer data values.
 
@@ -98,45 +98,7 @@ func test_damage_notes_follow_the_live_state() -> void:
 #endregion
 
 
-#region Kindled Chain and Blaze
-func test_kindled_chain_gives_moonlight_before_the_replay_resolves() -> void:
-	var p := WitchPassives.new()
-	p.chain_moonlight = 2
-	p.chain_min_cards = 3
-	var e: CombatEngine = _engine(p, [_hit(1), _hit(2), _hit(3)] as Array[CardData])
-	e.play_card(0)
-	e.play_card(0)
-	assert_eq(e.moonlight(), 0, "two cards: not yet")
-	var from: int = e.event_log.size()
-	e.play_card(0)
-	assert_eq(e.moonlight(), 2)
-	var gained_at: int = -1
-	var activated_at: int = -1
-	for i: int in range(from, e.event_log.size()):
-		var ev: CombatEvent = e.event_log[i]
-		if ev.type == CombatEvent.Type.STATUS_APPLIED and gained_at < 0 and ev.status is MoonlightStatus:
-			gained_at = i
-		if ev.type == CombatEvent.Type.ACTIVATION and activated_at < 0:
-			activated_at = i
-	assert_gt(gained_at, -1)
-	assert_lt(gained_at, activated_at, "the Moonlight is there before the first card resolves")
-	assert_eq(_first_damage(e, from), 4, "and adds nothing to the hit")
-	e.hand = [_hit(4)] as Array[CardData]
-	e.play_card(0)
-	assert_eq(e.moonlight(), 4, "every play that leaves 3+ cards gives it")
-
-
-func test_a_broken_sequence_gives_no_kindled_moonlight() -> void:
-	var p := WitchPassives.new()
-	p.chain_moonlight = 1
-	p.chain_min_cards = 3
-	var e: CombatEngine = _engine(p, [_hit(1), _hit(2), _hit(6)] as Array[CardData])
-	e.play_card(0)
-	e.play_card(0)
-	e.play_card(0)
-	assert_eq(e.moonlight(), 0, "the last card broke the chain: it starts a sequence of one")
-
-
+#region Blaze
 func test_blaze_gives_moonlight_every_player_turn() -> void:
 	var p := WitchPassives.new()
 	p.turn_moonlight = 2
@@ -305,9 +267,6 @@ func _mods(ranks: Dictionary) -> FamiliarModifiers:
 		_star(&"wind", func(s: StarData) -> void:
 			s.second_wind_percent = 30
 			s.second_wind_percent_per_rank = 10),
-		_star(&"chain", func(s: StarData) -> void:
-			s.chain_moonlight = 1
-			s.chain_min_cards = 4),
 		_star(&"desp", func(s: StarData) -> void:
 			s.low_health_damage_percent = 15
 			s.low_health_percent = 40),
@@ -319,12 +278,10 @@ func _mods(ranks: Dictionary) -> FamiliarModifiers:
 
 
 func test_modifiers_sum_the_new_effects_per_rank() -> void:
-	var m: FamiliarModifiers = _mods({&"bones": 2, &"basket": 3, &"eye": 1, &"chain": 2, &"desp": 3, &"shell": 2, &"paw": 3, &"blaze": 2})
+	var m: FamiliarModifiers = _mods({&"bones": 2, &"basket": 3, &"eye": 1, &"desp": 3, &"shell": 2, &"paw": 3, &"blaze": 2})
 	assert_eq(m.bones_per_enemy, 2)
 	assert_eq(m.gather_bonus, 3)
 	assert_eq(m.rerolls, 1)
-	assert_eq(m.chain_moonlight, 2)
-	assert_eq(m.chain_min_cards, 4)
 	assert_eq(m.low_health_damage_percent, 45)
 	assert_eq(m.low_health_percent, 40)
 	assert_eq(m.block_breaker_percent, 50)

@@ -157,7 +157,7 @@ Keen Eye (`rerolls_left()` / `use_reroll()`: one count shared by the level-up of
 `DungeonRun._on_reward_rerolled` draws a new offer of the same depth, and the bone shop, where `ShopSession.reroll()` redraws
 the stock) and Second Wind (`witch_passives()` leaves it out once `second_wind_used`; a fight result with
 `CombatResult.second_wind_used` calls `spend_second_wind()`). `rerolls_used` and `second_wind_used` are saved in the run
-block (`SaveFile.SAVE_VERSION` 3). Fight effects (Obi's Paw, Moonlight, damage percents) are in `features/combat/README.md`.
+block (`SaveFile.SAVE_VERSION`). Fight effects (Obi's Paw, Moonlight, damage percents) are in `features/combat/README.md`.
 
 ## Keyboard
 

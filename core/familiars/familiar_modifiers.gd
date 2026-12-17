@@ -24,8 +24,6 @@ var bones_per_enemy: int = 0
 var gather_bonus: int = 0
 ## Free rerolls per run.
 var rerolls: int = 0
-var chain_moonlight: int = 0
-var chain_min_cards: int = 3
 var low_health_damage_percent: int = 0
 var low_health_percent: int = 50
 var block_breaker_percent: int = 0
@@ -81,9 +79,6 @@ func add_star(star: StarData, rank: int = 1) -> void:
 	bones_per_enemy += star.bones_per_enemy * rank
 	gather_bonus += star.gather_bonus * rank
 	rerolls += star.rerolls * rank
-	if star.chain_moonlight > 0:
-		chain_moonlight += star.chain_moonlight * rank
-		chain_min_cards = star.chain_min_cards
 	if star.low_health_damage_percent > 0:
 		low_health_damage_percent += star.low_health_damage_percent * rank
 		low_health_percent = star.low_health_percent
@@ -99,8 +94,6 @@ func to_witch_passives(second_wind_spent: bool = false) -> WitchPassives:
 	var passives := WitchPassives.new()
 	passives.sacrifice_unlocked = sacrifice_unlocked
 	passives.start_block = start_block
-	passives.chain_moonlight = chain_moonlight
-	passives.chain_min_cards = chain_min_cards
 	passives.low_health_damage_percent = low_health_damage_percent
 	passives.low_health_percent = low_health_percent
 	passives.block_breaker_percent = block_breaker_percent

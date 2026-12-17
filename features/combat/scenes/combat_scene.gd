@@ -39,8 +39,8 @@ const KEY_SETTINGS := &"combat_settings"
 const KEY_STAGE := &"combat_stage"
 ## Payload key (Dictionary, the host's story context: [StoryTriggers] keys): when present, a play that links a
 ## card to the previous one announces [constant StoryTriggers.SEQUENCE_LINKED] to the StoryDirector with it, and
-## input waits for its beats (Obi's sequence tip). A play that gains the witch Moonlight likewise announces
-## [constant StoryTriggers.MOONLIGHT_GAINED] (after the sequence tip when both happen). Absent (tests, combat test, debug): combat fires nothing.
+## input waits for its beats (Obi's sequence tip).
+## Absent (tests, combat test, debug): combat fires nothing.
 const KEY_STORY_CONTEXT := &"combat_story_context"
 const HAND_CARD_SCENE: PackedScene = preload("res://features/combat/scenes/hand_card.tscn")
 const COMBATANT_SCENE: PackedScene = preload("res://features/combat/scenes/combatant_view.tscn")
@@ -202,8 +202,6 @@ var _story_context: Dictionary = {}
 var _announces_story: bool = false
 ## The batch being played back linked a card to the one before it.
 var _sequence_linked: bool = false
-## A play gave the witch Moonlight; announced after the playback like [member _sequence_linked].
-var _moonlight_gained: bool = false
 ## Obi's Paw button (null without the star), placed by Obi each frame.
 var _paw_button: PawButton
 
@@ -1294,9 +1292,6 @@ func _present(events: Array[CombatEvent]) -> void:
 	if _sequence_linked:
 		_sequence_linked = false
 		await _announce_sequence_linked()
-	if _moonlight_gained:
-		_moonlight_gained = false
-		await _announce_moonlight_gained()
 	_busy = false
 	_refresh_buttons()
 	_refresh_hand_live()
@@ -1314,22 +1309,11 @@ func _announce_sequence_linked() -> void:
 	await StoryDirector.fire(StoryTriggers.SEQUENCE_LINKED, _story_context)
 
 
-## A play that gave the witch Moonlight: announces it to the StoryDirector (Obi's once-per-game Moonlight tip).
-func _announce_moonlight_gained() -> void:
-	if not _announces_story or _engine.is_over():
-		return
-	await StoryDirector.fire(StoryTriggers.MOONLIGHT_GAINED, _story_context)
-
-
 func _play_event(event: CombatEvent) -> void:
-	# A linking or Moonlight play that also ended the turn: Obi talks before the enemies act.
-	if (_sequence_linked or _moonlight_gained) and (event.type == CombatEvent.Type.TURN_AUTO_ENDED or event.type == CombatEvent.Type.ENEMY_TURN_STARTED):
-		if _sequence_linked:
-			_sequence_linked = false
-			await _announce_sequence_linked()
-		if _moonlight_gained:
-			_moonlight_gained = false
-			await _announce_moonlight_gained()
+	# A linking play that also ended the turn: Obi talks before the enemies act.
+	if _sequence_linked and (event.type == CombatEvent.Type.TURN_AUTO_ENDED or event.type == CombatEvent.Type.ENEMY_TURN_STARTED):
+		_sequence_linked = false
+		await _announce_sequence_linked()
 	_state.apply(event)
 	var popup_time: float = _beat() * popup_beats
 	var target_view: CombatantView = _views.get(event.target) if event.target != null else null
@@ -1509,8 +1493,6 @@ func _play_event(event: CombatEvent) -> void:
 				_show_message("%d %s added to your %s pile" % [event.amount, event.cards[0].display_name, event.text])
 			await _wait(0.4)
 		CombatEvent.Type.STATUS_APPLIED:
-			if event.target != null and event.target.is_witch and event.status != null and event.status.id == &"moonlight":
-				_moonlight_gained = true
 			_refresh_combatant(event.target)
 			if _is_moonlight_event(event):
 				_refresh_moonlight(true)
