@@ -208,6 +208,8 @@ const fmt = (x, d = 1) => x === null || x === undefined || Number.isNaN(x) ? "" 
 const pct = x => x === null || x === undefined ? "" : Math.round(x * 100) + "%";
 const baseOf = id => base.find(c => c.id === id);
 const isEdited = (c, f) => { const b = baseOf(c.id); return !b || (b[f] || "") !== (c[f] || ""); };
+// Cells to highlight: on a new card every cell is new, so none is.
+const isMarked = (c, f) => !!baseOf(c.id) && isEdited(c, f);
 const editedCards = () => cards.filter(c => header.some(f => isEdited(c, f)));
 const cls = label => label.replace(" ", "");
 
@@ -321,6 +323,9 @@ function onSim({ data }) {
   if (data.run !== run) return;
   busy = false; queue.shift();
   if (data.sim) { sims[data.id] = data.sim; const c = pool.find(x => x.id === data.id); if (c) results[data.id] = L.scoreCard(c, data.sim, weights); }
+  // Show the new score in an open panel, but never while something is being typed in it.
+  const d = $("#detail");
+  if (d.open && d.dataset.id === data.id && !document.activeElement.matches("input:not([type=checkbox]), textarea, select")) { const y = d.scrollTop; showDetail(data.id); d.scrollTop = y; }
   if (!drawTimer) drawTimer = setTimeout(() => { drawTimer = 0; draw(); }, 400);
   next();
 }
@@ -350,13 +355,14 @@ function addCard(from) {
     const id = makeId(name), same = c => c.id === id || c.name.toLowerCase() === name.toLowerCase();
     if (!id) { problem = "The name needs a letter or a number.\n\n"; continue; }
     if (cards.some(same) || gameCards.some(same)) { problem = "Another card already has that name.\n\n"; continue; }
-    const start = from ? { ...from, description: "", change_note: "" } : { kind: "attack", rarity: "common", cost: "1", target: "opponent_front", effects: "damage(4)", card_text: "Deal 4 damage.", archetype: "shared", role: "filler", school: "dreams" };
+    const start = from ? { ...from, description: "", change_note: "", token: "", reward: "" } : { kind: "attack", rarity: "common", cost: "1", target: "opponent_front", effects: "damage(4)", card_text: "Deal 4 damage.", archetype: "shared", role: "filler", school: "dreams" };
     cards.push({ ...Object.fromEntries(header.map(h => [h, ""])), ...start, id, name });
     notice(""); buildControls(); recompute(id); save(); showDetail(id);
     return;
   }
 }
 function deleteCard(card) {
+  if (!baseOf(card.id) && !confirm(`Delete ${card.name}? It was never saved, so it is gone for good once you leave the page.`)) return;
   const at = cards.indexOf(card), refresh = () => { buildControls(); recompute(card.id); save(); };
   $("#detail").close(); cards.splice(at, 1); delete sims[card.id]; delete results[card.id]; refresh();
   notice(`Deleted ${card.name}.` + (local && baseOf(card.id) ? " It leaves the design file when you save to Godot." : ""), el("button", { onclick: () => { cards.splice(at, 0, card); notice(""); refresh(); } }, "Undo"));
@@ -402,7 +408,7 @@ function draw() {
   $("#table tbody").replaceChildren(...rows.map(rowOf), ...(rows.length ? [] : [el("tr", {}, el("td", { colSpan: COLS.length }, "No card matches these filters."))]));
 }
 function rowOf(c) {
-  const p = P(c), r = R(c), n = L.numbers(p), mark = f => isEdited(c, f) ? " edited" : "", num = (v, extra = "") => el("td", { class: "n" + extra }, v);
+  const p = P(c), r = R(c), n = L.numbers(p), mark = f => isMarked(c, f) ? " edited" : "", num = (v, extra = "") => el("td", { class: "n" + extra }, v);
   return el("tr", {},
     el("td", {}, el("button", { class: "name" + mark("name"), onclick: () => showDetail(c.id) }, c.name), L.statusOf(c, games) !== "in game" ? el("span", { class: "tag", title: c.change_note || "" }, "  " + L.statusOf(c, games)) : null, el("div", { class: "text" + mark("card_text") }, c.card_text)),
     el("td", { class: "n" }, scoreButton(c)),
@@ -466,9 +472,10 @@ function drawChart() {
 // ---------- one card ----------
 function showDetail(id, refresh) {
   const c = cards.find(x => x.id === id), p = P(c), r = R(c), d = $("#detail");
+  d.dataset.id = id;
   if (refresh && d.contains(document.activeElement) && document.activeElement.matches("input:not([type=checkbox]), textarea")) document.activeElement.blur();
   const field = (f, label, node, full) => el("label", { class: full ? "full" : "" }, label, node);
-  const text = (f, label, full, disabled = false) => field(f, label, el("input", { disabled, class: isEdited(c, f) ? "edited" : "", value: c[f] || "", onchange: e => edit(c, f, e.target.value.trim()) }), full);
+  const text = (f, label, full, disabled = false) => field(f, label, el("input", { disabled, class: isMarked(c, f) ? "edited" : "", value: c[f] || "", onchange: e => edit(c, f, e.target.value.trim()) }), full);
   const flag = (f, label) => el("label", { class: "check" }, el("input", { type: "checkbox", checked: c[f] === "yes", onchange: e => edit(c, f, e.target.checked ? "yes" : "") }), label);
   const roles = [...new Set(cards.map(x => x.role))].sort(), fights = Object.entries(L.FIGHTS);
   const changed = header.some(f => isEdited(c, f));
@@ -489,7 +496,7 @@ function showDetail(id, refresh) {
     el("h3", {}, "Edit the card"),
     el("div", { class: "fields" }, text("name", "Name"), text("cost", "Cost (0 to 9)"), field("rarity", "Rarity", pick(c, "rarity", RARITIES)), field("archetype", "Build", pick(c, "archetype", BUILDS)), field("role", "Role", pick(c, "role", roles)), text("moon_phase_cost", "Moon-phase cost"),
       field("kind", "Kind", pick(c, "kind", ["attack", "defense", "utility"])), field("target", "Target", pick(c, "target", ["opponent_front", "self"])),
-      field("effects", "Abilities", effectsBox(c, isEdited(c, "effects") ? "edited" : ""), true), p.errors.length ? el("div", { class: "err full" }, p.errors.join(". ")) : null, text("card_text", L.statusOf(c, games) === "in game" ? "Text on the card (the game writes it from the abilities)" : "Text on the card (not read by the simulator; the game writes its own)", true, L.statusOf(c, games) === "in game"), text("description", "Flavour text", true),
+      field("effects", "Abilities", effectsBox(c, isMarked(c, "effects") ? "edited" : ""), true), p.errors.length ? el("div", { class: "err full" }, p.errors.join(". ")) : null, text("card_text", L.statusOf(c, games) === "in game" ? "Text on the card (the game writes it from the abilities)" : "Text on the card (not read by the simulator; the game writes its own)", true, L.statusOf(c, games) === "in game"), text("description", "Flavour text", true),
       flag("sweep", "Hits every enemy"), flag("ethereal", "Ethereal"), flag("wildcard", "Wildcard"), flag("moon_phase", "Moon-phase"), flag("dynamic_cost", "Cost is previous + 1"), flag("fits_anywhere", "Fits anywhere")),
     el("div", { class: "row", style: "margin-top:16px" }, el("button", { disabled: !changed || !baseOf(id), onclick: () => { Object.assign(c, Object.fromEntries(header.map(f => [f, ""])), baseOf(id)); recompute(id); save(); showDetail(id, true); } }, "Undo edits to this card"),
       el("button", { onclick: () => { d.close(); addCard(c); } }, "Duplicate"), games[id] ? null : el("button", { onclick: () => deleteCard(c) }, "Delete card"))].filter(Boolean));
