@@ -1,56 +1,121 @@
 class_name RewardPicker
 extends Control
-## "Pick one of three" overlay shown after a won combat (SDD 7.11). Reports the
-## choice upward with signals; the owner adds the card to the run deck.
+## The cards of a level-up offer and the choice between them: pick one, skip, or reroll (Keen Eye). Bare on purpose:
+## it has no background, [LevelReveal] puts it inside the crystal ball and turns its cards over. Reports the choice
+## upward with signals; the owner adds the card to the run deck.
+##
+## An offer is dealt face down and closed ([method deal]), then opened ([method open]); closed, nothing can be chosen.
 
 signal card_chosen(card: CardData)
 signal skipped()
-## The player spent a free reroll (Keen Eye) on a new offer; the owner pays and calls [method show_offer] again.
+## The player spent a free reroll (Keen Eye) on a new offer; the owner pays and deals again.
 signal reroll_requested()
 
-@onready var _picker: DeckPicker = %Picker
+const CARD_SCENE: PackedScene = preload("res://features/dungeon/ui/reward_card.tscn")
+
+@onready var _row: HBoxContainer = %Cards
+@onready var _buttons: Control = %Buttons
 @onready var _skip_button: Button = %SkipButton
 @onready var _reroll_button: Button = %RerollButton
 
 var _offer: Array[CardData] = []
+var _cards: Array[RewardCard] = []
+var _open: bool = false
+var _rerolls_left: int = -1
 
 
 func _ready() -> void:
-	_picker.card_picked.connect(func(index: int, _card: CardData) -> void: choose(index))
 	_skip_button.pressed.connect(skip)
 	_reroll_button.pressed.connect(reroll)
+	clear()
 
 
-## Shows the overlay with [param cards] to choose from. [param rerolls_left]: free rerolls the run has left (Keen Eye);
+## Lays [param cards] face down, in the given order. [param rerolls_left]: free rerolls the run has left (Keen Eye);
 ## negative hides the Reroll button (the run has no such star).
-func show_offer(cards: Array[CardData], rerolls_left: int = -1) -> void:
+func deal(cards: Array[CardData], rerolls_left: int = -1) -> void:
+	clear()
 	_offer = cards.duplicate()
-	_picker.set_cards(_offer)
+	_rerolls_left = rerolls_left
 	_reroll_button.visible = rerolls_left >= 0
-	_reroll_button.disabled = rerolls_left <= 0
 	_reroll_button.text = "Reroll (%d left)" % maxi(rerolls_left, 0)
+	for i: int in _offer.size():
+		var view: RewardCard = CARD_SCENE.instantiate()
+		view.card = _offer[i]
+		view.clicked.connect(func(_card: RewardCard) -> void: choose(i))
+		_row.add_child(view)
+		_cards.append(view)
 	show()
 
 
-## Asks for a new offer (the Reroll button). Does nothing while hidden or with no reroll left.
+## Lets the player choose. [param fade_seconds]: the buttons fade in.
+func open(fade_seconds: float = 0.0) -> void:
+	_set_open(true)
+	if fade_seconds > 0.0:
+		create_tween().tween_property(_buttons, ^"modulate:a", 1.0, fade_seconds)
+	else:
+		_buttons.modulate.a = 1.0
+
+
+## Shows [param cards] face up and open at once.
+func show_offer(cards: Array[CardData], rerolls_left: int = -1) -> void:
+	deal(cards, rerolls_left)
+	for view: RewardCard in _cards:
+		view.set_face_up(true)
+	open()
+
+
+## Takes every card off the table and hides.
+func clear() -> void:
+	for view: RewardCard in _cards:
+		_row.remove_child(view)
+		view.queue_free()
+	_cards.clear()
+	_offer = []
+	_set_open(false)
+	_buttons.modulate.a = 0.0
+	hide()
+
+
+## Asks for a new offer (the Reroll button). Does nothing while closed or with no reroll left.
 func reroll() -> void:
-	if visible and _reroll_button.visible and not _reroll_button.disabled:
+	if _open and _rerolls_left > 0:
 		reroll_requested.emit()
 
 
 func choose(index: int) -> void:
-	if not visible or index < 0 or index >= _offer.size():
+	if not _open or index < 0 or index >= _offer.size():
 		return
-	hide()
+	_set_open(false)
 	card_chosen.emit(_offer[index])
 
 
 func skip() -> void:
-	if not visible:
+	if not _open:
 		return
-	hide()
+	_set_open(false)
 	skipped.emit()
 
 
 func get_offer() -> Array[CardData]:
 	return _offer
+
+
+func is_open() -> bool:
+	return _open
+
+
+## The cards on the table, left to right.
+func get_cards() -> Array[RewardCard]:
+	return _cards
+
+
+func get_buttons() -> Control:
+	return _buttons
+
+
+func _set_open(open_now: bool) -> void:
+	_open = open_now
+	_skip_button.disabled = not open_now
+	_reroll_button.disabled = not open_now or _rerolls_left <= 0
+	for view: RewardCard in _cards:
+		view.set_open(open_now)

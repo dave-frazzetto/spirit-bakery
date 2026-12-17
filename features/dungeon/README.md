@@ -119,6 +119,13 @@ run ends). `ui/bone_burst.tscn` (`BoneBurst`) flies them from the vanished group
 plays `assets/audio/sfx/bone_dlin.wav` (built by `tools/sfx/generate_bone_sfx.py`) a step higher. Flight and sound
 tunables are exports on that scene. The level-up offers wait until the bones land.
 
+The offer is shown by `ui/level_reveal.tscn` (`LevelReveal`, PRD `level-up-crystal-ball-reveal`), which covers the dungeon for the whole batch of levels
+and contains the `RewardPicker`. The picker owns the cards (`ui/reward_card.tscn`: a `CardView` and a `card_back.tscn` in one slot), dealt face
+down and closed; the reveal turns those same nodes over in ascending rarity and then opens the picker. `DungeonRun` calls `play` per
+level, `redeal` after a reroll, `show_ready` for an offer restored from a save, `close` after the last and `cancel` on abandon. Order and steps
+are node-free in `logic/level_reveal_plan.gd`, every number is in `data/dungeon/level_reveal_settings.tres`. `instant` skips the reveal.
+Look at it with `$GODOT --path . res://tools/reveal/shoot_reveal.tscn -- <out_dir> cur 2,4,open` (rarities c / u / r, moments in seconds).
+
 Sacrificial wells (PRD `obi-level-and-sacrificial-well`): a map node's `well_spot` names a gathering spot of its room
 that `RoomWorld` replaces with `world/sacrificial_well.tscn` (id = node id). Approaching it fires `well_approached`,
 then `ui/WellPanel` ("Feed N bones" / "Leave"); `logic/well_rules.gd` prices (8 + 4 per earlier well), refuses the
@@ -136,7 +143,7 @@ The lit stars are summed once into `RunState.familiar_mods` (`FamiliarModifiers`
 heal after a won fight, the run reads: Bone Hoard (`bones_per_enemy_bonus()`, added per enemy of the encounter by
 `RunState.bones_for_encounter`; spawned enemies are not in the encounter, so they give none), Lucky Basket
 (`with_gather_bonus(bundle)`: +N on the first ingredient of every press, applied in `DungeonRun._on_gathered` before the pantry and the summary),
-Keen Eye (`rerolls_left()` / `use_reroll()`: one count shared by the level-up offers, where `RewardPicker` shows "Reroll (N left)" and
+Keen Eye (`rerolls_left()` / `use_reroll()`: one count shared by the level-up offers, where `RewardPicker` shows "Reroll (N left)", the reveal deals the new cards with quick plain flips and
 `DungeonRun._on_reward_rerolled` draws a new offer of the same depth, and the bone shop, where `ShopSession.reroll()` redraws
 the stock) and Second Wind (`witch_passives()` leaves it out once `second_wind_used`; a fight result with
 `CombatResult.second_wind_used` calls `spend_second_wind()`). `rerolls_used` and `second_wind_used` are saved in the run

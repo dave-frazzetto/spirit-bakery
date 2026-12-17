@@ -84,7 +84,7 @@ const _COMBAT_KEY_STORY_CONTEXT := &"combat_story_context"
 @onready var _fight_banner: Label = %FightBanner
 @onready var _combat_slot: Control = %CombatSlot
 @onready var _perk_slot: Control = %PerkSlot
-@onready var _reward_picker: RewardPicker = %RewardPicker
+@onready var _level_reveal: LevelReveal = %LevelReveal
 @onready var _deck_overlay: Control = %DeckOverlay
 @onready var _deck_picker: DeckPicker = %DeckPicker
 @onready var _deck_close_button: Button = %DeckCloseButton
@@ -201,9 +201,11 @@ func _ready() -> void:
 	_hud.deck_requested.connect(_toggle_deck_overlay.bind(true))
 	_hud.inventory_requested.connect(toggle_inventory)
 	_deck_close_button.pressed.connect(_toggle_deck_overlay.bind(false))
-	_reward_picker.card_chosen.connect(_on_reward_chosen)
-	_reward_picker.skipped.connect(_on_reward_skipped)
-	_reward_picker.reroll_requested.connect(_on_reward_rerolled)
+	# After the reveal's own listeners (it notes which card was taken).
+	var picker: RewardPicker = _level_reveal.get_picker()
+	picker.card_chosen.connect(_on_reward_chosen)
+	picker.skipped.connect(_on_reward_skipped)
+	picker.reroll_requested.connect(_on_reward_rerolled)
 	_return_button.pressed.connect(return_to_bakery)
 	_inventory.closed.connect(_on_inventory_closed)
 	_prologue_skip_button.pressed.connect(skip_prologue)
@@ -326,12 +328,12 @@ func _resume_run(saved: Dictionary) -> void:
 				return
 			_start_combat(enemy, int(fight["seed"]))
 			return
-	var offer: Array[CardData] = saved["offer"]
+	var offer: Array[CardData] = LevelRevealPlan.sorted(saved["offer"])
 	if not offer.is_empty():
 		_offers_after_fight = false
 		_offer_on_screen = offer
 		_set_state(State.REWARD)
-		_show_offer(offer)
+		_level_reveal.show_ready(offer, _rerolls_shown())
 		return
 	if not saved["announced"]:
 		await _announce_room()
@@ -375,7 +377,11 @@ func get_blood_drops() -> BloodDrops:
 
 
 func get_reward_picker() -> RewardPicker:
-	return _reward_picker
+	return _level_reveal.get_picker()
+
+
+func get_level_reveal() -> LevelReveal:
+	return _level_reveal
 
 
 func get_perk_overlay() -> PerkScene:
@@ -708,26 +714,27 @@ func _next_level_offer() -> void:
 		# Counted as offered once chosen or skipped, so a save while it is on screen keeps it.
 		_offer_on_screen = offer
 		_set_state(State.REWARD)
-		_show_offer(offer)
+		_level_reveal.play(offer, _rerolls_shown(), instant)
 		return
+	_level_reveal.close(instant)
 	if _offers_after_fight:
 		_after_reward()
 	else:
 		_set_state(State.EXPLORING)
 
 
-## A 3-card offer whose rarity follows the current node's depth.
+## A 3-card offer whose rarity follows the current node's depth, in the order it is revealed (ascending rarity).
 func _make_offer() -> Array[CardData]:
 	var node: MapNodeData = run.get_current_node()
 	var depth: int = node.level if node != null else 1
 	if run.map.reward_pool == null:
 		return []
-	return RewardGenerator.new(run.map.reward_pool, run.deck).generate_offer(depth, run.rng)
+	return LevelRevealPlan.sorted(RewardGenerator.new(run.map.reward_pool, run.deck).generate_offer(depth, run.rng))
 
 
-## Puts [param offer] on screen with the Reroll button of the run's Keen Eye (hidden without the star).
-func _show_offer(offer: Array[CardData]) -> void:
-	_reward_picker.show_offer(offer, run.rerolls_left() if run.has_rerolls() else -1)
+## Rerolls left for the Reroll button of the run's Keen Eye (-1 hides it: the run has no such star).
+func _rerolls_shown() -> int:
+	return run.rerolls_left() if run.has_rerolls() else -1
 
 
 ## Keen Eye: a free reroll swaps the offer on screen for a new one of the same depth.
@@ -738,7 +745,7 @@ func _on_reward_rerolled() -> void:
 	if offer.is_empty():
 		return
 	_offer_on_screen = offer
-	_show_offer(offer)
+	_level_reveal.redeal(offer, _rerolls_shown(), instant)
 	SaveGame.save_soon(&"reroll")
 
 
@@ -947,7 +954,7 @@ func abandon() -> bool:
 		_perk.queue_free()
 	_perk = null
 	_fight_enemy = null
-	_reward_picker.visible = false
+	_level_reveal.cancel()
 	_well_panel.close()
 	_fight_banner.visible = false
 	_end_run(false)

@@ -32,7 +32,7 @@ come back at campfires.
   depth) per level gained, one after another.
 - FR-3 HUD top-left: heart + red HP bar with "cur / max" inside; ankh + purple EXP bar with "Lv N" inside, filling toward
   the next level. Bones fly into the ankh and fill the bar as they land; a level-up flashes the bar and pops
-  "Level up!" before the offer.
+  "Level up!" before the offer, which is revealed through the crystal ball (PRD `level-up-crystal-ball-reveal`).
 - FR-4 Sacrificial wells on n1_combat, n2_combat, n4b_combat and n6_final (`MapNodeData.well_spot` replaces a
   gathering spot behind the section's optional fight). Interact verb "Approach".
 - FR-5 Approaching plays `well_approached` ("Bones... feed me bones, Witch."), then "Feed N bones" / "Leave". Price
