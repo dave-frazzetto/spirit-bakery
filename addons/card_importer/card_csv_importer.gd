@@ -63,7 +63,7 @@ const CARD_FIELDS: PackedStringArray = [
 ## Columns holding a yes / no flag, and the card field each one sets.
 const BOOL_COLUMNS: PackedStringArray = ["wildcard", "sweep", "ethereal", "moon_phase", "fits_anywhere", "dynamic_cost", "token", "hexed", "hidden"]
 ## Parameters every effect inherits from [CardEffect]: shown by name when not default, never as the main number.
-const INHERITED_PARAMS: PackedStringArray = ["timing", "if_paid", "paid_bonus"]
+const INHERITED_PARAMS: PackedStringArray = ["timing", "if_paid", "paid_bonus", "when", "value", "instead"]
 const TOKENS_FOLDER := "tokens"
 const HEXED_FOLDER := "hexed"
 ## resource_name of a stub card standing for a card the CSV creates, until [method apply] saves it.
@@ -651,12 +651,12 @@ func _effect_to_text(effect: CardEffect) -> String:
 	if key.is_empty():
 		return (effect.get_script() as Script).resource_path.get_file().get_basename()
 	# The first parameter (the main number or status) is always shown positionally, the others only when not default.
-	# The parameters every effect inherits (timing, if_paid, paid_bonus) are never "the main number".
+	# A yes / no flag (charm's others) and the parameters every effect inherits (timing, if_paid, when...) are never "the main number".
 	var args: PackedStringArray = []
 	var first: bool = true
 	for p: Dictionary in _effects[key]["params"]:
 		var value: Variant = effect.get(p["name"])
-		if first and p["name"] != "target" and p["name"] not in INHERITED_PARAMS:
+		if first and p["type"] != TYPE_BOOL and p["name"] != "target" and p["name"] not in INHERITED_PARAMS:
 			args.append(_value_text(p, value))
 		elif value != p["default"]:
 			args.append("%s=%s" % [p["name"], _value_text(p, value)])
@@ -720,8 +720,10 @@ func _effect_params(script: Script) -> Array[Dictionary]:
 		p["default"] = instance.get(p["name"])
 		params.append(p)
 	# Own parameters first, the inherited target last.
-	params.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["name"] != "target" and b["name"] == "target")
-	return params
+	# Split, never sort_custom: that sort is not stable, and the order of the parameters is what positional values follow.
+	var ordered: Array[Dictionary] = params.filter(func(p: Dictionary) -> bool: return p["name"] != "target")
+	ordered.append_array(params.filter(func(p: Dictionary) -> bool: return p["name"] == "target"))
+	return ordered
 
 
 static func _effect_key(effect_name: String) -> String:

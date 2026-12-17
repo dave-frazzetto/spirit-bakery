@@ -17,13 +17,17 @@ func _init() -> void:
 
 func apply(ctx: Object) -> void:
 	var c: EffectContext = EffectText.cast(ctx)
-	var total: int = amount + bonus_amount * c.count(bonus_per) + c.bonus_of(self)
+	var total: int = c.number_of(self, amount) + bonus_amount * c.count(bonus_per) + c.bonus_of(self)
 	for t: Combatant in c.resolve_targets(target):
 		c.gain_block(t, total)
 
 
 func describe() -> String:
 	return "Gain %d block%s%s" % [amount, CardEffect.counter_phrase(bonus_per, bonus_amount), EffectText.target_phrase(target)]
+
+
+func instead_phrase() -> String:
+	return "gain %d instead" % instead
 
 
 func paid_bonus_phrase() -> String:
@@ -33,15 +37,15 @@ func paid_bonus_phrase() -> String:
 ## The live numbers of this effect for [param info]: the block the witch gets now ([code]value[/code]: base plus counter
 ## bonus, then Frail, as [method DamageCalc.block_gain]) and the pieces of the formula.
 func _live(info: Dictionary) -> Dictionary:
-	var base: int = amount + bonus_amount * DamageEffect._info_count(bonus_per, info)
+	var base: int = number_for(amount, info) + bonus_amount * DamageEffect._info_count(bonus_per, info)
 	var factor: float = float(info.get("block_factor", 1.0))
-	var value: int = floori(base * factor + 1e-6) if factor < 1.0 else base
-	return {"base": base, "factor": factor, "value": maxi(0, value)}
+	var gained: int = floori(base * factor + 1e-6) if factor < 1.0 else base
+	return {"base": base, "factor": factor, "value": maxi(0, gained)}
 
 
 func live_text(info: Dictionary) -> String:
 	var live: Dictionary = _live(info)
-	return _with_timing("Gain %d block%s" % [live.value, EffectText.target_phrase(target)])
+	return _with_timing("Gain %d block%s" % [live.value, EffectText.target_phrase(target)], info)
 
 
 func live_formula(info: Dictionary) -> String:

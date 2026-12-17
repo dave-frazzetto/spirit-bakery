@@ -1506,6 +1506,9 @@ func _play_event(event: CombatEvent) -> void:
 			_refresh_combatant(event.target)
 			if _is_moonlight_event(event):
 				_refresh_moonlight(true)
+			elif target_view != null and not event.text.is_empty():
+				target_view.spawn_popup(event.text, dream_color, popup_time)
+				await _wait(0.4)
 		CombatEvent.Type.ATTACK_BONUS_CHANGED:
 			_refresh_combatant(event.target)
 			if target_view != null:
@@ -1752,7 +1755,7 @@ func _refresh_combatant(who: Combatant) -> void:
 		if shown.find_status(&"sleep") >= 0:
 			note = "Asleep: skips its turn"
 		elif shown.find_status(&"charm") >= 0:
-			note = "Charmed: hits its allies"
+			note = "Charmed: hits another enemy" if _state.enemies.size() > 1 else "Charmed, but alone: will attack you"
 		view.set_intent_note(note)
 
 

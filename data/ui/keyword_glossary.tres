@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="KeywordGlossary" load_steps=19 format=3]
+[gd_resource type="Resource" script_class="KeywordGlossary" load_steps=23 format=3]
 
 [ext_resource type="Script" path="res://core/data_types/keyword_glossary.gd" id="1"]
 [ext_resource type="Script" path="res://core/data_types/keyword_entry.gd" id="2"]
@@ -83,7 +83,27 @@ script = ExtResource("2")
 keyword = "Spend"
 description = "Pays Moonlight each time this card resolves (the play and every replay) if you have enough; the effects after it happen only when it paid. Short of Moonlight, only the rest of the card happens."
 
+[sub_resource type="Resource" id="e16"]
+script = ExtResource("2")
+keyword = "Recoil"
+description = "An enemy whose hit is stopped, even partly, by your block or shield takes that much damage. Maximum 6. Lasts until your next turn."
+
+[sub_resource type="Resource" id="e17"]
+script = ExtResource("2")
+keyword = "Charm"
+description = "The enemy's next attack hits another enemy. If it is alone when its turn comes, the Charm breaks and it attacks you."
+
+[sub_resource type="Resource" id="e18"]
+script = ExtResource("2")
+keyword = "Charmed"
+description = "The enemy's next attack hits another enemy. If it is alone when its turn comes, the Charm breaks and it attacks you."
+
+[sub_resource type="Resource" id="e19"]
+script = ExtResource("2")
+keyword = "Smitten"
+description = "A charmed enemy's hits on other enemies deal that much more. Lasts until the end of its turn."
+
 [resource]
 script = ExtResource("1")
-entries = Array[ExtResource("2")]([SubResource("e0"), SubResource("e1"), SubResource("e2"), SubResource("e3"), SubResource("e4"), SubResource("e5"), SubResource("e6"), SubResource("e7"), SubResource("e8"), SubResource("e9"), SubResource("e10"), SubResource("e11"), SubResource("e12"), SubResource("e13"), SubResource("e14"), SubResource("e15")])
+entries = Array[ExtResource("2")]([SubResource("e0"), SubResource("e1"), SubResource("e2"), SubResource("e3"), SubResource("e4"), SubResource("e5"), SubResource("e6"), SubResource("e7"), SubResource("e8"), SubResource("e9"), SubResource("e10"), SubResource("e11"), SubResource("e12"), SubResource("e13"), SubResource("e14"), SubResource("e15"), SubResource("e16"), SubResource("e17"), SubResource("e18"), SubResource("e19")])
 spores_keyword = "Spores"

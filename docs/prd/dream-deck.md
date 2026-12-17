@@ -203,7 +203,7 @@ build can come together in a short run.
 - Links stay cost +1 only, with Wildcard as the ladder reset.
 - The builds are Lullaby / Sleepwalk / Lucid.
 - Sugar is retired.
-- Charmed enemies only retarget, they never guard the witch; a lone charmed enemy hurts itself.
+- Charmed enemies only retarget, they never guard the witch; a lone charmed enemy hurt itself until ADR `charm-breaks-on-the-turn-of-a-lone-enemy` (it now breaks free and attacks the witch).
 - The starter deck swaps Warm Bun for Yawn.
 - Enemies are parasite-infested spirits, placeholders for now.
 - Aim the chain (option A, "everything follows"): cards target the aimed enemy, or all enemies with Sweep; every

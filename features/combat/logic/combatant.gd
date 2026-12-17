@@ -150,7 +150,7 @@ func add_status(template: StatusEffect, stacks: int = 1) -> StatusEffect:
 	if is_immune(template.id):
 		return null
 	var copy: StatusEffect = template.duplicate() as StatusEffect
-	copy.stacks = stacks
+	copy.set_stacks(stacks)
 	for existing: StatusEffect in statuses:
 		if existing.id == template.id:
 			existing.merge(copy)
@@ -159,10 +159,12 @@ func add_status(template: StatusEffect, stacks: int = 1) -> StatusEffect:
 	return copy
 
 
-## The end of this combatant's turn: every status expires. Returns the removed statuses.
-func expire_statuses() -> Array[StatusEffect]:
-	var removed: Array[StatusEffect] = statuses.duplicate()
-	statuses.clear()
+## The end of this combatant's turn: every status expires, except the ones that last until its next turn
+## ([member StatusEffect.until_next_turn]); those go with [param at_turn_start]. Returns the removed statuses.
+func expire_statuses(at_turn_start: bool = false) -> Array[StatusEffect]:
+	var removed: Array[StatusEffect] = statuses.filter(func(s: StatusEffect) -> bool: return s.until_next_turn == at_turn_start)
+	for status: StatusEffect in removed:
+		statuses.erase(status)
 	return removed
 
 

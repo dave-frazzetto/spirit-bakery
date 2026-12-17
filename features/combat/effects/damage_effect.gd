@@ -28,21 +28,33 @@ extends CardEffect
 @export var doubles_per_payment: bool = false
 ## Most doublings of [member doubles_per_payment] (1: at most x2, the base x 2 is the card's cap).
 @export_range(0, 20) var max_doublings: int = 1
+## Most damage one hit of this card does to one enemy, counters and multiplier included (Moonfall: 20). The witch's own
+## bonuses and Weak come after it. 0 = no maximum.
+@export_range(0, 99) var max_total: int = 0
 
 
 func apply(ctx: Object) -> void:
 	var c: EffectContext = EffectText.cast(ctx)
 	if c.resolve_targets(target).is_empty():
 		return
+	var attacker_lives: bool = c.source.is_alive()
 	for h: int in hits_for(c):
+		# An attacker that Recoil defeats mid-action stops (an on-death effect has a dead source from the start).
+		if attacker_lives and not c.source.is_alive():
+			return
 		# Targets and counts are re-read at each hit (a death earlier changes later hits).
 		var targets: Array[Combatant] = c.resolve_targets(target)
 		if targets.is_empty():
 			return
 		var base: int = base_for(c)
 		var times: int = multiplier_for(c)
+		if max_total > 0 and base * times > max_total:
+			base = max_total
+			times = 1
 		for t: Combatant in targets:
 			if c.engine.outcome != CombatEngine.Outcome.ONGOING:
+				return
+			if attacker_lives and not c.source.is_alive():
 				return
 			c.deal_damage(t, base, awakening_bonus, times)
 
@@ -51,7 +63,7 @@ func apply(ctx: Object) -> void:
 ## each earlier payment of the gate ([member doubles_per_payment]). Public so the intent forecast uses the same math as
 ## [method apply].
 func base_for(c: EffectContext) -> int:
-	var base: int = amount + bonus_amount * c.count(bonus_per) + c.bonus_of(self)
+	var base: int = c.number_of(self, amount) + bonus_amount * c.count(bonus_per) + c.bonus_of(self)
 	if doubles_per_payment:
 		base *= 1 << clampi(c.paid_before, 0, max_doublings)
 	return base
@@ -81,8 +93,10 @@ func describe() -> String:
 
 
 func describe_for(inherited: Targeting.Rule) -> String:
-	var text: String = "Deal %d damage%s%s" % [amount, CardEffect.counter_phrase(bonus_per, bonus_amount),
-			EffectText.target_phrase(_text_rule(inherited))]
+	var text: String = "Deal %d damage%s" % [amount, CardEffect.counter_phrase(bonus_per, bonus_amount)]
+	if amount == 0 and bonus_per == CardEffect.Counter.BLOCK and bonus_amount == 1:
+		text = "Deal damage equal to your block"
+	text += EffectText.target_phrase(_text_rule(inherited))
 	text += _doubling_phrase()
 	text += _multiplier_phrase()
 	match extra_hits_per:
@@ -94,6 +108,8 @@ func describe_for(inherited: Targeting.Rule) -> String:
 			text += " (1 + %s) times" % _counter_noun(extra_hits_per)
 	if extra_hits_per != CardEffect.Counter.NONE and max_extra_hits > 0:
 		text += ", max %d hits" % (max_extra_hits + 1)
+	if max_total > 0:
+		text += " (max %d%s)" % [max_total, " each" if _text_rule(inherited) == Targeting.Rule.OPPONENT_ALL else ""]
 	if awakening_bonus > 0:
 		text += ". Rude Awakening +%d" % awakening_bonus
 	return text
@@ -125,7 +141,15 @@ func _multiplier_phrase() -> String:
 			return " per sleeping enemy"
 		CardEffect.Counter.CHARMED_ENEMY:
 			return " per charmed enemy"
+		CardEffect.Counter.BLOCK:
+			return " per block you have"
+		CardEffect.Counter.HITS_STOPPED:
+			return " per hit you stopped last turn"
 	return ""
+
+
+func instead_phrase() -> String:
+	return "deal %d%s instead" % [instead, _multiplier_phrase()]
 
 
 ## "+4 damage" (a card with a multiplier: "+3 per enemy") for the spend clause of [member CardEffect.paid_bonus].
@@ -145,6 +169,8 @@ func describe_paid_live(inherited: Targeting.Rule, prior: CardEffect, info: Dict
 	if multiplier == CardEffect.Counter.SPENT and int(info.get("spent", 0)) > 0:
 		var text: String = live_text(info)
 		return text.substr(0, 1).to_upper() + text.substr(1)
+	if bonus_per == CardEffect.Counter.BLOCK:
+		return live_text(info)
 	return describe_paid(inherited, prior)
 
 
@@ -157,7 +183,7 @@ func describe_paid(inherited: Targeting.Rule, prior: CardEffect = null) -> Strin
 			return "hit once more"
 		return "repeat the hits"
 	var text: String = describe_for(inherited)
-	return text.substr(0, 1).to_upper() + text.substr(1)
+	return _with_condition(text.substr(0, 1).to_upper() + text.substr(1))
 
 
 ## The live numbers of this effect for [param info] (see [method CardEffect.live_text]): the damage of one hit
@@ -166,12 +192,14 @@ func describe_paid(inherited: Targeting.Rule, prior: CardEffect = null) -> Strin
 ## spend gate sees [code]info.spent[/code] (what the gate would pay now) and [code]info.paid[/code].
 func _live(info: Dictionary) -> Dictionary:
 	var bonus: int = bonus_amount * _info_count(bonus_per, info)
-	var base: int = amount + bonus
+	var number: int = number_for(amount, info)
+	var base: int = number + bonus
 	var times: int = 1 if multiplier == CardEffect.Counter.NONE else maxi(0, _info_count(multiplier, info))
+	var total: int = mini(base * times, max_total) if max_total > 0 else base * times
 	var hits: int = 1
 	if extra_hits_per != CardEffect.Counter.NONE:
 		hits += _capped_extra(_info_count(extra_hits_per, info))
-	return {"base": base, "times": times, "hits": hits, "value": base * times, "bonus": bonus}
+	return {"base": base, "times": times, "hits": hits, "value": total, "capped": total < base * times}
 
 
 static func _info_count(counter: CardEffect.Counter, info: Dictionary) -> int:
@@ -186,6 +214,12 @@ static func _info_count(counter: CardEffect.Counter, info: Dictionary) -> int:
 			return int(info.get("living_enemies", 0))
 		CardEffect.Counter.SEQUENCE_POSITION, CardEffect.Counter.SEQUENCE_CARD:
 			return int(info.get("position", 1))
+		CardEffect.Counter.CHARMED_ENEMY:
+			return int(info.get("charmed", 0))
+		CardEffect.Counter.BLOCK:
+			return int(info.get("block", 0))
+		CardEffect.Counter.HITS_STOPPED:
+			return int(info.get("hits_stopped", 0))
 	return 0
 
 
@@ -197,7 +231,7 @@ func live_text(info: Dictionary) -> String:
 	text += EffectText.target_phrase(_text_rule(int(info.get("inherited_target", Targeting.Rule.INHERIT)) as Targeting.Rule))
 	if awakening_bonus > 0:
 		text += ". Rude Awakening +%d" % awakening_bonus
-	return _with_timing(text)
+	return _with_timing(text, info)
 
 
 ## The rule the text names: this effect's own target, else the card's [param inherited] one.
@@ -211,10 +245,14 @@ func live_formula(info: Dictionary) -> String:
 			and extra_hits_per == CardEffect.Counter.NONE
 	if plain:
 		return ""
-	var text: String = str(amount + int(live.bonus))
+	var text: String = str(live.base)
+	if bonus_per == CardEffect.Counter.BLOCK and amount == 0 and bonus_amount == 1:
+		text += " block"
 	if multiplier != CardEffect.Counter.NONE:
 		text = "%s x %d %s" % [text, live.times, _counter_label(multiplier)]
 	text += " = %d" % live.value
+	if live.capped:
+		text += " (the maximum)"
 	if int(live.hits) > 1:
 		text += " per hit, %d hits = %d" % [live.hits, int(live.value) * int(live.hits)]
 	return text

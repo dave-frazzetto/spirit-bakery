@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/card_effect.gd" id="1_23trg"]
+[ext_resource type="Script" path="res://features/combat/effects/spend_moonlight_effect.gd" id="2_op3ko"]
+[ext_resource type="Script" path="res://features/combat/effects/damage_effect.gd" id="3_x8ed1"]
+[ext_resource type="Script" path="res://core/data_types/card_data.gd" id="4_t0cfc"]
+
+[sub_resource type="Resource" id="Resource_m1rtu"]
+script = ExtResource("2_op3ko")
+all = true
+target = 1
+
+[sub_resource type="Resource" id="Resource_fxdi5"]
+script = ExtResource("3_x8ed1")
+amount = 1
+multiplier = 7
+if_paid = true
+when = 3
+value = 10
+instead = 5
+
+[resource]
+script = ExtResource("4_t0cfc")
+display_name = "Rude Awakening"
+description = "The longer the sleep, the louder the morning."
+school = 1
+rarity = 2
+cost = 2
+effects = Array[ExtResource("1_23trg")]([SubResource("Resource_m1rtu"), SubResource("Resource_fxdi5")])

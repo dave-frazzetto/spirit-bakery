@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/card_effect.gd" id="1_jtbpr"]
+[ext_resource type="Script" path="res://features/combat/effects/spend_moonlight_effect.gd" id="2_gt4ye"]
+[ext_resource type="Script" path="res://features/combat/effects/damage_effect.gd" id="3_7cph4"]
+[ext_resource type="Script" path="res://core/data_types/card_data.gd" id="4_dr7mj"]
+
+[sub_resource type="Resource" id="Resource_kffw6"]
+script = ExtResource("2_gt4ye")
+cost = 3
+target = 1
+
+[sub_resource type="Resource" id="Resource_o76n1"]
+script = ExtResource("3_7cph4")
+amount = 3
+paid_bonus = 6
+
+[resource]
+script = ExtResource("4_dr7mj")
+display_name = "Alarm Clock"
+description = "It rings once and somebody regrets it."
+school = 1
+cost = 1
+effects = Array[ExtResource("1_jtbpr")]([SubResource("Resource_kffw6"), SubResource("Resource_o76n1")])

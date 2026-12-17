@@ -185,9 +185,9 @@ func test_sweep_hits_every_enemy() -> void:
 	assert_true(swept.get_rules_text().begins_with("Sweep"), "the keyword shows on the card")
 
 
-## Rule: on its turn a charmed enemy's attack hits the other enemies (itself when it is alone), never the witch; its
+## Rule: on its turn a charmed enemy's attack hits the other enemies (alone, the Charm breaks and it attacks the witch); its
 ## intent shows no damage; the witch's cards still target it as an enemy; Charm lasts until the end of its next turn.
-func test_a_charmed_enemy_attacks_its_allies_or_itself() -> void:
+func test_a_charmed_enemy_attacks_the_other_enemies() -> void:
 	var claw: EnemyData = K.enemy(20, [K.action([K.dmg(6)], R.OPPONENT_FRONT, "Claw")], "A")
 	var poke: EnemyData = K.enemy(20, [K.action([K.dmg(1)], R.OPPONENT_FRONT, "Poke")], "B")
 	var e: CombatEngine = _engine([claw, poke], [K.card(0, [K.charm_fx()]), K.card(1, [K.dmg(2)])])
@@ -203,13 +203,13 @@ func test_a_charmed_enemy_attacks_its_allies_or_itself() -> void:
 	assert_false(e.enemies[0].is_charmed(), "the Charm expired at the end of its turn")
 	e.end_turn()
 	assert_eq(e.witch.health, health - 1 - 6 - 1, "A fights the witch again")
-	# Alone, it hurts itself.
+	# Alone, it breaks free.
 	e = _engine([K.enemy(20, [K.action([K.dmg(6)])])], [K.card(0, [K.charm_fx()])])
 	health = e.witch.health
 	e.play_card(0)
 	e.end_turn()
-	assert_eq(e.enemies[0].health, 14, "a lone charmed enemy hits itself")
-	assert_eq(e.witch.health, health)
+	assert_eq(e.enemies[0].health, 20, "a lone charmed enemy never hits itself")
+	assert_eq(e.witch.health, health - 6, "it attacks the witch")
 	# Its support stays on itself (never the witch) and cards it would add to her deck scatter.
 	var junk: CardData = K.card(0, [K.dmg(1)], R.SELF, "Junk")
 	var support: EnemyData = K.enemy(20, [K.action([K.blk(5, R.ALLY_ALL), K.add_cards(junk, 2, true)], R.SELF, "Shelter")])
@@ -275,16 +275,18 @@ func test_phase_two_switches_the_loop_cleanses_and_blocks_sleep() -> void:
 	e.play_card(0)
 	assert_false(e.enemies[0].is_asleep(), "sleepless in phase two")
 	assert_eq(K.count_events(e, CombatEvent.Type.EFFECT_FAILED), 1)
-	# Phase two reached during its own action (charmed and alone, it smashes itself): the new loop still starts at
+	# Phase two reached during its own action (Recoil hurts it): the new loop still starts at
 	# its first action.
-	var brute: EnemyData = K.enemy(20, [K.action([K.dmg(12)], R.OPPONENT_FRONT, "Smash")], "Brute")
+	var brute: EnemyData = K.enemy(12, [K.action([K.dmg(2)], R.OPPONENT_FRONT, "Smash")], "Brute")
 	brute.phase_two_at = 0.5
 	brute.phase_two_actions = [ravage, K.action([K.dmg(1)], R.OPPONENT_FRONT, "Poke")]
-	e = _engine([brute], [K.card(0, [K.charm_fx()])])
+	var thorns := RecoilEffect.new()
+	thorns.amount = 6
+	e = _engine([brute], [K.card(0, [K.blk(2), thorns], R.SELF)])
 	health = e.witch.health
 	e.play_card(0)
 	e.end_turn()
-	assert_eq(e.enemies[0].health, 8, "it smashed itself")
+	assert_eq(e.enemies[0].health, 6, "its stopped hit hurt it")
 	assert_eq(e.enemies[0].phase, 2)
 	assert_eq(e.get_intent(e.enemies[0]), ravage)
 	e.end_turn()
@@ -364,7 +366,7 @@ func test_spores_attach_trigger_on_play_and_fall_off_on_discard() -> void:
 	assert_true(e.discard_pile.has(filler), "sacrificed: discarded without its spore")
 	# A charmed enemy's spores scatter.
 	var infest: EnemyData = K.enemy(20, [K.action([K.spores(spore, 2)], R.OPPONENT_FRONT, "Infest")])
-	e = _engine([infest], [K.card(0, [K.charm_fx()])])
+	e = _engine([infest, _idle(20, "Other")], [K.card(0, [K.charm_fx()])])
 	e.draw_pile = [filler]
 	e.play_card(0)
 	e.end_turn()

@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/card_effect.gd" id="1_kun68"]
+[ext_resource type="Script" path="res://features/combat/effects/gain_moonlight_effect.gd" id="2_7eeja"]
+[ext_resource type="Script" path="res://core/data_types/card_data.gd" id="3_y8ujv"]
+
+[sub_resource type="Resource" id="Resource_c3ng5"]
+script = ExtResource("2_7eeja")
+target = 1
+
+[resource]
+script = ExtResource("3_y8ujv")
+display_name = "Counting Breaths"
+description = "In, out, and the next step comes by itself."
+kind = 2
+school = 1
+rarity = 1
+moon_phase = true
+moon_phase_cost = 1
+target_rule = 1
+effects = Array[ExtResource("1_kun68")]([SubResource("Resource_c3ng5")])

@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/card_effect.gd" id="1_gsbtx"]
+[ext_resource type="Script" path="res://features/combat/effects/spend_moonlight_effect.gd" id="2_0jcrp"]
+[ext_resource type="Script" path="res://features/combat/effects/damage_effect.gd" id="3_3qrwb"]
+[ext_resource type="Script" path="res://core/data_types/card_data.gd" id="4_tb3gk"]
+
+[sub_resource type="Resource" id="Resource_nom0f"]
+script = ExtResource("2_0jcrp")
+all = true
+target = 1
+
+[sub_resource type="Resource" id="Resource_no0b1"]
+script = ExtResource("3_3qrwb")
+amount = 3
+multiplier = 7
+if_paid = true
+
+[resource]
+script = ExtResource("4_tb3gk")
+display_name = "Rooster Call"
+description = "All that quiet, spent in a single crow."
+school = 1
+rarity = 1
+cost = 2
+effects = Array[ExtResource("1_gsbtx")]([SubResource("Resource_nom0f"), SubResource("Resource_no0b1")])

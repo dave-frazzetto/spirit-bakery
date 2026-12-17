@@ -194,9 +194,11 @@ func get_live_formula(info: Dictionary) -> String:
 	return "\n".join(lines)
 
 
-## The card's keywords in display order: Ethereal, Moon-phase (N), Fits anywhere, Wildcard, Sweep.
+## The card's keywords in display order: its dynamic cost, Ethereal, Moon-phase (N), Fits anywhere, Wildcard, Sweep.
 func keywords() -> PackedStringArray:
 	var out: PackedStringArray = []
+	if dynamic_cost:
+		out.append("Costs 1 more than the previous card")
 	if ethereal:
 		out.append("Ethereal")
 	if moon_phase:

@@ -30,7 +30,7 @@ Header row, any order: `id, name, kind, rarity, cost, target, effects, descripti
 `name, kind, cost, effects`. `id` is the file name and defaults to the name in snake_case. For an existing card, empty
 cells keep the current value.
 
-`effects` holds abilities separated by `;`, for example `damage(6, target=opponent_all); apply_status(sleep); draw(1, timing=afterimage)`. There is no "once" timing (ADR `no-once-effects-on-cards`): ask the user to give such an effect a Moonlight cost.
+`effects` holds abilities separated by `;`, for example `damage(6, target=opponent_all); apply_status(sleep); draw(1, timing=afterimage)`. There is no "once" timing (ADR `no-once-effects-on-cards`): ask the user to give such an effect a Moonlight cost. Any effect takes one condition: `gain_moonlight(1, when=block_at_least, value=5, instead=3)` ("With 5+ block, gain 3 instead"), or without `instead` the effect only happens while it holds (ADR `card-effects-carry-one-condition-with-an-optional-better-number`).
 Positional values fill the effect's parameters in order; `name=value` sets one by name. The catalog is the source of
 truth for names, parameters, ranges and enum values. Effects are discovered from the `CardEffect` scripts, so do not
 rely on memory.

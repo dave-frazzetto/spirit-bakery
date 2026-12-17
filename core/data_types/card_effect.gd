@@ -25,6 +25,23 @@ enum Counter {
 	SEQUENCE_POSITION, ## This card's position in the sequence (1 = first).
 	SPENT, ## The Moonlight the spend gate paid on this resolution (see [SpendMoonlightEffect]); 0 when it did not pay.
 	HAND_OTHER, ## Other cards in the hand when this card was played (the card itself is out of it), a snapshot.
+	BLOCK, ## The block the card's owner has right now.
+	HITS_STOPPED, ## Enemy hits the witch's block or shield stopped, even partly, during the last enemy turn.
+}
+
+## What an effect may wait for ([member when]), checked each time it resolves (ADR
+## card-effects-carry-one-condition-with-an-optional-better-number).
+enum Condition {
+	ALWAYS, ## No condition.
+	SEQUENCE_AT_LEAST, ## The sequence holds [member value] player cards or more (this one included).
+	BLOCK_AT_LEAST, ## The card's owner has [member value] block or more.
+	SPENT_AT_LEAST, ## The spend gate paid [member value] Moonlight or more on this resolution.
+	ANY_CHARMED, ## Some living enemy is charmed.
+	HALF_HEALTH, ## The card's owner is at half of her max health or less.
+	NO_MOONLIGHT, ## The witch holds no Moonlight.
+	KILLED, ## A hit of this card defeated an enemy on this resolution.
+	INTENT_AT_MOST, ## The aimed enemy's next action deals [member value] damage or less (0 when it does not attack).
+	INTENT_ABOVE, ## The aimed enemy's next action deals more than [member value] damage.
 }
 
 ## Who this effect hits. [code]INHERIT[/code] uses the card's / action's rule.
@@ -38,6 +55,15 @@ enum Counter {
 ## Moonlight currency: added to the effect's own number (damage per hit, block, Moonlight, Shield, cards...) when the
 ## gate paid on this resolution (EMPOWER shape: "Deal 4. Spend 2: +4 damage"). 0 = none.
 @export_range(0, 99) var paid_bonus: int = 0
+## The condition. When it fails the effect does not happen, unless [member instead] gives a better number: then the
+## effect always happens and the condition only picks the number.
+@export var when: Condition = Condition.ALWAYS
+## The number the condition compares with ("5 or more block"). Ignored by conditions without a number.
+@export_range(0, 99) var value: int = 0
+## With a condition: the effect's own number becomes this one while the condition holds ("Gain 1 Moonlight. With 5+
+## block, gain 3 instead"). 0 = the effect simply waits for the condition. Works on effects with an
+## [method instead_phrase] (damage, block, Moonlight, Recoil).
+@export_range(0, 99) var instead: int = 0
 
 
 ## Applies the effect. [param ctx] is the combat effect context provided by the
@@ -67,12 +93,105 @@ func happens(replay: bool) -> bool:
 	return replay or timing != Timing.AFTERIMAGE
 
 
+## Whether [member when] holds, read from [param info]: the facts [method EffectContext.facts] gives while the card resolves
+## and [method CombatEngine.live_info] gives for the live text (one rule for both). A fact that is missing (a card outside a
+## fight) never holds.
+func condition_met(info: Dictionary) -> bool:
+	match when:
+		Condition.ALWAYS:
+			return true
+		Condition.SEQUENCE_AT_LEAST:
+			return int(info.get("position", 0)) >= value and info.has("position")
+		Condition.BLOCK_AT_LEAST:
+			return int(info.get("block", -1)) >= value
+		Condition.SPENT_AT_LEAST:
+			return int(info.get("spent", -1)) >= value
+		Condition.ANY_CHARMED:
+			return int(info.get("charmed", 0)) > 0
+		Condition.HALF_HEALTH:
+			return bool(info.get("half_health", false))
+		Condition.NO_MOONLIGHT:
+			return int(info.get("moonlight", -1)) == 0
+		Condition.KILLED:
+			return bool(info.get("killed", false))
+		Condition.INTENT_AT_MOST:
+			return info.has("intent") and int(info["intent"]) <= value
+		Condition.INTENT_ABOVE:
+			return info.has("intent") and int(info["intent"]) > value
+	return false
+
+
+## Whether the condition only swaps the number ([member instead]) instead of deciding if the effect happens.
+func swaps_number() -> bool:
+	return when != Condition.ALWAYS and instead > 0 and not instead_phrase().is_empty()
+
+
+## Whether the condition lets the effect happen now: always for one that only swaps its number.
+func condition_allows(info: Dictionary) -> bool:
+	return swaps_number() or condition_met(info)
+
+
+## [param base] (the effect's own number), or [member instead] while the condition holds.
+func number_for(base: int, info: Dictionary) -> int:
+	return instead if swaps_number() and condition_met(info) else base
+
+
+## "deal 7 instead": what the effect does with [member instead]. Empty for effects that cannot swap their number.
+func instead_phrase() -> String:
+	return ""
+
+
+## Whether paying this effect's spend gate would change anything. A gate does not spend when one of its
+## [member if_paid] effects answers no (a Charm on enemies that are all charmed already): replays keep the Moonlight.
+func worth_paying(_ctx: Object) -> bool:
+	return true
+
+
+## "With 5+ block", "If an enemy is charmed": the opening of a conditional sentence.
+func condition_phrase() -> String:
+	match when:
+		Condition.SEQUENCE_AT_LEAST:
+			return "With %d+ cards in the sequence" % value
+		Condition.BLOCK_AT_LEAST:
+			return "With %d+ block" % value
+		Condition.SPENT_AT_LEAST:
+			return "With %d+ spent" % value
+		Condition.ANY_CHARMED:
+			return "If an enemy is charmed"
+		Condition.HALF_HEALTH:
+			return "At half health or less"
+		Condition.NO_MOONLIGHT:
+			return "With no Moonlight"
+		Condition.KILLED:
+			return "If it defeats an enemy"
+		Condition.INTENT_AT_MOST:
+			return "If the enemy's attack is %d or less" % value
+		Condition.INTENT_ABOVE:
+			return "If the enemy's attack is above %d" % value
+	return ""
+
+
+## [param text] with the condition written out. A swapped number that holds in [param info] needs no words: the text
+## already shows the better number.
+func _with_condition(text: String, info: Dictionary = {}) -> String:
+	if when == Condition.ALWAYS or text.is_empty():
+		return text
+	if swaps_number():
+		return text if condition_met(info) else "%s. %s, %s" % [text, condition_phrase(), instead_phrase()]
+	# "Charm" is a keyword and keeps its capital; any other sentence continues in lower case.
+	return "%s, %s" % [condition_phrase(), text if text.begins_with("Charm") else _lower_first(text)]
+
+
+static func _lower_first(text: String) -> String:
+	return text.substr(0, 1).to_lower() + text.substr(1)
+
+
 ## Player-facing text of this effect when it sits in a card's spend clause ("Spend 2: ...") as an [member if_paid]
 ## effect. [param prior] is the effect before it in the list (null for none), for effects that repeat it ("hit once more").
 ## Capitalised like a sentence; the default is the effect's own text.
 func describe_paid(inherited: Targeting.Rule, _prior: CardEffect = null) -> String:
 	var text: String = describe_for(inherited)
-	return text.substr(0, 1).to_upper() + text.substr(1)
+	return _with_condition(text.substr(0, 1).to_upper() + text.substr(1))
 
 
 ## [method describe_paid] with the live numbers of [param info] (an effect whose paid text changes with what the gate
@@ -116,7 +235,9 @@ func live_formula(_info: Dictionary) -> String:
 	return ""
 
 
-func _with_timing(text: String) -> String:
+## [param text] with its condition ([method _with_condition]) and the timing keyword.
+func _with_timing(text: String, info: Dictionary = {}) -> String:
+	text = _with_condition(text, info)
 	if text.is_empty() or timing != Timing.AFTERIMAGE:
 		return text
 	return "Afterimage: " + text
@@ -141,4 +262,8 @@ static func counter_phrase(counter: Counter, amount: int) -> String:
 			return " +%d per Moonlight spent" % amount
 		Counter.HAND_OTHER:
 			return " +%d per other card in your hand" % amount
+		Counter.BLOCK:
+			return " +%d per block you have" % amount
+		Counter.HITS_STOPPED:
+			return " +%d per hit you stopped last turn" % amount
 	return ""
