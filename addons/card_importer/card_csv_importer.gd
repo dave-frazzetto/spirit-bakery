@@ -126,6 +126,29 @@ func effects_to_text(effects: Array[CardEffect]) -> String:
 	return "; ".join(parts)
 
 
+## Every existing card as a row of CSV cells (flags as yes / no), plus [code]card_text[/code], the rules text the game
+## shows. Planning these rows back gives only [code]unchanged[/code] cards. Sorted by id.
+func export_rows() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var cards: Dictionary[String, CardData] = _load_existing_cards()
+	var ids: Array[String] = cards.keys()
+	ids.sort()
+	for id: String in ids:
+		var card: CardData = cards[id]
+		var row: Dictionary = {
+			"id": id, "name": card.display_name, "kind": _field_text(card, "kind"), "rarity": _field_text(card, "rarity"),
+			"cost": str(card.cost), "target": _field_text(card, "target_rule"),
+			"effects": "none" if card.effects.is_empty() else effects_to_text(card.effects),
+			"description": card.description, "rules_text": card.rules_text, "color": _field_text(card, "placeholder_color"),
+			"school": _field_text(card, "school"), "moon_phase_cost": str(card.moon_phase_cost), "hexed_of": String(card.hexed_of),
+			"reward": "yes" if card.in_reward_pool else "no", "card_text": rules_preview(card),
+		}
+		for column: String in BOOL_COLUMNS:
+			row[column] = "yes" if card.get(column) else "no"
+		out.append(row)
+	return out
+
+
 # --- Plan -------------------------------------------------------------------------------------------------------
 
 
@@ -399,7 +422,10 @@ func apply(planned: Array[Dictionary], approved_updates: PackedStringArray, skip
 		if result["action"] == "created" or result["action"] == "updated":
 			DirAccess.make_dir_recursive_absolute(String(row["path"]).get_base_dir())
 			var unresolved: String = _point_card_refs_at_saved(card, saved)
+			var before: String = FileAccess.get_file_as_string(row["path"]) if result["action"] == "updated" else ""
 			var err: Error = ResourceSaver.save(card, row["path"]) if unresolved.is_empty() else ERR_DOES_NOT_EXIST
+			if err == OK and not before.is_empty():
+				err = _restore_uids(row["path"], before)
 			if not unresolved.is_empty():
 				result["action"] = "failed"
 				result["reason"] = "referenced card '%s' was not saved" % unresolved
@@ -415,6 +441,39 @@ func apply(planned: Array[Dictionary], approved_updates: PackedStringArray, skip
 		position[planned[i]["id"]] = i
 	results.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return position[a["id"]] < position[b["id"]])
 	return results
+
+
+## Outside the editor ResourceSaver writes no uids, and decks refer to a card by its uid: puts back the uid of the file
+## at [param path] and of the files it references, as they were in [param before] (the file's text before saving).
+static func _restore_uids(path: String, before: String) -> Error:
+	var after: String = FileAccess.get_file_as_string(path)
+	var lines: PackedStringArray = after.split("\n")
+	var uid_rx: RegEx = RegEx.create_from_string(" uid=\"uid://[a-z0-9]+\"")
+	var path_rx: RegEx = RegEx.create_from_string(" path=\"[^\"]+\"")
+	var uids: Dictionary[String, String] = {}  # ' path="..."' ("" for the card file itself) -> ' uid="..."'
+	for line: String in before.split("\n"):
+		var uid: RegExMatch = uid_rx.search(line)
+		if uid != null and line.begins_with("[gd_resource"):
+			uids[""] = uid.get_string()
+		elif uid != null and line.begins_with("[ext_resource"):
+			uids[path_rx.search(line).get_string()] = uid.get_string()
+	for i: int in lines.size():
+		if uid_rx.search(lines[i]) != null:
+			continue
+		if lines[i].begins_with("[gd_resource") and uids.has(""):
+			lines[i] = lines[i].trim_suffix("]") + uids[""] + "]"
+		elif lines[i].begins_with("[ext_resource"):
+			var ref: String = path_rx.search(lines[i]).get_string()
+			if uids.has(ref):
+				lines[i] = lines[i].replace(ref, uids[ref] + ref)
+	var text: String = "\n".join(lines)
+	if text == after:
+		return OK
+	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
+	if file == null:
+		return FileAccess.get_open_error()
+	file.store_string(text)
+	return OK
 
 
 ## Rules text the card will show (explicit text, else the effects' descriptions), computed on live copies.

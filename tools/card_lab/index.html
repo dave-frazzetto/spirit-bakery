@@ -109,10 +109,11 @@ dialog::backdrop { background: rgb(10 8 20 / .45); }
 <header>
   <div>
     <h1>Spirit Bakery Card Lab</h1>
-    <p class="sub">Every player card, today's and planned, with an estimated balance score. Nothing here changes the game.</p>
+    <p class="sub">Every player card, today's and planned, with an estimated balance score. <span id="where"></span></p>
   </div>
   <div class="row">
-    <button class="main" id="download">Download CSV</button>
+    <button class="main" id="save" hidden>Save to Godot…</button>
+    <button id="download">Download CSV</button>
     <button id="load">Load CSV</button>
     <button id="reset" disabled>Reset all edits</button>
     <input type="file" id="file" accept=".csv,text/csv" hidden>
@@ -180,19 +181,20 @@ dialog::backdrop { background: rgb(10 8 20 / .45); }
       <p class="sub" style="margin-top: 6px">Known abilities: <span id="vocab"></span></p>
     </details>
   </section>
-  <p class="sub" style="margin: 16px 0 40px">Your edits are kept in this browser only. Download the CSV to keep or share them.</p>
+  <p class="sub" style="margin: 16px 0 40px" id="foot"></p>
 </main>
 <dialog id="detail" aria-labelledby="d-title"></dialog>
+<dialog id="saving" aria-labelledby="s-title"></dialog>
 <div id="tip"></div>
 <script src="score.js"></script>
 <script>
 "use strict";
-const L = CardLab, $ = s => document.querySelector(s), TURNS = 150, STORE = "card-lab-v1";
+const L = CardLab, $ = s => document.querySelector(s), TURNS = 150, STORE = "card-lab-v2";
 const BUILDS = ["shared", "moonburst", "glacier", "charm"], RARITIES = ["common", "uncommon", "rare"];
 const ICON = { weak: "▼", fair: "●", strong: "▲", "too strong": "▲▲" };
 const PART_NAMES = { damage: "Damage", recoil: "Recoil damage", redirect: "Damage between enemies", block: "Damage blocked", prevented: "Damage prevented", moonlight: "Moonlight made and used", draw: "Cards drawn", mana: "Mana gained or saved", other: "Other effects", link: "Replays it causes for other cards", manaCost: "Mana cost", spent: "Moonlight spent" };
 const WEIGHT_NAMES = { block: ["1 damage blocked", 0, 2], prevented: ["1 damage prevented", 0, 2], recoil: ["1 Recoil damage", 0, 2], redirect: ["1 damage between enemies", 0, 2], moonlight: ["1 Moonlight", 0, 3], draw: ["1 card drawn", 0, 5], mana: ["1 mana", 0, 6], other: ["Small effects (cleanse, shield strip)", 0, 5], link: ["Share of replays it causes", 0, 1], hand: ["Cost of a place in hand", 0, 4], uncommon: ["Extra asked of uncommons", 0, 5], rare: ["Extra asked of rares", 0, 8], fair: ["Fair up to", 0.5, 5], strong: ["Strong up to", 1, 12] };
-let header = [], base = [], baseText = "", cards = [], pool = [], sims = {}, results = {}, weights = { ...L.WEIGHTS }, sort = { key: "score", dir: -1 };
+let header = L.DESIGN_HEADER, base = [], games = {}, hexed = new Set(), local = null, cards = [], pool = [], sims = {}, results = {}, weights = { ...L.WEIGHTS }, sort = { key: "score", dir: -1 };
 let run = 0, queue = [], busy = false, worker = null, drawTimer = 0;
 
 function el(tag, props = {}, ...kids) {
@@ -210,27 +212,80 @@ const cls = label => label.replace(" ", "");
 
 // ---------- data ----------
 function notice(text, ...buttons) { const n = $("#notice"); n.hidden = !text; n.replaceChildren(...(text ? [text + " ", ...buttons] : [])); }
+// Only the edits are stored, never whole cards, so newer values from the game always show through.
 function save() {
-  try { localStorage.setItem(STORE, JSON.stringify({ base: baseText, header, cards: editedCards().length || cards.length !== base.length ? cards : null, weights })); } catch { /* private window: edits last until the page closes */ }
+  const edits = {}, extra = [];
+  for (const c of cards) {
+    const b = baseOf(c.id);
+    if (!b) { extra.push(c); continue; }
+    const changed = header.filter(f => isEdited(c, f));
+    if (changed.length) edits[c.id] = Object.fromEntries(changed.map(f => [f, c[f] || ""]));
+  }
+  try { localStorage.setItem(STORE, JSON.stringify({ edits, extra, weights })); } catch { /* private window: edits last until the page closes */ }
+}
+async function get(path) { const r = await fetch(path, { cache: "no-store" }); if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || `${path}: ${r.status}`); return r; }
+async function loadCards() {
+  if (["localhost", "127.0.0.1"].includes(location.hostname)) local = await get("api/info").then(r => r.json()).catch(() => null);
+  const [game, design] = await Promise.all([get("cards.json").then(r => r.json()), get("design.csv").then(r => r.text())]);
+  const merged = L.mergeDesign(game.cards, L.parseCSV(design).cards);
+  base = merged.cards; games = merged.games; hexed = new Set(game.cards.map(c => c.hexed_of).filter(Boolean));
+  cards = base.map(c => ({ ...c }));
 }
 async function start() {
-  try {
-    const r = await fetch("cards.csv", { cache: "no-cache" });
-    if (!r.ok) throw new Error(r.status);
-    baseText = await r.text();
-    ({ header, cards: base } = L.parseCSV(baseText));
-  } catch { notice("The card list could not be loaded. Use Load CSV to open one from your computer."); }
-  cards = base.map(c => ({ ...c }));
+  $("#progress").textContent = "Reading the cards";
+  try { await loadCards(); } catch (err) { notice("The cards could not be loaded. " + err.message); return; }
   let kept = null;
   try { kept = JSON.parse(localStorage.getItem(STORE)); } catch { /* ignore a broken or blocked store */ }
   if (kept && kept.weights) for (const k in weights) if (typeof kept.weights[k] === "number") weights[k] = kept.weights[k];
-  if (kept && Array.isArray(kept.cards)) {
-    cards = kept.cards; header = [...new Set([...header, ...(kept.header || [])])];
-    if (kept.base !== baseText) notice("The card list on the site has changed since your last edits. You are seeing your version.", el("button", { onclick: resetAll }, "Use the new list"));
-  }
+  if (kept && kept.edits) for (const c of cards) for (const [f, v] of Object.entries(kept.edits[c.id] || {})) if (header.includes(f)) c[f] = String(v);
+  if (kept && Array.isArray(kept.extra)) for (const c of kept.extra) if (c && c.id && !cards.some(x => x.id === c.id)) cards.push(c);
+  $("#save").hidden = !local; $("#download").classList.toggle("main", !local);
+  $("#where").textContent = local ? `Connected to the Godot project in ${local.project}.` : "Nothing here changes the game.";
+  $("#foot").textContent = local ? "Edits stay in this browser until you save them to Godot." : "Your edits are kept in this browser only. To save them into the game, run python3 tools/card_lab/serve.py in the Godot project and edit there, or load a downloaded CSV there.";
   buildControls(); buildWeights(); recompute();
 }
-function resetAll() { cards = base.map(c => ({ ...c })); header = baseText ? L.parseCSV(baseText).header : header; notice(""); buildControls(); recompute(); save(); }
+function resetAll() { cards = base.map(c => ({ ...c })); notice(""); buildControls(); recompute(); save(); }
+
+// ---------- save to Godot ----------
+async function post(path, body) {
+  let r;
+  try { r = await fetch(path, { method: "POST", headers: { "X-Card-Lab": local.token }, body: JSON.stringify(body) }); } catch { throw new Error("The Card Lab program is not running any more. Start it again: your edits are kept."); }
+  const d = await r.json();
+  if (!r.ok) throw new Error(d.error);
+  return d.result;
+}
+const shown = v => ({ true: "yes", false: "no", "": "empty" })[v] ?? v;
+async function openSave() {
+  const d = $("#saving"), close = el("button", { onclick: () => d.close() }, "Cancel");
+  const top = text => [el("h2", { id: "s-title", style: "font-size:24px" }, "Save to Godot"), el("p", { class: "sub" }, text)];
+  const sent = cards.map(c => ({ ...c })), rows = L.importRows(sent, games), csv = L.toCSV(["id", ...L.GAME_FIELDS], rows);
+  d.replaceChildren(...top(rows.length ? "Godot is checking the cards. This takes a few seconds." : "Every card already matches the game. Saving keeps your build and role changes."), close);
+  d.showModal();
+  let plan = [];
+  try { if (rows.length) plan = await post("api/check", { csv }); } catch (err) { d.replaceChildren(...top(err.message), close); return; }
+  if (!d.open) return;
+  const ok = plan.filter(r => r.status === "update" || r.status === "new"), bad = plan.filter(r => r.status === "error");
+  const item = r => el("label", { class: "row", style: "align-items:start;flex-wrap:nowrap;margin:8px 0" }, el("input", { type: "checkbox", value: r.id, checked: r.status === "update" && header.some(f => isEdited(sent.find(c => c.id === r.id), f)) }),
+    el("span", {}, el("b", {}, r.name), r.status === "update" ? r.changes.map(c => el("div", {}, `${c.field.replace(/_/g, " ")}: ${shown(c.old)} → ${shown(c.new)}`)) : null, el("div", { class: "sub" }, r.rules_preview || ""),
+      r.status === "update" && hexed.has(r.id) ? el("div", { class: "sub" }, "Its hexed version is a separate card and stays as it is.") : null, r.warnings.map(w => el("div", { class: "err" }, w))));
+  const group = (title, note, list) => list.length ? [el("h3", {}, title), el("p", { class: "sub" }, note), ...list] : [];
+  const go = el("button", { class: "main" }), count = () => [...d.querySelectorAll("input:checked")].map(x => x.value);
+  const label = () => { const n = count().length; go.textContent = n ? `Write ${n} card${n === 1 ? "" : "s"} to the game` : "Save the design file only"; };
+  go.onclick = async () => {
+    const ids = count(), design = L.toCSV(header, L.designRows(sent, games, new Set(ids)));
+    go.disabled = true; go.textContent = "Saving";
+    try { await post("api/save", { csv, ids, design, design_version: local.design_version }); } catch (err) { d.replaceChildren(...top(err.message), close); return; }
+    try { await loadCards(); } catch (err) { d.close(); notice("Saved, but the cards could not be read again. Reload the page. " + err.message); return; }
+    d.close(); sims = {}; results = {}; save(); buildControls(); recompute();
+    notice(ids.length ? `Saved to Godot: ${ids.map(id => cards.find(c => c.id === id)?.name || id).join(", ")}.` : "Design file saved. No card in the game changed.");
+  };
+  d.replaceChildren(...top("Ticked cards are written to data/cards. Everything else stays in the design file as a plan."),
+    ...group("Change cards in the game", "Your edits from this session are ticked.", ok.filter(r => r.status === "update").map(item)),
+    ...group("Add planned cards to the game", "Tick a card to create it. It can then appear as a reward in the dungeon.", ok.filter(r => r.status === "new").map(item)),
+    ...group("Not possible in the game yet", "These need an ability the game does not have, or have a mistake. They stay in the design file.", bad.length ? [el("details", {}, el("summary", { style: "font:inherit" }, `${bad.length} card${bad.length === 1 ? "" : "s"}`), bad.map(r => el("div", { style: "margin:8px 0" }, el("b", {}, r.name), r.errors.map(e => el("div", { class: "sub" }, e.message.replace(/ \((known|it has):.*$/, ""))))))] : []),
+    el("div", { class: "row", style: "margin-top:18px" }, go, close));
+  d.onchange = label; label();
+}
 
 // ---------- simulation ----------
 function recompute(changed) {
@@ -286,7 +341,7 @@ const TITLES = { replays: "How many times it resolves each time it is played", p
 function visible() {
   const q = $("#q").value.trim().toLowerCase(), f = k => $("#f-" + k).value;
   return cards.filter(c => (!q || (c.name + " " + c.card_text).toLowerCase().includes(q)) && (!f("archetype") || c.archetype === f("archetype")) && (!f("rarity") || c.rarity === f("rarity"))
-    && (!f("role") || c.role === f("role")) && (!f("status") || (f("status") === "edited" ? header.some(h => isEdited(c, h)) : c.status === f("status"))) && (!f("label") || R(c)?.label === f("label")));
+    && (!f("role") || c.role === f("role")) && (!f("status") || (f("status") === "edited" ? header.some(h => isEdited(c, h)) : L.statusOf(c, games) === f("status"))) && (!f("label") || R(c)?.label === f("label")));
 }
 function scoreButton(c) {
   const r = R(c);
@@ -313,7 +368,7 @@ function draw() {
 function rowOf(c) {
   const p = P(c), r = R(c), n = L.numbers(p), mark = f => isEdited(c, f) ? " edited" : "", num = (v, extra = "") => el("td", { class: "n" + extra }, v);
   return el("tr", {},
-    el("td", {}, el("button", { class: "name" + mark("name"), onclick: () => showDetail(c.id) }, c.name), c.status !== "in game" ? el("span", { class: "tag", title: c.change_note || "" }, "  " + c.status) : null, el("div", { class: "text" + mark("card_text") }, c.card_text)),
+    el("td", {}, el("button", { class: "name" + mark("name"), onclick: () => showDetail(c.id) }, c.name), L.statusOf(c, games) !== "in game" ? el("span", { class: "tag", title: c.change_note || "" }, "  " + L.statusOf(c, games)) : null, el("div", { class: "text" + mark("card_text") }, c.card_text)),
     el("td", { class: "n" }, scoreButton(c)),
     el("td", { class: "n" }, el("input", { class: "cost" + mark("cost"), type: "number", min: 0, max: 9, value: c.cost, "aria-label": "Cost of " + c.name, onchange: e => { const v = e.target.value; if (/^\d$/.test(v)) edit(c, "cost", v); else e.target.value = c.cost; } }), c.dynamic_cost === "yes" ? el("div", { class: "tag" }, "previous + 1") : null),
     el("td", {}, pick(c, "rarity", RARITIES, mark("rarity"))),
@@ -377,7 +432,7 @@ function showDetail(id, refresh) {
   const c = cards.find(x => x.id === id), p = P(c), r = R(c), d = $("#detail");
   if (refresh && d.contains(document.activeElement) && document.activeElement.matches("input:not([type=checkbox]), textarea")) document.activeElement.blur();
   const field = (f, label, node, full) => el("label", { class: full ? "full" : "" }, label, node);
-  const text = (f, label, full) => field(f, label, el("input", { class: isEdited(c, f) ? "edited" : "", value: c[f] || "", onchange: e => edit(c, f, e.target.value.trim()) }), full);
+  const text = (f, label, full, disabled = false) => field(f, label, el("input", { disabled, class: isEdited(c, f) ? "edited" : "", value: c[f] || "", onchange: e => edit(c, f, e.target.value.trim()) }), full);
   const flag = (f, label) => el("label", { class: "check" }, el("input", { type: "checkbox", checked: c[f] === "yes", onchange: e => edit(c, f, e.target.checked ? "yes" : "") }), label);
   const roles = [...new Set(cards.map(x => x.role))].sort(), fights = Object.entries(L.FIGHTS);
   const changed = header.some(f => isEdited(c, f));
@@ -397,7 +452,7 @@ function showDetail(id, refresh) {
     r ? el("p", { class: "sub", style: "margin-top:8px" }, `Tested in the ${L.DECKS[r.deck].label}. Resolves ${fmt(r.replays)} times per play` + (r.paid !== null ? `, paid ${pct(r.paid)} of the time` : "") + (r.cond !== null ? `, condition met ${pct(r.cond)} of the time` : "") + `. Worst case ${fmt(r.worst)}, best case ${fmt(r.best)}.` + (r.allOrNothing ? " The label is based on the best case" + (r.paid !== null && r.paid < .1 ? ", but it is almost never paid." : ".") : "")) : null,
     el("h3", {}, "Edit the card"),
     el("div", { class: "fields" }, text("name", "Name"), text("cost", "Cost (0 to 9)"), field("rarity", "Rarity", pick(c, "rarity", RARITIES)), field("archetype", "Build", pick(c, "archetype", BUILDS)), field("role", "Role", pick(c, "role", roles)), text("moon_phase_cost", "Moon-phase cost"),
-      field("effects", "Abilities", effectsBox(c, isEdited(c, "effects") ? "edited" : ""), true), p.errors.length ? el("div", { class: "err full" }, p.errors.join(". ")) : null, text("card_text", "Text on the card (not read by the simulator)", true),
+      field("effects", "Abilities", effectsBox(c, isEdited(c, "effects") ? "edited" : ""), true), p.errors.length ? el("div", { class: "err full" }, p.errors.join(". ")) : null, text("card_text", L.statusOf(c, games) === "in game" ? "Text on the card (the game writes it from the abilities)" : "Text on the card (not read by the simulator; the game writes its own)", true, L.statusOf(c, games) === "in game"),
       flag("sweep", "Hits every enemy"), flag("ethereal", "Ethereal"), flag("wildcard", "Wildcard"), flag("moon_phase", "Moon-phase"), flag("dynamic_cost", "Cost is previous + 1"), flag("fits_anywhere", "Fits anywhere")),
     el("div", { class: "row", style: "margin-top:16px" }, el("button", { disabled: !changed || !baseOf(id), onclick: () => { Object.assign(c, Object.fromEntries(header.map(f => [f, ""])), baseOf(id)); recompute(id); save(); showDetail(id, true); } }, "Undo edits to this card"))].filter(Boolean));
   if (!d.open) d.showModal();
@@ -407,7 +462,7 @@ function showDetail(id, refresh) {
 function buildControls() {
   const fill = (id, all, list) => { const s = $(id), v = s.value; s.replaceChildren(el("option", { value: "" }, all), ...list.map(x => el("option", { value: x }, x))); s.value = list.includes(v) ? v : ""; };
   fill("#f-archetype", "All builds", BUILDS); fill("#f-rarity", "All rarities", RARITIES); fill("#f-role", "All roles", [...new Set(cards.map(c => c.role).filter(Boolean))].sort());
-  fill("#f-status", "All cards", [...new Set(cards.map(c => c.status).filter(Boolean)), "edited"]); fill("#f-label", "Any score", Object.keys(ICON));
+  fill("#f-status", "All cards", ["in game", "proposal", "planned", "edited"]); fill("#f-label", "Any score", Object.keys(ICON));
   const deck = $("#deck"), v = deck.value || "auto";
   deck.replaceChildren(el("option", { value: "auto" }, "its own build's deck"), ...Object.entries(L.DECKS).map(([k, x]) => el("option", { value: k, title: x.cards.join(", ") }, x.label.toLowerCase()))); deck.value = v;
   $("#vocab").replaceChildren(...Object.keys(L.EFFECTS).flatMap((k, i) => [i ? ", " : "", el("code", {}, k)]));
@@ -425,12 +480,20 @@ $("#file").onchange = async e => {
   if (!f) return;
   const got = L.parseCSV(await f.text()), ids = got.cards.map(c => c.id);
   if (!["id", "name", "cost", "effects"].every(h => got.header.includes(h)) || !got.cards.length) { notice("That file was not loaded: it needs the columns id, name, cost and effects."); return; }
-  if (ids.some(i => !i) || new Set(ids).size !== ids.length) { notice("That file was not loaded: every card needs its own id."); return; }
-  header = got.header; sims = {}; results = {};
-  cards = got.cards.map(c => ({ ...c, archetype: c.archetype || "shared", rarity: c.rarity || "common", role: c.role || "filler", card_text: c.card_text || c.rules_text || "", status: c.status || "in game" }));
-  for (const h of ["archetype", "rarity", "role", "card_text", "status"]) if (!header.includes(h)) header.push(h);
-  notice(`Loaded ${cards.length} cards from ${f.name}.`); buildControls(); recompute(); save();
+  if (ids.some(i => !/^[a-z0-9_]+$/.test(i)) || new Set(ids).size !== ids.length) { notice("That file was not loaded: every card needs its own id, made of small letters, numbers and _."); return; }
+  const cols = header.filter(h => got.header.includes(h));
+  for (const row of got.cards) {
+    let c = cards.find(x => x.id === row.id);
+    if (!c) cards.push(c = { ...Object.fromEntries(header.map(h => [h, ""])), rarity: "common", archetype: "shared", role: "filler" });
+    const before = { ...c };
+    for (const h of cols) if (row[h] || !["archetype", "role", "rarity"].includes(h)) c[h] = row[h] === "no" && h !== "reward" ? "" : row[h];
+    // A spreadsheet that writes the same thing differently is not an edit.
+    for (const h of cols) if (!L.changedFields({ ...before, [h]: c[h] }, before).length && L.GAME_FIELDS.includes(h)) c[h] = before[h] ?? "";
+  }
+  sims = {}; results = {};
+  notice(`Loaded ${got.cards.length} cards from ${f.name}. Cards that are not in the file stay as they were.`); buildControls(); recompute(); save();
 };
+$("#save").onclick = openSave;
 $("#download").onclick = () => {
   const d = new Date(), z = n => String(n).padStart(2, "0"), a = el("a", { href: URL.createObjectURL(new Blob([L.toCSV(header, cards)], { type: "text/csv" })), download: `spirit-bakery-cards-${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}.csv` });
   a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
