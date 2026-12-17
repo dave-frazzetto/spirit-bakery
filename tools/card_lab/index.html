@@ -58,6 +58,9 @@ section { background: var(--surface); border: 1px solid var(--line); border-radi
 table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 14px; }
 th, td { padding: 6px 9px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; background: var(--surface); }
 thead th { position: sticky; top: 0; z-index: 3; background: var(--soft); white-space: nowrap; padding: 0; }
+thead tr.groups th { height: 27px; padding: 5px 9px 0; font-size: 12px; font-weight: 500; color: var(--ink-2); border-bottom: 0; }
+thead tr:not(.groups) th { top: 27px; }
+th.from:not(:first-child), td.from { border-left: 1px solid var(--line); }
 thead button { border: 0; background: none; font-weight: 600; font-size: 13px; padding: 9px; width: 100%; text-align: inherit; border-radius: 0; }
 th.n, td.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 th:first-child, td:first-child { position: sticky; left: 0; z-index: 2; width: 250px; min-width: 250px; border-right: 1px solid var(--line); }
@@ -91,13 +94,15 @@ dialog::backdrop { background: rgb(10 8 20 / .45); }
 .fields input, .fields select, .fields textarea { width: 100%; font-size: 14px; color: var(--ink); }
 .fields .check { display: flex; align-items: center; gap: 6px; } .fields .check input { width: auto; }
 .sum { width: 100%; font-size: 14px; } .sum td, .sum th { padding: 4px 8px; position: static !important; min-width: 0 !important; width: auto !important; border-right: 0 !important; }
-.sum th { background: var(--surface); font-weight: 600; } .sum tr.total td { font-weight: 700; border-top: 2px solid var(--ink-2); }
+.sum .worth { white-space: nowrap; font-variant-numeric: tabular-nums; } .sum .worth output { display: inline-block; min-width: 2.2em; } .sum .worth input { width: 84px; padding: 0; vertical-align: middle; accent-color: var(--accent); }
+.sum th { top: 0 !important; background: var(--surface); font-weight: 600; } .sum tr.total td { font-weight: 700; border-top: 2px solid var(--ink-2); }
 #notice { margin-top: 16px; padding: 10px 14px; border: 1px solid var(--warn); border-radius: 10px; background: var(--surface); }
 [hidden] { display: none !important; }
 @media (max-width: 900px) {
   .top { grid-template-columns: minmax(0, 1fr); }
   main, header { padding-left: 12px; padding-right: 12px; }
   th:first-child, td:first-child { width: 150px; min-width: 150px; }
+  .sum .worth input { display: block; width: 62px; }
   .sum { font-size: 13px; } .sum td, .sum th { padding: 4px 3px; white-space: normal !important; }
   .fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   dialog { border-left: 0; }
@@ -154,8 +159,8 @@ dialog::backdrop { background: rgb(10 8 20 / .45); }
   <section>
     <details id="weights-box">
       <summary>What things are worth</summary>
-      <p class="sub">Everything is measured in points, where 1 point is 1 damage. Moving a slider updates every score at once.</p>
-      <div class="weights" id="weights"></div>
+      <p class="sub">Everything is measured in points, where 1 point is 1 damage. These are the prices used to turn what a card did in the test fights into points. Click a SCORE in the table to see the sum, line by line. Moving a slider updates the points columns of every card; it never changes the cards.</p>
+      <div id="weights"></div>
       <button id="weights-reset">Restore starting values</button>
     </details>
   </section>
@@ -164,6 +169,7 @@ dialog::backdrop { background: rgb(10 8 20 / .45); }
     <details open>
       <summary>How to read the score</summary>
       <ul>
+        <li>The sum is: <b>what the card did in the test fights × what 1 of it is worth = points</b>. The table has the points and the score. Click a SCORE to see the amounts and the prices.</li>
         <li><b>SCORE</b> is what a card brings each time you draw it, minus what it costs. About 0 is fair. The starter attack and starter block sit on either side of 0.</li>
         <li>A small simulator plays each card in a deck against a crowd, a pair and the boss: 4 cards in hand, 3 mana, the real sequence and replay rules. It tries the possible orders and keeps the best turn it finds. That gives the average replays and how often a payment is made.</li>
         <li>By default each card is tested in a sample deck of its own build, with two copies. Shared cards use a mixed deck.</li>
@@ -193,8 +199,13 @@ dialog::backdrop { background: rgb(10 8 20 / .45); }
 const L = CardLab, $ = s => document.querySelector(s), TURNS = 150, STORE = "card-lab-v2:" + location.pathname;
 const BUILDS = ["shared", "moonburst", "glacier", "charm"], RARITIES = ["common", "uncommon", "rare"];
 const ICON = { weak: "▼", fair: "●", strong: "▲", "too strong": "▲▲" };
-const PART_NAMES = { damage: "Damage", recoil: "Recoil damage", redirect: "Damage between enemies", block: "Damage blocked", prevented: "Damage prevented", moonlight: "Moonlight made and used", draw: "Cards drawn", mana: "Mana gained or saved", other: "Other effects", link: "Replays it causes for other cards", manaCost: "Mana cost", spent: "Moonlight spent" };
-const WEIGHT_NAMES = { block: ["1 damage blocked", 0, 2], prevented: ["1 damage prevented", 0, 2], recoil: ["1 Recoil damage", 0, 2], redirect: ["1 damage between enemies", 0, 2], moonlight: ["1 Moonlight", 0, 3], draw: ["1 card drawn", 0, 5], mana: ["1 mana", 0, 6], other: ["Small effects (cleanse, shield strip)", 0, 5], link: ["Share of replays it causes", 0, 1], hand: ["Cost of a place in hand", 0, 4], uncommon: ["Extra asked of uncommons", 0, 5], rare: ["Extra asked of rares", 0, 8], fair: ["Fair up to", 0.5, 5], strong: ["Strong up to", 1, 12] };
+// Named like the lines of the score they price, see PARTS in score.js.
+const WEIGHT_GROUPS = [
+  ["Points for 1 of each (1 damage dealt is always 1 point)", { mana: ["Mana", 0, 6], moonlight: ["Moonlight", 0, 3], block: ["Damage blocked", 0, 2], prevented: ["Damage prevented", 0, 2], recoil: ["Recoil damage", 0, 2], redirect: ["Damage between enemies", 0, 2], draw: ["Cards drawn", 0, 5], link: ["Replays it causes (per point the other cards make)", 0, 1], other: ["Small effects (cleanse, shield strip, added cards)", 0, 5] }],
+  ["Points taken off", { hand: ["Place in hand", 0, 4], uncommon: ["Extra asked of uncommons", 0, 5], rare: ["Extra asked of rares", 0, 8] }],
+  ["Labels", { fair: ["Fair up to", 0.5, 5], strong: ["Strong up to", 1, 12] }],
+];
+const WEIGHT_NAMES = Object.assign({}, ...WEIGHT_GROUPS.map(g => g[1]));
 let header = L.DESIGN_HEADER, base = [], games = {}, hexed = new Set(), fromFile = new Set(), gameCards = [], local = null, cards = [], pool = [], sims = {}, results = {}, weights = { ...L.WEIGHTS }, sort = { key: "score", dir: -1 };
 let run = 0, queue = [], busy = false, worker = null, drawTimer = 0;
 
@@ -370,13 +381,15 @@ function deleteCard(card) {
 
 // ---------- table ----------
 const R = c => results[c.id] || null, P = c => pool.find(x => x.id === c.id);
+// The group says where the numbers come from. Only the two groups of points move with the sliders.
+const GROUPS = [["", 1], ["Points per draw", 4, "What the sliders turn the test fights into. SCORE is the average of Crowd, Pair and Boss, minus the extra asked of uncommons and rares."], ["On the card", 8, "What is printed on the card. The sliders do not change it."], ["In the test fights", 4, "Measured by the simulator. The sliders do not change it."], ["Points in a fixed example", 4, "One play in a set situation. Not part of SCORE, but the best case gives all-or-nothing cards their label."]];
 const COLS = [
-  ["name", "Card", c => c.name, 0], ["score", "SCORE", c => R(c)?.score, 1], ["cost", "Cost", c => +c.cost, 1], ["rarity", "Rarity", c => RARITIES.indexOf(c.rarity), 0],
-  ["archetype", "Build and role", c => c.archetype + c.role, 0], ["effects", "Abilities", c => c.effects, 0],
-  ["damage", "Damage", c => L.numbers(P(c)).damage, 1], ["block", "Block", c => L.numbers(P(c)).block, 1], ["made", "Moonlight made", c => L.numbers(P(c)).made, 1], ["spends", "Moonlight spent", c => L.numbers(P(c)).spends, 1],
-  ["replays", "Average replays", c => R(c)?.replays, 1], ["paid", "Chance paid", c => R(c)?.paid ?? null, 1], ["playRate", "Chance played", c => R(c)?.playRate, 1],
-  ["crowd", "Crowd", c => R(c)?.by.crowd.net, 1], ["pair", "Pair", c => R(c)?.by.pair.net, 1], ["boss", "Boss", c => R(c)?.by.boss.net, 1],
-  ["first", "First in sequence", c => R(c)?.first, 1], ["last", "Last in sequence", c => R(c)?.last, 1], ["worst", "Worst case", c => R(c)?.worst, 1], ["best", "Best case", c => R(c)?.best, 1], ["maxTurn", "Biggest turn", c => R(c)?.maxTurn, 1],
+  ["name", "Card", c => c.name, 0],
+  ["score", "SCORE", c => R(c)?.score, 1], ["crowd", "Crowd", c => R(c)?.by.crowd.net, 1], ["pair", "Pair", c => R(c)?.by.pair.net, 1], ["boss", "Boss", c => R(c)?.by.boss.net, 1],
+  ["cost", "Cost", c => +c.cost, 1], ["rarity", "Rarity", c => RARITIES.indexOf(c.rarity), 0], ["archetype", "Build and role", c => c.archetype + c.role, 0], ["effects", "Abilities", c => c.effects, 0],
+  ["damage", "Damage", c => L.numbers(P(c)).damage, 1], ["block", "Block", c => L.numbers(P(c)).block, 1], ["made", "Moonlight made", c => L.numbers(P(c)).made, 1], ["spends", "Moonlight cost", c => L.numbers(P(c)).spends, 1],
+  ["replays", "Average replays", c => R(c)?.replays, 1], ["paid", "Chance paid", c => R(c)?.paid ?? null, 1], ["playRate", "Chance played", c => R(c)?.playRate, 1], ["maxTurn", "Biggest turn", c => R(c)?.maxTurn, 1],
+  ["first", "First in sequence", c => R(c)?.first, 1], ["last", "Last in sequence", c => R(c)?.last, 1], ["worst", "Worst case", c => R(c)?.worst, 1], ["best", "Best case", c => R(c)?.best, 1],
 ];
 const TITLES = { replays: "How many times it resolves each time it is played", paid: "How often its Moonlight payment is made", playRate: "How often the best turn uses it when it is in hand", crowd: "Points per draw against four Ember Mites", pair: "Points per draw against a Shell Beetle and a Puffcap", boss: "Points per draw against the Brood Queen", first: "Points when it resolves three times", last: "Points when it resolves once", worst: "Resolves once, nothing paid, condition not met", best: "Full Moonlight, condition met, most replays", maxTurn: "Most damage by the witch in one turn, in any of its test fights" };
 
@@ -403,7 +416,8 @@ function draw() {
     if (["damage", "block", "made", "spends"].includes(col[0])) { x = x === "all" ? 99 : parseFloat(x); y = y === "all" ? 99 : parseFloat(y); }
     return (typeof x === "string" ? x.localeCompare(y) : x - y) * sort.dir || a.name.localeCompare(b.name);
   });
-  $("#table thead").replaceChildren(el("tr", {}, COLS.map(([key, label, , num]) => el("th", { class: num ? "n" : "", scope: "col", title: TITLES[key] || "", "aria-sort": sort.key === key ? (sort.dir > 0 ? "ascending" : "descending") : "none" },
+  const starts = new Set(GROUPS.map((g, i) => GROUPS.slice(0, i).reduce((a, x) => a + x[1], 0)));
+  $("#table thead").replaceChildren(el("tr", { class: "groups" }, GROUPS.map(([name, span, title]) => el("th", { colSpan: span, scope: "colgroup", title: title || "", class: "from" }, name))), el("tr", {}, COLS.map(([key, label, , num], i) => el("th", { class: (num ? "n" : "") + (starts.has(i) ? " from" : ""), scope: "col", title: TITLES[key] || "", "aria-sort": sort.key === key ? (sort.dir > 0 ? "ascending" : "descending") : "none" },
     el("button", { onclick: () => { sort = { key, dir: sort.key === key ? -sort.dir : num ? -1 : 1 }; draw(); } }, label + (sort.key === key ? (sort.dir > 0 ? " ↑" : " ↓") : ""))))));
   $("#table tbody").replaceChildren(...rows.map(rowOf), ...(rows.length ? [] : [el("tr", {}, el("td", { colSpan: COLS.length }, "No card matches these filters."))]));
 }
@@ -411,14 +425,14 @@ function rowOf(c) {
   const p = P(c), r = R(c), n = L.numbers(p), mark = f => isMarked(c, f) ? " edited" : "", num = (v, extra = "") => el("td", { class: "n" + extra }, v);
   return el("tr", {},
     el("td", {}, el("button", { class: "name" + mark("name"), onclick: () => showDetail(c.id) }, c.name), L.statusOf(c, games) !== "in game" ? el("span", { class: "tag", title: c.change_note || "" }, "  " + L.statusOf(c, games)) : null, el("div", { class: "text" + mark("card_text") }, c.card_text)),
-    el("td", { class: "n" }, scoreButton(c)),
-    el("td", { class: "n" }, el("input", { class: "cost" + mark("cost"), type: "number", min: 0, max: 9, value: c.cost, "aria-label": "Cost of " + c.name, onchange: e => { const v = e.target.value; if (/^\d$/.test(v)) edit(c, "cost", v); else e.target.value = c.cost; } }), c.dynamic_cost === "yes" ? el("div", { class: "tag" }, "previous + 1") : null),
+    el("td", { class: "n" }, scoreButton(c)), num(fmt(r?.by.crowd.net)), num(fmt(r?.by.pair.net)), num(fmt(r?.by.boss.net)),
+    el("td", { class: "n from" }, el("input", { class: "cost" + mark("cost"), type: "number", min: 0, max: 9, value: c.cost, "aria-label": "Cost of " + c.name, onchange: e => { const v = e.target.value; if (/^\d$/.test(v)) edit(c, "cost", v); else e.target.value = c.cost; } }), c.dynamic_cost === "yes" ? el("div", { class: "tag" }, "previous + 1") : null),
     el("td", {}, pick(c, "rarity", RARITIES, mark("rarity"))),
     el("td", {}, el("span", { class: "dot", style: `background: var(--${BUILDS.includes(c.archetype) ? c.archetype : "shared"})` }), c.archetype, el("div", { class: "tag" }, c.role)),
     el("td", {}, effectsBox(c, mark("effects")), p.errors.length ? el("div", { class: "err" }, p.errors.join(". ")) : null),
     num(n.damage), num(n.block), num(n.made), num(n.spends),
-    num(fmt(r?.replays)), num(pct(r?.paid)), num(pct(r?.playRate)), num(fmt(r?.by.crowd.net)), num(fmt(r?.by.pair.net)), num(fmt(r?.by.boss.net)),
-    num(fmt(r?.first)), num(fmt(r?.last)), num(fmt(r?.worst)), num(fmt(r?.best)), num(r ? r.maxTurn + (r.maxTurn >= 95 ? " ⚠" : "") : ""));
+    num(fmt(r?.replays), " from"), num(pct(r?.paid)), num(pct(r?.playRate)), num(r ? r.maxTurn + (r.maxTurn >= 95 ? " ⚠" : "") : ""),
+    num(fmt(r?.first), " from"), num(fmt(r?.last)), num(fmt(r?.worst)), num(fmt(r?.best)));
 }
 const pick = (c, field, list, extra = "") => el("select", { class: extra, "aria-label": field + " of " + c.name, onchange: e => edit(c, field, e.target.value) }, [...new Set([...list, c[field]])].map(v => el("option", { value: v, selected: v === c[field] }, v)));
 const effectsBox = (c, extra) => el("textarea", { class: extra, rows: Math.max(1, Math.ceil(c.effects.length / 36)), spellcheck: false, value: c.effects, "aria-label": "Abilities of " + c.name, onchange: e => edit(c, "effects", e.target.value.replace(/\s*\n\s*/g, " ").trim()), onkeydown: e => { if (e.key === "Enter") { e.preventDefault(); e.target.blur(); } } });
@@ -470,6 +484,34 @@ function drawChart() {
 }
 
 // ---------- one card ----------
+// The score as a sum: amount x worth = points, with the slider of each worth. Moving one updates the numbers in place.
+function breakdown(card) {
+  const fights = Object.keys(L.FIGHTS), sim = sims[card.id], live = [], now = () => results[card.id];
+  const cell = (render, props = {}) => { const td = el("td", { class: "n", ...props }); live.push(() => td.replaceChildren(...[render()].flat())); return td; };
+  const slider = key => {
+    if (!key) return el("td", { class: "worth" }, "1");
+    const [label, min, max] = WEIGHT_NAMES[key], out = el("output"), input = el("input", { type: "range", min, max, step: 0.1, "aria-label": "Worth of " + label });
+    live.push(() => { out.textContent = weights[key]; if (document.activeElement !== input) input.value = weights[key]; });
+    input.oninput = () => { input.focus(); weights[key] = +input.value; rescore(); save(); buildWeights(); live.forEach(f => f()); };
+    return el("td", { class: "worth" }, out, input);
+  };
+  const line = (label, key, render) => el("tr", {}, el("td", {}, label), slider(key), fights.map(f => cell(() => render(f))));
+  const total = (label, render, cls = "total") => el("tr", { class: cls }, el("td", { colSpan: 2 }, label), render);
+  const table = el("table", { class: "sum" },
+    el("thead", {}, el("tr", {}, el("th", {}, ""), el("th", {}, "1 is worth"), Object.values(L.FIGHTS).map(f => el("th", { class: "n", title: f.note }, f.label)))),
+    el("tbody", {},
+      Object.entries(L.PARTS).filter(([, p]) => fights.some(f => Math.abs(p[2](sim[f])) >= 0.05)).map(([k, [label, key, amount]]) =>
+        line(label, key, f => [fmt(now().by[f].parts[k]), el("div", { class: "tag" }, `${fmt(amount(sim[f]))} × ${L.worth(k, weights)}`)])),
+      total("Points each time it is played", fights.map(f => cell(() => fmt(Object.values(now().by[f].parts).reduce((a, b) => a + b, 0))))),
+      total("Chance played", fights.map(f => cell(() => "× " + pct(sim[f].playRate))), ""),
+      line("Place in hand", "hand", () => fmt(-weights.hand)),
+      total("Points per draw", fights.map(f => cell(() => fmt(now().by[f].net)))),
+      total("Average of the three fights", cell(() => fmt(now().score + now().allow), { colSpan: 3 }), ""),
+      card.rarity === "uncommon" || card.rarity === "rare" ? el("tr", {}, el("td", {}, `Extra asked of ${card.rarity}s`), slider(card.rarity), cell(() => fmt(-now().allow), { colSpan: 3 })) : null,
+      total("SCORE", cell(() => [fmt(now().score) + "  ", el("span", { class: cls(now().label) }, ICON[now().label] + " " + now().label)], { colSpan: 3 }))));
+  live.forEach(f => f());
+  return table;
+}
 function showDetail(id, refresh) {
   const c = cards.find(x => x.id === id), p = P(c), r = R(c), d = $("#detail");
   d.dataset.id = id;
@@ -479,19 +521,11 @@ function showDetail(id, refresh) {
   const flag = (f, label) => el("label", { class: "check" }, el("input", { type: "checkbox", checked: c[f] === "yes", onchange: e => edit(c, f, e.target.checked ? "yes" : "") }), label);
   const roles = [...new Set(cards.map(x => x.role))].sort(), fights = Object.entries(L.FIGHTS);
   const changed = header.some(f => isEdited(c, f));
-  const table = r ? el("table", { class: "sum" },
-    el("thead", {}, el("tr", {}, el("th", {}, "Points each time it is played"), fights.map(([, f]) => el("th", { class: "n", title: f.note }, f.label)))),
-    el("tbody", {}, Object.keys(PART_NAMES).filter(k => fights.some(([f]) => Math.abs(r.by[f].parts[k]) >= 0.05)).map(k => el("tr", {}, el("td", {}, PART_NAMES[k]), fights.map(([f]) => el("td", { class: "n" }, fmt(r.by[f].parts[k]))))),
-      el("tr", {}, el("td", {}, "Times chance played"), fights.map(([f]) => el("td", { class: "n" }, "× " + pct(sims[id][f].playRate)))),
-      el("tr", {}, el("td", {}, "Place in hand"), fights.map(() => el("td", { class: "n" }, fmt(-weights.hand)))),
-      el("tr", { class: "total" }, el("td", {}, "Points per draw"), fights.map(([f]) => el("td", { class: "n" }, fmt(r.by[f].net)))),
-      el("tr", {}, el("td", {}, "Average of the three fights"), el("td", { class: "n", colSpan: 3 }, fmt(r.score + r.allow))),
-      r.allow ? el("tr", {}, el("td", {}, `Extra asked of ${c.rarity === "rare" ? "rares" : "uncommons"}`), el("td", { class: "n", colSpan: 3 }, fmt(-r.allow))) : null,
-      el("tr", { class: "total" }, el("td", {}, "SCORE"), el("td", { class: "n", colSpan: 3 }, fmt(r.score) + "  ", el("span", { class: cls(r.label) }, ICON[r.label] + " " + r.label))))) : el("p", { class: "sub" }, "Simulating…");
+  const table = r ? breakdown(c) : el("p", { class: "sub" }, "Simulating…");
   d.replaceChildren(...[
     el("div", { class: "row", style: "justify-content:space-between;align-items:start" }, el("h2", { id: "d-title", style: "font-size:24px" }, c.name), el("button", { onclick: () => d.close() }, "Close")),
     el("p", {}, c.card_text), c.change_note ? el("p", { class: "sub" }, c.change_note) : null,
-    el("h3", {}, "How the score was built"), table,
+    el("h3", {}, "How the score was built"), el("p", { class: "sub" }, "Average amounts each time the card is played, times what 1 is worth. The sliders are the ones under What things are worth, and they change every card."), table,
     r ? el("p", { class: "sub", style: "margin-top:8px" }, `Tested in the ${L.DECKS[r.deck].label}. Resolves ${fmt(r.replays)} times per play` + (r.paid !== null ? `, paid ${pct(r.paid)} of the time` : "") + (r.cond !== null ? `, condition met ${pct(r.cond)} of the time` : "") + `. Worst case ${fmt(r.worst)}, best case ${fmt(r.best)}.` + (r.allOrNothing ? " The label is based on the best case" + (r.paid !== null && r.paid < .1 ? ", but it is almost never paid." : ".") : "")) : null,
     el("h3", {}, "Edit the card"),
     el("div", { class: "fields" }, text("name", "Name"), text("cost", "Cost (0 to 9)"), field("rarity", "Rarity", pick(c, "rarity", RARITIES)), field("archetype", "Build", pick(c, "archetype", BUILDS)), field("role", "Role", pick(c, "role", roles)), text("moon_phase_cost", "Moon-phase cost"),
@@ -513,7 +547,8 @@ function buildControls() {
   $("#vocab").replaceChildren(...Object.keys(L.EFFECTS).flatMap((k, i) => [i ? ", " : "", el("code", {}, k)]));
 }
 function buildWeights() {
-  $("#weights").replaceChildren(...Object.entries(WEIGHT_NAMES).map(([k, [label, min, max]]) => { const out = el("output", {}, String(weights[k])); return el("label", {}, label, out, el("input", { type: "range", min, max, step: 0.1, value: weights[k], oninput: e => { weights[k] = +e.target.value; out.textContent = weights[k]; rescore(); save(); } })); }));
+  const one = ([k, [label, min, max]]) => { const out = el("output", {}, String(weights[k])); return el("label", {}, label, out, el("input", { type: "range", min, max, step: 0.1, value: weights[k], oninput: e => { weights[k] = +e.target.value; out.textContent = weights[k]; rescore(); save(); } })); };
+  $("#weights").replaceChildren(...WEIGHT_GROUPS.flatMap(([title, list]) => [el("h3", {}, title), el("div", { class: "weights" }, Object.entries(list).map(one))]));
 }
 $("#weights-reset").onclick = () => { weights = { ...L.WEIGHTS }; buildWeights(); rescore(); save(); };
 for (const id of ["q", "f-archetype", "f-rarity", "f-role", "f-status", "f-label"]) $("#" + id).oninput = draw;
