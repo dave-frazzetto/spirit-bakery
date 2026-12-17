@@ -26,6 +26,10 @@ func _deck() -> Array[CardData]:
 			effects.append(K.echo(1))
 		if i % 8 == 5:
 			effects.append(K.weak_fx(1))
+		if i % 3 == 2:
+			# A spender (lit or unlit by the meter it meets): the shown gates must follow the engine's.
+			effects.push_front(K.spend(1 + i % 4))
+			effects.append(K.paid(K.dmg(2)))
 		var card: CardData = K.card(i % 5, effects, R.OPPONENT_FRONT, "", 1 + i % 3)
 		card.wildcard = i % 5 == 4
 		out.append(card)
@@ -90,7 +94,7 @@ func test_greedy_and_random_fights_stay_in_sync_turn_by_turn() -> void:
 			assert_eq(state.finished, engine.is_over())
 	for type: CombatEvent.Type in [CombatEvent.Type.WOKEN, CombatEvent.Type.TURN_SKIPPED, CombatEvent.Type.CARDS_ADDED,
 			CombatEvent.Type.PHASE_CHANGED, CombatEvent.Type.EFFECT_FAILED, CombatEvent.Type.STATUS_EXPIRED,
-			CombatEvent.Type.ATTACK_BONUS_CHANGED, CombatEvent.Type.SHIELD_CHANGED]:
+			CombatEvent.Type.ATTACK_BONUS_CHANGED, CombatEvent.Type.SHIELD_CHANGED, CombatEvent.Type.GATE_RESOLVED]:
 		assert_gt(seen.get(type, 0), 0, "the fixtures exercise %s" % CombatEvent.Type.keys()[type])
 
 

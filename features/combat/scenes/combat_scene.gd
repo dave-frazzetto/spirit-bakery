@@ -136,7 +136,7 @@ const SPEED_CHOICES: Array[float] = [1.0, 2.0, 4.0, 0.0]
 @onready var _hand_row: HBoxContainer = %HandRow
 @onready var _sequence_column: SequenceColumn = %SequenceColumn
 @onready var _mana_pool: ManaPool = %ManaPool
-@onready var _moonlight_counter: MoonlightCounter = %MoonlightCounter
+@onready var _moonlight_meter: MoonlightMeter = %MoonlightMeter
 @onready var _drag: DragController = %DragController
 @onready var _sfx: CombatSfx = %CombatSfx
 @onready var _aim_arrow: AimArrow = %AimArrow
@@ -525,9 +525,9 @@ func get_mana_pool() -> ManaPool:
 	return _mana_pool
 
 
-## The Moonlight counter next to the mana orbs (tests, screenshots).
-func get_moonlight_counter() -> MoonlightCounter:
-	return _moonlight_counter
+## The Moonlight meter beside the sequence column (tests, screenshots).
+func get_moonlight_meter() -> MoonlightMeter:
+	return _moonlight_meter
 
 
 ## True while a card is being dragged.
@@ -574,6 +574,7 @@ func _start_fight() -> void:
 	_engine.setup_from_request(_request, _settings)
 	_state = CombatViewState.from_engine(_engine)
 	_sequence_column.rules = _engine.sequence
+	_moonlight_meter.set_cap(_engine.settings.moonlight_cap)
 	_build_battlefield()
 	_build_obi_juice()
 	_build_paw_button()
@@ -1168,6 +1169,10 @@ func _show_outcome_preview(preview: PlayOutcomePreview) -> void:
 	if preview == null:
 		return
 	_outcome_preview = preview
+	# The meter right after the play and whether the held spender would light (PRD new-moonlight-meter FR-23).
+	_moonlight_meter.show_prediction(preview.moonlight_after)
+	if preview.hand_index >= 0 and preview.hand_index < _hand_views.size():
+		_hand_views[preview.hand_index].set_spend_preview(preview.gate_state)
 	for outcome: PlayOutcomePreview.EnemyOutcome in preview.enemies:
 		var view: CombatantView = _views.get(outcome.enemy)
 		if view != null:
@@ -1188,6 +1193,10 @@ func _clear_outcome_preview() -> void:
 	if _outcome_preview == null:
 		return
 	_outcome_preview = null
+	_moonlight_meter.clear_prediction()
+	for hand_card: HandCard in _hand_views:
+		if is_instance_valid(hand_card):
+			hand_card.set_spend_preview(SequenceEntry.GATE_NONE)
 	for who: Combatant in _views:
 		_views[who].clear_outcome_preview()
 
@@ -1382,6 +1391,12 @@ func _play_event(event: CombatEvent) -> void:
 				target_view.spawn_popup("Second Wind!", heal_color, popup_time)
 			_show_message("Second Wind: Obi keeps you on your feet")
 			await _wait(0.8)
+		CombatEvent.Type.GATE_RESOLVED:
+			# A spender's first resolution: its entry shows lit or unlit from now on; a paid gate flashes the meter.
+			var lit: bool = event.text == "lit"
+			_sequence_column.set_gate(event.entry, SequenceEntry.GATE_LIT if lit else SequenceEntry.GATE_UNLIT, not instant)
+			if lit:
+				_moonlight_meter.flash_paid(not instant)
 		CombatEvent.Type.DISCOUNT_CHANGED:
 			_show_message("Next card -%d" % event.amount if event.amount > 0 else "")
 		CombatEvent.Type.ENTRY_ADDED:
@@ -1700,11 +1715,11 @@ func _refresh_mana() -> void:
 	_refresh_affordability()
 
 
-## The witch's Moonlight changed (gained, spent or faded): the counter by the mana orbs and the spend clauses on the
-## hand cards follow the SHOWN value (PRD moonlight-currency FR-15, FR-16), also in the middle of a replay.
+## The witch's Moonlight changed (gained, spent or faded): the meter beside the sequence column and the spend clauses
+## on the hand cards follow the SHOWN value (PRD new-moonlight-meter FR-20, FR-22), also in the middle of a replay.
 func _refresh_moonlight(animate: bool = false) -> void:
 	var shown_moonlight: int = _state.moonlight()
-	_moonlight_counter.show_moonlight(shown_moonlight, animate and not instant)
+	_moonlight_meter.show_value(shown_moonlight, animate and not instant)
 	for hand_card: HandCard in _hand_views:
 		hand_card.set_moonlight(shown_moonlight)
 
@@ -1759,7 +1774,7 @@ func _refresh_combatant(who: Combatant) -> void:
 		view.set_intent_note(note)
 
 
-## The status badges of a combatant: the witch's Moonlight has its own counter, so it gets no badge.
+## The status badges of a combatant: the witch's Moonlight has its own meter, so it gets no badge.
 func _badge_statuses(who: Combatant, shown: CombatViewState.Shown) -> Array[Dictionary]:
 	if not who.is_witch:
 		return shown.statuses

@@ -118,3 +118,37 @@ func test_preview_never_touches_the_real_engine() -> void:
 	assert_true(e.settings.auto_end_turn, "the engine's settings are not changed")
 	e.play_card(0)
 	assert_eq(e.turn, 2, "the real play did end the turn")
+
+
+## Rule (PRD new-moonlight-meter FR-23): the preview tells the meter right after the play and its replay, and whether the
+## played card's spend gate would light. A play that would end the turn by itself (no card left to play) still predicts
+## the meter after the play, not the empty meter of the end of the turn.
+func test_preview_predicts_the_meter_and_the_gate() -> void:
+	var s := CombatSettings.new()
+	s.allow_same_kind = false
+	s.allow_descending = false
+	s.allow_same_cost = false
+	s.moonlight_cap = 99
+	var first: CardData = K.card(0, [K.blk(1)], R.SELF, "First")
+	var lit: CardData = K.card(1, [K.spend(2), K.paid(K.blk(1))], R.SELF, "Lit")
+	var unlit: CardData = K.card(1, [K.spend(9), K.paid(K.blk(1))], R.SELF, "Unlit")
+	var plain: CardData = K.card(1, [K.blk(1)], R.SELF, "Plain")
+	var e: CombatEngine = K.with_mana(K.engine([_idle(50)], [first, lit, unlit, plain], [], [], s), 1)
+	e.play_card(0)
+	var gain: int = s.moonlight_per_resolution
+	assert_eq(e.moonlight(), gain)
+	# Each card of cost 1 extends the chain: the replay of First adds one gain, the card's own resolution another.
+	var on_lit: PlayOutcomePreview = e.preview_play_outcome(0)
+	assert_eq(on_lit.gate_state, SequenceEntry.GATE_LIT, "the meter covers the gate when Lit first resolves")
+	assert_eq(on_lit.moonlight_after, gain * 3 - 2)
+	var on_unlit: PlayOutcomePreview = e.preview_play_outcome(1)
+	assert_eq(on_unlit.gate_state, SequenceEntry.GATE_UNLIT)
+	assert_eq(on_unlit.moonlight_after, gain * 3)
+	assert_eq(e.preview_play_outcome(2).gate_state, SequenceEntry.GATE_NONE, "a plain card has no gate")
+	# Alone in hand with auto end on, the real Lit play ends the turn and empties the meter; the preview does not.
+	var solo: CombatEngine = K.auto_end(K.with_mana(K.engine([_idle(50)], [first, lit], [], [], s), 1))
+	solo.play_card(0)
+	var predicted: PlayOutcomePreview = solo.preview_play_outcome(0)
+	solo.play_card(0)
+	assert_gt(K.count_events(solo, CombatEvent.Type.TURN_AUTO_ENDED), 0, "the real play ended the turn by itself")
+	assert_eq(predicted.moonlight_after, gain * 3 - 2, "the prediction is the meter right after the play")

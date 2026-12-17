@@ -204,6 +204,15 @@ func has_spend_gate() -> bool:
 	return effects.any(func(e: CardEffect) -> bool: return e is SpendMoonlightEffect)
 
 
+## The Moonlight the card's spend gate asks (a card has at most one), -1 when it has none: the moon badge on the card.
+func spend_cost() -> int:
+	for effect: CardEffect in effects:
+		var gate: SpendMoonlightEffect = effect as SpendMoonlightEffect
+		if gate != null:
+			return gate.cost
+	return -1
+
+
 ## Whether some spend gate of this card can pay from the meter in [param info] ([code]info.moonlight[/code]).
 func can_pay_spend(info: Dictionary) -> bool:
 	for effect: CardEffect in effects:

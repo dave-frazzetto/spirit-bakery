@@ -62,6 +62,12 @@ var witch_block_after: int = 0
 ## Enemies the play would spawn (on-death splits, SDD 6 FR-32). They are not in [member enemies] (they are not alive
 ## now), and a last enemy that splits does not win the fight.
 var spawned: int = 0
+## The Moonlight meter right after the play and its replay (PRD new-moonlight-meter FR-23): read off the play's own
+## events, so nothing that would come after the play (an automatic end of the turn emptying the meter) counts.
+var moonlight_after: int = 0
+## The played card's spend gate: [constant SequenceEntry.GATE_NONE] (no gate), [constant SequenceEntry.GATE_LIT]
+## (it would pay) or [constant SequenceEntry.GATE_UNLIT].
+var gate_state: int = -1
 ## True when the play would win the fight (every enemy dies) or lose it (the witch dies).
 var fight_won: bool = false
 var fight_lost: bool = false
@@ -85,6 +91,9 @@ static func build(real: CombatEngine, sim: CombatEngine, hand_index: int, target
 		preview.enemies.append(outcome)
 		by_sim[sim.enemies[i]] = outcome
 	var start: int = sim.event_log.size()
+	preview.moonlight_after = sim.moonlight()
+	var meter_open: bool = true
+	var played_entry: SequenceEntry = null
 	var mana_before: int = sim.mana - sim.live_cost(sim.hand[hand_index])
 	var sim_target: Combatant = sim.enemies[real.enemies.find(target)] if target != null and real.enemies.has(target) else null
 	if not sim.play_card(hand_index, sim_target):
@@ -93,7 +102,21 @@ static func build(real: CombatEngine, sim: CombatEngine, hand_index: int, target
 	for event: CombatEvent in sim.event_log.slice(start):
 		var on_witch: bool = event.target == sim.witch
 		var foe: EnemyOutcome = by_sim.get(event.target) as EnemyOutcome
+		if event.type in [CombatEvent.Type.SEQUENCE_CLEARED, CombatEvent.Type.TURN_AUTO_ENDED, CombatEvent.Type.ENEMY_TURN_STARTED]:
+			meter_open = false
+		if meter_open and on_witch and event.status is MoonlightStatus:
+			match event.type:
+				CombatEvent.Type.STATUS_APPLIED, CombatEvent.Type.STATUS_CHANGED:
+					preview.moonlight_after = event.amount
+				CombatEvent.Type.STATUS_EXPIRED:
+					preview.moonlight_after = 0
 		match event.type:
+			CombatEvent.Type.ENTRY_ADDED:
+				if played_entry == null and event.entry != null and event.entry.card == preview.card:
+					played_entry = event.entry
+			CombatEvent.Type.GATE_RESOLVED:
+				if event.entry != null and event.entry == played_entry:
+					preview.gate_state = SequenceEntry.GATE_LIT if event.text == "lit" else SequenceEntry.GATE_UNLIT
 			CombatEvent.Type.DAMAGE:
 				if on_witch:
 					preview.witch_health_lost += event.amount

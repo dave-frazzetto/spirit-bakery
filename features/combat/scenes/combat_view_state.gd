@@ -37,6 +37,9 @@ var exile_count: int = 0
 var mana: int = 0
 var turn: int = 0
 var sequence: Array[SequenceEntry] = []
+## Spend gates of the shown sequence entries, from GATE_RESOLVED: true = lit, false = unlit. An entry that has not
+## resolved its gate yet (or has none) is absent.
+var gates: Dictionary[SequenceEntry, bool] = {}
 var intents: Dictionary[Combatant, EnemyActionData] = {}
 ## The enemy the witch's plays aim at (mirrors [member CombatEngine.aim] through AIM_CHANGED).
 var aim: Combatant = null
@@ -122,6 +125,7 @@ func apply(event: CombatEvent) -> void:
 		CombatEvent.Type.SEQUENCE_BROKEN, CombatEvent.Type.SEQUENCE_CLEARED:
 			for entry: SequenceEntry in event.entries_removed:
 				sequence.erase(entry)
+				gates.erase(entry)
 				# Ethereal cards are exiled (CARDS_EXILED follows), the others go to the discard pile.
 				if not entry.is_enemy() and not entry.card.ethereal:
 					discard_count += 1
@@ -129,6 +133,9 @@ func apply(event: CombatEvent) -> void:
 			exile_count += event.amount
 		CombatEvent.Type.ENTRY_ADDED:
 			sequence.append(event.entry)
+		CombatEvent.Type.GATE_RESOLVED:
+			if event.entry != null and sequence.has(event.entry):
+				gates[event.entry] = event.text == "lit"
 		CombatEvent.Type.DAMAGE:
 			if target != null:
 				target.health = maxi(0, target.health - event.amount)
@@ -199,8 +206,16 @@ func moonlight() -> int:
 	return int(s.statuses[at]["stacks"]) if at >= 0 else 0
 
 
+## The shown spend gate of [param entry]: [constant SequenceEntry.GATE_NONE] (no gate, or not resolved yet), [constant SequenceEntry.GATE_LIT] or
+## [constant SequenceEntry.GATE_UNLIT].
+func gate_state(entry: SequenceEntry) -> int:
+	if not gates.has(entry):
+		return SequenceEntry.GATE_NONE
+	return SequenceEntry.GATE_LIT if gates[entry] else SequenceEntry.GATE_UNLIT
+
+
 ## Describes the first difference to [param engine] (health, block, attack bonus, shield charges, statuses, piles, hand, mana,
-## sequence, living enemies, aim), or an empty string when the shown state matches. For tests.
+## sequence and its lit / unlit spend gates, living enemies, aim), or an empty string when the shown state matches. For tests.
 func diff_against(engine: CombatEngine) -> String:
 	if hand != engine.hand:
 		return "hand differs"
@@ -220,6 +235,11 @@ func diff_against(engine: CombatEngine) -> String:
 		return "aim differs"
 	if sequence != engine.sequence.entries:
 		return "sequence differs (%d vs %d entries)" % [sequence.size(), engine.sequence.entries.size()]
+	for i: int in sequence.size():
+		var entry: SequenceEntry = sequence[i]
+		var expected: int = entry.gate_state()
+		if gate_state(entry) != expected:
+			return "entry %d (%s): shown gate %d vs %d" % [i, entry.display_name(), gate_state(entry), expected]
 	for who: Combatant in engine.all_combatants():
 		var s: Shown = shown[who]
 		if s.health != who.health or s.block != who.block:

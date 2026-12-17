@@ -3,15 +3,22 @@ extends PanelContainer
 ## One entry of the sequence column: cost (or an enemy marker), name and rules text.
 ## Enemy entries are tinted red, player entries take their card's colours from what it does
 ## ([method CardKindPalette.colors_of]: one, or two solid halves). Shown overlapping in a stack, so the header stays readable.
+## A spender shows a moon by its name once its gate has resolved (PRD new-moonlight-meter FR-21): lit, or unlit with the
+## whole entry dimmed. The scene sets it from the playback ([method set_gate]); it never changes afterwards.
+
+## Brightness of an unlit spender's entry.
+@export_range(0.2, 1.0) var unlit_dim: float = 0.55
 
 @onready var _cost_label: Label = %CostLabel
 @onready var _name_label: Label = %NameLabel
 @onready var _rules_label: Label = %RulesLabel
+@onready var _gate_icon: MoonIcon = %GateIcon
 
 var entry: SequenceEntry
 ## Border, corners and margins; the body is drawn in [method _draw] ([CardFill]).
 var _style: StyleBoxFlat
 var _body_colors: Array[Color] = []
+var _gate: int = SequenceEntry.GATE_NONE
 
 
 func _ready() -> void:
@@ -51,6 +58,27 @@ func _draw() -> void:
 	var rect := Rect2(Vector2.ZERO, size)
 	CardFill.draw(self, rect, _body_colors, _style.corner_radius_top_left)
 	draw_style_box(_style, rect)
+
+
+## The entry's spend gate resolved: [constant SequenceEntry.GATE_LIT] or [constant SequenceEntry.GATE_UNLIT]
+## ([constant SequenceEntry.GATE_NONE] hides the moon). With [param animate] a lit moon pops.
+func set_gate(state: int, animate: bool = false) -> void:
+	_gate = state
+	_gate_icon.visible = state != SequenceEntry.GATE_NONE
+	_gate_icon.state = MoonIcon.State.LIT if state == SequenceEntry.GATE_LIT else MoonIcon.State.UNLIT
+	# The body and the text dim; the moon keeps its own colour so it stays readable.
+	var dim: float = unlit_dim if state == SequenceEntry.GATE_UNLIT else 1.0
+	var tint := Color(dim, dim, dim)
+	self_modulate = tint
+	for label: Label in [_cost_label, _name_label, _rules_label]:
+		label.modulate = tint
+	if animate and state == SequenceEntry.GATE_LIT:
+		_gate_icon.pop.call_deferred()
+
+
+## The gate shown (tests).
+func get_gate() -> int:
+	return _gate
 
 
 ## Lights the entry up while it resolves.
