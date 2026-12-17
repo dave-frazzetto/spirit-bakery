@@ -99,76 +99,105 @@ func rules_parts(info: Dictionary, live: bool) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for keyword: String in keywords():
 		out.append({"text": keyword, "clause": false, "lit": false})
+	var inherited: Targeting.Rule = text_target_rule()
+	var live_info: Dictionary = info.duplicate()
+	live_info["inherited_target"] = inherited
+	var state: Dictionary = {"clause": {}, "clauses": [] as Array[Dictionary], "live_info": live_info}
+	# Each block's sentences, then the spend clause it opened (its text is read at the end: the paid effects of a later
+	# block of a merged card join the one clause too).
+	var pieces: Array = []
 	for group: Array[CardEffect] in _text_groups():
-		out.append_array(_group_parts(group, info, live))
+		var opened: int = (state["clauses"] as Array[Dictionary]).size()
+		for sentence: String in _merge_repeats(_group_sentences(group, info, live, inherited, state)):
+			pieces.append(sentence)
+		pieces.append_array((state["clauses"] as Array[Dictionary]).slice(opened))
+	for piece: Variant in pieces:
+		if piece is String:
+			out.append({"text": piece, "clause": false, "lit": false})
+			continue
+		var c: Dictionary = piece
+		var items: PackedStringArray = PackedStringArray((c["bonus"] as Array[String]) + (c["paid"] as Array[String]))
+		var prefix: String = (c["gate"] as SpendMoonlightEffect).clause_prefix()
+		out.append({"text": "%s %s" % [prefix, ", ".join(items)] if not items.is_empty() else prefix.trim_suffix(":"),
+				"clause": true, "lit": c["lit"]})
 	return out
 
 
-## The effects one text block covers. A merged card has one block per source card, in the order they resolve: what the first
-## card does (lose all your block, spend all) can change the second one, so their sentences never mix.
+## The effects one block of sentences covers. A merged card has one block per source card, in the order they resolve: what
+## the first card does (lose all your block) can change the second one, so their sentences never mix. Its one spend gate
+## (first in its effects, [method CardMerger.merged_gate]) opens the first block; the paid effects of both halves go in the
+## one spend clause, after the first block's sentences.
 func _text_groups() -> Array[Array]:
 	var sizes: Array[int] = _source_sizes()
 	if sizes.size() < 2:
 		return [effects]
+	var gates: Array[CardEffect] = []
+	var body: Array[CardEffect] = []
+	for effect: CardEffect in effects:
+		if effect is SpendMoonlightEffect:
+			gates.append(effect)
+		elif effect != null:
+			body.append(effect)
+	var total: int = 0
+	for size: int in sizes:
+		total += size
+	if total != body.size():
+		return [effects]
 	var out: Array[Array] = []
 	var at: int = 0
 	for size: int in sizes:
-		out.append(effects.slice(at, at + size))
+		out.append(body.slice(at, at + size))
 		at += size
+	var first: Array[CardEffect] = gates.duplicate()
+	first.append_array(out[0])
+	out[0] = first
 	return out
 
 
-## How many effects each source of a merged card brought, first to last (one number for a plain card).
+## How many effects (spend gates left out) each source of a merged card brought, first to last (one number for a plain card).
 func _source_sizes() -> Array[int]:
 	if merged_from.is_empty():
-		return [effects.filter(func(e: CardEffect) -> bool: return e != null).size()]
+		return [effects.filter(func(e: CardEffect) -> bool: return e != null and not e is SpendMoonlightEffect).size()]
 	var out: Array[int] = []
 	for source: CardData in merged_from:
 		out.append_array(source._source_sizes())
 	return out
 
 
-func _group_parts(group: Array[CardEffect], info: Dictionary, live: bool) -> Array[Dictionary]:
-	var out: Array[Dictionary] = []
-	var inherited: Targeting.Rule = text_target_rule()
-	var live_info: Dictionary = info.duplicate()
-	live_info["inherited_target"] = inherited
+## The sentences of one block of effects; spend gates open a clause in [param state] that the paid effects after them
+## (in this block or a later one) join.
+func _group_sentences(group: Array, info: Dictionary, live: bool, inherited: Targeting.Rule, state: Dictionary) -> Array[String]:
+	var live_info: Dictionary = state["live_info"]
 	var sentences: Array[String] = []
-	var clauses: Array[Dictionary] = []
-	var clause: Dictionary = {}
 	var prior: CardEffect = null
-	for effect: CardEffect in group:
+	for item: Variant in group:
+		var effect: CardEffect = item as CardEffect
 		if effect == null:
 			continue
 		if effect is SpendMoonlightEffect:
 			var gate: SpendMoonlightEffect = effect as SpendMoonlightEffect
-			clause = {"gate": gate, "bonus": [] as Array[String], "paid": [] as Array[String], "lit": live and gate.would_pay(info)}
-			clauses.append(clause)
+			var clause: Dictionary = {"gate": gate, "bonus": [] as Array[String], "paid": [] as Array[String], "lit": live and gate.would_pay(info)}
+			state["clause"] = clause
+			(state["clauses"] as Array[Dictionary]).append(clause)
 			live_info["spent"] = gate.would_spend(info) if live else 0
 			continue
-		if effect.if_paid and not clause.is_empty():
-			var text: String = effect.describe_paid_live(inherited, prior, live_info) if clause["lit"] else effect.describe_paid(inherited, prior)
+		var open: Dictionary = state["clause"]
+		if effect.if_paid and not open.is_empty():
+			var text: String = effect.describe_paid_live(inherited, prior, live_info) if open["lit"] else effect.describe_paid(inherited, prior)
 			if not text.is_empty():
-				(clause["paid"] as Array[String]).append(text)
+				(open["paid"] as Array[String]).append(text)
 			continue
-		if effect.paid_bonus > 0 and not clause.is_empty():
+		if effect.paid_bonus > 0 and not open.is_empty():
 			var phrase: String = effect.paid_bonus_phrase()
 			if not phrase.is_empty():
-				(clause["bonus"] as Array[String]).append(phrase)
+				(open["bonus"] as Array[String]).append(phrase)
 		var sentence: String = effect.live_text(live_info) if live else effect.rules_text_for(inherited)
 		if effect.is_otherwise_of(prior):
 			sentence = sentence.replace(effect.condition_phrase(), "Otherwise")
 		if not sentence.is_empty():
 			sentences.append(sentence)
 		prior = effect
-	for sentence: String in _merge_repeats(sentences):
-		out.append({"text": sentence, "clause": false, "lit": false})
-	for c: Dictionary in clauses:
-		var items: PackedStringArray = PackedStringArray((c["bonus"] as Array[String]) + (c["paid"] as Array[String]))
-		var prefix: String = (c["gate"] as SpendMoonlightEffect).clause_prefix()
-		out.append({"text": "%s %s" % [prefix, ", ".join(items)] if not items.is_empty() else prefix.trim_suffix(":"),
-				"clause": true, "lit": c["lit"]})
-	return out
+	return sentences
 
 
 ## Whether the card has a spend gate ([SpendMoonlightEffect]): the card view shows its spend clause lit or grey.

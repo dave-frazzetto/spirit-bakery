@@ -10,3 +10,4 @@ allow_same_kind = false
 allow_wildcard = true
 hand_size = 4
 moonlight = ExtResource("2")
+moonlight_cap = 15

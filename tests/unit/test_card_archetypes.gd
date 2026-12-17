@@ -15,8 +15,12 @@ func _attacker(damage: int, hp: int = 50, hits: int = 1) -> EnemyData:
 	return K.enemy(hp, [K.action(effects)] as Array[EnemyActionData], "Hitter")
 
 
+## The meter's own gain is off here: Moonlight is only a probe set by the fixtures (the meter has its own tests).
 func _engine(foes: Array[EnemyData], hand: Array[CardData], health: int = 40) -> CombatEngine:
-	return K.with_mana(K.engine(foes, hand, [], [], null, health), 99)
+	var s := CombatSettings.new()
+	s.moonlight_per_resolution = 0
+	s.moonlight_cap = 0
+	return K.with_mana(K.engine(foes, hand, [], [], s, health), 99)
 
 
 func _when(effect: CardEffect, when: CardEffect.Condition, value: int = 0, instead: int = 0) -> CardEffect:
@@ -207,7 +211,7 @@ func test_charm_others_spares_the_aimed_enemy() -> void:
 	assert_eq(e.enemies.map(func(c: Combatant) -> bool: return c.is_charmed()), [true, false, true])
 
 
-func test_a_charm_that_changes_nothing_is_not_paid_again() -> void:
+func test_a_charm_is_paid_once_and_its_replay_charms_for_free() -> void:
 	var e: CombatEngine = _engine([_attacker(1), _attacker(1)], [K.card(0, [K.spend(2), K.paid(_charm())]), K.card(1, [])])
 	e.gain_moonlight(5)
 	e.play_card(0)
@@ -215,35 +219,19 @@ func test_a_charm_that_changes_nothing_is_not_paid_again() -> void:
 	assert_eq(e.moonlight(), 3, "the replay kept its Moonlight")
 
 
-func test_smitten_is_paid_only_while_somebody_is_charmed() -> void:
+## FR-6: a spender pays whenever it can, even when its paid effect changes nothing now.
+func test_smitten_is_paid_even_with_nobody_charmed() -> void:
 	var spark: CardData = K.card(0, [K.spend(0, true), K.paid(_smitten(1, N.SPENT))])
 	var e: CombatEngine = _engine([_attacker(3), _attacker(1)], [spark])
 	e.gain_moonlight(4)
 	e.play_card(0)
-	assert_eq(e.moonlight(), 4)
-	# Charm and Smitten behind one gate: with everyone charmed the Smitten still pays.
+	assert_eq(e.moonlight(), 0)
+	# Charm and Smitten behind one gate: paid once, both fire on the replay too.
 	e = _engine([_attacker(3), _attacker(1)], [_sweep(K.card(0, [K.spend(2), K.paid(_charm()), K.paid(_smitten(1))])), K.card(1, [])])
 	e.gain_moonlight(4)
 	e.play_card(0)
 	e.play_card(0)
-	assert_eq([e.moonlight(), e.enemies[1].find_status_of(SmittenStatus).stacks], [0, 2])
-
-
-## Rule: the hand lights a spend clause only when the play would really pay it.
-func test_the_live_text_lights_only_gates_that_would_pay() -> void:
-	var charm: CardData = K.card(1, [K.spend(2), K.paid(_charm())])
-	var replay: CardData = K.card(1, [K.spend(2), K.paid(ReplaySequenceEffect.new())], R.SELF)
-	var far: CardData = K.card(5, [K.spend(2), K.paid(ReplaySequenceEffect.new())], R.SELF)
-	var e: CombatEngine = _engine([_attacker(3), _attacker(1)], [K.card(0, [K.blk(1)], R.SELF), charm, replay, far])
-	e.gain_moonlight(9)
-	var lit: Callable = func(card: CardData) -> bool: return card.can_pay_spend(e.live_info(card))
-	assert_true(lit.call(charm))
-	assert_false(lit.call(replay), "nothing to replay yet")
-	e.play_card(0)
-	assert_true(lit.call(replay))
-	assert_false(lit.call(far), "it would start a new sequence")
-	e.play_card(0)
-	assert_false(lit.call(charm), "the aimed enemy is charmed already")
+	assert_eq([e.moonlight(), e.enemies[1].find_status_of(SmittenStatus).stacks], [2, 2])
 
 
 func test_smitten_scales_with_the_moonlight_spent() -> void:
@@ -261,7 +249,7 @@ func _moon_replay(cost: int) -> CardData:
 	return K.card(cost, [K.spend(6), K.paid(ReplaySequenceEffect.new())], R.SELF)
 
 
-func test_replaying_the_sequence_costs_every_time_and_never_loops() -> void:
+func test_replaying_the_sequence_is_paid_once_and_never_loops() -> void:
 	var e: CombatEngine = _engine([_attacker(1, 99)], [K.card(0, [K.dmg(1)]), _moon_replay(1), _moon_replay(2)])
 	e.gain_moonlight(6)
 	e.play_card(0)
@@ -271,15 +259,15 @@ func test_replaying_the_sequence_costs_every_time_and_never_loops() -> void:
 	e.gain_moonlight(100)
 	var before: int = e.enemies[0].health
 	e.play_card(0)
-	assert_eq(before - e.enemies[0].health, 1 + 1 + 1, "the replay, then once per copy")
-	assert_eq(e.moonlight(), 100 - 12)
+	assert_eq(before - e.enemies[0].health, 1 + 1 + 1, "the replay, then once per copy (the lit first copy replays for free)")
+	assert_eq(e.moonlight(), 100 - 6, "only the new copy paid")
 
 
-func test_replaying_an_empty_sequence_is_not_paid() -> void:
+func test_replaying_an_empty_sequence_is_still_paid() -> void:
 	var e: CombatEngine = _engine([_attacker(1)], [_moon_replay(0)])
 	e.gain_moonlight(6)
 	e.play_card(0)
-	assert_eq(e.moonlight(), 6)
+	assert_eq(e.moonlight(), 0)
 
 
 func test_block_thrown_at_every_enemy() -> void:
@@ -296,7 +284,7 @@ func test_block_thrown_at_every_enemy() -> void:
 	e.gain_moonlight(5)
 	e.hand = [K.card(1, [])] as Array[CardData]
 	e.play_card(0)
-	assert_eq(e.moonlight(), 5, "its replay has no block to throw and keeps the Moonlight")
+	assert_eq(e.moonlight(), 5, "its lit replay pays nothing more")
 
 
 ## Rule: a merged card's text follows the order its sources resolve in (the first may change what the second reads).

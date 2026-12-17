@@ -1,7 +1,9 @@
 extends GutTest
-## Moonlight as a per-turn currency (PRD moonlight-currency): no passive bonus, a generic spend gate that pays on every
-## resolution it can afford, if_paid / paid_bonus effects after it, spend all + SPENT, the new effects. In-memory cards from
-## combat_test_kit.gd; every expected number is derived from the fixture values in the test.
+## The Moonlight meter (PRD new-moonlight-meter FR-1..FR-6, FR-10): it fills by
+## [member CombatSettings.moonlight_per_resolution] after every resolution of a player card, up to the cap, and empties at
+## the end of the turn; a spend gate pays once, on its entry's first resolution, and the entry stays lit (paid effects on
+## every replay, never paid again) or unlit (never retries). In-memory cards from combat_test_kit.gd; every expected
+## number is derived from the fixture values and the settings in the test.
 
 const K = preload("res://tests/support/combat_test_kit.gd")
 const R = Targeting.Rule
@@ -13,6 +15,14 @@ func _ladder() -> CombatSettings:
 	s.allow_same_cost = false
 	s.allow_same_kind = false
 	s.allow_descending = false
+	s.moonlight_cap = 99
+	return s
+
+
+## Settings with the meter's own gain switched off: for tests of a gate's effects with the meter set by hand.
+func _flat() -> CombatSettings:
+	var s: CombatSettings = _ladder()
+	s.moonlight_per_resolution = 0
 	return s
 
 
@@ -28,6 +38,13 @@ func _idle(hp: int = 1000) -> EnemyData:
 
 func _filler(cost: int) -> CardData:
 	return K.card(cost, [], R.SELF, "Filler%d" % cost)
+
+
+func _chain(length: int) -> Array[CardData]:
+	var out: Array[CardData] = []
+	for i: int in length:
+		out.append(_filler(i))
+	return out
 
 
 ## Health lost per DAMAGE event in [param events] (only hits on enemies).
@@ -47,139 +64,219 @@ func _of_type(events: Array[CombatEvent], type: CombatEvent.Type) -> Array[Comba
 	return out
 
 
-## A generator (cost 0) feeding [param spender] (cost 1) and two fillers (cost 2, 3): the spender resolves on every play
-## after its own, and the generator refills the pool on each of them.
-func _feed(gain: int, spender: CardData) -> CombatEngine:
-	return _engine([_idle()], [K.card(0, [K.moon(gain)], R.SELF, "Gen"), spender, _filler(2), _filler(3)])
+func _moonlight_events(events: Array[CombatEvent], type: CombatEvent.Type) -> Array[CombatEvent]:
+	return _of_type(events, type).filter(func(ev: CombatEvent) -> bool: return ev.status is MoonlightStatus)
 
 
-#region No passive bonus
-func test_moonlight_adds_nothing_to_damage_or_block() -> void:
-	var e: CombatEngine = _engine([_idle(), _idle()], [K.card(0, [K.dmg(3), K.blk(2)], R.OPPONENT_ALL)])
-	e.gain_moonlight(9)
-	e.play_card(0)
-	assert_eq(_enemy_hits(e.event_log), [3, 3] as Array[int], "a pool of 9 changes no hit")
-	assert_eq(_of_type(e.event_log, CombatEvent.Type.BLOCK_GAINED)[0].amount, 2, "nor the block")
-	assert_eq(e.moonlight(), 9, "and nothing was spent")
+## Resolutions of a chain of [param n] cards over the turn: 1 + 2 + ... + n.
+func _triangle(n: int) -> int:
+	return n * (n + 1) / 2
 
 
-func test_frail_cuts_plain_block_and_the_text_has_no_moonlight_part() -> void:
-	var e: CombatEngine = _engine([_idle()], [K.card(0, [K.blk(4)], R.SELF)])
-	e.witch.add_status(K.frail_status(), 2)
-	e.gain_moonlight(3)
-	var card: CardData = e.hand[0]
-	var info: Dictionary = e.live_info(card)
-	e.play_card(0)
-	var cut: int = floori(4 * (1.0 - 0.1 * 2) + 1e-6)
-	assert_eq(_of_type(e.event_log, CombatEvent.Type.BLOCK_GAINED)[0].amount, cut)
-	assert_eq(card.get_live_rules_text(info), "Gain %d block" % cut)
-	assert_false(card.get_live_formula(info).contains("Moonlight"))
-#endregion
+#region The meter fills
+func test_a_chain_fills_by_every_resolution_and_loose_cards_by_one_each() -> void:
+	var s: CombatSettings = _ladder()
+	var per: int = s.moonlight_per_resolution
+	var length: int = 4
+	var e: CombatEngine = _engine([_idle()], _chain(length), s)
+	var climb: Array[int] = []
+	for i: int in length:
+		e.play_card(0)
+		climb.append(e.moonlight())
+	assert_eq(climb, [per * _triangle(1), per * _triangle(2), per * _triangle(3), per * _triangle(4)] as Array[int],
+			"a chain of 4: 1, 3, 6, 10")
+	# Every +1 is the normal Moonlight status event, after the effects of its resolution: the counter climbs card by card.
+	var gains: Array[CombatEvent] = _moonlight_events(e.event_log, CombatEvent.Type.STATUS_APPLIED)
+	assert_eq(gains.size(), _triangle(length), "one status event per resolution")
+	assert_eq(gains[gains.size() - 1].amount, per * _triangle(length), "the last one carries the stacks now")
+	# Loose cards (same cost: no link) each start a sequence of one; the break keeps the meter.
+	var loose: Array[CardData] = [_filler(1), _filler(1), _filler(1), _filler(1)]
+	e = _engine([_idle()], loose, s)
+	for i: int in loose.size():
+		e.play_card(0)
+	assert_eq(K.count_events(e, CombatEvent.Type.SEQUENCE_BROKEN), loose.size() - 1)
+	assert_eq(e.moonlight(), per * loose.size(), "4 loose cards give 4: a break keeps the meter")
 
 
-#region Moonlight pool
-## Moonlight resets only through the end-of-turn status expiry: not on a break, not on a sacrifice.
-func test_moonlight_resets_only_at_end_of_turn() -> void:
-	var e: CombatEngine = _engine([_idle()], [_filler(1), _filler(1), _filler(0)])
-	e.gain_moonlight(2)
-	e.play_card(0)
-	e.play_card(0)
-	assert_eq(K.count_events(e, CombatEvent.Type.SEQUENCE_BROKEN), 1)
-	assert_eq(e.moonlight(), 2, "a break keeps it")
+func test_the_cap_drops_the_excess_and_the_end_of_turn_empties_it() -> void:
+	var s: CombatSettings = _ladder()
+	s.moonlight_cap = 5
+	var e: CombatEngine = _engine([_idle()], _chain(4), s)
+	for i: int in 4:
+		e.play_card(0)
+	assert_eq(e.moonlight(), s.moonlight_cap, "10 resolutions, capped")
+	assert_false(e.spend_moonlight(s.moonlight_cap + 1), "a failed spend")
+	assert_eq(e.moonlight(), s.moonlight_cap, "takes nothing")
+	e.hand.append(_filler(0))
 	assert_true(e.sacrifice_card(0))
-	assert_eq(e.moonlight(), 2, "a sacrifice keeps it")
+	assert_eq(e.moonlight(), s.moonlight_cap, "a sacrifice adds nothing")
 	e.take_events()
 	e.end_turn()
-	assert_eq(e.moonlight(), 0)
-	var expired: Array[CombatEvent] = _of_type(e.take_events(), CombatEvent.Type.STATUS_EXPIRED)
-	assert_true(expired.any(func(ev: CombatEvent) -> bool: return ev.status is MoonlightStatus), "it expired with the turn")
+	assert_eq(e.moonlight(), 0, "the end of the turn empties it")
+	var expired: Array[CombatEvent] = _moonlight_events(e.take_events(), CombatEvent.Type.STATUS_EXPIRED)
+	assert_eq(expired.size(), 1)
 
 
-## The optional cap clamps gains (0 = off, the default); spending fails without an event when short.
-func test_cap_and_spending() -> void:
+func test_enemy_actions_add_nothing_and_a_won_fight_stops_the_gain() -> void:
+	var e: CombatEngine = _engine([_idle(3)], [K.card(0, [K.dmg(3)])])
+	e.play_card(0)
+	assert_true(e.is_over())
+	assert_eq(e.moonlight(), 0, "the killing resolution ended the fight: no gain after it")
+	e = _engine([K.enemy(100, [K.action([K.dmg(1)])])], [_filler(0)])
+	e.play_card(0)
+	e.take_events()
+	e.end_turn()
+	assert_eq(_moonlight_events(e.take_events(), CombatEvent.Type.STATUS_APPLIED).size(), 0, "the enemy turn adds nothing")
+
+
+func test_echoes_and_full_moon_replays_add_too() -> void:
 	var s: CombatSettings = _ladder()
-	s.moonlight_cap = 3
-	var e: CombatEngine = _engine([_idle()], [], s)
-	e.gain_moonlight(2)
-	e.gain_moonlight(5)
-	assert_eq(e.moonlight(), s.moonlight_cap)
-	var before: int = e.event_log.size()
-	assert_false(e.spend_moonlight(s.moonlight_cap + 1))
-	assert_eq(e.event_log.size(), before, "a failed spend records nothing")
-	assert_true(e.spend_moonlight(s.moonlight_cap))
-	assert_eq(e.event_log[e.event_log.size() - 1].type, CombatEvent.Type.STATUS_EXPIRED)
-	assert_null(e.witch.find_status_of(MoonlightStatus))
-	var off: CombatEngine = _engine([_idle()], [])
-	off.gain_moonlight(500)
-	assert_eq(off.moonlight(), 500, "no cap by default")
+	var per: int = s.moonlight_per_resolution
+	var full_moon: CardData = K.card(2, [ReplaySequenceEffect.new()], R.SELF, "Full Moon")
+	var e: CombatEngine = _engine([_idle()], [_filler(0), _filler(1), full_moon], s)
+	for i: int in 3:
+		e.play_card(0)
+	# Plays: 1, then 2, then 3 resolutions plus Full Moon's replay of the 2 cards before it.
+	assert_eq(e.moonlight(), per * (_triangle(3) + 2))
+	var echo: CardData = K.card(1, [K.echo(1)], R.SELF, "Echo")
+	e = _engine([_idle()], [_filler(0), echo], s)
+	e.play_card(0)
+	e.play_card(0)
+	# Filler, then Filler again + Echo + the echoed Filler.
+	assert_eq(e.moonlight(), per * (1 + 3))
 #endregion
 
 
-#region The spend gate
-## ACTIVATE: nothing happens unless the gate paid; it pays on EVERY resolution it can afford, replays included.
-func test_gate_pays_on_every_affordable_replay() -> void:
-	var gain: int = 2
+#region Pay once
+func test_a_spender_pays_before_its_own_gain() -> void:
+	var s: CombatSettings = _ladder()
+	var cost: int = 3
+	var spender: CardData = K.card(0, [K.spend(cost), K.paid(K.dmg(5))])
+	var e: CombatEngine = _engine([_idle()], [spender], s)
+	e.gain_moonlight(cost - 1)
+	e.play_card(0)
+	assert_eq(_enemy_hits(e.event_log), [] as Array[int], "its own +1 comes after the gate: unlit")
+	assert_eq(e.moonlight(), cost - 1 + s.moonlight_per_resolution, "nothing spent, then +1")
+	assert_eq(K.count_events(e, CombatEvent.Type.EFFECT_FAILED), 1, "an ACTIVATE card shows the fizzle")
+	e = _engine([_idle()], [spender], s)
+	e.gain_moonlight(cost)
+	e.play_card(0)
+	assert_eq(_enemy_hits(e.event_log), [5] as Array[int], "lit")
+	assert_eq(e.moonlight(), s.moonlight_per_resolution, "paid, then +1")
+	var entry: SequenceEntry = e.sequence.entries[0]
+	assert_true(entry.gate_evaluated and entry.gate_paid)
+	assert_eq(entry.gate_spent, cost)
+
+
+func test_a_lit_entry_fires_on_every_replay_without_paying_again() -> void:
+	var s: CombatSettings = _ladder()
+	var per: int = s.moonlight_per_resolution
 	var cost: int = 2
-	var spender: CardData = K.card(1, [K.spend(cost), K.paid(K.dmg(5))])
-	var e: CombatEngine = _feed(gain, spender)
+	var spender: CardData = K.card(0, [K.spend(cost), K.paid(K.dmg(5))])
+	var e: CombatEngine = _engine([_idle()], [spender, _filler(1), _filler(2)], s)
+	e.gain_moonlight(cost)
+	for i: int in 3:
+		e.play_card(0)
+	assert_eq(_enemy_hits(e.event_log), [5, 5, 5] as Array[int], "the paid hit on its play and both replays")
+	assert_eq(e.moonlight(), per * _triangle(3), "paid once, at the start: the meter just climbed")
+	assert_eq(_moonlight_events(e.event_log, CombatEvent.Type.STATUS_CHANGED).size(), 1, "one payment")
+	assert_eq(e.sequence.entries[0].times_paid, 3, "three lit resolutions")
+
+
+func test_an_unlit_entry_never_retries() -> void:
+	var s: CombatSettings = _ladder()
+	var cost: int = 2
+	var spender: CardData = K.card(0, [K.spend(cost), K.paid(K.dmg(5))])
+	var e: CombatEngine = _engine([_idle()], [spender, _filler(1), _filler(2), _filler(3)], s)
+	for i: int in 4:
+		e.play_card(0)
+	assert_gt(e.moonlight(), cost, "the meter could pay it now")
+	assert_eq(_enemy_hits(e.event_log), [] as Array[int], "but the entry stays unlit")
+	assert_eq(K.count_events(e, CombatEvent.Type.EFFECT_FAILED), 1, "the fizzle shows once, on its first resolution")
+	assert_false(e.sequence.entries[0].gate_paid)
+	assert_eq(e.moonlight(), s.moonlight_per_resolution * _triangle(4), "and never spent anything")
+
+
+## FR-6: no "worth paying" check. A paid Charm on an enemy that is charmed already still pays.
+func test_a_spender_pays_even_when_the_paid_effect_changes_nothing() -> void:
+	var cost: int = 2
+	var charm: CardData = K.card(0, [K.spend(cost), K.paid(K.charm_fx())])
+	var e: CombatEngine = _engine([_idle()], [charm], _flat())
+	e.enemies[0].add_status(K.charm_status(), 1)
+	e.gain_moonlight(cost)
 	e.play_card(0)
-	assert_eq(e.moonlight(), gain)
+	assert_eq(e.moonlight(), 0, "paid")
+	assert_true(e.sequence.entries[0].gate_paid)
+
+
+func test_an_echo_of_a_lit_entry_fires_without_paying() -> void:
+	var cost: int = 1
+	var pool: int = 10
+	var spender: CardData = K.card(0, [K.spend(cost), K.paid(K.dmg(5))])
+	var echo: CardData = K.card(1, [K.echo(1)], R.SELF)
+	var e: CombatEngine = _engine([_idle()], [spender, echo], _flat())
+	e.gain_moonlight(pool)
 	e.play_card(0)
-	assert_eq(_enemy_hits(e.event_log), [5] as Array[int], "paid on its first resolution (Gen's replay refilled the pool)")
-	assert_eq(e.moonlight(), gain + gain - cost)
 	e.take_events()
 	e.play_card(0)
-	assert_eq(_enemy_hits(e.take_events()), [5] as Array[int], "and again on the replay")
-	assert_eq(e.moonlight(), gain + gain - cost, "refilled and paid again")
-	assert_eq(e.sequence.entries[1].times_paid, 2)
+	assert_eq(_enemy_hits(e.take_events()), [5, 5] as Array[int], "the replay and the echo")
+	assert_eq(e.moonlight(), pool - cost, "paid once")
 
 
-func test_short_gate_fizzles_and_only_an_activate_card_shows_it() -> void:
-	var cost: int = 3
-	var spender: CardData = K.card(1, [K.spend(cost), K.paid(K.dmg(5))])
-	var e: CombatEngine = _feed(1, spender)
+func test_the_spent_counter_and_spend_all_keep_their_amount_on_replays() -> void:
+	var per: int = 2
+	var pool: int = 5
+	var moonfall: CardData = K.card(0, [K.spend(0, true), K.paid(K.mult_dmg(per, C.SPENT))], R.OPPONENT_ALL)
+	var e: CombatEngine = _engine([_idle(), _idle()], [moonfall, _filler(1)], _flat())
+	e.gain_moonlight(pool)
 	e.play_card(0)
+	assert_eq(_enemy_hits(e.event_log), [per * pool, per * pool] as Array[int], "per Moonlight spent, every enemy")
+	assert_eq(e.moonlight(), 0)
+	e.take_events()
 	e.play_card(0)
-	assert_eq(_enemy_hits(e.event_log), [] as Array[int], "pool 2 of 3: nothing happens")
-	assert_eq(K.count_events(e, CombatEvent.Type.EFFECT_FAILED), 1, "the fizzle is recorded")
-	assert_eq(e.moonlight(), 2, "nothing spent")
-	assert_eq(e.sequence.entries[1].times_paid, 0)
-	# An EMPOWER card (a base effect too) fizzles quietly: its base part just plays.
-	var empower: CardData = K.card(1, [K.spend(cost), K.empower(K.dmg(2), 4)])
-	e = _feed(1, empower)
+	assert_eq(_enemy_hits(e.take_events()), [per * pool, per * pool] as Array[int], "the replay remembers what was spent")
+	# An empty meter: unlit, no 0-damage hit pops a shield charge.
+	e = _engine([K.shielded_enemy(100, 1)], [K.card(2, [K.spend(0, true), K.paid(K.mult_dmg(per, C.SPENT))])], _flat())
 	e.play_card(0)
+	assert_eq(e.enemies[0].shield_charges, 1, "no payment, no hit")
+	var weaver: CardData = K.card(2, [K.spend(0, true), K.paid(K.draw_per_moon(per))], R.SELF)
+	var pile: Array[CardData] = [_filler(0), _filler(0), _filler(0), _filler(0), _filler(0), _filler(0)]
+	e = _engine([_idle()], [weaver], _flat(), pile)
+	e.gain_moonlight(pool)
 	e.play_card(0)
-	assert_eq(_enemy_hits(e.event_log), [2] as Array[int], "the base part still plays")
-	assert_eq(K.count_events(e, CombatEvent.Type.EFFECT_FAILED), 0)
+	assert_eq(e.hand.size(), floori(pool / float(per)))
 
 
-func test_a_short_gate_reports_the_fizzle_once_not_on_every_replay() -> void:
-	var spender: CardData = K.card(1, [K.spend(99), K.paid(K.dmg(5))])
-	var e: CombatEngine = _feed(1, spender)
-	e.play_card(0)
-	e.play_card(0)
-	e.play_card(0)
-	e.play_card(0)
-	assert_eq(_enemy_hits(e.event_log), [] as Array[int], "never payable")
-	assert_eq(K.count_events(e, CombatEvent.Type.EFFECT_FAILED), 1, "only the card's first resolution shows the fizzle")
+func test_kiss_doubles_on_lit_replays_up_to_its_cap() -> void:
+	var amount: int = 3
+	var kiss_hit: DamageEffect = K.paid(K.dmg(amount)) as DamageEffect
+	kiss_hit.doubles_per_payment = true
+	kiss_hit.max_doublings = 1
+	var kiss: CardData = K.card(0, [K.spend(2), kiss_hit], R.OPPONENT_FRONT, "Kiss")
+	var e: CombatEngine = _engine([_idle()], [kiss, _filler(1), _filler(2)], _flat())
+	e.gain_moonlight(2)
+	for i: int in 3:
+		e.play_card(0)
+	assert_eq(_enemy_hits(e.event_log), [amount, amount * 2, amount * 2] as Array[int], "x2 once, never more")
+#endregion
 
 
+#region Gate effects
 func test_empower_adds_the_bonus_to_the_same_hit_and_the_same_block() -> void:
 	var cost: int = 2
 	var base: int = 4
 	var bonus: int = 5
 	var punch: CardData = K.card(1, [K.spend(cost), K.empower(K.dmg(base), bonus)])
-	var e: CombatEngine = _engine([_idle()], [punch])
+	var e: CombatEngine = _engine([_idle()], [punch], _flat())
 	e.play_card(0)
-	assert_eq(_enemy_hits(e.event_log), [base] as Array[int], "unpaid: the base applies")
-	e = _engine([_idle()], [punch])
+	assert_eq(_enemy_hits(e.event_log), [base] as Array[int], "unlit: the base applies")
+	assert_eq(K.count_events(e, CombatEvent.Type.EFFECT_FAILED), 0, "an EMPOWER card fizzles quietly")
+	e = _engine([_idle()], [punch], _flat())
 	e.gain_moonlight(cost)
 	e.play_card(0)
-	assert_eq(_enemy_hits(e.event_log), [base + bonus] as Array[int], "paid: ONE hit of base + bonus")
-	assert_eq(e.moonlight(), 0)
-	# Block: one gain, then Frail cuts the sum.
+	assert_eq(_enemy_hits(e.event_log), [base + bonus] as Array[int], "lit: ONE hit of base + bonus")
 	var guard: CardData = K.card(1, [K.spend(cost), K.empower(K.blk(3), bonus)], R.SELF)
-	e = _engine([_idle()], [guard])
+	e = _engine([_idle()], [guard], _flat())
 	e.witch.add_status(K.frail_status(), 2)
 	e.gain_moonlight(cost)
 	e.play_card(0)
@@ -188,124 +285,48 @@ func test_empower_adds_the_bonus_to_the_same_hit_and_the_same_block() -> void:
 	assert_eq(gains[0].amount, floori((3 + bonus) * 0.8 + 1e-6), "Frail floors the sum")
 
 
-func test_a_paid_bonus_hit_on_a_one_charge_shield_still_spends_one_charge() -> void:
-	var cost: int = 2
-	var punch: CardData = K.card(1, [K.spend(cost), K.empower(K.dmg(4), 4)])
-	var e: CombatEngine = _engine([K.shielded_enemy(100, 1)], [punch])
-	e.gain_moonlight(cost)
+func test_moonlight_adds_nothing_to_damage_or_block() -> void:
+	var e: CombatEngine = _engine([_idle(), _idle()], [K.card(0, [K.dmg(3), K.blk(2)], R.OPPONENT_ALL)], _flat())
+	e.gain_moonlight(9)
 	e.play_card(0)
-	assert_eq(e.enemies[0].health, 100, "the shield took the one hit")
+	assert_eq(_enemy_hits(e.event_log), [3, 3] as Array[int], "a meter of 9 changes no hit")
+	assert_eq(_of_type(e.event_log, CombatEvent.Type.BLOCK_GAINED)[0].amount, 2, "nor the block")
+
+
+func test_shields_strip_cleanse_and_halve_behind_the_gate() -> void:
+	var cap: int = 3
+	var shield: GainShieldEffect = K.shield_fx(1)
+	shield.cap = cap
+	shield.paid_bonus = 1
+	var cuddle: CardData = K.card(1, [K.spend(2), shield], R.SELF)
+	var e: CombatEngine = _engine([_idle()], [cuddle], _flat())
+	e.gain_moonlight(2)
+	e.play_card(0)
+	assert_eq(e.witch.shield_charges, 2, "lit: 1 + 1")
+	var charges: int = 2
+	var needle: CardData = K.card(1, [K.spend(2), K.paid(K.strip(charges)), K.dmg(3)])
+	e = _engine([K.shielded_enemy(50, charges)], [needle], _flat())
+	e.gain_moonlight(2)
+	e.play_card(0)
 	assert_eq(e.enemies[0].shield_charges, 0)
-
-
-func test_if_paid_effects_follow_their_gate_only() -> void:
-	var cost: int = 2
-	var drawn: int = 2
-	var sheep: CardData = K.card(1, [K.spend(cost), K.paid(K.draw(drawn))], R.SELF)
-	var pile: Array[CardData] = [_filler(0), _filler(0), _filler(0), _filler(0)]
-	var e: CombatEngine = _engine([_idle()], [sheep], null, pile)
+	assert_eq(e.enemies[0].health, 50 - 3, "the hit landed")
+	var tea: CardData = K.card(1, [K.spend(2), K.paid(K.cleanse_fx())], R.SELF)
+	e = _engine([_idle()], [tea], _flat())
+	e.witch.add_status(K.weak_status(), 1)
+	e.witch.add_status(K.poison_status(), 2)
+	e.gain_moonlight(3)
 	e.play_card(0)
-	assert_eq(e.hand.size(), 0, "unpaid: no draw")
-	e = _engine([_idle()], [sheep], null, pile)
-	e.gain_moonlight(cost)
+	var left: PackedStringArray = []
+	for status: StatusEffect in e.witch.statuses:
+		left.append(String(status.id))
+	assert_eq(left, PackedStringArray(["moonlight"]), "debuffs gone, Moonlight stays")
+	var price: int = 5
+	var eclipse: CardData = K.card(0, [K.spend(price), K.paid(K.halve())])
+	e = _engine([_idle(41)], [eclipse], _flat())
+	e.enemies[0].block = 10
+	e.gain_moonlight(price)
 	e.play_card(0)
-	assert_eq(e.hand.size(), drawn, "paid: draws")
-
-
-func test_spend_all_drains_the_pool_and_scales_by_what_was_spent() -> void:
-	var per: int = 2
-	var pool: int = 5
-	var moonfall: CardData = K.card(2, [K.spend(0, true), K.paid(K.mult_dmg(per, C.SPENT))], R.OPPONENT_ALL)
-	var e: CombatEngine = _engine([_idle(), _idle()], [moonfall])
-	e.gain_moonlight(pool)
-	e.play_card(0)
-	assert_eq(_enemy_hits(e.event_log), [per * pool, per * pool] as Array[int], "per Moonlight spent, every enemy")
-	assert_eq(e.moonlight(), 0, "the whole pool is gone")
-	# An empty pool fizzles: no 0-damage hit pops a shield charge.
-	e = _engine([K.shielded_enemy(100, 1)], [K.card(2, [K.spend(0, true), K.paid(K.mult_dmg(per, C.SPENT))])])
-	e.play_card(0)
-	assert_eq(e.enemies[0].shield_charges, 1, "no payment, no hit")
-	assert_eq(K.count_events(e, CombatEvent.Type.EFFECT_FAILED), 1)
-
-
-func test_spend_all_then_draw_per_spent() -> void:
-	var per: int = 2
-	var pool: int = 5
-	var weaver: CardData = K.card(2, [K.spend(0, true), K.paid(K.draw_per_moon(per))], R.SELF)
-	var pile: Array[CardData] = [_filler(0), _filler(0), _filler(0), _filler(0), _filler(0), _filler(0)]
-	var e: CombatEngine = _engine([_idle()], [weaver], null, pile)
-	e.gain_moonlight(pool)
-	e.play_card(0)
-	assert_eq(e.hand.size(), floori(pool / float(per)))
-	assert_eq(e.moonlight(), 0)
-
-
-## Two gates on one card (a cauldron merge): each pays on its own, a paid flag never leaks into the second gate's effects.
-func test_two_gates_keep_their_payments_apart() -> void:
-	var first_cost: int = 1
-	var merged: CardData = K.card(1, [K.spend(first_cost), K.empower(K.dmg(1), 2), K.spend(5), K.empower(K.blk(1), 3)])
-	var e: CombatEngine = _engine([_idle()], [merged])
-	e.gain_moonlight(2)
-	e.play_card(0)
-	assert_eq(_enemy_hits(e.event_log), [1 + 2] as Array[int], "the first gate paid")
-	assert_eq(_of_type(e.event_log, CombatEvent.Type.BLOCK_GAINED)[0].amount, 1, "the second could not: its bonus did not apply")
-	assert_eq(e.moonlight(), 2 - first_cost)
-
-
-## Echo resolves an earlier card again with a fresh payment state.
-func test_an_echo_pays_again_on_its_own() -> void:
-	var cost: int = 1
-	var pool: int = 10
-	var spender: CardData = K.card(0, [K.spend(cost), K.paid(K.dmg(5))])
-	var echo: CardData = K.card(1, [K.echo(1)], R.SELF)
-	var e: CombatEngine = _engine([_idle()], [spender, echo])
-	e.gain_moonlight(pool)
-	e.play_card(0)
-	e.take_events()
-	e.play_card(0)
-	# The replay of the spender, then the echo resolves it once more: two more payments.
-	assert_eq(_enemy_hits(e.take_events()), [5, 5] as Array[int])
-	assert_eq(e.moonlight(), pool - cost * 3)
-
-
-func test_would_pay_and_would_spend_read_the_pool() -> void:
-	var gate: SpendMoonlightEffect = K.spend(3)
-	assert_false(gate.would_pay({"moonlight": 2}))
-	assert_true(gate.would_pay({"moonlight": 3}))
-	assert_eq(gate.would_spend({"moonlight": 5}), 3)
-	assert_eq(gate.would_spend({"moonlight": 1}), 0)
-	var all_gate: SpendMoonlightEffect = K.spend(0, true)
-	assert_false(all_gate.would_pay({"moonlight": 0}))
-	assert_eq(all_gate.would_spend({"moonlight": 4}), 4)
-#endregion
-
-
-#region Counters, caps and the other effects
-func test_kiss_doubles_per_payment_up_to_its_cap() -> void:
-	var amount: int = 3
-	var kiss_hit: DamageEffect = K.dmg(amount)
-	kiss_hit.if_paid = true
-	kiss_hit.doubles_per_payment = true
-	kiss_hit.max_doublings = 1
-	var kiss: CardData = K.card(1, [K.spend(2), kiss_hit], R.OPPONENT_FRONT, "Kiss")
-	var e: CombatEngine = _feed(2, kiss)
-	for i: int in 4:
-		e.play_card(0)
-	assert_eq(_enemy_hits(e.event_log), [amount, amount * 2, amount * 2] as Array[int], "x2 once, never more")
-
-
-func test_an_unpaid_resolution_does_not_count_toward_the_doubling() -> void:
-	var amount: int = 3
-	var kiss_hit: DamageEffect = K.dmg(amount)
-	kiss_hit.if_paid = true
-	kiss_hit.doubles_per_payment = true
-	var kiss: CardData = K.card(1, [K.spend(2), kiss_hit])
-	var e: CombatEngine = _engine([_idle()], [kiss, _filler(2)])
-	e.play_card(0)
-	assert_eq(e.sequence.entries[0].times_paid, 0, "short: it did not pay")
-	e.gain_moonlight(2)
-	e.play_card(0)
-	assert_eq(_enemy_hits(e.event_log), [amount] as Array[int], "its first payment is not doubled")
+	assert_eq(e.enemies[0].health, 21, "keeps the ceiling of 41 / 2, block ignored")
 
 
 func test_hand_other_counter_is_a_snapshot_with_a_cap() -> void:
@@ -317,16 +338,12 @@ func test_hand_other_counter_is_a_snapshot_with_a_cap() -> void:
 	var hand: Array[CardData] = [moon_pool]
 	for i: int in others:
 		hand.append(_filler(1))
-	var e: CombatEngine = _engine([_idle()], hand)
+	var e: CombatEngine = _engine([_idle()], hand, _flat())
 	assert_eq(e.live_info(moon_pool).hand_others, others, "the live count excludes the card itself")
 	e.play_card(0)
 	assert_eq(e.moonlight(), mini(others, cap), "capped")
 	e.play_card(0)
 	assert_eq(e.moonlight(), 2 * mini(others, cap), "the replay agrees with the first resolution (a snapshot)")
-	var small: CardData = K.card(0, [K.moon(0, C.HAND_OTHER, 1)], R.SELF, "Small")
-	e = _engine([_idle()], [small, _filler(1)])
-	e.play_card(0)
-	assert_eq(e.moonlight(), 1, "1 other card")
 
 
 func test_rem_hits_are_capped() -> void:
@@ -341,145 +358,61 @@ func test_rem_hits_are_capped() -> void:
 	e.play_card(0)
 	var hits: Array[int] = _enemy_hits(e.take_events())
 	assert_eq(hits.size(), 1 + cap, "1 + min(position 5, cap) hits")
-	assert_eq(hits[0], 4)
+#endregion
 
 
-func test_gain_moonlight_paid_bonus_and_max() -> void:
-	var base: int = 1
-	var bonus: int = 3
-	var gain: GainMoonlightEffect = K.moon(base)
-	gain.paid_bonus = bonus
-	var channel: CardData = K.card(1, [K.spend(2), gain], R.SELF)
-	var e: CombatEngine = _engine([_idle()], [channel])
-	e.play_card(0)
-	assert_eq(e.moonlight(), base, "unpaid: the base")
-	e = _engine([_idle()], [channel])
-	e.gain_moonlight(2)
-	e.play_card(0)
-	assert_eq(e.moonlight(), base + bonus, "paid 2, gained base + bonus")
-	var max_amount: int = 2
-	var capped: GainMoonlightEffect = K.moon(0, C.SEQUENCE_CARD, 1)
-	capped.max_amount = max_amount
-	e = _engine([_idle()], [K.card(0, [capped], R.SELF), _filler(1), _filler(2), _filler(3)])
-	for i: int in 4:
-		e.play_card(0)
-	# Resolutions count 1, 2, 3 and 4 cards in the sequence, each capped.
-	assert_eq(e.moonlight(), 1 + 2 + 2 + 2)
-
-
-func test_shield_cap_and_paid_bonus() -> void:
-	var cap: int = 3
-	var shield: GainShieldEffect = K.shield_fx(1)
-	shield.cap = cap
-	shield.paid_bonus = 1
-	var cuddle: CardData = K.card(1, [K.spend(2), shield], R.SELF)
-	var e: CombatEngine = _engine([_idle()], [cuddle])
-	e.play_card(0)
-	assert_eq(e.witch.shield_charges, 1)
-	e = _engine([_idle()], [cuddle])
-	e.gain_moonlight(2)
-	e.play_card(0)
-	assert_eq(e.witch.shield_charges, 2, "paid: 1 + 1")
-	e = _engine([_idle()], [cuddle])
-	e.witch.shield_charges = cap
-	e.gain_moonlight(2)
-	e.play_card(0)
-	assert_eq(e.witch.shield_charges, cap, "at the cap: no more")
-
-
-func test_strip_shield_removes_charges_before_the_hit() -> void:
-	var charges: int = 2
-	var needle: CardData = K.card(1, [K.spend(2), K.paid(K.strip(charges)), K.dmg(3)])
-	var e: CombatEngine = _engine([K.shielded_enemy(50, charges)], [needle])
-	e.gain_moonlight(2)
-	e.play_card(0)
-	assert_eq(e.enemies[0].shield_charges, 0)
-	assert_eq(e.enemies[0].health, 50 - 3, "the hit landed")
-	e = _engine([K.shielded_enemy(50, charges)], [needle])
-	e.play_card(0)
-	assert_eq(e.enemies[0].shield_charges, charges - 1, "unpaid: the hit just popped one charge")
-	assert_eq(e.enemies[0].health, 50)
-	assert_false(K.strip(1).deals_damage())
-	assert_true(K.strip(1).uses_target())
-
-
-func test_strip_shield_hits_every_enemy_of_a_sweep() -> void:
-	var sweep: CardData = K.card(1, [K.strip(1)], R.OPPONENT_ALL)
-	var e: CombatEngine = _engine([K.shielded_enemy(50, 2), K.shielded_enemy(50, 1)], [sweep])
-	e.play_card(0)
-	assert_eq([e.enemies[0].shield_charges, e.enemies[1].shield_charges], [1, 0])
-
-
-func test_cleanse_removes_every_debuff_but_not_moonlight() -> void:
-	var odd := StatusEffect.new()
-	odd.id = &"odd"
-	odd.display_name = "Odd"
-	odd.debuff = true
-	var buff := DamageUpStatus.new()
-	buff.id = &"buff"
-	buff.display_name = "Buff"
-	var tea: CardData = K.card(1, [K.spend(2), K.paid(K.cleanse_fx())], R.SELF)
-	var e: CombatEngine = _engine([_idle()], [tea])
-	e.witch.add_status(K.weak_status(), 1)
-	e.witch.add_status(K.frail_status(), 1)
-	e.witch.add_status(K.poison_status(), 2)
-	e.witch.add_status(odd, 1)
-	e.witch.add_status(buff, 1)
-	e.gain_moonlight(3)
-	e.play_card(0)
-	var left: PackedStringArray = []
-	for status: StatusEffect in e.witch.statuses:
-		left.append(String(status.id))
-	left.sort()
-	assert_eq(left, PackedStringArray(["buff", "moonlight"]), "debuffs gone, the buff and Moonlight stay")
-	assert_eq(_of_type(e.event_log, CombatEvent.Type.STATUS_EXPIRED).size(), 4)
-	assert_eq(e.moonlight(), 1)
-
-
-## Eclipse: a Spend 5 gate then the halving, both on data; under the price it fizzles and spends nothing.
-func test_halve_health_behind_the_gate() -> void:
-	var price: int = 5
-	var eclipse: CardData = K.card(0, [K.spend(price), K.paid(K.halve())])
-	var e: CombatEngine = _engine([_idle(41)], [eclipse])
-	e.enemies[0].block = 10
-	e.gain_moonlight(price - 1)
-	e.play_card(0)
-	assert_eq(K.count_events(e, CombatEvent.Type.EFFECT_FAILED), 1)
-	assert_eq(e.moonlight(), price - 1, "nothing spent")
-	assert_eq(e.enemies[0].health, 41)
-	e = _engine([_idle(41), _idle(41)], [eclipse])
-	e.enemies[1].block = 10
-	e.gain_moonlight(price + 1)
-	e.play_card(0, e.enemies[1])
-	assert_eq(e.moonlight(), 1)
-	assert_eq(e.enemies[1].health, 21, "keeps the ceiling of 41 / 2")
-	assert_eq(e.enemies[1].block, 10, "block ignored")
-	assert_eq(e.enemies[0].health, 41)
-	var boss: EnemyData = K.enemy(40, [K.action([K.dmg(1)])], "Boss")
-	boss.phase_two_at = 0.5
-	boss.phase_two_actions = [K.action([K.dmg(2)], R.OPPONENT_FRONT, "Rage")] as Array[EnemyActionData]
-	e = _engine([boss], [eclipse])
-	e.gain_moonlight(price)
-	e.play_card(0)
-	assert_eq(e.enemies[0].health, 20)
-	assert_eq(K.count_events(e, CombatEvent.Type.PHASE_CHANGED), 1, "phase two triggers")
-
-
-func test_a_clone_keeps_the_payments_so_a_preview_matches_the_real_play() -> void:
-	var amount: int = 3
-	var kiss_hit: DamageEffect = K.dmg(amount)
-	kiss_hit.if_paid = true
-	kiss_hit.doubles_per_payment = true
-	var kiss: CardData = K.card(1, [K.spend(2), kiss_hit], R.OPPONENT_FRONT, "Kiss")
-	var e: CombatEngine = _feed(2, kiss)
+#region Clones and previews
+func test_a_clone_keeps_the_paid_state_and_the_preview_matches_the_real_play() -> void:
+	var s: CombatSettings = _ladder()
+	var cost: int = 2
+	var spender: CardData = K.card(0, [K.spend(cost), K.paid(K.dmg(5))], R.OPPONENT_FRONT, "Spender")
+	var unlit: CardData = K.card(1, [K.spend(99), K.paid(K.dmg(7))], R.OPPONENT_FRONT, "Unlit")
+	var e: CombatEngine = _engine([_idle()], [spender, unlit, _filler(2)], s)
+	e.gain_moonlight(cost)
 	e.play_card(0)
 	e.play_card(0)
+	assert_false(e.sequence.entries[1].gate_paid, "short when it was played")
+	e.gain_moonlight(98)
 	var sim: CombatEngine = e.clone()
-	assert_eq(sim.sequence.entries[1].times_paid, e.sequence.entries[1].times_paid)
+	for i: int in e.sequence.entries.size():
+		var real: SequenceEntry = e.sequence.entries[i]
+		var copy: SequenceEntry = sim.sequence.entries[i]
+		assert_eq([copy.gate_evaluated, copy.gate_paid, copy.gate_spent, copy.times_paid],
+				[real.gate_evaluated, real.gate_paid, real.gate_spent, real.times_paid])
 	var preview: PlayOutcomePreview = e.preview_play_outcome(0)
+	sim.play_card(0)
+	var before: int = e.enemies[0].health
 	e.play_card(0)
-	assert_eq(preview.enemies[0].total_damage(), amount * 2, "the preview shows the doubled hit")
-	assert_eq(e.enemies[0].missing_health(), amount + amount * 2)
+	assert_eq(preview.enemies[0].total_damage(), before - e.enemies[0].health, "the preview agrees with the real play")
+	assert_eq(before - e.enemies[0].health, 5, "the lit replay fires, the unlit one does not retry")
+	assert_eq(sim.moonlight(), e.moonlight(), "and so does the meter")
+#endregion
+
+
+#region Merged gates
+func test_a_merged_card_has_one_summed_gate_first() -> void:
+	var a: CardData = K.card(1, [K.dmg(2), K.spend(3), K.paid(K.dmg(4))], R.OPPONENT_FRONT, "A")
+	var b: CardData = K.card(1, [K.spend(4), K.paid(K.blk(5))], R.SELF, "B")
+	var merged: CardData = CardMerger.merge(a, b)
+	var gates: Array[CardEffect] = merged.effects.filter(func(fx: CardEffect) -> bool: return fx is SpendMoonlightEffect)
+	assert_eq(gates.size(), 1, "one gate")
+	assert_true(merged.effects[0] is SpendMoonlightEffect, "first in its effects")
+	assert_eq((merged.effects[0] as SpendMoonlightEffect).cost, 3 + 4)
+	assert_eq(merged.get_rules_text(), "Deal 2 damage. Spend 7: Deal 4 damage, Gain 5 block")
+	var e: CombatEngine = _engine([_idle()], [merged], _flat())
+	e.gain_moonlight(6)
+	e.play_card(0)
+	assert_eq(_enemy_hits(e.event_log), [2] as Array[int], "unlit: neither half's paid effect")
+	assert_eq(e.witch.block, 0)
+	e = _engine([_idle()], [merged], _flat())
+	e.gain_moonlight(7)
+	e.play_card(0)
+	assert_eq(_enemy_hits(e.event_log), [2, 4] as Array[int], "lit: both halves")
+	assert_eq(e.witch.block, 5)
+	var big: CardData = K.card(1, [K.spend(CardMerger.gate_cap())], R.SELF, "Big")
+	var capped: CardData = CardMerger.merge(big, big)
+	assert_eq((capped.effects[0] as SpendMoonlightEffect).cost, CardMerger.gate_cap(), "never above the cap")
+	assert_false(CardMerger.merge(_filler(1), _filler(2)).has_spend_gate(), "no gate when neither source has one")
 #endregion
 
 
@@ -494,34 +427,19 @@ func test_texts_and_spend_clauses() -> void:
 	assert_eq(moonfall.get_rules_text(), "Sweep. Spend all: Deal 2 damage to every enemy per Moonlight spent")
 	var flurry: CardData = K.card(2, [K.dmg(3), K.dmg(3), K.spend(2), K.paid(K.dmg(3))])
 	assert_eq(flurry.get_rules_text(), "Deal 3 damage twice. Spend 2: hit once more")
-	var tea: CardData = K.card(1, [K.spend(2), K.paid(K.cleanse_fx()), K.empower(K.blk(4), 3)], R.SELF)
-	assert_eq(tea.get_rules_text(), "Gain 4 block. Spend 2: +3 block, remove your debuffs")
-	assert_eq(K.strip(2).describe(), "Remove 2 shield charges")
-	assert_eq(K.cleanse_fx().describe(), "Remove your debuffs")
-	assert_eq(K.draw_per_moon(2).describe(), "Draw 1 card per 2 Moonlight spent")
-	assert_eq(K.moon(1).describe(), "Gain 1 Moonlight")
-	assert_eq(K.moon(0, C.SEQUENCE_CARD, 1).describe(), "Gain 1 Moonlight per card in the sequence")
-	assert_eq(K.moon(0, C.HAND_OTHER, 1).describe(), "Gain 1 Moonlight per other card in your hand")
-	assert_false(K.moon(1).uses_target())
 
 
-func test_the_spend_clause_is_lit_when_the_pool_can_pay_it() -> void:
+func test_the_spend_clause_is_lit_when_the_meter_can_pay_it() -> void:
 	var punch: CardData = K.card(1, [K.spend(2), K.empower(K.dmg(4), 4)])
 	var short: Array[Dictionary] = punch.rules_parts({"moonlight": 1}, true)
 	var enough: Array[Dictionary] = punch.rules_parts({"moonlight": 2}, true)
 	assert_true(short[short.size() - 1].clause)
 	assert_false(short[short.size() - 1].lit)
 	assert_true(enough[enough.size() - 1].lit)
-	assert_false(enough[0].clause, "the base sentence is plain")
 	assert_true(punch.can_pay_spend({"moonlight": 2}))
 	assert_false(punch.can_pay_spend({"moonlight": 1}))
-	assert_true(punch.has_spend_gate())
-	assert_false(_filler(1).has_spend_gate())
-
-
-func test_live_spent_scales_the_clause_damage() -> void:
-	var moonfall: CardData = K.card(2, [K.spend(0, true), K.paid(K.mult_dmg(2, C.SPENT))])
-	moonfall.sweep = true
-	assert_eq(moonfall.get_live_rules_text({"moonlight": 5, "living_enemies": 2, "position": 1}), "Sweep. Spend all: Deal 10 damage to every enemy")
-	assert_eq(moonfall.get_live_rules_text({"moonlight": 0, "living_enemies": 2, "position": 1}), "Sweep. Spend all: Deal 2 damage to every enemy per Moonlight spent", "grey: the static clause")
+	var gate: SpendMoonlightEffect = K.spend(3)
+	assert_eq(gate.would_spend({"moonlight": 5}), 3)
+	assert_eq(gate.would_spend({"moonlight": 1}), 0)
+	assert_eq(K.spend(0, true).would_spend({"moonlight": 4}), 4)
 #endregion

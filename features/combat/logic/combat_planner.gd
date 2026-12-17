@@ -181,8 +181,10 @@ func _key(s: CombatEngine) -> String:
 				e.shield_charges, _statuses_key(e)])
 	for entry: SequenceEntry in s.sequence.entries:
 		# The chain cost decides what links next; times_resolved matters for Ethereal cards (resolved once) and
-		# times_paid for cards that grow along their own payments (Goodnight Kiss).
-		parts.append("%s%d r%d p%d" % [entry.display_name(), entry.cost, entry.times_resolved, entry.times_paid])
+		# times_paid for cards that grow along their own payments (Goodnight Kiss), the gate state (lit, unlit, not yet
+		# evaluated) for every replay of a spender.
+		parts.append("%s%d r%d p%d g%d" % [entry.display_name(), entry.cost, entry.times_resolved, entry.times_paid,
+				(2 if entry.gate_paid else 1) if entry.gate_evaluated else 0])
 	return "|".join(parts)
 
 

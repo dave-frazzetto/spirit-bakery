@@ -141,12 +141,6 @@ func instead_phrase() -> String:
 	return ""
 
 
-## Whether this [member if_paid] effect would change anything if its spend gate paid now. A gate whose paid effects all
-## answer no does not spend (a Charm on enemies that are all charmed already): replays keep the Moonlight.
-func worth_paying(_ctx: Object) -> bool:
-	return true
-
-
 ## "With 5+ block", "If an enemy is charmed": the opening of a conditional sentence.
 func condition_phrase() -> String:
 	match when:

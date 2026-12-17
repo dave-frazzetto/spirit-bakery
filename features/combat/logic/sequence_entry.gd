@@ -14,8 +14,15 @@ var cost: int = 0
 var mana_paid: int = 0
 ## How many times this entry has resolved so far (0 = its next resolution is the first one).
 var times_resolved: int = 0
-## How many resolutions of this entry so far paid a spend gate ([SpendMoonlightEffect]): Goodnight Kiss doubles by it.
+## How many resolutions of this entry so far fired its paid effects (the first, paying one, and every replay of a lit
+## entry): Goodnight Kiss doubles by it.
 var times_paid: int = 0
+## The spend gate ([SpendMoonlightEffect]) is evaluated once, on the entry's first resolution, and never again (PRD
+## new-moonlight-meter FR-4, FR-5): [member gate_evaluated] once it was, [member gate_paid] whether it paid (the entry is
+## LIT), [member gate_spent] the Moonlight it paid (0 when unlit). Replays read them.
+var gate_evaluated: bool = false
+var gate_paid: bool = false
+var gate_spent: int = 0
 ## Other cards left in the hand when this card was played (the HAND_OTHER counter: a snapshot, so every replay agrees).
 var hand_others: int = 0
 

@@ -152,11 +152,6 @@ func instead_phrase() -> String:
 	return "deal %d%s instead" % [instead, " each" if multiplier != CardEffect.Counter.NONE else ""]
 
 
-## A hit made only of the witch's block does nothing while she has none (Pillow Avalanche).
-func worth_paying(ctx: Object) -> bool:
-	return amount > 0 or bonus_per != CardEffect.Counter.BLOCK or EffectText.cast(ctx).source.block > 0
-
-
 ## "+4 damage" (a card with a multiplier: "+3 per enemy") for the spend clause of [member CardEffect.paid_bonus].
 func paid_bonus_phrase() -> String:
 	if paid_bonus <= 0:

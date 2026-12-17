@@ -307,20 +307,8 @@ func live_info(card: CardData) -> Dictionary:
 	var others: int = maxi(0, hand.size() - (1 if hand.has(card) else 0))
 	var info: Dictionary = condition_facts(witch)
 	info.merge({"living_enemies": enemies.size(), "position": position, "damage_notes": damage_notes(),
-			"block_factor": DamageCalc.block_factor(witch), "hand_others": others, "hits_stopped": hits_stopped,
-			"idle_gates": _idle_gates(card)})
+			"block_factor": DamageCalc.block_factor(witch), "hand_others": others, "hits_stopped": hits_stopped})
 	return info
-
-
-## The spend gates of [param card] that would not pay if it resolved now, because nothing would change
-## ([method SpendMoonlightEffect.changes_something]): the live text shows their clause grey, like one the pool cannot pay.
-func _idle_gates(card: CardData) -> Array[CardEffect]:
-	if not card.has_spend_gate():
-		return []
-	var ctx := EffectContext.new(self, witch, card.effective_target_rule(), SequenceEntry.of_card(card, witch))
-	ctx.breaks_sequence = not would_extend(card)
-	return card.effects.filter(func(e: CardEffect) -> bool:
-		return e is SpendMoonlightEffect and not (e as SpendMoonlightEffect).changes_something(ctx))
 
 
 ## The facts of the fight that effect conditions read ([method CardEffect.condition_met]), seen by [param who]. The card's own
@@ -960,6 +948,16 @@ func resolve_again(entry: SequenceEntry, depth: int = 0) -> void:
 			return
 		if effect != null and ctx.runs(effect):
 			effect.apply(ctx)
+	_finish_resolution(entry)
+
+
+## The Moonlight meter (PRD new-moonlight-meter FR-1, FR-2): a player entry that just resolved (its first play, a
+## replay or an echo) adds [member CombatSettings.moonlight_per_resolution] after all its effects, up to the cap.
+## Enemy entries add nothing, and nothing is added once the fight is over.
+func _finish_resolution(entry: SequenceEntry) -> void:
+	if entry == null or entry.is_enemy() or outcome != Outcome.ONGOING:
+		return
+	gain_moonlight(settings.moonlight_per_resolution, entry)
 
 
 ## Draws up to [param count] cards, reshuffling the discard pile into the draw pile mid-draw. Draws fewer
@@ -1225,6 +1223,7 @@ func _run_queue() -> void:
 		if entry == skipped:
 			continue
 		if entry != activated:
+			_finish_resolution(activated)
 			activated = null
 			skipped = null
 			if outcome != Outcome.ONGOING:
@@ -1246,6 +1245,7 @@ func _run_queue() -> void:
 				_react_to_card_resolved()
 		if item.effect != null and ctx.runs(item.effect):
 			item.effect.apply(ctx)
+	_finish_resolution(activated)
 	queue.clear()
 
 
@@ -1279,6 +1279,9 @@ func clone(shuffle_draw_pile: bool = false) -> CombatEngine:
 		e2.mana_paid = entry.mana_paid
 		e2.times_resolved = entry.times_resolved
 		e2.times_paid = entry.times_paid
+		e2.gate_evaluated = entry.gate_evaluated
+		e2.gate_paid = entry.gate_paid
+		e2.gate_spent = entry.gate_spent
 		e2.hand_others = entry.hand_others
 		e2.owner = map[entry.owner]
 		copy.sequence.entries.append(e2)

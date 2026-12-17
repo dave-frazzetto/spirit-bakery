@@ -14,8 +14,14 @@ extends RefCounted
 ## - Cards that make no sense in a sum are not accepted as inputs ([method can_merge_card]): tokens, Wildcard,
 ##   Fits anywhere and R.E.M.-style dynamic cost cards.
 ## - The rules text is always generated from both cards' effects (an explicit rules text of a source is not copied).
+## - Spend gates (PRD new-moonlight-meter FR-10): the merged card has ONE gate, first in its effects, asking the sum of the
+##   sources' costs, at most the Moonlight cap ([method gate_cap]); Spend all when either source spends all. Lit, the paid
+##   effects of both halves fire; unlit, neither does.
 
 const MAX_COST := 9
+## The Moonlight cap when the combat settings cannot be read.
+const DEFAULT_GATE_CAP := 15
+const COMBAT_SETTINGS_PATH := "res://data/combat/combat_settings.tres"
 
 
 ## Whether [param card] may go into the cauldron at all.
@@ -49,6 +55,9 @@ static func merge(first: CardData, second: CardData) -> CardData:
 				need = maxi(need, card.moon_phase_cost)
 		merged.moon_phase_cost = need
 	var effects: Array[CardEffect] = []
+	var gate: SpendMoonlightEffect = merged_gate(first, second)
+	if gate != null:
+		effects.append(gate)
 	_append_effects(effects, first)
 	_append_effects(effects, second)
 	merged.effects = effects
@@ -57,12 +66,42 @@ static func merge(first: CardData, second: CardData) -> CardData:
 	return merged
 
 
-## Deep copies of [param source]'s effects, each pinned to the source's own target rule.
+## The one spend gate of a merge of [param first] and [param second]: a fresh gate asking the sum of their gates' costs
+## (at most [method gate_cap]), spending all when either does. Null when neither card has a gate.
+static func merged_gate(first: CardData, second: CardData) -> SpendMoonlightEffect:
+	var gates: Array[SpendMoonlightEffect] = []
+	for card: CardData in [first, second]:
+		for effect: CardEffect in card.effects:
+			if effect is SpendMoonlightEffect:
+				gates.append(effect as SpendMoonlightEffect)
+	if gates.is_empty():
+		return null
+	var gate := SpendMoonlightEffect.new()
+	var total: int = 0
+	for g: SpendMoonlightEffect in gates:
+		total += g.cost
+		gate.all = gate.all or g.all
+	gate.cost = mini(total, gate_cap())
+	return gate
+
+
+## The Moonlight cap of the combat settings ([member CombatSettings.moonlight_cap]): a merged gate never asks more.
+static func gate_cap() -> int:
+	if ResourceLoader.exists(COMBAT_SETTINGS_PATH):
+		var settings: Resource = load(COMBAT_SETTINGS_PATH)
+		var cap: Variant = settings.get("moonlight_cap") if settings != null else null
+		if cap is int and int(cap) > 0:
+			return int(cap)
+	return DEFAULT_GATE_CAP
+
+
+## Deep copies of [param source]'s effects but its spend gate (the merge has one of its own, [method merged_gate]), each
+## pinned to the source's own target rule.
 static func _append_effects(into: Array[CardEffect], source: CardData) -> void:
 	var rule: Targeting.Rule = source.effective_target_rule()
 	var plain_front: bool = rule == Targeting.Rule.OPPONENT_FRONT or rule == Targeting.Rule.INHERIT
 	for effect: CardEffect in source.effects:
-		if effect == null:
+		if effect == null or effect is SpendMoonlightEffect:
 			continue
 		var copy: CardEffect = effect.duplicate(true) as CardEffect
 		if copy.target == Targeting.Rule.INHERIT and copy.uses_target() and not plain_front:
