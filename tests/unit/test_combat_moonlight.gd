@@ -413,6 +413,19 @@ func test_a_merged_card_has_one_summed_gate_first() -> void:
 	var capped: CardData = CardMerger.merge(big, big)
 	assert_eq((capped.effects[0] as SpendMoonlightEffect).cost, CardMerger.gate_cap(), "never above the cap")
 	assert_false(CardMerger.merge(_filler(1), _filler(2)).has_spend_gate(), "no gate when neither source has one")
+
+
+func test_a_spend_all_half_never_lowers_a_merged_fixed_cost() -> void:
+	var all_card: CardData = K.card(1, [K.spend(0, true), K.paid(K.blk(2))], R.SELF, "All")
+	var fixed: CardData = K.card(1, [K.spend(9), K.paid(K.blk(5))], R.SELF, "Fixed")
+	var mixed: SpendMoonlightEffect = CardMerger.merge(all_card, fixed).effects[0] as SpendMoonlightEffect
+	assert_false(mixed.all, "a fixed half keeps the gate fixed")
+	assert_eq(mixed.cost, mini(9 + 1, CardMerger.gate_cap()), "the fixed cost plus 1 for the Spend all half")
+	var e: CombatEngine = _engine([_idle()], [CardMerger.merge(all_card, fixed)], _flat())
+	e.gain_moonlight(1)
+	e.play_card(0)
+	assert_eq(e.witch.block, 0, "1 Moonlight does not light it")
+	assert_true((CardMerger.merge(all_card, all_card).effects[0] as SpendMoonlightEffect).all, "two Spend all halves spend all")
 #endregion
 
 
