@@ -29,7 +29,8 @@ func add_flight(tween: Tween, slot: Rect2, seconds: float, turns: int, trail: Co
 	_distance = size.y / (2.0 * PIXELS * tan(deg_to_rad(_camera.fov) * 0.5))
 	_start = (slot.get_center() - size * 0.5) * Vector2(1, -1) / PIXELS
 	_turns = turns
-	(_card.mesh as QuadMesh).size = slot.size / PIXELS
+	var quad: Vector2 = (_card.mesh as QuadMesh).size
+	_card.scale = Vector3(slot.size.x / PIXELS / quad.x, slot.size.y / PIXELS / quad.y, 1.0)
 	_trail.color = trail
 	_pose(0.0)
 	_card.visible = true

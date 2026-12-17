@@ -12,6 +12,8 @@ const ADDITIVE: Material = preload("res://core/ui/juice/additive.tres")
 
 @onready var _flash: ColorRect = %Flash
 
+var _flash_tween: Tween
+
 
 ## Sparkles fly out of [param at]. [param reach]: 1 is the puff of a common card; more flies further and lives longer.
 func burst(at: Vector2, color: Color, sparkles: int, reach: float = 1.0, under_cards: bool = false) -> void:
@@ -46,12 +48,22 @@ func ring(at: Vector2, color: Color, width: float, seconds: float) -> void:
 
 
 func flash(color: Color, strength: float, seconds: float) -> void:
+	_end_flash()
 	_flash.color = Color(color, strength)
-	_flash.create_tween().tween_property(_flash, ^"color:a", 0.0, seconds).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	_flash.show()
+	_flash_tween = create_tween()
+	_flash_tween.tween_property(_flash, ^"color:a", 0.0, seconds).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	_flash_tween.tween_callback(_flash.hide)
+
+
+func _end_flash() -> void:
+	if _flash_tween != null:
+		_flash_tween.kill()
+	_flash.hide()
 
 
 func clear() -> void:
-	_flash.color.a = 0.0
+	_end_flash()
 	for layer: Control in [self, behind]:
 		for node: Node in layer.get_children():
 			if node is Node2D:
