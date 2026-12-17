@@ -1,6 +1,6 @@
 class_name GainManaEffect
 extends CardEffect
-## Gain mana this turn (the witch only). Usually Once, so a replayed card does not refill the pool; Wake up gains it
+## Gain mana this turn (the witch only). A replayed card gains it again; Wake up gains it
 ## only when its spend gate paid ([member CardEffect.if_paid]).
 
 @export_range(1, 9) var amount: int = 1

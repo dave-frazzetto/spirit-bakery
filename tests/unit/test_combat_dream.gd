@@ -1,5 +1,5 @@
 extends GutTest
-## Dream deck rules (PRD dream-deck): held sequence cards, Wildcard, Once / Afterimage, Sleep and Awakening, immunity,
+## Dream deck rules (PRD dream-deck): held sequence cards, Wildcard, Afterimage, Sleep and Awakening, immunity,
 ## Charm, Echo, phase two, reactive block, cards added mid-fight, the attack bonus trait, mana gain. One broad test
 ## per rule on in-memory fixtures (combat_test_kit.gd); numbers come from the fixtures and the engine's own settings.
 
@@ -94,18 +94,18 @@ func test_wildcard_links_both_ways_and_restarts_the_ladder() -> void:
 	assert_eq(K.wild(1, [K.dmg(3)]).get_rules_text(), "Wildcard. Deal 3 damage")
 
 
-## Rule: Once effects fire only on the first resolution of their card, Afterimage effects only on its replays, Always on
+## Rule: Afterimage effects fire only on the replays of their card, Always on
 ## every resolution; the rules text names the timing.
-func test_once_fires_first_and_afterimage_only_on_replays() -> void:
-	var first: CardData = K.card(0, [K.dmg(1), K.timed(K.dmg(10), T.ONCE), K.timed(K.dmg(100), T.AFTERIMAGE)])
+func test_afterimage_fires_only_on_replays() -> void:
+	var first: CardData = K.card(0, [K.dmg(1), K.timed(K.dmg(100), T.AFTERIMAGE)])
 	var e: CombatEngine = _engine([_idle(1000)], [first, K.card(1, []), K.card(2, [])])
 	e.play_card(0)
-	assert_eq(e.enemies[0].health, 1000 - (1 + 10), "first resolution: Always and Once")
+	assert_eq(e.enemies[0].health, 1000 - 1, "first resolution: Always only")
 	e.play_card(0)
-	assert_eq(e.enemies[0].health, 989 - (1 + 100), "replay: Always and Afterimage")
+	assert_eq(e.enemies[0].health, 999 - (1 + 100), "replay: Always and Afterimage")
 	e.play_card(0)
-	assert_eq(e.enemies[0].health, 888 - (1 + 100), "every replay")
-	assert_eq(first.get_rules_text(), "Deal 1 damage. Once: Deal 10 damage. Afterimage: Deal 100 damage")
+	assert_eq(e.enemies[0].health, 898 - (1 + 100), "every replay")
+	assert_eq(first.get_rules_text(), "Deal 1 damage. Afterimage: Deal 100 damage")
 
 
 ## Rule: a sleeping enemy skips its next turn (TURN_SKIPPED) and keeps its intent for later; the Sleep expires at the end
@@ -232,18 +232,18 @@ func test_mirror_intent_deals_the_intended_damage() -> void:
 	assert_eq(e.enemies[0].health, 20)
 
 
-## Rule: Echo makes earlier cards of the sequence resolve again at once, as replays (Once effects stay quiet): echo(1)
+## Rule: Echo makes earlier cards of the sequence resolve again at once, as replays (Afterimage effects fire): echo(1)
 ## the card just before it, echo(0) every card before it in order; with nothing before it the Echo fails.
 func test_echo_resolves_earlier_cards_again() -> void:
 	var e: CombatEngine = _engine([_idle(1000)], [K.card(0, [K.dmg(1)]), K.card(1, [K.dmg(10)]), K.card(2, [K.echo(1)], R.SELF)])
 	for i: int in 3:
 		e.play_card(0)
 	assert_eq(e.enemies[0].health, 1000 - 1 - (1 + 10) - (1 + 10 + 10), "the last play echoed the 10")
-	var opener: CardData = K.card(0, [K.dmg(1), K.timed(K.dmg(100), T.ONCE)])
+	var opener: CardData = K.card(0, [K.dmg(1), K.timed(K.dmg(100), T.AFTERIMAGE)])
 	e = _engine([_idle(1000)], [opener, K.card(1, [K.dmg(10)]), K.card(2, [K.echo(0)], R.SELF)])
 	for i: int in 3:
 		e.play_card(0)
-	assert_eq(e.enemies[0].health, 1000 - 101 - (1 + 10) - (1 + 10 + 1 + 10), "every card before it again, Once stays quiet")
+	assert_eq(e.enemies[0].health, 1000 - 1 - (101 + 10) - (101 + 10 + 101 + 10), "every card before it again, as replays")
 	e = _engine([_idle()], [K.card(0, [K.echo(1)], R.SELF)])
 	e.play_card(0)
 	assert_eq(K.count_events(e, CombatEvent.Type.EFFECT_FAILED), 1, "nothing to echo")
@@ -388,15 +388,9 @@ func test_attack_bonus_is_permanent_and_adds_up() -> void:
 	assert_eq(bonus_events[2].amount, 6)
 
 
-## Rule: GainMana adds to the pool on the player's turn; a Once gain does not refill on replays, an Always gain does.
+## Rule: GainMana adds to the pool on the player's turn, again on every replay.
 func test_gain_mana() -> void:
-	var e: CombatEngine = K.engine([_idle()], [K.card(1, [K.timed(K.mana(1), T.ONCE)]), K.card(1, [])])
-	e.mana = 2
-	e.play_card(0)
-	assert_eq(e.mana, 2, "paid 1, gained 1")
-	e.play_card(0)
-	assert_eq(e.mana, 1, "the replay gave nothing")
-	e = K.engine([_idle()], [K.card(0, [K.mana(1)]), K.card(1, [])])
+	var e: CombatEngine = K.engine([_idle()], [K.card(0, [K.mana(1)]), K.card(1, [])])
 	e.mana = 1
 	e.play_card(0)
 	assert_eq(e.mana, 2)

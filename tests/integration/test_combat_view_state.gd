@@ -11,11 +11,11 @@ func _deck() -> Array[CardData]:
 	for i: int in 16:
 		var effects: Array[CardEffect] = [K.wake_dmg(2 + i % 3, i % 2)]
 		if i % 4 == 0:
-			effects.append(K.timed(K.mana(1), CardEffect.Timing.ONCE))
+			effects.append(K.mana(1))
 		if i % 5 == 0:
 			effects.append(K.blk(3))
 		if i % 6 == 0:
-			effects.append(K.timed(K.draw(1), CardEffect.Timing.ONCE))
+			effects.append(K.draw(1))
 		if i % 7 == 0:
 			effects.append(K.heal(2))
 		if i % 4 == 1:

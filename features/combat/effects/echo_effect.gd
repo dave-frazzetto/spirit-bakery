@@ -1,6 +1,6 @@
 class_name EchoEffect
 extends CardEffect
-## Lucid: earlier cards of the sequence resolve again right now (as replays: Once effects stay quiet, Afterimage
+## Lucid: earlier cards of the sequence resolve again right now (as replays: Afterimage
 ## effects fire). [member cards] = 1 echoes the card just before this one; 0 echoes every card before it, in order.
 
 ## How many cards before this one resolve again (0 = all of them).

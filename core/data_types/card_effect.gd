@@ -11,7 +11,6 @@ extends Resource
 ## When the effect happens along the replays of its sequence entry (PRD dream-deck).
 enum Timing {
 	ALWAYS, ## Every time the entry resolves.
-	ONCE, ## Only the first time the entry resolves (never on replays): for draw, mana and other engines.
 	AFTERIMAGE, ## Only on replays (never the first time): rewards placing the card early in the sequence.
 }
 
@@ -30,7 +29,8 @@ enum Counter {
 
 ## Who this effect hits. [code]INHERIT[/code] uses the card's / action's rule.
 @export var target: Targeting.Rule = Targeting.Rule.INHERIT
-## When the effect happens along the replays (Always, Once = first resolution only, Afterimage = replays only).
+## When the effect happens along the replays (Always, or Afterimage = replays only). There is no
+## "once" timing: a strong repeat is paid for with Moonlight (ADR no-once-effects-on-cards).
 @export var timing: Timing = Timing.ALWAYS
 ## Moonlight currency: the effect happens only when the card's spend gate ([SpendMoonlightEffect]) paid on this
 ## resolution (ACTIVATE shape: "Spend 2: Draw 2 cards"). Put it after its gate in the card's effect list.
@@ -64,12 +64,7 @@ func deals_damage() -> bool:
 
 ## Whether the effect happens on this resolution ([param replay] = the entry already resolved before).
 func happens(replay: bool) -> bool:
-	match timing:
-		Timing.ONCE:
-			return not replay
-		Timing.AFTERIMAGE:
-			return replay
-	return true
+	return replay or timing != Timing.AFTERIMAGE
 
 
 ## Player-facing text of this effect when it sits in a card's spend clause ("Spend 2: ...") as an [member if_paid]
@@ -91,7 +86,7 @@ func paid_bonus_phrase() -> String:
 	return ""
 
 
-## [method describe] with the timing keyword in front ("Once: draw 1 card").
+## [method describe] with the timing keyword in front ("Afterimage: draw 1 card").
 func rules_text() -> String:
 	return _with_timing(describe())
 
@@ -122,14 +117,9 @@ func live_formula(_info: Dictionary) -> String:
 
 
 func _with_timing(text: String) -> String:
-	if text.is_empty():
+	if text.is_empty() or timing != Timing.AFTERIMAGE:
 		return text
-	match timing:
-		Timing.ONCE:
-			return "Once: " + text
-		Timing.AFTERIMAGE:
-			return "Afterimage: " + text
-	return text
+	return "Afterimage: " + text
 
 
 ## Player-facing phrase for a counter bonus, for example " +2 per card in the sequence".
