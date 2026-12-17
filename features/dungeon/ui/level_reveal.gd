@@ -23,6 +23,8 @@ signal revealed()
 @onready var _fog: ColorRect = %Fog
 @onready var _haze: ColorRect = %Haze
 @onready var _glass: TextureRect = %Glass
+## "LEVEL UP!" inside the ball: it comes closer with the ball and goes with the fog.
+@onready var _title: Label = %Title
 @onready var _picker: RewardPicker = %RewardPicker
 @onready var _fx: RevealFx = %Fx
 @onready var _flight: CardFlight = %CardFlight
@@ -233,6 +235,7 @@ func _set_thickness(amount: float) -> void:
 	_thickness = amount
 	_set_fog(&"thickness", amount)
 	_fog.visible = amount > 0.0
+	_title.modulate.a = smoothstep(0.7, 1.0, amount)
 
 
 func _set_fog(parameter: StringName, value: float) -> void:

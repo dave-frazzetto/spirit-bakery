@@ -5,13 +5,13 @@ extends Resource
 
 @export_group("Screen")
 ## Seconds the dark background and the ball take to fade in.
-@export_range(0.0, 5.0, 0.05, "suffix:s") var fade_in_seconds: float = 0.8
-## Seconds of the zoom into the ball.
-@export_range(0.0, 20.0, 0.1, "suffix:s") var zoom_seconds: float = 5.0
-## How far into the zoom the fog starts to clear (0.4 = 40%).
-@export_range(0.0, 1.0, 0.01) var fog_clear_start: float = 0.4
+@export_range(0.0, 5.0, 0.05, "suffix:s") var fade_in_seconds: float = 0.3
+## Seconds of the zoom into the ball. The way in (fade, zoom, fog) takes 2 seconds in all.
+@export_range(0.0, 20.0, 0.05, "suffix:s") var zoom_seconds: float = 1.7
+## How far into the zoom the fog starts to clear (0.5 = half way); "LEVEL UP!" fades with it.
+@export_range(0.0, 1.0, 0.01) var fog_clear_start: float = 0.5
 ## Seconds the fog takes to clear.
-@export_range(0.0, 20.0, 0.1, "suffix:s") var fog_clear_seconds: float = 4.0
+@export_range(0.0, 20.0, 0.05, "suffix:s") var fog_clear_seconds: float = 0.85
 ## Width of the ball on screen when it appears, and when the viewer is inside it (the screen is 1920 wide).
 @export_range(50.0, 4000.0, 10.0, "suffix:px") var ball_start_size: float = 420.0
 @export_range(50.0, 4000.0, 10.0, "suffix:px") var ball_end_size: float = 2100.0
