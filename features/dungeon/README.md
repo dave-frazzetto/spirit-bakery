@@ -115,7 +115,7 @@ down, then up), tokens are never offered. The school weight is kept but has no e
 ## Bones and the shop
 
 A won fight gives `DungeonSettings.bones_per_enemy` bones per enemy of the encounter (`RunState.bones`, lost when the
-run ends). `ui/bone_burst.tscn` (`BoneBurst`) flies them from the vanished group to the HUD's bones target (`DungeonHud.get_bones_target()`: the ankh of Obi's EXP bar, which fills as they land and flashes "Level up!"; the count is shown as "Bones: N" at the top of the inventory); each landing bone
+run ends). `ui/bone_burst.tscn` (`BoneBurst`) flies them from the vanished group to the HUD's bones target (`DungeonHud.get_bones_target()`: the ankh of Obi's EXP bar, which fills as they land (a level reached opens the crystal ball at once); the count is shown as "Bones: N" at the top of the inventory); each landing bone
 plays `assets/audio/sfx/bone_dlin.wav` (built by `tools/sfx/generate_bone_sfx.py`) a step higher. Flight and sound
 tunables are exports on that scene. The level-up offers wait until the bones land.
 

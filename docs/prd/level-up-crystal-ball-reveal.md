@@ -27,7 +27,7 @@ Level-ups are the main reward moment of a run and felt like a menu opening; rari
 
 ## Requirements
 
-- FR-1 Order: bones land, "Level up!" flashes, the reveal screen covers the dungeon, the ball ritual plays, three identical
+- FR-1 Order: bones land, the reveal screen covers the dungeon at once (no pop-up on the EXP bar), the ball ritual plays, three identical
   card backs appear, the cards flip one at a time left to right in ascending rarity, then the player picks on those cards.
 - FR-2 The offer is sorted once (`LevelRevealPlan.sorted`): common, uncommon, rare, Legendary last; stable within a rarity.
 - FR-3 The player picks inside the ball: the cards stay where they landed, glows included; Skip and Reroll fade in below.
