@@ -186,7 +186,6 @@ func play_card(hand_index: int, target: Combatant = null) -> bool:
 	entry.mana_paid = cost
 	entry.hand_others = hand.size()
 	_add_entry(entry)
-	_gain_chain_moonlight(entry)
 	_replay_all()
 	idle_auto_ends = 0
 	_auto_end_if_stuck(false)
@@ -542,18 +541,6 @@ func damage_notes() -> Array[String]:
 	if witch_passives.block_breaker_percent > 0:
 		notes.append("+%d%% Shellbreaker vs Block" % witch_passives.block_breaker_percent)
 	return notes
-
-
-## Kindled Chain: a play that leaves enough player cards in the sequence gives Moonlight, before the replay resolves.
-func _gain_chain_moonlight(entry: SequenceEntry) -> void:
-	if witch_passives == null or witch_passives.chain_moonlight <= 0:
-		return
-	var cards: int = 0
-	for e: SequenceEntry in sequence.entries:
-		if not e.is_enemy():
-			cards += 1
-	if cards >= witch_passives.chain_min_cards:
-		gain_moonlight(witch_passives.chain_moonlight, entry)
 
 
 ## Second Wind: the lethal hit leaves the witch at the passive's percent of max HP (rounded up, at least 1), once per

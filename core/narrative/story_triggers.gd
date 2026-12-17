@@ -25,10 +25,6 @@ const FIGHT_WON := &"fight_won"
 ## only when its payload carries a story context ([code]CombatScene.KEY_STORY_CONTEXT[/code]).
 ## Context: the host's story context (run_mode, node_id, encounter).
 const SEQUENCE_LINKED := &"sequence_linked"
-## The witch gained Moonlight in a play, after its playback. Fired by the combat scene only when its payload
-## carries a story context ([code]CombatScene.KEY_STORY_CONTEXT[/code]).
-## Context: the host's story context (run_mode, node_id, encounter).
-const MOONLIGHT_GAINED := &"moonlight_gained"
 ## The witch rested at a campfire (after the heal). Fired by the campfire perk. Context: run_mode, node_id.
 const CAMPFIRE_RESTED := &"campfire_rested"
 ## The bone shop opened on a node. Fired by the shop perk. Context: run_mode, node_id.
@@ -55,7 +51,6 @@ const ALL: Array[StringName] = [
 	FIGHT_LOST,
 	FIGHT_WON,
 	SEQUENCE_LINKED,
-	MOONLIGHT_GAINED,
 	CAMPFIRE_RESTED,
 	SHOP_OPENED,
 	BAKERY_ENTERED,

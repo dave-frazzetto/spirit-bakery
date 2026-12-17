@@ -16,6 +16,8 @@ deciders: []
 ## Status
 
 Accepted. Amends [dream-statuses-and-keywords-in-the-combat-engine](dream-statuses-and-keywords-in-the-combat-engine.md): its `Once` timing is gone, `Afterimage` stays.
+Amended by [moonlight-is-a-meter-that-fills-per-resolution-and-spenders-pay-once-when-played](moonlight-is-a-meter-that-fills-per-resolution-and-spenders-pay-once-when-played.md): a spender pays once, when played, and its paid
+effect then repeats on every replay. The rule that no card EFFECT is a once effect stands.
 
 ## Context
 

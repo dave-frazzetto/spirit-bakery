@@ -57,3 +57,7 @@ func live_formula(info: Dictionary) -> String:
 
 func uses_target() -> bool:
 	return true
+
+
+func protects(inherited: Targeting.Rule) -> bool:
+	return _aims_at_own_side(inherited)

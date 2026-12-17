@@ -36,11 +36,6 @@ extends Resource
 @export_range(0, 99) var gather_bonus: int = 0
 ## Free rerolls per run (shared by every Obi level-up offer and the bone shop stock), per rank.
 @export_range(0, 99) var rerolls: int = 0
-## Moonlight gained by each card play after which the sequence holds [member chain_min_cards] or more player cards,
-## gained before that play's replay resolves, per rank.
-@export_range(0, 99) var chain_moonlight: int = 0
-## Player cards the sequence must hold for [member chain_moonlight] (3 for Kindled Chain).
-@export_range(1, 20) var chain_min_cards: int = 3
 ## Extra damage percent while the witch is at or below [member low_health_percent] of her max HP, per rank.
 @export_range(0, 999) var low_health_damage_percent: int = 0
 ## The share of max HP (percent) at or below which [member low_health_damage_percent] applies.
@@ -83,8 +78,6 @@ func effect_text(rank: int = 1) -> String:
 		parts.append("+%d ingredient per gathering press" % (gather_bonus * n))
 	if rerolls > 0:
 		parts.append("%d free reroll%s per run (card offers, bone shop)" % [rerolls * n, "" if rerolls * n == 1 else "s"])
-	if chain_moonlight > 0:
-		parts.append("+%d Moonlight when a play leaves %d+ cards in the sequence" % [chain_moonlight * n, chain_min_cards])
 	if low_health_damage_percent > 0:
 		parts.append("+%d%% damage at or below %d%% HP" % [low_health_damage_percent * n, low_health_percent])
 	if block_breaker_percent > 0:

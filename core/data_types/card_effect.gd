@@ -88,6 +88,23 @@ func deals_damage() -> bool:
 	return false
 
 
+## Whether the effect hurts the other side (damage or halving aimed at opponents): the card's colour reads it
+## ([method CardKindPalette.colors_of]). [param inherited] is the card's own target rule.
+func hurts_opponents(inherited: Targeting.Rule) -> bool:
+	return deals_damage() and not _aims_at_own_side(inherited)
+
+
+## Whether the effect protects its owner's side (block, Shield): the card's colour reads it.
+func protects(_inherited: Targeting.Rule) -> bool:
+	return false
+
+
+## Whether the effect's target rule (or [param inherited] when it inherits) picks the owner or its allies.
+func _aims_at_own_side(inherited: Targeting.Rule) -> bool:
+	var rule: Targeting.Rule = inherited if target == Targeting.Rule.INHERIT else target
+	return rule == Targeting.Rule.SELF or rule == Targeting.Rule.ALLY_MOST_DAMAGED or rule == Targeting.Rule.ALLY_ALL
+
+
 ## Whether the effect happens on this resolution ([param replay] = the entry already resolved before).
 func happens(replay: bool) -> bool:
 	return replay or timing != Timing.AFTERIMAGE

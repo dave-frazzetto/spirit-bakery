@@ -12,9 +12,6 @@ var sacrifice_unlocked: bool = false
 var start_block: int = 0
 ## Minimum sequence length (player cards) -> damage multiplier. Only the highest applicable multiplier applies.
 var sequence_damage: Dictionary[int, float] = {}
-## Moonlight a play gains when it leaves [member chain_min_cards] or more player cards in the sequence (Kindled Chain).
-var chain_moonlight: int = 0
-var chain_min_cards: int = 3
 ## Extra damage percent while at or below [member low_health_percent] of max HP (Desperation).
 var low_health_damage_percent: int = 0
 var low_health_percent: int = 50
@@ -30,7 +27,7 @@ var second_wind_percent: int = 0
 
 ## Whether no bonus applies (sacrificing locked included).
 func is_empty() -> bool:
-	return not sacrifice_unlocked and start_block <= 0 and sequence_damage.is_empty() and chain_moonlight <= 0 \
+	return not sacrifice_unlocked and start_block <= 0 and sequence_damage.is_empty() \
 			and low_health_damage_percent <= 0 and block_breaker_percent <= 0 and paw_uses <= 0 \
 			and turn_moonlight <= 0 and second_wind_percent <= 0
 

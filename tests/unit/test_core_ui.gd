@@ -51,8 +51,7 @@ func test_amounts_to_bundle_sums_duplicates() -> void:
 	assert_eq(bundle.get(&"flour", 0), 3)
 
 
-func test_card_view_shows_kind_name_and_colour() -> void:
-	var palette: CardKindPalette = CardKindPalette.get_default()
+func test_card_view_shows_kind_name() -> void:
 	var view: CardView = (load("res://core/ui/card_view.tscn") as PackedScene).instantiate()
 	var card := CardData.new()
 	card.kind = CardData.Kind.DEFENSE
@@ -60,13 +59,10 @@ func test_card_view_shows_kind_name_and_colour() -> void:
 	view.card = card
 	add_child_autofree(view)
 	assert_eq((view.get_node("%RarityLabel") as Label).text, "Defense · Rare")
-	var style: StyleBoxFlat = view.get_theme_stylebox(&"panel") as StyleBoxFlat
-	assert_eq(style.bg_color, palette.defense_color.darkened(0.6), "body tinted with the kind colour")
 	card = CardData.new()
 	card.kind = CardData.Kind.UTILITY
 	view.card = card
 	assert_eq((view.get_node("%RarityLabel") as Label).text, "Utility")
-	assert_eq(style.bg_color, palette.utility_color.darkened(0.6))
 
 
 func test_card_kind_palette_names_and_colours_differ() -> void:

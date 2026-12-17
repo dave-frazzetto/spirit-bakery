@@ -2,6 +2,11 @@ class_name SequenceEntry
 extends RefCounted
 ## One card in the sequence: a player card (with the cost it was played at) or an enemy action.
 
+## What a spend gate shows (the column's icon, the drag preview): none (no gate, or not resolved yet), unlit or lit.
+const GATE_NONE: int = -1
+const GATE_UNLIT: int = 0
+const GATE_LIT: int = 1
+
 var card: CardData
 var action: EnemyActionData
 ## Who resolves it: the witch for player entries, the acting enemy for enemy entries.
@@ -68,3 +73,11 @@ func default_rule() -> Targeting.Rule:
 
 func rules_text() -> String:
 	return action.get_rules_text() if is_enemy() else card.get_rules_text()
+
+
+## [constant GATE_NONE], [constant GATE_UNLIT] or [constant GATE_LIT] from the live gate fields (the view state keeps its
+## own copy, learnt in playback order).
+func gate_state() -> int:
+	if not gate_evaluated:
+		return GATE_NONE
+	return GATE_LIT if gate_paid else GATE_UNLIT

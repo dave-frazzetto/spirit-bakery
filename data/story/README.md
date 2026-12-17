@@ -32,7 +32,6 @@ The folder is scanned at start (subfolders too), so there is no list to update.
 | `fight_lost` | the witch lost a fight, before going home | run_mode, node_id, touch, encounter |
 | `fight_won` | the witch won a fight, before bones and Obi's level-up offers | run_mode, node_id, touch, encounter |
 | `sequence_linked` | in a dungeon fight, a play linked a card to the previous one | run_mode, node_id, touch, encounter |
-| `moonlight_gained` | in a dungeon fight, the witch gained Moonlight (announced once the sequence tip has played) | run_mode, node_id, touch, encounter |
 | `campfire_rested` | the witch rested at a campfire | run_mode, node_id, touch |
 | `shop_opened` | the bone shop opened | run_mode, node_id, touch |
 | `bakery_entered` | every arrival in the bakery | touch |
