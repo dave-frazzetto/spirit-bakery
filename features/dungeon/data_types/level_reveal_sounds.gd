@@ -26,6 +26,6 @@ extends Resource
 @export var flip_uncommon: AudioStream
 @export var shake_rare: AudioStream
 @export var rare_fly: AudioStream
-@export_range(-60.0, 6.0, 0.5, "suffix:dB") var rare_boom_db: float = -2.0
+@export_range(-60.0, 6.0, 0.5, "suffix:dB") var rare_boom_db: float = -4.5
 ## The landing of a rare card.
 @export var rare_boom: AudioStream
