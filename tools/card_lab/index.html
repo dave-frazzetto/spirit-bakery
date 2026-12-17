@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spirit Bakery Card Lab</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M21 4a12 12 0 1 0 7 17A10 10 0 0 1 21 4z' fill='%23338ced'/></svg>">
+<style>
+:root {
+  color-scheme: light;
+  --page: #f4f3f8; --surface: #ffffff; --ink: #1c1a27; --ink-2: #625f70; --line: #dcdae5; --soft: #ebe9f2; --edit: #fff1cc;
+  --accent: #4a3f9f; --accent-ink: #ffffff;
+  --moonburst: #257de0; --charm: #f47230; --glacier: #00b894; --shared: #8b8896;
+  --good: #0a7d2c; --warn: #9a6100; --bad: #c22f31;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #14131b; --surface: #1c1b25; --ink: #efeef5; --ink-2: #a5a2b4; --line: #343243; --soft: #272534; --edit: #4a3c14;
+    --accent: #b3a8ff; --accent-ink: #1a1830;
+    --moonburst: #338ced; --charm: #e76624; --glacier: #00a888; --shared: #85828f;
+    --good: #4cc470; --warn: #e2aa3f; --bad: #f2787a;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main, header { max-width: 1500px; margin: 0 auto; padding: 0 20px; }
+header { padding-top: 24px; display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: end; justify-content: space-between; }
+h1 { font: 600 30px/1.15 Georgia, "Times New Roman", serif; margin: 0; text-wrap: balance; }
+h2 { font: 600 19px/1.25 Georgia, "Times New Roman", serif; margin: 0 0 10px; }
+h3 { font-size: 14px; margin: 18px 0 6px; }
+p { margin: 0; max-width: 75ch; }
+.sub { color: var(--ink-2); }
+button, select, input, textarea { font: inherit; color: inherit; }
+button, select, input, textarea { background: var(--surface); border: 1px solid var(--line); border-radius: 7px; padding: 6px 10px; }
+button { cursor: pointer; }
+button:hover { border-color: var(--ink-2); }
+button.main { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+button:disabled { opacity: .5; cursor: default; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+section { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; margin-top: 16px; min-width: 0; }
+.top { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 16px; }
+.counts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 22px; }
+.counts h3 { margin: 0 0 4px; }
+.bar { display: grid; grid-template-columns: 11ch 1fr 3ch; gap: 8px; align-items: center; font-size: 13px; min-height: 21px; }
+.bar.wide { grid-template-columns: 15ch 1fr 3ch; }
+.bar i { display: block; height: 9px; border-radius: 0 4px 4px 0; background: var(--ink-2); }
+.bar b { font-weight: 500; text-align: right; font-variant-numeric: tabular-nums; }
+#chart svg { display: block; width: 100%; height: auto; }
+#chart text { fill: var(--ink-2); font-size: 12px; }
+#chart text.name { fill: var(--ink); }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; color: var(--ink-2); margin-top: 6px; }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: 0; }
+.dia { border-radius: 1px; transform: rotate(45deg) scale(.85); }
+#tip { position: fixed; z-index: 20; pointer-events: none; background: var(--ink); color: var(--page); border-radius: 8px; padding: 7px 10px; font-size: 13px; max-width: 280px; display: none; }
+.wrap { overflow: auto; max-height: 78vh; margin: 12px -18px -16px; border-top: 1px solid var(--line); border-radius: 0 0 12px 12px; }
+table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 14px; }
+th, td { padding: 6px 9px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; background: var(--surface); }
+thead th { position: sticky; top: 0; z-index: 3; background: var(--soft); white-space: nowrap; padding: 0; }
+thead button { border: 0; background: none; font-weight: 600; font-size: 13px; padding: 9px; width: 100%; text-align: inherit; border-radius: 0; }
+th.n, td.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+th:first-child, td:first-child { position: sticky; left: 0; z-index: 2; width: 250px; min-width: 250px; border-right: 1px solid var(--line); }
+thead th:first-child { z-index: 4; }
+td .name { border: 0; background: none; padding: 0; font-weight: 600; text-align: left; }
+td .name:hover { text-decoration: underline; }
+td .text { font-size: 13px; color: var(--ink-2); }
+td input, td select { padding: 3px 6px; font-size: 13px; }
+td input.cost { width: 3.4em; text-align: right; }
+td textarea { width: 270px; font: 12px/1.4 ui-monospace, Menlo, Consolas, monospace; padding: 4px 6px; resize: vertical; display: block; }
+.edited { background: var(--edit) !important; }
+.tag { font-size: 12px; color: var(--ink-2); white-space: nowrap; }
+.score { border: 1px solid var(--line); display: inline-flex; gap: 8px; align-items: center; padding: 3px 9px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.score b { min-width: 2.6em; text-align: right; }
+.score span { font-size: 12.5px; }
+.fair { color: var(--good); } .strong, .weak { color: var(--warn); } .toostrong { color: var(--bad); }
+.err { color: var(--bad); font-size: 12.5px; margin-top: 3px; }
+.weights { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px 24px; margin-top: 12px; }
+.weights label { font-size: 13px; display: grid; grid-template-columns: 1fr auto; gap: 0 8px; }
+.weights input { grid-column: 1 / -1; width: 100%; padding: 0; accent-color: var(--accent); }
+.weights output { font-variant-numeric: tabular-nums; font-weight: 600; }
+details > summary { cursor: pointer; font: 600 19px/1.25 Georgia, "Times New Roman", serif; }
+details > *:not(summary) { margin-top: 10px; }
+ul { margin: 0; padding-left: 20px; max-width: 80ch; } li { margin: 4px 0; }
+code { font: 13px ui-monospace, Menlo, Consolas, monospace; background: var(--soft); border-radius: 4px; padding: 1px 4px; overflow-wrap: anywhere; }
+dialog { width: min(720px, 100vw); max-width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0 0 0 auto; border: 0; border-left: 1px solid var(--line); background: var(--surface); color: var(--ink); padding: 20px 22px; overflow: auto; }
+dialog::backdrop { background: rgb(10 8 20 / .45); }
+.fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.fields label { font-size: 12.5px; color: var(--ink-2); display: grid; gap: 3px; align-content: start; }
+.fields .full { grid-column: 1 / -1; }
+.fields input, .fields select, .fields textarea { width: 100%; font-size: 14px; color: var(--ink); }
+.fields .check { display: flex; align-items: center; gap: 6px; } .fields .check input { width: auto; }
+.sum { width: 100%; font-size: 14px; } .sum td, .sum th { padding: 4px 8px; position: static !important; min-width: 0 !important; width: auto !important; border-right: 0 !important; }
+.sum th { background: var(--surface); font-weight: 600; } .sum tr.total td { font-weight: 700; border-top: 2px solid var(--ink-2); }
+#notice { margin-top: 16px; padding: 10px 14px; border: 1px solid var(--warn); border-radius: 10px; background: var(--surface); }
+[hidden] { display: none !important; }
+@media (max-width: 900px) {
+  .top { grid-template-columns: minmax(0, 1fr); }
+  main, header { padding-left: 12px; padding-right: 12px; }
+  th:first-child, td:first-child { width: 150px; min-width: 150px; }
+  .sum { font-size: 13px; } .sum td, .sum th { padding: 4px 3px; white-space: normal !important; }
+  .fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  dialog { border-left: 0; }
+}
+@media (max-width: 480px) { .counts { grid-template-columns: minmax(0, 1fr); } }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Spirit Bakery Card Lab</h1>
+    <p class="sub">Every player card, today's and planned, with an estimated balance score. Nothing here changes the game.</p>
+  </div>
+  <div class="row">
+    <button class="main" id="download">Download CSV</button>
+    <button id="load">Load CSV</button>
+    <button id="reset" disabled>Reset all edits</button>
+    <input type="file" id="file" accept=".csv,text/csv" hidden>
+  </div>
+</header>
+<main>
+  <div id="notice" role="status" hidden></div>
+  <div class="top">
+    <section>
+      <h2>Score by cost</h2>
+      <div id="chart"></div>
+      <div class="legend" id="legend"></div>
+    </section>
+    <section>
+      <h2>The pool</h2>
+      <div class="counts" id="counts"></div>
+    </section>
+  </div>
+
+  <section>
+    <div class="row" style="justify-content: space-between">
+      <h2 style="margin: 0">Cards</h2>
+      <span class="sub" id="progress" role="status"></span>
+    </div>
+    <div class="row" style="margin-top: 10px">
+      <input type="search" id="q" placeholder="Search name or text" aria-label="Search name or text">
+      <select id="f-archetype" aria-label="Build"></select>
+      <select id="f-rarity" aria-label="Rarity"></select>
+      <select id="f-role" aria-label="Role"></select>
+      <select id="f-status" aria-label="Status"></select>
+      <select id="f-label" aria-label="Score label"></select>
+      <label class="row sub">Tested in <select id="deck"></select></label>
+    </div>
+    <div class="wrap"><table id="table"><thead></thead><tbody></tbody></table></div>
+  </section>
+
+  <section>
+    <details id="weights-box">
+      <summary>What things are worth</summary>
+      <p class="sub">Everything is measured in points, where 1 point is 1 damage. Moving a slider updates every score at once.</p>
+      <div class="weights" id="weights"></div>
+      <button id="weights-reset">Restore starting values</button>
+    </details>
+  </section>
+
+  <section>
+    <details open>
+      <summary>How to read the score</summary>
+      <ul>
+        <li><b>SCORE</b> is what a card brings each time you draw it, minus what it costs. About 0 is fair. The starter attack and starter block sit on either side of 0.</li>
+        <li>A small simulator plays each card in a deck against a crowd, a pair and the boss: 4 cards in hand, 3 mana, the real sequence and replay rules. It tries the possible orders and keeps the best turn it finds. That gives the average replays and how often a payment is made.</li>
+        <li>By default each card is tested in a sample deck of its own build, with two copies. Shared cards use a mixed deck.</li>
+        <li>Rarer cards are held to a higher standard, so the same numbers score lower on a rare.</li>
+        <li>All-or-nothing cards (diamonds) are weak on average by design, so their label comes from the best case, and from whether they can be paid at all.</li>
+        <li><b>These are estimates.</b> The simulator is a simplified copy of the rules, not the game. It leaves out enemy block, shield charges, Poison and Frail, so cards that answer those score too low. There are no win rates yet. Use it to find outliers, then playtest.</li>
+      </ul>
+      <h3>New words on the planned cards</h3>
+      <ul>
+        <li><b>Recoil</b>: an enemy whose hit is stopped by your block or shield takes that much damage. Maximum 6, until your next turn.</li>
+        <li><b>Charm</b>: the enemy's next attack hits another enemy instead. Alone, it hits itself for half.</li>
+        <li><b>Smitten</b>: a charmed enemy's hits deal that much more.</li>
+      </ul>
+      <h3>Writing abilities</h3>
+      <p>Separate abilities with <code>;</code>, as in <code>spend_moonlight(2); damage(4, paid_bonus=2)</code>. Add <code>if_paid=yes</code> for something that only happens when paid, and <code>timing=once</code> to skip replays.</p>
+      <p class="sub" style="margin-top: 6px">Known abilities: <span id="vocab"></span></p>
+    </details>
+  </section>
+  <p class="sub" style="margin: 16px 0 40px">Your edits are kept in this browser only. Download the CSV to keep or share them.</p>
+</main>
+<dialog id="detail" aria-labelledby="d-title"></dialog>
+<div id="tip"></div>
+<script src="score.js"></script>
+<script>
+"use strict";
+const L = CardLab, $ = s => document.querySelector(s), TURNS = 150, STORE = "card-lab-v1";
+const BUILDS = ["shared", "moonburst", "glacier", "charm"], RARITIES = ["common", "uncommon", "rare"];
+const ICON = { weak: "▼", fair: "●", strong: "▲", "too strong": "▲▲" };
+const PART_NAMES = { damage: "Damage", recoil: "Recoil damage", redirect: "Damage between enemies", block: "Damage blocked", prevented: "Damage prevented", moonlight: "Moonlight made and used", draw: "Cards drawn", mana: "Mana gained or saved", other: "Other effects", link: "Replays it causes for other cards", manaCost: "Mana cost", spent: "Moonlight spent" };
+const WEIGHT_NAMES = { block: ["1 damage blocked", 0, 2], prevented: ["1 damage prevented", 0, 2], recoil: ["1 Recoil damage", 0, 2], redirect: ["1 damage between enemies", 0, 2], moonlight: ["1 Moonlight", 0, 3], draw: ["1 card drawn", 0, 5], mana: ["1 mana", 0, 6], other: ["Small effects (cleanse, shield strip)", 0, 5], link: ["Share of replays it causes", 0, 1], hand: ["Cost of a place in hand", 0, 4], uncommon: ["Extra asked of uncommons", 0, 5], rare: ["Extra asked of rares", 0, 8], fair: ["Fair up to", 0.5, 5], strong: ["Strong up to", 1, 12] };
+let header = [], base = [], baseText = "", cards = [], pool = [], sims = {}, results = {}, weights = { ...L.WEIGHTS }, sort = { key: "score", dir: -1 };
+let run = 0, queue = [], busy = false, worker = null, drawTimer = 0;
+
+function el(tag, props = {}, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) if (k === "class") n.className = v; else if (k.startsWith("on")) n[k] = v; else if (k in n && k !== "list") n[k] = v; else n.setAttribute(k, v);
+  n.append(...kids.flat().filter(k => k !== null && k !== undefined));
+  return n;
+}
+const fmt = (x, d = 1) => x === null || x === undefined || Number.isNaN(x) ? "" : (Math.abs(x) < 0.05 ? 0 : x).toFixed(d).replace("-", "−");
+const pct = x => x === null || x === undefined ? "" : Math.round(x * 100) + "%";
+const baseOf = id => base.find(c => c.id === id);
+const isEdited = (c, f) => { const b = baseOf(c.id); return !b || (b[f] || "") !== (c[f] || ""); };
+const editedCards = () => cards.filter(c => header.some(f => isEdited(c, f)));
+const cls = label => label.replace(" ", "");
+
+// ---------- data ----------
+function notice(text, ...buttons) { const n = $("#notice"); n.hidden = !text; n.replaceChildren(...(text ? [text + " ", ...buttons] : [])); }
+function save() {
+  try { localStorage.setItem(STORE, JSON.stringify({ base: baseText, header, cards: editedCards().length || cards.length !== base.length ? cards : null, weights })); } catch { /* private window: edits last until the page closes */ }
+}
+async function start() {
+  try {
+    const r = await fetch("cards.csv", { cache: "no-cache" });
+    if (!r.ok) throw new Error(r.status);
+    baseText = await r.text();
+    ({ header, cards: base } = L.parseCSV(baseText));
+  } catch { notice("The card list could not be loaded. Use Load CSV to open one from your computer."); }
+  cards = base.map(c => ({ ...c }));
+  let kept = null;
+  try { kept = JSON.parse(localStorage.getItem(STORE)); } catch { /* ignore a broken or blocked store */ }
+  if (kept && kept.weights) for (const k in weights) if (typeof kept.weights[k] === "number") weights[k] = kept.weights[k];
+  if (kept && Array.isArray(kept.cards)) {
+    cards = kept.cards; header = [...new Set([...header, ...(kept.header || [])])];
+    if (kept.base !== baseText) notice("The card list on the site has changed since your last edits. You are seeing your version.", el("button", { onclick: resetAll }, "Use the new list"));
+  }
+  buildControls(); buildWeights(); recompute();
+}
+function resetAll() { cards = base.map(c => ({ ...c })); header = baseText ? L.parseCSV(baseText).header : header; notice(""); buildControls(); recompute(); save(); }
+
+// ---------- simulation ----------
+function recompute(changed) {
+  pool = cards.map(L.compile);
+  const deck = $("#deck").value || "auto", touches = name => changed && L.DECKS[name].cards.includes(changed);
+  const todo = pool.filter(c => !changed || c.id === changed || !sims[c.id] || touches(sims[c.id].deck)).map(c => c.id);
+  for (const id of todo) if (!changed || id === changed) { delete sims[id]; delete results[id]; }
+  // Cards still waiting from an interrupted run stay in the queue.
+  const ids = new Set(pool.map(c => c.id));
+  queue = [...new Set([...(changed ? [changed] : []), ...(changed ? queue : []), ...todo])].filter(id => ids.has(id));
+  run++; busy = false;
+  if (!worker) { worker = new Worker("score.js"); worker.onmessage = onSim; worker.onerror = () => { $("#progress").textContent = "The simulator could not start"; }; }
+  next(deck); rescore();
+}
+function next(deck = $("#deck").value || "auto") {
+  if (busy) return;
+  $("#progress").textContent = queue.length ? `Simulating, ${queue.length} cards to go` : `${cards.length} cards, ${editedCards().length} edited`;
+  if (!queue.length) { draw(); return; }
+  busy = true;
+  worker.postMessage({ run, id: queue[0], pool, deck, turns: TURNS });
+}
+function onSim({ data }) {
+  if (data.run !== run) return;
+  busy = false; queue.shift();
+  if (data.sim) { sims[data.id] = data.sim; const c = pool.find(x => x.id === data.id); if (c) results[data.id] = L.scoreCard(c, data.sim, weights); }
+  if (!drawTimer) drawTimer = setTimeout(() => { drawTimer = 0; draw(); }, 400);
+  next();
+}
+function rescore() { for (const c of pool) if (sims[c.id]) results[c.id] = L.scoreCard(c, sims[c.id], weights); draw(); }
+
+function edit(card, field, value) {
+  if ((card[field] || "") === value) return;
+  card[field] = value;
+  if (!header.includes(field)) header.push(field);
+  const numbers = !["card_text", "name", "change_note", "description"].includes(field);
+  if (numbers) recompute(card.id); else draw();
+  save();
+  if ($("#detail").open) showDetail(card.id, true);
+}
+
+// ---------- table ----------
+const R = c => results[c.id] || null, P = c => pool.find(x => x.id === c.id);
+const COLS = [
+  ["name", "Card", c => c.name, 0], ["score", "SCORE", c => R(c)?.score, 1], ["cost", "Cost", c => +c.cost, 1], ["rarity", "Rarity", c => RARITIES.indexOf(c.rarity), 0],
+  ["archetype", "Build and role", c => c.archetype + c.role, 0], ["effects", "Abilities", c => c.effects, 0],
+  ["damage", "Damage", c => L.numbers(P(c)).damage, 1], ["block", "Block", c => L.numbers(P(c)).block, 1], ["made", "Moonlight made", c => L.numbers(P(c)).made, 1], ["spends", "Moonlight spent", c => L.numbers(P(c)).spends, 1],
+  ["replays", "Average replays", c => R(c)?.replays, 1], ["paid", "Chance paid", c => R(c)?.paid ?? null, 1], ["playRate", "Chance played", c => R(c)?.playRate, 1],
+  ["crowd", "Crowd", c => R(c)?.by.crowd.net, 1], ["pair", "Pair", c => R(c)?.by.pair.net, 1], ["boss", "Boss", c => R(c)?.by.boss.net, 1],
+  ["first", "First in sequence", c => R(c)?.first, 1], ["last", "Last in sequence", c => R(c)?.last, 1], ["worst", "Worst case", c => R(c)?.worst, 1], ["best", "Best case", c => R(c)?.best, 1], ["maxTurn", "Biggest turn", c => R(c)?.maxTurn, 1],
+];
+const TITLES = { replays: "How many times it resolves each time it is played", paid: "How often its Moonlight payment is made", playRate: "How often the best turn uses it when it is in hand", crowd: "Points per draw against four Ember Mites", pair: "Points per draw against a Shell Beetle and a Puffcap", boss: "Points per draw against the Brood Queen", first: "Points when it resolves three times", last: "Points when it resolves once", worst: "Resolves once, nothing paid, condition not met", best: "Full Moonlight, condition met, most replays", maxTurn: "Most damage by the witch in one turn, in any of its test fights" };
+
+function visible() {
+  const q = $("#q").value.trim().toLowerCase(), f = k => $("#f-" + k).value;
+  return cards.filter(c => (!q || (c.name + " " + c.card_text).toLowerCase().includes(q)) && (!f("archetype") || c.archetype === f("archetype")) && (!f("rarity") || c.rarity === f("rarity"))
+    && (!f("role") || c.role === f("role")) && (!f("status") || (f("status") === "edited" ? header.some(h => isEdited(c, h)) : c.status === f("status"))) && (!f("label") || R(c)?.label === f("label")));
+}
+function scoreButton(c) {
+  const r = R(c);
+  if (!r) return el("span", { class: "sub" }, "…");
+  return el("button", { class: "score", title: "Show how this score was built", onclick: () => showDetail(c.id) }, el("b", {}, fmt(r.score)), el("span", { class: cls(r.label) }, ICON[r.label] + " " + r.label));
+}
+function draw() {
+  drawCounts(); drawChart();
+  $("#reset").disabled = !editedCards().length && cards.length === base.length;
+  // Never rebuild the table under the cursor: the next draw after leaving the field catches up.
+  if (document.activeElement && $("#table tbody").contains(document.activeElement) && document.activeElement.matches("input, textarea, select")) return;
+  const col = COLS.find(c => c[0] === sort.key), rows = visible();
+  rows.sort((a, b) => {
+    let x = col[2](a), y = col[2](b);
+    const nx = x === null || x === undefined || x === "", ny = y === null || y === undefined || y === "";
+    if (nx || ny) return nx - ny;
+    if (["damage", "block", "made", "spends"].includes(col[0])) { x = x === "all" ? 99 : parseFloat(x); y = y === "all" ? 99 : parseFloat(y); }
+    return (typeof x === "string" ? x.localeCompare(y) : x - y) * sort.dir || a.name.localeCompare(b.name);
+  });
+  $("#table thead").replaceChildren(el("tr", {}, COLS.map(([key, label, , num]) => el("th", { class: num ? "n" : "", scope: "col", title: TITLES[key] || "", "aria-sort": sort.key === key ? (sort.dir > 0 ? "ascending" : "descending") : "none" },
+    el("button", { onclick: () => { sort = { key, dir: sort.key === key ? -sort.dir : num ? -1 : 1 }; draw(); } }, label + (sort.key === key ? (sort.dir > 0 ? " ↑" : " ↓") : ""))))));
+  $("#table tbody").replaceChildren(...rows.map(rowOf), ...(rows.length ? [] : [el("tr", {}, el("td", { colSpan: COLS.length }, "No card matches these filters."))]));
+}
+function rowOf(c) {
+  const p = P(c), r = R(c), n = L.numbers(p), mark = f => isEdited(c, f) ? " edited" : "", num = (v, extra = "") => el("td", { class: "n" + extra }, v);
+  return el("tr", {},
+    el("td", {}, el("button", { class: "name" + mark("name"), onclick: () => showDetail(c.id) }, c.name), c.status !== "in game" ? el("span", { class: "tag", title: c.change_note || "" }, "  " + c.status) : null, el("div", { class: "text" + mark("card_text") }, c.card_text)),
+    el("td", { class: "n" }, scoreButton(c)),
+    el("td", { class: "n" }, el("input", { class: "cost" + mark("cost"), type: "number", min: 0, max: 9, value: c.cost, "aria-label": "Cost of " + c.name, onchange: e => { const v = e.target.value; if (/^\d$/.test(v)) edit(c, "cost", v); else e.target.value = c.cost; } }), c.dynamic_cost === "yes" ? el("div", { class: "tag" }, "previous + 1") : null),
+    el("td", {}, pick(c, "rarity", RARITIES, mark("rarity"))),
+    el("td", {}, el("span", { class: "dot", style: `background: var(--${BUILDS.includes(c.archetype) ? c.archetype : "shared"})` }), c.archetype, el("div", { class: "tag" }, c.role)),
+    el("td", {}, effectsBox(c, mark("effects")), p.errors.length ? el("div", { class: "err" }, p.errors.join(". ")) : null),
+    num(n.damage), num(n.block), num(n.made), num(n.spends),
+    num(fmt(r?.replays)), num(pct(r?.paid)), num(pct(r?.playRate)), num(fmt(r?.by.crowd.net)), num(fmt(r?.by.pair.net)), num(fmt(r?.by.boss.net)),
+    num(fmt(r?.first)), num(fmt(r?.last)), num(fmt(r?.worst)), num(fmt(r?.best)), num(r ? r.maxTurn + (r.maxTurn >= 95 ? " ⚠" : "") : ""));
+}
+const pick = (c, field, list, extra = "") => el("select", { class: extra, "aria-label": field + " of " + c.name, onchange: e => edit(c, field, e.target.value) }, [...new Set([...list, c[field]])].map(v => el("option", { value: v, selected: v === c[field] }, v)));
+const effectsBox = (c, extra) => el("textarea", { class: extra, rows: Math.max(1, Math.ceil(c.effects.length / 36)), spellcheck: false, value: c.effects, "aria-label": "Abilities of " + c.name, onchange: e => edit(c, "effects", e.target.value.replace(/\s*\n\s*/g, " ").trim()), onkeydown: e => { if (e.key === "Enter") { e.preventDefault(); e.target.blur(); } } });
+
+// ---------- overview ----------
+function drawCounts() {
+  const list = visible(), group = (title, key, order, wide) => {
+    const n = {}; for (const c of list) n[key(c)] = (n[key(c)] || 0) + 1;
+    const keys = [...order.filter(k => n[k]), ...Object.keys(n).filter(k => !order.includes(k)).sort((a, b) => n[b] - n[a])], max = Math.max(1, ...Object.values(n));
+    return el("div", {}, el("h3", {}, title), keys.map(k => el("div", { class: "bar" + (wide ? " wide" : "") }, el("span", {}, k), el("i", { style: `width:${n[k] / max * 100}%` + (BUILDS.includes(k) ? `;background:var(--${k})` : "") }), el("b", {}, String(n[k])))));
+  };
+  $("#counts").replaceChildren(group("Build", c => c.archetype, BUILDS), group("Rarity", c => c.rarity, RARITIES), group("Role", c => c.role, [], true), el("div", {}, group("Cost", c => c.dynamic_cost === "yes" ? "previous + 1" : c.cost + " mana", ["0 mana", "1 mana", "2 mana", "3 mana"]), el("div", { style: "height:10px" }), group("Score", c => R(c)?.label || "waiting", ["weak", "fair", "strong", "too strong"])));
+}
+function drawChart() {
+  const W = Math.max(300, Math.min(860, $("#chart").clientWidth || 860)), H = 400, gap = W < 600 ? 10 : 13, l = 44, b = 30, t = 12, NS = "http://www.w3.org/2000/svg";
+  const svg = (tag, a, text) => { const n = document.createElementNS(NS, tag); for (const k in a) n.setAttribute(k, a[k]); if (text) n.textContent = text; return n; };
+  const pts = visible().filter(c => R(c)).map(c => ({ c, s: R(c).score, x: c.dynamic_cost === "yes" ? 4 : Math.min(3, +c.cost), r: R(c) }));
+  const top = Math.max(weights.strong + 1, ...pts.map(p => p.s + 1)), low = Math.min(-weights.fair - 2, ...pts.map(p => p.s - 1)), y = v => t + (top - v) / (top - low) * (H - t - b), cw = (W - l) / 5;
+  const root = svg("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Score of every card by mana cost. The table below has the same numbers." });
+  root.append(svg("rect", { x: l, width: W - l, y: y(weights.fair), height: y(-weights.fair) - y(weights.fair), fill: "var(--soft)" }));
+  const step = top - low > 16 ? 4 : 2;
+  for (let v = Math.ceil(low / step) * step; v <= top; v += step) root.append(svg("line", { x1: l, x2: W, y1: y(v), y2: y(v), stroke: "var(--line)", "stroke-width": v === 0 ? 2 : 1 }), svg("text", { x: l - 8, y: y(v) + 4, "text-anchor": "end" }, fmt(v, 0)));
+  root.append(svg("text", { x: W - 6, y: y(weights.fair) + 15, "text-anchor": "end" }, "fair"));
+  ["0 mana", "1 mana", "2 mana", "3 mana", W < 600 ? "prev. + 1" : "previous + 1"].forEach((n, i) => root.append(svg("text", { x: l + cw * (i + .5), y: H - 8, "text-anchor": "middle" }, n)));
+  // Spread dots sideways so that none overlap.
+  const placed = [];
+  for (const p of pts.sort((a, b) => a.s - b.s)) {
+    const cy = y(p.s), mid = l + cw * (p.x + .5);
+    for (let k = 0; ; k++) { const off = Math.ceil(k / 2) * gap, full = off > cw / 2 - 6, cx = full ? mid : mid + (k % 2 ? 1 : -1) * off; if (full || !placed.some(q => Math.hypot(q.cx - cx, q.cy - cy) < gap)) { p.cx = cx; p.cy = cy; placed.push(p); break; } }
+  }
+  for (const p of placed) {
+    const a = { fill: `var(--${BUILDS.includes(p.c.archetype) ? p.c.archetype : "shared"})`, stroke: "var(--surface)", "stroke-width": 2 };
+    const g = svg("g", { tabindex: 0, role: "button", "aria-label": `${p.c.name}, score ${fmt(p.s)}, ${p.r.label}`, style: "cursor:pointer" });
+    g.append(svg("circle", { cx: p.cx, cy: p.cy, r: 11, fill: "transparent" }), p.r.allOrNothing ? svg("rect", { ...a, x: p.cx - 5.5, y: p.cy - 5.5, width: 11, height: 11, transform: `rotate(45 ${p.cx} ${p.cy})` }) : svg("circle", { ...a, cx: p.cx, cy: p.cy, r: gap / 2 }));
+    const show = e => { const tip = $("#tip"), box = g.getBoundingClientRect(); tip.replaceChildren(el("b", {}, `${p.c.name}  ${fmt(p.s)}`), el("div", {}, `${p.r.label}, ${p.c.rarity}, ${p.c.role}`), el("div", {}, p.c.card_text)); tip.style.display = "block"; tip.style.left = Math.max(8, Math.min(innerWidth - tip.offsetWidth - 8, box.x + 20)) + "px"; tip.style.top = (box.y - tip.offsetHeight - 6 < 4 ? box.bottom + 6 : box.y - tip.offsetHeight - 6) + "px"; };
+    g.onmouseenter = g.onfocus = show; g.onmouseleave = g.onblur = () => { $("#tip").style.display = "none"; };
+    g.onclick = () => { $("#tip").style.display = "none"; showDetail(p.c.id); }; g.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); showDetail(p.c.id); } };
+    root.append(g);
+  }
+  // Name the extremes only, where there is room.
+  const named = [];
+  for (const p of [...placed.slice(0, 4), ...placed.slice(-4)]) {
+    const w = p.c.name.length * 6.6, x = p.cx + 11, box = [x, p.cy - 8, x + w, p.cy + 6];
+    if (x + w > W || named.some(n => box[0] < n[2] && box[2] > n[0] && box[1] < n[3] && box[3] > n[1]) || placed.some(q => q !== p && q.cx + 7 > box[0] && q.cx - 7 < box[2] && q.cy + 7 > box[1] && q.cy - 7 < box[3])) continue;
+    named.push(box); root.append(svg("text", { x, y: p.cy + 4, class: "name" }, p.c.name));
+  }
+  if (!document.activeElement || !$("#chart").contains(document.activeElement)) $("#chart").replaceChildren(root);
+  $("#legend").replaceChildren(...BUILDS.map(k => el("span", {}, el("span", { class: "dot", style: `background:var(--${k})` }), k[0].toUpperCase() + k.slice(1))), el("span", {}, el("span", { class: "dot dia", style: "background:var(--ink-2)" }), "All or nothing"));
+}
+
+// ---------- one card ----------
+function showDetail(id, refresh) {
+  const c = cards.find(x => x.id === id), p = P(c), r = R(c), d = $("#detail");
+  if (refresh && d.contains(document.activeElement) && document.activeElement.matches("input:not([type=checkbox]), textarea")) document.activeElement.blur();
+  const field = (f, label, node, full) => el("label", { class: full ? "full" : "" }, label, node);
+  const text = (f, label, full) => field(f, label, el("input", { class: isEdited(c, f) ? "edited" : "", value: c[f] || "", onchange: e => edit(c, f, e.target.value.trim()) }), full);
+  const flag = (f, label) => el("label", { class: "check" }, el("input", { type: "checkbox", checked: c[f] === "yes", onchange: e => edit(c, f, e.target.checked ? "yes" : "") }), label);
+  const roles = [...new Set(cards.map(x => x.role))].sort(), fights = Object.entries(L.FIGHTS);
+  const changed = header.some(f => isEdited(c, f));
+  const table = r ? el("table", { class: "sum" },
+    el("thead", {}, el("tr", {}, el("th", {}, "Points each time it is played"), fights.map(([, f]) => el("th", { class: "n", title: f.note }, f.label)))),
+    el("tbody", {}, Object.keys(PART_NAMES).filter(k => fights.some(([f]) => Math.abs(r.by[f].parts[k]) >= 0.05)).map(k => el("tr", {}, el("td", {}, PART_NAMES[k]), fights.map(([f]) => el("td", { class: "n" }, fmt(r.by[f].parts[k]))))),
+      el("tr", {}, el("td", {}, "Times chance played"), fights.map(([f]) => el("td", { class: "n" }, "× " + pct(sims[id][f].playRate)))),
+      el("tr", {}, el("td", {}, "Place in hand"), fights.map(() => el("td", { class: "n" }, fmt(-weights.hand)))),
+      el("tr", { class: "total" }, el("td", {}, "Points per draw"), fights.map(([f]) => el("td", { class: "n" }, fmt(r.by[f].net)))),
+      el("tr", {}, el("td", {}, "Average of the three fights"), el("td", { class: "n", colSpan: 3 }, fmt(r.score + r.allow))),
+      r.allow ? el("tr", {}, el("td", {}, `Extra asked of ${c.rarity === "rare" ? "rares" : "uncommons"}`), el("td", { class: "n", colSpan: 3 }, fmt(-r.allow))) : null,
+      el("tr", { class: "total" }, el("td", {}, "SCORE"), el("td", { class: "n", colSpan: 3 }, fmt(r.score) + "  ", el("span", { class: cls(r.label) }, ICON[r.label] + " " + r.label))))) : el("p", { class: "sub" }, "Simulating…");
+  d.replaceChildren(...[
+    el("div", { class: "row", style: "justify-content:space-between;align-items:start" }, el("h2", { id: "d-title", style: "font-size:24px" }, c.name), el("button", { onclick: () => d.close() }, "Close")),
+    el("p", {}, c.card_text), c.change_note ? el("p", { class: "sub" }, c.change_note) : null,
+    el("h3", {}, "How the score was built"), table,
+    r ? el("p", { class: "sub", style: "margin-top:8px" }, `Tested in the ${L.DECKS[r.deck].label}. Resolves ${fmt(r.replays)} times per play` + (r.paid !== null ? `, paid ${pct(r.paid)} of the time` : "") + (r.cond !== null ? `, condition met ${pct(r.cond)} of the time` : "") + `. Worst case ${fmt(r.worst)}, best case ${fmt(r.best)}.` + (r.allOrNothing ? " The label is based on the best case" + (r.paid !== null && r.paid < .1 ? ", but it is almost never paid." : ".") : "")) : null,
+    el("h3", {}, "Edit the card"),
+    el("div", { class: "fields" }, text("name", "Name"), text("cost", "Cost (0 to 9)"), field("rarity", "Rarity", pick(c, "rarity", RARITIES)), field("archetype", "Build", pick(c, "archetype", BUILDS)), field("role", "Role", pick(c, "role", roles)), text("moon_phase_cost", "Moon-phase cost"),
+      field("effects", "Abilities", effectsBox(c, isEdited(c, "effects") ? "edited" : ""), true), p.errors.length ? el("div", { class: "err full" }, p.errors.join(". ")) : null, text("card_text", "Text on the card (not read by the simulator)", true),
+      flag("sweep", "Hits every enemy"), flag("ethereal", "Ethereal"), flag("wildcard", "Wildcard"), flag("moon_phase", "Moon-phase"), flag("dynamic_cost", "Cost is previous + 1"), flag("fits_anywhere", "Fits anywhere")),
+    el("div", { class: "row", style: "margin-top:16px" }, el("button", { disabled: !changed || !baseOf(id), onclick: () => { Object.assign(c, Object.fromEntries(header.map(f => [f, ""])), baseOf(id)); recompute(id); save(); showDetail(id, true); } }, "Undo edits to this card"))].filter(Boolean));
+  if (!d.open) d.showModal();
+}
+
+// ---------- controls ----------
+function buildControls() {
+  const fill = (id, all, list) => { const s = $(id), v = s.value; s.replaceChildren(el("option", { value: "" }, all), ...list.map(x => el("option", { value: x }, x))); s.value = list.includes(v) ? v : ""; };
+  fill("#f-archetype", "All builds", BUILDS); fill("#f-rarity", "All rarities", RARITIES); fill("#f-role", "All roles", [...new Set(cards.map(c => c.role).filter(Boolean))].sort());
+  fill("#f-status", "All cards", [...new Set(cards.map(c => c.status).filter(Boolean)), "edited"]); fill("#f-label", "Any score", Object.keys(ICON));
+  const deck = $("#deck"), v = deck.value || "auto";
+  deck.replaceChildren(el("option", { value: "auto" }, "its own build's deck"), ...Object.entries(L.DECKS).map(([k, x]) => el("option", { value: k, title: x.cards.join(", ") }, x.label.toLowerCase()))); deck.value = v;
+  $("#vocab").replaceChildren(...Object.keys(L.EFFECTS).flatMap((k, i) => [i ? ", " : "", el("code", {}, k)]));
+}
+function buildWeights() {
+  $("#weights").replaceChildren(...Object.entries(WEIGHT_NAMES).map(([k, [label, min, max]]) => { const out = el("output", {}, String(weights[k])); return el("label", {}, label, out, el("input", { type: "range", min, max, step: 0.1, value: weights[k], oninput: e => { weights[k] = +e.target.value; out.textContent = weights[k]; rescore(); save(); } })); }));
+}
+$("#weights-reset").onclick = () => { weights = { ...L.WEIGHTS }; buildWeights(); rescore(); save(); };
+for (const id of ["q", "f-archetype", "f-rarity", "f-role", "f-status", "f-label"]) $("#" + id).oninput = draw;
+$("#deck").onchange = () => { sims = {}; results = {}; recompute(); };
+$("#reset").onclick = () => { if (confirm("Undo every edit and go back to the card list on the site?")) resetAll(); };
+$("#load").onclick = () => $("#file").click();
+$("#file").onchange = async e => {
+  const f = e.target.files[0]; e.target.value = "";
+  if (!f) return;
+  const got = L.parseCSV(await f.text()), ids = got.cards.map(c => c.id);
+  if (!["id", "name", "cost", "effects"].every(h => got.header.includes(h)) || !got.cards.length) { notice("That file was not loaded: it needs the columns id, name, cost and effects."); return; }
+  if (ids.some(i => !i) || new Set(ids).size !== ids.length) { notice("That file was not loaded: every card needs its own id."); return; }
+  header = got.header; sims = {}; results = {};
+  cards = got.cards.map(c => ({ ...c, archetype: c.archetype || "shared", rarity: c.rarity || "common", role: c.role || "filler", card_text: c.card_text || c.rules_text || "", status: c.status || "in game" }));
+  for (const h of ["archetype", "rarity", "role", "card_text", "status"]) if (!header.includes(h)) header.push(h);
+  notice(`Loaded ${cards.length} cards from ${f.name}.`); buildControls(); recompute(); save();
+};
+$("#download").onclick = () => {
+  const d = new Date(), z = n => String(n).padStart(2, "0"), a = el("a", { href: URL.createObjectURL(new Blob([L.toCSV(header, cards)], { type: "text/csv" })), download: `spirit-bakery-cards-${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}.csv` });
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+$("#table").addEventListener("focusout", () => setTimeout(() => { if (!$("#table tbody").contains(document.activeElement)) draw(); }));
+$("#detail").addEventListener("click", e => { if (e.target === $("#detail")) $("#detail").close(); });
+let width = innerWidth;
+window.addEventListener("resize", () => { if (innerWidth !== width) { width = innerWidth; drawChart(); } });
+start();
+</script>
+</body>
+</html>
