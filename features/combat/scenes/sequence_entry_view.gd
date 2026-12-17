@@ -2,7 +2,7 @@ class_name SequenceEntryView
 extends PanelContainer
 ## One entry of the sequence column: cost (or an enemy marker), name and rules text.
 ## Enemy entries are tinted red, player entries take their card's colours from what it does
-## ([method CardKindPalette.colors_of]: one, or two blended left to right). Shown overlapping in a stack, so the header stays readable.
+## ([method CardKindPalette.colors_of]: one, or two solid halves). Shown overlapping in a stack, so the header stays readable.
 
 @onready var _cost_label: Label = %CostLabel
 @onready var _name_label: Label = %NameLabel
@@ -49,7 +49,7 @@ func _draw() -> void:
 	if _style == null:
 		return
 	var rect := Rect2(Vector2.ZERO, size)
-	CardFill.draw(self, rect, _body_colors, _style.corner_radius_top_left, CardKindPalette.get_default().blend_width)
+	CardFill.draw(self, rect, _body_colors, _style.corner_radius_top_left)
 	draw_style_box(_style, rect)
 
 

@@ -3,8 +3,8 @@ extends Resource
 ## Card colours and kind names. Edit `data/card_kind_palette.tres`.
 ##
 ## A card's colour comes from what it does, never set by hand (PRD new-moonlight-meter FR-18, FR-19; [method colors_of]):
-## attack red, defense blue, spender yellow, link cards pink, everything else purple. A card has one colour or two blended
-## left to right. The kind NAME ([method name_of]) still follows [member CardData.kind], as do Obi's casts.
+## attack red, defense blue, spender yellow, link cards pink, everything else purple. A card has one colour, or two solid
+## halves side by side. The kind NAME ([method name_of]) still follows [member CardData.kind], as do Obi's casts.
 
 const DEFAULT_PATH := "res://data/card_kind_palette.tres"
 
@@ -23,8 +23,6 @@ const DEFAULT_PATH := "res://data/card_kind_palette.tres"
 @export var curse_color: Color = Color(0.3, 0.62, 0.5)
 ## How much a colour is darkened for a card's body, so the light text stays readable on it (0 = the colour itself).
 @export_range(0.0, 1.0) var body_darken: float = 0.6
-## Width of the soft blend between the two colours of a two-colour card, as a share of the card's width, centred.
-@export_range(0.0, 1.0) var blend_width: float = 0.4
 @export_group("Borders")
 ## Card border of Legendary (cauldron-made) cards.
 @export var legendary_border_color: Color = Color(0.7, 0.3, 1.0)

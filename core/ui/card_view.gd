@@ -319,7 +319,7 @@ func _draw() -> void:
 	if _style == null:
 		return
 	var rect := Rect2(Vector2.ZERO, size)
-	CardFill.draw(self, rect, _body_colors, _style.corner_radius_top_left, CardKindPalette.get_default().blend_width)
+	CardFill.draw(self, rect, _body_colors, _style.corner_radius_top_left)
 	draw_style_box(_style, rect)
 
 
