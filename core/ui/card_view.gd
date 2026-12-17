@@ -2,7 +2,8 @@
 class_name CardView
 extends PanelContainer
 ## Displays a [CardData] as a placeholder card box: name, cost,
-## art, rules text (SDD 11.3), and its kind (body tinted with the kind colour, kind name at the bottom). Shared by combat, dungeon perks and rewards.
+## art, rules text (SDD 11.3), and its kind name at the bottom; the body takes the card's colours from what it does
+## ([method CardKindPalette.colors_of]). Shared by combat, dungeon perks and rewards.
 ## Reports clicks upward with signals; it never acts on the card itself.
 ## Hovering shows a [KeywordTooltip] beside the card explaining the keywords in its rules text ([KeywordGlossary]);
 ## a card carrying a spore ([method CardData.is_spored]) gets a parasite overlay and the Spores keyword.
@@ -82,7 +83,12 @@ var cost_override: int = -1:
 @onready var _spore_overlay: Control = %SporeOverlay
 @onready var _hex_border: ColorRect = %HexBorder
 
+## The card's border, corners and margins (its centre is not drawn: [method _draw] fills the body first).
 var _style: StyleBoxFlat
+## The panel's own style box: only the content margins of [member _style].
+var _frame: StyleBoxEmpty
+## The body colours from [method CardKindPalette.body_colors_of], left to right.
+var _body_colors: Array[Color] = [Color(0.16, 0.13, 0.18)]
 var _tooltip: KeywordTooltip
 ## Hovered now (pointer, or a touch selection through [method simulate_hover]).
 var _hovered: bool = false
@@ -93,7 +99,10 @@ var _gesture: TouchGesture
 func _ready() -> void:
 	custom_minimum_size = SIZE
 	_style = (get_theme_stylebox(&"panel") as StyleBoxFlat).duplicate() if get_theme_stylebox(&"panel") is StyleBoxFlat else StyleBoxFlat.new()
-	add_theme_stylebox_override(&"panel", _style)
+	# The panel only keeps the margins: the body (one or two colours) and the border are drawn in _draw.
+	_style.draw_center = false
+	_frame = StyleBoxEmpty.new()
+	add_theme_stylebox_override(&"panel", _frame)
 	mouse_entered.connect(_on_pointer_over.bind(true))
 	mouse_exited.connect(_on_pointer_over.bind(false))
 	if not Engine.is_editor_hint():
@@ -286,13 +295,14 @@ func _refresh_cost() -> void:
 func _refresh_style() -> void:
 	if _style == null:
 		return
-	# The card body takes its kind's colour (attack orange, defense blue, utility purple), dark enough for text.
-	_style.bg_color = Color(0.16, 0.13, 0.18)
+	# The body takes the card's colours from what it does (PRD new-moonlight-meter FR-18, FR-19), darkened for the
+	# text; the kind label keeps its kind's tint.
+	var palette: CardKindPalette = CardKindPalette.get_default()
+	_body_colors = [Color(0.16, 0.13, 0.18)]
 	_rarity_label.remove_theme_color_override(&"font_color")
 	if card != null:
-		var kind_color: Color = CardKindPalette.get_default().color_of(card.kind)
-		_style.bg_color = kind_color.darkened(0.6)
-		_rarity_label.add_theme_color_override(&"font_color", kind_color.lightened(0.3))
+		_body_colors = palette.body_colors_of(card)
+		_rarity_label.add_theme_color_override(&"font_color", palette.color_of(card.kind).lightened(0.3))
 	_style.set_border_width_all(6 if selected else 3)
 	var rarity_border: Color = Color(0.7, 0.65, 0.55)
 	if card != null:
@@ -300,6 +310,17 @@ func _refresh_style() -> void:
 	_style.border_color = Color(0.3, 1.0, 0.5) if selected else rarity_border
 	_style.set_corner_radius_all(10)
 	_style.set_content_margin_all(8)
+	for side: int in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+		_frame.set_content_margin(side, _style.get_margin(side))
+	queue_redraw()
+
+
+func _draw() -> void:
+	if _style == null:
+		return
+	var rect := Rect2(Vector2.ZERO, size)
+	CardFill.draw(self, rect, _body_colors, _style.corner_radius_top_left, CardKindPalette.get_default().blend_width)
+	draw_style_box(_style, rect)
 
 
 ## The parasite overlay of a spored card: a sickly tint and rim over the whole card, and spore blobs clustered on
