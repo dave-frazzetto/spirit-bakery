@@ -119,20 +119,10 @@ static func shield_fx(amount: int, rule: Targeting.Rule = R.SELF) -> GainShieldE
 	return e
 
 
-## Gain [param amount] Moonlight plus [param bonus_amount] per [param bonus_per].
-static func moon(amount: int, bonus_per: CardEffect.Counter = CardEffect.Counter.NONE, bonus_amount: int = 0) -> GainMoonlightEffect:
-	var e := GainMoonlightEffect.new()
-	e.amount = amount
-	e.bonus_per = bonus_per
-	e.bonus_amount = bonus_amount
-	return e
-
-
-## The spend gate: pays [param cost] Moonlight on every resolution it can afford, or ALL of the pool with [param all].
-static func spend(cost: int = 2, all: bool = false) -> SpendMoonlightEffect:
+## The spend gate: pays [param cost] Moonlight once, on the entry's first resolution, when the meter holds enough.
+static func spend(cost: int = 2) -> SpendMoonlightEffect:
 	var e := SpendMoonlightEffect.new()
 	e.cost = cost
-	e.all = all
 	return e
 
 
@@ -146,13 +136,6 @@ static func paid(effect: CardEffect) -> CardEffect:
 static func empower(effect: CardEffect, bonus: int) -> CardEffect:
 	effect.paid_bonus = bonus
 	return effect
-
-
-## Draws 1 card per [param per] Moonlight the gate before it spent.
-static func draw_per_moon(per: int) -> DrawPerMoonlightEffect:
-	var e := DrawPerMoonlightEffect.new()
-	e.per = per
-	return e
 
 
 ## Halves the target's current HP (Eclipse; put [method paid] around it after a [method spend] gate for the price).
@@ -173,11 +156,10 @@ static func cleanse_fx() -> CleanseEffect:
 	return CleanseEffect.new()
 
 
-## Damage multiplied by a counter (Moonfall, Slumber Party), optionally doubling per payment of its gate (Goodnight Kiss).
-static func mult_dmg(amount: int, multiplier: CardEffect.Counter, doubles: bool = false, rule: Targeting.Rule = R.INHERIT) -> DamageEffect:
+## Damage multiplied by a counter (Moonfall, Slumber Party).
+static func mult_dmg(amount: int, multiplier: CardEffect.Counter, rule: Targeting.Rule = R.INHERIT) -> DamageEffect:
 	var e: DamageEffect = dmg(amount, rule)
 	e.multiplier = multiplier
-	e.doubles_per_payment = doubles
 	return e
 
 

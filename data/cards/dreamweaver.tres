@@ -1,17 +1,19 @@
 [gd_resource type="Resource" script_class="CardData" format=3]
 
 [ext_resource type="Script" path="res://core/data_types/card_effect.gd" id="1_77kqs"]
-[ext_resource type="Script" path="res://features/combat/effects/draw_per_moonlight_effect.gd" id="2_ibmwf"]
 [ext_resource type="Script" path="res://features/combat/effects/spend_moonlight_effect.gd" id="2_x2v5p"]
+[ext_resource type="Script" path="res://features/combat/effects/draw_effect.gd" id="3_ibmwf"]
 [ext_resource type="Script" path="res://core/data_types/card_data.gd" id="3_x2v5p"]
 
-[sub_resource type="Resource" id="Resource_ibmwf"]
+[sub_resource type="Resource" id="Resource_x2v5p"]
 script = ExtResource("2_x2v5p")
-all = true
+cost = 5
 target = 1
 
-[sub_resource type="Resource" id="Resource_x2v5p"]
-script = ExtResource("2_ibmwf")
+[sub_resource type="Resource" id="Resource_oycd4"]
+script = ExtResource("3_ibmwf")
+multiplier = 1
+max_total = 4
 target = 1
 if_paid = true
 
@@ -24,4 +26,4 @@ school = 1
 rarity = 2
 cost = 2
 target_rule = 1
-effects = Array[ExtResource("1_77kqs")]([SubResource("Resource_ibmwf"), SubResource("Resource_x2v5p")])
+effects = Array[ExtResource("1_77kqs")]([SubResource("Resource_x2v5p"), SubResource("Resource_oycd4")])

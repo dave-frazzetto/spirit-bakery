@@ -2,16 +2,10 @@
 
 [ext_resource type="Script" uid="uid://bw6oohpl6s4ck" path="res://core/data_types/card_effect.gd" id="1_65x8r"]
 [ext_resource type="Script" uid="uid://t8oqbwegffdl" path="res://features/combat/effects/block_effect.gd" id="2_2inum"]
-[ext_resource type="Script" uid="uid://cnre2hdi2hial" path="res://features/combat/effects/gain_moonlight_effect.gd" id="3_1uqh4"]
 [ext_resource type="Script" uid="uid://1bxgs700imir" path="res://core/data_types/card_data.gd" id="4_hiwm1"]
 
-[sub_resource type="Resource" id="Resource_pa4fq"]
+[sub_resource type="Resource" id="Resource_5hvug"]
 script = ExtResource("2_2inum")
-amount = 1
-target = 1
-
-[sub_resource type="Resource" id="Resource_5w2sk"]
-script = ExtResource("3_1uqh4")
 target = 1
 
 [resource]
@@ -22,4 +16,4 @@ kind = 1
 school = 1
 in_reward_pool = false
 target_rule = 1
-effects = Array[ExtResource("1_65x8r")]([SubResource("Resource_pa4fq"), SubResource("Resource_5w2sk")])
+effects = Array[ExtResource("1_65x8r")]([SubResource("Resource_5hvug")])

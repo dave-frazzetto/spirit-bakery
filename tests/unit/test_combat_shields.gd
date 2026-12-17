@@ -70,7 +70,7 @@ func test_charges_persist_across_turns() -> void:
 
 
 func test_halving_ignores_charges() -> void:
-	var eclipse: CardData = K.card(0, [K.moon(4), K.halve(3)])
+	var eclipse: CardData = K.card(0, [K.halve(3)])
 	var e: CombatEngine = K.engine([K.shielded_enemy(20, 2, [_idle_action()])], [eclipse])
 	e.play_card(0)
 	assert_eq(e.enemies[0].health, 10, "halved through the shield")

@@ -20,4 +20,4 @@ func apply(ctx: Object) -> void:
 
 
 func describe() -> String:
-	return "The next card played costs %d less" % amount
+	return "Your next card costs %d less" % amount

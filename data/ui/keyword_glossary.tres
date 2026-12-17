@@ -6,7 +6,7 @@
 [sub_resource type="Resource" id="e0"]
 script = ExtResource("2")
 keyword = "Moonlight"
-description = "A currency for this turn. Some cards make it; cards that say \"Spend N:\" pay it. It gives no bonus by itself and fades at the end of your turn."
+description = "A meter that fills by 1 each time one of your cards resolves (every replay too), up to 15. Cards that say \"Spend N:\" pay from it. It empties at the end of your turn."
 
 [sub_resource type="Resource" id="e1"]
 script = ExtResource("2")
@@ -81,7 +81,7 @@ description = "Happens when this enemy dies, whatever killed it."
 [sub_resource type="Resource" id="e15"]
 script = ExtResource("2")
 keyword = "Spend"
-description = "Pays Moonlight each time this card resolves (the play and every replay) if you have enough; the effects after it happen only when it paid. Short of Moonlight, only the rest of the card happens."
+description = "Pays N Moonlight once, when the card is played, if the meter holds enough: the card lights up and keeps its spend effect on every replay. Short of Moonlight it stays unlit and only the rest of the card happens."
 
 [sub_resource type="Resource" id="e16"]
 script = ExtResource("2")

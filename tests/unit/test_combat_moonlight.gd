@@ -165,7 +165,6 @@ func test_a_spender_pays_before_its_own_gain() -> void:
 	assert_eq(e.moonlight(), s.moonlight_per_resolution, "paid, then +1")
 	var entry: SequenceEntry = e.sequence.entries[0]
 	assert_true(entry.gate_evaluated and entry.gate_paid)
-	assert_eq(entry.gate_spent, cost)
 
 
 func test_a_lit_entry_fires_on_every_replay_without_paying_again() -> void:
@@ -180,7 +179,6 @@ func test_a_lit_entry_fires_on_every_replay_without_paying_again() -> void:
 	assert_eq(_enemy_hits(e.event_log), [5, 5, 5] as Array[int], "the paid hit on its play and both replays")
 	assert_eq(e.moonlight(), per * _triangle(3), "paid once, at the start: the meter just climbed")
 	assert_eq(_moonlight_events(e.event_log, CombatEvent.Type.STATUS_CHANGED).size(), 1, "one payment")
-	assert_eq(e.sequence.entries[0].times_paid, 3, "three lit resolutions")
 
 
 func test_an_unlit_entry_never_retries() -> void:
@@ -223,41 +221,65 @@ func test_an_echo_of_a_lit_entry_fires_without_paying() -> void:
 	assert_eq(e.moonlight(), pool - cost, "paid once")
 
 
-func test_the_spent_counter_and_spend_all_keep_their_amount_on_replays() -> void:
-	var per: int = 2
-	var pool: int = 5
-	var moonfall: CardData = K.card(0, [K.spend(0, true), K.paid(K.mult_dmg(per, C.SPENT))], R.OPPONENT_ALL)
+## FR-7, FR-8: a bonus scales with the cards in the sequence, read at every resolution, never with the meter.
+func test_paid_effects_scale_with_the_cards_in_the_sequence() -> void:
+	var per: int = 3
+	var moonfall: CardData = K.card(0, [K.spend(1), K.paid(K.mult_dmg(per, C.SEQUENCE_CARD))], R.OPPONENT_ALL, "Fall")
 	var e: CombatEngine = _engine([_idle(), _idle()], [moonfall, _filler(1)], _flat())
-	e.gain_moonlight(pool)
+	e.gain_moonlight(10)
 	e.play_card(0)
-	assert_eq(_enemy_hits(e.event_log), [per * pool, per * pool] as Array[int], "per Moonlight spent, every enemy")
-	assert_eq(e.moonlight(), 0)
+	assert_eq(_enemy_hits(e.event_log), [per, per] as Array[int], "1 card in the sequence, every enemy")
 	e.take_events()
 	e.play_card(0)
-	assert_eq(_enemy_hits(e.take_events()), [per * pool, per * pool] as Array[int], "the replay remembers what was spent")
-	# An empty meter: unlit, no 0-damage hit pops a shield charge.
-	e = _engine([K.shielded_enemy(100, 1)], [K.card(2, [K.spend(0, true), K.paid(K.mult_dmg(per, C.SPENT))])], _flat())
+	assert_eq(_enemy_hits(e.take_events()), [per * 2, per * 2] as Array[int], "the replay counts 2 cards")
+	# Unlit: no hit at all, so no 0-damage hit pops a shield charge.
+	e = _engine([K.shielded_enemy(100, 1)], [K.card(2, [K.spend(1), K.paid(K.mult_dmg(per, C.SEQUENCE_CARD))])], _flat())
 	e.play_card(0)
 	assert_eq(e.enemies[0].shield_charges, 1, "no payment, no hit")
-	var weaver: CardData = K.card(2, [K.spend(0, true), K.paid(K.draw_per_moon(per))], R.SELF)
-	var pile: Array[CardData] = [_filler(0), _filler(0), _filler(0), _filler(0), _filler(0), _filler(0)]
-	e = _engine([_idle()], [weaver], _flat(), pile)
-	e.gain_moonlight(pool)
+
+
+## Dreamweaver: draw per card in the sequence, at most [member DrawEffect.max_total].
+func test_a_scaled_draw_is_capped() -> void:
+	var cap: int = 2
+	var weave := DrawEffect.new()
+	weave.multiplier = C.SEQUENCE_CARD
+	weave.max_total = cap
+	var weaver: CardData = K.card(2, [K.spend(1), K.paid(weave)], R.SELF, "Weaver")
+	var pile: Array[CardData] = []
+	for i: int in 10:
+		pile.append(_filler(9))
+	var e: CombatEngine = _engine([_idle()], [_filler(0), _filler(1), weaver], _flat(), pile)
+	e.gain_moonlight(1)
 	e.play_card(0)
-	assert_eq(e.hand.size(), floori(pool / float(per)))
+	e.play_card(0)
+	var before: int = e.hand.size()
+	e.play_card(0)
+	# The play: Filler, Filler, then Weaver with 3 cards in the sequence, capped.
+	assert_eq(e.hand.size() - (before - 1), cap, "3 cards in the sequence, capped at 2")
+	assert_eq(weave.describe(), "Draw 1 card per card in the sequence (max %d)" % cap)
 
 
-func test_kiss_doubles_on_lit_replays_up_to_its_cap() -> void:
+## Goodnight Kiss: the first resolution hits the base, every replay of the lit entry (an echo too) exactly double.
+func test_kiss_doubles_on_every_replay_never_more() -> void:
 	var amount: int = 3
 	var kiss_hit: DamageEffect = K.paid(K.dmg(amount)) as DamageEffect
-	kiss_hit.doubles_per_payment = true
-	kiss_hit.max_doublings = 1
+	kiss_hit.doubles_on_replay = true
 	var kiss: CardData = K.card(0, [K.spend(2), kiss_hit], R.OPPONENT_FRONT, "Kiss")
-	var e: CombatEngine = _engine([_idle()], [kiss, _filler(1), _filler(2)], _flat())
+	var e: CombatEngine = _engine([_idle()], [kiss, K.card(1, [K.echo(1)], R.SELF)], _flat())
+	e.gain_moonlight(2)
+	for i: int in 2:
+		e.play_card(0)
+	assert_eq(_enemy_hits(e.event_log), [amount, amount * 2, amount * 2] as Array[int], "x2 on the replay and the echo")
+	e = _engine([_idle()], [kiss, _filler(1), _filler(2)], _flat())
 	e.gain_moonlight(2)
 	for i: int in 3:
 		e.play_card(0)
-	assert_eq(_enemy_hits(e.event_log), [amount, amount * 2, amount * 2] as Array[int], "x2 once, never more")
+	assert_eq(_enemy_hits(e.event_log), [amount, amount * 2, amount * 2] as Array[int], "x2 every replay, never x4")
+	e = _engine([_idle()], [kiss, _filler(1), _filler(2)], _flat())
+	for i: int in 3:
+		e.play_card(0)
+	assert_eq(_enemy_hits(e.event_log), [] as Array[int], "unlit: never")
+	assert_eq(kiss.get_rules_text(), "Spend 2: Deal %d damage, doubled on replays (%d, never more)" % [amount, amount * 2])
 #endregion
 
 
@@ -329,21 +351,19 @@ func test_shields_strip_cleanse_and_halve_behind_the_gate() -> void:
 	assert_eq(e.enemies[0].health, 21, "keeps the ceiling of 41 / 2, block ignored")
 
 
-func test_hand_other_counter_is_a_snapshot_with_a_cap() -> void:
-	var cap: int = 3
+func test_hand_other_counter_is_a_snapshot() -> void:
+	var per: int = 2
 	var others: int = 5
-	var pool: GainMoonlightEffect = K.moon(0, C.HAND_OTHER, 1)
-	pool.max_amount = cap
-	var moon_pool: CardData = K.card(0, [pool], R.SELF, "Pool")
+	var moon_pool: CardData = K.card(0, [K.mult_dmg(per, C.HAND_OTHER)], R.OPPONENT_FRONT, "Pool")
 	var hand: Array[CardData] = [moon_pool]
 	for i: int in others:
 		hand.append(_filler(1))
 	var e: CombatEngine = _engine([_idle()], hand, _flat())
 	assert_eq(e.live_info(moon_pool).hand_others, others, "the live count excludes the card itself")
 	e.play_card(0)
-	assert_eq(e.moonlight(), mini(others, cap), "capped")
 	e.play_card(0)
-	assert_eq(e.moonlight(), 2 * mini(others, cap), "the replay agrees with the first resolution (a snapshot)")
+	assert_eq(_enemy_hits(e.event_log), [per * others, per * others] as Array[int],
+			"the replay agrees with the first resolution (a snapshot)")
 
 
 func test_rem_hits_are_capped() -> void:
@@ -377,8 +397,7 @@ func test_a_clone_keeps_the_paid_state_and_the_preview_matches_the_real_play() -
 	for i: int in e.sequence.entries.size():
 		var real: SequenceEntry = e.sequence.entries[i]
 		var copy: SequenceEntry = sim.sequence.entries[i]
-		assert_eq([copy.gate_evaluated, copy.gate_paid, copy.gate_spent, copy.times_paid],
-				[real.gate_evaluated, real.gate_paid, real.gate_spent, real.times_paid])
+		assert_eq([copy.gate_evaluated, copy.gate_paid], [real.gate_evaluated, real.gate_paid])
 	var preview: PlayOutcomePreview = e.preview_play_outcome(0)
 	sim.play_card(0)
 	var before: int = e.enemies[0].health
@@ -413,19 +432,6 @@ func test_a_merged_card_has_one_summed_gate_first() -> void:
 	var capped: CardData = CardMerger.merge(big, big)
 	assert_eq((capped.effects[0] as SpendMoonlightEffect).cost, CardMerger.gate_cap(), "never above the cap")
 	assert_false(CardMerger.merge(_filler(1), _filler(2)).has_spend_gate(), "no gate when neither source has one")
-
-
-func test_a_spend_all_half_never_lowers_a_merged_fixed_cost() -> void:
-	var all_card: CardData = K.card(1, [K.spend(0, true), K.paid(K.blk(2))], R.SELF, "All")
-	var fixed: CardData = K.card(1, [K.spend(9), K.paid(K.blk(5))], R.SELF, "Fixed")
-	var mixed: SpendMoonlightEffect = CardMerger.merge(all_card, fixed).effects[0] as SpendMoonlightEffect
-	assert_false(mixed.all, "a fixed half keeps the gate fixed")
-	assert_eq(mixed.cost, mini(9 + 1, CardMerger.gate_cap()), "the fixed cost plus 1 for the Spend all half")
-	var e: CombatEngine = _engine([_idle()], [CardMerger.merge(all_card, fixed)], _flat())
-	e.gain_moonlight(1)
-	e.play_card(0)
-	assert_eq(e.witch.block, 0, "1 Moonlight does not light it")
-	assert_true((CardMerger.merge(all_card, all_card).effects[0] as SpendMoonlightEffect).all, "two Spend all halves spend all")
 #endregion
 
 
@@ -435,9 +441,12 @@ func test_texts_and_spend_clauses() -> void:
 	assert_eq(punch.get_rules_text(), "Deal 4 damage. Spend 2: +4 damage")
 	var sheep: CardData = K.card(1, [K.spend(2), K.paid(K.draw(2))], R.SELF)
 	assert_eq(sheep.get_rules_text(), "Spend 2: Draw 2 cards")
-	var moonfall: CardData = K.card(2, [K.spend(0, true), K.paid(K.mult_dmg(2, C.SPENT))])
+	var moonfall: CardData = K.card(2, [K.spend(5), K.paid(K.mult_dmg(3, C.SEQUENCE_CARD))])
 	moonfall.sweep = true
-	assert_eq(moonfall.get_rules_text(), "Sweep. Spend all: Deal 2 damage to every enemy per Moonlight spent")
+	assert_eq(moonfall.get_rules_text(), "Sweep. Spend 5: Deal 3 damage to every enemy per card in the sequence")
+	# Lit in hand, the clause shows the damage of the play: played third, 3 x 3 cards.
+	var lit: Array[Dictionary] = moonfall.rules_parts({"moonlight": 5, "position": 3}, true)
+	assert_eq(lit[lit.size() - 1].text, "Spend 5: Deal 9 damage to every enemy")
 	var flurry: CardData = K.card(2, [K.dmg(3), K.dmg(3), K.spend(2), K.paid(K.dmg(3))])
 	assert_eq(flurry.get_rules_text(), "Deal 3 damage twice. Spend 2: hit once more")
 
@@ -451,8 +460,4 @@ func test_the_spend_clause_is_lit_when_the_meter_can_pay_it() -> void:
 	assert_true(enough[enough.size() - 1].lit)
 	assert_true(punch.can_pay_spend({"moonlight": 2}))
 	assert_false(punch.can_pay_spend({"moonlight": 1}))
-	var gate: SpendMoonlightEffect = K.spend(3)
-	assert_eq(gate.would_spend({"moonlight": 5}), 3)
-	assert_eq(gate.would_spend({"moonlight": 1}), 0)
-	assert_eq(K.spend(0, true).would_spend({"moonlight": 4}), 4)
 #endregion

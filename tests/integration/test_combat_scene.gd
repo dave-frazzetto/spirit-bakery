@@ -102,7 +102,7 @@ func test_long_sequences_with_many_replays_and_enemy_actions() -> void:
 func test_moonlight_counter_and_hand_discard() -> void:
 	var deck: Array[CardData] = []
 	for i: int in 6:
-		deck.append(K.card(0, [K.moon(2)], R.SELF, "Glow"))
+		deck.append(K.card(0, [K.blk(1)], R.SELF, "Glow"))
 	var req: CombatRequest = D.request(deck, [K.enemy(99)], 40, 4)
 	var scene: CombatScene = await _start(req)
 	var engine: CombatEngine = scene.get_engine()

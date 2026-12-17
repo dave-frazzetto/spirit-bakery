@@ -6,19 +6,19 @@
 [ext_resource type="Script" path="res://features/combat/effects/lose_block_effect.gd" id="4_q74wk"]
 [ext_resource type="Script" path="res://core/data_types/card_data.gd" id="5_5hiq0"]
 
-[sub_resource type="Resource" id="Resource_27prm"]
+[sub_resource type="Resource" id="Resource_546fc"]
 script = ExtResource("2_frulu")
-cost = 5
+cost = 7
 target = 1
 
-[sub_resource type="Resource" id="Resource_lm7tx"]
+[sub_resource type="Resource" id="Resource_frulu"]
 script = ExtResource("3_nyq46")
 amount = 0
 bonus_per = 9
 bonus_amount = 1
 if_paid = true
 
-[sub_resource type="Resource" id="Resource_ewgpr"]
+[sub_resource type="Resource" id="Resource_nyq46"]
 script = ExtResource("4_q74wk")
 target = 1
 if_paid = true
@@ -31,4 +31,4 @@ school = 1
 sweep = true
 rarity = 2
 cost = 2
-effects = Array[ExtResource("1_546fc")]([SubResource("Resource_27prm"), SubResource("Resource_lm7tx"), SubResource("Resource_ewgpr")])
+effects = Array[ExtResource("1_546fc")]([SubResource("Resource_546fc"), SubResource("Resource_frulu"), SubResource("Resource_nyq46")])

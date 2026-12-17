@@ -233,7 +233,7 @@ func test_mirror_intent_deals_the_intended_damage() -> void:
 
 
 ## Rule: Echo makes earlier cards of the sequence resolve again at once, as replays (Afterimage effects fire): echo(1)
-## the card just before it, echo(0) every card before it in order; with nothing before it the Echo fails.
+## the card just before it (Channel), echo(0) every card before it in order; with nothing before it nothing happens.
 func test_echo_resolves_earlier_cards_again() -> void:
 	var e: CombatEngine = _engine([_idle(1000)], [K.card(0, [K.dmg(1)]), K.card(1, [K.dmg(10)]), K.card(2, [K.echo(1)], R.SELF)])
 	for i: int in 3:
@@ -246,7 +246,70 @@ func test_echo_resolves_earlier_cards_again() -> void:
 	assert_eq(e.enemies[0].health, 1000 - 1 - (101 + 10) - (101 + 10 + 101 + 10), "every card before it again, as replays")
 	e = _engine([_idle()], [K.card(0, [K.echo(1)], R.SELF)])
 	e.play_card(0)
-	assert_eq(K.count_events(e, CombatEvent.Type.EFFECT_FAILED), 1, "nothing to echo")
+	assert_eq(K.count_events(e, CombatEvent.Type.ACTIVATION), 1, "nothing to echo: only its own resolution")
+	assert_eq(K.count_events(e, CombatEvent.Type.EFFECT_FAILED), 0, "and no failure")
+
+
+## Rule: Channel (echo(1)) stays finite and safe: next to Full Moon, after another Channel, after an Ethereal card (which
+## never resolves again), and it echoes the previous PLAYER card, never an enemy entry.
+func test_channel_is_safe_against_loops() -> void:
+	var full_moon: CardData = K.card(1, [ReplaySequenceEffect.new()], R.SELF, "Full Moon")
+	var channel: CardData = K.card(2, [K.echo(1)], R.SELF, "Channel")
+	var e: CombatEngine = _engine([_idle(1000)], [K.card(0, [K.dmg(1)]), full_moon, channel])
+	for i: int in 3:
+		e.play_card(0)
+	assert_false(e.is_over(), "Channel then echoes Full Moon, which does nothing inside an echo: no loop")
+	# Hit 1 on: its play (1); Full Moon's play: replay (1) + Full Moon's replay (1); Channel's play: replay (1), Full Moon
+	# replays it (1), Channel echoes Full Moon (nothing).
+	assert_eq(e.enemies[0].health, 1000 - 5)
+	var hit: CardData = K.card(0, [K.dmg(1)])
+	e = _engine([_idle(1000)], [hit, K.card(1, [K.echo(1)], R.SELF), K.card(2, [K.echo(1)], R.SELF)])
+	for i: int in 3:
+		e.play_card(0)
+	# Play 2: hit, Channel (hit again) = 2. Play 3: hit, Channel (hit), Channel (Channel -> hit) = 3.
+	assert_eq(e.enemies[0].health, 1000 - 1 - 2 - 3, "a Channel of a Channel echoes once more, and stops")
+	var ghost: CardData = K.card(0, [K.dmg(7)])
+	ghost.ethereal = true
+	e = _engine([_idle(1000)], [ghost, K.card(1, [K.echo(1)], R.SELF)])
+	e.play_card(0)
+	e.play_card(0)
+	assert_eq(e.enemies[0].health, 1000 - 7, "an Ethereal card resolves once, Channel or not")
+	# An enemy entry right before it (enemy actions no longer sit in the sequence; set up by hand) is passed over.
+	e = _engine([_idle(1000)], [K.card(0, [K.dmg(1)])])
+	e.play_card(0)
+	var foe: Combatant = e.enemies[0]
+	e.sequence.entries.append(SequenceEntry.of_action(K.action([K.dmg(50, R.OPPONENT_FRONT)]), foe))
+	var own: SequenceEntry = SequenceEntry.of_card(channel, e.witch)
+	e.sequence.entries.append(own)
+	var witch_hp: int = e.witch.health
+	K.echo(1).apply(EffectContext.new(e, e.witch, R.SELF, own))
+	assert_eq(e.witch.health, witch_hp, "the enemy action does not resolve")
+	assert_eq(foe.health, 1000 - 1 - 1, "Channel reaches the player card before it")
+
+
+## Rule: inside an echo a card echoes at most one earlier card, once: a card with two echoes (a merged Channel +
+## Channel) doubles the echo on its own play, but each chain behind it stays a single line instead of branching.
+func test_multi_echo_cards_do_not_branch_inside_an_echo() -> void:
+	var cards: Array[CardData] = [K.card(0, [K.dmg(1)])]
+	for cost: int in range(1, 8):
+		cards.append(K.card(cost, [K.echo(1), K.echo(1)], R.SELF))
+	var e: CombatEngine = _engine([_idle(100000)], cards)
+	for i: int in cards.size():
+		e.play_card(0)
+	var plays: int = K.count_events(e, CombatEvent.Type.CARD_PLAYED)
+	assert_eq(plays, cards.size(), "the whole chain was played")
+	# Play k resolves entries 0..k; each entry j resolving at depth 0 starts two echo chains of at most j resolutions
+	# each, so a play costs at most (k + 1)^2 activations (branching would grow as 2^k).
+	var bound: int = 0
+	for k: int in cards.size():
+		for j: int in k + 1:
+			bound += 1 + 2 * j
+	assert_lte(K.count_events(e, CombatEvent.Type.ACTIVATION), bound, "bounded growth, no exponential branching")
+	# Two-card check: the merged card's own play echoes the opener twice.
+	e = _engine([_idle(1000)], [K.card(0, [K.dmg(1)]), K.card(1, [K.echo(1), K.echo(1)], R.SELF)])
+	e.play_card(0)
+	e.play_card(0)
+	assert_eq(e.enemies[0].health, 1000 - 1 - 1 - 2, "replay 1 + two echoes")
 
 
 ## Rule: at its phase two health share an enemy switches to its phase two action loop (from its first action), is

@@ -2,11 +2,11 @@ class_name DamageEffect
 extends CardEffect
 ## Deal damage. Any hit wakes a sleeping enemy; only a card with the Rude Awakening ability ([member awakening_bonus]
 ## above 0) deals bonus damage to it then. An optional counter adds [member bonus_amount] per counted thing.
-## Dreams (SDD 6 FR-9, FR-10, FR-18): an optional [member multiplier] counter multiplies the hit (Slumber Party: one hit;
-## Moonfall: per Moonlight SPENT by its gate); [member extra_hits_per] adds hits (R.E.M., capped by [member max_extra_hits]);
-## [member doubles_per_payment] doubles the base for each time the card's gate paid before in this sequence (Goodnight
-## Kiss, up to [member max_doublings]). Moonlight adds nothing by itself (PRD moonlight-currency): only a spend gate's
-## [member CardEffect.paid_bonus] raises the hit. Every count is read live, at each hit.
+## Dreams (SDD 6 FR-9, FR-10, FR-18): an optional [member multiplier] counter multiplies the hit (Slumber Party: per
+## living enemy; Moonfall: per card in the sequence); [member extra_hits_per] adds hits (R.E.M., capped by
+## [member max_extra_hits]); [member doubles_on_replay] doubles the base on every replay (Goodnight Kiss). The Moonlight
+## meter is never read (PRD new-moonlight-meter FR-8): only a lit spend gate's [member CardEffect.paid_bonus] raises the
+## hit. Every count is read live, at each hit.
 
 ## Base damage.
 @export_range(0, 99) var amount: int = 2
@@ -23,11 +23,9 @@ extends CardEffect
 @export var extra_hits_per: CardEffect.Counter = CardEffect.Counter.NONE
 ## Cap on the extra hits of [member extra_hits_per] (R.E.M. 3: at most 4 hits). 0 = no cap.
 @export_range(0, 99) var max_extra_hits: int = 0
-## The base doubles for each time this card's spend gate has paid before in this sequence (Goodnight Kiss: paid once,
-## the next resolution hits double). A resolution that does not pay adds nothing; restarts when the card re-enters.
-@export var doubles_per_payment: bool = false
-## Most doublings of [member doubles_per_payment] (1: at most x2, the base x 2 is the card's cap).
-@export_range(0, 20) var max_doublings: int = 1
+## The base is doubled on every replay of the card (Goodnight Kiss: its first resolution hits the base, every replay
+## exactly double, never more). As a paid effect it fires only while the entry is lit.
+@export var doubles_on_replay: bool = false
 ## Most damage one hit of this card does to one enemy, counters and multiplier included (Moonfall: 20). The witch's own
 ## bonuses and Weak come after it. 0 = no maximum.
 @export_range(0, 99) var max_total: int = 0
@@ -59,13 +57,12 @@ func apply(ctx: Object) -> void:
 			c.deal_damage(t, base, awakening_bonus, times)
 
 
-## Base damage of one hit right now: amount, plus the counter bonus, plus the gate's paid bonus when it paid, doubled for
-## each earlier payment of the gate ([member doubles_per_payment]). Public so the intent forecast uses the same math as
-## [method apply].
+## Base damage of one hit right now: amount, plus the counter bonus, plus the gate's paid bonus while lit, doubled on a
+## replay ([member doubles_on_replay]). Public so the intent forecast uses the same math as [method apply].
 func base_for(c: EffectContext) -> int:
 	var base: int = c.number_of(self, amount) + bonus_amount * c.count(bonus_per) + c.bonus_of(self)
-	if doubles_per_payment:
-		base *= 1 << clampi(c.paid_before, 0, max_doublings)
+	if doubles_on_replay and c.replay:
+		base *= 2
 	return base
 
 
@@ -116,36 +113,11 @@ func describe_for(inherited: Targeting.Rule) -> String:
 
 
 func _doubling_phrase() -> String:
-	if not doubles_per_payment or max_doublings <= 0:
-		return ""
-	if max_doublings == 1:
-		return ", doubled if it already paid in this sequence (max %d)" % (amount * 2)
-	return ", doubled each time it paid in this sequence (max %d)" % (amount << max_doublings)
+	return ", doubled on replays (%d, never more)" % (amount * 2) if doubles_on_replay else ""
 
 
 func _multiplier_phrase() -> String:
-	match multiplier:
-		CardEffect.Counter.MOONLIGHT:
-			return " per Moonlight"
-		CardEffect.Counter.SPENT:
-			return " per Moonlight spent"
-		CardEffect.Counter.HAND_OTHER:
-			return " per other card in your hand"
-		CardEffect.Counter.LIVING_ENEMY:
-			return " per living enemy"
-		CardEffect.Counter.SEQUENCE_CARD:
-			return " per card in the sequence"
-		CardEffect.Counter.SEQUENCE_POSITION:
-			return " per position in the sequence"
-		CardEffect.Counter.SLEEPING_ENEMY:
-			return " per sleeping enemy"
-		CardEffect.Counter.CHARMED_ENEMY:
-			return " per charmed enemy"
-		CardEffect.Counter.BLOCK:
-			return " per block you have"
-		CardEffect.Counter.HITS_STOPPED:
-			return " per hit you stopped last turn"
-	return ""
+	return CardEffect.per_phrase(multiplier)
 
 
 func instead_phrase() -> String:
@@ -164,9 +136,9 @@ func paid_bonus_phrase() -> String:
 	return "+%d%s" % [paid_bonus, _multiplier_phrase()]
 
 
-## A paid-only hit scaled by the Moonlight spent shows the real damage while the gate can pay ("Deal 10 damage to every enemy").
+## A paid-only hit scaled by a counter shows the real damage while the clause is lit ("Deal 15 damage to every enemy").
 func describe_paid_live(inherited: Targeting.Rule, prior: CardEffect, info: Dictionary) -> String:
-	if multiplier == CardEffect.Counter.SPENT and int(info.get("spent", 0)) > 0:
+	if multiplier != CardEffect.Counter.NONE and not doubles_on_replay:
 		var text: String = live_text(info)
 		return text.substr(0, 1).to_upper() + text.substr(1)
 	if bonus_per == CardEffect.Counter.BLOCK:
@@ -188,8 +160,7 @@ func describe_paid(inherited: Targeting.Rule, prior: CardEffect = null) -> Strin
 
 ## The live numbers of this effect for [param info] (see [method CardEffect.live_text]): the damage of one hit
 ## ([code]value[/code], before Sequence Might and Weak, which depend on the target), the number of
-## [code]hits[/code] and the pieces of the formula. A doubling card shows its first resolution. An effect that follows a
-## spend gate sees [code]info.spent[/code] (what the gate would pay now) and [code]info.paid[/code].
+## [code]hits[/code] and the pieces of the formula. A doubling card shows its first resolution.
 func _live(info: Dictionary) -> Dictionary:
 	var bonus: int = bonus_amount * _info_count(bonus_per, info)
 	var number: int = number_for(amount, info)
@@ -204,10 +175,6 @@ func _live(info: Dictionary) -> Dictionary:
 
 static func _info_count(counter: CardEffect.Counter, info: Dictionary) -> int:
 	match counter:
-		CardEffect.Counter.MOONLIGHT:
-			return int(info.get("moonlight", 0))
-		CardEffect.Counter.SPENT:
-			return int(info.get("spent", 0))
 		CardEffect.Counter.HAND_OTHER:
 			return int(info.get("hand_others", 0))
 		CardEffect.Counter.LIVING_ENEMY:
@@ -260,10 +227,6 @@ func live_formula(info: Dictionary) -> String:
 
 static func _counter_label(counter: CardEffect.Counter) -> String:
 	match counter:
-		CardEffect.Counter.MOONLIGHT:
-			return "Moonlight"
-		CardEffect.Counter.SPENT:
-			return "Moonlight spent"
 		CardEffect.Counter.HAND_OTHER:
 			return "other cards in hand"
 		CardEffect.Counter.LIVING_ENEMY:
@@ -277,10 +240,6 @@ static func _counter_label(counter: CardEffect.Counter) -> String:
 
 static func _counter_noun(counter: CardEffect.Counter) -> String:
 	match counter:
-		CardEffect.Counter.MOONLIGHT:
-			return "Moonlight"
-		CardEffect.Counter.SPENT:
-			return "Moonlight spent"
 		CardEffect.Counter.HAND_OTHER:
 			return "other cards in your hand"
 		CardEffect.Counter.LIVING_ENEMY:

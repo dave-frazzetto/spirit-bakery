@@ -5,14 +5,14 @@
 [ext_resource type="Script" path="res://features/combat/effects/spend_moonlight_effect.gd" id="2_ejg2y"]
 [ext_resource type="Script" path="res://core/data_types/card_data.gd" id="3_ejg2y"]
 
-[sub_resource type="Resource" id="Resource_2207d"]
+[sub_resource type="Resource" id="Resource_24wl4"]
 script = ExtResource("2_ejg2y")
 target = 1
 
-[sub_resource type="Resource" id="Resource_6nw3u"]
+[sub_resource type="Resource" id="Resource_ejg2y"]
 script = ExtResource("2_24wl4")
-amount = 8
-doubles_per_payment = true
+amount = 6
+doubles_on_replay = true
 if_paid = true
 
 [resource]
@@ -22,4 +22,4 @@ description = "Sweeter and heavier every time."
 school = 1
 rarity = 1
 cost = 1
-effects = Array[ExtResource("1_gqsav")]([SubResource("Resource_2207d"), SubResource("Resource_6nw3u")])
+effects = Array[ExtResource("1_gqsav")]([SubResource("Resource_24wl4"), SubResource("Resource_ejg2y")])

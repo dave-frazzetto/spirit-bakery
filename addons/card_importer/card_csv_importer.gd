@@ -613,7 +613,9 @@ func _parse_value(param: Dictionary, text: String) -> Array:
 		var v: int = _enum_value(param["enum"], text)
 		if v < 0:
 			return []
-		return [v]
+		# An enum with explicit numbers (CardEffect.Counter keeps the ones its .tres files store) maps the name's place to its number.
+		var numbers: PackedInt32Array = param.get("enum_values", PackedInt32Array())
+		return [numbers[v] if v < numbers.size() else v]
 	match type:
 		TYPE_INT:
 			if not text.is_valid_int():
@@ -706,12 +708,18 @@ func _effect_params(script: Script) -> Array[Dictionary]:
 		var usage: int = prop["usage"]
 		if not (usage & PROPERTY_USAGE_EDITOR) or not (usage & PROPERTY_USAGE_STORAGE):
 			continue
-		var p: Dictionary = {"name": String(prop["name"]), "type": int(prop["type"]), "enum": PackedStringArray()}
+		var p: Dictionary = {"name": String(prop["name"]), "type": int(prop["type"]), "enum": PackedStringArray(),
+				"enum_values": PackedInt32Array()}
 		var hint: int = prop["hint"]
 		var hint_string: String = prop["hint_string"]
 		if hint == PROPERTY_HINT_ENUM:
+			var next: int = 0
 			for option: String in hint_string.split(","):
 				p["enum"].append(option.get_slice(":", 0).strip_edges().to_lower().replace(" ", "_"))
+				# "Name:7" when the enum gives its members explicit numbers; otherwise they count up.
+				var number: int = int(option.get_slice(":", 1)) if option.contains(":") else next
+				p["enum_values"].append(number)
+				next = number + 1
 		elif hint == PROPERTY_HINT_RANGE and p["type"] == TYPE_INT:
 			p["min"] = int(hint_string.get_slice(",", 0))
 			p["max"] = int(hint_string.get_slice(",", 1))
@@ -858,8 +866,11 @@ func _field_text(card: CardData, field: String) -> String:
 
 func _value_text(param: Dictionary, value: Variant) -> String:
 	var names: PackedStringArray = param["enum"]
-	if not names.is_empty() and typeof(value) == TYPE_INT and value >= 0 and value < names.size():
-		return names[value].to_lower()
+	if not names.is_empty() and typeof(value) == TYPE_INT:
+		var numbers: PackedInt32Array = param.get("enum_values", PackedInt32Array())
+		var at: int = numbers.find(value) if not numbers.is_empty() else value
+		if at >= 0 and at < names.size():
+			return names[at].to_lower()
 	if value is StatusEffect:
 		return String((value as StatusEffect).id)
 	if value is CardData:

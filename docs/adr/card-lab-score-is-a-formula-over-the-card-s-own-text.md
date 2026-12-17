@@ -15,7 +15,7 @@ deciders: []
 
 ## Status
 
-Accepted.
+Accepted. Amended for the Moonlight meter (PRD `new-moonlight-meter`): Moonlight is no longer priced, a spend is bought once.
 
 ## Context
 
@@ -27,6 +27,7 @@ The first SCORE came from simulated fights: a card's points depended on a sample
 - Prices and assumptions are sliders (`SETTINGS`). Assumptions too small for a slider are constants above the function and are spelled out in the line that uses them.
 - Cheap cards count more than once, because the cards after them replay them. A card earns points for each cheaper card it can follow with 3 mana.
 - "Nothing paid" and "All paid" show the same sum with every payment and condition failing or succeeding.
+- Moonlight (ADR `moonlight-is-a-meter-that-fills-per-resolution-and-spenders-pay-once-when-played`) has no price: the meter fills by itself. A spend is bought once, when the card is played, with the chance that a chain reaches the first card that sees enough (a clean chain shows 0, 2, 5, 9, 14; one slider sets the chance of each further card); the paid effects then count on every replay like the rest of the card.
 - The simulation stays as the "Test fights" column, a second opinion that never changes SCORE. The starting prices were set so that both rank the cards in a similar order.
 
 ## Consequences

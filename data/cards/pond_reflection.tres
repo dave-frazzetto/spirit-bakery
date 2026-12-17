@@ -6,16 +6,16 @@
 [ext_resource type="Script" path="res://features/combat/effects/mirror_intent_effect.gd" id="4_xjxx1"]
 [ext_resource type="Script" path="res://core/data_types/card_data.gd" id="5_vl32s"]
 
-[sub_resource type="Resource" id="Resource_xyj3f"]
+[sub_resource type="Resource" id="Resource_tpf1c"]
 script = ExtResource("2_0wjjk")
 amount = 1
 
-[sub_resource type="Resource" id="Resource_52a3g"]
+[sub_resource type="Resource" id="Resource_0wjjk"]
 script = ExtResource("3_6xg48")
-cost = 3
+cost = 5
 target = 1
 
-[sub_resource type="Resource" id="Resource_76s2g"]
+[sub_resource type="Resource" id="Resource_6xg48"]
 script = ExtResource("4_xjxx1")
 if_paid = true
 
@@ -26,4 +26,4 @@ description = "It did not like what it saw."
 school = 1
 rarity = 1
 cost = 2
-effects = Array[ExtResource("1_tpf1c")]([SubResource("Resource_xyj3f"), SubResource("Resource_52a3g"), SubResource("Resource_76s2g")])
+effects = Array[ExtResource("1_tpf1c")]([SubResource("Resource_tpf1c"), SubResource("Resource_0wjjk"), SubResource("Resource_6xg48")])

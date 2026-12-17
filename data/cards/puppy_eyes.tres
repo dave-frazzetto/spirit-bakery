@@ -2,16 +2,16 @@
 
 [ext_resource type="Script" path="res://core/data_types/card_effect.gd" id="1_iohwi"]
 [ext_resource type="Script" path="res://features/combat/effects/charm_effect.gd" id="2_hibi6"]
-[ext_resource type="Script" path="res://features/combat/effects/gain_moonlight_effect.gd" id="3_lndin"]
+[ext_resource type="Script" path="res://features/combat/effects/block_effect.gd" id="3_iohwi"]
 [ext_resource type="Script" path="res://core/data_types/card_data.gd" id="4_68ein"]
 
-[sub_resource type="Resource" id="Resource_c2v1j"]
+[sub_resource type="Resource" id="Resource_hibi6"]
 script = ExtResource("2_hibi6")
 when = 8
 value = 4
 
-[sub_resource type="Resource" id="Resource_uyah4"]
-script = ExtResource("3_lndin")
+[sub_resource type="Resource" id="Resource_lndin"]
+script = ExtResource("3_iohwi")
 target = 1
 when = 9
 value = 4
@@ -22,4 +22,4 @@ display_name = "Puppy Eyes"
 description = "Works best on the small ones."
 kind = 2
 school = 1
-effects = Array[ExtResource("1_iohwi")]([SubResource("Resource_c2v1j"), SubResource("Resource_uyah4")])
+effects = Array[ExtResource("1_iohwi")]([SubResource("Resource_hibi6"), SubResource("Resource_lndin")])

@@ -7,7 +7,7 @@
 
 [sub_resource type="Resource" id="Resource_ps6pc"]
 script = ExtResource("2_x8cb1")
-cost = 1
+cost = 5
 target = 1
 
 [sub_resource type="Resource" id="Resource_x8cb1"]
