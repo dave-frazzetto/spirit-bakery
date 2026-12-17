@@ -26,6 +26,7 @@ signal revealed()
 @onready var _picker: RewardPicker = %RewardPicker
 @onready var _fx: RevealFx = %Fx
 @onready var _flight: CardFlight = %CardFlight
+@onready var _audio: RevealAudio = %Audio
 
 ## Counts the sequences started: one that finds a newer number after a wait has been replaced and stops.
 var _sequence: int = 0
@@ -70,6 +71,10 @@ func tap() -> void:
 
 func get_picker() -> RewardPicker:
 	return _picker
+
+
+func get_audio() -> RevealAudio:
+	return _audio
 
 
 ## Deals [param offer] face down and reveals it; the first offer of a batch opens the screen. [param instant]
@@ -123,15 +128,21 @@ func close(instant: bool = false) -> void:
 		return
 	var sequence: int = _begin()
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_audio.fade_out()
 	if not await _clear_table(sequence):
 		return
 	_new_tween().tween_property(self, ^"modulate:a", 0.0, settings.fade_out_seconds)
 	if await _tween_done(sequence):
-		cancel()
+		_take_down()
 
 
-## Takes the screen down at once, from any step (the run was abandoned).
+## Takes the screen down and silences it at once, from any step (the run was abandoned).
 func cancel() -> void:
+	_take_down()
+	_audio.stop()
+
+
+func _take_down() -> void:
 	_begin()
 	_picker.clear()
 	_fx.clear()
@@ -148,6 +159,7 @@ func _open_screen() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	modulate.a = 1.0
 	show()
+	_audio.start_ambient()
 
 
 #region Ritual
@@ -158,6 +170,7 @@ func _ritual(sequence: int) -> bool:
 	_set_shown(0.0)
 	_picker.modulate.a = 0.0
 	_skip = LevelRevealSkip.new(GameState.get_flag(LevelRevealSkip.SEEN_FLAG), settings.skip_taps)
+	_audio.set_chimes(true)
 	var clear_at: float = settings.fade_in_seconds + settings.zoom_seconds * settings.fog_clear_start
 	var tween: Tween = _new_tween().set_parallel()
 	tween.tween_method(_set_shown, 0.0, 1.0, settings.fade_in_seconds)
@@ -169,6 +182,7 @@ func _ritual(sequence: int) -> bool:
 	if not await _tween_done(sequence):
 		return false
 	_skip = null
+	_audio.set_chimes(false)
 	return true
 
 
@@ -256,10 +270,12 @@ func _flip_all(sequence: int, plain: bool) -> void:
 func _reveal_card(sequence: int, step: LevelRevealPlan.Step) -> bool:
 	var view: RewardCard = _picker.get_cards()[step.index]
 	if step.shake_seconds > 0.0:
+		_audio.play_shake(step.effect)
 		view.add_shake(_new_tween(), step.shake_seconds, step.shake_from, step.shake_to)
 		if not await _tween_done(sequence):
 			return false
 	if step.flight_seconds > 0.0:
+		_audio.play_flight()
 		_flight.add_flight(_new_tween(), view.get_global_rect(), step.flight_seconds, settings.rare_flight_turns, settings.rare_gold)
 		view.get_turn().hide()
 		if not await _tween_done(sequence):
@@ -270,6 +286,7 @@ func _reveal_card(sequence: int, step: LevelRevealPlan.Step) -> bool:
 
 
 func _on_face_shown(view: RewardCard, effect: LevelRevealPlan.Effect) -> void:
+	_audio.play_face(effect)
 	var at: Vector2 = view.get_global_rect().get_center()
 	match effect:
 		LevelRevealPlan.Effect.COMMON:
@@ -334,6 +351,7 @@ func _clear_table(sequence: int) -> bool:
 func _begin() -> int:
 	_sequence += 1
 	_skip = null
+	_audio.set_chimes(false)
 	if _tween != null:
 		_tween.kill()
 	_tween = null

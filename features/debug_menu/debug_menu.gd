@@ -12,6 +12,10 @@ signal back_requested()
 
 ## Payload key: true when the menu is an overlay over a paused scene, not a routed scene.
 const KEY_OVERLAY := &"overlay"
+## Cards of a level-up offer whose rarity the Dungeon tab can force.
+const FORCED_SLOTS := 3
+## Set once the first level-up reveal of a save was watched; from then on taps skip its ritual.
+const LEVEL_REVEAL_FLAG := &"level_reveal_seen"
 
 ## Folder whose CardData .tres files the Cards tab offers.
 @export_dir var cards_dir: String = "res://data/cards"
@@ -29,7 +33,7 @@ const KEY_OVERLAY := &"overlay"
 ## Story flags set by "End game at bakery" on top of [member fresh_game_flags] and of every save-scoped once-only
 ## story beat flag of data/story (all onboarding counts as seen). Flags no story beat records, such as Obi's tour.
 @export var end_game_flags: Array[StringName] = [&"night_shift_tour_seen", &"espresso_tour_seen",
-		&"milk_tour_seen"]
+		&"milk_tour_seen", LEVEL_REVEAL_FLAG]
 ## Obols the end game starts with.
 @export var end_game_obols: int = 9999
 ## Popularity moved by the -/+ buttons of the Bakery tab.
@@ -121,6 +125,7 @@ func _ready() -> void:
 	_run_hp = HpControl.new(_dungeon_box, "Current HP (exploring)", "No run is active",
 			func(value: int) -> void: set_run_health(value))
 	_build_bone_buttons()
+	_build_reveal_controls()
 	_fight_hp = HpControl.new(_combat_box, "Current HP (live fight)", "No fight is running",
 			func(value: int) -> void: set_fight_health(value))
 	_add_card_button.pressed.connect(_on_add_card_pressed)
@@ -285,6 +290,56 @@ func add_run_level() -> void:
 		return
 	run_control.add_level()
 	_done("Obi level %d, %d bones (the offer opens when you resume)" % [run_control.get_level(), run_control.get_bones()])
+
+
+## The Dungeon tab's level-up reveal: "Reset level reveal" and one rarity picker per card of the live run's offers.
+func _build_reveal_controls() -> void:
+	var reset := Button.new()
+	reset.text = "Reset level reveal (the next one cannot be skipped)"
+	reset.pressed.connect(reset_level_reveal)
+	_dungeon_box.add_child(reset)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override(&"separation", 16)
+	var label := Label.new()
+	label.text = "Force rarities (live run)"
+	row.add_child(label)
+	var forced: Array[int] = []
+	if LiveSession.run != null:
+		forced = LiveSession.run.get_forced_rarities()
+	var pickers: Array[OptionButton] = []
+	for slot: int in FORCED_SLOTS:
+		var picker := OptionButton.new()
+		picker.add_item("Random", 0)
+		for rarity: CardData.Rarity in [CardData.Rarity.COMMON, CardData.Rarity.UNCOMMON, CardData.Rarity.RARE]:
+			picker.add_item(String(CardData.Rarity.find_key(rarity)).capitalize(), rarity + 1)
+		picker.select(picker.get_item_index(forced[slot] + 1 if slot < forced.size() else 0))
+		picker.disabled = LiveSession.run == null
+		pickers.append(picker)
+		row.add_child(picker)
+	for picker: OptionButton in pickers:
+		picker.item_selected.connect(func(_index: int) -> void:
+			var rarities: Array[int] = []
+			for each: OptionButton in pickers:
+				rarities.append(each.get_selected_id() - 1)
+			force_rarities(rarities))
+	_dungeon_box.add_child(row)
+
+
+func reset_level_reveal() -> void:
+	GameState.set_flag(LEVEL_REVEAL_FLAG, false)
+	_done("The next level-up reveal plays in full, as the first one of a save")
+
+
+## The live run's next level-up offers get these rarities (-1 = rolled), until changed or the run ends.
+func force_rarities(rarities: Array[int]) -> void:
+	var run_control: LiveRunControl = LiveSession.run
+	if run_control == null:
+		_done("No run is active")
+		return
+	run_control.set_forced_rarities(rarities)
+	var names: Array = rarities.map(func(rarity: int) -> String:
+		return "random" if rarity < 0 else String(CardData.Rarity.find_key(rarity)).to_lower())
+	_done("Next level-up offers: %s" % ", ".join(names))
 
 
 ## Sets the live run's current HP (Dungeon tab, while exploring). 0 ends the run like a lost fight when play resumes.

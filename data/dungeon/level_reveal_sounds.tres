@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="LevelRevealSounds" format=3]
+
+[ext_resource type="Script" path="res://features/dungeon/data_types/level_reveal_sounds.gd" id="1"]
+[ext_resource type="AudioStream" path="res://assets/audio/music/reveal_ambient.wav" id="2"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/reveal_chime_soft.wav" id="3"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/reveal_flip_plain.wav" id="4"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/reveal_flip_common.wav" id="5"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/reveal_shake_uncommon.wav" id="6"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/reveal_flip_uncommon.wav" id="7"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/reveal_shake_rare.wav" id="8"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/reveal_rare_fly.wav" id="9"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/reveal_rare_boom.wav" id="10"]
+
+[resource]
+script = ExtResource("1")
+ambient = ExtResource("2")
+chime = ExtResource("3")
+flip_plain = ExtResource("4")
+flip_common = ExtResource("5")
+shake_uncommon = ExtResource("6")
+flip_uncommon = ExtResource("7")
+shake_rare = ExtResource("8")
+rare_fly = ExtResource("9")
+rare_boom = ExtResource("10")
