@@ -11,6 +11,8 @@ func _engine(passives: WitchPassives, hand: Array[CardData], foes: Array[EnemyDa
 	enc.enemies = foes if not foes.is_empty() else ([Kit.enemy(500)] as Array[EnemyData])
 	var own := CombatSettings.new()
 	own.auto_end_turn = false
+	# The meter's own +1 per resolution is off: these tests read what the stars add.
+	own.moonlight_per_resolution = 0
 	var e := CombatEngine.new()
 	e.setup(enc, [] as Array[CardData], health, 40, 7, own)
 	e.witch_passives = passives

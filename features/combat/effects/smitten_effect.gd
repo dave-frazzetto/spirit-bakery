@@ -27,10 +27,6 @@ func apply(ctx: Object) -> void:
 			c.apply_status(enemy, STATUS, stacks)
 
 
-func worth_paying(ctx: Object) -> bool:
-	return EffectText.cast(ctx).engine.enemies.any(func(e: Combatant) -> bool: return e.is_charmed() and not e.is_immune(STATUS.id))
-
-
 func describe() -> String:
 	if amount == 1 and multiplier == CardEffect.Counter.SPENT:
 		return "Charmed enemies gain it as Smitten"

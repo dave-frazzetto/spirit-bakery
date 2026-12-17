@@ -15,11 +15,6 @@ func apply(ctx: Object) -> void:
 			c.deal_damage(t, intended + extra)
 
 
-func worth_paying(ctx: Object) -> bool:
-	var c: EffectContext = EffectText.cast(ctx)
-	return c.resolve_targets(target).any(func(t: Combatant) -> bool: return c.engine.intended_attack(t) + extra > 0)
-
-
 func describe() -> String:
 	return "Deal the enemy's own attack%s to it" % (" +%d" % extra if extra > 0 else "")
 

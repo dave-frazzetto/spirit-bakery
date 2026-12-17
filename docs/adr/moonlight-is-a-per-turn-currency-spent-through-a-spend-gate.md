@@ -6,10 +6,14 @@ tags: []
 generated:
   by: arkouda/0.8.0
   at: 2026-12-16T15:36:44Z
-status: stable
-lifecycle: accepted
+status: deprecated
+lifecycle: superseded
+superseded_by: moonlight-is-a-meter-that-fills-per-resolution-and-spenders-pay-once-when-played
 deciders: []
 ---
+
+> Superseded by `moonlight-is-a-meter-that-fills-per-resolution-and-spenders-pay-once-when-played`: Moonlight is a meter
+> that fills by 1 per resolution, and a spender pays once, when played.
 
 # Moonlight is a per-turn currency spent through a spend gate
 

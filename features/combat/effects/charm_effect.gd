@@ -17,10 +17,6 @@ func apply(ctx: Object) -> void:
 			c.apply_status(t, STATUS)
 
 
-func worth_paying(ctx: Object) -> bool:
-	return _targets(EffectText.cast(ctx)).any(func(t: Combatant) -> bool: return not t.is_charmed() and not t.is_immune(STATUS.id))
-
-
 func _targets(c: EffectContext) -> Array[Combatant]:
 	var aimed: Array[Combatant] = c.resolve_targets(target)
 	if not others:

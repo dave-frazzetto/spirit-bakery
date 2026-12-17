@@ -119,7 +119,7 @@ func test_draw() -> void:
 func test_status_the_witch_gives_herself_expires_at_the_end_of_her_turn() -> void:
 	var e: CombatEngine = K.engine([K.enemy(50)], [K.card(0, [K.status_fx(1, 1, R.SELF)])])
 	e.play_card(0)
-	assert_eq(e.witch.statuses.size(), 1)
+	assert_eq(e.witch.statuses.filter(func(st: StatusEffect) -> bool: return not st is MoonlightStatus).size(), 1)
 	var mark: int = e.event_log.size()
 	e.end_turn()
 	assert_eq(e.witch.statuses.size(), 0, "expired at the end of her turn")
@@ -172,7 +172,7 @@ func test_reapplying_a_status_adds_stacks() -> void:
 	assert_eq(e.enemies[0].statuses[0].stacks, 4, "2 stacks, then 2 more from the replay")
 	var last_applied: int = 0
 	for ev: CombatEvent in e.event_log:
-		if ev.type == CombatEvent.Type.STATUS_APPLIED:
+		if ev.type == CombatEvent.Type.STATUS_APPLIED and ev.target == e.enemies[0]:
 			last_applied = ev.amount
 	assert_eq(last_applied, 4)
 

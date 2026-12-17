@@ -1,8 +1,8 @@
 class_name ReplaySequenceEffect
 extends CardEffect
 ## Full Moon: every other card of the sequence that already resolved does so again, in order ([member count] times), as replays.
-## A replay caused by another effect never starts this one, so two copies cannot loop, and its spend gate does not pay when
-## there is nothing to replay.
+## A replay caused by another effect never starts this one, so two copies cannot loop. Each replay adds to the Moonlight
+## meter like any resolution.
 
 ## How many times the rest of the sequence resolves again.
 @export_range(1, 9) var count: int = 1
@@ -21,14 +21,7 @@ func apply(ctx: Object) -> void:
 			c.engine.resolve_again(e, c.echo_depth)
 
 
-func worth_paying(ctx: Object) -> bool:
-	var c: EffectContext = EffectText.cast(ctx)
-	return c.echo_depth == 0 and not _others(c).is_empty()
-
-
 func _others(c: EffectContext) -> Array[SequenceEntry]:
-	if c.breaks_sequence:
-		return []
 	return c.engine.sequence.entries.filter(func(e: SequenceEntry) -> bool:
 		return e != c.entry and not e.is_enemy() and e.times_resolved > 0 and not e.card.ethereal)
 

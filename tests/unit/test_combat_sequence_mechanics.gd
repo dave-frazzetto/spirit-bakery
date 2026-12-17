@@ -9,19 +9,23 @@ const C = CardEffect.Counter
 const Combo = SequenceTracker.Combination
 
 
-func _ladder() -> CombatSettings:
+## The meter's own gain is off unless a test asks for it ([param per_resolution]): Moonlight is set by hand here, so
+## Moon-phase payments read plainly.
+func _ladder(per_resolution: int = 0) -> CombatSettings:
 	var s := CombatSettings.new()
 	s.allow_same_cost = false
 	s.allow_same_kind = false
 	s.allow_descending = false
+	s.moonlight_per_resolution = per_resolution
+	s.moonlight_cap = 0
 	return s
 
 
-func _engine(hand: Array[CardData], mana: int = 99, foes: Array[EnemyData] = []) -> CombatEngine:
+func _engine(hand: Array[CardData], mana: int = 99, foes: Array[EnemyData] = [], settings: CombatSettings = null) -> CombatEngine:
 	var enemies: Array[EnemyData] = foes.duplicate()
 	if enemies.is_empty():
 		enemies.append(K.enemy(1000))
-	var e: CombatEngine = K.engine(enemies, hand, [], [], _ladder())
+	var e: CombatEngine = K.engine(enemies, hand, [], [], settings if settings != null else _ladder())
 	e.mana = mana
 	return e
 
@@ -214,12 +218,13 @@ func test_moon_phase_is_the_sole_link_only_when_nothing_else_fits() -> void:
 
 #region Ethereal
 func test_ethereal_resolves_once() -> void:
-	var ghost: CardData = _ethereal(0, [K.moon(1)])
-	var e: CombatEngine = _engine([ghost, _filler(1), _filler(2)])
+	var ghost: CardData = _ethereal(0)
+	var per: int = 1
+	var e: CombatEngine = _engine([ghost, _filler(1), _filler(2)], 99, [], _ladder(per))
 	e.play_card(0)
 	e.play_card(0)
 	e.play_card(0)
-	assert_eq(e.moonlight(), 1, "its Moonlight came once, not on the two replays")
+	assert_eq(e.moonlight(), per * (1 + 1 + 2), "it fills the meter once, not on the two replays")
 	var activations: int = 0
 	for ev: CombatEvent in _of_type(e.event_log, CombatEvent.Type.ACTIVATION):
 		if ev.entry != null and ev.entry.card == ghost:

@@ -16,19 +16,18 @@ var echo_depth: int = 0
 ## Index in [member CombatEngine.enemies] where spawns go (-1 = right behind a living source, else at the back). Set to
 ## the dead enemy's old place for on-death effects, so a split takes its place.
 var spawn_at: int = -1
-## Moonlight currency (PRD moonlight-currency): whether the card's nearest spend gate ([SpendMoonlightEffect]) paid on THIS
-## resolution. A context lives for one resolution, so every first play, replay, echo and on-death run starts unpaid.
-## Effects after the gate read it ([member CardEffect.if_paid], [member CardEffect.paid_bonus]).
+## Moonlight meter (PRD new-moonlight-meter): whether the entry's spend gate ([SpendMoonlightEffect]) is lit on THIS
+## resolution. It pays once, on the first resolution, and stores the result on the entry
+## ([member SequenceEntry.gate_paid]); on every replay the gate copies it back here. Effects after the gate read it
+## ([member CardEffect.if_paid], [member CardEffect.paid_bonus]).
 var paid: bool = false
-## Moonlight the nearest gate paid on this resolution (the SPENT counter); 0 when it did not pay.
+## Moonlight the gate paid (the SPENT counter; the same amount on every replay of a lit entry); 0 when unlit.
 var spent: int = 0
-## How many times this entry's gate had paid before this resolution began (a snapshot, so Goodnight Kiss doubles from
-## the NEXT resolution on).
+## How many resolutions of this entry had fired its paid effects before this one began (a snapshot of
+## [member SequenceEntry.times_paid], so Goodnight Kiss doubles from the first replay on).
 var paid_before: int = 0
 ## Whether a hit of this resolution defeated an enemy (the KILLED condition, Shooting Star).
 var killed: bool = false
-## Only for a look ahead ([method CombatEngine.live_info]): the card would start a new sequence, so the cards now in it are gone.
-var breaks_sequence: bool = false
 var _counted_payment: bool = false
 
 
@@ -68,8 +67,9 @@ func number_of(effect: CardEffect, base: int) -> int:
 	return effect.number_for(base, facts()) if effect.swaps_number() else base
 
 
-## The gate paid [param amount] Moonlight on this resolution: effects after it see [member paid] and [member spent], and
-## the entry remembers one more payment ([member SequenceEntry.times_paid], once per resolution however many gates).
+## The entry is lit on this resolution, its gate having paid [param amount] (now or on its first resolution): effects
+## after it see [member paid] and [member spent], and the entry counts one more lit resolution
+## ([member SequenceEntry.times_paid], once per resolution).
 func record_payment(amount: int) -> void:
 	paid = true
 	spent = amount

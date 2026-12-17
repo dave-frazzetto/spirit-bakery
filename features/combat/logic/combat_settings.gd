@@ -37,11 +37,13 @@ extends Resource
 @export_range(1, 8) var max_living_enemies: int = 4
 @export_group("")
 @export_group("Moonlight")
-## Template of the witch's Moonlight status (her per-turn currency, PRD moonlight-currency: no passive bonus, spent by
-## cards). Null = a plain [MoonlightStatus] with id `moonlight`.
+## Template of the witch's Moonlight status (the meter, PRD new-moonlight-meter: it fills as her cards resolve, spenders
+## pay from it, it empties at the end of her turn). Null = a plain [MoonlightStatus] with id `moonlight`.
 @export var moonlight: MoonlightStatus
-## Most Moonlight the witch can hold at once. 0 = no cap (the default: PRD moonlight-currency FR-1).
-@export_range(0, 999) var moonlight_cap: int = 0
+## Most Moonlight the meter holds at once; the excess is lost (FR-3). 0 = no cap.
+@export_range(0, 999) var moonlight_cap: int = 15
+## Moonlight added after each resolution of a player card in the sequence (first play, replays, echoes; FR-1).
+@export_range(0, 99) var moonlight_per_resolution: int = 1
 @export_group("")
 
 
