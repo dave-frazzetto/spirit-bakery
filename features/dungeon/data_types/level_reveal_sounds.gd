@@ -7,14 +7,14 @@ extends Resource
 ## Quiet loop from the moment the ball appears until the screen closes (Music bus).
 @export var ambient: AudioStream
 @export_range(-60.0, 6.0, 0.5, "suffix:dB") var ambient_db: float = -24.0
-@export_range(0.0, 10.0, 0.1, "suffix:s") var ambient_fade_in: float = 2.5
+@export_range(0.0, 10.0, 0.1, "suffix:s") var ambient_fade_in: float = 1.7
 @export_range(0.0, 10.0, 0.1, "suffix:s") var ambient_fade_out: float = 0.8
 @export_group("Chimes")
 ## Soft chime that rings now and then while the viewer sinks into the ball.
 @export var chime: AudioStream
 @export_range(-60.0, 6.0, 0.5, "suffix:dB") var chime_db: float = -16.0
 ## Seconds between two chimes, picked at random between x and y.
-@export var chime_every: Vector2 = Vector2(0.5, 1.3)
+@export var chime_every: Vector2 = Vector2(0.33, 0.87)
 ## The pitches a chime picks from, in semitones.
 @export var chime_pitches: Array[float] = [-3.0, 0.0, 4.0]
 @export_group("Cards")
