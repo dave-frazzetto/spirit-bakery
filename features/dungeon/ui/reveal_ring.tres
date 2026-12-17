@@ -1,4 +1,4 @@
-[gd_resource type="GradientTexture2D" format=3]
+[gd_resource type="GradientTexture2D" format=3 uid="uid://cucfng4ylmusr"]
 
 [sub_resource type="Gradient" id="Ring"]
 offsets = PackedFloat32Array(0, 0.55, 0.82, 0.9, 1)
