@@ -1,6 +1,8 @@
 // Card Lab rules: CSV and effect parsing, a small turn simulator and the SCORE formula. No DOM in here, so it also runs in
 // a Web Worker (the page) and in Node (checks). It is a simplified copy of features/combat/logic, not the engine: enemy
-// block, shield charges, Poison, Frail and spores are left out.
+// block, shield charges, Poison, Frail, Sleep and spores are left out. Moonlight is the meter of PRD new-moonlight-meter:
+// +1 after each resolution of a card (cap 15), a spender pays once when played and its paid effects fire on every
+// replay, the meter empties at the end of the turn.
 (function (root) {
   "use strict";
 
@@ -35,27 +37,25 @@
   }
 
   // ---------- effects cell ----------
-  // name: [positional parameters, defaults]
+  // name: [positional parameters, defaults]. The player abilities of the game's importer catalog
+  // (import_cards.gd -- --catalog); the enemy-only ones (heal, gain_attack_bonus, wake, spawn_enemies, attach_spores) are left out.
   const EFFECTS = {
-    damage: [["amount"], { amount: 2, max_doublings: 1 }], block: [["amount"], { amount: 2 }],
-    gain_moonlight: [["amount"], { amount: 1 }], spend_moonlight: [["cost", "all"], { cost: 2 }],
-    draw: [["count"], { count: 1 }], draw_per_moonlight: [["per"], { per: 2 }], gain_mana: [["amount"], { amount: 1 }],
+    damage: [["amount"], { amount: 2 }], block: [["amount"], { amount: 2 }], spend_moonlight: [["cost"], { cost: 2 }],
+    draw: [["count"], { count: 1 }], gain_mana: [["amount"], { amount: 1 }],
     apply_status: [["status", "stacks"], { stacks: 1 }], add_cards: [["card", "count"], { count: 1 }],
     discount_next_card: [["amount"], { amount: 1 }], strip_shield: [["count"], { count: 1 }], cleanse: [[], {}],
     gain_shield: [["amount", "cap"], { amount: 1, cap: 0 }], halve_health: [[], {}], mirror_intent: [["extra"], { extra: 0 }],
-    // New abilities, not in the game yet.
-    recoil: [["amount"], { amount: 1 }], lose_block: [[], {}],
-    charm: [[], {}], smitten: [["amount"], { amount: 1 }],
-    replay_sequence: [["count"], { count: 1 }],
+    recoil: [["amount"], { amount: 1 }], lose_block: [[], {}], charm: [[], {}], smitten: [["amount"], { amount: 1 }],
+    replay_sequence: [["count"], { count: 1 }], echo: [["cards"], { cards: 1 }],
   };
   const WORDS = {
     timing: ["always", "afterimage"],
-    counter: ["none", "sequence_card", "living_enemy", "sequence_position", "spent", "hand_other", "moonlight", "charmed_enemy", "block", "hits_stopped"],
-    when: ["sequence_at_least", "block_at_least", "spent_at_least", "intent_at_most", "intent_above", "any_charmed", "no_moonlight", "half_health", "killed"],
+    counter: ["none", "sequence_card", "sleeping_enemy", "charmed_enemy", "living_enemy", "sequence_position", "hand_other", "block", "hits_stopped"],
+    when: ["sequence_at_least", "block_at_least", "any_charmed", "half_health", "killed", "intent_at_most", "intent_above"],
   };
   const COUNTER_KEYS = ["bonus_per", "multiplier", "extra_hits_per"];
-  const NUMBER_KEYS = ["paid_bonus", "bonus_amount", "max_amount", "max_total", "max_extra_hits", "max_doublings", "value", "instead"];
-  const FLAG_KEYS = ["if_paid", "others", "doubles_per_payment"];
+  const NUMBER_KEYS = ["paid_bonus", "bonus_amount", "max_total", "max_extra_hits", "awakening_bonus", "value", "instead"];
+  const FLAG_KEYS = ["if_paid", "others", "doubles_on_replay", "into_draw_pile"];
 
   function parseEffects(text) {
     const effects = [], errors = [];
@@ -69,14 +69,14 @@
         const eq = arg.indexOf("=");
         const key = eq >= 0 ? arg.slice(0, eq).trim() : def[0][pos++];
         const raw = eq >= 0 ? arg.slice(eq + 1).trim() : arg;
-        const known = key && (def[0].includes(key) || key === "timing" || key === "when" || COUNTER_KEYS.includes(key) || NUMBER_KEYS.includes(key) || FLAG_KEYS.includes(key));
+        const known = key && (def[0].includes(key) || key === "timing" || key === "when" || key === "target" || COUNTER_KEYS.includes(key) || NUMBER_KEYS.includes(key) || FLAG_KEYS.includes(key));
         if (!known) { errors.push(`${m[1]}: unknown setting "${arg}"`); continue; }
-        if (FLAG_KEYS.includes(key) || key === "all") { e[key] = raw === "yes" || raw === "true"; continue; }
-        if (key === "status" || key === "card") { e[key] = raw; continue; }
+        if (FLAG_KEYS.includes(key)) { e[key] = raw === "yes" || raw === "true"; continue; }
+        if (key === "status" || key === "card" || key === "target") { e[key] = raw; continue; }
         if (key === "timing" || key === "when" || COUNTER_KEYS.includes(key)) {
           const list = WORDS[COUNTER_KEYS.includes(key) ? "counter" : key];
-          if (!list.includes(raw)) errors.push(`${m[1]}: unknown ${key} "${raw}"`);
-          if (raw !== "none") e[key] = raw;
+          if (!list.includes(raw) && !(key === "when" && raw === "always")) errors.push(`${m[1]}: unknown ${key} "${raw}"`);
+          if (raw !== "none" && !(key === "when" && raw === "always")) e[key] = raw;
           continue;
         }
         if (!/^-?\d+$/.test(raw)) { errors.push(`${m[1]}: "${raw}" is not a number`); continue; }
@@ -106,9 +106,10 @@
   const DECKS = {
     starter: { label: "Starter deck", cards: [...rep("moonlight_beam", 2), ...rep("pillow_punch", 4), ...rep("dreamcatcher", 4)] },
     mixed: { label: "Mixed deck", cards: [...START, ...rep("moonlight_crystal", 2), "comet_shower", "pillow_flurry", "goodnight_kiss", "lucid_glimpse", "crusty_loaf", "dream_bridge"] },
-    moonburst: { label: "Moonburst deck", cards: [...START, "moonlight_crystal", ...rep("hush", 2), ...rep("channel", 2), "alarm_clock", "goodnight_kiss", "rooster_call"] },
-    glacier: { label: "Glacier deck", cards: [...START, ...rep("night_watch", 2), ...rep("pinfeather_pillow", 2), "blanket_fort", "dream_shield", "snow_angel", "featherfall"] },
-    charm: { label: "Charm deck", cards: [...START, "moonlight_crystal", ...rep("heart_shaped_cookie", 2), ...rep("moonstruck_glance", 2), "sweet_talk", "serenade", "jealous_spark"] },
+    // The meter fills by chaining, so the builds bring cheap chain cards and spenders, no Moonlight makers.
+    moonburst: { label: "Moonburst deck", cards: [...START, "hush", "counting_breaths", ...rep("channel", 2), "alarm_clock", "goodnight_kiss", "rooster_call", "moonfall"] },
+    glacier: { label: "Glacier deck", cards: [...START, ...rep("night_watch", 2), ...rep("pinfeather_pillow", 2), "dream_shield", "cuddle_up", "snow_angel", "featherfall"] },
+    charm: { label: "Charm deck", cards: [...START, "puppy_eyes", ...rep("heart_shaped_cookie", 2), ...rep("moonstruck_glance", 2), "sweet_talk", "serenade", "jealous_spark"] },
   };
   // hp and the attack of each turn in its loop, from data/enemies (second loop: the Brood Queen below half health).
   const FIGHTS = {
@@ -117,6 +118,7 @@
     boss: { label: "Boss", note: "the Brood Queen alone", enemies: [[95, [0, 11, 3], [15, 4, 15]]] },
   };
   const HAND = 4, MANA = 3, HEALTH = 40, MAX_TURNS = 8, RECOIL_MAX = 6, NODE_LIMIT = 260;
+  const MOONLIGHT_CAP = 15;  // CombatSettings.moonlight_cap; every resolution of a card adds 1
 
   function rng(seed) {
     return () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -124,21 +126,20 @@
   function shuffle(a, rand) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
   // What a card is credited with, in raw amounts; weights turn these into points afterwards.
-  const CATS = ["damage", "recoil", "redirect", "block", "prevented", "moonlight", "spent", "draw", "mana", "other", "link"];
+  const CATS = ["damage", "recoil", "redirect", "block", "prevented", "draw", "mana", "other", "link"];
   const CAT = Object.fromEntries(CATS.map((c, i) => [c, i]));
 
   function newFight(pool, deck, fight, seed) {
     return {
       draw: shuffle(deck.slice(), rng(seed)), hand: [], disc: [], mana: 0, ml: 0, discount: 0, discountBy: -1,
-      block: 0, blockBy: [], shields: [], recoil: [], echoing: false, hitsStopped: 0, hp: HEALTH, seq: [], turn: 0, seed,
-      mlGain: [], mlSpent: 0, aim: 0,
+      block: 0, blockBy: [], shields: [], recoil: [], hitsStopped: 0, hp: HEALTH, seq: [], turn: 0, seed, aim: 0,
       en: FIGHTS[fight].enemies.map(([hp, loop, loop2]) => ({ hp, max: hp, loop, loop2, step: 0, charm: -1, smit: [], weak: [] })),
     };
   }
   function clone(s) {
     return {
       ...s, draw: s.draw.slice(), hand: s.hand.slice(), disc: s.disc.slice(), blockBy: s.blockBy.slice(), shields: s.shields.slice(),
-      recoil: s.recoil.slice(), mlGain: s.mlGain.slice(), seq: s.seq.map(e => ({ ...e })),
+      recoil: s.recoil.slice(), seq: s.seq.map(e => ({ ...e })),
       en: s.en.map(e => ({ ...e, smit: e.smit.slice(), weak: e.weak.slice() })),
     };
   }
@@ -165,11 +166,9 @@
     switch (w) {
       case "sequence_at_least": return s.seq.length >= value;
       case "block_at_least": return s.block >= value;
-      case "spent_at_least": return ctx.spent >= value;
       case "intent_at_most": return !!e && e.hp > 0 && intent(e) <= value;
       case "intent_above": return !e || e.hp <= 0 || intent(e) > value;
       case "any_charmed": return s.en.some(x => x.hp > 0 && x.charm >= 0);
-      case "no_moonlight": return s.ml === 0;
       case "half_health": return s.hp <= HEALTH / 2;
       case "killed": return ctx.killed;
     }
@@ -180,9 +179,7 @@
       case "sequence_card": return s.seq.length;
       case "living_enemy": return s.en.filter(e => e.hp > 0).length;
       case "sequence_position": return s.seq.indexOf(entry) + 1;
-      case "spent": return ctx.spent;
       case "hand_other": return entry.others;
-      case "moonlight": return s.ml;
       case "charmed_enemy": return s.en.filter(e => e.hp > 0 && e.charm >= 0).length;
       case "block": return s.block;
       case "hits_stopped": return s.hitsStopped;
@@ -191,10 +188,11 @@
   }
 
   // Resolves one entry once. Returns a rough point value of the resolution, used to credit the link that caused it.
-  function resolve(pool, s, entry, led, log) {
+  // depth > 0: an extra resolution caused by Channel or Full Moon (as the engine's echo_depth).
+  function resolve(pool, s, entry, led, log, depth = 0) {
     const card = pool[entry.c], owner = entry.c;
     if (card.ethereal && entry.times > 0) return 0;
-    const ctx = { target: target(s), paid: false, spent: 0, killed: false };
+    const ctx = { target: target(s), paid: false, killed: false };
     const first = entry.times === 0;
     entry.times++;
     if (led) led.res[owner]++;
@@ -202,18 +200,14 @@
     const credit = (cat, n, rate) => { if (led) led.v[owner][cat] += n; worth += n * rate; };
     for (const fx of card.effects) {
       if (fx.timing === "afterimage" && first) continue;
+      // The gate pays once, on the first resolution, whenever the meter covers it; every replay reads what happened.
       if (fx.name === "spend_moonlight") {
-        ctx.paid = false; ctx.spent = 0; ctx.paidBefore = entry.paid;
-        // Like the game: no payment when none of the paid effects would change anything.
-        const gains = card.effects.filter(x => x.if_paid || x.paid_bonus);
-        if (gains.length && gains.every(x => x.if_paid && wasted(card, x, s, entry, ctx))) continue;
-        const cost = fx.all ? s.ml : fx.cost;
-        if (led) led.tries[owner]++;
-        if (cost > 0 && s.ml >= cost) {
-          s.ml -= cost; s.mlSpent += cost; ctx.paid = true; ctx.spent = cost; entry.paid++;
-          if (led) led.paid[owner]++;
-          credit(CAT.spent, cost, -1);
+        if (entry.lit === undefined) {
+          entry.lit = s.ml >= fx.cost;
+          if (entry.lit) s.ml -= fx.cost;
+          if (led) { led.tries[owner]++; if (entry.lit) led.paid[owner]++; }
         }
+        ctx.paid = entry.lit;
         continue;
       }
       if (fx.if_paid && !ctx.paid) continue;
@@ -226,7 +220,7 @@
       switch (fx.name) {
         case "damage": {
           let per = base + counted + bonus;
-          if (fx.doubles_per_payment) per *= 2 ** Math.min(ctx.paidBefore || 0, fx.max_doublings ?? 1);
+          if (fx.doubles_on_replay && !first) per *= 2;
           if (fx.multiplier) per *= count(fx.multiplier, s, entry, ctx);
           if (fx.max_total) per = Math.min(per, fx.max_total);
           let hits = 1;
@@ -244,9 +238,12 @@
         case "lose_block": s.block = 0; s.blockBy = []; break;
         case "gain_shield": { for (let i = 0; i < base + bonus && (!fx.cap || s.shields.length < fx.cap); i++) { s.shields.push(owner); worth += 4; } break; }
         case "recoil": { for (let i = 0; i < base + bonus && s.recoil.length < RECOIL_MAX; i++) { s.recoil.push(owner); worth += 1.5; } break; }
-        case "gain_moonlight": { let n = base + counted + bonus; if (fx.max_amount) n = Math.min(n, fx.max_amount); s.ml += n; if (n) s.mlGain.push([owner, n]); worth += n; break; }
-        case "draw": { const n = drawCards(s, fx.count + bonus); credit(CAT.draw, n, 2); break; }
-        case "draw_per_moonlight": { const n = drawCards(s, Math.floor(ctx.spent / Math.max(1, fx.per))); credit(CAT.draw, n, 2); break; }
+        case "draw": {
+          let n = (fx.count + bonus) * (fx.multiplier ? count(fx.multiplier, s, entry, ctx) : 1);
+          if (fx.max_total) n = Math.min(n, fx.max_total);
+          credit(CAT.draw, drawCards(s, n), 2);
+          break;
+        }
         case "gain_mana": s.mana += base + bonus; credit(CAT.mana, base + bonus, 3); break;
         case "discount_next_card": if (first) { s.discount = fx.amount; s.discountBy = owner; } break;
         case "add_cards": { const t = pool.findIndex(c => c.id === fx.card); if (t >= 0) for (let i = 0; i < fx.count; i++) s.draw.splice(Math.floor(s.draw.length / 2), 0, t); credit(CAT.other, fx.count, 1); break; }
@@ -255,28 +252,23 @@
         case "apply_status": if (fx.status === "weak") for (const i of card.sweep ? s.en.keys() : [ctx.target]) if (s.en[i] && s.en[i].hp > 0) for (let k = 0; k < fx.stacks + bonus; k++) s.en[i].weak.push(owner); break;
         case "charm": for (const i of charmTargets(card, fx, s, ctx)) if (s.en[i].charm < 0) { s.en[i].charm = owner; worth += s.en.filter(x => x.hp > 0).length > 1 ? 5 : 0; } break;
         case "smitten": { let n = base + counted + bonus; if (fx.multiplier) n *= count(fx.multiplier, s, entry, ctx); for (const e of s.en) if (e.hp > 0 && e.charm >= 0) for (let k = 0; k < n; k++) e.smit.push(owner); worth += n; break; }
-        // A replay caused by this never starts another one, so two copies cannot loop.
+        // Full Moon: the rest of the sequence resolves again. Never inside another extra resolution, so copies cannot loop.
         case "replay_sequence":
-          if (s.echoing) break;
-          s.echoing = true;
-          for (let r = 0; r < fx.count; r++) for (const e of s.seq) if (e !== entry && e.times > 0) credit(CAT.link, resolve(pool, s, e, led, log), 0);
-          s.echoing = false;
+          if (depth > 0) break;
+          for (let r = 0; r < fx.count; r++) for (const e of s.seq.slice()) if (e !== entry && e.times > 0 && !pool[e.c].ethereal) credit(CAT.link, resolve(pool, s, e, led, log, depth + 1), 0);
           break;
+        // Channel: the card(s) before this one resolve once more (0 = all of them; not inside another extra resolution).
+        case "echo": {
+          if ((depth > 0 && fx.cards === 0) || depth > s.seq.length) break;
+          const at = s.seq.indexOf(entry), from = fx.cards ? Math.max(0, at - fx.cards) : 0;
+          for (const e of s.seq.slice(from, Math.max(0, at))) credit(CAT.link, resolve(pool, s, e, led, log, depth + 1), 0);
+          break;
+        }
       }
     }
+    // The meter: +1 after every effect of this resolution.
+    s.ml = Math.min(MOONLIGHT_CAP, s.ml + 1);
     return Math.max(0, worth);
-  }
-  function wasted(card, fx, s, entry, ctx) {
-    const e = s.en[ctx.target];
-    switch (fx.name) {
-      case "charm": return charmTargets(card, fx, s, ctx).every(i => s.en[i].charm >= 0);
-      case "smitten": return !s.en.some(x => x.hp > 0 && x.charm >= 0);
-      case "replay_sequence": return s.echoing || !s.seq.some(x => x !== entry && x.times > 0);
-      case "mirror_intent": return !e || intent(e) + (fx.extra || 0) <= 0;
-      case "damage": return !fx.amount && fx.bonus_per === "block" && s.block === 0;
-      case "lose_block": return true;
-    }
-    return false;
   }
   function charmTargets(card, fx, s, ctx) {
     const living = s.en.map((e, i) => i).filter(i => s.en[i].hp > 0);
@@ -312,10 +304,10 @@
       if (!card.dynamic && chainCost(pool, s, c) === prev.chain + 1) links = true;
       else if (card.wildcard || card.fits || card.dynamic) { links = true; bender = c; }
       else if (p.wildcard) { links = true; bender = prev.c; }
-      else if (p.moonPhase >= 0 && s.ml >= p.moonPhase) { links = true; bender = prev.c; s.ml -= p.moonPhase; s.mlSpent += p.moonPhase; if (led) led.v[prev.c][CAT.spent] += p.moonPhase; }
+      else if (p.moonPhase >= 0 && s.ml >= p.moonPhase) { links = true; bender = prev.c; s.ml -= p.moonPhase; }
     }
     if (!links) { for (const e of s.seq) if (!pool[e.c].ethereal) s.disc.push(e.c); s.seq = []; }
-    s.seq.push({ c, chain: chainCost(pool, s, c), times: 0, paid: 0, others: s.hand.length, bender });
+    s.seq.push({ c, chain: chainCost(pool, s, c), times: 0, others: s.hand.length, bender });
     for (let i = 0; i < s.seq.length; i++) {
       const e = s.seq[i];
       const worth = resolve(pool, s, e, led, log);
@@ -361,10 +353,6 @@
       e.charm = -1; e.smit = []; e.weak = [];
     }
     if (led && blockGiven > 0) for (const [o, n] of s.blockBy) { led.v[o][CAT.block] += blockUsed * n / blockGiven; led.blockMade[o] += n; }
-    if (led) {
-      const made = s.mlGain.reduce((a, b) => a + b[1], 0), share = made > 0 ? Math.min(1, s.mlSpent / made) : 0;
-      for (const [o, n] of s.mlGain) { led.v[o][CAT.moonlight] += n * share; led.mlMade[o] += n; }
-    }
     s.hitsStopped = stopped;
     s.hp -= taken;
     return taken;
@@ -403,13 +391,13 @@
 
   function newLedger(n) {
     const zero = () => new Float64Array(n);
-    return { v: Array.from({ length: n }, () => new Float64Array(CATS.length)), res: zero(), plays: zero(), drawn: zero(), tries: zero(), paid: zero(), condTries: zero(), cond: zero(), mlMade: zero(), blockMade: zero(), manaPaid: zero(), turns: 0, maxTurn: 0 };
+    return { v: Array.from({ length: n }, () => new Float64Array(CATS.length)), res: zero(), plays: zero(), drawn: zero(), tries: zero(), paid: zero(), condTries: zero(), cond: zero(), blockMade: zero(), manaPaid: zero(), turns: 0, maxTurn: 0 };
   }
 
-  function startTurn(s) { s.mana = MANA; s.ml = 0; s.discount = 0; s.block = 0; s.blockBy = []; s.recoil = []; s.mlGain = []; s.mlSpent = 0; drawCards(s, HAND); }
+  function startTurn(s) { s.mana = MANA; s.discount = 0; s.block = 0; s.blockBy = []; s.recoil = []; drawCards(s, HAND); }
   function endTurn(pool, s) {
     for (const e of s.seq) if (!pool[e.c].ethereal) s.disc.push(e.c);
-    s.disc.push(...s.hand); s.hand = []; s.seq = []; s.turn++;
+    s.disc.push(...s.hand); s.hand = []; s.seq = []; s.ml = 0; s.turn++;
   }
 
   function runFights(pool, deck, fight, turns, seed) {
@@ -447,7 +435,7 @@
       out[fight] = {
         plays, playRate: led.drawn[at] ? Math.min(1, plays / led.drawn[at]) : 0, replays: per(led.res[at]),
         paid: led.tries[at] ? led.paid[at] / led.tries[at] : null, cond: led.condTries[at] ? led.cond[at] / led.condTries[at] : null,
-        mana: per(led.manaPaid[at]), mlMade: per(led.mlMade[at]), blockMade: per(led.blockMade[at]),
+        mana: per(led.manaPaid[at]), blockMade: per(led.blockMade[at]),
         v: Array.from(led.v[at], per), maxTurn: led.maxTurn,
       };
     }
@@ -458,7 +446,7 @@
   // Every setting is a slider on the page: [label, start, min, max].
   const SETTINGS = {
     "Prices (1 damage is always 1 point)": {
-      block: ["1 block", 0.8, 0, 2], moonlight: ["1 Moonlight", 1, 0, 3], mana: ["1 mana", 3, 0, 6], draw: ["1 card drawn", 1.5, 0, 5],
+      block: ["1 block", 0.8, 0, 2], mana: ["1 mana", 3, 0, 6], draw: ["1 card drawn", 1.5, 0, 5],
     },
     "Abilities": {
       wildcard: ["Wildcard", 8, 0, 15], links: ["Link ability (Moon-phase, Fits anywhere, Previous + 1)", 3, 0, 10], enemies: ["Sweep: enemies it hits", 2, 1, 4], shield: ["1 Shield", 5, 0, 12],
@@ -468,8 +456,8 @@
       cheap: ["Cheap card replays: extra times per mana below 2", 0.5, 0, 1.5], cost_replays: ["Expensive card replays: points per cheaper card before it", 1, 0, 3],
     },
     "More settings": {
-      pay_drop: ["Chance to pay: lost per Moonlight asked", 0.12, 0, 0.3], condition: ["Chance that a condition is met", 0.5, 0, 1],
-      pool: ["Moonlight you have when a card uses it all", 3, 0, 15], held: ["Block you have when a card counts it", 8, 0, 25],
+      chain: ["Chance to pay: a chain reaches one more card", 0.7, 0, 1], condition: ["Chance that a condition is met", 0.5, 0, 1],
+      held: ["Block you have when a card counts it", 8, 0, 25],
       hand: ["Hand slot: taken off every card", 3, 0, 6], rarity: ["Rarity: taken off per step (uncommon 1, rare 2)", 1, 0, 4],
     },
   };
@@ -479,16 +467,21 @@
   const COUNTED = 2;           // cards in the sequence, hits stopped, and anything else a card counts
   const DYNAMIC_COST = 2;      // what "previous + 1" usually comes to
   const NEXT_CARD_COST = 1;    // what a discount can save on a usual next card
-  const FULL_POOL = 10;        // Moonlight of a card that spends it all, in the "all paid" score
   const KILL_CHANCE = 0.3;
   const HALVE_HEALTH = 20, MIRROR_ATTACK = 8, REPLAY_ALL = 10;
-
-  const payChance = (cost, w) => Math.min(1, Math.max(0.1, 1 - w.pay_drop * cost));
+  const ECHO_CARD = 4;         // what one earlier card does when it resolves once more
+  const MOON_PHASE_PRICE = 0.5;  // a Moonlight a Moon-phase link takes from the spenders after it
+  // The meter a card sees when it is played in a clean chain from empty: 1st card 0, 2nd 2, 3rd 5, 4th 9, 5th 14, then
+  // the cap. A spend is paid when the chain reaches the first card that sees enough, each further card at the chain slider's chance.
+  const METER = [0, 2, 5, 9, 14, MOONLIGHT_CAP];
+  const payCard = cost => METER.findIndex(m => m >= cost);
+  const payChance = (cost, w) => payCard(cost) < 0 ? 0 : w.chain ** payCard(cost);
+  const ORDINAL = ["1st", "2nd", "3rd", "4th", "5th", "6th"];
   const round = x => String(Math.round(x * 100) / 100).replace("-", "−");
   const percent = x => Math.round(x * 100) + "%";
   const WHEN = {
     killed: () => "if it defeats the enemy", intent_at_most: n => `if its attack is ${n} or less`, intent_above: n => `if its attack is above ${n}`, sequence_at_least: n => `with ${n}+ cards in the sequence`,
-    block_at_least: n => `with ${n}+ block`, any_charmed: () => "if an enemy is charmed", half_health: () => "at half health or less", no_moonlight: () => "with no Moonlight", spent_at_least: n => `with ${n}+ Moonlight spent`,
+    block_at_least: n => `with ${n}+ block`, any_charmed: () => "if an enemy is charmed", half_health: () => "at half health or less",
   };
 
   // The lines of the sum: {label, how, points, keys (the settings it uses)}. luck "avg" uses the chances; "best" and
@@ -507,38 +500,37 @@
       const points = amount * price * (hits ? hits.n : 1) * t * odds.reduce((a, o) => a * o.p, 1);
       lines.push({ label, how: how.join(" × "), points, keys: [...new Set([key, ...keys, hits && "enemies", !once && cost < 2 && !card.ethereal && "cheap"].filter(Boolean))] });
     };
-    const spendOnce = e => e.all, sweep = card.sweep ? { n: w.enemies, sweep: true } : null;
-    let pay = { p: 1 }, spent = 0, payKeys = [], gate = null;
+    const sweep = card.sweep ? { n: w.enemies, sweep: true } : null;
+    let pay = { p: 1 }, payKeys = [], gate = null;
     for (const [at, fx] of card.effects.entries()) {
+      // The meter costs nothing: a spend is bought once, when played, and the paid effects then count on every replay.
       if (fx.name === "spend_moonlight") {
         gate = fx;
-        spent = fx.all ? (luck === "best" ? Math.max(FULL_POOL, w.pool) : w.pool) : fx.cost;
-        // Each replay pays again, out of what is left.
-        const again = spendOnce(fx) ? 0 : times - 1;
-        pay = { p: sure ?? (fx.all ? 1 : (payChance(spent, w) + again * payChance(2 * spent, w)) / (1 + again)), what: "to pay" };
-        payKeys = [fx.all ? "pool" : "pay_drop"];
-        add(fx.all ? "Spends all your Moonlight" : `Spends ${spent} Moonlight`, -spent, "moonlight", { keys: payKeys, odds: [pay], once: spendOnce(fx) });
+        pay = { p: sure ?? payChance(fx.cost, w), what: "to pay" };
+        payKeys = ["chain"];
+        const n = payCard(fx.cost);
+        lines.push({ label: `Spends ${fx.cost} Moonlight, once`, how: n < 0 ? "more than the meter holds: never paid" : `${percent(pay.p)} chance to pay` + (n > 0 && sure === undefined ? ` (the ${ORDINAL[n]} card of a chain sees ${METER[n]}; ${percent(w.chain)} per card)` : ""), points: 0, keys: payKeys });
         continue;
       }
       // A condition: its words, its chance, and the slider that sets it.
       let cond = null, condKeys = [];
       if (fx.when) {
-        const own = { killed: KILL_CHANCE, spent_at_least: payChance(fx.value || 0, w) }[fx.when];
+        const own = { killed: KILL_CHANCE }[fx.when];
         cond = { p: sure !== undefined ? (fx.when === "intent_above" ? 1 - sure : sure) : own ?? w.condition };
-        condKeys = fx.when === "killed" ? [] : [fx.when === "spent_at_least" ? "pay_drop" : "condition"];
+        condKeys = fx.when === "killed" ? [] : ["condition"];
       }
       const words = fx.when ? (WHEN[fx.when] || (() => "if the condition is met"))(fx.value) : "";
-      const base = { once: fx.when === "killed" || !!(fx.if_paid && gate && spendOnce(gate)), odds: fx.if_paid ? [pay] : [], keys: fx.if_paid ? payKeys : [] };
-      const name = (label, ...more) => [label, ...more, fx.if_paid && gate && !gate.all ? "if paid" : ""].filter(Boolean).join(", ");
+      const base = { once: fx.when === "killed", odds: fx.if_paid ? [pay] : [], keys: fx.if_paid ? payKeys : [] };
+      const name = (label, ...more) => [label, ...more, fx.if_paid && gate ? "if paid" : ""].filter(Boolean).join(", ");
       // What an amount is counted by: [how many, in words, its slider].
-      const of = c => ({ living_enemy: [w.enemies, "enemies", "enemies"], spent: [spent, "Moonlight spent", "pool"], moonlight: [w.pool, "Moonlight", "pool"], block: [w.held, "block", "held"] })[c] || [COUNTED, "counted", ""];
+      const of = c => ({ living_enemy: [w.enemies, "enemies", "enemies"], block: [w.held, "block", "held"] })[c] || [COUNTED, "counted", ""];
       const unit = fx.amount ?? fx.count ?? fx.stacks ?? 1, keys = [];
       let amount = unit, from = round(unit), multiply = 1;
       if (fx.bonus_per) { const [n, what, k] = of(fx.bonus_per); amount += (fx.bonus_amount || 0) * n; from = `${unit ? `(${round(unit)} + ` : ""}${fx.bonus_amount || 0} × ${round(n)} ${what}${unit ? ")" : ""}`; keys.push(k); }
       if (fx.max_amount && amount > fx.max_amount) { amount = fx.max_amount; from = `${round(amount)} (the maximum)`; }
       if (fx.multiplier) { const [n, what, k] = of(fx.multiplier); multiply = n; from += ` × ${round(n)} ${what}`; keys.push(k); }
       if (fx.extra_hits_per) { const [n, , k] = of(fx.extra_hits_per); multiply = 1 + Math.min(n, fx.max_extra_hits || 99); from += ` × ${round(multiply)} hits`; keys.push(k); }
-      if (fx.doubles_per_payment && times > 1 && !base.once) { const twice = (1 + 2 * (times - 1)) / times; multiply *= twice; from += ` × ${round(twice)} (doubled when replayed)`; }
+      if (fx.doubles_on_replay && times > 1 && !base.once) { const twice = (1 + 2 * (times - 1)) / times; multiply *= twice; from += ` × ${round(twice)} (doubled when replayed)`; }
       const cap = x => fx.max_total ? Math.min(x, fx.max_total) : x, plain = cap(amount * multiply);
       if (plain < amount * multiply) from = `${round(plain)} (the maximum)`;
       const put = (label, key, more = {}) => {
@@ -548,7 +540,7 @@
         else {
           add(name(label), plain, key, { ...opts, from });
           // "Instead" is the plain amount, plus the difference when the condition holds.
-          if (fx.when) { const n = fx.when === "spent_at_least" ? Math.max(multiply, fx.value || 0) : multiply, full = cap(fx.instead * n); add(name(label, "more " + words), full - plain, key, { ...when, from: `(${round(full)} − ${round(plain)})` }); }
+          if (fx.when) { const n = multiply, full = cap(fx.instead * n); add(name(label, "more " + words), full - plain, key, { ...when, from: `(${round(full)} − ${round(plain)})` }); }
           if (fx.paid_bonus) add(`${label}, more if paid`, fx.paid_bonus * multiply, key, { ...opts, keys: [...opts.keys, ...payKeys], odds: [...opts.odds, pay], from: multiply === 1 ? "" : `${fx.paid_bonus} × ${round(multiply)}` });
         }
       };
@@ -556,11 +548,9 @@
       switch (fx.name) {
         case "damage": put("Damage", "", { hits: sweep }); break;
         case "block": put("Block", "block"); break;
-        case "gain_moonlight": put("Moonlight", "moonlight"); break;
         case "gain_mana": put("Mana", "mana"); break;
         case "discount_next_card": add(name("Next card costs less"), Math.min(unit, NEXT_CARD_COST), "mana", { ...base, once: true, from: `${NEXT_CARD_COST} (what a usual next card costs)` }); break;
         case "draw": put("Cards drawn", "draw"); break;
-        case "draw_per_moonlight": add(name("Cards drawn"), Math.floor(spent / Math.max(1, fx.per)), "draw", { ...base, keys: [...base.keys, "pool"] }); break;
         case "gain_shield": put("Shield", "shield"); break;
         case "recoil": put("Recoil", "recoil"); break;
         // Smitten needs a charmed enemy, unless this card charms first.
@@ -570,6 +560,7 @@
         case "halve_health": add(name("Halves the enemy's health"), HALVE_HEALTH, "", { ...base, once: true, from: `about ${HALVE_HEALTH}` }); break;
         case "mirror_intent": add(name("Enemy hit by its own attack"), MIRROR_ATTACK + (fx.extra || 0), "", { ...base, from: `about ${MIRROR_ATTACK + (fx.extra || 0)}` }); break;
         case "replay_sequence": add(name("Replays the sequence"), REPLAY_ALL * fx.count, "", { ...base, from: `about ${REPLAY_ALL * fx.count}` }); break;
+        case "echo": { const n = fx.cards || COUNTED; add(name(fx.cards === 1 ? "The previous card resolves again" : "Earlier cards resolve again"), ECHO_CARD * n, "", { ...base, from: `${fx.cards ? n : `${COUNTED} (counted)`} × about ${ECHO_CARD}` }); break; }
         case "lose_block": add(name("Loses your block"), -w.held, "block", { ...base, keys: [...base.keys, "held"] }); break;
         case "apply_status": put(fx.status ? fx.status[0].toUpperCase() + fx.status.slice(1) : "Status", "small", { hits: sweep }); break;
         case "strip_shield": put("Enemy shields removed", "small"); break;
@@ -579,7 +570,7 @@
     }
     const flat = (label, key, how = "") => lines.push({ label, how, points: w[key], keys: [key] });
     if (card.wildcard) flat("Wildcard", "wildcard");
-    if (card.moonPhase >= 0) lines.push({ label: "Link: Moon-phase", how: card.moonPhase ? `${w.links} − ${card.moonPhase} Moonlight × ${w.moonlight} each` : "", points: w.links - card.moonPhase * w.moonlight, keys: ["links", "moonlight"] });
+    if (card.moonPhase >= 0) lines.push({ label: "Link: Moon-phase", how: card.moonPhase ? `${w.links} − ${card.moonPhase} Moonlight × ${MOON_PHASE_PRICE} (what the spenders after it lose)` : "", points: w.links - card.moonPhase * MOON_PHASE_PRICE, keys: ["links"] });
     if (card.dynamic) flat("Link: Previous + 1", "links");
     if (card.fits) flat("Link: Fits anywhere", "links");
     if (cost) {
@@ -605,7 +596,7 @@
   function testCard(card, sim, w) {
     const fights = Object.keys(FIGHTS), g = (f, c) => sim[f].v[CAT[c]], step = { uncommon: 1, rare: 2 }[card.rarity] || 0, by = {};
     for (const f of fights) {
-      const play = g(f, "damage") + g(f, "recoil") + g(f, "redirect") + (g(f, "block") + g(f, "prevented")) * w.block + (g(f, "moonlight") - g(f, "spent")) * w.moonlight
+      const play = g(f, "damage") + g(f, "recoil") + g(f, "redirect") + (g(f, "block") + g(f, "prevented")) * w.block
         + g(f, "draw") * w.draw + (g(f, "mana") - sim[f].mana) * w.mana + g(f, "other") * w.small + g(f, "link") * 0.5;
       by[f] = sim[f].playRate * play - 1 - step * w.rarity;
     }
@@ -642,7 +633,7 @@
     if (field === "effects") {
       const { effects, errors } = parseEffects(value);
       if (errors.length) return value;
-      return JSON.stringify(effects.map(e => Object.keys(e).filter(k => !(k === "cost" && e.all) && !(e[k] === false) && !(k === "timing" && e[k] === "always")).sort().map(k => [k, e[k]])));
+      return JSON.stringify(effects.map(e => Object.keys(e).filter(k => !(e[k] === false) && !(k === "timing" && e[k] === "always")).sort().map(k => [k, e[k]])));
     }
     return value;
   }
