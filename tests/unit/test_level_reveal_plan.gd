@@ -1,0 +1,47 @@
+extends GutTest
+## LevelRevealPlan: the order and the flips of a level-up offer (PRD level-up-crystal-ball-reveal).
+
+const C := CardData.Rarity.COMMON
+const U := CardData.Rarity.UNCOMMON
+const R := CardData.Rarity.RARE
+
+
+func _offer(rarities: Array) -> Array[CardData]:
+	var offer: Array[CardData] = []
+	for i: int in rarities.size():
+		var card := CardData.new()
+		card.display_name = "Card %d" % i
+		card.rarity = rarities[i]
+		offer.append(card)
+	return offer
+
+
+func test_every_offer_is_sorted_by_rarity_and_keeps_the_order_within_one() -> void:
+	for size: int in [0, 1, 2, 3]:
+		for code: int in int(pow(3, size)):
+			var rarities: Array = []
+			for i: int in size:
+				rarities.append([C, U, R][(code / int(pow(3, i))) % 3])
+			var offer: Array[CardData] = _offer(rarities)
+			var sorted: Array[CardData] = LevelRevealPlan.sorted(offer)
+			assert_eq(sorted.size(), size, "no card is lost")
+			for i: int in range(1, sorted.size()):
+				var a: CardData = sorted[i - 1]
+				var b: CardData = sorted[i]
+				assert_true(a.rarity < b.rarity or (a.rarity == b.rarity and offer.find(a) < offer.find(b)),
+						"%s: ascending and stable" % [rarities])
+
+
+func test_each_rarity_plays_its_own_effect_and_a_reroll_plays_the_same_for_all() -> void:
+	var settings := LevelRevealSettings.new()
+	var offer: Array[CardData] = _offer([C, U, R])
+	var steps: Array[LevelRevealPlan.Step] = LevelRevealPlan.steps(offer, settings)
+	assert_eq(steps.map(func(s: LevelRevealPlan.Step) -> int: return s.effect), [
+			LevelRevealPlan.Effect.COMMON, LevelRevealPlan.Effect.UNCOMMON, LevelRevealPlan.Effect.RARE])
+	assert_eq(steps.map(func(s: LevelRevealPlan.Step) -> int: return s.index), [0, 1, 2], "left to right")
+	assert_eq(steps[0].pause_seconds, settings.card_pause_seconds)
+	assert_eq(steps[2].pause_seconds, 0.0, "nothing to wait for after the last card")
+	for step: LevelRevealPlan.Step in LevelRevealPlan.steps(offer, settings, true):
+		assert_eq(step.effect, LevelRevealPlan.Effect.PLAIN)
+		assert_eq(step.flip_seconds, settings.redeal_flip_seconds)
+	assert_eq(LevelRevealPlan.effect_of(CardData.Rarity.LEGENDARY), LevelRevealPlan.Effect.RARE)
