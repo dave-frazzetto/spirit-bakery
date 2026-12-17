@@ -23,9 +23,6 @@ const DEFAULT_PATH := "res://data/card_kind_palette.tres"
 @export var curse_color: Color = Color(0.3, 0.62, 0.5)
 ## How much a colour is darkened for a card's body, so the light text stays readable on it (0 = the colour itself).
 @export_range(0.0, 1.0) var body_darken: float = 0.6
-## [member body_darken] for the spender yellow only: yellow is so bright that the light text (and the grey of an
-## unpayable "Spend N:" clause) needs a darker body on it.
-@export_range(0.0, 1.0) var spender_body_darken: float = 0.68
 @export_group("Borders")
 ## Card border of Legendary (cauldron-made) cards.
 @export var legendary_border_color: Color = Color(0.7, 0.3, 1.0)
@@ -54,7 +51,9 @@ func colors_of(card: CardData) -> Array[Color]:
 		return [utility_color]
 	var spender: bool = card.has_spend_gate()
 	if card.moon_phase or card.wildcard or card.dynamic_cost or card.fits_anywhere:
-		return [link_color, spender_color] if spender else [link_color]
+		if spender:
+			return [link_color, spender_color]
+		return [link_color]
 	var attack: bool = false
 	var defense: bool = false
 	var self_harm: bool = false
@@ -84,12 +83,11 @@ func colors_of(card: CardData) -> Array[Color]:
 	return [utility_color]
 
 
-## [method colors_of] darkened for a card body ([member body_darken], [member spender_body_darken] for the spender
-## yellow), so text stays readable on it.
+## [method colors_of] darkened for a card body ([member body_darken]), so text stays readable on it.
 func body_colors_of(card: CardData) -> Array[Color]:
 	var out: Array[Color] = []
 	for color: Color in colors_of(card):
-		out.append(color.darkened(spender_body_darken if color == spender_color else body_darken))
+		out.append(color.darkened(body_darken))
 	return out
 
 

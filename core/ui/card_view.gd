@@ -79,7 +79,7 @@ var spend_preview: int = -1:
 ## Colour of a "Spend N:" clause the Moonlight pool can pay now (and of every clause where there is no pool to read).
 @export var spend_lit_color: Color = Color(0.55, 0.78, 1.0)
 ## Colour of a "Spend N:" clause the pool cannot pay now.
-@export var spend_grey_color: Color = Color(0.62, 0.62, 0.68)
+@export var spend_grey_color: Color = Color(0.72, 0.72, 0.77)
 ## Colour of the moon badge's number: as written, when the held card would light, when it would stay unlit.
 @export var spend_badge_color: Color = Color(1.0, 0.92, 0.65)
 @export var spend_badge_lit_color: Color = Color(1.0, 0.98, 0.85)
