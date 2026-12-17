@@ -96,3 +96,20 @@ func test_pausing_freezes_the_reveal_and_it_finishes_after() -> void:
 	get_tree().paused = false
 	assert_false(open_while_paused, "the sequence waits under the pause menu")
 	assert_true(await _until_open(dungeon))
+
+
+func test_the_first_ritual_ignores_taps_and_a_later_one_jumps_to_the_flips() -> void:
+	for seen: bool in [false, true]:
+		GameState.set_flag(LevelRevealSkip.SEEN_FLAG, seen)
+		var dungeon: DungeonRun = await _level_up(1)
+		var reveal: LevelReveal = dungeon.get_level_reveal()
+		reveal.settings.zoom_seconds = 1.5
+		assert_true(await wait_until(func() -> bool: return reveal.visible, 6.0))
+		var started: int = Time.get_ticks_msec()
+		for i: int in 4:
+			reveal.tap()
+		assert_true(await _until_open(dungeon), "never locks")
+		assert_eq(Time.get_ticks_msec() - started < 1200, seen, "only a later ritual is cut short")
+		assert_true(GameState.get_flag(LevelRevealSkip.SEEN_FLAG), "a whole reveal counts as seen")
+		dungeon.get_reward_picker().skip()
+		assert_true(await wait_for_state(dungeon, [DungeonRun.State.EXPLORING] as Array[DungeonRun.State]))

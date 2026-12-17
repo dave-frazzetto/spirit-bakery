@@ -4,12 +4,29 @@ extends Resource
 ## Rules in [LevelRevealPlan], animated by [LevelReveal].
 
 @export_group("Screen")
-## Seconds the dark background takes to fade in.
+## Seconds the dark background and the ball take to fade in.
 @export_range(0.0, 5.0, 0.05, "suffix:s") var fade_in_seconds: float = 0.8
+## Seconds of the zoom into the ball.
+@export_range(0.0, 20.0, 0.1, "suffix:s") var zoom_seconds: float = 5.0
+## How far into the zoom the fog starts to clear (0.4 = 40%).
+@export_range(0.0, 1.0, 0.01) var fog_clear_start: float = 0.4
+## Seconds the fog takes to clear.
+@export_range(0.0, 20.0, 0.1, "suffix:s") var fog_clear_seconds: float = 4.0
+## Width of the ball on screen when it appears, and when the viewer is inside it (the screen is 1920 wide).
+@export_range(50.0, 4000.0, 10.0, "suffix:px") var ball_start_size: float = 420.0
+@export_range(50.0, 4000.0, 10.0, "suffix:px") var ball_end_size: float = 2100.0
+## How visible the ball's glass still is from inside (1 = as from outside).
+@export_range(0.0, 1.0, 0.05) var glass_inside_alpha: float = 0.45
+## Speed of the drifting fog (1 = normal).
+@export_range(0.0, 10.0, 0.1) var fog_speed: float = 1.0
+## Taps or clicks that skip the ritual (never the first one of a save).
+@export_range(1, 10) var skip_taps: int = 3
+## Seconds the rest of the ritual is squeezed into after a skip.
+@export_range(0.0, 2.0, 0.05, "suffix:s") var skip_seconds: float = 0.35
 ## Seconds the screen takes to fade out after the last offer.
 @export_range(0.0, 5.0, 0.05, "suffix:s") var fade_out_seconds: float = 0.4
 @export_group("Cards")
-## Seconds the three card backs take to appear.
+## Seconds the three card backs take to appear for the second and later levels of a batch.
 @export_range(0.0, 5.0, 0.05, "suffix:s") var backs_fade_seconds: float = 0.4
 ## Pause on the three backs before the first flip.
 @export_range(0.0, 5.0, 0.05, "suffix:s") var backs_pause_seconds: float = 0.8

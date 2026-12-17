@@ -1,17 +1,8 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3]
 
-[sub_resource type="StyleBoxFlat" id="Back"]
-bg_color = Color(0.07, 0.06, 0.16, 1)
-border_width_left = 5
-border_width_top = 5
-border_width_right = 5
-border_width_bottom = 5
-border_color = Color(0.82, 0.66, 0.3, 1)
-corner_radius_top_left = 12
-corner_radius_top_right = 12
-corner_radius_bottom_right = 12
-corner_radius_bottom_left = 12
+[ext_resource type="Texture2D" path="res://assets/art/cards/card_back.png" id="1"]
 
-[node name="CardBack" type="Panel"]
+[node name="CardBack" type="TextureRect"]
 mouse_filter = 2
-theme_override_styles/panel = SubResource("Back")
+texture = ExtResource("1")
+expand_mode = 1
