@@ -129,7 +129,7 @@ card 5, 4th card 9.
 - FR-21 A spender in the sequence column shows one icon, lit or unlit. Plain cards show none. An unlit one looks dim.
 - FR-22 A spender in hand shows the Moonlight it asks. The "Spend N:" clause still lights when the meter covers it now.
 - FR-23 While a card is held over the column, the meter shows the predicted value after the play and a held spender's own
-  icon whether it would light, both from the play preview on an engine clone. Cards already in the column never change.
+  icon and "Spend N:" clause whether it would light, both from the play preview on an engine clone. Cards already in the column never change.
 - FR-24 Feedback: a small pulse per +1, a clear flash when a spender pays. Placeholder art, no new sounds needed.
 - FR-25 It all works in touch mode and at the readable text sizes (nothing under 22 px).
 

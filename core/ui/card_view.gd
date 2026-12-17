@@ -59,12 +59,15 @@ var cost_override: int = -1:
 		if is_node_ready():
 			_refresh_spend_badge()
 ## While the card is held over the sequence column (the play preview): -1 nothing, 1 its gate would light (pay),
-## 0 it would stay unlit (the same numbers as [code]SequenceEntry.GATE_*[/code]). The badge lights or greys by it.
+## 0 it would stay unlit (the same numbers as [code]SequenceEntry.GATE_*[/code]). The badge and the "Spend N:" clause
+## light or grey by it, so the card never says two different things.
 var spend_preview: int = -1:
 	set(value):
 		spend_preview = value
 		if is_node_ready():
 			_refresh_spend_badge()
+			if card != null:
+				_rules_label.text = _rules_bbcode()
 ## Show the keyword tooltip beside the card while it is hovered.
 @export var show_keyword_tooltip: bool = true:
 	set(value):
@@ -76,7 +79,7 @@ var spend_preview: int = -1:
 ## Colour of a "Spend N:" clause the Moonlight pool can pay now (and of every clause where there is no pool to read).
 @export var spend_lit_color: Color = Color(0.55, 0.78, 1.0)
 ## Colour of a "Spend N:" clause the pool cannot pay now.
-@export var spend_grey_color: Color = Color(0.5, 0.5, 0.56)
+@export var spend_grey_color: Color = Color(0.62, 0.62, 0.68)
 ## Colour of the moon badge's number: as written, when the held card would light, when it would stay unlit.
 @export var spend_badge_color: Color = Color(1.0, 0.92, 0.65)
 @export var spend_badge_lit_color: Color = Color(1.0, 0.98, 0.85)
@@ -280,7 +283,8 @@ func _refresh() -> void:
 
 
 ## The rules text as BBCode, centred. A "Spend N:" clause is moon blue; with a fight's live numbers it is lit when the
-## Moonlight pool can pay it now and grey when it cannot (PRD moonlight-currency FR-16). A card with its own rules text
+## Moonlight pool can pay it now and grey when it cannot (PRD moonlight-currency FR-16); while the card is held over the
+## column ([member spend_preview]) it follows the play preview instead. A card with its own rules text
 ## is drawn as written.
 func _rules_bbcode() -> String:
 	var live: bool = not live_info.is_empty()
@@ -293,7 +297,10 @@ func _rules_bbcode() -> String:
 			if part["clause"]:
 				# "Spend 2:" never breaks between the word and its number.
 				text = text.replace("Spend ", "Spend\u00a0")
-				var tint: Color = spend_lit_color if (part["lit"] or not live) else spend_grey_color
+				# Held over the column, the play preview decides (it sees the replay fill the meter first); otherwise
+				# the meter as it is now.
+				var lit: bool = spend_preview == 1 if spend_preview >= 0 else (part["lit"] or not live)
+				var tint: Color = spend_lit_color if lit else spend_grey_color
 				text = "[color=#%s]%s[/color]" % [tint.to_html(false), text]
 			pieces.append(text)
 	return "[center]%s[/center]" % ". ".join(pieces)
