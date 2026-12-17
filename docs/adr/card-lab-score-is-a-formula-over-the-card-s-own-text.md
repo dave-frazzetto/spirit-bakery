@@ -1,0 +1,36 @@
+---
+type: Architecture Decision Record
+title: Card Lab score is a formula over the card's own text
+description: SCORE is a sum over what is written on the card, times prices set by sliders, not the result of simulated fights; the simulation stays as a separate Test fights column that never changes SCORE.
+tags: []
+generated:
+  by: arkouda/0.8.0
+  at: 2026-12-17T14:25:06Z
+status: stable
+lifecycle: accepted
+deciders: []
+---
+
+# Card Lab score is a formula over the card's own text
+
+## Status
+
+Accepted.
+
+## Context
+
+The first SCORE came from simulated fights: a card's points depended on a sample deck, the enemies and how well the simulator played. Scores could not be checked by hand, and changing one card could move another card's score. The owner asked for a score based on the card's characteristics and a set of parameters, with a price for each ability and for expensive cards that replay cheaper ones, kept simple for a first balancing pass.
+
+## Decision
+
+- `scoreLines()` in `tools/card_lab/score.js` reads a card's effects and flags and returns the lines of a sum. Every line says where its points come from, and SCORE is their total.
+- Prices and assumptions are sliders (`SETTINGS`). Assumptions too small for a slider are constants above the function and are spelled out in the line that uses them.
+- Cheap cards count more than once, because the cards after them replay them. A card earns points for each cheaper card it can follow with 3 mana.
+- "Nothing paid" and "All paid" show the same sum with every payment and condition failing or succeeding.
+- The simulation stays as the "Test fights" column, a second opinion that never changes SCORE. The starting prices were set so that both rank the cards in a similar order.
+
+## Consequences
+
+- A score changes only when that card or a slider changes, and anyone can check it by hand.
+- The formula cannot see combinations between cards. A large gap between SCORE and Test fights points to a card worth playtesting.
+- A new effect needs a line in `scoreLines()`, or it scores nothing.
