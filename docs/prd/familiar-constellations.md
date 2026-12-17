@@ -60,8 +60,7 @@ obfuscated with a hint, waiting for a later unlock. Charts and stars are designe
   press of a gathering spot per rank, added to the spot's first ingredient) -> Keen Eye (+1 free reroll per run per rank,
   one count shared by the Obi level-up card offers and the bone shop stock, a Reroll button on each) -> Second Wind
   (capstone: once per run a lethal hit leaves the witch at 30% / 40% / 50% of max HP by rank, rounded up, at least 1; saved
-  with the run). Might branch (right): Kindled Chain (each card play after which the sequence holds 3+ cards gives +1
-  Moonlight per rank, gained before that play's replay resolves) -> Desperation (+15% damage per rank while at or below
+  with the run). Might branch (right): Desperation (+15% damage per rank while at or below
   50% max HP) -> Shellbreaker (+25% damage per rank to an enemy that has Block; shield charges are not pierced) ->
   Obi's Paw (1 use per fight per rank: click or tap Obi's paw button during the player's turn to arm it, the next card
   costs 0 mana but keeps its chain cost and links, Moon-phase Moonlight is still paid, click again to take it back, an

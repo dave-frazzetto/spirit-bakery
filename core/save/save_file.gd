@@ -6,7 +6,7 @@ extends RefCounted
 ## Bump [constant SAVE_VERSION] whenever the shape of the saved data changes: a save of another version is discarded
 ## by [SaveGame] (ADR strict-save-format-versioning-a-mismatch-or-a-missing-resource-discards-the-save).
 
-const SAVE_VERSION := 5
+const SAVE_VERSION := 6
 const PATH := "user://save.json"
 
 enum Status { OK, MISSING, VERSION_MISMATCH, CORRUPT, WRITE_FAILED }

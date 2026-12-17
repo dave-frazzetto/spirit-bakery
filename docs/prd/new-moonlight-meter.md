@@ -6,8 +6,8 @@ tags: []
 generated:
   by: arkouda/0.8.0
   at: 2026-12-17T20:05:20Z
-status: draft
-lifecycle: draft
+status: stable
+lifecycle: shipped
 owner: []
 decisions:
   - moonlight-is-a-meter-that-fills-per-resolution-and-spenders-pay-once-when-played
@@ -17,7 +17,7 @@ decisions:
 
 ## Status
 
-In progress, in four slices each merged to `main`. Source: the SDD "New Moonlight Meter" (2026-12-17, linked from the Trello card "new
+Shipped in four slices, each merged to `main`. Source: the SDD "New Moonlight Meter" (2026-12-17, linked from the Trello card "new
 Moonlight Meter") plus a grilling with the owner the same evening. Where this PRD and the SDD differ, this PRD wins; where
 it and `moonlight-currency` differ, this PRD wins.
 
