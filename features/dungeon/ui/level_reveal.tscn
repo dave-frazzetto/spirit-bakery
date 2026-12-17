@@ -8,6 +8,10 @@
 [ext_resource type="Texture2D" path="res://assets/art/reveal/crystal_ball.png" id="6"]
 [ext_resource type="Texture2D" path="res://assets/art/reveal/pillow.png" id="7"]
 [ext_resource type="Texture2D" path="res://assets/art/reveal/pillow_front.png" id="8"]
+[ext_resource type="Script" path="res://features/dungeon/ui/reveal_fx.gd" id="9"]
+[ext_resource type="PackedScene" path="res://features/dungeon/ui/card_flight.tscn" id="10"]
+[ext_resource type="Texture2D" path="res://assets/art/reveal/sparkle.png" id="11"]
+[ext_resource type="Material" path="res://core/ui/juice/additive.tres" id="12"]
 
 [sub_resource type="Gradient" id="HaloColours"]
 offsets = PackedFloat32Array(0, 0.6, 0.75, 1)
@@ -52,6 +56,10 @@ shader_parameter/drift = 0.0
 shader_parameter/dark = Color(0.2, 0.15, 0.38, 1)
 shader_parameter/light = Color(0.78, 0.74, 0.95, 1)
 shader_parameter/softness = 0.35
+
+[sub_resource type="Gradient" id="DustFade"]
+offsets = PackedFloat32Array(0, 0.3, 0.7, 1)
+colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0)
 
 [node name="LevelReveal" type="Control"]
 texture_filter = 4
@@ -154,12 +162,44 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
+[node name="Dust" type="CPUParticles2D" parent="BallInside"]
+material = ExtResource("12")
+position = Vector2(960, 540)
+amount = 36
+lifetime = 7.0
+preprocess = 7.0
+randomness = 1.0
+local_coords = true
+texture = ExtResource("11")
+emission_shape = 1
+emission_sphere_radius = 400.0
+spread = 180.0
+gravity = Vector2(0, 0)
+initial_velocity_min = 3.0
+initial_velocity_max = 14.0
+angle_max = 90.0
+scale_amount_min = 0.04
+scale_amount_max = 0.16
+color = Color(0.8, 0.75, 1, 0.8)
+color_ramp = SubResource("DustFade")
+
+[node name="FxBehind" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
 [node name="RewardPicker" parent="." instance=ExtResource("3")]
 unique_name_in_owner = true
 layout_mode = 1
 
 [node name="BallFront" type="Control" parent="."]
 unique_name_in_owner = true
+z_index = 2
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -219,3 +259,33 @@ grow_vertical = 2
 mouse_filter = 2
 texture = ExtResource("8")
 expand_mode = 1
+
+[node name="CardFlight" parent="." instance=ExtResource("10")]
+unique_name_in_owner = true
+z_index = 2
+layout_mode = 1
+
+[node name="Fx" type="Control" parent="." node_paths=PackedStringArray("behind")]
+unique_name_in_owner = true
+z_index = 2
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("9")
+behind = NodePath("../FxBehind")
+
+[node name="Flash" type="ColorRect" parent="Fx"]
+unique_name_in_owner = true
+material = ExtResource("12")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(1, 1, 1, 0)

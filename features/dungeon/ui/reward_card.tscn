@@ -1,8 +1,20 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://features/dungeon/ui/reward_card.gd" id="1"]
 [ext_resource type="PackedScene" path="res://core/ui/card_view.tscn" id="2"]
 [ext_resource type="PackedScene" path="res://features/dungeon/ui/card_back.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://core/ui/juice/glow_fx.tscn" id="4"]
+[ext_resource type="Shader" path="res://core/ui/juice/edge_glow.gdshader" id="5"]
+
+[sub_resource type="ShaderMaterial" id="RimMaterial"]
+shader = ExtResource("5")
+shader_parameter/margin = 44.0
+shader_parameter/soft_end = 1.0
+
+[sub_resource type="ShaderMaterial" id="HaloMaterial"]
+shader = ExtResource("5")
+shader_parameter/margin = 150.0
+shader_parameter/soft_end = 1.0
 
 [node name="RewardCard" type="Control"]
 custom_minimum_size = Vector2(289.8, 402.5)
@@ -17,10 +29,22 @@ layout_mode = 3
 anchors_preset = 0
 mouse_filter = 2
 
+[node name="Halo" parent="Turn" instance=ExtResource("4")]
+unique_name_in_owner = true
+material = SubResource("HaloMaterial")
+layout_mode = 0
+
+[node name="Rim" parent="Turn" instance=ExtResource("4")]
+unique_name_in_owner = true
+material = SubResource("RimMaterial")
+layout_mode = 0
+
 [node name="Face" parent="Turn" instance=ExtResource("2")]
 unique_name_in_owner = true
+z_index = 1
 layout_mode = 0
 
 [node name="Back" parent="Turn" instance=ExtResource("3")]
 unique_name_in_owner = true
+z_index = 1
 layout_mode = 0

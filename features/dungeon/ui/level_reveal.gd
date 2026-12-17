@@ -24,10 +24,14 @@ signal revealed()
 @onready var _haze: ColorRect = %Haze
 @onready var _glass: TextureRect = %Glass
 @onready var _picker: RewardPicker = %RewardPicker
+@onready var _fx: RevealFx = %Fx
+@onready var _flight: CardFlight = %CardFlight
 
 ## Counts the sequences started: one that finds a newer number after a wait has been replaced and stops.
 var _sequence: int = 0
 var _tween: Tween
+## The screen shake of a rare landing.
+var _quake: Tween
 ## The card just taken (it leaves last); -1 when the offer was skipped.
 var _taken: int = -1
 ## Set while the ritual plays and taps count towards skipping it.
@@ -130,6 +134,7 @@ func close(instant: bool = false) -> void:
 func cancel() -> void:
 	_begin()
 	_picker.clear()
+	_fx.clear()
 	_set_shown(0.0)
 	hide()
 
@@ -236,8 +241,7 @@ func _flip_all(sequence: int, plain: bool) -> void:
 	if not plain and not await _wait(sequence, settings.backs_pause_seconds):
 		return
 	for step: LevelRevealPlan.Step in LevelRevealPlan.steps(_picker.get_offer(), settings, plain):
-		_picker.get_cards()[step.index].add_flip(_new_tween(), step.flip_seconds)
-		if not await _tween_done(sequence) or not await _wait(sequence, step.pause_seconds):
+		if not await _reveal_card(sequence, step) or not await _wait(sequence, step.pause_seconds):
 			return
 	if not GameState.get_flag(LevelRevealSkip.SEEN_FLAG):
 		GameState.set_flag(LevelRevealSkip.SEEN_FLAG)
@@ -246,6 +250,62 @@ func _flip_all(sequence: int, plain: bool) -> void:
 		return
 	_picker.open(settings.leave_seconds)
 	revealed.emit()
+
+
+## One card's turn: shake, flight (rare) and flip, as [param step] says.
+func _reveal_card(sequence: int, step: LevelRevealPlan.Step) -> bool:
+	var view: RewardCard = _picker.get_cards()[step.index]
+	if step.shake_seconds > 0.0:
+		view.add_shake(_new_tween(), step.shake_seconds, step.shake_from, step.shake_to)
+		if not await _tween_done(sequence):
+			return false
+	if step.flight_seconds > 0.0:
+		_flight.add_flight(_new_tween(), view.get_global_rect(), step.flight_seconds, settings.rare_flight_turns, settings.rare_gold)
+		view.get_turn().hide()
+		if not await _tween_done(sequence):
+			return false
+		view.get_turn().show()
+	view.add_flip(_new_tween(), step.flip_seconds, _on_face_shown.bind(view, step.effect))
+	return await _tween_done(sequence)
+
+
+func _on_face_shown(view: RewardCard, effect: LevelRevealPlan.Effect) -> void:
+	var at: Vector2 = view.get_global_rect().get_center()
+	match effect:
+		LevelRevealPlan.Effect.COMMON:
+			_fx.burst(at, settings.common_color, settings.common_sparkles)
+		LevelRevealPlan.Effect.UNCOMMON:
+			_fx.burst(at, settings.uncommon_color, settings.uncommon_sparkles, 1.6)
+			view.glow(settings.uncommon_color, settings.uncommon_color, settings.uncommon_glow, settings.uncommon_pulse, 0.4)
+		LevelRevealPlan.Effect.RARE:
+			_fx.burst(at, settings.rare_gold, settings.rare_sparkles, 3.2)
+			_fx.burst(at, settings.rare_purple, settings.rare_sparkles, 2.6, true)
+			_fx.ring(at, settings.rare_gold, 1500.0, 0.7)
+			_fx.ring(at, settings.rare_purple, 1000.0, 0.9)
+			_fx.flash(settings.rare_gold.lerp(Color.WHITE, 0.5), settings.rare_flash, settings.rare_flash_seconds)
+			view.glow(settings.rare_gold, settings.rare_purple, settings.rare_glow, settings.rare_pulse, 0.15)
+			_shake_screen()
+
+
+func _shake_screen() -> void:
+	_stop_quake()
+	_quake = create_tween()
+	_quake.tween_method(_pose_quake, 1.0, 0.0, settings.rare_quake_seconds)
+
+
+func _pose_quake(strength: float) -> void:
+	var time: float = (1.0 - strength) * settings.rare_quake_seconds
+	var offset: Vector2 = Vector2(sin(time * 83.0), cos(time * 71.0)) * settings.rare_quake * strength * strength
+	for layer: Control in [_ball_inside, _picker, _ball_front]:
+		layer.position = offset
+
+
+func _stop_quake() -> void:
+	if _quake != null:
+		_quake.kill()
+	_quake = null
+	for layer: Control in [_ball_inside, _picker, _ball_front]:
+		layer.position = Vector2.ZERO
 
 
 ## The cards not taken fade out, then the taken one rises and goes.
@@ -259,6 +319,7 @@ func _clear_table(sequence: int) -> bool:
 		var turn: Control = cards[i].get_turn()
 		var delay: float = settings.leave_seconds if i == _taken else 0.0
 		tween.tween_property(turn, ^"modulate:a", 0.0, settings.leave_seconds).set_delay(delay)
+		cards[i].add_glow_out(tween, settings.leave_seconds).set_delay(delay)
 		if i == _taken:
 			tween.tween_property(turn, ^"position:y", turn.position.y - 60.0, settings.leave_seconds * 2.0)
 	if not await _tween_done(sequence):
@@ -276,6 +337,8 @@ func _begin() -> int:
 	if _tween != null:
 		_tween.kill()
 	_tween = null
+	_flight.stop()
+	_stop_quake()
 	return _sequence
 
 

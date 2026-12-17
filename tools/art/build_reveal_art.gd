@@ -4,6 +4,7 @@ extends SceneTree
 ##   assets/art/cards/card_back.png       tarot card back, the shape of a CardView at 2x
 ##   assets/art/reveal/crystal_ball.png   the glass over the fog: rim, shade and highlights on a clear middle (a full-size circle)
 ##   assets/art/reveal/pillow.png         the cushion behind the ball; pillow_front.png is its lip, drawn over the ball
+##   assets/art/reveal/sparkle.png        white four-point star, tinted by the particles
 ##   assets/art/reveal/fog_noise.png      seamless grey noise for fog.gdshader
 ## Run: $GODOT --headless --path . -s tools/art/build_reveal_art.gd   (then --import so Godot picks the PNGs up)
 
@@ -28,6 +29,7 @@ func _init() -> void:
 	_save("res://assets/art/reveal/pillow.png", _pillow(false))
 	_save("res://assets/art/reveal/pillow_front.png", _pillow(true))
 	_save("res://assets/art/reveal/fog_noise.png", _noise())
+	_save("res://assets/art/reveal/sparkle.png", _sparkle())
 	quit()
 
 
@@ -209,4 +211,18 @@ func _noise() -> Image:
 	noise.fractal_octaves = 5
 	var image: Image = noise.get_seamless_image(NOISE_PX, NOISE_PX, false, false, 0.25, true)
 	image.convert(Image.FORMAT_L8)
+	return image
+
+
+func _sparkle() -> Image:
+	var px: int = 128
+	var image: Image = Image.create(px, px, false, Image.FORMAT_RGBA8)
+	for y: int in px:
+		for x: int in px:
+			var p: Vector2 = (Vector2(x, y) + Vector2(0.5, 0.5)) / (px * 0.5) - Vector2.ONE
+			var a: Vector2 = p.abs()
+			var rays: float = maxf(exp(-a.y * 26.0 - a.x * 3.2), exp(-a.x * 26.0 - a.y * 3.2))
+			var core: float = exp(-p.length_squared() * 26.0)
+			var edge: float = 1.0 - smoothstep(0.8, 1.0, maxf(a.x, a.y))
+			image.set_pixel(x, y, Color(1, 1, 1, clampf(rays + core, 0.0, 1.0) * edge))
 	return image
