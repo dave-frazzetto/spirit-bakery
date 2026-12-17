@@ -447,15 +447,17 @@
     hand: 1, uncommon: 1, rare: 2, fair: 2, strong: 5,
   };
 
-  // Points of one play of the card, by part.
-  function parts(r, w) {
-    const v = r.v, g = c => v[CAT[c]];
-    return {
-      damage: g("damage"), recoil: g("recoil") * w.recoil, redirect: g("redirect") * w.redirect, block: g("block") * w.block,
-      prevented: g("prevented") * w.prevented, moonlight: g("moonlight") * w.moonlight, draw: g("draw") * w.draw, mana: g("mana") * w.mana,
-      other: g("other") * w.other, link: g("link") * w.link, manaCost: -r.mana * w.mana, spent: -g("spent") * w.moonlight,
-    };
-  }
+  // The lines of the score: [name, the weight that prices it ("" = 1 point each), amount in one play of the card].
+  const raw = c => r => r.v[CAT[c]];
+  const PARTS = {
+    damage: ["Damage dealt", "", raw("damage")], recoil: ["Recoil damage", "recoil", raw("recoil")], redirect: ["Damage between enemies", "redirect", raw("redirect")],
+    block: ["Damage blocked", "block", raw("block")], prevented: ["Damage prevented", "prevented", raw("prevented")],
+    moonlight: ["Moonlight made and used", "moonlight", raw("moonlight")], draw: ["Cards drawn", "draw", raw("draw")], mana: ["Mana gained or saved", "mana", raw("mana")],
+    other: ["Small effects", "other", raw("other")], link: ["Replays it causes", "link", raw("link")],
+    manaCost: ["Mana cost", "mana", r => -r.mana], spent: ["Moonlight spent", "moonlight", r => -r.v[CAT.spent]],
+  };
+  const worth = (key, w) => PARTS[key][1] ? w[PARTS[key][1]] : 1;
+  const parts = (r, w) => Object.fromEntries(Object.keys(PARTS).map(k => [k, PARTS[k][2](r) * worth(k, w)]));
   const sum = o => Object.values(o).reduce((a, b) => a + b, 0);
   const allowance = (card, w) => card.rarity === "rare" ? w.rare : card.rarity === "uncommon" ? w.uncommon : 0;
 
@@ -625,7 +627,7 @@
     });
   }
 
-  const api = { parseCSV, DESIGN_HEADER, GAME_FIELDS, FLAGS, mergeDesign, designRows, importRows, statusOf, changedFields, toCSV, parseEffects, compile, simulateCard, scoreCard, numbers, scripted, DECKS, FIGHTS, WEIGHTS, EFFECTS, WORDS, homeDeck };
+  const api = { PARTS, worth, parseCSV, DESIGN_HEADER, GAME_FIELDS, FLAGS, mergeDesign, designRows, importRows, statusOf, changedFields, toCSV, parseEffects, compile, simulateCard, scoreCard, numbers, scripted, DECKS, FIGHTS, WEIGHTS, EFFECTS, WORDS, homeDeck };
   // In the page's Web Worker: one message in, one simulated card out.
   if (typeof WorkerGlobalScope !== "undefined" && root instanceof WorkerGlobalScope) {
     root.onmessage = ({ data: d }) => {
