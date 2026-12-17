@@ -215,6 +215,20 @@ func test_a_charm_that_changes_nothing_is_not_paid_again() -> void:
 	assert_eq(e.moonlight(), 3, "the replay kept its Moonlight")
 
 
+func test_smitten_is_paid_only_while_somebody_is_charmed() -> void:
+	var spark: CardData = K.card(0, [K.spend(0, true), K.paid(_smitten(1, N.SPENT))])
+	var e: CombatEngine = _engine([_attacker(3), _attacker(1)], [spark])
+	e.gain_moonlight(4)
+	e.play_card(0)
+	assert_eq(e.moonlight(), 4)
+	# Charm and Smitten behind one gate: with everyone charmed the Smitten still pays.
+	e = _engine([_attacker(3), _attacker(1)], [_sweep(K.card(0, [K.spend(2), K.paid(_charm()), K.paid(_smitten(1))])), K.card(1, [])])
+	e.gain_moonlight(4)
+	e.play_card(0)
+	e.play_card(0)
+	assert_eq([e.moonlight(), e.enemies[1].find_status_of(SmittenStatus).stacks], [0, 2])
+
+
 func test_smitten_scales_with_the_moonlight_spent() -> void:
 	var spark: CardData = _sweep(K.card(1, [K.dmg(1), K.spend(0, true), K.paid(_smitten(1, N.SPENT))]))
 	var e: CombatEngine = _engine([_attacker(3), _attacker(1)], [K.card(0, [_charm()]), spark])
@@ -261,7 +275,19 @@ func test_block_thrown_at_every_enemy() -> void:
 	e.gain_moonlight(5)
 	e.play_card(0)
 	assert_eq([e.enemies[0].health, e.enemies[1].health, e.witch.block], [42, 42, 0])
-	assert_eq(card.get_rules_text(), "Sweep. Spend 5: Deal damage equal to your block to every enemy, lose all your block")
+	assert_eq(card.get_rules_text(), "Sweep. Spend 5: Deal your block as damage to every enemy, lose all your block")
+	e.gain_moonlight(5)
+	e.hand = [K.card(1, [])] as Array[CardData]
+	e.play_card(0)
+	assert_eq(e.moonlight(), 5, "its replay has no block to throw and keeps the Moonlight")
+
+
+## Rule: a merged card's text follows the order its sources resolve in (the first may change what the second reads).
+func test_merged_text_keeps_the_order_of_its_sources() -> void:
+	var first: CardData = K.card(0, [K.spend(5), K.paid(LoseBlockEffect.new())], R.SELF)
+	var merged: CardData = CardMerger.merge(first, K.card(1, [K.blk(4)], R.SELF))
+	assert_eq(merged.get_rules_text(), "Spend 5: lose all your block. Gain 4 block")
+	assert_eq(merged.with_spore(K.card(0, [])).get_rules_text(), merged.get_rules_text())
 
 
 func test_damage_stops_at_its_maximum_per_enemy() -> void:

@@ -12,6 +12,11 @@ func apply(ctx: Object) -> void:
 	c.lose_block(c.source)
 
 
+## Losing block is a price, never a reason to pay.
+func worth_paying(_ctx: Object) -> bool:
+	return false
+
+
 func describe() -> String:
 	return "Lose all your block"
 

@@ -141,8 +141,8 @@ func instead_phrase() -> String:
 	return ""
 
 
-## Whether paying this effect's spend gate would change anything. A gate does not spend when one of its
-## [member if_paid] effects answers no (a Charm on enemies that are all charmed already): replays keep the Moonlight.
+## Whether this [member if_paid] effect would change anything if its spend gate paid now. A gate whose paid effects all
+## answer no does not spend (a Charm on enemies that are all charmed already): replays keep the Moonlight.
 func worth_paying(_ctx: Object) -> bool:
 	return true
 
@@ -180,6 +180,13 @@ func _with_condition(text: String, info: Dictionary = {}) -> String:
 		return text if condition_met(info) else "%s. %s, %s" % [text, condition_phrase(), instead_phrase()]
 	# "Charm" is a keyword and keeps its capital; any other sentence continues in lower case.
 	return "%s, %s" % [condition_phrase(), text if text.begins_with("Charm") else _lower_first(text)]
+
+
+## Whether this effect happens exactly when [param other], the one before it, does not (Puppy Eyes): its text then starts with
+## "Otherwise".
+func is_otherwise_of(other: CardEffect) -> bool:
+	return other != null and other.when == Condition.INTENT_AT_MOST and when == Condition.INTENT_ABOVE \
+			and other.value == value and not other.swaps_number() and not swaps_number()
 
 
 static func _lower_first(text: String) -> String:

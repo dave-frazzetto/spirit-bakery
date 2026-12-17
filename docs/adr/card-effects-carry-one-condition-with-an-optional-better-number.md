@@ -26,7 +26,8 @@ Eight planned cards (PRD `card-archetypes`) depend on the state of the fight: "G
 - `CardEffect` has `when` (`CardEffect.Condition`), `value` and `instead`. Every effect can wait for a condition. Damage, block, Moonlight and Recoil can also swap their number: with `instead` above 0 the effect always happens and the condition only picks the number.
 - `CardEffect.condition_met(info)` is the one rule. The engine passes `EffectContext.facts()` while the card resolves and the hand passes `CombatEngine.live_info()`, so the text and the result cannot disagree. A missing fact never holds, so a card outside a fight shows both numbers.
 - Conditions are read when the effect resolves, again on every replay. A `KILLED` condition sees only kills of that resolution.
-- A spend gate does not pay when one of its paid effects says the payment would change nothing (`worth_paying`): a Charm on enemies that are all charmed, or Full Moon with nothing to replay.
+- A spend gate does not pay when none of its paid effects would change anything (`worth_paying`): a Charm on enemies that are all charmed, Smitten with nobody charmed, Pillow Avalanche without block, Pond Reflection on an enemy that does not attack, Full Moon with nothing to replay.
+- A merged card writes one block of text per source card, in the order they resolve, because the first card can now change what the second one reads.
 
 ## Consequences
 

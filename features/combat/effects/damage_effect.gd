@@ -95,7 +95,7 @@ func describe() -> String:
 func describe_for(inherited: Targeting.Rule) -> String:
 	var text: String = "Deal %d damage%s" % [amount, CardEffect.counter_phrase(bonus_per, bonus_amount)]
 	if amount == 0 and bonus_per == CardEffect.Counter.BLOCK and bonus_amount == 1:
-		text = "Deal damage equal to your block"
+		text = "Deal your block as damage"
 	text += EffectText.target_phrase(_text_rule(inherited))
 	text += _doubling_phrase()
 	text += _multiplier_phrase()
@@ -149,7 +149,12 @@ func _multiplier_phrase() -> String:
 
 
 func instead_phrase() -> String:
-	return "deal %d%s instead" % [instead, _multiplier_phrase()]
+	return "deal %d%s instead" % [instead, " each" if multiplier != CardEffect.Counter.NONE else ""]
+
+
+## A hit made only of the witch's block does nothing while she has none (Pillow Avalanche).
+func worth_paying(ctx: Object) -> bool:
+	return amount > 0 or bonus_per != CardEffect.Counter.BLOCK or EffectText.cast(ctx).source.block > 0
 
 
 ## "+4 damage" (a card with a multiplier: "+3 per enemy") for the spend clause of [member CardEffect.paid_bonus].

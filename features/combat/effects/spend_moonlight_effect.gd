@@ -24,6 +24,8 @@ func apply(ctx: Object) -> void:
 	if not _worth_paying(c):
 		c.paid = false
 		c.spent = 0
+		if not c.replay and not _card_has_base(c):
+			c.fail("Nothing to gain")
 		return
 	var pool: int = c.moonlight()
 	var amount: int = pool if all else cost
@@ -37,17 +39,23 @@ func apply(ctx: Object) -> void:
 	c.record_payment(amount)
 
 
-## False when one of the paid effects of this gate (up to the next gate) says the payment would be wasted.
+## False when every paid effect of this gate (up to the next gate) says the payment would be wasted. One that would change
+## something is enough to pay (Masquerade's Smitten, with everyone charmed already).
 func _worth_paying(c: EffectContext) -> bool:
 	if c.entry == null:
 		return true
 	var effects: Array[CardEffect] = c.entry.effects()
+	var any_paid: bool = false
 	for i: int in range(effects.find(self) + 1, effects.size()):
-		if effects[i] is SpendMoonlightEffect:
+		var effect: CardEffect = effects[i]
+		if effect is SpendMoonlightEffect:
 			break
-		if effects[i] != null and effects[i].if_paid and not effects[i].worth_paying(c):
-			return false
-	return true
+		if effect == null or not (effect.if_paid or effect.paid_bonus > 0):
+			continue
+		any_paid = true
+		if not effect.if_paid or effect.worth_paying(c):
+			return true
+	return not any_paid
 
 
 ## Whether the card resolving has an effect that happens without the gate (so a short pool fizzles quietly).

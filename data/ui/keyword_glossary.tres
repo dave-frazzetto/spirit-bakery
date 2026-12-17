@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="KeywordGlossary" load_steps=23 format=3]
+[gd_resource type="Resource" script_class="KeywordGlossary" load_steps=24 format=3]
 
 [ext_resource type="Script" path="res://core/data_types/keyword_glossary.gd" id="1"]
 [ext_resource type="Script" path="res://core/data_types/keyword_entry.gd" id="2"]
@@ -103,7 +103,12 @@ script = ExtResource("2")
 keyword = "Smitten"
 description = "A charmed enemy's hits on other enemies deal that much more. Lasts until the end of its turn."
 
+[sub_resource type="Resource" id="e20"]
+script = ExtResource("2")
+keyword = "Previous + 1"
+description = "Costs 1 mana more than the card before it in the sequence, so it always links. As the first card it costs 1."
+
 [resource]
 script = ExtResource("1")
-entries = Array[ExtResource("2")]([SubResource("e0"), SubResource("e1"), SubResource("e2"), SubResource("e3"), SubResource("e4"), SubResource("e5"), SubResource("e6"), SubResource("e7"), SubResource("e8"), SubResource("e9"), SubResource("e10"), SubResource("e11"), SubResource("e12"), SubResource("e13"), SubResource("e14"), SubResource("e15"), SubResource("e16"), SubResource("e17"), SubResource("e18"), SubResource("e19")])
+entries = Array[ExtResource("2")]([SubResource("e0"), SubResource("e1"), SubResource("e2"), SubResource("e3"), SubResource("e4"), SubResource("e5"), SubResource("e6"), SubResource("e7"), SubResource("e8"), SubResource("e9"), SubResource("e10"), SubResource("e11"), SubResource("e12"), SubResource("e13"), SubResource("e14"), SubResource("e15"), SubResource("e16"), SubResource("e17"), SubResource("e18"), SubResource("e19"), SubResource("e20")])
 spores_keyword = "Spores"
