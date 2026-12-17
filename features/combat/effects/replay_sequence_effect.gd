@@ -27,6 +27,8 @@ func worth_paying(ctx: Object) -> bool:
 
 
 func _others(c: EffectContext) -> Array[SequenceEntry]:
+	if c.breaks_sequence:
+		return []
 	return c.engine.sequence.entries.filter(func(e: SequenceEntry) -> bool:
 		return e != c.entry and not e.is_enemy() and e.times_resolved > 0 and not e.card.ethereal)
 

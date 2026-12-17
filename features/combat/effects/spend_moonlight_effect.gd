@@ -21,7 +21,7 @@ func _init() -> void:
 
 func apply(ctx: Object) -> void:
 	var c: EffectContext = EffectText.cast(ctx)
-	if not _worth_paying(c):
+	if not changes_something(c):
 		c.paid = false
 		c.spent = 0
 		if not c.replay and not _card_has_base(c):
@@ -41,7 +41,7 @@ func apply(ctx: Object) -> void:
 
 ## False when every paid effect of this gate (up to the next gate) says the payment would be wasted. One that would change
 ## something is enough to pay (Masquerade's Smitten, with everyone charmed already).
-func _worth_paying(c: EffectContext) -> bool:
+func changes_something(c: EffectContext) -> bool:
 	if c.entry == null:
 		return true
 	var effects: Array[CardEffect] = c.entry.effects()
@@ -69,8 +69,10 @@ func _card_has_base(c: EffectContext) -> bool:
 
 
 ## Whether a pool of [code]info.moonlight[/code] pays the gate (the live hook of [method CardEffect.live_text]: the card
-## lights its spend clause by it).
+## lights its spend clause by it). Never while the gate is in [code]info.idle_gates[/code]: paying now would change nothing.
 func would_pay(info: Dictionary) -> bool:
+	if (info.get("idle_gates", []) as Array).has(self):
+		return false
 	var pool: int = int(info.get("moonlight", 0))
 	return pool > 0 if all else pool >= cost
 

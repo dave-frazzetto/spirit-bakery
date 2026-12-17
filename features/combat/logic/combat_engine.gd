@@ -307,8 +307,20 @@ func live_info(card: CardData) -> Dictionary:
 	var others: int = maxi(0, hand.size() - (1 if hand.has(card) else 0))
 	var info: Dictionary = condition_facts(witch)
 	info.merge({"living_enemies": enemies.size(), "position": position, "damage_notes": damage_notes(),
-			"block_factor": DamageCalc.block_factor(witch), "hand_others": others, "hits_stopped": hits_stopped})
+			"block_factor": DamageCalc.block_factor(witch), "hand_others": others, "hits_stopped": hits_stopped,
+			"idle_gates": _idle_gates(card)})
 	return info
+
+
+## The spend gates of [param card] that would not pay if it resolved now, because nothing would change
+## ([method SpendMoonlightEffect.changes_something]): the live text shows their clause grey, like one the pool cannot pay.
+func _idle_gates(card: CardData) -> Array[CardEffect]:
+	if not card.has_spend_gate():
+		return []
+	var ctx := EffectContext.new(self, witch, card.effective_target_rule(), SequenceEntry.of_card(card, witch))
+	ctx.breaks_sequence = not would_extend(card)
+	return card.effects.filter(func(e: CardEffect) -> bool:
+		return e is SpendMoonlightEffect and not (e as SpendMoonlightEffect).changes_something(ctx))
 
 
 ## The facts of the fight that effect conditions read ([method CardEffect.condition_met]), seen by [param who]. The card's own

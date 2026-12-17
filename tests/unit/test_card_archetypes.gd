@@ -229,6 +229,23 @@ func test_smitten_is_paid_only_while_somebody_is_charmed() -> void:
 	assert_eq([e.moonlight(), e.enemies[1].find_status_of(SmittenStatus).stacks], [0, 2])
 
 
+## Rule: the hand lights a spend clause only when the play would really pay it.
+func test_the_live_text_lights_only_gates_that_would_pay() -> void:
+	var charm: CardData = K.card(1, [K.spend(2), K.paid(_charm())])
+	var replay: CardData = K.card(1, [K.spend(2), K.paid(ReplaySequenceEffect.new())], R.SELF)
+	var far: CardData = K.card(5, [K.spend(2), K.paid(ReplaySequenceEffect.new())], R.SELF)
+	var e: CombatEngine = _engine([_attacker(3), _attacker(1)], [K.card(0, [K.blk(1)], R.SELF), charm, replay, far])
+	e.gain_moonlight(9)
+	var lit: Callable = func(card: CardData) -> bool: return card.can_pay_spend(e.live_info(card))
+	assert_true(lit.call(charm))
+	assert_false(lit.call(replay), "nothing to replay yet")
+	e.play_card(0)
+	assert_true(lit.call(replay))
+	assert_false(lit.call(far), "it would start a new sequence")
+	e.play_card(0)
+	assert_false(lit.call(charm), "the aimed enemy is charmed already")
+
+
 func test_smitten_scales_with_the_moonlight_spent() -> void:
 	var spark: CardData = _sweep(K.card(1, [K.dmg(1), K.spend(0, true), K.paid(_smitten(1, N.SPENT))]))
 	var e: CombatEngine = _engine([_attacker(3), _attacker(1)], [K.card(0, [_charm()]), spark])

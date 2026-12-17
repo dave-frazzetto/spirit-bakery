@@ -28,6 +28,7 @@ Eight planned cards (PRD `card-archetypes`) depend on the state of the fight: "G
 - Conditions are read when the effect resolves, again on every replay. A `KILLED` condition sees only kills of that resolution.
 - A spend gate does not pay when none of its paid effects would change anything (`worth_paying`): a Charm on enemies that are all charmed, Smitten with nobody charmed, Pillow Avalanche without block, Pond Reflection on an enemy that does not attack, Full Moon with nothing to replay.
 - A merged card writes one block of text per source card, in the order they resolve, because the first card can now change what the second one reads.
+- The hand lights a spend clause by the same rule: `CombatEngine.live_info` lists the gates that would change nothing (`idle_gates`).
 
 ## Consequences
 

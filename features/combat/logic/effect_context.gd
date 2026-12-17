@@ -27,6 +27,8 @@ var spent: int = 0
 var paid_before: int = 0
 ## Whether a hit of this resolution defeated an enemy (the KILLED condition, Shooting Star).
 var killed: bool = false
+## Only for a look ahead ([method CombatEngine.live_info]): the card would start a new sequence, so the cards now in it are gone.
+var breaks_sequence: bool = false
 var _counted_payment: bool = false
 
 
