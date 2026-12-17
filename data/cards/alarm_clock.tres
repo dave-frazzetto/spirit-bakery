@@ -5,12 +5,11 @@
 [ext_resource type="Script" path="res://features/combat/effects/damage_effect.gd" id="3_7cph4"]
 [ext_resource type="Script" path="res://core/data_types/card_data.gd" id="4_dr7mj"]
 
-[sub_resource type="Resource" id="Resource_kffw6"]
+[sub_resource type="Resource" id="Resource_jtbpr"]
 script = ExtResource("2_gt4ye")
-cost = 3
 target = 1
 
-[sub_resource type="Resource" id="Resource_o76n1"]
+[sub_resource type="Resource" id="Resource_gt4ye"]
 script = ExtResource("3_7cph4")
 amount = 3
 paid_bonus = 6
@@ -21,4 +20,4 @@ display_name = "Alarm Clock"
 description = "It rings once and somebody regrets it."
 school = 1
 cost = 1
-effects = Array[ExtResource("1_jtbpr")]([SubResource("Resource_kffw6"), SubResource("Resource_o76n1")])
+effects = Array[ExtResource("1_jtbpr")]([SubResource("Resource_jtbpr"), SubResource("Resource_gt4ye")])

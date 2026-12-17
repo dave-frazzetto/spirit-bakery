@@ -91,8 +91,8 @@ func get_live_rules_text(info: Dictionary) -> String:
 
 ## The generated rules text as pieces, for views that style them (the card view lights a spend clause): keywords first,
 ## then one sentence per unconditional effect in data order (identical neighbours merge: "Deal 3 damage twice"), then one
-## SPEND CLAUSE per spend gate ("Spend 2: +4 damage", "Spend all: Draw 1 card per 2 Moonlight spent"). Each piece is
-## [code]{text: String, clause: bool, lit: bool}[/code]; a clause is [code]lit[/code] when [param live] and the pool in
+## SPEND CLAUSE per spend gate ("Spend 2: +4 damage", "Spend 5: Draw 1 card per card in the sequence"). Each piece is
+## [code]{text: String, clause: bool, lit: bool}[/code]; a clause is [code]lit[/code] when [param live] and the meter in
 ## [param info] ([code]info.moonlight[/code]) can pay its gate ([method SpendMoonlightEffect.would_pay]). Empty for a card
 ## with an explicit [member rules_text].
 func rules_parts(info: Dictionary, live: bool) -> Array[Dictionary]:
@@ -179,7 +179,6 @@ func _group_sentences(group: Array, info: Dictionary, live: bool, inherited: Tar
 			var clause: Dictionary = {"gate": gate, "bonus": [] as Array[String], "paid": [] as Array[String], "lit": live and gate.would_pay(info)}
 			state["clause"] = clause
 			(state["clauses"] as Array[Dictionary]).append(clause)
-			live_info["spent"] = gate.would_spend(info) if live else 0
 			continue
 		var open: Dictionary = state["clause"]
 		if effect.if_paid and not open.is_empty():
@@ -205,7 +204,7 @@ func has_spend_gate() -> bool:
 	return effects.any(func(e: CardEffect) -> bool: return e is SpendMoonlightEffect)
 
 
-## Whether some spend gate of this card can pay from the pool in [param info] ([code]info.moonlight[/code]).
+## Whether some spend gate of this card can pay from the meter in [param info] ([code]info.moonlight[/code]).
 func can_pay_spend(info: Dictionary) -> bool:
 	for effect: CardEffect in effects:
 		var gate: SpendMoonlightEffect = effect as SpendMoonlightEffect
@@ -243,8 +242,6 @@ func get_live_formula(info: Dictionary) -> String:
 		if effect == null:
 			continue
 		if effect is SpendMoonlightEffect:
-			# What the gate would pay now: the SPENT counters of the effects after it read it.
-			formula_info["spent"] = (effect as SpendMoonlightEffect).would_spend(info)
 			continue
 		var line: String = effect.live_formula(formula_info)
 		if not line.is_empty():

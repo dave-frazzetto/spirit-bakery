@@ -5,12 +5,12 @@
 [ext_resource type="Script" path="res://features/combat/effects/damage_effect.gd" id="2_de3sk"]
 [ext_resource type="Script" path="res://core/data_types/card_data.gd" id="3_8rbjw"]
 
-[sub_resource type="Resource" id="Resource_lxju3"]
+[sub_resource type="Resource" id="Resource_de3sk"]
 script = ExtResource("2_8rbjw")
-cost = 1
+cost = 3
 target = 1
 
-[sub_resource type="Resource" id="Resource_sy3y0"]
+[sub_resource type="Resource" id="Resource_8rbjw"]
 script = ExtResource("2_de3sk")
 amount = 3
 paid_bonus = 3
@@ -24,4 +24,4 @@ sweep = true
 cost = 2
 hexed = true
 hexed_of = &"comet_shower"
-effects = Array[ExtResource("1_difdl")]([SubResource("Resource_lxju3"), SubResource("Resource_sy3y0")])
+effects = Array[ExtResource("1_difdl")]([SubResource("Resource_de3sk"), SubResource("Resource_8rbjw")])

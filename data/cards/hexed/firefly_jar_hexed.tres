@@ -2,16 +2,11 @@
 
 [ext_resource type="Script" path="res://core/data_types/card_effect.gd" id="1_7f14i"]
 [ext_resource type="Script" path="res://features/combat/effects/damage_effect.gd" id="2_x4al8"]
-[ext_resource type="Script" path="res://features/combat/effects/gain_moonlight_effect.gd" id="3_8a3ts"]
 [ext_resource type="Script" path="res://core/data_types/card_data.gd" id="4_mc2qg"]
 
-[sub_resource type="Resource" id="Resource_j7mua"]
+[sub_resource type="Resource" id="Resource_t4jqy"]
 script = ExtResource("2_x4al8")
-
-[sub_resource type="Resource" id="Resource_iutve"]
-script = ExtResource("3_8a3ts")
-amount = 2
-target = 1
+amount = 3
 
 [resource]
 script = ExtResource("4_mc2qg")
@@ -22,4 +17,4 @@ sweep = true
 cost = 1
 hexed = true
 hexed_of = &"firefly_jar"
-effects = Array[ExtResource("1_7f14i")]([SubResource("Resource_j7mua"), SubResource("Resource_iutve")])
+effects = Array[ExtResource("1_7f14i")]([SubResource("Resource_t4jqy")])

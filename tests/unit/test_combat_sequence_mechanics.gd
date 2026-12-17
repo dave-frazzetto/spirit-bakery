@@ -235,14 +235,17 @@ func test_ethereal_resolves_once() -> void:
 
 func test_ethereal_counts_as_a_link_for_position_and_sequence_cards() -> void:
 	var ghost: CardData = _ethereal(0)
-	var counter: CardData = K.card(1, [K.multi_hit(2, C.SEQUENCE_POSITION), K.moon(0, C.SEQUENCE_CARD, 1)])
+	var guard: BlockEffect = K.blk(0)
+	guard.bonus_per = C.SEQUENCE_CARD
+	guard.bonus_amount = 1
+	var counter: CardData = K.card(1, [K.multi_hit(2, C.SEQUENCE_POSITION), guard])
 	var e: CombatEngine = _engine([ghost, counter])
 	e.play_card(0)
 	e.take_events()
 	e.play_card(0)
 	var hits: Array[int] = _enemy_hits(e.take_events())
 	assert_eq(hits.size(), 1 + 2, "position 2 (the Ethereal card is position 1): 1 + 2 hits")
-	assert_eq(e.moonlight(), 2, "2 cards in the sequence")
+	assert_eq(e.witch.block, 2, "2 cards in the sequence")
 
 
 func test_ethereal_is_exiled_when_the_sequence_breaks() -> void:

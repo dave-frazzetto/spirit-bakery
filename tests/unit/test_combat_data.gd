@@ -88,6 +88,39 @@ func test_starter_deck_is_playable_content() -> void:
 		assert_not_null(card, "no empty slot in the starter deck")
 
 
+## PRD new-moonlight-meter FR-17: at least a third of the reward pool are spenders (cards with a spend gate). The share is
+## read from the pool the dungeon really offers.
+func test_a_third_of_the_reward_pool_are_spenders() -> void:
+	var pool: Array[CardData] = (load("res://data/dungeon/reward_pool.tres") as RewardPool).available_cards()
+	assert_false(pool.is_empty())
+	var spenders: int = pool.filter(func(c: CardData) -> bool: return c.has_spend_gate()).size()
+	assert_true(spenders * 3 >= pool.size(), "%d spenders of %d pool cards" % [spenders, pool.size()])
+
+
+## PRD new-moonlight-meter FR-8, FR-13: only resolutions fill the meter, so no card adds Moonlight (played with the meter's
+## own gain off, it stays empty), and the starter deck holds no spender.
+func test_no_card_adds_moonlight_and_the_starter_deck_holds_no_spender() -> void:
+	var enc: EncounterData = _encounters()[0]
+	for card: CardData in _cards():
+		var req := CombatRequest.new()
+		req.encounter = enc
+		req.deck = [card, card, card, card, card, card] as Array[CardData]
+		req.rng_seed = 4
+		var settings := CombatSettings.new()
+		settings.auto_end_turn = false
+		settings.moonlight_per_resolution = 0
+		var e: CombatEngine = CombatEngine.from_request(req, settings)
+		e.mana = 99
+		for i: int in 3:
+			if e.is_over() or e.hand.is_empty():
+				break
+			e.play_card(0)
+		assert_eq(e.moonlight(), 0, "%s adds no Moonlight" % card.display_name)
+	var config: NewGameConfig = load(GameState.NEW_GAME_CONFIG_PATH) as NewGameConfig
+	for card: CardData in config.get_starting_cards():
+		assert_false(card.has_spend_gate(), "%s in the starter deck is no spender" % card.display_name)
+
+
 func test_every_encounter_and_enemy_is_well_formed() -> void:
 	var encounters: Array[EncounterData] = _encounters()
 	assert_gt(encounters.size(), 0, "there are encounters")
@@ -276,7 +309,7 @@ func test_every_card_plays_cleanly_in_every_encounter() -> void:
 			assert_eq(CombatTestKit.cards_in_fight(e), deck.size() + CombatTestKit.cards_added(e), "%s: no card lost or duplicated" % card.display_name)
 
 
-## Spend gates pay their way too: every card played with a full Moonlight pool resolves cleanly, and its live rules text
+## Spend gates pay their way too: every card played with a full Moonlight meter resolves cleanly, and its live rules text
 ## (lit or grey) always builds.
 func test_every_card_plays_cleanly_with_moonlight_and_has_live_text() -> void:
 	for enc: EncounterData in _encounters():

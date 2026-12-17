@@ -1278,10 +1278,8 @@ func clone(shuffle_draw_pile: bool = false) -> CombatEngine:
 		e2.cost = entry.cost
 		e2.mana_paid = entry.mana_paid
 		e2.times_resolved = entry.times_resolved
-		e2.times_paid = entry.times_paid
 		e2.gate_evaluated = entry.gate_evaluated
 		e2.gate_paid = entry.gate_paid
-		e2.gate_spent = entry.gate_spent
 		e2.hand_others = entry.hand_others
 		e2.owner = map[entry.owner]
 		copy.sequence.entries.append(e2)

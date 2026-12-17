@@ -15,9 +15,8 @@ extends RefCounted
 ##   Fits anywhere and R.E.M.-style dynamic cost cards.
 ## - The rules text is always generated from both cards' effects (an explicit rules text of a source is not copied).
 ## - Spend gates (PRD new-moonlight-meter FR-10): the merged card has ONE gate, first in its effects, asking the sum of the
-##   sources' costs, at most the Moonlight cap ([method gate_cap]). Spend all only when every source gate spends all; a
-##   Spend all half next to a fixed one counts as 1 (the least it ever pays) in a fixed summed cost, so the fixed half's
-##   cost is never skipped. Lit, the paid effects of both halves fire; unlit, neither does.
+##   sources' costs, at most the Moonlight cap ([method gate_cap]). Lit, the paid effects of both halves fire; unlit,
+##   neither does.
 
 const MAX_COST := 9
 ## The Moonlight cap when the combat settings cannot be read.
@@ -68,8 +67,7 @@ static func merge(first: CardData, second: CardData) -> CardData:
 
 
 ## The one spend gate of a merge of [param first] and [param second]: a fresh gate asking the sum of their gates' costs
-## (at most [method gate_cap]). It spends all only when every source gate does; otherwise a Spend all gate adds 1 to the
-## fixed sum (its minimum payment). Null when neither card has a gate.
+## (at most [method gate_cap]). Null when neither card has a gate.
 static func merged_gate(first: CardData, second: CardData) -> SpendMoonlightEffect:
 	var gates: Array[SpendMoonlightEffect] = []
 	for card: CardData in [first, second]:
@@ -80,11 +78,8 @@ static func merged_gate(first: CardData, second: CardData) -> SpendMoonlightEffe
 		return null
 	var gate := SpendMoonlightEffect.new()
 	var total: int = 0
-	var every_all: bool = true
 	for g: SpendMoonlightEffect in gates:
-		total += 1 if g.all else g.cost
-		every_all = every_all and g.all
-	gate.all = every_all
+		total += g.cost
 	gate.cost = mini(total, gate_cap())
 	return gate
 

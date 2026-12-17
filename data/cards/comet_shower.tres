@@ -5,11 +5,12 @@
 [ext_resource type="Script" path="res://features/combat/effects/damage_effect.gd" id="2_tvp0l"]
 [ext_resource type="Script" path="res://core/data_types/card_data.gd" id="3_kwhic"]
 
-[sub_resource type="Resource" id="Resource_kj2is"]
+[sub_resource type="Resource" id="Resource_tvp0l"]
 script = ExtResource("2_kwhic")
+cost = 4
 target = 1
 
-[sub_resource type="Resource" id="Resource_kf38k"]
+[sub_resource type="Resource" id="Resource_kwhic"]
 script = ExtResource("2_tvp0l")
 amount = 3
 paid_bonus = 3
@@ -21,4 +22,4 @@ description = "Wish on every one of them."
 school = 1
 sweep = true
 cost = 2
-effects = Array[ExtResource("1_abwq7")]([SubResource("Resource_kj2is"), SubResource("Resource_kf38k")])
+effects = Array[ExtResource("1_abwq7")]([SubResource("Resource_tvp0l"), SubResource("Resource_kwhic")])

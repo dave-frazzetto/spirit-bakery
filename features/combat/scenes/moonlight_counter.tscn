@@ -8,7 +8,7 @@ custom_minimum_size = Vector2(130, 62)
 offset_right = 130.0
 offset_bottom = 62.0
 mouse_filter = 1
-tooltip_text = "Moonlight: a currency for this turn. Cards that say \"Spend N:\" pay it. It does nothing by itself and fades at the end of your turn."
+tooltip_text = "Moonlight: a meter that fills by 1 each time one of your cards resolves, up to 15. Cards that say \"Spend N:\" pay from it once, when played. It empties at the end of your turn."
 script = ExtResource("1")
 
 [node name="HBox" type="HBoxContainer" parent="."]

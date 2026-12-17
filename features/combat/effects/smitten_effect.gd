@@ -7,7 +7,7 @@ const STATUS: StatusEffect = preload("res://data/statuses/smitten.tres")
 
 ## Smitten each charmed enemy gains.
 @export_range(0, 99) var amount: int = 1
-## The amount is multiplied by this count (Jealous Spark: the Moonlight spent). None = x1.
+## The amount is multiplied by this count (Jealous Spark: the cards in the sequence). None = x1.
 @export var multiplier: CardEffect.Counter = CardEffect.Counter.NONE
 
 
@@ -28,9 +28,7 @@ func apply(ctx: Object) -> void:
 
 
 func describe() -> String:
-	if amount == 1 and multiplier == CardEffect.Counter.SPENT:
-		return "Charmed enemies gain it as Smitten"
-	return _text(amount, GainMoonlightEffect._per_phrase(multiplier))
+	return _text(amount, CardEffect.per_phrase(multiplier))
 
 
 func describe_paid(_inherited: Targeting.Rule, _prior: CardEffect = null) -> String:
@@ -38,8 +36,8 @@ func describe_paid(_inherited: Targeting.Rule, _prior: CardEffect = null) -> Str
 
 
 func describe_paid_live(inherited: Targeting.Rule, prior: CardEffect, info: Dictionary) -> String:
-	if multiplier == CardEffect.Counter.SPENT and int(info.get("spent", 0)) > 0:
-		return _with_condition(_lower_first(_text(amount * int(info["spent"]), "")), info)
+	if multiplier != CardEffect.Counter.NONE:
+		return _with_condition(_lower_first(_text(amount * maxi(0, DamageEffect._info_count(multiplier, info)), "")), info)
 	return describe_paid(inherited, prior)
 
 

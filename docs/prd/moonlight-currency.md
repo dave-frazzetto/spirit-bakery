@@ -6,8 +6,9 @@ tags: []
 generated:
   by: arkouda/0.8.0
   at: 2026-12-16T15:36:44Z
-status: stable
-lifecycle: shipped
+status: deprecated
+lifecycle: superseded
+superseded_by: new-moonlight-meter
 owner: []
 decisions:
   - moonlight-is-a-per-turn-currency-spent-through-a-spend-gate
@@ -17,7 +18,8 @@ decisions:
 
 ## Status
 
-Shipped. Built on the test branch `slice-66-moonlight-currency`, played by the owner on its web preview, then merged.
+Superseded by PRD `new-moonlight-meter` (Moonlight is a meter that fills by 1 per resolution, spenders pay once when
+played, no card generates Moonlight; the generators, Spend all and the SPENT counter are gone). Shipped before that. Built on the test branch `slice-66-moonlight-currency`, played by the owner on its web preview, then merged.
 
 ## Problem
 

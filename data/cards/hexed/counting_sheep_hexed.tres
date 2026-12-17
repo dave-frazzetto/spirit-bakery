@@ -5,11 +5,12 @@
 [ext_resource type="Script" path="res://features/combat/effects/draw_effect.gd" id="3_4sr3o"]
 [ext_resource type="Script" path="res://core/data_types/card_data.gd" id="4_3j08l"]
 
-[sub_resource type="Resource" id="Resource_jl5ke"]
+[sub_resource type="Resource" id="Resource_pnxg2"]
 script = ExtResource("2_dw4t1")
+cost = 1
 target = 1
 
-[sub_resource type="Resource" id="Resource_pgmei"]
+[sub_resource type="Resource" id="Resource_dw4t1"]
 script = ExtResource("3_4sr3o")
 count = 3
 target = 1
@@ -25,4 +26,4 @@ cost = 1
 hexed = true
 hexed_of = &"counting_sheep"
 target_rule = 1
-effects = Array[ExtResource("1_pnxg2")]([SubResource("Resource_jl5ke"), SubResource("Resource_pgmei")])
+effects = Array[ExtResource("1_pnxg2")]([SubResource("Resource_pnxg2"), SubResource("Resource_dw4t1")])

@@ -6,16 +6,16 @@
 [ext_resource type="Script" path="res://features/combat/effects/smitten_effect.gd" id="4_sgqa4"]
 [ext_resource type="Script" path="res://core/data_types/card_data.gd" id="5_lj83r"]
 
-[sub_resource type="Resource" id="Resource_ktlap"]
+[sub_resource type="Resource" id="Resource_ik44w"]
 script = ExtResource("2_e3x3p")
-cost = 6
+cost = 8
 target = 1
 
-[sub_resource type="Resource" id="Resource_6a0t1"]
+[sub_resource type="Resource" id="Resource_e3x3p"]
 script = ExtResource("3_chukq")
 if_paid = true
 
-[sub_resource type="Resource" id="Resource_v75yr"]
+[sub_resource type="Resource" id="Resource_chukq"]
 script = ExtResource("4_sgqa4")
 amount = 2
 target = 1
@@ -30,4 +30,4 @@ school = 1
 sweep = true
 rarity = 2
 cost = 2
-effects = Array[ExtResource("1_ik44w")]([SubResource("Resource_ktlap"), SubResource("Resource_6a0t1"), SubResource("Resource_v75yr")])
+effects = Array[ExtResource("1_ik44w")]([SubResource("Resource_ik44w"), SubResource("Resource_e3x3p"), SubResource("Resource_chukq")])

@@ -21,14 +21,8 @@ var spawn_at: int = -1
 ## ([member SequenceEntry.gate_paid]); on every replay the gate copies it back here. Effects after the gate read it
 ## ([member CardEffect.if_paid], [member CardEffect.paid_bonus]).
 var paid: bool = false
-## Moonlight the gate paid (the SPENT counter; the same amount on every replay of a lit entry); 0 when unlit.
-var spent: int = 0
-## How many resolutions of this entry had fired its paid effects before this one began (a snapshot of
-## [member SequenceEntry.times_paid], so Goodnight Kiss doubles from the first replay on).
-var paid_before: int = 0
 ## Whether a hit of this resolution defeated an enemy (the KILLED condition, Shooting Star).
 var killed: bool = false
-var _counted_payment: bool = false
 
 
 func _init(owner_engine: CombatEngine, from: Combatant, rule: Targeting.Rule, seq_entry: SequenceEntry = null, is_replay: bool = false) -> void:
@@ -37,7 +31,6 @@ func _init(owner_engine: CombatEngine, from: Combatant, rule: Targeting.Rule, se
 	default_rule = rule
 	entry = seq_entry
 	replay = is_replay
-	paid_before = seq_entry.times_paid if seq_entry != null else 0
 
 
 ## Whether [param effect] happens on this resolution: its timing allows it ([method CardEffect.happens]), its condition
@@ -47,7 +40,6 @@ func _init(owner_engine: CombatEngine, from: Combatant, rule: Targeting.Rule, se
 func runs(effect: CardEffect) -> bool:
 	if effect is SpendMoonlightEffect:
 		paid = false
-		spent = 0
 	if not effect.happens(replay) or (effect.if_paid and not paid):
 		return false
 	return effect.when == CardEffect.Condition.ALWAYS or effect.condition_allows(facts())
@@ -57,7 +49,6 @@ func runs(effect: CardEffect) -> bool:
 func facts() -> Dictionary:
 	var out: Dictionary = engine.condition_facts(source)
 	out["position"] = count(CardEffect.Counter.SEQUENCE_CARD)
-	out["spent"] = spent
 	out["killed"] = killed
 	return out
 
@@ -65,17 +56,6 @@ func facts() -> Dictionary:
 ## The number [param effect] works with now: [param base], or its better one while its condition holds.
 func number_of(effect: CardEffect, base: int) -> int:
 	return effect.number_for(base, facts()) if effect.swaps_number() else base
-
-
-## The entry is lit on this resolution, its gate having paid [param amount] (now or on its first resolution): effects
-## after it see [member paid] and [member spent], and the entry counts one more lit resolution
-## ([member SequenceEntry.times_paid], once per resolution).
-func record_payment(amount: int) -> void:
-	paid = true
-	spent = amount
-	if entry != null and not _counted_payment:
-		_counted_payment = true
-		entry.times_paid += 1
 
 
 ## The bonus of [param effect] on this resolution: its [member CardEffect.paid_bonus] while the gate paid, else 0.
@@ -225,17 +205,6 @@ func lose_health(target: Combatant, amount: int) -> void:
 		engine.handle_death(target)
 	elif target.should_enter_phase_two():
 		engine.enter_phase_two(target)
-
-
-## The witch's Moonlight right now ([method CombatEngine.moonlight]).
-func moonlight() -> int:
-	return engine.moonlight()
-
-
-## The witch gains Moonlight (only a witch source; [method CombatEngine.gain_moonlight]).
-func gain_moonlight(amount: int) -> void:
-	if source.is_witch:
-		engine.gain_moonlight(amount, entry)
 
 
 ## The witch spends Moonlight (only a witch source); false when she has too little and nothing was spent.
@@ -404,10 +373,6 @@ func count(counter: CardEffect.Counter) -> int:
 			return engine.enemies.filter(func(c: Combatant) -> bool: return c.is_asleep()).size()
 		CardEffect.Counter.CHARMED_ENEMY:
 			return engine.enemies.filter(func(c: Combatant) -> bool: return c.is_charmed()).size()
-		CardEffect.Counter.MOONLIGHT:
-			return engine.moonlight()
-		CardEffect.Counter.SPENT:
-			return spent
 		CardEffect.Counter.HAND_OTHER:
 			return entry.hand_others if entry != null else 0
 		CardEffect.Counter.LIVING_ENEMY:

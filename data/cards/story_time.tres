@@ -2,16 +2,16 @@
 
 [ext_resource type="Script" path="res://core/data_types/card_effect.gd" id="1_31isj"]
 [ext_resource type="Script" path="res://features/combat/effects/block_effect.gd" id="2_bcls1"]
-[ext_resource type="Script" path="res://features/combat/effects/gain_moonlight_effect.gd" id="3_dep4q"]
+[ext_resource type="Script" path="res://features/combat/effects/draw_effect.gd" id="3_31isj"]
 [ext_resource type="Script" path="res://core/data_types/card_data.gd" id="4_3qfow"]
 
-[sub_resource type="Resource" id="Resource_cgwdh"]
+[sub_resource type="Resource" id="Resource_bcls1"]
 script = ExtResource("2_bcls1")
 amount = 5
 target = 1
 
-[sub_resource type="Resource" id="Resource_ugiyw"]
-script = ExtResource("3_dep4q")
+[sub_resource type="Resource" id="Resource_dep4q"]
+script = ExtResource("3_31isj")
 target = 1
 
 [resource]
@@ -22,4 +22,4 @@ kind = 1
 school = 1
 cost = 2
 target_rule = 1
-effects = Array[ExtResource("1_31isj")]([SubResource("Resource_cgwdh"), SubResource("Resource_ugiyw")])
+effects = Array[ExtResource("1_31isj")]([SubResource("Resource_bcls1"), SubResource("Resource_dep4q")])

@@ -7,4 +7,4 @@ extends StatusEffect
 
 
 func describe() -> String:
-	return "A currency for this turn: cards that ask for Moonlight spend it. It does nothing by itself and fades at the end of your turn"
+	return "A meter that fills by 1 each time one of your cards resolves (every replay too), up to 15. Cards that ask for Moonlight pay from it once, when played, and keep the effect on every replay. It empties at the end of your turn"

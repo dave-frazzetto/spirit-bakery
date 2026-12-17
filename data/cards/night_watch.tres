@@ -1,21 +1,22 @@
 [gd_resource type="Resource" script_class="CardData" format=3]
 
 [ext_resource type="Script" path="res://core/data_types/card_effect.gd" id="1_78stj"]
-[ext_resource type="Script" path="res://features/combat/effects/gain_moonlight_effect.gd" id="2_hoxfw"]
+[ext_resource type="Script" path="res://features/combat/effects/block_effect.gd" id="2_78stj"]
 [ext_resource type="Script" path="res://core/data_types/card_data.gd" id="3_k2tpa"]
 
-[sub_resource type="Resource" id="Resource_31sti"]
-script = ExtResource("2_hoxfw")
+[sub_resource type="Resource" id="Resource_hoxfw"]
+script = ExtResource("2_78stj")
+amount = 1
 target = 1
 when = 2
 value = 5
-instead = 3
+instead = 4
 
 [resource]
 script = ExtResource("3_k2tpa")
 display_name = "Night Watch"
 description = "Easier to stay awake behind a good wall."
-kind = 2
+kind = 1
 school = 1
 target_rule = 1
-effects = Array[ExtResource("1_78stj")]([SubResource("Resource_31sti")])
+effects = Array[ExtResource("1_78stj")]([SubResource("Resource_hoxfw")])

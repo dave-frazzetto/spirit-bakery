@@ -16,32 +16,31 @@ enum Timing {
 
 ## Something an effect can count for a bonus ("+2 per card in the sequence").
 enum Counter {
-	NONE, ## No bonus.
-	SEQUENCE_CARD, ## Player cards in the sequence right now (this one included).
-	SLEEPING_ENEMY, ## Living enemies that are asleep.
-	CHARMED_ENEMY, ## Living enemies that are charmed.
-	MOONLIGHT, ## The witch's Moonlight pool right now (read live; no card needs it since Moonlight became a currency).
-	LIVING_ENEMY, ## Living enemies right now (the target included).
-	SEQUENCE_POSITION, ## This card's position in the sequence (1 = first).
-	SPENT, ## The Moonlight the spend gate paid on this resolution (see [SpendMoonlightEffect]); 0 when it did not pay.
-	HAND_OTHER, ## Other cards in the hand when this card was played (the card itself is out of it), a snapshot.
-	BLOCK, ## The block the card's owner has right now.
-	HITS_STOPPED, ## Enemy hits the witch's block or shield stopped, even partly, during the last enemy turn.
+	NONE = 0, ## No bonus.
+	SEQUENCE_CARD = 1, ## Player cards in the sequence right now (this one included).
+	SLEEPING_ENEMY = 2, ## Living enemies that are asleep.
+	CHARMED_ENEMY = 3, ## Living enemies that are charmed.
+	# 4 was MOONLIGHT and 7 SPENT: nothing reads the Moonlight meter (PRD new-moonlight-meter FR-8). The numbers stay fixed
+	# because the .tres files store them.
+	LIVING_ENEMY = 5, ## Living enemies right now (the target included).
+	SEQUENCE_POSITION = 6, ## This card's position in the sequence (1 = first).
+	HAND_OTHER = 8, ## Other cards in the hand when this card was played (the card itself is out of it), a snapshot.
+	BLOCK = 9, ## The block the card's owner has right now.
+	HITS_STOPPED = 10, ## Enemy hits the witch's block or shield stopped, even partly, during the last enemy turn.
 }
 
 ## What an effect may wait for ([member when]), checked each time it resolves (ADR
 ## card-effects-carry-one-condition-with-an-optional-better-number).
 enum Condition {
-	ALWAYS, ## No condition.
-	SEQUENCE_AT_LEAST, ## The sequence holds [member value] player cards or more (this one included).
-	BLOCK_AT_LEAST, ## The card's owner has [member value] block or more.
-	SPENT_AT_LEAST, ## The spend gate paid [member value] Moonlight or more on this resolution.
-	ANY_CHARMED, ## Some living enemy is charmed.
-	HALF_HEALTH, ## The card's owner is at half of her max health or less.
-	NO_MOONLIGHT, ## The witch holds no Moonlight.
-	KILLED, ## A hit of this card defeated an enemy on this resolution.
-	INTENT_AT_MOST, ## The aimed enemy's next action deals [member value] damage or less (0 when it does not attack).
-	INTENT_ABOVE, ## The aimed enemy's next action deals more than [member value] damage.
+	ALWAYS = 0, ## No condition.
+	SEQUENCE_AT_LEAST = 1, ## The sequence holds [member value] player cards or more (this one included).
+	BLOCK_AT_LEAST = 2, ## The card's owner has [member value] block or more.
+	# 3 was SPENT_AT_LEAST and 6 NO_MOONLIGHT: no condition reads the Moonlight meter (PRD new-moonlight-meter FR-8).
+	ANY_CHARMED = 4, ## Some living enemy is charmed.
+	HALF_HEALTH = 5, ## The card's owner is at half of her max health or less.
+	KILLED = 7, ## A hit of this card defeated an enemy on this resolution.
+	INTENT_AT_MOST = 8, ## The aimed enemy's next action deals [member value] damage or less (0 when it does not attack).
+	INTENT_ABOVE = 9, ## The aimed enemy's next action deals more than [member value] damage.
 }
 
 ## Who this effect hits. [code]INHERIT[/code] uses the card's / action's rule.
@@ -49,20 +48,21 @@ enum Condition {
 ## When the effect happens along the replays (Always, or Afterimage = replays only). There is no
 ## "once" timing: a strong repeat is paid for with Moonlight (ADR no-once-effects-on-cards).
 @export var timing: Timing = Timing.ALWAYS
-## Moonlight currency: the effect happens only when the card's spend gate ([SpendMoonlightEffect]) paid on this
-## resolution (ACTIVATE shape: "Spend 2: Draw 2 cards"). Put it after its gate in the card's effect list.
+## Moonlight meter: the effect happens only when the card's spend gate ([SpendMoonlightEffect]) lit its entry (it pays
+## once, when the card is played, and a lit entry fires it on every replay; ACTIVATE shape: "Spend 2: Draw 2 cards"). Put
+## it after its gate in the card's effect list.
 @export var if_paid: bool = false
-## Moonlight currency: added to the effect's own number (damage per hit, block, Moonlight, Shield, cards...) when the
-## gate paid on this resolution (EMPOWER shape: "Deal 4. Spend 2: +4 damage"). 0 = none.
+## Moonlight meter: added to the effect's own number (damage per hit, block, Shield, cards...) while the entry is lit
+## (EMPOWER shape: "Deal 4. Spend 2: +4 damage"). 0 = none.
 @export_range(0, 99) var paid_bonus: int = 0
 ## The condition. When it fails the effect does not happen, unless [member instead] gives a better number: then the
 ## effect always happens and the condition only picks the number.
 @export var when: Condition = Condition.ALWAYS
 ## The number the condition compares with ("5 or more block"). Ignored by conditions without a number.
 @export_range(0, 99) var value: int = 0
-## With a condition: the effect's own number becomes this one while the condition holds ("Gain 1 Moonlight. With 5+
-## block, gain 3 instead"). 0 = the effect simply waits for the condition. Works on effects with an
-## [method instead_phrase] (damage, block, Moonlight, Recoil).
+## With a condition: the effect's own number becomes this one while the condition holds ("Gain 1 block. With 5+
+## block, gain 4 instead"). 0 = the effect simply waits for the condition. Works on effects with an
+## [method instead_phrase] (damage, block, Recoil).
 @export_range(0, 99) var instead: int = 0
 
 
@@ -104,14 +104,10 @@ func condition_met(info: Dictionary) -> bool:
 			return int(info.get("position", 0)) >= value and info.has("position")
 		Condition.BLOCK_AT_LEAST:
 			return int(info.get("block", -1)) >= value
-		Condition.SPENT_AT_LEAST:
-			return int(info.get("spent", -1)) >= value
 		Condition.ANY_CHARMED:
 			return int(info.get("charmed", 0)) > 0
 		Condition.HALF_HEALTH:
 			return bool(info.get("half_health", false))
-		Condition.NO_MOONLIGHT:
-			return int(info.get("moonlight", -1)) == 0
 		Condition.KILLED:
 			return bool(info.get("killed", false))
 		Condition.INTENT_AT_MOST:
@@ -148,14 +144,10 @@ func condition_phrase() -> String:
 			return "With %d+ cards in the sequence" % value
 		Condition.BLOCK_AT_LEAST:
 			return "With %d+ block" % value
-		Condition.SPENT_AT_LEAST:
-			return "With %d+ spent" % value
 		Condition.ANY_CHARMED:
 			return "If an enemy is charmed"
 		Condition.HALF_HEALTH:
 			return "At half health or less"
-		Condition.NO_MOONLIGHT:
-			return "With no Moonlight"
 		Condition.KILLED:
 			return "If it defeats an enemy"
 		Condition.INTENT_AT_MOST:
@@ -195,8 +187,8 @@ func describe_paid(inherited: Targeting.Rule, _prior: CardEffect = null) -> Stri
 	return _with_condition(text.substr(0, 1).to_upper() + text.substr(1))
 
 
-## [method describe_paid] with the live numbers of [param info] (an effect whose paid text changes with what the gate
-## would spend, like Moonfall's damage). The default is the plain paid text.
+## [method describe_paid] with the live numbers of [param info], used while the spend clause is lit (an effect whose paid
+## text changes with the fight, like Moonfall's damage per card in the sequence). The default is the plain paid text.
 func describe_paid_live(inherited: Targeting.Rule, prior: CardEffect, _info: Dictionary) -> String:
 	return describe_paid(inherited, prior)
 
@@ -223,7 +215,7 @@ func rules_text_for(inherited: Targeting.Rule) -> String:
 
 
 ## [method rules_text] with the live numbers of the combat filled in. [param info] holds "moonlight" (the witch's
-## Moonlight pool, for the spend gate), "living_enemies", "hand_others" and "position" (the card's place in the sequence if played now, 1 = first), as
+## Moonlight meter, for the spend gate), "living_enemies", "hand_others" and "position" (the card's place in the sequence if played now, 1 = first), as
 ## [method CombatEngine.live_info] builds it, and optionally "inherited_target" (see [method describe_for]). The
 ## default is the plain rules text.
 func live_text(info: Dictionary) -> String:
@@ -244,27 +236,29 @@ func _with_timing(text: String, info: Dictionary = {}) -> String:
 	return "Afterimage: " + text
 
 
-## Player-facing phrase for a counter bonus, for example " +2 per card in the sequence".
+## Player-facing phrase for a counter bonus, for example ", +2 per card in the sequence".
 static func counter_phrase(counter: Counter, amount: int) -> String:
+	var per: String = per_phrase(counter)
+	return ", +%d%s" % [amount, per] if not per.is_empty() else ""
+
+
+## Player-facing phrase for a counter a number is multiplied by, for example " per card in the sequence".
+static func per_phrase(counter: Counter) -> String:
 	match counter:
 		Counter.SEQUENCE_CARD:
-			return " +%d per card in the sequence" % amount
+			return " per card in the sequence"
 		Counter.SLEEPING_ENEMY:
-			return " +%d per sleeping enemy" % amount
+			return " per sleeping enemy"
 		Counter.CHARMED_ENEMY:
-			return " +%d per charmed enemy" % amount
-		Counter.MOONLIGHT:
-			return " +%d per Moonlight" % amount
+			return " per charmed enemy"
 		Counter.LIVING_ENEMY:
-			return " +%d per living enemy" % amount
+			return " per living enemy"
 		Counter.SEQUENCE_POSITION:
-			return " +%d per position in the sequence" % amount
-		Counter.SPENT:
-			return " +%d per Moonlight spent" % amount
+			return " per position in the sequence"
 		Counter.HAND_OTHER:
-			return " +%d per other card in your hand" % amount
+			return " per other card in your hand"
 		Counter.BLOCK:
-			return " +%d per block you have" % amount
+			return " per block you have"
 		Counter.HITS_STOPPED:
-			return " +%d per hit you stopped last turn" % amount
+			return " per hit you stopped last turn"
 	return ""

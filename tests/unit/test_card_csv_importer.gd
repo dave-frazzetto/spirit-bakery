@@ -278,7 +278,6 @@ func test_the_moonlight_currency_syntax_round_trips() -> void:
 	var card: CardData = ResourceLoader.load(CARDS + "/spender.tres", "", ResourceLoader.CACHE_MODE_IGNORE) as CardData
 	assert_true(card.effects[0] is SpendMoonlightEffect)
 	assert_eq((card.effects[0] as SpendMoonlightEffect).cost, 2)
-	assert_false((card.effects[0] as SpendMoonlightEffect).all)
 	assert_eq((card.effects[1] as DamageEffect).paid_bonus, 4)
 	assert_false(card.effects[1].if_paid)
 	assert_true(card.effects[2].if_paid)
@@ -290,28 +289,35 @@ func test_the_moonlight_currency_syntax_round_trips() -> void:
 	assert_eq(again[0]["status"], CardCsvImporter.STATUS_UNCHANGED, "the same CSV changes nothing")
 
 
-func test_spend_all_counters_and_caps_parse() -> void:
+## Counters, caps and the doubling flag parse; counters keep their stored numbers (CardEffect.Counter has explicit values,
+## so the name maps to the number, not to its place in the list) and export back by name.
+func test_counters_and_caps_parse() -> void:
 	var csv: String = "name,kind,cost,effects,sweep\n" \
-			+ "Fall,attack,2,\"spend_moonlight(all=yes); damage(2, multiplier=spent, if_paid=yes)\",yes\n" \
-			+ "Pool,utility,0,\"gain_moonlight(0, bonus_per=hand_other, bonus_amount=1, max_amount=3)\",\n" \
+			+ "Fall,attack,2,\"spend_moonlight(5); damage(3, multiplier=sequence_card, if_paid=yes)\",yes\n" \
+			+ "Pool,attack,0,\"damage(2, multiplier=hand_other)\",\n" \
 			+ "Hug,defense,1,\"gain_shield(1, cap=3, paid_bonus=1)\",\n" \
 			+ "Rem,attack,1,\"damage(2, extra_hits_per=sequence_position, max_extra_hits=3)\",\n" \
-			+ "Kiss,attack,1,\"spend_moonlight(2); damage(8, doubles_per_payment=yes, max_doublings=1, if_paid=yes)\",\n"
+			+ "Kiss,attack,1,\"spend_moonlight(2); damage(6, doubles_on_replay=yes, if_paid=yes)\",\n" \
+			+ "Weave,utility,2,\"spend_moonlight(5); draw(1, multiplier=sequence_card, max_total=4, if_paid=yes)\",\n"
 	var rows: Array[Dictionary] = _import(csv)
 	for row: Dictionary in rows:
 		assert_eq(row["status"], CardCsvImporter.STATUS_NEW, "%s: %s" % [row["name"], row["errors"]])
 	var fall: CardData = load(CARDS + "/fall.tres") as CardData
-	assert_true((fall.effects[0] as SpendMoonlightEffect).all)
-	assert_eq((fall.effects[1] as DamageEffect).multiplier, CardEffect.Counter.SPENT)
-	assert_eq(fall.get_rules_text(), "Sweep. Spend all: Deal 2 damage to every enemy per Moonlight spent")
-	var pool: GainMoonlightEffect = (load(CARDS + "/pool.tres") as CardData).effects[0] as GainMoonlightEffect
-	assert_eq(pool.bonus_per, CardEffect.Counter.HAND_OTHER)
-	assert_eq(pool.max_amount, 3)
+	assert_eq((fall.effects[1] as DamageEffect).multiplier, CardEffect.Counter.SEQUENCE_CARD)
+	assert_eq(fall.get_rules_text(), "Sweep. Spend 5: Deal 3 damage to every enemy per card in the sequence")
+	var pool: DamageEffect = (load(CARDS + "/pool.tres") as CardData).effects[0] as DamageEffect
+	assert_eq(pool.multiplier, CardEffect.Counter.HAND_OTHER)
 	assert_eq(((load(CARDS + "/hug.tres") as CardData).effects[0] as GainShieldEffect).cap, 3)
-	assert_eq(((load(CARDS + "/rem.tres") as CardData).effects[0] as DamageEffect).max_extra_hits, 3)
-	assert_true(((load(CARDS + "/kiss.tres") as CardData).effects[1] as DamageEffect).doubles_per_payment)
+	var rem: DamageEffect = (load(CARDS + "/rem.tres") as CardData).effects[0] as DamageEffect
+	assert_eq([rem.extra_hits_per, rem.max_extra_hits], [CardEffect.Counter.SEQUENCE_POSITION, 3])
+	assert_true(((load(CARDS + "/kiss.tres") as CardData).effects[1] as DamageEffect).doubles_on_replay)
+	var weave: DrawEffect = (load(CARDS + "/weave.tres") as CardData).effects[1] as DrawEffect
+	assert_eq([weave.multiplier, weave.max_total], [CardEffect.Counter.SEQUENCE_CARD, 4])
+	assert_eq(_importer.effects_to_text((load(CARDS + "/pool.tres") as CardData).effects), "damage(2, multiplier=hand_other)")
 	var bad: Array[Dictionary] = _importer.plan(HEADER + "Bad,attack,common,1,,\"spend_moonlight(2, nope=1)\",\n")
 	assert_has(_codes(bad[0]), "unknown_param")
+	var gone: Array[Dictionary] = _make_importer().plan(HEADER + "Gone,utility,common,1,,\"gain_moonlight(1)\",\n")
+	assert_has(_codes(gone[0]), "unknown_effect", "no card makes Moonlight")
 
 
 func test_a_hidden_card_may_share_a_visible_cards_name() -> void:
@@ -332,7 +338,7 @@ func test_a_hidden_card_may_share_a_visible_cards_name() -> void:
 func test_exported_cards_plan_back_as_unchanged() -> void:
 	_import("id,name,kind,rarity,cost,target,effects,description,reward,ethereal,moon_phase,moon_phase_cost\n"
 			+ "first,First,attack,rare,2,opponent_front,\"spend_moonlight(2); damage(4, paid_bonus=2)\",\"Says \"\"hi\"\", twice\",no,,yes,1\n"
-			+ "second,Second,utility,common,0,self,\"spend_moonlight(all=yes); gain_moonlight(1)\",,,yes,,\n"
+			+ "second,Second,utility,common,0,self,\"spend_moonlight(3); draw(1, multiplier=sequence_card, max_total=4, if_paid=yes)\",,,yes,,\n"
 			+ "third,Third,defense,uncommon,1,self,none,,,,,\n")
 	var exported: Array[Dictionary] = _importer.export_rows()
 	assert_eq(exported.map(func(r: Dictionary) -> String: return r["id"]), ["first", "second", "third"])

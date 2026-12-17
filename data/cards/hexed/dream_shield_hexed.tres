@@ -5,12 +5,12 @@
 [ext_resource type="Script" path="res://features/combat/effects/spend_moonlight_effect.gd" id="2_fof7h"]
 [ext_resource type="Script" path="res://core/data_types/card_data.gd" id="3_fof7h"]
 
-[sub_resource type="Resource" id="Resource_xfatj"]
+[sub_resource type="Resource" id="Resource_aqaet"]
 script = ExtResource("2_fof7h")
-cost = 1
+cost = 3
 target = 1
 
-[sub_resource type="Resource" id="Resource_rkefh"]
+[sub_resource type="Resource" id="Resource_fof7h"]
 script = ExtResource("2_aqaet")
 amount = 5
 target = 1
@@ -26,4 +26,4 @@ cost = 2
 hexed = true
 hexed_of = &"dream_shield"
 target_rule = 1
-effects = Array[ExtResource("1_2s2uo")]([SubResource("Resource_xfatj"), SubResource("Resource_rkefh")])
+effects = Array[ExtResource("1_2s2uo")]([SubResource("Resource_aqaet"), SubResource("Resource_fof7h")])

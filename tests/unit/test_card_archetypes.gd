@@ -56,75 +56,66 @@ func _sweep(card: CardData) -> CardData:
 
 #region Conditions
 func test_instead_swaps_the_number_only_while_the_condition_holds() -> void:
-	var guard: CardData = K.card(0, [_when(K.moon(1), C.BLOCK_AT_LEAST, 5, 3)], R.SELF)
+	var guard: CardData = K.card(0, [_when(K.blk(1), C.BLOCK_AT_LEAST, 5, 4)], R.SELF)
 	var e: CombatEngine = _engine([_attacker(1)], [guard, guard])
 	e.play_card(0)
-	assert_eq(e.moonlight(), 1, "no block: the plain number")
+	assert_eq(e.witch.block, 1, "no block: the plain number")
 	e = _engine([_attacker(1)], [guard])
 	e.witch.block = 5
-	assert_eq(guard.get_live_rules_text(e.live_info(guard)), "Gain 3 Moonlight", "the hand shows the better number")
+	assert_eq(guard.get_live_rules_text(e.live_info(guard)), "Gain 4 block", "the hand shows the better number")
 	e.play_card(0)
-	assert_eq(e.moonlight(), 3, "5 block: the better number")
-	assert_eq(guard.get_rules_text(), "Gain 1 Moonlight. With 5+ block, gain 3 instead")
+	assert_eq(e.witch.block, 5 + 4, "5 block: the better number")
+	assert_eq(guard.get_rules_text(), "Gain 1 block. With 5+ block, gain 4 instead")
 
 
 func test_sequence_condition_counts_the_card_itself_and_every_replay() -> void:
-	var quiet: CardData = K.card(0, [_when(K.moon(1), C.SEQUENCE_AT_LEAST, 2, 4)], R.SELF)
+	var quiet: CardData = K.card(0, [_when(K.blk(1), C.SEQUENCE_AT_LEAST, 2, 4)], R.SELF)
 	var e: CombatEngine = _engine([_attacker(1)], [quiet, K.card(1, [])])
 	e.play_card(0)
-	assert_eq(e.moonlight(), 1)
+	assert_eq(e.witch.block, 1)
 	e.play_card(0)
-	assert_eq(e.moonlight(), 1 + 4, "its replay sees two cards")
+	assert_eq(e.witch.block, 1 + 4, "its replay sees two cards")
 
 
-func test_no_moonlight_half_health_and_charmed_conditions() -> void:
-	var swat: CardData = K.card(0, [_when(K.dmg(4), C.NO_MOONLIGHT, 0, 7)])
-	var e: CombatEngine = _engine([_attacker(1)], [swat])
-	e.play_card(0)
-	assert_eq(e.enemies[0].health, 43)
-	e = _engine([_attacker(1)], [swat])
-	e.gain_moonlight(1)
-	e.play_card(0)
-	assert_eq(e.enemies[0].health, 46)
-	var snack: CardData = K.card(0, [_when(K.moon(1), C.HALF_HEALTH, 0, 3)], R.SELF)
+func test_half_health_and_charmed_conditions() -> void:
+	var snack: CardData = K.card(0, [_when(K.blk(2), C.HALF_HEALTH, 0, 5)], R.SELF)
+	var e: CombatEngine
 	for health: int in [21, 20]:
 		e = _engine([_attacker(1)], [snack], health)
 		e.play_card(0)
-		assert_eq(e.moonlight(), 1 if health == 21 else 3, "health %d of 40" % health)
-	var cookie: CardData = K.card(0, [_when(K.moon(1), C.ANY_CHARMED, 0, 3)], R.SELF)
-	e = _engine([_attacker(1)], [K.card(0, [_charm(), _when(K.moon(1), C.ANY_CHARMED, 0, 3)]), cookie])
+		assert_eq(e.witch.block, 2 if health == 21 else 5, "health %d of 40" % health)
+	# A draw that waits for its condition (Heart-Shaped Cookie).
+	var cookie: CardData = K.card(0, [K.blk(2), _when(K.draw(1), C.ANY_CHARMED)], R.SELF)
+	assert_eq(cookie.get_rules_text(), "Gain 2 block. If an enemy is charmed, draw 1 card")
+	e = _engine([_attacker(1)], [cookie])
+	e.draw_pile = [K.card(5, [])] as Array[CardData]
 	e.play_card(0)
-	assert_eq(e.moonlight(), 3)
+	assert_eq(e.hand.size(), 0, "nobody charmed: no draw")
+	e = _engine([_attacker(1)], [K.card(0, [_charm(), _when(K.draw(1), C.ANY_CHARMED)])])
+	e.draw_pile = [K.card(5, [])] as Array[CardData]
+	e.play_card(0)
+	assert_eq(e.hand.size(), 1, "charmed: draws")
 
 
 func test_killed_condition_needs_a_kill_of_this_resolution() -> void:
-	var star: CardData = K.card(0, [K.dmg(3), _when(K.moon(3), C.KILLED)])
+	var star: CardData = K.card(0, [K.dmg(3), _when(K.draw(1), C.KILLED)])
 	var e: CombatEngine = _engine([_attacker(1, 3), _attacker(1)], [star, star])
+	e.draw_pile = [K.card(5, []), K.card(5, []), K.card(5, [])] as Array[CardData]
 	e.play_card(0)
-	assert_eq(e.moonlight(), 3, "it defeated the first enemy")
+	assert_eq(e.hand.size(), 2, "it defeated the first enemy: drew 1")
 	e.play_card(0)
-	assert_eq(e.moonlight(), 3, "nobody died the second time")
+	assert_eq(e.hand.size(), 1, "nobody died the second time")
 
 
 func test_intent_conditions_are_opposite_and_ignore_charm() -> void:
-	var eyes: CardData = K.card(0, [_when(_charm(), C.INTENT_AT_MOST, 4), _when(K.moon(1), C.INTENT_ABOVE, 4)])
+	var eyes: CardData = K.card(0, [_when(_charm(), C.INTENT_AT_MOST, 4), _when(K.blk(1), C.INTENT_ABOVE, 4)])
 	for damage: int in [4, 5]:
 		var e: CombatEngine = _engine([_attacker(damage), _attacker(1)], [eyes, K.card(1, [])])
 		e.play_card(0)
 		e.play_card(0)
 		assert_eq(e.enemies[0].is_charmed(), damage == 4)
-		assert_eq(e.moonlight(), 0 if damage == 4 else 2, "attack %d: the replay decides the same way" % damage)
-
-
-func test_spent_condition_on_a_spend_all_card() -> void:
-	var dawn: DamageEffect = K.mult_dmg(1, N.SPENT)
-	_when(dawn, C.SPENT_AT_LEAST, 10, 5)
-	var card: CardData = K.card(0, [K.spend(0, true), K.paid(dawn)])
-	for pool: int in [9, 10]:
-		var e: CombatEngine = _engine([_attacker(1, 99)], [card])
-		e.gain_moonlight(pool)
-		e.play_card(0)
-		assert_eq(99 - e.enemies[0].health, 9 if pool == 9 else 50)
+		assert_eq(e.witch.block, 0 if damage == 4 else 2, "attack %d: the replay decides the same way" % damage)
+	assert_eq(eyes.get_rules_text(), "If the enemy's attack is 4 or less, Charm the enemy. Otherwise, gain 1 block")
 #endregion
 
 
@@ -168,16 +159,19 @@ func test_recoil_can_defeat_the_attacker_mid_action_and_win() -> void:
 
 
 func test_hits_stopped_count_the_last_enemy_turn() -> void:
-	var angel: CardData = K.card(0, [K.moon(0, N.HITS_STOPPED, 1)], R.SELF)
+	var angel: CardData = K.card(0, [K.blk(0)], R.SELF)
+	(angel.effects[0] as BlockEffect).bonus_per = N.HITS_STOPPED
+	(angel.effects[0] as BlockEffect).bonus_amount = 2
 	var e: CombatEngine = _engine([_attacker(2, 50, 3)], [K.card(0, [K.blk(3)], R.SELF)])
 	e.play_card(0)
 	e.end_turn()
 	e.hand = [angel]
 	e.mana = 9
 	e.play_card(0)
-	assert_eq(e.moonlight(), 2, "two of three hits met block")
+	assert_eq(e.witch.block, 2 * 2, "two of three hits met block")
+	e.hand.clear()
 	e.end_turn()
-	assert_eq(e.hits_stopped, 0)
+	assert_eq(e.hits_stopped, 2, "recounted on every enemy turn: 4 block stop two hits of 2 again")
 #endregion
 
 
@@ -221,7 +215,7 @@ func test_a_charm_is_paid_once_and_its_replay_charms_for_free() -> void:
 
 ## FR-6: a spender pays whenever it can, even when its paid effect changes nothing now.
 func test_smitten_is_paid_even_with_nobody_charmed() -> void:
-	var spark: CardData = K.card(0, [K.spend(0, true), K.paid(_smitten(1, N.SPENT))])
+	var spark: CardData = K.card(0, [K.spend(4), K.paid(_smitten(1, N.SEQUENCE_CARD))])
 	var e: CombatEngine = _engine([_attacker(3), _attacker(1)], [spark])
 	e.gain_moonlight(4)
 	e.play_card(0)
@@ -234,13 +228,14 @@ func test_smitten_is_paid_even_with_nobody_charmed() -> void:
 	assert_eq([e.moonlight(), e.enemies[1].find_status_of(SmittenStatus).stacks], [2, 2])
 
 
-func test_smitten_scales_with_the_moonlight_spent() -> void:
-	var spark: CardData = _sweep(K.card(1, [K.dmg(1), K.spend(0, true), K.paid(_smitten(1, N.SPENT))]))
+func test_smitten_scales_with_the_cards_in_the_sequence() -> void:
+	var spark: CardData = _sweep(K.card(1, [K.dmg(1), K.spend(1), K.paid(_smitten(1, N.SEQUENCE_CARD))]))
 	var e: CombatEngine = _engine([_attacker(3), _attacker(1)], [K.card(0, [_charm()]), spark])
-	e.gain_moonlight(4)
+	e.gain_moonlight(1)
 	e.play_card(0)
 	e.play_card(0)
-	assert_eq(e.enemies[0].find_status_of(SmittenStatus).stacks, 4)
+	assert_eq(e.enemies[0].find_status_of(SmittenStatus).stacks, 2, "played second: 2 cards in the sequence")
+	assert_eq(spark.get_rules_text(), "Sweep. Deal 1 damage to every enemy. Spend 1: charmed enemies gain 1 Smitten per card in the sequence")
 #endregion
 
 
@@ -296,10 +291,9 @@ func test_merged_text_keeps_the_order_of_its_sources() -> void:
 
 
 func test_damage_stops_at_its_maximum_per_enemy() -> void:
-	var fall: DamageEffect = K.mult_dmg(2, N.SPENT)
+	var fall: DamageEffect = K.mult_dmg(15, N.LIVING_ENEMY)
 	fall.max_total = 20
-	var e: CombatEngine = _engine([_attacker(1), _attacker(1)], [_sweep(K.card(0, [K.spend(0, true), K.paid(fall)]))])
-	e.gain_moonlight(30)
+	var e: CombatEngine = _engine([_attacker(1), _attacker(1)], [_sweep(K.card(0, [fall]))])
 	e.play_card(0)
 	assert_eq([e.enemies[0].health, e.enemies[1].health], [30, 30])
 #endregion

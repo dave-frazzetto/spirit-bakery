@@ -2,8 +2,8 @@ class_name DamageCalc
 extends RefCounted
 ## The single damage pipeline for one hit (SDD 6 dreams card pool, "Damage order"; FR-9, FR-20). Node-free, static.
 ##
-## (Block has its own, shorter pipeline, [method block_gain]: the base, then Frail.) Moonlight is a currency, not a
-## bonus: it never adds to a hit or to block (ADR moonlight-is-a-per-turn-currency-spent-through-a-spend-gate).
+## (Block has its own, shorter pipeline, [method block_gain]: the base, then Frail.) The Moonlight meter is not a
+## bonus: it never adds to a hit or to block (PRD new-moonlight-meter FR-8).
 ## (base + flat bonuses (attack bonus trait, flat statuses such as
 ## Rally, Smitten on a charmed enemy's hits on other enemies)) x card multiplier x Sequence Might (the witch hitting someone else) x the witch's star percents (Desperation, Shellbreaker: added
 ## into one factor, the witch hitting an enemy) x Weak (the source's status factors),

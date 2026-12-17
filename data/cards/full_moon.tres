@@ -5,12 +5,12 @@
 [ext_resource type="Script" path="res://features/combat/effects/replay_sequence_effect.gd" id="3_wjmdn"]
 [ext_resource type="Script" path="res://core/data_types/card_data.gd" id="4_dwkdl"]
 
-[sub_resource type="Resource" id="Resource_qdcil"]
+[sub_resource type="Resource" id="Resource_pcaj6"]
 script = ExtResource("2_7c2lp")
-cost = 6
+cost = 9
 target = 1
 
-[sub_resource type="Resource" id="Resource_tijet"]
+[sub_resource type="Resource" id="Resource_7c2lp"]
 script = ExtResource("3_wjmdn")
 target = 1
 if_paid = true
@@ -24,4 +24,4 @@ school = 1
 rarity = 2
 cost = 2
 target_rule = 1
-effects = Array[ExtResource("1_pcaj6")]([SubResource("Resource_qdcil"), SubResource("Resource_tijet")])
+effects = Array[ExtResource("1_pcaj6")]([SubResource("Resource_pcaj6"), SubResource("Resource_7c2lp")])

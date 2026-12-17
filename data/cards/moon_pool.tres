@@ -1,23 +1,17 @@
 [gd_resource type="Resource" script_class="CardData" format=3]
 
 [ext_resource type="Script" path="res://core/data_types/card_effect.gd" id="1_wiqqs"]
-[ext_resource type="Script" path="res://features/combat/effects/gain_moonlight_effect.gd" id="2_6hoc1"]
+[ext_resource type="Script" path="res://features/combat/effects/damage_effect.gd" id="2_wiqqs"]
 [ext_resource type="Script" path="res://core/data_types/card_data.gd" id="3_kryct"]
 
-[sub_resource type="Resource" id="Resource_u0gdq"]
-script = ExtResource("2_6hoc1")
-amount = 0
-bonus_per = 8
-bonus_amount = 1
-max_amount = 3
-target = 1
+[sub_resource type="Resource" id="Resource_6hoc1"]
+script = ExtResource("2_wiqqs")
+multiplier = 8
 
 [resource]
 script = ExtResource("3_kryct")
 display_name = "Moon Pool"
 description = "Still water holding a whole sky."
-kind = 2
 school = 1
 rarity = 1
-target_rule = 1
-effects = Array[ExtResource("1_wiqqs")]([SubResource("Resource_u0gdq")])
+effects = Array[ExtResource("1_wiqqs")]([SubResource("Resource_6hoc1")])

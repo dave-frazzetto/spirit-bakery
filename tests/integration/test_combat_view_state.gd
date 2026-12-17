@@ -147,10 +147,10 @@ func test_moonlight_and_hand_discard_stay_in_sync() -> void:
 	var deck: Array[CardData] = []
 	var spore: CardData = K.card(0, [K.dmg(1, R.SELF)], R.SELF, "Spore")
 	for i: int in 3:
-		deck.append(K.card(0, [K.dmg(1), K.moon(1)], R.OPPONENT_FRONT, "Beam"))
-		deck.append(K.card(1, [K.moon(1), K.moon(0, CardEffect.Counter.SEQUENCE_CARD, 1)], R.SELF, "Channel"))
+		deck.append(K.card(0, [K.dmg(1)], R.OPPONENT_FRONT, "Beam"))
+		deck.append(K.card(1, [K.echo(1)], R.SELF, "Channel"))
 		deck.append(K.card(2, [K.spend(3), K.paid(K.halve())], R.OPPONENT_FRONT, "Eclipse"))
-		deck.append(K.card(3, [K.spend(0, true), K.paid(K.mult_dmg(1, CardEffect.Counter.SPENT))], R.OPPONENT_ALL, "Moonfall").with_spore(spore))
+		deck.append(K.card(3, [K.spend(2), K.paid(K.mult_dmg(1, CardEffect.Counter.SEQUENCE_CARD))], R.OPPONENT_ALL, "Moonfall").with_spore(spore))
 	var settings := CombatSettings.new()
 	settings.allow_same_cost = false
 	settings.allow_same_kind = false
@@ -169,9 +169,9 @@ func test_moonlight_and_hand_discard_stay_in_sync() -> void:
 	assert_gt(K.count_events(engine, CombatEvent.Type.HAND_DISCARDED) + (1 if engine.is_over() else 0), 0, "a hand was discarded or the fight ended")
 	var gained: bool = engine.event_log.any(func(ev: CombatEvent) -> bool: return ev.type == CombatEvent.Type.STATUS_APPLIED and ev.status is MoonlightStatus)
 	assert_true(gained, "Moonlight was gained")
-	# A scripted turn too: gain, spend, then the end of the turn discards the hand and expires Moonlight.
+	# A scripted turn too: the meter fills, a spender pays, then the end of the turn discards the hand and expires Moonlight.
 	if not engine.is_over():
-		engine.hand = [K.card(0, [K.moon(4)], R.SELF, "Gain"), K.card(1, [K.spend(3), K.paid(K.halve())], R.OPPONENT_FRONT, "Spend"), K.card(5, [])] as Array[CardData]
+		engine.hand = [K.card(0, [K.blk(1)], R.SELF, "Gain"), K.card(1, [K.spend(1), K.paid(K.halve())], R.OPPONENT_FRONT, "Spend"), K.card(5, [])] as Array[CardData]
 		state.hand = engine.hand.duplicate()
 		engine.mana = 3
 		_drain(engine, state)

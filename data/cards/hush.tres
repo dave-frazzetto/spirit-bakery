@@ -1,11 +1,12 @@
 [gd_resource type="Resource" script_class="CardData" format=3]
 
 [ext_resource type="Script" path="res://core/data_types/card_effect.gd" id="1_b0e4o"]
-[ext_resource type="Script" path="res://features/combat/effects/gain_moonlight_effect.gd" id="2_yvjd5"]
+[ext_resource type="Script" path="res://features/combat/effects/block_effect.gd" id="2_b0e4o"]
 [ext_resource type="Script" path="res://core/data_types/card_data.gd" id="3_ibmi2"]
 
-[sub_resource type="Resource" id="Resource_iwnat"]
-script = ExtResource("2_yvjd5")
+[sub_resource type="Resource" id="Resource_yvjd5"]
+script = ExtResource("2_b0e4o")
+amount = 1
 target = 1
 when = 1
 value = 3
@@ -15,7 +16,7 @@ instead = 4
 script = ExtResource("3_ibmi2")
 display_name = "Hush"
 description = "Not a sound. The night is gathering."
-kind = 2
+kind = 1
 school = 1
 target_rule = 1
-effects = Array[ExtResource("1_b0e4o")]([SubResource("Resource_iwnat")])
+effects = Array[ExtResource("1_b0e4o")]([SubResource("Resource_yvjd5")])

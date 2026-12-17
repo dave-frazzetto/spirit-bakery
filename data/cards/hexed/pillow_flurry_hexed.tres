@@ -5,20 +5,20 @@
 [ext_resource type="Script" path="res://features/combat/effects/damage_effect.gd" id="2_n6lhm"]
 [ext_resource type="Script" path="res://core/data_types/card_data.gd" id="3_irpbf"]
 
-[sub_resource type="Resource" id="Resource_ev03c"]
+[sub_resource type="Resource" id="Resource_n6lhm"]
 script = ExtResource("2_irpbf")
-cost = 1
+cost = 3
 target = 1
 
+[sub_resource type="Resource" id="Resource_irpbf"]
+script = ExtResource("2_n6lhm")
+amount = 3
+
+[sub_resource type="Resource" id="Resource_ev03c"]
+script = ExtResource("2_n6lhm")
+amount = 3
+
 [sub_resource type="Resource" id="Resource_htucs"]
-script = ExtResource("2_n6lhm")
-amount = 3
-
-[sub_resource type="Resource" id="Resource_cagbn"]
-script = ExtResource("2_n6lhm")
-amount = 3
-
-[sub_resource type="Resource" id="Resource_1kisu"]
 script = ExtResource("2_n6lhm")
 amount = 3
 if_paid = true
@@ -31,4 +31,4 @@ school = 1
 cost = 2
 hexed = true
 hexed_of = &"pillow_flurry"
-effects = Array[ExtResource("1_cquvs")]([SubResource("Resource_ev03c"), SubResource("Resource_htucs"), SubResource("Resource_cagbn"), SubResource("Resource_1kisu")])
+effects = Array[ExtResource("1_cquvs")]([SubResource("Resource_n6lhm"), SubResource("Resource_irpbf"), SubResource("Resource_ev03c"), SubResource("Resource_htucs")])

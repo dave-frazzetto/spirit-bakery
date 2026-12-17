@@ -5,15 +5,15 @@
 [ext_resource type="Script" path="res://features/combat/effects/damage_effect.gd" id="3_3qrwb"]
 [ext_resource type="Script" path="res://core/data_types/card_data.gd" id="4_tb3gk"]
 
-[sub_resource type="Resource" id="Resource_nom0f"]
+[sub_resource type="Resource" id="Resource_gsbtx"]
 script = ExtResource("2_0jcrp")
-all = true
+cost = 5
 target = 1
 
-[sub_resource type="Resource" id="Resource_no0b1"]
+[sub_resource type="Resource" id="Resource_0jcrp"]
 script = ExtResource("3_3qrwb")
-amount = 3
-multiplier = 7
+amount = 5
+multiplier = 1
 if_paid = true
 
 [resource]
@@ -23,4 +23,4 @@ description = "All that quiet, spent in a single crow."
 school = 1
 rarity = 1
 cost = 2
-effects = Array[ExtResource("1_gsbtx")]([SubResource("Resource_nom0f"), SubResource("Resource_no0b1")])
+effects = Array[ExtResource("1_gsbtx")]([SubResource("Resource_gsbtx"), SubResource("Resource_0jcrp")])
