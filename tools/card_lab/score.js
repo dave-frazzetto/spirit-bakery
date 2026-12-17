@@ -256,7 +256,7 @@
         case "cleanse": credit(CAT.other, 1, 1); break;
         case "strip_shield": credit(CAT.other, fx.count, 1); break;
         case "apply_status": if (fx.status === "weak") for (const i of card.sweep ? s.en.keys() : [ctx.target]) if (s.en[i] && s.en[i].hp > 0) for (let k = 0; k < fx.stacks + bonus; k++) s.en[i].weak.push(owner); break;
-        case "charm": for (const i of charmTargets(card, fx, s, ctx)) if (s.en[i].charm < 0) { s.en[i].charm = owner; worth += 5; } break;
+        case "charm": for (const i of charmTargets(card, fx, s, ctx)) if (s.en[i].charm < 0) { s.en[i].charm = owner; worth += s.en.filter(x => x.hp > 0).length > 1 ? 5 : 0; } break;
         case "smitten": { let n = base + counted + bonus; if (fx.multiplier) n *= count(fx.multiplier, s, entry, ctx); for (const e of s.en) if (e.hp > 0 && e.charm >= 0) for (let k = 0; k < n; k++) e.smit.push(owner); worth += n; break; }
         case "replay_sequence": for (let r = 0; r < fx.count; r++) for (const e of s.seq) if (e !== entry && e.times > 0) credit(CAT.link, resolve(pool, s, e, led, log), 0); break;
       }
@@ -324,12 +324,12 @@
       if (raw > 0) {
         const cut = Math.floor(raw * Math.max(0, 1 - 0.1 * e.weak.length));
         for (const o of e.weak) add(o, CAT.prevented, (raw - cut) / e.weak.length);
-        if (e.charm >= 0) {
-          let victim = s.en.findIndex((x, j) => j !== i && x.hp > 0);
-          const hit = cut + e.smit.length, alone = victim < 0;
-          if (alone) victim = i;
+        // With no other enemy left to hit, the Charm breaks and it attacks the witch.
+        const victim = e.charm >= 0 ? s.en.findIndex((x, j) => j !== i && x.hp > 0) : -1;
+        if (victim >= 0) {
+          const hit = cut + e.smit.length;
           add(e.charm, CAT.prevented, cut);
-          const dealt = hurt(s, victim, alone ? Math.floor(hit / 2) : hit).dealt;
+          const dealt = hurt(s, victim, hit).dealt;
           add(e.charm, CAT.redirect, dealt * cut / Math.max(1, hit));
           for (const o of e.smit) add(o, CAT.redirect, dealt / Math.max(1, hit));
         } else {
