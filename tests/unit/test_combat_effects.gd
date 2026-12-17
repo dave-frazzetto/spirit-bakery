@@ -261,9 +261,6 @@ func test_effect_describe_texts() -> void:
 	assert_eq(K.draw(1).describe(), "Draw 1 card")
 	assert_eq(K.draw(2).describe(), "Draw 2 cards")
 	assert_eq(K.mana(2).describe(), "Gain 2 mana")
-	var once: DrawEffect = K.draw(1)
-	once.timing = CardEffect.Timing.ONCE
-	assert_eq(once.rules_text(), "Once: Draw 1 card")
 	var after: DamageEffect = K.dmg(7)
 	after.timing = CardEffect.Timing.AFTERIMAGE
 	assert_eq(after.rules_text(), "Afterimage: Deal 7 damage")

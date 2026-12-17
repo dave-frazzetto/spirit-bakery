@@ -69,7 +69,7 @@ func test_make_id_from_name() -> void:
 
 
 func test_new_card_is_planned_then_written() -> void:
-	var rows: Array[Dictionary] = _import(HEADER + "Honey Slam,attack,rare,2,opponent_all,\"damage(6, target=opponent_back); gain_mana(1, timing=once)\",Sticky.\n")
+	var rows: Array[Dictionary] = _import(HEADER + "Honey Slam,attack,rare,2,opponent_all,\"damage(6, target=opponent_back); gain_mana(1, timing=afterimage)\",Sticky.\n")
 	assert_eq(rows[0]["status"], CardCsvImporter.STATUS_NEW)
 	var card: CardData = ResourceLoader.load(CARDS + "/honey_slam.tres", "", ResourceLoader.CACHE_MODE_IGNORE) as CardData
 	assert_not_null(card)
@@ -84,8 +84,8 @@ func test_new_card_is_planned_then_written() -> void:
 	assert_eq((card.effects[0] as DamageEffect).amount, 6)
 	assert_eq(card.effects[0].target, Targeting.Rule.OPPONENT_BACK)
 	assert_true(card.effects[1] is GainManaEffect)
-	assert_eq(card.effects[1].timing, CardEffect.Timing.ONCE)
-	assert_string_contains(card.get_rules_text(), "Once: Gain 1 mana")
+	assert_eq(card.effects[1].timing, CardEffect.Timing.AFTERIMAGE)
+	assert_string_contains(card.get_rules_text(), "Afterimage: Gain 1 mana")
 
 
 func test_same_csv_again_is_unchanged() -> void:

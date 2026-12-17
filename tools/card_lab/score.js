@@ -44,12 +44,12 @@
     discount_next_card: [["amount"], { amount: 1 }], strip_shield: [["count"], { count: 1 }], cleanse: [[], {}],
     gain_shield: [["amount", "cap"], { amount: 1, cap: 0 }], halve_health: [[], {}], mirror_intent: [["extra"], { extra: 0 }],
     // New abilities, not in the game yet.
-    recoil: [["amount"], { amount: 1 }], recoil_hits_all: [[], {}], lose_block: [[], {}],
+    recoil: [["amount"], { amount: 1 }], lose_block: [[], {}],
     charm: [[], {}], smitten: [["amount"], { amount: 1 }],
-    replay_sequence: [["count"], { count: 1 }], first_card_resolves_twice: [[], {}],
+    replay_sequence: [["count"], { count: 1 }],
   };
   const WORDS = {
-    timing: ["always", "once", "afterimage"],
+    timing: ["always", "afterimage"],
     counter: ["none", "sequence_card", "living_enemy", "sequence_position", "spent", "hand_other", "moonlight", "charmed_enemy", "block", "hits_stopped"],
     when: ["sequence_at_least", "block_at_least", "spent_at_least", "intent_at_most", "intent_above", "any_charmed", "no_moonlight", "half_health", "killed"],
   };
@@ -106,7 +106,7 @@
   const DECKS = {
     starter: { label: "Starter deck", cards: [...rep("moonlight_beam", 2), ...rep("pillow_punch", 4), ...rep("dreamcatcher", 4)] },
     mixed: { label: "Mixed deck", cards: [...START, ...rep("moonlight_crystal", 2), "comet_shower", "pillow_flurry", "goodnight_kiss", "lucid_glimpse", "crusty_loaf", "dream_bridge"] },
-    moonburst: { label: "Moonburst deck", cards: [...START, "moonlight_crystal", ...rep("hush", 2), "channel", "heavy_eyelids", "alarm_clock", "goodnight_kiss", "rooster_call"] },
+    moonburst: { label: "Moonburst deck", cards: [...START, "moonlight_crystal", ...rep("hush", 2), ...rep("channel", 2), "alarm_clock", "goodnight_kiss", "rooster_call"] },
     glacier: { label: "Glacier deck", cards: [...START, ...rep("night_watch", 2), ...rep("pinfeather_pillow", 2), "blanket_fort", "dream_shield", "snow_angel", "featherfall"] },
     charm: { label: "Charm deck", cards: [...START, "moonlight_crystal", ...rep("heart_shaped_cookie", 2), ...rep("moonstruck_glance", 2), "sweet_talk", "serenade", "jealous_spark"] },
   };
@@ -130,7 +130,7 @@
   function newFight(pool, deck, fight, seed) {
     return {
       draw: shuffle(deck.slice(), rng(seed)), hand: [], disc: [], mana: 0, ml: 0, discount: 0, discountBy: -1,
-      block: 0, blockBy: [], shields: [], recoil: [], recoilAll: -1, firstTwice: -1, hitsStopped: 0, hp: HEALTH, seq: [], turn: 0, seed,
+      block: 0, blockBy: [], shields: [], recoil: [], echoing: false, hitsStopped: 0, hp: HEALTH, seq: [], turn: 0, seed,
       mlGain: [], mlSpent: 0, aim: 0,
       en: FIGHTS[fight].enemies.map(([hp, loop, loop2]) => ({ hp, max: hp, loop, loop2, step: 0, charm: -1, smit: [], weak: [] })),
     };
@@ -201,7 +201,6 @@
     let worth = 0;
     const credit = (cat, n, rate) => { if (led) led.v[owner][cat] += n; worth += n * rate; };
     for (const fx of card.effects) {
-      if (fx.timing === "once" && !first) { if (fx.name === "spend_moonlight") ctx.paid = false; continue; }
       if (fx.timing === "afterimage" && first) continue;
       if (fx.name === "spend_moonlight") {
         ctx.paid = false; ctx.spent = 0; ctx.paidBefore = entry.paid;
@@ -245,8 +244,6 @@
         case "lose_block": s.block = 0; s.blockBy = []; break;
         case "gain_shield": { for (let i = 0; i < base + bonus && (!fx.cap || s.shields.length < fx.cap); i++) { s.shields.push(owner); worth += 4; } break; }
         case "recoil": { for (let i = 0; i < base + bonus && s.recoil.length < RECOIL_MAX; i++) { s.recoil.push(owner); worth += 1.5; } break; }
-        case "recoil_hits_all": if (s.recoilAll < 0) { s.recoilAll = owner; } break;
-        case "first_card_resolves_twice": if (s.firstTwice < 0) s.firstTwice = owner; break;
         case "gain_moonlight": { let n = base + counted + bonus; if (fx.max_amount) n = Math.min(n, fx.max_amount); s.ml += n; if (n) s.mlGain.push([owner, n]); worth += n; break; }
         case "draw": { const n = drawCards(s, fx.count + bonus); credit(CAT.draw, n, 2); break; }
         case "draw_per_moonlight": { const n = drawCards(s, Math.floor(ctx.spent / Math.max(1, fx.per))); credit(CAT.draw, n, 2); break; }
@@ -258,7 +255,13 @@
         case "apply_status": if (fx.status === "weak") for (const i of card.sweep ? s.en.keys() : [ctx.target]) if (s.en[i] && s.en[i].hp > 0) for (let k = 0; k < fx.stacks + bonus; k++) s.en[i].weak.push(owner); break;
         case "charm": for (const i of charmTargets(card, fx, s, ctx)) if (s.en[i].charm < 0) { s.en[i].charm = owner; worth += s.en.filter(x => x.hp > 0).length > 1 ? 5 : 0; } break;
         case "smitten": { let n = base + counted + bonus; if (fx.multiplier) n *= count(fx.multiplier, s, entry, ctx); for (const e of s.en) if (e.hp > 0 && e.charm >= 0) for (let k = 0; k < n; k++) e.smit.push(owner); worth += n; break; }
-        case "replay_sequence": for (let r = 0; r < fx.count; r++) for (const e of s.seq) if (e !== entry && e.times > 0) credit(CAT.link, resolve(pool, s, e, led, log), 0); break;
+        // A replay caused by this never starts another one, so two copies cannot loop.
+        case "replay_sequence":
+          if (s.echoing) break;
+          s.echoing = true;
+          for (let r = 0; r < fx.count; r++) for (const e of s.seq) if (e !== entry && e.times > 0) credit(CAT.link, resolve(pool, s, e, led, log), 0);
+          s.echoing = false;
+          break;
       }
     }
     return Math.max(0, worth);
@@ -303,8 +306,7 @@
     s.seq.push({ c, chain: chainCost(pool, s, c), times: 0, paid: 0, others: s.hand.length, bender });
     for (let i = 0; i < s.seq.length; i++) {
       const e = s.seq[i];
-      let worth = resolve(pool, s, e, led, log);
-      if (i === 0 && s.firstTwice >= 0) { const extra = resolve(pool, s, e, led, log); if (led) led.v[s.firstTwice][CAT.link] += extra; }
+      const worth = resolve(pool, s, e, led, log);
       // A replay is credited to the card just played, or to the card that bent the link rules if it only happens through it.
       if (led && i < s.seq.length - 1) { let b = c; for (let j = i + 1; j < s.seq.length; j++) if (s.seq[j].bender >= 0) { b = s.seq[j].bender; break; } led.v[b][CAT.link] += worth; }
     }
@@ -339,10 +341,8 @@
           taken += left;
           if (was) {
             stopped++;
-            for (const t of s.recoilAll >= 0 ? s.en.keys() : [i]) {
-              const d = hurt(s, t, s.recoil.length).dealt;
-              if (t === i) for (const o of s.recoil) add(o, CAT.recoil, d / s.recoil.length); else if (d) add(s.recoilAll, CAT.recoil, d);
-            }
+            const d = hurt(s, i, s.recoil.length).dealt;
+            for (const o of s.recoil) add(o, CAT.recoil, d / s.recoil.length);
           }
         }
       }
@@ -363,7 +363,7 @@
     const e = clone(s);
     const taken = enemyPhase(pool, e, null);
     const hp = e.en.reduce((a, x) => a + x.hp, 0), dead = e.en.filter(x => x.hp <= 0).length;
-    return hpBefore - hp + 3 * dead - 0.9 * taken + 3 * e.shields.length + (e.recoilAll >= 0 ? 7 : 0) + (e.firstTwice >= 0 ? 7 : 0) + 0.01 * s.block;
+    return hpBefore - hp + 3 * dead - 0.9 * taken + 3 * e.shields.length + 0.01 * s.block;
   }
 
   // Best line of plays this turn: every legal order of the hand for each sensible aim, up to a node limit.
@@ -450,7 +450,7 @@
     },
     "Abilities": {
       wildcard: ["Wildcard", 8, 0, 15], links: ["Link ability (Moon-phase, Fits anywhere, Previous + 1)", 3, 0, 10], enemies: ["Sweep: enemies it hits", 2, 1, 4], shield: ["1 Shield", 5, 0, 12],
-      recoil: ["1 Recoil or Smitten", 1.5, 0, 5], charm: ["Charm, per enemy", 9, 0, 15], lasting: ["Effect that lasts all fight", 8, 0, 20], small: ["Small effect (Weak, cleanse, remove a shield, add a card)", 1, 0, 5],
+      recoil: ["1 Recoil or Smitten", 1.5, 0, 5], charm: ["Charm, per enemy", 9, 0, 15], small: ["Small effect (Weak, cleanse, remove a shield, add a card)", 1, 0, 5],
     },
     "Replays": {
       cheap: ["Cheap card replays: extra times per mana below 2", 0.5, 0, 1.5], cost_replays: ["Expensive card replays: points per cheaper card before it", 1, 0, 3],
@@ -495,7 +495,7 @@
       const points = amount * price * (hits ? hits.n : 1) * t * odds.reduce((a, o) => a * o.p, 1);
       lines.push({ label, how: how.join(" × "), points, keys: [...new Set([key, ...keys, hits && "enemies", !once && cost < 2 && !card.ethereal && "cheap"].filter(Boolean))] });
     };
-    const spendOnce = e => e.timing === "once" || e.all, sweep = card.sweep ? { n: w.enemies, sweep: true } : null;
+    const spendOnce = e => e.all, sweep = card.sweep ? { n: w.enemies, sweep: true } : null;
     let pay = { p: 1 }, spent = 0, payKeys = [], gate = null;
     for (const [at, fx] of card.effects.entries()) {
       if (fx.name === "spend_moonlight") {
@@ -516,7 +516,7 @@
         condKeys = fx.when === "killed" ? [] : [fx.when === "spent_at_least" ? "pay_drop" : "condition"];
       }
       const words = fx.when ? (WHEN[fx.when] || (() => "if the condition is met"))(fx.value) : "";
-      const base = { once: fx.timing === "once" || fx.when === "killed" || !!(fx.if_paid && gate && spendOnce(gate)), odds: fx.if_paid ? [pay] : [], keys: fx.if_paid ? payKeys : [] };
+      const base = { once: fx.when === "killed" || !!(fx.if_paid && gate && spendOnce(gate)), odds: fx.if_paid ? [pay] : [], keys: fx.if_paid ? payKeys : [] };
       const name = (label, ...more) => [label, ...more, fx.if_paid && gate && !gate.all ? "if paid" : ""].filter(Boolean).join(", ");
       // What an amount is counted by: [how many, in words, its slider].
       const of = c => ({ living_enemy: [w.enemies, "enemies", "enemies"], spent: [spent, "Moonlight spent", "pool"], moonlight: [w.pool, "Moonlight", "pool"], block: [w.held, "block", "held"] })[c] || [COUNTED, "counted", ""];
@@ -555,12 +555,9 @@
         case "smitten": put(charms ? "Smitten" : "Smitten, if an enemy is charmed", "recoil", { hits: sweep, ...(charms ? {} : { odds: [{ p: sure ?? w.condition }], keys: ["condition"] }) }); break;
         // An enemy is charmed once, however often the card is replayed.
         case "charm": add(name("Charm", words), fx.others ? Math.max(0, w.enemies - 1) : 1, "charm", { ...base, once: true, hits: fx.others ? null : sweep, from: fx.others ? `${round(Math.max(0, w.enemies - 1))} (enemies besides the target)` : "", odds: [...base.odds, ...(cond ? [cond] : [])], keys: [...base.keys, ...condKeys, ...(fx.others ? ["enemies"] : [])] }); break;
-        case "first_card_resolves_twice": add("Lasts all fight", 1, "lasting", { once: true }); break;
-        // Worth the Recoil it copies: about 2 for every enemy past the first.
-        case "recoil_hits_all": add("Lasts all fight, Recoil hits every enemy", COUNTED * Math.max(0, w.enemies - 1), "recoil", { once: true, keys: ["enemies"], from: `${COUNTED} Recoil × ${round(Math.max(0, w.enemies - 1))} (enemies past the first)` }); break;
         case "halve_health": add(name("Halves the enemy's health"), HALVE_HEALTH, "", { ...base, once: true, from: `about ${HALVE_HEALTH}` }); break;
         case "mirror_intent": add(name("Enemy hit by its own attack"), MIRROR_ATTACK + (fx.extra || 0), "", { ...base, from: `about ${MIRROR_ATTACK + (fx.extra || 0)}` }); break;
-        case "replay_sequence": add(name("Replays the sequence"), REPLAY_ALL * fx.count, "", { ...base, once: true, from: `about ${REPLAY_ALL * fx.count}` }); break;
+        case "replay_sequence": add(name("Replays the sequence"), REPLAY_ALL * fx.count, "", { ...base, from: `about ${REPLAY_ALL * fx.count}` }); break;
         case "lose_block": add(name("Loses your block"), -w.held, "block", { ...base, keys: [...base.keys, "held"] }); break;
         case "apply_status": put(fx.status ? fx.status[0].toUpperCase() + fx.status.slice(1) : "Status", "small", { hits: sweep }); break;
         case "strip_shield": put("Enemy shields removed", "small"); break;
