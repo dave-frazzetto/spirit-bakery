@@ -4,8 +4,8 @@ extends Control
 ## ankh left of Obi's purple EXP bar with "Lv N" inside it, filling toward the next level, [ObiLevel]), the Deck and
 ## Inventory buttons and the controls hint (the GameMenu's corner button sits in the bar's right slot; abandoning is
 ## its "Abandon run" action). Presents only; it reports the buttons upward and the host decides. Bones fly to
-## [method get_bones_target] (the ankh) after a won fight and fill the EXP bar as they land; a level reached flashes
-## the bar with "Level up!" ([method play_level_up]). The well's blood drops fill the health bar the same way
+## [method get_bones_target] (the ankh) after a won fight and fill the EXP bar as they land (a level reached
+## opens the crystal ball at once, [LevelReveal]). The well's blood drops fill the health bar the same way
 ## ([method hold_health] / [method land_health]). The bone count is shown in the inventory.
 ## Touch mode ([InputMode]) adds on-screen controls that press the same Input Map actions as the keys: a stick
 ## (left half; it appears under the thumb), Map, Bag, and a big interact button that shows only while there is
@@ -26,7 +26,6 @@ signal inventory_requested
 @onready var _health_bar: ProgressBar = %HealthBar
 @onready var _exp_bar: ProgressBar = %ExpBar
 @onready var _level_label: Label = %LevelLabel
-@onready var _level_up_label: Label = %LevelUpLabel
 @onready var _ankh: Control = %AnkhIcon
 @onready var _deck_button: Button = %DeckButton
 @onready var _inventory_button: Button = %InventoryButton
@@ -48,7 +47,6 @@ var _max_health: int = 1
 var _level_settings: DungeonSettings
 var _bump_tween: Tween
 var _health_tween: Tween
-var _level_tween: Tween
 var _walk_only: bool = false
 
 
@@ -171,31 +169,6 @@ func land_bones(amount: int) -> void:
 ## The bones that have landed so far (the run's bones earned minus those still flying).
 func get_shown_bones() -> int:
 	return _bones - _bones_in_flight
-
-
-## A level was reached: the EXP bar flashes and "Level up!" pops under it. Awaitable (instant: no wait).
-func play_level_up(instant: bool = false) -> void:
-	if instant:
-		return
-	if _level_tween != null and _level_tween.is_valid():
-		_level_tween.kill()
-	_level_up_label.visible = true
-	_level_up_label.modulate.a = 1.0
-	_level_up_label.pivot_offset = _level_up_label.size * 0.5
-	_level_up_label.scale = Vector2.ONE * 0.4
-	_exp_bar.modulate = Color(2.0, 1.8, 2.2)
-	_level_tween = create_tween()
-	_level_tween.set_parallel(true)
-	_level_tween.tween_property(_level_up_label, ^"scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	_level_tween.tween_property(_exp_bar, ^"modulate", Color.WHITE, 0.6)
-	_level_tween.chain().tween_interval(0.5)
-	_level_tween.chain().tween_property(_level_up_label, ^"modulate:a", 0.0, 0.3)
-	await _level_tween.finished
-	_level_up_label.visible = false
-
-
-func is_level_up_visible() -> bool:
-	return _level_up_label.visible
 #endregion
 
 

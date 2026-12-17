@@ -692,15 +692,12 @@ func _pending_offers() -> int:
 	return run.pending_level_offers(settings) if settings != null and run != null else 0
 
 
-## Every Obi level gained and not yet rewarded gives one card offer, one after another. The EXP bar flashes
-## "Level up!" first. [param after_fight]: the camera is released after the last offer (else the witch explores).
+## Every Obi level gained and not yet rewarded gives one card offer, one after another. The crystal ball opens
+## at once ("LEVEL UP!" is written inside it). [param after_fight]: the camera is released after the last offer (else the witch explores).
 func _start_level_offers(after_fight: bool) -> void:
 	_offers_after_fight = after_fight
 	if _pending_offers() > 0:
 		_hud.show_run(run)
-		await _hud.play_level_up(instant)
-		if not is_inside_tree() or _abandoned:
-			return
 	_next_level_offer()
 
 

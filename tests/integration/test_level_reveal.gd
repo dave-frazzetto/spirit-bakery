@@ -12,8 +12,9 @@ func before_each() -> void:
 	map_data.reward_pool = DungeonTestSupport.make_pool(4, 3, 4)
 
 
-## A dungeon in its first room with [param levels] Obi levels just gained: the reveal is about to start.
-func _level_up(levels: int, rerolls: int = 0) -> DungeonRun:
+## A dungeon in its first room with [param levels] Obi levels just gained: the reveal starts at once,
+## so [param zoom_seconds] (a long ritual) has to be known here.
+func _level_up(levels: int, rerolls: int = 0, zoom_seconds: float = 0.04) -> DungeonRun:
 	var mods := FamiliarModifiers.new()
 	mods.rerolls = rerolls
 	var run: RunState = RunState.start(map_data, GameState.deck, GameState.max_health, 5, mods)
@@ -21,6 +22,7 @@ func _level_up(levels: int, rerolls: int = 0) -> DungeonRun:
 	var dungeon: DungeonRun = await open_dungeon(run)
 	await wait_for_state(dungeon, [DungeonRun.State.EXPLORING] as Array[DungeonRun.State])
 	dungeon.get_level_reveal().settings = _quick()
+	dungeon.get_level_reveal().settings.zoom_seconds = zoom_seconds
 	dungeon.instant = false
 	for i: int in levels:
 		run.add_bones_to_next_level(dungeon.settings)
@@ -103,9 +105,8 @@ func test_pausing_freezes_the_reveal_and_it_finishes_after() -> void:
 func test_the_first_ritual_ignores_taps_and_a_later_one_jumps_to_the_flips() -> void:
 	for seen: bool in [false, true]:
 		GameState.set_flag(LevelRevealSkip.SEEN_FLAG, seen)
-		var dungeon: DungeonRun = await _level_up(1)
+		var dungeon: DungeonRun = await _level_up(1, 0, 1.5)
 		var reveal: LevelReveal = dungeon.get_level_reveal()
-		reveal.settings.zoom_seconds = 1.5
 		assert_true(await wait_until(func() -> bool: return reveal.visible, 6.0))
 		var started: int = Time.get_ticks_msec()
 		for i: int in 4:
