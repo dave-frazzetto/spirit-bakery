@@ -118,7 +118,7 @@ card 5, 4th card 9.
 - FR-18 A card's colour comes from what it does, never set by hand (one node-free function, colours in
   `data/card_kind_palette.tres`): attack red, defense blue, spender yellow, link cards (Moon-phase, Wildcard, dynamic
   cost, Fits anywhere) pink, everything else (draw and utility) purple.
-- FR-19 A card has one colour, or two blended side by side (left to right) when it is a spender that attacks (red and yellow) or
+- FR-19 A card has one colour, or two solid halves side by side (hard edge, no gradient) when it is a spender that attacks (red and yellow) or
   defends (blue and yellow), or a plain card that both hits and blocks (red and blue). A pure utility spender is fully yellow. A link card is pink
   only, unless it is a spender (R.E.M.: pink and yellow). The kind label and Obi's casts keep following `CardData.kind`.
 
@@ -129,7 +129,7 @@ card 5, 4th card 9.
 - FR-21 A spender in the sequence column shows one icon, lit or unlit. Plain cards show none. An unlit one looks dim.
 - FR-22 A spender in hand shows the Moonlight it asks. The "Spend N:" clause still lights when the meter covers it now.
 - FR-23 While a card is held over the column, the meter shows the predicted value after the play and a held spender's own
-  icon whether it would light, both from the play preview on an engine clone. Cards already in the column never change.
+  icon and "Spend N:" clause whether it would light, both from the play preview on an engine clone. Cards already in the column never change.
 - FR-24 Feedback: a small pulse per +1, a clear flash when a spender pays. Placeholder art, no new sounds needed.
 - FR-25 It all works in touch mode and at the readable text sizes (nothing under 22 px).
 

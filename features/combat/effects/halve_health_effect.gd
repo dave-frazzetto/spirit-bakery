@@ -28,3 +28,7 @@ func _single_enemy() -> bool:
 
 func uses_target() -> bool:
 	return true
+
+
+func hurts_opponents(inherited: Targeting.Rule) -> bool:
+	return not _aims_at_own_side(inherited)

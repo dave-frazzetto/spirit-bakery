@@ -29,6 +29,10 @@ func apply(ctx: Object) -> void:
 	if entry != null:
 		entry.gate_evaluated = true
 		entry.gate_paid = paid_now
+		# The view learns lit / unlit from this event, in playback order (the column's icon, the meter's flash).
+		var resolved: CombatEvent = c.make_event(CombatEvent.Type.GATE_RESOLVED, c.source, cost)
+		resolved.text = "lit" if paid_now else "unlit"
+		c.engine.record(resolved)
 	c.paid = paid_now
 	if not paid_now and not c.replay and not _card_has_base(c):
 		c.fail("Not enough Moonlight")

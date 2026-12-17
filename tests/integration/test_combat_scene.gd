@@ -97,26 +97,62 @@ func test_long_sequences_with_many_replays_and_enemy_actions() -> void:
 	assert_false(scene.get_engine().is_over())
 
 
-## Moonlight has its own counter by the mana orbs, not a badge under the witch (PRD moonlight-currency FR-15): STATUS_*
-## events on her move it (0 when empty); the end-of-turn hand discard removes the hand card views before the fresh hand.
-func test_moonlight_counter_and_hand_discard() -> void:
+## Moonlight has its own meter beside the sequence column, not a badge under the witch (PRD new-moonlight-meter FR-20):
+## STATUS_* events on her move it (0 when empty); a spender's entry shows its gate lit or unlit from GATE_RESOLVED (FR-21);
+## holding a card over the column shows the preview's meter and the held spender's gate, cleared when the hold ends
+## (FR-23); the end-of-turn hand discard removes the hand card views before the fresh hand.
+func test_moonlight_meter_gates_and_hand_discard() -> void:
 	var deck: Array[CardData] = []
 	for i: int in 6:
 		deck.append(K.card(0, [K.blk(1)], R.SELF, "Glow"))
 	var req: CombatRequest = D.request(deck, [K.enemy(99)], 40, 4)
-	var scene: CombatScene = await _start(req)
+	var settings := CombatSettings.new()
+	settings.auto_end_turn = false
+	settings.hand_size = 4
+	var scene: CombatScene = await _start(req, true, settings)
 	var engine: CombatEngine = scene.get_engine()
 	var witch_view: CombatantView = scene.get_combatant_view(engine.witch)
-	var counter: MoonlightCounter = scene.get_moonlight_counter()
-	assert_eq(counter.get_shown_moonlight(), 0, "an empty pool reads 0")
+	var meter: MoonlightMeter = scene.get_moonlight_meter()
+	assert_eq(meter.get_shown_value(), 0, "an empty meter reads 0")
 	assert_true(scene.play_hand_card(0))
 	await scene.wait_until_idle()
-	assert_eq(counter.get_shown_moonlight(), engine.moonlight(), "the counter shows the pool")
-	assert_gt(counter.get_shown_moonlight(), 0)
+	assert_eq(meter.get_shown_value(), engine.moonlight(), "the meter shows the engine's value once the playback is done")
+	assert_gt(meter.get_shown_value(), 0)
 	assert_false(witch_view.get_status_text().contains("Moonlight"), "no status badge for Moonlight")
+	# Two spenders: one the meter covers, one it never can.
+	var have: int = engine.moonlight()
+	var lit: CardData = K.card(0, [K.spend(have), K.paid(K.blk(1))], R.SELF, "Lit")
+	var unlit: CardData = K.card(0, [K.spend(99), K.paid(K.blk(1))], R.SELF, "Unlit")
+	engine.hand[0] = lit
+	engine.hand[1] = unlit
+	scene.get_view_state().hand[0] = lit
+	scene.get_view_state().hand[1] = unlit
+	scene.get_hand_views()[0].bind(0, lit)
+	scene.get_hand_views()[1].bind(1, unlit)
+	var preview: PlayOutcomePreview = engine.preview_play_outcome(0)
+	assert_true(scene.begin_drag(0))
+	scene.drag_to(scene.get_zone_center(CombatScene.ZONE_SEQUENCE))
+	assert_eq(meter.get_prediction(), preview.moonlight_after, "the held card shows the meter after its play")
+	assert_eq(scene.get_hand_views()[0].get_spend_preview(), SequenceEntry.GATE_LIT, "and that its gate would light")
+	# Back over the hand (no zone there): the hold leaves the column.
+	scene.drag_to(scene.get_hand_views().back().get_card_rect().get_center())
+	assert_eq(meter.get_prediction(), -1, "leaving the column clears the prediction")
+	assert_eq(scene.get_hand_views()[0].get_spend_preview(), SequenceEntry.GATE_NONE)
+	scene.drag_to(scene.get_zone_center(CombatScene.ZONE_SEQUENCE))
+	scene.drop_at(scene.get_zone_center(CombatScene.ZONE_SEQUENCE))
+	await scene.wait_until_idle()
+	assert_eq(meter.get_prediction(), -1, "no prediction after the drop")
+	assert_eq(meter.get_shown_value(), preview.moonlight_after, "the preview agreed with the real play")
+	assert_true(scene.play_hand_card(0))
+	await scene.wait_until_idle()
+	var column: SequenceColumn = scene.get_sequence_column()
+	var entries: Array[SequenceEntry] = engine.sequence.entries
+	assert_eq(column.get_gate(entries[entries.size() - 2]), SequenceEntry.GATE_LIT, "the paid spender is lit")
+	assert_eq(column.get_gate(entries[entries.size() - 1]), SequenceEntry.GATE_UNLIT, "the short one is unlit")
+	assert_eq(column.get_gate(entries[0]), SequenceEntry.GATE_NONE, "a plain card shows no moon")
 	assert_true(scene.end_turn())
 	await scene.wait_until_idle()
-	assert_eq(counter.get_shown_moonlight(), 0, "expired at the end of the turn")
+	assert_eq(meter.get_shown_value(), 0, "expired at the end of the turn")
 	assert_gt(K.count_events(engine, CombatEvent.Type.HAND_DISCARDED), 0)
 	assert_eq(scene.get_hand_views().size(), engine.hand.size(), "one view per card of the fresh hand")
 	_assert_in_sync(scene)

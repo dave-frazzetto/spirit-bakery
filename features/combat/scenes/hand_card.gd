@@ -143,6 +143,18 @@ func set_moonlight(moonlight: int) -> void:
 	_view.live_info = info
 
 
+## While the card is held over the sequence column: whether its spend gate would light ([constant SequenceEntry.GATE_LIT]),
+## stay unlit ([constant SequenceEntry.GATE_UNLIT]) or neither ([constant SequenceEntry.GATE_NONE]: plain badge).
+func set_spend_preview(state: int) -> void:
+	if _view.spend_preview != state:
+		_view.spend_preview = state
+
+
+## The spend preview the card shows (tests).
+func get_spend_preview() -> int:
+	return _view.spend_preview
+
+
 ## Dimmed look for cards that cannot be afforded right now.
 func set_affordable(affordable: bool) -> void:
 	_view.dimmed = not affordable

@@ -54,6 +54,20 @@ func remove_entry(entry: SequenceEntry) -> void:
 	_juice.set_length(_views.size())
 
 
+## Shows the spend gate of [param entry] lit or unlit ([method SequenceEntryView.set_gate]); a lit one pops with
+## [param animate].
+func set_gate(entry: SequenceEntry, state: int, animate: bool = false) -> void:
+	var view: SequenceEntryView = _views.get(entry)
+	if view != null:
+		view.set_gate(state, animate)
+
+
+## The gate an entry's view shows (tests): [constant SequenceEntry.GATE_NONE] when it shows none or is not in the column.
+func get_gate(entry: SequenceEntry) -> int:
+	var view: SequenceEntryView = _views.get(entry)
+	return view.get_gate() if view != null else SequenceEntry.GATE_NONE
+
+
 ## Fades the views of [param entries] out over [param seconds] (they stay in the column until removed).
 func fade_entries(entries: Array[SequenceEntry], seconds: float) -> void:
 	var tween: Tween = create_tween().set_parallel(true)
