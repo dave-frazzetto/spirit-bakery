@@ -174,8 +174,8 @@ dialog::backdrop { background: rgb(10 8 20 / .45); }
       <h3>New words on the planned cards</h3>
       <ul>
         <li><b>Recoil</b>: an enemy whose hit is stopped by your block or shield takes that much damage. Maximum 6, until your next turn.</li>
-        <li><b>Charm</b>: the enemy's next attack hits another enemy instead. Alone, it hits itself for half.</li>
-        <li><b>Smitten</b>: a charmed enemy's hits deal that much more.</li>
+        <li><b>Charm</b>: the enemy's next attack hits another enemy instead. If no other enemy is left on its turn, the Charm breaks and it attacks you.</li>
+        <li><b>Smitten</b>: a charmed enemy's hits on other enemies deal that much more.</li>
       </ul>
       <h3>Writing abilities</h3>
       <p>Separate abilities with <code>;</code>, as in <code>spend_moonlight(2); damage(4, paid_bonus=2)</code>. Add <code>if_paid=yes</code> for something that only happens when paid, and <code>timing=once</code> to skip replays.</p>
