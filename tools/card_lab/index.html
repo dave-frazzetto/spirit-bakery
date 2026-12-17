@@ -167,7 +167,7 @@ dialog::backdrop { background: rgb(10 8 20 / .45); }
         <li>By default each card is tested in a sample deck of its own build, with two copies. Shared cards use a mixed deck.</li>
         <li>Rarer cards are held to a higher standard, so the same numbers score lower on a rare.</li>
         <li>All-or-nothing cards (diamonds) are weak on average by design, so their label comes from the best case, and from whether they can be paid at all.</li>
-        <li><b>These are estimates.</b> The simulator is a simplified copy of the rules, not the game. It leaves out enemy block, shield charges, Poison and Frail, so cards that answer those score too low. There are no win rates yet. Use it to find outliers, then playtest.</li>
+        <li><b>These are estimates.</b> The simulator is a simplified copy of the rules, not the game. It leaves out enemy block, shield charges, Poison and Frail, so cards that answer those score too low. It also never sacrifices a card for mana, so cards that cost 2 or 3 score a little low. There are no win rates yet. Use it to find outliers, then playtest.</li>
       </ul>
       <h3>New words on the planned cards</h3>
       <ul>
@@ -187,7 +187,7 @@ dialog::backdrop { background: rgb(10 8 20 / .45); }
 <script src="score.js"></script>
 <script>
 "use strict";
-const L = CardLab, $ = s => document.querySelector(s), TURNS = 150, STORE = "card-lab-v1";
+const L = CardLab, $ = s => document.querySelector(s), TURNS = 150, STORE = "card-lab-v1:" + location.pathname;
 const BUILDS = ["shared", "moonburst", "glacier", "charm"], RARITIES = ["common", "uncommon", "rare"];
 const ICON = { weak: "▼", fair: "●", strong: "▲", "too strong": "▲▲" };
 const PART_NAMES = { damage: "Damage", recoil: "Recoil damage", redirect: "Damage between enemies", block: "Damage blocked", prevented: "Damage prevented", moonlight: "Moonlight made and used", draw: "Cards drawn", mana: "Mana gained or saved", other: "Other effects", link: "Replays it causes for other cards", manaCost: "Mana cost", spent: "Moonlight spent" };
@@ -226,7 +226,7 @@ async function start() {
   if (kept && kept.weights) for (const k in weights) if (typeof kept.weights[k] === "number") weights[k] = kept.weights[k];
   if (kept && Array.isArray(kept.cards)) {
     cards = kept.cards; header = [...new Set([...header, ...(kept.header || [])])];
-    if (kept.base !== baseText) notice("The card list on the site has changed since your last edits. You are seeing your version.", el("button", { onclick: resetAll }, "Use the new list"));
+    if (kept.base !== baseText) notice("The card list on the site has changed since your last edits. You are seeing your version.", el("button", { onclick: () => $("#reset").click() }, "Use the new list"));
   }
   buildControls(); buildWeights(); recompute();
 }

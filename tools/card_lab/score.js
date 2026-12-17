@@ -299,12 +299,12 @@
       else if (p.wildcard) { links = true; bender = prev.c; }
       else if (p.moonPhase >= 0 && s.ml >= p.moonPhase) { links = true; bender = prev.c; s.ml -= p.moonPhase; s.mlSpent += p.moonPhase; if (led) led.v[prev.c][CAT.spent] += p.moonPhase; }
     }
-    if (!links) { for (const e of s.seq) if (!pool[e.c].ethereal && !pool[e.c].token) s.disc.push(e.c); s.seq = []; }
+    if (!links) { for (const e of s.seq) if (!pool[e.c].ethereal) s.disc.push(e.c); s.seq = []; }
     s.seq.push({ c, chain: chainCost(pool, s, c), times: 0, paid: 0, others: s.hand.length, bender });
     for (let i = 0; i < s.seq.length; i++) {
       const e = s.seq[i];
       let worth = resolve(pool, s, e, led, log);
-      if (i === 0 && s.firstTwice >= 0) { const extra = resolve(pool, s, e, led, log); if (led) led.v[s.firstTwice][CAT.link] += extra; worth += extra; }
+      if (i === 0 && s.firstTwice >= 0) { const extra = resolve(pool, s, e, led, log); if (led) led.v[s.firstTwice][CAT.link] += extra; }
       // A replay is credited to the card just played, or to the card that bent the link rules if it only happens through it.
       if (led && i < s.seq.length - 1) { let b = c; for (let j = i + 1; j < s.seq.length; j++) if (s.seq[j].bender >= 0) { b = s.seq[j].bender; break; } led.v[b][CAT.link] += worth; }
     }
@@ -396,7 +396,7 @@
 
   function startTurn(s) { s.mana = MANA; s.ml = 0; s.discount = 0; s.block = 0; s.blockBy = []; s.recoil = []; s.mlGain = []; s.mlSpent = 0; drawCards(s, HAND); }
   function endTurn(pool, s) {
-    for (const e of s.seq) if (!pool[e.c].ethereal && !pool[e.c].token) s.disc.push(e.c);
+    for (const e of s.seq) if (!pool[e.c].ethereal) s.disc.push(e.c);
     s.disc.push(...s.hand); s.hand = []; s.seq = []; s.turn++;
   }
 
