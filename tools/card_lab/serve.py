@@ -11,6 +11,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import secrets
 import shutil
 import subprocess
@@ -42,12 +43,13 @@ def find_godot():
 
 
 def importer(*args):
-    """Runs import_cards.gd and returns its output. Exit code 2 only means that some rows have problems."""
+    """Runs import_cards.gd. Its last line tells how it went (2: some rows have problems); Godot's own exit code does not,
+    as it sometimes crashes while closing, after the work is done."""
     try:
         run = subprocess.run([GODOT, "--headless", "--path", str(PROJECT), "-s", "addons/card_importer/import_cards.gd", "--", *args], capture_output=True, text=True, timeout=180)
     except subprocess.TimeoutExpired:
         raise LabError("Godot did not answer within 3 minutes.")
-    if run.returncode not in (0, 2) or "CARD_IMPORT_DONE" not in run.stdout:
+    if not re.search(r"^CARD_IMPORT_DONE exit=[02]$", run.stdout, re.M):
         raise LabError("The card importer failed:\n" + (run.stdout + run.stderr)[-1500:])
 
 
