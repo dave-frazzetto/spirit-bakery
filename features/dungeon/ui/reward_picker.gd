@@ -22,6 +22,7 @@ var _offer: Array[CardData] = []
 var _cards: Array[RewardCard] = []
 var _open: bool = false
 var _rerolls_left: int = -1
+var _buttons_tween: Tween
 
 
 func _ready() -> void:
@@ -51,7 +52,8 @@ func deal(cards: Array[CardData], rerolls_left: int = -1) -> void:
 func open(fade_seconds: float = 0.0) -> void:
 	_set_open(true)
 	if fade_seconds > 0.0:
-		create_tween().tween_property(_buttons, ^"modulate:a", 1.0, fade_seconds)
+		_buttons_tween = create_tween()
+		_buttons_tween.tween_property(_buttons, ^"modulate:a", 1.0, fade_seconds)
 	else:
 		_buttons.modulate.a = 1.0
 
@@ -115,6 +117,11 @@ func get_buttons() -> Control:
 
 func _set_open(open_now: bool) -> void:
 	_open = open_now
+	if _buttons_tween != null:
+		_buttons_tween.kill()
+	# Closed, the buttons let the pointer through: what is behind them decides.
+	_skip_button.mouse_filter = Control.MOUSE_FILTER_STOP if open_now else Control.MOUSE_FILTER_IGNORE
+	_reroll_button.mouse_filter = _skip_button.mouse_filter
 	_skip_button.disabled = not open_now
 	_reroll_button.disabled = not open_now or _rerolls_left <= 0
 	for view: RewardCard in _cards:
