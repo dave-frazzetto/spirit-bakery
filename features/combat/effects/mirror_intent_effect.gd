@@ -10,19 +10,18 @@ extends CardEffect
 func apply(ctx: Object) -> void:
 	var c: EffectContext = EffectText.cast(ctx)
 	for t: Combatant in c.resolve_targets(target):
-		var intended: int = 0
-		var action: EnemyActionData = t.next_action()
-		if action != null:
-			for effect: CardEffect in action.effects:
-				var dmg: DamageEffect = effect as DamageEffect
-				if dmg != null:
-					intended += DamageCalc.outgoing(t, dmg.amount)
+		var intended: int = c.engine.intended_attack(t)
 		if intended + extra > 0:
 			c.deal_damage(t, intended + extra)
 
 
+func worth_paying(ctx: Object) -> bool:
+	var c: EffectContext = EffectText.cast(ctx)
+	return c.resolve_targets(target).any(func(t: Combatant) -> bool: return c.engine.intended_attack(t) + extra > 0)
+
+
 func describe() -> String:
-	return "Deal the target's intended attack damage%s to it%s" % [" +%d" % extra if extra > 0 else "", EffectText.target_phrase(target)]
+	return "Deal the enemy's own attack%s to it" % (" +%d" % extra if extra > 0 else "")
 
 
 func uses_target() -> bool:

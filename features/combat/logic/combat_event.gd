@@ -19,13 +19,13 @@ enum Type {
 	SEQUENCE_CLEARED, ## The player turn ended: entries_removed lists the entries that vanished.
 	ENTRY_ADDED, ## entry, entry_index (player cards only: enemy actions never join the sequence).
 	ACTIVATION, ## An entry starts resolving: source, entry, entry_index (-1 for an enemy action, which is not in the sequence), action (enemy actions), replay (false = first resolution of that entry).
-	DAMAGE, ## source, target, amount = health lost, blocked = absorbed by block. A status tick at the end of a turn (Poison) has source = target = the owner, blocked 0, status = the ticking status and text = its name.
+	DAMAGE, ## source, target, amount = health lost, blocked = absorbed by block. A status tick at the end of a turn (Poison) has source = target = the owner, blocked 0, status = the ticking status and text = its name. Recoil: source = the witch, target = the attacker, status = the Recoil.
 	BLOCK_GAINED, ## target, amount.
 	BLOCK_CLEARED, ## target, amount = block that wore off.
 	HEAL, ## target, amount = health actually restored.
 	STATUS_APPLIED, ## target, status, amount = stack count after applying.
 	STATUS_CHANGED, ## target, status, amount = stack count now (stacks spent or changed without a new application).
-	STATUS_EXPIRED, ## target, status. Every status expires at the end of its owner's turn.
+	STATUS_EXPIRED, ## target, status. Every status expires at the end of its owner's turn (Recoil at the start of the next one). text = what to show ("Charm breaks"), usually empty.
 	ATTACK_BONUS_CHANGED, ## target, amount = total permanent attack bonus (Swell trait) now.
 	EFFECT_FAILED, ## An effect could not happen (for example the target is immune). text explains, status = the blocked status.
 	WOKEN, ## A sleeping target woke up: target, amount = Awakening bonus damage of the hit that woke it (0 = woken by an effect). STATUS_EXPIRED of the Sleep follows.

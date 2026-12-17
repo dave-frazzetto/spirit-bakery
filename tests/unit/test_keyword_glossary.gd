@@ -5,7 +5,7 @@ extends GutTest
 func _entry(word: String) -> KeywordEntry:
 	var e := KeywordEntry.new()
 	e.keyword = word
-	e.description = "d"
+	e.description = "About " + word
 	return e
 
 

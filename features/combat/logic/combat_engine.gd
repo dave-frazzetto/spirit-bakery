@@ -50,6 +50,8 @@ var cost_discount: int = 0
 var turn: int = 0
 var outcome: Outcome = Outcome.ONGOING
 var phase: Phase = Phase.PLAYER_TURN
+## Enemy hits the witch's block or shield stopped (even partly) during the last enemy turn (the HITS_STOPPED counter).
+var hits_stopped: int = 0
 ## Player turns in a row that ended by themselves at their start, with no play, sacrifice or End Turn since
 ## (loop guard: only one such turn is skipped per player action, so a hand that can never play cannot spin the fight).
 var idle_auto_ends: int = 0
@@ -255,6 +257,7 @@ func _end_turn() -> void:
 	# Every status of the witch lasts until the end of her turn (SDD 6 FR-7).
 	_expire_statuses(witch)
 	phase = Phase.ENEMY_TURN
+	hits_stopped = 0
 	record(CombatEvent.make(CombatEvent.Type.ENEMY_TURN_STARTED))
 	# Every enemy's block wears off once, before any of them acts: block one enemy gives another (the Tank's
 	# Bulwark, ALLY_ALL) during this turn then lasts through the witch's next turn instead of being cleared when
@@ -262,6 +265,7 @@ func _end_turn() -> void:
 	for enemy: Combatant in enemies:
 		if enemy.is_alive():
 			_clear_block(enemy)
+			_expire_statuses(enemy, true)
 	for enemy: Combatant in enemies.duplicate():
 		if outcome != Outcome.ONGOING:
 			break
@@ -301,8 +305,33 @@ func live_info(card: CardData) -> Dictionary:
 	if sequence.has_player_entries() and would_extend(card):
 		position = sequence.entries.filter(func(e: SequenceEntry) -> bool: return not e.is_enemy()).size() + 1
 	var others: int = maxi(0, hand.size() - (1 if hand.has(card) else 0))
-	return {"moonlight": moonlight(), "living_enemies": enemies.size(), "position": position, "damage_notes": damage_notes(),
-			"block_factor": DamageCalc.block_factor(witch), "hand_others": others}
+	var info: Dictionary = condition_facts(witch)
+	info.merge({"living_enemies": enemies.size(), "position": position, "damage_notes": damage_notes(),
+			"block_factor": DamageCalc.block_factor(witch), "hand_others": others, "hits_stopped": hits_stopped,
+			"idle_gates": _idle_gates(card)})
+	return info
+
+
+## The spend gates of [param card] that would not pay if it resolved now, because nothing would change
+## ([method SpendMoonlightEffect.changes_something]): the live text shows their clause grey, like one the pool cannot pay.
+func _idle_gates(card: CardData) -> Array[CardEffect]:
+	if not card.has_spend_gate():
+		return []
+	var ctx := EffectContext.new(self, witch, card.effective_target_rule(), SequenceEntry.of_card(card, witch))
+	ctx.breaks_sequence = not would_extend(card)
+	return card.effects.filter(func(e: CardEffect) -> bool:
+		return e is SpendMoonlightEffect and not (e as SpendMoonlightEffect).changes_something(ctx))
+
+
+## The facts of the fight that effect conditions read ([method CardEffect.condition_met]), seen by [param who]. The card's own
+## ones (its place in the sequence, what it spent, what it killed) are added by the caller.
+func condition_facts(who: Combatant) -> Dictionary:
+	var aimed: Combatant = aimed_enemy()
+	var out: Dictionary = {"moonlight": moonlight(), "block": who.block, "half_health": who.health * 2 <= who.max_health,
+			"charmed": enemies.filter(func(e: Combatant) -> bool: return e.is_charmed()).size()}
+	if aimed != null:
+		out["intent"] = intended_attack(aimed)
+	return out
 
 
 ## Whether a play may aim at [param target]: null (keep the aim) or a living enemy (a charmed one too).
@@ -435,17 +464,29 @@ func get_intent(enemy: Combatant) -> EnemyActionData:
 
 ## Damage the enemy's intent would deal to the witch right now through [method DamageCalc.hit] (its attack bonus and
 ## current statuses included, before block).
-## 0 while it is asleep or charmed (its next turn does not hit the witch).
+## 0 while it is asleep or fights for the witch (its next turn does not hit her).
 func intent_damage(enemy: Combatant) -> int:
+	return 0 if enemy.is_asleep() or fights_for_witch(enemy) else intended_attack(enemy)
+
+
+## Damage the attack in [param enemy]'s next action would deal to the witch, whether or not it will reach her (asleep,
+## charmed): what Puppy Eyes looks at and Pond Reflection turns back. 0 when it does not attack.
+func intended_attack(enemy: Combatant) -> int:
 	var action: EnemyActionData = enemy.next_action()
-	if action == null or enemy.is_asleep() or enemy.is_charmed():
-		return 0
 	var total: int = 0
+	if action == null:
+		return total
 	for effect: CardEffect in action.effects:
 		var dmg: DamageEffect = effect as DamageEffect
 		if dmg != null:
-			total += intent_hit_damage(enemy, dmg)
+			total += _action_damage(enemy, dmg, witch)
 	return total
+
+
+## Whether [param enemy] will hit the other enemies on its turn: it is charmed and not alone. A lone charmed enemy breaks free
+## when its turn comes and attacks the witch (ADR charm-breaks-on-the-turn-of-a-lone-enemy).
+func fights_for_witch(enemy: Combatant) -> bool:
+	return enemy.is_charmed() and enemies.any(func(e: Combatant) -> bool: return e != enemy and e.is_alive())
 
 
 #region Obi's stars
@@ -560,9 +601,14 @@ func sequence_multiplier() -> float:
 ## Honours the effect's multiplier counter and extra hits (read now, as the action will at resolution), so the number is
 ## damage per hit x hits. Doubling per resolution is x1 here: an enemy action resolves once (times_resolved is 1, 1 << 0)
 ## and the context has no sequence entry, so the base is not doubled.
+## A charmed enemy that will hit another one shows the damage to that one (Smitten included).
 func intent_hit_damage(enemy: Combatant, effect: DamageEffect) -> int:
+	return _action_damage(enemy, effect, opponents_of(enemy)[0] if fights_for_witch(enemy) else witch)
+
+
+func _action_damage(enemy: Combatant, effect: DamageEffect, target: Combatant) -> int:
 	var ctx := EffectContext.new(self, enemy, Targeting.Rule.SELF)
-	var per_hit: int = DamageCalc.hit(self, enemy, witch, effect.base_for(ctx), effect.multiplier_for(ctx))
+	var per_hit: int = DamageCalc.hit(self, enemy, target, effect.base_for(ctx), effect.multiplier_for(ctx))
 	return per_hit * effect.hits_for(ctx)
 
 
@@ -581,11 +627,11 @@ func intent_block(enemy: Combatant, effect: BlockEffect, action: EnemyActionData
 
 
 ## Poison stacks [param enemy]'s next action would put on its opponents (the witch): the stacks of every
-## ApplyStatusEffect of a [PoisonStatus] whose rule lands on opponents. 0 while it is asleep or charmed (its next turn
+## ApplyStatusEffect of a [PoisonStatus] whose rule lands on opponents. 0 while it is asleep or fights for her (its next turn
 ## does not reach the witch), or without an action. Part of its threat (the bots, the forecast).
 func intent_poison(enemy: Combatant) -> int:
 	var action: EnemyActionData = enemy.next_action()
-	if action == null or enemy.is_asleep() or enemy.is_charmed():
+	if action == null or enemy.is_asleep() or fights_for_witch(enemy):
 		return 0
 	return action_poison(action)
 
@@ -608,8 +654,8 @@ func all_combatants() -> Array[Combatant]:
 	return out
 
 
-## The source's opponents. A charmed enemy fights for the witch: its opponents are the other living enemies, or
-## itself when it is the only one left (it sleepwalks into a wall; PRD dream-deck).
+## The source's opponents. A charmed enemy fights for the witch: its opponents are the other living enemies. When its own
+## action defeats the last of them, the rest of that action hits nobody (the Charm only breaks at the start of its turn).
 func opponents_of(source: Combatant) -> Array[Combatant]:
 	if source.is_witch:
 		return enemies
@@ -618,8 +664,6 @@ func opponents_of(source: Combatant) -> Array[Combatant]:
 		for enemy: Combatant in enemies:
 			if enemy != source:
 				out.append(enemy)
-		if out.is_empty() and source.is_alive():
-			out.append(source)
 		return out
 	if witch.is_alive():
 		out.append(witch)
@@ -1009,6 +1053,7 @@ func _start_player_turn() -> void:
 	mana = settings.mana_per_turn
 	_record_mana()
 	_clear_block(witch)
+	_expire_statuses(witch, true)
 	if witch_passives != null and witch_passives.turn_moonlight > 0:
 		gain_moonlight(witch_passives.turn_moonlight)
 	if turn == 1 and witch_passives != null and witch_passives.start_block > 0:
@@ -1073,9 +1118,10 @@ func _tick_end_of_turn(who: Combatant) -> void:
 			enter_phase_two(who)
 
 
-## The end of [param who]'s turn: every status expires (one STATUS_EXPIRED each; SDD 6 FR-7).
-func _expire_statuses(who: Combatant) -> void:
-	for status: StatusEffect in who.expire_statuses():
+## The end of [param who]'s turn: every status expires (one STATUS_EXPIRED each; SDD 6 FR-7). With [param at_turn_start]
+## the ones that last until its next turn go instead (Recoil).
+func _expire_statuses(who: Combatant, at_turn_start: bool = false) -> void:
+	for status: StatusEffect in who.expire_statuses(at_turn_start):
 		var event := CombatEvent.make(CombatEvent.Type.STATUS_EXPIRED)
 		event.target = who
 		event.status = status
@@ -1094,7 +1140,14 @@ func _add_entry(entry: SequenceEntry) -> void:
 ## One enemy's turn (its block already wore off at the start of the enemy turn, see [method _end_turn]): it acts (or skips the turn while asleep: its intent stays), then
 ## its turn ends and every status it has expires (SDD 6 FR-7): a status the witch gave it covers exactly this turn
 ## (Sleep = one skipped turn, Charm = one charmed action); one it gained during this turn ends with it.
+## A charmed enemy with nobody else to hit breaks free first and attacks the witch.
 func _enemy_act(enemy: Combatant) -> void:
+	if enemy.is_charmed() and not fights_for_witch(enemy):
+		var broke := CombatEvent.make(CombatEvent.Type.STATUS_EXPIRED)
+		broke.target = enemy
+		broke.status = enemy.remove_status_of(CharmStatus)
+		broke.text = "Charm breaks"
+		record(broke)
 	if enemy.is_asleep():
 		var skipped := CombatEvent.make(CombatEvent.Type.TURN_SKIPPED)
 		skipped.target = enemy
@@ -1109,7 +1162,7 @@ func _enemy_act(enemy: Combatant) -> void:
 			_run_queue()
 		if outcome != Outcome.ONGOING or not enemy.is_alive():
 			return
-		# Phase two started during its own action (a charmed enemy hitting itself) already reset the loop to its start.
+		# Phase two started during its own action (Recoil hurt it) already reset the loop to its start.
 		if enemy.phase == phase_before:
 			enemy.advance_action()
 	_expire_statuses(enemy)
@@ -1236,6 +1289,7 @@ func clone(shuffle_draw_pile: bool = false) -> CombatEngine:
 	copy.mana = mana
 	copy.cost_discount = cost_discount
 	copy.turn = turn
+	copy.hits_stopped = hits_stopped
 	copy.outcome = outcome
 	copy.phase = phase
 	copy.idle_auto_ends = idle_auto_ends

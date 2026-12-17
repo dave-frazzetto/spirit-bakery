@@ -16,6 +16,11 @@ extends Resource
 ## Marks a harmful status: Cleanse ([CleanseEffect]) removes every debuff of the witch. Weak, Frail and Poison always
 ## count (see [method is_debuff]); set this on any other harmful status.
 @export var debuff: bool = false
+## Most stacks the owner can have. 0 = no limit.
+@export_range(0, 99) var max_stacks: int = 0
+## Lasts until the START of its owner's next turn instead of the end of its turn, like block (Recoil: gained on the witch's
+## turn, it has to cover the enemies' turn).
+@export var until_next_turn: bool = false
 ## How many stacks the owner has. Runtime state, stored so [method duplicate] copies it (clones, previews).
 @export_storage var stacks: int = 1
 
@@ -52,9 +57,14 @@ func modify_incoming_damage(amount: int) -> int:
 	return amount
 
 
-## Re-applying a status the owner already has: the stacks add up.
+## Re-applying a status the owner already has: the stacks add up, to [member max_stacks] at most.
 func merge(other: StatusEffect) -> void:
-	stacks += other.stacks
+	set_stacks(stacks + other.stacks)
+
+
+## Sets the stacks, never above [member max_stacks].
+func set_stacks(count: int) -> void:
+	stacks = mini(count, max_stacks) if max_stacks > 0 else count
 
 
 ## Short text for the apply effect / tooltips.

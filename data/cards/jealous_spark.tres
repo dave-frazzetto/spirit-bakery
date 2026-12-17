@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/card_effect.gd" id="1_vhdxs"]
+[ext_resource type="Script" path="res://features/combat/effects/damage_effect.gd" id="2_eijj0"]
+[ext_resource type="Script" path="res://features/combat/effects/spend_moonlight_effect.gd" id="3_1ebjh"]
+[ext_resource type="Script" path="res://features/combat/effects/smitten_effect.gd" id="4_lihg2"]
+[ext_resource type="Script" path="res://core/data_types/card_data.gd" id="5_d044n"]
+
+[sub_resource type="Resource" id="Resource_i2gvv"]
+script = ExtResource("2_eijj0")
+amount = 1
+
+[sub_resource type="Resource" id="Resource_xfrso"]
+script = ExtResource("3_1ebjh")
+all = true
+target = 1
+
+[sub_resource type="Resource" id="Resource_wfkvp"]
+script = ExtResource("4_lihg2")
+multiplier = 7
+target = 1
+if_paid = true
+
+[resource]
+script = ExtResource("5_d044n")
+display_name = "Jealous Spark"
+description = "All it takes is one small spark of gossip."
+school = 1
+sweep = true
+rarity = 1
+cost = 2
+effects = Array[ExtResource("1_vhdxs")]([SubResource("Resource_i2gvv"), SubResource("Resource_xfrso"), SubResource("Resource_wfkvp")])

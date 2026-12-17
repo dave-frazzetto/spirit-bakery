@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/card_effect.gd" id="1_him2h"]
+[ext_resource type="Script" path="res://features/combat/effects/spend_moonlight_effect.gd" id="2_hlim5"]
+[ext_resource type="Script" path="res://features/combat/effects/charm_effect.gd" id="3_0eq12"]
+[ext_resource type="Script" path="res://core/data_types/card_data.gd" id="4_lqsbf"]
+
+[sub_resource type="Resource" id="Resource_bxmks"]
+script = ExtResource("2_hlim5")
+cost = 4
+target = 1
+
+[sub_resource type="Resource" id="Resource_mv6o3"]
+script = ExtResource("3_0eq12")
+others = true
+if_paid = true
+
+[resource]
+script = ExtResource("4_lqsbf")
+display_name = "Serenade"
+description = "Sung to everyone except the one in front."
+kind = 2
+school = 1
+rarity = 1
+cost = 2
+effects = Array[ExtResource("1_him2h")]([SubResource("Resource_bxmks"), SubResource("Resource_mv6o3")])

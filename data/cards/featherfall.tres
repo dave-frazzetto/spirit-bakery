@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/card_effect.gd" id="1_itata"]
+[ext_resource type="Script" path="res://features/combat/effects/damage_effect.gd" id="2_iecrd"]
+[ext_resource type="Script" path="res://core/data_types/card_data.gd" id="3_72xej"]
+
+[sub_resource type="Resource" id="Resource_6xb2v"]
+script = ExtResource("2_iecrd")
+amount = 0
+bonus_per = 9
+bonus_amount = 1
+
+[resource]
+script = ExtResource("3_72xej")
+display_name = "Featherfall"
+description = "A whole fort, coming down gently. Then not gently."
+school = 1
+rarity = 1
+cost = 2
+effects = Array[ExtResource("1_itata")]([SubResource("Resource_6xb2v")])

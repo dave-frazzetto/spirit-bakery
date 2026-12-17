@@ -7,7 +7,7 @@ extends CardEffect
 ## follow: [member CardEffect.if_paid] ones happen only when it paid (ACTIVATE: "Spend 2: Draw 2 cards"),
 ## [member CardEffect.paid_bonus] ones add to their own number (EMPOWER: "Deal 4. Spend 2: +4 damage"), and with
 ## [member all] it drains the whole pool for per-point effects (SPEND ALL: counter SPENT). When the pool is short it does
-## nothing else: a card with no unconditional effect shows a fizzle, an EMPOWER card just plays its base part.
+## nothing else (nor when paying would change nothing, [method CardEffect.worth_paying]): a card with no unconditional effect shows a fizzle, an EMPOWER card just plays its base part.
 
 ## Moonlight paid per resolution (ignored with [member all]).
 @export_range(0, 99) var cost: int = 2
@@ -21,6 +21,12 @@ func _init() -> void:
 
 func apply(ctx: Object) -> void:
 	var c: EffectContext = EffectText.cast(ctx)
+	if not changes_something(c):
+		c.paid = false
+		c.spent = 0
+		if not c.replay and not _card_has_base(c):
+			c.fail("Nothing to gain")
+		return
 	var pool: int = c.moonlight()
 	var amount: int = pool if all else cost
 	if (all and pool <= 0) or not c.spend_moonlight(amount):
@@ -31,6 +37,25 @@ func apply(ctx: Object) -> void:
 			c.fail("Not enough Moonlight")
 		return
 	c.record_payment(amount)
+
+
+## False when every paid effect of this gate (up to the next gate) says the payment would be wasted. One that would change
+## something is enough to pay (Masquerade's Smitten, with everyone charmed already).
+func changes_something(c: EffectContext) -> bool:
+	if c.entry == null:
+		return true
+	var effects: Array[CardEffect] = c.entry.effects()
+	var any_paid: bool = false
+	for i: int in range(effects.find(self) + 1, effects.size()):
+		var effect: CardEffect = effects[i]
+		if effect is SpendMoonlightEffect:
+			break
+		if effect == null or not (effect.if_paid or effect.paid_bonus > 0):
+			continue
+		any_paid = true
+		if not effect.if_paid or effect.worth_paying(c):
+			return true
+	return not any_paid
 
 
 ## Whether the card resolving has an effect that happens without the gate (so a short pool fizzles quietly).
@@ -44,8 +69,10 @@ func _card_has_base(c: EffectContext) -> bool:
 
 
 ## Whether a pool of [code]info.moonlight[/code] pays the gate (the live hook of [method CardEffect.live_text]: the card
-## lights its spend clause by it).
+## lights its spend clause by it). Never while the gate is in [code]info.idle_gates[/code]: paying now would change nothing.
 func would_pay(info: Dictionary) -> bool:
+	if (info.get("idle_gates", []) as Array).has(self):
+		return false
 	var pool: int = int(info.get("moonlight", 0))
 	return pool > 0 if all else pool >= cost
 

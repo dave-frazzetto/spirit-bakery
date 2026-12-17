@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/card_effect.gd" id="1_yhr82"]
+[ext_resource type="Script" path="res://features/combat/effects/block_effect.gd" id="2_y2kos"]
+[ext_resource type="Script" path="res://features/combat/effects/smitten_effect.gd" id="3_misep"]
+[ext_resource type="Script" path="res://core/data_types/card_data.gd" id="4_o53m8"]
+
+[sub_resource type="Resource" id="Resource_qx8t8"]
+script = ExtResource("2_y2kos")
+amount = 3
+target = 1
+
+[sub_resource type="Resource" id="Resource_hopq5"]
+script = ExtResource("3_misep")
+target = 1
+
+[resource]
+script = ExtResource("4_o53m8")
+display_name = "Sweet Talk"
+description = "Say it nicely and they will do it for you."
+kind = 1
+school = 1
+cost = 1
+target_rule = 1
+effects = Array[ExtResource("1_yhr82")]([SubResource("Resource_qx8t8"), SubResource("Resource_hopq5")])

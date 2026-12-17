@@ -99,6 +99,37 @@ func rules_parts(info: Dictionary, live: bool) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for keyword: String in keywords():
 		out.append({"text": keyword, "clause": false, "lit": false})
+	for group: Array[CardEffect] in _text_groups():
+		out.append_array(_group_parts(group, info, live))
+	return out
+
+
+## The effects one text block covers. A merged card has one block per source card, in the order they resolve: what the first
+## card does (lose all your block, spend all) can change the second one, so their sentences never mix.
+func _text_groups() -> Array[Array]:
+	var sizes: Array[int] = _source_sizes()
+	if sizes.size() < 2:
+		return [effects]
+	var out: Array[Array] = []
+	var at: int = 0
+	for size: int in sizes:
+		out.append(effects.slice(at, at + size))
+		at += size
+	return out
+
+
+## How many effects each source of a merged card brought, first to last (one number for a plain card).
+func _source_sizes() -> Array[int]:
+	if merged_from.is_empty():
+		return [effects.filter(func(e: CardEffect) -> bool: return e != null).size()]
+	var out: Array[int] = []
+	for source: CardData in merged_from:
+		out.append_array(source._source_sizes())
+	return out
+
+
+func _group_parts(group: Array[CardEffect], info: Dictionary, live: bool) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
 	var inherited: Targeting.Rule = text_target_rule()
 	var live_info: Dictionary = info.duplicate()
 	live_info["inherited_target"] = inherited
@@ -106,7 +137,7 @@ func rules_parts(info: Dictionary, live: bool) -> Array[Dictionary]:
 	var clauses: Array[Dictionary] = []
 	var clause: Dictionary = {}
 	var prior: CardEffect = null
-	for effect: CardEffect in effects:
+	for effect: CardEffect in group:
 		if effect == null:
 			continue
 		if effect is SpendMoonlightEffect:
@@ -125,6 +156,8 @@ func rules_parts(info: Dictionary, live: bool) -> Array[Dictionary]:
 			if not phrase.is_empty():
 				(clause["bonus"] as Array[String]).append(phrase)
 		var sentence: String = effect.live_text(live_info) if live else effect.rules_text_for(inherited)
+		if effect.is_otherwise_of(prior):
+			sentence = sentence.replace(effect.condition_phrase(), "Otherwise")
 		if not sentence.is_empty():
 			sentences.append(sentence)
 		prior = effect
@@ -194,9 +227,11 @@ func get_live_formula(info: Dictionary) -> String:
 	return "\n".join(lines)
 
 
-## The card's keywords in display order: Ethereal, Moon-phase (N), Fits anywhere, Wildcard, Sweep.
+## The card's keywords in display order: its dynamic cost, Ethereal, Moon-phase (N), Fits anywhere, Wildcard, Sweep.
 func keywords() -> PackedStringArray:
 	var out: PackedStringArray = []
+	if dynamic_cost:
+		out.append("Previous + 1")
 	if ethereal:
 		out.append("Ethereal")
 	if moon_phase:
@@ -263,6 +298,7 @@ func with_spore(spore_card: CardData) -> CardData:
 	var copy: CardData = duplicate() as CardData
 	copy.spore = spore_card
 	copy.spored_from = without_spore()
+	copy.merged_from = merged_from
 	return copy
 
 

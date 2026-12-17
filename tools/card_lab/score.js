@@ -204,9 +204,9 @@
       if (fx.timing === "afterimage" && first) continue;
       if (fx.name === "spend_moonlight") {
         ctx.paid = false; ctx.spent = 0; ctx.paidBefore = entry.paid;
-        const charm = card.effects.find(x => x.name === "charm");
-        // A payment for Charm is skipped when everyone it would charm already is.
-        if (charm && charmTargets(card, charm, s, ctx).every(i => s.en[i].charm >= 0)) continue;
+        // Like the game: no payment when none of the paid effects would change anything.
+        const gains = card.effects.filter(x => x.if_paid || x.paid_bonus);
+        if (gains.length && gains.every(x => x.if_paid && wasted(card, x, s, entry, ctx))) continue;
         const cost = fx.all ? s.ml : fx.cost;
         if (led) led.tries[owner]++;
         if (cost > 0 && s.ml >= cost) {
@@ -265,6 +265,18 @@
       }
     }
     return Math.max(0, worth);
+  }
+  function wasted(card, fx, s, entry, ctx) {
+    const e = s.en[ctx.target];
+    switch (fx.name) {
+      case "charm": return charmTargets(card, fx, s, ctx).every(i => s.en[i].charm >= 0);
+      case "smitten": return !s.en.some(x => x.hp > 0 && x.charm >= 0);
+      case "replay_sequence": return s.echoing || !s.seq.some(x => x !== entry && x.times > 0);
+      case "mirror_intent": return !e || intent(e) + (fx.extra || 0) <= 0;
+      case "damage": return !fx.amount && fx.bonus_per === "block" && s.block === 0;
+      case "lose_block": return true;
+    }
+    return false;
   }
   function charmTargets(card, fx, s, ctx) {
     const living = s.en.map((e, i) => i).filter(i => s.en[i].hp > 0);

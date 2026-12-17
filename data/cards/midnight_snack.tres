@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/card_effect.gd" id="1_m74gj"]
+[ext_resource type="Script" path="res://features/combat/effects/gain_moonlight_effect.gd" id="2_qo4mo"]
+[ext_resource type="Script" path="res://core/data_types/card_data.gd" id="3_ow00c"]
+
+[sub_resource type="Resource" id="Resource_y0aah"]
+script = ExtResource("2_qo4mo")
+target = 1
+when = 5
+instead = 3
+
+[resource]
+script = ExtResource("3_ow00c")
+display_name = "Midnight Snack"
+description = "Tastes better the worse the day was."
+kind = 2
+school = 1
+target_rule = 1
+effects = Array[ExtResource("1_m74gj")]([SubResource("Resource_y0aah")])

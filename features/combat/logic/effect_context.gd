@@ -25,6 +25,10 @@ var spent: int = 0
 ## How many times this entry's gate had paid before this resolution began (a snapshot, so Goodnight Kiss doubles from
 ## the NEXT resolution on).
 var paid_before: int = 0
+## Whether a hit of this resolution defeated an enemy (the KILLED condition, Shooting Star).
+var killed: bool = false
+## Only for a look ahead ([method CombatEngine.live_info]): the card would start a new sequence, so the cards now in it are gone.
+var breaks_sequence: bool = false
 var _counted_payment: bool = false
 
 
@@ -37,14 +41,31 @@ func _init(owner_engine: CombatEngine, from: Combatant, rule: Targeting.Rule, se
 	paid_before = seq_entry.times_paid if seq_entry != null else 0
 
 
-## Whether [param effect] happens on this resolution: its timing allows it ([method CardEffect.happens]) and, for an
+## Whether [param effect] happens on this resolution: its timing allows it ([method CardEffect.happens]), its condition
+## does too ([method CardEffect.condition_allows], read now) and, for an
 ## [member CardEffect.if_paid] effect, the spend gate paid. A gate forgets the previous gate's payment first, so every
 ## paid effect belongs to the nearest gate before it (a merged card with two gates keeps them apart).
 func runs(effect: CardEffect) -> bool:
 	if effect is SpendMoonlightEffect:
 		paid = false
 		spent = 0
-	return effect.happens(replay) and (not effect.if_paid or paid)
+	if not effect.happens(replay) or (effect.if_paid and not paid):
+		return false
+	return effect.when == CardEffect.Condition.ALWAYS or effect.condition_allows(facts())
+
+
+## What the conditions of effects read ([method CardEffect.condition_met]), as it is right now.
+func facts() -> Dictionary:
+	var out: Dictionary = engine.condition_facts(source)
+	out["position"] = count(CardEffect.Counter.SEQUENCE_CARD)
+	out["spent"] = spent
+	out["killed"] = killed
+	return out
+
+
+## The number [param effect] works with now: [param base], or its better one while its condition holds.
+func number_of(effect: CardEffect, base: int) -> int:
+	return effect.number_for(base, facts()) if effect.swaps_number() else base
 
 
 ## The gate paid [param amount] Moonlight on this resolution: effects after it see [member paid] and [member spent], and
@@ -142,21 +163,53 @@ func deal_damage(target: Combatant, base_amount: int, awakening_bonus: int = 0, 
 	if target.is_asleep():
 		wake(target, awakening_bonus)
 		base_amount += awakening_bonus
+	if _land(target, DamageCalc.hit(engine, source, target, base_amount, multiplier)):
+		_hit_was_stopped(target)
+
+
+## A hit of [param amount] reaches [param target]: one shield charge eats it, else block and then health take it, with the
+## death and phase-two checks. [param status] is the status dealing it (Recoil), null for a plain hit. Returns whether shield
+## or block stopped it, even partly.
+func _land(target: Combatant, amount: int, status: StatusEffect = null) -> bool:
 	if target.shield_charges > 0:
 		target.shield_charges -= 1
-		var spent: CombatEvent = _event(CombatEvent.Type.SHIELD_CHANGED, target, target.shield_charges)
-		spent.text = "spent"
-		engine.record(spent)
-		return
-	var amount: int = DamageCalc.hit(engine, source, target, base_amount, multiplier)
+		var used: CombatEvent = _event(CombatEvent.Type.SHIELD_CHANGED, target, target.shield_charges)
+		used.text = "spent"
+		engine.record(used)
+		return true
 	var lost_blocked: Vector2i = target.take_damage(amount)
 	var event: CombatEvent = _event(CombatEvent.Type.DAMAGE, target, lost_blocked.x)
 	event.blocked = lost_blocked.y
+	event.status = status
 	engine.record(event)
 	if not target.is_alive():
+		killed = killed or not target.is_witch
 		engine.handle_death(target)
 	elif target.should_enter_phase_two():
 		engine.enter_phase_two(target)
+	return lost_blocked.y > 0
+
+
+## A hit of [member source] was stopped, even partly, by the block or shield of [param target]. On the witch it counts for
+## Snow Angel (enemy turn only), and her Recoil hurts the attacker: a plain hit of its stacks, with none of her bonuses,
+## that never causes another Recoil.
+func _hit_was_stopped(target: Combatant) -> void:
+	if not target.is_witch or source.is_witch:
+		return
+	if engine.phase == CombatEngine.Phase.ENEMY_TURN:
+		engine.hits_stopped += 1
+	var recoil: StatusEffect = target.find_status_of(RecoilStatus)
+	if recoil == null or not source.is_alive() or engine.outcome != CombatEngine.Outcome.ONGOING:
+		return
+	EffectContext.new(engine, target, Targeting.Rule.SELF)._land(source, recoil.stacks, recoil)
+
+
+## The block of [param target] is gone (Pillow Avalanche). Nothing is recorded when it had none.
+func lose_block(target: Combatant) -> void:
+	if target.block <= 0:
+		return
+	engine.record(_event(CombatEvent.Type.BLOCK_CLEARED, target, target.block))
+	target.block = 0
 
 
 ## [param target] loses [param amount] health directly (Eclipse's halving, SDD 6 FR-21): no damage pipeline, no
@@ -362,6 +415,10 @@ func count(counter: CardEffect.Counter) -> int:
 		CardEffect.Counter.SEQUENCE_POSITION:
 			var at: int = engine.sequence.index_of(entry) if entry != null else -1
 			return at + 1 if at >= 0 else 1
+		CardEffect.Counter.BLOCK:
+			return source.block
+		CardEffect.Counter.HITS_STOPPED:
+			return engine.hits_stopped
 	return 0
 
 
