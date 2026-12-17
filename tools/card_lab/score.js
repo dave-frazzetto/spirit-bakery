@@ -249,7 +249,7 @@
         case "first_card_resolves_twice": if (s.firstTwice < 0) s.firstTwice = owner; break;
         case "gain_moonlight": { let n = base + counted + bonus; if (fx.max_amount) n = Math.min(n, fx.max_amount); s.ml += n; if (n) s.mlGain.push([owner, n]); worth += n; break; }
         case "draw": { const n = drawCards(s, fx.count + bonus); credit(CAT.draw, n, 2); break; }
-        case "draw_per_moonlight": { const n = drawCards(s, Math.floor(ctx.spent / fx.per)); credit(CAT.draw, n, 2); break; }
+        case "draw_per_moonlight": { const n = drawCards(s, Math.floor(ctx.spent / Math.max(1, fx.per))); credit(CAT.draw, n, 2); break; }
         case "gain_mana": s.mana += base + bonus; credit(CAT.mana, base + bonus, 3); break;
         case "discount_next_card": if (first) { s.discount = fx.amount; s.discountBy = owner; } break;
         case "add_cards": { const t = pool.findIndex(c => c.id === fx.card); if (t >= 0) for (let i = 0; i < fx.count; i++) s.draw.splice(Math.floor(s.draw.length / 2), 0, t); credit(CAT.other, fx.count, 1); break; }
@@ -442,109 +442,167 @@
     return out;
   }
 
-  const WEIGHTS = {
-    block: 0.9, prevented: 0.9, recoil: 1, redirect: 1, moonlight: 1, draw: 1.5, mana: 3, other: 1, link: 0.5,
-    hand: 1, uncommon: 1, rare: 2, fair: 2, strong: 5,
+  // ---------- SCORE: what is written on the card, times prices. No simulation. ----------
+  // Every setting is a slider on the page: [label, start, min, max].
+  const SETTINGS = {
+    "Prices (1 damage is always 1 point)": {
+      block: ["1 block", 0.8, 0, 2], moonlight: ["1 Moonlight", 1, 0, 3], mana: ["1 mana", 3, 0, 6], draw: ["1 card drawn", 1.5, 0, 5],
+    },
+    "Abilities": {
+      wildcard: ["Wildcard", 8, 0, 15], links: ["Link ability (Moon-phase, Fits anywhere, Previous + 1)", 3, 0, 10], enemies: ["Sweep: enemies it hits", 2, 1, 4], shield: ["1 Shield", 5, 0, 12],
+      recoil: ["1 Recoil or Smitten", 1.5, 0, 5], charm: ["Charm, per enemy", 9, 0, 15], lasting: ["Effect that lasts all fight", 8, 0, 20], small: ["Small effect (Weak, cleanse, remove a shield, add a card)", 1, 0, 5],
+    },
+    "Replays": {
+      cheap: ["Cheap card replays: extra times per mana below 2", 0.5, 0, 1.5], cost_replays: ["Expensive card replays: points per cheaper card before it", 1, 0, 3],
+    },
+    "More settings": {
+      pay_drop: ["Chance to pay: lost per Moonlight asked", 0.12, 0, 0.3], condition: ["Chance that a condition is met", 0.5, 0, 1],
+      pool: ["Moonlight you have when a card uses it all", 3, 0, 15], held: ["Block you have when a card counts it", 8, 0, 25],
+      hand: ["Hand slot: taken off every card", 3, 0, 6], rarity: ["Rarity: taken off per step (uncommon 1, rare 2)", 1, 0, 4],
+    },
+  };
+  const WEIGHTS = Object.fromEntries(Object.values(SETTINGS).flatMap(g => Object.entries(g).map(([k, v]) => [k, v[1]])));
+  // Assumptions too small for a slider. Each one is spelled out in the line that uses it.
+  const FAIR = 2, STRONG = 5;  // labels: fair within 2 of 0, strong up to 5
+  const COUNTED = 2;           // cards in the sequence, hits stopped, and anything else a card counts
+  const DYNAMIC_COST = 2;      // what "previous + 1" usually comes to
+  const NEXT_CARD_COST = 1;    // what a discount can save on a usual next card
+  const FULL_POOL = 10;        // Moonlight of a card that spends it all, in the "all paid" score
+  const KILL_CHANCE = 0.3;
+  const HALVE_HEALTH = 20, MIRROR_ATTACK = 8, REPLAY_ALL = 10;
+
+  const payChance = (cost, w) => Math.min(1, Math.max(0.1, 1 - w.pay_drop * cost));
+  const round = x => String(Math.round(x * 100) / 100).replace("-", "−");
+  const percent = x => Math.round(x * 100) + "%";
+  const WHEN = {
+    killed: () => "if it defeats the enemy", intent_at_most: n => `if its attack is ${n} or less`, intent_above: n => `if its attack is above ${n}`, sequence_at_least: n => `with ${n}+ cards in the sequence`,
+    block_at_least: n => `with ${n}+ block`, any_charmed: () => "if an enemy is charmed", half_health: () => "at half health or less", no_moonlight: () => "with no Moonlight", spent_at_least: n => `with ${n}+ Moonlight spent`,
   };
 
-  // The lines of the score: [name, the weight that prices it ("" = 1 point each), amount in one play of the card].
-  const raw = c => r => r.v[CAT[c]];
-  const PARTS = {
-    damage: ["Damage dealt", "", raw("damage")], recoil: ["Recoil damage", "recoil", raw("recoil")], redirect: ["Damage between enemies", "redirect", raw("redirect")],
-    block: ["Damage blocked", "block", raw("block")], prevented: ["Damage prevented", "prevented", raw("prevented")],
-    moonlight: ["Moonlight made and used", "moonlight", raw("moonlight")], draw: ["Cards drawn", "draw", raw("draw")], mana: ["Mana gained or saved", "mana", raw("mana")],
-    other: ["Small effects", "other", raw("other")], link: ["Replays it causes", "link", raw("link")],
-    manaCost: ["Mana cost", "mana", r => -r.mana], spent: ["Moonlight spent", "moonlight", r => -r.v[CAT.spent]],
-  };
-  const worth = (key, w) => PARTS[key][1] ? w[PARTS[key][1]] : 1;
-  const parts = (r, w) => Object.fromEntries(Object.keys(PARTS).map(k => [k, PARTS[k][2](r) * worth(k, w)]));
-  const sum = o => Object.values(o).reduce((a, b) => a + b, 0);
-  const allowance = (card, w) => card.rarity === "rare" ? w.rare : card.rarity === "uncommon" ? w.uncommon : 0;
-
-  function scoreCard(card, sim, w) {
-    const by = {}, fights = Object.keys(FIGHTS);
-    for (const f of fights) { const p = parts(sim[f], w); by[f] = { parts: p, net: sim[f].playRate * sum(p) - w.hand }; }
-    const avg = k => fights.reduce((a, f) => a + k(f), 0) / fights.length;
-    const allow = allowance(card, w), score = avg(f => by[f].net) - allow;
-    const st = statics(card, w);
-    const nn = k => { const xs = fights.map(f => sim[f][k]).filter(x => x !== null); return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null; };
-    const paid = nn("paid");
-    const allOrNothing = card.role === "all or nothing";
-    // All-or-nothing cards are judged on their best case, as their average is low on purpose.
-    const label = allOrNothing ? (st.best < 12 || (paid !== null && paid < 0.1) ? "weak" : st.best <= 40 ? "fair" : st.best <= 60 ? "strong" : "too strong")
-      : score < -w.fair ? "weak" : score <= w.fair ? "fair" : score <= w.strong ? "strong" : "too strong";
-    const mean = {};
-    for (const k of Object.keys(by.crowd.parts)) mean[k] = avg(f => by[f].parts[k]);
-    return { score, label, allow, by, mean, ...st, allOrNothing, replays: avg(f => sim[f].replays), playRate: avg(f => sim[f].playRate), paid, cond: nn("cond"), maxTurn: Math.max(...fights.map(f => sim[f].maxTurn)), deck: sim.deck };
-  }
-
-  // ---------- fixed cases: no simulation, just the numbers on the card ----------
-  const GOOD = { cond: true, enemies: 3, seq: 4, pos: 3, pool: 10, block: 14, stopped: 3, hand: 3, intent: 9 };
-  const MID = { cond: true, enemies: 2, seq: 3, pos: 3, pool: 6, block: 8, stopped: 2, hand: 1, intent: 6 };
-  const BAD = { cond: false, enemies: 1, seq: 1, pos: 1, pool: 0, block: 0, stopped: 0, hand: 0, intent: 3 };
-
-  function once(card, w, x, first) {
-    let p = 0, paid = false, spent = 0;
-    const cnt = c => ({ sequence_card: x.seq, living_enemy: x.enemies, sequence_position: x.pos, spent, hand_other: x.hand, moonlight: x.pool, charmed_enemy: x.cond ? 1 : 0, block: x.block, hits_stopped: x.stopped })[c] || 0;
-    for (const fx of card.effects) {
-      if (fx.timing === "once" && !first) { if (fx.name === "spend_moonlight") paid = false; continue; }
-      if (fx.name === "spend_moonlight") { const cost = fx.all ? x.pool : fx.cost; paid = cost > 0 && x.pool >= cost; spent = paid ? cost : 0; x.pool -= spent; p -= spent * w.moonlight; continue; }
-      if (fx.if_paid && !paid) continue;
-      const negative = fx.when === "intent_above";
-      const holds = fx.when ? (fx.when === "spent_at_least" ? spent >= fx.value : negative ? !x.cond : x.cond) : true;
-      if (!holds && fx.instead === undefined) continue;
-      const base = holds && fx.instead !== undefined ? fx.instead : fx.amount, bonus = paid ? fx.paid_bonus || 0 : 0;
-      let n = base + (fx.bonus_per ? (fx.bonus_amount || 0) * cnt(fx.bonus_per) : 0) + bonus;
-      if (fx.max_amount) n = Math.min(n, fx.max_amount);
-      if (fx.multiplier) n *= cnt(fx.multiplier);
-      if (fx.max_total) n = Math.min(n, fx.max_total);
-      if (fx.doubles_per_payment && !first) n *= 2;
+  // The lines of the sum: {label, how, points, keys (the settings it uses)}. luck "avg" uses the chances; "best" and
+  // "worst" make every payment and condition succeed or fail.
+  function scoreLines(card, w, luck = "avg") {
+    const lines = [], cost = card.dynamic ? DYNAMIC_COST : card.cost, times = card.ethereal ? 1 : 1 + w.cheap * Math.max(0, 2 - cost);
+    const sure = { best: 1, worst: 0 }[luck];
+    // One line: amount x enemies hit x price x times x chances, spelled out. "from" says where the amount comes from.
+    const add = (label, amount, key, { from = "", keys = [], odds = [], hits = null, once = false } = {}) => {
+      if (!amount) return;
+      const t = once ? 1 : times, price = key ? w[key] : 1, how = [from || round(amount)];
+      if (hits) how.push(`${round(hits.n)} enemies${hits.sweep ? " (Sweep)" : ""}`);
+      if (key) how.push(`${price} each`);
+      if (t !== 1) how.push(`${round(t)} times`);
+      for (const o of odds) if (o.p !== 1) how.push(`${percent(o.p)} chance${o.what ? " " + o.what : ""}`);
+      const points = amount * price * (hits ? hits.n : 1) * t * odds.reduce((a, o) => a * o.p, 1);
+      lines.push({ label, how: how.join(" × "), points, keys: [...new Set([key, ...keys, hits && "enemies", !once && cost < 2 && !card.ethereal && "cheap"].filter(Boolean))] });
+    };
+    const spendOnce = e => e.timing === "once" || e.all, sweep = card.sweep ? { n: w.enemies, sweep: true } : null;
+    let pay = { p: 1 }, spent = 0, payKeys = [], gate = null;
+    for (const [at, fx] of card.effects.entries()) {
+      if (fx.name === "spend_moonlight") {
+        gate = fx;
+        spent = fx.all ? (luck === "best" ? Math.max(FULL_POOL, w.pool) : w.pool) : fx.cost;
+        // Each replay pays again, out of what is left.
+        const again = spendOnce(fx) ? 0 : times - 1;
+        pay = { p: sure ?? (fx.all ? 1 : (payChance(spent, w) + again * payChance(2 * spent, w)) / (1 + again)), what: "to pay" };
+        payKeys = [fx.all ? "pool" : "pay_drop"];
+        add(fx.all ? "Spends all your Moonlight" : `Spends ${spent} Moonlight`, -spent, "moonlight", { keys: payKeys, odds: [pay], once: spendOnce(fx) });
+        continue;
+      }
+      // A condition: its words, its chance, and the slider that sets it.
+      let cond = null, condKeys = [];
+      if (fx.when) {
+        const own = { killed: KILL_CHANCE, spent_at_least: payChance(fx.value || 0, w) }[fx.when];
+        cond = { p: sure !== undefined ? (fx.when === "intent_above" ? 1 - sure : sure) : own ?? w.condition };
+        condKeys = fx.when === "killed" ? [] : [fx.when === "spent_at_least" ? "pay_drop" : "condition"];
+      }
+      const words = fx.when ? (WHEN[fx.when] || (() => "if the condition is met"))(fx.value) : "";
+      const base = { once: fx.timing === "once" || fx.when === "killed" || !!(fx.if_paid && gate && spendOnce(gate)), odds: fx.if_paid ? [pay] : [], keys: fx.if_paid ? payKeys : [] };
+      const name = (label, ...more) => [label, ...more, fx.if_paid && gate && !gate.all ? "if paid" : ""].filter(Boolean).join(", ");
+      // What an amount is counted by: [how many, in words, its slider].
+      const of = c => ({ living_enemy: [w.enemies, "enemies", "enemies"], spent: [spent, "Moonlight spent", "pool"], moonlight: [w.pool, "Moonlight", "pool"], block: [w.held, "block", "held"] })[c] || [COUNTED, "counted", ""];
+      const unit = fx.amount ?? fx.count ?? fx.stacks ?? 1, keys = [];
+      let amount = unit, from = round(unit), multiply = 1;
+      if (fx.bonus_per) { const [n, what, k] = of(fx.bonus_per); amount += (fx.bonus_amount || 0) * n; from = `${unit ? `(${round(unit)} + ` : ""}${fx.bonus_amount || 0} × ${round(n)} ${what}${unit ? ")" : ""}`; keys.push(k); }
+      if (fx.max_amount && amount > fx.max_amount) { amount = fx.max_amount; from = `${round(amount)} (the maximum)`; }
+      if (fx.multiplier) { const [n, what, k] = of(fx.multiplier); multiply = n; from += ` × ${round(n)} ${what}`; keys.push(k); }
+      if (fx.extra_hits_per) { const [n, , k] = of(fx.extra_hits_per); multiply = 1 + Math.min(n, fx.max_extra_hits || 99); from += ` × ${round(multiply)} hits`; keys.push(k); }
+      if (fx.doubles_per_payment && times > 1 && !base.once) { const twice = (1 + 2 * (times - 1)) / times; multiply *= twice; from += ` × ${round(twice)} (doubled when replayed)`; }
+      const cap = x => fx.max_total ? Math.min(x, fx.max_total) : x, plain = cap(amount * multiply);
+      if (plain < amount * multiply) from = `${round(plain)} (the maximum)`;
+      const put = (label, key, more = {}) => {
+        const opts = { ...base, hits: null, ...more, keys: [...base.keys, ...keys, ...(more.keys || [])], odds: [...base.odds, ...(more.odds || [])] };
+        const when = { ...opts, keys: [...opts.keys, ...condKeys], odds: [...opts.odds, cond] };
+        if (fx.when && fx.instead === undefined) add(name(label, words), plain, key, { ...when, from });
+        else {
+          add(name(label), plain, key, { ...opts, from });
+          // "Instead" is the plain amount, plus the difference when the condition holds.
+          if (fx.when) { const n = fx.when === "spent_at_least" ? Math.max(multiply, fx.value || 0) : multiply, full = cap(fx.instead * n); add(name(label, "more " + words), full - plain, key, { ...when, from: `(${round(full)} − ${round(plain)})` }); }
+          if (fx.paid_bonus) add(`${label}, more if paid`, fx.paid_bonus * multiply, key, { ...opts, keys: [...opts.keys, ...payKeys], odds: [...opts.odds, pay], from: multiply === 1 ? "" : `${fx.paid_bonus} × ${round(multiply)}` });
+        }
+      };
+      const charms = card.effects.slice(0, at).some(e => e.name === "charm");
       switch (fx.name) {
-        case "damage": { let h = 1; if (fx.extra_hits_per) h += Math.min(cnt(fx.extra_hits_per), fx.max_extra_hits || 99); p += n * h * (card.sweep ? x.enemies : 1); break; }
-        case "halve_health": p += 30; break;
-        case "mirror_intent": p += x.intent; break;
-        case "block": p += n * w.block; break;
-        case "gain_shield": p += n * x.intent * w.prevented; break;
-        case "recoil": p += n * Math.max(1, x.stopped) * w.recoil; break;
-        case "recoil_hits_all": p += x.cond ? 12 : 0; break;
-        case "first_card_resolves_twice": p += x.cond ? 12 : 0; break;
-        case "gain_moonlight": p += n * w.moonlight; break;
-        case "draw": p += (fx.count + bonus) * w.draw; break;
-        case "draw_per_moonlight": p += Math.floor(spent / fx.per) * w.draw; break;
-        case "gain_mana": p += n * w.mana; break;
-        case "discount_next_card": if (first) p += fx.amount * w.mana; break;
-        case "add_cards": p += fx.count * w.other; break;
-        case "cleanse": p += w.other; break;
-        case "strip_shield": p += fx.count * w.other; break;
-        case "apply_status": p += 0.1 * fx.stacks * x.intent * w.prevented * (card.sweep ? x.enemies : 1); break;
-        case "charm": p += (fx.others ? x.enemies - 1 : card.sweep ? x.enemies : 1) * x.intent * (w.prevented + w.redirect); break;
-        case "smitten": p += n * (x.cond ? (card.sweep ? x.enemies : 1) : 0) * w.redirect; break;
-        case "replay_sequence": p += x.cond ? 16 * fx.count * w.link * 2 : 0; break;
+        case "damage": put("Damage", "", { hits: sweep }); break;
+        case "block": put("Block", "block"); break;
+        case "gain_moonlight": put("Moonlight", "moonlight"); break;
+        case "gain_mana": put("Mana", "mana"); break;
+        case "discount_next_card": add(name("Next card costs less"), Math.min(unit, NEXT_CARD_COST), "mana", { ...base, once: true, from: `${NEXT_CARD_COST} (what a usual next card costs)` }); break;
+        case "draw": put("Cards drawn", "draw"); break;
+        case "draw_per_moonlight": add(name("Cards drawn"), Math.floor(spent / Math.max(1, fx.per)), "draw", { ...base, keys: [...base.keys, "pool"] }); break;
+        case "gain_shield": put("Shield", "shield"); break;
+        case "recoil": put("Recoil", "recoil"); break;
+        // Smitten needs a charmed enemy, unless this card charms first.
+        case "smitten": put(charms ? "Smitten" : "Smitten, if an enemy is charmed", "recoil", { hits: sweep, ...(charms ? {} : { odds: [{ p: sure ?? w.condition }], keys: ["condition"] }) }); break;
+        // An enemy is charmed once, however often the card is replayed.
+        case "charm": add(name("Charm", words), fx.others ? Math.max(0, w.enemies - 1) : 1, "charm", { ...base, once: true, hits: fx.others ? null : sweep, from: fx.others ? `${round(Math.max(0, w.enemies - 1))} (enemies besides the target)` : "", odds: [...base.odds, ...(cond ? [cond] : [])], keys: [...base.keys, ...condKeys, ...(fx.others ? ["enemies"] : [])] }); break;
+        case "first_card_resolves_twice": add("Lasts all fight", 1, "lasting", { once: true }); break;
+        // Worth the Recoil it copies: about 2 for every enemy past the first.
+        case "recoil_hits_all": add("Lasts all fight, Recoil hits every enemy", COUNTED * Math.max(0, w.enemies - 1), "recoil", { once: true, keys: ["enemies"], from: `${COUNTED} Recoil × ${round(Math.max(0, w.enemies - 1))} (enemies past the first)` }); break;
+        case "halve_health": add(name("Halves the enemy's health"), HALVE_HEALTH, "", { ...base, once: true, from: `about ${HALVE_HEALTH}` }); break;
+        case "mirror_intent": add(name("Enemy hit by its own attack"), MIRROR_ATTACK + (fx.extra || 0), "", { ...base, from: `about ${MIRROR_ATTACK + (fx.extra || 0)}` }); break;
+        case "replay_sequence": add(name("Replays the sequence"), REPLAY_ALL * fx.count, "", { ...base, once: true, from: `about ${REPLAY_ALL * fx.count}` }); break;
+        case "lose_block": add(name("Loses your block"), -w.held, "block", { ...base, keys: [...base.keys, "held"] }); break;
+        case "apply_status": put(fx.status ? fx.status[0].toUpperCase() + fx.status.slice(1) : "Status", "small", { hits: sweep }); break;
+        case "strip_shield": put("Enemy shields removed", "small"); break;
+        case "cleanse": put("Removes your debuffs", "small", { once: true }); break;
+        case "add_cards": put("Adds a card", "small"); break;
       }
     }
-    return p;
+    const flat = (label, key, how = "") => lines.push({ label, how, points: w[key], keys: [key] });
+    if (card.wildcard) flat("Wildcard", "wildcard");
+    if (card.moonPhase >= 0) lines.push({ label: "Link: Moon-phase", how: card.moonPhase ? `${w.links} − ${card.moonPhase} Moonlight × ${w.moonlight} each` : "", points: w.links - card.moonPhase * w.moonlight, keys: ["links", "moonlight"] });
+    if (card.dynamic) flat("Link: Previous + 1", "links");
+    if (card.fits) flat("Link: Fits anywhere", "links");
+    if (cost) {
+      lines.push({ label: "Mana cost", how: `−${cost} × ${w.mana} each` + (card.dynamic ? " (a usual cost)" : ""), points: -cost * w.mana, keys: ["mana"] });
+      // With 3 mana a card that costs 1 can follow a 0, a 2 can follow a 0 and a 1, and a 3 can only start a sequence.
+      const before = cost * (cost + 1) / 2 <= MANA ? cost : 0;
+      if (before) lines.push({ label: "Expensive card replays", how: `${before} cheaper card${before > 1 ? "s" : ""} × ${w.cost_replays} each`, points: before * w.cost_replays, keys: ["cost_replays"] });
+    }
+    lines.push({ label: "Hand slot", how: "", points: -w.hand, keys: ["hand"] });
+    const step = { uncommon: 1, rare: 2 }[card.rarity] || 0;
+    if (step) lines.push({ label: `Rarity: ${card.rarity}`, how: `−${step} × ${w.rarity}`, points: -step * w.rarity, keys: ["rarity"] });
+    return lines;
   }
-  function statics(card, w) {
-    // The Moonlight pool is shared by the replays, so a big payment happens once.
-    const run = (start, n) => { const x = { ...start }; let p = 0; for (let i = 0; i < (card.ethereal ? 1 : n); i++) p += once(card, w, x, i === 0); return p - card.cost * w.mana - w.hand; };
-    return { first: run(MID, 3), last: run(MID, 1), worst: run(BAD, 1), best: run(GOOD, Math.max(1, 4 - card.cost)) };
+  const total = lines => lines.reduce((a, l) => a + l.points, 0);
+
+  function scoreCard(card, w) {
+    const lines = scoreLines(card, w), score = total(lines), seen = Math.round(score * 10) / 10;
+    const label = seen < -FAIR ? "weak" : seen <= FAIR ? "fair" : seen <= STRONG ? "strong" : "too strong";
+    return { score, label, lines, worst: total(scoreLines(card, w, "worst")), best: total(scoreLines(card, w, "best")) };
   }
 
-  // Short "base (+paid)" texts for the table.
-  function numbers(card) {
-    const fmt = name => {
-      let base = 0, extra = 0, word = "";
-      for (const fx of card.effects) if (fx.name === name) {
-        const k = fx.amount ?? 0, hits = fx.extra_hits_per ? "/hit" : "", n = fx.multiplier === "spent" ? 0 : k;
-        if (fx.multiplier === "spent") word = `${fx.instead ?? k}/Moonlight`;
-        else if (fx.bonus_per) word = `${k ? k + " + " : ""}${fx.bonus_amount} per ${fx.bonus_per.replace(/_/g, " ")}`;
-        else if (fx.if_paid) extra += n; else { base += n; extra += (fx.paid_bonus || 0) + (fx.instead !== undefined ? fx.instead - k : 0); }
-        if (hits) word = `${k}/hit`;
-      }
-      return word || (base || extra ? `${base}${extra ? ` (+${extra})` : ""}` : "");
-    };
-    const sp = card.effects.find(e => e.name === "spend_moonlight");
-    return { damage: fmt("damage"), block: fmt("block"), made: fmt("gain_moonlight"), spends: sp ? (sp.all ? "all" : String(sp.cost)) : "" };
+  // The simulated fights as points per draw: a second opinion next to SCORE, never part of it. Same prices where they exist.
+  function testCard(card, sim, w) {
+    const fights = Object.keys(FIGHTS), g = (f, c) => sim[f].v[CAT[c]], step = { uncommon: 1, rare: 2 }[card.rarity] || 0, by = {};
+    for (const f of fights) {
+      const play = g(f, "damage") + g(f, "recoil") + g(f, "redirect") + (g(f, "block") + g(f, "prevented")) * w.block + (g(f, "moonlight") - g(f, "spent")) * w.moonlight
+        + g(f, "draw") * w.draw + (g(f, "mana") - sim[f].mana) * w.mana + g(f, "other") * w.small + g(f, "link") * 0.5;
+      by[f] = sim[f].playRate * play - 1 - step * w.rarity;
+    }
+    const avg = k => fights.reduce((a, f) => a + k(f), 0) / fights.length;
+    const some = k => { const xs = fights.map(f => sim[f][k]).filter(x => x !== null); return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null; };
+    return { score: avg(f => by[f]), by, replays: avg(f => sim[f].replays), playRate: avg(f => sim[f].playRate), paid: some("paid"), cond: some("cond"), maxTurn: Math.max(...fights.map(f => sim[f].maxTurn)), deck: sim.deck };
   }
 
   // Plays a fixed line and reports what happened (used by the checks).
@@ -627,7 +685,7 @@
     });
   }
 
-  const api = { PARTS, worth, parseCSV, DESIGN_HEADER, GAME_FIELDS, FLAGS, mergeDesign, designRows, importRows, statusOf, changedFields, toCSV, parseEffects, compile, simulateCard, scoreCard, numbers, scripted, DECKS, FIGHTS, WEIGHTS, EFFECTS, WORDS, homeDeck };
+  const api = { parseCSV, DESIGN_HEADER, GAME_FIELDS, FLAGS, mergeDesign, designRows, importRows, statusOf, changedFields, toCSV, parseEffects, compile, simulateCard, scoreCard, testCard, SETTINGS, scripted, DECKS, FIGHTS, WEIGHTS, EFFECTS, WORDS, homeDeck };
   // In the page's Web Worker: one message in, one simulated card out.
   if (typeof WorkerGlobalScope !== "undefined" && root instanceof WorkerGlobalScope) {
     root.onmessage = ({ data: d }) => {
