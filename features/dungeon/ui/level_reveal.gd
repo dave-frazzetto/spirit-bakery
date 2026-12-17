@@ -134,6 +134,11 @@ func cancel() -> void:
 	hide()
 
 
+## How thick the fog is now: 1 = the ball is full, 0 = clear.
+func get_fog() -> float:
+	return _thickness if _fog.visible else 0.0
+
+
 func _open_screen() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	modulate.a = 1.0
@@ -143,8 +148,8 @@ func _open_screen() -> void:
 #region Ritual
 ## The dark background and the foggy ball appear, the viewer sinks into the ball and the fog clears on the backs.
 func _ritual(sequence: int) -> bool:
-	_set_ball_size(settings.ball_start_size)
-	_set_fog(&"thickness", 1.0)
+	_set_zoom(0.0)
+	_set_thickness(1.0)
 	_set_shown(0.0)
 	_picker.modulate.a = 0.0
 	_skip = LevelRevealSkip.new(GameState.get_flag(LevelRevealSkip.SEEN_FLAG), settings.skip_taps)

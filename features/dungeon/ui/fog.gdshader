@@ -10,6 +10,8 @@ uniform vec4 dark : source_color = vec4(0.2, 0.15, 0.38, 1.0);
 uniform vec4 light : source_color = vec4(0.78, 0.74, 0.95, 1.0);
 // Width of the fog's torn edge while it clears.
 uniform float softness : hint_range(0.01, 1.0) = 0.35;
+// Where the fog ends: the rest of the radius is the clear glass wall.
+uniform float shell : hint_range(0.5, 1.0) = 0.938;
 
 void fragment() {
 	float fade = COLOR.a;
@@ -25,5 +27,5 @@ void fragment() {
 	float amount = smoothstep(-softness, softness, level - (1.0 - n));
 	amount = mix(amount, 1.0, smoothstep(0.85, 1.0, thickness)) * smoothstep(0.0, 0.06, thickness);
 	vec3 colour = mix(dark.rgb, light.rgb, smoothstep(0.25, 0.8, n));
-	COLOR = vec4(colour, amount * fade * (1.0 - smoothstep(0.985, 1.0, r)));
+	COLOR = vec4(colour, amount * fade * (1.0 - smoothstep(shell - 0.006, shell, r)));
 }

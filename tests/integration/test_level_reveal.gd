@@ -113,3 +113,18 @@ func test_the_first_ritual_ignores_taps_and_a_later_one_jumps_to_the_flips() -> 
 		assert_true(GameState.get_flag(LevelRevealSkip.SEEN_FLAG), "a whole reveal counts as seen")
 		dungeon.get_reward_picker().skip()
 		assert_true(await wait_for_state(dungeon, [DungeonRun.State.EXPLORING] as Array[DungeonRun.State]))
+
+
+func test_a_later_ritual_of_the_same_run_starts_in_full_fog_again() -> void:
+	var dungeon: DungeonRun = await _level_up(1)
+	var reveal: LevelReveal = dungeon.get_level_reveal()
+	assert_true(await _until_open(dungeon))
+	assert_eq(reveal.get_fog(), 0.0, "clear once the cards lie open")
+	dungeon.get_reward_picker().skip()
+	assert_true(await wait_until(func() -> bool: return not reveal.visible, 6.0))
+	reveal.settings.fade_in_seconds = 0.5
+	dungeon.get_run().add_bones_to_next_level(dungeon.settings)
+	EventBus.game_menu_closed.emit(true)
+	assert_true(await wait_until(func() -> bool: return reveal.visible, 6.0))
+	assert_eq(reveal.get_fog(), 1.0, "the ball is full of fog while it appears")
+	assert_true(await _until_open(dungeon))
