@@ -83,7 +83,9 @@ func test_a_reroll_deals_again_and_spends_one() -> void:
 func test_abandoning_mid_reveal_goes_home() -> void:
 	var dungeon: DungeonRun = await _level_up(1)
 	assert_true(await wait_until(func() -> bool: return dungeon.get_level_reveal().visible, 6.0))
+	assert_true(dungeon.get_level_reveal().get_audio().is_ambient_playing())
 	assert_true(dungeon.abandon())
+	assert_false(dungeon.get_level_reveal().get_audio().is_ambient_playing(), "silent at once")
 	assert_not_null(await wait_for_scene(&"bakery"))
 
 

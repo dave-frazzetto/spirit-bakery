@@ -69,3 +69,12 @@ func add_bones(_amount: int) -> void:
 ## Adds exactly the bones Obi needs for his next level (its card offer as with [method add_bones]).
 func add_level() -> void:
 	pass
+
+
+## The rarity forced on each slot of the next level-up offers ([enum CardData.Rarity], -1 = rolled); empty = all rolled.
+func get_forced_rarities() -> Array[int]:
+	return []
+
+
+func set_forced_rarities(_rarities: Array[int]) -> void:
+	pass

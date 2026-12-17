@@ -12,6 +12,8 @@
 [ext_resource type="PackedScene" path="res://features/dungeon/ui/card_flight.tscn" id="10"]
 [ext_resource type="Texture2D" path="res://assets/art/reveal/sparkle.png" id="11"]
 [ext_resource type="Material" path="res://core/ui/juice/additive.tres" id="12"]
+[ext_resource type="Script" path="res://features/dungeon/ui/reveal_audio.gd" id="13"]
+[ext_resource type="Resource" path="res://data/dungeon/level_reveal_sounds.tres" id="14"]
 
 [sub_resource type="Gradient" id="HaloColours"]
 offsets = PackedFloat32Array(0, 0.6, 0.75, 1)
@@ -289,3 +291,8 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 color = Color(1, 1, 1, 0)
+
+[node name="Audio" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("13")
+sounds = ExtResource("14")

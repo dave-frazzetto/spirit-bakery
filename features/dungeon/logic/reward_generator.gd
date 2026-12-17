@@ -28,8 +28,9 @@ func rarity_chances(level: int) -> Vector2:
 	return Vector2(uncommon, rare)
 
 
-## Offer at map [param level]; [param size] -1 means [member RewardPool.offer_size].
-func generate_offer(level: int, rng: RandomNumberGenerator, size: int = -1) -> Array[CardData]:
+## Offer at map [param level]; [param size] -1 means [member RewardPool.offer_size]. [param forced] (debug menu): the
+## rarity of each slot ([enum CardData.Rarity]) in place of its roll; -1 or a missing entry rolls as usual.
+func generate_offer(level: int, rng: RandomNumberGenerator, size: int = -1, forced: Array[int] = []) -> Array[CardData]:
 	var offer: Array[CardData] = []
 	if pool == null:
 		return offer
@@ -47,10 +48,14 @@ func generate_offer(level: int, rng: RandomNumberGenerator, size: int = -1) -> A
 	var chances: Vector2 = rarity_chances(level)
 	for i: int in maxi(pool.offer_size if size < 0 else size, 0):
 		var roll: float = rng.randf()
+		var rarity: int = forced[i] if i < forced.size() else -1
+		if rarity < 0:
+			rarity = CardData.Rarity.RARE if roll < chances.y \
+					else CardData.Rarity.UNCOMMON if roll < chances.y + chances.x else CardData.Rarity.COMMON
 		var source: Array[CardData]
-		if roll < chances.y:
+		if rarity == CardData.Rarity.RARE:
 			source = _first_filled([rares, uncommons, commons])
-		elif roll < chances.y + chances.x:
+		elif rarity == CardData.Rarity.UNCOMMON:
 			source = _first_filled([uncommons, commons, rares])
 		else:
 			source = _first_filled([commons, uncommons, rares])

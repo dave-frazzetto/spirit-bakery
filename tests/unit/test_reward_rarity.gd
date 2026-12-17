@@ -96,3 +96,14 @@ func test_no_duplicates_small_pool_and_determinism() -> void:
 func test_explicit_size_overrides_the_pool_offer_size() -> void:
 	var rng := RandomNumberGenerator.new()
 	assert_eq(RewardGenerator.new(_pool()).generate_offer(3, rng, 5).size(), 5)
+
+
+func test_forced_rarities_replace_the_rolls_slot_by_slot() -> void:
+	var rng := RandomNumberGenerator.new()
+	var forced: Array[int] = [CardData.Rarity.RARE, CardData.Rarity.UNCOMMON, CardData.Rarity.COMMON]
+	for level: int in [1, 9]:
+		var rarities: Array = RewardGenerator.new(_pool()).generate_offer(level, rng, 3, forced).map(
+				func(card: CardData) -> int: return card.rarity)
+		rarities.sort()
+		forced.sort()
+		assert_eq(rarities, Array(forced), "level %d" % level)

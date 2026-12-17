@@ -73,3 +73,11 @@ func add_level() -> void:
 		return
 	_run.add_bones_to_next_level(_host.settings)
 	_host.on_run_edited()
+
+
+func get_forced_rarities() -> Array[int]:
+	return _host.forced_rarities.duplicate()
+
+
+func set_forced_rarities(rarities: Array[int]) -> void:
+	_host.forced_rarities = rarities.duplicate()

@@ -10,7 +10,7 @@ generated:
   by: arkouda/0.8.0
   at: 2026-12-17T12:56:16Z
 status: stable
-lifecycle: approved
+lifecycle: shipped
 owner: []
 ---
 
@@ -18,7 +18,7 @@ owner: []
 
 ## Status
 
-Approved (grilled with the owner 2026-12-17, from Trello card 49). Built in four slices: 1 cards and flips, 2 ball, fog and
+Shipped (grilled with the owner 2026-12-17, from Trello card 49). Built in four slices: 1 cards and flips, 2 ball, fog and
 skip, 3 rarity effects, 4 audio, debug tools.
 
 ## Problem

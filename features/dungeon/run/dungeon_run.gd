@@ -704,6 +704,11 @@ func _start_level_offers(after_fight: bool) -> void:
 	_next_level_offer()
 
 
+## Debug menu: the rarity of each slot of the level-up offers from now on (see [method RewardGenerator.generate_offer]).
+## Not saved; empty = the normal rolls.
+var forced_rarities: Array[int] = []
+
+
 ## Shows the next pending level's offer, or ends the offers.
 func _next_level_offer() -> void:
 	while _pending_offers() > 0:
@@ -729,7 +734,8 @@ func _make_offer() -> Array[CardData]:
 	var depth: int = node.level if node != null else 1
 	if run.map.reward_pool == null:
 		return []
-	return LevelRevealPlan.sorted(RewardGenerator.new(run.map.reward_pool, run.deck).generate_offer(depth, run.rng))
+	return LevelRevealPlan.sorted(RewardGenerator.new(run.map.reward_pool, run.deck).generate_offer(depth, run.rng, -1,
+			forced_rarities))
 
 
 ## Rerolls left for the Reroll button of the run's Keen Eye (-1 hides it: the run has no such star).
