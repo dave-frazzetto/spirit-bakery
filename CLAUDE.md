@@ -72,7 +72,8 @@ data/              designer content, one .tres per card / enemy / action / encou
 .github/workflows/ web-release.yml (builds the web zip: main, PRs into main), web-deploy.yml (Pages from main: main at the root, open PRs
                    labelled `preview` at /spirit-bakery/preview/<name>/; ADR web-previews-of-branches-under-preview-on-github-pages)
 web/               head_include.html: the mobile web page shell (synced into export_presets.cfg by scripts/sync_web_head.py)
-tools/             offline builders: music/ (song stems, chart, jingles; Python stdlib, see its README), sfx/ (combat SFX, bone chime),
+tools/             card_lab/ (the Card Lab web page: cards.csv, every player card plus the planned ones, with an estimated balance SCORE; score.js is a simplified copy of the combat rules; no effect on the game;
+                   scripts/build_web.sh publishes it at /spirit-bakery/cards/), offline builders: music/ (song stems, chart, jingles; Python stdlib, see its README), sfx/ (combat SFX, bone chime),
                    art/ (placeholder icons drawn by script: build_drink_icons.gd, build_ingredient_icons.gd (+ the substance eye frames), build_pastry_icons.gd, shared painter icon_canvas.gd)
 tests/             unit/ (pure rules), integration/ (scenes driven through SceneRouter), support/ (test kits and sims: combat_sim, combat_run_sim, route_sim)
 docs/              adr/, prd/

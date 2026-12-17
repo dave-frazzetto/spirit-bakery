@@ -28,6 +28,10 @@ for f in index.html index.js index.wasm index.pck; do
 done
 printf 'build %s\ncommit %s\n' "$TAG" "$COMMIT" > "$WEB_DIR/version.txt"
 
+# The Card Lab (card list and balance page) is served next to the game, under cards/.
+mkdir -p "$WEB_DIR/cards"
+cp tools/card_lab/index.html tools/card_lab/score.js tools/card_lab/cards.csv "$WEB_DIR/cards/"
+
 ZIP="$OUT_DIR/spirit-bakery-web-$TAG.zip"
 (cd "$WEB_DIR" && zip -qr "$ZIP" .)
 echo "BUILD_WEB: $WEB_DIR and $ZIP"
