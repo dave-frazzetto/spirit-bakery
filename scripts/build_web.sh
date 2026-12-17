@@ -30,7 +30,9 @@ printf 'build %s\ncommit %s\n' "$TAG" "$COMMIT" > "$WEB_DIR/version.txt"
 
 # The Card Lab (card list and balance page) is served next to the game, under cards/.
 mkdir -p "$WEB_DIR/cards"
-cp tools/card_lab/index.html tools/card_lab/score.js tools/card_lab/cards.csv "$WEB_DIR/cards/"
+cp tools/card_lab/index.html tools/card_lab/score.js tools/card_lab/design.csv "$WEB_DIR/cards/"
+"$GODOT" --headless --path . -s addons/card_importer/import_cards.gd -- --export="$WEB_DIR/cards/cards.json" || true  # checked below
+[[ -s "$WEB_DIR/cards/cards.json" ]] || { echo "BUILD_WEB: the card export failed" >&2; exit 1; }
 
 ZIP="$OUT_DIR/spirit-bakery-web-$TAG.zip"
 (cd "$WEB_DIR" && zip -qr "$ZIP" .)

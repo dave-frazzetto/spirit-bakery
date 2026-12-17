@@ -327,3 +327,34 @@ func test_a_hidden_card_may_share_a_visible_cards_name() -> void:
 	assert_has(_codes(clash[0]), "name_taken", "a visible card still cannot reuse a name")
 	var twice: Array[Dictionary] = _make_importer().plan("id,name,kind,cost,effects,hidden\nh1,Punch,attack,1,damage(1),yes\nh2,Punch,attack,1,damage(1),yes\n")
 	assert_ne(twice[0]["status"], CardCsvImporter.STATUS_ERROR, "hidden copies do not clash with each other either")
+
+
+func test_exported_cards_plan_back_as_unchanged() -> void:
+	_import("id,name,kind,rarity,cost,target,effects,description,reward,ethereal,moon_phase,moon_phase_cost\n"
+			+ "first,First,attack,rare,2,opponent_front,\"spend_moonlight(2); damage(4, paid_bonus=2)\",\"Says \"\"hi\"\", twice\",no,,yes,1\n"
+			+ "second,Second,utility,common,0,self,\"spend_moonlight(all=yes); gain_moonlight(1)\",,,yes,,\n"
+			+ "third,Third,defense,uncommon,1,self,none,,,,,\n")
+	var exported: Array[Dictionary] = _importer.export_rows()
+	assert_eq(exported.map(func(r: Dictionary) -> String: return r["id"]), ["first", "second", "third"])
+	var header: Array = exported[0].keys().filter(func(k: String) -> bool: return k != "card_text")
+	var quote: Callable = func(v: String) -> String: return "\"%s\"" % v.replace("\"", "\"\"")
+	var csv: String = ",".join(header) + "\n"
+	for row: Dictionary in exported:
+		csv += ",".join(header.map(func(k: String) -> String: return quote.call(row[k]))) + "\n"
+	for planned: Dictionary in _make_importer().plan(csv):
+		assert_eq(planned["status"], CardCsvImporter.STATUS_UNCHANGED, "%s: %s %s" % [planned["id"], planned["errors"], planned["changes"]])
+
+
+func test_an_update_keeps_the_uid_of_the_card_file() -> void:
+	_import(HEADER + "Keeper,attack,common,1,,damage(3),\n")
+	var path: String = CARDS + "/keeper.tres"
+	var text: String = FileAccess.get_file_as_string(path)
+	var header: String = text.get_slice("\n", 0)
+	if not header.contains(" uid="):
+		header = header.trim_suffix("]") + " uid=\"uid://keepme\"]"
+	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
+	file.store_string(header + text.substr(text.find("\n")))
+	file.close()
+	_import(HEADER + "Keeper,attack,common,2,,damage(3),\n", ["keeper"])
+	assert_eq(FileAccess.get_file_as_string(path).get_slice("\n", 0), header)
+	assert_eq((ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) as CardData).cost, 2)

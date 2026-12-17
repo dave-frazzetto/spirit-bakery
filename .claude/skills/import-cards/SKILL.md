@@ -22,7 +22,7 @@ $IMPORT <scratch>/cards.csv --apply --overwrite=id1,id2 --skip=id3   # write; --
 ```
 
 A run ends with `CARD_IMPORT_DONE exit=<n>`. A run without that line crashed: treat it as a failure. Keep throwaway CSVs in the
-scratchpad. The project's card source is `data/cards/dreams_cards.csv` (every card, tokens included): the exception to "never put CSVs under res://" (ADR `card-csv-importer`), because its sibling `dreams_cards.csv.import` has `importer="keep"`, so Godot keeps it as a plain file instead of importing a translation. Any other CSV goes outside the project. Edit that CSV and re-run the importer with `--apply --overwrite=<ids>` to change a card.
+scratchpad. The `.tres` files in `data/cards/` are the only source of the cards (ADR `card-lab-reads-and-writes-the-game-s-card-files-directly`): never keep a card CSV in the project. To change existing cards, write a throwaway CSV with the `id` and only the changed cells (empty cells keep the card's value) and run it with `--apply --overwrite=<ids>`. `--export=<scratch>/cards.json` lists every card with its current values. Planned cards and proposed changes are in `tools/card_lab/design.csv`; once a planned card is in the game, its row there only needs `id, archetype, role`.
 
 ## CSV format the tool reads
 

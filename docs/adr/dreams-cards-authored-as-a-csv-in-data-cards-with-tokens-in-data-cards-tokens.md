@@ -15,7 +15,7 @@ deciders: []
 
 ## Status
 
-Accepted
+Accepted. Amended by [card-lab-reads-and-writes-the-game-s-card-files-directly](card-lab-reads-and-writes-the-game-s-card-files-directly.md): the `.tres` files are the source and the CSV is removed.
 
 ## Context
 

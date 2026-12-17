@@ -37,7 +37,7 @@
   // ---------- effects cell ----------
   // name: [positional parameters, defaults]
   const EFFECTS = {
-    damage: [["amount"], { amount: 2 }], block: [["amount"], { amount: 2 }],
+    damage: [["amount"], { amount: 2, max_doublings: 1 }], block: [["amount"], { amount: 2 }],
     gain_moonlight: [["amount"], { amount: 1 }], spend_moonlight: [["cost", "all"], { cost: 2 }],
     draw: [["count"], { count: 1 }], draw_per_moonlight: [["per"], { per: 2 }], gain_mana: [["amount"], { amount: 1 }],
     apply_status: [["status", "stacks"], { stacks: 1 }], add_cards: [["card", "count"], { count: 1 }],
@@ -557,7 +557,75 @@
     return { ...mid, taken, after: s.en.map(e => e.hp) };
   }
 
-  const api = { parseCSV, toCSV, parseEffects, compile, simulateCard, scoreCard, numbers, scripted, DECKS, FIGHTS, WEIGHTS, EFFECTS, WORDS, homeDeck };
+  // ---------- the game's cards and the design file ----------
+  // Cards that exist come from the game (cards.json, made by the importer from data/cards). design.csv adds each card's
+  // build and role, whole rows for cards the game does not have, and for cards it has only the cells that differ from it.
+  const FLAGS = ["wildcard", "sweep", "ethereal", "moon_phase", "fits_anywhere", "dynamic_cost", "token"];
+  const GAME_FIELDS = ["name", "kind", "rarity", "cost", "target", "effects", "description", "school", ...FLAGS, "moon_phase_cost", "reward"];
+  const LAB_FIELDS = ["archetype", "role", "change_note"];
+  const DESIGN_HEADER = ["id", "name", "archetype", "role", "kind", "rarity", "cost", "target", "effects", "card_text", "change_note", "description", "school", "wildcard", "sweep", "ethereal", "moon_phase", "moon_phase_cost", "fits_anywhere", "dynamic_cost", "token", "reward"];
+
+  // A cell's meaning, so that two ways of writing the same thing are equal.
+  function meaning(field, value) {
+    value = String(value ?? "").trim();
+    if (FLAGS.includes(field)) return yes(value) ? "yes" : "no";
+    if (field === "reward") return value === "no" ? "no" : "yes";
+    if (field === "effects") {
+      const { effects, errors } = parseEffects(value);
+      if (errors.length) return value;
+      return JSON.stringify(effects.map(e => Object.keys(e).filter(k => !(k === "cost" && e.all) && !(e[k] === false) && !(k === "timing" && e[k] === "always")).sort().map(k => [k, e[k]])));
+    }
+    return value;
+  }
+  const changedFields = (card, game) => GAME_FIELDS.filter(f => meaning(f, card[f]) !== meaning(f, game[f]) && !(f === "moon_phase_cost" && (!yes(card.moon_phase) || card[f] === "")));
+
+  function mergeDesign(gameRows, designRows) {
+    const design = new Map(designRows.map(r => [r.id, r])), games = {};
+    // Cards without a school are enemy cards (Spore), unless the design file knows them.
+    const shown = gameRows.filter(r => r.hexed !== "yes" && r.hidden !== "yes" && (r.school !== "none" || design.has(r.id)));
+    const cards = shown.map(g => {
+      const game = { ...g };
+      for (const f of FLAGS) if (game[f] === "no") game[f] = "";
+      if (!game.moon_phase) game.moon_phase_cost = "";
+      games[g.id] = game;
+      const d = design.get(g.id) || {}, card = Object.fromEntries(DESIGN_HEADER.map(f => [f, game[f] || ""]));
+      for (const f of DESIGN_HEADER) if (d[f]) card[f] = d[f];
+      for (const f of FLAGS) if (card[f] === "no") card[f] = "";
+      // A proposal the game already has is no longer a proposal.
+      if (!changedFields(card, game).length) { card.card_text = game.card_text; card.effects = game.effects; card.change_note = ""; }
+      return card;
+    });
+    for (const d of designRows) if (!games[d.id] && d.name) cards.push(Object.fromEntries(DESIGN_HEADER.map(f => [f, d[f] || ""])));
+    for (const c of cards) { c.archetype = c.archetype || "shared"; c.role = c.role || "filler"; }
+    return { cards, games };
+  }
+  const statusOf = (card, games) => !games[card.id] ? "planned" : changedFields(card, games[card.id]).length ? "proposal" : "in game";
+
+  // The design file for these cards, as if the cards in saved were already written to the game.
+  function designRows(cards, games, saved = new Set()) {
+    return cards.map(c => {
+      const game = games[c.id], row = { id: c.id, archetype: c.archetype, role: c.role };
+      if (saved.has(c.id)) return row;
+      if (!game) return { ...c };
+      const changed = changedFields(c, game);
+      for (const f of changed) row[f] = FLAGS.includes(f) && !c[f] ? "no" : c[f];
+      if (changed.length) { row.change_note = c.change_note; if (c.card_text !== game.card_text) row.card_text = c.card_text; }
+      return row;
+    });
+  }
+  // What the importer gets: only the changed cells of a card the game has (an empty cell keeps the game's value), all of a planned one.
+  function importRows(cards, games) {
+    return cards.filter(c => statusOf(c, games) !== "in game").map(c => {
+      const game = games[c.id], row = { id: c.id };
+      for (const f of game ? changedFields(c, game) : GAME_FIELDS) row[f] = FLAGS.includes(f) ? (yes(c[f]) ? "yes" : "no") : c[f] || "";
+      if (!game) { row.school = row.school || "dreams"; row.effects = row.effects || "none"; }
+      // The page does not show the game's stored cost of a card without Moon-phase, so turning it on always sends one.
+      if (row.moon_phase === "yes") row.moon_phase_cost = c.moon_phase_cost || "2";
+      return row;
+    });
+  }
+
+  const api = { parseCSV, DESIGN_HEADER, GAME_FIELDS, FLAGS, mergeDesign, designRows, importRows, statusOf, changedFields, toCSV, parseEffects, compile, simulateCard, scoreCard, numbers, scripted, DECKS, FIGHTS, WEIGHTS, EFFECTS, WORDS, homeDeck };
   // In the page's Web Worker: one message in, one simulated card out.
   if (typeof WorkerGlobalScope !== "undefined" && root instanceof WorkerGlobalScope) {
     root.onmessage = ({ data: d }) => {

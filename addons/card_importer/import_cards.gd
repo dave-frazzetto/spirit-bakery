@@ -6,6 +6,9 @@ extends SceneTree
 ##   godot --headless --path . -s addons/card_importer/import_cards.gd -- cards.csv --apply [--overwrite=id1,id2|all] [--skip=id3]
 ##   godot --headless --path . -s addons/card_importer/import_cards.gd -- --catalog [--json=catalog.json]
 ##   godot --headless --path . -s addons/card_importer/import_cards.gd -- --template=cards.csv
+##   godot --headless --path . -s addons/card_importer/import_cards.gd -- --export=cards.json     # every card, for the Card Lab
+##
+## With --apply, --results=results.json also writes what happened to each row.
 ##
 ## Exit code: 0 done, 1 usage or file error, 2 the plan has problems (dry run) or some rows were not written (apply).
 ## Keep CSV files outside the project folder: Godot imports .csv files under res:// as translations.
@@ -34,6 +37,8 @@ func _run(args: PackedStringArray) -> int:
 		importer.cards_dir = opts["cards-dir"]
 	if opts.has("template"):
 		return _write(opts["template"], importer.template_csv())
+	if opts.has("export"):
+		return _write(opts["export"], JSON.stringify({"cards": importer.export_rows()}, "  "))
 	if opts.has("catalog"):
 		var cat: Dictionary = importer.catalog()
 		if opts.has("json"):
@@ -65,6 +70,8 @@ func _run(args: PackedStringArray) -> int:
 	var overwrite: PackedStringArray = opts.get("overwrite", "").split(",", false)
 	var skip: PackedStringArray = opts.get("skip", "").split(",", false)
 	var results: Array[Dictionary] = importer.apply(rows, overwrite, skip)
+	if opts.has("results"):
+		_write(opts["results"], JSON.stringify(results, "  "))
 	print("\nResults:")
 	var all_written: bool = true
 	for r: Dictionary in results:

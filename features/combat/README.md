@@ -72,7 +72,7 @@ A sacrifice produces `CARD_SACRIFICED` (`amount` = `sacrifice_mana`) and `MANA_C
 
 ## Adding content
 
-Card, enemy, action and encounter are `.tres` files. A new effect kind is one script in `effects/` (`class_name XxxEffect extends CardEffect`, `apply(ctx: Object)` casts to `EffectContext`), a new status one script in `statuses/` extending `StatusEffect`. Status data in `data/statuses/`: `sleep` (Sleep), `charm` (Charm), `damage_up_rally` (Rally), `weak` (Weak) and `frail` (Frail; both `PercentStatus`), `poison` (`PoisonStatus`), `moonlight` (Moonlight). Card schools are `CardData.School` (NONE, DREAMS); every player card is Dreams. Cards come from `data/cards/dreams_cards.csv` through the card importer; tokens (Sweet Dream) live in `data/cards/tokens/` and are hidden from lists and rewards. Enemy-made junk cards (Spore) are added with `AddCardsEffect` and stay out of the reward pool.
+Card, enemy, action and encounter are `.tres` files. A new effect kind is one script in `effects/` (`class_name XxxEffect extends CardEffect`, `apply(ctx: Object)` casts to `EffectContext`), a new status one script in `statuses/` extending `StatusEffect`. Status data in `data/statuses/`: `sleep` (Sleep), `charm` (Charm), `damage_up_rally` (Rally), `weak` (Weak) and `frail` (Frail; both `PercentStatus`), `poison` (`PoisonStatus`), `moonlight` (Moonlight). Card schools are `CardData.School` (NONE, DREAMS); every player card is Dreams. Cards are the `.tres` files in `data/cards/` (edited in the Inspector, the Card Lab or through the card importer); tokens (Sweet Dream) live in `data/cards/tokens/` and are hidden from lists and rewards. Enemy-made junk cards (Spore) are added with `AddCardsEffect` and stay out of the reward pool.
 
 ## Tests and balance
 

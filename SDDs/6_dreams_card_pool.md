@@ -80,7 +80,7 @@ token Sweet Dream.
 - FR-2 `CardData.School` becomes `{NONE, DREAMS}`; every new card, Spiritual Instinct included, is DREAMS. The old
   schools are removed everywhere (rewards affinity, Grimoire, importer, sims). Reward school weighting stays in code
   with no effect.
-- FR-3 Cards are authored as `data/cards/dreams_cards.csv` and imported with the card importer (`import-cards`
+- FR-3 (changed 2026-12-17: the `.tres` files are the only source, the CSV is gone, see ADR `card-lab-reads-and-writes-the-game-s-card-files-directly`) Cards are authored as `data/cards/dreams_cards.csv` and imported with the card importer (`import-cards`
   skill), never hand-written. The importer is extended with the new columns (ethereal, moon_phase + moon_phase_cost,
   fits_anywhere, dynamic cost (R.E.M.), token, school DREAMS) and new effect scripts are auto-discovered.
 
