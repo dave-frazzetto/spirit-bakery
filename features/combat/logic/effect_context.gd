@@ -13,6 +13,10 @@ var entry: SequenceEntry
 var replay: bool = false
 ## How deep in a chain of Echoes this resolution is (0 = a normal resolution), see [method CombatEngine.resolve_again].
 var echo_depth: int = 0
+## Whether an echo already fired during this resolution while it was itself an echo ([member echo_depth] > 0): inside an
+## echo a card echoes at most ONE earlier card, once, so a card with several echoes (a cauldron merge of Channels) keeps
+## the chain linear instead of branching ([EchoEffect]).
+var echoed_inside: bool = false
 ## Index in [member CombatEngine.enemies] where spawns go (-1 = right behind a living source, else at the back). Set to
 ## the dead enemy's old place for on-death effects, so a split takes its place.
 var spawn_at: int = -1

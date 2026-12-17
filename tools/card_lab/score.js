@@ -260,7 +260,11 @@
         // Channel: the card(s) before this one resolve once more (0 = all of them; not inside another extra resolution).
         case "echo": {
           if ((depth > 0 && fx.cards === 0) || depth > s.seq.length) break;
-          const at = s.seq.indexOf(entry), from = fx.cards ? Math.max(0, at - fx.cards) : 0;
+          if (depth > 0 && ctx.echoed) break;
+          const at = s.seq.indexOf(entry);
+          // Inside an echo a card echoes at most one earlier card, once (the engine's echoed_inside): no branching.
+          const from = depth > 0 ? Math.max(0, at - 1) : fx.cards ? Math.max(0, at - fx.cards) : 0;
+          if (depth > 0) ctx.echoed = true;
           for (const e of s.seq.slice(from, Math.max(0, at))) credit(CAT.link, resolve(pool, s, e, led, log, depth + 1), 0);
           break;
         }

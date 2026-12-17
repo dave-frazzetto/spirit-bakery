@@ -287,6 +287,31 @@ func test_channel_is_safe_against_loops() -> void:
 	assert_eq(foe.health, 1000 - 1 - 1, "Channel reaches the player card before it")
 
 
+## Rule: inside an echo a card echoes at most one earlier card, once: a card with two echoes (a merged Channel +
+## Channel) doubles the echo on its own play, but each chain behind it stays a single line instead of branching.
+func test_multi_echo_cards_do_not_branch_inside_an_echo() -> void:
+	var cards: Array[CardData] = [K.card(0, [K.dmg(1)])]
+	for cost: int in range(1, 8):
+		cards.append(K.card(cost, [K.echo(1), K.echo(1)], R.SELF))
+	var e: CombatEngine = _engine([_idle(100000)], cards)
+	for i: int in cards.size():
+		e.play_card(0)
+	var plays: int = K.count_events(e, CombatEvent.Type.CARD_PLAYED)
+	assert_eq(plays, cards.size(), "the whole chain was played")
+	# Play k resolves entries 0..k; each entry j resolving at depth 0 starts two echo chains of at most j resolutions
+	# each, so a play costs at most (k + 1)^2 activations (branching would grow as 2^k).
+	var bound: int = 0
+	for k: int in cards.size():
+		for j: int in k + 1:
+			bound += 1 + 2 * j
+	assert_lte(K.count_events(e, CombatEvent.Type.ACTIVATION), bound, "bounded growth, no exponential branching")
+	# Two-card check: the merged card's own play echoes the opener twice.
+	e = _engine([_idle(1000)], [K.card(0, [K.dmg(1)]), K.card(1, [K.echo(1), K.echo(1)], R.SELF)])
+	e.play_card(0)
+	e.play_card(0)
+	assert_eq(e.enemies[0].health, 1000 - 1 - 1 - 2, "replay 1 + two echoes")
+
+
 ## Rule: at its phase two health share an enemy switches to its phase two action loop (from its first action), is
 ## cleansed of every status, and becomes immune to the phase two statuses.
 func test_phase_two_switches_the_loop_cleanses_and_blocks_sleep() -> void:
