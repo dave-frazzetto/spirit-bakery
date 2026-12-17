@@ -581,7 +581,8 @@
 
   function mergeDesign(gameRows, designRows) {
     const design = new Map(designRows.map(r => [r.id, r])), games = {};
-    const shown = gameRows.filter(r => r.hexed !== "yes" && r.hidden !== "yes" && r.school !== "none");
+    // Cards without a school are enemy cards (Spore), unless the design file knows them.
+    const shown = gameRows.filter(r => r.hexed !== "yes" && r.hidden !== "yes" && (r.school !== "none" || design.has(r.id)));
     const cards = shown.map(g => {
       const game = { ...g };
       for (const f of FLAGS) if (game[f] === "no") game[f] = "";
@@ -616,12 +617,15 @@
   function importRows(cards, games) {
     return cards.filter(c => statusOf(c, games) !== "in game").map(c => {
       const game = games[c.id], row = { id: c.id };
-      for (const f of game ? changedFields(c, game) : GAME_FIELDS) row[f] = FLAGS.includes(f) ? (yes(c[f]) ? "yes" : "no") : f === "effects" ? c[f] || "none" : c[f] || "";
+      for (const f of game ? changedFields(c, game) : GAME_FIELDS) row[f] = FLAGS.includes(f) ? (yes(c[f]) ? "yes" : "no") : c[f] || "";
+      if (!game) { row.school = row.school || "dreams"; row.effects = row.effects || "none"; }
+      // The page does not show the game's stored cost of a card without Moon-phase, so turning it on always sends one.
+      if (row.moon_phase === "yes") row.moon_phase_cost = c.moon_phase_cost || "2";
       return row;
     });
   }
 
-  const api = { parseCSV, DESIGN_HEADER, GAME_FIELDS, mergeDesign, designRows, importRows, statusOf, changedFields, toCSV, parseEffects, compile, simulateCard, scoreCard, numbers, scripted, DECKS, FIGHTS, WEIGHTS, EFFECTS, WORDS, homeDeck };
+  const api = { parseCSV, DESIGN_HEADER, GAME_FIELDS, FLAGS, mergeDesign, designRows, importRows, statusOf, changedFields, toCSV, parseEffects, compile, simulateCard, scoreCard, numbers, scripted, DECKS, FIGHTS, WEIGHTS, EFFECTS, WORDS, homeDeck };
   // In the page's Web Worker: one message in, one simulated card out.
   if (typeof WorkerGlobalScope !== "undefined" && root instanceof WorkerGlobalScope) {
     root.onmessage = ({ data: d }) => {

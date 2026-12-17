@@ -194,7 +194,7 @@ const BUILDS = ["shared", "moonburst", "glacier", "charm"], RARITIES = ["common"
 const ICON = { weak: "▼", fair: "●", strong: "▲", "too strong": "▲▲" };
 const PART_NAMES = { damage: "Damage", recoil: "Recoil damage", redirect: "Damage between enemies", block: "Damage blocked", prevented: "Damage prevented", moonlight: "Moonlight made and used", draw: "Cards drawn", mana: "Mana gained or saved", other: "Other effects", link: "Replays it causes for other cards", manaCost: "Mana cost", spent: "Moonlight spent" };
 const WEIGHT_NAMES = { block: ["1 damage blocked", 0, 2], prevented: ["1 damage prevented", 0, 2], recoil: ["1 Recoil damage", 0, 2], redirect: ["1 damage between enemies", 0, 2], moonlight: ["1 Moonlight", 0, 3], draw: ["1 card drawn", 0, 5], mana: ["1 mana", 0, 6], other: ["Small effects (cleanse, shield strip)", 0, 5], link: ["Share of replays it causes", 0, 1], hand: ["Cost of a place in hand", 0, 4], uncommon: ["Extra asked of uncommons", 0, 5], rare: ["Extra asked of rares", 0, 8], fair: ["Fair up to", 0.5, 5], strong: ["Strong up to", 1, 12] };
-let header = L.DESIGN_HEADER, base = [], games = {}, hexed = new Set(), local = null, cards = [], pool = [], sims = {}, results = {}, weights = { ...L.WEIGHTS }, sort = { key: "score", dir: -1 };
+let header = L.DESIGN_HEADER, base = [], games = {}, hexed = new Set(), fromFile = new Set(), local = null, cards = [], pool = [], sims = {}, results = {}, weights = { ...L.WEIGHTS }, sort = { key: "score", dir: -1 };
 let run = 0, queue = [], busy = false, worker = null, drawTimer = 0;
 
 function el(tag, props = {}, ...kids) {
@@ -219,9 +219,10 @@ function save() {
     const b = baseOf(c.id);
     if (!b) { extra.push(c); continue; }
     const changed = header.filter(f => isEdited(c, f));
-    if (changed.length) edits[c.id] = Object.fromEntries(changed.map(f => [f, c[f] || ""]));
+    // Each edit remembers the value it replaced, so it is not applied over a newer one.
+    if (changed.length) edits[c.id] = Object.fromEntries(changed.map(f => [f, [c[f] || "", b[f] || ""]]));
   }
-  try { localStorage.setItem(STORE, JSON.stringify({ edits, extra, weights })); } catch { /* private window: edits last until the page closes */ }
+  try { localStorage.setItem(STORE, JSON.stringify({ edits, extra, weights, fromFile: [...fromFile] })); } catch { /* private window: edits last until the page closes */ }
 }
 async function get(path) { const r = await fetch(path, { cache: "no-store" }); if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || `${path}: ${r.status}`); return r; }
 async function loadCards() {
@@ -237,14 +238,20 @@ async function start() {
   let kept = null;
   try { kept = JSON.parse(localStorage.getItem(STORE)); } catch { /* ignore a broken or blocked store */ }
   if (kept && kept.weights) for (const k in weights) if (typeof kept.weights[k] === "number") weights[k] = kept.weights[k];
-  if (kept && kept.edits) for (const c of cards) for (const [f, v] of Object.entries(kept.edits[c.id] || {})) if (header.includes(f)) c[f] = String(v);
+  const dropped = [];
+  if (kept && kept.edits) for (const c of cards) for (const [f, e] of Object.entries(kept.edits[c.id] || {})) {
+    if (!header.includes(f) || !Array.isArray(e) || e[0] === c[f]) continue;
+    if (e[1] === c[f]) c[f] = String(e[0]); else dropped.push(`${c.name} ${f.replace(/_/g, " ")} (your edit: ${e[0] || "empty"})`);
+  }
+  if (kept && Array.isArray(kept.fromFile)) fromFile = new Set(kept.fromFile);
+  if (dropped.length) notice("These values changed in the game since you edited them, so the newer ones are shown: " + dropped.join(", ") + ".");
   if (kept && Array.isArray(kept.extra)) for (const c of kept.extra) if (c && c.id && !cards.some(x => x.id === c.id)) cards.push(c);
   $("#save").hidden = !local; $("#download").classList.toggle("main", !local);
   $("#where").textContent = local ? `Connected to the Godot project in ${local.project}.` : "Nothing here changes the game.";
   $("#foot").textContent = local ? "Edits stay in this browser until you save them to Godot." : "Your edits are kept in this browser only. To save them into the game, run python3 tools/card_lab/serve.py in the Godot project and edit there, or load a downloaded CSV there.";
   buildControls(); buildWeights(); recompute();
 }
-function resetAll() { cards = base.map(c => ({ ...c })); notice(""); buildControls(); recompute(); save(); }
+function resetAll() { fromFile.clear(); cards = base.map(c => ({ ...c })); notice(""); buildControls(); recompute(); save(); }
 
 // ---------- save to Godot ----------
 async function post(path, body) {
@@ -265,7 +272,7 @@ async function openSave() {
   try { if (rows.length) plan = await post("api/check", { csv }); } catch (err) { d.replaceChildren(...top(err.message), close); return; }
   if (!d.open) return;
   const ok = plan.filter(r => r.status === "update" || r.status === "new"), bad = plan.filter(r => r.status === "error");
-  const item = r => el("label", { class: "row", style: "align-items:start;flex-wrap:nowrap;margin:8px 0" }, el("input", { type: "checkbox", value: r.id, checked: r.status === "update" && header.some(f => isEdited(sent.find(c => c.id === r.id), f)) }),
+  const item = r => el("label", { class: "row", style: "align-items:start;flex-wrap:nowrap;margin:8px 0" }, el("input", { type: "checkbox", value: r.id, checked: r.status === "update" && !fromFile.has(r.id) && header.some(f => isEdited(sent.find(c => c.id === r.id), f)) }),
     el("span", {}, el("b", {}, r.name), r.status === "update" ? r.changes.map(c => el("div", {}, `${c.field.replace(/_/g, " ")}: ${shown(c.old)} → ${shown(c.new)}`)) : null, el("div", { class: "sub" }, r.rules_preview || ""),
       r.status === "update" && hexed.has(r.id) ? el("div", { class: "sub" }, "Its hexed version is a separate card and stays as it is.") : null, r.warnings.map(w => el("div", { class: "err" }, w))));
   const group = (title, note, list) => list.length ? [el("h3", {}, title), el("p", { class: "sub" }, note), ...list] : [];
@@ -276,11 +283,11 @@ async function openSave() {
     go.disabled = true; go.textContent = "Saving";
     try { await post("api/save", { csv, ids, design, design_version: local.design_version }); } catch (err) { d.replaceChildren(...top(err.message), close); return; }
     try { await loadCards(); } catch (err) { d.close(); notice("Saved, but the cards could not be read again. Reload the page. " + err.message); return; }
-    d.close(); sims = {}; results = {}; save(); buildControls(); recompute();
+    ids.forEach(id => fromFile.delete(id)); d.close(); sims = {}; results = {}; save(); buildControls(); recompute();
     notice(ids.length ? `Saved to Godot: ${ids.map(id => cards.find(c => c.id === id)?.name || id).join(", ")}.` : "Design file saved. No card in the game changed.");
   };
   d.replaceChildren(...top("Ticked cards are written to data/cards. Everything else stays in the design file as a plan."),
-    ...group("Change cards in the game", "Your edits from this session are ticked.", ok.filter(r => r.status === "update").map(item)),
+    ...group("Change cards in the game", "The cards you edited here are ticked. Cards loaded from a CSV are not: check that the file is not older than the game.", ok.filter(r => r.status === "update").map(item)),
     ...group("Add planned cards to the game", "Tick a card to create it. It can then appear as a reward in the dungeon.", ok.filter(r => r.status === "new").map(item)),
     ...group("Not possible in the game yet", "These need an ability the game does not have, or have a mistake. They stay in the design file.", bad.length ? [el("details", {}, el("summary", { style: "font:inherit" }, `${bad.length} card${bad.length === 1 ? "" : "s"}`), bad.map(r => el("div", { style: "margin:8px 0" }, el("b", {}, r.name), r.errors.map(e => el("div", { class: "sub" }, e.message.replace(/ \((known|it has):.*$/, ""))))))] : []),
     el("div", { class: "row", style: "margin-top:18px" }, go, close));
@@ -318,6 +325,8 @@ function rescore() { for (const c of pool) if (sims[c.id]) results[c.id] = L.sco
 
 function edit(card, field, value) {
   if ((card[field] || "") === value) return;
+  // The importer reads an empty cell as "keep", so these cannot be emptied (write none for a card without abilities).
+  if (!value && ["name", "cost", "effects"].includes(field)) { draw(); if ($("#detail").open) showDetail(card.id, true); return; }
   card[field] = value;
   if (!header.includes(field)) header.push(field);
   const numbers = !["card_text", "name", "change_note", "description"].includes(field);
@@ -486,16 +495,17 @@ $("#file").onchange = async e => {
     let c = cards.find(x => x.id === row.id);
     if (!c) cards.push(c = { ...Object.fromEntries(header.map(h => [h, ""])), rarity: "common", archetype: "shared", role: "filler" });
     const before = { ...c };
-    for (const h of cols) if (row[h] || !["archetype", "role", "rarity"].includes(h)) c[h] = row[h] === "no" && h !== "reward" ? "" : row[h];
+    for (const h of cols) if (row[h]) c[h] = row[h] === "no" && h !== "reward" ? "" : row[h];  // empty: keep
     // A spreadsheet that writes the same thing differently is not an edit.
     for (const h of cols) if (!L.changedFields({ ...before, [h]: c[h] }, before).length && L.GAME_FIELDS.includes(h)) c[h] = before[h] ?? "";
+    if (cols.some(h => c[h] !== before[h])) fromFile.add(c.id);
   }
   sims = {}; results = {};
   notice(`Loaded ${got.cards.length} cards from ${f.name}. Cards that are not in the file stay as they were.`); buildControls(); recompute(); save();
 };
 $("#save").onclick = openSave;
 $("#download").onclick = () => {
-  const d = new Date(), z = n => String(n).padStart(2, "0"), a = el("a", { href: URL.createObjectURL(new Blob([L.toCSV(header, cards)], { type: "text/csv" })), download: `spirit-bakery-cards-${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}.csv` });
+  const d = new Date(), z = n => String(n).padStart(2, "0"), a = el("a", { href: URL.createObjectURL(new Blob([L.toCSV(header, cards.map(c => ({ ...c, ...Object.fromEntries(L.FLAGS.filter(f => !c[f]).map(f => [f, "no"])) })))], { type: "text/csv" })), download: `spirit-bakery-cards-${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}.csv` });
   a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 };
 $("#table").addEventListener("focusout", () => setTimeout(() => { if (!$("#table tbody").contains(document.activeElement)) draw(); }));

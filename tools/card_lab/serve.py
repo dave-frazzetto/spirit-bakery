@@ -147,6 +147,8 @@ class Handler(BaseHTTPRequestHandler):
             self.reply(200, {"result": action(json.loads(self.rfile.read(size)))})
         except LabError as e:
             self.reply(409, {"error": str(e)})
+        except OSError as e:
+            self.reply(500, {"error": f"Saving stopped halfway ({e}). Some cards may be written. Reload the page to see the game's values."})
         except (KeyError, TypeError, ValueError) as e:
             self.reply(400, {"error": f"Bad request: {e}"})
 
