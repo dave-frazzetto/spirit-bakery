@@ -180,9 +180,10 @@ def chime_soft() -> list[float]:
 
 
 def ambient() -> list[float]:
-    """A 16 s pad that breathes: it swells from silence and sinks back, because the web build restarts a loop a few
+    """A pad that breathes: it swells from silence and sinks back, because the web build restarts a loop a few
     hundredths of a second late, which would click in a pad that plays through the seam."""
-    seconds = 16.0
+    tempo = 1.5  # 1 = the first version, 16 s long; the pitch does not change
+    seconds = 16.0 / tempo
     out = silence(seconds)
     voices = [(-5, 1.0), (-2, 0.7), (0, 0.6), (3, 0.42), (5, 0.3), (7, 0.16)]
     for v, (step, amp) in enumerate(voices):
@@ -193,9 +194,10 @@ def ambient() -> list[float]:
                 x = i / len(out)
                 out[i] += amp * 0.5 * math.sin(TAU * cycles * x) * (0.65 + 0.35 * math.sin(TAU * (swell * x + v / 6)))
     for at, step, amp in [(1.2, 15, 0.22), (4.7, 12, 0.18), (7.9, 17, 0.2), (11.3, 14, 0.18), (13.8, 20, 0.14)]:
-        add_bell(out, at, note(step), amp, 1.5, wrap=True)
+        add_bell(out, at / tempo, note(step), amp, 1.5 * tempo, wrap=True)
+    fade = 2.0 / tempo * RATE
     for i in range(len(out)):
-        out[i] *= math.sin(math.pi / 2 * min(1.0, i / (2.0 * RATE), (len(out) - i) / (2.0 * RATE))) ** 2
+        out[i] *= math.sin(math.pi / 2 * min(1.0, i / fade, (len(out) - i) / fade)) ** 2
     return out
 
 
