@@ -209,13 +209,13 @@ arkouda check
 **Supersede an existing document**
 
 1. Resolve the path: `path=$(arkouda list | grep -F /<old-id>.md)`.
-2. `cat "$path"` to see the current frontmatter, then edit: change `status: superseded` (valid for both types) and add `superseded_by: <new-concept-id>` (the full bundle-relative id, e.g. `security/mtls`, not just the stem).
+2. `cat "$path"` to see the current frontmatter, then edit: change `lifecycle: superseded` (valid for both types; set `status` to the projection E019 names) and add `superseded_by: <new-concept-id>` (the full bundle-relative id, e.g. `security/mtls`, not just the stem).
 3. `arkouda new "<New Title>" [--type prd]` for the replacement.
 4. `arkouda check` to confirm both files still validate, and that the `superseded_by` reference resolves (a dangling one is `E015`).
 
 ## Shape (what `check` enforces)
 
-The frontmatter is [OKF](https://github.com/GoogleCloudPlatform/knowledge-catalog/blob/main/okf/SPEC.md) v0.1. There is no `id` key — the concept id *is* the bundle-relative path without `.md`. Required keys are the same for both types: `type`, `title`, `description`, `status`, `timestamp`. Required *sections* differ, and `type` is what selects them.
+The frontmatter is [OKF](https://github.com/GoogleCloudPlatform/knowledge-catalog/blob/main/okf/SPEC.md) v0.2. There is no `id` key — the concept id *is* the bundle-relative path without `.md`. Required keys are the same for both types: `type`, `title`, `description`, `status`, `timestamp`. Required *sections* differ, and `type` is what selects them.
 
 ### An ADR
 
@@ -225,8 +225,11 @@ type: Architecture Decision Record   # required by OKF; selects this contract
 title: Use Postgres
 description: One-line summary of the decision (what was decided).
 tags: []                             # optional
-timestamp: 2026-05-06                # ISO 8601 date or datetime
-status: proposed                     # proposed | accepted | superseded | deprecated | rejected
+generated:
+  by: human:<id>                     # arkouda new writes arkouda/<version>
+  at: 2026-05-06T00:00:00Z           # ISO 8601 with an explicit offset
+lifecycle: proposed                  # proposed | accepted | superseded | deprecated | rejected
+status: draft                        # OKF projection of lifecycle: draft | stable | deprecated (E019 names it)
 deciders: []                         # optional
 ---
 
@@ -259,8 +262,11 @@ type: Product Requirements Document
 title: Bulk ADR Import
 description: One-line summary of what is being built and for whom.
 tags: []
-timestamp: 2026-08-07
-status: draft                        # draft | in-review | approved | shipped | abandoned | superseded
+generated:
+  by: human:<id>
+  at: 2026-08-07T00:00:00Z
+lifecycle: draft                     # draft | in-review | approved | shipped | abandoned | superseded
+status: draft                        # OKF projection of lifecycle (E019 names it)
 resource: https://github.com/org/repo/issues/42   # optional: the tracker item
 owner: []                            # optional; mirrors an ADR's deciders
 target_release: 2026-09-01           # optional

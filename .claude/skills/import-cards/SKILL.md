@@ -26,7 +26,7 @@ scratchpad. The `.tres` files in `data/cards/` are the only source of the cards 
 
 ## CSV format the tool reads
 
-Header row, any order: `id, name, active, kind, rarity, cost, target, effects, description, rules_text, color, school, wildcard, sweep, ethereal, moon_phase, moon_phase_cost, fits_anywhere, dynamic_cost, token, hexed, hexed_of` (`active`: yes / no, right after `name` (an inactive card never reaches players: no rewards, bone shop, Grimoire or new-game decks, and its copies leave saved decks; the debug menu and the Combat Test still list it; an empty cell keeps the card's value, a new card is active); `school`: none, dreams (every player card is dreams); referencing cards by id: `add_cards(sweet_dream)`; every flag column is yes or no; `moon_phase_cost` 0..9; `sweep`: the card hits every enemy; `token = yes` writes the card to `data/cards/tokens/`; `hexed_of = <base id>` (implies `hexed = yes`) writes a hexed version to `data/cards/hexed/`, it may share its base card's name (PRD `hexed-cards`); an effects cell of `none` means no effects; a `rules_text` cell of `-` clears an existing card's explicit rules text (an empty cell keeps it); `add_cards(<card id>)` takes an existing card or one created in the same CSV). Cards target only the front enemy (`opponent_front`) or the witch (`self`): never write other enemy targets on cards, use `sweep` instead). A new card needs
+Header row, any order: `id, name, active, kind, rarity, cost, target, effects, description, rules_text, color, school, wildcard, sweep, ethereal, moon_phase, moon_phase_cost, fits_anywhere, dynamic_cost, token, hexed, hexed_of, reward, hidden` (`reward`: yes / no, whether the card is in the reward pool (`CardData.in_reward_pool`; an empty cell keeps the value, a new card is in the pool); `hidden`: yes / no, keeps the card out of the Grimoire, debug lists and rewards (the prologue cards); `active`: yes / no, right after `name` (an inactive card never reaches players: no rewards, bone shop, Grimoire or new-game decks, and its copies leave saved decks; the debug menu and the Combat Test still list it; an empty cell keeps the card's value, a new card is active); `school`: none, dreams (every player card is dreams); referencing cards by id: `add_cards(sweet_dream)`; every flag column is yes or no; `moon_phase_cost` 0..9; `sweep`: the card hits every enemy; `token = yes` writes the card to `data/cards/tokens/`; `hexed_of = <base id>` (implies `hexed = yes`) writes a hexed version to `data/cards/hexed/`, it may share its base card's name (PRD `hexed-cards`); an effects cell of `none` means no effects; a `rules_text` cell of `-` clears an existing card's explicit rules text (an empty cell keeps it); `add_cards(<card id>)` takes an existing card or one created in the same CSV). Cards target only the front enemy (`opponent_front`) or the witch (`self`): never write other enemy targets on cards, use `sweep` instead). A new card needs
 `name, kind, cost, effects`. `id` is the file name and defaults to the name in snake_case. For an existing card, empty
 cells keep the current value.
 
@@ -41,7 +41,7 @@ rely on memory.
    If the worktree is new, import it twice before the first run (see CLAUDE.md).
 2. **Read the catalog** (`--catalog --json`) and the user's file.
 3. **Normalise into the tool format.** Write `<scratch>/cards.csv`. Map the user's columns onto the tool's columns and
-   translate free-text abilities ("Deal 5 damage to all enemies, gain 2 sugar") into effect syntax using only catalog
+   translate free-text abilities ("Deal 5 damage to all enemies, gain 2 block") into effect syntax using only catalog
    names. Do not invent numbers. Write down every guess (a column you mapped by meaning, a wording that fits two
    effects, a missing cost or kind) as a question for step 5. If the file is already in the tool format, use it as is.
 4. **Dry run** with `--json` and read the plan. Each row has a `status`:
@@ -62,8 +62,8 @@ rely on memory.
      use an existing status.
    - **Name clashes and duplicates**: which row or card wins, or a rename.
    - **Translation guesses** from step 3, and values out of range (cost 0 to 9, effect parameter ranges in the catalog).
-   - Optionally, whether new cards should go into `data/dungeon/reward_pool.tres` or the starter deck. The importer
-     never edits pools or decks; do that only if asked.
+   - Optionally, whether new cards should stay out of the reward pool (`reward = no`; a new card is in it by default)
+     or go into the starter deck. The importer never edits decks; do that only if asked.
 
    Do not apply a guessed fix silently. If a problem has one obvious fix (a typo such as `Attak`), say what you fixed in
    the final report.
