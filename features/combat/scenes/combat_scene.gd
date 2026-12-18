@@ -87,6 +87,26 @@ const SPEED_CHOICES: Array[float] = [1.0, 2.0, 4.0, 0.0]
 @export_range(0.0, 80.0) var hand_raise_margin: float = 0.0
 ## Seconds a hand card takes to rise or sink.
 @export_range(0.0, 1.0, 0.01) var hand_raise_seconds: float = 0.12
+## How many pixels each hand card overlaps its neighbour (the hand squeezes further when it would not fit).
+@export_range(0.0, 200.0) var hand_overlap: float = 70.0
+## The fanned hand: how many degrees each card leans more than its neighbour toward the hand's ends.
+@export_range(0.0, 20.0, 0.5) var hand_fan_degrees: float = 5.0
+## The most a card of the fanned hand leans (degrees), however many cards are held.
+@export_range(0.0, 45.0, 0.5) var hand_fan_max_degrees: float = 16.0
+## The fanned hand's arc: a card sits this many pixels lower per (steps from the middle) squared.
+@export_range(0.0, 60.0, 0.5) var hand_fan_arc: float = 9.0
+## How far (pixels) the cards beside the raised card slide outward (left ones left, right ones right) to uncover it.
+@export_range(0.0, 120.0) var hand_spread_pixels: float = 40.0
+## Dealing: seconds between one card leaving the draw pile and the next (also between discarded cards at the end of the turn).
+@export_range(0.0, 0.5, 0.01) var hand_deal_stagger: float = 0.08
+## Dealing: seconds a card takes to fly from the draw pile into the fan.
+@export_range(0.05, 1.5, 0.01) var hand_deal_seconds: float = 0.35
+## Dealing: the scale a card has at the draw pile (it grows to full size as it lands).
+@export_range(0.05, 1.0, 0.01) var hand_deal_start_scale: float = 0.3
+## End of turn: seconds a card takes to fly to the discard pile.
+@export_range(0.05, 1.5, 0.01) var hand_discard_seconds: float = 0.3
+## End of turn: the scale a card shrinks to as it reaches the discard pile.
+@export_range(0.05, 1.0, 0.01) var hand_discard_end_scale: float = 0.3
 ## How far (pixels) the mouse may move between press and release on a hand card for the click to focus it.
 @export_range(0.0, 40.0) var hand_click_slop: float = 8.0
 @export_group("Overlay")
@@ -166,6 +186,10 @@ var _state: CombatViewState
 var _views: Dictionary[Combatant, CombatantView] = {}
 var _hand_views: Array[HandCard] = []
 var _dragged: HandCard
+## The hand card whose neighbours are slid aside (see [method _refresh_hand_spread]).
+var _spread_card: HandCard
+## The hand changed since the spread was last applied.
+var _hand_spread_stale: bool = false
 var _busy: bool = false
 var _finished: bool = false
 var _fight_control: CombatFightControl
@@ -264,6 +288,7 @@ func _process(delta: float) -> void:
 		_update_aim_arrow(_drag.get_pointer())
 	_update_obi_juice(delta)
 	_place_paw_button()
+	_refresh_hand_spread()
 
 
 ## Public so a debug caller can force a result without playing (placeholder-era contract).
@@ -1071,7 +1096,7 @@ func _mouse_unfocus_input(event: InputEvent) -> void:
 	var button := event as InputEventMouseButton
 	if button == null or not button.pressed or get_focused_card() == null:
 		return
-	if not _focused_card.get_card_rect().has_point(button.position):
+	if not _focused_card.has_card_point(button.position):
 		_set_focused_card(null)
 #endregion
 
@@ -1122,17 +1147,17 @@ func _input(event: InputEvent) -> void:
 ## under it (later cards are drawn over earlier ones). Null over its skull button (the button takes the tap).
 func _touch_card_at(point: Vector2) -> HandCard:
 	var selected: HandCard = get_touch_selected()
-	if selected != null and selected.get_card_rect().has_point(point):
+	if selected != null and selected.has_card_point(point):
 		return null if selected.is_on_sacrifice_button(point) else selected
 	for i: int in range(_hand_views.size() - 1, -1, -1):
-		if _hand_views[i].get_card_rect().has_point(point):
+		if _hand_views[i].has_card_point(point):
 			return _hand_views[i]
 	return null
 
 
 func _is_over_hand(point: Vector2) -> bool:
 	return _touch_card_at(point) != null or _drag.is_excluded(point) \
-			or (get_touch_selected() != null and get_touch_selected().get_card_rect().has_point(point))
+			or (get_touch_selected() != null and get_touch_selected().has_card_point(point))
 
 
 ## A tap on hand card [param index] in touch mode: selects it, or puts it back when it was selected.
@@ -1374,9 +1399,12 @@ func _play_event(event: CombatEvent) -> void:
 			_turn_label.text = "Enemy turn"
 			await _wait(0.5)
 		CombatEvent.Type.CARDS_DRAWN:
-			_add_hand_cards(event.cards)
+			var dealt: Array[HandCard] = _add_hand_cards(event.cards)
 			_refresh_piles()
-			await _wait(0.4)
+			if _hand_animated():
+				await _deal_hand_cards(dealt)
+			else:
+				await _wait(0.4)
 		CombatEvent.Type.PILE_RESHUFFLED:
 			_show_message("Discard pile shuffled into the draw pile")
 			_refresh_piles()
@@ -1650,7 +1678,9 @@ var _returned: bool = false
 
 
 #region Refresh
-func _add_hand_cards(cards: Array[CardData]) -> void:
+## Adds a hand view per card and returns them. Animated, they start hidden until [method _deal_hand_cards] flies them in.
+func _add_hand_cards(cards: Array[CardData]) -> Array[HandCard]:
+	var added: Array[HandCard] = []
 	for card: CardData in cards:
 		var hand_card: HandCard = HAND_CARD_SCENE.instantiate()
 		_hand_row.add_child(hand_card)
@@ -1661,8 +1691,12 @@ func _add_hand_cards(cards: Array[CardData]) -> void:
 		hand_card.sacrifice_requested.connect(_on_hand_sacrifice_requested)
 		_configure_peek(hand_card)
 		_hand_views.append(hand_card)
+		added.append(hand_card)
+		if _hand_animated():
+			hand_card.prepare_deal()
 	_update_hand_layout()
 	_refresh_hand_pointer_order.call_deferred()
+	return added
 
 
 func _remove_hand_card(index: int) -> void:
@@ -1686,14 +1720,21 @@ func _remove_hand_card(index: int) -> void:
 	_update_hand_layout()
 
 
-## Squeezes the hand (negative separation) when many cards are held; there is no maximum hand size.
+## The hand is a fan: the cards overlap by [member hand_overlap] (more when many cards are held; there is no maximum
+## hand size), lean out from the middle and sit lower toward the ends on an arc.
 func _update_hand_layout() -> void:
 	var count: int = _hand_views.size()
-	var gap: int = 10
+	var gap: int = -int(hand_overlap)
 	if count > 1:
 		var available: float = _hand_row.size.x if _hand_row.size.x > 0.0 else 1320.0
-		gap = mini(10, int((available - count * CardView.SIZE.x) / float(count - 1)))
+		gap = mini(gap, int((available - count * CardView.SIZE.x) / float(count - 1)))
 	_hand_row.add_theme_constant_override(&"separation", gap)
+	var middle: float = (count - 1) * 0.5
+	for hand_card: HandCard in _hand_views:
+		var steps: float = hand_card.index - middle
+		hand_card.set_fan(clampf(steps * hand_fan_degrees, -hand_fan_max_degrees, hand_fan_max_degrees),
+				hand_fan_arc * steps * steps)
+	_hand_spread_stale = true
 	_refresh_affordability()
 
 
@@ -1712,17 +1753,70 @@ func _refresh_hand_live() -> void:
 	_refresh_affordability()
 
 
-## End of turn: the hand views fade out together before they are removed.
+## Whether the hand's deal and discard are animated (not instant, in the tree, a real beat).
+func _hand_animated() -> bool:
+	return not instant and is_inside_tree() and _beat() > 0.0
+
+
+## Seconds of a hand animation at the current playback speed.
+func _hand_seconds(seconds: float) -> float:
+	return seconds / maxf(playback_speed, 0.01)
+
+
+## Dealing: the new cards fly from the draw pile button into their place in the fan, one after another
+## ([member hand_deal_stagger] apart), small at the pile and full size as they land. Returns when the last has landed.
+func _deal_hand_cards(cards: Array[HandCard]) -> void:
+	if cards.is_empty():
+		return
+	# The hand row places its children deferred: wait for the layout before measuring where they rest.
+	await get_tree().process_frame
+	var from: Vector2 = _draw_button.get_global_rect().get_center()
+	var stagger: float = _hand_seconds(hand_deal_stagger)
+	var seconds: float = _hand_seconds(hand_deal_seconds)
+	for i: int in cards.size():
+		if is_instance_valid(cards[i]):
+			cards[i].fly_in(from, hand_deal_start_scale, seconds, i * stagger)
+	await get_tree().create_timer((cards.size() - 1) * stagger + seconds, false).timeout
+
+
+## End of turn: the hand flies to the discard pile button one card after another (left to right), shrinking, then
+## the views are removed.
 func _discard_hand_views() -> void:
 	var views: Array[HandCard] = _hand_views.duplicate()
-	if not instant and is_inside_tree() and _beat() > 0.0 and not views.is_empty():
-		var tween: Tween = create_tween().set_parallel(true)
-		for view: HandCard in views:
-			tween.tween_property(view, "modulate:a", 0.0, _beat() * 0.3)
-		await tween.finished
+	if _hand_animated() and not views.is_empty():
+		var to: Vector2 = _discard_button.get_global_rect().get_center()
+		var stagger: float = _hand_seconds(hand_deal_stagger)
+		var seconds: float = _hand_seconds(hand_discard_seconds)
+		for i: int in views.size():
+			views[i].fly_out(to, hand_discard_end_scale, seconds, i * stagger)
+		await get_tree().create_timer((views.size() - 1) * stagger + seconds, false).timeout
 	for i: int in range(_hand_views.size() - 1, -1, -1):
 		_remove_hand_card(i)
 	await _wait(0.1)
+
+
+## The card the hand makes room for: dragged first, then touch-selected, hovered, focused (null when none).
+func _raised_hand_card() -> HandCard:
+	for candidate: HandCard in [_dragged, _touch_selected, _hovered_card, _focused_card]:
+		if candidate != null and is_instance_valid(candidate) and candidate.is_raised() \
+				and _hand_views.has(candidate):
+			return candidate
+	return null
+
+
+## The cards beside the raised card slide [member hand_spread_pixels] outward to uncover it (each side as a whole).
+## Cheap enough to run every frame: it only acts when the raised card or the hand changes.
+func _refresh_hand_spread() -> void:
+	var raised: HandCard = _raised_hand_card()
+	if raised == _spread_card and not _hand_spread_stale:
+		return
+	_spread_card = raised
+	_hand_spread_stale = false
+	for hand_card: HandCard in _hand_views:
+		var offset: float = 0.0
+		if raised != null and hand_card != raised:
+			offset = -hand_spread_pixels if hand_card.index < raised.index else hand_spread_pixels
+		hand_card.set_spread(offset)
 
 
 ## The exile counter counts the cards that just left the sequence for good and flashes.
