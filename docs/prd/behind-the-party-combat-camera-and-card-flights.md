@@ -20,7 +20,7 @@ decisions:
 
 ## Status
 
-Draft. Slice 1 (fight staging and the home shot) is the first pull request; slices 2 to 4 follow.
+Draft. Slice 1 (fight staging and the home shot) and slice 2 (card flights, FR-15 to FR-17) are done; slices 3 and 4 follow.
 
 ## Problem
 
@@ -51,9 +51,9 @@ Slice 1 (this first pull request):
 
 Slice 2 (card flights):
 
-- FR-15: Every card that fires (replays included) flies from its place in the sequence column to where it acts, drawn in the combat scene's own 2D layer, aimed at the actor's screen position read from the stage every frame.
-- FR-16: One flight per card by its kind: Attack streaks to the enemy it hits (Sweep: one copy per living enemy) and bursts on impact, Defense flies to the witch and the ward blooms on landing, Utility loops above the party and dissolves. Each has a two colour trail and burst.
-- FR-17: The card just played gets a bigger flight than replays of earlier cards; the sequence tier scales both. The card replaces Obi's star bolt and sparkle spiral; Obi keeps his body language and the tier escalation.
+- [x] FR-15: Every card that fires (replays included) flies from its place in the sequence column to where it acts, drawn in the combat scene's own 2D layer, aimed at the actor's screen position read from the stage every frame.
+- [x] FR-16: One flight per card by its kind: Attack streaks to the enemy it hits (Sweep: one copy per living enemy) and bursts on impact, Defense flies to the witch and the ward blooms on landing, Utility loops above the party and dissolves. Each has a two colour trail and burst.
+- [x] FR-17: The card just played gets a bigger flight than replays of earlier cards; the sequence tier scales both. The card replaces Obi's star bolt and sparkle spiral; Obi keeps his body language and the tier escalation.
 
 Slice 3 (enemy turns and the option):
 

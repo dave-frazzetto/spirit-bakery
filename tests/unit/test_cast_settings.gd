@@ -24,16 +24,6 @@ func test_empty_tier_lists_fall_back() -> void:
 	assert_eq(s.tier_scale(2), 1.0)
 
 
-func test_each_kind_has_its_own_colour() -> void:
-	var s := CastSettings.new()
-	s.bolt_color = Color.RED
-	s.ward_color = Color.BLUE
-	s.sparkle_color = Color.GREEN
-	assert_eq(s.kind_color(CardData.Kind.ATTACK), Color.RED)
-	assert_eq(s.kind_color(CardData.Kind.DEFENSE), Color.BLUE)
-	assert_eq(s.kind_color(CardData.Kind.UTILITY), Color.GREEN)
-
-
 func test_default_resource_loads() -> void:
 	var s: CastSettings = load(CastSettings.DEFAULT_PATH) as CastSettings
 	assert_not_null(s)

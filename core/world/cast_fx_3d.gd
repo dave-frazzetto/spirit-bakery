@@ -1,9 +1,10 @@
 class_name CastFx3D
 extends Node3D
 ## Obi's spell effects in the world (placeholder style: tweens and pooled CPU particle bursts, no art; CPU
-## particles run on the Compatibility renderer of the web build). A bolt flies from Obi to each target, a rune
-## ring blooms around the witch, sparkles spiral up from Obi, and a tier glow / flames / fireworks escalate with
-## the sequence length. Every node is built once and reused; each particle burst is at most 30 particles.
+## particles run on the Compatibility renderer of the web build). The card itself flies in the combat scene's
+## [CardFlightLayer]; here Obi keeps his body language (hop, spin, rise), a rune ring blooms around the witch when
+## the card lands, and a tier glow / flames / fireworks escalate with the sequence length. Every node is built
+## once and reused; each particle burst is at most 30 particles.
 ## Driven by [WorldCombatStage.play_cast]; tunables are in [CastSettings].
 
 const SOFT_DOT: Texture2D = preload("res://core/ui/juice/soft_dot.tres")
@@ -86,9 +87,10 @@ func active_count() -> int:
 	return n + int(_ring.visible)
 
 
-## Plays one cast. [param caster] is the actor Obi casts from, [param witch] the actor a ward surrounds.
+## Plays one cast. [param caster] is the actor Obi casts from, [param witch] the actor a ward surrounds;
+## the ward blooms [param landing_delay] seconds in, when the flying card lands.
 func cast(caster: PlaceholderBillboard, witch: PlaceholderBillboard, kind: int, targets: Array[PlaceholderBillboard],
-		tier: int, duration: float) -> void:
+		tier: int, duration: float, landing_delay: float = 0.0) -> void:
 	if caster == null or duration <= 0.0:
 		return
 	var scale_mult: float = _settings.tier_scale(tier)
@@ -97,20 +99,24 @@ func cast(caster: PlaceholderBillboard, witch: PlaceholderBillboard, kind: int, 
 	match kind:
 		CardData.Kind.DEFENSE:
 			caster.play_spin(duration)
-			_ward(witch if witch != null else caster, tier, scale_mult, duration)
+			var ward_at: PlaceholderBillboard = witch if witch != null else caster
+			if landing_delay <= 0.0:
+				_ward(ward_at, tier, scale_mult, duration)
+			else:
+				var wait: Tween = create_tween()
+				wait.tween_interval(landing_delay)
+				wait.tween_callback(_ward.bind(ward_at, tier, scale_mult, duration))
 		CardData.Kind.UTILITY:
 			caster.play_rise(_settings.rise_height, duration)
-			_sparkles(caster, tier, scale_mult)
 		_:
-			_attack(caster, targets, tier, scale_mult, duration)
+			_bob(caster, targets, duration)
 	if tier >= 2:
 		_flames(caster)
 	if tier >= 3:
 		_fireworks(origin + Vector3(0, 0.7, 0))
 
 
-func _attack(caster: PlaceholderBillboard, targets: Array[PlaceholderBillboard], tier: int, scale_mult: float,
-		duration: float) -> void:
+func _bob(caster: PlaceholderBillboard, targets: Array[PlaceholderBillboard], duration: float) -> void:
 	var first: PlaceholderBillboard = targets[0] if not targets.is_empty() else null
 	var bob := Vector3(0, 0.15, 0)
 	if first != null:
@@ -119,40 +125,6 @@ func _attack(caster: PlaceholderBillboard, targets: Array[PlaceholderBillboard],
 		if to.length() > 0.05:
 			bob = to.normalized() * _settings.bob_distance + Vector3(0, 0.1, 0)
 	caster.play_hop(bob, duration)
-	var color: Color = _settings.bolt_color.lerp(_settings.tier_color(tier), 0.35 if tier > 0 else 0.0)
-	var launch: float = duration * _settings.bolt_launch
-	var travel: float = maxf(duration * _settings.bolt_travel, 0.02)
-	var muzzle: Vector3 = _center(caster) + bob * 0.6
-	var index: int = 0
-	for target: PlaceholderBillboard in targets:
-		var end: Vector3 = _center(target)
-		var delay: float = launch + 0.02 * index
-		index += 1
-		var quad: MeshInstance3D = _take_quad()
-		_set_quad(quad, muzzle, _settings.bolt_size * scale_mult, color, 0.0)
-		var path := _track(quad)
-		path.tween_interval(delay)
-		path.tween_callback(_set_quad.bind(quad, muzzle, _settings.bolt_size * scale_mult, color, 1.0))
-		path.tween_property(quad, ^"global_position", end, travel).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-		path.tween_callback(_impact.bind(quad, end, color, scale_mult, duration))
-
-
-func _impact(quad: MeshInstance3D, at: Vector3, color: Color, scale_mult: float, duration: float) -> void:
-	var flash_time: float = maxf(duration * 0.35, 0.05)
-	var size: float = _settings.bolt_size * scale_mult
-	var fade := _track(quad).set_parallel()
-	fade.tween_property(quad, ^"scale", Vector3.ONE * size * 2.6, flash_time)
-	fade.tween_property(quad.material_override, ^"albedo_color:a", 0.0, flash_time)
-	fade.chain().tween_callback(func() -> void: quad.visible = false)
-	var burst := Burst.new()
-	burst.amount = _settings.impact_particles
-	burst.color = color
-	burst.lifetime = 0.35
-	burst.speed_min = 0.6
-	burst.speed_max = 1.8
-	burst.size = 0.1 * scale_mult
-	burst.gravity = Vector3(0, -2.0, 0)
-	_emit(at, burst)
 
 
 func _ward(witch: PlaceholderBillboard, tier: int, scale_mult: float, duration: float) -> void:
@@ -179,20 +151,6 @@ func _ward(witch: PlaceholderBillboard, tier: int, scale_mult: float, duration: 
 	runes.size = 0.1 * scale_mult
 	runes.ring_radius = radius
 	_emit(base, runes)
-
-
-func _sparkles(caster: PlaceholderBillboard, tier: int, scale_mult: float) -> void:
-	var burst := Burst.new()
-	burst.amount = _settings.sparkle_particles
-	burst.color = _settings.sparkle_color.lerp(_settings.tier_color(tier), 0.25 if tier > 0 else 0.0)
-	burst.lifetime = 0.7
-	burst.speed_min = _settings.sparkle_height * 0.8
-	burst.speed_max = _settings.sparkle_height * 1.1
-	burst.spread = 8.0
-	burst.size = 0.09 * scale_mult
-	burst.orbit = 1.2
-	burst.ring_radius = 0.3
-	_emit(caster.global_position + Vector3(0, 0.2, 0), burst)
 
 
 func _tier_glow(at: Vector3, tier: int, duration: float) -> void:

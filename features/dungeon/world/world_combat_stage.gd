@@ -77,6 +77,17 @@ func get_screen_anchor(slot: int) -> Vector2:
 	return _camera.unproject_position(point)
 
 
+## The middle of the actor's body on the screen: where a card flight lands.
+func get_screen_point(slot: int) -> Vector2:
+	var actor: PlaceholderBillboard = get_actor(slot)
+	if actor == null or _camera == null or not is_instance_valid(_camera) or not _camera.is_inside_tree():
+		return Vector2.INF
+	var point: Vector3 = actor.global_position + Vector3(0, actor.get_block_height() * 0.5, 0)
+	if _camera.is_position_behind(point):
+		return Vector2.INF
+	return _camera.unproject_position(point)
+
+
 func is_anchor_below(slot: int) -> bool:
 	return slot < 0 or not enemy_badges_above
 
@@ -96,7 +107,7 @@ func play_lunge(slot: int, target_slot: int, duration: float) -> void:
 	actor.play_lunge(target.global_position if target != null else null, duration)
 
 
-func play_cast(kind: int, target_slots: Array[int], tier: int, duration: float) -> void:
+func play_cast(kind: int, target_slots: Array[int], tier: int, duration: float, landing_delay: float = 0.0) -> void:
 	var caster: PlaceholderBillboard = get_actor(FAMILIAR)
 	if caster == null:
 		caster = get_actor(WITCH)
@@ -111,7 +122,7 @@ func play_cast(kind: int, target_slots: Array[int], tier: int, duration: float) 
 		var actor: PlaceholderBillboard = get_actor(slot)
 		if actor != null and actor != caster:
 			targets.append(actor)
-	_cast_fx.cast(caster, get_actor(WITCH), kind, targets, tier, duration)
+	_cast_fx.cast(caster, get_actor(WITCH), kind, targets, tier, duration, landing_delay)
 
 
 func play_hit(slot: int, duration: float) -> void:

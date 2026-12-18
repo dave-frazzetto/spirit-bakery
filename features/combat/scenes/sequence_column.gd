@@ -129,6 +129,20 @@ func get_entry_count() -> int:
 	return _views.size()
 
 
+## Where [param entry] sits on the screen (a card flight lifts off from it), its centre kept inside the visible
+## part of the column when it is scrolled out of view. An empty [Rect2] for an entry not in the column.
+func get_entry_global_rect(entry: SequenceEntry) -> Rect2:
+	var view: SequenceEntryView = _views.get(entry)
+	if view == null or not is_instance_valid(view):
+		return Rect2()
+	var rect: Rect2 = view.get_global_rect()
+	var visible_rect: Rect2 = _scroll.get_global_rect()
+	var centre := Vector2(
+		clampf(rect.get_center().x, visible_rect.position.x, visible_rect.end.x),
+		clampf(rect.get_center().y, visible_rect.position.y, visible_rect.end.y))
+	return Rect2(centre - rect.size * 0.5, rect.size)
+
+
 func get_juice() -> SequenceJuice:
 	return _juice
 

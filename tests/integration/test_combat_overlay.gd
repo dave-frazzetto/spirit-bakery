@@ -22,7 +22,7 @@ class FakeStage:
 	func play_lunge(slot: int, target_slot: int, _duration: float) -> void:
 		calls.append("lunge %d>%d" % [slot, target_slot])
 
-	func play_cast(kind: int, target_slots: Array[int], tier: int, _duration: float) -> void:
+	func play_cast(kind: int, target_slots: Array[int], tier: int, _duration: float, _landing_delay: float = 0.0) -> void:
 		calls.append("cast %d>%s t%d" % [kind, target_slots, tier])
 
 	func play_hit(slot: int, _duration: float) -> void:
