@@ -1,12 +1,7 @@
-[gd_resource type="Resource" script_class="CardKindPalette" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="CardKindPalette" format=3 uid="uid://bt7ui5mqdxyws"]
 
-[ext_resource type="Script" path="res://core/data_types/card_kind_palette.gd" id="1"]
+[ext_resource type="Script" uid="uid://2k4mookkky2q" path="res://core/data_types/card_kind_palette.gd" id="1"]
 
 [resource]
 script = ExtResource("1")
-attack_color = Color(0.9, 0.25, 0.25, 1)
-defense_color = Color(0.3, 0.55, 0.95, 1)
-spender_color = Color(1, 0.8, 0.15, 1)
-link_color = Color(1, 0.35, 0.65, 1)
-utility_color = Color(0.58, 0.4, 0.95, 1)
-curse_color = Color(0.3, 0.62, 0.5, 1)
+spender_color = Color(0.9863344, 0.6795076, 0.468701, 1)
