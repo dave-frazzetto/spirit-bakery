@@ -6,20 +6,20 @@
 [ext_resource type="Script" path="res://features/combat/effects/cleanse_effect.gd" id="4_ykl0b"]
 [ext_resource type="Script" path="res://core/data_types/card_data.gd" id="5_h3kj5"]
 
-[sub_resource type="Resource" id="Resource_17axh"]
+[sub_resource type="Resource" id="Resource_np5gy"]
 script = ExtResource("2_vwfy0")
 target = 1
 
-[sub_resource type="Resource" id="Resource_8jwyn"]
+[sub_resource type="Resource" id="Resource_vwfy0"]
+script = ExtResource("4_ykl0b")
+target = 1
+if_paid = true
+
+[sub_resource type="Resource" id="Resource_dwjk6"]
 script = ExtResource("3_dwjk6")
 amount = 4
 target = 1
 paid_bonus = 3
-
-[sub_resource type="Resource" id="Resource_lgigu"]
-script = ExtResource("4_ykl0b")
-target = 1
-if_paid = true
 
 [resource]
 script = ExtResource("5_h3kj5")
@@ -27,6 +27,6 @@ display_name = "Lavender Tea"
 description = "Warm, purple and very calming."
 kind = 1
 school = 1
-cost = 1
+cost = 2
 target_rule = 1
-effects = Array[ExtResource("1_np5gy")]([SubResource("Resource_17axh"), SubResource("Resource_lgigu"), SubResource("Resource_8jwyn")])
+effects = Array[ExtResource("1_np5gy")]([SubResource("Resource_np5gy"), SubResource("Resource_vwfy0"), SubResource("Resource_dwjk6")])

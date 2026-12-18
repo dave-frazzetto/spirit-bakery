@@ -4,9 +4,9 @@
 [ext_resource type="Script" path="res://features/combat/effects/block_effect.gd" id="2_ms3sl"]
 [ext_resource type="Script" path="res://core/data_types/card_data.gd" id="3_fsvqu"]
 
-[sub_resource type="Resource" id="Resource_wt3an"]
+[sub_resource type="Resource" id="Resource_kygvx"]
 script = ExtResource("2_ms3sl")
-amount = 7
+amount = 6
 target = 1
 
 [resource]
@@ -15,6 +15,6 @@ display_name = "Blanket Fort"
 description = "No monsters allowed. It says so on the sign."
 kind = 1
 school = 1
-cost = 2
+cost = 1
 target_rule = 1
-effects = Array[ExtResource("1_kygvx")]([SubResource("Resource_wt3an")])
+effects = Array[ExtResource("1_kygvx")]([SubResource("Resource_kygvx")])

@@ -7,7 +7,7 @@
 
 [sub_resource type="Resource" id="Resource_tvp0l"]
 script = ExtResource("2_kwhic")
-cost = 4
+cost = 3
 target = 1
 
 [sub_resource type="Resource" id="Resource_kwhic"]

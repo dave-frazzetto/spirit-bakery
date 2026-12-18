@@ -5,6 +5,10 @@
 [ext_resource type="Script" path="res://features/combat/effects/draw_effect.gd" id="3_ibmwf"]
 [ext_resource type="Script" path="res://core/data_types/card_data.gd" id="3_x2v5p"]
 
+[sub_resource type="Resource" id="Resource_ibmwf"]
+script = ExtResource("3_ibmwf")
+target = 1
+
 [sub_resource type="Resource" id="Resource_x2v5p"]
 script = ExtResource("2_x2v5p")
 cost = 5
@@ -13,7 +17,6 @@ target = 1
 [sub_resource type="Resource" id="Resource_oycd4"]
 script = ExtResource("3_ibmwf")
 multiplier = 1
-max_total = 4
 target = 1
 if_paid = true
 
@@ -26,4 +29,4 @@ school = 1
 rarity = 2
 cost = 2
 target_rule = 1
-effects = Array[ExtResource("1_77kqs")]([SubResource("Resource_x2v5p"), SubResource("Resource_oycd4")])
+effects = Array[ExtResource("1_77kqs")]([SubResource("Resource_ibmwf"), SubResource("Resource_x2v5p"), SubResource("Resource_oycd4")])

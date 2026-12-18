@@ -13,12 +13,10 @@ target = 1
 [sub_resource type="Resource" id="Resource_e4gfl"]
 script = ExtResource("2_j2kyu")
 extra_hits_per = 6
-max_extra_hits = 3
 
 [sub_resource type="Resource" id="Resource_35did"]
 script = ExtResource("2_j2kyu")
 extra_hits_per = 6
-max_extra_hits = 3
 if_paid = true
 
 [resource]

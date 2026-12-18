@@ -8,7 +8,7 @@
 
 [sub_resource type="Resource" id="Resource_ik44w"]
 script = ExtResource("2_e3x3p")
-cost = 8
+cost = 6
 target = 1
 
 [sub_resource type="Resource" id="Resource_e3x3p"]
@@ -29,5 +29,5 @@ kind = 2
 school = 1
 sweep = true
 rarity = 2
-cost = 2
+cost = 3
 effects = Array[ExtResource("1_ik44w")]([SubResource("Resource_ik44w"), SubResource("Resource_e3x3p"), SubResource("Resource_chukq")])
