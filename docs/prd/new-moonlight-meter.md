@@ -11,6 +11,7 @@ lifecycle: shipped
 owner: []
 decisions:
   - moonlight-is-a-meter-that-fills-per-resolution-and-spenders-pay-once-when-played
+  - moonlight-meter-is-revealed-once-per-save-by-a-flag-the-dungeon-host-reads
 ---
 
 # New Moonlight meter
@@ -58,7 +59,9 @@ from it once, when played, and light up.
   (at most the cap, 15). Lit = the paid effects of both halves fire; unlit = neither.
 - FR-11 Obi's Blaze star stays (adds to the meter at the start of every turn). Kindled Chain is removed with its fields
   (`chain_moonlight`, `chain_min_cards`); Desperation then requires Obi's Heart. `SaveFile.SAVE_VERSION` goes up.
-- FR-12 No Moonlight onboarding for now: the story trigger `moonlight_gained` and whatever fires or listens to it go.
+- FR-12 Moonlight onboarding, once per save (one story flag, `moonlight_meter_revealed`, set when the reveal has finished): while it is unset the meter is hidden in every dungeon fight, the prologue included; once set it is visible in every fight. Standalone combat (the Combat Test, tests, sims) always shows it. The old story trigger `moonlight_gained` stays gone.
+- FR-12a The first level-up offer of a run, while the flag is unset, is a fixed list from data (Dream Shield, Moonstruck Glance, Alarm Clock) with no Skip and no Reroll; the cards keep their moon badge and "Spend N:" text. An empty list (inactive cards filtered) falls back to the normal random offer. Later offers are normal.
+- FR-12b The first dungeon fight outside the prologue whose deck holds a Moonlight card (a spend gate or Moon-phase) plays the reveal: the meter is hidden, the opening hand is dealt, input stays blocked, the meter grows upward from its bottom edge with a fade-in and a sparkle trail, the moon pops when the trail reaches it, then Obi says two lines (story trigger `moonlight_revealed`) while the meter keeps a soft glow, then the player gets control. Quitting mid-reveal replays it. Under instant playback (tests) it is instant. Debug: "End game at the bakery" sets the flag, a Dungeon-tab button "Reset Moonlight onboarding" clears it. No save version bump, no migration.
 
 ### Cards
 

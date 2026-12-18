@@ -22,6 +22,7 @@ var _offer: Array[CardData] = []
 var _cards: Array[RewardCard] = []
 var _open: bool = false
 var _rerolls_left: int = -1
+var _skippable: bool = true
 var _buttons_tween: Tween
 
 
@@ -32,12 +33,15 @@ func _ready() -> void:
 
 
 ## Lays [param cards] face down, in the given order. [param rerolls_left]: free rerolls the run has left (Keen Eye);
-## negative hides the Reroll button (the run has no such star).
-func deal(cards: Array[CardData], rerolls_left: int = -1) -> void:
+## negative hides the Reroll button (the run has no such star). [param skippable] false (the forced first offer)
+## hides Skip and Reroll: the player must take a card.
+func deal(cards: Array[CardData], rerolls_left: int = -1, skippable: bool = true) -> void:
 	clear()
 	_offer = cards.duplicate()
-	_rerolls_left = rerolls_left
-	_reroll_button.visible = rerolls_left >= 0
+	_skippable = skippable
+	_rerolls_left = rerolls_left if skippable else -1
+	_skip_button.visible = skippable
+	_reroll_button.visible = _rerolls_left >= 0
 	_reroll_button.text = "Reroll (%d left)" % maxi(rerolls_left, 0)
 	for i: int in _offer.size():
 		var view: RewardCard = CARD_SCENE.instantiate()
@@ -59,8 +63,8 @@ func open(fade_seconds: float = 0.0) -> void:
 
 
 ## Shows [param cards] face up and open at once.
-func show_offer(cards: Array[CardData], rerolls_left: int = -1) -> void:
-	deal(cards, rerolls_left)
+func show_offer(cards: Array[CardData], rerolls_left: int = -1, skippable: bool = true) -> void:
+	deal(cards, rerolls_left, skippable)
 	for view: RewardCard in _cards:
 		view.set_face_up(true)
 	open()
@@ -92,7 +96,7 @@ func choose(index: int) -> void:
 
 
 func skip() -> void:
-	if not _open:
+	if not _open or not _skippable:
 		return
 	_set_open(false)
 	skipped.emit()
@@ -100,6 +104,11 @@ func skip() -> void:
 
 func get_offer() -> Array[CardData]:
 	return _offer
+
+
+## False for the forced first offer of the Moonlight onboarding: a card must be taken.
+func is_skippable() -> bool:
+	return _skippable
 
 
 func is_open() -> bool:

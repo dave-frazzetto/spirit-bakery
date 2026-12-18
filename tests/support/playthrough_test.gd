@@ -242,7 +242,7 @@ func settle_reward(dungeon: DungeonRun, take_reward: bool = true) -> void:
 		guard += 1
 		var picker: RewardPicker = dungeon.get_reward_picker()
 		assert_true(picker.visible, "reward picker shown")
-		if take_reward:
+		if take_reward or not picker.is_skippable():
 			picker.choose(0)
 		else:
 			picker.skip()

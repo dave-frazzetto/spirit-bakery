@@ -53,6 +53,7 @@ directories/dtl_directory={
 "obi_bakery_nudge": "res://features/dialogue/timelines/obi_bakery_nudge.dtl",
 "obi_defeat": "res://features/dialogue/timelines/obi_defeat.dtl",
 "obi_first_sequence": "res://features/dialogue/timelines/obi_first_sequence.dtl",
+"obi_moonlight_meter": "res://features/dialogue/timelines/obi_moonlight_meter.dtl",
 "obi_no_ingredients": "res://features/dialogue/timelines/obi_no_ingredients.dtl",
 "obi_pastry_time": "res://features/dialogue/timelines/obi_pastry_time.dtl",
 "obi_pastry_time_touch": "res://features/dialogue/timelines/obi_pastry_time_touch.dtl",

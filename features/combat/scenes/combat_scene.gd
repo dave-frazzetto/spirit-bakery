@@ -42,6 +42,11 @@ const KEY_STAGE := &"combat_stage"
 ## input waits for its beats (Obi's sequence tip).
 ## Absent (tests, combat test, debug): combat fires nothing.
 const KEY_STORY_CONTEXT := &"combat_story_context"
+## Payload key (int, a [enum MoonlightOnboarding.Mode]): whether the Moonlight meter is shown (VISIBLE = 0), hidden
+## (HIDDEN = 1) or revealed with Obi's lines at the start of the fight (REVEAL = 2; the scene calls
+## [method MoonlightOnboarding.mark_done] when the reveal ends). Absent (tests, combat test, sims): VISIBLE.
+const KEY_MOONLIGHT_METER := MoonlightOnboarding.KEY_METER
+const MOONLIGHT_REVEAL_SETTINGS: MoonlightRevealSettings = preload("res://data/combat/moonlight_reveal_settings.tres")
 const HAND_CARD_SCENE: PackedScene = preload("res://features/combat/scenes/hand_card.tscn")
 const COMBATANT_SCENE: PackedScene = preload("res://features/combat/scenes/combatant_view.tscn")
 ## Obi's copy of the sequence-length VFX (same tiers as the sequence column).
@@ -198,6 +203,9 @@ var _focused_card: HandCard
 var _press_point: Vector2 = Vector2.INF
 ## The host's story context (see [constant KEY_STORY_CONTEXT]).
 var _story_context: Dictionary = {}
+## The meter mode of the host ([constant KEY_MOONLIGHT_METER]), a [enum MoonlightOnboarding.Mode] value.
+var _meter_mode: int = MoonlightOnboarding.Mode.VISIBLE
+var _moonlight_reveal: MoonlightReveal
 ## The payload had a story context: combat announces linked plays.
 var _announces_story: bool = false
 ## The batch being played back linked a card to the one before it.
@@ -217,11 +225,15 @@ func receive_payload(payload: Dictionary) -> void:
 	_stage = payload.get(KEY_STAGE) as CombatStage
 	_announces_story = payload.get(KEY_STORY_CONTEXT) is Dictionary
 	_story_context = payload.get(KEY_STORY_CONTEXT, {}) as Dictionary if _announces_story else {}
+	_meter_mode = int(payload.get(KEY_MOONLIGHT_METER, MoonlightOnboarding.Mode.VISIBLE))
 
 
 func _ready() -> void:
 	_aim_arrow.color = aim_color
 	_aim_arrow.hide_arrow()
+	_moonlight_reveal = MoonlightReveal.new()
+	_moonlight_reveal.setup(_moonlight_meter, MOONLIGHT_REVEAL_SETTINGS)
+	add_child(_moonlight_reveal)
 	_drag.moved.connect(func(_i: int, pointer: Vector2) -> void: _update_aim_arrow(pointer))
 	_drag.register_zone(ZONE_SACRIFICE, _mana_pool)
 	_drag.register_zone(ZONE_SEQUENCE, _sequence_column)
@@ -401,6 +413,8 @@ func is_finished() -> bool:
 
 func set_instant(value: bool) -> void:
 	instant = value
+	if value and _moonlight_reveal != null:
+		_moonlight_reveal.skip()
 	_update_speed_button()
 
 
@@ -586,7 +600,38 @@ func _start_fight() -> void:
 	LiveSession.register_fight(_fight_control)
 	EventBus.game_menu_closed.connect(_on_game_menu_closed)
 	_engine.start()
-	_present(_engine.take_events())
+	if _meter_mode != MoonlightOnboarding.Mode.VISIBLE:
+		_moonlight_reveal.conceal()
+	await _present(_engine.take_events(), _meter_mode == MoonlightOnboarding.Mode.REVEAL)
+	if _meter_mode == MoonlightOnboarding.Mode.REVEAL and not _finished and not _engine.is_over():
+		await _reveal_moonlight_meter()
+
+
+## The first fight with a Moonlight card (once per save): the opening hand is dealt, input stays blocked, the meter
+## grows into view, Obi explains it (the story beat) and the glow settles. The flag is set only when all that is done,
+## so quitting mid-reveal replays it. Instant (tests) shows the meter at once.
+func _reveal_moonlight_meter() -> void:
+	_busy = true
+	_refresh_buttons()
+	if instant:
+		_moonlight_reveal.show_now()
+	else:
+		await _moonlight_reveal.play()
+	if _announces_story:
+		await StoryDirector.fire(StoryTriggers.MOONLIGHT_REVEALED, _story_context)
+	if instant:
+		_moonlight_reveal.show_now()
+	else:
+		await _moonlight_reveal.settle_glow()
+	MoonlightOnboarding.mark_done()
+	_meter_mode = MoonlightOnboarding.Mode.VISIBLE
+	_busy = false
+	_refresh_buttons()
+	_refresh_hand_live()
+	_refresh_hover_preview()
+	playback_finished.emit()
+	if _engine.is_over() and not _finished:
+		await _finish_fight()
 
 
 func _starter_deck() -> Array[CardData]:
@@ -1278,7 +1323,8 @@ func _wait(fraction: float) -> void:
 	await tween.finished
 
 
-func _present(events: Array[CombatEvent]) -> void:
+## [param hold_busy]: the opening deal before the Moonlight reveal keeps input blocked (no idle gap, no playback_finished).
+func _present(events: Array[CombatEvent], hold_busy: bool = false) -> void:
 	_busy = true
 	_refresh_buttons()
 	_playing = events
@@ -1292,6 +1338,8 @@ func _present(events: Array[CombatEvent]) -> void:
 	if _sequence_linked:
 		_sequence_linked = false
 		await _announce_sequence_linked()
+	if hold_busy and not _engine.is_over():
+		return
 	_busy = false
 	_refresh_buttons()
 	_refresh_hand_live()

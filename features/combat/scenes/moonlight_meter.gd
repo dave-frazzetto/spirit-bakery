@@ -66,9 +66,12 @@ var _flash: float = 0.0:
 			_bar.queue_redraw()
 var _pulse_tween: Tween
 var _flash_tween: Tween
+var _concealed: bool = false
+var _shown_mouse_filter: Control.MouseFilter = Control.MOUSE_FILTER_PASS
 
 
 func _ready() -> void:
+	_shown_mouse_filter = mouse_filter
 	_bar.draw.connect(_draw_bar)
 	_value_label.resized.connect(func() -> void: _value_label.pivot_offset = _value_label.size * 0.5)
 	_refresh()
@@ -115,6 +118,28 @@ func show_prediction(value: int) -> void:
 
 func clear_prediction() -> void:
 	show_prediction(-1)
+
+
+## Hides the meter (no draw, no tooltip) or shows it again; its place in the layout stays. While hidden every call
+## ([method show_value], [method show_prediction], [method flash_paid]) is harmless.
+func set_concealed(concealed: bool) -> void:
+	_concealed = concealed
+	modulate.a = 0.0 if concealed else 1.0
+	mouse_filter = Control.MOUSE_FILTER_IGNORE if concealed else _shown_mouse_filter
+
+
+func is_concealed() -> bool:
+	return _concealed
+
+
+## The moon icon's global rectangle (the reveal pops it when the growth reaches it).
+func get_icon_global_rect() -> Rect2:
+	return _icon.get_global_rect()
+
+
+## The moon icon pops.
+func pop_icon(seconds: float, grow: float) -> void:
+	_icon.pop(seconds, grow)
 
 
 ## The value shown (tests).

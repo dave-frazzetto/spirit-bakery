@@ -336,7 +336,7 @@ func _resume_run(saved: Dictionary) -> void:
 		_offers_after_fight = false
 		_offer_on_screen = offer
 		_set_state(State.REWARD)
-		_level_reveal.show_ready(offer, _rerolls_shown())
+		_level_reveal.show_ready(offer, _rerolls_shown(), not _offer_forced())
 		return
 	if not saved["announced"]:
 		await _announce_room()
@@ -622,6 +622,8 @@ func _start_combat(enemy: WorldEnemy, forced_seed: int = -1) -> void:
 		_COMBAT_KEY_AUTO_RETURN: false,
 		# Combat announces sequence_linked with it (Obi's sequence tip is a beat).
 		_COMBAT_KEY_STORY_CONTEXT: story_context(enemy.encounter),
+		# The Moonlight meter onboarding (once per save): shown, hidden or revealed in this fight.
+		MoonlightOnboarding.KEY_METER: MoonlightOnboarding.meter_mode(run.deck, is_prologue()),
 	}
 	if _combat_settings != null:
 		payload[KEY_COMBAT_SETTINGS] = _combat_settings
@@ -719,7 +721,7 @@ func _next_level_offer() -> void:
 		# Counted as offered once chosen or skipped, so a save while it is on screen keeps it.
 		_offer_on_screen = offer
 		_set_state(State.REWARD)
-		_level_reveal.play(offer, _rerolls_shown(), instant)
+		_level_reveal.play(offer, _rerolls_shown(), instant, not _offer_forced())
 		return
 	_level_reveal.close(instant)
 	if _offers_after_fight:
@@ -732,10 +734,18 @@ func _next_level_offer() -> void:
 func _make_offer() -> Array[CardData]:
 	var node: MapNodeData = run.get_current_node()
 	var depth: int = node.level if node != null else 1
+	if _offer_forced():
+		return LevelRevealPlan.sorted(MoonlightOnboarding.fixed_offer())
 	if run.map.reward_pool == null:
 		return []
 	return LevelRevealPlan.sorted(RewardGenerator.new(run.map.reward_pool, run.deck).generate_offer(depth, run.rng, -1,
 			forced_rarities))
+
+
+## Whether the offer now due is the fixed first one of the Moonlight onboarding: no Skip, no Reroll. Empty list
+## (every card inactive): the normal offer.
+func _offer_forced() -> bool:
+	return MoonlightOnboarding.fixed_offer_due(run.levels_offered) and not MoonlightOnboarding.fixed_offer().is_empty()
 
 
 ## Rerolls left for the Reroll button of the run's Keen Eye (-1 hides it: the run has no such star).
@@ -745,13 +755,13 @@ func _rerolls_shown() -> int:
 
 ## Keen Eye: a free reroll swaps the offer on screen for a new one of the same depth.
 func _on_reward_rerolled() -> void:
-	if _offer_on_screen.is_empty() or not run.use_reroll():
+	if _offer_on_screen.is_empty() or _offer_forced() or not run.use_reroll():
 		return
 	var offer: Array[CardData] = _make_offer()
 	if offer.is_empty():
 		return
 	_offer_on_screen = offer
-	_level_reveal.redeal(offer, _rerolls_shown(), instant)
+	_level_reveal.redeal(offer, _rerolls_shown(), instant, not _offer_forced())
 	SaveGame.save_soon(&"reroll")
 
 
