@@ -38,6 +38,16 @@ extends Node3D
 	set(value):
 		label_font_size = value
 		_rebuild()
+## Seen from behind (the party in a fight, SDD 9): the placeholder block is drawn without eyes (the hat stays).
+@export var facing_away: bool = false:
+	set(value):
+		facing_away = value
+		_rebuild()
+## Real art for [member facing_away]; used instead of [member texture] while facing away, when set.
+@export var back_texture: Texture2D:
+	set(value):
+		back_texture = value
+		_rebuild()
 ## 1 = fully faces the camera (leans back by the whole pitch), 0 = stands vertical.
 @export_range(0.0, 1.0, 0.05) var lean: float = 0.6
 
@@ -48,6 +58,11 @@ var _sprite: Sprite3D
 var _label: Label3D
 var _image_height_m: float = 1.0
 var _tween: Tween
+var _hop_tween: Tween
+var _hop_mover: Node3D
+var _hop_target: Vector3 = Vector3.ZERO
+## Settings of the hop-in (null = the shared `data/world/fight_camera_settings.tres`).
+var hop_settings: FightCameraSettings
 
 
 func _ready() -> void:
@@ -159,10 +174,53 @@ func play_death(duration: float) -> void:
 	_tween.tween_property(_face, ^"position", Vector3(0, -0.25, 0), duration)
 
 
+## Hops [param mover] (default: this node; a witch or Obi passes their whole body) to [param target] (world position,
+## the ground height stays): it travels with a sine ease while the block rises and falls, then squashes on landing
+## and puffs dust. [param delay] + hop + squash fit inside [param seconds]. [param seconds] <= 0 places it at once.
+func play_hop_to(target: Vector3, seconds: float, mover: Node3D = null, delay: float = 0.0) -> void:
+	var body: Node3D = mover if mover != null else self
+	stop_hop()
+	var start: Vector3 = body.global_position if body.is_inside_tree() else body.position
+	var end := Vector3(target.x, start.y, target.z)
+	if seconds <= 0.0 or _face == null or not is_inside_tree():
+		_place(body, end)
+		return
+	var cfg: FightCameraSettings = hop_settings if hop_settings != null else FightCameraSettings.load_default()
+	_hop_mover = body
+	_hop_target = end
+	var squash: float = minf(cfg.squash_seconds, seconds * 0.3)
+	var wait: float = clampf(delay, 0.0, seconds * 0.5)
+	var flight: float = maxf(seconds - wait - squash, 0.02)
+	_hop_tween = create_tween()
+	if wait > 0.0:
+		_hop_tween.tween_interval(wait)
+	_hop_tween.tween_method(_hop_step.bind(body, start, end, cfg.hop_height), 0.0, 1.0, flight)
+	_hop_tween.tween_callback(_land.bind(body, end, cfg))
+	if squash > 0.0 and cfg.hop_squash > 0.0:
+		_hop_tween.tween_method(_set_squash.bind(cfg.hop_squash), 0.0, 1.0, squash)
+	_hop_tween.tween_callback(_end_hop.bind(false))
+
+
+## True while a hop-in is under way (including its landing squash).
+func is_hopping() -> bool:
+	return _hop_tween != null and _hop_tween.is_valid() and _hop_tween.is_running()
+
+
+## Stops a hop-in where it is: the block drops back to the ground and the squash ends. The mover is not moved.
+func stop_hop() -> void:
+	_end_hop(false)
+
+
+## Cuts a hop-in short and puts the mover on its target at once (staging dropped or the fight ended mid-hop).
+func settle_hop() -> void:
+	_end_hop(true)
+
+
 ## Undoes any fight movement (lost fight: the group stays as it was).
 func restore() -> void:
 	if _face == null:
 		return
+	stop_hop()
 	_reset_motion()
 	_face.visible = true
 	_sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
@@ -171,7 +229,51 @@ func restore() -> void:
 #endregion
 
 
+func _place(body: Node3D, at: Vector3) -> void:
+	if body.is_inside_tree():
+		body.global_position = at
+	else:
+		body.position = at
+
+
+func _hop_step(t: float, body: Node3D, from: Vector3, to: Vector3, height: float) -> void:
+	_place(body, from.lerp(to, 0.5 - 0.5 * cos(PI * t)))
+	if _face != null:
+		_face.position.y = sin(PI * t) * height
+
+
+func _land(body: Node3D, at: Vector3, cfg: FightCameraSettings) -> void:
+	_place(body, at)
+	if _face != null:
+		_face.position.y = 0.0
+	DustPuff.spawn(body.get_parent() if body.get_parent() != null else self, at, cfg)
+
+
+func _set_squash(t: float, amount: float) -> void:
+	if _sprite == null:
+		return
+	var k: float = sin(PI * t) * amount
+	_sprite.scale = Vector3(1.0 + k * 0.5, 1.0 - k, 1.0)
+	_label.scale = _sprite.scale
+
+
+## Ends the hop tween; [param complete] also puts the mover on its target.
+func _end_hop(complete: bool) -> void:
+	if _hop_tween != null and _hop_tween.is_valid():
+		_hop_tween.kill()
+	_hop_tween = null
+	if complete and _hop_mover != null and is_instance_valid(_hop_mover):
+		_place(_hop_mover, _hop_target)
+	_hop_mover = null
+	if _face != null:
+		_face.position.y = 0.0
+		_sprite.scale = Vector3.ONE
+		_label.scale = Vector3.ONE
+
+
 func _reset_motion() -> void:
+	if _hop_tween != null:
+		_end_hop(true)
 	if _tween != null and _tween.is_valid():
 		_tween.kill()
 	_face.position = Vector3.ZERO
@@ -208,9 +310,11 @@ func _rebuild() -> void:
 		_label.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_face.add_child(_label)
 	var tex: Texture2D = texture
+	if facing_away and back_texture != null:
+		tex = back_texture
 	if tex == null:
 		var body_px := Vector2i(roundi(block_size.x * PIXELS_PER_METRE), roundi(block_size.y * PIXELS_PER_METRE))
-		tex = ImageTexture.create_from_image(PlaceholderPainter.paint(body_px, color, eyes, decoration))
+		tex = ImageTexture.create_from_image(PlaceholderPainter.paint(body_px, color, eyes and not facing_away, decoration))
 	_sprite.texture = tex
 	var tex_size: Vector2 = tex.get_size()
 	_sprite.pixel_size = block_size.x / maxf(tex_size.x, 1.0)
@@ -229,15 +333,17 @@ func _orient() -> void:
 	if _face == null:
 		return
 	var pitch: float
+	var yaw: float = 0.0
 	var viewport: Viewport = get_viewport()
 	var cam: Camera3D = viewport.get_camera_3d() if viewport != null else null
 	if cam != null and cam.is_inside_tree():
 		var forward: Vector3 = -cam.global_basis.z.normalized()
 		pitch = asin(clampf(-forward.y, -1.0, 1.0))
+		yaw = cam.global_basis.orthonormalized().get_euler(EULER_ORDER_YXZ).y
 	else:
 		# No current camera (in the editor): lean as the game camera will (data/world/camera_settings.tres).
 		pitch = deg_to_rad(CameraSettings.load_default().pitch_degrees)
 	var scale_now: Vector3 = global_basis.get_scale() if is_inside_tree() else Vector3.ONE
-	var basis_now := Basis(Vector3.RIGHT, -pitch * lean).scaled(scale_now)
+	var basis_now := (Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, -pitch * lean)).scaled(scale_now)
 	if is_inside_tree():
 		_face.global_basis = basis_now

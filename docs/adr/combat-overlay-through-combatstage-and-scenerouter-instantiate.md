@@ -15,7 +15,7 @@ deciders: []
 
 ## Status
 
-Accepted
+Accepted. Amended 2026-12-18 by the same ADR (slice 1): `WorldCombatStage` decides badge anchors per slot (`is_anchor_below`: enemies above their heads in the depth formation). Later slices add stage methods for card flights and enemy-turn shots (that amendment is written then).
 
 ## Context
 

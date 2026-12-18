@@ -27,7 +27,8 @@ const DEFAULT_PATH := "res://data/world/camera_settings.tres"
 @export_group("Fight framing")
 ## Screen area (fractions of the viewport) the framed actors' bodies, feet to head, must fit in during a
 ## fight: right of the overlay's sequence column, below the top bar plus the enemies' badges (which stand on
-## their heads) and above the hand band minus the witch's and Obi's badges (which hang under their feet).
+## their heads in the depth formation; under their feet in the flat row) and above the hand band minus the
+## witch's and Obi's badges (which hang under their feet).
 ## The group is centred in it, as close as it fits. The right edge leaves half a badge width free, so the
 ## last enemy's badge stays on screen.
 @export var frame_rect: Rect2 = Rect2(0.2, 0.26, 0.68, 0.40)

@@ -72,19 +72,34 @@ substance; the HUD is walk-only (`DungeonHud.set_walk_only`). ADR `prologue-is-a
 
 Signals: `encounter_triggered(enemy)`, `door_entered(slot)`, `pentagram_entered`, `centrepiece_used(kind)`,
 `gathered(bundle)`. Calls: `load_room(layout, node, next_nodes, settings)`, `set_exploring(bool)`, `play_fall_in(height, seconds)`, `set_ambush(enemy, radius, pop_seconds)`, `frame_fight`,
-`release_camera`, `make_combat_stage(enemy)`, `finish_fight(enemy, won)`, `plan_fight_line(enemy)`. Test calls: `get_witch`, `get_enemies`,
+`release_camera`, `make_combat_stage(enemy)`, `finish_fight(enemy, won)`, `plan_fight(enemy)`, `end_fight_staging(reset_camera)`. Test calls: `get_fight_variant`, `get_fight_plan`, `is_party_turned`, `get_witch`, `get_enemies`,
 `get_gathering_spots`, `get_doors`, `trigger_encounter`, `harvest`, `enter_door`, `use_centrepiece`, `enter_pentagram`,
 `teleport_witch`, `get_rules`. Rules are node-free: `logic/room_rules.gd`, `logic/gather_spot_state.gd`.
 
-## Fight line-up
+## Fight staging (SDD 9)
 
-When a fight starts, `frame_fight` moves Obi, the witch and the enemy group into one row (allies left, enemies right in
-encounter order) on the nearest open floor that fits it (ground patches minus walls, props, doors, other enemies and
-triggers, reachable by the witch without crossing a solid; if none fits nobody moves), spreads it until no two combat badges overlap on screen, and frames it with the camera. Pure geometry:
-`logic/fight_formation.gd` (`FightFormation`); tunables: `data/dungeon/fight_layout.tres` (`FightLayoutSettings`: spacing,
-gap, free-floor margins, search radius, badge width); framing: `FollowCamera.frame_rect` / `frame_min_distance`. After the
-fight the witch stays at her slot and Obi follows again; a lost fight sends the group's actors home. ADR
-`fight-line-up-repositions-actors-on-open-floor`.
+When a fight starts, `frame_fight` stages it: `plan_fight` asks the node-free `FightFormation.plan` (`logic/`) for the
+first formation that fits the open floor (ground patches minus walls, props, doors, other enemies and triggers; the witch
+must reach her slot without crossing a solid), in this order: `DEPTH` (the party on a line south, the camera behind it
+looking north; the enemies in two rows north of it, at most two in front and two behind, front row first in encounter
+order, the back row half a step sideways; the footprint is an L: party rect, enemy rows rect and a bridge), `DEPTH_MIRRORED`
+(the exact x-mirror, for floors only that side fits), `ROW` (the old flat row: allies left, enemies right) and `NONE`
+(nobody moves). No compressed variant: tight corridors fall back. Everyone hops in (`PlaceholderBillboard.play_hop_to`, a
+squash and a `DustPuff`; the whole thing inside `fight_glide_seconds`). In a depth variant the witch and Obi face away
+(`facing_away`: no eyes, the hat stays) and the separate `FightCameraRig` (`core/world/`, the shop and the editor
+previews never use it) glides the camera to the still home shot (`data/world/fight_camera_settings.tres`: tilt, fov,
+side offset, hop tunables). In `ROW` and `NONE` the camera is exactly the old follow-lens framing for the whole fight.
+Enemy badges stand above their heads in depth (`FightLayoutSettings.enemy_badges_above`), below the feet in the row; the
+witch's and Obi's are always below (`WorldCombatStage.is_anchor_below`). An enemy spawned mid-fight takes the first free
+`FightPlan.places` entry (front before back; nobody standing moves), else the old fan.
+`finish_fight` ends hops and the plan but keeps the party facing away until `release_camera` glides the camera, tilt and
+field of view back; every other exit (`abandon()`, a resumed fight, a new room) calls `end_fight_staging(true)`, which
+snaps the lens back and turns the party round. Pure geometry: `logic/fight_formation.gd`, `fight_plan.gd`,
+`fight_plan_request.gd`; tunables: `data/dungeon/fight_layout.tres` (`FightLayoutSettings`: spacing, gaps, margins, search,
+badge width, the depth switches). Fit report: `$GODOT --headless --path . -s tests/support/run_fight_fit_report.gd` (which
+formation each enemy group of the map gets, from 3 m south of it and from the room spawn; not in the test suites). ADRs
+`fight-line-up-repositions-actors-on-open-floor`, `fights-are-staged-in-depth-with-a-still-home-shot-...`; PRD
+`behind-the-party-combat-camera-and-card-flights` (slice 1 of 4).
 
 ## Add or edit a room (designer, no code)
 

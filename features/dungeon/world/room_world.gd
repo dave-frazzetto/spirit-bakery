@@ -32,6 +32,8 @@ const FEATURE_SCENE: PackedScene = preload("res://features/dungeon/world/centrep
 @export var default_settings: DungeonSettings
 ## How the witch, Obi and the enemies line up when a fight starts (spacing, free floor, badge width).
 @export var fight_layout: FightLayoutSettings
+## The home shot and hop-in of a fight (empty: the shared `data/world/fight_camera_settings.tres`).
+@export var fight_camera_settings: FightCameraSettings
 ## The sacrificial well placed where a node's [member MapNodeData.well_spot] names a gathering spot.
 @export var well_scene: PackedScene
 
@@ -60,7 +62,12 @@ var _touch_counter: int = 0
 var _inside_door: int = -1
 var _on_pentagram: bool = false
 var _pending_load: Array = []
-var _line_tween: Tween
+## The fight camera (home shot, release); built in [method _ready].
+var _fight_rig: FightCameraRig
+## The staging of the running fight: its plan, the group it was made for, and whether the party faces away.
+var _fight_plan: FightPlan
+var _staged_enemy: WorldEnemy
+var _party_turned: bool = false
 ## The stage of the running fight (its spawned actors are freed when the fight ends).
 var _combat_stage: WorldCombatStage
 var _interaction_verb: String = ""
@@ -79,6 +86,7 @@ var _defeated: Array[StringName] = []
 
 
 func _ready() -> void:
+	_fight_rig = FightCameraRig.new(_camera, fight_camera_settings)
 	_camera.target = _witch
 	_obi.target = _witch
 	_prompt.visible = false
@@ -138,6 +146,7 @@ func load_room(layout: PackedScene, node: MapNodeData, next_nodes: Array[MapNode
 	if not is_node_ready():
 		_pending_load = [layout, node, next_nodes, settings]
 		return
+	end_fight_staging(true)
 	_clear_layout()
 	_defeated.clear()
 	_rules = RoomRules.new(settings if settings != null else default_settings)
@@ -250,67 +259,96 @@ func is_exploring() -> bool:
 	return _exploring
 
 
-## Lines the fight up and frames it (QoL SDD: fight layout): the witch, Obi and [param enemy]'s actors
-## glide into one tidy row on the nearest open floor ([method plan_fight_line]) while the camera glides to
-## frame them, feet to head, in the open space of the combat overlay ([member CameraSettings.frame_rect]).
-## Obi stays in the row until [method finish_fight]. Awaitable; [param seconds] <= 0 jumps.
+## Stages the fight (SDD 9) and frames it: the witch, Obi and [param enemy]'s actors hop into the formation
+## [method plan_fight] chose while the camera glides to frame them, feet to head, in the open space of the combat
+## overlay ([member CameraSettings.frame_rect]). In a depth formation the party faces away and the camera takes
+## the still home shot behind it ([FightCameraRig]); in the flat row (or when nothing fits and nobody moves) the
+## camera is exactly the old one. Obi stays in the formation until [method release_camera]. Awaitable;
+## [param seconds] <= 0 jumps.
 func frame_fight(enemy: WorldEnemy, seconds: float) -> void:
 	_witch.stop()
+	end_fight_staging(false)
 	var actors: Array[PlaceholderBillboard] = _line_actors(enemy)
-	var targets: Array[Vector3] = []
-	if enemy != null:
-		targets = plan_fight_line(enemy)
+	_fight_plan = plan_fight(enemy) if enemy != null else FightPlan.new()
+	_staged_enemy = enemy
+	var targets: Array[Vector3] = _fight_plan.targets()
 	if not targets.is_empty():
 		_obi.following = false
+		if _fight_plan.is_depth():
+			_turn_party(true)
 		_move_into_line(actors, targets, seconds)
 	else:
-		# No open floor fits the row (or no group): nobody moves, the camera frames them where they stand.
+		# No open floor fits any formation: nobody moves, the camera frames them where they stand.
 		for actor: PlaceholderBillboard in actors:
 			targets.append(actor.global_position)
-	await _camera.frame_points(_frame_points(actors, targets), seconds)
+	var layout: FightLayoutSettings = fight_layout if fight_layout != null else FightLayoutSettings.new()
+	var lift: float = layout.badge_back_row_lift if _fight_plan.is_depth() and layout.enemy_badges_above else 0.0
+	var points: Array[Vector3] = _frame_points(actors, targets, lift, _back_row_z(targets))
+	if _fight_plan.is_depth():
+		await _fight_rig.go_home(points, _fight_plan.variant == FightFormation.Variant.DEPTH_MIRRORED, seconds)
+	else:
+		await _camera.frame_points(points, seconds)
+	# The hops end inside [param seconds]; wait out any rounding so the fight starts with everyone settled.
+	while is_inside_tree() and _any_hopping(actors):
+		await get_tree().process_frame
 
 
-## Where the witch, Obi and [param enemy]'s actors (in this order, enemies front to back) stand for the
-## fight: one row on the ground, allies on the left, the group on the right, centred on the open floor
-## nearest to the middle between the witch and the group that fits the row plus a margin (walls, props,
-## doors and other enemies stay clear) and that the witch can glide to without crossing a solid, spread until no two combat badges of the same band (allies'
-## badges hang under their feet, enemies' stand on their heads) overlap on screen once framed. When the
-## spread row fits nowhere the last row that did fit is used; empty when no row fits at all (nobody moves).
-func plan_fight_line(enemy: WorldEnemy) -> Array[Vector3]:
-	var s: FightLayoutSettings = fight_layout if fight_layout != null else FightLayoutSettings.new()
-	var actors: Array[PlaceholderBillboard] = _line_actors(enemy)
-	var enemy_count: int = actors.size() - FightFormation.FIRST_ENEMY_INDEX
-	var witch_xz := Vector2(_witch.global_position.x, _witch.global_position.z)
+## The formation of [param enemy]'s fight (see [FightFormation.plan]): depth (two rows of enemies north of the
+## party, mirrored when only that fits), else the flat row, else nobody moves. The formation sits on the open
+## floor nearest to the middle between the witch and the group, with walls, props, doors and other enemies
+## clear and the witch able to glide to her slot past no solid, spread until no two combat badges of the same
+## band overlap on screen once framed.
+func plan_fight(enemy: WorldEnemy) -> FightPlan:
+	var request := FightPlanRequest.new()
+	request.settings = fight_layout if fight_layout != null else FightLayoutSettings.new()
+	request.enemy_count = enemy.get_actors().size()
+	request.size_scale = enemy.get_size_scale()
+	request.witch_xz = Vector2(_witch.global_position.x, _witch.global_position.z)
 	var group_xz := Vector2(enemy.global_position.x, enemy.global_position.z)
-	var preferred: Vector2 = (witch_xz + group_xz) * 0.5
-	var walkable: Array[Rect2] = _floor_rects()
-	var solids: Array[Rect2] = []
-	var obstacles: Array[Rect2] = _obstacle_rects(enemy, solids)
-	var ally: float = s.ally_spacing
-	var foe: float = s.enemy_spacing * enemy.get_size_scale()
-	var fitted: Array[Vector3] = []
-	for attempt: int in s.spread_iterations + 1:
-		var offsets: Array[float] = FightFormation.slot_offsets(enemy_count, ally, foe, s.group_gap)
-		var centre: Vector2 = _clear_centre(preferred, offsets, s, walkable, obstacles, solids, witch_xz)
-		if centre == Vector2.INF:
-			break
-		var targets: Array[Vector3] = []
-		for x: float in offsets:
-			targets.append(Vector3(centre.x + x, 0.0, centre.y))
-		fitted = targets
-		if attempt == s.spread_iterations:
-			break
-		var factor: float = _badge_spread(actors, targets, s)
-		if factor <= 1.0:
-			break
-		ally *= factor * 1.05
-		foe *= factor * 1.05
-	return fitted
+	request.preferred = (request.witch_xz + group_xz) * 0.5
+	request.walkable = _floor_rects()
+	request.obstacles = _obstacle_rects(enemy, request.solids)
+	var actors: Array[PlaceholderBillboard] = _line_actors(enemy)
+	return FightFormation.plan(request, _badge_spread.bind(actors, request.settings))
 
 
-## Eases the camera back to following the witch. Awaitable.
+## The running fight's formation variant ([enum FightFormation.Variant]); NONE when no fight is staged.
+func get_fight_variant() -> int:
+	return _fight_plan.variant if _fight_plan != null else FightFormation.Variant.NONE
+
+
+## The running fight's plan, or null.
+func get_fight_plan() -> FightPlan:
+	return _fight_plan
+
+
+## True while the witch and Obi face away from the camera (a depth fight, until [method release_camera]).
+func is_party_turned() -> bool:
+	return _party_turned
+
+
+## Drops the staging of a fight: stops every hop, forgets the plan, turns the party back and gives Obi back to
+## following, and with [param reset_camera] snaps the camera to the follow view. Idempotent; every abnormal
+## exit of a fight (abandoned, resumed, failed) calls it with [code]true[/code].
+func end_fight_staging(reset_camera: bool) -> void:
+	_stop_hops(_staged_enemy)
+	_fight_plan = null
+	_staged_enemy = null
+	_turn_party(false)
+	if reset_camera and _fight_rig != null:
+		_fight_rig.reset()
+
+
+## Eases the camera back to following the witch (position, tilt and field of view), after the party turns
+## round and Obi follows again. Awaitable.
 func release_camera(seconds: float) -> void:
-	await _camera.release(seconds)
+	_turn_party(false)
+	if _fight_rig != null and _fight_rig.is_active():
+		await _fight_rig.release(seconds)
+	else:
+		await _camera.release(seconds)
+	if _fight_plan != null:
+		end_fight_staging(false)
 
 
 ## Screen positions (viewport pixels) of [param enemy]'s actors, around their middle. Empty when none is
@@ -330,8 +368,25 @@ func screen_points_of(enemy: WorldEnemy) -> Array[Vector2]:
 
 func make_combat_stage(enemy: WorldEnemy) -> CombatStage:
 	var actors: Array[PlaceholderBillboard] = enemy.get_actors() if enemy != null else ([] as Array[PlaceholderBillboard])
-	_combat_stage = WorldCombatStage.new(_camera, _witch.get_visual(), _obi.get_visual(), actors)
-	return _combat_stage
+	var stage := WorldCombatStage.new(_camera, _witch.get_visual(), _obi.get_visual(), actors)
+	var s: FightLayoutSettings = fight_layout if fight_layout != null else FightLayoutSettings.new()
+	var plan: FightPlan = _fight_plan if enemy != null and enemy == _staged_enemy else null
+	var depth: bool = plan != null and plan.is_depth()
+	stage.enemy_badges_above = depth and s.enemy_badges_above
+	stage.below_feet_offset = s.badge_below_feet_depth if depth else s.badge_below_feet_row
+	if depth:
+		stage.spawn_places = plan.place_targets()
+		stage.spawn_row_split_z = plan.world_row_split_z()
+		stage.back_row_badge_lift = s.badge_back_row_lift if s.enemy_badges_above else 0.0
+		stage.spawn_min_gap = s.spawn_place_gap
+		stage.spawn_min_side = s.depth_enemy_spacing * enemy.get_size_scale() * plan.spacing_scale * 0.5
+		var walkable: Array[Rect2] = _floor_rects()
+		var solids: Array[Rect2] = []
+		var obstacles: Array[Rect2] = _obstacle_rects(enemy, solids)
+		stage.place_ok = func(p: Vector3) -> bool:
+			return FightFormation.is_clear(Rect2(p.x - 0.4, p.z - 0.4, 0.8, 0.8), walkable, obstacles)
+	_combat_stage = stage
+	return stage
 
 
 ## Ends the running fight. Won: the group disappears for good and the door or
@@ -342,9 +397,14 @@ func finish_fight(enemy: WorldEnemy, won: bool) -> void:
 		_combat_stage = null
 	if enemy == null:
 		return
-	if _line_tween != null and _line_tween.is_valid():
-		_line_tween.kill()
-	_obi.resume_following()
+	if enemy == _staged_enemy:
+		# Hops and plan end here; a depth fight keeps the party facing away (and Obi in place) while the camera
+		# is still behind it, until [method release_camera].
+		_stop_hops(enemy)
+		_fight_plan = null
+		_staged_enemy = null
+	if not _party_turned:
+		_obi.resume_following()
 	var id: StringName = enemy.get_enemy_id()
 	if _rules.get_active_fight() == id:
 		_rules.end_fight(won)
@@ -589,63 +649,103 @@ func _line_actors(enemy: WorldEnemy) -> Array[PlaceholderBillboard]:
 
 
 ## Feet and heads of [param actors] once they stand at [param targets].
-func _frame_points(actors: Array[PlaceholderBillboard], targets: Array[Vector3]) -> Array[Vector3]:
+## [param lift] > 0 also adds a point that high above the head of every enemy behind the front row (z below
+## [param back_z]): where its lifted badge hangs.
+func _frame_points(actors: Array[PlaceholderBillboard], targets: Array[Vector3], lift: float = 0.0,
+		back_z: float = -INF) -> Array[Vector3]:
 	var points: Array[Vector3] = []
 	for i: int in mini(actors.size(), targets.size()):
 		if actors[i] == null:
 			continue
 		points.append(targets[i])
-		points.append(targets[i] + (actors[i].get_top_global() - actors[i].global_position))
+		var head: Vector3 = targets[i] + (actors[i].get_top_global() - actors[i].global_position)
+		points.append(head)
+		if lift > 0.0 and i >= FightFormation.FIRST_ENEMY_INDEX and targets[i].z < back_z:
+			points.append(head + Vector3(0, lift, 0))
 	return points
 
 
-## The row's centre: the comfortable margin first, then the smallest; the witch (at [param witch_xz]) must
-## reach her slot in a straight glide past no solid. [constant Vector2.INF] when the row fits nowhere.
-func _clear_centre(preferred: Vector2, offsets: Array[float], s: FightLayoutSettings, walkable: Array[Rect2],
-		obstacles: Array[Rect2], solids: Array[Rect2], witch_xz: Vector2) -> Vector2:
-	var witch_offset := Vector2(offsets[FightFormation.WITCH_INDEX], 0.0)
-	for margin: float in [s.comfort_margin, s.min_margin]:
-		var area: Rect2 = FightFormation.footprint(offsets, s.half_depth, margin)
-		var centre: Vector2 = FightFormation.choose_anchor(preferred, area, walkable, obstacles, s.search_radius,
-				s.search_step, witch_xz, witch_offset, solids)
-		if centre != Vector2.INF:
-			return centre
-	return Vector2.INF
+## The z halfway between the front and the back enemy row of [param targets]; -INF when they share one row.
+func _back_row_z(targets: Array[Vector3]) -> float:
+	var lo := INF
+	var hi := -INF
+	for i: int in range(FightFormation.FIRST_ENEMY_INDEX, targets.size()):
+		lo = minf(lo, targets[i].z)
+		hi = maxf(hi, targets[i].z)
+	return (lo + hi) * 0.5 if hi - lo > 0.01 else -INF
 
 
-## How much the row must widen so the badges of each band stay apart once the camera frames it.
-func _badge_spread(actors: Array[PlaceholderBillboard], targets: Array[Vector3], s: FightLayoutSettings) -> float:
-	var cam: Vector3 = _camera.framing_position(_frame_points(actors, targets))
-	var allies: Array[float] = []
-	var foes: Array[float] = []
+## Called by [method FightFormation.plan]: how much the formation must widen so the badges of each band stay
+## apart once the camera frames it. Allies' badges hang under their feet; enemies' stand on their heads in a depth
+## formation (one band per row), under the feet in the flat row.
+func _badge_spread(variant: int, offsets: Array[Vector2], centre: Vector2, actors: Array[PlaceholderBillboard],
+		s: FightLayoutSettings) -> float:
+	var targets: Array[Vector3] = []
+	for o: Vector2 in offsets:
+		targets.append(Vector3(centre.x + o.x, 0.0, centre.y + o.y))
+	var depth: bool = variant != FightFormation.Variant.ROW
+	var lift: float = s.badge_back_row_lift if depth and s.enemy_badges_above else 0.0
+	var points: Array[Vector3] = _frame_points(actors, targets, lift, _back_row_z(targets))
+	var pose: FightCameraPose = null
+	var cam: Vector3 = Vector3.ZERO
+	if depth:
+		pose = _fight_rig.home_pose(points, variant == FightFormation.Variant.DEPTH_MIRRORED)
+	else:
+		cam = _camera.framing_position(points)
+	var bands: Dictionary = {}
 	for i: int in mini(actors.size(), targets.size()):
 		if actors[i] == null:
 			continue
-		if i < FightFormation.FIRST_ENEMY_INDEX:
-			allies.append(_camera.screen_point_from(cam, targets[i]).x)
-		else:
-			var top: Vector3 = targets[i] + (actors[i].get_top_global() - actors[i].global_position)
-			foes.append(_camera.screen_point_from(cam, top).x)
+		var point: Vector3 = targets[i]
+		var band: int = 0
+		if i >= FightFormation.FIRST_ENEMY_INDEX:
+			band = 1 + FightFormation.enemy_row(i - FightFormation.FIRST_ENEMY_INDEX) if depth else 1
+			# Enemy badges stand on their heads, except in a depth formation that hangs them below the feet.
+			if not depth or s.enemy_badges_above:
+				point = targets[i] + (actors[i].get_top_global() - actors[i].global_position)
+		var x: float = _fight_rig.screen_point(pose, point).x if depth else _camera.screen_point_from(cam, point).x
+		if not bands.has(band):
+			bands[band] = [] as Array[float]
+		(bands[band] as Array[float]).append(x)
 	var gap: float = s.badge_width_px + s.badge_gap_px
-	return maxf(FightFormation.spread_factor(allies, gap), FightFormation.spread_factor(foes, gap))
+	var factor := 1.0
+	for band: int in bands:
+		factor = maxf(factor, FightFormation.spread_factor(bands[band] as Array[float], gap))
+	return factor
 
 
-func _move_into_line(actors: Array[PlaceholderBillboard], targets: Array[Vector3], seconds: float) -> void:
-	if _line_tween != null and _line_tween.is_valid():
-		_line_tween.kill()
-	var movers: Array[Node3D] = []
-	for i: int in mini(actors.size(), targets.size()):
-		# The witch and Obi move as a whole (body, trail); an enemy's actor moves inside its group.
-		var mover: Node3D = _witch if i == 0 else (_obi if i == 1 else actors[i])
-		movers.append(mover)
-	if seconds <= 0.0 or not is_inside_tree():
-		for i: int in movers.size():
-			movers[i].global_position = targets[i]
+## The party's visuals face away from the camera (depth fight) or back round; Obi stops following while turned.
+func _turn_party(away: bool) -> void:
+	if _witch == null or _obi == null:
 		return
-	_line_tween = create_tween().set_parallel()
-	for i: int in movers.size():
-		_line_tween.tween_property(movers[i], ^"global_position", targets[i], seconds) \
-			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	if not away and _party_turned:
+		_obi.resume_following()
+	_party_turned = away
+	_witch.get_visual().facing_away = away
+	_obi.get_visual().facing_away = away
+
+
+func _any_hopping(actors: Array[PlaceholderBillboard]) -> bool:
+	for actor: PlaceholderBillboard in actors:
+		if is_instance_valid(actor) and actor.is_hopping():
+			return true
+	return false
+
+
+func _stop_hops(enemy: WorldEnemy) -> void:
+	for actor: PlaceholderBillboard in _line_actors(enemy):
+		if is_instance_valid(actor):
+			actor.settle_hop()
+
+
+## Hops everyone to [param targets] (the witch and Obi as whole bodies, an enemy's actor inside its group), each
+## a beat after the last; [param seconds] <= 0 places everyone at once.
+func _move_into_line(actors: Array[PlaceholderBillboard], targets: Array[Vector3], seconds: float) -> void:
+	var stagger: float = _fight_rig.get_settings().hop_stagger_seconds
+	for i: int in mini(actors.size(), targets.size()):
+		var mover: Node3D = _witch if i == 0 else (_obi if i == 1 else actors[i])
+		actors[i].hop_settings = _fight_rig.get_settings()
+		actors[i].play_hop_to(targets[i], seconds if is_inside_tree() else 0.0, mover, i * stagger)
 
 
 ## The ground patches of the layout as rectangles (x, z). Without any, the whole plane is floor.
