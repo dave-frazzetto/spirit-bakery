@@ -79,6 +79,8 @@ tree means one checked-out branch, one set of uncommitted files and one Godot im
 4. **Local-only files live in the main checkout.** The `.godot` import cache is gitignored, so a new worktree does not
    have it (see 5). `arkouda` is installed per machine (on macOS at `~/.cargo/bin/arkouda`, on PATH), not in the repo, so
    it works from any worktree. Edit a shared local file in place only if no other session is using it, and say so in the hand-over.
-5. **Import once per worktree.** A new worktree has no import cache: run `godot --headless --path . --import` before the first
-   test or export, and run tests and builds from inside the worktree.
+5. **Import twice per new worktree.** A new worktree has no import cache: run `$GODOT --headless --path . --import` twice
+   before the first test or export (the first run empties Dialogic's `[dialogic]` directories in `project.godot`, the
+   second restores them; never commit the emptied section, see CLAUDE.md "Running"), and run tests and builds from inside
+   the worktree.
 6. **Finish cleanly.** Merge through a pull request as above, then `git worktree remove ..` and delete the branch. Base new worktrees on `origin/main` after a fetch, since the main checkout's `main` can lag.
