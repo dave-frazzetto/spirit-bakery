@@ -19,7 +19,9 @@ extends RefCounted
 ## [code]gain_sugar[/code]), with its exported properties as parameters. A new effect script is importable as soon as
 ## the class cache is refreshed. [method catalog] lists the vocabulary.
 ##
-## CSV columns (header row, any order, case-insensitive): [code]name[/code], [code]kind[/code], [code]cost[/code],
+## CSV columns (header row, any order, case-insensitive): [code]name[/code], [code]active[/code] (yes / no: whether the
+## card is part of the game, field [code]active[/code]; an empty cell keeps the card's value, a new card is active),
+## [code]kind[/code], [code]cost[/code],
 ## [code]effects[/code] (required for a new card), [code]id[/code] (file name, default: snake_case of the name),
 ## [code]rarity[/code], [code]target[/code], [code]description[/code], [code]rules_text[/code], [code]color[/code],
 ## [code]school[/code] (none, dreams), [code]wildcard[/code], [code]sweep[/code] (the card hits every enemy; cards
@@ -51,17 +53,17 @@ const STATUS_UPDATE := "update"
 const STATUS_ERROR := "error"
 
 const KNOWN_COLUMNS: PackedStringArray = [
-	"id", "name", "kind", "rarity", "cost", "target", "effects", "description", "rules_text", "color", "school", "wildcard", "sweep",
+	"id", "name", "active", "kind", "rarity", "cost", "target", "effects", "description", "rules_text", "color", "school", "wildcard", "sweep",
 	"ethereal", "moon_phase", "moon_phase_cost", "fits_anywhere", "dynamic_cost", "token", "hexed", "hexed_of", "reward", "hidden",
 ]
 const REQUIRED_FOR_NEW: PackedStringArray = ["name", "kind", "cost", "effects"]
 ## Card fields compared (and shown in diffs), in display order.
 const CARD_FIELDS: PackedStringArray = [
-	"display_name", "kind", "school", "wildcard", "sweep", "ethereal", "moon_phase", "moon_phase_cost", "fits_anywhere", "dynamic_cost", "token", "hexed", "hexed_of", "in_reward_pool", "hidden",
+	"display_name", "active", "kind", "school", "wildcard", "sweep", "ethereal", "moon_phase", "moon_phase_cost", "fits_anywhere", "dynamic_cost", "token", "hexed", "hexed_of", "in_reward_pool", "hidden",
 	"rarity", "cost", "target_rule", "description", "rules_text", "placeholder_color", "effects",
 ]
 ## Columns holding a yes / no flag, and the card field each one sets.
-const BOOL_COLUMNS: PackedStringArray = ["wildcard", "sweep", "ethereal", "moon_phase", "fits_anywhere", "dynamic_cost", "token", "hexed", "hidden"]
+const BOOL_COLUMNS: PackedStringArray = ["active", "wildcard", "sweep", "ethereal", "moon_phase", "fits_anywhere", "dynamic_cost", "token", "hexed", "hidden"]
 ## Parameters every effect inherits from [CardEffect]: shown by name when not default, never as the main number.
 const INHERITED_PARAMS: PackedStringArray = ["timing", "if_paid", "paid_bonus", "when", "value", "instead"]
 const TOKENS_FOLDER := "tokens"
@@ -136,7 +138,7 @@ func export_rows() -> Array[Dictionary]:
 	for id: String in ids:
 		var card: CardData = cards[id]
 		var row: Dictionary = {
-			"id": id, "name": card.display_name, "kind": _field_text(card, "kind"), "rarity": _field_text(card, "rarity"),
+			"id": id, "name": card.display_name, "active": "yes" if card.active else "no", "kind": _field_text(card, "kind"), "rarity": _field_text(card, "rarity"),
 			"cost": str(card.cost), "target": _field_text(card, "target_rule"),
 			"effects": "none" if card.effects.is_empty() else effects_to_text(card.effects),
 			"description": card.description, "rules_text": card.rules_text, "color": _field_text(card, "placeholder_color"),
@@ -490,8 +492,8 @@ func rules_preview(card: CardData) -> String:
 func template_csv() -> String:
 	var lines: PackedStringArray = [",".join(KNOWN_COLUMNS)]
 	var padding: String = ",".repeat(KNOWN_COLUMNS.size() - 1 - KNOWN_COLUMNS.find("color"))
-	lines.append(',Example Strike,attack,common,1,opponent_front,"damage(5)",A plain hit.,,' + padding)
-	lines.append(',Example Guard,defense,common,2,,"block(4); draw(1)",,,#4f8ff0' + padding)
+	lines.append(',Example Strike,yes,attack,common,1,opponent_front,"damage(5)",A plain hit.,,' + padding)
+	lines.append(',Example Guard,yes,defense,common,2,,"block(4); draw(1)",,,#4f8ff0' + padding)
 	return "\n".join(lines) + "\n"
 
 

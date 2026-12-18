@@ -1,59 +1,59 @@
-id,name,archetype,role,kind,rarity,cost,target,effects,card_text,change_note,description,school,wildcard,sweep,ethereal,moon_phase,moon_phase_cost,fits_anywhere,dynamic_cost,token,reward
-beauty_sleep,,glacier,all or nothing,,,,,,,,,,,,,,,,,,
-channel,,moonburst,engine,,,,,,,,,,,,,,,,,,
-comet_shower,,shared,finisher,,,,,,,,,,,,,,,,,,
-counting_sheep,,shared,engine,,,,,,,,,,,,,,,,,,
-cuddle_up,,glacier,engine,,,,,,,,,,,,,,,,,,
-daydreaming,,shared,draw,,,,,,,,,,,,,,,,,,
-deep_sleep,,moonburst,scaler,,,,,,,,,,,,,,,,,,
-dream_bridge,,shared,link,,,,,,,,,,,,,,,,,,
-dream_shield,,glacier,finisher,,,,,,,,,,,,,,,,,,
-dreamcatcher,,shared,filler,,,,,,,,,,,,,,,,,,
-dreamweaver,,moonburst,engine,,,,,,,,,,,,,,,,,,
-eclipse,,moonburst,all or nothing,,,,,,,,,,,,,,,,,,
-firefly_jar,,shared,filler,,,,,,,,,,,,,,,,,,
-goodnight_kiss,,moonburst,early spender,,,,,,,,,,,,,,,,,,
-lavender_tea,,shared,answer,,,,,,,,,,,,,,,,,,
-lucid_glimpse,,shared,draw,,,,,,,,,,,,,,,,,,
-lullaby,,shared,filler,,,,,,,,,,,,,,,,,,
-moon_pool,,shared,scaler,,,,,,,,,,,,,,,,,,
-moon_protection,,shared,filler,,,,,,,,,,,,,,,,,,
-moonfall,,shared,finisher,,,,,,,,,,,,,,,,,,
-moonlight_beam,,shared,filler,,,,,,,,,,,,,,,,,,
-moonlight_crystal,,shared,filler,,,,,,,,,,,,,,,,,,
-moonrise,,shared,enabler,,,,,,,,,,,,,,,,,,
-pillow_flurry,,shared,finisher,,,,,,,,,,,,,,,,,,
-pillow_punch,,shared,filler,,,,,,,,,,,,,,,,,,
-rem,,moonburst,link,,,,,,,,,,,,,,,,,,
-slumber_party,,shared,finisher,,,,,,,,,,,,,,,,,,
-spiritual_instinct,,shared,link,,,,,,,,,,,,,,,,,,
-starlight_needle,,shared,answer,,,,,,,,,,,,,,,,,,
-sweet_dream,,shared,filler,,,,,,,,,,,,,,,,,,
-wake_up,,shared,engine,,,,,,,,,,,,,,,,,,
-waning_moon,,shared,link,,,,,,,,,,,,,,,,,,
-hush,,moonburst,conditional,,,,,,,,,,,,,,,,,,
-alarm_clock,,moonburst,early spender,,,,,,,,,,,,,,,,,,
-counting_breaths,,moonburst,link,,,,,,,,,,,,,,,,,,
-story_time,,moonburst,filler,,,,,,,,,,,,,,,,,,
-rooster_call,,moonburst,finisher,,,,,,,,,,,,,,,,,,
-rude_awakening,,moonburst,all or nothing,,,,,,,,,,,,,,,,,,
-pinfeather_pillow,,glacier,enabler,,,,,,,,,,,,,,,,,,
-night_watch,,glacier,conditional,,,,,,,,,,,,,,,,,,
-blanket_fort,,glacier,filler,,,,,,,,,,,,,,,,,,
-snow_angel,,glacier,scaler,,,,,,,,,,,,,,,,,,
-featherfall,,glacier,finisher,,,,,,,,,,,,,,,,,,
-pillow_avalanche,,glacier,all or nothing,,,,,,,,,,,,,,,,,,
-moonstruck_glance,,charm,enabler,,,,,,,,,,,,,,,,,,
-puppy_eyes,,charm,conditional,,,,,,,,,,,,,,,,,,
-heart_shaped_cookie,,charm,conditional,,,,,,,,,,,,,,,,,,
-sweet_talk,,charm,filler,,,,,,,,,,,,,,,,,,
-serenade,,charm,engine,,,,,,,,,,,,,,,,,,
-pond_reflection,,charm,answer,,,,,,,,,,,,,,,,,,
-jealous_spark,,charm,finisher,,,,,,,,,,,,,,,,,,
-masquerade,,charm,all or nothing,,,,,,,,,,,,,,,,,,
-crusty_loaf,,shared,filler,,,,,,,,,,,,,,,,,,
-broom_swat,,shared,filler,,,,,,,,,,,,,,,,,,
-shooting_star,,shared,conditional,,,,,,,,,,,,,,,,,,
-midnight_snack,,shared,conditional,,,,,,,,,,,,,,,,,,
-moonstep,,shared,link,,,,,,,,,,,,,,,,,,
-full_moon,,shared,all or nothing,,,,,,,,,,,,,,,,,,
+id,archetype,role
+beauty_sleep,glacier,all or nothing
+channel,moonburst,engine
+comet_shower,shared,finisher
+counting_sheep,shared,engine
+cuddle_up,glacier,engine
+daydreaming,shared,draw
+deep_sleep,moonburst,scaler
+dream_bridge,shared,link
+dream_shield,glacier,finisher
+dreamcatcher,shared,filler
+dreamweaver,moonburst,engine
+eclipse,moonburst,all or nothing
+firefly_jar,shared,filler
+goodnight_kiss,moonburst,early spender
+lavender_tea,shared,answer
+lucid_glimpse,shared,draw
+lullaby,shared,filler
+moon_pool,shared,scaler
+moon_protection,shared,filler
+moonfall,shared,finisher
+moonlight_beam,shared,filler
+moonlight_crystal,shared,filler
+moonrise,shared,enabler
+pillow_flurry,shared,finisher
+pillow_punch,shared,filler
+rem,moonburst,link
+slumber_party,shared,finisher
+spiritual_instinct,shared,link
+starlight_needle,shared,answer
+sweet_dream,shared,filler
+wake_up,shared,engine
+waning_moon,shared,link
+hush,moonburst,conditional
+alarm_clock,moonburst,early spender
+counting_breaths,moonburst,link
+story_time,moonburst,filler
+rooster_call,moonburst,finisher
+rude_awakening,moonburst,all or nothing
+pinfeather_pillow,glacier,enabler
+night_watch,glacier,conditional
+blanket_fort,glacier,filler
+snow_angel,glacier,scaler
+featherfall,glacier,finisher
+pillow_avalanche,glacier,all or nothing
+moonstruck_glance,charm,enabler
+puppy_eyes,charm,conditional
+heart_shaped_cookie,charm,conditional
+sweet_talk,charm,filler
+serenade,charm,engine
+pond_reflection,charm,answer
+jealous_spark,charm,finisher
+masquerade,charm,all or nothing
+crusty_loaf,shared,filler
+broom_swat,shared,filler
+shooting_star,shared,conditional
+midnight_snack,shared,conditional
+moonstep,shared,link
+full_moon,shared,all or nothing

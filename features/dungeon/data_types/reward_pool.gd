@@ -4,7 +4,7 @@ extends Resource
 ## is put together. Edit `data/dungeon/reward_pool.tres`.
 
 ## The folder scanned for the cards that may be offered (every card with "In reward pool" on, see
-## [member CardData.in_reward_pool]; tokens, hexed and Legendary cards never). Empty = no scan (a pool built in memory).
+## [member CardData.in_reward_pool]; inactive, tokens, hexed and Legendary cards never). Empty = no scan (a pool built in memory).
 @export_dir var scan_dir: String = ""
 ## An explicit card list, used instead of the scan when it is not empty. Not saved: tests and sims inject cards here to
 ## stay free of designer data. Rarity is read from each card.
@@ -32,7 +32,8 @@ var _did_scan: bool = false
 
 
 ## The cards an offer may draw from: [member cards] when set, else the scan of [member scan_dir] (once). Only cards with
-## [member CardData.in_reward_pool] on, never a token, a hexed, a hidden or a Legendary card, no duplicates, no empty slot.
+## [member CardData.in_reward_pool] on, never an inactive card ([method CardData.is_active]: inactive beats In reward pool),
+## a token, a hexed, a hidden or a Legendary card, no duplicates, no empty slot.
 func available_cards() -> Array[CardData]:
 	var source: Array[CardData] = cards
 	if source.is_empty() and not scan_dir.is_empty():
@@ -42,7 +43,7 @@ func available_cards() -> Array[CardData]:
 		source = _scanned
 	var out: Array[CardData] = []
 	for card: CardData in source:
-		if card == null or not card.in_reward_pool or card.token or card.hexed or card.hidden or card.rarity == CardData.Rarity.LEGENDARY or out.has(card):
+		if card == null or not card.is_active() or not card.in_reward_pool or card.token or card.hexed or card.hidden or card.rarity == CardData.Rarity.LEGENDARY or out.has(card):
 			continue
 		out.append(card)
 	return out

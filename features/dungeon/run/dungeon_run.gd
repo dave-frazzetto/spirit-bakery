@@ -162,7 +162,10 @@ func _ready() -> void:
 		map_data = DungeonMapData.new()
 	if is_prologue():
 		# A throwaway run: its own deck and health, no run events, GameState untouched.
-		var cards: Array[CardData] = prologue.deck.cards if prologue.deck != null else ([] as Array[CardData])
+		var cards: Array[CardData] = []
+		if prologue.deck != null:
+			# An inactive card never reaches players (ADR cards-have-an-active-switch).
+			cards.assign(prologue.deck.cards.filter(func(card: CardData) -> bool: return card != null and card.is_active()))
 		run = RunState.start(map_data, cards, GameState.max_health)
 		run.health = clampi(prologue.start_health, 1, run.max_health)
 	elif not resumed.is_empty():

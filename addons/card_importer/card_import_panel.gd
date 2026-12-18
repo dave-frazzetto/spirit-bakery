@@ -279,7 +279,7 @@ func _save_template(path: String) -> void:
 func _show_help() -> void:
 	var cat: Dictionary = _importer.catalog()
 	var t: String = "[b]One row per card.[/b] Columns (any order, first row is the header):\n"
-	t += "[b]name, kind, cost, effects[/b] are needed for a new card. Optional: id (file name, made from the name), rarity, target, description, rules_text (replaces the generated text), color (like #f0c070).\n"
+	t += "[b]name, kind, cost, effects[/b] are needed for a new card. Optional: id (file name, made from the name), active (yes / no, empty = yes: an inactive card never reaches players), rarity, target, description, rules_text (replaces the generated text), color (like #f0c070).\n"
 	t += "To change an existing card, use its name (or id) and fill only the cells you want to change.\n\n"
 	t += "[b]kind[/b]: %s\n[b]rarity[/b]: %s\n[b]target[/b] (default target of the card): %s\n\n" % [
 		", ".join(cat["kinds"]), ", ".join(cat["rarities"]), ", ".join(PackedStringArray(Array(cat["targets"]).slice(1)))]

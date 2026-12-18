@@ -77,7 +77,9 @@ func _fill_decks() -> void:
 	_deck_picker.clear()
 	_preset_decks.clear()
 	_deck_picker.add_item("Starter deck (new game)")
-	_deck_picker.add_item("All cards")
+	var inactive: int = _all_cards().filter(func(card: CardData) -> bool: return not card.is_active()).size()
+	# Inactive cards are in "All cards" too, so they can be tried (ADR cards-have-an-active-switch).
+	_deck_picker.add_item("All cards (%d inactive)" % inactive if inactive > 0 else "All cards")
 	var config: NewGameConfig = load(GameState.NEW_GAME_CONFIG_PATH) as NewGameConfig
 	var starter: DeckData = config.starting_deck if config != null else null
 	for res: Resource in list_resources(DECK_DIR):
@@ -98,12 +100,20 @@ func get_selected_deck() -> Array[CardData]:
 		if config != null:
 			cards.append_array(config.get_starting_cards())
 	elif selected == DECK_ALL_CARDS:
-		for res: Resource in list_resources(CARD_DIR):
-			var card: CardData = res as CardData
-			if card != null and not card.token and not card.hexed and not card.hidden:
-				cards.append(card)
+		cards.append_array(_all_cards())
 	elif selected - 2 < _preset_decks.size():
 		cards.append_array(_preset_decks[selected - 2].cards)
+	return cards
+
+
+## Every card of [constant CARD_DIR] for the "All cards" deck: tokens, hexed and hidden cards stay out, inactive cards
+## are in.
+func _all_cards() -> Array[CardData]:
+	var cards: Array[CardData] = []
+	for res: Resource in list_resources(CARD_DIR):
+		var card: CardData = res as CardData
+		if card != null and not card.token and not card.hexed and not card.hidden:
+			cards.append(card)
 	return cards
 
 

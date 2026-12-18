@@ -206,6 +206,20 @@ func test_flag_columns_are_parsed_and_bad_ones_rejected() -> void:
 	assert_eq(bad[0]["errors"].size(), 2, "a bad flag and a bad moon-phase cost")
 
 
+func test_active_column_is_yes_or_no_and_blank_keeps_the_value() -> void:
+	_import("name,active,kind,cost,effects\nOn,,attack,1,damage(3)\nOff,no,attack,1,damage(3)\n")
+	assert_true((load(CARDS + "/on.tres") as CardData).active, "a blank cell makes a new card active")
+	assert_false((load(CARDS + "/off.tres") as CardData).active)
+	var keep: Array[Dictionary] = _make_importer().plan("name,active,cost\nOff,,2\n")
+	assert_eq(keep[0]["changes"].map(func(c: Dictionary) -> String: return c["field"]), ["cost"], "a blank cell keeps the card's value")
+	var turn_on: Array[Dictionary] = _make_importer().plan("name,active\nOff,yes\n")
+	assert_eq(turn_on[0]["status"], CardCsvImporter.STATUS_UPDATE)
+	var exported: Array[Dictionary] = _make_importer().export_rows()
+	assert_eq(exported[0].keys().slice(0, 3), ["id", "name", "active"], "active comes right after the name")
+	assert_eq(exported.map(func(r: Dictionary) -> String: return r["active"]), ["no", "yes"])
+	assert_eq(CardCsvImporter.KNOWN_COLUMNS.find("active"), CardCsvImporter.KNOWN_COLUMNS.find("name") + 1)
+
+
 func test_effects_none_makes_a_card_without_effects() -> void:
 	_import("name,kind,cost,effects\nQuiet,utility,0,none\n")
 	var card: CardData = load(CARDS + "/quiet.tres") as CardData
@@ -336,10 +350,10 @@ func test_a_hidden_card_may_share_a_visible_cards_name() -> void:
 
 
 func test_exported_cards_plan_back_as_unchanged() -> void:
-	_import("id,name,kind,rarity,cost,target,effects,description,reward,ethereal,moon_phase,moon_phase_cost\n"
-			+ "first,First,attack,rare,2,opponent_front,\"spend_moonlight(2); damage(4, paid_bonus=2)\",\"Says \"\"hi\"\", twice\",no,,yes,1\n"
-			+ "second,Second,utility,common,0,self,\"spend_moonlight(3); draw(1, multiplier=sequence_card, max_total=4, if_paid=yes)\",,,yes,,\n"
-			+ "third,Third,defense,uncommon,1,self,none,,,,,\n")
+	_import("id,name,active,kind,rarity,cost,target,effects,description,reward,ethereal,moon_phase,moon_phase_cost\n"
+			+ "first,First,no,attack,rare,2,opponent_front,\"spend_moonlight(2); damage(4, paid_bonus=2)\",\"Says \"\"hi\"\", twice\",no,,yes,1\n"
+			+ "second,Second,,utility,common,0,self,\"spend_moonlight(3); draw(1, multiplier=sequence_card, max_total=4, if_paid=yes)\",,,yes,,\n"
+			+ "third,Third,,defense,uncommon,1,self,none,,,,,\n")
 	var exported: Array[Dictionary] = _importer.export_rows()
 	assert_eq(exported.map(func(r: Dictionary) -> String: return r["id"]), ["first", "second", "third"])
 	var header: Array = exported[0].keys().filter(func(k: String) -> bool: return k != "card_text")
