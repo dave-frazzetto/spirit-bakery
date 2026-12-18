@@ -15,7 +15,7 @@ deciders: []
 
 ## Status
 
-Accepted
+Accepted. Amended 2026-12-18 by `fights-are-staged-in-depth-with-a-still-home-shot-enemy-turn-camera-shots-and-2d-card-flights-through-combatstage` (slice 1): the one ordered row is now the fallback. The first choice is a two-row depth formation (party south, enemies north in two rows of at most two, mirrored as the second choice), actors hop into their places, enemy badges sit above their heads in depth, and a spawned enemy takes the first free place of the plan.
 
 ## Context
 

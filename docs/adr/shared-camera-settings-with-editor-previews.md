@@ -15,7 +15,7 @@ deciders: []
 
 ## Status
 
-Accepted
+Accepted. Amended 2026-12-18 by the same ADR (slice 1): fights in the depth formation use a separate runtime `FightCameraRig` and `data/world/fight_camera_settings.tres`; `camera_settings.tres` still drives exploring, the shop front and the previews, which stay follow only. `FollowCamera` gained glides of rotation and field of view for the rig.
 
 ## Context
 

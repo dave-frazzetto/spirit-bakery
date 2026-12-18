@@ -237,5 +237,108 @@ func test_combat_stage_anchors_follow_the_actors() -> void:
 	stage.play_lunge(CombatStage.WITCH, 0, 0.0)
 	stage.play_hit(0, 0.0)
 	stage.play_death(0, 0.0)
-	world.release_camera(0.0)
+	assert_eq(stage.is_anchor_below(CombatStage.WITCH), true, "the witch's badges always hang below")
+	assert_eq(stage.is_anchor_below(CombatStage.FAMILIAR), true, "so do Obi's")
+	assert_eq(stage.is_anchor_below(0), not world.get_fight_plan().is_depth(), "enemy badges stand above in depth only")
+	await world.release_camera(0.0)
 	assert_true(world.get_camera().is_following())
+	assert_true(world.get_camera().lens_is_follow(), "the lens is the follow lens again")
+
+
+func test_a_fight_in_the_open_room_is_staged_in_depth() -> void:
+	var world: RoomWorld = _world(CATALOG.combat_room, _node(MapNodeData.Kind.COMBAT, "here"), _next(2))
+	var guard: WorldEnemy = _first(world, RoomRules.Role.GUARD)
+	await world.frame_fight(guard, 0.0)
+	assert_true(world.get_fight_plan().is_depth(), "the open combat room takes a depth formation")
+	var party_z: float = world.get_witch().global_position.z
+	for actor: PlaceholderBillboard in guard.get_actors():
+		assert_lt(actor.global_position.z, party_z, "every enemy stands north of the party")
+	assert_true(world.is_party_turned(), "the party faces away")
+	assert_false(world.get_camera().is_following(), "the home shot holds the camera")
+	assert_false(world.get_camera().lens_is_follow(), "with its own tilt")
+	world.finish_fight(guard, true)
+	assert_null(world.get_fight_plan(), "finishing the fight forgets the plan")
+	assert_true(world.is_party_turned(), "the party keeps facing away while the camera is still behind it")
+	await world.release_camera(0.0)
+	assert_false(world.is_party_turned(), "releasing the camera turns the party back")
+	assert_true(world.get_camera().lens_is_follow())
+
+
+func test_finishing_another_enemy_leaves_the_staged_fight_alone() -> void:
+	var world: RoomWorld = _world(CATALOG.combat_room, _node(MapNodeData.Kind.COMBAT, "here"), _next(2))
+	var guard: WorldEnemy = _first(world, RoomRules.Role.GUARD)
+	await world.frame_fight(guard, 0.0)
+	var other: WorldEnemy = null
+	for enemy: WorldEnemy in world.get_enemies():
+		if enemy != guard:
+			other = enemy
+	if other == null:
+		pending("the room has a single enemy group")
+		return
+	world.finish_fight(other, false)
+	assert_not_null(world.get_fight_plan(), "a refused fight elsewhere does not wipe the staged one")
+
+
+func test_ending_the_staging_resets_the_camera() -> void:
+	var world: RoomWorld = _world(CATALOG.combat_room, _node(MapNodeData.Kind.COMBAT, "here"), _next(2))
+	var guard: WorldEnemy = _first(world, RoomRules.Role.GUARD)
+	await world.frame_fight(guard, 0.0)
+	world.end_fight_staging(true)
+	assert_true(world.get_camera().is_following())
+	assert_true(world.get_camera().lens_is_follow())
+	assert_false(world.is_party_turned())
+	assert_eq(world.get_fight_variant(), FightFormation.Variant.NONE)
+
+
+func test_the_flat_row_keeps_the_old_camera() -> void:
+	var world: RoomWorld = _world(CATALOG.combat_room, _node(MapNodeData.Kind.COMBAT, "here"), _next(2))
+	var layout := FightLayoutSettings.new()
+	layout.depth_enabled = false
+	world.fight_layout = layout
+	var guard: WorldEnemy = _first(world, RoomRules.Role.GUARD)
+	await world.frame_fight(guard, 0.0)
+	assert_eq(world.get_fight_variant(), FightFormation.Variant.ROW)
+	assert_false(world.is_party_turned(), "the flat row keeps the party facing the camera")
+	assert_true(world.get_camera().lens_is_follow(), "and the follow tilt and field of view")
+	var points: Array[Vector3] = []
+	for actor: PlaceholderBillboard in world._line_actors(guard):
+		points.append(actor.global_position)
+		points.append(actor.get_top_global())
+	assert_almost_eq(world.get_camera().global_position, world.get_camera().framing_position(points), Vector3.ONE * 0.01)
+	var stage := world.make_combat_stage(guard) as WorldCombatStage
+	assert_true(stage.is_anchor_below(0), "enemy badges hang below in the row")
+
+
+func test_a_spawn_takes_the_first_free_place_and_nobody_moves() -> void:
+	var world: RoomWorld = _world(CATALOG.combat_room, _node(MapNodeData.Kind.COMBAT, "here"), _next(2))
+	var guard: WorldEnemy = _first(world, RoomRules.Role.GUARD)
+	await world.frame_fight(guard, 0.0)
+	var stage := world.make_combat_stage(guard) as WorldCombatStage
+	assert_false(stage.spawn_places.is_empty(), "a depth fight carries spawn places")
+	var before: Array[Vector3] = []
+	for actor: PlaceholderBillboard in guard.get_actors():
+		before.append(actor.global_position)
+	stage.add_enemy_actor(guard.get_actors().size(), 0, null)
+	var spawned: PlaceholderBillboard = stage.get_actor(guard.get_actors().size())
+	assert_not_null(spawned)
+	var places: Array[Vector3] = stage.spawn_places
+	var on_a_place := false
+	for place: Vector3 in places:
+		if Vector2(place.x - spawned.global_position.x, place.z - spawned.global_position.z).length() < 0.01:
+			on_a_place = true
+	assert_true(on_a_place, "the spawn stands on one of the places, in world space")
+	for i: int in before.size():
+		assert_eq(guard.get_actors()[i].global_position, before[i], "nobody already standing moves")
+	stage.free_spawned()
+
+
+func test_a_spawn_without_places_fans_out_next_to_its_spawner() -> void:
+	var world: RoomWorld = _world(CATALOG.combat_room, _node(MapNodeData.Kind.COMBAT, "here"), _next(2))
+	var guard: WorldEnemy = _first(world, RoomRules.Role.GUARD)
+	var stage := world.make_combat_stage(guard) as WorldCombatStage
+	assert_true(stage.spawn_places.is_empty(), "no staged fight, no places")
+	var near: PlaceholderBillboard = guard.get_actors()[0]
+	stage.add_enemy_actor(guard.get_actors().size(), 0, null)
+	var spawned: PlaceholderBillboard = stage.get_actor(guard.get_actors().size())
+	assert_almost_eq(spawned.position, near.position + stage.spawn_offset, Vector3.ONE * 0.001)
+	stage.free_spawned()

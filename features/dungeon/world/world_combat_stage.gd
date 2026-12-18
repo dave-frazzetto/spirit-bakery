@@ -6,11 +6,23 @@ extends CombatStage
 
 ## Metres above an actor's drawn top where its badges are anchored.
 var anchor_above: float = 0.2
-## Every actor's badges (health, block, statuses, enemy intents) hang below its feet, on the ground, so the
-## witch's never cover the enemies she faces and both sides read the same way.
-var badges_below: bool = true
+## Enemy badges (health, block, statuses, intents) stand above their heads (the depth formation, where the party
+## stands south of them). Off: every badge hangs below its feet, as in the flat row. The witch's and Obi's always
+## hang below their feet, on the ground, so they never cover the enemies she faces.
+var enemy_badges_above: bool = false
 ## Metres below the feet (towards the camera) where the hanging badges start.
-var anchor_below_feet: float = 0.1
+var below_feet_offset: float = 0.1
+
+## Where a spawned enemy may stand (world positions, preference order; empty: the old fan next to its spawner),
+## the z splitting the front row from the back row, the closest a place may be to a living enemy, and how far
+## sideways from a living enemy of the other row. [member place_ok] (Callable(Vector3) -> bool) vets the floor.
+var spawn_places: Array[Vector3] = []
+## Metres the badges of back-row enemies (z behind [member spawn_row_split_z]) are lifted; 0 = none.
+var back_row_badge_lift: float = 0.0
+var spawn_row_split_z: float = 0.0
+var spawn_min_gap: float = 0.9
+var spawn_min_side: float = 0.0
+var place_ok: Callable
 
 var _camera: Camera3D
 var _witch: PlaceholderBillboard
@@ -18,6 +30,8 @@ var _familiar: PlaceholderBillboard
 var _enemies: Array[PlaceholderBillboard] = []
 ## Actors made for enemies spawned during the fight; freed by [method free_spawned].
 var _spawned: Array[PlaceholderBillboard] = []
+## Slots of enemies that died (their place is free again).
+var _dead: Dictionary[int, bool] = {}
 
 ## The cast effects (built on the first cast, freed with the fight) and their tunables.
 var cast_settings: CastSettings
@@ -53,17 +67,25 @@ func get_screen_anchor(slot: int) -> Vector2:
 	var actor: PlaceholderBillboard = get_actor(slot)
 	if actor == null or _camera == null or not is_instance_valid(_camera) or not _camera.is_inside_tree():
 		return Vector2.INF
-	var point: Vector3 = actor.get_top_global(anchor_above)
+	var lift: float = back_row_badge_lift if actor.global_position.z < spawn_row_split_z else 0.0
+	var point: Vector3 = actor.get_top_global(anchor_above + lift)
 	if is_anchor_below(slot):
-		# Just in front of the feet: on screen that is just under the actor.
-		point = actor.global_position + Vector3(0, 0, anchor_below_feet)
+		# Just in front of the feet (towards the camera): on screen that is just under the actor.
+		point = actor.global_position + _ground_towards_camera() * below_feet_offset
 	if _camera.is_position_behind(point):
 		return Vector2.INF
 	return _camera.unproject_position(point)
 
 
 func is_anchor_below(slot: int) -> bool:
-	return badges_below
+	return slot < 0 or not enemy_badges_above
+
+
+## The unit direction on the ground from the actors to the camera (+z for a camera without yaw).
+func _ground_towards_camera() -> Vector3:
+	var back: Vector3 = _camera.global_basis.z
+	back.y = 0.0
+	return back.normalized() if back.length() > 0.001 else Vector3(0, 0, 1)
 
 
 func play_lunge(slot: int, target_slot: int, duration: float) -> void:
@@ -102,6 +124,8 @@ func play_death(slot: int, duration: float) -> void:
 	var actor: PlaceholderBillboard = get_actor(slot)
 	if actor != null:
 		actor.play_death(duration)
+		if slot >= 0:
+			_dead[slot] = true
 
 
 func add_enemy_actor(slot: int, near_slot: int, enemy: EnemyData) -> void:
@@ -120,11 +144,37 @@ func add_enemy_actor(slot: int, near_slot: int, enemy: EnemyData) -> void:
 	actor.label_font_size = 46
 	var parent: Node = near.get_parent()
 	parent.add_child(actor)
-	actor.position = near.position + spawn_offset * float(_spawned.size() + 1)
+	var place: int = _free_place_index()
+	if place >= 0:
+		# World position: the actor's parent is the enemy group's node, not the world. Nobody else moves.
+		actor.global_position = Vector3(spawn_places[place].x, near.global_position.y, spawn_places[place].z)
+	else:
+		actor.position = near.position + spawn_offset * float(_spawned.size() + 1)
 	_spawned.append(actor)
 	while _enemies.size() <= slot:
 		_enemies.append(null)
 	_enemies[slot] = actor
+
+
+## Index into [member spawn_places] of the first place the floor allows that no living enemy stands on or just
+## in front of / behind, or -1 (no places, or none free).
+func _free_place_index() -> int:
+	if spawn_places.is_empty():
+		return -1
+	var living: Array[Vector3] = []
+	for slot: int in _enemies.size():
+		var actor: PlaceholderBillboard = get_actor(slot)
+		if actor != null and not _dead.has(slot):
+			living.append(actor.global_position)
+	var usable: Array[int] = []
+	var candidates: Array[Vector3] = []
+	for i: int in spawn_places.size():
+		if place_ok.is_valid() and not (place_ok.call(spawn_places[i]) as bool):
+			continue
+		usable.append(i)
+		candidates.append(spawn_places[i])
+	var pick: int = FightFormation.first_free_place(candidates, living, spawn_min_gap, spawn_row_split_z, spawn_min_side)
+	return usable[pick] if pick >= 0 else -1
 
 
 ## Removes every actor made for a spawned enemy (the fight is over).
