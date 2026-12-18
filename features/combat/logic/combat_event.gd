@@ -46,7 +46,7 @@ enum Type {
 	PAW_CHANGED, ## Obi's Paw: amount = uses left (not counting an armed one), text = "armed", "disarmed" or "spent".
 	SECOND_WIND, ## A lethal hit left the witch standing: target = witch, amount = her health now (Second Wind, once per run).
 	ENEMY_SPAWNED, ## target = the new enemy, source = the spawner (alive or just dead), amount = its index in CombatEngine.enemies. INTENT_CHANGED for it follows.
-	GATE_RESOLVED, ## A spend gate was evaluated, once, on its entry's first resolution (PRD new-moonlight-meter FR-4): entry, entry_index, amount = the Moonlight it asks, text = "lit" (paid; its STATUS_CHANGED came just before) or "unlit". Never recorded again for that entry.
+	GATE_RESOLVED, ## A spend gate was evaluated, once, when its card was played, right after ENTRY_ADDED and before the replay (PRD new-moonlight-meter FR-4): entry, entry_index, amount = the Moonlight it asks, text = "lit" (paid; its STATUS_CHANGED came just before) or "unlit". Never recorded again for that entry.
 }
 
 var type: Type = Type.FIGHT_STARTED

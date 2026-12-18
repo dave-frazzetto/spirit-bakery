@@ -19,7 +19,7 @@ var cost: int = 0
 var mana_paid: int = 0
 ## How many times this entry has resolved so far (0 = its next resolution is the first one).
 var times_resolved: int = 0
-## The spend gate ([SpendMoonlightEffect]) is evaluated once, on the entry's first resolution, and never again (PRD
+## The spend gate ([SpendMoonlightEffect]) is evaluated once, when the card is played (before the replay), and never again (PRD
 ## new-moonlight-meter FR-4, FR-5): [member gate_evaluated] once it was, [member gate_paid] whether it paid (the entry is
 ## LIT). Replays read them.
 var gate_evaluated: bool = false
