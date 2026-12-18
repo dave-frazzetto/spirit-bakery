@@ -37,6 +37,8 @@ const KEY_AUTO_RETURN := &"combat_auto_return"
 const KEY_SETTINGS := &"combat_settings"
 ## Payload key ([CombatStage]): play as an overlay over a world that acts the fight out (see the class doc).
 const KEY_STAGE := &"combat_stage"
+## Optional [CardFlightSettings] payload key (scene tests pass their own; default: data/combat/card_flight_settings.tres).
+const KEY_FLIGHT_SETTINGS := &"combat_flight_settings"
 ## Payload key (Dictionary, the host's story context: [StoryTriggers] keys): when present, a play that links a
 ## card to the previous one announces [constant StoryTriggers.SEQUENCE_LINKED] to the StoryDirector with it, and
 ## input waits for its beats (Obi's sequence tip).
@@ -150,6 +152,7 @@ const SPEED_CHOICES: Array[float] = [1.0, 2.0, 4.0, 0.0]
 ## Popups for spores attaching to a card and bursting when it is played.
 @export var spore_color: Color = Color(0.72, 0.85, 0.3)
 
+@onready var _flight_layer: CardFlightLayer = %CardFlightLayer
 @onready var _witch_view: CombatantView = %WitchView
 @onready var _obi_view: CombatantView = %ObiView
 @onready var _enemy_row: HBoxContainer = %EnemyRow
@@ -206,6 +209,8 @@ var _obi_shake_time: float = 0.0
 ## Standalone Combat Test: the 2D cast effects (built on the first cast) and the tunables of every cast.
 var _cast_fx: CastFx2D
 var _cast_settings_cache: CastSettings
+## The tunables of the card flights (SDD 9): payload [constant KEY_FLIGHT_SETTINGS], else the default resource.
+var _flight_settings: CardFlightSettings
 ## Overlay mode: where the fight is acted out (null = standalone battlefield).
 var _stage: CombatStage
 ## Overlay mode: the stage slot of every combatant ([constant CombatStage.WITCH], enemies 0..n-1 at the start).
@@ -247,12 +252,16 @@ func receive_payload(payload: Dictionary) -> void:
 		auto_return = bool(payload[KEY_AUTO_RETURN])
 	_settings = payload.get(KEY_SETTINGS) as CombatSettings
 	_stage = payload.get(KEY_STAGE) as CombatStage
+	_flight_settings = payload.get(KEY_FLIGHT_SETTINGS) as CardFlightSettings
 	_announces_story = payload.get(KEY_STORY_CONTEXT) is Dictionary
 	_story_context = payload.get(KEY_STORY_CONTEXT, {}) as Dictionary if _announces_story else {}
 	_meter_mode = int(payload.get(KEY_MOONLIGHT_METER, MoonlightOnboarding.Mode.VISIBLE))
 
 
 func _ready() -> void:
+	if _flight_settings == null:
+		_flight_settings = CardFlightSettings.load_default()
+	_flight_layer.setup(_screen_point, _flight_settings)
 	_aim_arrow.color = aim_color
 	_aim_arrow.hide_arrow()
 	_moonlight_reveal = MoonlightReveal.new()
@@ -303,6 +312,8 @@ func finish(won: bool) -> void:
 
 
 func _exit_tree() -> void:
+	if _flight_layer != null:
+		_flight_layer.clear()
 	if _fight_control != null:
 		LiveSession.unregister_fight(_fight_control)
 
@@ -438,6 +449,8 @@ func is_finished() -> bool:
 
 func set_instant(value: bool) -> void:
 	instant = value
+	if value and _flight_layer != null:
+		_flight_layer.clear()
 	if value and _moonlight_reveal != null:
 		_moonlight_reveal.skip()
 	_update_speed_button()
@@ -826,7 +839,8 @@ func _cast_target_slots(event: CombatEvent) -> Array[int]:
 
 ## Obi's cast for the card of an ACTIVATION (playtest 13/12): the overlay's stage plays it with Obi's actor, the
 ## standalone Combat Test draws the same spell from the witch's view. Same full cast on every resolution.
-func _play_cast(event: CombatEvent) -> void:
+## [param landing_delay]: the Defense ward blooms when the flying card lands.
+func _play_cast(event: CombatEvent, landing_delay: float = 0.0) -> void:
 	var duration: float = 0.0 if instant else _cast_settings().duration / playback_speed
 	var kind: int = event.entry.kind()
 	var tier: int = _obi_juice.tier if _obi_juice != null else 0
@@ -834,21 +848,68 @@ func _play_cast(event: CombatEvent) -> void:
 	if kind == CardData.Kind.ATTACK:
 		slots = _cast_target_slots(event)
 	if is_overlay():
-		_stage.play_cast(kind, slots, tier, duration)
+		_stage.play_cast(kind, slots, tier, duration, landing_delay)
 		return
 	if duration <= 0.0:
 		return
 	if _cast_fx == null:
 		_cast_fx = CastFx2D.new(_cast_settings())
 		add_child(_cast_fx)
-	var points: Array[Vector2] = []
-	for enemy: Combatant in _state.enemies:
-		if slots.has(_slots.get(enemy, -1000)) and _views.has(enemy):
-			points.append((_views[enemy] as CombatantView).get_body_global_rect().get_center())
 	var witch_center: Vector2 = _witch_view.get_body_global_rect().get_center()
-	_cast_fx.cast(witch_center, kind, points, tier, duration)
+	_cast_fx.cast(witch_center, kind, tier, duration, landing_delay)
 	if kind != CardData.Kind.ATTACK:
-		_witch_view.play_flash(_cast_settings().kind_color(kind).lightened(0.4), duration)
+		_witch_view.play_flash(_flight_settings.kind_color(kind).lightened(0.4), duration)
+
+
+## Where the actor in [param slot] is on the screen now (global pixels), [constant Vector2.INF] when unknown:
+## the card flights aim at it every frame.
+func _screen_point(slot: int) -> Vector2:
+	if is_overlay():
+		var point: Vector2 = _stage.get_screen_point(slot)
+		return point if point.is_finite() else _stage.get_screen_anchor(slot)
+	if slot == CombatStage.WITCH:
+		return _witch_view.get_body_global_rect().get_center()
+	if slot == CombatStage.FAMILIAR:
+		return _obi_view.get_body_global_rect().get_center()
+	for enemy: Combatant in _slots:
+		if _slots[enemy] == slot and _views.has(enemy):
+			return _views[enemy].get_body_global_rect().get_center()
+	return Vector2.INF
+
+
+## The flight of a witch card's ACTIVATION (SDD 9): empty when instant, when the beat is zero (every other wait
+## vanishes too) or when its target has no screen point.
+func _plan_flight(event: CombatEvent) -> CardFlightPlan:
+	var kind: int = event.entry.kind()
+	var aimed: Array[int] = []
+	var living: Array[int] = []
+	for enemy: Combatant in _state.enemies:
+		if _slots.has(enemy):
+			living.append(_slots[enemy])
+	if kind == CardData.Kind.ATTACK:
+		aimed = _cast_target_slots(event)
+	var plan: CardFlightPlan = CardFlightPlan.build(kind, event.replay, aimed, living, event.entry.card.sweep,
+			playback_speed, instant or _beat() <= 0.0, _flight_settings)
+	if plan.is_empty():
+		return plan
+	var leg: CardFlightPlan.Leg = plan.legs[0]
+	if leg.slot != CardFlightPlan.NO_SLOT and not _screen_point(leg.slot).is_finite():
+		return CardFlightPlan.new()
+	return plan
+
+
+func _launch_flight(event: CombatEvent, plan: CardFlightPlan) -> void:
+	if plan.is_empty():
+		return
+	var from: Rect2 = _sequence_column.get_entry_global_rect(event.entry)
+	if not from.has_area():
+		from = _sequence_column.get_global_rect()
+		from = Rect2(from.get_center(), Vector2.ZERO)
+	var colors: Array[Color] = CardKindPalette.get_default().colors_of(event.entry.card)
+	if colors.is_empty():
+		colors = [_flight_settings.kind_color(event.entry.kind())]
+	var tier: int = _obi_juice.tier if _obi_juice != null else 0
+	_flight_layer.launch(plan, from, colors, tier)
 
 
 func _cast_settings() -> CastSettings:
@@ -1340,7 +1401,11 @@ func _beat() -> float:
 
 
 func _wait(fraction: float) -> void:
-	var seconds: float = _beat() * fraction
+	await _wait_seconds(_beat() * fraction)
+
+
+## A wait of absolute [param seconds] (already divided by the playback speed).
+func _wait_seconds(seconds: float) -> void:
 	if seconds <= 0.0 or not is_inside_tree():
 		return
 	var tween: Tween = create_tween()
@@ -1471,9 +1536,14 @@ func _play_event(event: CombatEvent) -> void:
 				_sfx.play_activation(event)
 			var source_view: CombatantView = _views.get(event.source)
 			var casts: bool = event.source != null and event.source.is_witch and event.entry != null and event.entry.card != null
+			var flight: CardFlightPlan = null
 			if casts:
-				# The witch does not lunge: Obi casts a spell for the card's kind, every resolution (replays too).
-				_play_cast(event)
+				# The witch does not lunge: Obi casts a spell for the card's kind, every resolution (replays too),
+				# and the card flies; the hit lands when it lands. This is the only place flights start (the drag
+				# preview runs on an engine clone and never gets here; enemy turns have no card).
+				flight = _plan_flight(event)
+				_play_cast(event, flight.land_time() if event.entry.kind() == CardData.Kind.DEFENSE else 0.0)
+				_launch_flight(event, flight)
 			elif is_overlay() and _slots.has(event.source):
 				_stage.play_lunge(_slots[event.source], _lunge_target_slot(event), _beat())
 			if source_view != null:
@@ -1482,7 +1552,10 @@ func _play_event(event: CombatEvent) -> void:
 				if event.action != null:
 					# Enemy actions are not in the sequence: name the move over the enemy instead.
 					source_view.spawn_popup(event.action.display_name, status_color, popup_time)
-			await _wait(0.5)
+			if flight != null and not flight.is_empty():
+				await _wait_seconds(flight.land_time())
+			else:
+				await _wait(0.5)
 		CombatEvent.Type.SHIELD_CHANGED:
 			_refresh_combatant(event.target)
 			if event.text == "spent":

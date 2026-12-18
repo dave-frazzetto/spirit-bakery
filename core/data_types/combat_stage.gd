@@ -34,11 +34,18 @@ func play_lunge(_slot: int, _target_slot: int, _duration: float) -> void:
 	pass
 
 
-## Obi casts the witch's card (playtest 13/12): a spell of [param kind] ([enum CardData.Kind]) lasting about
-## [param duration] seconds. Attack: a bolt flies to each of [param target_slots]; Defense: a ward blooms around
-## the witch; Utility: sparkles rise from Obi. [param tier] is the sequence-length tier (0 none, 1 glow,
+## Where the actor in [param slot] is on the screen right now (viewport pixels, the middle of its body): the
+## target a card flight aims at, read every frame. [constant Vector2.INF] when the slot has no actor.
+func get_screen_point(_slot: int) -> Vector2:
+	return Vector2.INF
+
+
+## Obi casts the witch's card (playtest 13/12): body language of [param kind] ([enum CardData.Kind]) lasting about
+## [param duration] seconds. Attack: Obi bobs towards [param target_slots]; Defense: Obi spins and a ward blooms
+## around the witch [param landing_delay] seconds in, when the flying card lands; Utility: Obi rises. The card
+## itself flies in the combat scene (SDD 9). [param tier] is the sequence-length tier (0 none, 1 glow,
 ## 2 fire, 3 fireworks) and escalates the look ([CastSettings]).
-func play_cast(_kind: int, _target_slots: Array[int], _tier: int, _duration: float) -> void:
+func play_cast(_kind: int, _target_slots: Array[int], _tier: int, _duration: float, _landing_delay: float = 0.0) -> void:
 	pass
 
 

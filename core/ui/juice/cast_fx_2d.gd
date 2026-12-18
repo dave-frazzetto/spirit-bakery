@@ -1,7 +1,8 @@
 class_name CastFx2D
 extends Node2D
-## The 2D twin of [CastFx3D] for the standalone Combat Test (no 3D stage, no Obi): the same three spells drawn
-## from the witch's position with tweens and pooled CPU particle bursts. Tunables are in [CastSettings]
+## The 2D twin of [CastFx3D] for the standalone Combat Test (no 3D stage, no Obi): the Defense ward and the tier
+## glow / flames / fireworks drawn from the witch's position with tweens and pooled CPU particle bursts (the
+## card's own flight is the [CardFlightLayer]). Tunables are in [CastSettings]
 ## (3D metres become pixels through [member CastSettings.pixels_per_metre]).
 
 const SOFT_DOT: Texture2D = preload("res://core/ui/juice/soft_dot.tres")
@@ -51,8 +52,9 @@ func active_count() -> int:
 	return n
 
 
-## Plays one cast from [param from] (global position of the witch) at [param targets] (global positions).
-func cast(from: Vector2, kind: int, targets: Array[Vector2], tier: int, duration: float) -> void:
+## Plays one cast from [param from] (global position of the witch); the ward blooms [param landing_delay]
+## seconds in, when the flying card lands.
+func cast(from: Vector2, kind: int, tier: int, duration: float, landing_delay: float = 0.0) -> void:
 	if duration <= 0.0:
 		return
 	var ppm: float = _settings.pixels_per_metre
@@ -61,43 +63,18 @@ func cast(from: Vector2, kind: int, targets: Array[Vector2], tier: int, duration
 	_glow(from, _settings.tier_glow_size(tier) * ppm, glow_color, duration)
 	match kind:
 		CardData.Kind.DEFENSE:
-			_ward(from, ppm, scale_mult, tier, duration)
-		CardData.Kind.UTILITY:
-			_burst(from + Vector2(0, 20), _settings.sparkle_particles, _settings.sparkle_color.lerp(glow_color, 0.25),
-					0.7, _settings.sparkle_height * ppm * 0.9, 12.0, Vector2.ZERO, 7.0 * scale_mult, Vector2(0, -1), false)
-		_:
-			_attack(from, targets, ppm, scale_mult, tier, duration)
+			if landing_delay <= 0.0:
+				_ward(from, ppm, scale_mult, tier, duration)
+			else:
+				var wait: Tween = create_tween()
+				wait.tween_interval(landing_delay)
+				wait.tween_callback(_ward.bind(from, ppm, scale_mult, tier, duration))
 	if tier >= 2:
 		_burst(from + Vector2(0, 30), _settings.fire_particles, Color(1.0, 0.55, 0.15), 0.55, ppm * 1.2, 25.0,
 				Vector2(0, -90), 9.0, Vector2(0, -1), false)
 	if tier >= 3:
 		_burst(from + Vector2(0, -50), _settings.firework_particles, Color.WHITE, 0.8, ppm * 2.0, 180.0,
 				Vector2(0, 160), 6.0, Vector2(0, -1), true)
-
-
-func _attack(from: Vector2, targets: Array[Vector2], ppm: float, scale_mult: float, tier: int, duration: float) -> void:
-	var color: Color = _settings.bolt_color.lerp(_settings.tier_color(tier), 0.35 if tier > 0 else 0.0)
-	var travel: float = maxf(duration * _settings.bolt_travel, 0.02)
-	var size: float = _settings.bolt_size * ppm * scale_mult
-	var index: int = 0
-	for end: Vector2 in targets:
-		var sprite: Sprite2D = _take_sprite()
-		_place(sprite, from, size, color, 0.0)
-		var path := _track(sprite)
-		path.tween_interval(duration * _settings.bolt_launch + 0.02 * index)
-		index += 1
-		path.tween_callback(_place.bind(sprite, from, size, color, 1.0))
-		path.tween_property(sprite, ^"global_position", end, travel).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-		path.tween_callback(_impact.bind(sprite, end, size, color, duration))
-
-
-func _impact(sprite: Sprite2D, at: Vector2, size: float, color: Color, duration: float) -> void:
-	var flash: float = maxf(duration * 0.35, 0.05)
-	var fade := _track(sprite).set_parallel()
-	fade.tween_property(sprite, ^"scale", Vector2.ONE * _sprite_scale(size * 2.6), flash)
-	fade.tween_property(sprite, ^"modulate:a", 0.0, flash)
-	fade.chain().tween_callback(func() -> void: sprite.visible = false)
-	_burst(at, _settings.impact_particles, color, 0.35, 140.0, 180.0, Vector2(0, 220), 6.0, Vector2(0, -1), false)
 
 
 func _ward(from: Vector2, ppm: float, scale_mult: float, tier: int, duration: float) -> void:
