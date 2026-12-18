@@ -6,8 +6,8 @@ tags: []
 generated:
   by: arkouda/0.8.0
   at: 2026-12-18T11:05:15Z
-status: draft
-lifecycle: draft
+status: stable
+lifecycle: shipped
 owner: []
 decisions:
   - fights-are-staged-in-depth-with-a-still-home-shot-enemy-turn-camera-shots-and-2d-card-flights-through-combatstage
@@ -20,7 +20,7 @@ decisions:
 
 ## Status
 
-Draft. Slices 1 to 3 are done: fight staging and the home shot, card flights (FR-15 to FR-17), enemy-turn shots, kicks and the camera setting (FR-18, FR-19); slice 4 follows. The Settings panel is reached from the in-game menu only, so it cannot be opened before the first fight (the main menu has no game menu); a main-menu Settings button is left to the owner.
+Done. All four slices are built: fight staging and the home shot, card flights (FR-15 to FR-17), enemy-turn shots, kicks and the camera setting (FR-18, FR-19), and the dressing (FR-20 to FR-22). The Settings panel is reached from the in-game menu only, so it cannot be opened before the first fight (the main menu has no game menu); a main-menu Settings button is left to the owner.
 
 ## Problem
 
@@ -41,7 +41,7 @@ Slice 1 (this first pull request):
 - FR-5: The witch and Obi face away from the camera (placeholders: the same block without eyes, the hat stays). Enemies face the camera. Facing away applies only in the depth variants and lasts until the camera starts gliding back after the fight.
 - FR-6: Actors hop to their slots (a short arc, a small squash on landing, a dust puff), all done within the existing fight glide time, in every variant that moves actors.
 - FR-7: The home shot is a low tilt (about 18 degrees), closer than exploring, translated slightly toward the enemy side so the witch hides the enemies less, with its rotation exactly north. It frames the whole formation inside the free screen area and is completely still whenever the player can act. Its numbers live in `data/world/fight_camera_settings.tres`.
-- FR-8: In the depth variants enemy badges (health, block, intent, statuses) sit above their heads, and the witch's and Obi's badges stay below the feet as today. The above or below choice is a field in `data/dungeon/fight_layout.tres`. In the flat row fallback every badge stays exactly as today. The per-frame sliding rule for badges is slice 4.
+- FR-8: In the depth variants enemy badges (health, block, intent, statuses) sit above their heads, and the witch's and Obi's badges stay below the feet as today. The above or below choice is a field in `data/dungeon/fight_layout.tres`. In the flat row fallback every badge stays exactly as today. The per-frame sliding rule for badges is FR-22.
 - FR-9: An enemy spawned mid fight takes the first free place (front before back, a rear place is never directly behind a standing front enemy) and nobody already standing moves.
 - FR-10: In the flat row fallback the camera is exactly today's for the whole fight (no home shot, no push-ins). Kicks still play there (slice 3).
 - FR-11: The fight camera helper (`FightCameraRig`) is separate from the shared follow camera. The follow camera only gains what the helper needs: glides of position, rotation and field of view, and framing maths that take a rotation and field of view as arguments.
@@ -62,9 +62,9 @@ Slice 3 (enemy turns and the option):
 
 Slice 4 (dressing):
 
-- FR-20: Every enemy group not in the fight fades for the fight; props and gathering spots fade only when they block the view.
-- FR-21: A simple abyss backdrop (dark fog colour) so the low camera never sees empty void.
-- FR-22: The per frame badge sliding rule for enemy badges above heads, and a short ease toward the party on victory before the camera is released.
+- [x] FR-20: Every enemy group not in the fight fades for the fight; props and gathering spots fade only when they block the view.
+- [x] FR-21: A simple abyss backdrop (dark fog colour) so the low camera never sees empty void.
+- [x] FR-22: The per frame badge sliding rule for enemy badges above heads, and a short ease toward the party on victory before the camera is released.
 
 ## Non-Goals
 

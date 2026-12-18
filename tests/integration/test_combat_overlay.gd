@@ -186,3 +186,33 @@ func test_finish_reports_without_routing() -> void:
 	assert_eq(SceneRouter.current_scene_id, routed_before, "no route")
 	assert_false(SceneRouter.is_changing(), "no route pending")
 	assert_true(is_instance_valid(scene))
+
+
+## Slides every badge up by a fixed amount, as a stage that moves overlapping badges apart would.
+class SlidingStage:
+	extends FakeStage
+	var shift: Vector2 = Vector2(0, -90)
+	var sizes_seen: Dictionary[int, Vector2] = {}
+
+	func resolve_badge_anchors(sizes: Dictionary[int, Vector2], delta: float, snap: bool = false) -> Dictionary[int, Vector2]:
+		sizes_seen = sizes
+		var anchors: Dictionary[int, Vector2] = super.resolve_badge_anchors(sizes, delta, snap)
+		for slot: int in anchors:
+			anchors[slot] += shift
+		return anchors
+
+
+func test_badges_follow_the_resolved_anchors_while_other_reads_stay_raw() -> void:
+	var req: CombatRequest = D.request([K.card(1, [])], [K.enemy(10), K.enemy(10)], 20, 3)
+	var stage := SlidingStage.new()
+	var scene: CombatScene = await _overlay(req, stage)
+	await get_tree().process_frame
+	var engine: CombatEngine = scene.get_engine()
+	var view: CombatantView = scene.get_combatant_view(engine.witch)
+	var bottom: Vector2 = view.get_global_rect().position + Vector2(view.size.x * 0.5, view.size.y)
+	assert_almost_eq(bottom, stage.anchors[CombatStage.WITCH] + stage.shift, Vector2.ONE, "the badge sits on the resolved anchor")
+	assert_eq(stage.get_screen_anchor(CombatStage.WITCH), stage.anchors[CombatStage.WITCH], "the raw anchor is unchanged")
+	assert_true(stage.sizes_seen.has(CombatStage.FAMILIAR) and stage.sizes_seen.has(0) and stage.sizes_seen.has(1), "a size per column")
+	for size: Vector2 in stage.sizes_seen.values():
+		assert_gt(size.x, 0.0)
+	scene.finish(false)

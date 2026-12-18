@@ -380,6 +380,11 @@ func is_dead() -> bool:
 ## Places the badge column so its bottom centre sits on [param anchor] (viewport pixels, just above the actor);
 ## with [param below] its TOP centre sits on the anchor (just under the actor's feet).
 ## [constant Vector2.INF] (no actor) hides it; a fallen combatant stays hidden.
+## The badge's size (pixels) as [method place_at_anchor] lays it out: the badge width and the column's height.
+func get_badge_size() -> Vector2:
+	return Vector2(badge_width, _vbox.get_combined_minimum_size().y)
+
+
 func place_at_anchor(anchor: Vector2, below: bool = false) -> void:
 	if not anchor.is_finite():
 		visible = false

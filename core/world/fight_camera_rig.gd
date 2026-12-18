@@ -13,6 +13,8 @@ var _home: FightCameraPose
 var _kick_tween: Tween
 var _ease_tween: Tween
 var _pushed: bool = false
+## True from the victory ease until the camera is released: [method ease_home] does nothing, so nothing snaps it back.
+var _victory_held: bool = false
 
 ## Emitted when the home ease finished or was cleared (a waiter wakes).
 signal eased_home
@@ -90,6 +92,7 @@ func go_home(points: Array[Vector3], mirrored: bool, seconds: float) -> void:
 	_active = true
 	_home = pose
 	_pushed = false
+	_victory_held = false
 	await _camera.glide_to_pose(pose.position, pose.rotation, pose.fov, seconds)
 
 
@@ -104,6 +107,7 @@ func release(seconds: float) -> void:
 	_kill_ease()
 	_active = false
 	_home = null
+	_victory_held = false
 	await _camera.release(seconds)
 
 
@@ -114,6 +118,7 @@ func reset() -> void:
 	_active = false
 	_home = null
 	_pushed = false
+	_victory_held = false
 	_camera.snap()
 	eased_home.emit()
 
@@ -177,6 +182,38 @@ func push_in(point: Vector3, strength: float, seconds: float, keep_in_frame: Arr
 	_camera.glide_to_pose(target.position, target.rotation, target.fov, seconds)
 
 
+## The victory ease (SDD 9, Camera: Victory): moves the camera [param fraction] of the way from the home shot to
+## [param point] (the party's chest), keeping the same look direction. The advance is halved until every
+## [param keep_in_frame] point stays in the viewport and, when valid, [param position_ok] (Callable(Vector3) -> bool,
+## false when the camera would end inside a solid prop) accepts the place. It replaces any running ease or push, never
+## awaits, and leaves the camera off the home shot (so [method is_at_home] is false) until [method release].
+## [param seconds] <= 0 sets it at once. Does nothing without a stored home.
+func ease_toward(point: Vector3, fraction: float, seconds: float, keep_in_frame: Array[Vector3],
+		position_ok: Callable = Callable()) -> void:
+	if not _active or _home == null or fraction <= 0.0:
+		return
+	var s: FightCameraSettings = get_settings()
+	var target := FightCameraPose.new()
+	target.rotation = _home.rotation
+	target.fov = _home.fov
+	var to_point: Vector3 = point - _home.position
+	var advance: float = fraction
+	var ok: bool = false
+	for i: int in 6:
+		target.position = _home.position + to_point * advance
+		ok = _keeps_in_frame(target, keep_in_frame, s.push_in_edge_margin) \
+				and (not position_ok.is_valid() or bool(position_ok.call(target.position)))
+		if ok:
+			break
+		advance *= 0.5
+	if not ok:
+		return
+	_kill_ease()
+	_pushed = true
+	_victory_held = true
+	_camera.glide_to_pose(target.position, target.rotation, target.fov, seconds)
+
+
 func _keeps_in_frame(pose: FightCameraPose, points: Array[Vector3], margin: float) -> bool:
 	if points.is_empty():
 		return true
@@ -196,7 +233,7 @@ func _keeps_in_frame(pose: FightCameraPose, points: Array[Vector3], margin: floa
 ## fires at the end) and returns the tween (null when it is already there or snapped). A non-empty
 ## [param new_points] re-frames the home shot first (an enemy spawned). [param seconds] <= 0 snaps.
 func ease_home(seconds: float, new_points: Array[Vector3] = [], mirrored: bool = false) -> Tween:
-	if not _active or _home == null:
+	if not _active or _home == null or _victory_held:
 		return null
 	_kill_ease()
 	if not new_points.is_empty():

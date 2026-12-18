@@ -297,13 +297,13 @@ func _ready() -> void:
 		_apply_overlay_look()
 	_start_fight()
 	if is_overlay():
-		_follow_anchors()
+		_follow_anchors(0.0, true)
 		_fade_in()
 
 
 func _process(delta: float) -> void:
 	if is_overlay():
-		_follow_anchors()
+		_follow_anchors(delta, instant)
 	if _drag.is_dragging():
 		_update_aim_arrow(_drag.get_pointer())
 	_update_obi_juice(delta)
@@ -802,11 +802,17 @@ func _apply_overlay_look() -> void:
 
 ## Overlay mode: every badge column sits on its actor's anchor in the world (above it, or below it when the
 ## stage says so).
-func _follow_anchors() -> void:
+func _follow_anchors(delta: float = 0.0, snap: bool = false) -> void:
+	var sizes: Dictionary[int, Vector2] = {}
+	for who: Combatant in _views:
+		sizes[_slots.get(who, CombatStage.WITCH)] = _views[who].get_badge_size()
+	sizes[CombatStage.FAMILIAR] = _obi_view.get_badge_size()
+	# The stage may slide overlapping badges apart (SDD 9, D8); the base stage returns the raw anchors.
+	var anchors: Dictionary[int, Vector2] = _stage.resolve_badge_anchors(sizes, delta, snap)
 	for who: Combatant in _views:
 		var slot: int = _slots.get(who, CombatStage.WITCH)
-		_views[who].place_at_anchor(_stage.get_screen_anchor(slot), _stage.is_anchor_below(slot))
-	_obi_view.place_at_anchor(_stage.get_screen_anchor(CombatStage.FAMILIAR), _stage.is_anchor_below(CombatStage.FAMILIAR))
+		_views[who].place_at_anchor(anchors.get(slot, Vector2.INF), _stage.is_anchor_below(slot))
+	_obi_view.place_at_anchor(anchors.get(CombatStage.FAMILIAR, Vector2.INF), _stage.is_anchor_below(CombatStage.FAMILIAR))
 
 
 func _fade_in() -> void:
@@ -1492,11 +1498,15 @@ func _shot(event: CombatEvent) -> void:
 	ctx.acted_this_turn = _acted_this_turn
 	ctx.depth = _stage.is_depth_staged()
 	ctx.frame_dirty = _stage.is_frame_dirty()
+	ctx.banner_seconds = overlay_banner_seconds
 	ctx.settings = settings
 	var result: ShotPlan.Result = ShotPlan.plan(event, ctx)
 	if result.is_none():
 		return
 	_stage.play_shot(result.shot, result.slot, result.intensity, result.duration)
+	if result.shot == CombatStage.Shot.VICTORY:
+		# The victory pose is held by the stage until the host releases the camera: nothing to settle.
+		return
 	_camera_touched = true
 	if result.shot == CombatStage.Shot.ENEMY_ACT:
 		_acted_this_turn = true
@@ -1739,6 +1749,7 @@ func _play_event(event: CombatEvent) -> void:
 			_refresh_aim_marker()
 		CombatEvent.Type.FIGHT_ENDED:
 			_refresh_aim_marker(true)
+			_shot(event)
 		CombatEvent.Type.FIGHT_STARTED:
 			pass
 		_:

@@ -61,6 +61,14 @@ static var _cached: FightCameraSettings
 ## Seconds a kick takes to settle at x1, and how many shakes it makes while it does.
 @export_range(0.0, 1.0, 0.01) var kick_seconds: float = 0.18
 @export_range(0.0, 6.0, 0.1) var kick_shake_cycles: float = 1.5
+@export_group("Victory")
+## Seconds the camera eases towards the party under the Victory banner, at x1.
+@export_range(0.0, 3.0, 0.05) var victory_ease_seconds: float = 0.6
+## How far (fraction of the way) the camera moves towards the party's chest.
+@export_range(0.0, 0.6, 0.01) var victory_push_fraction: float = 0.16
+## The ease never lasts longer than this fraction of the banner's time, so it cannot delay the fight's end.
+@export_range(0.1, 1.0, 0.05) var victory_max_banner_fraction: float = 0.8
+@export_group("Speed")
 ## Per playback speed (key = the speed multiplier, 1 / 2 / 4): the factor on every camera time, on the push-in
 ## strength and on the kick size. A speed uses the row of the largest key at or below it; below the smallest key
 ## the fallback is 1.

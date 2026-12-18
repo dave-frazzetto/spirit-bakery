@@ -34,6 +34,8 @@ const FEATURE_SCENE: PackedScene = preload("res://features/dungeon/world/centrep
 @export var fight_layout: FightLayoutSettings
 ## The home shot and hop-in of a fight (empty: the shared `data/world/fight_camera_settings.tres`).
 @export var fight_camera_settings: FightCameraSettings
+## The dark mist walls the low fight camera sees round the room in a depth fight (empty: none).
+@export var abyss_backdrop: AbyssBackdropSettings
 ## The sacrificial well placed where a node's [member MapNodeData.well_spot] names a gathering spot.
 @export var well_scene: PackedScene
 
@@ -81,12 +83,28 @@ var _ambushes: Dictionary[WorldEnemy, Vector2] = {}
 ## Revealed ambushers still popping in: seconds left before their fight may start (so it is framed at full size).
 var _ambush_pops: Dictionary[WorldEnemy, float] = {}
 var _fall_tween: Tween
+## Fades of the running fight (SDD 9, D7): bystander enemy groups and view-blocking props, and the mist walls.
+var _fader: FightFader
+var _backdrop: AbyssBackdrop
+var _faded_bystanders: Array[Node3D] = []
+var _faded_props: Array[Node3D] = []
+## Props that may fade, found once per room (see [method _ensure_fade_cache]); the candidates' boxes, flat, with the
+## index of the prop each belongs to.
+var _prop_units: Array[Node3D] = []
+var _prop_candidates: Array[FightOcclusion.Candidate] = []
+var _prop_of_candidate: Array[int] = []
+var _fade_cache_ready: bool = false
 ## Names of the enemies of the loaded room beaten so far (saved with the run, see [method snapshot_state]).
 var _defeated: Array[StringName] = []
 
 
 func _ready() -> void:
 	_fight_rig = FightCameraRig.new(_camera, fight_camera_settings)
+	_fader = FightFader.new(self)
+	_backdrop = AbyssBackdrop.new()
+	add_child(_backdrop)
+	_backdrop.configure(abyss_backdrop)
+	FightFader.prewarm(_camera)
 	_camera.target = _witch
 	_obi.target = _witch
 	_prompt.visible = false
@@ -105,6 +123,10 @@ func _ready() -> void:
 		load_room(args[0], args[1], args[2], args[3])
 	elif preview_layout != null:
 		_load_preview_if_empty.call_deferred()
+
+
+func _exit_tree() -> void:
+	_end_fade_staging(0.0)
 
 
 func _physics_process(delta: float) -> void:
@@ -179,6 +201,7 @@ func load_room(layout: PackedScene, node: MapNodeData, next_nodes: Array[MapNode
 		_rules.add_enemy(enemy.get_enemy_id(), enemy.role, slot)
 		_enemies.append(enemy)
 	_layout_slot.add_child(_layout)
+	_backdrop.fit_to(_floor_bounds())
 	_apply_light(_layout.light_scale)
 	for door: ExitDoor in _doors:
 		if door.slot >= 0 and door.slot < next_nodes.size():
@@ -267,6 +290,7 @@ func is_exploring() -> bool:
 ## [param seconds] <= 0 jumps.
 func frame_fight(enemy: WorldEnemy, seconds: float) -> void:
 	_witch.stop()
+	_end_fade_staging(0.0)
 	end_fight_staging(false)
 	var actors: Array[PlaceholderBillboard] = _line_actors(enemy)
 	_fight_plan = plan_fight(enemy) if enemy != null else FightPlan.new()
@@ -284,9 +308,16 @@ func frame_fight(enemy: WorldEnemy, seconds: float) -> void:
 	var layout: FightLayoutSettings = fight_layout if fight_layout != null else FightLayoutSettings.new()
 	var lift: float = layout.badge_back_row_lift if _fight_plan.is_depth() and layout.enemy_badges_above else 0.0
 	var points: Array[Vector3] = _frame_points(actors, targets, lift, _back_row_z(targets))
+	var fade_seconds: float = minf(seconds, layout.fade_out_seconds) if seconds > 0.0 else 0.0
 	if _fight_plan.is_depth():
-		await _fight_rig.go_home(points, _fight_plan.variant == FightFormation.Variant.DEPTH_MIRRORED, seconds)
+		var mirrored: bool = _fight_plan.variant == FightFormation.Variant.DEPTH_MIRRORED
+		var home: FightCameraPose = _fight_rig.home_pose(points, mirrored)
+		_apply_fades(enemy, actors, targets, home, layout, fade_seconds)
+		_backdrop.show_for_fight(fade_seconds)
+		await _fight_rig.go_home(points, mirrored, seconds)
 	else:
+		# The flat row keeps today's camera: bystanders fade, props do not.
+		_apply_fades(enemy, actors, targets, null, layout, fade_seconds)
 		await _camera.frame_points(points, seconds)
 	# The hops end inside [param seconds]; wait out any rounding so the fight starts with everyone settled.
 	while is_inside_tree() and _any_hopping(actors):
@@ -331,6 +362,8 @@ func is_party_turned() -> bool:
 ## following, and with [param reset_camera] snaps the camera to the follow view. Idempotent; every abnormal
 ## exit of a fight (abandoned, resumed, failed) calls it with [code]true[/code].
 func end_fight_staging(reset_camera: bool) -> void:
+	if reset_camera:
+		_end_fade_staging(0.0)
 	if _combat_stage != null and reset_camera:
 		_combat_stage.clear_shots()
 	_stop_hops(_staged_enemy)
@@ -346,6 +379,9 @@ func end_fight_staging(reset_camera: bool) -> void:
 func release_camera(seconds: float) -> void:
 	if _combat_stage != null:
 		_combat_stage.clear_shots()
+	# Everything fades back in beside the camera glide.
+	var layout: FightLayoutSettings = fight_layout if fight_layout != null else FightLayoutSettings.new()
+	_end_fade_staging(layout.fade_in_seconds if seconds > 0.0 else 0.0)
 	_turn_party(false)
 	if _fight_rig != null and _fight_rig.is_active():
 		await _fight_rig.release(seconds)
@@ -390,6 +426,13 @@ func make_combat_stage(enemy: WorldEnemy) -> CombatStage:
 		stage.place_ok = func(p: Vector3) -> bool:
 			return FightFormation.is_clear(Rect2(p.x - 0.4, p.z - 0.4, 0.8, 0.8), walkable, obstacles)
 	stage.rig = _fight_rig
+	stage.slide_enabled = s.badge_slide_enabled
+	stage.slide_gap = Vector2(s.badge_slide_gap_x_px, s.badge_slide_gap_y_px)
+	stage.slide_max = s.badge_slide_max_px
+	stage.slide_rate = s.badge_slide_rate
+	stage.slide_edge = s.badge_slide_edge_px
+	stage.on_reframed = _refresh_fades.bind(stage)
+	stage.camera_ok = _camera_clear
 	stage.depth = depth
 	stage.mirrored = plan != null and plan.variant == FightFormation.Variant.DEPTH_MIRRORED
 	_combat_stage = stage
@@ -507,6 +550,24 @@ func mark_centrepiece_spent() -> void:
 
 
 #region Test API (also usable by the host)
+## Forgets the props found for fading (props were added or moved at run time); they are found again at the next fight.
+func refresh_fade_cache() -> void:
+	_prop_units.clear()
+	_prop_candidates.clear()
+	_prop_of_candidate.clear()
+	_fade_cache_ready = false
+
+
+## True while [param node] (an enemy group or a prop) is faded for the running fight.
+func is_faded(node: Node3D) -> bool:
+	return _fader != null and _fader.is_faded(node)
+
+
+## Whether the mist walls are up.
+func is_backdrop_shown() -> bool:
+	return _backdrop != null and _backdrop.is_shown()
+
+
 func get_witch() -> WorldWitch:
 	return _witch
 
@@ -810,6 +871,149 @@ static func _xz_rect(box: AABB) -> Rect2:
 #endregion
 
 
+#region Fades and backdrop
+## Puts the fight's look in place: bystander groups fade for the whole fight, and, in a depth fight ([param home]
+## is the home pose), the props that stand between a camera and an actor. [param seconds] <= 0 is immediate.
+func _apply_fades(enemy: WorldEnemy, actors: Array[PlaceholderBillboard], targets: Array[Vector3], home: FightCameraPose,
+		layout: FightLayoutSettings, seconds: float) -> void:
+	if not layout.fades_enabled:
+		return
+	if home != null:
+		_fader.set_camera_position(home.position)
+	for other: WorldEnemy in _enemies:
+		if other == enemy or not is_instance_valid(other) or not other.visible or other.is_defeated():
+			continue
+		_fader.fade_to(other, layout.bystander_alpha, seconds)
+		_faded_bystanders.append(other)
+	if home == null:
+		return
+	var boxes: Array[FightOcclusion.ActorBox] = []
+	for i: int in mini(actors.size(), targets.size()):
+		if is_instance_valid(actors[i]):
+			boxes.append(FightOcclusion.ActorBox.make(targets[i], actors[i].get_block_height(), actors[i].block_size.x * 0.5))
+	_update_prop_fades(boxes, _fight_cameras(home, boxes), layout, seconds)
+
+
+## After a spawn re-frame: the actors and the home shot changed, so the props in the way are found again.
+func _refresh_fades(stage: WorldCombatStage) -> void:
+	if stage != _combat_stage or _fight_rig == null or _fight_rig.get_home() == null:
+		return
+	var layout: FightLayoutSettings = fight_layout if fight_layout != null else FightLayoutSettings.new()
+	if not layout.fades_enabled:
+		return
+	var boxes: Array[FightOcclusion.ActorBox] = stage.living_actor_boxes()
+	var seconds: float = layout.fade_out_seconds
+	_fader.set_camera_position(_fight_rig.get_home().position)
+	_update_prop_fades(boxes, _fight_cameras(_fight_rig.get_home(), boxes), layout, seconds)
+
+
+## The camera positions the occlusion test uses: the home shot, one approximate push-in per enemy (a slot after
+## the party's two) and the victory pose. Kicks are ignored.
+func _fight_cameras(home: FightCameraPose, boxes: Array[FightOcclusion.ActorBox]) -> Array[Vector3]:
+	var settings: FightCameraSettings = _fight_rig.get_settings()
+	var cameras: Array[Vector3] = [home.position]
+	for i: int in range(FightFormation.FIRST_ENEMY_INDEX, boxes.size()):
+		var chest: Vector3 = boxes[i].feet + Vector3.UP * (boxes[i].height * 0.5)
+		cameras.append(home.position + (chest - home.position) * settings.push_in_fraction)
+	if boxes.size() >= 2:
+		var mid: Vector3 = (boxes[0].feet + boxes[1].feet) * 0.5 + Vector3.UP * (boxes[0].height * 0.5)
+		cameras.append(home.position + (mid - home.position) * settings.victory_push_fraction)
+	return cameras
+
+
+func _update_prop_fades(boxes: Array[FightOcclusion.ActorBox], cameras: Array[Vector3], layout: FightLayoutSettings,
+		seconds: float) -> void:
+	_ensure_fade_cache()
+	var hits: Array[int] = FightOcclusion.blockers(cameras, boxes, _prop_candidates, layout.occlusion_inflate,
+			layout.occlusion_min_samples, layout.occlusion_min_height)
+	var now: Array[Node3D] = []
+	for index: int in hits:
+		var unit: Node3D = _prop_units[_prop_of_candidate[index]]
+		if not now.has(unit) and is_instance_valid(unit):
+			now.append(unit)
+	for unit: Node3D in _faded_props.duplicate():
+		if not now.has(unit):
+			_faded_props.erase(unit)
+			_fader.restore(unit, layout.fade_in_seconds)
+	for unit: Node3D in now:
+		if not _faded_props.has(unit):
+			_faded_props.append(unit)
+			_fader.fade_to(unit, layout.prop_alpha, seconds)
+
+
+## The one place that brings the fight's fades back (and hides the mist): called with 0 by every abnormal exit and
+## the start of a staging, and with the fade-in time by [method release_camera]. Idempotent.
+func _end_fade_staging(seconds: float) -> void:
+	if _fader != null:
+		_fader.restore_all(seconds)
+	_faded_bystanders.clear()
+	_faded_props.clear()
+	if _backdrop != null:
+		_backdrop.hide_after_fight(seconds)
+
+
+## Finds, once per room, the props that may fade and their boxes: walls, gathering spots, centrepieces, wells and
+## plain meshes or billboards. Never doors (they own their materials), the pentagram, ground, enemies or markers.
+func _ensure_fade_cache() -> void:
+	if _fade_cache_ready or _layout == null:
+		return
+	_fade_cache_ready = true
+	_collect_props(_layout)
+	for i: int in _prop_units.size():
+		_collect_candidates(_prop_units[i], i)
+
+
+func _collect_props(node: Node) -> void:
+	if node is ExitDoor or node is Pentagram or node is GroundPatch or node is WorldEnemy or node is Camera3D \
+			or node is Marker3D and not node is FeatureSpot:
+		return
+	var as_3d := node as Node3D
+	if as_3d != null and (node is WallBlock or node is GatheringSpot or node is Centrepiece or node is SacrificialWell \
+			or node is PlaceholderBillboard or node is MeshInstance3D):
+		_prop_units.append(as_3d)
+		return
+	for child: Node in node.get_children(true):
+		_collect_props(child)
+
+
+func _collect_candidates(node: Node, prop: int) -> void:
+	var geometry := node as GeometryInstance3D
+	if geometry != null and geometry.is_inside_tree() and (node is MeshInstance3D or node is Sprite3D or node is Label3D):
+		var box: AABB = geometry.get_aabb()
+		if box.size != Vector3.ZERO:
+			_prop_candidates.append(FightOcclusion.Candidate.make(box, geometry.global_transform))
+			_prop_of_candidate.append(prop)
+	for child: Node in node.get_children(true):
+		_collect_candidates(child, prop)
+
+
+## False when the camera at [param at] would be inside a prop or wall (the victory ease must not end there).
+func _camera_clear(at: Vector3) -> bool:
+	_ensure_fade_cache()
+	for candidate: FightOcclusion.Candidate in _prop_candidates:
+		var local: Vector3 = candidate.xform.affine_inverse() * at
+		if candidate.local_aabb.grow(0.3).has_point(local):
+			return false
+	return true
+
+
+## The united ground patches (x, z) of the layout; an empty rect when there are none.
+func _floor_bounds() -> Rect2:
+	var rects: Array[Rect2] = []
+	if _layout != null:
+		for found: Node in _layout.find_all(GroundPatch):
+			var patch := found as GroundPatch
+			var half := Vector3(patch.size.x * 0.5, 0.0, patch.size.y * 0.5)
+			rects.append(_xz_rect(patch.global_transform * AABB(-half, half * 2.0)))
+	if rects.is_empty():
+		return Rect2()
+	var united: Rect2 = rects[0]
+	for r: Rect2 in rects:
+		united = united.merge(r)
+	return united
+#endregion
+
+
 func _check_touches() -> void:
 	var touching: Array[WorldEnemy] = []
 	for enemy: WorldEnemy in _enemies:
@@ -1010,6 +1214,16 @@ func _refresh_gates() -> void:
 
 
 func _clear_layout() -> void:
+	if _fader != null:
+		_fader.forget()
+	_faded_bystanders.clear()
+	_faded_props.clear()
+	_prop_units.clear()
+	_prop_candidates.clear()
+	_prop_of_candidate.clear()
+	_fade_cache_ready = false
+	if _backdrop != null:
+		_backdrop.hide_after_fight(0.0)
 	if _layout != null:
 		_layout_slot.remove_child(_layout)
 		_layout.queue_free()

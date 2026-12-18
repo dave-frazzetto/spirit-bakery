@@ -31,6 +31,21 @@ var depth: bool = false
 var mirrored: bool = false
 var _frame_dirty: bool = false
 var _rig_connected: bool = false
+## Called (no arguments) after the home shot re-framed for a spawned enemy: the room refreshes its fades.
+var on_reframed: Callable
+## Callable(Vector3) -> bool: false when the camera may not stand there (inside a prop); vets the victory ease.
+var camera_ok: Callable
+## The victory pose is held (after [constant CombatStage.Shot.VICTORY]) until the host releases the camera, so a
+## settle or a scene exit never snaps it home.
+var _victory_held: bool = false
+
+## Badge sliding (SDD 9, D8), depth fights only; tunables from [FightLayoutSettings] set by the room.
+var slide_enabled: bool = false
+var slide_gap: Vector2 = Vector2(12.0, 8.0)
+var slide_max: float = 260.0
+var slide_rate: float = 16.0
+var slide_edge: float = 8.0
+var _slider := BadgeSlider.new()
 
 var _camera: Camera3D
 var _witch: PlaceholderBillboard
@@ -98,6 +113,26 @@ func get_screen_point(slot: int) -> Vector2:
 
 func is_anchor_below(slot: int) -> bool:
 	return slot < 0 or not enemy_badges_above
+
+
+## In a depth fight, badges that would overlap on screen slide apart (see [BadgeSlide]); the flat row keeps the raw
+## anchors exactly as before.
+func resolve_badge_anchors(sizes: Dictionary[int, Vector2], delta: float, snap: bool = false) -> Dictionary[int, Vector2]:
+	var raw: Dictionary[int, Vector2] = super.resolve_badge_anchors(sizes, delta, snap)
+	if not depth or not slide_enabled or _camera == null or not is_instance_valid(_camera) or not _camera.is_inside_tree():
+		return raw
+	var items: Array[BadgeSlide.Item] = []
+	for slot: int in sizes:
+		if _dead.has(slot):
+			_slider.forget(slot)
+			continue
+		var priority: int = 0 if slot == WITCH else (1 if slot == FAMILIAR else slot + 2)
+		items.append(BadgeSlide.Item.make(slot, raw[slot], sizes[slot], is_anchor_below(slot), priority))
+	var view: Rect2 = _camera.get_viewport().get_visible_rect().grow(-slide_edge)
+	var slid: Dictionary[int, Vector2] = _slider.update(items, view, slide_gap, slide_max, slide_rate, delta, snap)
+	for slot: int in slid:
+		raw[slot] = slid[slot]
+	return raw
 
 
 ## The unit direction on the ground from the actors to the camera (+z for a camera without yaw).
@@ -220,7 +255,7 @@ func play_shot(shot: int, slot: int, intensity: float, duration: float) -> void:
 	_connect_rig()
 	match shot:
 		Shot.ENEMY_ACT:
-			if not depth or not rig.is_active():
+			if not depth or not rig.is_active() or _victory_held:
 				return
 			var actor: PlaceholderBillboard = get_actor(slot)
 			if actor == null:
@@ -230,10 +265,26 @@ func play_shot(shot: int, slot: int, intensity: float, duration: float) -> void:
 		Shot.KICK:
 			rig.kick(intensity, duration)
 		Shot.HOME:
-			if not depth or not rig.is_active():
+			if not depth or not rig.is_active() or _victory_held:
 				return
+			var reframed: bool = _frame_dirty
 			rig.ease_home(duration, living_frame_points() if _frame_dirty else ([] as Array[Vector3]), mirrored)
 			_frame_dirty = false
+			if reframed and on_reframed.is_valid():
+				on_reframed.call()
+		Shot.VICTORY:
+			if not depth or not rig.is_active():
+				return
+			var party: PlaceholderBillboard = get_actor(WITCH)
+			if party == null:
+				return
+			var mid: Vector3 = party.global_position
+			var friend: PlaceholderBillboard = get_actor(FAMILIAR)
+			if friend != null:
+				mid = (mid + friend.global_position) * 0.5
+			var chest: Vector3 = mid + Vector3(0, party.get_block_height() * 0.5, 0)
+			_victory_held = true
+			rig.ease_toward(chest, intensity, duration, _party_points(), camera_ok)
 
 
 func clear_shots() -> void:
@@ -241,7 +292,26 @@ func clear_shots() -> void:
 		return
 	rig.clear_kick()
 	if rig.is_active():
-		rig.ease_home(0.0)
+		rig.ease_home(0.0)  # a no-op while the rig holds the victory pose
+
+
+## True after the victory ease started (the pose is held until the camera is released).
+func is_victory_held() -> bool:
+	return _victory_held
+
+
+## Boxes of the witch, Obi and every living enemy where they stand now (for the fade occlusion test).
+func living_actor_boxes() -> Array[FightOcclusion.ActorBox]:
+	var boxes: Array[FightOcclusion.ActorBox] = []
+	var slots: Array[int] = [WITCH, FAMILIAR]
+	for slot: int in _enemies.size():
+		if not _dead.has(slot):
+			slots.append(slot)
+	for slot: int in slots:
+		var actor: PlaceholderBillboard = get_actor(slot)
+		if actor != null:
+			boxes.append(FightOcclusion.ActorBox.make(actor.global_position, actor.get_block_height(), actor.block_size.x * 0.5))
+	return boxes
 
 
 func _connect_rig() -> void:
@@ -283,6 +353,8 @@ func living_frame_points() -> Array[Vector3]:
 ## Removes every actor made for a spawned enemy (the fight is over).
 func free_spawned() -> void:
 	_frame_dirty = false
+	_victory_held = false
+	_slider.clear()
 	for actor: PlaceholderBillboard in _spawned:
 		if is_instance_valid(actor):
 			actor.queue_free()
