@@ -372,7 +372,8 @@ func unlock_door() -> void:
 
 
 #region Cards
-## Every non-token, non-hexed, non-hidden CardData in [param dir] (the grimoire's scan; other files are skipped).
+## Every non-token, non-hexed, non-hidden CardData in [param dir], inactive cards included (listed as "(inactive)" so they
+## can be tried; other files are skipped).
 static func load_cards(dir: String) -> Array[CardData]:
 	var out: Array[CardData] = []
 	for file: String in ResourceLoader.list_directory(dir):
@@ -649,7 +650,8 @@ func _refresh() -> void:
 
 
 func _card_line(card: CardData) -> String:
-	return "%s%s  (cost %d)" % [card.display_name, " [hexed]" if card.hexed else "", card.cost]
+	return "%s%s%s  (cost %d)" % [card.display_name, " [hexed]" if card.hexed else "",
+			"" if card.is_active() else " (inactive)", card.cost]
 
 
 ## One "Current HP" control: a SpinBox 0..max with "Full heal" and "Set to 1". [member apply] gets the new value;

@@ -11,9 +11,10 @@ extends Resource
 @export var starting_familiars: Dictionary[StringName, int] = {&"obi": 1}
 
 
-## A fresh copy of the starting deck's cards (empty when no deck is set).
+## A fresh copy of the starting deck's active cards (empty when no deck is set): an inactive card never starts a game
+## ([method CardData.is_active]).
 func get_starting_cards() -> Array[CardData]:
 	var cards: Array[CardData] = []
 	if starting_deck != null:
-		cards.assign(starting_deck.cards)
+		cards.assign(starting_deck.cards.filter(func(card: CardData) -> bool: return card != null and card.is_active()))
 	return cards

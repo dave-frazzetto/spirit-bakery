@@ -29,7 +29,9 @@ static func hexed_version(card: CardData) -> CardData:
 	if id == &"":
 		return null
 	_ensure_loaded()
-	return _by_base_id.get(id, null)
+	var version: CardData = _by_base_id.get(id, null)
+	# A hexed card switched off on its own (ADR cards-have-an-active-switch) is never sold: it would vanish on the next load.
+	return version if version != null and version.is_active() else null
 
 
 ## The base card behind a hexed card, or null.

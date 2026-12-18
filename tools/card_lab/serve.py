@@ -4,8 +4,8 @@
     python3 tools/card_lab/serve.py [--port 8321] [--no-browser]
 
 Cards are read from data/cards/*.tres each time the page loads. "Save to Godot" runs the project's own card importer
-(addons/card_importer), first as a check and then for the cards you tick. Anything else you changed is kept in
-tools/card_lab/design.csv. Only this computer can reach the page. GODOT overrides the Godot binary.
+(addons/card_importer), first as a check and then for the cards you tick (a new card is written inactive unless its
+Active box is ticked). Builds and roles are kept in tools/card_lab/design.csv. Only this computer can reach the page. GODOT overrides the Godot binary.
 """
 import argparse
 import hashlib

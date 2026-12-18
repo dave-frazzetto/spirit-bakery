@@ -87,6 +87,8 @@ func flags(key: String) -> Dictionary[StringName, bool]:
 	return out
 
 
+## Saved card paths. A card that is gone or not a card fails; an inactive card ([method CardData.is_active]) is dropped
+## quietly, so the list may come back shorter (ADR cards-have-an-active-switch).
 func deck(key: String) -> Array[CardData]:
 	var out: Array[CardData] = []
 	for path: Variant in array(key):
@@ -97,7 +99,8 @@ func deck(key: String) -> Array[CardData]:
 		if card == null:
 			fail("%s: %s is not a card" % [key, path])
 			return []
-		out.append(card)
+		if card.is_active():
+			out.append(card)
 	return out
 
 
@@ -224,7 +227,8 @@ func strings(key: String) -> Array[String]:
 	return out
 
 
-## An array of card references (a resource path, or a merged card recipe: see [CardRefs]); every card must load.
+## An array of card references (a resource path, or a merged card recipe: see [CardRefs]); every card must load. An
+## inactive card (a cauldron card when either half is) is dropped quietly, so the list may come back shorter.
 func cards(key: String) -> Array[CardData]:
 	var out: Array[CardData] = []
 	for raw: Variant in array(key):
@@ -232,5 +236,6 @@ func cards(key: String) -> Array[CardData]:
 		if card == null:
 			fail("%s: a card is gone or malformed" % key)
 			return []
-		out.append(card)
+		if card.is_active():
+			out.append(card)
 	return out

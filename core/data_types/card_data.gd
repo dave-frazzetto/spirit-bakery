@@ -12,6 +12,11 @@ enum School { NONE, DREAMS }
 
 ## Card name shown on the card.
 @export var display_name: String = "New Card"
+## Active: the card is part of the game. Off, it never reaches players (reward offers, the bone shop, the Grimoire, new
+## games' decks) and every copy disappears from saved decks when a game loads; the debug menu and the Combat Test still
+## list it, marked inactive, so it can be tried (ADR cards-have-an-active-switch). Use [method is_active], which also
+## follows a hexed card's base card and both halves of a cauldron card.
+@export var active: bool = true
 ## Flavor text. If [member rules_text] is empty the card view builds rules text
 ## from the effects' descriptions.
 @export_multiline var description: String = ""
@@ -72,6 +77,22 @@ enum School { NONE, DREAMS }
 @export var target_rule: Targeting.Rule = Targeting.Rule.OPPONENT_FRONT
 ## Effects applied in order every time the card resolves (play and every replay).
 @export var effects: Array[CardEffect] = []
+
+
+## Whether the card is in the game: [member active], and also its base card's for a hexed card, both halves' for a cauldron
+## card and the original's for a fight-local spored copy.
+func is_active() -> bool:
+	if spored_from != null:
+		return spored_from.is_active()
+	if merged_from.size() == 2:
+		return merged_from[0] != null and merged_from[1] != null and merged_from[0].is_active() and merged_from[1].is_active()
+	if not active:
+		return false
+	if hexed and hexed_of != &"":
+		var base_path: String = "res://data/cards".path_join(String(hexed_of) + ".tres")
+		var base: CardData = load(base_path) as CardData if ResourceLoader.exists(base_path) else null
+		return base == null or base.is_active()
+	return true
 
 
 ## Rules text shown on the card: explicit text, otherwise the effects' descriptions.
