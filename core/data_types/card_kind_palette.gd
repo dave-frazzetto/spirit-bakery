@@ -3,8 +3,8 @@ extends Resource
 ## Card colours and kind names. Edit `data/card_kind_palette.tres`.
 ##
 ## A card's colour comes from what it does, never set by hand (PRD new-moonlight-meter FR-18, FR-19; [method colors_of]):
-## attack red, defense blue, spender yellow, link cards pink, everything else purple. A card has one colour, or two solid
-## halves side by side. The kind NAME ([method name_of]) still follows [member CardData.kind], as do Obi's casts.
+## spender yellow, link cards pink, attack red, defense blue, everything else purple. A card has one colour; only a plain
+## card that both attacks and defends has two solid halves side by side. The kind NAME ([method name_of]) still follows [member CardData.kind], as do Obi's casts.
 
 const DEFAULT_PATH := "res://data/card_kind_palette.tres"
 
@@ -42,17 +42,16 @@ static func get_default() -> CardKindPalette:
 
 
 ## The one or two colours of [param card], left to right, from what it does:
-## - a link card (Moon-phase, Wildcard, dynamic cost, Fits anywhere) is pink, pink and yellow when it is a spender;
-## - a spender is yellow, with red on its left when it attacks or blue when it defends;
+## - a spender (it spends Moonlight) is yellow, whatever else it does;
+## - a link card (Moon-phase, Wildcard, dynamic cost, Fits anywhere) is pink;
 ## - a plain card is red when it attacks, blue when it defends, red and blue when it does both;
 ## - an enemy card that only hurts the witch (Spore) is the curse colour; anything else (draw, utility) is purple.
 func colors_of(card: CardData) -> Array[Color]:
 	if card == null:
 		return [utility_color]
-	var spender: bool = card.has_spend_gate()
+	if card.has_spend_gate():
+		return [spender_color]
 	if card.moon_phase or card.wildcard or card.dynamic_cost or card.fits_anywhere:
-		if spender:
-			return [link_color, spender_color]
 		return [link_color]
 	var attack: bool = false
 	var defense: bool = false
@@ -66,12 +65,6 @@ func colors_of(card: CardData) -> Array[Color]:
 			self_harm = true
 		if effect.protects(card.target_rule):
 			defense = true
-	if spender:
-		if attack:
-			return [attack_color, spender_color]
-		if defense:
-			return [defense_color, spender_color]
-		return [spender_color]
 	if attack and defense:
 		return [attack_color, defense_color]
 	if attack:
