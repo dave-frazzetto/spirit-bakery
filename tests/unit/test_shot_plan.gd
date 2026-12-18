@@ -192,3 +192,57 @@ func test_flat_row_has_kicks_only() -> void:
 
 func test_fight_ended_has_no_shot() -> void:
 	assert_true(ShotPlan.plan(_simple(CombatEvent.Type.FIGHT_ENDED), ctx).is_none())
+
+
+func _ended(text: String) -> CombatEvent:
+	var e := _simple(CombatEvent.Type.FIGHT_ENDED)
+	e.text = text
+	return e
+
+
+func test_won_depth_fight_gives_victory() -> void:
+	ctx.banner_seconds = 1.0
+	var r: ShotPlan.Result = ShotPlan.plan(_ended("won"), ctx)
+	assert_eq(r.shot, CombatStage.Shot.VICTORY)
+	assert_eq(r.slot, CombatStage.WITCH)
+	assert_almost_eq(r.duration, settings.victory_ease_seconds, 0.0001)
+
+
+func test_victory_has_no_shot_when_it_cannot_play() -> void:
+	ctx.banner_seconds = 1.0
+	assert_true(ShotPlan.plan(_ended("lost"), ctx).is_none(), "lost")
+	ctx.depth = false
+	assert_true(ShotPlan.plan(_ended("won"), ctx).is_none(), "flat row")
+	ctx.depth = true
+	ctx.motion_disabled = true
+	assert_true(ShotPlan.plan(_ended("won"), ctx).is_none(), "motion disabled")
+	ctx.motion_disabled = false
+	ctx.instant = true
+	assert_true(ShotPlan.plan(_ended("won"), ctx).is_none(), "instant")
+	ctx.instant = false
+	ctx.banner_seconds = 0.0
+	assert_true(ShotPlan.plan(_ended("won"), ctx).is_none(), "no banner")
+
+
+func test_victory_duration_is_divided_by_speed_and_capped_by_the_banner() -> void:
+	ctx.banner_seconds = 1.0
+	ctx.speed = 2.0
+	var fast: ShotPlan.Result = ShotPlan.plan(_ended("won"), ctx)
+	assert_almost_eq(fast.duration, minf(settings.victory_ease_seconds * settings.time_scale(2.0), settings.victory_max_banner_fraction), 0.0001)
+	ctx.speed = 1.0
+	ctx.banner_seconds = 0.1
+	var short: ShotPlan.Result = ShotPlan.plan(_ended("won"), ctx)
+	assert_almost_eq(short.duration, 0.1 * settings.victory_max_banner_fraction, 0.0001)
+
+
+func test_new_fade_and_backdrop_resources_load_and_are_sane() -> void:
+	var layout: FightLayoutSettings = load("res://data/dungeon/fight_layout.tres") as FightLayoutSettings
+	assert_not_null(layout)
+	assert_lt(layout.bystander_alpha, 1.0)
+	assert_gte(layout.fade_out_seconds, 0.0)
+	assert_gte(layout.fade_in_seconds, 0.0)
+	assert_gte(layout.badge_slide_max_px, 0.0)
+	var backdrop: AbyssBackdropSettings = load("res://data/dungeon/abyss_backdrop_settings.tres") as AbyssBackdropSettings
+	assert_not_null(backdrop)
+	assert_true(settings.victory_max_banner_fraction <= 1.0)
+

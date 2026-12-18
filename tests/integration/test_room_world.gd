@@ -342,3 +342,197 @@ func test_a_spawn_without_places_fans_out_next_to_its_spawner() -> void:
 	var spawned: PlaceholderBillboard = stage.get_actor(guard.get_actors().size())
 	assert_almost_eq(spawned.position, near.position + stage.spawn_offset, Vector3.ONE * 0.001)
 	stage.free_spawned()
+
+
+#region Fades and backdrop (SDD 9, D7)
+## A room built in code: a wide ground patch, the spawn, two optional enemy groups far apart (the fight one and a
+## bystander), taken from the combat room's own encounter.
+func _fade_room() -> PackedScene:
+	var source: Node = CATALOG.combat_room.instantiate()
+	var encounter: EncounterData = (source.find_children("*", "WorldEnemy", true, false)[0] as WorldEnemy).encounter
+	source.free()
+	var root := RoomLayout.new()
+	root.name = "FadeRoom"
+	var spawn := Marker3D.new()
+	spawn.name = "Spawn"
+	root.add_child(spawn)
+	var ground := GroundPatch.new()
+	ground.size = Vector2(60, 60)
+	root.add_child(ground)
+	var places: Array[Vector3] = [Vector3(-6, 0, 2), Vector3(14, 0, -10)]
+	for i: int in 2:
+		var enemy := WorldEnemy.new()
+		enemy.name = "Group%d" % i
+		enemy.role = RoomRules.Role.OPTIONAL
+		enemy.optional_slot = i
+		enemy.encounter = encounter
+		enemy.position = places[i]
+		root.add_child(enemy)
+	for child: Node in root.get_children():
+		child.owner = root
+	var packed := PackedScene.new()
+	packed.pack(root)
+	root.free()
+	return packed
+
+
+func _fade_world() -> RoomWorld:
+	var world: RoomWorld = _world(_fade_room(), _node(MapNodeData.Kind.COMBAT, "fades"), _next(0))
+	return world
+
+
+func _group(world: RoomWorld, name: String) -> WorldEnemy:
+	for enemy: WorldEnemy in world.get_enemies():
+		if enemy.name == name:
+			return enemy
+	return null
+
+
+func _sprite_alphas(enemy: WorldEnemy) -> Array[float]:
+	var alphas: Array[float] = []
+	for actor: PlaceholderBillboard in enemy.get_actors():
+		for sprite: Node in actor.find_children("*", "Sprite3D", true, false):
+			alphas.append((sprite as Sprite3D).modulate.a)
+	return alphas
+
+
+## A tall wall just short of the first enemy, across the line from the home camera.
+func _add_blocking_wall(world: RoomWorld, fight: WorldEnemy) -> WallBlock:
+	var home: FightCameraPose = world._fight_rig.get_home()
+	var target: Vector3 = fight.get_actors()[0].global_position
+	var wall := WallBlock.new()
+	wall.size = Vector3(4.0, 4.0, 0.4)
+	world.get_layout().add_child(wall)
+	var at: Vector3 = home.position.lerp(target, 0.85)
+	wall.global_position = Vector3(at.x, 0.0, at.z)
+	var dir: Vector3 = target - home.position
+	wall.rotation.y = atan2(dir.x, dir.z)
+	world.refresh_fade_cache()
+	return wall
+
+
+func test_a_bystander_group_fades_for_the_fight_and_everything_returns() -> void:
+	var world: RoomWorld = _fade_world()
+	var fight: WorldEnemy = _group(world, "Group0")
+	var other: WorldEnemy = _group(world, "Group1")
+	var before: Array[float] = _sprite_alphas(other)
+	await world.frame_fight(fight, 0.0)
+	assert_true(world.get_fight_plan().is_depth())
+	assert_true(world.is_faded(other), "the group that is not in the fight fades")
+	assert_false(world.is_faded(fight), "the fight's own group never does")
+	for a: float in _sprite_alphas(other):
+		assert_lt(a, 1.0)
+	assert_true(world.is_backdrop_shown(), "the mist is up in a depth fight")
+	world.finish_fight(fight, true)
+	assert_true(world.is_faded(other), "the fight look stays through the banner")
+	await world.release_camera(0.0)
+	assert_false(world.is_faded(other))
+	assert_eq(_sprite_alphas(other), before, "exactly as before")
+	assert_false(world.is_backdrop_shown())
+
+
+func test_a_blocking_prop_fades_and_one_out_of_the_way_does_not() -> void:
+	var world: RoomWorld = _fade_world()
+	var fight: WorldEnemy = _group(world, "Group0")
+	await world.frame_fight(fight, 0.0)
+	var wall: WallBlock = _add_blocking_wall(world, fight)
+	assert_false(world.is_faded(wall))
+	var aside := WallBlock.new()
+	aside.size = Vector3(4.0, 4.0, 0.4)
+	world.get_layout().add_child(aside)
+	aside.global_position = Vector3(-25, 0, 20)
+	world.refresh_fade_cache()
+	# The refresh a spawn re-frame runs: the actors and the home shot stay, the props are tested again.
+	world._refresh_fades(world.make_combat_stage(fight) as WorldCombatStage)
+	assert_true(world.is_faded(wall), "the wall between the camera and an enemy fades")
+	assert_false(world.is_faded(aside), "a wall that hides nobody stays solid")
+	wall.global_position += Vector3(40, 0, 0)
+	world.refresh_fade_cache()
+	world._refresh_fades(world._combat_stage)
+	await wait_seconds(world.fight_layout.fade_in_seconds + 0.15)
+	assert_false(world.is_faded(wall), "a prop that no longer blocks is un-faded by the next refresh")
+	world.end_fight_staging(true)
+	assert_false(world.is_faded(wall), "an abandoned fight brings it back at once")
+
+
+func test_framing_a_fight_twice_leaves_no_stale_fade() -> void:
+	var world: RoomWorld = _fade_world()
+	var fight: WorldEnemy = _group(world, "Group0")
+	var other: WorldEnemy = _group(world, "Group1")
+	await world.frame_fight(fight, 0.0)
+	await world.frame_fight(other, 0.0)
+	assert_true(world.is_faded(fight), "the first group is a bystander of the second fight")
+	assert_false(world.is_faded(other))
+	world.end_fight_staging(true)
+	assert_false(world.is_faded(fight))
+	assert_false(world.is_faded(other))
+
+
+func test_the_flat_row_fades_bystanders_but_not_props() -> void:
+	var world: RoomWorld = _fade_world()
+	var layout := FightLayoutSettings.new()
+	layout.depth_enabled = false
+	world.fight_layout = layout
+	var fight: WorldEnemy = _group(world, "Group0")
+	var other: WorldEnemy = _group(world, "Group1")
+	var wall := WallBlock.new()
+	wall.size = Vector3(4.0, 4.0, 0.4)
+	world.get_layout().add_child(wall)
+	wall.global_position = fight.global_position + Vector3(0, 0, 1.0)
+	world.refresh_fade_cache()
+	await world.frame_fight(fight, 0.0)
+	assert_eq(world.get_fight_variant(), FightFormation.Variant.ROW)
+	assert_true(world.is_faded(other), "bystanders fade in the flat row")
+	assert_false(world.is_faded(wall), "props do not: the camera is today's")
+	assert_false(world.is_backdrop_shown(), "and there is no mist")
+	world.end_fight_staging(true)
+
+
+func test_fades_can_be_turned_off() -> void:
+	var world: RoomWorld = _fade_world()
+	var layout := FightLayoutSettings.new()
+	layout.fades_enabled = false
+	world.fight_layout = layout
+	var fight: WorldEnemy = _group(world, "Group0")
+	await world.frame_fight(fight, 0.0)
+	assert_false(world.is_faded(_group(world, "Group1")))
+	world.end_fight_staging(true)
+
+
+func test_the_victory_pose_is_held_until_the_camera_is_released() -> void:
+	var world: RoomWorld = _fade_world()
+	var fight: WorldEnemy = _group(world, "Group0")
+	await world.frame_fight(fight, 0.0)
+	var stage := world.make_combat_stage(fight) as WorldCombatStage
+	var home: Vector3 = world.get_camera().global_position
+	stage.play_shot(CombatStage.Shot.VICTORY, CombatStage.WITCH, 0.16, 0.0)
+	assert_true(stage.is_victory_held())
+	var moved: Vector3 = world.get_camera().global_position
+	assert_false(world.is_camera_at_home(), "the camera left the home shot")
+	assert_lt(moved.distance_to(home), 20.0)
+	stage.clear_shots()
+	assert_almost_eq(world.get_camera().global_position, moved, Vector3.ONE * 0.001, "a settle does not snap it home")
+	stage.play_shot(CombatStage.Shot.HOME, CombatStage.WITCH, 1.0, 0.0)
+	assert_almost_eq(world.get_camera().global_position, moved, Vector3.ONE * 0.001, "and no home ease follows")
+	world.finish_fight(fight, true)
+	assert_almost_eq(world.get_camera().global_position, moved, Vector3.ONE * 0.001, "nor does finishing the fight")
+	stage.clear_shots()  # the freed combat scene still holds its stage and settles it on exit
+	assert_almost_eq(world.get_camera().global_position, moved, Vector3.ONE * 0.001, "nor does the scene's exit")
+	await world.release_camera(0.0)
+	assert_true(world.get_camera().is_following())
+
+
+func test_depth_badges_keep_raw_anchors_in_the_flat_row() -> void:
+	var world: RoomWorld = _fade_world()
+	var layout := FightLayoutSettings.new()
+	layout.depth_enabled = false
+	world.fight_layout = layout
+	var fight: WorldEnemy = _group(world, "Group0")
+	await world.frame_fight(fight, 0.0)
+	var stage := world.make_combat_stage(fight) as WorldCombatStage
+	var sizes: Dictionary[int, Vector2] = {CombatStage.WITCH: Vector2(200, 80), 0: Vector2(200, 80), 1: Vector2(200, 80)}
+	var anchors: Dictionary[int, Vector2] = stage.resolve_badge_anchors(sizes, 0.1, true)
+	for slot: int in sizes:
+		assert_eq(anchors[slot], stage.get_screen_anchor(slot), "slot %d is not slid" % slot)
+	world.end_fight_staging(true)
+#endregion

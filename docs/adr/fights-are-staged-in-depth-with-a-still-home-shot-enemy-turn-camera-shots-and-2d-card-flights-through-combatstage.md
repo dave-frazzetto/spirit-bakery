@@ -38,12 +38,12 @@ Planned for the later slices, recorded here so the whole is one decision:
 
 - **Enemy-turn shots** (slice 3): the combat scene names the moment (`play_shot`) and the stage decides what the camera does; a node-free `ShotPlan` decides shot, intensity and duration; push-ins and damage kicks on enemy turns only, a two state "Disable camera movements" switch (own ADR). As built: `Shot.VICTORY` exists but is slice 4; extra stage methods `clear_shots`, `get_shot_settings`, `is_depth_staged`, `is_frame_dirty`, `camera_ease` (+ `eased_home`); kicks are additive camera `h_offset` / `v_offset`; there is no shot for FIGHT_ENDED (exits call `clear_shots`).
 - **Card flights** (slice 2): one 2D flight per card kind in the combat scene's own layer, aimed at `CombatStage.get_screen_point` each frame, so the combat feature stays world-agnostic.
-- **Dressing** (slice 4): fading groups and blocking props, an abyss backdrop, per frame badge sliding, a victory ease.
+- **Dressing** (slice 4, as built): bystander enemy groups fade for the whole fight and props only when they hide an actor in a depth fight (`FightFader` per-instance overrides, `FightOcclusion` oriented test, restored through `RoomWorld._end_fade_staging` on every exit; `ExitDoor` and `Pentagram` never fade), mist walls (`AbyssBackdrop`) shown in depth fights only, per frame badge sliding through `CombatStage.resolve_badge_anchors(sizes, delta, snap)` (the base class returns the raw anchors, so the Combat Test is unchanged; `WorldCombatStage` slides in depth fights), and `Shot.VICTORY`: a short ease towards the party under the Victory banner, held by the stage until `release_camera`, never in the flat row, with motion disabled, at instant, or on a loss.
 
 ## Consequences
 
 - The shop front and the editor previews behave exactly as before; a unit test pins the framing equivalence.
 - Fights in tight rooms keep today's look; a fit report shows how many groups fall back.
-- Enemy badges above heads may overlap the rear row until slice 4's sliding rule.
+- Enemy badges above heads that overlap slide apart (slice 4).
 - The prologue and the abyss edge fight use the same staging.
 - New tunables live in two designer resources; the SDD, PRD and the amended ADRs are the written record.

@@ -34,6 +34,8 @@ class Context extends RefCounted:
 	var acted_this_turn: bool = false
 	## An enemy spawned: the home shot must re-frame.
 	var frame_dirty: bool = false
+	## Seconds of the Victory banner; the victory ease needs a banner to play under.
+	var banner_seconds: float = 0.0
 	var settings: FightCameraSettings
 
 
@@ -71,6 +73,13 @@ static func plan(event: CombatEvent, ctx: Context) -> Result:
 			result.slot = ctx.slots[source]
 			result.intensity = size
 			result.duration = settings.kick_seconds * settings.time_scale(ctx.speed)
+		CombatEvent.Type.FIGHT_ENDED:
+			if event.text != "won" or not ctx.depth or ctx.motion_disabled or ctx.banner_seconds <= 0.0:
+				return result
+			result.shot = CombatStage.Shot.VICTORY
+			result.slot = CombatStage.WITCH
+			result.intensity = settings.victory_push_fraction
+			result.duration = minf(settings.victory_ease_seconds * settings.time_scale(ctx.speed), ctx.banner_seconds * settings.victory_max_banner_fraction)
 		CombatEvent.Type.PLAYER_TURN_STARTED:
 			if not ctx.depth:
 				return result

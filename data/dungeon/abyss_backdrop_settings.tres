@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="AbyssBackdropSettings" format=3]
+
+[ext_resource type="Script" path="res://features/dungeon/data_types/abyss_backdrop_settings.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+enabled = true
+color = Color(0.2, 0.14, 0.3, 1)
+mist_margin = 3.0
+mist_height = 9.0
+mist_alpha = 0.95
+sides_north = true
+sides_west = true
+sides_east = true
+sides_south = false

@@ -18,7 +18,8 @@ const WITCH := -1
 const FAMILIAR := -2
 
 ## Camera moments the combat scene names (SDD 9). The scene only says WHICH moment; the stage decides the camera.
-## VICTORY exists for the victory ease of a later slice and is not played yet.
+## VICTORY is the short ease towards the party under the Victory banner of a won depth fight; the stage holds that
+## pose until the host releases the camera.
 enum Shot { HOME, ENEMY_ACT, KICK, VICTORY }
 
 
@@ -33,6 +34,17 @@ func get_screen_anchor(_slot: int) -> Vector2:
 ## cover the enemies they fight.
 func is_anchor_below(_slot: int) -> bool:
 	return false
+
+
+## Where the badges of [param sizes] (slot -> badge size in pixels) are drawn this frame: the raw
+## [method get_screen_anchor] of each slot, or, on a stage that slides overlapping badges apart (SDD 9, D8), the anchor
+## plus an eased offset. [param delta] <= 0 moves nothing (a peek); [param snap] jumps to the final places (first
+## placement, instant play). Anchors that other code reads (aim, flights, juice) stay the raw ones.
+func resolve_badge_anchors(sizes: Dictionary[int, Vector2], _delta: float, _snap: bool = false) -> Dictionary[int, Vector2]:
+	var anchors: Dictionary[int, Vector2] = {}
+	for slot: int in sizes:
+		anchors[slot] = get_screen_anchor(slot)
+	return anchors
 
 
 ## The actor in [param slot] attacks or acts towards [param target_slot]

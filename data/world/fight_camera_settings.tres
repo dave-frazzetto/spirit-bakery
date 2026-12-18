@@ -29,6 +29,9 @@ kick_clank_size = 0.025
 kick_full_damage = 12
 kick_seconds = 0.18
 kick_shake_cycles = 1.5
+victory_ease_seconds = 0.6
+victory_push_fraction = 0.16
+victory_max_banner_fraction = 0.8
 speed_time_scale = Dictionary[int, float]({
 1: 1.0,
 2: 0.5,

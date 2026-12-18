@@ -56,3 +56,31 @@ extends Resource
 ## Smallest xz distance (metres) between a spawn place and any living enemy; keep it at or below half of the
 ## enemy spacing so the front flanks stay usable.
 @export_range(0.1, 3.0, 0.05) var spawn_place_gap: float = 0.9
+
+@export_group("Fades")
+## False = nothing fades in a fight.
+@export var fades_enabled: bool = true
+## Alpha of the enemy groups that are not in the fight (they stay faded for the whole fight).
+@export_range(0.0, 1.0, 0.01) var bystander_alpha: float = 0.15
+## Alpha of a prop that stands between the fight camera and an actor.
+@export_range(0.0, 1.0, 0.01) var prop_alpha: float = 0.25
+@export_range(0.0, 2.0, 0.01) var fade_out_seconds: float = 0.35
+@export_range(0.0, 2.0, 0.01) var fade_in_seconds: float = 0.3
+## Metres a prop's box is grown by when testing whether it hides an actor.
+@export_range(0.0, 1.0, 0.01) var occlusion_inflate: float = 0.15
+## How many of an actor's nine sample points must be hidden by one prop for it to count as blocking.
+@export_range(1, 9) var occlusion_min_samples: int = 2
+## Props whose box is lower than this (metres) are decals and ground, never blockers.
+@export_range(0.0, 2.0, 0.05) var occlusion_min_height: float = 0.2
+
+@export_group("Badge sliding")
+## False = badges stay on their raw anchors.
+@export var badge_slide_enabled: bool = true
+@export_range(0.0, 100.0, 1.0) var badge_slide_gap_x_px: float = 12.0
+@export_range(0.0, 100.0, 1.0) var badge_slide_gap_y_px: float = 8.0
+## Largest distance (pixels) a badge may slide from its anchor.
+@export_range(0.0, 800.0, 1.0) var badge_slide_max_px: float = 260.0
+## Easing rate (per second) of a badge towards its slid place.
+@export_range(1.0, 60.0, 0.5) var badge_slide_rate: float = 16.0
+## Pixels kept free between a slid badge and the viewport edge.
+@export_range(0.0, 100.0, 1.0) var badge_slide_edge_px: float = 8.0
