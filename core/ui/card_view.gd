@@ -52,20 +52,13 @@ var cost_override: int = -1:
 	set(value):
 		dimmed = value
 		modulate = Color(1, 1, 1, 0.45) if dimmed else Color.WHITE
-## Show the moon badge of a spender (the Moonlight its spend gate asks) on the art's top right corner.
-@export var show_spend_badge: bool = true:
-	set(value):
-		show_spend_badge = value
-		if is_node_ready():
-			_refresh_spend_badge()
 ## While the card is held over the sequence column (the play preview): -1 nothing, 1 its gate would light (pay),
-## 0 it would stay unlit (the same numbers as [code]SequenceEntry.GATE_*[/code]). The badge and the "Spend N:" clause
-## light or grey by it, so the card never says two different things.
+## 0 it would stay unlit (the same numbers as [code]SequenceEntry.GATE_*[/code]). The moon cost clause lights or greys
+## by it.
 var spend_preview: int = -1:
 	set(value):
 		spend_preview = value
 		if is_node_ready():
-			_refresh_spend_badge()
 			if card != null:
 				_rules_label.text = _rules_bbcode()
 ## Show the keyword tooltip beside the card while it is hovered.
@@ -75,22 +68,19 @@ var spend_preview: int = -1:
 		if not value:
 			_hide_tooltip()
 
-@export_group("Spend clause")
-## Colour of a "Spend N:" clause the Moonlight pool can pay now (and of every clause where there is no pool to read).
+@export_group("Moon cost clause")
+## The moon glyph that opens a spender's clause, before its Moonlight cost ("(moon)2: Draw 2 cards", like a mana symbol;
+## PRD new-moonlight-meter FR-22). White art, tinted by the colours below.
+@export var moon_glyph: Texture2D = preload("res://assets/art/ui/moon_glyph.png")
+## Height of the moon glyph in the rules text, in pixels.
+@export_range(12, 64) var moon_glyph_size: int = 26
+## Colour of the moon glyph when the clause is lit (or there is no meter to read), and when it is not.
+@export var moon_glyph_color: Color = Color(1.0, 0.86, 0.3)
+@export var moon_glyph_grey_color: Color = Color(0.6, 0.6, 0.68)
+## Colour of a moon cost clause the Moonlight meter can pay now (and of every clause where there is no meter to read).
 @export var spend_lit_color: Color = Color(0.55, 0.78, 1.0)
-## Colour of a "Spend N:" clause the pool cannot pay now.
+## Colour of a moon cost clause the meter cannot pay now.
 @export var spend_grey_color: Color = Color(0.72, 0.72, 0.77)
-## Colour of the moon badge's number: as written, when the held card would light, when it would stay unlit.
-@export var spend_badge_color: Color = Color(1.0, 0.92, 0.65)
-@export var spend_badge_lit_color: Color = Color(1.0, 0.98, 0.85)
-@export var spend_badge_unlit_color: Color = Color(0.62, 0.62, 0.7)
-## The badge's background and border: as written, would light, would stay unlit.
-@export var spend_badge_bg: Color = Color(0.07, 0.05, 0.12, 0.92)
-@export var spend_badge_border: Color = Color(1.0, 0.86, 0.4, 0.9)
-@export var spend_badge_lit_bg: Color = Color(0.5, 0.36, 0.04, 0.95)
-@export var spend_badge_lit_border: Color = Color(1.0, 0.95, 0.6)
-@export var spend_badge_unlit_bg: Color = Color(0.12, 0.12, 0.15, 0.95)
-@export var spend_badge_unlit_border: Color = Color(0.45, 0.45, 0.5)
 @export_group("Spore overlay")
 ## Sickly tint laid over a spored card.
 @export var spore_tint: Color = Color(0.62, 0.78, 0.12, 0.3)
@@ -109,9 +99,6 @@ var spend_preview: int = -1:
 @onready var _rarity_label: Label = %RarityLabel
 @onready var _spore_overlay: Control = %SporeOverlay
 @onready var _hex_border: ColorRect = %HexBorder
-@onready var _spend_badge: PanelContainer = %SpendBadge
-@onready var _spend_icon: MoonIcon = %SpendIcon
-@onready var _spend_label: Label = %SpendLabel
 
 ## The card's border, corners and margins (its centre is not drawn: [method _draw] fills the body first).
 var _style: StyleBoxFlat
@@ -120,8 +107,6 @@ var _frame: StyleBoxEmpty
 ## The body colours from [method CardKindPalette.body_colors_of], left to right.
 var _body_colors: Array[Color] = [Color(0.16, 0.13, 0.18)]
 var _tooltip: KeywordTooltip
-## The moon badge's own style box (its colours follow [member spend_preview]).
-var _badge_style: StyleBoxFlat
 ## Hovered now (pointer, or a touch selection through [method simulate_hover]).
 var _hovered: bool = false
 ## Touch mode: the gesture of the finger on the card.
@@ -143,8 +128,6 @@ func _ready() -> void:
 		_apply_input_mode()
 	_spore_overlay.draw.connect(_draw_spores)
 	_setup_hex_border()
-	_badge_style = (_spend_badge.get_theme_stylebox(&"panel") as StyleBoxFlat).duplicate()
-	_spend_badge.add_theme_stylebox_override(&"panel", _badge_style)
 	visibility_changed.connect(func() -> void:
 		if not is_visible_in_tree():
 			_hide_tooltip())
@@ -257,7 +240,6 @@ func _refresh() -> void:
 	_spore_overlay.visible = card != null and card.is_spored()
 	_spore_overlay.queue_redraw()
 	_hex_border.visible = card != null and card.hexed
-	_refresh_spend_badge()
 	if card == null:
 		_name_label.text = "-"
 		_cost_label.text = ""
@@ -282,9 +264,10 @@ func _refresh() -> void:
 		_show_tooltip.call_deferred()
 
 
-## The rules text as BBCode, centred. A "Spend N:" clause is moon blue; with a fight's live numbers it is lit when the
-## Moonlight pool can pay it now and grey when it cannot (PRD moonlight-currency FR-16); while the card is held over the
-## column ([member spend_preview]) it follows the play preview instead. A card with its own rules text
+## The rules text as BBCode, centred. A spender's clause opens with the moon glyph and its cost, like a mana symbol
+## ("(moon)2: Draw 2 cards"), and is moon blue; with a fight's live numbers it is lit when the Moonlight meter can pay
+## it now and grey when it cannot (PRD moonlight-currency FR-16); while the card is held over the column
+## ([member spend_preview]) it follows the play preview instead. A card with its own rules text
 ## is drawn as written.
 func _rules_bbcode() -> String:
 	var live: bool = not live_info.is_empty()
@@ -295,45 +278,22 @@ func _rules_bbcode() -> String:
 		for part: Dictionary in card.rules_parts(live_info, live):
 			var text: String = _bb_escape(part["text"])
 			if part["clause"]:
-				# "Spend 2:" never breaks between the word and its number.
-				text = text.replace("Spend ", "Spend\u00a0")
-				# Held over the column, the play preview decides (it sees the replay fill the meter first); otherwise
-				# the meter as it is now.
+				# Held over the column, the play preview decides; otherwise the meter as it is now.
 				var lit: bool = spend_preview == 1 if spend_preview >= 0 else (part["lit"] or not live)
 				var tint: Color = spend_lit_color if lit else spend_grey_color
-				text = "[color=#%s]%s[/color]" % [tint.to_html(false), text]
+				var body: String = _bb_escape(part["body"])
+				text = "%s[color=#%s]%d:%s[/color]" % [_moon_glyph_bbcode(lit), tint.to_html(false), part["cost"],
+						" " + body if body != "" else ""]
 			pieces.append(text)
 	return "[center]%s[/center]" % ". ".join(pieces)
 
 
-## The moon badge (PRD new-moonlight-meter FR-22): a spender shows the Moonlight it asks, also in the peeking hand;
-## while held over the column it lights or greys by [member spend_preview].
-func _refresh_spend_badge() -> void:
-	var cost: int = card.spend_cost() if card != null else -1
-	_spend_badge.visible = show_spend_badge and cost >= 0
-	if not _spend_badge.visible:
-		return
-	_spend_label.text = str(cost)
-	var tint: Color = spend_badge_color
-	var bg: Color = spend_badge_bg
-	var border: Color = spend_badge_border
-	match spend_preview:
-		1:
-			_spend_icon.state = MoonIcon.State.LIT
-			tint = spend_badge_lit_color
-			bg = spend_badge_lit_bg
-			border = spend_badge_lit_border
-		0:
-			_spend_icon.state = MoonIcon.State.UNLIT
-			tint = spend_badge_unlit_color
-			bg = spend_badge_unlit_bg
-			border = spend_badge_unlit_border
-		_:
-			_spend_icon.state = MoonIcon.State.PLAIN
-	_spend_label.add_theme_color_override(&"font_color", tint)
-	if _badge_style != null:
-		_badge_style.bg_color = bg
-		_badge_style.border_color = border
+## The moon glyph as an inline image, gold when [param lit], grey otherwise; empty without a glyph texture.
+func _moon_glyph_bbcode(lit: bool) -> String:
+	if moon_glyph == null or moon_glyph.resource_path.is_empty():
+		return "Spend\u00a0"
+	var tint: Color = moon_glyph_color if lit else moon_glyph_grey_color
+	return "[img=%dx%d color=#%s]%s[/img]" % [moon_glyph_size, moon_glyph_size, tint.to_html(false), moon_glyph.resource_path]
 
 
 static func _bb_escape(text: String) -> String:

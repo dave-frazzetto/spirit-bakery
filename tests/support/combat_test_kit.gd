@@ -119,7 +119,7 @@ static func shield_fx(amount: int, rule: Targeting.Rule = R.SELF) -> GainShieldE
 	return e
 
 
-## The spend gate: pays [param cost] Moonlight once, on the entry's first resolution, when the meter holds enough.
+## The spend gate: pays [param cost] Moonlight once, when the card is played, when the meter holds enough.
 static func spend(cost: int = 2) -> SpendMoonlightEffect:
 	var e := SpendMoonlightEffect.new()
 	e.cost = cost

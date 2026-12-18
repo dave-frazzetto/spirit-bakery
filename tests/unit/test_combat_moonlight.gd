@@ -167,6 +167,26 @@ func test_a_spender_pays_before_its_own_gain() -> void:
 	assert_true(entry.gate_evaluated and entry.gate_paid)
 
 
+## ADR moonlight-spenders-pay-when-played: a spender pays from the meter as it is when played, before the replay of the
+## cards before it fills it further (what the player sees on the meter is what decides).
+func test_a_spender_pays_from_the_meter_shown_when_played() -> void:
+	var s: CombatSettings = _ladder()
+	var per: int = s.moonlight_per_resolution
+	# After the first card the meter shows per; the replay of that card would add another per before the spender resolves.
+	var short: CardData = K.card(1, [K.spend(per + 1), K.paid(K.dmg(5))])
+	var e: CombatEngine = _engine([_idle()], [_filler(0), short], s)
+	e.play_card(0)
+	e.play_card(0)
+	assert_false(e.sequence.entries[1].gate_paid, "short when played, even though the replay then filled the meter")
+	assert_eq(_enemy_hits(e.event_log), [] as Array[int])
+	var exact: CardData = K.card(1, [K.spend(per), K.paid(K.dmg(5))])
+	e = _engine([_idle()], [_filler(0), exact], s)
+	e.play_card(0)
+	e.play_card(0)
+	assert_true(e.sequence.entries[1].gate_paid, "the meter shown covers it")
+	assert_eq(e.moonlight(), per * 2, "paid at play, then the replay and its own resolution add")
+
+
 func test_a_lit_entry_fires_on_every_replay_without_paying_again() -> void:
 	var s: CombatSettings = _ladder()
 	var per: int = s.moonlight_per_resolution

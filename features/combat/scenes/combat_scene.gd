@@ -1424,7 +1424,7 @@ func _play_event(event: CombatEvent) -> void:
 			_show_message("Second Wind: Obi keeps you on your feet")
 			await _wait(0.8)
 		CombatEvent.Type.GATE_RESOLVED:
-			# A spender's first resolution: its entry shows lit or unlit from now on; a paid gate flashes the meter.
+			# A spender was played: its entry shows lit or unlit from now on; a paid gate flashes the meter.
 			var lit: bool = event.text == "lit"
 			_sequence_column.set_gate(event.entry, SequenceEntry.GATE_LIT if lit else SequenceEntry.GATE_UNLIT, not instant)
 			if lit:

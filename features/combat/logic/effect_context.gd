@@ -21,7 +21,7 @@ var echoed_inside: bool = false
 ## the dead enemy's old place for on-death effects, so a split takes its place.
 var spawn_at: int = -1
 ## Moonlight meter (PRD new-moonlight-meter): whether the entry's spend gate ([SpendMoonlightEffect]) is lit on THIS
-## resolution. It pays once, on the first resolution, and stores the result on the entry
+## resolution. It pays once, when the card is played, and stores the result on the entry
 ## ([member SequenceEntry.gate_paid]); on every replay the gate copies it back here. Effects after the gate read it
 ## ([member CardEffect.if_paid], [member CardEffect.paid_bonus]).
 var paid: bool = false

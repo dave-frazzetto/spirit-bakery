@@ -184,7 +184,7 @@ func _tooltip() -> String:
 		if _cap <= 0 or t < _cap:
 			marks.append(str(t))
 	var cap_text: String = ", up to %d" % _cap if _cap > 0 else ""
-	var text: String = "Moonlight: +1 every time one of your cards resolves, replays included%s. A card that says \"Spend N:\" pays N once, when it first resolves: with enough Moonlight it lights up and its paid effect fires on every replay; short, it stays unlit for good. Empties at the end of your turn." % cap_text
+	var text: String = "Moonlight: +1 every time one of your cards resolves, replays included%s. A card with a moon cost (moon N:) pays N once, when you play it: with enough Moonlight it lights up and its paid effect fires on every replay; short, it stays unlit for good. Empties at the end of your turn." % cap_text
 	if not marks.is_empty():
 		text += " Marks at %s." % ", ".join(marks)
 	return text
