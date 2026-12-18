@@ -186,10 +186,27 @@ func play_card(hand_index: int, target: Combatant = null) -> bool:
 	entry.mana_paid = cost
 	entry.hand_others = hand.size()
 	_add_entry(entry)
+	_pay_spend_gate(entry)
 	_replay_all()
 	idle_auto_ends = 0
 	_auto_end_if_stuck(false)
 	return true
+
+
+## A spender pays its spend gate ([SpendMoonlightEffect]) when it is PLAYED, before the replay (PRD new-moonlight-meter
+## FR-4, ADR moonlight-spenders-pay-when-played): the meter shown at that moment decides. With enough Moonlight the cost
+## is subtracted and the entry is LIT for good; short, it is UNLIT for good and nothing is taken. Every resolution, the
+## first one included, reads the stored result. GATE_RESOLVED tells the view.
+func _pay_spend_gate(entry: SequenceEntry) -> void:
+	var cost: int = entry.card.spend_cost()
+	if cost < 0:
+		return
+	var paid: bool = spend_moonlight(cost, entry)
+	entry.gate_evaluated = true
+	entry.gate_paid = paid
+	var resolved: CombatEvent = _witch_context(entry).make_event(CombatEvent.Type.GATE_RESOLVED, witch, cost)
+	resolved.text = "lit" if paid else "unlit"
+	record(resolved)
 
 
 ## Sacrifices the hand card: it goes to the discard pile and gives the flat

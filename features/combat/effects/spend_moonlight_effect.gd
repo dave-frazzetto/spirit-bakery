@@ -1,11 +1,12 @@
 class_name SpendMoonlightEffect
 extends CardEffect
 ## The spend gate of the Moonlight meter (PRD new-moonlight-meter FR-4..FR-7; ADR
-## moonlight-is-a-meter-that-fills-per-resolution-and-spenders-pay-once-when-played). It pays ONCE, on its entry's first
-## resolution, automatically: with enough Moonlight the fixed [member cost] is subtracted and the entry is LIT, otherwise
-## it is UNLIT and nothing is subtracted. The result is stored on the [SequenceEntry] ([member SequenceEntry.gate_paid])
-## and never recomputed: every replay of a lit entry fires the paid effects again without paying, an unlit one never
-## retries. It always pays when it can, whatever the paid effects would change. The effects after it follow:
+## moonlight-spenders-pay-when-played). It pays ONCE, when the card is PLAYED, before the replay
+## ([method CombatEngine._pay_spend_gate]): with enough Moonlight on the meter the fixed [member cost] is subtracted and
+## the entry is LIT, otherwise it is UNLIT and nothing is subtracted. The result is stored on the [SequenceEntry]
+## ([member SequenceEntry.gate_paid]) and never recomputed: every resolution of a lit entry fires the paid effects
+## without paying, an unlit one never retries. (An entry the engine did not pay at play time pays here, on its first
+## resolution: a fallback for effects resolved outside [method CombatEngine.play_card].) It always pays when it can, whatever the paid effects would change. The effects after it follow:
 ## [member CardEffect.if_paid] ones happen only when the entry is lit ("Spend 5: Deal 5 damage"),
 ## [member CardEffect.paid_bonus] ones add to their own number. A card has at most one gate (a cauldron merge sums two
 ## into one, [CardMerger]). Short on the first resolution, a card with no unconditional effect shows a fizzle, an EMPOWER
@@ -24,6 +25,8 @@ func apply(ctx: Object) -> void:
 	var entry: SequenceEntry = c.entry
 	if entry != null and entry.gate_evaluated:
 		c.paid = entry.gate_paid
+		if not c.paid and not c.replay and not _card_has_base(c):
+			c.fail("Not enough Moonlight")
 		return
 	var paid_now: bool = c.spend_moonlight(cost)
 	if entry != null:
@@ -54,7 +57,7 @@ func would_pay(info: Dictionary) -> bool:
 	return int(info.get("moonlight", 0)) >= cost
 
 
-## The clause opener the card text uses: "Spend 2:".
+## The clause opener of the plain card text: "Spend 2:" (the card view draws a moon and the number instead: "(moon)2:").
 func clause_prefix() -> String:
 	return "Spend %d:" % cost
 

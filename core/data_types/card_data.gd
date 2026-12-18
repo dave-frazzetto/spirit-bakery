@@ -113,7 +113,8 @@ func get_live_rules_text(info: Dictionary) -> String:
 ## The generated rules text as pieces, for views that style them (the card view lights a spend clause): keywords first,
 ## then one sentence per unconditional effect in data order (identical neighbours merge: "Deal 3 damage twice"), then one
 ## SPEND CLAUSE per spend gate ("Spend 2: +4 damage", "Spend 5: Draw 1 card per card in the sequence"). Each piece is
-## [code]{text: String, clause: bool, lit: bool}[/code]; a clause is [code]lit[/code] when [param live] and the meter in
+## [code]{text: String, clause: bool, lit: bool}[/code], a clause also [code]cost: int, body: String[/code] (the card
+## view draws a moon glyph and the cost instead of "Spend N:"); a clause is [code]lit[/code] when [param live] and the meter in
 ## [param info] ([code]info.moonlight[/code]) can pay its gate ([method SpendMoonlightEffect.would_pay]). Empty for a card
 ## with an explicit [member rules_text].
 func rules_parts(info: Dictionary, live: bool) -> Array[Dictionary]:
@@ -140,7 +141,7 @@ func rules_parts(info: Dictionary, live: bool) -> Array[Dictionary]:
 		var items: PackedStringArray = PackedStringArray((c["bonus"] as Array[String]) + (c["paid"] as Array[String]))
 		var prefix: String = (c["gate"] as SpendMoonlightEffect).clause_prefix()
 		out.append({"text": "%s %s" % [prefix, ", ".join(items)] if not items.is_empty() else prefix.trim_suffix(":"),
-				"clause": true, "lit": c["lit"]})
+				"clause": true, "lit": c["lit"], "cost": (c["gate"] as SpendMoonlightEffect).cost, "body": ", ".join(items)})
 	return out
 
 

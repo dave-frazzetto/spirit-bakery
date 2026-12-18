@@ -43,7 +43,8 @@ from it once, when played, and light up.
 - FR-2 The gain comes after all the effects of that resolution (pay first, then +1), so the meter climbs card by card.
 - FR-3 Cap 15 (`CombatSettings.moonlight_cap`), the excess is lost. The meter empties at the end of the witch's turn and
   not when the sequence breaks.
-- FR-4 A spender pays once, on its first resolution, automatically: enough meter = the cost is subtracted and the entry is
+- FR-4 A spender pays once, when it is played (before the replay; ADR `moonlight-spenders-pay-when-played`),
+  automatically, from the meter as shown: enough meter = the cost is subtracted and the entry is
   lit; not enough = it is unlit, nothing is subtracted. The state is stored on the sequence entry and never recomputed.
 - FR-5 Every replay of a lit entry fires the paid effects (`if_paid`, `paid_bonus`) without paying again. Replays of an
   unlit entry play only the base effects and never retry.
@@ -60,7 +61,7 @@ from it once, when played, and light up.
 - FR-11 Obi's Blaze star stays (adds to the meter at the start of every turn). Kindled Chain is removed with its fields
   (`chain_moonlight`, `chain_min_cards`); Desperation then requires Obi's Heart. `SaveFile.SAVE_VERSION` goes up.
 - FR-12 Moonlight onboarding, once per save (one story flag, `moonlight_meter_revealed`, set when the reveal has finished): while it is unset the meter is hidden in every dungeon fight, the prologue included; once set it is visible in every fight. Standalone combat (the Combat Test, tests, sims) always shows it. The old story trigger `moonlight_gained` stays gone.
-- FR-12a The first level-up offer of a run, while the flag is unset, is a fixed list from data (Dream Shield, Moonstruck Glance, Alarm Clock) with no Skip and no Reroll; the cards keep their moon badge and "Spend N:" text. An empty list (inactive cards filtered) falls back to the normal random offer. Later offers are normal.
+- FR-12a The first level-up offer of a run, while the flag is unset, is a fixed list from data (Dream Shield, Moonstruck Glance, Alarm Clock) with no Skip and no Reroll; the cards keep their moon cost in their text. An empty list (inactive cards filtered) falls back to the normal random offer. Later offers are normal.
 - FR-12b The first dungeon fight outside the prologue whose deck holds a Moonlight card (a spend gate or Moon-phase) plays the reveal: the meter is hidden, the opening hand is dealt, input stays blocked, the meter grows upward from its bottom edge with a fade-in and a sparkle trail, the moon pops when the trail reaches it, then Obi says two lines (story trigger `moonlight_revealed`) while the meter keeps a soft glow, then the player gets control. Quitting mid-reveal replays it. Under instant playback (tests) it is instant. Debug: "End game at the bakery" sets the flag, a Dungeon-tab button "Reset Moonlight onboarding" clears it. No save version bump, no migration.
 
 ### Cards
@@ -130,7 +131,8 @@ card 5, 4th card 9.
 - FR-20 A vertical meter next to the sequence column replaces `MoonlightCounter`: it grows upwards, shows the number and the
   cap, and has small ticks at tunable values (2, 5, 9). It shows what the event playback says, never the live engine.
 - FR-21 A spender in the sequence column shows one icon, lit or unlit. Plain cards show none. An unlit one looks dim.
-- FR-22 A spender in hand shows the Moonlight it asks. The "Spend N:" clause still lights when the meter covers it now.
+- FR-22 A spender's text opens its clause with a moon glyph and the Moonlight it asks, like a mana symbol ("(moon)2: Draw
+  2 cards"; no badge on the art). The clause and its moon light when the meter covers it now.
 - FR-23 While a card is held over the column, the meter shows the predicted value after the play and a held spender's own
   icon and "Spend N:" clause whether it would light, both from the play preview on an engine clone. Cards already in the column never change.
 - FR-24 Feedback: a small pulse per +1, a clear flash when a spender pays. Placeholder art, no new sounds needed.

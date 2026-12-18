@@ -200,7 +200,7 @@
     const credit = (cat, n, rate) => { if (led) led.v[owner][cat] += n; worth += n * rate; };
     for (const fx of card.effects) {
       if (fx.timing === "afterimage" && first) continue;
-      // The gate pays once, on the first resolution, whenever the meter covers it; every replay reads what happened.
+      // The gate was paid (or not) when the card was played; every resolution reads what happened.
       if (fx.name === "spend_moonlight") {
         if (entry.lit === undefined) {
           entry.lit = s.ml >= fx.cost;
@@ -312,6 +312,14 @@
     }
     if (!links) { for (const e of s.seq) if (!pool[e.c].ethereal) s.disc.push(e.c); s.seq = []; }
     s.seq.push({ c, chain: chainCost(pool, s, c), times: 0, others: s.hand.length, bender });
+    // A spender pays when played, from the meter as it is now, before the replay (the engine's _pay_spend_gate).
+    const gate = card.effects.find(fx => fx.name === "spend_moonlight");
+    if (gate) {
+      const entry = s.seq[s.seq.length - 1];
+      entry.lit = s.ml >= gate.cost;
+      if (entry.lit) s.ml -= gate.cost;
+      if (led) { led.tries[c]++; if (entry.lit) led.paid[c]++; }
+    }
     for (let i = 0; i < s.seq.length; i++) {
       const e = s.seq[i];
       const worth = resolve(pool, s, e, led, log);
@@ -475,9 +483,9 @@
   const HALVE_HEALTH = 20, MIRROR_ATTACK = 8, REPLAY_ALL = 10;
   const ECHO_CARD = 4;         // what one earlier card does when it resolves once more
   const MOON_PHASE_PRICE = 0.5;  // a Moonlight a Moon-phase link takes from the spenders after it
-  // The meter a card sees when it is played in a clean chain from empty: 1st card 0, 2nd 2, 3rd 5, 4th 9, 5th 14, then
-  // the cap. A spend is paid when the chain reaches the first card that sees enough, each further card at the chain slider's chance.
-  const METER = [0, 2, 5, 9, 14, MOONLIGHT_CAP];
+  // The meter a card sees when it is played (and pays) in a clean chain from empty: 1st card 0, 2nd 1, 3rd 3, 4th 6,
+  // 5th 10, then the cap. A spend is paid when the chain reaches the first card that sees enough, each further card at the chain slider's chance.
+  const METER = [0, 1, 3, 6, 10, MOONLIGHT_CAP];
   const payCard = cost => METER.findIndex(m => m >= cost);
   const payChance = (cost, w) => payCard(cost) < 0 ? 0 : w.chain ** payCard(cost);
   const ORDINAL = ["1st", "2nd", "3rd", "4th", "5th", "6th"];
