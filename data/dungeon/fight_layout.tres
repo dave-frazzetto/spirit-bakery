@@ -4,3 +4,14 @@
 
 [resource]
 script = ExtResource("1")
+depth_enabled = true
+try_mirrored = true
+depth_enemy_spacing = 2.4
+badge_back_row_lift = 1.0
+depth_party_gap = 4.5
+depth_row_gap = 1.8
+depth_lateral_offset = 2.0
+enemy_badges_above = true
+badge_below_feet_row = 0.1
+badge_below_feet_depth = 0.2
+spawn_place_gap = 2.0

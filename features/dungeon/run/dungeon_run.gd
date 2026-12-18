@@ -973,6 +973,8 @@ func abandon() -> bool:
 	_level_reveal.cancel()
 	_well_panel.close()
 	_fight_banner.visible = false
+	if _world != null:
+		_world.end_fight_staging(true)
 	_end_run(false)
 	SceneRouter.goto(bakery_scene_id)
 	return true

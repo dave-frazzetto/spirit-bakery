@@ -29,3 +29,30 @@ extends Resource
 @export_range(0.0, 200.0, 1.0) var badge_gap_px: float = 16.0
 ## How many times the row may be widened to keep the badges apart.
 @export_range(0, 10) var spread_iterations: int = 4
+
+@export_group("Depth formation")
+## False = the flat row only.
+@export var depth_enabled: bool = true
+## Whether the mirrored depth formation (enemies to the left) is tried when the first does not fit.
+@export var try_mirrored: bool = true
+## Metres (x) between two enemies of a row in the depth formations (times the boss scale). Wider than the flat
+## row's spacing so a back-row enemy shows through the gap between the two in front.
+@export_range(0.5, 6.0, 0.05) var depth_enemy_spacing: float = 2.4
+## Metres (z) between the party line and the front enemy row.
+@export_range(0.5, 12.0, 0.05) var depth_party_gap: float = 4.5
+## Metres (z) between the front and the back enemy row.
+@export_range(0.5, 6.0, 0.05) var depth_row_gap: float = 1.8
+## Metres (x) between the witch and the centre of the enemy rows (enemies to the right, mirrored to the left).
+@export_range(0.0, 8.0, 0.05) var depth_lateral_offset: float = 2.0
+## Enemy badges hang above their heads in the depth formations (the row always keeps them below the feet).
+@export var enemy_badges_above: bool = true
+## Metres the badges of back-row enemies are lifted above their heads (depth formations), so they clear the
+## badges of the front row standing just before them on screen.
+@export_range(0.0, 3.0, 0.05) var badge_back_row_lift: float = 1.0
+## Metres toward the camera of a below-the-feet badge anchor in the flat row.
+@export_range(0.0, 1.0, 0.01) var badge_below_feet_row: float = 0.1
+## Same for the depth formations (the home camera is lower, so the anchor sits further out).
+@export_range(0.0, 1.0, 0.01) var badge_below_feet_depth: float = 0.2
+## Smallest xz distance (metres) between a spawn place and any living enemy; keep it at or below half of the
+## enemy spacing so the front flanks stay usable.
+@export_range(0.1, 3.0, 0.05) var spawn_place_gap: float = 0.9

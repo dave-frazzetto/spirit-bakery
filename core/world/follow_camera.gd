@@ -82,11 +82,53 @@ func frame_points(points: Array[Vector3], seconds: float) -> void:
 	await _glide(to, seconds)
 
 
-## Eases back to the follow view, then follows again. Awaitable.
+## Eases back to the follow view (position, rotation and field of view), then follows again. Awaitable. Without a
+## target the lens is still restored.
 func release(seconds: float) -> void:
 	if target != null:
-		await _glide(_follow_position(), seconds)
+		await glide_to_pose(_follow_position(), get_settings().view_rotation(), get_settings().fov, seconds)
+	else:
+		_kill_tween()
+		_apply_lens()
 	_following = true
+
+
+## Glides the camera to a whole pose: position, rotation (Euler, small angles) and field of view together. Stops
+## following. Awaitable; [param seconds] <= 0 or outside the tree sets it at once.
+func glide_to_pose(pos: Vector3, rot: Vector3, fov_deg: float, seconds: float) -> void:
+	_following = false
+	_kill_tween()
+	if seconds <= 0.0 or not is_inside_tree():
+		global_position = pos
+		rotation = rot
+		fov = fov_deg
+		return
+	var moves: bool = not global_position.is_equal_approx(pos)
+	var turns: bool = not rotation.is_equal_approx(rot)
+	var zooms: bool = not is_equal_approx(fov, fov_deg)
+	if not (moves or turns or zooms):
+		return
+	var tween: Tween = create_tween()
+	_tween = tween
+	tween.set_parallel()
+	if moves:
+		tween.tween_property(self, ^"global_position", pos, seconds).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	if turns:
+		tween.tween_property(self, ^"rotation", rot, seconds).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	if zooms:
+		tween.tween_property(self, ^"fov", fov_deg, seconds).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	await tween.finished
+
+
+## True when the lens (rotation and field of view) is the follow state.
+func lens_is_follow() -> bool:
+	var s: CameraSettings = get_settings()
+	return rotation.is_equal_approx(s.view_rotation()) and is_equal_approx(fov, s.fov)
+
+
+## The camera's current pose: {position, rotation, fov}.
+func get_pose() -> Dictionary:
+	return {"position": global_position, "rotation": rotation, "fov": fov}
 
 
 ## Camera position (same rotation as always) that fits [param points] in [member CameraSettings.frame_rect]: the
@@ -95,28 +137,60 @@ func release(seconds: float) -> void:
 func framing_position(points: Array[Vector3]) -> Vector3:
 	if points.is_empty():
 		return global_position
-	var lo: float = get_settings().frame_min_distance
-	var hi: float = maxf(get_settings().frame_max_distance, lo)
-	if _fit_at(points, lo).fits:
-		return _fit_at(points, lo).position
+	var s: CameraSettings = get_settings()
+	return fit_pose(points, s.view_rotation(), fov, _aspect(), s.frame_rect, s.frame_min_distance, s.frame_max_distance).position
+
+
+## [method framing_position] for any view: [param rotation] and [param fov_deg] are the lens to frame with and
+## [param min_d] / [param max_d] the distance range. Uses this camera's aspect and the settings' frame_rect.
+## Returns {position, distance, fits}.
+## [param rect] replaces the settings' frame_rect when it has a size.
+func framing_pose(points: Array[Vector3], rotation_euler: Vector3, fov_deg: float, min_d: float, max_d: float,
+		rect: Rect2 = Rect2()) -> Dictionary:
+	if points.is_empty():
+		return {"position": global_position, "distance": min_d, "fits": false}
+	var frame: Rect2 = rect if rect.has_area() else get_settings().frame_rect
+	return fit_pose(points, rotation_euler, fov_deg, _aspect(), frame, min_d, max_d)
+
+
+## Width over height of the view (the viewport's, or 16:9 outside the tree).
+func view_aspect() -> float:
+	return _aspect()
+
+
+## Pure framing maths: the smallest distance in [param min_d, param max_d] at which [param points] fit
+## [param frame_rect] (screen fractions) when looking with [param rotation_euler] and [param fov_deg] on a screen
+## of [param aspect], the points' screen bounds centred in the rect. Returns {position, distance, fits}; when
+## nothing fits, the farthest distance and fits = false.
+static func fit_pose(points: Array[Vector3], rotation_euler: Vector3, fov_deg: float, aspect: float, frame_rect: Rect2,
+		min_d: float, max_d: float) -> Dictionary:
+	var lo: float = min_d
+	var hi: float = maxf(max_d, lo)
+	var at_lo: Dictionary = _fit_at(points, lo, rotation_euler, fov_deg, aspect, frame_rect)
+	if at_lo.fits:
+		return {"position": at_lo.position, "distance": lo, "fits": true}
 	for i: int in 24:
 		var mid: float = (lo + hi) * 0.5
-		if _fit_at(points, mid).fits:
+		if _fit_at(points, mid, rotation_euler, fov_deg, aspect, frame_rect).fits:
 			hi = mid
 		else:
 			lo = mid
-	return _fit_at(points, hi).position
+	var at_hi: Dictionary = _fit_at(points, hi, rotation_euler, fov_deg, aspect, frame_rect)
+	return {"position": at_hi.position, "distance": hi, "fits": at_hi.fits}
 
 
-## Where [param point] would be drawn (viewport pixels) with the camera at [param cam_position] and its
-## usual rotation, without moving it. [constant Vector2.INF] when the point would be behind the camera.
-func screen_point_from(cam_position: Vector3, point: Vector3) -> Vector2:
-	var view := Basis.from_euler(get_settings().view_rotation())
+## Where [param point] would be drawn (viewport pixels) with the camera at [param cam_position], without moving it.
+## The rotation and field of view are the follow ones unless [param view_rotation] / [param fov_deg] are given.
+## [constant Vector2.INF] when the point would be behind the camera.
+func screen_point_from(cam_position: Vector3, point: Vector3, view_rotation: Vector3 = Vector3.INF,
+		fov_deg: float = -1.0) -> Vector2:
+	var rot: Vector3 = get_settings().view_rotation() if not view_rotation.is_finite() else view_rotation
+	var view := Basis.from_euler(rot)
 	var v: Vector3 = point - cam_position
 	var z: float = v.dot(-view.z)
 	if z <= 0.01:
 		return Vector2.INF
-	var tan_v: float = tan(deg_to_rad(fov) * 0.5)
+	var tan_v: float = tan(deg_to_rad(fov if fov_deg <= 0.0 else fov_deg) * 0.5)
 	var tan_h: float = tan_v * _aspect()
 	var ndc := Vector2(v.dot(view.x) / (z * tan_h), v.dot(view.y) / (z * tan_v))
 	var size: Vector2 = get_viewport().get_visible_rect().size if is_inside_tree() else Vector2(1920, 1080)
@@ -124,9 +198,10 @@ func screen_point_from(cam_position: Vector3, point: Vector3) -> Vector2:
 
 
 ## Places the camera [param d] metres back from the points' centre, shifted so their screen bounds are
-## centred in [member CameraSettings.frame_rect]. Returns {position, fits}.
-func _fit_at(points: Array[Vector3], d: float) -> Dictionary:
-	var view := Basis.from_euler(get_settings().view_rotation())
+## centred in [param frame_rect]. Returns {position, fits}.
+static func _fit_at(points: Array[Vector3], d: float, rotation_euler: Vector3, fov_deg: float, aspect: float,
+		frame_rect: Rect2) -> Dictionary:
+	var view := Basis.from_euler(rotation_euler)
 	var right: Vector3 = view.x
 	var up: Vector3 = view.y
 	var forward: Vector3 = -view.z
@@ -134,9 +209,8 @@ func _fit_at(points: Array[Vector3], d: float) -> Dictionary:
 	for p: Vector3 in points:
 		centre += p
 	centre /= float(points.size())
-	var tan_v: float = tan(deg_to_rad(fov) * 0.5)
-	var tan_h: float = tan_v * _aspect()
-	var frame_rect: Rect2 = get_settings().frame_rect
+	var tan_v: float = tan(deg_to_rad(fov_deg) * 0.5)
+	var tan_h: float = tan_v * aspect
 	var cam: Vector3 = centre - forward * d
 	# Wanted centre of the bounds in normalised device coordinates (y up).
 	var want := Vector2(frame_rect.get_center().x * 2.0 - 1.0, 1.0 - frame_rect.get_center().y * 2.0)
@@ -206,13 +280,8 @@ func _preview_in_editor() -> void:
 
 
 func _glide(to: Vector3, seconds: float) -> void:
-	_kill_tween()
-	if seconds <= 0.0 or not is_inside_tree():
-		global_position = to
-		return
-	_tween = create_tween()
-	_tween.tween_property(self, ^"global_position", to, seconds).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	await _tween.finished
+	var s: CameraSettings = get_settings()
+	await glide_to_pose(to, s.view_rotation(), s.fov, seconds)
 
 
 func _kill_tween() -> void:

@@ -1,0 +1,143 @@
+extends GutTest
+## FightCameraRig over a real FollowCamera in the tree, and the billboard's back view, yaw and hop-in.
+
+var _cam: FollowCamera
+var _rig: FightCameraRig
+var _settings: FightCameraSettings
+
+
+func before_each() -> void:
+	_settings = FightCameraSettings.new()
+	_settings.side_offset = 1.0
+	_cam = FollowCamera.new()
+	add_child_autofree(_cam)
+	_cam.current = true
+	_rig = FightCameraRig.new(_cam, _settings)
+
+
+func _points() -> Array[Vector3]:
+	var pts: Array[Vector3] = [Vector3(0, 0, 3), Vector3(0, 1.2, 3), Vector3(3, 0, -2), Vector3(3, 1.2, -2)]
+	return pts
+
+
+func test_go_home_is_immediate_and_still() -> void:
+	await _rig.go_home(_points(), false, 0.0)
+	var pose: FightCameraPose = _rig.home_pose(_points(), false)
+	assert_true(_cam.global_position.is_equal_approx(pose.position))
+	assert_almost_eq(_cam.rotation.x, -deg_to_rad(_settings.home_pitch_degrees), 0.0001)
+	assert_lt(absf(_cam.rotation.x), absf(_cam.get_settings().view_rotation().x), "flatter than the follow view")
+	assert_almost_eq(_cam.fov, _settings.home_fov, 0.0001)
+	assert_false(_cam.is_following())
+	assert_true(_rig.is_active())
+	var at: Vector3 = _cam.global_position
+	for i: int in 5:
+		await get_tree().process_frame
+	assert_true(_cam.global_position.is_equal_approx(at), "nothing moves it afterwards")
+
+
+func test_release_gives_the_follow_lens_back() -> void:
+	await _rig.go_home(_points(), false, 0.0)
+	await _rig.release(0.0)
+	assert_true(_cam.lens_is_follow())
+	assert_true(_cam.is_following())
+	assert_false(_rig.is_active())
+
+
+func test_snap_and_reset_restore_the_lens_mid_state() -> void:
+	await _rig.go_home(_points(), false, 0.0)
+	_cam.snap()
+	assert_true(_cam.lens_is_follow())
+	assert_true(_cam.is_following())
+	await _rig.go_home(_points(), false, 0.0)
+	_rig.reset()
+	assert_true(_cam.lens_is_follow())
+	assert_false(_rig.is_active())
+	_rig.reset()
+	assert_true(_cam.lens_is_follow(), "idempotent")
+
+
+func test_mirrored_flips_the_side_shift() -> void:
+	var plain: FightCameraPose = _rig.home_pose(_points(), false)
+	_settings.side_offset = 0.0
+	var centre: FightCameraPose = _rig.home_pose(_points(), false)
+	_settings.side_offset = 1.0
+	var mirrored: FightCameraPose = _rig.home_pose(_points(), true)
+	assert_almost_eq(plain.position.x - centre.position.x, 1.0, 0.001)
+	assert_almost_eq(mirrored.position.x - centre.position.x, -1.0, 0.001)
+
+
+func test_a_timed_glide_ends_on_the_pose() -> void:
+	await _rig.go_home(_points(), false, 0.05)
+	assert_true(_cam.global_position.is_equal_approx(_rig.home_pose(_points(), false).position))
+	assert_almost_eq(_cam.fov, _settings.home_fov, 0.0001)
+
+
+func _billboard() -> PlaceholderBillboard:
+	var b := PlaceholderBillboard.new()
+	b.hop_settings = _settings
+	add_child_autofree(b)
+	return b
+
+
+func test_billboard_follows_the_camera_yaw() -> void:
+	_cam.rotation = Vector3(-0.6, deg_to_rad(10.0), 0.0)
+	var b: PlaceholderBillboard = _billboard()
+	b._orient()
+	var yaw: float = b._face.global_basis.orthonormalized().get_euler(EULER_ORDER_YXZ).y
+	assert_almost_eq(yaw, deg_to_rad(10.0), 0.01)
+
+
+func test_facing_away_changes_the_painted_block() -> void:
+	var b: PlaceholderBillboard = _billboard()
+	var with_eyes: int = hash(b._sprite.texture.get_image().get_data())
+	b.facing_away = true
+	var without: int = hash(b._sprite.texture.get_image().get_data())
+	assert_ne(with_eyes, without)
+
+
+func test_hop_to_lands_on_the_target_and_lunge_works_after() -> void:
+	var b: PlaceholderBillboard = _billboard()
+	b.play_hop_to(Vector3(2, 0, -1), 0.0)
+	assert_true(b.global_position.is_equal_approx(Vector3(2, 0, -1)))
+	b.play_hop_to(Vector3(-3, 0, 4), 0.15)
+	assert_true(b.is_hopping())
+	await get_tree().create_timer(0.4).timeout
+	assert_false(b.is_hopping())
+	assert_true(b.global_position.is_equal_approx(Vector3(-3, 0, 4)))
+	assert_eq(b._face.position, Vector3.ZERO)
+	b.play_lunge(Vector3(0, 0, 0), 0.1)
+	await get_tree().create_timer(0.3).timeout
+	assert_eq(b._face.position, Vector3.ZERO, "the lunge came back")
+
+
+func test_settle_hop_cuts_a_hop_short_onto_the_target() -> void:
+	var b: PlaceholderBillboard = _billboard()
+	b.play_hop_to(Vector3(4, 0, 3), 2.0)
+	await get_tree().create_timer(0.1).timeout
+	assert_true(b.is_hopping())
+	b.settle_hop()
+	assert_false(b.is_hopping())
+	assert_true(b.global_position.is_equal_approx(Vector3(4, 0, 3)))
+
+
+func test_hop_moves_a_separate_mover() -> void:
+	var body := Node3D.new()
+	add_child_autofree(body)
+	var b := PlaceholderBillboard.new()
+	b.hop_settings = _settings
+	body.add_child(b)
+	b.play_hop_to(Vector3(1, 0, 2), 0.0, body)
+	assert_true(body.global_position.is_equal_approx(Vector3(1, 0, 2)))
+
+
+func test_side_shift_keeps_the_group_inside_the_frame() -> void:
+	var pose: FightCameraPose = _rig.home_pose(_points(), false)
+	var size: Vector2 = _cam.get_viewport().get_visible_rect().size
+	var rect: Rect2 = _cam.get_settings().frame_rect
+	for p: Vector3 in _points():
+		var px: Vector2 = _rig.screen_point(pose, p)
+		assert_true(px.is_finite())
+		assert_gte(px.x / size.x, rect.position.x - 0.01)
+		assert_lte(px.x / size.x, rect.end.x + 0.01)
+		assert_gte(px.y / size.y, rect.position.y - 0.01)
+		assert_lte(px.y / size.y, rect.end.y + 0.01)
