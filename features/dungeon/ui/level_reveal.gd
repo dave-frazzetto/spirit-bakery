@@ -81,9 +81,9 @@ func get_audio() -> RevealAudio:
 
 ## Deals [param offer] face down and reveals it; the first offer of a batch opens the screen. [param instant]
 ## (tests): the cards lie face up at once.
-func play(offer: Array[CardData], rerolls_left: int = -1, instant: bool = false) -> void:
+func play(offer: Array[CardData], rerolls_left: int = -1, instant: bool = false, skippable: bool = true) -> void:
 	if instant:
-		show_ready(offer, rerolls_left)
+		show_ready(offer, rerolls_left, skippable)
 		return
 	var sequence: int = _begin()
 	var already_open: bool = visible and _backdrop.modulate.a >= 1.0
@@ -92,32 +92,32 @@ func play(offer: Array[CardData], rerolls_left: int = -1, instant: bool = false)
 		if not await _clear_table(sequence):
 			return
 		_inside_the_ball()
-		_picker.deal(offer, rerolls_left)
+		_picker.deal(offer, rerolls_left, skippable)
 		if await _lay_backs(sequence):
 			await _flip_all(sequence, false)
 		return
-	_picker.deal(offer, rerolls_left)
+	_picker.deal(offer, rerolls_left, skippable)
 	if await _ritual(sequence):
 		await _flip_all(sequence, false)
 
 
 ## A reroll: new backs in place of the cards, then quick flips that are the same for every rarity.
-func redeal(offer: Array[CardData], rerolls_left: int = -1, instant: bool = false) -> void:
+func redeal(offer: Array[CardData], rerolls_left: int = -1, instant: bool = false, skippable: bool = true) -> void:
 	if instant:
-		show_ready(offer, rerolls_left)
+		show_ready(offer, rerolls_left, skippable)
 		return
 	var sequence: int = _begin()
-	_picker.deal(offer, rerolls_left)
+	_picker.deal(offer, rerolls_left, skippable)
 	_picker.get_buttons().modulate.a = 1.0  # They stay put (closed) while the new cards turn.
 	await _flip_all(sequence, true)
 
 
 ## Shows [param offer] face up, with no reveal (an offer restored from a save).
-func show_ready(offer: Array[CardData], rerolls_left: int = -1) -> void:
+func show_ready(offer: Array[CardData], rerolls_left: int = -1, skippable: bool = true) -> void:
 	_begin()
 	_open_screen()
 	_inside_the_ball()
-	_picker.show_offer(offer, rerolls_left)
+	_picker.show_offer(offer, rerolls_left, skippable)
 	revealed.emit()
 
 

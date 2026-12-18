@@ -119,6 +119,8 @@ run ends). `ui/bone_burst.tscn` (`BoneBurst`) flies them from the vanished group
 plays `assets/audio/sfx/bone_dlin.wav` (built by `tools/sfx/generate_bone_sfx.py`) a step higher. Flight and sound
 tunables are exports on that scene. The level-up offers wait until the bones land.
 
+Moonlight onboarding (ADR `moonlight-meter-is-revealed-once-per-save-by-a-flag-the-dungeon-host-reads`, PRD `new-moonlight-meter` FR-12): while the story flag `moonlight_meter_revealed` is unset (`MoonlightOnboarding`, `core/onboarding/`), `DungeonRun._make_offer` returns the fixed list of `data/dungeon/moonlight_first_offer.tres` for the first offer of a run (`levels_offered == 0`; inactive cards filtered, empty falls back to the random offer), shown through `RewardPicker` / `LevelReveal` with `skippable = false` (no Skip, no Reroll; the Keen Eye reroll handler does nothing while forced). The same helper covers new offers, the resume of an offer on screen, a pending offer recomputed on resume and the debug +1 level / +10 bones. `_start_combat` passes `MoonlightOnboarding.meter_mode(run.deck, is_prologue())` as the combat payload key `KEY_METER`.
+
 The offer is shown by `ui/level_reveal.tscn` (`LevelReveal`, PRD `level-up-crystal-ball-reveal`), which covers the dungeon for the whole batch of levels
 and contains the `RewardPicker`. The picker owns the cards (`ui/reward_card.tscn`: a `CardView` and a `card_back.tscn` in one slot), dealt face
 down and closed; the reveal turns those same nodes over in ascending rarity and then opens the picker. `DungeonRun` calls `play` per

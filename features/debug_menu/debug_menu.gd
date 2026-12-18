@@ -33,7 +33,7 @@ const LEVEL_REVEAL_FLAG := &"level_reveal_seen"
 ## Story flags set by "End game at bakery" on top of [member fresh_game_flags] and of every save-scoped once-only
 ## story beat flag of data/story (all onboarding counts as seen). Flags no story beat records, such as Obi's tour.
 @export var end_game_flags: Array[StringName] = [&"night_shift_tour_seen", &"espresso_tour_seen",
-		&"milk_tour_seen", LEVEL_REVEAL_FLAG]
+		&"milk_tour_seen", LEVEL_REVEAL_FLAG, MoonlightOnboarding.FLAG]
 ## Obols the end game starts with.
 @export var end_game_obols: int = 9999
 ## Popularity moved by the -/+ buttons of the Bakery tab.
@@ -298,6 +298,10 @@ func _build_reveal_controls() -> void:
 	reset.text = "Reset level reveal (the next one cannot be skipped)"
 	reset.pressed.connect(reset_level_reveal)
 	_dungeon_box.add_child(reset)
+	var reset_moon := Button.new()
+	reset_moon.text = "Reset Moonlight onboarding (hidden meter, forced first offer, reveal)"
+	reset_moon.pressed.connect(reset_moonlight_onboarding)
+	_dungeon_box.add_child(reset_moon)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override(&"separation", 16)
 	var label := Label.new()
@@ -328,6 +332,11 @@ func _build_reveal_controls() -> void:
 func reset_level_reveal() -> void:
 	GameState.set_flag(LEVEL_REVEAL_FLAG, false)
 	_done("The next level-up reveal plays in full, as the first one of a save")
+
+
+func reset_moonlight_onboarding() -> void:
+	MoonlightOnboarding.reset()
+	_done("The Moonlight meter is hidden again until its reveal plays, and the first offer of a run is fixed")
 
 
 ## The live run's next level-up offers get these rarities (-1 = rolled), until changed or the run ends.

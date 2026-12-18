@@ -128,7 +128,7 @@ func _answer_offers(dungeon: DungeonRun, take: bool) -> int:
 	while await wait_for_state(dungeon, waiting) and dungeon.get_state() == DungeonRun.State.REWARD and offers < 20:
 		offers += 1
 		assert_eq(dungeon.get_reward_picker().get_offer().size(), 3, "a level-up offers three cards")
-		if take:
+		if take or not dungeon.get_reward_picker().is_skippable():
 			dungeon.get_reward_picker().choose(0)
 		else:
 			dungeon.get_reward_picker().skip()
@@ -205,6 +205,7 @@ func test_a_well_heals_for_bones_once_and_refuses_the_poor() -> void:
 
 func test_empty_reward_pool_goes_straight_back_to_exploring() -> void:
 	map_data.reward_pool = RewardPool.new()
+	MoonlightOnboarding.mark_done()  # The fixed first offer would show even with an empty pool.
 	var dungeon: DungeonRun = await open_dungeon(_combat_run())
 	var scene: CombatScene = await start_fight(dungeon, first_enemy(dungeon.get_world(), RoomRules.Role.OPTIONAL))
 	scene.finish(true)
@@ -214,6 +215,7 @@ func test_empty_reward_pool_goes_straight_back_to_exploring() -> void:
 
 func test_defeat_keeps_gathered_ingredients_and_substance_and_plays_obis_line() -> void:
 	watch_signals(EventBus)
+	MoonlightOnboarding.mark_done()  # Otherwise the meter's reveal line plays before Obi's defeat line.
 	var dungeon: DungeonRun = await open_dungeon(_combat_run())
 	var run: RunState = dungeon.get_run()
 	run.add_card(DungeonTestSupport.make_card("Run only"))

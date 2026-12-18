@@ -67,7 +67,7 @@ func _real_fight(dungeon: DungeonRun, enemy: WorldEnemy) -> bool:
 	while dungeon.get_state() == DungeonRun.State.REWARD and guard < 20:
 		guard += 1
 		var picker: RewardPicker = dungeon.get_reward_picker()
-		if _rng.randf() < 0.5:
+		if _rng.randf() < 0.5 or not picker.is_skippable():
 			picker.choose(_rng.randi_range(0, picker.get_offer().size() - 1))
 		else:
 			picker.skip()
