@@ -25,8 +25,8 @@ func test_colour_rule() -> void:
 	assert_eq(_colors([K.dmg(3)]), [red] as Array[Color], "attack")
 	assert_eq(_colors([K.blk(3)], R.SELF), [blue] as Array[Color], "defense")
 	assert_eq(_colors([K.dmg(3), K.blk(2)]), [red, blue] as Array[Color], "plain hit and block")
-	assert_eq(_colors([K.spend(2), K.paid(K.dmg(5))]), [red, yellow] as Array[Color], "attack spender")
-	assert_eq(_colors([K.blk(2), K.spend(2), K.paid(K.shield_fx(1))], R.SELF), [blue, yellow] as Array[Color],
+	assert_eq(_colors([K.spend(2), K.paid(K.dmg(5))]), [yellow] as Array[Color], "attack spender")
+	assert_eq(_colors([K.blk(2), K.spend(2), K.paid(K.shield_fx(1))], R.SELF), [yellow] as Array[Color],
 		"defense spender")
 	assert_eq(_colors([K.spend(2), K.paid(K.draw(2))], R.SELF), [yellow] as Array[Color], "pure utility spender")
 	var link: CardData = K.card(1, [K.blk(2)], R.SELF)
@@ -34,6 +34,6 @@ func test_colour_rule() -> void:
 	assert_eq(_p.colors_of(link), [pink] as Array[Color], "link")
 	var link_spender: CardData = K.card(1, [K.spend(2), K.paid(K.dmg(4))])
 	link_spender.dynamic_cost = true
-	assert_eq(_p.colors_of(link_spender), [pink, yellow] as Array[Color], "link spender")
+	assert_eq(_p.colors_of(link_spender), [yellow] as Array[Color], "link spender")
 	assert_eq(_colors([K.draw(2)], R.SELF), [purple] as Array[Color], "draw")
 	assert_eq(_colors([K.dmg(2, R.SELF)], R.SELF), [_p.curse_color] as Array[Color], "a card that only hurts the witch")

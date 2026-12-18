@@ -122,9 +122,9 @@ card 5, 4th card 9.
 - FR-18 A card's colour comes from what it does, never set by hand (one node-free function, colours in
   `data/card_kind_palette.tres`): attack red, defense blue, spender yellow, link cards (Moon-phase, Wildcard, dynamic
   cost, Fits anywhere) pink, everything else (draw and utility) purple.
-- FR-19 A card has one colour, or two solid halves side by side (hard edge, no gradient) when it is a spender that attacks (red and yellow) or
-  defends (blue and yellow), or a plain card that both hits and blocks (red and blue). A pure utility spender is fully yellow. A link card is pink
-  only, unless it is a spender (R.E.M.: pink and yellow). The kind label and Obi's casts keep following `CardData.kind`.
+- FR-19 A card has one colour, or two solid halves side by side (hard edge, no gradient) only when it is a plain card that both hits and
+  blocks (red and blue). A spender is fully yellow, whatever else it does (attack, defense, link: R.E.M. too). A link card that spends
+  nothing is pink. The kind label and Obi's casts keep following `CardData.kind`.
 
 ### UI
 
