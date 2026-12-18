@@ -19,5 +19,5 @@ script = ExtResource("4_dr7mj")
 display_name = "Alarm Clock"
 description = "It rings once and somebody regrets it."
 school = 1
-cost = 1
+cost = 2
 effects = Array[ExtResource("1_jtbpr")]([SubResource("Resource_jtbpr"), SubResource("Resource_gt4ye")])
