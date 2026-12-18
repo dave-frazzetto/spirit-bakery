@@ -11,8 +11,15 @@ extends RefCounted
 ## encounter order (front to back at the start of the fight; a slot keeps its
 ## number when enemies in front of it die).
 
+## Emitted when the home ease finished or was cleared (see [method camera_ease]).
+signal eased_home
+
 const WITCH := -1
 const FAMILIAR := -2
+
+## Camera moments the combat scene names (SDD 9). The scene only says WHICH moment; the stage decides the camera.
+## VICTORY exists for the victory ease of a later slice and is not played yet.
+enum Shot { HOME, ENEMY_ACT, KICK, VICTORY }
 
 
 ## Viewport position (pixels) just above the actor in [param slot] (or just below it, see
@@ -62,3 +69,37 @@ func play_death(_slot: int, _duration: float) -> void:
 ## An enemy spawned mid-fight gets an actor in [param slot], next to the actor of [param near_slot].
 func add_enemy_actor(_slot: int, _near_slot: int, _enemy: EnemyData) -> void:
 	pass
+
+
+## The camera moment [param shot] on [param slot], [param intensity] and [param duration] already scaled by
+## [ShotPlan] (ENEMY_ACT: push strength 0..1 towards the enemy in the slot; KICK: camera offset amplitude; HOME:
+## re-frame from the living actors if needed, then ease back to the home shot). A shot never waits for the camera.
+func play_shot(_shot: int, _slot: int, _intensity: float, _duration: float) -> void:
+	pass
+
+
+## Snaps the camera exactly to the stored home shot and clears any kick. The settle before input comes back, and
+## the first thing every fight exit does.
+func clear_shots() -> void:
+	pass
+
+
+## The settings the shots are planned with ([ShotPlan]); null when this stage has no camera of its own, which
+## means no shots (the Combat Test).
+func get_shot_settings() -> FightCameraSettings:
+	return null
+
+
+## True when the fight is staged in depth (a home shot exists); false in the flat-row fallback.
+func is_depth_staged() -> bool:
+	return false
+
+
+## True when the actors changed (an enemy spawned) and the home shot must re-frame at the next player turn.
+func is_frame_dirty() -> bool:
+	return false
+
+
+## The home-ease tween while it runs, else null. The scene waits for it before input opens.
+func camera_ease() -> Tween:
+	return null

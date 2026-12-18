@@ -35,6 +35,89 @@ class FakeStage:
 		return calls.filter(func(c: String) -> bool: return c.begins_with(prefix)).size()
 
 
+## Records the camera shots the scene names; depth and settings are set by the test.
+class ShotStage:
+	extends FakeStage
+	var settings: FightCameraSettings
+	var depth: bool = true
+	var shots: Array[String] = []
+	var order: Array[String] = []
+
+	func get_shot_settings() -> FightCameraSettings:
+		return settings
+
+	func is_depth_staged() -> bool:
+		return depth
+
+	func play_shot(shot: int, slot: int, _intensity: float, _duration: float) -> void:
+		var name: String = (CombatStage.Shot.keys()[shot] as String)
+		shots.append("%s %d" % [name, slot])
+		order.append(name)
+
+	func clear_shots() -> void:
+		order.append("CLEAR")
+
+
+func _shot_stage(with_settings: bool = true) -> ShotStage:
+	var stage := ShotStage.new()
+	stage.settings = FightCameraSettings.new() if with_settings else null
+	return stage
+
+
+## A fight whose two enemies both hit the witch on the first enemy turn.
+func _two_enemy_request() -> CombatRequest:
+	var hit: EnemyActionData = K.action([K.dmg(2)], R.OPPONENT_FRONT, "Poke")
+	var deck: Array[CardData] = []
+	for i: int in 12:
+		deck.append(K.card(1, [K.dmg(1)], R.OPPONENT_FRONT, "Jab", CardData.Kind.ATTACK))
+	return D.request(deck, [K.enemy(40, [hit], "A"), K.enemy(40, [hit], "B")], 40, 7)
+
+
+func _end_turn_in(scene: CombatScene) -> void:
+	scene.end_turn()
+	await scene.wait_until_idle()
+
+
+func test_enemy_turn_names_shots_in_order_and_settles_before_input() -> void:
+	var stage: ShotStage = _shot_stage()
+	var payload: Dictionary = D.payload(_two_enemy_request(), false, false)
+	payload[CombatScene.KEY_STAGE] = stage
+	payload[CombatScene.KEY_CAMERA_MOTION_DISABLED] = false
+	var scene: CombatScene = SceneRouter.instantiate(&"combat", payload) as CombatScene
+	scene.beat_seconds = 0.01
+	host.add_child(scene)
+	await scene.wait_until_idle()
+	assert_eq(stage.order.size(), 0, "turn 1 and the opening deal: no shot, no settle")
+	await _end_turn_in(scene)
+	assert_eq(stage.order.slice(0, 5), ["ENEMY_ACT", "KICK", "ENEMY_ACT", "KICK", "HOME"] as Array[String])
+	assert_eq(stage.order.back(), "CLEAR", "settled before input")
+	assert_eq(stage.shots[0], "ENEMY_ACT 0")
+	assert_eq(stage.shots[2], "ENEMY_ACT 1")
+
+
+func test_no_shots_when_instant_motion_disabled_or_no_settings() -> void:
+	var cases: Array[Dictionary] = [
+		{"instant": true, "disabled": false, "settings": true},
+		{"instant": false, "disabled": true, "settings": true},
+		{"instant": false, "disabled": false, "settings": false},
+	]
+	for c: Dictionary in cases:
+		var stage: ShotStage = _shot_stage(c.settings)
+		var payload: Dictionary = D.payload(_two_enemy_request(), c.instant, false)
+		payload[CombatScene.KEY_STAGE] = stage
+		payload[CombatScene.KEY_CAMERA_MOTION_DISABLED] = c.disabled
+		var scene: CombatScene = SceneRouter.instantiate(&"combat", payload) as CombatScene
+		scene.beat_seconds = 0.01
+		host.add_child(scene)
+		await scene.wait_until_idle()
+		await _end_turn_in(scene)
+		var moves: Array[String] = stage.order.filter(func(n: String) -> bool: return n == "ENEMY_ACT" or n == "KICK")
+		assert_eq(moves.size(), 0, "no push-in or kick for %s" % [c])
+		if c.instant or not c.settings:
+			assert_eq(stage.order.size(), 0, "nothing at all for %s" % [c])
+		scene.queue_free()
+
+
 func _overlay(req: CombatRequest, stage: FakeStage) -> CombatScene:
 	var payload: Dictionary = D.payload(req, true, true)
 	payload[CombatScene.KEY_STAGE] = stage

@@ -36,6 +36,38 @@ static var _cached: FightCameraSettings
 @export_range(0.0, 2.0, 0.05) var dust_seconds: float = 0.4
 @export var dust_color: Color = Color(0.85, 0.8, 0.75, 0.7)
 
+@export_group("Enemy turn shots")
+## How far the camera pushes in from the home shot towards the acting enemy, as a fraction of the distance from
+## the home camera to the enemy's chest, at full strength.
+@export_range(0.0, 0.6, 0.01) var push_in_fraction: float = 0.22
+## Degrees the camera turns towards the acting enemy at full strength.
+@export_range(0.0, 15.0, 0.1) var push_in_turn_degrees: float = 3.0
+## Strength of the push-in of a non-attacking action (guard, buff, heal), as a fraction of an attack's.
+@export_range(0.0, 1.0, 0.01) var non_attack_push_fraction: float = 0.5
+## Fraction of the viewport kept clear around the witch and Obi: the push-in never takes them closer to the edge.
+@export_range(0.0, 0.3, 0.01) var push_in_edge_margin: float = 0.08
+## Seconds a push-in takes at x1.
+@export_range(0.0, 1.0, 0.01) var push_in_seconds: float = 0.22
+## Seconds the ease back to the home shot takes at x1.
+@export_range(0.0, 1.0, 0.01) var home_ease_seconds: float = 0.25
+## The most the camera may add to an enemy turn at x1 (the home ease is capped to it, divided by the speed).
+@export_range(0.0, 1.0, 0.01) var max_added_seconds: float = 0.25
+## Camera kick sizes (camera offset units): the smallest hit, the biggest, and a fully blocked hit (the clank).
+@export_range(0.0, 1.0, 0.005) var kick_min_size: float = 0.04
+@export_range(0.0, 1.0, 0.005) var kick_max_size: float = 0.16
+@export_range(0.0, 1.0, 0.005) var kick_clank_size: float = 0.025
+## Damage that gives the biggest kick.
+@export_range(1, 100) var kick_full_damage: int = 12
+## Seconds a kick takes to settle at x1, and how many shakes it makes while it does.
+@export_range(0.0, 1.0, 0.01) var kick_seconds: float = 0.18
+@export_range(0.0, 6.0, 0.1) var kick_shake_cycles: float = 1.5
+## Per playback speed (key = the speed multiplier, 1 / 2 / 4): the factor on every camera time, on the push-in
+## strength and on the kick size. A speed uses the row of the largest key at or below it; below the smallest key
+## the fallback is 1.
+@export var speed_time_scale: Dictionary[int, float] = {1: 1.0, 2: 0.5, 4: 0.25}
+@export var speed_push_scale: Dictionary[int, float] = {1: 1.0, 2: 0.7, 4: 0.3}
+@export var speed_kick_scale: Dictionary[int, float] = {1: 1.0, 2: 0.8, 4: 0.5}
+
 
 ## The shared file, loaded once; a fresh default when it cannot be loaded.
 static func load_default() -> FightCameraSettings:
@@ -48,3 +80,27 @@ static func load_default() -> FightCameraSettings:
 ## The home shot's rotation (tilt down, exactly north): same sign convention as [method CameraSettings.view_rotation].
 func home_rotation() -> Vector3:
 	return Vector3(-deg_to_rad(home_pitch_degrees), 0.0, 0.0)
+
+
+## The value of the largest key at or below [param speed] in [param table], else [param fallback].
+static func step_value(table: Dictionary, speed: float, fallback: float) -> float:
+	var best_key: float = -INF
+	var result: float = fallback
+	for key: Variant in table:
+		var k: float = float(key)
+		if k <= speed and k > best_key:
+			best_key = k
+			result = float(table[key])
+	return result
+
+
+func time_scale(speed: float) -> float:
+	return step_value(speed_time_scale, speed, 1.0)
+
+
+func push_scale(speed: float) -> float:
+	return step_value(speed_push_scale, speed, 1.0)
+
+
+func kick_scale(speed: float) -> float:
+	return step_value(speed_kick_scale, speed, 1.0)
