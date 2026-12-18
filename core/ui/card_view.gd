@@ -275,17 +275,33 @@ func _rules_bbcode() -> String:
 	if not card.rules_text.is_empty():
 		pieces.append(_bb_escape(card.get_live_rules_text(live_info) if live else card.get_rules_text()))
 	else:
+		# Like a Magic card: keywords share the first line, then every effect gets a line of its own, and every effect of
+		# a spend clause too (the glyph opens the first, the rest keep the clause's colour).
+		var keyword_count: int = card.keywords().size()
+		var keywords: PackedStringArray = []
 		for part: Dictionary in card.rules_parts(live_info, live):
-			var text: String = _bb_escape(part["text"])
-			if part["clause"]:
-				# Held over the column, the play preview decides; otherwise the meter as it is now.
-				var lit: bool = spend_preview == 1 if spend_preview >= 0 else (part["lit"] or not live)
-				var tint: Color = spend_lit_color if lit else spend_grey_color
-				var body: String = _bb_escape(part["body"])
-				text = "%s[color=#%s]%d:%s[/color]" % [_moon_glyph_bbcode(lit), tint.to_html(false), part["cost"],
-						" " + body if body != "" else ""]
-			pieces.append(text)
-	return "[center]%s[/center]" % ". ".join(pieces)
+			if keywords.size() < keyword_count and not part["clause"]:
+				keywords.append(_bb_escape(part["text"]))
+				if keywords.size() == keyword_count:
+					pieces.append(", ".join(keywords))
+				continue
+			if not part["clause"]:
+				pieces.append(_bb_escape(_capitalized(part["text"])))
+				continue
+			# Held over the column, the play preview decides; otherwise the meter as it is now.
+			var lit: bool = spend_preview == 1 if spend_preview >= 0 else (part["lit"] or not live)
+			var tint: Color = spend_lit_color if lit else spend_grey_color
+			var items: PackedStringArray = part.get("items", PackedStringArray())
+			var first: String = _bb_escape(_capitalized(items[0])) if not items.is_empty() else ""
+			pieces.append("%s[color=#%s]%d:%s[/color]" % [_moon_glyph_bbcode(lit), tint.to_html(false), part["cost"],
+					" " + first if first != "" else ""])
+			for i: int in range(1, items.size()):
+				pieces.append("[color=#%s]%s[/color]" % [tint.to_html(false), _bb_escape(_capitalized(items[i]))])
+	return "[center]%s[/center]" % "\n".join(pieces)
+
+
+static func _capitalized(text: String) -> String:
+	return text if text.is_empty() else text.left(1).to_upper() + text.substr(1)
 
 
 ## The moon glyph as an inline image, gold when [param lit], grey otherwise; empty without a glyph texture.
