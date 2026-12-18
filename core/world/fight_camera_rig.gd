@@ -8,6 +8,14 @@ extends RefCounted
 var _camera: FollowCamera
 var _settings: FightCameraSettings
 var _active: bool = false
+## The stored home shot (set by [method go_home], re-framed by [method ease_home], null after release / reset).
+var _home: FightCameraPose
+var _kick_tween: Tween
+var _ease_tween: Tween
+var _pushed: bool = false
+
+## Emitted when the home ease finished or was cleared (a waiter wakes).
+signal eased_home
 
 
 func _init(camera: FollowCamera, settings: FightCameraSettings = null) -> void:
@@ -80,6 +88,8 @@ func _fits_horizontally(points: Array[Vector3], at: Vector3, pose: FightCameraPo
 func go_home(points: Array[Vector3], mirrored: bool, seconds: float) -> void:
 	var pose: FightCameraPose = home_pose(points, mirrored)
 	_active = true
+	_home = pose
+	_pushed = false
 	await _camera.glide_to_pose(pose.position, pose.rotation, pose.fov, seconds)
 
 
@@ -90,11 +100,171 @@ func screen_point(pose: FightCameraPose, point: Vector3) -> Vector2:
 
 ## Glides the camera back to the follow state (awaitable) and gives it up.
 func release(seconds: float) -> void:
+	clear_kick()
+	_kill_ease()
 	_active = false
+	_home = null
 	await _camera.release(seconds)
 
 
 ## Back to the follow view at once (every abnormal exit of a fight). Safe to call at any time.
 func reset() -> void:
+	clear_kick()
+	_kill_ease()
 	_active = false
+	_home = null
+	_pushed = false
 	_camera.snap()
+	eased_home.emit()
+
+
+## The stored home shot, or null.
+func get_home() -> FightCameraPose:
+	return _home
+
+
+## True when the camera is exactly at the stored home shot: active, no kick, no push or ease running.
+func is_at_home() -> bool:
+	if not _active or _home == null:
+		return false
+	if _camera.h_offset != 0.0 or _camera.v_offset != 0.0 or _pushed:
+		return false
+	if _ease_tween != null and _ease_tween.is_valid() and _ease_tween.is_running():
+		return false
+	return _camera.global_position.is_equal_approx(_home.position) and _camera.rotation.is_equal_approx(_home.rotation) \
+			and is_equal_approx(_camera.fov, _home.fov)
+
+
+## The home-ease tween while it runs, else null.
+func ease_tween() -> Tween:
+	if _ease_tween != null and _ease_tween.is_valid() and _ease_tween.is_running():
+		return _ease_tween
+	return null
+
+
+## Pushes the camera in from the stored home shot towards [param point] (an enemy's chest): [param strength] 0..1
+## of [member FightCameraSettings.push_in_fraction] along the home-camera-to-point ray, turned a few degrees
+## towards it. The advance is halved until every [param keep_in_frame] point (the witch's and Obi's feet and
+## heads) stays inside the viewport shrunk by [member FightCameraSettings.push_in_edge_margin]. Never awaited: a
+## new push replaces the running one. Does nothing without a stored home. [param seconds] <= 0 sets it at once.
+func push_in(point: Vector3, strength: float, seconds: float, keep_in_frame: Array[Vector3]) -> void:
+	if not _active or _home == null or strength <= 0.0:
+		return
+	var s: FightCameraSettings = get_settings()
+	var to_point: Vector3 = point - _home.position
+	var width_half: float = 960.0
+	if _camera.is_inside_tree():
+		width_half = _camera.get_viewport().get_visible_rect().size.x * 0.5
+	var home_x: float = screen_point(_home, point).x
+	var dx: float = clampf((home_x - width_half) / width_half, -1.0, 1.0) if is_finite(home_x) else 0.0
+	var yaw: float = -dx * deg_to_rad(s.push_in_turn_degrees) * strength
+	var rot: Vector3 = _home.rotation + Vector3(0.0, yaw, 0.0)
+	var advance: float = s.push_in_fraction * strength
+	var target := FightCameraPose.new()
+	target.rotation = rot
+	target.fov = _home.fov
+	target.position = _home.position + to_point * advance
+	for i: int in 6:
+		if _keeps_in_frame(target, keep_in_frame, s.push_in_edge_margin):
+			break
+		advance *= 0.5
+		target.position = _home.position + to_point * advance
+	if not _keeps_in_frame(target, keep_in_frame, s.push_in_edge_margin):
+		target.position = _home.position
+		target.rotation = _home.rotation
+	_kill_ease()
+	_pushed = true
+	_camera.glide_to_pose(target.position, target.rotation, target.fov, seconds)
+
+
+func _keeps_in_frame(pose: FightCameraPose, points: Array[Vector3], margin: float) -> bool:
+	if points.is_empty():
+		return true
+	var size := Vector2(1920.0, 1080.0)
+	if _camera.is_inside_tree():
+		size = _camera.get_viewport().get_visible_rect().size
+	for p: Vector3 in points:
+		var at: Vector2 = screen_point(pose, p)
+		if not is_finite(at.x) or not is_finite(at.y):
+			return false
+		if at.x < size.x * margin or at.x > size.x * (1.0 - margin) or at.y < size.y * margin or at.y > size.y * (1.0 - margin):
+			return false
+	return true
+
+
+## Eases the camera back to the stored home shot over [param seconds] (never awaited here; [signal eased_home]
+## fires at the end) and returns the tween (null when it is already there or snapped). A non-empty
+## [param new_points] re-frames the home shot first (an enemy spawned). [param seconds] <= 0 snaps.
+func ease_home(seconds: float, new_points: Array[Vector3] = [], mirrored: bool = false) -> Tween:
+	if not _active or _home == null:
+		return null
+	_kill_ease()
+	if not new_points.is_empty():
+		_home = home_pose(new_points, mirrored)
+	_pushed = false
+	var moves: bool = not (_camera.global_position.is_equal_approx(_home.position) and _camera.rotation.is_equal_approx(_home.rotation) \
+			and is_equal_approx(_camera.fov, _home.fov))
+	if seconds <= 0.0 or not _camera.is_inside_tree() or not moves:
+		_camera.glide_to_pose(_home.position, _home.rotation, _home.fov, 0.0)
+		eased_home.emit()
+		return null
+	_camera.hold()
+	var tween: Tween = _camera.create_tween()
+	_ease_tween = tween
+	tween.set_parallel()
+	tween.tween_property(_camera, ^"global_position", _home.position, seconds).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tween.tween_property(_camera, ^"rotation", _home.rotation, seconds).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tween.tween_property(_camera, ^"fov", _home.fov, seconds).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tween.finished.connect(_on_ease_finished.bind(tween))
+	return tween
+
+
+func _on_ease_finished(tween: Tween) -> void:
+	if tween == _ease_tween:
+		_ease_tween = null
+		eased_home.emit()
+
+
+func _kill_ease() -> void:
+	if _ease_tween != null and _ease_tween.is_valid():
+		_ease_tween.kill()
+	_ease_tween = null
+
+
+## A short damped shake of the camera (additive h_offset / v_offset, not a second camera) of [param size] camera
+## units over [param seconds]. Works with or without the home shot (the flat row kicks too). Ends at exactly 0.
+## A live screen read must use unproject_position: the pose-based [method screen_point] ignores the offsets.
+func kick(size: float, seconds: float) -> void:
+	_kill_kick()
+	if size <= 0.0 or seconds <= 0.0 or not _camera.is_inside_tree():
+		return
+	var cycles: float = get_settings().kick_shake_cycles
+	_kick_tween = _camera.create_tween()
+	_kick_tween.tween_method(_apply_kick.bind(size, cycles), 1.0, 0.0, seconds)
+	_kick_tween.finished.connect(_on_kick_finished)
+
+
+func _apply_kick(f: float, size: float, cycles: float) -> void:
+	var phase: float = (1.0 - f) * cycles * TAU
+	_camera.v_offset = -size * f * cos(phase)
+	_camera.h_offset = size * 0.35 * f * sin(phase)
+
+
+func _on_kick_finished() -> void:
+	_kick_tween = null
+	_camera.h_offset = 0.0
+	_camera.v_offset = 0.0
+
+
+func _kill_kick() -> void:
+	if _kick_tween != null and _kick_tween.is_valid():
+		_kick_tween.kill()
+	_kick_tween = null
+
+
+## Stops a kick and zeroes the offsets.
+func clear_kick() -> void:
+	_kill_kick()
+	_camera.h_offset = 0.0
+	_camera.v_offset = 0.0
+	eased_home.emit()

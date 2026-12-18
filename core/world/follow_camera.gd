@@ -62,6 +62,8 @@ func is_following() -> bool:
 ## Jumps to the follow view at once (room entry, teleports).
 func snap() -> void:
 	_kill_tween()
+	h_offset = 0.0
+	v_offset = 0.0
 	_following = true
 	_apply_lens()
 	if target != null:

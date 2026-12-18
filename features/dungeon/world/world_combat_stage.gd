@@ -24,6 +24,14 @@ var spawn_min_gap: float = 0.9
 var spawn_min_side: float = 0.0
 var place_ok: Callable
 
+## The fight camera rig (shots and kicks, SDD 9); null: no shots.
+var rig: FightCameraRig
+## The fight is staged in depth (a home shot exists); false in the flat row, which only kicks.
+var depth: bool = false
+var mirrored: bool = false
+var _frame_dirty: bool = false
+var _rig_connected: bool = false
+
 var _camera: Camera3D
 var _witch: PlaceholderBillboard
 var _familiar: PlaceholderBillboard
@@ -165,6 +173,7 @@ func add_enemy_actor(slot: int, near_slot: int, enemy: EnemyData) -> void:
 	while _enemies.size() <= slot:
 		_enemies.append(null)
 	_enemies[slot] = actor
+	_frame_dirty = true
 
 
 ## Index into [member spawn_places] of the first place the floor allows that no living enemy stands on or just
@@ -188,8 +197,92 @@ func _free_place_index() -> int:
 	return usable[pick] if pick >= 0 else -1
 
 
+#region Camera shots
+func get_shot_settings() -> FightCameraSettings:
+	return rig.get_settings() if rig != null else null
+
+
+func is_depth_staged() -> bool:
+	return depth
+
+
+func is_frame_dirty() -> bool:
+	return _frame_dirty
+
+
+func camera_ease() -> Tween:
+	return rig.ease_tween() if rig != null else null
+
+
+func play_shot(shot: int, slot: int, intensity: float, duration: float) -> void:
+	if rig == null:
+		return
+	_connect_rig()
+	match shot:
+		Shot.ENEMY_ACT:
+			if not depth or not rig.is_active():
+				return
+			var actor: PlaceholderBillboard = get_actor(slot)
+			if actor == null:
+				return
+			var chest: Vector3 = actor.global_position + Vector3(0, actor.get_block_height() * 0.5, 0)
+			rig.push_in(chest, intensity, duration, _party_points())
+		Shot.KICK:
+			rig.kick(intensity, duration)
+		Shot.HOME:
+			if not depth or not rig.is_active():
+				return
+			rig.ease_home(duration, living_frame_points() if _frame_dirty else ([] as Array[Vector3]), mirrored)
+			_frame_dirty = false
+
+
+func clear_shots() -> void:
+	if rig == null:
+		return
+	rig.clear_kick()
+	if rig.is_active():
+		rig.ease_home(0.0)
+
+
+func _connect_rig() -> void:
+	if not _rig_connected:
+		_rig_connected = true
+		rig.eased_home.connect(func() -> void: eased_home.emit())
+
+
+## Feet and heads of the witch and Obi: they must stay in the frame whatever the push-in does.
+func _party_points() -> Array[Vector3]:
+	var points: Array[Vector3] = []
+	for slot: int in [WITCH, FAMILIAR]:
+		var actor: PlaceholderBillboard = get_actor(slot)
+		if actor != null:
+			points.append(actor.global_position)
+			points.append(actor.get_top_global())
+	return points
+
+
+## Feet and heads of the witch, Obi and every living enemy (spawned ones too) where they stand now; a back-row
+## enemy also gets the lifted head point where its badge hangs. The re-framed home shot of a spawn.
+func living_frame_points() -> Array[Vector3]:
+	var points: Array[Vector3] = _party_points()
+	for slot: int in _enemies.size():
+		if _dead.has(slot):
+			continue
+		var actor: PlaceholderBillboard = get_actor(slot)
+		if actor == null:
+			continue
+		var head: Vector3 = actor.get_top_global()
+		points.append(actor.global_position)
+		points.append(head)
+		if back_row_badge_lift > 0.0 and actor.global_position.z < spawn_row_split_z:
+			points.append(head + Vector3(0, back_row_badge_lift, 0))
+	return points
+#endregion
+
+
 ## Removes every actor made for a spawned enemy (the fight is over).
 func free_spawned() -> void:
+	_frame_dirty = false
 	for actor: PlaceholderBillboard in _spawned:
 		if is_instance_valid(actor):
 			actor.queue_free()

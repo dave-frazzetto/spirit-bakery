@@ -121,16 +121,23 @@ visible = false
 layout_mode = 2
 theme_override_constants/separation = 18
 
-[node name="MainMenuButton" type="Button" parent="Overlay/Center/Panel/Box"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 64)
-layout_mode = 2
-theme_override_font_sizes/font_size = 28
-text = "Main menu"
-
 [node name="DebugButton" type="Button" parent="Overlay/Center/Panel/Box"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 64)
 layout_mode = 2
 theme_override_font_sizes/font_size = 28
 text = "Debug"
+
+[node name="SettingsButton" type="Button" parent="Overlay/Center/Panel/Box"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 64)
+layout_mode = 2
+theme_override_font_sizes/font_size = 28
+text = "Settings"
+
+[node name="MainMenuButton" type="Button" parent="Overlay/Center/Panel/Box"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 64)
+layout_mode = 2
+theme_override_font_sizes/font_size = 28
+text = "Main menu"

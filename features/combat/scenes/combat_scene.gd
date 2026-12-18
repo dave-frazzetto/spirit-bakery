@@ -38,6 +38,8 @@ const KEY_SETTINGS := &"combat_settings"
 ## Payload key ([CombatStage]): play as an overlay over a world that acts the fight out (see the class doc).
 const KEY_STAGE := &"combat_stage"
 ## Optional [CardFlightSettings] payload key (scene tests pass their own; default: data/combat/card_flight_settings.tres).
+## Optional payload: true / false forces the "Disable camera movements" setting (tests); else [PlayerSettings].
+const KEY_CAMERA_MOTION_DISABLED := &"combat_camera_motion_disabled"
 const KEY_FLIGHT_SETTINGS := &"combat_flight_settings"
 ## Payload key (Dictionary, the host's story context: [StoryTriggers] keys): when present, a play that links a
 ## card to the previous one announces [constant StoryTriggers.SEQUENCE_LINKED] to the StoryDirector with it, and
@@ -215,6 +217,13 @@ var _flight_settings: CardFlightSettings
 var _stage: CombatStage
 ## Overlay mode: the stage slot of every combatant ([constant CombatStage.WITCH], enemies 0..n-1 at the start).
 var _slots: Dictionary[Combatant, int] = {}
+## Camera shots (SDD 9): an enemy turn is being played, an enemy has been pushed in on since it began, and a shot
+## or ease was issued since the last settle.
+var _enemy_turn: bool = false
+var _acted_this_turn: bool = false
+var _camera_touched: bool = false
+var _motion_override: int = -1
+var _shot_context := ShotPlan.Context.new()
 ## The next free enemy slot (enemies spawned mid-fight take the slots after the starting ones).
 var _next_enemy_slot: int = 0
 ## The batch being played back and the position in it (lets an ACTIVATION look ahead for its target).
@@ -253,6 +262,8 @@ func receive_payload(payload: Dictionary) -> void:
 	_settings = payload.get(KEY_SETTINGS) as CombatSettings
 	_stage = payload.get(KEY_STAGE) as CombatStage
 	_flight_settings = payload.get(KEY_FLIGHT_SETTINGS) as CardFlightSettings
+	if payload.has(KEY_CAMERA_MOTION_DISABLED):
+		_motion_override = 1 if bool(payload[KEY_CAMERA_MOTION_DISABLED]) else 0
 	_announces_story = payload.get(KEY_STORY_CONTEXT) is Dictionary
 	_story_context = payload.get(KEY_STORY_CONTEXT, {}) as Dictionary if _announces_story else {}
 	_meter_mode = int(payload.get(KEY_MOONLIGHT_METER, MoonlightOnboarding.Mode.VISIBLE))
@@ -308,10 +319,14 @@ func finish(won: bool) -> void:
 	forced.turns = _engine.turn if _engine != null else 0
 	_result = forced
 	_finished = true
+	if _stage != null:
+		_stage.clear_shots()
 	return_to_caller()
 
 
 func _exit_tree() -> void:
+	if _stage != null:
+		_stage.clear_shots()
 	if _flight_layer != null:
 		_flight_layer.clear()
 	if _fight_control != null:
@@ -1430,6 +1445,7 @@ func _present(events: Array[CombatEvent], hold_busy: bool = false) -> void:
 		await _announce_sequence_linked()
 	if hold_busy and not _engine.is_over():
 		return
+	await _settle_camera()
 	_busy = false
 	_refresh_buttons()
 	_refresh_hand_live()
@@ -1447,6 +1463,45 @@ func _announce_sequence_linked() -> void:
 	await StoryDirector.fire(StoryTriggers.SEQUENCE_LINKED, _story_context)
 
 
+## Input opens only with the camera exactly at home: waits for a running home ease, then snaps home and clears any
+## kick. Does nothing when no shot was issued since the last settle (card plays, the opening deal).
+func _settle_camera() -> void:
+	if not is_overlay() or not _camera_touched:
+		return
+	var ease_tween: Tween = _stage.camera_ease()
+	if ease_tween != null and ease_tween.is_valid() and not instant and _beat() > 0.0 and is_inside_tree():
+		await _stage.eased_home
+	_stage.clear_shots()
+	_camera_touched = false
+
+
+## Names the camera moment of [param event] to the stage ([ShotPlan] decides which, if any).
+func _shot(event: CombatEvent) -> void:
+	if not is_overlay():
+		return
+	var settings: FightCameraSettings = _stage.get_shot_settings()
+	if settings == null:
+		return
+	var ctx: ShotPlan.Context = _shot_context
+	ctx.slots = _slots
+	ctx.witch = _engine.witch
+	ctx.speed = playback_speed
+	ctx.instant = instant or _beat() <= 0.0
+	ctx.motion_disabled = (_motion_override == 1) if _motion_override >= 0 else PlayerSettings.disable_camera_movements
+	ctx.enemy_turn = _enemy_turn
+	ctx.acted_this_turn = _acted_this_turn
+	ctx.depth = _stage.is_depth_staged()
+	ctx.frame_dirty = _stage.is_frame_dirty()
+	ctx.settings = settings
+	var result: ShotPlan.Result = ShotPlan.plan(event, ctx)
+	if result.is_none():
+		return
+	_stage.play_shot(result.shot, result.slot, result.intensity, result.duration)
+	_camera_touched = true
+	if result.shot == CombatStage.Shot.ENEMY_ACT:
+		_acted_this_turn = true
+
+
 func _play_event(event: CombatEvent) -> void:
 	# A linking play that also ended the turn: Obi talks before the enemies act.
 	if _sequence_linked and (event.type == CombatEvent.Type.TURN_AUTO_ENDED or event.type == CombatEvent.Type.ENEMY_TURN_STARTED):
@@ -1458,10 +1513,14 @@ func _play_event(event: CombatEvent) -> void:
 	match event.type:
 		CombatEvent.Type.PLAYER_TURN_STARTED:
 			_turn_label.text = "Turn %d" % _state.turn
+			_shot(event)
+			_enemy_turn = false
 		CombatEvent.Type.TURN_AUTO_ENDED:
 			await _show_turn_notice(event.text)
 		CombatEvent.Type.ENEMY_TURN_STARTED:
 			_turn_label.text = "Enemy turn"
+			_enemy_turn = true
+			_acted_this_turn = false
 			await _wait(0.5)
 		CombatEvent.Type.CARDS_DRAWN:
 			var dealt: Array[HandCard] = _add_hand_cards(event.cards)
@@ -1545,6 +1604,7 @@ func _play_event(event: CombatEvent) -> void:
 				_play_cast(event, flight.land_time() if event.entry.kind() == CardData.Kind.DEFENSE else 0.0)
 				_launch_flight(event, flight)
 			elif is_overlay() and _slots.has(event.source):
+				_shot(event)
 				_stage.play_lunge(_slots[event.source], _lunge_target_slot(event), _beat())
 			if source_view != null:
 				if not is_overlay() and not casts:
@@ -1577,6 +1637,7 @@ func _play_event(event: CombatEvent) -> void:
 			await _play_spawn(event)
 		CombatEvent.Type.DAMAGE:
 			_refresh_combatant(event.target)
+			_shot(event)
 			if is_overlay() and _slots.has(event.target):
 				_stage.play_hit(_slots[event.target], _beat())
 			if target_view != null:

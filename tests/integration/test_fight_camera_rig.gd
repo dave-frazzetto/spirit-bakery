@@ -141,3 +141,84 @@ func test_side_shift_keeps_the_group_inside_the_frame() -> void:
 		assert_lte(px.x / size.x, rect.end.x + 0.01)
 		assert_gte(px.y / size.y, rect.position.y - 0.01)
 		assert_lte(px.y / size.y, rect.end.y + 0.01)
+
+
+#region Enemy-turn shots
+func _party() -> Array[Vector3]:
+	var pts: Array[Vector3] = [Vector3(-0.6, 0, 3), Vector3(-0.6, 1.2, 3), Vector3(0.6, 0, 3), Vector3(0.6, 1.0, 3)]
+	return pts
+
+
+func test_push_in_moves_and_ease_home_restores_the_stored_home() -> void:
+	await _rig.go_home(_points(), false, 0.0)
+	var home: Vector3 = _cam.global_position
+	_rig.push_in(Vector3(3, 0.6, -2), 1.0, 0.0, _party())
+	assert_false(_cam.global_position.is_equal_approx(home), "pushed in")
+	assert_false(_rig.is_at_home())
+	_rig.ease_home(0.0)
+	assert_true(_cam.global_position.is_equal_approx(home))
+	assert_true(_rig.is_at_home())
+
+
+func test_worst_case_push_in_keeps_the_party_in_the_frame() -> void:
+	var enemies: Array[Vector3] = [Vector3(-4, 0, -4), Vector3(-2, 0, -4), Vector3(2, 0, -2), Vector3(4, 0, -2)]
+	var pts: Array[Vector3] = _party()
+	for e: Vector3 in enemies:
+		pts.append(e)
+		pts.append(e + Vector3(0, 1.2, 0))
+	await _rig.go_home(pts, true, 0.0)
+	var size: Vector2 = _cam.get_viewport().get_visible_rect().size
+	var margin: float = _settings.push_in_edge_margin
+	for e: Vector3 in enemies:
+		_rig.push_in(e + Vector3(0, 0.6, 0), 1.0, 0.0, _party())
+		var pose := FightCameraPose.new()
+		pose.position = _cam.global_position
+		pose.rotation = _cam.rotation
+		pose.fov = _cam.fov
+		for p: Vector3 in _party():
+			var at: Vector2 = _rig.screen_point(pose, p)
+			assert_true(is_finite(at.x), "in front of the lens")
+			assert_between(at.x, size.x * margin - 1.0, size.x * (1.0 - margin) + 1.0, "x inside the margin")
+			assert_between(at.y, size.y * margin - 1.0, size.y * (1.0 - margin) + 1.0, "y inside the margin")
+		_rig.ease_home(0.0)
+
+
+func test_kick_ends_at_zero_and_reset_or_release_clears_one_in_flight() -> void:
+	await _rig.go_home(_points(), false, 0.0)
+	_rig.kick(0.1, 0.05)
+	await get_tree().create_timer(0.2).timeout
+	assert_eq(_cam.h_offset, 0.0)
+	assert_eq(_cam.v_offset, 0.0)
+	_rig.kick(0.1, 5.0)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_ne(_cam.v_offset, 0.0, "shaking")
+	_rig.reset()
+	assert_eq(_cam.v_offset, 0.0)
+	assert_eq(_cam.h_offset, 0.0)
+	await _rig.go_home(_points(), false, 0.0)
+	_rig.kick(0.1, 5.0)
+	await get_tree().process_frame
+	await _rig.release(0.0)
+	assert_eq(_cam.v_offset, 0.0)
+
+
+func test_shop_front_pose_is_exact_after_a_kick_and_reset() -> void:
+	var before: Dictionary = _cam.get_pose()
+	_rig.kick(0.1, 5.0)
+	await get_tree().process_frame
+	_rig.reset()
+	assert_eq(_cam.h_offset, 0.0)
+	assert_eq(_cam.v_offset, 0.0)
+	assert_true((before.rotation as Vector3).is_equal_approx(_cam.rotation))
+	assert_almost_eq(float(before.fov), _cam.fov, 0.00001)
+
+
+func test_push_in_and_ease_home_do_nothing_after_release() -> void:
+	await _rig.go_home(_points(), false, 0.0)
+	await _rig.release(0.0)
+	var at: Vector3 = _cam.global_position
+	_rig.push_in(Vector3(3, 0.6, -2), 1.0, 0.0, _party())
+	assert_true(_rig.ease_home(0.1) == null)
+	assert_true(_cam.global_position.is_equal_approx(at))
+#endregion

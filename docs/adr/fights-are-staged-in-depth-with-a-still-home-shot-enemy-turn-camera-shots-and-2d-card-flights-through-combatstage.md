@@ -36,7 +36,7 @@ Slice 1 (this pull request):
 
 Planned for the later slices, recorded here so the whole is one decision:
 
-- **Enemy-turn shots** (slice 3): the combat scene names the moment (`play_shot`) and the stage decides what the camera does; a node-free `ShotPlan` decides shot, intensity and duration; push-ins and damage kicks on enemy turns only, a two state "Disable camera movements" switch (own ADR).
+- **Enemy-turn shots** (slice 3): the combat scene names the moment (`play_shot`) and the stage decides what the camera does; a node-free `ShotPlan` decides shot, intensity and duration; push-ins and damage kicks on enemy turns only, a two state "Disable camera movements" switch (own ADR). As built: `Shot.VICTORY` exists but is slice 4; extra stage methods `clear_shots`, `get_shot_settings`, `is_depth_staged`, `is_frame_dirty`, `camera_ease` (+ `eased_home`); kicks are additive camera `h_offset` / `v_offset`; there is no shot for FIGHT_ENDED (exits call `clear_shots`).
 - **Card flights** (slice 2): one 2D flight per card kind in the combat scene's own layer, aimed at `CombatStage.get_screen_point` each frame, so the combat feature stays world-agnostic.
 - **Dressing** (slice 4): fading groups and blocking props, an abyss backdrop, per frame badge sliding, a victory ease.
 

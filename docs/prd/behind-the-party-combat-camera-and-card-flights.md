@@ -20,7 +20,7 @@ decisions:
 
 ## Status
 
-Draft. Slice 1 (fight staging and the home shot) and slice 2 (card flights, FR-15 to FR-17) are done; slices 3 and 4 follow.
+Draft. Slices 1 to 3 are done: fight staging and the home shot, card flights (FR-15 to FR-17), enemy-turn shots, kicks and the camera setting (FR-18, FR-19); slice 4 follows. The Settings panel is reached from the in-game menu only, so it cannot be opened before the first fight (the main menu has no game menu); a main-menu Settings button is left to the owner.
 
 ## Problem
 
@@ -57,8 +57,8 @@ Slice 2 (card flights):
 
 Slice 3 (enemy turns and the option):
 
-- FR-18: On each acting enemy the camera pushes in from the home shot, the enemy lunges toward the camera, and hits kick the camera by the damage dealt (a lighter clank when fully blocked). Non attacking actions get a smaller push-in and no kick. A full enemy turn is at most about 0.25 s longer per acting enemy at speed x1; x2 and x4 scale everything; instant shows none of it.
-- FR-19: A two state setting "Disable camera movements", off by default, under a Graphics heading. On means the depth formation and the still home shot, no push-ins, no kicks. It never affects card flights or hops. It is stored in `user://settings.cfg` through a thin settings autoload, with a Settings entry in the game menu, and has its own ADR.
+- [x] FR-18: On each acting enemy the camera pushes in from the home shot, the enemy lunges toward the camera, and hits kick the camera by the damage dealt (a lighter clank when fully blocked). Non attacking actions get a smaller push-in and no kick. A full enemy turn is at most about 0.25 s longer per acting enemy at speed x1; x2 and x4 scale everything; instant shows none of it.
+- [x] FR-19: A two state setting "Disable camera movements", off by default, under a Graphics heading. On means the depth formation and the still home shot, no push-ins, no kicks. It never affects card flights or hops. It is stored in `user://settings.cfg` through a thin settings autoload, with a Settings entry in the game menu, and has its own ADR.
 
 Slice 4 (dressing):
 

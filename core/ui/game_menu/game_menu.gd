@@ -32,6 +32,9 @@ extends CanvasLayer
 @onready var _save_button: Button = %SaveButton
 @onready var _main_menu_button: Button = %MainMenuButton
 @onready var _debug_button: Button = %DebugButton
+@onready var _settings_button: Button = %SettingsButton
+
+const SETTINGS_PANEL: PackedScene = preload("res://core/ui/game_menu/settings_panel.tscn")
 
 ## Label -> Callable of the current scene's extra actions, in insertion order.
 var _scene_actions: Dictionary[String, Callable] = {}
@@ -41,6 +44,8 @@ var _confirm_labels: Dictionary[String, String] = {}
 var _armed_action: String = ""
 ## The debug menu while it is shown over the paused scene, else null.
 var _debug_overlay: Node = null
+## The Settings panel while it is shown over the paused scene, else null.
+var _settings_overlay: Node = null
 
 
 func _ready() -> void:
@@ -51,12 +56,13 @@ func _ready() -> void:
 	_save_button.pressed.connect(_on_save_pressed)
 	_main_menu_button.pressed.connect(func() -> void: _leave_to(&"main_menu"))
 	_debug_button.pressed.connect(open_debug)
+	_settings_button.pressed.connect(open_settings)
 	SceneRouter.scene_changed.connect(_on_scene_changed)
 	_on_scene_changed.call_deferred(SceneRouter.current_scene_id)
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not event.is_action_pressed(&"ui_cancel") or event.is_echo() or is_debug_open():
+	if not event.is_action_pressed(&"ui_cancel") or event.is_echo() or is_debug_open() or is_settings_open():
 		return
 	if is_open():
 		close()
@@ -162,14 +168,48 @@ func _free_debug_overlay() -> void:
 	_debug_overlay = null
 
 
+## True while the Settings panel is shown over the paused scene.
+func is_settings_open() -> bool:
+	return _settings_overlay != null
+
+
+## Swaps the open menu for the Settings panel. Back (or Esc) returns to this menu.
+func open_settings() -> void:
+	if not is_open() or is_settings_open() or is_debug_open():
+		return
+	_settings_overlay = SETTINGS_PANEL.instantiate()
+	InputMode.hide_tooltip()
+	_overlay.hide()
+	_settings_overlay.connect(&"back_requested", close_settings)
+	add_child(_settings_overlay)
+
+
+## Closes the Settings panel and shows this menu again.
+func close_settings() -> void:
+	if not is_settings_open():
+		return
+	InputMode.hide_tooltip()
+	_free_settings_overlay()
+	_overlay.show()
+	_refresh_save_button()
+	_resume_button.grab_focus()
+
+
+func _free_settings_overlay() -> void:
+	if is_instance_valid(_settings_overlay):
+		_settings_overlay.queue_free()
+	_settings_overlay = null
+
+
 ## Closes the menu and resumes the game.
 func close() -> void:
 	_close(true)
 
 
 func _close(resumed: bool) -> void:
-	if not is_open():
+	if not is_open() and not is_settings_open():
 		return
+	_free_settings_overlay()
 	_disarm()
 	_overlay.hide()
 	get_tree().paused = false

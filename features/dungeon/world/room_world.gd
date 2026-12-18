@@ -331,6 +331,8 @@ func is_party_turned() -> bool:
 ## following, and with [param reset_camera] snaps the camera to the follow view. Idempotent; every abnormal
 ## exit of a fight (abandoned, resumed, failed) calls it with [code]true[/code].
 func end_fight_staging(reset_camera: bool) -> void:
+	if _combat_stage != null and reset_camera:
+		_combat_stage.clear_shots()
 	_stop_hops(_staged_enemy)
 	_fight_plan = null
 	_staged_enemy = null
@@ -342,6 +344,8 @@ func end_fight_staging(reset_camera: bool) -> void:
 ## Eases the camera back to following the witch (position, tilt and field of view), after the party turns
 ## round and Obi follows again. Awaitable.
 func release_camera(seconds: float) -> void:
+	if _combat_stage != null:
+		_combat_stage.clear_shots()
 	_turn_party(false)
 	if _fight_rig != null and _fight_rig.is_active():
 		await _fight_rig.release(seconds)
@@ -385,14 +389,23 @@ func make_combat_stage(enemy: WorldEnemy) -> CombatStage:
 		var obstacles: Array[Rect2] = _obstacle_rects(enemy, solids)
 		stage.place_ok = func(p: Vector3) -> bool:
 			return FightFormation.is_clear(Rect2(p.x - 0.4, p.z - 0.4, 0.8, 0.8), walkable, obstacles)
+	stage.rig = _fight_rig
+	stage.depth = depth
+	stage.mirrored = plan != null and plan.variant == FightFormation.Variant.DEPTH_MIRRORED
 	_combat_stage = stage
 	return stage
+
+
+## True when the fight camera is exactly on the home shot (tests; false outside a depth fight).
+func is_camera_at_home() -> bool:
+	return _fight_rig != null and _fight_rig.is_at_home()
 
 
 ## Ends the running fight. Won: the group disappears for good and the door or
 ## corridor it blocked opens. Any end restarts the grace period.
 func finish_fight(enemy: WorldEnemy, won: bool) -> void:
 	if _combat_stage != null:
+		_combat_stage.clear_shots()
 		_combat_stage.free_spawned()
 		_combat_stage = null
 	if enemy == null:
