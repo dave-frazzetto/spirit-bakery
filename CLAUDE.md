@@ -155,6 +155,12 @@ heading / title / banner / huge, an overall scale; ADR `text-style-is-one-resour
 hand card and the touch-selected card zoom 1.25. The touch tooltip bubble hides on scene change, menu open / close, any
 key, and when its source control is hidden or freed (`InputMode.hide_tooltip()`); native hover tooltips are off in touch mode.
 
+## Screen shapes
+
+The view is at least 1920x1080 and expands to the screen's shape (`window/stretch/aspect="expand"`, no black bars, ADR
+`the-game-fills-any-screen-shape-stretch-aspect-expand-with-anchored-layouts`): anchor every `Control` to an edge or the centre, never place it for exactly 1920x1080, and read the size with
+`get_visible_rect()`. Check a new screen with `tools/web_shots/run.mjs` at 1920x1080, 2400x1080 and 1440x1080.
+
 ## Touch mode (mobile web)
 
 Phones and tablets play in touch mode (`InputMode.is_touch()`, ADR `touch-mode-for-mobile-web`); mouse and keyboard

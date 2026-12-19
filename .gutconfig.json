@@ -8,5 +8,6 @@
   "log_level": 1,
   "double_strategy": "SCRIPT_ONLY",
   "junit_xml_file": "",
-  "hide_orphans": false
+  "hide_orphans": false,
+  "pre_run_script": "res://tests/support/gut_pre_run.gd"
 }

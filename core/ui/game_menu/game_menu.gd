@@ -12,7 +12,8 @@ extends CanvasLayer
 @export var debug_scene_id: StringName = &"debug_menu"
 ## Scenes with no menu (they are menus themselves): no corner button, Esc is theirs.
 @export var hidden_in_scenes: Array[StringName] = [&"boot_notice", &"main_menu", &"debug_menu", &"grimoire"]
-## Top-left position of the corner button, in pixels of the 1920x1080 design view.
+## Top-left position of the corner button, in pixels of the 1920x1080 design view. A position in the right half keeps
+## its distance to the right edge on wider screens.
 @export var corner_position: Vector2 = Vector2(12, 12)
 ## Per scene id: where the corner button goes instead, so it stays clear of that scene's own HUD (the dungeon spot is
 ## the right slot of its HUD bar, and stays clear of the combat overlay's Speed button, since a fight there keeps the
@@ -277,7 +278,19 @@ func _on_scene_changed(_scene_id: StringName) -> void:
 			_confirm_labels.erase(label)
 	_rebuild_scene_actions()
 	_corner_button.visible = is_available()
-	_corner_button.position = corner_position_by_scene.get(SceneRouter.current_scene_id, corner_position)
+	_place_corner_button(corner_position_by_scene.get(SceneRouter.current_scene_id, corner_position))
+
+
+func _place_corner_button(design_position: Vector2) -> void:
+	var button_size: Vector2 = _corner_button.size
+	var design_width: float = ProjectSettings.get_setting("display/window/size/viewport_width")
+	var side: float = 1.0 if design_position.x > design_width * 0.5 else 0.0
+	_corner_button.anchor_left = side
+	_corner_button.anchor_right = side
+	_corner_button.offset_left = design_position.x - side * design_width
+	_corner_button.offset_right = _corner_button.offset_left + button_size.x
+	_corner_button.offset_top = design_position.y
+	_corner_button.offset_bottom = design_position.y + button_size.y
 
 
 func _rebuild_scene_actions() -> void:

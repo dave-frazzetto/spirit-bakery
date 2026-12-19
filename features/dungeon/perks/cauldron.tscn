@@ -25,12 +25,12 @@ mouse_filter = 2
 color = Color(0.05, 0.12, 0.13, 0.6)
 
 [node name="Title" type="Label" parent="."]
-theme_type_variation = &"TextBanner"
-layout_mode = 0
-offset_left = 0.0
+layout_mode = 1
+anchors_preset = -1
+anchor_right = 1.0
 offset_top = 16.0
-offset_right = 1920.0
 offset_bottom = 90.0
+theme_type_variation = &"TextBanner"
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.6, 1.0, 0.7, 1)
 text = "The Witch's Cauldron"
@@ -39,19 +39,27 @@ vertical_alignment = 1
 
 [node name="DeckPicker" parent="." instance=ExtResource("picker")]
 unique_name_in_owner = true
-layout_mode = 0
-offset_left = 40.0
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -920.0
 offset_top = 100.0
-offset_right = 860.0
-offset_bottom = 1040.0
+offset_right = -100.0
+offset_bottom = -40.0
 columns = 3
 
 [node name="Right" type="VBoxContainer" parent="."]
-layout_mode = 0
-offset_left = 900.0
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -60.0
 offset_top = 100.0
-offset_right = 1880.0
-offset_bottom = 1040.0
+offset_right = 920.0
+offset_bottom = -40.0
 theme_override_constants/separation = 12
 
 [node name="Cauldron" type="Control" parent="Right"]
@@ -128,8 +136,8 @@ layout_mode = 2
 theme_override_constants/separation = 6
 
 [node name="FirstTitle" type="Label" parent="Right/Slots/FirstBox"]
-theme_type_variation = &"TextSmall"
 unique_name_in_owner = true
+theme_type_variation = &"TextSmall"
 layout_mode = 2
 text = "FIRST card"
 horizontal_alignment = 1
@@ -139,8 +147,8 @@ unique_name_in_owner = true
 layout_mode = 2
 
 [node name="FirstClearButton" type="Button" parent="Right/Slots/FirstBox"]
-theme_type_variation = &"ButtonSmall"
 unique_name_in_owner = true
+theme_type_variation = &"ButtonSmall"
 layout_mode = 2
 text = "Clear"
 
@@ -149,8 +157,8 @@ layout_mode = 2
 theme_override_constants/separation = 6
 
 [node name="SecondTitle" type="Label" parent="Right/Slots/SecondBox"]
-theme_type_variation = &"TextSmall"
 unique_name_in_owner = true
+theme_type_variation = &"TextSmall"
 layout_mode = 2
 text = "SECOND card"
 horizontal_alignment = 1
@@ -160,8 +168,8 @@ unique_name_in_owner = true
 layout_mode = 2
 
 [node name="SecondClearButton" type="Button" parent="Right/Slots/SecondBox"]
-theme_type_variation = &"ButtonSmall"
 unique_name_in_owner = true
+theme_type_variation = &"ButtonSmall"
 layout_mode = 2
 text = "Clear"
 
@@ -170,8 +178,8 @@ layout_mode = 2
 theme_override_constants/separation = 6
 
 [node name="PreviewTitle" type="Label" parent="Right/Slots/PreviewBox"]
-theme_type_variation = &"TextSmall"
 unique_name_in_owner = true
+theme_type_variation = &"TextSmall"
 layout_mode = 2
 text = "NEW CARD"
 horizontal_alignment = 1
@@ -181,8 +189,8 @@ unique_name_in_owner = true
 layout_mode = 2
 
 [node name="SwapButton" type="Button" parent="Right"]
-theme_type_variation = &"ButtonBody"
 unique_name_in_owner = true
+theme_type_variation = &"ButtonBody"
 custom_minimum_size = Vector2(0, 60)
 layout_mode = 2
 text = "Swap first and second cards"
@@ -198,15 +206,15 @@ vertical_alignment = 1
 autowrap_mode = 3
 
 [node name="ConfirmButton" type="Button" parent="Right"]
-theme_type_variation = &"ButtonHeading"
 unique_name_in_owner = true
+theme_type_variation = &"ButtonHeading"
 custom_minimum_size = Vector2(0, 76)
 layout_mode = 2
 text = "Brew it!"
 
 [node name="LeaveButton" type="Button" parent="Right"]
-theme_type_variation = &"ButtonHeading"
 unique_name_in_owner = true
+theme_type_variation = &"ButtonHeading"
 custom_minimum_size = Vector2(0, 76)
 layout_mode = 2
 text = "Leave"
