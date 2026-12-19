@@ -38,7 +38,7 @@ iridescent purple-and-gold border.
 - FR-3: A hexed version has +50% on every number rounded up (doubled where +50% is too small), the same name and the same cost (mana and chain cost). Pillow Punch 6 damage, Dreamcatcher 6 block, Moonlight Beam 2 damage and 2 Moonlight.
 - FR-4: Each hexed card is its own row of `data/cards/dreams_cards.csv` (`hexed = yes`, `hexed_of` = base card id), imported into `data/cards/hexed/`. A card without a hexed row cannot be hexed (the page says so).
 - FR-5: Hexed cards are hidden like tokens from reward offers, the bone shop, the Grimoire list, the debug add-card list and the Combat Test's All cards deck.
-- FR-6: `CardView` draws a hexed card with an animated purple-to-gold border and a light sweep every few seconds (`core/ui/hexed_border.gdshader`; colours and speeds in `data/ui/hexed_card_look.tres`), everywhere a card is drawn.
+- FR-6: `CardView` draws a hexed card with an animated purple-to-gold border and a light sweep every few seconds (the frame of `core/ui/card_face.gdshader`, ADR `card-faces-are-drawn-by-one-shader-with-foil-by-rarity`; colours and speeds in `data/ui/hexed_card_look.tres`), everywhere a card is drawn.
 - FR-7: The Hexes page lists the deck's copies grouped by card (hexed last, shiny), the next price and the Obols. The stage shows the picked copy as it is and hexed side by side over the cauldron, the Hex button, a confirm popup ("Hex Pillow Punch for 30 Obols? This is permanent.") and a cauldron flare after it. Open while the cauldron is cold too.
 - FR-8: A hexed copy saves as the hexed card's path (no new save fields); the hex autosaves.
 - FR-9: Debug menu Cards tab: "Hex / unhex selected" flips a deck copy for free.

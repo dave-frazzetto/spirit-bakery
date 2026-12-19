@@ -2,7 +2,7 @@ class_name HexedLook
 extends Resource
 ## How a hexed card's border looks (PRD hexed-cards): an iridescent purple-to-gold ring that slowly flows around the
 ## card, with a light sweep every few seconds. Edit `data/ui/hexed_card_look.tres`; the shader is
-## `core/ui/hexed_border.gdshader`.
+## the face shader `core/ui/card_face.gdshader` (its frame).
 
 const DEFAULT_PATH := "res://data/ui/hexed_card_look.tres"
 
