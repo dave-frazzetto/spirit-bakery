@@ -74,7 +74,19 @@ func test_the_schedule_data_is_consistent() -> void:
 		assert_true(entry.stars <= chart.star_cap())
 		last = entry.stars
 		for id: StringName in entry.upgrades:
-			assert_not_null(BakeryModifiers.catalog().find(id), "%s is an upgrade" % id)
+			var upgrade: BakeryUpgrade = BakeryModifiers.catalog().find(id)
+			assert_not_null(upgrade, "%s is an upgrade" % id)
+			if upgrade != null:
+				assert_true(upgrade.is_active(), "%s is on sale (an inactive one is dropped on load)" % id)
+	var by_id: Dictionary[StringName, StarData] = {}
+	for star: StarData in chart.stars:
+		by_id[star.id] = star
+	var lit: Dictionary[StringName, int] = {}
+	for id: StringName in p.star_buy_order:
+		if by_id.has(id):
+			for needed: StringName in by_id[id].requires:
+				assert_true(lit.get(needed, 0) > 0, "%s is bought after %s, which it requires" % [id, needed])
+		lit[id] = lit.get(id, 0) + 1
 	var ranks: Dictionary[StringName, int] = p.loadout_for_day(p.days.size())
 	for star: StarData in chart.stars:
 		assert_true(ranks.get(star.id, 0) <= star.max_rank, "%s within its max rank" % star.id)
