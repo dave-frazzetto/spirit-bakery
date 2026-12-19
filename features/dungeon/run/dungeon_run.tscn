@@ -43,6 +43,10 @@ well_settings = ExtResource("18")
 [node name="World" parent="." instance=ExtResource("8")]
 unique_name_in_owner = true
 
+[node name="FightMusic" type="AudioStreamPlayer" parent="."]
+unique_name_in_owner = true
+bus = &"Music"
+
 [node name="UI" type="CanvasLayer" parent="."]
 
 [node name="Hud" parent="UI" instance=ExtResource("9")]

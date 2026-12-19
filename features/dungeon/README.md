@@ -77,7 +77,8 @@ only fires the same triggers as a run. Flow: `RoomWorld.play_fall_in` -> `room_e
 exploring; the guard is set as an ambush (`RoomWorld.set_ambush`) and appears when the witch comes within
 `ambush_radius`; once the camera frames the fight `fight_starting` plays beat `prologue_ambush` (the monster "???" roars,
 the witch answers) before the banner (the prologue's encounter has no intro beat, and `obi_first_sequence` excludes the
-prologue); lost -> `fight_lost` picks the more specific `prologue_defeat` beat over the default `obi_defeat` in slot
+prologue). Music (`PrologueSettings.combat_music`, node `FightMusic`) loops from the ambush and fades out on the combat scene's
+`witch_fell` (the killing hit lands), else when the fight ends or is skipped. Lost -> `fight_lost` picks the more specific `prologue_defeat` beat over the default `obi_defeat` in slot
 `defeat_line`: the StoryDirector's fade to black (canvas layer 15, under the dialogue at 20) then the witch's line over the
 black. Then (won or lost, or the Skip button at any time, which calls `StoryDirector.cancel()`) the flashback on canvas
 layer 50: already black after a defeat (`StoryDirector.is_faded_to_black()`), so only its text fades in; then

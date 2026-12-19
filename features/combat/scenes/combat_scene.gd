@@ -26,6 +26,8 @@ extends Control
 
 ## Emitted once when the fight is over and the banner has been dealt with, with the result for the caller.
 signal combat_finished(result: CombatResult)
+## The hit that kills the witch just landed on screen, before the rest of the playback and the Defeat banner.
+signal witch_fell
 ## Emitted each time a batch of events has been fully played back.
 signal playback_finished
 
@@ -1647,6 +1649,8 @@ func _play_event(event: CombatEvent) -> void:
 			await _play_spawn(event)
 		CombatEvent.Type.DAMAGE:
 			_refresh_combatant(event.target)
+			if event.target == _engine.witch and _state.shown[event.target].health <= 0:
+				witch_fell.emit()
 			_shot(event)
 			if is_overlay() and _slots.has(event.target):
 				_stage.play_hit(_slots[event.target], _beat())

@@ -95,6 +95,7 @@ const _COMBAT_KEY_STORY_CONTEXT := &"combat_story_context"
 @onready var _well_panel: WellPanel = %WellPanel
 @onready var _blood_drops: BloodDrops = %BloodDrops
 @onready var _prologue_skip_button: Button = %PrologueSkipButton
+@onready var _fight_music: AudioStreamPlayer = %FightMusic
 @onready var _flashback: Control = %Flashback
 @onready var _flashback_black: ColorRect = %FlashbackBlack
 @onready var _flashback_label: Label = %FlashbackLabel
@@ -112,6 +113,7 @@ var _abandoned: bool = false
 var _fight_enemy: WorldEnemy
 ## Prologue: the ending (fade, flashback, routing) has begun; every pending step stops.
 var _prologue_ending: bool = false
+var _music_fading: bool = false
 ## Debug contract: the control registered in [LiveSession] while this (non-prologue) run exists.
 var _run_control: DungeonRunControl
 var _lost_by_debug: bool = false
@@ -622,6 +624,7 @@ func _on_encounter_triggered(enemy: WorldEnemy) -> void:
 		return
 	_fight_enemy = enemy
 	_set_state(State.FIGHT_INTRO)
+	_start_prologue_music()
 	await _world.frame_fight(enemy, 0.0 if instant else fight_glide_seconds)
 	if not is_inside_tree() or _prologue_ending:
 		return
@@ -689,6 +692,7 @@ func _start_combat(enemy: WorldEnemy, forced_seed: int = -1) -> void:
 		_on_combat_finished(null)
 		return
 	_combat.connect(&"combat_finished", _on_combat_finished, CONNECT_ONE_SHOT)
+	_combat.connect(&"witch_fell", _fade_prologue_music)
 	_set_state(State.COMBAT)
 	_combat_slot.add_child(_combat)
 
@@ -709,6 +713,7 @@ func _on_combat_finished(result: CombatResult) -> void:
 		# The prologue's only fight: no rewards, bones or substance. The host is done (HUD hidden) while its
 		# closing beats play (lost: fade to black, the witch's line), then the flashback.
 		_fight_enemy = null
+		_fade_prologue_music()
 		if await _tell(StoryTriggers.FIGHT_WON if won else StoryTriggers.FIGHT_LOST, enemy.encounter, State.ENDED):
 			_play_flashback()
 		return
@@ -1084,6 +1089,25 @@ func _play_prologue_arrival() -> void:
 	_set_state(State.EXPLORING)
 
 
+## The fight music starts with the ambush.
+func _start_prologue_music() -> void:
+	if not is_prologue() or prologue.combat_music == null:
+		return
+	_fight_music.stream = prologue.combat_music
+	_fight_music.volume_db = prologue.combat_music_db
+	_fight_music.play()
+
+
+## Fades the fight music out: on the hit that kills the witch, else when the fight ends or is skipped. Runs once.
+func _fade_prologue_music() -> void:
+	if not _fight_music.playing or _music_fading:
+		return
+	_music_fading = true
+	var tween: Tween = create_tween()
+	tween.tween_property(_fight_music, ^"volume_linear", 0.0, prologue.combat_music_fade_seconds)
+	tween.tween_callback(_fight_music.stop)
+
+
 ## Skip button: cancels the story, drops a running fight and goes straight to the flashback.
 func skip_prologue() -> void:
 	if not is_prologue() or _prologue_ending:
@@ -1101,6 +1125,7 @@ func _play_flashback() -> void:
 	if _prologue_ending:
 		return
 	_prologue_ending = true
+	_fade_prologue_music()
 	_set_state(State.ENDED)
 	StoryDirector.cancel()
 	_prologue_skip_button.visible = false
