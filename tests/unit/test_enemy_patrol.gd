@@ -62,7 +62,7 @@ func test_it_chases_a_witch_it_sees_and_closes_in() -> void:
 	_run(patrol, 0.2, witch, true)
 	assert_true(patrol.is_chasing(), "she is within the aggro radius and seen")
 	_run(patrol, 3.0, witch, true)
-	assert_lt(patrol.pos.distance_to(witch), 0.5, "it walks up to her")
+	assert_lt(patrol.pos.distance_to(witch), EnemyPatrol.STOP_SHORT + 0.1, "it walks up to her")
 
 
 func test_it_ignores_a_witch_it_cannot_see_or_that_is_too_far() -> void:
@@ -127,3 +127,28 @@ func test_the_same_seed_walks_the_same_way() -> void:
 	_run(c, 15.0)
 	assert_eq(a.pos, b.pos, "deterministic")
 	assert_ne(a.pos, c.pos, "another enemy wanders elsewhere")
+
+
+func test_a_post_enemy_that_was_stuck_still_walks_home() -> void:
+	var patrol: EnemyPatrol = _patrol(false)
+	var wall_at: float = 11.0
+	var free: Callable = func(p: Vector2) -> bool: return p.x < wall_at
+	# Chase into a wall, lose her, then the wall is gone: it must still go back to its post.
+	_run(patrol, 3.0, Vector2(14, 10), true, true, free)
+	_run(patrol, 1.0, Vector2(60, 10), false, true, free)
+	_run(patrol, 12.0, Vector2(60, 10), false, true, _open)
+	assert_lt(patrol.pos.distance_to(patrol.home), 0.3, "a guard ends up at its door again")
+
+
+func test_it_does_not_start_a_chase_at_the_edge_of_its_leash() -> void:
+	var patrol: EnemyPatrol = _patrol()
+	patrol.pos = patrol.home + Vector2(8.5, 0)
+	_run(patrol, 0.2, patrol.pos + Vector2(3, 0), true)
+	assert_false(patrol.is_chasing(), "too far from home to take up a chase")
+
+
+func test_it_stops_short_of_the_witch() -> void:
+	var patrol: EnemyPatrol = _patrol()
+	var witch := Vector2(14, 10)
+	_run(patrol, 6.0, witch, true)
+	assert_gt(patrol.pos.distance_to(witch), 0.5, "it does not walk into her")

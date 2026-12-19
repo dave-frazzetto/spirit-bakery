@@ -9,6 +9,10 @@ enum Mode { IDLE, WALK, CHASE, RETURN }
 const ARRIVED := 0.15
 ## Blocked this long (seconds) and a walk is over.
 const BLOCKED_LIMIT := 0.5
+## A chase starts only this fraction of the leash away from home.
+const LEASH_START := 0.8
+## A chasing enemy stops this far from the witch's centre (metres): the fight trigger fires first anyway.
+const STOP_SHORT := 0.7
 
 var mode: Mode = Mode.IDLE
 var home: Vector2 = Vector2.ZERO
@@ -45,20 +49,28 @@ func _init(settings: PatrolSettings, home_at: Vector2, roaming: bool, aggro_radi
 func step(delta: float, witch: Vector2, sees: bool, can_chase: bool, is_free: Callable) -> Vector2:
 	moved = 0.0
 	var to_witch: float = pos.distance_to(witch)
+	var before: Mode = mode
 	if mode == Mode.CHASE:
 		_lost = 0.0 if sees else _lost + delta
 		if not can_chase or to_witch > aggro * _settings.release_factor or pos.distance_to(home) > _settings.leash \
 				or _lost > _settings.lose_sight_seconds:
 			mode = Mode.RETURN
-	elif can_chase and sees and to_witch <= aggro and witch.distance_to(home) <= _settings.leash:
+	elif (mode == Mode.IDLE or mode == Mode.WALK) and can_chase and sees and to_witch <= aggro \
+			and witch.distance_to(home) <= _settings.leash and pos.distance_to(home) <= _settings.leash * LEASH_START:
+		# Only from rest, and well inside the leash: no flip-flop at its edge.
 		mode = Mode.CHASE
 		_lost = 0.0
+	if mode != before:
+		_blocked = 0.0
 	match mode:
 		Mode.CHASE:
-			_move_toward(witch, _settings.chase_speed, delta, is_free)
+			# It stops a body's width short: it never walks into her.
+			if to_witch > STOP_SHORT:
+				_move_toward(witch, _settings.chase_speed, delta, is_free)
 		Mode.RETURN:
 			_move_toward(home, _settings.return_speed, delta, is_free)
-			if pos.distance_to(home) <= ARRIVED or _blocked > BLOCKED_LIMIT:
+			# A post enemy keeps trying to get back to its door; a roamer may rest where it is.
+			if pos.distance_to(home) <= ARRIVED or (roams and _blocked > BLOCKED_LIMIT):
 				_rest()
 		Mode.WALK:
 			_move_toward(_target, _settings.walk_speed, delta, is_free)

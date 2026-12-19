@@ -50,6 +50,7 @@ var _actors: Array[PlaceholderBillboard] = []
 var _defeated: bool = false
 var _mover: EnemyPatrol
 var _shape: BoxShape3D
+var _query: PhysicsShapeQueryParameters3D
 var _clock: float = 0.0
 var _phase: float = 0.0
 
@@ -67,10 +68,15 @@ func resolved_behavior() -> Behavior:
 	return Behavior.POST if role == RoomRules.Role.GUARD else Behavior.ROAM
 
 
+static var _shared_settings: PatrolSettings
+
+
 func get_patrol_settings() -> PatrolSettings:
 	if patrol != null:
 		return patrol
-	return load("res://data/dungeon/patrol_settings.tres") as PatrolSettings
+	if _shared_settings == null:
+		_shared_settings = load("res://data/dungeon/patrol_settings.tres") as PatrolSettings
+	return _shared_settings
 
 
 ## One physics step of the group's life while the witch explores: the movement of [EnemyPatrol] against the room's solid
@@ -89,7 +95,10 @@ func tick_patrol(delta: float, witch_at: Vector3, can_chase: bool) -> void:
 			_mover = EnemyPatrol.new(settings, at, kind == Behavior.ROAM,
 					settings.roam_aggro_radius if kind == Behavior.ROAM else settings.post_aggro_radius, seed_value)
 		var witch_2d := Vector2(witch_at.x, witch_at.z)
-		var sees: bool = _sees(witch_at)
+		var now_at := Vector2(global_position.x, global_position.z)
+		# Only a witch inside its notice range (or a chase in progress) is worth a ray.
+		var near: bool = witch_2d.distance_to(now_at) <= _mover.aggro * settings.release_factor
+		var sees: bool = near and _sees(witch_at)
 		var now: Vector2 = _mover.step(delta, witch_2d, sees, can_chase, _is_free)
 		global_position = Vector3(now.x, global_position.y, now.y)
 		moving = _mover.moved > 0.0
@@ -117,12 +126,13 @@ func _is_free(at: Vector2) -> bool:
 	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
 	if _shape == null:
 		_shape = BoxShape3D.new()
-	_shape.size = Vector3(maxf(body_size.x - 0.1, 0.1), maxf(body_size.y - 0.1, 0.1), maxf(body_size.z - 0.1, 0.1))
-	var query := PhysicsShapeQueryParameters3D.new()
-	query.shape = _shape
+		_shape.size = Vector3(maxf(body_size.x - 0.1, 0.1), maxf(body_size.y - 0.1, 0.1), maxf(body_size.z - 0.1, 0.1))
+		_query = PhysicsShapeQueryParameters3D.new()
+		_query.shape = _shape
+		_query.collision_mask = WorldLayers.SOLID
+		_query.exclude = [_body.get_rid()]
+	var query: PhysicsShapeQueryParameters3D = _query
 	query.transform = Transform3D(Basis.IDENTITY, Vector3(at.x, body_size.y * 0.5, at.y))
-	query.collision_mask = WorldLayers.SOLID
-	query.exclude = [_body.get_rid()]
 	return space.intersect_shape(query, 1).is_empty()
 
 
