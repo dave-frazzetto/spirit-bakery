@@ -2,7 +2,6 @@ class_name DungeonTestSupport
 extends RefCounted
 ## Helpers for the dungeon tests: plain cards, decks and the real map data.
 
-const MAP_PATH := "res://data/dungeon/abyss_map.tscn"
 
 
 static func make_card(card_name: String, cost: int = 1, rarity: CardData.Rarity = CardData.Rarity.COMMON, amount: int = 3) -> CardData:
@@ -24,9 +23,43 @@ static func make_deck(count: int) -> Array[CardData]:
 	return deck
 
 
-## The shipped map, built fresh from its DungeonLayout scene (its stitched rooms keep their recipes).
-static func load_map() -> DungeonMapData:
-	return DungeonLayout.build(load(MAP_PATH) as PackedScene)
+## The shipped map settings.
+static func map_settings() -> MapGenerationSettings:
+	return load(MapGenerationSettings.DEFAULT_PATH) as MapGenerationSettings
+
+
+## A map generated from [param run_seed] with the shipped settings (its stitched rooms keep their recipes). The same seed
+## always gives the same map.
+static func load_map(run_seed: int = 1) -> DungeonMapData:
+	var built: MapBuilder.Built = MapBuilder.build(map_settings(), run_seed)
+	return built.map if built != null else null
+
+
+## The first run seed (from [param first_seed]) whose map has a middle node of every kind in [param kinds] (the final room
+## not counted), so a test that needs a shop or a cauldron always finds one. -1 when none of the next 300 seeds has them.
+static func seed_with(kinds: Array[MapNodeData.Kind], first_seed: int = 1) -> int:
+	for run_seed: int in range(first_seed, first_seed + 300):
+		var map: DungeonMapData = load_map(run_seed)
+		if map == null:
+			continue
+		var missing: int = 0
+		for kind: MapNodeData.Kind in kinds:
+			if first_node_of(map, kind) == null:
+				missing += 1
+		if missing == 0:
+			return run_seed
+	return -1
+
+
+## The first node (by level, then id) of [param kind] that is not the final room, or null.
+static func first_node_of(map: DungeonMapData, kind: MapNodeData.Kind) -> MapNodeData:
+	var best: MapNodeData = null
+	for node: MapNodeData in map.nodes:
+		if node.kind != kind or node.is_final:
+			continue
+		if best == null or node.level < best.level or (node.level == best.level and String(node.id) < String(best.id)):
+			best = node
+	return best
 
 
 ## A pool with the given number of cards of each rarity.

@@ -10,12 +10,15 @@ extends PlaythroughTest
 ## Fights are forced won (the flow is under test, not balance), so tuning cards, decks or enemies never breaks it.
 ## The door starts an unseeded run, so the test reseeds it (WINNING_SEED) to keep rewards deterministic.
 
+## A run seed whose map has every perk kind, so the walks below see them all.
+var map_seed: int = -1
 var map_data: DungeonMapData
 
 
 func before_each() -> void:
 	await super.before_each()
-	map_data = DungeonTestSupport.load_map()
+	map_seed = DungeonTestSupport.seed_with([MapNodeData.Kind.CAULDRON, MapNodeData.Kind.CAMPFIRE, MapNodeData.Kind.ALTAR, MapNodeData.Kind.SHOP] as Array[MapNodeData.Kind])
+	map_data = DungeonTestSupport.load_map(map_seed)
 
 
 func after_each() -> void:
@@ -50,8 +53,8 @@ func test_new_game_through_intro_first_run_and_a_night_shift() -> void:
 	var deck_before: Array[CardData] = GameState.deck.duplicate()
 	assert_eq(deck_before.size(), (load(GameState.NEW_GAME_CONFIG_PATH) as NewGameConfig).get_starting_cards().size(), "starter deck")
 
-	var path: Array = map_data.enumerate_paths()[0]
 	var dungeon: DungeonRun = await enter_dungeon(bakery)
+	var path: Array = dungeon.get_run().map.enumerate_paths()[0]
 	assert_signal_emitted(EventBus, "run_started")
 	var brought: Dictionary[StringName, int] = await walk_path(dungeon, path)
 	bakery = SceneRouter.current_scene_node
@@ -134,7 +137,7 @@ func test_new_game_through_intro_first_run_and_a_night_shift() -> void:
 		assert_eq(GameState.get_compost_count(id), leftovers[id], "the compost is kept")
 	dungeon = await enter_dungeon(bakery)
 	assert_not_null(dungeon, "the door opens again the next day")
-	await walk_path(dungeon, path)
+	await walk_path(dungeon, dungeon.get_run().map.enumerate_paths()[0])
 	assert_true(GameState.door_used_today)
 	DialogueManager.timeline_started.disconnect(record)
 
@@ -147,7 +150,7 @@ func test_every_path_of_the_map_can_be_walked_and_visits_every_node_type() -> vo
 		GameState.start_new_game()
 		var deck_before: Array[CardData] = GameState.deck.duplicate()
 		var bakery: Node = await route(&"bakery")
-		var dungeon: DungeonRun = await enter_dungeon(bakery)
+		var dungeon: DungeonRun = await enter_dungeon_on(map_seed)
 		var brought: Dictionary[StringName, int] = await walk_path(dungeon, path)
 		for entry: Variant in path:
 			kinds_seen[(entry as MapNodeData).kind] = true
@@ -165,7 +168,7 @@ func test_every_path_reaches_the_bakery_skipping_every_hidden_feature() -> void:
 		GameState.start_new_game()
 		var deck_before: Array[CardData] = GameState.deck.duplicate()
 		var bakery: Node = await route(&"bakery")
-		var dungeon: DungeonRun = await enter_dungeon(bakery)
+		var dungeon: DungeonRun = await enter_dungeon_on(map_seed)
 		await walk_path(dungeon, path, false)
 		var ids: Array = path.map(func(n: MapNodeData) -> StringName: return n.id)
 		assert_eq(SceneRouter.current_scene_id, &"bakery", "path %s without features ends in the bakery" % [ids])

@@ -83,6 +83,10 @@ func set_forced_rarities(rarities: Array[int]) -> void:
 	_host.forced_rarities = rarities.duplicate()
 
 
+func get_map_seed() -> int:
+	return _host.get_map_seed()
+
+
 func get_room_seed() -> int:
 	return _host.get_room_seed()
 

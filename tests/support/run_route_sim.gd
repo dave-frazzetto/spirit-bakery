@@ -1,5 +1,5 @@
 extends SceneTree
-## Route sim report (SDD 6, FR-34): full runs on the real map (data/dungeon/abyss_map.tscn) with the greedy bot.
+## Route sim report (SDD 6, FR-34): full runs on a generated dungeon map per run seed with the greedy bot.
 ##   godot --headless --path . -s tests/support/run_route_sim.gd -- <runs=200> [seed_offset=0] [pick=both|rarest|random] [optional=<0..1>, default 0]
 ##       [day=<N>: Obi's stars assumed for day N's run, data/balance/day_progress.tres] [stars=<id:rank,...|none>; default Obi's Heart only]
 ##   godot --headless --path . -s tests/support/run_route_sim.gd -- merge <file> <file> ...

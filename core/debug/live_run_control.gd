@@ -80,6 +80,11 @@ func set_forced_rarities(_rarities: Array[int]) -> void:
 	pass
 
 
+## The seed the dungeon map of the run was generated from (-1: the map is not generated, e.g. injected by a test).
+func get_map_seed() -> int:
+	return -1
+
+
 ## The seed of the stitched room the witch is in (-1: a hand-made room).
 func get_room_seed() -> int:
 	return -1

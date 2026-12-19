@@ -7,8 +7,10 @@ extends Resource
 ## Edit `data/dungeon/prologue.tres`. The prologue's lines (arrival, ambush, the witch's defeat line with its fade
 ## to black) are story beats in `data/story` with the condition run_mode == prologue, not settings here.
 
-## The prologue's map: a [DungeonLayout] scene whose start stop holds the room and the ambushing guard.
-@export var layout: PackedScene
+## The prologue's room: a hand-made layout holding the ambushing guard (the map is this one room).
+@export var room: PackedScene
+## Shown on the map screen's title (the prologue has none to open).
+@export var map_name: String = "Somewhere dark"
 ## The witch's deck for the prologue fight (GameState's deck is never touched).
 @export var deck: DeckData
 ## Health the witch starts the fight with (her maximum stays [member GameState.max_health]).
@@ -39,3 +41,8 @@ extends Resource
 @export_range(0.0, 10.0, 0.1) var flashback_hold_seconds: float = 1.6
 ## Scene id routed to when the prologue ends (the narrative intro).
 @export var next_scene_id: StringName = &"intro"
+
+
+## The prologue's map: one node, the room above.
+func build_map() -> DungeonMapData:
+	return DungeonMapData.single(&"n0_prologue", room, map_name)
