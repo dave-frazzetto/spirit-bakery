@@ -26,11 +26,11 @@ the tests stay deterministic.
 - **Slots, not props, in sections.** A section holds `CosmeticSlot` markers (`features/dungeon/world/cosmetic_slot.gd`):
   placement (floor or wall), the biggest prop size it takes (small, medium, large) and a fill chance. The assembler
   replaces each slot with the picked prop or removes it, so a built room holds no slot.
-- **Props are data.** A `CosmeticProp` resource per prop (picture, width, size, placements, weight, depth range, cap per
+- **Props are data.** A `CosmeticProp` resource per prop (optional picture, width, height, size, placements, weight, depth range, cap per
   room) in `data/dungeon/props/`, listed in `prop_library.tres` (an explicit list, as for sections). A recipe points at
   the library through `RoomRecipe.props`; none means bare rooms. 14 props to start: spirit candles, paper lantern, stone
   lantern, offering bowl, jizo statue, fox statue, soul flames, charm stake, grave marker, bone pile, glow mushrooms, wind
-  chime, spirit mirror, broken torii. Their placeholder art is drawn by `tools/art/build_prop_art.gd`; a PNG can be swapped.
+  chime, spirit mirror, broken torii. Until there is art each prop is the shared placeholder: a white box with a border and the prop's name written on it (`PlaceholderBillboard`); setting `CosmeticProp.texture` swaps in a picture.
 - **After the check, from the seed.** `RoomPlanner` runs `CosmeticPicker` only once a plan has passed. The picker is
   node-free and a pure function of the room seed (its own FNV-1a stream, a fixed number of draws per slot so an empty slot
   does not shift the others), stored on `RoomPlan.cosmetics`. A prop repeats less often in a room (weight x 0.35 per use)

@@ -1,14 +1,13 @@
 [gd_resource type="Resource" script_class="CosmeticProp" format=3]
 
 [ext_resource type="Script" path="res://features/dungeon/data_types/cosmetic_prop.gd" id="1"]
-[ext_resource type="Texture2D" path="res://data/dungeon/props/art/paper_lantern.png" id="2"]
 
 [resource]
 script = ExtResource("1")
 id = &"paper_lantern"
 display_name = "Paper lantern"
-texture = ExtResource("2")
-width = 0.85
+width = 0.93
+height = 1.3
 size = 2
 placements = 3
 weight = 1.0

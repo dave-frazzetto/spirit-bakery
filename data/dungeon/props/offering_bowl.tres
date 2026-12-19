@@ -1,14 +1,13 @@
 [gd_resource type="Resource" script_class="CosmeticProp" format=3]
 
 [ext_resource type="Script" path="res://features/dungeon/data_types/cosmetic_prop.gd" id="1"]
-[ext_resource type="Texture2D" path="res://data/dungeon/props/art/offering_bowl.png" id="2"]
 
 [resource]
 script = ExtResource("1")
 id = &"offering_bowl"
 display_name = "Offering bowl"
-texture = ExtResource("2")
-width = 0.41
+width = 0.9
+height = 0.6
 size = 1
 placements = 1
 weight = 1.0
