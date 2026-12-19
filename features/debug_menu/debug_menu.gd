@@ -78,6 +78,7 @@ const LEVEL_REVEAL_FLAG := &"level_reveal_seen"
 @onready var _fresh_game_button: Button = %FreshGameButton
 @onready var _end_game_button: Button = %EndGameButton
 @onready var _go_to_bakery_button: Button = %GoToBakeryButton
+@onready var _skip_to_room_button: Button = %SkipToRoomButton
 @onready var _delete_save_button: Button = %DeleteSaveButton
 @onready var _back_button: Button = %BackButton
 
@@ -139,6 +140,7 @@ func _ready() -> void:
 	_fresh_game_button.pressed.connect(start_fresh_game_at_bakery)
 	_end_game_button.pressed.connect(start_end_game_at_bakery)
 	_go_to_bakery_button.pressed.connect(func() -> void: SceneRouter.goto(&"bakery"))
+	_skip_to_room_button.pressed.connect(start_at_first_generated_room)
 	_delete_save_button.pressed.connect(_on_delete_save_pressed)
 	_delete_save_button.focus_exited.connect(_disarm_delete_save)
 	_back_button.pressed.connect(go_back)
@@ -588,6 +590,16 @@ func start_fresh_game_at_bakery() -> void:
 		GameState.set_flag(flag)
 	SaveGame.replace_with_current(&"debug_fresh")
 	SceneRouter.goto(&"bakery")
+
+
+## Debug "skip to the first room": a new game with the prologue and intro seen, then straight into a dungeon run that
+## starts past the edge of the abyss (no edge fight) in the first stitched room.
+func start_at_first_generated_room() -> void:
+	GameState.start_new_game()
+	for flag: StringName in fresh_game_flags:
+		GameState.set_flag(flag)
+	SaveGame.replace_with_current(&"debug_skip_to_room")
+	SceneRouter.goto(&"dungeon", {SceneRouter.KEY_SKIP_TO_GENERATED: true})
 
 
 ## Buys every star up to the cap for free and spends them one rank at a time round the chart (every star gets a rank

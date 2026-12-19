@@ -18,6 +18,8 @@ const KEY_RETURN_PAYLOAD := &"return_payload"
 const KEY_COMBAT_REQUEST := &"combat_request"
 const KEY_COMBAT_RESULT := &"combat_result"
 const KEY_RUN := &"run"
+## Debug (dungeon payload): start the run past the edge of the abyss, in the first stitched room.
+const KEY_SKIP_TO_GENERATED := &"skip_to_generated"
 
 ## Scene id -> scene path. The one place that knows where feature scenes live.
 const SCENES: Dictionary[StringName, String] = {
