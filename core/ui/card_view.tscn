@@ -1,11 +1,6 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://core/ui/card_view.gd" id="1"]
-[ext_resource type="Script" path="res://core/ui/art_view.gd" id="2"]
-
-[ext_resource type="Shader" path="res://core/ui/hexed_border.gdshader" id="3"]
-[sub_resource type="ShaderMaterial" id="hex_material"]
-shader = ExtResource("3")
 
 [node name="CardView" type="PanelContainer"]
 custom_minimum_size = Vector2(252, 350)
@@ -25,6 +20,7 @@ mouse_filter = 2
 theme_override_constants/separation = 4
 
 [node name="Header" type="HBoxContainer" parent="Inset/VBox"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 0
 mouse_filter = 2
@@ -36,7 +32,9 @@ custom_minimum_size = Vector2(48, 0)
 layout_mode = 2
 tooltip_text = "Mana cost"
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.45, 0.75, 1, 1)
+theme_override_colors/font_color = Color(1, 0.96, 0.86, 1)
+theme_override_colors/font_outline_color = Color(0.04, 0.03, 0.12, 1)
+theme_override_constants/outline_size = 7
 text = "0"
 horizontal_alignment = 1
 
@@ -45,7 +43,10 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.875, 0.875, 0.875, 1)
+theme_override_colors/font_color = Color(1, 0.97, 0.9, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.6)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 2
 theme_override_constants/line_spacing = -10
 text = "Card"
 horizontal_alignment = 1
@@ -56,8 +57,6 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 86)
 layout_mode = 2
 mouse_filter = 2
-script = ExtResource("2")
-font_size = 22
 
 [node name="RulesLabel" type="RichTextLabel" parent="Inset/VBox"]
 theme_type_variation = &"RichSmall"
@@ -65,7 +64,7 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
 mouse_filter = 2
-theme_override_colors/default_color = Color(0.875, 0.875, 0.875, 1)
+theme_override_colors/default_color = Color(0.95, 0.93, 0.9, 1)
 theme_override_constants/line_separation = -5
 bbcode_enabled = true
 text = "Rules"
@@ -104,10 +103,3 @@ theme_override_colors/font_outline_color = Color(0.15, 0.2, 0, 1)
 theme_override_constants/outline_size = 5
 text = "Spores"
 horizontal_alignment = 1
-
-[node name="HexBorder" type="ColorRect" parent="."]
-unique_name_in_owner = true
-visible = false
-material = SubResource("hex_material")
-layout_mode = 2
-mouse_filter = 2

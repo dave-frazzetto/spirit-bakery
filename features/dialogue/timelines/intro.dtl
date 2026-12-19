@@ -1,10 +1,12 @@
 [background arg="res://assets/art/story/intro/01_school.png" fade="0.0"]
 One ordinary morning on the way to school, a schoolgirl hastily runs with a toast in her mouth...
 join girl leftmost
-girl: I am going to *nomnom* be late for school *nomnom*...
+girl: I am going to [i]nomnom[/i] be late for school [i]nomnom[/i]...
 girl: ... or not if I take my secret shortcut!
+leave --All--
 [background arg="res://assets/art/story/intro/02_alley_cats.png" fade="0.0"]
 But in the side alley she sees that a pack of cats had cornered a frightened little something. Something shiny...
+join girl leftmost
 girl: Hey! Leave it alone!
 [background arg="res://assets/art/story/intro/03_cats_chased_away.png" fade="0.0"]
 The cats hiss but scatter. The girl only catches a glimpse of what the cats were chasing, until she blinks and it's gone.
@@ -14,58 +16,62 @@ leave --All--
 That same night in her room...
 join girl leftmost
 girl: What was that? Did I just imagine it?
-Wait a sec, what's this smell... cinnamon? Cotton candy?? Is mom baking at this time?
+girl: Wait a sec, what's this smell... cinnamon? Cotton candy?? Is mom baking at this time?
 [background arg="res://assets/art/story/intro/05_obi_window.png" fade="0.0"]
-join obi_early leftmost [animation="Instant In"]
-obi_early: Hey are you asle [aa=0]
-girl: AAAAAHHHHHHHHHHHHHHHHHAAAAA
+join obi_early leftmost [animation="Slide In Up" length="3.0"]
+obi_early: Hey, are you aslep?
+join girl rightmost
+girl: AAAAAHHHHHHHHHHHHHHHHHAAAAA!!!!
 The girl slams her pillow onto whatever talked there
 obi_early: Hey that was rude!
 girl: What... are you?
 [background arg="res://assets/art/story/intro/06_obi_girl_talk.png" fade="0.0"]
-join obi center
-obi: I am **Obi, the Spirit of Dreams**. Thank you so much for helping me before. I *totally* had the situation under control though. Just so you know.
+leave obi_early
+join obi leftmost
+obi: I am [b]Obi, the Spirit of Dreams[/b]. Thank you so much for helping me before. I [i]totally[/i] had the situation under control though. Just so you know.
 girl: ... am I dreaming?
 obi: Not that I know of? But for me everything is a dream, so I cannot really say.
-girl: I am scared. Should I be scared?? Cause I am REALLY scared!
+girl: I am scared. Should I be scared?? Cause I am [b]REALLY[/b] scared!
 obi: No no, don't be! All of us from the Spirit Realm are friendly to humans of course. Well, all but my sister, I guess...
 girl: Spirit ... Realm?
 obi: Exactly! That's where I am from. And I thought, since you helped me, maybe you want to come visit? Didn't really ask anyone about it but what harm can it do?
 girl: Your world? Do I want to go there?
 obi: You know what, let me just fix that!
+leave --All--
 And with just a touch of his paw on her forehead, the girl insntantly falls asleep while the world folds like warm dough.
 [background arg="res://assets/art/story/intro/07_spirit_town.png" fade="0.0"]
 join obi (default) leftmost
 obi: Welcome to the Spirit Town! I will show you around but first you must see this!
+leave --All--
 [background arg="res://assets/art/story/intro/08_bakery_meet_grandma.png" fade="0.0"]
-join grandmother (default) left
+join grandmother (default) leftmost
 grandmother: Ohohoho! Obi brought a guest! Come in, come in, child. Mind the flour.
 join girl (default) rightmost
 girl: A bakery... for spirits?
-grandmother: Well, where do you think they buy bread? And croissants! You should taste this croissant, here you go sweetheart.
-girl: "nomnomnom" Oh wow, it's delicious!
-grandmother: Eh eh eh, modesty aside, we make the best pastries in the whole Spirit Realm. If only we were so busy with orders all the time I would love a break... but lucklily I have Obi, the best assistant I have ever had!
-grandmother: Feel free to look around while I get back to work.
+grandmother: Well, where do you think they buy bread? And croissants! You [b]must[/b] taste these croissants I just baked. There you go sweetheart.
+girl: [i]nomnomnom[/i] Oh wow, it's delicious!
+grandmother: Eh eh eh, modesty aside, we make the best pastries in the whole Spirit Realm. If only we weren't so busy with orders all the time I would have loved a little break...
+grandmother: But lucklily I have Obi, the best assistant I have ever had! Feel free to look around while I get back to work.
 leave --All--
 [background arg="res://assets/art/story/intro/09_grandma_falls.png" fade="0.0"]
-join girl (default) leftmost
-girl: Oh no, are you ok?
-join grandmother rightmost
+SBAM
+join grandmother leftmost
 grandmother: ...Ow. Oh dear. Oh dear oh dear. I think my leg is broken.
+join girl rightmost
 girl: ... leg?
 grandmother: Well! There is not much I can do now in this condition so...
 leave --All--
 [background arg="res://assets/art/story/intro/10_grandma_leaves.png" fade="0.0"]
 join grandmother leftmost
-grandmother: The bakery is yours now, you two. Don't burn anything. Byeee!
+grandmother: The bakery is yours now, you two. Don't burn anything. Here is my witch baker hat, that's for you! Byeee!
 leave grandmother
 join obi leftmost
 obi: ... ?
-join girl rightmost
-girl: Why do I get the feeling I just walked into a trap?
+join witch rightmost
+witch: Why do I get the feeling I just walked into a trap? Am I... a witch baker now?
 [background arg="res://assets/art/story/intro/11_bakery_chef_girl.png" fade="0.0"]
 obi: I think it's a great opportunity! We have the bakery all for ourselves, we can do whatever we want!
-girl: But, I don't how to bake. Also I need to go to school!
+witch: But, I don't how to bake. Also I need to go to school!
 obi: Oh no worries about that, I can help you! Also, your body is sleeping right now so tomorrow morning you will be well rested and ready to go to your human school (boring).
-girl: Wait, my body is... what?
+witch: Wait, my body is... what?
 obi: Too may questions! Let's get to work!

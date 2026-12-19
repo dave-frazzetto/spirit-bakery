@@ -247,7 +247,6 @@ border_width = 2.0
 layer = 50
 
 [node name="SkipButton" type="Button" parent="SkipLayer" unique_id=1709052586]
-theme_type_variation = &"ButtonBody"
 unique_name_in_owner = true
 anchors_preset = 1
 anchor_left = 1.0
@@ -257,4 +256,5 @@ offset_top = 24.0
 offset_right = -24.0
 offset_bottom = 84.0
 grow_horizontal = 0
+theme_type_variation = &"ButtonBody"
 text = "Skip intro"
