@@ -5,6 +5,8 @@ extends RefCounted
 ## everything uniquely and deterministically (enemy ids are node names; a save finds spots by path). The result is a
 ## [RoomLayout] that [RoomWorld.load_layout] takes like any hand-made room.
 
+## Font size of the name on a placeholder prop box.
+const PLACEHOLDER_FONT := 40
 const CAP_COLOR := Color(0.36, 0.3, 0.38)
 
 
@@ -87,9 +89,15 @@ static func _cosmetics(plan: RoomPlan, index: int, p: RoomPlan.Placed, root: Roo
 		if pick != null:
 			var prop := PlaceholderBillboard.new()
 			prop.name = "Prop%d_%d_%s" % [index, k, pick.prop.id]
-			prop.texture = pick.prop.texture
-			prop.block_size = Vector2(pick.prop.width, 1.0)
+			prop.block_size = Vector2(pick.prop.width, pick.prop.height)
 			prop.eyes = false
+			if pick.prop.texture != null:
+				prop.texture = pick.prop.texture
+			else:
+				# The placeholder: a white box with its border and the prop's name.
+				prop.color = Color.WHITE
+				prop.label_text = pick.prop.display_name
+				prop.label_font_size = PLACEHOLDER_FONT
 			prop.position = slot.position + Vector3(pick.jitter.x, 0.0, pick.jitter.y)
 			root.add_child(prop)
 		slot.get_parent().remove_child(slot)

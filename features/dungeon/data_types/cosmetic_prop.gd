@@ -11,10 +11,13 @@ enum Placement { FLOOR = 1, WALL = 2 }
 
 @export var id: StringName = &""
 @export var display_name: String = ""
-## Real art (a transparent PNG); its feet sit on the ground at the slot.
+## Real art (a transparent PNG); its feet sit on the ground at the slot. Empty = the placeholder: a white box with a
+## border and the prop's name written on it.
 @export var texture: Texture2D
-## Width on screen in metres (the height follows the picture).
+## Width on screen in metres.
 @export_range(0.2, 3.0, 0.05) var width: float = 0.8
+## Height of the placeholder box in metres (with real art the picture's own proportions decide).
+@export_range(0.2, 3.0, 0.05) var height: float = 1.0
 ## A slot takes props up to its own size.
 @export var size: Size = Size.SMALL
 @export_flags("Floor:1", "Wall:2") var placements: int = 1
@@ -28,5 +31,5 @@ enum Placement { FLOOR = 1, WALL = 2 }
 
 
 func fits(placement: int, slot_size: int, level: int) -> bool:
-	return texture != null and (placements & placement) != 0 and int(size) <= slot_size \
+	return (placements & placement) != 0 and int(size) <= slot_size \
 			and level >= min_level and level <= max_level

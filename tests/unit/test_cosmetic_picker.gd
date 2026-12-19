@@ -7,7 +7,6 @@ func _prop(id: String, size: int = CosmeticProp.Size.SMALL, placements: int = Co
 		cap: int = 0, lo: int = 1, hi: int = 99) -> CosmeticProp:
 	var prop := CosmeticProp.new()
 	prop.id = StringName(id)
-	prop.texture = PlaceholderTexture2D.new()
 	prop.size = size as CosmeticProp.Size
 	prop.placements = placements
 	prop.max_per_room = cap

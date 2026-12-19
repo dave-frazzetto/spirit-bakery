@@ -130,7 +130,7 @@ func test_rooms_are_dressed_with_cosmetic_props_that_never_get_in_the_way() -> v
 					clear.append(thing as Node3D)
 			for prop_node: Node in props:
 				var prop := prop_node as Node3D
-				assert_not_null((prop as PlaceholderBillboard).texture, "%s has a picture" % prop.name)
+				assert_ne((prop as PlaceholderBillboard).label_text + str((prop as PlaceholderBillboard).texture), "<null>", "%s has a name or a picture" % prop.name)
 				for thing: Node3D in clear:
 					var apart: float = _ground(prop, layout).distance_to(_ground(thing, layout))
 					assert_gt(apart, 1.0, "%s stands clear of %s" % [prop.name, thing.name])
