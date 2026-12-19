@@ -101,7 +101,10 @@ const _COMBAT_KEY_STORY_CONTEXT := &"combat_story_context"
 @onready var _flashback_label: Label = %FlashbackLabel
 
 var run: RunState
-var instant: bool = false
+var instant: bool = false:
+	set(value):
+		instant = value
+		_sync_enemy_motion()
 var _combat_settings: Resource
 var _state: State = State.EXPLORING
 var _next_nodes: Array[MapNodeData] = []
@@ -136,6 +139,12 @@ var _offer_on_screen: Array[CardData] = []
 var _announced: bool = true
 
 
+## Enemies roam and chase in real play only: not in the instant test mode and not in the prologue's ambush.
+func _sync_enemy_motion() -> void:
+	if _world != null:
+		_world.enemies_move = not instant and not is_prologue()
+
+
 func receive_payload(payload: Dictionary) -> void:
 	run = payload.get(SceneRouter.KEY_RUN) as RunState
 	instant = bool(payload.get(KEY_INSTANT, false))
@@ -145,6 +154,7 @@ func receive_payload(payload: Dictionary) -> void:
 
 
 func _ready() -> void:
+	_sync_enemy_motion()
 	var resumed: Dictionary = {}
 	if not is_prologue() and run == null and not _resume.is_empty():
 		resumed = RunSave.decode(_resume)
