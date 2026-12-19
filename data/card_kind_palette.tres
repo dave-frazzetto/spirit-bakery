@@ -5,3 +5,4 @@
 [resource]
 script = ExtResource("1")
 spender_color = Color(0.9863344, 0.6795076, 0.468701, 1)
+body_darken = 0.41
