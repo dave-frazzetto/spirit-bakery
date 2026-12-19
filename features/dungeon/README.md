@@ -27,6 +27,23 @@ unique within a room. The checker is `tests/support/room_layout_check.gd` (run i
 `tests/support/run_layout_check.gd`, or `test_room_layouts` for the whole map); `tools/rooms/shoot_room.tscn` takes the
 overview and spawn screenshots.
 
+## Stitched rooms
+
+A node with `MapNodeData.recipe` (set on the marker in `data/dungeon/abyss_map.tscn`: every node but the edge and the final room)
+plays a room assembled at run time instead of its hand-made `room`; PRD `stitched-room-interiors`, ADR
+`room-interiors-are-stitched-from-socketed-sections-by-a-seeded-recipe`, section authoring guide `data/dungeon/sections/README.md`.
+`DungeonRun._load_node` asks `RoomBuilder.build(node, doors, run.rng.seed)`: the room seed is `RoomSeed.for_node(run seed, node id,
+attempt)`, so a run keeps one layout per node (Continue rebuilds it) and a new run gets a new one. `RoomGenerator` (node-free) walks
+the `RoomRecipe`: the entry section, then legs (connectors, then a door bay, the feature chamber or a chamber) joined at sockets, then
+the door slots, which optional enemies stay (gates with a blocker first), encounters from the `EncounterRamp`, the gathering spots kept
+and the well; `RoomPlanCheck` must pass (reachability on a `WalkGrid`, feature depth and branch, fights, nothing in the first view, open
+floor around enemies); `RoomAssembler` builds the `RoomLayout`, which `RoomWorld.load_layout` takes. Only when every attempt fails does the
+host play the node's hand-made room (a warning names the seed). A saved run stores `library` (the sections' version): a changed library
+drops the run. Debug: the debug menu's Dungeon tab (room seed, rebuild), `tools/rooms/shoot_room.tscn -- stitch <out_dir> <node> [seed]`.
+Tests: `test_room_generator`, `test_room_plan_check`, `test_walk_grid`, `test_section_lint`, `test_section_library`,
+`test_encounter_ramp`, `test_stitched_run_save`, and `test_stitched_rooms` (real data through `RoomLayoutCheck.check_stitched`);
+`DungeonTestSupport.load_map()` clears the recipes so the older flow tests keep walking the hand-made rooms.
+
 ## The edge of the abyss (start node)
 
 The map opens with `n0_edge`, a COMBAT marker whose `room` is `abyss_edge_room`: a rocky ledge over the void with the

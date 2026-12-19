@@ -226,7 +226,7 @@ static func _map_problem(map: DungeonMapData, current: StringName, visited_ids: 
 			return "used perk %s is not a perk node" % id
 	for id: StringName in well_ids:
 		var node: MapNodeData = map.get_node_data(id)
-		if node == null or node.well_spot.is_empty():
+		if node == null or not node.can_have_well():
 			return "fed well %s is not a well" % id
 	return ""
 

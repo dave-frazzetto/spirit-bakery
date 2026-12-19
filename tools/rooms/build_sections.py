@@ -1,0 +1,430 @@
+#!/usr/bin/env python3
+"""Writes the room sections, the section library, the recipes and the encounter ramp of the stitched rooms.
+
+    python3 tools/rooms/build_sections.py            # from the project root
+
+The output is plain Godot data (data/dungeon/sections/*.tscn, section_library.tres, recipes/*.tres,
+encounter_ramp.tres). Run it once to (re)generate the starter set; afterwards the scenes are edited like any other
+(a designer adds a section by saving a RoomSection scene and listing it in the library). Rules every section follows
+(checked by SectionLint, in the editor and in tests/unit/test_section_library.gd):
+
+  * the origin is the middle of the footprint, sizes are even metres, so every corner is on the 1 m grid
+  * walls stand INSIDE the footprint (four 0.5 m corner blocks + four side walls); a side wall has a gap at each socket
+    (and at a door); two joined sections therefore never put walls on the same line
+  * a socket sits on the boundary, at the middle of its gap, facing out; widths are 4, 6 or 8
+"""
+import hashlib
+import random
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+OUT = ROOT / "data" / "dungeon" / "sections"
+N, E, S, W = 0, 1, 2, 3
+DIR_NAME = "NESW"
+OPP = {N: S, S: N, E: W, W: E}
+T = 0.5  # wall thickness
+H = 0.7  # wall height
+INGREDIENTS = ["flour", "sugar", "frog_eyes", "bat_wings", "butter", "glowing_mushroom", "spirit_essence"]
+DEFAULT_ENCOUNTER = "puffcap_lone"
+
+
+def fmt(v):
+    return ("%.3f" % v).rstrip("0").rstrip(".") if v != int(v) else str(int(v))
+
+
+def xf(x, z, rot=0):
+    """A Transform3D literal. rot: 0, 90, 180 or -90 degrees about Y (row-major, as Godot writes it)."""
+    rows = {0: (1, 0, 0, 0, 1, 0, 0, 0, 1), 90: (0, 0, 1, 0, 1, 0, -1, 0, 0),
+            180: (-1, 0, 0, 0, 1, 0, 0, 0, -1), -90: (0, 0, -1, 0, 1, 0, 1, 0, 0)}[rot]
+    return "Transform3D(%s, %s, 0, %s)" % (", ".join(str(c) for c in rows), fmt(x), fmt(z))
+
+
+class Section:
+    def __init__(self, name, w, d, roles, tags=(), weight=1.0, min_level=1, max_level=99):
+        self.name, self.w, self.d = name, w, d
+        self.roles, self.tags, self.weight = list(roles), list(tags), weight
+        self.min_level, self.max_level = min_level, max_level
+        self.sockets = []   # (dir, offset, width)
+        self.gaps = []      # (dir, offset, width): wall gaps that are not sockets (doors)
+        self.nodes = []     # text blocks
+        self.walls = []     # (x, z, sx, sz)
+        self.used_ing = set()
+        self.rng = random.Random(int(hashlib.md5(name.encode()).hexdigest()[:8], 16))
+        self.count = {"spot": 0, "opt": 0}
+
+    # --- geometry ---------------------------------------------------------------------------------------
+    def socket(self, d, offset=0, width=6):
+        self.sockets.append((d, offset, width))
+
+    def wall(self, x, z, sx, sz):
+        self.walls.append((x, z, sx, sz))
+
+    def _side_walls(self):
+        w, d = self.w, self.d
+        for dr in (N, E, S, W):
+            horizontal = dr in (N, S)
+            length = w if horizontal else d
+            lo, hi = -length / 2 + T, length / 2 - T
+            gaps = sorted((o - wd / 2, o + wd / 2) for (g, o, wd) in self.sockets + self.gaps if g == dr)
+            cur, parts = lo, []
+            for a, b in gaps:
+                a, b = max(a, lo), min(b, hi)
+                if a > cur:
+                    parts.append((cur, a))
+                cur = max(cur, b)
+            if cur < hi:
+                parts.append((cur, hi))
+            for a, b in parts:
+                mid, size = (a + b) / 2, b - a
+                if size < 0.01:
+                    continue
+                if dr == N:
+                    self.wall(mid, -d / 2 + T / 2, size, T)
+                elif dr == S:
+                    self.wall(mid, d / 2 - T / 2, size, T)
+                elif dr == E:
+                    self.wall(w / 2 - T / 2, mid, T, size)
+                else:
+                    self.wall(-w / 2 + T / 2, mid, T, size)
+        for sx in (-1, 1):
+            for sz in (-1, 1):
+                self.wall(sx * (w / 2 - T / 2), sz * (d / 2 - T / 2), T, T)
+
+    # --- props ------------------------------------------------------------------------------------------
+    def spot(self, kind, x, z, well=False, feature=False, ingredients=None):
+        self.count["spot"] += 1
+        name = "%s%d" % (kind.capitalize(), self.count["spot"])
+        ing = ingredients or self.rng.sample(INGREDIENTS, 2)
+        self.used_ing.update(ing)
+        look = {"bush": 'label_text = "bush"\npresses = 2\ncolor = Color(0.22, 0.45, 0.25, 1)\nblock_size = Vector2(1.1, 0.8)',
+                "tree": 'label_text = "tree"\npresses = 2\ncolor = Color(0.2, 0.5, 0.22, 1)\ndecoration = 3\nblock_size = Vector2(1.2, 1.7)',
+                "barrel": 'label_text = "barrel"\ncolor = Color(0.55, 0.36, 0.2, 1)\ndecoration = 4\nblock_size = Vector2(0.9, 1)'}[kind]
+        groups = []
+        if well:
+            groups.append("well_candidate")
+        if feature:
+            groups.append("feature_gather")
+        g = (' groups=["%s"]' % '", "'.join(groups)) if groups else ""
+        yields = ", ".join('SubResource("a_%s")' % i for i in ing)
+        self.nodes.append('[node name="%s" parent="." instance=ExtResource("gs")%s]\ntransform = %s\n%s\nyields = Array[ExtResource("ia")]([%s])\n'
+                          % (name, g, xf(x, z), look, yields))
+
+    def optional(self, x, z, blocker=False, body=(1.6, 2, 1.6)):
+        self.count["opt"] += 1
+        g = ' groups=["blocker"]' if blocker else ""
+        self.nodes.append('[node name="Opt%d" parent="." instance=ExtResource("en")%s]\ntransform = %s\nencounter = ExtResource("e_default")\nbody_size = Vector3(%s, %s, %s)\n'
+                          % (self.count["opt"], g, xf(x, z), fmt(body[0]), fmt(body[1]), fmt(body[2])))
+
+    def pillar(self, x, z, size=1.5):
+        self.wall(x, z, size, size)
+
+    def door_in_wall(self, d, offset=0):
+        """An exit door in the wall on side d at `offset` along it, with its guard in front of it."""
+        self.gaps.append((d, offset, 3))
+        rot = {N: 0, S: 180, E: -90, W: 90}[d]
+        if d == N:
+            x, z, gx, gz, body = offset, -self.d / 2 + T / 2, offset, -self.d / 2 + T / 2 + 1.6, (3.4, 2, 1.8)
+        elif d == S:
+            x, z, gx, gz, body = offset, self.d / 2 - T / 2, offset, self.d / 2 - T / 2 - 1.6, (3.4, 2, 1.8)
+        elif d == E:
+            x, z, gx, gz, body = self.w / 2 - T / 2, offset, self.w / 2 - T / 2 - 1.6, offset, (1.8, 2, 3.4)
+        else:
+            x, z, gx, gz, body = -self.w / 2 + T / 2, offset, -self.w / 2 + T / 2 + 1.6, offset, (1.8, 2, 3.4)
+        self.nodes.append('[node name="Door" parent="." instance=ExtResource("door")]\ntransform = %s\n' % xf(x, z, rot))
+        self.nodes.append('[node name="Guard" parent="." instance=ExtResource("en")]\ntransform = %s\nencounter = ExtResource("e_default")\nrole = 1\ndoor_slot = 0\nbody_size = Vector3(%s, %s, %s)\n'
+                          % (xf(gx, gz), fmt(body[0]), fmt(body[1]), fmt(body[2])))
+
+    def spawn(self, x, z):
+        self.nodes.append('[node name="Spawn" type="Marker3D" parent="."]\ntransform = %s\n' % xf(x, z))
+
+    def feature(self, x, z):
+        self.nodes.append('[node name="FeatureSpot" type="Marker3D" parent="."]\ntransform = %s\nscript = ExtResource("fs")\n' % xf(x, z))
+
+    # --- output -----------------------------------------------------------------------------------------
+    def tscn(self):
+        self._side_walls()
+        ext = [("Script", "res://features/dungeon/world/room_section.gd", "rs"),
+               ("Script", "res://features/dungeon/data_types/section_data.gd", "sd"),
+               ("Script", "res://core/world/ground_patch.gd", "gp"),
+               ("Script", "res://core/world/wall_block.gd", "wb"),
+               ("Script", "res://features/dungeon/world/section_socket.gd", "ss"),
+               ("PackedScene", "res://features/dungeon/world/gathering_spot.tscn", "gs"),
+               ("PackedScene", "res://features/dungeon/world/world_enemy.tscn", "en"),
+               ("PackedScene", "res://features/dungeon/world/exit_door.tscn", "door"),
+               ("Script", "res://features/dungeon/world/feature_spot.gd", "fs"),
+               ("Script", "res://core/data_types/ingredient_amount.gd", "ia"),
+               ("Resource", "res://data/encounters/%s.tres" % DEFAULT_ENCOUNTER, "e_default")]
+        for i in sorted(self.used_ing):
+            ext.append(("Resource", "res://data/ingredients/%s.tres" % i, "i_" + i))
+        out = ["[gd_scene format=3]", ""]
+        for kind, path, ident in ext:
+            out.append('[ext_resource type="%s" path="%s" id="%s"]' % (kind, path, ident))
+        out.append("")
+        out.append('[sub_resource type="Resource" id="data"]\nscript = ExtResource("sd")\nroles = PackedStringArray(%s)\ntags = PackedStringArray(%s)\nweight = %s\nmin_level = %d\nmax_level = %d\n'
+                   % (", ".join('"%s"' % r for r in self.roles), ", ".join('"%s"' % t for t in self.tags), fmt(self.weight), self.min_level, self.max_level))
+        for i in sorted(self.used_ing):
+            out.append('[sub_resource type="Resource" id="a_%s"]\nscript = ExtResource("ia")\ningredient = ExtResource("i_%s")\n' % (i, i))
+        out.append('[node name="Section" type="Node3D"]\nscript = ExtResource("rs")\ndata = SubResource("data")\n')
+        out.append('[node name="Ground" type="MeshInstance3D" parent="."]\nscript = ExtResource("gp")\nsize = Vector2(%s, %s)\n' % (fmt(self.w), fmt(self.d)))
+        out.append('[node name="Walls" type="Node3D" parent="."]\n')
+        for i, (x, z, sx, sz) in enumerate(self.walls):
+            out.append('[node name="W%d" type="StaticBody3D" parent="Walls"]\ntransform = %s\ncollision_mask = 0\nscript = ExtResource("wb")\nsize = Vector3(%s, %s, %s)\n'
+                       % (i, xf(x, z), fmt(sx), fmt(H), fmt(sz)))
+        for d, offset, width in self.sockets:
+            x, z = {N: (offset, -self.d / 2), S: (offset, self.d / 2), E: (self.w / 2, offset), W: (-self.w / 2, offset)}[d]
+            out.append('[node name="Socket%s%d" type="Marker3D" parent="."]\ntransform = %s\nscript = ExtResource("ss")\nfacing = %d\nwidth = %d\n'
+                       % (DIR_NAME[d], len(out), xf(x, z), d, width))
+        out.extend(self.nodes)
+        return "\n".join(out) + "\n"
+
+
+SECTIONS = []
+
+
+def add(s):
+    SECTIONS.append(s)
+    return s
+
+
+def build_sections():
+    # ---- entries: a peaceful alcove (one exit) or court (two exits) around the spawn ------------------------
+    for d in (N, E, S, W):
+        horizontal = d in (E, W)
+        w, dd = (14, 10) if horizontal else (10, 14)
+        s = add(Section("entry_alcove_%s" % DIR_NAME[d].lower(), w, dd, ["entry"], weight=1.0))
+        s.socket(d)
+        away = {N: (0, 1), S: (0, -1), E: (-1, 0), W: (1, 0)}[d]
+        sx, sz = away[0] * 3.5, away[1] * 3.5
+        s.spawn(sx, sz)
+        side = (1, 0) if not horizontal else (0, 1)
+        s.spot("barrel", sx + side[0] * 2.5 + away[0] * 1.0, sz + side[1] * 2.5 + away[1] * 1.0)
+        s.spot("bush", sx - side[0] * 2.5 + away[0] * 1.0, sz - side[1] * 2.5 + away[1] * 1.0)
+    for a, b in ((E, S), (E, N), (W, S), (W, N)):
+        s = add(Section("entry_court_%s%s" % (DIR_NAME[a].lower(), DIR_NAME[b].lower()), 16, 14, ["entry"], weight=0.8))
+        s.socket(a)
+        s.socket(b)
+        sx = -4 if a == E else 4
+        sz = 3 if b == N else -3
+        s.spawn(sx, sz)
+        s.spot("barrel", sx + (1.5 if a == E else -1.5), sz + (-2.5 if b == N else 2.5))
+        s.spot("bush", sx + (-2.0 if a == E else 2.0), sz + (-2.0 if b == N else 2.0))
+        s.pillar(0, 0, 1.5)
+
+    # ---- corridors: straight, two sockets -------------------------------------------------------------------
+    for horizontal in (True, False):
+        for length in (10, 16, 24):
+            for variant in ("plain", "spot", "optional"):
+                if variant == "optional" and length == 10:
+                    continue
+                w, d = (length, 6) if horizontal else (6, length)
+                name = "corridor_%s_%d_%s" % ("ew" if horizontal else "ns", length, variant)
+                s = add(Section(name, w, d, ["corridor"], weight={"plain": 1.0, "spot": 0.8, "optional": 0.7}[variant],
+                                min_level=2 if variant == "optional" else 1))
+                if horizontal:
+                    s.socket(W)
+                    s.socket(E)
+                else:
+                    s.socket(N)
+                    s.socket(S)
+                along = length / 4
+                if variant == "spot":
+                    s.spot("bush" if length == 16 else "barrel", along if horizontal else 1.9, 1.9 if horizontal else along, well=True)
+                elif variant == "optional":
+                    s.optional(0, 0)
+    # gates: the lane pinches to 4 m, a blocker stands in it
+    for horizontal in (True, False):
+        w, d = (10, 6) if horizontal else (6, 10)
+        s = add(Section("gate_%s" % ("ew" if horizontal else "ns"), w, d, ["corridor"], tags=["gate"], weight=0.5, min_level=2))
+        if horizontal:
+            s.socket(W)
+            s.socket(E)
+            s.wall(0, -2.25, 1.0, 0.5)
+            s.wall(0, 2.25, 1.0, 0.5)
+            s.optional(0, 0, blocker=True, body=(1.6, 2, 4.4))
+        else:
+            s.socket(N)
+            s.socket(S)
+            s.wall(-2.25, 0, 0.5, 1.0)
+            s.wall(2.25, 0, 0.5, 1.0)
+            s.optional(0, 0, blocker=True, body=(4.4, 2, 1.6))
+
+    # ---- corners ----------------------------------------------------------------------------------------------
+    for a, b in ((N, E), (N, W), (S, E), (S, W)):
+        for variant in ("plain", "bush"):
+            s = add(Section("corner_%s%s_%s" % (DIR_NAME[a].lower(), DIR_NAME[b].lower(), variant), 8, 8, ["corner"],
+                            weight=1.0 if variant == "plain" else 0.6))
+            s.socket(a)
+            s.socket(b)
+            if variant == "bush":
+                s.spot("bush", -2.4 if b == E else 2.4, 2.4 if a == N else -2.4, well=True)
+
+    # ---- hubs: three or four sockets ----------------------------------------------------------------------------
+    for variant in ("plain", "optional", "pillars"):
+        s = add(Section("hub_cross_%s" % variant, 14, 14, ["hub"], weight=0.7))
+        for d in (N, E, S, W):
+            s.socket(d)
+        if variant == "optional":
+            s.optional(0, 0)
+        elif variant == "pillars":
+            for sx, sz in ((-3.5, -3.5), (3.5, -3.5), (-3.5, 3.5), (3.5, 3.5)):
+                s.pillar(sx, sz, 1.5)
+            s.spot("tree", 0, 0, well=True)
+    for missing in (N, E, S, W):
+        for variant in ("plain", "optional"):
+            s = add(Section("hub_t_%s_%s" % (DIR_NAME[missing].lower(), variant), 14, 14, ["hub"], weight=1.0))
+            for d in (N, E, S, W):
+                if d != missing:
+                    s.socket(d)
+            if variant == "optional":
+                s.optional(0, 0)
+                m = {N: (0, -4.5), S: (0, 4.5), E: (4.5, 0), W: (-4.5, 0)}[missing]
+                s.spot("tree", m[0], m[1], well=True)
+            else:
+                m = {N: (0, -4.5), S: (0, 4.5), E: (4.5, 0), W: (-4.5, 0)}[missing]
+                s.spot("bush", m[0], m[1], well=True)
+    s = add(Section("hall_cross", 22, 20, ["hub"], tags=["hall"], weight=0.6, min_level=3))
+    for d in (N, E, S, W):
+        s.socket(d)
+    for sx, sz in ((-5, -4.5), (5, -4.5), (-5, 4.5), (5, 4.5)):
+        s.pillar(sx, sz, 2)
+    s.optional(-7, 0)
+    s.optional(7, 0)
+    s.spot("tree", 0, 0, well=True)
+    s.spot("bush", -8.5, -7.5, well=True)
+
+    # ---- chambers: one socket, a dead end with gathering and optional enemies -----------------------------------
+    for d in (N, E, S, W):
+        horizontal = d in (E, W)
+        w, dd = (12, 10) if horizontal else (10, 12)
+        inward = {N: (0, 1), S: (0, -1), E: (-1, 0), W: (1, 0)}[d]
+        side = (0, 1) if horizontal else (1, 0)
+        a = add(Section("chamber_a_%s" % DIR_NAME[d].lower(), w, dd, ["chamber"], weight=1.0))
+        a.socket(d)
+        a.spot("bush", inward[0] * 3.2 + side[0] * 2.5, inward[1] * 3.2 + side[1] * 2.5, well=True)
+        a.spot("tree", inward[0] * 3.2 - side[0] * 2.5, inward[1] * 3.2 - side[1] * 2.5, well=True)
+        a.optional(inward[0] * 0.5, inward[1] * 0.5)
+        b = add(Section("chamber_b_%s" % DIR_NAME[d].lower(), w, dd, ["chamber"], weight=0.8, min_level=2))
+        b.socket(d)
+        b.spot("barrel", inward[0] * 3.6 + side[0] * 2.8, inward[1] * 3.6 + side[1] * 2.8, well=True)
+        b.optional(inward[0] * 1.5 + side[0] * 2.5, inward[1] * 1.5 + side[1] * 2.5)
+        b.optional(inward[0] * 1.5 - side[0] * 2.5, inward[1] * 1.5 - side[1] * 2.5)
+
+    # ---- door bays: one socket, an exit door on the far wall with its guard ----------------------------------------
+    for sock in (N, E, S, W):
+        door_side = OPP[sock]
+        horizontal = sock in (E, W)
+        w, dd = (12, 10) if horizontal else (10, 12)
+        # the walkway runs from the socket to the door; sideways = the other axis
+        for variant in ("plain", "optional"):
+            s = add(Section("door_%s_%s" % (DIR_NAME[door_side].lower(), variant), w, dd, ["door"], weight=1.0))
+            s.socket(sock)
+            off = 0 if variant == "plain" else 2
+            s.door_in_wall(door_side, off)
+            inward = {N: (0, 1), S: (0, -1), E: (-1, 0), W: (1, 0)}[sock]  # from the socket into the room
+            side = (0, 1) if horizontal else (1, 0)
+            if variant == "plain":
+                s.spot("barrel", side[0] * -3.2 + inward[0] * 1.5, side[1] * -3.2 + inward[1] * 1.5)
+            else:
+                s.optional(side[0] * -2.5 + inward[0] * 0.5, side[1] * -2.5 + inward[1] * 0.5)
+
+    # ---- feature chambers: one socket, the FeatureSpot at the far end ----------------------------------------------
+    for sock in (N, E, S, W):
+        far = OPP[sock]
+        horizontal = sock in (E, W)
+        w, dd = (14, 12) if horizontal else (12, 14)
+        s = add(Section("feature_%s" % DIR_NAME[far].lower(), w, dd, ["feature"], weight=1.0))
+        s.socket(sock)
+        away = {N: (0, 1), S: (0, -1), E: (-1, 0), W: (1, 0)}[sock]  # from the socket towards the far end
+        side = (0, 1) if horizontal else (1, 0)
+        reach = (w if horizontal else dd) / 2 - 2.5
+        s.feature(away[0] * reach, away[1] * reach)
+        s.pillar(away[0] * (reach - 3) + side[0] * 3.5, away[1] * (reach - 3) + side[1] * 3.5, 1.5)
+        s.pillar(away[0] * (reach - 3) - side[0] * 3.5, away[1] * (reach - 3) - side[1] * 3.5, 1.5)
+        s.spot("bush", away[0] * (reach - 0.5) + side[0] * 3.8, away[1] * (reach - 0.5) + side[1] * 3.8, feature=True,
+               ingredients=["bat_wings", "glowing_mushroom"])
+
+
+def write_sections():
+    OUT.mkdir(parents=True, exist_ok=True)
+    for old in OUT.glob("*.tscn"):
+        old.unlink()
+    for s in SECTIONS:
+        (OUT / ("%s.tscn" % s.name)).write_text(s.tscn())
+    names = sorted(s.name for s in SECTIONS)
+    lines = ["[gd_resource type=\"Resource\" script_class=\"SectionLibrary\" format=3]", "",
+             '[ext_resource type="Script" path="res://features/dungeon/data_types/section_library.gd" id="lib"]']
+    for i, n in enumerate(names):
+        lines.append('[ext_resource type="PackedScene" path="res://data/dungeon/sections/%s.tscn" id="s%d"]' % (n, i))
+    lines += ["", "[resource]", 'script = ExtResource("lib")', "version = 1",
+              "sections = Array[PackedScene]([%s])" % ", ".join('ExtResource("s%d")' % i for i in range(len(names)))]
+    (ROOT / "data" / "dungeon" / "section_library.tres").write_text("\n".join(lines) + "\n")
+    print("wrote %d sections" % len(SECTIONS))
+
+
+def parse_ramp():
+    """Which encounters the hand-made map uses at which level, read from abyss_map.tscn."""
+    text = (ROOT / "data" / "dungeon" / "abyss_map.tscn").read_text()
+    res = {i: n for n, i in re.findall(r'path="res://data/encounters/(\w+)\.tres" id="(\w+)"', text)}
+    levels = {"n1_combat": 2, "n2_combat": 3, "n2_cauldron": 3, "n3a_campfire": 4, "n3a_altar": 4, "n3b_campfire": 4,
+              "n3b_altar": 4, "n4a_cauldron": 5, "n4b_combat": 5, "n5_shop": 6, "n6_final": 7}
+    guard, optional = {}, {}
+    for m in re.finditer(r'\[node name="(\w+)" type="Control" parent="\."[^\n]*\n(.*?)(?=\n\[node|\Z)', text, re.S):
+        node, body = m.group(1), m.group(2)
+        if node not in levels:
+            continue
+        for key, target in (("guard_encounters", guard), ("optional_encounters", optional)):
+            g = re.search(key + r' = .*?\(\[(.*?)\]\)', body)
+            if not g:
+                continue
+            for ref in g.group(1).split(","):
+                enc = res[ref.strip()[len('ExtResource("'):-2]]
+                if enc == "brood_queen":
+                    continue
+                target.setdefault(enc, set()).add(levels[node])
+    return guard, optional
+
+
+def write_ramp():
+    guard, optional = parse_ramp()
+    entries = []
+    for enc in sorted(set(guard) | set(optional)):
+        for role, table in (("guard", guard), ("optional", optional)):
+            if enc in table:
+                lv = table[enc]
+                entries.append((enc, min(lv), max(lv), role))
+    lines = ['[gd_resource type="Resource" script_class="EncounterRamp" format=3]', "",
+             '[ext_resource type="Script" path="res://features/dungeon/data_types/encounter_ramp.gd" id="ramp"]',
+             '[ext_resource type="Script" path="res://features/dungeon/data_types/encounter_ramp_entry.gd" id="entry"]']
+    for enc in sorted({e[0] for e in entries}):
+        lines.append('[ext_resource type="Resource" path="res://data/encounters/%s.tres" id="e_%s"]' % (enc, enc))
+    lines.append("")
+    for i, (enc, lo, hi, role) in enumerate(entries):
+        lines.append('[sub_resource type="Resource" id="r%d"]\nscript = ExtResource("entry")\nencounter = ExtResource("e_%s")\nmin_level = %d\nmax_level = %d\nas_guard = %s\nas_optional = %s\n'
+                     % (i, enc, lo, hi, "true" if role == "guard" else "false", "true" if role == "optional" else "false"))
+    lines += ["[resource]", 'script = ExtResource("ramp")',
+              "entries = Array[ExtResource(\"entry\")]([%s])" % ", ".join('SubResource("r%d")' % i for i in range(len(entries)))]
+    (ROOT / "data" / "dungeon" / "encounter_ramp.tres").write_text("\n".join(lines) + "\n")
+    print("wrote %d ramp entries" % len(entries))
+
+
+def write_recipes():
+    d = ROOT / "data" / "dungeon" / "recipes"
+    d.mkdir(parents=True, exist_ok=True)
+    head = ['[gd_resource type="Resource" script_class="RoomRecipe" format=3]', "",
+            '[ext_resource type="Script" path="res://features/dungeon/data_types/room_recipe.gd" id="recipe"]',
+            '[ext_resource type="Resource" path="res://data/dungeon/section_library.tres" id="lib"]',
+            '[ext_resource type="Resource" path="res://data/dungeon/encounter_ramp.tres" id="ramp"]', "", "[resource]",
+            'script = ExtResource("recipe")', 'library = ExtResource("lib")', 'ramp = ExtResource("ramp")']
+    (d / "combat_room.tres").write_text("\n".join(head + ['display_name = "Combat room"', "door_connectors = Vector2i(1, 3)",
+                                                          "extra_legs = Vector2i(0, 2)", ""]))
+    (d / "perk_room.tres").write_text("\n".join(head + ['display_name = "Perk room"', "door_connectors = Vector2i(1, 2)",
+                                                        "extra_legs = Vector2i(0, 1)", "feature_connectors = Vector2i(3, 4)", ""]))
+    print("wrote 2 recipes")
+
+
+if __name__ == "__main__":
+    build_sections()
+    write_sections()
+    write_ramp()
+    write_recipes()

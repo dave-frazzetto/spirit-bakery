@@ -7,6 +7,8 @@ extends RefCounted
 ## Shape:
 ## [codeblock]
 ## { "map": "res://data/dungeon/abyss_map.tscn",   # the map the run walks, rebuilt from its layout scene
+##   "library": int,              # version of the room sections the map's recipes use (0: none): a stitched room only
+##                                # comes back the same while it matches; a mismatch drops the run
 ##   "run": RunState.to_dict(),
 ##   "room": {"spots": {path in the layout: presses left}, "defeated": [enemy names]},   # the current room only
 ##   "announced": bool,           # the room's arrival lines finished (false: replay them on resume)
@@ -45,6 +47,7 @@ static func encode(run: RunState, map_path: String, room: Dictionary, offer: Arr
 		records.append(String(key))
 	return {
 		"map": map_path,
+		"library": run.map.library_version() if run.map != null else 0,
 		"run": run_block,
 		"room": checkpoint["room"] if not checkpoint.is_empty() else room,
 		"announced": announced,
@@ -88,6 +91,10 @@ static func decode(data: Dictionary, map_override: DungeonMapData = null) -> Dic
 	var map: DungeonMapData = null
 	if r.error.is_empty():
 		map = map_override if map_override != null else _build_map(map_path, r)
+	if r.error.is_empty() and map != null:
+		var saved_library: int = int(data.get("library", 0))
+		if saved_library != map.library_version():
+			r.fail("the room sections changed (saved with version %d, now %d)" % [saved_library, map.library_version()])
 	var run: RunState = null
 	if r.error.is_empty():
 		var parsed: Dictionary = RunState.parse(raw_run, map, FamiliarModifiers.current())

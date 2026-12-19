@@ -78,3 +78,14 @@ func get_forced_rarities() -> Array[int]:
 
 func set_forced_rarities(_rarities: Array[int]) -> void:
 	pass
+
+
+## The seed of the stitched room the witch is in (-1: a hand-made room).
+func get_room_seed() -> int:
+	return -1
+
+
+## Rebuilds the stitched room from [param seed_value] (-1: the node's own seed). False when it cannot (not exploring,
+## or a hand-made room).
+func rebuild_room(_seed_value: int) -> bool:
+	return false
