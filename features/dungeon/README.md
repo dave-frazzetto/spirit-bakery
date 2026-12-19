@@ -40,7 +40,7 @@ floor around enemies); `RoomAssembler` builds the `RoomLayout`, which `RoomWorld
 finds the plan, `RoomBuilder` assembles it, and the route sim reads the same plans. A saved run stores `library` (the sections' version): a changed library
 drops the run. Debug: the debug menu's Dungeon tab (room seed, rebuild), its bottom bar button "Skip to first generated room" (a fresh game with the intro seen, then the dungeon payload key `SceneRouter.KEY_SKIP_TO_GENERATED` starts the run past `n0_edge` in the first stitched room), `tools/rooms/shoot_room.tscn -- stitch <out_dir> <node> [seed]` (also writes `_propN.png` close-ups of the first cosmetic props).
 The final room (`n6_final`, `is_final`): the same pipeline with one more leg kind. `RoomGenerator.generate(..., final)` offers the
-boss section (`data/dungeon/sections/boss_hall_*.tscn`, role `boss` only: the Brood Queen as a `WorldEnemy` BOSS carrying its own
+boss section (`data/dungeon/sections/boss_hall_*.tscn`, role `boss` only: the final boss (file `brood_queen`, displayed as the Abyss Devourer, same colour and actor size as the prologue's) as a `WorldEnemy` BOSS carrying its own
 encounter, the `Pentagram`, pillars) to the final node and to no other room; the way to it is a leg of connectors with a hub on it,
 at least `GenerationSettings.boss_min_depth` sections deep and hidden from the first view, and the rows of `final_scenario` rule
 the fights (the boss is one, the rest optional enemies), spots, the well (certain: 1.0) and the shape. `RoomPlanCheck` reports a boss

@@ -165,7 +165,7 @@ class Section:
         """The final room's boss: it carries its own fight (the Brood Queen), so the generator never picks one."""
         self.boss_hall = True
         self.things.append((x, z))
-        self.nodes.append('[node name="Boss" parent="." instance=ExtResource("en")]\ntransform = %s\nencounter = ExtResource("bq")\nrole = 2\nbody_size = Vector3(%s, %s, %s)\n'
+        self.nodes.append('[node name="Boss" parent="." instance=ExtResource("en")]\ntransform = %s\nencounter = ExtResource("bq")\nrole = 2\nbody_size = Vector3(%s, %s, %s)\nactor_size = Vector2(2.074, 2.37)\n'
                           % (xf(x, z), fmt(body[0]), fmt(body[1]), fmt(body[2])))
 
     def pentagram(self, x, z):
