@@ -203,10 +203,13 @@ static func _check_view(world: RoomWorld, node: MapNodeData, problems: Array[Str
 
 ## True when [param point] is in the frustum of [param camera] at the project's base window size (the camera's own
 ## viewport may be smaller or differently shaped: the lens is the game's, the aspect the desktop base size).
-static func in_view(camera: Camera3D, point: Vector3) -> bool:
+## [param aspect] > 0 tests another screen shape (width / height: a 21:9 monitor, a wide phone) with the same lens.
+static func in_view(camera: Camera3D, point: Vector3, aspect: float = 0.0) -> bool:
 	var base := Vector2(
 			float(ProjectSettings.get_setting("display/window/size/viewport_width", 1920)),
 			float(ProjectSettings.get_setting("display/window/size/viewport_height", 1080)))
+	if aspect > 0.0:
+		base = Vector2(aspect, 1.0)
 	var local: Vector3 = camera.global_transform.affine_inverse() * point
 	var depth: float = -local.z
 	if depth <= camera.near or depth >= camera.far:

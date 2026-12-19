@@ -25,6 +25,7 @@ signal interaction_changed(verb: String)
 signal well_approached(well: SacrificialWell)
 
 const FEATURE_SCENE: PackedScene = preload("res://features/dungeon/world/centrepiece.tscn")
+const FRIEND_SCENE: PackedScene = preload("res://features/dungeon/world/freed_friend.tscn")
 
 ## Room shown when the scene runs on its own (F6).
 @export var preview_layout: PackedScene
@@ -592,6 +593,16 @@ func is_faded(node: Node3D) -> bool:
 ## Whether the mist walls are up.
 func is_backdrop_shown() -> bool:
 	return _backdrop != null and _backdrop.is_shown()
+
+
+## Obi's freed friend (a story beat's prop) standing at [param at] (world position), in the room: it goes with the
+## room and is never saved. The caller awaits its [method FreedFriend.appear] and [method FreedFriend.farewell].
+func stage_friend(at: Vector3, instant: bool = false) -> FreedFriend:
+	var friend: FreedFriend = FRIEND_SCENE.instantiate() as FreedFriend
+	friend.instant = instant
+	add_child(friend)
+	friend.place_at(at)
+	return friend
 
 
 func get_witch() -> WorldWitch:

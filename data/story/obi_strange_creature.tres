@@ -8,7 +8,7 @@
 
 [sub_resource type="Resource" id="action_1"]
 script = ExtResource("5")
-timeline = &"obi_strange_creature"
+timeline = &"beat_edge_first_encounter"
 
 [sub_resource type="Resource" id="cond_1"]
 script = ExtResource("4")
