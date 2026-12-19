@@ -104,7 +104,7 @@ func test_every_room_of_the_map_loads() -> void:
 			assert_not_null(world.get_pentagram(), "final room has a pentagram")
 			assert_not_null(_first(world, RoomRules.Role.BOSS), "final room has a boss")
 			assert_false(world.get_pentagram().is_active(), "pentagram guarded at first")
-		elif node.is_perk():
+		if node.is_perk():
 			assert_not_null(world.get_centrepiece(), "%s has a centrepiece" % node.id)
 
 
@@ -572,3 +572,24 @@ func test_depth_badges_keep_raw_anchors_in_the_flat_row() -> void:
 		assert_eq(anchors[slot], stage.get_screen_anchor(slot), "slot %d is not slid" % slot)
 	world.end_fight_staging(true)
 #endregion
+
+
+func test_the_final_room_has_a_shop_and_a_well_besides_the_boss() -> void:
+	var map: DungeonMapData = DungeonTestSupport.load_map()
+	var final: MapNodeData = null
+	for node: MapNodeData in map.nodes:
+		if node.is_final:
+			final = node
+	assert_not_null(final, "the map has a final node")
+	assert_eq(final.kind, MapNodeData.Kind.SHOP, "the last stop before the boss sells cards")
+	final.level = maxi(final.level, 3)
+	var built: RoomBuilder.Built = RoomBuilder.build(final, 0, 5)
+	assert_not_null(built, "the final room builds")
+	var world: RoomWorld = ROOM_WORLD.instantiate()
+	add_child_autofree(world)
+	world.load_layout(built.layout, final, [] as Array[MapNodeData], SETTINGS, false)  # as the game loads a stitched room
+	assert_not_null(world.get_centrepiece(), "the final room has its feature")
+	assert_eq(world.get_centrepiece().kind, MapNodeData.Kind.SHOP, "and it is a shop")
+	assert_not_null(world.get_well(), "the final room has a well")
+	assert_not_null(world.get_pentagram(), "and the pentagram")
+	assert_not_null(_first(world, RoomRules.Role.BOSS), "and the boss")

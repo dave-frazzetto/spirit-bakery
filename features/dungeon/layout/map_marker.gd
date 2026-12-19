@@ -88,8 +88,8 @@ func _get_configuration_warnings() -> PackedStringArray:
 	var warnings := PackedStringArray()
 	if not get_parent() is DungeonLayout:
 		warnings.append("A MapMarker must be a direct child of a DungeonLayout.")
-	if is_final and kind != MapNodeData.Kind.COMBAT:
-		warnings.append("The final stop must be a combat.")
+	if is_final and kind != MapNodeData.Kind.COMBAT and kind != MapNodeData.Kind.SHOP:
+		warnings.append("The final stop must be a combat or a shop (a last shop before the boss).")
 	if not is_final and next.is_empty():
 		warnings.append("Dead end: pick at least one stop in 'next' or mark this as final.")
 	for target: Control in next:
