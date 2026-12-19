@@ -3,12 +3,18 @@
 "@subpath": NodePath(""),
 &"_translation_id": "",
 &"color": Color(0.55, 0.75, 1, 1),
-&"custom_info": {},
+&"custom_info": {
+"prefix": "",
+"sound_mood_default": "",
+"sound_moods": {},
+"style": "",
+"suffix": ""
+},
 &"default_portrait": "default",
 &"description": "Obi, the Spirit of Dreams.",
 &"display_name": "Obi",
 &"mirror": false,
-&"nicknames": [],
+&"nicknames": [""],
 &"offset": Vector2(0, 0),
 &"portraits": {
 "default": {
