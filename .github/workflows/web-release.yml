@@ -87,6 +87,11 @@ jobs:
           # Fail if the import left project.godot changed (e.g. an emptied [dialogic] section would ship a build without dialogue).
           git diff --exit-code -- project.godot
 
+      # Plays "Skip to first generated room" from an exported .pck alone, the way the web build runs. A resource that only
+      # breaks once packed (a web export once dropped every section's roles) fails the build here, before it is uploaded.
+      - name: Smoke test the packed build
+        run: scripts/smoke_pack.sh
+
       - name: Export Web build
         id: export
         run: |
