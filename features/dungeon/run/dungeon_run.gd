@@ -155,6 +155,7 @@ func receive_payload(payload: Dictionary) -> void:
 
 func _ready() -> void:
 	_sync_enemy_motion()
+	EventBus.story_teleported.connect(_on_story_teleported)
 	var resumed: Dictionary = {}
 	if not is_prologue() and run == null and not _resume.is_empty():
 		resumed = RunSave.decode(_resume)
@@ -469,6 +470,18 @@ func story_context(encounter: EncounterData = null) -> Dictionary:
 
 
 #region Story
+## The peak of a teleport flash (the first defeat): the witch and Obi are gone when the light fades.
+func _on_story_teleported() -> void:
+	if _world == null:
+		return
+	var witch: Node3D = _world.get_witch()
+	var obi: Node3D = _world.get_obi()
+	if witch != null:
+		witch.visible = false
+	if obi != null:
+		obi.visible = false
+
+
 ## Announces [param trigger] to the StoryDirector with this run's context and waits for its beats. While beats
 ## play the host is in [param state] (DIALOGUE by default); with no matching beat the state is untouched.
 ## Returns true when the host may go on (still in the tree, the prologue not ending).

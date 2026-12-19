@@ -18,6 +18,9 @@ extends Node3D
 
 ## Scene id of the shop front.
 const SHOP_FRONT_SCENE := &"shop_front"
+## Story flag: the first defeat's bakery part is due or its cauldron glow is on (set by that beat's first part,
+## cleared when the witch uses the cauldron). Quitting and continuing keeps it.
+const HINT_FLAG := &"first_defeat_hint"
 
 @export_group("Prompts")
 ## Floating prompts (keyboard).
@@ -98,7 +101,7 @@ func _ready() -> void:
 	# Autosave on arrival: waking up, back from a run, after the intro or Pastry Time (before the story beat awaits).
 	SaveScenes.register(&"bakery", func() -> Dictionary: return {})
 	SaveGame.save_now(&"wake" if GameState.last_day_summary != null else &"bakery")
-	_tell(StoryTriggers.BAKERY_ENTERED)
+	_after_arrival()
 
 
 func _process(_delta: float) -> void:
@@ -112,6 +115,10 @@ func _exit_tree() -> void:
 #region Host / test API
 ## Opens the spell book on its recipes (planning read only, with a note, when tonight's shift is done).
 func open_table() -> void:
+	# Using the cauldron answers the hint of the first defeat: the glow stops for good.
+	if GameState.get_flag(HINT_FLAG):
+		GameState.set_flag(HINT_FLAG, false)
+		_cauldron.set_hint(false)
 	_planning_panel.open()
 	if not _planning_panel.is_locked() and _planning_panel.is_pantry_empty():
 		_tell(StoryTriggers.PLANNING_WITHOUT_INGREDIENTS)
@@ -146,9 +153,10 @@ func enter_dungeon() -> void:
 	SceneRouter.goto(&"dungeon", {})
 
 
-## A soft pulsing golden glow round the cauldron that says "come here" (nothing calls it yet: a later slice does).
+## A soft pulsing golden glow round the cauldron that says "come here" (never on a cold cauldron). Used after the
+## first defeat's bakery lines; [method open_table] ends it.
 func set_cauldron_hint(on: bool) -> void:
-	_cauldron.set_hint(on)
+	_cauldron.set_hint(on and not GameState.shift_locked)
 
 
 ## The wake-up summary popup (read by tests).
@@ -286,6 +294,14 @@ func _on_summary_closed() -> void:
 func _on_planning_appeared() -> void:
 	if _planning_panel.visible and not DialogueManager.is_playing():
 		_tour.maybe_start(_planning_panel)
+
+
+## The arrival's story: the visit's beats play (the first defeat's bakery part among them), then the cauldron glows
+## while the first defeat's hint is due, even when the dialogue was skipped.
+func _after_arrival() -> void:
+	await _tell(StoryTriggers.BAKERY_ENTERED)
+	if is_inside_tree() and not _left and GameState.get_flag(HINT_FLAG):
+		set_cauldron_hint(true)
 
 
 ## Announces a story trigger with the kitchen input blocked while its beats play.

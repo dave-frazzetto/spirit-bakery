@@ -19,3 +19,9 @@ extends Node
 
 ## Sets a story flag.
 @abstract func set_story_flag(flag: StringName) -> void
+
+
+## A short blue-light teleport: the screen floods with blue light, the host's actors vanish at its peak
+## ([signal EventBus.story_teleported]) and the light settles into black. Not abstract: a runner with no overlay does nothing.
+func teleport(_seconds: float) -> void:
+	pass

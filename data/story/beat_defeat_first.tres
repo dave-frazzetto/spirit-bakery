@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="StoryBeat" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/narrative/story_beat.gd" id="1"]
+[ext_resource type="Script" path="res://core/data_types/narrative/beat_action.gd" id="2"]
+[ext_resource type="Script" path="res://core/data_types/narrative/beat_condition.gd" id="3"]
+[ext_resource type="Script" path="res://core/data_types/narrative/context_condition.gd" id="4"]
+[ext_resource type="Script" path="res://core/data_types/narrative/play_timeline_action.gd" id="5"]
+[ext_resource type="Script" path="res://core/data_types/narrative/set_flag_action.gd" id="6"]
+[ext_resource type="Script" path="res://core/data_types/narrative/teleport_action.gd" id="7"]
+
+[sub_resource type="Resource" id="cond_1"]
+script = ExtResource("4")
+key = &"run_mode"
+value = &"prologue"
+negate = true
+
+[sub_resource type="Resource" id="action_1"]
+script = ExtResource("6")
+flag = &"first_defeat_hint"
+
+[sub_resource type="Resource" id="action_2"]
+script = ExtResource("5")
+timeline = &"beat_defeat_first"
+
+[sub_resource type="Resource" id="action_3"]
+script = ExtResource("7")
+seconds = 1.4
+
+[resource]
+script = ExtResource("1")
+id = &"beat_defeat_first"
+trigger = &"fight_lost"
+conditions = Array[ExtResource("3")]([SubResource("cond_1")])
+priority = 5
+slot = &"defeat_line"
+once = 2
+once_flag = &"first_defeat_seen"
+actions = Array[ExtResource("2")]([SubResource("action_1"), SubResource("action_2"), SubResource("action_3")])

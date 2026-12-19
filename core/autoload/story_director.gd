@@ -28,6 +28,8 @@ signal _step_settled
 ## Canvas layer of the fade overlay: above every scene's UI (layers 0-1), below the dialogue (20) and the
 ## prologue's flashback and Skip layers (50).
 const FADE_LAYER := 15
+## The flood of light of [method teleport].
+const TELEPORT_COLOR := Color(0.55, 0.8, 1.0)
 
 ## Tests: fades cut and waits are skipped. Timelines follow [member skip_all].
 var instant: bool = false
@@ -175,6 +177,24 @@ func fade(to_black: bool, seconds: float) -> void:
 	await _step_settled
 
 
+func teleport(seconds: float) -> void:
+	if is_instant():
+		EventBus.story_teleported.emit()
+		return
+	_kill_step_tween()
+	_fade_rect.color = TELEPORT_COLOR
+	_set_fade_alpha(0.0)
+	_fade_rect.visible = true
+	_step_tween = create_tween()
+	_step_tween.tween_property(_fade_rect, ^"modulate:a", 1.0, seconds * 0.6)
+	_step_tween.tween_callback(EventBus.story_teleported.emit)
+	_step_tween.tween_interval(seconds * 0.15)
+	_step_tween.tween_property(_fade_rect, ^"color", Color.BLACK, seconds * 0.25)
+	_step_tween.finished.connect(_settle_step)
+	await _step_settled
+	_fade_rect.color = Color.BLACK
+
+
 func wait(seconds: float) -> void:
 	if seconds <= 0.0 or is_instant():
 		return
@@ -199,6 +219,7 @@ func is_faded_to_black() -> bool:
 ## Removes the fade at once (called on every scene change).
 func clear_fade() -> void:
 	_kill_step_tween()
+	_fade_rect.color = Color.BLACK
 	_set_fade_alpha(0.0)
 	_settle_step()
 
