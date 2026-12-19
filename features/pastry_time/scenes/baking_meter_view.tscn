@@ -1,4 +1,4 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://features/pastry_time/scenes/baking_meter_view.gd" id="1"]
 [ext_resource type="PackedScene" path="res://core/ui/juice/glow_fx.tscn" id="2"]
@@ -22,12 +22,6 @@ corner_radius_top_left = 14
 corner_radius_top_right = 14
 corner_radius_bottom_right = 14
 corner_radius_bottom_left = 14
-
-[sub_resource type="LabelSettings" id="Small"]
-font_size = 22
-font_color = Color(0.92, 0.9, 1, 0.8)
-outline_size = 6
-outline_color = Color(0.07, 0.04, 0.18, 1)
 
 [node name="BakingMeterView" type="Control"]
 custom_minimum_size = Vector2(200, 660)
@@ -77,24 +71,31 @@ layout_mode = 0
 mouse_filter = 2
 
 [node name="GoodMark" type="Label" parent="."]
+theme_type_variation = &"TextSmall"
 unique_name_in_owner = true
 layout_mode = 0
 offset_right = 90.0
 offset_bottom = 28.0
 text = "Good"
-label_settings = SubResource("Small")
+theme_override_colors/font_color = Color(0.92, 0.9, 1, 0.8)
+theme_override_colors/font_outline_color = Color(0.07, 0.04, 0.18, 1)
+theme_override_constants/outline_size = 6
 horizontal_alignment = 2
 
 [node name="PerfectMark" type="Label" parent="."]
+theme_type_variation = &"TextSmall"
 unique_name_in_owner = true
 layout_mode = 0
 offset_right = 90.0
 offset_bottom = 28.0
 text = "Perfect"
-label_settings = SubResource("Small")
+theme_override_colors/font_color = Color(0.92, 0.9, 1, 0.8)
+theme_override_colors/font_outline_color = Color(0.07, 0.04, 0.18, 1)
+theme_override_constants/outline_size = 6
 horizontal_alignment = 2
 
 [node name="Percent" type="Label" parent="."]
+theme_type_variation = &"TextSmall"
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 92.0
@@ -102,15 +103,20 @@ offset_top = 6.0
 offset_right = 202.0
 offset_bottom = 40.0
 text = "0%"
-label_settings = SubResource("Small")
+theme_override_colors/font_color = Color(0.92, 0.9, 1, 0.8)
+theme_override_colors/font_outline_color = Color(0.07, 0.04, 0.18, 1)
+theme_override_constants/outline_size = 6
 horizontal_alignment = 1
 
 [node name="Caption" type="Label" parent="."]
+theme_type_variation = &"TextSmall"
 layout_mode = 0
 offset_left = 72.0
 offset_top = 618.0
 offset_right = 222.0
 offset_bottom = 652.0
 text = "Baking"
-label_settings = SubResource("Small")
+theme_override_colors/font_color = Color(0.92, 0.9, 1, 0.8)
+theme_override_colors/font_outline_color = Color(0.07, 0.04, 0.18, 1)
+theme_override_constants/outline_size = 6
 horizontal_alignment = 1

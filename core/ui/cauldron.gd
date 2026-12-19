@@ -41,10 +41,6 @@ extends Control
 	set(value):
 		label_text = value
 		queue_redraw()
-@export_range(8, 96) var font_size: int = 30:
-	set(value):
-		font_size = value
-		queue_redraw()
 @export var label_color: Color = Color(1.0, 0.9, 0.7):
 	set(value):
 		label_color = value
@@ -328,8 +324,8 @@ func _draw() -> void:
 	# Label on the belly.
 	if not label_text.is_empty():
 		var font: Font = get_theme_default_font()
-		var y: float = belly_center.y + font.get_ascent(font_size) * 0.5
-		draw_string(font, Vector2(0.0, y), label_text, HORIZONTAL_ALIGNMENT_CENTER, size.x, font_size, label_color)
+		var y: float = belly_center.y + font.get_ascent(TextStyle.px(TextStyle.Role.BUTTON)) * 0.5
+		draw_string(font, Vector2(0.0, y), label_text, HORIZONTAL_ALIGNMENT_CENTER, size.x, TextStyle.px(TextStyle.Role.BUTTON), label_color)
 
 
 ## The handle runs from a pivot above and right of the pot to a tip that sweeps across the brew surface.

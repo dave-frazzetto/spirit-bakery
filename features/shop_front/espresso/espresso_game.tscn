@@ -1,4 +1,4 @@
-[gd_scene load_steps=18 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://features/shop_front/espresso/espresso_game.gd" id="1"]
 [ext_resource type="Script" path="res://features/shop_front/espresso/espresso_cup.gd" id="2"]
@@ -315,13 +315,13 @@ script = ExtResource("3")
 color = Color(0.62, 0.62, 0.66, 1)
 
 [node name="Title" type="Label" parent="Root/Machine"]
+theme_type_variation = &"TextHeading"
 layout_mode = 0
 offset_left = 60.0
 offset_top = 45.0
 offset_right = 540.0
 offset_bottom = 95.0
 theme_override_colors/font_color = Color(0.15, 0.12, 0.12, 1)
-theme_override_font_sizes/font_size = 32
 text = "Espresso machine"
 horizontal_alignment = 1
 
@@ -408,7 +408,6 @@ focus_mode = 0
 mouse_default_cursor_shape = 2
 theme_override_colors/font_color = Color(1, 0.95, 0.85, 1)
 theme_override_colors/font_disabled_color = Color(0.75, 0.7, 0.7, 1)
-theme_override_font_sizes/font_size = 28
 theme_override_styles/normal = SubResource("Brew")
 theme_override_styles/hover = SubResource("BrewHover")
 theme_override_styles/pressed = SubResource("Brew")
@@ -427,13 +426,13 @@ mouse_filter = 2
 theme_override_styles/panel = SubResource("Shelf")
 
 [node name="Title" type="Label" parent="Root/MilkStation"]
+theme_type_variation = &"TextButton"
 layout_mode = 0
 offset_left = 10.0
 offset_top = 12.0
 offset_right = 380.0
 offset_bottom = 56.0
 theme_override_colors/font_color = Color(1, 0.93, 0.78, 1)
-theme_override_font_sizes/font_size = 30
 text = "Milk station"
 horizontal_alignment = 1
 
@@ -445,13 +444,13 @@ offset_bottom = 550.0
 mouse_filter = 2
 
 [node name="Note" type="Label" parent="Root/MilkStation/MilkLocked"]
+theme_type_variation = &"TextSmall"
 layout_mode = 0
 offset_left = 16.0
 offset_top = 76.0
 offset_right = 374.0
 offset_bottom = 160.0
 theme_override_colors/font_color = Color(1, 0.86, 0.6, 1)
-theme_override_font_sizes/font_size = 22
 text = "Comes with the Milk Steamer"
 horizontal_alignment = 1
 autowrap_mode = 3
@@ -541,6 +540,7 @@ mouse_filter = 2
 color = Color(0.97, 0.95, 0.88, 1)
 
 [node name="SteamButton" type="Button" parent="Root/MilkStation/MilkTools"]
+theme_type_variation = &"ButtonBody"
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 120.0
@@ -552,7 +552,6 @@ focus_mode = 0
 mouse_default_cursor_shape = 2
 theme_override_colors/font_color = Color(1, 0.95, 0.85, 1)
 theme_override_colors/font_disabled_color = Color(0.75, 0.7, 0.7, 1)
-theme_override_font_sizes/font_size = 26
 theme_override_styles/normal = SubResource("Brew")
 theme_override_styles/hover = SubResource("BrewHover")
 theme_override_styles/pressed = SubResource("Brew")
@@ -571,6 +570,7 @@ mouse_filter = 2
 color = Color(0.6, 0.62, 0.66, 1)
 
 [node name="SteamPuff" type="Label" parent="Root/MilkStation/MilkTools"]
+theme_type_variation = &"TextHeading"
 unique_name_in_owner = true
 visible = false
 layout_mode = 0
@@ -579,7 +579,6 @@ offset_top = 300.0
 offset_right = 250.0
 offset_bottom = 360.0
 theme_override_colors/font_color = Color(1, 1, 1, 0.85)
-theme_override_font_sizes/font_size = 34
 text = "~ ~ ~"
 horizontal_alignment = 1
 
@@ -677,13 +676,13 @@ offset_bottom = 830.0
 theme_override_styles/panel = SubResource("Shelf")
 
 [node name="Title" type="Label" parent="Root/LatteArt"]
+theme_type_variation = &"TextHeading"
 layout_mode = 0
 offset_left = 10.0
 offset_top = 14.0
 offset_right = 610.0
 offset_bottom = 60.0
 theme_override_colors/font_color = Color(1, 0.93, 0.78, 1)
-theme_override_font_sizes/font_size = 32
 text = "Latte art"
 horizontal_alignment = 1
 
@@ -697,6 +696,7 @@ offset_bottom = 480.0
 script = ExtResource("8")
 
 [node name="ConfirmArt" type="Button" parent="Root/LatteArt"]
+theme_type_variation = &"ButtonHeading"
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 190.0
@@ -706,7 +706,6 @@ offset_bottom = 670.0
 focus_mode = 0
 mouse_default_cursor_shape = 2
 theme_override_colors/font_color = Color(1, 0.96, 0.85, 1)
-theme_override_font_sizes/font_size = 36
 theme_override_styles/normal = SubResource("Done")
 theme_override_styles/hover = SubResource("DoneHover")
 theme_override_styles/pressed = SubResource("Done")
@@ -728,6 +727,7 @@ theme_override_styles/disabled = SubResource("Ticket")
 theme_override_styles/focus = SubResource("Flat")
 
 [node name="TicketLabel" type="Label" parent="Root/Ticket"]
+theme_type_variation = &"TextHeading"
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 112.0
@@ -735,7 +735,6 @@ offset_top = 14.0
 offset_right = 290.0
 offset_bottom = 126.0
 theme_override_colors/font_color = Color(0.25, 0.16, 0.1, 1)
-theme_override_font_sizes/font_size = 32
 text = "No ticket"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -765,6 +764,7 @@ mouse_filter = 2
 script = ExtResource("4")
 
 [node name="DoneButton" type="Button" parent="Root"]
+theme_type_variation = &"ButtonTitle"
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 1640.0
@@ -773,7 +773,6 @@ offset_right = 1880.0
 offset_bottom = 1050.0
 focus_mode = 0
 theme_override_colors/font_color = Color(1, 0.96, 0.85, 1)
-theme_override_font_sizes/font_size = 40
 theme_override_styles/normal = SubResource("Done")
 theme_override_styles/hover = SubResource("DoneHover")
 theme_override_styles/pressed = SubResource("Done")
@@ -787,7 +786,6 @@ offset_top = 990.0
 offset_right = 900.0
 offset_bottom = 1040.0
 theme_override_colors/font_color = Color(1, 0.9, 0.75, 0.8)
-theme_override_font_sizes/font_size = 24
 text = "Esc: close without a drink"
 vertical_alignment = 1
 

@@ -35,11 +35,10 @@ mouse_filter = 1
 theme_override_constants/separation = 10
 
 [node name="NoneLabel" type="Label" parent="."]
+theme_type_variation = &"StageNote"
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 6
-theme_type_variation = &"StageNote"
-theme_override_font_sizes/font_size = 26
 text = "Nothing renovated yet. Spend the shop's Obols in the book to make the bakery yours."
 horizontal_alignment = 1
 autowrap_mode = 3

@@ -1,5 +1,6 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene format=3]
 
+[ext_resource type="Script" path="res://core/ui/world_text.gd" id="world_text"]
 [ext_resource type="Script" path="res://features/shop_front/world/kitchen_door.gd" id="1"]
 
 [sub_resource type="BoxMesh" id="panel_mesh"]
@@ -57,5 +58,5 @@ billboard = 1
 modulate = Color(1, 0.93, 0.78, 1)
 outline_size = 10
 outline_modulate = Color(0.1, 0.06, 0.04, 1)
-font_size = 56
 text = "Kitchen"
+script = ExtResource("world_text")

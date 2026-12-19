@@ -256,24 +256,22 @@ func _input(event: InputEvent) -> void:
 #region Banner and celebration
 func _style_banner() -> void:
 	_banner.text = ShiftResult.grade_name(_result.grade) + ("!" if _result.grade != ShiftResult.Grade.MISS else "")
-	var settings: LabelSettings = _banner.label_settings.duplicate()
 	_banner_glow.visible = _result.grade != ShiftResult.Grade.MISS
 	_banner_fire.emitting = false
 	match _result.grade:
 		ShiftResult.Grade.PERFECT:
-			settings.font_color = perfect_color
-			settings.outline_color = Color(0.3, 0.12, 0.5)
+			_banner.add_theme_color_override(&"font_color", perfect_color)
+			_banner.add_theme_color_override(&"font_outline_color", Color(0.3, 0.12, 0.5))
 			_banner_glow.set_look(perfect_glow_color, 1.6, 7.0)
 			_banner_fire.emitting = true
 		ShiftResult.Grade.GOOD:
-			settings.font_color = good_color
-			settings.outline_color = Color(0.24, 0.1, 0.42)
+			_banner.add_theme_color_override(&"font_color", good_color)
+			_banner.add_theme_color_override(&"font_outline_color", Color(0.24, 0.1, 0.42))
 			_banner_glow.set_look(good_glow_color, 0.9, 5.0)
 		_:
-			settings.font_color = miss_color
-			settings.outline_color = Color(0.16, 0.12, 0.28)
-			settings.shadow_size = 0
-	_banner.label_settings = settings
+			_banner.add_theme_color_override(&"font_color", miss_color)
+			_banner.add_theme_color_override(&"font_outline_color", Color(0.16, 0.12, 0.28))
+			_banner.add_theme_color_override(&"font_shadow_color", Color.TRANSPARENT)
 	_banner_glow.fit_around(_banner_box.size)
 	var box: Vector2 = _banner_box.size
 	_banner_fire.emit_around(Rect2(0.0, box.y * 0.35, box.x, box.y * 0.65))
@@ -343,9 +341,7 @@ func _fill_notes() -> void:
 
 
 func _tint(label: Label, color: Color) -> void:
-	var settings: LabelSettings = label.label_settings.duplicate()
-	settings.font_color = color
-	label.label_settings = settings
+	label.add_theme_color_override(&"font_color", color)
 
 
 func _ingredient(id: StringName) -> IngredientData:

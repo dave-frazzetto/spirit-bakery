@@ -69,7 +69,7 @@ func _arc(t: float, coin: CoinIcon, from: Vector2, to: Vector2) -> void:
 func _float_gain(at: Vector2, amount: int, speed: float) -> void:
 	var label := Label.new()
 	label.text = "+%d" % amount
-	label.add_theme_font_size_override(&"font_size", 34)
+	label.theme_type_variation = TextStyle.label_type(TextStyle.Role.HEADING)
 	label.add_theme_color_override(&"font_color", gain_color)
 	label.add_theme_color_override(&"font_outline_color", Color(0.15, 0.08, 0.02))
 	label.add_theme_constant_override(&"outline_size", 8)

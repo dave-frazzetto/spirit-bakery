@@ -1,4 +1,4 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://features/dungeon/perks/altar.gd" id="script"]
 [ext_resource type="Script" path="res://core/ui/art_view.gd" id="art"]
@@ -162,6 +162,7 @@ mouse_filter = 2
 color = Color(0.65, 0.05, 0.08, 1)
 
 [node name="Title" type="Label" parent="."]
+theme_type_variation = &"TextBanner"
 layout_mode = 0
 offset_left = 0.0
 offset_top = 24.0
@@ -169,12 +170,12 @@ offset_right = 1920.0
 offset_bottom = 100.0
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.9, 0.25, 0.25, 1)
-theme_override_font_sizes/font_size = 56
 text = "The Sacrifice Altar"
 horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="MessageLabel" type="Label" parent="."]
+theme_type_variation = &"TextButton"
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 500.0
@@ -183,7 +184,6 @@ offset_right = 1860.0
 offset_bottom = 160.0
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.9, 0.75, 0.75, 1)
-theme_override_font_sizes/font_size = 30
 text = ""
 horizontal_alignment = 0
 vertical_alignment = 1
@@ -205,7 +205,6 @@ offset_left = 1560.0
 offset_top = 930.0
 offset_right = 1860.0
 offset_bottom = 1020.0
-theme_override_font_sizes/font_size = 30
 text = "Leave"
 
 [node name="ConfirmPanel" type="PanelContainer" parent="."]
@@ -222,10 +221,10 @@ layout_mode = 2
 theme_override_constants/separation = 12
 
 [node name="ConfirmLabel" type="Label" parent="ConfirmPanel/VBox"]
+theme_type_variation = &"TextHeading"
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.5, 0.5, 1)
-theme_override_font_sizes/font_size = 34
 text = "Sacrifice?"
 horizontal_alignment = 1
 
@@ -238,13 +237,11 @@ theme_override_constants/separation = 40
 unique_name_in_owner = true
 custom_minimum_size = Vector2(300, 70)
 layout_mode = 2
-theme_override_font_sizes/font_size = 30
 text = "Sacrifice it"
 
 [node name="CancelButton" type="Button" parent="ConfirmPanel/VBox/Buttons"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(300, 70)
 layout_mode = 2
-theme_override_font_sizes/font_size = 30
 text = "Keep it"
 

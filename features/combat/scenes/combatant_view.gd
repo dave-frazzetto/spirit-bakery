@@ -75,7 +75,7 @@ var _attack_bonus: int = 0
 ## Outline colour of the badge texts (name, health, block, traits, statuses).
 @export var badge_outline_color: Color = Color(0.02, 0.01, 0.04, 1)
 ## Outline thickness of the badge texts, in pixels.
-@export_range(0, 16) var badge_outline_size: int = 6
+@export_range(0, 16) var badge_outline_size: int = 4
 ## Colour of the dark plate behind block, traits, statuses and the intent.
 @export var badge_plate_color: Color = Color(0.04, 0.03, 0.07, 0.78)
 ## Plate content margins (x: left and right, y: top and bottom).

@@ -21,18 +21,6 @@ extends Resource
 @export_range(0, 50) var serve_win_popularity: int = 4
 ## A failed serve, an expired bubble or a wrong delivery loses serve_win_popularity times this (rounded).
 @export_range(0.0, 2.0, 0.05) var serve_fail_factor: float = 0.5
-## Popularity from which the tier is mid.
-@export_range(0, 100) var popularity_tier_mid_from: int = 33
-## Popularity from which the tier is high.
-@export_range(0, 100) var popularity_tier_high_from: int = 66
-## Tier words shown to the player: low, mid, high (also the cost tier of a recipe).
-@export var tier_names: Array[String] = ["Low", "Mid", "High"]
-
-@export_group("Recipe cost tiers")
-## A walk-in price at or above this is a mid cost tier (below it: low).
-@export_range(0, 999) var cost_tier_mid_from: int = 5
-## A walk-in price at or above this is a high cost tier.
-@export_range(0, 999) var cost_tier_high_from: int = 10
 
 @export_group("Cafe session")
 ## A pastry delivered at a table pays its walk-in price times (1 + this), rounded down.

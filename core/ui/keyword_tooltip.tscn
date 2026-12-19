@@ -2,13 +2,9 @@
 
 [ext_resource type="Script" path="res://core/ui/keyword_tooltip.gd" id="1"]
 
-[sub_resource type="FontVariation" id="bold"]
-variation_embolden = 0.8
-
 [node name="KeywordTooltip" type="CanvasLayer"]
 layer = 100
 script = ExtResource("1")
-keyword_font = SubResource("bold")
 
 [node name="Panel" type="PanelContainer" parent="."]
 unique_name_in_owner = true

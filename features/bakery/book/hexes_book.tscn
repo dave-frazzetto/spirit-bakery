@@ -23,19 +23,17 @@ mouse_filter = 2
 script = ExtResource("2")
 
 [node name="ObolsLabel" type="Label" parent="ObolsRow"]
+theme_type_variation = &"GrimoireHeadingLarge"
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"GrimoireHeading"
 theme_override_colors/font_color = Color(0.55, 0.36, 0.06, 1)
-theme_override_font_sizes/font_size = 30
 text = "0 Obols to spend"
 
 [node name="PriceLabel" type="Label" parent="."]
+theme_type_variation = &"GrimoireHeadingLarge"
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"GrimoireHeading"
 theme_override_colors/font_color = Color(0.4, 0.2, 0.62, 1)
-theme_override_font_sizes/font_size = 28
 text = "Next hex: 20 Obols"
 horizontal_alignment = 1
 
@@ -66,12 +64,11 @@ theme_override_constants/v_separation = 10
 columns = 4
 
 [node name="EmptyLabel" type="Label" parent="."]
+theme_type_variation = &"GrimoireNote"
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 size_flags_vertical = 6
-theme_type_variation = &"GrimoireNote"
-theme_override_font_sizes/font_size = 24
 text = "Your deck is empty. There is nothing to hex."
 horizontal_alignment = 1
 autowrap_mode = 3

@@ -15,10 +15,6 @@ func before_each() -> void:
 	_settings = BakerySettings.new()
 	_settings.popularity_min = 0
 	_settings.popularity_max = 100
-	_settings.popularity_tier_mid_from = 40
-	_settings.popularity_tier_high_from = 80
-	_settings.cost_tier_mid_from = 5
-	_settings.cost_tier_high_from = 10
 	_settings.serve_win_popularity = 4
 	_settings.serve_fail_factor = 0.5
 	_settings.table_service_money_bonus = 0.5
@@ -88,7 +84,7 @@ func _fail_amount() -> int:
 	return Popularity.fail_amount(_settings)
 
 
-## A session with one chair whose guest sits at once (asking for a bun, the only low tier recipe in stock).
+## A session with one chair whose guest sits at once (asking for a bun, the only recipe in stock).
 func _one_seated_bun_guest(stock: Dictionary = {&"bun": 3}) -> CafeSession:
 	var session: CafeSession = _session(stock, 0, 1)
 	var sat: CafeSession.Event = _first(session.advance(0.0), E.GUEST_SAT)
@@ -134,32 +130,18 @@ func test_seat_queue_is_first_in_first_out_with_no_clock() -> void:
 	assert_eq(session.queue()[0].id, 2)
 
 
-func test_guests_roll_within_the_tier_and_never_demand_zero() -> void:
+func test_guests_order_any_pastry_in_stock_whatever_its_price_but_never_at_demand_zero() -> void:
 	_tart.demand_weight = 0.0
 	_settings.pastry_patience_seconds = 1000.0
-	# Low tier popularity: the cake (high tier) is never asked for; the tart is never asked for at demand weight 0.
+	# Popularity never limits orders: at the lowest popularity the dearest recipe is still asked for; the tart never
+	# is, at demand weight 0.
+	var seen: Dictionary[StringName, bool] = {}
 	for s: int in 10:
-		var session: CafeSession = _session({&"bun": 20, &"tart": 20, &"cake": 20}, 0, 6, s)
+		var session: CafeSession = _session({&"bun": 20, &"tart": 20, &"cake": 20}, _settings.popularity_min, 6, s)
 		for e: CafeSession.Event in _of(_run(session, session.arrival_interval() * 5), E.GUEST_SAT):
-			assert_eq(e.recipe_id, &"bun")
-	var high: CafeSession = _session({&"tart": 20, &"cake": 20}, 100, 6, 3)
-	for e: CafeSession.Event in _of(_run(high, high.arrival_interval() * 5), E.GUEST_SAT):
-		assert_eq(e.recipe_id, &"cake", "high tier: the cake is possible, the tart still never")
-
-
-func test_guests_roll_on_the_current_tier() -> void:
-	# The first guest's win lifts popularity to the mid tier before the second guest sits.
-	var start: int = _settings.popularity_tier_mid_from - _win_amount()
-	var session: CafeSession = _session({&"bun": 1, &"tart": 1}, start, 6)
-	var first: CafeSession.Event = _first(session.advance(0.0), E.GUEST_SAT)
-	assert_eq(first.recipe_id, &"bun", "the low tier asks for the bun")
-	session.pick_up(&"bun")
-	session.deliver(first.seat)
-	assert_eq(session.popularity(), start + _win_amount())
-	var events: Array[CafeSession.Event] = _run(session, session.arrival_interval())
-	var sat: CafeSession.Event = _first(events, E.GUEST_SAT)
-	assert_not_null(sat, "the tart is possible at the mid tier")
-	assert_eq(sat.recipe_id, &"tart")
+			assert_ne(e.recipe_id, &"tart", "demand weight 0: never asked for")
+			seen[e.recipe_id] = true
+	assert_true(seen.has(_cake.id), "the lowest popularity still orders the dearest pastry")
 
 
 func test_promised_pastries_are_not_asked_for_twice_and_the_rest_are_turned_away() -> void:
@@ -240,7 +222,6 @@ func test_correct_delivery_pays_the_table_bonus_and_raises_popularity() -> void:
 
 func test_wrong_pastry_fails_only_its_bubble_unpaid() -> void:
 	_bun.demand_weight = 0.0
-	_tart.walk_in_price = 4  # low tier, so a guest at popularity 0 asks for it
 	var session: CafeSession = _session({&"bun": 1, &"tart": 1}, 20, 1)
 	var sat: CafeSession.Event = _first(session.advance(0.0), E.GUEST_SAT)
 	assert_eq(sat.recipe_id, &"tart")

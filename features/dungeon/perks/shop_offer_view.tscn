@@ -1,4 +1,4 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://features/dungeon/perks/shop_offer_view.gd" id="1"]
 [ext_resource type="PackedScene" path="res://core/ui/card_view.tscn" id="2"]
@@ -20,5 +20,4 @@ scale = Vector2(1.15, 1.15)
 unique_name_in_owner = true
 custom_minimum_size = Vector2(290, 60)
 layout_mode = 2
-theme_override_font_sizes/font_size = 28
 text = "Buy"

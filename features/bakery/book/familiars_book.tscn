@@ -24,7 +24,7 @@ unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 1
 theme_override_constants/h_separation = 56
-theme_override_constants/v_separation = 18
+theme_override_constants/v_separation = 10
 columns = 2
 
 [node name="Rule" type="HSeparator" parent="."]
@@ -39,10 +39,9 @@ text = "Obi"
 horizontal_alignment = 1
 
 [node name="InfoFlavour" type="Label" parent="."]
+theme_type_variation = &"GrimoireNote"
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"GrimoireNote"
-theme_override_font_sizes/font_size = 22
 text = "Flavour"
 horizontal_alignment = 1
 autowrap_mode = 3

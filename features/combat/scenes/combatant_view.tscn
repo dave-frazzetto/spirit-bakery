@@ -1,4 +1,4 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://features/combat/scenes/combatant_view.gd" id="1"]
 [ext_resource type="Script" path="res://core/ui/art_view.gd" id="2"]
@@ -47,7 +47,6 @@ unique_name_in_owner = true
 visible = false
 layout_mode = 2
 mouse_filter = 2
-theme_override_font_sizes/font_size = 24
 horizontal_alignment = 1
 autowrap_mode = 3
 
@@ -85,7 +84,6 @@ grow_horizontal = 2
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
-theme_override_font_sizes/font_size = 24
 text = "Name"
 horizontal_alignment = 1
 
@@ -106,7 +104,6 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-theme_override_font_sizes/font_size = 24
 text = "10 / 10"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -116,7 +113,6 @@ unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.5, 0.75, 1, 1)
-theme_override_font_sizes/font_size = 24
 text = "Block 0"
 horizontal_alignment = 1
 

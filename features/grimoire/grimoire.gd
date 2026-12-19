@@ -12,7 +12,7 @@ const RARITY_NAMES: PackedStringArray = ["Common", "Uncommon", "Rare", "Legendar
 ## Folder whose CardData .tres files are the cards shown.
 @export_dir var cards_dir: String = "res://data/cards"
 ## Scale of the card in the detail panel.
-@export_range(1.0, 3.0, 0.05) var detail_card_scale: float = 1.8
+@export_range(1.0, 3.0, 0.05) var detail_card_scale: float = 1.55
 ## Colours of the keyword names / explanations in the detail panel.
 @export var keyword_color: Color = Color(1.0, 0.82, 0.4)
 @export var keyword_description_color: Color = Color(0.92, 0.9, 0.97)
@@ -144,13 +144,12 @@ func _show_detail(card: CardData) -> void:
 	for entry: KeywordEntry in KeywordGlossary.get_default().entries_for(card):
 		var name_label := Label.new()
 		name_label.text = entry.keyword
-		name_label.add_theme_font_size_override(&"font_size", 24)
+		name_label.theme_type_variation = TextStyle.label_type(TextStyle.Role.BODY, TextStyle.Face.BOLD)
 		name_label.add_theme_color_override(&"font_color", keyword_color)
 		_keywords.add_child(name_label)
 		var description := Label.new()
 		description.text = entry.description
 		description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		description.add_theme_font_size_override(&"font_size", 24)
 		description.add_theme_color_override(&"font_color", keyword_description_color)
 		_keywords.add_child(description)
 

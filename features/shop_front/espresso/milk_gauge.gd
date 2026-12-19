@@ -36,12 +36,11 @@ extends Control
 @export var band_color: Color = Color(0.45, 0.85, 0.45, 0.35)
 @export var frame_color: Color = Color(1, 0.9, 0.7)
 @export var caption_color: Color = Color(1, 0.93, 0.78)
-@export_range(8, 64) var caption_font_size: int = 22
 
 
 ## The bar's area: the whole width, leaving room for the caption (and the bulb).
 func _bar() -> Rect2:
-	var bottom_room: float = float(caption_font_size) + 8.0 + (size.x * 0.6 if bulb else 0.0)
+	var bottom_room: float = float(TextStyle.px(TextStyle.Role.SMALL)) + 8.0 + (size.x * 0.6 if bulb else 0.0)
 	return Rect2(Vector2(size.x * 0.2, 0.0), Vector2(size.x * 0.6, maxf(size.y - bottom_room, 1.0)))
 
 
@@ -70,6 +69,6 @@ func _draw() -> void:
 	if caption.is_empty():
 		return
 	var font: Font = get_theme_default_font()
-	var text_w: float = font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, caption_font_size).x
+	var text_w: float = font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, TextStyle.px(TextStyle.Role.SMALL)).x
 	draw_string(font, Vector2((size.x - text_w) * 0.5, size.y - 4.0), caption, HORIZONTAL_ALIGNMENT_LEFT, -1,
-			caption_font_size, caption_color)
+			TextStyle.px(TextStyle.Role.SMALL), caption_color)

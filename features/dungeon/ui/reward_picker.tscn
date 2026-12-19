@@ -1,4 +1,4 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://features/dungeon/ui/reward_picker.gd" id="1"]
 
@@ -47,12 +47,10 @@ unique_name_in_owner = true
 visible = false
 custom_minimum_size = Vector2(320, 64)
 layout_mode = 2
-theme_override_font_sizes/font_size = 28
 text = "Reroll (0 left)"
 
 [node name="SkipButton" type="Button" parent="Center/VBox/Buttons"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(320, 64)
 layout_mode = 2
-theme_override_font_sizes/font_size = 28
 text = "Skip reward"

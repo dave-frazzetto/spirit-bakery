@@ -29,39 +29,6 @@ fill = 1
 fill_from = Vector2(0.5, 0.5)
 fill_to = Vector2(1, 0.5)
 
-[sub_resource type="LabelSettings" id="TitleText"]
-font_size = 156
-font_color = Color(1, 0.91, 0.6, 1)
-outline_size = 26
-outline_color = Color(0.23, 0.1, 0.46, 1)
-shadow_size = 14
-shadow_color = Color(0.04, 0.02, 0.16, 0.6)
-shadow_offset = Vector2(6, 8)
-
-[sub_resource type="LabelSettings" id="Countdown"]
-font_size = 190
-font_color = Color(0.94, 0.91, 1, 1)
-outline_size = 22
-outline_color = Color(0.2, 0.11, 0.43, 1)
-shadow_size = 10
-shadow_color = Color(0, 0, 0, 0.45)
-shadow_offset = Vector2(4, 6)
-
-[sub_resource type="LabelSettings" id="Feedback"]
-font_size = 64
-outline_size = 14
-outline_color = Color(0.12, 0.07, 0.28, 1)
-
-[sub_resource type="LabelSettings" id="Phase"]
-font_size = 40
-font_color = Color(0.93, 0.91, 1, 1)
-outline_size = 10
-outline_color = Color(0.1, 0.06, 0.26, 1)
-
-[sub_resource type="LabelSettings" id="Hint"]
-font_size = 24
-font_color = Color(0.9, 0.88, 1, 0.6)
-
 [sub_resource type="StyleBoxFlat" id="CounterStyle"]
 bg_color = Color(0.16, 0.11, 0.32, 1)
 border_width_top = 10
@@ -181,6 +148,7 @@ unique_name_in_owner = true
 layout_mode = 1
 
 [node name="Feedback" type="Label" parent="Stage"]
+theme_type_variation = &"TextBanner"
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 8
@@ -195,11 +163,13 @@ offset_bottom = -140.0
 grow_horizontal = 2
 grow_vertical = 2
 text = "Hit!"
-label_settings = SubResource("Feedback")
+theme_override_colors/font_outline_color = Color(0.12, 0.07, 0.28, 1)
+theme_override_constants/outline_size = 14
 horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="Countdown" type="Label" parent="Stage"]
+theme_type_variation = &"TextHuge"
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 8
@@ -214,11 +184,18 @@ offset_bottom = -230.0
 grow_horizontal = 2
 grow_vertical = 2
 text = "4"
-label_settings = SubResource("Countdown")
+theme_override_colors/font_color = Color(0.94, 0.91, 1, 1)
+theme_override_colors/font_outline_color = Color(0.2, 0.11, 0.43, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.45)
+theme_override_constants/outline_size = 22
+theme_override_constants/shadow_offset_x = 4
+theme_override_constants/shadow_offset_y = 6
+theme_override_constants/shadow_outline_size = 10
 horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="PhaseLabel" type="Label" parent="Stage"]
+theme_type_variation = &"TextTitle"
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 10
@@ -227,7 +204,9 @@ offset_top = 48.0
 offset_bottom = 110.0
 grow_horizontal = 2
 text = "Warm-up: press SPACE on the beat"
-label_settings = SubResource("Phase")
+theme_override_colors/font_color = Color(0.93, 0.91, 1, 1)
+theme_override_colors/font_outline_color = Color(0.1, 0.06, 0.26, 1)
+theme_override_constants/outline_size = 10
 horizontal_alignment = 1
 
 [node name="Hint" type="Label" parent="Stage"]
@@ -242,7 +221,7 @@ offset_right = 600.0
 offset_bottom = -24.0
 grow_vertical = 0
 text = "SPACE: bake    F: fast forward    ESC: menu"
-label_settings = SubResource("Hint")
+theme_override_colors/font_color = Color(0.9, 0.88, 1, 0.6)
 
 [node name="Meter" parent="Stage" instance=ExtResource("4")]
 unique_name_in_owner = true
@@ -292,10 +271,17 @@ theme_override_constants/separation = 24
 alignment = 1
 
 [node name="TitleLabel" type="Label" parent="Title/Row"]
+theme_type_variation = &"TextHuge"
 unique_name_in_owner = true
 layout_mode = 2
 text = "Pastry Time!"
-label_settings = SubResource("TitleText")
+theme_override_colors/font_color = Color(1, 0.91, 0.6, 1)
+theme_override_colors/font_outline_color = Color(0.23, 0.1, 0.46, 1)
+theme_override_colors/font_shadow_color = Color(0.04, 0.02, 0.16, 0.6)
+theme_override_constants/outline_size = 26
+theme_override_constants/shadow_offset_x = 6
+theme_override_constants/shadow_offset_y = 8
+theme_override_constants/shadow_outline_size = 14
 vertical_alignment = 1
 
 [node name="TitleCauldron" parent="Title/Row" instance=ExtResource("3")]
@@ -308,6 +294,7 @@ ladle = true
 label_text = ""
 
 [node name="FastForwardButton" type="Button" parent="."]
+theme_type_variation = &"ButtonBody"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 64)
 layout_mode = 1
@@ -322,7 +309,6 @@ grow_horizontal = 0
 focus_mode = 0
 tooltip_text = "End the shift now: no score, no bonus pastries"
 theme_override_colors/font_color = Color(0.94, 0.92, 1, 1)
-theme_override_font_sizes/font_size = 26
 theme_override_styles/normal = SubResource("FastButton")
 theme_override_styles/hover = SubResource("FastButtonPressed")
 theme_override_styles/pressed = SubResource("FastButtonPressed")

@@ -14,6 +14,7 @@ decisions:
   - live-cafe-session-replaces-the-pre-resolved-shop-opening
   - bakerysettings-replaces-shopconfig
   - recipe-cost-tier-derived-from-walk-in-price
+  - popularity-only-scales-cafe-guests-it-never-gates-what-they-order
   - day-cycle-rules-in-core-day
 ---
 
@@ -22,6 +23,10 @@ decisions:
 ## Status
 
 Shipped (all five stages merged; stage 5, drinks in guest orders, completes FR-14..FR-30)
+
+Amended 2026-12-19 (ADR `popularity-only-scales-cafe-guests-it-never-gates-what-they-order`): popularity tiers and
+recipe cost tiers are removed. FR-2, FR-7, FR-8 and the tier parts of FR-6 and FR-16 no longer apply: guests order
+any pastry in stock and any unlocked drink; popularity only scales guest count and pace.
 
 ## Problem
 

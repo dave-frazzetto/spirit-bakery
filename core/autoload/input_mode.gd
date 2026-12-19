@@ -117,7 +117,7 @@ func show_tooltip(text: String, at: Vector2, source: Control = null) -> void:
 	if _tooltip == null or not is_instance_valid(_tooltip):
 		_tooltip = TOOLTIP_SCENE.instantiate() as TouchTooltip
 		add_child(_tooltip)
-	_tooltip.show_text(text, at, settings.tooltip_font_size)
+	_tooltip.show_text(text, at, TextStyle.touch_px(TextStyle.Role.BODY))
 	_tooltip_source = source
 	_press_hidden_source = null
 	_press_hidden_text = ""
