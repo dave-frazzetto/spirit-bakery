@@ -49,4 +49,4 @@ shader whenever the layout moves. Every number is a field of `CardFaceLook` (`da
   shader (fbm only on Legendaries); keep an eye on it on phones in a long Grimoire.
 - The flying card copies (`CardFlightLayer`) still use `CardFill`: they are too small to need the face.
 - The Card Lab's web cards are a separate rendering and do not follow.
-- `tools/cards/shoot_cards.tscn` photographs a gallery of real cards to check the look.
+- `tools/cards/card_gallery_probe.gd`, a `tools/web_shots` probe, photographs a gallery of real cards to check the look.
