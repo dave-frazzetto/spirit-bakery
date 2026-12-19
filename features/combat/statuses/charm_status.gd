@@ -6,4 +6,4 @@ extends StatusEffect
 
 
 func describe() -> String:
-	return "Fights for you: its attacks hit the other enemies"
+	return "Its next attack hits another enemy instead"

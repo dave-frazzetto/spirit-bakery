@@ -5,4 +5,4 @@ extends StatusEffect
 
 
 func describe() -> String:
-	return "While charmed, hits other enemies that much harder"
+	return "While charmed, deals that much more damage to other enemies"

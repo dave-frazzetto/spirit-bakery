@@ -6,5 +6,5 @@
 script = ExtResource("1")
 id = &"rally"
 display_name = "Rally"
-description = "Deals more damage until the end of its turn."
+description = "Deals more damage until its turn ends."
 bonus = 2
