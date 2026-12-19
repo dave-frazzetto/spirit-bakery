@@ -46,7 +46,8 @@ at least `GenerationSettings.boss_min_depth` sections deep and hidden from the f
 the fights (the boss is one, the rest optional enemies), spots, the well (certain: 1.0) and the shape. `RoomPlanCheck` reports a boss
 section in any other room, a final room without exactly one, a boss or pentagram that is unreachable or in view, and
 `SectionLint` keeps the role exclusive (ADR `the-final-room-is-stitched-around-one-boss-section-only-the-final-node-may-hold`).
-`RoomPlan.boss_encounter` is what the route sim fights as guard 0.
+`RoomPlan.boss_encounter` is what the route sim fights as guard 0. The final node is a SHOP node too: the final room always
+has a last shop (the feature chamber) and a well besides the boss hall (`test_every_final_room_has_a_shop_a_well_and_a_boss`).
 Cosmetic props: sections hold `CosmeticSlot` markers; `CosmeticPicker` (node-free, from the room seed, after the plan passed `RoomPlanCheck`) fills them with `CosmeticProp`s of `data/dungeon/props/` (`RoomRecipe.props`, `RoomPlan.cosmetics`); `RoomAssembler._cosmetics` stands each as a billboard; looks only, never saved (ADR `cosmetic-props-dress-stitched-rooms-from-seeded-slots-after-the-plan-check`).
 Tests: `test_room_generator`, `test_room_plan_check`, `test_walk_grid`, `test_section_lint`, `test_section_library`,
 `test_encounter_ramp`, `test_stitched_run_save`, and `test_stitched_rooms` (real data through `RoomLayoutCheck.check_stitched`);
