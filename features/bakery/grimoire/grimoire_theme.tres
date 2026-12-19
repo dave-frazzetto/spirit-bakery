@@ -1,9 +1,9 @@
-[gd_resource type="Theme" format=3]
+[gd_resource type="Theme" format=3 uid="uid://ir506oksgyj6"]
 
-[ext_resource type="FontFile" path="res://assets/fonts/alegreya/alegreya_italic.ttf" id="1_7ehyo"]
-[ext_resource type="FontFile" path="res://assets/fonts/alegreya/alegreya_bold.ttf" id="2_7pyll"]
-[ext_resource type="FontFile" path="res://assets/fonts/alegreya/alegreya_regular.ttf" id="3_7q2n5"]
-[ext_resource type="FontFile" path="res://assets/fonts/alegreya/alegreya_bold_italic.ttf" id="4_tlmyp"]
+[ext_resource type="FontFile" uid="uid://l7aghoh67qv8" path="res://assets/fonts/alegreya/alegreya_italic.ttf" id="1_7ehyo"]
+[ext_resource type="FontFile" uid="uid://c53krx0bdhcny" path="res://assets/fonts/alegreya/alegreya_bold.ttf" id="2_7pyll"]
+[ext_resource type="FontFile" uid="uid://b3dqvf7lgesmy" path="res://assets/fonts/alegreya/alegreya_regular.ttf" id="3_7q2n5"]
+[ext_resource type="FontFile" uid="uid://d3t1kd2lcd7ln" path="res://assets/fonts/alegreya/alegreya_bold_italic.ttf" id="4_tlmyp"]
 
 [sub_resource type="StyleBoxFlat" id="ink_button_disabled"]
 content_margin_left = 18.0
