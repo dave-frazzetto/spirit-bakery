@@ -176,3 +176,22 @@ func test_only_the_final_room_holds_the_boss_and_the_pentagram() -> void:
 				assert_eq(bosses + pentagrams, 0, "%s seed %d: no boss and no pentagram outside the final room" % [node.id, run_seed])
 			layout.free()
 	assert_gt(finals, 0, "the final room was built")
+
+
+func test_every_final_room_has_a_shop_a_well_and_a_boss() -> void:
+	var map: DungeonMapData = DungeonTestSupport.load_map()
+	var final: MapNodeData = null
+	for node: MapNodeData in map.nodes:
+		if node.is_final:
+			final = node
+	assert_not_null(final, "the map has a final node")
+	assert_true(final.is_perk(), "the final node promises a feature")
+	for run_seed: int in range(1, 61):
+		var built: RoomBuilder.Built = RoomBuilder.build(final, 0, run_seed)
+		assert_not_null(built, "the final room builds for run seed %d" % run_seed)
+		if built == null:
+			continue
+		assert_eq(built.layout.find_all(FeatureSpot).size(), 1, "seed %d: one feature spot (the shop)" % run_seed)
+		assert_false(built.layout.well_spot.is_empty(), "seed %d: a well" % run_seed)
+		assert_eq(built.layout.find_all(Pentagram).size(), 1, "seed %d: the pentagram" % run_seed)
+		built.layout.free()

@@ -42,6 +42,16 @@ pentagram, guarded by the Brood Queen, which ends the run. It was the same on ev
   encounter lives in the section; the sims read it from the plan (`RoomPlan.boss_encounter`). `room_n6_final.tscn` is deleted.
   `DungeonMapData.validate(true)` accepts a final node that has a recipe able to place a well.
 
+## Amendment: the final room also has a shop
+
+`n6_final` is a SHOP node (`MapNodeData.kind`, with `is_final`), so the same machinery that gives every perk room its feature
+gives the final room a last shop: the generator adds a feature leg (the chamber with the `FeatureSpot`) before the boss
+leg, `RoomWorld` places the shop spirit there, `DungeonRun` opens the shop overlay and the run keeps its stock per node id.
+A final node may be a combat or a shop (`DungeonMapData.validate` and the marker warning say so; a campfire, cauldron
+or altar as the final stop is rejected). The well was already certain (`final_scenario` well chance 1.0, proved by
+`RoomPlanCheck`). Tests build 60 final rooms of the real map and require exactly one shop spot, a well and the pentagram.
+The route sim skips shops, so balance numbers do not change.
+
 ## Consequences
 
 - Only the edge and the prologue are hand-made now; there is still no hand-made fallback (a final room that fails its checks
