@@ -53,6 +53,9 @@ var _ambient_energy: float = 1.0
 var _layout: RoomLayout
 var _rules: RoomRules = RoomRules.new()
 var _exploring: bool = false
+## Enemies idle, wander and chase while the witch explores (the dungeon host turns it off for its instant test mode and
+## the prologue). Off, every group stands where the layout put it, as before.
+var enemies_move: bool = false
 var _enemies: Array[WorldEnemy] = []
 var _spots: Array[GatheringSpot] = []
 var _doors: Array[ExitDoor] = []
@@ -148,6 +151,7 @@ func _step(delta: float) -> void:
 		return
 	_rules.tick(delta)
 	_check_ambushes(delta)
+	_tick_enemies(delta)
 	_check_touches()
 	# A touch may have started a fight this frame: nothing else may happen in it.
 	if not _exploring or _rules.is_fight_active():
@@ -731,6 +735,9 @@ func _start_fight(id: StringName) -> bool:
 		return false
 	_rules.begin_fight(id)
 	_witch.stop()
+	for each: WorldEnemy in _enemies:
+		if is_instance_valid(each):
+			each.reset_pose()
 	encounter_triggered.emit(enemy)
 	return true
 
@@ -1034,6 +1041,16 @@ func _floor_bounds() -> Rect2:
 		united = united.merge(r)
 	return united
 #endregion
+
+
+## Lets every group of the room move a step (idle, wander, chase); frozen in grace, in fights and in overlays.
+func _tick_enemies(delta: float) -> void:
+	if not enemies_move or _rules.is_fight_active():
+		return
+	var can_chase: bool = not _rules.is_in_grace()
+	for enemy: WorldEnemy in _enemies:
+		if is_instance_valid(enemy):
+			enemy.tick_patrol(delta, _witch.global_position, can_chase)
 
 
 func _check_touches() -> void:
