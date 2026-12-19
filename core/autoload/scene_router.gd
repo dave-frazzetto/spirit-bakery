@@ -26,6 +26,7 @@ const SCENES: Dictionary[StringName, String] = {
 	&"boot_notice": "res://core/ui/boot_notice/boot_notice.tscn",
 	&"main_menu": "res://features/main_menu/main_menu.tscn",
 	&"intro": "res://features/intro/intro.tscn",
+	&"first_pastry_story": "res://features/first_pastry_story/first_pastry_story.tscn",
 	&"grimoire": "res://features/grimoire/grimoire.tscn",
 	&"bakery": "res://features/bakery/bakery.tscn",
 	&"dungeon": "res://features/dungeon/run/dungeon_run.tscn",

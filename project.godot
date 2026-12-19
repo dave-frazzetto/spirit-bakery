@@ -42,6 +42,7 @@ directories/dch_directory={
 "obi": "res://features/dialogue/characters/obi.dch",
 "obi_early": "res://features/dialogue/characters/obi_early.dch",
 "obi_friend": "res://features/dialogue/characters/obi_friend.dch",
+"pastry_crowd": "res://features/dialogue/characters/pastry_crowd.dch",
 "prologue_monster": "res://features/dialogue/characters/prologue_monster.dch",
 "well": "res://features/dialogue/characters/well.dch",
 "witch": "res://features/dialogue/characters/witch.dch",
@@ -50,6 +51,7 @@ directories/dch_directory={
 directories/dtl_directory={
 "beat_edge_first_encounter": "res://features/dialogue/timelines/beat_edge_first_encounter.dtl",
 "beat_edge_friend_freed": "res://features/dialogue/timelines/beat_edge_friend_freed.dtl",
+"beat_pastry_first_storyboard": "res://features/dialogue/timelines/beat_pastry_first_storyboard.dtl",
 "blind_spirit_shop": "res://features/dialogue/timelines/blind_spirit_shop.dtl",
 "campfire": "res://features/dialogue/timelines/campfire.dtl",
 "intro": "res://features/dialogue/timelines/intro.dtl",

@@ -73,4 +73,4 @@ prologue), `obi_moonlight_meter` (the meter's reveal, outside the prologue), `ob
 `campfire_rest`, `blind_spirit_shop` (once per shop per run), `obi_bakery_nudge` (once per game),
 `obi_no_ingredients` (once per run: the book also holds the upgrades, so the hint plays once each morning, not at every opening), `obi_pastry_time` / `obi_pastry_time_touch` (slot `pastry_intro`), the sacrificial well's `well_approach` /
 `well_spent` (on `well_approached`) and `well_poor` / `well_charity` / `well_thanks` (on `well_answered`).
-The intro scene's own `intro` timeline and Obi's night shift tour (TourSteps) are not beats.
+The intro scene's own `intro` timeline, the first pastry time's storyboard scene (`first_pastry_story`, timeline `beat_pastry_first_storyboard`, once per save by the flag `first_pastry_story_seen`, routed from the results screen; ADR `the-first-pastry-time-ends-in-a-storyboard-scene-routed-by-a-save-flag-not-a-story-beat`) and Obi's night shift tour (TourSteps) are not beats.
