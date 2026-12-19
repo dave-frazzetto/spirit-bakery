@@ -8,7 +8,6 @@
 
 [sub_resource type="Resource" id="Resource_sewlr"]
 script = ExtResource("2_4iefh")
-cost = 1
 target = 1
 
 [sub_resource type="Resource" id="Resource_1xmqk"]
@@ -28,7 +27,7 @@ display_name = "Lavender Tea"
 description = "Warm, purple and very calming."
 kind = 1
 school = 1
-cost = 1
+cost = 2
 hexed = true
 hexed_of = &"lavender_tea"
 target_rule = 1
