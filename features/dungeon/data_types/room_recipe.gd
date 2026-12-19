@@ -62,3 +62,22 @@ extends Resource
 func fights_for(level: int) -> int:
 	var value: int = fights_base + roundi(float(level - fights_base_level) * fights_per_level)
 	return clampi(value, fights_min, fights_max)
+
+
+## A number that changes whenever anything that decides the layout changes: this recipe's own values, its sections
+## ([member SectionLibrary.version]) and the encounter ramp. A saved run stores it, so a retuned recipe or ramp drops
+## the run instead of rebuilding rooms the saved spots and defeated enemies no longer match.
+func fingerprint() -> int:
+	var parts: PackedStringArray = []
+	for info: Dictionary in get_property_list():
+		if info["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE and info["usage"] & PROPERTY_USAGE_STORAGE:
+			var value: Variant = get(info["name"])
+			if value is Resource:
+				continue
+			parts.append("%s=%s" % [info["name"], var_to_str(value)])
+	parts.append("library=%d" % (library.version if library != null else -1))
+	if ramp != null:
+		for entry: EncounterRampEntry in ramp.entries:
+			parts.append("e=%s,%d,%d,%s,%s,%s" % [entry.encounter.resource_path if entry.encounter != null else "",
+					entry.min_level, entry.max_level, entry.as_guard, entry.as_optional, entry.weight])
+	return RoomSeed.fnv1a("\n".join(parts))

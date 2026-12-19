@@ -103,3 +103,7 @@ func test_the_host_plays_a_stitched_room_and_the_debug_menu_can_rebuild_it() -> 
 	assert_true(dungeon.rebuild_room(-1), "and back from the node's own seed")
 	assert_eq(dungeon.get_room_seed(), seed_value, "which is the same room as before")
 	assert_eq(dungeon.get_state(), DungeonRun.State.EXPLORING)
+	# A debug rebuild is part of the saved room: Continue rebuilds that layout, not the node's own.
+	assert_true(dungeon.rebuild_room(forced))
+	var saved: Dictionary = dungeon.get_world().snapshot_state()
+	assert_eq(saved.get("room_seed"), str(forced), "the room's seed is saved with it")

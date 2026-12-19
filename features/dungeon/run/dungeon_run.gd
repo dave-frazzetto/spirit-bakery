@@ -498,12 +498,18 @@ func _load_node(node: MapNodeData, resuming: bool = false, room_state: Dictionar
 	_room_seed = -1
 	var built: RoomBuilder.Built = null
 	if node.recipe != null and not is_prologue():
-		built = RoomBuilder.build(node, _next_nodes.size(), run.rng.seed, _room_seed_override)
+		var wanted: int = _room_seed_override
+		if resuming and wanted < 0:
+			# The saved room names the seed it was built from (a String: a seed is a 32-bit int, kept lossless).
+			wanted = int(String(room_state.get("room_seed", "-1")))
+		built = RoomBuilder.build(node, _next_nodes.size(), run.rng.seed, wanted)
 		_room_seed_override = -1
 	if built != null:
 		_room_seed = built.seed_value
 		_world.load_layout(built.layout, node, _next_nodes, settings, false)
+		_world.room_seed = _room_seed
 	else:
+		_world.room_seed = -1
 		# A hand-made room (no recipe, or the rare fallback when no stitched layout passed its checks).
 		var scene: PackedScene = room_catalog.scene_for(node) if room_catalog != null else null
 		if scene == null:

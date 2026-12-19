@@ -57,13 +57,15 @@ func compute_levels() -> void:
 				ready.append(target)
 
 
-## The version of the room sections the map's recipes use (0 when no node has a recipe). A saved run stores it: the
-## stitched rooms of a run only come back the same while it matches ([member SectionLibrary.version]).
+## What decides the stitched rooms of this map (0 when no node has a recipe): the combined [method
+## RoomRecipe.fingerprint] of its recipes. A saved run stores it; the rooms only come back the same while it matches.
 func library_version() -> int:
 	var version: int = 0
+	var seen: Array[RoomRecipe] = []
 	for node: MapNodeData in nodes:
-		if node != null and node.recipe != null and node.recipe.library != null:
-			version = maxi(version, node.recipe.library.version)
+		if node != null and node.recipe != null and not seen.has(node.recipe):
+			seen.append(node.recipe)
+			version = (version * 31 + node.recipe.fingerprint()) & 0x7FFFFFFF
 	return version
 
 

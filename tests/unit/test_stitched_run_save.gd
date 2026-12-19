@@ -38,14 +38,16 @@ func _run(map: DungeonMapData) -> RunState:
 
 func test_the_library_version_is_the_highest_of_the_recipes() -> void:
 	assert_eq(DungeonTestSupport.load_map().library_version(), 0, "a map of hand-made rooms has none")
-	assert_eq(_map_with_recipe(3).library_version(), 3, "a map with a recipe reports its library's version")
+	assert_ne(_map_with_recipe(3).library_version(), 0, "a map with a recipe has a fingerprint")
+	assert_ne(_map_with_recipe(3).library_version(), _map_with_recipe(4).library_version(), "another section version")
+	assert_eq(_map_with_recipe(3).library_version(), _map_with_recipe(3).library_version(), "the same inputs, the same number")
 	assert_gt(DungeonTestSupport.load_map(true).library_version(), 0, "the shipped map's recipes have a library")
 
 
 func test_a_run_resumes_with_the_same_library_and_not_with_another() -> void:
 	var map: DungeonMapData = _map_with_recipe(2)
 	var data: Dictionary = RunSave.encode(_run(map), DungeonTestSupport.MAP_PATH, {"spots": {}, "defeated": []}, [], [], true)
-	assert_eq(data["library"], 2, "the version is saved")
+	assert_eq(data["library"], map.library_version(), "the fingerprint is saved")
 	assert_eq(RunSave.decode(data, map)["error"], "", "the same version resumes")
 	var changed: DungeonMapData = _map_with_recipe(3)
 	var result: Dictionary = RunSave.decode(data, changed)
@@ -60,3 +62,27 @@ func test_a_node_with_a_recipe_may_have_a_well() -> void:
 	assert_false(node.can_have_well(), "no well spot and no chance of one")
 	node.recipe.well_chance = 0.5
 	assert_true(node.can_have_well(), "a recipe that may place a well")
+
+
+func test_retuning_a_recipe_or_the_ramp_changes_the_fingerprint() -> void:
+	var map: DungeonMapData = _map_with_recipe(1)
+	var recipe: RoomRecipe = map.nodes[0].recipe
+	var before: int = map.library_version()
+	recipe.hub_chance += 0.1
+	assert_ne(map.library_version(), before, "a recipe value")
+	recipe.ramp = EncounterRamp.new()
+	var with_ramp: int = map.library_version()
+	var entry := EncounterRampEntry.new()
+	recipe.ramp.entries = [entry] as Array[EncounterRampEntry]
+	var with_entry: int = map.library_version()
+	assert_ne(with_entry, with_ramp, "an entry in the ramp")
+	entry.max_level = 3
+	assert_ne(map.library_version(), with_entry, "the levels of an entry")
+
+
+func test_room_seeds_are_pinned_not_left_to_the_engine_hash() -> void:
+	# FNV-1a over the text: these values may never change, or saved runs rebuild other rooms.
+	assert_eq(RoomSeed.fnv1a(""), 2166136261, "the FNV offset basis")
+	assert_eq(RoomSeed.fnv1a("a"), 0xE40C292C, "a known FNV-1a value")
+	assert_eq(RoomSeed.for_node(5, &"n1", 0), RoomSeed.fnv1a("5:n1:0"))
+	assert_ne(RoomSeed.for_node(5, &"n1", 0), RoomSeed.for_node(5, &"n1", 1), "attempts differ")

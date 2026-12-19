@@ -492,6 +492,18 @@ func finish_fight(enemy: WorldEnemy, won: bool) -> void:
 ## The loaded room's changing state, for the save: presses left of every gathering spot (by path inside the layout)
 ## and the names of the beaten enemies. Layout content itself is rebuilt from the scene.
 func snapshot_state() -> Dictionary:
+	var state: Dictionary = _snapshot_spots_and_enemies()
+	if room_seed >= 0:
+		state["room_seed"] = str(room_seed)
+	return state
+
+
+## The seed the loaded room was stitched from (-1: a hand-made room); the host sets it after loading. It is saved with
+## the room, so Continue rebuilds exactly this layout (also after a debug rebuild from another seed).
+var room_seed: int = -1
+
+
+func _snapshot_spots_and_enemies() -> Dictionary:
 	var spots: Dictionary = {}
 	if _layout != null:
 		for spot: GatheringSpot in _spots:

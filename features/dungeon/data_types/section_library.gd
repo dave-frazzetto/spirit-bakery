@@ -20,7 +20,8 @@ static func from_infos(infos: Array[SectionInfo]) -> SectionLibrary:
 	return library
 
 
-## What the generator needs to know about every section (read once from the scenes, then cached).
+## What the generator needs to know about every section (read once from the scenes, then cached on this instance: derived
+## data, not designer state, so the "never mutate a shared Resource" rule is not touched; restart to see a scene edit).
 func get_infos() -> Array[SectionInfo]:
 	if not _built:
 		_built = true
