@@ -16,6 +16,7 @@ extends Control
 signal reveal_finished()
 
 const BAKERY_SCENE := &"bakery"
+const FIRST_PASTRY_STORY_SCENE := &"first_pastry_story"
 const ITEM_ICON: PackedScene = preload("res://core/ui/item_icon.tscn")
 
 @export var balance: RhythmBalance = preload("res://data/night_shift/rhythm_balance.tres")
@@ -175,7 +176,12 @@ func press_continue() -> void:
 	_firework_count = 0
 	var fade: Tween = create_tween()
 	fade.tween_property(_celebration, "modulate:a", 0.0, fade_out_sec)
-	fade.tween_callback(func() -> void: SceneRouter.goto(BAKERY_SCENE))
+	fade.tween_callback(func() -> void: SceneRouter.goto(_next_scene()))
+
+## The first results screen of a save is followed by the storyboard of that first bake (once, [constant StoryFacts.FIRST_PASTRY_STORY_FLAG]);
+## an abandoned shift never reaches this screen, so it does not count.
+func _next_scene() -> StringName:
+	return BAKERY_SCENE if GameState.get_flag(StoryFacts.FIRST_PASTRY_STORY_FLAG) else FIRST_PASTRY_STORY_SCENE
 #endregion
 
 

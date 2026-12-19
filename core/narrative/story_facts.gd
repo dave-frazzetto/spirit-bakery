@@ -4,6 +4,10 @@ extends RefCounted
 ## once records (cleared when a dungeon run starts). This base keeps both in memory (unit tests);
 ## [GameStateStoryFacts] reads and writes the flags in [code]GameState[/code] (the game).
 
+## Story flag: the first pastry time's storyboard scene was opened (once per save; set by `FirstPastryStory`, read by the
+## results screen that routes to it, set by the debug end game and Jump to day).
+const FIRST_PASTRY_STORY_FLAG := &"first_pastry_story_seen"
+
 var _flags: Dictionary[StringName, bool] = {}
 var _run_records: Dictionary[StringName, bool] = {}
 
