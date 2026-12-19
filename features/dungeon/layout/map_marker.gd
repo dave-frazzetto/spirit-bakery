@@ -36,8 +36,7 @@ const KIND_COLORS: Array[Color] = [Color(0.75, 0.25, 0.25), Color(0.35, 0.55, 0.
 ## Combat stops: path (inside the room layout) of the gathering spot a sacrificial well replaces, e.g.
 ## WestSection/SpookyBarrel. Empty = no well.
 @export var well_spot: NodePath
-## How the room is stitched at run time; empty = the hand-made `room` above is played. A node with a recipe keeps its
-## hand-made room as the rare fallback.
+## How the room is stitched at run time; empty = the unique hand-made `room` above is played (no hand-made fallback).
 @export var recipe: RoomRecipe
 
 

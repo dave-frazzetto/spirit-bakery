@@ -30,8 +30,9 @@ func _initialize() -> void:
 			return
 		layout = node.room
 		if layout == null:
-			print("PROBLEM: node '%s' sets no room of its own (using the catalog room to check anyway)" % node.id)
-			layout = (load("res://data/dungeon/room_catalog.tres") as DungeonRoomCatalog).scene_for(node)
+			printerr("node '%s' is stitched (recipe), it has no scene to check: test_stitched_rooms checks generated rooms" % node.id)
+			quit(2)
+			return
 	else:
 		layout = load(args[0]) as PackedScene
 		var kind_name: String = args[1].to_lower()

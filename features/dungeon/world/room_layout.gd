@@ -1,7 +1,7 @@
 @tool
 class_name RoomLayout
 extends Node3D
-## Root of a room layout scene (`data/dungeon/rooms/*.tscn`, designer data). A layout
+## Root of a room layout scene (`data/dungeon/unique_rooms/*.tscn`, designer data). A layout
 ## holds the ground patches, walls and placed prefabs (WorldEnemy, GatheringSpot,
 ## ExitDoor, Pentagram, Centrepiece) and a `Spawn` Marker3D where the witch arrives.
 ## Gathering spots under the `EntryRoom` child count as reachable without a fight.

@@ -160,3 +160,19 @@ func test_no_library_or_entry_means_no_room() -> void:
 	assert_null(RoomGenerator.generate(1, 2, 1, false, recipe), "no library, no room")
 	recipe.library = SectionLibrary.from_infos([] as Array[SectionInfo])
 	assert_null(RoomGenerator.generate(1, 2, 1, false, recipe), "no entry section, no room")
+
+
+func test_the_planner_finds_a_passing_room_and_is_deterministic() -> void:
+	var node := MapNodeData.new()
+	node.id = &"planned"
+	node.level = 3
+	node.recipe = SectionKit.recipe()
+	var a: RoomPlanner.Planned = RoomPlanner.plan(node, 2, 11)
+	var b: RoomPlanner.Planned = RoomPlanner.plan(node, 2, 11)
+	assert_not_null(a, "a node with a recipe gets a plan")
+	assert_eq(a.seed_value, b.seed_value, "the same run seed, the same room seed")
+	assert_gte(a.attempts, 1)
+	assert_eq(RoomPlanCheck.validate(a.plan, node.recipe).size(), 0, "the plan passes the check")
+	assert_eq(RoomPlanner.plan(node, 2, 11, 12345).seed_value, 12345, "an override plans from exactly that seed")
+	node.recipe = null
+	assert_null(RoomPlanner.plan(node, 2, 11), "no recipe, no plan")

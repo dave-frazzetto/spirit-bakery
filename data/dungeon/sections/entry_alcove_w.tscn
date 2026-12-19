@@ -11,8 +11,8 @@
 [ext_resource type="Script" path="res://features/dungeon/world/feature_spot.gd" id="fs"]
 [ext_resource type="Script" path="res://core/data_types/ingredient_amount.gd" id="ia"]
 [ext_resource type="Resource" path="res://data/encounters/puffcap_lone.tres" id="e_default"]
+[ext_resource type="Resource" path="res://data/ingredients/flour.tres" id="i_flour"]
 [ext_resource type="Resource" path="res://data/ingredients/frog_eyes.tres" id="i_frog_eyes"]
-[ext_resource type="Resource" path="res://data/ingredients/spirit_essence.tres" id="i_spirit_essence"]
 [ext_resource type="Resource" path="res://data/ingredients/sugar.tres" id="i_sugar"]
 
 [sub_resource type="Resource" id="data"]
@@ -23,13 +23,13 @@ weight = 1
 min_level = 1
 max_level = 99
 
+[sub_resource type="Resource" id="a_flour"]
+script = ExtResource("ia")
+ingredient = ExtResource("i_flour")
+
 [sub_resource type="Resource" id="a_frog_eyes"]
 script = ExtResource("ia")
 ingredient = ExtResource("i_frog_eyes")
-
-[sub_resource type="Resource" id="a_spirit_essence"]
-script = ExtResource("ia")
-ingredient = ExtResource("i_spirit_essence")
 
 [sub_resource type="Resource" id="a_sugar"]
 script = ExtResource("ia")
@@ -114,7 +114,7 @@ label_text = "barrel"
 color = Color(0.55, 0.36, 0.2, 1)
 decoration = 4
 block_size = Vector2(0.9, 1)
-yields = Array[ExtResource("ia")]([SubResource("a_frog_eyes"), SubResource("a_sugar")])
+yields = Array[ExtResource("ia")]([SubResource("a_flour"), SubResource("a_sugar")])
 
 [node name="Bush2" parent="." instance=ExtResource("gs")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.5, 0, -2.5)
@@ -122,5 +122,5 @@ label_text = "bush"
 presses = 2
 color = Color(0.22, 0.45, 0.25, 1)
 block_size = Vector2(1.1, 0.8)
-yields = Array[ExtResource("ia")]([SubResource("a_frog_eyes"), SubResource("a_spirit_essence")])
+yields = Array[ExtResource("ia")]([SubResource("a_frog_eyes"), SubResource("a_sugar")])
 

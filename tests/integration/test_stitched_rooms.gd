@@ -16,34 +16,35 @@ func _stitched_nodes(map: DungeonMapData) -> Array[MapNodeData]:
 
 
 func test_the_real_map_stitches_every_room_but_the_edge_and_the_final() -> void:
-	var map: DungeonMapData = DungeonTestSupport.load_map(true)
+	var map: DungeonMapData = DungeonTestSupport.load_map()
 	for node: MapNodeData in map.nodes:
 		if node.id == EDGE_ID or node.is_final:
 			assert_null(node.recipe, "%s stays hand-made" % node.id)
+			assert_not_null(node.room, "%s is a unique room" % node.id)
 		else:
 			assert_not_null(node.recipe, "%s is stitched" % node.id)
-			assert_not_null(node.room, "%s keeps its hand-made room as the fallback" % node.id)
+			assert_null(node.room, "%s has no hand-made room: it is stitched only" % node.id)
 
 
 func test_every_stitched_room_passes_the_layout_check_in_a_real_room_world() -> void:
-	var map: DungeonMapData = DungeonTestSupport.load_map(true)
+	var map: DungeonMapData = DungeonTestSupport.load_map()
 	var rooms: int = 0
-	var fallbacks: int = 0
+	var failures: int = 0
 	for node: MapNodeData in _stitched_nodes(map):
 		for s: int in SEEDS_PER_NODE:
 			var built: RoomBuilder.Built = RoomBuilder.build(node, node.next.size(), s * 7717 + 3)
 			rooms += 1
 			if built == null:
-				fallbacks += 1
+				failures += 1
 				continue
 			var problems: Array[String] = RoomLayoutCheck.check_stitched(built.layout, node, map)
 			assert_eq(problems.size(), 0, "%s seed %d: %s" % [node.id, built.seed_value, "; ".join(problems)])
 	assert_gt(rooms, 20, "a real sweep")
-	assert_lte(float(fallbacks) / float(rooms), 0.005, "the hand-made fallback is very rare")
+	assert_eq(failures, 0, "every node and seed builds a room: there is no hand-made room to fall back to")
 
 
 func test_a_seed_gives_one_room_in_nodes_too() -> void:
-	var map: DungeonMapData = DungeonTestSupport.load_map(true)
+	var map: DungeonMapData = DungeonTestSupport.load_map()
 	var node: MapNodeData = _stitched_nodes(map)[0]
 	var a: RoomBuilder.Built = RoomBuilder.build(node, node.next.size(), 12345)
 	var b: RoomBuilder.Built = RoomBuilder.build(node, node.next.size(), 12345)
@@ -69,7 +70,7 @@ func _names(layout: Node) -> Array[String]:
 
 func test_the_host_plays_a_stitched_room_and_the_debug_menu_can_rebuild_it() -> void:
 	GameState.set_deck(DungeonTestSupport.make_deck(6))
-	var map: DungeonMapData = DungeonTestSupport.load_map(true)
+	var map: DungeonMapData = DungeonTestSupport.load_map()
 	map.reward_pool = DungeonTestSupport.make_pool(4, 3, 4)
 	var run: RunState = RunState.start(map, GameState.deck, GameState.max_health, 5)
 	var path: Array = map.enumerate_paths()[0]

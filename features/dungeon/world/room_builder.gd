@@ -16,26 +16,12 @@ class Built:
 ## [param run_seed]: the run's rng seed. [param seed_override] >= 0 builds from that exact seed (the debug menu).
 ## [param doors]: the node's links.
 static func build(node: MapNodeData, doors: int, run_seed: int, seed_override: int = -1) -> Built:
-	var recipe: RoomRecipe = node.recipe if node != null else null
-	if recipe == null or recipe.library == null:
+	var planned: RoomPlanner.Planned = RoomPlanner.plan(node, doors, run_seed, seed_override)
+	if planned == null:
 		return null
-	var last_problems: Array[String] = []
-	var tries: int = 1 if seed_override >= 0 else recipe.max_attempts
-	for attempt: int in tries:
-		var seed_value: int = seed_override if seed_override >= 0 else RoomSeed.for_node(run_seed, node.id, attempt)
-		var plan: RoomPlan = RoomGenerator.generate(seed_value, node.level, doors, node.is_perk(), recipe)
-		if plan == null:
-			last_problems = ["no layout fits"]
-			continue
-		last_problems = RoomPlanCheck.validate(plan, recipe)
-		if not last_problems.is_empty():
-			continue
-		var built := Built.new()
-		built.plan = plan
-		built.layout = RoomAssembler.assemble(plan)
-		built.seed_value = seed_value
-		built.attempts = attempt + 1
-		return built
-	push_warning("RoomBuilder: node '%s' has no stitched room after %d attempts (run seed %d; last: %s): playing its hand-made room"
-			% [node.id, tries, run_seed, "; ".join(last_problems)])
-	return null
+	var built := Built.new()
+	built.plan = planned.plan
+	built.layout = RoomAssembler.assemble(planned.plan)
+	built.seed_value = planned.seed_value
+	built.attempts = planned.attempts
+	return built
