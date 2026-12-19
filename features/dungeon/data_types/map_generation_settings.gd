@@ -1,0 +1,109 @@
+class_name MapGenerationSettings
+extends Resource
+## Every number and rule of the dungeon map generator in one place (PRD `generated-dungeon-map`): how long a run is,
+## how wide each level gets, how many nodes hold a perk and which kinds, and the rules every route must obey. Edit
+## `data/dungeon/map_generation_settings.tres`. A run's map is built from the run's seed by [MapBuilder], so a run
+## keeps one map (Continue rebuilds it) and a new run gets a new one.
+##
+## The map is layered: level 1 is [member edge], the last level is [member final], and every level between holds one
+## or more nodes that link forward to one or two nodes of the next level (a split), where paths may meet again (a
+## merge). Every route has [member levels] nodes.
+
+@export var display_name: String = "The Abyss"
+## Cards offered after each won combat.
+@export var reward_pool: RewardPool
+
+@export_group("Ends")
+## The first stop (level 1): a hand-made room, its guard in the room scene. Copied for every map.
+@export var edge: MapNodeData
+## The last stop: the final room (a recipe; `is_final`). Copied for every map.
+@export var final: MapNodeData
+## Levels of the map, the edge and the final room included. Every route is this long.
+@export_range(4, 20) var levels: int = 7
+## Exit doors of the edge room (its hand-made scene decides): the second level has this many nodes.
+@export_range(1, 2) var edge_doors: int = 1
+
+@export_group("Rooms")
+## The recipe of a plain combat node.
+@export var combat_recipe: RoomRecipe
+## The recipe of a node that promises a perk.
+@export var perk_recipe: RoomRecipe
+
+@export_group("Shape")
+## Rows by level: width and perk share. Each applies from its `from_level` until the next row starts; below the first row,
+## the first row. The second level is as wide as [member edge_doors], the last has one node.
+@export var stages: Array[MapStage] = []
+## Most nodes any level may have (the rows' widths are capped at it; the map check rejects a wider level).
+@export_range(1, 6) var max_width: int = 3
+## How likely a path splits into two (a node with two doors), against going straight on or merging with its neighbour.
+@export_range(0.0, 5.0, 0.1) var split_weight: float = 1.0
+## How likely two paths merge into one node of the next level.
+@export_range(0.0, 5.0, 0.1) var merge_weight: float = 0.6
+## How likely a path just goes on to its own node of the next level.
+@export_range(0.0, 5.0, 0.1) var straight_weight: float = 1.0
+
+@export_group("Kinds")
+## Chances of each perk kind against the others (a perk node picks among the kinds the rules still allow).
+@export_range(0.0, 10.0, 0.1) var cauldron_weight: float = 1.0
+@export_range(0.0, 10.0, 0.1) var campfire_weight: float = 1.0
+@export_range(0.0, 10.0, 0.1) var altar_weight: float = 1.0
+@export_range(0.0, 10.0, 0.1) var shop_weight: float = 0.6
+
+@export_group("Rules")
+## Every route passes a campfire within this many levels before the final room (the last middle levels).
+@export_range(1, 5) var campfire_window: int = 2
+## A route passes at most this many shops before the final room (the final room has its own shop).
+@export_range(0, 5) var max_shops_per_route: int = 1
+## Two linked nodes never hold the same perk kind (the final room's shop counts).
+@export var no_repeat_perk: bool = true
+## Two nodes of one level never hold the same perk kind.
+@export var siblings_differ: bool = true
+## Seeds tried before a map is given up on (a failed seed derives the next one).
+@export_range(1, 2000) var max_attempts: int = 300
+
+
+## Bump when the generator's steps change (the order of its random draws, its rules): a saved run rebuilds its map from the
+## seed, so a different generator must drop it, as a changed setting does.
+const GENERATOR_VERSION: int = 1
+
+
+## The row for [param level] (null when there are no rows).
+func stage_for(level: int) -> MapStage:
+	var best: MapStage = null
+	var first: MapStage = null
+	for stage: MapStage in stages:
+		if stage == null:
+			continue
+		if first == null or stage.from_level < first.from_level:
+			first = stage
+		if stage.from_level <= level and (best == null or stage.from_level > best.from_level):
+			best = stage
+	return best if best != null else first
+
+
+## Weight of a perk kind (0 for a kind that is not a perk).
+func weight_of(kind: MapNodeData.Kind) -> float:
+	match kind:
+		MapNodeData.Kind.CAULDRON:
+			return cauldron_weight
+		MapNodeData.Kind.CAMPFIRE:
+			return campfire_weight
+		MapNodeData.Kind.ALTAR:
+			return altar_weight
+		MapNodeData.Kind.SHOP:
+			return shop_weight
+	return 0.0
+
+
+## What decides the generated graphs (a saved run stores it: the map only comes back the same while it matches).
+func fingerprint() -> int:
+	var parts: PackedStringArray = [str(GENERATOR_VERSION), str(max_width), str(levels), str(edge_doors), str(split_weight), str(merge_weight), str(straight_weight),
+		str(cauldron_weight), str(campfire_weight), str(altar_weight), str(shop_weight), str(campfire_window),
+		str(max_shops_per_route), str(no_repeat_perk), str(siblings_differ), str(max_attempts)]
+	for stage: MapStage in stages:
+		if stage != null:
+			parts.append("%d:%d-%d:%.3f" % [stage.from_level, stage.nodes.x, stage.nodes.y, stage.perk_share])
+	for node: MapNodeData in [edge, final]:
+		if node != null:
+			parts.append("%s:%d:%s" % [node.id, int(node.kind), node.room.resource_path if node.room != null else ""])
+	return RoomSeed.fnv1a("|".join(parts)) & 0x7FFFFFFF

@@ -56,6 +56,11 @@ func is_combat() -> bool:
 	return kind == Kind.COMBAT
 
 
+## The kind as a lowercase word (a node id ends with it).
+static func kind_name(of_kind: Kind) -> String:
+	return ["combat", "cauldron", "campfire", "altar", "shop"][of_kind]
+
+
 ## Short label drawn on the node icon.
 func get_kind_label() -> String:
 	if is_final:
