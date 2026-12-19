@@ -45,14 +45,14 @@ func test_a_wall_across_the_way_is_reported_as_unreachable() -> void:
 func test_a_door_in_the_first_view_is_reported() -> void:
 	var recipe: RoomRecipe = SectionKit.recipe()
 	var plan: RoomPlan = _good_plan(recipe)
-	recipe.spawn_view_half = Vector2(400, 400)
+	recipe.settings.spawn_view_half = Vector2(400, 400)
 	assert_true(RoomPlanCheck.validate(plan, recipe).any(func(p: String) -> bool: return "first view" in p), "everything is in a huge view")
 
 
 func test_an_enemy_with_no_room_to_fight_is_reported() -> void:
 	var recipe: RoomRecipe = SectionKit.recipe()
 	var plan: RoomPlan = _good_plan(recipe)
-	recipe.clearance_ratio = 1.01
+	recipe.settings.clearance_ratio = 1.01
 	assert_true(RoomPlanCheck.validate(plan, recipe).any(func(p: String) -> bool: return "open floor" in p), "no clearance")
 
 

@@ -88,7 +88,7 @@ func test_the_host_plays_a_stitched_room_and_the_debug_menu_can_rebuild_it() -> 
 	assert_gte(seed_value, 0, "it is a stitched room")
 	assert_eq(dungeon.get_world().get_layout().name, &"StitchedRoom", "built by the assembler")
 	var own: bool = false
-	for attempt: int in node.recipe.max_attempts:
+	for attempt: int in node.recipe.settings.max_attempts:
 		own = own or seed_value == RoomSeed.for_node(run.rng.seed, node.id, attempt)
 	assert_true(own, "its seed comes from the run seed and the node id")
 	var forced: int = -1
