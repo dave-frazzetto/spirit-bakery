@@ -13,6 +13,7 @@ func _stock_plenty() -> void:
 
 
 func _open_shop_front() -> ShopFront:
+	see_shop_onboarding()
 	_stock_plenty()
 	DayCycle.open_shop()
 	return await route(&"shop_front") as ShopFront

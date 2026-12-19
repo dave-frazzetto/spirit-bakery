@@ -17,7 +17,7 @@
 [ext_resource type="PackedScene" path="res://features/bakery/compost_panel.tscn" id="e27"]
 [ext_resource type="PackedScene" path="res://features/bakery/garden_panel.tscn" id="e28"]
 [ext_resource type="PackedScene" path="res://features/bakery/day_summary_popup.tscn" id="e29"]
-[ext_resource type="PackedScene" path="res://features/bakery/onboarding_tour.tscn" id="e30"]
+[ext_resource type="PackedScene" path="res://core/ui/guided_tour/guided_tour.tscn" id="e30"]
 
 [sub_resource type="Environment" id="environment_0"]
 background_mode = 1
@@ -585,7 +585,7 @@ visible = false
 layout_mode = 1
 unique_name_in_owner = true
 
-[node name="OnboardingTour" parent="HudLayer" instance=ExtResource("e30")]
+[node name="GuidedTour" parent="HudLayer" instance=ExtResource("e30")]
 visible = false
 layout_mode = 1
 unique_name_in_owner = true

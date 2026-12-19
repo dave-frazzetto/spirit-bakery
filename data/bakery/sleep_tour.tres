@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="TourSteps" format=3]
+
+[ext_resource type="Script" uid="uid://chn365akgyox4" path="res://core/data_types/tour_steps.gd" id="1"]
+[ext_resource type="Script" uid="uid://502aq7i8ver0" path="res://core/data_types/tour_step.gd" id="2"]
+
+[sub_resource type="Resource" id="step_sleep"]
+script = ExtResource("2")
+area = &"sleep"
+line = "That's it, the shop is closed for tonight! Now it's time to sleep: click the moon and you will wake up in the real world. But no worries, you will be back next night!"
+touch_line = "That's it, the shop is closed for tonight! Now it's time to sleep: tap the moon and you will wake up in the real world. But no worries, you will be back next night!"
+press_target = true
+
+[resource]
+script = ExtResource("1")
+steps = Array[ExtResource("2")]([SubResource("step_sleep")])

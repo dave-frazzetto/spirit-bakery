@@ -26,9 +26,15 @@ signal slept(summary: DaySummary)
 @export_range(0.1, 1.0) var disabled_alpha: float = 0.35
 ## How much of the moon the shadow disc covers (0: full moon, 1: none left).
 @export_range(0.2, 0.9) var bite: float = 0.55
-
+@export_group("Hint")
+## Colour of the ring that breathes round the button while it is hinted.
+@export var hint_color: Color = Color(1.0, 0.86, 0.4)
+## Breaths per second of the hint ring.
+@export_range(0.1, 4.0, 0.05) var hint_speed: float = 1.1
 
 var _slept: bool = false
+var _hint_on: bool = false
+var _time: float = 0.0
 
 
 func _ready() -> void:
@@ -36,6 +42,23 @@ func _ready() -> void:
 	pressed.connect(go_to_sleep)
 	mouse_entered.connect(queue_redraw)
 	mouse_exited.connect(queue_redraw)
+	set_process(_hint_on)
+
+
+func _process(delta: float) -> void:
+	_time += delta
+	queue_redraw()
+
+
+## A breathing golden ring round the button that says "press me" (off by default).
+func set_hint(on: bool) -> void:
+	_hint_on = on
+	set_process(on)
+	queue_redraw()
+
+
+func is_hint_on() -> bool:
+	return _hint_on
 
 
 ## Ends the day and wakes up in [member wake_scene]. Returns the day's summary (null when disabled).
@@ -53,6 +76,12 @@ func go_to_sleep() -> DaySummary:
 func _draw() -> void:
 	var centre: Vector2 = size * 0.5
 	var radius: float = minf(size.x, size.y) * 0.36
+	if _hint_on and enabled:
+		var breath: float = 0.5 + 0.5 * sin(_time * TAU * hint_speed)
+		var edge: float = minf(size.x, size.y) * 0.5
+		for i: int in 4:
+			draw_arc(centre, edge + 2.0 + i * 3.0 * (0.6 + breath), 0.0, TAU, 48,
+					Color(hint_color, lerpf(0.35, 1.0, breath) / (i + 1)), 4.0, true)
 	var color: Color = moon_hover_color if is_hovered() and enabled else moon_color
 	if not enabled:
 		color.a *= disabled_alpha

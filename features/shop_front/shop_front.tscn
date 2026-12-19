@@ -17,6 +17,7 @@
 [ext_resource type="PackedScene" path="res://features/shop_front/ui/guest_bubble.tscn" id="15"]
 [ext_resource type="Script" path="res://core/world/world_spot.gd" id="16"]
 [ext_resource type="PackedScene" path="res://features/shop_front/espresso/espresso_game.tscn" id="17"]
+[ext_resource type="PackedScene" path="res://core/ui/guided_tour/guided_tour.tscn" id="18"]
 
 [sub_resource type="Environment" id="env"]
 background_mode = 1
@@ -97,6 +98,7 @@ size = Vector3(6, 1.0, 1.0)
 color = Color(0.62, 0.38, 0.22, 1)
 
 [node name="DisplayShelf" parent="Room" instance=ExtResource("11")]
+unique_name_in_owner = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 0, -4.9)
 
 [node name="KitchenDoor" parent="Room" instance=ExtResource("10")]
@@ -266,6 +268,11 @@ editor_focus = NodePath("../Markers/WitchSpawn")
 
 [node name="ShopHud" parent="HudLayer" instance=ExtResource("12")]
 unique_name_in_owner = true
+
+[node name="GuidedTour" parent="HudLayer" instance=ExtResource("18")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
 
 [node name="EspressoGame" parent="." instance=ExtResource("17")]
 unique_name_in_owner = true
