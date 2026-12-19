@@ -23,9 +23,6 @@ const DEFAULT_PATH := "res://data/card_kind_palette.tres"
 @export var curse_color: Color = Color(0.3, 0.62, 0.5)
 ## How much a colour is darkened for a card's body, so the light text stays readable on it (0 = the colour itself).
 @export_range(0.0, 1.0) var body_darken: float = 0.6
-@export_group("Borders")
-## Card border of Legendary (cauldron-made) cards.
-@export var legendary_border_color: Color = Color(0.7, 0.3, 1.0)
 @export_group("Kind names")
 @export var attack_name: String = "Attack"
 @export var defense_name: String = "Defense"
@@ -41,18 +38,22 @@ static func get_default() -> CardKindPalette:
 	return _default
 
 
-## The one or two colours of [param card], left to right, from what it does:
-## - a spender (it spends Moonlight) is yellow, whatever else it does;
-## - a link card (Moon-phase, Wildcard, dynamic cost, Fits anywhere) is pink;
-## - a plain card is red when it attacks, blue when it defends, red and blue when it does both;
-## - an enemy card that only hurts the witch (Spore) is the curse colour; anything else (draw, utility) is purple.
-func colors_of(card: CardData) -> Array[Color]:
+## What a card does, as its colours tell it (and the face's art emblem, [CardView]).
+enum Role { ATTACK, DEFENSE, ATTACK_DEFENSE, SPENDER, LINK, UTILITY, CURSE }
+
+
+## The role of [param card], from what it does:
+## - a spender (it spends Moonlight), whatever else it does;
+## - a link card (Moon-phase, Wildcard, dynamic cost, Fits anywhere);
+## - a plain card that attacks, defends, or does both;
+## - an enemy card that only hurts the witch (Spore) is a curse; anything else (draw, utility) is utility.
+static func role_of(card: CardData) -> Role:
 	if card == null:
-		return [utility_color]
+		return Role.UTILITY
 	if card.has_spend_gate():
-		return [spender_color]
+		return Role.SPENDER
 	if card.moon_phase or card.wildcard or card.dynamic_cost or card.fits_anywhere:
-		return [link_color]
+		return Role.LINK
 	var attack: bool = false
 	var defense: bool = false
 	var self_harm: bool = false
@@ -66,13 +67,33 @@ func colors_of(card: CardData) -> Array[Color]:
 		if effect.protects(card.target_rule):
 			defense = true
 	if attack and defense:
-		return [attack_color, defense_color]
+		return Role.ATTACK_DEFENSE
 	if attack:
-		return [attack_color]
+		return Role.ATTACK
 	if defense:
-		return [defense_color]
+		return Role.DEFENSE
 	if self_harm:
-		return [curse_color]
+		return Role.CURSE
+	return Role.UTILITY
+
+
+## The one or two colours of [param card], left to right, from its [method role_of]: a spender is yellow, a link card
+## pink, a plain card red when it attacks, blue when it defends, red and blue when it does both; a curse (Spore) is the
+## curse colour; anything else (draw, utility) is purple.
+func colors_of(card: CardData) -> Array[Color]:
+	match role_of(card):
+		Role.SPENDER:
+			return [spender_color]
+		Role.LINK:
+			return [link_color]
+		Role.ATTACK_DEFENSE:
+			return [attack_color, defense_color]
+		Role.ATTACK:
+			return [attack_color]
+		Role.DEFENSE:
+			return [defense_color]
+		Role.CURSE:
+			return [curse_color]
 	return [utility_color]
 
 

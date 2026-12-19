@@ -1,9 +1,11 @@
 @tool
 class_name CardView
 extends PanelContainer
-## Displays a [CardData] as a placeholder card box: name, cost,
-## art, rules text (SDD 11.3), and its kind name at the bottom; the body takes the card's colours from what it does
-## ([method CardKindPalette.colors_of]). Shared by combat, dungeon perks and rewards.
+## Displays a [CardData] as a card: name, cost, art, rules text (SDD 11.3), and its kind name at the bottom; the body
+## takes the card's colours from what it does ([method CardKindPalette.colors_of]). Shared by combat, dungeon perks and
+## rewards. The face behind the labels (frame by rarity, cost gem, panels, procedural art when the card has none, the foil
+## of its rarity and the glare under the pointer) is one shader, [code]card_face.gdshader[/code], tuned by
+## [CardFaceLook]; a hexed card's frame flows purple and gold ([HexedLook]).
 ## Reports clicks upward with signals; it never acts on the card itself.
 ## Hovering shows a [KeywordTooltip] beside the card explaining the keywords in its rules text ([KeywordGlossary]);
 ## a card carrying a spore ([method CardData.is_spored]) gets a parasite overlay and the Spores keyword.
@@ -21,6 +23,11 @@ const SIZE := Vector2(252, 350)
 const ART_HEIGHT := 86.0
 const MIN_ART_HEIGHT := 24.0
 const TOOLTIP_SCENE: PackedScene = preload("res://core/ui/keyword_tooltip.tscn")
+const FACE_SHADER: Shader = preload("res://core/ui/card_face.gdshader")
+## Content margin (name, art, text) from the card's edge, in pixels; the panels are drawn just inside the frame.
+const CONTENT_MARGIN := 8
+## Where the pointer is taken to be on a card hovered without one (a touch selection): near the top left.
+const TOUCH_POINTER := Vector2(0.3, 0.22)
 
 @export var card: CardData:
 	set(value):
@@ -92,21 +99,23 @@ var spend_preview: int = -1:
 @export_range(0, 60) var spore_blob_count: int = 22
 @export_group("")
 
-@onready var _inset: MarginContainer = %Inset
 @onready var _name_label: Label = %NameLabel
 @onready var _cost_label: Label = %CostLabel
-@onready var _art: ArtView = %Art
+@onready var _header: Control = %Header
+@onready var _art: Control = %Art
 @onready var _rules_label: RichTextLabel = %RulesLabel
 @onready var _rarity_label: Label = %RarityLabel
 @onready var _spore_overlay: Control = %SporeOverlay
-@onready var _hex_border: ColorRect = %HexBorder
 
-## The card's border, corners and margins (its centre is not drawn: [method _draw] fills the body first).
-var _style: StyleBoxFlat
-## The panel's own style box: only the content margins of [member _style].
+## The face shader's material, this card's own.
+var _face: ShaderMaterial
+## The panel's own style box: only the content margins.
 var _frame: StyleBoxEmpty
-## The body colours from [method CardKindPalette.body_colors_of], left to right.
-var _body_colors: Array[Color] = [Color(0.16, 0.13, 0.18)]
+## How hovered the face looks (0..1), easing toward [member _hovered]; the pointer in UV over the card.
+var _hover_amount: float = 0.0
+var _pointer: Vector2 = Vector2(0.5, 0.5)
+## Set by [method simulate_pointer]: the pointer stays there instead of following the mouse.
+var _pointer_pinned: bool = false
 var _tooltip: KeywordTooltip
 ## The rules text width [method _fit_art] last measured with.
 var _fitted_width: float = -1.0
@@ -118,11 +127,11 @@ var _gesture: TouchGesture
 
 func _ready() -> void:
 	custom_minimum_size = SIZE
-	_style = (get_theme_stylebox(&"panel") as StyleBoxFlat).duplicate() if get_theme_stylebox(&"panel") is StyleBoxFlat else StyleBoxFlat.new()
-	# The panel only keeps the margins: the body (one or two colours) and the border are drawn in _draw.
-	_style.draw_center = false
+	# The panel only keeps the margins: the whole face is drawn in _draw through the face shader.
 	_frame = StyleBoxEmpty.new()
+	_frame.set_content_margin_all(CONTENT_MARGIN)
 	add_theme_stylebox_override(&"panel", _frame)
+	_setup_face()
 	mouse_entered.connect(_on_pointer_over.bind(true))
 	mouse_exited.connect(_on_pointer_over.bind(false))
 	if not Engine.is_editor_hint():
@@ -131,7 +140,6 @@ func _ready() -> void:
 		_apply_input_mode()
 	_spore_overlay.draw.connect(_draw_spores)
 	_rules_label.resized.connect(_on_rules_resized)
-	_setup_hex_border()
 	visibility_changed.connect(func() -> void:
 		if not is_visible_in_tree():
 			_hide_tooltip())
@@ -141,6 +149,14 @@ func _ready() -> void:
 ## Test hook: acts as if the pointer entered ([param over] true) or left the card (same path as real hover).
 func simulate_hover(over: bool) -> void:
 	_set_hovered(over)
+
+
+## Screenshot hook: holds the face's pointer at [param uv] (0..1 over the card) instead of following the mouse.
+func simulate_pointer(uv: Vector2) -> void:
+	_pointer_pinned = true
+	_pointer = uv
+	_hover_amount = 1.0 if _hovered else _hover_amount
+	_push_pointer()
 
 
 ## The pointer entered or left the card: a hover on mouse and keyboard; touch has no hover.
@@ -175,6 +191,9 @@ func touch_long_pressed(_at: Vector2) -> bool:
 
 func _set_hovered(over: bool) -> void:
 	_hovered = over
+	if over and not _pointer_pinned and (_is_touch() or Engine.is_editor_hint()):
+		_pointer = TOUCH_POINTER
+	set_process(true)
 	hovered_changed.emit(self, over)
 	if over:
 		_show_tooltip()
@@ -252,10 +271,7 @@ func _refresh_editor() -> void:
 	_cost_label.text = str(card.cost)
 	_rules_label.text = "[center]Deal 3 damage to every enemy\nGain 2 block[/center]"
 	_rarity_label.text = "Attack"
-	_art.texture = card.art
-	_art.label_text = "" if card.art else "art"
-	_body_colors = [Color(0.36, 0.1, 0.1)]
-	queue_redraw()
+	_refresh_style()
 
 
 func _refresh() -> void:
@@ -265,14 +281,11 @@ func _refresh() -> void:
 		return
 	_spore_overlay.visible = card != null and card.is_spored()
 	_spore_overlay.queue_redraw()
-	_hex_border.visible = card != null and card.hexed
 	if card == null:
 		_name_label.text = "-"
 		_cost_label.text = ""
 		_rules_label.text = ""
 		_rarity_label.text = ""
-		_art.texture = null
-		_art.label_text = ""
 		_refresh_style()
 		return
 	_name_label.text = card.display_name
@@ -282,9 +295,6 @@ func _refresh() -> void:
 	_fit_art.call_deferred()
 	var kind_name: String = CardKindPalette.get_default().name_of(card.kind)
 	_rarity_label.text = kind_name if card.rarity == CardData.Rarity.COMMON else "%s · %s" % [kind_name, ["", "Uncommon", "Rare", "Legendary"][card.rarity]]
-	_art.texture = card.art
-	_art.color = card.placeholder_color
-	_art.label_text = "" if card.art else "art"
 	_refresh_style()
 	# Touch: a selected card keeps its keyword box while its live numbers change.
 	if _hovered and _is_touch():
@@ -372,7 +382,7 @@ func _fit_art() -> void:
 		size.y = SIZE.y
 
 
-## The rules text got another width (the first layout, the inset of a hexed card): its height changed too.
+## The rules text got another width (the first layout): its height changed too.
 func _on_rules_resized() -> void:
 	if not is_equal_approx(_rules_label.size.x, _fitted_width):
 		_fit_art.call_deferred()
@@ -382,16 +392,11 @@ func _on_rules_resized() -> void:
 func _fit_name() -> void:
 	var font: Font = _name_label.get_theme_font(&"font")
 	# The name shares its row with the cost corner, between the card's margins.
-	var width: float = SIZE.x - 16.0 - 2.0 * _side_inset() - _cost_label.custom_minimum_size.x
+	var width: float = SIZE.x - 2.0 * CONTENT_MARGIN - _cost_label.custom_minimum_size.x
 	var role := TextStyle.Role.BODY
 	if font != null and font.get_string_size(_name_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, TextStyle.px(role)).x > width:
 		role = TextStyle.Role.SMALL
 	_name_label.theme_type_variation = TextStyle.label_type(role)
-
-
-## Room left free inside the card's margin: none, or the width of a hexed card's ring.
-func _side_inset() -> int:
-	return ceili(HexedLook.get_default().border_width) + 1 if card != null and card.hexed else 0
 
 
 func _refresh_cost() -> void:
@@ -403,53 +408,142 @@ func _refresh_cost() -> void:
 		_cost_label.text = str(cost_override)
 	else:
 		_cost_label.text = "X+1" if card.dynamic_cost else str(card.cost)
+	_update_layout.call_deferred()
 
 
 func _refresh_style() -> void:
-	if _style == null or _is_editor_stand_in():
+	if _face == null:
 		return
 	# The body takes the card's colours from what it does (PRD new-moonlight-meter FR-18, FR-19), darkened for the
-	# text; the kind label keeps its kind's tint.
+	# text; the kind label keeps its kind's tint; the frame takes the rarity's metal.
 	var palette: CardKindPalette = CardKindPalette.get_default()
-	_body_colors = [Color(0.16, 0.13, 0.18)]
+	var look: CardFaceLook = CardFaceLook.get_default()
+	var body: Array[Color] = [Color(0.16, 0.13, 0.18)]
+	var rarity: int = CardData.Rarity.COMMON
 	_rarity_label.remove_theme_color_override(&"font_color")
-	if card != null:
-		_body_colors = palette.body_colors_of(card)
-		_rarity_label.add_theme_color_override(&"font_color", palette.color_of(card.kind).lightened(0.3))
-	_style.set_border_width_all(6 if selected else 3)
-	var rarity_border: Color = Color(0.7, 0.65, 0.55)
-	if card != null:
-		rarity_border = [Color(0.7, 0.65, 0.55), Color(0.4, 0.7, 1.0), Color(1.0, 0.75, 0.2), CardKindPalette.get_default().legendary_border_color][card.rarity]
-	_style.border_color = Color(0.3, 1.0, 0.5) if selected else rarity_border
-	_style.set_corner_radius_all(10)
-	_style.set_content_margin_all(8)
-	# A hexed card's ring runs along the inside of the margin: the text and the art keep clear of it.
-	var inset: int = _side_inset()
-	_inset.add_theme_constant_override(&"margin_left", inset)
-	_inset.add_theme_constant_override(&"margin_right", inset)
-	for side: int in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
-		_frame.set_content_margin(side, _style.get_margin(side))
+	var role: int = CardKindPalette.role_of(card)
+	if _is_editor_stand_in():
+		# The editor cannot run the effect scripts that pick a card's colours: a sample attack card.
+		body = [Color(0.36, 0.1, 0.1)]
+		rarity = card.rarity
+		role = CardKindPalette.Role.ATTACK
+	elif card != null:
+		body = palette.body_colors_of(card)
+		rarity = card.rarity
+		_rarity_label.add_theme_color_override(&"font_color", palette.color_of(card.kind).lightened(0.45))
+	_face.set_shader_parameter(&"color_a", body[0])
+	_face.set_shader_parameter(&"color_b", body[body.size() - 1])
+	_face.set_shader_parameter(&"two_tone", body.size() > 1)
+	_face.set_shader_parameter(&"frame_color", look.frame_color_of(rarity))
+	_face.set_shader_parameter(&"iridescent_frame", rarity == CardData.Rarity.LEGENDARY)
+	_face.set_shader_parameter(&"foil", rarity)
+	_face.set_shader_parameter(&"foil_strength", look.foil_of(rarity))
+	_face.set_shader_parameter(&"hexed", card != null and card.hexed)
+	_face.set_shader_parameter(&"selected", selected)
+	_face.set_shader_parameter(&"role", role)
+	_face.set_shader_parameter(&"seed", float(absi(hash(card.display_name)) % 1000) / 1000.0 if card != null else 0.0)
+	_face.set_shader_parameter(&"has_art", card != null and card.art != null)
+	_face.set_shader_parameter(&"art_texture", card.art if card != null else null)
+	_update_layout.call_deferred()
 	queue_redraw()
 
 
 func _draw() -> void:
-	if _style == null:
+	draw_rect(Rect2(Vector2.ZERO, size), Color.WHITE)
+
+
+## The face shader's own material, with the look's numbers ([CardFaceLook], [HexedLook]); the card's own values are set
+## by [method _refresh_style] and the layout by [method _update_layout].
+func _setup_face() -> void:
+	var look: CardFaceLook = CardFaceLook.get_default()
+	var hex: HexedLook = HexedLook.get_default()
+	_face = ShaderMaterial.new()
+	_face.shader = FACE_SHADER
+	# Set on the canvas item, not the `material` property, so the editor never saves it into the scenes that instance
+	# a card.
+	RenderingServer.canvas_item_set_material(get_canvas_item(), _face.get_rid())
+	var values: Dictionary[StringName, Variant] = {
+		&"radius_px": look.corner_radius, &"frame_px": look.frame_width, &"body_stars": look.body_stars,
+		&"selected_color": look.selected_color, &"gem_color": look.gem_color,
+		&"banner_darkness": look.banner_darkness, &"text_panel_darkness": look.text_panel_darkness,
+		&"sky_color": look.sky_color, &"emblem_color": look.emblem_color, &"moon_color": look.moon_color,
+		&"glitter_strength": look.glitter, &"glare_strength": look.glare,
+		&"idle_drift": look.idle_drift, &"idle_speed": look.idle_speed,
+		&"hex_purple": hex.purple, &"hex_gold": hex.gold, &"hex_highlight": hex.highlight,
+		&"hex_flow_speed": hex.flow_speed, &"hex_flow_cycles": float(hex.flow_cycles),
+		&"hex_sweep_period": hex.sweep_period, &"hex_sweep_width": hex.sweep_width,
+		&"hex_sweep_strength": hex.sweep_strength,
+	}
+	for key: StringName in values:
+		_face.set_shader_parameter(key, values[key])
+	resized.connect(_update_layout)
+	for part: Control in [_header, _cost_label, _art, _rules_label, _rarity_label]:
+		part.item_rect_changed.connect(_update_layout)
+	_art.visibility_changed.connect(_update_layout)
+	_push_pointer()
+	set_process(false)
+
+
+## Tells the face where the labels sit: the name banner, the art window, the text panel and the cost gem.
+func _update_layout() -> void:
+	if _face == null or not is_inside_tree():
 		return
-	var rect := Rect2(Vector2.ZERO, size)
-	CardFill.draw(self, rect, _body_colors, _style.corner_radius_top_left)
-	draw_style_box(_style, rect)
+	_face.set_shader_parameter(&"rect_size", size)
+	_face.set_shader_parameter(&"name_rect", _rect_vec(_rect_in_card(_header)))
+	# A card with a lot of text may have no art strip at all (_fit_art): no window then.
+	_face.set_shader_parameter(&"art_rect", _rect_vec(_rect_in_card(_art)) if _art.visible else Vector4(-100, -100, 0, 0))
+	var rules: Rect2 = _rect_in_card(_rules_label)
+	var kind: Rect2 = _rect_in_card(_rarity_label)
+	_face.set_shader_parameter(&"text_rect", _rect_vec(rules.merge(kind)))
+	_face.set_shader_parameter(&"divider_y", kind.position.y - 1.0 if not _rarity_label.text.is_empty() else 0.0)
+	var cost: Rect2 = _rect_in_card(_cost_label)
+	var radius: float = 0.0 if _cost_label.text.is_empty() else minf(cost.size.x, _header.size.y) * 0.5 - 1.0
+	_face.set_shader_parameter(&"cost_gem", Vector3(cost.get_center().x, cost.get_center().y, radius))
+
+
+## [param part]'s rect in the card's own coordinates (the content is laid out by containers: no rotation or scale).
+func _rect_in_card(part: Control) -> Rect2:
+	var origin: Vector2 = Vector2.ZERO
+	var node: Control = part
+	while node != null and node != self:
+		origin += node.position
+		node = node.get_parent_control()
+	return Rect2(origin, part.size)
+
+
+static func _rect_vec(rect: Rect2) -> Vector4:
+	return Vector4(rect.position.x, rect.position.y, rect.size.x, rect.size.y)
+
+
+## The face follows the pointer while hovered and eases its foil and glare in and out; idle otherwise.
+func _process(delta: float) -> void:
+	var target: float = 1.0 if _hovered else 0.0
+	_hover_amount = move_toward(_hover_amount, target, delta / CardFaceLook.get_default().hover_ease)
+	if _hovered and not _pointer_pinned and not _is_touch() and not Engine.is_editor_hint() and size.x > 0.0:
+		var local: Vector2 = get_local_mouse_position() / size
+		_pointer = _pointer.lerp(local.clamp(Vector2.ZERO, Vector2.ONE), minf(1.0, delta * 18.0))
+	_push_pointer()
+	if not _hovered and _hover_amount <= 0.0:
+		set_process(false)
+
+
+func _push_pointer() -> void:
+	if _face == null:
+		return
+	_face.set_shader_parameter(&"pointer", _pointer)
+	_face.set_shader_parameter(&"hover", _hover_amount)
 
 
 ## The parasite overlay of a spored card: a sickly tint and rim over the whole card, and spore blobs clustered on
 ## the art and along the edges (a fixed pattern, so it does not flicker between redraws).
 func _draw_spores() -> void:
-	var margin: float = _style.get_margin(SIDE_LEFT) if _style != null else 0.0
+	var margin: float = _frame.get_margin(SIDE_LEFT) if _frame != null else 0.0
 	var area := Rect2(-Vector2(margin, margin), _spore_overlay.size + Vector2(margin, margin) * 2.0)
 	var tint := StyleBoxFlat.new()
 	tint.bg_color = spore_tint
 	tint.border_color = spore_core_color
 	tint.set_border_width_all(2)
-	tint.set_corner_radius_all(10)
+	tint.set_corner_radius_all(int(CardFaceLook.get_default().corner_radius))
 	_spore_overlay.draw_style_box(tint, area)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7331
@@ -472,25 +566,3 @@ func _draw_spores() -> void:
 		for j: int in 2:
 			var offset := Vector2.from_angle(rng.randf() * TAU) * radius * rng.randf_range(1.3, 2.0)
 			_spore_overlay.draw_circle(point + offset, radius * 0.3, spore_blob_color)
-
-
-## The animated iridescent border of a hexed card: its own shader material (the look's colours and speeds), drawn over
-## the card's edge only.
-func _setup_hex_border() -> void:
-	var look: HexedLook = HexedLook.get_default()
-	var mat := _hex_border.material as ShaderMaterial
-	if mat == null:
-		return
-	mat = mat.duplicate() as ShaderMaterial
-	_hex_border.material = mat
-	mat.set_shader_parameter(&"rect_size", size)
-	mat.set_shader_parameter(&"border_px", look.border_width)
-	mat.set_shader_parameter(&"purple", look.purple)
-	mat.set_shader_parameter(&"gold", look.gold)
-	mat.set_shader_parameter(&"highlight", look.highlight)
-	mat.set_shader_parameter(&"flow_speed", look.flow_speed)
-	mat.set_shader_parameter(&"flow_cycles", float(look.flow_cycles))
-	mat.set_shader_parameter(&"sweep_period", look.sweep_period)
-	mat.set_shader_parameter(&"sweep_width", look.sweep_width)
-	mat.set_shader_parameter(&"sweep_strength", look.sweep_strength)
-	resized.connect(func() -> void: mat.set_shader_parameter(&"rect_size", size))
