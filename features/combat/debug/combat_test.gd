@@ -64,7 +64,7 @@ func _fill_encounters() -> void:
 		var encounter: EncounterData = res as EncounterData
 		if encounter != null:
 			_encounters.append(encounter)
-			_encounter_picker.add_item("%s (%d enemies)" % [encounter.display_name, encounter.enemies.size()])
+			_encounter_picker.add_item("%s (%d enemies) [%s]" % [encounter.display_name, encounter.enemies.size(), encounter.resource_path.get_file().get_basename()])
 	if not _encounters.is_empty():
 		var default_index: int = 0
 		for i: int in _encounters.size():
