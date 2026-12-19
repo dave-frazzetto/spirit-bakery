@@ -1,36 +1,59 @@
-extends Control
-## Bakery kitchen (SDD 9, Night Shift SDD 11): one 2D kitchen with clickable
-## spots. The cauldron (the working-table spot, node TableButton) opens the night shift spell book, the pantry the
-## inventory, the compost bin the spoiled ingredients and the door starts a
-## dungeon run. Its story moments are triggers for the StoryDirector: every visit announces
-## [constant StoryTriggers.BAKERY_ENTERED] (Obi's once-per-game nudge to the Abyss is a beat), and the cauldron
-## opening with an empty pantry announces [constant StoryTriggers.PLANNING_WITHOUT_INGREDIENTS] (Obi's hint,
-## 16.1; its beat is once per run, so reopening the book for the upgrades does not replay it). The first time something can be planned, Obi's tour of the panel plays (15).
+extends Node3D
+## The bakery: a small walkable 2.5D room, a witch's hut that is also a nice bakery (ADR the-bakery-is-a-walkable-room).
+## The witch walks it like the shop front ([WorldWitch], [WorldObi], [FollowCamera], [WorldSpot]s with a reach, a floating
+## prompt and, in touch mode, the interact button of [WorldControls]). What she can use:
+## the cauldron (the spell book, Night Shift SDD 11: one overlay, ADR bakery-book-overlay-with-sections-and-a-stage; it
+## opens hot or cold), the pantry (the inventory), the compost bin, the door to the shop front, the door to the Abyss
+## (one expedition a day: locked, with a note, once used) and, once the Open Garden upgrade is owned, the garden's back
+## door. Obi's pointers are triggers for the StoryDirector: every visit announces [constant StoryTriggers.BAKERY_ENTERED]
+## (his once-per-game nudge to the Abyss is a beat), and the cauldron opening with an empty pantry announces
+## [constant StoryTriggers.PLANNING_WITHOUT_INGREDIENTS] (its beat is once per run, so reopening the book for the
+## upgrades does not replay it). The first time something can be planned, Obi's tour of the panel plays (15).
 ##
-## The day loop (PRD bakery-day-loop): the shop spot goes to the shop front,
-## the door allows one expedition a day (locked with a note once used), the cauldron one preparation a day (cold, with
-## a note, once done: PRD spell-book-planning FR-1), and the DayHud shows the day, the Obols and the Go to sleep moon. On waking the summary of
-## yesterday's sales shows first.
-##
-## The spell book is one overlay with three sections (ADR bakery-book-overlay-with-sections-and-a-stage): recipes
-## (tonight's planning), upgrades (bought with Obols, PRD bakery-day-loop slice 2) and familiars; it opens from the
-## cauldron, hot or cold. The garden's back door appears once the Open Garden upgrade is owned and opens the garden
-## panel.
+## The day loop (PRD bakery-day-loop): the cauldron allows one preparation a day (cold, with a note, once done: PRD
+## spell-book-planning FR-1), and the DayHud shows the day, the Obols and the Go to sleep moon. On waking the summary of
+## yesterday's sales shows first. The panels are overlays on a CanvasLayer over the room: while one (or the summary, the
+## tour, a dialogue) is up the witch stands still and no prompt shows. Where she appears follows where she came from
+## ([member SceneRouter.previous_scene_id]): at the shop door, at the Abyss door, else near the cauldron.
 
 ## Scene id of the shop front.
 const SHOP_FRONT_SCENE := &"shop_front"
-## Door note and tooltip once today's expedition was made.
+
+@export_group("Prompts")
+## Floating prompts (keyboard).
+@export var cauldron_prompt: String = "E: spell book"
+@export var pantry_prompt: String = "E: pantry"
+@export var compost_prompt: String = "E: compost bin"
+@export var shop_prompt: String = "E: shop"
+@export var abyss_prompt: String = "E: the Abyss"
+@export var garden_prompt: String = "E: garden"
+## The touch interact button's words.
+@export var cauldron_verb: String = "spell book"
+@export var pantry_verb: String = "pantry"
+@export var compost_verb: String = "compost"
+@export var shop_verb: String = "shop"
+@export var abyss_verb: String = "the Abyss"
+@export var garden_verb: String = "garden"
+@export_group("Notes")
+## The Abyss door's note once today's expedition was made.
 @export var door_locked_text: String = "Come back tomorrow"
 ## Cauldron note once today's preparation is done (the cauldron goes cold).
 @export var table_done_text: String = "The cauldron is cold until tomorrow"
 
-@onready var _table: KitchenSpot = %TableButton
-@onready var _cauldron: Cauldron = _table.art_node() as Cauldron
-@onready var _inventory: KitchenSpot = %InventoryButton
-@onready var _compost: KitchenSpot = %CompostButton
-@onready var _door: KitchenSpot = %DoorButton
-@onready var _shop: KitchenSpot = %ShopButton
-@onready var _garden: KitchenSpot = %GardenButton
+@onready var _witch: WorldWitch = %Witch
+@onready var _obi: WorldObi = %Obi
+@onready var _camera: FollowCamera = %Camera
+@onready var _cauldron: WorldCauldron = %Cauldron
+@onready var _cauldron_spot: WorldSpot = %CauldronSpot
+@onready var _pantry_spot: WorldSpot = %PantrySpot
+@onready var _compost_spot: WorldSpot = %CompostSpot
+@onready var _shop_door: WorldDoor = %ShopDoor
+@onready var _abyss_door: WorldDoor = %AbyssDoor
+@onready var _garden_door: WorldDoor = %GardenDoor
+@onready var _from_cauldron: Marker3D = %FromCauldron
+@onready var _from_shop: Marker3D = %FromShop
+@onready var _from_abyss: Marker3D = %FromAbyss
+@onready var _controls: WorldControls = %WorldControls
 @onready var _garden_panel: GardenPanel = %GardenPanel
 @onready var _summary_popup: DaySummaryPopup = %DaySummaryPopup
 @onready var _day_hud: DayHud = %DayHud
@@ -41,14 +64,19 @@ const SHOP_FRONT_SCENE := &"shop_front"
 ## Full-screen control that swallows mouse clicks while a dialogue overlay is up.
 @onready var _blocker: Control = %InputBlocker
 
+var _interaction: String = ""
+var _panels_hidden: bool = false
+var _left: bool = false
+
 
 func _ready() -> void:
-	_table.pressed.connect(open_table)
-	_inventory.pressed.connect(open_inventory)
-	_compost.pressed.connect(open_compost)
-	_door.pressed.connect(enter_dungeon)
-	_shop.pressed.connect(open_shop_front)
-	_garden.pressed.connect(open_garden)
+	_witch.global_position = _spawn_point() * Vector3(1, 0, 1)
+	_witch.stop()
+	_witch.input_enabled = true
+	_obi.target = _witch
+	_obi.place_near(_witch.global_position)
+	_camera.target = _witch
+	_camera.snap()
 	_planning_panel.appeared.connect(_on_planning_appeared)
 	_summary_popup.closed.connect(_on_summary_closed)
 	_planning_panel.hide()
@@ -73,10 +101,15 @@ func _ready() -> void:
 	_tell(StoryTriggers.BAKERY_ENTERED)
 
 
+func _process(_delta: float) -> void:
+	_check_interactions()
+
+
 func _exit_tree() -> void:
 	SaveScenes.unregister(&"bakery", self)
 
 
+#region Host / test API
 ## Opens the spell book on its recipes (planning read only, with a note, when tonight's shift is done).
 func open_table() -> void:
 	_planning_panel.open()
@@ -97,20 +130,25 @@ func open_garden() -> void:
 	_garden_panel.open()
 
 
-func garden_spot() -> KitchenSpot:
-	return _garden
-
-
 ## Goes to the shop front.
 func open_shop_front() -> void:
+	if _left:
+		return
+	_left = true
 	SceneRouter.goto(SHOP_FRONT_SCENE)
 
 
 ## Starts a new dungeon run (the dungeon scene begins a run on an empty payload). One expedition a day.
 func enter_dungeon() -> void:
-	if GameState.door_used_today:
+	if GameState.door_used_today or _left:
 		return
+	_left = true
 	SceneRouter.goto(&"dungeon", {})
+
+
+## A soft pulsing golden glow round the cauldron that says "come here" (nothing calls it yet: a later slice does).
+func set_cauldron_hint(on: bool) -> void:
+	_cauldron.set_hint(on)
 
 
 ## The wake-up summary popup (read by tests).
@@ -122,16 +160,121 @@ func day_hud() -> DayHud:
 	return _day_hud
 
 
+func get_witch() -> WorldWitch:
+	return _witch
+
+
+func cauldron() -> WorldCauldron:
+	return _cauldron
+
+
+func shop_door() -> WorldDoor:
+	return _shop_door
+
+
+func abyss_door() -> WorldDoor:
+	return _abyss_door
+
+
+func garden_door() -> WorldDoor:
+	return _garden_door
+
+
+func controls() -> WorldControls:
+	return _controls
+
+
+## True while an overlay (spell book, inventory, compost, garden, wake-up summary, the tour) or a dialogue is up: the
+## witch stands still and no prompt shows.
+func is_panel_open() -> bool:
+	return _planning_panel.visible or _inventory_panel.visible or _compost_panel.visible or _garden_panel.visible \
+			or _summary_popup.visible or _tour.is_running() or _blocker.visible or DialogueManager.is_playing()
+
+
+## The words on the interact prompt now ("" when none shows).
+func prompt_text() -> String:
+	return _controls.prompt_text()
+#endregion
+
+
+#region Where she appears
+func _spawn_point() -> Vector3:
+	match SceneRouter.previous_scene_id:
+		SHOP_FRONT_SCENE:
+			return _from_shop.global_position
+		&"dungeon", &"prologue":
+			return _from_abyss.global_position
+	return _from_cauldron.global_position
+#endregion
+
+
+#region Interactions
+func _check_interactions() -> void:
+	var panel: bool = is_panel_open()
+	# The key that just closed a panel (Space is also ui_accept) must not use the spot the witch stands at too.
+	var panel_last_frame: bool = _panels_hidden
+	_witch.input_enabled = not _left and not panel
+	if panel != _panels_hidden:
+		_panels_hidden = panel
+		_controls.set_touch_controls_hidden(panel)
+		_controls.set_hint_visible(not panel)
+	if panel:
+		_set_interaction(null)
+		return
+	var choice: WorldInteraction = null if _left else _pick_interaction()
+	_set_interaction(choice)
+	if choice != null and choice.action.is_valid() and not panel_last_frame \
+			and Input.is_action_just_pressed(&"interact"):
+		choice.action.call()
+
+
+func _set_interaction(choice: WorldInteraction) -> void:
+	var verb: String = choice.verb if choice != null else ""
+	if verb != _interaction:
+		_interaction = verb
+		_controls.set_interaction(verb)
+	# Touch mode has an on-screen button that names the action, so the floating prompt shows only what is not one.
+	var shown: bool = choice != null and not choice.text.is_empty() \
+			and (choice.verb.is_empty() or not InputMode.is_touch()) and not _camera.is_position_behind(choice.at)
+	_controls.show_prompt(choice.text if shown else "", _camera.unproject_position(choice.at) if shown else Vector2.ZERO)
+
+
+## The nearest thing the witch can use (or read) where she stands.
+func _pick_interaction() -> WorldInteraction:
+	var options: Array[WorldInteraction] = []
+	_offer(options, _cauldron_spot, cauldron_verb, cauldron_prompt, open_table)
+	_offer(options, _pantry_spot, pantry_verb, pantry_prompt, open_inventory)
+	_offer(options, _compost_spot, compost_verb, compost_prompt, open_compost)
+	_offer(options, _shop_door, shop_verb, shop_prompt, open_shop_front)
+	# A used door offers nothing: its own note ("Come back tomorrow") already says why.
+	if not GameState.door_used_today:
+		_offer(options, _abyss_door, abyss_verb, abyss_prompt, enter_dungeon)
+	if _garden_door.visible:
+		_offer(options, _garden_door, garden_verb, garden_prompt, open_garden)
+	var best: WorldInteraction = null
+	for option: WorldInteraction in options:
+		if best == null or option.distance < best.distance:
+			best = option
+	return best
+
+
+func _offer(options: Array[WorldInteraction], spot: WorldSpot, verb: String, text: String, action: Callable) -> void:
+	if spot.is_in_reach(_witch):
+		options.append(WorldInteraction.make(verb, text, action, spot.prompt_position(), spot.ground_distance(_witch)))
+#endregion
+
+
 func _refresh_locks() -> void:
-	_door.set_locked(GameState.door_used_today, door_locked_text)
-	_table.set_note(table_done_text if GameState.shift_locked else "")
+	_abyss_door.set_locked(GameState.door_used_today)
+	_abyss_door.set_note(door_locked_text if GameState.door_used_today else "")
+	_cauldron.set_note(table_done_text if GameState.shift_locked else "")
 	_cauldron.set_hot(not GameState.shift_locked)
 
 
 ## The garden's back door shows only once the garden is owned.
 func _refresh_upgrades() -> void:
-	_garden.visible = BakeryModifiers.current().garden
-	if not _garden.visible:
+	_garden_door.visible = BakeryModifiers.current().garden
+	if not _garden_door.visible:
 		_garden_panel.hide()
 
 

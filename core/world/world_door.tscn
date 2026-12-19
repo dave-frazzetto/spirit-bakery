@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://core/ui/world_text.gd" id="world_text"]
-[ext_resource type="Script" path="res://features/shop_front/world/kitchen_door.gd" id="1"]
+[ext_resource type="Script" path="res://core/world/world_door.gd" id="1"]
 
 [sub_resource type="BoxMesh" id="panel_mesh"]
 size = Vector3(1.8, 2.4, 0.2)
@@ -9,6 +9,15 @@ size = Vector3(1.8, 2.4, 0.2)
 [sub_resource type="StandardMaterial3D" id="panel_mat"]
 albedo_color = Color(0.55, 0.34, 0.18, 1)
 roughness = 0.85
+
+[sub_resource type="BoxMesh" id="plate_mesh"]
+size = Vector3(2.7, 3.2, 0.05)
+
+[sub_resource type="StandardMaterial3D" id="plate_mat"]
+transparency = 1
+shading_mode = 0
+blend_mode = 1
+albedo_color = Color(1, 1, 1, 0.3)
 
 [sub_resource type="BoxMesh" id="post_mesh"]
 size = Vector3(0.25, 2.7, 0.4)
@@ -24,13 +33,22 @@ roughness = 0.9
 radius = 0.08
 height = 0.16
 
-[node name="KitchenDoor" type="Node3D"]
+[node name="WorldDoor" type="Marker3D"]
 script = ExtResource("1")
+reach = 2.0
+prompt_height = 4.2
+
+[node name="Plate" type="MeshInstance3D" parent="."]
+visible = false
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, -0.12)
+material_override = SubResource("plate_mat")
+cast_shadow = 0
+mesh = SubResource("plate_mesh")
 
 [node name="Panel" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
+material_override = SubResource("panel_mat")
 mesh = SubResource("panel_mesh")
-surface_material_override/0 = SubResource("panel_mat")
 
 [node name="Knob" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.6, 1.1, 0.15)
@@ -38,18 +56,18 @@ mesh = SubResource("knob_mesh")
 
 [node name="PostLeft" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.02, 1.35, 0)
+material_override = SubResource("frame_mat")
 mesh = SubResource("post_mesh")
-surface_material_override/0 = SubResource("frame_mat")
 
 [node name="PostRight" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.02, 1.35, 0)
+material_override = SubResource("frame_mat")
 mesh = SubResource("post_mesh")
-surface_material_override/0 = SubResource("frame_mat")
 
 [node name="Lintel" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.7, 0)
+material_override = SubResource("frame_mat")
 mesh = SubResource("lintel_mesh")
-surface_material_override/0 = SubResource("frame_mat")
 
 [node name="Sign" type="Label3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.15, 0.1)
@@ -60,3 +78,21 @@ outline_size = 10
 outline_modulate = Color(0.1, 0.06, 0.04, 1)
 text = "Kitchen"
 script = ExtResource("world_text")
+
+[node name="Note" type="Label3D" parent="."]
+visible = false
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.7, 0.1)
+pixel_size = 0.004
+billboard = 1
+modulate = Color(1, 0.9, 0.65, 1)
+outline_size = 10
+outline_modulate = Color(0.1, 0.06, 0.04, 1)
+text = "Note"
+autowrap_mode = 3
+width = 520.0
+script = ExtResource("world_text")
+
+[node name="Light" type="OmniLight3D" parent="."]
+visible = false
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, 1.0)
+omni_range = 4.0

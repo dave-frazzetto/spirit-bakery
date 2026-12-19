@@ -15,13 +15,19 @@ extends MeshInstance3D
 	set(value):
 		tint = value
 		_rebuild()
-## Metres covered by one repeat of the grass texture.
+## Wooden floorboards instead of grass (indoor rooms: the bakery).
+@export var planks: bool = false:
+	set(value):
+		planks = value
+		_rebuild()
+## Metres covered by one repeat of the grass (or floorboard) texture.
 @export_range(0.5, 20.0, 0.5) var texture_metres: float = 4.0:
 	set(value):
 		texture_metres = value
 		_rebuild()
 
 static var _grass: ImageTexture
+static var _boards: ImageTexture
 
 
 func _ready() -> void:
@@ -35,7 +41,7 @@ func _rebuild() -> void:
 	plane.size = size
 	mesh = plane
 	var mat := StandardMaterial3D.new()
-	mat.albedo_texture = _grass_texture()
+	mat.albedo_texture = _board_texture() if planks else _grass_texture()
 	mat.albedo_color = tint
 	mat.uv1_scale = Vector3(size.x / texture_metres, size.y / texture_metres, 1)
 	mat.texture_repeat = true
@@ -64,3 +70,31 @@ static func _grass_texture() -> ImageTexture:
 			img.set_pixel((x + k / 3) % n, (y + k) % n, Color(shade, shade, shade))
 	_grass = ImageTexture.create_from_image(img)
 	return _grass
+
+
+## Floorboards: horizontal planks with their own shade, a dark seam between rows, staggered joints and a little grain.
+static func _board_texture() -> ImageTexture:
+	if _boards != null:
+		return _boards
+	var n: int = 256
+	var rows: int = 4
+	var row_h: int = n / rows
+	var img := Image.create_empty(n, n, false, Image.FORMAT_RGBA8)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4321
+	for row: int in rows:
+		# Two boards per row, joined at a different place in every row.
+		var joint: int = rng.randi_range(n / 5, n * 4 / 5)
+		var shades: Array[float] = [0.84 + rng.randf() * 0.14, 0.84 + rng.randf() * 0.14]
+		for y: int in row_h:
+			var grain_y: float = 0.03 * sin(float(y) * 0.9 + row * 2.0)
+			for x: int in n:
+				var shade: float = shades[0] if x < joint else shades[1]
+				var v: float = shade + grain_y + (rng.randf() - 0.5) * 0.05
+				if y < 2:
+					v *= 0.55
+				if absi(x - joint) < 2:
+					v *= 0.55
+				img.set_pixel(x, row * row_h + y, Color(v, v, v))
+	_boards = ImageTexture.create_from_image(img)
+	return _boards

@@ -63,7 +63,7 @@ func test_new_game_through_intro_first_run_and_a_night_shift() -> void:
 	assert_false(played.has(&"obi_defeat"), "a won run plays no defeat line")
 
 	# Plan a night shift at the table.
-	press(bakery, "TableButton")
+	bakery.open_table()
 	var panel: PlanningPanel = bakery.get_node("%PlanningPanel") as PlanningPanel
 	var pantry_before: Dictionary[StringName, int] = GameState.ingredients.duplicate()
 	var bun: RecipeData = panel.get_row(&"plain_bun").recipe
@@ -117,7 +117,7 @@ func test_new_game_through_intro_first_run_and_a_night_shift() -> void:
 	await wait_process_frames(2)
 	assert_eq(GameState.compost, leftovers, "nothing applied twice on the way home")
 	assert_eq(GameState.get_crafted_count(&"plain_bun"), baked)
-	press(bakery, "TableButton")
+	bakery.open_table()
 	panel = bakery.get_node("%PlanningPanel") as PlanningPanel
 	assert_true(panel.is_locked(), "the table is locked until the next day")
 	assert_false(panel.add_recipe(bun), "nothing can be planned while locked")

@@ -1,0 +1,173 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="standardmaterial3d_0"]
+albedo_color = Color(0.45, 0.28, 0.15, 1)
+roughness = 1
+
+[sub_resource type="StandardMaterial3D" id="standardmaterial3d_1"]
+albedo_color = Color(0.7, 0.52, 0.32, 1)
+roughness = 1
+
+[sub_resource type="StandardMaterial3D" id="standardmaterial3d_2"]
+albedo_color = Color(0.4, 0.25, 0.14, 1)
+roughness = 1
+
+[sub_resource type="CylinderMesh" id="cylindermesh_3"]
+top_radius = 0.09
+bottom_radius = 0.09
+height = 0.5
+radial_segments = 8
+rings = 1
+
+[sub_resource type="CylinderMesh" id="cylindermesh_4"]
+top_radius = 0.07
+bottom_radius = 0.07
+height = 0.01
+radial_segments = 8
+rings = 1
+
+[node name="WoodPile" type="Node3D"]
+
+[node name="Log0_0" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, -0.4, 0.1, 0)
+mesh = SubResource("cylindermesh_3")
+material_override = SubResource("standardmaterial3d_2")
+cast_shadow = 0
+
+[node name="End0_0" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, -0.4, 0.1, 0.255)
+mesh = SubResource("cylindermesh_4")
+material_override = SubResource("standardmaterial3d_1")
+cast_shadow = 0
+
+[node name="Log0_1" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, -0.2, 0.1, 0)
+mesh = SubResource("cylindermesh_3")
+material_override = SubResource("standardmaterial3d_0")
+cast_shadow = 0
+
+[node name="End0_1" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, -0.2, 0.1, 0.255)
+mesh = SubResource("cylindermesh_4")
+material_override = SubResource("standardmaterial3d_1")
+cast_shadow = 0
+
+[node name="Log0_2" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0.1, 0)
+mesh = SubResource("cylindermesh_3")
+material_override = SubResource("standardmaterial3d_2")
+cast_shadow = 0
+
+[node name="End0_2" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0.1, 0.255)
+mesh = SubResource("cylindermesh_4")
+material_override = SubResource("standardmaterial3d_1")
+cast_shadow = 0
+
+[node name="Log0_3" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0.2, 0.1, 0)
+mesh = SubResource("cylindermesh_3")
+material_override = SubResource("standardmaterial3d_0")
+cast_shadow = 0
+
+[node name="End0_3" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0.2, 0.1, 0.255)
+mesh = SubResource("cylindermesh_4")
+material_override = SubResource("standardmaterial3d_1")
+cast_shadow = 0
+
+[node name="Log0_4" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0.4, 0.1, 0)
+mesh = SubResource("cylindermesh_3")
+material_override = SubResource("standardmaterial3d_2")
+cast_shadow = 0
+
+[node name="End0_4" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0.4, 0.1, 0.255)
+mesh = SubResource("cylindermesh_4")
+material_override = SubResource("standardmaterial3d_1")
+cast_shadow = 0
+
+[node name="Log1_0" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, -0.3, 0.28, 0)
+mesh = SubResource("cylindermesh_3")
+material_override = SubResource("standardmaterial3d_0")
+cast_shadow = 0
+
+[node name="End1_0" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, -0.3, 0.28, 0.255)
+mesh = SubResource("cylindermesh_4")
+material_override = SubResource("standardmaterial3d_1")
+cast_shadow = 0
+
+[node name="Log1_1" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, -0.1, 0.28, 0)
+mesh = SubResource("cylindermesh_3")
+material_override = SubResource("standardmaterial3d_2")
+cast_shadow = 0
+
+[node name="End1_1" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, -0.1, 0.28, 0.255)
+mesh = SubResource("cylindermesh_4")
+material_override = SubResource("standardmaterial3d_1")
+cast_shadow = 0
+
+[node name="Log1_2" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0.1, 0.28, 0)
+mesh = SubResource("cylindermesh_3")
+material_override = SubResource("standardmaterial3d_0")
+cast_shadow = 0
+
+[node name="End1_2" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0.1, 0.28, 0.255)
+mesh = SubResource("cylindermesh_4")
+material_override = SubResource("standardmaterial3d_1")
+cast_shadow = 0
+
+[node name="Log1_3" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0.3, 0.28, 0)
+mesh = SubResource("cylindermesh_3")
+material_override = SubResource("standardmaterial3d_2")
+cast_shadow = 0
+
+[node name="End1_3" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0.3, 0.28, 0.255)
+mesh = SubResource("cylindermesh_4")
+material_override = SubResource("standardmaterial3d_1")
+cast_shadow = 0
+
+[node name="Log2_0" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, -0.2, 0.46, 0)
+mesh = SubResource("cylindermesh_3")
+material_override = SubResource("standardmaterial3d_2")
+cast_shadow = 0
+
+[node name="End2_0" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, -0.2, 0.46, 0.255)
+mesh = SubResource("cylindermesh_4")
+material_override = SubResource("standardmaterial3d_1")
+cast_shadow = 0
+
+[node name="Log2_1" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0.46, 0)
+mesh = SubResource("cylindermesh_3")
+material_override = SubResource("standardmaterial3d_0")
+cast_shadow = 0
+
+[node name="End2_1" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0.46, 0.255)
+mesh = SubResource("cylindermesh_4")
+material_override = SubResource("standardmaterial3d_1")
+cast_shadow = 0
+
+[node name="Log2_2" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0.2, 0.46, 0)
+mesh = SubResource("cylindermesh_3")
+material_override = SubResource("standardmaterial3d_2")
+cast_shadow = 0
+
+[node name="End2_2" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0.2, 0.46, 0.255)
+mesh = SubResource("cylindermesh_4")
+material_override = SubResource("standardmaterial3d_1")
+cast_shadow = 0

@@ -16,6 +16,9 @@ signal eased_home
 
 const WITCH := -1
 const FAMILIAR := -2
+## Added to an enemy slot, the key of the badge column hanging under its feet in [method resolve_badge_anchors] and in
+## the sizes handed to it (see [method splits_badges]).
+const FEET_KEY := 1000
 
 ## Camera moments the combat scene names (SDD 9). The scene only says WHICH moment; the stage decides the camera.
 ## VICTORY is the short ease towards the party under the Victory banner of a won depth fight; the stage holds that
@@ -23,9 +26,29 @@ const FAMILIAR := -2
 enum Shot { HOME, ENEMY_ACT, KICK, VICTORY }
 
 
+## The key of the feet column of enemy [param slot] (see [constant FEET_KEY]).
+static func feet_key(slot: int) -> int:
+	return FEET_KEY + slot
+
+
 ## Viewport position (pixels) just above the actor in [param slot] (or just below it, see
 ## [method is_anchor_below]), where its badges are drawn. [constant Vector2.INF] when the slot has no actor.
+## With [method splits_badges] this is where the HEAD column (the intent and the health bar) stands.
 func get_screen_anchor(_slot: int) -> Vector2:
+	return Vector2.INF
+
+
+## True when the badges of [param slot] are split in two columns: the intent and the health bar stay over the actor's
+## head (at [method get_screen_anchor]), what the combatant carries (block, statuses with their stacks, shield
+## charges, Swell, passive and on-death traits) hangs under its feet (at [method get_feet_anchor]). Enemies of a world
+## stage; the witch and Obi keep one column.
+func splits_badges(_slot: int) -> bool:
+	return false
+
+
+## Viewport position (pixels) just under the feet of the actor in [param slot], where its feet column hangs (see
+## [method splits_badges]). [constant Vector2.INF] when the slot has no actor.
+func get_feet_anchor(_slot: int) -> Vector2:
 	return Vector2.INF
 
 
@@ -39,11 +62,12 @@ func is_anchor_below(_slot: int) -> bool:
 ## Where the badges of [param sizes] (slot -> badge size in pixels) are drawn this frame: the raw
 ## [method get_screen_anchor] of each slot, or, on a stage that slides overlapping badges apart (SDD 9, D8), the anchor
 ## plus an eased offset. [param delta] <= 0 moves nothing (a peek); [param snap] jumps to the final places (first
-## placement, instant play). Anchors that other code reads (aim, flights, juice) stay the raw ones.
+## placement, instant play). Anchors that other code reads (aim, flights, juice) stay the raw ones. [param sizes]
+## holds one column per slot and, for a slot that [method splits_badges], one more under [method feet_key].
 func resolve_badge_anchors(sizes: Dictionary[int, Vector2], _delta: float, _snap: bool = false) -> Dictionary[int, Vector2]:
 	var anchors: Dictionary[int, Vector2] = {}
 	for slot: int in sizes:
-		anchors[slot] = get_screen_anchor(slot)
+		anchors[slot] = get_feet_anchor(slot - FEET_KEY) if slot >= FEET_KEY else get_screen_anchor(slot)
 	return anchors
 
 

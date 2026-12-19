@@ -44,10 +44,11 @@ extends Resource
 @export_range(0.5, 6.0, 0.05) var depth_row_gap: float = 1.8
 ## Metres (x) between the witch and the centre of the enemy rows (enemies to the right, mirrored to the left).
 @export_range(0.0, 8.0, 0.05) var depth_lateral_offset: float = 2.0
-## Enemy badges hang above their heads in the depth formations (the row always keeps them below the feet).
+## Enemy badges are split in every formation: the intent and the health bar stand above the head, what the enemy
+## carries (block, statuses, shield, traits) hangs under its feet. Off: one column under the feet (the old look).
 @export var enemy_badges_above: bool = true
-## Metres the badges of back-row enemies are lifted above their heads (depth formations), so they clear the
-## badges of the front row standing just before them on screen.
+## Metres the head badges (intent, health) of back-row enemies are lifted above their heads (depth formations), so
+## they clear the badges of the front row standing just before them on screen.
 @export_range(0.0, 3.0, 0.05) var badge_back_row_lift: float = 1.0
 ## Metres toward the camera of a below-the-feet badge anchor in the flat row.
 @export_range(0.0, 1.0, 0.01) var badge_below_feet_row: float = 0.1

@@ -1,7 +1,7 @@
-class_name ShopSpot
+class_name WorldSpot
 extends Marker3D
-## A place of the shop front where the witch interacts (the shop sign, the counter tray): she uses it with the
-## interact action when she stands within [member reach]; the shop front decides what using it means.
+## A place of a walkable room where the witch interacts (the shop sign, the counter tray, the bakery's cauldron and pantry):
+## she uses it with the interact action when she stands within [member reach]; the room's host decides what using it means.
 
 ## Ground distance (metres) within which the witch can use the spot.
 @export_range(0.5, 6.0, 0.1) var reach: float = 1.6

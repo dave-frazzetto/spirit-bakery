@@ -427,7 +427,7 @@ func make_combat_stage(enemy: WorldEnemy) -> CombatStage:
 	var s: FightLayoutSettings = fight_layout if fight_layout != null else FightLayoutSettings.new()
 	var plan: FightPlan = _fight_plan if enemy != null and enemy == _staged_enemy else null
 	var depth: bool = plan != null and plan.is_depth()
-	stage.enemy_badges_above = depth and s.enemy_badges_above
+	stage.enemy_badges_above = s.enemy_badges_above
 	stage.below_feet_offset = s.badge_below_feet_depth if depth else s.badge_below_feet_row
 	if depth:
 		stage.spawn_places = plan.place_targets()

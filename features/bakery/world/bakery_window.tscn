@@ -1,0 +1,325 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://core/ui/juice/soft_dot.tres" id="e0"]
+[ext_resource type="PackedScene" path="res://features/bakery/world/candle.tscn" id="e1"]
+
+[sub_resource type="StandardMaterial3D" id="standardmaterial3d_0"]
+albedo_color = Color(0.34, 0.22, 0.14, 1)
+roughness = 0.9
+
+[sub_resource type="StandardMaterial3D" id="standardmaterial3d_1"]
+albedo_color = Color(0.08, 0.1, 0.3, 1)
+roughness = 1
+shading_mode = 0
+emission_enabled = true
+emission = Color(0.08, 0.1, 0.3, 1)
+emission_energy_multiplier = 0.9
+
+[sub_resource type="StandardMaterial3D" id="standardmaterial3d_2"]
+albedo_color = Color(0.2, 0.25, 0.55, 1)
+roughness = 1
+shading_mode = 0
+emission_enabled = true
+emission = Color(0.2, 0.25, 0.55, 1)
+emission_energy_multiplier = 0.9
+
+[sub_resource type="StandardMaterial3D" id="standardmaterial3d_3"]
+albedo_color = Color(1, 0.96, 0.74, 1)
+roughness = 0.9
+shading_mode = 0
+emission_enabled = true
+emission = Color(1, 0.96, 0.74, 1)
+emission_energy_multiplier = 1
+
+[sub_resource type="StandardMaterial3D" id="standardmaterial3d_4"]
+albedo_color = Color(1, 1, 0.9, 1)
+roughness = 0.9
+shading_mode = 0
+emission_enabled = true
+emission = Color(1, 1, 0.9, 1)
+emission_energy_multiplier = 1
+
+[sub_resource type="StandardMaterial3D" id="standardmaterial3d_5"]
+albedo_color = Color(0.45, 0.2, 0.38, 1)
+roughness = 1
+
+[sub_resource type="StandardMaterial3D" id="standardmaterial3d_6"]
+albedo_color = Color(0.9, 0.72, 0.3, 1)
+roughness = 0.6
+
+[sub_resource type="BoxMesh" id="boxmesh_7"]
+size = Vector3(1.7, 0.775, 0.04)
+
+[sub_resource type="CylinderMesh" id="cylindermesh_8"]
+top_radius = 0.24
+bottom_radius = 0.24
+height = 0.02
+radial_segments = 20
+rings = 1
+
+[sub_resource type="CylinderMesh" id="cylindermesh_9"]
+top_radius = 0.2
+bottom_radius = 0.2
+height = 0.02
+radial_segments = 20
+rings = 1
+
+[sub_resource type="StandardMaterial3D" id="standardmaterial3d_10"]
+albedo_color = Color(0.7, 0.8, 1, 0.38)
+roughness = 0.9
+shading_mode = 0
+transparency = 1
+blend_mode = 1
+albedo_texture = ExtResource("e0")
+billboard_mode = 1
+
+[sub_resource type="QuadMesh" id="quadmesh_11"]
+size = Vector2(1.5, 1.5)
+
+[sub_resource type="BoxMesh" id="boxmesh_12"]
+size = Vector3(0.05, 0.05, 0.01)
+
+[sub_resource type="BoxMesh" id="boxmesh_13"]
+size = Vector3(2, 0.14, 0.2)
+
+[sub_resource type="BoxMesh" id="boxmesh_14"]
+size = Vector3(0.14, 1.85, 0.2)
+
+[sub_resource type="BoxMesh" id="boxmesh_15"]
+size = Vector3(0.07, 1.55, 0.1)
+
+[sub_resource type="BoxMesh" id="boxmesh_16"]
+size = Vector3(1.7, 0.07, 0.1)
+
+[sub_resource type="StandardMaterial3D" id="standardmaterial3d_17"]
+albedo_color = Color(0.66, 0.46, 0.28, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="boxmesh_18"]
+size = Vector3(2.2, 0.09, 0.46)
+
+[sub_resource type="StandardMaterial3D" id="standardmaterial3d_19"]
+albedo_color = Color(0.7, 0.36, 0.22, 1)
+roughness = 0.9
+
+[sub_resource type="StandardMaterial3D" id="standardmaterial3d_20"]
+albedo_color = Color(0.3, 0.55, 0.28, 1)
+roughness = 0.9
+
+[sub_resource type="CylinderMesh" id="cylindermesh_21"]
+top_radius = 0.14
+bottom_radius = 0.1
+height = 0.2
+radial_segments = 10
+rings = 1
+
+[sub_resource type="SphereMesh" id="spheremesh_22"]
+radius = 0.09
+height = 0.18
+radial_segments = 8
+rings = 4
+
+[sub_resource type="BoxMesh" id="boxmesh_23"]
+size = Vector3(0.36, 2.1, 0.12)
+
+[sub_resource type="BoxMesh" id="boxmesh_24"]
+size = Vector3(0.4, 0.07, 0.14)
+
+[sub_resource type="BoxMesh" id="boxmesh_25"]
+size = Vector3(2.8, 0.05, 0.05)
+
+[sub_resource type="StandardMaterial3D" id="standardmaterial3d_26"]
+albedo_color = Color(0.5, 0.62, 1, 0.34)
+roughness = 0.9
+shading_mode = 0
+transparency = 1
+blend_mode = 1
+albedo_texture = ExtResource("e0")
+
+[sub_resource type="QuadMesh" id="quadmesh_27"]
+size = Vector2(3, 4.4)
+
+[node name="BakeryWindow" type="Node3D"]
+
+[node name="SkyTop" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5375, 0.03)
+mesh = SubResource("boxmesh_7")
+material_override = SubResource("standardmaterial3d_1")
+cast_shadow = 0
+
+[node name="SkyLow" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.7625, 0.03)
+mesh = SubResource("boxmesh_7")
+material_override = SubResource("standardmaterial3d_2")
+cast_shadow = 0
+
+[node name="Moon" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0.3, 2.35, 0.07)
+mesh = SubResource("cylindermesh_8")
+material_override = SubResource("standardmaterial3d_3")
+cast_shadow = 0
+
+[node name="MoonBite" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0.4, 2.42, 0.085)
+mesh = SubResource("cylindermesh_9")
+material_override = SubResource("standardmaterial3d_1")
+cast_shadow = 0
+
+[node name="MoonHalo" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, 2.35, 0.12)
+mesh = SubResource("quadmesh_11")
+material_override = SubResource("standardmaterial3d_10")
+cast_shadow = 0
+
+[node name="Star0" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.7071, -0.7071, 0, 0.7071, 0.7071, 0, 0, 0, 1, -0.55, 2.65, 0.07)
+mesh = SubResource("boxmesh_12")
+material_override = SubResource("standardmaterial3d_4")
+cast_shadow = 0
+
+[node name="Star1" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.7071, -0.7071, 0, 0.7071, 0.7071, 0, 0, 0, 1, -0.2, 2.77, 0.07)
+mesh = SubResource("boxmesh_12")
+material_override = SubResource("standardmaterial3d_4")
+cast_shadow = 0
+
+[node name="Star2" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.7071, -0.7071, 0, 0.7071, 0.7071, 0, 0, 0, 1, -0.7, 2.35, 0.07)
+mesh = SubResource("boxmesh_12")
+material_override = SubResource("standardmaterial3d_4")
+cast_shadow = 0
+
+[node name="Star3" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.7071, -0.7071, 0, 0.7071, 0.7071, 0, 0, 0, 1, 0.1, 2.7, 0.07)
+mesh = SubResource("boxmesh_12")
+material_override = SubResource("standardmaterial3d_4")
+cast_shadow = 0
+
+[node name="Star4" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.7071, -0.7071, 0, 0.7071, 0.7071, 0, 0, 0, 1, 0.62, 2.7, 0.07)
+mesh = SubResource("boxmesh_12")
+material_override = SubResource("standardmaterial3d_4")
+cast_shadow = 0
+
+[node name="Star5" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.7071, -0.7071, 0, 0.7071, 0.7071, 0, 0, 0, 1, -0.4, 2.1, 0.07)
+mesh = SubResource("boxmesh_12")
+material_override = SubResource("standardmaterial3d_4")
+cast_shadow = 0
+
+[node name="FrameTop" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.985, 0.1)
+mesh = SubResource("boxmesh_13")
+material_override = SubResource("standardmaterial3d_0")
+cast_shadow = 0
+
+[node name="FrameBottom" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.315, 0.1)
+mesh = SubResource("boxmesh_13")
+material_override = SubResource("standardmaterial3d_0")
+cast_shadow = 0
+
+[node name="FrameLeft" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.92, 2.15, 0.1)
+mesh = SubResource("boxmesh_14")
+material_override = SubResource("standardmaterial3d_0")
+cast_shadow = 0
+
+[node name="FrameRight" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.92, 2.15, 0.1)
+mesh = SubResource("boxmesh_14")
+material_override = SubResource("standardmaterial3d_0")
+cast_shadow = 0
+
+[node name="MullionV" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.15, 0.1)
+mesh = SubResource("boxmesh_15")
+material_override = SubResource("standardmaterial3d_0")
+cast_shadow = 0
+
+[node name="MullionH" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.15, 0.1)
+mesh = SubResource("boxmesh_16")
+material_override = SubResource("standardmaterial3d_0")
+cast_shadow = 0
+
+[node name="Sill" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.195, 0.28)
+mesh = SubResource("boxmesh_18")
+material_override = SubResource("standardmaterial3d_17")
+cast_shadow = 0
+
+[node name="Candle" parent="." instance=ExtResource("e1")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.55, 1.245, 0.3)
+
+[node name="Pot" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 1.345, 0.3)
+mesh = SubResource("cylindermesh_21")
+material_override = SubResource("standardmaterial3d_19")
+cast_shadow = 0
+
+[node name="Leaf0" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1.2, 0, 0, 0, 1, -0.5, 1.575, 0.3)
+mesh = SubResource("spheremesh_22")
+material_override = SubResource("standardmaterial3d_20")
+cast_shadow = 0
+
+[node name="Leaf1" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1.2, 0, 0, 0, 1, -0.4, 1.515, 0.32)
+mesh = SubResource("spheremesh_22")
+material_override = SubResource("standardmaterial3d_20")
+cast_shadow = 0
+
+[node name="Leaf2" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1.2, 0, 0, 0, 1, -0.6, 1.535, 0.26)
+mesh = SubResource("spheremesh_22")
+material_override = SubResource("standardmaterial3d_20")
+cast_shadow = 0
+
+[node name="Leaf3" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1.2, 0, 0, 0, 1, -0.5, 1.665, 0.28)
+mesh = SubResource("spheremesh_22")
+material_override = SubResource("standardmaterial3d_20")
+cast_shadow = 0
+
+[node name="CurtainLeft" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.18, 2.2, 0.2)
+mesh = SubResource("boxmesh_23")
+material_override = SubResource("standardmaterial3d_5")
+cast_shadow = 0
+
+[node name="TieLeft" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.1564, 2.05, 0.27)
+mesh = SubResource("boxmesh_24")
+material_override = SubResource("standardmaterial3d_6")
+cast_shadow = 0
+
+[node name="CurtainRight" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.18, 2.2, 0.2)
+mesh = SubResource("boxmesh_23")
+material_override = SubResource("standardmaterial3d_5")
+cast_shadow = 0
+
+[node name="TieRight" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.1564, 2.05, 0.27)
+mesh = SubResource("boxmesh_24")
+material_override = SubResource("standardmaterial3d_6")
+cast_shadow = 0
+
+[node name="Rod" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.305, 0.24)
+mesh = SubResource("boxmesh_25")
+material_override = SubResource("standardmaterial3d_6")
+cast_shadow = 0
+
+[node name="MoonPatch" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0.03, 2.6)
+mesh = SubResource("quadmesh_27")
+material_override = SubResource("standardmaterial3d_26")
+cast_shadow = 0
+
+[node name="MoonLight" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.15, 1.2)
+light_color = Color(0.55, 0.66, 1, 1)
+light_energy = 1.1
+omni_range = 6
