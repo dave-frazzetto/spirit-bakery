@@ -1,0 +1,171 @@
+class_name SectionLint
+extends RefCounted
+## Checks a section against the authoring rules of [RoomSection] (the editor shows the result as configuration
+## warnings; a test runs it over the whole library). Node-free: it reads a [SectionInfo].
+
+const TERMINAL_ROLES: PackedStringArray = ["door", "feature", "chamber"]
+const BOUNDARY_STEP := 0.5
+
+
+## The problems of [param info]; empty when it is fine.
+static func check(info: SectionInfo) -> PackedStringArray:
+	var problems := PackedStringArray()
+	for text: String in info.read_problems:
+		problems.append(text)
+	if info.floors.is_empty():
+		problems.append("no GroundPatch: a section needs ground")
+		return problems
+	if info.roles.is_empty():
+		problems.append("no role in the SectionData")
+	_check_grid(info, problems)
+	_check_sockets(info, problems)
+	_check_walls_inside(info, problems)
+	_check_roles(info, problems)
+	if problems.is_empty():
+		_check_leaks(info, problems)
+		_check_connected(info, problems)
+	return problems
+
+
+static func _check_grid(info: SectionInfo, problems: PackedStringArray) -> void:
+	for rect: Rect2 in info.floors:
+		for corner: Vector2 in [rect.position, rect.end]:
+			if not _on_grid(corner):
+				problems.append("ground corner %s is off the 1 m grid (use even sizes and whole-metre positions)" % corner)
+				return
+
+
+static func _check_sockets(info: SectionInfo, problems: PackedStringArray) -> void:
+	for socket: SectionInfo.Socket in info.sockets:
+		if not SectionSocket.WIDTHS.has(socket.width):
+			problems.append("socket at %s has width %d (use 4, 6 or 8)" % [socket.pos, socket.width])
+		if not _on_grid(socket.pos):
+			problems.append("socket at %s is off the 1 m grid" % socket.pos)
+			continue
+		var inside: Vector2 = socket.pos - SectionInfo.step(socket.dir) * 0.25
+		var outside: Vector2 = socket.pos + SectionInfo.step(socket.dir) * 0.25
+		if not _in_floor(info, inside) or _in_floor(info, outside):
+			problems.append("socket at %s is not on the boundary of the ground, facing out" % socket.pos)
+			continue
+		var along: Vector2 = SectionInfo.step((socket.dir + 1) % 4)
+		for side_sign: float in [-1.0, 1.0]:
+			var edge: Vector2 = socket.pos + along * side_sign * (socket.width * 0.5 - 0.25) - SectionInfo.step(socket.dir) * 0.25
+			if not _in_floor(info, edge):
+				problems.append("socket at %s is wider than the ground behind it" % socket.pos)
+				break
+
+
+static func _check_walls_inside(info: SectionInfo, problems: PackedStringArray) -> void:
+	for wall: Rect2 in info.walls:
+		var inside: bool = false
+		for rect: Rect2 in info.floors:
+			if rect.grow(0.01).encloses(wall):
+				inside = true
+				break
+		if not inside:
+			problems.append("a wall at %s sticks out of the ground (walls stand inside the footprint)" % wall.get_center())
+			return
+
+
+static func _check_roles(info: SectionInfo, problems: PackedStringArray) -> void:
+	var sockets: int = info.sockets.size()
+	if info.has_role("entry"):
+		if not info.has_spawn:
+			problems.append("an entry section needs a Spawn marker")
+		if sockets < 1:
+			problems.append("an entry section needs a socket")
+		var near: bool = false
+		for spot: SectionInfo.Slot in info.spots:
+			if info.has_spawn and spot.pos.distance_to(info.spawn) <= 5.5:
+				near = true
+		if not near:
+			problems.append("an entry section needs a gathering spot within 5.5 m of the Spawn")
+		if not info.optionals.is_empty() or not info.doors.is_empty():
+			problems.append("an entry section is peaceful: no enemies or doors")
+	elif info.has_spawn:
+		problems.append("only an entry section has a Spawn")
+	if info.has_role("corridor") or info.has_role("corner"):
+		if sockets != 2:
+			problems.append("a corridor or corner has exactly two sockets (has %d)" % sockets)
+	if info.has_role("hub") and sockets < 3:
+		problems.append("a hub has three or more sockets (has %d)" % sockets)
+	for role: String in TERMINAL_ROLES:
+		if info.has_role(role) and sockets != 1:
+			problems.append("a %s section has exactly one socket (has %d)" % [role, sockets])
+	if info.has_role("door"):
+		if info.doors.size() != 1:
+			problems.append("a door section has exactly one ExitDoor (has %d)" % info.doors.size())
+		for door: SectionInfo.Door in info.doors:
+			if not door.has_guard:
+				problems.append("the door of slot %d has no guard (a WorldEnemy GUARD with the same door_slot)" % door.local_slot)
+	elif not info.doors.is_empty():
+		problems.append("only a door section has an ExitDoor")
+	if info.has_role("feature") != info.has_feature:
+		problems.append("a feature section (and only it) has the FeatureSpot")
+
+
+## The section's boundary must be walled except at its sockets.
+static func _check_leaks(info: SectionInfo, problems: PackedStringArray) -> void:
+	var grid := WalkGrid.new(info.floors, info.walls)
+	for rect: Rect2 in info.floors:
+		for side: int in 4:
+			var along: Vector2 = SectionInfo.step((side + 1) % 4)
+			var out: Vector2 = SectionInfo.step(side)
+			var middle: Vector2 = rect.get_center() + out * (rect.size * 0.5 * out.abs()).length()
+			var half: float = (rect.size * along.abs()).length() * 0.5
+			var t: float = -half + BOUNDARY_STEP * 0.5
+			while t < half:
+				var edge: Vector2 = middle + along * t
+				var inside: Vector2 = edge - out * 0.25
+				var beyond: Vector2 = edge + out * 0.25
+				t += BOUNDARY_STEP
+				if _in_floor(info, beyond):
+					continue
+				if grid.is_open_ground(inside) and not _in_socket(info, edge):
+					problems.append("the boundary is open at %s (a wall is missing)" % edge)
+					return
+
+
+## Every socket, door, spot, enemy, the spawn and the feature must be joined to every other inside the section.
+static func _check_connected(info: SectionInfo, problems: PackedStringArray) -> void:
+	var grid := WalkGrid.new(info.floors, info.walls)
+	var points: Array[Vector2] = []
+	for socket: SectionInfo.Socket in info.sockets:
+		points.append(socket.pos - SectionInfo.step(socket.dir) * 1.0)
+	for door: SectionInfo.Door in info.doors:
+		points.append(door.front)
+	for spot: SectionInfo.Slot in info.spots:
+		points.append(spot.pos)
+	if info.has_spawn:
+		points.append(info.spawn)
+	if info.has_feature:
+		points.append(info.feature)
+	if points.size() < 2:
+		return
+	if not grid.flood(points[0]):
+		problems.append("nothing walkable at %s" % points[0])
+		return
+	for point: Vector2 in points:
+		if not grid.reached(point, 1.6):
+			problems.append("%s cannot be reached from the first socket or spot (a wall closes the way)" % point)
+			return
+
+
+static func _in_floor(info: SectionInfo, point: Vector2) -> bool:
+	for rect: Rect2 in info.floors:
+		if rect.has_point(point):
+			return true
+	return false
+
+
+static func _in_socket(info: SectionInfo, point: Vector2) -> bool:
+	for socket: SectionInfo.Socket in info.sockets:
+		var along: Vector2 = SectionInfo.step((socket.dir + 1) % 4)
+		var delta: Vector2 = point - socket.pos
+		if absf(delta.dot(SectionInfo.step(socket.dir))) <= 0.3 and absf(delta.dot(along)) <= socket.width * 0.5:
+			return true
+	return false
+
+
+static func _on_grid(point: Vector2) -> bool:
+	return is_equal_approx(point.x, roundf(point.x)) and is_equal_approx(point.y, roundf(point.y))

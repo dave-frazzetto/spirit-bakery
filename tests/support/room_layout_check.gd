@@ -23,10 +23,30 @@ const HEAD_HEIGHT: float = 2.2
 ## [param layout_scene]: the room layout; [param node]: the map node it is played at; [param map]: the map the node is
 ## in (its [code]next[/code] links are resolved there).
 static func check(layout_scene: PackedScene, node: MapNodeData, map: DungeonMapData) -> Array[String]:
-	var problems: Array[String] = []
 	if layout_scene == null:
-		problems.append("no room layout")
-		return problems
+		return ["no room layout"] as Array[String]
+	var problems: Array[String] = []
+	_check_well_spot(layout_scene, node, problems)
+	var settings := load(SETTINGS_PATH) as DungeonSettings
+	return _run(func(world: RoomWorld, next: Array[MapNodeData]) -> void: world.load_room(layout_scene, node, next, settings),
+			node, map, problems)
+
+
+## The same checks for a stitched room: [param layout] is what [RoomAssembler] built (the world takes it over).
+static func check_stitched(layout: RoomLayout, node: MapNodeData, map: DungeonMapData) -> Array[String]:
+	var problems: Array[String] = []
+	var settings := load(SETTINGS_PATH) as DungeonSettings
+	var well_spot: NodePath = layout.well_spot
+	return _run(func(world: RoomWorld, next: Array[MapNodeData]) -> void: world.load_layout(layout, node, next, settings, false),
+			node, map, problems, func(world: RoomWorld, found: Array[String]) -> void:
+				if not well_spot.is_empty() and world.get_well() == null:
+					found.append("the well spot '%s' did not become a well" % well_spot)
+				if well_spot.is_empty() and world.get_well() != null:
+					found.append("a well without a well spot"))
+
+
+static func _run(load_room: Callable, node: MapNodeData, map: DungeonMapData, problems: Array[String],
+		extra: Callable = Callable()) -> Array[String]:
 	var tree: SceneTree = Engine.get_main_loop() as SceneTree
 	if tree == null:
 		problems.append("no SceneTree to load the room in")
@@ -34,7 +54,6 @@ static func check(layout_scene: PackedScene, node: MapNodeData, map: DungeonMapD
 	var next: Array[MapNodeData] = map.get_next_nodes(node.id) if map != null else ([] as Array[MapNodeData])
 	if next.size() != node.next.size():
 		problems.append("node '%s' links to unknown nodes" % node.id)
-	_check_well_spot(layout_scene, node, problems)
 	var world: RoomWorld = ROOM_WORLD.instantiate() as RoomWorld
 	world.preview_layout = null
 	tree.root.add_child(world)
@@ -43,15 +62,17 @@ static func check(layout_scene: PackedScene, node: MapNodeData, map: DungeonMapD
 		tree.root.remove_child(world)
 		world.free()
 		return problems
-	world.load_room(layout_scene, node, next, load(SETTINGS_PATH) as DungeonSettings)
+	load_room.call(world, next)
 	if world.get_layout() == null:
 		problems.append("the layout did not load (its root must be a RoomLayout)")
 	else:
 		_check_doors_and_fights(world, node, next, problems)
-		_check_feature(world, layout_scene, node, problems)
+		_check_feature(world, null, node, problems)
 		_check_final(world, node, problems)
 		_check_gathering(world, problems)
 		_check_view(world, node, problems)
+		if extra.is_valid():
+			extra.call(world, problems)
 	tree.root.remove_child(world)
 	world.free()
 	return problems

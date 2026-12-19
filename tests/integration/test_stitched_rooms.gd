@@ -1,0 +1,105 @@
+extends PlaythroughTest
+## Stitched rooms on the real data: every non-final node after the edge builds a room that the layout checker accepts
+## through a real RoomWorld (doors, guards, feature, well, fights, a gathering spot at the spawn, nothing important in
+## the camera's first view), the same seed gives the same room, and the host plays them.
+
+const EDGE_ID := &"n0_edge"
+const SEEDS_PER_NODE := 4
+
+
+func _stitched_nodes(map: DungeonMapData) -> Array[MapNodeData]:
+	var nodes: Array[MapNodeData] = []
+	for node: MapNodeData in map.nodes:
+		if node.recipe != null:
+			nodes.append(node)
+	return nodes
+
+
+func test_the_real_map_stitches_every_room_but_the_edge_and_the_final() -> void:
+	var map: DungeonMapData = DungeonTestSupport.load_map(true)
+	for node: MapNodeData in map.nodes:
+		if node.id == EDGE_ID or node.is_final:
+			assert_null(node.recipe, "%s stays hand-made" % node.id)
+		else:
+			assert_not_null(node.recipe, "%s is stitched" % node.id)
+			assert_not_null(node.room, "%s keeps its hand-made room as the fallback" % node.id)
+
+
+func test_every_stitched_room_passes_the_layout_check_in_a_real_room_world() -> void:
+	var map: DungeonMapData = DungeonTestSupport.load_map(true)
+	var rooms: int = 0
+	var fallbacks: int = 0
+	for node: MapNodeData in _stitched_nodes(map):
+		for s: int in SEEDS_PER_NODE:
+			var built: RoomBuilder.Built = RoomBuilder.build(node, node.next.size(), s * 7717 + 3)
+			rooms += 1
+			if built == null:
+				fallbacks += 1
+				continue
+			var problems: Array[String] = RoomLayoutCheck.check_stitched(built.layout, node, map)
+			assert_eq(problems.size(), 0, "%s seed %d: %s" % [node.id, built.seed_value, "; ".join(problems)])
+	assert_gt(rooms, 20, "a real sweep")
+	assert_lte(float(fallbacks) / float(rooms), 0.005, "the hand-made fallback is very rare")
+
+
+func test_a_seed_gives_one_room_in_nodes_too() -> void:
+	var map: DungeonMapData = DungeonTestSupport.load_map(true)
+	var node: MapNodeData = _stitched_nodes(map)[0]
+	var a: RoomBuilder.Built = RoomBuilder.build(node, node.next.size(), 12345)
+	var b: RoomBuilder.Built = RoomBuilder.build(node, node.next.size(), 12345)
+	var c: RoomBuilder.Built = RoomBuilder.build(node, node.next.size(), 54321)
+	assert_not_null(a)
+	assert_eq(a.seed_value, b.seed_value, "the same run seed gives the same room seed")
+	assert_eq(_names(a.layout), _names(b.layout), "and the same nodes, named the same")
+	assert_ne(a.seed_value, c.seed_value, "another run gives another room")
+	for built: RoomBuilder.Built in [a, b, c]:
+		built.layout.free()
+
+
+func _names(layout: Node) -> Array[String]:
+	var out: Array[String] = []
+	var stack: Array[Node] = [layout]
+	while not stack.is_empty():
+		var node: Node = stack.pop_back()
+		out.append(String(layout.get_path_to(node)))
+		stack.append_array(node.get_children())
+	out.sort()
+	return out
+
+
+func test_the_host_plays_a_stitched_room_and_the_debug_menu_can_rebuild_it() -> void:
+	GameState.set_deck(DungeonTestSupport.make_deck(6))
+	var map: DungeonMapData = DungeonTestSupport.load_map(true)
+	map.reward_pool = DungeonTestSupport.make_pool(4, 3, 4)
+	var run: RunState = RunState.start(map, GameState.deck, GameState.max_health, 5)
+	var path: Array = map.enumerate_paths()[0]
+	assert_true(run.enter_node((path[0] as MapNodeData).id))
+	var dungeon: DungeonRun = await open_dungeon(run)
+	await wait_for_state(dungeon, [DungeonRun.State.EXPLORING] as Array[DungeonRun.State])
+	assert_eq(dungeon.get_room_seed(), -1, "the edge of the abyss is hand-made")
+	assert_false(dungeon.rebuild_room(1), "and cannot be rebuilt")
+	var slot: int = slot_to(dungeon, (path[1] as MapNodeData).id)
+	await take_door(dungeon, slot)
+	await wait_for_state(dungeon, [DungeonRun.State.EXPLORING] as Array[DungeonRun.State])
+	var node: MapNodeData = run.get_current_node()
+	assert_not_null(node.recipe, "the next node has a recipe")
+	var seed_value: int = dungeon.get_room_seed()
+	assert_gte(seed_value, 0, "it is a stitched room")
+	assert_eq(dungeon.get_world().get_layout().name, &"StitchedRoom", "built by the assembler")
+	var own: bool = false
+	for attempt: int in node.recipe.max_attempts:
+		own = own or seed_value == RoomSeed.for_node(run.rng.seed, node.id, attempt)
+	assert_true(own, "its seed comes from the run seed and the node id")
+	var forced: int = -1
+	for candidate: int in range(1, 300):
+		var probe: RoomBuilder.Built = RoomBuilder.build(node, node.next.size(), run.rng.seed, candidate)
+		if probe != null:
+			probe.layout.free()
+			forced = candidate
+			break
+	assert_gt(forced, 0, "some seed builds a room")
+	assert_true(dungeon.rebuild_room(forced), "the debug menu rebuilds it from a seed")
+	assert_eq(dungeon.get_room_seed(), forced, "from exactly that seed")
+	assert_true(dungeon.rebuild_room(-1), "and back from the node's own seed")
+	assert_eq(dungeon.get_room_seed(), seed_value, "which is the same room as before")
+	assert_eq(dungeon.get_state(), DungeonRun.State.EXPLORING)

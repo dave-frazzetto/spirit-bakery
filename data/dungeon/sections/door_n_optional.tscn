@@ -1,0 +1,113 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://features/dungeon/world/room_section.gd" id="rs"]
+[ext_resource type="Script" path="res://features/dungeon/data_types/section_data.gd" id="sd"]
+[ext_resource type="Script" path="res://core/world/ground_patch.gd" id="gp"]
+[ext_resource type="Script" path="res://core/world/wall_block.gd" id="wb"]
+[ext_resource type="Script" path="res://features/dungeon/world/section_socket.gd" id="ss"]
+[ext_resource type="PackedScene" path="res://features/dungeon/world/gathering_spot.tscn" id="gs"]
+[ext_resource type="PackedScene" path="res://features/dungeon/world/world_enemy.tscn" id="en"]
+[ext_resource type="PackedScene" path="res://features/dungeon/world/exit_door.tscn" id="door"]
+[ext_resource type="Script" path="res://features/dungeon/world/feature_spot.gd" id="fs"]
+[ext_resource type="Script" path="res://core/data_types/ingredient_amount.gd" id="ia"]
+[ext_resource type="Resource" path="res://data/encounters/puffcap_lone.tres" id="e_default"]
+
+[sub_resource type="Resource" id="data"]
+script = ExtResource("sd")
+roles = PackedStringArray("door")
+tags = PackedStringArray()
+weight = 1
+min_level = 1
+max_level = 99
+
+[node name="Section" type="Node3D"]
+script = ExtResource("rs")
+data = SubResource("data")
+
+[node name="Ground" type="MeshInstance3D" parent="."]
+script = ExtResource("gp")
+size = Vector2(10, 12)
+
+[node name="Walls" type="Node3D" parent="."]
+
+[node name="W0" type="StaticBody3D" parent="Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 0, -5.75)
+collision_mask = 0
+script = ExtResource("wb")
+size = Vector3(5, 0.7, 0.5)
+
+[node name="W1" type="StaticBody3D" parent="Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, -5.75)
+collision_mask = 0
+script = ExtResource("wb")
+size = Vector3(1, 0.7, 0.5)
+
+[node name="W2" type="StaticBody3D" parent="Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.75, 0, 0)
+collision_mask = 0
+script = ExtResource("wb")
+size = Vector3(0.5, 0.7, 11)
+
+[node name="W3" type="StaticBody3D" parent="Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.75, 0, 5.75)
+collision_mask = 0
+script = ExtResource("wb")
+size = Vector3(1.5, 0.7, 0.5)
+
+[node name="W4" type="StaticBody3D" parent="Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.75, 0, 5.75)
+collision_mask = 0
+script = ExtResource("wb")
+size = Vector3(1.5, 0.7, 0.5)
+
+[node name="W5" type="StaticBody3D" parent="Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.75, 0, 0)
+collision_mask = 0
+script = ExtResource("wb")
+size = Vector3(0.5, 0.7, 11)
+
+[node name="W6" type="StaticBody3D" parent="Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.75, 0, -5.75)
+collision_mask = 0
+script = ExtResource("wb")
+size = Vector3(0.5, 0.7, 0.5)
+
+[node name="W7" type="StaticBody3D" parent="Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.75, 0, 5.75)
+collision_mask = 0
+script = ExtResource("wb")
+size = Vector3(0.5, 0.7, 0.5)
+
+[node name="W8" type="StaticBody3D" parent="Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.75, 0, -5.75)
+collision_mask = 0
+script = ExtResource("wb")
+size = Vector3(0.5, 0.7, 0.5)
+
+[node name="W9" type="StaticBody3D" parent="Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.75, 0, 5.75)
+collision_mask = 0
+script = ExtResource("wb")
+size = Vector3(0.5, 0.7, 0.5)
+
+[node name="SocketS28" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 6)
+script = ExtResource("ss")
+facing = 2
+width = 6
+
+[node name="Door" parent="." instance=ExtResource("door")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, -5.75)
+
+[node name="Guard" parent="." instance=ExtResource("en")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, -4.15)
+encounter = ExtResource("e_default")
+role = 1
+door_slot = 0
+body_size = Vector3(3.4, 2, 1.8)
+
+[node name="Opt1" parent="." instance=ExtResource("en")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.5, 0, -0.5)
+encounter = ExtResource("e_default")
+body_size = Vector3(1.6, 2, 1.6)
+

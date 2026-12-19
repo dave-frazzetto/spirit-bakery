@@ -1,0 +1,92 @@
+class_name RoomAssembler
+extends RefCounted
+## Builds the nodes of a [RoomPlan]: instances every section at its offset, hands out door slots and encounters, drops
+## the optional enemies and gathering spots the plan does not keep, plugs the sockets nothing joined, and names
+## everything uniquely and deterministically (enemy ids are node names; a save finds spots by path). The result is a
+## [RoomLayout] that [RoomWorld.load_layout] takes like any hand-made room.
+
+const CAP_COLOR := Color(0.36, 0.3, 0.38)
+
+
+static func assemble(plan: RoomPlan) -> RoomLayout:
+	var layout := RoomLayout.new()
+	layout.name = "StitchedRoom"
+	var spawn := Marker3D.new()
+	spawn.name = RoomLayout.SPAWN_NAME
+	spawn.position = Vector3(plan.spawn.x, 0, plan.spawn.y)
+	layout.add_child(spawn)
+	for i: int in plan.placed.size():
+		var p: RoomPlan.Placed = plan.placed[i]
+		var root: RoomSection = p.info.scene.instantiate() as RoomSection
+		root.name = "S%d" % i
+		root.position = Vector3(p.offset.x, 0, p.offset.y)
+		layout.add_child(root)
+		_doors(plan, i, p, root)
+		_optionals(plan, i, p, root)
+		_spots(plan, i, p, root, layout)
+		_caps(p, root)
+		for node: Node in root.find_all(SectionSocket):
+			node.get_parent().remove_child(node)
+			node.free()
+		var seed_spawn: Node = root.get_node_or_null(NodePath("Spawn"))
+		if seed_spawn != null:
+			seed_spawn.get_parent().remove_child(seed_spawn)
+			seed_spawn.free()
+	return layout
+
+
+static func _doors(plan: RoomPlan, index: int, p: RoomPlan.Placed, root: RoomSection) -> void:
+	for k: int in p.info.doors.size():
+		var door_info: SectionInfo.Door = p.info.doors[k]
+		var key := Vector2i(index, k)
+		var slot: int = plan.door_slots.get(key, -1)
+		var door: ExitDoor = root.get_node(door_info.path) as ExitDoor
+		door.slot = slot
+		for node: Node in root.find_all(WorldEnemy):
+			var enemy := node as WorldEnemy
+			if enemy.role == RoomRules.Role.GUARD and enemy.door_slot == door_info.local_slot:
+				enemy.door_slot = slot
+				enemy.encounter = plan.guard_encounters.get(key)
+				enemy.name = "G%d_%s" % [index, enemy.name]
+
+
+static func _optionals(plan: RoomPlan, index: int, p: RoomPlan.Placed, root: RoomSection) -> void:
+	var slot_number: int = 0
+	for k: int in p.info.optionals.size():
+		var enemy: WorldEnemy = root.get_node(p.info.optionals[k].path) as WorldEnemy
+		var key := Vector2i(index, k)
+		if plan.optional_picks.has(key):
+			enemy.encounter = plan.optional_picks[key]
+			enemy.name = "O%d_%s" % [index, enemy.name]
+			enemy.optional_slot = slot_number
+			slot_number += 1
+		else:
+			enemy.get_parent().remove_child(enemy)
+			enemy.free()
+
+
+static func _spots(plan: RoomPlan, index: int, p: RoomPlan.Placed, root: RoomSection, layout: RoomLayout) -> void:
+	for k: int in p.info.spots.size():
+		var spot: Node3D = root.get_node(p.info.spots[k].path) as Node3D
+		var key := Vector2i(index, k)
+		if not plan.kept_spots.has(key):
+			spot.get_parent().remove_child(spot)
+			spot.free()
+		elif key == plan.well:
+			# The room world swaps the spot for the well: it needs the spot's path inside the layout.
+			layout.well_spot = NodePath(String(root.name) + "/" + String(p.info.spots[k].path))
+
+
+static func _caps(p: RoomPlan.Placed, root: RoomSection) -> void:
+	for j: int in p.info.sockets.size():
+		if p.used[j]:
+			continue
+		var socket: SectionInfo.Socket = p.info.sockets[j]
+		var rect: Rect2 = RoomPlan.cap_rect(socket.pos, socket.dir, socket.width)
+		var wall := WallBlock.new()
+		wall.name = "Cap%d" % j
+		wall.collision_mask = 0
+		wall.size = Vector3(rect.size.x, 0.7, rect.size.y)
+		wall.color = CAP_COLOR
+		wall.position = Vector3(rect.get_center().x, 0, rect.get_center().y)
+		root.add_child(wall)

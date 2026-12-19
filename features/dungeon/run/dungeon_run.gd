@@ -479,13 +479,37 @@ func _announce_room() -> void:
 
 
 #region Rooms and doors
+## The seed of the stitched room on screen (-1: a hand-made room).
+func get_room_seed() -> int:
+	return _room_seed
+
+
+## Debug: rebuilds the room on screen from [param seed_value] (-1 = the node's own seed). Only while exploring; the
+## witch returns to the spawn, defeated enemies and gathered spots of this room are forgotten.
+func rebuild_room(seed_value: int) -> bool:
+	if _state != State.EXPLORING or run == null or run.get_current_node() == null or run.get_current_node().recipe == null:
+		return false
+	_room_seed_override = seed_value
+	_load_node(run.get_current_node())
+	return true
+
 func _load_node(node: MapNodeData, resuming: bool = false, room_state: Dictionary = {}) -> void:
 	_next_nodes = run.map.get_next_nodes(node.id)
-	var scene: PackedScene = room_catalog.scene_for(node) if room_catalog != null else null
-	if scene == null:
-		push_error("DungeonRun: no room scene for node '%s'" % node.id)
-		return
-	_world.load_room(scene, node, _next_nodes, settings)
+	_room_seed = -1
+	var built: RoomBuilder.Built = null
+	if node.recipe != null and not is_prologue():
+		built = RoomBuilder.build(node, _next_nodes.size(), run.rng.seed, _room_seed_override)
+		_room_seed_override = -1
+	if built != null:
+		_room_seed = built.seed_value
+		_world.load_layout(built.layout, node, _next_nodes, settings, false)
+	else:
+		# A hand-made room (no recipe, or the rare fallback when no stitched layout passed its checks).
+		var scene: PackedScene = room_catalog.scene_for(node) if room_catalog != null else null
+		if scene == null:
+			push_error("DungeonRun: no room scene for node '%s'" % node.id)
+			return
+		_world.load_room(scene, node, _next_nodes, settings)
 	if resuming:
 		_world.restore_state(room_state)
 	elif not is_prologue():
@@ -709,6 +733,10 @@ func _start_level_offers(after_fight: bool) -> void:
 ## Debug menu: the rarity of each slot of the level-up offers from now on (see [method RewardGenerator.generate_offer]).
 ## Not saved; empty = the normal rolls.
 var forced_rarities: Array[int] = []
+## The seed of the stitched room on screen, -1 in a hand-made room (see [RoomBuilder]).
+var _room_seed: int = -1
+## A seed the debug menu asked for: the next room load builds from exactly it.
+var _room_seed_override: int = -1
 
 
 ## Shows the next pending level's offer, or ends the offers.
