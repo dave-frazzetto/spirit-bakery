@@ -44,7 +44,7 @@ func _world_for(node: MapNodeData, next: Array[MapNodeData]) -> RoomWorld:
 	assert_not_null(built, "a stitched room for %s" % node.id)
 	var world: RoomWorld = ROOM_WORLD.instantiate()
 	add_child_autofree(world)
-	world.load_layout(built.layout, node, next, SETTINGS, true)
+	world.load_layout(built.layout, node, next, SETTINGS)
 	return world
 
 
@@ -89,7 +89,7 @@ func test_every_room_of_the_map_loads() -> void:
 			assert_not_null(built, "%s builds a stitched room" % node.id)
 			if built == null:
 				continue
-			world.load_layout(built.layout, node, next, SETTINGS, false)
+			world.load_layout(built.layout, node, next, SETTINGS)
 		else:
 			assert_not_null(node.room, "%s has a unique room" % node.id)
 			world.load_room(node.room, node, next, SETTINGS)
@@ -176,25 +176,6 @@ func test_a_stitched_room_has_one_used_door_and_one_guard_per_link() -> void:
 		for slot: int in links:
 			expected.append(slot)
 		assert_eq(guards, expected, "one guard per used door")
-
-
-func test_map_node_overrides_replace_default_encounters() -> void:
-	var guard_fight := EncounterData.new()
-	guard_fight.enemies.assign([EnemyData.new(), EnemyData.new()])
-	var optional_fight := EncounterData.new()
-	optional_fight.enemies.assign([EnemyData.new()])
-	var node := _node(MapNodeData.Kind.COMBAT, "here")
-	node.guard_encounters.assign([null, guard_fight])
-	node.optional_encounters.assign([optional_fight])
-	var world: RoomWorld = _world_for(node, _next(2))
-	for enemy: WorldEnemy in world.get_enemies():
-		if enemy.role == RoomRules.Role.GUARD and enemy.door_slot == 1:
-			assert_eq(enemy.encounter, guard_fight)
-			assert_eq(enemy.get_actors().size(), 2)
-		elif enemy.role == RoomRules.Role.GUARD:
-			assert_ne(enemy.encounter, guard_fight, "null entry keeps the default")
-		elif enemy.optional_slot == 0:
-			assert_eq(enemy.encounter, optional_fight)
 
 
 func test_harvesting_depletes_a_spot() -> void:
@@ -411,7 +392,6 @@ func _fade_room() -> PackedScene:
 		var enemy := WorldEnemy.new()
 		enemy.name = "Group%d" % i
 		enemy.role = RoomRules.Role.OPTIONAL
-		enemy.optional_slot = i
 		enemy.encounter = encounter
 		enemy.position = places[i]
 		root.add_child(enemy)
@@ -602,7 +582,7 @@ func test_the_final_room_has_a_shop_and_a_well_besides_the_boss() -> void:
 	assert_not_null(built, "the final room builds")
 	var world: RoomWorld = ROOM_WORLD.instantiate()
 	add_child_autofree(world)
-	world.load_layout(built.layout, final, [] as Array[MapNodeData], SETTINGS, false)  # as the game loads a stitched room
+	world.load_layout(built.layout, final, [] as Array[MapNodeData], SETTINGS)  # as the game loads a stitched room
 	assert_not_null(world.get_centrepiece(), "the final room has its feature")
 	assert_eq(world.get_centrepiece().kind, MapNodeData.Kind.SHOP, "and it is a shop")
 	assert_not_null(world.get_well(), "the final room has a well")

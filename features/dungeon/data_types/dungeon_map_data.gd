@@ -1,10 +1,8 @@
 class_name DungeonMapData
 extends Resource
 ## A dungeon map (SDD 8.1): a graph of [MapNodeData] plus the reward pool used
-## after each combat. This is what a run plays. Hand-made maps are authored as
-## [DungeonLayout] scenes (`data/dungeon/abyss_map.tscn`) and converted with
-## [method DungeonLayout.to_map_data]; a procedural generator can build it directly
-## (fill [member nodes], then call [method compute_levels]).
+## after each combat. This is what a run plays. [MapBuilder] generates it from the run's seed (PRD
+## `generated-dungeon-map`); the prologue builds its one-room map with [method single].
 
 ## Size of the map area on the dungeon screen (node positions are inside it).
 const AREA := Vector2(1720, 700)
@@ -12,6 +10,20 @@ const AREA := Vector2(1720, 700)
 @export var display_name: String = "The Abyss"
 @export var nodes: Array[MapNodeData] = []
 @export var reward_pool: RewardPool
+
+
+## A map of one room (the prologue): a start that is also the final node, with [param room] as its hand-made room.
+static func single(id: StringName, room: PackedScene, name: String = "") -> DungeonMapData:
+	var map := DungeonMapData.new()
+	map.display_name = name
+	var node := MapNodeData.new()
+	node.id = id
+	node.is_final = true
+	node.room = room
+	node.map_position = Vector2(80.0, 351.0)
+	map.nodes.append(node)
+	map.compute_levels()
+	return map
 
 
 func get_node_data(id: StringName) -> MapNodeData:
@@ -105,8 +117,7 @@ func _walk(node: MapNodeData, trail: Array, out: Array[Array]) -> void:
 
 
 ## Returns human readable problems (empty when the map is usable). [param require_final_well]: the real dungeon's final
-## room always has a well, so its node must name a [member MapNodeData.well_spot] or have a recipe that can place one (the
-## prologue's one-room map does not).
+## room always has a well, so its node must have a recipe that can place one (the prologue's one-room map does not).
 func validate(require_final_well: bool = false) -> PackedStringArray:
 	var problems := PackedStringArray()
 	var seen: Dictionary[StringName, bool] = {}
@@ -123,7 +134,7 @@ func validate(require_final_well: bool = false) -> PackedStringArray:
 		if node.is_final and not node.is_combat() and node.kind != MapNodeData.Kind.SHOP:
 			problems.append("final node '%s' must be a combat or a shop (a last shop before the boss)" % node.id)
 		if require_final_well and node.is_final and not node.can_have_well():
-			problems.append("final node '%s' must be able to have a well: a well_spot, or a recipe whose final table has a well chance (the final room always has a well)" % node.id)
+			problems.append("final node '%s' must be able to have a well: a recipe whose final table has a well chance (the final room always has a well)" % node.id)
 		for next_id: StringName in node.next:
 			var target: MapNodeData = get_node_data(next_id)
 			if target == null:

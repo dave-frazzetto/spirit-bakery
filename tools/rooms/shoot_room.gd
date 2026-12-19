@@ -4,7 +4,8 @@ extends Node
 ## shows at the spawn). Exits by itself (and after [constant TIME_LIMIT] seconds whatever happens).
 ##   $GODOT --always-on-top --path . res://tools/rooms/shoot_room.tscn -- <layout.tscn> <out_dir> [kind=combat] [links=2] [level=2]
 ##   $GODOT --always-on-top --path . res://tools/rooms/shoot_room.tscn -- stitch <out_dir> <node_id> [run_seed=1]
-## The second form builds the stitched room of a node of data/dungeon/abyss_map.tscn (its recipe) from a run seed.
+## The second form builds the stitched room of a node of the dungeon map generated from the run seed (its recipe); the node ids
+## depend on the seed: an unknown id lists the map's.
 ## kind: combat | cauldron | campfire | altar | shop | final (a perk kind places its feature at the FeatureSpot).
 
 const ROOM_WORLD: PackedScene = preload("res://features/dungeon/world/room_world.tscn")
@@ -39,14 +40,19 @@ func _run() -> void:
 	var built: RoomBuilder.Built = null
 	var base: String = ""
 	if stitching:
-		var map: DungeonMapData = DungeonLayout.build(load("res://data/dungeon/abyss_map.tscn") as PackedScene)
-		node = map.get_node_data(StringName(args[2])) if args.size() > 2 else null
+		var run_seed: int = int(args[3]) if args.size() > 3 else 1
+		var built_map: MapBuilder.Built = MapBuilder.build(load(MapGenerationSettings.DEFAULT_PATH) as MapGenerationSettings, run_seed)
+		var map: DungeonMapData = built_map.map if built_map != null else null
+		node = map.get_node_data(StringName(args[2])) if map != null and args.size() > 2 else null
 		if node == null or node.recipe == null:
-			printerr("no stitched node '%s' in the map" % (args[2] if args.size() > 2 else ""))
+			var ids: PackedStringArray = []
+			if map != null:
+				for n: MapNodeData in map.nodes:
+					ids.append(String(n.id))
+			printerr("no stitched node '%s' in the map of run seed %d (nodes: %s)" % [args[2] if args.size() > 2 else "", run_seed, ", ".join(ids)])
 			get_tree().quit(2)
 			return
 		next = map.get_next_nodes(node.id)
-		var run_seed: int = int(args[3]) if args.size() > 3 else 1
 		built = RoomBuilder.build(node, next.size(), run_seed)
 		if built == null:
 			printerr("no stitched room for %s with run seed %d" % [node.id, run_seed])
@@ -72,7 +78,7 @@ func _run() -> void:
 	world.preview_layout = null
 	add_child(world)
 	if built != null:
-		world.load_layout(built.layout, node, next, SETTINGS, false)
+		world.load_layout(built.layout, node, next, SETTINGS)
 	else:
 		world.load_room(layout, node, next, SETTINGS)
 	var root_layout: RoomLayout = world.get_layout()

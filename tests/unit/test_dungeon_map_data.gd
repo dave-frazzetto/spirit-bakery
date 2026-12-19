@@ -1,8 +1,7 @@
 extends GutTest
-## Dungeon maps: the shipped hand-made map is PLAYABLE (any layout a designer
-## draws must pass these), the DungeonLayout scene converts to DungeonMapData,
-## and validation catches broken maps. The exact shape of the map is not tested
-## on purpose: designers edit it freely and it will later be generated.
+## Dungeon maps: a map generated with the shipped settings is PLAYABLE (any settings a designer
+## tunes must pass these), the one-room map of the prologue builds, and validation catches broken maps.
+## The exact shape of a map is not tested on purpose (see test_map_generator / test_map_check).
 
 var map: DungeonMapData
 
@@ -38,24 +37,28 @@ func test_edges_only_go_forward() -> void:
 #endregion
 
 
-#region Layout scene -> map data
-func test_layout_scene_builds_ids_positions_links_and_levels() -> void:
-	var layout := DungeonLayout.new()
-	var a: MapMarker = _marker(layout, "a", Vector2(0, 0))
-	var b: MapMarker = _marker(layout, "b", Vector2(300, 0))
-	var c: MapMarker = _marker(layout, "c", Vector2(600, 0))
-	a.next = [b, c] as Array[Control]
-	b.next = [c] as Array[Control]
-	c.is_final = true
-	var data: DungeonMapData = layout.to_map_data()
-	layout.free()
-	assert_eq(data.nodes.size(), 3)
-	assert_eq(data.get_node_data(&"a").next, [&"b", &"c"] as Array[StringName])
-	assert_eq(data.get_node_data(&"a").map_position, MapMarker.SIZE * 0.5, "position is the marker centre")
+#region Maps built in code
+func test_a_node_level_is_the_longest_route_to_it() -> void:
+	var data := DungeonMapData.new()
+	data.nodes = [_node(&"a", [&"b", &"c"]), _node(&"b", [&"c"]), _node(&"c", [], true)] as Array[MapNodeData]
+	data.compute_levels()
 	assert_eq(data.get_node_data(&"a").level, 1)
 	assert_eq(data.get_node_data(&"b").level, 2)
 	assert_eq(data.get_node_data(&"c").level, 3, "level is the longest route to the node")
 	assert_eq(data.validate(), PackedStringArray())
+
+
+func test_a_one_room_map_is_a_start_that_is_the_final_node() -> void:
+	var room := PackedScene.new()
+	var data: DungeonMapData = DungeonMapData.single(&"only", room, "Somewhere")
+	assert_eq(data.nodes.size(), 1)
+	var node: MapNodeData = data.get_node_data(&"only")
+	assert_true(node.is_final)
+	assert_eq(node.room, room)
+	assert_eq(node.level, 1)
+	assert_eq(data.get_start_nodes(), [node] as Array[MapNodeData])
+	assert_eq(data.validate(), PackedStringArray())
+	assert_eq(data.display_name, "Somewhere")
 
 
 func test_a_final_node_without_a_well_is_reported_when_asked() -> void:
@@ -65,25 +68,9 @@ func test_a_final_node_without_a_well_is_reported_when_asked() -> void:
 		if node.is_final:
 			final = node
 	assert_not_null(final)
-	final.well_spot = NodePath()
 	final.recipe = null
 	assert_eq(map.validate().size(), 0, "not required by default")
-	assert_eq(map.validate(true).size(), 1, "the final room must name a well spot or have a recipe that places a well")
-
-
-func test_layout_reports_problems_as_editor_warnings() -> void:
-	var layout := DungeonLayout.new()
-	add_child_autofree(layout)
-	_marker(layout, "lonely", Vector2.ZERO)
-	assert_gt(layout._get_configuration_warnings().size(), 0, "dead end / no final is reported")
-
-
-func _marker(layout: DungeonLayout, id: String, pos: Vector2) -> MapMarker:
-	var m := MapMarker.new()
-	m.name = id
-	m.position = pos
-	layout.add_child(m)
-	return m
+	assert_eq(map.validate(true).size(), 1, "the final room must have a recipe that places a well")
 #endregion
 
 

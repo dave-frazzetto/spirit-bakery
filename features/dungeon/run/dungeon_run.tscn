@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://features/dungeon/run/dungeon_run.gd" id="1"]
-[ext_resource type="PackedScene" path="res://data/dungeon/abyss_map.tscn" id="2"]
+[ext_resource type="Resource" path="res://data/dungeon/map_generation_settings.tres" id="2"]
 [ext_resource type="Resource" path="res://data/dungeon/dungeon_settings.tres" id="4"]
 [ext_resource type="PackedScene" path="res://features/dungeon/perks/campfire.tscn" id="5"]
 [ext_resource type="PackedScene" path="res://features/dungeon/perks/cauldron.tscn" id="6"]
@@ -20,7 +20,7 @@
 
 [node name="DungeonRun" type="Node"]
 script = ExtResource("1")
-layout = ExtResource("2")
+map_settings = ExtResource("2")
 settings = ExtResource("4")
 campfire_overlay = ExtResource("5")
 cauldron_overlay = ExtResource("6")

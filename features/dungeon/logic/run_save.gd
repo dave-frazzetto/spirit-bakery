@@ -6,7 +6,8 @@ extends RefCounted
 ##
 ## Shape:
 ## [codeblock]
-## { "map": "res://data/dungeon/abyss_map.tscn",   # the map the run walks, rebuilt from its layout scene
+## { "map_seed": int,            # the seed the dungeon map was generated from (MapBuilder), so the map is rebuilt, not stored
+##   "map_settings": int,        # fingerprint of the map generation settings: a changed rule or number drops the run
 ##   "library": int,              # version of the room sections the map's recipes use (0: none): a stitched room only
 ##                                # comes back the same while it matches; a mismatch drops the run
 ##   "run": RunState.to_dict(),
@@ -28,9 +29,9 @@ const MAX_SEED := 4294967295
 ## path or recipe): the caller then redirects Continue to the bakery ([constant SaveScenes.KEY_CONTINUE_AS]), it never
 ## stores `{}`. [param room] is [code]RoomWorld.snapshot_state()[/code]. A non-empty [param checkpoint] (see
 ## [method checkpoint]) replaces the live run, room and fight (a save during a fight restarts it) and the offer.
-static func encode(run: RunState, map_path: String, room: Dictionary, offer: Array[CardData],
+static func encode(run: RunState, map_seed: int, map_settings: MapGenerationSettings, room: Dictionary, offer: Array[CardData],
 		story_records: Array[StringName], announced: bool, checkpoint: Dictionary = {}) -> Dictionary:
-	if run == null or run.ended or run.health < 1 or map_path.is_empty() or run.current_node_id == &"":
+	if run == null or run.ended or run.health < 1 or map_seed < 0 or map_settings == null or run.current_node_id == &"":
 		return {}
 	var run_block: Dictionary = checkpoint["run"] if not checkpoint.is_empty() else run.to_dict()
 	if run_block.is_empty():
@@ -46,7 +47,8 @@ static func encode(run: RunState, map_path: String, room: Dictionary, offer: Arr
 	for key: StringName in story_records:
 		records.append(String(key))
 	return {
-		"map": map_path,
+		"map_seed": map_seed,
+		"map_settings": map_settings.fingerprint(),
 		"library": run.map.library_version() if run.map != null else 0,
 		"run": run_block,
 		"room": checkpoint["room"] if not checkpoint.is_empty() else room,
@@ -71,14 +73,16 @@ static func checkpoint(run: RunState, room: Dictionary, enemy_id: StringName, fi
 
 
 ## Reads a saved dungeon dictionary (never modified, nothing in the result aliases it). Returns `{"error": String, ...}`;
-## when the error is "" the rest is set: `map` (DungeonMapData), `map_path`, `run` (RunState, max HP from the stars
+## when the error is "" the rest is set: `map` (DungeonMapData), `map_seed`, `run` (RunState, max HP from the stars
 ## lit now), `raw_run` and `raw_room` (copies of the saved blocks, to write the same bytes again), `room`
 ## (`{"spots": {String: int}, "defeated": Array[StringName]}`), `announced`, `offer` (Array[CardData]), `fight` (`{}`
 ## or `{"enemy": StringName, "seed": int}`) and `story_records` (Array[StringName]).
-## [param map_override] stands in for the map the file names (tests build one in memory); the path is still read.
-static func decode(data: Dictionary, map_override: DungeonMapData = null) -> Dictionary:
+## The map is rebuilt from `map_seed` with [param settings]; [param map_override] stands in for it (tests build one in
+## memory), the seed and the settings fingerprint are still read and checked.
+static func decode(data: Dictionary, settings: MapGenerationSettings, map_override: DungeonMapData = null) -> Dictionary:
 	var r := SaveReader.new(data)
-	var map_path: String = r.text("map")
+	var map_seed: int = r.integer("map_seed", 0)
+	var saved_settings: int = r.integer("map_settings", 0)
 	var announced: bool = r.boolean("announced")
 	var offer: Array[CardData] = r.cards("offer")
 	var records: Array[StringName] = r.ids("story_records")
@@ -89,8 +93,10 @@ static func decode(data: Dictionary, map_override: DungeonMapData = null) -> Dic
 	if r.error.is_empty() and not fight.is_empty() and not offer.is_empty():
 		r.fail("a fight and an offer on screen together")
 	var map: DungeonMapData = null
+	if r.error.is_empty() and settings != null and saved_settings != settings.fingerprint():
+		r.fail("the map settings changed")
 	if r.error.is_empty():
-		map = map_override if map_override != null else _build_map(map_path, r)
+		map = map_override if map_override != null else _build_map(map_seed, settings, r)
 	if r.error.is_empty() and map != null:
 		var saved_library: int = int(data.get("library", 0))
 		if saved_library != map.library_version():
@@ -105,14 +111,14 @@ static func decode(data: Dictionary, map_override: DungeonMapData = null) -> Dic
 	if not r.error.is_empty():
 		return {"error": r.error}
 	return {
-		"error": "", "map": map, "map_path": map_path, "run": run, "raw_run": raw_run, "raw_room": raw_room,
+		"error": "", "map": map, "map_seed": map_seed, "run": run, "raw_run": raw_run, "raw_room": raw_room,
 		"room": room, "announced": announced, "offer": offer, "fight": fight, "story_records": records,
 	}
 
 
 ## The hook [method SaveScenes.validate_resume] calls at launch: why the saved run cannot be resumed, or "".
 static func validate_resume(data: Dictionary) -> String:
-	return String(decode(data)["error"])
+	return String(decode(data, load(MapGenerationSettings.DEFAULT_PATH) as MapGenerationSettings)["error"])
 
 
 ## The room block: spots (path -> presses left) and defeated enemy names. Types are strict, the names are not checked
@@ -151,12 +157,12 @@ static func _fight(raw: Variant, r: SaveReader) -> Dictionary:
 	return {"enemy": StringName(enemy), "seed": fight_seed}
 
 
-static func _build_map(map_path: String, r: SaveReader) -> DungeonMapData:
-	if not map_path.begins_with("res://") or not ResourceLoader.exists(map_path):
-		r.fail("map %s is gone" % map_path)
+static func _build_map(map_seed: int, settings: MapGenerationSettings, r: SaveReader) -> DungeonMapData:
+	if settings == null:
+		r.fail("no map settings")
 		return null
-	var scene: PackedScene = load(map_path) as PackedScene
-	var map: DungeonMapData = DungeonLayout.build(scene)
-	if map == null:
-		r.fail("map %s is not a dungeon layout" % map_path)
-	return map
+	var built: MapBuilder.Built = MapBuilder.build(settings, map_seed)
+	if built == null:
+		r.fail("no map for seed %d" % map_seed)
+		return null
+	return built.map

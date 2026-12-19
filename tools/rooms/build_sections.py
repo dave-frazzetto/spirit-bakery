@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Writes the room sections, the section library, the recipes and the encounter ramp of the stitched rooms.
+"""Writes the room sections, the section library and the recipes of the stitched rooms (the encounter ramp,
+data/dungeon/encounter_ramp.tres, is edited by hand).
 
     python3 tools/rooms/build_sections.py            # from the project root
 
-The output is plain Godot data (data/dungeon/sections/*.tscn, section_library.tres, recipes/*.tres,
-encounter_ramp.tres). Run it once to (re)generate the starter set; afterwards the scenes are edited like any other
+The output is plain Godot data (data/dungeon/sections/*.tscn, section_library.tres, recipes/*.tres). Run it once to (re)generate the starter set; afterwards the scenes are edited like any other
 (a designer adds a section by saving a RoomSection scene and listing it in the library). Rules every section follows
 (checked by SectionLint, in the editor and in tests/unit/test_section_library.gd):
 
@@ -488,52 +488,6 @@ def write_sections():
     print("wrote %d sections" % len(SECTIONS))
 
 
-def parse_ramp():
-    """Which encounters the hand-made map uses at which level, read from abyss_map.tscn."""
-    text = (ROOT / "data" / "dungeon" / "abyss_map.tscn").read_text()
-    res = {i: n for n, i in re.findall(r'path="res://data/encounters/(\w+)\.tres" id="(\w+)"', text)}
-    levels = {"n1_combat": 2, "n2_combat": 3, "n2_cauldron": 3, "n3a_campfire": 4, "n3a_altar": 4, "n3b_campfire": 4,
-              "n3b_altar": 4, "n4a_cauldron": 5, "n4b_combat": 5, "n5_shop": 6, "n6_final": 7}
-    guard, optional = {}, {}
-    for m in re.finditer(r'\[node name="(\w+)" type="Control" parent="\."[^\n]*\n(.*?)(?=\n\[node|\Z)', text, re.S):
-        node, body = m.group(1), m.group(2)
-        if node not in levels:
-            continue
-        for key, target in (("guard_encounters", guard), ("optional_encounters", optional)):
-            g = re.search(key + r' = .*?\(\[(.*?)\]\)', body)
-            if not g:
-                continue
-            for ref in g.group(1).split(","):
-                enc = res[ref.strip()[len('ExtResource("'):-2]]
-                if enc == "brood_queen":
-                    continue
-                target.setdefault(enc, set()).add(levels[node])
-    return guard, optional
-
-
-def write_ramp():
-    guard, optional = parse_ramp()
-    entries = []
-    for enc in sorted(set(guard) | set(optional)):
-        for role, table in (("guard", guard), ("optional", optional)):
-            if enc in table:
-                lv = table[enc]
-                entries.append((enc, min(lv), max(lv), role))
-    lines = ['[gd_resource type="Resource" script_class="EncounterRamp" format=3]', "",
-             '[ext_resource type="Script" path="res://features/dungeon/data_types/encounter_ramp.gd" id="ramp"]',
-             '[ext_resource type="Script" path="res://features/dungeon/data_types/encounter_ramp_entry.gd" id="entry"]']
-    for enc in sorted({e[0] for e in entries}):
-        lines.append('[ext_resource type="Resource" path="res://data/encounters/%s.tres" id="e_%s"]' % (enc, enc))
-    lines.append("")
-    for i, (enc, lo, hi, role) in enumerate(entries):
-        lines.append('[sub_resource type="Resource" id="r%d"]\nscript = ExtResource("entry")\nencounter = ExtResource("e_%s")\nmin_level = %d\nmax_level = %d\nas_guard = %s\nas_optional = %s\n'
-                     % (i, enc, lo, hi, "true" if role == "guard" else "false", "true" if role == "optional" else "false"))
-    lines += ["[resource]", 'script = ExtResource("ramp")',
-              "entries = Array[ExtResource(\"entry\")]([%s])" % ", ".join('SubResource("r%d")' % i for i in range(len(entries)))]
-    (ROOT / "data" / "dungeon" / "encounter_ramp.tres").write_text("\n".join(lines) + "\n")
-    print("wrote %d ramp entries" % len(entries))
-
-
 def write_recipes():
     d = ROOT / "data" / "dungeon" / "recipes"
     d.mkdir(parents=True, exist_ok=True)
@@ -554,5 +508,4 @@ if __name__ == "__main__":
     build_sections()
     build_boss_halls()
     write_sections()
-    write_ramp()
     write_recipes()

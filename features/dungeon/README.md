@@ -16,18 +16,21 @@ time (next section), the final room too: it is built around the one boss section
 and no room catalog.
 
 As built: each room has its own silhouette (fork, ring, serpentine, hub, bridge, spiral, cross, comb, cavern, bazaar,
-terraced hall), one door per link each with exactly one guard (`door_slot`), optional enemies in `optional_slot`s that
-match `MapNodeData.optional_encounters` (up to six), one `FeatureSpot` hidden deep (a perk or shop
+terraced hall), one door per link each with exactly one guard (`door_slot`), optional enemies (up to six), one `FeatureSpot` hidden deep (a perk or shop
 node; `RoomWorld.load_room` instances the `Centrepiece` of the node's kind there), at times an optional enemy as a
 blocker of the feature or the exit, a special `GatheringSpot` near the feature, a bush or barrel near the spawn, and a
-well spot (`well_spot`) in the rooms with a well. The node name of a `WorldEnemy` is its enemy id, so names must be
+well spot (`RoomLayout.well_spot`) in the rooms with a well. The node name of a `WorldEnemy` is its enemy id, so names must be
 unique within a room. The checker is `tests/support/room_layout_check.gd` (run it with
 `tests/support/run_layout_check.gd`, or `test_room_layouts` for the whole map); `tools/rooms/shoot_room.tscn` takes the
 overview and spawn screenshots.
 
+## The dungeon map
+
+The map is generated, not authored (PRD `generated-dungeon-map`, ADR `dungeon-maps-are-generated-from-the-run-seed`): `DungeonRun` picks a seed when a run starts, `MapBuilder.build(settings, seed)` returns the `DungeonMapData` (a layered graph: the hand-made edge, 1 to 3 nodes per middle level, the stitched final room; every route the same length; 1 or 2 doors per room; a campfire before the final room, at most one shop, no perk twice in a row, siblings of a level differ), and `RunState.start` takes the same seed. Every number and rule is in `data/dungeon/map_generation_settings.tres` (`MapGenerationSettings`: rows by level in `MapStage`, weights, rules, the edge and final templates). `tools/rooms/map_report.gd -- [maps]` prints what it produces, `tools/rooms/shoot_map.tscn` photographs maps with the overview. The prologue is a one-node map built by `PrologueSettings.build_map()`. The payload key `DungeonRun.KEY_MAP_SEED` (debug, tests) generates the map from a given seed; the debug menu's Dungeon tab shows the seed.
+
 ## Stitched rooms
 
-A node with `MapNodeData.recipe` (set on the marker in `data/dungeon/abyss_map.tscn`: every node but the edge)
+A node with `MapNodeData.recipe` (set by `MapGenerator` from the map settings: every node but the edge)
 plays a room assembled at run time (it sets no `room`); PRD `stitched-room-interiors`, ADR
 `room-interiors-are-stitched-from-socketed-sections-by-a-seeded-recipe`, section authoring guide `data/dungeon/sections/README.md`; the generator's numbers (fights, gathering spots, wells, shape, checks) are the one table `data/dungeon/generation_settings.tres` by room kind and map level, see "Tuning the generator" there.
 `DungeonRun._load_node` asks `RoomBuilder.build(node, doors, run.rng.seed)`: the room seed is `RoomSeed.for_node(run seed, node id,
@@ -55,8 +58,8 @@ the older flow tests walk stitched rooms too (`DungeonTestSupport.load_map()` ke
 
 ## The edge of the abyss (start node)
 
-The map opens with `n0_edge`, a COMBAT marker whose `room` is `abyss_edge_room`: a long corridor over the void with the witch at one end and, out of her first view, the
-abyss entrance (door 0, to `n1_combat`) guarded by the Strange Creature (`data/encounters/abyss_edge.tres`). Nothing to
+The map opens with `n0_edge`, a COMBAT node (the `edge` template of `map_generation_settings.tres`) whose `room` is `abyss_edge_room`: a long corridor over the void with the witch at one end and, out of her first view, the
+abyss entrance (door 0, to the level 2 room) guarded by the Strange Creature (`data/encounters/abyss_edge.tres`). Nothing to
 gather; the fight is mandatory because the guard holds the only door. Obi's intro to it is the story beat
 `data/story/obi_strange_creature.tres` (trigger `fight_starting`, condition `encounter == abyss_edge`, once per game
 through the story flag `obi_strange_creature_seen`). Every dungeon fight hands the combat overlay its story context
@@ -82,7 +85,7 @@ greeting beat is once per shop node per run). Beats live in `data/story` (design
 
 Scene id `prologue` (`run/prologue_run.tscn`): an inherited `dungeon_run.tscn` whose `prologue` field holds
 `data/dungeon/prologue.tres` (`PrologueSettings`: map, deck, start health, fall, ambush, flashback text and fade,
-next scene: structure only). New Game routes there. The map `data/dungeon/prologue_map.tscn` is one final stop with no links,
+next scene: structure only). New Game routes there. The map is one final stop with no links (`PrologueSettings.build_map()`, built in code from `room`),
 played in its own room `data/dungeon/unique_rooms/prologue_room.tscn`: a dark copy of the abyss edge (`light_scale` 0.35) whose
 door is a dead end (`ExitDoor.dead_end`: looks closed, never opens, leads nowhere, keeps its guard) and whose guard is
 `data/encounters/prologue_abyss_devourer.tres` (the Abyss Devourer alone: 5000 HP, used only here, four attacks that grow until the last one kills through any block). It is not connected to the dungeon map. The deck is `data/decks/intro.tres` (its own hidden cost-1 cards `data/cards/prologue_*.tres`, never in the reward pool: no sequence can
@@ -153,21 +156,17 @@ In a depth fight the badges that would overlap on screen slide apart, every fram
    `features/dungeon/world/` (`WorldEnemy`, `GatheringSpot`, `ExitDoor`, `Pentagram`, `Centrepiece`) and `core/world/`
    (`WallBlock`, `GroundPatch`, `PlaceholderBillboard`).
 2. `WorldEnemy`: set `encounter` (the default fight), `role` (OPTIONAL, GUARD or BOSS), `door_slot` (guard: which exit door
-   it blocks, 0..n-1) or `optional_slot` (optional enemies). A guard blocks its door until it is defeated; the boss blocks the
+   it blocks, 0..n-1; optional enemies need neither). A guard blocks its door until it is defeated; the boss blocks the
    pentagram.
 3. `GatheringSpot`: label (bush, tree, barrel), `yields` per press and total `presses`. Keep at least one spot in the entry
    room that yields enough for one recipe.
 4. `ExitDoor`: its `slot` is the index into the node's `next` links; doors beyond the number of links are hidden, unless
    `dead_end` is set (a prop door: looks closed, never opens, keeps its guard). `RoomLayout.light_scale` dims or brightens a room.
-5. A unique room is named in its node's `room` field on the map marker; a stitched room needs a section instead (see `data/dungeon/sections/README.md`).
+5. A unique room is named in its node's `room` field (the edge and the prologue: the templates in `data/dungeon/map_generation_settings.tres` and `data/dungeon/prologue.tres`); a stitched room needs a section instead (see `data/dungeon/sections/README.md`).
 
-## Per-node encounter overrides
+## Encounters
 
-Encounters ramp with the node level (PRD `dreams-card-pool` slice 3, SDD 6 FR-33), hand-placed here: level 2 guards are one or two enemies (`mite_pair`, `beetle_lone`), level 3 two (`sac_and_mite`, `husk_lone`), level 5 three to four mixed archetypes with kill-order puzzles (`husk_wisp_beetle`), the final node's boss is `brood_queen` and its optionals have four; each optional fight sits on its node's tier. At most 4 enemies per encounter. The room scenes' default encounters (`combat_room`, `final_room`) point at ramp fights. Enemies spawned mid-fight (splits) get a world actor from `WorldCombatStage.add_enemy_actor(slot, near_slot, enemy)` (a `PlaceholderBillboard` beside its spawner); `RoomWorld.finish_fight` calls `free_spawned()` on a win or a loss.
-
-In `abyss_map.tscn` a `MapMarker` (combat or final) has `guard_encounters` (index = exit door slot; on the final node index 0
-is the boss) and `optional_encounters` (index = optional enemy slot). A missing index or an empty entry keeps the room's
-default encounter. `EncounterData.substance_reward` sets the substance a win gives. Rewards (SDD 6 FR-25): there is no guard tier. Every
+Encounters ramp with the node level (PRD `dreams-card-pool` slice 3, SDD 6 FR-33): a stitched room takes each guard and optional enemy from `data/dungeon/encounter_ramp.tres` (`EncounterRamp`, by map level) and the boss from the boss section; a hand-made room (the edge, the prologue) carries its encounters on its own `WorldEnemy` nodes. There are no per-node encounter lists. `EncounterData.substance_reward` sets the substance a win gives. Rewards (SDD 6 FR-25): there is no guard tier. Every
 Obi level-up (ADR `obi-levels-trigger-card-offers`: bones earned are Obi's EXP, `logic/obi_level.gd`, one offer per level gained, queued in `DungeonRun`) offers cards through `RewardGenerator.generate_offer(level, rng)` with `level` = the node's
 `MapNodeData.level` (the first node is 1); `RewardPool` holds the curve (`uncommon_per_level`, `uncommon_cap`,
 `rare_per_level`, `rare_cap`), each offer slot rolls its rarity on its own (common takes the rest, empty buckets fall back
@@ -199,7 +198,7 @@ with the tree and stop on abandon. `tools/sfx/generate_reveal_sfx.py` writes the
 rarities" (the live run's next offers, through `LiveRunControl`).
 Look at it with `$GODOT --path . res://tools/reveal/shoot_reveal.tscn -- <out_dir> cur 2,4,open` (rarities c / u / r, moments in seconds).
 
-Sacrificial wells (PRD `obi-level-and-sacrificial-well`): a map node's `well_spot` names a gathering spot of its room
+Sacrificial wells (PRD `obi-level-and-sacrificial-well`): a stitched room's `RoomLayout.well_spot` names a gathering spot of its room
 that `RoomWorld` replaces with `world/sacrificial_well.tscn` (id = node id). Approaching it fires `well_approached`,
 then `ui/WellPanel` ("Feed N bones" / "Leave"); `logic/well_rules.gd` prices (8 + 4 per earlier well), refuses the
 poor (greyed Feed) and the healthy (nothing spent), heals and spends the well; replies are `well_answered` beats and
@@ -237,17 +236,17 @@ Abandoning is the pause menu's "Abandon run" action (two presses: "Really leave?
 running fight or perk overlay, ends the run as lost (no Obi line, gathered items kept) and goes to the bakery (ADR
 `abandon-run-lives-in-the-pause-menu-and-works-from-any-state`).
 
-- The route sim (`tests/support/route_sim.gd`, CLI `run_route_sim.gd`) reads `data/dungeon/abyss_map.tscn`, the unique rooms and the stitched plans of each node (`RoomPlanner`), so map and room edits (links, guards, encounters) are reflected in it; re-run it after such edits.
+- The route sim (`tests/support/route_sim.gd`, CLI `run_route_sim.gd`) plays a generated map per run seed (`MapBuilder`), the unique rooms and the stitched plans of each node (`RoomPlanner`), so map, room and encounter edits are reflected in it; re-run it after such edits (`tools/rooms/map_report.gd` and `generation_report.gd` print what the settings produce).
 
 ## Saving and resuming
 
-A run is saved at room level (PRD `save-game` FR-13, ADR `dungeon-resume-is-room-level-and-fights-restart-from-turn-1`). `DungeonRun` registers `_save_provider` with `SaveScenes` when the run walks a layout scene (injected `map_data`, as in tests, and the prologue are not saved). The data (`RunSave`, node-free): the map path, `RunState.to_dict()`, the room's changing state (`RoomWorld.snapshot_state()`: presses left per gathering spot by its path inside the layout, names of beaten enemies), the Obi offer on screen, `announced` (the room's arrival lines finished; false replays them), the fight checkpoint and the once-per-run story records.
+A run is saved at room level (PRD `save-game` FR-13, ADR `dungeon-resume-is-room-level-and-fights-restart-from-turn-1`). `DungeonRun` registers `_save_provider` with `SaveScenes` when the run walks a generated map (injected `map_data`, as in tests, and the prologue are not saved). The data (`RunSave`, node-free): the map seed and the map settings fingerprint (the map is rebuilt, never stored; a changed rule or number drops the run), `RunState.to_dict()`, the room's changing state (`RoomWorld.snapshot_state()`: presses left per gathering spot by its path inside the layout, names of beaten enemies), the Obi offer on screen, `announced` (the room's arrival lines finished; false replays them), the fight checkpoint and the once-per-run story records.
 
 - Autosaves: room entered, fight start, fight won (after substance and bones are in the run, so the save holds the win).
 - A fight is never saved mid-turn. At fight start `_fight_checkpoint` keeps the run, the room and the fight seed; every save while the fight lasts (manual, focus-out, main menu, even the closing dialogue) writes it, and Continue starts that fight again at once from turn 1 with the same seed.
 - Open overlays (perk, shop, well, inventory, map, deck) are not restored: their effects are already in the run. A pending Obi offer comes back with the same three cards (the level counts as offered only once chosen or skipped).
 - An ended or lost run, or one that cannot be described (a card without a path or merge recipe), saves as the bakery (`SaveScenes.KEY_CONTINUE_AS`).
-- Layout edits: gathering spot paths and enemy names in the room block are matched against the layout and unknown ones ignored; an unknown map node or a card that no longer exists makes the saved run invalid, and Continue then opens the bakery with the rest of the save kept.
+- Layout edits: gathering spot paths and enemy names in the room block are matched against the layout and unknown ones ignored; an unknown map node, a map whose settings changed or a card that no longer exists makes the saved run invalid, and Continue then opens the bakery with the rest of the save kept.
 
 ## Enemy patrol and chase
 

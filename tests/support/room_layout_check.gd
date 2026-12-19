@@ -7,8 +7,8 @@ extends RefCounted
 ## Rules checked: one used exit door per link with exactly one guard each (the final room: one boss, no doors); a perk
 ## node has a [FeatureSpot] (and gets a centrepiece of its kind), a combat or final node has none; the final room has a
 ## pentagram, a boss and a well; fights (all guards count as one, plus the optionals) between [constant MIN_FIGHTS] and
-## [constant MAX_FIGHTS]; a gathering spot within [constant SPAWN_SPOT_RADIUS] metres of the spawn; the well spot
-## resolves; and none of the exit doors, guards, boss, pentagram or feature stands inside the real game camera's
+## [constant MAX_FIGHTS]; a gathering spot within [constant SPAWN_SPOT_RADIUS] metres of the spawn; the layout's well
+## spot (stitched rooms) becomes a well; and none of the exit doors, guards, boss, pentagram or feature stands inside the real game camera's
 ## frustum at the spawn (desktop base window size, walls ignored; feet and head heights both tested).
 
 const ROOM_WORLD: PackedScene = preload("res://features/dungeon/world/room_world.tscn")
@@ -26,7 +26,6 @@ static func check(layout_scene: PackedScene, node: MapNodeData, map: DungeonMapD
 	if layout_scene == null:
 		return ["no room layout"] as Array[String]
 	var problems: Array[String] = []
-	_check_well_spot(layout_scene, node, problems)
 	var settings := load(SETTINGS_PATH) as DungeonSettings
 	return _run(func(world: RoomWorld, next: Array[MapNodeData]) -> void: world.load_room(layout_scene, node, next, settings),
 			node, map, problems)
@@ -37,16 +36,16 @@ static func check_stitched(layout: RoomLayout, node: MapNodeData, map: DungeonMa
 	var problems: Array[String] = []
 	var settings := load(SETTINGS_PATH) as DungeonSettings
 	var well_spot: NodePath = layout.well_spot
-	return _run(func(world: RoomWorld, next: Array[MapNodeData]) -> void: world.load_layout(layout, node, next, settings, false),
+	return _run(func(world: RoomWorld, next: Array[MapNodeData]) -> void: world.load_layout(layout, node, next, settings),
 			node, map, problems, func(world: RoomWorld, found: Array[String]) -> void:
 				if not well_spot.is_empty() and world.get_well() == null:
 					found.append("the well spot '%s' did not become a well" % well_spot)
 				if well_spot.is_empty() and world.get_well() != null:
-					found.append("a well without a well spot"), true)
+					found.append("a well without a well spot"))
 
 
 static func _run(load_room: Callable, node: MapNodeData, map: DungeonMapData, problems: Array[String],
-		extra: Callable = Callable(), stitched: bool = false) -> Array[String]:
+		extra: Callable = Callable()) -> Array[String]:
 	var tree: SceneTree = Engine.get_main_loop() as SceneTree
 	if tree == null:
 		problems.append("no SceneTree to load the room in")
@@ -68,7 +67,7 @@ static func _run(load_room: Callable, node: MapNodeData, map: DungeonMapData, pr
 	else:
 		_check_doors_and_fights(world, node, next, problems)
 		_check_feature(world, null, node, problems)
-		_check_final(world, node, problems, stitched)
+		_check_final(world, node, problems)
 		_check_gathering(world, problems)
 		_check_view(world, node, problems)
 		if extra.is_valid():
@@ -148,28 +147,15 @@ static func _check_feature(world: RoomWorld, layout_scene: PackedScene, node: Ma
 			problems.append("a combat or final room must not have a Centrepiece")
 
 
-static func _check_final(world: RoomWorld, node: MapNodeData, problems: Array[String], stitched: bool = false) -> void:
+static func _check_final(world: RoomWorld, node: MapNodeData, problems: Array[String]) -> void:
 	if not node.is_final:
 		if world.get_pentagram() != null:
 			problems.append("only the final room has a pentagram")
 		return
 	if world.get_pentagram() == null:
 		problems.append("the final room has no pentagram")
-	if not stitched and node.well_spot.is_empty():
-		problems.append("the final node has no well_spot")
-	elif world.get_well() == null:
+	if world.get_well() == null:
 		problems.append("the final room has no well")
-
-
-static func _check_well_spot(layout_scene: PackedScene, node: MapNodeData, problems: Array[String]) -> void:
-	if node.well_spot.is_empty():
-		return
-	var instance: Node = layout_scene.instantiate()
-	if instance.get_node_or_null(node.well_spot) == null:
-		problems.append("well_spot '%s' does not name a node of the layout" % node.well_spot)
-	elif not (instance.get_node_or_null(node.well_spot) is GatheringSpot):
-		problems.append("well_spot '%s' is not a GatheringSpot" % node.well_spot)
-	instance.free()
 
 
 static func _check_gathering(world: RoomWorld, problems: Array[String]) -> void:
