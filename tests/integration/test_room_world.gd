@@ -271,7 +271,14 @@ func test_combat_stage_anchors_follow_the_actors() -> void:
 	stage.play_death(0, 0.0)
 	assert_eq(stage.is_anchor_below(CombatStage.WITCH), true, "the witch's badges always hang below")
 	assert_eq(stage.is_anchor_below(CombatStage.FAMILIAR), true, "so do Obi's")
-	assert_eq(stage.is_anchor_below(0), not world.get_fight_plan().is_depth(), "enemy badges stand above in depth only")
+	assert_eq(stage.is_anchor_below(0), false, "enemy intent and health stand above the head")
+	assert_true(stage.splits_badges(0), "and what the enemy carries hangs under its feet")
+	assert_false(stage.splits_badges(CombatStage.WITCH), "the witch keeps one column")
+	var head: Vector2 = stage.get_screen_anchor(0)
+	var feet: Vector2 = stage.get_feet_anchor(0)
+	assert_true(feet.is_finite())
+	assert_lt(head.y, feet.y, "the head column is above the feet column on the screen")
+	assert_eq(stage.get_feet_anchor(guard.encounter.enemies.size()), Vector2.INF, "no actor beyond the group")
 	await world.release_camera(0.0)
 	assert_true(world.get_camera().is_following())
 	assert_true(world.get_camera().lens_is_follow(), "the lens is the follow lens again")
@@ -344,7 +351,9 @@ func test_the_flat_row_keeps_the_old_camera() -> void:
 		points.append(actor.get_top_global())
 	assert_almost_eq(world.get_camera().global_position, world.get_camera().framing_position(points), Vector3.ONE * 0.01)
 	var stage := world.make_combat_stage(guard) as WorldCombatStage
-	assert_true(stage.is_anchor_below(0), "enemy badges hang below in the row")
+	assert_false(stage.is_anchor_below(0), "enemy intent and health stand above the head in the row too")
+	assert_true(stage.splits_badges(0), "with the effects under the feet")
+	assert_lt(stage.get_screen_anchor(0).y, stage.get_feet_anchor(0).y)
 
 
 func test_a_spawn_takes_the_first_free_place_and_nobody_moves() -> void:
@@ -365,6 +374,8 @@ func test_a_spawn_takes_the_first_free_place_and_nobody_moves() -> void:
 		if Vector2(place.x - spawned.global_position.x, place.z - spawned.global_position.z).length() < 0.01:
 			on_a_place = true
 	assert_true(on_a_place, "the spawn stands on one of the places, in world space")
+	assert_true(stage.get_feet_anchor(guard.get_actors().size()).is_finite(), "a spawned enemy gets its feet column anchor")
+	assert_true(stage.splits_badges(guard.get_actors().size()), "and split badges")
 	for i: int in before.size():
 		assert_eq(guard.get_actors()[i].global_position, before[i], "nobody already standing moves")
 	stage.free_spawned()
@@ -566,9 +577,13 @@ func test_depth_badges_keep_raw_anchors_in_the_flat_row() -> void:
 	var fight: WorldEnemy = _group(world, "Group0")
 	await world.frame_fight(fight, 0.0)
 	var stage := world.make_combat_stage(fight) as WorldCombatStage
-	var sizes: Dictionary[int, Vector2] = {CombatStage.WITCH: Vector2(200, 80), 0: Vector2(200, 80), 1: Vector2(200, 80)}
+	var sizes: Dictionary[int, Vector2] = {CombatStage.WITCH: Vector2(200, 80), 0: Vector2(200, 80), 1: Vector2(200, 80),
+			CombatStage.feet_key(0): Vector2(150, 80)}
 	var anchors: Dictionary[int, Vector2] = stage.resolve_badge_anchors(sizes, 0.1, true)
 	for slot: int in sizes:
-		assert_eq(anchors[slot], stage.get_screen_anchor(slot), "slot %d is not slid" % slot)
+		if slot >= CombatStage.FEET_KEY:
+			assert_eq(anchors[slot], stage.get_feet_anchor(slot - CombatStage.FEET_KEY), "the feet column is not slid")
+		else:
+			assert_eq(anchors[slot], stage.get_screen_anchor(slot), "slot %d is not slid" % slot)
 	world.end_fight_staging(true)
 #endregion
