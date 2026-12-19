@@ -3,6 +3,9 @@ type: Product Requirements Document
 title: Generated dungeon map
 description: The dungeon map (the node graph of rooms a run walks) is generated from the run's seed by a node-free generator under one settings file; every route is the same length and obeys perk rules; the hand-authored map scene and the per-node encounter overrides are removed
 tags: []
+generated:
+  by: arkouda/0.8.0
+  at: 2026-12-19T21:32:11Z
 status: stable
 lifecycle: approved
 owner: []
@@ -56,6 +59,12 @@ run walks the same graph with the same perks in the same places, so the choices 
 
 - New node kinds (elite fights, mystery events); a map that reveals as it is walked; a run length other than 7 levels; generating the
   prologue's one-room map (it stays a one-node map built from its room).
+
+## Success Metrics
+
+- Two runs with different seeds walk different maps; one run rebuilds the identical map after Continue (FR-1).
+- Every map a run plays passes `MapCheck`: each route has the same length and obeys the perk rules (FR-2, FR-5, FR-6).
+- Retuning widths, perk shares, weights or rules needs no code change, only the settings file (FR-7).
 
 ## Open questions
 
