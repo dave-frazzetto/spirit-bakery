@@ -27,8 +27,8 @@ func _open_shop_front(demo_seen: bool = true) -> ShopFront:
 	_grant(&"unlocks_espresso_machine")
 	_grant(&"unlocks_milk_steamer")
 	_stock_plenty()
-	# The high tier: every unlocked drink may be ordered, and popularity can still rise.
-	Popularity.set_value(DayCycle.bakery_settings().popularity_tier_high_from)
+	# Popularity can still rise from here.
+	Popularity.set_value(DayCycle.bakery_settings().popularity_max / 2)
 	DayCycle.open_shop()
 	return await route(&"shop_front") as ShopFront
 

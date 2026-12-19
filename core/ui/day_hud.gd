@@ -1,7 +1,7 @@
 class_name DayHud
 extends PanelContainer
 ## Top-right day HUD for the kitchen and the shop front (PRD bakery-day-loop FR-9): "Day N", the Obols counter
-## (a placeholder coin), the Go to sleep moon and, under them, the shop's popularity with its tier word and a bar
+## (a placeholder coin), the Go to sleep moon and, under them, the shop's popularity and a bar
 ## (PRD cafe-and-popularity FR-6); a "+N" / "-N" floats under it when popularity moves. Reads GameState and follows
 ## EventBus.obols_changed and popularity_changed; no logic. Hosts may fly coins to [method coin_global_center].
 
@@ -9,10 +9,10 @@ extends PanelContainer
 @export var day_format: String = "Day %d"
 ## Tooltip of the Obols counter.
 @export var obols_tooltip: String = "Obols: the bakery's savings"
-## Popularity line: {value} the popularity, {tier} its tier word.
-@export var popularity_format: String = "Popularity {value} · {tier}"
+## Popularity line: {value} the popularity.
+@export var popularity_format: String = "Popularity {value}"
 ## Tooltip of the popularity row.
-@export var popularity_tooltip: String = "Popularity: served guests raise it, failures lower it. Higher popularity brings more cafe guests and lets them order pricier pastries."
+@export var popularity_tooltip: String = "Popularity: served guests raise it, failures lower it. Higher popularity brings more cafe guests, arriving faster."
 
 @export_group("Popularity float")
 ## Colour of the "+N" float.
@@ -47,8 +47,7 @@ func refresh() -> void:
 	_day_label.text = day_format % GameState.day
 	_obols_label.text = str(GameState.obols)
 	var settings: BakerySettings = DayCycle.bakery_settings()
-	_popularity_label.text = popularity_format.format({"value": GameState.popularity,
-			"tier": Popularity.tier_name(Popularity.tier(), settings)})
+	_popularity_label.text = popularity_format.format({"value": GameState.popularity})
 	_popularity_bar.min_value = settings.popularity_min
 	_popularity_bar.max_value = maxi(settings.popularity_max, settings.popularity_min + 1)
 	_popularity_bar.value = GameState.popularity

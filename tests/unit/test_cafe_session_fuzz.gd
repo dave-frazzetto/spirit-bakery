@@ -28,10 +28,6 @@ func _random_settings() -> BakerySettings:
 	var s := BakerySettings.new()
 	s.popularity_min = 0
 	s.popularity_max = [0, 10, 100][_rng.randi_range(0, 2)]
-	s.popularity_tier_mid_from = _rng.randi_range(0, 60)
-	s.popularity_tier_high_from = _rng.randi_range(s.popularity_tier_mid_from, 100)
-	s.cost_tier_mid_from = _rng.randi_range(0, 8)
-	s.cost_tier_high_from = _rng.randi_range(s.cost_tier_mid_from, 15)
 	s.serve_win_popularity = _rng.randi_range(-2, 8)
 	s.serve_fail_factor = _rng.randf_range(0.0, 2.0)
 	s.table_service_money_bonus = _rng.randf_range(-0.5, 1.0)

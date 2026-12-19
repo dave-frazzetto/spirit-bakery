@@ -3,7 +3,6 @@
 [ext_resource type="Script" path="res://features/bakery/recipe_row.gd" id="1"]
 [ext_resource type="PackedScene" path="res://core/ui/item_icon.tscn" id="2"]
 [ext_resource type="PackedScene" path="res://core/ui/night_clock.tscn" id="3"]
-[ext_resource type="Script" path="res://core/ui/coin_icon.gd" id="5"]
 
 [node name="RecipeRow" type="PanelContainer"]
 custom_minimum_size = Vector2(0, 124)
@@ -29,36 +28,6 @@ size_flags_horizontal = 3
 size_flags_vertical = 4
 mouse_filter = 2
 theme_override_constants/separation = 4
-
-[node name="NameRow" type="HBoxContainer" parent="HBox/Text"]
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 18
-
-[node name="CostPips" type="HBoxContainer" parent="HBox/Text/NameRow"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_vertical = 4
-mouse_filter = 1
-theme_override_constants/separation = 3
-
-[node name="Pip1" type="Control" parent="HBox/Text/NameRow/CostPips"]
-custom_minimum_size = Vector2(20, 20)
-layout_mode = 2
-mouse_filter = 2
-script = ExtResource("5")
-
-[node name="Pip2" type="Control" parent="HBox/Text/NameRow/CostPips"]
-custom_minimum_size = Vector2(20, 20)
-layout_mode = 2
-mouse_filter = 2
-script = ExtResource("5")
-
-[node name="Pip3" type="Control" parent="HBox/Text/NameRow/CostPips"]
-custom_minimum_size = Vector2(20, 20)
-layout_mode = 2
-mouse_filter = 2
-script = ExtResource("5")
 
 [node name="Ingredients" type="HFlowContainer" parent="HBox/Text"]
 unique_name_in_owner = true

@@ -22,9 +22,6 @@ func before_each() -> void:
 	_settings.popularity_start = 50
 	_settings.customers_per_session_base = 2
 	_settings.customers_per_session_max = 2
-	# Buns are a low cost tier, tarts a mid one.
-	_settings.cost_tier_mid_from = _tart.walk_in_price
-	_settings.cost_tier_high_from = _tart.walk_in_price + 10
 	DayCycle.book_override = book
 	DayCycle.bakery_settings_override = _settings
 	GameState.start_new_game()
