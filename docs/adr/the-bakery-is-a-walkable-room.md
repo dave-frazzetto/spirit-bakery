@@ -27,4 +27,6 @@ The bakery is a small walkable 2.5D room built like the shop front from `core/wo
 
 ## Consequences
 
-One interaction idiom in every room. Placeholder boxes and candles until art arrives.
+One interaction idiom in every room.
+
+The room follows the game's 2.5D rule: the world (floor, walls, timbers, doors) is 3D, everything standing in it is flat 2D art. Props are labelled `PlaceholderBillboard`s until art arrives, never modelled meshes; the cauldron is the animated 2D `Cauldron` drawn live into a viewport and shown on a billboard. It looks like a witch's hut: wooden boards and beams.

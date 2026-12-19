@@ -48,6 +48,11 @@ extends Node3D
 	set(value):
 		back_texture = value
 		_rebuild()
+## Material the art is drawn with instead of the plain sprite (the bakery's cauldron: live art with a soft glow).
+@export var art_material: Material:
+	set(value):
+		art_material = value
+		_rebuild()
 ## 1 = fully faces the camera (leans back by the whole pitch), 0 = stands vertical.
 @export_range(0.0, 1.0, 0.05) var lean: float = 0.6
 
@@ -316,6 +321,7 @@ func _rebuild() -> void:
 		var body_px := Vector2i(roundi(block_size.x * PIXELS_PER_METRE), roundi(block_size.y * PIXELS_PER_METRE))
 		tex = ImageTexture.create_from_image(PlaceholderPainter.paint(body_px, color, eyes and not facing_away, decoration))
 	_sprite.texture = tex
+	_sprite.material_override = art_material
 	var tex_size: Vector2 = tex.get_size()
 	_sprite.pixel_size = block_size.x / maxf(tex_size.x, 1.0)
 	_image_height_m = tex_size.y * _sprite.pixel_size
