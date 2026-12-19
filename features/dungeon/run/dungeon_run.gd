@@ -139,6 +139,7 @@ func receive_payload(payload: Dictionary) -> void:
 	instant = bool(payload.get(KEY_INSTANT, false))
 	_combat_settings = payload.get(KEY_COMBAT_SETTINGS) as Resource
 	_resume = payload.get(SaveScenes.KEY_RESUME, {})
+	_skip_to_generated = bool(payload.get(SceneRouter.KEY_SKIP_TO_GENERATED, false))
 
 
 func _ready() -> void:
@@ -229,6 +230,8 @@ func _ready() -> void:
 			_set_state(State.ENDED)
 			return
 		start = run.get_current_node()
+	if _skip_to_generated and resumed.is_empty() and not is_prologue():
+		start = _skip_to_first_generated(start)
 	if not resumed.is_empty():
 		_load_node(start, true, resumed["room"])
 		_resume_run(resumed)
@@ -495,6 +498,23 @@ func rebuild_room(seed_value: int) -> bool:
 	_load_node(node)
 	return true
 
+## Debug: walks the run on from [param from] to the first node whose room is stitched (a recipe), as if the guards
+## before it were beaten; returns it, or [param from] when the map has none.
+func _skip_to_first_generated(from: MapNodeData) -> MapNodeData:
+	var node: MapNodeData = from
+	for _step: int in run.map.nodes.size():
+		if node.recipe != null:
+			return node
+		var next: MapNodeData = null
+		for candidate: MapNodeData in run.map.get_next_nodes(node.id):
+			if next == null or candidate.recipe != null:
+				next = candidate
+		if next == null or not run.enter_node(next.id):
+			break
+		node = next
+	return run.get_current_node()
+
+
 func _load_node(node: MapNodeData, resuming: bool = false, room_state: Dictionary = {}) -> void:
 	_next_nodes = run.map.get_next_nodes(node.id)
 	_room_seed = -1
@@ -747,6 +767,7 @@ func _start_level_offers(after_fight: bool) -> void:
 ## Not saved; empty = the normal rolls.
 var forced_rarities: Array[int] = []
 ## The seed of the stitched room on screen, -1 in a hand-made room (see [RoomBuilder]).
+var _skip_to_generated: bool = false
 var _room_seed: int = -1
 ## A seed the debug menu asked for: the next room load builds from exactly it.
 var _room_seed_override: int = -1

@@ -37,7 +37,7 @@ and the well; `RoomPlanCheck` must pass (reachability on a `WalkGrid`, feature d
 floor around enemies); `RoomAssembler` builds the `RoomLayout`, which `RoomWorld.load_layout` takes. If every one of the recipe's `max_attempts`
 (400) seeds fails (practically never) there is no room to play: the host logs an error and ends the run. `RoomPlanner` (node-free)
 finds the plan, `RoomBuilder` assembles it, and the route sim reads the same plans. A saved run stores `library` (the sections' version): a changed library
-drops the run. Debug: the debug menu's Dungeon tab (room seed, rebuild), `tools/rooms/shoot_room.tscn -- stitch <out_dir> <node> [seed]`.
+drops the run. Debug: the debug menu's Dungeon tab (room seed, rebuild), its bottom bar button "Skip to first generated room" (a fresh game with the intro seen, then the dungeon payload key `SceneRouter.KEY_SKIP_TO_GENERATED` starts the run past `n0_edge` in the first stitched room), `tools/rooms/shoot_room.tscn -- stitch <out_dir> <node> [seed]`.
 Tests: `test_room_generator`, `test_room_plan_check`, `test_walk_grid`, `test_section_lint`, `test_section_library`,
 `test_encounter_ramp`, `test_stitched_run_save`, and `test_stitched_rooms` (real data through `RoomLayoutCheck.check_stitched`);
 the older flow tests walk stitched rooms too (`DungeonTestSupport.load_map()` keeps the recipes).
