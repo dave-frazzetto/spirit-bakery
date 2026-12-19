@@ -13,7 +13,7 @@
 script = ExtResource("1")
 display_name = "Brood Queen"
 placeholder_color = Color(0.55, 0.2, 0.35, 1)
-max_health = 95
+max_health = 70
 actions = Array[ExtResource("2")]([ExtResource("4"), ExtResource("5"), ExtResource("6")])
 traits_text = "Boss. At half health she molts: cleansed."
 immune_to = Array[StringName]([&"sleep"])

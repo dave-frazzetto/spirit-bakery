@@ -5,8 +5,9 @@ extends RefCounted
 ##
 ## The witch starts with the starter deck and the max health of data/new_game.tres, carried between fights, with
 ## Obi's Heart lit and nothing else (sacrifice unlocked, built through [FamiliarModifiers] exactly as the game does).
-## Campfires heal as the campfire perk does; cauldron, altar and shop nodes are skipped (no card changes); wells are
-## ignored. Each won fight gives its bones (Obi's EXP, data/dungeon/dungeon_settings.tres) and every Obi level gained
+## Campfires heal as the campfire perk does; cauldron, altar and shop nodes are skipped (no card changes); a node's
+## sacrificial well is fed (WellRules, bones for health) right before its guard or boss fight when the heal would not
+## be wasted ([member use_wells]). Each won fight gives its bones (Obi's EXP, data/dungeon/dungeon_settings.tres) and every Obi level gained
 ## ([ObiLevel]) offers a reward from the real [RewardGenerator] at the node's depth (map level), picked by a policy
 ## ("rarest" or "random", see [method CombatRunSim.pick_from]).
 ##
@@ -14,6 +15,8 @@ extends RefCounted
 ## are @tool 3D nodes): a guard stands at each used exit door, the final room has the boss, optional enemies exist
 ## where the room places them, and the map node's guard_encounters / optional_encounters override their encounters
 ## (null or missing entries keep the room's), mirroring RoomWorld.load_room and _override_for.
+##
+## Planned optional fights are skipped below [member optional_min_health] of max health.
 ##
 ## Metric: per run, the share of combat nodes cleared along the route (a node is cleared when its guard or boss
 ## fight is won; the boss counts). The route (doors, optional fights taken) is planned up front from the run seed
@@ -27,6 +30,31 @@ const CATALOG_PATH := "res://data/dungeon/room_catalog.tres"
 const NEW_GAME_PATH := "res://data/new_game.tres"
 const OBI_ID: StringName = &"obi"
 const DUNGEON_SETTINGS_PATH := "res://data/dungeon/dungeon_settings.tres"
+const WELL_SETTINGS_PATH := "res://data/dungeon/well_settings.tres"
+
+## Off: wells are ignored (the yardstick before wells were modelled).
+static var use_wells: bool = true
+## A planned optional fight is skipped when the witch's health is below this share of her max (a player at low health
+## walks past optional enemies). 0 takes every planned optional.
+static var optional_min_health: float = 0.5
+
+## Obi's stars in the order a player is assumed to buy them, one rank per star bought: the Heart first (it unlocks
+## sacrifice), then the defense and attack branches alternately, the healing star early. [method loadout_for_day] takes a prefix of it.
+const STAR_BUY_ORDER: Array[StringName] = [
+	&"obi_heart", &"lantern_wick", &"might_desperation", &"lantern_glow", &"lantern_wick", &"lantern_shelter",
+	&"might_desperation", &"lantern_glow", &"lantern_wick", &"might_shellbreaker", &"might_desperation",
+	&"lantern_shelter", &"lantern_glow", &"might_shellbreaker", &"might_blaze", &"lantern_shelter",
+	&"might_shellbreaker", &"might_blaze", &"might_blaze",
+]
+## Stars owned at the start of day N's run (index N - 1; past the end the last value holds). The run of a day comes
+## before that day's cafe, so day 1 has nothing. A rough estimate of a good player's Obols (about 19, 41, 88, 178,
+## 278 by the end of days 1-5 at star prices 10 + 5 per star, the Espresso Machine bought later); a sim assumption,
+## not a rule of the game.
+const STARS_BY_DAY: Array[int] = [0, 1, 2, 4, 6, 8, 9, 10]
+
+## Star ranks of the sim's witch: star id -> rank. Null means Obi's Heart only (the FR-34 yardstick); an empty
+## dictionary means no star at all (sacrifice locked). Set by the runner (`stars=` / `day=`), read by [method play_run].
+static var star_ranks: Variant = null
 
 ## Room scene path -> its enemies (see [method room_enemies]).
 static var _room_cache: Dictionary = {}
@@ -127,6 +155,29 @@ static func heart_only_mods() -> FamiliarModifiers:
 #endregion
 
 
+## The first [param count] stars of [constant STAR_BUY_ORDER] as star id -> rank.
+static func loadout(count: int) -> Dictionary:
+	var ranks: Dictionary = {}
+	for i: int in mini(count, STAR_BUY_ORDER.size()):
+		var id: StringName = STAR_BUY_ORDER[i]
+		ranks[id] = int(ranks.get(id, 0)) + 1
+	return ranks
+
+
+## The assumed stars of day [param day]'s run (see [constant STARS_BY_DAY]).
+static func loadout_for_day(day: int) -> Dictionary:
+	var index: int = clampi(day - 1, 0, STARS_BY_DAY.size() - 1)
+	return loadout(STARS_BY_DAY[index])
+
+
+## Familiar modifiers for [member star_ranks] (Obi's Heart only when it is null), built through FamiliarModifiers.
+static func witch_mods() -> FamiliarModifiers:
+	if star_ranks == null:
+		return heart_only_mods()
+	var roster: FamiliarRoster = load(FamiliarModifiers.ROSTER_PATH) as FamiliarRoster
+	return FamiliarModifiers.from_ranks(roster, {OBI_ID: (star_ranks as Dictionary).duplicate()})
+
+
 #region One run
 ## Plans a route from the start: at every node a random next node, and on each combat node the exit door (the
 ## index of the chosen next node) and which optional fights are taken (each with [param optional_chance]). Uses
@@ -166,9 +217,11 @@ static func play_run(map: DungeonMapData, catalog: DungeonRoomCatalog, run_seed:
 	pick_rng.seed = run_seed * 15485863
 	var plan: Array[Dictionary] = plan_route(map, catalog, route_rng, optional_chance)
 	var max_health: int = (load(NEW_GAME_PATH) as NewGameConfig).max_health
-	var run: RunState = RunState.start(map, CombatSim.load_starter_deck(), max_health, run_seed, heart_only_mods())
+	var mods: FamiliarModifiers = witch_mods()
+	var run: RunState = RunState.start(map, CombatSim.load_starter_deck(), max_health, run_seed, mods)
 	var heal_fraction: float = CombatRunSim.campfire_heal_fraction()
 	var dungeon_settings: DungeonSettings = load(DUNGEON_SETTINGS_PATH) as DungeonSettings
+	var well_settings: WellSettings = load(WELL_SETTINGS_PATH) as WellSettings
 	var route: PackedStringArray = []
 	var combat_total: int = 0
 	for step: Dictionary in plan:
@@ -207,8 +260,13 @@ static func play_run(map: DungeonMapData, catalog: DungeonRoomCatalog, run_seed:
 			queue.append({"enc": guards[guard_key], "role": "boss" if node.is_final else "guard"})
 		var node_cleared: bool = true
 		for fight: Dictionary in queue:
+			if fight["role"] == "optional" and run.health < optional_min_health * run.max_health:
+				continue
 			fight_index += 1
 			var enc: EncounterData = fight["enc"]
+			if use_wells and fight["role"] != "optional" and not node.well_spot.is_empty() and well_settings != null \
+					and run.max_health - run.health >= WellRules.heal_amount(run, well_settings):
+				WellRules.feed(run, node.id, well_settings)
 			var f: Dictionary = _fight(run, enc, run_seed * 31 + fight_index, run_seed * 977 + fight_index, settings)
 			if f["stuck"]:
 				stuck += 1

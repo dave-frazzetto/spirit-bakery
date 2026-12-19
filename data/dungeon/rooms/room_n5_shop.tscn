@@ -22,7 +22,7 @@
 [ext_resource type="Resource" path="res://data/encounters/husk_lone.tres" id="e_husk_lone"]
 [ext_resource type="Resource" path="res://data/encounters/moth_and_beetle.tres" id="e_moth_and_beetle"]
 [ext_resource type="Resource" path="res://data/encounters/puffcap_swarm.tres" id="e_puffcap_swarm"]
-[ext_resource type="Resource" path="res://data/encounters/sacs_and_beetle.tres" id="e_sacs_and_beetle"]
+[ext_resource type="Resource" path="res://data/encounters/sac_and_beetle.tres" id="e_sacs_and_beetle"]
 [ext_resource type="Resource" path="res://data/encounters/wisp_lone.tres" id="e_wisp_lone"]
 
 [sub_resource type="Resource" id="IA_trim_flour_1"]
