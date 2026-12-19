@@ -21,7 +21,7 @@ func _play_to_end(timeline: StringName) -> Dictionary:
 		await DialogueManager.play(timeline)
 		state["done"] = true
 	runner.call()
-	for i: int in 400:
+	for i: int in 1200:
 		if state["done"]:
 			break
 		await wait_seconds(0.05)
