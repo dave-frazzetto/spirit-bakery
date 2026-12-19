@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="TourSteps" format=3]
+
+[ext_resource type="Script" uid="uid://chn365akgyox4" path="res://core/data_types/tour_steps.gd" id="1"]
+[ext_resource type="Script" uid="uid://502aq7i8ver0" path="res://core/data_types/tour_step.gd" id="2"]
+
+[sub_resource type="Resource" id="step_pastries"]
+script = ExtResource("2")
+area = &"pastries"
+line = "Welcome to our shop! Everything we baked tonight is here, fresh and ready to sell."
+
+[sub_resource type="Resource" id="step_sign"]
+script = ExtResource("2")
+area = &"sign"
+line = "When you're ready, walk up to the sign and press E to open. We open once a night, and the guests come in by themselves."
+touch_line = "When you're ready, walk up to the sign and tap the button to open. We open once a night, and the guests come in by themselves."
+
+[resource]
+script = ExtResource("1")
+steps = Array[ExtResource("2")]([SubResource("step_pastries"), SubResource("step_sign")])

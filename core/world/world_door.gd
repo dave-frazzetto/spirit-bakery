@@ -40,6 +40,19 @@ extends WorldSpot
 		glow_range = value
 		_refresh()
 
+@export_group("Hint")
+## Colour of the plate and the light while the door is hinted ([method set_hint]).
+@export var hint_color: Color = Color(1.0, 0.82, 0.35)
+## Plate strength range: it breathes between the two.
+@export_range(0.0, 1.0, 0.01) var hint_min: float = 0.3
+@export_range(0.0, 1.0, 0.01) var hint_max: float = 0.95
+## The light's strength at the top of a breath.
+@export_range(0.0, 8.0, 0.1) var hint_energy: float = 3.5
+## Breaths per second.
+@export_range(0.1, 4.0, 0.05) var hint_speed: float = 1.1
+
+var _hint_on: bool = false
+var _time: float = 0.0
 var _locked: bool = false
 var _note_text: String = ""
 
@@ -58,6 +71,26 @@ func _ready() -> void:
 	for post: MeshInstance3D in _posts:
 		post.material_override = post.material_override.duplicate()
 	_refresh()
+
+
+func _process(delta: float) -> void:
+	_time += delta
+	var breath: float = 0.5 + 0.5 * sin(_time * TAU * hint_speed)
+	(_plate.material_override as StandardMaterial3D).albedo_color = Color(hint_color, lerpf(hint_min, hint_max, breath))
+	_light.light_energy = lerpf(hint_energy * 0.3, hint_energy, breath)
+	(_panel.material_override as StandardMaterial3D).emission_energy_multiplier = lerpf(hint_min, hint_max, breath)
+
+
+## A strong breathing golden glow that says "come here" (off by default; a locked door never shows it).
+func set_hint(on: bool) -> void:
+	if on == _hint_on:
+		return
+	_hint_on = on
+	_refresh()
+
+
+func is_hint_on() -> bool:
+	return _hint_on
 
 
 ## Locks the door (dimmed, no glow) or opens it again.
@@ -96,6 +129,15 @@ func _refresh() -> void:
 	_light.light_color = Color(glow_color.r, glow_color.g, glow_color.b)
 	_light.light_energy = glow_energy
 	_light.omni_range = glow_range
+	var hinted: bool = _hint_on and not _locked
+	if hinted:
+		_plate.visible = true
+		_light.visible = true
+		_light.light_color = hint_color
+	# The plate hides behind a wall the door stands in, so the panel itself lights up too.
+	(_panel.material_override as StandardMaterial3D).emission_enabled = hinted
+	(_panel.material_override as StandardMaterial3D).emission = hint_color
+	set_process(hinted)
 	_sign.visible = not sign_text.is_empty()
 	_sign.text = sign_text
 	_sign.modulate = sign_color * tone

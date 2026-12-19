@@ -53,6 +53,11 @@ func _note(shop: ShopFront) -> void:
 			_seen[key] = _seen.get(key, 0) + 1
 
 
+func before_each() -> void:
+	await super.before_each()
+	see_shop_onboarding()
+
+
 func after_each() -> void:
 	Engine.time_scale = 1.0
 	InputMode.set_touch(false)

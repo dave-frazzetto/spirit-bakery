@@ -26,6 +26,12 @@ func after_each() -> void:
 	await wait_physics_frames(2)
 
 
+## The shop's onboarding counts as seen: Obi's tours would freeze the cafe until somebody clicks them away.
+func see_shop_onboarding() -> void:
+	for flag: StringName in [ShopOnboarding.OPEN_FLAG, ShopOnboarding.SERVE_FLAG, ShopOnboarding.SLEEP_FLAG]:
+		GameState.set_flag(flag)
+
+
 ## Routes to [param scene_id] and waits until the scene is current.
 func route(scene_id: StringName, payload: Dictionary = {}) -> Node:
 	SceneRouter.goto(scene_id, payload)

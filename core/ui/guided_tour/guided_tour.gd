@@ -1,22 +1,20 @@
-class_name OnboardingTour
+class_name GuidedTour
 extends Control
-## First-time guided tour of the planning screen (Night Shift SDD 15). Dims the
-## screen around one highlighted area per step and shows the speaker's line in
-## a box styled like the dialogue box. A click or ui_accept advances, Skip ends
-## it; finishing or skipping sets [constant SEEN_FLAG]. While it runs it covers
-## the whole screen, so the panel underneath ignores input.
+## A guided tour over any screen (Night Shift SDD 15): dims the screen around one highlighted area per step and shows
+## the speaker's line in a box styled like the dialogue box. A click or ui_accept advances, Skip (or Esc) ends it;
+## finishing or skipping sets the story flag given to [method play]. While it runs it covers the whole screen, so what
+## is underneath ignores the mouse; the host stops its own keyboard input while [method is_running].
 ##
-## It only READS from the panel ([method PlanningPanel.highlight_rect],
-## [method PlanningPanel.has_addable_recipe]); remove it and planning still works.
+## The host says where things are: [method play] takes a Callable giving the screen rectangle of a step's area. It is
+## read every frame, so the highlight follows a thing that moves. Used by the bakery (the spell book's recipe tour, Go
+## to sleep) and the shop front (opening, serving, Go to sleep).
 
 ## Emitted when the tour ends (finished or skipped).
 signal ended(skipped: bool)
+## The highlighted area of a [member TourStep.press_target] step was clicked: the tour has just ended, the host does
+## what that area does.
+signal target_pressed(area: StringName)
 
-## Story flag set when the tour was finished or skipped.
-const SEEN_FLAG := &"night_shift_tour_seen"
-
-## The steps (area name + line), designer data.
-@export var tour: TourSteps = preload("res://data/night_shift/tour_steps.tres")
 ## Colour of the dimmed part of the screen.
 @export var dim_color: Color = Color(0.03, 0.02, 0.06, 0.72):
 	set(value):
@@ -35,7 +33,14 @@ const SEEN_FLAG := &"night_shift_tour_seen"
 ## Seconds the speech box takes to fade in on each step.
 @export_range(0.0, 1.0, 0.01) var step_fade_time: float = 0.18
 
-var _source: PlanningPanel = null
+var _tour: TourSteps = null
+## area (StringName) -> its global screen Rect2 (no area = nothing highlighted).
+var _area_rect: Callable = Callable()
+## Story flag set when the running tour ends.
+var _seen_flag: StringName = &""
+## The highlighted rectangle now, in local space.
+var _target: Rect2 = Rect2()
+var _laid_out_for: Vector2 = Vector2.ZERO
 var _index: int = -1
 var _fade: Tween = null
 ## Horizontal space the box's stylebox takes around the line.
@@ -62,24 +67,21 @@ func _ready() -> void:
 	gui_input.connect(_on_gui_input)
 
 
-## Starts the tour over [param panel] when it was never seen and something can be
-## planned (SDD 16.2). Returns true when it started.
-func maybe_start(panel: PlanningPanel) -> bool:
-	if not BookTabs.tour_may_start() or panel == null or not panel.has_addable_recipe():
+## Starts [param tour]. [param area_rect] (StringName -> Rect2) gives each area's global screen rectangle;
+## [param seen_flag] is the story flag set when the tour is finished or skipped. False when there is nothing to show.
+func play(tour: TourSteps, area_rect: Callable, seen_flag: StringName) -> bool:
+	if tour == null or tour.steps.is_empty() or is_running():
 		return false
-	if tour == null or tour.steps.is_empty():
-		return false
-	start(panel)
-	return true
-
-
-## Starts the tour over [param panel] unconditionally.
-func start(panel: PlanningPanel) -> void:
-	_source = panel
+	_tour = tour
+	_area_rect = area_rect
+	_seen_flag = seen_flag
 	_index = -1
-	BookTabs.record_onboarding()
+	# One step has nothing to count or skip.
+	_step_label.visible = tour.steps.size() > 1
+	_skip_button.visible = tour.steps.size() > 1
 	show()
 	advance()
+	return true
 
 
 func is_running() -> bool:
@@ -93,10 +95,10 @@ func current_step() -> int:
 ## Goes to the next step, or ends the tour after the last one.
 func advance() -> void:
 	_index += 1
-	if _index >= tour.steps.size():
+	if _index >= _tour.steps.size():
 		_end(false)
 		return
-	_show_step(tour.steps[_index])
+	_show_step(_tour.steps[_index])
 
 
 func skip() -> void:
@@ -107,32 +109,28 @@ func skip() -> void:
 func _end(skipped: bool) -> void:
 	hide()
 	_index = -1
-	_source = null
-	GameState.set_flag(SEEN_FLAG)
+	_area_rect = Callable()
+	if _seen_flag != &"":
+		GameState.set_flag(_seen_flag)
 	ended.emit(skipped)
 
 
+func _process(_delta: float) -> void:
+	if not is_running():
+		return
+	# The thing may move (a bubble popping in, the camera settling) and the window may change.
+	var target: Rect2 = _find_target()
+	if not target.is_equal_approx(_target) or size != _laid_out_for:
+		_lay_out(target)
+
+
 func _show_step(step: TourStep) -> void:
-	var screen: Vector2 = size
-	var target: Rect2 = Rect2()
-	if _source != null and is_instance_valid(_source):
-		target = _source.highlight_rect(step.area)
-	if target.has_area():
-		target = target.grow(highlight_padding).intersection(Rect2(Vector2.ZERO, screen))
-		# Convert from global to this control's local space.
-		target.position -= global_position
-	else:
-		target = Rect2(screen * 0.5, Vector2.ZERO)
-	_place_dims(target, screen)
-	_frame.visible = target.has_area()
-	_frame.position = target.position
-	_frame.size = target.size
 	_name_label.text = step.speaker
 	_line_label.text = step.get_line()
-	_step_label.text = "%d / %d" % [_index + 1, tour.steps.size()]
-	_place_box(target, screen)
+	_step_label.text = "%d / %d" % [_index + 1, _tour.steps.size()]
+	_lay_out(_find_target())
 	# Wrapped label heights settle after one layout pass: place again then.
-	_replace_box_later.call_deferred(target, screen, _index)
+	_replace_box_later.call_deferred(_index)
 	if _fade != null and _fade.is_valid():
 		_fade.kill()
 	_box.modulate.a = 0.0
@@ -140,10 +138,31 @@ func _show_step(step: TourStep) -> void:
 	_fade.tween_property(_box, "modulate:a", 1.0, maxf(step_fade_time, 0.01))
 
 
-func _replace_box_later(target: Rect2, screen: Vector2, step_index: int) -> void:
+## The current step's area in local space, padded and kept on screen; the empty middle of the screen for none.
+func _find_target() -> Rect2:
+	var target: Rect2 = Rect2()
+	if _area_rect.is_valid():
+		target = _area_rect.call(_tour.steps[_index].area)
+	if target.has_area():
+		target.position -= global_position
+		target = target.grow(highlight_padding).intersection(Rect2(Vector2.ZERO, size))
+	return target if target.has_area() else Rect2(size * 0.5, Vector2.ZERO)
+
+
+func _lay_out(target: Rect2) -> void:
+	_target = target
+	_laid_out_for = size
+	_place_dims(target, size)
+	_frame.visible = target.has_area()
+	_frame.position = target.position
+	_frame.size = target.size
+	_place_box(target, size)
+
+
+func _replace_box_later(step_index: int) -> void:
 	await get_tree().process_frame
 	if is_running() and _index == step_index:
-		_place_box(target, screen)
+		_place_box(_target, size)
 
 
 func _place_dims(hole: Rect2, screen: Vector2) -> void:
@@ -205,6 +224,11 @@ func _on_gui_input(event: InputEvent) -> void:
 	var click: InputEventMouseButton = event as InputEventMouseButton
 	if click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT:
 		accept_event()
+		var step: TourStep = _tour.steps[_index] if is_running() else null
+		if step != null and step.press_target and _target.has_point(click.position):
+			_end(false)
+			target_pressed.emit(step.area)
+			return
 		advance()
 
 
