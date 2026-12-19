@@ -108,6 +108,8 @@ var _frame: StyleBoxEmpty
 ## The body colours from [method CardKindPalette.body_colors_of], left to right.
 var _body_colors: Array[Color] = [Color(0.16, 0.13, 0.18)]
 var _tooltip: KeywordTooltip
+## The rules text width [method _fit_art] last measured with.
+var _fitted_width: float = -1.0
 ## Hovered now (pointer, or a touch selection through [method simulate_hover]).
 var _hovered: bool = false
 ## Touch mode: the gesture of the finger on the card.
@@ -128,6 +130,7 @@ func _ready() -> void:
 		InputMode.mode_changed.connect(func(_touch: bool) -> void: _apply_input_mode())
 		_apply_input_mode()
 	_spore_overlay.draw.connect(_draw_spores)
+	_rules_label.resized.connect(_on_rules_resized)
 	_setup_hex_border()
 	visibility_changed.connect(func() -> void:
 		if not is_visible_in_tree():
@@ -347,9 +350,14 @@ func _fit_art() -> void:
 		return
 	_art.custom_minimum_size.y = ART_HEIGHT
 	_art.visible = true
+	_rules_label.add_theme_constant_override(&"line_separation", -5)
+	# Before its first layout the label has no width and its text measures as a tall column: wait for the real one
+	# (_on_rules_resized).
+	_fitted_width = _rules_label.size.x
+	if _fitted_width < SIZE.x * 0.5:
+		return
 	var vbox: Control = _art.get_parent() as Control
 	var excess: float = vbox.get_combined_minimum_size().y + 16.0 - SIZE.y
-	_rules_label.add_theme_constant_override(&"line_separation", -5)
 	if excess > 0.0:
 		_art.custom_minimum_size.y = maxf(MIN_ART_HEIGHT, ART_HEIGHT - excess)
 		excess -= ART_HEIGHT - _art.custom_minimum_size.y
@@ -359,6 +367,15 @@ func _fit_art() -> void:
 		excess = vbox.get_combined_minimum_size().y + 16.0 - SIZE.y
 		if excess > 0.0:
 			_art.visible = false
+	# Outside a container nothing shrinks the card back from the tall column measured before the first layout.
+	if not get_parent() is Container and size.y > SIZE.y:
+		size.y = SIZE.y
+
+
+## The rules text got another width (the first layout, the inset of a hexed card): its height changed too.
+func _on_rules_resized() -> void:
+	if not is_equal_approx(_rules_label.size.x, _fitted_width):
+		_fit_art.call_deferred()
 
 
 ## Long names (merged cards) drop to the readable minimum, then wrap onto more lines (the label autowraps).
