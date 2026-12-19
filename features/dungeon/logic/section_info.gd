@@ -1,0 +1,197 @@
+class_name SectionInfo
+extends RefCounted
+## What the generator knows about one room section, read once from its scene (node-free from then on, so the generator
+## and its checks run on plain data and tests can build sections by hand). Coordinates are metres on the ground plane
+## (x, z) in the section's own frame; a placed section is shifted by an integer offset.
+
+enum Dir { NORTH, EAST, SOUTH, WEST }
+
+## A socket: where another section joins.
+class Socket:
+	extends RefCounted
+	var pos: Vector2 = Vector2.ZERO
+	var dir: int = Dir.EAST
+	var width: int = 6
+
+## A place in the section that holds something (an optional enemy, a gathering spot).
+class Slot:
+	extends RefCounted
+	var path: NodePath = NodePath()
+	var pos: Vector2 = Vector2.ZERO
+	## Optional enemy: stands in a gate that closes the way. Gathering spot: a well may replace it.
+	var flag: bool = false
+	## Gathering spot: always kept (it belongs to the entry or the feature).
+	var always: bool = false
+
+## An exit door: [member front] is where the witch stands to use it.
+class Door:
+	extends RefCounted
+	var path: NodePath = NodePath()
+	var local_slot: int = 0
+	var pos: Vector2 = Vector2.ZERO
+	var front: Vector2 = Vector2.ZERO
+	var guard_pos: Vector2 = Vector2.ZERO
+	var has_guard: bool = false
+
+const HALF_WALL := 0.25
+
+var id: StringName = &""
+var scene: PackedScene
+var roles: PackedStringArray = []
+var tags: PackedStringArray = []
+var weight: float = 1.0
+var min_level: int = 1
+var max_level: int = 99
+var floors: Array[Rect2] = []
+var walls: Array[Rect2] = []
+var sockets: Array[Socket] = []
+var doors: Array[Door] = []
+var optionals: Array[Slot] = []
+var spots: Array[Slot] = []
+var has_spawn: bool = false
+var spawn: Vector2 = Vector2.ZERO
+var has_feature: bool = false
+var feature: Vector2 = Vector2.ZERO
+## Problems found while reading (a missing data resource, a duplicate enemy name): [SectionLint] reports them.
+var read_problems: PackedStringArray = []
+
+
+static func opposite(dir: int) -> int:
+	return (dir + 2) % 4
+
+
+## The unit step of [param dir] on the ground plane (north is -z).
+static func step(dir: int) -> Vector2:
+	match dir:
+		Dir.NORTH:
+			return Vector2(0, -1)
+		Dir.EAST:
+			return Vector2(1, 0)
+		Dir.SOUTH:
+			return Vector2(0, 1)
+		_:
+			return Vector2(-1, 0)
+
+
+func has_role(role: String) -> bool:
+	return roles.has(role)
+
+
+## Instantiates [param scene], reads it and frees it. Null when the root is not a [RoomSection].
+static func from_scene(scene: PackedScene) -> SectionInfo:
+	if scene == null:
+		return null
+	var instance: Node = scene.instantiate()
+	var section := instance as RoomSection
+	if section == null:
+		push_error("SectionInfo: %s does not have a RoomSection root" % scene.resource_path)
+		instance.free()
+		return null
+	var info: SectionInfo = from_instance(section, scene)
+	section.free()
+	return info
+
+
+## Reads an instantiated section (not necessarily in the tree).
+static func from_instance(section: RoomSection, scene: PackedScene) -> SectionInfo:
+	var info := SectionInfo.new()
+	info.scene = scene
+	info.id = StringName(scene.resource_path.get_file().get_basename()) if scene != null else StringName(section.name)
+	if section.data == null:
+		info.read_problems.append("no SectionData on the root")
+	else:
+		info.roles = section.data.roles
+		info.tags = section.data.tags
+		info.weight = section.data.weight
+		info.min_level = section.data.min_level
+		info.max_level = section.data.max_level
+	for node: Node in section.find_all(GroundPatch):
+		var patch := node as GroundPatch
+		var xf: Transform3D = _local(patch, section)
+		info.floors.append(Rect2(Vector2(xf.origin.x, xf.origin.z) - patch.size * 0.5, patch.size))
+	var wall_names: Dictionary[StringName, bool] = {}
+	for node: Node in section.find_all(WallBlock):
+		var wall := node as WallBlock
+		info.walls.append(_box_rect(_local(wall, section), wall.size))
+	for node: Node in section.find_all(SectionSocket):
+		var marker := node as SectionSocket
+		var socket := Socket.new()
+		var origin: Vector3 = _local(marker, section).origin
+		socket.pos = Vector2(origin.x, origin.z)
+		socket.dir = int(marker.facing)
+		socket.width = marker.width
+		info.sockets.append(socket)
+	var guards: Dictionary[int, Vector2] = {}
+	for node: Node in section.find_all(WorldEnemy):
+		var enemy := node as WorldEnemy
+		var origin: Vector3 = _local(enemy, section).origin
+		if wall_names.has(enemy.name):
+			info.read_problems.append("two enemies are named '%s'" % enemy.name)
+		wall_names[enemy.name] = true
+		if enemy.role == RoomRules.Role.GUARD:
+			guards[enemy.door_slot] = Vector2(origin.x, origin.z)
+		elif enemy.role == RoomRules.Role.OPTIONAL:
+			var slot := Slot.new()
+			slot.path = section.get_path_to(enemy)
+			slot.pos = Vector2(origin.x, origin.z)
+			slot.flag = enemy.is_in_group(&"blocker")
+			info.optionals.append(slot)
+		else:
+			info.read_problems.append("'%s' is a boss: sections hold guards and optional enemies only" % enemy.name)
+	for node: Node in section.find_all(ExitDoor):
+		var door_node := node as ExitDoor
+		var xf: Transform3D = _local(door_node, section)
+		var door := Door.new()
+		door.path = section.get_path_to(door_node)
+		door.local_slot = door_node.slot
+		door.pos = Vector2(xf.origin.x, xf.origin.z)
+		# A closed door is a wall (it opens only when its guard falls): the witch cannot pass it in the walk grid.
+		info.walls.append(_box_rect(xf, Vector3(door_node.door_size.x + 0.6, 1.0, 0.5)))
+		var toward: Vector3 = xf.basis * Vector3(0, 0, 1.8)
+		door.front = door.pos + Vector2(toward.x, toward.z)
+		if guards.has(door_node.slot):
+			door.has_guard = true
+			door.guard_pos = guards[door_node.slot]
+		info.doors.append(door)
+	for node: Node in section.find_all(GatheringSpot):
+		var spot_node := node as GatheringSpot
+		var origin: Vector3 = _local(spot_node, section).origin
+		var spot := Slot.new()
+		spot.path = section.get_path_to(spot_node)
+		spot.pos = Vector2(origin.x, origin.z)
+		spot.flag = spot_node.is_in_group(&"well_candidate")
+		spot.always = spot_node.is_in_group(&"feature_gather") or (section.data != null and section.data.has_role(&"entry"))
+		info.spots.append(spot)
+	for node: Node in section.find_all(FeatureSpot):
+		var origin: Vector3 = _local(node as Node3D, section).origin
+		info.has_feature = true
+		info.feature = Vector2(origin.x, origin.z)
+	var spawn_node: Node3D = section.get_node_or_null(NodePath("Spawn")) as Node3D
+	if spawn_node != null:
+		var origin: Vector3 = _local(spawn_node, section).origin
+		info.has_spawn = true
+		info.spawn = Vector2(origin.x, origin.z)
+	return info
+
+
+## The transform of [param node] in the frame of [param root] (works while the nodes are out of the tree).
+static func _local(node: Node3D, root: Node3D) -> Transform3D:
+	var xf: Transform3D = Transform3D.IDENTITY
+	var cursor: Node = node
+	while cursor != null and cursor != root:
+		if cursor is Node3D:
+			xf = (cursor as Node3D).transform * xf
+		cursor = cursor.get_parent()
+	return xf
+
+
+## The ground-plane bounds of a box of [param size] (x, y, z) placed by [param xf].
+static func _box_rect(xf: Transform3D, size: Vector3) -> Rect2:
+	var low := Vector2(INF, INF)
+	var high := Vector2(-INF, -INF)
+	for sx: float in [-0.5, 0.5]:
+		for sz: float in [-0.5, 0.5]:
+			var corner: Vector3 = xf * Vector3(size.x * sx, 0, size.z * sz)
+			low = Vector2(minf(low.x, corner.x), minf(low.y, corner.z))
+			high = Vector2(maxf(high.x, corner.x), maxf(high.y, corner.z))
+	return Rect2(low, high - low)

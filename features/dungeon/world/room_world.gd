@@ -120,7 +120,7 @@ func _ready() -> void:
 	if not _pending_load.is_empty():
 		var args: Array = _pending_load
 		_pending_load = []
-		load_room(args[0], args[1], args[2], args[3])
+		load_layout(args[0], args[1], args[2], args[3], args[4])
 	elif preview_layout != null:
 		_load_preview_if_empty.call_deferred()
 
@@ -165,20 +165,30 @@ func _step(delta: float) -> void:
 ## witch and Obi at the spawn, snaps the camera and starts the grace period.
 ## Exploring stays as it was; the host turns it on.
 func load_room(layout: PackedScene, node: MapNodeData, next_nodes: Array[MapNodeData], settings: DungeonSettings) -> void:
+	if layout == null:
+		push_error("RoomWorld: no room layout scene")
+		return
+	load_layout(layout.instantiate(), node, next_nodes, settings, true)
+
+
+## Like [method load_room] with a layout that is already built (a stitched room from [RoomAssembler]). The room takes
+## ownership of [param instance]. [param use_overrides] false skips the node's guard / optional encounter arrays (a
+## generated room carries its own encounters; the arrays belong to the node's hand-made room).
+func load_layout(instance: Node, node: MapNodeData, next_nodes: Array[MapNodeData], settings: DungeonSettings,
+		use_overrides: bool = false) -> void:
 	if not is_node_ready():
-		_pending_load = [layout, node, next_nodes, settings]
+		_pending_load = [instance, node, next_nodes, settings, use_overrides]
 		return
 	end_fight_staging(true)
 	_clear_layout()
 	_defeated.clear()
 	_rules = RoomRules.new(settings if settings != null else default_settings)
-	var instance: Node = layout.instantiate()
 	_layout = instance as RoomLayout
 	if _layout == null:
 		push_error("RoomWorld: room layout root must be a RoomLayout")
 		instance.free()
 		return
-	_place_well(node)
+	_place_well(node, use_overrides)
 	_doors.assign(_layout.find_all(ExitDoor))
 	_spots.assign(_layout.find_all(GatheringSpot))
 	var centrepieces: Array[Node] = _layout.find_all(Centrepiece)
@@ -194,7 +204,7 @@ func load_room(layout: PackedScene, node: MapNodeData, next_nodes: Array[MapNode
 			enemy.get_parent().remove_child(enemy)
 			enemy.free()
 			continue
-		var override: EncounterData = _override_for(enemy, node)
+		var override: EncounterData = _override_for(enemy, node) if use_overrides else null
 		if override != null:
 			enemy.encounter = override
 		var slot: int = enemy.door_slot if enemy.role == RoomRules.Role.GUARD else -1
@@ -482,6 +492,18 @@ func finish_fight(enemy: WorldEnemy, won: bool) -> void:
 ## The loaded room's changing state, for the save: presses left of every gathering spot (by path inside the layout)
 ## and the names of the beaten enemies. Layout content itself is rebuilt from the scene.
 func snapshot_state() -> Dictionary:
+	var state: Dictionary = _snapshot_spots_and_enemies()
+	if room_seed >= 0:
+		state["room_seed"] = str(room_seed)
+	return state
+
+
+## The seed the loaded room was stitched from (-1: a hand-made room); the host sets it after loading. It is saved with
+## the room, so Continue rebuilds exactly this layout (also after a debug rebuild from another seed).
+var room_seed: int = -1
+
+
+func _snapshot_spots_and_enemies() -> Dictionary:
 	var spots: Dictionary = {}
 	if _layout != null:
 		for spot: GatheringSpot in _spots:
@@ -1173,13 +1195,17 @@ func _place_feature(node: MapNodeData) -> Centrepiece:
 
 ## Replaces the gathering spot that [param node]'s [member MapNodeData.well_spot] names with a sacrificial well
 ## (same place), whose id is the node's id.
-func _place_well(node: MapNodeData) -> void:
+func _place_well(node: MapNodeData, use_node_well: bool) -> void:
 	_well = null
-	if node == null or node.well_spot.is_empty() or well_scene == null:
+	if node == null or well_scene == null:
 		return
-	var spot: Node3D = _layout.get_node_or_null(node.well_spot) as Node3D
+	# A stitched room names its own well spot (or none); a hand-made room takes the node's.
+	var path: NodePath = node.well_spot if use_node_well else _layout.well_spot
+	if path.is_empty():
+		return
+	var spot: Node3D = _layout.get_node_or_null(path) as Node3D
 	if spot == null:
-		push_error("RoomWorld: node '%s' has no well spot '%s' in its room" % [node.id, node.well_spot])
+		push_error("RoomWorld: node '%s' has no well spot '%s' in its room" % [node.id, path])
 		return
 	_well = well_scene.instantiate() as SacrificialWell
 	_well.well_id = node.id

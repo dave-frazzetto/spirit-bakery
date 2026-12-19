@@ -24,9 +24,14 @@ static func make_deck(count: int) -> Array[CardData]:
 	return deck
 
 
-## The shipped hand-made map, built fresh from its DungeonLayout scene.
-static func load_map() -> DungeonMapData:
-	return DungeonLayout.build(load(MAP_PATH) as PackedScene)
+## The shipped map, built fresh from its DungeonLayout scene, with every room hand-made: the recipes are cleared, so
+## the old flow tests keep walking the hand-built rooms. [param stitched] keeps the recipes (rooms stitched at run time).
+static func load_map(stitched: bool = false) -> DungeonMapData:
+	var map: DungeonMapData = DungeonLayout.build(load(MAP_PATH) as PackedScene)
+	if not stitched and map != null:
+		for node: MapNodeData in map.nodes:
+			node.recipe = null
+	return map
 
 
 ## A pool with the given number of cards of each rarity.

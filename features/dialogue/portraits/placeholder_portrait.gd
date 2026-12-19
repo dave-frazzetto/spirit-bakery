@@ -2,7 +2,7 @@
 class_name PlaceholderPortrait
 extends DialogicPortrait
 ## Dialogic portrait that draws a labelled coloured block through [ArtView]
-## (placeholder art, SDD 11.3). Real art = set [member texture] on a portrait in
+## (placeholder art, SDD 11.3), with the features of its [member look] on top. Real art = set [member texture] on a portrait in
 ## the character's .dch (export override), no logic change.
 ## The root node is the portrait's bottom-centre pivot, as Dialogic expects.
 
@@ -10,6 +10,8 @@ extends DialogicPortrait
 @export var label_text: String = "Character"
 ## Block colour.
 @export var color: Color = Color(0.5, 0.5, 0.7)
+## Eyes, hat, hair, ears... drawn on the placeholder block; hidden once [member texture] is set.
+@export var look: PortraitFeatures.Look = PortraitFeatures.Look.NONE
 ## Real portrait art; empty = placeholder block.
 @export var texture: Texture2D
 ## Size of the portrait in pixels.
@@ -18,6 +20,7 @@ extends DialogicPortrait
 @export_range(0.2, 1.0) var dimmed_brightness: float = 0.6
 
 @onready var _art: ArtView = $Art
+@onready var _features: PortraitFeatures = $Art/Features
 
 
 func _ready() -> void:
@@ -37,6 +40,7 @@ func _get_covered_rect() -> Rect2:
 func _set_mirror(mirror: bool) -> void:
 	if is_node_ready():
 		_art.flip_h = mirror
+		_features.flip_h = mirror
 
 
 func _highlight() -> void:
@@ -58,3 +62,7 @@ func _apply() -> void:
 	_art.label_text = label_text
 	_art.texture = texture
 	_art.font_size = 40
+	_features.size = portrait_size
+	_features.body_color = color
+	_features.look = look
+	_features.visible = texture == null
