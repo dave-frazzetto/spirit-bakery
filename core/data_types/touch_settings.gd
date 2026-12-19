@@ -18,11 +18,6 @@ const DEFAULT_PATH := "res://data/ui/touch_settings.tres"
 @export_group("Inspector")
 ## Scale of the card in the long-press card inspector (1 = hand size).
 @export_range(1.0, 4.0, 0.05) var inspector_card_scale: float = 1.8
-## Font sizes of the inspector's keyword list.
-@export_range(10, 60) var inspector_keyword_font_size: int = 36
-@export_range(10, 60) var inspector_description_font_size: int = 30
-## Font size of the long-press tooltip bubble.
-@export_range(10, 60) var tooltip_font_size: int = 34
 
 @export_group("Combat")
 ## Scale of a selected (tapped) hand card, grown from its bottom edge so its text is readable.

@@ -83,8 +83,7 @@ func _refresh() -> void:
 	var change: int = summary.popularity_change()
 	_popularity_text = ("+%d" % change) if change >= 0 else str(change)
 	_clear(_popularity_row)
-	_add_text(_popularity_row, "%s %s  (%d, %s)" % [popularity_caption, _popularity_text, summary.popularity_after,
-			Popularity.tier_name(Popularity.tier_for(summary.popularity_after))],
+	_add_text(_popularity_row, "%s %s  (%d)" % [popularity_caption, _popularity_text, summary.popularity_after],
 			good_color if change > 0 else (bad_color if change < 0 else plain_color))
 	_refresh_garden_row()
 
@@ -156,7 +155,7 @@ func _add_text(row: Control, text: String, color: Color) -> void:
 func _text_label(text: String, color: Color) -> Label:
 	var label := Label.new()
 	label.text = text
-	label.add_theme_font_size_override(&"font_size", 30)
+	label.theme_type_variation = TextStyle.label_type(TextStyle.Role.BUTTON)
 	label.add_theme_color_override(&"font_color", color)
 	return label
 

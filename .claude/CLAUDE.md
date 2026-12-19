@@ -12,12 +12,16 @@ facts (goal, paths, process, current gaps) live in `.claude/rules/`.
   server then fails with a connection timeout. After changing MCP config, fully restart the session (other open sessions can
   overwrite the config), then check with `claude mcp list`.
 - Logic tests run headless: `godot --headless --path . res://path/to/test.tscn`. Anything that depends on rendering
-  (visuals, shaders, real input) must run windowed; verify visual changes by saving screenshots from a test scene and
+  (visuals, shaders, real input) runs in the invisible web build (next rule); verify visual changes by saving screenshots and
   looking at them, not by assuming.
-- Every windowed run Claude starts (screenshots, probes, benchmarks, playing the game) passes `--always-on-top` before the
-  scene path (`godot --always-on-top --path . res://scene.tscn`): the owner keeps clicking in other windows meanwhile, and a
-  covered window stops drawing, which breaks screenshots and timings. Headless runs do not need it. The Godot MCP's run tool
-  cannot pass the flag, so use the command line for windowed runs.
+- **Run Godot invisibly, every time (owner's rule, no exceptions for subagents).** Every launch of a Godot window takes the
+  keyboard focus from the owner, even in the background (`open -g`). Tests and scripts run `--headless`. Screenshots, driving
+  the game and touch checks use `tools/web_shots/`: `build.sh <project> <out>` exports a web build headless, `node run.mjs <out>
+  <probe.gd> <png prefix> [WxH] [?touch=1]` runs a probe script on it in headless Chrome and saves its screenshots (it is also
+  the build the owner plays). Put this rule in the brief of every subagent that may run the game.
+  Editor behaviour (a `@tool` scene, saving) can be checked with `--headless --editor` and a throwaway plugin in a copy of the
+  project. A real window is only for what cannot be done invisibly (how the editor looks, frame timings of the desktop build): once
+  in a while, as few launches as possible, said beforehand, with `--always-on-top --screen 1` (the second screen).
 - After adding or renaming a script with a `class_name`, refresh the class cache (`godot --headless --path . --import`) or
   other scripts will fail with "Identifier not declared".
 - A test run that ends early with exit code 0 and no completion line is not a pass. Treat a missing "done" marker as a failure

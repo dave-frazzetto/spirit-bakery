@@ -54,7 +54,7 @@ Standing process for every change:
 The user has given standing approval for this workflow to be performed autonomously,
 without re-asking each time.
 
-3. **Every PR description embeds screenshots of the work.** Capture time-limited windowed screenshots, commit them to the
+3. **Every PR description embeds screenshots of the work.** Capture them without opening a window (`tools/web_shots/`, see `.claude/CLAUDE.md`), commit them to the
    orphan branch `pr-screenshots` under `pr-<N>/` (never to feature branches or `main`), and embed them with
    `https://github.com/dave-frazzetto/spirit-bakery/blob/pr-screenshots/pr-<N>/<file>.png?raw=true`.
 

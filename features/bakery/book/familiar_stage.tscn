@@ -46,6 +46,7 @@ mouse_filter = 2
 script = ExtResource("2")
 
 [node name="AltarLabel" type="Label" parent="AltarView"]
+theme_type_variation = &"StageNoteLarge"
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 12
@@ -56,8 +57,6 @@ offset_top = -110.0
 offset_bottom = -40.0
 grow_horizontal = 2
 grow_vertical = 0
-theme_type_variation = &"StageNote"
-theme_override_font_sizes/font_size = 28
 text = "This circle has not answered yet..."
 horizontal_alignment = 1
 vertical_alignment = 1

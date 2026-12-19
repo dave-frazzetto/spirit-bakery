@@ -53,7 +53,6 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(300, 80)
 layout_mode = 2
 focus_mode = 0
-theme_override_font_sizes/font_size = 30
 text = "Feed 8 bones"
 
 [node name="LeaveButton" type="Button" parent="Box/Row"]
@@ -61,5 +60,4 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(200, 80)
 layout_mode = 2
 focus_mode = 0
-theme_override_font_sizes/font_size = 30
 text = "Leave"

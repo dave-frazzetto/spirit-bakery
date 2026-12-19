@@ -1,4 +1,4 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://features/dungeon/ui/map_node_view.gd" id="1"]
 [ext_resource type="Script" path="res://core/ui/art_view.gd" id="2"]
@@ -52,5 +52,4 @@ offset_bottom = 34.0
 grow_horizontal = 2
 grow_vertical = 0
 mouse_filter = 2
-theme_override_font_sizes/font_size = 24
 horizontal_alignment = 1

@@ -6,8 +6,9 @@ tags: []
 generated:
   by: arkouda/0.8.0
   at: 2026-12-09T14:27:36Z
-status: stable
-lifecycle: accepted
+status: deprecated
+lifecycle: superseded
+superseded_by: popularity-only-scales-cafe-guests-it-never-gates-what-they-order
 deciders: []
 ---
 
@@ -15,7 +16,7 @@ deciders: []
 
 ## Status
 
-Accepted
+Superseded by popularity-only-scales-cafe-guests-it-never-gates-what-they-order
 
 ## Context
 

@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://features/bakery/book/familiar_medallion.gd" id="1"]
 
 [node name="FamiliarMedallion" type="Button"]
-custom_minimum_size = Vector2(200, 236)
+custom_minimum_size = Vector2(200, 212)
 focus_mode = 0
 mouse_default_cursor_shape = 2
 theme_type_variation = &"GrimoireMedallion"

@@ -429,13 +429,13 @@ spot_label = "Garden\n(back door)"
 art_color = Color(0.32, 0.55, 0.3, 1)
 
 [node name="Title" type="Label" parent="."]
+theme_type_variation = &"TextHeading"
 layout_mode = 0
 offset_left = 40.0
 offset_top = 20.0
 offset_right = 700.0
 offset_bottom = 70.0
 theme_override_colors/font_color = Color(0.25, 0.15, 0.08, 1)
-theme_override_font_sizes/font_size = 36
 text = "Spirit Bakery - Kitchen"
 
 [node name="Hint" type="Label" parent="."]
@@ -445,7 +445,6 @@ offset_top = 990.0
 offset_right = 1560.0
 offset_bottom = 1040.0
 theme_override_colors/font_color = Color(1, 0.95, 0.85, 1)
-theme_override_font_sizes/font_size = 26
 text = "Cauldron: bake   Shop: sell   Pantry: stock   Door: the Abyss   Moon: sleep"
 horizontal_alignment = 1
 

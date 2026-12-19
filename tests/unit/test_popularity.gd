@@ -1,6 +1,6 @@
 extends GutTest
-## Popularity: the shop-wide score, its tiers, the recipe cost tiers and how it scales the cafe sessions (PRD
-## cafe-and-popularity FR-1, FR-2, FR-4, FR-7, FR-14). In-memory BakerySettings; numbers come from the settings.
+## Popularity: the shop-wide score and how it scales the cafe sessions (PRD cafe-and-popularity FR-1, FR-2, FR-4,
+## FR-14). In-memory BakerySettings; numbers come from the settings.
 
 var _settings: BakerySettings
 
@@ -12,10 +12,6 @@ func before_each() -> void:
 	_settings.popularity_max = 100
 	_settings.serve_win_popularity = 4
 	_settings.serve_fail_factor = 0.5
-	_settings.popularity_tier_mid_from = 30
-	_settings.popularity_tier_high_from = 70
-	_settings.cost_tier_mid_from = 5
-	_settings.cost_tier_high_from = 10
 	_settings.customers_per_session_base = 8
 	_settings.customers_per_session_max = 16
 	_settings.arrival_interval_seconds_low = 14.0
@@ -60,35 +56,6 @@ func test_win_and_fail_amounts() -> void:
 	assert_eq(Popularity.win(), _settings.serve_win_popularity)
 	assert_eq(Popularity.fail(), -Popularity.fail_amount(_settings))
 	assert_eq(GameState.popularity, start + Popularity.win_amount(_settings) - Popularity.fail_amount(_settings))
-
-
-func test_tier_thresholds() -> void:
-	var mid: int = _settings.popularity_tier_mid_from
-	var high: int = _settings.popularity_tier_high_from
-	assert_eq(Popularity.tier_for(_settings.popularity_min, _settings), Popularity.Tier.LOW)
-	assert_eq(Popularity.tier_for(mid - 1, _settings), Popularity.Tier.LOW)
-	assert_eq(Popularity.tier_for(mid, _settings), Popularity.Tier.MID)
-	assert_eq(Popularity.tier_for(high - 1, _settings), Popularity.Tier.MID)
-	assert_eq(Popularity.tier_for(high, _settings), Popularity.Tier.HIGH)
-	Popularity.set_value(high)
-	assert_eq(Popularity.tier(), Popularity.Tier.HIGH, "the wrapper reads GameState")
-	assert_eq(Popularity.tier_name(Popularity.Tier.MID, _settings), _settings.tier_names[Popularity.Tier.MID])
-
-
-func test_cost_tier_thresholds() -> void:
-	var mid: int = _settings.cost_tier_mid_from
-	var high: int = _settings.cost_tier_high_from
-	assert_eq(Popularity.cost_tier(mid - 1, _settings), Popularity.Tier.LOW)
-	assert_eq(Popularity.cost_tier(mid, _settings), Popularity.Tier.MID)
-	assert_eq(Popularity.cost_tier(high - 1, _settings), Popularity.Tier.MID)
-	assert_eq(Popularity.cost_tier(high, _settings), Popularity.Tier.HIGH)
-	var recipe := RecipeData.new()
-	recipe.walk_in_price = high
-	assert_eq(Popularity.recipe_tier(recipe, _settings), Popularity.Tier.HIGH, "from the walk-in price")
-	Popularity.set_value(_settings.popularity_tier_mid_from)
-	assert_false(Popularity.guests_may_order(recipe), "a mid popularity shop: no high tier for guests")
-	Popularity.set_value(_settings.popularity_tier_high_from)
-	assert_true(Popularity.guests_may_order(recipe))
 
 
 func test_guests_scale_from_base_to_max() -> void:

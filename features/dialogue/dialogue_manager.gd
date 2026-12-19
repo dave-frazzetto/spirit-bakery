@@ -11,6 +11,8 @@ extends Node
 ## and the StoryDirector's fade at 15, below the prologue / intro Skip layers at 50) on top of the current scene;
 ## its full-screen input catcher swallows mouse clicks, so the scene underneath
 ## stays loaded and its input pauses while dialogue plays.
+##
+## Writers stress words in a line with [code]*italic*[/code] and [code]**bold**[/code] ([method emphasis_to_bbcode]).
 
 signal timeline_started(timeline: StringName)
 signal timeline_finished(timeline: StringName)
@@ -62,6 +64,7 @@ func play(timeline: StringName) -> void:
 			await get_tree().process_frame
 			waited += 1
 	_current = timeline
+	_install_emphasis()
 	timeline_started.emit(timeline)
 	EventBus.dialogue_started.emit(timeline)
 	if skip_all or not has_timeline(timeline):
@@ -84,6 +87,28 @@ func skip() -> void:
 		return
 	if Dialogic.current_timeline != null:
 		Dialogic.end_timeline(true)
+
+
+## A writer's [code]*word*[/code] as italic and [code]**word**[/code] as bold BBCode; a lone asterisk stays as it is.
+static func emphasis_to_bbcode(text: String) -> String:
+	var bold := RegEx.create_from_string("\\*\\*(\\S(?:.*?\\S)?)\\*\\*")
+	var italic := RegEx.create_from_string("\\*([^\\s*](?:[^*]*[^\\s*])?)\\*")
+	return italic.sub(bold.sub(text, "[b]$1[/b]", true), "[i]$1[/i]", true)
+
+
+## Adds the emphasis step to the ones Dialogic runs on every line, before its own text effects (order 50), which count
+## characters.
+func _install_emphasis() -> void:
+	var dialogic_text: Node = Dialogic.Text
+	for modifier: Dictionary in dialogic_text.text_modifiers:
+		if modifier["method"] == Callable(DialogueManager, &"emphasis_to_bbcode"):
+			return
+	dialogic_text.text_modifiers.append({
+		"method": Callable(DialogueManager, &"emphasis_to_bbcode"),
+		"type": dialogic_text.ParserModes.TEXT_ONLY,
+		"order": 40,
+	})
+	dialogic_text.parse_stack.clear()
 
 
 func _finish(timeline: StringName) -> void:

@@ -36,10 +36,6 @@ var selected: bool = false:
 	set(value):
 		name_color = value
 		queue_redraw()
-@export_range(8, 64) var name_font_size: int = 24:
-	set(value):
-		name_font_size = value
-		queue_redraw()
 ## Text under an unrevealed medallion.
 @export var unknown_name: String = "?":
 	set(value):
@@ -80,7 +76,7 @@ func _display_name() -> String:
 
 func _draw() -> void:
 	var font: Font = get_theme_default_font()
-	var name_h: float = font.get_height(name_font_size) + 6.0
+	var name_h: float = font.get_height(TextStyle.px(TextStyle.Role.BODY)) + 6.0
 	var radius: float = maxf(minf(size.x, size.y - name_h) * 0.5 - 8.0, 4.0)
 	var centre := Vector2(size.x * 0.5, radius + 8.0)
 	if selected:
@@ -104,4 +100,4 @@ func _draw() -> void:
 				HORIZONTAL_ALIGNMENT_CENTER, inner * 2.0, big, unknown_mark_color)
 	draw_arc(centre, inner, 0.0, TAU, 64, rim_color.lightened(0.3), 2.0, true)
 	draw_string(font, Vector2(0.0, size.y - 6.0), _display_name(), HORIZONTAL_ALIGNMENT_CENTER, size.x,
-			name_font_size, name_color)
+			TextStyle.px(TextStyle.Role.BODY), name_color)

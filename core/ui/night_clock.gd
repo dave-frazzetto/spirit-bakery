@@ -42,10 +42,6 @@ extends Control
 	set(value):
 		show_label = value
 		queue_redraw()
-@export_range(8, 96) var label_font_size: int = 30:
-	set(value):
-		label_font_size = value
-		queue_redraw()
 @export var label_color: Color = Color(1.0, 0.93, 0.78):
 	set(value):
 		label_color = value
@@ -69,7 +65,7 @@ func label_text() -> String:
 func _draw() -> void:
 	var label_height: float = 0.0
 	if show_label:
-		label_height = label_font_size * 1.5
+		label_height = TextStyle.px(TextStyle.Role.BUTTON) * 1.5
 	var area := Vector2(size.x, size.y - label_height)
 	var radius: float = minf(area.x, area.y) * 0.5 - line_width
 	if radius <= 1.0:
@@ -93,6 +89,6 @@ func _draw() -> void:
 	if show_label:
 		var font: Font = get_theme_default_font()
 		var text: String = label_text()
-		var text_size: Vector2 = font.get_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, -1, label_font_size)
-		var baseline := Vector2((size.x - text_size.x) * 0.5, area.y + label_height * 0.5 + font.get_ascent(label_font_size) * 0.5)
-		draw_string(font, baseline, text, HORIZONTAL_ALIGNMENT_LEFT, -1, label_font_size, label_color)
+		var text_size: Vector2 = font.get_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, -1, TextStyle.px(TextStyle.Role.BUTTON))
+		var baseline := Vector2((size.x - text_size.x) * 0.5, area.y + label_height * 0.5 + font.get_ascent(TextStyle.px(TextStyle.Role.BUTTON)) * 0.5)
+		draw_string(font, baseline, text, HORIZONTAL_ALIGNMENT_LEFT, -1, TextStyle.px(TextStyle.Role.BUTTON), label_color)

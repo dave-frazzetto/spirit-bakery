@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="TextStyle" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/text_style.gd" id="1"]
+[ext_resource type="FontFile" path="res://assets/fonts/alegreya/alegreya_regular.ttf" id="2"]
+[ext_resource type="FontFile" path="res://assets/fonts/alegreya/alegreya_italic.ttf" id="3"]
+[ext_resource type="FontFile" path="res://assets/fonts/alegreya/alegreya_bold.ttf" id="4"]
+[ext_resource type="FontFile" path="res://assets/fonts/alegreya/alegreya_bold_italic.ttf" id="5"]
+
+[resource]
+script = ExtResource("1")
+regular = ExtResource("2")
+italic = ExtResource("3")
+bold = ExtResource("4")
+bold_italic = ExtResource("5")
+overall_scale = 1.15

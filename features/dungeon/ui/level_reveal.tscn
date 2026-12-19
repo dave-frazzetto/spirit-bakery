@@ -14,7 +14,6 @@
 [ext_resource type="Material" path="res://core/ui/juice/additive.tres" id="12"]
 [ext_resource type="Script" path="res://features/dungeon/ui/reveal_audio.gd" id="13"]
 [ext_resource type="Resource" path="res://data/dungeon/level_reveal_sounds.tres" id="14"]
-[ext_resource type="FontFile" path="res://assets/fonts/im_fell_english/im_fell_english_roman.ttf" id="15"]
 
 [sub_resource type="Gradient" id="HaloColours"]
 offsets = PackedFloat32Array(0, 0.6, 0.75, 1)
@@ -229,6 +228,7 @@ grow_vertical = 2
 mouse_filter = 2
 
 [node name="Title" type="Label" parent="BallFront"]
+theme_type_variation = &"TextHuge"
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 8
@@ -245,8 +245,6 @@ grow_vertical = 2
 theme_override_colors/font_color = Color(1, 0.9, 0.6, 1)
 theme_override_colors/font_outline_color = Color(0.12, 0.05, 0.25, 1)
 theme_override_constants/outline_size = 36
-theme_override_fonts/font = ExtResource("15")
-theme_override_font_sizes/font_size = 148
 text = "LEVEL UP!"
 horizontal_alignment = 1
 vertical_alignment = 1

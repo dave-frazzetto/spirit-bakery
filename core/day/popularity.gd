@@ -1,17 +1,14 @@
 class_name Popularity
 extends RefCounted
-## The shop-wide popularity score (PRD cafe-and-popularity FR-1, FR-2, FR-4, FR-7, FR-14, ADR
-## recipe-cost-tier-derived-from-walk-in-price): node-free static rules over [member GameState.popularity] with the
-## numbers of [BakerySettings] ([method DayCycle.bakery_settings]).
+## The shop-wide popularity score (PRD cafe-and-popularity FR-1, FR-2, FR-4, FR-14): node-free static rules over
+## [member GameState.popularity] with the numbers of [BakerySettings] ([method DayCycle.bakery_settings]).
+## Popularity only scales how many cafe guests come and how fast; it never limits what they order (ADR
+## popularity-only-scales-cafe-guests-it-never-gates-what-they-order, which retires the recipe cost tiers).
 ##
 ## Every change goes through [method change] (or [method set_value] for the debug menu): it clamps and emits
 ## [signal EventBus.popularity_changed] with the delta actually applied. The pure functions take the value and the
 ## settings as parameters (null settings read [method DayCycle.bakery_settings]) so tests use in-memory fixtures;
 ## the short wrappers read GameState.
-
-## Popularity tiers, also the cost tiers of recipes (a guest orders only up to the popularity tier).
-enum Tier { LOW, MID, HIGH }
-
 
 ## The settings in use: [param settings] when given, else the designer file (or the test override).
 static func settings_or_default(settings: BakerySettings = null) -> BakerySettings:
@@ -51,11 +48,6 @@ static func fail() -> int:
 	return change(-fail_amount())
 
 
-## Today's tier.
-static func tier() -> Tier:
-	return tier_for(GameState.popularity)
-
-
 ## Guests a cafe session brings at today's popularity.
 static func guests_for_session() -> int:
 	return guests_for(GameState.popularity)
@@ -65,10 +57,6 @@ static func guests_for_session() -> int:
 static func arrival_interval() -> float:
 	return arrival_interval_for(GameState.popularity)
 
-
-## True when a cafe guest may order [param recipe] today (its cost tier at or below the popularity tier).
-static func guests_may_order(recipe: RecipeData) -> bool:
-	return recipe != null and recipe_tier(recipe) <= tier()
 #endregion
 
 
@@ -88,39 +76,6 @@ static func win_amount(settings: BakerySettings = null) -> int:
 static func fail_amount(settings: BakerySettings = null) -> int:
 	var s: BakerySettings = settings_or_default(settings)
 	return maxi(roundi(win_amount(s) * s.serve_fail_factor), 0)
-
-
-## The tier of popularity [param popularity_value].
-static func tier_for(popularity_value: int, settings: BakerySettings = null) -> Tier:
-	var s: BakerySettings = settings_or_default(settings)
-	if popularity_value >= s.popularity_tier_high_from:
-		return Tier.HIGH
-	if popularity_value >= s.popularity_tier_mid_from:
-		return Tier.MID
-	return Tier.LOW
-
-
-## The player-facing word of [param p_tier] (settings' tier names; the enum name when missing).
-static func tier_name(p_tier: Tier, settings: BakerySettings = null) -> String:
-	var names: Array[String] = settings_or_default(settings).tier_names
-	if p_tier >= 0 and p_tier < names.size():
-		return names[p_tier]
-	return String(Tier.keys()[p_tier]).capitalize()
-
-
-## Cost tier of a price: below cost_tier_mid_from low, below cost_tier_high_from mid, else high.
-static func cost_tier(price: int, settings: BakerySettings = null) -> Tier:
-	var s: BakerySettings = settings_or_default(settings)
-	if price >= s.cost_tier_high_from:
-		return Tier.HIGH
-	if price >= s.cost_tier_mid_from:
-		return Tier.MID
-	return Tier.LOW
-
-
-## Cost tier of [param recipe], from its walk-in price.
-static func recipe_tier(recipe: RecipeData, settings: BakerySettings = null) -> Tier:
-	return cost_tier(recipe.walk_in_price if recipe != null else 0, settings)
 
 
 ## Share of the popularity range [param popularity_value] has reached, 0 to 1.

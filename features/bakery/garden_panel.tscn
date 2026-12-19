@@ -1,4 +1,4 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://features/bakery/garden_panel.gd" id="1"]
 
@@ -57,18 +57,18 @@ layout_mode = 2
 theme_override_constants/separation = 16
 
 [node name="Title" type="Label" parent="Center/Panel/Margin/VBox"]
+theme_type_variation = &"TextTitle"
 layout_mode = 2
 theme_override_colors/font_color = Color(0.85, 1, 0.7, 1)
-theme_override_font_sizes/font_size = 44
 text = "Kitchen garden"
 horizontal_alignment = 1
 
 [node name="RuleLabel" type="Label" parent="Center/Panel/Margin/VBox"]
+theme_type_variation = &"TextButton"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(820, 0)
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.95, 0.85, 1)
-theme_override_font_sizes/font_size = 28
 text = "Every morning the garden turns 3 compost into 1 ingredient."
 horizontal_alignment = 1
 autowrap_mode = 3
@@ -80,10 +80,10 @@ theme_override_constants/separation = 16
 alignment = 1
 
 [node name="CompostLabel" type="Label" parent="Center/Panel/Margin/VBox"]
+theme_type_variation = &"TextButton"
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.88, 0.5, 1)
-theme_override_font_sizes/font_size = 30
 text = "Compost in the bin: 0"
 horizontal_alignment = 1
 
@@ -92,15 +92,14 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(820, 0)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.85, 1, 0.75, 1)
-theme_override_font_sizes/font_size = 26
 text = "Tomorrow morning it grows 0 ingredients."
 horizontal_alignment = 1
 autowrap_mode = 3
 
 [node name="CloseButton" type="Button" parent="Center/Panel/Margin/VBox"]
+theme_type_variation = &"ButtonBody"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(240, 56)
 layout_mode = 2
 size_flags_horizontal = 4
-theme_override_font_sizes/font_size = 26
 text = "Close"

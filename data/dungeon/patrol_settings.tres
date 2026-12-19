@@ -1,6 +1,6 @@
-[gd_resource type="Resource" script_class="PatrolSettings" format=3]
+[gd_resource type="Resource" script_class="PatrolSettings" format=3 uid="uid://br1ewy7akl1jr"]
 
-[ext_resource type="Script" path="res://features/dungeon/data_types/patrol_settings.gd" id="1"]
+[ext_resource type="Script" uid="uid://bbwqe4qrmrshd" path="res://features/dungeon/data_types/patrol_settings.gd" id="1"]
 
 [resource]
 script = ExtResource("1")
