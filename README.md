@@ -21,6 +21,12 @@ playable at `https://dave-frazzetto.github.io/spirit-bakery/preview/<name>/`, wh
 `slice-N-` / `fix-` prefix (all previews: `.../spirit-bakery/preview/`). A preview keeps its own save, separate from
 main's. Closing the PR or removing the label takes it down at the next deploy.
 
+
+
+
+
+
+
 ## License
 
 Code: [GNU GPL v3.0 or later](LICENSE). Art, audio, story and design documents: [CC BY-SA 4.0](LICENSE-ASSETS.md).
@@ -140,5 +146,6 @@ Architecture decisions are recorded with [arkouda](https://github.com/manuelmaur
 | 2026-12-18 | [moonlight-spenders-pay-when-played](docs/adr/moonlight-spenders-pay-when-played.md) | Moonlight spenders pay when played: from the meter as shown, before the replay; the cost is a moon glyph and number in the rules text, the art badge is gone |
 | 2026-12-18 | [fights-are-staged-in-depth-with-a-still-home-shot-enemy-turn-camera-shots-and-2d-card-flights-through-combatstage](docs/adr/fights-are-staged-in-depth-with-a-still-home-shot-enemy-turn-camera-shots-and-2d-card-flights-through-combatstage.md) | Fights are staged in depth with a still home shot, enemy-turn camera shots and 2D card flights through CombatStage: party south seen from behind, enemies in two rows north, a separate FightCameraRig, the flat row and today's camera as fallback; amends fight-line-up-repositions-actors-on-open-floor, shared-camera-settings-with-editor-previews and combat-overlay-through-combatstage-and-scenerouter-instantiate (PRD [behind-the-party-combat-camera-and-card-flights](docs/prd/behind-the-party-combat-camera-and-card-flights.md)) |
 | 2026-12-18 | [player-settings-live-in-user-settings-cfg-through-a-settings-autoload-separate-from-the-save](docs/adr/player-settings-live-in-user-settings-cfg-through-a-settings-autoload-separate-from-the-save.md) | Player settings live in user://settings.cfg through a settings autoload, separate from the save: a ConfigFile read and written by the PlayerSettings autoload, survives New Game and Delete save, headless and --no-save write nothing, the Settings panel is reached from the GameMenu (first setting: Disable camera movements) |
+| 2026-12-19 | [room-interiors-are-stitched-from-socketed-sections-by-a-seeded-recipe](docs/adr/room-interiors-are-stitched-from-socketed-sections-by-a-seeded-recipe.md) | Room interiors are stitched from socketed sections by a seeded recipe: combat and perk rooms assembled from hand-authored sections joined at sockets by a node-free generator seeded from run seed and node id (layout fixed per run), map graph stays hand-made, hand-made rooms are a very rare fallback (proposed; PRD [stitched-room-interiors](docs/prd/stitched-room-interiors.md)) |
 | 2026-12-19 | [bakery-upgrades-have-an-active-switch](docs/adr/bakery-upgrades-have-an-active-switch.md) | Bakery upgrades have an active switch: `BakeryUpgrade.active` (default on); an inactive upgrade is out of the shop and the debug end game and dropped from saves, the debug menu still grants it; only the Espresso Machine and the Fridge stay on sale |
 | 2026-12-19 | [dungeon-balance-targets-a-first-boss-win-around-day-6](docs/adr/dungeon-balance-targets-a-first-boss-win-around-day-6.md) | Dungeon balance targets a first boss win around day 6: RouteSim takes Obi's stars per day from an Obols estimate, feeds wells, skips optionals below half health; stars carry the progression; supersedes the half-the-nodes target |

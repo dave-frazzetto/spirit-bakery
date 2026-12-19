@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="RoomRecipe" format=3]
+
+[ext_resource type="Script" path="res://features/dungeon/data_types/room_recipe.gd" id="recipe"]
+[ext_resource type="Resource" path="res://data/dungeon/section_library.tres" id="lib"]
+[ext_resource type="Resource" path="res://data/dungeon/encounter_ramp.tres" id="ramp"]
+
+[resource]
+script = ExtResource("recipe")
+library = ExtResource("lib")
+ramp = ExtResource("ramp")
+display_name = "Combat room"
+door_connectors = Vector2i(1, 3)
+extra_legs = Vector2i(0, 2)

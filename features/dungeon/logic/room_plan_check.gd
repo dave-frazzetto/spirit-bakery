@@ -1,0 +1,122 @@
+class_name RoomPlanCheck
+extends RefCounted
+## Proves a [RoomPlan] is playable before any node is built (node-free, so it runs at every room load): no sections on
+## top of each other, one guarded door per link, the feature deep and behind a branch, the fight count, everything the
+## witch needs reachable from the spawn on a [WalkGrid], a gathering spot at the spawn, nothing important in the first
+## view, and open floor around every enemy for the fight staging. The tests add the real camera frustum
+## ([RoomLayoutCheck]) on top.
+
+
+## The problems of [param plan]; empty when it is fine.
+static func validate(plan: RoomPlan, recipe: RoomRecipe) -> Array[String]:
+	var problems: Array[String] = []
+	_check_overlaps(plan, problems)
+	_check_counts(plan, recipe, problems)
+	if not problems.is_empty():
+		return problems
+	var grid := WalkGrid.new(plan.world_floors(), plan.world_walls())
+	if not grid.flood(plan.spawn):
+		problems.append("the spawn is not on walkable ground")
+		return problems
+	_check_reach(plan, grid, problems)
+	_check_view(plan, recipe, problems)
+	_check_clearance(plan, recipe, grid, problems)
+	return problems
+
+
+static func _check_overlaps(plan: RoomPlan, problems: Array[String]) -> void:
+	var floors: Array[Rect2] = plan.world_floors()
+	for a: int in floors.size():
+		for b: int in range(a + 1, floors.size()):
+			if floors[a].intersects(floors[b]):
+				problems.append("two sections overlap at %s" % floors[a].get_center())
+				return
+
+
+static func _check_counts(plan: RoomPlan, recipe: RoomRecipe, problems: Array[String]) -> void:
+	var doors: int = 0
+	for p: RoomPlan.Placed in plan.placed:
+		for door: SectionInfo.Door in p.info.doors:
+			doors += 1
+			if not door.has_guard:
+				problems.append("a door has no guard")
+	if doors != plan.door_count:
+		problems.append("%d exit doors, the node has %d links" % [doors, plan.door_count])
+	if plan.guard_encounters.size() != doors:
+		problems.append("not every guard has an encounter")
+	for door: Vector2i in plan.guard_encounters:
+		if plan.guard_encounters[door] == null:
+			problems.append("a guard has no encounter (the ramp has none for level %d)" % plan.level)
+			break
+	for slot: Vector2i in plan.optional_picks:
+		if plan.optional_picks[slot] == null:
+			problems.append("an optional enemy has no encounter (the ramp has none for level %d)" % plan.level)
+			break
+	var fights: int = (1 if doors > 0 else 0) + plan.optional_picks.size()
+	if plan.door_count > 0 and fights != plan.fights:
+		problems.append("%d fights, the recipe wants %d" % [fights, plan.fights])
+	if plan.perk:
+		if plan.feature_index < 0:
+			problems.append("a perk room needs its feature chamber")
+		else:
+			var way: Array[int] = plan.way_to(plan.feature_index)
+			if way.size() - 1 < recipe.feature_min_depth:
+				problems.append("the feature is only %d sections deep, want %d" % [way.size() - 1, recipe.feature_min_depth])
+			var branch: bool = false
+			for index: int in way:
+				if plan.placed[index].info.sockets.size() >= 3 and index != plan.feature_index:
+					branch = true
+			if not branch:
+				problems.append("no branch on the way to the feature")
+	elif plan.feature_index >= 0:
+		problems.append("a room without a feature has a feature chamber")
+
+
+static func _check_reach(plan: RoomPlan, grid: WalkGrid, problems: Array[String]) -> void:
+	var near_spawn: bool = false
+	for i: int in plan.placed.size():
+		var p: RoomPlan.Placed = plan.placed[i]
+		for door: SectionInfo.Door in p.info.doors:
+			if not grid.reached(p.world(door.front), 1.0):
+				problems.append("a door at %s cannot be reached from the spawn" % p.world(door.pos))
+		if p.info.has_feature and not grid.reached(p.world(p.info.feature), 2.0):
+			problems.append("the feature at %s cannot be reached from the spawn" % p.world(p.info.feature))
+		for k: int in p.info.spots.size():
+			if plan.kept_spots.has(Vector2i(i, k)):
+				var spot: Vector2 = p.world(p.info.spots[k].pos)
+				if not grid.reached(spot, 1.6):
+					problems.append("a gathering spot at %s cannot be reached from the spawn" % spot)
+				if spot.distance_to(plan.spawn) <= 6.0:
+					near_spawn = true
+		for k: int in p.info.optionals.size():
+			if plan.optional_picks.has(Vector2i(i, k)):
+				var at: Vector2 = p.world(p.info.optionals[k].pos)
+				if not grid.reached(at, 3.0):
+					problems.append("an optional enemy at %s cannot be reached from the spawn" % at)
+	if not near_spawn:
+		problems.append("no gathering spot within 6 m of the spawn")
+
+
+static func _check_view(plan: RoomPlan, recipe: RoomRecipe, problems: Array[String]) -> void:
+	var half: Vector2 = recipe.spawn_view_half
+	var view := Rect2(plan.spawn + recipe.spawn_view_offset - half, half * 2.0)
+	for p: RoomPlan.Placed in plan.placed:
+		for door: SectionInfo.Door in p.info.doors:
+			if view.has_point(p.world(door.pos)) or view.has_point(p.world(door.guard_pos)):
+				problems.append("a door or guard at %s is in the first view" % p.world(door.pos))
+		if p.info.has_feature and view.has_point(p.world(p.info.feature)):
+			problems.append("the feature is in the first view")
+
+
+static func _check_clearance(plan: RoomPlan, recipe: RoomRecipe, grid: WalkGrid, problems: Array[String]) -> void:
+	for i: int in plan.placed.size():
+		var p: RoomPlan.Placed = plan.placed[i]
+		var spots: Array[Vector2] = []
+		for door: SectionInfo.Door in p.info.doors:
+			spots.append(p.world(door.guard_pos))
+		for k: int in p.info.optionals.size():
+			if plan.optional_picks.has(Vector2i(i, k)):
+				spots.append(p.world(p.info.optionals[k].pos))
+		for at: Vector2 in spots:
+			if grid.open_ratio(at, recipe.clearance_radius) < recipe.clearance_ratio:
+				problems.append("not enough open floor around the enemy at %s for a fight" % at)

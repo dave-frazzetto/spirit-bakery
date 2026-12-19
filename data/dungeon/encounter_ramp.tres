@@ -1,0 +1,323 @@
+[gd_resource type="Resource" script_class="EncounterRamp" format=3]
+
+[ext_resource type="Script" path="res://features/dungeon/data_types/encounter_ramp.gd" id="ramp"]
+[ext_resource type="Script" path="res://features/dungeon/data_types/encounter_ramp_entry.gd" id="entry"]
+[ext_resource type="Resource" path="res://data/encounters/beetle_and_puffcap.tres" id="e_beetle_and_puffcap"]
+[ext_resource type="Resource" path="res://data/encounters/beetle_and_wisp.tres" id="e_beetle_and_wisp"]
+[ext_resource type="Resource" path="res://data/encounters/beetle_lone.tres" id="e_beetle_lone"]
+[ext_resource type="Resource" path="res://data/encounters/beetle_puffcap_wisp.tres" id="e_beetle_puffcap_wisp"]
+[ext_resource type="Resource" path="res://data/encounters/creature_moth_beetle.tres" id="e_creature_moth_beetle"]
+[ext_resource type="Resource" path="res://data/encounters/creature_pair.tres" id="e_creature_pair"]
+[ext_resource type="Resource" path="res://data/encounters/husk_and_mite.tres" id="e_husk_and_mite"]
+[ext_resource type="Resource" path="res://data/encounters/husk_and_puffcap.tres" id="e_husk_and_puffcap"]
+[ext_resource type="Resource" path="res://data/encounters/husk_lone.tres" id="e_husk_lone"]
+[ext_resource type="Resource" path="res://data/encounters/husk_moth_wisp_mite.tres" id="e_husk_moth_wisp_mite"]
+[ext_resource type="Resource" path="res://data/encounters/husk_wisp_beetle.tres" id="e_husk_wisp_beetle"]
+[ext_resource type="Resource" path="res://data/encounters/mite_and_creature.tres" id="e_mite_and_creature"]
+[ext_resource type="Resource" path="res://data/encounters/mite_pair.tres" id="e_mite_pair"]
+[ext_resource type="Resource" path="res://data/encounters/mite_swarm.tres" id="e_mite_swarm"]
+[ext_resource type="Resource" path="res://data/encounters/moth_and_beetle.tres" id="e_moth_and_beetle"]
+[ext_resource type="Resource" path="res://data/encounters/moth_and_mite.tres" id="e_moth_and_mite"]
+[ext_resource type="Resource" path="res://data/encounters/moth_lone.tres" id="e_moth_lone"]
+[ext_resource type="Resource" path="res://data/encounters/puffcap_and_moth.tres" id="e_puffcap_and_moth"]
+[ext_resource type="Resource" path="res://data/encounters/puffcap_lone.tres" id="e_puffcap_lone"]
+[ext_resource type="Resource" path="res://data/encounters/puffcap_swarm.tres" id="e_puffcap_swarm"]
+[ext_resource type="Resource" path="res://data/encounters/sac_and_mite.tres" id="e_sac_and_mite"]
+[ext_resource type="Resource" path="res://data/encounters/sac_and_wisp.tres" id="e_sac_and_wisp"]
+[ext_resource type="Resource" path="res://data/encounters/sac_lone.tres" id="e_sac_lone"]
+[ext_resource type="Resource" path="res://data/encounters/sac_puffcap_moth.tres" id="e_sac_puffcap_moth"]
+[ext_resource type="Resource" path="res://data/encounters/sacs_and_beetle.tres" id="e_sacs_and_beetle"]
+[ext_resource type="Resource" path="res://data/encounters/wisp_and_creatures.tres" id="e_wisp_and_creatures"]
+[ext_resource type="Resource" path="res://data/encounters/wisp_lone.tres" id="e_wisp_lone"]
+
+[sub_resource type="Resource" id="r0"]
+script = ExtResource("entry")
+encounter = ExtResource("e_beetle_and_puffcap")
+min_level = 3
+max_level = 3
+as_guard = true
+as_optional = false
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("entry")
+encounter = ExtResource("e_beetle_and_puffcap")
+min_level = 4
+max_level = 4
+as_guard = false
+as_optional = true
+
+[sub_resource type="Resource" id="r2"]
+script = ExtResource("entry")
+encounter = ExtResource("e_beetle_and_wisp")
+min_level = 4
+max_level = 4
+as_guard = true
+as_optional = false
+
+[sub_resource type="Resource" id="r3"]
+script = ExtResource("entry")
+encounter = ExtResource("e_beetle_and_wisp")
+min_level = 3
+max_level = 5
+as_guard = false
+as_optional = true
+
+[sub_resource type="Resource" id="r4"]
+script = ExtResource("entry")
+encounter = ExtResource("e_beetle_lone")
+min_level = 2
+max_level = 2
+as_guard = true
+as_optional = false
+
+[sub_resource type="Resource" id="r5"]
+script = ExtResource("entry")
+encounter = ExtResource("e_beetle_lone")
+min_level = 3
+max_level = 7
+as_guard = false
+as_optional = true
+
+[sub_resource type="Resource" id="r6"]
+script = ExtResource("entry")
+encounter = ExtResource("e_beetle_puffcap_wisp")
+min_level = 5
+max_level = 5
+as_guard = false
+as_optional = true
+
+[sub_resource type="Resource" id="r7"]
+script = ExtResource("entry")
+encounter = ExtResource("e_creature_moth_beetle")
+min_level = 5
+max_level = 6
+as_guard = false
+as_optional = true
+
+[sub_resource type="Resource" id="r8"]
+script = ExtResource("entry")
+encounter = ExtResource("e_creature_pair")
+min_level = 2
+max_level = 4
+as_guard = false
+as_optional = true
+
+[sub_resource type="Resource" id="r9"]
+script = ExtResource("entry")
+encounter = ExtResource("e_husk_and_mite")
+min_level = 4
+max_level = 4
+as_guard = true
+as_optional = false
+
+[sub_resource type="Resource" id="r10"]
+script = ExtResource("entry")
+encounter = ExtResource("e_husk_and_puffcap")
+min_level = 4
+max_level = 6
+as_guard = false
+as_optional = true
+
+[sub_resource type="Resource" id="r11"]
+script = ExtResource("entry")
+encounter = ExtResource("e_husk_lone")
+min_level = 3
+max_level = 3
+as_guard = true
+as_optional = false
+
+[sub_resource type="Resource" id="r12"]
+script = ExtResource("entry")
+encounter = ExtResource("e_husk_lone")
+min_level = 4
+max_level = 6
+as_guard = false
+as_optional = true
+
+[sub_resource type="Resource" id="r13"]
+script = ExtResource("entry")
+encounter = ExtResource("e_husk_moth_wisp_mite")
+min_level = 7
+max_level = 7
+as_guard = false
+as_optional = true
+
+[sub_resource type="Resource" id="r14"]
+script = ExtResource("entry")
+encounter = ExtResource("e_husk_wisp_beetle")
+min_level = 5
+max_level = 5
+as_guard = true
+as_optional = false
+
+[sub_resource type="Resource" id="r15"]
+script = ExtResource("entry")
+encounter = ExtResource("e_mite_and_creature")
+min_level = 3
+max_level = 4
+as_guard = false
+as_optional = true
+
+[sub_resource type="Resource" id="r16"]
+script = ExtResource("entry")
+encounter = ExtResource("e_mite_pair")
+min_level = 2
+max_level = 2
+as_guard = true
+as_optional = false
+
+[sub_resource type="Resource" id="r17"]
+script = ExtResource("entry")
+encounter = ExtResource("e_mite_pair")
+min_level = 4
+max_level = 4
+as_guard = false
+as_optional = true
+
+[sub_resource type="Resource" id="r18"]
+script = ExtResource("entry")
+encounter = ExtResource("e_mite_swarm")
+min_level = 5
+max_level = 5
+as_guard = false
+as_optional = true
+
+[sub_resource type="Resource" id="r19"]
+script = ExtResource("entry")
+encounter = ExtResource("e_moth_and_beetle")
+min_level = 4
+max_level = 6
+as_guard = false
+as_optional = true
+
+[sub_resource type="Resource" id="r20"]
+script = ExtResource("entry")
+encounter = ExtResource("e_moth_and_mite")
+min_level = 3
+max_level = 3
+as_guard = true
+as_optional = false
+
+[sub_resource type="Resource" id="r21"]
+script = ExtResource("entry")
+encounter = ExtResource("e_moth_lone")
+min_level = 2
+max_level = 7
+as_guard = false
+as_optional = true
+
+[sub_resource type="Resource" id="r22"]
+script = ExtResource("entry")
+encounter = ExtResource("e_puffcap_and_moth")
+min_level = 4
+max_level = 4
+as_guard = true
+as_optional = false
+
+[sub_resource type="Resource" id="r23"]
+script = ExtResource("entry")
+encounter = ExtResource("e_puffcap_and_moth")
+min_level = 3
+max_level = 4
+as_guard = false
+as_optional = true
+
+[sub_resource type="Resource" id="r24"]
+script = ExtResource("entry")
+encounter = ExtResource("e_puffcap_lone")
+min_level = 2
+max_level = 5
+as_guard = false
+as_optional = true
+
+[sub_resource type="Resource" id="r25"]
+script = ExtResource("entry")
+encounter = ExtResource("e_puffcap_swarm")
+min_level = 6
+max_level = 7
+as_guard = false
+as_optional = true
+
+[sub_resource type="Resource" id="r26"]
+script = ExtResource("entry")
+encounter = ExtResource("e_sac_and_mite")
+min_level = 3
+max_level = 3
+as_guard = true
+as_optional = false
+
+[sub_resource type="Resource" id="r27"]
+script = ExtResource("entry")
+encounter = ExtResource("e_sac_and_mite")
+min_level = 4
+max_level = 4
+as_guard = false
+as_optional = true
+
+[sub_resource type="Resource" id="r28"]
+script = ExtResource("entry")
+encounter = ExtResource("e_sac_and_wisp")
+min_level = 4
+max_level = 4
+as_guard = true
+as_optional = false
+
+[sub_resource type="Resource" id="r29"]
+script = ExtResource("entry")
+encounter = ExtResource("e_sac_and_wisp")
+min_level = 7
+max_level = 7
+as_guard = false
+as_optional = true
+
+[sub_resource type="Resource" id="r30"]
+script = ExtResource("entry")
+encounter = ExtResource("e_sac_lone")
+min_level = 3
+max_level = 5
+as_guard = false
+as_optional = true
+
+[sub_resource type="Resource" id="r31"]
+script = ExtResource("entry")
+encounter = ExtResource("e_sac_puffcap_moth")
+min_level = 5
+max_level = 5
+as_guard = false
+as_optional = true
+
+[sub_resource type="Resource" id="r32"]
+script = ExtResource("entry")
+encounter = ExtResource("e_sacs_and_beetle")
+min_level = 6
+max_level = 6
+as_guard = true
+as_optional = false
+
+[sub_resource type="Resource" id="r33"]
+script = ExtResource("entry")
+encounter = ExtResource("e_sacs_and_beetle")
+min_level = 7
+max_level = 7
+as_guard = false
+as_optional = true
+
+[sub_resource type="Resource" id="r34"]
+script = ExtResource("entry")
+encounter = ExtResource("e_wisp_and_creatures")
+min_level = 5
+max_level = 5
+as_guard = false
+as_optional = true
+
+[sub_resource type="Resource" id="r35"]
+script = ExtResource("entry")
+encounter = ExtResource("e_wisp_lone")
+min_level = 3
+max_level = 6
+as_guard = false
+as_optional = true
+
+[resource]
+script = ExtResource("ramp")
+entries = Array[ExtResource("entry")]([SubResource("r0"), SubResource("r1"), SubResource("r2"), SubResource("r3"), SubResource("r4"), SubResource("r5"), SubResource("r6"), SubResource("r7"), SubResource("r8"), SubResource("r9"), SubResource("r10"), SubResource("r11"), SubResource("r12"), SubResource("r13"), SubResource("r14"), SubResource("r15"), SubResource("r16"), SubResource("r17"), SubResource("r18"), SubResource("r19"), SubResource("r20"), SubResource("r21"), SubResource("r22"), SubResource("r23"), SubResource("r24"), SubResource("r25"), SubResource("r26"), SubResource("r27"), SubResource("r28"), SubResource("r29"), SubResource("r30"), SubResource("r31"), SubResource("r32"), SubResource("r33"), SubResource("r34"), SubResource("r35")])

@@ -1,0 +1,134 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://features/dungeon/world/room_section.gd" id="rs"]
+[ext_resource type="Script" path="res://features/dungeon/data_types/section_data.gd" id="sd"]
+[ext_resource type="Script" path="res://core/world/ground_patch.gd" id="gp"]
+[ext_resource type="Script" path="res://core/world/wall_block.gd" id="wb"]
+[ext_resource type="Script" path="res://features/dungeon/world/section_socket.gd" id="ss"]
+[ext_resource type="PackedScene" path="res://features/dungeon/world/gathering_spot.tscn" id="gs"]
+[ext_resource type="PackedScene" path="res://features/dungeon/world/world_enemy.tscn" id="en"]
+[ext_resource type="PackedScene" path="res://features/dungeon/world/exit_door.tscn" id="door"]
+[ext_resource type="Script" path="res://features/dungeon/world/feature_spot.gd" id="fs"]
+[ext_resource type="Script" path="res://core/data_types/ingredient_amount.gd" id="ia"]
+[ext_resource type="Resource" path="res://data/encounters/puffcap_lone.tres" id="e_default"]
+[ext_resource type="Resource" path="res://data/ingredients/glowing_mushroom.tres" id="i_glowing_mushroom"]
+[ext_resource type="Resource" path="res://data/ingredients/spirit_essence.tres" id="i_spirit_essence"]
+
+[sub_resource type="Resource" id="data"]
+script = ExtResource("sd")
+roles = PackedStringArray("hub")
+tags = PackedStringArray()
+weight = 1
+min_level = 1
+max_level = 99
+
+[sub_resource type="Resource" id="a_glowing_mushroom"]
+script = ExtResource("ia")
+ingredient = ExtResource("i_glowing_mushroom")
+
+[sub_resource type="Resource" id="a_spirit_essence"]
+script = ExtResource("ia")
+ingredient = ExtResource("i_spirit_essence")
+
+[node name="Section" type="Node3D"]
+script = ExtResource("rs")
+data = SubResource("data")
+
+[node name="Ground" type="MeshInstance3D" parent="."]
+script = ExtResource("gp")
+size = Vector2(14, 14)
+
+[node name="Walls" type="Node3D" parent="."]
+
+[node name="W0" type="StaticBody3D" parent="Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.75, 0, -6.75)
+collision_mask = 0
+script = ExtResource("wb")
+size = Vector3(3.5, 0.7, 0.5)
+
+[node name="W1" type="StaticBody3D" parent="Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.75, 0, -6.75)
+collision_mask = 0
+script = ExtResource("wb")
+size = Vector3(3.5, 0.7, 0.5)
+
+[node name="W2" type="StaticBody3D" parent="Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.75, 0, -4.75)
+collision_mask = 0
+script = ExtResource("wb")
+size = Vector3(0.5, 0.7, 3.5)
+
+[node name="W3" type="StaticBody3D" parent="Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.75, 0, 4.75)
+collision_mask = 0
+script = ExtResource("wb")
+size = Vector3(0.5, 0.7, 3.5)
+
+[node name="W4" type="StaticBody3D" parent="Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 6.75)
+collision_mask = 0
+script = ExtResource("wb")
+size = Vector3(13, 0.7, 0.5)
+
+[node name="W5" type="StaticBody3D" parent="Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.75, 0, -4.75)
+collision_mask = 0
+script = ExtResource("wb")
+size = Vector3(0.5, 0.7, 3.5)
+
+[node name="W6" type="StaticBody3D" parent="Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.75, 0, 4.75)
+collision_mask = 0
+script = ExtResource("wb")
+size = Vector3(0.5, 0.7, 3.5)
+
+[node name="W7" type="StaticBody3D" parent="Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.75, 0, -6.75)
+collision_mask = 0
+script = ExtResource("wb")
+size = Vector3(0.5, 0.7, 0.5)
+
+[node name="W8" type="StaticBody3D" parent="Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.75, 0, 6.75)
+collision_mask = 0
+script = ExtResource("wb")
+size = Vector3(0.5, 0.7, 0.5)
+
+[node name="W9" type="StaticBody3D" parent="Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.75, 0, -6.75)
+collision_mask = 0
+script = ExtResource("wb")
+size = Vector3(0.5, 0.7, 0.5)
+
+[node name="W10" type="StaticBody3D" parent="Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.75, 0, 6.75)
+collision_mask = 0
+script = ExtResource("wb")
+size = Vector3(0.5, 0.7, 0.5)
+
+[node name="SocketN33" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -7)
+script = ExtResource("ss")
+facing = 0
+width = 6
+
+[node name="SocketE34" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 0, 0)
+script = ExtResource("ss")
+facing = 1
+width = 6
+
+[node name="SocketW35" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 0, 0)
+script = ExtResource("ss")
+facing = 3
+width = 6
+
+[node name="Bush1" parent="." instance=ExtResource("gs") groups=["well_candidate"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 4.5)
+label_text = "bush"
+presses = 2
+color = Color(0.22, 0.45, 0.25, 1)
+block_size = Vector2(1.1, 0.8)
+yields = Array[ExtResource("ia")]([SubResource("a_glowing_mushroom"), SubResource("a_spirit_essence")])
+

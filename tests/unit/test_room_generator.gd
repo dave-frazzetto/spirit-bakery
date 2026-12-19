@@ -1,0 +1,162 @@
+extends GutTest
+## The stitching rules (ADR room-interiors-are-stitched-from-socketed-sections-by-a-seeded-recipe) on hand-built
+## sections: sockets join facing each other, nothing overlaps, the room has the doors, fights and feature its node
+## promises, and one seed gives one room. No scene, no shipped data.
+
+
+func _plan(seed_value: int, level: int = 3, doors: int = 2, perk: bool = false) -> RoomPlan:
+	return RoomGenerator.generate(seed_value, level, doors, perk, SectionKit.recipe())
+
+
+func _first_plan(level: int, doors: int, perk: bool) -> RoomPlan:
+	for s: int in 40:
+		var plan: RoomPlan = _plan(s, level, doors, perk)
+		if plan != null:
+			return plan
+	return null
+
+
+func _signature(plan: RoomPlan) -> String:
+	var parts: Array[String] = []
+	for p: RoomPlan.Placed in plan.placed:
+		parts.append("%s@%s" % [p.info.id, p.offset])
+	return ",".join(parts)
+
+
+func test_one_seed_gives_one_room() -> void:
+	for s: int in 8:
+		var a: RoomPlan = _plan(s)
+		var b: RoomPlan = _plan(s)
+		assert_eq(a == null, b == null, "seed %d: both build or both fail" % s)
+		if a != null:
+			assert_eq(_signature(a), _signature(b), "seed %d: same sections at the same places" % s)
+			assert_eq(a.door_slots, b.door_slots, "seed %d: same door slots" % s)
+
+
+func test_different_seeds_give_different_rooms() -> void:
+	var seen: Dictionary[String, bool] = {}
+	for s: int in 20:
+		var plan: RoomPlan = _plan(s)
+		if plan != null:
+			seen[_signature(plan)] = true
+	assert_gt(seen.size(), 5, "twenty seeds give several different layouts")
+
+
+func test_sections_join_at_matching_sockets_and_never_overlap() -> void:
+	var built: int = 0
+	for s: int in 30:
+		var plan: RoomPlan = _plan(s)
+		if plan == null:
+			continue
+		built += 1
+		var used: int = 0
+		for p: RoomPlan.Placed in plan.placed:
+			for flag: bool in p.used:
+				if flag:
+					used += 1
+		assert_eq(used, 2 * (plan.placed.size() - 1), "seed %d: every joint uses two sockets" % s)
+		for i: int in range(1, plan.placed.size()):
+			var child: RoomPlan.Placed = plan.placed[i]
+			var parent: RoomPlan.Placed = plan.placed[child.parent]
+			var touching: bool = false
+			for sc: SectionInfo.Socket in child.info.sockets:
+				for sp: SectionInfo.Socket in parent.info.sockets:
+					if child.world(sc.pos).is_equal_approx(parent.world(sp.pos)) and sc.dir == SectionInfo.opposite(sp.dir):
+						touching = true
+			assert_true(touching, "seed %d: section %d sits on a socket of its parent, facing it" % [s, i])
+		var floors: Array[Rect2] = plan.world_floors()
+		for a: int in floors.size():
+			for b: int in range(a + 1, floors.size()):
+				assert_false(floors[a].intersects(floors[b]), "seed %d: two sections overlap" % s)
+	assert_gt(built, 10, "most seeds build a room")
+
+
+func test_the_room_has_the_doors_and_fights_the_node_promises() -> void:
+	var recipe: RoomRecipe = SectionKit.recipe()
+	for doors: int in [1, 2]:
+		for level: int in [2, 4, 7]:
+			var plan: RoomPlan = _first_plan(level, doors, false)
+			assert_not_null(plan, "a room for %d doors at level %d" % [doors, level])
+			if plan == null:
+				continue
+			assert_eq(plan.door_slots.size(), doors, "one exit door per link")
+			var slots: Array = plan.door_slots.values()
+			slots.sort()
+			assert_eq(slots, range(doors), "door slots 0..n-1, each once")
+			assert_eq(plan.guard_encounters.size(), doors, "each door has a guard encounter")
+			assert_eq(plan.optional_picks.size(), recipe.fights_for(level) - 1, "optional enemies fill the fight count")
+			assert_eq(plan.feature_index, -1, "a combat room has no feature chamber")
+
+
+func test_fight_counts_follow_the_recipe_and_stay_in_bounds() -> void:
+	var recipe := RoomRecipe.new()
+	assert_eq(recipe.fights_for(2), recipe.fights_base, "the base level has the base count")
+	assert_eq(recipe.fights_for(3), recipe.fights_base + 1, "one more per level")
+	assert_eq(recipe.fights_for(1), recipe.fights_min, "never below the minimum")
+	assert_eq(recipe.fights_for(40), recipe.fights_max, "never above the maximum")
+
+
+func test_a_perk_room_has_a_deep_feature_behind_a_branch() -> void:
+	var recipe: RoomRecipe = SectionKit.recipe()
+	var found: int = 0
+	for s: int in 40:
+		var plan: RoomPlan = _plan(s, 4, 2, true)
+		if plan == null:
+			continue
+		found += 1
+		assert_gte(plan.feature_index, 0, "seed %d: the feature chamber exists" % s)
+		var way: Array[int] = plan.way_to(plan.feature_index)
+		assert_gte(way.size() - 1, recipe.feature_min_depth, "seed %d: the feature is deep" % s)
+		var branch: bool = false
+		for index: int in way:
+			if index != plan.feature_index and plan.placed[index].info.sockets.size() >= 3:
+				branch = true
+		assert_true(branch, "seed %d: a hub lies on the way to the feature" % s)
+	assert_gt(found, 5, "perk rooms build")
+
+
+func test_encounters_do_not_repeat_inside_a_room() -> void:
+	var plan: RoomPlan = _first_plan(4, 2, false)
+	assert_not_null(plan)
+	if plan == null:
+		return
+	var seen: Array[EncounterData] = []
+	for slot: Vector2i in plan.guard_encounters:
+		seen.append(plan.guard_encounters[slot])
+	for slot: Vector2i in plan.optional_picks:
+		seen.append(plan.optional_picks[slot])
+	for i: int in seen.size():
+		for j: int in range(i + 1, seen.size()):
+			assert_ne(seen[i], seen[j], "no encounter twice in one room")
+
+
+func test_a_blocker_is_picked_when_the_leg_asks_for_one() -> void:
+	var recipe: RoomRecipe = SectionKit.recipe()
+	recipe.blocker_chance = 1.0
+	var with_blocker: int = 0
+	var rooms: int = 0
+	for s: int in 40:
+		var plan: RoomPlan = RoomGenerator.generate(s, 5, 1, true, recipe)
+		if plan == null:
+			continue
+		rooms += 1
+		for slot: Vector2i in plan.optional_picks:
+			if plan.placed[slot.x].info.optionals[slot.y].flag:
+				with_blocker += 1
+				break
+	assert_gt(rooms, 5, "rooms build")
+	assert_gt(with_blocker, 0, "a gate with a blocker shows up when every leg asks for one")
+
+
+func test_the_room_seed_is_fixed_per_run_and_node() -> void:
+	assert_eq(RoomSeed.for_node(5, &"n1", 0), RoomSeed.for_node(5, &"n1", 0), "same run, node, attempt: same seed")
+	assert_ne(RoomSeed.for_node(5, &"n1", 0), RoomSeed.for_node(6, &"n1", 0), "another run: another seed")
+	assert_ne(RoomSeed.for_node(5, &"n1", 0), RoomSeed.for_node(5, &"n2", 0), "another node: another seed")
+	assert_ne(RoomSeed.for_node(5, &"n1", 0), RoomSeed.for_node(5, &"n1", 1), "another attempt: another seed")
+
+
+func test_no_library_or_entry_means_no_room() -> void:
+	var recipe := RoomRecipe.new()
+	assert_null(RoomGenerator.generate(1, 2, 1, false, recipe), "no library, no room")
+	recipe.library = SectionLibrary.from_infos([] as Array[SectionInfo])
+	assert_null(RoomGenerator.generate(1, 2, 1, false, recipe), "no entry section, no room")

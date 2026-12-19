@@ -125,6 +125,7 @@ func _ready() -> void:
 	_run_hp = HpControl.new(_dungeon_box, "Current HP (exploring)", "No run is active",
 			func(value: int) -> void: set_run_health(value))
 	_build_bone_buttons()
+	_build_room_seed_controls()
 	_build_reveal_controls()
 	_fight_hp = HpControl.new(_combat_box, "Current HP (live fight)", "No fight is running",
 			func(value: int) -> void: set_fight_health(value))
@@ -269,6 +270,51 @@ func _build_bone_buttons() -> void:
 	row.add_child(bones_button)
 	row.add_child(level_button)
 	_dungeon_box.add_child(row)
+
+
+## The Dungeon tab's stitched-room controls: the seed of the room on screen and a rebuild from a seed (empty = the
+## node's own).
+func _build_room_seed_controls() -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override(&"separation", 16)
+	var label := Label.new()
+	label.text = "Room seed (stitched room)"
+	var field := LineEdit.new()
+	field.placeholder_text = "seed (empty: the node's own)"
+	field.custom_minimum_size = Vector2(320, 0)
+	var show := Button.new()
+	show.text = "Show seed"
+	show.pressed.connect(func() -> void: field.text = room_seed_text())
+	var rebuild := Button.new()
+	rebuild.text = "Rebuild room"
+	rebuild.pressed.connect(func() -> void: rebuild_room(field.text))
+	row.add_child(label)
+	row.add_child(field)
+	row.add_child(show)
+	row.add_child(rebuild)
+	_dungeon_box.add_child(row)
+
+
+## The live room's seed as text ("hand-made" when it is not a stitched room, "no run" without a run).
+func room_seed_text() -> String:
+	var run_control: LiveRunControl = LiveSession.run
+	if run_control == null:
+		return "no run"
+	var seed_value: int = run_control.get_room_seed()
+	return "hand-made" if seed_value < 0 else str(seed_value)
+
+
+## Rebuilds the live stitched room from [param seed_text] (empty: the node's own seed).
+func rebuild_room(seed_text: String) -> void:
+	var run_control: LiveRunControl = LiveSession.run
+	if run_control == null:
+		_done("No run is active")
+		return
+	var seed_value: int = int(seed_text) if seed_text.strip_edges().is_valid_int() else -1
+	if run_control.rebuild_room(seed_value):
+		_done("Room rebuilt (seed %s)" % room_seed_text())
+	else:
+		_done("The room cannot be rebuilt now (explore a stitched room)")
 
 
 ## Adds [param amount] bones (and Obi's EXP) to the live run; levels reached give their offers on resume.

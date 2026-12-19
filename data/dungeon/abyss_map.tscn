@@ -46,6 +46,9 @@
 [ext_resource type="PackedScene" path="res://data/dungeon/rooms/room_n6_final.tscn" id="room_n6_final"]
 [ext_resource type="PackedScene" uid="uid://tyeswp5a7evv" path="res://data/dungeon/rooms/abyss_edge_room.tscn" id="room_abyss_edge"]
 
+[ext_resource type="Resource" path="res://data/dungeon/recipes/combat_room.tres" id="recipe_combat"]
+[ext_resource type="Resource" path="res://data/dungeon/recipes/perk_room.tres" id="recipe_perk"]
+
 [node name="AbyssMap" type="Control" unique_id=138797115]
 layout_mode = 3
 anchors_preset = 0
@@ -77,6 +80,7 @@ mouse_filter = 2
 script = ExtResource("3_7n0bm")
 next = [NodePath("../n2_combat"), NodePath("../n2_cauldron")]
 room = ExtResource("room_n1_combat")
+recipe = ExtResource("recipe_combat")
 guard_encounters = Array[ExtResource("9_enc")]([ExtResource("enc_mite_pair"), ExtResource("enc_beetle_lone")])
 optional_encounters = Array[ExtResource("9_enc")]([ExtResource("enc_puffcap_lone"), ExtResource("enc_creature_pair"), ExtResource("enc_moth_lone")])
 well_spot = NodePath("Fork/WellBarrel")
@@ -92,6 +96,7 @@ mouse_filter = 2
 script = ExtResource("3_7n0bm")
 next = [NodePath("../n3a_campfire"), NodePath("../n3a_altar")]
 room = ExtResource("room_n2_combat")
+recipe = ExtResource("recipe_combat")
 guard_encounters = Array[ExtResource("9_enc")]([ExtResource("enc_sac_and_mite"), ExtResource("enc_husk_lone")])
 optional_encounters = Array[ExtResource("9_enc")]([ExtResource("enc_beetle_and_wisp"), ExtResource("enc_puffcap_and_moth"), ExtResource("enc_wisp_lone"), ExtResource("enc_mite_and_creature")])
 well_spot = NodePath("RingNorth/WellTree")
@@ -108,6 +113,7 @@ script = ExtResource("3_7n0bm")
 kind = 1
 next = [NodePath("../n3b_campfire"), NodePath("../n3b_altar")]
 room = ExtResource("room_n2_cauldron")
+recipe = ExtResource("recipe_perk")
 guard_encounters = Array[ExtResource("9_enc")]([ExtResource("enc_moth_and_mite"), ExtResource("enc_beetle_and_puffcap")])
 optional_encounters = Array[ExtResource("9_enc")]([ExtResource("enc_creature_pair"), ExtResource("enc_puffcap_lone"), ExtResource("enc_beetle_lone"), ExtResource("enc_sac_lone")])
 
@@ -123,6 +129,7 @@ script = ExtResource("3_7n0bm")
 kind = 2
 next = [NodePath("../n4a_cauldron")]
 room = ExtResource("room_n3a_campfire")
+recipe = ExtResource("recipe_perk")
 guard_encounters = Array[ExtResource("9_enc")]([ExtResource("enc_husk_and_mite")])
 optional_encounters = Array[ExtResource("9_enc")]([ExtResource("enc_moth_lone"), ExtResource("enc_wisp_lone"), ExtResource("enc_puffcap_and_moth"), ExtResource("enc_creature_pair"), ExtResource("enc_sac_and_mite")])
 
@@ -138,6 +145,7 @@ script = ExtResource("3_7n0bm")
 kind = 3
 next = [NodePath("../n4a_cauldron")]
 room = ExtResource("room_n3a_altar")
+recipe = ExtResource("recipe_perk")
 guard_encounters = Array[ExtResource("9_enc")]([ExtResource("enc_beetle_and_wisp")])
 optional_encounters = Array[ExtResource("9_enc")]([ExtResource("enc_husk_lone"), ExtResource("enc_puffcap_lone"), ExtResource("enc_moth_and_beetle"), ExtResource("enc_mite_and_creature"), ExtResource("enc_sac_lone")])
 well_spot = NodePath("WestChamber/WellTree")
@@ -154,6 +162,7 @@ script = ExtResource("3_7n0bm")
 kind = 2
 next = [NodePath("../n4b_combat")]
 room = ExtResource("room_n3b_campfire")
+recipe = ExtResource("recipe_perk")
 guard_encounters = Array[ExtResource("9_enc")]([ExtResource("enc_sac_and_wisp")])
 optional_encounters = Array[ExtResource("9_enc")]([ExtResource("enc_beetle_lone"), ExtResource("enc_moth_lone"), ExtResource("enc_creature_pair"), ExtResource("enc_husk_and_puffcap"), ExtResource("enc_mite_pair")])
 well_spot = NodePath("RingE/WellBush")
@@ -170,6 +179,7 @@ script = ExtResource("3_7n0bm")
 kind = 3
 next = [NodePath("../n4b_combat")]
 room = ExtResource("room_n3b_altar")
+recipe = ExtResource("recipe_perk")
 guard_encounters = Array[ExtResource("9_enc")]([ExtResource("enc_puffcap_and_moth")])
 optional_encounters = Array[ExtResource("9_enc")]([ExtResource("enc_husk_lone"), ExtResource("enc_wisp_lone"), ExtResource("enc_beetle_and_puffcap"), ExtResource("enc_sac_lone"), ExtResource("enc_mite_pair")])
 
@@ -185,6 +195,7 @@ script = ExtResource("3_7n0bm")
 kind = 1
 next = [NodePath("../n5_shop")]
 room = ExtResource("room_n4a_cauldron")
+recipe = ExtResource("recipe_perk")
 guard_encounters = Array[ExtResource("9_enc")]([ExtResource("enc_husk_wisp_beetle")])
 optional_encounters = Array[ExtResource("9_enc")]([ExtResource("enc_moth_lone"), ExtResource("enc_puffcap_lone"), ExtResource("enc_mite_swarm"), ExtResource("enc_creature_moth_beetle"), ExtResource("enc_beetle_and_wisp"), ExtResource("enc_husk_lone")])
 
@@ -199,6 +210,7 @@ mouse_filter = 2
 script = ExtResource("3_7n0bm")
 next = [NodePath("../n5_shop")]
 room = ExtResource("room_n4b_combat")
+recipe = ExtResource("recipe_combat")
 guard_encounters = Array[ExtResource("9_enc")]([ExtResource("enc_husk_wisp_beetle")])
 optional_encounters = Array[ExtResource("9_enc")]([ExtResource("enc_mite_swarm"), ExtResource("enc_sac_puffcap_moth"), ExtResource("enc_wisp_and_creatures"), ExtResource("enc_moth_lone"), ExtResource("enc_sac_lone"), ExtResource("enc_beetle_puffcap_wisp")])
 well_spot = NodePath("EastCave/WellBush")
@@ -215,6 +227,7 @@ script = ExtResource("3_7n0bm")
 kind = 4
 next = [NodePath("../n6_final")]
 room = ExtResource("room_n5_shop")
+recipe = ExtResource("recipe_perk")
 guard_encounters = Array[ExtResource("9_enc")]([ExtResource("enc_sac_and_beetle")])
 optional_encounters = Array[ExtResource("9_enc")]([ExtResource("enc_husk_lone"), ExtResource("enc_puffcap_swarm"), ExtResource("enc_creature_moth_beetle"), ExtResource("enc_moth_and_beetle"), ExtResource("enc_wisp_lone"), ExtResource("enc_husk_and_puffcap")])
 

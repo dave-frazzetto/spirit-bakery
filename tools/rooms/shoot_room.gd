@@ -3,6 +3,8 @@ extends Node
 ## `<name>_overview.png` (top-down orthographic view of the whole layout) and `<name>_spawn.png` (what the game camera
 ## shows at the spawn). Exits by itself (and after [constant TIME_LIMIT] seconds whatever happens).
 ##   $GODOT --path . res://tools/rooms/shoot_room.tscn -- <layout.tscn> <out_dir> [kind=combat] [links=2] [level=2]
+##   $GODOT --path . res://tools/rooms/shoot_room.tscn -- stitch <out_dir> <node_id> [run_seed=1]
+## The second form builds the stitched room of a node of data/dungeon/abyss_map.tscn (its recipe) from a run seed.
 ## kind: combat | cauldron | campfire | altar | shop | final (a perk kind places its feature at the FeatureSpot).
 
 const ROOM_WORLD: PackedScene = preload("res://features/dungeon/world/room_world.tscn")
@@ -23,37 +25,60 @@ func _run() -> void:
 		printerr("usage: -- <layout.tscn> <out_dir> [kind=combat] [links=2] [level=2]")
 		get_tree().quit(2)
 		return
-	var layout: PackedScene = load(args[0]) as PackedScene
-	if layout == null:
+	var stitching: bool = args[0] == "stitch"
+	var layout: PackedScene = null if stitching else load(args[0]) as PackedScene
+	if layout == null and not stitching:
 		printerr("cannot load %s" % args[0])
 		get_tree().quit(2)
 		return
 	var out_dir: String = args[1]
 	DirAccess.make_dir_recursive_absolute(out_dir)
-	var kind_name: String = args[2].to_lower() if args.size() > 2 else "combat"
-	var links: int = int(args[3]) if args.size() > 3 else 2
 	var node := MapNodeData.new()
-	node.id = &"shoot_node"
-	node.kind = KINDS.get(kind_name, 0)
-	node.is_final = kind_name == "final"
-	node.level = int(args[4]) if args.size() > 4 else 2
 	var next: Array[MapNodeData] = []
-	if not node.is_final:
-		for i: int in links:
-			var target := MapNodeData.new()
-			target.id = StringName("shoot_next_%d" % i)
-			target.level = node.level + 1
-			next.append(target)
+	var built: RoomBuilder.Built = null
+	var base: String = ""
+	if stitching:
+		var map: DungeonMapData = DungeonLayout.build(load("res://data/dungeon/abyss_map.tscn") as PackedScene)
+		node = map.get_node_data(StringName(args[2])) if args.size() > 2 else null
+		if node == null or node.recipe == null:
+			printerr("no stitched node '%s' in the map" % (args[2] if args.size() > 2 else ""))
+			get_tree().quit(2)
+			return
+		next = map.get_next_nodes(node.id)
+		var run_seed: int = int(args[3]) if args.size() > 3 else 1
+		built = RoomBuilder.build(node, next.size(), run_seed)
+		if built == null:
+			printerr("no stitched room for %s with run seed %d" % [node.id, run_seed])
+			get_tree().quit(1)
+			return
+		base = "stitched_%s_%d" % [node.id, run_seed]
+		print("shoot_room: %s, room seed %d, attempt %d, %d sections" % [base, built.seed_value, built.attempts, built.plan.placed.size()])
+	else:
+		var kind_name: String = args[2].to_lower() if args.size() > 2 else "combat"
+		var links: int = int(args[3]) if args.size() > 3 else 2
+		node.id = &"shoot_node"
+		node.kind = KINDS.get(kind_name, 0)
+		node.is_final = kind_name == "final"
+		node.level = int(args[4]) if args.size() > 4 else 2
+		if not node.is_final:
+			for i: int in links:
+				var target := MapNodeData.new()
+				target.id = StringName("shoot_next_%d" % i)
+				target.level = node.level + 1
+				next.append(target)
+		base = args[0].get_file().get_basename()
 	var world: RoomWorld = ROOM_WORLD.instantiate() as RoomWorld
 	world.preview_layout = null
 	add_child(world)
-	world.load_room(layout, node, next, SETTINGS)
+	if built != null:
+		world.load_layout(built.layout, node, next, SETTINGS, false)
+	else:
+		world.load_room(layout, node, next, SETTINGS)
 	var root_layout: RoomLayout = world.get_layout()
 	if root_layout == null:
 		printerr("the layout did not load")
 		get_tree().quit(1)
 		return
-	var base: String = args[0].get_file().get_basename()
 	await _frames(8)
 	_save("%s/%s_spawn.png" % [out_dir, base])
 	# Top-down orthographic overview of everything the layout holds.
