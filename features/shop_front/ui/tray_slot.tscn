@@ -1,4 +1,4 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://features/shop_front/ui/tray_slot.gd" id="1"]
 [ext_resource type="PackedScene" path="res://core/ui/item_icon.tscn" id="2"]
@@ -28,7 +28,7 @@ corner_radius_bottom_right = 12
 corner_radius_bottom_left = 12
 
 [node name="TraySlot" type="Button"]
-custom_minimum_size = Vector2(136, 136)
+custom_minimum_size = Vector2(136, 156)
 theme_override_styles/normal = SubResource("slot")
 theme_override_styles/hover = SubResource("slot_hover")
 theme_override_styles/pressed = SubResource("slot_hover")
@@ -58,9 +58,9 @@ mouse_filter = 2
 icon_size = 2
 
 [node name="Detail" type="Label" parent="VBox"]
+theme_type_variation = &"TextSmall"
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.86, 0.35, 1)
-theme_override_font_sizes/font_size = 22
 horizontal_alignment = 1

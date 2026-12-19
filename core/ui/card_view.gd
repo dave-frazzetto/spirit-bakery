@@ -18,8 +18,8 @@ signal hovered_changed(view: CardView, is_hovered: bool)
 signal touch_drag_started(view: CardView)
 
 const SIZE := Vector2(252, 350)
-const NAME_FONT_SIZE := 24
-const NAME_FONT_MIN := 22
+const ART_HEIGHT := 86.0
+const MIN_ART_HEIGHT := 24.0
 const TOOLTIP_SCENE: PackedScene = preload("res://core/ui/keyword_tooltip.tscn")
 
 @export var card: CardData:
@@ -92,6 +92,7 @@ var spend_preview: int = -1:
 @export_range(0, 60) var spore_blob_count: int = 22
 @export_group("")
 
+@onready var _inset: MarginContainer = %Inset
 @onready var _name_label: Label = %NameLabel
 @onready var _cost_label: Label = %CostLabel
 @onready var _art: ArtView = %Art
@@ -107,6 +108,8 @@ var _frame: StyleBoxEmpty
 ## The body colours from [method CardKindPalette.body_colors_of], left to right.
 var _body_colors: Array[Color] = [Color(0.16, 0.13, 0.18)]
 var _tooltip: KeywordTooltip
+## The rules text width [method _fit_art] last measured with.
+var _fitted_width: float = -1.0
 ## Hovered now (pointer, or a touch selection through [method simulate_hover]).
 var _hovered: bool = false
 ## Touch mode: the gesture of the finger on the card.
@@ -127,6 +130,7 @@ func _ready() -> void:
 		InputMode.mode_changed.connect(func(_touch: bool) -> void: _apply_input_mode())
 		_apply_input_mode()
 	_spore_overlay.draw.connect(_draw_spores)
+	_rules_label.resized.connect(_on_rules_resized)
 	_setup_hex_border()
 	visibility_changed.connect(func() -> void:
 		if not is_visible_in_tree():
@@ -235,8 +239,30 @@ func _touch_gui_input(event: InputEvent) -> void:
 		double_clicked.emit(self)
 
 
+## In the editor a card is only its exported values: the scripts that write its rules text and pick its colours do not
+## run there.
+func _is_editor_stand_in() -> bool:
+	return Engine.is_editor_hint() and card != null and not (card.get_script() as Script).is_tool()
+
+
+## The card as far as the editor can show it (previews such as tools/text_style): its name, cost and a sample text.
+func _refresh_editor() -> void:
+	_name_label.text = card.display_name
+	_fit_name()
+	_cost_label.text = str(card.cost)
+	_rules_label.text = "[center]Deal 3 damage to every enemy\nGain 2 block[/center]"
+	_rarity_label.text = "Attack"
+	_art.texture = card.art
+	_art.label_text = "" if card.art else "art"
+	_body_colors = [Color(0.36, 0.1, 0.1)]
+	queue_redraw()
+
+
 func _refresh() -> void:
 	_hide_tooltip()
+	if _is_editor_stand_in():
+		_refresh_editor()
+		return
 	_spore_overlay.visible = card != null and card.is_spored()
 	_spore_overlay.queue_redraw()
 	_hex_border.visible = card != null and card.hexed
@@ -253,6 +279,7 @@ func _refresh() -> void:
 	_fit_name()
 	_refresh_cost()
 	_rules_label.text = _rules_bbcode()
+	_fit_art.call_deferred()
 	var kind_name: String = CardKindPalette.get_default().name_of(card.kind)
 	_rarity_label.text = kind_name if card.rarity == CardData.Rarity.COMMON else "%s · %s" % [kind_name, ["", "Uncommon", "Rare", "Legendary"][card.rarity]]
 	_art.texture = card.art
@@ -316,14 +343,55 @@ static func _bb_escape(text: String) -> String:
 	return text.replace("[", "[lb]")
 
 
+## A card with a lot of rules text gives its art strip the height it needs: the card stays [constant SIZE] tall instead
+## of growing (the art keeps at least [constant MIN_ART_HEIGHT]).
+func _fit_art() -> void:
+	if not is_inside_tree() or card == null:
+		return
+	_art.custom_minimum_size.y = ART_HEIGHT
+	_art.visible = true
+	_rules_label.add_theme_constant_override(&"line_separation", -5)
+	# Before its first layout the label has no width and its text measures as a tall column: wait for the real one
+	# (_on_rules_resized).
+	_fitted_width = _rules_label.size.x
+	if _fitted_width < SIZE.x * 0.5:
+		return
+	var vbox: Control = _art.get_parent() as Control
+	var excess: float = vbox.get_combined_minimum_size().y + 16.0 - SIZE.y
+	if excess > 0.0:
+		_art.custom_minimum_size.y = maxf(MIN_ART_HEIGHT, ART_HEIGHT - excess)
+		excess -= ART_HEIGHT - _art.custom_minimum_size.y
+	if excess > 0.0:
+		# Still too tall (a merged card): tighter lines, then no art strip at all.
+		_rules_label.add_theme_constant_override(&"line_separation", -9)
+		excess = vbox.get_combined_minimum_size().y + 16.0 - SIZE.y
+		if excess > 0.0:
+			_art.visible = false
+	# Outside a container nothing shrinks the card back from the tall column measured before the first layout.
+	if not get_parent() is Container and size.y > SIZE.y:
+		size.y = SIZE.y
+
+
+## The rules text got another width (the first layout, the inset of a hexed card): its height changed too.
+func _on_rules_resized() -> void:
+	if not is_equal_approx(_rules_label.size.x, _fitted_width):
+		_fit_art.call_deferred()
+
+
 ## Long names (merged cards) drop to the readable minimum, then wrap onto more lines (the label autowraps).
 func _fit_name() -> void:
 	var font: Font = _name_label.get_theme_font(&"font")
-	var width: float = SIZE.x - 80.0  # the name shares its row with the cost corner
-	var size: int = NAME_FONT_SIZE
-	if font != null and font.get_string_size(_name_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > width:
-		size = NAME_FONT_MIN
-	_name_label.add_theme_font_size_override(&"font_size", size)
+	# The name shares its row with the cost corner, between the card's margins.
+	var width: float = SIZE.x - 16.0 - 2.0 * _side_inset() - _cost_label.custom_minimum_size.x
+	var role := TextStyle.Role.BODY
+	if font != null and font.get_string_size(_name_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, TextStyle.px(role)).x > width:
+		role = TextStyle.Role.SMALL
+	_name_label.theme_type_variation = TextStyle.label_type(role)
+
+
+## Room left free inside the card's margin: none, or the width of a hexed card's ring.
+func _side_inset() -> int:
+	return ceili(HexedLook.get_default().border_width) + 1 if card != null and card.hexed else 0
 
 
 func _refresh_cost() -> void:
@@ -338,7 +406,7 @@ func _refresh_cost() -> void:
 
 
 func _refresh_style() -> void:
-	if _style == null:
+	if _style == null or _is_editor_stand_in():
 		return
 	# The body takes the card's colours from what it does (PRD new-moonlight-meter FR-18, FR-19), darkened for the
 	# text; the kind label keeps its kind's tint.
@@ -355,6 +423,10 @@ func _refresh_style() -> void:
 	_style.border_color = Color(0.3, 1.0, 0.5) if selected else rarity_border
 	_style.set_corner_radius_all(10)
 	_style.set_content_margin_all(8)
+	# A hexed card's ring runs along the inside of the margin: the text and the art keep clear of it.
+	var inset: int = _side_inset()
+	_inset.add_theme_constant_override(&"margin_left", inset)
+	_inset.add_theme_constant_override(&"margin_right", inset)
 	for side: int in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
 		_frame.set_content_margin(side, _style.get_margin(side))
 	queue_redraw()

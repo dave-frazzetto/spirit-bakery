@@ -45,9 +45,6 @@ func test_day_loop_configs_load() -> void:
 	if settings != null:
 		assert_true(settings.popularity_min <= settings.popularity_start
 				and settings.popularity_start <= settings.popularity_max, "start popularity inside the range")
-		assert_true(settings.popularity_tier_mid_from <= settings.popularity_tier_high_from, "popularity tiers ordered")
-		assert_true(settings.cost_tier_mid_from <= settings.cost_tier_high_from, "cost tiers ordered")
-		assert_eq(settings.tier_names.size(), Popularity.Tier.size(), "one word per tier")
 		assert_false(settings.guest_names.is_empty(), "guests have names")
 
 

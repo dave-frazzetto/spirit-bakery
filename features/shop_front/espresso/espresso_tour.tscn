@@ -1,4 +1,4 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://features/shop_front/espresso/espresso_tour.gd" id="1"]
 [ext_resource type="Script" path="res://features/shop_front/espresso/ghost_hand.gd" id="2"]
@@ -50,6 +50,7 @@ script = ExtResource("2")
 modulate = Color(1, 1, 1, 0.88)
 
 [node name="SkipButton" type="Button" parent="."]
+theme_type_variation = &"ButtonHeading"
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 1
@@ -63,7 +64,6 @@ grow_horizontal = 0
 focus_mode = 0
 mouse_default_cursor_shape = 2
 theme_override_colors/font_color = Color(1, 0.93, 0.78, 1)
-theme_override_font_sizes/font_size = 32
 theme_override_styles/normal = SubResource("Skip")
 theme_override_styles/hover = SubResource("SkipHover")
 theme_override_styles/pressed = SubResource("Skip")

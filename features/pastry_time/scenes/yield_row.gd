@@ -30,14 +30,10 @@ func setup(p_line: YieldLine, bonus_color: Color, grade_name: String = "") -> vo
 	_icon.set_item(line.recipe)
 	_name.text = line.recipe.display_name + (" x%d" % line.batches if line.batches > 1 else "")
 	_base.text = str(line.base)
-	var bonus_settings: LabelSettings = _bonus.label_settings.duplicate()
-	bonus_settings.font_color = bonus_color
-	_bonus.label_settings = bonus_settings
+	_bonus.add_theme_color_override(&"font_color", bonus_color)
 	_bonus.visible = line.bonus > 0
 	_bonus.tooltip_text = bonus_tooltip_format.format({"grade": grade_name})
-	var upgrade_settings: LabelSettings = _upgrade.label_settings.duplicate()
-	upgrade_settings.font_color = upgrade_color
-	_upgrade.label_settings = upgrade_settings
+	_upgrade.add_theme_color_override(&"font_color", upgrade_color)
 	_upgrade.visible = line.upgrade_bonus > 0
 	_upgrade.tooltip_text = upgrade_tooltip
 	show_count(line.base)

@@ -291,7 +291,7 @@ func _rebuild_scene_actions() -> void:
 		button.text = label
 		button.set_meta(&"action_label", label)
 		button.custom_minimum_size = _resume_button.custom_minimum_size
-		button.add_theme_font_size_override(&"font_size", _resume_button.get_theme_font_size(&"font_size"))
+		button.theme_type_variation = _resume_button.theme_type_variation
 		button.pressed.connect(_on_scene_action_pressed.bind(label))
 		_actions_box.add_child(button)
 	_actions_box.visible = not _scene_actions.is_empty()

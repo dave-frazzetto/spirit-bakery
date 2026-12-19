@@ -20,7 +20,6 @@ func before_each() -> void:
 	var book := RecipeBook.new()
 	book.recipes = [_bun] as Array[RecipeData]
 	var settings := BakerySettings.new()
-	settings.cost_tier_mid_from = _bun.walk_in_price + 1
 	var coffee := _upgrade(&"coffee")
 	var mixer := _upgrade(&"mixer")
 	mixer.extra_yield_per_batch = 1

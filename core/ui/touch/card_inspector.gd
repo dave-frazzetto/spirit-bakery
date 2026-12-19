@@ -49,14 +49,15 @@ func open(card: CardData, settings: TouchSettings, live_info: Dictionary = {}) -
 	for entry: KeywordEntry in entries:
 		var name_label := Label.new()
 		name_label.text = entry.keyword
-		name_label.add_theme_font_size_override(&"font_size", settings.inspector_keyword_font_size if settings else 36)
+		name_label.theme_type_variation = TextStyle.label_type(TextStyle.Role.BODY, TextStyle.Face.BOLD)
+		name_label.add_theme_font_size_override(&"font_size", TextStyle.touch_px(TextStyle.Role.BODY))
 		name_label.add_theme_color_override(&"font_color", keyword_color)
 		_keywords.add_child(name_label)
 		var description := Label.new()
 		description.text = entry.description
 		description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		description.custom_minimum_size.x = keyword_column_width
-		description.add_theme_font_size_override(&"font_size", settings.inspector_description_font_size if settings else 30)
+		description.add_theme_font_size_override(&"font_size", TextStyle.touch_px(TextStyle.Role.SMALL))
 		description.add_theme_color_override(&"font_color", description_color)
 		_keywords.add_child(description)
 	visible = true

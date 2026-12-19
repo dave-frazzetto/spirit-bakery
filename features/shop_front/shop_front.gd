@@ -64,6 +64,8 @@ extends Node3D
 ## Shown at the sign (keyboard and touch) when the shop cannot open.
 @export var bake_first_text: String = "Bake tonight's pastries first"
 @export var closed_today_text: String = "Closed for today"
+## Shown at the sign when today's session is still available but there are no pastries and no drinks to sell.
+@export var nothing_to_sell_text: String = "Nothing to sell: no pastries left"
 @export var counter_empty_text: String = "Nothing left on the counter"
 ## Shown at the espresso machine (keyboard and touch) while the shop is not open.
 @export var espresso_closed_text: String = "Open the shop to brew espresso"
@@ -203,9 +205,21 @@ func _exit_tree() -> void:
 
 
 #region Host / test API
-## True when the witch can open the shop at the sign now (today's session not held yet, Pastry Time done).
+## True when the witch can open the shop at the sign now (today's session not held yet, Pastry Time done) and there
+## is something to sell (a pastry, or a drink the espresso machine brews): an empty shop would close at once and
+## lose today's session.
 func can_open() -> bool:
-	return session == null and DayCycle.shop_available()
+	return session == null and DayCycle.shop_available() and has_something_to_sell()
+
+
+## True when guests could order anything today: a pastry in stock or an unlocked drink.
+func has_something_to_sell() -> bool:
+	if not DayCycle.unlocked_drinks().is_empty():
+		return true
+	for id: StringName in GameState.crafted_goods:
+		if GameState.crafted_goods[id] > 0:
+			return true
+	return false
 
 
 ## True while today's session runs (opened, not ended).
@@ -930,8 +944,10 @@ func _pick_interaction() -> Interaction:
 			options.append(_option(open_verb, open_prompt, open_shop, _sign_spot.prompt_position(),
 					_sign_spot.ground_distance(_witch)))
 		else:
-			options.append(_option("", bake_first_text if not GameState.shop_open else closed_today_text,
-					Callable(), _sign_spot.prompt_position(), _sign_spot.ground_distance(_witch)))
+			var reason: String = bake_first_text if not GameState.shop_open \
+					else (nothing_to_sell_text if DayCycle.shop_available() else closed_today_text)
+			options.append(_option("", reason, Callable(), _sign_spot.prompt_position(),
+					_sign_spot.ground_distance(_witch)))
 	if has_espresso_machine() and _espresso_spot.is_in_reach(_witch):
 		var distance: float = _espresso_spot.ground_distance(_witch)
 		var at: Vector3 = _espresso_spot.prompt_position()
@@ -1018,7 +1034,7 @@ func _refresh_state() -> void:
 	elif session != null or GameState.shop_session_done_today:
 		_hud.show_closed(done_text)
 	elif DayCycle.shop_available():
-		_hud.show_closed(ready_text)
+		_hud.show_closed(ready_text if has_something_to_sell() else nothing_to_sell_text)
 	else:
 		_hud.show_closed()
 

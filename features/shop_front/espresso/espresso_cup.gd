@@ -55,7 +55,6 @@ signal released(at: Vector2)
 @export var rejected_color: Color = Color(0.85, 0.15, 0.12)
 @export var caption_color: Color = Color(1, 0.93, 0.78)
 @export var caption_back_color: Color = Color(0.1, 0.06, 0.04, 0.85)
-@export_range(8, 64) var caption_font_size: int = 24
 ## Scale of the cup while it is held.
 @export_range(1.0, 1.5, 0.01) var held_scale: float = 1.08
 
@@ -165,9 +164,9 @@ func _draw() -> void:
 	if caption.is_empty():
 		return
 	var font: Font = get_theme_default_font()
-	var text_w: float = font.get_string_size(caption, HORIZONTAL_ALIGNMENT_CENTER, -1, caption_font_size).x
-	var at := Vector2((w - text_w) * 0.5, h * 0.82 + font.get_ascent(caption_font_size))
+	var text_w: float = font.get_string_size(caption, HORIZONTAL_ALIGNMENT_CENTER, -1, TextStyle.px(TextStyle.Role.BODY)).x
+	var at := Vector2((w - text_w) * 0.5, h * 0.82 + font.get_ascent(TextStyle.px(TextStyle.Role.BODY)))
 	var pad := Vector2(10, 3)
-	draw_rect(Rect2(Vector2(at.x, h * 0.82) - pad, Vector2(text_w, font.get_height(caption_font_size)) + pad * 2.0),
+	draw_rect(Rect2(Vector2(at.x, h * 0.82) - pad, Vector2(text_w, font.get_height(TextStyle.px(TextStyle.Role.BODY))) + pad * 2.0),
 			caption_back_color)
-	draw_string(font, at, caption, HORIZONTAL_ALIGNMENT_LEFT, -1, caption_font_size, caption_color)
+	draw_string(font, at, caption, HORIZONTAL_ALIGNMENT_LEFT, -1, TextStyle.px(TextStyle.Role.BODY), caption_color)

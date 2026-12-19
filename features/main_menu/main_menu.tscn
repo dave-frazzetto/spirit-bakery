@@ -313,11 +313,11 @@ grow_horizontal = 2
 theme_override_styles/panel = SubResource("banner")
 
 [node name="Title" type="Label" parent="TitleBanner" unique_id=325743988]
+theme_type_variation = &"TextHuge"
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.9, 0.65, 1)
 theme_override_colors/font_outline_color = Color(0.25, 0.1, 0.05, 1)
 theme_override_constants/outline_size = 14
-theme_override_font_sizes/font_size = 120
 text = "Spirit Bakery"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -338,25 +338,25 @@ grow_vertical = 0
 theme_override_constants/separation = 18
 
 [node name="ContinueButton" type="Button" parent="Buttons"]
+theme_type_variation = &"ButtonHeading"
 unique_name_in_owner = true
 visible = false
 custom_minimum_size = Vector2(420, 72)
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.95, 0.8, 1)
 theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
-theme_override_font_sizes/font_size = 34
 theme_override_styles/normal = SubResource("button_normal")
 theme_override_styles/pressed = SubResource("button_hover")
 theme_override_styles/hover = SubResource("button_hover")
 text = "Continue"
 
 [node name="NewGameButton" type="Button" parent="Buttons" unique_id=1593450748]
+theme_type_variation = &"ButtonHeading"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(420, 72)
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.95, 0.8, 1)
 theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
-theme_override_font_sizes/font_size = 34
 theme_override_styles/normal = SubResource("button_normal")
 theme_override_styles/pressed = SubResource("button_hover")
 theme_override_styles/hover = SubResource("button_hover")
@@ -368,19 +368,18 @@ custom_minimum_size = Vector2(420, 64)
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.95, 0.8, 1)
 theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
-theme_override_font_sizes/font_size = 28
 theme_override_styles/normal = SubResource("button_normal")
 theme_override_styles/pressed = SubResource("button_hover")
 theme_override_styles/hover = SubResource("button_hover")
 text = "Grimoire"
 
 [node name="DebugButton" type="Button" parent="Buttons" unique_id=1550309596]
+theme_type_variation = &"ButtonBody"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(420, 64)
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.95, 0.8, 1)
 theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
-theme_override_font_sizes/font_size = 26
 theme_override_styles/normal = SubResource("button_normal")
 theme_override_styles/pressed = SubResource("button_hover")
 theme_override_styles/hover = SubResource("button_hover")
@@ -392,7 +391,6 @@ custom_minimum_size = Vector2(420, 64)
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.95, 0.8, 1)
 theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
-theme_override_font_sizes/font_size = 28
 theme_override_styles/normal = SubResource("button_normal")
 theme_override_styles/pressed = SubResource("button_hover")
 theme_override_styles/hover = SubResource("button_hover")
@@ -405,7 +403,6 @@ custom_minimum_size = Vector2(420, 64)
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.95, 0.8, 1)
 theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
-theme_override_font_sizes/font_size = 28
 theme_override_styles/normal = SubResource("button_normal")
 theme_override_styles/pressed = SubResource("button_hover")
 theme_override_styles/hover = SubResource("button_hover")
@@ -415,23 +412,19 @@ text = "Quit"
 unique_name_in_owner = true
 visible = false
 layout_mode = 1
-anchors_preset = 7
-anchor_left = 0.5
+anchors_preset = 2
 anchor_top = 1.0
-anchor_right = 0.5
 anchor_bottom = 1.0
-offset_left = -480.0
-offset_top = -150.0
-offset_right = 480.0
+offset_left = 40.0
+offset_top = -170.0
+offset_right = 690.0
 offset_bottom = -30.0
-grow_horizontal = 2
 grow_vertical = 0
 theme_override_styles/panel = SubResource("banner")
 
 [node name="Text" type="Label" parent="DiscardNotice"]
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.9, 0.65, 1)
-theme_override_font_sizes/font_size = 26
 text = "Your saved game is from an older version and was removed."
 horizontal_alignment = 1
 vertical_alignment = 1

@@ -1,4 +1,4 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://features/bakery/day_summary_popup.gd" id="1"]
 [ext_resource type="Script" path="res://core/ui/coin_icon.gd" id="2"]
@@ -67,10 +67,10 @@ layout_mode = 2
 theme_override_constants/separation = 14
 
 [node name="Title" type="Label" parent="Center/Panel/Margin/VBox"]
+theme_type_variation = &"TextTitle"
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.9, 0.6, 1)
-theme_override_font_sizes/font_size = 40
 text = "Good morning!"
 horizontal_alignment = 1
 
@@ -79,7 +79,6 @@ unique_name_in_owner = true
 visible = false
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.62, 0.55, 1)
-theme_override_font_sizes/font_size = 26
 text = "The shop never opened."
 horizontal_alignment = 1
 autowrap_mode = 3
@@ -131,10 +130,10 @@ size_flags_vertical = 4
 script = ExtResource("2")
 
 [node name="ObolsLabel" type="Label" parent="Center/Panel/Margin/VBox/ObolsRow"]
+theme_type_variation = &"TextTitle"
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.85, 0.4, 1)
-theme_override_font_sizes/font_size = 48
 text = "+0"
 
 [node name="CloseButton" type="Button" parent="Center/Panel/Margin/VBox"]
@@ -143,7 +142,6 @@ custom_minimum_size = Vector2(320, 64)
 layout_mode = 2
 size_flags_horizontal = 4
 theme_override_colors/font_color = Color(1, 0.97, 0.9, 1)
-theme_override_font_sizes/font_size = 28
 theme_override_styles/normal = SubResource("button_style")
 theme_override_styles/hover = SubResource("button_style")
 theme_override_styles/pressed = SubResource("button_style")
