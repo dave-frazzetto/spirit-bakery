@@ -174,10 +174,10 @@ dialog::backdrop { background: rgb(10 8 20 / .45); }
       </ul>
       <h3>Words on the cards</h3>
       <ul>
-        <li><b>Recoil</b>: an enemy whose hit is stopped by your block or shield takes that much damage, through its own block. Maximum 6, until your next turn.</li>
-        <li><b>Charm</b>: the enemy's next attack hits another enemy instead. If no other enemy is left on its turn, the Charm breaks and it attacks you.</li>
-        <li><b>Smitten</b>: a charmed enemy's hits on other enemies deal that much more.</li>
-        <li><b>Moonlight</b>: a meter that fills by 1 each time one of your cards resolves (every replay too), up to 15, and empties at the end of your turn. <b>Moon N:</b> (a moon and a number on the card) the card pays N once, when you play it, from the meter as shown; without enough it stays unlit for the turn.</li>
+        <li><b>Recoil</b>: until your next turn, an enemy takes that much damage when your block or Shield stops its hit. Max 6.</li>
+        <li><b>Charm</b>: its next attack hits another enemy instead. Alone, it breaks free and attacks you.</li>
+        <li><b>Smitten</b>: while charmed, deals that much more damage to other enemies until its turn ends.</li>
+        <li><b>Moonlight</b>: gain 1 each time one of your cards resolves, replays included (max 15). Lost at end of turn. <b>Moon N:</b> when played, pay N Moonlight to get this effect, on replays too. If you can't pay, you never get it.</li>
       </ul>
       <h3>Writing abilities</h3>
       <p>Separate abilities with <code>;</code>, as in <code>spend_moonlight(2); damage(4, paid_bonus=2)</code>. Add <code>if_paid=yes</code> for something that only happens when paid. A card has one <code>spend_moonlight(N)</code> with a fixed N; it pays once, when played, and what it paid for repeats on every replay. No card makes Moonlight.</p>

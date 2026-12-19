@@ -14,4 +14,4 @@ func end_of_turn_damage() -> int:
 
 
 func describe() -> String:
-	return "Loses health equal to its stacks at the end of its turn, ignoring block"
+	return "Loses that much health at the end of its turn, ignoring block"
