@@ -48,6 +48,8 @@ directories/dch_directory={
 "witch_early": "res://features/dialogue/characters/witch_early.dch"
 }
 directories/dtl_directory={
+"beat_bakery_after_defeat": "res://features/dialogue/timelines/beat_bakery_after_defeat.dtl",
+"beat_defeat_first": "res://features/dialogue/timelines/beat_defeat_first.dtl",
 "beat_edge_first_encounter": "res://features/dialogue/timelines/beat_edge_first_encounter.dtl",
 "beat_edge_friend_freed": "res://features/dialogue/timelines/beat_edge_friend_freed.dtl",
 "blind_spirit_shop": "res://features/dialogue/timelines/blind_spirit_shop.dtl",

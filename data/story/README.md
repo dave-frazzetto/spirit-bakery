@@ -15,7 +15,7 @@ changing or overriding a line never needs code. Decision: ADR `story-beats-selec
      (a story flag is true or false). All must hold.
    - `slot`, `priority`, `once`, `once_flag`, `once_per`: see below.
    - `actions`, played in order: `PlayTimelineAction` (timeline name), `FadeAction` (to black or back, seconds),
-     `SetFlagAction` (sets a story flag), `WaitAction` (seconds).
+     `SetFlagAction` (sets a story flag), `WaitAction` (seconds), `TeleportAction` (a flash of blue light; the dungeon host hides the witch and Obi at its peak).
      Fades and waits end when the scene changes, and the screen is cleared then. The new scene's `_ready` runs
      before that, so a fade or wait in a beat fired from a scene's `_ready` (e.g. `bakery_entered`) is cut short:
      use them only on triggers fired after a scene has started.
@@ -70,7 +70,7 @@ lets the next candidate win.
 
 `obi_strange_creature` (first fight at the edge, once per game), `obi_first_sequence` (first linked play outside the
 prologue), `obi_moonlight_meter` (the meter's reveal, outside the prologue), `obi_defeat` / `prologue_defeat` (slot `defeat_line`), `prologue_arrival`, `prologue_ambush`,
-`campfire_rest`, `blind_spirit_shop` (once per shop per run), `obi_bakery_nudge` (once per game),
+`campfire_rest`, `blind_spirit_shop` (once per shop per run), `obi_bakery_nudge` (once per game, not while the first-defeat hint is on), `beat_defeat_first` (the first lost fight of a real run, once per save `first_defeat_seen`, slot `defeat_line`: sets flag `first_defeat_hint`, plays, then a blue-light `TeleportAction`) and its second part `beat_bakery_after_defeat` (on `bakery_entered` while `first_defeat_hint` is set, once per save `first_defeat_home_seen`; afterwards the bakery glows the cauldron until it is used, which clears the hint),
 `obi_no_ingredients` (once per run: the book also holds the upgrades, so the hint plays once each morning, not at every opening), `obi_pastry_time` / `obi_pastry_time_touch` (slot `pastry_intro`), the sacrificial well's `well_approach` /
 `well_spent` (on `well_approached`) and `well_poor` / `well_charity` / `well_thanks` (on `well_answered`).
 The intro scene's own `intro` timeline and Obi's night shift tour (TourSteps) are not beats.

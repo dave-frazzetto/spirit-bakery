@@ -44,6 +44,8 @@ signal dialogue_finished(timeline: StringName)
 ## cut short by StoryDirector.cancel().
 signal story_beat_started(beat_id: StringName)
 signal story_beat_finished(beat_id: StringName)
+## Emitted by StoryDirector at the peak of a teleport flash: the host hides the witch and Obi.
+signal story_teleported
 ## Emitted by the GameMenu autoload when the in-game menu opens (the tree is paused).
 signal game_menu_opened()
 ## Emitted by the GameMenu autoload when the in-game menu closes: [param resumed] is true for Resume / Esc, false when
