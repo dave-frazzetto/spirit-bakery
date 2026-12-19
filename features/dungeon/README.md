@@ -233,3 +233,13 @@ A run is saved at room level (PRD `save-game` FR-13, ADR `dungeon-resume-is-room
 - Open overlays (perk, shop, well, inventory, map, deck) are not restored: their effects are already in the run. A pending Obi offer comes back with the same three cards (the level counts as offered only once chosen or skipped).
 - An ended or lost run, or one that cannot be described (a card without a path or merge recipe), saves as the bakery (`SaveScenes.KEY_CONTINUE_AS`).
 - Layout edits: gathering spot paths and enemy names in the room block are matched against the layout and unknown ones ignored; an unknown map node or a card that no longer exists makes the saved run invalid, and Continue then opens the bakery with the rest of the save kept.
+
+## Enemy patrol and chase
+
+While the witch explores, enemy groups are alive (`WorldEnemy.tick_patrol`, driven by `RoomWorld._tick_enemies`; rules in the node-free `EnemyPatrol`, numbers in `data/dungeon/patrol_settings.tres` / `PatrolSettings`):
+
+- `WorldEnemy.behavior` AUTO resolves to ROAM for an optional enemy (idles, strays up to `roam_radius` from its authored home, notices the witch from `roam_aggro_radius`), POST for a guard (stays at its door, only goes for her from `post_aggro_radius`), STILL for the boss and for a gate blocker (group `blocker`: it closes a lane and must not leave it).
+- A chase needs a clear ray to the witch (walls and closed doors hide her), is off during the grace period, ends when she is beyond `roam_aggro_radius * release_factor`, out of sight for `lose_sight_seconds`, or the enemy is `leash` metres from home; it then walks home. Touching her starts the fight through the same trigger as walking into it.
+- Movement is checked against the SOLID layer with a box query, so enemies never walk through walls, doors or each other. Hidden (ambush) and defeated groups do not move; nothing moves during a fight or an overlay.
+- The authored position stays the canonical one for every check (`SectionInfo`, `RoomPlanCheck`, the layout and fight-fit checks and the route sim read plans, not live nodes). `RoomWorld.enemies_move` is switched on by `DungeonRun` outside the instant test mode and the prologue; a room hosted alone stands still unless it is set.
+- `tools/rooms/shoot_patrol.tscn -- <out_dir> [node] [seed]` photographs a chase.
