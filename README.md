@@ -21,6 +21,12 @@ playable at `https://dave-frazzetto.github.io/spirit-bakery/preview/<name>/`, wh
 `slice-N-` / `fix-` prefix (all previews: `.../spirit-bakery/preview/`). A preview keeps its own save, separate from
 main's. Closing the PR or removing the label takes it down at the next deploy.
 
+
+
+
+
+
+
 ## License
 
 Code: [GNU GPL v3.0 or later](LICENSE). Art, audio, story and design documents: [CC BY-SA 4.0](LICENSE-ASSETS.md).
