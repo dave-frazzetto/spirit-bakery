@@ -1,23 +1,10 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://features/bakery/bakery.gd" id="e0"]
-[ext_resource type="Script" path="res://core/world/static_batch.gd" id="e1"]
 [ext_resource type="PackedScene" path="res://core/world/ground_patch.tscn" id="e2"]
 [ext_resource type="PackedScene" path="res://core/world/wall_block.tscn" id="e3"]
-[ext_resource type="PackedScene" path="res://features/bakery/world/bakery_oven.tscn" id="e4"]
-[ext_resource type="PackedScene" path="res://features/bakery/world/pan_rack.tscn" id="e5"]
-[ext_resource type="PackedScene" path="res://features/bakery/world/bakery_window.tscn" id="e6"]
-[ext_resource type="PackedScene" path="res://features/bakery/world/wood_pile.tscn" id="e7"]
-[ext_resource type="PackedScene" path="res://features/bakery/world/jar_shelf.tscn" id="e8"]
-[ext_resource type="PackedScene" path="res://features/bakery/world/herb_rack.tscn" id="e9"]
-[ext_resource type="PackedScene" path="res://features/bakery/world/worktable.tscn" id="e10"]
-[ext_resource type="PackedScene" path="res://features/bakery/world/pantry_cupboard.tscn" id="e11"]
-[ext_resource type="PackedScene" path="res://features/bakery/world/armchair.tscn" id="e12"]
-[ext_resource type="PackedScene" path="res://features/bakery/world/compost_bin.tscn" id="e13"]
-[ext_resource type="PackedScene" path="res://features/bakery/world/plant.tscn" id="e14"]
+[ext_resource type="PackedScene" path="res://core/world/placeholder_billboard.tscn" id="e4"]
 [ext_resource type="PackedScene" path="res://features/bakery/world/world_cauldron.tscn" id="e15"]
-[ext_resource type="PackedScene" path="res://features/bakery/world/candle.tscn" id="e16"]
-[ext_resource type="PackedScene" path="res://features/bakery/world/broom_corner.tscn" id="e17"]
 [ext_resource type="PackedScene" path="res://core/world/world_door.tscn" id="e18"]
 [ext_resource type="Script" path="res://core/world/world_spot.gd" id="e19"]
 [ext_resource type="PackedScene" path="res://core/world/world_witch.tscn" id="e20"]
@@ -40,29 +27,12 @@ ambient_light_color = Color(0.62, 0.55, 0.72, 1)
 ambient_light_energy = 0.55
 tonemap_mode = 2
 
-[sub_resource type="StandardMaterial3D" id="standardmaterial3d_1"]
-albedo_color = Color(0.45, 0.3, 0.2, 1)
-roughness = 0.9
-
-[sub_resource type="StandardMaterial3D" id="standardmaterial3d_2"]
-albedo_color = Color(0.62, 0.43, 0.27, 1)
-roughness = 0.9
-
 [sub_resource type="StandardMaterial3D" id="standardmaterial3d_3"]
 albedo_color = Color(0.3, 0.2, 0.14, 1)
 roughness = 0.9
 
-[sub_resource type="BoxMesh" id="boxmesh_4"]
-size = Vector3(14, 1.1, 0.1)
-
-[sub_resource type="BoxMesh" id="boxmesh_5"]
-size = Vector3(14, 0.08, 0.14)
-
 [sub_resource type="BoxMesh" id="boxmesh_6"]
 size = Vector3(14.8, 0.3, 0.3)
-
-[sub_resource type="BoxMesh" id="boxmesh_7"]
-size = Vector3(0.2, 0.7, 0.2)
 
 [sub_resource type="StandardMaterial3D" id="standardmaterial3d_8"]
 albedo_color = Color(0.5, 0.2, 0.28, 1)
@@ -98,19 +68,26 @@ rings = 1
 albedo_color = Color(0.2, 0.14, 0.3, 1)
 roughness = 1
 
-[sub_resource type="StandardMaterial3D" id="standardmaterial3d_15"]
-albedo_color = Color(1, 0.85, 0.5, 1)
-roughness = 0.9
-shading_mode = 0
-emission_enabled = true
-emission = Color(1, 0.85, 0.5, 1)
-emission_energy_multiplier = 1
+[sub_resource type="BoxShape3D" id="solid_0"]
+size = Vector3(2.6, 2, 1.3)
 
-[sub_resource type="SphereMesh" id="spheremesh_16"]
-radius = 0.045
-height = 0.09
-radial_segments = 6
-rings = 4
+[sub_resource type="BoxShape3D" id="solid_1"]
+size = Vector3(2.3, 2, 0.85)
+
+[sub_resource type="BoxShape3D" id="solid_2"]
+size = Vector3(1.5, 2, 0.8)
+
+[sub_resource type="BoxShape3D" id="solid_3"]
+size = Vector3(1, 2, 0.9)
+
+[sub_resource type="BoxShape3D" id="solid_4"]
+size = Vector3(1.2, 2, 0.95)
+
+[sub_resource type="BoxMesh" id="timber_post"]
+size = Vector3(0.3, 3.4, 0.25)
+
+[sub_resource type="BoxMesh" id="timber_rafter"]
+size = Vector3(0.28, 0.28, 1.5)
 
 [node name="Bakery" type="Node3D"]
 script = ExtResource("e0")
@@ -124,80 +101,41 @@ light_color = Color(1, 0.86, 0.7, 1)
 light_energy = 0.4
 
 [node name="Room" type="Node3D" parent="."]
-script = ExtResource("e1")
 
 [node name="Floor" parent="Room" instance=ExtResource("e2")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.2)
 size = Vector2(14, 8.4)
-tint = Color(0.82, 0.6, 0.42, 1)
+tint = Color(0.6, 0.42, 0.28, 1)
 texture_metres = 2.0
 planks = true
 
 [node name="BackWall" parent="Room" instance=ExtResource("e3")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -4.65)
 size = Vector3(14.8, 3.4, 0.5)
-color = Color(0.9, 0.74, 0.56, 1)
+color = Color(0.66, 0.44, 0.28, 1)
+planks = true
 
 [node name="LeftWall" parent="Room" instance=ExtResource("e3")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.15, 0, -0.2)
 size = Vector3(0.5, 1.9, 8.9)
-color = Color(0.78, 0.62, 0.46, 1)
+color = Color(0.58, 0.38, 0.24, 1)
+planks = true
 
 [node name="RightWall" parent="Room" instance=ExtResource("e3")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.15, 0, -0.2)
 size = Vector3(0.5, 1.9, 8.9)
-color = Color(0.78, 0.62, 0.46, 1)
+color = Color(0.58, 0.38, 0.24, 1)
+planks = true
 
 [node name="FrontWall" parent="Room" instance=ExtResource("e3")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 4.15)
 size = Vector3(14.8, 0.45, 0.5)
-color = Color(0.45, 0.3, 0.2, 1)
-
-[node name="Wainscot" type="MeshInstance3D" parent="Room"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, -4.35)
-mesh = SubResource("boxmesh_4")
-material_override = SubResource("standardmaterial3d_1")
-cast_shadow = 0
-
-[node name="Rail" type="MeshInstance3D" parent="Room"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.12, -4.32)
-mesh = SubResource("boxmesh_5")
-material_override = SubResource("standardmaterial3d_2")
-cast_shadow = 0
+color = Color(0.42, 0.27, 0.17, 1)
+planks = true
 
 [node name="Beam" type="MeshInstance3D" parent="Room"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.28, -4.3)
 mesh = SubResource("boxmesh_6")
-material_override = SubResource("standardmaterial3d_3")
-cast_shadow = 0
-
-[node name="Post" type="MeshInstance3D" parent="Room"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.8, 2.9, -4.25)
-mesh = SubResource("boxmesh_7")
-material_override = SubResource("standardmaterial3d_3")
-cast_shadow = 0
-
-[node name="Post2" type="MeshInstance3D" parent="Room"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 2.9, -4.25)
-mesh = SubResource("boxmesh_7")
-material_override = SubResource("standardmaterial3d_3")
-cast_shadow = 0
-
-[node name="Post3" type="MeshInstance3D" parent="Room"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.9, -4.25)
-mesh = SubResource("boxmesh_7")
-material_override = SubResource("standardmaterial3d_3")
-cast_shadow = 0
-
-[node name="Post4" type="MeshInstance3D" parent="Room"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 2.9, -4.25)
-mesh = SubResource("boxmesh_7")
-material_override = SubResource("standardmaterial3d_3")
-cast_shadow = 0
-
-[node name="Post5" type="MeshInstance3D" parent="Room"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.8, 2.9, -4.25)
-mesh = SubResource("boxmesh_7")
 material_override = SubResource("standardmaterial3d_3")
 cast_shadow = 0
 
@@ -237,193 +175,291 @@ mesh = SubResource("cylindermesh_13")
 material_override = SubResource("standardmaterial3d_14")
 cast_shadow = 0
 
+[node name="Post0" type="MeshInstance3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.8, 1.7, -4.3)
+mesh = SubResource("timber_post")
+material_override = SubResource("standardmaterial3d_3")
+cast_shadow = 0
+
+[node name="Post1" type="MeshInstance3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.05, 1.7, -4.3)
+mesh = SubResource("timber_post")
+material_override = SubResource("standardmaterial3d_3")
+cast_shadow = 0
+
+[node name="Post2" type="MeshInstance3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.28, 1.7, -4.3)
+mesh = SubResource("timber_post")
+material_override = SubResource("standardmaterial3d_3")
+cast_shadow = 0
+
+[node name="Post3" type="MeshInstance3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.8, 1.7, -4.3)
+mesh = SubResource("timber_post")
+material_override = SubResource("standardmaterial3d_3")
+cast_shadow = 0
+
+[node name="Rafter0" type="MeshInstance3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.8, 3.45, -4.1)
+mesh = SubResource("timber_rafter")
+material_override = SubResource("standardmaterial3d_3")
+cast_shadow = 0
+
+[node name="Rafter1" type="MeshInstance3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.6, 3.45, -4.1)
+mesh = SubResource("timber_rafter")
+material_override = SubResource("standardmaterial3d_3")
+cast_shadow = 0
+
+[node name="Rafter2" type="MeshInstance3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.05, 3.45, -4.1)
+mesh = SubResource("timber_rafter")
+material_override = SubResource("standardmaterial3d_3")
+cast_shadow = 0
+
+[node name="Rafter3" type="MeshInstance3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.1, 3.45, -4.1)
+mesh = SubResource("timber_rafter")
+material_override = SubResource("standardmaterial3d_3")
+cast_shadow = 0
+
+[node name="Rafter4" type="MeshInstance3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.28, 3.45, -4.1)
+mesh = SubResource("timber_rafter")
+material_override = SubResource("standardmaterial3d_3")
+cast_shadow = 0
+
+[node name="Rafter5" type="MeshInstance3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.55, 3.45, -4.1)
+mesh = SubResource("timber_rafter")
+material_override = SubResource("standardmaterial3d_3")
+cast_shadow = 0
+
+[node name="Rafter6" type="MeshInstance3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.8, 3.45, -4.1)
+mesh = SubResource("timber_rafter")
+material_override = SubResource("standardmaterial3d_3")
+cast_shadow = 0
+
+[node name="Solids" type="StaticBody3D" parent="Room"]
+collision_layer = 1
+collision_mask = 0
+
+[node name="OvenSolid" type="CollisionShape3D" parent="Room/Solids"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.5, 1, -3.7)
+shape = SubResource("solid_0")
+
+[node name="WorktableSolid" type="CollisionShape3D" parent="Room/Solids"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.0, 1, -3.85)
+shape = SubResource("solid_1")
+
+[node name="PantrySolid" type="CollisionShape3D" parent="Room/Solids"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.6, 1, 0.2)
+shape = SubResource("solid_2")
+
+[node name="ArmchairSolid" type="CollisionShape3D" parent="Room/Solids"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.7, 1, -2.3)
+shape = SubResource("solid_3")
+
+[node name="CompostSolid" type="CollisionShape3D" parent="Room/Solids"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.8, 1, 0.6)
+shape = SubResource("solid_4")
+
 [node name="Props" type="Node3D" parent="."]
-script = ExtResource("e1")
+
+[node name="OvenLight" type="OmniLight3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.5, 1.0, -2.6)
+light_color = Color(1, 0.6, 0.28, 1)
+light_energy = 1.6
+omni_range = 7.0
+
+[node name="MoonLight" type="OmniLight3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.2, 2.2, -3.4)
+light_color = Color(0.55, 0.66, 1, 1)
+light_energy = 0.7
+omni_range = 5.0
+
+[node name="CandleLight" type="OmniLight3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.4, 0.9, 1.6)
+light_color = Color(1, 0.72, 0.4, 1)
+light_energy = 0.7
+omni_range = 4.0
+
+[node name="CandleLight2" type="OmniLight3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.1, 0.9, 1.6)
+light_color = Color(1, 0.72, 0.4, 1)
+light_energy = 0.7
+omni_range = 4.0
 
 [node name="Oven" parent="Props" instance=ExtResource("e4")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.5, 0, -4.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.5, 0, -3.9)
+block_size = Vector2(2.6, 2.1)
+color = Color(0.56, 0.28, 0.22, 1)
+eyes = false
+label_text = "Oven"
+label_font_size = 110
+lean = 0.0
 
-[node name="PanRack" parent="Props" instance=ExtResource("e5")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.5, 0.15, -3.55)
+[node name="OvenFire" parent="Props" instance=ExtResource("e4")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.5, 0.05, -3.8)
+block_size = Vector2(0.95, 0.5)
+color = Color(0.16, 0.09, 0.09, 1)
+eyes = false
+decoration = 5
+lean = 0.0
 
-[node name="Window" parent="Props" instance=ExtResource("e6")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.2, 0, -4.4)
+[node name="Pans" parent="Props" instance=ExtResource("e4")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.5, 2.35, -4.3)
+block_size = Vector2(1.8, 0.5)
+color = Color(0.36, 0.35, 0.4, 1)
+eyes = false
+label_text = "Pans"
+label_font_size = 80
+lean = 0.0
 
-[node name="WoodPile" parent="Props" instance=ExtResource("e7")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.2, 0, -4.05)
+[node name="Window" parent="Props" instance=ExtResource("e4")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.2, 1.3, -4.36)
+block_size = Vector2(1.3, 1.4)
+color = Color(0.16, 0.2, 0.42, 1)
+eyes = false
+label_text = "Window"
+label_font_size = 76
+lean = 0.0
 
-[node name="Shelf" parent="Props" instance=ExtResource("e8")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.2, 0, -4.4)
+[node name="Firewood" parent="Props" instance=ExtResource("e4")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.2, 0, -4.0)
+block_size = Vector2(1.3, 0.7)
+color = Color(0.45, 0.29, 0.17, 1)
+eyes = false
+decoration = 4
+label_text = "Firewood"
+label_font_size = 64
+lean = 0.0
 
-[node name="Herbs" parent="Props" instance=ExtResource("e9")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.2, 0, -4.4)
+[node name="Herbs" parent="Props" instance=ExtResource("e4")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.0, 2.3, -4.3)
+block_size = Vector2(2.0, 0.55)
+color = Color(0.34, 0.5, 0.28, 1)
+eyes = false
+label_text = "Dried herbs"
+label_font_size = 76
+lean = 0.0
 
-[node name="Worktable" parent="Props" instance=ExtResource("e10")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.2, 0, -3.85)
+[node name="Jars" parent="Props" instance=ExtResource("e4")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.0, 1.45, -4.34)
+block_size = Vector2(2.0, 0.6)
+color = Color(0.5, 0.42, 0.6, 1)
+eyes = false
+label_text = "Potion jars"
+label_font_size = 76
+lean = 0.0
 
-[node name="Pantry" parent="Props" instance=ExtResource("e11")]
+[node name="Worktable" parent="Props" instance=ExtResource("e4")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.0, 0, -3.75)
+block_size = Vector2(2.2, 1.05)
+color = Color(0.6, 0.4, 0.24, 1)
+eyes = false
+label_text = "Worktable"
+label_font_size = 84
+lean = 0.2
+
+[node name="Bread" parent="Props" instance=ExtResource("e4")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.0, 1.0, -3.72)
+block_size = Vector2(1.3, 0.4)
+color = Color(0.72, 0.52, 0.32, 1)
+eyes = false
+decoration = 9
+lean = 0.0
+
+[node name="Pantry" parent="Props" instance=ExtResource("e4")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.6, 0, 0.2)
+block_size = Vector2(1.5, 2.0)
+color = Color(0.5, 0.32, 0.2, 1)
+eyes = false
+label_text = "Pantry"
+label_font_size = 96
 
-[node name="Armchair" parent="Props" instance=ExtResource("e12")]
+[node name="Armchair" parent="Props" instance=ExtResource("e4")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.7, 0, -2.3)
+block_size = Vector2(1.2, 1.15)
+color = Color(0.55, 0.24, 0.32, 1)
+eyes = false
+label_text = "Armchair"
+label_font_size = 72
 
-[node name="Compost" parent="Props" instance=ExtResource("e13")]
+[node name="Compost" parent="Props" instance=ExtResource("e4")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.8, 0, 0.6)
+block_size = Vector2(1.3, 1.0)
+color = Color(0.36, 0.4, 0.2, 1)
+eyes = false
+decoration = 4
+label_text = "Compost"
+label_font_size = 80
 
-[node name="FernRight" parent="Props" instance=ExtResource("e14")]
+[node name="FernRight" parent="Props" instance=ExtResource("e4")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.4, 0, -2.4)
+block_size = Vector2(0.8, 1.1)
+color = Color(0.28, 0.5, 0.28, 1)
+eyes = false
+label_text = "Fern"
+label_font_size = 76
 
-[node name="FernFront" parent="Props" instance=ExtResource("e14")]
-transform = Transform3D(1.15, 0, 0, 0, 1.15, 0, 0, 0, 1.15, -6.2, 0, 3)
+[node name="FernFront" parent="Props" instance=ExtResource("e4")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.2, 0, 3)
+block_size = Vector2(0.9, 1.25)
+color = Color(0.28, 0.5, 0.28, 1)
+eyes = false
+label_text = "Fern"
+label_font_size = 76
+
+[node name="BroomCorner" parent="Props" instance=ExtResource("e4")]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.9, 0, -4.2)
+block_size = Vector2(0.6, 1.7)
+color = Color(0.66, 0.5, 0.26, 1)
+eyes = false
+label_text = "Broom"
+label_font_size = 76
+lean = 0.0
+
+[node name="Candle0" parent="Props" instance=ExtResource("e4")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.4, 0, 0.9)
+block_size = Vector2(0.2, 0.45)
+color = Color(0.9, 0.85, 0.7, 1)
+eyes = false
+decoration = 5
+
+[node name="Candle1" parent="Props" instance=ExtResource("e4")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.1, 0, 1.1)
+block_size = Vector2(0.2, 0.45)
+color = Color(0.9, 0.85, 0.7, 1)
+eyes = false
+decoration = 5
+
+[node name="Candle2" parent="Props" instance=ExtResource("e4")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.55, 0, 1.2)
+block_size = Vector2(0.2, 0.45)
+color = Color(0.9, 0.85, 0.7, 1)
+eyes = false
+decoration = 5
+
+[node name="Candle3" parent="Props" instance=ExtResource("e4")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.9, 0, 1)
+block_size = Vector2(0.2, 0.45)
+color = Color(0.9, 0.85, 0.7, 1)
+eyes = false
+decoration = 5
+
+[node name="Candle4" parent="Props" instance=ExtResource("e4")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.2, 0, 1.2)
+block_size = Vector2(0.2, 0.45)
+color = Color(0.9, 0.85, 0.7, 1)
+eyes = false
+decoration = 5
 
 [node name="Cauldron" parent="Props" instance=ExtResource("e15")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1)
 unique_name_in_owner = true
-
-[node name="FloorCandle0" parent="Props" instance=ExtResource("e16")]
-transform = Transform3D(1.6, 0, 0, 0, 1.6, 0, 0, 0, 1.6, -2.4, 0, 0.9)
-
-[node name="FloorCandle1" parent="Props" instance=ExtResource("e16")]
-transform = Transform3D(1.6, 0, 0, 0, 1.6, 0, 0, 0, 1.6, -2.1, 0, 1.1)
-
-[node name="FloorCandle2" parent="Props" instance=ExtResource("e16")]
-transform = Transform3D(1.6, 0, 0, 0, 1.6, 0, 0, 0, 1.6, -2.55, 0, 1.2)
-
-[node name="FloorCandle3" parent="Props" instance=ExtResource("e16")]
-transform = Transform3D(1.6, 0, 0, 0, 1.6, 0, 0, 0, 1.6, 2.9, 0, 1)
-
-[node name="FloorCandle4" parent="Props" instance=ExtResource("e16")]
-transform = Transform3D(1.6, 0, 0, 0, 1.6, 0, 0, 0, 1.6, 3.2, 0, 1.2)
-
-[node name="BroomCorner" parent="Props" instance=ExtResource("e17")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.9, 0, -4.4)
-unique_name_in_owner = true
-
-[node name="Fairy0_1" type="MeshInstance3D" parent="Props"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.95, 2.9428, -3.78)
-mesh = SubResource("spheremesh_16")
-material_override = SubResource("standardmaterial3d_15")
-cast_shadow = 0
-
-[node name="Fairy0_2" type="MeshInstance3D" parent="Props"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.4, 2.852, -3.78)
-mesh = SubResource("spheremesh_16")
-material_override = SubResource("standardmaterial3d_15")
-cast_shadow = 0
-
-[node name="Fairy0_3" type="MeshInstance3D" parent="Props"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.85, 2.7913, -3.78)
-mesh = SubResource("spheremesh_16")
-material_override = SubResource("standardmaterial3d_15")
-cast_shadow = 0
-
-[node name="Fairy0_4" type="MeshInstance3D" parent="Props"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.3, 2.77, -3.78)
-mesh = SubResource("spheremesh_16")
-material_override = SubResource("standardmaterial3d_15")
-cast_shadow = 0
-
-[node name="Fairy0_5" type="MeshInstance3D" parent="Props"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.75, 2.7913, -3.78)
-mesh = SubResource("spheremesh_16")
-material_override = SubResource("standardmaterial3d_15")
-cast_shadow = 0
-
-[node name="Fairy0_6" type="MeshInstance3D" parent="Props"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.2, 2.852, -3.78)
-mesh = SubResource("spheremesh_16")
-material_override = SubResource("standardmaterial3d_15")
-cast_shadow = 0
-
-[node name="Fairy0_7" type="MeshInstance3D" parent="Props"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.65, 2.9428, -3.78)
-mesh = SubResource("spheremesh_16")
-material_override = SubResource("standardmaterial3d_15")
-cast_shadow = 0
-
-[node name="Fairy1_1" type="MeshInstance3D" parent="Props"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.55, 2.9428, -3.78)
-mesh = SubResource("spheremesh_16")
-material_override = SubResource("standardmaterial3d_15")
-cast_shadow = 0
-
-[node name="Fairy1_2" type="MeshInstance3D" parent="Props"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 2.852, -3.78)
-mesh = SubResource("spheremesh_16")
-material_override = SubResource("standardmaterial3d_15")
-cast_shadow = 0
-
-[node name="Fairy1_3" type="MeshInstance3D" parent="Props"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.45, 2.7913, -3.78)
-mesh = SubResource("spheremesh_16")
-material_override = SubResource("standardmaterial3d_15")
-cast_shadow = 0
-
-[node name="Fairy1_4" type="MeshInstance3D" parent="Props"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.1, 2.77, -3.78)
-mesh = SubResource("spheremesh_16")
-material_override = SubResource("standardmaterial3d_15")
-cast_shadow = 0
-
-[node name="Fairy1_5" type="MeshInstance3D" parent="Props"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.65, 2.7913, -3.78)
-mesh = SubResource("spheremesh_16")
-material_override = SubResource("standardmaterial3d_15")
-cast_shadow = 0
-
-[node name="Fairy1_6" type="MeshInstance3D" parent="Props"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.2, 2.852, -3.78)
-mesh = SubResource("spheremesh_16")
-material_override = SubResource("standardmaterial3d_15")
-cast_shadow = 0
-
-[node name="Fairy1_7" type="MeshInstance3D" parent="Props"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.75, 2.9428, -3.78)
-mesh = SubResource("spheremesh_16")
-material_override = SubResource("standardmaterial3d_15")
-cast_shadow = 0
-
-[node name="Fairy2_1" type="MeshInstance3D" parent="Props"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.85, 2.9428, -3.78)
-mesh = SubResource("spheremesh_16")
-material_override = SubResource("standardmaterial3d_15")
-cast_shadow = 0
-
-[node name="Fairy2_2" type="MeshInstance3D" parent="Props"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.4, 2.852, -3.78)
-mesh = SubResource("spheremesh_16")
-material_override = SubResource("standardmaterial3d_15")
-cast_shadow = 0
-
-[node name="Fairy2_3" type="MeshInstance3D" parent="Props"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.95, 2.7913, -3.78)
-mesh = SubResource("spheremesh_16")
-material_override = SubResource("standardmaterial3d_15")
-cast_shadow = 0
-
-[node name="Fairy2_4" type="MeshInstance3D" parent="Props"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.5, 2.77, -3.78)
-mesh = SubResource("spheremesh_16")
-material_override = SubResource("standardmaterial3d_15")
-cast_shadow = 0
-
-[node name="Fairy2_5" type="MeshInstance3D" parent="Props"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.05, 2.7913, -3.78)
-mesh = SubResource("spheremesh_16")
-material_override = SubResource("standardmaterial3d_15")
-cast_shadow = 0
-
-[node name="Fairy2_6" type="MeshInstance3D" parent="Props"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.6, 2.852, -3.78)
-mesh = SubResource("spheremesh_16")
-material_override = SubResource("standardmaterial3d_15")
-cast_shadow = 0
-
-[node name="Fairy2_7" type="MeshInstance3D" parent="Props"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.15, 2.9428, -3.78)
-mesh = SubResource("spheremesh_16")
-material_override = SubResource("standardmaterial3d_15")
-cast_shadow = 0
 
 [node name="ShopDoor" parent="Props" instance=ExtResource("e18")]
 transform = Transform3D(0.9, 0, 0, 0, 0.9, 0, 0, 0, 0.9, 3.5, 0, -4.2)

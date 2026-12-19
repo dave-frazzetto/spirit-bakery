@@ -26,6 +26,9 @@ extends MeshInstance3D
 		texture_metres = value
 		_rebuild()
 
+## How many times longer than wide a repeat of boards is drawn: long boards, not bricks.
+const BOARD_STRETCH := 4.0
+
 static var _grass: ImageTexture
 static var _boards: ImageTexture
 
@@ -41,9 +44,9 @@ func _rebuild() -> void:
 	plane.size = size
 	mesh = plane
 	var mat := StandardMaterial3D.new()
-	mat.albedo_texture = _board_texture() if planks else _grass_texture()
+	mat.albedo_texture = board_texture() if planks else _grass_texture()
 	mat.albedo_color = tint
-	mat.uv1_scale = Vector3(size.x / texture_metres, size.y / texture_metres, 1)
+	mat.uv1_scale = Vector3(size.x / (texture_metres * (BOARD_STRETCH if planks else 1.0)), size.y / texture_metres, 1)
 	mat.texture_repeat = true
 	mat.roughness = 1.0
 	material_override = mat
@@ -72,8 +75,8 @@ static func _grass_texture() -> ImageTexture:
 	return _grass
 
 
-## Floorboards: horizontal planks with their own shade, a dark seam between rows, staggered joints and a little grain.
-static func _board_texture() -> ImageTexture:
+## Wooden boards (floors, and the walls of [WallBlock]): horizontal planks with their own shade, a dark seam between rows, staggered joints and a little grain.
+static func board_texture() -> ImageTexture:
 	if _boards != null:
 		return _boards
 	var n: int = 256
