@@ -231,7 +231,7 @@ class Section:
         for kind, path, ident in ext:
             out.append('[ext_resource type="%s" path="%s" id="%s"]' % (kind, path, ident))
         out.append("")
-        out.append('[sub_resource type="Resource" id="data"]\nscript = ExtResource("sd")\nroles = PackedStringArray(%s)\ntags = PackedStringArray(%s)\nweight = %s\nmin_level = %d\nmax_level = %d\n'
+        out.append('[sub_resource type="Resource" id="data"]\nscript = ExtResource("sd")\nroles = Array[String]([%s])\ntags = Array[String]([%s])\nweight = %s\nmin_level = %d\nmax_level = %d\n'
                    % (", ".join('"%s"' % r for r in self.roles), ", ".join('"%s"' % t for t in self.tags), fmt(self.weight), self.min_level, self.max_level))
         for i in sorted(self.used_ing):
             out.append('[sub_resource type="Resource" id="a_%s"]\nscript = ExtResource("ia")\ningredient = ExtResource("i_%s")\n' % (i, i))
