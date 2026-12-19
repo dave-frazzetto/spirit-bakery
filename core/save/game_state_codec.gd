@@ -93,6 +93,15 @@ static func decode(data: Dictionary, state: Node) -> String:
 			spent += rank
 		if spent > stars_bought.get(familiar_id, 0):
 			r.fail("familiar_stars: more stars spent than bought for %s" % familiar_id)
+	# A chart that shrank lowers its cap: stars bought past it (and not spent) are forgotten, no refund.
+	for familiar_id: StringName in stars_bought:
+		var chart: StarChartData = StarChart.chart_of(familiar_id)
+		if chart == null:
+			continue
+		var spent_now: int = 0
+		for rank: int in (stars.get(familiar_id, {}) as Dictionary).values():
+			spent_now += int(rank)
+		stars_bought[familiar_id] = mini(stars_bought[familiar_id], maxi(chart.star_cap(), spent_now))
 	var log_entries: Array[ShopCustomer] = r.shop_log("shop_log", recipe_ids)
 	var summary: DaySummary = null
 	if r.error.is_empty():

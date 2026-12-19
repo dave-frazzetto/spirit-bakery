@@ -33,6 +33,7 @@ func before_each() -> void:
 	var chart := StarChartData.new()
 	chart.root_star = &"test_star"
 	chart.stars = [star] as Array[StarData]
+	chart.cap_fraction = 1.0
 	var familiar := FamiliarData.new()
 	familiar.id = &"test_familiar"
 	familiar.star_chart = chart
@@ -216,6 +217,16 @@ func test_a_star_taken_off_the_chart_is_dropped_and_its_ranks_return_unspent() -
 	assert_eq(GameState.from_dict(saved), "", "the save loads")
 	assert_eq(GameState.get_star_ranks(&"test_familiar"), {&"test_star": 1} as Dictionary[StringName, int])
 	assert_eq(GameState.get_stars_bought(&"test_familiar"), 3, "the stars bought are kept")
+
+
+func test_stars_bought_past_a_shrunk_chart_s_cap_are_clamped_on_load() -> void:
+	_populate()
+	var cap: int = StarChart.chart_of(&"test_familiar").star_cap()
+	var saved: Dictionary = _through_json(GameState.to_dict())
+	saved["familiar_stars"] = {"test_familiar": {"test_star": 1}}
+	saved["familiar_stars_bought"] = {"test_familiar": cap + 5}
+	assert_eq(GameState.from_dict(saved), "", "the save loads")
+	assert_eq(GameState.get_stars_bought(&"test_familiar"), maxi(cap, 1))
 
 
 func test_an_owned_inactive_upgrade_is_dropped_on_load() -> void:
