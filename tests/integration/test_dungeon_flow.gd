@@ -226,6 +226,7 @@ func test_empty_reward_pool_goes_straight_back_to_exploring() -> void:
 func test_defeat_keeps_gathered_ingredients_and_substance_and_plays_obis_line() -> void:
 	watch_signals(EventBus)
 	MoonlightOnboarding.mark_done()  # Otherwise the meter's reveal line plays before Obi's defeat line.
+	GameState.set_flag(&"first_defeat_seen")  # Not the first defeat, which has its own lines.
 	var dungeon: DungeonRun = await open_dungeon(_combat_run())
 	var run: RunState = dungeon.get_run()
 	run.add_card(DungeonTestSupport.make_card("Run only"))

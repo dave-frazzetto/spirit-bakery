@@ -94,8 +94,9 @@ func _ready() -> void:
 	_result = GameState.last_shift_result
 	if _result == null:
 		_result = _fake_result()
-	# Continue lands in the bakery: the results are applied exactly once.
-	SaveScenes.register(&"shift_results", func() -> Dictionary: return {}, &"bakery")
+	# Continue goes where the Continue button does (the results are applied exactly once): the bakery, or the storyboard
+	# when the player quits here after their first bake.
+	SaveScenes.register(&"shift_results", func() -> Dictionary: return {}, _next_scene())
 	NightShift.apply(_result, balance)
 	SaveGame.save_now(&"results")
 	_meter.setup(balance)
@@ -177,6 +178,7 @@ func press_continue() -> void:
 	var fade: Tween = create_tween()
 	fade.tween_property(_celebration, "modulate:a", 0.0, fade_out_sec)
 	fade.tween_callback(func() -> void: SceneRouter.goto(_next_scene()))
+
 
 ## The first results screen of a save is followed by the storyboard of that first bake (once, [constant StoryFacts.FIRST_PASTRY_STORY_FLAG]);
 ## an abandoned shift never reaches this screen, so it does not count.
