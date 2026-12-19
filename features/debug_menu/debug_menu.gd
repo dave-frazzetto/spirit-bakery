@@ -192,8 +192,7 @@ func add_pastries() -> void:
 ## The witch opens it at the shop sign on the next visit.
 func reopen_shop() -> void:
 	DayCycle.reopen_shop()
-	_done("Shop reopened: popularity %d (%s)" % [GameState.popularity,
-			Popularity.tier_name(Popularity.tier())])
+	_done("Shop reopened: popularity %d" % GameState.popularity)
 
 
 ## Goes to sleep without leaving the menu: the summary waits in GameState for the kitchen.
@@ -229,13 +228,13 @@ func set_popularity(value: int) -> void:
 	if value == GameState.popularity:
 		return
 	Popularity.set_value(value)
-	_done("Popularity set to %d (%s)" % [GameState.popularity, Popularity.tier_name(Popularity.tier())])
+	_done("Popularity set to %d" % GameState.popularity)
 
 
 ## Moves the shop's popularity by [param delta] (through Popularity).
 func change_popularity(delta: int) -> void:
 	var applied: int = Popularity.change(delta)
-	_done("Popularity %+d: now %d (%s)" % [applied, GameState.popularity, Popularity.tier_name(Popularity.tier())])
+	_done("Popularity %+d: now %d" % [applied, GameState.popularity])
 
 
 func clear_compost() -> void:
@@ -691,7 +690,7 @@ func _refresh() -> void:
 	var deck_text: String = "Deck %d cards" % GameState.deck.size()
 	if run_control != null and deck != GameState.deck:
 		deck_text = "Deck %d cards (expedition %d)" % [GameState.deck.size(), deck.size()]
-	var popularity_line: String = "%d (%s)" % [GameState.popularity, Popularity.tier_name(Popularity.tier())]
+	var popularity_line: String = str(GameState.popularity)
 	_status_label.text = "Day %d   |   %d Obols   |   Popularity %s   |   %s   |   Pantry %d   |   Pastries %d   |   Max HP %d   |   Door %s   |   Stars %d/%d bought (%d spent)" % [
 		GameState.day, GameState.obols, popularity_line, deck_text, pantry, pastries, GameState.max_health,
 		"used today" if GameState.door_used_today else "open", StarChart.bought(stars_familiar),

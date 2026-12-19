@@ -8,11 +8,11 @@ extends RefCounted
 ##
 ## [b]Guests[/b]: [method guests_total] of them (fixed at start from the starting
 ## popularity), one per [method arrival_interval], when the room has chairs. An arriving guest joins a FIFO standing seat queue (no bubble, no clock) and sits as
-## soon as a chair is free (a random free chair, 0 .. seat_count - 1). Its bubbles are rolled when it sits, from the
-## [i]current[/i] popularity tier (FR-16): the guest mix weights (pastry only / drink only / both) choose among the
-## options possible right now: a pastry option needs a [method pastry_candidates] recipe, a drink option a
-## [method drink_candidates] drink (the unlocked drinks given at start, cost tier from the price at or below the
-## tier); both needs both. The pastry is picked by demand weight, the drink evenly. A guest with nothing possible
+## soon as a chair is free (a random free chair, 0 .. seat_count - 1). Its bubbles are rolled when it sits (FR-16):
+## the guest mix weights (pastry only / drink only / both) choose among the options possible right now: a pastry
+## option needs a [method pastry_candidates] recipe (any pastry left on the counter), a drink option a
+## [method drink_candidates] drink (the unlocked drinks given at start); both needs both. Popularity never limits
+## what a guest orders. The pastry is picked by demand weight, the drink evenly. A guest with nothing possible
 ## does not come in (GUEST_TURNED_AWAY, no penalty, not counted).
 ## [br][b]Drinks[/b] (stage 5, FR-28, FR-29) are not stock: the witch brews them at the espresso machine and the
 ## scene hands them over with [method hold_item]. A drink bubble has its own clock (drink_patience_seconds). A drink
@@ -248,8 +248,7 @@ var _successes: int = 0
 
 
 ## [param settings]: the tunables (null: BakerySettings defaults). [param book]: the recipes guests pick from (prices,
-## demand weights, cost tiers). [param popularity]: the popularity at the start (fixes the guest count and pace; the
-## tier then follows the session's own popularity as it changes). [param stock]: recipe id -> pastries (copied).
+## demand weights). [param popularity]: the popularity at the start (fixes the guest count and pace). [param stock]: recipe id -> pastries (copied).
 ## [param seat_count]: chairs in the room. [param rng_seed]: seeds every roll. [param drinks]: the drinks guests may
 ## order, those whose required upgrade is owned ([method DayCycle.unlocked_drinks]; empty: pastries only).
 func _init(settings: BakerySettings = null, book: RecipeBook = null, popularity: int = 0,
@@ -287,7 +286,7 @@ func end_reason() -> EndReason:
 	return _end_reason
 
 
-## The session's own popularity (start value plus every change so far, clamped). Guests roll on its tier.
+## The session's own popularity (start value plus every change so far, clamped).
 func popularity() -> int:
 	return _popularity
 
@@ -616,26 +615,20 @@ func drink_matches(wanted_id: StringName, given_id: StringName) -> bool:
 	return wanted != null and given != null and wanted.shots == given.shots and wanted.needs_milk == given.needs_milk
 
 
-## Drinks a guest sitting now may ask for: the session's unlocked drinks with a cost tier (from the price) at or
-## below the current popularity tier. Menu order. Drinks are brewed on demand, so stock never limits them.
+## Drinks a guest sitting now may ask for: every unlocked drink of the session, menu order. Drinks are brewed on
+## demand, so stock never limits them; popularity never does either.
 func drink_candidates() -> Array[DrinkData]:
-	var out: Array[DrinkData] = []
-	var tier: Popularity.Tier = Popularity.tier_for(_popularity, _settings)
-	for drink: DrinkData in _drinks:
-		if Popularity.cost_tier(drink.price, _settings) <= tier:
-			out.append(drink)
-	return out
+	return _drinks.duplicate()
 
 
-## Recipes a guest sitting now may ask for: demand weight above 0, a unit [method available] and a cost tier at or
-## below the current popularity tier. Book order.
+## Recipes a guest sitting now may ask for: demand weight above 0 and a unit [method available], whatever its
+## price. Book order.
 func pastry_candidates() -> Array[RecipeData]:
 	var out: Array[RecipeData] = []
-	var tier: Popularity.Tier = Popularity.tier_for(_popularity, _settings)
 	for recipe: RecipeData in _book.recipes:
 		if recipe == null or recipe.id == &"" or recipe.demand_weight <= 0.0:
 			continue
-		if available(recipe.id) <= 0 or Popularity.recipe_tier(recipe, _settings) > tier:
+		if available(recipe.id) <= 0:
 			continue
 		out.append(recipe)
 	return out

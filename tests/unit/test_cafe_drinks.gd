@@ -20,10 +20,6 @@ func before_each() -> void:
 	_settings = BakerySettings.new()
 	_settings.popularity_min = 0
 	_settings.popularity_max = 100
-	_settings.popularity_tier_mid_from = 40
-	_settings.popularity_tier_high_from = 80
-	_settings.cost_tier_mid_from = 5
-	_settings.cost_tier_high_from = 10
 	_settings.serve_win_popularity = 4
 	_settings.serve_fail_factor = 0.5
 	_settings.table_service_money_bonus = 0.5
@@ -110,28 +106,25 @@ func _seated(stock: Dictionary, drinks: Array, popularity: int = 0) -> CafeSessi
 	return session
 
 
-func test_drink_rolls_follow_the_unlocked_drinks_and_the_tier() -> void:
+func test_drink_rolls_follow_the_unlocked_drinks_whatever_the_popularity() -> void:
 	_settings.drink_patience_seconds = 1000.0
-	# Low tier: the dear drink (high cost tier) is never asked for.
+	# Lowest popularity: every unlocked drink is possible, the dear one included.
+	var ids: Dictionary[StringName, bool] = {}
 	for s: int in 6:
-		var low: CafeSession = _session({}, [_espresso, _dear], 0, 6, s)
+		var low: CafeSession = _session({}, [_espresso, _dear], _settings.popularity_min, 6, s)
 		for bubble: CafeSession.Bubble in _rolled_bubbles(low, 6):
 			assert_eq(bubble.kind, DRINK, "no pastry in stock: drink only")
-			assert_eq(bubble.id, &"espresso")
-	var high_ids: Dictionary[StringName, bool] = {}
-	for s: int in 6:
-		var high: CafeSession = _session({}, [_espresso, _dear], _settings.popularity_tier_high_from, 6, s)
-		for bubble: CafeSession.Bubble in _rolled_bubbles(high, 6):
-			high_ids[bubble.id] = true
-	assert_true(high_ids.has(&"dear"), "high tier: the dear drink is possible")
+			ids[bubble.id] = true
+	assert_true(ids.has(&"dear"), "the dear drink is possible at the lowest popularity")
+	assert_true(ids.has(&"espresso"))
 	# No drink unlocked: drink only weights fall back to the pastry, the only possible option.
 	var none: CafeSession = _session({&"bun": 20}, [], 0, 6)
 	var bubbles: Array[CafeSession.Bubble] = _rolled_bubbles(none, 4)
 	assert_false(bubbles.is_empty())
 	for bubble: CafeSession.Bubble in bubbles:
 		assert_eq(bubble.kind, PASTRY)
-	# Neither a pastry nor an eligible drink: nobody could be served, the session ends on its own.
-	var nothing: CafeSession = _session({}, [_dear], 0)
+	# Neither a pastry nor an unlocked drink: nobody could be served, the session ends on its own.
+	var nothing: CafeSession = _session({}, [], 0)
 	var events: Array[CafeSession.Event] = nothing.advance(0.0)
 	assert_null(_first(events, E.GUEST_SAT))
 	assert_true(nothing.is_ended())
@@ -206,7 +199,7 @@ func test_wrong_shots_or_milk_fail_only_the_drink_bubble() -> void:
 	# Every drink is on offer, so the wrong one is a known drink: only its shots or milk set it apart.
 	var menu: Array[DrinkData] = [_espresso, _double, _cappuccino]
 	for wrong_index: int in menu.size() - 1:
-		var session: CafeSession = _seated({&"bun": 5}, menu, _settings.popularity_tier_mid_from - 1)
+		var session: CafeSession = _seated({&"bun": 5}, menu, _settings.popularity_max / 2)
 		var g: CafeSession.Guest = session.guest_at(0)
 		var drink_bubble: CafeSession.Bubble = g.bubbles[1]
 		assert_eq(drink_bubble.kind, DRINK)
@@ -278,7 +271,7 @@ func test_open_drink_bubbles_are_listed_oldest_first() -> void:
 
 func test_best_seat_prefers_the_matching_drink_bubble() -> void:
 	_settings.drink_patience_seconds = 1000.0
-	var session: CafeSession = _session({}, [_espresso, _double], _settings.popularity_tier_mid_from, 6, 2)
+	var session: CafeSession = _session({}, [_espresso, _double], 0, 6, 2)
 	for i: int in 8:
 		session.advance(session.arrival_interval())
 	var seats: Array[int] = []
