@@ -41,7 +41,6 @@ directories/dch_directory={
 "grandmother": "res://features/dialogue/characters/grandmother.dch",
 "obi": "res://features/dialogue/characters/obi.dch",
 "obi_early": "res://features/dialogue/characters/obi_early.dch",
-"obi_prologue": "res://features/dialogue/characters/obi_prologue.dch",
 "prologue_monster": "res://features/dialogue/characters/prologue_monster.dch",
 "well": "res://features/dialogue/characters/well.dch",
 "witch": "res://features/dialogue/characters/witch.dch",

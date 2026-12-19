@@ -20,7 +20,7 @@
 "default": {
 "export_overrides": {
 "color": "Color(1, 0.8, 0.45, 1)",
-"label_text": "\"Grandmother\"",
+"label_text": "\"\"",
 "look": "4"
 },
 "mirror": false,

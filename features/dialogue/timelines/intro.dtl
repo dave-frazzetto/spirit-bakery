@@ -1,18 +1,24 @@
-[background fade="0.0"]
+[background arg="res://assets/art/story/intro/01_school.png" fade="0.0"]
 One ordinary morning on the way to school, a schoolgirl hastily runs with a toast in her mouth...
 join girl leftmost
-witch: I am gng to "nomnom" b late fo schl "nomnom"!
-... but in a side alley she shortcuts in she sees that a pack of stray cats had cornered a frightened little something. Something shiny.
+girl: I am going to "nomnom" be late for school "nomnom".
+girl: Or not if I take my secret shortcut!
+[background arg="res://assets/art/story/intro/02_alley_cats.png" fade="0.0"]
+... but in the side alley she sees that a pack of cats had cornered a frightened little something. Something shiny...
 join girl (default) rightmost
 witch: Hey! Leave it alone!
+[background arg="res://assets/art/story/intro/03_cats_chased_away.png" fade="0.0"]
 The cats hiss but scatter. The girl only catches a glimpse of what the cats were chasing, until she blinks and it's gone.
-join girl rightmost
-...???
+girl: ...
 leave --All--
-That night in her room, she has already forgotten everything. Just about when she was falling asleep, she starts smelling cinnamon and sugar...
+[background arg="res://assets/art/story/intro/04_bedroom_awake.png" fade="0.0"]
+join girl leftmost
+girl: What was that? Did I just imagine it?
+Wait a sec, what's this smell... cinnamon? Cotton candy?? Is mom baking at this time?
+[background arg="res://assets/art/story/intro/05_obi_window.png" fade="0.0"]
 join obi_early (default) leftmost
-obi: Hey are you asl
-join girl rightmost
+obi_early: Hey are you asle [aa=0]
+join girl leftmost [animation="Instant In"]
 witch: AAAAAHHHHHHHHHHHHHHHHHAAAAA
 The girl slams her pillow onto whatever talked there
 obi_early: Hey that was rude!

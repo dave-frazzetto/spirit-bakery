@@ -1,7 +1,7 @@
-join obi_prologue (default) leftmost
-join witch_early (default) rightmost
+join obi_early rightmost
+join witch_early (default) leftmost
 witch_early: Oof, we almost died there.
-obi_prologue: No, we didn't! We totally had everything under control.
-witch_early: Like, can we go home now?
-obi_prologue: Oh, come on, can we push a little bit more?
+obi_early: No, we didn't! We totally had everything under control.
+witch_early: But like, can we go home now?
+obi_early: Oh, come on! Can we push a little bit more?
 witch_early: Hmm, okay... but then we go back!
