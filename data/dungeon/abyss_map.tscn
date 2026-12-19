@@ -211,5 +211,6 @@ offset_right = 1720.0
 offset_bottom = 425.0
 mouse_filter = 2
 script = ExtResource("3_7n0bm")
+kind = 4
 is_final = true
-recipe = ExtResource("recipe_combat")
+recipe = ExtResource("recipe_perk")

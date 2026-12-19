@@ -17,7 +17,7 @@ func test_map_loads_and_validates() -> void:
 	assert_eq(map.validate(true), PackedStringArray(), "map has no structural problems (the final room has a well)")
 
 
-func test_starts_with_a_combat_and_every_route_ends_in_a_final_combat() -> void:
+func test_starts_with_a_combat_and_every_route_ends_in_the_final_node() -> void:
 	assert_gt(map.get_start_nodes().size(), 0, "at least one start node")
 	for start: MapNodeData in map.get_start_nodes():
 		assert_true(start.is_combat(), "start node %s is a combat" % start.id)
@@ -26,7 +26,7 @@ func test_starts_with_a_combat_and_every_route_ends_in_a_final_combat() -> void:
 	for path: Array in paths:
 		var last: MapNodeData = path[path.size() - 1]
 		assert_true(last.is_final, "route ends at a final node, not at %s" % last.id)
-		assert_true(last.is_combat(), "the final node is a combat")
+		assert_true(last.is_combat() or last.kind == MapNodeData.Kind.SHOP, "the final node is a combat or a shop")
 
 
 func test_edges_only_go_forward() -> void:

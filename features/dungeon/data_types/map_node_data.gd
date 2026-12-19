@@ -51,7 +51,7 @@ func is_perk() -> bool:
 	return kind != Kind.COMBAT
 
 
-## True for a node that promises nothing (a plain combat node, and the final room).
+## True for a node that promises nothing (a plain combat node).
 func is_combat() -> bool:
 	return kind == Kind.COMBAT
 
