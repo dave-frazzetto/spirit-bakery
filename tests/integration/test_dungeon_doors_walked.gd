@@ -58,10 +58,12 @@ func test_walking_through_any_door_lands_in_the_next_room_and_stays() -> void:
 			if guard != null:
 				await fight(dungeon, guard, true, false)
 			var door: ExitDoor = dungeon.get_world().get_door(slot)
-			# Doors face +z: start in front of it and walk in.
-			dungeon.get_world().teleport_witch(door.global_position + Vector3(0, 0, 3.0))
+			# A door's +z points into the room (a stitched room turns its doors to the way they face): start in front of
+			# it and walk in.
+			var front: Vector3 = door.global_basis.z.normalized()
+			dungeon.get_world().teleport_witch(door.global_position + front * 3.0)
 			await get_tree().physics_frame
-			await _walk_until_node_changes(dungeon, door.global_position + Vector3(0, 0, -2.0), ids[i], 240)
+			await _walk_until_node_changes(dungeon, door.global_position - front * 2.0, ids[i], 240)
 			assert_eq(dungeon.get_run().current_node_id, ids[i + 1], "%s: the door leads to the next room" % key)
 			for k: int in 30:
 				await get_tree().physics_frame

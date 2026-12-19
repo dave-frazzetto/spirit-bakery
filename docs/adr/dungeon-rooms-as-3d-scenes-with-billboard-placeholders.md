@@ -21,6 +21,8 @@ Accepted
 
 The Explorable Abyss SDD asks for a walkable dungeon. The owner chose real 3D (flat ground, fixed tilted perspective camera, billboard sprites) so art can later be dropped in per entity. Rooms must be designer-authored without code (project architecture rules 4 and 5), and the project has no art yet.
 
+> Update: only the edge, prologue and final rooms are still hand-made scenes (`data/dungeon/unique_rooms/`); the other rooms are stitched at run time and the room catalog below was deleted (ADR `room-interiors-are-stitched-from-socketed-sections-by-a-seeded-recipe`).
+
 ## Decision
 
 - A room is a layout scene (`RoomLayout` root, `features/dungeon/world/room_layout.tscn` as base) in `data/dungeon/rooms/`: ground, wall blocks, and placed entity prefabs with exported tunables: `WorldEnemy` (encounter, role OPTIONAL/GUARD/BOSS, `door_slot`, `optional_slot`), `GatheringSpot` (label, yields, presses), `ExitDoor` (slot), `Pentagram`, `Centrepiece` (perk kind), plus spawn markers. Every entity is its own scene and script.

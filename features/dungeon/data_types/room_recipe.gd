@@ -52,8 +52,9 @@ extends Resource
 @export_range(2.0, 12.0, 0.5) var spawn_spot_radius: float = 6.0
 
 @export_group("Attempts")
-## Rerolls (derived seeds) before the node plays its hand-made room.
-@export_range(1, 256) var max_attempts: int = 32
+## Rerolls (derived seeds) before giving up on the room. There is no hand-made fallback: a failed attempt costs a few
+## milliseconds and most seeds pass, so this is far beyond anything that happens (the run ends with an error if it does).
+@export_range(1, 2000) var max_attempts: int = 400
 ## Tries to place one leg before the attempt is given up.
 @export_range(1, 64) var leg_attempts: int = 24
 
