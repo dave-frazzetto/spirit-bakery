@@ -17,8 +17,8 @@
 
 [sub_resource type="Resource" id="data"]
 script = ExtResource("sd")
-roles = PackedStringArray("hub")
-tags = PackedStringArray()
+roles = Array[String](["hub"])
+tags = Array[String]([])
 weight = 0.7
 min_level = 1
 max_level = 99

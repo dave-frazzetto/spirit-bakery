@@ -110,8 +110,8 @@ static func from_instance(section: RoomSection, scene: PackedScene) -> SectionIn
 	if section.data == null:
 		info.read_problems.append("no SectionData on the root")
 	else:
-		info.roles = section.data.roles
-		info.tags = section.data.tags
+		info.roles = PackedStringArray(section.data.roles)
+		info.tags = PackedStringArray(section.data.tags)
 		info.weight = section.data.weight
 		info.min_level = section.data.min_level
 		info.max_level = section.data.max_level

@@ -39,3 +39,7 @@ godot --path . res://tools/rooms/shoot_room.tscn -- stitch /tmp/shots n3a_altar 
 ```
 
 The debug menu's Dungeon tab shows the live room's seed and rebuilds the room from one.
+
+## Packed builds
+
+A web export drops the values of an exported `PackedStringArray` on a script resource inside a scene, so `SectionData.roles` and `tags` are typed `Array[String]` (`roles = Array[String](["chamber"])` in the `.tscn`). Keep it that way for any new array on a section resource, and run `GODOT=... scripts/smoke_pack.sh` after changing how sections or rooms are loaded: it exports a `.pck` and plays the debug "skip to first generated room" flow from the pack alone.

@@ -8,9 +8,11 @@ extends Resource
 ## `entry` (has the Spawn), `corridor` (two sockets, straight), `corner` (two sockets, bent), `hub` (three or more
 ## sockets), `chamber` (one socket, a dead end), `door` (one socket, one exit door with its guard), `feature` (one
 ## socket, the FeatureSpot of a perk room). A section may list several.
-@export var roles: PackedStringArray = []
+## (Typed Arrays, not PackedStringArrays: a web export drops the values of an exported PackedStringArray of a script
+## resource inside a scene, which left every section without a role.)
+@export var roles: Array[String] = []
 ## Free labels for recipes and future rules (for example `blocker`, `hall`).
-@export var tags: PackedStringArray = []
+@export var tags: Array[String] = []
 ## How likely it is picked among the sections that fit.
 @export_range(0.0, 10.0, 0.1) var weight: float = 1.0
 ## The node levels (map depth) this section may appear at.
