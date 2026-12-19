@@ -1,498 +1,60 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://features/bakery/world/world_cauldron.gd" id="e0"]
-[ext_resource type="Texture2D" path="res://core/ui/juice/soft_dot.tres" id="e1"]
-[ext_resource type="Script" path="res://core/ui/world_text.gd" id="e2"]
+[ext_resource type="Script" path="res://features/bakery/world/world_cauldron.gd" id="1"]
+[ext_resource type="PackedScene" path="res://core/world/placeholder_billboard.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://core/ui/cauldron.tscn" id="3"]
+[ext_resource type="Shader" path="res://features/bakery/world/live_art.gdshader" id="4"]
+[ext_resource type="Texture2D" path="res://core/ui/juice/soft_dot.tres" id="5"]
+[ext_resource type="Script" path="res://core/ui/world_text.gd" id="6"]
 
-[sub_resource type="StandardMaterial3D" id="standardmaterial3d_0"]
-albedo_color = Color(0.42, 0.4, 0.44, 1)
-roughness = 0.95
+[sub_resource type="ShaderMaterial" id="art_material"]
+shader = ExtResource("4")
 
-[sub_resource type="StandardMaterial3D" id="standardmaterial3d_1"]
-albedo_color = Color(0.3, 0.28, 0.33, 1)
-roughness = 0.95
-
-[sub_resource type="StandardMaterial3D" id="standardmaterial3d_2"]
-albedo_color = Color(0.17, 0.15, 0.2, 1)
-roughness = 0.45
-metallic = 0.5
+[sub_resource type="StandardMaterial3D" id="hint_material"]
+transparency = 1
+blend_mode = 1
 cull_mode = 2
-
-[sub_resource type="StandardMaterial3D" id="standardmaterial3d_3"]
-albedo_color = Color(0.1, 0.09, 0.12, 1)
-roughness = 0.6
-metallic = 0.4
-
-[sub_resource type="StandardMaterial3D" id="standardmaterial3d_4"]
-albedo_color = Color(0.38, 0.22, 0.12, 1)
-roughness = 0.95
-
-[sub_resource type="StandardMaterial3D" id="standardmaterial3d_5"]
-albedo_color = Color(1, 0.45, 0.1, 1)
-roughness = 0.9
-emission_enabled = true
-emission = Color(1, 0.45, 0.1, 1)
-emission_energy_multiplier = 1.4
-
-[sub_resource type="StandardMaterial3D" id="standardmaterial3d_6"]
-albedo_color = Color(1, 0.55, 0.15, 0.9)
-roughness = 0.9
 shading_mode = 0
-transparency = 1
-emission_enabled = true
-emission = Color(1, 0.55, 0.15, 0.9)
-emission_energy_multiplier = 1
+albedo_texture = ExtResource("5")
 
-[sub_resource type="StandardMaterial3D" id="standardmaterial3d_7"]
-albedo_color = Color(1, 0.9, 0.4, 0.95)
-roughness = 0.9
-shading_mode = 0
-transparency = 1
-emission_enabled = true
-emission = Color(1, 0.9, 0.4, 0.95)
-emission_energy_multiplier = 1
-
-[sub_resource type="StandardMaterial3D" id="standardmaterial3d_8"]
-albedo_color = Color(0.4, 0.95, 0.5, 1)
-roughness = 0.3
-emission_enabled = true
-emission = Color(0.4, 0.95, 0.5, 1)
-emission_energy_multiplier = 1.4
-
-[sub_resource type="StandardMaterial3D" id="standardmaterial3d_9"]
-albedo_color = Color(0.45, 1, 0.55, 0.4)
-roughness = 0.9
-shading_mode = 0
-transparency = 1
-blend_mode = 1
-albedo_texture = ExtResource("e1")
-billboard_mode = 1
-
-[sub_resource type="StandardMaterial3D" id="standardmaterial3d_10"]
-albedo_color = Color(1, 0.86, 0.4, 0.5)
-roughness = 0.9
-shading_mode = 0
-transparency = 1
-blend_mode = 1
-albedo_texture = ExtResource("e1")
-billboard_mode = 1
-
-[sub_resource type="StandardMaterial3D" id="standardmaterial3d_11"]
-albedo_color = Color(0.75, 1, 0.8, 0.85)
-roughness = 0.9
-shading_mode = 0
-transparency = 1
-emission_enabled = true
-emission = Color(0.75, 1, 0.8, 0.85)
-emission_energy_multiplier = 0.5
-
-[sub_resource type="CylinderMesh" id="cylindermesh_12"]
-top_radius = 1.45
-bottom_radius = 1.5
-height = 0.12
-radial_segments = 28
-rings = 1
-
-[sub_resource type="CylinderMesh" id="cylindermesh_13"]
-top_radius = 1.58
-bottom_radius = 1.62
-height = 0.06
-radial_segments = 28
-rings = 1
-
-[sub_resource type="SphereMesh" id="spheremesh_14"]
-radius = 0.15
-height = 0.3
-radial_segments = 8
-rings = 4
-
-[sub_resource type="CylinderMesh" id="cylindermesh_15"]
-top_radius = 0.1
-bottom_radius = 0.07
-height = 0.48
-radial_segments = 8
-rings = 1
-
-[sub_resource type="CylinderMesh" id="cylindermesh_16"]
-top_radius = 0.09
-bottom_radius = 0.09
-height = 1.1
-radial_segments = 8
-rings = 1
-
-[sub_resource type="SphereMesh" id="spheremesh_17"]
-radius = 0.5
-height = 1
-radial_segments = 10
-rings = 5
-
-[sub_resource type="CylinderMesh" id="cylindermesh_18"]
-top_radius = 0
-bottom_radius = 0.17
-height = 0.62
-radial_segments = 6
-rings = 1
-cap_top = false
-cap_bottom = false
-
-[sub_resource type="CylinderMesh" id="cylindermesh_19"]
-top_radius = 0
-bottom_radius = 0.09
-height = 0.4216
-radial_segments = 6
-rings = 1
-cap_top = false
-cap_bottom = false
-
-[sub_resource type="CylinderMesh" id="cylindermesh_20"]
-top_radius = 0
-bottom_radius = 0.17
-height = 0.76
-radial_segments = 6
-rings = 1
-cap_top = false
-cap_bottom = false
-
-[sub_resource type="CylinderMesh" id="cylindermesh_21"]
-top_radius = 0
-bottom_radius = 0.09
-height = 0.5168
-radial_segments = 6
-rings = 1
-cap_top = false
-cap_bottom = false
-
-[sub_resource type="CylinderMesh" id="cylindermesh_22"]
-top_radius = 0
-bottom_radius = 0.17
-height = 0.9
-radial_segments = 6
-rings = 1
-cap_top = false
-cap_bottom = false
-
-[sub_resource type="CylinderMesh" id="cylindermesh_23"]
-top_radius = 0
-bottom_radius = 0.09
-height = 0.612
-radial_segments = 6
-rings = 1
-cap_top = false
-cap_bottom = false
-
-[sub_resource type="TorusMesh" id="torusmesh_24"]
-inner_radius = 0.69
-outer_radius = 0.84
-rings = 20
-ring_segments = 8
-
-[sub_resource type="TorusMesh" id="torusmesh_25"]
-inner_radius = 0.05
-outer_radius = 0.16
-rings = 20
-ring_segments = 8
-
-[sub_resource type="CylinderMesh" id="cylindermesh_26"]
-top_radius = 0.69
-bottom_radius = 0.69
-height = 0.02
-radial_segments = 28
-rings = 1
-
-[sub_resource type="Gradient" id="gradient_27"]
-offsets = PackedFloat32Array(0, 0.6, 1)
-colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 0.9, 1, 1, 1, 0)
-
-[sub_resource type="SphereMesh" id="spheremesh_28"]
-radius = 0.07
-height = 0.14
-radial_segments = 8
-rings = 4
-material = SubResource("standardmaterial3d_11")
-
-[sub_resource type="CylinderShape3D" id="cylindershape3d_29"]
+[sub_resource type="CylinderShape3D" id="solid_shape"]
 height = 2.0
 radius = 1.1
 
-[sub_resource type="QuadMesh" id="quadmesh_30"]
-size = Vector2(4.4, 4.4)
-
-[sub_resource type="QuadMesh" id="quadmesh_31"]
-size = Vector2(6.2, 6.2)
-
 [node name="WorldCauldron" type="Node3D"]
-script = ExtResource("e0")
+script = ExtResource("1")
 
-[node name="Hearth" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.06, 0)
-mesh = SubResource("cylindermesh_12")
-material_override = SubResource("standardmaterial3d_0")
-cast_shadow = 0
-
-[node name="HearthRim" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.03, 0)
-mesh = SubResource("cylindermesh_13")
-material_override = SubResource("standardmaterial3d_1")
-cast_shadow = 0
-
-[node name="Stone0" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 0.55, 0, 0, 0, 1, 0.3119, 0.1, 1.4672)
-mesh = SubResource("spheremesh_14")
-material_override = SubResource("standardmaterial3d_0")
-cast_shadow = 0
-
-[node name="Stone1" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 0.55, 0, 0, 0, 1, 1.1147, 0.1, 1.0037)
-mesh = SubResource("spheremesh_14")
-material_override = SubResource("standardmaterial3d_1")
-cast_shadow = 0
-
-[node name="Stone2" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 0.55, 0, 0, 0, 1, 1.4918, 0.1, 0.1568)
-mesh = SubResource("spheremesh_14")
-material_override = SubResource("standardmaterial3d_0")
-cast_shadow = 0
-
-[node name="Stone3" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 0.55, 0, 0, 0, 1, 1.299, 0.1, -0.75)
-mesh = SubResource("spheremesh_14")
-material_override = SubResource("standardmaterial3d_1")
-cast_shadow = 0
-
-[node name="Stone4" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 0.55, 0, 0, 0, 1, 0.6101, 0.1, -1.3703)
-mesh = SubResource("spheremesh_14")
-material_override = SubResource("standardmaterial3d_0")
-cast_shadow = 0
-
-[node name="Stone5" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 0.55, 0, 0, 0, 1, -0.3119, 0.1, -1.4672)
-mesh = SubResource("spheremesh_14")
-material_override = SubResource("standardmaterial3d_1")
-cast_shadow = 0
-
-[node name="Stone6" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 0.55, 0, 0, 0, 1, -1.1147, 0.1, -1.0037)
-mesh = SubResource("spheremesh_14")
-material_override = SubResource("standardmaterial3d_0")
-cast_shadow = 0
-
-[node name="Stone7" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 0.55, 0, 0, 0, 1, -1.4918, 0.1, -0.1568)
-mesh = SubResource("spheremesh_14")
-material_override = SubResource("standardmaterial3d_1")
-cast_shadow = 0
-
-[node name="Stone8" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 0.55, 0, 0, 0, 1, -1.299, 0.1, 0.75)
-mesh = SubResource("spheremesh_14")
-material_override = SubResource("standardmaterial3d_0")
-cast_shadow = 0
-
-[node name="Stone9" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 0.55, 0, 0, 0, 1, -0.6101, 0.1, 1.3703)
-mesh = SubResource("spheremesh_14")
-material_override = SubResource("standardmaterial3d_1")
-cast_shadow = 0
-
-[node name="Leg0" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.39, 0.24, 0.6755)
-mesh = SubResource("cylindermesh_15")
-material_override = SubResource("standardmaterial3d_3")
-cast_shadow = 0
-
-[node name="Leg1" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.39, 0.24, -0.6755)
-mesh = SubResource("cylindermesh_15")
-material_override = SubResource("standardmaterial3d_3")
-cast_shadow = 0
-
-[node name="Leg2" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.78, 0.24, 0)
-mesh = SubResource("cylindermesh_15")
-material_override = SubResource("standardmaterial3d_3")
-cast_shadow = 0
-
-[node name="Log1" type="MeshInstance3D" parent="."]
-transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0, 0.2, 0.1)
-mesh = SubResource("cylindermesh_16")
-material_override = SubResource("standardmaterial3d_4")
-cast_shadow = 0
-
-[node name="Log2" type="MeshInstance3D" parent="."]
-transform = Transform3D(0, 0, 1, 1, 0, 0, 0, 1, 0, 0, 0.2, -0.1)
-mesh = SubResource("cylindermesh_16")
-material_override = SubResource("standardmaterial3d_4")
-cast_shadow = 0
-
-[node name="Log3" type="MeshInstance3D" parent="."]
-transform = Transform3D(0, -0.7071, 0.7071, 1, 0, 0, 0, 0.7071, 0.7071, 0, 0.2, 0)
-mesh = SubResource("cylindermesh_16")
-material_override = SubResource("standardmaterial3d_4")
-cast_shadow = 0
-
-[node name="Embers" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 0.2, 0, 0, 0, 1, 0, 0.24, 0)
-mesh = SubResource("spheremesh_17")
-material_override = SubResource("standardmaterial3d_5")
-cast_shadow = 0
+[node name="ArtViewport" type="SubViewport" parent="."]
 unique_name_in_owner = true
+transparent_bg = true
+handle_input_locally = false
+gui_disable_input = true
+size = Vector2i(600, 720)
 
-[node name="Flames" type="Node3D" parent="."]
+[node name="Art" parent="ArtViewport" instance=ExtResource("3")]
 unique_name_in_owner = true
+anchors_preset = 0
+anchor_right = 0.0
+anchor_bottom = 0.0
+offset_left = 90.0
+offset_top = 290.0
+offset_right = 510.0
+offset_bottom = 710.0
 
-[node name="Flame0" type="Node3D" parent="Flames"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 0.4)
-
-[node name="Outer" type="MeshInstance3D" parent="Flames/Flame0"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.31, 0)
-mesh = SubResource("cylindermesh_18")
-material_override = SubResource("standardmaterial3d_6")
-cast_shadow = 0
-
-[node name="Core" type="MeshInstance3D" parent="Flames/Flame0"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2108, 0)
-mesh = SubResource("cylindermesh_19")
-material_override = SubResource("standardmaterial3d_7")
-cast_shadow = 0
-
-[node name="Flame1" type="Node3D" parent="Flames"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.4847, 0.2, 0.3866)
-
-[node name="Outer" type="MeshInstance3D" parent="Flames/Flame1"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.38, 0)
-mesh = SubResource("cylindermesh_20")
-material_override = SubResource("standardmaterial3d_6")
-cast_shadow = 0
-
-[node name="Core" type="MeshInstance3D" parent="Flames/Flame1"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2584, 0)
-mesh = SubResource("cylindermesh_21")
-material_override = SubResource("standardmaterial3d_7")
-cast_shadow = 0
-
-[node name="Flame2" type="Node3D" parent="Flames"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.39, 0.2, -0.089)
-
-[node name="Outer" type="MeshInstance3D" parent="Flames/Flame2"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
-mesh = SubResource("cylindermesh_22")
-material_override = SubResource("standardmaterial3d_6")
-cast_shadow = 0
-
-[node name="Core" type="MeshInstance3D" parent="Flames/Flame2"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.306, 0)
-mesh = SubResource("cylindermesh_23")
-material_override = SubResource("standardmaterial3d_7")
-cast_shadow = 0
-
-[node name="Flame3" type="Node3D" parent="Flames"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.269, 0.2, -0.5586)
-
-[node name="Outer" type="MeshInstance3D" parent="Flames/Flame3"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.31, 0)
-mesh = SubResource("cylindermesh_18")
-material_override = SubResource("standardmaterial3d_6")
-cast_shadow = 0
-
-[node name="Core" type="MeshInstance3D" parent="Flames/Flame3"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2108, 0)
-mesh = SubResource("cylindermesh_19")
-material_override = SubResource("standardmaterial3d_7")
-cast_shadow = 0
-
-[node name="Flame4" type="Node3D" parent="Flames"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.1736, 0.2, -0.3604)
-
-[node name="Outer" type="MeshInstance3D" parent="Flames/Flame4"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.38, 0)
-mesh = SubResource("cylindermesh_20")
-material_override = SubResource("standardmaterial3d_6")
-cast_shadow = 0
-
-[node name="Core" type="MeshInstance3D" parent="Flames/Flame4"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2584, 0)
-mesh = SubResource("cylindermesh_21")
-material_override = SubResource("standardmaterial3d_7")
-cast_shadow = 0
-
-[node name="Flame5" type="Node3D" parent="Flames"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.6045, 0.2, -0.138)
-
-[node name="Outer" type="MeshInstance3D" parent="Flames/Flame5"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
-mesh = SubResource("cylindermesh_22")
-material_override = SubResource("standardmaterial3d_6")
-cast_shadow = 0
-
-[node name="Core" type="MeshInstance3D" parent="Flames/Flame5"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.306, 0)
-mesh = SubResource("cylindermesh_23")
-material_override = SubResource("standardmaterial3d_7")
-cast_shadow = 0
-
-[node name="Flame6" type="Node3D" parent="Flames"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.3127, 0.2, 0.2494)
-
-[node name="Outer" type="MeshInstance3D" parent="Flames/Flame6"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.31, 0)
-mesh = SubResource("cylindermesh_18")
-material_override = SubResource("standardmaterial3d_6")
-cast_shadow = 0
-
-[node name="Core" type="MeshInstance3D" parent="Flames/Flame6"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2108, 0)
-mesh = SubResource("cylindermesh_19")
-material_override = SubResource("standardmaterial3d_7")
-cast_shadow = 0
-
-[node name="Pot" type="MeshInstance3D" parent="."]
+[node name="HintGlow" parent="." instance=ExtResource("2")]
 unique_name_in_owner = true
-material_override = SubResource("standardmaterial3d_2")
-cast_shadow = 0
+visible = false
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, -0.3)
+texture = ExtResource("5")
+block_size = Vector2(4.6, 4.6)
+eyes = false
+art_material = SubResource("hint_material")
 
-[node name="Lip" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 0.6, 0, 0, 0, 1, 0, 1.83, 0)
-mesh = SubResource("torusmesh_24")
-material_override = SubResource("standardmaterial3d_3")
-cast_shadow = 0
-
-[node name="EarLeft" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, -1.1, 1.42, 0)
-mesh = SubResource("torusmesh_25")
-material_override = SubResource("standardmaterial3d_3")
-cast_shadow = 0
-
-[node name="EarRight" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 1.1, 1.42, 0)
-mesh = SubResource("torusmesh_25")
-material_override = SubResource("standardmaterial3d_3")
-cast_shadow = 0
-
-[node name="Brew" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.64, 0)
-mesh = SubResource("cylindermesh_26")
-material_override = SubResource("standardmaterial3d_8")
-cast_shadow = 0
+[node name="Billboard" parent="." instance=ExtResource("2")]
 unique_name_in_owner = true
-
-[node name="Bubbles" type="CPUParticles3D" parent="."]
-unique_name_in_owner = true
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.68, 0)
-amount = 14
-lifetime = 1.8
-mesh = SubResource("spheremesh_28")
-emission_shape = 1
-emission_sphere_radius = 0.5
-direction = Vector3(0, 1, 0)
-spread = 10
-gravity = Vector3(0, 0, 0)
-initial_velocity_min = 0.35
-initial_velocity_max = 0.65
-scale_amount_min = 0.5
-scale_amount_max = 1.3
-color_ramp = SubResource("gradient_27")
-cast_shadow = 0
+block_size = Vector2(3.4, 4.08)
+eyes = false
+art_material = SubResource("art_material")
 
 [node name="Solid" type="StaticBody3D" parent="."]
 collision_layer = 1
@@ -500,40 +62,25 @@ collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="Solid"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
-shape = SubResource("cylindershape3d_29")
-
-[node name="Glow" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.9, 0)
-mesh = SubResource("quadmesh_30")
-material_override = SubResource("standardmaterial3d_9")
-cast_shadow = 0
-unique_name_in_owner = true
-
-[node name="HintGlow" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
-mesh = SubResource("quadmesh_31")
-material_override = SubResource("standardmaterial3d_10")
-cast_shadow = 0
-unique_name_in_owner = true
-visible = false
+shape = SubResource("solid_shape")
 
 [node name="Light" type="OmniLight3D" parent="."]
+unique_name_in_owner = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.4, 0.6)
 light_color = Color(0.55, 1, 0.6, 1)
 light_energy = 1.5
 omni_range = 6.5
-unique_name_in_owner = true
 
 [node name="Note" type="Label3D" parent="."]
-script = ExtResource("e2")
+unique_name_in_owner = true
+visible = false
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.3, 0)
 pixel_size = 0.004
 modulate = Color(1, 0.9, 0.65, 1)
 outline_size = 10
 outline_modulate = Color(0.1, 0.06, 0.04, 1)
-text = "Note"
 billboard = 1
-unique_name_in_owner = true
-visible = false
+text = "Note"
 autowrap_mode = 3
 width = 560.0
+script = ExtResource("6")

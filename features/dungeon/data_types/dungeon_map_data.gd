@@ -6,6 +6,9 @@ extends Resource
 ## [method DungeonLayout.to_map_data]; a procedural generator can build it directly
 ## (fill [member nodes], then call [method compute_levels]).
 
+## Size of the map area on the dungeon screen (node positions are inside it).
+const AREA := Vector2(1720, 700)
+
 @export var display_name: String = "The Abyss"
 @export var nodes: Array[MapNodeData] = []
 @export var reward_pool: RewardPool

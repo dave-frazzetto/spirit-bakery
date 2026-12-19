@@ -61,7 +61,7 @@ const SECTION_COUNT := 4
 
 @export_group("Sections")
 ## Page title of each section (Recipes, Familiars, Upgrades, Hexes).
-@export var section_titles: PackedStringArray = ["Book of Hearth Spells", "Familiars", "Renovations", "Hexes"]
+@export var section_titles: PackedStringArray = ["Recipes", "Familiars", "Renovations", "Hexes"]
 ## Short section names, for the page label.
 @export var section_names: PackedStringArray = ["Recipes", "Familiars", "Upgrades", "Hexes"]
 ## Page label; %s is the section name, %d the page in the section, %d the section's pages.

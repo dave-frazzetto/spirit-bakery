@@ -10,6 +10,11 @@ static func for_node(run_seed: int, node_id: StringName, attempt: int = 0) -> in
 	return fnv1a("%d:%s:%d" % [run_seed, node_id, attempt])
 
 
+## The seed of the run's map: the same run seed always gives the same map; a map that failed its checks derives the next.
+static func for_map(run_seed: int, attempt: int = 0) -> int:
+	return fnv1a("%d:map:%d" % [run_seed, attempt])
+
+
 static func fnv1a(text: String) -> int:
 	var h: int = 2166136261
 	for byte: int in text.to_utf8_buffer():
