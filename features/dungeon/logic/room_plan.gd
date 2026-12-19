@@ -23,6 +23,10 @@ class Placed:
 var seed_value: int = 0
 var level: int = 1
 var perk: bool = false
+## The node's [enum MapNodeData.Kind]: which scenario of the generation settings ruled the room.
+var kind: int = 0
+## The stage's cosmetic density (scales the chance of every cosmetic slot).
+var cosmetic_density: float = 1.0
 var door_count: int = 0
 ## Fights of the room: all guards as one plus the optional enemies.
 var fights: int = 1
@@ -39,6 +43,8 @@ var optional_picks: Dictionary[Vector2i, EncounterData] = {}
 var kept_spots: Dictionary[Vector2i, bool] = {}
 ## The gathering spot a sacrificial well replaces, (-1, -1) for no well.
 var well: Vector2i = Vector2i(-1, -1)
+## (section, cosmetic slot index) -> the prop a slot got; the other cosmetic slots stay empty. Looks only.
+var cosmetics: Dictionary[Vector2i, CosmeticPicker.Pick] = {}
 ## Per leg: {"kind": String, "blocker": bool}; what the generator planned (kept for debugging and tests).
 var legs: Array[Dictionary] = []
 

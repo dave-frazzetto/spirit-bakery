@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="CosmeticProp" format=3]
+
+[ext_resource type="Script" path="res://features/dungeon/data_types/cosmetic_prop.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"jizo_statue"
+display_name = "Jizo statue"
+width = 0.9
+height = 1.0
+size = 2
+placements = 1
+weight = 0.8
+min_level = 1
+max_level = 99
+max_per_room = 1

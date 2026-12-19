@@ -9,13 +9,14 @@
 [ext_resource type="PackedScene" path="res://features/dungeon/world/world_enemy.tscn" id="en"]
 [ext_resource type="PackedScene" path="res://features/dungeon/world/exit_door.tscn" id="door"]
 [ext_resource type="Script" path="res://features/dungeon/world/feature_spot.gd" id="fs"]
+[ext_resource type="Script" path="res://features/dungeon/world/cosmetic_slot.gd" id="cs"]
 [ext_resource type="Script" path="res://core/data_types/ingredient_amount.gd" id="ia"]
 [ext_resource type="Resource" path="res://data/encounters/puffcap_lone.tres" id="e_default"]
 
 [sub_resource type="Resource" id="data"]
 script = ExtResource("sd")
-roles = PackedStringArray("corridor")
-tags = PackedStringArray("gate")
+roles = Array[String](["corridor"])
+tags = Array[String](["gate"])
 weight = 0.5
 min_level = 2
 max_level = 99
@@ -78,13 +79,13 @@ collision_mask = 0
 script = ExtResource("wb")
 size = Vector3(0.5, 0.7, 0.5)
 
-[node name="SocketW26" type="Marker3D" parent="."]
+[node name="SocketW27" type="Marker3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 0, 0)
 script = ExtResource("ss")
 facing = 3
 width = 6
 
-[node name="SocketE27" type="Marker3D" parent="."]
+[node name="SocketE28" type="Marker3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 0, 0)
 script = ExtResource("ss")
 facing = 1

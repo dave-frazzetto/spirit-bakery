@@ -84,16 +84,8 @@ func test_the_room_has_the_doors_and_fights_the_node_promises() -> void:
 			slots.sort()
 			assert_eq(slots, range(doors), "door slots 0..n-1, each once")
 			assert_eq(plan.guard_encounters.size(), doors, "each door has a guard encounter")
-			assert_eq(plan.optional_picks.size(), recipe.fights_for(level) - 1, "optional enemies fill the fight count")
+			assert_eq(plan.optional_picks.size(), recipe.stage_for(0, level).fights.x - 1, "optional enemies fill the fight count")
 			assert_eq(plan.feature_index, -1, "a combat room has no feature chamber")
-
-
-func test_fight_counts_follow_the_recipe_and_stay_in_bounds() -> void:
-	var recipe := RoomRecipe.new()
-	assert_eq(recipe.fights_for(2), recipe.fights_base, "the base level has the base count")
-	assert_eq(recipe.fights_for(3), recipe.fights_base + 1, "one more per level")
-	assert_eq(recipe.fights_for(1), recipe.fights_min, "never below the minimum")
-	assert_eq(recipe.fights_for(40), recipe.fights_max, "never above the maximum")
 
 
 func test_a_perk_room_has_a_deep_feature_behind_a_branch() -> void:
@@ -106,7 +98,7 @@ func test_a_perk_room_has_a_deep_feature_behind_a_branch() -> void:
 		found += 1
 		assert_gte(plan.feature_index, 0, "seed %d: the feature chamber exists" % s)
 		var way: Array[int] = plan.way_to(plan.feature_index)
-		assert_gte(way.size() - 1, recipe.feature_min_depth, "seed %d: the feature is deep" % s)
+		assert_gte(way.size() - 1, recipe.settings.feature_min_depth, "seed %d: the feature is deep" % s)
 		var branch: bool = false
 		for index: int in way:
 			if index != plan.feature_index and plan.placed[index].info.sockets.size() >= 3:
@@ -132,7 +124,8 @@ func test_encounters_do_not_repeat_inside_a_room() -> void:
 
 func test_a_blocker_is_picked_when_the_leg_asks_for_one() -> void:
 	var recipe: RoomRecipe = SectionKit.recipe()
-	recipe.blocker_chance = 1.0
+	for stage: RoomStage in recipe.settings.scenarios[0].stages:
+		stage.blocker_chance = 1.0
 	var with_blocker: int = 0
 	var rooms: int = 0
 	for s: int in 40:
@@ -159,4 +152,28 @@ func test_no_library_or_entry_means_no_room() -> void:
 	var recipe := RoomRecipe.new()
 	assert_null(RoomGenerator.generate(1, 2, 1, false, recipe), "no library, no room")
 	recipe.library = SectionLibrary.from_infos([] as Array[SectionInfo])
+	recipe.settings = SectionKit.settings()
 	assert_null(RoomGenerator.generate(1, 2, 1, false, recipe), "no entry section, no room")
+
+
+func test_a_recipe_without_generation_settings_is_an_error_not_a_crash() -> void:
+	var recipe: RoomRecipe = SectionKit.recipe()
+	recipe.settings = null
+	assert_null(RoomGenerator.generate(1, 2, 1, false, recipe), "no settings, no room")
+	assert_push_error("no generation settings")
+
+
+func test_the_planner_finds_a_passing_room_and_is_deterministic() -> void:
+	var node := MapNodeData.new()
+	node.id = &"planned"
+	node.level = 3
+	node.recipe = SectionKit.recipe()
+	var a: RoomPlanner.Planned = RoomPlanner.plan(node, 2, 11)
+	var b: RoomPlanner.Planned = RoomPlanner.plan(node, 2, 11)
+	assert_not_null(a, "a node with a recipe gets a plan")
+	assert_eq(a.seed_value, b.seed_value, "the same run seed, the same room seed")
+	assert_gte(a.attempts, 1)
+	assert_eq(RoomPlanCheck.validate(a.plan, node.recipe).size(), 0, "the plan passes the check")
+	assert_eq(RoomPlanner.plan(node, 2, 11, 12345).seed_value, 12345, "an override plans from exactly that seed")
+	node.recipe = null
+	assert_null(RoomPlanner.plan(node, 2, 11), "no recipe, no plan")

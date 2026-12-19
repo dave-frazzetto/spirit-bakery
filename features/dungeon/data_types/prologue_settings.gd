@@ -12,7 +12,7 @@ extends Resource
 ## The witch's deck for the prologue fight (GameState's deck is never touched).
 @export var deck: DeckData
 ## Health the witch starts the fight with (her maximum stays [member GameState.max_health]).
-@export_range(1, 999) var start_health: int = 10
+@export_range(1, 999, 1, "or_greater") var start_health: int = 10
 @export_group("Arrival")
 ## Metres above the spawn the witch and Obi fall from.
 @export_range(0.0, 40.0, 0.5) var fall_height: float = 9.0
@@ -23,6 +23,13 @@ extends Resource
 @export_range(0.5, 20.0, 0.1) var ambush_radius: float = 2.5
 ## Seconds of the enemy's pop-in when it appears.
 @export_range(0.0, 2.0, 0.05) var ambush_pop_seconds: float = 0.25
+@export_group("Music")
+## Loops from the ambush until the hit that kills the witch (empty = no music). Looping is set in its Import tab.
+@export var combat_music: AudioStream
+## Volume of the music.
+@export_range(-40.0, 6.0, 0.5) var combat_music_db: float = -6.0
+## Seconds of the music's fade-out.
+@export_range(0.0, 10.0, 0.05) var combat_music_fade_seconds: float = 1.5
 @export_group("Ending")
 ## Text shown on the black screen before the flashback.
 @export var flashback_text: String = "Some time earlier..."

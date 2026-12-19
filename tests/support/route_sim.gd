@@ -11,11 +11,11 @@ extends RefCounted
 ## ([ObiLevel]) offers a reward from the real [RewardGenerator] at the node's depth (map level), picked by a policy
 ## ("rarest" or "random", see [method CombatRunSim.pick_from]).
 ##
-## A node with a recipe plays a stitched room generated for the run seed exactly as the game builds it (fights from
-## the recipe's EncounterRamp, see [method node_fights]). Other fights come from the hand-made room layouts the map
-## nodes are played in, read without instantiating them (their scripts are @tool 3D nodes): a guard stands at each used exit door, the final room has the boss, optional enemies exist
-## where the room places them, and the map node's guard_encounters / optional_encounters override their encounters
-## (null or missing entries keep the room's), mirroring RoomWorld.load_room and _override_for.
+## Fights come from the rooms the map nodes are played in: a stitched node's room is the one its run seed gives it
+## (planned by [RoomPlanner], node-free); a unique room (the edge, the final room) is read from its scene without
+## instantiating it (their scripts are @tool 3D nodes): a guard stands at each used exit door, the final room has the
+## boss, and the map node's guard_encounters / optional_encounters override those encounters (null or missing entries
+## keep the room's), mirroring RoomWorld.load_room and _override_for.
 ##
 ## Planned optional fights are skipped below [member optional_min_health] of max health.
 ##
@@ -27,7 +27,6 @@ extends RefCounted
 ## [method format] read them.
 
 const MAP_PATH := "res://data/dungeon/abyss_map.tscn"
-const CATALOG_PATH := "res://data/dungeon/room_catalog.tres"
 const NEW_GAME_PATH := "res://data/new_game.tres"
 const OBI_ID: StringName = &"obi"
 const DUNGEON_SETTINGS_PATH := "res://data/dungeon/dungeon_settings.tres"
@@ -53,10 +52,6 @@ static var _room_cache: Dictionary = {}
 #region Map reading
 static func load_map() -> DungeonMapData:
 	return DungeonLayout.build(load(MAP_PATH) as PackedScene)
-
-
-static func load_catalog() -> DungeonRoomCatalog:
-	return load(CATALOG_PATH) as DungeonRoomCatalog
 
 
 ## The enemies a room layout places, in scene order, read from its [SceneState]: every node that sets an
@@ -94,22 +89,31 @@ static func room_enemies(scene: PackedScene) -> Array[Dictionary]:
 
 
 ## The fights of a combat [param node]: {guards: Dictionary (door slot -> EncounterData; on the final node key 0
-## is the boss), optionals: Array[EncounterData], well: bool}. A node with a recipe (a stitched room) is generated the
-## way [RoomBuilder] does for the run seed [param run_seed] (RoomSeed.for_node, RoomGenerator, RoomPlanCheck; its fights
-## come from the recipe's EncounterRamp, the node's override arrays are ignored, as in RoomWorld.load_layout); it falls
-## back to the hand-made room when no attempt passes, as the game does. A hand-made room mirrors RoomWorld: guards at a
-## door slot past the node's exits are removed (dead-end doors are not on any route), and a room enemy's encounter is
-## replaced by the map node's entry for its slot when that entry is non-null.
-static func node_fights(node: MapNodeData, catalog: DungeonRoomCatalog, run_seed: int = -1) -> Dictionary:
+## is the boss), optionals: Array[EncounterData] (one per optional enemy of the room), well: bool (the room has a
+## sacrificial well)}. A stitched node's fights are
+## those of the room the run seed gives it ([RoomPlanner], the room the game would build); a unique room's are read
+## from its scene, mirroring RoomWorld: guards at a door slot past the node's exits are removed (dead-end doors are
+## not on any route), and a room enemy's encounter is replaced by the map node's entry for its slot when that entry is
+## non-null.
+static func node_fights(node: MapNodeData, run_seed: int) -> Dictionary:
 	var guards: Dictionary = {}
 	var optionals: Array[EncounterData] = []
-	if node == null or not node.has_fights() or catalog == null:
+	if node == null or not node.has_fights():
 		return {"guards": guards, "optionals": optionals, "well": false}
-	if node.recipe != null and run_seed >= 0:
-		var stitched: Dictionary = _stitched_fights(node, run_seed)
-		if not stitched.is_empty():
-			return stitched
-	for enemy: Dictionary in room_enemies(catalog.scene_for(node)):
+	if node.recipe != null:
+		var planned: RoomPlanner.Planned = RoomPlanner.plan(node, node.next.size(), run_seed)
+		if planned == null:
+			push_error("RouteSim: no stitched room for %s with run seed %d" % [node.id, run_seed])
+			return {"guards": guards, "optionals": optionals, "well": false}
+		for key: Vector2i in planned.plan.guard_encounters:
+			guards[planned.plan.door_slots[key]] = planned.plan.guard_encounters[key]
+		var picks: Array[Vector2i] = []
+		picks.assign(planned.plan.optional_picks.keys())
+		picks.sort()
+		for key: Vector2i in picks:
+			optionals.append(planned.plan.optional_picks[key])
+		return {"guards": guards, "optionals": optionals, "well": planned.plan.well.x >= 0}
+	for enemy: Dictionary in room_enemies(node.room):
 		var role: int = int(enemy["role"])
 		var enc: EncounterData = enemy["encounter"]
 		match role:
@@ -126,32 +130,6 @@ static func node_fights(node: MapNodeData, catalog: DungeonRoomCatalog, run_seed
 				var opt_override: EncounterData = _entry(node.optional_encounters, int(enemy["optional_slot"]))
 				optionals.append(opt_override if opt_override != null else enc)
 	return {"guards": guards, "optionals": optionals, "well": not node.well_spot.is_empty()}
-
-
-## (node id, run seed) -> the stitched room's fights (see [method node_fights]); {} when every attempt failed.
-static var _stitched_cache: Dictionary = {}
-
-
-static func _stitched_fights(node: MapNodeData, run_seed: int) -> Dictionary:
-	var key: String = "%s|%d" % [node.id, run_seed]
-	if _stitched_cache.has(key):
-		return _stitched_cache[key]
-	var out: Dictionary = {}
-	var recipe: RoomRecipe = node.recipe
-	for attempt: int in recipe.max_attempts:
-		var plan: RoomPlan = RoomGenerator.generate(RoomSeed.for_node(run_seed, node.id, attempt), node.level, node.next.size(), node.is_perk(), recipe)
-		if plan == null or not RoomPlanCheck.validate(plan, recipe).is_empty():
-			continue
-		var guards: Dictionary = {}
-		for door: Vector2i in plan.door_slots:
-			guards[plan.door_slots[door]] = plan.guard_encounters.get(door)
-		var optionals: Array[EncounterData] = []
-		for slot: Vector2i in plan.optional_picks:
-			optionals.append(plan.optional_picks[slot])
-		out = {"guards": guards, "optionals": optionals, "well": plan.well.x >= 0}
-		break
-	_stitched_cache[key] = out
-	return out
 
 
 static func _entry(list: Array[EncounterData], index: int) -> EncounterData:
@@ -200,7 +178,7 @@ static func witch_mods() -> FamiliarModifiers:
 ## Plans a route from the start: at every node a random next node, and on each combat node the exit door (the
 ## index of the chosen next node) and which optional fights are taken (each with [param optional_chance]). Uses
 ## only [param route_rng]. Returns Array of {node: MapNodeData, door: int (-1 at the end), optionals: Array[bool]}.
-static func plan_route(map: DungeonMapData, catalog: DungeonRoomCatalog, route_rng: RandomNumberGenerator, optional_chance: float, run_seed: int = -1) -> Array[Dictionary]:
+static func plan_route(map: DungeonMapData, run_seed: int, route_rng: RandomNumberGenerator, optional_chance: float) -> Array[Dictionary]:
 	var plan: Array[Dictionary] = []
 	var starts: Array[MapNodeData] = map.get_start_nodes()
 	if starts.is_empty():
@@ -214,7 +192,7 @@ static func plan_route(map: DungeonMapData, catalog: DungeonRoomCatalog, route_r
 			door = route_rng.randi_range(0, node.next.size() - 1)
 		var takes: Array[bool] = []
 		if node.has_fights():
-			var fights: Dictionary = node_fights(node, catalog, run_seed)
+			var fights: Dictionary = node_fights(node, run_seed)
 			for _e: EncounterData in fights["optionals"]:
 				takes.append(route_rng.randf() < optional_chance)
 		plan.append({"node": node, "door": door, "optionals": takes})
@@ -226,14 +204,14 @@ static func plan_route(map: DungeonMapData, catalog: DungeonRoomCatalog, route_r
 ## planned route), combat_nodes_total, cleared, share, won (boss beaten), died_node, died_encounter, died_role
 ## ("guard" | "optional" | "boss" | ""), final_health, deck_summary, stuck_fights, fights: Array of {encounter, node,
 ## level, role, won, hp_start, hp_lost, turns}}.
-static func play_run(map: DungeonMapData, catalog: DungeonRoomCatalog, run_seed: int, pick: String, optional_chance: float, settings: CombatSettings = null) -> Dictionary:
+static func play_run(map: DungeonMapData, run_seed: int, pick: String, optional_chance: float, settings: CombatSettings = null) -> Dictionary:
 	var route_rng := RandomNumberGenerator.new()
 	route_rng.seed = run_seed * 7919 + 1
 	var reward_rng := RandomNumberGenerator.new()
 	reward_rng.seed = run_seed * 104729
 	var pick_rng := RandomNumberGenerator.new()
 	pick_rng.seed = run_seed * 15485863
-	var plan: Array[Dictionary] = plan_route(map, catalog, route_rng, optional_chance, run_seed)
+	var plan: Array[Dictionary] = plan_route(map, run_seed, route_rng, optional_chance)
 	var max_health: int = (load(NEW_GAME_PATH) as NewGameConfig).max_health
 	var mods: FamiliarModifiers = witch_mods()
 	var run: RunState = RunState.start(map, CombatSim.load_starter_deck(), max_health, run_seed, mods)
@@ -265,7 +243,7 @@ static func play_run(map: DungeonMapData, catalog: DungeonRoomCatalog, run_seed:
 			run.heal(RunState.heal_amount_for(run.max_health, heal_fraction))
 			run.mark_perk_used(node.id)
 		# Cauldron, altar and shop features are skipped; every room is fought.
-		var fights: Dictionary = node_fights(node, catalog, run_seed)
+		var fights: Dictionary = node_fights(node, run_seed)
 		var queue: Array[Dictionary] = []
 		var optionals: Array[EncounterData] = fights["optionals"]
 		var takes: Array[bool] = step["optionals"]
@@ -359,14 +337,13 @@ static func encounter_id(enc: EncounterData) -> String:
 static func run_batch(runs: int, pick: String, optional_chance: float = 0.0, base_seed: int = 0, settings: CombatSettings = null) -> Dictionary:
 	var started: int = Time.get_ticks_msec()
 	var map: DungeonMapData = load_map()
-	var catalog: DungeonRoomCatalog = load_catalog()
 	var r: Dictionary = {
 		"runs": 0, "wins": 0, "shares": [], "cleared_hist": {}, "died_at_node": {}, "died_at_encounter": {},
 		"routes": {}, "encounters": {}, "stuck": 0, "final_health_won_sum": 0, "sample_decks": [],
 		"elapsed_ms": 0, "pick": pick, "optional": optional_chance, "base_seed": base_seed,
 	}
 	for i: int in runs:
-		var one: Dictionary = play_run(map, catalog, base_seed + i + 1, pick, optional_chance, settings)
+		var one: Dictionary = play_run(map, base_seed + i + 1, pick, optional_chance, settings)
 		r["runs"] = int(r["runs"]) + 1
 		(r["shares"] as Array).append(float(one["share"]))
 		_add(r["cleared_hist"], int(one["cleared"]), 1)

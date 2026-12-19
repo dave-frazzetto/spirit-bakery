@@ -9,6 +9,7 @@
 [ext_resource type="PackedScene" path="res://features/dungeon/world/world_enemy.tscn" id="en"]
 [ext_resource type="PackedScene" path="res://features/dungeon/world/exit_door.tscn" id="door"]
 [ext_resource type="Script" path="res://features/dungeon/world/feature_spot.gd" id="fs"]
+[ext_resource type="Script" path="res://features/dungeon/world/cosmetic_slot.gd" id="cs"]
 [ext_resource type="Script" path="res://core/data_types/ingredient_amount.gd" id="ia"]
 [ext_resource type="Resource" path="res://data/encounters/puffcap_lone.tres" id="e_default"]
 [ext_resource type="Resource" path="res://data/ingredients/flour.tres" id="i_flour"]
@@ -16,8 +17,8 @@
 
 [sub_resource type="Resource" id="data"]
 script = ExtResource("sd")
-roles = PackedStringArray("feature")
-tags = PackedStringArray()
+roles = Array[String](["feature"])
+tags = Array[String]([])
 weight = 1
 min_level = 1
 max_level = 99
@@ -106,7 +107,7 @@ collision_mask = 0
 script = ExtResource("wb")
 size = Vector3(0.5, 0.7, 0.5)
 
-[node name="SocketN33" type="Marker3D" parent="."]
+[node name="SocketN34" type="Marker3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -7)
 script = ExtResource("ss")
 facing = 0
@@ -123,4 +124,32 @@ presses = 1
 color = Color(0.22, 0.45, 0.25, 1)
 block_size = Vector2(1.1, 0.8)
 yields = Array[ExtResource("ia")]([SubResource("a_flour"), SubResource("a_glowing_mushroom")])
+
+[node name="Cos1" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.7, 0, 5.7)
+script = ExtResource("cs")
+placement = 2
+max_size = 2
+fill_chance = 0.74
+
+[node name="Cos2" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.7, 0, -5.7)
+script = ExtResource("cs")
+placement = 2
+max_size = 2
+fill_chance = 0.81
+
+[node name="Cos3" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 0, -2)
+script = ExtResource("cs")
+placement = 2
+max_size = 2
+fill_chance = 0.66
+
+[node name="Cos4" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 0, 1)
+script = ExtResource("cs")
+placement = 2
+max_size = 2
+fill_chance = 0.74
 

@@ -23,3 +23,13 @@ func test_intro_deck_cannot_form_a_sequence() -> void:
 	for card: CardData in cards:
 		assert_eq(card.cost, cards[0].cost, "%s shares the deck's one cost" % card.resource_path)
 		assert_false(card.wildcard, "%s is not a Wildcard" % card.resource_path)
+
+
+func test_intro_deck_cards_never_reach_the_player_elsewhere() -> void:
+	var pool: Array[CardData] = (load("res://data/dungeon/reward_pool.tres") as RewardPool).available_cards()
+	var listed: Array[CardData] = CardLibrary.load_cards("res://data/cards")
+	for card: CardData in (load(SETTINGS_PATH) as PrologueSettings).deck.cards:
+		assert_true(card.hidden, "%s is hidden" % card.resource_path)
+		assert_false(card.in_reward_pool, "%s is not flagged for rewards" % card.resource_path)
+		assert_false(pool.has(card), "%s is not in the reward pool" % card.resource_path)
+		assert_false(listed.has(card), "%s is in no card list" % card.resource_path)

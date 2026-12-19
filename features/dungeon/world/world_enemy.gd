@@ -4,8 +4,14 @@ extends Node3D
 ## An enemy group standing in a room (SDD 6, 7, 12): one placeholder actor per enemy
 ## of its [member encounter], standing together so the group is visible before the
 ## fight. A solid body blocks its corridor or door; a slightly larger trigger starts
-## the fight when the witch walks into it. It never moves by itself.
+## the fight when the witch walks into it. While the witch explores, the room world ticks it ([method tick_patrol]):
+## it idles, strays a little round its home and, when the witch comes close and it can see her, walks after her (see
+## [EnemyPatrol], numbers in [PatrolSettings]); the same trigger then starts the fight.
 ## Its id in the room rules is its node name (unique inside a layout).
+
+## What it does while the witch explores. AUTO: a guard keeps its POST, an optional enemy ROAMs, a boss or a gate blocker
+## (group `blocker`: it closes a lane) stays STILL.
+enum Behavior { AUTO, STILL, ROAM, POST }
 
 ## The fight. The room world may replace it with a map node override (guard / optional slot).
 @export var encounter: EncounterData:
@@ -24,6 +30,9 @@ extends Node3D
 		_rebuild()
 ## How much further than the body the trigger reaches.
 @export_range(0.05, 2.0, 0.05) var trigger_margin: float = 0.35
+@export var behavior: Behavior = Behavior.AUTO
+## The movement numbers (empty = the shared `data/dungeon/patrol_settings.tres`).
+@export var patrol: PatrolSettings
 ## Distance between the actors of the group (wide enough that their combat badges, about 200 px, do not overlap when a fight is framed).
 @export_range(0.3, 3.0, 0.05) var spacing: float = 1.5
 ## Actor block size in metres (a BOSS is drawn larger).
@@ -39,10 +48,100 @@ var _trigger: Area3D
 var _actors_root: Node3D
 var _actors: Array[PlaceholderBillboard] = []
 var _defeated: bool = false
+var _mover: EnemyPatrol
+var _shape: BoxShape3D
+var _query: PhysicsShapeQueryParameters3D
+var _clock: float = 0.0
+var _phase: float = 0.0
 
 
 func _ready() -> void:
 	_rebuild()
+
+
+## What [member behavior] comes to for this group.
+func resolved_behavior() -> Behavior:
+	if behavior != Behavior.AUTO:
+		return behavior
+	if role == RoomRules.Role.BOSS or is_in_group(&"blocker"):
+		return Behavior.STILL
+	return Behavior.POST if role == RoomRules.Role.GUARD else Behavior.ROAM
+
+
+static var _shared_settings: PatrolSettings
+
+
+func get_patrol_settings() -> PatrolSettings:
+	if patrol != null:
+		return patrol
+	if _shared_settings == null:
+		_shared_settings = load("res://data/dungeon/patrol_settings.tres") as PatrolSettings
+	return _shared_settings
+
+
+## One physics step of the group's life while the witch explores: the movement of [EnemyPatrol] against the room's solid
+## bodies, and a bob (walking) or sway (standing) of the pictures. [param witch_at]: the witch's position.
+## [param can_chase]: false while she is in grace. Does nothing for a defeated, hidden or empty group.
+func tick_patrol(delta: float, witch_at: Vector3, can_chase: bool) -> void:
+	if _defeated or not visible or not is_inside_tree() or encounter == null or _body == null:
+		return
+	var settings: PatrolSettings = get_patrol_settings()
+	var kind: Behavior = resolved_behavior()
+	var moving: bool = false
+	if kind != Behavior.STILL:
+		if _mover == null:
+			var at := Vector2(global_position.x, global_position.z)
+			var seed_value: int = RoomSeed.fnv1a(String(name))
+			_mover = EnemyPatrol.new(settings, at, kind == Behavior.ROAM,
+					settings.roam_aggro_radius if kind == Behavior.ROAM else settings.post_aggro_radius, seed_value)
+		var witch_2d := Vector2(witch_at.x, witch_at.z)
+		var now_at := Vector2(global_position.x, global_position.z)
+		# Only a witch inside its notice range (or a chase in progress) is worth a ray.
+		var near: bool = witch_2d.distance_to(now_at) <= _mover.aggro * settings.release_factor
+		var sees: bool = near and _sees(witch_at)
+		var now: Vector2 = _mover.step(delta, witch_2d, sees, can_chase, _is_free)
+		global_position = Vector3(now.x, global_position.y, now.y)
+		moving = _mover.moved > 0.0
+	_phase = _phase if _phase != 0.0 else float(RoomSeed.fnv1a(String(name)) % 628) / 100.0
+	_clock += delta
+	if moving:
+		_actors_root.position = Vector3(0.0, absf(sin(_clock * 9.0)) * settings.walk_bob, 0.0)
+	else:
+		_actors_root.position = Vector3(sin(_clock * 0.9 + _phase) * settings.idle_sway, \
+				(sin(_clock * 2.2 + _phase) * 0.5 + 0.5) * settings.idle_sway * 0.5, 0.0)
+
+
+## Puts the pictures back where the group stands (a fight is about to line them up).
+func reset_pose() -> void:
+	if _actors_root != null:
+		_actors_root.position = Vector3.ZERO
+
+
+func is_chasing() -> bool:
+	return _mover != null and _mover.is_chasing()
+
+
+## May the group's body stand at [param at] (ground x, z)? No solid thing (wall, closed door, another group) in the way.
+func _is_free(at: Vector2) -> bool:
+	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+	if _shape == null:
+		_shape = BoxShape3D.new()
+		_shape.size = Vector3(maxf(body_size.x - 0.1, 0.1), maxf(body_size.y - 0.1, 0.1), maxf(body_size.z - 0.1, 0.1))
+		_query = PhysicsShapeQueryParameters3D.new()
+		_query.shape = _shape
+		_query.collision_mask = WorldLayers.SOLID
+		_query.exclude = [_body.get_rid()]
+	var query: PhysicsShapeQueryParameters3D = _query
+	query.transform = Transform3D(Basis.IDENTITY, Vector3(at.x, body_size.y * 0.5, at.y))
+	return space.intersect_shape(query, 1).is_empty()
+
+
+## A clear line from the group to [param target] (walls and closed doors hide the witch).
+func _sees(target: Vector3) -> bool:
+	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+	var from: Vector3 = global_position + Vector3(0.0, 0.6, 0.0)
+	var query := PhysicsRayQueryParameters3D.create(from, Vector3(target.x, 0.6, target.z), WorldLayers.SOLID, [_body.get_rid()])
+	return space.intersect_ray(query).is_empty()
 
 
 func get_enemy_id() -> StringName:

@@ -52,7 +52,6 @@ const _COMBAT_KEY_STORY_CONTEXT := &"combat_story_context"
 ## Ready-made map data (for example from a generator); used instead of [member layout] when set.
 @export var map_data: DungeonMapData
 ## Which room scene each node plays in.
-@export var room_catalog: DungeonRoomCatalog
 ## Rule tunables (grace, the substance ingredient).
 @export var settings: DungeonSettings
 ## Sacrificial well tunables (price, heal).
@@ -96,12 +95,16 @@ const _COMBAT_KEY_STORY_CONTEXT := &"combat_story_context"
 @onready var _well_panel: WellPanel = %WellPanel
 @onready var _blood_drops: BloodDrops = %BloodDrops
 @onready var _prologue_skip_button: Button = %PrologueSkipButton
+@onready var _fight_music: AudioStreamPlayer = %FightMusic
 @onready var _flashback: Control = %Flashback
 @onready var _flashback_black: ColorRect = %FlashbackBlack
 @onready var _flashback_label: Label = %FlashbackLabel
 
 var run: RunState
-var instant: bool = false
+var instant: bool = false:
+	set(value):
+		instant = value
+		_sync_enemy_motion()
 var _combat_settings: Resource
 var _state: State = State.EXPLORING
 var _next_nodes: Array[MapNodeData] = []
@@ -113,6 +116,7 @@ var _abandoned: bool = false
 var _fight_enemy: WorldEnemy
 ## Prologue: the ending (fade, flashback, routing) has begun; every pending step stops.
 var _prologue_ending: bool = false
+var _music_fading: bool = false
 ## Debug contract: the control registered in [LiveSession] while this (non-prologue) run exists.
 var _run_control: DungeonRunControl
 var _lost_by_debug: bool = false
@@ -135,14 +139,22 @@ var _offer_on_screen: Array[CardData] = []
 var _announced: bool = true
 
 
+## Enemies roam and chase in real play only: not in the instant test mode and not in the prologue's ambush.
+func _sync_enemy_motion() -> void:
+	if _world != null:
+		_world.enemies_move = not instant and not is_prologue()
+
+
 func receive_payload(payload: Dictionary) -> void:
 	run = payload.get(SceneRouter.KEY_RUN) as RunState
 	instant = bool(payload.get(KEY_INSTANT, false))
 	_combat_settings = payload.get(KEY_COMBAT_SETTINGS) as Resource
 	_resume = payload.get(SaveScenes.KEY_RESUME, {})
+	_skip_to_generated = bool(payload.get(SceneRouter.KEY_SKIP_TO_GENERATED, false))
 
 
 func _ready() -> void:
+	_sync_enemy_motion()
 	var resumed: Dictionary = {}
 	if not is_prologue() and run == null and not _resume.is_empty():
 		resumed = RunSave.decode(_resume)
@@ -230,6 +242,8 @@ func _ready() -> void:
 			_set_state(State.ENDED)
 			return
 		start = run.get_current_node()
+	if _skip_to_generated and resumed.is_empty() and not is_prologue():
+		start = _skip_to_first_generated(start)
 	if not resumed.is_empty():
 		_load_node(start, true, resumed["room"])
 		_resume_run(resumed)
@@ -489,9 +503,29 @@ func get_room_seed() -> int:
 func rebuild_room(seed_value: int) -> bool:
 	if _state != State.EXPLORING or run == null or run.get_current_node() == null or run.get_current_node().recipe == null:
 		return false
+	var node: MapNodeData = run.get_current_node()
+	if seed_value >= 0 and RoomPlanner.plan(node, _next_nodes.size(), run.rng.seed, seed_value) == null:
+		return false # that seed gives no valid room: keep the one on screen
 	_room_seed_override = seed_value
-	_load_node(run.get_current_node())
+	_load_node(node)
 	return true
+
+## Debug: walks the run on from [param from] to the first node whose room is stitched (a recipe), as if the guards
+## before it were beaten; returns it, or [param from] when the map has none.
+func _skip_to_first_generated(from: MapNodeData) -> MapNodeData:
+	var node: MapNodeData = from
+	for _step: int in run.map.nodes.size():
+		if node.recipe != null:
+			return node
+		var next: MapNodeData = null
+		for candidate: MapNodeData in run.map.get_next_nodes(node.id):
+			if next == null or candidate.recipe != null:
+				next = candidate
+		if next == null or not run.enter_node(next.id):
+			break
+		node = next
+	return run.get_current_node()
+
 
 func _load_node(node: MapNodeData, resuming: bool = false, room_state: Dictionary = {}) -> void:
 	_next_nodes = run.map.get_next_nodes(node.id)
@@ -508,14 +542,19 @@ func _load_node(node: MapNodeData, resuming: bool = false, room_state: Dictionar
 		_room_seed = built.seed_value
 		_world.load_layout(built.layout, node, _next_nodes, settings, false)
 		_world.room_seed = _room_seed
-	else:
+	elif node.room != null and node.recipe == null:
+		# A unique hand-made room: the edge of the abyss, the final room.
 		_world.room_seed = -1
-		# A hand-made room (no recipe, or the rare fallback when no stitched layout passed its checks).
-		var scene: PackedScene = room_catalog.scene_for(node) if room_catalog != null else null
-		if scene == null:
-			push_error("DungeonRun: no room scene for node '%s'" % node.id)
-			return
-		_world.load_room(scene, node, _next_nodes, settings)
+		_world.load_room(node.room, node, _next_nodes, settings)
+	else:
+		# A stitched node whose every attempt failed its checks (practically impossible: the recipe tries hundreds of
+		# seeds), or a node with neither a recipe nor a room. There is no room to play: end the run rather than hang.
+		push_error("DungeonRun: no room for node '%s' (%s)" % [node.id, "no stitched layout passed its checks" if node.recipe != null else "no recipe and no room"])
+		# End like a lost run (what was gathered is kept) and go home, so the player is never left on an empty screen.
+		_end_run(false)
+		_set_state(State.ENDED)
+		SceneRouter.goto(bakery_scene_id)
+		return
 	if resuming:
 		_world.restore_state(room_state)
 	elif not is_prologue():
@@ -595,6 +634,7 @@ func _on_encounter_triggered(enemy: WorldEnemy) -> void:
 		return
 	_fight_enemy = enemy
 	_set_state(State.FIGHT_INTRO)
+	_start_prologue_music()
 	await _world.frame_fight(enemy, 0.0 if instant else fight_glide_seconds)
 	if not is_inside_tree() or _prologue_ending:
 		return
@@ -662,6 +702,7 @@ func _start_combat(enemy: WorldEnemy, forced_seed: int = -1) -> void:
 		_on_combat_finished(null)
 		return
 	_combat.connect(&"combat_finished", _on_combat_finished, CONNECT_ONE_SHOT)
+	_combat.connect(&"witch_fell", _fade_prologue_music)
 	_set_state(State.COMBAT)
 	_combat_slot.add_child(_combat)
 
@@ -682,6 +723,7 @@ func _on_combat_finished(result: CombatResult) -> void:
 		# The prologue's only fight: no rewards, bones or substance. The host is done (HUD hidden) while its
 		# closing beats play (lost: fade to black, the witch's line), then the flashback.
 		_fight_enemy = null
+		_fade_prologue_music()
 		if await _tell(StoryTriggers.FIGHT_WON if won else StoryTriggers.FIGHT_LOST, enemy.encounter, State.ENDED):
 			_play_flashback()
 		return
@@ -740,6 +782,7 @@ func _start_level_offers(after_fight: bool) -> void:
 ## Not saved; empty = the normal rolls.
 var forced_rarities: Array[int] = []
 ## The seed of the stitched room on screen, -1 in a hand-made room (see [RoomBuilder]).
+var _skip_to_generated: bool = false
 var _room_seed: int = -1
 ## A seed the debug menu asked for: the next room load builds from exactly it.
 var _room_seed_override: int = -1
@@ -1056,6 +1099,25 @@ func _play_prologue_arrival() -> void:
 	_set_state(State.EXPLORING)
 
 
+## The fight music starts with the ambush.
+func _start_prologue_music() -> void:
+	if not is_prologue() or prologue.combat_music == null:
+		return
+	_fight_music.stream = prologue.combat_music
+	_fight_music.volume_db = prologue.combat_music_db
+	_fight_music.play()
+
+
+## Fades the fight music out: on the hit that kills the witch, else when the fight ends or is skipped. Runs once.
+func _fade_prologue_music() -> void:
+	if not _fight_music.playing or _music_fading:
+		return
+	_music_fading = true
+	var tween: Tween = create_tween()
+	tween.tween_property(_fight_music, ^"volume_linear", 0.0, prologue.combat_music_fade_seconds)
+	tween.tween_callback(_fight_music.stop)
+
+
 ## Skip button: cancels the story, drops a running fight and goes straight to the flashback.
 func skip_prologue() -> void:
 	if not is_prologue() or _prologue_ending:
@@ -1073,6 +1135,7 @@ func _play_flashback() -> void:
 	if _prologue_ending:
 		return
 	_prologue_ending = true
+	_fade_prologue_music()
 	_set_state(State.ENDED)
 	StoryDirector.cancel()
 	_prologue_skip_button.visible = false

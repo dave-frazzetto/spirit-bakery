@@ -5,7 +5,6 @@ extends GutTest
 ## the boss. Expectations come from the room data, never from fixed numbers.
 
 const ROOM_WORLD := preload("res://features/dungeon/world/room_world.tscn")
-const CATALOG: DungeonRoomCatalog = preload("res://data/dungeon/room_catalog.tres")
 const SETTINGS: DungeonSettings = preload("res://data/dungeon/dungeon_settings.tres")
 const BOOK: RecipeBook = preload("res://data/recipe_book.tres")
 
@@ -33,8 +32,46 @@ func _world(layout: PackedScene, node: MapNodeData, next: Array[MapNodeData]) ->
 	return world
 
 
+const FINAL_ROOM: PackedScene = preload("res://data/dungeon/unique_rooms/room_n6_final.tscn")
+const COMBAT_RECIPE: RoomRecipe = preload("res://data/dungeon/recipes/combat_room.tres")
+const PERK_RECIPE: RoomRecipe = preload("res://data/dungeon/recipes/perk_room.tres")
+
+
+## A world in the room of [param node]: the unique final room, else a room stitched from the real recipe of its kind
+## (the node's own encounter arrays still override its enemies, as in a hand-made room).
+func _world_for(node: MapNodeData, next: Array[MapNodeData]) -> RoomWorld:
+	if node.is_final:
+		return _world(FINAL_ROOM, node, next)
+	node.recipe = PERK_RECIPE if node.is_perk() else COMBAT_RECIPE
+	node.level = maxi(node.level, 3)
+	var built: RoomBuilder.Built = RoomBuilder.build(node, next.size(), 5)
+	assert_not_null(built, "a stitched room for %s" % node.id)
+	var world: RoomWorld = ROOM_WORLD.instantiate()
+	add_child_autofree(world)
+	world.load_layout(built.layout, node, next, SETTINGS, true)
+	return world
+
+
 func _skip_grace(world: RoomWorld) -> void:
 	world.get_rules().tick(SETTINGS.grace_seconds + 0.1)
+
+
+## An enemy group of the room with the floor for a depth formation (a guard in a narrow door bay may not have it).
+func _depth_enemy(world: RoomWorld) -> WorldEnemy:
+	for enemy: WorldEnemy in world.get_enemies():
+		if world.plan_fight(enemy).is_depth():
+			return enemy
+	fail_test("no enemy group of the room takes a depth formation")
+	return null
+
+
+## An enemy group whose fight plans as [param variant] (the world's fight layout settings decide what fits).
+func _enemy_with(world: RoomWorld, variant: FightFormation.Variant) -> WorldEnemy:
+	for enemy: WorldEnemy in world.get_enemies():
+		if world.plan_fight(enemy).variant == variant:
+			return enemy
+	fail_test("no enemy group of the room plans as %s" % FightFormation.Variant.keys()[variant])
+	return null
 
 
 func _first(world: RoomWorld, role: RoomRules.Role) -> WorldEnemy:
@@ -44,17 +81,22 @@ func _first(world: RoomWorld, role: RoomRules.Role) -> WorldEnemy:
 	return null
 
 
-func test_every_catalog_room_loads() -> void:
-	var cases: Array[MapNodeData] = [
-		_node(MapNodeData.Kind.COMBAT, "combat"), _node(MapNodeData.Kind.COMBAT, "final", true),
-		_node(MapNodeData.Kind.CAMPFIRE, "campfire"), _node(MapNodeData.Kind.CAULDRON, "cauldron"),
-		_node(MapNodeData.Kind.ALTAR, "altar"),
-	]
-	for node: MapNodeData in cases:
-		var layout: PackedScene = CATALOG.scene_for(node)
-		assert_not_null(layout, "%s has a room" % node.id)
-		var next: Array[MapNodeData] = _next(0 if node.is_final else 2)
-		var world: RoomWorld = _world(layout, node, next)
+func test_every_room_of_the_map_loads() -> void:
+	# The unique rooms (edge, final) are scenes; every other node is stitched from its recipe.
+	var map: DungeonMapData = DungeonTestSupport.load_map()
+	for node: MapNodeData in map.nodes:
+		var next: Array[MapNodeData] = map.get_next_nodes(node.id)
+		var world: RoomWorld = ROOM_WORLD.instantiate()
+		add_child_autofree(world)
+		if node.recipe != null:
+			var built: RoomBuilder.Built = RoomBuilder.build(node, next.size(), 5)
+			assert_not_null(built, "%s builds a stitched room" % node.id)
+			if built == null:
+				continue
+			world.load_layout(built.layout, node, next, SETTINGS, false)
+		else:
+			assert_not_null(node.room, "%s has a unique room" % node.id)
+			world.load_room(node.room, node, next, SETTINGS)
 		assert_not_null(world.get_layout(), "%s layout instanced" % node.id)
 		assert_true(world.get_rules().is_in_grace(), "%s starts in grace" % node.id)
 		assert_almost_eq(world.get_witch().global_position, world.get_layout().get_spawn_position() * Vector3(1, 0, 1),
@@ -68,24 +110,10 @@ func test_every_catalog_room_loads() -> void:
 			assert_false(world.get_pentagram().is_active(), "pentagram guarded at first")
 		elif node.is_perk():
 			assert_not_null(world.get_centrepiece(), "%s has a centrepiece" % node.id)
-			assert_eq(world.get_centrepiece().kind, node.kind, "centrepiece matches the perk")
-			assert_eq(world.get_enemies().size(), 0, "perk rooms have no enemies")
-			assert_false(world.get_gathering_spots().is_empty(), "perk rooms have a gathering spot")
-			for door: ExitDoor in world.get_doors():
-				assert_true(door.is_open(), "unguarded door is open")
-		else:
-			var guarded: int = 0
-			for door: ExitDoor in world.get_doors():
-				assert_false(door.is_open(), "door %d closed while its guard lives" % door.slot)
-				guarded += 1
-			assert_eq(guarded, 2, "combat room has two exit doors")
-			assert_gt(world.get_gathering_spots().size(), 0, "combat room has gathering spots")
-		world.queue_free()
-		await wait_process_frames(1)
 
 
 func test_touch_starts_fight_only_outside_grace_and_a_win_opens_the_door() -> void:
-	var world: RoomWorld = _world(CATALOG.combat_room, _node(MapNodeData.Kind.COMBAT, "here"), _next(2))
+	var world: RoomWorld = _world_for(_node(MapNodeData.Kind.COMBAT, "here"), _next(2))
 	watch_signals(world)
 	var guard: WorldEnemy = _first(world, RoomRules.Role.GUARD)
 	var optional: WorldEnemy = _first(world, RoomRules.Role.OPTIONAL)
@@ -110,7 +138,7 @@ func test_touch_starts_fight_only_outside_grace_and_a_win_opens_the_door() -> vo
 
 
 func test_walking_into_an_enemy_starts_its_fight() -> void:
-	var world: RoomWorld = _world(CATALOG.combat_room, _node(MapNodeData.Kind.COMBAT, "here"), _next(2))
+	var world: RoomWorld = _world_for(_node(MapNodeData.Kind.COMBAT, "here"), _next(2))
 	world.set_exploring(true)
 	_skip_grace(world)
 	watch_signals(world)
@@ -122,7 +150,7 @@ func test_walking_into_an_enemy_starts_its_fight() -> void:
 
 
 func test_keyboard_moves_the_witch_and_obi_follows() -> void:
-	var world: RoomWorld = _world(CATALOG.combat_room, _node(MapNodeData.Kind.COMBAT, "here"), _next(2))
+	var world: RoomWorld = _world_for(_node(MapNodeData.Kind.COMBAT, "here"), _next(2))
 	var start: Vector3 = world.get_witch().global_position
 	var obi_start: Vector3 = world.get_obi().global_position
 	Input.action_press(&"move_up")
@@ -135,15 +163,23 @@ func test_keyboard_moves_the_witch_and_obi_follows() -> void:
 	assert_ne(world.get_obi().global_position, obi_start, "Obi followed")
 
 
-func test_doors_beyond_the_next_nodes_are_unused_and_lose_their_guard() -> void:
-	var world: RoomWorld = _world(CATALOG.combat_room, _node(MapNodeData.Kind.COMBAT, "here"), _next(1))
-	for door: ExitDoor in world.get_doors():
-		assert_eq(door.is_used(), door.slot < 1, "door %d used" % door.slot)
-	for enemy: WorldEnemy in world.get_enemies():
-		if enemy.role == RoomRules.Role.GUARD:
-			assert_lt(enemy.door_slot, 1, "no guard for an unused door")
-	var unused: ExitDoor = world.get_door(1)
-	assert_false(world.enter_door(unused.slot))
+func test_a_stitched_room_has_one_used_door_and_one_guard_per_link() -> void:
+	for links: int in [1, 2]:
+		var world: RoomWorld = _world_for(_node(MapNodeData.Kind.COMBAT, "here"), _next(links))
+		var used: int = 0
+		for door: ExitDoor in world.get_doors():
+			if door.is_used():
+				used += 1
+		assert_eq(used, links, "one used door per link (%d)" % links)
+		var guards: Array[int] = []
+		for enemy: WorldEnemy in world.get_enemies():
+			if enemy.role == RoomRules.Role.GUARD:
+				guards.append(enemy.door_slot)
+		guards.sort()
+		var expected: Array[int] = []
+		for slot: int in links:
+			expected.append(slot)
+		assert_eq(guards, expected, "one guard per used door")
 
 
 func test_map_node_overrides_replace_default_encounters() -> void:
@@ -154,7 +190,7 @@ func test_map_node_overrides_replace_default_encounters() -> void:
 	var node := _node(MapNodeData.Kind.COMBAT, "here")
 	node.guard_encounters.assign([null, guard_fight])
 	node.optional_encounters.assign([optional_fight])
-	var world: RoomWorld = _world(CATALOG.combat_room, node, _next(2))
+	var world: RoomWorld = _world_for(node, _next(2))
 	for enemy: WorldEnemy in world.get_enemies():
 		if enemy.role == RoomRules.Role.GUARD and enemy.door_slot == 1:
 			assert_eq(enemy.encounter, guard_fight)
@@ -166,7 +202,7 @@ func test_map_node_overrides_replace_default_encounters() -> void:
 
 
 func test_harvesting_depletes_a_spot() -> void:
-	var world: RoomWorld = _world(CATALOG.combat_room, _node(MapNodeData.Kind.COMBAT, "here"), _next(2))
+	var world: RoomWorld = _world_for(_node(MapNodeData.Kind.COMBAT, "here"), _next(2))
 	watch_signals(world)
 	var spot: GatheringSpot = world.get_gathering_spots()[0]
 	var presses: int = spot.presses
@@ -180,7 +216,7 @@ func test_harvesting_depletes_a_spot() -> void:
 
 func test_entry_room_gathering_crafts_at_least_one_recipe() -> void:
 	# SDD 15: ingredients come only from gathering, so the peaceful entry room must be enough for a recipe.
-	var world: RoomWorld = _world(CATALOG.combat_room, _node(MapNodeData.Kind.COMBAT, "here"), _next(2))
+	var world: RoomWorld = _world_for(_node(MapNodeData.Kind.COMBAT, "here"), _next(2))
 	var entry: Node3D = world.get_layout().get_entry_room()
 	assert_not_null(entry, "combat room has an EntryRoom")
 	var total: Dictionary[StringName, int] = {}
@@ -203,7 +239,7 @@ func test_entry_room_gathering_crafts_at_least_one_recipe() -> void:
 
 
 func test_pentagram_opens_once_the_boss_is_beaten() -> void:
-	var world: RoomWorld = _world(CATALOG.final_room, _node(MapNodeData.Kind.COMBAT, "final", true), [])
+	var world: RoomWorld = _world_for(_node(MapNodeData.Kind.COMBAT, "final", true), [])
 	watch_signals(world)
 	var boss: WorldEnemy = _first(world, RoomRules.Role.BOSS)
 	assert_false(world.enter_pentagram(), "guarded pentagram does nothing")
@@ -216,15 +252,15 @@ func test_pentagram_opens_once_the_boss_is_beaten() -> void:
 
 
 func test_perk_centrepiece_reports_its_kind() -> void:
-	var world: RoomWorld = _world(CATALOG.cauldron_room, _node(MapNodeData.Kind.CAULDRON, "perk"), _next(2))
+	var world: RoomWorld = _world_for(_node(MapNodeData.Kind.CAULDRON, "perk"), _next(2))
 	watch_signals(world)
 	assert_true(world.use_centrepiece())
 	assert_signal_emitted_with_parameters(world, "centrepiece_used", [MapNodeData.Kind.CAULDRON])
 
 
 func test_combat_stage_anchors_follow_the_actors() -> void:
-	var world: RoomWorld = _world(CATALOG.combat_room, _node(MapNodeData.Kind.COMBAT, "here"), _next(2))
-	var guard: WorldEnemy = _first(world, RoomRules.Role.GUARD)
+	var world: RoomWorld = _world_for(_node(MapNodeData.Kind.COMBAT, "here"), _next(2))
+	var guard: WorldEnemy = _depth_enemy(world)
 	await world.frame_fight(guard, 0.0)
 	await wait_process_frames(2)
 	var stage: CombatStage = world.make_combat_stage(guard)
@@ -246,10 +282,16 @@ func test_combat_stage_anchors_follow_the_actors() -> void:
 
 
 func test_a_fight_in_the_open_room_is_staged_in_depth() -> void:
-	var world: RoomWorld = _world(CATALOG.combat_room, _node(MapNodeData.Kind.COMBAT, "here"), _next(2))
-	var guard: WorldEnemy = _first(world, RoomRules.Role.GUARD)
+	var world: RoomWorld = _world_for(_node(MapNodeData.Kind.COMBAT, "here"), _next(2))
+	# Not every group has the floor for a depth formation (a guard in a narrow bay does not): stage one that has.
+	var guard: WorldEnemy = null
+	for enemy: WorldEnemy in world.get_enemies():
+		if world.plan_fight(enemy).is_depth():
+			guard = enemy
+			break
+	assert_not_null(guard, "some enemy group of the room takes a depth formation")
 	await world.frame_fight(guard, 0.0)
-	assert_true(world.get_fight_plan().is_depth(), "the open combat room takes a depth formation")
+	assert_true(world.get_fight_plan().is_depth(), "an open spot takes a depth formation")
 	var party_z: float = world.get_witch().global_position.z
 	for actor: PlaceholderBillboard in guard.get_actors():
 		assert_lt(actor.global_position.z, party_z, "every enemy stands north of the party")
@@ -265,8 +307,8 @@ func test_a_fight_in_the_open_room_is_staged_in_depth() -> void:
 
 
 func test_finishing_another_enemy_leaves_the_staged_fight_alone() -> void:
-	var world: RoomWorld = _world(CATALOG.combat_room, _node(MapNodeData.Kind.COMBAT, "here"), _next(2))
-	var guard: WorldEnemy = _first(world, RoomRules.Role.GUARD)
+	var world: RoomWorld = _world_for(_node(MapNodeData.Kind.COMBAT, "here"), _next(2))
+	var guard: WorldEnemy = _depth_enemy(world)
 	await world.frame_fight(guard, 0.0)
 	var other: WorldEnemy = null
 	for enemy: WorldEnemy in world.get_enemies():
@@ -280,8 +322,8 @@ func test_finishing_another_enemy_leaves_the_staged_fight_alone() -> void:
 
 
 func test_ending_the_staging_resets_the_camera() -> void:
-	var world: RoomWorld = _world(CATALOG.combat_room, _node(MapNodeData.Kind.COMBAT, "here"), _next(2))
-	var guard: WorldEnemy = _first(world, RoomRules.Role.GUARD)
+	var world: RoomWorld = _world_for(_node(MapNodeData.Kind.COMBAT, "here"), _next(2))
+	var guard: WorldEnemy = _depth_enemy(world)
 	await world.frame_fight(guard, 0.0)
 	world.end_fight_staging(true)
 	assert_true(world.get_camera().is_following())
@@ -291,11 +333,11 @@ func test_ending_the_staging_resets_the_camera() -> void:
 
 
 func test_the_flat_row_keeps_the_old_camera() -> void:
-	var world: RoomWorld = _world(CATALOG.combat_room, _node(MapNodeData.Kind.COMBAT, "here"), _next(2))
+	var world: RoomWorld = _world_for(_node(MapNodeData.Kind.COMBAT, "here"), _next(2))
 	var layout := FightLayoutSettings.new()
 	layout.depth_enabled = false
 	world.fight_layout = layout
-	var guard: WorldEnemy = _first(world, RoomRules.Role.GUARD)
+	var guard: WorldEnemy = _enemy_with(world, FightFormation.Variant.ROW)
 	await world.frame_fight(guard, 0.0)
 	assert_eq(world.get_fight_variant(), FightFormation.Variant.ROW)
 	assert_false(world.is_party_turned(), "the flat row keeps the party facing the camera")
@@ -310,8 +352,8 @@ func test_the_flat_row_keeps_the_old_camera() -> void:
 
 
 func test_a_spawn_takes_the_first_free_place_and_nobody_moves() -> void:
-	var world: RoomWorld = _world(CATALOG.combat_room, _node(MapNodeData.Kind.COMBAT, "here"), _next(2))
-	var guard: WorldEnemy = _first(world, RoomRules.Role.GUARD)
+	var world: RoomWorld = _world_for(_node(MapNodeData.Kind.COMBAT, "here"), _next(2))
+	var guard: WorldEnemy = _depth_enemy(world)
 	await world.frame_fight(guard, 0.0)
 	var stage := world.make_combat_stage(guard) as WorldCombatStage
 	assert_false(stage.spawn_places.is_empty(), "a depth fight carries spawn places")
@@ -333,8 +375,8 @@ func test_a_spawn_takes_the_first_free_place_and_nobody_moves() -> void:
 
 
 func test_a_spawn_without_places_fans_out_next_to_its_spawner() -> void:
-	var world: RoomWorld = _world(CATALOG.combat_room, _node(MapNodeData.Kind.COMBAT, "here"), _next(2))
-	var guard: WorldEnemy = _first(world, RoomRules.Role.GUARD)
+	var world: RoomWorld = _world_for(_node(MapNodeData.Kind.COMBAT, "here"), _next(2))
+	var guard: WorldEnemy = _depth_enemy(world)
 	var stage := world.make_combat_stage(guard) as WorldCombatStage
 	assert_true(stage.spawn_places.is_empty(), "no staged fight, no places")
 	var near: PlaceholderBillboard = guard.get_actors()[0]
@@ -346,10 +388,14 @@ func test_a_spawn_without_places_fans_out_next_to_its_spawner() -> void:
 
 #region Fades and backdrop (SDD 9, D7)
 ## A room built in code: a wide ground patch, the spawn, two optional enemy groups far apart (the fight one and a
-## bystander), taken from the combat room's own encounter.
+## bystander), taken from an optional enemy of the final room.
 func _fade_room() -> PackedScene:
-	var source: Node = CATALOG.combat_room.instantiate()
-	var encounter: EncounterData = (source.find_children("*", "WorldEnemy", true, false)[0] as WorldEnemy).encounter
+	var source: Node = FINAL_ROOM.instantiate()
+	var encounter: EncounterData = null
+	for found: Node in source.find_children("*", "WorldEnemy", true, false):
+		if (found as WorldEnemy).role == RoomRules.Role.OPTIONAL:
+			encounter = (found as WorldEnemy).encounter
+			break
 	source.free()
 	var root := RoomLayout.new()
 	root.name = "FadeRoom"

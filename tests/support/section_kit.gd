@@ -98,9 +98,25 @@ static func recipe() -> RoomRecipe:
 	var recipe := RoomRecipe.new()
 	recipe.library = SectionLibrary.from_infos(infos())
 	recipe.ramp = ramp()
-	recipe.spawn_view_half = Vector2(6, 6)
-	recipe.well_chance = 0.0
+	recipe.settings = settings()
 	return recipe
+
+
+## Generation settings in memory: one combat scenario with rows at levels 1, 2 and 4 (3, 4 and 6 fights), no wells.
+static func settings() -> GenerationSettings:
+	var settings := GenerationSettings.new()
+	settings.spawn_view_half = Vector2(6, 6)
+	var scenario := RoomScenario.new()
+	for row: Vector2i in [Vector2i(1, 3), Vector2i(2, 4), Vector2i(4, 6)]:
+		var stage := RoomStage.new()
+		stage.from_level = row.x
+		stage.fights = Vector2i(row.y, row.y)
+		stage.well_chance = 0.0
+		stage.door_connectors = Vector2i(1, 3)
+		stage.extra_legs = Vector2i(0, 2)
+		scenario.stages.append(stage)
+	settings.scenarios = [scenario] as Array[RoomScenario]
+	return settings
 
 
 ## A ramp of [param count] distinct one-enemy encounters that fit every level.

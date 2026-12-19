@@ -16,34 +16,35 @@ func _stitched_nodes(map: DungeonMapData) -> Array[MapNodeData]:
 
 
 func test_the_real_map_stitches_every_room_but_the_edge_and_the_final() -> void:
-	var map: DungeonMapData = DungeonTestSupport.load_map(true)
+	var map: DungeonMapData = DungeonTestSupport.load_map()
 	for node: MapNodeData in map.nodes:
 		if node.id == EDGE_ID or node.is_final:
 			assert_null(node.recipe, "%s stays hand-made" % node.id)
+			assert_not_null(node.room, "%s is a unique room" % node.id)
 		else:
 			assert_not_null(node.recipe, "%s is stitched" % node.id)
-			assert_not_null(node.room, "%s keeps its hand-made room as the fallback" % node.id)
+			assert_null(node.room, "%s has no hand-made room: it is stitched only" % node.id)
 
 
 func test_every_stitched_room_passes_the_layout_check_in_a_real_room_world() -> void:
-	var map: DungeonMapData = DungeonTestSupport.load_map(true)
+	var map: DungeonMapData = DungeonTestSupport.load_map()
 	var rooms: int = 0
-	var fallbacks: int = 0
+	var failures: int = 0
 	for node: MapNodeData in _stitched_nodes(map):
 		for s: int in SEEDS_PER_NODE:
 			var built: RoomBuilder.Built = RoomBuilder.build(node, node.next.size(), s * 7717 + 3)
 			rooms += 1
 			if built == null:
-				fallbacks += 1
+				failures += 1
 				continue
 			var problems: Array[String] = RoomLayoutCheck.check_stitched(built.layout, node, map)
 			assert_eq(problems.size(), 0, "%s seed %d: %s" % [node.id, built.seed_value, "; ".join(problems)])
 	assert_gt(rooms, 20, "a real sweep")
-	assert_lte(float(fallbacks) / float(rooms), 0.005, "the hand-made fallback is very rare")
+	assert_eq(failures, 0, "every node and seed builds a room: there is no hand-made room to fall back to")
 
 
 func test_a_seed_gives_one_room_in_nodes_too() -> void:
-	var map: DungeonMapData = DungeonTestSupport.load_map(true)
+	var map: DungeonMapData = DungeonTestSupport.load_map()
 	var node: MapNodeData = _stitched_nodes(map)[0]
 	var a: RoomBuilder.Built = RoomBuilder.build(node, node.next.size(), 12345)
 	var b: RoomBuilder.Built = RoomBuilder.build(node, node.next.size(), 12345)
@@ -69,7 +70,7 @@ func _names(layout: Node) -> Array[String]:
 
 func test_the_host_plays_a_stitched_room_and_the_debug_menu_can_rebuild_it() -> void:
 	GameState.set_deck(DungeonTestSupport.make_deck(6))
-	var map: DungeonMapData = DungeonTestSupport.load_map(true)
+	var map: DungeonMapData = DungeonTestSupport.load_map()
 	map.reward_pool = DungeonTestSupport.make_pool(4, 3, 4)
 	var run: RunState = RunState.start(map, GameState.deck, GameState.max_health, 5)
 	var path: Array = map.enumerate_paths()[0]
@@ -87,7 +88,7 @@ func test_the_host_plays_a_stitched_room_and_the_debug_menu_can_rebuild_it() -> 
 	assert_gte(seed_value, 0, "it is a stitched room")
 	assert_eq(dungeon.get_world().get_layout().name, &"StitchedRoom", "built by the assembler")
 	var own: bool = false
-	for attempt: int in node.recipe.max_attempts:
+	for attempt: int in node.recipe.settings.max_attempts:
 		own = own or seed_value == RoomSeed.for_node(run.rng.seed, node.id, attempt)
 	assert_true(own, "its seed comes from the run seed and the node id")
 	var forced: int = -1
@@ -107,3 +108,44 @@ func test_the_host_plays_a_stitched_room_and_the_debug_menu_can_rebuild_it() -> 
 	assert_true(dungeon.rebuild_room(forced))
 	var saved: Dictionary = dungeon.get_world().snapshot_state()
 	assert_eq(saved.get("room_seed"), str(forced), "the room's seed is saved with it")
+
+
+func test_rooms_are_dressed_with_cosmetic_props_that_never_get_in_the_way() -> void:
+	var map: DungeonMapData = DungeonTestSupport.load_map()
+	var dressed: int = 0
+	for node: MapNodeData in _stitched_nodes(map):
+		for run_seed: int in range(1, SEEDS_PER_NODE + 1):
+			var built: RoomBuilder.Built = RoomBuilder.build(node, node.next.size(), run_seed)
+			assert_not_null(built, "%s builds" % node.id)
+			if built == null:
+				continue
+			var layout: RoomLayout = built.layout
+			assert_eq(layout.find_all(CosmeticSlot).size(), 0, "%s: no slot markers are left in a built room" % node.id)
+			var props: Array[Node] = layout.find_all(PlaceholderBillboard)
+			assert_eq(props.size(), built.plan.cosmetics.size(), "%s: one billboard per picked prop" % node.id)
+			dressed += 1 if not props.is_empty() else 0
+			var clear: Array[Node3D] = []
+			for group: Array in [layout.find_all(GatheringSpot), layout.find_all(WorldEnemy), layout.find_all(ExitDoor)]:
+				for thing: Node in group:
+					clear.append(thing as Node3D)
+			for prop_node: Node in props:
+				var prop := prop_node as Node3D
+				assert_ne((prop as PlaceholderBillboard).label_text + str((prop as PlaceholderBillboard).texture), "<null>", "%s has a name or a picture" % prop.name)
+				for thing: Node3D in clear:
+					var apart: float = _ground(prop, layout).distance_to(_ground(thing, layout))
+					assert_gt(apart, 1.0, "%s stands clear of %s" % [prop.name, thing.name])
+			layout.free()
+	assert_gt(dressed, 0, "some rooms of the real map have props")
+
+
+## Where [param node] stands on the ground, in the frame of [param root] (a layout that is not in the tree has no global
+## transforms; sections and their props are only moved, never rotated, apart from doors, which are measured by position).
+func _ground(node: Node3D, root: Node) -> Vector2:
+	var at := Vector2.ZERO
+	var cursor: Node = node
+	while cursor != null and cursor != root:
+		var as_3d := cursor as Node3D
+		if as_3d != null:
+			at += Vector2(as_3d.position.x, as_3d.position.z)
+		cursor = cursor.get_parent()
+	return at

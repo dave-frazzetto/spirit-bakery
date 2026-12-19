@@ -3,12 +3,18 @@
 "@subpath": NodePath(""),
 &"_translation_id": "",
 &"color": Color(0.6, 0.12, 0.16, 1),
-&"custom_info": {},
+&"custom_info": {
+"prefix": "",
+"sound_mood_default": "",
+"sound_moods": {},
+"style": "",
+"suffix": ""
+},
 &"default_portrait": "default",
 &"description": "A sacrificial well in the abyss. Hungry for bones; it never says what it gives back.",
 &"display_name": "The Well",
 &"mirror": false,
-&"nicknames": [],
+&"nicknames": [""],
 &"offset": Vector2(0, 0),
 &"portraits": {
 "default": {

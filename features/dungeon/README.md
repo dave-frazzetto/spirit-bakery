@@ -9,13 +9,10 @@ swaps rooms inside itself and talks to the world only through `RoomWorld`. Decis
 
 ## Rooms
 
-A room is a layout scene in `data/dungeon/rooms/`. Every node after the edge sets its own room on its `MapNodeData`
-(`room_n1`, `room_n2_combat`, `room_n2_cauldron`, `room_n3a_campfire`, `room_n3a_altar`, `room_n3b_campfire`,
-`room_n3b_altar`, `room_n4a_cauldron`, `room_n4b_combat`, `room_n5_shop`, `room_n6_final`; PRD
-`combat-rooms-with-hidden-features`), plus `abyss_edge_room` and `prologue_room`. The older `combat_room`, `final_room`,
-`campfire_room`, `cauldron_room`, `altar_room` and `shop_room` stay as the fallback of
-`data/dungeon/room_catalog.tres` (`DungeonRoomCatalog.scene_for(node)`: a marker's own `room` first, else final ->
-`final_room`, combat -> `combat_room`, perk nodes and the shop by kind).
+Only three rooms are hand-made, the unique rooms in `data/dungeon/unique_rooms/`: `abyss_edge_room` (the first node),
+`room_n6_final` (the boss room) and `prologue_room`. A unique room is a layout scene a node names in its `MapNodeData.room`
+(PRD `combat-rooms-with-hidden-features` describes the rules they and the stitched rooms share). Every other node has a
+`recipe` and its room is stitched at run time (next section). There is no hand-made fallback and no room catalog.
 
 As built: each room has its own silhouette (fork, ring, serpentine, hub, bridge, spiral, cross, comb, cavern, bazaar,
 terraced hall), one door per link each with exactly one guard (`door_slot`), optional enemies in `optional_slot`s that
@@ -30,19 +27,21 @@ overview and spawn screenshots.
 ## Stitched rooms
 
 A node with `MapNodeData.recipe` (set on the marker in `data/dungeon/abyss_map.tscn`: every node but the edge and the final room)
-plays a room assembled at run time instead of its hand-made `room`; PRD `stitched-room-interiors`, ADR
-`room-interiors-are-stitched-from-socketed-sections-by-a-seeded-recipe`, section authoring guide `data/dungeon/sections/README.md`.
+plays a room assembled at run time (it sets no `room`); PRD `stitched-room-interiors`, ADR
+`room-interiors-are-stitched-from-socketed-sections-by-a-seeded-recipe`, section authoring guide `data/dungeon/sections/README.md`; the generator's numbers (fights, gathering spots, wells, shape, checks) are the one table `data/dungeon/generation_settings.tres` by room kind and map level, see "Tuning the generator" there.
 `DungeonRun._load_node` asks `RoomBuilder.build(node, doors, run.rng.seed)`: the room seed is `RoomSeed.for_node(run seed, node id,
 attempt)`, so a run keeps one layout per node (Continue rebuilds it) and a new run gets a new one. `RoomGenerator` (node-free) walks
 the `RoomRecipe`: the entry section, then legs (connectors, then a door bay, the feature chamber or a chamber) joined at sockets, then
 the door slots, which optional enemies stay (gates with a blocker first), encounters from the `EncounterRamp`, the gathering spots kept
 and the well; `RoomPlanCheck` must pass (reachability on a `WalkGrid`, feature depth and branch, fights, nothing in the first view, open
-floor around enemies); `RoomAssembler` builds the `RoomLayout`, which `RoomWorld.load_layout` takes. Only when every attempt fails does the
-host play the node's hand-made room (a warning names the seed). A saved run stores `library` (the sections' version): a changed library
-drops the run. Debug: the debug menu's Dungeon tab (room seed, rebuild), `tools/rooms/shoot_room.tscn -- stitch <out_dir> <node> [seed]`.
+floor around enemies); `RoomAssembler` builds the `RoomLayout`, which `RoomWorld.load_layout` takes. If every one of the recipe's `max_attempts`
+(400) seeds fails (practically never) there is no room to play: the host logs an error and ends the run. `RoomPlanner` (node-free)
+finds the plan, `RoomBuilder` assembles it, and the route sim reads the same plans. A saved run stores `library` (the sections' version): a changed library
+drops the run. Debug: the debug menu's Dungeon tab (room seed, rebuild), its bottom bar button "Skip to first generated room" (a fresh game with the intro seen, then the dungeon payload key `SceneRouter.KEY_SKIP_TO_GENERATED` starts the run past `n0_edge` in the first stitched room), `tools/rooms/shoot_room.tscn -- stitch <out_dir> <node> [seed]` (also writes `_propN.png` close-ups of the first cosmetic props).
+Cosmetic props: sections hold `CosmeticSlot` markers; `CosmeticPicker` (node-free, from the room seed, after the plan passed `RoomPlanCheck`) fills them with `CosmeticProp`s of `data/dungeon/props/` (`RoomRecipe.props`, `RoomPlan.cosmetics`); `RoomAssembler._cosmetics` stands each as a billboard; looks only, never saved (ADR `cosmetic-props-dress-stitched-rooms-from-seeded-slots-after-the-plan-check`).
 Tests: `test_room_generator`, `test_room_plan_check`, `test_walk_grid`, `test_section_lint`, `test_section_library`,
 `test_encounter_ramp`, `test_stitched_run_save`, and `test_stitched_rooms` (real data through `RoomLayoutCheck.check_stitched`);
-`DungeonTestSupport.load_map()` clears the recipes so the older flow tests keep walking the hand-made rooms.
+the older flow tests walk stitched rooms too (`DungeonTestSupport.load_map()` keeps the recipes).
 
 ## The edge of the abyss (start node)
 
@@ -70,15 +69,16 @@ greeting beat is once per shop node per run). Beats live in `data/story` (design
 Scene id `prologue` (`run/prologue_run.tscn`): an inherited `dungeon_run.tscn` whose `prologue` field holds
 `data/dungeon/prologue.tres` (`PrologueSettings`: map, deck, start health, fall, ambush, flashback text and fade,
 next scene: structure only). New Game routes there. The map `data/dungeon/prologue_map.tscn` is one final stop with no links,
-played in its own room `data/dungeon/rooms/prologue_room.tscn`: a dark copy of the abyss edge (`light_scale` 0.35) whose
+played in its own room `data/dungeon/unique_rooms/prologue_room.tscn`: a dark copy of the abyss edge (`light_scale` 0.35) whose
 door is a dead end (`ExitDoor.dead_end`: looks closed, never opens, leads nowhere, keeps its guard) and whose guard is
-`data/encounters/prologue_brood_queen.tres` (the Brood Queen alone). It is not connected to the dungeon map. The deck is `data/decks/intro.tres` (the starter deck's cost-1 cards: no sequence can
+`data/encounters/prologue_abyss_devourer.tres` (the Abyss Devourer alone: 5000 HP, used only here, four attacks that grow until the last one kills through any block). It is not connected to the dungeon map. The deck is `data/decks/intro.tres` (its own hidden cost-1 cards `data/cards/prologue_*.tres`, never in the reward pool: no sequence can
 form). Its lines are story beats with the condition `run_mode == prologue` (`data/story/prologue_*.tres`); the host
 only fires the same triggers as a run. Flow: `RoomWorld.play_fall_in` -> `room_entered` (beat `prologue_arrival`) ->
 exploring; the guard is set as an ambush (`RoomWorld.set_ambush`) and appears when the witch comes within
 `ambush_radius`; once the camera frames the fight `fight_starting` plays beat `prologue_ambush` (the monster "???" roars,
 the witch answers) before the banner (the prologue's encounter has no intro beat, and `obi_first_sequence` excludes the
-prologue); lost -> `fight_lost` picks the more specific `prologue_defeat` beat over the default `obi_defeat` in slot
+prologue). Music (`PrologueSettings.combat_music`, node `FightMusic`) loops from the ambush and fades out on the combat scene's
+`witch_fell` (the killing hit lands), else when the fight ends or is skipped. Lost -> `fight_lost` picks the more specific `prologue_defeat` beat over the default `obi_defeat` in slot
 `defeat_line`: the StoryDirector's fade to black (canvas layer 15, under the dialogue at 20) then the witch's line over the
 black. Then (won or lost, or the Skip button at any time, which calls `StoryDirector.cancel()`) the flashback on canvas
 layer 50: already black after a defeat (`StoryDirector.is_faded_to_black()`), so only its text fades in; then
@@ -135,7 +135,7 @@ In a depth fight the badges that would overlap on screen slide apart, every fram
 
 ## Add or edit a room (designer, no code)
 
-1. Open a room scene in `data/dungeon/rooms/` (or save a copy) and move, add or delete the entity prefabs from
+1. Open a unique room scene in `data/dungeon/unique_rooms/` (or a section in `data/dungeon/sections/`, see its README) and move, add or delete the entity prefabs from
    `features/dungeon/world/` (`WorldEnemy`, `GatheringSpot`, `ExitDoor`, `Pentagram`, `Centrepiece`) and `core/world/`
    (`WallBlock`, `GroundPatch`, `PlaceholderBillboard`).
 2. `WorldEnemy`: set `encounter` (the default fight), `role` (OPTIONAL, GUARD or BOSS), `door_slot` (guard: which exit door
@@ -145,7 +145,7 @@ In a depth fight the badges that would overlap on screen slide apart, every fram
    room that yields enough for one recipe.
 4. `ExitDoor`: its `slot` is the index into the node's `next` links; doors beyond the number of links are hidden, unless
    `dead_end` is set (a prop door: looks closed, never opens, keeps its guard). `RoomLayout.light_scale` dims or brightens a room.
-5. For a new kind of room set the field in `room_catalog.tres`; for a variant of an existing kind just edit the scene.
+5. A unique room is named in its node's `room` field on the map marker; a stitched room needs a section instead (see `data/dungeon/sections/README.md`).
 
 ## Per-node encounter overrides
 
@@ -223,7 +223,7 @@ Abandoning is the pause menu's "Abandon run" action (two presses: "Really leave?
 running fight or perk overlay, ends the run as lost (no Obi line, gathered items kept) and goes to the bakery (ADR
 `abandon-run-lives-in-the-pause-menu-and-works-from-any-state`).
 
-- The route sim (`tests/support/route_sim.gd`, CLI `run_route_sim.gd`) reads `data/dungeon/abyss_map.tscn` and the room catalog, so map and room edits (links, guards, encounters) are reflected in it; re-run it after such edits.
+- The route sim (`tests/support/route_sim.gd`, CLI `run_route_sim.gd`) reads `data/dungeon/abyss_map.tscn`, the unique rooms and the stitched plans of each node (`RoomPlanner`), so map and room edits (links, guards, encounters) are reflected in it; re-run it after such edits.
 
 ## Saving and resuming
 
@@ -234,3 +234,13 @@ A run is saved at room level (PRD `save-game` FR-13, ADR `dungeon-resume-is-room
 - Open overlays (perk, shop, well, inventory, map, deck) are not restored: their effects are already in the run. A pending Obi offer comes back with the same three cards (the level counts as offered only once chosen or skipped).
 - An ended or lost run, or one that cannot be described (a card without a path or merge recipe), saves as the bakery (`SaveScenes.KEY_CONTINUE_AS`).
 - Layout edits: gathering spot paths and enemy names in the room block are matched against the layout and unknown ones ignored; an unknown map node or a card that no longer exists makes the saved run invalid, and Continue then opens the bakery with the rest of the save kept.
+
+## Enemy patrol and chase
+
+While the witch explores, enemy groups are alive (`WorldEnemy.tick_patrol`, driven by `RoomWorld._tick_enemies`; rules in the node-free `EnemyPatrol`, numbers in `data/dungeon/patrol_settings.tres` / `PatrolSettings`):
+
+- `WorldEnemy.behavior` AUTO resolves to ROAM for an optional enemy (idles, strays up to `roam_radius` from its authored home, notices the witch from `roam_aggro_radius`), POST for a guard (stays at its door, only goes for her from `post_aggro_radius`), STILL for the boss and for a gate blocker (group `blocker`: it closes a lane and must not leave it).
+- A chase needs a clear ray to the witch (walls and closed doors hide her), is off during the grace period, ends when she is beyond `roam_aggro_radius * release_factor`, out of sight for `lose_sight_seconds`, or the enemy is `leash` metres from home; it then walks home. Touching her starts the fight through the same trigger as walking into it.
+- Movement is checked against the SOLID layer with a box query, so enemies never walk through walls, doors or each other. Hidden (ambush) and defeated groups do not move; nothing moves during a fight or an overlay.
+- The authored position stays the canonical one for every check (`SectionInfo`, `RoomPlanCheck`, the layout and fight-fit checks and the route sim read plans, not live nodes). `RoomWorld.enemies_move` is switched on by `DungeonRun` outside the instant test mode and the prologue; a room hosted alone stands still unless it is set.
+- `tools/rooms/shoot_patrol.tscn -- <out_dir> [node] [seed]` photographs a chase.

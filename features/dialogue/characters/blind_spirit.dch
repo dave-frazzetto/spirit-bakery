@@ -3,12 +3,18 @@
 "@subpath": NodePath(""),
 &"_translation_id": "",
 &"color": Color(0.86, 0.82, 0.78, 1),
-&"custom_info": {},
+&"custom_info": {
+"prefix": "",
+"sound_mood_default": "",
+"sound_moods": {},
+"style": "",
+"suffix": ""
+},
 &"default_portrait": "default",
 &"description": "The giant blind spirit chained in the abyss. Speaks of itself as we. Sells cards for bones.",
 &"display_name": "The Blind Spirit",
 &"mirror": false,
-&"nicknames": [],
+&"nicknames": [""],
 &"offset": Vector2(0, 0),
 &"portraits": {
 "default": {

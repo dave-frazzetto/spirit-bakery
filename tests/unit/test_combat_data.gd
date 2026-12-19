@@ -179,8 +179,14 @@ func _action_threatens(action: EnemyActionData) -> bool:
 	return false
 
 
+func _prologue_enemies() -> Array[EnemyData]:
+	return (load("res://data/encounters/prologue_abyss_devourer.tres") as EncounterData).enemies
+
+
 func _check_loop(foe: EnemyData, loop: Array[EnemyActionData], what: String) -> void:
-	assert_between(loop.size(), 2, 3, "%s %s has 2-3 actions" % [foe.display_name, what])
+	# The prologue's monster is not part of the dungeon roster: its loop is one escalation that ends the fight.
+	if not _prologue_enemies().has(foe):
+		assert_between(loop.size(), 2, 3, "%s %s has 2-3 actions" % [foe.display_name, what])
 	var threatens: bool = false
 	for action: EnemyActionData in loop:
 		assert_not_null(action, "%s %s: no empty slot" % [foe.display_name, what])
@@ -243,7 +249,7 @@ func test_kept_ids_exist() -> void:
 	for foe: EnemyData in edge.enemies:
 		found = found or foe.resource_path == "res://data/enemies/strange_creature.tres"
 	assert_true(found, "abyss_edge holds the Strange Creature")
-	for path: String in ["res://data/encounters/brood_queen.tres", "res://data/encounters/prologue_brood_queen.tres"]:
+	for path: String in ["res://data/encounters/brood_queen.tres"]:
 		var enc: EncounterData = load(path) as EncounterData
 		var queen: EnemyData = null
 		for foe: EnemyData in enc.enemies:

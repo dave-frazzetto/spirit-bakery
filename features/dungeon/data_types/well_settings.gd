@@ -10,4 +10,4 @@ extends Resource
 ## Share of max health one feeding heals (rounded down, at least [member min_heal]).
 @export_range(0.0, 1.0, 0.01) var heal_fraction: float = 0.15
 ## The smallest heal of a feeding.
-@export_range(0, 99) var min_heal: int = 1
+@export_range(0, 999, 1, "or_greater") var min_heal: int = 1

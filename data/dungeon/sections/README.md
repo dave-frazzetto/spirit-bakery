@@ -19,9 +19,14 @@ enemies and gathering spots.
    `WorldEnemy` OPTIONAL (group `blocker`: stands in a gate that closes the way), a door bay holds one `ExitDoor` (slot 0, the
    wall side turned to face the room) and its GUARD `WorldEnemy` (door_slot 0); the feature chamber holds the `FeatureSpot`;
    an entry holds a `Spawn` marker and a gathering spot within 5.5 m of it, and no enemies.
-   A gathering spot has `presses = 1` and two yields: one basic (flour or butter; an entry barrel flour and sugar)
-   and one special (ADR `dungeon-balance-targets-a-first-boss-win-around-day-6`: a run gathers about 30).
-6. Add the scene to `data/dungeon/section_library.tres` and raise its `version` (a saved run stores it: rooms regenerate
+   A gathering spot has `presses = 1` and two yields: one basic (flour or butter; an entry's barrel flour and sugar,
+   its bush flour, so the entry bakes a plain bun) and one special (ADR `dungeon-balance-targets-a-first-boss-win-around-day-6`: a run gathers about 30).
+6. Cosmetic slots (optional): `CosmeticSlot` markers (floor or wall, biggest prop size, fill chance) where the generator may
+   stand a spirit-dungeon prop of `data/dungeon/props/` (ADR `cosmetic-props-dress-stitched-rooms-from-seeded-slots-after-the-plan-check`).
+   At most 8, on the ground, 2.5 m from sockets and 1.6 m from spots, enemies, doors, the spawn and the feature; the linter checks it.
+   `build_sections.py` places them for the starter set. A new prop is a `CosmeticProp` resource listed in `prop_library.tres`
+   (`tools/rooms/build_props.py` writes the starter 14: white placeholder boxes with the prop's name; set `texture` for real art).
+7. Add the scene to `data/dungeon/section_library.tres` and raise its `version` (a saved run stores it: rooms regenerate
    differently once the library changes, so an older run is dropped).
 
 The section linter (`SectionLint`) shows the problems as configuration warnings on the root in the editor, and
@@ -36,3 +41,17 @@ godot --path . res://tools/rooms/shoot_room.tscn -- stitch /tmp/shots n3a_altar 
 ```
 
 The debug menu's Dungeon tab shows the live room's seed and rebuilds the room from one.
+
+## Packed builds
+
+A web export drops the values of an exported `PackedStringArray` on a script resource inside a scene, so `SectionData.roles` and `tags` are typed `Array[String]` (`roles = Array[String](["chamber"])` in the `.tscn`). Keep it that way for any new array on a section resource, and run `GODOT=... scripts/smoke_pack.sh` after changing how sections or rooms are loaded: it exports a `.pck` and plays the debug "skip to first generated room" flow from the pack alone.
+
+## Tuning the generator
+
+All numbers of the generator are in `data/dungeon/generation_settings.tres` (`GenerationSettings`, ADR `generation-parameters-live-in-one-settings-file-by-room-scenario-and-progression`):
+
+- **Scenarios** (one per room kind: combat, cauldron, campfire, altar, shop; a kind without one uses the combat table), each a list of **rows** (`RoomStage`) by map level. A row applies from its `from_level` until the next row starts, so progression is "which row is the node's level in".
+- A row sets: `fights` (min / max; all guards of the doors count as ONE fight, the rest are optional enemies), `gather_spots` (spots kept besides the entry's and the feature's, which always stay), `well_chance` (at most one well, it replaces a spot), `cosmetic_density` (scales every cosmetic slot's chance), and the room's shape (`door_connectors`, `feature_connectors`, `extra_legs`, `hub_chance`, `blocker_chance`, `exit_blocker_chance`).
+- The settings also hold the checks (`feature_min_depth`, the first-view box, `clearance_*`) and `max_attempts` / `leg_attempts`.
+- To give deeper rooms other numbers, add a row with a higher `from_level` to the scenario. To make campfire rooms different from altar rooms, edit their scenarios.
+- After a change print what it gives: `godot --headless --path . -s tools/rooms/generation_report.gd -- 200` (averages per map node: fights, spots, wells, sections, props, retries, failures). Retuning drops a saved run on Continue (the table is part of the room fingerprint).

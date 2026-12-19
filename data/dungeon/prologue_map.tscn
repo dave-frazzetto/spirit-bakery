@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" uid="uid://hajguxc6gvgj" path="res://features/dungeon/layout/dungeon_layout.gd" id="1_layout"]
 [ext_resource type="Script" uid="uid://dkqlfrlokg6t2" path="res://features/dungeon/layout/map_marker.gd" id="2_marker"]
-[ext_resource type="PackedScene" path="res://data/dungeon/rooms/prologue_room.tscn" id="5_room"]
+[ext_resource type="PackedScene" path="res://data/dungeon/unique_rooms/prologue_room.tscn" id="5_room"]
 
 [node name="PrologueMap" type="Control"]
 layout_mode = 3

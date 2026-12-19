@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="CosmeticProp" format=3]
+
+[ext_resource type="Script" path="res://features/dungeon/data_types/cosmetic_prop.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"fox_statue"
+display_name = "Fox shrine statue"
+width = 0.9
+height = 0.95
+size = 2
+placements = 1
+weight = 0.7
+min_level = 2
+max_level = 99
+max_per_room = 1

@@ -35,7 +35,7 @@ func _run_at(id: StringName) -> RunState:
 	return run
 
 
-## A run standing in the first ordinary combat room (catalog's combat room: optional enemies, guards and
+## A run standing in the first ordinary combat room (a stitched combat room: optional enemies, guards and
 ## gathering spots); the first node, the edge of the abyss, is a one-off room and is skipped.
 func _combat_run() -> RunState:
 	for path: Array in map_data.enumerate_paths():
@@ -174,13 +174,23 @@ func test_every_win_awards_substance_and_bones_and_each_obi_level_offers_cards()
 
 
 func test_a_well_heals_for_bones_once_and_refuses_the_poor() -> void:
+	# A stitched room has a well when its seed says so: look for a node and a run seed that give one.
 	var node_id: StringName = &""
+	var run_seed: int = -1
 	for node: MapNodeData in map_data.nodes:
-		if not node.well_spot.is_empty() and node.level > 1 and not node.is_final:
-			node_id = node.id
+		if node.recipe == null or node.level < 2 or not node.can_have_well():
+			continue
+		for candidate: int in 40:
+			var planned: RoomPlanner.Planned = RoomPlanner.plan(node, node.next.size(), candidate)
+			if planned != null and planned.plan.well != Vector2i(-1, -1):
+				node_id = node.id
+				run_seed = candidate
+				break
+		if run_seed >= 0:
 			break
-	assert_ne(node_id, &"", "the map has a well")
+	assert_ne(node_id, &"", "some node and run seed give a room with a well")
 	var run: RunState = _run_at(node_id)
+	run.rng.seed = run_seed
 	var dungeon: DungeonRun = await open_dungeon(run)
 	assert_not_null(dungeon.get_world().get_well(), "the node's well replaced its gathering spot")
 	assert_true(dungeon.approach_well())

@@ -190,7 +190,7 @@ static func _enumerate(hand: Array[CardData], can_sacrifice: bool) -> Array[Dict
 			rest.erase(card)
 		var sac_options: Array[Array] = [[]]
 		if can_sacrifice and not played.is_empty():
-			sac_options = _sub_multisets(rest)
+			sac_options = _sub_multisets(rest, MAX_PLANS - out.size())
 		for sac_list: Array in sac_options:
 			if out.size() >= MAX_PLANS:
 				return out
@@ -218,8 +218,9 @@ static func _play_orders(left: Array[CardData], prefix: Array, out: Array[Array]
 		_play_orders(rest, next, out)
 
 
-## Every sub-multiset of [param cards] (copies of one card are interchangeable), the empty one first.
-static func _sub_multisets(cards: Array[CardData]) -> Array[Array]:
+## Every sub-multiset of [param cards] (copies of one card are interchangeable), the empty one first, at most
+## [param limit] of them: a hand swollen by draws (Recharge replayed by every play) would otherwise list 2^n.
+static func _sub_multisets(cards: Array[CardData], limit: int = MAX_PLANS) -> Array[Array]:
 	var groups: Array[CardData] = []
 	var counts: Array[int] = []
 	for card: CardData in cards:
@@ -234,6 +235,8 @@ static func _sub_multisets(cards: Array[CardData]) -> Array[Array]:
 		var grown: Array[Array] = []
 		for base: Array in out:
 			for n: int in range(0, counts[g] + 1):
+				if grown.size() >= limit:
+					break
 				var next: Array = base.duplicate()
 				for k: int in n:
 					next.append(groups[g])
