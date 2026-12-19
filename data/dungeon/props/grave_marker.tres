@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="CosmeticProp" format=3]
+
+[ext_resource type="Script" path="res://features/dungeon/data_types/cosmetic_prop.gd" id="1"]
+[ext_resource type="Texture2D" path="res://data/dungeon/props/art/grave_marker.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"grave_marker"
+display_name = "Grave marker"
+texture = ExtResource("2")
+width = 0.74
+size = 2
+placements = 1
+weight = 1.0
+min_level = 1
+max_level = 99
+max_per_room = 2

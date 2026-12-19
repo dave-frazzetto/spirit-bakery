@@ -25,6 +25,7 @@ static func assemble(plan: RoomPlan) -> RoomLayout:
 		_doors(plan, i, p, root)
 		_optionals(plan, i, p, root)
 		_spots(plan, i, p, root, layout)
+		_cosmetics(plan, i, p, root)
 		_caps(p, root)
 		for node: Node in root.find_all(SectionSocket):
 			node.get_parent().remove_child(node)
@@ -76,6 +77,23 @@ static func _spots(plan: RoomPlan, index: int, p: RoomPlan.Placed, root: RoomSec
 		elif key == plan.well:
 			# The room world swaps the spot for the well: it needs the spot's path inside the layout.
 			layout.well_spot = NodePath(String(root.name) + "/" + String(p.info.spots[k].path))
+
+
+## Every cosmetic slot becomes its prop (a billboard standing on the slot) or is removed when it stays empty.
+static func _cosmetics(plan: RoomPlan, index: int, p: RoomPlan.Placed, root: RoomSection) -> void:
+	for k: int in p.info.cosmetics.size():
+		var slot: Node3D = root.get_node(p.info.cosmetics[k].path) as Node3D
+		var pick: CosmeticPicker.Pick = plan.cosmetics.get(Vector2i(index, k))
+		if pick != null:
+			var prop := PlaceholderBillboard.new()
+			prop.name = "Prop%d_%d_%s" % [index, k, pick.prop.id]
+			prop.texture = pick.prop.texture
+			prop.block_size = Vector2(pick.prop.width, 1.0)
+			prop.eyes = false
+			prop.position = slot.position + Vector3(pick.jitter.x, 0.0, pick.jitter.y)
+			root.add_child(prop)
+		slot.get_parent().remove_child(slot)
+		slot.free()
 
 
 static func _caps(p: RoomPlan.Placed, root: RoomSection) -> void:

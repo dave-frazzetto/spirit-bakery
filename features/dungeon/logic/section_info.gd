@@ -23,6 +23,15 @@ class Slot:
 	## Gathering spot: always kept (it belongs to the entry or the feature).
 	var always: bool = false
 
+## A cosmetic prop slot ([CosmeticSlot]).
+class CosmeticSlotInfo:
+	extends RefCounted
+	var path: NodePath = NodePath()
+	var pos: Vector2 = Vector2.ZERO
+	var placement: int = CosmeticProp.Placement.FLOOR
+	var max_size: int = CosmeticProp.Size.SMALL
+	var fill_chance: float = 0.8
+
 ## An exit door: [member front] is where the witch stands to use it.
 class Door:
 	extends RefCounted
@@ -48,6 +57,7 @@ var sockets: Array[Socket] = []
 var doors: Array[Door] = []
 var optionals: Array[Slot] = []
 var spots: Array[Slot] = []
+var cosmetics: Array[CosmeticSlotInfo] = []
 var has_spawn: bool = false
 var spawn: Vector2 = Vector2.ZERO
 var has_feature: bool = false
@@ -162,6 +172,16 @@ static func from_instance(section: RoomSection, scene: PackedScene) -> SectionIn
 		spot.flag = spot_node.is_in_group(&"well_candidate")
 		spot.always = spot_node.is_in_group(&"feature_gather") or (section.data != null and section.data.has_role(&"entry"))
 		info.spots.append(spot)
+	for node: Node in section.find_all(CosmeticSlot):
+		var slot_node := node as CosmeticSlot
+		var at: Vector3 = _local(slot_node, section).origin
+		var cosmetic := CosmeticSlotInfo.new()
+		cosmetic.path = section.get_path_to(slot_node)
+		cosmetic.pos = Vector2(at.x, at.z)
+		cosmetic.placement = int(slot_node.placement)
+		cosmetic.max_size = int(slot_node.max_size)
+		cosmetic.fill_chance = slot_node.fill_chance
+		info.cosmetics.append(cosmetic)
 	for node: Node in section.find_all(FeatureSpot):
 		var origin: Vector3 = _local(node as Node3D, section).origin
 		info.has_feature = true

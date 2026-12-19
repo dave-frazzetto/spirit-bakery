@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="CosmeticPropLibrary" format=3]
+
+[ext_resource type="Script" path="res://features/dungeon/data_types/cosmetic_prop_library.gd" id="lib"]
+[ext_resource type="Script" path="res://features/dungeon/data_types/cosmetic_prop.gd" id="prop"]
+[ext_resource type="Resource" path="res://data/dungeon/props/spirit_candles.tres" id="p0"]
+[ext_resource type="Resource" path="res://data/dungeon/props/paper_lantern.tres" id="p1"]
+[ext_resource type="Resource" path="res://data/dungeon/props/stone_lantern.tres" id="p2"]
+[ext_resource type="Resource" path="res://data/dungeon/props/offering_bowl.tres" id="p3"]
+[ext_resource type="Resource" path="res://data/dungeon/props/jizo_statue.tres" id="p4"]
+[ext_resource type="Resource" path="res://data/dungeon/props/fox_statue.tres" id="p5"]
+[ext_resource type="Resource" path="res://data/dungeon/props/soul_flames.tres" id="p6"]
+[ext_resource type="Resource" path="res://data/dungeon/props/charm_stake.tres" id="p7"]
+[ext_resource type="Resource" path="res://data/dungeon/props/grave_marker.tres" id="p8"]
+[ext_resource type="Resource" path="res://data/dungeon/props/bone_pile.tres" id="p9"]
+[ext_resource type="Resource" path="res://data/dungeon/props/glow_mushrooms.tres" id="p10"]
+[ext_resource type="Resource" path="res://data/dungeon/props/wind_chime.tres" id="p11"]
+[ext_resource type="Resource" path="res://data/dungeon/props/spirit_mirror.tres" id="p12"]
+[ext_resource type="Resource" path="res://data/dungeon/props/torii_fragment.tres" id="p13"]
+
+[resource]
+script = ExtResource("lib")
+props = Array[ExtResource("prop")]([ExtResource("p0"), ExtResource("p1"), ExtResource("p2"), ExtResource("p3"), ExtResource("p4"), ExtResource("p5"), ExtResource("p6"), ExtResource("p7"), ExtResource("p8"), ExtResource("p9"), ExtResource("p10"), ExtResource("p11"), ExtResource("p12"), ExtResource("p13")])

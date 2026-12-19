@@ -1,0 +1,32 @@
+class_name CosmeticProp
+extends Resource
+## One cosmetic prop of the spirit dungeon (`data/dungeon/props/*.tres`): a picture that a stitched room may put in a
+## [CosmeticSlot] of one of its sections. It is only to look at: no collision, no gathering, no state, never saved.
+## The generator picks props by seed ([CosmeticPicker]), so a room keeps the same props on Continue.
+
+enum Size { SMALL = 1, MEDIUM = 2, LARGE = 3 }
+
+## Where a prop may stand: on the open floor, or against a wall (hung on it or leaning at its foot).
+enum Placement { FLOOR = 1, WALL = 2 }
+
+@export var id: StringName = &""
+@export var display_name: String = ""
+## Real art (a transparent PNG); its feet sit on the ground at the slot.
+@export var texture: Texture2D
+## Width on screen in metres (the height follows the picture).
+@export_range(0.2, 3.0, 0.05) var width: float = 0.8
+## A slot takes props up to its own size.
+@export var size: Size = Size.SMALL
+@export_flags("Floor:1", "Wall:2") var placements: int = 1
+## How likely it is next to the other props that fit (relative).
+@export_range(0.0, 10.0, 0.05) var weight: float = 1.0
+## The dungeon depths it may appear in (the map node's level).
+@export_range(1, 99) var min_level: int = 1
+@export_range(1, 99) var max_level: int = 99
+## At most this many of it in one room (0 = no limit).
+@export_range(0, 12) var max_per_room: int = 2
+
+
+func fits(placement: int, slot_size: int, level: int) -> bool:
+	return texture != null and (placements & placement) != 0 and int(size) <= slot_size \
+			and level >= min_level and level <= max_level
