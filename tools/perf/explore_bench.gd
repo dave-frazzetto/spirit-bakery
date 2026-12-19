@@ -2,7 +2,7 @@ extends Node
 ## Exploration benchmark (windowed): runs a real dungeon run, loads each room in turn, walks the witch in a fixed
 ## pattern for a fixed time and prints frame-time stats, Performance monitors, the room-load hitch and a camera
 ## smoothness figure (frame-to-frame change of the witch's on-screen speed, in pixels).
-## Run: $GODOT --path . [--rendering-driver opengl3|opengl3_angle] res://tools/perf/explore_bench.tscn --
+## Run: $GODOT --always-on-top --path . [--rendering-driver opengl3|opengl3_angle] res://tools/perf/explore_bench.tscn --
 ##      [seconds_per_room] [room ...] [--novsync] [--shot=<dir>] [--hide=<Node3D class>]
 ## Rooms are names in data/dungeon/unique_rooms/ (default: abyss_edge_room room_n6_final). Frames over 50 ms are
 ## logged as spikes; hidden_frames > 0 means the window was occluded and the run is not valid. Not a test: a tool.

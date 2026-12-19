@@ -285,6 +285,7 @@ custom_minimum_size = Vector2(180, 64)
 size_flags_vertical = 4
 min_value = 1.0
 max_value = 999.0
+allow_greater = true
 value = 40.0
 
 [node name="SetMaxHpButton" type="Button" parent="Margin/VBox/Tabs/Dungeon/VBox/MaxHpRow"]

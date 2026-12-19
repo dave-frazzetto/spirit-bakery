@@ -37,7 +37,8 @@ and the well; `RoomPlanCheck` must pass (reachability on a `WalkGrid`, feature d
 floor around enemies); `RoomAssembler` builds the `RoomLayout`, which `RoomWorld.load_layout` takes. If every one of the recipe's `max_attempts`
 (400) seeds fails (practically never) there is no room to play: the host logs an error and ends the run. `RoomPlanner` (node-free)
 finds the plan, `RoomBuilder` assembles it, and the route sim reads the same plans. A saved run stores `library` (the sections' version): a changed library
-drops the run. Debug: the debug menu's Dungeon tab (room seed, rebuild), its bottom bar button "Skip to first generated room" (a fresh game with the intro seen, then the dungeon payload key `SceneRouter.KEY_SKIP_TO_GENERATED` starts the run past `n0_edge` in the first stitched room), `tools/rooms/shoot_room.tscn -- stitch <out_dir> <node> [seed]`.
+drops the run. Debug: the debug menu's Dungeon tab (room seed, rebuild), its bottom bar button "Skip to first generated room" (a fresh game with the intro seen, then the dungeon payload key `SceneRouter.KEY_SKIP_TO_GENERATED` starts the run past `n0_edge` in the first stitched room), `tools/rooms/shoot_room.tscn -- stitch <out_dir> <node> [seed]` (also writes `_propN.png` close-ups of the first cosmetic props).
+Cosmetic props: sections hold `CosmeticSlot` markers; `CosmeticPicker` (node-free, from the room seed, after the plan passed `RoomPlanCheck`) fills them with `CosmeticProp`s of `data/dungeon/props/` (`RoomRecipe.props`, `RoomPlan.cosmetics`); `RoomAssembler._cosmetics` stands each as a billboard; looks only, never saved (ADR `cosmetic-props-dress-stitched-rooms-from-seeded-slots-after-the-plan-check`).
 Tests: `test_room_generator`, `test_room_plan_check`, `test_walk_grid`, `test_section_lint`, `test_section_library`,
 `test_encounter_ramp`, `test_stitched_run_save`, and `test_stitched_rooms` (real data through `RoomLayoutCheck.check_stitched`);
 the older flow tests walk stitched rooms too (`DungeonTestSupport.load_map()` keeps the recipes).
@@ -70,7 +71,7 @@ Scene id `prologue` (`run/prologue_run.tscn`): an inherited `dungeon_run.tscn` w
 next scene: structure only). New Game routes there. The map `data/dungeon/prologue_map.tscn` is one final stop with no links,
 played in its own room `data/dungeon/unique_rooms/prologue_room.tscn`: a dark copy of the abyss edge (`light_scale` 0.35) whose
 door is a dead end (`ExitDoor.dead_end`: looks closed, never opens, leads nowhere, keeps its guard) and whose guard is
-`data/encounters/prologue_brood_queen.tres` (the Brood Queen alone). It is not connected to the dungeon map. The deck is `data/decks/intro.tres` (the starter deck's cost-1 cards: no sequence can
+`data/encounters/prologue_abyss_devourer.tres` (the Abyss Devourer alone: 5000 HP, used only here, four attacks that grow until the last one kills through any block). It is not connected to the dungeon map. The deck is `data/decks/intro.tres` (its own hidden cost-1 cards `data/cards/prologue_*.tres`, never in the reward pool: no sequence can
 form). Its lines are story beats with the condition `run_mode == prologue` (`data/story/prologue_*.tres`); the host
 only fires the same triggers as a run. Flow: `RoomWorld.play_fall_in` -> `room_entered` (beat `prologue_arrival`) ->
 exploring; the guard is set as an ambush (`RoomWorld.set_ambush`) and appears when the witch comes within

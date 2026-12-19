@@ -4,7 +4,7 @@ extends Resource
 
 ## The deck a new game starts with (`data/decks/starter.tres`).
 @export var starting_deck: DeckData
-@export_range(1, 999) var max_health: int = 40
+@export_range(1, 999, 1, "or_greater") var max_health: int = 40
 ## Obols a new game starts with.
 @export var starting_obols: int = 0
 ## Familiars the player starts with, as id -> bond level.

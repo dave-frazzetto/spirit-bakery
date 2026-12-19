@@ -21,6 +21,7 @@ static func check(info: SectionInfo) -> PackedStringArray:
 	_check_sockets(info, problems)
 	_check_walls_inside(info, problems)
 	_check_roles(info, problems)
+	_check_cosmetics(info, problems)
 	if problems.is_empty():
 		_check_leaks(info, problems)
 		_check_connected(info, problems)
@@ -102,6 +103,64 @@ static func _check_roles(info: SectionInfo, problems: PackedStringArray) -> void
 		problems.append("only a door section has an ExitDoor")
 	if info.has_role("feature") != info.has_feature:
 		problems.append("a feature section (and only it) has the FeatureSpot")
+
+
+## Cosmetic slots stay clear of everything that matters and of the lanes between sockets: a prop is only to look at,
+## so it must never hide a gathering spot, a door, an enemy or the way in.
+const COSMETIC_MAX := 8
+const COSMETIC_FROM_SOCKET := 2.5
+const COSMETIC_FROM_THINGS := 1.6
+const COSMETIC_FROM_WALL := 0.3
+const COSMETIC_WALL_REACH := 1.3
+
+
+static func _check_cosmetics(info: SectionInfo, problems: PackedStringArray) -> void:
+	if info.cosmetics.size() > COSMETIC_MAX:
+		problems.append("%d cosmetic slots (at most %d)" % [info.cosmetics.size(), COSMETIC_MAX])
+	var things: Array[Vector2] = []
+	for slot: SectionInfo.Slot in info.optionals:
+		things.append(slot.pos)
+	for slot: SectionInfo.Slot in info.spots:
+		things.append(slot.pos)
+	for door: SectionInfo.Door in info.doors:
+		things.append(door.pos)
+		things.append(door.front)
+		if door.has_guard:
+			things.append(door.guard_pos)
+	if info.has_spawn:
+		things.append(info.spawn)
+	if info.has_feature:
+		things.append(info.feature)
+	for slot: SectionInfo.CosmeticSlotInfo in info.cosmetics:
+		if not _in_floor(info, slot.pos):
+			problems.append("cosmetic slot at %s is not on the ground" % slot.pos)
+			continue
+		var blocked: bool = false
+		for wall: Rect2 in info.walls:
+			if wall.grow(COSMETIC_FROM_WALL).has_point(slot.pos):
+				problems.append("cosmetic slot at %s is inside a wall" % slot.pos)
+				blocked = true
+				break
+		if blocked:
+			continue
+		for socket: SectionInfo.Socket in info.sockets:
+			if socket.pos.distance_to(slot.pos) < COSMETIC_FROM_SOCKET:
+				problems.append("cosmetic slot at %s is in the way of the socket at %s" % [slot.pos, socket.pos])
+				break
+		for thing: Vector2 in things:
+			if thing.distance_to(slot.pos) < COSMETIC_FROM_THINGS:
+				problems.append("cosmetic slot at %s is too close to something at %s" % [slot.pos, thing])
+				break
+		if slot.placement == CosmeticProp.Placement.WALL and _distance_to_walls(info, slot.pos) > COSMETIC_WALL_REACH:
+			problems.append("wall cosmetic slot at %s is not near a wall" % slot.pos)
+
+
+static func _distance_to_walls(info: SectionInfo, at: Vector2) -> float:
+	var best: float = INF
+	for wall: Rect2 in info.walls:
+		var nearest := Vector2(clampf(at.x, wall.position.x, wall.end.x), clampf(at.y, wall.position.y, wall.end.y))
+		best = minf(best, nearest.distance_to(at))
+	return best
 
 
 ## The section's boundary must be walled except at its sockets.

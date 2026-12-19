@@ -1,7 +1,7 @@
 extends Node
 ## Screenshot tool for the level-up reveal (windowed, NOT headless): plays the real [LevelReveal] over a dungeon room
 ## with an offer of the given rarities and saves a PNG at each moment. Exits by itself.
-##   $GODOT --path . res://tools/reveal/shoot_reveal.tscn -- <out_dir> <rarities> <seconds,seconds,...>
+##   $GODOT --always-on-top --path . res://tools/reveal/shoot_reveal.tscn -- <out_dir> <rarities> <seconds,seconds,...>
 ## rarities: one letter per card, c / u / r (for example "cur"); seconds count from the start of the reveal.
 ## Words as moments: "open" waits until the cards can be picked, "pick" then takes the last card and shows it leaving.
 

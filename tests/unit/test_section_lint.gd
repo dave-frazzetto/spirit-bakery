@@ -68,3 +68,35 @@ func test_role_rules() -> void:
 	var entry: SectionInfo = SectionKit.make("e", ["entry"] as Array[String], Vector2(10, 10), [[SectionInfo.Dir.EAST, 0]])
 	var problems: PackedStringArray = SectionLint.check(entry)
 	assert_true("an entry section needs a Spawn marker" in problems, "an entry needs its Spawn")
+
+
+func _cosmetic(x: float, z: float, placement: int = CosmeticProp.Placement.FLOOR) -> SectionInfo.CosmeticSlotInfo:
+	var slot := SectionInfo.CosmeticSlotInfo.new()
+	slot.pos = Vector2(x, z)
+	slot.placement = placement
+	return slot
+
+
+func test_cosmetic_slots_must_stay_clear() -> void:
+	var info: SectionInfo = SectionKit.make("room", ["chamber"] as Array[String], Vector2(14, 12), [[SectionInfo.Dir.WEST, 0]])
+	_walls_around(info)
+	info.optionals.append(SectionKit.slot(2, 0))
+	info.cosmetics.append(_cosmetic(4, -4.8, CosmeticProp.Placement.WALL))
+	assert_eq(SectionLint.check(info).size(), 0, "a slot by the wall, away from everything, is fine")
+	info.cosmetics.append(_cosmetic(2.5, 0.5))
+	info.cosmetics.append(_cosmetic(-5.5, 0))
+	info.cosmetics.append(_cosmetic(7, 0))
+	info.cosmetics.append(_cosmetic(0.0, 0.0, CosmeticProp.Placement.WALL))
+	var problems: String = " | ".join(SectionLint.check(info))
+	assert_true("too close to something" in problems, "next to an enemy: " + problems)
+	assert_true("in the way of the socket" in problems, "in the lane of a socket: " + problems)
+	assert_true("not on the ground" in problems or "inside a wall" in problems, "outside the room: " + problems)
+	assert_true("not near a wall" in problems, "a wall slot in the middle of the room: " + problems)
+
+
+func test_too_many_cosmetic_slots_are_reported() -> void:
+	var info: SectionInfo = SectionKit.make("room", ["chamber"] as Array[String], Vector2(30, 30), [[SectionInfo.Dir.WEST, 0]])
+	_walls_around(info)
+	for i: int in SectionLint.COSMETIC_MAX + 1:
+		info.cosmetics.append(_cosmetic(-8.0 + float(i) * 2.0, 10.0))
+	assert_true("cosmetic slots (at most" in " | ".join(SectionLint.check(info)), "reported")

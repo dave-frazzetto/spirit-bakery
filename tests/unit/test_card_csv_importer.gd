@@ -378,3 +378,12 @@ func test_an_update_keeps_the_uid_of_the_card_file() -> void:
 	_import(HEADER + "Keeper,attack,common,2,,damage(3),\n", ["keeper"])
 	assert_eq(FileAccess.get_file_as_string(path).get_slice("\n", 0), header)
 	assert_eq((ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) as CardData).cost, 2)
+
+
+func test_damage_and_block_have_no_cap() -> void:
+	_import("id,name,kind,cost,effects\nhuge,Huge,attack,1,damage(123456)\n")
+	assert_eq(((load(CARDS + "/huge.tres") as CardData).effects[0] as DamageEffect).amount, 123456)
+	_import("id,name,kind,cost,effects\nwall,Wall,defense,1,block(123456)\n")
+	assert_eq(((load(CARDS + "/wall.tres") as CardData).effects[0] as BlockEffect).amount, 123456)
+	var negative: Array[Dictionary] = _make_importer().plan("id,name,kind,cost,effects\nless,Less,attack,1,damage(-1)\n")
+	assert_eq(negative[0]["status"], CardCsvImporter.STATUS_ERROR, "the closed end still holds")

@@ -7,7 +7,7 @@ extends Resource
 @export var sprite: Texture2D
 ## Placeholder colour used while there is no sprite.
 @export var placeholder_color: Color = Color(0.5, 0.3, 0.6)
-@export_range(1, 999) var max_health: int = 20
+@export_range(1, 9999, 1, "or_greater") var max_health: int = 20
 ## Ordered action loop, cycled through turn after turn.
 @export var actions: Array[EnemyActionData] = []
 
@@ -18,7 +18,7 @@ extends Resource
 @export var immune_to: Array[StringName] = []
 ## Block this enemy gains every time a player card resolves, replays included (a reactive carapace: long chains of
 ## small hits feed it, one big hit beats it).
-@export_range(0, 99) var block_per_card_resolved: int = 0
+@export_range(0, 999, 1, "or_greater") var block_per_card_resolved: int = 0
 ## Shield charges at the start of the fight: each hit on this enemy spends one charge and deals 0, whatever its size;
 ## a Sweep is one hit per enemy; charges persist across turns; Eclipse's halving and Poison ignore them.
 @export_range(0, 99) var shield_charges: int = 0

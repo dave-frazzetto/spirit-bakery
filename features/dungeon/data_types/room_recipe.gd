@@ -7,6 +7,8 @@ extends Resource
 @export var display_name: String = "Combat room"
 @export var library: SectionLibrary
 @export var ramp: EncounterRamp
+## The cosmetic props the rooms of this recipe may be dressed with (looks only; null = bare rooms).
+@export var props: CosmeticPropLibrary
 
 @export_group("Fights")
 ## Fights of a room at [member fights_base_level]; the guards of all doors count as one, the rest are optional enemies.

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="CosmeticProp" format=3]
+
+[ext_resource type="Script" path="res://features/dungeon/data_types/cosmetic_prop.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"offering_bowl"
+display_name = "Offering bowl"
+width = 0.9
+height = 0.6
+size = 1
+placements = 1
+weight = 1.0
+min_level = 1
+max_level = 99
+max_per_room = 2

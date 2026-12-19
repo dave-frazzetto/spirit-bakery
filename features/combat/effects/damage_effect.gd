@@ -9,13 +9,13 @@ extends CardEffect
 ## hit. Every count is read live, at each hit.
 
 ## Base damage.
-@export_range(0, 99) var amount: int = 2
+@export_range(0, 999, 1, "or_greater") var amount: int = 2
 ## Rude Awakening: extra damage when this hit wakes a sleeping target (0 = the hit just wakes it).
-@export_range(0, 99) var awakening_bonus: int = 0
+@export_range(0, 999, 1, "or_greater") var awakening_bonus: int = 0
 ## What the bonus counts (cards in the sequence, sleeping or charmed enemies).
 @export var bonus_per: CardEffect.Counter = CardEffect.Counter.NONE
 ## Damage added per counted thing.
-@export_range(0, 99) var bonus_amount: int = 0
+@export_range(0, 999, 1, "or_greater") var bonus_amount: int = 0
 ## The hit is multiplied by this count (Moonlight, living enemies...). None = x1. A count of 0
 ## deals 0.
 @export var multiplier: CardEffect.Counter = CardEffect.Counter.NONE
@@ -28,7 +28,7 @@ extends CardEffect
 @export var doubles_on_replay: bool = false
 ## Most damage one hit of this card does to one enemy, counters and multiplier included (Moonfall: 20). The witch's own
 ## bonuses and Weak come after it. 0 = no maximum.
-@export_range(0, 99) var max_total: int = 0
+@export_range(0, 999, 1, "or_greater") var max_total: int = 0
 
 
 func apply(ctx: Object) -> void:
