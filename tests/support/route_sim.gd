@@ -39,19 +39,8 @@ static var use_wells: bool = true
 ## walks past optional enemies). 0 takes every planned optional.
 static var optional_min_health: float = 0.5
 
-## Obi's stars in the order a player is assumed to buy them, one rank per star bought: the Heart first (it unlocks
-## sacrifice), then the defense and attack branches alternately, the healing star early. [method loadout_for_day] takes a prefix of it.
-const STAR_BUY_ORDER: Array[StringName] = [
-	&"obi_heart", &"lantern_wick", &"might_desperation", &"lantern_glow", &"lantern_wick", &"lantern_shelter",
-	&"might_desperation", &"lantern_glow", &"lantern_wick", &"might_shellbreaker", &"might_desperation",
-	&"lantern_shelter", &"lantern_glow", &"might_shellbreaker", &"might_blaze", &"lantern_shelter",
-	&"might_shellbreaker", &"might_blaze", &"might_blaze",
-]
-## Stars owned at the start of day N's run (index N - 1; past the end the last value holds). The run of a day comes
-## before that day's cafe, so day 1 has nothing. A rough estimate of a good player's Obols (about 19, 41, 88, 178,
-## 278 by the end of days 1-5 at star prices 10 + 5 per star, the Espresso Machine bought later); a sim assumption,
-## not a rule of the game.
-const STARS_BY_DAY: Array[int] = [0, 1, 2, 4, 6, 8, 9, 10]
+## The stars a good player owns day by day and the order they are bought in come from [DayProgress]
+## (`data/balance/day_progress.tres`, shared with the debug menu's "Jump to day"): [method loadout_for_day].
 
 ## Star ranks of the sim's witch: star id -> rank. Null means Obi's Heart only (the FR-34 yardstick); an empty
 ## dictionary means no star at all (sacrifice locked). Set by the runner (`stars=` / `day=`), read by [method play_run].
@@ -189,19 +178,14 @@ static func heart_only_mods() -> FamiliarModifiers:
 #endregion
 
 
-## The first [param count] stars of [constant STAR_BUY_ORDER] as star id -> rank.
+## The first [param count] stars of the assumed buy order as star id -> rank.
 static func loadout(count: int) -> Dictionary:
-	var ranks: Dictionary = {}
-	for i: int in mini(count, STAR_BUY_ORDER.size()):
-		var id: StringName = STAR_BUY_ORDER[i]
-		ranks[id] = int(ranks.get(id, 0)) + 1
-	return ranks
+	return Dictionary(DayJump.progress().loadout(count))
 
 
-## The assumed stars of day [param day]'s run (see [constant STARS_BY_DAY]).
+## The assumed stars of day [param day]'s run (see [DayProgress]).
 static func loadout_for_day(day: int) -> Dictionary:
-	var index: int = clampi(day - 1, 0, STARS_BY_DAY.size() - 1)
-	return loadout(STARS_BY_DAY[index])
+	return Dictionary(DayJump.progress().loadout_for_day(day))
 
 
 ## Familiar modifiers for [member star_ranks] (Obi's Heart only when it is null), built through FamiliarModifiers.
