@@ -7,6 +7,10 @@ extends Resource
 ## Stable id stored in GameState.bakery_upgrades. Never change after release.
 @export var id: StringName = &""
 @export var display_name: String = "Upgrade"
+## Off: the upgrade never reaches players: hidden from the spell book's Upgrades pages and the debug menu's end game,
+## and dropped from a save on load. The debug menu still lists it as "(inactive)" and can grant it; while owned its
+## effects apply. Mirrors [member CardData.active] (ADR cards-have-an-active-switch).
+@export var active: bool = true
 @export_multiline var description: String = ""
 ## Card icon; the placeholder colour is shown when empty.
 @export var icon: Texture2D
@@ -29,3 +33,7 @@ extends Resource
 @export var unlocks_milk_steamer: bool = false
 ## The kitchen garden appears: each morning it turns compost into ingredients (GardenConfig).
 @export var unlocks_garden: bool = false
+
+
+func is_active() -> bool:
+	return active

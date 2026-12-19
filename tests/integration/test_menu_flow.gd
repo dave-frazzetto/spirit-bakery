@@ -42,7 +42,7 @@ func test_debug_end_game_lands_in_the_bakery_with_everything_unlocked() -> void:
 		assert_true(GameState.get_flag(flag), "flag %s set" % flag)
 	for upgrade: BakeryUpgrade in BakeryModifiers.catalog().upgrades:
 		if upgrade != null:
-			assert_true(GameState.bakery_upgrades.has(upgrade.id), "%s owned" % upgrade.id)
+			assert_eq(GameState.bakery_upgrades.has(upgrade.id), upgrade.is_active(), "%s owned only when active" % upgrade.id)
 	var chart: StarChartData = StarChart.chart_of(&"obi")
 	assert_eq(StarChart.bought(&"obi"), chart.star_cap())
 	assert_eq(StarChart.unspent(&"obi"), 0, "the end game spends every bought star")

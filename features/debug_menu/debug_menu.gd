@@ -215,7 +215,7 @@ func _build_upgrade_toggles() -> void:
 		if upgrade == null:
 			continue
 		var toggle := CheckButton.new()
-		toggle.text = "%s  (%d)" % [upgrade.display_name, upgrade.cost]
+		toggle.text = "%s  (%d)%s" % [upgrade.display_name, upgrade.cost, "" if upgrade.is_active() else "  (inactive)"]
 		toggle.toggled.connect(func(on: bool) -> void: set_upgrade_owned(upgrade.id, on))
 		_upgrade_toggles.add_child(toggle)
 		_upgrade_buttons[upgrade.id] = toggle
@@ -560,7 +560,7 @@ func fill_stars() -> void:
 
 
 ## Debug "end game": a new game with every onboarding skipped (prologue, intro, Obi's tours and nudges: every
-## save-scoped once-only story beat counts as played), every upgrade owned, the stars of
+## save-scoped once-only story beat counts as played), every active upgrade owned, the stars of
 ## [member stars_familiar] bought up to the cap and spent down its chart, popularity at its maximum, [member end_game_obols] Obols and a full pantry; then the
 ## kitchen on day 1. The deck stays the starting deck (the Cards tab adds more).
 func start_end_game_at_bakery() -> void:
@@ -568,7 +568,7 @@ func start_end_game_at_bakery() -> void:
 	for flag: StringName in end_game_story_flags():
 		GameState.set_flag(flag)
 	for upgrade: BakeryUpgrade in BakeryModifiers.catalog().upgrades:
-		if upgrade != null:
+		if upgrade != null and upgrade.is_active():
 			UpgradeShop.grant(upgrade.id)
 	BookTabs.reveal_all_quietly()
 	fill_stars()
