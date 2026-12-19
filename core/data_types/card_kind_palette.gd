@@ -23,9 +23,6 @@ const DEFAULT_PATH := "res://data/card_kind_palette.tres"
 @export var curse_color: Color = Color(0.3, 0.62, 0.5)
 ## How much a colour is darkened for a card's body, so the light text stays readable on it (0 = the colour itself).
 @export_range(0.0, 1.0) var body_darken: float = 0.6
-@export_group("Borders")
-## Card border of Legendary (cauldron-made) cards.
-@export var legendary_border_color: Color = Color(0.7, 0.3, 1.0)
 @export_group("Kind names")
 @export var attack_name: String = "Attack"
 @export var defense_name: String = "Defense"

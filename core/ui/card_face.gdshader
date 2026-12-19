@@ -345,21 +345,23 @@ void fragment() {
 	float d_art = sd_rect(p, art_rect, 6.0);
 	float art_in = fill(d_art, aa);
 	float art_rim = fill(abs(d_art) - 1.6, aa);
+	// The art texture covers the window, keeping its aspect; sampled before any branch so its mip level comes from
+	// smooth derivatives.
+	vec2 au = (p - art_rect.xy) / art_rect.zw;
+	vec2 tex_size = vec2(textureSize(art_texture, 0));
+	float win_aspect = art_rect.z / max(art_rect.w, 1.0);
+	float tex_aspect = tex_size.x / max(tex_size.y, 1.0);
+	vec2 tuv = au;
+	if (tex_aspect > win_aspect) {
+		tuv.x = 0.5 + (au.x - 0.5) * win_aspect / tex_aspect;
+	} else {
+		tuv.y = 0.5 + (au.y - 0.5) * tex_aspect / win_aspect;
+	}
+	vec3 art_sample = texture(art_texture, tuv + look * 0.01).rgb;
 	if (art_in > 0.0) {
-		vec2 au = (p - art_rect.xy) / art_rect.zw;
 		vec3 art_col;
 		if (has_art) {
-			// Cover the window, keeping the texture's aspect.
-			vec2 tex_size = vec2(textureSize(art_texture, 0));
-			float win_aspect = art_rect.z / art_rect.w;
-			float tex_aspect = tex_size.x / max(tex_size.y, 1.0);
-			vec2 tuv = au;
-			if (tex_aspect > win_aspect) {
-				tuv.x = 0.5 + (au.x - 0.5) * win_aspect / tex_aspect;
-			} else {
-				tuv.y = 0.5 + (au.y - 0.5) * tex_aspect / win_aspect;
-			}
-			art_col = texture(art_texture, tuv + look * 0.01).rgb;
+			art_col = art_sample;
 		} else {
 			float aspect = art_rect.z / art_rect.w;
 			vec2 q = vec2((au.x * 2.0 - 1.0) * aspect, au.y * 2.0 - 1.0);

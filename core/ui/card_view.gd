@@ -24,8 +24,9 @@ const NAME_FONT_SIZE := 24
 const NAME_FONT_MIN := 22
 const TOOLTIP_SCENE: PackedScene = preload("res://core/ui/keyword_tooltip.tscn")
 const FACE_SHADER: Shader = preload("res://core/ui/card_face.gdshader")
-## Space between the frame's inside and the content (name, art, text), in pixels.
-const CONTENT_GAP := 4.0
+## Content margin (name, art, text) from the card's edge, in pixels: the layout of the old flat card, so long rules
+## text still fits [constant SIZE]; the panels are drawn just inside the frame.
+const CONTENT_MARGIN := 8
 ## Where the pointer is taken to be on a card hovered without one (a touch selection): near the top left.
 const TOUCH_POINTER := Vector2(0.3, 0.22)
 
@@ -127,7 +128,7 @@ func _ready() -> void:
 	custom_minimum_size = SIZE
 	# The panel only keeps the margins: the whole face is drawn in _draw through the face shader.
 	_frame = StyleBoxEmpty.new()
-	_frame.set_content_margin_all(CardFaceLook.get_default().frame_width + CONTENT_GAP)
+	_frame.set_content_margin_all(CONTENT_MARGIN)
 	add_theme_stylebox_override(&"panel", _frame)
 	_setup_face()
 	mouse_entered.connect(_on_pointer_over.bind(true))
@@ -394,7 +395,9 @@ func _setup_face() -> void:
 	var hex: HexedLook = HexedLook.get_default()
 	_face = ShaderMaterial.new()
 	_face.shader = FACE_SHADER
-	material = _face
+	# Set on the canvas item, not the `material` property, so the editor never saves it into the scenes that instance
+	# a card.
+	RenderingServer.canvas_item_set_material(get_canvas_item(), _face.get_rid())
 	var values: Dictionary[StringName, Variant] = {
 		&"radius_px": look.corner_radius, &"frame_px": look.frame_width, &"body_stars": look.body_stars,
 		&"selected_color": look.selected_color, &"gem_color": look.gem_color,
