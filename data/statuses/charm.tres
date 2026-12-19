@@ -6,6 +6,6 @@
 script = ExtResource("1")
 id = &"charm"
 display_name = "Charm"
-description = "Fights for you: its next attack hits another enemy. If it is alone when its turn comes, the Charm breaks and it attacks you."
+description = "Its next attack hits another enemy instead. Alone, it breaks free and attacks you."
 placeholder_color = Color(0.95, 0.55, 0.85, 1)
 shows_stacks = false

@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = &"recoil"
 display_name = "Recoil"
-description = "An enemy whose hit is stopped by your block or shield takes this much damage. Lasts until your next turn."
+description = "Until your next turn, an enemy takes this much damage when your block or Shield stops its hit."
 placeholder_color = Color(0.55, 0.78, 0.95, 1)
 max_stacks = 6
 until_next_turn = true
