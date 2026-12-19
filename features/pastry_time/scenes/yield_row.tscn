@@ -4,7 +4,7 @@
 [ext_resource type="PackedScene" path="res://core/ui/item_icon.tscn" id="2"]
 
 [node name="YieldRow" type="HBoxContainer"]
-custom_minimum_size = Vector2(0, 80)
+custom_minimum_size = Vector2(0, 68)
 theme_override_constants/separation = 20
 mouse_filter = 2
 script = ExtResource("1")

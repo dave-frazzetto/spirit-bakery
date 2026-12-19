@@ -12,7 +12,7 @@ const RARITY_NAMES: PackedStringArray = ["Common", "Uncommon", "Rare", "Legendar
 ## Folder whose CardData .tres files are the cards shown.
 @export_dir var cards_dir: String = "res://data/cards"
 ## Scale of the card in the detail panel.
-@export_range(1.0, 3.0, 0.05) var detail_card_scale: float = 1.8
+@export_range(1.0, 3.0, 0.05) var detail_card_scale: float = 1.55
 ## Colours of the keyword names / explanations in the detail panel.
 @export var keyword_color: Color = Color(1.0, 0.82, 0.4)
 @export var keyword_description_color: Color = Color(0.92, 0.9, 0.97)

@@ -42,9 +42,9 @@ corner_radius_top_right = 26
 corner_radius_bottom_right = 26
 corner_radius_bottom_left = 26
 content_margin_left = 44.0
-content_margin_top = 30.0
+content_margin_top = 20.0
 content_margin_right = 44.0
-content_margin_bottom = 30.0
+content_margin_bottom = 20.0
 shadow_color = Color(0, 0, 0, 0.35)
 shadow_size = 14
 
@@ -178,7 +178,7 @@ anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
 offset_left = -720.0
-offset_top = 250.0
+offset_top = 235.0
 offset_right = 720.0
 offset_bottom = 920.0
 grow_horizontal = 2
@@ -205,10 +205,9 @@ theme_override_styles/panel = SubResource("ListStyle")
 [node name="List" type="VBoxContainer" parent="Body/ListPanel"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 16
+theme_override_constants/separation = 10
 
 [node name="MeterLine" type="Label" parent="Body/ListPanel/List"]
-theme_type_variation = &"TextButton"
 unique_name_in_owner = true
 layout_mode = 2
 text = "Final baking meter: 82%"
@@ -217,7 +216,7 @@ theme_override_colors/font_outline_color = Color(0.1, 0.06, 0.26, 1)
 theme_override_constants/outline_size = 6
 
 [node name="Heading" type="Label" parent="Body/ListPanel/List"]
-theme_type_variation = &"TextTitle"
+theme_type_variation = &"TextHeading"
 layout_mode = 2
 text = "Baked tonight"
 theme_override_colors/font_color = Color(0.86, 0.82, 1, 1)
@@ -228,14 +227,14 @@ theme_override_constants/outline_size = 8
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 2
 
 [node name="Rule" type="HSeparator" parent="Body/ListPanel/List"]
 layout_mode = 2
 mouse_filter = 2
 
 [node name="Total" type="Label" parent="Body/ListPanel/List"]
-theme_type_variation = &"TextTitle"
+theme_type_variation = &"TextHeading"
 unique_name_in_owner = true
 layout_mode = 2
 text = "Total: 0 pastries added to your shelves"
@@ -251,6 +250,7 @@ mouse_filter = 2
 theme_override_constants/separation = 6
 
 [node name="BonusNote" type="Label" parent="Body/ListPanel/List/Notes"]
+theme_type_variation = &"TextSmall"
 unique_name_in_owner = true
 layout_mode = 2
 text = "Gold numbers: bonus pastries for a Good shift (+15% per batch)."
@@ -258,6 +258,7 @@ theme_override_colors/font_color = Color(0.85, 0.9, 0.95, 0.85)
 autowrap_mode = 3
 
 [node name="UpgradeNote" type="Label" parent="Body/ListPanel/List/Notes"]
+theme_type_variation = &"TextSmall"
 unique_name_in_owner = true
 layout_mode = 2
 text = "Blue numbers: extra pastries from your bakery upgrades."
@@ -265,6 +266,7 @@ theme_override_colors/font_color = Color(0.85, 0.9, 0.95, 0.85)
 autowrap_mode = 3
 
 [node name="CompostNote" type="Label" parent="Body/ListPanel/List/Notes"]
+theme_type_variation = &"TextSmall"
 unique_name_in_owner = true
 layout_mode = 2
 text = "Leftover ingredients went to the compost bin:"

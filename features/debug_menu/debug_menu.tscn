@@ -105,13 +105,13 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_constants/margin_left = 48
-theme_override_constants/margin_top = 32
+theme_override_constants/margin_top = 12
 theme_override_constants/margin_right = 48
-theme_override_constants/margin_bottom = 32
+theme_override_constants/margin_bottom = 12
 
 [node name="VBox" type="VBoxContainer" parent="Margin"]
 layout_mode = 2
-theme_override_constants/separation = 14
+theme_override_constants/separation = 6
 
 [node name="Title" type="Label" parent="Margin/VBox"]
 theme_type_variation = &"TextBanner"
@@ -257,9 +257,9 @@ text = "10 (Low)"
 layout_mode = 2
 metadata/_tab_index = 1
 theme_override_constants/margin_left = 32
-theme_override_constants/margin_top = 28
+theme_override_constants/margin_top = 10
 theme_override_constants/margin_right = 32
-theme_override_constants/margin_bottom = 28
+theme_override_constants/margin_bottom = 10
 
 [node name="VBox" type="VBoxContainer" parent="Margin/VBox/Tabs/Dungeon"]
 layout_mode = 2
@@ -397,14 +397,14 @@ text = "Combat Test"
 layout_mode = 2
 metadata/_tab_index = 4
 theme_override_constants/margin_left = 32
-theme_override_constants/margin_top = 28
+theme_override_constants/margin_top = 2
 theme_override_constants/margin_right = 32
-theme_override_constants/margin_bottom = 28
+theme_override_constants/margin_bottom = 2
 
 [node name="VBox" type="VBoxContainer" parent="Margin/VBox/Tabs/Familiars"]
 layout_mode = 2
 size_flags_horizontal = 4
-theme_override_constants/separation = 12
+theme_override_constants/separation = 6
 
 [node name="StarsLabel" type="Label" parent="Margin/VBox/Tabs/Familiars/VBox"]
 unique_name_in_owner = true
@@ -415,23 +415,23 @@ text = "Obi's stars: rank per star, free (0 puts it out)"
 [node name="StarToggles" type="VBoxContainer" parent="Margin/VBox/Tabs/Familiars/VBox"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_constants/separation = 4
+theme_override_constants/separation = 0
 
 [node name="GrantStarButton" type="Button" parent="Margin/VBox/Tabs/Familiars/VBox"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(520, 64)
+custom_minimum_size = Vector2(520, 52)
 text = "+1 star (free)"
 
 [node name="ResetStarsButton" type="Button" parent="Margin/VBox/Tabs/Familiars/VBox"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(520, 64)
+custom_minimum_size = Vector2(520, 52)
 text = "Reset Obi's stars (bought stars too)"
 
 [node name="BottomBar" type="HBoxContainer" parent="Margin/VBox"]
 layout_mode = 2
-theme_override_constants/separation = 24
+theme_override_constants/separation = 12
 alignment = 1
 
 [node name="FreshGameButton" type="Button" parent="Margin/VBox/BottomBar"]
@@ -463,11 +463,11 @@ text = "Go to bakery"
 [node name="DeleteSaveButton" type="Button" parent="Margin/VBox/BottomBar"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(300, 64)
+custom_minimum_size = Vector2(0, 64)
 text = "Delete save"
 
 [node name="BackButton" type="Button" parent="Margin/VBox/BottomBar"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(220, 64)
+custom_minimum_size = Vector2(0, 64)
 text = "Back"

@@ -46,7 +46,7 @@ func _add_entry(ingredient: IngredientData, text: String, x: float) -> void:
 	label.no_depth_test = true
 	label.render_priority = 3
 	label.modulate = TEXT_COLOR
-	label.outline_size = 12
+	label.outline_size = 8
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	label.position = Vector3(x + 0.08, -0.04, 0)
 	add_child(label)

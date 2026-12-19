@@ -103,6 +103,10 @@ func apply_to_theme(theme: Theme) -> void:
 		var button_type := StringName("Button" + ROLE_NAMES[role])
 		theme.set_type_variation(button_type, &"Button")
 		theme.set_font_size(&"font_size", button_type, size_of(role))
+		var italic_type := StringName(button_type + "Italic")
+		theme.set_type_variation(italic_type, &"Button")
+		theme.set_font(&"font", italic_type, italic)
+		theme.set_font_size(&"font_size", italic_type, size_of(role))
 	_apply_rich(theme, &"RichTextLabel", Role.BODY)
 	theme.set_type_variation(&"RichSmall", &"RichTextLabel")
 	_apply_rich(theme, &"RichSmall", Role.SMALL)
@@ -118,8 +122,14 @@ func apply_to_screen_theme(theme: Theme) -> void:
 		if not game.has_font_size(&"font_size", role_type) or game.get_type_variation_base(role_type) == &"":
 			continue
 		theme.set_font_size(&"font_size", type, game.get_font_size(&"font_size", role_type))
-		if game.get_type_variation_base(role_type) == &"Label":
+		# Plain button types carry no font of their own: the game's default font is the right one.
+		if theme_names_font(game, role_type):
 			theme.set_font(&"font", type, game.get_font(&"font", role_type))
+
+
+## True when [param theme] sets a font on [param type] itself ([method Theme.has_font] is also true for the default font).
+static func theme_names_font(theme: Theme, type: StringName) -> bool:
+	return theme.get_font_list(type).has("font")
 
 
 func _apply_rich(theme: Theme, type: StringName, role: Role) -> void:

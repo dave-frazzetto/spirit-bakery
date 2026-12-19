@@ -8,6 +8,7 @@ size_flags_vertical = 3
 mouse_filter = 1
 theme_override_constants/separation = 8
 script = ExtResource("1")
+entries_per_page = 2
 
 [node name="ObolsRow" type="HBoxContainer" parent="."]
 layout_mode = 2

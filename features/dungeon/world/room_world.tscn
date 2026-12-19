@@ -57,6 +57,6 @@ pixel_size = 0.005
 billboard = 1
 no_depth_test = true
 modulate = Color(1, 0.92, 0.45, 1)
-outline_size = 12
+outline_size = 8
 text = "E: gather"
 script = ExtResource("world_text")

@@ -28,7 +28,7 @@ corner_radius_bottom_right = 12
 corner_radius_bottom_left = 12
 
 [node name="TraySlot" type="Button"]
-custom_minimum_size = Vector2(136, 136)
+custom_minimum_size = Vector2(136, 156)
 theme_override_styles/normal = SubResource("slot")
 theme_override_styles/hover = SubResource("slot_hover")
 theme_override_styles/pressed = SubResource("slot_hover")

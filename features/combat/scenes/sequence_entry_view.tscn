@@ -36,6 +36,7 @@ mouse_filter = 2
 theme_override_constants/separation = 4
 
 [node name="NameLabel" type="Label" parent="HBox/VBox/NameRow"]
+theme_type_variation = &"TextSmallBold"
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3

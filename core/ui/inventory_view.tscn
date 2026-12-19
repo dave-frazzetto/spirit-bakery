@@ -85,6 +85,11 @@ theme_override_constants/h_separation = 30
 theme_override_constants/v_separation = 10
 columns = 5
 
+[node name="CloseGap" type="Control" parent="Center/Panel/Margin/VBox"]
+custom_minimum_size = Vector2(0, 8)
+layout_mode = 2
+mouse_filter = 2
+
 [node name="CloseButton" type="Button" parent="Center/Panel/Margin/VBox"]
 theme_type_variation = &"ButtonBody"
 unique_name_in_owner = true

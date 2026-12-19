@@ -185,7 +185,7 @@ text = "End Turn"
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 1520.0
-offset_top = 856.0
+offset_top = 842.0
 offset_right = 1750.0
 offset_bottom = 1068.0
 

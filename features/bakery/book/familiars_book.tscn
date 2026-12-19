@@ -24,7 +24,7 @@ unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 1
 theme_override_constants/h_separation = 56
-theme_override_constants/v_separation = 18
+theme_override_constants/v_separation = 10
 columns = 2
 
 [node name="Rule" type="HSeparator" parent="."]

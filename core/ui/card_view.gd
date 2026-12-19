@@ -18,6 +18,8 @@ signal hovered_changed(view: CardView, is_hovered: bool)
 signal touch_drag_started(view: CardView)
 
 const SIZE := Vector2(252, 350)
+const ART_HEIGHT := 86.0
+const MIN_ART_HEIGHT := 24.0
 const TOOLTIP_SCENE: PackedScene = preload("res://core/ui/keyword_tooltip.tscn")
 
 @export var card: CardData:
@@ -90,6 +92,7 @@ var spend_preview: int = -1:
 @export_range(0, 60) var spore_blob_count: int = 22
 @export_group("")
 
+@onready var _inset: MarginContainer = %Inset
 @onready var _name_label: Label = %NameLabel
 @onready var _cost_label: Label = %CostLabel
 @onready var _art: ArtView = %Art
@@ -251,6 +254,7 @@ func _refresh() -> void:
 	_fit_name()
 	_refresh_cost()
 	_rules_label.text = _rules_bbcode()
+	_fit_art.call_deferred()
 	var kind_name: String = CardKindPalette.get_default().name_of(card.kind)
 	_rarity_label.text = kind_name if card.rarity == CardData.Rarity.COMMON else "%s · %s" % [kind_name, ["", "Uncommon", "Rare", "Legendary"][card.rarity]]
 	_art.texture = card.art
@@ -314,14 +318,41 @@ static func _bb_escape(text: String) -> String:
 	return text.replace("[", "[lb]")
 
 
+## A card with a lot of rules text gives its art strip the height it needs: the card stays [constant SIZE] tall instead
+## of growing (the art keeps at least [constant MIN_ART_HEIGHT]).
+func _fit_art() -> void:
+	if not is_inside_tree() or card == null:
+		return
+	_art.custom_minimum_size.y = ART_HEIGHT
+	_art.visible = true
+	var vbox: Control = _art.get_parent() as Control
+	var excess: float = vbox.get_combined_minimum_size().y + 16.0 - SIZE.y
+	_rules_label.add_theme_constant_override(&"line_separation", -5)
+	if excess > 0.0:
+		_art.custom_minimum_size.y = maxf(MIN_ART_HEIGHT, ART_HEIGHT - excess)
+		excess -= ART_HEIGHT - _art.custom_minimum_size.y
+	if excess > 0.0:
+		# Still too tall (a merged card): tighter lines, then no art strip at all.
+		_rules_label.add_theme_constant_override(&"line_separation", -9)
+		excess = vbox.get_combined_minimum_size().y + 16.0 - SIZE.y
+		if excess > 0.0:
+			_art.visible = false
+
+
 ## Long names (merged cards) drop to the readable minimum, then wrap onto more lines (the label autowraps).
 func _fit_name() -> void:
 	var font: Font = _name_label.get_theme_font(&"font")
-	var width: float = SIZE.x - 80.0  # the name shares its row with the cost corner
+	# The name shares its row with the cost corner, between the card's margins.
+	var width: float = SIZE.x - 16.0 - 2.0 * _side_inset() - _cost_label.custom_minimum_size.x
 	var role := TextStyle.Role.BODY
 	if font != null and font.get_string_size(_name_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, TextStyle.px(role)).x > width:
 		role = TextStyle.Role.SMALL
 	_name_label.theme_type_variation = TextStyle.label_type(role)
+
+
+## Room left free inside the card's margin: none, or the width of a hexed card's ring.
+func _side_inset() -> int:
+	return ceili(HexedLook.get_default().border_width) + 1 if card != null and card.hexed else 0
 
 
 func _refresh_cost() -> void:
@@ -353,6 +384,10 @@ func _refresh_style() -> void:
 	_style.border_color = Color(0.3, 1.0, 0.5) if selected else rarity_border
 	_style.set_corner_radius_all(10)
 	_style.set_content_margin_all(8)
+	# A hexed card's ring runs along the inside of the margin: the text and the art keep clear of it.
+	var inset: int = _side_inset()
+	_inset.add_theme_constant_override(&"margin_left", inset)
+	_inset.add_theme_constant_override(&"margin_right", inset)
 	for side: int in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
 		_frame.set_content_margin(side, _style.get_margin(side))
 	queue_redraw()

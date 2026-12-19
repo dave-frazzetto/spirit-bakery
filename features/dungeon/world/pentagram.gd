@@ -43,7 +43,7 @@ func _ready() -> void:
 	_label = WorldText.new()
 	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_label.pixel_size = 0.005
-	_label.outline_size = 10
+	_label.outline_size = 8
 	_label.position = Vector3(0, 0.4, radius + 0.3)
 	add_child(_label, false, Node.INTERNAL_MODE_FRONT)
 	_refresh()

@@ -45,7 +45,8 @@ static func bake(style: TextStyle) -> Error:
 	return OK
 
 
-## Sets the import options the game needs on every font file of [param style] ([constant IMPORT_OPTIONS]). Returns the files whose options changed: they need a reimport.
+## Sets the import options the game needs on every font file of [param style] ([constant IMPORT_OPTIONS]). Returns the files whose
+## options changed: they need a reimport.
 static func prepare_fonts(style: TextStyle) -> PackedStringArray:
 	var changed := PackedStringArray()
 	for font: Font in [style.regular, style.italic, style.bold, style.bold_italic]:
