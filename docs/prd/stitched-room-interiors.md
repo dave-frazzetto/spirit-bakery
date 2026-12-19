@@ -51,9 +51,9 @@ Room interiors only. The map graph (`DungeonMapData`, 12 nodes, 7 levels, node k
 
 ## As built
 
-- Data: `data/dungeon/sections/*.tscn` (66 starter sections written by `tools/rooms/build_sections.py`: entries, corridors, gates with a blocker, corners, hubs, chambers, door bays, feature chambers), `section_library.tres`, `encounter_ramp.tres` (read from the hand-made map's encounters per level), `recipes/combat_room.tres` and `perk_room.tres`. The real map sets a recipe on every node but `n0_edge` and the final room; each keeps its hand-made `room` and `well_spot` as the fallback.
+- Data: `data/dungeon/sections/*.tscn` (66 starter sections written by `tools/rooms/build_sections.py`: entries, corridors, gates with a blocker, corners, hubs, chambers, door bays, feature chambers), `section_library.tres`, `encounter_ramp.tres` (read from the hand-made map's encounters per level), `recipes/combat_room.tres` and `perk_room.tres`. The real map sets a recipe on every node but `n0_edge` and the final room; those two keep their unique hand-made `room` (`data/dungeon/unique_rooms/`); the others have no `room` or `well_spot` any more.
 - Code: `SectionData`, `SectionLibrary`, `RoomRecipe`, `EncounterRamp(+Entry)` (data_types), `SectionInfo`, `SectionLint`, `WalkGrid`, `RoomPlan`, `RoomGenerator`, `RoomPlanCheck`, `RoomSeed` (logic, node-free), `RoomSection`, `SectionSocket`, `RoomAssembler`, `RoomBuilder` (world).
-- `RoomBuilder.build` tries the node's seeds in turn (`hash(run_seed, node id, attempt)`) until a plan passes `RoomPlanCheck`; only after `max_attempts` does `DungeonRun` play the hand-made room (and warns with the seed). The seeded sweeps in the tests count zero fallbacks.
+- `RoomBuilder.build` tries the node's seeds in turn (`hash(run_seed, node id, attempt)`) until a plan passes `RoomPlanCheck`; only after `max_attempts` (400) with none passing does `DungeonRun` end the run and go home with an error (there is no hand-made room any more). The seeded sweeps in the tests count zero fallbacks.
 - Saves: `SaveFile.SAVE_VERSION` is 7; a run stores `library` (`DungeonMapData.library_version()`, the highest `SectionLibrary.version` of the map's recipes) and a mismatch drops the run. Wells: `MapNodeData.can_have_well()` accepts a node whose recipe may place one.
 - Debug: the debug menu's Dungeon tab shows the room's seed and rebuilds the room from a seed (`LiveRunControl.get_room_seed` / `rebuild_room`); `tools/rooms/shoot_room.tscn -- stitch <out_dir> <node_id> [run_seed]` photographs a stitched room.
 - Tests: the older flow tests walk stitched rooms too (`DungeonTestSupport.load_map()` keeps the recipes; FR-14 was amended). New: `test_room_generator`, `test_room_plan_check`, `test_walk_grid`, `test_section_lint`, `test_section_library`, `test_encounter_ramp`, `test_stitched_run_save` (unit) and `test_stitched_rooms` (real data through `RoomLayoutCheck.check_stitched`, including the camera frustum).
@@ -62,7 +62,7 @@ Room interiors only. The map graph (`DungeonMapData`, 12 nodes, 7 levels, node k
 
 1. Section format: `RoomSection`, `SectionSocket`, `SectionData`, the linter, and the first sections sliced from existing rooms (their groups are already sections).
 2. Generator: `RoomRecipe`, `RoomGenerator`, `RoomPlan`, `EncounterRamp`, node-free tests and the seeded sweep.
-3. Assembly and hook-in: `RoomAssembler`, `MapNodeData.recipe`, the fallback, `library_version`, the debug menu seed and the preview tool; recipes for combat and perk rooms on the real map.
+3. Assembly and hook-in: `RoomAssembler`, `MapNodeData.recipe`, `RoomPlanner`, `library_version`, the debug menu seed and the preview tool; recipes for combat and perk rooms on the real map.
 
 ## Success Metrics
 

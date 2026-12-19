@@ -192,7 +192,7 @@ tests/run_tests.sh -gselect=test_full_loop   # whole-game playthroughs (also tes
 tests/run_tests.sh -gselect=test_room_layouts   # every room of the map through the layout checker (tools/rooms/shoot_room.tscn photographs one)
 $GODOT --headless --path . -s tests/support/run_route_sim.gd -- 200   # FR-34 difficulty yardstick: full runs on the real map, greedy bot, rarest + random picks (~2.5 min; parallel processes by seed offset, then `-- merge <outputs>`, see the script header)
 $GODOT --headless --path . -s tests/support/run_combat_sim.gd -- 100 300   # combat balance sim: bots x fights (default fight mite_pair, the first ramp fight)
-$GODOT --path . res://tools/perf/explore_bench.tscn -- 8 combat_room final_room   # windowed exploring benchmark (frame times, hitches, jerk)
+$GODOT --path . res://tools/perf/explore_bench.tscn -- 8 abyss_edge_room room_n6_final   # windowed exploring benchmark (frame times, hitches, jerk)
 $GODOT --headless --path . -s addons/card_importer/import_cards.gd -- cards.csv   # card import dry run (--apply, --catalog, --export=cards.json)
 python3 tools/card_lab/serve.py           # Card Lab connected to this project: edit cards in the browser, Save to Godot writes the .tres
 python3 tools/music/build_song.py         # rebuild the night shift song stems, chart and jingles (see tools/music/README.md)

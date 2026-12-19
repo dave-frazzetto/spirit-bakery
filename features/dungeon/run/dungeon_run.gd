@@ -488,8 +488,11 @@ func get_room_seed() -> int:
 func rebuild_room(seed_value: int) -> bool:
 	if _state != State.EXPLORING or run == null or run.get_current_node() == null or run.get_current_node().recipe == null:
 		return false
+	var node: MapNodeData = run.get_current_node()
+	if seed_value >= 0 and RoomPlanner.plan(node, _next_nodes.size(), run.rng.seed, seed_value) == null:
+		return false # that seed gives no valid room: keep the one on screen
 	_room_seed_override = seed_value
-	_load_node(run.get_current_node())
+	_load_node(node)
 	return true
 
 func _load_node(node: MapNodeData, resuming: bool = false, room_state: Dictionary = {}) -> void:
@@ -515,7 +518,10 @@ func _load_node(node: MapNodeData, resuming: bool = false, room_state: Dictionar
 		# A stitched node whose every attempt failed its checks (practically impossible: the recipe tries hundreds of
 		# seeds), or a node with neither a recipe nor a room. There is no room to play: end the run rather than hang.
 		push_error("DungeonRun: no room for node '%s' (%s)" % [node.id, "no stitched layout passed its checks" if node.recipe != null else "no recipe and no room"])
+		# End like a lost run (what was gathered is kept) and go home, so the player is never left on an empty screen.
+		_end_run(false)
 		_set_state(State.ENDED)
+		SceneRouter.goto(bakery_scene_id)
 		return
 	if resuming:
 		_world.restore_state(room_state)
