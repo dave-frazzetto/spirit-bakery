@@ -22,18 +22,6 @@
 [ext_resource type="Resource" path="res://data/encounters/mite_and_creature.tres" id="e_mite_and_creature"]
 [ext_resource type="Resource" path="res://data/encounters/sac_lone.tres" id="e_sac_lone"]
 
-[sub_resource type="Resource" id="a_flour"]
-script = ExtResource("ia")
-ingredient = ExtResource("i_flour")
-
-[sub_resource type="Resource" id="a_sugar"]
-script = ExtResource("ia")
-ingredient = ExtResource("i_sugar")
-
-[sub_resource type="Resource" id="a_frog"]
-script = ExtResource("ia")
-ingredient = ExtResource("i_frog_eyes")
-
 [sub_resource type="Resource" id="a_butter"]
 script = ExtResource("ia")
 ingredient = ExtResource("i_butter")
@@ -42,10 +30,26 @@ ingredient = ExtResource("i_butter")
 script = ExtResource("ia")
 ingredient = ExtResource("i_glowing_mushroom")
 
-[sub_resource type="Resource" id="a_bat2"]
+[sub_resource type="Resource" id="IA_trim_bat_wings_2"]
 script = ExtResource("ia")
 ingredient = ExtResource("i_bat_wings")
 amount = 2
+
+[sub_resource type="Resource" id="IA_trim_flour_1"]
+script = ExtResource("ia")
+ingredient = ExtResource("i_flour")
+
+[sub_resource type="Resource" id="IA_trim_frog_eyes_1"]
+script = ExtResource("ia")
+ingredient = ExtResource("i_frog_eyes")
+
+[sub_resource type="Resource" id="IA_trim_glowing_mushroom_1"]
+script = ExtResource("ia")
+ingredient = ExtResource("i_glowing_mushroom")
+
+[sub_resource type="Resource" id="IA_trim_sugar_1"]
+script = ExtResource("ia")
+ingredient = ExtResource("i_sugar")
 
 [node name="RoomN3aAltar" type="Node3D"]
 script = ExtResource("rl")
@@ -93,19 +97,10 @@ size = Vector3(0.5, 0.7, 5.25)
 [node name="Bush" parent="WestChamber" instance=ExtResource("gs")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16, 0, 4.5)
 label_text = "bush"
-yields = Array[ExtResource("ia")]([SubResource("a_flour"), SubResource("a_mushroom")])
-presses = 2
+yields = Array[ExtResource("ia")]([SubResource("IA_trim_flour_1"), SubResource("IA_trim_sugar_1")])
+presses = 1
 color = Color(0.22, 0.45, 0.25, 1)
 block_size = Vector2(1.1, 0.8)
-
-[node name="Barrel" parent="WestChamber" instance=ExtResource("gs")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 0, -5)
-label_text = "barrel"
-yields = Array[ExtResource("ia")]([SubResource("a_flour"), SubResource("a_sugar")])
-presses = 1
-color = Color(0.55, 0.36, 0.2, 1)
-decoration = 4
-block_size = Vector2(0.9, 1)
 
 [node name="WellTree" parent="WestChamber" instance=ExtResource("gs")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, 0, 5.2)
@@ -215,19 +210,10 @@ body_size = Vector3(1.6, 2, 1.6)
 [node name="Bush" parent="EastChamber" instance=ExtResource("gs")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, 0, -5)
 label_text = "bush"
-yields = Array[ExtResource("ia")]([SubResource("a_frog"), SubResource("a_mushroom")])
-presses = 2
+yields = Array[ExtResource("ia")]([SubResource("IA_trim_frog_eyes_1"), SubResource("IA_trim_glowing_mushroom_1")])
+presses = 1
 color = Color(0.22, 0.45, 0.25, 1)
 block_size = Vector2(1.1, 0.8)
-
-[node name="Barrel" parent="EastChamber" instance=ExtResource("gs")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, 0, -5.5)
-label_text = "barrel"
-yields = Array[ExtResource("ia")]([SubResource("a_flour"), SubResource("a_butter")])
-presses = 1
-color = Color(0.55, 0.36, 0.2, 1)
-decoration = 4
-block_size = Vector2(0.9, 1)
 
 [node name="TunnelNorth" type="Node3D" parent="."]
 
@@ -298,8 +284,8 @@ script = ExtResource("fs")
 [node name="BatWings" parent="FeatureChamber" instance=ExtResource("gs")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.5, 0, -23)
 label_text = "bat wings"
-yields = Array[ExtResource("ia")]([SubResource("a_bat2")])
-presses = 2
+yields = Array[ExtResource("ia")]([SubResource("IA_trim_bat_wings_2")])
+presses = 1
 color = Color(0.6, 0.55, 0.4, 1)
 block_size = Vector2(0.9, 0.8)
 

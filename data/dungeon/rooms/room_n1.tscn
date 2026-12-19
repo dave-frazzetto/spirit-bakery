@@ -21,14 +21,6 @@
 [ext_resource type="Resource" path="res://data/ingredients/glowing_mushroom.tres" id="ing_mushroom"]
 [ext_resource type="Resource" path="res://data/ingredients/spirit_essence.tres" id="ing_essence"]
 
-[sub_resource type="Resource" id="IA_flour"]
-script = ExtResource("6_ia")
-ingredient = ExtResource("ing_flour")
-
-[sub_resource type="Resource" id="IA_sugar"]
-script = ExtResource("6_ia")
-ingredient = ExtResource("ing_sugar")
-
 [sub_resource type="Resource" id="IA_frog"]
 script = ExtResource("6_ia")
 ingredient = ExtResource("ing_frog")
@@ -37,17 +29,21 @@ ingredient = ExtResource("ing_frog")
 script = ExtResource("6_ia")
 ingredient = ExtResource("ing_bat")
 
-[sub_resource type="Resource" id="IA_butter"]
+[sub_resource type="Resource" id="IA_trim_bat_wings_1"]
+script = ExtResource("6_ia")
+ingredient = ExtResource("ing_bat")
+
+[sub_resource type="Resource" id="IA_trim_butter_1"]
 script = ExtResource("6_ia")
 ingredient = ExtResource("ing_butter")
 
-[sub_resource type="Resource" id="IA_mushroom"]
+[sub_resource type="Resource" id="IA_trim_flour_1"]
 script = ExtResource("6_ia")
-ingredient = ExtResource("ing_mushroom")
+ingredient = ExtResource("ing_flour")
 
-[sub_resource type="Resource" id="IA_essence"]
+[sub_resource type="Resource" id="IA_trim_sugar_1"]
 script = ExtResource("6_ia")
-ingredient = ExtResource("ing_essence")
+ingredient = ExtResource("ing_sugar")
 
 [node name="RoomN1" type="Node3D"]
 script = ExtResource("1_rl")
@@ -98,18 +94,10 @@ collision_mask = 0
 script = ExtResource("3_w")
 size = Vector3(0.5, 0.7, 13.5)
 
-[node name="Barrel" parent="EntryBay" instance=ExtResource("4_gs")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, 4)
-label_text = "barrel"
-yields = Array[ExtResource("6_ia")]([SubResource("IA_flour"), SubResource("IA_sugar")])
-color = Color(0.55, 0.36, 0.2, 1)
-decoration = 4
-block_size = Vector2(0.9, 1)
-
 [node name="Bush" parent="EntryBay" instance=ExtResource("4_gs")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 0, -4.5)
-yields = Array[ExtResource("6_ia")]([SubResource("IA_sugar"), SubResource("IA_essence")])
-presses = 2
+yields = Array[ExtResource("6_ia")]([SubResource("IA_trim_flour_1"), SubResource("IA_trim_sugar_1")])
+presses = 1
 color = Color(0.22, 0.45, 0.25, 1)
 decoration = 0
 block_size = Vector2(1.1, 0.8)
@@ -483,47 +471,13 @@ collision_mask = 0
 script = ExtResource("3_w")
 size = Vector3(0.5, 0.7, 13.5)
 
-[node name="Tree" parent="NorthArm" instance=ExtResource("4_gs")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0, -22)
-label_text = "tree"
-yields = Array[ExtResource("6_ia")]([SubResource("IA_butter"), SubResource("IA_mushroom")])
-presses = 2
-color = Color(0.2, 0.5, 0.22, 1)
-decoration = 3
-block_size = Vector2(1.2, 1.7)
-
 [node name="Bush" parent="SouthArm" instance=ExtResource("4_gs")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0, 22)
-yields = Array[ExtResource("6_ia")]([SubResource("IA_sugar"), SubResource("IA_essence")])
-presses = 2
+yields = Array[ExtResource("6_ia")]([SubResource("IA_trim_butter_1"), SubResource("IA_trim_bat_wings_1")])
+presses = 1
 color = Color(0.22, 0.45, 0.25, 1)
 decoration = 0
 block_size = Vector2(1.1, 0.8)
-
-[node name="Bush" parent="NorthPocket" instance=ExtResource("4_gs")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 0, -17)
-yields = Array[ExtResource("6_ia")]([SubResource("IA_flour"), SubResource("IA_sugar")])
-presses = 2
-color = Color(0.22, 0.45, 0.25, 1)
-decoration = 0
-block_size = Vector2(1.1, 0.8)
-
-[node name="Barrel" parent="WestPocket" instance=ExtResource("4_gs")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -39, 0, -16.5)
-label_text = "barrel"
-yields = Array[ExtResource("6_ia")]([SubResource("IA_flour"), SubResource("IA_sugar")])
-color = Color(0.55, 0.36, 0.2, 1)
-decoration = 4
-block_size = Vector2(0.9, 1)
-
-[node name="Tree" parent="SouthPocket" instance=ExtResource("4_gs")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25, 0, 19)
-label_text = "tree"
-yields = Array[ExtResource("6_ia")]([SubResource("IA_butter"), SubResource("IA_mushroom")])
-presses = 2
-color = Color(0.2, 0.5, 0.22, 1)
-decoration = 3
-block_size = Vector2(1.2, 1.7)
 
 [node name="DoorNorth" parent="NorthArm" instance=ExtResource("9_ed")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22, 0, -28)

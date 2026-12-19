@@ -25,47 +25,23 @@
 [ext_resource type="Resource" path="res://data/encounters/sacs_and_beetle.tres" id="e_sacs_and_beetle"]
 [ext_resource type="Resource" path="res://data/encounters/wisp_lone.tres" id="e_wisp_lone"]
 
-[sub_resource type="Resource" id="amt_bat_wings_1"]
-script = ExtResource("gs_amount")
-ingredient = ExtResource("ing_bat_wings")
-amount = 1
-
-[sub_resource type="Resource" id="amt_butter_1"]
-script = ExtResource("gs_amount")
-ingredient = ExtResource("ing_butter")
-amount = 1
-
-[sub_resource type="Resource" id="amt_flour_1"]
+[sub_resource type="Resource" id="IA_trim_flour_1"]
 script = ExtResource("gs_amount")
 ingredient = ExtResource("ing_flour")
-amount = 1
 
-[sub_resource type="Resource" id="amt_flour_2"]
-script = ExtResource("gs_amount")
-ingredient = ExtResource("ing_flour")
-amount = 2
-
-[sub_resource type="Resource" id="amt_frog_eyes_1"]
-script = ExtResource("gs_amount")
-ingredient = ExtResource("ing_frog_eyes")
-amount = 1
-
-[sub_resource type="Resource" id="amt_glowing_mushroom_1"]
+[sub_resource type="Resource" id="IA_trim_glowing_mushroom_1"]
 script = ExtResource("gs_amount")
 ingredient = ExtResource("ing_glowing_mushroom")
-amount = 1
 
-[sub_resource type="Resource" id="amt_spirit_essence_1"]
+[sub_resource type="Resource" id="IA_trim_spirit_essence_1"]
 script = ExtResource("gs_amount")
 ingredient = ExtResource("ing_spirit_essence")
-amount = 1
 
-[sub_resource type="Resource" id="amt_sugar_1"]
+[sub_resource type="Resource" id="IA_trim_sugar_1"]
 script = ExtResource("gs_amount")
 ingredient = ExtResource("ing_sugar")
-amount = 1
 
-[sub_resource type="Resource" id="amt_sugar_2"]
+[sub_resource type="Resource" id="IA_trim_sugar_2"]
 script = ExtResource("gs_amount")
 ingredient = ExtResource("ing_sugar")
 amount = 2
@@ -117,20 +93,11 @@ size = Vector3(0.5, 0.7, 12.5)
 [node name="Bush" parent="SpawnArea" instance=ExtResource("gs")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 0, 8)
 label_text = "bush"
-yields = Array[ExtResource("gs_amount")]([SubResource("amt_flour_1"), SubResource("amt_sugar_1")])
-presses = 2
+yields = Array[ExtResource("gs_amount")]([SubResource("IA_trim_flour_1"), SubResource("IA_trim_sugar_1")])
+presses = 1
 color = Color(0.22, 0.45, 0.25, 1)
 decoration = 2
 block_size = Vector2(1.1, 0.8)
-
-[node name="Barrel" parent="SpawnArea" instance=ExtResource("gs")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, 7.5)
-label_text = "barrel"
-yields = Array[ExtResource("gs_amount")]([SubResource("amt_butter_1")])
-presses = 2
-color = Color(0.5, 0.35, 0.2, 1)
-decoration = 4
-block_size = Vector2(1.0, 0.9)
 
 [node name="Awning0" parent="SpawnArea" instance=ExtResource("bb")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.8, 1.1, 0.5)
@@ -281,20 +248,11 @@ optional_slot = 3
 [node name="Tree" parent="MarketStreet" instance=ExtResource("gs")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 0, -19)
 label_text = "tree"
-yields = Array[ExtResource("gs_amount")]([SubResource("amt_glowing_mushroom_1"), SubResource("amt_spirit_essence_1")])
-presses = 2
+yields = Array[ExtResource("gs_amount")]([SubResource("IA_trim_glowing_mushroom_1"), SubResource("IA_trim_spirit_essence_1")])
+presses = 1
 color = Color(0.2, 0.4, 0.22, 1)
 decoration = 3
 block_size = Vector2(1.4, 2.2)
-
-[node name="Barrel" parent="MarketStreet" instance=ExtResource("gs")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, 0, -14.8)
-label_text = "barrel"
-yields = Array[ExtResource("gs_amount")]([SubResource("amt_flour_2")])
-presses = 2
-color = Color(0.5, 0.35, 0.2, 1)
-decoration = 4
-block_size = Vector2(1.0, 0.9)
 
 [node name="WestAnnex" type="Node3D" parent="."]
 
@@ -338,24 +296,6 @@ size = Vector3(0.5, 0.7, 4.5)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27, 0, -17)
 encounter = ExtResource("e_puffcap_swarm")
 optional_slot = 1
-
-[node name="Bush" parent="WestAnnex" instance=ExtResource("gs")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -29.5, 0, -12.5)
-label_text = "bush"
-yields = Array[ExtResource("gs_amount")]([SubResource("amt_frog_eyes_1"), SubResource("amt_flour_1")])
-presses = 2
-color = Color(0.22, 0.45, 0.25, 1)
-decoration = 2
-block_size = Vector2(1.1, 0.8)
-
-[node name="Barrel" parent="WestAnnex" instance=ExtResource("gs")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -29.5, 0, -22)
-label_text = "barrel"
-yields = Array[ExtResource("gs_amount")]([SubResource("amt_bat_wings_1")])
-presses = 2
-color = Color(0.5, 0.35, 0.2, 1)
-decoration = 4
-block_size = Vector2(1.0, 0.9)
 
 [node name="Banner0" parent="WestAnnex" instance=ExtResource("bb")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -31.2, 1.4, -17)
@@ -424,15 +364,6 @@ size = Vector3(0.5, 0.7, 12.5)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17, 0, 5)
 encounter = ExtResource("e_creature_moth_beetle")
 optional_slot = 2
-
-[node name="Tree" parent="SpiceCourt" instance=ExtResource("gs")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21.5, 0, 7.5)
-label_text = "tree"
-yields = Array[ExtResource("gs_amount")]([SubResource("amt_butter_1"), SubResource("amt_sugar_1")])
-presses = 2
-color = Color(0.2, 0.4, 0.22, 1)
-decoration = 3
-block_size = Vector2(1.4, 2.2)
 
 [node name="SpiceSack0" parent="SpiceCourt" instance=ExtResource("bb")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.5, 0.5, 8.5)
@@ -598,24 +529,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 42, 0, -12.5)
 encounter = ExtResource("e_husk_and_puffcap")
 optional_slot = 5
 
-[node name="Barrel" parent="BackAlleyLoop" instance=ExtResource("gs")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 53.5, 0, -12.5)
-label_text = "barrel"
-yields = Array[ExtResource("gs_amount")]([SubResource("amt_butter_1"), SubResource("amt_sugar_1")])
-presses = 2
-color = Color(0.5, 0.35, 0.2, 1)
-decoration = 4
-block_size = Vector2(1.0, 0.9)
-
-[node name="Bush" parent="BackAlleyLoop" instance=ExtResource("gs")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 53.5, 0, -31.5)
-label_text = "bush"
-yields = Array[ExtResource("gs_amount")]([SubResource("amt_glowing_mushroom_1"), SubResource("amt_frog_eyes_1")])
-presses = 2
-color = Color(0.22, 0.45, 0.25, 1)
-decoration = 2
-block_size = Vector2(1.1, 0.8)
-
 [node name="FeatureChamber" type="Node3D" parent="."]
 
 [node name="TunnelGround" type="MeshInstance3D" parent="FeatureChamber"]
@@ -679,8 +592,8 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 72, 0, -23)
 [node name="SugarJar" parent="FeatureChamber" instance=ExtResource("gs")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 69.7, 0, -20.8)
 label_text = "sugar jar"
-yields = Array[ExtResource("gs_amount")]([SubResource("amt_sugar_2")])
-presses = 2
+yields = Array[ExtResource("gs_amount")]([SubResource("IA_trim_sugar_2")])
+presses = 1
 color = Color(0.9, 0.9, 0.95, 1)
 decoration = 2
 block_size = Vector2(0.8, 0.9)
