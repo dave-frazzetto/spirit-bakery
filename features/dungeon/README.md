@@ -85,7 +85,7 @@ greeting beat is once per shop node per run). Beats live in `data/story` (design
 
 Scene id `prologue` (`run/prologue_run.tscn`): an inherited `dungeon_run.tscn` whose `prologue` field holds
 `data/dungeon/prologue.tres` (`PrologueSettings`: map, deck, start health, fall, ambush, flashback text and fade,
-next scene: structure only). New Game routes there. The map `data/dungeon/prologue_map.tscn` is one final stop with no links,
+next scene: structure only). New Game routes there. The map is one final stop with no links (`PrologueSettings.build_map()`, built in code from `room`),
 played in its own room `data/dungeon/unique_rooms/prologue_room.tscn`: a dark copy of the abyss edge (`light_scale` 0.35) whose
 door is a dead end (`ExitDoor.dead_end`: looks closed, never opens, leads nowhere, keeps its guard) and whose guard is
 `data/encounters/prologue_abyss_devourer.tres` (the Abyss Devourer alone: 5000 HP, used only here, four attacks that grow until the last one kills through any block). It is not connected to the dungeon map. The deck is `data/decks/intro.tres` (its own hidden cost-1 cards `data/cards/prologue_*.tres`, never in the reward pool: no sequence can
@@ -156,7 +156,7 @@ In a depth fight the badges that would overlap on screen slide apart, every fram
    `features/dungeon/world/` (`WorldEnemy`, `GatheringSpot`, `ExitDoor`, `Pentagram`, `Centrepiece`) and `core/world/`
    (`WallBlock`, `GroundPatch`, `PlaceholderBillboard`).
 2. `WorldEnemy`: set `encounter` (the default fight), `role` (OPTIONAL, GUARD or BOSS), `door_slot` (guard: which exit door
-   it blocks, 0..n-1) or `optional_slot` (optional enemies). A guard blocks its door until it is defeated; the boss blocks the
+   it blocks, 0..n-1; optional enemies need neither). A guard blocks its door until it is defeated; the boss blocks the
    pentagram.
 3. `GatheringSpot`: label (bush, tree, barrel), `yields` per press and total `presses`. Keep at least one spot in the entry
    room that yields enough for one recipe.

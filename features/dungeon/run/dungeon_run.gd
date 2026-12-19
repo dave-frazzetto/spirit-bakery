@@ -533,12 +533,12 @@ func _announce_room() -> void:
 
 
 #region Rooms and doors
-## The seed of the stitched room on screen (-1: a hand-made room).
 ## The seed the dungeon map was generated from (-1 for the prologue or a map handed in by a test).
 func get_map_seed() -> int:
 	return _map_seed
 
 
+## The seed of the stitched room on screen (-1: a hand-made room).
 func get_room_seed() -> int:
 	return _room_seed
 

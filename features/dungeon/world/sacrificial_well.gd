@@ -4,7 +4,7 @@ extends Node3D
 ## A sacrificial well (PRD obi-level-and-sacrificial-well): a dark stone well with blood at its lip that asks for
 ## bones. The witch walks up and presses interact ("Approach"); the room world reports it and the host runs the
 ## talk and the feeding ([WellRules]). Once fed it goes dark for good, like a used perk centrepiece. Placed by
-## [RoomWorld] where [member MapNodeData.well_spot] names a gathering spot; [member well_id] is the map node id.
+## [RoomWorld] where [member RoomLayout.well_spot] names a gathering spot; [member well_id] is the map node id.
 
 ## How close the witch must stand to approach it, in metres.
 @export_range(0.5, 5.0, 0.1) var interact_radius: float = 2.0

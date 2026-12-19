@@ -2,7 +2,6 @@ class_name DungeonTestSupport
 extends RefCounted
 ## Helpers for the dungeon tests: plain cards, decks and the real map data.
 
-const MAP_SETTINGS_PATH := "res://data/dungeon/map_generation_settings.tres"
 
 
 static func make_card(card_name: String, cost: int = 1, rarity: CardData.Rarity = CardData.Rarity.COMMON, amount: int = 3) -> CardData:
@@ -26,7 +25,7 @@ static func make_deck(count: int) -> Array[CardData]:
 
 ## The shipped map settings.
 static func map_settings() -> MapGenerationSettings:
-	return load(MAP_SETTINGS_PATH) as MapGenerationSettings
+	return load(MapGenerationSettings.DEFAULT_PATH) as MapGenerationSettings
 
 
 ## A map generated from [param run_seed] with the shipped settings (its stitched rooms keep their recipes). The same seed

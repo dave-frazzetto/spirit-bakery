@@ -1,6 +1,6 @@
 class_name WellSettings
 extends Resource
-## Tunables of the sacrificial wells (one per marked combat node, [member MapNodeData.well_spot]). Edit
+## Tunables of the sacrificial wells (one per room that has a well, [member RoomLayout.well_spot]). Edit
 ## `data/dungeon/well_settings.tres`. Rules in [WellRules].
 
 ## Bones asked for the first well fed in a run.
