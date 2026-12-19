@@ -177,3 +177,53 @@ func test_the_planner_finds_a_passing_room_and_is_deterministic() -> void:
 	assert_eq(RoomPlanner.plan(node, 2, 11, 12345).seed_value, 12345, "an override plans from exactly that seed")
 	node.recipe = null
 	assert_null(RoomPlanner.plan(node, 2, 11), "no recipe, no plan")
+
+
+func test_the_final_room_ends_in_the_boss_hall_and_follows_its_own_table() -> void:
+	var recipe: RoomRecipe = SectionKit.recipe()
+	var finals: int = 0
+	for s: int in 40:
+		var plan: RoomPlan = RoomGenerator.generate(s, 7, 0, false, recipe, 0, true)
+		if plan == null:
+			continue
+		finals += 1
+		var halls: int = 0
+		for p: RoomPlan.Placed in plan.placed:
+			if p.info.has_role("boss"):
+				halls += 1
+		assert_true(plan.final, "the plan knows it is the final room")
+		assert_eq(halls, 1, "seed %d: exactly one boss section" % s)
+		assert_gte(plan.boss_index, 0, "seed %d: it is on the plan" % s)
+		assert_gte(plan.way_to(plan.boss_index).size() - 1, recipe.settings.boss_min_depth, "seed %d: the hall is deep" % s)
+		assert_not_null(plan.boss_encounter, "seed %d: the boss section names the boss fight" % s)
+		assert_eq(plan.optional_picks.size(), recipe.settings.final_scenario.stages[0].fights.x - 1,
+				"seed %d: the boss is one fight, the rest are optional enemies of the final table" % s)
+		assert_false(plan.optional_picks.values().has(plan.boss_encounter), "seed %d: the boss fight is not an optional one" % s)
+	assert_gt(finals, 10, "final rooms build")
+
+
+func test_no_other_room_ever_holds_a_boss_section() -> void:
+	var recipe: RoomRecipe = SectionKit.recipe()
+	var rooms: int = 0
+	for s: int in 60:
+		for perk: bool in [false, true]:
+			var plan: RoomPlan = RoomGenerator.generate(s, 5, 2, perk, recipe)
+			if plan == null:
+				continue
+			rooms += 1
+			assert_false(plan.final)
+			assert_eq(plan.boss_index, -1, "seed %d: no boss hall on the plan" % s)
+			for p: RoomPlan.Placed in plan.placed:
+				assert_false(p.info.has_role("boss"), "seed %d: %s is a boss section in a room that is not the final one" % [s, p.info.id])
+	assert_gt(rooms, 30, "plenty of rooms were checked")
+
+
+func test_a_final_room_without_a_boss_section_cannot_be_built() -> void:
+	var recipe: RoomRecipe = SectionKit.recipe()
+	var kept: Array[SectionInfo] = []
+	for info: SectionInfo in SectionKit.infos():
+		if not info.has_role("boss"):
+			kept.append(info)
+	recipe.library = SectionLibrary.from_infos(kept)
+	for s: int in 10:
+		assert_null(RoomGenerator.generate(s, 7, 0, false, recipe, 0, true), "seed %d: no hall, no final room" % s)

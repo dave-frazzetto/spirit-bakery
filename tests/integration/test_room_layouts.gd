@@ -1,8 +1,7 @@
 extends GutTest
-## The unique hand-built rooms of the map (the edge of the abyss, the final room) pass the layout checker
-## (tests/support/room_layout_check.gd): doors and guards per link, the well, fight count, a gathering spot at the
-## spawn, and nothing important in the camera view at the spawn. Every other node is stitched; test_stitched_rooms
-## runs the same checker over generated rooms.
+## The map's rooms are generated, except the edge of the abyss (a unique hand-built room). test_stitched_rooms runs the
+## layout checker (tests/support/room_layout_check.gd: doors and guards per link, the well, fight count, a gathering spot
+## at the spawn, nothing important in the camera view at the spawn) over the generated ones, the final room included.
 
 const EDGE_ID := &"n0_edge"
 
@@ -18,13 +17,9 @@ func test_every_node_has_a_unique_room_or_a_recipe_and_never_both() -> void:
 		assert_true((node.room != null) != (node.recipe != null), "%s is a unique room or stitched, not both" % node.id)
 
 
-func test_every_unique_room_passes_the_layout_check() -> void:
+func test_only_the_edge_of_the_abyss_is_a_unique_room() -> void:
 	var map: DungeonMapData = _map()
-	var checked: int = 0
 	for node: MapNodeData in map.nodes:
-		if node.id == EDGE_ID or node.room == null:
-			continue
-		checked += 1
-		var problems: Array[String] = RoomLayoutCheck.check(node.room, node, map)
-		assert_eq(problems.size(), 0, "%s: %s" % [node.id, "; ".join(problems)])
-	assert_gt(checked, 0, "at least the final room was checked")
+		assert_eq(node.room != null, node.id == EDGE_ID, "%s: only the edge is hand-made" % node.id)
+		if node.is_final:
+			assert_not_null(node.recipe, "the final room is stitched around the boss section")

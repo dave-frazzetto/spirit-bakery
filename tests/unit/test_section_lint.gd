@@ -100,3 +100,47 @@ func test_too_many_cosmetic_slots_are_reported() -> void:
 	for i: int in SectionLint.COSMETIC_MAX + 1:
 		info.cosmetics.append(_cosmetic(-8.0 + float(i) * 2.0, 10.0))
 	assert_true("cosmetic slots (at most" in " | ".join(SectionLint.check(info)), "reported")
+
+
+func _hall() -> SectionInfo:
+	var info: SectionInfo = SectionKit.boss_hall("hall", SectionInfo.Dir.SOUTH)
+	# Walls inside the 10 x 10 ground; the south wall has the 6 m gap of the socket.
+	info.walls.append(Rect2(-5, -5, 10, 0.5))
+	info.walls.append(Rect2(-5, -5, 0.5, 10))
+	info.walls.append(Rect2(4.5, -5, 0.5, 10))
+	info.walls.append(Rect2(-5, 4.5, 2, 0.5))
+	info.walls.append(Rect2(3, 4.5, 2, 0.5))
+	info.boss_encounter.enemies.assign([EnemyData.new()])
+	return info
+
+
+func test_a_boss_section_holds_one_boss_with_its_fight_and_the_pentagram() -> void:
+	assert_eq(SectionLint.check(_hall()).size(), 0, "a clean boss hall passes: %s" % [SectionLint.check(_hall())])
+	var no_fight: SectionInfo = _hall()
+	no_fight.boss_encounter = null
+	assert_true(_mentions(SectionLint.check(no_fight), "no encounter"), "the boss needs its own fight")
+	var no_pentagram: SectionInfo = _hall()
+	no_pentagram.pentagrams = 0
+	assert_true(_mentions(SectionLint.check(no_pentagram), "Pentagram"), "and the pentagram")
+	var two: SectionInfo = _hall()
+	two.bosses = 2
+	assert_true(_mentions(SectionLint.check(two), "exactly one boss"), "and no second boss")
+
+
+func test_a_boss_section_has_no_other_role_and_nothing_else_holds_a_boss() -> void:
+	var mixed: SectionInfo = _hall()
+	mixed.roles.append("chamber")
+	assert_true(_mentions(SectionLint.check(mixed), "no other role"), "a second role would put the boss in other rooms")
+	var stray: SectionInfo = _corridor()
+	stray.bosses = 1
+	assert_true(_mentions(SectionLint.check(stray), "only a boss section holds a boss"), "a boss in a corridor")
+	var stray_pentagram: SectionInfo = _corridor()
+	stray_pentagram.pentagrams = 1
+	assert_true(_mentions(SectionLint.check(stray_pentagram), "only a boss section holds the pentagram"), "a pentagram in a corridor")
+
+
+func _mentions(problems: PackedStringArray, text: String) -> bool:
+	for problem: String in problems:
+		if text in problem:
+			return true
+	return false

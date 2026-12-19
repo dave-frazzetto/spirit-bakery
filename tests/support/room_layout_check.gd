@@ -42,11 +42,11 @@ static func check_stitched(layout: RoomLayout, node: MapNodeData, map: DungeonMa
 				if not well_spot.is_empty() and world.get_well() == null:
 					found.append("the well spot '%s' did not become a well" % well_spot)
 				if well_spot.is_empty() and world.get_well() != null:
-					found.append("a well without a well spot"))
+					found.append("a well without a well spot"), true)
 
 
 static func _run(load_room: Callable, node: MapNodeData, map: DungeonMapData, problems: Array[String],
-		extra: Callable = Callable()) -> Array[String]:
+		extra: Callable = Callable(), stitched: bool = false) -> Array[String]:
 	var tree: SceneTree = Engine.get_main_loop() as SceneTree
 	if tree == null:
 		problems.append("no SceneTree to load the room in")
@@ -68,7 +68,7 @@ static func _run(load_room: Callable, node: MapNodeData, map: DungeonMapData, pr
 	else:
 		_check_doors_and_fights(world, node, next, problems)
 		_check_feature(world, null, node, problems)
-		_check_final(world, node, problems)
+		_check_final(world, node, problems, stitched)
 		_check_gathering(world, problems)
 		_check_view(world, node, problems)
 		if extra.is_valid():
@@ -148,14 +148,14 @@ static func _check_feature(world: RoomWorld, layout_scene: PackedScene, node: Ma
 			problems.append("a combat or final room must not have a Centrepiece")
 
 
-static func _check_final(world: RoomWorld, node: MapNodeData, problems: Array[String]) -> void:
+static func _check_final(world: RoomWorld, node: MapNodeData, problems: Array[String], stitched: bool = false) -> void:
 	if not node.is_final:
 		if world.get_pentagram() != null:
 			problems.append("only the final room has a pentagram")
 		return
 	if world.get_pentagram() == null:
 		problems.append("the final room has no pentagram")
-	if node.well_spot.is_empty():
+	if not stitched and node.well_spot.is_empty():
 		problems.append("the final node has no well_spot")
 	elif world.get_well() == null:
 		problems.append("the final room has no well")

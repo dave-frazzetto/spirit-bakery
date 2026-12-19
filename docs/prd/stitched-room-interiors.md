@@ -1,7 +1,7 @@
 ---
 type: Product Requirements Document
 title: Stitched room interiors
-description: Combat and perk rooms are assembled at run time from hand-authored room sections joined at sockets by a seeded recipe; the layout is fixed per run; only the edge, the prologue and the final room stay hand-made, in `data/dungeon/unique_rooms/`.
+description: Combat and perk rooms are assembled at run time from hand-authored room sections joined at sockets by a seeded recipe; the layout is fixed per run; only the edge and the prologue stay hand-made (amended: the final room is stitched around the boss section), in `data/dungeon/unique_rooms/`.
 tags: []
 generated:
   by: arkouda/0.8.0
@@ -39,7 +39,7 @@ Room interiors only. The map graph (`DungeonMapData`, 12 nodes, 7 levels, node k
 - FR-8 Every enemy slot has the open floor the fight staging needs (the clearance radius and ratio are in the `RoomRecipe`, checked by the validator), so a guard never stands in a tunnel that breaks the fight line-up.
 - FR-9 Every generated room is validated before it is played: `RoomLayoutCheck`, a reachability flood fill (spawn to every door and to the feature) and a section linter (sockets on the grid, closed footprint, slot counts, unique names).
 - FR-10 A room that fails validation is rerolled with a derived seed, up to a fixed number of attempts (`RoomRecipe.max_attempts`, 400). Amended after the first slice: there is no hand-made fallback; only the edge, the prologue and the final room are hand-made (`data/dungeon/unique_rooms/`), the other hand-made rooms and the room catalog were deleted. Exhausting the attempts is practically impossible; if it happens the host logs an error and ends the run, and the seeded sweep test requires zero failures.
-- FR-11 `MapNodeData` gets a `recipe` field. A node with no recipe is unchanged. `n0_edge`, the prologue and the final room stay hand-made in this slice.
+- FR-11 `MapNodeData` gets a `recipe` field. A node with no recipe is unchanged. `n0_edge` and the prologue stay hand-made. Amended: the final room is stitched too, around the one boss section only it may hold (ADR `the-final-room-is-stitched-around-one-boss-section-only-the-final-node-may-hold`).
 - FR-12 A saved run stores a `library_version`. A run saved under a different version is dropped at launch like any run that does not decode (ADR `save-scenes-validate-their-resume-data-at-launch-through-a-core-registry`), because the rooms would regenerate differently.
 - FR-13 The debug menu shows the current room's seed and can force a seed or regenerate the room. `tools/rooms` can render a seed (as `shoot_room` does for hand-made rooms).
 - FR-14 The existing room, route-sim, playthrough and soft-lock tests run on stitched rooms (amended: the other hand-made rooms are gone); the unique rooms keep the layout-check test. A new seeded sweep (a few hundred seeds per recipe) runs the validator and checks determinism (same seed, same plan) and the fallback rate.
@@ -47,14 +47,14 @@ Room interiors only. The map graph (`DungeonMapData`, 12 nodes, 7 levels, node k
 ## Non-Goals
 
 - Generating the map graph, node kinds or links.
-- The final room, `n0_edge` and the prologue (stay hand-made).
+- `n0_edge` and the prologue (stay hand-made). Amended: the final room is generated.
 - Rotating or mirroring sections.
-- Generating the edge, the prologue and the final room: they stay unique hand-made rooms.
+- Generating the edge and the prologue: they stay unique hand-made rooms.
 - Retuning enemy, card or setting numbers: each level keeps today's fight count so the route sim yardstick still holds.
 
 ## As built
 
-- Data: `data/dungeon/sections/*.tscn` (66 starter sections written by `tools/rooms/build_sections.py`: entries, corridors, gates with a blocker, corners, hubs, chambers, door bays, feature chambers), `section_library.tres`, `encounter_ramp.tres` (read from the hand-made map's encounters per level), `recipes/combat_room.tres` and `perk_room.tres`. The real map sets a recipe on every node but `n0_edge` and the final room; those two keep their unique hand-made `room` (`data/dungeon/unique_rooms/`); the others have no `room` or `well_spot` any more.
+- Data: `data/dungeon/sections/*.tscn` (70 starter sections written by `tools/rooms/build_sections.py`: entries, corridors, gates with a blocker, corners, hubs, four boss halls (final room only), chambers, door bays, feature chambers), `section_library.tres`, `encounter_ramp.tres` (read from the hand-made map's encounters per level), `recipes/combat_room.tres` and `perk_room.tres`. The real map sets a recipe on every node but `n0_edge` and the final room; those two keep their unique hand-made `room` (`data/dungeon/unique_rooms/`); the others have no `room` or `well_spot` any more.
 - Code: `SectionData`, `SectionLibrary`, `RoomRecipe`, `EncounterRamp(+Entry)` (data_types), `SectionInfo`, `SectionLint`, `WalkGrid`, `RoomPlan`, `RoomGenerator`, `RoomPlanCheck`, `RoomSeed` (logic, node-free), `RoomSection`, `SectionSocket`, `RoomAssembler`, `RoomBuilder` (world).
 - `RoomBuilder.build` tries the node's seeds in turn (`hash(run_seed, node id, attempt)`) until a plan passes `RoomPlanCheck`; only after `max_attempts` (400) with none passing does `DungeonRun` end the run and go home with an error (there is no hand-made room any more). The seeded sweeps in the tests count zero fallbacks.
 - Saves: `SaveFile.SAVE_VERSION` is 7; a run stores `library` (`DungeonMapData.library_version()`, the highest `SectionLibrary.version` of the map's recipes) and a mismatch drops the run. Wells: `MapNodeData.can_have_well()` accepts a node whose recipe may place one.
@@ -77,4 +77,4 @@ Room interiors only. The map graph (`DungeonMapData`, 12 nodes, 7 levels, node k
 
 - How many sections the first slice needs (the sections sliced from the existing rooms may be enough for a first sweep).
 - ~~The number of reroll attempts before the fallback (start at 32).~~ Settled: 400, no fallback.
-- Whether generating the final room is a later slice.
+- ~~Whether generating the final room is a later slice.~~ Settled: done, with a boss-only section (ADR `the-final-room-is-stitched-around-one-boss-section-only-the-final-node-may-hold`).

@@ -61,3 +61,47 @@ func test_a_perk_room_without_a_feature_is_reported() -> void:
 	var plan: RoomPlan = _good_plan(recipe, 5, 1, true)
 	plan.feature_index = -1
 	assert_true(RoomPlanCheck.validate(plan, recipe).any(func(p: String) -> bool: return "feature chamber" in p), "a perk room needs it")
+
+
+func _good_final(recipe: RoomRecipe) -> RoomPlan:
+	for s: int in 80:
+		var plan: RoomPlan = RoomGenerator.generate(s, 7, 0, false, recipe, 0, true)
+		if plan != null and RoomPlanCheck.validate(plan, recipe).is_empty():
+			return plan
+	return null
+
+
+func test_a_final_room_with_its_boss_hall_passes() -> void:
+	assert_not_null(_good_final(SectionKit.recipe()), "some seed gives a final room that passes")
+
+
+func test_a_boss_section_in_any_other_room_is_reported() -> void:
+	var recipe: RoomRecipe = SectionKit.recipe()
+	var plan: RoomPlan = _good_plan(recipe)
+	var hall: SectionInfo = SectionKit.boss_hall("hall", SectionInfo.Dir.NORTH)
+	plan.placed[plan.placed.size() - 1].info = hall
+	assert_true(RoomPlanCheck.validate(plan, recipe).any(func(p: String) -> bool: return "only the final room holds the boss section" in p),
+			"a boss section in a room that is not the final one")
+
+
+func test_a_final_room_without_the_hall_or_its_boss_fight_is_reported() -> void:
+	var recipe: RoomRecipe = SectionKit.recipe()
+	var plan: RoomPlan = _good_final(recipe)
+	plan.boss_encounter = null
+	assert_true(RoomPlanCheck.validate(plan, recipe).any(func(p: String) -> bool: return "no boss fight" in p), "no boss fight")
+	plan.boss_index = -1
+	assert_true(RoomPlanCheck.validate(plan, recipe).any(func(p: String) -> bool: return "exactly one boss section" in p), "no hall on the plan")
+
+
+func test_a_boss_hall_in_the_first_view_is_reported() -> void:
+	var recipe: RoomRecipe = SectionKit.recipe()
+	var plan: RoomPlan = _good_final(recipe)
+	recipe.settings.spawn_view_half = Vector2(400, 400)
+	assert_true(RoomPlanCheck.validate(plan, recipe).any(func(p: String) -> bool: return "boss or the pentagram is in the first view" in p), "boss in view")
+
+
+func test_a_final_room_whose_table_always_has_a_well_must_have_one() -> void:
+	var recipe: RoomRecipe = SectionKit.recipe()
+	var plan: RoomPlan = _good_final(recipe)
+	recipe.settings.final_scenario.stages[0].well_chance = 1.0
+	assert_true(RoomPlanCheck.validate(plan, recipe).any(func(p: String) -> bool: return "always has a well" in p), "a final room without its well")

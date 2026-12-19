@@ -1,0 +1,203 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://features/dungeon/world/room_section.gd" id="rs"]
+[ext_resource type="Script" path="res://features/dungeon/data_types/section_data.gd" id="sd"]
+[ext_resource type="Script" path="res://core/world/ground_patch.gd" id="gp"]
+[ext_resource type="Script" path="res://core/world/wall_block.gd" id="wb"]
+[ext_resource type="Script" path="res://features/dungeon/world/section_socket.gd" id="ss"]
+[ext_resource type="PackedScene" path="res://features/dungeon/world/gathering_spot.tscn" id="gs"]
+[ext_resource type="PackedScene" path="res://features/dungeon/world/world_enemy.tscn" id="en"]
+[ext_resource type="PackedScene" path="res://features/dungeon/world/exit_door.tscn" id="door"]
+[ext_resource type="Script" path="res://features/dungeon/world/feature_spot.gd" id="fs"]
+[ext_resource type="Script" path="res://features/dungeon/world/cosmetic_slot.gd" id="cs"]
+[ext_resource type="Script" path="res://core/data_types/ingredient_amount.gd" id="ia"]
+[ext_resource type="Resource" path="res://data/encounters/puffcap_lone.tres" id="e_default"]
+[ext_resource type="PackedScene" path="res://features/dungeon/world/pentagram.tscn" id="pg"]
+[ext_resource type="Resource" path="res://data/encounters/brood_queen.tres" id="bq"]
+[ext_resource type="Resource" path="res://data/ingredients/bat_wings.tres" id="i_bat_wings"]
+[ext_resource type="Resource" path="res://data/ingredients/flour.tres" id="i_flour"]
+
+[sub_resource type="Resource" id="data"]
+script = ExtResource("sd")
+roles = Array[String](["boss"])
+tags = Array[String](["hall"])
+weight = 1
+min_level = 1
+max_level = 99
+
+[sub_resource type="Resource" id="a_bat_wings"]
+script = ExtResource("ia")
+ingredient = ExtResource("i_bat_wings")
+
+[sub_resource type="Resource" id="a_flour"]
+script = ExtResource("ia")
+ingredient = ExtResource("i_flour")
+
+[node name="Section" type="Node3D"]
+script = ExtResource("rs")
+data = SubResource("data")
+
+[node name="Ground" type="MeshInstance3D" parent="."]
+script = ExtResource("gp")
+size = Vector2(14, 24)
+
+[node name="Walls" type="Node3D" parent="."]
+
+[node name="W0" type="StaticBody3D" parent="Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 0, -9)
+collision_mask = 0
+script = ExtResource("wb")
+size = Vector3(1.5, 0.7, 1.5)
+
+[node name="W1" type="StaticBody3D" parent="Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 0, 9)
+collision_mask = 0
+script = ExtResource("wb")
+size = Vector3(1.5, 0.7, 1.5)
+
+[node name="W2" type="StaticBody3D" parent="Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, -5)
+collision_mask = 0
+script = ExtResource("wb")
+size = Vector3(1.5, 0.7, 1.5)
+
+[node name="W3" type="StaticBody3D" parent="Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, 5)
+collision_mask = 0
+script = ExtResource("wb")
+size = Vector3(1.5, 0.7, 1.5)
+
+[node name="W4" type="StaticBody3D" parent="Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -11.75)
+collision_mask = 0
+script = ExtResource("wb")
+size = Vector3(13, 0.7, 0.5)
+
+[node name="W5" type="StaticBody3D" parent="Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.75, 0, -7.25)
+collision_mask = 0
+script = ExtResource("wb")
+size = Vector3(0.5, 0.7, 8.5)
+
+[node name="W6" type="StaticBody3D" parent="Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.75, 0, 7.25)
+collision_mask = 0
+script = ExtResource("wb")
+size = Vector3(0.5, 0.7, 8.5)
+
+[node name="W7" type="StaticBody3D" parent="Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 11.75)
+collision_mask = 0
+script = ExtResource("wb")
+size = Vector3(13, 0.7, 0.5)
+
+[node name="W8" type="StaticBody3D" parent="Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.75, 0, 0)
+collision_mask = 0
+script = ExtResource("wb")
+size = Vector3(0.5, 0.7, 23)
+
+[node name="W9" type="StaticBody3D" parent="Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.75, 0, -11.75)
+collision_mask = 0
+script = ExtResource("wb")
+size = Vector3(0.5, 0.7, 0.5)
+
+[node name="W10" type="StaticBody3D" parent="Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.75, 0, 11.75)
+collision_mask = 0
+script = ExtResource("wb")
+size = Vector3(0.5, 0.7, 0.5)
+
+[node name="W11" type="StaticBody3D" parent="Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.75, 0, -11.75)
+collision_mask = 0
+script = ExtResource("wb")
+size = Vector3(0.5, 0.7, 0.5)
+
+[node name="W12" type="StaticBody3D" parent="Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.75, 0, 11.75)
+collision_mask = 0
+script = ExtResource("wb")
+size = Vector3(0.5, 0.7, 0.5)
+
+[node name="SocketE38" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 0, 0)
+script = ExtResource("ss")
+facing = 1
+width = 6
+
+[node name="Pentagram" parent="." instance=ExtResource("pg")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.5, 0, 0)
+
+[node name="Boss" parent="." instance=ExtResource("en")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 0, 0)
+encounter = ExtResource("bq")
+role = 2
+body_size = Vector3(5, 2, 1.6)
+
+[node name="Barrel1" parent="." instance=ExtResource("gs")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 0, -10)
+label_text = "barrel"
+presses = 1
+color = Color(0.55, 0.36, 0.2, 1)
+decoration = 4
+block_size = Vector2(0.9, 1)
+yields = Array[ExtResource("ia")]([SubResource("a_flour"), SubResource("a_bat_wings")])
+
+[node name="Cos1" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.6, 0, 5)
+script = ExtResource("cs")
+placement = 1
+max_size = 1
+fill_chance = 0.88
+
+[node name="Cos2" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.6, 0, 2)
+script = ExtResource("cs")
+placement = 1
+max_size = 2
+fill_chance = 0.72
+
+[node name="Cos3" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, 5)
+script = ExtResource("cs")
+placement = 2
+max_size = 2
+fill_chance = 0.63
+
+[node name="Cos4" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.6, 0, -7)
+script = ExtResource("cs")
+placement = 1
+max_size = 2
+fill_chance = 0.72
+
+[node name="Cos5" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.7, 0, 10.7)
+script = ExtResource("cs")
+placement = 2
+max_size = 2
+fill_chance = 0.7
+
+[node name="Cos6" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 0, -11)
+script = ExtResource("cs")
+placement = 2
+max_size = 2
+fill_chance = 0.68
+
+[node name="Cos7" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.7, 0, -10.7)
+script = ExtResource("cs")
+placement = 2
+max_size = 2
+fill_chance = 0.73
+
+[node name="Cos8" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.6, 0, -7)
+script = ExtResource("cs")
+placement = 1
+max_size = 2
+fill_chance = 0.65
+

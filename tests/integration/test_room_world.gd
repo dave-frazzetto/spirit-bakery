@@ -32,16 +32,12 @@ func _world(layout: PackedScene, node: MapNodeData, next: Array[MapNodeData]) ->
 	return world
 
 
-const FINAL_ROOM: PackedScene = preload("res://data/dungeon/unique_rooms/room_n6_final.tscn")
 const COMBAT_RECIPE: RoomRecipe = preload("res://data/dungeon/recipes/combat_room.tres")
 const PERK_RECIPE: RoomRecipe = preload("res://data/dungeon/recipes/perk_room.tres")
 
 
-## A world in the room of [param node]: the unique final room, else a room stitched from the real recipe of its kind
-## (the node's own encounter arrays still override its enemies, as in a hand-made room).
+## A world in a room stitched from the real recipe of the node's kind (the final node gets the boss hall).
 func _world_for(node: MapNodeData, next: Array[MapNodeData]) -> RoomWorld:
-	if node.is_final:
-		return _world(FINAL_ROOM, node, next)
 	node.recipe = PERK_RECIPE if node.is_perk() else COMBAT_RECIPE
 	node.level = maxi(node.level, 3)
 	var built: RoomBuilder.Built = RoomBuilder.build(node, next.size(), 5)
@@ -82,7 +78,7 @@ func _first(world: RoomWorld, role: RoomRules.Role) -> WorldEnemy:
 
 
 func test_every_room_of_the_map_loads() -> void:
-	# The unique rooms (edge, final) are scenes; every other node is stitched from its recipe.
+	# The unique room (the edge) is a scene; every other node, the final one too, is stitched from its recipe.
 	var map: DungeonMapData = DungeonTestSupport.load_map()
 	for node: MapNodeData in map.nodes:
 		var next: Array[MapNodeData] = map.get_next_nodes(node.id)
@@ -390,13 +386,7 @@ func test_a_spawn_without_places_fans_out_next_to_its_spawner() -> void:
 ## A room built in code: a wide ground patch, the spawn, two optional enemy groups far apart (the fight one and a
 ## bystander), taken from an optional enemy of the final room.
 func _fade_room() -> PackedScene:
-	var source: Node = FINAL_ROOM.instantiate()
-	var encounter: EncounterData = null
-	for found: Node in source.find_children("*", "WorldEnemy", true, false):
-		if (found as WorldEnemy).role == RoomRules.Role.OPTIONAL:
-			encounter = (found as WorldEnemy).encounter
-			break
-	source.free()
+	var encounter: EncounterData = COMBAT_RECIPE.ramp.entries[0].encounter
 	var root := RoomLayout.new()
 	root.name = "FadeRoom"
 	var spawn := Marker3D.new()

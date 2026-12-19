@@ -4,7 +4,8 @@ extends RefCounted
 ## it works on [SectionInfo] data and returns a [RoomPlan], or null when this seed found no layout (the caller rerolls).
 ##
 ## The room is the entry section plus legs. A leg starts at a free socket, runs through connector sections (corridors,
-## corners, hubs) and ends in a terminal: an exit door bay, the feature chamber of a perk room, or a dead-end chamber.
+## corners, hubs) and ends in a terminal: an exit door bay, the feature chamber of a perk room, the boss hall of the
+## final room (the only room that may hold a boss section), or a dead-end chamber.
 ## Sections join where a socket meets one facing the other way with the same width; a section that would overlap a
 ## placed one is skipped. Then the fights, doors, encounters, gathering spots and the well are decided.
 
@@ -21,22 +22,27 @@ var _plan: RoomPlan
 
 ## [param door_count]: links of the node (one exit door each); [param perk]: the node promises a feature.
 ## [param kind]: the node's [enum MapNodeData.Kind] (which scenario of the [GenerationSettings] rules the room).
-static func generate(seed_value: int, level: int, door_count: int, perk: bool, recipe: RoomRecipe, kind: int = 0) -> RoomPlan:
+## [param final]: the final room: its way ends in the boss hall and it follows the settings' final table.
+static func generate(seed_value: int, level: int, door_count: int, perk: bool, recipe: RoomRecipe, kind: int = 0,
+		final: bool = false) -> RoomPlan:
 	if recipe == null or recipe.library == null:
 		return null
 	var generator := RoomGenerator.new()
-	return generator._run(seed_value, level, door_count, perk, recipe, kind)
+	return generator._run(seed_value, level, door_count, perk, recipe, kind, final)
 
 
-func _run(seed_value: int, level: int, door_count: int, perk: bool, recipe: RoomRecipe, kind: int) -> RoomPlan:
+func _run(seed_value: int, level: int, door_count: int, perk: bool, recipe: RoomRecipe, kind: int, final: bool) -> RoomPlan:
 	_recipe = recipe
 	_settings = recipe.settings
-	_stage = recipe.stage_for(kind, level)
+	_stage = recipe.stage_for(kind, level, final)
 	if _settings == null or _stage == null:
 		push_error("RoomGenerator: the recipe '%s' has no generation settings for room kind %d" % [recipe.display_name, kind])
 		return null
 	_infos = []
 	for info: SectionInfo in recipe.library.get_infos():
+		# Only the final room may hold a boss section: every other room never even sees one.
+		if info.has_role("boss") and not final:
+			continue
 		if level >= info.min_level and level <= info.max_level:
 			_infos.append(info)
 	_rng.seed = seed_value
@@ -44,6 +50,7 @@ func _run(seed_value: int, level: int, door_count: int, perk: bool, recipe: Room
 	_plan.seed_value = seed_value
 	_plan.level = level
 	_plan.perk = perk
+	_plan.final = final
 	_plan.door_count = door_count
 	_plan.kind = kind
 	_plan.fights = maxi(RoomStage.roll(_stage.fights, _rng), 1)
@@ -60,6 +67,8 @@ func _run(seed_value: int, level: int, door_count: int, perk: bool, recipe: Room
 	var legs: Array[Dictionary] = []
 	if perk:
 		legs.append({"kind": "feature", "connectors": _range(_stage.feature_connectors), "blocker": _rng.randf() < _stage.blocker_chance})
+	if final:
+		legs.append({"kind": "boss", "connectors": _range(_stage.feature_connectors), "blocker": _rng.randf() < _stage.blocker_chance})
 	for i: int in door_count:
 		legs.append({"kind": "door", "connectors": _range(_stage.door_connectors), "blocker": _rng.randf() < _stage.exit_blocker_chance})
 	for i: int in _range(_stage.extra_legs):
@@ -101,7 +110,7 @@ func _try_leg(spec: Dictionary, leg: int, remaining_after: int) -> bool:
 	var kind: String = spec["kind"]
 	var count: int = spec["connectors"]
 	var hub_at: int = -1
-	if kind == "feature":
+	if kind == "feature" or kind == "boss":
 		count = maxi(count, 3)
 		hub_at = _rng.randi_range(0, count - 2)
 	elif starts.size() - 1 < remaining_after:
@@ -172,6 +181,8 @@ func _join(from: Vector2i, roles: PackedStringArray, leg: int, need_blocker: boo
 		_plan.placed[index].used[own] = true
 		if terminal == "feature":
 			_plan.feature_index = index
+		elif terminal == "boss":
+			_plan.boss_index = index
 		return Vector2i(index, own)
 	return Vector2i(-1, -1)
 
@@ -188,7 +199,8 @@ func _exit_socket(joined: Vector2i) -> Vector2i:
 	return Vector2i(joined.x, free[_rng.randi_range(0, free.size() - 1)])
 
 
-## A terminal must be hidden from the spawn (doors, guards, the feature) and a feature must lie deep.
+## A terminal must be hidden from the spawn (doors, guards, the feature, the boss and the pentagram) and the feature and
+## the boss hall must lie deep.
 func _terminal_fits(index: int, kind: String) -> bool:
 	var p: RoomPlan.Placed = _plan.placed[index]
 	if kind == "door":
@@ -197,6 +209,9 @@ func _terminal_fits(index: int, kind: String) -> bool:
 				return false
 	elif kind == "feature":
 		if p.depth < _settings.feature_min_depth or not _hidden(p.world(p.info.feature)):
+			return false
+	elif kind == "boss":
+		if p.depth < _settings.boss_min_depth or not _hidden(p.world(p.info.boss)) or not _hidden(p.world(p.info.pentagram)):
 			return false
 	return true
 
@@ -258,6 +273,8 @@ func _rollback(count: int, saved: Array) -> void:
 			_plan.placed[i].used[j] = flags[j]
 	if _plan.feature_index >= count:
 		_plan.feature_index = -1
+	if _plan.boss_index >= count:
+		_plan.boss_index = -1
 
 
 func _optional_capacity() -> int:
@@ -273,6 +290,10 @@ func _optional_capacity() -> int:
 func _decide(legs: Array[Dictionary], needed: int) -> void:
 	var ramp: EncounterRamp = _recipe.ramp
 	var used: Array[EncounterData] = []
+	if _plan.boss_index >= 0:
+		_plan.boss_encounter = _plan.placed[_plan.boss_index].info.boss_encounter
+		if _plan.boss_encounter != null:
+			used.append(_plan.boss_encounter)
 	# Doors: slots in a random order.
 	var doors: Array[Vector2i] = []
 	for i: int in _plan.placed.size():
@@ -390,5 +411,5 @@ static func _has_blocker(info: SectionInfo) -> bool:
 
 
 static func _is_terminal(info: SectionInfo) -> bool:
-	return info.has_role("door") or info.has_role("feature") or info.has_role("chamber")
+	return info.has_role("door") or info.has_role("feature") or info.has_role("chamber") or info.has_role("boss")
 #endregion

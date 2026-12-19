@@ -62,6 +62,13 @@ var has_spawn: bool = false
 var spawn: Vector2 = Vector2.ZERO
 var has_feature: bool = false
 var feature: Vector2 = Vector2.ZERO
+## The boss of a boss section: where it stands, and the fight it holds (the section names its own encounter).
+var bosses: int = 0
+var boss: Vector2 = Vector2.ZERO
+var boss_encounter: EncounterData
+## The pentagram of a boss section.
+var pentagrams: int = 0
+var pentagram: Vector2 = Vector2.ZERO
 ## Problems found while reading (a missing data resource, a duplicate enemy name): [SectionLint] reports them.
 var read_problems: PackedStringArray = []
 
@@ -146,8 +153,12 @@ static func from_instance(section: RoomSection, scene: PackedScene) -> SectionIn
 			slot.pos = Vector2(origin.x, origin.z)
 			slot.flag = enemy.is_in_group(&"blocker")
 			info.optionals.append(slot)
+		elif enemy.role == RoomRules.Role.BOSS and info.has_role("boss"):
+			info.bosses += 1
+			info.boss = Vector2(origin.x, origin.z)
+			info.boss_encounter = enemy.encounter
 		else:
-			info.read_problems.append("'%s' is a boss: sections hold guards and optional enemies only" % enemy.name)
+			info.read_problems.append("'%s' is a boss: only a boss section holds one" % enemy.name)
 	for node: Node in section.find_all(ExitDoor):
 		var door_node := node as ExitDoor
 		var xf: Transform3D = _local(door_node, section)
@@ -182,6 +193,10 @@ static func from_instance(section: RoomSection, scene: PackedScene) -> SectionIn
 		cosmetic.max_size = int(slot_node.max_size)
 		cosmetic.fill_chance = slot_node.fill_chance
 		info.cosmetics.append(cosmetic)
+	for node: Node in section.find_all(Pentagram):
+		var at: Vector3 = _local(node as Node3D, section).origin
+		info.pentagrams += 1
+		info.pentagram = Vector2(at.x, at.z)
 	for node: Node in section.find_all(FeatureSpot):
 		var origin: Vector3 = _local(node as Node3D, section).origin
 		info.has_feature = true

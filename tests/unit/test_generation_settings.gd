@@ -129,3 +129,26 @@ func test_retuning_the_table_changes_the_fingerprint() -> void:
 	assert_ne(after_row, before, "a row value")
 	settings.max_attempts += 1
 	assert_ne(settings.fingerprint(), after_row, "a global value")
+
+
+func test_the_final_room_has_its_own_table_else_the_combat_one() -> void:
+	var settings := GenerationSettings.new()
+	var combat: RoomScenario = _scenario(MapNodeData.Kind.COMBAT, [1])
+	settings.scenarios = [combat] as Array[RoomScenario]
+	assert_eq(settings.stage_for(MapNodeData.Kind.COMBAT, 7, true).fights, Vector2i(4, 4), "no final table: the combat one")
+	var final: RoomScenario = _scenario(MapNodeData.Kind.COMBAT, [1])
+	final.stages[0].fights = Vector2i(7, 7)
+	final.stages[0].well_chance = 1.0
+	settings.final_scenario = final
+	assert_eq(settings.stage_for(MapNodeData.Kind.COMBAT, 7, true).fights, Vector2i(7, 7), "the final table")
+	assert_eq(settings.stage_for(MapNodeData.Kind.COMBAT, 7).fights, Vector2i(4, 4), "a plain combat room keeps its own")
+	assert_false(settings.can_have_well(MapNodeData.Kind.COMBAT), "no well in the combat table")
+	assert_true(settings.can_have_well(MapNodeData.Kind.COMBAT, true), "the final table has one")
+
+
+func test_retuning_the_final_table_changes_the_fingerprint() -> void:
+	var settings := GenerationSettings.new()
+	settings.final_scenario = _scenario(MapNodeData.Kind.COMBAT, [1])
+	var before: int = settings.fingerprint()
+	settings.final_scenario.stages[0].fights = Vector2i(9, 9)
+	assert_ne(settings.fingerprint(), before, "a saved run notices the new final table")

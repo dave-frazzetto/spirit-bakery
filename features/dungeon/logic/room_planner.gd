@@ -22,7 +22,7 @@ static func plan(node: MapNodeData, doors: int, run_seed: int, seed_override: in
 	var tries: int = 1 if seed_override >= 0 else recipe.settings.max_attempts
 	for attempt: int in tries:
 		var seed_value: int = seed_override if seed_override >= 0 else RoomSeed.for_node(run_seed, node.id, attempt)
-		var found: RoomPlan = RoomGenerator.generate(seed_value, node.level, doors, node.is_perk(), recipe, int(node.kind))
+		var found: RoomPlan = RoomGenerator.generate(seed_value, node.level, doors, node.is_perk(), recipe, int(node.kind), node.is_final)
 		if found == null:
 			last_problems = ["no layout fits"]
 			continue

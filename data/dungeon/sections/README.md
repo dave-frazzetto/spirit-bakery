@@ -8,19 +8,24 @@ enemies and gathering spots.
 ## Adding a section
 
 1. New scene, root `RoomSection` (script `features/dungeon/world/room_section.gd`), a `SectionData` in its `data`
-   (roles, tags, weight, level range). Roles: `entry`, `corridor`, `corner`, `hub`, `chamber`, `door`, `feature`.
+   (roles, tags, weight, level range). Roles: `entry`, `corridor`, `corner`, `hub`, `chamber`, `door`, `feature`, `boss`.
 2. Origin = middle of the footprint. One `GroundPatch` (the footprint) with **even** sizes: every corner is on the 1 m grid.
 3. Walls (`WallBlock`) stand **inside** the footprint, 0.5 m thick: four 0.5 m corner blocks and side walls with a **gap at
    every socket** (and 3 m at a door). Never put a wall on the boundary line itself.
 4. `SectionSocket` (facing = the way out, north is -z; width 4, 6 or 8) on the boundary, at the middle of the gap. Two
    sockets join when they face each other and have the same width. Corridors and corners have two sockets, hubs three or four,
-   chambers, door bays and feature chambers exactly one.
+   chambers, door bays, feature chambers and boss halls exactly one.
 5. Props: `GatheringSpot` (group `well_candidate`: a sacrificial well may replace it; `feature_gather`: always kept),
    `WorldEnemy` OPTIONAL (group `blocker`: stands in a gate that closes the way), a door bay holds one `ExitDoor` (slot 0, the
    wall side turned to face the room) and its GUARD `WorldEnemy` (door_slot 0); the feature chamber holds the `FeatureSpot`;
    an entry holds a `Spawn` marker and a gathering spot within 5.5 m of it, and no enemies.
    A gathering spot has `presses = 1` and two yields: one basic (flour or butter; an entry's barrel flour and sugar,
    its bush flour, so the entry bakes a plain bun) and one special (ADR `dungeon-balance-targets-a-first-boss-win-around-day-6`: a run gathers about 30).
+   The **boss section** (`boss_hall_*`) is the final room's destination and nothing else's: role `boss` ONLY (the generator offers it
+   to the final node alone; the linter rejects any second role), one socket, one `WorldEnemy` with role BOSS whose `encounter` is the
+   boss fight (the section names its own boss), exactly one `Pentagram`, no door, no feature. No other section may hold a boss or
+   a pentagram. A second boss hall (another boss) is another scene with the role `boss`; `GenerationSettings.final_scenario`
+   and `boss_min_depth` rule the final room around it.
 6. Cosmetic slots (optional): `CosmeticSlot` markers (floor or wall, biggest prop size, fill chance) where the generator may
    stand a spirit-dungeon prop of `data/dungeon/props/` (ADR `cosmetic-props-dress-stitched-rooms-from-seeded-slots-after-the-plan-check`).
    At most 8, on the ground, 2.5 m from sockets and 1.6 m from spots, enemies, doors, the spawn and the feature; the linter checks it.
@@ -52,6 +57,7 @@ All numbers of the generator are in `data/dungeon/generation_settings.tres` (`Ge
 
 - **Scenarios** (one per room kind: combat, cauldron, campfire, altar, shop; a kind without one uses the combat table), each a list of **rows** (`RoomStage`) by map level. A row applies from its `from_level` until the next row starts, so progression is "which row is the node's level in".
 - A row sets: `fights` (min / max; all guards of the doors count as ONE fight, the rest are optional enemies), `gather_spots` (spots kept besides the entry's and the feature's, which always stay), `well_chance` (at most one well, it replaces a spot), `cosmetic_density` (scales every cosmetic slot's chance), and the room's shape (`door_connectors`, `feature_connectors`, `extra_legs`, `hub_chance`, `blocker_chance`, `exit_blocker_chance`).
+- `final_scenario` is the final room's own table (one set of rows by level, its `kind` ignored; empty = the combat table): the boss is one fight, `fights` minus one are optional enemies, `well_chance` 1.0 means the final room always has a well, `feature_connectors` is the way to the boss hall. `boss_min_depth` is how deep the hall lies.
 - The settings also hold the checks (`feature_min_depth`, the first-view box, `clearance_*`) and `max_attempts` / `leg_attempts`.
 - To give deeper rooms other numbers, add a row with a higher `from_level` to the scenario. To make campfire rooms different from altar rooms, edit their scenarios.
 - After a change print what it gives: `godot --headless --path . -s tools/rooms/generation_report.gd -- 200` (averages per map node: fights, spots, wells, sections, props, retries, failures). Retuning drops a saved run on Continue (the table is part of the room fingerprint).

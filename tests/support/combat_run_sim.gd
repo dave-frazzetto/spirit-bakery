@@ -106,6 +106,12 @@ static func dream_run(policy: CombatBot.Policy, runs: int, pick: String = "rares
 				fights.append({"enc": optionals[rng.randi_range(0, optionals.size() - 1)], "role": "optional"})
 			# Guards are per exit door: only slots below the number of exits ever spawn in a room.
 			var guards: Array[EncounterData] = _non_null(node.guard_encounters)
+			if node.is_final and node.recipe != null:
+				# The boss is the one its boss section names, whichever room the run seed stitches.
+				var boss: EncounterData = (RouteSim.node_fights(node, run_seed)["guards"] as Dictionary).get(0)
+				guards = [] as Array[EncounterData]
+				if boss != null:
+					guards.append(boss)
 			if not node.is_final and node.next.size() > 0 and guards.size() > node.next.size():
 				guards = guards.slice(0, node.next.size())
 			if not guards.is_empty():

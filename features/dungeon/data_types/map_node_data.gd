@@ -24,7 +24,7 @@ enum Kind { COMBAT, CAULDRON, CAMPFIRE, ALTAR, SHOP }
 ## Combat nodes: encounter of each optional enemy (index = optional enemy slot).
 ## A missing index or a null entry means "use the room layout's default encounter".
 @export var optional_encounters: Array[EncounterData] = []
-## The unique hand-made room played at this node (the edge of the abyss, the final room; `data/dungeon/unique_rooms/`).
+## The unique hand-made room played at this node (the edge of the abyss, the prologue; `data/dungeon/unique_rooms/`).
 ## Empty on a node with a [member recipe]: its room is stitched at run time.
 @export var room: PackedScene
 ## A unique room's node: path (inside the room layout) of the gathering spot a sacrificial well replaces here, e.g.
@@ -43,7 +43,7 @@ func has_fights() -> bool:
 
 ## True when the node may have a sacrificial well: a hand-made well spot, or a recipe that can place one.
 func can_have_well() -> bool:
-	return not well_spot.is_empty() or (recipe != null and recipe.settings != null and recipe.settings.can_have_well(int(kind)))
+	return not well_spot.is_empty() or (recipe != null and recipe.settings != null and recipe.settings.can_have_well(int(kind), is_final))
 
 
 ## True for a node whose kind promises a feature (the perk centrepiece placed at the room's [FeatureSpot]).

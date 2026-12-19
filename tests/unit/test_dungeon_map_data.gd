@@ -66,8 +66,9 @@ func test_a_final_node_without_a_well_is_reported_when_asked() -> void:
 			final = node
 	assert_not_null(final)
 	final.well_spot = NodePath()
+	final.recipe = null
 	assert_eq(map.validate().size(), 0, "not required by default")
-	assert_eq(map.validate(true).size(), 1, "the final room must name a well spot")
+	assert_eq(map.validate(true).size(), 1, "the final room must name a well spot or have a recipe that places a well")
 
 
 func test_layout_reports_problems_as_editor_warnings() -> void:
