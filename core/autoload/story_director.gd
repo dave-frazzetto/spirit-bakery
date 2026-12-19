@@ -77,7 +77,15 @@ func _ready() -> void:
 	beats = StoryBeatLibrary.load_beats()
 	_build_fade_overlay()
 	EventBus.run_started.connect(clear_run_records)
-	EventBus.scene_changed.connect(func(_id: StringName) -> void: clear_fade())
+	EventBus.scene_changed.connect(_on_scene_changed)
+
+
+## Leaving for the main menu (the game menu works during a dialogue) ends the dialogue of the scene that is gone: it
+## would stay open over the menu. Between other scenes a beat may go on.
+func _on_scene_changed(scene_id: StringName) -> void:
+	clear_fade()
+	if scene_id == &"main_menu":
+		cancel()
 
 
 #region Firing

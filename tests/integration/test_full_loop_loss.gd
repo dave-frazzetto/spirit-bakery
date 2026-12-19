@@ -39,7 +39,7 @@ func _lose_first_fight(bakery: Node) -> Array:
 	return [home, gathered]
 
 
-func test_lost_run_plays_obis_line_and_returns_to_the_bakery_with_the_deck_intact() -> void:
+func test_first_lost_run_plays_the_first_defeat_and_returns_to_the_bakery_with_the_deck_intact() -> void:
 	watch_signals(EventBus)
 	var deck_before: Array[CardData] = GameState.deck.duplicate()
 	GameState.shift_locked = true  # as after a night shift
@@ -50,7 +50,10 @@ func test_lost_run_plays_obis_line_and_returns_to_the_bakery_with_the_deck_intac
 	assert_true(GameState.shift_locked, "a lost run no longer unlocks the table (it unlocks the next day)")
 	assert_true(GameState.door_used_today, "the door stays locked for the rest of the day")
 	assert_eq(SceneRouter.current_scene_id, &"bakery")
-	assert_eq(played.filter(func(t: StringName) -> bool: return t == &"obi_defeat").size(), 1, "Obi's defeat line played once")
+	await wait_process_frames(3)
+	assert_eq(played.count(&"beat_defeat_first"), 1, "the first defeat has its own lines, once")
+	assert_eq(played.count(&"obi_defeat"), 0, "and they replace Obi's usual defeat line")
+	assert_eq(played.count(&"beat_bakery_after_defeat"), 1, "the beat goes on at home")
 	assert_signal_emitted_with_parameters(EventBus, "run_ended", [false])
 	assert_eq(GameState.deck, deck_before, "deck unchanged by a lost run")
 	var gathered: Dictionary[StringName, int] = lost[1]

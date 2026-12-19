@@ -55,7 +55,7 @@ the older flow tests walk stitched rooms too (`DungeonTestSupport.load_map()` ke
 
 ## The edge of the abyss (start node)
 
-The map opens with `n0_edge`, a COMBAT marker whose `room` is `abyss_edge_room`: a rocky ledge over the void with the
+The map opens with `n0_edge`, a COMBAT marker whose `room` is `abyss_edge_room`: a long corridor over the void with the witch at one end and, out of her first view, the
 abyss entrance (door 0, to `n1_combat`) guarded by the Strange Creature (`data/encounters/abyss_edge.tres`). Nothing to
 gather; the fight is mandatory because the guard holds the only door. Obi's intro to it is the story beat
 `data/story/obi_strange_creature.tres` (trigger `fight_starting`, condition `encounter == abyss_edge`, once per game
@@ -63,6 +63,10 @@ through the story flag `obi_strange_creature_seen`). Every dungeon fight hands t
 (`CombatScene.KEY_STORY_CONTEXT`), so combat announces `sequence_linked`: the first time the witch links two cards the
 beat `obi_first_sequence` plays (story flag `first_sequence_seen`, not in the prologue). That tip is the game's only
 combat onboarding.
+
+Winning that fight the first time frees Obi's friend: the beat `data/story/obi_friend_freed.tres` (trigger `fight_won`)
+names a `StoryBeat.stage_prop`, and the host stages it where the guard stood (`world/freed_friend.tscn`, through
+`RoomWorld.stage_friend`): the friend hops in, the lines play, then they wave and hop away while the bones fly.
 
 ## Story triggers
 

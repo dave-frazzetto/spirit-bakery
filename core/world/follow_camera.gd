@@ -14,6 +14,9 @@ extends Camera3D
 @export var extra_distance: float = 0.0
 ## This scene's own move of the followed point on top of the shared [member CameraSettings.focus_offset].
 @export var focus_shift: Vector3 = Vector3.ZERO
+## How far left and right of the room's middle (x = 0) the camera may follow, in metres: keeps a small room filling the
+## screen when the witch stands by a side wall. 0 = no limit.
+@export_range(0.0, 50.0, 0.1) var follow_limit_x: float = 0.0
 
 @export_group("Editor preview")
 ## In the editor the camera sits where it would be with the witch standing on this node (on the floor).
@@ -254,7 +257,13 @@ func _aspect() -> float:
 
 
 func _follow_position() -> Vector3:
-	return get_settings().follow_position(target.global_position, extra_distance, focus_shift)
+	return get_settings().follow_position(_limited(target.global_position), extra_distance, focus_shift)
+
+
+func _limited(point: Vector3) -> Vector3:
+	if follow_limit_x > 0.0:
+		point.x = clampf(point.x, -follow_limit_x, follow_limit_x)
+	return point
 
 
 func _apply_lens() -> void:
@@ -276,7 +285,7 @@ func _preview_in_editor() -> void:
 		far = s.far
 	if not rotation.is_equal_approx(s.view_rotation()):
 		rotation = s.view_rotation()
-	var wanted: Vector3 = s.follow_position(editor_focus.global_position * Vector3(1, 0, 1), extra_distance, focus_shift)
+	var wanted: Vector3 = s.follow_position(_limited(editor_focus.global_position * Vector3(1, 0, 1)), extra_distance, focus_shift)
 	if not global_position.is_equal_approx(wanted):
 		global_position = wanted
 

@@ -511,6 +511,7 @@ fov = 45.0
 far = 200.0
 extra_distance = 0.0
 focus_shift = Vector3(0, 0, -0.4)
+follow_limit_x = 1.5
 editor_focus = NodePath("../Markers/FromCauldron")
 
 [node name="HudLayer" type="CanvasLayer" parent="."]
