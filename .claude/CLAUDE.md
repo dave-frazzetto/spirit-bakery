@@ -14,6 +14,10 @@ facts (goal, paths, process, current gaps) live in `.claude/rules/`.
 - Logic tests run headless: `godot --headless --path . res://path/to/test.tscn`. Anything that depends on rendering
   (visuals, shaders, real input) must run windowed; verify visual changes by saving screenshots from a test scene and
   looking at them, not by assuming.
+- Every windowed run Claude starts (screenshots, probes, benchmarks, playing the game) passes `--always-on-top` before the
+  scene path (`godot --always-on-top --path . res://scene.tscn`): the owner keeps clicking in other windows meanwhile, and a
+  covered window stops drawing, which breaks screenshots and timings. Headless runs do not need it. The Godot MCP's run tool
+  cannot pass the flag, so use the command line for windowed runs.
 - After adding or renaming a script with a `class_name`, refresh the class cache (`godot --headless --path . --import`) or
   other scripts will fail with "Identifier not declared".
 - A test run that ends early with exit code 0 and no completion line is not a pass. Treat a missing "done" marker as a failure

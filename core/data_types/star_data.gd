@@ -25,9 +25,9 @@ extends Resource
 ## Unlocks sacrificing a hand card for mana in dungeon fights (any rank; locked until a star with this is lit).
 @export var unlocks_sacrifice: bool = false
 ## Added to the witch's max HP when a dungeon run starts (on top of GameState.max_health), per rank.
-@export_range(0, 99) var max_health_bonus: int = 0
+@export_range(0, 999, 1, "or_greater") var max_health_bonus: int = 0
 ## HP the witch heals after every won fight of a run (capped at her max), per rank.
-@export_range(0, 99) var heal_after_won_fight: int = 0
+@export_range(0, 999, 1, "or_greater") var heal_after_won_fight: int = 0
 ## Block the witch starts every dungeon fight with, per rank.
 @export_range(0, 99) var start_block: int = 0
 ## Extra bones every defeated enemy of the encounter gives (spawned enemies still give none), per rank.
@@ -37,11 +37,11 @@ extends Resource
 ## Free rerolls per run (shared by every Obi level-up offer and the bone shop stock), per rank.
 @export_range(0, 99) var rerolls: int = 0
 ## Extra damage percent while the witch is at or below [member low_health_percent] of her max HP, per rank.
-@export_range(0, 999) var low_health_damage_percent: int = 0
+@export_range(0, 999, 1, "or_greater") var low_health_damage_percent: int = 0
 ## The share of max HP (percent) at or below which [member low_health_damage_percent] applies.
 @export_range(1, 100) var low_health_percent: int = 50
 ## Extra damage percent against an enemy that has Block (shield charges are not pierced), per rank.
-@export_range(0, 999) var block_breaker_percent: int = 0
+@export_range(0, 999, 1, "or_greater") var block_breaker_percent: int = 0
 ## Uses of Obi's Paw per fight, per rank (click Obi to arm it: the next card costs 0 mana).
 @export_range(0, 9) var paw_uses: int = 0
 ## Moonlight gained at the start of every player turn, per rank.

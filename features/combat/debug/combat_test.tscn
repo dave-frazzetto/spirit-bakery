@@ -90,6 +90,7 @@ unique_name_in_owner = true
 layout_mode = 2
 min_value = 1.0
 max_value = 999.0
+allow_greater = true
 value = 40.0
 
 [node name="PawLabel" type="Label" parent="Center/VBox"]

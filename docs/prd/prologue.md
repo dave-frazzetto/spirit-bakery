@@ -1,7 +1,7 @@
 ---
 type: Product Requirements Document
 title: Prologue
-description: New Game opens with a short playable cold open at the edge of the abyss (fall in, banter, Brood Queen ambush with the intro deck at 10 HP) that ends in a 'Some time earlier...' flashback to the narrative intro, touching no persistent progress.
+description: New Game opens with a short playable cold open at the edge of the abyss (fall in, banter, an unbeatable 5000 HP monster ambushes the witch, who fights back with a deck of her own) that ends in a 'Some time earlier...' flashback to the narrative intro, touching no persistent progress.
 tags: []
 generated:
   by: arkouda/0.8.0
@@ -33,7 +33,7 @@ one-time tip) and must not change any progress.
 
 New Game routes to scene id `prologue`: the dungeon host (`DungeonRun`) in prologue mode, configured by
 `data/dungeon/prologue.tres` (`PrologueSettings`). It plays the existing abyss edge room from a one-stop map
-(`data/dungeon/prologue_map.tscn`) with the Brood Queen alone as the door guard, then routes to the unchanged `intro`.
+(`data/dungeon/prologue_map.tscn`) with the Abyss Devourer alone as the door guard, then routes to the unchanged `intro`.
 
 ## Requirements
 
@@ -47,9 +47,13 @@ New Game routes to scene id `prologue`: the dungeon host (`DungeonRun`) in prolo
 5. The player then walks the witch toward the door (door 0). The enemy is invisible until she comes within
    `ambush_radius` of it: it pops in, the camera frames the fight and `prologue_ambush` plays (the monster, shown as
    "???" (character `prologue_monster`): "WRAAAAAA" / the witch: "I knew it..."), then the fight starts.
-6. The fight: encounter `prologue_brood_queen` (the Brood Queen alone, no intro timeline); the witch has
-   `GameState.max_health` max health but starts at `start_health` (10); deck `data/decks/intro.tres` ("Intro deck"): only
-   the cost-1 cards of the starter deck, so no sequence can form. No sequence tip. The defeat is not scripted.
+6. The fight must feel epic and hopeless: encounter `prologue_abyss_devourer`, the Abyss Devourer alone (a monster used
+   only here, drawn far larger than any other, 5000 HP). It only attacks, harder every turn, so that the witch falls
+   around turn 3 or 4: an undefended witch on turn 3, and the fourth attack kills through any block she can raise. The
+   witch has `GameState.max_health` max health but starts at `start_health`. Deck `data/decks/intro.tres` ("Intro deck"):
+   Supreme Blast x4 (100 damage), Recharge x2 (draw 2 cards), Mana Shield x4 (5 block), cards made only for the
+   prologue (`data/cards/prologue_*.tres`, `hidden` and out of the reward pool, so never offered, sold or listed). All
+   cost 1, so no sequence can form. No sequence tip. The defeat is not scripted.
 7. Lost: Obi's `obi_defeat` does not play; everything fades to black first (the `prologue_defeat` beat's fade), then the witch
    ("...") says "How did I get myself into this?" (`prologue_defeat`) over the black, as a thought; then the screen fades to black with "Some time earlier..." and the `intro` scene plays (then the bakery as before).
 8. Won: no reward, bones or line; straight to the fade, the text and the intro.
@@ -65,7 +69,7 @@ New Game routes to scene id `prologue`: the dungeon host (`DungeonRun`) in prolo
 
 ## Non-Goals
 
-- New art, a new room or a new enemy; balancing the fight (losing is expected, winning is allowed).
+- New art or a new room. Winning: it is out of reach, though a forced win still goes on to the intro.
 - Saving that the prologue was seen or letting the player skip it from the menu (it plays on every New Game).
 - Changing the intro scene or the bakery onboarding.
 

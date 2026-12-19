@@ -7,7 +7,7 @@ extends Resource
 @export var sprite: Texture2D
 ## Placeholder colour used while there is no sprite.
 @export var placeholder_color: Color = Color(0.5, 0.3, 0.6)
-@export_range(1, 999) var max_health: int = 20
+@export_range(1, 9999, 1, "or_greater") var max_health: int = 20
 ## Ordered action loop, cycled through turn after turn.
 @export var actions: Array[EnemyActionData] = []
 

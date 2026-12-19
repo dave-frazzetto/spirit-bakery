@@ -7,7 +7,7 @@
 [ext_resource type="Script" path="res://features/dungeon/world/exit_door.gd" id="5_doors"]
 [ext_resource type="PackedScene" path="res://features/dungeon/world/world_enemy.tscn" id="6_enemy"]
 [ext_resource type="Script" path="res://features/dungeon/world/world_enemy.gd" id="7_enemys"]
-[ext_resource type="Resource" path="res://data/encounters/prologue_brood_queen.tres" id="8_enc"]
+[ext_resource type="Resource" path="res://data/encounters/prologue_abyss_devourer.tres" id="8_enc"]
 [ext_resource type="PackedScene" path="res://core/world/placeholder_billboard.tscn" id="9_bb"]
 [ext_resource type="Script" path="res://core/world/placeholder_billboard.gd" id="10_bbs"]
 [ext_resource type="Script" path="res://core/world/follow_camera.gd" id="camera_preview_script"]
@@ -143,6 +143,7 @@ encounter = ExtResource("8_enc")
 role = 1
 door_slot = 0
 body_size = Vector3(3.4, 2, 1.8)
+actor_size = Vector2(3.8, 4.4)
 
 [node name="CameraPreview" type="Camera3D" parent="." node_paths=PackedStringArray("editor_focus")]
 current = false

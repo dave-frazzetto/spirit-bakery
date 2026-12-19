@@ -54,7 +54,7 @@ enum Condition {
 @export var if_paid: bool = false
 ## Moonlight meter: added to the effect's own number (damage per hit, block, Shield, cards...) while the entry is lit
 ## (EMPOWER shape: "Deal 4. Spend 2: +4 damage"). 0 = none.
-@export_range(0, 99) var paid_bonus: int = 0
+@export_range(0, 999, 1, "or_greater") var paid_bonus: int = 0
 ## The condition. When it fails the effect does not happen, unless [member instead] gives a better number: then the
 ## effect always happens and the condition only picks the number.
 @export var when: Condition = Condition.ALWAYS
@@ -63,7 +63,7 @@ enum Condition {
 ## With a condition: the effect's own number becomes this one while the condition holds ("Gain 1 block. With 5+
 ## block, gain 4 instead"). 0 = the effect simply waits for the condition. Works on effects with an
 ## [method instead_phrase] (damage, block, Recoil).
-@export_range(0, 99) var instead: int = 0
+@export_range(0, 999, 1, "or_greater") var instead: int = 0
 
 
 ## Applies the effect. [param ctx] is the combat effect context provided by the

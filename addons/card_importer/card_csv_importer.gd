@@ -47,6 +47,8 @@ extends RefCounted
 
 ## A rules_text cell that clears the card's explicit rules text.
 const CLEAR_MARK := "-"
+## Stands for "no limit" at an open end of an effect parameter's range.
+const OPEN_END := 9223372036854775807
 const STATUS_NEW := "new"
 const STATUS_UNCHANGED := "unchanged"
 const STATUS_UPDATE := "update"
@@ -723,8 +725,9 @@ func _effect_params(script: Script) -> Array[Dictionary]:
 				p["enum_values"].append(number)
 				next = number + 1
 		elif hint == PROPERTY_HINT_RANGE and p["type"] == TYPE_INT:
-			p["min"] = int(hint_string.get_slice(",", 0))
-			p["max"] = int(hint_string.get_slice(",", 1))
+			# "or_greater" / "or_less" ranges are open at that end (damage and health have no cap).
+			p["min"] = -OPEN_END if hint_string.contains("or_less") else int(hint_string.get_slice(",", 0))
+			p["max"] = OPEN_END if hint_string.contains("or_greater") else int(hint_string.get_slice(",", 1))
 		elif hint == PROPERTY_HINT_RESOURCE_TYPE:
 			p["resource_type"] = hint_string
 		p["default"] = instance.get(p["name"])
@@ -894,7 +897,8 @@ func _param_type_text(param: Dictionary) -> String:
 	if param.get("resource_type", "") == "CardData":
 		return "card id (an existing card, or one created in the same CSV)"
 	if param.has("min"):
-		return "int %d..%d" % [param["min"], param["max"]]
+		var low: String = "any" if param["min"] == -OPEN_END else str(param["min"])
+		return "int %s..%s" % [low, "any" if param["max"] == OPEN_END else str(param["max"])]
 	return type_string(param["type"]).to_lower()
 
 

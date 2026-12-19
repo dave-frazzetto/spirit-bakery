@@ -2,7 +2,7 @@ class_name HealEffect
 extends CardEffect
 ## Restore health, never above the target's maximum.
 
-@export_range(0, 99) var amount: int = 2
+@export_range(0, 999, 1, "or_greater") var amount: int = 2
 
 
 func _init() -> void:

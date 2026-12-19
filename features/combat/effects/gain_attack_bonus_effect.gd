@@ -4,7 +4,7 @@ extends CardEffect
 ## the rest of the fight gets +[member amount] flat damage, and gaining it again adds up.
 
 ## Flat damage added to every hit, per gain.
-@export_range(1, 99) var amount: int = 2
+@export_range(1, 999, 1, "or_greater") var amount: int = 2
 
 
 func _init() -> void:
