@@ -44,6 +44,8 @@ obfuscated with a hint, waiting for a later unlock. Charts and stars are designe
 
 ## Requirements
 
+> Amended 2026-12-19 (ADR `dungeon-balance-targets-a-first-boss-win-around-day-6`): the chart is trimmed to Obi's Heart plus two branches of three stars, defense (Warm Wick, Kindly Glow, Shelter of Light) and attack (Desperation, Shellbreaker, Blaze); Bone Hoard, Lucky Basket, Keen Eye, Second Wind, Obi's Paw and the two unknown constellations are off the chart (their code stays). Per-rank values are retuned in the star files.
+
 - FR-1 Every familiar may have a star chart (data): a root star, constellations (id, name, revealed, hint) and stars
   (id, name, max rank 1..3, required stars, constellation, position on the chart, effects per rank), and the chart's
   star price tunables (`star_base_price`, `star_price_step`, `cap_fraction`). One `.tres` per
