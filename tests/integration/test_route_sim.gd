@@ -38,6 +38,8 @@ func test_the_sim_plays_the_rooms_the_game_builds_for_a_run_seed() -> void:
 			assert_not_null(built, "%s builds with run seed %d" % [node.id, run_seed])
 			if built == null:
 				continue
-			assert_eq((fights["guards"] as Dictionary).size(), node.next.size(), "%s: a guard per link" % node.id)
+			# One guard per link; the final room has no exits, its one "guard" is the boss.
+			var guards: int = 1 if node.is_final else node.next.size()
+			assert_eq((fights["guards"] as Dictionary).size(), guards, "%s: a guard per link (the boss in the final room)" % node.id)
 			assert_eq((fights["optionals"] as Array).size(), built.plan.optional_picks.size(), "%s: the same optional enemies" % node.id)
 			built.layout.free()

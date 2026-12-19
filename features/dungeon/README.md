@@ -9,14 +9,15 @@ swaps rooms inside itself and talks to the world only through `RoomWorld`. Decis
 
 ## Rooms
 
-Only three rooms are hand-made, the unique rooms in `data/dungeon/unique_rooms/`: `abyss_edge_room` (the first node),
-`room_n6_final` (the boss room) and `prologue_room`. A unique room is a layout scene a node names in its `MapNodeData.room`
-(PRD `combat-rooms-with-hidden-features` describes the rules they and the stitched rooms share). Every other node has a
-`recipe` and its room is stitched at run time (next section). There is no hand-made fallback and no room catalog.
+Only two rooms are hand-made, the unique rooms in `data/dungeon/unique_rooms/`: `abyss_edge_room` (the first node) and
+`prologue_room`. A unique room is a layout scene a node names in its `MapNodeData.room` (PRD `combat-rooms-with-hidden-features`
+describes the rules they and the stitched rooms share). Every other node has a `recipe` and its room is stitched at run
+time (next section), the final room too: it is built around the one boss section (below). There is no hand-made fallback
+and no room catalog.
 
 As built: each room has its own silhouette (fork, ring, serpentine, hub, bridge, spiral, cross, comb, cavern, bazaar,
 terraced hall), one door per link each with exactly one guard (`door_slot`), optional enemies in `optional_slot`s that
-match `MapNodeData.optional_encounters` (up to six; the final room too), one `FeatureSpot` hidden deep (a perk or shop
+match `MapNodeData.optional_encounters` (up to six), one `FeatureSpot` hidden deep (a perk or shop
 node; `RoomWorld.load_room` instances the `Centrepiece` of the node's kind there), at times an optional enemy as a
 blocker of the feature or the exit, a special `GatheringSpot` near the feature, a bush or barrel near the spawn, and a
 well spot (`well_spot`) in the rooms with a well. The node name of a `WorldEnemy` is its enemy id, so names must be
@@ -26,7 +27,7 @@ overview and spawn screenshots.
 
 ## Stitched rooms
 
-A node with `MapNodeData.recipe` (set on the marker in `data/dungeon/abyss_map.tscn`: every node but the edge and the final room)
+A node with `MapNodeData.recipe` (set on the marker in `data/dungeon/abyss_map.tscn`: every node but the edge)
 plays a room assembled at run time (it sets no `room`); PRD `stitched-room-interiors`, ADR
 `room-interiors-are-stitched-from-socketed-sections-by-a-seeded-recipe`, section authoring guide `data/dungeon/sections/README.md`; the generator's numbers (fights, gathering spots, wells, shape, checks) are the one table `data/dungeon/generation_settings.tres` by room kind and map level, see "Tuning the generator" there.
 `DungeonRun._load_node` asks `RoomBuilder.build(node, doors, run.rng.seed)`: the room seed is `RoomSeed.for_node(run seed, node id,
@@ -38,6 +39,14 @@ floor around enemies); `RoomAssembler` builds the `RoomLayout`, which `RoomWorld
 (400) seeds fails (practically never) there is no room to play: the host logs an error and ends the run. `RoomPlanner` (node-free)
 finds the plan, `RoomBuilder` assembles it, and the route sim reads the same plans. A saved run stores `library` (the sections' version): a changed library
 drops the run. Debug: the debug menu's Dungeon tab (room seed, rebuild), its bottom bar button "Skip to first generated room" (a fresh game with the intro seen, then the dungeon payload key `SceneRouter.KEY_SKIP_TO_GENERATED` starts the run past `n0_edge` in the first stitched room), `tools/rooms/shoot_room.tscn -- stitch <out_dir> <node> [seed]` (also writes `_propN.png` close-ups of the first cosmetic props).
+The final room (`n6_final`, `is_final`): the same pipeline with one more leg kind. `RoomGenerator.generate(..., final)` offers the
+boss section (`data/dungeon/sections/boss_hall_*.tscn`, role `boss` only: the Brood Queen as a `WorldEnemy` BOSS carrying its own
+encounter, the `Pentagram`, pillars) to the final node and to no other room; the way to it is a leg of connectors with a hub on it,
+at least `GenerationSettings.boss_min_depth` sections deep and hidden from the first view, and the rows of `final_scenario` rule
+the fights (the boss is one, the rest optional enemies), spots, the well (certain: 1.0) and the shape. `RoomPlanCheck` reports a boss
+section in any other room, a final room without exactly one, a boss or pentagram that is unreachable or in view, and
+`SectionLint` keeps the role exclusive (ADR `the-final-room-is-stitched-around-one-boss-section-only-the-final-node-may-hold`).
+`RoomPlan.boss_encounter` is what the route sim fights as guard 0.
 Cosmetic props: sections hold `CosmeticSlot` markers; `CosmeticPicker` (node-free, from the room seed, after the plan passed `RoomPlanCheck`) fills them with `CosmeticProp`s of `data/dungeon/props/` (`RoomRecipe.props`, `RoomPlan.cosmetics`); `RoomAssembler._cosmetics` stands each as a billboard; looks only, never saved (ADR `cosmetic-props-dress-stitched-rooms-from-seeded-slots-after-the-plan-check`).
 Tests: `test_room_generator`, `test_room_plan_check`, `test_walk_grid`, `test_section_lint`, `test_section_library`,
 `test_encounter_ramp`, `test_stitched_run_save`, and `test_stitched_rooms` (real data through `RoomLayoutCheck.check_stitched`);

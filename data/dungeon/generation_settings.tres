@@ -228,6 +228,20 @@ script = ExtResource("sc")
 kind = 4
 stages = Array[ExtResource("st")]([SubResource("shop_1"), SubResource("shop_2"), SubResource("shop_3"), SubResource("shop_4"), SubResource("shop_5")])
 
+[sub_resource type="Resource" id="final_1"]
+script = ExtResource("st")
+fights = Vector2i(7, 7)
+gather_spots = Vector2i(1, 1)
+well_chance = 1.0
+feature_connectors = Vector2i(3, 4)
+extra_legs = Vector2i(0, 2)
+blocker_chance = 0.3
+
+[sub_resource type="Resource" id="scenario_final"]
+script = ExtResource("sc")
+stages = Array[ExtResource("st")]([SubResource("final_1")])
+
 [resource]
 script = ExtResource("gs")
+final_scenario = SubResource("scenario_final")
 scenarios = Array[ExtResource("sc")]([SubResource("scenario_combat"), SubResource("scenario_cauldron"), SubResource("scenario_campfire"), SubResource("scenario_altar"), SubResource("scenario_shop")])

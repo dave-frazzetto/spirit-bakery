@@ -29,13 +29,18 @@ func test_pool_and_decks_hold_only_player_cards() -> void:
 		assert_false(card in starter, "%s: a starter card is not a reward" % card.display_name)
 
 
-func test_final_node_has_a_boss_encounter_override() -> void:
+func test_the_final_node_is_stitched_and_the_boss_section_names_its_boss() -> void:
 	var map: DungeonMapData = DungeonTestSupport.load_map()
+	var bosses: int = 0
 	for node: MapNodeData in map.nodes:
 		if node.is_final:
-			assert_false(node.guard_encounters.is_empty(), "the final node names its boss")
-			assert_not_null(node.guard_encounters[0])
-			assert_false(node.guard_encounters[0].enemies.is_empty(), "the boss fight has enemies")
+			assert_not_null(node.recipe, "the final room is stitched around the boss section")
+			for info: SectionInfo in node.recipe.library.get_infos():
+				if info.has_role("boss"):
+					bosses += 1
+					assert_not_null(info.boss_encounter, "%s names its boss fight" % info.id)
+					assert_false(info.boss_encounter.enemies.is_empty(), "the boss fight has enemies")
+	assert_gt(bosses, 0, "the library has a boss section")
 
 
 func test_every_map_encounter_fits_the_enemy_cap() -> void:

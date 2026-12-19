@@ -56,6 +56,19 @@ static func feature_chamber(id: String, socket_dir: int) -> SectionInfo:
 	return info
 
 
+## A boss hall whose socket faces [param socket_dir]: the boss stands in the middle, the pentagram behind it.
+static func boss_hall(id: String, socket_dir: int) -> SectionInfo:
+	var info: SectionInfo = make(id, ["boss"] as Array[String], Vector2(10, 10), [[socket_dir, 0]])
+	var inward: Vector2 = -SectionInfo.step(socket_dir)
+	info.bosses = 1
+	info.boss = inward * 1.0
+	info.boss_encounter = EncounterData.new()
+	info.boss_encounter.resource_name = "boss"
+	info.pentagrams = 1
+	info.pentagram = inward * 3.5
+	return info
+
+
 static func chamber(id: String, socket_dir: int, optionals: int = 2) -> SectionInfo:
 	var info: SectionInfo = make(id, ["chamber"] as Array[String], Vector2(10, 10), [[socket_dir, 0]])
 	for i: int in optionals:
@@ -91,6 +104,7 @@ static func infos() -> Array[SectionInfo]:
 		out.append(chamber("chamber_%d" % d, d))
 		out.append(door_bay("door_%d" % d, d))
 		out.append(feature_chamber("feature_%d" % d, d))
+		out.append(boss_hall("boss_%d" % d, d))
 	return out
 
 
@@ -116,6 +130,15 @@ static func settings() -> GenerationSettings:
 		stage.extra_legs = Vector2i(0, 2)
 		scenario.stages.append(stage)
 	settings.scenarios = [scenario] as Array[RoomScenario]
+	# The final room: three fights (the boss and two optional enemies), a way of three to four connectors to the hall.
+	var final := RoomScenario.new()
+	var row := RoomStage.new()
+	row.fights = Vector2i(3, 3)
+	row.well_chance = 0.0
+	row.feature_connectors = Vector2i(3, 4)
+	row.extra_legs = Vector2i(0, 2)
+	final.stages.append(row)
+	settings.final_scenario = final
 	return settings
 
 

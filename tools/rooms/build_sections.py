@@ -69,6 +69,7 @@ class Section:
         self.count = {"spot": 0, "opt": 0}
         self.things = []    # (x, z) of everything a cosmetic slot must keep clear of
         self.cosmetics = [] # (x, z, placement, max_size, fill_chance)
+        self.boss_hall = False  # holds the boss (with its own encounter) and the pentagram
 
     # --- geometry ---------------------------------------------------------------------------------------
     def socket(self, d, offset=0, width=6):
@@ -160,6 +161,18 @@ class Section:
         self.things.append((x, z))
         self.nodes.append('[node name="Spawn" type="Marker3D" parent="."]\ntransform = %s\n' % xf(x, z))
 
+    def boss(self, x, z, body=(5, 2, 1.6)):
+        """The final room's boss: it carries its own fight (the Brood Queen), so the generator never picks one."""
+        self.boss_hall = True
+        self.things.append((x, z))
+        self.nodes.append('[node name="Boss" parent="." instance=ExtResource("en")]\ntransform = %s\nencounter = ExtResource("bq")\nrole = 2\nbody_size = Vector3(%s, %s, %s)\n'
+                          % (xf(x, z), fmt(body[0]), fmt(body[1]), fmt(body[2])))
+
+    def pentagram(self, x, z):
+        self.boss_hall = True
+        self.things.append((x, z))
+        self.nodes.append('[node name="Pentagram" parent="." instance=ExtResource("pg")]\ntransform = %s\n' % xf(x, z))
+
     def feature(self, x, z):
         self.things.append((x, z))
         self.nodes.append('[node name="FeatureSpot" type="Marker3D" parent="."]\ntransform = %s\nscript = ExtResource("fs")\n' % xf(x, z))
@@ -238,6 +251,9 @@ class Section:
                ("Script", "res://features/dungeon/world/cosmetic_slot.gd", "cs"),
                ("Script", "res://core/data_types/ingredient_amount.gd", "ia"),
                ("Resource", "res://data/encounters/%s.tres" % DEFAULT_ENCOUNTER, "e_default")]
+        if self.boss_hall:
+            ext.append(("PackedScene", "res://features/dungeon/world/pentagram.tscn", "pg"))
+            ext.append(("Resource", "res://data/encounters/brood_queen.tres", "bq"))
         for i in sorted(self.used_ing):
             ext.append(("Resource", "res://data/ingredients/%s.tres" % i, "i_" + i))
         out = ["[gd_scene format=3]", ""]
@@ -431,6 +447,30 @@ def build_sections():
                ingredients=["flour", s.rng.choice(["bat_wings", "frog_eyes", "glowing_mushroom"])])
 
 
+def build_boss_halls():
+    """The throne dais of the old final room, cut out as a section (ADR the-final-room-is-stitched-around-one-boss-section):
+    a 24 x 14 hall entered through one 6 m socket in a long wall, the Brood Queen standing between the way in and the
+    pentagram, four pillars and a barrel. Its role is `boss` ONLY: the generator offers it to the final room and to
+    nothing else. One scene per side the socket faces (sections are never rotated)."""
+    for sock in (N, E, S, W):
+        far = OPP[sock]
+        horizontal = sock in (E, W)
+        w, d = (14, 24) if horizontal else (24, 14)
+        s = add(Section("boss_hall_%s" % DIR_NAME[far].lower(), w, d, ["boss"], tags=["hall"], weight=1.0))
+        s.socket(sock)
+        away = {N: (0, 1), S: (0, -1), E: (-1, 0), W: (1, 0)}[sock]   # from the socket towards the far end
+        side = (1, 0) if not horizontal else (0, 1)                     # across the hall
+
+        def at(across, along):
+            return (side[0] * across + away[0] * along, side[1] * across + away[1] * along)
+        # (across, along) with `along` measured from the middle of the hall towards the far wall
+        s.pentagram(*at(0, 3.5))
+        s.boss(*at(0, -0.5))
+        for across, along in ((-9, 5), (9, 5), (-5, -4), (5, -4)):
+            s.pillar(*at(across, along), 1.5)
+        s.spot("barrel", *at(-10, -5))
+
+
 def write_sections():
     OUT.mkdir(parents=True, exist_ok=True)
     for old in OUT.glob("*.tscn"):
@@ -442,7 +482,7 @@ def write_sections():
              '[ext_resource type="Script" path="res://features/dungeon/data_types/section_library.gd" id="lib"]']
     for i, n in enumerate(names):
         lines.append('[ext_resource type="PackedScene" path="res://data/dungeon/sections/%s.tscn" id="s%d"]' % (n, i))
-    lines += ["", "[resource]", 'script = ExtResource("lib")', "version = 3",
+    lines += ["", "[resource]", 'script = ExtResource("lib")', "version = 4",
               "sections = Array[PackedScene]([%s])" % ", ".join('ExtResource("s%d")' % i for i in range(len(names)))]
     (ROOT / "data" / "dungeon" / "section_library.tres").write_text("\n".join(lines) + "\n")
     print("wrote %d sections" % len(SECTIONS))
@@ -512,6 +552,7 @@ def write_recipes():
 
 if __name__ == "__main__":
     build_sections()
+    build_boss_halls()
     write_sections()
     write_ramp()
     write_recipes()

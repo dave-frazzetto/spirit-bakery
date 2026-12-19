@@ -8,13 +8,11 @@
 [ext_resource type="Resource" path="res://data/encounters/beetle_and_wisp.tres" id="enc_beetle_and_wisp"]
 [ext_resource type="Resource" path="res://data/encounters/beetle_lone.tres" id="enc_beetle_lone"]
 [ext_resource type="Resource" path="res://data/encounters/beetle_puffcap_wisp.tres" id="enc_beetle_puffcap_wisp"]
-[ext_resource type="Resource" path="res://data/encounters/brood_queen.tres" id="enc_brood_queen"]
 [ext_resource type="Resource" path="res://data/encounters/creature_moth_beetle.tres" id="enc_creature_moth_beetle"]
 [ext_resource type="Resource" path="res://data/encounters/creature_pair.tres" id="enc_creature_pair"]
 [ext_resource type="Resource" path="res://data/encounters/husk_and_mite.tres" id="enc_husk_and_mite"]
 [ext_resource type="Resource" path="res://data/encounters/husk_and_puffcap.tres" id="enc_husk_and_puffcap"]
 [ext_resource type="Resource" path="res://data/encounters/husk_lone.tres" id="enc_husk_lone"]
-[ext_resource type="Resource" path="res://data/encounters/husk_moth_wisp_mite.tres" id="enc_husk_moth_wisp_mite"]
 [ext_resource type="Resource" path="res://data/encounters/husk_wisp_beetle.tres" id="enc_husk_wisp_beetle"]
 [ext_resource type="Resource" path="res://data/encounters/mite_and_creature.tres" id="enc_mite_and_creature"]
 [ext_resource type="Resource" path="res://data/encounters/mite_pair.tres" id="enc_mite_pair"]
@@ -29,11 +27,9 @@
 [ext_resource type="Resource" path="res://data/encounters/sac_and_wisp.tres" id="enc_sac_and_wisp"]
 [ext_resource type="Resource" path="res://data/encounters/sac_lone.tres" id="enc_sac_lone"]
 [ext_resource type="Resource" path="res://data/encounters/sac_puffcap_moth.tres" id="enc_sac_puffcap_moth"]
-[ext_resource type="Resource" path="res://data/encounters/sacs_and_beetle.tres" id="enc_sacs_and_beetle"]
 [ext_resource type="Resource" path="res://data/encounters/sac_and_beetle.tres" id="enc_sac_and_beetle"]
 [ext_resource type="Resource" path="res://data/encounters/wisp_and_creatures.tres" id="enc_wisp_and_creatures"]
 [ext_resource type="Resource" path="res://data/encounters/wisp_lone.tres" id="enc_wisp_lone"]
-[ext_resource type="PackedScene" path="res://data/dungeon/unique_rooms/room_n6_final.tscn" id="room_n6_final"]
 [ext_resource type="PackedScene" uid="uid://tyeswp5a7evv" path="res://data/dungeon/unique_rooms/abyss_edge_room.tscn" id="room_abyss_edge"]
 
 [ext_resource type="Resource" path="res://data/dungeon/recipes/combat_room.tres" id="recipe_combat"]
@@ -216,7 +212,4 @@ offset_bottom = 425.0
 mouse_filter = 2
 script = ExtResource("3_7n0bm")
 is_final = true
-room = ExtResource("room_n6_final")
-guard_encounters = Array[ExtResource("9_enc")]([ExtResource("enc_brood_queen")])
-optional_encounters = Array[ExtResource("9_enc")]([ExtResource("enc_husk_moth_wisp_mite"), ExtResource("enc_sacs_and_beetle"), ExtResource("enc_puffcap_swarm"), ExtResource("enc_beetle_lone"), ExtResource("enc_moth_lone"), ExtResource("enc_sac_and_wisp")])
-well_spot = NodePath("WestChamber2/WellSpot")
+recipe = ExtResource("recipe_combat")

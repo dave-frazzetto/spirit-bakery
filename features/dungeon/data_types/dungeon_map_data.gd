@@ -102,7 +102,8 @@ func _walk(node: MapNodeData, trail: Array, out: Array[Array]) -> void:
 
 
 ## Returns human readable problems (empty when the map is usable). [param require_final_well]: the real dungeon's final
-## room always has a well, so its node must name a [member MapNodeData.well_spot] (the prologue's one-room map does not).
+## room always has a well, so its node must name a [member MapNodeData.well_spot] or have a recipe that can place one (the
+## prologue's one-room map does not).
 func validate(require_final_well: bool = false) -> PackedStringArray:
 	var problems := PackedStringArray()
 	var seen: Dictionary[StringName, bool] = {}
@@ -118,8 +119,8 @@ func validate(require_final_well: bool = false) -> PackedStringArray:
 			finals += 1
 		if node.is_final and not node.is_combat():
 			problems.append("final node '%s' must be a combat" % node.id)
-		if require_final_well and node.is_final and node.well_spot.is_empty():
-			problems.append("final node '%s' must have a well_spot (the final room always has a well)" % node.id)
+		if require_final_well and node.is_final and not node.can_have_well():
+			problems.append("final node '%s' must be able to have a well: a well_spot, or a recipe whose final table has a well chance (the final room always has a well)" % node.id)
 		for next_id: StringName in node.next:
 			var target: MapNodeData = get_node_data(next_id)
 			if target == null:

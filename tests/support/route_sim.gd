@@ -107,6 +107,8 @@ static func node_fights(node: MapNodeData, run_seed: int) -> Dictionary:
 			return {"guards": guards, "optionals": optionals, "well": false}
 		for key: Vector2i in planned.plan.guard_encounters:
 			guards[planned.plan.door_slots[key]] = planned.plan.guard_encounters[key]
+		if planned.plan.boss_encounter != null:
+			guards[0] = planned.plan.boss_encounter
 		var picks: Array[Vector2i] = []
 		picks.assign(planned.plan.optional_picks.keys())
 		picks.sort()

@@ -15,9 +15,9 @@ extends Resource
 @export var settings: GenerationSettings
 
 
-## The row of the generation table that rules a room of [param kind] at [param level].
-func stage_for(kind: int, level: int) -> RoomStage:
-	return settings.stage_for(kind, level) if settings != null else null
+## The row of the generation table that rules a room of [param kind] at [param level] ([param final]: the final room).
+func stage_for(kind: int, level: int, final: bool = false) -> RoomStage:
+	return settings.stage_for(kind, level, final) if settings != null else null
 
 
 ## A number that changes whenever anything that decides the layout changes: this recipe's own values, the generation

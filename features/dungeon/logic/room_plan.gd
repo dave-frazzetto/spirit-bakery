@@ -27,12 +27,18 @@ var perk: bool = false
 var kind: int = 0
 ## The stage's cosmetic density (scales the chance of every cosmetic slot).
 var cosmetic_density: float = 1.0
+## The final room: its way ends in the one boss section (no other room holds it).
+var final: bool = false
 var door_count: int = 0
 ## Fights of the room: all guards as one plus the optional enemies.
 var fights: int = 1
 var placed: Array[Placed] = []
 var spawn: Vector2 = Vector2.ZERO
 var feature_index: int = -1
+## The boss section of the final room (-1 in every other room).
+var boss_index: int = -1
+## The boss fight of the final room: the one its boss section names (null elsewhere).
+var boss_encounter: EncounterData
 ## (section, door index in its info) -> exit door slot of the node.
 var door_slots: Dictionary[Vector2i, int] = {}
 ## (section, door index) -> the guard's encounter.

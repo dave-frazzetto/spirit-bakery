@@ -1,5 +1,5 @@
 extends PlaythroughTest
-## Stitched rooms on the real data: every non-final node after the edge builds a room that the layout checker accepts
+## Stitched rooms on the real data: every node after the edge (the final room too) builds a room that the layout checker accepts
 ## through a real RoomWorld (doors, guards, feature, well, fights, a gathering spot at the spawn, nothing important in
 ## the camera's first view), the same seed gives the same room, and the host plays them.
 
@@ -15,10 +15,10 @@ func _stitched_nodes(map: DungeonMapData) -> Array[MapNodeData]:
 	return nodes
 
 
-func test_the_real_map_stitches_every_room_but_the_edge_and_the_final() -> void:
+func test_the_real_map_stitches_every_room_but_the_edge() -> void:
 	var map: DungeonMapData = DungeonTestSupport.load_map()
 	for node: MapNodeData in map.nodes:
-		if node.id == EDGE_ID or node.is_final:
+		if node.id == EDGE_ID:
 			assert_null(node.recipe, "%s stays hand-made" % node.id)
 			assert_not_null(node.room, "%s is a unique room" % node.id)
 		else:
@@ -149,3 +149,30 @@ func _ground(node: Node3D, root: Node) -> Vector2:
 			at += Vector2(as_3d.position.x, as_3d.position.z)
 		cursor = cursor.get_parent()
 	return at
+
+
+func test_only_the_final_room_holds_the_boss_and_the_pentagram() -> void:
+	var map: DungeonMapData = DungeonTestSupport.load_map()
+	var finals: int = 0
+	for node: MapNodeData in _stitched_nodes(map):
+		for run_seed: int in range(1, 9):
+			var built: RoomBuilder.Built = RoomBuilder.build(node, node.next.size(), run_seed)
+			assert_not_null(built, "%s builds" % node.id)
+			if built == null:
+				continue
+			var layout: RoomLayout = built.layout
+			var bosses: int = 0
+			for found: Node in layout.find_all(WorldEnemy):
+				if (found as WorldEnemy).role == RoomRules.Role.BOSS:
+					bosses += 1
+			var pentagrams: int = layout.find_all(Pentagram).size()
+			if node.is_final:
+				finals += 1
+				assert_eq(bosses, 1, "%s seed %d: one boss" % [node.id, run_seed])
+				assert_eq(pentagrams, 1, "%s seed %d: one pentagram" % [node.id, run_seed])
+				assert_not_null(built.plan.boss_encounter, "the boss fight comes from the boss section")
+				assert_gt(built.plan.boss_encounter.enemies.size(), 0, "with enemies in it")
+			else:
+				assert_eq(bosses + pentagrams, 0, "%s seed %d: no boss and no pentagram outside the final room" % [node.id, run_seed])
+			layout.free()
+	assert_gt(finals, 0, "the final room was built")

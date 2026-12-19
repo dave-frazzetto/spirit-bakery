@@ -1,7 +1,8 @@
 class_name RoomPlanCheck
 extends RefCounted
 ## Proves a [RoomPlan] is playable before any node is built (node-free, so it runs at every room load): no sections on
-## top of each other, one guarded door per link, the feature deep and behind a branch, the fight count, everything the
+## top of each other, one guarded door per link, the feature deep and behind a branch, the boss section in the final room
+## and in no other, the fight count, everything the
 ## witch needs reachable from the spawn on a [WalkGrid], a gathering spot at the spawn, nothing important in the first
 ## view, and open floor around every enemy for the fight staging. The tests add the real camera frustum
 ## ([RoomLayoutCheck]) on top.
@@ -54,8 +55,9 @@ static func _check_counts(plan: RoomPlan, recipe: RoomRecipe, problems: Array[St
 		if plan.optional_picks[slot] == null:
 			problems.append("an optional enemy has no encounter (the ramp has none for level %d)" % plan.level)
 			break
-	var fights: int = (1 if doors > 0 else 0) + plan.optional_picks.size()
-	if plan.door_count > 0 and fights != plan.fights:
+	_check_boss(plan, recipe, problems)
+	var fights: int = (1 if doors > 0 or plan.final else 0) + plan.optional_picks.size()
+	if (plan.door_count > 0 or plan.final) and fights != plan.fights:
 		problems.append("%d fights, the recipe wants %d" % [fights, plan.fights])
 	if plan.perk:
 		if plan.feature_index < 0:
@@ -74,6 +76,29 @@ static func _check_counts(plan: RoomPlan, recipe: RoomRecipe, problems: Array[St
 		problems.append("a room without a feature has a feature chamber")
 
 
+## The final room holds exactly one boss section, deep in, with its own boss fight and a well; no other room holds one.
+static func _check_boss(plan: RoomPlan, recipe: RoomRecipe, problems: Array[String]) -> void:
+	var halls: int = 0
+	for p: RoomPlan.Placed in plan.placed:
+		if p.info.has_role("boss"):
+			halls += 1
+	if not plan.final:
+		if halls > 0 or plan.boss_index >= 0:
+			problems.append("only the final room holds the boss section")
+		return
+	if halls != 1 or plan.boss_index < 0:
+		problems.append("the final room holds exactly one boss section (has %d)" % halls)
+		return
+	if plan.boss_encounter == null:
+		problems.append("the boss section has no boss fight")
+	var depth: int = plan.way_to(plan.boss_index).size() - 1
+	if depth < recipe.settings.boss_min_depth:
+		problems.append("the boss hall is only %d sections deep, want %d" % [depth, recipe.settings.boss_min_depth])
+	var stage: RoomStage = recipe.stage_for(plan.kind, plan.level, true)
+	if stage != null and stage.well_chance >= 1.0 and plan.well.x < 0:
+		problems.append("the final room always has a well (its table says so) and this layout has none")
+
+
 static func _check_reach(plan: RoomPlan, grid: WalkGrid, problems: Array[String]) -> void:
 	var near_spawn: bool = false
 	for i: int in plan.placed.size():
@@ -83,6 +108,10 @@ static func _check_reach(plan: RoomPlan, grid: WalkGrid, problems: Array[String]
 				problems.append("a door at %s cannot be reached from the spawn" % p.world(door.pos))
 		if p.info.has_feature and not grid.reached(p.world(p.info.feature), 2.0):
 			problems.append("the feature at %s cannot be reached from the spawn" % p.world(p.info.feature))
+		if p.info.bosses > 0 and not grid.reached(p.world(p.info.boss), 3.0):
+			problems.append("the boss at %s cannot be reached from the spawn" % p.world(p.info.boss))
+		if p.info.pentagrams > 0 and not grid.reached(p.world(p.info.pentagram), 1.5):
+			problems.append("the pentagram at %s cannot be reached from the spawn" % p.world(p.info.pentagram))
 		for k: int in p.info.spots.size():
 			if plan.kept_spots.has(Vector2i(i, k)):
 				var spot: Vector2 = p.world(p.info.spots[k].pos)
@@ -108,6 +137,8 @@ static func _check_view(plan: RoomPlan, recipe: RoomRecipe, problems: Array[Stri
 				problems.append("a door or guard at %s is in the first view" % p.world(door.pos))
 		if p.info.has_feature and view.has_point(p.world(p.info.feature)):
 			problems.append("the feature is in the first view")
+		if (p.info.bosses > 0 and view.has_point(p.world(p.info.boss))) or (p.info.pentagrams > 0 and view.has_point(p.world(p.info.pentagram))):
+			problems.append("the boss or the pentagram is in the first view")
 
 
 static func _check_clearance(plan: RoomPlan, recipe: RoomRecipe, grid: WalkGrid, problems: Array[String]) -> void:
@@ -119,6 +150,8 @@ static func _check_clearance(plan: RoomPlan, recipe: RoomRecipe, grid: WalkGrid,
 		for k: int in p.info.optionals.size():
 			if plan.optional_picks.has(Vector2i(i, k)):
 				spots.append(p.world(p.info.optionals[k].pos))
+		if p.info.bosses > 0:
+			spots.append(p.world(p.info.boss))
 		for at: Vector2 in spots:
 			if grid.open_ratio(at, recipe.settings.clearance_radius) < recipe.settings.clearance_ratio:
 				problems.append("not enough open floor around the enemy at %s for a fight" % at)

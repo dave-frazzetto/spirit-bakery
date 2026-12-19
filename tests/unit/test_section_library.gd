@@ -30,7 +30,7 @@ func test_section_names_are_unique() -> void:
 func test_every_socket_has_a_partner_that_can_join_it() -> void:
 	# A leg can only continue where some section has the opposite socket of the same width, per role it needs.
 	var infos: Array[SectionInfo] = _infos()
-	for role: String in ["door", "feature", "chamber"]:
+	for role: String in ["door", "feature", "chamber", "boss"]:
 		for dir: int in 4:
 			var found: bool = false
 			for info: SectionInfo in infos:
@@ -54,7 +54,7 @@ func test_the_library_has_every_role_the_recipes_use() -> void:
 	for info: SectionInfo in _infos():
 		for role: String in info.roles:
 			roles[role] = roles.get(role, 0) + 1
-	for role: String in ["entry", "corridor", "corner", "hub", "chamber", "door", "feature"]:
+	for role: String in ["entry", "corridor", "corner", "hub", "chamber", "door", "feature", "boss"]:
 		assert_gt(roles.get(role, 0), 0, "a section with the role '%s'" % role)
 	assert_gt(roles.get("entry", 0), 1, "more than one entry, or every room starts the same")
 
@@ -102,3 +102,29 @@ func test_every_entry_section_gathers_enough_for_a_recipe() -> void:
 			assert_true(craftable, "%s: its gathering %s crafts a recipe" % [section.name, total])
 		root.free()
 	assert_gt(entries, 0, "the library has entry sections")
+
+
+func test_the_boss_section_is_the_only_one_with_a_boss_and_a_pentagram() -> void:
+	var halls: int = 0
+	for info: SectionInfo in _infos():
+		if info.has_role("boss"):
+			halls += 1
+			assert_eq(info.roles.size(), 1, "%s: the boss role stands alone, so no other room can pick it" % info.id)
+			assert_eq(info.bosses, 1, "%s holds the boss" % info.id)
+			assert_eq(info.pentagrams, 1, "%s holds the pentagram" % info.id)
+			assert_not_null(info.boss_encounter, "%s names its boss fight" % info.id)
+		else:
+			assert_eq(info.bosses + info.pentagrams, 0, "%s holds no boss and no pentagram" % info.id)
+	assert_gt(halls, 0, "the library has a boss hall")
+
+
+func test_the_recipes_build_a_final_room_around_the_boss_hall() -> void:
+	for path: String in RECIPES:
+		var recipe: RoomRecipe = load(path) as RoomRecipe
+		var built: int = 0
+		for s: int in 12:
+			var plan: RoomPlan = RoomGenerator.generate(s * 53 + 5, 7, 0, false, recipe, 0, true)
+			if plan != null and RoomPlanCheck.validate(plan, recipe).is_empty():
+				built += 1
+				assert_gte(plan.boss_index, 0, "%s: the final room has its boss hall" % path)
+		assert_gt(built, 6, "%s: most seeds give a final room that passes" % path)

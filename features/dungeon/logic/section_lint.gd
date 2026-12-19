@@ -3,7 +3,7 @@ extends RefCounted
 ## Checks a section against the authoring rules of [RoomSection] (the editor shows the result as configuration
 ## warnings; a test runs it over the whole library). Node-free: it reads a [SectionInfo].
 
-const TERMINAL_ROLES: PackedStringArray = ["door", "feature", "chamber"]
+const TERMINAL_ROLES: PackedStringArray = ["door", "feature", "chamber", "boss"]
 const BOUNDARY_STEP := 0.5
 
 
@@ -103,6 +103,27 @@ static func _check_roles(info: SectionInfo, problems: PackedStringArray) -> void
 		problems.append("only a door section has an ExitDoor")
 	if info.has_role("feature") != info.has_feature:
 		problems.append("a feature section (and only it) has the FeatureSpot")
+	_check_boss(info, problems)
+
+
+## The boss section is the final room's destination (ADR the-final-room-is-stitched-around-one-boss-section): it holds the
+## one boss with its own encounter and the pentagram, it has no other role (the generator then places it nowhere but in
+## the final room), and nothing else holds a boss or a pentagram.
+static func _check_boss(info: SectionInfo, problems: PackedStringArray) -> void:
+	if info.has_role("boss"):
+		if info.roles.size() != 1:
+			problems.append("a boss section has no other role (any other role would put the boss in other rooms)")
+		if info.bosses != 1:
+			problems.append("a boss section has exactly one boss (has %d)" % info.bosses)
+		elif info.boss_encounter == null or info.boss_encounter.enemies.is_empty():
+			problems.append("the boss has no encounter (set the boss fight on the WorldEnemy itself)")
+		if info.pentagrams != 1:
+			problems.append("a boss section has exactly one Pentagram (has %d)" % info.pentagrams)
+	else:
+		if info.bosses > 0:
+			problems.append("only a boss section holds a boss")
+		if info.pentagrams > 0:
+			problems.append("only a boss section holds the pentagram")
 
 
 ## Cosmetic slots stay clear of everything that matters and of the lanes between sockets: a prop is only to look at,
@@ -131,6 +152,10 @@ static func _check_cosmetics(info: SectionInfo, problems: PackedStringArray) -> 
 		things.append(info.spawn)
 	if info.has_feature:
 		things.append(info.feature)
+	if info.bosses > 0:
+		things.append(info.boss)
+	if info.pentagrams > 0:
+		things.append(info.pentagram)
 	for slot: SectionInfo.CosmeticSlotInfo in info.cosmetics:
 		if not _in_floor(info, slot.pos):
 			problems.append("cosmetic slot at %s is not on the ground" % slot.pos)
@@ -199,6 +224,10 @@ static func _check_connected(info: SectionInfo, problems: PackedStringArray) -> 
 		points.append(info.spawn)
 	if info.has_feature:
 		points.append(info.feature)
+	if info.bosses > 0:
+		points.append(info.boss)
+	if info.pentagrams > 0:
+		points.append(info.pentagram)
 	if points.size() < 2:
 		return
 	if not grid.flood(points[0]):

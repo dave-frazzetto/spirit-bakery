@@ -10,10 +10,15 @@ extends Resource
 ## Print what a table gives with `tools/rooms/generation_report.gd` (see the section README).
 
 @export var scenarios: Array[RoomScenario] = []
+## The table of the FINAL room (the node with `is_final`: its entry section, the way to the boss hall and the optional
+## fights on the side). One set of rows by level like a scenario; its `kind` is ignored. Empty = the combat table rules it.
+@export var final_scenario: RoomScenario
 
 @export_group("Checks")
 ## Perk rooms: sections between the spawn and the feature chamber, counted along the way (the feature is deep).
 @export_range(2, 12) var feature_min_depth: int = 4
+## The final room: sections between the spawn and the boss hall, counted along the way (the boss is deep).
+@export_range(2, 12) var boss_min_depth: int = 4
 ## Metres: nothing important (a door, a guard, the feature) may stand inside this box around the spawn, the part of
 ## the ground the game camera shows. The real frustum is checked by the tests (RoomLayoutCheck).
 @export var spawn_view_half: Vector2 = Vector2(24, 16)
@@ -32,8 +37,9 @@ extends Resource
 
 
 ## The row that rules a room of [param kind] at map [param level]. A kind without a scenario uses the combat one.
-func stage_for(kind: int, level: int) -> RoomStage:
-	var scenario: RoomScenario = scenario_for(kind)
+## [param final]: the final room, ruled by [member final_scenario] (the combat table when there is none).
+func stage_for(kind: int, level: int, final: bool = false) -> RoomStage:
+	var scenario: RoomScenario = final_scenario if final and final_scenario != null else scenario_for(kind)
 	return scenario.stage_for(level) if scenario != null else null
 
 
@@ -51,8 +57,8 @@ func scenario_for(kind: int) -> RoomScenario:
 
 
 ## True when a room of [param kind] can get a sacrificial well at some level.
-func can_have_well(kind: int) -> bool:
-	var scenario: RoomScenario = scenario_for(kind)
+func can_have_well(kind: int, final: bool = false) -> bool:
+	var scenario: RoomScenario = final_scenario if final and final_scenario != null else scenario_for(kind)
 	if scenario == null:
 		return false
 	for stage: RoomStage in scenario.stages:
@@ -65,7 +71,9 @@ func can_have_well(kind: int) -> bool:
 func fingerprint() -> int:
 	var parts: PackedStringArray = []
 	_describe(self, parts)
-	for scenario: RoomScenario in scenarios:
+	var all: Array[RoomScenario] = scenarios.duplicate()
+	all.append(final_scenario)
+	for scenario: RoomScenario in all:
 		if scenario == null:
 			continue
 		_describe(scenario, parts)
