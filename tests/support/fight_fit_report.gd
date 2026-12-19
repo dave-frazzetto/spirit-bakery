@@ -43,7 +43,7 @@ static func _visit(label: String, layout: PackedScene, node: MapNodeData, next: 
 	world.preview_layout = null
 	tree.root.add_child(world)
 	if built != null:
-		world.load_layout(built.layout, node, next, load(SETTINGS_PATH) as DungeonSettings, false)
+		world.load_layout(built.layout, node, next, load(SETTINGS_PATH) as DungeonSettings)
 	else:
 		world.load_room(layout, node, next, load(SETTINGS_PATH) as DungeonSettings)
 	var spawn: Vector3 = world.get_witch().global_position

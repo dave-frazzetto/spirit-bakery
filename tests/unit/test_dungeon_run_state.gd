@@ -130,10 +130,12 @@ func test_last_card_cannot_be_removed() -> void:
 
 func test_perk_use_is_remembered_per_node() -> void:
 	var run: RunState = _start()
-	assert_false(run.is_perk_used(&"n3a_altar"))
-	run.mark_perk_used(&"n3a_altar")
-	assert_true(run.is_perk_used(&"n3a_altar"))
-	assert_false(run.is_perk_used(&"n3b_altar"))
+	var perks: Array[MapNodeData] = map.nodes.filter(func(n: MapNodeData) -> bool: return n.is_perk() and not n.is_final)
+	assert_gt(perks.size(), 1, "the map has perk nodes")
+	assert_false(run.is_perk_used(perks[0].id))
+	run.mark_perk_used(perks[0].id)
+	assert_true(run.is_perk_used(perks[0].id))
+	assert_false(run.is_perk_used(perks[1].id))
 
 
 func test_gains_by_ingredient_merges_drops_and_substance() -> void:

@@ -4,10 +4,14 @@ extends GutTest
 ## memory here and handed to the decoder, so nothing about the shipped map is pinned.
 
 var _map: DungeonMapData
+var _settings: MapGenerationSettings
 var _cards: Array[CardData] = []
+
+const MAP_SEED := 4242
 
 
 func before_each() -> void:
+	_settings = MapKit.settings()
 	_map = _make_map()
 	_cards = _real_cards(3)
 	assert_eq(_cards.size(), 3, "needs three cards in data/cards")
@@ -25,7 +29,7 @@ func _node(id: StringName, kind: MapNodeData.Kind, next: Array[StringName]) -> M
 func _make_map() -> DungeonMapData:
 	var map := DungeonMapData.new()
 	var well := _node(&"c2", MapNodeData.Kind.COMBAT, [&"altar"] as Array[StringName])
-	well.well_spot = NodePath("Spot/A")
+	well.recipe = MapKit.recipe(true, true)
 	var final := _node(&"c3", MapNodeData.Kind.COMBAT, [] as Array[StringName])
 	final.is_final = true
 	map.nodes = [
@@ -38,7 +42,7 @@ func _make_map() -> DungeonMapData:
 
 
 func _decode(data: Dictionary) -> Dictionary:
-	return RunSave.decode(data, _map)
+	return RunSave.decode(data, _settings, _map)
 
 
 func _real_cards(count: int) -> Array[CardData]:
@@ -76,7 +80,7 @@ func _run() -> RunState:
 	run.gained = {ingredient: 4} as Dictionary[StringName, int]
 	var perk: MapNodeData = _first_node(func(n: MapNodeData) -> bool: return n.is_perk())
 	run.mark_perk_used(perk.id)
-	var well: MapNodeData = _first_node(func(n: MapNodeData) -> bool: return not n.well_spot.is_empty())
+	var well: MapNodeData = _first_node(func(n: MapNodeData) -> bool: return n.can_have_well())
 	run.wells_fed = [well.id] as Array[StringName]
 	var shop: MapNodeData = _first_node(func(n: MapNodeData) -> bool: return n.kind == MapNodeData.Kind.SHOP)
 	run.shop_stocks = {shop.id: [_cards[1], _cards[2]]} as Dictionary[StringName, Array]
@@ -89,7 +93,7 @@ func _room() -> Dictionary:
 
 func _saved(run: RunState, offer: Array[CardData] = [], checkpoint: Dictionary = {}) -> Dictionary:
 	var records: Array[StringName] = [&"once_a"]
-	var data: Dictionary = RunSave.encode(run, DungeonTestSupport.MAP_PATH, _room(), offer, records, true, checkpoint)
+	var data: Dictionary = RunSave.encode(run, MAP_SEED, _settings, _room(), offer, records, true, checkpoint)
 	return JSON.parse_string(JSON.stringify(data))
 
 
@@ -130,7 +134,7 @@ func test_run_round_trips_through_json() -> void:
 	assert_true(result["announced"])
 	assert_eq(result["story_records"], [&"once_a"] as Array[StringName])
 	assert_eq(result["fight"], {})
-	assert_eq(result["map_path"], DungeonTestSupport.MAP_PATH)
+	assert_eq(result["map_seed"], MAP_SEED)
 
 
 func test_rng_continues_exactly_after_a_json_round_trip() -> void:
@@ -215,7 +219,7 @@ func test_a_card_without_path_or_recipe_cannot_be_saved() -> void:
 	run.add_card(DungeonTestSupport.make_card("Loose"))
 	assert_eq(run.to_dict(), {})
 	var records: Array[StringName] = []
-	assert_eq(RunSave.encode(run, DungeonTestSupport.MAP_PATH, _room(), [], records, true), {})
+	assert_eq(RunSave.encode(run, MAP_SEED, _settings, _room(), [], records, true), {})
 	assert_null(CardRefs.encode(null))
 
 
@@ -254,7 +258,7 @@ func test_checkpoint_replaces_the_live_run_room_and_offer() -> void:
 	var records: Array[StringName] = []
 	var offer: Array[CardData] = [_cards[0]]
 	var data: Dictionary = JSON.parse_string(JSON.stringify(
-			RunSave.encode(run, DungeonTestSupport.MAP_PATH, live_room, offer, records, true, at_start)))
+			RunSave.encode(run, MAP_SEED, _settings, live_room, offer, records, true, at_start)))
 	var result: Dictionary = _decode(data)
 	assert_eq(result["error"], "")
 	assert_eq((result["run"] as RunState).health, 17, "run as at fight start")
@@ -280,7 +284,7 @@ func test_fight_must_name_an_enemy_and_a_32_bit_seed() -> void:
 
 #region Strict refusals
 func test_missing_or_mistyped_keys_are_refused() -> void:
-	for key: String in ["map", "run", "room", "announced", "offer", "fight", "story_records"]:
+	for key: String in ["map_seed", "map_settings", "run", "room", "announced", "offer", "fight", "story_records"]:
 		if key == "fight":
 			continue  # null is a valid fight, absent is read as none
 		assert_ne(_decode_error(func(d: Dictionary) -> void: d.erase(key)), "", "missing %s" % key)
@@ -301,7 +305,7 @@ func test_unknown_ids_are_refused() -> void:
 
 
 func test_ids_of_the_wrong_kind_of_node_are_refused() -> void:
-	var combat: MapNodeData = _first_node(func(n: MapNodeData) -> bool: return n.is_combat() and n.well_spot.is_empty())
+	var combat: MapNodeData = _first_node(func(n: MapNodeData) -> bool: return n.is_combat() and not n.can_have_well())
 	var perk: MapNodeData = _first_node(func(n: MapNodeData) -> bool: return n.is_perk())
 	assert_ne(_decode_error(func(d: Dictionary) -> void: d["run"]["used_perks"] = [String(combat.id)]), "")
 	assert_ne(_decode_error(func(d: Dictionary) -> void: d["run"]["wells_fed"] = [String(combat.id)]), "")
@@ -335,14 +339,27 @@ func test_bad_numbers_are_refused() -> void:
 	assert_ne(_decode_error(func(d: Dictionary) -> void: d["run"]["gained"] = {"x": -1}), "")
 
 
-func test_bad_map_path_is_refused() -> void:
-	# No map override here: the path itself is what is checked.
-	for bad: Variant in ["res://data/dungeon/gone.tscn", "user://x.tscn", 3]:
-		var data: Dictionary = _saved(_run())
-		data["map"] = bad
-		var result: Dictionary = RunSave.decode(data)
-		assert_ne(result["error"], "", str(bad))
-		assert_false(result.has("run"))
+func test_a_bad_map_seed_is_refused() -> void:
+	for bad: Variant in ["x", -1, 1.5, null]:
+		assert_ne(_decode_error(func(d: Dictionary) -> void: d["map_seed"] = bad), "", str(bad))
+
+
+func test_a_run_is_dropped_when_the_map_settings_changed() -> void:
+	var data: Dictionary = _saved(_run())
+	_settings.max_shops_per_route += 1
+	var result: Dictionary = _decode(data)
+	assert_true(String(result["error"]).contains("map settings changed"), "%s" % result["error"])
+	assert_false(result.has("run"))
+
+
+func test_the_map_is_rebuilt_from_the_saved_seed_when_none_is_handed_in() -> void:
+	var built: MapBuilder.Built = MapBuilder.build(_settings, MAP_SEED)
+	var run: RunState = RunState.start(built.map, _cards, 30, 7)
+	run.enter_node(built.map.get_start_nodes()[0].id)
+	var data: Dictionary = JSON.parse_string(JSON.stringify(RunSave.encode(run, MAP_SEED, _settings, _room(), [], [], true)))
+	var result: Dictionary = RunSave.decode(data, _settings)
+	assert_eq(result["error"], "")
+	assert_eq(MapKit.signature(result["map"]), MapKit.signature(built.map), "the same seed gives the same map")
 
 
 func test_rng_must_be_numeric_strings() -> void:

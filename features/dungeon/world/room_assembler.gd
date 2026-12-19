@@ -55,15 +55,12 @@ static func _doors(plan: RoomPlan, index: int, p: RoomPlan.Placed, root: RoomSec
 
 
 static func _optionals(plan: RoomPlan, index: int, p: RoomPlan.Placed, root: RoomSection) -> void:
-	var slot_number: int = 0
 	for k: int in p.info.optionals.size():
 		var enemy: WorldEnemy = root.get_node(p.info.optionals[k].path) as WorldEnemy
 		var key := Vector2i(index, k)
 		if plan.optional_picks.has(key):
 			enemy.encounter = plan.optional_picks[key]
 			enemy.name = "O%d_%s" % [index, enemy.name]
-			enemy.optional_slot = slot_number
-			slot_number += 1
 		else:
 			enemy.get_parent().remove_child(enemy)
 			enemy.free()

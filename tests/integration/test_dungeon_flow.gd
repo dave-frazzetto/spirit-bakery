@@ -12,7 +12,7 @@ func before_each() -> void:
 	starting_deck = DungeonTestSupport.make_deck(6)
 	GameState.set_deck(starting_deck)
 	# A private copy of the map with a test reward pool, so shared data is not mutated.
-	map_data = DungeonTestSupport.load_map().duplicate() as DungeonMapData
+	map_data = DungeonTestSupport.load_map(DungeonTestSupport.seed_with([MapNodeData.Kind.CAULDRON, MapNodeData.Kind.CAMPFIRE, MapNodeData.Kind.ALTAR, MapNodeData.Kind.SHOP] as Array[MapNodeData.Kind])).duplicate() as DungeonMapData
 	map_data.reward_pool = DungeonTestSupport.make_pool(4, 3, 4)
 
 

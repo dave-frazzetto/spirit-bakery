@@ -76,10 +76,9 @@ func test_second_run_after_returning_keeps_flags_and_does_not_replay_the_nudge()
 	assert_eq(played.count(&"intro"), 1)
 	# Second run, the next day (one expedition per day): win it.
 	bakery = await sleep_until_tomorrow()
-	var map_data: DungeonMapData = DungeonTestSupport.load_map()
-	var path: Array = map_data.enumerate_paths()[0]
 	var before: Dictionary[StringName, int] = GameState.ingredients.duplicate()
 	var dungeon: DungeonRun = await enter_dungeon(bakery)
+	var path: Array = dungeon.get_run().map.enumerate_paths()[0]
 	var brought: Dictionary[StringName, int] = await walk_path(dungeon, path)
 	bakery = await wait_for_scene(&"bakery")
 	await wait_process_frames(3)

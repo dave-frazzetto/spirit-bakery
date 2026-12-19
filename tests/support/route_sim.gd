@@ -1,7 +1,7 @@
 class_name RouteSim
 extends RefCounted
 ## Headless full-run simulator on the real dungeon map (SDD 6 Dreams card pool, FR-34): every run walks a random
-## legal route through data/dungeon/abyss_map.tscn and plays each fight on it with the greedy [CombatBot].
+## legal route through a generated dungeon map (one map per run seed, [MapBuilder]) and plays each fight on it with the greedy [CombatBot].
 ##
 ## The witch starts with the starter deck and the max health of data/new_game.tres, carried between fights, with
 ## Obi's Heart lit and nothing else (sacrifice unlocked, built through [FamiliarModifiers] exactly as the game does).
@@ -14,8 +14,7 @@ extends RefCounted
 ## Fights come from the rooms the map nodes are played in: a stitched node's room is the one its run seed gives it
 ## (planned by [RoomPlanner], node-free); a unique room (the edge, the final room) is read from its scene without
 ## instantiating it (their scripts are @tool 3D nodes): a guard stands at each used exit door, the final room has the
-## boss, and the map node's guard_encounters / optional_encounters override those encounters (null or missing entries
-## keep the room's), mirroring RoomWorld.load_room and _override_for.
+## boss.
 ##
 ## Planned optional fights are skipped below [member optional_min_health] of max health.
 ##
@@ -26,7 +25,6 @@ extends RefCounted
 ## [method run_batch] returns raw sums that [method merge] can add up across processes; [method summary] and
 ## [method format] read them.
 
-const MAP_PATH := "res://data/dungeon/abyss_map.tscn"
 const NEW_GAME_PATH := "res://data/new_game.tres"
 const OBI_ID: StringName = &"obi"
 const DUNGEON_SETTINGS_PATH := "res://data/dungeon/dungeon_settings.tres"
@@ -50,13 +48,20 @@ static var _room_cache: Dictionary = {}
 
 
 #region Map reading
-static func load_map() -> DungeonMapData:
-	return DungeonLayout.build(load(MAP_PATH) as PackedScene)
+static func load_map(run_seed: int = 1) -> DungeonMapData:
+	var built: MapBuilder.Built = MapBuilder.build(load(MapGenerationSettings.DEFAULT_PATH) as MapGenerationSettings, run_seed)
+	return built.map if built != null else null
+
+
+## A node id without its letter (`n3a_campfire` -> `n3_campfire`): the same stop on every map, for the sim's tallies.
+static func node_label(id: StringName) -> String:
+	var m: RegExMatch = RegEx.create_from_string("^n(\\d+)[a-z]*_(.*)$").search(String(id))
+	return "n%s_%s" % [m.get_string(1), m.get_string(2)] if m != null else String(id)
 
 
 ## The enemies a room layout places, in scene order, read from its [SceneState]: every node that sets an
 ## `encounter` is a WorldEnemy. Each entry: {encounter: EncounterData, role: int (RoomRules.Role, default OPTIONAL),
-## door_slot: int (default -1), optional_slot: int (default -1)}. Cached per scene path.
+## door_slot: int (default -1)}. Cached per scene path.
 static func room_enemies(scene: PackedScene) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if scene == null:
@@ -67,7 +72,7 @@ static func room_enemies(scene: PackedScene) -> Array[Dictionary]:
 		return out
 	var state: SceneState = scene.get_state()
 	for n: int in state.get_node_count():
-		var entry: Dictionary = {"encounter": null, "role": int(RoomRules.Role.OPTIONAL), "door_slot": -1, "optional_slot": -1}
+		var entry: Dictionary = {"encounter": null, "role": int(RoomRules.Role.OPTIONAL), "door_slot": -1}
 		var is_enemy: bool = false
 		for p: int in state.get_node_property_count(n):
 			var prop: StringName = state.get_node_property_name(n, p)
@@ -79,8 +84,6 @@ static func room_enemies(scene: PackedScene) -> Array[Dictionary]:
 					entry["role"] = int(state.get_node_property_value(n, p))
 				&"door_slot":
 					entry["door_slot"] = int(state.get_node_property_value(n, p))
-				&"optional_slot":
-					entry["optional_slot"] = int(state.get_node_property_value(n, p))
 		if is_enemy:
 			out.append(entry)
 	if key != "":
@@ -93,12 +96,11 @@ static func room_enemies(scene: PackedScene) -> Array[Dictionary]:
 ## sacrificial well)}. A stitched node's fights are
 ## those of the room the run seed gives it ([RoomPlanner], the room the game would build); a unique room's are read
 ## from its scene, mirroring RoomWorld: guards at a door slot past the node's exits are removed (dead-end doors are
-## not on any route), and a room enemy's encounter is replaced by the map node's entry for its slot when that entry is
-## non-null.
+## not on any route).
 static func node_fights(node: MapNodeData, run_seed: int) -> Dictionary:
 	var guards: Dictionary = {}
 	var optionals: Array[EncounterData] = []
-	if node == null or not node.has_fights():
+	if node == null:
 		return {"guards": guards, "optionals": optionals, "well": false}
 	if node.recipe != null:
 		var planned: RoomPlanner.Planned = RoomPlanner.plan(node, node.next.size(), run_seed)
@@ -123,21 +125,14 @@ static func node_fights(node: MapNodeData, run_seed: int) -> Dictionary:
 				var slot: int = int(enemy["door_slot"])
 				if slot < 0 or slot >= node.next.size():
 					continue
-				var guard_override: EncounterData = _entry(node.guard_encounters, slot)
-				guards[slot] = guard_override if guard_override != null else enc
+				guards[slot] = enc
 			RoomRules.Role.BOSS:
-				var boss_override: EncounterData = _entry(node.guard_encounters, 0)
-				guards[0] = boss_override if boss_override != null else enc
+				guards[0] = enc
 			_:
-				var opt_override: EncounterData = _entry(node.optional_encounters, int(enemy["optional_slot"]))
-				optionals.append(opt_override if opt_override != null else enc)
-	return {"guards": guards, "optionals": optionals, "well": not node.well_spot.is_empty()}
+				optionals.append(enc)
+	return {"guards": guards, "optionals": optionals, "well": false}
 
 
-static func _entry(list: Array[EncounterData], index: int) -> EncounterData:
-	if index < 0 or index >= list.size():
-		return null
-	return list[index]
 #endregion
 
 
@@ -193,10 +188,9 @@ static func plan_route(map: DungeonMapData, run_seed: int, route_rng: RandomNumb
 		if not node.next.is_empty():
 			door = route_rng.randi_range(0, node.next.size() - 1)
 		var takes: Array[bool] = []
-		if node.has_fights():
-			var fights: Dictionary = node_fights(node, run_seed)
-			for _e: EncounterData in fights["optionals"]:
-				takes.append(route_rng.randf() < optional_chance)
+		var fights: Dictionary = node_fights(node, run_seed)
+		for _e: EncounterData in fights["optionals"]:
+			takes.append(route_rng.randf() < optional_chance)
 		plan.append({"node": node, "door": door, "optionals": takes})
 		node = map.get_node_data(node.next[door]) if door >= 0 else null
 	return plan
@@ -225,8 +219,7 @@ static func play_run(map: DungeonMapData, run_seed: int, pick: String, optional_
 	for step: Dictionary in plan:
 		var step_node: MapNodeData = step["node"]
 		route.append(String(step_node.id))
-		if step_node.has_fights():
-			combat_total += 1
+		combat_total += 1
 	var cleared: int = 0
 	var alive: bool = true
 	var won_run: bool = false
@@ -338,13 +331,16 @@ static func encounter_id(enc: EncounterData) -> String:
 ## turns_won_sum, hp_start_sum}), stuck, final_health_won_sum, sample_decks, elapsed_ms, pick, optional, base_seed.
 static func run_batch(runs: int, pick: String, optional_chance: float = 0.0, base_seed: int = 0, settings: CombatSettings = null) -> Dictionary:
 	var started: int = Time.get_ticks_msec()
-	var map: DungeonMapData = load_map()
 	var r: Dictionary = {
 		"runs": 0, "wins": 0, "shares": [], "cleared_hist": {}, "died_at_node": {}, "died_at_encounter": {},
 		"routes": {}, "encounters": {}, "stuck": 0, "final_health_won_sum": 0, "sample_decks": [],
 		"elapsed_ms": 0, "pick": pick, "optional": optional_chance, "base_seed": base_seed,
 	}
 	for i: int in runs:
+		var map: DungeonMapData = load_map(base_seed + i + 1)
+		if map == null:
+			r["stuck"] = int(r["stuck"]) + 1
+			continue
 		var one: Dictionary = play_run(map, base_seed + i + 1, pick, optional_chance, settings)
 		r["runs"] = int(r["runs"]) + 1
 		(r["shares"] as Array).append(float(one["share"]))
@@ -353,9 +349,12 @@ static func run_batch(runs: int, pick: String, optional_chance: float = 0.0, bas
 			r["wins"] = int(r["wins"]) + 1
 			r["final_health_won_sum"] = int(r["final_health_won_sum"]) + int(one["final_health"])
 		elif one["died_node"] != "":
-			_add(r["died_at_node"], one["died_node"], 1)
+			_add(r["died_at_node"], node_label(StringName(one["died_node"])), 1)
 			_add(r["died_at_encounter"], one["died_encounter"], 1)
-		var route_key: String = ">".join(one["route"])
+		var labels: PackedStringArray = []
+		for id: String in one["route"]:
+			labels.append(node_label(StringName(id)))
+		var route_key: String = ">".join(labels)
 		var routes: Dictionary = r["routes"]
 		var rt: Dictionary = routes.get(route_key, {"runs": 0, "share_sum": 0.0})
 		rt["runs"] = int(rt["runs"]) + 1

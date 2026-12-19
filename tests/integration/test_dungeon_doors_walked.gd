@@ -11,7 +11,7 @@ var map_data: DungeonMapData
 func before_each() -> void:
 	await super.before_each()
 	GameState.set_deck(DungeonTestSupport.make_deck(6))
-	map_data = DungeonTestSupport.load_map().duplicate() as DungeonMapData
+	map_data = DungeonTestSupport.load_map(DungeonTestSupport.seed_with([MapNodeData.Kind.CAULDRON, MapNodeData.Kind.CAMPFIRE, MapNodeData.Kind.ALTAR, MapNodeData.Kind.SHOP] as Array[MapNodeData.Kind])).duplicate() as DungeonMapData
 	map_data.reward_pool = DungeonTestSupport.make_pool(4, 3, 4)
 
 

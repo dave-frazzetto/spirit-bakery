@@ -13,37 +13,21 @@ enum Kind { COMBAT, CAULDRON, CAMPFIRE, ALTAR, SHOP }
 @export var kind: Kind = Kind.COMBAT
 ## The last combat. Winning it ends the run.
 @export var is_final: bool = false
-## Centre of the node icon inside the map area, in pixels (DungeonLayout.AREA).
+## Centre of the node icon inside the map area, in pixels ([constant DungeonMapData.AREA]).
 @export var map_position: Vector2 = Vector2.ZERO
 ## Ids of the nodes reachable from here (forward-only).
 @export var next: Array[StringName] = []
-## Combat nodes: encounter of the guard at each exit door (index = door slot; for the
-## final node index 0 is the boss guarding the pentagram). A missing index or a null
-## entry means "use the room layout's default encounter".
-@export var guard_encounters: Array[EncounterData] = []
-## Combat nodes: encounter of each optional enemy (index = optional enemy slot).
-## A missing index or a null entry means "use the room layout's default encounter".
-@export var optional_encounters: Array[EncounterData] = []
 ## The unique hand-made room played at this node (the edge of the abyss, the prologue; `data/dungeon/unique_rooms/`).
 ## Empty on a node with a [member recipe]: its room is stitched at run time.
 @export var room: PackedScene
-## A unique room's node: path (inside the room layout) of the gathering spot a sacrificial well replaces here, e.g.
-## [code]WestSection/SpookyBarrel[/code]. Empty = no well. The well's id is this node's [member id].
-@export var well_spot: NodePath
 ## How this node's room is stitched at run time ([RoomGenerator]); empty = the unique [member room] is played. There is
 ## no hand-made fallback: the recipe retries up to [member GenerationSettings.max_attempts] seeds.
 @export var recipe: RoomRecipe
 
 
-## Every room is a combat room: each node has guards at its doors and usually optional enemies. [member kind] is only
-## what the room promises (its gate icon): a feature (cauldron, campfire, altar, shop) hidden inside the room, or nothing.
-func has_fights() -> bool:
-	return true
-
-
-## True when the node may have a sacrificial well: a hand-made well spot, or a recipe that can place one.
+## True when the node may have a sacrificial well: its recipe's tables can place one (a hand-made room has none).
 func can_have_well() -> bool:
-	return not well_spot.is_empty() or (recipe != null and recipe.settings != null and recipe.settings.can_have_well(int(kind), is_final))
+	return recipe != null and recipe.settings != null and recipe.settings.can_have_well(int(kind), is_final)
 
 
 ## True for a node whose kind promises a feature (the perk centrepiece placed at the room's [FeatureSpot]).

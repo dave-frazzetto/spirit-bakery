@@ -39,6 +39,8 @@ const SUMMARY_ICON: PackedScene = preload("res://core/ui/item_icon.tscn")
 const SUMMARY_BOOK: RecipeBook = preload("res://data/recipe_book.tres")
 ## Payload key (bool, tests): no glides, banners or fades; the combat overlay is instant too.
 const KEY_INSTANT := &"dungeon_instant"
+## Payload: generate the dungeon map from this seed (debug and tests; a normal run picks a random one).
+const KEY_MAP_SEED := &"dungeon_map_seed"
 ## Payload key ([CombatSettings], optional): passed on to every fight.
 const KEY_COMBAT_SETTINGS := &"combat_settings"
 # Combat overlay payload keys (the combat scene's contract: CombatScene.KEY_*).
@@ -47,9 +49,9 @@ const _COMBAT_KEY_INSTANT := &"combat_instant"
 const _COMBAT_KEY_AUTO_RETURN := &"combat_auto_return"
 const _COMBAT_KEY_STORY_CONTEXT := &"combat_story_context"
 
-## The hand-made map to play: a [DungeonLayout] scene (data/dungeon/abyss_map.tscn).
-@export var layout: PackedScene
-## Ready-made map data (for example from a generator); used instead of [member layout] when set.
+## How the dungeon map is generated (data/dungeon/map_generation_settings.tres); the map comes from the run's seed.
+@export var map_settings: MapGenerationSettings
+## Ready-made map data (tests); used instead of generating one when set. A run on it cannot be saved.
 @export var map_data: DungeonMapData
 ## Which room scene each node plays in.
 ## Rule tunables (grace, the substance ingredient).
@@ -126,8 +128,11 @@ var _offers_after_fight: bool = false
 var _well: SacrificialWell
 ## The saved run to resume (payload [constant SaveScenes.KEY_RESUME]); empty for a new run.
 var _resume: Dictionary = {}
-## The layout scene path the save names as this run's map ("" when the map was injected: the run cannot be saved).
-var _map_path: String = ""
+## The seed the map was generated from (the run's seed; -1 when the map was injected or is the prologue's: the run
+## cannot be saved).
+var _map_seed: int = -1
+## The seed the payload asked the map to be generated from (-1: pick one at random).
+var _requested_map_seed: int = -1
 ## The state at the start of the running fight ([method RunSave.checkpoint]); saves write it while it lasts, so a quit
 ## during a fight (or its closing lines) restarts the fight. Empty outside a fight.
 var _fight_checkpoint: Dictionary = {}
@@ -148,6 +153,7 @@ func _sync_enemy_motion() -> void:
 func receive_payload(payload: Dictionary) -> void:
 	run = payload.get(SceneRouter.KEY_RUN) as RunState
 	instant = bool(payload.get(KEY_INSTANT, false))
+	_requested_map_seed = int(payload.get(KEY_MAP_SEED, -1))
 	_combat_settings = payload.get(KEY_COMBAT_SETTINGS) as Resource
 	_resume = payload.get(SaveScenes.KEY_RESUME, {})
 	_skip_to_generated = bool(payload.get(SceneRouter.KEY_SKIP_TO_GENERATED, false))
@@ -158,20 +164,28 @@ func _ready() -> void:
 	EventBus.story_teleported.connect(_on_story_teleported)
 	var resumed: Dictionary = {}
 	if not is_prologue() and run == null and not _resume.is_empty():
-		resumed = RunSave.decode(_resume)
+		resumed = RunSave.decode(_resume, _settings_for_map())
 		if not String(resumed["error"]).is_empty():
 			# Checked at launch already; only a layout edited since then lands here. The run counts as abandoned.
 			push_error("DungeonRun: the saved run cannot be restored (%s); going home" % resumed["error"])
 			SceneRouter.goto.call_deferred(bakery_scene_id)
 			return
 		map_data = resumed["map"]
-		_map_path = resumed["map_path"]
-	elif not is_prologue() and map_data == null and layout != null:
-		_map_path = layout.resource_path
+		_map_seed = resumed["map_seed"]
+	elif is_prologue():
+		map_data = prologue.build_map()
+	elif map_data == null and run != null and run.map != null:
+		map_data = run.map
+	elif map_data == null and run == null:
+		_map_seed = _requested_map_seed if _requested_map_seed >= 0 else int(randi())
+		var built: MapBuilder.Built = MapBuilder.build(_settings_for_map(), _map_seed)
+		if built == null:
+			push_error("DungeonRun: no dungeon map could be generated; going home")
+			SceneRouter.goto.call_deferred(bakery_scene_id)
+			return
+		map_data = built.map
 	if map_data == null:
-		map_data = DungeonLayout.build(prologue.layout if is_prologue() else layout)
-	if map_data == null:
-		push_error("DungeonRun: set 'layout' (a DungeonLayout scene) or 'map_data'; falling back to an empty map")
+		push_error("DungeonRun: no map (set 'map_data' with a run); falling back to an empty map")
 		map_data = DungeonMapData.new()
 	if is_prologue():
 		# A throwaway run: its own deck and health, no run events, GameState untouched.
@@ -187,7 +201,7 @@ func _ready() -> void:
 		StoryDirector.facts.set_run_records(resumed["story_records"])
 	elif run == null:
 		# Lit familiar stars: max HP on top of the base, heal after won fights, each fight's witch passives.
-		run = RunState.start(map_data, GameState.deck, GameState.max_health, -1, FamiliarModifiers.current())
+		run = RunState.start(map_data, GameState.deck, GameState.max_health, _map_seed, FamiliarModifiers.current())
 		EventBus.run_started.emit()
 	elif run.map == null:
 		run.map = map_data
@@ -195,8 +209,8 @@ func _ready() -> void:
 		# Debug contract: the debug menu edits this live run through a control in LiveSession.
 		_run_control = DungeonRunControl.new(self, run)
 		LiveSession.register_run(_run_control)
-		# Saves: a run on a layout scene resumes at its room; one on injected map data (tests) continues in the bakery.
-		if _map_path.is_empty():
+		# Saves: a run on a generated map resumes at its room; one on injected map data (tests) continues in the bakery.
+		if _map_seed < 0:
 			SaveScenes.register(&"dungeon", func() -> Dictionary: return {}, &"bakery", false)
 		else:
 			SaveScenes.register(&"dungeon", _save_provider)
@@ -317,11 +331,15 @@ func _on_game_menu_closed(resumed: bool) -> void:
 ## cannot be described (ended, lost, no room yet, a card that cannot be saved): the loot is already in GameState.
 func _save_provider() -> Dictionary:
 	if run == null or run.ended or run.health < 1 or _fight_lost or _state == State.ENDED or _state == State.SUMMARY \
-			or run.current_node_id == &"" or _map_path.is_empty():
+			or run.current_node_id == &"" or _map_seed < 0:
 		return _bakery_redirect()
-	var data: Dictionary = RunSave.encode(run, _map_path, _world.snapshot_state(), _offer_on_screen,
+	var data: Dictionary = RunSave.encode(run, _map_seed, _settings_for_map(), _world.snapshot_state(), _offer_on_screen,
 			StoryDirector.facts.run_records(), _announced, _fight_checkpoint)
 	return data if not data.is_empty() else _bakery_redirect()
+
+
+func _settings_for_map() -> MapGenerationSettings:
+	return map_settings if map_settings != null else load(MapGenerationSettings.DEFAULT_PATH) as MapGenerationSettings
 
 
 func _bakery_redirect() -> Dictionary:
@@ -516,6 +534,11 @@ func _announce_room() -> void:
 
 #region Rooms and doors
 ## The seed of the stitched room on screen (-1: a hand-made room).
+## The seed the dungeon map was generated from (-1 for the prologue or a map handed in by a test).
+func get_map_seed() -> int:
+	return _map_seed
+
+
 func get_room_seed() -> int:
 	return _room_seed
 
@@ -562,7 +585,7 @@ func _load_node(node: MapNodeData, resuming: bool = false, room_state: Dictionar
 		_room_seed_override = -1
 	if built != null:
 		_room_seed = built.seed_value
-		_world.load_layout(built.layout, node, _next_nodes, settings, false)
+		_world.load_layout(built.layout, node, _next_nodes, settings)
 		_world.room_seed = _room_seed
 	elif node.room != null and node.recipe == null:
 		# A unique hand-made room: the edge of the abyss, the final room.

@@ -61,7 +61,7 @@ func _setup() -> void:
 
 func _prepare_standalone_run() -> void:
 	run.add_bones(80)
-	run.map = DungeonLayout.build(load("res://data/dungeon/abyss_map.tscn") as PackedScene)
+	run.map = MapBuilder.build(load(MapGenerationSettings.DEFAULT_PATH) as MapGenerationSettings, 1).map
 	run.current_node_id = &"standalone_shop"
 
 

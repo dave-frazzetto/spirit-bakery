@@ -124,7 +124,7 @@ func _ready() -> void:
 	if not _pending_load.is_empty():
 		var args: Array = _pending_load
 		_pending_load = []
-		load_layout(args[0], args[1], args[2], args[3], args[4])
+		load_layout(args[0], args[1], args[2], args[3])
 	elif preview_layout != null:
 		_load_preview_if_empty.call_deferred()
 
@@ -173,16 +173,14 @@ func load_room(layout: PackedScene, node: MapNodeData, next_nodes: Array[MapNode
 	if layout == null:
 		push_error("RoomWorld: no room layout scene")
 		return
-	load_layout(layout.instantiate(), node, next_nodes, settings, true)
+	load_layout(layout.instantiate(), node, next_nodes, settings)
 
 
 ## Like [method load_room] with a layout that is already built (a stitched room from [RoomAssembler]). The room takes
-## ownership of [param instance]. [param use_overrides] false skips the node's guard / optional encounter arrays (a
-## generated room carries its own encounters; the arrays belong to the node's hand-made room).
-func load_layout(instance: Node, node: MapNodeData, next_nodes: Array[MapNodeData], settings: DungeonSettings,
-		use_overrides: bool = false) -> void:
+## ownership of [param instance]. Every room carries its own encounters (on its enemies).
+func load_layout(instance: Node, node: MapNodeData, next_nodes: Array[MapNodeData], settings: DungeonSettings) -> void:
 	if not is_node_ready():
-		_pending_load = [instance, node, next_nodes, settings, use_overrides]
+		_pending_load = [instance, node, next_nodes, settings]
 		return
 	end_fight_staging(true)
 	_clear_layout()
@@ -193,7 +191,7 @@ func load_layout(instance: Node, node: MapNodeData, next_nodes: Array[MapNodeDat
 		push_error("RoomWorld: room layout root must be a RoomLayout")
 		instance.free()
 		return
-	_place_well(node, use_overrides)
+	_place_well(node)
 	_doors.assign(_layout.find_all(ExitDoor))
 	_spots.assign(_layout.find_all(GatheringSpot))
 	var centrepieces: Array[Node] = _layout.find_all(Centrepiece)
@@ -209,9 +207,6 @@ func load_layout(instance: Node, node: MapNodeData, next_nodes: Array[MapNodeDat
 			enemy.get_parent().remove_child(enemy)
 			enemy.free()
 			continue
-		var override: EncounterData = _override_for(enemy, node) if use_overrides else null
-		if override != null:
-			enemy.encounter = override
 		var slot: int = enemy.door_slot if enemy.role == RoomRules.Role.GUARD else -1
 		_rules.add_enemy(enemy.get_enemy_id(), enemy.role, slot)
 		_enemies.append(enemy)
@@ -717,24 +712,6 @@ func teleport_witch(pos: Vector3) -> void:
 #endregion
 
 
-func _override_for(enemy: WorldEnemy, node: MapNodeData) -> EncounterData:
-	if node == null:
-		return null
-	match enemy.role:
-		RoomRules.Role.GUARD:
-			return _entry(node.guard_encounters, enemy.door_slot)
-		RoomRules.Role.BOSS:
-			return _entry(node.guard_encounters, 0)
-		_:
-			return _entry(node.optional_encounters, enemy.optional_slot)
-
-
-static func _entry(list: Array[EncounterData], index: int) -> EncounterData:
-	if index < 0 or index >= list.size():
-		return null
-	return list[index]
-
-
 func _start_fight(id: StringName) -> bool:
 	if id == &"":
 		return false
@@ -1221,14 +1198,13 @@ func _place_feature(node: MapNodeData) -> Centrepiece:
 	return piece
 
 
-## Replaces the gathering spot that [param node]'s [member MapNodeData.well_spot] names with a sacrificial well
-## (same place), whose id is the node's id.
-func _place_well(node: MapNodeData, use_node_well: bool) -> void:
+## Replaces the gathering spot the layout's [member RoomLayout.well_spot] names with a sacrificial well (same place), whose
+## id is the node's id.
+func _place_well(node: MapNodeData) -> void:
 	_well = null
 	if node == null or well_scene == null:
 		return
-	# A stitched room names its own well spot (or none); a hand-made room takes the node's.
-	var path: NodePath = node.well_spot if use_node_well else _layout.well_spot
+	var path: NodePath = _layout.well_spot
 	if path.is_empty():
 		return
 	var spot: Node3D = _layout.get_node_or_null(path) as Node3D
