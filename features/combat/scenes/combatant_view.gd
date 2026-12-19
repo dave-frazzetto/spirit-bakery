@@ -25,10 +25,10 @@ const POPUP_SCENE: PackedScene = preload("res://features/combat/scenes/number_po
 ## Label of the permanent attack bonus trait line in the badge list ("Swell +2").
 @export var attack_bonus_label: String = "Swell"
 ## Tooltip text of the attack bonus trait line.
-@export var attack_bonus_description: String = "Every hit deals that much more damage for the rest of the fight."
+@export var attack_bonus_description: String = "Deals that much more damage for the rest of the fight."
 ## Label and tooltip of the shield charges trait ("Shield 2").
 @export var shield_label: String = "Shield"
-@export var shield_description: String = "each hit breaks one charge and deals no damage."
+@export var shield_description: String = "each charge negates one hit."
 ## Label of the on-death trait tooltip ("On death: Splits into two").
 @export var on_death_label: String = "On death"
 ## Placeholder colours of the shield and on-death icons.

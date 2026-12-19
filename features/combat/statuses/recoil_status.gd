@@ -6,4 +6,4 @@ extends StatusEffect
 
 
 func describe() -> String:
-	return "An enemy whose hit you stop takes that much damage"
+	return "An enemy takes that much damage when you stop its hit"

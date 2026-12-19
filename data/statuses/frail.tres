@@ -7,6 +7,6 @@ script = ExtResource("1")
 stat = 1
 id = &"frail"
 display_name = "Frail"
-description = "Gains 10% less block per stack, rounded down. Lasts until the end of its turn."
+description = "Gains 10% less block per stack, rounded down, until its turn ends."
 placeholder_color = Color(0.7, 0.6, 0.85, 1)
 percent_per_stack = 10

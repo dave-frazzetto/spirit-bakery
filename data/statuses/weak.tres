@@ -7,6 +7,6 @@ script = ExtResource("1")
 stat = 0
 id = &"weak"
 display_name = "Weak"
-description = "Deals 10% less damage per stack until the end of its turn."
+description = "Deals 10% less damage per stack, rounded down, until its turn ends."
 placeholder_color = Color(0.6, 0.75, 0.55, 1)
 percent_per_stack = 10
