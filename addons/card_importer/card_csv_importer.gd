@@ -725,7 +725,7 @@ func _effect_params(script: Script) -> Array[Dictionary]:
 				p["enum_values"].append(number)
 				next = number + 1
 		elif hint == PROPERTY_HINT_RANGE and p["type"] == TYPE_INT:
-			# "or_greater" / "or_less" ranges are open at that end (damage and health have no cap).
+			# "or_greater" / "or_less" ranges are open at that end (damage, health and block have no cap).
 			p["min"] = -OPEN_END if hint_string.contains("or_less") else int(hint_string.get_slice(",", 0))
 			p["max"] = OPEN_END if hint_string.contains("or_greater") else int(hint_string.get_slice(",", 1))
 		elif hint == PROPERTY_HINT_RESOURCE_TYPE:

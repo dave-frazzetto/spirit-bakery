@@ -29,7 +29,7 @@ extends Resource
 ## HP the witch heals after every won fight of a run (capped at her max), per rank.
 @export_range(0, 999, 1, "or_greater") var heal_after_won_fight: int = 0
 ## Block the witch starts every dungeon fight with, per rank.
-@export_range(0, 99) var start_block: int = 0
+@export_range(0, 999, 1, "or_greater") var start_block: int = 0
 ## Extra bones every defeated enemy of the encounter gives (spawned enemies still give none), per rank.
 @export_range(0, 99) var bones_per_enemy: int = 0
 ## Extra ingredients of the spot's first yield on every press of a gathering spot, per rank.

@@ -18,7 +18,7 @@ extends Resource
 @export var immune_to: Array[StringName] = []
 ## Block this enemy gains every time a player card resolves, replays included (a reactive carapace: long chains of
 ## small hits feed it, one big hit beats it).
-@export_range(0, 99) var block_per_card_resolved: int = 0
+@export_range(0, 999, 1, "or_greater") var block_per_card_resolved: int = 0
 ## Shield charges at the start of the fight: each hit on this enemy spends one charge and deals 0, whatever its size;
 ## a Sweep is one hit per enemy; charges persist across turns; Eclipse's halving and Poison ignore them.
 @export_range(0, 99) var shield_charges: int = 0

@@ -59,7 +59,7 @@ enum Condition {
 ## effect always happens and the condition only picks the number.
 @export var when: Condition = Condition.ALWAYS
 ## The number the condition compares with ("5 or more block"). Ignored by conditions without a number.
-@export_range(0, 99) var value: int = 0
+@export_range(0, 999, 1, "or_greater") var value: int = 0
 ## With a condition: the effect's own number becomes this one while the condition holds ("Gain 1 block. With 5+
 ## block, gain 4 instead"). 0 = the effect simply waits for the condition. Works on effects with an
 ## [method instead_phrase] (damage, block, Recoil).
