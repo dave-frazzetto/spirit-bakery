@@ -3,6 +3,9 @@ type: Architecture Decision Record
 title: Generation parameters live in one settings file by room scenario and progression
 description: Every number of the room generator (fights, gathering spots, wells, shape, cosmetic density, checks, attempts) is in data/dungeon/generation_settings.tres, a table of rows by room kind and map level; recipes only point at it.
 tags: []
+generated:
+  by: arkouda/0.8.0
+  at: 2026-12-19T00:00:00Z
 status: stable
 lifecycle: accepted
 deciders: []

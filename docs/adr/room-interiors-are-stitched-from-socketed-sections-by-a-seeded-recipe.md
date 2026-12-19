@@ -3,6 +3,9 @@ type: Architecture Decision Record
 title: Room interiors are stitched from socketed sections by a seeded recipe
 description: Combat and perk rooms are assembled at run time from hand-authored sections joined at sockets by a node-free generator seeded from the run seed and node id; the map graph stays hand-made and hand-made rooms are a rare fallback.
 tags: []
+generated:
+  by: arkouda/0.8.0
+  at: 2026-12-19T00:00:00Z
 status: stable
 lifecycle: accepted
 deciders: []

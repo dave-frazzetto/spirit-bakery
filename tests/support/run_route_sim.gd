@@ -1,6 +1,7 @@
 extends SceneTree
 ## Route sim report (SDD 6, FR-34): full runs on the real map (data/dungeon/abyss_map.tscn) with the greedy bot.
 ##   godot --headless --path . -s tests/support/run_route_sim.gd -- <runs=200> [seed_offset=0] [pick=both|rarest|random] [optional=<0..1>, default 0]
+##       [day=<N>: Obi's stars assumed for day N's run, data/balance/day_progress.tres] [stars=<id:rank,...|none>; default Obi's Heart only]
 ##   godot --headless --path . -s tests/support/run_route_sim.gd -- merge <file> <file> ...
 ## pick=both (default) runs the rarest-pick pass, then the random-pick pass on the same seeds (same routes). Each
 ## pass prints a report and one "JSON " line of raw sums, which merge mode adds up (saved outputs of parallel
@@ -33,6 +34,10 @@ func _initialize() -> void:
 					pick = kv[1]
 				"optional":
 					optional = float(kv[1])
+				"day":
+					sim.set("star_ranks", sim.call("loadout_for_day", int(kv[1])))
+				"stars":
+					sim.set("star_ranks", _parse_stars(kv[1]))
 				_:
 					push_error("run_route_sim: ignored argument %s" % a)
 		elif a.is_valid_int():
@@ -53,7 +58,7 @@ func _initialize() -> void:
 	for p: String in (["rarest", "random"] if pick == "both" else [pick]):
 		var r: Dictionary = sim.call("run_batch", runs, p, optional, offset)
 		results.append(r)
-		var label: String = "ROUTE GREEDY pick=%s optional=%.2f seeds=%d..%d" % [p, optional, offset + 1, offset + runs]
+		var label: String = "ROUTE GREEDY pick=%s optional=%.2f seeds=%d..%d stars=%s" % [p, optional, offset + 1, offset + runs, str(sim.get("star_ranks")) if sim.get("star_ranks") != null else "heart"]
 		var text: String = sim.call("format", label, r)
 		print(text)
 	_print_side_by_side(sim, results)
@@ -63,6 +68,17 @@ func _initialize() -> void:
 		print("JSON " + JSON.stringify(j))
 	print("route sim done in %d ms" % (Time.get_ticks_msec() - started))
 	quit()
+
+
+## "obi_heart:1,lantern_wick:2" -> {&"obi_heart": 1, &"lantern_wick": 2}; "none" -> {} (no star, sacrifice locked).
+func _parse_stars(text: String) -> Dictionary:
+	var ranks: Dictionary = {}
+	if text == "none":
+		return ranks
+	for part: String in text.split(",", false):
+		var kv: PackedStringArray = part.split(":")
+		ranks[StringName(kv[0])] = int(kv[1]) if kv.size() > 1 else 1
+	return ranks
 
 
 func _merge(sim: GDScript, files: PackedStringArray) -> void:

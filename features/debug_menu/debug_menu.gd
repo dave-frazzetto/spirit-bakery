@@ -34,6 +34,8 @@ const LEVEL_REVEAL_FLAG := &"level_reveal_seen"
 ## story beat flag of data/story (all onboarding counts as seen). Flags no story beat records, such as Obi's tour.
 @export var end_game_flags: Array[StringName] = [&"night_shift_tour_seen", &"espresso_tour_seen",
 		&"milk_tour_seen", LEVEL_REVEAL_FLAG, MoonlightOnboarding.FLAG]
+## Highest day the "Jump to day" control offers.
+@export_range(1, 60) var max_jump_day: int = 10
 ## Obols the end game starts with.
 @export var end_game_obols: int = 9999
 ## Popularity moved by the -/+ buttons of the Bakery tab.
@@ -62,6 +64,7 @@ const LEVEL_REVEAL_FLAG := &"level_reveal_seen"
 @onready var _set_max_hp_button: Button = %SetMaxHpButton
 @onready var _unlock_door_button: Button = %UnlockDoorButton
 @onready var _dungeon_box: VBoxContainer = $Margin/VBox/Tabs/Dungeon/VBox
+@onready var _bakery_col: VBoxContainer = $Margin/VBox/Tabs/Bakery/Columns/UpgradesCol
 @onready var _combat_box: VBoxContainer = $Margin/VBox/Tabs/Combat/VBox
 @onready var _deck_label: Label = %DeckLabel
 @onready var _all_cards_list: ItemList = %AllCardsList
@@ -138,6 +141,7 @@ func _ready() -> void:
 	_hex_card_button.pressed.connect(_on_hex_card_pressed)
 	_combat_test_button.pressed.connect(func() -> void: SceneRouter.goto(&"combat_test"))
 	_fresh_game_button.pressed.connect(start_fresh_game_at_bakery)
+	_build_day_jump_controls()
 	_end_game_button.pressed.connect(start_end_game_at_bakery)
 	_go_to_bakery_button.pressed.connect(func() -> void: SceneRouter.goto(&"bakery"))
 	_skip_to_room_button.pressed.connect(start_at_first_generated_room)
@@ -217,7 +221,7 @@ func _build_upgrade_toggles() -> void:
 		if upgrade == null:
 			continue
 		var toggle := CheckButton.new()
-		toggle.text = "%s  (%d)" % [upgrade.display_name, upgrade.cost]
+		toggle.text = "%s  (%d)%s" % [upgrade.display_name, upgrade.cost, "" if upgrade.is_active() else "  (inactive)"]
 		toggle.toggled.connect(func(on: bool) -> void: set_upgrade_owned(upgrade.id, on))
 		_upgrade_toggles.add_child(toggle)
 		_upgrade_buttons[upgrade.id] = toggle
@@ -591,6 +595,37 @@ func start_fresh_game_at_bakery() -> void:
 	SceneRouter.goto(&"bakery")
 
 
+## Bakery tab row: a day SpinBox and "Jump to day" ([method jump_to_day]).
+func _build_day_jump_controls() -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override(&"separation", 16)
+	var label := Label.new()
+	label.text = "New game on day"
+	var spin := SpinBox.new()
+	spin.min_value = 1
+	spin.max_value = max_jump_day
+	spin.value = 6
+	var jump := Button.new()
+	jump.text = "Jump to day"
+	jump.tooltip_text = "A new game on that morning with the stars, Obols, popularity and upgrades of data/balance/day_progress.tres"
+	jump.pressed.connect(func() -> void: jump_to_day(int(spin.value)))
+	row.add_child(label)
+	row.add_child(spin)
+	row.add_child(jump)
+	var header := Label.new()
+	header.text = "Jump to day (balance schedule)"
+	_bakery_col.add_child(header)
+	_bakery_col.add_child(row)
+
+
+## A new game on the morning of day [param day] as a good player is assumed to reach it (see [DayJump]): that day's
+## stars, Obols, popularity and upgrades, onboarding seen from day 2; then the kitchen.
+func jump_to_day(day: int) -> void:
+	DayJump.apply(day, DayJump.progress(), fresh_game_flags, end_game_story_flags())
+	SaveGame.replace_with_current(&"debug_jump_day")
+	SceneRouter.goto(&"bakery")
+
+
 ## Debug "skip to the first room": a new game with the prologue and intro seen, then straight into a dungeon run that
 ## starts past the edge of the abyss (no edge fight) in the first stitched room.
 func start_at_first_generated_room() -> void:
@@ -617,7 +652,7 @@ func fill_stars() -> void:
 
 
 ## Debug "end game": a new game with every onboarding skipped (prologue, intro, Obi's tours and nudges: every
-## save-scoped once-only story beat counts as played), every upgrade owned, the stars of
+## save-scoped once-only story beat counts as played), every active upgrade owned, the stars of
 ## [member stars_familiar] bought up to the cap and spent down its chart, popularity at its maximum, [member end_game_obols] Obols and a full pantry; then the
 ## kitchen on day 1. The deck stays the starting deck (the Cards tab adds more).
 func start_end_game_at_bakery() -> void:
@@ -625,7 +660,7 @@ func start_end_game_at_bakery() -> void:
 	for flag: StringName in end_game_story_flags():
 		GameState.set_flag(flag)
 	for upgrade: BakeryUpgrade in BakeryModifiers.catalog().upgrades:
-		if upgrade != null:
+		if upgrade != null and upgrade.is_active():
 			UpgradeShop.grant(upgrade.id)
 	BookTabs.reveal_all_quietly()
 	fill_stars()

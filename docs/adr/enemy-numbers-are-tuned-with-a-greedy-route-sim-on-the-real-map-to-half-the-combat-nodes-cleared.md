@@ -6,8 +6,9 @@ tags: []
 generated:
   by: arkouda/0.8.0
   at: 2026-12-13T15:46:56Z
-status: stable
-lifecycle: accepted
+status: deprecated
+lifecycle: superseded
+superseded_by: dungeon-balance-targets-a-first-boss-win-around-day-6
 deciders: []
 ---
 
@@ -15,7 +16,7 @@ deciders: []
 
 ## Status
 
-Accepted
+Superseded by `dungeon-balance-targets-a-first-boss-win-around-day-6`
 
 ## Context
 

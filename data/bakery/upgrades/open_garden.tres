@@ -6,6 +6,7 @@
 script = ExtResource("1")
 id = &"open_garden"
 display_name = "Open Garden"
+active = false
 description = "Open the back door to a little garden. Each morning it turns compost into fresh common ingredients."
 placeholder_color = Color(0.4, 0.7, 0.35, 1)
 cost = 200

@@ -6,6 +6,7 @@
 script = ExtResource("1")
 id = &"second_oven"
 display_name = "Second Oven"
+active = false
 description = "Twice the heat. +1 more pastry from every batch."
 placeholder_color = Color(0.75, 0.35, 0.25, 1)
 cost = 250

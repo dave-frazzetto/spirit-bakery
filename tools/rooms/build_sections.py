@@ -28,6 +28,19 @@ H = 0.7  # wall height
 # The peaceful entry must be enough for one recipe (SDD 15): its barrel always gives the basics of the plain bun.
 ENTRY_BASICS = ["flour", "sugar"]
 INGREDIENTS = ["flour", "sugar", "frog_eyes", "bat_wings", "butter", "glowing_mushroom", "spirit_essence"]
+# The other spots' yields follow what the recipes use (every one but the biscuits takes 2 flour): one basic and one
+# special; the feature spot gives flour and a special (in its call below). Each spot gives its two once (one press);
+# with the gathering spots of data/dungeon/generation_settings.tres a run of n1..n5 gathers about 30 (ADR
+# dungeon-balance-targets-a-first-boss-win-around-day-6).
+SPECIALS = (["bat_wings", "frog_eyes", "glowing_mushroom", "spirit_essence"], [0.3, 0.3, 0.2, 0.2])
+BASICS = (["flour", "butter"], [0.2, 0.8])
+
+
+def entry_bush(section):
+    """With one press the entry's bush gives flour too, so barrel and bush bake a plain bun (SDD 15)."""
+    return ["flour", section.rng.choices(*SPECIALS)[0]]
+
+
 DEFAULT_ENCOUNTER = "puffcap_lone"
 
 
@@ -100,11 +113,11 @@ class Section:
         self.count["spot"] += 1
         self.things.append((x, z))
         name = "%s%d" % (kind.capitalize(), self.count["spot"])
-        ing = ingredients or self.rng.sample(INGREDIENTS, 2)
+        ing = ingredients or [self.rng.choices(*BASICS)[0], self.rng.choices(*SPECIALS)[0]]
         self.used_ing.update(ing)
-        look = {"bush": 'label_text = "bush"\npresses = 2\ncolor = Color(0.22, 0.45, 0.25, 1)\nblock_size = Vector2(1.1, 0.8)',
-                "tree": 'label_text = "tree"\npresses = 2\ncolor = Color(0.2, 0.5, 0.22, 1)\ndecoration = 3\nblock_size = Vector2(1.2, 1.7)',
-                "barrel": 'label_text = "barrel"\ncolor = Color(0.55, 0.36, 0.2, 1)\ndecoration = 4\nblock_size = Vector2(0.9, 1)'}[kind]
+        look = {"bush": 'label_text = "bush"\npresses = 1\ncolor = Color(0.22, 0.45, 0.25, 1)\nblock_size = Vector2(1.1, 0.8)',
+                "tree": 'label_text = "tree"\npresses = 1\ncolor = Color(0.2, 0.5, 0.22, 1)\ndecoration = 3\nblock_size = Vector2(1.2, 1.7)',
+                "barrel": 'label_text = "barrel"\npresses = 1\ncolor = Color(0.55, 0.36, 0.2, 1)\ndecoration = 4\nblock_size = Vector2(0.9, 1)'}[kind]
         groups = []
         if well:
             groups.append("well_candidate")
@@ -272,7 +285,7 @@ def build_sections():
         s.spawn(sx, sz)
         side = (1, 0) if not horizontal else (0, 1)
         s.spot("barrel", sx + side[0] * 2.5 + away[0] * 1.0, sz + side[1] * 2.5 + away[1] * 1.0, ingredients=ENTRY_BASICS)
-        s.spot("bush", sx - side[0] * 2.5 + away[0] * 1.0, sz - side[1] * 2.5 + away[1] * 1.0)
+        s.spot("bush", sx - side[0] * 2.5 + away[0] * 1.0, sz - side[1] * 2.5 + away[1] * 1.0, ingredients=entry_bush(s))
     for a, b in ((E, S), (E, N), (W, S), (W, N)):
         s = add(Section("entry_court_%s%s" % (DIR_NAME[a].lower(), DIR_NAME[b].lower()), 16, 14, ["entry"], weight=0.8))
         s.socket(a)
@@ -281,7 +294,7 @@ def build_sections():
         sz = 3 if b == N else -3
         s.spawn(sx, sz)
         s.spot("barrel", sx + (1.5 if a == E else -1.5), sz + (-2.5 if b == N else 2.5), ingredients=ENTRY_BASICS)
-        s.spot("bush", sx + (-2.0 if a == E else 2.0), sz + (-2.0 if b == N else 2.0))
+        s.spot("bush", sx + (-2.0 if a == E else 2.0), sz + (-2.0 if b == N else 2.0), ingredients=entry_bush(s))
         s.pillar(0, 0, 1.5)
 
     # ---- corridors: straight, two sockets -------------------------------------------------------------------
@@ -415,7 +428,7 @@ def build_sections():
         s.pillar(away[0] * (reach - 3) + side[0] * 3.5, away[1] * (reach - 3) + side[1] * 3.5, 1.5)
         s.pillar(away[0] * (reach - 3) - side[0] * 3.5, away[1] * (reach - 3) - side[1] * 3.5, 1.5)
         s.spot("bush", away[0] * (reach - 0.5) + side[0] * 3.8, away[1] * (reach - 0.5) + side[1] * 3.8, feature=True,
-               ingredients=["bat_wings", "glowing_mushroom"])
+               ingredients=["flour", s.rng.choice(["bat_wings", "frog_eyes", "glowing_mushroom"])])
 
 
 def write_sections():
@@ -429,7 +442,7 @@ def write_sections():
              '[ext_resource type="Script" path="res://features/dungeon/data_types/section_library.gd" id="lib"]']
     for i, n in enumerate(names):
         lines.append('[ext_resource type="PackedScene" path="res://data/dungeon/sections/%s.tscn" id="s%d"]' % (n, i))
-    lines += ["", "[resource]", 'script = ExtResource("lib")', "version = 2",
+    lines += ["", "[resource]", 'script = ExtResource("lib")', "version = 3",
               "sections = Array[PackedScene]([%s])" % ", ".join('ExtResource("s%d")' % i for i in range(len(names)))]
     (ROOT / "data" / "dungeon" / "section_library.tres").write_text("\n".join(lines) + "\n")
     print("wrote %d sections" % len(SECTIONS))

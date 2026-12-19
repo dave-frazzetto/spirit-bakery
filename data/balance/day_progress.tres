@@ -1,0 +1,66 @@
+[gd_resource type="Resource" script_class="DayProgress" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/day_progress.gd" id="dp"]
+[ext_resource type="Script" path="res://core/data_types/day_progress_entry.gd" id="de"]
+
+[sub_resource type="Resource" id="d1"]
+script = ExtResource("de")
+stars = 0
+obols = 0
+popularity = 10
+upgrades = Array[StringName]([])
+
+[sub_resource type="Resource" id="d2"]
+script = ExtResource("de")
+stars = 1
+obols = 9
+popularity = 18
+upgrades = Array[StringName]([])
+
+[sub_resource type="Resource" id="d3"]
+script = ExtResource("de")
+stars = 2
+obols = 16
+popularity = 26
+upgrades = Array[StringName]([])
+
+[sub_resource type="Resource" id="d4"]
+script = ExtResource("de")
+stars = 4
+obols = 18
+popularity = 34
+upgrades = Array[StringName]([])
+
+[sub_resource type="Resource" id="d5"]
+script = ExtResource("de")
+stars = 6
+obols = 43
+popularity = 42
+upgrades = Array[StringName]([])
+
+[sub_resource type="Resource" id="d6"]
+script = ExtResource("de")
+stars = 8
+obols = 58
+popularity = 50
+upgrades = Array[StringName]([])
+
+[sub_resource type="Resource" id="d7"]
+script = ExtResource("de")
+stars = 9
+obols = 38
+popularity = 58
+upgrades = Array[StringName]([&"coffee_machine"])
+
+[sub_resource type="Resource" id="d8"]
+script = ExtResource("de")
+stars = 10
+obols = 95
+popularity = 66
+upgrades = Array[StringName]([&"coffee_machine"])
+
+[resource]
+script = ExtResource("dp")
+familiar = &"obi"
+star_buy_order = Array[StringName]([&"obi_heart", &"lantern_wick", &"might_desperation", &"lantern_glow", &"lantern_wick", &"lantern_shelter", &"might_desperation", &"lantern_glow", &"lantern_wick", &"might_shellbreaker", &"might_desperation", &"lantern_shelter", &"lantern_glow", &"might_shellbreaker", &"might_blaze", &"lantern_shelter", &"might_shellbreaker", &"might_blaze", &"might_blaze"])
+days = Array[ExtResource("de")]([SubResource("d1"), SubResource("d2"), SubResource("d3"), SubResource("d4"), SubResource("d5"), SubResource("d6"), SubResource("d7"), SubResource("d8")])

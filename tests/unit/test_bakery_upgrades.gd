@@ -67,6 +67,15 @@ func test_upgrades_with_missing_requirements_are_hidden() -> void:
 			[&"cafe", &"coffee", &"mixer", &"fridge", &"garden"] as Array[StringName], "owned ones stay visible")
 
 
+func test_an_inactive_upgrade_is_hidden_and_not_for_sale_but_works_when_granted() -> void:
+	var mixer: BakeryUpgrade = _catalog.find(&"mixer")
+	mixer.active = false
+	assert_false(UpgradeShop.visible_upgrades(_catalog, [] as Array[StringName]).has(mixer), "hidden from the shop")
+	assert_false(UpgradeShop.can_buy(mixer, [] as Array[StringName], 999), "not for sale")
+	assert_true(UpgradeShop.grant(&"mixer"), "the debug menu can still grant it")
+	assert_eq(BakeryModifiers.current().extra_yield_per_batch, mixer.extra_yield_per_batch, "and its effect applies")
+
+
 func test_can_buy_needs_obols_requirements_and_not_owned() -> void:
 	var coffee: BakeryUpgrade = _catalog.find(&"coffee")
 	assert_false(UpgradeShop.can_buy(coffee, [] as Array[StringName], 999), "requirement missing")
@@ -119,14 +128,18 @@ func test_catalog_data_invariants() -> void:
 		assert_false(ids.has(u.id), "unique id %s" % u.id)
 		ids[u.id] = true
 		assert_true(u.cost >= 0)
+	var active: int = 0
 	for u: BakeryUpgrade in catalog.upgrades:
 		for req: StringName in u.requires:
 			assert_true(ids.has(req), "%s requires a known upgrade %s" % [u.id, req])
 			assert_ne(req, u.id)
-	# Every upgrade becomes visible once everything is owned (no requirement cycles hide one forever).
+		if u.is_active():
+			active += 1
+	assert_gt(active, 0, "something is on sale")
+	# Every active upgrade becomes visible once everything is owned (no requirement cycles hide one forever).
 	var all_owned: Array[StringName] = []
 	all_owned.assign(ids.keys())
-	assert_eq(UpgradeShop.visible_upgrades(catalog, all_owned).size(), catalog.upgrades.size())
+	assert_eq(UpgradeShop.visible_upgrades(catalog, all_owned).size(), active)
 	var reachable: Array[StringName] = []
 	var grew := true
 	while grew:
@@ -135,4 +148,4 @@ func test_catalog_data_invariants() -> void:
 			if not reachable.has(u.id):
 				reachable.append(u.id)
 				grew = true
-	assert_eq(reachable.size(), catalog.upgrades.size(), "every upgrade can be reached by buying its requirements")
+	assert_eq(reachable.size(), active, "every active upgrade can be reached by buying its requirements")

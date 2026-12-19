@@ -104,13 +104,18 @@ func deck(key: String) -> Array[CardData]:
 	return out
 
 
+## Owned upgrade ids; an inactive upgrade is dropped (like an inactive card), an unknown id refuses the save.
 func upgrades(key: String) -> Array[StringName]:
 	var out: Array[StringName] = []
 	for raw_id: Variant in array(key):
-		if typeof(raw_id) != TYPE_STRING or BakeryModifiers.catalog().find(StringName(raw_id)) == null:
+		var upgrade: BakeryUpgrade = null
+		if typeof(raw_id) == TYPE_STRING:
+			upgrade = BakeryModifiers.catalog().find(StringName(raw_id))
+		if upgrade == null:
 			fail("%s: unknown upgrade %s" % [key, raw_id])
 			return []
-		out.append(StringName(raw_id))
+		if upgrade.is_active():
+			out.append(StringName(raw_id))
 	return out
 
 
@@ -128,10 +133,13 @@ func stars(key: String) -> Dictionary[StringName, Dictionary]:
 		var ranks: Dictionary = {}
 		var raw_ranks: Dictionary = raw[raw_familiar]
 		for raw_star: Variant in raw_ranks:
-			var star: StarData = chart.find_star(StringName(raw_star)) if typeof(raw_star) == TYPE_STRING else null
-			if star == null:
-				fail("%s: unknown star %s" % [key, raw_star])
+			if typeof(raw_star) != TYPE_STRING:
+				fail("%s: bad star id %s" % [key, raw_star])
 				return {}
+			var star: StarData = chart.find_star(StringName(raw_star))
+			if star == null:
+				# A star taken off the chart: its ranks return to the unspent pool (the stars bought are kept).
+				continue
 			var rank: Variant = raw_ranks[raw_star]
 			if not is_whole_number(rank) or int(rank) < 1 or int(rank) > star.max_rank:
 				fail("%s: bad rank for star %s" % [key, raw_star])

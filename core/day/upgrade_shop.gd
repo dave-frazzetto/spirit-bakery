@@ -5,13 +5,13 @@ extends RefCounted
 ## catalog is [method BakeryModifiers.catalog].
 
 
-## Upgrades shown in the shop, catalog order: those whose requirements are all owned (owned ones included).
+## Upgrades shown in the shop, catalog order: the active ones whose requirements are all owned (owned ones included).
 static func visible_upgrades(catalog: UpgradeCatalog, owned: Array[StringName]) -> Array[BakeryUpgrade]:
 	var out: Array[BakeryUpgrade] = []
 	if catalog == null:
 		return out
 	for upgrade: BakeryUpgrade in catalog.upgrades:
-		if upgrade != null and requirements_met(upgrade, owned):
+		if upgrade != null and upgrade.is_active() and requirements_met(upgrade, owned):
 			out.append(upgrade)
 	return out
 
@@ -23,9 +23,9 @@ static func requirements_met(upgrade: BakeryUpgrade, owned: Array[StringName]) -
 	return true
 
 
-## Not owned yet, requirements owned and affordable.
+## Active, not owned yet, requirements owned and affordable.
 static func can_buy(upgrade: BakeryUpgrade, owned: Array[StringName], obols: int) -> bool:
-	return upgrade != null and not owned.has(upgrade.id) and requirements_met(upgrade, owned) and obols >= upgrade.cost
+	return upgrade != null and upgrade.is_active() and not owned.has(upgrade.id) and requirements_met(upgrade, owned) and obols >= upgrade.cost
 
 
 ## Buys the catalog upgrade [param id] with GameState's Obols; false (nothing changes) when it cannot be bought.

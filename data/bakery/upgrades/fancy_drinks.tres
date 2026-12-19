@@ -6,6 +6,7 @@
 script = ExtResource("1")
 id = &"fancy_drinks"
 display_name = "Milk Steamer"
+active = false
 description = "A milk steamer for the espresso machine: steam oat milk into cappuccinos, which cafe guests order too."
 placeholder_color = Color(0.7, 0.5, 0.9, 1)
 cost = 120

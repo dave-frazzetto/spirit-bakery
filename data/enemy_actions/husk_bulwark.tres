@@ -12,7 +12,7 @@ target = 1
 
 [sub_resource type="Resource" id="E1"]
 script = ExtResource("4")
-amount = 5
+amount = 3
 target = 7
 
 [resource]

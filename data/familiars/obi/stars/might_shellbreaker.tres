@@ -9,5 +9,5 @@ display_name = "Shellbreaker"
 max_rank = 3
 requires = Array[StringName]([&"might_desperation"])
 constellation = &"lantern"
-position = Vector2(0.9, 0.3)
-block_breaker_percent = 25
+position = Vector2(0.8, 0.45)
+block_breaker_percent = 35

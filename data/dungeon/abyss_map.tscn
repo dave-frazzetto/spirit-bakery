@@ -30,6 +30,7 @@
 [ext_resource type="Resource" path="res://data/encounters/sac_lone.tres" id="enc_sac_lone"]
 [ext_resource type="Resource" path="res://data/encounters/sac_puffcap_moth.tres" id="enc_sac_puffcap_moth"]
 [ext_resource type="Resource" path="res://data/encounters/sacs_and_beetle.tres" id="enc_sacs_and_beetle"]
+[ext_resource type="Resource" path="res://data/encounters/sac_and_beetle.tres" id="enc_sac_and_beetle"]
 [ext_resource type="Resource" path="res://data/encounters/wisp_and_creatures.tres" id="enc_wisp_and_creatures"]
 [ext_resource type="Resource" path="res://data/encounters/wisp_lone.tres" id="enc_wisp_lone"]
 [ext_resource type="PackedScene" path="res://data/dungeon/unique_rooms/room_n6_final.tscn" id="room_n6_final"]
@@ -202,7 +203,7 @@ script = ExtResource("3_7n0bm")
 kind = 4
 next = [NodePath("../n6_final")]
 recipe = ExtResource("recipe_perk")
-guard_encounters = Array[ExtResource("9_enc")]([ExtResource("enc_sacs_and_beetle")])
+guard_encounters = Array[ExtResource("9_enc")]([ExtResource("enc_sac_and_beetle")])
 optional_encounters = Array[ExtResource("9_enc")]([ExtResource("enc_husk_lone"), ExtResource("enc_puffcap_swarm"), ExtResource("enc_creature_moth_beetle"), ExtResource("enc_moth_and_beetle"), ExtResource("enc_wisp_lone"), ExtResource("enc_husk_and_puffcap")])
 
 [node name="n6_final" type="Control" parent="." unique_id=157621859]

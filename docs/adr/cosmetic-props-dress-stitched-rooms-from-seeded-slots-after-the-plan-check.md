@@ -3,6 +3,9 @@ type: Architecture Decision Record
 title: Cosmetic props dress stitched rooms from seeded slots after the plan check
 description: Sections hold CosmeticSlot markers; after a room plan passes its checks, a node-free picker fills the slots with props from data/dungeon/props by the room seed; props only look, are not saved and never touch the plan
 tags: []
+generated:
+  by: arkouda/0.8.0
+  at: 2026-12-19T00:00:00Z
 status: stable
 lifecycle: accepted
 deciders: []

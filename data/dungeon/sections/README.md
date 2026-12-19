@@ -19,6 +19,8 @@ enemies and gathering spots.
    `WorldEnemy` OPTIONAL (group `blocker`: stands in a gate that closes the way), a door bay holds one `ExitDoor` (slot 0, the
    wall side turned to face the room) and its GUARD `WorldEnemy` (door_slot 0); the feature chamber holds the `FeatureSpot`;
    an entry holds a `Spawn` marker and a gathering spot within 5.5 m of it, and no enemies.
+   A gathering spot has `presses = 1` and two yields: one basic (flour or butter; an entry's barrel flour and sugar,
+   its bush flour, so the entry bakes a plain bun) and one special (ADR `dungeon-balance-targets-a-first-boss-win-around-day-6`: a run gathers about 30).
 6. Cosmetic slots (optional): `CosmeticSlot` markers (floor or wall, biggest prop size, fill chance) where the generator may
    stand a spirit-dungeon prop of `data/dungeon/props/` (ADR `cosmetic-props-dress-stitched-rooms-from-seeded-slots-after-the-plan-check`).
    At most 8, on the ground, 2.5 m from sockets and 1.6 m from spots, enemies, doors, the spawn and the feature; the linter checks it.
