@@ -29,6 +29,7 @@ static func plan(node: MapNodeData, doors: int, run_seed: int, seed_override: in
 		last_problems = RoomPlanCheck.validate(found, recipe)
 		if not last_problems.is_empty():
 			continue
+		found.cosmetics = CosmeticPicker.pick(found, recipe.props)
 		var planned := Planned.new()
 		planned.plan = found
 		planned.seed_value = seed_value

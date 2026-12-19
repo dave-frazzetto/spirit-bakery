@@ -9,9 +9,10 @@ extends Node
 
 const ROOM_WORLD: PackedScene = preload("res://features/dungeon/world/room_world.tscn")
 const SETTINGS: DungeonSettings = preload("res://data/dungeon/dungeon_settings.tres")
-const TIME_LIMIT := 30.0
+const TIME_LIMIT := 60.0
 const KINDS: Dictionary = {"combat": 0, "cauldron": 1, "campfire": 2, "altar": 3, "shop": 4, "final": 0}
 const PADDING := 6.0
+const MAX_CLOSEUPS := 4
 
 
 func _ready() -> void:
@@ -81,6 +82,8 @@ func _run() -> void:
 		return
 	await _frames(8)
 	_save("%s/%s_spawn.png" % [out_dir, base])
+	if built != null:
+		await _prop_closeups(world, root_layout, out_dir, base)
 	# Top-down orthographic overview of everything the layout holds.
 	var box: Array[Vector2] = _collect_bounds(root_layout)
 	var lo: Vector2 = box[0]
@@ -100,6 +103,22 @@ func _run() -> void:
 	_save("%s/%s_overview.png" % [out_dir, base])
 	print("shoot_room: wrote %s_spawn.png and %s_overview.png in %s" % [base, base, out_dir])
 	get_tree().quit(0)
+
+
+## Stitched rooms: the witch walks up to the first few cosmetic props and the game camera photographs each
+## (`<name>_prop1.png` ...), so a prop can be judged where it stands.
+func _prop_closeups(world: RoomWorld, root_layout: RoomLayout, out_dir: String, base: String) -> void:
+	var props: Array[Node] = root_layout.find_all(PlaceholderBillboard)
+	var shown: int = 0
+	for prop_node: Node in props:
+		if shown >= MAX_CLOSEUPS:
+			break
+		var prop := prop_node as Node3D
+		world.teleport_witch(prop.global_position + Vector3(0.0, 0.0, 2.2))
+		await _frames(40)
+		shown += 1
+		_save("%s/%s_prop%d.png" % [out_dir, base, shown])
+		print("shoot_room: prop %d is %s" % [shown, prop.name])
 
 
 func _frames(count: int) -> void:

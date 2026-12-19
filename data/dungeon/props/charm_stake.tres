@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="CosmeticProp" format=3]
+
+[ext_resource type="Script" path="res://features/dungeon/data_types/cosmetic_prop.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"charm_stake"
+display_name = "Charm stake"
+width = 0.9
+height = 1.1
+size = 1
+placements = 3
+weight = 0.9
+min_level = 1
+max_level = 99
+max_per_room = 2

@@ -54,6 +54,8 @@ class Section:
         self.used_ing = set()
         self.rng = random.Random(int(hashlib.md5(name.encode()).hexdigest()[:8], 16))
         self.count = {"spot": 0, "opt": 0}
+        self.things = []    # (x, z) of everything a cosmetic slot must keep clear of
+        self.cosmetics = [] # (x, z, placement, max_size, fill_chance)
 
     # --- geometry ---------------------------------------------------------------------------------------
     def socket(self, d, offset=0, width=6):
@@ -96,6 +98,7 @@ class Section:
     # --- props ------------------------------------------------------------------------------------------
     def spot(self, kind, x, z, well=False, feature=False, ingredients=None):
         self.count["spot"] += 1
+        self.things.append((x, z))
         name = "%s%d" % (kind.capitalize(), self.count["spot"])
         ing = ingredients or self.rng.sample(INGREDIENTS, 2)
         self.used_ing.update(ing)
@@ -114,6 +117,7 @@ class Section:
 
     def optional(self, x, z, blocker=False, body=(1.6, 2, 1.6)):
         self.count["opt"] += 1
+        self.things.append((x, z))
         g = ' groups=["blocker"]' if blocker else ""
         self.nodes.append('[node name="Opt%d" parent="." instance=ExtResource("en")%s]\ntransform = %s\nencounter = ExtResource("e_default")\nbody_size = Vector3(%s, %s, %s)\n'
                           % (self.count["opt"], g, xf(x, z), fmt(body[0]), fmt(body[1]), fmt(body[2])))
@@ -133,19 +137,82 @@ class Section:
             x, z, gx, gz, body = self.w / 2 - T / 2, offset, self.w / 2 - T / 2 - 1.6, offset, (1.8, 2, 3.4)
         else:
             x, z, gx, gz, body = -self.w / 2 + T / 2, offset, -self.w / 2 + T / 2 + 1.6, offset, (1.8, 2, 3.4)
+        toward = {N: (0, 1.8), S: (0, -1.8), E: (-1.8, 0), W: (1.8, 0)}[d]
+        self.things += [(x, z), (x + toward[0], z + toward[1]), (gx, gz)]
         self.nodes.append('[node name="Door" parent="." instance=ExtResource("door")]\ntransform = %s\n' % xf(x, z, rot))
         self.nodes.append('[node name="Guard" parent="." instance=ExtResource("en")]\ntransform = %s\nencounter = ExtResource("e_default")\nrole = 1\ndoor_slot = 0\nbody_size = Vector3(%s, %s, %s)\n'
                           % (xf(gx, gz), fmt(body[0]), fmt(body[1]), fmt(body[2])))
 
     def spawn(self, x, z):
+        self.things.append((x, z))
         self.nodes.append('[node name="Spawn" type="Marker3D" parent="."]\ntransform = %s\n' % xf(x, z))
 
     def feature(self, x, z):
+        self.things.append((x, z))
         self.nodes.append('[node name="FeatureSpot" type="Marker3D" parent="."]\ntransform = %s\nscript = ExtResource("fs")\n' % xf(x, z))
+
+    # --- cosmetic slots ---------------------------------------------------------------------------------
+    def _socket_points(self):
+        pts = []
+        for d, offset, _width in self.sockets:
+            pts.append({N: (offset, -self.d / 2), S: (offset, self.d / 2), E: (self.w / 2, offset), W: (-self.w / 2, offset)}[d])
+        return pts
+
+    def _clear_of_walls(self, x, z, margin=0.35):
+        for wx, wz, sx, sz in self.walls:
+            if abs(x - wx) < sx / 2 + margin and abs(z - wz) < sz / 2 + margin:
+                return False
+        return True
+
+    def _cosmetic_slots(self):
+        """Slots along the walls (and a few on the open floor of big rooms): clear of sockets, doors, spots, enemies and
+        pillars, which is exactly what SectionLint checks."""
+        rng = random.Random(int(hashlib.md5(("cos" + self.name).encode()).hexdigest()[:8], 16))
+        w, d = self.w, self.d
+        wall_in, floor_in = 1.0, 2.4
+        cands = []  # (x, z, placement, max_size)
+        for side in (N, S, E, W):
+            horizontal = side in (N, S)
+            length = w if horizontal else d
+            t = -length / 2 + 2.0
+            while t <= length / 2 - 2.0 + 1e-6:
+                for inset, placement in ((wall_in, 2), (floor_in, 1)):
+                    if placement == 1 and (min(w, d) <= 8 or abs(t) > length / 2 - 3.0):
+                        continue
+                    if horizontal:
+                        x, z = t, (-d / 2 + inset if side == N else d / 2 - inset)
+                    else:
+                        x, z = (-w / 2 + inset if side == W else w / 2 - inset), t
+                    cands.append((x, z, placement, rng.choice((1, 2, 2))))
+                t += 3.0
+        for sx in (-1, 1):
+            for sz in (-1, 1):
+                cands.append((sx * (w / 2 - 1.3), sz * (d / 2 - 1.3), 2, 2))
+        if w * d >= 200:
+            cands.append((rng.choice((-1, 1)) * w * 0.28, rng.choice((-1, 1)) * d * 0.28, 1, 3))
+        rng.shuffle(cands)
+        count = max(1, min(8, round(w * d / 40)))
+        sockets = self._socket_points()
+        chosen = []
+        for x, z, placement, size in cands:
+            if len(chosen) >= count:
+                break
+            if any(((x - sx) ** 2 + (z - sz) ** 2) ** 0.5 < 3.0 for sx, sz in sockets):
+                continue
+            if any(((x - tx) ** 2 + (z - tz) ** 2) ** 0.5 < 2.0 for tx, tz in self.things):
+                continue
+            if any(((x - cx) ** 2 + (z - cz) ** 2) ** 0.5 < 2.4 for cx, cz, _p, _s in chosen):
+                continue
+            if not self._clear_of_walls(x, z, 0.6 if placement == 1 else 0.35):
+                continue
+            chosen.append((x, z, placement, size))
+        for i, (x, z, placement, size) in enumerate(chosen):
+            self.cosmetics.append((x, z, placement, size, round(rng.uniform(0.6, 0.9), 2)))
 
     # --- output -----------------------------------------------------------------------------------------
     def tscn(self):
         self._side_walls()
+        self._cosmetic_slots()
         ext = [("Script", "res://features/dungeon/world/room_section.gd", "rs"),
                ("Script", "res://features/dungeon/data_types/section_data.gd", "sd"),
                ("Script", "res://core/world/ground_patch.gd", "gp"),
@@ -155,6 +222,7 @@ class Section:
                ("PackedScene", "res://features/dungeon/world/world_enemy.tscn", "en"),
                ("PackedScene", "res://features/dungeon/world/exit_door.tscn", "door"),
                ("Script", "res://features/dungeon/world/feature_spot.gd", "fs"),
+               ("Script", "res://features/dungeon/world/cosmetic_slot.gd", "cs"),
                ("Script", "res://core/data_types/ingredient_amount.gd", "ia"),
                ("Resource", "res://data/encounters/%s.tres" % DEFAULT_ENCOUNTER, "e_default")]
         for i in sorted(self.used_ing):
@@ -178,6 +246,9 @@ class Section:
             out.append('[node name="Socket%s%d" type="Marker3D" parent="."]\ntransform = %s\nscript = ExtResource("ss")\nfacing = %d\nwidth = %d\n'
                        % (DIR_NAME[d], len(out), xf(x, z), d, width))
         out.extend(self.nodes)
+        for i, (x, z, placement, size, chance) in enumerate(self.cosmetics):
+            out.append('[node name="Cos%d" type="Marker3D" parent="."]\ntransform = %s\nscript = ExtResource("cs")\nplacement = %d\nmax_size = %d\nfill_chance = %s\n'
+                       % (i + 1, xf(x, z), placement, size, fmt(chance)))
         return "\n".join(out) + "\n"
 
 
@@ -416,8 +487,10 @@ def write_recipes():
     head = ['[gd_resource type="Resource" script_class="RoomRecipe" format=3]', "",
             '[ext_resource type="Script" path="res://features/dungeon/data_types/room_recipe.gd" id="recipe"]',
             '[ext_resource type="Resource" path="res://data/dungeon/section_library.tres" id="lib"]',
-            '[ext_resource type="Resource" path="res://data/dungeon/encounter_ramp.tres" id="ramp"]', "", "[resource]",
-            'script = ExtResource("recipe")', 'library = ExtResource("lib")', 'ramp = ExtResource("ramp")']
+            '[ext_resource type="Resource" path="res://data/dungeon/encounter_ramp.tres" id="ramp"]',
+            '[ext_resource type="Resource" path="res://data/dungeon/props/prop_library.tres" id="props"]', "", "[resource]",
+            'script = ExtResource("recipe")', 'library = ExtResource("lib")', 'ramp = ExtResource("ramp")',
+            'props = ExtResource("props")']
     (d / "combat_room.tres").write_text("\n".join(head + ['display_name = "Combat room"', "door_connectors = Vector2i(1, 3)",
                                                           "extra_legs = Vector2i(0, 2)", ""]))
     (d / "perk_room.tres").write_text("\n".join(head + ['display_name = "Perk room"', "door_connectors = Vector2i(1, 2)",

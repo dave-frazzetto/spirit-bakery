@@ -20,7 +20,7 @@ The card UI (sequence on the left, hand at the bottom, meters, buttons) does not
 ## What exists today (so the change is clear)
 
 - `RoomWorld.frame_fight` lines the witch, Obi and the group up in one row along x (`FightFormation`, `data/dungeon/fight_layout.tres`) and `FollowCamera` glides to frame them inside `CameraSettings.frame_rect`.
-- `FollowCamera` has a fixed rotation for the whole game (pitch 36 degrees, no yaw); only its position moves. `PlaceholderBillboard` leans by the camera pitch only.
+- `FollowCamera` has a fixed rotation for the whole game (pitch 55 degrees since the top-down change, no yaw); only its position moves. `PlaceholderBillboard` leans by the camera pitch only.
 - The combat scene talks to the world only through `CombatStage` (`get_screen_anchor`, `play_lunge`, `play_cast`, `play_hit`, `play_death`). `WorldCombatStage` implements it in the dungeon.
 - On a witch `ACTIVATION` the scene calls `play_cast(kind, target_slots, tier, duration)`: Obi shoots a star bolt (Attack), a ward ring blooms around the witch (Defense), sparkles spiral up from Obi (Utility) (`CastFx3D`, `CastSettings`). Enemy actions play `play_lunge`.
 - Playback speed x1 / x2 / x4 / instant scales every beat (`beat_seconds` 0.2 s).
