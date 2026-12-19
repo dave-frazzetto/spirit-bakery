@@ -23,6 +23,10 @@ class Placed:
 var seed_value: int = 0
 var level: int = 1
 var perk: bool = false
+## The node's [enum MapNodeData.Kind]: which scenario of the generation settings ruled the room.
+var kind: int = 0
+## The stage's cosmetic density (scales the chance of every cosmetic slot).
+var cosmetic_density: float = 1.0
 var door_count: int = 0
 ## Fights of the room: all guards as one plus the optional enemies.
 var fights: int = 1

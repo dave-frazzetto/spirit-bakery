@@ -12,21 +12,29 @@ const CONNECTORS: PackedStringArray = ["corridor", "corner"]
 const HUBS: PackedStringArray = ["hub"]
 
 var _recipe: RoomRecipe
+var _settings: GenerationSettings
+var _stage: RoomStage
 var _infos: Array[SectionInfo] = []
 var _rng := RandomNumberGenerator.new()
 var _plan: RoomPlan
 
 
 ## [param door_count]: links of the node (one exit door each); [param perk]: the node promises a feature.
-static func generate(seed_value: int, level: int, door_count: int, perk: bool, recipe: RoomRecipe) -> RoomPlan:
+## [param kind]: the node's [enum MapNodeData.Kind] (which scenario of the [GenerationSettings] rules the room).
+static func generate(seed_value: int, level: int, door_count: int, perk: bool, recipe: RoomRecipe, kind: int = 0) -> RoomPlan:
 	if recipe == null or recipe.library == null:
 		return null
 	var generator := RoomGenerator.new()
-	return generator._run(seed_value, level, door_count, perk, recipe)
+	return generator._run(seed_value, level, door_count, perk, recipe, kind)
 
 
-func _run(seed_value: int, level: int, door_count: int, perk: bool, recipe: RoomRecipe) -> RoomPlan:
+func _run(seed_value: int, level: int, door_count: int, perk: bool, recipe: RoomRecipe, kind: int) -> RoomPlan:
 	_recipe = recipe
+	_settings = recipe.settings
+	_stage = recipe.stage_for(kind, level)
+	if _settings == null or _stage == null:
+		push_error("RoomGenerator: the recipe '%s' has no generation settings for room kind %d" % [recipe.display_name, kind])
+		return null
 	_infos = []
 	for info: SectionInfo in recipe.library.get_infos():
 		if level >= info.min_level and level <= info.max_level:
@@ -37,7 +45,9 @@ func _run(seed_value: int, level: int, door_count: int, perk: bool, recipe: Room
 	_plan.level = level
 	_plan.perk = perk
 	_plan.door_count = door_count
-	_plan.fights = recipe.fights_for(level)
+	_plan.kind = kind
+	_plan.fights = maxi(RoomStage.roll(_stage.fights, _rng), 1)
+	_plan.cosmetic_density = _stage.cosmetic_density
 	var entries: Array[SectionInfo] = []
 	for info: SectionInfo in _infos:
 		if info.has_role("entry"):
@@ -49,10 +59,10 @@ func _run(seed_value: int, level: int, door_count: int, perk: bool, recipe: Room
 	_plan.spawn = entry.spawn
 	var legs: Array[Dictionary] = []
 	if perk:
-		legs.append({"kind": "feature", "connectors": _range(recipe.feature_connectors), "blocker": _rng.randf() < recipe.blocker_chance})
+		legs.append({"kind": "feature", "connectors": _range(_stage.feature_connectors), "blocker": _rng.randf() < _stage.blocker_chance})
 	for i: int in door_count:
-		legs.append({"kind": "door", "connectors": _range(recipe.door_connectors), "blocker": _rng.randf() < recipe.exit_blocker_chance})
-	for i: int in _range(recipe.extra_legs):
+		legs.append({"kind": "door", "connectors": _range(_stage.door_connectors), "blocker": _rng.randf() < _stage.exit_blocker_chance})
+	for i: int in _range(_stage.extra_legs):
 		legs.append({"kind": "chamber", "connectors": _rng.randi_range(0, 2), "blocker": false})
 	for index: int in legs.size():
 		if not _build_leg(legs[index], index, legs.size() - index - 1):
@@ -74,7 +84,7 @@ func _run(seed_value: int, level: int, door_count: int, perk: bool, recipe: Room
 
 #region Legs
 func _build_leg(spec: Dictionary, leg: int, remaining_after: int) -> bool:
-	for attempt: int in _recipe.leg_attempts:
+	for attempt: int in _settings.leg_attempts:
 		var mark: int = _plan.placed.size()
 		var saved: Array = _snapshot(mark)
 		if _try_leg(spec, leg, remaining_after):
@@ -106,7 +116,7 @@ func _try_leg(spec: Dictionary, leg: int, remaining_after: int) -> bool:
 				blocker_at = -1
 	for i: int in count:
 		var roles: PackedStringArray = CONNECTORS
-		if i == hub_at or (i != blocker_at and _rng.randf() < _recipe.hub_chance):
+		if i == hub_at or (i != blocker_at and _rng.randf() < _stage.hub_chance):
 			roles = HUBS
 		var joined: Vector2i = _join(cur, roles, leg, i == blocker_at, "")
 		if joined.x < 0 and roles == HUBS and i != hub_at:
@@ -186,14 +196,14 @@ func _terminal_fits(index: int, kind: String) -> bool:
 			if not _hidden(p.world(door.front)) or not _hidden(p.world(door.guard_pos)):
 				return false
 	elif kind == "feature":
-		if p.depth < _recipe.feature_min_depth or not _hidden(p.world(p.info.feature)):
+		if p.depth < _settings.feature_min_depth or not _hidden(p.world(p.info.feature)):
 			return false
 	return true
 
 
 func _hidden(point: Vector2) -> bool:
-	var half: Vector2 = _recipe.spawn_view_half
-	return not Rect2(_plan.spawn + _recipe.spawn_view_offset - half, half * 2.0).has_point(point)
+	var half: Vector2 = _settings.spawn_view_half
+	return not Rect2(_plan.spawn + _settings.spawn_view_offset - half, half * 2.0).has_point(point)
 #endregion
 
 
@@ -314,13 +324,11 @@ func _decide(legs: Array[Dictionary], needed: int) -> void:
 				others.append(Vector2i(i, k))
 	for spot: Vector2i in always:
 		_plan.kept_spots[spot] = true
-	var room_left: int = maxi(_recipe.gather_max - always.size(), 0)
-	var target: int = mini(others.size(), room_left)
 	_shuffle(others)
-	var keep: int = _rng.randi_range(int(ceil(target * 0.6)), target)
+	var keep: int = mini(others.size(), maxi(RoomStage.roll(_stage.gather_spots, _rng), 0))
 	for n: int in keep:
 		_plan.kept_spots[others[n]] = true
-	if _rng.randf() < _recipe.well_chance:
+	if _rng.randf() < _stage.well_chance:
 		var candidates: Array[Vector2i] = []
 		for i: int in _plan.placed.size():
 			for k: int in _plan.placed[i].info.spots.size():

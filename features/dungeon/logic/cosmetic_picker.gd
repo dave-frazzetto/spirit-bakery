@@ -32,7 +32,7 @@ static func pick(plan: RoomPlan, library: CosmeticPropLibrary) -> Dictionary[Vec
 			var roll: float = rng.randf()
 			var choice: float = rng.randf()
 			var jitter := Vector2(rng.randf_range(-JITTER, JITTER), rng.randf_range(-JITTER, JITTER))
-			if roll >= slot.fill_chance:
+			if roll >= slot.fill_chance * plan.cosmetic_density:
 				continue
 			var prop: CosmeticProp = _choose(library, slot, plan.level, used, choice)
 			if prop == null:

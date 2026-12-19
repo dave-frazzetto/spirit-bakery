@@ -31,7 +31,7 @@ enum Kind { COMBAT, CAULDRON, CAMPFIRE, ALTAR, SHOP }
 ## [code]WestSection/SpookyBarrel[/code]. Empty = no well. The well's id is this node's [member id].
 @export var well_spot: NodePath
 ## How this node's room is stitched at run time ([RoomGenerator]); empty = the unique [member room] is played. There is
-## no hand-made fallback: the recipe retries up to [member RoomRecipe.max_attempts] seeds.
+## no hand-made fallback: the recipe retries up to [member GenerationSettings.max_attempts] seeds.
 @export var recipe: RoomRecipe
 
 
@@ -43,7 +43,7 @@ func has_fights() -> bool:
 
 ## True when the node may have a sacrificial well: a hand-made well spot, or a recipe that can place one.
 func can_have_well() -> bool:
-	return not well_spot.is_empty() or (recipe != null and recipe.well_chance > 0.0)
+	return not well_spot.is_empty() or (recipe != null and recipe.settings != null and recipe.settings.can_have_well(int(kind)))
 
 
 ## True for a node whose kind promises a feature (the perk centrepiece placed at the room's [FeatureSpot]).
