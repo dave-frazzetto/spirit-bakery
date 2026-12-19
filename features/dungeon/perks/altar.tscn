@@ -24,20 +24,26 @@ mouse_filter = 2
 color = Color(0.10, 0.03, 0.04, 0.6)
 
 [node name="Floor" type="ColorRect" parent="."]
-layout_mode = 0
-offset_left = 0.0
-offset_top = 820.0
-offset_right = 1920.0
-offset_bottom = 1080.0
+layout_mode = 1
+anchors_preset = -1
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -260.0
 mouse_filter = 2
 color = Color(0.07, 0.02, 0.03, 0.7)
 
 [node name="AltarStone" type="Control" parent="."]
-layout_mode = 0
-offset_left = 60.0
-offset_top = 540.0
-offset_right = 420.0
-offset_bottom = 720.0
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -900.0
+offset_top = -540.0
+offset_right = -540.0
+offset_bottom = -360.0
 mouse_filter = 2
 script = ExtResource("art")
 color = Color(0.38, 0.34, 0.34, 1)
@@ -45,11 +51,16 @@ label_text = "ALTAR"
 font_size = 40
 
 [node name="AltarBase" type="Control" parent="."]
-layout_mode = 0
-offset_left = 100.0
-offset_top = 720.0
-offset_right = 380.0
-offset_bottom = 830.0
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -860.0
+offset_top = -360.0
+offset_right = -580.0
+offset_bottom = -250.0
 mouse_filter = 2
 script = ExtResource("art")
 color = Color(0.30, 0.27, 0.27, 1)
@@ -57,11 +68,16 @@ label_text = ""
 font_size = 16
 
 [node name="CandleLeft" type="Control" parent="."]
-layout_mode = 0
-offset_left = 70.0
-offset_top = 470.0
-offset_right = 100.0
-offset_bottom = 540.0
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -890.0
+offset_top = -610.0
+offset_right = -860.0
+offset_bottom = -540.0
 mouse_filter = 2
 script = ExtResource("art")
 color = Color(0.95, 0.9, 0.75, 1)
@@ -69,11 +85,16 @@ label_text = ""
 font_size = 12
 
 [node name="CandleRight" type="Control" parent="."]
-layout_mode = 0
-offset_left = 380.0
-offset_top = 470.0
-offset_right = 410.0
-offset_bottom = 540.0
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -580.0
+offset_top = -610.0
+offset_right = -550.0
+offset_bottom = -540.0
 mouse_filter = 2
 script = ExtResource("art")
 color = Color(0.95, 0.9, 0.75, 1)
@@ -81,93 +102,138 @@ label_text = ""
 font_size = 12
 
 [node name="FlameLeft" type="ColorRect" parent="."]
-layout_mode = 0
-offset_left = 78.0
-offset_top = 445.0
-offset_right = 92.0
-offset_bottom = 470.0
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -882.0
+offset_top = -635.0
+offset_right = -868.0
+offset_bottom = -610.0
 mouse_filter = 2
 color = Color(1.0, 0.6, 0.2, 1)
 
 [node name="FlameRight" type="ColorRect" parent="."]
-layout_mode = 0
-offset_left = 388.0
-offset_top = 445.0
-offset_right = 402.0
-offset_bottom = 470.0
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -572.0
+offset_top = -635.0
+offset_right = -558.0
+offset_bottom = -610.0
 mouse_filter = 2
 color = Color(1.0, 0.6, 0.2, 1)
 
 [node name="Blood0" type="ColorRect" parent="."]
-layout_mode = 0
-offset_left = 130.0
-offset_top = 720.0
-offset_right = 138.0
-offset_bottom = 980.0
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -830.0
+offset_top = -360.0
+offset_right = -822.0
+offset_bottom = -100.0
 mouse_filter = 2
 color = Color(0.65, 0.05, 0.08, 1)
 
 [node name="Blood1" type="ColorRect" parent="."]
-layout_mode = 0
-offset_left = 190.0
-offset_top = 720.0
-offset_right = 200.0
-offset_bottom = 1060.0
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -770.0
+offset_top = -360.0
+offset_right = -760.0
+offset_bottom = -20.0
 mouse_filter = 2
 color = Color(0.65, 0.05, 0.08, 1)
 
 [node name="Blood2" type="ColorRect" parent="."]
-layout_mode = 0
-offset_left = 250.0
-offset_top = 720.0
-offset_right = 257.0
-offset_bottom = 930.0
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -710.0
+offset_top = -360.0
+offset_right = -703.0
+offset_bottom = -150.0
 mouse_filter = 2
 color = Color(0.65, 0.05, 0.08, 1)
 
 [node name="Blood3" type="ColorRect" parent="."]
-layout_mode = 0
-offset_left = 300.0
-offset_top = 720.0
-offset_right = 310.0
-offset_bottom = 1040.0
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -660.0
+offset_top = -360.0
+offset_right = -650.0
+offset_bottom = -40.0
 mouse_filter = 2
 color = Color(0.65, 0.05, 0.08, 1)
 
 [node name="Blood4" type="ColorRect" parent="."]
-layout_mode = 0
-offset_left = 350.0
-offset_top = 720.0
-offset_right = 357.0
-offset_bottom = 990.0
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -610.0
+offset_top = -360.0
+offset_right = -603.0
+offset_bottom = -90.0
 mouse_filter = 2
 color = Color(0.65, 0.05, 0.08, 1)
 
 [node name="Blood5" type="ColorRect" parent="."]
-layout_mode = 0
-offset_left = 210.0
-offset_top = 980.0
-offset_right = 230.0
-offset_bottom = 1000.0
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -750.0
+offset_top = -100.0
+offset_right = -730.0
+offset_bottom = -80.0
 mouse_filter = 2
 color = Color(0.65, 0.05, 0.08, 1)
 
 [node name="Blood6" type="ColorRect" parent="."]
-layout_mode = 0
-offset_left = 305.0
-offset_top = 1040.0
-offset_right = 325.0
-offset_bottom = 1060.0
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -655.0
+offset_top = -40.0
+offset_right = -635.0
+offset_bottom = -20.0
 mouse_filter = 2
 color = Color(0.65, 0.05, 0.08, 1)
 
 [node name="Title" type="Label" parent="."]
-theme_type_variation = &"TextBanner"
-layout_mode = 0
-offset_left = 0.0
+layout_mode = 1
+anchors_preset = -1
+anchor_right = 1.0
 offset_top = 24.0
-offset_right = 1920.0
 offset_bottom = 100.0
+theme_type_variation = &"TextBanner"
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.9, 0.25, 0.25, 1)
 text = "The Sacrifice Altar"
@@ -175,13 +241,16 @@ horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="MessageLabel" type="Label" parent="."]
-theme_type_variation = &"TextButton"
 unique_name_in_owner = true
-layout_mode = 0
-offset_left = 500.0
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -460.0
 offset_top = 100.0
-offset_right = 1860.0
+offset_right = 900.0
 offset_bottom = 160.0
+theme_type_variation = &"TextButton"
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.9, 0.75, 0.75, 1)
 text = ""
@@ -191,38 +260,52 @@ autowrap_mode = 3
 
 [node name="DeckPicker" parent="." instance=ExtResource("picker")]
 unique_name_in_owner = true
-layout_mode = 0
-offset_left = 500.0
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -460.0
 offset_top = 170.0
-offset_right = 1860.0
-offset_bottom = 800.0
+offset_right = 900.0
+offset_bottom = -280.0
 columns = 5
 
 [node name="LeaveButton" type="Button" parent="."]
 unique_name_in_owner = true
-layout_mode = 0
-offset_left = 1560.0
-offset_top = 930.0
-offset_right = 1860.0
-offset_bottom = 1020.0
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = 600.0
+offset_top = -150.0
+offset_right = 900.0
+offset_bottom = -60.0
 text = "Leave"
 
 [node name="ConfirmPanel" type="PanelContainer" parent="."]
 unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -460.0
+offset_top = -260.0
+offset_right = 540.0
+offset_bottom = -40.0
 visible = false
-layout_mode = 0
-offset_left = 500.0
-offset_top = 820.0
-offset_right = 1500.0
-offset_bottom = 1040.0
 
 [node name="VBox" type="VBoxContainer" parent="ConfirmPanel"]
 layout_mode = 2
 theme_override_constants/separation = 12
 
 [node name="ConfirmLabel" type="Label" parent="ConfirmPanel/VBox"]
-theme_type_variation = &"TextHeading"
 unique_name_in_owner = true
+theme_type_variation = &"TextHeading"
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.5, 0.5, 1)
 text = "Sacrifice?"

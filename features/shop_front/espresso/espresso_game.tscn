@@ -120,43 +120,58 @@ mouse_filter = 2
 color = Color(0.16, 0.1, 0.08, 1)
 
 [node name="Wall" type="ColorRect" parent="Root"]
-layout_mode = 0
-offset_right = 1920.0
-offset_bottom = 640.0
+layout_mode = 1
+anchors_preset = -1
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_bottom = 100.0
 mouse_filter = 2
 color = Color(0.33, 0.23, 0.19, 1)
 
 [node name="Backsplash" type="ColorRect" parent="Root"]
-layout_mode = 0
-offset_top = 400.0
-offset_right = 1920.0
-offset_bottom = 800.0
+layout_mode = 1
+anchors_preset = -1
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_top = -140.0
+offset_bottom = 260.0
 mouse_filter = 2
 color = Color(0.4, 0.3, 0.25, 1)
 
 [node name="Bench" type="ColorRect" parent="Root"]
-layout_mode = 0
-offset_top = 800.0
-offset_right = 1920.0
-offset_bottom = 1080.0
+layout_mode = 1
+anchors_preset = -1
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = 260.0
 mouse_filter = 2
 color = Color(0.48, 0.3, 0.17, 1)
 
 [node name="BenchEdge" type="ColorRect" parent="Root"]
-layout_mode = 0
-offset_top = 800.0
-offset_right = 1920.0
-offset_bottom = 826.0
+layout_mode = 1
+anchors_preset = -1
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_top = 260.0
+offset_bottom = 286.0
 mouse_filter = 2
 color = Color(0.62, 0.41, 0.24, 1)
 
 [node name="CupStack" type="Button" parent="Root"]
 unique_name_in_owner = true
-layout_mode = 0
-offset_left = 60.0
-offset_top = 560.0
-offset_right = 240.0
-offset_bottom = 815.0
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -900.0
+offset_top = 20.0
+offset_right = -720.0
+offset_bottom = 275.0
 tooltip_text = "Cups"
 focus_mode = 0
 mouse_default_cursor_shape = 2
@@ -191,11 +206,16 @@ color = Color(0.9, 0.86, 0.8, 1)
 
 [node name="Grinder" type="Button" parent="Root"]
 unique_name_in_owner = true
-layout_mode = 0
-offset_left = 290.0
-offset_top = 180.0
-offset_right = 590.0
-offset_bottom = 820.0
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -670.0
+offset_top = -360.0
+offset_right = -370.0
+offset_bottom = 280.0
 tooltip_text = "Grinder"
 focus_mode = 0
 mouse_default_cursor_shape = 2
@@ -278,11 +298,16 @@ mouse_filter = 2
 
 [node name="Machine" type="Control" parent="Root"]
 unique_name_in_owner = true
-layout_mode = 0
-offset_left = 660.0
-offset_top = 300.0
-offset_right = 1260.0
-offset_bottom = 820.0
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -300.0
+offset_top = -240.0
+offset_right = 300.0
+offset_bottom = 280.0
 mouse_filter = 2
 
 [node name="Warmer" type="Control" parent="Root/Machine"]
@@ -417,11 +442,16 @@ text = "Brew"
 
 [node name="MilkStation" type="Panel" parent="Root"]
 unique_name_in_owner = true
-layout_mode = 0
-offset_left = 1280.0
-offset_top = 250.0
-offset_right = 1670.0
-offset_bottom = 800.0
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = 320.0
+offset_top = -290.0
+offset_right = 710.0
+offset_bottom = 260.0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("Shelf")
 
@@ -540,8 +570,8 @@ mouse_filter = 2
 color = Color(0.97, 0.95, 0.88, 1)
 
 [node name="SteamButton" type="Button" parent="Root/MilkStation/MilkTools"]
-theme_type_variation = &"ButtonBody"
 unique_name_in_owner = true
+theme_type_variation = &"ButtonBody"
 layout_mode = 0
 offset_left = 120.0
 offset_top = 64.0
@@ -570,8 +600,8 @@ mouse_filter = 2
 color = Color(0.6, 0.62, 0.66, 1)
 
 [node name="SteamPuff" type="Label" parent="Root/MilkStation/MilkTools"]
-theme_type_variation = &"TextHeading"
 unique_name_in_owner = true
+theme_type_variation = &"TextHeading"
 visible = false
 layout_mode = 0
 offset_left = 120.0
@@ -618,11 +648,16 @@ low_color = Color(0.45, 0.7, 0.95, 1)
 
 [node name="Trash" type="Control" parent="Root"]
 unique_name_in_owner = true
-layout_mode = 0
-offset_left = 1690.0
-offset_top = 560.0
-offset_right = 1870.0
-offset_bottom = 815.0
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = 730.0
+offset_top = 20.0
+offset_right = 910.0
+offset_bottom = 275.0
 mouse_filter = 2
 
 [node name="Lid" type="Control" parent="Root/Trash"]
@@ -648,31 +683,46 @@ font_size = 30
 
 [node name="Cup" type="Control" parent="Root"]
 unique_name_in_owner = true
-layout_mode = 0
-offset_left = 340.0
-offset_top = 400.0
-offset_right = 540.0
-offset_bottom = 650.0
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -620.0
+offset_top = -140.0
+offset_right = -420.0
+offset_bottom = 110.0
 script = ExtResource("2")
 
 [node name="Jug" type="Control" parent="Root"]
 unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = 450.0
+offset_top = 115.0
+offset_right = 560.0
+offset_bottom = 245.0
 visible = false
-layout_mode = 0
-offset_left = 1410.0
-offset_top = 655.0
-offset_right = 1520.0
-offset_bottom = 785.0
 script = ExtResource("6")
 
 [node name="LatteArt" type="Panel" parent="Root"]
 unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -320.0
+offset_top = -420.0
+offset_right = 300.0
+offset_bottom = 290.0
 visible = false
-layout_mode = 0
-offset_left = 640.0
-offset_top = 120.0
-offset_right = 1260.0
-offset_bottom = 830.0
 theme_override_styles/panel = SubResource("Shelf")
 
 [node name="Title" type="Label" parent="Root/LatteArt"]
@@ -696,8 +746,8 @@ offset_bottom = 480.0
 script = ExtResource("8")
 
 [node name="ConfirmArt" type="Button" parent="Root/LatteArt"]
-theme_type_variation = &"ButtonHeading"
 unique_name_in_owner = true
+theme_type_variation = &"ButtonHeading"
 layout_mode = 0
 offset_left = 190.0
 offset_top = 570.0
@@ -727,8 +777,8 @@ theme_override_styles/disabled = SubResource("Ticket")
 theme_override_styles/focus = SubResource("Flat")
 
 [node name="TicketLabel" type="Label" parent="Root/Ticket"]
-theme_type_variation = &"TextHeading"
 unique_name_in_owner = true
+theme_type_variation = &"TextHeading"
 layout_mode = 0
 offset_left = 112.0
 offset_top = 14.0
@@ -754,23 +804,31 @@ color = Color(0.36, 0.2, 0.1, 1)
 
 [node name="PatienceClock" type="Control" parent="Root"]
 unique_name_in_owner = true
-visible = false
-layout_mode = 0
-offset_left = 900.0
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -60.0
 offset_top = 30.0
-offset_right = 1020.0
+offset_right = 60.0
 offset_bottom = 150.0
+visible = false
 mouse_filter = 2
 script = ExtResource("4")
 
 [node name="DoneButton" type="Button" parent="Root"]
-theme_type_variation = &"ButtonTitle"
 unique_name_in_owner = true
-layout_mode = 0
-offset_left = 1640.0
-offset_top = 950.0
-offset_right = 1880.0
-offset_bottom = 1050.0
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -280.0
+offset_top = -130.0
+offset_right = -40.0
+offset_bottom = -30.0
+theme_type_variation = &"ButtonTitle"
 focus_mode = 0
 theme_override_colors/font_color = Color(1, 0.96, 0.85, 1)
 theme_override_styles/normal = SubResource("Done")
@@ -780,11 +838,14 @@ theme_override_styles/focus = SubResource("Flat")
 text = "Done"
 
 [node name="CloseHint" type="Label" parent="Root"]
-layout_mode = 0
+layout_mode = 1
+anchors_preset = -1
+anchor_top = 1.0
+anchor_bottom = 1.0
 offset_left = 40.0
-offset_top = 990.0
+offset_top = -90.0
 offset_right = 900.0
-offset_bottom = 1040.0
+offset_bottom = -40.0
 theme_override_colors/font_color = Color(1, 0.9, 0.75, 0.8)
 text = "Esc: close without a drink"
 vertical_alignment = 1
