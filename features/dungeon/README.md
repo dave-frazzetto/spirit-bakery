@@ -28,7 +28,7 @@ overview and spawn screenshots.
 
 A node with `MapNodeData.recipe` (set on the marker in `data/dungeon/abyss_map.tscn`: every node but the edge and the final room)
 plays a room assembled at run time (it sets no `room`); PRD `stitched-room-interiors`, ADR
-`room-interiors-are-stitched-from-socketed-sections-by-a-seeded-recipe`, section authoring guide `data/dungeon/sections/README.md`.
+`room-interiors-are-stitched-from-socketed-sections-by-a-seeded-recipe`, section authoring guide `data/dungeon/sections/README.md`; the generator's numbers (fights, gathering spots, wells, shape, checks) are the one table `data/dungeon/generation_settings.tres` by room kind and map level, see "Tuning the generator" there.
 `DungeonRun._load_node` asks `RoomBuilder.build(node, doors, run.rng.seed)`: the room seed is `RoomSeed.for_node(run seed, node id,
 attempt)`, so a run keeps one layout per node (Continue rebuilds it) and a new run gets a new one. `RoomGenerator` (node-free) walks
 the `RoomRecipe`: the entry section, then legs (connectors, then a door bay, the feature chamber or a chamber) joined at sockets, then

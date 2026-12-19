@@ -9,6 +9,8 @@ extends RefCounted
 
 ## The problems of [param plan]; empty when it is fine.
 static func validate(plan: RoomPlan, recipe: RoomRecipe) -> Array[String]:
+	if recipe == null or recipe.settings == null:
+		return ["the recipe has no generation settings"] as Array[String]
 	var problems: Array[String] = []
 	_check_overlaps(plan, problems)
 	_check_counts(plan, recipe, problems)
@@ -60,8 +62,8 @@ static func _check_counts(plan: RoomPlan, recipe: RoomRecipe, problems: Array[St
 			problems.append("a perk room needs its feature chamber")
 		else:
 			var way: Array[int] = plan.way_to(plan.feature_index)
-			if way.size() - 1 < recipe.feature_min_depth:
-				problems.append("the feature is only %d sections deep, want %d" % [way.size() - 1, recipe.feature_min_depth])
+			if way.size() - 1 < recipe.settings.feature_min_depth:
+				problems.append("the feature is only %d sections deep, want %d" % [way.size() - 1, recipe.settings.feature_min_depth])
 			var branch: bool = false
 			for index: int in way:
 				if plan.placed[index].info.sockets.size() >= 3 and index != plan.feature_index:
@@ -98,8 +100,8 @@ static func _check_reach(plan: RoomPlan, grid: WalkGrid, problems: Array[String]
 
 
 static func _check_view(plan: RoomPlan, recipe: RoomRecipe, problems: Array[String]) -> void:
-	var half: Vector2 = recipe.spawn_view_half
-	var view := Rect2(plan.spawn + recipe.spawn_view_offset - half, half * 2.0)
+	var half: Vector2 = recipe.settings.spawn_view_half
+	var view := Rect2(plan.spawn + recipe.settings.spawn_view_offset - half, half * 2.0)
 	for p: RoomPlan.Placed in plan.placed:
 		for door: SectionInfo.Door in p.info.doors:
 			if view.has_point(p.world(door.pos)) or view.has_point(p.world(door.guard_pos)):
@@ -118,5 +120,5 @@ static func _check_clearance(plan: RoomPlan, recipe: RoomRecipe, grid: WalkGrid,
 			if plan.optional_picks.has(Vector2i(i, k)):
 				spots.append(p.world(p.info.optionals[k].pos))
 		for at: Vector2 in spots:
-			if grid.open_ratio(at, recipe.clearance_radius) < recipe.clearance_ratio:
+			if grid.open_ratio(at, recipe.settings.clearance_radius) < recipe.settings.clearance_ratio:
 				problems.append("not enough open floor around the enemy at %s for a fight" % at)

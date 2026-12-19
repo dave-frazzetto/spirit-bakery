@@ -19,6 +19,7 @@ func _map_with_recipe(version: int) -> DungeonMapData:
 	var recipe := RoomRecipe.new()
 	recipe.library = SectionLibrary.new()
 	recipe.library.version = version
+	recipe.settings = SectionKit.settings()
 	map.nodes[0].recipe = recipe
 	return map
 
@@ -61,9 +62,9 @@ func test_a_node_with_a_recipe_may_have_a_well() -> void:
 	var map: DungeonMapData = _map_with_recipe(1)
 	var node: MapNodeData = map.nodes[0]
 	node.well_spot = NodePath()
-	node.recipe.well_chance = 0.0
+	node.recipe.settings.scenarios[0].stages[0].well_chance = 0.0
 	assert_false(node.can_have_well(), "no well spot and no chance of one")
-	node.recipe.well_chance = 0.5
+	node.recipe.settings.scenarios[0].stages[0].well_chance = 0.5
 	assert_true(node.can_have_well(), "a recipe that may place a well")
 
 
@@ -71,8 +72,11 @@ func test_retuning_a_recipe_or_the_ramp_changes_the_fingerprint() -> void:
 	var map: DungeonMapData = _map_with_recipe(1)
 	var recipe: RoomRecipe = map.nodes[0].recipe
 	var before: int = map.library_version()
-	recipe.hub_chance += 0.1
-	assert_ne(map.library_version(), before, "a recipe value")
+	recipe.settings.scenarios[0].stages[0].hub_chance += 0.1
+	assert_ne(map.library_version(), before, "a value of the generation table")
+	before = map.library_version()
+	recipe.settings.max_attempts += 1
+	assert_ne(map.library_version(), before, "a generation setting")
 	recipe.ramp = EncounterRamp.new()
 	var with_ramp: int = map.library_version()
 	var entry := EncounterRampEntry.new()

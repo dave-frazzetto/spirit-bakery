@@ -43,3 +43,13 @@ The debug menu's Dungeon tab shows the live room's seed and rebuilds the room fr
 ## Packed builds
 
 A web export drops the values of an exported `PackedStringArray` on a script resource inside a scene, so `SectionData.roles` and `tags` are typed `Array[String]` (`roles = Array[String](["chamber"])` in the `.tscn`). Keep it that way for any new array on a section resource, and run `GODOT=... scripts/smoke_pack.sh` after changing how sections or rooms are loaded: it exports a `.pck` and plays the debug "skip to first generated room" flow from the pack alone.
+
+## Tuning the generator
+
+All numbers of the generator are in `data/dungeon/generation_settings.tres` (`GenerationSettings`, ADR `generation-parameters-live-in-one-settings-file-by-room-scenario-and-progression`):
+
+- **Scenarios** (one per room kind: combat, cauldron, campfire, altar, shop; a kind without one uses the combat table), each a list of **rows** (`RoomStage`) by map level. A row applies from its `from_level` until the next row starts, so progression is "which row is the node's level in".
+- A row sets: `fights` (min / max; all guards of the doors count as ONE fight, the rest are optional enemies), `gather_spots` (spots kept besides the entry's and the feature's, which always stay), `well_chance` (at most one well, it replaces a spot), `cosmetic_density` (scales every cosmetic slot's chance), and the room's shape (`door_connectors`, `feature_connectors`, `extra_legs`, `hub_chance`, `blocker_chance`, `exit_blocker_chance`).
+- The settings also hold the checks (`feature_min_depth`, the first-view box, `clearance_*`) and `max_attempts` / `leg_attempts`.
+- To give deeper rooms other numbers, add a row with a higher `from_level` to the scenario. To make campfire rooms different from altar rooms, edit their scenarios.
+- After a change print what it gives: `godot --headless --path . -s tools/rooms/generation_report.gd -- 200` (averages per map node: fights, spots, wells, sections, props, retries, failures). Retuning drops a saved run on Continue (the table is part of the room fingerprint).

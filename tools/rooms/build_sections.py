@@ -488,13 +488,12 @@ def write_recipes():
             '[ext_resource type="Script" path="res://features/dungeon/data_types/room_recipe.gd" id="recipe"]',
             '[ext_resource type="Resource" path="res://data/dungeon/section_library.tres" id="lib"]',
             '[ext_resource type="Resource" path="res://data/dungeon/encounter_ramp.tres" id="ramp"]',
-            '[ext_resource type="Resource" path="res://data/dungeon/props/prop_library.tres" id="props"]', "", "[resource]",
+            '[ext_resource type="Resource" path="res://data/dungeon/props/prop_library.tres" id="props"]',
+            '[ext_resource type="Resource" path="res://data/dungeon/generation_settings.tres" id="gen"]', "", "[resource]",
             'script = ExtResource("recipe")', 'library = ExtResource("lib")', 'ramp = ExtResource("ramp")',
-            'props = ExtResource("props")']
-    (d / "combat_room.tres").write_text("\n".join(head + ['display_name = "Combat room"', "door_connectors = Vector2i(1, 3)",
-                                                          "extra_legs = Vector2i(0, 2)", ""]))
-    (d / "perk_room.tres").write_text("\n".join(head + ['display_name = "Perk room"', "door_connectors = Vector2i(1, 2)",
-                                                        "extra_legs = Vector2i(0, 1)", "feature_connectors = Vector2i(3, 4)", ""]))
+            'props = ExtResource("props")', 'settings = ExtResource("gen")']
+    (d / "combat_room.tres").write_text("\n".join(head + ['display_name = "Combat room"', ""]))
+    (d / "perk_room.tres").write_text("\n".join(head + ['display_name = "Perk room"', ""]))
     print("wrote 2 recipes")
 
 
