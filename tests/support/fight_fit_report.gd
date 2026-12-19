@@ -8,25 +8,25 @@ extends RefCounted
 const ROOM_WORLD: PackedScene = preload("res://features/dungeon/world/room_world.tscn")
 const SETTINGS_PATH := "res://data/dungeon/dungeon_settings.tres"
 const EXTRA_ROOMS: Dictionary = {
-	"abyss_edge": "res://data/dungeon/rooms/abyss_edge_room.tscn",
-	"prologue": "res://data/dungeon/rooms/prologue_room.tscn",
+	"abyss_edge": "res://data/dungeon/unique_rooms/abyss_edge_room.tscn",
+	"prologue": "res://data/dungeon/unique_rooms/prologue_room.tscn",
 }
 const SOUTH_OF_GROUP := 3.0
 
 
 ## Rows {node, enemy, enemy_count, boss, from_south_variant, from_spawn_variant} for the first [param limit] nodes
 ## (0 = all) of [param map], then the extra rooms. Needs a running SceneTree.
-static func run(map: DungeonMapData, limit: int = 0, with_extra: bool = true) -> Array[Dictionary]:
+## [param run_seed] decides the stitched rooms (see [RoomSeed]).
+static func run(map: DungeonMapData, limit: int = 0, with_extra: bool = true, run_seed: int = 1) -> Array[Dictionary]:
 	var rows: Array[Dictionary] = []
 	var count: int = 0
 	for node: MapNodeData in map.nodes:
 		if limit > 0 and count >= limit:
 			break
 		count += 1
-		var layout: PackedScene = node.room
-		if layout == null:
-			layout = (load("res://data/dungeon/room_catalog.tres") as DungeonRoomCatalog).scene_for(node)
-		_visit(String(node.id), layout, node, map.get_next_nodes(node.id), rows)
+		var next: Array[MapNodeData] = map.get_next_nodes(node.id)
+		var built: RoomBuilder.Built = RoomBuilder.build(node, next.size(), run_seed) if node.recipe != null else null
+		_visit(String(node.id), node.room, node, next, rows, built)
 	if with_extra:
 		for key: String in EXTRA_ROOMS:
 			var fake := MapNodeData.new()
@@ -36,12 +36,16 @@ static func run(map: DungeonMapData, limit: int = 0, with_extra: bool = true) ->
 	return rows
 
 
-static func _visit(label: String, layout: PackedScene, node: MapNodeData, next: Array[MapNodeData], rows: Array[Dictionary]) -> void:
+## [param built]: the stitched room of a node with a recipe (then [param layout] is null).
+static func _visit(label: String, layout: PackedScene, node: MapNodeData, next: Array[MapNodeData], rows: Array[Dictionary], built: RoomBuilder.Built = null) -> void:
 	var tree: SceneTree = Engine.get_main_loop() as SceneTree
 	var world: RoomWorld = ROOM_WORLD.instantiate() as RoomWorld
 	world.preview_layout = null
 	tree.root.add_child(world)
-	world.load_room(layout, node, next, load(SETTINGS_PATH) as DungeonSettings)
+	if built != null:
+		world.load_layout(built.layout, node, next, load(SETTINGS_PATH) as DungeonSettings, false)
+	else:
+		world.load_room(layout, node, next, load(SETTINGS_PATH) as DungeonSettings)
 	var spawn: Vector3 = world.get_witch().global_position
 	for enemy: WorldEnemy in world.get_enemies():
 		var row: Dictionary = {"node": label, "enemy": String(enemy.name), "enemy_count": enemy.get_actors().size(),

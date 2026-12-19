@@ -18,7 +18,8 @@ static func assemble(plan: RoomPlan) -> RoomLayout:
 	for i: int in plan.placed.size():
 		var p: RoomPlan.Placed = plan.placed[i]
 		var root: RoomSection = p.info.scene.instantiate() as RoomSection
-		root.name = "S%d" % i
+		# The entry section is the layout's EntryRoom (spots under it count as reachable without a fight).
+		root.name = String(RoomLayout.ENTRY_ROOM_NAME) if i == 0 else "S%d" % i
 		root.position = Vector3(p.offset.x, 0, p.offset.y)
 		layout.add_child(root)
 		_doors(plan, i, p, root)

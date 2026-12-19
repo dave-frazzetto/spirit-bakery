@@ -1,7 +1,7 @@
 ---
 type: Product Requirements Document
 title: Stitched room interiors
-description: Combat and perk rooms are assembled at run time from hand-authored room sections joined at sockets by a seeded recipe; the layout is fixed per run; hand-made rooms remain as a very rare fallback.
+description: Combat and perk rooms are assembled at run time from hand-authored room sections joined at sockets by a seeded recipe; the layout is fixed per run; only the edge, the prologue and the final room stay hand-made, in `data/dungeon/unique_rooms/`.
 tags: []
 status: stable
 lifecycle: approved
@@ -18,7 +18,7 @@ Approved. Implemented in one slice (see "As built").
 
 ## Problem
 
-Every dungeon room is one hand-built 3D scene of 300 to 800 lines (`data/dungeon/rooms/`). Every run walks the same twelve rooms, so exploring has nothing new to find after the first runs. Each new room costs a full hand-authoring pass, and the rooms' parts (`RingWest`, `Fork`, `TunnelA`, `ThroneDais`) cannot be reused.
+Every dungeon room is one hand-built 3D scene of 300 to 800 lines (`data/dungeon/rooms/`, now only the three unique rooms in `data/dungeon/unique_rooms/`). Every run walks the same twelve rooms, so exploring has nothing new to find after the first runs. Each new room costs a full hand-authoring pass, and the rooms' parts (`RingWest`, `Fork`, `TunnelA`, `ThroneDais`) cannot be reused.
 
 ## Approach
 
@@ -35,18 +35,18 @@ Room interiors only. The map graph (`DungeonMapData`, 12 nodes, 7 levels, node k
 - FR-7 Rules every generated room obeys (they match the hand-made rooms' rules from `combat-rooms-with-hidden-features`): one used door per link with one guard each; a perk node has a `FeatureSpot` and a centrepiece of its kind, hidden deep (at least one tunnel and one branch between the spawn and it); about half the feature rooms have an optional enemy as a blocker, and a blocker never seals the only way out; a gathering spot within 6 m of the spawn; no door, guard or feature inside the camera frustum at the spawn; 3 to 7 fights.
 - FR-8 Every enemy slot has the open floor the fight staging needs (the clearance radius and ratio are in the `RoomRecipe`, checked by the validator), so a guard never stands in a tunnel that breaks the fight line-up.
 - FR-9 Every generated room is validated before it is played: `RoomLayoutCheck`, a reachability flood fill (spawn to every door and to the feature) and a section linter (sockets on the grid, closed footprint, slot counts, unique names).
-- FR-10 A room that fails validation is rerolled with a derived seed, up to a fixed number of attempts. Only if all fail does the node fall back to its hand-made room (`MapNodeData.room`, then the catalog). The fallback is the rare exception: it logs a loud warning with the seed, and the seeded sweep test fails if the fallback rate over the sweep exceeds 0.5 %.
+- FR-10 A room that fails validation is rerolled with a derived seed, up to a fixed number of attempts (`RoomRecipe.max_attempts`, 400). Amended after the first slice: there is no hand-made fallback; only the edge, the prologue and the final room are hand-made (`data/dungeon/unique_rooms/`), the other hand-made rooms and the room catalog were deleted. Exhausting the attempts is practically impossible; if it happens the host logs an error and ends the run, and the seeded sweep test requires zero failures.
 - FR-11 `MapNodeData` gets a `recipe` field. A node with no recipe is unchanged. `n0_edge`, the prologue and the final room stay hand-made in this slice.
 - FR-12 A saved run stores a `library_version`. A run saved under a different version is dropped at launch like any run that does not decode (ADR `save-scenes-validate-their-resume-data-at-launch-through-a-core-registry`), because the rooms would regenerate differently.
 - FR-13 The debug menu shows the current room's seed and can force a seed or regenerate the room. `tools/rooms` can render a seed (as `shoot_room` does for hand-made rooms).
-- FR-14 The existing room, route-sim, playthrough and soft-lock tests keep running on the hand-made rooms. A new seeded sweep (a few hundred seeds per recipe) runs the validator and checks determinism (same seed, same plan) and the fallback rate.
+- FR-14 The existing room, route-sim, playthrough and soft-lock tests run on stitched rooms (amended: the other hand-made rooms are gone); the unique rooms keep the layout-check test. A new seeded sweep (a few hundred seeds per recipe) runs the validator and checks determinism (same seed, same plan) and the fallback rate.
 
 ## Non-Goals
 
 - Generating the map graph, node kinds or links.
 - The final room, `n0_edge` and the prologue (stay hand-made).
 - Rotating or mirroring sections.
-- Retiring the hand-made rooms: they stay as the fallback and as the tested baseline.
+- Generating the edge, the prologue and the final room: they stay unique hand-made rooms.
 - Retuning enemy, card or setting numbers: each level keeps today's fight count so the route sim yardstick still holds.
 
 ## As built
@@ -56,7 +56,7 @@ Room interiors only. The map graph (`DungeonMapData`, 12 nodes, 7 levels, node k
 - `RoomBuilder.build` tries the node's seeds in turn (`hash(run_seed, node id, attempt)`) until a plan passes `RoomPlanCheck`; only after `max_attempts` does `DungeonRun` play the hand-made room (and warns with the seed). The seeded sweeps in the tests count zero fallbacks.
 - Saves: `SaveFile.SAVE_VERSION` is 7; a run stores `library` (`DungeonMapData.library_version()`, the highest `SectionLibrary.version` of the map's recipes) and a mismatch drops the run. Wells: `MapNodeData.can_have_well()` accepts a node whose recipe may place one.
 - Debug: the debug menu's Dungeon tab shows the room's seed and rebuilds the room from a seed (`LiveRunControl.get_room_seed` / `rebuild_room`); `tools/rooms/shoot_room.tscn -- stitch <out_dir> <node_id> [run_seed]` photographs a stitched room.
-- Tests: `DungeonTestSupport.load_map()` clears the recipes, so the older flow tests keep walking the hand-made rooms (FR-14); `load_map(true)` keeps them. New: `test_room_generator`, `test_room_plan_check`, `test_walk_grid`, `test_section_lint`, `test_section_library`, `test_encounter_ramp`, `test_stitched_run_save` (unit) and `test_stitched_rooms` (real data through `RoomLayoutCheck.check_stitched`, including the camera frustum).
+- Tests: the older flow tests walk stitched rooms too (`DungeonTestSupport.load_map()` keeps the recipes; FR-14 was amended). New: `test_room_generator`, `test_room_plan_check`, `test_walk_grid`, `test_section_lint`, `test_section_library`, `test_encounter_ramp`, `test_stitched_run_save` (unit) and `test_stitched_rooms` (real data through `RoomLayoutCheck.check_stitched`, including the camera frustum).
 
 ## Slices
 
@@ -67,11 +67,11 @@ Room interiors only. The map graph (`DungeonMapData`, 12 nodes, 7 levels, node k
 ## Success Metrics
 
 - Two runs with different seeds play different layouts for the same node; one run replays the identical layout after Continue.
-- The sweep passes: every seed validates or falls back, and the fallback rate stays under 0.5 %.
-- The hand-made-room tests are untouched and green.
+- The sweep passes: every node and seed builds a room, with zero failures.
+- The unique rooms still pass the layout checker (`test_room_layouts`); the route sim reads the stitched plans.
 
 ## Open Questions
 
 - How many sections the first slice needs (the sections sliced from the existing rooms may be enough for a first sweep).
-- The number of reroll attempts before the fallback (start at 32).
+- ~~The number of reroll attempts before the fallback (start at 32).~~ Settled: 400, no fallback.
 - Whether generating the final room is a later slice.

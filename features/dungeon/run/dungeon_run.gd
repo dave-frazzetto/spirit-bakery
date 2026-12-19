@@ -52,7 +52,6 @@ const _COMBAT_KEY_STORY_CONTEXT := &"combat_story_context"
 ## Ready-made map data (for example from a generator); used instead of [member layout] when set.
 @export var map_data: DungeonMapData
 ## Which room scene each node plays in.
-@export var room_catalog: DungeonRoomCatalog
 ## Rule tunables (grace, the substance ingredient).
 @export var settings: DungeonSettings
 ## Sacrificial well tunables (price, heal).
@@ -508,14 +507,16 @@ func _load_node(node: MapNodeData, resuming: bool = false, room_state: Dictionar
 		_room_seed = built.seed_value
 		_world.load_layout(built.layout, node, _next_nodes, settings, false)
 		_world.room_seed = _room_seed
-	else:
+	elif node.room != null and node.recipe == null:
+		# A unique hand-made room: the edge of the abyss, the final room.
 		_world.room_seed = -1
-		# A hand-made room (no recipe, or the rare fallback when no stitched layout passed its checks).
-		var scene: PackedScene = room_catalog.scene_for(node) if room_catalog != null else null
-		if scene == null:
-			push_error("DungeonRun: no room scene for node '%s'" % node.id)
-			return
-		_world.load_room(scene, node, _next_nodes, settings)
+		_world.load_room(node.room, node, _next_nodes, settings)
+	else:
+		# A stitched node whose every attempt failed its checks (practically impossible: the recipe tries hundreds of
+		# seeds), or a node with neither a recipe nor a room. There is no room to play: end the run rather than hang.
+		push_error("DungeonRun: no room for node '%s' (%s)" % [node.id, "no stitched layout passed its checks" if node.recipe != null else "no recipe and no room"])
+		_set_state(State.ENDED)
+		return
 	if resuming:
 		_world.restore_state(room_state)
 	elif not is_prologue():

@@ -17,9 +17,8 @@ func test_two_runs_play_through_the_real_map() -> void:
 
 func test_every_planned_route_ends_at_the_final_node() -> void:
 	var map: DungeonMapData = RouteSim.load_map()
-	var catalog: DungeonRoomCatalog = RouteSim.load_catalog()
 	for run_seed: int in [1, 2]:
-		var one: Dictionary = RouteSim.play_run(map, catalog, run_seed, "rarest", 0.0)
+		var one: Dictionary = RouteSim.play_run(map, run_seed, "rarest", 0.0)
 		var route: PackedStringArray = one["route"]
 		assert_gt(route.size(), 0)
 		var last: MapNodeData = map.get_node_data(StringName(route[route.size() - 1]))

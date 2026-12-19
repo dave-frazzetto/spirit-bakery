@@ -25,6 +25,8 @@ DIR_NAME = "NESW"
 OPP = {N: S, S: N, E: W, W: E}
 T = 0.5  # wall thickness
 H = 0.7  # wall height
+# The peaceful entry must be enough for one recipe (SDD 15): its barrel always gives the basics of the plain bun.
+ENTRY_BASICS = ["flour", "sugar"]
 INGREDIENTS = ["flour", "sugar", "frog_eyes", "bat_wings", "butter", "glowing_mushroom", "spirit_essence"]
 DEFAULT_ENCOUNTER = "puffcap_lone"
 
@@ -198,7 +200,7 @@ def build_sections():
         sx, sz = away[0] * 3.5, away[1] * 3.5
         s.spawn(sx, sz)
         side = (1, 0) if not horizontal else (0, 1)
-        s.spot("barrel", sx + side[0] * 2.5 + away[0] * 1.0, sz + side[1] * 2.5 + away[1] * 1.0)
+        s.spot("barrel", sx + side[0] * 2.5 + away[0] * 1.0, sz + side[1] * 2.5 + away[1] * 1.0, ingredients=ENTRY_BASICS)
         s.spot("bush", sx - side[0] * 2.5 + away[0] * 1.0, sz - side[1] * 2.5 + away[1] * 1.0)
     for a, b in ((E, S), (E, N), (W, S), (W, N)):
         s = add(Section("entry_court_%s%s" % (DIR_NAME[a].lower(), DIR_NAME[b].lower()), 16, 14, ["entry"], weight=0.8))
@@ -207,7 +209,7 @@ def build_sections():
         sx = -4 if a == E else 4
         sz = 3 if b == N else -3
         s.spawn(sx, sz)
-        s.spot("barrel", sx + (1.5 if a == E else -1.5), sz + (-2.5 if b == N else 2.5))
+        s.spot("barrel", sx + (1.5 if a == E else -1.5), sz + (-2.5 if b == N else 2.5), ingredients=ENTRY_BASICS)
         s.spot("bush", sx + (-2.0 if a == E else 2.0), sz + (-2.0 if b == N else 2.0))
         s.pillar(0, 0, 1.5)
 
@@ -356,7 +358,7 @@ def write_sections():
              '[ext_resource type="Script" path="res://features/dungeon/data_types/section_library.gd" id="lib"]']
     for i, n in enumerate(names):
         lines.append('[ext_resource type="PackedScene" path="res://data/dungeon/sections/%s.tscn" id="s%d"]' % (n, i))
-    lines += ["", "[resource]", 'script = ExtResource("lib")', "version = 1",
+    lines += ["", "[resource]", 'script = ExtResource("lib")', "version = 2",
               "sections = Array[PackedScene]([%s])" % ", ".join('ExtResource("s%d")' % i for i in range(len(names)))]
     (ROOT / "data" / "dungeon" / "section_library.tres").write_text("\n".join(lines) + "\n")
     print("wrote %d sections" % len(SECTIONS))

@@ -37,11 +37,14 @@ func _run(map: DungeonMapData) -> RunState:
 
 
 func test_the_library_version_is_the_highest_of_the_recipes() -> void:
-	assert_eq(DungeonTestSupport.load_map().library_version(), 0, "a map of hand-made rooms has none")
+	assert_eq(_map_with_recipe(0).library_version() == 0, false, "a map with a recipe has a fingerprint, even over version 0")
+	var plain := DungeonMapData.new()
+	plain.nodes = [_node(&"a", [] as Array[StringName], true)] as Array[MapNodeData]
+	assert_eq(plain.library_version(), 0, "a map of unique rooms only has none")
 	assert_ne(_map_with_recipe(3).library_version(), 0, "a map with a recipe has a fingerprint")
 	assert_ne(_map_with_recipe(3).library_version(), _map_with_recipe(4).library_version(), "another section version")
 	assert_eq(_map_with_recipe(3).library_version(), _map_with_recipe(3).library_version(), "the same inputs, the same number")
-	assert_gt(DungeonTestSupport.load_map(true).library_version(), 0, "the shipped map's recipes have a library")
+	assert_gt(DungeonTestSupport.load_map().library_version(), 0, "the shipped map's recipes have a library")
 
 
 func test_a_run_resumes_with_the_same_library_and_not_with_another() -> void:
