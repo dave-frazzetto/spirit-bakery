@@ -46,6 +46,7 @@ func _run() -> DungeonMapData:
 		row.resize(_widths[level])
 		row.fill(MapNodeData.Kind.COMBAT)
 		_kinds[level] = row
+	_kinds[1][0] = _settings.edge.kind
 	_kinds[last][0] = _settings.final.kind
 	var cover: Dictionary = _pick_campfire_cover()
 	if cover.is_empty() and _campfire_levels().size() > 0:
@@ -64,7 +65,7 @@ func _roll_width(level: int) -> int:
 	var stage: MapStage = _settings.stage_for(level)
 	var low: int = maxi(1, stage.nodes.x)
 	var high: int = maxi(low, stage.nodes.y)
-	var cap: int = 2 * _widths[level - 1]
+	var cap: int = mini(2 * _widths[level - 1], _settings.max_width)
 	return _rng.randi_range(mini(low, cap), mini(high, cap))
 
 

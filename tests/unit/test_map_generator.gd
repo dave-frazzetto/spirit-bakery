@@ -211,3 +211,26 @@ func test_the_settings_fingerprint_follows_every_rule() -> void:
 	b = MapKit.settings()
 	b.merge_weight = 2.0
 	assert_ne(a.fingerprint(), b.fingerprint())
+
+
+func test_no_level_is_wider_than_the_setting_even_when_a_row_asks_for_more() -> void:
+	var s: MapGenerationSettings = MapKit.settings()
+	s.max_width = 2
+	s.stages = [MapKit._stage(2, 1, 1, 0.5), MapKit._stage(3, 3, 5, 0.5), MapKit._stage(6, 2, 6, 0.5)]
+	for run_seed: int in range(1, 40):
+		var built: MapBuilder.Built = MapBuilder.build(s, run_seed)
+		assert_not_null(built, "run seed %d" % run_seed)
+		if built == null:
+			continue
+		var width: Dictionary = {}
+		for node: MapNodeData in built.map.nodes:
+			width[node.level] = int(width.get(node.level, 0)) + 1
+		for level: int in width:
+			assert_lte(int(width[level]), 2, "run seed %d level %d" % [run_seed, level])
+
+
+func test_the_fingerprint_follows_the_generator_version_and_the_width_cap() -> void:
+	var a: MapGenerationSettings = MapKit.settings()
+	var b: MapGenerationSettings = MapKit.settings()
+	b.max_width = 2
+	assert_ne(a.fingerprint(), b.fingerprint())

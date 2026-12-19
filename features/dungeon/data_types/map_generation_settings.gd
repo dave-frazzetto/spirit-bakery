@@ -33,6 +33,8 @@ extends Resource
 ## Rows by level: width and perk share. Each applies from its `from_level` until the next row starts; below the first row,
 ## the first row. The second level is as wide as [member edge_doors], the last has one node.
 @export var stages: Array[MapStage] = []
+## Most nodes any level may have (the rows' widths are capped at it; the map check rejects a wider level).
+@export_range(1, 6) var max_width: int = 3
 ## How likely a path splits into two (a node with two doors), against going straight on or merging with its neighbour.
 @export_range(0.0, 5.0, 0.1) var split_weight: float = 1.0
 ## How likely two paths merge into one node of the next level.
@@ -58,6 +60,11 @@ extends Resource
 @export var siblings_differ: bool = true
 ## Seeds tried before a map is given up on (a failed seed derives the next one).
 @export_range(1, 2000) var max_attempts: int = 300
+
+
+## Bump when the generator's steps change (the order of its random draws, its rules): a saved run rebuilds its map from the
+## seed, so a different generator must drop it, as a changed setting does.
+const GENERATOR_VERSION: int = 1
 
 
 ## The row for [param level] (null when there are no rows).
@@ -90,7 +97,7 @@ func weight_of(kind: MapNodeData.Kind) -> float:
 
 ## What decides the generated graphs (a saved run stores it: the map only comes back the same while it matches).
 func fingerprint() -> int:
-	var parts: PackedStringArray = [str(levels), str(edge_doors), str(split_weight), str(merge_weight), str(straight_weight),
+	var parts: PackedStringArray = [str(GENERATOR_VERSION), str(max_width), str(levels), str(edge_doors), str(split_weight), str(merge_weight), str(straight_weight),
 		str(cauldron_weight), str(campfire_weight), str(altar_weight), str(shop_weight), str(campfire_window),
 		str(max_shops_per_route), str(no_repeat_perk), str(siblings_differ), str(max_attempts)]
 	for stage: MapStage in stages:

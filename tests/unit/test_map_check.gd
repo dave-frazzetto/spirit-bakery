@@ -104,3 +104,9 @@ func test_the_rules_are_skipped_when_switched_off() -> void:
 func test_no_map_or_settings_is_a_problem() -> void:
 	assert_ne(MapCheck.validate(null, _s), PackedStringArray())
 	assert_ne(MapCheck.validate(_good(), null), PackedStringArray())
+
+
+func test_a_level_wider_than_the_cap_is_reported() -> void:
+	var m: DungeonMapData = _good()
+	_s.max_width = 1
+	assert_string_contains(_problems(m), "at most 1")

@@ -28,6 +28,9 @@ static func validate(map: DungeonMapData, settings: MapGenerationSettings) -> Pa
 			problems.append("node '%s' has %d doors (at most 2)" % [node.id, node.next.size()])
 		if node.level == 1 and node.next.size() != settings.edge_doors:
 			problems.append("the edge must have %d doors" % settings.edge_doors)
+	for level: int in width:
+		if int(width[level]) > settings.max_width:
+			problems.append("level %d has %d nodes (at most %d)" % [level, int(width[level]), settings.max_width])
 	if int(width.get(levels, 0)) != 1:
 		problems.append("the last level must hold only the final room")
 	var routes: Array[Array] = map.enumerate_paths()
