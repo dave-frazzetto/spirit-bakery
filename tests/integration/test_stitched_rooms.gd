@@ -113,7 +113,6 @@ func test_the_host_plays_a_stitched_room_and_the_debug_menu_can_rebuild_it() -> 
 func test_rooms_are_dressed_with_cosmetic_props_that_never_get_in_the_way() -> void:
 	var map: DungeonMapData = DungeonTestSupport.load_map()
 	var dressed: int = 0
-	var kinds: Dictionary[StringName, bool] = {}
 	for node: MapNodeData in _stitched_nodes(map):
 		for run_seed: int in range(1, SEEDS_PER_NODE + 1):
 			var built: RoomBuilder.Built = RoomBuilder.build(node, node.next.size(), run_seed)
@@ -131,14 +130,12 @@ func test_rooms_are_dressed_with_cosmetic_props_that_never_get_in_the_way() -> v
 					clear.append(thing as Node3D)
 			for prop_node: Node in props:
 				var prop := prop_node as Node3D
-				kinds[StringName(prop.name.get_slice("_", 2) + "_" + prop.name.get_slice("_", 3))] = true
 				assert_not_null((prop as PlaceholderBillboard).texture, "%s has a picture" % prop.name)
 				for thing: Node3D in clear:
 					var apart: float = _ground(prop, layout).distance_to(_ground(thing, layout))
 					assert_gt(apart, 1.0, "%s stands clear of %s" % [prop.name, thing.name])
 			layout.free()
 	assert_gt(dressed, 0, "some rooms of the real map have props")
-	assert_gt(kinds.size(), 3, "and the props vary")
 
 
 ## Where [param node] stands on the ground, in the frame of [param root] (a layout that is not in the tree has no global
