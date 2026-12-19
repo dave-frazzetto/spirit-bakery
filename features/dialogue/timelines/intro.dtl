@@ -1,10 +1,10 @@
 [background arg="res://assets/art/story/intro/01_school.png" fade="0.0"]
 One ordinary morning on the way to school, a schoolgirl hastily runs with a toast in her mouth...
 join girl leftmost
-girl: I am going to "nomnom" be late for school "nomnom".
-girl: Or not if I take my secret shortcut!
+girl: I am going to "nomnom" be late for school "nomnom"...
+girl: ... or not if I take my secret shortcut!
 [background arg="res://assets/art/story/intro/02_alley_cats.png" fade="0.0"]
-... but in the side alley she sees that a pack of cats had cornered a frightened little something. Something shiny...
+But in the side alley she sees that a pack of cats had cornered a frightened little something. Something shiny...
 join girl (default) rightmost
 witch: Hey! Leave it alone!
 [background arg="res://assets/art/story/intro/03_cats_chased_away.png" fade="0.0"]
@@ -12,6 +12,7 @@ The cats hiss but scatter. The girl only catches a glimpse of what the cats were
 girl: ...
 leave --All--
 [background arg="res://assets/art/story/intro/04_bedroom_awake.png" fade="0.0"]
+That same night in her room...
 join girl leftmost
 girl: What was that? Did I just imagine it?
 Wait a sec, what's this smell... cinnamon? Cotton candy?? Is mom baking at this time?
