@@ -108,3 +108,47 @@ func test_the_host_plays_a_stitched_room_and_the_debug_menu_can_rebuild_it() -> 
 	assert_true(dungeon.rebuild_room(forced))
 	var saved: Dictionary = dungeon.get_world().snapshot_state()
 	assert_eq(saved.get("room_seed"), str(forced), "the room's seed is saved with it")
+
+
+func test_rooms_are_dressed_with_cosmetic_props_that_never_get_in_the_way() -> void:
+	var map: DungeonMapData = DungeonTestSupport.load_map()
+	var dressed: int = 0
+	var kinds: Dictionary[StringName, bool] = {}
+	for node: MapNodeData in _stitched_nodes(map):
+		for run_seed: int in range(1, SEEDS_PER_NODE + 1):
+			var built: RoomBuilder.Built = RoomBuilder.build(node, node.next.size(), run_seed)
+			assert_not_null(built, "%s builds" % node.id)
+			if built == null:
+				continue
+			var layout: RoomLayout = built.layout
+			assert_eq(layout.find_all(CosmeticSlot).size(), 0, "%s: no slot markers are left in a built room" % node.id)
+			var props: Array[Node] = layout.find_all(PlaceholderBillboard)
+			assert_eq(props.size(), built.plan.cosmetics.size(), "%s: one billboard per picked prop" % node.id)
+			dressed += 1 if not props.is_empty() else 0
+			var clear: Array[Node3D] = []
+			for group: Array in [layout.find_all(GatheringSpot), layout.find_all(WorldEnemy), layout.find_all(ExitDoor)]:
+				for thing: Node in group:
+					clear.append(thing as Node3D)
+			for prop_node: Node in props:
+				var prop := prop_node as Node3D
+				kinds[StringName(prop.name.get_slice("_", 2) + "_" + prop.name.get_slice("_", 3))] = true
+				assert_not_null((prop as PlaceholderBillboard).texture, "%s has a picture" % prop.name)
+				for thing: Node3D in clear:
+					var apart: float = _ground(prop, layout).distance_to(_ground(thing, layout))
+					assert_gt(apart, 1.0, "%s stands clear of %s" % [prop.name, thing.name])
+			layout.free()
+	assert_gt(dressed, 0, "some rooms of the real map have props")
+	assert_gt(kinds.size(), 3, "and the props vary")
+
+
+## Where [param node] stands on the ground, in the frame of [param root] (a layout that is not in the tree has no global
+## transforms; sections and their props are only moved, never rotated, apart from doors, which are measured by position).
+func _ground(node: Node3D, root: Node) -> Vector2:
+	var at := Vector2.ZERO
+	var cursor: Node = node
+	while cursor != null and cursor != root:
+		var as_3d := cursor as Node3D
+		if as_3d != null:
+			at += Vector2(as_3d.position.x, as_3d.position.z)
+		cursor = cursor.get_parent()
+	return at
