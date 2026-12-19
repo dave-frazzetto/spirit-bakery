@@ -1,6 +1,6 @@
 extends PlaythroughTest
 ## Stage 5: a lost run and a second run after returning home, through the real scenes.
-## The run walks door 0 until a room has something to gather (the edge of the abyss has nothing), harvests it,
+## The run walks door 0 until a room has something to gather, harvests it,
 ## then its first door guard is forced lost through the combat overlay's finish(false), so the test does not
 ## depend on balance.
 
