@@ -236,8 +236,30 @@ func _touch_gui_input(event: InputEvent) -> void:
 		double_clicked.emit(self)
 
 
+## In the editor a card is only its exported values: the scripts that write its rules text and pick its colours do not
+## run there.
+func _is_editor_stand_in() -> bool:
+	return Engine.is_editor_hint() and card != null and not (card.get_script() as Script).is_tool()
+
+
+## The card as far as the editor can show it (previews such as tools/text_style): its name, cost and a sample text.
+func _refresh_editor() -> void:
+	_name_label.text = card.display_name
+	_fit_name()
+	_cost_label.text = str(card.cost)
+	_rules_label.text = "[center]Deal 3 damage to every enemy\nGain 2 block[/center]"
+	_rarity_label.text = "Attack"
+	_art.texture = card.art
+	_art.label_text = "" if card.art else "art"
+	_body_colors = [Color(0.36, 0.1, 0.1)]
+	queue_redraw()
+
+
 func _refresh() -> void:
 	_hide_tooltip()
+	if _is_editor_stand_in():
+		_refresh_editor()
+		return
 	_spore_overlay.visible = card != null and card.is_spored()
 	_spore_overlay.queue_redraw()
 	_hex_border.visible = card != null and card.hexed
@@ -367,7 +389,7 @@ func _refresh_cost() -> void:
 
 
 func _refresh_style() -> void:
-	if _style == null:
+	if _style == null or _is_editor_stand_in():
 		return
 	# The body takes the card's colours from what it does (PRD new-moonlight-meter FR-18, FR-19), darkened for the
 	# text; the kind label keeps its kind's tint.

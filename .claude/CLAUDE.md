@@ -19,7 +19,8 @@ facts (goal, paths, process, current gaps) live in `.claude/rules/`.
   the game and touch checks use `tools/web_shots/`: `build.sh <project> <out>` exports a web build headless, `node run.mjs <out>
   <probe.gd> <png prefix> [WxH] [?touch=1]` runs a probe script on it in headless Chrome and saves its screenshots (it is also
   the build the owner plays). Put this rule in the brief of every subagent that may run the game.
-  A real window is only for what cannot be done invisibly (the Godot editor itself, frame timings of the desktop build): once
+  Editor behaviour (a `@tool` scene, saving) can be checked with `--headless --editor` and a throwaway plugin in a copy of the
+  project. A real window is only for what cannot be done invisibly (how the editor looks, frame timings of the desktop build): once
   in a while, as few launches as possible, said beforehand, with `--always-on-top --screen 1` (the second screen).
 - After adding or renaming a script with a `class_name`, refresh the class cache (`godot --headless --path . --import`) or
   other scripts will fail with "Identifier not declared".
