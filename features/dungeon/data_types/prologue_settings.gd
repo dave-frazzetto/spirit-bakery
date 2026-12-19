@@ -12,7 +12,7 @@ extends Resource
 ## The witch's deck for the prologue fight (GameState's deck is never touched).
 @export var deck: DeckData
 ## Health the witch starts the fight with (her maximum stays [member GameState.max_health]).
-@export_range(1, 999) var start_health: int = 10
+@export_range(1, 999, 1, "or_greater") var start_health: int = 10
 @export_group("Arrival")
 ## Metres above the spawn the witch and Obi fall from.
 @export_range(0.0, 40.0, 0.5) var fall_height: float = 9.0

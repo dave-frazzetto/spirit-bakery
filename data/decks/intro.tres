@@ -2,10 +2,11 @@
 
 [ext_resource type="Script" uid="uid://bv0ovapu76gec" path="res://core/data_types/deck_data.gd" id="1"]
 [ext_resource type="Script" uid="uid://1bxgs700imir" path="res://core/data_types/card_data.gd" id="2"]
-[ext_resource type="Resource" path="res://data/cards/prologue_pillow_punch.tres" id="c_prologue_punch"]
-[ext_resource type="Resource" path="res://data/cards/prologue_dreamcatcher.tres" id="c_prologue_catcher"]
+[ext_resource type="Resource" path="res://data/cards/prologue_supreme_blast.tres" id="c_blast"]
+[ext_resource type="Resource" path="res://data/cards/prologue_recharge.tres" id="c_recharge"]
+[ext_resource type="Resource" path="res://data/cards/prologue_mana_shield.tres" id="c_shield"]
 
 [resource]
 script = ExtResource("1")
 display_name = "Intro deck"
-cards = Array[ExtResource("2")]([ExtResource("c_prologue_punch"), ExtResource("c_prologue_punch"), ExtResource("c_prologue_punch"), ExtResource("c_prologue_punch"), ExtResource("c_prologue_punch"), ExtResource("c_prologue_catcher"), ExtResource("c_prologue_catcher"), ExtResource("c_prologue_catcher")])
+cards = Array[ExtResource("2")]([ExtResource("c_blast"), ExtResource("c_blast"), ExtResource("c_blast"), ExtResource("c_blast"), ExtResource("c_recharge"), ExtResource("c_recharge"), ExtResource("c_shield"), ExtResource("c_shield"), ExtResource("c_shield"), ExtResource("c_shield")])

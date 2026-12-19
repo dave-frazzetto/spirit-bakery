@@ -2,8 +2,8 @@ extends Node
 ## Room author screenshot tool (windowed, NOT headless): loads a room layout in a real RoomWorld and saves two PNGs:
 ## `<name>_overview.png` (top-down orthographic view of the whole layout) and `<name>_spawn.png` (what the game camera
 ## shows at the spawn). Exits by itself (and after [constant TIME_LIMIT] seconds whatever happens).
-##   $GODOT --path . res://tools/rooms/shoot_room.tscn -- <layout.tscn> <out_dir> [kind=combat] [links=2] [level=2]
-##   $GODOT --path . res://tools/rooms/shoot_room.tscn -- stitch <out_dir> <node_id> [run_seed=1]
+##   $GODOT --always-on-top --path . res://tools/rooms/shoot_room.tscn -- <layout.tscn> <out_dir> [kind=combat] [links=2] [level=2]
+##   $GODOT --always-on-top --path . res://tools/rooms/shoot_room.tscn -- stitch <out_dir> <node_id> [run_seed=1]
 ## The second form builds the stitched room of a node of data/dungeon/abyss_map.tscn (its recipe) from a run seed.
 ## kind: combat | cauldron | campfire | altar | shop | final (a perk kind places its feature at the FeatureSpot).
 

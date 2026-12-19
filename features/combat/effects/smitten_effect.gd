@@ -6,7 +6,7 @@ extends CardEffect
 const STATUS: StatusEffect = preload("res://data/statuses/smitten.tres")
 
 ## Smitten each charmed enemy gains.
-@export_range(0, 99) var amount: int = 1
+@export_range(0, 999, 1, "or_greater") var amount: int = 1
 ## The amount is multiplied by this count (Jealous Spark: the cards in the sequence). None = x1.
 @export var multiplier: CardEffect.Counter = CardEffect.Counter.NONE
 

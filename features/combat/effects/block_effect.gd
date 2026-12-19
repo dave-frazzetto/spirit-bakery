@@ -4,11 +4,11 @@ extends CardEffect
 ## [member bonus_amount] per counted thing; a spend gate that paid adds [member CardEffect.paid_bonus] to the same gain
 ## (one gain, one Frail cut). Moonlight adds nothing by itself.
 
-@export_range(0, 99) var amount: int = 2
+@export_range(0, 999, 1, "or_greater") var amount: int = 2
 ## What the bonus counts (cards in the sequence, sleeping or charmed enemies).
 @export var bonus_per: CardEffect.Counter = CardEffect.Counter.NONE
 ## Block added per counted thing.
-@export_range(0, 99) var bonus_amount: int = 0
+@export_range(0, 999, 1, "or_greater") var bonus_amount: int = 0
 
 
 func _init() -> void:

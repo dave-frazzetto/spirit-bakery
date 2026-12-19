@@ -6,7 +6,7 @@ extends CardEffect
 const STATUS: StatusEffect = preload("res://data/statuses/recoil.tres")
 
 ## Recoil gained.
-@export_range(0, 99) var amount: int = 1
+@export_range(0, 999, 1, "or_greater") var amount: int = 1
 
 
 func _init() -> void:
