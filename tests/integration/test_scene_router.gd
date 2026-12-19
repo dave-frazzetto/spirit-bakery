@@ -47,7 +47,7 @@ func test_placeholder_full_loop() -> void:
 	# Dialogue is skipped in tests, so the intro finishes by itself.
 	var bakery: Node = await wait_for_scene(&"bakery")
 	assert_true(GameState.get_flag(&"intro_seen"))
-	press(bakery, "DoorButton")
+	bakery.enter_dungeon()
 	var dungeon: DungeonRun = await wait_for_scene(&"dungeon") as DungeonRun
 	assert_not_null(dungeon, "the door opens the dungeon")
 	assert_true(dungeon.abandon())

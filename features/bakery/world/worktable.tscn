@@ -1,0 +1,170 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://core/world/wall_block.tscn" id="e0"]
+[ext_resource type="Texture2D" path="res://core/ui/juice/soft_dot.tres" id="e1"]
+[ext_resource type="PackedScene" path="res://features/bakery/world/candle.tscn" id="e2"]
+
+[sub_resource type="StandardMaterial3D" id="standardmaterial3d_0"]
+albedo_color = Color(0.66, 0.46, 0.28, 1)
+roughness = 0.8
+
+[sub_resource type="StandardMaterial3D" id="standardmaterial3d_1"]
+albedo_color = Color(0.96, 0.95, 0.9, 1)
+roughness = 1
+
+[sub_resource type="BoxMesh" id="boxmesh_2"]
+size = Vector3(2.5, 0.09, 1)
+
+[sub_resource type="StandardMaterial3D" id="standardmaterial3d_3"]
+albedo_color = Color(0.34, 0.22, 0.14, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="boxmesh_4"]
+size = Vector3(0.9, 0.5, 0.03)
+
+[sub_resource type="StandardMaterial3D" id="standardmaterial3d_5"]
+albedo_color = Color(0.78, 0.5, 0.24, 1)
+roughness = 0.8
+
+[sub_resource type="StandardMaterial3D" id="standardmaterial3d_6"]
+albedo_color = Color(0.66, 0.4, 0.2, 1)
+roughness = 0.8
+
+[sub_resource type="SphereMesh" id="spheremesh_7"]
+radius = 0.17
+height = 0.34
+radial_segments = 10
+rings = 5
+
+[sub_resource type="BoxMesh" id="boxmesh_8"]
+size = Vector3(0.7, 0.04, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="standardmaterial3d_9"]
+albedo_color = Color(0.95, 0.88, 0.7, 1)
+roughness = 1
+
+[sub_resource type="SphereMesh" id="spheremesh_10"]
+radius = 0.2
+height = 0.4
+radial_segments = 10
+rings = 5
+
+[sub_resource type="StandardMaterial3D" id="standardmaterial3d_11"]
+albedo_color = Color(0.66, 0.46, 0.28, 1)
+roughness = 0.9
+
+[sub_resource type="CylinderMesh" id="cylindermesh_12"]
+top_radius = 0.04
+bottom_radius = 0.04
+height = 0.5
+radial_segments = 8
+rings = 1
+
+[sub_resource type="StandardMaterial3D" id="standardmaterial3d_13"]
+albedo_color = Color(0.75, 0.82, 0.9, 1)
+roughness = 0.4
+
+[sub_resource type="CylinderMesh" id="cylindermesh_14"]
+top_radius = 0.17
+bottom_radius = 0.12
+height = 0.14
+radial_segments = 12
+rings = 1
+
+[sub_resource type="CylinderMesh" id="cylindermesh_15"]
+top_radius = 0.15
+bottom_radius = 0.15
+height = 0.02
+radial_segments = 12
+rings = 1
+
+[sub_resource type="StandardMaterial3D" id="standardmaterial3d_16"]
+albedo_color = Color(1, 1, 0.95, 0.5)
+roughness = 0.9
+shading_mode = 0
+transparency = 1
+albedo_texture = ExtResource("e1")
+
+[sub_resource type="QuadMesh" id="quadmesh_17"]
+size = Vector2(0.8, 0.5)
+
+[node name="Worktable" type="Node3D"]
+
+[node name="Body" parent="." instance=ExtResource("e0")]
+size = Vector3(2.3, 0.9, 0.85)
+color = Color(0.5, 0.33, 0.2, 1)
+
+[node name="Top" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, 0)
+mesh = SubResource("boxmesh_2")
+material_override = SubResource("standardmaterial3d_0")
+cast_shadow = 0
+
+[node name="Drawer1" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.55, 0.55, 0.44)
+mesh = SubResource("boxmesh_4")
+material_override = SubResource("standardmaterial3d_3")
+cast_shadow = 0
+
+[node name="Drawer2" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.55, 0.55, 0.44)
+mesh = SubResource("boxmesh_4")
+material_override = SubResource("standardmaterial3d_3")
+cast_shadow = 0
+
+[node name="Loaf0" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.5, 0, 0, 0, 0.75, 0, 0, 0, 0.85, -0.8, 1.12, 0)
+mesh = SubResource("spheremesh_7")
+material_override = SubResource("standardmaterial3d_6")
+cast_shadow = 0
+
+[node name="Loaf1" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.5, 0, 0, 0, 0.75, 0, 0, 0, 0.85, -0.45, 1.12, 0.15)
+mesh = SubResource("spheremesh_7")
+material_override = SubResource("standardmaterial3d_5")
+cast_shadow = 0
+
+[node name="Loaf2" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.5, 0, 0, 0, 0.75, 0, 0, 0, 0.85, -0.1, 1.12, -0.1)
+mesh = SubResource("spheremesh_7")
+material_override = SubResource("standardmaterial3d_6")
+cast_shadow = 0
+
+[node name="Board" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 1.02, 0.05)
+mesh = SubResource("boxmesh_8")
+material_override = SubResource("standardmaterial3d_3")
+cast_shadow = 0
+
+[node name="Dough" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.55, 0, 0, 0, 0.8, 0.5, 1.1, 0.05)
+mesh = SubResource("spheremesh_10")
+material_override = SubResource("standardmaterial3d_9")
+cast_shadow = 0
+
+[node name="RollingPin" type="MeshInstance3D" parent="."]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0.78, 1.14, 0.2)
+mesh = SubResource("cylindermesh_12")
+material_override = SubResource("standardmaterial3d_11")
+cast_shadow = 0
+
+[node name="FlourBowl" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 1.08, -0.2)
+mesh = SubResource("cylindermesh_14")
+material_override = SubResource("standardmaterial3d_13")
+cast_shadow = 0
+
+[node name="Flour" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 1.145, -0.2)
+mesh = SubResource("cylindermesh_15")
+material_override = SubResource("standardmaterial3d_1")
+cast_shadow = 0
+
+[node name="FlourDust" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0.5, 1.051, 0.3)
+mesh = SubResource("quadmesh_17")
+material_override = SubResource("standardmaterial3d_16")
+cast_shadow = 0
+
+[node name="Candle" parent="." instance=ExtResource("e2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 1, -0.3)

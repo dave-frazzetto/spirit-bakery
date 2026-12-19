@@ -21,9 +21,6 @@ signal ticket_rail_closed
 ## The end card's Continue was pressed.
 signal end_card_continued
 
-@export_multiline var controls_hint: String = "WASD / arrows: move    E: interact"
-## The hint in touch mode (the buttons name themselves).
-@export_multiline var touch_controls_hint: String = "Left thumb: move"
 @export var closed_title: String = "Closed"
 @export_multiline var closed_text: String = "Bake in Pastry Time tonight to open the shop."
 @export var open_title: String = "Open"
@@ -34,19 +31,15 @@ signal end_card_continued
 @onready var _title: Label = %StatusTitle
 @onready var _status: Label = %StatusText
 @onready var _close_shop: Button = %CloseShopButton
-@onready var _hint: Label = %HintLabel
 @onready var _bubbles: Control = %Bubbles
 @onready var _coins: CoinShower = %Coins
-@onready var _stick: Control = %Stick
-@onready var _interact_button: Button = %InteractButton
-@onready var _touch_controls: TouchOnly = %TouchControls
+@onready var _controls: WorldControls = %WorldControls
 @onready var _leave_confirm: Control = %LeaveConfirm
 @onready var _leave_button: Button = %LeaveButton
 @onready var _stay_button: Button = %StayButton
 @onready var _tray: CounterTray = %CounterTray
 @onready var _ticket_rail: TicketRail = %TicketRail
 @onready var _end_card: SessionEndCard = %SessionEndCard
-@onready var _world_prompt: Label = %WorldPrompt
 @onready var _held_badge: HeldItemBadge = %HeldItemBadge
 
 
@@ -63,16 +56,6 @@ func _ready() -> void:
 	_end_card.continued.connect(func() -> void: end_card_continued.emit())
 	_close_shop.visible = false
 	_leave_confirm.visible = false
-	_interact_button.visible = false
-	InputMode.mode_changed.connect(func(_touch: bool) -> void: _refresh_hint())
-	_refresh_hint()
-
-
-func _refresh_hint() -> void:
-	if InputMode.is_touch():
-		_hint.text = touch_controls_hint
-	else:
-		_hint.text = controls_hint
 
 
 ## Closed shop: red title and [param text] (default: bake tonight first). No session buttons.
@@ -93,24 +76,17 @@ func show_open(status: String) -> void:
 
 ## Touch mode: what the interact button does now ("" hides it).
 func set_interaction(verb: String) -> void:
-	_interact_button.text = verb.capitalize()
-	_interact_button.visible = not verb.is_empty()
+	_controls.set_interaction(verb)
 
 
 ## The interaction prompt over the world: [param text] centred above [param screen_point] ("" hides it). It hangs
 ## above the bubbles so a guest's order never hides it.
 func show_prompt(text: String, screen_point: Vector2) -> void:
-	_world_prompt.visible = not text.is_empty()
-	if text.is_empty():
-		return
-	if _world_prompt.text != text:
-		_world_prompt.text = text
-		_world_prompt.reset_size()
-	_world_prompt.position = screen_point - Vector2(_world_prompt.size.x * 0.5, _world_prompt.size.y)
+	_controls.show_prompt(text, screen_point)
 
 
 func prompt_text() -> String:
-	return _world_prompt.text if _world_prompt.visible else ""
+	return _controls.prompt_text()
 
 
 ## What the witch carries, floating above her head.
@@ -134,7 +110,7 @@ func is_leave_confirm_shown() -> bool:
 
 ## While a panel (tray, confirm, end card) is up the touch stick and interact button stand aside.
 func set_touch_controls_hidden(hidden: bool) -> void:
-	_touch_controls.hidden_by_owner = hidden
+	_controls.set_touch_controls_hidden(hidden)
 
 
 func get_tray() -> CounterTray:
