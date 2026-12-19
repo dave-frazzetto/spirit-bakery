@@ -52,23 +52,19 @@ func farewell() -> void:
 	if instant or not is_inside_tree():
 		_vanish_now()
 		return
-	print("SCRATCH f start")
 	for hop: int in wave_hops:
 		body.play_hop(Vector3(0.0, wave_hop_height, 0.0), wave_hop_seconds)
 		await get_tree().create_timer(wave_hop_seconds).timeout
 		if _gone or not is_inside_tree():
 			return
-	print("SCRATCH f hopto")
 	body.play_hop_to(_home + leave_offset, leave_seconds, self)
 	await get_tree().create_timer(leave_seconds + 0.3).timeout
 	if _gone or not is_inside_tree():
 		return
-	print("SCRATCH f tween")
 	var tween: Tween = create_tween()
 	tween.tween_property(self, ^"scale", Vector3(0.01, 0.01, 0.01), vanish_seconds) \
 			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
 	await tween.finished
-	print("SCRATCH f tweened")
 	_vanish_now()
 
 
@@ -85,7 +81,5 @@ func _vanish_now() -> void:
 	if _gone:
 		return
 	_gone = true
-	print("SCRATCH vanish")
 	visible = false
 	queue_free()
-	print("SCRATCH freed queued")

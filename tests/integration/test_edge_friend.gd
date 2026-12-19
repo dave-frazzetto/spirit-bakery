@@ -76,7 +76,7 @@ func test_the_friend_stands_in_the_room_while_its_lines_play() -> void:
 	await wait_seconds(0.2)
 	assert_false(friend.is_gone(), "it waves before it leaves")
 	await wait_seconds(friend.wave_hops * friend.wave_hop_seconds + friend.leave_seconds + friend.vanish_seconds + 0.5)
-	assert_true(friend.is_gone(), "then it is gone and in nobody's way")
+	assert_false(is_instance_valid(friend), "then it is gone and in nobody's way")
 	StoryDirector.skip_all = true
 
 
@@ -101,6 +101,8 @@ func test_a_lost_first_fight_plays_no_friend_beat_and_keeps_its_flag_unset() -> 
 
 
 func test_a_game_saved_after_the_beats_resumes_with_the_guard_gone_and_no_beat_again() -> void:
+	# The real starter deck: cards made in memory have no file, so a run holding them cannot be saved.
+	GameState.set_deck((load(GameState.NEW_GAME_CONFIG_PATH) as NewGameConfig).get_starting_cards())
 	var dungeon: DungeonRun = await _edge_dungeon()
 	var scene: CombatScene = await start_fight(dungeon, guard_for(dungeon.get_world(), 0))
 	scene.finish(true)
