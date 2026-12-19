@@ -36,7 +36,7 @@ func merge() -> void:
 		var placed: bool = false
 		for surface: int in part.mesh.get_surface_count():
 			var material: Material = _material_of(part, surface)
-			if material == null or _is_see_through(material):
+			if material == null or _is_see_through(material) or not _is_triangles(part.mesh, surface):
 				continue
 			var key: String = "%d/%d" % [material.get_instance_id(), part.cast_shadow]
 			if not groups.has(key):
@@ -86,9 +86,17 @@ func _material_of(part: MeshInstance3D, surface: int) -> Material:
 func _all_surfaces_taken(part: MeshInstance3D) -> bool:
 	for surface: int in part.mesh.get_surface_count():
 		var material: Material = _material_of(part, surface)
-		if material == null or _is_see_through(material):
+		if material == null or _is_see_through(material) or not _is_triangles(part.mesh, surface):
 			return false
 	return true
+
+
+## Only an [ArrayMesh] can hold lines or points (and only it can be asked); boxes, spheres and cylinders are triangles.
+func _is_triangles(mesh: Mesh, surface: int) -> bool:
+	var custom: ArrayMesh = mesh as ArrayMesh
+	if custom != null:
+		return custom.surface_get_primitive_type(surface) == Mesh.PRIMITIVE_TRIANGLES
+	return mesh is PrimitiveMesh
 
 
 func _is_see_through(material: Material) -> bool:
@@ -111,8 +119,6 @@ class Group:
 		return _indices.is_empty()
 
 	func add(mesh: Mesh, surface: int, at: Transform3D) -> void:
-		if mesh.surface_get_primitive_type(surface) != Mesh.PRIMITIVE_TRIANGLES:
-			return
 		var arrays: Array = mesh.surface_get_arrays(surface)
 		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 		if vertices.is_empty():
