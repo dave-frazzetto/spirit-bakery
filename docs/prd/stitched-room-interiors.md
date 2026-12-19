@@ -1,7 +1,7 @@
 ---
 type: Product Requirements Document
 title: Stitched room interiors
-description: Combat and perk rooms are assembled at run time from hand-authored room sections joined at sockets by a seeded recipe; the layout is fixed per run; only the edge and the prologue stay hand-made (amended: the final room is stitched around the boss section), in `data/dungeon/unique_rooms/`.
+description: 'Combat and perk rooms are assembled at run time from hand-authored room sections joined at sockets by a seeded recipe; the layout is fixed per run; only the edge and the prologue stay hand-made (amended: the final room is stitched around the boss section), in `data/dungeon/unique_rooms/`.'
 tags: []
 generated:
   by: arkouda/0.8.0

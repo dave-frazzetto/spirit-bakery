@@ -3,6 +3,9 @@ type: Architecture Decision Record
 title: The final room is stitched around one boss section only the final node may hold
 description: The throne dais (boss, pentagram, fixed Brood Queen fight) is a section with the role boss only; the generator offers it to the final node and to nothing else, the plan check proves it, and n6_final loses its hand-made room
 tags: []
+generated:
+  by: arkouda/0.8.0
+  at: 2026-12-19T19:42:27Z
 status: stable
 lifecycle: accepted
 deciders: []
