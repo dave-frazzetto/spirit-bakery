@@ -185,7 +185,6 @@ grow_vertical = 2
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_colors/font_outline_color = Color(0.2, 0.02, 0.05, 1)
 theme_override_constants/outline_size = 6
-theme_override_font_sizes/font_size = 26
 text = "40 / 40"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -225,7 +224,6 @@ grow_vertical = 2
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_colors/font_outline_color = Color(0.12, 0.04, 0.2, 1)
 theme_override_constants/outline_size = 6
-theme_override_font_sizes/font_size = 26
 text = "Lv 0"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -236,21 +234,21 @@ size_flags_horizontal = 3
 mouse_filter = 2
 
 [node name="DeckButton" type="Button" parent="TopBar/Row"]
+theme_type_variation = &"ButtonBody"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(200, 60)
 layout_mode = 2
 size_flags_vertical = 4
 focus_mode = 0
-theme_override_font_sizes/font_size = 26
 text = "Deck (0)"
 
 [node name="InventoryButton" type="Button" parent="TopBar/Row"]
+theme_type_variation = &"ButtonBody"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(200, 60)
 layout_mode = 2
 size_flags_vertical = 4
 focus_mode = 0
-theme_override_font_sizes/font_size = 26
 text = "Inventory"
 
 [node name="MenuSlot" type="Control" parent="TopBar/Row"]
@@ -263,6 +261,7 @@ custom_minimum_size = Vector2(8, 0)
 layout_mode = 2
 
 [node name="HintLabel" type="Label" parent="."]
+theme_type_variation = &"TextButton"
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 12
@@ -276,7 +275,6 @@ grow_vertical = 0
 theme_override_colors/font_color = Color(0.92, 0.9, 1, 0.9)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 8
-theme_override_font_sizes/font_size = 28
 horizontal_alignment = 1
 
 [node name="TouchControls" type="Control" parent="."]
@@ -339,7 +337,6 @@ alignment = 2
 unique_name_in_owner = true
 custom_minimum_size = Vector2(118, 118)
 layout_mode = 2
-theme_override_font_sizes/font_size = 30
 theme_override_styles/normal = SubResource("TouchButton")
 theme_override_styles/hover = SubResource("TouchButton")
 theme_override_styles/pressed = SubResource("TouchButtonPressed")
@@ -352,7 +349,6 @@ action = &"toggle_map"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(118, 118)
 layout_mode = 2
-theme_override_font_sizes/font_size = 30
 theme_override_styles/normal = SubResource("TouchButton")
 theme_override_styles/hover = SubResource("TouchButton")
 theme_override_styles/pressed = SubResource("TouchButtonPressed")
@@ -362,11 +358,11 @@ script = ExtResource("4")
 action = &"inventory"
 
 [node name="InteractButton" type="Button" parent="TouchControls/Buttons"]
+theme_type_variation = &"ButtonTitle"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(260, 260)
 layout_mode = 2
 size_flags_horizontal = 8
-theme_override_font_sizes/font_size = 44
 theme_override_styles/normal = SubResource("InteractButton")
 theme_override_styles/hover = SubResource("InteractButton")
 theme_override_styles/pressed = SubResource("InteractButtonPressed")

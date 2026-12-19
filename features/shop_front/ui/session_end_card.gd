@@ -36,7 +36,6 @@ func _ready() -> void:
 	_happy.add_theme_color_override(&"font_color", happy_color)
 	_continue.pressed.connect(func() -> void: continued.emit())
 	_failed = Label.new()
-	_failed.add_theme_font_size_override(&"font_size", 26)
 	_failed.add_theme_color_override(&"font_color", fail_color)
 	_guests.add_theme_color_override(&"font_color", ok_color)
 	var host: Node = _guests.get_parent()

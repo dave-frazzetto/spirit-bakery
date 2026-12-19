@@ -59,10 +59,6 @@ const GLYPHS: Array = [
 	set(value):
 		show_label = value
 		queue_redraw()
-@export_range(8, 96) var label_font_size: int = 34:
-	set(value):
-		label_font_size = value
-		queue_redraw()
 
 
 func set_slots(used: int, total: int) -> void:
@@ -92,8 +88,8 @@ func _draw() -> void:
 	if not show_label:
 		return
 	var font: Font = get_theme_default_font()
-	var y: float = center.y + font.get_ascent(label_font_size) * 0.4
-	draw_string(font, Vector2(0.0, y), label_text(), HORIZONTAL_ALIGNMENT_CENTER, size.x, label_font_size, label_color)
+	var y: float = center.y + font.get_ascent(TextStyle.px(TextStyle.Role.HEADING)) * 0.4
+	draw_string(font, Vector2(0.0, y), label_text(), HORIZONTAL_ALIGNMENT_CENTER, size.x, TextStyle.px(TextStyle.Role.HEADING), label_color)
 
 
 func _draw_glyph(strokes: Array, at: Vector2, color: Color) -> void:

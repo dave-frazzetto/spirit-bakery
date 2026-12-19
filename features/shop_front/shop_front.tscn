@@ -1,5 +1,6 @@
-[gd_scene load_steps=23 format=3]
+[gd_scene format=3]
 
+[ext_resource type="Script" path="res://core/ui/world_text.gd" id="world_text"]
 [ext_resource type="Script" path="res://features/shop_front/shop_front.gd" id="1"]
 [ext_resource type="PackedScene" path="res://features/shop_front/world/shopper.tscn" id="2"]
 [ext_resource type="PackedScene" path="res://features/shop_front/ui/speech_bubble.tscn" id="3"]
@@ -119,8 +120,8 @@ pixel_size = 0.005
 modulate = Color(1, 0.45, 0.4, 1)
 outline_size = 8
 outline_modulate = Color(0.08, 0.04, 0.03, 1)
-font_size = 72
 text = "CLOSED"
+script = ExtResource("world_text")
 
 [node name="Props" type="Node3D" parent="Room"]
 

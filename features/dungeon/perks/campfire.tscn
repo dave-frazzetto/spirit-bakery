@@ -143,17 +143,18 @@ label_text = "pastry"
 font_size = 22
 
 [node name="Title" type="Label" parent="." unique_id=1745810459]
+theme_type_variation = &"TextBanner"
 layout_mode = 0
 offset_top = 30.0
 offset_right = 1920.0
 offset_bottom = 120.0
 theme_override_colors/font_color = Color(1, 0.85, 0.5, 1)
-theme_override_font_sizes/font_size = 64
 text = "Campfire"
 horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="MessageLabel" type="Label" parent="." unique_id=240549761]
+theme_type_variation = &"TextHeading"
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 360.0
@@ -161,12 +162,12 @@ offset_top = 150.0
 offset_right = 1560.0
 offset_bottom = 230.0
 theme_override_colors/font_color = Color(0.85, 0.85, 0.95, 1)
-theme_override_font_sizes/font_size = 32
 horizontal_alignment = 1
 vertical_alignment = 1
 autowrap_mode = 3
 
 [node name="HealthLabel" type="Label" parent="." unique_id=766318788]
+theme_type_variation = &"TextTitle"
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 660.0
@@ -174,7 +175,6 @@ offset_top = 260.0
 offset_right = 1260.0
 offset_bottom = 320.0
 theme_override_colors/font_color = Color(1, 0.6, 0.6, 1)
-theme_override_font_sizes/font_size = 40
 text = "Health"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -186,7 +186,6 @@ offset_left = 600.0
 offset_top = 880.0
 offset_right = 1000.0
 offset_bottom = 970.0
-theme_override_font_sizes/font_size = 30
 text = "Rest"
 
 [node name="LeaveButton" type="Button" parent="." unique_id=1015530994]
@@ -196,5 +195,4 @@ offset_left = 1040.0
 offset_top = 880.0
 offset_right = 1320.0
 offset_bottom = 970.0
-theme_override_font_sizes/font_size = 30
 text = "Leave"

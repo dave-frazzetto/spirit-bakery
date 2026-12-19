@@ -39,15 +39,14 @@ func _add_entry(ingredient: IngredientData, text: String, x: float) -> void:
 		sprite.add_child(blink)
 	if text.is_empty():
 		return
-	var label := Label3D.new()
+	var label := WorldText.new()
 	label.text = text
-	label.font_size = 48
 	label.pixel_size = 0.005
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.no_depth_test = true
 	label.render_priority = 3
 	label.modulate = TEXT_COLOR
-	label.outline_size = 12
+	label.outline_size = 8
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	label.position = Vector3(x + 0.08, -0.04, 0)
 	add_child(label)

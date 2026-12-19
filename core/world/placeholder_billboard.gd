@@ -300,7 +300,7 @@ func _rebuild() -> void:
 		_label = Label3D.new()
 		_label.name = &"Label"
 		_label.pixel_size = 0.004
-		_label.outline_size = 10
+		_label.outline_size = 6
 		_label.modulate = Color.WHITE
 		_label.outline_modulate = Color(0.05, 0.03, 0.08)
 		_label.shaded = false

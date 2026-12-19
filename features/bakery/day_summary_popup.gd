@@ -155,7 +155,7 @@ func _add_text(row: Control, text: String, color: Color) -> void:
 func _text_label(text: String, color: Color) -> Label:
 	var label := Label.new()
 	label.text = text
-	label.add_theme_font_size_override(&"font_size", 30)
+	label.theme_type_variation = TextStyle.label_type(TextStyle.Role.BUTTON)
 	label.add_theme_color_override(&"font_color", color)
 	return label
 

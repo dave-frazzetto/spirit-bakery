@@ -17,15 +17,11 @@ extends CanvasLayer
 @export var keyword_color: Color = Color(1.0, 0.82, 0.4)
 ## Colour of the explanations.
 @export var description_color: Color = Color(0.9, 0.88, 0.95)
-@export_range(8, 60) var keyword_font_size: int = 26
-@export_range(8, 60) var description_font_size: int = 22
 ## Box background and border.
 @export var background_color: Color = Color(0.08, 0.06, 0.11, 0.94)
 @export var border_color: Color = Color(0.55, 0.45, 0.7, 0.9)
 ## Inner padding of the box.
 @export_range(0, 40) var padding: int = 10
-## Font of the keyword names (a bold variation; null = the theme font).
-@export var keyword_font: Font
 
 @onready var _panel: PanelContainer = %Panel
 @onready var _blocks: VBoxContainer = %Blocks
@@ -65,9 +61,7 @@ func show_entries(entries: Array[KeywordEntry], anchor: Control) -> void:
 		var name_label := Label.new()
 		name_label.text = entry.keyword
 		name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		if keyword_font != null:
-			name_label.add_theme_font_override(&"font", keyword_font)
-		name_label.add_theme_font_size_override(&"font_size", keyword_font_size)
+		name_label.theme_type_variation = TextStyle.label_type(TextStyle.Role.BODY, TextStyle.Face.BOLD)
 		name_label.add_theme_color_override(&"font_color", keyword_color)
 		block.add_child(name_label)
 		var description_label := Label.new()
@@ -75,7 +69,7 @@ func show_entries(entries: Array[KeywordEntry], anchor: Control) -> void:
 		description_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		description_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		description_label.custom_minimum_size.x = text_width
-		description_label.add_theme_font_size_override(&"font_size", description_font_size)
+		description_label.theme_type_variation = TextStyle.label_type(TextStyle.Role.SMALL)
 		description_label.add_theme_color_override(&"font_color", description_color)
 		block.add_child(description_label)
 		_blocks.add_child(block)

@@ -17,7 +17,6 @@ signal pressed()
 @export_range(0.1, 5.0) var glow_speed: float = 1.6
 @export_range(40, 200) var diameter: float = 96.0
 ## Font size of the uses counter.
-@export_range(22, 64) var counter_font_size: int = 30
 
 var _charges: int = 0
 var _armed: bool = false
@@ -88,7 +87,7 @@ func _draw() -> void:
 	# The uses left, under the paw.
 	var font: Font = get_theme_default_font()
 	var text: String = "x%d" % _charges if not _armed else "ARMED"
-	var font_size: int = counter_font_size if not _armed else maxi(counter_font_size - 10, 22)
+	var font_size: int = TextStyle.px(TextStyle.Role.SMALL if _armed else TextStyle.Role.BUTTON)
 	var width: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
 	var at := Vector2(centre.x - width * 0.5, centre.y + radius + 2.0 + font_size * 0.8)
 	draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, 6, Color(0.02, 0.01, 0.04))

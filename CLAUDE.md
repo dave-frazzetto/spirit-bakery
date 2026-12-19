@@ -144,9 +144,13 @@ dragging a card over the sequence previews the play on an engine clone (PRD `sta
 ## Readability (every platform)
 
 Text and card size are the one exception to "desktop unchanged" (ADR `readability-bigger-text-and-cards-on-every-platform`):
-`data/ui/base_theme.tres` (project `gui/theme/custom`) sets the default font to 24 and buttons to 28, no hard-coded font
-size under 22 in `features/` / `core/`, `CardView.SIZE` is 252x350 (rules 22, name 24, cost 36; use the constant, never
-literals), reward and bone shop cards are drawn at 1.15x (`DeckPicker.card_scale`, `DeckPicker.wrap_scaled`), the raised
+fonts and sizes come from one place, `TextStyle` (`data/ui/text_style.tres`: Alegreya, seven roles small / body / button /
+heading / title / banner / huge, an overall scale; ADR `text-style-is-one-resource-baked-into-the-project-theme`). Edit it in
+`tools/text_style/text_style.tscn` (Inspector of the root node, live preview); saving that scene bakes it into
+`data/ui/base_theme.tres` (project `gui/theme/custom`), the spell book theme and the Dialogic style (without the editor:
+`-s res://tools/text_style/bake.gd`). Never type a font or size into a scene or script: a Label takes the theme type variation
+`TextHeading` / `TextSmallItalic` / `TextBodyBold`..., a Button `ButtonSmall`..., drawn text `TextStyle.px(role)`, 3D text is a
+`WorldText`; no `LabelSettings` (`test_text_style` checks). `CardView.SIZE` is 252x350 (use the constant, never literals), reward and bone shop cards are drawn at 1.15x (`DeckPicker.card_scale`, `DeckPicker.wrap_scaled`), the raised
 hand card and the touch-selected card zoom 1.25. The touch tooltip bubble hides on scene change, menu open / close, any
 key, and when its source control is hidden or freed (`InputMode.hide_tooltip()`); native hover tooltips are off in touch mode.
 
@@ -181,7 +185,8 @@ acts as a finger) or the web build with `?touch=1`. Tunables: `data/ui/touch_set
 
 ```sh
 GODOT=/Applications/Godot.app/Contents/MacOS/Godot
-# windowed runs (no --headless) always pass --always-on-top: the owner clicks in other windows meanwhile
+# Claude runs Godot invisibly, every time (rule in .claude/CLAUDE.md): screenshots go through tools/web_shots/ (web build in headless Chrome)
+tools/web_shots/build.sh . <out> && node tools/web_shots/run.mjs <out> <probe.gd> <png prefix> [1920x1080] [?touch=1]
 $GODOT --headless --path . --import      # TWICE on a fresh worktree (the first run empties Dialogic's
                                           # [dialogic] directories in project.godot, the second restores them;
                                           # never commit the emptied section), and after adding class_name scripts

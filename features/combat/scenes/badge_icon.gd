@@ -9,12 +9,6 @@ extends Control
 	set(value):
 		icon_size = value
 		custom_minimum_size = value
-## Font size of the count.
-@export_range(8, 48) var count_font_size: int = 22:
-	set(value):
-		count_font_size = value
-		if is_node_ready():
-			_count.add_theme_font_size_override(&"font_size", value)
 
 ## While true the tooltip is empty (the combat scene hides tooltips mid-animation or while dragging).
 var tooltips_suppressed: bool = false
@@ -30,7 +24,7 @@ var _clicked_away: bool = false
 func _ready() -> void:
 	custom_minimum_size = icon_size
 	mouse_exited.connect(func() -> void: _clicked_away = false)
-	_count.add_theme_font_size_override(&"font_size", count_font_size)
+	_count.theme_type_variation = TextStyle.label_type(TextStyle.Role.SMALL)
 
 
 ## Shows [param texture] when given, else the placeholder [param shape] in [param color].
