@@ -66,6 +66,9 @@ extends Resource
 ## seed, so a different generator must drop it, as a changed setting does.
 const GENERATOR_VERSION: int = 1
 
+## The shipped settings (the host and the save check load them from here).
+const DEFAULT_PATH := "res://data/dungeon/map_generation_settings.tres"
+
 
 ## The row for [param level] (null when there are no rows).
 func stage_for(level: int) -> MapStage:

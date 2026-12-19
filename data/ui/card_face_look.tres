@@ -1,6 +1,7 @@
-[gd_resource type="Resource" script_class="CardFaceLook" format=3]
+[gd_resource type="Resource" script_class="CardFaceLook" format=3 uid="uid://dhqgmatoh8gya"]
 
-[ext_resource type="Script" path="res://core/data_types/card_face_look.gd" id="1"]
+[ext_resource type="Script" uid="uid://bmdy072f1tfsb" path="res://core/data_types/card_face_look.gd" id="1"]
 
 [resource]
 script = ExtResource("1")
+glare = 0.0

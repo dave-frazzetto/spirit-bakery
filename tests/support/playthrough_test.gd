@@ -154,6 +154,19 @@ func enter_dungeon(bakery: Node, run_seed: int = -1) -> DungeonRun:
 	return dungeon
 
 
+## Routes straight to the dungeon (instant) with its map generated from [param map_seed] and reseeds the run like
+## [method enter_dungeon]: for tests that walk a known map. Returns the host.
+func enter_dungeon_on(map_seed: int, run_seed: int = -1) -> DungeonRun:
+	var dungeon: DungeonRun = await route(&"dungeon", {DungeonRun.KEY_INSTANT: true, DungeonRun.KEY_MAP_SEED: map_seed}) as DungeonRun
+	if dungeon == null:
+		return null
+	var env_seed: String = OS.get_environment("PLAYTHROUGH_SEED")
+	if run_seed < 0:
+		run_seed = int(env_seed) if not env_seed.is_empty() else WINNING_SEED
+	dungeon.get_run().rng.seed = run_seed
+	return dungeon
+
+
 ## Go to sleep (DayCycle.sleep, as the moon button does) and wake up in the bakery on the next day. The wake-up
 ## summary popup is presentation, so it is marked as seen. Returns the bakery.
 func sleep_until_tomorrow() -> Node:

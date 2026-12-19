@@ -1,13 +1,14 @@
 [gd_resource type="Resource" script_class="PrologueSettings" format=3 uid="uid://18hw5kwf165s"]
 
 [ext_resource type="Script" uid="uid://cnm8lf7lnt0xr" path="res://features/dungeon/data_types/prologue_settings.gd" id="1"]
-[ext_resource type="PackedScene" path="res://data/dungeon/prologue_map.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://data/dungeon/unique_rooms/prologue_room.tscn" id="2"]
 [ext_resource type="Resource" path="res://data/decks/intro.tres" id="3"]
 [ext_resource type="AudioStream" path="res://assets/audio/music/prologue_combat_music.wav" id="4"]
 
 [resource]
 script = ExtResource("1")
-layout = ExtResource("2")
+room = ExtResource("2")
+map_name = "Somewhere dark"
 deck = ExtResource("3")
 start_health = 20
 combat_music = ExtResource("4")

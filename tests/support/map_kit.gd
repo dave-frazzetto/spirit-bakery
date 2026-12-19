@@ -21,22 +21,25 @@ static func _node(id: StringName, kind: MapNodeData.Kind, final: bool) -> MapNod
 	node.id = id
 	node.kind = kind
 	node.is_final = final
-	node.recipe = _recipe(true) if final else null
+	node.recipe = recipe(true) if final else null
 	node.room = null if final else PackedScene.new()
 	return node
 
 
-## A recipe whose settings can place a well in the final room (the map check demands it).
-static func _recipe(with_well: bool) -> RoomRecipe:
-	var recipe := RoomRecipe.new()
+## A recipe whose settings can place a well in the final room (the map check demands it); [param combat_well]: in combat
+## rooms too (a node that may have a well).
+static func recipe(with_well: bool, combat_well: bool = false) -> RoomRecipe:
+	var result := RoomRecipe.new()
 	var gen := GenerationSettings.new()
 	var stage := RoomStage.new()
 	stage.well_chance = 1.0 if with_well else 0.0
 	var scenario := RoomScenario.new()
 	scenario.stages = [stage] as Array[RoomStage]
 	gen.final_scenario = scenario
-	recipe.settings = gen
-	return recipe
+	if combat_well:
+		gen.scenarios = [scenario] as Array[RoomScenario]
+	result.settings = gen
+	return result
 
 
 static func _stage(from_level: int, low: int, high: int, share: float) -> MapStage:

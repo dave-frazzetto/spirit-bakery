@@ -298,6 +298,29 @@ func _build_room_seed_controls() -> void:
 	row.add_child(show)
 	row.add_child(rebuild)
 	_dungeon_box.add_child(row)
+	var map_row := HBoxContainer.new()
+	map_row.add_theme_constant_override(&"separation", 16)
+	var map_label := Label.new()
+	map_label.text = "Map seed (the dungeon map of this run)"
+	var map_field := LineEdit.new()
+	map_field.editable = false
+	map_field.custom_minimum_size = Vector2(320, 0)
+	var map_show := Button.new()
+	map_show.text = "Show map seed"
+	map_show.pressed.connect(func() -> void: map_field.text = map_seed_text())
+	map_row.add_child(map_label)
+	map_row.add_child(map_field)
+	map_row.add_child(map_show)
+	_dungeon_box.add_child(map_row)
+
+
+## The seed the live run's map was generated from, as text ("not generated" for a map handed in, "no run" without a run).
+func map_seed_text() -> String:
+	var run_control: LiveRunControl = LiveSession.run
+	if run_control == null:
+		return "no run"
+	var seed_value: int = run_control.get_map_seed()
+	return "not generated" if seed_value < 0 else str(seed_value)
 
 
 ## The live room's seed as text ("hand-made" when it is not a stitched room, "no run" without a run).

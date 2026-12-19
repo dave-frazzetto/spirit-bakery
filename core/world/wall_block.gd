@@ -14,6 +14,17 @@ extends StaticBody3D
 		color = value
 		_rebuild()
 
+## Wooden boards along the wall instead of a plain colour (the bakery, a witch's hut); [member color] tints them.
+@export var planks: bool = false:
+	set(value):
+		planks = value
+		_rebuild()
+## Metres covered by one repeat (four boards) of the wood.
+@export_range(0.5, 10.0, 0.1) var plank_metres: float = 1.7:
+	set(value):
+		plank_metres = value
+		_rebuild()
+
 var _mesh: MeshInstance3D
 var _shape: CollisionShape3D
 
@@ -39,6 +50,12 @@ func _rebuild() -> void:
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = color
 	mat.roughness = 0.9
+	if planks:
+		# Mapped from three sides in world space, so the boards keep their size on every wall and run along it.
+		mat.albedo_texture = GroundPatch.board_texture()
+		mat.uv1_triplanar = true
+		mat.uv1_world_triplanar = true
+		mat.uv1_scale = Vector3(1.0 / GroundPatch.BOARD_STRETCH, 1.0, 1.0 / GroundPatch.BOARD_STRETCH) / plank_metres
 	_mesh.material_override = mat
 	var shape := BoxShape3D.new()
 	shape.size = Vector3(size.x, maxf(size.y, 2.0), size.z)

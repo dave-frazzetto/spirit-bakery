@@ -50,20 +50,20 @@ func test_the_library_version_is_the_highest_of_the_recipes() -> void:
 
 func test_a_run_resumes_with_the_same_library_and_not_with_another() -> void:
 	var map: DungeonMapData = _map_with_recipe(2)
-	var data: Dictionary = RunSave.encode(_run(map), DungeonTestSupport.MAP_PATH, {"spots": {}, "defeated": []}, [], [], true)
+	var settings: MapGenerationSettings = MapKit.settings()
+	var data: Dictionary = RunSave.encode(_run(map), 5, settings, {"spots": {}, "defeated": []}, [], [], true)
 	assert_eq(data["library"], map.library_version(), "the fingerprint is saved")
-	assert_eq(RunSave.decode(data, map)["error"], "", "the same version resumes")
+	assert_eq(RunSave.decode(data, settings, map)["error"], "", "the same version resumes")
 	var changed: DungeonMapData = _map_with_recipe(3)
-	var result: Dictionary = RunSave.decode(data, changed)
+	var result: Dictionary = RunSave.decode(data, settings, changed)
 	assert_true(String(result["error"]).contains("room sections changed"), "another version drops the run: %s" % result["error"])
 
 
 func test_a_node_with_a_recipe_may_have_a_well() -> void:
 	var map: DungeonMapData = _map_with_recipe(1)
 	var node: MapNodeData = map.nodes[0]
-	node.well_spot = NodePath()
 	node.recipe.settings.scenarios[0].stages[0].well_chance = 0.0
-	assert_false(node.can_have_well(), "no well spot and no chance of one")
+	assert_false(node.can_have_well(), "no chance of a well")
 	node.recipe.settings.scenarios[0].stages[0].well_chance = 0.5
 	assert_true(node.can_have_well(), "a recipe that may place a well")
 

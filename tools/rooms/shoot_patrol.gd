@@ -1,7 +1,7 @@
 extends Node
 ## Photographs the enemy patrol (windowed, NOT headless): a stitched room, the witch put 4.5 m from an optional enemy
 ## in the open, enemies moving. Saves `patrol_<n>.png` at fixed times: the idle wait, the chase, the touch.
-##   $GODOT --path . res://tools/rooms/shoot_patrol.tscn -- <out_dir> [node_id=n2_combat] [run_seed=1]
+##   $GODOT --path . res://tools/rooms/shoot_patrol.tscn -- <out_dir> [node_id=<a level 2 node>] [run_seed=1]
 
 const ROOM_WORLD: PackedScene = preload("res://features/dungeon/world/room_world.tscn")
 const SETTINGS: DungeonSettings = preload("res://data/dungeon/dungeon_settings.tres")
@@ -18,15 +18,20 @@ func _run() -> void:
 	var args: PackedStringArray = OS.get_cmdline_user_args()
 	var out_dir: String = args[0] if args.size() > 0 else "/tmp"
 	DirAccess.make_dir_recursive_absolute(out_dir)
-	var map: DungeonMapData = DungeonLayout.build(load("res://data/dungeon/abyss_map.tscn") as PackedScene)
-	var node: MapNodeData = map.get_node_data(StringName(args[1] if args.size() > 1 else "n2_combat"))
+	var run_seed: int = int(args[2]) if args.size() > 2 else 1
+	var map: DungeonMapData = MapBuilder.build(load(MapGenerationSettings.DEFAULT_PATH) as MapGenerationSettings, run_seed).map
+	var node: MapNodeData = map.get_node_data(StringName(args[1])) if args.size() > 1 else null
+	if node == null:
+		for candidate: MapNodeData in map.nodes:
+			if candidate.level == 2 and candidate.recipe != null:
+				node = candidate
 	var next: Array[MapNodeData] = map.get_next_nodes(node.id)
-	var built: RoomBuilder.Built = RoomBuilder.build(node, next.size(), int(args[2]) if args.size() > 2 else 1)
+	var built: RoomBuilder.Built = RoomBuilder.build(node, next.size(), run_seed)
 	var settings: DungeonSettings = SETTINGS.duplicate() as DungeonSettings
 	settings.grace_seconds = 0.1
 	var world: RoomWorld = ROOM_WORLD.instantiate() as RoomWorld
 	add_child(world)
-	world.load_layout(built.layout, node, next, settings, false)
+	world.load_layout(built.layout, node, next, settings)
 	await get_tree().process_frame
 	var chosen: WorldEnemy = null
 	for found: Node in world.get_layout().find_all(WorldEnemy):

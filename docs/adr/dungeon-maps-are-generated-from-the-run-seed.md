@@ -3,6 +3,9 @@ type: Architecture Decision Record
 title: Dungeon maps are generated from the run seed
 description: The dungeon map is built by a node-free generator from the run's seed and one settings file, checked route by route, and rebuilt on Continue from the same seed; the hand-authored map scene and the per-node room overrides are removed
 tags: []
+generated:
+  by: arkouda/0.8.0
+  at: 2026-12-19T21:32:11Z
 status: stable
 lifecycle: accepted
 deciders: []

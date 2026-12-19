@@ -1,7 +1,6 @@
 class_name EncounterRamp
 extends Resource
-## Which encounters a generated room may use at which map level (`data/dungeon/encounter_ramp.tres`). Replaces the
-## per-node `guard_encounters` / `optional_encounters` arrays of a hand-made room.
+## Which encounters a generated room may use at which map level (`data/dungeon/encounter_ramp.tres`).
 
 @export var entries: Array[EncounterRampEntry] = []
 

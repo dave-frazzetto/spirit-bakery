@@ -13,7 +13,7 @@ extends Node3D
 ## (group `blocker`: it closes a lane) stays STILL.
 enum Behavior { AUTO, STILL, ROAM, POST }
 
-## The fight. The room world may replace it with a map node override (guard / optional slot).
+## The fight (authored on the enemy: a stitched room's assembler fills it from the encounter ramp).
 @export var encounter: EncounterData:
 	set(value):
 		encounter = value
@@ -21,8 +21,6 @@ enum Behavior { AUTO, STILL, ROAM, POST }
 @export var role: RoomRules.Role = RoomRules.Role.OPTIONAL
 ## GUARD: the exit door it blocks.
 @export var door_slot: int = -1
-## OPTIONAL: index into MapNodeData.optional_encounters.
-@export var optional_slot: int = -1
 ## Solid body (x, height, z) in metres: wide enough to close the corridor or door.
 @export var body_size: Vector3 = Vector3(2.6, 2.0, 1.2):
 	set(value):

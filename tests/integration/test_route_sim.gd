@@ -31,7 +31,7 @@ func test_the_sim_plays_the_rooms_the_game_builds_for_a_run_seed() -> void:
 	for run_seed: int in [1, 2, 3]:
 		assert_eq(RunState.start(map, CombatSim.load_starter_deck(), 40, run_seed).rng.seed, run_seed, "the run's rng seed is the run seed")
 		for node: MapNodeData in map.nodes:
-			if node.recipe == null or not node.has_fights():
+			if node.recipe == null:
 				continue
 			var fights: Dictionary = RouteSim.node_fights(node, run_seed)
 			var built: RoomBuilder.Built = RoomBuilder.build(node, node.next.size(), run_seed)

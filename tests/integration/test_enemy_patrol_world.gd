@@ -26,7 +26,6 @@ func _layout(enemy_x: float, wall: bool = false, blocker: bool = false) -> RoomL
 	enemy.name = "E1"
 	enemy.encounter = _encounter()
 	enemy.role = RoomRules.Role.OPTIONAL
-	enemy.optional_slot = 0
 	enemy.body_size = Vector3(1.6, 2.0, 1.6)
 	if blocker:
 		enemy.add_to_group(&"blocker")
@@ -48,7 +47,7 @@ func _world(layout: RoomLayout, moves: bool) -> RoomWorld:
 	var node := MapNodeData.new()
 	node.id = &"patrol_test"
 	var next: Array[MapNodeData] = []
-	world.load_layout(layout, node, next, settings, false)
+	world.load_layout(layout, node, next, settings)
 	world.enemies_move = moves
 	world.set_exploring(true)
 	return world
