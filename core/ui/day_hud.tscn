@@ -1,4 +1,4 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://core/ui/day_hud.gd" id="1"]
 [ext_resource type="Script" path="res://core/ui/coin_icon.gd" id="2"]
@@ -64,11 +64,11 @@ theme_override_constants/separation = 18
 alignment = 2
 
 [node name="DayLabel" type="Label" parent="Rows/HBox"]
+theme_type_variation = &"TextHeading"
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(1, 0.93, 0.78, 1)
-theme_override_font_sizes/font_size = 34
 text = "Day 1"
 vertical_alignment = 1
 
@@ -87,11 +87,11 @@ mouse_filter = 2
 script = ExtResource("2")
 
 [node name="ObolsLabel" type="Label" parent="Rows/HBox/ObolsBox"]
+theme_type_variation = &"TextHeading"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(70, 0)
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.85, 0.4, 1)
-theme_override_font_sizes/font_size = 34
 text = "0"
 vertical_alignment = 1
 
@@ -107,10 +107,10 @@ mouse_filter = 1
 theme_override_constants/separation = 10
 
 [node name="PopularityLabel" type="Label" parent="Rows/PopularityBox"]
+theme_type_variation = &"TextSmall"
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.8, 0.9, 1)
-theme_override_font_sizes/font_size = 22
 text = "Popularity 10 · Low"
 vertical_alignment = 1
 

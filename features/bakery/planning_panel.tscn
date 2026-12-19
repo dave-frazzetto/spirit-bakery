@@ -480,16 +480,14 @@ layout_mode = 2
 theme_override_constants/separation = 26
 
 [node name="Title" type="Label" parent="ConfirmPopup/Center/Box/VBox"]
+theme_type_variation = &"GrimoirePopupTitle"
 layout_mode = 2
-theme_type_variation = &"GrimoireTitle"
-theme_override_font_sizes/font_size = 36
 text = "Bake some more?"
 horizontal_alignment = 1
 
 [node name="ConfirmMessage" type="Label" parent="ConfirmPopup/Center/Box/VBox"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 26
 text = "We still have ingredients and night slots to bake more. Start the shift anyway?"
 horizontal_alignment = 1
 autowrap_mode = 3
@@ -500,20 +498,19 @@ theme_override_constants/separation = 30
 alignment = 1
 
 [node name="ConfirmBackButton" type="Button" parent="ConfirmPopup/Center/Box/VBox/Buttons"]
+theme_type_variation = &"ButtonBody"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(280, 64)
 layout_mode = 2
 mouse_default_cursor_shape = 2
-theme_override_font_sizes/font_size = 26
 text = "Back to planning"
 
 [node name="ConfirmStartButton" type="Button" parent="ConfirmPopup/Center/Box/VBox/Buttons"]
+theme_type_variation = &"GrimoireBrewButtonSmall"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(280, 64)
 layout_mode = 2
 mouse_default_cursor_shape = 2
-theme_type_variation = &"GrimoireBrewButton"
-theme_override_font_sizes/font_size = 28
 text = "Brew anyway"
 
 [node name="HexConfirmPopup" type="Control" parent="."]
@@ -553,16 +550,14 @@ layout_mode = 2
 theme_override_constants/separation = 26
 
 [node name="Title" type="Label" parent="HexConfirmPopup/Center/Box/VBox"]
+theme_type_variation = &"GrimoirePopupTitle"
 layout_mode = 2
-theme_type_variation = &"GrimoireTitle"
-theme_override_font_sizes/font_size = 36
 text = "Hex this card?"
 horizontal_alignment = 1
 
 [node name="HexConfirmMessage" type="Label" parent="HexConfirmPopup/Center/Box/VBox"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 26
 text = "Hex Pillow Punch for 20 Obols? This is permanent."
 horizontal_alignment = 1
 autowrap_mode = 3
@@ -573,20 +568,19 @@ theme_override_constants/separation = 30
 alignment = 1
 
 [node name="HexConfirmBackButton" type="Button" parent="HexConfirmPopup/Center/Box/VBox/Buttons"]
+theme_type_variation = &"ButtonBody"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(280, 64)
 layout_mode = 2
 mouse_default_cursor_shape = 2
-theme_override_font_sizes/font_size = 26
 text = "Not now"
 
 [node name="HexConfirmYesButton" type="Button" parent="HexConfirmPopup/Center/Box/VBox/Buttons"]
+theme_type_variation = &"GrimoireBrewButtonSmall"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(280, 64)
 layout_mode = 2
 mouse_default_cursor_shape = 2
-theme_type_variation = &"GrimoireBrewButton"
-theme_override_font_sizes/font_size = 28
 text = "Hex it"
 
 [node name="TabReveal" type="Node" parent="."]

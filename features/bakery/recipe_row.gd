@@ -26,8 +26,6 @@ const ITEM_ICON_SCENE: PackedScene = preload("res://core/ui/item_icon.tscn")
 @export var ingredient_badge_format: String = "%d/%d"
 ## Ingredient tooltip line: have, need.
 @export var ingredient_tip_format: String = "have %d, need %d"
-## Font size of the ingredient lines.
-@export_range(8, 64) var ingredient_font_size: int = 24
 ## Theme type variation of the entry, and of the entry under the pointer (an addable one).
 @export var normal_variation: StringName = &"GrimoireSpell"
 @export var hover_variation: StringName = &"GrimoireSpellHover"

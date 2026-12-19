@@ -18,8 +18,6 @@ signal hovered_changed(view: CardView, is_hovered: bool)
 signal touch_drag_started(view: CardView)
 
 const SIZE := Vector2(252, 350)
-const NAME_FONT_SIZE := 24
-const NAME_FONT_MIN := 22
 const TOOLTIP_SCENE: PackedScene = preload("res://core/ui/keyword_tooltip.tscn")
 
 @export var card: CardData:
@@ -320,10 +318,10 @@ static func _bb_escape(text: String) -> String:
 func _fit_name() -> void:
 	var font: Font = _name_label.get_theme_font(&"font")
 	var width: float = SIZE.x - 80.0  # the name shares its row with the cost corner
-	var size: int = NAME_FONT_SIZE
-	if font != null and font.get_string_size(_name_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > width:
-		size = NAME_FONT_MIN
-	_name_label.add_theme_font_size_override(&"font_size", size)
+	var role := TextStyle.Role.BODY
+	if font != null and font.get_string_size(_name_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, TextStyle.px(role)).x > width:
+		role = TextStyle.Role.SMALL
+	_name_label.theme_type_variation = TextStyle.label_type(role)
 
 
 func _refresh_cost() -> void:

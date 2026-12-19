@@ -1,4 +1,4 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://features/shop_front/ui/speech_bubble.gd" id="1"]
 
@@ -28,6 +28,5 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 0)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.2, 0.13, 0.1, 1)
-theme_override_font_sizes/font_size = 24
 text = "Thank you!"
 horizontal_alignment = 1

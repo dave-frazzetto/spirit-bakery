@@ -39,10 +39,9 @@ text = "Obi"
 horizontal_alignment = 1
 
 [node name="InfoFlavour" type="Label" parent="."]
+theme_type_variation = &"GrimoireNote"
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"GrimoireNote"
-theme_override_font_sizes/font_size = 22
 text = "Flavour"
 horizontal_alignment = 1
 autowrap_mode = 3

@@ -144,13 +144,12 @@ func _show_detail(card: CardData) -> void:
 	for entry: KeywordEntry in KeywordGlossary.get_default().entries_for(card):
 		var name_label := Label.new()
 		name_label.text = entry.keyword
-		name_label.add_theme_font_size_override(&"font_size", 24)
+		name_label.theme_type_variation = TextStyle.label_type(TextStyle.Role.BODY, TextStyle.Face.BOLD)
 		name_label.add_theme_color_override(&"font_color", keyword_color)
 		_keywords.add_child(name_label)
 		var description := Label.new()
 		description.text = entry.description
 		description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		description.add_theme_font_size_override(&"font_size", 24)
 		description.add_theme_color_override(&"font_color", keyword_description_color)
 		_keywords.add_child(description)
 

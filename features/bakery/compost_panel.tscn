@@ -1,4 +1,4 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://features/bakery/compost_panel.gd" id="1"]
 
@@ -57,8 +57,8 @@ layout_mode = 2
 theme_override_constants/separation = 12
 
 [node name="Title" type="Label" parent="Center/Panel/Margin/VBox"]
+theme_type_variation = &"TextTitle"
 layout_mode = 2
-theme_override_font_sizes/font_size = 44
 text = "Compost bin"
 horizontal_alignment = 1
 
@@ -80,14 +80,13 @@ columns = 6
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.88, 0.5, 1)
-theme_override_font_sizes/font_size = 24
 text = "Empty"
 horizontal_alignment = 1
 
 [node name="CloseButton" type="Button" parent="Center/Panel/Margin/VBox"]
+theme_type_variation = &"ButtonBody"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(240, 56)
 layout_mode = 2
 size_flags_horizontal = 4
-theme_override_font_sizes/font_size = 26
 text = "Close"

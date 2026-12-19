@@ -40,9 +40,8 @@ func _ready() -> void:
 	col.position = Vector3(0, 1.0, 0)
 	_trigger.add_child(col)
 	add_child(_trigger, false, Node.INTERNAL_MODE_FRONT)
-	_label = Label3D.new()
+	_label = WorldText.new()
 	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	_label.font_size = 48
 	_label.pixel_size = 0.005
 	_label.outline_size = 10
 	_label.position = Vector3(0, 0.4, radius + 0.3)

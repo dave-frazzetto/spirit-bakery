@@ -1,4 +1,4 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://features/combat/scenes/pile_viewer.gd" id="1"]
 
@@ -58,23 +58,22 @@ layout_mode = 2
 layout_mode = 2
 
 [node name="TitleLabel" type="Label" parent="Panel/VBox/Header"]
+theme_type_variation = &"TextHeading"
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 34
 text = "Pile"
 
 [node name="CloseButton" type="Button" parent="Panel/VBox/Header"]
+theme_type_variation = &"ButtonBody"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(160, 52)
 layout_mode = 2
-theme_override_font_sizes/font_size = 24
 text = "Close"
 
 [node name="EmptyLabel" type="Label" parent="Panel/VBox"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 24
 text = "No cards."
 horizontal_alignment = 1
 

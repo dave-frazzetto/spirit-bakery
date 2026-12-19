@@ -137,7 +137,7 @@ func _refresh() -> void:
 	if stock.is_empty():
 		var sold_out := Label.new()
 		sold_out.text = "Sold out. \"We have nothing more for you.\""
-		sold_out.add_theme_font_size_override(&"font_size", 30)
+		sold_out.theme_type_variation = TextStyle.label_type(TextStyle.Role.BUTTON)
 		_stock_row.add_child(sold_out)
 	var disabled: Array[int] = []
 	if not session.can_remove():

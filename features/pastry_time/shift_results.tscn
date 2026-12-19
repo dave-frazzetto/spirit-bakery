@@ -1,4 +1,4 @@
-[gd_scene load_steps=21 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://features/pastry_time/shift_results.gd" id="1"]
 [ext_resource type="PackedScene" path="res://core/ui/juice/confetti_fx.tscn" id="2"]
@@ -29,37 +29,6 @@ height = 256
 fill = 1
 fill_from = Vector2(0.5, 0.5)
 fill_to = Vector2(1, 0.5)
-
-[sub_resource type="LabelSettings" id="BannerText"]
-font_size = 140
-font_color = Color(1, 0.93, 0.6, 1)
-outline_size = 24
-outline_color = Color(0.23, 0.1, 0.46, 1)
-shadow_size = 12
-shadow_color = Color(0.04, 0.02, 0.16, 0.6)
-shadow_offset = Vector2(5, 8)
-
-[sub_resource type="LabelSettings" id="Sub"]
-font_size = 30
-font_color = Color(0.93, 0.91, 1, 0.88)
-outline_size = 6
-outline_color = Color(0.1, 0.06, 0.26, 1)
-
-[sub_resource type="LabelSettings" id="Heading"]
-font_size = 40
-font_color = Color(0.86, 0.82, 1, 1)
-outline_size = 8
-outline_color = Color(0.1, 0.06, 0.26, 1)
-
-[sub_resource type="LabelSettings" id="TotalText"]
-font_size = 42
-font_color = Color(0.95, 0.93, 1, 1)
-outline_size = 8
-outline_color = Color(0.1, 0.06, 0.26, 1)
-
-[sub_resource type="LabelSettings" id="Note"]
-font_size = 24
-font_color = Color(0.85, 0.9, 0.95, 0.85)
 
 [sub_resource type="StyleBoxFlat" id="ListStyle"]
 bg_color = Color(0.13, 0.09, 0.28, 0.9)
@@ -184,6 +153,7 @@ layout_mode = 0
 unique_name_in_owner = true
 
 [node name="Banner" type="Label" parent="BannerBox"]
+theme_type_variation = &"TextHuge"
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
@@ -192,7 +162,13 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 text = "Perfect!"
-label_settings = SubResource("BannerText")
+theme_override_colors/font_color = Color(1, 0.93, 0.6, 1)
+theme_override_colors/font_outline_color = Color(0.23, 0.1, 0.46, 1)
+theme_override_colors/font_shadow_color = Color(0.04, 0.02, 0.16, 0.6)
+theme_override_constants/outline_size = 24
+theme_override_constants/shadow_offset_x = 5
+theme_override_constants/shadow_offset_y = 8
+theme_override_constants/shadow_outline_size = 12
 horizontal_alignment = 1
 vertical_alignment = 1
 
@@ -232,15 +208,21 @@ mouse_filter = 2
 theme_override_constants/separation = 16
 
 [node name="MeterLine" type="Label" parent="Body/ListPanel/List"]
+theme_type_variation = &"TextButton"
 unique_name_in_owner = true
 layout_mode = 2
 text = "Final baking meter: 82%"
-label_settings = SubResource("Sub")
+theme_override_colors/font_color = Color(0.93, 0.91, 1, 0.88)
+theme_override_colors/font_outline_color = Color(0.1, 0.06, 0.26, 1)
+theme_override_constants/outline_size = 6
 
 [node name="Heading" type="Label" parent="Body/ListPanel/List"]
+theme_type_variation = &"TextTitle"
 layout_mode = 2
 text = "Baked tonight"
-label_settings = SubResource("Heading")
+theme_override_colors/font_color = Color(0.86, 0.82, 1, 1)
+theme_override_colors/font_outline_color = Color(0.1, 0.06, 0.26, 1)
+theme_override_constants/outline_size = 8
 
 [node name="Lines" type="VBoxContainer" parent="Body/ListPanel/List"]
 unique_name_in_owner = true
@@ -253,10 +235,13 @@ layout_mode = 2
 mouse_filter = 2
 
 [node name="Total" type="Label" parent="Body/ListPanel/List"]
+theme_type_variation = &"TextTitle"
 unique_name_in_owner = true
 layout_mode = 2
 text = "Total: 0 pastries added to your shelves"
-label_settings = SubResource("TotalText")
+theme_override_colors/font_color = Color(0.95, 0.93, 1, 1)
+theme_override_colors/font_outline_color = Color(0.1, 0.06, 0.26, 1)
+theme_override_constants/outline_size = 8
 
 [node name="Notes" type="VBoxContainer" parent="Body/ListPanel/List"]
 unique_name_in_owner = true
@@ -269,21 +254,21 @@ theme_override_constants/separation = 6
 unique_name_in_owner = true
 layout_mode = 2
 text = "Gold numbers: bonus pastries for a Good shift (+15% per batch)."
-label_settings = SubResource("Note")
+theme_override_colors/font_color = Color(0.85, 0.9, 0.95, 0.85)
 autowrap_mode = 3
 
 [node name="UpgradeNote" type="Label" parent="Body/ListPanel/List/Notes"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Blue numbers: extra pastries from your bakery upgrades."
-label_settings = SubResource("Note")
+theme_override_colors/font_color = Color(0.85, 0.9, 0.95, 0.85)
 autowrap_mode = 3
 
 [node name="CompostNote" type="Label" parent="Body/ListPanel/List/Notes"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Leftover ingredients went to the compost bin:"
-label_settings = SubResource("Note")
+theme_override_colors/font_color = Color(0.85, 0.9, 0.95, 0.85)
 autowrap_mode = 3
 
 [node name="Compost" type="HFlowContainer" parent="Body/ListPanel/List"]
@@ -294,6 +279,7 @@ mouse_filter = 2
 theme_override_constants/h_separation = 12
 
 [node name="Continue" type="Button" parent="."]
+theme_type_variation = &"ButtonHeading"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(380, 86)
 layout_mode = 1
@@ -312,7 +298,6 @@ theme_override_colors/font_color = Color(0.94, 0.92, 1, 1)
 theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
 theme_override_colors/font_pressed_color = Color(1, 1, 1, 1)
 theme_override_colors/font_disabled_color = Color(0.7, 0.66, 0.86, 0.7)
-theme_override_font_sizes/font_size = 38
 theme_override_styles/normal = SubResource("ContinueNormal")
 theme_override_styles/hover = SubResource("ContinuePressed")
 theme_override_styles/pressed = SubResource("ContinuePressed")

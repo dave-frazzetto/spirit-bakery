@@ -1,4 +1,4 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://features/bakery/kitchen_spot.gd" id="1"]
 [ext_resource type="Script" path="res://core/ui/art_view.gd" id="2"]
@@ -69,7 +69,6 @@ grow_horizontal = 2
 grow_vertical = 0
 mouse_filter = 2
 theme_override_colors/font_color = Color(1, 0.9, 0.65, 1)
-theme_override_font_sizes/font_size = 24
 theme_override_styles/normal = SubResource("note_style")
 text = "Note"
 horizontal_alignment = 1

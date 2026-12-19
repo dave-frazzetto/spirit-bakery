@@ -1,4 +1,4 @@
-[gd_scene load_steps=21 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://features/shop_front/ui/shop_hud.gd" id="1"]
 [ext_resource type="PackedScene" path="res://core/ui/day_hud.tscn" id="2"]
@@ -134,6 +134,7 @@ grow_vertical = 2
 mouse_filter = 2
 
 [node name="WorldPrompt" type="Label" parent="."]
+theme_type_variation = &"TextButton"
 unique_name_in_owner = true
 visible = false
 layout_mode = 0
@@ -141,7 +142,6 @@ mouse_filter = 2
 theme_override_colors/font_color = Color(1, 0.92, 0.45, 1)
 theme_override_colors/font_outline_color = Color(0.1, 0.06, 0.03, 1)
 theme_override_constants/outline_size = 10
-theme_override_font_sizes/font_size = 30
 text = "E: kitchen"
 horizontal_alignment = 1
 
@@ -164,17 +164,17 @@ mouse_filter = 2
 theme_override_constants/separation = 0
 
 [node name="StatusTitle" type="Label" parent="StatusPanel/VBox"]
+theme_type_variation = &"TextHeading"
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.55, 0.5, 1)
-theme_override_font_sizes/font_size = 32
 text = "Closed"
 
 [node name="StatusText" type="Label" parent="StatusPanel/VBox"]
+theme_type_variation = &"TextSmall"
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.93, 0.78, 1)
-theme_override_font_sizes/font_size = 22
 text = "Bake in Pastry Time tonight to open the shop."
 
 [node name="DayHud" parent="." instance=ExtResource("2")]
@@ -182,6 +182,7 @@ unique_name_in_owner = true
 layout_mode = 1
 
 [node name="CloseShopButton" type="Button" parent="."]
+theme_type_variation = &"ButtonBody"
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 1
@@ -194,7 +195,6 @@ offset_bottom = 216.0
 grow_horizontal = 0
 focus_mode = 0
 theme_override_colors/font_color = Color(1, 0.93, 0.78, 1)
-theme_override_font_sizes/font_size = 26
 theme_override_styles/normal = SubResource("FastButton")
 theme_override_styles/hover = SubResource("FastButtonPressed")
 theme_override_styles/pressed = SubResource("FastButtonPressed")
@@ -202,6 +202,7 @@ theme_override_styles/focus = SubResource("FastButton")
 text = "Close shop"
 
 [node name="HintLabel" type="Label" parent="."]
+theme_type_variation = &"TextButton"
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 12
@@ -215,7 +216,6 @@ grow_vertical = 0
 theme_override_colors/font_color = Color(0.95, 0.92, 0.85, 0.9)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 8
-theme_override_font_sizes/font_size = 28
 horizontal_alignment = 1
 
 [node name="TouchControls" type="Control" parent="."]
@@ -252,6 +252,7 @@ theme_override_styles/normal_tip = SubResource("StickTip")
 theme_override_styles/pressed_tip = SubResource("StickTip")
 
 [node name="InteractButton" type="Button" parent="TouchControls"]
+theme_type_variation = &"ButtonTitle"
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 3
@@ -265,7 +266,6 @@ offset_right = -40.0
 offset_bottom = -40.0
 grow_horizontal = 0
 grow_vertical = 0
-theme_override_font_sizes/font_size = 40
 theme_override_styles/normal = SubResource("InteractButton")
 theme_override_styles/hover = SubResource("InteractButton")
 theme_override_styles/pressed = SubResource("InteractButtonPressed")
@@ -322,9 +322,9 @@ layout_mode = 2
 theme_override_constants/separation = 18
 
 [node name="Question" type="Label" parent="LeaveConfirm/Center/Panel/VBox"]
+theme_type_variation = &"TextButton"
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.93, 0.78, 1)
-theme_override_font_sizes/font_size = 30
 text = "Leaving closes the shop for today."
 horizontal_alignment = 1
 
@@ -334,17 +334,17 @@ theme_override_constants/separation = 24
 alignment = 1
 
 [node name="LeaveButton" type="Button" parent="LeaveConfirm/Center/Panel/VBox/Buttons"]
+theme_type_variation = &"ButtonBody"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(220, 60)
 layout_mode = 2
-theme_override_font_sizes/font_size = 26
 text = "Leave"
 
 [node name="StayButton" type="Button" parent="LeaveConfirm/Center/Panel/VBox/Buttons"]
+theme_type_variation = &"ButtonBody"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(220, 60)
 layout_mode = 2
-theme_override_font_sizes/font_size = 26
 text = "Stay"
 
 [node name="SessionEndCard" parent="." instance=ExtResource("7")]

@@ -98,18 +98,18 @@ mouse_filter = 2
 theme_override_styles/panel = SubResource("name_style")
 
 [node name="SpeakerName" type="Label" parent="SpeechBox/VBox/NameTag"]
+theme_type_variation = &"TextButton"
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.2, 0.12, 0.08, 1)
-theme_override_font_sizes/font_size = 30
 text = "Obi"
 
 [node name="LineLabel" type="Label" parent="SpeechBox/VBox"]
+theme_type_variation = &"TextHeading"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(1300, 0)
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.95, 0.85, 1)
-theme_override_font_sizes/font_size = 32
 text = "Line"
 autowrap_mode = 3
 
@@ -119,30 +119,30 @@ mouse_filter = 2
 theme_override_constants/separation = 20
 
 [node name="StepLabel" type="Label" parent="SpeechBox/VBox/Footer"]
+theme_type_variation = &"TextSmall"
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 4
 theme_override_colors/font_color = Color(0.85, 0.7, 0.5, 1)
-theme_override_font_sizes/font_size = 22
 text = "1 / 3"
 
 [node name="Hint" type="Label" parent="SpeechBox/VBox/Footer"]
+theme_type_variation = &"TextSmall"
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
 theme_override_colors/font_color = Color(0.85, 0.7, 0.5, 1)
-theme_override_font_sizes/font_size = 22
 text = "Click to continue"
 horizontal_alignment = 2
 
 [node name="SkipButton" type="Button" parent="SpeechBox/VBox/Footer"]
+theme_type_variation = &"ButtonSmall"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(140, 44)
 layout_mode = 2
 mouse_filter = 0
 focus_mode = 0
 mouse_default_cursor_shape = 2
-theme_override_font_sizes/font_size = 22
 text = "Skip tour"
 
 [node name="TouchText" type="Node" parent="SpeechBox/VBox/Footer/Hint"]

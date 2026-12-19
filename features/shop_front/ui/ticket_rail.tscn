@@ -1,4 +1,4 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://features/shop_front/ui/ticket_rail.gd" id="1"]
 [ext_resource type="PackedScene" path="res://features/shop_front/ui/tray_slot.tscn" id="2"]
@@ -54,10 +54,10 @@ theme_override_constants/separation = 10
 layout_mode = 2
 
 [node name="Title" type="Label" parent="Panel/VBox/Header"]
+theme_type_variation = &"TextButton"
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(1, 0.86, 0.55, 1)
-theme_override_font_sizes/font_size = 28
 text = "Which drink? Click a ticket (oldest first)"
 
 [node name="TouchText" type="Node" parent="Panel/VBox/Header/Title"]
@@ -65,10 +65,10 @@ script = ExtResource("3")
 touch_text = "Which drink? Tap a ticket (oldest first)"
 
 [node name="CloseButton" type="Button" parent="Panel/VBox/Header"]
+theme_type_variation = &"ButtonSmall"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(120, 48)
 layout_mode = 2
-theme_override_font_sizes/font_size = 22
 text = "Close"
 
 [node name="Slots" type="HFlowContainer" parent="Panel/VBox"]

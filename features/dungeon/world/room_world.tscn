@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://core/ui/world_text.gd" id="world_text"]
 [ext_resource type="Script" path="res://features/dungeon/world/room_world.gd" id="1"]
 [ext_resource type="PackedScene" path="res://core/world/world_witch.tscn" id="2"]
 [ext_resource type="PackedScene" path="res://core/world/world_obi.tscn" id="3"]
@@ -57,5 +58,5 @@ billboard = 1
 no_depth_test = true
 modulate = Color(1, 0.92, 0.45, 1)
 outline_size = 12
-font_size = 52
 text = "E: gather"
+script = ExtResource("world_text")

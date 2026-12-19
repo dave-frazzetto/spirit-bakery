@@ -1,4 +1,4 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://features/combat/scenes/outcome_badge.gd" id="1"]
 [ext_resource type="Script" path="res://features/combat/scenes/combat_icon.gd" id="2"]
@@ -34,7 +34,6 @@ layout_mode = 2
 mouse_filter = 2
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 6
-theme_override_font_sizes/font_size = 24
 text = "DIES"
 vertical_alignment = 1
 
@@ -62,7 +61,6 @@ layout_mode = 2
 mouse_filter = 2
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 6
-theme_override_font_sizes/font_size = 24
 text = "-0"
 vertical_alignment = 1
 
@@ -90,7 +88,6 @@ layout_mode = 2
 mouse_filter = 2
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 6
-theme_override_font_sizes/font_size = 24
 text = "+0"
 vertical_alignment = 1
 
@@ -118,6 +115,5 @@ layout_mode = 2
 mouse_filter = 2
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 6
-theme_override_font_sizes/font_size = 24
 text = "+0"
 vertical_alignment = 1

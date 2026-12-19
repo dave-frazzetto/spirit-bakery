@@ -17,8 +17,6 @@ const ITEM_ICON := preload("res://core/ui/item_icon.tscn")
 @export_range(0.1, 1.0) var empty_alpha: float = 0.35
 ## Colour of the "+N" run-gain marker.
 @export var gain_color: Color = Color(0.55, 1.0, 0.55)
-## Font size of the "+N" run-gain marker.
-@export_range(8, 64) var gain_font_size: int = 22
 
 ## Ingredient id -> entry node (read by tests).
 var ingredient_entries: Dictionary[StringName, Control] = {}
@@ -115,7 +113,7 @@ func _make_entry(grid: GridContainer, item: Resource) -> Control:
 	icon.icon_size = ItemIcon.IconSize.MEDIUM
 	entry.add_child(icon)
 	var marker := Label.new()
-	marker.add_theme_font_size_override(&"font_size", gain_font_size)
+	marker.theme_type_variation = TextStyle.label_type(TextStyle.Role.SMALL)
 	marker.add_theme_color_override(&"font_color", gain_color)
 	marker.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	marker.visible = false

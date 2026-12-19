@@ -19,7 +19,6 @@ extends PanelContainer
 @export var gain_color: Color = Color(0.6, 1.0, 0.6)
 ## Colour of the "-N" float.
 @export var loss_color: Color = Color(1.0, 0.5, 0.45)
-@export_range(8, 64) var float_font_size: int = 26
 ## Pixels the float drifts down, from under the popularity row.
 @export_range(0.0, 200.0) var float_drift: float = 36.0
 ## Seconds the float stays.
@@ -90,7 +89,6 @@ func _on_popularity_changed(_popularity: int, delta: int) -> void:
 func _float_delta(delta: int) -> void:
 	var label := Label.new()
 	label.text = ("+%d" % delta) if delta > 0 else str(delta)
-	label.add_theme_font_size_override(&"font_size", float_font_size)
 	label.add_theme_color_override(&"font_color", gain_color if delta > 0 else loss_color)
 	label.add_theme_color_override(&"font_outline_color", Color(0, 0, 0, 0.8))
 	label.add_theme_constant_override(&"outline_size", 6)

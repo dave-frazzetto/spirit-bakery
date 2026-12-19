@@ -39,9 +39,8 @@ func _add_entry(ingredient: IngredientData, text: String, x: float) -> void:
 		sprite.add_child(blink)
 	if text.is_empty():
 		return
-	var label := Label3D.new()
+	var label := WorldText.new()
 	label.text = text
-	label.font_size = 48
 	label.pixel_size = 0.005
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.no_depth_test = true

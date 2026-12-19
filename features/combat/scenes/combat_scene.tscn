@@ -1,4 +1,4 @@
-[gd_scene load_steps=15 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://features/combat/scenes/combat_scene.gd" id="1"]
 [ext_resource type="PackedScene" path="res://features/combat/scenes/combatant_view.tscn" id="2"]
@@ -125,6 +125,7 @@ grow_vertical = 2
 mouse_filter = 2
 
 [node name="TurnLabel" type="Label" parent="."]
+theme_type_variation = &"TextHeading"
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 900.0
@@ -132,28 +133,27 @@ offset_top = 16.0
 offset_right = 1300.0
 offset_bottom = 66.0
 mouse_filter = 2
-theme_override_font_sizes/font_size = 34
 text = "Turn 1"
 horizontal_alignment = 1
 
 [node name="SpeedButton" type="Button" parent="."]
+theme_type_variation = &"ButtonSmall"
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 1590.0
 offset_top = 16.0
 offset_right = 1790.0
 offset_bottom = 70.0
-theme_override_font_sizes/font_size = 22
 text = "Speed: x1"
 
 [node name="DrawPileButton" type="Button" parent="."]
+theme_type_variation = &"ButtonBody"
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 16.0
 offset_top = 866.0
 offset_right = 236.0
 offset_bottom = 1060.0
-theme_override_font_sizes/font_size = 26
 text = "Draw pile\n0"
 
 [node name="HandRow" type="HBoxContainer" parent="."]
@@ -172,13 +172,13 @@ theme_override_constants/separation = 10
 alignment = 1
 
 [node name="EndTurnButton" type="Button" parent="."]
+theme_type_variation = &"ButtonHeading"
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 1664.0
 offset_top = 770.0
 offset_right = 1904.0
 offset_bottom = 850.0
-theme_override_font_sizes/font_size = 34
 text = "End Turn"
 
 [node name="ManaPool" parent="." instance=ExtResource("4")]
@@ -190,13 +190,13 @@ offset_right = 1750.0
 offset_bottom = 1068.0
 
 [node name="DiscardPileButton" type="Button" parent="."]
+theme_type_variation = &"ButtonBody"
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 1762.0
 offset_top = 870.0
 offset_right = 1904.0
 offset_bottom = 1060.0
-theme_override_font_sizes/font_size = 24
 text = "Discard\n0"
 
 [node name="ExileLabel" type="Label" parent="."]
@@ -209,11 +209,11 @@ offset_right = 1904.0
 offset_bottom = 872.0
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.85, 0.8, 1, 1)
-theme_override_font_sizes/font_size = 24
 text = "Exiled 0"
 horizontal_alignment = 1
 
 [node name="MessageLabel" type="Label" parent="."]
+theme_type_variation = &"TextButton"
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 420.0
@@ -221,7 +221,6 @@ offset_top = 770.0
 offset_right = 1480.0
 offset_bottom = 820.0
 mouse_filter = 2
-theme_override_font_sizes/font_size = 28
 text = ""
 theme_override_colors/font_color = Color(1, 0.85, 0.5, 1)
 horizontal_alignment = 1
@@ -249,11 +248,11 @@ offset_bottom = 470.0
 mouse_filter = 2
 
 [node name="TurnNoticeLabel" type="Label" parent="TurnNotice"]
+theme_type_variation = &"TextTitle"
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.85, 0.5, 1)
 theme_override_constants/outline_size = 10
-theme_override_font_sizes/font_size = 40
 text = "TURN OVER
 No playable cards"
 horizontal_alignment = 1
@@ -299,6 +298,7 @@ mouse_filter = 2
 color = Color(0, 0, 0, 0.6)
 
 [node name="BannerTitle" type="Label" parent="Banner"]
+theme_type_variation = &"TextHuge"
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 8
@@ -314,12 +314,12 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 theme_override_constants/outline_size = 12
-theme_override_font_sizes/font_size = 120
 text = "VICTORY"
 horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="BannerDetail" type="Label" parent="Banner"]
+theme_type_variation = &"TextHeading"
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 8
@@ -334,7 +334,6 @@ offset_bottom = 130.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-theme_override_font_sizes/font_size = 32
 horizontal_alignment = 1
 
 [node name="BannerButton" type="Button" parent="Banner"]
