@@ -119,6 +119,7 @@ enabled=PackedStringArray("res://addons/card_importer/plugin.cfg", "res://addons
 
 [gui]
 
+theme/default_font_multichannel_signed_distance_field=true
 theme/custom="res://data/ui/base_theme.tres"
 
 [input]
@@ -179,7 +180,6 @@ toggle_map={
 
 [rendering]
 
-textures/canvas_textures/default_texture_filter=0
 gl_compatibility/driver.macos="opengl3_angle"
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
