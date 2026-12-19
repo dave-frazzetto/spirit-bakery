@@ -81,8 +81,8 @@ A small dedicated scene: a background, plus a Dialogic timeline on top. Being a 
 
 **Content:** the Story overview from the Trello board, told as an introduction:
 
-- An ordinary schoolgirl saves a small creature cornered by animals. It is Obi, the Spirit of Dreams, who can take her to the Spirit World while she sleeps.
-- In the Spirit World she discovers a little spirit bakery run by an eccentric spirit grandmother, with Obi as her assistant.
+- An ordinary schoolgirl saves a small creature cornered by animals. It is Obi, the Spirit of Dreams, who can take her to the Spirit Realm while she sleeps.
+- In the Spirit Realm she discovers a little spirit bakery run by an eccentric spirit grandmother, with Obi as her assistant.
 - The bakery has recently become unusually busy.
 - The grandmother trips down the stairs, breaks her leg and leaves for a holiday at a spirit resort, leaving the bakery to Obi and the girl.
 - **Ending:** Obi tells the girl that a spirit friend has gone into the Abyss and not come back, and that they need to go and help. The intro ends here.
