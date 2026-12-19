@@ -113,24 +113,14 @@ class BubbleAnchor:
 	var shopper: Object
 
 
-## What the witch can do (or read) where she stands.
-class Interaction:
-	extends RefCounted
-	var verb: String = ""
-	var text: String = ""
-	var action: Callable
-	var at: Vector3
-	var distance: float = INF
-
-
 @onready var _witch: WorldWitch = %Witch
 @onready var _obi: WorldObi = %Obi
 @onready var _camera: FollowCamera = %Camera
 @onready var _hud: ShopHud = %ShopHud
-@onready var _door: KitchenDoor = %KitchenDoor
+@onready var _door: WorldDoor = %KitchenDoor
 @onready var _sign: Label3D = %ShopSign
-@onready var _sign_spot: ShopSpot = %SignSpot
-@onready var _tray_spot: ShopSpot = %TraySpot
+@onready var _sign_spot: WorldSpot = %SignSpot
+@onready var _tray_spot: WorldSpot = %TraySpot
 @onready var _customers: Node3D = %Customers
 @onready var _seat_queue_spot: Marker3D = %SeatQueueSpot
 @onready var _entrance_inside: Marker3D = %EntranceInside
@@ -138,7 +128,7 @@ class Interaction:
 @onready var _witch_spawn: Marker3D = %WitchSpawn
 @onready var _tables_root: Node3D = %CafeTables
 @onready var _espresso_machine: Node3D = %EspressoMachine
-@onready var _espresso_spot: ShopSpot = %EspressoSpot
+@onready var _espresso_spot: WorldSpot = %EspressoSpot
 @onready var _espresso: EspressoGame = %EspressoGame
 
 ## Today's live session, null until the witch opens the shop.
@@ -239,7 +229,7 @@ func get_witch() -> WorldWitch:
 	return _witch
 
 
-func get_door() -> KitchenDoor:
+func get_door() -> WorldDoor:
 	return _door
 
 
@@ -915,14 +905,14 @@ func _check_interactions() -> void:
 		elif is_ticket_rail_open() and Input.is_action_just_pressed(&"interact"):
 			close_ticket_rail()
 		return
-	var choice: Interaction = null if _left else _pick_interaction()
+	var choice: WorldInteraction = null if _left else _pick_interaction()
 	_set_interaction(choice)
 	if choice != null and choice.action.is_valid() and not panel_last_frame \
 			and Input.is_action_just_pressed(&"interact"):
 		choice.action.call()
 
 
-func _set_interaction(choice: Interaction) -> void:
+func _set_interaction(choice: WorldInteraction) -> void:
 	var verb: String = choice.verb if choice != null else ""
 	if verb != _interaction:
 		_interaction = verb
@@ -934,11 +924,11 @@ func _set_interaction(choice: Interaction) -> void:
 
 
 ## The nearest thing the witch can use (or read) where she stands.
-func _pick_interaction() -> Interaction:
-	var options: Array[Interaction] = []
+func _pick_interaction() -> WorldInteraction:
+	var options: Array[WorldInteraction] = []
 	if _door.is_in_reach(_witch):
-		options.append(_option(kitchen_verb, kitchen_prompt, go_to_kitchen,
-				_door.global_position + Vector3(0, 4.2, 0.3), _ground_distance(_door)))
+		options.append(_option(kitchen_verb, kitchen_prompt, go_to_kitchen, _door.prompt_position(),
+				_door.ground_distance(_witch)))
 	if _sign_spot.is_in_reach(_witch) and not is_session_running():
 		if can_open():
 			options.append(_option(open_verb, open_prompt, open_shop, _sign_spot.prompt_position(),
@@ -980,26 +970,15 @@ func _pick_interaction() -> Interaction:
 					options.append(_option(serve_verb, serve_prompt,
 							func() -> void: deliver_at(table),
 							table.global_position + Vector3.UP * table.prompt_height, table.ground_distance(_witch)))
-	var best: Interaction = null
-	for option: Interaction in options:
+	var best: WorldInteraction = null
+	for option: WorldInteraction in options:
 		if best == null or option.distance < best.distance:
 			best = option
 	return best
 
 
-func _option(verb: String, text: String, action: Callable, at: Vector3, distance: float) -> Interaction:
-	var option := Interaction.new()
-	option.verb = verb
-	option.text = text
-	option.action = action
-	option.at = at
-	option.distance = distance
-	return option
-
-
-func _ground_distance(node: Node3D) -> float:
-	return Vector2(node.global_position.x, node.global_position.z).distance_to(Vector2(_witch.global_position.x,
-			_witch.global_position.z))
+func _option(verb: String, text: String, action: Callable, at: Vector3, distance: float) -> WorldInteraction:
+	return WorldInteraction.make(verb, text, action, at, distance)
 
 
 func _refresh_cafe() -> void:

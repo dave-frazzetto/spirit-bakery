@@ -18,7 +18,6 @@ extends CanvasLayer
 ## the right slot of its HUD bar, and stays clear of the combat overlay's Speed button, since a fight there keeps the
 ## scene id).
 @export var corner_position_by_scene: Dictionary[StringName, Vector2] = {
-	&"bakery": Vector2(440, 14),
 	&"shop_front": Vector2(576, 14),
 	&"dungeon": Vector2(1810, 28),
 	&"prologue": Vector2(1810, 28),

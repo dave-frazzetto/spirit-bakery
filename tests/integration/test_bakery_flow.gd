@@ -1,5 +1,5 @@
 extends RoutedTest
-## The real bakery scene: spots, planning panel, inventory panel, first-visit nudge.
+## The real bakery scene (a walkable room): spots, planning panel, inventory panel, first-visit nudge.
 
 
 func after_each() -> void:
@@ -12,7 +12,7 @@ func after_each() -> void:
 
 
 func _open_table(bakery: Node) -> PlanningPanel:
-	press(bakery, "TableButton")
+	bakery.open_table()
 	var panel: PlanningPanel = bakery.get_node("%PlanningPanel") as PlanningPanel
 	assert_true(panel.visible, "planning panel opened")
 	return panel
@@ -43,14 +43,14 @@ func test_ingredients_brought_back_from_a_run_show_up() -> void:
 
 func test_door_starts_a_run_via_the_router() -> void:
 	var bakery: Node = await route(&"bakery")
-	press(bakery, "DoorButton")
+	bakery.enter_dungeon()
 	assert_not_null(await wait_for_scene(&"dungeon"))
 	assert_eq(SceneRouter.current_payload, {}, "empty payload starts a new run")
 
 
 func test_door_locks_for_the_day_and_waking_shows_the_summary() -> void:
 	var bakery: Node = await route(&"bakery")
-	var door: KitchenSpot = bakery.get_node("%DoorButton") as KitchenSpot
+	var door: WorldDoor = bakery.abyss_door()
 	assert_false(door.is_locked(), "the door is open on a new day")
 	EventBus.run_started.emit()
 	assert_true(door.is_locked(), "one expedition a day: the door locks once a run started")
@@ -59,7 +59,7 @@ func test_door_locks_for_the_day_and_waking_shows_the_summary() -> void:
 	DayCycle.sleep()
 	SceneRouter.goto(&"bakery")
 	bakery = await wait_for_scene(&"bakery")
-	door = bakery.get_node("%DoorButton") as KitchenSpot
+	door = bakery.abyss_door()
 	assert_false(door.is_locked(), "sleeping unlocks the door")
 	var popup: DaySummaryPopup = bakery.summary_popup()
 	assert_true(popup.visible, "waking shows yesterday's summary")

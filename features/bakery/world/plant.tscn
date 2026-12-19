@@ -1,0 +1,122 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="standardmaterial3d_0"]
+albedo_color = Color(0.7, 0.36, 0.22, 1)
+roughness = 0.9
+
+[sub_resource type="StandardMaterial3D" id="standardmaterial3d_1"]
+albedo_color = Color(0.2, 0.14, 0.1, 1)
+roughness = 1
+
+[sub_resource type="CylinderMesh" id="cylindermesh_2"]
+top_radius = 0.3
+bottom_radius = 0.2
+height = 0.5
+radial_segments = 12
+rings = 1
+
+[sub_resource type="CylinderMesh" id="cylindermesh_3"]
+top_radius = 0.34
+bottom_radius = 0.34
+height = 0.07
+radial_segments = 12
+rings = 1
+
+[sub_resource type="CylinderMesh" id="cylindermesh_4"]
+top_radius = 0.28
+bottom_radius = 0.28
+height = 0.02
+radial_segments = 12
+rings = 1
+
+[sub_resource type="StandardMaterial3D" id="standardmaterial3d_5"]
+albedo_color = Color(0.28, 0.52, 0.28, 1)
+roughness = 0.9
+
+[sub_resource type="SphereMesh" id="spheremesh_6"]
+radius = 0.32
+height = 0.64
+radial_segments = 8
+rings = 4
+
+[sub_resource type="StandardMaterial3D" id="standardmaterial3d_7"]
+albedo_color = Color(0.34, 0.6, 0.3, 1)
+roughness = 0.9
+
+[sub_resource type="SphereMesh" id="spheremesh_8"]
+radius = 0.24
+height = 0.48
+radial_segments = 8
+rings = 4
+
+[sub_resource type="StandardMaterial3D" id="standardmaterial3d_9"]
+albedo_color = Color(0.24, 0.45, 0.3, 1)
+roughness = 0.9
+
+[sub_resource type="SphereMesh" id="spheremesh_10"]
+radius = 0.26
+height = 0.52
+radial_segments = 8
+rings = 4
+
+[sub_resource type="SphereMesh" id="spheremesh_11"]
+radius = 0.2
+height = 0.4
+radial_segments = 8
+rings = 4
+
+[node name="Plant" type="Node3D"]
+
+[node name="Pot" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, 0)
+mesh = SubResource("cylindermesh_2")
+material_override = SubResource("standardmaterial3d_0")
+cast_shadow = 0
+
+[node name="Rim" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+mesh = SubResource("cylindermesh_3")
+material_override = SubResource("standardmaterial3d_0")
+cast_shadow = 0
+
+[node name="Soil" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.52, 0)
+mesh = SubResource("cylindermesh_4")
+material_override = SubResource("standardmaterial3d_1")
+cast_shadow = 0
+
+[node name="Leaves0" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1.2, 0, 0, 0, 1, 0, 1, 0)
+mesh = SubResource("spheremesh_6")
+material_override = SubResource("standardmaterial3d_5")
+cast_shadow = 0
+
+[node name="Leaves1" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1.2, 0, 0, 0, 1, -0.2, 0.8, 0.08)
+mesh = SubResource("spheremesh_8")
+material_override = SubResource("standardmaterial3d_7")
+cast_shadow = 0
+
+[node name="Leaves2" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1.2, 0, 0, 0, 1, 0.22, 0.85, -0.05)
+mesh = SubResource("spheremesh_10")
+material_override = SubResource("standardmaterial3d_9")
+cast_shadow = 0
+
+[node name="Leaves3" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1.2, 0, 0, 0, 1, 0.05, 1.3, 0.05)
+mesh = SubResource("spheremesh_11")
+material_override = SubResource("standardmaterial3d_5")
+cast_shadow = 0
+
+[node name="Leaves4" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1.2, 0, 0, 0, 1, -0.1, 0.65, 0.2)
+mesh = SubResource("spheremesh_11")
+material_override = SubResource("standardmaterial3d_7")
+cast_shadow = 0
+
+[node name="Leaves5" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1.2, 0, 0, 0, 1, 0.15, 0.7, 0.2)
+mesh = SubResource("spheremesh_11")
+material_override = SubResource("standardmaterial3d_9")
+cast_shadow = 0

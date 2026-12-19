@@ -39,6 +39,9 @@ const SCENES: Dictionary[StringName, String] = {
 }
 
 var current_scene_id: StringName = &""
+## The scene the player came from, known from the new scene's own _ready on (&"" for the first scene; the same scene
+## again after a reload). A room uses it to decide where she appears (the bakery: at the door she came through).
+var previous_scene_id: StringName = &""
 ## The payload the current scene was started with.
 var current_payload: Dictionary = {}
 ## The scene node the router instantiated last (null before the first goto).
@@ -133,7 +136,8 @@ func _switch(scene_id: StringName, payload: Dictionary) -> void:
 	if is_instance_valid(old):
 		old.get_parent().remove_child(old)
 		old.queue_free()
-	# Clear before add_child so a scene may route again from its own _ready.
+	# Clear before add_child so a scene may route again from its own _ready. The scene it leaves is known by then.
+	previous_scene_id = current_scene_id
 	_changing = false
 	if _host != null and is_instance_valid(_host):
 		_host.add_child(scene)

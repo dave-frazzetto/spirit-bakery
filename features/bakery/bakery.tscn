@@ -1,488 +1,559 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://features/bakery/bakery.gd" id="1"]
-[ext_resource type="Script" path="res://core/ui/art_view.gd" id="2"]
-[ext_resource type="PackedScene" path="res://features/bakery/kitchen_spot.tscn" id="3"]
-[ext_resource type="PackedScene" path="res://features/bakery/planning_panel.tscn" id="4"]
-[ext_resource type="PackedScene" path="res://core/ui/inventory_view.tscn" id="5"]
-[ext_resource type="PackedScene" path="res://features/bakery/compost_panel.tscn" id="6"]
-[ext_resource type="PackedScene" path="res://features/bakery/onboarding_tour.tscn" id="7"]
-[ext_resource type="PackedScene" path="res://core/ui/day_hud.tscn" id="8"]
-[ext_resource type="PackedScene" path="res://features/bakery/day_summary_popup.tscn" id="10"]
-[ext_resource type="PackedScene" path="res://features/bakery/garden_panel.tscn" id="12"]
-[ext_resource type="PackedScene" path="res://core/ui/cauldron.tscn" id="13"]
+[ext_resource type="Script" path="res://features/bakery/bakery.gd" id="e0"]
+[ext_resource type="Script" path="res://core/world/static_batch.gd" id="e1"]
+[ext_resource type="PackedScene" path="res://core/world/ground_patch.tscn" id="e2"]
+[ext_resource type="PackedScene" path="res://core/world/wall_block.tscn" id="e3"]
+[ext_resource type="PackedScene" path="res://features/bakery/world/bakery_oven.tscn" id="e4"]
+[ext_resource type="PackedScene" path="res://features/bakery/world/pan_rack.tscn" id="e5"]
+[ext_resource type="PackedScene" path="res://features/bakery/world/bakery_window.tscn" id="e6"]
+[ext_resource type="PackedScene" path="res://features/bakery/world/wood_pile.tscn" id="e7"]
+[ext_resource type="PackedScene" path="res://features/bakery/world/jar_shelf.tscn" id="e8"]
+[ext_resource type="PackedScene" path="res://features/bakery/world/herb_rack.tscn" id="e9"]
+[ext_resource type="PackedScene" path="res://features/bakery/world/worktable.tscn" id="e10"]
+[ext_resource type="PackedScene" path="res://features/bakery/world/pantry_cupboard.tscn" id="e11"]
+[ext_resource type="PackedScene" path="res://features/bakery/world/armchair.tscn" id="e12"]
+[ext_resource type="PackedScene" path="res://features/bakery/world/compost_bin.tscn" id="e13"]
+[ext_resource type="PackedScene" path="res://features/bakery/world/plant.tscn" id="e14"]
+[ext_resource type="PackedScene" path="res://features/bakery/world/world_cauldron.tscn" id="e15"]
+[ext_resource type="PackedScene" path="res://features/bakery/world/candle.tscn" id="e16"]
+[ext_resource type="PackedScene" path="res://features/bakery/world/broom_corner.tscn" id="e17"]
+[ext_resource type="PackedScene" path="res://core/world/world_door.tscn" id="e18"]
+[ext_resource type="Script" path="res://core/world/world_spot.gd" id="e19"]
+[ext_resource type="PackedScene" path="res://core/world/world_witch.tscn" id="e20"]
+[ext_resource type="PackedScene" path="res://core/world/world_obi.tscn" id="e21"]
+[ext_resource type="Script" path="res://core/world/follow_camera.gd" id="e22"]
+[ext_resource type="PackedScene" path="res://core/ui/day_hud.tscn" id="e23"]
+[ext_resource type="PackedScene" path="res://core/ui/world_controls.tscn" id="e24"]
+[ext_resource type="PackedScene" path="res://features/bakery/planning_panel.tscn" id="e25"]
+[ext_resource type="PackedScene" path="res://core/ui/inventory_view.tscn" id="e26"]
+[ext_resource type="PackedScene" path="res://features/bakery/compost_panel.tscn" id="e27"]
+[ext_resource type="PackedScene" path="res://features/bakery/garden_panel.tscn" id="e28"]
+[ext_resource type="PackedScene" path="res://features/bakery/day_summary_popup.tscn" id="e29"]
+[ext_resource type="PackedScene" path="res://features/bakery/onboarding_tour.tscn" id="e30"]
 
-[node name="Bakery" type="Control"]
-layout_mode = 3
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-script = ExtResource("1")
+[sub_resource type="Environment" id="environment_0"]
+background_mode = 1
+background_color = Color(0.06, 0.04, 0.08, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.62, 0.55, 0.72, 1)
+ambient_light_energy = 0.55
+tonemap_mode = 2
 
-[node name="Kitchen" type="Control" parent="."]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
+[sub_resource type="StandardMaterial3D" id="standardmaterial3d_1"]
+albedo_color = Color(0.45, 0.3, 0.2, 1)
+roughness = 0.9
 
-[node name="Wall" type="Control" parent="Kitchen"]
-layout_mode = 0
-offset_left = 0.0
-offset_top = 0.0
-offset_right = 1920.0
-offset_bottom = 740.0
-mouse_filter = 2
-script = ExtResource("2")
-color = Color(0.93, 0.82, 0.62, 1)
-font_size = 22
-border_width = 0.0
+[sub_resource type="StandardMaterial3D" id="standardmaterial3d_2"]
+albedo_color = Color(0.62, 0.43, 0.27, 1)
+roughness = 0.9
 
-[node name="WallStripe" type="Control" parent="Kitchen"]
-layout_mode = 0
-offset_left = 0.0
-offset_top = 560.0
-offset_right = 1920.0
-offset_bottom = 584.0
-mouse_filter = 2
-script = ExtResource("2")
-color = Color(0.8, 0.62, 0.4, 1)
-font_size = 22
-border_width = 0.0
+[sub_resource type="StandardMaterial3D" id="standardmaterial3d_3"]
+albedo_color = Color(0.3, 0.2, 0.14, 1)
+roughness = 0.9
 
-[node name="Floor" type="Control" parent="Kitchen"]
-layout_mode = 0
-offset_left = 0.0
-offset_top = 740.0
-offset_right = 1920.0
-offset_bottom = 1080.0
-mouse_filter = 2
-script = ExtResource("2")
-color = Color(0.42, 0.28, 0.18, 1)
-font_size = 22
-border_width = 0.0
+[sub_resource type="BoxMesh" id="boxmesh_4"]
+size = Vector3(14, 1.1, 0.1)
 
-[node name="Window" type="Control" parent="Kitchen"]
-layout_mode = 0
-offset_left = 70.0
-offset_top = 90.0
-offset_right = 400.0
-offset_bottom = 350.0
-mouse_filter = 2
-script = ExtResource("2")
-color = Color(0.62, 0.82, 0.95, 1)
+[sub_resource type="BoxMesh" id="boxmesh_5"]
+size = Vector3(14, 0.08, 0.14)
 
-[node name="WindowCross" type="Control" parent="Kitchen"]
-layout_mode = 0
-offset_left = 70.0
-offset_top = 213.0
-offset_right = 400.0
-offset_bottom = 225.0
-mouse_filter = 2
-script = ExtResource("2")
-color = Color(0.95, 0.95, 0.95, 1)
-font_size = 22
-border_width = 0.0
+[sub_resource type="BoxMesh" id="boxmesh_6"]
+size = Vector3(14.8, 0.3, 0.3)
 
-[node name="Moon" type="Control" parent="Kitchen"]
-layout_mode = 0
-offset_left = 270.0
-offset_top = 130.0
-offset_right = 340.0
-offset_bottom = 200.0
-mouse_filter = 2
-script = ExtResource("2")
-color = Color(1.0, 0.97, 0.75, 1)
-font_size = 22
-border_width = 0.0
+[sub_resource type="BoxMesh" id="boxmesh_7"]
+size = Vector3(0.2, 0.7, 0.2)
 
-[node name="ShelfTop" type="Control" parent="Kitchen"]
-layout_mode = 0
-offset_left = 520.0
-offset_top = 196.0
-offset_right = 1340.0
-offset_bottom = 218.0
-mouse_filter = 2
-script = ExtResource("2")
-color = Color(0.5, 0.32, 0.16, 1)
-font_size = 22
-border_width = 0.0
+[sub_resource type="StandardMaterial3D" id="standardmaterial3d_8"]
+albedo_color = Color(0.5, 0.2, 0.28, 1)
+roughness = 1
 
-[node name="ShelfLow" type="Control" parent="Kitchen"]
-layout_mode = 0
-offset_left = 520.0
-offset_top = 356.0
-offset_right = 1340.0
-offset_bottom = 378.0
-mouse_filter = 2
-script = ExtResource("2")
-color = Color(0.5, 0.32, 0.16, 1)
-font_size = 22
-border_width = 0.0
+[sub_resource type="StandardMaterial3D" id="standardmaterial3d_9"]
+albedo_color = Color(0.66, 0.34, 0.36, 1)
+roughness = 1
 
-[node name="Jar0" type="Control" parent="Kitchen"]
-layout_mode = 0
-offset_left = 560.0
-offset_top = 126.0
-offset_right = 640.0
-offset_bottom = 196.0
-mouse_filter = 2
-script = ExtResource("2")
-color = Color(0.75, 0.2, 0.3, 1)
-label_text = "Jam"
-font_size = 22
-label_color = Color(0.25, 0.15, 0.08, 1)
+[sub_resource type="StandardMaterial3D" id="standardmaterial3d_10"]
+albedo_color = Color(0.86, 0.66, 0.4, 1)
+roughness = 1
 
-[node name="Jar1" type="Control" parent="Kitchen"]
-layout_mode = 0
-offset_left = 690.0
-offset_top = 126.0
-offset_right = 770.0
-offset_bottom = 196.0
-mouse_filter = 2
-script = ExtResource("2")
-color = Color(0.45, 0.6, 0.35, 1)
-label_text = "Tea"
-font_size = 22
-label_color = Color(0.25, 0.15, 0.08, 1)
+[sub_resource type="CylinderMesh" id="cylindermesh_11"]
+top_radius = 1
+bottom_radius = 1
+height = 0.02
+radial_segments = 32
+rings = 1
 
-[node name="Jar2" type="Control" parent="Kitchen"]
-layout_mode = 0
-offset_left = 820.0
-offset_top = 126.0
-offset_right = 900.0
-offset_bottom = 196.0
-mouse_filter = 2
-script = ExtResource("2")
-color = Color(0.9, 0.9, 0.9, 1)
-label_text = "Salt"
-font_size = 22
-label_color = Color(0.25, 0.15, 0.08, 1)
+[sub_resource type="StandardMaterial3D" id="standardmaterial3d_12"]
+albedo_color = Color(0.35, 0.28, 0.2, 1)
+roughness = 1
 
-[node name="Jar3" type="Control" parent="Kitchen"]
-layout_mode = 0
-offset_left = 950.0
-offset_top = 126.0
-offset_right = 1030.0
-offset_bottom = 196.0
-mouse_filter = 2
-script = ExtResource("2")
-color = Color(0.95, 0.75, 0.2, 1)
-label_text = "Honey"
-font_size = 22
-label_color = Color(0.25, 0.15, 0.08, 1)
+[sub_resource type="CylinderMesh" id="cylindermesh_13"]
+top_radius = 1
+bottom_radius = 1
+height = 0.02
+radial_segments = 16
+rings = 1
 
-[node name="Jar4" type="Control" parent="Kitchen"]
-layout_mode = 0
-offset_left = 1080.0
-offset_top = 126.0
-offset_right = 1160.0
-offset_bottom = 196.0
-mouse_filter = 2
-script = ExtResource("2")
-color = Color(0.8, 0.4, 0.15, 1)
-label_text = "Spice"
-font_size = 22
-label_color = Color(0.25, 0.15, 0.08, 1)
+[sub_resource type="StandardMaterial3D" id="standardmaterial3d_14"]
+albedo_color = Color(0.2, 0.14, 0.3, 1)
+roughness = 1
 
-[node name="Jar5" type="Control" parent="Kitchen"]
-layout_mode = 0
-offset_left = 1210.0
-offset_top = 126.0
-offset_right = 1290.0
-offset_bottom = 196.0
-mouse_filter = 2
-script = ExtResource("2")
-color = Color(0.4, 0.22, 0.15, 1)
-label_text = "Cocoa"
-font_size = 22
-label_color = Color(0.25, 0.15, 0.08, 1)
+[sub_resource type="StandardMaterial3D" id="standardmaterial3d_15"]
+albedo_color = Color(1, 0.85, 0.5, 1)
+roughness = 0.9
+shading_mode = 0
+emission_enabled = true
+emission = Color(1, 0.85, 0.5, 1)
+emission_energy_multiplier = 1
 
-[node name="Dish0" type="Control" parent="Kitchen"]
-layout_mode = 0
-offset_left = 580.0
-offset_top = 296.0
-offset_right = 710.0
-offset_bottom = 356.0
-mouse_filter = 2
-script = ExtResource("2")
-color = Color(0.9, 0.9, 0.95, 1)
-label_text = "Plates"
-font_size = 22
-label_color = Color(0.25, 0.15, 0.08, 1)
+[sub_resource type="SphereMesh" id="spheremesh_16"]
+radius = 0.045
+height = 0.09
+radial_segments = 6
+rings = 4
 
-[node name="Dish1" type="Control" parent="Kitchen"]
-layout_mode = 0
-offset_left = 770.0
-offset_top = 296.0
-offset_right = 900.0
-offset_bottom = 356.0
-mouse_filter = 2
-script = ExtResource("2")
-color = Color(0.7, 0.8, 0.9, 1)
-label_text = "Bowls"
-font_size = 22
-label_color = Color(0.25, 0.15, 0.08, 1)
+[node name="Bakery" type="Node3D"]
+script = ExtResource("e0")
 
-[node name="Dish2" type="Control" parent="Kitchen"]
-layout_mode = 0
-offset_left = 960.0
-offset_top = 296.0
-offset_right = 1090.0
-offset_bottom = 356.0
-mouse_filter = 2
-script = ExtResource("2")
-color = Color(0.95, 0.85, 0.8, 1)
-label_text = "Cups"
-font_size = 22
-label_color = Color(0.25, 0.15, 0.08, 1)
+[node name="Environment" type="WorldEnvironment" parent="."]
+environment = SubResource("environment_0")
 
-[node name="Dish3" type="Control" parent="Kitchen"]
-layout_mode = 0
-offset_left = 1150.0
-offset_top = 296.0
-offset_right = 1280.0
-offset_bottom = 356.0
-mouse_filter = 2
-script = ExtResource("2")
-color = Color(0.7, 0.7, 0.72, 1)
-label_text = "Tins"
-font_size = 22
-label_color = Color(0.25, 0.15, 0.08, 1)
+[node name="Lamp" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.9, -0.3, 0.3, 0, 0.7, 0.7, -0.43, -0.63, 0.63, 0, 10, 0)
+light_color = Color(1, 0.86, 0.7, 1)
+light_energy = 0.4
 
-[node name="PotRail" type="Control" parent="Kitchen"]
-layout_mode = 0
-offset_left = 1400.0
-offset_top = 150.0
-offset_right = 1820.0
-offset_bottom = 164.0
-mouse_filter = 2
-script = ExtResource("2")
-color = Color(0.3, 0.3, 0.32, 1)
-font_size = 22
-border_width = 0.0
+[node name="Room" type="Node3D" parent="."]
+script = ExtResource("e1")
 
-[node name="Hanging0" type="Control" parent="Kitchen"]
-layout_mode = 0
-offset_left = 1430.0
-offset_top = 164.0
-offset_right = 1520.0
-offset_bottom = 284.0
-mouse_filter = 2
-script = ExtResource("2")
-color = Color(0.55, 0.55, 0.6, 1)
-label_text = "Ladle"
-font_size = 22
+[node name="Floor" parent="Room" instance=ExtResource("e2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.2)
+size = Vector2(14, 8.4)
+tint = Color(0.82, 0.6, 0.42, 1)
+texture_metres = 2.0
+planks = true
 
-[node name="Hanging1" type="Control" parent="Kitchen"]
-layout_mode = 0
-offset_left = 1560.0
-offset_top = 164.0
-offset_right = 1650.0
-offset_bottom = 284.0
-mouse_filter = 2
-script = ExtResource("2")
-color = Color(0.55, 0.55, 0.6, 1)
-label_text = "Pan"
-font_size = 22
+[node name="BackWall" parent="Room" instance=ExtResource("e3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -4.65)
+size = Vector3(14.8, 3.4, 0.5)
+color = Color(0.9, 0.74, 0.56, 1)
 
-[node name="Hanging2" type="Control" parent="Kitchen"]
-layout_mode = 0
-offset_left = 1690.0
-offset_top = 164.0
-offset_right = 1780.0
-offset_bottom = 284.0
-mouse_filter = 2
-script = ExtResource("2")
-color = Color(0.55, 0.55, 0.6, 1)
-label_text = "Whisk"
-font_size = 22
+[node name="LeftWall" parent="Room" instance=ExtResource("e3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.15, 0, -0.2)
+size = Vector3(0.5, 1.9, 8.9)
+color = Color(0.78, 0.62, 0.46, 1)
 
-[node name="Oven" type="Control" parent="Kitchen"]
-layout_mode = 0
-offset_left = 50.0
-offset_top = 430.0
-offset_right = 450.0
-offset_bottom = 790.0
-mouse_filter = 2
-script = ExtResource("2")
-color = Color(0.28, 0.28, 0.3, 1)
-font_size = 22
-border_width = 5.0
+[node name="RightWall" parent="Room" instance=ExtResource("e3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.15, 0, -0.2)
+size = Vector3(0.5, 1.9, 8.9)
+color = Color(0.78, 0.62, 0.46, 1)
 
-[node name="OvenLabel" type="Control" parent="Kitchen"]
-layout_mode = 0
-offset_left = 50.0
-offset_top = 440.0
-offset_right = 450.0
-offset_bottom = 480.0
-mouse_filter = 2
-script = ExtResource("2")
-color = Color(0.28, 0.28, 0.3, 1)
-label_text = "Oven"
-font_size = 30
-label_color = Color(0.85, 0.85, 0.85, 1)
-border_width = 0.0
+[node name="FrontWall" parent="Room" instance=ExtResource("e3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 4.15)
+size = Vector3(14.8, 0.45, 0.5)
+color = Color(0.45, 0.3, 0.2, 1)
 
-[node name="OvenGlass" type="Control" parent="Kitchen"]
-layout_mode = 0
-offset_left = 100.0
-offset_top = 500.0
-offset_right = 400.0
-offset_bottom = 700.0
-mouse_filter = 2
-script = ExtResource("2")
-color = Color(0.95, 0.5, 0.15, 1)
-font_size = 22
-border_width = 6.0
+[node name="Wainscot" type="MeshInstance3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, -4.35)
+mesh = SubResource("boxmesh_4")
+material_override = SubResource("standardmaterial3d_1")
+cast_shadow = 0
 
-[node name="Counter" type="Control" parent="Kitchen"]
-layout_mode = 0
-offset_left = 0.0
-offset_top = 770.0
-offset_right = 1920.0
-offset_bottom = 820.0
-mouse_filter = 2
-script = ExtResource("2")
-color = Color(0.35, 0.22, 0.12, 1)
-font_size = 22
-border_width = 0.0
+[node name="Rail" type="MeshInstance3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.12, -4.32)
+mesh = SubResource("boxmesh_5")
+material_override = SubResource("standardmaterial3d_2")
+cast_shadow = 0
 
-[node name="Rug" type="Control" parent="Kitchen"]
-layout_mode = 0
-offset_left = 760.0
-offset_top = 900.0
-offset_right = 1280.0
-offset_bottom = 1020.0
-mouse_filter = 2
-script = ExtResource("2")
-color = Color(0.55, 0.25, 0.3, 1)
-font_size = 22
-border_width = 0.0
+[node name="Beam" type="MeshInstance3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.28, -4.3)
+mesh = SubResource("boxmesh_6")
+material_override = SubResource("standardmaterial3d_3")
+cast_shadow = 0
 
-[node name="InventoryButton" parent="." instance=ExtResource("3")]
+[node name="Post" type="MeshInstance3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.8, 2.9, -4.25)
+mesh = SubResource("boxmesh_7")
+material_override = SubResource("standardmaterial3d_3")
+cast_shadow = 0
+
+[node name="Post2" type="MeshInstance3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 2.9, -4.25)
+mesh = SubResource("boxmesh_7")
+material_override = SubResource("standardmaterial3d_3")
+cast_shadow = 0
+
+[node name="Post3" type="MeshInstance3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.9, -4.25)
+mesh = SubResource("boxmesh_7")
+material_override = SubResource("standardmaterial3d_3")
+cast_shadow = 0
+
+[node name="Post4" type="MeshInstance3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 2.9, -4.25)
+mesh = SubResource("boxmesh_7")
+material_override = SubResource("standardmaterial3d_3")
+cast_shadow = 0
+
+[node name="Post5" type="MeshInstance3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.8, 2.9, -4.25)
+mesh = SubResource("boxmesh_7")
+material_override = SubResource("standardmaterial3d_3")
+cast_shadow = 0
+
+[node name="Rug" type="MeshInstance3D" parent="Room"]
+transform = Transform3D(3.4, 0, 0, 0, 1, 0, 0, 0, 2.4, 0.1, 0.012, 0)
+mesh = SubResource("cylindermesh_11")
+material_override = SubResource("standardmaterial3d_8")
+cast_shadow = 0
+
+[node name="RugInner" type="MeshInstance3D" parent="Room"]
+transform = Transform3D(3, 0, 0, 0, 1, 0, 0, 0, 2.05, 0.1, 0.02, 0)
+mesh = SubResource("cylindermesh_11")
+material_override = SubResource("standardmaterial3d_9")
+cast_shadow = 0
+
+[node name="RugBand" type="MeshInstance3D" parent="Room"]
+transform = Transform3D(2.55, 0, 0, 0, 1, 0, 0, 0, 1.7, 0.1, 0.028, 0)
+mesh = SubResource("cylindermesh_11")
+material_override = SubResource("standardmaterial3d_10")
+cast_shadow = 0
+
+[node name="RugCentre" type="MeshInstance3D" parent="Room"]
+transform = Transform3D(2.35, 0, 0, 0, 1, 0, 0, 0, 1.5, 0.1, 0.034, 0)
+mesh = SubResource("cylindermesh_11")
+material_override = SubResource("standardmaterial3d_8")
+cast_shadow = 0
+
+[node name="Doormat" type="MeshInstance3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 0.45, 3.5, 0.012, -3.3)
+mesh = SubResource("cylindermesh_13")
+material_override = SubResource("standardmaterial3d_12")
+cast_shadow = 0
+
+[node name="AbyssMat" type="MeshInstance3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 0.45, 5.6, 0.012, -3.3)
+mesh = SubResource("cylindermesh_13")
+material_override = SubResource("standardmaterial3d_14")
+cast_shadow = 0
+
+[node name="Props" type="Node3D" parent="."]
+script = ExtResource("e1")
+
+[node name="Oven" parent="Props" instance=ExtResource("e4")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.5, 0, -4.4)
+
+[node name="PanRack" parent="Props" instance=ExtResource("e5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.5, 0.15, -3.55)
+
+[node name="Window" parent="Props" instance=ExtResource("e6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.2, 0, -4.4)
+
+[node name="WoodPile" parent="Props" instance=ExtResource("e7")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.2, 0, -4.05)
+
+[node name="Shelf" parent="Props" instance=ExtResource("e8")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.2, 0, -4.4)
+
+[node name="Herbs" parent="Props" instance=ExtResource("e9")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.2, 0, -4.4)
+
+[node name="Worktable" parent="Props" instance=ExtResource("e10")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.2, 0, -3.85)
+
+[node name="Pantry" parent="Props" instance=ExtResource("e11")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.6, 0, 0.2)
+
+[node name="Armchair" parent="Props" instance=ExtResource("e12")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.7, 0, -2.3)
+
+[node name="Compost" parent="Props" instance=ExtResource("e13")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.8, 0, 0.6)
+
+[node name="FernRight" parent="Props" instance=ExtResource("e14")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.4, 0, -2.4)
+
+[node name="FernFront" parent="Props" instance=ExtResource("e14")]
+transform = Transform3D(1.15, 0, 0, 0, 1.15, 0, 0, 0, 1.15, -6.2, 0, 3)
+
+[node name="Cauldron" parent="Props" instance=ExtResource("e15")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1)
 unique_name_in_owner = true
-layout_mode = 0
-offset_left = 500.0
-offset_top = 420.0
-offset_right = 780.0
-offset_bottom = 780.0
-spot_label = "Pantry\n(Inventory)"
-art_color = Color(0.6, 0.4, 0.22, 1)
 
-[node name="TableButton" parent="." instance=ExtResource("3")]
-unique_name_in_owner = true
-layout_mode = 0
-offset_left = 960.0
-offset_top = 560.0
-offset_right = 1380.0
-offset_bottom = 800.0
-tooltip_text = "Cauldron: open the spell book (recipes, upgrades, familiars)"
-spot_label = ""
-art_color = Color(0, 0, 0, 0)
-art_scene = ExtResource("13")
+[node name="FloorCandle0" parent="Props" instance=ExtResource("e16")]
+transform = Transform3D(1.6, 0, 0, 0, 1.6, 0, 0, 0, 1.6, -2.4, 0, 0.9)
 
-[node name="DoorButton" parent="." instance=ExtResource("3")]
-unique_name_in_owner = true
-layout_mode = 0
-offset_left = 1560.0
-offset_top = 330.0
-offset_right = 1860.0
-offset_bottom = 800.0
-spot_label = "Door to\nthe Abyss"
-art_color = Color(0.25, 0.15, 0.4, 1)
+[node name="FloorCandle1" parent="Props" instance=ExtResource("e16")]
+transform = Transform3D(1.6, 0, 0, 0, 1.6, 0, 0, 0, 1.6, -2.1, 0, 1.1)
 
-[node name="CompostButton" parent="." instance=ExtResource("3")]
-unique_name_in_owner = true
-layout_mode = 0
-offset_left = 1600.0
-offset_top = 830.0
-offset_right = 1830.0
-offset_bottom = 1040.0
-spot_label = "Compost\nbin"
-art_color = Color(0.36, 0.45, 0.22, 1)
+[node name="FloorCandle2" parent="Props" instance=ExtResource("e16")]
+transform = Transform3D(1.6, 0, 0, 0, 1.6, 0, 0, 0, 1.6, -2.55, 0, 1.2)
 
-[node name="ShopButton" parent="." instance=ExtResource("3")]
-unique_name_in_owner = true
-layout_mode = 0
-offset_left = 1190.0
-offset_top = 396.0
-offset_right = 1470.0
-offset_bottom = 550.0
-spot_label = "Shop front\n(serving hatch)"
-art_color = Color(0.55, 0.3, 0.32, 1)
+[node name="FloorCandle3" parent="Props" instance=ExtResource("e16")]
+transform = Transform3D(1.6, 0, 0, 0, 1.6, 0, 0, 0, 1.6, 2.9, 0, 1)
 
-[node name="GardenButton" parent="." instance=ExtResource("3")]
+[node name="FloorCandle4" parent="Props" instance=ExtResource("e16")]
+transform = Transform3D(1.6, 0, 0, 0, 1.6, 0, 0, 0, 1.6, 3.2, 0, 1.2)
+
+[node name="BroomCorner" parent="Props" instance=ExtResource("e17")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.9, 0, -4.4)
 unique_name_in_owner = true
+
+[node name="Fairy0_1" type="MeshInstance3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.95, 2.9428, -3.78)
+mesh = SubResource("spheremesh_16")
+material_override = SubResource("standardmaterial3d_15")
+cast_shadow = 0
+
+[node name="Fairy0_2" type="MeshInstance3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.4, 2.852, -3.78)
+mesh = SubResource("spheremesh_16")
+material_override = SubResource("standardmaterial3d_15")
+cast_shadow = 0
+
+[node name="Fairy0_3" type="MeshInstance3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.85, 2.7913, -3.78)
+mesh = SubResource("spheremesh_16")
+material_override = SubResource("standardmaterial3d_15")
+cast_shadow = 0
+
+[node name="Fairy0_4" type="MeshInstance3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.3, 2.77, -3.78)
+mesh = SubResource("spheremesh_16")
+material_override = SubResource("standardmaterial3d_15")
+cast_shadow = 0
+
+[node name="Fairy0_5" type="MeshInstance3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.75, 2.7913, -3.78)
+mesh = SubResource("spheremesh_16")
+material_override = SubResource("standardmaterial3d_15")
+cast_shadow = 0
+
+[node name="Fairy0_6" type="MeshInstance3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.2, 2.852, -3.78)
+mesh = SubResource("spheremesh_16")
+material_override = SubResource("standardmaterial3d_15")
+cast_shadow = 0
+
+[node name="Fairy0_7" type="MeshInstance3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.65, 2.9428, -3.78)
+mesh = SubResource("spheremesh_16")
+material_override = SubResource("standardmaterial3d_15")
+cast_shadow = 0
+
+[node name="Fairy1_1" type="MeshInstance3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.55, 2.9428, -3.78)
+mesh = SubResource("spheremesh_16")
+material_override = SubResource("standardmaterial3d_15")
+cast_shadow = 0
+
+[node name="Fairy1_2" type="MeshInstance3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 2.852, -3.78)
+mesh = SubResource("spheremesh_16")
+material_override = SubResource("standardmaterial3d_15")
+cast_shadow = 0
+
+[node name="Fairy1_3" type="MeshInstance3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.45, 2.7913, -3.78)
+mesh = SubResource("spheremesh_16")
+material_override = SubResource("standardmaterial3d_15")
+cast_shadow = 0
+
+[node name="Fairy1_4" type="MeshInstance3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.1, 2.77, -3.78)
+mesh = SubResource("spheremesh_16")
+material_override = SubResource("standardmaterial3d_15")
+cast_shadow = 0
+
+[node name="Fairy1_5" type="MeshInstance3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.65, 2.7913, -3.78)
+mesh = SubResource("spheremesh_16")
+material_override = SubResource("standardmaterial3d_15")
+cast_shadow = 0
+
+[node name="Fairy1_6" type="MeshInstance3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.2, 2.852, -3.78)
+mesh = SubResource("spheremesh_16")
+material_override = SubResource("standardmaterial3d_15")
+cast_shadow = 0
+
+[node name="Fairy1_7" type="MeshInstance3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.75, 2.9428, -3.78)
+mesh = SubResource("spheremesh_16")
+material_override = SubResource("standardmaterial3d_15")
+cast_shadow = 0
+
+[node name="Fairy2_1" type="MeshInstance3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.85, 2.9428, -3.78)
+mesh = SubResource("spheremesh_16")
+material_override = SubResource("standardmaterial3d_15")
+cast_shadow = 0
+
+[node name="Fairy2_2" type="MeshInstance3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.4, 2.852, -3.78)
+mesh = SubResource("spheremesh_16")
+material_override = SubResource("standardmaterial3d_15")
+cast_shadow = 0
+
+[node name="Fairy2_3" type="MeshInstance3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.95, 2.7913, -3.78)
+mesh = SubResource("spheremesh_16")
+material_override = SubResource("standardmaterial3d_15")
+cast_shadow = 0
+
+[node name="Fairy2_4" type="MeshInstance3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.5, 2.77, -3.78)
+mesh = SubResource("spheremesh_16")
+material_override = SubResource("standardmaterial3d_15")
+cast_shadow = 0
+
+[node name="Fairy2_5" type="MeshInstance3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.05, 2.7913, -3.78)
+mesh = SubResource("spheremesh_16")
+material_override = SubResource("standardmaterial3d_15")
+cast_shadow = 0
+
+[node name="Fairy2_6" type="MeshInstance3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.6, 2.852, -3.78)
+mesh = SubResource("spheremesh_16")
+material_override = SubResource("standardmaterial3d_15")
+cast_shadow = 0
+
+[node name="Fairy2_7" type="MeshInstance3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.15, 2.9428, -3.78)
+mesh = SubResource("spheremesh_16")
+material_override = SubResource("standardmaterial3d_15")
+cast_shadow = 0
+
+[node name="ShopDoor" parent="Props" instance=ExtResource("e18")]
+transform = Transform3D(0.9, 0, 0, 0, 0.9, 0, 0, 0, 0.9, 3.5, 0, -4.2)
+sign_text = "Shop"
+reach = 1.7
+panel_color = Color(0.62, 0.4, 0.22, 1)
+glow_color = Color(1, 0.85, 0.5, 0.26)
+glow_energy = 0.9
+glow_range = 4.5
+prompt_height = 3.6
+unique_name_in_owner = true
+
+[node name="AbyssDoor" parent="Props" instance=ExtResource("e18")]
+transform = Transform3D(0.9, 0, 0, 0, 0.9, 0, 0, 0, 0.9, 5.6, 0, -4.2)
+sign_text = "The Abyss"
+sign_color = Color(0.82, 0.68, 1, 1)
+reach = 1.7
+panel_color = Color(0.2, 0.12, 0.32, 1)
+frame_color = Color(0.18, 0.12, 0.24, 1)
+glow_color = Color(0.62, 0.36, 1, 0.34)
+glow_energy = 1.3
+glow_range = 4.0
+prompt_height = 3.6
+unique_name_in_owner = true
+
+[node name="GardenDoor" parent="Props" instance=ExtResource("e18")]
+transform = Transform3D(0.9, 0, 0, 0, 0.9, 0, 0, 0, 0.9, -5.9, 0, -4.2)
+sign_text = "Garden"
+sign_color = Color(0.75, 1, 0.7, 1)
+reach = 1.7
+panel_color = Color(0.3, 0.5, 0.28, 1)
+glow_color = Color(0.5, 1, 0.5, 0.2)
+glow_energy = 0.6
+glow_range = 3.5
+prompt_height = 3.6
 visible = false
-layout_mode = 0
-offset_left = 1310.0
-offset_top = 830.0
-offset_right = 1570.0
-offset_bottom = 950.0
-tooltip_text = "Back door to the kitchen garden"
-spot_label = "Garden\n(back door)"
-art_color = Color(0.32, 0.55, 0.3, 1)
-
-[node name="Title" type="Label" parent="."]
-theme_type_variation = &"TextHeading"
-layout_mode = 0
-offset_left = 40.0
-offset_top = 20.0
-offset_right = 700.0
-offset_bottom = 70.0
-theme_override_colors/font_color = Color(0.25, 0.15, 0.08, 1)
-text = "Spirit Bakery - Kitchen"
-
-[node name="Hint" type="Label" parent="."]
-layout_mode = 0
-offset_left = 120.0
-offset_top = 990.0
-offset_right = 1560.0
-offset_bottom = 1040.0
-theme_override_colors/font_color = Color(1, 0.95, 0.85, 1)
-text = "Cauldron: bake   Shop: sell   Pantry: stock   Door: the Abyss   Moon: sleep"
-horizontal_alignment = 1
-
-[node name="DayHud" parent="." instance=ExtResource("8")]
 unique_name_in_owner = true
+
+[node name="Markers" type="Node3D" parent="."]
+
+[node name="FromCauldron" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.2, 0, 1.2)
+unique_name_in_owner = true
+
+[node name="FromShop" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.5, 0, -2.7)
+unique_name_in_owner = true
+
+[node name="FromAbyss" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.6, 0, -2.7)
+unique_name_in_owner = true
+
+[node name="CauldronSpot" type="Marker3D" parent="Markers"]
+script = ExtResource("e19")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1)
+reach = 2.5
+prompt_height = 2.4
+unique_name_in_owner = true
+
+[node name="PantrySpot" type="Marker3D" parent="Markers"]
+script = ExtResource("e19")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.6, 0, 1.2)
+reach = 1.8
+prompt_height = 2.6
+unique_name_in_owner = true
+
+[node name="CompostSpot" type="Marker3D" parent="Markers"]
+script = ExtResource("e19")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.8, 0, 1.6)
+reach = 1.7
+prompt_height = 1.8
+unique_name_in_owner = true
+
+[node name="Witch" parent="." instance=ExtResource("e20")]
+unique_name_in_owner = true
+
+[node name="Obi" parent="." instance=ExtResource("e21")]
+unique_name_in_owner = true
+
+[node name="Camera" type="Camera3D" parent="." node_paths=PackedStringArray("editor_focus")]
+script = ExtResource("e22")
+unique_name_in_owner = true
+current = true
+fov = 45.0
+far = 200.0
+extra_distance = 0.0
+focus_shift = Vector3(0, 0, -0.4)
+editor_focus = NodePath("../Markers/FromCauldron")
+
+[node name="HudLayer" type="CanvasLayer" parent="."]
+
+[node name="DayHud" parent="HudLayer" instance=ExtResource("e23")]
 layout_mode = 1
-
-[node name="PlanningPanel" parent="." instance=ExtResource("4")]
 unique_name_in_owner = true
+
+[node name="WorldControls" parent="HudLayer" instance=ExtResource("e24")]
+layout_mode = 1
+unique_name_in_owner = true
+
+[node name="PlanningPanel" parent="HudLayer" instance=ExtResource("e25")]
 visible = false
 layout_mode = 1
-
-[node name="InventoryPanel" parent="." instance=ExtResource("5")]
 unique_name_in_owner = true
+
+[node name="InventoryPanel" parent="HudLayer" instance=ExtResource("e26")]
 visible = false
 layout_mode = 1
-
-[node name="CompostPanel" parent="." instance=ExtResource("6")]
 unique_name_in_owner = true
+
+[node name="CompostPanel" parent="HudLayer" instance=ExtResource("e27")]
 visible = false
 layout_mode = 1
-
-[node name="GardenPanel" parent="." instance=ExtResource("12")]
 unique_name_in_owner = true
+
+[node name="GardenPanel" parent="HudLayer" instance=ExtResource("e28")]
 visible = false
 layout_mode = 1
-
-[node name="DaySummaryPopup" parent="." instance=ExtResource("10")]
 unique_name_in_owner = true
+
+[node name="DaySummaryPopup" parent="HudLayer" instance=ExtResource("e29")]
 visible = false
 layout_mode = 1
-
-[node name="OnboardingTour" parent="." instance=ExtResource("7")]
 unique_name_in_owner = true
+
+[node name="OnboardingTour" parent="HudLayer" instance=ExtResource("e30")]
 visible = false
 layout_mode = 1
+unique_name_in_owner = true
 
-[node name="InputBlocker" type="Control" parent="."]
+[node name="InputBlocker" type="Control" parent="HudLayer"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 1

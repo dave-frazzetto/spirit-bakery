@@ -139,10 +139,10 @@ func _random_turn(scene: CombatScene, engine: CombatEngine) -> void:
 
 
 #region Dungeon
-## Presses the Door in the bakery and returns the dungeon host, switched to instant playback and with its run
+## Walks through the Abyss door of the bakery and returns the dungeon host, switched to instant playback and with its run
 ## reseeded to [param run_seed] (the door starts an unseeded run, so rewards would otherwise be random).
 func enter_dungeon(bakery: Node, run_seed: int = -1) -> DungeonRun:
-	press(bakery, "DoorButton")
+	bakery.enter_dungeon()
 	var dungeon: DungeonRun = await wait_for_scene(&"dungeon") as DungeonRun
 	if dungeon == null:
 		return null
