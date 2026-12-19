@@ -366,20 +366,41 @@ func _fit_art() -> void:
 	_fitted_width = _rules_label.size.x
 	if _fitted_width < SIZE.x * 0.5:
 		return
-	var vbox: Control = _art.get_parent() as Control
-	var excess: float = vbox.get_combined_minimum_size().y + 16.0 - SIZE.y
+	var excess: float = _content_height() + 2.0 * CONTENT_MARGIN - SIZE.y
 	if excess > 0.0:
 		_art.custom_minimum_size.y = maxf(MIN_ART_HEIGHT, ART_HEIGHT - excess)
 		excess -= ART_HEIGHT - _art.custom_minimum_size.y
 	if excess > 0.0:
 		# Still too tall (a merged card): tighter lines, then no art strip at all.
 		_rules_label.add_theme_constant_override(&"line_separation", -9)
-		excess = vbox.get_combined_minimum_size().y + 16.0 - SIZE.y
+		excess = _content_height() + 2.0 * CONTENT_MARGIN - SIZE.y
 		if excess > 0.0:
 			_art.visible = false
 	# Outside a container nothing shrinks the card back from the tall column measured before the first layout.
 	if not get_parent() is Container and size.y > SIZE.y:
 		size.y = SIZE.y
+
+
+## The height the content needs, from its parts, measured at the widths they will have: the name and the rules text wrap,
+## and until the containers sort again (a reward card's face is hidden until it flips) a label can still have a stale
+## narrow width, so its cached minimum height is a tall column. That shrank the art of short cards and hid it on others.
+func _content_height() -> float:
+	var vbox: VBoxContainer = _art.get_parent() as VBoxContainer
+	var height: float = 0.0
+	var shown: int = 0
+	for part: Node in vbox.get_children():
+		var control := part as Control
+		if control == null or not control.visible:
+			continue
+		shown += 1
+		if control == _rules_label:
+			height += _rules_label.get_content_height()
+		elif control == _header:
+			_name_label.size.x = _name_width()
+			height += maxf(_cost_label.get_combined_minimum_size().y, _name_label.get_minimum_size().y)
+		else:
+			height += control.get_combined_minimum_size().y
+	return height + maxf(shown - 1, 0) * vbox.get_theme_constant(&"separation")
 
 
 ## The rules text got another width (the first layout): its height changed too.
@@ -391,12 +412,16 @@ func _on_rules_resized() -> void:
 ## Long names (merged cards) drop to the readable minimum, then wrap onto more lines (the label autowraps).
 func _fit_name() -> void:
 	var font: Font = _name_label.get_theme_font(&"font")
-	# The name shares its row with the cost corner, between the card's margins.
-	var width: float = SIZE.x - 2.0 * CONTENT_MARGIN - _cost_label.custom_minimum_size.x
+	var width: float = _name_width()
 	var role := TextStyle.Role.BODY
 	if font != null and font.get_string_size(_name_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, TextStyle.px(role)).x > width:
 		role = TextStyle.Role.SMALL
 	_name_label.theme_type_variation = TextStyle.label_type(role)
+
+
+## The name's width: it shares its row with the cost corner, between the card's margins.
+func _name_width() -> float:
+	return SIZE.x - 2.0 * CONTENT_MARGIN - _cost_label.custom_minimum_size.x
 
 
 func _refresh_cost() -> void:
