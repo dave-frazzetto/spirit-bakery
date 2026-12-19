@@ -773,12 +773,14 @@ func _add_enemy_view(enemy: Combatant, slot: int) -> CombatantView:
 	view.aim_color = aim_color
 	_views[enemy] = view
 	_slots[enemy] = slot
-	var zone_id := StringName(ZONE_AIM_PREFIX + str(slot))
-	_aim_zones[zone_id] = enemy
-	_drag.register_zone(zone_id, view, _aim_zone_margins(slot))
-	view.set_hover_margins(_aim_zone_margins(slot))
 	if is_overlay():
 		view.set_badge_only(true)
+		# The intent and the health bar over the head, what the enemy carries under its feet.
+		view.set_split_badges(_stage.splits_badges(slot))
+	var zone_id := StringName(ZONE_AIM_PREFIX + str(slot))
+	_aim_zones[zone_id] = enemy
+	_drag.register_zone(zone_id, view.get_drop_area(), _aim_zone_margins(slot))
+	view.set_hover_margins(_aim_zone_margins(slot))
 	return view
 
 
@@ -788,6 +790,9 @@ func _aim_zone_margins(slot: int) -> Vector4:
 	if not is_overlay():
 		return Vector4.ZERO
 	var pad: float = overlay_aim_zone_padding
+	if _stage.splits_badges(slot):
+		# The area spans from the head column to the foot column, the actor is inside it.
+		return Vector4(pad, pad, pad, pad)
 	var reach: float = pad + overlay_aim_zone_actor_reach
 	return Vector4(pad, reach, pad, pad) if _stage.is_anchor_below(slot) else Vector4(pad, pad, pad, reach)
 
@@ -803,18 +808,28 @@ func _apply_overlay_look() -> void:
 
 
 ## Overlay mode: every badge column sits on its actor's anchor in the world (above it, or below it when the
-## stage says so).
+## stage says so); an enemy's badges are two columns, intent and health over its head, the rest under its feet.
 func _follow_anchors(delta: float = 0.0, snap: bool = false) -> void:
 	var sizes: Dictionary[int, Vector2] = {}
 	for who: Combatant in _views:
-		sizes[_slots.get(who, CombatStage.WITCH)] = _views[who].get_badge_size()
+		var slot: int = _slots.get(who, CombatStage.WITCH)
+		sizes[slot] = _views[who].get_badge_size()
+		if _views[who].is_split():
+			sizes[CombatStage.feet_key(slot)] = _views[who].get_feet_size()
 	sizes[CombatStage.FAMILIAR] = _obi_view.get_badge_size()
 	# The stage may slide overlapping badges apart (SDD 9, D8); the base stage returns the raw anchors.
 	var anchors: Dictionary[int, Vector2] = _stage.resolve_badge_anchors(sizes, delta, snap)
 	for who: Combatant in _views:
-		var slot: int = _slots.get(who, CombatStage.WITCH)
-		_views[who].place_at_anchor(anchors.get(slot, Vector2.INF), _stage.is_anchor_below(slot))
+		_place_view(_views[who], _slots.get(who, CombatStage.WITCH), anchors)
 	_obi_view.place_at_anchor(anchors.get(CombatStage.FAMILIAR, Vector2.INF), _stage.is_anchor_below(CombatStage.FAMILIAR))
+
+
+## Puts [param view] of [param slot] on its resolved [param anchors].
+func _place_view(view: CombatantView, slot: int, anchors: Dictionary[int, Vector2]) -> void:
+	if view.is_split():
+		view.place_split(anchors.get(slot, Vector2.INF), anchors.get(CombatStage.feet_key(slot), Vector2.INF))
+	else:
+		view.place_at_anchor(anchors.get(slot, Vector2.INF), _stage.is_anchor_below(slot))
 
 
 func _fade_in() -> void:
@@ -1023,6 +1038,11 @@ func _aim_snap_point(enemy: Combatant) -> Vector2:
 		return Vector2(body.get_center().x, body.position.y + body.size.y * aim_snap_body_height)
 	var slot: int = _slots.get(enemy, 0)
 	var anchor: Vector2 = _stage.get_screen_anchor(slot)
+	if view.is_split():
+		# Between the two columns stands the actor itself.
+		var body: Vector2 = _stage.get_screen_point(slot)
+		if body.is_finite():
+			return body
 	if not anchor.is_finite():
 		return view.get_global_rect().get_center()
 	return anchor + Vector2(0.0, -overlay_aim_snap_offset if _stage.is_anchor_below(slot) else overlay_aim_snap_offset)
@@ -2023,7 +2043,7 @@ func _play_spawn(event: CombatEvent) -> void:
 		var living: int = _engine.enemies.filter(func(e: Combatant) -> bool: return e.is_alive()).size()
 		_enemy_row.add_theme_constant_override(&"separation", 24 if living <= 3 else 8)
 	else:
-		view.place_at_anchor(_stage.get_screen_anchor(slot), _stage.is_anchor_below(slot))
+		_place_view(view, slot, {slot: _stage.get_screen_anchor(slot), CombatStage.feet_key(slot): _stage.get_feet_anchor(slot)})
 	_refresh_combatant(enemy)
 	view.play_flash(Color(1, 1, 1), _beat())
 	view.spawn_popup("Spawned", status_color, _beat() * popup_beats)

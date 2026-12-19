@@ -216,3 +216,57 @@ func test_badges_follow_the_resolved_anchors_while_other_reads_stay_raw() -> voi
 	for size: Vector2 in stage.sizes_seen.values():
 		assert_gt(size.x, 0.0)
 	scene.finish(false)
+
+
+## A stage whose enemies have split badges: the head column anchors at (x, 300), the feet column at (x, 560).
+class SplitStage:
+	extends FakeStage
+	var feet: Dictionary[int, Vector2] = {0: Vector2(1100, 560), 1: Vector2(1400, 560)}
+
+	func _init() -> void:
+		anchors[0] = Vector2(1100, 300)
+		anchors[1] = Vector2(1400, 300)
+
+	func splits_badges(slot: int) -> bool:
+		return slot >= 0
+
+	func get_feet_anchor(slot: int) -> Vector2:
+		return feet.get(slot, Vector2.INF)
+
+	func get_screen_point(slot: int) -> Vector2:
+		return (anchors[slot] + feet[slot]) * 0.5 if anchors.has(slot) and feet.has(slot) else Vector2.INF
+
+
+func test_enemy_badges_split_into_a_head_column_and_a_feet_column() -> void:
+	var req: CombatRequest = D.request([K.card(1, [])], [K.shielded_enemy(10, 2, [], "A"), K.enemy(10, [], "B")], 20, 3)
+	var stage := SplitStage.new()
+	var scene: CombatScene = await _overlay(req, stage)
+	await get_tree().process_frame
+	var engine: CombatEngine = scene.get_engine()
+	var witch_view: CombatantView = scene.get_combatant_view(engine.witch)
+	assert_false(witch_view.is_split(), "the witch keeps one column")
+	var view: CombatantView = scene.get_combatant_view(engine.enemies[0])
+	assert_true(view.is_split())
+	# The head column stands on its anchor, the feet column hangs from its own.
+	var head_bottom: Vector2 = view.get_global_rect().position + Vector2(view.size.x * 0.5, view.size.y)
+	assert_almost_eq(head_bottom, stage.anchors[0], Vector2.ONE, "the intent and health bar stand on the head anchor")
+	var feet: Rect2 = view.get_feet_global_rect()
+	assert_almost_eq(feet.position + Vector2(feet.size.x * 0.5, 0.0), stage.feet[0], Vector2.ONE, "the effects hang from the feet")
+	# Statuses, block and traits are in the feet column, health stays in the head column.
+	view.show_block(5)
+	view.show_statuses([{"id": &"weak", "name": "Weak", "stacks": 2, "shows_stacks": true, "color": Color.GREEN, "description": "Hits weaker."}] as Array[Dictionary], 1, 2)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	feet = view.get_feet_global_rect()
+	var icon: BadgeIcon = view.get_status_row().get_icon(0)
+	assert_not_null(icon)
+	assert_true(feet.encloses(icon.get_global_rect()), "a status icon is in the feet column")
+	assert_false(view.get_global_rect().intersects(icon.get_global_rect()), "not in the head column")
+	assert_true(view.intent_tooltip_at(icon.get_global_rect().get_center()).contains("Shield"), "its tooltip answers a touch or hover over it")
+	# A card dropped anywhere from the head column to the feet column, actor included, aims at this enemy.
+	var zone: Rect2 = scene._drag.get_zone_rect(&"aim_0")
+	assert_true(zone.has_point(stage.get_screen_point(0)), "the actor is inside the drop zone")
+	assert_true(zone.has_point(stage.feet[0] + Vector2(0, 20)), "and so are the effects")
+	assert_true(zone.has_point(stage.anchors[0] - Vector2(0, 20)), "and the intent")
+	assert_false(zone.has_point(stage.anchors[1]), "but not the neighbour")
+	scene.finish(false)

@@ -6,9 +6,10 @@ extends CombatStage
 
 ## Metres above an actor's drawn top where its badges are anchored.
 var anchor_above: float = 0.2
-## Enemy badges (health, block, statuses, intents) stand above their heads (the depth formation, where the party
-## stands south of them). Off: every badge hangs below its feet, as in the flat row. The witch's and Obi's always
-## hang below their feet, on the ground, so they never cover the enemies she faces.
+## Enemy badges are split: the intent and the health bar stand above the head, everything the enemy carries (block,
+## statuses with their stacks, shield charges, Swell, traits) hangs under its feet. Off: one column below the feet.
+## The witch's and Obi's always hang in one column below their feet, on the ground, so they never cover the enemies
+## she faces.
 var enemy_badges_above: bool = false
 ## Metres below the feet (towards the camera) where the hanging badges start.
 var below_feet_offset: float = 0.1
@@ -93,11 +94,29 @@ func get_screen_anchor(slot: int) -> Vector2:
 	var lift: float = back_row_badge_lift if actor.global_position.z < spawn_row_split_z else 0.0
 	var point: Vector3 = actor.get_top_global(anchor_above + lift)
 	if is_anchor_below(slot):
-		# Just in front of the feet (towards the camera): on screen that is just under the actor.
-		point = actor.global_position + _ground_towards_camera() * below_feet_offset
+		point = _feet_point(actor)
 	if _camera.is_position_behind(point):
 		return Vector2.INF
 	return _camera.unproject_position(point)
+
+
+func splits_badges(slot: int) -> bool:
+	return slot >= 0 and enemy_badges_above
+
+
+func get_feet_anchor(slot: int) -> Vector2:
+	var actor: PlaceholderBillboard = get_actor(slot)
+	if actor == null or _camera == null or not is_instance_valid(_camera) or not _camera.is_inside_tree():
+		return Vector2.INF
+	var point: Vector3 = _feet_point(actor)
+	if _camera.is_position_behind(point):
+		return Vector2.INF
+	return _camera.unproject_position(point)
+
+
+## Just in front of the feet (towards the camera): on screen that is just under the actor.
+func _feet_point(actor: PlaceholderBillboard) -> Vector3:
+	return actor.global_position + _ground_towards_camera() * below_feet_offset
 
 
 ## The middle of the actor's body on the screen: where a card flight lands.
@@ -116,23 +135,53 @@ func is_anchor_below(slot: int) -> bool:
 
 
 ## In a depth fight, badges that would overlap on screen slide apart (see [BadgeSlide]); the flat row keeps the raw
-## anchors exactly as before.
+## anchors exactly as before. Placing order: the party's columns, then the enemies' head columns (the intents stay where
+## they are read), then the feet columns, which also slide clear of the actors.
 func resolve_badge_anchors(sizes: Dictionary[int, Vector2], delta: float, snap: bool = false) -> Dictionary[int, Vector2]:
 	var raw: Dictionary[int, Vector2] = super.resolve_badge_anchors(sizes, delta, snap)
 	if not depth or not slide_enabled or _camera == null or not is_instance_valid(_camera) or not _camera.is_inside_tree():
 		return raw
 	var items: Array[BadgeSlide.Item] = []
-	for slot: int in sizes:
+	for key: int in sizes:
+		var slot: int = key - FEET_KEY if key >= FEET_KEY else key
 		if _dead.has(slot):
-			_slider.forget(slot)
+			_slider.forget(key)
 			continue
+		var feet: bool = key >= FEET_KEY
 		var priority: int = 0 if slot == WITCH else (1 if slot == FAMILIAR else slot + 2)
-		items.append(BadgeSlide.Item.make(slot, raw[slot], sizes[slot], is_anchor_below(slot), priority))
+		var avoids: int = BadgeSlide.Avoid.NOTHING
+		if slot >= 0:
+			priority += 100 if feet else 0
+			avoids = BadgeSlide.Avoid.ACTORS
+		items.append(BadgeSlide.Item.make(key, raw[key], sizes[key], feet or is_anchor_below(slot), priority, slot, avoids))
 	var view: Rect2 = _camera.get_viewport().get_visible_rect().grow(-slide_edge)
-	var slid: Dictionary[int, Vector2] = _slider.update(items, view, slide_gap, slide_max, slide_rate, delta, snap)
-	for slot: int in slid:
-		raw[slot] = slid[slot]
+	var slid: Dictionary[int, Vector2] = _slider.update(items, view, slide_gap, slide_max, slide_rate, delta, snap, _solids())
+	for key: int in slid:
+		raw[key] = slid[key]
 	return raw
+
+
+## The living actors as rects on the screen (feet to top, at rest: a lunge or a hit never moves them).
+func _solids() -> Array[BadgeSlide.Solid]:
+	var solids: Array[BadgeSlide.Solid] = []
+	var slots: Array[int] = [WITCH, FAMILIAR]
+	for slot: int in _enemies.size():
+		if not _dead.has(slot):
+			slots.append(slot)
+	for slot: int in slots:
+		var actor: PlaceholderBillboard = get_actor(slot)
+		if actor == null:
+			continue
+		var foot: Vector3 = actor.global_position
+		var top: Vector3 = foot + Vector3.UP * actor.get_block_height()
+		var side: Vector3 = _camera.global_basis.x * (actor.block_size.x * 0.5)
+		if _camera.is_position_behind(foot) or _camera.is_position_behind(top):
+			continue
+		var low: Vector2 = _camera.unproject_position(foot)
+		var high: Vector2 = _camera.unproject_position(top)
+		var half: float = absf(_camera.unproject_position(foot + side).x - low.x)
+		solids.append(BadgeSlide.Solid.make(slot, Rect2(Vector2(low.x - half, high.y), Vector2(half * 2.0, low.y - high.y)), slot < 0))
+	return solids
 
 
 ## The unit direction on the ground from the actors to the camera (+z for a camera without yaw).

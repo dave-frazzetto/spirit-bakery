@@ -147,3 +147,26 @@ func test_ease_offset() -> void:
 		prev_dist = d
 	assert_eq(cur, tgt)
 	assert_eq(BadgeSlide.ease_offset(Vector2(0, -99.7), tgt, 0.001, 16.0), tgt)
+
+
+func test_a_foot_badge_slides_clear_of_another_actor_but_not_of_its_own() -> void:
+	# The badge hangs from (500, 400); an actor of ANOTHER owner stands under it, its own actor does not count.
+	var badge := BadgeSlide.Item.make(1, Vector2(500, 400), SIZE, true, 1, 7, BadgeSlide.Avoid.ACTORS)
+	var other := BadgeSlide.Solid.make(8, Rect2(450, 420, 100, 120), false)
+	var own := BadgeSlide.Solid.make(7, Rect2(450, 420, 100, 120), false)
+	var items: Array[BadgeSlide.Item] = [badge]
+	var blocked: Dictionary[int, Vector2] = BadgeSlide.resolve(items, BOUNDS, GAP, 260.0, {}, {}, [other] as Array[BadgeSlide.Solid])
+	assert_ne(blocked[1], Vector2.ZERO, "it moves off the other actor")
+	var moved := Rect2(BadgeSlide.rect_of(badge.anchor, badge.size, true).position + blocked[1], SIZE)
+	assert_false(moved.intersects(other.rect), "and clears it")
+	var free: Dictionary[int, Vector2] = BadgeSlide.resolve(items, BOUNDS, GAP, 260.0, {}, {}, [own] as Array[BadgeSlide.Solid])
+	assert_eq(free[1], Vector2.ZERO, "its own actor never pushes it")
+
+
+func test_party_only_badges_ignore_enemy_actors() -> void:
+	var badge := BadgeSlide.Item.make(1, Vector2(500, 400), SIZE, false, 1, 7, BadgeSlide.Avoid.PARTY)
+	var enemy := BadgeSlide.Solid.make(8, Rect2(450, 330, 100, 100), false)
+	var witch := BadgeSlide.Solid.make(-1, Rect2(450, 330, 100, 100), true)
+	var items: Array[BadgeSlide.Item] = [badge]
+	assert_eq(BadgeSlide.resolve(items, BOUNDS, GAP, 260.0, {}, {}, [enemy] as Array[BadgeSlide.Solid])[1], Vector2.ZERO)
+	assert_ne(BadgeSlide.resolve(items, BOUNDS, GAP, 260.0, {}, {}, [witch] as Array[BadgeSlide.Solid])[1], Vector2.ZERO)

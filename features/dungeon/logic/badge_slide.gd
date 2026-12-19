@@ -8,6 +8,25 @@ extends RefCounted
 ## offset) of the ones placed before. An overlapped item tries to move straight away from its actor (up for
 ## above-badges, down for below) and sideways, the shortest free move that stays within the limits wins,
 ## vertical on a near tie. Two badges in one column that are far enough apart vertically do not move.
+## Actors are solids: an item that asks for them ([member Item.avoids]) also slides clear of the actors of the others.
+
+
+## What an item keeps clear of besides the other badges.
+enum Avoid { NOTHING, PARTY, ACTORS }
+
+
+## An actor's rect on the screen (pixels). [member party]: the witch and Obi.
+class Solid extends RefCounted:
+	var owner: int = 0
+	var rect: Rect2 = Rect2()
+	var party: bool = false
+
+	static func make(p_owner: int, p_rect: Rect2, p_party: bool) -> Solid:
+		var solid := Solid.new()
+		solid.owner = p_owner
+		solid.rect = p_rect
+		solid.party = p_party
+		return solid
 
 
 class Item extends RefCounted:
@@ -18,14 +37,21 @@ class Item extends RefCounted:
 	var below: bool = false
 	## Lower value is placed first and keeps its place.
 	var priority: int = 0
+	## The actor this badge belongs to (a [Solid] of the same owner never blocks it); -1: the item id.
+	var owner: int = -1
+	## The solids this badge slides clear of.
+	var avoids: int = Avoid.NOTHING
 
-	static func make(p_id: int, p_anchor: Vector2, p_size: Vector2, p_below: bool, p_priority: int) -> Item:
+	static func make(p_id: int, p_anchor: Vector2, p_size: Vector2, p_below: bool, p_priority: int,
+			p_owner: int = -1, p_avoids: int = Avoid.NOTHING) -> Item:
 		var item := Item.new()
 		item.id = p_id
 		item.anchor = p_anchor
 		item.size = p_size
 		item.below = p_below
 		item.priority = p_priority
+		item.owner = p_id if p_owner == -1 else p_owner
+		item.avoids = p_avoids
 		return item
 
 
@@ -49,7 +75,8 @@ static func is_finite_anchor(v: Vector2) -> bool:
 ## whose base rect is already outside it), [param gap] the free pixels wanted between two badges,
 ## [param max_shift] the longest slide. [param prev] maps an id to the offset it had last frame, used to keep
 ## the same direction while that stays valid. [param displayed] maps an id to the eased offset it shows now.
-static func resolve(items: Array[Item], bounds: Rect2, gap: Vector2, max_shift: float, prev: Dictionary = {}, displayed: Dictionary = {}) -> Dictionary[int, Vector2]:
+static func resolve(items: Array[Item], bounds: Rect2, gap: Vector2, max_shift: float, prev: Dictionary = {}, displayed: Dictionary = {},
+		solids: Array[Solid] = []) -> Dictionary[int, Vector2]:
 	var result: Dictionary[int, Vector2] = {}
 	var ordered: Array[Item] = []
 	for item: Item in items:
@@ -62,8 +89,14 @@ static func resolve(items: Array[Item], bounds: Rect2, gap: Vector2, max_shift: 
 		var base: Rect2 = rect_of(item.anchor, item.size, item.below)
 		var shown_off: Vector2 = displayed.get(item.id, Vector2.ZERO)
 		var best: Vector2 = Vector2.ZERO
-		if _has_overlap(base, placed, gap):
-			best = _choose(item, base, placed, bounds, gap, max_shift, prev.get(item.id, Vector2.ZERO))
+		var obstacles: Array[Rect2] = placed
+		if item.avoids != Avoid.NOTHING:
+			obstacles = placed.duplicate()
+			for solid: Solid in solids:
+				if solid.owner != item.owner and (solid.party or item.avoids == Avoid.ACTORS):
+					obstacles.append(solid.rect)
+		if _has_overlap(base, obstacles, gap):
+			best = _choose(item, base, obstacles, bounds, gap, max_shift, prev.get(item.id, Vector2.ZERO))
 		result[item.id] = best
 		# Later items clear this one where it is shown now, so easing paths never cross it.
 		var shown: Rect2 = Rect2(base.position + shown_off, base.size)

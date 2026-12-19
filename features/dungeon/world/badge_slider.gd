@@ -10,8 +10,9 @@ var _targets: Dictionary[int, Vector2] = {}
 
 ## Final anchors (raw plus eased offset) per item id. [param delta] 0 or less moves nothing (a peek);
 ## [param snap] jumps straight to the targets (first placement, instant play).
-func update(items: Array[BadgeSlide.Item], bounds: Rect2, gap: Vector2, max_shift: float, rate: float, delta: float, snap: bool = false) -> Dictionary[int, Vector2]:
-	var targets: Dictionary[int, Vector2] = BadgeSlide.resolve(items, bounds, gap, max_shift, _targets, _offsets)
+func update(items: Array[BadgeSlide.Item], bounds: Rect2, gap: Vector2, max_shift: float, rate: float, delta: float, snap: bool = false,
+		solids: Array[BadgeSlide.Solid] = []) -> Dictionary[int, Vector2]:
+	var targets: Dictionary[int, Vector2] = BadgeSlide.resolve(items, bounds, gap, max_shift, _targets, _offsets, solids)
 	var anchors: Dictionary[int, Vector2] = {}
 	for item: BadgeSlide.Item in items:
 		if not targets.has(item.id):

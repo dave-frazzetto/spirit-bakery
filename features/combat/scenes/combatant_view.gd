@@ -18,6 +18,10 @@ const POPUP_SCENE: PackedScene = preload("res://features/combat/scenes/number_po
 @export var death_preview_tint: Color = Color(1.0, 0.35, 0.32)
 ## Width (pixels) of the badge column in badge-only mode (combat overlay over the world).
 @export_range(80, 400) var badge_width: float = 200.0
+## Width (pixels) of the foot column of split badges (block, traits, statuses): narrower than the head column so
+## that, in a depth formation, a back-row enemy's feet column fits in the gap between two front-row bodies; the
+## status icons wrap to its width.
+@export_range(60, 400) var feet_width: float = 150.0
 ## Label of the permanent attack bonus trait line in the badge list ("Swell +2").
 @export var attack_bonus_label: String = "Swell"
 ## Tooltip text of the attack bonus trait line.
@@ -54,6 +58,8 @@ const POPUP_SCENE: PackedScene = preload("res://features/combat/scenes/number_po
 @onready var _health_label: Label = %HealthLabel
 @onready var _block_label: Label = %BlockLabel
 @onready var _status_row: IntentRow = %StatusRow
+@onready var _foot_box: VBoxContainer = %FootBox
+@onready var _zone_area: Control = %ZoneArea
 @onready var _popup_layer: Control = %PopupLayer
 @onready var _outcome_badge: OutcomeBadge = %OutcomeBadge
 @onready var _aim_chevron: CombatIcon = %AimChevron
@@ -61,6 +67,9 @@ const POPUP_SCENE: PackedScene = preload("res://features/combat/scenes/number_po
 var _hit_tween: Tween
 var _move_tween: Tween
 var _badge_only: bool = false
+## Split badges (an enemy over a world stage): this view is the HEAD column (intent, health bar); block, traits and
+## statuses live in the FOOT column ([member _foot_box]) that hangs under the actor's feet. See [method set_split_badges].
+var _split: bool = false
 var _dead: bool = false
 var _intent_action: EnemyActionData
 var _intent_parts: Array[IntentForecast.Part] = []
@@ -372,19 +381,41 @@ func is_badge_only() -> bool:
 	return _badge_only
 
 
+## Splits the badges in two columns (badge-only mode, enemies): the intent and the health bar stay in this view, the
+## block, the traits and the statuses move to a foot column that [method place_split] hangs under the actor's feet.
+## Off puts them back in the one column.
+func set_split_badges(enabled: bool) -> void:
+	if enabled == _split:
+		return
+	_split = enabled
+	var target: Control = _foot_box if enabled else _vbox
+	for node: Control in [_block_label, _status_row]:
+		node.reparent(target, false)
+	# In the narrow foot column the block plate shrinks to its text and stays in the middle.
+	_block_label.size_flags_horizontal = Control.SIZE_SHRINK_CENTER if enabled else Control.SIZE_FILL
+	_foot_box.custom_minimum_size = Vector2(feet_width, 0.0)
+	_foot_box.visible = enabled
+	_layout_hover_area()
+
+
+func is_split() -> bool:
+	return _split
+
+
 ## True once [method play_death] ran (the view stays hidden for the rest of the fight).
 func is_dead() -> bool:
 	return _dead
 
 
-## Places the badge column so its bottom centre sits on [param anchor] (viewport pixels, just above the actor);
-## with [param below] its TOP centre sits on the anchor (just under the actor's feet).
-## [constant Vector2.INF] (no actor) hides it; a fallen combatant stays hidden.
-## The badge's size (pixels) as [method place_at_anchor] lays it out: the badge width and the column's height.
+## The badge's size (pixels) as [method place_at_anchor] lays it out: the badge width and the column's height (with
+## split badges, the head column's).
 func get_badge_size() -> Vector2:
 	return Vector2(badge_width, _vbox.get_combined_minimum_size().y)
 
 
+## Places the badge column so its bottom centre sits on [param anchor] (viewport pixels, just above the actor);
+## with [param below] its TOP centre sits on the anchor (just under the actor's feet).
+## [constant Vector2.INF] (no actor) hides it; a fallen combatant stays hidden.
 func place_at_anchor(anchor: Vector2, below: bool = false) -> void:
 	if not anchor.is_finite():
 		visible = false
@@ -396,6 +427,57 @@ func place_at_anchor(anchor: Vector2, below: bool = false) -> void:
 	size = Vector2(badge_width, height)
 	global_position = anchor - Vector2(badge_width * 0.5, 0.0 if below else height)
 	_layout_hover_area()
+
+
+## Split badges: the head column stands on [param head_anchor] (bottom centre, just above the actor's head), the foot
+## column hangs from [param feet_anchor] (top centre, just under its feet). [constant Vector2.INF] as the head anchor
+## (no actor) hides the view; as the feet anchor only the foot column.
+func place_split(head_anchor: Vector2, feet_anchor: Vector2) -> void:
+	if not head_anchor.is_finite():
+		visible = false
+		return
+	if not _dead:
+		visible = true
+	_order_for_anchor(false)
+	var head_height: float = _vbox.get_combined_minimum_size().y
+	size = Vector2(badge_width, head_height)
+	global_position = head_anchor - Vector2(badge_width * 0.5, head_height)
+	_foot_box.visible = feet_anchor.is_finite()
+	if feet_anchor.is_finite():
+		_foot_box.size = get_feet_size()
+		_foot_box.global_position = feet_anchor - Vector2(feet_width * 0.5, 0.0)
+	_layout_drop_area()
+	_layout_hover_area()
+
+
+## The size (pixels) of the foot column as [method place_split] lays it out; zero high with nothing to carry.
+func get_feet_size() -> Vector2:
+	return Vector2(feet_width, _foot_box.get_combined_minimum_size().y)
+
+
+## Global rect of the foot column (empty unless the badges are split and the column shows).
+func get_feet_global_rect() -> Rect2:
+	if not _split or not _foot_box.visible:
+		return Rect2()
+	return Rect2(_foot_box.global_position, get_feet_size())
+
+
+## The control a dropped card is tested against: this view, or, with split badges, an invisible area spanning from the
+## top of the head column to the bottom of the foot column (the actor stands between them).
+func get_drop_area() -> Control:
+	return _zone_area if _split else self
+
+
+func _layout_drop_area() -> void:
+	var head: Rect2 = get_global_rect()
+	var feet: Rect2 = get_feet_global_rect()
+	if not _foot_box.visible:
+		_zone_area.size = head.size
+		_zone_area.global_position = head.position
+		return
+	var bounds: Rect2 = head.expand(feet.position).expand(feet.end)
+	_zone_area.global_position = bounds.position
+	_zone_area.size = bounds.size
 
 
 ## Hanging below the actor, the health bar comes first and the intent right under it; above the actor (or
@@ -425,7 +507,17 @@ func set_hover_margins(margins: Vector4) -> void:
 func _layout_hover_area() -> void:
 	if _hover_area == null:
 		return
-	if _badge_only:
+	if _split:
+		# The actor stands between the head column and the foot column: that band, wider by the reach margins.
+		var feet: Rect2 = get_feet_global_rect()
+		var shown: bool = _foot_box.visible
+		var top: float = size.y
+		var bottom: float = feet.position.y - global_position.y if shown else top
+		var left: float = minf(0.0, feet.position.x - global_position.x) if shown else 0.0
+		var right: float = maxf(size.x, feet.end.x - global_position.x) if shown else size.x
+		_hover_area.position = Vector2(left - _hover_margins.x, top)
+		_hover_area.size = Vector2(right - left + _hover_margins.x + _hover_margins.z, maxf(bottom - top, 0.0))
+	elif _badge_only:
 		# Only the actor's side of the column (the reach margin), never the badge column itself, so a neighbour's
 		# hover area cannot cover this view's own badge icons and steal their tooltips.
 		var width: float = size.x + _hover_margins.x + _hover_margins.z
