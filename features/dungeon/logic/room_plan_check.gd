@@ -9,6 +9,8 @@ extends RefCounted
 
 ## The problems of [param plan]; empty when it is fine.
 static func validate(plan: RoomPlan, recipe: RoomRecipe) -> Array[String]:
+	if recipe == null or recipe.settings == null:
+		return ["the recipe has no generation settings"] as Array[String]
 	var problems: Array[String] = []
 	_check_overlaps(plan, problems)
 	_check_counts(plan, recipe, problems)
