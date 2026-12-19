@@ -19,6 +19,8 @@ enemies and gathering spots.
    `WorldEnemy` OPTIONAL (group `blocker`: stands in a gate that closes the way), a door bay holds one `ExitDoor` (slot 0, the
    wall side turned to face the room) and its GUARD `WorldEnemy` (door_slot 0); the feature chamber holds the `FeatureSpot`;
    an entry holds a `Spawn` marker and a gathering spot within 5.5 m of it, and no enemies.
+   A gathering spot has `presses = 1` and two yields: one basic (flour or butter; an entry barrel flour and sugar)
+   and one special (ADR `dungeon-balance-targets-a-first-boss-win-around-day-6`: a run gathers about 30).
 6. Add the scene to `data/dungeon/section_library.tres` and raise its `version` (a saved run stores it: rooms regenerate
    differently once the library changes, so an older run is dropped).
 

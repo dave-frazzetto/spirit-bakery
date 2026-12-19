@@ -8,6 +8,7 @@
 script = ExtResource("recipe")
 library = ExtResource("lib")
 ramp = ExtResource("ramp")
+gather_max = 3
 display_name = "Perk room"
 door_connectors = Vector2i(1, 2)
 extra_legs = Vector2i(0, 1)

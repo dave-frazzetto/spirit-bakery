@@ -22,6 +22,7 @@
 [ext_resource type="Resource" path="res://data/encounters/puffcap_and_moth.tres" id="e_puffcap_and_moth"]
 [ext_resource type="Resource" path="res://data/encounters/puffcap_lone.tres" id="e_puffcap_lone"]
 [ext_resource type="Resource" path="res://data/encounters/puffcap_swarm.tres" id="e_puffcap_swarm"]
+[ext_resource type="Resource" path="res://data/encounters/sac_and_beetle.tres" id="e_sac_and_beetle"]
 [ext_resource type="Resource" path="res://data/encounters/sac_and_mite.tres" id="e_sac_and_mite"]
 [ext_resource type="Resource" path="res://data/encounters/sac_and_wisp.tres" id="e_sac_and_wisp"]
 [ext_resource type="Resource" path="res://data/encounters/sac_lone.tres" id="e_sac_lone"]
@@ -240,13 +241,21 @@ as_optional = true
 
 [sub_resource type="Resource" id="r26"]
 script = ExtResource("entry")
+encounter = ExtResource("e_sac_and_beetle")
+min_level = 6
+max_level = 6
+as_guard = true
+as_optional = false
+
+[sub_resource type="Resource" id="r27"]
+script = ExtResource("entry")
 encounter = ExtResource("e_sac_and_mite")
 min_level = 3
 max_level = 3
 as_guard = true
 as_optional = false
 
-[sub_resource type="Resource" id="r27"]
+[sub_resource type="Resource" id="r28"]
 script = ExtResource("entry")
 encounter = ExtResource("e_sac_and_mite")
 min_level = 4
@@ -254,7 +263,7 @@ max_level = 4
 as_guard = false
 as_optional = true
 
-[sub_resource type="Resource" id="r28"]
+[sub_resource type="Resource" id="r29"]
 script = ExtResource("entry")
 encounter = ExtResource("e_sac_and_wisp")
 min_level = 4
@@ -262,7 +271,7 @@ max_level = 4
 as_guard = true
 as_optional = false
 
-[sub_resource type="Resource" id="r29"]
+[sub_resource type="Resource" id="r30"]
 script = ExtResource("entry")
 encounter = ExtResource("e_sac_and_wisp")
 min_level = 7
@@ -270,7 +279,7 @@ max_level = 7
 as_guard = false
 as_optional = true
 
-[sub_resource type="Resource" id="r30"]
+[sub_resource type="Resource" id="r31"]
 script = ExtResource("entry")
 encounter = ExtResource("e_sac_lone")
 min_level = 3
@@ -278,21 +287,13 @@ max_level = 5
 as_guard = false
 as_optional = true
 
-[sub_resource type="Resource" id="r31"]
+[sub_resource type="Resource" id="r32"]
 script = ExtResource("entry")
 encounter = ExtResource("e_sac_puffcap_moth")
 min_level = 5
 max_level = 5
 as_guard = false
 as_optional = true
-
-[sub_resource type="Resource" id="r32"]
-script = ExtResource("entry")
-encounter = ExtResource("e_sacs_and_beetle")
-min_level = 6
-max_level = 6
-as_guard = true
-as_optional = false
 
 [sub_resource type="Resource" id="r33"]
 script = ExtResource("entry")

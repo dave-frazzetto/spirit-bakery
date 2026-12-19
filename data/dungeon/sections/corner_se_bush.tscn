@@ -12,7 +12,7 @@
 [ext_resource type="Script" path="res://core/data_types/ingredient_amount.gd" id="ia"]
 [ext_resource type="Resource" path="res://data/encounters/puffcap_lone.tres" id="e_default"]
 [ext_resource type="Resource" path="res://data/ingredients/butter.tres" id="i_butter"]
-[ext_resource type="Resource" path="res://data/ingredients/sugar.tres" id="i_sugar"]
+[ext_resource type="Resource" path="res://data/ingredients/spirit_essence.tres" id="i_spirit_essence"]
 
 [sub_resource type="Resource" id="data"]
 script = ExtResource("sd")
@@ -26,9 +26,9 @@ max_level = 99
 script = ExtResource("ia")
 ingredient = ExtResource("i_butter")
 
-[sub_resource type="Resource" id="a_sugar"]
+[sub_resource type="Resource" id="a_spirit_essence"]
 script = ExtResource("ia")
-ingredient = ExtResource("i_sugar")
+ingredient = ExtResource("i_spirit_essence")
 
 [node name="Section" type="Node3D"]
 script = ExtResource("rs")
@@ -115,8 +115,8 @@ width = 6
 [node name="Bush1" parent="." instance=ExtResource("gs") groups=["well_candidate"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.4, 0, -2.4)
 label_text = "bush"
-presses = 2
+presses = 1
 color = Color(0.22, 0.45, 0.25, 1)
 block_size = Vector2(1.1, 0.8)
-yields = Array[ExtResource("ia")]([SubResource("a_butter"), SubResource("a_sugar")])
+yields = Array[ExtResource("ia")]([SubResource("a_butter"), SubResource("a_spirit_essence")])
 

@@ -23,14 +23,17 @@ ADR `enemy-numbers-are-tuned-with-a-greedy-route-sim-on-the-real-map-to-half-the
 
 ## Decision
 
-`RouteSim` (`tests/support/route_sim.gd`) takes a star loadout: `day=N` uses `STARS_BY_DAY` (stars owned at the start of day N's run: 0, 1, 2, 4, 6, 8, 9, 10, from an estimate of a good player's Obols at star prices 10 + 5 per star) over `STAR_BUY_ORDER` (the Heart, then the defense and attack branches alternately, the healing star early); `stars=id:rank,...` sets one by hand, `none` locks sacrifice. The sim also feeds a node's sacrificial well before its guard when the heal is not wasted, and skips a planned optional fight below `optional_min_health` (half) of max health, as a careful player does.
+`RouteSim` (`tests/support/route_sim.gd`) takes a star loadout: `day=N` uses `STARS_BY_DAY` (stars owned at the start of day N's run: 0, 1, 2, 4, 6, 8, 9, 10, from an estimate of a good player's Obols at star prices 10 + 5 per star) over `STAR_BUY_ORDER` (the Heart, then the defense and attack branches alternately, the healing star early); `stars=id:rank,...` sets one by hand, `none` locks sacrifice. The sim also feeds a node's sacrificial well before its guard when the heal is not wasted, and skips a planned optional fight below `optional_min_health` (half) of max health, as a careful player does. A node with a `RoomRecipe` (the stitched rooms, ADR `room-interiors-are-stitched-from-socketed-sections-by-a-seeded-recipe`) is generated for the run seed exactly as `RoomBuilder` does, so the sim fights the ramp's encounters of the room the player would get.
+
+Ingredients follow the night, not the room count: a full run gathers about 30 (8 night slots take 15 to 20). Every gathering spot gives its two ingredients once (`presses = 1`), a stitched room keeps at most `RoomRecipe.gather_max` = 3 spots (the entry's two and the feature's count), and the yields follow the recipes (most take 2 flour): an entry barrel gives flour and sugar, the feature spot flour and a special, the other spots one of flour / butter and one of bat wings, frog eyes, mushroom, spirit essence (`tools/rooms/build_sections.py`). The hand-made rooms (the final room, and the fallback of every stitched node) keep about three one-press spots.
 
 Target, greedy bot, rarest pick, `optional=0.5`, 100 runs a day: day 1 (no star) clears about half the combat nodes; the boss falls in at most about 5% of runs up to day 5, about a third on day 6 and about half on day 7. The stars carry the progression (stronger per-rank effects); enemies keep their archetypes and lose the numbers that drained every run before level 5.
 
-Measured at this decision: day 1 51% of combat nodes, boss win rate 0 / 0 / 0 / 1 / 6 / 36 / 56 / 56% on days 1-8 (about 40% of players have won by day 6, 74% by day 7).
+Measured at this decision on the hand-made rooms: day 1 51% of combat nodes, boss win rate 0 / 0 / 0 / 1 / 6 / 36 / 56 / 56% on days 1-8 (about 40% of players have won by day 6, 74% by day 7). Re-measured on the stitched rooms (60 runs a day): day 1 53%, boss win rate 0 / 0 / 0 / 3 / 8 / 35 / 55 / 62%; a run of n1..n5 gathers 26 to 30 ingredients (about 11 flour, 5 sugar, 4 butter, 4 frog eyes, 3 bat wings, 2 mushrooms, 2 spirit essence) plus 4 in the final room.
 
 ## Consequences
 
+- A new section's spots follow the same yield rule (`build_sections.py`); a retuned `gather_max` or presses changes the night's supply, so re-count it.
 - The Obols schedule is an assumption, not a rule: when the cafe economy changes, re-estimate `STARS_BY_DAY` and re-measure.
 - `day=` and `stars=` make the yardstick reproducible for any later tuning; the default (no argument) is still Obi's Heart only.
 - The human player is not the greedy bot: the numbers place the curve, playtests confirm it.

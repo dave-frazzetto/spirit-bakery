@@ -11,8 +11,8 @@
 [ext_resource type="Script" path="res://features/dungeon/world/feature_spot.gd" id="fs"]
 [ext_resource type="Script" path="res://core/data_types/ingredient_amount.gd" id="ia"]
 [ext_resource type="Resource" path="res://data/encounters/puffcap_lone.tres" id="e_default"]
-[ext_resource type="Resource" path="res://data/ingredients/flour.tres" id="i_flour"]
-[ext_resource type="Resource" path="res://data/ingredients/sugar.tres" id="i_sugar"]
+[ext_resource type="Resource" path="res://data/ingredients/butter.tres" id="i_butter"]
+[ext_resource type="Resource" path="res://data/ingredients/spirit_essence.tres" id="i_spirit_essence"]
 
 [sub_resource type="Resource" id="data"]
 script = ExtResource("sd")
@@ -22,13 +22,13 @@ weight = 0.8
 min_level = 1
 max_level = 99
 
-[sub_resource type="Resource" id="a_flour"]
+[sub_resource type="Resource" id="a_butter"]
 script = ExtResource("ia")
-ingredient = ExtResource("i_flour")
+ingredient = ExtResource("i_butter")
 
-[sub_resource type="Resource" id="a_sugar"]
+[sub_resource type="Resource" id="a_spirit_essence"]
 script = ExtResource("ia")
-ingredient = ExtResource("i_sugar")
+ingredient = ExtResource("i_spirit_essence")
 
 [node name="Section" type="Node3D"]
 script = ExtResource("rs")
@@ -91,8 +91,9 @@ width = 6
 [node name="Barrel1" parent="." instance=ExtResource("gs") groups=["well_candidate"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.9, 0, 2.5)
 label_text = "barrel"
+presses = 1
 color = Color(0.55, 0.36, 0.2, 1)
 decoration = 4
 block_size = Vector2(0.9, 1)
-yields = Array[ExtResource("ia")]([SubResource("a_flour"), SubResource("a_sugar")])
+yields = Array[ExtResource("ia")]([SubResource("a_butter"), SubResource("a_spirit_essence")])
 

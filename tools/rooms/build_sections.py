@@ -26,6 +26,12 @@ OPP = {N: S, S: N, E: W, W: E}
 T = 0.5  # wall thickness
 H = 0.7  # wall height
 INGREDIENTS = ["flour", "sugar", "frog_eyes", "bat_wings", "butter", "glowing_mushroom", "spirit_essence"]
+# A spot's yields follow what the recipes use (every one but the biscuits takes 2 flour): one basic and one special.
+# An entry barrel (always kept, the first thing the witch reaches) gives flour and sugar; the feature spot flour and a
+# special (in the call below). Each spot gives its two once (presses = 1); with RoomRecipe.gather_max = 3 a run of
+# n1..n5 gathers about 30 (ADR dungeon-balance-targets-a-first-boss-win-around-day-6).
+BASICS = (["flour", "butter"], [0.4, 0.6])
+SPECIALS = (["bat_wings", "frog_eyes", "glowing_mushroom", "spirit_essence"], [0.3, 0.3, 0.2, 0.2])
 DEFAULT_ENCOUNTER = "puffcap_lone"
 
 
@@ -95,11 +101,11 @@ class Section:
     def spot(self, kind, x, z, well=False, feature=False, ingredients=None):
         self.count["spot"] += 1
         name = "%s%d" % (kind.capitalize(), self.count["spot"])
-        ing = ingredients or self.rng.sample(INGREDIENTS, 2)
+        ing = ingredients or self.yields_for(kind)
         self.used_ing.update(ing)
-        look = {"bush": 'label_text = "bush"\npresses = 2\ncolor = Color(0.22, 0.45, 0.25, 1)\nblock_size = Vector2(1.1, 0.8)',
-                "tree": 'label_text = "tree"\npresses = 2\ncolor = Color(0.2, 0.5, 0.22, 1)\ndecoration = 3\nblock_size = Vector2(1.2, 1.7)',
-                "barrel": 'label_text = "barrel"\ncolor = Color(0.55, 0.36, 0.2, 1)\ndecoration = 4\nblock_size = Vector2(0.9, 1)'}[kind]
+        look = {"bush": 'label_text = "bush"\npresses = 1\ncolor = Color(0.22, 0.45, 0.25, 1)\nblock_size = Vector2(1.1, 0.8)',
+                "tree": 'label_text = "tree"\npresses = 1\ncolor = Color(0.2, 0.5, 0.22, 1)\ndecoration = 3\nblock_size = Vector2(1.2, 1.7)',
+                "barrel": 'label_text = "barrel"\npresses = 1\ncolor = Color(0.55, 0.36, 0.2, 1)\ndecoration = 4\nblock_size = Vector2(0.9, 1)'}[kind]
         groups = []
         if well:
             groups.append("well_candidate")
@@ -109,6 +115,11 @@ class Section:
         yields = ", ".join('SubResource("a_%s")' % i for i in ing)
         self.nodes.append('[node name="%s" parent="." instance=ExtResource("gs")%s]\ntransform = %s\n%s\nyields = Array[ExtResource("ia")]([%s])\n'
                           % (name, g, xf(x, z), look, yields))
+
+    def yields_for(self, kind):
+        if "entry" in self.roles and kind == "barrel":
+            return ["flour", "sugar"]
+        return [self.rng.choices(*BASICS)[0], self.rng.choices(*SPECIALS)[0]]
 
     def optional(self, x, z, blocker=False, body=(1.6, 2, 1.6)):
         self.count["opt"] += 1
@@ -342,7 +353,7 @@ def build_sections():
         s.pillar(away[0] * (reach - 3) + side[0] * 3.5, away[1] * (reach - 3) + side[1] * 3.5, 1.5)
         s.pillar(away[0] * (reach - 3) - side[0] * 3.5, away[1] * (reach - 3) - side[1] * 3.5, 1.5)
         s.spot("bush", away[0] * (reach - 0.5) + side[0] * 3.8, away[1] * (reach - 0.5) + side[1] * 3.8, feature=True,
-               ingredients=["bat_wings", "glowing_mushroom"])
+               ingredients=["flour", s.rng.choice(["bat_wings", "frog_eyes", "glowing_mushroom"])])
 
 
 def write_sections():
@@ -356,7 +367,7 @@ def write_sections():
              '[ext_resource type="Script" path="res://features/dungeon/data_types/section_library.gd" id="lib"]']
     for i, n in enumerate(names):
         lines.append('[ext_resource type="PackedScene" path="res://data/dungeon/sections/%s.tscn" id="s%d"]' % (n, i))
-    lines += ["", "[resource]", 'script = ExtResource("lib")', "version = 1",
+    lines += ["", "[resource]", 'script = ExtResource("lib")', "version = 2",
               "sections = Array[PackedScene]([%s])" % ", ".join('ExtResource("s%d")' % i for i in range(len(names)))]
     (ROOT / "data" / "dungeon" / "section_library.tres").write_text("\n".join(lines) + "\n")
     print("wrote %d sections" % len(SECTIONS))
@@ -415,7 +426,8 @@ def write_recipes():
             '[ext_resource type="Script" path="res://features/dungeon/data_types/room_recipe.gd" id="recipe"]',
             '[ext_resource type="Resource" path="res://data/dungeon/section_library.tres" id="lib"]',
             '[ext_resource type="Resource" path="res://data/dungeon/encounter_ramp.tres" id="ramp"]', "", "[resource]",
-            'script = ExtResource("recipe")', 'library = ExtResource("lib")', 'ramp = ExtResource("ramp")']
+            'script = ExtResource("recipe")', 'library = ExtResource("lib")', 'ramp = ExtResource("ramp")',
+            "gather_max = 3"]
     (d / "combat_room.tres").write_text("\n".join(head + ['display_name = "Combat room"', "door_connectors = Vector2i(1, 3)",
                                                           "extra_legs = Vector2i(0, 2)", ""]))
     (d / "perk_room.tres").write_text("\n".join(head + ['display_name = "Perk room"', "door_connectors = Vector2i(1, 2)",

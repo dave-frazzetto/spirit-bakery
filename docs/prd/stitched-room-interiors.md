@@ -3,6 +3,9 @@ type: Product Requirements Document
 title: Stitched room interiors
 description: Combat and perk rooms are assembled at run time from hand-authored room sections joined at sockets by a seeded recipe; the layout is fixed per run; hand-made rooms remain as a very rare fallback.
 tags: []
+generated:
+  by: arkouda/0.8.0
+  at: 2026-12-19T00:00:00Z
 status: stable
 lifecycle: approved
 owner: []
