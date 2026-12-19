@@ -16,6 +16,9 @@ enum OnceScope {
 	SAVE, ## Once per game: the record is the story flag [member once_flag] in GameState (saved with the game).
 }
 
+## [member stage_prop]: Obi's freed friend, hopping in where the monster fell on `fight_won` (the dungeon host stages it).
+const PROP_OBI_FRIEND := &"obi_friend"
+
 ## Unique id (by convention the file name), used for ordering, logs, events and the default once flag.
 @export var id: StringName = &""
 ## The trigger it answers, one of [constant StoryTriggers.ALL] (e.g. &"fight_lost").
@@ -33,6 +36,9 @@ enum OnceScope {
 @export var once_flag: StringName = &""
 ## Optional context key: the once record is kept per value of this key (e.g. &"node_id": once per shop node).
 @export var once_per: StringName = &""
+## A prop the host stages in the world while the beat plays (see [constant PROP_OBI_FRIEND]); empty = none. A host that
+## does not know the prop, or has nowhere to put it, plays the beat without it.
+@export var stage_prop: StringName = &""
 ## What it does, in order.
 @export var actions: Array[BeatAction] = []
 

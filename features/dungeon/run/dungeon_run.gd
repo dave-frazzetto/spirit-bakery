@@ -481,6 +481,15 @@ func _tell(trigger: StringName, encounter: EncounterData = null, state: State = 
 	return is_inside_tree() and not _prologue_ending and not _abandoned
 
 
+## The prop the beats of [param trigger] ask for ([member StoryBeat.stage_prop]), standing at [param at]; null when no
+## beat that would play wants one (a spent once-only beat stages nothing).
+func _stage_beat_prop(trigger: StringName, encounter: EncounterData, at: Vector3) -> FreedFriend:
+	for beat: StoryBeat in StoryDirector.select(trigger, story_context(encounter)):
+		if beat.stage_prop == StoryBeat.PROP_OBI_FRIEND:
+			return _world.stage_friend(at, instant)
+	return null
+
+
 ## A room was loaded (doors and the start): its beats play, then the witch explores.
 func _announce_room() -> void:
 	var before: State = _state
@@ -718,6 +727,8 @@ func _on_combat_finished(result: CombatResult) -> void:
 	var won: bool = result != null and result.won and result.health > 0
 	# Where the group stood on screen, before it vanishes: the bones fly out of there.
 	var bone_points: Array[Vector2] = _world.screen_points_of(enemy) if won else ([] as Array[Vector2])
+	# Where the group stood in the room: a beat's prop (Obi's freed friend) appears there.
+	var fell_at: Vector3 = enemy.global_position
 	_world.finish_fight(enemy, won)
 	if is_prologue():
 		# The prologue's only fight: no rewards, bones or substance. The host is done (HUD hidden) while its
@@ -755,8 +766,18 @@ func _on_combat_finished(result: CombatResult) -> void:
 	if healed or bones > 0:
 		_hud.show_run(run)
 	SaveGame.save_now(&"fight_end")
+	var friend: FreedFriend = _stage_beat_prop(StoryTriggers.FIGHT_WON, enemy.encounter, fell_at)
+	if friend != null:
+		# Hops in before the lines start; the input stays off meanwhile.
+		_set_state(State.DIALOGUE)
+		await friend.appear()
+		if not is_inside_tree() or _abandoned:
+			return
 	if not await _tell(StoryTriggers.FIGHT_WON, enemy.encounter):
 		return
+	if friend != null:
+		# Waves and hops away while the bones fly; it frees itself.
+		friend.farewell()
 	if bones > 0:
 		_set_state(State.FIGHT_INTRO)
 		await _bone_burst.fly(bone_points, bones, _hud.get_bones_target(), instant)

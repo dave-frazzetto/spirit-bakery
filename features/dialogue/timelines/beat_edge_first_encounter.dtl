@@ -1,0 +1,5 @@
+join obi (default) leftmost
+join witch (default) rightmost
+witch: What's that?
+obi: No clue. I've never seen anything like that before.
+witch: It's disgusting. It looks like a parasite.
