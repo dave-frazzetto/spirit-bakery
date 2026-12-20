@@ -7,7 +7,7 @@ extends RefCounted
 ## Obols, the popularity and the stock changes.
 ##
 ## [b]Guests[/b]: [method guests_total] of them (fixed at start from the starting
-## popularity), one per [method arrival_interval], when the room has chairs. An arriving guest joins a FIFO standing seat queue (no bubble, no clock) and sits as
+## popularity), one for every free chair: the room fills at once and a freed chair is taken again straight away. An arriving guest joins a FIFO standing seat queue (no bubble, no clock) and sits as
 ## soon as a chair is free (a random free chair, 0 .. seat_count - 1). Its bubbles are rolled when it sits (FR-16):
 ## the guest mix weights (pastry only / drink only / both) choose among the options possible right now: a pastry
 ## option needs a [method pastry_candidates] recipe (any pastry left on the counter), a drink option a
@@ -452,10 +452,9 @@ func advance(delta: float) -> Array[Event]:
 				_leave(g, events)
 	_fill_seats(events)
 	_check_natural_end(events)
-	_until_arrival -= delta
-	while not is_ended() and _until_arrival <= 0.0 and _has_arrival_left():
+	# Guests come in as long as a chair is free: the room fills up at once and every freed chair is taken again.
+	while not is_ended() and _has_arrival_left() and _seats.size() + _queue.size() < _seat_count:
 		_arrive_next(events)
-		_until_arrival += _arrival_interval
 		_fill_seats(events)
 		_check_natural_end(events)
 	return events
