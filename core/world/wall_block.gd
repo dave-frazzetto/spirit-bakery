@@ -68,6 +68,9 @@ func _rebuild() -> void:
 		var stone_mat := ShaderMaterial.new()
 		stone_mat.shader = STONE_SHADER
 		stone_mat.set_shader_parameter(&"color", color)
+		# The plain material in the wall's colour stands in while something fades the wall (a fight's FightFader can
+		# only make a BaseMaterial3D translucent); the masonry comes back with the original material.
+		stone_mat.set_meta(&"fade_stand_in", mat)
 		_mesh.material_override = stone_mat
 	else:
 		_mesh.material_override = mat

@@ -14,8 +14,11 @@ uniform float rim_strength : hint_range(0.0, 2.0) = 0.35;
 
 varying vec3 world_pos;
 
+// Sin-free hash (no precision loss far from the origin on mobile GPUs).
 float hash1(vec2 p) {
-	return fract(sin(dot(p, vec2(41.3, 289.1))) * 15731.7431);
+	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+	p3 += dot(p3, p3.yzx + 33.33);
+	return fract((p3.x + p3.y) * p3.z);
 }
 
 float value_noise(vec2 p) {

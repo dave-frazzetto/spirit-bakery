@@ -14,8 +14,11 @@ uniform float block_variation : hint_range(0.0, 1.0) = 0.35;
 varying vec3 world_pos;
 varying vec3 world_normal;
 
+// Sin-free hash (no precision loss far from the origin on mobile GPUs).
 float hash1(vec2 p) {
-	return fract(sin(dot(p, vec2(41.3, 289.1))) * 15731.7431);
+	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+	p3 += dot(p3, p3.yzx + 33.33);
+	return fract((p3.x + p3.y) * p3.z);
 }
 
 float value_noise(vec2 p) {
@@ -37,7 +40,7 @@ void fragment() {
 	if (n.y > 0.6) {
 		// The top: rough capstones along the wall.
 		vec2 q = world_pos.xz / block_metres;
-		float joint = 1.0 - smoothstep(0.0, joint_width, min(fract(q.x), fract(q.y)) );
+		float joint = 1.0 - smoothstep(0.0, max(joint_width, 0.0001), min(fract(q.x), fract(q.y)));
 		float shade = 0.75 + block_variation * 0.5 * hash1(floor(q));
 		col = mix(color.rgb * shade * 0.85, joint_color.rgb, joint * 0.6);
 	} else {
@@ -45,8 +48,8 @@ void fragment() {
 		float row = floor(world_pos.y / row_metres);
 		float u = along / block_metres + row * 0.5;
 		vec2 f = vec2(fract(u), fract(world_pos.y / row_metres));
-		float jx = 1.0 - smoothstep(0.0, joint_width, min(f.x, 1.0 - f.x));
-		float jy = 1.0 - smoothstep(0.0, joint_width * 1.6, min(f.y, 1.0 - f.y));
+		float jx = 1.0 - smoothstep(0.0, max(joint_width, 0.0001), min(f.x, 1.0 - f.x));
+		float jy = 1.0 - smoothstep(0.0, max(joint_width * 1.6, 0.0001), min(f.y, 1.0 - f.y));
 		float joint = max(jx, jy);
 		float shade = 1.0 - block_variation * 0.5 + block_variation * hash1(vec2(floor(u), row));
 		float grain = 0.85 + 0.3 * value_noise(vec2(along, world_pos.y) * 9.0);

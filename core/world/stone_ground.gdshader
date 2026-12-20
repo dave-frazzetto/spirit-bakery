@@ -18,12 +18,16 @@ uniform float slab_variation : hint_range(0.0, 1.0) = 0.3;
 varying vec3 world_pos;
 
 vec2 hash2(vec2 p) {
-	p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)));
-	return fract(sin(p) * 43758.5453);
+	vec3 p3 = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
+	p3 += dot(p3, p3.yzx + 33.33);
+	return fract((p3.xx + p3.yz) * p3.zy);
 }
 
+// Sin-free hash (no precision loss far from the origin on mobile GPUs).
 float hash1(vec2 p) {
-	return fract(sin(dot(p, vec2(41.3, 289.1))) * 15731.7431);
+	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+	p3 += dot(p3, p3.yzx + 33.33);
+	return fract((p3.x + p3.y) * p3.z);
 }
 
 float value_noise(vec2 p) {
@@ -64,7 +68,7 @@ void fragment() {
 		}
 	}
 	float edge = d2 - d1;
-	float joint = 1.0 - smoothstep(joint_width * 0.6, joint_width, edge);
+	float joint = 1.0 - smoothstep(joint_width * 0.6, max(joint_width, 0.0001), edge);
 	float shade = 1.0 - slab_variation * 0.5 + hash1(nearest) * slab_variation;
 	float grain = 0.88 + 0.24 * fbm(world_pos.xz * 3.1);
 	vec3 stone = tint.rgb * shade * grain;
