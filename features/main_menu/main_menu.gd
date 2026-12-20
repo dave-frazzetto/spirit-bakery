@@ -1,8 +1,9 @@
 extends Control
 ## Main menu (SDD 6). Continue (only with a save, PRD save-game) goes back to the saved scene; New Game resets
 ## GameState and starts the prologue (which hands over to the intro), and with a save present asks twice because it
-## deletes the save; Grimoire browses every card; Debug opens the debug menu (every build during the prototype, ADR
-## debug-menu-in-the-main-menu), which hosts the Combat Test.
+## deletes the save; Grimoire browses every card; Settings opens the settings panel over the menu; Debug (a small button in
+## the bottom-right corner, outside the button column, so the layout never depends on it) opens the debug menu (every
+## build during the prototype, ADR debug-menu-in-the-main-menu), which hosts the Combat Test.
 
 ## Seconds the armed New Game button waits for its second press.
 @export var new_game_confirm_sec: float = 4.0
@@ -12,10 +13,14 @@ extends Control
 @onready var _continue_button: Button = %ContinueButton
 @onready var _new_game_button: Button = %NewGameButton
 @onready var _grimoire_button: Button = %GrimoireButton
+@onready var _settings_button: Button = %SettingsButton
 @onready var _debug_button: Button = %DebugButton
 @onready var _quit_button: Button = %QuitButton
 @onready var _discard_notice: Control = %DiscardNotice
 
+const SETTINGS_PANEL: PackedScene = preload("res://core/ui/game_menu/settings_panel.tscn")
+
+var _settings_overlay: Control = null
 var _new_game_armed: bool = false
 var _arm_serial: int = 0
 
@@ -24,9 +29,10 @@ func _ready() -> void:
 	_continue_button.pressed.connect(func() -> void: SaveGame.continue_game())
 	_new_game_button.pressed.connect(_on_new_game_pressed)
 	_grimoire_button.pressed.connect(func() -> void: SceneRouter.goto(&"grimoire"))
+	_settings_button.pressed.connect(open_settings)
 	_debug_button.pressed.connect(func() -> void: SceneRouter.goto(&"debug_menu"))
 	_quit_button.pressed.connect(func() -> void: get_tree().quit())
-	for button: Button in [_continue_button, _grimoire_button, _debug_button, _quit_button]:
+	for button: Button in [_continue_button, _grimoire_button, _settings_button, _debug_button, _quit_button]:
 		button.pressed.connect(_disarm_new_game)
 	_new_game_button.focus_exited.connect(_disarm_new_game)
 	_new_game_button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -35,6 +41,28 @@ func _ready() -> void:
 	(_continue_button if has_save else _new_game_button).grab_focus()
 	if SaveGame.consume_discard_notice():
 		_show_discard_notice()
+
+
+## True while the settings panel is shown over the menu.
+func is_settings_open() -> bool:
+	return _settings_overlay != null
+
+
+func open_settings() -> void:
+	if is_settings_open():
+		return
+	_settings_overlay = SETTINGS_PANEL.instantiate()
+	_settings_overlay.connect(&"back_requested", close_settings)
+	add_child(_settings_overlay)
+
+
+## Back or Esc in the panel: it goes away and the Settings button gets the focus back.
+func close_settings() -> void:
+	if not is_settings_open():
+		return
+	_settings_overlay.queue_free()
+	_settings_overlay = null
+	_settings_button.grab_focus()
 
 
 ## Whether the next New Game press is the confirming one (tests).
