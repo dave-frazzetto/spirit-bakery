@@ -91,7 +91,7 @@ func _rolled_bubbles(session: CafeSession, arrivals: int) -> Array[CafeSession.B
 	var seen: Dictionary[int, bool] = {}
 	var events: Array[CafeSession.Event] = session.advance(0.0)
 	for i: int in arrivals:
-		events.append_array(session.advance(session.arrival_interval()))
+		events.append_array(session.advance(1.0))
 	for e: CafeSession.Event in _of(events, E.GUEST_SAT):
 		if not seen.has(e.guest_id):
 			seen[e.guest_id] = true
@@ -249,15 +249,14 @@ func test_the_guest_leaves_once_every_bubble_is_resolved() -> void:
 	assert_not_null(_first(events, E.GUEST_EATING))
 	events = session.advance(_settings.eating_seconds + 0.01)
 	assert_not_null(_first(events, E.GUEST_LEFT))
-	assert_true(session.is_seat_free(0))
 
 
 func test_open_drink_bubbles_are_listed_oldest_first() -> void:
 	_settings.drink_patience_seconds = 1000.0
 	var session: CafeSession = _session({}, [_espresso], 0, 3)
 	session.advance(0.0)
-	session.advance(session.arrival_interval())
-	session.advance(session.arrival_interval())
+	session.advance(1.0)
+	session.advance(1.0)
 	var open: Array[CafeSession.Bubble] = session.open_drink_bubbles()
 	assert_eq(open.size(), 3)
 	for i: int in open.size() - 1:
@@ -273,7 +272,7 @@ func test_best_seat_prefers_the_matching_drink_bubble() -> void:
 	_settings.drink_patience_seconds = 1000.0
 	var session: CafeSession = _session({}, [_espresso, _double], 0, 6, 2)
 	for i: int in 8:
-		session.advance(session.arrival_interval())
+		session.advance(1.0)
 	var seats: Array[int] = []
 	for g: CafeSession.Guest in session.seated_guests():
 		seats.append(g.seat)

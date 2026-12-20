@@ -35,6 +35,8 @@ extends Node3D
 ## The seated guest's order bubble prefab.
 @export var guest_bubble_scene: PackedScene
 ## From one place in the guests' seat queue to the next one, in metres (the SeatQueueSpot marker is place 0).
+## Guests who arrive in the same moment (the room fills at once) wait in single file outside the door, this far apart.
+@export_range(0.0, 3.0, 0.05) var arrival_spacing: float = 0.8
 @export var seat_queue_step: Vector3 = Vector3(0, 0, -0.95)
 ## Metres above a spirit's head where its bubble's tail points.
 @export_range(0.0, 2.0, 0.05) var bubble_height: float = 0.25
@@ -154,6 +156,8 @@ var session: CafeSession = null
 var _guests: Dictionary[int, GuestView] = {}
 ## Guest ids standing in the seat queue, front first.
 var _seat_line: Array[int] = []
+## Guests spawned by the current batch of events, to spread simultaneous arrivals along the approach to the door.
+var _arrivals_in_batch: int = 0
 ## Bubbles hanging over a spirit (see BubbleAnchor).
 var _anchors: Array[BubbleAnchor] = []
 ## Chair -> where its guest sits.
@@ -555,6 +559,7 @@ func _ending() -> bool:
 ## Animates [param events] and records into GameState the ones that are not deferred (the happy bonus waits for
 ## the end card).
 func _handle(events: Array[CafeSession.Event]) -> void:
+	_arrivals_in_batch = 0
 	for event: CafeSession.Event in events:
 		match event.kind:
 			CafeSession.EventKind.SESSION_ENDED:
@@ -657,6 +662,11 @@ func _on_guest_arrived(event: CafeSession.Event) -> void:
 		return
 	var view := GuestView.new()
 	view.shopper = _spawn(event.customer_name, event.customer_color)
+	var approach: Vector3 = _entrance_outside.global_position - _entrance_inside.global_position
+	approach.y = 0.0
+	if _arrivals_in_batch > 0 and approach.length() > 0.01:
+		view.shopper.global_position += approach.normalized() * arrival_spacing * _arrivals_in_batch
+	_arrivals_in_batch += 1
 	view.shopper.walk([_entrance_inside.global_position] as Array[Vector3])
 	_guests[event.guest_id] = view
 

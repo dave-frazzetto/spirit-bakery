@@ -78,7 +78,7 @@ func test_a_cafe_session_is_played_to_its_end_card_and_back_to_the_bakery() -> v
 func test_leaving_mid_session_asks_first_then_closes_the_shop() -> void:
 	var shop: ShopFront = await _open_shop_front()
 	assert_true(shop.open_shop())
-	shop.step_session(shop.get_session().arrival_interval() * 2.0)
+	shop.step_session(2.0)
 	assert_true(shop.is_session_running())
 	var carried: StringName = shop.get_session().stock().keys()[0]
 	assert_true(shop.pick_up(carried))

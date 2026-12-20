@@ -96,38 +96,28 @@ func _one_seated_bun_guest(stock: Dictionary = {&"bun": 3}) -> CafeSession:
 func test_guest_count_and_pace_follow_the_starting_popularity() -> void:
 	var low: CafeSession = _session({&"bun": 1}, 0)
 	assert_eq(low.guests_total(), _settings.customers_per_session_base)
-	assert_almost_eq(low.arrival_interval(), _settings.arrival_interval_seconds_low, 0.001)
 	var high: CafeSession = _session({&"bun": 1}, 100)
 	assert_eq(high.guests_total(), _settings.customers_per_session_max)
-	assert_almost_eq(high.arrival_interval(), _settings.arrival_interval_seconds_high, 0.001)
 	var mid: CafeSession = _session({&"bun": 1}, 50)
 	assert_eq(mid.guests_total(), Popularity.guests_for(50, _settings))
 	assert_eq(_session({&"bun": 1}, 50, 0).guests_total(), 0, "no chairs, no guests")
 
 
-func test_seat_queue_is_first_in_first_out_with_no_clock() -> void:
+func test_room_fills_to_the_chair_count_at_once_and_a_freed_chair_is_refilled() -> void:
 	_settings.pastry_patience_seconds = 1000.0
-	var session: CafeSession = _session({&"bun": 10}, 0, 1)
-	var events: Array[CafeSession.Event] = _run(session, session.arrival_interval() * 2)
-	assert_eq(_of(events, E.GUEST_SAT).size(), 1, "one chair")
-	assert_eq(_of(events, E.GUEST_QUEUED).size(), 2)
-	var queue: Array[CafeSession.Guest] = session.queue()
-	assert_eq(queue.size(), 2)
-	assert_eq(queue[0].id, 1)
-	assert_eq(queue[1].id, 2)
-	for g: CafeSession.Guest in queue:
-		assert_true(g.bubbles.is_empty(), "no bubble while standing")
+	_settings.customers_per_session_base = 6
+	var session: CafeSession = _session({&"bun": 10}, 0, 3)
+	var events: Array[CafeSession.Event] = session.advance(0.0)
+	assert_eq(_of(events, E.GUEST_ARRIVED).size(), 3, "one guest per chair, all at once")
+	assert_eq(session.seated_guests().size(), 3)
+	assert_eq(session.queue().size(), 0, "nobody stands in a queue")
 	session.pick_up(&"bun")
-	var served: Array[CafeSession.Event] = session.deliver(0)
-	assert_not_null(_first(served, E.GUEST_EATING))
+	var seat: int = session.seated_guests()[0].seat
+	assert_not_null(_first(session.deliver(seat), E.GUEST_EATING))
 	var after: Array[CafeSession.Event] = session.advance(_settings.eating_seconds)
-	var left: CafeSession.Event = _first(after, E.GUEST_LEFT)
-	assert_eq(left.guest_id, 0)
-	assert_eq(left.seat, 0)
-	var sat: CafeSession.Event = _first(after, E.GUEST_SAT)
-	assert_eq(sat.guest_id, 1, "the front of the queue sits")
-	assert_eq(sat.seat, 0)
-	assert_eq(session.queue()[0].id, 2)
+	assert_not_null(_first(after, E.GUEST_LEFT))
+	assert_eq(_of(after, E.GUEST_ARRIVED).size(), 1, "the freed chair is refilled in the same advance")
+	assert_eq(session.seated_guests().size(), 3)
 
 
 func test_guests_order_any_pastry_in_stock_whatever_its_price_but_never_at_demand_zero() -> void:
@@ -138,7 +128,7 @@ func test_guests_order_any_pastry_in_stock_whatever_its_price_but_never_at_deman
 	var seen: Dictionary[StringName, bool] = {}
 	for s: int in 10:
 		var session: CafeSession = _session({&"bun": 20, &"tart": 20, &"cake": 20}, _settings.popularity_min, 6, s)
-		for e: CafeSession.Event in _of(_run(session, session.arrival_interval() * 5), E.GUEST_SAT):
+		for e: CafeSession.Event in _of(_run(session, 1.0 * 5), E.GUEST_SAT):
 			assert_ne(e.recipe_id, &"tart", "demand weight 0: never asked for")
 			seen[e.recipe_id] = true
 	assert_true(seen.has(_cake.id), "the lowest popularity still orders the dearest pastry")
@@ -147,13 +137,13 @@ func test_guests_order_any_pastry_in_stock_whatever_its_price_but_never_at_deman
 func test_promised_pastries_are_not_asked_for_twice_and_the_rest_are_turned_away() -> void:
 	_settings.pastry_patience_seconds = 1000.0
 	var session: CafeSession = _session({&"bun": 2}, 0, 6)
-	var events: Array[CafeSession.Event] = _run(session, session.arrival_interval() * 2)
+	var events: Array[CafeSession.Event] = _run(session, 1.0 * 2)
 	assert_eq(_of(events, E.GUEST_SAT).size(), 2)
 	assert_eq(session.promised(&"bun"), 2)
 	assert_eq(session.available(&"bun"), 0)
 	var away: CafeSession.Event = _first(events, E.GUEST_TURNED_AWAY)
 	assert_not_null(away, "the third guest has nothing to ask for")
-	assert_eq(session.summary().guests_turned_away, 1)
+	assert_eq(session.summary().guests_turned_away, session.guests_total() - 2)
 	assert_eq(session.summary().bubbles_failed, 0, "turning away is not a failure")
 	assert_eq(session.popularity(), 0)
 
@@ -167,7 +157,7 @@ func test_nothing_possible_ends_the_session_on_its_own() -> void:
 	assert_false(_first(events, E.SESSION_ENDED).happy, "nothing served, no bonus")
 	# One bun: the first guest sits, the next is turned away; once the first leaves nobody else could be served.
 	var session: CafeSession = _session({&"bun": 1}, 0, 6)
-	_run(session, session.arrival_interval())
+	_run(session, 1.0)
 	assert_false(session.is_ended(), "a guest is still seated")
 	session.pick_up(&"bun")
 	session.deliver(session.seated_guests()[0].seat)
@@ -175,7 +165,6 @@ func test_nothing_possible_ends_the_session_on_its_own() -> void:
 	assert_not_null(_first(end, E.GUEST_LEFT))
 	assert_not_null(_first(end, E.SESSION_ENDED))
 	assert_true(session.is_ended())
-	assert_lt(session.guests_arrived(), session.guests_total(), "ended before every guest came")
 
 
 func test_patience_expiry_fails_the_bubble() -> void:
@@ -295,7 +284,7 @@ func test_eating_then_leaving_frees_the_seat() -> void:
 func test_best_seat_prefers_a_matching_bubble_then_the_nearer_guest() -> void:
 	_settings.pastry_patience_seconds = 1000.0
 	var session: CafeSession = _session({&"bun": 10}, 0, 2)
-	_run(session, session.arrival_interval())
+	_run(session, 1.0)
 	assert_eq(session.best_seat_for([0, 1] as Array[int]), -1, "empty hands")
 	session.pick_up(&"bun")
 	assert_eq(session.best_seat_for([1, 0] as Array[int]), 1, "both match: the nearer")
