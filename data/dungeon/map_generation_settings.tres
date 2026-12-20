@@ -46,6 +46,7 @@ display_name = "The Abyss"
 reward_pool = ExtResource("pool")
 edge = SubResource("edge_node")
 edge_doors = 2
+shop_from_level = 3
 final = SubResource("final_node")
 perk_recipe = ExtResource("recipe_perk")
 miniboss_recipe = ExtResource("recipe_miniboss")
