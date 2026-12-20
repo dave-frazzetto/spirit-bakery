@@ -50,6 +50,17 @@ func test_the_wrong_number_of_minibosses_or_one_on_a_wrong_level_is_reported() -
 	assert_string_contains(_problems(m), "outside")
 
 
+## Rule: a shop before `shop_from_level` is reported.
+func test_a_shop_on_a_level_before_the_first_shop_level_is_reported() -> void:
+	_s.shop_from_level = 4
+	var m: DungeonMapData = _good()
+	for node: MapNodeData in m.nodes:
+		if node.level == 2:
+			node.kind = MapNodeData.Kind.SHOP
+			break
+	assert_string_contains(_problems(m), "before level 4")
+
+
 func test_two_shops_on_a_route_are_reported() -> void:
 	var m: DungeonMapData = _good()
 	var route: Array = m.enumerate_paths()[0]
