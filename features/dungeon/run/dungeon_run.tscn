@@ -17,6 +17,7 @@
 [ext_resource type="PackedScene" path="res://features/dungeon/ui/well_panel.tscn" id="16"]
 [ext_resource type="Script" path="res://features/dungeon/ui/blood_drops.gd" id="17"]
 [ext_resource type="Resource" path="res://data/dungeon/well_settings.tres" id="18"]
+[ext_resource type="Script" path="res://features/dungeon/ui/gather_flight.gd" id="19_gflight"]
 
 [node name="DungeonRun" type="Node"]
 script = ExtResource("1")
@@ -219,6 +220,17 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("17")
+
+[node name="GatherFlight" type="Control" parent="UI"]
+unique_name_in_owner = true
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("19_gflight")
 
 [node name="PrologueLayer" type="CanvasLayer" parent="."]
 layer = 50

@@ -2,8 +2,10 @@
 class_name GatheringSpot
 extends Node3D
 ## A prop the witch harvests with the interact button (SDD 9): every press gives
-## [member yields] until [member presses] run out, then it shows as depleted.
-## Rules live in [GatherSpotState]; this node only shows them.
+## [member yields] until [member presses] run out, then it is gone: hidden and walkable, the node kept (the save names
+## it by its path). Rules live in [GatherSpotState]; this node only shows them. Its kind (bush, tree, barrel: how it
+## reacts to a press, [GatherFxSettings]) comes from its [member decoration]. [method play_reaction] shakes it and, on
+## its last press, poofs it away (ADR gather-reactions-per-spot-kind-grant-when-the-animation-ends-flush-on-every-exit).
 
 ## Name written on the prop ("bush", "tree", "barrel").
 @export var label_text: String = "bush":
@@ -32,6 +34,11 @@ extends Node3D
 var _state: GatherSpotState
 var _visual: PlaceholderBillboard
 var _area: Area3D
+var _body: StaticBody3D
+## The running reaction (shake, vanish); the spot's own tween, never the billboard's.
+var _fx_tween: Tween
+## True while a gone spot plays its last reaction (it stays shown until the vanish ends).
+var _vanishing: bool = false
 
 
 func _ready() -> void:
@@ -41,6 +48,7 @@ func _ready() -> void:
 	_visual.label_font_size = 56
 	add_child(_visual, false, Node.INTERNAL_MODE_FRONT)
 	var body := StaticBody3D.new()
+	_body = body
 	body.collision_layer = WorldLayers.SOLID
 	body.collision_mask = 0
 	var body_col := CollisionShape3D.new()
@@ -63,17 +71,68 @@ func _ready() -> void:
 	_refresh()
 
 
-## One press: the bundle (ingredient id -> count), empty once depleted.
-func harvest() -> Dictionary[StringName, int]:
+## One press: the bundle (ingredient id -> count), empty once depleted. The last press makes the spot gone: walkable at
+## once, and hidden at once unless [param keep_shown] (its reaction, [method play_reaction], hides it at the end).
+func harvest(keep_shown: bool = false) -> Dictionary[StringName, int]:
 	var bundle: Dictionary[StringName, int] = _state.harvest()
+	if keep_shown and not bundle.is_empty() and _state.is_depleted():
+		_vanishing = true
 	_refresh()
 	return bundle
+
+
+## How this spot reacts to a press (from its decoration).
+func get_kind() -> GatherFxSettings.Kind:
+	return GatherFxSettings.kind_of(decoration)
+
+
+## Height of the drawn block in metres (where the particles start).
+func get_visual_height() -> float:
+	return _visual.get_block_height() if _visual != null else block_size.y
+
+
+## The press's reaction, as [param fx] times it: the shake from [member GatherKindFx.impact_seconds], and when the spot
+## is gone (its last press, [method harvest] with keep_shown) the shrink that ends at [member GatherKindFx.grant_seconds],
+## then it hides. [param on_impact] runs when the shake starts, [param on_vanish] when the shrink starts.
+func play_reaction(fx: GatherKindFx, on_impact: Callable = Callable(), on_vanish: Callable = Callable()) -> void:
+	if _visual == null or not is_inside_tree():
+		_finish_vanish()
+		return
+	_kill_reaction()
+	var last: bool = _vanishing
+	var shake_end: float = fx.vanish_start() if last else fx.grant_seconds
+	_fx_tween = create_tween()
+	if fx.impact_seconds > 0.0:
+		_fx_tween.tween_interval(fx.impact_seconds)
+	if on_impact.is_valid():
+		_fx_tween.tween_callback(on_impact)
+	_fx_tween.tween_method(_shake_step.bind(fx), 0.0, 1.0, maxf(shake_end - fx.impact_seconds, 0.05))
+	if last:
+		if on_vanish.is_valid():
+			_fx_tween.tween_callback(on_vanish)
+		_fx_tween.tween_property(_visual, ^"scale", Vector3(1.25, 0.02, 1.0), fx.vanish_seconds) \
+			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+		_fx_tween.tween_callback(_finish_vanish)
+	else:
+		_fx_tween.tween_callback(_reset_pose)
+
+
+## True while a reaction plays.
+func is_reacting() -> bool:
+	return _fx_tween != null and _fx_tween.is_valid() and _fx_tween.is_running()
+
+
+## True when nothing is left: the spot is hidden or about to be (its reaction may still play).
+func is_gone() -> bool:
+	return _state != null and _state.is_depleted()
 
 
 ## Sets the presses left (a resumed room), clamped to 0..[member presses].
 func set_presses_left(count: int) -> void:
 	if _state != null:
 		_state.presses_left = clampi(count, 0, presses)
+		_kill_reaction()
+		_vanishing = false
 		_refresh()
 
 
@@ -103,5 +162,36 @@ func _refresh() -> void:
 		_visual.label_text = label_text
 		return
 	# No name on the prop: the icons show in the interact prompt when the witch is close.
-	_visual.label_text = "" if _state.is_depleted() else "x%d" % _state.presses_left
-	_visual.set_dimmed(_state.is_depleted())
+	var gone: bool = _state.is_depleted()
+	_visual.label_text = "" if gone else "x%d" % _state.presses_left
+	if _body != null:
+		_body.set_deferred(&"collision_layer", 0 if gone else WorldLayers.SOLID)
+	if not _vanishing:
+		visible = not gone
+
+
+func _shake_step(t: float, fx: GatherKindFx) -> void:
+	var swing: float = sin(t * float(fx.shake_swings) * PI) * (1.0 - t)
+	_visual.position = Vector3(swing * fx.shake_offset, 0, 0)
+	_visual.tilt = deg_to_rad(swing * fx.shake_tilt_degrees)
+
+
+func _reset_pose() -> void:
+	if _visual == null:
+		return
+	_visual.position = Vector3.ZERO
+	_visual.scale = Vector3.ONE
+	_visual.tilt = 0.0
+
+
+func _finish_vanish() -> void:
+	_vanishing = false
+	_reset_pose()
+	_refresh()
+
+
+func _kill_reaction() -> void:
+	if _fx_tween != null and _fx_tween.is_valid():
+		_fx_tween.kill()
+	_fx_tween = null
+	_reset_pose()

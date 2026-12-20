@@ -1,0 +1,121 @@
+[gd_resource type="Resource" script_class="GatherFxSettings" format=3]
+
+[ext_resource type="Script" path="res://features/dungeon/data_types/gather_fx_settings.gd" id="1"]
+[ext_resource type="Script" path="res://features/dungeon/data_types/gather_kind_fx.gd" id="2"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/gather_rustle.wav" id="3"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/gather_creak.wav" id="4"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/gather_knock.wav" id="5"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/gather_bolt.wav" id="6"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/gather_hop.wav" id="7"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/gather_bag.wav" id="8"]
+
+[sub_resource type="Resource" id="bush"]
+script = ExtResource("2")
+obi_move = 0
+obi_lift = 0.35
+obi_seconds = 0.3
+bolt_size = 0.42
+bolt_color = Color(0.75, 0.6, 1, 1)
+bolt_arc = 0.4
+obi_sound = ExtResource("6")
+obi_volume_db = -10.0
+impact_seconds = 0.2
+grant_seconds = 0.7
+vanish_seconds = 0.15
+shake_offset = 0.07
+shake_tilt_degrees = 5.0
+shake_swings = 7
+particles = 12
+particle_seconds = 0.6
+particle_speed = Vector2(1.2, 2.4)
+particle_gravity = Vector3(0, -4.5, 0)
+particle_spread = 75.0
+particle_size = 0.11
+particle_height = 0.55
+particle_box = Vector3(0.35, 0.2, 0.1)
+particle_color = Color(0.35, 0.72, 0.3, 1)
+tint_weight = 0.35
+sound = ExtResource("3")
+volume_db = -5.0
+pitch = 1.0
+pitch_jitter = 0.1
+
+[sub_resource type="Resource" id="tree"]
+script = ExtResource("2")
+obi_move = 1
+obi_lift = 0.7
+obi_seconds = 0.45
+bolt_size = 0.7
+bolt_color = Color(0.65, 0.8, 1, 1)
+bolt_arc = 0.8
+obi_sound = ExtResource("6")
+obi_volume_db = -7.0
+impact_seconds = 0.25
+grant_seconds = 0.75
+vanish_seconds = 0.18
+shake_offset = 0.03
+shake_tilt_degrees = 10.0
+shake_swings = 4
+particles = 14
+particle_seconds = 1.1
+particle_speed = Vector2(0.2, 0.6)
+particle_gravity = Vector3(0.4, -1.4, 0)
+particle_spread = 180.0
+particle_size = 0.13
+particle_height = 0.95
+particle_box = Vector3(0.55, 0.15, 0.15)
+particle_color = Color(0.3, 0.6, 0.25, 1)
+tint_weight = 0.3
+sound = ExtResource("4")
+volume_db = -4.0
+pitch = 1.0
+pitch_jitter = 0.06
+
+[sub_resource type="Resource" id="barrel"]
+script = ExtResource("2")
+obi_move = 2
+obi_lift = 0.3
+obi_seconds = 0.22
+stomp_distance = 0.9
+stomp_seconds = 0.2
+obi_sound = ExtResource("7")
+obi_volume_db = -9.0
+impact_seconds = 0.24
+grant_seconds = 0.7
+vanish_seconds = 0.15
+shake_offset = 0.1
+shake_tilt_degrees = 3.0
+shake_swings = 8
+particles = 10
+particle_seconds = 0.55
+particle_speed = Vector2(1.4, 2.8)
+particle_gravity = Vector3(0, -7, 0)
+particle_spread = 60.0
+particle_size = 0.14
+particle_height = 0.5
+particle_box = Vector3(0.25, 0.25, 0.1)
+particle_color = Color(0.88, 0.68, 0.42, 1)
+tint_weight = 0.25
+sound = ExtResource("5")
+volume_db = -5.0
+pitch = 1.0
+pitch_jitter = 0.08
+
+[resource]
+script = ExtResource("1")
+bush = SubResource("bush")
+tree = SubResource("tree")
+barrel = SubResource("barrel")
+poof_particles = 12
+poof_seconds = 0.45
+poof_color = Color(0.92, 0.88, 1, 0.85)
+poof_size = 0.3
+flight_seconds = 0.6
+flight_stagger = 0.08
+flight_arc = 180.0
+flight_pop = 50.0
+flight_icons_per_ingredient = 3
+land_sound = ExtResource("8")
+land_volume_db = -8.0
+voices = 6
+bus = &"SFX"

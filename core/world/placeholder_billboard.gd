@@ -55,6 +55,8 @@ extends Node3D
 		_rebuild()
 ## 1 = fully faces the camera (leans back by the whole pitch), 0 = stands vertical.
 @export_range(0.0, 1.0, 0.05) var lean: float = 0.6
+## Radians the drawn block tilts sideways round its foot, in its own plane (a shaken gathering spot sways).
+var tilt: float = 0.0
 
 const PIXELS_PER_METRE := 100.0
 
@@ -350,6 +352,6 @@ func _orient() -> void:
 		# No current camera (in the editor): lean as the game camera will (data/world/camera_settings.tres).
 		pitch = deg_to_rad(CameraSettings.load_default().pitch_degrees)
 	var scale_now: Vector3 = global_basis.get_scale() if is_inside_tree() else Vector3.ONE
-	var basis_now := (Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, -pitch * lean)).scaled(scale_now)
+	var basis_now := (Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, -pitch * lean) * Basis(Vector3.BACK, tilt)).scaled(scale_now)
 	if is_inside_tree():
 		_face.global_basis = basis_now

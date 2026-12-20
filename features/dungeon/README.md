@@ -108,10 +108,28 @@ substance; the HUD is walk-only (`DungeonHud.set_walk_only`). ADR `prologue-is-a
 ## RoomWorld API (`world/room_world.gd`)
 
 Signals: `encounter_triggered(enemy)`, `door_entered(slot)`, `pentagram_entered`, `centrepiece_used(kind)`,
-`gathered(bundle)`. Calls: `load_room(layout, node, next_nodes, settings)`, `set_exploring(bool)`, `play_fall_in(height, seconds)`, `set_ambush(enemy, radius, pop_seconds)`, `frame_fight`,
+`gathered(bundle, spot, animated)`. Calls: `load_room(layout, node, next_nodes, settings)`, `set_exploring(bool)`, `play_fall_in(height, seconds)`, `set_ambush(enemy, radius, pop_seconds)`, `frame_fight`,
 `release_camera`, `make_combat_stage(enemy)`, `finish_fight(enemy, won)`, `plan_fight(enemy)`, `end_fight_staging(reset_camera)`. Test calls: `get_fight_variant`, `get_fight_plan`, `is_party_turned`, `get_witch`, `get_enemies`,
 `get_gathering_spots`, `get_doors`, `trigger_encounter`, `harvest`, `enter_door`, `use_centrepiece`, `enter_pentagram`,
-`teleport_witch`, `get_rules`. Rules are node-free: `logic/room_rules.gd`, `logic/gather_spot_state.gd`.
+`teleport_witch`, `get_rules`, `flush_gathering`, `pending_gathers`, `gather_screen_point(spot)`. Rules are node-free:
+`logic/room_rules.gd`, `logic/gather_spot_state.gd`, `logic/gather_grants.gd`.
+
+## Gathering reactions
+
+ADR `gather-reactions-per-spot-kind-grant-when-the-animation-ends-flush-on-every-exit`. A spot's kind comes from its
+`decoration` (`GatherFxSettings.kind_of`: tree, barrel hoops = barrel, anything else = bush). With
+`RoomWorld.animate_gathering` on (real play: `DungeonRun` sets it, off in instant mode, the prologue and headless) a press
+uses the spot at once (no second press, no prompt), then plays the kind's reaction: Obi hops and shoots a small bolt
+(bush), rises and shoots a bigger one (tree), or hops over, stomps and hops back (barrel); the spot shakes (a tree sways),
+throws leaves, falling leaves or wood chips tinted toward its ingredient's colour, and sounds (`world/gather_fx.gd`:
+pooled particles, bolts and voices). The last press ends in a poof and a shrink; the spot is then hidden and walkable,
+the node kept (gone = `presses_left == 0`, restored hidden on Continue). The ingredients are granted when the reaction
+ends (`GatherGrants`, `gathered(bundle, spot, true)`): `DungeonRun` holds the bag count, adds them (Lucky Basket included)
+and flies their `ItemIcon`s into the HUD's bag (`ui/gather_flight.gd`), each landing counting in. Every pending grant is
+flushed at once (`gathered(..., false)`, no flight) when a fight starts, exploring stops, the room is cleared, the world
+leaves the tree, the run ends, and before every save (`_save_provider`). Unanimated, `harvest()` grants at once as
+before. Tunables: `data/dungeon/gather_fx_settings.tres` (`GatherFxSettings` + one `GatherKindFx` per kind); sounds from
+`tools/sfx/generate_gather_sfx.py`; screenshots: `tools/rooms/gather_fx_probe.gd` (a `tools/web_shots` probe).
 
 ## Fight staging (SDD 9)
 
@@ -161,7 +179,8 @@ In a depth fight the badges that would overlap on screen slide apart, every fram
 2. `WorldEnemy`: set `encounter` (the default fight), `role` (OPTIONAL, GUARD or BOSS), `door_slot` (guard: which exit door
    it blocks, 0..n-1; optional enemies need neither). A guard blocks its door until it is defeated; the boss blocks the
    pentagram.
-3. `GatheringSpot`: label (bush, tree, barrel), `yields` per press and total `presses`. Keep at least one spot in the entry
+3. `GatheringSpot`: label (bush, tree, barrel), `yields` per press and total `presses`; its `decoration` picks how it
+   reacts to a press (see "Gathering reactions"). Keep at least one spot in the entry
    room that yields enough for one recipe.
 4. `ExitDoor`: its `slot` is the index into the node's `next` links; doors beyond the number of links are hidden, unless
    `dead_end` is set (a prop door: looks closed, never opens, keeps its guard). `RoomLayout.light_scale` dims or brightens a room.

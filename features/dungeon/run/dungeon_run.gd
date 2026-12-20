@@ -96,6 +96,7 @@ const _COMBAT_KEY_STORY_CONTEXT := &"combat_story_context"
 @onready var _bone_burst: BoneBurst = %BoneBurst
 @onready var _well_panel: WellPanel = %WellPanel
 @onready var _blood_drops: BloodDrops = %BloodDrops
+@onready var _gather_flight: GatherFlight = %GatherFlight
 @onready var _prologue_skip_button: Button = %PrologueSkipButton
 @onready var _fight_music: AudioStreamPlayer = %FightMusic
 @onready var _flashback: Control = %Flashback
@@ -144,10 +145,12 @@ var _offer_on_screen: Array[CardData] = []
 var _announced: bool = true
 
 
-## Enemies roam and chase in real play only: not in the instant test mode and not in the prologue's ambush.
+## Enemies roam and chase, and gathering plays its reactions, in real play only: not in the instant test mode and not
+## in the prologue's ambush (gathering is also unanimated headless: tests and sims grant each press at once).
 func _sync_enemy_motion() -> void:
 	if _world != null:
 		_world.enemies_move = not instant and not is_prologue()
+		_world.animate_gathering = not instant and not is_prologue() and DisplayServer.get_name() != "headless"
 
 
 func receive_payload(payload: Dictionary) -> void:
@@ -227,6 +230,7 @@ func _ready() -> void:
 	_well_panel.feed_pressed.connect(_on_well_feed)
 	_well_panel.leave_pressed.connect(_on_well_leave)
 	_blood_drops.drop_landed.connect(_hud.land_health)
+	_gather_flight.icon_landed.connect(_hud.land_ingredients)
 	_hud.set_level_settings(settings)
 	_hud.deck_requested.connect(_toggle_deck_overlay.bind(true))
 	_hud.inventory_requested.connect(toggle_inventory)
@@ -330,6 +334,9 @@ func _on_game_menu_closed(resumed: bool) -> void:
 ## What the save holds for the dungeon entry: the whole run at room level, or a redirect to the bakery when the run
 ## cannot be described (ended, lost, no room yet, a card that cannot be saved): the loot is already in GameState.
 func _save_provider() -> Dictionary:
+	# A press still playing its reaction is granted now: no save holds a used spot without its ingredients.
+	if _world != null:
+		_world.flush_gathering()
 	if run == null or run.ended or run.health < 1 or _fight_lost or _state == State.ENDED or _state == State.SUMMARY \
 			or run.current_node_id == &"" or _map_seed < 0:
 		return _bakery_redirect()
@@ -623,11 +630,25 @@ func _on_door_entered(slot: int) -> void:
 	_announce_room()
 
 
-func _on_gathered(bundle: Dictionary[StringName, int]) -> void:
+## A press was granted (at the press, or when its reaction ended: then its icons, the Lucky Basket's bonus included, fly
+## from the spot into the bag and the bag's count waits for them).
+func _on_gathered(bundle: Dictionary[StringName, int], spot: GatheringSpot, animated: bool) -> void:
 	var with_bonus: Dictionary[StringName, int] = run.with_gather_bonus(bundle)
+	var units: int = 0
+	for id: StringName in with_bonus:
+		units += with_bonus[id]
+	var fly: bool = animated and spot != null and _hud.visible
+	if fly:
+		_hud.hold_ingredients(units)
 	GameState.add_ingredients(with_bonus)
 	run.record_drops(with_bonus)
 	_hud.show_run(run)
+	if fly:
+		var lookup: Dictionary[StringName, IngredientData] = {}
+		for part: IngredientAmount in spot.yields:
+			if part != null and part.ingredient != null:
+				lookup[part.ingredient.id] = part.ingredient
+		_gather_flight.fly(with_bonus, lookup, _world.gather_screen_point(spot), _hud.get_bag_target())
 #endregion
 
 
@@ -1115,6 +1136,7 @@ func abandon() -> bool:
 
 
 func _end_run(did_win: bool) -> void:
+	_world.flush_gathering()
 	_fight_checkpoint = {}
 	_offer_on_screen = []
 	if run.finish(did_win):

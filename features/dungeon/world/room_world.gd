@@ -16,8 +16,11 @@ signal door_entered(slot: int)
 signal pentagram_entered
 ## The witch used the perk centrepiece.
 signal centrepiece_used(kind: MapNodeData.Kind)
-## One press on a gathering spot gave [param bundle] (ingredient id -> count).
-signal gathered(bundle: Dictionary[StringName, int])
+## A press on gathering spot [param spot] is granted: [param bundle] (ingredient id -> count). Unanimated, at the press;
+## animated ([member animate_gathering]), when the spot's reaction ends ([param animated] true: the host may fly the
+## icons from the spot, see [method gather_screen_point]) or when a flush hands it over early ([param animated] false:
+## a fight starts, exploring stops, the room is left, or the host flushes before a save).
+signal gathered(bundle: Dictionary[StringName, int], spot: GatheringSpot, animated: bool)
 ## What the interact action would do right now changed: "gather", "use", "approach", or "" when nothing is in reach (the touch
 ## controls show their interact button only while there is something to do).
 signal interaction_changed(verb: String)
@@ -39,6 +42,8 @@ const FRIEND_SCENE: PackedScene = preload("res://features/dungeon/world/freed_fr
 @export var abyss_backdrop: AbyssBackdropSettings
 ## The sacrificial well placed where a node's [member MapNodeData.well_spot] names a gathering spot.
 @export var well_scene: PackedScene
+## The gathering reactions (empty: the shared `data/dungeon/gather_fx_settings.tres`).
+@export var gather_fx_settings: GatherFxSettings
 
 @onready var _witch: WorldWitch = %Witch
 @onready var _obi: WorldObi = %Obi
@@ -57,6 +62,16 @@ var _exploring: bool = false
 ## Enemies idle, wander and chase while the witch explores (the dungeon host turns it off for its instant test mode and
 ## the prologue). Off, every group stands where the layout put it, as before.
 var enemies_move: bool = false
+## Gathering plays its reactions (Obi's move, the spot's shake, particles and sound) and grants each press when its
+## reaction ends (the dungeon host turns it on in real play). Off (tests, sims, instant mode) a press is granted at once.
+var animate_gathering: bool = false
+## Presses waiting for their reaction to end (animated gathering only).
+var _grants: GatherGrants = GatherGrants.new()
+## The pooled gathering effects, made at the first animated press.
+var _gather_fx: GatherFx
+## Obi's gathering move (a hop, a rise, or the hop over to a barrel and back); null when he is not doing one.
+var _obi_move: Tween
+var _obi_busy: bool = false
 var _enemies: Array[WorldEnemy] = []
 var _spots: Array[GatheringSpot] = []
 var _doors: Array[ExitDoor] = []
@@ -130,10 +145,13 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	flush_gathering()
 	_end_fade_staging(0.0)
 
 
 func _physics_process(delta: float) -> void:
+	for grant: GatherGrants.Grant in _grants.advance(delta):
+		_grant(grant, true)
 	_step(delta)
 	var verb: String = _interaction_verb if _prompt.visible else ""
 	if verb != _shown_verb:
@@ -286,6 +304,7 @@ func set_exploring(enabled: bool) -> void:
 	_exploring = enabled
 	_witch.input_enabled = enabled
 	if not enabled:
+		flush_gathering()
 		_witch.stop()
 		_prompt.visible = false
 
@@ -664,13 +683,44 @@ func trigger_encounter(enemy: WorldEnemy) -> bool:
 	return _start_fight(_rules.pick_encounter(touched))
 
 
-## One press on [param spot]: emits gathered with the bundle (if any) and returns it.
+## One press on [param spot]: returns what it gives (empty once gone). The spot is used at once; [signal gathered]
+## grants the bundle at once, or, with [member animate_gathering], when the spot's reaction ends (or at a flush).
 func harvest(spot: GatheringSpot) -> Dictionary[StringName, int]:
-	var bundle: Dictionary[StringName, int] = spot.harvest() if spot != null else ({} as Dictionary[StringName, int])
-	if not bundle.is_empty():
-		_float_gain(spot, bundle)
-		gathered.emit(bundle)
+	if spot == null:
+		return {} as Dictionary[StringName, int]
+	var animated: bool = animate_gathering and is_inside_tree()
+	var bundle: Dictionary[StringName, int] = spot.harvest(animated)
+	if bundle.is_empty():
+		return bundle
+	if not animated:
+		gathered.emit(bundle, spot, false)
+		return bundle
+	var fx: GatherKindFx = _fx_settings().fx_for(spot.get_kind())
+	_grants.press(bundle, spot, fx.grant_seconds)
+	_play_gather(spot, fx)
 	return bundle
+
+
+## Grants every press still waiting for its reaction, at once (never twice), and stops Obi's gathering move. The world
+## calls it when a fight starts, exploring stops and the room is left; the host before a save and when the run ends.
+func flush_gathering() -> void:
+	_cancel_obi_move()
+	for grant: GatherGrants.Grant in _grants.flush():
+		_grant(grant, false)
+
+
+## Presses still waiting to be granted (tests).
+func pending_gathers() -> int:
+	return _grants.pending_count()
+
+
+## Screen position (viewport pixels) of the middle of [param spot], where its ingredient icons start their flight.
+func gather_screen_point(spot: GatheringSpot) -> Vector2:
+	var fallback: Vector2 = get_viewport().get_visible_rect().size * 0.5
+	if spot == null or not is_instance_valid(spot) or not spot.is_inside_tree():
+		return fallback
+	var at: Vector3 = spot.global_position + Vector3(0, spot.get_visual_height() * 0.5, 0)
+	return fallback if _camera.is_position_behind(at) else _camera.unproject_position(at)
 
 
 ## Goes through door [param slot] if it is open. Returns true when door_entered was emitted.
@@ -723,6 +773,8 @@ func _start_fight(id: StringName) -> bool:
 			enemy = candidate
 	if enemy == null:
 		return false
+	# Nothing gathered waits through a fight (and Obi is back on his trail before the fight line-up takes him).
+	flush_gathering()
 	_rules.begin_fight(id)
 	_witch.stop()
 	for each: WorldEnemy in _enemies:
@@ -948,7 +1000,8 @@ func _update_prop_fades(boxes: Array[FightOcclusion.ActorBox], cameras: Array[Ve
 	var now: Array[Node3D] = []
 	for index: int in hits:
 		var unit: Node3D = _prop_units[_prop_of_candidate[index]]
-		if not now.has(unit) and is_instance_valid(unit):
+		# A gathering spot that is gone (hidden) hides nothing.
+		if not now.has(unit) and is_instance_valid(unit) and unit.is_visible_in_tree():
 			now.append(unit)
 	for unit: Node3D in _faded_props.duplicate():
 		if not now.has(unit):
@@ -1009,7 +1062,11 @@ func _collect_candidates(node: Node, prop: int) -> void:
 ## False when the camera at [param at] would be inside a prop or wall (the victory ease must not end there).
 func _camera_clear(at: Vector3) -> bool:
 	_ensure_fade_cache()
-	for candidate: FightOcclusion.Candidate in _prop_candidates:
+	for i: int in _prop_candidates.size():
+		var candidate: FightOcclusion.Candidate = _prop_candidates[i]
+		var unit: Node3D = _prop_units[_prop_of_candidate[i]]
+		if is_instance_valid(unit) and not unit.is_visible_in_tree():
+			continue
 		var local: Vector3 = candidate.xform.affine_inverse() * at
 		if candidate.local_aabb.grow(0.3).has_point(local):
 			return false
@@ -1168,23 +1225,96 @@ func _show_spot_icons(spot: GatheringSpot) -> void:
 	_prompt_icons.show_entries(ingredients, texts)
 
 
-## A float over [param spot]: the icons of [param spot]'s last press with "+N", rising and fading.
-func _float_gain(spot: GatheringSpot, bundle: Dictionary[StringName, int]) -> void:
-	var ingredients: Array[IngredientData] = []
-	var texts: PackedStringArray = []
+#region Gathering reactions
+func _fx_settings() -> GatherFxSettings:
+	return gather_fx_settings if gather_fx_settings != null else GatherFxSettings.load_default()
+
+
+func _grant(grant: GatherGrants.Grant, animated: bool) -> void:
+	var spot: GatheringSpot = grant.source as GatheringSpot if is_instance_valid(grant.source) else null
+	gathered.emit(grant.bundle, spot, animated and spot != null and spot.is_inside_tree())
+
+
+## Obi's move, the spot's shake (and poof on its last press), particles and sounds of one press on [param spot].
+func _play_gather(spot: GatheringSpot, fx: GatherKindFx) -> void:
+	if _gather_fx == null:
+		_gather_fx = GatherFx.new(_fx_settings())
+		_gather_fx.name = &"GatherFx"
+		add_child(_gather_fx)
+	var fx_node: GatherFx = _gather_fx
+	var base: Vector3 = spot.global_position
+	var height: float = spot.get_visual_height()
+	var tint: Color = _tint_of(spot)
+	spot.play_reaction(fx, func() -> void:
+		fx_node.burst(base, height, fx, tint)
+		fx_node.play(fx.sound, fx.volume_db, fx.pitch, fx.pitch_jitter),
+	func() -> void:
+		fx_node.poof(base, height))
+	_play_obi_move(spot, fx)
+
+
+## The placeholder colour of what [param spot] gives first (its particles lean toward it).
+func _tint_of(spot: GatheringSpot) -> Color:
 	for part: IngredientAmount in spot.yields:
-		if part != null and part.ingredient != null and bundle.has(part.ingredient.id) and not ingredients.has(part.ingredient):
-			ingredients.append(part.ingredient)
-			texts.append("+%d" % bundle[part.ingredient.id])
-	if ingredients.is_empty():
+		if part != null and part.ingredient != null:
+			return part.ingredient.placeholder_color
+	return spot.color
+
+
+func _play_obi_move(spot: GatheringSpot, fx: GatherKindFx) -> void:
+	_cancel_obi_move()
+	var visual: PlaceholderBillboard = _obi.get_visual()
+	if visual == null or not _obi.following:
 		return
-	var icons := GatherIcons.new()
-	add_child(icons)
-	icons.global_position = spot.global_position + Vector3(0, 3.0, 0.3)
-	icons.show_entries(ingredients, texts)
-	var tween: Tween = create_tween().set_parallel(true)
-	tween.tween_property(icons, ^"position:y", icons.position.y + 0.9, 1.0)
-	tween.chain().tween_callback(icons.queue_free)
+	_obi_busy = true
+	_gather_fx.play(fx.obi_sound, fx.obi_volume_db, 1.0, 0.05)
+	_obi_move = create_tween()
+	if fx.obi_move == GatherKindFx.ObiMove.HOP_STOMP:
+		var from_spot: Vector3 = (_obi.global_position - spot.global_position) * Vector3(1, 0, 1)
+		if from_spot.length() < 0.05:
+			from_spot = Vector3(-1, 0, 0.5)
+		var stomp_at: Vector3 = spot.global_position + from_spot.normalized() * fx.stomp_distance
+		_obi.following = false
+		visual.play_hop_to(stomp_at, fx.obi_seconds, _obi)
+		_obi_move.tween_interval(fx.obi_seconds)
+		_obi_move.tween_callback(func() -> void: visual.play_hop(Vector3(0, fx.obi_lift, 0), fx.stomp_seconds))
+		_obi_move.tween_interval(fx.stomp_seconds)
+		_obi_move.tween_callback(func() -> void:
+			var witch_at: Vector3 = _witch.global_position
+			var back: Vector3 = (_obi.global_position - witch_at) * Vector3(1, 0, 1)
+			if back.length() < 0.05:
+				back = Vector3(-1, 0, 0.5)
+			visual.play_hop_to(witch_at + back.normalized() * _obi.follow_distance, fx.obi_seconds, _obi))
+		_obi_move.tween_interval(fx.obi_seconds)
+	else:
+		visual.play_hop(Vector3(0, fx.obi_lift, 0), fx.obi_seconds)
+		var from: Vector3 = visual.get_top_global(-visual.get_block_height() * 0.3)
+		var to: Vector3 = spot.global_position + Vector3(0, spot.get_visual_height() * 0.5, 0.2)
+		_gather_fx.bolt(from, to, fx, maxf(fx.impact_seconds, 0.05))
+		_obi_move.tween_interval(maxf(fx.obi_seconds, fx.impact_seconds))
+	_obi_move.tween_callback(_end_obi_move)
+
+
+func _end_obi_move() -> void:
+	_obi_move = null
+	if _obi_busy:
+		_obi_busy = false
+		_obi.resume_following()
+
+
+## Stops Obi's gathering move where it is and gives him back to following (idempotent; nothing when he has none).
+func _cancel_obi_move() -> void:
+	if _obi_move != null and _obi_move.is_valid():
+		_obi_move.kill()
+	_obi_move = null
+	if not _obi_busy:
+		return
+	_obi_busy = false
+	var visual: PlaceholderBillboard = _obi.get_visual()
+	if visual != null:
+		visual.restore()
+	_obi.resume_following()
+#endregion
 
 
 ## Instances the node's feature (a [Centrepiece] of its kind) at the layout's [FeatureSpot], as a child of the spot.
@@ -1246,6 +1376,9 @@ func _refresh_gates() -> void:
 
 
 func _clear_layout() -> void:
+	flush_gathering()
+	if _gather_fx != null:
+		_gather_fx.stop_all()
 	if _fader != null:
 		_fader.forget()
 	_faded_bystanders.clear()
