@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/card_effect.gd" id="1_n44au"]
+[ext_resource type="Script" path="res://features/combat/effects/spend_moonlight_effect.gd" id="2_gaobj"]
+[ext_resource type="Script" path="res://features/combat/effects/multiply_status_effect.gd" id="3_wkdqc"]
+[ext_resource type="Resource" path="res://data/statuses/poison.tres" id="4_t7nlp"]
+[ext_resource type="Script" path="res://core/data_types/card_data.gd" id="5_2tvtp"]
+
+[sub_resource type="Resource" id="Resource_n44au"]
+script = ExtResource("2_gaobj")
+cost = 4
+target = 1
+
+[sub_resource type="Resource" id="Resource_gaobj"]
+script = ExtResource("3_wkdqc")
+status = ExtResource("4_t7nlp")
+if_paid = true
+
+[resource]
+script = ExtResource("5_2tvtp")
+display_name = "Nightmare Bloom"
+description = "It only grows at night."
+kind = 2
+school = 1
+rarity = 1
+cost = 1
+effects = Array[ExtResource("1_n44au")]([SubResource("Resource_n44au"), SubResource("Resource_gaobj")])

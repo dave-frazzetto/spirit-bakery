@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/card_effect.gd" id="1_ujhwt"]
+[ext_resource type="Script" path="res://features/combat/effects/apply_status_effect.gd" id="2_ts8f7"]
+[ext_resource type="Resource" path="res://data/statuses/poison.tres" id="3_cowbb"]
+[ext_resource type="Script" path="res://core/data_types/card_data.gd" id="4_rm8jp"]
+
+[sub_resource type="Resource" id="Resource_ujhwt"]
+script = ExtResource("2_ts8f7")
+status = ExtResource("3_cowbb")
+
+[sub_resource type="Resource" id="Resource_ts8f7"]
+script = ExtResource("2_ts8f7")
+status = ExtResource("3_cowbb")
+stacks = 2
+timing = 1
+
+[resource]
+script = ExtResource("4_rm8jp")
+display_name = "Spindle Prick"
+description = "Asleep for a hundred years. Or one turn."
+kind = 2
+school = 1
+cost = 1
+effects = Array[ExtResource("1_ujhwt")]([SubResource("Resource_ujhwt"), SubResource("Resource_ts8f7")])

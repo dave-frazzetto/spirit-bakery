@@ -49,8 +49,14 @@ func block_factor() -> float:
 
 
 ## Hook: health the owner loses at the end of its turn, ignoring block (Poison). 0 = none. Read by
-## [method CombatEngine._tick_end_of_turn] before the statuses expire.
+## [method CombatEngine._tick_status_damage] (the witch at the end of her turn, an enemy at the start of its turn).
 func end_of_turn_damage() -> int:
+	return 0
+
+
+## Hook: health the owner loses, ignoring block and Shield, each time a damage effect hits it (Bleed). 0 = none. Read by
+## [method EffectContext.deal_damage] after the hit lands.
+func damage_per_hit_taken() -> int:
 	return 0
 
 

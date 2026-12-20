@@ -169,6 +169,17 @@ func deal_damage(target: Combatant, base_amount: int, awakening_bonus: int = 0, 
 		base_amount += awakening_bonus
 	if _land(target, DamageCalc.hit(engine, source, target, base_amount, multiplier, tempted)):
 		_hit_was_stopped(target)
+	_bleed(target)
+
+
+## Every hit of a damage effect makes a bleeding [param target] lose its Bleed in health ([method
+## StatusEffect.damage_per_hit_taken]), ignoring block and Shield, even when a shield charge ate the hit. Not a hit itself
+## (see [method lose_health]).
+func _bleed(target: Combatant) -> void:
+	for status: StatusEffect in target.statuses.duplicate():
+		var amount: int = status.damage_per_hit_taken()
+		if amount > 0:
+			lose_health(target, amount, status)
 
 
 ## A hit of [param amount] reaches [param target]: one shield charge eats it, else block and then health take it, with the
@@ -208,6 +219,16 @@ func _hit_was_stopped(target: Combatant) -> void:
 	EffectContext.new(engine, target, Targeting.Rule.SELF)._land(source, recoil.stacks, recoil)
 
 
+## [param status] of [param target] ends now (a Poison burst): one STATUS_EXPIRED. Nothing when it is not there.
+func remove_status(target: Combatant, status: StatusEffect) -> void:
+	if not target.statuses.has(status):
+		return
+	target.statuses.erase(status)
+	var expired: CombatEvent = _event(CombatEvent.Type.STATUS_EXPIRED, target, 0)
+	expired.status = status
+	engine.record(expired)
+
+
 ## The block of [param target] is gone (Pillow Avalanche). Nothing is recorded when it had none.
 func lose_block(target: Combatant) -> void:
 	if target.block <= 0:
@@ -216,16 +237,23 @@ func lose_block(target: Combatant) -> void:
 	target.block = 0
 
 
-## [param target] loses [param amount] health directly (Eclipse's halving, SDD 6 FR-21): no damage pipeline, no
-## bonuses, ignores block. Records DAMAGE (blocked 0) and runs the death and phase-two checks.
-## Shield charges never stop it and are not spent (SDD 6 FR-32: halving ignores them).
-func lose_health(target: Combatant, amount: int) -> void:
+## [param target] loses [param amount] health directly (Eclipse's halving, SDD 6 FR-21; Bleed and a Poison burst with
+## [param status], PRD nightmare-build): no damage pipeline, no bonuses, ignores block. Records DAMAGE (blocked 0; with a
+## status its source is the target and it carries the status, like the Poison tick) and runs the death and phase-two
+## checks. Shield charges never stop it and are not spent (SDD 6 FR-32: halving ignores them).
+func lose_health(target: Combatant, amount: int, status: StatusEffect = null) -> void:
 	if not target.is_alive() or engine.outcome != CombatEngine.Outcome.ONGOING:
 		return
 	var lost: int = clampi(amount, 0, target.health)
 	target.health -= lost
-	engine.record(_event(CombatEvent.Type.DAMAGE, target, lost))
+	var event: CombatEvent = _event(CombatEvent.Type.DAMAGE, target, lost)
+	if status != null:
+		event.source = target
+		event.status = status
+		event.text = status.display_name
+	engine.record(event)
 	if not target.is_alive():
+		killed = killed or not target.is_witch
 		engine.handle_death(target)
 	elif target.should_enter_phase_two():
 		engine.enter_phase_two(target)

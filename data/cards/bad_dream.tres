@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/card_effect.gd" id="1_ew6qe"]
+[ext_resource type="Script" path="res://features/combat/effects/apply_status_effect.gd" id="2_220j2"]
+[ext_resource type="Resource" path="res://data/statuses/poison.tres" id="3_vyb3i"]
+[ext_resource type="Script" path="res://core/data_types/card_data.gd" id="4_i4qe0"]
+
+[sub_resource type="Resource" id="Resource_ew6qe"]
+script = ExtResource("2_220j2")
+status = ExtResource("3_vyb3i")
+when = 1
+value = 3
+instead = 5
+
+[resource]
+script = ExtResource("4_i4qe0")
+display_name = "Bad Dream"
+description = "The longer the night the worse it gets."
+kind = 2
+school = 1
+rarity = 1
+cost = 2
+effects = Array[ExtResource("1_ew6qe")]([SubResource("Resource_ew6qe")])

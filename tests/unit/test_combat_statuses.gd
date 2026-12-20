@@ -77,7 +77,7 @@ func test_poison_leaves_block_untouched() -> void:
 	e.witch.add_status(K.poison_status(), 4)
 	e.witch.block = 6
 	var health: int = e.witch.health
-	e._tick_end_of_turn(e.witch)
+	e._tick_status_damage(e.witch)
 	assert_eq(e.witch.health, health - 4)
 	assert_eq(e.witch.block, 6)
 

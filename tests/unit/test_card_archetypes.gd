@@ -261,7 +261,8 @@ func test_the_tempt_factors_come_from_the_status() -> void:
 	assert_eq(e.intent_damage(e.enemies[0]), 2, "8 x 0.25")
 	assert_eq(e.intent_poison(e.enemies[0]), 3, "a factor of 1 keeps every stack")
 	e.end_turn()
-	assert_eq([e.witch.health, e.enemies[1].health], [38, 48])
+	# The idle enemy takes 2 of the hit and 3 Poison, which ticks at the start of its turn (PRD nightmare-build).
+	assert_eq([e.witch.health, e.enemies[1].health], [38, 50 - 2 - 3])
 
 
 func test_a_tempted_enemys_block_does_nothing_and_its_support_works() -> void:
