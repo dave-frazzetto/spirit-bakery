@@ -31,7 +31,7 @@ static func run(map: DungeonMapData, limit: int = 0, with_extra: bool = true, ru
 		for key: String in EXTRA_ROOMS:
 			var fake := MapNodeData.new()
 			fake.id = StringName(key)
-			fake.kind = MapNodeData.Kind.COMBAT
+			fake.kind = MapNodeData.Kind.MINIBOSS
 			_visit(key, load(EXTRA_ROOMS[key]) as PackedScene, fake, [] as Array[MapNodeData], rows)
 	return rows
 

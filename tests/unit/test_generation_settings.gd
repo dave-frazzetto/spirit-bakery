@@ -21,7 +21,7 @@ func _scenario(kind: MapNodeData.Kind, levels: Array[int]) -> RoomScenario:
 
 
 func test_the_row_is_the_last_one_that_has_started() -> void:
-	var scenario: RoomScenario = _scenario(MapNodeData.Kind.COMBAT, [4, 1, 2])
+	var scenario: RoomScenario = _scenario(MapNodeData.Kind.MINIBOSS, [4, 1, 2])
 	assert_eq(scenario.stage_for(1).from_level, 1)
 	assert_eq(scenario.stage_for(3).from_level, 2, "between two rows the earlier one holds")
 	assert_eq(scenario.stage_for(4).from_level, 4)
@@ -39,16 +39,16 @@ func test_a_kind_without_a_scenario_has_no_table() -> void:
 	assert_eq(settings.stage_for(MapNodeData.Kind.ALTAR, 2).fights, Vector2i(6, 6), "its own table")
 	assert_eq(settings.stage_for(MapNodeData.Kind.MINIBOSS, 2).fights, Vector2i(4, 4), "the miniboss table")
 	assert_null(settings.stage_for(MapNodeData.Kind.SHOP, 2), "no table for a kind no scenario names")
-	assert_null(GenerationSettings.new().stage_for(MapNodeData.Kind.COMBAT, 2), "nothing at all")
+	assert_null(GenerationSettings.new().stage_for(MapNodeData.Kind.MINIBOSS, 2), "nothing at all")
 
 
 func test_wells_are_possible_when_any_row_of_the_scenario_has_a_chance() -> void:
 	var settings := GenerationSettings.new()
-	var combat: RoomScenario = _scenario(MapNodeData.Kind.COMBAT, [1, 3])
+	var combat: RoomScenario = _scenario(MapNodeData.Kind.MINIBOSS, [1, 3])
 	settings.scenarios = [combat] as Array[RoomScenario]
-	assert_false(settings.can_have_well(MapNodeData.Kind.COMBAT))
+	assert_false(settings.can_have_well(MapNodeData.Kind.MINIBOSS))
 	combat.stages[1].well_chance = 0.4
-	assert_true(settings.can_have_well(MapNodeData.Kind.COMBAT), "a later row may have wells")
+	assert_true(settings.can_have_well(MapNodeData.Kind.MINIBOSS), "a later row may have wells")
 	assert_false(settings.can_have_well(MapNodeData.Kind.CAMPFIRE), "an uncovered kind has no table, so no well")
 
 
@@ -58,7 +58,7 @@ func test_the_fight_count_of_a_room_comes_from_its_row() -> void:
 	stages[0].fights = Vector2i(3, 5)
 	var seen: Dictionary[int, bool] = {}
 	for s: int in 60:
-		var plan: RoomPlan = RoomGenerator.generate(s, 1, 1, false, recipe)
+		var plan: RoomPlan = RoomGenerator.generate(s, 1, 1, false, recipe, SectionKit.KIND)
 		if plan == null:
 			continue
 		assert_between(plan.fights, 3, 5, "within the row's range")
@@ -66,7 +66,7 @@ func test_the_fight_count_of_a_room_comes_from_its_row() -> void:
 	assert_gt(seen.size(), 1, "a range gives rooms of different sizes")
 	var deeper: RoomPlan = null
 	for s: int in 30:
-		deeper = RoomGenerator.generate(s, 4, 1, false, recipe)
+		deeper = RoomGenerator.generate(s, 4, 1, false, recipe, SectionKit.KIND)
 		if deeper != null:
 			break
 	assert_not_null(deeper)
@@ -78,7 +78,7 @@ func test_the_gathering_spot_range_limits_what_is_kept() -> void:
 	for stage: RoomStage in recipe.settings.scenarios[0].stages:
 		stage.gather_spots = Vector2i(0, 0)
 	for s: int in 20:
-		var plan: RoomPlan = RoomGenerator.generate(s, 3, 1, false, recipe)
+		var plan: RoomPlan = RoomGenerator.generate(s, 3, 1, false, recipe, SectionKit.KIND)
 		if plan == null:
 			continue
 		for slot: Vector2i in plan.kept_spots:
@@ -92,7 +92,7 @@ func test_the_well_chance_decides_wells() -> void:
 	var with_well: int = 0
 	var rooms: int = 0
 	for s: int in 40:
-		var plan: RoomPlan = RoomGenerator.generate(s, 3, 1, false, recipe)
+		var plan: RoomPlan = RoomGenerator.generate(s, 3, 1, false, recipe, SectionKit.KIND)
 		if plan == null:
 			continue
 		rooms += 1
@@ -106,7 +106,7 @@ func test_cosmetic_density_scales_the_props() -> void:
 	var recipe: RoomRecipe = SectionKit.recipe()
 	var plan: RoomPlan = null
 	for s: int in 30:
-		plan = RoomGenerator.generate(s, 3, 1, false, recipe)
+		plan = RoomGenerator.generate(s, 3, 1, false, recipe, SectionKit.KIND)
 		if plan != null:
 			break
 	assert_not_null(plan)
@@ -134,22 +134,22 @@ func test_retuning_the_table_changes_the_fingerprint() -> void:
 
 func test_the_final_room_has_its_own_table_else_the_combat_one() -> void:
 	var settings := GenerationSettings.new()
-	var combat: RoomScenario = _scenario(MapNodeData.Kind.COMBAT, [1])
+	var combat: RoomScenario = _scenario(MapNodeData.Kind.MINIBOSS, [1])
 	settings.scenarios = [combat] as Array[RoomScenario]
-	assert_eq(settings.stage_for(MapNodeData.Kind.COMBAT, 7, true).fights, Vector2i(4, 4), "no final table: the combat one")
-	var final: RoomScenario = _scenario(MapNodeData.Kind.COMBAT, [1])
+	assert_eq(settings.stage_for(MapNodeData.Kind.MINIBOSS, 7, true).fights, Vector2i(4, 4), "no final table: the kind's own")
+	var final: RoomScenario = _scenario(MapNodeData.Kind.MINIBOSS, [1])
 	final.stages[0].fights = Vector2i(7, 7)
 	final.stages[0].well_chance = 1.0
 	settings.final_scenario = final
-	assert_eq(settings.stage_for(MapNodeData.Kind.COMBAT, 7, true).fights, Vector2i(7, 7), "the final table")
-	assert_eq(settings.stage_for(MapNodeData.Kind.COMBAT, 7).fights, Vector2i(4, 4), "a plain combat room keeps its own")
-	assert_false(settings.can_have_well(MapNodeData.Kind.COMBAT), "no well in the combat table")
-	assert_true(settings.can_have_well(MapNodeData.Kind.COMBAT, true), "the final table has one")
+	assert_eq(settings.stage_for(MapNodeData.Kind.MINIBOSS, 7, true).fights, Vector2i(7, 7), "the final table")
+	assert_eq(settings.stage_for(MapNodeData.Kind.MINIBOSS, 7).fights, Vector2i(4, 4), "a plain room keeps its own")
+	assert_false(settings.can_have_well(MapNodeData.Kind.MINIBOSS), "no well in the kind's table")
+	assert_true(settings.can_have_well(MapNodeData.Kind.MINIBOSS, true), "the final table has one")
 
 
 func test_retuning_the_final_table_changes_the_fingerprint() -> void:
 	var settings := GenerationSettings.new()
-	settings.final_scenario = _scenario(MapNodeData.Kind.COMBAT, [1])
+	settings.final_scenario = _scenario(MapNodeData.Kind.MINIBOSS, [1])
 	var before: int = settings.fingerprint()
 	settings.final_scenario.stages[0].fights = Vector2i(9, 9)
 	assert_ne(settings.fingerprint(), before, "a saved run notices the new final table")

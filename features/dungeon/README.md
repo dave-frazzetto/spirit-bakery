@@ -62,7 +62,7 @@ the older flow tests walk stitched rooms too (`DungeonTestSupport.load_map()` ke
 
 ## The edge of the abyss (start node)
 
-The map opens with `n0_edge`, the one COMBAT node left (every middle node is a perk or a miniboss; the `edge` template of `map_generation_settings.tres`) whose `room` is `abyss_edge_room`: a long corridor over the void with the witch at one end and, out of her first view, the
+The map opens with `n0_edge`, the one START node (every middle node is a perk or a miniboss; the `edge` template of `map_generation_settings.tres`) whose `room` is `abyss_edge_room`: a long corridor over the void with the witch at one end and, out of her first view, the
 abyss entrance (door 0, to the level 2 room) guarded by the Strange Creature (`data/encounters/abyss_edge.tres`). Before
 it, the room always holds enough ingredients for one batch of the cheapest recipe in the spell book (the fewest ingredients
 among the recipes that fit the night): `RecipeSupplySpots` (`world/`, rules in the node-free `logic/recipe_supply.gd`) reads

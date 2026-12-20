@@ -24,17 +24,17 @@ func test_a_missing_campfire_on_a_route_is_reported() -> void:
 	var m: DungeonMapData = _good()
 	for node: MapNodeData in m.nodes:
 		if node.kind == MapNodeData.Kind.CAMPFIRE:
-			node.kind = MapNodeData.Kind.COMBAT
+			node.kind = MapNodeData.Kind.MINIBOSS
 	assert_string_contains(_problems(m), "no campfire")
 
 
-func test_a_plain_combat_room_in_the_middle_is_reported() -> void:
+func test_a_start_node_after_the_first_level_is_reported() -> void:
 	var m: DungeonMapData = _good()
 	for node: MapNodeData in m.nodes:
 		if node.kind == MapNodeData.Kind.MINIBOSS:
-			node.kind = MapNodeData.Kind.COMBAT
+			node.kind = MapNodeData.Kind.START
 			break
-	assert_string_contains(_problems(m), "plain combat room")
+	assert_string_contains(_problems(m), "start node")
 
 
 func test_the_wrong_number_of_minibosses_or_one_on_a_wrong_level_is_reported() -> void:

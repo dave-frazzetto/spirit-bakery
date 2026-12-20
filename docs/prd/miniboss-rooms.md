@@ -29,7 +29,7 @@ never worth walking into on purpose.
 ## Requirements
 
 - FR-1 There are no plain combat rooms. Every node between the edge of the abyss and the final room holds a perk (cauldron,
-  campfire, altar, shop) or the miniboss. The edge keeps its hand-made fight (its kind stays `COMBAT`, only the edge uses it).
+  campfire, altar, shop) or the miniboss. The edge keeps its hand-made fight (its kind is `START`, formerly `COMBAT`; only the edge uses it).
 - FR-2 A miniboss room is stitched like today's combat room: the same fights per level (the guards of its doors plus optional
   enemies, `generation_settings.tres`), the same gathering spots and the same chance of a well. Its way also leads to one den
   section, deep in the room and out of the first camera view, like the feature chamber of a perk room. Only a miniboss room may

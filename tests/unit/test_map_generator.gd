@@ -128,7 +128,7 @@ func test_every_middle_node_is_a_perk_or_the_miniboss_and_the_map_has_one_or_two
 		var minibosses: int = 0
 		for node: MapNodeData in m.nodes:
 			if node.level > 1 and not node.is_final:
-				assert_ne(node.kind, MapNodeData.Kind.COMBAT, "run seed %d: %s is a plain combat room" % [run_seed, node.id])
+				assert_ne(node.kind, MapNodeData.Kind.START, "run seed %d: %s is a start node in the middle" % [run_seed, node.id])
 			if node.kind == MapNodeData.Kind.MINIBOSS:
 				minibosses += 1
 				assert_between(node.level, s.miniboss_levels.x, s.miniboss_levels.y, "run seed %d: the miniboss level" % run_seed)

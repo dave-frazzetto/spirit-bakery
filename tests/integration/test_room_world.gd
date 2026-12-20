@@ -19,7 +19,7 @@ func _node(kind: MapNodeData.Kind, id: String, is_final: bool = false) -> MapNod
 
 func _next(count: int) -> Array[MapNodeData]:
 	var next: Array[MapNodeData] = []
-	var kinds: Array[MapNodeData.Kind] = [MapNodeData.Kind.COMBAT, MapNodeData.Kind.CAMPFIRE, MapNodeData.Kind.ALTAR]
+	var kinds: Array[MapNodeData.Kind] = [MapNodeData.Kind.MINIBOSS, MapNodeData.Kind.CAMPFIRE, MapNodeData.Kind.ALTAR]
 	for i: int in count:
 		next.append(_node(kinds[i % kinds.size()], "next_%d" % i))
 	return next
@@ -38,9 +38,6 @@ const PERK_RECIPE: RoomRecipe = preload("res://data/dungeon/recipes/perk_room.tr
 
 ## A world in a room stitched from the real recipe of the node's kind (the final node gets the boss hall).
 func _world_for(node: MapNodeData, next: Array[MapNodeData]) -> RoomWorld:
-	# A plain combat node no longer exists in a generated map: the miniboss room is the one with no feature chamber.
-	if node.kind == MapNodeData.Kind.COMBAT and not node.is_final:
-		node.kind = MapNodeData.Kind.MINIBOSS
 	node.recipe = PERK_RECIPE if node.is_perk() else MINIBOSS_RECIPE
 	node.level = maxi(node.level, 3)
 	var built: RoomBuilder.Built = RoomBuilder.build(node, next.size(), 5)
@@ -112,7 +109,7 @@ func test_every_room_of_the_map_loads() -> void:
 
 
 func test_touch_starts_fight_only_outside_grace_and_a_win_opens_the_door() -> void:
-	var world: RoomWorld = _world_for(_node(MapNodeData.Kind.COMBAT, "here"), _next(2))
+	var world: RoomWorld = _world_for(_node(MapNodeData.Kind.MINIBOSS, "here"), _next(2))
 	watch_signals(world)
 	var guard: WorldEnemy = _first(world, RoomRules.Role.GUARD)
 	var optional: WorldEnemy = _first(world, RoomRules.Role.OPTIONAL)
@@ -137,7 +134,7 @@ func test_touch_starts_fight_only_outside_grace_and_a_win_opens_the_door() -> vo
 
 
 func test_walking_into_an_enemy_starts_its_fight() -> void:
-	var world: RoomWorld = _world_for(_node(MapNodeData.Kind.COMBAT, "here"), _next(2))
+	var world: RoomWorld = _world_for(_node(MapNodeData.Kind.MINIBOSS, "here"), _next(2))
 	world.set_exploring(true)
 	_skip_grace(world)
 	watch_signals(world)
@@ -149,7 +146,7 @@ func test_walking_into_an_enemy_starts_its_fight() -> void:
 
 
 func test_keyboard_moves_the_witch_and_obi_follows() -> void:
-	var world: RoomWorld = _world_for(_node(MapNodeData.Kind.COMBAT, "here"), _next(2))
+	var world: RoomWorld = _world_for(_node(MapNodeData.Kind.MINIBOSS, "here"), _next(2))
 	var start: Vector3 = world.get_witch().global_position
 	var obi_start: Vector3 = world.get_obi().global_position
 	Input.action_press(&"move_up")
@@ -164,7 +161,7 @@ func test_keyboard_moves_the_witch_and_obi_follows() -> void:
 
 func test_a_stitched_room_has_one_used_door_and_one_guard_per_link() -> void:
 	for links: int in [1, 2]:
-		var world: RoomWorld = _world_for(_node(MapNodeData.Kind.COMBAT, "here"), _next(links))
+		var world: RoomWorld = _world_for(_node(MapNodeData.Kind.MINIBOSS, "here"), _next(links))
 		var used: int = 0
 		for door: ExitDoor in world.get_doors():
 			if door.is_used():
@@ -182,7 +179,7 @@ func test_a_stitched_room_has_one_used_door_and_one_guard_per_link() -> void:
 
 
 func test_harvesting_depletes_a_spot() -> void:
-	var world: RoomWorld = _world_for(_node(MapNodeData.Kind.COMBAT, "here"), _next(2))
+	var world: RoomWorld = _world_for(_node(MapNodeData.Kind.MINIBOSS, "here"), _next(2))
 	watch_signals(world)
 	var spot: GatheringSpot = world.get_gathering_spots()[0]
 	var presses: int = spot.presses
@@ -195,7 +192,7 @@ func test_harvesting_depletes_a_spot() -> void:
 
 
 func test_a_gone_spot_is_hidden_walkable_and_stays_gone_on_resume() -> void:
-	var world: RoomWorld = _world_for(_node(MapNodeData.Kind.COMBAT, "here"), _next(2))
+	var world: RoomWorld = _world_for(_node(MapNodeData.Kind.MINIBOSS, "here"), _next(2))
 	var spot: GatheringSpot = world.get_gathering_spots()[0]
 	while not spot.is_depleted():
 		world.harvest(spot)
@@ -203,13 +200,13 @@ func test_a_gone_spot_is_hidden_walkable_and_stays_gone_on_resume() -> void:
 	await get_tree().physics_frame
 	var snapshot: Dictionary = world.snapshot_state()
 	assert_true(world.get_gathering_spots().has(spot), "the node is kept for the save")
-	var again: RoomWorld = _world_for(_node(MapNodeData.Kind.COMBAT, "here"), _next(2))
+	var again: RoomWorld = _world_for(_node(MapNodeData.Kind.MINIBOSS, "here"), _next(2))
 	again.restore_state(snapshot)
 	assert_false(again.get_gathering_spots()[0].visible, "restored gone, with no reaction")
 
 
 func test_animated_gathering_grants_when_flushed_and_only_once() -> void:
-	var world: RoomWorld = _world_for(_node(MapNodeData.Kind.COMBAT, "here"), _next(2))
+	var world: RoomWorld = _world_for(_node(MapNodeData.Kind.MINIBOSS, "here"), _next(2))
 	world.animate_gathering = true
 	watch_signals(world)
 	var spot: GatheringSpot = world.get_gathering_spots()[0]
@@ -229,7 +226,7 @@ func test_animated_gathering_grants_when_flushed_and_only_once() -> void:
 
 func test_entry_room_gathering_crafts_at_least_one_recipe() -> void:
 	# SDD 15: ingredients come only from gathering, so the peaceful entry room must be enough for a recipe.
-	var world: RoomWorld = _world_for(_node(MapNodeData.Kind.COMBAT, "here"), _next(2))
+	var world: RoomWorld = _world_for(_node(MapNodeData.Kind.MINIBOSS, "here"), _next(2))
 	var entry: Node3D = world.get_layout().get_entry_room()
 	assert_not_null(entry, "combat room has an EntryRoom")
 	var total: Dictionary[StringName, int] = {}
@@ -252,7 +249,7 @@ func test_entry_room_gathering_crafts_at_least_one_recipe() -> void:
 
 
 func test_pentagram_opens_once_the_boss_is_beaten() -> void:
-	var world: RoomWorld = _world_for(_node(MapNodeData.Kind.COMBAT, "final", true), [])
+	var world: RoomWorld = _world_for(_node(MapNodeData.Kind.MINIBOSS, "final", true), [])
 	watch_signals(world)
 	var boss: WorldEnemy = _first(world, RoomRules.Role.BOSS)
 	assert_false(world.enter_pentagram(), "guarded pentagram does nothing")
@@ -272,7 +269,7 @@ func test_perk_centrepiece_reports_its_kind() -> void:
 
 
 func test_combat_stage_anchors_follow_the_actors() -> void:
-	var world: RoomWorld = _world_for(_node(MapNodeData.Kind.COMBAT, "here"), _next(2))
+	var world: RoomWorld = _world_for(_node(MapNodeData.Kind.MINIBOSS, "here"), _next(2))
 	var guard: WorldEnemy = _depth_enemy(world)
 	await world.frame_fight(guard, 0.0)
 	await wait_process_frames(2)
@@ -302,7 +299,7 @@ func test_combat_stage_anchors_follow_the_actors() -> void:
 
 
 func test_a_fight_in_the_open_room_is_staged_in_depth() -> void:
-	var world: RoomWorld = _world_for(_node(MapNodeData.Kind.COMBAT, "here"), _next(2))
+	var world: RoomWorld = _world_for(_node(MapNodeData.Kind.MINIBOSS, "here"), _next(2))
 	# Not every group has the floor for a depth formation (a guard in a narrow bay does not): stage one that has.
 	var guard: WorldEnemy = null
 	for enemy: WorldEnemy in world.get_enemies():
@@ -327,7 +324,7 @@ func test_a_fight_in_the_open_room_is_staged_in_depth() -> void:
 
 
 func test_finishing_another_enemy_leaves_the_staged_fight_alone() -> void:
-	var world: RoomWorld = _world_for(_node(MapNodeData.Kind.COMBAT, "here"), _next(2))
+	var world: RoomWorld = _world_for(_node(MapNodeData.Kind.MINIBOSS, "here"), _next(2))
 	var guard: WorldEnemy = _depth_enemy(world)
 	await world.frame_fight(guard, 0.0)
 	var other: WorldEnemy = null
@@ -342,7 +339,7 @@ func test_finishing_another_enemy_leaves_the_staged_fight_alone() -> void:
 
 
 func test_ending_the_staging_resets_the_camera() -> void:
-	var world: RoomWorld = _world_for(_node(MapNodeData.Kind.COMBAT, "here"), _next(2))
+	var world: RoomWorld = _world_for(_node(MapNodeData.Kind.MINIBOSS, "here"), _next(2))
 	var guard: WorldEnemy = _depth_enemy(world)
 	await world.frame_fight(guard, 0.0)
 	world.end_fight_staging(true)
@@ -353,7 +350,7 @@ func test_ending_the_staging_resets_the_camera() -> void:
 
 
 func test_the_flat_row_keeps_the_old_camera() -> void:
-	var world: RoomWorld = _world_for(_node(MapNodeData.Kind.COMBAT, "here"), _next(2))
+	var world: RoomWorld = _world_for(_node(MapNodeData.Kind.MINIBOSS, "here"), _next(2))
 	var layout := FightLayoutSettings.new()
 	layout.depth_enabled = false
 	world.fight_layout = layout
@@ -374,7 +371,7 @@ func test_the_flat_row_keeps_the_old_camera() -> void:
 
 
 func test_a_spawn_takes_the_first_free_place_and_nobody_moves() -> void:
-	var world: RoomWorld = _world_for(_node(MapNodeData.Kind.COMBAT, "here"), _next(2))
+	var world: RoomWorld = _world_for(_node(MapNodeData.Kind.MINIBOSS, "here"), _next(2))
 	var guard: WorldEnemy = _depth_enemy(world)
 	await world.frame_fight(guard, 0.0)
 	var stage := world.make_combat_stage(guard) as WorldCombatStage
@@ -399,7 +396,7 @@ func test_a_spawn_takes_the_first_free_place_and_nobody_moves() -> void:
 
 
 func test_a_spawn_without_places_fans_out_next_to_its_spawner() -> void:
-	var world: RoomWorld = _world_for(_node(MapNodeData.Kind.COMBAT, "here"), _next(2))
+	var world: RoomWorld = _world_for(_node(MapNodeData.Kind.MINIBOSS, "here"), _next(2))
 	var guard: WorldEnemy = _depth_enemy(world)
 	var stage := world.make_combat_stage(guard) as WorldCombatStage
 	assert_true(stage.spawn_places.is_empty(), "no staged fight, no places")
@@ -440,7 +437,7 @@ func _fade_room() -> PackedScene:
 
 
 func _fade_world() -> RoomWorld:
-	var world: RoomWorld = _world(_fade_room(), _node(MapNodeData.Kind.COMBAT, "fades"), _next(0))
+	var world: RoomWorld = _world(_fade_room(), _node(MapNodeData.Kind.MINIBOSS, "fades"), _next(0))
 	return world
 
 

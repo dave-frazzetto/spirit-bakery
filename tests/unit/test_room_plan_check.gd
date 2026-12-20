@@ -4,7 +4,7 @@ extends GutTest
 
 func _good_plan(recipe: RoomRecipe, level: int = 3, doors: int = 2, perk: bool = false) -> RoomPlan:
 	for s: int in 80:
-		var plan: RoomPlan = RoomGenerator.generate(s, level, doors, perk, recipe)
+		var plan: RoomPlan = RoomGenerator.generate(s, level, doors, perk, recipe, SectionKit.KIND)
 		if plan != null and RoomPlanCheck.validate(plan, recipe).is_empty():
 			return plan
 	return null
@@ -65,7 +65,7 @@ func test_a_perk_room_without_a_feature_is_reported() -> void:
 
 func _good_final(recipe: RoomRecipe) -> RoomPlan:
 	for s: int in 80:
-		var plan: RoomPlan = RoomGenerator.generate(s, 7, 0, false, recipe, 0, true)
+		var plan: RoomPlan = RoomGenerator.generate(s, 7, 0, false, recipe, SectionKit.KIND, true)
 		if plan != null and RoomPlanCheck.validate(plan, recipe).is_empty():
 			return plan
 	return null

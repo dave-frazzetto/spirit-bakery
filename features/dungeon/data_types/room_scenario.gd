@@ -4,7 +4,7 @@ extends Resource
 ## miniboss room): its [RoomStage] rows by progression. Part of [GenerationSettings].
 
 ## Which rooms this table rules (a room of a kind no scenario names has no table).
-@export var kind: MapNodeData.Kind = MapNodeData.Kind.COMBAT
+@export var kind: MapNodeData.Kind = MapNodeData.Kind.MINIBOSS
 ## Rows by map level. Each applies from its `from_level` until the next row starts; below the first row, the first row.
 @export var stages: Array[RoomStage] = []
 

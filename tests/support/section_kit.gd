@@ -5,6 +5,10 @@ extends RefCounted
 ## direction, and a recipe over it.
 
 
+## The kind of room the kit's one generic scenario rules: any room that is neither the miniboss nor the final one.
+const KIND: MapNodeData.Kind = MapNodeData.Kind.ALTAR
+
+
 ## A section of [param size] centred on its origin. [param sockets]: [direction, offset along the edge] pairs.
 static func make(id: String, roles: Array[String], size: Vector2, sockets: Array = []) -> SectionInfo:
 	var info := SectionInfo.new()
@@ -138,7 +142,7 @@ static func settings() -> GenerationSettings:
 		stage.door_connectors = Vector2i(1, 3)
 		stage.extra_legs = Vector2i(0, 2)
 		scenario.stages.append(stage)
-	scenario.kind = MapNodeData.Kind.COMBAT
+	scenario.kind = KIND
 	settings.scenarios = [scenario] as Array[RoomScenario]
 	# The miniboss room follows the same rows (its own scenario: a kind without one has no table).
 	var miniboss := RoomScenario.new()
