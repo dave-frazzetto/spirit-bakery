@@ -3,11 +3,11 @@ extends SceneTree
 ##   godot --headless --path . -s tests/support/run_layout_check.gd -- <edge|prologue>
 ##       the hand-made room of that map node, with its kind, links and level
 ##   godot --headless --path . -s tests/support/run_layout_check.gd -- <layout.tscn> <kind> <links> [level]
-##       kind: combat | cauldron | campfire | altar | shop | final; links: number of exit doors (final: 0)
+##       kind: start | cauldron | campfire | altar | shop | miniboss | final; links: number of exit doors (final: 0)
 ## The checker is loaded at runtime: a -s script is compiled before the project's class cache is used by name here.
 
 const CHECK_PATH := "res://tests/support/room_layout_check.gd"
-const KINDS: Dictionary = {"combat": 0, "cauldron": 1, "campfire": 2, "altar": 3, "shop": 4, "final": 0}
+const KINDS: Dictionary = {"start": 0, "cauldron": 1, "campfire": 2, "altar": 3, "shop": 4, "miniboss": 5, "final": 4}
 
 
 func _initialize() -> void:
@@ -50,7 +50,7 @@ func _initialize() -> void:
 		for i: int in int(args[2]):
 			var target := MapNodeData.new()
 			target.id = StringName("cli_next_%d" % i)
-			target.kind = MapNodeData.Kind.COMBAT
+			target.kind = MapNodeData.Kind.MINIBOSS
 			target.level = node.level + 1
 			node.next.append(target.id)
 			map.nodes.append(target)

@@ -1512,7 +1512,7 @@ func _load_preview_if_empty() -> void:
 	if _layout != null or preview_layout == null:
 		return
 	var next: Array[MapNodeData] = []
-	for kind: MapNodeData.Kind in [MapNodeData.Kind.COMBAT, MapNodeData.Kind.CAMPFIRE]:
+	for kind: MapNodeData.Kind in [MapNodeData.Kind.CAULDRON, MapNodeData.Kind.CAMPFIRE]:
 		var n := MapNodeData.new()
 		n.kind = kind
 		n.id = StringName("preview_%d" % next.size())

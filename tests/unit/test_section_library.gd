@@ -124,7 +124,7 @@ func test_the_recipes_build_a_final_room_around_the_boss_hall() -> void:
 		var recipe: RoomRecipe = load(path) as RoomRecipe
 		var built: int = 0
 		for s: int in 12:
-			var plan: RoomPlan = RoomGenerator.generate(s * 53 + 5, 7, 0, false, recipe, 0, true)
+			var plan: RoomPlan = RoomGenerator.generate(s * 53 + 5, 7, 0, false, recipe, SectionKit.KIND, true)
 			if plan != null and RoomPlanCheck.validate(plan, recipe).is_empty():
 				built += 1
 				assert_gte(plan.boss_index, 0, "%s: the final room has its boss hall" % path)

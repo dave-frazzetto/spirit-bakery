@@ -46,14 +46,14 @@ static func validate(map: DungeonMapData, settings: MapGenerationSettings) -> Pa
 	return _unique(problems)
 
 
-## No plain combat room between the edge and the final room, and the miniboss rooms: the right number, on allowed levels.
+## Only the first node is a START; every node between it and the final room is a perk or the miniboss, and the miniboss rooms are the right number, on allowed levels.
 static func _check_kinds(map: DungeonMapData, settings: MapGenerationSettings) -> PackedStringArray:
 	var problems := PackedStringArray()
 	var minibosses: int = 0
 	for node: MapNodeData in map.nodes:
 		var middle: bool = node.level >= 2 and node.level < settings.levels
-		if middle and node.kind == MapNodeData.Kind.COMBAT:
-			problems.append("'%s' is a plain combat room: every middle node holds a perk or the miniboss" % node.id)
+		if node.kind == MapNodeData.Kind.START and node.level != 1:
+			problems.append("'%s' is a start node on level %d: only the edge of the abyss starts a run" % [node.id, node.level])
 		if node.kind == MapNodeData.Kind.MINIBOSS:
 			minibosses += 1
 			if not middle or node.level < settings.miniboss_levels.x or node.level > settings.miniboss_levels.y:
@@ -89,7 +89,7 @@ static func _check_siblings(map: DungeonMapData) -> PackedStringArray:
 	var problems := PackedStringArray()
 	var seen: Dictionary = {}
 	for node: MapNodeData in map.nodes:
-		if node.kind == MapNodeData.Kind.COMBAT or node.is_final:
+		if node.is_final:
 			continue
 		var key: String = "%d:%d" % [node.level, int(node.kind)]
 		if seen.has(key):
@@ -101,8 +101,6 @@ static func _check_siblings(map: DungeonMapData) -> PackedStringArray:
 static func _check_links(map: DungeonMapData) -> PackedStringArray:
 	var problems := PackedStringArray()
 	for node: MapNodeData in map.nodes:
-		if node.kind == MapNodeData.Kind.COMBAT:
-			continue
 		for target: MapNodeData in map.get_next_nodes(node.id):
 			if target.kind == node.kind:
 				problems.append("'%s' leads straight into another %s ('%s')" % [node.id, MapNodeData.kind_name(node.kind), target.id])

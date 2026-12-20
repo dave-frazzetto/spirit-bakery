@@ -9,7 +9,7 @@ signal chosen(node_id: StringName)
 enum State { LOCKED, AVAILABLE, CURRENT, VISITED }
 
 const KIND_COLORS: Array[Color] = [
-	Color(0.75, 0.25, 0.25), # combat
+	Color(0.75, 0.25, 0.25), # start
 	Color(0.35, 0.55, 0.30), # cauldron
 	Color(0.90, 0.55, 0.20), # campfire
 	Color(0.45, 0.25, 0.50), # altar

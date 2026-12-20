@@ -5,7 +5,7 @@ extends GutTest
 
 
 func _plan(seed_value: int, level: int = 3, doors: int = 2, perk: bool = false) -> RoomPlan:
-	return RoomGenerator.generate(seed_value, level, doors, perk, SectionKit.recipe())
+	return RoomGenerator.generate(seed_value, level, doors, perk, SectionKit.recipe(), SectionKit.KIND)
 
 
 func _first_plan(level: int, doors: int, perk: bool) -> RoomPlan:
@@ -84,7 +84,7 @@ func test_the_room_has_the_doors_and_fights_the_node_promises() -> void:
 			slots.sort()
 			assert_eq(slots, range(doors), "door slots 0..n-1, each once")
 			assert_eq(plan.guard_encounters.size(), doors, "each door has a guard encounter")
-			assert_eq(plan.optional_picks.size(), recipe.stage_for(0, level).fights.x - 1, "optional enemies fill the fight count")
+			assert_eq(plan.optional_picks.size(), recipe.stage_for(SectionKit.KIND, level).fights.x - 1, "optional enemies fill the fight count")
 			assert_eq(plan.feature_index, -1, "a combat room has no feature chamber")
 
 
@@ -129,7 +129,7 @@ func test_a_blocker_is_picked_when_the_leg_asks_for_one() -> void:
 	var with_blocker: int = 0
 	var rooms: int = 0
 	for s: int in 40:
-		var plan: RoomPlan = RoomGenerator.generate(s, 5, 1, true, recipe)
+		var plan: RoomPlan = RoomGenerator.generate(s, 5, 1, true, recipe, SectionKit.KIND)
 		if plan == null:
 			continue
 		rooms += 1
@@ -150,22 +150,23 @@ func test_the_room_seed_is_fixed_per_run_and_node() -> void:
 
 func test_no_library_or_entry_means_no_room() -> void:
 	var recipe := RoomRecipe.new()
-	assert_null(RoomGenerator.generate(1, 2, 1, false, recipe), "no library, no room")
+	assert_null(RoomGenerator.generate(1, 2, 1, false, recipe, SectionKit.KIND), "no library, no room")
 	recipe.library = SectionLibrary.from_infos([] as Array[SectionInfo])
 	recipe.settings = SectionKit.settings()
-	assert_null(RoomGenerator.generate(1, 2, 1, false, recipe), "no entry section, no room")
+	assert_null(RoomGenerator.generate(1, 2, 1, false, recipe, SectionKit.KIND), "no entry section, no room")
 
 
 func test_a_recipe_without_generation_settings_is_an_error_not_a_crash() -> void:
 	var recipe: RoomRecipe = SectionKit.recipe()
 	recipe.settings = null
-	assert_null(RoomGenerator.generate(1, 2, 1, false, recipe), "no settings, no room")
+	assert_null(RoomGenerator.generate(1, 2, 1, false, recipe, SectionKit.KIND), "no settings, no room")
 	assert_push_error("no generation settings")
 
 
 func test_the_planner_finds_a_passing_room_and_is_deterministic() -> void:
 	var node := MapNodeData.new()
 	node.id = &"planned"
+	node.kind = SectionKit.KIND
 	node.level = 3
 	node.recipe = SectionKit.recipe()
 	var a: RoomPlanner.Planned = RoomPlanner.plan(node, 2, 11)
@@ -183,7 +184,7 @@ func test_the_final_room_ends_in_the_boss_hall_and_follows_its_own_table() -> vo
 	var recipe: RoomRecipe = SectionKit.recipe()
 	var finals: int = 0
 	for s: int in 40:
-		var plan: RoomPlan = RoomGenerator.generate(s, 7, 0, false, recipe, 0, true)
+		var plan: RoomPlan = RoomGenerator.generate(s, 7, 0, false, recipe, SectionKit.KIND, true)
 		if plan == null:
 			continue
 		finals += 1
@@ -207,7 +208,7 @@ func test_no_other_room_ever_holds_a_boss_section() -> void:
 	var rooms: int = 0
 	for s: int in 60:
 		for perk: bool in [false, true]:
-			var plan: RoomPlan = RoomGenerator.generate(s, 5, 2, perk, recipe)
+			var plan: RoomPlan = RoomGenerator.generate(s, 5, 2, perk, recipe, SectionKit.KIND)
 			if plan == null:
 				continue
 			rooms += 1
@@ -226,7 +227,7 @@ func test_a_final_room_without_a_boss_section_cannot_be_built() -> void:
 			kept.append(info)
 	recipe.library = SectionLibrary.from_infos(kept)
 	for s: int in 10:
-		assert_null(RoomGenerator.generate(s, 7, 0, false, recipe, 0, true), "seed %d: no hall, no final room" % s)
+		assert_null(RoomGenerator.generate(s, 7, 0, false, recipe, SectionKit.KIND, true), "seed %d: no hall, no final room" % s)
 
 
 func test_a_miniboss_room_ends_in_one_den_with_a_hard_fight_and_keeps_its_normal_fights() -> void:
@@ -259,7 +260,7 @@ func test_no_other_room_ever_holds_a_den_and_the_ramp_never_hands_the_hard_fight
 	var rooms: int = 0
 	for s: int in 60:
 		for perk: bool in [false, true]:
-			var plan: RoomPlan = RoomGenerator.generate(s, 5, 2, perk, recipe, MapNodeData.Kind.COMBAT)
+			var plan: RoomPlan = RoomGenerator.generate(s, 5, 2, perk, recipe, SectionKit.KIND)
 			if plan == null:
 				continue
 			rooms += 1

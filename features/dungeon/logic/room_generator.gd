@@ -25,7 +25,7 @@ var _plan: RoomPlan
 ## [param kind]: the node's [enum MapNodeData.Kind] (which scenario of the [GenerationSettings] rules the room); a
 ## MINIBOSS node's way also ends in a den with one hard extra fight.
 ## [param final]: the final room: its way ends in the boss hall and it follows the settings' final table.
-static func generate(seed_value: int, level: int, door_count: int, perk: bool, recipe: RoomRecipe, kind: int = 0,
+static func generate(seed_value: int, level: int, door_count: int, perk: bool, recipe: RoomRecipe, kind: int,
 		final: bool = false) -> RoomPlan:
 	if recipe == null or recipe.library == null:
 		return null

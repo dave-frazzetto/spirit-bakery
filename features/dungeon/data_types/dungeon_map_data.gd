@@ -131,8 +131,8 @@ func validate(require_final_well: bool = false) -> PackedStringArray:
 		seen[node.id] = true
 		if node.is_final:
 			finals += 1
-		if node.is_final and not node.is_combat() and node.kind != MapNodeData.Kind.SHOP:
-			problems.append("final node '%s' must be a combat or a shop (a last shop before the boss)" % node.id)
+		if node.is_final and node.kind != MapNodeData.Kind.SHOP and not node.is_start():
+			problems.append("final node '%s' must be a shop (the last shop before the boss), or the start of a one-room map" % node.id)
 		if require_final_well and node.is_final and not node.can_have_well():
 			problems.append("final node '%s' must be able to have a well: a recipe whose final table has a well chance (the final room always has a well)" % node.id)
 		for next_id: StringName in node.next:

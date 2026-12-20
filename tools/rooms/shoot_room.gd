@@ -2,16 +2,16 @@ extends Node
 ## Room author screenshot tool (windowed, NOT headless): loads a room layout in a real RoomWorld and saves two PNGs:
 ## `<name>_overview.png` (top-down orthographic view of the whole layout) and `<name>_spawn.png` (what the game camera
 ## shows at the spawn). Exits by itself (and after [constant TIME_LIMIT] seconds whatever happens).
-##   $GODOT --always-on-top --path . res://tools/rooms/shoot_room.tscn -- <layout.tscn> <out_dir> [kind=combat] [links=2] [level=2]
+##   $GODOT --always-on-top --path . res://tools/rooms/shoot_room.tscn -- <layout.tscn> <out_dir> [kind=miniboss] [links=2] [level=2]
 ##   $GODOT --always-on-top --path . res://tools/rooms/shoot_room.tscn -- stitch <out_dir> <node_id> [run_seed=1]
 ## The second form builds the stitched room of a node of the dungeon map generated from the run seed (its recipe); the node ids
 ## depend on the seed: an unknown id lists the map's.
-## kind: combat | cauldron | campfire | altar | shop | final (a perk kind places its feature at the FeatureSpot).
+## kind: start | cauldron | campfire | altar | shop | miniboss | final (a perk kind places its feature at the FeatureSpot).
 
 const ROOM_WORLD: PackedScene = preload("res://features/dungeon/world/room_world.tscn")
 const SETTINGS: DungeonSettings = preload("res://data/dungeon/dungeon_settings.tres")
 const TIME_LIMIT := 60.0
-const KINDS: Dictionary = {"combat": 0, "cauldron": 1, "campfire": 2, "altar": 3, "shop": 4, "final": 0}
+const KINDS: Dictionary = {"start": 0, "cauldron": 1, "campfire": 2, "altar": 3, "shop": 4, "miniboss": 5, "final": 4}
 const PADDING := 6.0
 const MAX_CLOSEUPS := 4
 
@@ -24,7 +24,7 @@ func _ready() -> void:
 func _run() -> void:
 	var args: PackedStringArray = OS.get_cmdline_user_args()
 	if args.size() < 2:
-		printerr("usage: -- <layout.tscn> <out_dir> [kind=combat] [links=2] [level=2]")
+		printerr("usage: -- <layout.tscn> <out_dir> [kind=miniboss] [links=2] [level=2]")
 		get_tree().quit(2)
 		return
 	var stitching: bool = args[0] == "stitch"
@@ -61,10 +61,14 @@ func _run() -> void:
 		base = "stitched_%s_%d" % [node.id, run_seed]
 		print("shoot_room: %s, room seed %d, attempt %d, %d sections" % [base, built.seed_value, built.attempts, built.plan.placed.size()])
 	else:
-		var kind_name: String = args[2].to_lower() if args.size() > 2 else "combat"
+		var kind_name: String = args[2].to_lower() if args.size() > 2 else "miniboss"
 		var links: int = int(args[3]) if args.size() > 3 else 2
 		node.id = &"shoot_node"
-		node.kind = KINDS.get(kind_name, 0)
+		if not KINDS.has(kind_name):
+			printerr("unknown kind '%s': %s" % [kind_name, ", ".join(KINDS.keys())])
+			get_tree().quit(2)
+			return
+		node.kind = KINDS[kind_name]
 		node.is_final = kind_name == "final"
 		node.level = int(args[4]) if args.size() > 4 else 2
 		if not node.is_final:

@@ -20,6 +20,7 @@ func _map_with_recipe(version: int) -> DungeonMapData:
 	recipe.library = SectionLibrary.new()
 	recipe.library.version = version
 	recipe.settings = SectionKit.settings()
+	map.nodes[0].kind = SectionKit.KIND
 	map.nodes[0].recipe = recipe
 	return map
 

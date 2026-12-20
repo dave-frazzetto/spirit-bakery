@@ -25,7 +25,7 @@ hidden feature chamber; the same shape gives the player a deliberate risk: a roo
 
 ## Decision
 
-- `MapNodeData.Kind.MINIBOSS` is appended to the kinds (stored numbers do not shift). `COMBAT` stays for the hand-made edge only.
+- `MapNodeData.Kind.MINIBOSS` is appended to the kinds (stored numbers do not shift). The kind `COMBAT` is renamed `START` (same stored number): it is the hand-made edge only, and no code treats it as a kind of room that exists elsewhere.
   `is_perk()` names the four feature kinds, `is_miniboss()` the new one.
 - The map generator no longer rolls combat or a perk share. It places the campfire cover, then the miniboss rooms (`miniboss_count`
   and an extra chance, on `miniboss_levels`, never beside or level with another of their kind), then rolls every other node among

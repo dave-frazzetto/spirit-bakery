@@ -3,17 +3,17 @@ extends Resource
 ## One stop on the dungeon map (SDD 8.1). Designers add nodes to a
 ## [DungeonMapData] and connect them through [member next].
 
-## COMBAT is only the edge of the abyss (a hand-made fight room); every generated node holds a perk (cauldron, campfire,
-## altar, shop) or the miniboss.
-enum Kind { COMBAT, CAULDRON, CAMPFIRE, ALTAR, SHOP, MINIBOSS }
+## START is the edge of the abyss, the hand-made first room (a mandatory fight and the first gathering); every other node
+## holds a perk (cauldron, campfire, altar, shop) or the miniboss.
+enum Kind { START, CAULDRON, CAMPFIRE, ALTAR, SHOP, MINIBOSS }
 
 ## Unique id inside the map. Run progress refers to nodes by this id.
 @export var id: StringName = &""
 ## Column of the node (1 = start). Computed from the links by
 ## [method DungeonMapData.compute_levels]; not authored by hand.
 @export var level: int = 1
-@export var kind: Kind = Kind.COMBAT
-## The last combat. Winning it ends the run.
+@export var kind: Kind = Kind.START
+## The last room. Winning its fight ends the run.
 @export var is_final: bool = false
 ## Centre of the node icon inside the map area, in pixels ([constant DungeonMapData.AREA]).
 @export var map_position: Vector2 = Vector2.ZERO
@@ -42,19 +42,19 @@ func is_miniboss() -> bool:
 	return kind == Kind.MINIBOSS
 
 
-## True for a node that promises nothing (the edge of the abyss).
-func is_combat() -> bool:
-	return kind == Kind.COMBAT
+## True for the first node (the edge of the abyss).
+func is_start() -> bool:
+	return kind == Kind.START
 
 
 ## The kind as a lowercase word (a node id ends with it).
 static func kind_name(of_kind: Kind) -> String:
-	return ["combat", "cauldron", "campfire", "altar", "shop", "miniboss"][of_kind]
+	return ["start", "cauldron", "campfire", "altar", "shop", "miniboss"][of_kind]
 
 
 ## Short label drawn on the node icon.
 func get_kind_label() -> String:
 	if is_final:
 		return "FINAL"
-	return ["COMBAT", "CAULDRON", "CAMPFIRE", "ALTAR", "SHOP", "MINIBOSS"][kind]
+	return ["START", "CAULDRON", "CAMPFIRE", "ALTAR", "SHOP", "MINIBOSS"][kind]
 
