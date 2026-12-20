@@ -63,7 +63,7 @@ static func node_label(id: StringName) -> String:
 
 ## The enemies a room layout places, in scene order, read from its [SceneState]: every node that sets an
 ## `encounter` is a WorldEnemy. Each entry: {encounter: EncounterData, role: int (RoomRules.Role, default OPTIONAL),
-## door_slot: int (default -1)}. Cached per scene path.
+## door_slot: int (default -1), also_blocks: Array[int] (default empty)}. Cached per scene path.
 static func room_enemies(scene: PackedScene) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if scene == null:
@@ -74,7 +74,7 @@ static func room_enemies(scene: PackedScene) -> Array[Dictionary]:
 		return out
 	var state: SceneState = scene.get_state()
 	for n: int in state.get_node_count():
-		var entry: Dictionary = {"encounter": null, "role": int(RoomRules.Role.OPTIONAL), "door_slot": -1}
+		var entry: Dictionary = {"encounter": null, "role": int(RoomRules.Role.OPTIONAL), "door_slot": -1, "also_blocks": [] as Array[int]}
 		var is_enemy: bool = false
 		for p: int in state.get_node_property_count(n):
 			var prop: StringName = state.get_node_property_name(n, p)
@@ -86,6 +86,10 @@ static func room_enemies(scene: PackedScene) -> Array[Dictionary]:
 					entry["role"] = int(state.get_node_property_value(n, p))
 				&"door_slot":
 					entry["door_slot"] = int(state.get_node_property_value(n, p))
+				&"also_blocks":
+					var extra: Array[int] = []
+					extra.assign(state.get_node_property_value(n, p))
+					entry["also_blocks"] = extra
 		if is_enemy:
 			out.append(entry)
 	if key != "":
@@ -125,10 +129,11 @@ static func node_fights(node: MapNodeData, run_seed: int) -> Dictionary:
 		var enc: EncounterData = enemy["encounter"]
 		match role:
 			RoomRules.Role.GUARD:
-				var slot: int = int(enemy["door_slot"])
-				if slot < 0 or slot >= node.next.size():
-					continue
-				guards[slot] = enc
+				var blocked: Array[int] = [int(enemy["door_slot"])]
+				blocked.append_array(enemy["also_blocks"])
+				for slot: int in blocked:
+					if slot >= 0 and slot < node.next.size():
+						guards[slot] = enc
 			RoomRules.Role.BOSS:
 				guards[0] = enc
 			_:

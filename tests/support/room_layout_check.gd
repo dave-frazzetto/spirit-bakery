@@ -6,7 +6,7 @@ extends RefCounted
 ##
 ## Rules checked: one used exit door per link with exactly one guard each (the final room: one boss, no doors); a perk
 ## node has a [FeatureSpot] (and gets a centrepiece of its kind), a combat or final node has none; the final room has a
-## pentagram, a boss and a well; fights (all guards count as one, plus the optionals) between [constant MIN_FIGHTS] and
+## pentagram, a boss and a well; fights (all guards count as one, plus the optionals; a miniboss den is extra) between [constant MIN_FIGHTS] and
 ## [constant MAX_FIGHTS]; a gathering spot within [constant SPAWN_SPOT_RADIUS] metres of the spawn; the layout's well
 ## spot (stitched rooms) becomes a well; and none of the exit doors, guards, boss, pentagram or feature stands inside the real game camera's
 ## frustum at the spawn (desktop base window size, walls ignored; feet and head heights both tested).
@@ -95,9 +95,12 @@ static func _check_doors_and_fights(world: RoomWorld, node: MapNodeData, next: A
 		seen_names[enemy.get_enemy_id()] = true
 		match enemy.role:
 			RoomRules.Role.GUARD:
-				guards_by_slot[enemy.door_slot] = guards_by_slot.get(enemy.door_slot, 0) + 1
+				for blocked: int in enemy.blocked_slots():
+					guards_by_slot[blocked] = guards_by_slot.get(blocked, 0) + 1
 			RoomRules.Role.BOSS:
 				bosses += 1
+			RoomRules.Role.MINIBOSS:
+				pass  # the den's extra fight is on top of the room's fights, checked with the den (RoomPlanCheck)
 			_:
 				optionals += 1
 	var slots_seen: Dictionary[int, bool] = {}

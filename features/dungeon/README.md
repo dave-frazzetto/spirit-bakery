@@ -63,11 +63,11 @@ the older flow tests walk stitched rooms too (`DungeonTestSupport.load_map()` ke
 ## The edge of the abyss (start node)
 
 The map opens with `n0_edge`, the one START node (every middle node is a perk or a miniboss; the `edge` template of `map_generation_settings.tres`) whose `room` is `abyss_edge_room`: a long corridor over the void with the witch at one end and, out of her first view, the
-abyss entrance (door 0, to the level 2 room) guarded by the Strange Creature (`data/encounters/abyss_edge.tres`). Before
+two abyss entrances side by side (doors 0 and 1, to the two level 2 rooms: `edge_doors = 2` in the map settings, ADR `the-abyss-edge-has-two-doors-behind-its-one-guard`) both guarded by the one Strange Creature (`WorldEnemy.also_blocks`: one fight opens both; `data/encounters/abyss_edge.tres`). Before
 it, the room always holds enough ingredients for one batch of the cheapest recipe in the spell book (the fewest ingredients
 among the recipes that fit the night): `RecipeSupplySpots` (`world/`, rules in the node-free `logic/recipe_supply.gd`) reads
 the live recipe book each time the room loads and splits that recipe over one-press gathering spots at its `Marker3D`
-children. Change the recipes and the spots follow; move, add or delete markers to change where they stand. The fight is mandatory because the guard holds the only door. Obi's intro to it is the story beat
+children. Change the recipes and the spots follow; move, add or delete markers to change where they stand. The fight is mandatory because the guard holds both doors. Obi's intro to it is the story beat
 `data/story/obi_strange_creature.tres` (trigger `fight_starting`, condition `encounter == abyss_edge`, once per game
 through the story flag `obi_strange_creature_seen`). Every dungeon fight hands the combat overlay its story context
 (`CombatScene.KEY_STORY_CONTEXT`), so combat announces `sequence_linked`: the first time the witch links two cards the

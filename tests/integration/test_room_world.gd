@@ -623,3 +623,21 @@ func test_the_final_room_has_a_shop_and_a_well_besides_the_boss() -> void:
 	assert_not_null(world.get_well(), "the final room has a well")
 	assert_not_null(world.get_pentagram(), "and the pentagram")
 	assert_not_null(_first(world, RoomRules.Role.BOSS), "and the boss")
+
+
+const EDGE_ROOM: PackedScene = preload("res://data/dungeon/unique_rooms/abyss_edge_room.tscn")
+
+
+## Rule: the abyss edge has two exit doors behind one fight: both stay shut while its guard lives and open when it falls.
+func test_the_edge_room_has_two_doors_behind_one_guard() -> void:
+	var world: RoomWorld = _world(EDGE_ROOM, _node(MapNodeData.Kind.START, "edge"), _next(2))
+	var guard: WorldEnemy = _first(world, RoomRules.Role.GUARD)
+	assert_not_null(guard)
+	assert_eq(guard.blocked_slots().size(), 2, "one guard blocks both doors")
+	for slot: int in 2:
+		assert_false(world.get_door(slot).is_open(), "door %d is closed while the guard lives" % slot)
+	_skip_grace(world)
+	assert_true(world.trigger_encounter(guard))
+	world.finish_fight(guard, true)
+	for slot: int in 2:
+		assert_true(world.get_door(slot).is_open(), "door %d opens when the guard falls" % slot)

@@ -21,9 +21,12 @@ func _init(settings: DungeonSettings = null) -> void:
 
 
 #region Enemies
-## [param door_slot] is the exit door the GUARD blocks (-1 for optional enemies and the boss).
-func add_enemy(id: StringName, role: Role, door_slot: int = -1) -> void:
-	_enemies[id] = {"role": role, "slot": door_slot, "alive": true}
+## [param door_slot] is the exit door the GUARD blocks (-1 for optional enemies and the boss); [param also_blocks] are
+## further doors the same guard keeps closed until it falls.
+func add_enemy(id: StringName, role: Role, door_slot: int = -1, also_blocks: Array[int] = []) -> void:
+	var slots: Array[int] = [door_slot]
+	slots.append_array(also_blocks)
+	_enemies[id] = {"role": role, "slots": slots, "alive": true}
 
 
 func has_enemy(id: StringName) -> bool:
@@ -52,7 +55,7 @@ func get_living_count() -> int:
 func is_door_open(slot: int) -> bool:
 	for id: StringName in _enemies:
 		var entry: Dictionary = _enemies[id]
-		if entry["role"] == Role.GUARD and entry["slot"] == slot and entry["alive"]:
+		if entry["role"] == Role.GUARD and (entry["slots"] as Array[int]).has(slot) and entry["alive"]:
 			return false
 	return true
 

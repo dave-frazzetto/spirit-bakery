@@ -204,7 +204,7 @@ func skip_grace(dungeon: DungeonRun) -> void:
 ## The living guard of door [param slot], or null.
 func guard_for(world: RoomWorld, slot: int) -> WorldEnemy:
 	for enemy: WorldEnemy in world.get_enemies():
-		if enemy.role == RoomRules.Role.GUARD and enemy.door_slot == slot:
+		if enemy.role == RoomRules.Role.GUARD and enemy.blocked_slots().has(slot):
 			return enemy
 	return null
 
