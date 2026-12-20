@@ -3,7 +3,7 @@ extends GutTest
 ## (no counts or names pinned), so adding or retuning sections never breaks them.
 
 const LIBRARY := "res://data/dungeon/section_library.tres"
-const RECIPES: Array[String] = ["res://data/dungeon/recipes/combat_room.tres", "res://data/dungeon/recipes/perk_room.tres"]
+const RECIPES: Array[String] = ["res://data/dungeon/recipes/miniboss_room.tres", "res://data/dungeon/recipes/perk_room.tres"]
 
 
 func _infos() -> Array[SectionInfo]:
@@ -54,7 +54,7 @@ func test_the_library_has_every_role_the_recipes_use() -> void:
 	for info: SectionInfo in _infos():
 		for role: String in info.roles:
 			roles[role] = roles.get(role, 0) + 1
-	for role: String in ["entry", "corridor", "corner", "hub", "chamber", "door", "feature", "boss"]:
+	for role: String in ["entry", "corridor", "corner", "hub", "chamber", "door", "feature", "boss", "miniboss"]:
 		assert_gt(roles.get(role, 0), 0, "a section with the role '%s'" % role)
 	assert_gt(roles.get("entry", 0), 1, "more than one entry, or every room starts the same")
 
@@ -66,9 +66,10 @@ func test_the_recipes_build_rooms_that_pass_the_checks() -> void:
 		assert_not_null(recipe.library, "%s has a library" % path)
 		assert_not_null(recipe.ramp, "%s has an encounter ramp" % path)
 		var perk: bool = path.contains("perk")
+		var kind: int = MapNodeData.Kind.CAULDRON if perk else MapNodeData.Kind.MINIBOSS
 		var built: int = 0
 		for s: int in 12:
-			var plan: RoomPlan = RoomGenerator.generate(s * 101 + 7, 4, 2, perk, recipe)
+			var plan: RoomPlan = RoomGenerator.generate(s * 101 + 7, 4, 2, perk, recipe, kind)
 			if plan != null and RoomPlanCheck.validate(plan, recipe).is_empty():
 				built += 1
 		assert_gt(built, 6, "%s: most seeds give a room that passes" % path)

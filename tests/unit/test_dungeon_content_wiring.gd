@@ -24,7 +24,7 @@ func test_the_final_node_is_stitched_and_the_boss_section_names_its_boss() -> vo
 func test_every_ramp_encounter_fits_the_enemy_cap() -> void:
 	var cap: int = CombatSettings.new().max_living_enemies
 	var settings: MapGenerationSettings = DungeonTestSupport.map_settings()
-	for recipe: RoomRecipe in [settings.combat_recipe, settings.perk_recipe]:
+	for recipe: RoomRecipe in [settings.perk_recipe, settings.miniboss_recipe]:
 		assert_gt(recipe.ramp.entries.size(), 0, "the recipe has an encounter ramp")
 		for entry: EncounterRampEntry in recipe.ramp.entries:
 			assert_not_null(entry.encounter, "no empty encounter in the ramp")

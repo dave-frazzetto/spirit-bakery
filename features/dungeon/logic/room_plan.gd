@@ -35,6 +35,12 @@ var fights: int = 1
 var placed: Array[Placed] = []
 var spawn: Vector2 = Vector2.ZERO
 var feature_index: int = -1
+## The miniboss room: its way ends in one den section holding the hard extra fight (no other room holds a den).
+var den: bool = false
+## The den section of a miniboss room (-1 in every other room).
+var miniboss_index: int = -1
+## The hard fight of the den: a pick of the encounter ramp (null elsewhere).
+var miniboss_encounter: EncounterData
 ## The boss section of the final room (-1 in every other room).
 var boss_index: int = -1
 ## The boss fight of the final room: the one its boss section names (null elsewhere).

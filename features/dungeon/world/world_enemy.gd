@@ -9,7 +9,7 @@ extends Node3D
 ## [EnemyPatrol], numbers in [PatrolSettings]); the same trigger then starts the fight.
 ## Its id in the room rules is its node name (unique inside a layout).
 
-## What it does while the witch explores. AUTO: a guard keeps its POST, an optional enemy ROAMs, a boss or a gate blocker
+## What it does while the witch explores. AUTO: a guard keeps its POST, an optional enemy ROAMs, a boss, a miniboss or a gate blocker
 ## (group `blocker`: it closes a lane) stays STILL.
 enum Behavior { AUTO, STILL, ROAM, POST }
 
@@ -33,13 +33,14 @@ enum Behavior { AUTO, STILL, ROAM, POST }
 @export var patrol: PatrolSettings
 ## Distance between the actors of the group (wide enough that their combat badges, about 200 px, do not overlap when a fight is framed).
 @export_range(0.3, 3.0, 0.05) var spacing: float = 1.5
-## Actor block size in metres (a BOSS is drawn larger).
+## Actor block size in metres (a BOSS is drawn larger, a MINIBOSS a little).
 @export var actor_size: Vector2 = Vector2(0.8, 1.0):
 	set(value):
 		actor_size = value
 		_rebuild()
 
 const BOSS_SCALE := 1.35
+const MINIBOSS_SCALE := 1.2
 
 var _body: StaticBody3D
 var _trigger: Area3D
@@ -61,7 +62,7 @@ func _ready() -> void:
 func resolved_behavior() -> Behavior:
 	if behavior != Behavior.AUTO:
 		return behavior
-	if role == RoomRules.Role.BOSS or is_in_group(&"blocker"):
+	if role == RoomRules.Role.BOSS or role == RoomRules.Role.MINIBOSS or is_in_group(&"blocker"):
 		return Behavior.STILL
 	return Behavior.POST if role == RoomRules.Role.GUARD else Behavior.ROAM
 
@@ -238,16 +239,21 @@ func return_actors() -> void:
 ## Actor [param index]'s place in the group, relative to the group (its parent root sits at the origin).
 func _home_offset(index: int) -> Vector3:
 	var count: int = encounter.enemies.size() if encounter != null else 1
-	var size_scale: float = BOSS_SCALE if role == RoomRules.Role.BOSS else 1.0
+	var size_scale: float = get_size_scale()
 	var offset: float = (index - (count - 1) * 0.5) * spacing * size_scale
 	# Small depth stagger so a row of actors does not read as one wall.
 	var stagger: float = 0.12 * (index % 2)
 	return Vector3(0, 0, offset) if body_size.z > body_size.x else Vector3(offset, 0, stagger)
 
 
-## Distance factor between this group's actors in a fight line-up (a boss is drawn larger).
+## Distance factor between this group's actors in a fight line-up (a boss is drawn larger, a miniboss a little).
 func get_size_scale() -> float:
-	return BOSS_SCALE if role == RoomRules.Role.BOSS else 1.0
+	match role:
+		RoomRules.Role.BOSS:
+			return BOSS_SCALE
+		RoomRules.Role.MINIBOSS:
+			return MINIBOSS_SCALE
+	return 1.0
 
 
 func _rebuild() -> void:
@@ -283,7 +289,7 @@ func _rebuild() -> void:
 	if encounter == null:
 		return
 	var count: int = encounter.enemies.size()
-	var size_scale: float = BOSS_SCALE if role == RoomRules.Role.BOSS else 1.0
+	var size_scale: float = get_size_scale()
 	for i: int in count:
 		var enemy: EnemyData = encounter.enemies[i]
 		var actor := PlaceholderBillboard.new()

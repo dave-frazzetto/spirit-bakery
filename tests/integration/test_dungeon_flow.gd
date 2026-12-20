@@ -35,15 +35,15 @@ func _run_at(id: StringName) -> RunState:
 	return run
 
 
-## A run standing in the first ordinary combat room (a stitched combat room: optional enemies, guards and
-## gathering spots); the first node, the edge of the abyss, is a one-off room and is skipped.
+## A run standing in the first stitched room (optional enemies, guards and gathering spots; every middle room has them);
+## the first node, the edge of the abyss, is a one-off room and is skipped.
 func _combat_run() -> RunState:
 	for path: Array in map_data.enumerate_paths():
 		for entry: Variant in path:
 			var node: MapNodeData = entry as MapNodeData
-			if node.is_combat() and not node.is_final and node.level > 1:
+			if not node.is_final and node.level > 1:
 				return _run_at(node.id)
-	fail_test("the map has no ordinary combat room")
+	fail_test("the map has no stitched room")
 	return _new_run()
 
 

@@ -105,18 +105,51 @@ func test_every_route_meets_a_campfire_before_the_final_room_and_never_two_shops
 			assert_lte(shops, s.max_shops_per_route, "run seed %d: shops on a route" % run_seed)
 
 
-func test_no_perk_repeats_back_to_back_and_siblings_differ() -> void:
+func test_no_kind_repeats_back_to_back_and_siblings_differ() -> void:
 	for run_seed: int in range(1, 150):
 		var m: DungeonMapData = MapKit.map(run_seed)
 		var per_level: Dictionary = {}
 		for node: MapNodeData in m.nodes:
-			if node.kind != MapNodeData.Kind.COMBAT and not node.is_final:
+			if node.level > 1 and not node.is_final:
 				var key: String = "%d:%d" % [node.level, int(node.kind)]
 				assert_false(per_level.has(key), "run seed %d: two %s on level %d" % [run_seed, node.kind, node.level])
 				per_level[key] = true
-			if node.kind != MapNodeData.Kind.COMBAT:
+			if node.level > 1:
 				for target: MapNodeData in m.get_next_nodes(node.id):
 					assert_ne(target.kind, node.kind, "run seed %d: %s straight into %s" % [run_seed, node.id, target.id])
+
+
+func test_every_middle_node_is_a_perk_or_the_miniboss_and_the_map_has_one_or_two_minibosses() -> void:
+	var s: MapGenerationSettings = MapKit.settings()
+	var seen_one: bool = false
+	var seen_two: bool = false
+	for run_seed: int in range(1, 200):
+		var m: DungeonMapData = MapKit.map(run_seed, s)
+		var minibosses: int = 0
+		for node: MapNodeData in m.nodes:
+			if node.level > 1 and not node.is_final:
+				assert_ne(node.kind, MapNodeData.Kind.COMBAT, "run seed %d: %s is a plain combat room" % [run_seed, node.id])
+			if node.kind == MapNodeData.Kind.MINIBOSS:
+				minibosses += 1
+				assert_between(node.level, s.miniboss_levels.x, s.miniboss_levels.y, "run seed %d: the miniboss level" % run_seed)
+		assert_between(minibosses, s.miniboss_count, s.miniboss_count + 1, "run seed %d: miniboss rooms" % run_seed)
+		seen_one = seen_one or minibosses == 1
+		seen_two = seen_two or minibosses == 2
+	assert_true(seen_one and seen_two, "most maps have one miniboss and some have a second (the extra chance)")
+
+
+func test_a_second_miniboss_never_comes_when_the_chance_is_zero_and_always_when_it_is_one() -> void:
+	var s: MapGenerationSettings = MapKit.settings()
+	s.miniboss_extra_chance = 0.0
+	for run_seed: int in range(1, 60):
+		var count: int = MapKit.map(run_seed, s).nodes.filter(func(n: MapNodeData) -> bool: return n.kind == MapNodeData.Kind.MINIBOSS).size()
+		assert_eq(count, s.miniboss_count, "run seed %d" % run_seed)
+	s.miniboss_extra_chance = 1.0
+	var seconds: int = 0
+	for run_seed: int in range(1, 60):
+		var count: int = MapKit.map(run_seed, s).nodes.filter(func(n: MapNodeData) -> bool: return n.kind == MapNodeData.Kind.MINIBOSS).size()
+		seconds += 1 if count == 2 else 0
+	assert_gt(seconds, 40, "a sure chance gives a second miniboss wherever one fits")
 
 
 func test_a_node_id_names_its_level_and_kind_and_is_unique() -> void:
@@ -130,7 +163,7 @@ func test_a_node_id_names_its_level_and_kind_and_is_unique() -> void:
 			assert_true(String(node.id).ends_with("_" + MapNodeData.kind_name(node.kind)), "%s ends with its kind" % node.id)
 
 
-func test_perk_nodes_get_the_perk_recipe_and_the_ends_their_own_rooms() -> void:
+func test_nodes_get_their_kind_recipe_and_the_ends_their_own_rooms() -> void:
 	var s: MapGenerationSettings = MapKit.settings()
 	var m: DungeonMapData = MapKit.map(5, s)
 	for node: MapNodeData in m.nodes:
@@ -139,8 +172,8 @@ func test_perk_nodes_get_the_perk_recipe_and_the_ends_their_own_rooms() -> void:
 			assert_null(node.recipe)
 		elif node.is_final:
 			assert_eq(node.recipe, s.final.recipe, "the final room keeps its recipe")
-		elif node.kind == MapNodeData.Kind.COMBAT:
-			assert_eq(node.recipe, s.combat_recipe)
+		elif node.kind == MapNodeData.Kind.MINIBOSS:
+			assert_eq(node.recipe, s.miniboss_recipe)
 		else:
 			assert_eq(node.recipe, s.perk_recipe)
 
@@ -170,7 +203,7 @@ func test_positions_fill_the_map_area_in_columns() -> void:
 func test_rules_can_be_switched_off() -> void:
 	var s: MapGenerationSettings = MapKit.settings()
 	s.siblings_differ = false
-	s.no_repeat_perk = false
+	s.no_repeat_kind = false
 	s.max_shops_per_route = 5
 	for run_seed: int in range(1, 60):
 		var built: MapBuilder.Built = MapBuilder.build(s, run_seed)
@@ -185,7 +218,7 @@ func test_settings_that_cannot_hold_the_rules_give_no_map() -> void:
 	s.edge_doors = 1
 	# one campfire in the last middle level for every route, with a level of three siblings that must differ: only possible
 	# when that level has one node; force a wide last level
-	s.stages = [MapKit._stage(2, 1, 1, 0.0), MapKit._stage(3, 2, 2, 0.0), MapKit._stage(4, 3, 3, 0.0), MapKit._stage(5, 3, 3, 0.0), MapKit._stage(6, 3, 3, 0.0)]
+	s.stages = [MapKit._stage(2, 1, 1), MapKit._stage(3, 2, 2), MapKit._stage(4, 3, 3), MapKit._stage(5, 3, 3), MapKit._stage(6, 3, 3)]
 	assert_null(MapBuilder.build(s, 1), "no route can be covered by one campfire among three siblings")
 
 
@@ -206,7 +239,7 @@ func test_the_settings_fingerprint_follows_every_rule() -> void:
 	b.max_shops_per_route = 3
 	assert_ne(a.fingerprint(), b.fingerprint())
 	b = MapKit.settings()
-	b.stages[1].perk_share = 0.9
+	b.miniboss_extra_chance = 0.9
 	assert_ne(a.fingerprint(), b.fingerprint())
 	b = MapKit.settings()
 	b.merge_weight = 2.0
@@ -216,7 +249,7 @@ func test_the_settings_fingerprint_follows_every_rule() -> void:
 func test_no_level_is_wider_than_the_setting_even_when_a_row_asks_for_more() -> void:
 	var s: MapGenerationSettings = MapKit.settings()
 	s.max_width = 2
-	s.stages = [MapKit._stage(2, 1, 1, 0.5), MapKit._stage(3, 3, 5, 0.5), MapKit._stage(6, 2, 6, 0.5)]
+	s.stages = [MapKit._stage(2, 1, 1), MapKit._stage(3, 3, 5), MapKit._stage(6, 2, 6)]
 	for run_seed: int in range(1, 40):
 		var built: MapBuilder.Built = MapBuilder.build(s, run_seed)
 		assert_not_null(built, "run seed %d" % run_seed)

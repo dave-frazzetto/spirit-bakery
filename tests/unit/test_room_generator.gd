@@ -227,3 +227,47 @@ func test_a_final_room_without_a_boss_section_cannot_be_built() -> void:
 	recipe.library = SectionLibrary.from_infos(kept)
 	for s: int in 10:
 		assert_null(RoomGenerator.generate(s, 7, 0, false, recipe, 0, true), "seed %d: no hall, no final room" % s)
+
+
+func test_a_miniboss_room_ends_in_one_den_with_a_hard_fight_and_keeps_its_normal_fights() -> void:
+	var recipe: RoomRecipe = SectionKit.recipe()
+	var rooms: int = 0
+	for s: int in 40:
+		var plan: RoomPlan = RoomGenerator.generate(s, 4, 2, false, recipe, MapNodeData.Kind.MINIBOSS)
+		if plan == null:
+			continue
+		rooms += 1
+		var dens: int = 0
+		for p: RoomPlan.Placed in plan.placed:
+			if p.info.has_role("miniboss"):
+				dens += 1
+		assert_true(plan.den, "the plan knows it is a miniboss room")
+		assert_eq(dens, 1, "seed %d: exactly one den section" % s)
+		assert_gte(plan.miniboss_index, 0, "seed %d: it is on the plan" % s)
+		assert_gte(plan.way_to(plan.miniboss_index).size() - 1, recipe.settings.miniboss_min_depth, "seed %d: the den is deep" % s)
+		assert_not_null(plan.miniboss_encounter, "seed %d: the ramp gave the den its fight" % s)
+		assert_eq(String(plan.miniboss_encounter.resource_name), "hard", "seed %d: a miniboss-only entry" % s)
+		assert_false(plan.guard_encounters.values().has(plan.miniboss_encounter), "seed %d: not a guard's fight" % s)
+		assert_false(plan.optional_picks.values().has(plan.miniboss_encounter), "seed %d: not an optional enemy's fight" % s)
+		assert_eq(plan.guard_encounters.size(), 2, "seed %d: a guard at each door as in any room" % s)
+		assert_eq(RoomPlanCheck.validate(plan, recipe).size(), 0, "seed %d: the plan passes the check" % s)
+	assert_gt(rooms, 15, "miniboss rooms build")
+
+
+func test_no_other_room_ever_holds_a_den_and_the_ramp_never_hands_the_hard_fight_to_a_door() -> void:
+	var recipe: RoomRecipe = SectionKit.recipe()
+	var rooms: int = 0
+	for s: int in 60:
+		for perk: bool in [false, true]:
+			var plan: RoomPlan = RoomGenerator.generate(s, 5, 2, perk, recipe, MapNodeData.Kind.COMBAT)
+			if plan == null:
+				continue
+			rooms += 1
+			assert_false(plan.den)
+			assert_eq(plan.miniboss_index, -1, "seed %d: no den on the plan" % s)
+			assert_null(plan.miniboss_encounter)
+			for p: RoomPlan.Placed in plan.placed:
+				assert_false(p.info.has_role("miniboss"), "seed %d: %s is a den in a room that is not a miniboss room" % [s, p.info.id])
+			for encounter: EncounterData in plan.guard_encounters.values():
+				assert_ne(String(encounter.resource_name), "hard", "seed %d: a guard never fights the hard encounter" % s)
+	assert_gt(rooms, 30, "plenty of rooms were checked")

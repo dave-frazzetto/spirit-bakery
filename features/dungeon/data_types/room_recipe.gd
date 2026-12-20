@@ -4,7 +4,7 @@ extends Resource
 ## entry section plus legs: a chain of connector sections ending in a terminal (an exit door bay, the feature chamber
 ## or a dead-end chamber). The numbers live in [member settings].
 
-@export var display_name: String = "Combat room"
+@export var display_name: String = "Miniboss room"
 @export var library: SectionLibrary
 @export var ramp: EncounterRamp
 ## The cosmetic props the rooms of this recipe may be dressed with (looks only; null = bare rooms).
@@ -35,6 +35,6 @@ func fingerprint() -> int:
 	parts.append("settings=%d" % (settings.fingerprint() if settings != null else -1))
 	if ramp != null:
 		for entry: EncounterRampEntry in ramp.entries:
-			parts.append("e=%s,%d,%d,%s,%s,%s" % [entry.encounter.resource_path if entry.encounter != null else "",
-					entry.min_level, entry.max_level, entry.as_guard, entry.as_optional, entry.weight])
+			parts.append("e=%s,%d,%d,%s,%s,%s,%s" % [entry.encounter.resource_path if entry.encounter != null else "",
+					entry.min_level, entry.max_level, entry.as_guard, entry.as_optional, entry.as_miniboss, entry.weight])
 	return RoomSeed.fnv1a("\n".join(parts))

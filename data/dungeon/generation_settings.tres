@@ -16,37 +16,38 @@ blocker_chance = 0.3
 script = ExtResource("sc")
 stages = Array[ExtResource("st")]([SubResource("final_1")])
 
-[sub_resource type="Resource" id="combat_1"]
+[sub_resource type="Resource" id="miniboss_1"]
 script = ExtResource("st")
 fights = Vector2i(3, 3)
 gather_spots = Vector2i(1, 1)
 
-[sub_resource type="Resource" id="combat_2"]
+[sub_resource type="Resource" id="miniboss_2"]
 script = ExtResource("st")
 from_level = 2
 gather_spots = Vector2i(1, 1)
 
-[sub_resource type="Resource" id="combat_3"]
+[sub_resource type="Resource" id="miniboss_3"]
 script = ExtResource("st")
 from_level = 3
 fights = Vector2i(5, 5)
 gather_spots = Vector2i(1, 1)
 
-[sub_resource type="Resource" id="combat_4"]
+[sub_resource type="Resource" id="miniboss_4"]
 script = ExtResource("st")
 from_level = 4
 fights = Vector2i(6, 6)
 gather_spots = Vector2i(1, 1)
 
-[sub_resource type="Resource" id="combat_5"]
+[sub_resource type="Resource" id="miniboss_5"]
 script = ExtResource("st")
 from_level = 5
 fights = Vector2i(7, 7)
 gather_spots = Vector2i(1, 1)
 
-[sub_resource type="Resource" id="scenario_combat"]
+[sub_resource type="Resource" id="scenario_miniboss"]
 script = ExtResource("sc")
-stages = Array[ExtResource("st")]([SubResource("combat_1"), SubResource("combat_2"), SubResource("combat_3"), SubResource("combat_4"), SubResource("combat_5")])
+kind = 5
+stages = Array[ExtResource("st")]([SubResource("miniboss_1"), SubResource("miniboss_2"), SubResource("miniboss_3"), SubResource("miniboss_4"), SubResource("miniboss_5")])
 
 [sub_resource type="Resource" id="cauldron_1"]
 script = ExtResource("st")
@@ -242,5 +243,5 @@ stages = Array[ExtResource("st")]([SubResource("shop_1"), SubResource("shop_2"),
 
 [resource]
 script = ExtResource("gs")
-scenarios = Array[ExtResource("sc")]([SubResource("scenario_combat"), SubResource("scenario_cauldron"), SubResource("scenario_campfire"), SubResource("scenario_altar"), SubResource("scenario_shop")])
+scenarios = Array[ExtResource("sc")]([SubResource("scenario_miniboss"), SubResource("scenario_cauldron"), SubResource("scenario_campfire"), SubResource("scenario_altar"), SubResource("scenario_shop")])
 final_scenario = SubResource("scenario_final")

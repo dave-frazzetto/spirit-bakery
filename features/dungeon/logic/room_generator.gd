@@ -5,7 +5,8 @@ extends RefCounted
 ##
 ## The room is the entry section plus legs. A leg starts at a free socket, runs through connector sections (corridors,
 ## corners, hubs) and ends in a terminal: an exit door bay, the feature chamber of a perk room, the boss hall of the
-## final room (the only room that may hold a boss section), or a dead-end chamber.
+## final room (the only room that may hold a boss section), the den of a miniboss room (the only room that may hold a
+## den section), or a dead-end chamber.
 ## Sections join where a socket meets one facing the other way with the same width; a section that would overlap a
 ## placed one is skipped. Then the fights, doors, encounters, gathering spots and the well are decided.
 
@@ -21,7 +22,8 @@ var _plan: RoomPlan
 
 
 ## [param door_count]: links of the node (one exit door each); [param perk]: the node promises a feature.
-## [param kind]: the node's [enum MapNodeData.Kind] (which scenario of the [GenerationSettings] rules the room).
+## [param kind]: the node's [enum MapNodeData.Kind] (which scenario of the [GenerationSettings] rules the room); a
+## MINIBOSS node's way also ends in a den with one hard extra fight.
 ## [param final]: the final room: its way ends in the boss hall and it follows the settings' final table.
 static func generate(seed_value: int, level: int, door_count: int, perk: bool, recipe: RoomRecipe, kind: int = 0,
 		final: bool = false) -> RoomPlan:
@@ -43,6 +45,9 @@ func _run(seed_value: int, level: int, door_count: int, perk: bool, recipe: Room
 		# Only the final room may hold a boss section: every other room never even sees one.
 		if info.has_role("boss") and not final:
 			continue
+		# Only a miniboss room may hold a den section.
+		if info.has_role("miniboss") and kind != MapNodeData.Kind.MINIBOSS:
+			continue
 		if level >= info.min_level and level <= info.max_level:
 			_infos.append(info)
 	_rng.seed = seed_value
@@ -51,6 +56,7 @@ func _run(seed_value: int, level: int, door_count: int, perk: bool, recipe: Room
 	_plan.level = level
 	_plan.perk = perk
 	_plan.final = final
+	_plan.den = kind == MapNodeData.Kind.MINIBOSS
 	_plan.door_count = door_count
 	_plan.kind = kind
 	_plan.fights = maxi(RoomStage.roll(_stage.fights, _rng), 1)
@@ -67,6 +73,8 @@ func _run(seed_value: int, level: int, door_count: int, perk: bool, recipe: Room
 	var legs: Array[Dictionary] = []
 	if perk:
 		legs.append({"kind": "feature", "connectors": _range(_stage.feature_connectors), "blocker": _rng.randf() < _stage.blocker_chance})
+	if _plan.den:
+		legs.append({"kind": "miniboss", "connectors": _range(_stage.feature_connectors), "blocker": _rng.randf() < _stage.blocker_chance})
 	if final:
 		legs.append({"kind": "boss", "connectors": _range(_stage.feature_connectors), "blocker": _rng.randf() < _stage.blocker_chance})
 	for i: int in door_count:
@@ -110,7 +118,7 @@ func _try_leg(spec: Dictionary, leg: int, remaining_after: int) -> bool:
 	var kind: String = spec["kind"]
 	var count: int = spec["connectors"]
 	var hub_at: int = -1
-	if kind == "feature" or kind == "boss":
+	if kind == "feature" or kind == "boss" or kind == "miniboss":
 		count = maxi(count, 3)
 		hub_at = _rng.randi_range(0, count - 2)
 	elif starts.size() - 1 < remaining_after:
@@ -183,6 +191,8 @@ func _join(from: Vector2i, roles: PackedStringArray, leg: int, need_blocker: boo
 			_plan.feature_index = index
 		elif terminal == "boss":
 			_plan.boss_index = index
+		elif terminal == "miniboss":
+			_plan.miniboss_index = index
 		return Vector2i(index, own)
 	return Vector2i(-1, -1)
 
@@ -209,6 +219,9 @@ func _terminal_fits(index: int, kind: String) -> bool:
 				return false
 	elif kind == "feature":
 		if p.depth < _settings.feature_min_depth or not _hidden(p.world(p.info.feature)):
+			return false
+	elif kind == "miniboss":
+		if p.depth < _settings.miniboss_min_depth or not _hidden(p.world(p.info.miniboss)):
 			return false
 	elif kind == "boss":
 		if p.depth < _settings.boss_min_depth or not _hidden(p.world(p.info.boss)) or not _hidden(p.world(p.info.pentagram)):
@@ -275,6 +288,8 @@ func _rollback(count: int, saved: Array) -> void:
 		_plan.feature_index = -1
 	if _plan.boss_index >= count:
 		_plan.boss_index = -1
+	if _plan.miniboss_index >= count:
+		_plan.miniboss_index = -1
 
 
 func _optional_capacity() -> int:
@@ -294,6 +309,8 @@ func _decide(legs: Array[Dictionary], needed: int) -> void:
 		_plan.boss_encounter = _plan.placed[_plan.boss_index].info.boss_encounter
 		if _plan.boss_encounter != null:
 			used.append(_plan.boss_encounter)
+	if _plan.miniboss_index >= 0 and ramp != null:
+		_plan.miniboss_encounter = ramp.pick_miniboss(_plan.level, _rng)
 	# Doors: slots in a random order.
 	var doors: Array[Vector2i] = []
 	for i: int in _plan.placed.size():
@@ -411,5 +428,6 @@ static func _has_blocker(info: SectionInfo) -> bool:
 
 
 static func _is_terminal(info: SectionInfo) -> bool:
-	return info.has_role("door") or info.has_role("feature") or info.has_role("chamber") or info.has_role("boss")
+	return info.has_role("door") or info.has_role("feature") or info.has_role("chamber") or info.has_role("boss") \
+			or info.has_role("miniboss")
 #endregion

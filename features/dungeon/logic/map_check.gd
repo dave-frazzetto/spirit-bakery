@@ -28,6 +28,7 @@ static func validate(map: DungeonMapData, settings: MapGenerationSettings) -> Pa
 			problems.append("node '%s' has %d doors (at most 2)" % [node.id, node.next.size()])
 		if node.level == 1 and node.next.size() != settings.edge_doors:
 			problems.append("the edge must have %d doors" % settings.edge_doors)
+	problems.append_array(_check_kinds(map, settings))
 	for level: int in width:
 		if int(width[level]) > settings.max_width:
 			problems.append("level %d has %d nodes (at most %d)" % [level, int(width[level]), settings.max_width])
@@ -40,9 +41,27 @@ static func validate(map: DungeonMapData, settings: MapGenerationSettings) -> Pa
 		problems.append_array(_check_route(route, settings))
 	if settings.siblings_differ:
 		problems.append_array(_check_siblings(map))
-	if settings.no_repeat_perk:
+	if settings.no_repeat_kind:
 		problems.append_array(_check_links(map))
 	return _unique(problems)
+
+
+## No plain combat room between the edge and the final room, and the miniboss rooms: the right number, on allowed levels.
+static func _check_kinds(map: DungeonMapData, settings: MapGenerationSettings) -> PackedStringArray:
+	var problems := PackedStringArray()
+	var minibosses: int = 0
+	for node: MapNodeData in map.nodes:
+		var middle: bool = node.level >= 2 and node.level < settings.levels
+		if middle and node.kind == MapNodeData.Kind.COMBAT:
+			problems.append("'%s' is a plain combat room: every middle node holds a perk or the miniboss" % node.id)
+		if node.kind == MapNodeData.Kind.MINIBOSS:
+			minibosses += 1
+			if not middle or node.level < settings.miniboss_levels.x or node.level > settings.miniboss_levels.y:
+				problems.append("miniboss '%s' stands on level %d, outside %d..%d" % [node.id, node.level, settings.miniboss_levels.x, settings.miniboss_levels.y])
+	var most: int = settings.miniboss_count + (1 if settings.miniboss_extra_chance > 0.0 else 0)
+	if minibosses < settings.miniboss_count or minibosses > most:
+		problems.append("the map has %d miniboss rooms, want %d to %d" % [minibosses, settings.miniboss_count, most])
+	return problems
 
 
 static func _check_route(route: Array, settings: MapGenerationSettings) -> PackedStringArray:

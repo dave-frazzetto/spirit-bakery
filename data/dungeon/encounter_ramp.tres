@@ -30,6 +30,11 @@
 [ext_resource type="Resource" uid="uid://ctiyomnvb6g7" path="res://data/encounters/wisp_and_creatures.tres" id="e_wisp_and_creatures"]
 [ext_resource type="Resource" path="res://data/encounters/wisp_lone.tres" id="e_wisp_lone"]
 [ext_resource type="Script" uid="uid://2dflsgo7g6je" path="res://features/dungeon/data_types/encounter_ramp.gd" id="ramp"]
+[ext_resource type="Resource" path="res://data/encounters/miniboss_stone_court.tres" id="e_miniboss_stone_court"]
+[ext_resource type="Resource" path="res://data/encounters/miniboss_shell_wall.tres" id="e_miniboss_shell_wall"]
+[ext_resource type="Resource" path="res://data/encounters/miniboss_brood_nest.tres" id="e_miniboss_brood_nest"]
+[ext_resource type="Resource" path="res://data/encounters/miniboss_hex_circle.tres" id="e_miniboss_hex_circle"]
+[ext_resource type="Resource" path="res://data/encounters/miniboss_ember_host.tres" id="e_miniboss_ember_host"]
 
 [sub_resource type="Resource" id="r0"]
 script = ExtResource("entry")
@@ -278,6 +283,51 @@ min_level = 3
 max_level = 6
 as_guard = false
 
+[sub_resource type="Resource" id="r36"]
+script = ExtResource("entry")
+encounter = ExtResource("e_miniboss_stone_court")
+min_level = 3
+max_level = 5
+as_guard = false
+as_optional = false
+as_miniboss = true
+
+[sub_resource type="Resource" id="r37"]
+script = ExtResource("entry")
+encounter = ExtResource("e_miniboss_shell_wall")
+min_level = 3
+max_level = 5
+as_guard = false
+as_optional = false
+as_miniboss = true
+
+[sub_resource type="Resource" id="r38"]
+script = ExtResource("entry")
+encounter = ExtResource("e_miniboss_brood_nest")
+min_level = 3
+max_level = 5
+as_guard = false
+as_optional = false
+as_miniboss = true
+
+[sub_resource type="Resource" id="r39"]
+script = ExtResource("entry")
+encounter = ExtResource("e_miniboss_hex_circle")
+min_level = 3
+max_level = 5
+as_guard = false
+as_optional = false
+as_miniboss = true
+
+[sub_resource type="Resource" id="r40"]
+script = ExtResource("entry")
+encounter = ExtResource("e_miniboss_ember_host")
+min_level = 3
+max_level = 5
+as_guard = false
+as_optional = false
+as_miniboss = true
+
 [resource]
 script = ExtResource("ramp")
-entries = Array[ExtResource("entry")]([SubResource("r0"), SubResource("r1"), SubResource("r2"), SubResource("r3"), SubResource("r4"), SubResource("r5"), SubResource("r6"), SubResource("r7"), SubResource("r8"), SubResource("r9"), SubResource("r10"), SubResource("r11"), SubResource("r12"), SubResource("r13"), SubResource("r14"), SubResource("r15"), SubResource("r16"), SubResource("r17"), SubResource("r18"), SubResource("r19"), SubResource("r20"), SubResource("r21"), SubResource("r22"), SubResource("r23"), SubResource("r24"), SubResource("r25"), SubResource("r26"), SubResource("r27"), SubResource("r28"), SubResource("r29"), SubResource("r30"), SubResource("r31"), SubResource("r32"), SubResource("r33"), SubResource("r34"), SubResource("r35")])
+entries = Array[ExtResource("entry")]([SubResource("r0"), SubResource("r1"), SubResource("r2"), SubResource("r3"), SubResource("r4"), SubResource("r5"), SubResource("r6"), SubResource("r7"), SubResource("r8"), SubResource("r9"), SubResource("r10"), SubResource("r11"), SubResource("r12"), SubResource("r13"), SubResource("r14"), SubResource("r15"), SubResource("r16"), SubResource("r17"), SubResource("r18"), SubResource("r19"), SubResource("r20"), SubResource("r21"), SubResource("r22"), SubResource("r23"), SubResource("r24"), SubResource("r25"), SubResource("r26"), SubResource("r27"), SubResource("r28"), SubResource("r29"), SubResource("r30"), SubResource("r31"), SubResource("r32"), SubResource("r33"), SubResource("r34"), SubResource("r35"), SubResource("r36"), SubResource("r37"), SubResource("r38"), SubResource("r39"), SubResource("r40")])
