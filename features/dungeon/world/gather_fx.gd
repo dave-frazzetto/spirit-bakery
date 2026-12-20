@@ -125,6 +125,20 @@ func play(stream: AudioStream, volume_db: float, pitch: float = 1.0, jitter: flo
 	player.play()
 
 
+## Shows one of each effect at [param at] so their shaders are compiled before the first press; [method stop_all] ends
+## it. Returns their materials (the next run's [GatherFx] needs the same shaders).
+func warm_up(at: Vector3) -> Array[Material]:
+	var kept: Array[Material] = [_bolts[0].material_override]
+	_bolts[0].global_position = at
+	_bolts[0].visible = true
+	for p: CPUParticles3D in [_chunks[0], _poofs[0]]:
+		p.global_position = at
+		p.restart()
+		p.emitting = true
+		kept.append((p.mesh as QuadMesh).material)
+	return kept
+
+
 ## Stops every bolt and particle at once (the room is cleared).
 func stop_all() -> void:
 	for node: MeshInstance3D in _bolts:

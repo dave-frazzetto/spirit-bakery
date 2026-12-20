@@ -39,6 +39,8 @@ func _process(delta: float) -> void:
 ## The ball appears: the loop fades in (it keeps going if it already plays).
 func start_ambient() -> void:
 	if not _ambient.playing:
+		# Streamed: the web build would otherwise convert the whole file, in one go, at the first play.
+		_ambient.playback_type = AudioServer.PLAYBACK_TYPE_STREAM
 		_ambient.stream = sounds.ambient
 		_ambient.volume_db = SILENT_DB
 		_ambient.play()

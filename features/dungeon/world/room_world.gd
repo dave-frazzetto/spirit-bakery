@@ -29,6 +29,8 @@ signal well_approached(well: SacrificialWell)
 
 const FEATURE_SCENE: PackedScene = preload("res://features/dungeon/world/centrepiece.tscn")
 const FRIEND_SCENE: PackedScene = preload("res://features/dungeon/world/freed_friend.tscn")
+## How far in front of the camera [method warm_up_effects] draws, in metres.
+const WARM_UP_DISTANCE := 3.0
 const VIGNETTE_SHADER: Shader = preload("res://features/dungeon/world/abyss_vignette.gdshader")
 
 ## Room shown when the scene runs on its own (F6).
@@ -73,6 +75,8 @@ var animate_gathering: bool = false
 var _grants: GatherGrants = GatherGrants.new()
 ## The pooled gathering effects, made at the first animated press.
 var _gather_fx: GatherFx
+## The effects drawn by [method warm_up_effects] (null outside it).
+var _warm_up_holder: Node3D
 ## Obi's gathering move (a hop, a rise, or the hop over to a barrel and back); null when he is not doing one.
 var _obi_move: Tween
 var _obi_busy: bool = false
@@ -1236,6 +1240,46 @@ func _show_spot_icons(spot: GatheringSpot) -> void:
 	_prompt_icons.show_entries(ingredients, texts)
 
 
+#region Warm-up
+## Draws one of every effect that otherwise first appears in the middle of play (casts, gathering, dust, mist, an open
+## door, the gather prompt) in front of the camera, with this room's lights and fog, so their shaders are compiled now.
+## Only [FirstUseWarmUp] calls it, under its cover; [method end_warm_up] removes it. Returns the materials to keep.
+func warm_up_effects() -> Array[Material]:
+	end_warm_up()
+	_warm_up_holder = Node3D.new()
+	add_child(_warm_up_holder)
+	var at: Vector3 = _camera.global_position - _camera.global_basis.z * WARM_UP_DISTANCE
+	_warm_up_holder.global_position = at
+	var cast := CastFx3D.new()
+	_warm_up_holder.add_child(cast)
+	var kept: Array[Material] = cast.warm_up(at)
+	kept.append_array(_ensure_gather_fx().warm_up(at))
+	for mat: Material in [ExitDoor.open_material(), AbyssBackdrop.mist_material(1.0, Color.WHITE)]:
+		var mesh := MeshInstance3D.new()
+		var quad := QuadMesh.new()
+		quad.size = Vector2.ONE * 0.2
+		mesh.mesh = quad
+		mesh.material_override = mat
+		_warm_up_holder.add_child(mesh)
+		mesh.global_basis = _camera.global_basis
+		kept.append(mat)
+	var dust: FightCameraSettings = fight_camera_settings if fight_camera_settings != null else FightCameraSettings.load_default()
+	DustPuff.spawn(_warm_up_holder, at, dust)
+	var icons := GatherIcons.new()
+	_warm_up_holder.add_child(icons)
+	icons.show_entries([IngredientData.new()], PackedStringArray(["+0123456789x"]))
+	return kept
+
+
+func end_warm_up() -> void:
+	if _warm_up_holder != null:
+		_warm_up_holder.queue_free()
+		_warm_up_holder = null
+	if _gather_fx != null:
+		_gather_fx.stop_all()
+#endregion
+
+
 #region Gathering reactions
 func _fx_settings() -> GatherFxSettings:
 	return gather_fx_settings if gather_fx_settings != null else GatherFxSettings.load_default()
@@ -1246,13 +1290,17 @@ func _grant(grant: GatherGrants.Grant, animated: bool) -> void:
 	gathered.emit(grant.bundle, spot, animated and spot != null and spot.is_inside_tree())
 
 
-## Obi's move, the spot's shake (and poof on its last press), particles and sounds of one press on [param spot].
-func _play_gather(spot: GatheringSpot, fx: GatherKindFx) -> void:
+func _ensure_gather_fx() -> GatherFx:
 	if _gather_fx == null:
 		_gather_fx = GatherFx.new(_fx_settings())
 		_gather_fx.name = &"GatherFx"
 		add_child(_gather_fx)
-	var fx_node: GatherFx = _gather_fx
+	return _gather_fx
+
+
+## Obi's move, the spot's shake (and poof on its last press), particles and sounds of one press on [param spot].
+func _play_gather(spot: GatheringSpot, fx: GatherKindFx) -> void:
+	var fx_node: GatherFx = _ensure_gather_fx()
 	var base: Vector3 = spot.global_position
 	var height: float = spot.get_visual_height()
 	var tint: Color = _tint_of(spot)

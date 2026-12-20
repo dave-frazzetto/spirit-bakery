@@ -52,3 +52,14 @@ func test_placeholder_full_loop() -> void:
 	assert_not_null(dungeon, "the door opens the dungeon")
 	assert_true(dungeon.abandon())
 	assert_not_null(await wait_for_scene(&"bakery"))
+
+
+func test_a_preloaded_scene_is_kept_and_still_built_fresh_each_time() -> void:
+	assert_true(SceneRouter.preload_scene(&"combat"))
+	var path: String = SceneRouter.SCENES[&"combat"]
+	assert_true(ResourceLoader.has_cached(path), "held by the router, not by a scene")
+	var first: Node = SceneRouter.instantiate(&"combat")
+	var second: Node = SceneRouter.instantiate(&"combat")
+	assert_ne(first, second)
+	first.free()
+	second.free()

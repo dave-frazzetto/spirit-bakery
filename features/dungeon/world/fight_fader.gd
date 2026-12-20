@@ -285,6 +285,10 @@ func _restore_originals(u: _Unit) -> void:
 #endregion
 
 
+## Kept alive: the shader of a generated material is freed with the last material that uses it.
+static var _faded_material: StandardMaterial3D
+
+
 ## Draws one tiny transparent mesh, sprite and label for a frame in front of [param camera] so the transparent
 ## shader variants are compiled at room load and not at the first fight (a hitch on the web build).
 static func prewarm(camera: Node3D) -> void:
@@ -297,9 +301,10 @@ static func prewarm(camera: Node3D) -> void:
 	var box := BoxMesh.new()
 	box.size = Vector3.ONE * 0.001
 	mesh.mesh = box
-	var mat := StandardMaterial3D.new()
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mesh.material_override = mat
+	if _faded_material == null:
+		_faded_material = StandardMaterial3D.new()
+		_faded_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mesh.material_override = _faded_material
 	holder.add_child(mesh)
 	var sprite := Sprite3D.new()
 	sprite.texture = PlaceholderTexture2D.new()

@@ -48,6 +48,8 @@ var current_payload: Dictionary = {}
 ## The scene node the router instantiated last (null before the first goto).
 var current_scene_node: Node = null
 var _changing: bool = false
+## Scenes kept in memory by [method preload_scene].
+var _kept: Dictionary[StringName, PackedScene] = {}
 ## Optional parent for routed scenes (automated tests). When null, routed scenes
 ## replace [member SceneTree.current_scene] under the tree root.
 var _host: Node = null
@@ -108,6 +110,21 @@ func instantiate(scene_id: StringName, payload: Dictionary = {}) -> Node:
 	if scene.has_method(&"receive_payload"):
 		scene.call(&"receive_payload", payload)
 	return scene
+
+
+## Loads the scene registered as [param scene_id] now and keeps it for the rest of the launch, so a later
+## [method instantiate] or [method goto] does not stop the game to read it. False for unknown ids.
+func preload_scene(scene_id: StringName) -> bool:
+	if not SCENES.has(scene_id):
+		push_error("SceneRouter: unknown scene id '%s'" % scene_id)
+		return false
+	if not _kept.has(scene_id):
+		var packed: PackedScene = load(SCENES[scene_id]) as PackedScene
+		if packed == null:
+			push_error("SceneRouter: could not load '%s'" % SCENES[scene_id])
+			return false
+		_kept[scene_id] = packed
+	return true
 
 
 func is_changing() -> bool:
