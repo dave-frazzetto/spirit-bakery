@@ -119,17 +119,21 @@ func _add_wall(at: Vector3, yaw: float, width: float, height: float) -> void:
 	wall.position = at + Vector3(0, height * 0.5 - 0.5, 0)
 	wall.rotation.y = yaw
 	wall.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	wall.material_override = mist_material(_settings.mist_alpha, Color(_settings.color, _alpha))
+	add_child(wall)
+	_walls.append(wall)
+
+
+static func mist_material(bottom_alpha: float, color: Color) -> StandardMaterial3D:
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mat.albedo_texture = _gradient_texture(_settings.mist_alpha)
-	mat.albedo_color = Color(_settings.color, _alpha)
+	mat.albedo_texture = _gradient_texture(bottom_alpha)
+	mat.albedo_color = color
 	mat.render_priority = -128
 	mat.no_depth_test = false
-	wall.material_override = mat
-	add_child(wall)
-	_walls.append(wall)
+	return mat
 
 
 ## A 1 x 64 white strip whose alpha is [param bottom_alpha] at the bottom of the quad and 0 at the top.

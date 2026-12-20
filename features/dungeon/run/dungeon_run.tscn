@@ -37,6 +37,7 @@ unique_name_in_owner = true
 
 [node name="FightMusic" type="AudioStreamPlayer" parent="."]
 unique_name_in_owner = true
+playback_type = 1
 bus = &"Music"
 
 [node name="DungeonMusic" type="AudioStreamPlayer" parent="."]

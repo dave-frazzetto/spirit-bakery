@@ -29,6 +29,7 @@ SaveGame="*res://core/save/save_game.gd"
 SaveIndicator="*res://core/ui/save_indicator/save_indicator.tscn"
 GameMenu="*res://core/ui/game_menu/game_menu.tscn"
 HomeMusic="*res://core/autoload/home_music.tscn"
+PerfOverlay="*res://core/debug/perf_overlay.gd"
 
 [debug]
 

@@ -57,7 +57,9 @@ void fragment() {
 		for (int x = -1; x <= 1; x++) {
 			vec2 o = vec2(float(x), float(y));
 			vec2 point = o + 0.15 + hash2(cell + o) * 0.7;
-			float d = length(point - f);
+			// Squared: the order is the same, and the root is taken once at the end.
+			vec2 away = point - f;
+			float d = dot(away, away);
 			if (d < d1) {
 				d2 = d1;
 				d1 = d;
@@ -67,10 +69,12 @@ void fragment() {
 			}
 		}
 	}
-	float edge = d2 - d1;
+	float edge = sqrt(d2) - sqrt(d1);
 	float joint = 1.0 - smoothstep(joint_width * 0.6, max(joint_width, 0.0001), edge);
 	float shade = 1.0 - slab_variation * 0.5 + hash1(nearest) * slab_variation;
-	float grain = 0.88 + 0.24 * fbm(world_pos.xz * 3.1);
+	// Two octaves and the middle of the third: the finest one would change the shade by 1%.
+	vec2 g = world_pos.xz * 3.1;
+	float grain = 0.88 + 0.24 * (value_noise(g) * 0.6 + value_noise(g * 2.13 + 7.1) * 0.3 + 0.05);
 	vec3 stone = tint.rgb * shade * grain;
 	// Worn slab edges are a little darker than their middles.
 	stone *= mix(0.86, 1.0, smoothstep(0.0, 0.2, edge));
@@ -79,10 +83,13 @@ void fragment() {
 	// fbm sits mostly between 0.25 and 0.75: the threshold walks that range so moss_amount reads as coverage.
 	float start = mix(0.78, 0.22, moss_amount);
 	float moss = smoothstep(start, start + 0.12, patches);
-	// Inside a patch the moss fills the joints first, then spreads over the slabs.
-	float creep = max(joint, smoothstep(0.55, 0.9, fbm(world_pos.xz * 1.7)));
-	moss *= mix(0.35, 1.0, creep);
-	col = mix(col, moss_color.rgb * (0.7 + 0.5 * fbm(world_pos.xz * 4.0)), clamp(moss, 0.0, 1.0));
+	// Most of the floor has no moss: its noise is worked out only inside a patch (phones feel it).
+	if (moss > 0.0) {
+		// Inside a patch the moss fills the joints first, then spreads over the slabs.
+		float creep = max(joint, smoothstep(0.55, 0.9, fbm(world_pos.xz * 1.7)));
+		moss *= mix(0.35, 1.0, creep);
+		col = mix(col, moss_color.rgb * (0.7 + 0.5 * fbm(world_pos.xz * 4.0)), clamp(moss, 0.0, 1.0));
+	}
 	ALBEDO = col;
 	ROUGHNESS = 0.95;
 	SPECULAR = 0.2;

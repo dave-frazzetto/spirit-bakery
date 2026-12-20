@@ -25,6 +25,7 @@ Combat and perk scenes are reused from several callers (dungeon, combat test sce
 
 - `SceneRouter.SCENES` maps scene ids (`&"combat"`, `&"dungeon"`, ...) to paths; it is the only place that knows feature scene paths.
 - `SceneRouter.goto(id, payload)` instantiates the scene and calls `receive_payload(payload)` on its root *before* it enters the tree, so `_ready()` can use it.
+- `SceneRouter.preload_scene(id)` loads a scene early and keeps it, so a later `instantiate` or `goto` does not stop the game to read it (ADR `first-use-effects-are-warmed-up-once-under-a-cover-when-the-dungeon-opens`).
 - A called scene receives `return_scene` and `return_payload`; when done it calls `SceneRouter.return_to_caller(result)`, which routes to `return_scene` with `return_payload` merged with the result.
 - Combat's contract is two core classes: `CombatRequest` (encounter, deck, health, max health, familiar, rng seed) in the payload under `combat_request`, and `CombatResult` (won, health, turns) under `combat_result`.
 - Tests call `SceneRouter.set_host(node)` so routed scenes are parented under a test node and the test runner is never freed.

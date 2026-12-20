@@ -171,6 +171,20 @@ Staged fights (`RoomWorld.frame_fight`) fade what is in the way, visually only (
 - **Exits** (`RoomWorld._end_fade_staging(seconds)`, the one place that restores fades and hides the mist): won then `release_camera` fades everything back over `fade_in_seconds` beside the camera glide (the fight look stays through the banner, bones and reveals); a lost fight, `end_fight_staging(true)` (abandon, resume, a failed combat scene), `frame_fight` again, `_exit_tree` and `load_room` restore at once; instant play has no tweens; `finish_fight` of another enemy changes nothing.
 - **Victory ease.** `FightCameraRig.ease_toward(point, fraction, seconds, keep_in_frame, position_ok)` moves the camera a fraction of the way from the home shot to the party's chest under the banner (`victory_*` in `data/world/fight_camera_settings.tres`), halving the advance until the party stays in frame and the camera is not inside a prop (`RoomWorld._camera_clear`). `WorldCombatStage` holds that pose (`is_victory_held()`) until `release_camera`.
 
+## First-use warm-up
+
+The first time something is drawn, the Compatibility renderer compiles its shader and the fonts draw its letters, and
+the game stops meanwhile (on the web over a second for the first fight). `FirstUseWarmUp` (`run/first_use_warm_up.gd`)
+takes what needs a room once per launch, under a black cover, when the first `DungeonRun` opens (prologue or run), after the room
+is built and before its music, lines and walking: one of every effect in the real room
+(`RoomWorld.warm_up_effects`), then the level-up screen (`LevelReveal.warm_up`). The combat scene itself and the letters
+are drawn at launch behind the boot notice (`BootWarmUp` in `core/ui/boot_notice/`). Skipped when instant or headless.
+
+**Adding an effect that first appears in the middle of play?** Draw it in one of those two methods, with the real
+effect's own node or material, and return its material: Godot frees a generated shader with its last material, so one of
+each kind is kept. Long sounds (music, loops) use `playback_type` Stream: the web build converts a whole sample at its
+first play. ADR `first-use-effects-are-warmed-up-once-under-a-cover-when-the-dungeon-opens`.
+
 ## Badge sliding (SDD 9, D8)
 
 In a depth fight the badges that would overlap on screen slide apart, every frame, as the camera moves. `logic/badge_slide.gd` (node-free) places badges in priority order (witch, Obi, enemies by slot) against the displayed rectangles of the ones placed before; an overlapped badge tries to move straight away from its actor (up for badges above, down for badges below) and sideways, and the shortest free move within `badge_slide_max_px` and the viewport wins (vertical on a near tie); two badges in one column far enough apart vertically do not move; when nothing fits it eases back to zero. `world/badge_slider.gd` keeps the eased offsets (hysteresis keeps a chosen direction while it stays valid) and is owned by `WorldCombatStage.resolve_badge_anchors`, so the combat scene never knows about it. The flat-row fallback keeps raw anchors. Tunables: the Fades and Badge sliding groups of `data/dungeon/fight_layout.tres`. Tests: `test_fight_occlusion`, `test_badge_slide`, `test_fight_fader` (unit), the fade cases of `test_room_world`.

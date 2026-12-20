@@ -270,18 +270,37 @@ func _ready() -> void:
 		start = run.get_current_node()
 	if _skip_to_generated and resumed.is_empty() and not is_prologue():
 		start = _skip_to_first_generated(start)
+	if resumed.is_empty():
+		_load_node(start)
+	else:
+		_load_node(start, true, resumed["room"])
+	if not instant and FirstUseWarmUp.is_due():
+		if not await _warm_up():
+			return
 	if not is_prologue():
 		# Both loops run from here to the end of the run; only their volumes change (exploring / fight).
 		_music.start()
 	if not resumed.is_empty():
-		_load_node(start, true, resumed["room"])
 		_resume_run(resumed)
 		return
-	_load_node(start)
 	if is_prologue():
 		_play_prologue_arrival()
 	else:
 		_announce_room()
+
+
+## Once per launch: everything that would freeze the game at its first use is drawn now, under a cover. Nothing else
+## happens meanwhile (the state blocks walking, fights and doors). False when the run ended during it.
+func _warm_up() -> bool:
+	_set_state(State.DIALOGUE)
+	var warm_up := FirstUseWarmUp.new()
+	add_child(warm_up)
+	await warm_up.run(_world, _level_reveal)
+	if not is_inside_tree() or _abandoned or _prologue_ending:
+		return false
+	_set_state(State.EXPLORING)
+	warm_up.uncover()
+	return true
 
 
 func _unhandled_input(event: InputEvent) -> void:
