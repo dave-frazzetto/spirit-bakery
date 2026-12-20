@@ -210,6 +210,7 @@ $GODOT --headless --path . -s tests/support/run_route_sim.gd -- 100 pick=rarest 
 $GODOT --headless --path . -s tests/support/run_combat_sim.gd -- 100 300   # combat balance sim: bots x fights (default fight mite_pair, the first ramp fight)
 $GODOT --always-on-top --path . res://tools/perf/explore_bench.tscn -- 8 abyss_edge_room prologue_room   # windowed exploring benchmark (frame times, hitches, jerk)
 $GODOT --headless --path . -s addons/card_importer/import_cards.gd -- cards.csv   # card import dry run (--apply, --catalog, --export=cards.json)
+scripts/build_desktop.sh                  # macOS (universal) and Windows (x86_64) zips into ../spirit-bakery-builds, tagged; one only: `build_desktop.sh macos`. Needs both platforms' export templates; not signed with a developer certificate
 python3 tools/card_lab/serve.py           # Card Lab connected to this project: edit cards in the browser, Save to Godot writes the .tres
 python3 tools/music/build_song.py         # rebuild the night shift song stems, chart and jingles (see tools/music/README.md)
 $GODOT --always-on-top --path . -- --save                  # play with saving on (editor-build runs never save without it); Main menu > Debug > Combat tab > "Combat Test" opens the combat test scene (pick encounter, deck, seed, health)
