@@ -30,7 +30,7 @@ func _make_map() -> DungeonMapData:
 	var map := DungeonMapData.new()
 	var well := _node(&"c2", MapNodeData.Kind.MINIBOSS, [&"altar"] as Array[StringName])
 	well.recipe = MapKit.recipe(true, true)
-	var final := _node(&"c3", MapNodeData.Kind.MINIBOSS, [] as Array[StringName])
+	var final := _node(&"c3", MapNodeData.Kind.SHOP, [] as Array[StringName])
 	final.is_final = true
 	map.nodes = [
 		_node(&"c1", MapNodeData.Kind.MINIBOSS, [&"c2"] as Array[StringName]), well,
@@ -305,10 +305,10 @@ func test_unknown_ids_are_refused() -> void:
 
 
 func test_ids_of_the_wrong_kind_of_node_are_refused() -> void:
-	var combat: MapNodeData = _first_node(func(n: MapNodeData) -> bool: return n.kind == MapNodeData.Kind.MINIBOSS and not n.can_have_well())
+	var plain: MapNodeData = _first_node(func(n: MapNodeData) -> bool: return n.kind == MapNodeData.Kind.MINIBOSS and not n.can_have_well())
 	var perk: MapNodeData = _first_node(func(n: MapNodeData) -> bool: return n.is_perk())
-	assert_ne(_decode_error(func(d: Dictionary) -> void: d["run"]["used_perks"] = [String(combat.id)]), "")
-	assert_ne(_decode_error(func(d: Dictionary) -> void: d["run"]["wells_fed"] = [String(combat.id)]), "")
+	assert_ne(_decode_error(func(d: Dictionary) -> void: d["run"]["used_perks"] = [String(plain.id)]), "")
+	assert_ne(_decode_error(func(d: Dictionary) -> void: d["run"]["wells_fed"] = [String(plain.id)]), "")
 	assert_ne(_decode_error(func(d: Dictionary) -> void: d["run"]["shop_stocks"] = {String(perk.id): []}), "")
 
 

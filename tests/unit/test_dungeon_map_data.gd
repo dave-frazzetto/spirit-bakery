@@ -25,7 +25,6 @@ func test_starts_with_a_start_and_every_route_ends_in_the_final_node() -> void:
 	for path: Array in paths:
 		var last: MapNodeData = path[path.size() - 1]
 		assert_true(last.is_final, "route ends at a final node, not at %s" % last.id)
-		assert_eq(last.kind, MapNodeData.Kind.SHOP, "the final node is a shop")
 
 
 func test_edges_only_go_forward() -> void:

@@ -228,7 +228,7 @@ func test_entry_room_gathering_crafts_at_least_one_recipe() -> void:
 	# SDD 15: ingredients come only from gathering, so the peaceful entry room must be enough for a recipe.
 	var world: RoomWorld = _world_for(_node(MapNodeData.Kind.MINIBOSS, "here"), _next(2))
 	var entry: Node3D = world.get_layout().get_entry_room()
-	assert_not_null(entry, "combat room has an EntryRoom")
+	assert_not_null(entry, "a stitched room has an EntryRoom")
 	var total: Dictionary[StringName, int] = {}
 	for spot: GatheringSpot in world.get_gathering_spots():
 		if not entry.is_ancestor_of(spot):
@@ -249,7 +249,7 @@ func test_entry_room_gathering_crafts_at_least_one_recipe() -> void:
 
 
 func test_pentagram_opens_once_the_boss_is_beaten() -> void:
-	var world: RoomWorld = _world_for(_node(MapNodeData.Kind.MINIBOSS, "final", true), [])
+	var world: RoomWorld = _world_for(_node(MapNodeData.Kind.SHOP, "final", true), [])
 	watch_signals(world)
 	var boss: WorldEnemy = _first(world, RoomRules.Role.BOSS)
 	assert_false(world.enter_pentagram(), "guarded pentagram does nothing")

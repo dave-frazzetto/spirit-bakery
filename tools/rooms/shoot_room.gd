@@ -64,7 +64,11 @@ func _run() -> void:
 		var kind_name: String = args[2].to_lower() if args.size() > 2 else "miniboss"
 		var links: int = int(args[3]) if args.size() > 3 else 2
 		node.id = &"shoot_node"
-		node.kind = KINDS.get(kind_name, 0)
+		if not KINDS.has(kind_name):
+			printerr("unknown kind '%s': %s" % [kind_name, ", ".join(KINDS.keys())])
+			get_tree().quit(2)
+			return
+		node.kind = KINDS[kind_name]
 		node.is_final = kind_name == "final"
 		node.level = int(args[4]) if args.size() > 4 else 2
 		if not node.is_final:
