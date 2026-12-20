@@ -101,6 +101,7 @@ const _COMBAT_KEY_STORY_CONTEXT := &"combat_story_context"
 @onready var _gather_flight: GatherFlight = %GatherFlight
 @onready var _prologue_skip_button: Button = %PrologueSkipButton
 @onready var _fight_music: AudioStreamPlayer = %FightMusic
+@onready var _music: DungeonMusic = %DungeonMusic
 @onready var _flashback: Control = %Flashback
 @onready var _flashback_black: ColorRect = %FlashbackBlack
 @onready var _flashback_label: Label = %FlashbackLabel
@@ -269,6 +270,9 @@ func _ready() -> void:
 		start = run.get_current_node()
 	if _skip_to_generated and resumed.is_empty() and not is_prologue():
 		start = _skip_to_first_generated(start)
+	if not is_prologue():
+		# Both loops run from here to the end of the run; only their volumes change (exploring / fight).
+		_music.start()
 	if not resumed.is_empty():
 		_load_node(start, true, resumed["room"])
 		_resume_run(resumed)
@@ -372,6 +376,7 @@ func _resume_run(saved: Dictionary) -> void:
 					"fight": {"enemy": String(fight["enemy"]), "seed": int(fight["seed"])}}
 			_fight_enemy = enemy
 			_set_state(State.FIGHT_INTRO)
+			_music.set_combat(true, true)
 			await _world.frame_fight(enemy, 0.0)
 			if not is_inside_tree() or _abandoned:
 				return
@@ -739,6 +744,8 @@ func _on_encounter_triggered(enemy: WorldEnemy) -> void:
 	_fight_enemy = enemy
 	_set_state(State.FIGHT_INTRO)
 	_start_prologue_music()
+	if not is_prologue():
+		_music.set_combat(true)
 	await _world.frame_fight(enemy, 0.0 if instant else fight_glide_seconds)
 	if not is_inside_tree() or _prologue_ending:
 		return
@@ -838,12 +845,14 @@ func _on_combat_finished(result: CombatResult) -> void:
 	_fight_checkpoint = {}
 	if not won:
 		_fight_lost = true
+		_music.fade_out()
 		if not await _tell(StoryTriggers.FIGHT_LOST, enemy.encounter):
 			return
 		_end_run(false)
 		_set_state(State.ENDED)
 		SceneRouter.goto(bakery_scene_id)
 		return
+	_music.set_combat(false)
 	run.set_health_from_combat(result.health)
 	if result.second_wind_used:
 		run.spend_second_wind()

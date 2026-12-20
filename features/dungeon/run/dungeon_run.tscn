@@ -19,6 +19,8 @@
 [ext_resource type="Script" path="res://features/dungeon/ui/blood_drops.gd" id="17"]
 [ext_resource type="Resource" path="res://data/dungeon/well_settings.tres" id="18"]
 [ext_resource type="Script" path="res://features/dungeon/ui/gather_flight.gd" id="19_gflight"]
+[ext_resource type="Script" path="res://features/dungeon/run/dungeon_music.gd" id="20_music"]
+[ext_resource type="Resource" path="res://data/dungeon/dungeon_music_settings.tres" id="21_music"]
 
 [node name="DungeonRun" type="Node"]
 script = ExtResource("1")
@@ -36,6 +38,12 @@ unique_name_in_owner = true
 [node name="FightMusic" type="AudioStreamPlayer" parent="."]
 unique_name_in_owner = true
 bus = &"Music"
+
+[node name="DungeonMusic" type="AudioStreamPlayer" parent="."]
+unique_name_in_owner = true
+bus = &"Music"
+script = ExtResource("20_music")
+settings = ExtResource("21_music")
 
 [node name="UI" type="CanvasLayer" parent="."]
 
