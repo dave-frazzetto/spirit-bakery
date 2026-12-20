@@ -10,56 +10,11 @@
 [ext_resource type="Script" uid="uid://6sc7msmb2gng" path="res://core/world/follow_camera.gd" id="camera_preview_script"]
 [ext_resource type="Script" path="res://features/dungeon/world/recipe_supply_spots.gd" id="supply_script"]
 
-[sub_resource type="PlaneMesh" id="void_mesh"]
-size = Vector2(110, 120)
-
-[sub_resource type="StandardMaterial3D" id="void_mat"]
-shading_mode = 0
-albedo_color = Color(0.03, 0.015, 0.06, 1)
-
-[sub_resource type="PlaneMesh" id="glow_mesh"]
-size = Vector2(7, 5)
-
-[sub_resource type="StandardMaterial3D" id="glow_mat"]
-transparency = 1
-shading_mode = 0
-albedo_color = Color(0.3, 0.1, 0.45, 0.22)
-
 [node name="AbyssEdgeRoom" type="Node3D"]
 script = ExtResource("1_room")
 
 [node name="Spawn" type="Marker3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 3.0)
-
-[node name="Abyss" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -2.5, -17)
-mesh = SubResource("void_mesh")
-surface_material_override/0 = SubResource("void_mat")
-
-[node name="AbyssGlowW" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.0, -2.4, -9.0)
-mesh = SubResource("glow_mesh")
-surface_material_override/0 = SubResource("glow_mat")
-
-[node name="AbyssGlowE" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.5, -2.4, -19.0)
-mesh = SubResource("glow_mesh")
-surface_material_override/0 = SubResource("glow_mat")
-
-[node name="AbyssGlowW2" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.5, -2.4, -30.0)
-mesh = SubResource("glow_mesh")
-surface_material_override/0 = SubResource("glow_mat")
-
-[node name="AbyssGlowN" type="MeshInstance3D" parent="."]
-transform = Transform3D(2.0, 0, 0, 0, 1, 0, 0, 0, 1.4, 0.0, -2.4, -52.0)
-mesh = SubResource("glow_mesh")
-surface_material_override/0 = SubResource("glow_mat")
-
-[node name="AbyssGlowE2" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.0, -2.4, -41.0)
-mesh = SubResource("glow_mesh")
-surface_material_override/0 = SubResource("glow_mat")
 
 [node name="EntryRoom" type="Node3D" parent="."]
 
@@ -271,10 +226,17 @@ eyes = false
 [node name="PropLanternStart" parent="EntryRoom" instance=ExtResource("9_bb")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.4, 0, 0.2)
 block_size = Vector2(0.9, 1.15)
-color = Color(1, 1, 1, 1)
+color = Color(0.42, 0.4, 0.47, 1)
 eyes = false
 label_text = "Stone lantern"
 label_font_size = 40
+
+[node name="Light" type="OmniLight3D" parent="EntryRoom/PropLanternStart" groups=["prop_light"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0.3)
+light_color = Color(1.0, 0.55, 0.3, 1)
+light_energy = 1.5
+omni_range = 4.5
+omni_attenuation = 1.4
 
 [node name="RockCor0" parent="EntryRoom" instance=ExtResource("9_bb")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.0, 0, -5.0)
@@ -285,10 +247,17 @@ eyes = false
 [node name="PropMushroomsCor" parent="EntryRoom" instance=ExtResource("9_bb")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.9, 0, -7.0)
 block_size = Vector2(0.9, 0.6)
-color = Color(1, 1, 1, 1)
+color = Color(0.2, 0.55, 0.58, 1)
 eyes = false
 label_text = "Glow mushrooms"
 label_font_size = 40
+
+[node name="Light" type="OmniLight3D" parent="EntryRoom/PropMushroomsCor" groups=["prop_light"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, 0.3)
+light_color = Color(0.35, 0.95, 0.9, 1)
+light_energy = 1.2
+omni_range = 3.5
+omni_attenuation = 1.4
 
 [node name="DeadTreeCor0" parent="EntryRoom" instance=ExtResource("9_bb")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.0, 0, -10.0)
@@ -300,7 +269,7 @@ decoration = 3
 [node name="PropGraveCor" parent="EntryRoom" instance=ExtResource("9_bb")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.9, 0, -12.5)
 block_size = Vector2(0.8, 1.1)
-color = Color(1, 1, 1, 1)
+color = Color(0.4, 0.38, 0.45, 1)
 eyes = false
 label_text = "Grave marker"
 label_font_size = 40
@@ -314,7 +283,7 @@ eyes = false
 [node name="PropBonesCor" parent="EntryRoom" instance=ExtResource("9_bb")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.9, 0, -17.0)
 block_size = Vector2(1.0, 0.5)
-color = Color(1, 1, 1, 1)
+color = Color(0.78, 0.72, 0.6, 1)
 eyes = false
 label_text = "Bone pile"
 label_font_size = 40
@@ -337,10 +306,17 @@ decoration = 3
 [node name="PropCandlesCor" parent="EntryRoom" instance=ExtResource("9_bb")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.9, 0, -25.5)
 block_size = Vector2(0.8, 0.6)
-color = Color(1, 1, 1, 1)
+color = Color(0.86, 0.78, 0.6, 1)
 eyes = false
 label_text = "Spirit candles"
 label_font_size = 40
+
+[node name="Light" type="OmniLight3D" parent="EntryRoom/PropCandlesCor" groups=["prop_light"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0.3)
+light_color = Color(1.0, 0.6, 0.3, 1)
+light_energy = 1.4
+omni_range = 4.0
+omni_attenuation = 1.4
 
 [node name="RockCor2" parent="EntryRoom" instance=ExtResource("9_bb")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.0, 0, -27.5)
@@ -351,18 +327,32 @@ eyes = false
 [node name="PropLanternDoorW" parent="EntryRoom" instance=ExtResource("9_bb")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.4, 0, -39.2)
 block_size = Vector2(0.9, 1.15)
-color = Color(1, 1, 1, 1)
+color = Color(0.42, 0.4, 0.47, 1)
 eyes = false
 label_text = "Stone lantern"
 label_font_size = 40
 
+[node name="Light" type="OmniLight3D" parent="EntryRoom/PropLanternDoorW" groups=["prop_light"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0.3)
+light_color = Color(1.0, 0.55, 0.3, 1)
+light_energy = 1.5
+omni_range = 4.5
+omni_attenuation = 1.4
+
 [node name="PropLanternDoorE" parent="EntryRoom" instance=ExtResource("9_bb")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.4, 0, -39.2)
 block_size = Vector2(0.9, 1.15)
-color = Color(1, 1, 1, 1)
+color = Color(0.42, 0.4, 0.47, 1)
 eyes = false
 label_text = "Stone lantern"
 label_font_size = 40
+
+[node name="Light" type="OmniLight3D" parent="EntryRoom/PropLanternDoorE" groups=["prop_light"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0.3)
+light_color = Color(1.0, 0.55, 0.3, 1)
+light_energy = 1.5
+omni_range = 4.5
+omni_attenuation = 1.4
 
 [node name="PropFlamesMouth" parent="EntryRoom" instance=ExtResource("9_bb")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.0, 0, -34.0)

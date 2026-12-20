@@ -8,6 +8,8 @@ extends RefCounted
 ## Font size of the name on a placeholder prop box.
 const PLACEHOLDER_FONT := 40
 const CAP_COLOR := Color(0.36, 0.3, 0.38)
+## Group of the lights cosmetic props give (the room world caps how many shine, [member AbyssLook.max_prop_lights]).
+const PROP_LIGHT_GROUP := &"prop_light"
 
 
 static func assemble(plan: RoomPlan) -> RoomLayout:
@@ -91,12 +93,23 @@ static func _cosmetics(plan: RoomPlan, index: int, p: RoomPlan.Placed, root: Roo
 			if pick.prop.texture != null:
 				prop.texture = pick.prop.texture
 			else:
-				# The placeholder: a white box with its border and the prop's name.
-				prop.color = Color.WHITE
+				# The placeholder: a box in the prop's colour, with its border and name.
+				prop.color = pick.prop.color
 				prop.label_text = pick.prop.display_name
 				prop.label_font_size = PLACEHOLDER_FONT
 			prop.position = slot.position + Vector3(pick.jitter.x, 0.0, pick.jitter.y)
 			root.add_child(prop)
+			if pick.prop.light_energy > 0.0:
+				var light := OmniLight3D.new()
+				light.name = "Light"
+				light.light_color = pick.prop.light_color
+				light.light_energy = pick.prop.light_energy
+				light.omni_range = pick.prop.light_range
+				light.omni_attenuation = 1.4
+				light.shadow_enabled = false
+				light.position = Vector3(0.0, pick.prop.light_height, 0.3)
+				light.add_to_group(PROP_LIGHT_GROUP, true)
+				prop.add_child(light)
 		slot.get_parent().remove_child(slot)
 		slot.free()
 

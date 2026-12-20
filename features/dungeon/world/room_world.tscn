@@ -10,6 +10,7 @@
 [ext_resource type="Resource" path="res://data/dungeon/fight_layout.tres" id="7"]
 [ext_resource type="PackedScene" path="res://features/dungeon/world/sacrificial_well.tscn" id="well"]
 [ext_resource type="Resource" path="res://data/dungeon/abyss_backdrop_settings.tres" id="backdrop"]
+[ext_resource type="Resource" path="res://data/dungeon/abyss_look.tres" id="look"]
 
 [sub_resource type="Environment" id="env"]
 background_mode = 1
@@ -25,6 +26,7 @@ preview_layout = ExtResource("5")
 default_settings = ExtResource("6")
 fight_layout = ExtResource("7")
 abyss_backdrop = ExtResource("backdrop")
+abyss_look = ExtResource("look")
 well_scene = ExtResource("well")
 
 [node name="Environment" type="WorldEnvironment" parent="."]

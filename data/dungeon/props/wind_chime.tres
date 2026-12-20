@@ -14,3 +14,4 @@ weight = 0.7
 min_level = 1
 max_level = 99
 max_per_room = 1
+color = Color(0.55, 0.48, 0.3, 1)
