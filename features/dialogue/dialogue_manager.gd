@@ -27,6 +27,8 @@ const STYLE_PATH := "res://features/dialogue/styles/spirit_vn_style.tres"
 var skip_all: bool = false
 
 var _current: StringName = &""
+## Files kept in memory by [method preload_assets].
+var _kept: Array[Resource] = []
 
 
 func _ready() -> void:
@@ -45,6 +47,17 @@ func timeline_path(timeline: StringName) -> String:
 
 func has_timeline(timeline: StringName) -> bool:
 	return ResourceLoader.exists(timeline_path(timeline))
+
+
+## Loads the layout, the characters and every line now and keeps them, so the first dialogue does not stop the game.
+func preload_assets() -> void:
+	if not _kept.is_empty():
+		return
+	_kept.append(load(STYLE_PATH))
+	for setting: String in ["dialogic/directories/dch_directory", "dialogic/directories/dtl_directory"]:
+		var files: Dictionary = ProjectSettings.get_setting(setting, {})
+		for path: String in files.values():
+			_kept.append(load(path))
 
 
 ## Plays [param timeline] and returns when it has ended. Safe to await.

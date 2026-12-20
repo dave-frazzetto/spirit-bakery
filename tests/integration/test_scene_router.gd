@@ -52,3 +52,28 @@ func test_placeholder_full_loop() -> void:
 	assert_not_null(dungeon, "the door opens the dungeon")
 	assert_true(dungeon.abandon())
 	assert_not_null(await wait_for_scene(&"bakery"))
+
+
+func test_a_preloaded_scene_is_kept_and_still_built_fresh_each_time() -> void:
+	assert_true(SceneRouter.preload_scene(&"combat"))
+	var path: String = SceneRouter.SCENES[&"combat"]
+	assert_true(ResourceLoader.has_cached(path), "held by the router, not by a scene")
+	var first: Node = SceneRouter.instantiate(&"combat")
+	var second: Node = SceneRouter.instantiate(&"combat")
+	assert_ne(first, second)
+	first.free()
+	second.free()
+
+
+func test_a_bare_copy_shows_the_screen_without_its_side_effects() -> void:
+	var flags: Dictionary[StringName, bool] = GameState.story_flags.duplicate()
+	for id: StringName in BootWarmUp.DRAWN:
+		assert_has(BootWarmUp.LOADED, id, "a drawn screen is loaded first")
+		var copy: Node = SceneRouter.instantiate_bare(id)
+		assert_not_null(copy, "%s is a registered screen" % id)
+		assert_null(copy.get_script())
+		add_child_autofree(copy)
+		await wait_physics_frames(2)
+		assert_false(SaveScenes.has_active(), "%s registers nothing" % id)
+		assert_false(DialogueManager.is_playing(), "%s starts no dialogue" % id)
+	assert_eq(GameState.story_flags, flags, "no flag was set")

@@ -31,6 +31,10 @@ const DEFAULT_PATH := "res://data/ui/touch_settings.tres"
 @export_group("Rendering")
 ## 3D render scale on touch devices (the UI stays sharp): phone screens are small and dense, their GPUs weak.
 @export_range(0.25, 1.0, 0.05) var scaling_3d_scale: float = 0.75
+## The dungeon's bloom (soft halos round lamps and eyes): extra passes over the whole screen, so off on phones.
+@export var world_glow: bool = false
+## Pictures per second of the bakery's bubbling cauldron (it is drawn apart from the room); 0 = every frame.
+@export_range(0.0, 60.0, 1.0) var cauldron_fps: float = 15.0
 
 static var _default: TouchSettings
 

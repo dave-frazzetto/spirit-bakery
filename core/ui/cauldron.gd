@@ -8,6 +8,11 @@ extends Control
 ## With [member animated] off it is drawn once, static: no [method _process], no redraw loop, and [method pulse] /
 ## [method sputter] do nothing (Pastry Time's rhythm target, where any per-frame cost lags the beat).
 
+## On: the owner calls [method advance] when it wants a new picture, instead of every frame.
+var stepped: bool = false:
+	set(value):
+		stepped = value
+		_refresh_processing()
 ## Animates (bubbles, flames, glow, ladle, [method pulse], [method sputter]). Off: drawn once, static, and it costs
 ## nothing per frame (the rhythm game's target cauldron).
 @export var animated: bool = true:
@@ -189,10 +194,15 @@ func _clear_effects() -> void:
 
 
 func _refresh_processing() -> void:
-	set_process(animated and (hot or ladle or is_reacting()))
+	set_process(animated and not stepped and (hot or ladle or is_reacting()))
 
 
 func _process(delta: float) -> void:
+	advance(delta)
+
+
+## Moves the animation on by [param delta] seconds and redraws (by itself every frame, or by the owner: [member stepped]).
+func advance(delta: float) -> void:
 	_time += delta
 	_ladle_phase += delta * TAU * ladle_speed
 	_surge = maxf(_surge - pulse_decay * delta, 0.0)

@@ -87,6 +87,17 @@ func active_count() -> int:
 	return n + int(_ring.visible)
 
 
+## Shows one of each effect at [param at] so their shaders are compiled before the first cast. Returns their materials:
+## a fight frees its [CastFx3D], so the caller keeps them (see [FirstUseWarmUp]).
+func warm_up(at: Vector3) -> Array[Material]:
+	var quad: MeshInstance3D = _take_quad()
+	_set_quad(quad, at, 0.2, Color.WHITE, 0.5)
+	_ring.visible = true
+	_ring.global_position = at
+	_emit(at, Burst.new())
+	return [quad.material_override, _ring.material_override, (_particles[0].mesh as QuadMesh).material]
+
+
 ## Plays one cast. [param caster] is the actor Obi casts from, [param witch] the actor a ward surrounds;
 ## the ward blooms [param landing_delay] seconds in, when the flying card lands.
 func cast(caster: PlaceholderBillboard, witch: PlaceholderBillboard, kind: int, targets: Array[PlaceholderBillboard],

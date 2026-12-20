@@ -15,6 +15,8 @@ extends Control
 ## The cards are face up and can be picked.
 signal revealed()
 
+const CARD_FLIGHT: PackedScene = preload("res://features/dungeon/ui/card_flight.tscn")
+
 @export var settings: LevelRevealSettings
 
 @onready var _backdrop: ColorRect = %Backdrop
@@ -69,6 +71,23 @@ func _gui_input(event: InputEvent) -> void:
 func tap() -> void:
 	if _skip != null and _skip.tap():
 		_skip_ritual()
+
+
+## Draws the fog, the ball and a rare card's flight on [param stage] (under [FirstUseWarmUp]'s cover), so the first offer
+## does not freeze. Everything goes away with the stage. Returns the materials to keep.
+func warm_up(stage: Control) -> Array[Material]:
+	var fog := ColorRect.new()
+	fog.material = _fog.material
+	fog.size = Vector2(64, 64)
+	stage.add_child(fog)
+	var glass := TextureRect.new()
+	glass.texture = _glass.texture
+	stage.add_child(glass)
+	var flight := CARD_FLIGHT.instantiate() as CardFlight
+	stage.add_child(flight)
+	var kept: Array[Material] = [_fog.material]
+	kept.append_array(flight.warm_up())
+	return kept
 
 
 func get_picker() -> RewardPicker:

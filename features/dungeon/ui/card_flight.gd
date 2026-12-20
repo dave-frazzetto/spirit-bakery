@@ -41,6 +41,16 @@ func add_flight(tween: Tween, slot: Rect2, seconds: float, turns: int, trail: Co
 	tween.tween_callback(_land)
 
 
+## Draws the card and its trail once, so their shaders are compiled before the first rare ([method LevelReveal.warm_up]
+## does it on a copy). Returns the materials.
+func warm_up() -> Array[Material]:
+	_card.visible = true
+	show()
+	_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	_trail.restart()
+	return [(_card.mesh as QuadMesh).material, (_trail.mesh as QuadMesh).material]
+
+
 ## Ends the flight at once.
 func stop() -> void:
 	_trail.emitting = false
