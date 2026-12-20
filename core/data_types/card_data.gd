@@ -34,7 +34,7 @@ enum School { NONE, DREAMS }
 ## Wildcard: links to any card in the sequence, before and after it (it restarts the cost ladder).
 @export var wildcard: bool = false
 ## Sweep: the card hits every enemy. Cards target the front enemy otherwise (owner decision, PRD dream-deck: no
-## other enemy targets on cards). Strong effects such as Sleep or Charm only get Sweep on very expensive cards.
+## other enemy targets on cards). Strong effects such as Sleep or Tempt only get Sweep on very expensive cards.
 @export var sweep: bool = false
 ## Used by the reward generator.
 @export var rarity: Rarity = Rarity.COMMON

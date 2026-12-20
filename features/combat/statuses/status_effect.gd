@@ -11,7 +11,7 @@ extends Resource
 @export var display_name: String = "Status"
 @export_multiline var description: String = ""
 @export var placeholder_color: Color = Color(0.9, 0.5, 0.3)
-## Whether the badge shows the stack count (Sleep and Charm do not stack visually: name only).
+## Whether the badge shows the stack count (Sleep and Tempt do not stack visually: name only).
 @export var shows_stacks: bool = true
 ## Marks a harmful status: Cleanse ([CleanseEffect]) removes every debuff of the witch. Weak, Frail and Poison always
 ## count (see [method is_debuff]); set this on any other harmful status.

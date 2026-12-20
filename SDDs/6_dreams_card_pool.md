@@ -20,7 +20,7 @@ sequences: damage and block come from the chain, and the build-around resource i
 - **School:** every card here, Spiritual Instinct included, is school Dreams. The old schools (Lullaby, Sleepwalk,
   Lucid) are removed.
 - **Numbers:** first-pass values, tuned by the bots once typical sequence length and Moonlight per turn are measured.
-- **Out of scope:** the Nightmares familiar, Drowsy, Sleep and Charm payoff cards, Echo content, taunt, save migration
+- **Out of scope:** the Nightmares familiar, Drowsy, Sleep and Charm (now Tempt) payoff cards, Echo content, taunt, save migration
   (start a New Game).
 
 ## Delivery: four slices
@@ -76,7 +76,7 @@ token Sweet Dream.
 **Wipe**
 - FR-1 Delete every card in `data/cards` except `spore.tres` (kept, enemy-only, for the Brood Queen's spore actions:
   in no deck and no reward pool). The engine features only old cards used stay dormant (code kept, no content):
-  Sleep and Rude Awakening, Charm, Echo, Once / Afterimage timings, Wildcard.
+  Sleep and Rude Awakening, Charm (now Tempt), Echo, Once / Afterimage timings, Wildcard.
 - FR-2 `CardData.School` becomes `{NONE, DREAMS}`; every new card, Spiritual Instinct included, is DREAMS. The old
   schools are removed everywhere (rewards affinity, Grimoire, importer, sims). Reward school weighting stays in code
   with no effect.

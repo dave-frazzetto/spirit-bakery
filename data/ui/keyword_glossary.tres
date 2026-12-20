@@ -90,18 +90,18 @@ description = "Until your next turn, an enemy takes that much damage when your b
 
 [sub_resource type="Resource" id="e17"]
 script = ExtResource("2")
-keyword = "Charm"
-description = "Its next attack hits another enemy instead. Alone, it breaks free and attacks you."
+keyword = "Tempt"
+description = "Its next attack hits you and another enemy at random (itself if alone), each lowered by 50%. Its block does nothing; Weak, Frail and Poison it inflicts land on both at 50%, rounded up."
 
 [sub_resource type="Resource" id="e18"]
 script = ExtResource("2")
-keyword = "Charmed"
-description = "Its next attack hits another enemy instead. Alone, it breaks free and attacks you."
+keyword = "Tempted"
+description = "Its next attack hits you and another enemy at random (itself if alone), each lowered by 50%. Its block does nothing; Weak, Frail and Poison it inflicts land on both at 50%, rounded up."
 
 [sub_resource type="Resource" id="e19"]
 script = ExtResource("2")
-keyword = "Smitten"
-description = "While charmed, deals that much more damage to other enemies until its turn ends."
+keyword = "Craving"
+description = "While Tempted, its hits on itself or other enemies deal this much more damage. Ends with its turn."
 
 [sub_resource type="Resource" id="e20"]
 script = ExtResource("2")

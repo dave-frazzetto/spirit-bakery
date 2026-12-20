@@ -5,7 +5,7 @@ extends CardEffect
 ## (one gain, one Frail cut). Moonlight adds nothing by itself.
 
 @export_range(0, 999, 1, "or_greater") var amount: int = 2
-## What the bonus counts (cards in the sequence, sleeping or charmed enemies).
+## What the bonus counts (cards in the sequence, sleeping or tempted enemies).
 @export var bonus_per: CardEffect.Counter = CardEffect.Counter.NONE
 ## Block added per counted thing.
 @export_range(0, 999, 1, "or_greater") var bonus_amount: int = 0
@@ -17,6 +17,9 @@ func _init() -> void:
 
 func apply(ctx: Object) -> void:
 	var c: EffectContext = EffectText.cast(ctx)
+	if c.tempted:
+		c.fail("Tempted: no block")
+		return
 	var total: int = c.number_of(self, amount) + bonus_amount * c.count(bonus_per) + c.bonus_of(self)
 	for t: Combatant in c.resolve_targets(target):
 		c.gain_block(t, total)

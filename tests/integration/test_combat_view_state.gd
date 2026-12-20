@@ -21,7 +21,7 @@ func _deck() -> Array[CardData]:
 		if i % 4 == 1:
 			effects.append(K.sleep_fx(R.OPPONENT_BACK))
 		if i % 4 == 2:
-			effects.append(K.charm_fx())
+			effects.append(K.tempt_fx())
 		if i % 8 == 3:
 			effects.append(K.echo(1))
 		if i % 8 == 5:

@@ -1,5 +1,5 @@
 extends GutTest
-## Rules of the archetype cards (PRD card-archetypes): conditions on effects, Recoil, Charm on a lone enemy, Smitten, replaying the
+## Rules of the archetype cards (PRD card-archetypes): conditions on effects, Recoil, Tempt (both targets at half), Craving, replaying the
 ## sequence, losing block and a maximum per hit. In-memory fixtures only.
 
 const K = preload("res://tests/support/combat_test_kit.gd")
@@ -36,15 +36,15 @@ func _recoil(amount: int) -> RecoilEffect:
 	return e
 
 
-func _smitten(amount: int, multiplier: CardEffect.Counter = N.NONE) -> SmittenEffect:
-	var e := SmittenEffect.new()
+func _craving(amount: int, multiplier: CardEffect.Counter = N.NONE) -> CravingEffect:
+	var e := CravingEffect.new()
 	e.amount = amount
 	e.multiplier = multiplier
 	return e
 
 
-func _charm(others: bool = false) -> CharmEffect:
-	var e := CharmEffect.new()
+func _tempt(others: bool = false) -> TemptEffect:
+	var e := TemptEffect.new()
 	e.others = others
 	return e
 
@@ -77,7 +77,7 @@ func test_sequence_condition_counts_the_card_itself_and_every_replay() -> void:
 	assert_eq(e.witch.block, 1 + 4, "its replay sees two cards")
 
 
-func test_half_health_and_charmed_conditions() -> void:
+func test_half_health_and_tempted_conditions() -> void:
 	var snack: CardData = K.card(0, [_when(K.blk(2), C.HALF_HEALTH, 0, 5)], R.SELF)
 	var e: CombatEngine
 	for health: int in [21, 20]:
@@ -85,16 +85,16 @@ func test_half_health_and_charmed_conditions() -> void:
 		e.play_card(0)
 		assert_eq(e.witch.block, 2 if health == 21 else 5, "health %d of 40" % health)
 	# A draw that waits for its condition (Heart-Shaped Cookie).
-	var cookie: CardData = K.card(0, [K.blk(2), _when(K.draw(1), C.ANY_CHARMED)], R.SELF)
-	assert_eq(cookie.get_rules_text(), "Gain 2 block. If an enemy is charmed, draw 1 card")
+	var cookie: CardData = K.card(0, [K.blk(2), _when(K.draw(1), C.ANY_TEMPTED)], R.SELF)
+	assert_eq(cookie.get_rules_text(), "Gain 2 block. If an enemy is Tempted, draw 1 card")
 	e = _engine([_attacker(1)], [cookie])
 	e.draw_pile = [K.card(5, [])] as Array[CardData]
 	e.play_card(0)
-	assert_eq(e.hand.size(), 0, "nobody charmed: no draw")
-	e = _engine([_attacker(1)], [K.card(0, [_charm(), _when(K.draw(1), C.ANY_CHARMED)])])
+	assert_eq(e.hand.size(), 0, "nobody tempted: no draw")
+	e = _engine([_attacker(1)], [K.card(0, [_tempt(), _when(K.draw(1), C.ANY_TEMPTED)])])
 	e.draw_pile = [K.card(5, [])] as Array[CardData]
 	e.play_card(0)
-	assert_eq(e.hand.size(), 1, "charmed: draws")
+	assert_eq(e.hand.size(), 1, "tempted: draws")
 
 
 func test_killed_condition_needs_a_kill_of_this_resolution() -> void:
@@ -107,15 +107,15 @@ func test_killed_condition_needs_a_kill_of_this_resolution() -> void:
 	assert_eq(e.hand.size(), 1, "nobody died the second time")
 
 
-func test_intent_conditions_are_opposite_and_ignore_charm() -> void:
-	var eyes: CardData = K.card(0, [_when(_charm(), C.INTENT_AT_MOST, 4), _when(K.blk(1), C.INTENT_ABOVE, 4)])
+func test_intent_conditions_are_opposite_and_ignore_tempt() -> void:
+	var eyes: CardData = K.card(0, [_when(_tempt(), C.INTENT_AT_MOST, 4), _when(K.blk(1), C.INTENT_ABOVE, 4)])
 	for damage: int in [4, 5]:
 		var e: CombatEngine = _engine([_attacker(damage), _attacker(1)], [eyes, K.card(1, [])])
 		e.play_card(0)
 		e.play_card(0)
-		assert_eq(e.enemies[0].is_charmed(), damage == 4)
+		assert_eq(e.enemies[0].is_tempted(), damage == 4)
 		assert_eq(e.witch.block, 0 if damage == 4 else 2, "attack %d: the replay decides the same way" % damage)
-	assert_eq(eyes.get_rules_text(), "If the enemy's attack is 4 or less, Charm the enemy. Otherwise, gain 1 block")
+	assert_eq(eyes.get_rules_text(), "If the enemy's attack is 4 or less, Tempt the enemy. Otherwise, gain 1 block")
 #endregion
 
 
@@ -175,38 +175,156 @@ func test_hits_stopped_count_the_last_enemy_turn() -> void:
 #endregion
 
 
-#region Charm and Smitten
-func test_a_lone_charmed_enemy_breaks_free_and_attacks_the_witch() -> void:
-	var e: CombatEngine = _engine([_attacker(6)], [K.card(0, [K.spend(2), K.paid(_charm())])])
+#region Tempt and Craving
+## An enemy that does nothing (it never hits the witch nor anyone else).
+func _idle(hp: int = 50, title: String = "Idle") -> EnemyData:
+	return K.enemy(hp, [K.action([K.blk(0)])] as Array[EnemyActionData], title)
+
+
+func _healths(e: CombatEngine) -> Array[int]:
+	var out: Array[int] = []
+	for foe: Combatant in e.enemies:
+		out.append(foe.health)
+	return out
+
+
+func _applied(e: CombatEngine, status_id: StringName) -> Array[CombatEvent]:
+	var out: Array[CombatEvent] = []
+	for ev: CombatEvent in e.event_log:
+		if ev.type == CombatEvent.Type.STATUS_APPLIED and ev.status != null and ev.status.id == status_id:
+			out.append(ev)
+	return out
+
+
+## Rule (ADR tempt-hits-the-witch-and-a-second-target-at-half): a Tempted enemy's attack hits the witch AND another enemy,
+## every hit lowered by 50% and rounded down once; its intent shows the halved damage on the witch.
+func test_a_tempted_enemy_hits_the_witch_and_another_enemy_at_half() -> void:
+	var e: CombatEngine = _engine([_attacker(5, 50, 2), _idle()], [K.card(0, [_tempt()])])
+	e.play_card(0)
+	assert_eq(e.intent_damage(e.enemies[0]), 2 + 2, "5 + 5 halved: 2 + 2 on the witch")
+	assert_eq(e.intended_attack(e.enemies[0]), 10, "its own attack (Puppy Eyes, Pond Reflection) stays whole")
+	e.end_turn()
+	assert_eq(e.witch.health, 40 - 4)
+	assert_eq(_healths(e), [50, 50 - 4] as Array[int], "the other enemy takes 2 + 2 too")
+	assert_false(e.enemies[0].is_tempted(), "it lasts one action")
+	# A 1-damage hit halves to nothing; Weak and the halving round once, at the end.
+	e = _engine([_attacker(1), _idle()], [K.card(0, [_tempt()])])
+	e.play_card(0)
+	assert_eq(e.intent_damage(e.enemies[0]), 0)
+	e.end_turn()
+	assert_eq([e.witch.health, e.enemies[1].health], [40, 50])
+	e = _engine([_attacker(9), _idle()], [K.card(0, [_tempt(), K.weak_fx(2)])])
+	e.play_card(0)
+	assert_eq(e.intent_damage(e.enemies[0]), 3, "9 x 0.8 x 0.5 = 3.6: 3")
+	e.end_turn()
+	assert_eq([e.witch.health, e.enemies[1].health], [40 - 3, 50 - 3], "Weak lowers both halves")
+
+
+func test_a_lone_tempted_enemy_hits_itself_and_can_die() -> void:
+	var e: CombatEngine = _engine([_attacker(6)], [K.card(0, [K.spend(2), K.paid(_tempt())])])
 	e.gain_moonlight(2)
 	e.play_card(0)
-	assert_true(e.enemies[0].is_charmed(), "it can be charmed")
+	assert_true(e.enemies[0].is_tempted(), "it can be tempted")
 	assert_eq(e.moonlight(), 0, "and that is paid")
-	assert_eq(e.intent_damage(e.enemies[0]), 6, "the intent still threatens her")
+	assert_eq(e.intent_damage(e.enemies[0]), 3, "the witch still takes half")
 	e.end_turn()
-	assert_eq(e.witch.health, 34)
-	assert_eq(e.enemies[0].health, 50)
-
-
-func test_smitten_adds_to_a_charmed_enemys_hits_on_others_only() -> void:
-	var e: CombatEngine = _engine([_attacker(3), _attacker(1)], [K.card(0, [_charm(), _smitten(2)])])
+	assert_eq([e.witch.health, e.enemies[0].health], [37, 47])
+	e = _engine([_attacker(6, 3)], [K.card(0, [_tempt()])])
 	e.play_card(0)
-	assert_null(e.enemies[1].find_status_of(SmittenStatus), "only charmed enemies gain it")
-	assert_eq(e.intent_hit_damage(e.enemies[0], e.enemies[0].next_action().effects[0] as DamageEffect), 5)
 	e.end_turn()
-	assert_eq(e.enemies[1].health, 45)
+	assert_eq(e.witch.health, 37, "the witch is hit first")
+	assert_eq(e.outcome, CombatEngine.Outcome.WON, "its own hit killed it: the fight is won")
+
+
+func test_a_tempted_enemys_block_does_nothing_and_its_support_works() -> void:
+	var husk: EnemyData = K.enemy(50, [K.action([K.dmg(4), K.blk(5, R.ALLY_ALL), K.heal(3, R.ALLY_MOST_DAMAGED)], R.OPPONENT_FRONT, "Bulwark")], "Husk")
+	var e: CombatEngine = _engine([husk, _idle()], [K.card(0, [_tempt()])])
+	e.enemies[1].health = 40
+	e.play_card(0)
+	var block: BlockEffect = e.enemies[0].next_action().effects[1] as BlockEffect
+	assert_eq(e.intent_block(e.enemies[0], block), 0, "no block shown")
+	e.end_turn()
+	assert_eq(K.count_events(e, CombatEvent.Type.BLOCK_GAINED), 0, "no block for itself or its allies")
+	assert_eq(e.enemies[1].health, 40 - 2 + 3, "hit at half, then healed as usual")
+
+
+func test_a_tempted_enemys_debuffs_split_at_half_rounded_up() -> void:
+	var moth: EnemyData = K.enemy(50, [K.action([K.poison_fx(3), K.weak_fx(1, R.OPPONENT_FRONT)], R.OPPONENT_FRONT, "Dust")], "Moth")
+	var e: CombatEngine = _engine([moth, _idle()], [K.card(0, [_tempt()])])
+	e.play_card(0)
+	assert_eq(e.intent_poison(e.enemies[0]), 2, "3 halved, rounded up")
+	e.end_turn()
+	var poison: Array[CombatEvent] = _applied(e, &"poison")
+	assert_eq(poison.map(func(ev: CombatEvent) -> Array: return [ev.target, ev.amount]), [[e.witch, 2], [e.enemies[1], 2]])
+	var weak: Array[CombatEvent] = _applied(e, &"weak")
+	assert_eq(weak.map(func(ev: CombatEvent) -> Combatant: return ev.target), [e.witch, e.enemies[1]], "Weak 1 lands as 1 on both")
+
+
+func test_craving_adds_to_a_tempted_enemys_hits_on_enemies_only() -> void:
+	var e: CombatEngine = _engine([_attacker(3), _idle()], [K.card(0, [_tempt(), _craving(2)])])
+	e.play_card(0)
+	assert_null(e.enemies[1].find_status_of(CravingStatus), "only tempted enemies gain it")
+	assert_eq(e.intent_hit_damage(e.enemies[0], e.enemies[0].next_action().effects[0] as DamageEffect), 1, "never on the witch: 3 halved")
+	e.end_turn()
+	assert_eq(e.enemies[1].health, 50 - 2, "(3 + 2) halved on the other enemy")
 	assert_eq(e.witch.health, 39)
 	assert_true(e.enemies[0].statuses.is_empty(), "both end with its turn")
+	# Alone, Craving adds to its hit on itself.
+	e = _engine([_attacker(3)], [K.card(0, [_tempt(), _craving(2)])])
+	e.play_card(0)
+	e.end_turn()
+	assert_eq([e.witch.health, e.enemies[0].health], [39, 48])
 
 
-func test_charm_others_spares_the_aimed_enemy() -> void:
-	var e: CombatEngine = _engine([_attacker(1), _attacker(1), _attacker(1)], [K.card(0, [_charm(true)])])
+## One random pick per action: every hit and debuff of the action go to the same second target; a dead one is picked
+## again among the living others (itself when none is left).
+func test_a_tempted_action_picks_one_second_target() -> void:
+	var rend: EnemyData = K.enemy(50, [K.action([K.dmg(4), K.dmg(4), K.weak_fx(1, R.OPPONENT_FRONT)], R.OPPONENT_FRONT, "Rend")], "Rend")
+	for seed: int in 8:
+		var e: CombatEngine = _engine([rend, _idle(50, "B"), _idle(50, "C")], [K.card(0, [_tempt()])])
+		e.tempt_rng.seed = seed
+		e.play_card(0)
+		e.end_turn()
+		var hit: Array = e.enemies.slice(1).filter(func(c: Combatant) -> bool: return c.health < 50)
+		assert_eq(hit.size(), 1, "seed %d: one target" % seed)
+		assert_eq(hit[0].health, 50 - 4, "both hits on it")
+		assert_eq(_applied(e, &"weak")[1].target, hit[0], "and the debuff")
+	var e2: CombatEngine = _engine([_attacker(4, 50, 2), _idle(2, "Frail")], [K.card(0, [_tempt()])])
+	e2.play_card(0)
+	e2.end_turn()
+	assert_eq(e2.enemies.size(), 1, "the first hit killed the other enemy")
+	assert_eq(e2.enemies[0].health, 48, "the second hit picked again: itself")
+
+
+func test_the_tempt_pick_never_touches_the_draw_rng_and_clones_repeat_it() -> void:
+	var a: CombatEngine = _engine([_attacker(4), _idle(50, "B"), _idle(50, "C")], [K.card(0, [_tempt()])])
+	var b: CombatEngine = _engine([_attacker(4), _idle(50, "B"), _idle(50, "C")], [K.card(0, [_tempt()])])
+	a.play_card(0)
+	b.play_card(0)
+	b.enemies[0].remove_status_of(TemptStatus)
+	var tempt_before: int = a.tempt_rng.state
+	a.end_turn()
+	b.end_turn()
+	assert_ne(a.tempt_rng.state, tempt_before, "the pick used its own stream")
+	assert_eq(a.rng.state, b.rng.state, "the draw stream is the same with and without a Tempted enemy")
+	for seed: int in 6:
+		var e: CombatEngine = _engine([_attacker(6), _idle(50, "B"), _idle(50, "C"), _idle(50, "D")], [K.card(0, [_tempt()])])
+		e.tempt_rng.seed = seed
+		e.play_card(0)
+		var copy: CombatEngine = e.clone()
+		e.end_turn()
+		copy.end_turn()
+		assert_eq(_healths(copy), _healths(e), "seed %d: the clone picks the same target" % seed)
+
+
+func test_tempt_others_spares_the_aimed_enemy() -> void:
+	var e: CombatEngine = _engine([_attacker(1), _attacker(1), _attacker(1)], [K.card(0, [_tempt(true)])])
 	e.play_card(0, e.enemies[1])
-	assert_eq(e.enemies.map(func(c: Combatant) -> bool: return c.is_charmed()), [true, false, true])
+	assert_eq(e.enemies.map(func(c: Combatant) -> bool: return c.is_tempted()), [true, false, true])
 
 
-func test_a_charm_is_paid_once_and_its_replay_charms_for_free() -> void:
-	var e: CombatEngine = _engine([_attacker(1), _attacker(1)], [K.card(0, [K.spend(2), K.paid(_charm())]), K.card(1, [])])
+func test_a_tempt_is_paid_once_and_its_replay_tempts_for_free() -> void:
+	var e: CombatEngine = _engine([_attacker(1), _attacker(1)], [K.card(0, [K.spend(2), K.paid(_tempt())]), K.card(1, [])])
 	e.gain_moonlight(5)
 	e.play_card(0)
 	e.play_card(0)
@@ -214,28 +332,28 @@ func test_a_charm_is_paid_once_and_its_replay_charms_for_free() -> void:
 
 
 ## FR-6: a spender pays whenever it can, even when its paid effect changes nothing now.
-func test_smitten_is_paid_even_with_nobody_charmed() -> void:
-	var spark: CardData = K.card(0, [K.spend(4), K.paid(_smitten(1, N.SEQUENCE_CARD))])
+func test_craving_is_paid_even_with_nobody_tempted() -> void:
+	var spark: CardData = K.card(0, [K.spend(4), K.paid(_craving(1, N.SEQUENCE_CARD))])
 	var e: CombatEngine = _engine([_attacker(3), _attacker(1)], [spark])
 	e.gain_moonlight(4)
 	e.play_card(0)
 	assert_eq(e.moonlight(), 0)
-	# Charm and Smitten behind one gate: paid once, both fire on the replay too.
-	e = _engine([_attacker(3), _attacker(1)], [_sweep(K.card(0, [K.spend(2), K.paid(_charm()), K.paid(_smitten(1))])), K.card(1, [])])
+	# Tempt and Craving behind one gate: paid once, both fire on the replay too.
+	e = _engine([_attacker(3), _attacker(1)], [_sweep(K.card(0, [K.spend(2), K.paid(_tempt()), K.paid(_craving(1))])), K.card(1, [])])
 	e.gain_moonlight(4)
 	e.play_card(0)
 	e.play_card(0)
-	assert_eq([e.moonlight(), e.enemies[1].find_status_of(SmittenStatus).stacks], [2, 2])
+	assert_eq([e.moonlight(), e.enemies[1].find_status_of(CravingStatus).stacks], [2, 2])
 
 
-func test_smitten_scales_with_the_cards_in_the_sequence() -> void:
-	var spark: CardData = _sweep(K.card(1, [K.dmg(1), K.spend(1), K.paid(_smitten(1, N.SEQUENCE_CARD))]))
-	var e: CombatEngine = _engine([_attacker(3), _attacker(1)], [K.card(0, [_charm()]), spark])
+func test_craving_scales_with_the_cards_in_the_sequence() -> void:
+	var spark: CardData = _sweep(K.card(1, [K.dmg(1), K.spend(1), K.paid(_craving(1, N.SEQUENCE_CARD))]))
+	var e: CombatEngine = _engine([_attacker(3), _attacker(1)], [K.card(0, [_tempt()]), spark])
 	e.gain_moonlight(1)
 	e.play_card(0)
 	e.play_card(0)
-	assert_eq(e.enemies[0].find_status_of(SmittenStatus).stacks, 2, "played second: 2 cards in the sequence")
-	assert_eq(spark.get_rules_text(), "Sweep. Deal 1 damage to every enemy. Spend 1: charmed enemies gain 1 Smitten per card in the sequence")
+	assert_eq(e.enemies[0].find_status_of(CravingStatus).stacks, 2, "played second: 2 cards in the sequence")
+	assert_eq(spark.get_rules_text(), "Sweep. Deal 1 damage to every enemy. Spend 1: Tempted enemies gain 1 Craving per card in the sequence")
 #endregion
 
 

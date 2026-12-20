@@ -215,12 +215,12 @@ func test_an_unlit_entry_never_retries() -> void:
 	assert_eq(e.moonlight(), s.moonlight_per_resolution * _triangle(4), "and never spent anything")
 
 
-## FR-6: no "worth paying" check. A paid Charm on an enemy that is charmed already still pays.
+## FR-6: no "worth paying" check. A paid Tempt on an enemy that is tempted already still pays.
 func test_a_spender_pays_even_when_the_paid_effect_changes_nothing() -> void:
 	var cost: int = 2
-	var charm: CardData = K.card(0, [K.spend(cost), K.paid(K.charm_fx())])
-	var e: CombatEngine = _engine([_idle()], [charm], _flat())
-	e.enemies[0].add_status(K.charm_status(), 1)
+	var tempt: CardData = K.card(0, [K.spend(cost), K.paid(K.tempt_fx())])
+	var e: CombatEngine = _engine([_idle()], [tempt], _flat())
+	e.enemies[0].add_status(K.tempt_status(), 1)
 	e.gain_moonlight(cost)
 	e.play_card(0)
 	assert_eq(e.moonlight(), 0, "paid")

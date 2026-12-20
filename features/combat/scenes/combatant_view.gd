@@ -265,7 +265,7 @@ func show_intent(action: EnemyActionData, parts: Array[IntentForecast.Part] = []
 	_intent_box.modulate = Color(1, 1, 1, 0.55) if _intent_note.begins_with("Asleep") else Color.WHITE
 
 
-## A note shown over the intent while the enemy is asleep or charmed ("Asleep: skips its turn"); empty clears it.
+## A note shown over the intent while the enemy is asleep or Tempted ("Asleep: skips its turn"); empty clears it.
 func set_intent_note(note: String) -> void:
 	if note == _intent_note:
 		return

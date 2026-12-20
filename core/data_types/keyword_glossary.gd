@@ -45,7 +45,7 @@ func entries_in(text: String) -> Array[KeywordEntry]:
 		while at != -1:
 			var end: int = at + needle.length()
 			if _is_boundary(haystack, at - 1) and _is_boundary(haystack, end):
-				# "Charm" and "Charmed" share one explanation: shown once.
+				# "Tempt" and "Tempted" share one explanation: shown once.
 				if not found.values().any(func(f: KeywordEntry) -> bool: return f == entry or (not f.description.is_empty() and f.description == entry.description)):
 					found[at] = entry
 				haystack = haystack.substr(0, at) + " ".repeat(needle.length()) + haystack.substr(end)

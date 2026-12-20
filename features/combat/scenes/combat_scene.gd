@@ -145,7 +145,7 @@ const SPEED_CHOICES: Array[float] = [1.0, 2.0, 4.0, 0.0]
 @export var damage_color: Color = Color(1.0, 0.4, 0.35)
 @export var block_color: Color = Color(0.55, 0.78, 1.0)
 @export var heal_color: Color = Color(0.5, 0.95, 0.55)
-## Popups for the dream statuses (falling asleep, waking, a Rude Awakening hit, charm).
+## Popups for the dream statuses (falling asleep, waking, a Rude Awakening hit, Tempted).
 @export var dream_color: Color = Color(0.75, 0.7, 1.0)
 @export var status_color: Color = Color(1.0, 0.85, 0.4)
 @export var extend_color: Color = Color(0.4, 0.95, 0.5)
@@ -2062,8 +2062,8 @@ func _refresh_combatant(who: Combatant) -> void:
 		var note: String = ""
 		if shown.find_status(&"sleep") >= 0:
 			note = "Asleep: skips its turn"
-		elif shown.find_status(&"charm") >= 0:
-			note = "Charmed: hits another enemy" if _state.enemies.size() > 1 else "Charmed, but alone: will attack you"
+		elif shown.find_status(&"tempted") >= 0:
+			note = "Tempted: also hits another enemy" if _state.enemies.size() > 1 else "Tempted: also hits itself"
 		view.set_intent_note(note)
 
 

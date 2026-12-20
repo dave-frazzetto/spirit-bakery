@@ -1,11 +1,11 @@
-class_name SmittenEffect
+class_name CravingEffect
 extends CardEffect
-## Every charmed enemy gains Smitten ([SmittenStatus]): its hits on the other enemies deal that much more. Put it after a
-## Charm on the same card to reach the enemies that card charms.
+## Every Tempted enemy gains Craving ([CravingStatus]): its hits on itself or the other enemies deal that much more. Put it after a
+## Tempt on the same card to reach the enemies that card tempts.
 
-const STATUS: StatusEffect = preload("res://data/statuses/smitten.tres")
+const STATUS: StatusEffect = preload("res://data/statuses/craving.tres")
 
-## Smitten each charmed enemy gains.
+## Craving each Tempted enemy gains.
 @export_range(0, 999, 1, "or_greater") var amount: int = 1
 ## The amount is multiplied by this count (Jealous Spark: the cards in the sequence). None = x1.
 @export var multiplier: CardEffect.Counter = CardEffect.Counter.NONE
@@ -23,7 +23,7 @@ func apply(ctx: Object) -> void:
 	if stacks <= 0:
 		return
 	for enemy: Combatant in c.engine.enemies.duplicate():
-		if enemy.is_charmed():
+		if enemy.is_tempted():
 			c.apply_status(enemy, STATUS, stacks)
 
 
@@ -42,8 +42,8 @@ func describe_paid_live(inherited: Targeting.Rule, prior: CardEffect, info: Dict
 
 
 func paid_bonus_phrase() -> String:
-	return "+%d Smitten" % paid_bonus if paid_bonus > 0 else ""
+	return "+%d Craving" % paid_bonus if paid_bonus > 0 else ""
 
 
 static func _text(stacks: int, per: String) -> String:
-	return "Charmed enemies gain %d Smitten%s" % [stacks, per]
+	return "Tempted enemies gain %d Craving%s" % [stacks, per]

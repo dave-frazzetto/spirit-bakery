@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://core/data_types/card_effect.gd" id="1_0shfn"]
 [ext_resource type="Script" path="res://features/combat/effects/block_effect.gd" id="2_0shfn"]
 [ext_resource type="Script" path="res://features/combat/effects/spend_moonlight_effect.gd" id="3_2qw0a"]
-[ext_resource type="Script" path="res://features/combat/effects/charm_effect.gd" id="4_a6pfk"]
+[ext_resource type="Script" path="res://features/combat/effects/tempt_effect.gd" id="4_a6pfk"]
 [ext_resource type="Script" path="res://core/data_types/card_data.gd" id="5_jtpqj"]
 
 [sub_resource type="Resource" id="Resource_vq157"]

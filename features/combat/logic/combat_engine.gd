@@ -12,6 +12,9 @@ const MAX_DEATH_DEPTH: int = 8
 
 var settings: CombatSettings
 var rng := RandomNumberGenerator.new()
+## Picks the second target of a Tempted enemy's action ([method pick_tempt_target]). Its own stream, apart from
+## [member rng], so a Tempted enemy never changes the draws and shuffles; [method clone] copies it.
+var tempt_rng := RandomNumberGenerator.new()
 var encounter: EncounterData
 
 var witch: Combatant
@@ -83,8 +86,10 @@ func setup(enc: EncounterData, deck: Array[CardData], health: int, max_health: i
 	settings = combat_settings if combat_settings != null else load_default_settings()
 	if rng_seed >= 0:
 		rng.seed = rng_seed
+		tempt_rng.seed = hash([rng_seed, "tempt"])
 	else:
 		rng.randomize()
+		tempt_rng.randomize()
 	encounter = enc
 	witch = Combatant.make_witch(health, max_health)
 	sequence = SequenceTracker.from_settings(settings)
@@ -332,13 +337,13 @@ func live_info(card: CardData) -> Dictionary:
 func condition_facts(who: Combatant) -> Dictionary:
 	var aimed: Combatant = aimed_enemy()
 	var out: Dictionary = {"moonlight": moonlight(), "block": who.block, "half_health": who.health * 2 <= who.max_health,
-			"charmed": enemies.filter(func(e: Combatant) -> bool: return e.is_charmed()).size()}
+			"tempted": enemies.filter(func(e: Combatant) -> bool: return e.is_tempted()).size()}
 	if aimed != null:
 		out["intent"] = intended_attack(aimed)
 	return out
 
 
-## Whether a play may aim at [param target]: null (keep the aim) or a living enemy (a charmed one too).
+## Whether a play may aim at [param target]: null (keep the aim) or a living enemy (a tempted one too).
 func can_aim(target: Combatant) -> bool:
 	return target == null or enemies.has(target)
 
@@ -467,15 +472,20 @@ func get_intent(enemy: Combatant) -> EnemyActionData:
 
 
 ## Damage the enemy's intent would deal to the witch right now through [method DamageCalc.hit] (its attack bonus and
-## current statuses included, before block).
-## 0 while it is asleep or fights for the witch (its next turn does not hit her).
+## current statuses included, before block). Tempted, every hit is lowered by 50% (it also hits a second target).
+## 0 while it is asleep (its next turn does not hit her).
 func intent_damage(enemy: Combatant) -> int:
-	return 0 if enemy.is_asleep() or fights_for_witch(enemy) else intended_attack(enemy)
+	return 0 if enemy.is_asleep() else _attack_on_witch(enemy, enemy.is_tempted())
 
 
-## Damage the attack in [param enemy]'s next action would deal to the witch, whether or not it will reach her (asleep,
-## charmed): what Puppy Eyes looks at and Pond Reflection turns back. 0 when it does not attack.
+## Damage the attack in [param enemy]'s next action would deal to the witch, whether or not it will reach her (asleep)
+## and never halved by Tempt: the enemy's own full attack, what Puppy Eyes looks at and Pond Reflection turns back.
+## 0 when it does not attack.
 func intended_attack(enemy: Combatant) -> int:
+	return _attack_on_witch(enemy, false)
+
+
+func _attack_on_witch(enemy: Combatant, tempted: bool) -> int:
 	var action: EnemyActionData = enemy.next_action()
 	var total: int = 0
 	if action == null:
@@ -483,14 +493,18 @@ func intended_attack(enemy: Combatant) -> int:
 	for effect: CardEffect in action.effects:
 		var dmg: DamageEffect = effect as DamageEffect
 		if dmg != null:
-			total += _action_damage(enemy, dmg, witch)
+			total += _action_damage(enemy, dmg, witch, tempted)
 	return total
 
 
-## Whether [param enemy] will hit the other enemies on its turn: it is charmed and not alone. A lone charmed enemy breaks free
-## when its turn comes and attacks the witch (ADR charm-breaks-on-the-turn-of-a-lone-enemy).
-func fights_for_witch(enemy: Combatant) -> bool:
-	return enemy.is_charmed() and enemies.any(func(e: Combatant) -> bool: return e != enemy and e.is_alive())
+## The second target of a Tempted [param source]'s action (ADR tempt-hits-the-witch-and-a-second-target-at-half): one
+## of the other living enemies at random, from [member tempt_rng] (never [member rng]), or itself when it is alone.
+## Null only when nobody is left.
+func pick_tempt_target(source: Combatant) -> Combatant:
+	var others: Array[Combatant] = enemies.filter(func(e: Combatant) -> bool: return e != source and e.is_alive())
+	if others.is_empty():
+		return source if source.is_alive() else null
+	return others[tempt_rng.randi_range(0, others.size() - 1)]
 
 
 #region Obi's stars
@@ -593,21 +607,23 @@ func sequence_multiplier() -> float:
 ## Honours the effect's multiplier counter and extra hits (read now, as the action will at resolution), so the number is
 ## damage per hit x hits. Doubling per resolution is x1 here: an enemy action resolves once (times_resolved is 1, 1 << 0)
 ## and the context has no sequence entry, so the base is not doubled.
-## A charmed enemy that will hit another one shows the damage to that one (Smitten included).
+## A Tempted enemy shows its damage on the witch, lowered by 50% (the hits on its second target are not shown).
 func intent_hit_damage(enemy: Combatant, effect: DamageEffect) -> int:
-	return _action_damage(enemy, effect, opponents_of(enemy)[0] if fights_for_witch(enemy) else witch)
+	return _action_damage(enemy, effect, witch, enemy.is_tempted())
 
 
-func _action_damage(enemy: Combatant, effect: DamageEffect, target: Combatant) -> int:
+func _action_damage(enemy: Combatant, effect: DamageEffect, target: Combatant, tempted: bool = false) -> int:
 	var ctx := EffectContext.new(self, enemy, Targeting.Rule.SELF)
-	var per_hit: int = DamageCalc.hit(self, enemy, target, effect.base_for(ctx), effect.multiplier_for(ctx))
+	var per_hit: int = DamageCalc.hit(self, enemy, target, effect.base_for(ctx), effect.multiplier_for(ctx), tempted)
 	return per_hit * effect.hits_for(ctx)
 
 
 ## Block one BlockEffect of [param enemy]'s next action (or [param action]) would give right now: amount plus its
 ## counter bonus, cut by the Frail of whoever gains it (the first target of the effect's rule; fallback the enemy).
-## The same [method DamageCalc.block_gain] as [method EffectContext.gain_block].
+## The same [method DamageCalc.block_gain] as [method EffectContext.gain_block]. 0 while it is Tempted (block does nothing).
 func intent_block(enemy: Combatant, effect: BlockEffect, action: EnemyActionData = null) -> int:
+	if enemy.is_tempted():
+		return 0
 	if action == null:
 		action = enemy.next_action()
 	var rule: Targeting.Rule = action.target_rule if action != null else Targeting.Rule.SELF
@@ -619,25 +635,31 @@ func intent_block(enemy: Combatant, effect: BlockEffect, action: EnemyActionData
 
 
 ## Poison stacks [param enemy]'s next action would put on its opponents (the witch): the stacks of every
-## ApplyStatusEffect of a [PoisonStatus] whose rule lands on opponents. 0 while it is asleep or fights for her (its next turn
-## does not reach the witch), or without an action. Part of its threat (the bots, the forecast).
+## ApplyStatusEffect of a [PoisonStatus] whose rule lands on opponents. 0 while it is asleep (its next turn does not reach
+## the witch), or without an action; Tempted, each one is halved, rounded up. Part of its threat (the bots, the forecast).
 func intent_poison(enemy: Combatant) -> int:
 	var action: EnemyActionData = enemy.next_action()
-	if action == null or enemy.is_asleep() or fights_for_witch(enemy):
+	if action == null or enemy.is_asleep():
 		return 0
-	return action_poison(action)
+	return action_poison(action, enemy.is_tempted())
 
 
-## Poison stacks [param action] applies to its owner's opponents (see [method intent_poison]).
-static func action_poison(action: EnemyActionData) -> int:
+## Poison stacks [param action] applies to its owner's opponents (see [method intent_poison]); [param tempted] halves
+## each effect's stacks, rounded up ([method tempted_stacks]).
+static func action_poison(action: EnemyActionData, tempted: bool = false) -> int:
 	var total: int = 0
 	for effect: CardEffect in action.effects:
 		var fx: ApplyStatusEffect = effect as ApplyStatusEffect
 		if fx == null or not (fx.status is PoisonStatus):
 			continue
 		if Targeting.hits_opponents(Targeting.effective(fx.target, action.target_rule)):
-			total += fx.stacks
+			total += tempted_stacks(fx.stacks) if tempted else fx.stacks
 	return total
+
+
+## A debuff of a Tempted enemy's action lands on each of its two targets at 50%, rounded up.
+static func tempted_stacks(stacks: int) -> int:
+	return ceili(stacks / 2.0)
 
 
 func all_combatants() -> Array[Combatant]:
@@ -646,29 +668,21 @@ func all_combatants() -> Array[Combatant]:
 	return out
 
 
-## The source's opponents. A charmed enemy fights for the witch: its opponents are the other living enemies. When its own
-## action defeats the last of them, the rest of that action hits nobody (the Charm only breaks at the start of its turn).
+## The source's opponents: the enemies for the witch, the witch for an enemy (a Tempted one too: its second target is
+## added by the effects themselves, see [method pick_tempt_target]).
 func opponents_of(source: Combatant) -> Array[Combatant]:
 	if source.is_witch:
 		return enemies
 	var out: Array[Combatant] = []
-	if source.is_charmed():
-		for enemy: Combatant in enemies:
-			if enemy != source:
-				out.append(enemy)
-		return out
 	if witch.is_alive():
 		out.append(witch)
 	return out
 
 
-## The source's allies (itself included). A charmed enemy only retargets its attacks (owner decision, PRD
-## dream-deck): its support (block, heal, buffs) stays on itself and never reaches the witch or its old allies.
+## The source's allies (itself included).
 func allies_of(source: Combatant) -> Array[Combatant]:
 	if source.is_witch:
 		return [witch]
-	if source.is_charmed():
-		return [source]
 	return enemies
 
 
@@ -1141,15 +1155,8 @@ func _add_entry(entry: SequenceEntry) -> void:
 
 ## One enemy's turn (its block already wore off at the start of the enemy turn, see [method _end_turn]): it acts (or skips the turn while asleep: its intent stays), then
 ## its turn ends and every status it has expires (SDD 6 FR-7): a status the witch gave it covers exactly this turn
-## (Sleep = one skipped turn, Charm = one charmed action); one it gained during this turn ends with it.
-## A charmed enemy with nobody else to hit breaks free first and attacks the witch.
+## (Sleep = one skipped turn, Tempted = one tempted action); one it gained during this turn ends with it.
 func _enemy_act(enemy: Combatant) -> void:
-	if enemy.is_charmed() and not fights_for_witch(enemy):
-		var broke := CombatEvent.make(CombatEvent.Type.STATUS_EXPIRED)
-		broke.target = enemy
-		broke.status = enemy.remove_status_of(CharmStatus)
-		broke.text = "Charm breaks"
-		record(broke)
 	if enemy.is_asleep():
 		var skipped := CombatEvent.make(CombatEvent.Type.TURN_SKIPPED)
 		skipped.target = enemy
@@ -1244,6 +1251,9 @@ func _run_queue() -> void:
 			event.replay = entry.times_resolved > 0
 			record(event)
 			ctx = EffectContext.new(self, entry.owner, entry.default_rule(), entry, entry.times_resolved > 0)
+			# A Tempted enemy's action hits the witch and a second target, every hit and debuff at half (ADR
+			# tempt-hits-the-witch-and-a-second-target-at-half). Its on-death effects are not its action.
+			ctx.tempted = entry.is_enemy() and entry.owner.is_tempted()
 			entry.times_resolved += 1
 			if not entry.is_enemy():
 				_react_to_card_resolved()
@@ -1261,6 +1271,8 @@ func clone(shuffle_draw_pile: bool = false) -> CombatEngine:
 	copy.encounter = encounter
 	copy.rng.seed = rng.seed
 	copy.rng.state = rng.state
+	copy.tempt_rng.seed = tempt_rng.seed
+	copy.tempt_rng.state = tempt_rng.state
 	var map: Dictionary[Combatant, Combatant] = {}
 	copy.witch = witch.clone()
 	map[witch] = copy.witch
