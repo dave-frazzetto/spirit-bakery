@@ -7,7 +7,8 @@ extends Node
 ## "Fight!" banner, the combat overlay (built by id through
 ## [method SceneRouter.instantiate]), perk overlays, card rewards and the summary.
 ##
-## Flow: start node -> room. Door i -> next node i -> its room. Touching an enemy ->
+## Flow: start node -> room. Door i -> the map travel ([MapTravel]: the witch's token walks the map) -> next node i
+## -> its room. Touching an enemy ->
 ## camera frames the fight, banner, combat overlay. Lost: the defeat line, run lost,
 ## bakery. Won: health back to the run, enemy gone, substance to [GameState], bones, camera back, grace, exploring.
 ## Won fights give bones (per enemy, [member DungeonSettings.bones_per_enemy]) that fly to the HUD's ankh
@@ -33,7 +34,7 @@ extends Node
 ## the flashback at any time. Nothing persistent changes: no run events, no rewards; the HUD only shows how to
 ## walk (no map, inventory, deck or abandon).
 
-enum State { EXPLORING, FIGHT_INTRO, COMBAT, REWARD, PERK, MAP, INVENTORY, DIALOGUE, SUMMARY, ENDED, WELL }
+enum State { EXPLORING, FIGHT_INTRO, COMBAT, REWARD, PERK, MAP, INVENTORY, DIALOGUE, SUMMARY, ENDED, WELL, TRAVEL }
 
 const SUMMARY_ICON: PackedScene = preload("res://core/ui/item_icon.tscn")
 const SUMMARY_BOOK: RecipeBook = preload("res://data/recipe_book.tres")
@@ -81,6 +82,7 @@ const _COMBAT_KEY_STORY_CONTEXT := &"combat_story_context"
 @onready var _world: RoomWorld = %World
 @onready var _hud: DungeonHud = %Hud
 @onready var _overview: DungeonOverview = %Overview
+@onready var _map_travel: MapTravel = %MapTravel
 @onready var _inventory: InventoryView = %Inventory
 @onready var _fight_banner: Label = %FightBanner
 @onready var _combat_slot: Control = %CombatSlot
@@ -624,10 +626,39 @@ func _on_door_entered(slot: int) -> void:
 	# Doors only fire while exploring (the world polls them only then).
 	if _state != State.EXPLORING or slot < 0 or slot >= _next_nodes.size():
 		return
-	if not run.enter_node(_next_nodes[slot].id):
+	var target: StringName = _next_nodes[slot].id
+	if instant or is_prologue():
+		if run.enter_node(target):
+			_load_node(run.get_current_node())
+			_announce_room()
+		return
+	# The map travel: the map covers the old room, the new room loads behind it while the token walks there.
+	# The run enters the node only once the map covers the screen, so a save during the trip sees a whole room.
+	_set_state(State.TRAVEL)
+	await _map_travel.cover(run)
+	if _state != State.TRAVEL:
+		return # abandoned during the trip
+	if not run.enter_node(target):
+		await _map_travel.uncover()
+		_set_state(State.EXPLORING)
 		return
 	_load_node(run.get_current_node())
-	_announce_room()
+	if _state != State.EXPLORING:
+		_map_travel.stop()
+		return # the room could not be built: the run ended
+	_set_state(State.TRAVEL)
+	await _map_travel.travel(run)
+	if _state != State.TRAVEL:
+		return
+	await _map_travel.uncover()
+	if _state != State.TRAVEL:
+		return
+	_set_state(State.EXPLORING)
+	await _announce_room()
+	if _state == State.EXPLORING and not run.ended and _pending_offers() > 0:
+		# Debug "+10 bones" / "+1 level" used during the trip: the levels' offers open now.
+		_set_state(State.FIGHT_INTRO)
+		_start_level_offers(false)
 
 
 ## A press was granted (at the press, or when its reaction ended: then its icons, the Lucky Basket's bonus included, fly
@@ -1148,6 +1179,8 @@ func _set_state(state: State) -> void:
 	_state = state
 	_world.set_exploring(state == State.EXPLORING)
 	_overview.visible = state == State.MAP
+	if state == State.ENDED or state == State.SUMMARY:
+		_map_travel.stop()
 	if state != State.INVENTORY:
 		_inventory.visible = false
 	if state == State.MAP:
@@ -1156,7 +1189,8 @@ func _set_state(state: State) -> void:
 	if state != State.WELL:
 		_well_panel.close()
 	# Combat and perk overlays have their own UI; elsewhere the HUD shows the run.
-	_hud.visible = state != State.COMBAT and state != State.PERK and state != State.SUMMARY and state != State.ENDED
+	_hud.visible = state != State.COMBAT and state != State.PERK and state != State.SUMMARY and state != State.ENDED \
+		and state != State.TRAVEL
 	_hud.set_exploring(state == State.EXPLORING)
 	if state != State.EXPLORING:
 		_deck_overlay.visible = false

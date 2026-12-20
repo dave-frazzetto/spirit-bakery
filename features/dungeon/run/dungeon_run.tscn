@@ -9,6 +9,7 @@
 [ext_resource type="PackedScene" path="res://features/dungeon/world/room_world.tscn" id="8"]
 [ext_resource type="PackedScene" path="res://features/dungeon/run/dungeon_hud.tscn" id="9"]
 [ext_resource type="PackedScene" path="res://features/dungeon/ui/dungeon_overview.tscn" id="10"]
+[ext_resource type="PackedScene" path="res://features/dungeon/ui/map_travel.tscn" id="10_travel"]
 [ext_resource type="PackedScene" path="res://features/dungeon/ui/level_reveal.tscn" id="11"]
 [ext_resource type="PackedScene" path="res://core/ui/deck_picker.tscn" id="12"]
 [ext_resource type="PackedScene" path="res://core/ui/inventory_view.tscn" id="13"]
@@ -83,6 +84,10 @@ grow_vertical = 2
 mouse_filter = 2
 
 [node name="Overview" parent="UI" instance=ExtResource("10")]
+unique_name_in_owner = true
+visible = false
+
+[node name="MapTravel" parent="UI" instance=ExtResource("10_travel")]
 unique_name_in_owner = true
 visible = false
 
