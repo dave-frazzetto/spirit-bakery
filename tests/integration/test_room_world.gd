@@ -191,6 +191,39 @@ func test_harvesting_depletes_a_spot() -> void:
 	assert_signal_emit_count(world, "gathered", presses)
 
 
+func test_a_gone_spot_is_hidden_walkable_and_stays_gone_on_resume() -> void:
+	var world: RoomWorld = _world_for(_node(MapNodeData.Kind.COMBAT, "here"), _next(2))
+	var spot: GatheringSpot = world.get_gathering_spots()[0]
+	while not spot.is_depleted():
+		world.harvest(spot)
+	assert_false(spot.visible, "a gone spot is hidden")
+	await get_tree().physics_frame
+	var snapshot: Dictionary = world.snapshot_state()
+	assert_true(world.get_gathering_spots().has(spot), "the node is kept for the save")
+	var again: RoomWorld = _world_for(_node(MapNodeData.Kind.COMBAT, "here"), _next(2))
+	again.restore_state(snapshot)
+	assert_false(again.get_gathering_spots()[0].visible, "restored gone, with no reaction")
+
+
+func test_animated_gathering_grants_when_flushed_and_only_once() -> void:
+	var world: RoomWorld = _world_for(_node(MapNodeData.Kind.COMBAT, "here"), _next(2))
+	world.animate_gathering = true
+	watch_signals(world)
+	var spot: GatheringSpot = world.get_gathering_spots()[0]
+	var bundle: Dictionary[StringName, int] = world.harvest(spot)
+	assert_false(bundle.is_empty())
+	assert_signal_emit_count(world, "gathered", 0, "granted when the reaction ends, not at the press")
+	assert_eq(world.pending_gathers(), 1)
+	if spot.is_depleted():
+		assert_true(world.harvest(spot).is_empty(), "a used spot cannot be pressed twice")
+	world.flush_gathering()
+	assert_signal_emit_count(world, "gathered", 1, "a flush grants it at once")
+	assert_eq(get_signal_parameters(world, "gathered")[0], bundle)
+	world.flush_gathering()
+	assert_signal_emit_count(world, "gathered", 1, "never twice")
+	assert_true(world.get_obi().following, "Obi is back on his trail")
+
+
 func test_entry_room_gathering_crafts_at_least_one_recipe() -> void:
 	# SDD 15: ingredients come only from gathering, so the peaceful entry room must be enough for a recipe.
 	var world: RoomWorld = _world_for(_node(MapNodeData.Kind.COMBAT, "here"), _next(2))
