@@ -41,7 +41,7 @@ func _init() -> void:
 	var force: bool = OS.get_cmdline_user_args().has("--force")
 	var icons: Dictionary = {
 		"frail": _flat_frail, "poison": _flat_poison, "sleep": _flat_sleep, "rally": _flat_rally, "recoil": _flat_recoil,
-		"tempted": _flat_sword.bind("tempted", true, false), "craving": _flat_sword.bind("craving", true, true),
+		"tempted": _flat_sword.bind("tempted", false), "craving": _flat_sword.bind("craving", true),
 		"moonlight": _moon_orb,
 	}
 	for id: String in icons:
@@ -145,18 +145,13 @@ func _flat_recoil() -> Image:
 
 ## Tempted (a confused sword) and Craving (its stronger self: gold horned guard, "more" badge): a plain sword tilted across a big
 ## spiral. [param power] is the stronger look.
-func _flat_sword(id: String, tilt: bool, power: bool) -> Image:
+func _flat_sword(id: String, power: bool) -> Image:
 	var c := Canvas.new()
-	var rot: float = deg_to_rad(18.0) if tilt else 0.0
+	var rot: float = deg_to_rad(18.0)
 	var piv := Vector2(64, 64)
 	var centre := Vector2(64, 62)
 	var spiral_col: Color = Color(0.92, 0.32, 0.52) if power else Color(0.93, 0.45, 0.8)
-	if not tilt:
-		var disc: PackedVector2Array = Canvas.star(centre, 60.0, 49.0, 14, 0.0) if power else Canvas.circle(centre, 54.0)
-		c.fill(disc, _base(id) if not power else Color(0.98, 0.62, 0.72), 3.4, _dark(id))
-		c.fill_clip(_stroke(_spiral(centre, 56.0, 2.0, 70), 6.4), Color(1.0, 0.93, 0.97), disc)
-	else:
-		c.fill(_stroke(_spiral(centre, 58.0, 2.0, 80), 7.0), spiral_col, 3.2, _dark(id))
+	c.fill(_stroke(_spiral(centre, 58.0, 2.0, 80), 7.0), spiral_col, 3.2, _dark(id))
 	var top: float = 4.0 if power else 12.0
 	var hw: float = 14.0 if power else 12.0
 	var blade := PackedVector2Array([Vector2(64, top), Vector2(64 + hw, top + 18.0), Vector2(64 + hw, 84), Vector2(64 - hw, 84), Vector2(64 - hw, top + 18.0)])
@@ -173,7 +168,7 @@ func _flat_sword(id: String, tilt: bool, power: bool) -> Image:
 	c.fill(_xf(blade, rot, piv), Color(0.9, 0.92, 0.97), 3.4, _dark(id))
 	c.fill(_xf(guard, rot, piv), guard_col, 3.4, guard_edge)
 	if power:
-		var badge := Vector2(104, 104) if not tilt else Vector2(22, 104)
+		var badge := Vector2(22, 104)
 		c.fill(Canvas.circle(badge, 19.0), Color(1.0, 0.97, 0.9), 3.4, _dark(id))
 		c.fill(_up_arrow(badge, 0.55), spiral_col, 2.4, _dark(id))
 	return c.finish()
