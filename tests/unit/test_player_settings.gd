@@ -110,3 +110,13 @@ func test_the_audio_setting_is_saved_and_read_back() -> void:
 	var again: Node = autofree(SettingsScript.new())
 	assert_false(again.mute_in_background)
 	assert_false(again.disable_camera_movements, "the other setting keeps its default")
+
+
+## Rule: the window's focus notifications drive the mute.
+func test_the_focus_notifications_drive_the_mute() -> void:
+	var s: Node = autofree(SettingsScript.new())
+	s.persist = false
+	s._notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	assert_true(_master_muted())
+	s._notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
+	assert_false(_master_muted())
