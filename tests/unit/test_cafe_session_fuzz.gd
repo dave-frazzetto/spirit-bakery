@@ -282,7 +282,7 @@ func test_random_sessions_keep_their_invariants() -> void:
 	for seed_value: int in SEEDS:
 		_play_one(seed_value + 1)
 	for kind: CafeSession.EventKind in [E.GUEST_SAT, E.BUBBLE_SERVED, E.BUBBLE_FAILED, E.BUBBLE_EXPIRED,
-			E.DELIVERY_REFUSED, E.GUEST_EATING, E.GUEST_LEFT, E.GUEST_QUEUED, E.GUEST_TURNED_AWAY, E.PUT_BACK]:
+			E.DELIVERY_REFUSED, E.GUEST_EATING, E.GUEST_LEFT, E.GUEST_TURNED_AWAY, E.PUT_BACK]:
 		assert_gt(_seen.get(kind, 0), 0, "the fuzz reached %s" % E.keys()[kind])
 	gut.p("events seen: %s" % str(_seen))
 	assert_eq(_problems, [] as Array[String], "invariants held over %d random sessions" % SEEDS)

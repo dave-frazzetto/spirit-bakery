@@ -226,8 +226,6 @@ var _guests_walk: bool = false
 var _seat_count: int = 0
 var _start_popularity: int = 0
 var _popularity: int = 0
-var _arrival_interval: float = 1.0
-var _until_arrival: float = 0.0
 var _guests_total: int = 0
 var _guests_arrived: int = 0
 var _next_guest_id: int = 0
@@ -265,7 +263,6 @@ func _init(settings: BakerySettings = null, book: RecipeBook = null, popularity:
 	_seat_count = maxi(seat_count, 0)
 	_popularity = Popularity.clamp_value(popularity, _settings)
 	_start_popularity = _popularity
-	_arrival_interval = Popularity.arrival_interval_for(_start_popularity, _settings)
 	_guests_total = Popularity.guests_for(_start_popularity, _settings) if _seat_count > 0 else 0
 	for id: StringName in stock:
 		if stock[id] > 0:
@@ -294,16 +291,6 @@ func popularity() -> int:
 ## Popularity when the session started (fixes the guest count and the pace).
 func start_popularity() -> int:
 	return _start_popularity
-
-
-## Seconds between two guest arrivals, fixed at start.
-func arrival_interval() -> float:
-	return _arrival_interval
-
-
-## Seconds until the next arrival (may be <= 0 when nobody is left to come).
-func time_to_next_arrival() -> float:
-	return _until_arrival
 
 
 ## Guests this session brings (0 without chairs).

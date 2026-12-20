@@ -175,10 +175,10 @@ func test_the_first_espresso_plays_the_onboarding_demo_once_with_the_cafe_frozen
 	assert_true(game.is_tour_playing(), "the first use plays the demo")
 	assert_true(GameState.get_flag(EspressoTourPlan.ESPRESSO_SEEN) and GameState.get_flag(EspressoTourPlan.MILK_SEEN),
 			"both parts count as seen once they start")
-	var next_arrival: float = session.time_to_next_arrival()
+	var next_arrival: float = _patience_left(session)
 	Engine.time_scale = 6.0
 	await wait_seconds(1.0)
-	assert_eq(session.time_to_next_arrival(), next_arrival, "the cafe is frozen while the demo plays")
+	assert_eq(_patience_left(session), next_arrival, "the cafe is frozen while the demo plays")
 	var saw_milk: bool = false
 	for i: int in 600:
 		if not game.is_tour_playing():
@@ -211,12 +211,22 @@ func test_skipping_the_demo_counts_as_seen_and_unfreezes_the_cafe() -> void:
 	assert_false(game.is_tour_playing())
 	assert_eq(game.get_brew().stage(), EspressoBrew.Stage.EMPTY, "Skip leaves a clean bench")
 	var session: CafeSession = shop.get_session()
-	var next_arrival: float = session.time_to_next_arrival()
+	var next_arrival: float = _patience_left(session)
 	await wait_seconds(0.3)
 	if not session.is_ended():
-		assert_ne(session.time_to_next_arrival(), next_arrival, "the cafe runs again")
+		assert_ne(_patience_left(session), next_arrival, "the cafe runs again")
 	game.close_without_drink()
 	assert_true(shop.open_espresso())
 	if shop.is_ticket_rail_open():
 		assert_true(shop.pick_ticket(0))
 	assert_false(shop.get_espresso().is_tour_playing(), "skipped counts as seen")
+
+
+## A clock of the live cafe: the patience left in every open bubble (it only runs while the cafe does).
+func _patience_left(session: CafeSession) -> float:
+	var total: float = 0.0
+	for g: CafeSession.Guest in session.seated_guests():
+		total += g.walk_left
+		for b: CafeSession.Bubble in g.bubbles:
+			total += b.patience_left
+	return total
