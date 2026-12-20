@@ -10,14 +10,14 @@ extends RefCounted
 ## rounded once at the end (rounded down while a factor below 1 applies, else to the nearest), then the target's
 ## incoming hooks ([method Combatant.modify_incoming]). Block is applied afterwards by the caller.
 
-## A Tempted enemy's hits (on the witch and on its second target) are lowered by 50%. A rule of the status, not a tunable.
+## A Tempted enemy's hit factor when its status cannot be read (tunable per status: [member TemptStatus.hit_factor]).
 const TEMPTED_FACTOR: float = 0.5
 
 
 ## Damage of one hit from [param source] on [param target] before block. [param multiplier] is the card's own integer
 ## multiplier (1 = none). [param tempted]: the hit belongs to a Tempted enemy's action (ADR
 ## tempt-hits-the-witch-and-a-second-target-at-half): Craving joins the flat bonuses on any target but the witch, and the
-## hit is lowered by [constant TEMPTED_FACTOR], rounded down with Weak.
+## hit is lowered by [method tempt_hit_factor], rounded down with Weak.
 static func hit(engine: CombatEngine, source: Combatant, target: Combatant, base: int, multiplier: int = 1, tempted: bool = false) -> int:
 	var flat: int = base + flat_bonus(source) + (craving_bonus(source, target) if tempted else 0)
 	var value: float = float(maxi(0, flat)) * multiplier
@@ -28,7 +28,7 @@ static func hit(engine: CombatEngine, source: Combatant, target: Combatant, base
 			value *= 1.0 + float(engine.witch_damage_percent(target)) / 100.0
 	var weak: float = weak_factor(source)
 	if tempted:
-		weak *= TEMPTED_FACTOR
+		weak *= tempt_hit_factor(source)
 	value *= weak
 	var rounded: int = floori(value + 1e-6) if weak < 1.0 else roundi(value)
 	return target.modify_incoming(maxi(0, rounded))
@@ -68,6 +68,12 @@ static func block_factor(gainer: Combatant) -> float:
 	for status: StatusEffect in gainer.statuses:
 		factor *= status.block_factor()
 	return maxf(0.0, factor)
+
+
+## Factor on a Tempted [param source]'s hits: its [member TemptStatus.hit_factor] ([constant TEMPTED_FACTOR] without one).
+static func tempt_hit_factor(source: Combatant) -> float:
+	var tempt: TemptStatus = source.find_status_of(TemptStatus) as TemptStatus
+	return tempt.hit_factor if tempt != null else TEMPTED_FACTOR
 
 
 ## Craving: a Tempted enemy's hits on itself or the other enemies deal its stacks more. 0 on the witch and for anybody else.

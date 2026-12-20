@@ -236,6 +236,34 @@ func test_a_lone_tempted_enemy_hits_itself_and_can_die() -> void:
 	assert_eq(e.outcome, CombatEngine.Outcome.WON, "its own hit killed it: the fight is won")
 
 
+## A lone Tempted enemy that kills itself stops its action there, like a Recoil kill: what was left of it never lands.
+func test_a_tempted_enemy_that_kills_itself_stops_its_action() -> void:
+	var moth: EnemyData = K.enemy(3, [K.action([K.dmg(6), K.weak_fx(2, R.OPPONENT_FRONT)], R.OPPONENT_FRONT, "Dust")], "Moth")
+	var e: CombatEngine = _engine([moth], [K.card(0, [_tempt()])])
+	e.play_card(0)
+	e.end_turn()
+	assert_eq(e.witch.health, 37, "the witch is hit first")
+	assert_eq(e.outcome, CombatEngine.Outcome.WON)
+	assert_true(_applied(e, &"weak").is_empty(), "the rest of its action is dropped")
+
+
+## The halving and the debuff split are the Tempted status's own numbers (data/statuses/tempt.tres).
+func test_the_tempt_factors_come_from_the_status() -> void:
+	var tempt := TemptStatus.new()
+	tempt.id = &"tempted"
+	tempt.hit_factor = 0.25
+	tempt.debuff_factor = 1.0
+	var fx := ApplyStatusEffect.new()
+	fx.status = tempt
+	var moth: EnemyData = K.enemy(50, [K.action([K.dmg(8), K.poison_fx(3)], R.OPPONENT_FRONT, "Dust")], "Moth")
+	var e: CombatEngine = _engine([moth, _idle()], [K.card(0, [fx])])
+	e.play_card(0)
+	assert_eq(e.intent_damage(e.enemies[0]), 2, "8 x 0.25")
+	assert_eq(e.intent_poison(e.enemies[0]), 3, "a factor of 1 keeps every stack")
+	e.end_turn()
+	assert_eq([e.witch.health, e.enemies[1].health], [38, 48])
+
+
 func test_a_tempted_enemys_block_does_nothing_and_its_support_works() -> void:
 	var husk: EnemyData = K.enemy(50, [K.action([K.dmg(4), K.blk(5, R.ALLY_ALL), K.heal(3, R.ALLY_MOST_DAMAGED)], R.OPPONENT_FRONT, "Bulwark")], "Husk")
 	var e: CombatEngine = _engine([husk, _idle()], [K.card(0, [_tempt()])])

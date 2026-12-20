@@ -641,25 +641,28 @@ func intent_poison(enemy: Combatant) -> int:
 	var action: EnemyActionData = enemy.next_action()
 	if action == null or enemy.is_asleep():
 		return 0
-	return action_poison(action, enemy.is_tempted())
+	return action_poison(action, enemy if enemy.is_tempted() else null)
 
 
-## Poison stacks [param action] applies to its owner's opponents (see [method intent_poison]); [param tempted] halves
-## each effect's stacks, rounded up ([method tempted_stacks]).
-static func action_poison(action: EnemyActionData, tempted: bool = false) -> int:
+## Poison stacks [param action] applies to its owner's opponents (see [method intent_poison]); a [param tempted_source]
+## (the Tempted enemy, null otherwise) cuts each effect's stacks, rounded up ([method tempted_stacks]).
+static func action_poison(action: EnemyActionData, tempted_source: Combatant = null) -> int:
 	var total: int = 0
 	for effect: CardEffect in action.effects:
 		var fx: ApplyStatusEffect = effect as ApplyStatusEffect
 		if fx == null or not (fx.status is PoisonStatus):
 			continue
 		if Targeting.hits_opponents(Targeting.effective(fx.target, action.target_rule)):
-			total += tempted_stacks(fx.stacks) if tempted else fx.stacks
+			total += tempted_stacks(fx.stacks, tempted_source) if tempted_source != null else fx.stacks
 	return total
 
 
-## A debuff of a Tempted enemy's action lands on each of its two targets at 50%, rounded up.
-static func tempted_stacks(stacks: int) -> int:
-	return ceili(stacks / 2.0)
+## A debuff of a Tempted [param source]'s action lands on each of its two targets at its
+## [member TemptStatus.debuff_factor] (50% by default), rounded up.
+static func tempted_stacks(stacks: int, source: Combatant) -> int:
+	var tempt: TemptStatus = source.find_status_of(TemptStatus) as TemptStatus if source != null else null
+	var factor: float = tempt.debuff_factor if tempt != null else 0.5
+	return ceili(stacks * factor - 1e-6)
 
 
 func all_combatants() -> Array[Combatant]:

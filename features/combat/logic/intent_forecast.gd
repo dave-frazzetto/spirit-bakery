@@ -76,7 +76,7 @@ static func _part_for(engine: CombatEngine, enemy: Combatant, action: EnemyActio
 		part.fallback_kind = IntentIconSet.DEBUFF if _hits_opponents(effect, action) else IntentIconSet.BUFF
 		part.amount = _status_amount(status_fx)
 		if enemy.is_tempted() and status_fx.status.is_debuff() and _hits_opponents(effect, action) and part.amount > 0:
-			part.amount = CombatEngine.tempted_stacks(part.amount)
+			part.amount = CombatEngine.tempted_stacks(part.amount, enemy)
 		part.color = status_fx.status.placeholder_color
 	elif effect is GainShieldEffect:
 		part.kind = IntentIconSet.SHIELD
