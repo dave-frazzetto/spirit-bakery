@@ -2,6 +2,9 @@ class_name DustPuff
 extends Node3D
 ## A one-shot puff of dust where an actor lands after its hop-in. Frees itself when the particles are gone.
 
+## One material per dust colour, shared by every puff: a new one each time made the renderer compile its shader again.
+static var _materials: Dictionary[Color, StandardMaterial3D] = {}
+
 
 ## Puffs at [param at] (world position) under [param parent]. Skipped when the settings ask for no particles or 0 s.
 static func spawn(parent: Node, at: Vector3, settings: FightCameraSettings) -> DustPuff:
@@ -32,14 +35,20 @@ func _emit(settings: FightCameraSettings) -> void:
 	particles.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var quad := QuadMesh.new()
 	quad.size = Vector2(0.16, 0.16)
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.vertex_color_use_as_albedo = true
-	mat.albedo_color = settings.dust_color
-	quad.material = mat
+	quad.material = _material(settings.dust_color)
 	particles.mesh = quad
 	add_child(particles)
 	particles.emitting = true
 	get_tree().create_timer(settings.dust_seconds + 0.2).timeout.connect(queue_free)
+
+
+static func _material(color: Color) -> StandardMaterial3D:
+	if not _materials.has(color):
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.vertex_color_use_as_albedo = true
+		mat.albedo_color = color
+		_materials[color] = mat
+	return _materials[color]

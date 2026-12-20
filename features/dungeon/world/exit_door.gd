@@ -154,6 +154,20 @@ func is_witch_inside(body: Node3D) -> bool:
 	return absf(local.x) <= half.x and absf(local.z) <= half.z
 
 
+## The look of an open door's panel, for [method RoomWorld.warm_up_effects].
+static func open_material() -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	_light_up(mat, Color.WHITE)
+	return mat
+
+
+static func _light_up(mat: StandardMaterial3D, color: Color) -> void:
+	mat.albedo_color = color
+	mat.emission_enabled = true
+	mat.emission = Color(0.45, 0.15, 0.7)
+	mat.emission_energy_multiplier = 0.8
+
+
 func _refresh() -> void:
 	if _panel == null:
 		return
@@ -162,10 +176,7 @@ func _refresh() -> void:
 		_panel_mat.albedo_color = wall_color
 		_panel_mat.emission_enabled = false
 	elif _open:
-		_panel_mat.albedo_color = open_color
-		_panel_mat.emission_enabled = true
-		_panel_mat.emission = Color(0.45, 0.15, 0.7)
-		_panel_mat.emission_energy_multiplier = 0.8
+		_light_up(_panel_mat, open_color)
 	else:
 		_panel_mat.albedo_color = closed_color
 		_panel_mat.emission_enabled = false

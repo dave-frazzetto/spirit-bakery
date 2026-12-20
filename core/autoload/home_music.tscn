@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://core/autoload/home_music.gd" id="1"]
+[ext_resource type="Resource" path="res://data/audio/home_music_settings.tres" id="2"]
+
+[node name="HomeMusic" type="AudioStreamPlayer"]
+bus = &"Music"
+playback_type = 1
+script = ExtResource("1")
+settings = ExtResource("2")

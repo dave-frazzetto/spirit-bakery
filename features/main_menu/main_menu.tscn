@@ -454,9 +454,8 @@ theme_override_styles/pressed = SubResource("button_hover")
 theme_override_styles/hover = SubResource("button_hover")
 text = "Grimoire"
 
-[node name="DebugButton" type="Button" parent="Buttons" unique_id=1550309596]
+[node name="SettingsButton" type="Button" parent="Buttons"]
 unique_name_in_owner = true
-theme_type_variation = &"ButtonBody"
 custom_minimum_size = Vector2(420, 64)
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.95, 0.8, 1)
@@ -464,7 +463,7 @@ theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
 theme_override_styles/normal = SubResource("button_normal")
 theme_override_styles/pressed = SubResource("button_hover")
 theme_override_styles/hover = SubResource("button_hover")
-text = "Debug"
+text = "Settings"
 
 [node name="FullscreenButton" type="Button" parent="Buttons" unique_id=152156660]
 visible = false
@@ -510,3 +509,25 @@ text = "Your saved game is from an older version and was removed."
 horizontal_alignment = 1
 vertical_alignment = 1
 autowrap_mode = 3
+
+[node name="DebugButton" type="Button" parent="."]
+unique_name_in_owner = true
+theme_type_variation = &"ButtonSmall"
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -200.0
+offset_top = -84.0
+offset_right = -40.0
+offset_bottom = -36.0
+grow_horizontal = 0
+grow_vertical = 0
+theme_override_colors/font_color = Color(1, 0.95, 0.8, 1)
+theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
+theme_override_styles/normal = SubResource("button_normal")
+theme_override_styles/pressed = SubResource("button_hover")
+theme_override_styles/hover = SubResource("button_hover")
+text = "Debug"
