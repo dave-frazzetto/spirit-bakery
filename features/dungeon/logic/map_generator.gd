@@ -250,7 +250,7 @@ func _fill_level(level: int) -> bool:
 
 
 ## The kinds this node may not hold: the ones its siblings and its linked neighbours hold (by the settings' rules), and
-## the shop once the route has passed its share.
+## the shop on the levels before [member MapGenerationSettings.shop_from_level] and once the route has passed its share.
 func _forbidden(level: int, index: int) -> Dictionary:
 	var forbidden: Dictionary = {}
 	if _settings.siblings_differ:
@@ -264,7 +264,7 @@ func _forbidden(level: int, index: int) -> Dictionary:
 		for link: Vector2i in _edges[level]:
 			if link.x == index:
 				forbidden[_kinds[level + 1][link.y]] = true
-	if _shops_before(level, index) >= _settings.max_shops_per_route:
+	if level < _settings.shop_from_level or _shops_before(level, index) >= _settings.max_shops_per_route:
 		forbidden[MapNodeData.Kind.SHOP] = true
 	return forbidden
 
