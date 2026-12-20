@@ -28,6 +28,28 @@ func test_a_missing_campfire_on_a_route_is_reported() -> void:
 	assert_string_contains(_problems(m), "no campfire")
 
 
+func test_a_plain_combat_room_in_the_middle_is_reported() -> void:
+	var m: DungeonMapData = _good()
+	for node: MapNodeData in m.nodes:
+		if node.kind == MapNodeData.Kind.MINIBOSS:
+			node.kind = MapNodeData.Kind.COMBAT
+			break
+	assert_string_contains(_problems(m), "plain combat room")
+
+
+func test_the_wrong_number_of_minibosses_or_one_on_a_wrong_level_is_reported() -> void:
+	var m: DungeonMapData = _good()
+	for node: MapNodeData in m.nodes:
+		if node.kind == MapNodeData.Kind.MINIBOSS:
+			node.kind = MapNodeData.Kind.ALTAR
+	assert_string_contains(_problems(m), "miniboss rooms, want")
+	m = _good()
+	for node: MapNodeData in m.nodes:
+		if node.kind == MapNodeData.Kind.MINIBOSS:
+			_s.miniboss_levels = Vector2i(node.level + 1, node.level + 1)
+	assert_string_contains(_problems(m), "outside")
+
+
 func test_two_shops_on_a_route_are_reported() -> void:
 	var m: DungeonMapData = _good()
 	var route: Array = m.enumerate_paths()[0]
@@ -94,7 +116,7 @@ func test_the_rules_are_skipped_when_switched_off() -> void:
 		if node.kind == MapNodeData.Kind.CAMPFIRE:
 			node.kind = MapNodeData.Kind.ALTAR
 	_s.campfire_window = 1
-	_s.no_repeat_perk = false
+	_s.no_repeat_kind = false
 	_s.siblings_differ = false
 	assert_string_contains(_problems(m), "no campfire", "the campfire rule has no switch")
 	assert_false(_problems(m).contains("straight into"))

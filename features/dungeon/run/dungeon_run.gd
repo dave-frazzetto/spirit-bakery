@@ -125,6 +125,10 @@ var _run_control: DungeonRunControl
 var _lost_by_debug: bool = false
 ## The level offers being shown follow a fight (true: the camera is released after the last one).
 var _offers_after_fight: bool = false
+## Whether the offer on screen is a miniboss's rare pick (not an Obi level's).
+var _offer_rare: bool = false
+const LEVEL_HEADLINE := "LEVEL UP!"
+const RARE_HEADLINE := "MINIBOSS SLAIN!"
 ## The well being talked to.
 var _well: SacrificialWell
 ## The saved run to resume (payload [constant SaveScenes.KEY_RESUME]); empty for a new run.
@@ -375,6 +379,9 @@ func _resume_run(saved: Dictionary) -> void:
 	if not offer.is_empty():
 		_offers_after_fight = false
 		_offer_on_screen = offer
+		# The saved offer is the one now owed: a level's while any is pending, else a miniboss's rare pick.
+		_offer_rare = (run.pending_level_offers(settings) if settings != null else 0) <= 0 and run.rare_offers_pending > 0
+		_level_reveal.set_headline(RARE_HEADLINE if _offer_rare else LEVEL_HEADLINE)
 		_set_state(State.REWARD)
 		_level_reveal.show_ready(offer, _rerolls_shown(), not _offer_forced())
 		return
@@ -820,6 +827,9 @@ func _on_combat_finished(result: CombatResult) -> void:
 	if bones > 0:
 		run.add_bones(bones)
 		_hud.hold_bones(bones)
+	# A miniboss also owes one pick of rare cards (saved with the run, so a save during the closing lines keeps it).
+	if enemy.role == RoomRules.Role.MINIBOSS:
+		run.add_rare_offer()
 	if healed or bones > 0:
 		_hud.show_run(run)
 	SaveGame.save_now(&"fight_end")
@@ -843,8 +853,11 @@ func _on_combat_finished(result: CombatResult) -> void:
 	_start_level_offers(true)
 
 
+## Card offers owed: one per Obi level gained, then one rare pick per miniboss beaten.
 func _pending_offers() -> int:
-	return run.pending_level_offers(settings) if settings != null and run != null else 0
+	if run == null:
+		return 0
+	return (run.pending_level_offers(settings) if settings != null else 0) + run.rare_offers_pending
 
 
 ## Every Obi level gained and not yet rewarded gives one card offer, one after another. The crystal ball opens
@@ -871,24 +884,37 @@ func _next_level_offer() -> void:
 	while _pending_offers() > 0:
 		var offer: Array[CardData] = _make_offer()
 		if offer.is_empty():
-			run.mark_level_offered()
+			_mark_offered()
 			continue
 		# Counted as offered once chosen or skipped, so a save while it is on screen keeps it.
 		_offer_on_screen = offer
+		_level_reveal.set_headline(RARE_HEADLINE if _offer_rare else LEVEL_HEADLINE)
 		_set_state(State.REWARD)
 		_level_reveal.play(offer, _rerolls_shown(), instant, not _offer_forced())
 		return
 	_level_reveal.close(instant)
+	_offer_rare = false
 	if _offers_after_fight:
 		_after_reward()
 	else:
 		_set_state(State.EXPLORING)
 
 
-## A 3-card offer whose rarity follows the current node's depth, in the order it is revealed (ascending rarity).
+## A 3-card offer in the order it is revealed (ascending rarity): the level offers first, whose rarity follows the current
+## node's depth, then the miniboss's rare picks (every card rare).
 func _make_offer() -> Array[CardData]:
 	var node: MapNodeData = run.get_current_node()
 	var depth: int = node.level if node != null else 1
+	var level_offers: int = run.pending_level_offers(settings) if settings != null else 0
+	_offer_rare = level_offers <= 0 and run.rare_offers_pending > 0
+	if _offer_rare:
+		if run.map.reward_pool == null:
+			return []
+		var size: int = run.map.reward_pool.offer_size
+		var rares: Array[int] = []
+		rares.resize(size)
+		rares.fill(CardData.Rarity.RARE)
+		return LevelRevealPlan.sorted(RewardGenerator.new(run.map.reward_pool, run.deck).generate_offer(depth, run.rng, -1, rares))
 	if _offer_forced():
 		return LevelRevealPlan.sorted(MoonlightOnboarding.fixed_offer())
 	if run.map.reward_pool == null:
@@ -900,7 +926,7 @@ func _make_offer() -> Array[CardData]:
 ## Whether the offer now due is the fixed first one of the Moonlight onboarding: no Skip, no Reroll. Empty list
 ## (every card inactive): the normal offer.
 func _offer_forced() -> bool:
-	return MoonlightOnboarding.fixed_offer_due(run.levels_offered) and not MoonlightOnboarding.fixed_offer().is_empty()
+	return not _offer_rare and MoonlightOnboarding.fixed_offer_due(run.levels_offered) and not MoonlightOnboarding.fixed_offer().is_empty()
 
 
 ## Rerolls left for the Reroll button of the run's Keen Eye (-1 hides it: the run has no such star).
@@ -922,15 +948,23 @@ func _on_reward_rerolled() -> void:
 
 func _on_reward_chosen(card: CardData) -> void:
 	_offer_on_screen = []
-	run.mark_level_offered()
+	_mark_offered()
 	run.add_card(card)
 	_next_level_offer()
 
 
 func _on_reward_skipped() -> void:
 	_offer_on_screen = []
-	run.mark_level_offered()
+	_mark_offered()
 	_next_level_offer()
+
+
+## The offer on screen (or an empty one) is settled: its level or its rare pick is no longer owed.
+func _mark_offered() -> void:
+	if _offer_rare:
+		run.mark_rare_offered()
+	else:
+		run.mark_level_offered()
 
 
 func _after_reward() -> void:

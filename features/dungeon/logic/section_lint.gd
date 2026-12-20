@@ -3,7 +3,7 @@ extends RefCounted
 ## Checks a section against the authoring rules of [RoomSection] (the editor shows the result as configuration
 ## warnings; a test runs it over the whole library). Node-free: it reads a [SectionInfo].
 
-const TERMINAL_ROLES: PackedStringArray = ["door", "feature", "chamber", "boss"]
+const TERMINAL_ROLES: PackedStringArray = ["door", "feature", "chamber", "boss", "miniboss"]
 const BOUNDARY_STEP := 0.5
 
 
@@ -104,6 +104,19 @@ static func _check_roles(info: SectionInfo, problems: PackedStringArray) -> void
 	if info.has_role("feature") != info.has_feature:
 		problems.append("a feature section (and only it) has the FeatureSpot")
 	_check_boss(info, problems)
+	_check_den(info, problems)
+
+
+## The den is a miniboss room's destination: it holds the one miniboss (its fight comes from the encounter ramp), it has
+## no other role (so no other room gets it), and nothing else holds a miniboss.
+static func _check_den(info: SectionInfo, problems: PackedStringArray) -> void:
+	if info.has_role("miniboss"):
+		if info.roles.size() != 1:
+			problems.append("a den section has no other role (any other role would put the miniboss in other rooms)")
+		if info.minibosses != 1:
+			problems.append("a den section has exactly one miniboss (has %d)" % info.minibosses)
+	elif info.minibosses > 0:
+		problems.append("only a den section holds a miniboss")
 
 
 ## The boss section is the final room's destination (ADR the-final-room-is-stitched-around-one-boss-section): it holds the
@@ -154,6 +167,8 @@ static func _check_cosmetics(info: SectionInfo, problems: PackedStringArray) -> 
 		things.append(info.feature)
 	if info.bosses > 0:
 		things.append(info.boss)
+	if info.minibosses > 0:
+		things.append(info.miniboss)
 	if info.pentagrams > 0:
 		things.append(info.pentagram)
 	for slot: SectionInfo.CosmeticSlotInfo in info.cosmetics:
@@ -226,6 +241,8 @@ static func _check_connected(info: SectionInfo, problems: PackedStringArray) -> 
 		points.append(info.feature)
 	if info.bosses > 0:
 		points.append(info.boss)
+	if info.minibosses > 0:
+		points.append(info.miniboss)
 	if info.pentagrams > 0:
 		points.append(info.pentagram)
 	if points.size() < 2:

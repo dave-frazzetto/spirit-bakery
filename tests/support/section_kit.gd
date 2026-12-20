@@ -69,6 +69,14 @@ static func boss_hall(id: String, socket_dir: int) -> SectionInfo:
 	return info
 
 
+## A den whose socket faces [param socket_dir]: the miniboss stands in the middle (its fight comes from the ramp).
+static func den(id: String, socket_dir: int) -> SectionInfo:
+	var info: SectionInfo = make(id, ["miniboss"] as Array[String], Vector2(10, 10), [[socket_dir, 0]])
+	info.minibosses = 1
+	info.miniboss = -SectionInfo.step(socket_dir) * 1.0
+	return info
+
+
 static func chamber(id: String, socket_dir: int, optionals: int = 2) -> SectionInfo:
 	var info: SectionInfo = make(id, ["chamber"] as Array[String], Vector2(10, 10), [[socket_dir, 0]])
 	for i: int in optionals:
@@ -105,6 +113,7 @@ static func infos() -> Array[SectionInfo]:
 		out.append(door_bay("door_%d" % d, d))
 		out.append(feature_chamber("feature_%d" % d, d))
 		out.append(boss_hall("boss_%d" % d, d))
+		out.append(den("den_%d" % d, d))
 	return out
 
 
@@ -129,7 +138,13 @@ static func settings() -> GenerationSettings:
 		stage.door_connectors = Vector2i(1, 3)
 		stage.extra_legs = Vector2i(0, 2)
 		scenario.stages.append(stage)
+	scenario.kind = MapNodeData.Kind.COMBAT
 	settings.scenarios = [scenario] as Array[RoomScenario]
+	# The miniboss room follows the same rows (its own scenario: a kind without one has no table).
+	var miniboss := RoomScenario.new()
+	miniboss.kind = MapNodeData.Kind.MINIBOSS
+	miniboss.stages = scenario.stages
+	settings.scenarios.append(miniboss)
 	# The final room: three fights (the boss and two optional enemies), a way of three to four connectors to the hall.
 	var final := RoomScenario.new()
 	var row := RoomStage.new()
@@ -152,4 +167,11 @@ static func ramp(count: int = 12) -> EncounterRamp:
 		entry.min_level = 1
 		entry.max_level = 99
 		ramp.entries.append(entry)
+	var hard := EncounterRampEntry.new()
+	hard.encounter = EncounterData.new()
+	hard.encounter.resource_name = "hard"
+	hard.as_guard = false
+	hard.as_optional = false
+	hard.as_miniboss = true
+	ramp.entries.append(hard)
 	return ramp

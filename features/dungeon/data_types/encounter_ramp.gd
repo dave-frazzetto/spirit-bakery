@@ -19,6 +19,20 @@ func pick(level: int, as_guard: bool, rng: RandomNumberGenerator, used: Array[En
 	return _weighted(any, rng).encounter
 
 
+## The hard fight of a miniboss room at [param level] (an entry with `as_miniboss`; null when there is none). The window
+## widens by one level either way when nothing fits exactly.
+func pick_miniboss(level: int, rng: RandomNumberGenerator) -> EncounterData:
+	for widen: int in 3:
+		var pool: Array[EncounterRampEntry] = []
+		for entry: EncounterRampEntry in entries:
+			if entry != null and entry.encounter != null and entry.as_miniboss \
+					and level >= entry.min_level - widen and level <= entry.max_level + widen:
+				pool.append(entry)
+		if not pool.is_empty():
+			return _weighted(pool, rng).encounter
+	return null
+
+
 func _fitting(level: int, as_guard: bool, widen: int, used: Array[EncounterData]) -> Array[EncounterRampEntry]:
 	var pool: Array[EncounterRampEntry] = []
 	for entry: EncounterRampEntry in entries:

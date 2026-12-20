@@ -32,6 +32,8 @@ var bones: int = 0
 var bones_gained: int = 0
 ## Obi levels whose card offer was already given (one offer per level gained, see [method pending_level_offers]).
 var levels_offered: int = 0
+## Rare card picks won from minibosses and not yet taken or skipped (they open after the level offers).
+var rare_offers_pending: int = 0
 ## Sacrificial wells fed this run (their map node ids, [WellRules]).
 var wells_fed: Array[StringName] = []
 ## Shop stock per shop node id (cards still for sale), so reopening the shop shows the same cards.
@@ -112,6 +114,7 @@ func to_dict() -> Dictionary:
 		"bones": bones,
 		"bones_gained": bones_gained,
 		"levels_offered": levels_offered,
+		"rare_offers_pending": rare_offers_pending,
 		"wells_fed": _strings(wells_fed),
 		"shop_stocks": stocks,
 		"shop_removals": shop_removals,
@@ -141,6 +144,7 @@ static func parse(d: Dictionary, map: DungeonMapData, mods: FamiliarModifiers) -
 	var bone_count: int = r.integer("bones", 0)
 	var bones_total: int = r.integer("bones_gained", 0)
 	var offered: int = r.integer("levels_offered", 0)
+	var rare_pending: int = r.integer("rare_offers_pending", 0)
 	var removals: int = r.integer("shop_removals", 0)
 	var rerolled: int = r.integer("rerolls_used", 0)
 	var wind_spent: bool = r.boolean("second_wind_used")
@@ -184,6 +188,7 @@ static func parse(d: Dictionary, map: DungeonMapData, mods: FamiliarModifiers) -
 	run.bones = bone_count
 	run.bones_gained = bones_total
 	run.levels_offered = offered
+	run.rare_offers_pending = rare_pending
 	run.wells_fed = well_ids
 	run.shop_stocks = stocks
 	run.shop_removals = removals
@@ -477,6 +482,16 @@ func pending_level_offers(settings: DungeonSettings) -> int:
 ## One level's card offer was given (taken or skipped).
 func mark_level_offered() -> void:
 	levels_offered += 1
+
+
+## A miniboss fell: one pick of rare cards is owed (see [method DungeonRun]'s offers).
+func add_rare_offer() -> void:
+	rare_offers_pending += 1
+
+
+## One rare pick was given (taken or skipped).
+func mark_rare_offered() -> void:
+	rare_offers_pending = maxi(rare_offers_pending - 1, 0)
 
 
 ## Debug: earns exactly the bones that reach the next level. Returns them.

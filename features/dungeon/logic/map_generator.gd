@@ -4,9 +4,13 @@ extends RefCounted
 ## it only makes [MapNodeData] and [DungeonMapData] resources. The layers come first (how many nodes each level has), then
 ## the links between neighbouring levels as a random "staircase" that never crosses itself, so a path may split into two
 ## doors and two paths may merge, then the kinds: a campfire is set where every route meets one before the final room,
-## the other nodes roll combat or a perk under the settings' rules. [MapCheck] proves the result; [MapBuilder] rerolls.
+## the miniboss rooms are placed (one, and by chance a second), and every other node rolls a perk under the settings'
+## rules. There is no plain combat room: every node between the edge and the final room holds a perk or the miniboss.
+## [MapCheck] proves the result; [MapBuilder] rerolls.
 
 const LETTERS: String = "abcdefgh"
+## A node whose kind is not decided yet.
+const UNSET: int = -1
 
 var _settings: MapGenerationSettings
 var _rng := RandomNumberGenerator.new()
@@ -44,7 +48,7 @@ func _run() -> DungeonMapData:
 	for level: int in range(1, last + 1):
 		var row: Array = []
 		row.resize(_widths[level])
-		row.fill(MapNodeData.Kind.COMBAT)
+		row.fill(UNSET)
 		_kinds[level] = row
 	_kinds[1][0] = _settings.edge.kind
 	_kinds[last][0] = _settings.final.kind
@@ -53,8 +57,11 @@ func _run() -> DungeonMapData:
 		return null
 	for level: int in cover:
 		_kinds[level][cover[level]] = MapNodeData.Kind.CAMPFIRE
+	if not _place_minibosses():
+		return null
 	for level: int in range(2, last):
-		_fill_level(level, cover)
+		if not _fill_level(level):
+			return null
 	return _assemble()
 
 
@@ -210,28 +217,47 @@ func _unlinked(choice: Dictionary) -> bool:
 	return true
 
 
-func _fill_level(level: int, cover: Dictionary) -> void:
-	var stage: MapStage = _settings.stage_for(level)
-	var order: Array[int] = []
+## The miniboss rooms: [member MapGenerationSettings.miniboss_count] of them, and by chance one more, on nodes of the
+## allowed levels that no rule forbids (not beside another kind of their own, see [method _clear_of]). False when the
+## first cannot be placed; a later one that finds no room is skipped.
+func _place_minibosses() -> bool:
+	var count: int = _settings.miniboss_count + (1 if _rng.randf() < _settings.miniboss_extra_chance else 0)
+	var first: int = maxi(2, _settings.miniboss_levels.x)
+	var last: int = mini(_settings.levels - 1, _settings.miniboss_levels.y)
+	for n: int in count:
+		var spots: Array[Vector2i] = []
+		for level: int in range(first, last + 1):
+			for index: int in _widths[level]:
+				if _kinds[level][index] == UNSET and _clear_of(level, index, MapNodeData.Kind.MINIBOSS):
+					spots.append(Vector2i(level, index))
+		if spots.is_empty():
+			return n >= _settings.miniboss_count
+		var at: Vector2i = spots[_rng.randi_range(0, spots.size() - 1)]
+		_kinds[at.x][at.y] = MapNodeData.Kind.MINIBOSS
+	return true
+
+
+## Fills the nodes of [param level] that have no kind yet. False when a node has no kind left that the rules allow.
+func _fill_level(level: int) -> bool:
 	for index: int in _widths[level]:
-		order.append(index)
-	for index: int in order:
-		if cover.get(level, -1) == index:
+		if _kinds[level][index] != UNSET:
 			continue
-		var kind: MapNodeData.Kind = MapNodeData.Kind.COMBAT
-		if _rng.randf() < stage.perk_share:
-			kind = _roll_perk(level, index)
+		var kind: int = _roll_kind(level, index)
+		if kind == UNSET:
+			return false
 		_kinds[level][index] = kind
+	return true
 
 
-## A perk kind the rules still allow at this node, by weight; combat when none is left.
-func _roll_perk(level: int, index: int) -> MapNodeData.Kind:
+## The kinds this node may not hold: the ones its siblings and its linked neighbours hold (by the settings' rules), and
+## the shop once the route has passed its share.
+func _forbidden(level: int, index: int) -> Dictionary:
 	var forbidden: Dictionary = {}
 	if _settings.siblings_differ:
 		for other: int in _widths[level]:
-			if other != index and _kinds[level][other] != MapNodeData.Kind.COMBAT:
+			if other != index:
 				forbidden[_kinds[level][other]] = true
-	if _settings.no_repeat_perk:
+	if _settings.no_repeat_kind:
 		for link: Vector2i in _edges[level - 1]:
 			if link.y == index:
 				forbidden[_kinds[level - 1][link.x]] = true
@@ -240,12 +266,23 @@ func _roll_perk(level: int, index: int) -> MapNodeData.Kind:
 				forbidden[_kinds[level + 1][link.y]] = true
 	if _shops_before(level, index) >= _settings.max_shops_per_route:
 		forbidden[MapNodeData.Kind.SHOP] = true
+	return forbidden
+
+
+## True when [param kind] may stand at this node under the sibling and neighbour rules.
+func _clear_of(level: int, index: int, kind: int) -> bool:
+	return not _forbidden(level, index).has(kind)
+
+
+## A perk kind the rules still allow at this node, by weight; UNSET when none is left (the map is rerolled).
+func _roll_kind(level: int, index: int) -> int:
+	var forbidden: Dictionary = _forbidden(level, index)
 	var moves: Array[Dictionary] = []
 	for kind: MapNodeData.Kind in [MapNodeData.Kind.CAULDRON, MapNodeData.Kind.CAMPFIRE, MapNodeData.Kind.ALTAR, MapNodeData.Kind.SHOP]:
 		if not forbidden.has(kind) and _settings.weight_of(kind) > 0.0:
 			moves.append({"kind": kind, "w": _settings.weight_of(kind)})
 	if moves.is_empty():
-		return MapNodeData.Kind.COMBAT
+		return UNSET
 	return _pick(moves)["kind"]
 
 
@@ -295,7 +332,7 @@ func _node_for(level: int, index: int) -> MapNodeData:
 	var kind: MapNodeData.Kind = _kinds[level][index]
 	node.kind = kind
 	node.id = StringName("n%d%s_%s" % [level - 1, LETTERS[index], MapNodeData.kind_name(kind)])
-	node.recipe = _settings.combat_recipe if kind == MapNodeData.Kind.COMBAT else _settings.perk_recipe
+	node.recipe = _settings.miniboss_recipe if kind == MapNodeData.Kind.MINIBOSS else _settings.perk_recipe
 	return node
 
 

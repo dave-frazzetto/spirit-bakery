@@ -66,6 +66,9 @@ var feature: Vector2 = Vector2.ZERO
 var bosses: int = 0
 var boss: Vector2 = Vector2.ZERO
 var boss_encounter: EncounterData
+## The miniboss of a den section: where it stands (the generator gives it a fight from the ramp).
+var minibosses: int = 0
+var miniboss: Vector2 = Vector2.ZERO
 ## The pentagram of a boss section.
 var pentagrams: int = 0
 var pentagram: Vector2 = Vector2.ZERO
@@ -157,8 +160,11 @@ static func from_instance(section: RoomSection, scene: PackedScene) -> SectionIn
 			info.bosses += 1
 			info.boss = Vector2(origin.x, origin.z)
 			info.boss_encounter = enemy.encounter
+		elif enemy.role == RoomRules.Role.MINIBOSS and info.has_role("miniboss"):
+			info.minibosses += 1
+			info.miniboss = Vector2(origin.x, origin.z)
 		else:
-			info.read_problems.append("'%s' is a boss: only a boss section holds one" % enemy.name)
+			info.read_problems.append("'%s' is a boss: only a boss section holds one, only a miniboss den a miniboss" % enemy.name)
 	for node: Node in section.find_all(ExitDoor):
 		var door_node := node as ExitDoor
 		var xf: Transform3D = _local(door_node, section)

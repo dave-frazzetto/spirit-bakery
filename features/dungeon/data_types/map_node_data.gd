@@ -3,7 +3,9 @@ extends Resource
 ## One stop on the dungeon map (SDD 8.1). Designers add nodes to a
 ## [DungeonMapData] and connect them through [member next].
 
-enum Kind { COMBAT, CAULDRON, CAMPFIRE, ALTAR, SHOP }
+## COMBAT is only the edge of the abyss (a hand-made fight room); every generated node holds a perk (cauldron, campfire,
+## altar, shop) or the miniboss.
+enum Kind { COMBAT, CAULDRON, CAMPFIRE, ALTAR, SHOP, MINIBOSS }
 
 ## Unique id inside the map. Run progress refers to nodes by this id.
 @export var id: StringName = &""
@@ -32,22 +34,27 @@ func can_have_well() -> bool:
 
 ## True for a node whose kind promises a feature (the perk centrepiece placed at the room's [FeatureSpot]).
 func is_perk() -> bool:
-	return kind != Kind.COMBAT
+	return kind == Kind.CAULDRON or kind == Kind.CAMPFIRE or kind == Kind.ALTAR or kind == Kind.SHOP
 
 
-## True for a node that promises nothing (a plain combat node).
+## True for the miniboss room: its way ends in a den with one hard extra fight, and winning it pays a rare card pick.
+func is_miniboss() -> bool:
+	return kind == Kind.MINIBOSS
+
+
+## True for a node that promises nothing (the edge of the abyss).
 func is_combat() -> bool:
 	return kind == Kind.COMBAT
 
 
 ## The kind as a lowercase word (a node id ends with it).
 static func kind_name(of_kind: Kind) -> String:
-	return ["combat", "cauldron", "campfire", "altar", "shop"][of_kind]
+	return ["combat", "cauldron", "campfire", "altar", "shop", "miniboss"][of_kind]
 
 
 ## Short label drawn on the node icon.
 func get_kind_label() -> String:
 	if is_final:
 		return "FINAL"
-	return ["COMBAT", "CAULDRON", "CAMPFIRE", "ALTAR", "SHOP"][kind]
+	return ["COMBAT", "CAULDRON", "CAMPFIRE", "ALTAR", "SHOP", "MINIBOSS"][kind]
 

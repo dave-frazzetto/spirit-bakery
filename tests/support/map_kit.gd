@@ -10,9 +10,9 @@ static func settings(levels: int = 7) -> MapGenerationSettings:
 	s.edge_doors = 1
 	s.edge = _node(&"n0_edge", MapNodeData.Kind.COMBAT, false)
 	s.final = _node(&"n_final", MapNodeData.Kind.SHOP, true)
-	s.combat_recipe = RoomRecipe.new()
 	s.perk_recipe = RoomRecipe.new()
-	s.stages = [_stage(2, 1, 1, 0.4), _stage(3, 1, 2, 0.6), _stage(4, 2, 3, 0.6), _stage(levels - 1, 1, 3, 0.5)]
+	s.miniboss_recipe = RoomRecipe.new()
+	s.stages = [_stage(2, 1, 1), _stage(3, 1, 2), _stage(4, 2, 3), _stage(levels - 1, 1, 3)]
 	return s
 
 
@@ -26,9 +26,9 @@ static func _node(id: StringName, kind: MapNodeData.Kind, final: bool) -> MapNod
 	return node
 
 
-## A recipe whose settings can place a well in the final room (the map check demands it); [param combat_well]: in combat
-## rooms too (a node that may have a well).
-static func recipe(with_well: bool, combat_well: bool = false) -> RoomRecipe:
+## A recipe whose settings can place a well in the final room (the map check demands it); [param node_well]: in the
+## rooms of every other kind too (a node that may have a well).
+static func recipe(with_well: bool, node_well: bool = false) -> RoomRecipe:
 	var result := RoomRecipe.new()
 	var gen := GenerationSettings.new()
 	var stage := RoomStage.new()
@@ -36,17 +36,20 @@ static func recipe(with_well: bool, combat_well: bool = false) -> RoomRecipe:
 	var scenario := RoomScenario.new()
 	scenario.stages = [stage] as Array[RoomStage]
 	gen.final_scenario = scenario
-	if combat_well:
-		gen.scenarios = [scenario] as Array[RoomScenario]
+	if node_well:
+		for kind: MapNodeData.Kind in [MapNodeData.Kind.CAULDRON, MapNodeData.Kind.CAMPFIRE, MapNodeData.Kind.ALTAR, MapNodeData.Kind.SHOP, MapNodeData.Kind.MINIBOSS]:
+			var copy := RoomScenario.new()
+			copy.kind = kind
+			copy.stages = scenario.stages
+			gen.scenarios.append(copy)
 	result.settings = gen
 	return result
 
 
-static func _stage(from_level: int, low: int, high: int, share: float) -> MapStage:
+static func _stage(from_level: int, low: int, high: int) -> MapStage:
 	var stage := MapStage.new()
 	stage.from_level = from_level
 	stage.nodes = Vector2i(low, high)
-	stage.perk_share = share
 	return stage
 
 

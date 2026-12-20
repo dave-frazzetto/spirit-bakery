@@ -30,14 +30,15 @@ func test_the_row_is_the_last_one_that_has_started() -> void:
 	assert_null(RoomScenario.new().stage_for(2), "no rows, no stage")
 
 
-func test_a_kind_without_a_scenario_uses_the_combat_one() -> void:
+func test_a_kind_without_a_scenario_has_no_table() -> void:
 	var settings := GenerationSettings.new()
-	var combat: RoomScenario = _scenario(MapNodeData.Kind.COMBAT, [1])
+	var miniboss: RoomScenario = _scenario(MapNodeData.Kind.MINIBOSS, [1])
 	var altar: RoomScenario = _scenario(MapNodeData.Kind.ALTAR, [1])
 	altar.stages[0].fights = Vector2i(6, 6)
-	settings.scenarios = [combat, altar] as Array[RoomScenario]
+	settings.scenarios = [miniboss, altar] as Array[RoomScenario]
 	assert_eq(settings.stage_for(MapNodeData.Kind.ALTAR, 2).fights, Vector2i(6, 6), "its own table")
-	assert_eq(settings.stage_for(MapNodeData.Kind.SHOP, 2).fights, Vector2i(4, 4), "the combat table")
+	assert_eq(settings.stage_for(MapNodeData.Kind.MINIBOSS, 2).fights, Vector2i(4, 4), "the miniboss table")
+	assert_null(settings.stage_for(MapNodeData.Kind.SHOP, 2), "no table for a kind no scenario names")
 	assert_null(GenerationSettings.new().stage_for(MapNodeData.Kind.COMBAT, 2), "nothing at all")
 
 
@@ -48,7 +49,7 @@ func test_wells_are_possible_when_any_row_of_the_scenario_has_a_chance() -> void
 	assert_false(settings.can_have_well(MapNodeData.Kind.COMBAT))
 	combat.stages[1].well_chance = 0.4
 	assert_true(settings.can_have_well(MapNodeData.Kind.COMBAT), "a later row may have wells")
-	assert_true(settings.can_have_well(MapNodeData.Kind.CAMPFIRE), "an uncovered kind follows the combat table")
+	assert_false(settings.can_have_well(MapNodeData.Kind.CAMPFIRE), "an uncovered kind has no table, so no well")
 
 
 func test_the_fight_count_of_a_room_comes_from_its_row() -> void:

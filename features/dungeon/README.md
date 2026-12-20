@@ -58,7 +58,7 @@ the older flow tests walk stitched rooms too (`DungeonTestSupport.load_map()` ke
 
 ## The edge of the abyss (start node)
 
-The map opens with `n0_edge`, a COMBAT node (the `edge` template of `map_generation_settings.tres`) whose `room` is `abyss_edge_room`: a long corridor over the void with the witch at one end and, out of her first view, the
+The map opens with `n0_edge`, the one COMBAT node left (every middle node is a perk or a miniboss; the `edge` template of `map_generation_settings.tres`) whose `room` is `abyss_edge_room`: a long corridor over the void with the witch at one end and, out of her first view, the
 abyss entrance (door 0, to the level 2 room) guarded by the Strange Creature (`data/encounters/abyss_edge.tres`). Before
 it, the room always holds enough ingredients for one batch of the cheapest recipe in the spell book (the fewest ingredients
 among the recipes that fit the night): `RecipeSupplySpots` (`world/`, rules in the node-free `logic/recipe_supply.gd`) reads
@@ -284,3 +284,16 @@ While the witch explores, enemy groups are alive (`WorldEnemy.tick_patrol`, driv
 - Movement is checked against the SOLID layer with a box query, so enemies never walk through walls, doors or each other. Hidden (ambush) and defeated groups do not move; nothing moves during a fight or an overlay.
 - The authored position stays the canonical one for every check (`SectionInfo`, `RoomPlanCheck`, the layout and fight-fit checks and the route sim read plans, not live nodes). `RoomWorld.enemies_move` is switched on by `DungeonRun` outside the instant test mode and the prologue; a room hosted alone stands still unless it is set.
 - `tools/rooms/shoot_patrol.tscn -- <out_dir> [node] [seed]` photographs a chase.
+
+
+## Miniboss rooms
+
+Every node between the edge and the final room holds a perk (cauldron, campfire, altar, shop) or the miniboss (PRD `miniboss-rooms`,
+ADR `miniboss-rooms-replace-plain-combat-rooms-and-pay-a-rare-pick`). A miniboss room is stitched like a combat room used to be (the
+MINIBOSS scenario of `generation_settings.tres`: guards, optional enemies, gathering spots, a well by chance) plus one leg that ends in a
+den section (role `miniboss`), deep and out of the first view. The den's `WorldEnemy` has role `MINIBOSS` (a bigger, still enemy like the
+boss); its fight is picked from the ramp's `as_miniboss` entries by the room's level (`EncounterRamp.pick_miniboss`) and the assembler
+sets it. The fight is optional. Winning it gives the bones of any fight and owes one pick of three rare cards
+(`RunState.rare_offers_pending`, saved; `DungeonRun` opens it after the level offers with the headline "MINIBOSS SLAIN!").
+The map generator places `miniboss_count` (1) of them on `miniboss_levels` (3 to 5) and a second by `miniboss_extra_chance` (25%), never
+on linked nodes or in one level; the rest of the middle nodes roll among the four perk kinds by weight (`tools/rooms/map_report.gd`).

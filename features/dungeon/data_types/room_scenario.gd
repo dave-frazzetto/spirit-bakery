@@ -1,8 +1,9 @@
 class_name RoomScenario
 extends Resource
-## The generation table of one kind of room (a plain combat room, or the room promising a cauldron, a campfire, an altar
-## or the shop): its [RoomStage] rows by progression. Part of [GenerationSettings].
+## The generation table of one kind of room (the room promising a cauldron, a campfire, an altar or the shop, or the
+## miniboss room): its [RoomStage] rows by progression. Part of [GenerationSettings].
 
+## Which rooms this table rules (a room of a kind no scenario names has no table).
 @export var kind: MapNodeData.Kind = MapNodeData.Kind.COMBAT
 ## Rows by map level. Each applies from its `from_level` until the next row starts; below the first row, the first row.
 @export var stages: Array[RoomStage] = []

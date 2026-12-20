@@ -12,4 +12,4 @@ library = ExtResource("lib")
 ramp = ExtResource("ramp")
 props = ExtResource("props")
 settings = ExtResource("gen")
-display_name = "Combat room"
+display_name = "Miniboss room"

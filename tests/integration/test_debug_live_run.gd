@@ -103,7 +103,7 @@ func test_base_max_hp_round_trip_does_not_double_count_the_stars() -> void:
 
 
 func test_live_fight_hp_is_set_through_the_contract_and_zero_loses() -> void:
-	var dungeon: DungeonRun = await open_dungeon(_run_at(MapNodeData.Kind.COMBAT))
+	var dungeon: DungeonRun = await open_dungeon(_run_at(MapNodeData.Kind.CAMPFIRE))
 	var scene: CombatScene = await start_fight(dungeon, first_enemy(dungeon.get_world(), RoomRules.Role.OPTIONAL))
 	assert_not_null(scene)
 	var fight: LiveFightControl = LiveSession.active_fight()

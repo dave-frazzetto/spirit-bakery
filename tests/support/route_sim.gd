@@ -35,6 +35,8 @@ static var use_wells: bool = true
 ## A planned optional fight is skipped when the witch's health is below this share of her max (a player at low health
 ## walks past optional enemies). 0 takes every planned optional.
 static var optional_min_health: float = 0.5
+## The hard extra fight of a miniboss room is taken from this share of max health up (it pays a rare card pick).
+static var miniboss_min_health: float = 0.7
 
 ## The stars a good player owns day by day and the order they are bought in come from [DayProgress]
 ## (`data/balance/day_progress.tres`, shared with the debug menu's "Jump to day"): [method loadout_for_day].
@@ -91,9 +93,9 @@ static func room_enemies(scene: PackedScene) -> Array[Dictionary]:
 	return out
 
 
-## The fights of a combat [param node]: {guards: Dictionary (door slot -> EncounterData; on the final node key 0
+## The fights of [param node]: {guards: Dictionary (door slot -> EncounterData; on the final node key 0
 ## is the boss), optionals: Array[EncounterData] (one per optional enemy of the room), well: bool (the room has a
-## sacrificial well)}. A stitched node's fights are
+## sacrificial well), miniboss: EncounterData (the den's hard fight of a miniboss room, else null)}. A stitched node's fights are
 ## those of the room the run seed gives it ([RoomPlanner], the room the game would build); a unique room's are read
 ## from its scene, mirroring RoomWorld: guards at a door slot past the node's exits are removed (dead-end doors are
 ## not on any route).
@@ -101,12 +103,12 @@ static func node_fights(node: MapNodeData, run_seed: int) -> Dictionary:
 	var guards: Dictionary = {}
 	var optionals: Array[EncounterData] = []
 	if node == null:
-		return {"guards": guards, "optionals": optionals, "well": false}
+		return {"guards": guards, "optionals": optionals, "well": false, "miniboss": null}
 	if node.recipe != null:
 		var planned: RoomPlanner.Planned = RoomPlanner.plan(node, node.next.size(), run_seed)
 		if planned == null:
 			push_error("RouteSim: no stitched room for %s with run seed %d" % [node.id, run_seed])
-			return {"guards": guards, "optionals": optionals, "well": false}
+			return {"guards": guards, "optionals": optionals, "well": false, "miniboss": null}
 		for key: Vector2i in planned.plan.guard_encounters:
 			guards[planned.plan.door_slots[key]] = planned.plan.guard_encounters[key]
 		if planned.plan.boss_encounter != null:
@@ -116,7 +118,8 @@ static func node_fights(node: MapNodeData, run_seed: int) -> Dictionary:
 		picks.sort()
 		for key: Vector2i in picks:
 			optionals.append(planned.plan.optional_picks[key])
-		return {"guards": guards, "optionals": optionals, "well": planned.plan.well.x >= 0}
+		return {"guards": guards, "optionals": optionals, "well": planned.plan.well.x >= 0,
+				"miniboss": planned.plan.miniboss_encounter}
 	for enemy: Dictionary in room_enemies(node.room):
 		var role: int = int(enemy["role"])
 		var enc: EncounterData = enemy["encounter"]
@@ -130,7 +133,7 @@ static func node_fights(node: MapNodeData, run_seed: int) -> Dictionary:
 				guards[0] = enc
 			_:
 				optionals.append(enc)
-	return {"guards": guards, "optionals": optionals, "well": false}
+	return {"guards": guards, "optionals": optionals, "well": false, "miniboss": null}
 
 
 #endregion
@@ -245,6 +248,9 @@ static func play_run(map: DungeonMapData, run_seed: int, pick: String, optional_
 		for i: int in optionals.size():
 			if i < takes.size() and takes[i] and optionals[i] != null:
 				queue.append({"enc": optionals[i], "role": "optional"})
+		var den: EncounterData = fights["miniboss"]
+		if den != null:
+			queue.append({"enc": den, "role": "miniboss"})
 		var guards: Dictionary = fights["guards"]
 		var guard_key: int = 0 if node.is_final else int(step["door"])
 		if guards.has(guard_key) and guards[guard_key] != null:
@@ -253,9 +259,11 @@ static func play_run(map: DungeonMapData, run_seed: int, pick: String, optional_
 		for fight: Dictionary in queue:
 			if fight["role"] == "optional" and run.health < optional_min_health * run.max_health:
 				continue
+			if fight["role"] == "miniboss" and run.health < miniboss_min_health * run.max_health:
+				continue
 			fight_index += 1
 			var enc: EncounterData = fight["enc"]
-			if use_wells and fight["role"] != "optional" and bool(fights["well"]) and well_settings != null \
+			if use_wells and (fight["role"] == "guard" or fight["role"] == "boss") and bool(fights["well"]) and well_settings != null \
 					and run.max_health - run.health >= WellRules.heal_amount(run, well_settings):
 				WellRules.feed(run, node.id, well_settings)
 			var f: Dictionary = _fight(run, enc, run_seed * 31 + fight_index, run_seed * 977 + fight_index, settings)
@@ -281,6 +289,14 @@ static func play_run(map: DungeonMapData, run_seed: int, pick: String, optional_
 				var offer: Array[CardData] = RewardGenerator.new(map.reward_pool, run.deck).generate_offer(node.level, reward_rng)
 				if not offer.is_empty():
 					run.add_card(CombatRunSim.pick_from(offer, pick, pick_rng))
+			if fight["role"] == "miniboss":
+				# The miniboss pays one pick of rare cards on top (as in DungeonRun).
+				var rares: Array[int] = []
+				rares.resize(map.reward_pool.offer_size)
+				rares.fill(CardData.Rarity.RARE)
+				var rare_offer: Array[CardData] = RewardGenerator.new(map.reward_pool, run.deck).generate_offer(node.level, reward_rng, -1, rares)
+				if not rare_offer.is_empty():
+					run.add_card(CombatRunSim.pick_from(rare_offer, pick, pick_rng))
 		if not alive:
 			break
 		if node_cleared:

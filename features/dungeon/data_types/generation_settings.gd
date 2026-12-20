@@ -2,7 +2,7 @@ class_name GenerationSettings
 extends Resource
 ## THE place to tune the dungeon generator (`data/dungeon/generation_settings.tres`, set on every [RoomRecipe]).
 ##
-## What a generated room holds depends on the scenario (the room kind: combat, cauldron, campfire, altar, shop) and on the
+## What a generated room holds depends on the scenario (the room kind: cauldron, campfire, altar, shop, miniboss) and on the
 ## progression (the map level of the node: how many rooms deep it is): [member scenarios] hold one [RoomScenario] per
 ## kind, each a table of [RoomStage] rows by level (fights, gathering spots, wells, shape, cosmetic density). The rest of
 ## this file holds what does not change with depth: the checks every room must pass and how often the generator retries.
@@ -11,7 +11,7 @@ extends Resource
 
 @export var scenarios: Array[RoomScenario] = []
 ## The table of the FINAL room (the node with `is_final`: its entry section, the way to the boss hall and the optional
-## fights on the side). One set of rows by level like a scenario; its `kind` is ignored. Empty = the combat table rules it.
+## fights on the side). One set of rows by level like a scenario; its `kind` is ignored. Empty = the table of the node's kind.
 @export var final_scenario: RoomScenario
 
 @export_group("Checks")
@@ -19,6 +19,8 @@ extends Resource
 @export_range(2, 12) var feature_min_depth: int = 4
 ## The final room: sections between the spawn and the boss hall, counted along the way (the boss is deep).
 @export_range(2, 12) var boss_min_depth: int = 4
+## Miniboss rooms: sections between the spawn and the den, counted along the way.
+@export_range(2, 12) var miniboss_min_depth: int = 4
 ## Metres: nothing important (a door, a guard, the feature) may stand inside this box around the spawn, the part of
 ## the ground the game camera shows. The real frustum is checked by the tests (RoomLayoutCheck).
 @export var spawn_view_half: Vector2 = Vector2(24, 16)
@@ -36,24 +38,19 @@ extends Resource
 @export_range(1, 64) var leg_attempts: int = 24
 
 
-## The row that rules a room of [param kind] at map [param level]. A kind without a scenario uses the combat one.
-## [param final]: the final room, ruled by [member final_scenario] (the combat table when there is none).
+## The row that rules a room of [param kind] at map [param level] (null when the kind has no scenario).
+## [param final]: the final room, ruled by [member final_scenario] (the table of its kind when there is none).
 func stage_for(kind: int, level: int, final: bool = false) -> RoomStage:
 	var scenario: RoomScenario = final_scenario if final and final_scenario != null else scenario_for(kind)
 	return scenario.stage_for(level) if scenario != null else null
 
 
-## The scenario that rules rooms of [param kind]: its own, else the combat one (null when there is neither).
+## The scenario that rules rooms of [param kind] (null when it has none).
 func scenario_for(kind: int) -> RoomScenario:
-	var fallback: RoomScenario = null
 	for scenario: RoomScenario in scenarios:
-		if scenario == null:
-			continue
-		if int(scenario.kind) == kind:
+		if scenario != null and int(scenario.kind) == kind:
 			return scenario
-		if scenario.kind == MapNodeData.Kind.COMBAT:
-			fallback = scenario
-	return fallback
+	return null
 
 
 ## True when a room of [param kind] can get a sacrificial well at some level.

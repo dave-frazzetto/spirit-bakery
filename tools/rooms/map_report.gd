@@ -22,7 +22,7 @@ func _init() -> void:
 	var route_count: int = 0
 	var kind_routes: Dictionary = {}
 	var middle: int = 0
-	var middle_perks: int = 0
+	var minibosses: int = 0
 	var splits: int = 0
 	var merges: int = 0
 	for run_seed: int in range(1, maps + 1):
@@ -41,8 +41,8 @@ func _init() -> void:
 				incoming[id] = int(incoming.get(id, 0)) + 1
 			if node.level >= 2 and not node.is_final:
 				middle += 1
-				if node.kind != MapNodeData.Kind.COMBAT:
-					middle_perks += 1
+				if node.kind == MapNodeData.Kind.MINIBOSS:
+					minibosses += 1
 		for id: StringName in incoming:
 			if incoming[id] > 1 and not b.map.get_node_data(id).is_final:
 				merges += 1
@@ -53,7 +53,7 @@ func _init() -> void:
 			var seen: Dictionary = {}
 			var perks: int = 0
 			for node: MapNodeData in route:
-				if node.level >= 2 and not node.is_final and node.kind != MapNodeData.Kind.COMBAT:
+				if node.level >= 2 and not node.is_final:
 					perks += 1
 					seen[node.kind] = true
 			perks_per_route += perks
@@ -65,7 +65,7 @@ func _init() -> void:
 	for level: int in range(1, s.levels + 1):
 		widths.append("L%d=%.2f" % [level, width.get(level, 0) / n])
 	print("width: %s" % "  ".join(widths))
-	print("perks per route %.2f, perk share of middle nodes %.0f%%" % [perks_per_route / maxf(1.0, route_count), 100.0 * middle_perks / maxf(1.0, middle)])
-	for kind: int in [MapNodeData.Kind.CAULDRON, MapNodeData.Kind.CAMPFIRE, MapNodeData.Kind.ALTAR, MapNodeData.Kind.SHOP]:
+	print("rooms per route %.2f, minibosses per map %.2f (%.0f%% of the middle nodes)" % [perks_per_route / maxf(1.0, route_count), minibosses / n, 100.0 * minibosses / maxf(1.0, middle)])
+	for kind: int in [MapNodeData.Kind.CAULDRON, MapNodeData.Kind.CAMPFIRE, MapNodeData.Kind.ALTAR, MapNodeData.Kind.SHOP, MapNodeData.Kind.MINIBOSS]:
 		print("routes passing a %-8s %.0f%%" % [MapNodeData.kind_name(kind), 100.0 * kind_routes.get(kind, 0) / maxf(1.0, route_count)])
 	quit(0)
