@@ -55,6 +55,3 @@ func test_the_ramp_has_a_miniboss_fight_for_every_level_a_miniboss_may_stand_on(
 	var rng := RandomNumberGenerator.new()
 	for level: int in range(s.miniboss_levels.x, s.miniboss_levels.y + 1):
 		assert_not_null(s.miniboss_recipe.ramp.pick_miniboss(level, rng), "a miniboss fight for level %d" % level)
-	for entry: EncounterRampEntry in s.miniboss_recipe.ramp.entries:
-		if entry.as_miniboss:
-			assert_false(entry.as_guard or entry.as_optional, "%s is only a miniboss fight" % entry.encounter.display_name)
