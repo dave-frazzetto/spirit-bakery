@@ -58,6 +58,16 @@ func show_run(run: RunState) -> void:
 	_lines.set_segments(segments)
 
 
+## The global position of the map point [param map_position] (a node's [member MapNodeData.map_position]).
+func map_point_to_global(map_position: Vector2) -> Vector2:
+	return _nodes_root.get_global_transform() * map_position
+
+
+## Shows or hides the closing hint (the map travel has nothing to close).
+func set_hint_visible(on: bool) -> void:
+	_hint.visible = on
+
+
 func get_node_view(id: StringName) -> MapNodeView:
 	return _views.get(id)
 
