@@ -1,19 +1,22 @@
 class_name DungeonHud
 extends Control
 ## The exploring HUD of a dungeon run: the meters (a heart left of the red health bar with "cur / max" inside it, an
-## ankh left of Obi's purple EXP bar with "Lv N" inside it, filling toward the next level, [ObiLevel]), the Deck and
-## Inventory buttons and the controls hint (the GameMenu's corner button sits in the bar's right slot; abandoning is
-## its "Abandon run" action). Presents only; it reports the buttons upward and the host decides. Bones fly to
-## [method get_bones_target] (the ankh) after a won fight and fill the EXP bar as they land (a level reached
-## opens the crystal ball at once, [LevelReveal]). The well's blood drops fill the health bar the same way
-## ([method hold_health] / [method land_health]). The bone count is shown in the inventory.
+## ankh left of Obi's purple EXP bar with "Lv N" inside it, filling toward the next level, [ObiLevel]), at the end
+## of the health row the bone counter (the run's spendable bones, [member RunState.bones]) and at the end of the EXP
+## row the bag button (the units of every ingredient owned, [method GameState.total_ingredient_count], and an "(I)"
+## hint; it opens the inventory), the Deck button and the controls hint (the GameMenu's corner button sits in the
+## bar's right slot; abandoning is its "Abandon run" action). Presents only; it reports the buttons upward and the
+## host decides. Bones fly to [method get_bones_target] (the ankh) after a won fight and fill the EXP bar and the
+## bone counter as they land (a level reached opens the crystal ball at once, [LevelReveal]). The well's blood drops
+## fill the health bar the same way ([method hold_health] / [method land_health]); ingredients flown into the bag
+## can be held back the same way ([method get_bag_target], [method hold_ingredients] / [method land_ingredients]).
 ## Touch mode ([InputMode]) adds on-screen controls that press the same Input Map actions as the keys: a stick
-## (left half; it appears under the thumb), Map, Bag, and a big interact button that shows only while there is
-## something to gather or use ([method set_interaction]).
+## (left half; it appears under the thumb), Map, and a big interact button that shows only while there is
+## something to gather or use ([method set_interaction]); the bag's key hint hides and its tap area grows.
 
 ## The Deck button was pressed.
 signal deck_requested
-## The Inventory button was pressed.
+## The bag button was pressed.
 signal inventory_requested
 
 @export_multiline var controls_hint: String = "WASD / arrows: move    E: gather / use    M: map    I: inventory"
@@ -28,18 +31,33 @@ signal inventory_requested
 @onready var _level_label: Label = %LevelLabel
 @onready var _ankh: Control = %AnkhIcon
 @onready var _deck_button: Button = %DeckButton
-@onready var _inventory_button: Button = %InventoryButton
+@onready var _bag_button: Button = %BagButton
+@onready var _bag_icon: Control = %BagIcon
+@onready var _ingredients_label: Label = %IngredientsLabel
+@onready var _bone_counter: Control = %BoneCounter
+@onready var _bones_label: Label = %BonesLabel
 @onready var _hint_label: Label = %HintLabel
 @onready var _touch_controls: TouchOnly = %TouchControls
 @onready var _stick: Control = %Stick
 @onready var _interact_button: Button = %InteractButton
 @onready var _top_bar: Control = $TopBar
-@onready var _map_bag_row: Control = $TouchControls/Buttons/Row
+@onready var _map_row: Control = $TouchControls/Buttons/Row
 
 ## Bones already earned in the run but still flying (not counted as landed yet).
 var _bones_in_flight: int = 0
 ## The run's bones earned (Obi's EXP).
 var _bones: int = 0
+## The run's spendable bones (the counter shows them minus those still flying).
+var _spendable_bones: int = 0
+## Ingredient units already in [GameState] but still flying into the bag.
+var _ingredients_in_flight: int = 0
+## The numbers the counters showed last (-1: nothing shown yet, no bump).
+var _shown_bone_count: int = -1
+var _shown_ingredient_count: int = -1
+var _bone_counter_tween: Tween
+var _bumps_queued: bool = false
+var _run_shown: bool = false
+var _bag_tween: Tween
 ## Health already healed in the run but still flying as blood drops.
 var _health_in_flight: int = 0
 var _health: int = 0
@@ -52,15 +70,17 @@ var _walk_only: bool = false
 
 func _ready() -> void:
 	_deck_button.pressed.connect(func() -> void: deck_requested.emit())
-	_inventory_button.pressed.connect(func() -> void: inventory_requested.emit())
+	_bag_button.pressed.connect(func() -> void: inventory_requested.emit())
 	_interact_button.visible = false
+	EventBus.ingredients_changed.connect(_refresh_ingredients)
+	_refresh_ingredients()
 	InputMode.mode_changed.connect(func(_touch: bool) -> void: _refresh_hint())
 	_refresh_hint()
 
 
-## Presses the Inventory button (tests).
+## Presses the bag button (tests).
 func press_inventory() -> void:
-	_inventory_button.pressed.emit()
+	_bag_button.pressed.emit()
 
 
 func _refresh_hint() -> void:
@@ -70,12 +90,12 @@ func _refresh_hint() -> void:
 		_hint_label.text = walk_only_hint if _walk_only else controls_hint
 
 
-## Walk-only mode (the prologue): only moving is shown (the stick and the hint); the top bar (health, deck,
-## inventory) and the Map and Bag buttons are hidden.
+## Walk-only mode (the prologue): only moving is shown (the stick and the hint); the top bar (meters, counters,
+## bag, deck) and the Map button are hidden.
 func set_walk_only(walk_only: bool) -> void:
 	_walk_only = walk_only
 	_top_bar.visible = not walk_only
-	_map_bag_row.visible = not walk_only
+	_map_row.visible = not walk_only
 	_refresh_hint()
 
 
@@ -85,8 +105,8 @@ func set_interaction(verb: String) -> void:
 	_interact_button.visible = not verb.is_empty()
 
 
-## Touch mode: the stick and the interact button apply only while exploring (Map and Bag stay to close their
-## overlays).
+## Touch mode: the stick and the interact button apply only while exploring (Map and the top bar's bag stay to
+## close their overlays).
 func set_exploring(exploring: bool) -> void:
 	_stick.visible = exploring
 	if not exploring:
@@ -107,15 +127,21 @@ func set_level_settings(settings: DungeonSettings) -> void:
 	_level_settings = settings
 
 
-## Shows [param run]'s health, Obi's level and the deck size (bones and health still flying are held back).
+## Shows [param run]'s health, Obi's level, its spendable bones and the deck size (bones and health still flying
+## are held back).
 func show_run(run: RunState) -> void:
 	if run == null:
 		return
 	_health = run.health
 	_max_health = maxi(run.max_health, 1)
 	_bones = run.bones_gained
+	_spendable_bones = run.bones
 	_deck_button.text = "Deck (%d)" % run.deck.size()
 	_refresh_meters()
+	if not _run_shown:
+		# The first run shown is where the counter starts, not a change.
+		_run_shown = true
+		_shown_bone_count = get_shown_bone_count()
 
 
 func _refresh_meters() -> void:
@@ -130,6 +156,8 @@ func _refresh_meters() -> void:
 	else:
 		_level_label.text = "Lv 0"
 		_exp_bar.value = 0.0
+	_bones_label.text = str(get_shown_bone_count())
+	_queue_counter_bumps()
 
 
 ## The level the EXP bar shows now (bones still flying not counted).
@@ -145,6 +173,16 @@ func get_health_text() -> String:
 ## The level text inside the EXP bar.
 func get_level_text() -> String:
 	return _level_label.text
+
+
+## The bone counter's number (tests, screenshots).
+func get_bones_text() -> String:
+	return _bones_label.text
+
+
+## The bag's ingredient count (tests, screenshots).
+func get_ingredients_text() -> String:
+	return _ingredients_label.text
 
 
 #region Bone landing
@@ -169,7 +207,65 @@ func land_bones(amount: int) -> void:
 ## The bones that have landed so far (the run's bones earned minus those still flying).
 func get_shown_bones() -> int:
 	return _bones - _bones_in_flight
+
+
+## The spendable bones the counter shows now (those still flying not counted).
+func get_shown_bone_count() -> int:
+	return maxi(_spendable_bones - _bones_in_flight, 0)
 #endregion
+
+
+#region Ingredient landing
+## Screen position ingredients flown into the bag aim at: the bag icon.
+func get_bag_target() -> Vector2:
+	return _bag_icon.get_global_rect().get_center()
+
+
+## Holds back [param amount] ingredient units until they land ([method land_ingredients]). Call it before adding
+## them to [GameState], or the count jumps ahead of the flight.
+func hold_ingredients(amount: int) -> void:
+	_ingredients_in_flight += maxi(amount, 0)
+	_refresh_ingredients()
+
+
+## One flying ingredient arrived: [param amount] units show in the bag's count.
+func land_ingredients(amount: int) -> void:
+	_ingredients_in_flight = maxi(_ingredients_in_flight - amount, 0)
+	_refresh_ingredients()
+
+
+## The ingredient units the bag shows now (those still flying not counted).
+func get_shown_ingredients() -> int:
+	return maxi(GameState.total_ingredient_count() - _ingredients_in_flight, 0)
+
+
+func _refresh_ingredients() -> void:
+	if not is_node_ready():
+		return
+	_ingredients_label.text = str(get_shown_ingredients())
+	_queue_counter_bumps()
+#endregion
+
+
+## Bumps a counter whose number changed, once the frame's updates are done (a hold followed by the matching
+## [method show_run] or [GameState] change in the same frame shows no change, so no bump).
+func _queue_counter_bumps() -> void:
+	if _bumps_queued:
+		return
+	_bumps_queued = true
+	_bump_changed_counters.call_deferred()
+
+
+func _bump_changed_counters() -> void:
+	_bumps_queued = false
+	var bones: int = get_shown_bone_count()
+	if _shown_bone_count >= 0 and bones != _shown_bone_count:
+		_bone_counter_tween = _bump(_bone_counter, _bone_counter_tween, Color(1.0, 1.0, 0.85))
+	_shown_bone_count = bones
+	var ingredients: int = get_shown_ingredients()
+	if _shown_ingredient_count >= 0 and ingredients != _shown_ingredient_count:
+		_bag_tween = _bump(_bag_button, _bag_tween, Color(1.0, 0.92, 0.9))
+	_shown_ingredient_count = ingredients
 
 
 #region Health landing

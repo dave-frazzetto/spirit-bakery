@@ -135,6 +135,14 @@ func get_ingredient_count(id: StringName) -> int:
 	return ingredients.get(id, 0)
 
 
+## Every unit of every ingredient owned, substance included (the dungeon HUD's bag count).
+func total_ingredient_count() -> int:
+	var total: int = 0
+	for id: StringName in ingredients:
+		total += ingredients[id]
+	return total
+
+
 func add_ingredient(id: StringName, amount: int) -> void:
 	assert(amount >= 0, "use remove_ingredient to remove")
 	ingredients[id] = get_ingredient_count(id) + amount

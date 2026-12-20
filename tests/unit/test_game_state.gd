@@ -15,6 +15,14 @@ func test_new_game_resets_inventory_and_flags() -> void:
 	assert_eq(GameState.max_health, 40)
 
 
+func test_total_ingredient_count_sums_every_unit() -> void:
+	var before: int = GameState.total_ingredient_count()
+	GameState.add_ingredients({&"flour": 2, &"sugar": 3} as Dictionary[StringName, int])
+	assert_eq(GameState.total_ingredient_count(), before + 5)
+	GameState.remove_ingredient(&"flour", 2)
+	assert_eq(GameState.total_ingredient_count(), before + 3)
+
+
 func test_remove_ingredients_is_atomic() -> void:
 	GameState.add_ingredients({&"flour": 2, &"sugar": 1} as Dictionary[StringName, int])
 	var ok: bool = GameState.remove_ingredients({&"flour": 2, &"butter": 1} as Dictionary[StringName, int])
