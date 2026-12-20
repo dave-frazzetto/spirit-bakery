@@ -254,7 +254,7 @@ func test_enemy_badges_split_into_a_head_column_and_a_feet_column() -> void:
 	assert_almost_eq(feet.position + Vector2(feet.size.x * 0.5, 0.0), stage.feet[0], Vector2.ONE, "the effects hang from the feet")
 	# Statuses, block and traits are in the feet column, health stays in the head column.
 	view.show_block(5)
-	view.show_statuses([{"id": &"frail", "name": "Frail", "stacks": 2, "shows_stacks": true, "color": Color.GREEN, "description": "Hits weaker, blocks less."}] as Array[Dictionary], 1, 2)
+	view.show_statuses([{"id": &"frail", "name": "Frail", "stacks": 2, "shows_stacks": true, "icon": null, "description": "Hits weaker, blocks less."}] as Array[Dictionary], 1, 2)
 	await get_tree().process_frame
 	await get_tree().process_frame
 	feet = view.get_feet_global_rect()

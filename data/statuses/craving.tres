@@ -1,11 +1,12 @@
 [gd_resource type="Resource" script_class="CravingStatus" format=3]
 
 [ext_resource type="Script" path="res://features/combat/statuses/craving_status.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/art/statuses/craving.png" id="icon"]
 
 [resource]
 script = ExtResource("1")
 id = &"craving"
+icon = ExtResource("icon")
 display_name = "Craving"
 description = "While Tempted, its hits on itself or other enemies deal this much more damage. Ends with its turn."
-placeholder_color = Color(0.95, 0.4, 0.6, 1)
 debuff = true

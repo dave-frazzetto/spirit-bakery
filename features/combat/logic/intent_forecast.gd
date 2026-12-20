@@ -23,6 +23,8 @@ class Part extends RefCounted:
 	var amount: int = -1
 	## Placeholder tint; alpha 0 = use the icon set's colour for the kind.
 	var color: Color = Color(0, 0, 0, 0)
+	## The art of this part itself (a status's [member StatusEffect.icon]); null = the icon set's texture for the kind.
+	var texture: Texture2D
 	## The effect's rules text (tooltips).
 	var text: String = ""
 
@@ -77,7 +79,7 @@ static func _part_for(engine: CombatEngine, enemy: Combatant, action: EnemyActio
 		part.amount = _status_amount(status_fx)
 		if enemy.is_tempted() and status_fx.status.is_debuff() and _hits_opponents(effect, action) and part.amount > 0:
 			part.amount = CombatEngine.tempted_stacks(part.amount, enemy)
-		part.color = status_fx.status.placeholder_color
+		part.texture = status_fx.status.icon
 	elif effect is GainShieldEffect:
 		part.kind = IntentIconSet.SHIELD
 		part.fallback_kind = IntentIconSet.BUFF

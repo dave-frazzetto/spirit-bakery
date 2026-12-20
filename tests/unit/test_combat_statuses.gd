@@ -105,6 +105,16 @@ func test_intent_poison_and_forecast() -> void:
 	assert_eq(e.intent_poison(foe), 0, "asleep: no poison reaches her")
 
 
+## Rule: an intent part that applies a status carries that status's own art.
+func test_intent_part_carries_the_status_icon() -> void:
+	var poison: PoisonStatus = K.poison_status()
+	poison.icon = ImageTexture.create_from_image(Image.create(2, 2, false, Image.FORMAT_RGBA8))
+	var effect: ApplyStatusEffect = K.apply(poison, R.OPPONENT_FRONT, 2)
+	var e: CombatEngine = K.engine([K.enemy(30, [K.action([K.dmg(2), effect])])])
+	var parts: Array[IntentForecast.Part] = IntentForecast.parts(e, e.enemies[0])
+	assert_eq(parts[1].texture, poison.icon)
+
+
 ## Rule: Poison an enemy puts on itself is no threat to the witch.
 func test_self_poison_is_not_intent_poison() -> void:
 	var e: CombatEngine = K.engine([K.enemy(30, [K.action([K.poison_fx(3, R.SELF)])])])

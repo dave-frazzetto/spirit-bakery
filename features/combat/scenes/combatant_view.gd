@@ -221,7 +221,7 @@ func _refresh_status_row() -> void:
 		var part := IntentForecast.Part.new()
 		part.kind = status["id"]
 		part.fallback_kind = IntentIconSet.BUFF
-		part.color = status.get("color", Color(0, 0, 0, 0))
+		part.texture = status.get("icon")
 		var stacks: int = status.get("stacks", 1)
 		if status.get("shows_stacks", true):
 			part.amount = stacks
