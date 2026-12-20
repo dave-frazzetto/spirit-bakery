@@ -38,7 +38,7 @@ obi: Exactly! That's where I am from. And I thought, since you helped me, maybe 
 girl: Your world? Do I want to go there?
 obi: You know what, let me just fix that!
 leave --All--
-And with just a touch of his paw on her forehead, the girl insntantly falls asleep while the world folds like warm dough.
+And with just a touch of his paw on her forehead, the girl instantly falls asleep while the world folds like warm dough.
 [background arg="res://assets/art/story/intro/07_spirit_town.png" fade="0.0"]
 join obi (default) leftmost
 obi: Welcome to the Spirit Town! I will show you around but first you must see this!
