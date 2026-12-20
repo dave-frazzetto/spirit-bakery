@@ -46,7 +46,6 @@ gather_spots = Vector2i(1, 1)
 
 [sub_resource type="Resource" id="scenario_miniboss"]
 script = ExtResource("sc")
-kind = 5
 stages = Array[ExtResource("st")]([SubResource("miniboss_1"), SubResource("miniboss_2"), SubResource("miniboss_3"), SubResource("miniboss_4"), SubResource("miniboss_5")])
 
 [sub_resource type="Resource" id="cauldron_1"]

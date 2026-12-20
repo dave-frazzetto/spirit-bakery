@@ -12,6 +12,30 @@ func test_new_game_resets_state_and_starts_the_prologue() -> void:
 	assert_not_null(await wait_for_scene(&"prologue"))
 
 
+## Rule: the main menu opens the settings panel over itself, and Back closes it.
+func test_settings_button_opens_the_settings_panel_and_back_closes_it() -> void:
+	var menu: Node = await route(&"main_menu")
+	press(menu, "SettingsButton")
+	assert_true(menu.is_settings_open())
+	var panel: Node = menu.find_child("SettingsPanel", true, false)
+	if panel == null:
+		panel = menu.get_child(menu.get_child_count() - 1)
+	assert_true(panel is SettingsPanel)
+	press(panel, "BackButton")
+	await get_tree().process_frame
+	assert_false(menu.is_settings_open())
+
+
+## Rule: the debug button sits in the bottom-right corner outside the button column, so the column's layout does not depend on it.
+func test_the_debug_button_is_outside_the_button_column() -> void:
+	var menu: Node = await route(&"main_menu")
+	var debug: Control = menu.find_child("DebugButton", true, false)
+	var column: Control = menu.find_child("Buttons", true, false)
+	assert_false(column.is_ancestor_of(debug))
+	assert_eq(debug.anchor_left, 1.0)
+	assert_eq(debug.anchor_top, 1.0)
+
+
 func test_debug_button_opens_the_debug_menu_and_its_combat_test() -> void:
 	var menu: Node = await route(&"main_menu")
 	press(menu, "DebugButton")

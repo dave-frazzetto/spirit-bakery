@@ -54,6 +54,8 @@ static func _check_kinds(map: DungeonMapData, settings: MapGenerationSettings) -
 		var middle: bool = node.level >= 2 and node.level < settings.levels
 		if node.kind == MapNodeData.Kind.START and node.level != 1:
 			problems.append("'%s' is a start node on level %d: only the edge of the abyss starts a run" % [node.id, node.level])
+		if node.kind == MapNodeData.Kind.SHOP and middle and node.level < settings.shop_from_level:
+			problems.append("shop '%s' stands on level %d, before level %d" % [node.id, node.level, settings.shop_from_level])
 		if node.kind == MapNodeData.Kind.MINIBOSS:
 			minibosses += 1
 			if not middle or node.level < settings.miniboss_levels.x or node.level > settings.miniboss_levels.y:

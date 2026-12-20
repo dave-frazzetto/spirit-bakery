@@ -105,6 +105,19 @@ func test_every_route_meets_a_campfire_before_the_final_room_and_never_two_shops
 			assert_lte(shops, s.max_shops_per_route, "run seed %d: shops on a route" % run_seed)
 
 
+## Rule: no shop stands on a level before `shop_from_level`.
+func test_no_shop_before_the_first_shop_level() -> void:
+	var s: MapGenerationSettings = MapKit.settings()
+	s.shop_from_level = 4
+	var shops: int = 0
+	for run_seed: int in range(1, 150):
+		for node: MapNodeData in MapKit.map(run_seed, s).nodes:
+			if node.kind == MapNodeData.Kind.SHOP and not node.is_final:
+				shops += 1
+				assert_gte(node.level, 4, "run seed %d: shop '%s'" % [run_seed, node.id])
+	assert_gt(shops, 0, "shops still appear from that level on")
+
+
 func test_no_kind_repeats_back_to_back_and_siblings_differ() -> void:
 	for run_seed: int in range(1, 150):
 		var m: DungeonMapData = MapKit.map(run_seed)
@@ -243,6 +256,9 @@ func test_the_settings_fingerprint_follows_every_rule() -> void:
 	assert_ne(a.fingerprint(), b.fingerprint())
 	b = MapKit.settings()
 	b.merge_weight = 2.0
+	assert_ne(a.fingerprint(), b.fingerprint())
+	b = MapKit.settings()
+	b.shop_from_level = a.shop_from_level + 1
 	assert_ne(a.fingerprint(), b.fingerprint())
 
 

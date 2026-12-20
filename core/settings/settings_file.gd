@@ -5,7 +5,15 @@ extends RefCounted
 
 const PATH := "user://settings.cfg"
 const SECTION_GRAPHICS := "graphics"
+const SECTION_AUDIO := "audio"
 const KEY_DISABLE_CAMERA_MOVEMENTS := "disable_camera_movements"
+const KEY_MUTE_IN_BACKGROUND := "mute_in_background"
+
+## Each setting's section in the file (every value is a bool).
+const SECTIONS := {
+	KEY_DISABLE_CAMERA_MOVEMENTS: SECTION_GRAPHICS,
+	KEY_MUTE_IN_BACKGROUND: SECTION_AUDIO,
+}
 
 ## Tests point the file somewhere else (for example user://test_settings.cfg).
 static var path_override: String = ""
@@ -36,13 +44,15 @@ static func load_into(values: Dictionary) -> void:
 	var cfg := ConfigFile.new()
 	if cfg.load(path()) != OK:
 		return
-	var raw: Variant = cfg.get_value(SECTION_GRAPHICS, KEY_DISABLE_CAMERA_MOVEMENTS, values.get(KEY_DISABLE_CAMERA_MOVEMENTS, false))
-	if raw is bool:
-		values[KEY_DISABLE_CAMERA_MOVEMENTS] = raw
+	for key: String in SECTIONS:
+		var raw: Variant = cfg.get_value(SECTIONS[key], key, values.get(key))
+		if raw is bool:
+			values[key] = raw
 
 
 ## Writes [param values]; false on failure.
 static func write(values: Dictionary) -> bool:
 	var cfg := ConfigFile.new()
-	cfg.set_value(SECTION_GRAPHICS, KEY_DISABLE_CAMERA_MOVEMENTS, bool(values.get(KEY_DISABLE_CAMERA_MOVEMENTS, false)))
+	for key: String in SECTIONS:
+		cfg.set_value(SECTIONS[key], key, bool(values.get(key, false)))
 	return cfg.save(path()) == OK

@@ -63,6 +63,8 @@ extends Resource
 @export_range(1, 5) var campfire_window: int = 2
 ## A route passes at most this many shops before the final room (the final room has its own shop).
 @export_range(0, 5) var max_shops_per_route: int = 1
+## The first level a shop may stand on: the levels before it never hold one (2 = no limit, the first middle level).
+@export_range(2, 6) var shop_from_level: int = 2
 ## Two linked nodes never hold the same kind (the final room's shop counts; so do two minibosses).
 @export var no_repeat_kind: bool = true
 ## Two nodes of one level never hold the same kind.
@@ -73,7 +75,7 @@ extends Resource
 
 ## Bump when the generator's steps change (the order of its random draws, its rules): a saved run rebuilds its map from the
 ## seed, so a different generator must drop it, as a changed setting does.
-const GENERATOR_VERSION: int = 2
+const GENERATOR_VERSION: int = 3
 
 ## The shipped settings (the host and the save check load them from here).
 const DEFAULT_PATH := "res://data/dungeon/map_generation_settings.tres"
@@ -112,7 +114,7 @@ func fingerprint() -> int:
 	var parts: PackedStringArray = [str(GENERATOR_VERSION), str(max_width), str(levels), str(edge_doors), str(split_weight), str(merge_weight), str(straight_weight),
 		str(cauldron_weight), str(campfire_weight), str(altar_weight), str(shop_weight), str(campfire_window),
 		str(miniboss_count), str(miniboss_extra_chance), str(miniboss_levels),
-		str(max_shops_per_route), str(no_repeat_kind), str(siblings_differ), str(max_attempts)]
+		str(max_shops_per_route), str(shop_from_level), str(no_repeat_kind), str(siblings_differ), str(max_attempts)]
 	for stage: MapStage in stages:
 		if stage != null:
 			parts.append("%d:%d-%d" % [stage.from_level, stage.nodes.x, stage.nodes.y])
