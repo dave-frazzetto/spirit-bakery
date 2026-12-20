@@ -1,7 +1,7 @@
 ---
 type: Architecture Decision Record
 title: Status badges use the status's own icon texture, with no placeholder fallback
-description: StatusEffect gets an icon texture that replaces placeholder_color; the status row and the intent forecast draw it, and every status ships a generated PNG that looks like the old coloured orb
+description: StatusEffect gets an icon texture that replaces placeholder_color; the status row and the intent forecast draw it, and every status ships a generated flat PNG icon
 tags: []
 generated:
   by: arkouda/0.8.0
@@ -29,8 +29,12 @@ texture on a shared set) overlapped.
   applies a status (`IntentForecast.Part.texture`) draw it; `IntentRow` prefers a part's own texture over the icon set.
 - There is no drawn-shape fallback for a status. Every `.tres` in `data/statuses/` points at `assets/art/statuses/<id>.png`,
   and `test_status_icons` fails when one has no icon.
-- The starting art is the old look: `tools/art/build_status_icons.gd` paints one orb per status (disc, dark rim, glint) in the
-  colour the status used to have. Replacing a PNG replaces the art with no code change.
+- The starting art is a flat, plain set drawn by `tools/art/build_status_icons.gd` (picked by the owner from several rounds of
+  options: solid colours, one thick dark outline, no shading or glints): frail a cracked shield with a snapped sword, poison a
+  skull bottle, sleep three Zs, rally a sword with chevrons, recoil a spiked shield, tempted a "confused sword" (a tilted sword
+  over a big spiral) and craving its stronger self (gold horned guard, "more" badge). Moonlight keeps the plain orb: it is a meter
+  and its badge is never drawn in a fight. The script keeps existing PNGs unless run with `-- --force`. Replacing a PNG replaces
+  the art with no code change.
 - `IntentIconSet` keeps its role for intent kinds and trait badges (attack, block, shield, on-death...); the `frail` and
   `poison` colour entries are removed.
 
