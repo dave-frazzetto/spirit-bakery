@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/card_effect.gd" id="1_o3e70"]
+[ext_resource type="Script" path="res://features/combat/effects/damage_effect.gd" id="2_sbmqa"]
+[ext_resource type="Script" path="res://features/combat/effects/apply_status_effect.gd" id="3_mlql8"]
+[ext_resource type="Resource" path="res://data/statuses/bleed.tres" id="4_dlfkf"]
+[ext_resource type="Script" path="res://core/data_types/card_data.gd" id="5_ienpv"]
+
+[sub_resource type="Resource" id="Resource_o3e70"]
+script = ExtResource("2_sbmqa")
+amount = 1
+
+[sub_resource type="Resource" id="Resource_sbmqa"]
+script = ExtResource("3_mlql8")
+status = ExtResource("4_dlfkf")
+
+[resource]
+script = ExtResource("5_ienpv")
+display_name = "Rose Briar"
+description = "A hedge of thorns grows round the sleeping castle."
+school = 1
+sweep = true
+cost = 2
+effects = Array[ExtResource("1_o3e70")]([SubResource("Resource_o3e70"), SubResource("Resource_sbmqa")])

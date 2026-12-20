@@ -8,4 +8,4 @@ script = ExtResource("1")
 id = &"poison"
 icon = ExtResource("icon")
 display_name = "Poison"
-description = "Loses that much health at the end of its turn, ignoring block, then ends."
+description = "Loses that much health, ignoring block and Shield, then ends: an enemy when its turn starts, you at the end of yours."

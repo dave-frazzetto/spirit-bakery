@@ -1,6 +1,7 @@
 // Card Lab rules: CSV and effect parsing, a small turn simulator and the SCORE formula. No DOM in here, so it also runs in
 // a Web Worker (the page) and in Node (checks). It is a simplified copy of features/combat/logic, not the engine: enemy
-// block, shield charges, Poison, the block cut of Frail, Sleep and spores are left out. Moonlight is the meter of PRD new-moonlight-meter:
+// block, shield charges, the block cut of Frail, Sleep and spores are left out. Poison on an enemy ticks when its turn
+// starts and Bleed costs health per hit taken (PRD nightmare-build); both end with the enemy's turn. Moonlight is the meter of PRD new-moonlight-meter:
 // +1 after each resolution of a card (cap 15), a spender pays once when played and its paid effects fire on every
 // replay, the meter empties at the end of the turn.
 (function (root) {
@@ -46,6 +47,7 @@
     discount_next_card: [["amount"], { amount: 1 }], strip_shield: [["count"], { count: 1 }], cleanse: [[], {}],
     gain_shield: [["amount", "cap"], { amount: 1, cap: 0 }], halve_health: [[], {}], mirror_intent: [["extra"], { extra: 0 }],
     recoil: [["amount"], { amount: 1 }], lose_block: [[], {}], tempt: [[], {}], craving: [["amount"], { amount: 1 }],
+    multiply_status: [["status", "factor", "max_added"], { factor: 2, max_added: 10 }], burst_status: [["status", "factor"], { factor: 2 }],
     replay_sequence: [["count"], { count: 1 }], echo: [["cards"], { cards: 1 }],
   };
   const WORDS = {
@@ -110,6 +112,7 @@
     moonburst: { label: "Moonburst deck", cards: [...START, "hush", "counting_breaths", ...rep("channel", 2), "alarm_clock", "goodnight_kiss", "rooster_call", "moonfall"] },
     glacier: { label: "Glacier deck", cards: [...START, ...rep("night_watch", 2), ...rep("pinfeather_pillow", 2), "dream_shield", "cuddle_up", "snow_angel", "featherfall"] },
     tempt: { label: "Tempt deck", cards: [...START, "puppy_eyes", ...rep("heart_shaped_cookie", 2), ...rep("moonstruck_glance", 2), "sweet_talk", "serenade", "jealous_spark"] },
+    nightmare: { label: "Nightmare deck", cards: [...START, ...rep("nightshade_tea", 2), "pricking_thorn", "spindle_prick", "bad_dream", "rose_briar", "thousand_cuts", "nightmare_bloom"] },
   };
   // hp and the attack of each turn in its loop, from data/enemies (second loop: the Brood Queen below half health).
   const FIGHTS = {
@@ -117,7 +120,7 @@
     pair: { label: "Pair", note: "Shell Beetle and Puffcap, without shields", enemies: [[35, [11, 11, 3]], [14, [5, 2]]] },
     boss: { label: "Boss", note: "the Brood Queen alone", enemies: [[95, [0, 11, 3], [15, 4, 15]]] },
   };
-  const HAND = 4, MANA = 3, HEALTH = 40, MAX_TURNS = 8, RECOIL_MAX = 6, NODE_LIMIT = 260;
+  const HAND = 4, MANA = 3, HEALTH = 40, MAX_TURNS = 8, RECOIL_MAX = 6, BLEED_MAX = 6, NODE_LIMIT = 260;  // BLEED_MAX: data/statuses/bleed.tres max_stacks
   const MOONLIGHT_CAP = 15;  // CombatSettings.moonlight_cap; every resolution of a card adds 1
 
   function rng(seed) {
@@ -133,14 +136,14 @@
     return {
       draw: shuffle(deck.slice(), rng(seed)), hand: [], disc: [], mana: 0, ml: 0, discount: 0, discountBy: -1,
       block: 0, blockBy: [], shields: [], recoil: [], hitsStopped: 0, hp: HEALTH, seq: [], turn: 0, seed, aim: 0,
-      en: FIGHTS[fight].enemies.map(([hp, loop, loop2]) => ({ hp, max: hp, loop, loop2, step: 0, tempt: -1, smit: [], frail: [] })),
+      en: FIGHTS[fight].enemies.map(([hp, loop, loop2]) => ({ hp, max: hp, loop, loop2, step: 0, tempt: -1, smit: [], frail: [], poison: [], bleed: [] })),
     };
   }
   function clone(s) {
     return {
       ...s, draw: s.draw.slice(), hand: s.hand.slice(), disc: s.disc.slice(), blockBy: s.blockBy.slice(), shields: s.shields.slice(),
       recoil: s.recoil.slice(), seq: s.seq.map(e => ({ ...e })),
-      en: s.en.map(e => ({ ...e, smit: e.smit.slice(), frail: e.frail.slice() })),
+      en: s.en.map(e => ({ ...e, smit: e.smit.slice(), frail: e.frail.slice(), poison: e.poison.slice(), bleed: e.bleed.slice() })),
     };
   }
   const intent = e => e.hp <= 0 ? 0 : (e.loop2 && e.hp <= e.max / 2 ? e.loop2 : e.loop)[e.step % (e.loop2 && e.hp <= e.max / 2 ? e.loop2 : e.loop).length];
@@ -227,7 +230,12 @@
           if (fx.extra_hits_per) { const x = count(fx.extra_hits_per, s, entry, ctx); hits += fx.max_extra_hits ? Math.min(x, fx.max_extra_hits) : x; }
           for (let h = 0; h < hits; h++) {
             const list = card.sweep ? s.en.map((_, i) => i) : [target(s)];
-            for (const i of list) { const d = hurt(s, i, per); if (d.killed) ctx.killed = true; credit(CAT.damage, d.dealt, 1); }
+            for (const i of list) {
+              const d = hurt(s, i, per); if (d.killed) ctx.killed = true; credit(CAT.damage, d.dealt, 1);
+              // Bleed: every hit costs the enemy its Bleed in health, credited to the cards that gave it.
+              const e = s.en[i];
+              if (e && e.hp > 0 && e.bleed.length) { const b = hurt(s, i, e.bleed.length); if (b.killed) ctx.killed = true; if (led) for (const o of e.bleed) led.v[o][CAT.damage] += b.dealt / e.bleed.length; }
+            }
           }
           if (log) log.push(`${card.id} ${per}x${hits}`);
           break;
@@ -249,7 +257,16 @@
         case "add_cards": { const t = pool.findIndex(c => c.id === fx.card); if (t >= 0) for (let i = 0; i < fx.count; i++) s.draw.splice(Math.floor(s.draw.length / 2), 0, t); credit(CAT.other, fx.count, 1); break; }
         case "cleanse": credit(CAT.other, 1, 1); break;
         case "strip_shield": credit(CAT.other, fx.count, 1); break;
-        case "apply_status": if (fx.status === "frail") for (const i of card.sweep ? s.en.keys() : [ctx.target]) if (s.en[i] && s.en[i].hp > 0) for (let k = 0; k < fx.stacks + bonus; k++) s.en[i].frail.push(owner); break;
+        case "apply_status": {
+          const list = { frail: "frail", poison: "poison", bleed: "bleed" }[fx.status];
+          const n = (holds && fx.instead !== undefined ? fx.instead : fx.stacks) + bonus;
+          if (list) for (const i of card.sweep ? s.en.keys() : [ctx.target]) if (s.en[i] && s.en[i].hp > 0)
+            for (let k = 0; k < n && !(list === "bleed" && s.en[i].bleed.length >= BLEED_MAX); k++) s.en[i][list].push(owner);
+          break;
+        }
+        // Nightmare Bloom: the target's Poison again (x factor - 1), at most max_added; Restless Night: its Poison x factor now, then it ends.
+        case "multiply_status": { const e = s.en[ctx.target], list = fx.status === "bleed" ? "bleed" : "poison"; if (e && e.hp > 0) { const n = Math.min(e[list].length * (fx.factor - 1), fx.max_added || 999); for (let k = 0; k < n; k++) e[list].push(owner); } break; }
+        case "burst_status": { const e = s.en[ctx.target], list = fx.status === "bleed" ? "bleed" : "poison"; if (e && e.hp > 0 && e[list].length) { const d = hurt(s, ctx.target, e[list].length * fx.factor); if (d.killed) ctx.killed = true; credit(CAT.damage, d.dealt, 1); e[list] = []; } break; }
         case "tempt": for (const i of temptTargets(card, fx, s, ctx)) if (s.en[i].tempt < 0) { s.en[i].tempt = owner; worth += 5; } break;
         case "craving": { let n = base + counted + bonus; if (fx.multiplier) n *= count(fx.multiplier, s, entry, ctx); for (const e of s.en) if (e.hp > 0 && e.tempt >= 0) for (let k = 0; k < n; k++) e.smit.push(owner); worth += n; break; }
         // Full Moon: the rest of the sequence resolves again. Never inside another extra resolution, so copies cannot loop.
@@ -337,6 +354,9 @@
     for (let i = 0; i < s.en.length; i++) {
       const e = s.en[i];
       if (e.hp <= 0) continue;
+      // Poison ticks when its turn starts: lethal Poison stops the attack.
+      if (e.poison.length) { const d = hurt(s, i, e.poison.length).dealt; for (const o of e.poison) add(o, CAT.damage, d / e.poison.length); }
+      if (e.hp <= 0) { e.poison = []; e.bleed = []; continue; }
       const raw = intent(e);
       e.step++;
       if (raw > 0) {
@@ -369,7 +389,7 @@
           }
         }
       }
-      e.tempt = -1; e.smit = []; e.frail = [];
+      e.tempt = -1; e.smit = []; e.frail = []; e.poison = []; e.bleed = [];
     }
     if (led && blockGiven > 0) for (const [o, n] of s.blockBy) { led.v[o][CAT.block] += blockUsed * n / blockGiven; led.blockMade[o] += n; }
     s.hitsStopped = stopped;
@@ -470,6 +490,7 @@
     "Abilities": {
       wildcard: ["Wildcard", 8, 0, 15], links: ["Link ability (Moon-phase, Fits anywhere, Previous + 1)", 3, 0, 10], enemies: ["Sweep: enemies it hits", 2, 1, 4], shield: ["1 Shield", 5, 0, 12],
       recoil: ["1 Recoil or Craving", 1.5, 0, 5], tempt: ["Tempt, per enemy", 9, 0, 15], small: ["Small effect (Frail, cleanse, remove a shield, add a card)", 1, 0, 5],
+      poison: ["1 Poison (a hit through block and Shield when its turn starts)", 1, 0, 3], bleed: ["1 Bleed (health per later hit this turn)", 2, 0, 5],
     },
     "Replays": {
       cheap: ["Cheap card replays: extra times per mana below 2", 0.5, 0, 1.5], cost_replays: ["Expensive card replays: points per cheaper card before it", 1, 0, 3],
@@ -489,6 +510,7 @@
   const KILL_CHANCE = 0.3;
   const HALVE_HEALTH = 20, MIRROR_ATTACK = 8, REPLAY_ALL = 10;
   const ECHO_CARD = 4;         // what one earlier card does when it resolves once more
+  const POISON_HELD = 6;       // the Poison an enemy has when a card doubles or bursts it
   const MOON_PHASE_PRICE = 0.5;  // a Moonlight a Moon-phase link takes from the spenders after it
   // The meter a card sees when it is played (and pays) in a clean chain from empty: 1st card 0, 2nd 1, 3rd 3, 4th 6,
   // 5th 10, then the cap. A spend is paid when the chain reaches the first card that sees enough, each further card at the chain slider's chance.
@@ -581,7 +603,9 @@
         case "replay_sequence": add(name("Replays the sequence"), REPLAY_ALL * fx.count, "", { ...base, from: `about ${REPLAY_ALL * fx.count}` }); break;
         case "echo": { const n = fx.cards || COUNTED; add(name(fx.cards === 1 ? "The previous card resolves again" : "Earlier cards resolve again"), ECHO_CARD * n, "", { ...base, from: `${fx.cards ? n : `${COUNTED} (counted)`} × about ${ECHO_CARD}` }); break; }
         case "lose_block": add(name("Loses your block"), -w.held, "block", { ...base, keys: [...base.keys, "held"] }); break;
-        case "apply_status": put(fx.status ? fx.status[0].toUpperCase() + fx.status.slice(1) : "Status", "small", { hits: sweep }); break;
+        case "apply_status": put(fx.status ? fx.status[0].toUpperCase() + fx.status.slice(1) : "Status", { poison: "poison", bleed: "bleed" }[fx.status] || "small", { hits: sweep }); break;
+        case "multiply_status": { const n = Math.min(POISON_HELD * (fx.factor - 1), fx.max_added || 999); add(name(`${fx.status === "bleed" ? "Bleed" : "Poison"} added`), n, fx.status === "bleed" ? "bleed" : "poison", { ...base, from: `${POISON_HELD} held × ${fx.factor - 1}${fx.max_added ? `, max ${fx.max_added}` : ""}` }); break; }
+        case "burst_status": add(name(`${fx.status === "bleed" ? "Bleed" : "Poison"} lost now`), POISON_HELD * fx.factor, "", { ...base, once: true, from: `${POISON_HELD} held × ${fx.factor}` }); break;
         case "strip_shield": put("Enemy shields removed", "small"); break;
         case "cleanse": put("Removes your debuffs", "small", { once: true }); break;
         case "add_cards": put("Adds a card", "small"); break;
@@ -627,7 +651,7 @@
   // Plays a fixed line and reports what happened (used by the checks).
   function scripted(pool, ids, enemies, mana) {
     const s = newFight(pool, [], "crowd", 1);
-    s.en = enemies.map(([hp, atk]) => ({ hp, max: hp, loop: [atk], step: 0, tempt: -1, smit: [], frail: [] }));
+    s.en = enemies.map(([hp, atk]) => ({ hp, max: hp, loop: [atk], step: 0, tempt: -1, smit: [], frail: [], poison: [], bleed: [] }));
     s.mana = mana ?? MANA; s.hand = ids.map(id => pool.findIndex(c => c.id === id));
     const led = newLedger(pool.length);
     for (let i = 0; i < ids.length; i++) play(pool, s, 0, led, null);

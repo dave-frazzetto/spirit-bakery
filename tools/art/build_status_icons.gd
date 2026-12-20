@@ -18,6 +18,7 @@ const GLINT := Color(1, 1, 1, 0.55)
 const COLORS := {
 	"frail": Color(0.7, 0.6, 0.85),
 	"poison": Color(0.45, 0.8, 0.3),
+	"bleed": Color(0.78, 0.12, 0.2),
 	"sleep": Color(0.55, 0.55, 0.95),
 	"tempted": Color(0.95, 0.55, 0.85),
 	"craving": Color(0.95, 0.4, 0.6),

@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/card_effect.gd" id="1_j6sft"]
+[ext_resource type="Script" path="res://features/combat/effects/spend_moonlight_effect.gd" id="2_r6srk"]
+[ext_resource type="Script" path="res://features/combat/effects/burst_status_effect.gd" id="3_5a4jp"]
+[ext_resource type="Resource" path="res://data/statuses/poison.tres" id="4_4tmeu"]
+[ext_resource type="Script" path="res://core/data_types/card_data.gd" id="5_imbcy"]
+
+[sub_resource type="Resource" id="Resource_j6sft"]
+script = ExtResource("2_r6srk")
+cost = 6
+target = 1
+
+[sub_resource type="Resource" id="Resource_r6srk"]
+script = ExtResource("3_5a4jp")
+status = ExtResource("4_4tmeu")
+factor = 3
+if_paid = true
+
+[resource]
+script = ExtResource("5_imbcy")
+display_name = "Restless Night"
+description = "Toss and turn until it all comes out."
+school = 1
+rarity = 2
+cost = 3
+effects = Array[ExtResource("1_j6sft")]([SubResource("Resource_j6sft"), SubResource("Resource_r6srk")])

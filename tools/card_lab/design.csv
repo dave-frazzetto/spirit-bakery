@@ -1,5 +1,6 @@
 id,archetype,role
 alarm_clock,moonburst,early spender
+bad_dream,nightmare,conditional
 beauty_sleep,glacier,all or nothing
 blanket_fort,glacier,filler
 broom_swat,shared,filler
@@ -37,23 +38,30 @@ moonrise,shared,enabler
 moonstep,shared,link
 moonstruck_glance,tempt,enabler
 night_watch,glacier,conditional
+nightmare_bloom,nightmare,scaler
+nightshade_tea,nightmare,filler
 pillow_avalanche,glacier,all or nothing
 pillow_flurry,shared,finisher
 pillow_punch,shared,filler
 pinfeather_pillow,glacier,enabler
 pond_reflection,tempt,answer
+pricking_thorn,nightmare,filler
 puppy_eyes,tempt,conditional
 rem,moonburst,link
+restless_night,nightmare,all or nothing
 rooster_call,moonburst,finisher
+rose_briar,nightmare,filler
 rude_awakening,moonburst,all or nothing
 serenade,tempt,engine
 shooting_star,shared,conditional
 slumber_party,shared,finisher
 snow_angel,glacier,scaler
+spindle_prick,nightmare,enabler
 spiritual_instinct,shared,link
 starlight_needle,shared,answer
 story_time,shared,filler
 sweet_dream,shared,filler
 sweet_talk,tempt,filler
+thousand_cuts,nightmare,finisher
 wake_up,shared,engine
 waning_moon,shared,link

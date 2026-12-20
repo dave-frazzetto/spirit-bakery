@@ -106,6 +106,14 @@ func find_status_of(script: Script) -> StatusEffect:
 	return null
 
 
+## The status with [param id] ([member StatusEffect.id]), or null.
+func find_status(id: StringName) -> StatusEffect:
+	for status: StatusEffect in statuses:
+		if status.id == id:
+			return status
+	return null
+
+
 ## Whether this combatant cannot get statuses with [param id] (its traits, for example Restless, or phase two).
 func is_immune(id: StringName) -> bool:
 	if enemy_data == null:

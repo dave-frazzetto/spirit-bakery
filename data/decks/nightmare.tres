@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="DeckData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/card_data.gd" id="1_gfxk3"]
+[ext_resource type="Resource" path="res://data/cards/moonlight_beam.tres" id="2_gac25"]
+[ext_resource type="Resource" path="res://data/cards/pillow_punch.tres" id="3_nf2hl"]
+[ext_resource type="Resource" path="res://data/cards/dreamcatcher.tres" id="4_bo7vu"]
+[ext_resource type="Resource" path="res://data/cards/nightshade_tea.tres" id="5_v0ifk"]
+[ext_resource type="Resource" path="res://data/cards/pricking_thorn.tres" id="6_lw7vd"]
+[ext_resource type="Resource" path="res://data/cards/spindle_prick.tres" id="7_6pf1l"]
+[ext_resource type="Resource" path="res://data/cards/bad_dream.tres" id="8_rflfe"]
+[ext_resource type="Resource" path="res://data/cards/rose_briar.tres" id="9_mkok6"]
+[ext_resource type="Resource" path="res://data/cards/thousand_cuts.tres" id="10_u1rwb"]
+[ext_resource type="Resource" path="res://data/cards/nightmare_bloom.tres" id="11_u4y0w"]
+[ext_resource type="Script" path="res://core/data_types/deck_data.gd" id="12_swn1r"]
+
+[resource]
+script = ExtResource("12_swn1r")
+display_name = "Nightmare deck"
+cards = Array[ExtResource("1_gfxk3")]([ExtResource("2_gac25"), ExtResource("2_gac25"), ExtResource("3_nf2hl"), ExtResource("3_nf2hl"), ExtResource("4_bo7vu"), ExtResource("4_bo7vu"), ExtResource("5_v0ifk"), ExtResource("5_v0ifk"), ExtResource("6_lw7vd"), ExtResource("7_6pf1l"), ExtResource("8_rflfe"), ExtResource("9_mkok6"), ExtResource("10_u1rwb"), ExtResource("11_u4y0w")])

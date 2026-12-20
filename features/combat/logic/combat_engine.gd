@@ -272,7 +272,7 @@ func _end_turn() -> void:
 		hand.clear()
 		record(discarded)
 	# End-of-turn status damage (Poison) ticks before her statuses expire; it can end the fight.
-	_tick_end_of_turn(witch)
+	_tick_status_damage(witch)
 	if outcome != Outcome.ONGOING:
 		return
 	# Every status of the witch lasts until the end of her turn (SDD 6 FR-7).
@@ -1108,12 +1108,13 @@ func _clear_block(who: Combatant) -> void:
 	who.block = 0
 
 
-## End-of-turn status damage of [param who] (Poison, SDD 6 FR-32): each status's
-## [method StatusEffect.end_of_turn_damage] is lost as health, ignoring block. It is not a hit: no Frail, Moonlight,
-## attack bonus or shields (FR-20 keeps damage over time out of Frail). One DAMAGE event per status (source = target =
-## [param who], status = the status). Only the witch ticks for now (the SDD puts Poison on the witch only); called
-## before [method _expire_statuses], so Poison applied on an enemy turn ticks once at the end of her next turn.
-func _tick_end_of_turn(who: Combatant) -> void:
+## Status damage of [param who] (Poison, SDD 6 FR-32): each status's [method StatusEffect.end_of_turn_damage] is lost as
+## health, ignoring block. It is not a hit: no Frail, Moonlight, attack bonus or shields (FR-20 keeps damage over time out
+## of Frail). One DAMAGE event per status (source = target = [param who], status = the status). The witch ticks at the
+## end of her turn, before her statuses expire, so Poison an enemy gave her ticks once at the end of her next turn. An
+## enemy ticks at the start of its own turn, before it acts or sleeps (PRD nightmare-build, ADR
+## poison-ticks-on-an-enemy-when-its-turn-starts-and-bleed-costs-health-per-hit), so lethal Poison stops its attack.
+func _tick_status_damage(who: Combatant) -> void:
 	for status: StatusEffect in who.statuses.duplicate():
 		if not who.is_alive() or outcome != Outcome.ONGOING:
 			return
@@ -1160,6 +1161,10 @@ func _add_entry(entry: SequenceEntry) -> void:
 ## its turn ends and every status it has expires (SDD 6 FR-7): a status the witch gave it covers exactly this turn
 ## (Sleep = one skipped turn, Tempted = one tempted action); one it gained during this turn ends with it.
 func _enemy_act(enemy: Combatant) -> void:
+	# Poison the witch gave it ticks first: it may die before acting.
+	_tick_status_damage(enemy)
+	if outcome != Outcome.ONGOING or not enemy.is_alive():
+		return
 	if enemy.is_asleep():
 		var skipped := CombatEvent.make(CombatEvent.Type.TURN_SKIPPED)
 		skipped.target = enemy

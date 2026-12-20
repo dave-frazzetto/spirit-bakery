@@ -56,7 +56,7 @@ description = "The cards you played this turn. Each play replays all of them."
 [sub_resource type="Resource" id="e11"]
 script = ExtResource("2")
 keyword = "Poison"
-description = "Loses that much health at the end of its turn, ignoring block, then ends."
+description = "Loses that much health, ignoring block and Shield, then ends: an enemy when its turn starts, you at the end of yours."
 
 [sub_resource type="Resource" id="e12"]
 script = ExtResource("2")

@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/card_effect.gd" id="1_k4mh6"]
+[ext_resource type="Script" path="res://features/combat/effects/apply_status_effect.gd" id="2_bx5xv"]
+[ext_resource type="Resource" path="res://data/statuses/poison.tres" id="3_0bscb"]
+[ext_resource type="Script" path="res://core/data_types/card_data.gd" id="4_1tt8t"]
+
+[sub_resource type="Resource" id="Resource_k4mh6"]
+script = ExtResource("2_bx5xv")
+status = ExtResource("3_0bscb")
+stacks = 2
+
+[resource]
+script = ExtResource("4_1tt8t")
+display_name = "Nightshade Tea"
+description = "A cup that tastes of bad dreams."
+kind = 2
+school = 1
+effects = Array[ExtResource("1_k4mh6")]([SubResource("Resource_k4mh6")])

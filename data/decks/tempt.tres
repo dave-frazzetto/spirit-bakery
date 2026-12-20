@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="DeckData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/card_data.gd" id="1_dfn2d"]
+[ext_resource type="Resource" path="res://data/cards/moonlight_beam.tres" id="2_70sx0"]
+[ext_resource type="Resource" path="res://data/cards/pillow_punch.tres" id="3_vdlpi"]
+[ext_resource type="Resource" path="res://data/cards/dreamcatcher.tres" id="4_ari5l"]
+[ext_resource type="Resource" path="res://data/cards/puppy_eyes.tres" id="5_71scx"]
+[ext_resource type="Resource" path="res://data/cards/heart_shaped_cookie.tres" id="6_2lijo"]
+[ext_resource type="Resource" path="res://data/cards/moonstruck_glance.tres" id="7_rcoui"]
+[ext_resource type="Resource" path="res://data/cards/sweet_talk.tres" id="8_qqd2j"]
+[ext_resource type="Resource" path="res://data/cards/serenade.tres" id="9_huo1n"]
+[ext_resource type="Resource" path="res://data/cards/jealous_spark.tres" id="10_10a7e"]
+[ext_resource type="Script" path="res://core/data_types/deck_data.gd" id="11_4am3j"]
+
+[resource]
+script = ExtResource("11_4am3j")
+display_name = "Tempt deck"
+cards = Array[ExtResource("1_dfn2d")]([ExtResource("2_70sx0"), ExtResource("2_70sx0"), ExtResource("3_vdlpi"), ExtResource("3_vdlpi"), ExtResource("4_ari5l"), ExtResource("4_ari5l"), ExtResource("5_71scx"), ExtResource("6_2lijo"), ExtResource("6_2lijo"), ExtResource("7_rcoui"), ExtResource("7_rcoui"), ExtResource("8_qqd2j"), ExtResource("9_huo1n"), ExtResource("10_10a7e")])
