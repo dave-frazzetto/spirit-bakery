@@ -257,6 +257,9 @@ func test_the_settings_fingerprint_follows_every_rule() -> void:
 	b = MapKit.settings()
 	b.merge_weight = 2.0
 	assert_ne(a.fingerprint(), b.fingerprint())
+	b = MapKit.settings()
+	b.shop_from_level = a.shop_from_level + 1
+	assert_ne(a.fingerprint(), b.fingerprint())
 
 
 func test_no_level_is_wider_than_the_setting_even_when_a_row_asks_for_more() -> void:
