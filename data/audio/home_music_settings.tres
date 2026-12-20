@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="HomeMusicSettings" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/home_music_settings.gd" id="1"]
+[ext_resource type="AudioStream" path="res://assets/audio/music/home_music.ogg" id="2"]
+
+[resource]
+script = ExtResource("1")
+music = ExtResource("2")
+silent_scenes = Array[StringName]([&"boot_notice", &"dungeon", &"prologue", &"combat", &"combat_test", &"pastry_time"])
+return_delay_by_scene = Dictionary[StringName, float]({
+&"shift_results": 5.0
+})
