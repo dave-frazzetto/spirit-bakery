@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="TourSteps" format=3]
+[gd_resource type="Resource" script_class="TourSteps" format=3 uid="uid://cbarvd8d8j4td"]
 
 [ext_resource type="Script" uid="uid://chn365akgyox4" path="res://core/data_types/tour_steps.gd" id="1"]
 [ext_resource type="Script" uid="uid://502aq7i8ver0" path="res://core/data_types/tour_step.gd" id="2"]

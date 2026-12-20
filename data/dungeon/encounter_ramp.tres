@@ -12,6 +12,11 @@
 [ext_resource type="Resource" path="res://data/encounters/husk_lone.tres" id="e_husk_lone"]
 [ext_resource type="Resource" path="res://data/encounters/husk_moth_wisp_mite.tres" id="e_husk_moth_wisp_mite"]
 [ext_resource type="Resource" path="res://data/encounters/husk_wisp_beetle.tres" id="e_husk_wisp_beetle"]
+[ext_resource type="Resource" path="res://data/encounters/miniboss_brood_nest.tres" id="e_miniboss_brood_nest"]
+[ext_resource type="Resource" path="res://data/encounters/miniboss_ember_host.tres" id="e_miniboss_ember_host"]
+[ext_resource type="Resource" path="res://data/encounters/miniboss_hex_circle.tres" id="e_miniboss_hex_circle"]
+[ext_resource type="Resource" path="res://data/encounters/miniboss_shell_wall.tres" id="e_miniboss_shell_wall"]
+[ext_resource type="Resource" path="res://data/encounters/miniboss_stone_court.tres" id="e_miniboss_stone_court"]
 [ext_resource type="Resource" path="res://data/encounters/mite_and_creature.tres" id="e_mite_and_creature"]
 [ext_resource type="Resource" path="res://data/encounters/mite_pair.tres" id="e_mite_pair"]
 [ext_resource type="Resource" uid="uid://bl4kf67p6g7sw" path="res://data/encounters/mite_swarm.tres" id="e_mite_swarm"]
@@ -30,11 +35,6 @@
 [ext_resource type="Resource" uid="uid://ctiyomnvb6g7" path="res://data/encounters/wisp_and_creatures.tres" id="e_wisp_and_creatures"]
 [ext_resource type="Resource" path="res://data/encounters/wisp_lone.tres" id="e_wisp_lone"]
 [ext_resource type="Script" uid="uid://2dflsgo7g6je" path="res://features/dungeon/data_types/encounter_ramp.gd" id="ramp"]
-[ext_resource type="Resource" path="res://data/encounters/miniboss_stone_court.tres" id="e_miniboss_stone_court"]
-[ext_resource type="Resource" path="res://data/encounters/miniboss_shell_wall.tres" id="e_miniboss_shell_wall"]
-[ext_resource type="Resource" path="res://data/encounters/miniboss_brood_nest.tres" id="e_miniboss_brood_nest"]
-[ext_resource type="Resource" path="res://data/encounters/miniboss_hex_circle.tres" id="e_miniboss_hex_circle"]
-[ext_resource type="Resource" path="res://data/encounters/miniboss_ember_host.tres" id="e_miniboss_ember_host"]
 
 [sub_resource type="Resource" id="r0"]
 script = ExtResource("entry")
