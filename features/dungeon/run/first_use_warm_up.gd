@@ -10,8 +10,8 @@ extends CanvasLayer
 ## Frames each step stays on screen: one to enter the tree, one to be drawn, one to spare.
 const DRAWN_FRAMES := 3
 const COVER_FADE_SECONDS := 0.25
-## Every letter the big dungeon banners use.
-const BANNER_TEXT := "Fight! LEVEL UP! MINIBOSS SLAIN! 0123456789"
+## What the big banners of the dungeon say (their letters are the slowest to draw the first time).
+const BANNER_TEXT := "Fight! LEVEL UP! MINIBOSS SLAIN!"
 ## The payload keys of the combat scene this feature may not name (see [DungeonRun]).
 const _KEY_COMBAT_INSTANT := &"combat_instant"
 const _KEY_COMBAT_AUTO_RETURN := &"combat_auto_return"
@@ -41,6 +41,13 @@ func _init() -> void:
 	_cover.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_cover.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_cover)
+	var loading := Label.new()
+	loading.theme_type_variation = &"TextHeading"
+	loading.text = "Loading..."
+	loading.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	loading.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	loading.grow_vertical = Control.GROW_DIRECTION_BOTH
+	_cover.add_child(loading)
 
 
 ## False once it ran, and where nothing is drawn (headless: tests and sims).
@@ -74,7 +81,7 @@ func uncover() -> void:
 	_stage.queue_free()
 	_cover.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var tween: Tween = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-	tween.tween_property(_cover, ^"color:a", 0.0, COVER_FADE_SECONDS)
+	tween.tween_property(_cover, ^"modulate:a", 0.0, COVER_FADE_SECONDS)
 	tween.tween_callback(queue_free)
 
 
@@ -84,11 +91,10 @@ func _frames(count: int) -> void:
 
 
 func _add_banner_text() -> void:
-	for variation: StringName in [&"TextHuge", &"TextBanner", &"TextTitle"]:
-		var label := Label.new()
-		label.theme_type_variation = variation
-		label.text = BANNER_TEXT
-		_stage.add_child(label)
+	var label := Label.new()
+	label.theme_type_variation = &"TextHuge"
+	label.text = BANNER_TEXT
+	_stage.add_child(label)
 
 
 ## The glow shader and the additive particles the card flights, flames and fireworks share.

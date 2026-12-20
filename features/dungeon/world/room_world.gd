@@ -146,6 +146,7 @@ func _ready() -> void:
 		# A copy: room light scaling must not change the scene's shared Environment resource.
 		_environment.environment = _environment.environment.duplicate() as Environment
 	_apply_look_to_world()
+	InputMode.mode_changed.connect(_apply_glow)
 	if _sun != null:
 		_sun_energy = _sun.light_energy
 	if _environment != null and _environment.environment != null:
@@ -1420,6 +1421,12 @@ func _is_dead_end(slot: int) -> bool:
 
 #region Abyss look
 ## The world-wide part of [member abyss_look]: background, ambient light, fog, glow, the moonlight and the vignette.
+func _apply_glow(_touch: bool = false) -> void:
+	if abyss_look != null and _environment != null and _environment.environment != null:
+		_environment.environment.glow_enabled = abyss_look.glow_enabled \
+				and (not InputMode.is_touch() or InputMode.settings.world_glow)
+
+
 func _apply_look_to_world() -> void:
 	if abyss_look == null:
 		return
@@ -1438,7 +1445,7 @@ func _apply_look_to_world() -> void:
 		env.fog_depth_begin = look.fog_begin
 		env.fog_depth_end = maxf(look.fog_end, look.fog_begin + 1.0)
 		env.fog_sky_affect = 0.0
-		env.glow_enabled = look.glow_enabled
+		_apply_glow()
 		env.glow_intensity = look.glow_intensity
 		env.glow_bloom = look.glow_bloom
 	if _sun != null:

@@ -167,7 +167,9 @@ Phones and tablets play in touch mode (`InputMode.is_touch()`, ADR `touch-mode-f
 play must stay unchanged, so every touch behaviour is gated on it. Hover is a long press (a `touch_long_pressed(at)`
 method, else the control's tooltip text), key-only actions get a `TouchActionButton` in a `TouchOnly` container, and
 text naming a key or a click gets a `TouchText` child. Try it on a desktop with `$GODOT --always-on-top --path . -- --touch` (the mouse
-acts as a finger) or the web build with `?touch=1`. Tunables: `data/ui/touch_settings.tres`.
+acts as a finger) or the web build with `?touch=1`. Tunables: `data/ui/touch_settings.tres`. Phones draw at most 2 pixels
+per point (`MAX_PIXEL_RATIO` in `web/head_include.html`), with no dungeon glow and a slower cauldron; `?perf=1` (or
+`-- --perf`) shows a speed readout (`PerfOverlay`; ADR `phones-draw-at-two-pixels-per-point-without-the-dungeon-glow`).
 
 ## Rules
 

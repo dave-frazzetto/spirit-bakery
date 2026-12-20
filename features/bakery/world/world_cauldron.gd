@@ -22,6 +22,8 @@ extends Node3D
 
 var _hint_on: bool = false
 var _time: float = 0.0
+## Seconds since the last picture of a stepped pot.
+var _since_picture: float = 0.0
 var _note_text: String = ""
 var _hint_material: StandardMaterial3D
 
@@ -41,10 +43,19 @@ func _ready() -> void:
 	material.set_shader_parameter(&"art", _viewport.get_texture())
 	_billboard.art_material = material
 	_billboard.texture = _viewport.get_texture()
+	InputMode.mode_changed.connect(func(_touch: bool) -> void: _refresh())
 	_refresh()
 
 
 func _process(delta: float) -> void:
+	if _is_stepped():
+		_since_picture += delta
+		if _since_picture >= 1.0 / InputMode.settings.cauldron_fps:
+			_art.advance(_since_picture)
+			_since_picture = 0.0
+			_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+	if not _hint_on:
+		return
 	_time += delta
 	var breath: float = 0.5 + 0.5 * sin(_time * TAU * hint_speed)
 	_hint_material.albedo_color = Color(hint_color, lerpf(hint_min, hint_max, breath))
@@ -87,6 +98,13 @@ func _refresh() -> void:
 	_hint_glow.visible = _hint_on
 	_note.visible = not _note_text.is_empty()
 	_note.text = _note_text
-	set_process(_hint_on)
+	var stepped: bool = _is_stepped()
+	_art.stepped = stepped
+	set_process(_hint_on or stepped)
 	# A cold pot does not move: one picture is enough.
-	_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS if hot else SubViewport.UPDATE_ONCE
+	_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS if hot and not stepped else SubViewport.UPDATE_ONCE
+
+
+## Phones draw the bubbling pot a few times a second ([member TouchSettings.cauldron_fps]), not every frame.
+func _is_stepped() -> bool:
+	return hot and InputMode.is_touch() and InputMode.settings.cauldron_fps > 0.0
