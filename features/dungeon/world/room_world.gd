@@ -29,6 +29,7 @@ signal well_approached(well: SacrificialWell)
 
 const FEATURE_SCENE: PackedScene = preload("res://features/dungeon/world/centrepiece.tscn")
 const FRIEND_SCENE: PackedScene = preload("res://features/dungeon/world/freed_friend.tscn")
+const VIGNETTE_SHADER: Shader = preload("res://features/dungeon/world/abyss_vignette.gdshader")
 
 ## Room shown when the scene runs on its own (F6).
 @export var preview_layout: PackedScene
@@ -40,6 +41,9 @@ const FRIEND_SCENE: PackedScene = preload("res://features/dungeon/world/freed_fr
 @export var fight_camera_settings: FightCameraSettings
 ## The dark mist walls the low fight camera sees round the room in a depth fight (empty: none).
 @export var abyss_backdrop: AbyssBackdropSettings
+## How the abyss looks: light, fog, stone floors and walls, the cave round the room, the vignette (empty: the
+## layout's own plain pieces in an empty void).
+@export var abyss_look: AbyssLook
 ## The sacrificial well placed where a node's [member MapNodeData.well_spot] names a gathering spot.
 @export var well_scene: PackedScene
 ## The gathering reactions (empty: the shared `data/dungeon/gather_fx_settings.tres`).
@@ -105,6 +109,8 @@ var _fall_tween: Tween
 ## Fades of the running fight (SDD 9, D7): bystander enemy groups and view-blocking props, and the mist walls.
 var _fader: FightFader
 var _backdrop: AbyssBackdrop
+var _cave: CaveBackdrop
+var _vignette: CanvasLayer
 var _faded_bystanders: Array[Node3D] = []
 var _faded_props: Array[Node3D] = []
 ## Props that may fade, found once per room (see [method _ensure_fade_cache]); the candidates' boxes, flat, with the
@@ -123,6 +129,8 @@ func _ready() -> void:
 	_backdrop = AbyssBackdrop.new()
 	add_child(_backdrop)
 	_backdrop.configure(abyss_backdrop)
+	_cave = CaveBackdrop.new()
+	add_child(_cave)
 	FightFader.prewarm(_camera)
 	_camera.target = _witch
 	_obi.target = _witch
@@ -130,11 +138,13 @@ func _ready() -> void:
 	_prompt_icons = GatherIcons.new()
 	_prompt_icons.position = Vector3(0, 0.55, 0)
 	_prompt.add_child(_prompt_icons)
-	if _sun != null:
-		_sun_energy = _sun.light_energy
 	if _environment != null and _environment.environment != null:
 		# A copy: room light scaling must not change the scene's shared Environment resource.
 		_environment.environment = _environment.environment.duplicate() as Environment
+	_apply_look_to_world()
+	if _sun != null:
+		_sun_energy = _sun.light_energy
+	if _environment != null and _environment.environment != null:
 		_ambient_energy = _environment.environment.ambient_light_energy
 	if not _pending_load.is_empty():
 		var args: Array = _pending_load
@@ -232,6 +242,7 @@ func load_layout(instance: Node, node: MapNodeData, next_nodes: Array[MapNodeDat
 		_enemies.append(enemy)
 	_layout_slot.add_child(_layout)
 	_backdrop.fit_to(_floor_bounds())
+	_apply_look_to_room()
 	_apply_light(_layout.light_scale)
 	for door: ExitDoor in _doors:
 		if door.slot >= 0 and door.slot < next_nodes.size():
@@ -1357,6 +1368,100 @@ func _is_dead_end(slot: int) -> bool:
 		if door.slot == slot and door.dead_end:
 			return true
 	return false
+
+
+#region Abyss look
+## The world-wide part of [member abyss_look]: background, ambient light, fog, glow, the moonlight and the vignette.
+func _apply_look_to_world() -> void:
+	if abyss_look == null:
+		return
+	var look: AbyssLook = abyss_look
+	if _environment != null and _environment.environment != null:
+		var env: Environment = _environment.environment
+		env.background_mode = Environment.BG_COLOR
+		env.background_color = look.void_color
+		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+		env.ambient_light_color = look.ambient_color
+		env.ambient_light_energy = look.ambient_energy
+		env.fog_enabled = look.fog_enabled
+		env.fog_mode = Environment.FOG_MODE_DEPTH
+		env.fog_light_color = look.void_color
+		env.fog_density = look.fog_density
+		env.fog_depth_begin = look.fog_begin
+		env.fog_depth_end = maxf(look.fog_end, look.fog_begin + 1.0)
+		env.fog_sky_affect = 0.0
+		env.glow_enabled = look.glow_enabled
+		env.glow_intensity = look.glow_intensity
+		env.glow_bloom = look.glow_bloom
+	if _sun != null:
+		_sun.light_color = look.moon_color
+		_sun.light_energy = look.moon_energy
+	if look.vignette_strength > 0.0:
+		_vignette = CanvasLayer.new()
+		_vignette.name = "Vignette"
+		# Over the 3D world, under every UI on the default layer.
+		_vignette.layer = -1
+		var rect := ColorRect.new()
+		rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+		rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var mat := ShaderMaterial.new()
+		mat.shader = VIGNETTE_SHADER
+		mat.set_shader_parameter(&"tint", look.vignette_color)
+		mat.set_shader_parameter(&"strength", look.vignette_strength)
+		rect.material = mat
+		_vignette.add_child(rect)
+		add_child(_vignette)
+
+
+## The per-room part: stone floors and masonry walls, the cave round the floor, the cap on prop lights, the fight mist
+## in the void's colour.
+func _apply_look_to_room() -> void:
+	if abyss_look == null or _layout == null:
+		_cave.clear()
+		return
+	var look: AbyssLook = abyss_look
+	var floor_rects: Array[Rect2] = []
+	for found: Node in _layout.find_all(GroundPatch):
+		var patch := found as GroundPatch
+		# Patches laid over the floor (cracks, rugs) keep their own tint; the floor itself takes the look's.
+		var on_floor: bool = patch.global_position.y < 0.005
+		if look.restyle_rooms and not patch.planks:
+			if on_floor:
+				patch.tint = look.floor_tint
+			patch.moss_color = look.moss_color
+			patch.moss_amount = look.moss_amount if on_floor else 0.0
+			patch.slab_metres = look.slab_metres
+			patch.stone = true
+		if on_floor:
+			var half := Vector3(patch.size.x * 0.5, 0.0, patch.size.y * 0.5)
+			floor_rects.append(_xz_rect(patch.global_transform * AABB(-half, half * 2.0)))
+	if look.restyle_rooms:
+		for found: Node in _layout.find_all(WallBlock):
+			var wall := found as WallBlock
+			if not wall.planks:
+				wall.color = look.wall_color
+				wall.stone = true
+	var lights: int = 0
+	for found: Node in _layout.find_children("*", "OmniLight3D", true, false):
+		var light := found as OmniLight3D
+		if light.is_in_group(RoomAssembler.PROP_LIGHT_GROUP):
+			light.visible = lights < look.max_prop_lights
+			lights += 1
+	_backdrop.set_color(look.void_color)
+	_cave.build(look, floor_rects, _rects_seed(floor_rects))
+
+
+## A seed from the floor's shape, so a room's cave is the same every time it is built.
+static func _rects_seed(rects: Array[Rect2]) -> int:
+	var h: int = 17
+	for r: Rect2 in rects:
+		h = hash([h, roundi(r.position.x * 10.0), roundi(r.position.y * 10.0), roundi(r.size.x * 10.0), roundi(r.size.y * 10.0)])
+	return h
+
+
+func get_cave() -> CaveBackdrop:
+	return _cave
+#endregion
 
 
 ## Scales the sun and the ambient light for the room ([member RoomLayout.light_scale]).

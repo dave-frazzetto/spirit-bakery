@@ -36,7 +36,7 @@ core/debug/        the debug menu's contract with live play (ADR debug-menu-reac
                    (witch HP in the live fight; CombatScene registers a CombatFightControl)
 core/world/        shared 2.5D room pieces: WorldWitch, WorldObi, FollowCamera (`follow_limit_x` keeps a small room filling the screen; @tool: previews the game view in the editor;
                    every room layout has an editor-only CameraPreview; `glide_to_pose`, static `fit_pose`), FightCameraRig (the runtime fight shots: the still home shot behind the party, `push_in` / `ease_home` / `kick` for enemy turns; never used by the shop or the previews; PRD behind-the-party-combat-camera-and-card-flights), PlaceholderBillboard (+ PlaceholderPainter; `facing_away`, `play_hop_to`) and DustPuff,
-                   WallBlock, GroundPatch (dark abyss default tint; a room may set its own), WorldLayers (dungeon rooms and the shop front)
+                   WallBlock (`stone`: masonry, `stone_wall.gdshader`), GroundPatch (grass, `planks`, or `stone`: flagstones with moss, `stone_ground.gdshader`; a room may set its own tint), WorldLayers (dungeon rooms and the shop front)
 core/ui/           game_menu/ (GameMenu autoload: the in-game menu, Esc or a corner button, pauses the tree: Resume, scene
                    actions, Save game (hidden where the live scene cannot be saved), Main menu (saves first), Debug: the debug menu as an overlay over the paused scene, Back returns to it; Settings: `SettingsPanel` overlay with the Graphics switch "Disable camera movements" (`open_settings` / `close_settings`), reached from the game menu only;
                    ADR game-menu-is-a-global-overlay-autoload; `add_scene_action(label, action, confirm_label)`: a confirm label makes it

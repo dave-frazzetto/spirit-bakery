@@ -14,6 +14,15 @@ enum Placement { FLOOR = 1, WALL = 2 }
 ## Real art (a transparent PNG); its feet sit on the ground at the slot. Empty = the placeholder: a white box with a
 ## border and the prop's name written on it.
 @export var texture: Texture2D
+## Colour of the placeholder box (no [member texture]); its name is written on it.
+@export var color: Color = Color.WHITE
+## The light the prop gives (a candle, a lantern, glowing mushrooms); energy 0 = none. A room shows at most
+## [member AbyssLook.max_prop_lights] of them.
+@export var light_color: Color = Color(1.0, 0.55, 0.3)
+@export_range(0.0, 8.0, 0.05) var light_energy: float = 0.0
+## Reach of the light in metres, and how high above the ground it shines from.
+@export_range(0.5, 20.0, 0.25) var light_range: float = 4.5
+@export_range(0.0, 4.0, 0.05) var light_height: float = 0.8
 ## Width on screen in metres.
 @export_range(0.2, 3.0, 0.05) var width: float = 0.8
 ## Height of the placeholder box in metres (with real art the picture's own proportions decide).

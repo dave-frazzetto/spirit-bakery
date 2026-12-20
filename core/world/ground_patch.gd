@@ -1,7 +1,7 @@
 @tool
 class_name GroundPatch
 extends MeshInstance3D
-## A flat piece of walkable ground with a plain grassy texture (SDD 14). Rooms are
+## A flat piece of walkable ground: grass (SDD 14), floorboards or flagstones. Rooms are
 ## drawn with a few patches (rooms, corridors); the witch walks on the y = 0 plane,
 ## so the ground has no collision.
 
@@ -20,6 +20,27 @@ extends MeshInstance3D
 	set(value):
 		planks = value
 		_rebuild()
+## Flagstones with creeping moss instead of grass (the abyss: [AbyssLook] turns its floors to stone), drawn by
+## `stone_ground.gdshader` from world coordinates; [member tint] colours the slabs.
+@export var stone: bool = false:
+	set(value):
+		stone = value
+		_rebuild()
+## Colour of the moss on the flagstones.
+@export var moss_color: Color = Color(0.42, 0.08, 0.14):
+	set(value):
+		moss_color = value
+		_rebuild()
+## Share of the flagstones the moss patches cover (0 = none).
+@export_range(0.0, 1.0, 0.01) var moss_amount: float = 0.3:
+	set(value):
+		moss_amount = value
+		_rebuild()
+## Size of one flagstone in metres.
+@export_range(0.2, 4.0, 0.05) var slab_metres: float = 0.9:
+	set(value):
+		slab_metres = value
+		_rebuild()
 ## Metres covered by one repeat of the grass (or floorboard) texture.
 @export_range(0.5, 20.0, 0.5) var texture_metres: float = 4.0:
 	set(value):
@@ -28,6 +49,7 @@ extends MeshInstance3D
 
 ## How many times longer than wide a repeat of boards is drawn: long boards, not bricks.
 const BOARD_STRETCH := 4.0
+const STONE_SHADER: Shader = preload("res://core/world/stone_ground.gdshader")
 
 static var _grass: ImageTexture
 static var _boards: ImageTexture
@@ -43,6 +65,16 @@ func _rebuild() -> void:
 	var plane := PlaneMesh.new()
 	plane.size = size
 	mesh = plane
+	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if stone:
+		var stone_mat := ShaderMaterial.new()
+		stone_mat.shader = STONE_SHADER
+		stone_mat.set_shader_parameter(&"tint", tint)
+		stone_mat.set_shader_parameter(&"moss_color", moss_color)
+		stone_mat.set_shader_parameter(&"moss_amount", moss_amount)
+		stone_mat.set_shader_parameter(&"slab_metres", slab_metres)
+		material_override = stone_mat
+		return
 	var mat := StandardMaterial3D.new()
 	mat.albedo_texture = board_texture() if planks else _grass_texture()
 	mat.albedo_color = tint

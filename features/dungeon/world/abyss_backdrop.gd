@@ -13,6 +13,9 @@ var _tween: Tween
 var _bounds: Rect2 = Rect2()
 var _has_bounds: bool = false
 var _shown: bool = false
+## The mist's colour when set ([method set_color]: the room's void), else the settings' colour.
+var _color_override: Color = Color(0, 0, 0, 0)
+var _has_color_override: bool = false
 
 
 func _init() -> void:
@@ -30,6 +33,13 @@ func fit_to(floor_bounds: Rect2) -> void:
 	_has_bounds = floor_bounds.size.x > 0.0 and floor_bounds.size.y > 0.0
 	_bounds = floor_bounds
 	_rebuild()
+
+
+## Paints the mist [param color] (the void of the room's look) instead of the settings' colour.
+func set_color(color: Color) -> void:
+	_color_override = color
+	_has_color_override = true
+	_set_alpha(_alpha)
 
 
 func is_shown() -> bool:
@@ -74,7 +84,7 @@ func _set_alpha(a: float) -> void:
 	for wall: MeshInstance3D in _walls:
 		var mat := wall.material_override as StandardMaterial3D
 		if mat != null:
-			mat.albedo_color = Color(_settings.color, a)
+			mat.albedo_color = Color(_color_override if _has_color_override else _settings.color, a)
 
 
 func _rebuild() -> void:

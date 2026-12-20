@@ -5,8 +5,12 @@ extends RefCounted
 ## node's own modulate), never a shared Resource, and every original value is put back exactly on restore.
 ##
 ## A "unit" is any Node3D; every MeshInstance3D, Sprite3D and Label3D below it fades with it. Surfaces that are not
-## a BaseMaterial3D (shader materials) are left alone. Tweens belong to the owner node, so they pause with the tree.
+## a BaseMaterial3D (shader materials) are left alone, unless the override names a stand-in
+## ([constant FADE_STAND_IN_META]). Tweens belong to the owner node, so they pause with the tree.
 
+## Meta a non-BaseMaterial3D override may carry: the BaseMaterial3D drawn instead while the unit is faded (a stone
+## [WallBlock]); the original goes back when the fade ends.
+const FADE_STAND_IN_META := &"fade_stand_in"
 ## Render priority of the faded copies by distance rank (nearest on top); the mist wall uses the lowest.
 const PRIORITY_NEAR := 100
 const PRIORITY_STEP := 4
@@ -183,6 +187,9 @@ func _capture_mesh(mesh: MeshInstance3D, root: Node3D) -> _Mesh:
 	var override: Material = mesh.material_override
 	if override != null:
 		var base := override as BaseMaterial3D
+		if base == null and override.has_meta(FADE_STAND_IN_META):
+			# A shader material (a stone wall) names the plain material that stands in while it is faded.
+			base = override.get_meta(FADE_STAND_IN_META) as BaseMaterial3D
 		if base == null:
 			return null
 		entry.whole = true

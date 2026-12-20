@@ -19,11 +19,19 @@ extends StaticBody3D
 	set(value):
 		planks = value
 		_rebuild()
+## Masonry instead of a plain colour (the abyss: [AbyssLook] turns its walls to stone), drawn by
+## `stone_wall.gdshader` from world coordinates; [member color] colours the blocks.
+@export var stone: bool = false:
+	set(value):
+		stone = value
+		_rebuild()
 ## Metres covered by one repeat (four boards) of the wood.
 @export_range(0.5, 10.0, 0.1) var plank_metres: float = 1.7:
 	set(value):
 		plank_metres = value
 		_rebuild()
+
+const STONE_SHADER: Shader = preload("res://core/world/stone_wall.gdshader")
 
 var _mesh: MeshInstance3D
 var _shape: CollisionShape3D
@@ -56,7 +64,16 @@ func _rebuild() -> void:
 		mat.uv1_triplanar = true
 		mat.uv1_world_triplanar = true
 		mat.uv1_scale = Vector3(1.0 / GroundPatch.BOARD_STRETCH, 1.0, 1.0 / GroundPatch.BOARD_STRETCH) / plank_metres
-	_mesh.material_override = mat
+	if stone and not planks:
+		var stone_mat := ShaderMaterial.new()
+		stone_mat.shader = STONE_SHADER
+		stone_mat.set_shader_parameter(&"color", color)
+		# The plain material in the wall's colour stands in while something fades the wall (a fight's FightFader can
+		# only make a BaseMaterial3D translucent); the masonry comes back with the original material.
+		stone_mat.set_meta(&"fade_stand_in", mat)
+		_mesh.material_override = stone_mat
+	else:
+		_mesh.material_override = mat
 	var shape := BoxShape3D.new()
 	shape.size = Vector3(size.x, maxf(size.y, 2.0), size.z)
 	_shape.shape = shape
