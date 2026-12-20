@@ -25,7 +25,7 @@ func _deck() -> Array[CardData]:
 		if i % 8 == 3:
 			effects.append(K.echo(1))
 		if i % 8 == 5:
-			effects.append(K.weak_fx(1))
+			effects.append(K.frail_fx(1))
 		if i % 3 == 2:
 			# A spender (lit or unlit by the meter it meets): the shown gates must follow the engine's.
 			effects.push_front(K.spend(1 + i % 4))

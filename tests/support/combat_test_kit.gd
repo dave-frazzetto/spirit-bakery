@@ -63,24 +63,9 @@ static func tempt_status() -> TemptStatus:
 	return s
 
 
-## Weak: -[param percent]% damage per stack on the owner's direct hits.
-static func weak_status(percent: int = 10) -> PercentStatus:
-	var s := PercentStatus.new()
-	s.stat = PercentStatus.Stat.DAMAGE_DEALT
-	s.id = &"weak"
-	s.display_name = "Weak"
-	s.percent_per_stack = percent
-	return s
-
-
-static func weak_fx(stacks: int = 1, rule: Targeting.Rule = R.INHERIT) -> ApplyStatusEffect:
-	return apply(weak_status(), rule, stacks)
-
-
-## Frail: -[param percent]% block gained per stack (the same script as Weak, the other stat).
-static func frail_status(percent: int = 10) -> PercentStatus:
-	var s := PercentStatus.new()
-	s.stat = PercentStatus.Stat.BLOCK_GAINED
+## Frail: -[param percent]% damage dealt and -[param percent]% block gained per stack on the owner.
+static func frail_status(percent: int = 10) -> FrailStatus:
+	var s := FrailStatus.new()
 	s.id = &"frail"
 	s.display_name = "Frail"
 	s.percent_per_stack = percent

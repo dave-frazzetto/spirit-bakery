@@ -175,7 +175,7 @@ func _key(s: CombatEngine) -> String:
 			"d%d" % s.cost_discount, "x%d" % s.exile_pile.size()]
 	parts.append(_statuses_key(s.witch))
 	for e: Combatant in s.enemies:
-		# Statuses (sleep, tempt, weak), attack bonus, shield charges, phase and intent are part of the state: a play
+		# Statuses (sleep, tempt, frail), attack bonus, shield charges, phase and intent are part of the state: a play
 		# that only sleeps or tempts an enemy (or spends a shield charge) must not be merged with one that does not.
 		parts.append("%d/%d/p%d/a%d/b%d/s%d/%s" % [e.health, e.block, e.phase, e.action_index, e.attack_bonus,
 				e.shield_charges, _statuses_key(e)])
@@ -228,7 +228,7 @@ func _threat_weight(foe: Combatant, top_rate: float) -> float:
 
 
 ## Average damage per turn [param foe]'s action loop (current phase) deals to its opponents, with its current
-## outgoing modifiers (attack bonus, flat statuses, Weak; see [DamageCalc]). Poison it applies to its opponents counts
+## outgoing modifiers (attack bonus, flat statuses, Frail; see [DamageCalc]). Poison it applies to its opponents counts
 ## as damage (its stacks). Support actions (block, heal, buffs on allies, added cards) count 0.
 static func attack_rate(foe: Combatant) -> float:
 	var loop: Array[EnemyActionData] = foe._action_loop()

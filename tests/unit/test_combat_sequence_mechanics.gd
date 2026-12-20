@@ -134,7 +134,7 @@ func test_moon_phase_pays_once_at_play_time_and_replays_do_not_charge_again() ->
 
 
 func test_moon_phase_is_paid_before_anything_resolves() -> void:
-	var phase: CardData = _moon_phase(1, [K.weak_fx(1)])
+	var phase: CardData = _moon_phase(1, [K.frail_fx(1)])
 	var e: CombatEngine = _engine([phase, _filler(5)])
 	e.gain_moonlight(phase.moon_phase_cost)
 	e.play_card(0)

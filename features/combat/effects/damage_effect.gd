@@ -27,7 +27,7 @@ extends CardEffect
 ## exactly double, never more). As a paid effect it fires only while the entry is lit.
 @export var doubles_on_replay: bool = false
 ## Most damage one hit of this card does to one enemy, counters and multiplier included (Moonfall: 20). The witch's own
-## bonuses and Weak come after it. 0 = no maximum.
+## bonuses and Frail come after it. 0 = no maximum.
 @export_range(0, 999, 1, "or_greater") var max_total: int = 0
 
 
@@ -174,7 +174,7 @@ func describe_paid(inherited: Targeting.Rule, prior: CardEffect = null) -> Strin
 
 
 ## The live numbers of this effect for [param info] (see [method CardEffect.live_text]): the damage of one hit
-## ([code]value[/code], before Sequence Might and Weak, which depend on the target), the number of
+## ([code]value[/code], before Sequence Might and Frail, which depend on the target), the number of
 ## [code]hits[/code] and the pieces of the formula. A doubling card shows its first resolution.
 func _live(info: Dictionary) -> Dictionary:
 	var bonus: int = bonus_amount * _info_count(bonus_per, info)

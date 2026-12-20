@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://core/data_types/card_effect.gd" id="1_r10q1"]
 [ext_resource type="Script" path="res://features/combat/effects/apply_status_effect.gd" id="2_gdi01"]
-[ext_resource type="Resource" path="res://data/statuses/weak.tres" id="3_rbgnd"]
+[ext_resource type="Resource" path="res://data/statuses/frail.tres" id="3_rbgnd"]
 [ext_resource type="Script" path="res://core/data_types/card_data.gd" id="4_aoga0"]
 
 [sub_resource type="Resource" id="Resource_r10q1"]

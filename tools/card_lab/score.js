@@ -1,6 +1,6 @@
 // Card Lab rules: CSV and effect parsing, a small turn simulator and the SCORE formula. No DOM in here, so it also runs in
 // a Web Worker (the page) and in Node (checks). It is a simplified copy of features/combat/logic, not the engine: enemy
-// block, shield charges, Poison, Frail, Sleep and spores are left out. Moonlight is the meter of PRD new-moonlight-meter:
+// block, shield charges, Poison, the block cut of Frail, Sleep and spores are left out. Moonlight is the meter of PRD new-moonlight-meter:
 // +1 after each resolution of a card (cap 15), a spender pays once when played and its paid effects fire on every
 // replay, the meter empties at the end of the turn.
 (function (root) {
@@ -133,14 +133,14 @@
     return {
       draw: shuffle(deck.slice(), rng(seed)), hand: [], disc: [], mana: 0, ml: 0, discount: 0, discountBy: -1,
       block: 0, blockBy: [], shields: [], recoil: [], hitsStopped: 0, hp: HEALTH, seq: [], turn: 0, seed, aim: 0,
-      en: FIGHTS[fight].enemies.map(([hp, loop, loop2]) => ({ hp, max: hp, loop, loop2, step: 0, tempt: -1, smit: [], weak: [] })),
+      en: FIGHTS[fight].enemies.map(([hp, loop, loop2]) => ({ hp, max: hp, loop, loop2, step: 0, tempt: -1, smit: [], frail: [] })),
     };
   }
   function clone(s) {
     return {
       ...s, draw: s.draw.slice(), hand: s.hand.slice(), disc: s.disc.slice(), blockBy: s.blockBy.slice(), shields: s.shields.slice(),
       recoil: s.recoil.slice(), seq: s.seq.map(e => ({ ...e })),
-      en: s.en.map(e => ({ ...e, smit: e.smit.slice(), weak: e.weak.slice() })),
+      en: s.en.map(e => ({ ...e, smit: e.smit.slice(), frail: e.frail.slice() })),
     };
   }
   const intent = e => e.hp <= 0 ? 0 : (e.loop2 && e.hp <= e.max / 2 ? e.loop2 : e.loop)[e.step % (e.loop2 && e.hp <= e.max / 2 ? e.loop2 : e.loop).length];
@@ -249,7 +249,7 @@
         case "add_cards": { const t = pool.findIndex(c => c.id === fx.card); if (t >= 0) for (let i = 0; i < fx.count; i++) s.draw.splice(Math.floor(s.draw.length / 2), 0, t); credit(CAT.other, fx.count, 1); break; }
         case "cleanse": credit(CAT.other, 1, 1); break;
         case "strip_shield": credit(CAT.other, fx.count, 1); break;
-        case "apply_status": if (fx.status === "weak") for (const i of card.sweep ? s.en.keys() : [ctx.target]) if (s.en[i] && s.en[i].hp > 0) for (let k = 0; k < fx.stacks + bonus; k++) s.en[i].weak.push(owner); break;
+        case "apply_status": if (fx.status === "frail") for (const i of card.sweep ? s.en.keys() : [ctx.target]) if (s.en[i] && s.en[i].hp > 0) for (let k = 0; k < fx.stacks + bonus; k++) s.en[i].frail.push(owner); break;
         case "tempt": for (const i of temptTargets(card, fx, s, ctx)) if (s.en[i].tempt < 0) { s.en[i].tempt = owner; worth += 5; } break;
         case "craving": { let n = base + counted + bonus; if (fx.multiplier) n *= count(fx.multiplier, s, entry, ctx); for (const e of s.en) if (e.hp > 0 && e.tempt >= 0) for (let k = 0; k < n; k++) e.smit.push(owner); worth += n; break; }
         // Full Moon: the rest of the sequence resolves again. Never inside another extra resolution, so copies cannot loop.
@@ -328,7 +328,7 @@
     }
   }
 
-  // The enemies act. Returns the damage the witch takes; credits block, shields, Recoil, Weak, Tempt and Craving.
+  // The enemies act. Returns the damage the witch takes; credits block, shields, Recoil, Frail (damage only), Tempt and Craving.
   function enemyPhase(pool, s, led) {
     let taken = 0, stopped = 0;
     const blockGiven = s.blockBy.reduce((a, b) => a + b[1], 0);
@@ -340,20 +340,20 @@
       const raw = intent(e);
       e.step++;
       if (raw > 0) {
-        const weak = Math.max(0, 1 - 0.1 * e.weak.length);
-        const full = Math.floor(raw * weak);
-        for (const o of e.weak) add(o, CAT.prevented, (raw - full) / e.weak.length);
+        const frail = Math.max(0, 1 - 0.1 * e.frail.length);
+        const full = Math.floor(raw * frail);
+        for (const o of e.frail) add(o, CAT.prevented, (raw - full) / e.frail.length);
         // Tempted: it hits the witch AND another enemy picked at random (itself when alone), each hit lowered by 50%;
         // Craving adds only to the hit on the enemy.
         const tempted = e.tempt >= 0;
-        const cut = tempted ? Math.floor(raw * weak * 0.5) : full;
+        const cut = tempted ? Math.floor(raw * frail * 0.5) : full;
         if (tempted) {
           add(e.tempt, CAT.prevented, full - cut);
           const others = s.en.map((x, j) => j).filter(j => j !== i && s.en[j].hp > 0);
           const victim = others.length ? others[Math.floor(rng(s.seed + s.turn * 37 + i)() * others.length)] : i;
-          const hit = Math.floor((raw + e.smit.length) * weak * 0.5);
+          const hit = Math.floor((raw + e.smit.length) * frail * 0.5);
           const dealt = hurt(s, victim, hit).dealt;
-          const own = Math.floor(raw * weak * 0.5);
+          const own = Math.floor(raw * frail * 0.5);
           add(e.tempt, CAT.redirect, dealt * own / Math.max(1, hit));
           for (const o of e.smit) add(o, CAT.redirect, (dealt - dealt * own / Math.max(1, hit)) / e.smit.length);
         }
@@ -369,7 +369,7 @@
           }
         }
       }
-      e.tempt = -1; e.smit = []; e.weak = [];
+      e.tempt = -1; e.smit = []; e.frail = [];
     }
     if (led && blockGiven > 0) for (const [o, n] of s.blockBy) { led.v[o][CAT.block] += blockUsed * n / blockGiven; led.blockMade[o] += n; }
     s.hitsStopped = stopped;
@@ -469,7 +469,7 @@
     },
     "Abilities": {
       wildcard: ["Wildcard", 8, 0, 15], links: ["Link ability (Moon-phase, Fits anywhere, Previous + 1)", 3, 0, 10], enemies: ["Sweep: enemies it hits", 2, 1, 4], shield: ["1 Shield", 5, 0, 12],
-      recoil: ["1 Recoil or Craving", 1.5, 0, 5], tempt: ["Tempt, per enemy", 9, 0, 15], small: ["Small effect (Weak, cleanse, remove a shield, add a card)", 1, 0, 5],
+      recoil: ["1 Recoil or Craving", 1.5, 0, 5], tempt: ["Tempt, per enemy", 9, 0, 15], small: ["Small effect (Frail, cleanse, remove a shield, add a card)", 1, 0, 5],
     },
     "Replays": {
       cheap: ["Cheap card replays: extra times per mana below 2", 0.5, 0, 1.5], cost_replays: ["Expensive card replays: points per cheaper card before it", 1, 0, 3],
@@ -627,7 +627,7 @@
   // Plays a fixed line and reports what happened (used by the checks).
   function scripted(pool, ids, enemies, mana) {
     const s = newFight(pool, [], "crowd", 1);
-    s.en = enemies.map(([hp, atk]) => ({ hp, max: hp, loop: [atk], step: 0, tempt: -1, smit: [], weak: [] }));
+    s.en = enemies.map(([hp, atk]) => ({ hp, max: hp, loop: [atk], step: 0, tempt: -1, smit: [], frail: [] }));
     s.mana = mana ?? MANA; s.hand = ids.map(id => pool.findIndex(c => c.id === id));
     const led = newLedger(pool.length);
     for (let i = 0; i < ids.length; i++) play(pool, s, 0, led, null);

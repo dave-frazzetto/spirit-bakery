@@ -68,7 +68,7 @@ func test_hand_draw() -> void:
 	var spore: CardData = K.card(0, [K.dmg(1, R.SELF)], R.SELF, "Spore")
 	var spored: CardData = K.card(1, []).with_spore(spore)
 	e = K.engine([K.enemy(50)], [plain, spored], _deck(10), [], rules)
-	e.witch.add_status(K.weak_status())
+	e.witch.add_status(K.frail_status())
 	e.take_events()
 	e.end_turn()
 	var events: Array[CombatEvent] = e.take_events()

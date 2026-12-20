@@ -2,7 +2,7 @@ class_name IntentIconSet
 extends Resource
 ## The art of enemy intent icons (and later trait / status badges) by kind (SDD 6 FR-30). A kind with no texture
 ## falls back to the placeholder shapes drawn by the combat view, tinted with [member placeholder_colors].
-## A status uses its status id as its kind (for example &"weak"), with [constant BUFF] / [constant DEBUFF] as the
+## A status uses its status id as its kind (for example &"frail"), with [constant BUFF] / [constant DEBUFF] as the
 ## fallback kind.
 
 const ATTACK: StringName = &"attack"

@@ -602,8 +602,8 @@ func sequence_multiplier() -> float:
 
 
 ## Damage one DamageEffect of [param enemy]'s next action would deal to the witch right now, before block: the
-## same DamageCalc pipeline as EffectContext.deal_damage (base + counter bonus, flat bonuses, Weak, the witch's
-## incoming hooks). The one intent damage formula, so Weak / Frail and damage-order changes show up automatically.
+## same DamageCalc pipeline as EffectContext.deal_damage (base + counter bonus, flat bonuses, Frail, the witch's
+## incoming hooks). The one intent damage formula, so Frail and damage-order changes show up automatically.
 ## Honours the effect's multiplier counter and extra hits (read now, as the action will at resolution), so the number is
 ## damage per hit x hits. Doubling per resolution is x1 here: an enemy action resolves once (times_resolved is 1, 1 << 0)
 ## and the context has no sequence entry, so the base is not doubled.
@@ -1109,8 +1109,8 @@ func _clear_block(who: Combatant) -> void:
 
 
 ## End-of-turn status damage of [param who] (Poison, SDD 6 FR-32): each status's
-## [method StatusEffect.end_of_turn_damage] is lost as health, ignoring block. It is not a hit: no Weak, Moonlight,
-## attack bonus or shields (FR-20 keeps damage over time out of Weak). One DAMAGE event per status (source = target =
+## [method StatusEffect.end_of_turn_damage] is lost as health, ignoring block. It is not a hit: no Frail, Moonlight,
+## attack bonus or shields (FR-20 keeps damage over time out of Frail). One DAMAGE event per status (source = target =
 ## [param who], status = the status). Only the witch ticks for now (the SDD puts Poison on the witch only); called
 ## before [method _expire_statuses], so Poison applied on an enemy turn ticks once at the end of her next turn.
 func _tick_end_of_turn(who: Combatant) -> void:
