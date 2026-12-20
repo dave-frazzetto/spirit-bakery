@@ -654,7 +654,11 @@ func _on_door_entered(slot: int) -> void:
 	if _state != State.TRAVEL:
 		return
 	_set_state(State.EXPLORING)
-	_announce_room()
+	await _announce_room()
+	if _state == State.EXPLORING and not run.ended and _pending_offers() > 0:
+		# Debug "+10 bones" / "+1 level" used during the trip: the levels' offers open now.
+		_set_state(State.FIGHT_INTRO)
+		_start_level_offers(false)
 
 
 ## A press was granted (at the press, or when its reaction ended: then its icons, the Lucky Basket's bonus included, fly

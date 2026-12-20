@@ -32,6 +32,9 @@ var _to: Vector2 = Vector2.ZERO
 var _tween: Tween
 var _hurried: bool = false
 
+## A step (cover, travel, uncover) ended: its tween finished, or [method stop] cut it short.
+signal _step_ended
+
 
 func _ready() -> void:
 	visible = false
@@ -75,14 +78,16 @@ func stop() -> void:
 		_tween.kill()
 	visible = false
 	modulate.a = 0.0
+	_step_ended.emit()
 
 
 func _input(event: InputEvent) -> void:
 	if not visible or _hurried:
 		return
+	# Only a fresh press hurries: the movement key held through the door repeats as echoes, and Esc stays the menu's.
 	var pressed: bool = (event is InputEventKey or event is InputEventMouseButton or event is InputEventScreenTouch \
-		or event is InputEventJoypadButton) and event.is_pressed()
-	if not pressed:
+		or event is InputEventJoypadButton) and event.is_pressed() and not event.is_echo()
+	if not pressed or event.is_action(&"ui_cancel"):
 		return
 	_hurried = true
 	if _tween != null and _tween.is_valid():
@@ -96,7 +101,8 @@ func _play(build: Callable) -> void:
 	_tween = create_tween()
 	_tween.set_speed_scale(hurry_speed if _hurried else 1.0)
 	build.call(_tween)
-	await _tween.finished
+	_tween.finished.connect(_step_ended.emit)
+	await _step_ended
 
 
 func _walk(t: float) -> void:
