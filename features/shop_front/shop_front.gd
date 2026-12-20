@@ -198,7 +198,7 @@ func _ready() -> void:
 	_refresh_cafe()
 	_refresh_state()
 	# A quit inside a session lands here closed: the session already counts as done once it starts.
-	SaveScenes.register(&"shop_front", func() -> Dictionary: return {})
+	SaveScenes.register(self, &"shop_front", func() -> Dictionary: return {})
 	SaveGame.save_now(&"shop")
 
 

@@ -25,14 +25,16 @@ const RESUME_VALIDATORS: Dictionary[StringName, String] = {
 static var _active: Dictionary = {}
 
 
-## Registers the live scene. [param provider] returns the state the scene contributes (empty when none).
+## Registers the live scene. [param owner] is the scene registering (the one [method unregister] must name: a
+## lambda's [method Callable.get_object] is its script, not the scene, so the owner is never read from the provider).
+## [param provider] returns the state the scene contributes (empty when none).
 ## [param continue_as] is the scene id Continue opens instead of this one (empty: this scene). [param manual_save]
 ## false hides the game menu's Save game button (the scene cannot be resumed faithfully yet).
-static func register(scene_id: StringName, provider: Callable, continue_as: StringName = &"",
+static func register(owner: Object, scene_id: StringName, provider: Callable, continue_as: StringName = &"",
 		manual_save: bool = true) -> void:
 	_active = {
 		"id": scene_id, "provider": provider, "continue_as": continue_as,
-		"manual_save": manual_save, "owner": provider.get_object(),
+		"manual_save": manual_save, "owner": owner,
 	}
 
 

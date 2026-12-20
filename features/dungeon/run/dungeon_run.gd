@@ -216,9 +216,9 @@ func _ready() -> void:
 		LiveSession.register_run(_run_control)
 		# Saves: a run on a generated map resumes at its room; one on injected map data (tests) continues in the bakery.
 		if _map_seed < 0:
-			SaveScenes.register(&"dungeon", func() -> Dictionary: return {}, &"bakery", false)
+			SaveScenes.register(self, &"dungeon", func() -> Dictionary: return {}, &"bakery", false)
 		else:
-			SaveScenes.register(&"dungeon", _save_provider)
+			SaveScenes.register(self, &"dungeon", _save_provider)
 		EventBus.game_menu_closed.connect(_on_game_menu_closed)
 		# The pause menu's "Abandon run" (two presses: the first asks "Really leave?").
 		GameMenu.add_scene_action(abandon_text, abandon, abandon_confirm_text)

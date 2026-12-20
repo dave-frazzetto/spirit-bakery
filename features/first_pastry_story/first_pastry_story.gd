@@ -24,7 +24,7 @@ func _exit_tree() -> void:
 
 
 func _ready() -> void:
-	SaveScenes.register(&"first_pastry_story", func() -> Dictionary: return {}, BAKERY_SCENE, false)
+	SaveScenes.register(self, &"first_pastry_story", func() -> Dictionary: return {}, BAKERY_SCENE, false)
 	GameState.set_flag(StoryFacts.FIRST_PASTRY_STORY_FLAG)
 	SaveGame.save_now(&"first_pastry_story")
 	_skip_button.pressed.connect(skip)

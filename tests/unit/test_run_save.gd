@@ -440,7 +440,7 @@ class FakeScene extends RefCounted:
 func test_provider_can_redirect_continue() -> void:
 	var scene := FakeScene.new()
 	scene.payload = {SaveScenes.KEY_CONTINUE_AS: &"bakery"}
-	SaveScenes.register(&"dungeon", scene.state)
+	SaveScenes.register(scene, &"dungeon", scene.state)
 	assert_eq(SaveScenes.snapshot(), {"id": "bakery", "data": {}})
 	SaveScenes.clear()
 
