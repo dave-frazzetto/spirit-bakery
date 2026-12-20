@@ -301,3 +301,12 @@ sets it. The fight is optional. Winning it gives the bones of any fight and owes
 (`RunState.rare_offers_pending`, saved; `DungeonRun` opens it after the level offers with the headline "MINIBOSS SLAIN!").
 The map generator places `miniboss_count` (1) of them on `miniboss_levels` (3 to 5) and a second by `miniboss_extra_chance` (25%), never
 on linked nodes or in one level; the rest of the middle nodes roll among the four perk kinds by weight (`tools/rooms/map_report.gd`).
+
+## Music
+
+A real run (never the prologue) plays two loops of the same length together from its start: `dungeon_exploration.ogg`
+and `dungeon_combat.ogg` in one `AudioStreamSynchronized` on the `DungeonMusic` node (`run/dungeon_music.gd`). Only
+their volumes change: `DungeonRun` calls `set_combat(true)` when an enemy is touched, `set_combat(false)` when the
+fight is won and `fade_out()` when it is lost. Volumes and fade times: `data/dungeon/dungeon_music_settings.tres`
+(`DungeonMusicSettings`); the crossfade maths is `logic/music_mix.gd`. ADR
+`dungeon-music-is-two-synced-loops-crossfaded-by-one-player`.
