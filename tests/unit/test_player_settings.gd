@@ -58,3 +58,55 @@ func test_wrong_value_type_gives_default() -> void:
 	file.close()
 	var s: Node = autofree(SettingsScript.new())
 	assert_false(s.disable_camera_movements)
+
+
+func _master_muted() -> bool:
+	return AudioServer.is_bus_mute(AudioServer.get_bus_index(&"Master"))
+
+
+func after_all() -> void:
+	AudioServer.set_bus_mute(AudioServer.get_bus_index(&"Master"), false)
+
+
+## Rule: muting in the background is on by default.
+func test_mute_in_background_defaults_to_on() -> void:
+	var s: Node = autofree(SettingsScript.new())
+	assert_true(s.mute_in_background)
+
+
+## Rule: the Master bus is silent while the window is in the background, and back when it returns.
+func test_the_master_bus_is_muted_only_while_in_the_background() -> void:
+	var s: Node = autofree(SettingsScript.new())
+	s.persist = false
+	s.set_in_background(true)
+	assert_true(_master_muted())
+	s.set_in_background(false)
+	assert_false(_master_muted())
+
+
+func test_with_the_setting_off_the_background_does_not_mute() -> void:
+	var s: Node = autofree(SettingsScript.new())
+	s.persist = false
+	s.set_mute_in_background(false)
+	s.set_in_background(true)
+	assert_false(_master_muted())
+	s.set_in_background(false)
+
+
+func test_turning_the_setting_off_in_the_background_unmutes_at_once() -> void:
+	var s: Node = autofree(SettingsScript.new())
+	s.persist = false
+	s.set_in_background(true)
+	assert_true(_master_muted())
+	s.set_mute_in_background(false)
+	assert_false(_master_muted())
+	s.set_in_background(false)
+
+
+func test_the_audio_setting_is_saved_and_read_back() -> void:
+	var s: Node = autofree(SettingsScript.new())
+	s.persist = true
+	s.set_mute_in_background(false)
+	var again: Node = autofree(SettingsScript.new())
+	assert_false(again.mute_in_background)
+	assert_false(again.disable_camera_movements, "the other setting keeps its default")
