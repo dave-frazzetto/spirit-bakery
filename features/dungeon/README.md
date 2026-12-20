@@ -178,7 +178,7 @@ down, then up), tokens are never offered. The school weight is kept but has no e
 ## Bones and the shop
 
 A won fight gives `DungeonSettings.bones_per_enemy` bones per enemy of the encounter (`RunState.bones`, lost when the
-run ends). `ui/bone_burst.tscn` (`BoneBurst`) flies them from the vanished group to the HUD's bones target (`DungeonHud.get_bones_target()`: the ankh of Obi's EXP bar, which fills as they land (a level reached opens the crystal ball at once); the count is shown as "Bones: N" at the top of the inventory); each landing bone
+run ends). `ui/bone_burst.tscn` (`BoneBurst`) flies them from the vanished group to the HUD's bones target (`DungeonHud.get_bones_target()`: the ankh of Obi's EXP bar, which fills as they land (a level reached opens the crystal ball at once); the spendable count is shown beside the health bar, also held back until they land, and as "Bones: N" at the top of the inventory); each landing bone
 plays `assets/audio/sfx/bone_dlin.wav` (built by `tools/sfx/generate_bone_sfx.py`) a step higher. Flight and sound
 tunables are exports on that scene. The level-up offers wait until the bones land.
 
@@ -229,11 +229,16 @@ block (`SaveFile.SAVE_VERSION`). Fight effects (Obi's Paw, Moonlight, damage per
 `move_left/right/up/down` (A D W S, arrows), `interact` (E, Space), `toggle_map` (M, Tab), `inventory` (I; I or Esc closes it). No controller support yet.
 
 The inventory is the shared `core/ui/inventory_view.tscn` (`InventoryView`, also the bakery pantry). It shows everything
-in `GameState` and marks this run's gains (`RunState.gains_by_ingredient`) with "+N this run", and the run's bones ("Bones: N", `InventoryView.set_run_bones`). It opens with `I`, the touch Bag
-button or the HUD's Inventory button (beside Deck). Like the map it opens only
+in `GameState` and marks this run's gains (`RunState.gains_by_ingredient`) with "+N this run", and the run's bones ("Bones: N", `InventoryView.set_run_bones`). It opens with `I` or the HUD's bag
+button (end of the EXP row; in touch mode it is the only on-screen way, with a finger-sized tap area). Like the map it opens only
 while exploring (not during a fight, reward, perk overlay, the map or the deck overlay) and exploring pauses while it is open.
 
-HUD (`run/dungeon_hud.tscn`): health, Deck and Inventory; the GameMenu corner button sits in the bar's right slot.
+HUD (`run/dungeon_hud.tscn`): health and Obi's EXP; at the end of the health row a bone counter (the spendable
+`RunState.bones`, held back while bones fly like the EXP bar and bumped on landing), at the end of the EXP row the bag
+button (`ui/hud_bag_button.gd`: a code-drawn randoseru (`HudIcon.Shape.BAG`), the units of every ingredient owned,
+`GameState.total_ingredient_count()`, and an "(I)" hint hidden in touch mode; it opens the inventory;
+`get_bag_target()`, `hold_ingredients` / `land_ingredients` let ingredients fly into it); Deck; the GameMenu corner
+button sits in the bar's right slot (ADR `the-dungeon-hud-counts-bones-and-ingredients-beside-the-meters-the-bag-is-the-inventory-button`).
 Abandoning is the pause menu's "Abandon run" action (two presses: "Really leave?"), not in the prologue:
 `DungeonRun.abandon()` works from any state (exploring, map, inventory, dialogue, mid-fight, reward, perk), frees a
 running fight or perk overlay, ends the run as lost (no Obi line, gathered items kept) and goes to the bakery (ADR

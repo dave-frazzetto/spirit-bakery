@@ -19,6 +19,11 @@ const DEFAULT_PATH := "res://data/ui/touch_settings.tres"
 ## Scale of the card in the long-press card inspector (1 = hand size).
 @export_range(1.0, 4.0, 0.05) var inspector_card_scale: float = 1.8
 
+@export_group("HUD")
+## The smallest tap area (game pixels) of a small HUD button such as the dungeon's bag; it grows around the button,
+## the drawing stays as it is.
+@export var hud_tap_min_size: Vector2 = Vector2(120, 96)
+
 @export_group("Combat")
 ## Scale of a selected (tapped) hand card, grown from its bottom edge so its text is readable.
 @export_range(1.0, 2.5, 0.05) var selected_card_scale: float = 1.25

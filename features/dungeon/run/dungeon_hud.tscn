@@ -4,6 +4,8 @@
 [ext_resource type="Script" path="res://core/ui/touch/touch_only.gd" id="3"]
 [ext_resource type="Script" path="res://core/ui/touch/touch_action_button.gd" id="4"]
 [ext_resource type="Script" path="res://features/dungeon/ui/hud_icon.gd" id="5"]
+[ext_resource type="Script" path="res://features/dungeon/ui/bone_icon.gd" id="6"]
+[ext_resource type="Script" path="res://features/dungeon/ui/hud_bag_button.gd" id="7"]
 
 [sub_resource type="StyleBoxFlat" id="HealthFill"]
 bg_color = Color(0.85, 0.25, 0.3, 1)
@@ -32,6 +34,22 @@ corner_radius_top_left = 14
 corner_radius_top_right = 14
 corner_radius_bottom_right = 14
 corner_radius_bottom_left = 14
+
+[sub_resource type="StyleBoxEmpty" id="BagNormal"]
+
+[sub_resource type="StyleBoxFlat" id="BagHover"]
+bg_color = Color(1, 0.9, 1, 0.12)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="BagPressed"]
+bg_color = Color(1, 0.9, 1, 0.24)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
 
 [sub_resource type="StyleBoxFlat" id="StickBase"]
 bg_color = Color(0.1, 0.08, 0.16, 0.35)
@@ -189,6 +207,29 @@ text = "40 / 40"
 horizontal_alignment = 1
 vertical_alignment = 1
 
+[node name="BoneCounter" type="HBoxContainer" parent="TopBar/Row/Meters/HealthRow"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Bones"
+theme_override_constants/separation = 6
+
+[node name="BoneIcon" type="Control" parent="TopBar/Row/Meters/HealthRow/BoneCounter"]
+custom_minimum_size = Vector2(40, 40)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("6")
+tilt_degrees = -35.0
+
+[node name="BonesLabel" type="Label" parent="TopBar/Row/Meters/HealthRow/BoneCounter"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"TextButtonBold"
+theme_override_colors/font_color = Color(0.98, 0.95, 0.86, 1)
+theme_override_colors/font_outline_color = Color(0.1, 0.07, 0.05, 1)
+theme_override_constants/outline_size = 6
+text = "0"
+vertical_alignment = 1
+
 [node name="ExpRow" type="HBoxContainer" parent="TopBar/Row/Meters"]
 layout_mode = 2
 theme_override_constants/separation = 10
@@ -228,6 +269,56 @@ text = "Lv 0"
 horizontal_alignment = 1
 vertical_alignment = 1
 
+[node name="BagButton" type="Button" parent="TopBar/Row/Meters/ExpRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+size_flags_vertical = 4
+tooltip_text = "Ingredients"
+focus_mode = 0
+theme_override_styles/normal = SubResource("BagNormal")
+theme_override_styles/hover = SubResource("BagHover")
+theme_override_styles/pressed = SubResource("BagPressed")
+theme_override_styles/hover_pressed = SubResource("BagPressed")
+theme_override_styles/focus = SubResource("BagNormal")
+script = ExtResource("7")
+
+[node name="Content" type="HBoxContainer" parent="TopBar/Row/Meters/ExpRow/BagButton"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="BagIcon" type="Control" parent="TopBar/Row/Meters/ExpRow/BagButton/Content"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 40)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("5")
+shape = 2
+fill_color = Color(0.82, 0.14, 0.18, 1)
+
+[node name="IngredientsLabel" type="Label" parent="TopBar/Row/Meters/ExpRow/BagButton/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"TextButtonBold"
+theme_override_colors/font_color = Color(1, 0.94, 0.9, 1)
+theme_override_colors/font_outline_color = Color(0.15, 0.03, 0.05, 1)
+theme_override_constants/outline_size = 6
+text = "0"
+vertical_alignment = 1
+
+[node name="KeyHint" type="Label" parent="TopBar/Row/Meters/ExpRow/BagButton/Content"]
+layout_mode = 2
+theme_type_variation = &"TextSmall"
+theme_override_colors/font_color = Color(0.85, 0.8, 0.95, 0.85)
+text = "(I)"
+vertical_alignment = 1
+
 [node name="RoomSpacer" type="Control" parent="TopBar/Row"]
 layout_mode = 2
 size_flags_horizontal = 3
@@ -241,15 +332,6 @@ layout_mode = 2
 size_flags_vertical = 4
 focus_mode = 0
 text = "Deck (0)"
-
-[node name="InventoryButton" type="Button" parent="TopBar/Row"]
-theme_type_variation = &"ButtonBody"
-unique_name_in_owner = true
-custom_minimum_size = Vector2(200, 60)
-layout_mode = 2
-size_flags_vertical = 4
-focus_mode = 0
-text = "Inventory"
 
 [node name="MenuSlot" type="Control" parent="TopBar/Row"]
 custom_minimum_size = Vector2(84, 0)
@@ -344,18 +426,6 @@ theme_override_styles/focus = SubResource("TouchButton")
 text = "Map"
 script = ExtResource("4")
 action = &"toggle_map"
-
-[node name="BagButton" type="Button" parent="TouchControls/Buttons/Row"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(118, 118)
-layout_mode = 2
-theme_override_styles/normal = SubResource("TouchButton")
-theme_override_styles/hover = SubResource("TouchButton")
-theme_override_styles/pressed = SubResource("TouchButtonPressed")
-theme_override_styles/focus = SubResource("TouchButton")
-text = "Bag"
-script = ExtResource("4")
-action = &"inventory"
 
 [node name="InteractButton" type="Button" parent="TouchControls/Buttons"]
 theme_type_variation = &"ButtonTitle"

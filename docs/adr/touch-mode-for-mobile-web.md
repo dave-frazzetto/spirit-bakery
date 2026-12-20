@@ -50,7 +50,7 @@ on `InputMode.is_touch()`, so the mouse and keyboard code paths are unchanged.
   it, anywhere else puts it back. Dragging works as with the mouse. The scene reads the finger itself and picks hand
   cards by where they are drawn (Godot picks overlapping controls by tree order, not z order).
 - On-screen controls press the same Input Map actions as the keys (`TouchActionButton`), inside `TouchOnly`
-  containers: the dungeon gets Godot 4.7's `VirtualJoystick` (left half, appears under the thumb), Map, Bag and a big
+  containers: the dungeon gets Godot 4.7's `VirtualJoystick` (left half, appears under the thumb), Map, Bag (later the top bar's bag button, ADR `the-dungeon-hud-counts-bones-and-ingredients-beside-the-meters-the-bag-is-the-inventory-button`) and a big
   Gather / Use button shown only while something is in reach (`RoomWorld.interaction_changed`); a tap anywhere closes
   the map. Pastry Time takes any finger anywhere as the rhythm press (the calibration absorbs touch latency) and gets a
   pause button. Recipes are added with one tap.
