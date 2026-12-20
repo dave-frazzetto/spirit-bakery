@@ -22,6 +22,7 @@ func _stock_plenty() -> void:
 
 ## [param demo_seen]: the espresso onboarding demo was already seen (the other tests brew without it).
 func _open_shop_front(demo_seen: bool = true) -> ShopFront:
+	see_shop_onboarding()
 	GameState.set_flag(EspressoTourPlan.ESPRESSO_SEEN, demo_seen)
 	GameState.set_flag(EspressoTourPlan.MILK_SEEN, demo_seen)
 	_grant(&"unlocks_espresso_machine")

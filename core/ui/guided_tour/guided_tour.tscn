@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://core/ui/touch/touch_text.gd" id="touch_text"]
-[ext_resource type="Script" path="res://features/bakery/onboarding_tour.gd" id="1"]
+[ext_resource type="Script" path="res://core/ui/guided_tour/guided_tour.gd" id="1"]
 
 [sub_resource type="StyleBoxFlat" id="frame_style"]
 draw_center = false
@@ -44,7 +44,7 @@ content_margin_top = 2.0
 content_margin_right = 16.0
 content_margin_bottom = 2.0
 
-[node name="OnboardingTour" type="Control"]
+[node name="GuidedTour" type="Control"]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0

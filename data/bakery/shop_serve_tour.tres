@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="TourSteps" format=3]
+
+[ext_resource type="Script" uid="uid://chn365akgyox4" path="res://core/data_types/tour_steps.gd" id="1"]
+[ext_resource type="Script" uid="uid://502aq7i8ver0" path="res://core/data_types/tour_step.gd" id="2"]
+
+[sub_resource type="Resource" id="step_bubble"]
+script = ExtResource("2")
+area = &"bubble"
+line = "Our first guest! The bubble shows what they would like, and the little clock shows how long they will wait for it."
+
+[sub_resource type="Resource" id="step_counter"]
+script = ExtResource("2")
+area = &"counter"
+line = "Go to this end of the counter, press E and pick up the same pastry."
+touch_line = "Go to this end of the counter, tap the button and pick up the same pastry."
+
+[sub_resource type="Resource" id="step_table"]
+script = ExtResource("2")
+area = &"table"
+line = "Then carry it to their table and press E to serve it. Happy guests pay us and make the shop more popular. Wrong or late orders do the opposite, so watch the clocks!"
+touch_line = "Then carry it to their table and tap the button to serve it. Happy guests pay us and make the shop more popular. Wrong or late orders do the opposite, so watch the clocks!"
+
+[resource]
+script = ExtResource("1")
+steps = Array[ExtResource("2")]([SubResource("step_bubble"), SubResource("step_counter"), SubResource("step_table")])

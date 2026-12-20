@@ -33,7 +33,8 @@ const LEVEL_REVEAL_FLAG := &"level_reveal_seen"
 ## Story flags set by "End game at bakery" on top of [member fresh_game_flags] and of every save-scoped once-only
 ## story beat flag of data/story (all onboarding counts as seen). Flags no story beat records, such as Obi's tour.
 @export var end_game_flags: Array[StringName] = [&"night_shift_tour_seen", &"espresso_tour_seen",
-		&"milk_tour_seen", StoryFacts.FIRST_PASTRY_STORY_FLAG, LEVEL_REVEAL_FLAG, MoonlightOnboarding.FLAG]
+		&"milk_tour_seen", StoryFacts.FIRST_PASTRY_STORY_FLAG, LEVEL_REVEAL_FLAG, MoonlightOnboarding.FLAG,
+		ShopOnboarding.OPEN_FLAG, ShopOnboarding.SERVE_FLAG, ShopOnboarding.SLEEP_FLAG]
 ## Highest day the "Jump to day" control offers.
 @export_range(1, 60) var max_jump_day: int = 10
 ## Obols the end game starts with.

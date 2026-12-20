@@ -10,6 +10,9 @@ extends Node3D
 ## [constant StoryTriggers.PLANNING_WITHOUT_INGREDIENTS] (its beat is once per run, so reopening the book for the
 ## upgrades does not replay it). The first time something can be planned, Obi's tour of the panel plays (15).
 ##
+## The shop's onboarding ([ShopOnboarding]): after the first bake the shop door glows until the first guest was served
+## there, and a witch who comes home from her first shop session without having seen Obi's Go to sleep line gets it here.
+##
 ## The day loop (PRD bakery-day-loop): the cauldron allows one preparation a day (cold, with a note, once done: PRD
 ## spell-book-planning FR-1), and the DayHud shows the day, the Obols and the Go to sleep moon. On waking the summary of
 ## yesterday's sales shows first. The panels are overlays on a CanvasLayer over the room: while one (or the summary, the
@@ -21,6 +24,12 @@ const SHOP_FRONT_SCENE := &"shop_front"
 ## Story flag: the first defeat's bakery part is due or its cauldron glow is on (set by that beat's first part,
 ## cleared when the witch uses the cauldron). Quitting and continuing keeps it.
 const HINT_FLAG := &"first_defeat_hint"
+
+@export_group("Tours")
+## Obi's tour of the spell book's recipes.
+@export var recipe_tour: TourSteps = preload("res://data/night_shift/tour_steps.tres")
+## Obi points at the Go to sleep moon after the first shop session.
+@export var sleep_tour: TourSteps = preload("res://data/bakery/sleep_tour.tres")
 
 @export_group("Prompts")
 ## Floating prompts (keyboard).
@@ -63,7 +72,7 @@ const HINT_FLAG := &"first_defeat_hint"
 @onready var _planning_panel: PlanningPanel = %PlanningPanel
 @onready var _inventory_panel: InventoryView = %InventoryPanel
 @onready var _compost_panel: CompostPanel = %CompostPanel
-@onready var _tour: OnboardingTour = %OnboardingTour
+@onready var _tour: GuidedTour = %GuidedTour
 ## Full-screen control that swallows mouse clicks while a dialogue overlay is up.
 @onready var _blocker: Control = %InputBlocker
 
@@ -82,6 +91,7 @@ func _ready() -> void:
 	_camera.snap()
 	_planning_panel.appeared.connect(_on_planning_appeared)
 	_summary_popup.closed.connect(_on_summary_closed)
+	_tour.target_pressed.connect(_on_tour_target_pressed)
 	_planning_panel.hide()
 	_inventory_panel.hide()
 	_compost_panel.hide()
@@ -105,6 +115,7 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
+	_check_onboarding()
 	_check_interactions()
 
 
@@ -293,7 +304,28 @@ func _on_summary_closed() -> void:
 
 func _on_planning_appeared() -> void:
 	if _planning_panel.visible and not DialogueManager.is_playing():
-		_tour.maybe_start(_planning_panel)
+		# Obi's recipe tour: never seen and something can be planned (SDD 16.2).
+		if BookTabs.tour_may_start() and _planning_panel.has_addable_recipe() \
+				and _tour.play(recipe_tour, _planning_panel.highlight_rect, BookTabs.TOUR_FLAG):
+			BookTabs.record_onboarding()
+
+
+## The shop's onboarding in the kitchen: the shop door's glow, and the Go to sleep line when it is still due.
+func _check_onboarding() -> void:
+	_shop_door.set_hint(ShopOnboarding.door_hint_due())
+	if not ShopOnboarding.sleep_tour_due() or _left or is_panel_open() or SceneRouter.is_changing():
+		return
+	if _tour.play(sleep_tour, _tour_area, ShopOnboarding.SLEEP_FLAG):
+		_day_hud.sleep_button().set_hint(true)
+
+
+func _tour_area(_area: StringName) -> Rect2:
+	return _day_hud.sleep_button().get_global_rect()
+
+
+## The moon was clicked while Obi pointed at it.
+func _on_tour_target_pressed(_area: StringName) -> void:
+	_day_hud.sleep_button().go_to_sleep()
 
 
 ## The arrival's story: the visit's beats play (the first defeat's bakery part among them), then the cauldron glows

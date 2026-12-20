@@ -192,6 +192,8 @@ func load_layout(instance: Node, node: MapNodeData, next_nodes: Array[MapNodeDat
 		instance.free()
 		return
 	_place_well(node)
+	for supply: Node in _layout.find_all(RecipeSupplySpots):
+		(supply as RecipeSupplySpots).build(DayCycle.book())
 	_doors.assign(_layout.find_all(ExitDoor))
 	_spots.assign(_layout.find_all(GatheringSpot))
 	var centrepieces: Array[Node] = _layout.find_all(Centrepiece)

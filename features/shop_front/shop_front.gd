@@ -24,6 +24,9 @@ extends Node3D
 ## finished drink goes into her hands ([method CafeSession.hold_item]), not bound to the ticket's guest: she serves it
 ## at a table like a pastry (the chair whose drink bubble it matches first). A drink nobody wants is poured away at
 ## the counter or the machine.
+## [br]Onboarding ([ShopOnboarding], each part once per save): on the first visit with pastries Obi shows them and the
+## sign, at the first seated guest's bubble he shows how to serve (the cafe is frozen meanwhile), and after the first
+## session's end card he points at the Go to sleep moon. The lines are [TourSteps] data.
 
 ## The spirit prefab (guests).
 @export var shopper_scene: PackedScene
@@ -43,6 +46,19 @@ extends Node3D
 @export_range(0.0, 5.0, 0.1) var refused_seconds: float = 1.6
 ## Metres above the witch's head where the carried item's badge hangs.
 @export_range(0.0, 2.0, 0.05) var held_item_height: float = 0.3
+
+@export_group("Tours")
+## First visit with the shop ready to open.
+@export var open_tour: TourSteps = preload("res://data/bakery/shop_open_tour.tres")
+## The first seated guest who wants a pastry.
+@export var serve_tour: TourSteps = preload("res://data/bakery/shop_serve_tour.tres")
+## After the first session.
+@export var sleep_tour: TourSteps = preload("res://data/bakery/sleep_tour.tres")
+## Size in metres of the box highlighted round the pastry shelf, the sign, the counter's tray and a guest's table.
+@export var shelf_box: Vector3 = Vector3(4.2, 2.0, 0.6)
+@export var sign_box: Vector3 = Vector3(1.8, 0.8, 0.3)
+@export var counter_box: Vector3 = Vector3(2.0, 1.2, 1.0)
+@export var table_box: Vector3 = Vector3(3.0, 2.0, 1.2)
 
 @export_group("Sign")
 @export var open_sign_text: String = "OPEN"
@@ -130,6 +146,8 @@ class BubbleAnchor:
 @onready var _espresso_machine: Node3D = %EspressoMachine
 @onready var _espresso_spot: WorldSpot = %EspressoSpot
 @onready var _espresso: EspressoGame = %EspressoGame
+@onready var _shelf: Node3D = %DisplayShelf
+@onready var _tour: GuidedTour = %GuidedTour
 
 ## Today's live session, null until the witch opens the shop.
 var session: CafeSession = null
@@ -152,6 +170,8 @@ var _panels_hidden: bool = false
 var _left: bool = false
 ## The drink bubbles the ticket rail shows, oldest first.
 var _rail_bubbles: Array[CafeSession.Bubble] = []
+## The guest the serving tour talks about, -1 for none.
+var _tour_guest: int = -1
 
 
 func _ready() -> void:
@@ -170,8 +190,10 @@ func _ready() -> void:
 	_hud.ticket_rail_closed.connect(close_ticket_rail)
 	_hud.end_card_continued.connect(continue_after_card)
 	_espresso.drink_finished.connect(_on_drink_finished)
-	_espresso.tour_started.connect(_on_espresso_tour_toggled.bind(true))
-	_espresso.tour_ended.connect(func(_skipped: bool) -> void: _on_espresso_tour_toggled(false))
+	_espresso.tour_started.connect(_freeze_guests.bind(true))
+	_espresso.tour_ended.connect(func(_skipped: bool) -> void: _freeze_guests(false))
+	_tour.ended.connect(func(_skipped: bool) -> void: _freeze_guests(false))
+	_tour.target_pressed.connect(_on_tour_target_pressed)
 	EventBus.bakery_upgrades_changed.connect(_refresh_cafe)
 	_refresh_cafe()
 	_refresh_state()
@@ -181,8 +203,9 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	# The espresso onboarding demo freezes the whole cafe (clocks, arrivals, walkers) while it plays.
-	if (is_session_running() or _ending()) and not _espresso.is_tour_playing():
+	_check_onboarding()
+	# The onboarding (Obi's tour, the espresso demo) freezes the whole cafe (clocks, arrivals, walkers) while it plays.
+	if (is_session_running() or _ending()) and not _espresso.is_tour_playing() and not _tour.is_running():
 		_tick(delta)
 	_place_bubbles()
 	_place_held()
@@ -363,9 +386,9 @@ func _open_espresso_on(bubble: CafeSession.Bubble) -> void:
 	_espresso.play_tour(parts)
 
 
-## The espresso onboarding demo started or ended: the guests stop or go on walking.
-func _on_espresso_tour_toggled(playing: bool) -> void:
-	_customers.process_mode = Node.PROCESS_MODE_DISABLED if playing else Node.PROCESS_MODE_INHERIT
+## An onboarding started or ended: the guests stop or go on walking.
+func _freeze_guests(frozen: bool) -> void:
+	_customers.process_mode = Node.PROCESS_MODE_DISABLED if frozen else Node.PROCESS_MODE_INHERIT
 
 
 func _open_ticket_rail(bubbles: Array[CafeSession.Bubble]) -> void:
@@ -865,6 +888,71 @@ static func _is_live(node: Variant) -> bool:
 	return is_instance_valid(node) and not (node as Node).is_queued_for_deletion()
 
 
+#region Onboarding
+## Starts the part of Obi's tour that is due now, once nothing else is in the way.
+func _check_onboarding() -> void:
+	if _left or _panel_open() or SceneRouter.is_changing():
+		return
+	if session == null and can_open() and ShopOnboarding.open_tour_due():
+		_tour.play(open_tour, _tour_area, ShopOnboarding.OPEN_FLAG)
+	elif is_session_running() and ShopOnboarding.serve_tour_due():
+		_tour_guest = _first_pastry_guest()
+		if _tour_guest >= 0 and _tour.play(serve_tour, _tour_area, ShopOnboarding.SERVE_FLAG):
+			_freeze_guests(true)
+	elif not is_session_running() and not _ending() and ShopOnboarding.sleep_tour_due():
+		if _tour.play(sleep_tour, _tour_area, ShopOnboarding.SLEEP_FLAG):
+			_hud.get_day_hud().sleep_button().set_hint(true)
+
+
+## A guest whose bubble shows and still asks for a pastry, -1 for none.
+func _first_pastry_guest() -> int:
+	for id: int in _guests:
+		var guest: CafeSession.Guest = session.guest(id)
+		if guest == null or not is_instance_valid(_guests[id].bubble):
+			continue
+		for bubble: CafeSession.Bubble in guest.bubbles:
+			if bubble.kind == CafeSession.ItemKind.PASTRY and bubble.state == CafeSession.BubbleState.OPEN:
+				return id
+	return -1
+
+
+## Where the tour's areas are on screen.
+func _tour_area(area: StringName) -> Rect2:
+	match area:
+		&"pastries":
+			return _screen_box(_shelf.global_position, shelf_box)
+		&"sign":
+			return _screen_box(_sign.global_position - Vector3.UP * sign_box.y * 0.5, sign_box)
+		&"counter":
+			return _screen_box(_tray_spot.global_position, counter_box)
+		&"bubble":
+			var bubble: GuestBubble = guest_bubble(_tour_guest)
+			return bubble.get_global_rect() if bubble != null else Rect2()
+		&"table":
+			var guest: CafeSession.Guest = session.guest(_tour_guest) if session != null else null
+			var table: CafeTable = table_of_seat(guest.seat) if guest != null else null
+			return _screen_box(table.global_position, table_box) if table != null else Rect2()
+		&"sleep":
+			return _hud.get_day_hud().sleep_button().get_global_rect()
+	return Rect2()
+
+
+## The screen rectangle round a box of [param box] metres standing on [param foot].
+func _screen_box(foot: Vector3, box: Vector3) -> Rect2:
+	var world := AABB(foot - Vector3(box.x, 0.0, box.z) * 0.5, box)
+	var rect := Rect2(_screen_point(world.get_endpoint(0)), Vector2.ZERO)
+	for i: int in range(1, 8):
+		rect = rect.expand(_screen_point(world.get_endpoint(i)))
+	return rect
+
+
+## The moon was clicked while Obi pointed at it.
+func _on_tour_target_pressed(area: StringName) -> void:
+	if area == &"sleep":
+		_hud.get_day_hud().sleep_button().go_to_sleep()
+#endregion
+
+
 #region Witch, interactions, state
 func _refresh_held() -> void:
 	var item: CafeSession.Item = session.held_item() if session != null and not _card_shown else null
@@ -887,7 +975,7 @@ func _place_held() -> void:
 
 func _panel_open() -> bool:
 	return is_tray_open() or is_ticket_rail_open() or _hud.is_leave_confirm_shown() or is_end_card_shown() \
-			or is_espresso_open()
+			or is_espresso_open() or _tour.is_running()
 
 
 func _check_interactions() -> void:

@@ -150,6 +150,17 @@ session and cafe pastries, (3) espresso mini game, espresso only, (4) milk drink
   turns brown and smokes, a drink nobody orders gets a red cross, and the trash bin pulses until the ruined item goes
   in. Pacing is tunable on `EspressoTour`; which parts play is the node-free `EspressoTourPlan`.
 
+### Shop onboarding
+
+- FR-32 Serving is taught once per save by Obi, in the same spotlight tour as the spell book's recipes (`GuidedTour` in
+  `core/ui/guided_tour/`, lines in `data/bakery/*_tour.tres`). After the first bake the bakery's shop door glows until
+  the serving part was seen. In the shop: on arrival he shows the pastries and the sign; at the first seated guest who
+  wants a pastry he shows the bubble, the counter and the table, with the cafe frozen; once the session has ended and
+  its card is closed (or back in the bakery, when she left) he points at the Go to sleep moon: she wakes up in the real
+  world and will be back next night. Clicking the moon there sleeps at once, otherwise it keeps a breathing ring. Each
+  part has its own story flag, set when it ends or is skipped (`ShopOnboarding` in `core/day/`); the debug end game and
+  Jump to day set them. It does not count as the day's spell book onboarding.
+
 ### Drinks in guest orders (stage 5)
 
 - FR-28 `DrinkData` (`core/data_types/drink_data.gd`): id, display name, icon or placeholder colour, shots, needs
