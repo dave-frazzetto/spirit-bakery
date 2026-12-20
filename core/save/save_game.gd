@@ -136,6 +136,12 @@ func delete_save() -> void:
 	EventBus.save_deleted.emit()
 
 
+func _exit_tree() -> void:
+	# Quitting: no scene is live any more. A Callable left in the static registry would outlive the engine's teardown
+	# and crash it (recursive_mutex lock failed on exit).
+	SaveScenes.clear()
+
+
 func _notification(what: int) -> void:
 	if not enabled:
 		return

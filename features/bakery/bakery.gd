@@ -109,7 +109,7 @@ func _ready() -> void:
 	if GameState.last_day_summary != null:
 		_summary_popup.show_summary(GameState.last_day_summary)
 	# Autosave on arrival: waking up, back from a run, after the intro or Pastry Time (before the story beat awaits).
-	SaveScenes.register(&"bakery", func() -> Dictionary: return {})
+	SaveScenes.register(self, &"bakery", func() -> Dictionary: return {})
 	SaveGame.save_now(&"wake" if GameState.last_day_summary != null else &"bakery")
 	_after_arrival()
 

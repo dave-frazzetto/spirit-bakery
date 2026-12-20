@@ -130,7 +130,7 @@ func _ready() -> void:
 	_refresh_hint()
 	_plan = GameState.pending_shift
 	# A quit mid-song means the shift never happened: Continue lands in the bakery, nothing consumed, no autosave here.
-	SaveScenes.register(&"pastry_time", func() -> Dictionary: return {}, &"bakery")
+	SaveScenes.register(self, &"pastry_time", func() -> Dictionary: return {}, &"bakery")
 	if _plan == null:
 		var batches: Array[RecipeData] = [fallback_recipe]
 		_plan = ShiftPlan.new(batches)

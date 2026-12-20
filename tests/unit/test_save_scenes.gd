@@ -25,7 +25,7 @@ func test_nothing_registered_has_an_empty_snapshot() -> void:
 
 func test_snapshot_carries_the_scene_id_and_its_data() -> void:
 	var scene := FakeScene.new()
-	SaveScenes.register(&"bakery", scene.state)
+	SaveScenes.register(scene, &"bakery", scene.state)
 	assert_true(SaveScenes.has_active())
 	var snap: Dictionary = SaveScenes.snapshot()
 	assert_eq(snap["id"], "bakery")
@@ -34,22 +34,22 @@ func test_snapshot_carries_the_scene_id_and_its_data() -> void:
 
 func test_continue_as_replaces_the_id() -> void:
 	var scene := FakeScene.new()
-	SaveScenes.register(&"pastry_time", scene.state, &"bakery")
+	SaveScenes.register(scene, &"pastry_time", scene.state, &"bakery")
 	assert_eq(SaveScenes.snapshot()["id"], "bakery")
 
 
 func test_a_newer_scene_replaces_the_active_one() -> void:
 	var a := FakeScene.new()
 	var b := FakeScene.new()
-	SaveScenes.register(&"bakery", a.state)
-	SaveScenes.register(&"shop_front", b.state)
+	SaveScenes.register(a, &"bakery", a.state)
+	SaveScenes.register(b, &"shop_front", b.state)
 	assert_eq(SaveScenes.snapshot()["id"], "shop_front")
 
 
 func test_unregister_by_a_non_owner_is_ignored() -> void:
 	var a := FakeScene.new()
 	var b := FakeScene.new()
-	SaveScenes.register(&"shop_front", b.state)
+	SaveScenes.register(b, &"shop_front", b.state)
 	SaveScenes.unregister(&"bakery", a)
 	assert_true(SaveScenes.has_active(), "wrong id and owner")
 	SaveScenes.unregister(&"shop_front", a)
@@ -58,8 +58,15 @@ func test_unregister_by_a_non_owner_is_ignored() -> void:
 	assert_false(SaveScenes.has_active())
 
 
+func test_a_lambda_provider_unregisters_by_its_owner() -> void:
+	var scene := FakeScene.new()
+	SaveScenes.register(scene, &"bakery", func() -> Dictionary: return {})
+	SaveScenes.unregister(&"bakery", scene)
+	assert_false(SaveScenes.has_active(), "the owner named at register, not the lambda's script")
+
+
 func test_manual_save_flag() -> void:
 	var scene := FakeScene.new()
-	SaveScenes.register(&"dungeon", scene.state, &"bakery", false)
+	SaveScenes.register(scene, &"dungeon", scene.state, &"bakery", false)
 	assert_true(SaveScenes.has_active())
 	assert_false(SaveScenes.can_manual_save())

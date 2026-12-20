@@ -96,7 +96,7 @@ func _ready() -> void:
 		_result = _fake_result()
 	# Continue goes where the Continue button does (the results are applied exactly once): the bakery, or the storyboard
 	# when the player quits here after their first bake.
-	SaveScenes.register(&"shift_results", func() -> Dictionary: return {}, _next_scene())
+	SaveScenes.register(self, &"shift_results", func() -> Dictionary: return {}, _next_scene())
 	NightShift.apply(_result, balance)
 	SaveGame.save_now(&"results")
 	_meter.setup(balance)
