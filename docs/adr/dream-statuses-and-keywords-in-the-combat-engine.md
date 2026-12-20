@@ -17,6 +17,8 @@ deciders: []
 
 Amended by [statuses-last-until-the-end-of-their-owner-s-turn-and-stack](statuses-last-until-the-end-of-their-owner-s-turn-and-stack.md): durations, wake status and permanent statuses are gone; Sleep and Charm are dormant (no card uses them).
 
+Amended by [tempt-hits-the-witch-and-a-second-target-at-half](tempt-hits-the-witch-and-a-second-target-at-half.md): Charm is now Tempt (status Tempted, `TemptStatus`) and no longer flips `opponents_of` / `allies_of`; a Tempted enemy hits the witch and a second target at half.
+
 
 Accepted
 

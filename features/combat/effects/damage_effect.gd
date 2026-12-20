@@ -12,7 +12,7 @@ extends CardEffect
 @export_range(0, 999, 1, "or_greater") var amount: int = 2
 ## Rude Awakening: extra damage when this hit wakes a sleeping target (0 = the hit just wakes it).
 @export_range(0, 999, 1, "or_greater") var awakening_bonus: int = 0
-## What the bonus counts (cards in the sequence, sleeping or charmed enemies).
+## What the bonus counts (cards in the sequence, sleeping or tempted enemies).
 @export var bonus_per: CardEffect.Counter = CardEffect.Counter.NONE
 ## Damage added per counted thing.
 @export_range(0, 999, 1, "or_greater") var bonus_amount: int = 0
@@ -33,15 +33,30 @@ extends CardEffect
 
 func apply(ctx: Object) -> void:
 	var c: EffectContext = EffectText.cast(ctx)
-	if c.resolve_targets(target).is_empty():
+	var first: Array[Combatant] = c.resolve_targets(target)
+	if first.is_empty():
 		return
 	var attacker_lives: bool = c.source.is_alive()
+	_strike(c, attacker_lives, func() -> Array[Combatant]: return c.resolve_targets(target))
+	# A Tempted enemy (ADR tempt-hits-the-witch-and-a-second-target-at-half): after every hit on the witch, the same hits
+	# on its second target (another enemy, or itself when alone), picked once per action.
+	if first.any(func(t: Combatant) -> bool: return c.tempt_splits(t)):
+		_strike(c, attacker_lives, func() -> Array[Combatant]:
+			var out: Array[Combatant] = []
+			var second: Combatant = c.tempt_target()
+			if second != null:
+				out.append(second)
+			return out)
+
+
+## Every hit of the effect on the targets [param targets_now] gives, re-read at each hit.
+func _strike(c: EffectContext, attacker_lives: bool, targets_now: Callable) -> void:
 	for h: int in hits_for(c):
 		# An attacker that Recoil defeats mid-action stops (an on-death effect has a dead source from the start).
 		if attacker_lives and not c.source.is_alive():
 			return
 		# Targets and counts are re-read at each hit (a death earlier changes later hits).
-		var targets: Array[Combatant] = c.resolve_targets(target)
+		var targets: Array[Combatant] = targets_now.call()
 		if targets.is_empty():
 			return
 		var base: int = base_for(c)
@@ -181,8 +196,8 @@ static func _info_count(counter: CardEffect.Counter, info: Dictionary) -> int:
 			return int(info.get("living_enemies", 0))
 		CardEffect.Counter.SEQUENCE_POSITION, CardEffect.Counter.SEQUENCE_CARD:
 			return int(info.get("position", 1))
-		CardEffect.Counter.CHARMED_ENEMY:
-			return int(info.get("charmed", 0))
+		CardEffect.Counter.TEMPTED_ENEMY:
+			return int(info.get("tempted", 0))
 		CardEffect.Counter.BLOCK:
 			return int(info.get("block", 0))
 		CardEffect.Counter.HITS_STOPPED:
@@ -248,8 +263,8 @@ static func _counter_noun(counter: CardEffect.Counter) -> String:
 			return "cards in the sequence"
 		CardEffect.Counter.SLEEPING_ENEMY:
 			return "sleeping enemies"
-		CardEffect.Counter.CHARMED_ENEMY:
-			return "charmed enemies"
+		CardEffect.Counter.TEMPTED_ENEMY:
+			return "Tempted enemies"
 	return ""
 
 

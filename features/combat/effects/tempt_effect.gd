@@ -1,10 +1,10 @@
-class_name CharmEffect
+class_name TemptEffect
 extends CardEffect
-## Charms the target ([CharmStatus]): its next action hits another enemy. With [member others] it charms every enemy except
-## the aimed one (Serenade). An enemy that is charmed already stays as it is, and a spend gate whose Charm would change
+## Tempts the target ([TemptStatus]): its next action also hits a second target, at half. With [member others] it tempts every
+## enemy except the aimed one (Serenade). An enemy that is Tempted already stays as it is, and a spend gate whose Tempt would change
 ## nothing does not pay.
 
-const STATUS: StatusEffect = preload("res://data/statuses/charm.tres")
+const STATUS: StatusEffect = preload("res://data/statuses/tempt.tres")
 
 ## Every enemy except the aimed one, instead of the target.
 @export var others: bool = false
@@ -13,7 +13,7 @@ const STATUS: StatusEffect = preload("res://data/statuses/charm.tres")
 func apply(ctx: Object) -> void:
 	var c: EffectContext = EffectText.cast(ctx)
 	for t: Combatant in _targets(c):
-		if not t.is_charmed():
+		if not t.is_tempted():
 			c.apply_status(t, STATUS)
 
 
@@ -30,9 +30,9 @@ func describe() -> String:
 
 func describe_for(inherited: Targeting.Rule) -> String:
 	if others:
-		return "Charm every other enemy"
+		return "Tempt every other enemy"
 	var rule: Targeting.Rule = inherited if target == Targeting.Rule.INHERIT else target
-	return "Charm every enemy" if rule == Targeting.Rule.OPPONENT_ALL else "Charm the enemy"
+	return "Tempt every enemy" if rule == Targeting.Rule.OPPONENT_ALL else "Tempt the enemy"
 
 
 func uses_target() -> bool:

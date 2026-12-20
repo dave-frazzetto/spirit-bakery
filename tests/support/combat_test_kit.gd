@@ -55,10 +55,10 @@ static func sleep_status() -> SleepStatus:
 	return s
 
 
-static func charm_status() -> CharmStatus:
-	var s := CharmStatus.new()
-	s.id = &"charm"
-	s.display_name = "Charm"
+static func tempt_status() -> TemptStatus:
+	var s := TemptStatus.new()
+	s.id = &"tempted"
+	s.display_name = "Tempted"
 	s.shows_stacks = false
 	return s
 
@@ -183,8 +183,8 @@ static func sleep_fx(rule: Targeting.Rule = R.INHERIT) -> ApplyStatusEffect:
 	return apply(sleep_status(), rule)
 
 
-static func charm_fx(rule: Targeting.Rule = R.INHERIT) -> ApplyStatusEffect:
-	return apply(charm_status(), rule)
+static func tempt_fx(rule: Targeting.Rule = R.INHERIT) -> ApplyStatusEffect:
+	return apply(tempt_status(), rule)
 
 
 ## Damage with a Rude Awakening bonus (added when the hit wakes a sleeping target).

@@ -19,7 +19,7 @@ enum Counter {
 	NONE = 0, ## No bonus.
 	SEQUENCE_CARD = 1, ## Player cards in the sequence right now (this one included).
 	SLEEPING_ENEMY = 2, ## Living enemies that are asleep.
-	CHARMED_ENEMY = 3, ## Living enemies that are charmed.
+	TEMPTED_ENEMY = 3, ## Living enemies that are tempted.
 	# 4 was MOONLIGHT and 7 SPENT: nothing reads the Moonlight meter (PRD new-moonlight-meter FR-8). The numbers stay fixed
 	# because the .tres files store them.
 	LIVING_ENEMY = 5, ## Living enemies right now (the target included).
@@ -36,7 +36,7 @@ enum Condition {
 	SEQUENCE_AT_LEAST = 1, ## The sequence holds [member value] player cards or more (this one included).
 	BLOCK_AT_LEAST = 2, ## The card's owner has [member value] block or more.
 	# 3 was SPENT_AT_LEAST and 6 NO_MOONLIGHT: no condition reads the Moonlight meter (PRD new-moonlight-meter FR-8).
-	ANY_CHARMED = 4, ## Some living enemy is charmed.
+	ANY_TEMPTED = 4, ## Some living enemy is tempted.
 	HALF_HEALTH = 5, ## The card's owner is at half of her max health or less.
 	KILLED = 7, ## A hit of this card defeated an enemy on this resolution.
 	INTENT_AT_MOST = 8, ## The aimed enemy's next action deals [member value] damage or less (0 when it does not attack).
@@ -121,8 +121,8 @@ func condition_met(info: Dictionary) -> bool:
 			return int(info.get("position", 0)) >= value and info.has("position")
 		Condition.BLOCK_AT_LEAST:
 			return int(info.get("block", -1)) >= value
-		Condition.ANY_CHARMED:
-			return int(info.get("charmed", 0)) > 0
+		Condition.ANY_TEMPTED:
+			return int(info.get("tempted", 0)) > 0
 		Condition.HALF_HEALTH:
 			return bool(info.get("half_health", false))
 		Condition.KILLED:
@@ -154,15 +154,15 @@ func instead_phrase() -> String:
 	return ""
 
 
-## "With 5+ block", "If an enemy is charmed": the opening of a conditional sentence.
+## "With 5+ block", "If an enemy is Tempted": the opening of a conditional sentence.
 func condition_phrase() -> String:
 	match when:
 		Condition.SEQUENCE_AT_LEAST:
 			return "With %d+ cards in the sequence" % value
 		Condition.BLOCK_AT_LEAST:
 			return "With %d+ block" % value
-		Condition.ANY_CHARMED:
-			return "If an enemy is charmed"
+		Condition.ANY_TEMPTED:
+			return "If an enemy is Tempted"
 		Condition.HALF_HEALTH:
 			return "At half health or less"
 		Condition.KILLED:
@@ -181,8 +181,7 @@ func _with_condition(text: String, info: Dictionary = {}) -> String:
 		return text
 	if swaps_number():
 		return text if condition_met(info) else "%s. %s, %s" % [text, condition_phrase(), instead_phrase()]
-	# "Charm" is a keyword and keeps its capital; any other sentence continues in lower case.
-	return "%s, %s" % [condition_phrase(), text if text.begins_with("Charm") else _lower_first(text)]
+	return "%s, %s" % [condition_phrase(), _lower_first(text)]
 
 
 ## Whether this effect happens exactly when [param other], the one before it, does not (Puppy Eyes): its text then starts with
@@ -192,7 +191,10 @@ func is_otherwise_of(other: CardEffect) -> bool:
 			and other.value == value and not other.swaps_number() and not swaps_number()
 
 
+## A sentence continued in lower case; the keywords "Tempt" / "Tempted" keep their capital.
 static func _lower_first(text: String) -> String:
+	if text.begins_with("Tempt"):
+		return text
 	return text.substr(0, 1).to_lower() + text.substr(1)
 
 
@@ -266,8 +268,8 @@ static func per_phrase(counter: Counter) -> String:
 			return " per card in the sequence"
 		Counter.SLEEPING_ENEMY:
 			return " per sleeping enemy"
-		Counter.CHARMED_ENEMY:
-			return " per charmed enemy"
+		Counter.TEMPTED_ENEMY:
+			return " per Tempted enemy"
 		Counter.LIVING_ENEMY:
 			return " per living enemy"
 		Counter.SEQUENCE_POSITION:

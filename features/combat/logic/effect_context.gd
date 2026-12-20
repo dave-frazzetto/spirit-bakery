@@ -27,6 +27,12 @@ var spawn_at: int = -1
 var paid: bool = false
 ## Whether a hit of this resolution defeated an enemy (the KILLED condition, Shooting Star).
 var killed: bool = false
+## This resolution is a Tempted enemy's action (ADR tempt-hits-the-witch-and-a-second-target-at-half): its hits on the witch
+## also strike a second target ([method tempt_target]), every hit at half ([method DamageCalc.hit]); its debuffs on the
+## witch are split at half, rounded up; its block does nothing. Set by the engine for the enemy's action only.
+var tempted: bool = false
+## The second target picked for this Tempted action (one pick per action, picked again only once it is dead).
+var _tempt_target: Combatant = null
 
 
 func _init(owner_engine: CombatEngine, from: Combatant, rule: Targeting.Rule, seq_entry: SequenceEntry = null, is_replay: bool = false) -> void:
@@ -118,6 +124,20 @@ func resolve_targets(rule: Targeting.Rule) -> Array[Combatant]:
 	return out
 
 
+## The second target of this Tempted action: picked once ([method CombatEngine.pick_tempt_target]: another living enemy at
+## random, else the source itself) and kept for every later hit and debuff of the action; picked again only when it died.
+## Null when nobody is left.
+func tempt_target() -> Combatant:
+	if _tempt_target == null or not _tempt_target.is_alive():
+		_tempt_target = engine.pick_tempt_target(source)
+	return _tempt_target
+
+
+## Whether [param target] is the witch hit by a Tempted action: its hit or debuff then reaches a second target too.
+func tempt_splits(target: Combatant) -> bool:
+	return tempted and target == engine.witch
+
+
 ## An event carrying this context's source, entry, entry index and replay flag.
 func make_event(type: CombatEvent.Type, target: Combatant = null, amount: int = 0) -> CombatEvent:
 	return _event(type, target, amount)
@@ -147,7 +167,7 @@ func deal_damage(target: Combatant, base_amount: int, awakening_bonus: int = 0, 
 	if target.is_asleep():
 		wake(target, awakening_bonus)
 		base_amount += awakening_bonus
-	if _land(target, DamageCalc.hit(engine, source, target, base_amount, multiplier)):
+	if _land(target, DamageCalc.hit(engine, source, target, base_amount, multiplier, tempted)):
 		_hit_was_stopped(target)
 
 
@@ -238,8 +258,9 @@ func wake(target: Combatant, bonus: int = 0) -> void:
 
 ## [param target] gains [param amount] block, then Frail cuts it ([method DamageCalc.block_gain]). Every block path (cards, enemy block, block given to allies,
 ## the witch passive start block) goes through here. Nothing is recorded when no block is left to gain.
+## A Tempted enemy's action gains no block at all.
 func gain_block(target: Combatant, amount: int) -> void:
-	if not target.is_alive():
+	if not target.is_alive() or tempted:
 		return
 	amount = DamageCalc.block_gain(target, amount)
 	if amount <= 0:
@@ -333,18 +354,12 @@ func draw(count: int) -> void:
 func add_cards(card: CardData, count: int, into_draw_pile: bool) -> void:
 	if card == null or count <= 0:
 		return
-	if source.is_charmed():
-		fail("Charmed: its spores scatter")
-		return
 	engine.add_cards(card, count, into_draw_pile, source)
 
 
-## Attaches [param spore] to [param count] cards of the witch's deck. A charmed enemy's spores scatter.
+## Attaches [param spore] to [param count] cards of the witch's deck.
 func attach_spores(spore: CardData, count: int) -> void:
 	if spore == null or count <= 0:
-		return
-	if source.is_charmed():
-		fail("Charmed: its spores scatter")
 		return
 	engine.attach_spores(spore, count, source)
 
@@ -375,8 +390,8 @@ func count(counter: CardEffect.Counter) -> int:
 			return n
 		CardEffect.Counter.SLEEPING_ENEMY:
 			return engine.enemies.filter(func(c: Combatant) -> bool: return c.is_asleep()).size()
-		CardEffect.Counter.CHARMED_ENEMY:
-			return engine.enemies.filter(func(c: Combatant) -> bool: return c.is_charmed()).size()
+		CardEffect.Counter.TEMPTED_ENEMY:
+			return engine.enemies.filter(func(c: Combatant) -> bool: return c.is_tempted()).size()
 		CardEffect.Counter.HAND_OTHER:
 			return entry.hand_others if entry != null else 0
 		CardEffect.Counter.LIVING_ENEMY:

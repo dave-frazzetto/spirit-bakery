@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://core/data_types/card_effect.gd" id="1_yhr82"]
 [ext_resource type="Script" path="res://features/combat/effects/block_effect.gd" id="2_y2kos"]
-[ext_resource type="Script" path="res://features/combat/effects/smitten_effect.gd" id="3_misep"]
+[ext_resource type="Script" path="res://features/combat/effects/craving_effect.gd" id="3_misep"]
 [ext_resource type="Script" path="res://core/data_types/card_data.gd" id="4_o53m8"]
 
 [sub_resource type="Resource" id="Resource_qx8t8"]

@@ -5,16 +5,21 @@ extends RefCounted
 ## (Block has its own, shorter pipeline, [method block_gain]: the base, then Frail.) The Moonlight meter is not a
 ## bonus: it never adds to a hit or to block (PRD new-moonlight-meter FR-8).
 ## (base + flat bonuses (attack bonus trait, flat statuses such as
-## Rally, Smitten on a charmed enemy's hits on other enemies)) x card multiplier x Sequence Might (the witch hitting someone else) x the witch's star percents (Desperation, Shellbreaker: added
-## into one factor, the witch hitting an enemy) x Weak (the source's status factors),
+## Rally, Craving on a Tempted enemy's hits on itself or other enemies)) x card multiplier x Sequence Might (the witch hitting someone else) x the witch's star percents (Desperation, Shellbreaker: added
+## into one factor, the witch hitting an enemy) x Weak (the source's status factors) x 0.5 for a Tempted enemy's action,
 ## rounded once at the end (rounded down while a factor below 1 applies, else to the nearest), then the target's
 ## incoming hooks ([method Combatant.modify_incoming]). Block is applied afterwards by the caller.
 
+## A Tempted enemy's hit factor when its status cannot be read (tunable per status: [member TemptStatus.hit_factor]).
+const TEMPTED_FACTOR: float = 0.5
+
 
 ## Damage of one hit from [param source] on [param target] before block. [param multiplier] is the card's own integer
-## multiplier (1 = none).
-static func hit(engine: CombatEngine, source: Combatant, target: Combatant, base: int, multiplier: int = 1) -> int:
-	var flat: int = base + flat_bonus(source) + smitten_bonus(source, target)
+## multiplier (1 = none). [param tempted]: the hit belongs to a Tempted enemy's action (ADR
+## tempt-hits-the-witch-and-a-second-target-at-half): Craving joins the flat bonuses on any target but the witch, and the
+## hit is lowered by [method tempt_hit_factor], rounded down with Weak.
+static func hit(engine: CombatEngine, source: Combatant, target: Combatant, base: int, multiplier: int = 1, tempted: bool = false) -> int:
+	var flat: int = base + flat_bonus(source) + (craving_bonus(source, target) if tempted else 0)
 	var value: float = float(maxi(0, flat)) * multiplier
 	if source.is_witch and target != source and engine != null:
 		value *= engine.sequence_multiplier()
@@ -22,6 +27,8 @@ static func hit(engine: CombatEngine, source: Combatant, target: Combatant, base
 			# Desperation and Shellbreaker (Obi's stars): their percents add up into one factor.
 			value *= 1.0 + float(engine.witch_damage_percent(target)) / 100.0
 	var weak: float = weak_factor(source)
+	if tempted:
+		weak *= tempt_hit_factor(source)
 	value *= weak
 	var rounded: int = floori(value + 1e-6) if weak < 1.0 else roundi(value)
 	return target.modify_incoming(maxi(0, rounded))
@@ -63,12 +70,18 @@ static func block_factor(gainer: Combatant) -> float:
 	return maxf(0.0, factor)
 
 
-## Smitten: a charmed enemy's hits on the other enemies deal its stacks more. 0 on the witch and for anybody else.
-static func smitten_bonus(source: Combatant, target: Combatant) -> int:
-	if source.is_witch or target.is_witch or source == target or not source.is_charmed():
+## Factor on a Tempted [param source]'s hits: its [member TemptStatus.hit_factor] ([constant TEMPTED_FACTOR] without one).
+static func tempt_hit_factor(source: Combatant) -> float:
+	var tempt: TemptStatus = source.find_status_of(TemptStatus) as TemptStatus
+	return tempt.hit_factor if tempt != null else TEMPTED_FACTOR
+
+
+## Craving: a Tempted enemy's hits on itself or the other enemies deal its stacks more. 0 on the witch and for anybody else.
+static func craving_bonus(source: Combatant, target: Combatant) -> int:
+	if source.is_witch or target.is_witch or not source.is_tempted():
 		return 0
-	var smitten: StatusEffect = source.find_status_of(SmittenStatus)
-	return smitten.stacks if smitten != null else 0
+	var craving: StatusEffect = source.find_status_of(CravingStatus)
+	return craving.stacks if craving != null else 0
 
 
 ## Flat damage the source adds to every hit: its attack bonus trait plus its statuses' flat bonuses.

@@ -101,7 +101,7 @@ static func damage_and_support(engine: CombatEngine) -> Dictionary:
 
 
 ## Most damage (health plus block removed) dealt to enemies during one player turn, from the event log.
-## Damage enemies take on their own turn (a charmed enemy's attacks) is not counted.
+## Damage enemies take on their own turn (a tempted enemy's attacks) is not counted.
 static func max_turn_damage(engine: CombatEngine) -> int:
 	var best: int = 0
 	var current: int = 0

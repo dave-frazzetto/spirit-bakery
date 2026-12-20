@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="TemptStatus" format=3]
+
+[ext_resource type="Script" path="res://features/combat/statuses/tempt_status.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"tempted"
+display_name = "Tempted"
+description = "Its next attack hits you and another enemy at random (itself if alone), each lowered by 50%. Its block does nothing; Weak, Frail and Poison it inflicts land on both at 50%, rounded up."
+placeholder_color = Color(0.95, 0.55, 0.85, 1)
+shows_stacks = false
+hit_factor = 0.5
+debuff_factor = 0.5

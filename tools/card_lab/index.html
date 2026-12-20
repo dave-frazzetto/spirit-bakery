@@ -10,7 +10,7 @@
   color-scheme: light;
   --page: #f4f3f8; --surface: #ffffff; --ink: #1c1a27; --ink-2: #625f70; --line: #dcdae5; --soft: #ebe9f2; --edit: #fff1cc;
   --accent: #4a3f9f; --accent-ink: #ffffff;
-  --moonburst: #257de0; --charm: #f47230; --glacier: #00b894; --shared: #8b8896;
+  --moonburst: #257de0; --tempt: #f47230; --glacier: #00b894; --shared: #8b8896;
   --good: #0a7d2c; --warn: #9a6100; --bad: #c22f31;
 }
 @media (prefers-color-scheme: dark) {
@@ -18,7 +18,7 @@
     color-scheme: dark;
     --page: #14131b; --surface: #1c1b25; --ink: #efeef5; --ink-2: #a5a2b4; --line: #343243; --soft: #272534; --edit: #4a3c14;
     --accent: #b3a8ff; --accent-ink: #1a1830;
-    --moonburst: #338ced; --charm: #e76624; --glacier: #00a888; --shared: #85828f;
+    --moonburst: #338ced; --tempt: #e76624; --glacier: #00a888; --shared: #85828f;
     --good: #4cc470; --warn: #e2aa3f; --bad: #f2787a;
   }
 }
@@ -175,8 +175,8 @@ dialog::backdrop { background: rgb(10 8 20 / .45); }
       <h3>Words on the cards</h3>
       <ul>
         <li><b>Recoil</b>: until your next turn, an enemy takes that much damage when your block or Shield stops its hit. Max 6.</li>
-        <li><b>Charm</b>: its next attack hits another enemy instead. Alone, it breaks free and attacks you.</li>
-        <li><b>Smitten</b>: while charmed, deals that much more damage to other enemies until its turn ends.</li>
+        <li><b>Tempt</b> (the enemy is Tempted): its next attack hits you and another enemy at random (itself if alone), each lowered by 50%. Its block does nothing; Weak, Frail and Poison it inflicts land on both at 50%, rounded up.</li>
+        <li><b>Craving</b>: while Tempted, its hits on itself or other enemies deal this much more damage. Ends with its turn.</li>
         <li><b>Moonlight</b>: gain 1 each time one of your cards resolves, replays included (max 15). Lost at end of turn. <b>Moon N:</b> when played, pay N Moonlight to get this effect, on replays too. If you can't pay, you never get it.</li>
       </ul>
       <h3>Writing abilities</h3>
@@ -193,7 +193,7 @@ dialog::backdrop { background: rgb(10 8 20 / .45); }
 <script>
 "use strict";
 const L = CardLab, $ = s => document.querySelector(s), TURNS = 150, STORE = "card-lab-v2:" + location.pathname;
-const BUILDS = ["shared", "moonburst", "glacier", "charm"], RARITIES = ["common", "uncommon", "rare"];
+const BUILDS = ["shared", "moonburst", "glacier", "tempt"], RARITIES = ["common", "uncommon", "rare"];
 const ICON = { weak: "▼", fair: "●", strong: "▲", "too strong": "▲▲" };
 // Every slider: key -> [label, start, min, max].
 const SETTINGS = Object.assign({}, ...Object.values(L.SETTINGS)), isShare = k => k === "chain" || k === "condition";

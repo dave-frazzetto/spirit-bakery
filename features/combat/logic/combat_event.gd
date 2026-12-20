@@ -25,7 +25,7 @@ enum Type {
 	HEAL, ## target, amount = health actually restored.
 	STATUS_APPLIED, ## target, status, amount = stack count after applying.
 	STATUS_CHANGED, ## target, status, amount = stack count now (stacks spent or changed without a new application).
-	STATUS_EXPIRED, ## target, status. Every status expires at the end of its owner's turn (Recoil at the start of the next one). text = what to show ("Charm breaks"), usually empty.
+	STATUS_EXPIRED, ## target, status. Every status expires at the end of its owner's turn (Recoil at the start of the next one). text = what to show, usually empty.
 	ATTACK_BONUS_CHANGED, ## target, amount = total permanent attack bonus (Swell trait) now.
 	EFFECT_FAILED, ## An effect could not happen (for example the target is immune). text explains, status = the blocked status.
 	WOKEN, ## A sleeping target woke up: target, amount = Awakening bonus damage of the hit that woke it (0 = woken by an effect). STATUS_EXPIRED of the Sleep follows.

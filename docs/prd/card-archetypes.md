@@ -1,7 +1,7 @@
 ---
 type: Product Requirements Document
 title: Card archetypes
-description: 'Three builds for the Dreams pool (Moonburst, Glacier, Charm) plus shared cards: 26 new cards, conditional effects, Recoil, Smitten, replaying the sequence, and two changes to existing cards.'
+description: 'Three builds for the Dreams pool (Moonburst, Glacier, Tempt) plus shared cards: 26 new cards, conditional effects, Recoil, Craving, replaying the sequence, and two changes to existing cards.'
 tags: []
 generated:
   by: arkouda/0.8.0
@@ -12,6 +12,7 @@ owner: []
 decisions:
   - card-effects-carry-one-condition-with-an-optional-better-number
   - charm-breaks-on-the-turn-of-a-lone-enemy
+  - tempt-hits-the-witch-and-a-second-target-at-half
   - recoil-lasts-until-the-next-turn-and-answers-stopped-hits
   - no-once-effects-on-cards
 ---
@@ -34,11 +35,11 @@ Three builds, each with enablers, conditional generators, a finisher and an all-
 
 - FR-1 Moonburst: save up Moonlight, then spend it in one big hit.
 - FR-2 Glacier: outlast behind block and shields, whose rules do not change. It wins through Recoil and through hits that deal damage equal to the block.
-- FR-3 Charm: enemies hurt each other. Little damage of its own, weak against a single enemy.
+- FR-3 Tempt (was Charm; amended by ADR `tempt-hits-the-witch-and-a-second-target-at-half`): the witch lures the spirit inside an enemy, which rebels against the parasite: a Tempted enemy hits the witch and another enemy (itself when alone), each hit lowered by 50%. Little damage of its own; against a single enemy it makes the enemy hurt itself.
 - FR-4 A conditional generator gives a little when its condition fails and beats a plain generator when it holds.
 - FR-5 All-or-nothing cards fizzle when unpaid and never hurt the player.
 - FR-6 Every effect repeats on every replay; strong repeats cost Moonlight (ADR `no-once-effects-on-cards`).
-- FR-7 Recoil, Charm on a lone enemy and Smitten follow their ADRs. Their words are explained in the card tooltip.
+- FR-7 Recoil, Tempt (both targets at half) and Craving (was Smitten) follow their ADRs. Their words are explained in the card tooltip.
 - FR-8 Full Moon resolves the other cards of the sequence once more per payment. A replay it causes never starts another one, and it does not pay with nothing to replay.
 - FR-9 Moonfall has a maximum per enemy, and Slumber Party is uncommon.
 - FR-10 A card whose cost depends on the previous card says so on the card.
@@ -57,14 +58,14 @@ Three builds, each with enablers, conditional generators, a finisher and an all-
 | Snow Angel | glacier | conditional generator |
 | Featherfall | glacier | finisher |
 | Pillow Avalanche | glacier | all or nothing |
-| Moonstruck Glance | charm | enabler |
-| Puppy Eyes | charm | conditional generator |
-| Heart-shaped Cookie | charm | conditional generator |
-| Sweet Talk | charm | filler |
-| Serenade | charm | engine |
-| Pond Reflection | charm | answer |
-| Jealous Spark | charm | finisher |
-| Masquerade | charm | all or nothing |
+| Moonstruck Glance | tempt | enabler |
+| Puppy Eyes | tempt | conditional generator |
+| Heart-shaped Cookie | tempt | conditional generator |
+| Sweet Talk | tempt | filler |
+| Serenade | tempt | engine |
+| Pond Reflection | tempt | answer |
+| Jealous Spark | tempt | finisher |
+| Masquerade | tempt | all or nothing |
 | Crusty Loaf | shared | filler |
 | Broom Swat | shared | filler |
 | Shooting Star | shared | conditional generator |
