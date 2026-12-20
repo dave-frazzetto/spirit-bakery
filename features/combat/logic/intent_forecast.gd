@@ -2,7 +2,7 @@ class_name IntentForecast
 extends RefCounted
 ## What an enemy's next action will do, as one icon part per effect (SDD 6 FR-30): its kind (an
 ## [IntentIconSet] kind), its final number and its rules text. Damage numbers come from the engine itself
-## ([method CombatEngine.intent_hit_damage]: the enemy's buffs, multipliers and extra hits, Weak and the witch's incoming
+## ([method CombatEngine.intent_hit_damage]: the enemy's buffs, multipliers and extra hits, Frail and the witch's incoming
 ## modifiers, before block), so new damage modifiers flow in without touching this class. Block goes through
 ## [method CombatEngine.intent_block] (Frail of the gainer); Poison and other statuses show their stacks, a shield part
 ## its charges and a spawn part its count.

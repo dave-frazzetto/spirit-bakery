@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="KeywordGlossary" load_steps=24 format=3]
+[gd_resource type="Resource" script_class="KeywordGlossary" load_steps=23 format=3]
 
 [ext_resource type="Script" path="res://core/data_types/keyword_glossary.gd" id="1"]
 [ext_resource type="Script" path="res://core/data_types/keyword_entry.gd" id="2"]
@@ -17,11 +17,6 @@ description = "Doesn't replay. Removed from the fight when the sequence ends."
 script = ExtResource("2")
 keyword = "Moon-phase"
 description = "The next card links. If it wouldn't otherwise, pay N Moonlight or start a new sequence."
-
-[sub_resource type="Resource" id="e3"]
-script = ExtResource("2")
-keyword = "Weak"
-description = "Deals 10% less damage per stack, rounded down, until its turn ends."
 
 [sub_resource type="Resource" id="e4"]
 script = ExtResource("2")
@@ -66,7 +61,7 @@ description = "Loses that much health at the end of its turn, ignoring block, th
 [sub_resource type="Resource" id="e12"]
 script = ExtResource("2")
 keyword = "Frail"
-description = "Gains 10% less block per stack, rounded down, until its turn ends."
+description = "Deals 10% less damage and gains 10% less block per stack, rounded down, until its turn ends."
 
 [sub_resource type="Resource" id="e13"]
 script = ExtResource("2")
@@ -91,12 +86,12 @@ description = "Until your next turn, an enemy takes that much damage when your b
 [sub_resource type="Resource" id="e17"]
 script = ExtResource("2")
 keyword = "Tempt"
-description = "Its next attack hits you and another enemy at random (itself if alone), each lowered by 50%. Its block does nothing; Weak, Frail and Poison it inflicts land on both at 50%, rounded up."
+description = "Its next attack hits you and another enemy at random (itself if alone), each lowered by 50%. Its block does nothing; Frail and Poison it inflicts land on both at 50%, rounded up."
 
 [sub_resource type="Resource" id="e18"]
 script = ExtResource("2")
 keyword = "Tempted"
-description = "Its next attack hits you and another enemy at random (itself if alone), each lowered by 50%. Its block does nothing; Weak, Frail and Poison it inflicts land on both at 50%, rounded up."
+description = "Its next attack hits you and another enemy at random (itself if alone), each lowered by 50%. Its block does nothing; Frail and Poison it inflicts land on both at 50%, rounded up."
 
 [sub_resource type="Resource" id="e19"]
 script = ExtResource("2")
@@ -110,5 +105,5 @@ description = "Costs 1 more than the previous card in the sequence, so it always
 
 [resource]
 script = ExtResource("1")
-entries = Array[ExtResource("2")]([SubResource("e0"), SubResource("e1"), SubResource("e2"), SubResource("e3"), SubResource("e4"), SubResource("e5"), SubResource("e6"), SubResource("e7"), SubResource("e8"), SubResource("e9"), SubResource("e10"), SubResource("e11"), SubResource("e12"), SubResource("e13"), SubResource("e14"), SubResource("e15"), SubResource("e16"), SubResource("e17"), SubResource("e18"), SubResource("e19"), SubResource("e20")])
+entries = Array[ExtResource("2")]([SubResource("e0"), SubResource("e1"), SubResource("e2"), SubResource("e4"), SubResource("e5"), SubResource("e6"), SubResource("e7"), SubResource("e8"), SubResource("e9"), SubResource("e10"), SubResource("e11"), SubResource("e12"), SubResource("e13"), SubResource("e14"), SubResource("e15"), SubResource("e16"), SubResource("e17"), SubResource("e18"), SubResource("e19"), SubResource("e20")])
 spores_keyword = "Spores"

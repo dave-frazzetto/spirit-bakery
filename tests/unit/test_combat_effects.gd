@@ -187,22 +187,22 @@ func test_rally_bonus_times_stacks() -> void:
 	assert_eq(e.witch.health, health - (4 + 2 * 3))
 
 
-## Rule (FR-20): Weak takes 10% per stack off direct hits, rounded down (4 -> 3.6 -> 3); it never touches block.
-func test_weak_rounds_down_and_never_touches_block() -> void:
+## Rule (FR-20): Frail takes 10% per stack off direct hits, rounded down (4 -> 3.6 -> 3), and off block gained (5 -> 4.5 -> 4).
+func test_frail_rounds_down_damage_and_block() -> void:
 	var foe: EnemyData = K.enemy(30, [K.action([K.dmg(4), K.blk(5, R.SELF)])])
-	var e: CombatEngine = K.engine([foe], [K.card(0, [K.weak_fx(1, R.OPPONENT_FRONT)])])
+	var e: CombatEngine = K.engine([foe], [K.card(0, [K.frail_fx(1, R.OPPONENT_FRONT)])])
 	var health: int = e.witch.health
 	e.play_card(0)
-	assert_eq(e.intent_damage(e.enemies[0]), 3, "the intent shows the weakened hit")
+	assert_eq(e.intent_damage(e.enemies[0]), 3, "the intent shows the cut hit")
 	e.end_turn()
 	assert_eq(e.witch.health, health - 3)
-	assert_eq(e.enemies[0].block, 5, "block is untouched")
+	assert_eq(e.enemies[0].block, 4, "block gained is cut too")
 
 
-## Rule: Weak floors at 0 damage however many stacks.
-func test_weak_floors_at_zero() -> void:
+## Rule: Frail floors at 0 damage however many stacks.
+func test_frail_floors_damage_at_zero() -> void:
 	var foe: EnemyData = K.enemy(30, [K.action([K.dmg(4)])])
-	var e: CombatEngine = K.engine([foe], [K.card(0, [K.weak_fx(15, R.OPPONENT_FRONT)])])
+	var e: CombatEngine = K.engine([foe], [K.card(0, [K.frail_fx(15, R.OPPONENT_FRONT)])])
 	var health: int = e.witch.health
 	e.play_card(0)
 	assert_eq(e.intent_damage(e.enemies[0]), 0)
@@ -210,9 +210,9 @@ func test_weak_floors_at_zero() -> void:
 	assert_eq(e.witch.health, health)
 
 
-## Rule: damage order (base + flat) x Sequence Might x Weak, rounded once at the end: base 10 with a 1.5 tier is 15;
-## with Weak 1 on the witch it is floor(13.5) = 13.
-func test_damage_order_sequence_might_then_weak() -> void:
+## Rule: damage order (base + flat) x Sequence Might x Frail, rounded once at the end: base 10 with a 1.5 tier is 15;
+## with Frail 1 on the witch it is floor(13.5) = 13.
+func test_damage_order_sequence_might_then_frail() -> void:
 	var passives := WitchPassives.new()
 	passives.sequence_damage = {1: 1.5}
 	var e: CombatEngine = K.engine([K.enemy(100)], [K.card(0, [K.dmg(10)])])
@@ -221,7 +221,7 @@ func test_damage_order_sequence_might_then_weak() -> void:
 	assert_eq(e.enemies[0].health, 100 - 15)
 	e = K.engine([K.enemy(100)], [K.card(0, [K.dmg(10)])])
 	e.witch_passives = passives
-	e.witch.add_status(K.weak_status(), 1)
+	e.witch.add_status(K.frail_status(), 1)
 	e.play_card(0)
 	assert_eq(e.enemies[0].health, 100 - 13)
 

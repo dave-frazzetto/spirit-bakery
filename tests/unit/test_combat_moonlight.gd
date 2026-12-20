@@ -354,7 +354,7 @@ func test_shields_strip_cleanse_and_halve_behind_the_gate() -> void:
 	assert_eq(e.enemies[0].health, 50 - 3, "the hit landed")
 	var tea: CardData = K.card(1, [K.spend(2), K.paid(K.cleanse_fx())], R.SELF)
 	e = _engine([_idle()], [tea], _flat())
-	e.witch.add_status(K.weak_status(), 1)
+	e.witch.add_status(K.frail_status(), 1)
 	e.witch.add_status(K.poison_status(), 2)
 	e.gain_moonlight(3)
 	e.play_card(0)

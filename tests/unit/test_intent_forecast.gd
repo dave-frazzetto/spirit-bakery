@@ -69,12 +69,12 @@ func test_icon_set_lookup_order() -> void:
 	var tex_a := ImageTexture.new()
 	var tex_b := ImageTexture.new()
 	var icons := IntentIconSet.new()
-	icons.textures = {&"attack": tex_a, &"debuff": tex_b, &"weak": null}
+	icons.textures = {&"attack": tex_a, &"debuff": tex_b, &"frail": null}
 	icons.placeholder_colors = {&"debuff": Color.PURPLE}
 	assert_eq(icons.texture_for(&"attack"), tex_a, "own kind")
-	assert_eq(icons.texture_for(&"weak", &"debuff"), tex_b, "a missing texture uses the fallback kind")
+	assert_eq(icons.texture_for(&"frail", &"debuff"), tex_b, "a missing texture uses the fallback kind")
 	assert_null(icons.texture_for(&"block"), "nothing: null (placeholder)")
-	assert_eq(icons.color_for(&"weak", &"debuff", Color.WHITE), Color.PURPLE, "colour from the fallback kind")
+	assert_eq(icons.color_for(&"frail", &"debuff", Color.WHITE), Color.PURPLE, "colour from the fallback kind")
 	assert_eq(icons.color_for(&"heal", &"", Color.WHITE), Color.WHITE, "default colour")
 
 
@@ -97,13 +97,13 @@ func test_multiplier_and_extra_hits_match_what_the_enemy_deals() -> void:
 	assert_eq(IntentForecast.parts(e, foe)[0].amount, forecast, "the part shows it")
 
 
-func test_weak_on_the_enemy_shows_in_the_number() -> void:
+func test_frail_on_the_enemy_shows_in_the_damage_number() -> void:
 	var hit: DamageEffect = K.dmg(10)
 	var e: CombatEngine = _engine_with(K.action([hit]))
 	var foe: Combatant = e.enemies[0]
 	var plain: int = e.intent_hit_damage(foe, hit)
-	foe.statuses.append(K.weak_status(50))
-	assert_lt(e.intent_hit_damage(foe, hit), plain, "Weak lowers the shown damage")
+	foe.statuses.append(K.frail_status(50))
+	assert_lt(e.intent_hit_damage(foe, hit), plain, "Frail lowers the shown damage")
 
 
 func test_shield_spawn_and_poison_parts() -> void:

@@ -11,7 +11,7 @@ func _entry(word: String) -> KeywordEntry:
 
 func _glossary() -> KeywordGlossary:
 	var g := KeywordGlossary.new()
-	g.entries = [_entry("Moon-phase"), _entry("Fits anywhere"), _entry("Weak")] as Array[KeywordEntry]
+	g.entries = [_entry("Moon-phase"), _entry("Fits anywhere"), _entry("Frail")] as Array[KeywordEntry]
 	return g
 
 

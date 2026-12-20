@@ -80,7 +80,6 @@ func run() -> void:
 ## Statuses, shield, block, Swell and traits on every enemy, through the engine, then the view state is rebuilt.
 func _dress(scene: CombatScene) -> void:
 	var engine: CombatEngine = scene.get_engine()
-	var weak: StatusEffect = load("res://data/statuses/weak.tres")
 	var frail: StatusEffect = load("res://data/statuses/frail.tres")
 	var poison: StatusEffect = load("res://data/statuses/poison.tres")
 	var craving: StatusEffect = load("res://data/statuses/craving.tres")
@@ -89,7 +88,6 @@ func _dress(scene: CombatScene) -> void:
 	for i: int in engine.enemies.size():
 		var enemy: Combatant = engine.enemies[i]
 		if i % 4 == 0:
-			enemy.add_status(weak, 2)
 			enemy.add_status(frail, 3)
 			enemy.add_status(poison, 4)
 			enemy.add_status(craving, 1)
@@ -102,7 +100,7 @@ func _dress(scene: CombatScene) -> void:
 			enemy.block = 4
 			enemy.attack_bonus = 1
 		elif i % 4 == 2:
-			enemy.add_status(weak, 1)
+			enemy.add_status(frail, 1)
 			enemy.add_status(sleep, 1)
 		else:
 			enemy.shield_charges = 1

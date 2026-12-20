@@ -6,7 +6,7 @@ extends RefCounted
 ## bonus: it never adds to a hit or to block (PRD new-moonlight-meter FR-8).
 ## (base + flat bonuses (attack bonus trait, flat statuses such as
 ## Rally, Craving on a Tempted enemy's hits on itself or other enemies)) x card multiplier x Sequence Might (the witch hitting someone else) x the witch's star percents (Desperation, Shellbreaker: added
-## into one factor, the witch hitting an enemy) x Weak (the source's status factors) x 0.5 for a Tempted enemy's action,
+## into one factor, the witch hitting an enemy) x Frail (the source's status factors) x 0.5 for a Tempted enemy's action,
 ## rounded once at the end (rounded down while a factor below 1 applies, else to the nearest), then the target's
 ## incoming hooks ([method Combatant.modify_incoming]). Block is applied afterwards by the caller.
 
@@ -17,7 +17,7 @@ const TEMPTED_FACTOR: float = 0.5
 ## Damage of one hit from [param source] on [param target] before block. [param multiplier] is the card's own integer
 ## multiplier (1 = none). [param tempted]: the hit belongs to a Tempted enemy's action (ADR
 ## tempt-hits-the-witch-and-a-second-target-at-half): Craving joins the flat bonuses on any target but the witch, and the
-## hit is lowered by [method tempt_hit_factor], rounded down with Weak.
+## hit is lowered by [method tempt_hit_factor], rounded down with Frail.
 static func hit(engine: CombatEngine, source: Combatant, target: Combatant, base: int, multiplier: int = 1, tempted: bool = false) -> int:
 	var flat: int = base + flat_bonus(source) + (craving_bonus(source, target) if tempted else 0)
 	var value: float = float(maxi(0, flat)) * multiplier
@@ -26,24 +26,24 @@ static func hit(engine: CombatEngine, source: Combatant, target: Combatant, base
 		if not target.is_witch:
 			# Desperation and Shellbreaker (Obi's stars): their percents add up into one factor.
 			value *= 1.0 + float(engine.witch_damage_percent(target)) / 100.0
-	var weak: float = weak_factor(source)
+	var cut: float = damage_factor(source)
 	if tempted:
-		weak *= tempt_hit_factor(source)
-	value *= weak
-	var rounded: int = floori(value + 1e-6) if weak < 1.0 else roundi(value)
+		cut *= tempt_hit_factor(source)
+	value *= cut
+	var rounded: int = floori(value + 1e-6) if cut < 1.0 else roundi(value)
 	return target.modify_incoming(maxi(0, rounded))
 
 
 ## Damage [param source] would deal with a hit of [param base] before any target (no Sequence Might, no target hooks):
-## flat bonuses, then Weak, rounded as in [method hit]. For intent previews of enemy attack rates.
+## flat bonuses, then Frail, rounded as in [method hit]. For intent previews of enemy attack rates.
 static func outgoing(source: Combatant, base: int) -> int:
-	var weak: float = weak_factor(source)
-	var value: float = float(maxi(0, base + flat_bonus(source))) * weak
-	return maxi(0, floori(value + 1e-6) if weak < 1.0 else roundi(value))
+	var cut: float = damage_factor(source)
+	var value: float = float(maxi(0, base + flat_bonus(source))) * cut
+	return maxi(0, floori(value + 1e-6) if cut < 1.0 else roundi(value))
 
 
-## Product of the source's statuses' [method StatusEffect.damage_factor] (Weak), never below 0.
-static func weak_factor(source: Combatant) -> float:
+## Product of the source's statuses' [method StatusEffect.damage_factor] (Frail), never below 0.
+static func damage_factor(source: Combatant) -> float:
 	var factor: float = 1.0
 	for status: StatusEffect in source.statuses:
 		factor *= status.damage_factor()

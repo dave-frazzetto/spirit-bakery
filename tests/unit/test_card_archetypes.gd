@@ -207,17 +207,17 @@ func test_a_tempted_enemy_hits_the_witch_and_another_enemy_at_half() -> void:
 	assert_eq(e.witch.health, 40 - 4)
 	assert_eq(_healths(e), [50, 50 - 4] as Array[int], "the other enemy takes 2 + 2 too")
 	assert_false(e.enemies[0].is_tempted(), "it lasts one action")
-	# A 1-damage hit halves to nothing; Weak and the halving round once, at the end.
+	# A 1-damage hit halves to nothing; Frail and the halving round once, at the end.
 	e = _engine([_attacker(1), _idle()], [K.card(0, [_tempt()])])
 	e.play_card(0)
 	assert_eq(e.intent_damage(e.enemies[0]), 0)
 	e.end_turn()
 	assert_eq([e.witch.health, e.enemies[1].health], [40, 50])
-	e = _engine([_attacker(9), _idle()], [K.card(0, [_tempt(), K.weak_fx(2)])])
+	e = _engine([_attacker(9), _idle()], [K.card(0, [_tempt(), K.frail_fx(2)])])
 	e.play_card(0)
 	assert_eq(e.intent_damage(e.enemies[0]), 3, "9 x 0.8 x 0.5 = 3.6: 3")
 	e.end_turn()
-	assert_eq([e.witch.health, e.enemies[1].health], [40 - 3, 50 - 3], "Weak lowers both halves")
+	assert_eq([e.witch.health, e.enemies[1].health], [40 - 3, 50 - 3], "Frail lowers both halves")
 
 
 func test_a_lone_tempted_enemy_hits_itself_and_can_die() -> void:
@@ -238,13 +238,13 @@ func test_a_lone_tempted_enemy_hits_itself_and_can_die() -> void:
 
 ## A lone Tempted enemy that kills itself stops its action there, like a Recoil kill: what was left of it never lands.
 func test_a_tempted_enemy_that_kills_itself_stops_its_action() -> void:
-	var moth: EnemyData = K.enemy(3, [K.action([K.dmg(6), K.weak_fx(2, R.OPPONENT_FRONT)], R.OPPONENT_FRONT, "Dust")], "Moth")
+	var moth: EnemyData = K.enemy(3, [K.action([K.dmg(6), K.frail_fx(2, R.OPPONENT_FRONT)], R.OPPONENT_FRONT, "Dust")], "Moth")
 	var e: CombatEngine = _engine([moth], [K.card(0, [_tempt()])])
 	e.play_card(0)
 	e.end_turn()
 	assert_eq(e.witch.health, 37, "the witch is hit first")
 	assert_eq(e.outcome, CombatEngine.Outcome.WON)
-	assert_true(_applied(e, &"weak").is_empty(), "the rest of its action is dropped")
+	assert_true(_applied(e, &"frail").is_empty(), "the rest of its action is dropped")
 
 
 ## The halving and the debuff split are the Tempted status's own numbers (data/statuses/tempt.tres).
@@ -277,15 +277,15 @@ func test_a_tempted_enemys_block_does_nothing_and_its_support_works() -> void:
 
 
 func test_a_tempted_enemys_debuffs_split_at_half_rounded_up() -> void:
-	var moth: EnemyData = K.enemy(50, [K.action([K.poison_fx(3), K.weak_fx(1, R.OPPONENT_FRONT)], R.OPPONENT_FRONT, "Dust")], "Moth")
+	var moth: EnemyData = K.enemy(50, [K.action([K.poison_fx(3), K.frail_fx(1, R.OPPONENT_FRONT)], R.OPPONENT_FRONT, "Dust")], "Moth")
 	var e: CombatEngine = _engine([moth, _idle()], [K.card(0, [_tempt()])])
 	e.play_card(0)
 	assert_eq(e.intent_poison(e.enemies[0]), 2, "3 halved, rounded up")
 	e.end_turn()
 	var poison: Array[CombatEvent] = _applied(e, &"poison")
 	assert_eq(poison.map(func(ev: CombatEvent) -> Array: return [ev.target, ev.amount]), [[e.witch, 2], [e.enemies[1], 2]])
-	var weak: Array[CombatEvent] = _applied(e, &"weak")
-	assert_eq(weak.map(func(ev: CombatEvent) -> Combatant: return ev.target), [e.witch, e.enemies[1]], "Weak 1 lands as 1 on both")
+	var frails: Array[CombatEvent] = _applied(e, &"frail")
+	assert_eq(frails.map(func(ev: CombatEvent) -> Combatant: return ev.target), [e.witch, e.enemies[1]], "Frail 1 lands as 1 on both")
 
 
 func test_craving_adds_to_a_tempted_enemys_hits_on_enemies_only() -> void:
@@ -307,7 +307,7 @@ func test_craving_adds_to_a_tempted_enemys_hits_on_enemies_only() -> void:
 ## One random pick per action: every hit and debuff of the action go to the same second target; a dead one is picked
 ## again among the living others (itself when none is left).
 func test_a_tempted_action_picks_one_second_target() -> void:
-	var rend: EnemyData = K.enemy(50, [K.action([K.dmg(4), K.dmg(4), K.weak_fx(1, R.OPPONENT_FRONT)], R.OPPONENT_FRONT, "Rend")], "Rend")
+	var rend: EnemyData = K.enemy(50, [K.action([K.dmg(4), K.dmg(4), K.frail_fx(1, R.OPPONENT_FRONT)], R.OPPONENT_FRONT, "Rend")], "Rend")
 	for seed: int in 8:
 		var e: CombatEngine = _engine([rend, _idle(50, "B"), _idle(50, "C")], [K.card(0, [_tempt()])])
 		e.tempt_rng.seed = seed
@@ -316,7 +316,7 @@ func test_a_tempted_action_picks_one_second_target() -> void:
 		var hit: Array = e.enemies.slice(1).filter(func(c: Combatant) -> bool: return c.health < 50)
 		assert_eq(hit.size(), 1, "seed %d: one target" % seed)
 		assert_eq(hit[0].health, 50 - 4, "both hits on it")
-		assert_eq(_applied(e, &"weak")[1].target, hit[0], "and the debuff")
+		assert_eq(_applied(e, &"frail")[1].target, hit[0], "and the debuff")
 	var e2: CombatEngine = _engine([_attacker(4, 50, 2), _idle(2, "Frail")], [K.card(0, [_tempt()])])
 	e2.play_card(0)
 	e2.end_turn()

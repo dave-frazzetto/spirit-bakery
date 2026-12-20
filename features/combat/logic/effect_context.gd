@@ -155,7 +155,7 @@ func _event(type: CombatEvent.Type, target: Combatant = null, amount: int = 0) -
 
 
 ## One hit through the single damage pipeline ([method DamageCalc.hit]: flat bonuses, card [param multiplier],
-## Sequence Might, Weak, the target's incoming hooks), then block. A hit on a sleeping combatant wakes it first; only a
+## Sequence Might, Frail, the target's incoming hooks), then block. A hit on a sleeping combatant wakes it first; only a
 ## hit with the Rude Awakening ability ([param awakening_bonus] above 0) adds that bonus to the base damage. The hit
 ## wakes it even when block absorbs everything.
 ## Every call is one hit (each target of a Sweep, each hit of a multi-hit). A target with shield charges (SDD 6 FR-32)

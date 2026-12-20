@@ -1,5 +1,5 @@
 extends GutTest
-## Slice 3 statuses (SDD 6 FR-32): Weak and Frail from one percent status script, Frail on block gained, Poison
+## Slice 3 statuses (SDD 6 FR-32): Frail on damage dealt and block gained (one status), Poison
 ## ticking at the end of the witch's turn, their intents and clones. In-memory fixtures only, never data values.
 
 const K = preload("res://tests/support/combat_test_kit.gd")
@@ -14,16 +14,16 @@ func test_frail_cuts_block_gained_rounded_down() -> void:
 	assert_eq(e.witch.block, 5)
 
 
-## Rule: one script, the setting picks the stat: Frail never changes damage, Weak never changes block.
-func test_frail_and_weak_each_cut_only_their_stat() -> void:
+## Rule: one status cuts both numbers by the same percent per stack: Frail 2 takes 10 damage to 8 and 7 block to 5.
+func test_frail_cuts_damage_and_block_alike() -> void:
 	var e: CombatEngine = K.engine([K.enemy(30)], [K.card(0, [K.dmg(10)])])
 	e.witch.add_status(K.frail_status(), 2)
 	e.play_card(0)
-	assert_eq(e.enemies[0].health, 30 - 10, "Frail leaves damage alone")
+	assert_eq(e.enemies[0].health, 30 - 8, "damage is cut")
 	e = K.engine([K.enemy(30)], [K.card(0, [K.blk(7, R.SELF)], R.SELF)])
-	e.witch.add_status(K.weak_status(), 2)
+	e.witch.add_status(K.frail_status(), 2)
 	e.play_card(0)
-	assert_eq(e.witch.block, 7, "Weak leaves block alone")
+	assert_eq(e.witch.block, 5, "block is cut")
 
 
 ## Rule: block cut to nothing records no BLOCK_GAINED.
@@ -35,7 +35,7 @@ func test_frail_to_zero_records_nothing() -> void:
 	assert_eq(K.count_events(e, CombatEvent.Type.BLOCK_GAINED), 0)
 
 
-## Rule: Poison from an enemy ticks once at the end of the witch's next turn, ignoring block and Weak, then expires
+## Rule: Poison from an enemy ticks once at the end of the witch's next turn, ignoring block and Frail, then expires
 ## and does not tick again unless re-applied.
 func test_poison_ticks_once_through_block_then_expires() -> void:
 	var foe: EnemyData = K.enemy(50, [K.action([K.poison_fx(3)]), K.action([K.blk(1, R.SELF)])])
@@ -47,11 +47,11 @@ func test_poison_ticks_once_through_block_then_expires() -> void:
 	assert_true(e.witch.statuses[0] is PoisonStatus)
 	e.hand = [shield]
 	e.play_card(0)
-	e.witch.add_status(K.weak_status(), 3)
+	e.witch.add_status(K.frail_status(), 3)
 	assert_eq(e.witch.health, health, "nothing during her turn")
 	var log_start: int = e.event_log.size()
 	e.end_turn()
-	assert_eq(e.witch.health, health - 3, "loses its stacks, block does not absorb, Weak does not reduce")
+	assert_eq(e.witch.health, health - 3, "loses its stacks, block does not absorb, Frail does not reduce")
 	var tick: CombatEvent = null
 	var expired: bool = false
 	for ev: CombatEvent in e.event_log.slice(log_start):
@@ -150,10 +150,10 @@ func test_clone_copies_poison_and_frail_independently() -> void:
 		stacks.append(s.stacks)
 	stacks.sort()
 	assert_eq(stacks, [2, 3] as Array[int], "the original is untouched")
-	var frail: PercentStatus = null
+	var frail: FrailStatus = null
 	for s: StatusEffect in copy.witch.statuses:
-		if s is PercentStatus:
+		if s is FrailStatus:
 			frail = s
 	assert_not_null(frail)
 	if frail != null:
-		assert_eq(frail.stat, PercentStatus.Stat.BLOCK_GAINED, "the setting is copied")
+		assert_eq(frail.percent_per_stack, K.frail_status().percent_per_stack, "the setting is copied")

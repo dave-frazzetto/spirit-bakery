@@ -1,12 +1,11 @@
-[gd_resource type="Resource" script_class="PercentStatus" format=3]
+[gd_resource type="Resource" script_class="FrailStatus" format=3]
 
-[ext_resource type="Script" path="res://features/combat/statuses/percent_status.gd" id="1"]
+[ext_resource type="Script" path="res://features/combat/statuses/frail_status.gd" id="1"]
 
 [resource]
 script = ExtResource("1")
-stat = 1
 id = &"frail"
 display_name = "Frail"
-description = "Gains 10% less block per stack, rounded down, until its turn ends."
+description = "Deals 10% less damage and gains 10% less block per stack, rounded down, until its turn ends."
 placeholder_color = Color(0.7, 0.6, 0.85, 1)
 percent_per_stack = 10

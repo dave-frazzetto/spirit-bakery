@@ -15,7 +15,7 @@ deciders: []
 
 ## Status
 
-Accepted
+Accepted. The Weak / Frail split is superseded by `frail-cuts-damage-and-block-together-weak-is-merged-into-it`; Poison's end-of-turn tick still stands.
 
 ## Context
 

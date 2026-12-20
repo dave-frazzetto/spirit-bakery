@@ -169,13 +169,13 @@ dialog::backdrop { background: rgb(10 8 20 / .45); }
         <li><b>Replays:</b> a cheap card is usually followed by others, so its effects count more than once. An expensive card replays the cheaper ones before it, so it earns points for each card it can follow. With 3 mana, a card that costs 3 can only start a sequence, so it earns none.</li>
         <li><b>Moonlight</b> costs nothing to make: the meter fills by 1 each time a card resolves. A spender is paid once, when played, if the meter covers it, and its paid effects then come back on every replay for free. Its chance to pay is the chance that a chain reaches the card that sees enough: in a clean chain from empty the 2nd card sees 1, the 3rd 3, the 4th 6, the 5th 10 (the cap is 15). The meter it sees is the one shown when you play it.</li>
         <li><b>All-or-nothing cards</b> (diamonds) score low because they often fail. Look at their All paid column too.</li>
-        <li><b>Test fights</b> is a second opinion and does not change SCORE. A simulator plays the card in a sample deck of its build, against a crowd, a pair and the boss. If it is far from SCORE, the card may be stronger or weaker in a deck than it looks. The simulator leaves out enemy block, shield charges, Poison, Frail and sacrificing.</li>
+        <li><b>Test fights</b> is a second opinion and does not change SCORE. A simulator plays the card in a sample deck of its build, against a crowd, a pair and the boss. If it is far from SCORE, the card may be stronger or weaker in a deck than it looks. The simulator leaves out enemy block, shield charges, Poison, the block cut of Frail and sacrificing.</li>
         <li>All of this is a first pass to find outliers. Then playtest.</li>
       </ul>
       <h3>Words on the cards</h3>
       <ul>
         <li><b>Recoil</b>: until your next turn, an enemy takes that much damage when your block or Shield stops its hit. Max 6.</li>
-        <li><b>Tempt</b> (the enemy is Tempted): its next attack hits you and another enemy at random (itself if alone), each lowered by 50%. Its block does nothing; Weak, Frail and Poison it inflicts land on both at 50%, rounded up.</li>
+        <li><b>Tempt</b> (the enemy is Tempted): its next attack hits you and another enemy at random (itself if alone), each lowered by 50%. Its block does nothing; Frail and Poison it inflicts land on both at 50%, rounded up.</li>
         <li><b>Craving</b>: while Tempted, its hits on itself or other enemies deal this much more damage. Ends with its turn.</li>
         <li><b>Moonlight</b>: gain 1 each time one of your cards resolves, replays included (max 15). Lost at end of turn. <b>Moon N:</b> when played, pay N Moonlight to get this effect, on replays too. If you can't pay, you never get it.</li>
       </ul>
