@@ -10,7 +10,9 @@ extends Resource
 @export var id: StringName = &"status"
 @export var display_name: String = "Status"
 @export_multiline var description: String = ""
-@export var placeholder_color: Color = Color(0.9, 0.5, 0.3)
+## The badge art, shown in the status row and on an enemy intent that applies this status. Every status has one
+## (`assets/art/statuses/<id>.png`, drawn by `tools/art/build_status_icons.gd` until real art replaces it).
+@export var icon: Texture2D
 ## Whether the badge shows the stack count (Sleep and Tempt do not stack visually: name only).
 @export var shows_stacks: bool = true
 ## Marks a harmful status: Cleanse ([CleanseEffect]) removes every debuff of the witch. Frail and Poison always

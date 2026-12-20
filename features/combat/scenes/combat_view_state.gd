@@ -87,7 +87,7 @@ func _track_fresh(who: Combatant) -> void:
 
 
 func _status_dict(status: StatusEffect, stacks: int) -> Dictionary:
-	return {"id": status.id, "name": status.display_name, "stacks": stacks, "shows_stacks": status.shows_stacks, "color": status.placeholder_color, "description": status.description}
+	return {"id": status.id, "name": status.display_name, "stacks": stacks, "shows_stacks": status.shows_stacks, "icon": status.icon, "description": status.description}
 
 
 ## Advances the shown state by one event.

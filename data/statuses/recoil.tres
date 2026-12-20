@@ -1,12 +1,13 @@
 [gd_resource type="Resource" script_class="RecoilStatus" format=3]
 
 [ext_resource type="Script" path="res://features/combat/statuses/recoil_status.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/art/statuses/recoil.png" id="icon"]
 
 [resource]
 script = ExtResource("1")
 id = &"recoil"
+icon = ExtResource("icon")
 display_name = "Recoil"
 description = "Until your next turn, an enemy takes this much damage when your block or Shield stops its hit."
-placeholder_color = Color(0.55, 0.78, 0.95, 1)
 max_stacks = 6
 until_next_turn = true

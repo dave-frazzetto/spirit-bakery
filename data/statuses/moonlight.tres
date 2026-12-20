@@ -1,11 +1,12 @@
 [gd_resource type="Resource" script_class="MoonlightStatus" format=3]
 
 [ext_resource type="Script" path="res://features/combat/statuses/moonlight_status.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/art/statuses/moonlight.png" id="icon"]
 
 [resource]
 script = ExtResource("1")
 id = &"moonlight"
+icon = ExtResource("icon")
 display_name = "Moonlight"
 description = "Gain 1 each time one of your cards resolves, replays included (max 15). Lost at end of turn."
-placeholder_color = Color(0.68, 0.82, 1, 1)
 shows_stacks = true

@@ -166,7 +166,7 @@ func show_traits(text: String) -> void:
 	_refresh_status_row()
 
 
-## [param statuses]: dictionaries with name, stacks, shows_stacks, color, description (see [CombatViewState.Shown]).
+## [param statuses]: dictionaries with name, stacks, shows_stacks, icon (the status's texture), description (see [CombatViewState.Shown]).
 ## One [BadgeIcon] each, its number the stack count (none for statuses that do not stack). [param attack_bonus]
 ## other than 0 adds the permanent attack bonus trait (Swell) with its total.
 func show_statuses(statuses: Array[Dictionary], attack_bonus: int = 0, shield_charges: int = 0) -> void:
@@ -221,7 +221,7 @@ func _refresh_status_row() -> void:
 		var part := IntentForecast.Part.new()
 		part.kind = status["id"]
 		part.fallback_kind = IntentIconSet.BUFF
-		part.color = status.get("color", Color(0, 0, 0, 0))
+		part.texture = status.get("icon")
 		var stacks: int = status.get("stacks", 1)
 		if status.get("shows_stacks", true):
 			part.amount = stacks

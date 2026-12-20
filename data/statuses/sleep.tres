@@ -1,11 +1,12 @@
 [gd_resource type="Resource" script_class="SleepStatus" format=3]
 
 [ext_resource type="Script" path="res://features/combat/statuses/sleep_status.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/art/statuses/sleep.png" id="icon"]
 
 [resource]
 script = ExtResource("1")
 id = &"sleep"
+icon = ExtResource("icon")
 display_name = "Sleep"
 description = "Skips its next turn. A hit wakes it."
-placeholder_color = Color(0.55, 0.55, 0.95, 1)
 shows_stacks = false

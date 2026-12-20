@@ -37,10 +37,11 @@ func show_parts(parts: Array[IntentForecast.Part], tip: String) -> void:
 			if _style_plate != null:
 				icon.apply_badge_style(_style_outline, _style_outline_size, _style_plate)
 		var part: IntentForecast.Part = parts[i]
-		var texture: Texture2D = null
+		var texture: Texture2D = part.texture
 		var color: Color = grey
 		if icon_set != null:
-			texture = icon_set.texture_for(part.kind, part.fallback_kind)
+			if texture == null:
+				texture = icon_set.texture_for(part.kind, part.fallback_kind)
 			color = part.color if part.color.a > 0.0 else icon_set.color_for(part.kind, part.fallback_kind, grey)
 		elif part.color.a > 0.0:
 			color = part.color
