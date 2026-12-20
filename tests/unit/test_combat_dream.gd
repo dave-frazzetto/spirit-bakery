@@ -1,6 +1,6 @@
 extends GutTest
 ## Dream deck rules (PRD dream-deck): held sequence cards, Wildcard, Afterimage, Sleep and Awakening, immunity,
-## Charm, Echo, phase two, reactive block, cards added mid-fight, the attack bonus trait, mana gain. One broad test
+## Tempt, Echo, phase two, reactive block, cards added mid-fight, the attack bonus trait, mana gain. One broad test
 ## per rule on in-memory fixtures (combat_test_kit.gd); numbers come from the fixtures and the engine's own settings.
 
 const K = preload("res://tests/support/combat_test_kit.gd")
@@ -185,41 +185,29 @@ func test_sweep_hits_every_enemy() -> void:
 	assert_true(swept.get_rules_text().begins_with("Sweep"), "the keyword shows on the card")
 
 
-## Rule: on its turn a charmed enemy's attack hits the other enemies (alone, the Charm breaks and it attacks the witch); its
-## intent shows no damage; the witch's cards still target it as an enemy; Charm lasts until the end of its next turn.
-func test_a_charmed_enemy_attacks_the_other_enemies() -> void:
+## Rule: the witch's cards still target a Tempted enemy as an enemy; Tempted lasts until the end of its next turn, then it
+## only fights the witch again. (Both targets at half: test_card_archetypes.)
+func test_a_tempted_enemy_is_still_an_enemy_and_tempt_lasts_one_turn() -> void:
 	var claw: EnemyData = K.enemy(20, [K.action([K.dmg(6)], R.OPPONENT_FRONT, "Claw")], "A")
-	var poke: EnemyData = K.enemy(20, [K.action([K.dmg(1)], R.OPPONENT_FRONT, "Poke")], "B")
-	var e: CombatEngine = _engine([claw, poke], [K.card(0, [K.charm_fx()]), K.card(1, [K.dmg(2)])])
+	var e: CombatEngine = _engine([claw, _idle(20, "B")], [K.card(0, [K.tempt_fx()]), K.card(1, [K.dmg(2)])])
 	var health: int = e.witch.health
 	e.play_card(0)
-	assert_true(e.enemies[0].is_charmed())
-	assert_eq(e.intent_damage(e.enemies[0]), 0, "a charmed enemy will not hit the witch")
+	assert_true(e.enemies[0].is_tempted())
 	e.play_card(0)
-	assert_eq(_healths(e), [18, 20] as Array[int], "the witch's card still hits the charmed front enemy")
+	assert_eq(_healths(e), [18, 20] as Array[int], "the witch's card still hits the tempted front enemy")
 	e.end_turn()
-	assert_eq(_healths(e), [18, 14] as Array[int], "A clawed B")
-	assert_eq(e.witch.health, health - 1, "only B hit the witch")
-	assert_false(e.enemies[0].is_charmed(), "the Charm expired at the end of its turn")
+	assert_eq(_healths(e), [18, 17] as Array[int], "A clawed B at half")
+	assert_eq(e.witch.health, health - 3, "and the witch at half")
+	assert_false(e.enemies[0].is_tempted(), "Tempted expired at the end of its turn")
 	e.end_turn()
-	assert_eq(e.witch.health, health - 1 - 6 - 1, "A fights the witch again")
-	# Alone, it breaks free.
-	e = _engine([K.enemy(20, [K.action([K.dmg(6)])])], [K.card(0, [K.charm_fx()])])
-	health = e.witch.health
-	e.play_card(0)
-	e.end_turn()
-	assert_eq(e.enemies[0].health, 20, "a lone charmed enemy never hits itself")
-	assert_eq(e.witch.health, health - 6, "it attacks the witch")
-	# Its support stays on itself (never the witch) and cards it would add to her deck scatter.
+	assert_eq(e.witch.health, health - 3 - 6, "A fights only the witch again")
+	# Cards it adds to her deck arrive as usual.
 	var junk: CardData = K.card(0, [K.dmg(1)], R.SELF, "Junk")
-	var support: EnemyData = K.enemy(20, [K.action([K.blk(5, R.ALLY_ALL), K.add_cards(junk, 2, true)], R.SELF, "Shelter")])
-	e = _engine([support, _idle(20, "Other")], [K.card(0, [K.charm_fx()])])
+	var adder: EnemyData = K.enemy(20, [K.action([K.add_cards(junk, 2, true)], R.SELF, "Litter")])
+	e = _engine([adder, _idle(20, "Other")], [K.card(0, [K.tempt_fx()])])
 	e.play_card(0)
 	e.end_turn()
-	for ev: CombatEvent in _events(e, CombatEvent.Type.BLOCK_GAINED):
-		assert_ne(ev.target, e.witch, "a charmed enemy's block never reaches the witch")
-	assert_eq(_events(e, CombatEvent.Type.CARDS_ADDED).size(), 0, "a charmed enemy adds no cards")
-	assert_eq(_events(e, CombatEvent.Type.EFFECT_FAILED).size(), 1, "its spores scatter")
+	assert_eq(_events(e, CombatEvent.Type.CARDS_ADDED).size(), 1, "a tempted enemy still adds its cards")
 
 
 ## Rule: Turned Against (MirrorIntentEffect) deals the target's intended attack damage to it; nothing when it means no harm.
@@ -397,7 +385,7 @@ func test_added_cards_join_the_piles_for_this_fight_only() -> void:
 
 ## Rule: spores attach to a random card of the witch's deck without one (draw pile first, then the hand) as a fight-local
 ## copy; playing that card also resolves the spore once (not on replays); the card can still be sacrificed, and the spore
-## falls off whenever the card goes to the discard pile. A charmed enemy's spores scatter.
+## falls off whenever the card goes to the discard pile. A Tempted enemy's spores attach as usual.
 func test_spores_attach_trigger_on_play_and_fall_off_on_discard() -> void:
 	var spore: CardData = K.card(0, [K.dmg(2, R.SELF)], R.SELF, "Spore")
 	var plain: CardData = K.card(1, [K.dmg(3)], R.OPPONENT_FRONT, "Plain")
@@ -427,13 +415,13 @@ func test_spores_attach_trigger_on_play_and_fall_off_on_discard() -> void:
 	assert_true(e.sacrifice_card(e.hand.size() - 1), "a spored card can be sacrificed")
 	assert_eq(e.witch.health, health - 2, "sacrificing does not trigger it")
 	assert_true(e.discard_pile.has(filler), "sacrificed: discarded without its spore")
-	# A charmed enemy's spores scatter.
+	# A Tempted enemy's spores attach as usual.
 	var infest: EnemyData = K.enemy(20, [K.action([K.spores(spore, 2)], R.OPPONENT_FRONT, "Infest")])
-	e = _engine([infest, _idle(20, "Other")], [K.card(0, [K.charm_fx()])])
+	e = _engine([infest, _idle(20, "Other")], [K.card(0, [K.tempt_fx()])])
 	e.draw_pile = [filler]
 	e.play_card(0)
 	e.end_turn()
-	assert_eq(_events(e, CombatEvent.Type.SPORE_ATTACHED).size(), 0, "a charmed enemy attaches no spores")
+	assert_gt(_events(e, CombatEvent.Type.SPORE_ATTACHED).size(), 0, "a tempted enemy still attaches spores")
 
 
 ## Rule (FR-8): the attack bonus trait (Swell) is permanent and adds up: every gain raises every later hit, it is not a

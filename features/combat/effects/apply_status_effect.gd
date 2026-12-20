@@ -13,7 +13,15 @@ func apply(ctx: Object) -> void:
 	if status == null:
 		return
 	for t: Combatant in c.resolve_targets(target):
-		c.apply_status(t, status, stacks)
+		# A Tempted enemy's debuff on the witch lands at 50%, rounded up, on her and on its second target.
+		if status.is_debuff() and c.tempt_splits(t):
+			var half: int = CombatEngine.tempted_stacks(stacks, c.source)
+			c.apply_status(t, status, half)
+			var second: Combatant = c.tempt_target()
+			if second != null:
+				c.apply_status(second, status, half)
+		else:
+			c.apply_status(t, status, stacks)
 
 
 func describe() -> String:

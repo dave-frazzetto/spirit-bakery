@@ -94,8 +94,8 @@ func is_asleep() -> bool:
 	return find_status_of(SleepStatus) != null
 
 
-func is_charmed() -> bool:
-	return find_status_of(CharmStatus) != null
+func is_tempted() -> bool:
+	return find_status_of(TemptStatus) != null
 
 
 ## The first status that is an instance of [param script] (a status class such as [SleepStatus]), or null.

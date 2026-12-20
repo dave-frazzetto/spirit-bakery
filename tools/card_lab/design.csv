@@ -20,13 +20,13 @@ featherfall,glacier,finisher
 firefly_jar,shared,filler
 full_moon,shared,all or nothing
 goodnight_kiss,moonburst,early spender
-heart_shaped_cookie,charm,conditional
+heart_shaped_cookie,tempt,conditional
 hush,moonburst,conditional
-jealous_spark,charm,finisher
+jealous_spark,tempt,finisher
 lavender_tea,shared,answer
 lucid_glimpse,shared,draw
 lullaby,shared,filler
-masquerade,charm,all or nothing
+masquerade,tempt,all or nothing
 midnight_snack,shared,conditional
 moon_pool,shared,scaler
 moon_protection,shared,filler
@@ -35,18 +35,18 @@ moonlight_beam,shared,filler
 moonlight_crystal,shared,filler
 moonrise,shared,enabler
 moonstep,shared,link
-moonstruck_glance,charm,enabler
+moonstruck_glance,tempt,enabler
 night_watch,glacier,conditional
 pillow_avalanche,glacier,all or nothing
 pillow_flurry,shared,finisher
 pillow_punch,shared,filler
 pinfeather_pillow,glacier,enabler
-pond_reflection,charm,answer
-puppy_eyes,charm,conditional
+pond_reflection,tempt,answer
+puppy_eyes,tempt,conditional
 rem,moonburst,link
 rooster_call,moonburst,finisher
 rude_awakening,moonburst,all or nothing
-serenade,charm,engine
+serenade,tempt,engine
 shooting_star,shared,conditional
 slumber_party,shared,finisher
 snow_angel,glacier,scaler
@@ -54,6 +54,6 @@ spiritual_instinct,shared,link
 starlight_needle,shared,answer
 story_time,shared,filler
 sweet_dream,shared,filler
-sweet_talk,charm,filler
+sweet_talk,tempt,filler
 wake_up,shared,engine
 waning_moon,shared,link

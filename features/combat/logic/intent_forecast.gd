@@ -7,8 +7,9 @@ extends RefCounted
 ## [method CombatEngine.intent_block] (Frail of the gainer); Poison and other statuses show their stacks, a shield part
 ## its charges and a spawn part its count.
 ##
-## Numbers are computed as if the enemy acts: an asleep or charmed enemy is not zeroed here (the view's existing
-## note and dimming say it skips its turn / hits its allies). Stateless: nothing to clone and no planner key; the
+## Numbers are computed as if the enemy acts: an asleep enemy is not zeroed here (the view's existing note and dimming
+## say it skips its turn). A Tempted enemy shows what reaches the witch: damage lowered by 50%, no block, debuffs on her at
+## 50% rounded up (the view's note says it also hits another enemy). Stateless: nothing to clone and no planner key; the
 ## view recomputes the parts from the live engine whenever it refreshes, so previews are unaffected.
 
 
@@ -74,6 +75,8 @@ static func _part_for(engine: CombatEngine, enemy: Combatant, action: EnemyActio
 		part.kind = status_fx.status.id
 		part.fallback_kind = IntentIconSet.DEBUFF if _hits_opponents(effect, action) else IntentIconSet.BUFF
 		part.amount = _status_amount(status_fx)
+		if enemy.is_tempted() and status_fx.status.is_debuff() and _hits_opponents(effect, action) and part.amount > 0:
+			part.amount = CombatEngine.tempted_stacks(part.amount, enemy)
 		part.color = status_fx.status.placeholder_color
 	elif effect is GainShieldEffect:
 		part.kind = IntentIconSet.SHIELD

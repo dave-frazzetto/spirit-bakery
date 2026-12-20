@@ -6,8 +6,9 @@ tags: []
 generated:
   by: arkouda/0.8.0
   at: 2026-12-17T15:17:26Z
-status: stable
-lifecycle: accepted
+status: deprecated
+lifecycle: superseded
+superseded_by: tempt-hits-the-witch-and-a-second-target-at-half
 deciders: []
 ---
 
@@ -15,7 +16,7 @@ deciders: []
 
 ## Status
 
-Accepted. Amends [dream-statuses-and-keywords-in-the-combat-engine](dream-statuses-and-keywords-in-the-combat-engine.md): a lone charmed enemy no longer hits itself.
+Superseded by [tempt-hits-the-witch-and-a-second-target-at-half](tempt-hits-the-witch-and-a-second-target-at-half.md) (Charm is now Tempt, Smitten is Craving). Was accepted. Amends [dream-statuses-and-keywords-in-the-combat-engine](dream-statuses-and-keywords-in-the-combat-engine.md): a lone charmed enemy no longer hits itself.
 
 ## Context
 

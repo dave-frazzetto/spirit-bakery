@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="CardData" format=3]
 
 [ext_resource type="Script" path="res://core/data_types/card_effect.gd" id="1_iohwi"]
-[ext_resource type="Script" path="res://features/combat/effects/charm_effect.gd" id="2_hibi6"]
+[ext_resource type="Script" path="res://features/combat/effects/tempt_effect.gd" id="2_hibi6"]
 [ext_resource type="Script" path="res://features/combat/effects/block_effect.gd" id="3_iohwi"]
 [ext_resource type="Script" path="res://core/data_types/card_data.gd" id="4_68ein"]
 

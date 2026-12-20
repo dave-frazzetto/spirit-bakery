@@ -657,7 +657,7 @@ func _effect_to_text(effect: CardEffect) -> String:
 	if key.is_empty():
 		return (effect.get_script() as Script).resource_path.get_file().get_basename()
 	# The first parameter (the main number or status) is always shown positionally, the others only when not default.
-	# A yes / no flag (charm's others) and the parameters every effect inherits (timing, if_paid, when...) are never "the main number".
+	# A yes / no flag (tempt's others) and the parameters every effect inherits (timing, if_paid, when...) are never "the main number".
 	var args: PackedStringArray = []
 	var first: bool = true
 	for p: Dictionary in _effects[key]["params"]:

@@ -45,13 +45,13 @@
     apply_status: [["status", "stacks"], { stacks: 1 }], add_cards: [["card", "count"], { count: 1 }],
     discount_next_card: [["amount"], { amount: 1 }], strip_shield: [["count"], { count: 1 }], cleanse: [[], {}],
     gain_shield: [["amount", "cap"], { amount: 1, cap: 0 }], halve_health: [[], {}], mirror_intent: [["extra"], { extra: 0 }],
-    recoil: [["amount"], { amount: 1 }], lose_block: [[], {}], charm: [[], {}], smitten: [["amount"], { amount: 1 }],
+    recoil: [["amount"], { amount: 1 }], lose_block: [[], {}], tempt: [[], {}], craving: [["amount"], { amount: 1 }],
     replay_sequence: [["count"], { count: 1 }], echo: [["cards"], { cards: 1 }],
   };
   const WORDS = {
     timing: ["always", "afterimage"],
-    counter: ["none", "sequence_card", "sleeping_enemy", "charmed_enemy", "living_enemy", "sequence_position", "hand_other", "block", "hits_stopped"],
-    when: ["sequence_at_least", "block_at_least", "any_charmed", "half_health", "killed", "intent_at_most", "intent_above"],
+    counter: ["none", "sequence_card", "sleeping_enemy", "tempted_enemy", "living_enemy", "sequence_position", "hand_other", "block", "hits_stopped"],
+    when: ["sequence_at_least", "block_at_least", "any_tempted", "half_health", "killed", "intent_at_most", "intent_above"],
   };
   const COUNTER_KEYS = ["bonus_per", "multiplier", "extra_hits_per"];
   const NUMBER_KEYS = ["paid_bonus", "bonus_amount", "max_total", "max_extra_hits", "awakening_bonus", "value", "instead"];
@@ -109,7 +109,7 @@
     // The meter fills by chaining, so the builds bring cheap chain cards and spenders, no Moonlight makers.
     moonburst: { label: "Moonburst deck", cards: [...START, "hush", "counting_breaths", ...rep("channel", 2), "alarm_clock", "goodnight_kiss", "rooster_call", "moonfall"] },
     glacier: { label: "Glacier deck", cards: [...START, ...rep("night_watch", 2), ...rep("pinfeather_pillow", 2), "dream_shield", "cuddle_up", "snow_angel", "featherfall"] },
-    charm: { label: "Charm deck", cards: [...START, "puppy_eyes", ...rep("heart_shaped_cookie", 2), ...rep("moonstruck_glance", 2), "sweet_talk", "serenade", "jealous_spark"] },
+    tempt: { label: "Tempt deck", cards: [...START, "puppy_eyes", ...rep("heart_shaped_cookie", 2), ...rep("moonstruck_glance", 2), "sweet_talk", "serenade", "jealous_spark"] },
   };
   // hp and the attack of each turn in its loop, from data/enemies (second loop: the Brood Queen below half health).
   const FIGHTS = {
@@ -133,7 +133,7 @@
     return {
       draw: shuffle(deck.slice(), rng(seed)), hand: [], disc: [], mana: 0, ml: 0, discount: 0, discountBy: -1,
       block: 0, blockBy: [], shields: [], recoil: [], hitsStopped: 0, hp: HEALTH, seq: [], turn: 0, seed, aim: 0,
-      en: FIGHTS[fight].enemies.map(([hp, loop, loop2]) => ({ hp, max: hp, loop, loop2, step: 0, charm: -1, smit: [], weak: [] })),
+      en: FIGHTS[fight].enemies.map(([hp, loop, loop2]) => ({ hp, max: hp, loop, loop2, step: 0, tempt: -1, smit: [], weak: [] })),
     };
   }
   function clone(s) {
@@ -168,7 +168,7 @@
       case "block_at_least": return s.block >= value;
       case "intent_at_most": return !!e && e.hp > 0 && intent(e) <= value;
       case "intent_above": return !e || e.hp <= 0 || intent(e) > value;
-      case "any_charmed": return s.en.some(x => x.hp > 0 && x.charm >= 0);
+      case "any_tempted": return s.en.some(x => x.hp > 0 && x.tempt >= 0);
       case "half_health": return s.hp <= HEALTH / 2;
       case "killed": return ctx.killed;
     }
@@ -180,7 +180,7 @@
       case "living_enemy": return s.en.filter(e => e.hp > 0).length;
       case "sequence_position": return s.seq.indexOf(entry) + 1;
       case "hand_other": return entry.others;
-      case "charmed_enemy": return s.en.filter(e => e.hp > 0 && e.charm >= 0).length;
+      case "tempted_enemy": return s.en.filter(e => e.hp > 0 && e.tempt >= 0).length;
       case "block": return s.block;
       case "hits_stopped": return s.hitsStopped;
     }
@@ -250,8 +250,8 @@
         case "cleanse": credit(CAT.other, 1, 1); break;
         case "strip_shield": credit(CAT.other, fx.count, 1); break;
         case "apply_status": if (fx.status === "weak") for (const i of card.sweep ? s.en.keys() : [ctx.target]) if (s.en[i] && s.en[i].hp > 0) for (let k = 0; k < fx.stacks + bonus; k++) s.en[i].weak.push(owner); break;
-        case "charm": for (const i of charmTargets(card, fx, s, ctx)) if (s.en[i].charm < 0) { s.en[i].charm = owner; worth += s.en.filter(x => x.hp > 0).length > 1 ? 5 : 0; } break;
-        case "smitten": { let n = base + counted + bonus; if (fx.multiplier) n *= count(fx.multiplier, s, entry, ctx); for (const e of s.en) if (e.hp > 0 && e.charm >= 0) for (let k = 0; k < n; k++) e.smit.push(owner); worth += n; break; }
+        case "tempt": for (const i of temptTargets(card, fx, s, ctx)) if (s.en[i].tempt < 0) { s.en[i].tempt = owner; worth += 5; } break;
+        case "craving": { let n = base + counted + bonus; if (fx.multiplier) n *= count(fx.multiplier, s, entry, ctx); for (const e of s.en) if (e.hp > 0 && e.tempt >= 0) for (let k = 0; k < n; k++) e.smit.push(owner); worth += n; break; }
         // Full Moon: the rest of the sequence resolves again. Never inside another extra resolution, so copies cannot loop.
         case "replay_sequence":
           if (depth > 0) break;
@@ -274,7 +274,7 @@
     s.ml = Math.min(MOONLIGHT_CAP, s.ml + 1);
     return Math.max(0, worth);
   }
-  function charmTargets(card, fx, s, ctx) {
+  function temptTargets(card, fx, s, ctx) {
     const living = s.en.map((e, i) => i).filter(i => s.en[i].hp > 0);
     if (fx.others) return living.filter(i => i !== ctx.target);
     return card.sweep ? living : living.filter(i => i === ctx.target);
@@ -328,7 +328,7 @@
     }
   }
 
-  // The enemies act. Returns the damage the witch takes; credits block, shields, Recoil, Weak, Charm and Smitten.
+  // The enemies act. Returns the damage the witch takes; credits block, shields, Recoil, Weak, Tempt and Craving.
   function enemyPhase(pool, s, led) {
     let taken = 0, stopped = 0;
     const blockGiven = s.blockBy.reduce((a, b) => a + b[1], 0);
@@ -340,17 +340,24 @@
       const raw = intent(e);
       e.step++;
       if (raw > 0) {
-        const cut = Math.floor(raw * Math.max(0, 1 - 0.1 * e.weak.length));
-        for (const o of e.weak) add(o, CAT.prevented, (raw - cut) / e.weak.length);
-        // With no other enemy left to hit, the Charm breaks and it attacks the witch.
-        const victim = e.charm >= 0 ? s.en.findIndex((x, j) => j !== i && x.hp > 0) : -1;
-        if (victim >= 0) {
-          const hit = cut + e.smit.length;
-          add(e.charm, CAT.prevented, cut);
+        const weak = Math.max(0, 1 - 0.1 * e.weak.length);
+        const full = Math.floor(raw * weak);
+        for (const o of e.weak) add(o, CAT.prevented, (raw - full) / e.weak.length);
+        // Tempted: it hits the witch AND another enemy picked at random (itself when alone), each hit lowered by 50%;
+        // Craving adds only to the hit on the enemy.
+        const tempted = e.tempt >= 0;
+        const cut = tempted ? Math.floor(raw * weak * 0.5) : full;
+        if (tempted) {
+          add(e.tempt, CAT.prevented, full - cut);
+          const others = s.en.map((x, j) => j).filter(j => j !== i && s.en[j].hp > 0);
+          const victim = others.length ? others[Math.floor(rng(s.seed + s.turn * 37 + i)() * others.length)] : i;
+          const hit = Math.floor((raw + e.smit.length) * weak * 0.5);
           const dealt = hurt(s, victim, hit).dealt;
-          add(e.charm, CAT.redirect, dealt * cut / Math.max(1, hit));
-          for (const o of e.smit) add(o, CAT.redirect, dealt / Math.max(1, hit));
-        } else {
+          const own = Math.floor(raw * weak * 0.5);
+          add(e.tempt, CAT.redirect, dealt * own / Math.max(1, hit));
+          for (const o of e.smit) add(o, CAT.redirect, (dealt - dealt * own / Math.max(1, hit)) / e.smit.length);
+        }
+        if (cut > 0) {
           let left = cut, was = false;
           if (s.shields.length) { add(s.shields.shift(), CAT.prevented, left); left = 0; was = true; }
           else if (s.block > 0) { const b = Math.min(left, s.block); s.block -= b; blockUsed += b; left -= b; was = true; }
@@ -362,7 +369,7 @@
           }
         }
       }
-      e.charm = -1; e.smit = []; e.weak = [];
+      e.tempt = -1; e.smit = []; e.weak = [];
     }
     if (led && blockGiven > 0) for (const [o, n] of s.blockBy) { led.v[o][CAT.block] += blockUsed * n / blockGiven; led.blockMade[o] += n; }
     s.hitsStopped = stopped;
@@ -462,7 +469,7 @@
     },
     "Abilities": {
       wildcard: ["Wildcard", 8, 0, 15], links: ["Link ability (Moon-phase, Fits anywhere, Previous + 1)", 3, 0, 10], enemies: ["Sweep: enemies it hits", 2, 1, 4], shield: ["1 Shield", 5, 0, 12],
-      recoil: ["1 Recoil or Smitten", 1.5, 0, 5], charm: ["Charm, per enemy", 9, 0, 15], small: ["Small effect (Weak, cleanse, remove a shield, add a card)", 1, 0, 5],
+      recoil: ["1 Recoil or Craving", 1.5, 0, 5], tempt: ["Tempt, per enemy", 9, 0, 15], small: ["Small effect (Weak, cleanse, remove a shield, add a card)", 1, 0, 5],
     },
     "Replays": {
       cheap: ["Cheap card replays: extra times per mana below 2", 0.5, 0, 1.5], cost_replays: ["Expensive card replays: points per cheaper card before it", 1, 0, 3],
@@ -493,7 +500,7 @@
   const percent = x => Math.round(x * 100) + "%";
   const WHEN = {
     killed: () => "if it defeats the enemy", intent_at_most: n => `if its attack is ${n} or less`, intent_above: n => `if its attack is above ${n}`, sequence_at_least: n => `with ${n}+ cards in the sequence`,
-    block_at_least: n => `with ${n}+ block`, any_charmed: () => "if an enemy is charmed", half_health: () => "at half health or less",
+    block_at_least: n => `with ${n}+ block`, any_tempted: () => "if an enemy is Tempted", half_health: () => "at half health or less",
   };
 
   // The lines of the sum: {label, how, points, keys (the settings it uses)}. luck "avg" uses the chances; "best" and
@@ -556,7 +563,7 @@
           if (fx.paid_bonus) add(`${label}, more if paid`, fx.paid_bonus * multiply, key, { ...opts, keys: [...opts.keys, ...payKeys], odds: [...opts.odds, pay], from: multiply === 1 ? "" : `${fx.paid_bonus} × ${round(multiply)}` });
         }
       };
-      const charms = card.effects.slice(0, at).some(e => e.name === "charm");
+      const tempts = card.effects.slice(0, at).some(e => e.name === "tempt");
       switch (fx.name) {
         case "damage": put("Damage", "", { hits: sweep }); break;
         case "block": put("Block", "block"); break;
@@ -565,10 +572,10 @@
         case "draw": put("Cards drawn", "draw"); break;
         case "gain_shield": put("Shield", "shield"); break;
         case "recoil": put("Recoil", "recoil"); break;
-        // Smitten needs a charmed enemy, unless this card charms first.
-        case "smitten": put(charms ? "Smitten" : "Smitten, if an enemy is charmed", "recoil", { hits: sweep, ...(charms ? {} : { odds: [{ p: sure ?? w.condition }], keys: ["condition"] }) }); break;
-        // An enemy is charmed once, however often the card is replayed.
-        case "charm": add(name("Charm", words), fx.others ? Math.max(0, w.enemies - 1) : 1, "charm", { ...base, once: true, hits: fx.others ? null : sweep, from: fx.others ? `${round(Math.max(0, w.enemies - 1))} (enemies besides the target)` : "", odds: [...base.odds, ...(cond ? [cond] : [])], keys: [...base.keys, ...condKeys, ...(fx.others ? ["enemies"] : [])] }); break;
+        // Craving needs a Tempted enemy, unless this card tempts first.
+        case "craving": put(tempts ? "Craving" : "Craving, if an enemy is Tempted", "recoil", { hits: sweep, ...(tempts ? {} : { odds: [{ p: sure ?? w.condition }], keys: ["condition"] }) }); break;
+        // An enemy is Tempted once, however often the card is replayed.
+        case "tempt": add(name("Tempt", words), fx.others ? Math.max(0, w.enemies - 1) : 1, "tempt", { ...base, once: true, hits: fx.others ? null : sweep, from: fx.others ? `${round(Math.max(0, w.enemies - 1))} (enemies besides the target)` : "", odds: [...base.odds, ...(cond ? [cond] : [])], keys: [...base.keys, ...condKeys, ...(fx.others ? ["enemies"] : [])] }); break;
         case "halve_health": add(name("Halves the enemy's health"), HALVE_HEALTH, "", { ...base, once: true, from: `about ${HALVE_HEALTH}` }); break;
         case "mirror_intent": add(name("Enemy hit by its own attack"), MIRROR_ATTACK + (fx.extra || 0), "", { ...base, from: `about ${MIRROR_ATTACK + (fx.extra || 0)}` }); break;
         case "replay_sequence": add(name("Replays the sequence"), REPLAY_ALL * fx.count, "", { ...base, from: `about ${REPLAY_ALL * fx.count}` }); break;
@@ -620,7 +627,7 @@
   // Plays a fixed line and reports what happened (used by the checks).
   function scripted(pool, ids, enemies, mana) {
     const s = newFight(pool, [], "crowd", 1);
-    s.en = enemies.map(([hp, atk]) => ({ hp, max: hp, loop: [atk], step: 0, charm: -1, smit: [], weak: [] }));
+    s.en = enemies.map(([hp, atk]) => ({ hp, max: hp, loop: [atk], step: 0, tempt: -1, smit: [], weak: [] }));
     s.mana = mana ?? MANA; s.hand = ids.map(id => pool.findIndex(c => c.id === id));
     const led = newLedger(pool.length);
     for (let i = 0; i < ids.length; i++) play(pool, s, 0, led, null);

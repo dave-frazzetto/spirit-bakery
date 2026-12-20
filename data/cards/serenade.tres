@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://core/data_types/card_effect.gd" id="1_him2h"]
 [ext_resource type="Script" path="res://features/combat/effects/spend_moonlight_effect.gd" id="2_hlim5"]
-[ext_resource type="Script" path="res://features/combat/effects/charm_effect.gd" id="3_0eq12"]
+[ext_resource type="Script" path="res://features/combat/effects/tempt_effect.gd" id="3_0eq12"]
 [ext_resource type="Script" path="res://core/data_types/card_data.gd" id="4_lqsbf"]
 
 [sub_resource type="Resource" id="Resource_him2h"]

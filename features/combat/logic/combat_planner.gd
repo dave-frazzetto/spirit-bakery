@@ -175,8 +175,8 @@ func _key(s: CombatEngine) -> String:
 			"d%d" % s.cost_discount, "x%d" % s.exile_pile.size()]
 	parts.append(_statuses_key(s.witch))
 	for e: Combatant in s.enemies:
-		# Statuses (sleep, charm, weak), attack bonus, shield charges, phase and intent are part of the state: a play
-		# that only sleeps or charms an enemy (or spends a shield charge) must not be merged with one that does not.
+		# Statuses (sleep, tempt, weak), attack bonus, shield charges, phase and intent are part of the state: a play
+		# that only sleeps or tempts an enemy (or spends a shield charge) must not be merged with one that does not.
 		parts.append("%d/%d/p%d/a%d/b%d/s%d/%s" % [e.health, e.block, e.phase, e.action_index, e.attack_bonus,
 				e.shield_charges, _statuses_key(e)])
 	for entry: SequenceEntry in s.sequence.entries:

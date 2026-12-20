@@ -22,10 +22,10 @@ class EnemyOutcome:
 	var block_after: int = 0
 	## True when the enemy would die during the play.
 	var dies: bool = false
-	## Dream state at the end of the play: asleep (skips its next turn), charmed (fights for you), and whether a
+	## Dream state at the end of the play: asleep (skips its next turn), Tempted (also hits another enemy), and whether a
 	## hit would wake it during the play (Rude Awakening hits, total bonus damage in [member wake_bonus]).
 	var asleep_after: bool = false
-	var charmed_after: bool = false
+	var tempted_after: bool = false
 	var woken: int = 0
 	var wake_bonus: int = 0
 	## Shield charges the play would spend on this enemy (one per hit while it has any) and the charges it would
@@ -150,7 +150,7 @@ static func build(real: CombatEngine, sim: CombatEngine, hand_index: int, target
 		outcome.block_after = sim_enemy.block
 		outcome.shields_after = sim_enemy.shield_charges
 		outcome.asleep_after = sim_enemy.is_alive() and sim_enemy.is_asleep()
-		outcome.charmed_after = sim_enemy.is_alive() and sim_enemy.is_charmed()
+		outcome.tempted_after = sim_enemy.is_alive() and sim_enemy.is_tempted()
 	preview.witch_health_after = maxi(0, sim.witch.health)
 	preview.witch_block_after = sim.witch.block
 	preview.fight_won = sim.outcome == CombatEngine.Outcome.WON
