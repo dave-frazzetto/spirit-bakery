@@ -39,6 +39,10 @@ world.
   without its result, hides the reward picker and banner, ends the run as lost (no Obi line, gathered items kept) and
   goes to the bakery.
 
+Amended by `the-dungeon-hud-counts-bones-and-ingredients-beside-the-meters-the-bag-is-the-inventory-button`: the bar
+counts the spendable bones beside the health bar again, and the bag button replaces the Inventory text button (and the
+touch Bag button).
+
 ## Consequences
 
 - A fight can be left mid-turn; it counts as a lost run and the fight gives nothing.
