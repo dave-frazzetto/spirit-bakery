@@ -2,7 +2,7 @@
 "@path": "res://addons/dialogic/Resources/character.gd",
 "@subpath": NodePath(""),
 &"_translation_id": "",
-&"color": Color(1, 0.62, 0.8, 1),
+&"color": Color(0.8821416, 0.039672937, 0.09702013, 1),
 &"custom_info": {
 "prefix": "",
 "sound_mood_default": "",
@@ -11,16 +11,16 @@
 "suffix": ""
 },
 &"default_portrait": "default",
-&"description": "Obi's friend, a small pink spirit freed from the parasite at the edge of the abyss.",
-&"display_name": "Obi's friend",
+&"description": "everyone's favorite",
+&"display_name": "Santa Clause",
 &"mirror": false,
 &"nicknames": [""],
 &"offset": Vector2(0, 0),
 &"portraits": {
 "default": {
 "export_overrides": {
-"color": "Color(1, 0.62, 0.8, 1)",
-"label_text": "\"Friend\""
+"color": "Color(0.8856814, 0.06021062, 0.06021062, 1)",
+"label_text": "\"Santa\""
 },
 "mirror": false,
 "offset": Vector2(0, 0),
