@@ -1,7 +1,8 @@
 class_name MapGenerationSettings
 extends Resource
 ## Every number and rule of the dungeon map generator in one place (PRD `generated-dungeon-map`): how long a run is,
-## how wide each level gets, how many nodes hold a perk and which kinds, and the rules every route must obey. Edit
+## how wide each level gets, which kind each node holds (every node between the edge and the final room holds a perk or
+## the miniboss), and the rules every route must obey. Edit
 ## `data/dungeon/map_generation_settings.tres`. A run's map is built from the run's seed by [MapBuilder], so a run
 ## keeps one map (Continue rebuilds it) and a new run gets a new one.
 ##
@@ -24,13 +25,13 @@ extends Resource
 @export_range(1, 2) var edge_doors: int = 1
 
 @export_group("Rooms")
-## The recipe of a plain combat node.
-@export var combat_recipe: RoomRecipe
 ## The recipe of a node that promises a perk.
 @export var perk_recipe: RoomRecipe
+## The recipe of a miniboss node (a room with a den and its hard extra fight).
+@export var miniboss_recipe: RoomRecipe
 
 @export_group("Shape")
-## Rows by level: width and perk share. Each applies from its `from_level` until the next row starts; below the first row,
+## Rows by level: how many nodes the level has. Each applies from its `from_level` until the next row starts; below the first row,
 ## the first row. The second level is as wide as [member edge_doors], the last has one node.
 @export var stages: Array[MapStage] = []
 ## Most nodes any level may have (the rows' widths are capped at it; the map check rejects a wider level).
@@ -43,20 +44,28 @@ extends Resource
 @export_range(0.0, 5.0, 0.1) var straight_weight: float = 1.0
 
 @export_group("Kinds")
-## Chances of each perk kind against the others (a perk node picks among the kinds the rules still allow).
+## Chances of each perk kind against the others (a node picks among the kinds the rules still allow).
 @export_range(0.0, 10.0, 0.1) var cauldron_weight: float = 1.0
 @export_range(0.0, 10.0, 0.1) var campfire_weight: float = 1.0
 @export_range(0.0, 10.0, 0.1) var altar_weight: float = 1.0
-@export_range(0.0, 10.0, 0.1) var shop_weight: float = 0.6
+@export_range(0.0, 10.0, 0.1) var shop_weight: float = 1.0
+
+@export_group("Miniboss")
+## Miniboss rooms every map has.
+@export_range(0, 3) var miniboss_count: int = 1
+## Chance of one more miniboss room on top (rolled once).
+@export_range(0.0, 1.0, 0.05) var miniboss_extra_chance: float = 0.25
+## The levels a miniboss room may stand on (x = first, y = last; never beside the edge or the final room).
+@export var miniboss_levels: Vector2i = Vector2i(3, 5)
 
 @export_group("Rules")
 ## Every route passes a campfire within this many levels before the final room (the last middle levels).
 @export_range(1, 5) var campfire_window: int = 2
 ## A route passes at most this many shops before the final room (the final room has its own shop).
 @export_range(0, 5) var max_shops_per_route: int = 1
-## Two linked nodes never hold the same perk kind (the final room's shop counts).
-@export var no_repeat_perk: bool = true
-## Two nodes of one level never hold the same perk kind.
+## Two linked nodes never hold the same kind (the final room's shop counts; so do two minibosses).
+@export var no_repeat_kind: bool = true
+## Two nodes of one level never hold the same kind.
 @export var siblings_differ: bool = true
 ## Seeds tried before a map is given up on (a failed seed derives the next one).
 @export_range(1, 2000) var max_attempts: int = 300
@@ -64,7 +73,7 @@ extends Resource
 
 ## Bump when the generator's steps change (the order of its random draws, its rules): a saved run rebuilds its map from the
 ## seed, so a different generator must drop it, as a changed setting does.
-const GENERATOR_VERSION: int = 1
+const GENERATOR_VERSION: int = 2
 
 ## The shipped settings (the host and the save check load them from here).
 const DEFAULT_PATH := "res://data/dungeon/map_generation_settings.tres"
@@ -84,7 +93,7 @@ func stage_for(level: int) -> MapStage:
 	return best if best != null else first
 
 
-## Weight of a perk kind (0 for a kind that is not a perk).
+## Weight of a perk kind (0 for a kind that is not a perk; the miniboss is placed by its own rules, not by weight).
 func weight_of(kind: MapNodeData.Kind) -> float:
 	match kind:
 		MapNodeData.Kind.CAULDRON:
@@ -102,10 +111,11 @@ func weight_of(kind: MapNodeData.Kind) -> float:
 func fingerprint() -> int:
 	var parts: PackedStringArray = [str(GENERATOR_VERSION), str(max_width), str(levels), str(edge_doors), str(split_weight), str(merge_weight), str(straight_weight),
 		str(cauldron_weight), str(campfire_weight), str(altar_weight), str(shop_weight), str(campfire_window),
-		str(max_shops_per_route), str(no_repeat_perk), str(siblings_differ), str(max_attempts)]
+		str(miniboss_count), str(miniboss_extra_chance), str(miniboss_levels),
+		str(max_shops_per_route), str(no_repeat_kind), str(siblings_differ), str(max_attempts)]
 	for stage: MapStage in stages:
 		if stage != null:
-			parts.append("%d:%d-%d:%.3f" % [stage.from_level, stage.nodes.x, stage.nodes.y, stage.perk_share])
+			parts.append("%d:%d-%d" % [stage.from_level, stage.nodes.x, stage.nodes.y])
 	for node: MapNodeData in [edge, final]:
 		if node != null:
 			parts.append("%s:%d:%s" % [node.id, int(node.kind), node.room.resource_path if node.room != null else ""])

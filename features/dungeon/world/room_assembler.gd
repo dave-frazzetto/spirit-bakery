@@ -27,6 +27,7 @@ static func assemble(plan: RoomPlan) -> RoomLayout:
 		root.position = Vector3(p.offset.x, 0, p.offset.y)
 		layout.add_child(root)
 		_doors(plan, i, p, root)
+		_miniboss(plan, i, root)
 		_optionals(plan, i, p, root)
 		_spots(plan, i, p, root, layout)
 		_cosmetics(plan, i, p, root)
@@ -54,6 +55,16 @@ static func _doors(plan: RoomPlan, index: int, p: RoomPlan.Placed, root: RoomSec
 				enemy.door_slot = slot
 				enemy.encounter = plan.guard_encounters.get(key)
 				enemy.name = "G%d_%s" % [index, enemy.name]
+
+
+## The den's enemy fights the hard encounter the ramp gave this room.
+static func _miniboss(plan: RoomPlan, index: int, root: RoomSection) -> void:
+	if index != plan.miniboss_index:
+		return
+	for node: Node in root.find_all(WorldEnemy):
+		var enemy := node as WorldEnemy
+		if enemy.role == RoomRules.Role.MINIBOSS:
+			enemy.encounter = plan.miniboss_encounter
 
 
 static func _optionals(plan: RoomPlan, index: int, p: RoomPlan.Placed, root: RoomSection) -> void:

@@ -56,6 +56,7 @@ static func _check_counts(plan: RoomPlan, recipe: RoomRecipe, problems: Array[St
 			problems.append("an optional enemy has no encounter (the ramp has none for level %d)" % plan.level)
 			break
 	_check_boss(plan, recipe, problems)
+	_check_den(plan, recipe, problems)
 	var fights: int = (1 if doors > 0 or plan.final else 0) + plan.optional_picks.size()
 	if (plan.door_count > 0 or plan.final) and fights != plan.fights:
 		problems.append("%d fights, the recipe wants %d" % [fights, plan.fights])
@@ -99,6 +100,26 @@ static func _check_boss(plan: RoomPlan, recipe: RoomRecipe, problems: Array[Stri
 		problems.append("the final room always has a well (its table says so) and this layout has none")
 
 
+## A miniboss room holds exactly one den, deep in, with its hard fight; no other room holds one.
+static func _check_den(plan: RoomPlan, recipe: RoomRecipe, problems: Array[String]) -> void:
+	var dens: int = 0
+	for p: RoomPlan.Placed in plan.placed:
+		if p.info.has_role("miniboss"):
+			dens += 1
+	if not plan.den:
+		if dens > 0 or plan.miniboss_index >= 0:
+			problems.append("only a miniboss room holds a den section")
+		return
+	if dens != 1 or plan.miniboss_index < 0:
+		problems.append("a miniboss room holds exactly one den section (has %d)" % dens)
+		return
+	if plan.miniboss_encounter == null:
+		problems.append("the den has no miniboss fight (the ramp has none for level %d)" % plan.level)
+	var depth: int = plan.way_to(plan.miniboss_index).size() - 1
+	if depth < recipe.settings.miniboss_min_depth:
+		problems.append("the den is only %d sections deep, want %d" % [depth, recipe.settings.miniboss_min_depth])
+
+
 static func _check_reach(plan: RoomPlan, grid: WalkGrid, problems: Array[String]) -> void:
 	var near_spawn: bool = false
 	for i: int in plan.placed.size():
@@ -110,6 +131,8 @@ static func _check_reach(plan: RoomPlan, grid: WalkGrid, problems: Array[String]
 			problems.append("the feature at %s cannot be reached from the spawn" % p.world(p.info.feature))
 		if p.info.bosses > 0 and not grid.reached(p.world(p.info.boss), 3.0):
 			problems.append("the boss at %s cannot be reached from the spawn" % p.world(p.info.boss))
+		if p.info.minibosses > 0 and not grid.reached(p.world(p.info.miniboss), 3.0):
+			problems.append("the miniboss at %s cannot be reached from the spawn" % p.world(p.info.miniboss))
 		if p.info.pentagrams > 0 and not grid.reached(p.world(p.info.pentagram), 1.5):
 			problems.append("the pentagram at %s cannot be reached from the spawn" % p.world(p.info.pentagram))
 		for k: int in p.info.spots.size():
@@ -137,6 +160,8 @@ static func _check_view(plan: RoomPlan, recipe: RoomRecipe, problems: Array[Stri
 				problems.append("a door or guard at %s is in the first view" % p.world(door.pos))
 		if p.info.has_feature and view.has_point(p.world(p.info.feature)):
 			problems.append("the feature is in the first view")
+		if p.info.minibosses > 0 and view.has_point(p.world(p.info.miniboss)):
+			problems.append("the miniboss is in the first view")
 		if (p.info.bosses > 0 and view.has_point(p.world(p.info.boss))) or (p.info.pentagrams > 0 and view.has_point(p.world(p.info.pentagram))):
 			problems.append("the boss or the pentagram is in the first view")
 
@@ -152,6 +177,8 @@ static func _check_clearance(plan: RoomPlan, recipe: RoomRecipe, grid: WalkGrid,
 				spots.append(p.world(p.info.optionals[k].pos))
 		if p.info.bosses > 0:
 			spots.append(p.world(p.info.boss))
+		if p.info.minibosses > 0:
+			spots.append(p.world(p.info.miniboss))
 		for at: Vector2 in spots:
 			if grid.open_ratio(at, recipe.settings.clearance_radius) < recipe.settings.clearance_ratio:
 				problems.append("not enough open floor around the enemy at %s for a fight" % at)

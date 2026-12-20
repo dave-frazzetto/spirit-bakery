@@ -28,7 +28,7 @@ func _node(id: StringName, kind: MapNodeData.Kind, next: Array[StringName]) -> M
 ## A small chain: two fights (the second with a well), an altar, a shop, the final fight.
 func _make_map() -> DungeonMapData:
 	var map := DungeonMapData.new()
-	var well := _node(&"c2", MapNodeData.Kind.COMBAT, [&"altar"] as Array[StringName])
+	var well := _node(&"c2", MapNodeData.Kind.MINIBOSS, [&"altar"] as Array[StringName])
 	well.recipe = MapKit.recipe(true, true)
 	var final := _node(&"c3", MapNodeData.Kind.COMBAT, [] as Array[StringName])
 	final.is_final = true

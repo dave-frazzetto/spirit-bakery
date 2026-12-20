@@ -168,6 +168,12 @@ class Section:
         self.nodes.append('[node name="Boss" parent="." instance=ExtResource("en")]\ntransform = %s\nencounter = ExtResource("bq")\nrole = 2\nbody_size = Vector3(%s, %s, %s)\nactor_size = Vector2(2.074, 2.37)\n'
                           % (xf(x, z), fmt(body[0]), fmt(body[1]), fmt(body[2])))
 
+    def miniboss(self, x, z, body=(6.5, 2, 1.6)):
+        """The den's hard extra fight: the generator gives it an encounter from the ramp (as_miniboss)."""
+        self.things.append((x, z))
+        self.nodes.append('[node name="Miniboss" parent="." instance=ExtResource("en")]\ntransform = %s\nencounter = ExtResource("e_default")\nrole = 3\nbody_size = Vector3(%s, %s, %s)\n'
+                          % (xf(x, z), fmt(body[0]), fmt(body[1]), fmt(body[2])))
+
     def pentagram(self, x, z):
         self.boss_hall = True
         self.things.append((x, z))
@@ -471,6 +477,27 @@ def build_boss_halls():
         s.spot("barrel", *at(-10, -5))
 
 
+def build_miniboss_dens():
+    """The den of a miniboss room: an 18 x 12 hall entered through one 6 m socket in a long wall, the hard extra fight
+    standing in its middle, four pillars and a barrel. Its role is `miniboss` ONLY: the generator offers it to miniboss
+    rooms and to nothing else. One scene per side the socket faces (sections are never rotated)."""
+    for sock in (N, E, S, W):
+        far = OPP[sock]
+        horizontal = sock in (E, W)
+        w, d = (12, 18) if horizontal else (18, 12)
+        s = add(Section("miniboss_den_%s" % DIR_NAME[far].lower(), w, d, ["miniboss"], tags=["den"], weight=1.0))
+        s.socket(sock)
+        away = {N: (0, 1), S: (0, -1), E: (-1, 0), W: (1, 0)}[sock]   # from the socket towards the far end
+        side = (1, 0) if not horizontal else (0, 1)                     # across the den
+
+        def at(across, along):
+            return (side[0] * across + away[0] * along, side[1] * across + away[1] * along)
+        s.miniboss(*at(0, 0.5))
+        for across, along in ((-6, 2.5), (6, 2.5), (-6, -2.5), (6, -2.5)):
+            s.pillar(*at(across, along), 1.5)
+        s.spot("barrel", *at(-7, -4.5))
+
+
 def write_sections():
     OUT.mkdir(parents=True, exist_ok=True)
     for old in OUT.glob("*.tscn"):
@@ -482,7 +509,7 @@ def write_sections():
              '[ext_resource type="Script" path="res://features/dungeon/data_types/section_library.gd" id="lib"]']
     for i, n in enumerate(names):
         lines.append('[ext_resource type="PackedScene" path="res://data/dungeon/sections/%s.tscn" id="s%d"]' % (n, i))
-    lines += ["", "[resource]", 'script = ExtResource("lib")', "version = 4",
+    lines += ["", "[resource]", 'script = ExtResource("lib")', "version = 5",
               "sections = Array[PackedScene]([%s])" % ", ".join('ExtResource("s%d")' % i for i in range(len(names)))]
     (ROOT / "data" / "dungeon" / "section_library.tres").write_text("\n".join(lines) + "\n")
     print("wrote %d sections" % len(SECTIONS))
@@ -499,7 +526,7 @@ def write_recipes():
             '[ext_resource type="Resource" path="res://data/dungeon/generation_settings.tres" id="gen"]', "", "[resource]",
             'script = ExtResource("recipe")', 'library = ExtResource("lib")', 'ramp = ExtResource("ramp")',
             'props = ExtResource("props")', 'settings = ExtResource("gen")']
-    (d / "combat_room.tres").write_text("\n".join(head + ['display_name = "Combat room"', ""]))
+    (d / "miniboss_room.tres").write_text("\n".join(head + ['display_name = "Miniboss room"', ""]))
     (d / "perk_room.tres").write_text("\n".join(head + ['display_name = "Perk room"', ""]))
     print("wrote 2 recipes")
 
@@ -507,5 +534,6 @@ def write_recipes():
 if __name__ == "__main__":
     build_sections()
     build_boss_halls()
+    build_miniboss_dens()
     write_sections()
     write_recipes()

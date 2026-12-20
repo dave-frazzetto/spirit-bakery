@@ -32,13 +32,16 @@ func _world(layout: PackedScene, node: MapNodeData, next: Array[MapNodeData]) ->
 	return world
 
 
-const COMBAT_RECIPE: RoomRecipe = preload("res://data/dungeon/recipes/combat_room.tres")
+const MINIBOSS_RECIPE: RoomRecipe = preload("res://data/dungeon/recipes/miniboss_room.tres")
 const PERK_RECIPE: RoomRecipe = preload("res://data/dungeon/recipes/perk_room.tres")
 
 
 ## A world in a room stitched from the real recipe of the node's kind (the final node gets the boss hall).
 func _world_for(node: MapNodeData, next: Array[MapNodeData]) -> RoomWorld:
-	node.recipe = PERK_RECIPE if node.is_perk() else COMBAT_RECIPE
+	# A plain combat node no longer exists in a generated map: the miniboss room is the one with no feature chamber.
+	if node.kind == MapNodeData.Kind.COMBAT and not node.is_final:
+		node.kind = MapNodeData.Kind.MINIBOSS
+	node.recipe = PERK_RECIPE if node.is_perk() else MINIBOSS_RECIPE
 	node.level = maxi(node.level, 3)
 	var built: RoomBuilder.Built = RoomBuilder.build(node, next.size(), 5)
 	assert_not_null(built, "a stitched room for %s" % node.id)
@@ -411,7 +414,7 @@ func test_a_spawn_without_places_fans_out_next_to_its_spawner() -> void:
 ## A room built in code: a wide ground patch, the spawn, two optional enemy groups far apart (the fight one and a
 ## bystander), taken from an optional enemy of the final room.
 func _fade_room() -> PackedScene:
-	var encounter: EncounterData = COMBAT_RECIPE.ramp.entries[0].encounter
+	var encounter: EncounterData = MINIBOSS_RECIPE.ramp.entries[0].encounter
 	var root := RoomLayout.new()
 	root.name = "FadeRoom"
 	var spawn := Marker3D.new()

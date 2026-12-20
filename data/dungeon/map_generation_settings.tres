@@ -5,8 +5,8 @@
 [ext_resource type="Script" uid="uid://cyumuysxbkl4i" path="res://features/dungeon/data_types/map_node_data.gd" id="nd"]
 [ext_resource type="Resource" uid="uid://0bs1jh5uw1q8" path="res://data/dungeon/reward_pool.tres" id="pool"]
 [ext_resource type="PackedScene" uid="uid://tyeswp5a7evv" path="res://data/dungeon/unique_rooms/abyss_edge_room.tscn" id="edge_room"]
-[ext_resource type="Resource" path="res://data/dungeon/recipes/combat_room.tres" id="recipe_combat"]
 [ext_resource type="Resource" path="res://data/dungeon/recipes/perk_room.tres" id="recipe_perk"]
+[ext_resource type="Resource" path="res://data/dungeon/recipes/miniboss_room.tres" id="recipe_miniboss"]
 
 [sub_resource type="Resource" id="edge_node"]
 script = ExtResource("nd")
@@ -24,31 +24,26 @@ recipe = ExtResource("recipe_perk")
 script = ExtResource("st")
 from_level = 2
 nodes = Vector2i(1, 1)
-perk_share = 0.35
 
 [sub_resource type="Resource" id="stage_3"]
 script = ExtResource("st")
 from_level = 3
 nodes = Vector2i(1, 2)
-perk_share = 0.6
 
 [sub_resource type="Resource" id="stage_4"]
 script = ExtResource("st")
 from_level = 4
 nodes = Vector2i(2, 3)
-perk_share = 0.6
 
 [sub_resource type="Resource" id="stage_5"]
 script = ExtResource("st")
 from_level = 5
 nodes = Vector2i(2, 3)
-perk_share = 0.5
 
 [sub_resource type="Resource" id="stage_6"]
 script = ExtResource("st")
 from_level = 6
 nodes = Vector2i(1, 3)
-perk_share = 0.5
 
 [resource]
 script = ExtResource("gs")
@@ -56,6 +51,6 @@ display_name = "The Abyss"
 reward_pool = ExtResource("pool")
 edge = SubResource("edge_node")
 final = SubResource("final_node")
-combat_recipe = ExtResource("recipe_combat")
 perk_recipe = ExtResource("recipe_perk")
+miniboss_recipe = ExtResource("recipe_miniboss")
 stages = Array[ExtResource("st")]([SubResource("stage_2"), SubResource("stage_3"), SubResource("stage_4"), SubResource("stage_5"), SubResource("stage_6")])

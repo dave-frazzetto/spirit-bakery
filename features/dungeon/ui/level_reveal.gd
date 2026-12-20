@@ -79,6 +79,11 @@ func get_audio() -> RevealAudio:
 	return _audio
 
 
+## The words written inside the crystal ball ("LEVEL UP!" for an Obi level, another for a miniboss's rare pick).
+func set_headline(text: String) -> void:
+	_title.text = text
+
+
 ## Deals [param offer] face down and reveals it; the first offer of a batch opens the screen. [param instant]
 ## (tests): the cards lie face up at once.
 func play(offer: Array[CardData], rerolls_left: int = -1, instant: bool = false, skippable: bool = true) -> void:

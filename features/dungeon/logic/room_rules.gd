@@ -4,8 +4,9 @@ extends RefCounted
 ## are alive, which doors and the pentagram are open, the grace period and the
 ## fight lifecycle. The room world feeds it touches and shows the result.
 
-## OPTIONAL: blocks a side corridor. GUARD: blocks an exit door. BOSS: guards the pentagram.
-enum Role { OPTIONAL, GUARD, BOSS }
+## OPTIONAL: blocks a side corridor. GUARD: blocks an exit door. BOSS: guards the pentagram. MINIBOSS: the hard extra
+## fight of a miniboss room, alone in its den (it blocks nothing; winning it pays a rare card pick).
+enum Role { OPTIONAL, GUARD, BOSS, MINIBOSS }
 
 var grace_seconds: float = 1.0
 
