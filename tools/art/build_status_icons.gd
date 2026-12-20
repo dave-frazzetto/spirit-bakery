@@ -2,6 +2,7 @@ extends SceneTree
 ## Builds the placeholder status badge icons in assets/art/statuses/ (one PNG per status id of data/statuses): the
 ## coloured orb the combat view used to draw in code (a filled disc, a dark rim and a small white glint), one colour
 ## per status. Real art replaces a PNG file by file; the status's `icon` points at it.
+## Existing files are kept (real art may have replaced them); pass `-- --force` to redraw them all.
 ## Run: $GODOT --headless --path . -s tools/art/build_status_icons.gd   (then --import so Godot picks the PNGs up)
 
 const OUT_DIR := "res://assets/art/statuses/"
@@ -28,9 +29,13 @@ const COLORS := {
 
 func _init() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT_DIR))
+	var force: bool = OS.get_cmdline_user_args().has("--force")
 	for id: String in COLORS:
-		var image: Image = _draw_orb(COLORS[id])
 		var path: String = OUT_DIR + id + ".png"
+		if FileAccess.file_exists(path) and not force:
+			print("%s: kept" % path)
+			continue
+		var image: Image = _draw_orb(COLORS[id])
 		var error: Error = image.save_png(path)
 		print("%s: %s" % [path, "ok" if error == OK else error_string(error)])
 	quit()
