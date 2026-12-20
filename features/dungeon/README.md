@@ -175,9 +175,10 @@ Staged fights (`RoomWorld.frame_fight`) fade what is in the way, visually only (
 
 The first time something is drawn, the Compatibility renderer compiles its shader and the fonts draw its letters, and
 the game stops meanwhile (on the web over a second for the first fight). `FirstUseWarmUp` (`run/first_use_warm_up.gd`)
-takes all of it once per launch, under a black cover, when the first `DungeonRun` opens (prologue or run), after the room
-is built and before its music, lines and walking: a throwaway combat scene, then one of every effect in the real room
-(`RoomWorld.warm_up_effects`), then the level-up screen (`LevelReveal.warm_up`). Skipped when instant or headless.
+takes what needs a room once per launch, under a black cover, when the first `DungeonRun` opens (prologue or run), after the room
+is built and before its music, lines and walking: one of every effect in the real room
+(`RoomWorld.warm_up_effects`), then the level-up screen (`LevelReveal.warm_up`). The combat scene itself and the letters
+are drawn at launch behind the boot notice (`BootWarmUp` in `core/ui/boot_notice/`). Skipped when instant or headless.
 
 **Adding an effect that first appears in the middle of play?** Draw it in one of those two methods, with the real
 effect's own node or material, and return its material: Godot frees a generated shader with its last material, so one of

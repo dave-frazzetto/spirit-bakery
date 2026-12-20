@@ -127,6 +127,18 @@ func preload_scene(scene_id: StringName) -> bool:
 	return true
 
 
+## The scene without its root script, for drawing it once ahead of time ([BootWarmUp]): its nodes show, but the root, which
+## is what saves, registers and starts stories, does nothing. Its sounds do not start either. Null for unknown ids.
+func instantiate_bare(scene_id: StringName) -> Node:
+	if not preload_scene(scene_id):
+		return null
+	var scene: Node = _kept[scene_id].instantiate()
+	scene.set_script(null)
+	for player: Node in scene.find_children("*", "AudioStreamPlayer", true, false):
+		(player as AudioStreamPlayer).autoplay = false
+	return scene
+
+
 func is_changing() -> bool:
 	return _changing
 

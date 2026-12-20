@@ -1,7 +1,7 @@
 ---
 type: Architecture Decision Record
 title: First-use effects are warmed up once under a cover when the dungeon opens
-description: FirstUseWarmUp draws a throwaway combat scene, every mid-play effect and the level-up screen once per launch under a black cover when the first dungeon opens, and keeps their materials, so nothing freezes at its first use
+description: BootWarmUp loads every screen and draws its letters, a bare copy of each screen and a whole fight behind the boot notice; FirstUseWarmUp draws what needs a dungeon room under a cover when the first dungeon opens; both keep the materials, so nothing freezes at its first use
 tags: []
 generated:
   by: arkouda/0.8.0
@@ -29,21 +29,32 @@ and the dust (a new material per landing) compiled again and again.
 
 ## Decision
 
+The owner accepts one long first loading (up to about 20 seconds) if the game then runs smoothly, so it happens in two places:
+
+- `BootWarmUp` (`core/ui/boot_notice/`) runs at launch behind the boot notice, which shows the percentage and stays until
+  it is done. It loads and keeps every screen (`SceneRouter.preload_scene`) and the dialogue files
+  (`DialogueManager.preload_assets`), draws every letter of every text role but the huge one, one bare copy of each
+  screen, and a whole throwaway fight.
+- A bare copy (`SceneRouter.instantiate_bare`) is the scene without its root script. The root is what saves, registers,
+  sets flags and starts story beats, so drawing the copy changes nothing. The notice swallows all input meanwhile.
 - `FirstUseWarmUp` (`features/dungeon/run/`) runs once per launch, in the first `DungeonRun` (prologue or run), after the
-  room is built and before its music, lines and walking. Under an opaque cover it opens a whole throwaway combat scene,
-  then draws one of every mid-play effect in the real room (`RoomWorld.warm_up_effects`) and the level-up screen
+  room is built and before its music, lines and walking. Under an opaque cover it draws one of every mid-play effect in the real room (`RoomWorld.warm_up_effects`) and the level-up screen
   (`LevelReveal.warm_up`), a few frames each.
 - The whole combat scene and not a list of its effects: measured, a list without the fonts did not shorten the first fight.
 - The effects are the real nodes and materials, not copies of their settings, and one material of each kind is kept.
-- `SceneRouter.preload_scene(id)` keeps the combat scene loaded. Dust puffs share one material per colour.
+- Dust puffs share one material per colour.
 - Music and loops use `playback_type` Stream (`FightMusic`, the reveal's ambient), as Pastry Time already does.
 - Skipped when instant or headless, with no extra frame: tests and sims run as before.
 
-Rejected: background loading (`load_threaded_request` runs on the main thread in a build without threads), and warming
-up on the main menu (the shader variants depend on the room's lights and fog).
+Rejected: background loading (`load_threaded_request` runs on the main thread in a build without threads), and drawing
+the dungeon's effects at launch too (their shader variants depend on the room's lights and fog).
 
 ## Consequences
 
-- The first dungeon of a launch opens later, under a black screen; the wait moved there, it did not disappear.
+- Every launch waits at the boot notice (about 15 seconds in headless Chrome on the owner's Mac), and the first dungeon
+  opens a little later; the wait moved there, it did not disappear.
+- Every screen stays in memory for the whole launch: about 25 MB of textures more, before the letters.
 - A new effect that first appears in the middle of play must join the warm-up, or it will freeze at its first use.
-- The bakery, the shop and Pastry Time are not covered.
+- Side effects belong in a screen's root script, not in its children: a child that saves or sets a flag in `_ready`
+  would do it at launch. A new screen joins the lists in `BootWarmUp`.
+- Opening a screen still takes a moment while it is built; that is not a first-use cost.
