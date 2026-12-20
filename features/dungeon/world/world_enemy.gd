@@ -21,6 +21,8 @@ enum Behavior { AUTO, STILL, ROAM, POST }
 @export var role: RoomRules.Role = RoomRules.Role.OPTIONAL
 ## GUARD: the exit door it blocks.
 @export var door_slot: int = -1
+## GUARD: further exit doors it blocks too (one fight that stands before several doors: the abyss edge's two doors).
+@export var also_blocks: Array[int] = []
 ## Solid body (x, height, z) in metres: wide enough to close the corridor or door.
 @export var body_size: Vector3 = Vector3(2.6, 2.0, 1.2):
 	set(value):
@@ -53,6 +55,15 @@ var _query: PhysicsShapeQueryParameters3D
 var _clock: float = 0.0
 var _phase: float = 0.0
 
+
+
+## Every exit door slot this GUARD blocks: its [member door_slot] and [member also_blocks].
+func blocked_slots() -> Array[int]:
+	var slots: Array[int] = [door_slot]
+	for slot: int in also_blocks:
+		if not slots.has(slot):
+			slots.append(slot)
+	return slots
 
 func _ready() -> void:
 	_rebuild()

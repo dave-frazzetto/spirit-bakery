@@ -14,6 +14,19 @@ func before_each() -> void:
 	rules.add_enemy(&"boss", RoomRules.Role.BOSS)
 
 
+## Rule: one guard can keep several doors closed (the abyss edge: one fight, two doors); all open when it falls.
+func test_a_guard_can_block_several_doors() -> void:
+	var wide := RoomRules.new(DungeonSettings.new())
+	var also: Array[int] = [1]
+	wide.add_enemy(&"warden", RoomRules.Role.GUARD, 0, also)
+	assert_false(wide.is_door_open(0))
+	assert_false(wide.is_door_open(1))
+	assert_true(wide.is_door_open(2), "a door it does not block is open")
+	wide.defeat(&"warden")
+	assert_true(wide.is_door_open(0))
+	assert_true(wide.is_door_open(1))
+
+
 func _touch(ids: Array[StringName]) -> StringName:
 	return rules.pick_encounter(ids)
 

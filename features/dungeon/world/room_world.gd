@@ -238,7 +238,7 @@ func load_layout(instance: Node, node: MapNodeData, next_nodes: Array[MapNodeDat
 			enemy.free()
 			continue
 		var slot: int = enemy.door_slot if enemy.role == RoomRules.Role.GUARD else -1
-		_rules.add_enemy(enemy.get_enemy_id(), enemy.role, slot)
+		_rules.add_enemy(enemy.get_enemy_id(), enemy.role, slot, enemy.also_blocks if enemy.role == RoomRules.Role.GUARD else ([] as Array[int]))
 		_enemies.append(enemy)
 	_layout_slot.add_child(_layout)
 	_backdrop.fit_to(_floor_bounds())

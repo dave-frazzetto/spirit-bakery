@@ -20,11 +20,6 @@ kind = 4
 is_final = true
 recipe = ExtResource("recipe_perk")
 
-[sub_resource type="Resource" id="stage_2"]
-script = ExtResource("st")
-from_level = 2
-nodes = Vector2i(1, 1)
-
 [sub_resource type="Resource" id="stage_3"]
 script = ExtResource("st")
 from_level = 3
@@ -50,7 +45,8 @@ script = ExtResource("gs")
 display_name = "The Abyss"
 reward_pool = ExtResource("pool")
 edge = SubResource("edge_node")
+edge_doors = 2
 final = SubResource("final_node")
 perk_recipe = ExtResource("recipe_perk")
 miniboss_recipe = ExtResource("recipe_miniboss")
-stages = Array[ExtResource("st")]([SubResource("stage_2"), SubResource("stage_3"), SubResource("stage_4"), SubResource("stage_5"), SubResource("stage_6")])
+stages = Array[ExtResource("st")]([SubResource("stage_3"), SubResource("stage_4"), SubResource("stage_5"), SubResource("stage_6")])
