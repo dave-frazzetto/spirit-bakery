@@ -22,6 +22,7 @@ enum Behavior { AUTO, STILL, ROAM, POST }
 ## GUARD: the exit door it blocks.
 @export var door_slot: int = -1
 ## GUARD: further exit doors it blocks too (one fight that stands before several doors: the abyss edge's two doors).
+## For hand-made rooms only: a stitched room's sections (lint, assembler) know one door per guard.
 @export var also_blocks: Array[int] = []
 ## Solid body (x, height, z) in metres: wide enough to close the corridor or door.
 @export var body_size: Vector3 = Vector3(2.6, 2.0, 1.2):
@@ -54,7 +55,6 @@ var _shape: BoxShape3D
 var _query: PhysicsShapeQueryParameters3D
 var _clock: float = 0.0
 var _phase: float = 0.0
-
 
 
 ## Every exit door slot this GUARD blocks: its [member door_slot] and [member also_blocks].
