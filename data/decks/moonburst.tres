@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="DeckData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/card_data.gd" id="1_wk76b"]
+[ext_resource type="Resource" path="res://data/cards/moonlight_beam.tres" id="2_x7uss"]
+[ext_resource type="Resource" path="res://data/cards/pillow_punch.tres" id="3_yekl7"]
+[ext_resource type="Resource" path="res://data/cards/dreamcatcher.tres" id="4_cglsg"]
+[ext_resource type="Resource" path="res://data/cards/hush.tres" id="5_ekfqs"]
+[ext_resource type="Resource" path="res://data/cards/counting_breaths.tres" id="6_0os50"]
+[ext_resource type="Resource" path="res://data/cards/channel.tres" id="7_g62r8"]
+[ext_resource type="Resource" path="res://data/cards/alarm_clock.tres" id="8_2ph72"]
+[ext_resource type="Resource" path="res://data/cards/goodnight_kiss.tres" id="9_oin8h"]
+[ext_resource type="Resource" path="res://data/cards/rooster_call.tres" id="10_1me0k"]
+[ext_resource type="Resource" path="res://data/cards/moonfall.tres" id="11_q02fu"]
+[ext_resource type="Script" path="res://core/data_types/deck_data.gd" id="12_8o333"]
+
+[resource]
+script = ExtResource("12_8o333")
+display_name = "Moonburst deck"
+cards = Array[ExtResource("1_wk76b")]([ExtResource("2_x7uss"), ExtResource("2_x7uss"), ExtResource("3_yekl7"), ExtResource("3_yekl7"), ExtResource("4_cglsg"), ExtResource("4_cglsg"), ExtResource("5_ekfqs"), ExtResource("6_0os50"), ExtResource("7_g62r8"), ExtResource("7_g62r8"), ExtResource("8_2ph72"), ExtResource("9_oin8h"), ExtResource("10_1me0k"), ExtResource("11_q02fu")])

@@ -16,6 +16,8 @@ const KEY_OVERLAY := &"overlay"
 const FORCED_SLOTS := 3
 ## Set once the first level-up reveal of a save was watched; from then on taps skip its ritual.
 const LEVEL_REVEAL_FLAG := &"level_reveal_seen"
+## Folder of the DeckData presets the Cards tab can load (also the Combat Test's).
+const DECK_PRESET_DIR := "res://data/decks"
 
 ## Folder whose CardData .tres files the Cards tab offers.
 @export_dir var cards_dir: String = "res://data/cards"
@@ -73,6 +75,8 @@ const LEVEL_REVEAL_FLAG := &"level_reveal_seen"
 @onready var _add_card_button: Button = %AddCardButton
 @onready var _remove_card_button: Button = %RemoveCardButton
 @onready var _reset_deck_button: Button = %ResetDeckButton
+@onready var _deck_preset_picker: OptionButton = %DeckPresetPicker
+@onready var _load_preset_button: Button = %LoadPresetButton
 @onready var _hex_card_button: Button = %HexCardButton
 @onready var _combat_test_button: Button = %CombatTestButton
 ## One rank SpinBox per star of the familiar's chart that can be lit (root and revealed constellations).
@@ -86,6 +90,8 @@ const LEVEL_REVEAL_FLAG := &"level_reveal_seen"
 @onready var _delete_save_button: Button = %DeleteSaveButton
 @onready var _back_button: Button = %BackButton
 
+## The presets listed in the Cards tab picker, in its order.
+var _deck_presets: Array[DeckData] = []
 ## The "Current HP" controls of the Dungeon tab (the live run) and of the Combat tab (the live fight).
 var _run_hp: HpControl
 var _fight_hp: HpControl
@@ -139,6 +145,11 @@ func _ready() -> void:
 	_remove_card_button.pressed.connect(_on_remove_card_pressed)
 	_deck_list.item_activated.connect(func(_index: int) -> void: _on_remove_card_pressed())
 	_reset_deck_button.pressed.connect(reset_deck)
+	_fill_deck_presets()
+	_load_preset_button.pressed.connect(func() -> void:
+		var picked: int = _deck_preset_picker.selected
+		if picked >= 0 and picked < _deck_presets.size():
+			load_deck_preset(_deck_presets[picked]))
 	_hex_card_button.pressed.connect(_on_hex_card_pressed)
 	_combat_test_button.pressed.connect(func() -> void: SceneRouter.goto(&"combat_test"))
 	_fresh_game_button.pressed.connect(start_fresh_game_at_bakery)
@@ -515,6 +526,32 @@ func toggle_hex_at(index: int) -> void:
 	cards[index] = replacement
 	_set_edited_deck(cards)
 	_done("%s %s" % [replacement.display_name, "unhexed" if was_hexed else "hexed"])
+
+
+## The deck presets of [constant DECK_PRESET_DIR] (a build deck per archetype, the starter deck), by name. A preset
+## with a hidden card (the prologue's intro deck) is left out.
+func deck_presets() -> Array[DeckData]:
+	var out: Array[DeckData] = []
+	for file: String in ResourceLoader.list_directory(DECK_PRESET_DIR):
+		var deck: DeckData = load(DECK_PRESET_DIR.path_join(file)) as DeckData if file.ends_with(".tres") else null
+		if deck != null and not deck.cards.any(func(c: CardData) -> bool: return c == null or c.hidden):
+			out.append(deck)
+	out.sort_custom(func(a: DeckData, b: DeckData) -> bool: return a.display_name < b.display_name)
+	return out
+
+
+func _fill_deck_presets() -> void:
+	_deck_presets = deck_presets()
+	_deck_preset_picker.clear()
+	for deck: DeckData in _deck_presets:
+		_deck_preset_picker.add_item("%s (%d cards)" % [deck.display_name, deck.cards.size()])
+	_load_preset_button.disabled = _deck_presets.is_empty()
+
+
+## Replaces the deck (the expedition's during a run, from its next fight) with the cards of [param deck].
+func load_deck_preset(deck: DeckData) -> void:
+	_set_edited_deck(deck.cards.duplicate())
+	_done("%s is now the %s" % [deck.display_name, _deck_name()])
 
 
 ## Resets the deck (the expedition's during a run) to the starting deck of data/new_game.tres.

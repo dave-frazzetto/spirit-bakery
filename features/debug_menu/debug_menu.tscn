@@ -369,6 +369,26 @@ custom_minimum_size = Vector2(0, 64)
 size_flags_horizontal = 3
 text = "Reset to starting deck"
 
+[node name="PresetRow" type="HBoxContainer" parent="Margin/VBox/Tabs/Cards/HBox/DeckCol"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="PresetLabel" type="Label" parent="Margin/VBox/Tabs/Cards/HBox/DeckCol/PresetRow"]
+layout_mode = 2
+text = "Deck preset:"
+
+[node name="DeckPresetPicker" type="OptionButton" parent="Margin/VBox/Tabs/Cards/HBox/DeckCol/PresetRow"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 64)
+size_flags_horizontal = 3
+
+[node name="LoadPresetButton" type="Button" parent="Margin/VBox/Tabs/Cards/HBox/DeckCol/PresetRow"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 64)
+text = "Load deck"
+
 [node name="Combat" type="MarginContainer" parent="Margin/VBox/Tabs"]
 layout_mode = 2
 metadata/_tab_index = 3
