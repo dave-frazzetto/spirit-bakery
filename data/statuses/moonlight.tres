@@ -8,5 +8,5 @@ script = ExtResource("1")
 id = &"moonlight"
 icon = ExtResource("icon")
 display_name = "Moonlight"
-description = "Gain 1 each time one of your cards resolves, replays included. The meter holds 10, free plus locked: a spender locks what it pays while its card is in the sequence. A break or the end of the turn empties it."
+description = "Gain 1 each time one of your cards resolves, replays included. The meter holds 10, free plus locked: a Spend card locks what it pays while it stays in the sequence. A break frees the locked room and keeps the free Moonlight; the end of the turn empties it."
 shows_stacks = true

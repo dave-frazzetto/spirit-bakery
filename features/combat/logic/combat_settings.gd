@@ -38,7 +38,7 @@ extends Resource
 @export_group("")
 @export_group("Moonlight")
 ## Template of the witch's Moonlight status (the meter, PRD new-moonlight-meter: it fills as her cards resolve, spenders
-## pay from it, a break or the end of her turn empties it). Null = a plain [MoonlightStatus] with id `moonlight`.
+## pay from it, only the end of her turn empties it). Null = a plain [MoonlightStatus] with id `moonlight`.
 @export var moonlight: MoonlightStatus
 ## Most Moonlight the reserve meter holds at once, free plus locked (what the sequence's spenders paid); a gain with no
 ## room left is lost. 0 = no cap.

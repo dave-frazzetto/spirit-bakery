@@ -74,8 +74,11 @@ var moonlight_locked_by_play: int = 0
 ## Moonlight the held card asks and could not pay (its spend gate stays unlit; a Moon-phase link that fizzles), 0 when
 ## it asks nothing or pays.
 var moonlight_needed: int = 0
-## True when the play would break the sequence: the meter restarts at zero before the card enters.
-var meter_resets: bool = false
+## True when the play would break the sequence: the locked room frees (its cards leave the sequence) before the card
+## enters; the free Moonlight stays (ADR moonlight-break-frees-the-locked-room-and-keeps-the-free-moonlight).
+var breaks_sequence: bool = false
+## Locked Moonlight the break would free ([member locked_before] when [member breaks_sequence], else 0).
+var locked_freed: int = 0
 ## The played card's spend gate: [constant SequenceEntry.GATE_NONE] (no gate), [constant SequenceEntry.GATE_LIT]
 ## (it would pay) or [constant SequenceEntry.GATE_UNLIT].
 var gate_state: int = -1
@@ -106,11 +109,12 @@ static func build(real: CombatEngine, sim: CombatEngine, hand_index: int, target
 	preview.moonlight_before = sim.moonlight()
 	preview.locked_before = sim.moonlight_locked
 	preview.locked_after = sim.moonlight_locked
-	preview.meter_resets = real.sequence.has_player_entries() and not preview.extends_sequence
+	preview.breaks_sequence = real.sequence.has_player_entries() and not preview.extends_sequence
+	preview.locked_freed = preview.locked_before if preview.breaks_sequence else 0
 	if real.moon_phase_short(preview.card):
 		var phase: SequenceEntry = SequenceTracker.last_player_in(real.sequence.entries)
 		preview.moonlight_needed = phase.card.moon_phase_cost
-	var resetting: bool = preview.meter_resets
+	var breaking: bool = preview.breaks_sequence
 	var meter_open: bool = true
 	var played_entry: SequenceEntry = null
 	var mana_before: int = sim.mana - sim.live_cost(sim.hand[hand_index])
@@ -130,14 +134,14 @@ static func build(real: CombatEngine, sim: CombatEngine, hand_index: int, target
 				CombatEvent.Type.STATUS_EXPIRED:
 					preview.moonlight_after = 0
 		if meter_open and event.type == CombatEvent.Type.MOONLIGHT_LOCKED:
-			if event.amount > preview.locked_after and not resetting:
+			if event.amount > preview.locked_after and not breaking:
 				preview.moonlight_locked_by_play += event.amount - preview.locked_after
 			preview.locked_after = event.amount
 		match event.type:
 			CombatEvent.Type.ENTRY_ADDED:
 				if played_entry == null and event.entry != null and event.entry.card == preview.card:
 					played_entry = event.entry
-					resetting = false
+					breaking = false
 			CombatEvent.Type.GATE_RESOLVED:
 				if event.entry != null and event.entry == played_entry:
 					preview.gate_state = SequenceEntry.GATE_LIT if event.text == "lit" else SequenceEntry.GATE_UNLIT

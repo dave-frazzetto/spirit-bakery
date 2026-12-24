@@ -3,7 +3,8 @@ extends CardEffect
 ## The spend gate of the Moonlight meter (PRD new-moonlight-meter FR-4..FR-7; ADR
 ## moonlight-spenders-pay-when-played). It pays ONCE, when the card is PLAYED, before the replay
 ## ([method CombatEngine._pay_spend_gate]): with enough FREE Moonlight the fixed [member cost] moves from free to locked
-## (it stays locked while the card is in the sequence, ADR moonlight-is-a-reserve-meter-with-locked-room-reset-on-every-break)
+## (it stays locked while the card is in the sequence, ADR moonlight-is-a-reserve-meter-with-locked-room-reset-on-every-break;
+## a break frees it and keeps the free Moonlight, ADR moonlight-break-frees-the-locked-room-and-keeps-the-free-moonlight)
 ## and the entry is LIT, otherwise it is UNLIT and nothing is taken. The result is stored on the [SequenceEntry]
 ## ([member SequenceEntry.gate_paid]) and never recomputed: every resolution of a lit entry fires the paid effects
 ## without paying, an unlit one never retries. (An entry the engine did not pay at play time pays here, on its first

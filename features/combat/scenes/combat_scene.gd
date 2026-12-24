@@ -1156,8 +1156,8 @@ func _show_play_preview(hand_index: int, target: Combatant = null) -> Array:
 				verdict = ["EXTENDS", extend_color]
 		CombatEngine.PlayPreview.BREAK:
 			var why: String = "not enough Moonlight (needs %d), restarts" % _moon_phase_need() if _engine.moon_phase_short(card) else "does not link, restarts"
-			if _engine.moonlight() + _engine.moonlight_locked > 0:
-				why += " (Moonlight resets)"
+			if _engine.moonlight_locked > 0:
+				why += " (locked Moonlight frees)"
 			_sequence_column.set_hint("%s\n%sBREAKS: %s" % [_card_tag(card), aim, why], break_color)
 			verdict = ["BREAKS", break_color]
 		CombatEngine.PlayPreview.UNAFFORDABLE:
@@ -1414,7 +1414,7 @@ func _show_outcome_preview(preview: PlayOutcomePreview) -> void:
 	if preview == null:
 		return
 	_outcome_preview = preview
-	# What the play does to the reserve meter (locks, needs, resets) and whether the held spender would light.
+	# What the play does to the reserve meter (locks, needs, a break freeing the locked room) and whether the held spender would light.
 	_moonlight_meter.show_play_preview(preview)
 	if preview.hand_index >= 0 and preview.hand_index < _hand_views.size():
 		_hand_views[preview.hand_index].set_spend_preview(preview.gate_state)
@@ -2086,7 +2086,7 @@ func _refresh_mana() -> void:
 	_refresh_affordability()
 
 
-## The witch's Moonlight changed (gained, locked, reset): the meter beside the sequence column and the spend clauses on
+## The witch's Moonlight changed (gained, locked, freed, emptied): the meter beside the sequence column and the spend clauses on
 ## the hand cards follow the SHOWN values (free and locked), also in the middle of a replay. A hand card lights its
 ## clause by FREE Moonlight only.
 func _refresh_moonlight(animate: bool = false) -> void:

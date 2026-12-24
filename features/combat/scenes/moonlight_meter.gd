@@ -1,17 +1,19 @@
 class_name MoonlightMeter
 extends PanelContainer
-## The witch's Moonlight reserve meter (ADR moonlight-is-a-reserve-meter-with-locked-room-reset-on-every-break, PRD
-## new-moonlight-meter), standing upright beside the sequence column: a moon icon, the FREE Moonlight as the big number,
+## The witch's Moonlight reserve meter (ADR moonlight-is-a-reserve-meter-with-locked-room-reset-on-every-break, its break
+## rule amended by ADR moonlight-break-frees-the-locked-room-and-keeps-the-free-moonlight, PRD new-moonlight-meter), standing upright beside the sequence column: a moon icon, the FREE Moonlight as the big number,
 ## "/ N" the most the meter can hold now (the cap minus locked), a lock with the LOCKED amount (only when something is
 ## locked) and a bar with a notch per unit and three zones, bottom to top: locked (matte silver, a lock glyph), free
 ## (glowing yellow), empty (the dark track). It shows only what the scene tells it ([method show_meter]: the event
 ## playback, never the live engine). Changes made in one frame (a payment is a free drop plus a locked rise) are read
 ## together at the end of the frame: a payment turns the bottom of the yellow silver with a clunk
-## ([signal moonlight_locked]); a reset (a break, the end of the turn) drains the whole bar; a gain pulses the top.
+## ([signal moonlight_locked]); a break that frees the locked room drains the silver and the yellow settles down onto
+## the bottom; the end of the turn drains the whole bar; a gain pulses the top.
 ## [method shake_room] wobbles "/ N" (a gain lost at a full meter). While a card is held over the column the scene shows
 ## its play ([method show_play_preview]): the slice it would lock hatched in silver and "→ free / room" after the
-## payment, or a line at the height it needs and "needs N", or the whole bar faded when the play would break the
-## sequence, or for a card that spends nothing the ghost of the level after the play and "→ N". Tweens are fire and
+## payment, or a line at the height it needs and "needs N", or for a card that spends nothing the ghost of the level
+## after the play and "→ N"; a play that would break the sequence also fades the silver zone with a red edge and the
+## lock reads "N → 0" (the locked room frees, the free Moonlight stays). Tweens are fire and
 ## forget, so the playback never waits on the meter.
 
 ## A payment was shown (the bottom of the yellow turned silver): the scene plays the clunk.
@@ -50,7 +52,7 @@ signal moonlight_locked(amount: int)
 @export_range(3.0, 20.0) var hatch_spacing: float = 7.0
 ## The line at the height a held spender needs, and its "needs N".
 @export var need_color: Color = Color(1.0, 0.45, 0.45)
-## Opacity of the bar while the held card would break the sequence (about to empty).
+## Opacity of the LOCKED zone while the held card would break the sequence (its room is about to free).
 @export_range(0.0, 1.0) var break_fade: float = 0.3
 ## The predicted numbers' colour.
 @export var prediction_color: Color = Color(0.7, 1.0, 0.75)
@@ -64,8 +66,10 @@ signal moonlight_locked(amount: int)
 @export var clunk_color: Color = Color(1.0, 1.0, 1.0, 0.9)
 @export_range(0.05, 2.0) var clunk_seconds: float = 0.4
 @export_range(0.0, 12.0) var clunk_dip: float = 3.0
-## A reset drains the whole bar to empty in this time.
+## The end of the turn drains the whole bar to empty in this time.
 @export_range(0.05, 2.0) var drain_seconds: float = 0.35
+## A break frees the locked room: the silver drains away and the yellow settles down in this time.
+@export_range(0.05, 2.0) var unlock_seconds: float = 0.4
 ## The "/ N" wobble on a gain lost at a full meter: angle (degrees) and time.
 @export_range(0.0, 30.0) var shake_degrees: float = 9.0
 @export_range(0.05, 1.0) var shake_seconds: float = 0.3
@@ -92,7 +96,8 @@ var _cap: int = 10
 var _predicted: int = -1
 var _preview_lock: int = 0
 var _preview_need: int = 0
-var _preview_resets: bool = false
+## Locked Moonlight the held card's break would free (0 = no break, or nothing locked).
+var _preview_frees: int = 0
 ## 0..1 glows, eased out by tweens.
 var _pulse: float = 0.0:
 	set(v):
@@ -111,6 +116,14 @@ var _drain: float = 0.0:
 		_redraw_bar()
 var _drain_value: int = 0
 var _drain_locked: int = 0
+## The break's unlock: the locked zone shrinks from [member _unlock_from] to the shown locked as [member _unlock] goes
+## 1 -> 0, the free zone riding on top of it.
+var _unlock: float = 0.0:
+	set(v):
+		_unlock = v
+		_redraw_bar()
+var _unlock_from: int = 0
+var _unlock_tween: Tween
 var _pulse_tween: Tween
 var _clunk_tween: Tween
 var _drain_tween: Tween
@@ -181,20 +194,20 @@ func show_prediction(value: int) -> void:
 	_predicted = value
 	_preview_lock = 0
 	_preview_need = 0
-	_preview_resets = false
+	_preview_frees = 0
 	_refresh()
 
 
 ## The held card's play ([PlayOutcomePreview]): what it would lock (hatched, "→ free / room"), what it needs and cannot
-## pay (a line, "needs N"), a break (the whole bar faded), or the level after the play. Null clears it.
+## pay (a line, "needs N"), or the level after the play; a break also shows the locked room about to free. Null clears it.
 func show_play_preview(preview: PlayOutcomePreview) -> void:
 	if preview == null:
 		clear_prediction()
 		return
 	_predicted = preview.moonlight_after
-	_preview_resets = preview.meter_resets
-	_preview_lock = 0 if _preview_resets else preview.moonlight_locked_by_play
-	_preview_need = 0 if _preview_resets or _preview_lock > 0 else preview.moonlight_needed
+	_preview_frees = preview.locked_freed if preview.breaks_sequence else 0
+	_preview_lock = preview.moonlight_locked_by_play
+	_preview_need = 0 if _preview_lock > 0 else preview.moonlight_needed
 	_refresh()
 
 
@@ -239,9 +252,14 @@ func get_prediction() -> int:
 	return _predicted
 
 
-## The text beside the numbers while a card is held ("→ 1 / 4", "needs 6", "resets", "→ 5"), empty when none (tests).
+## The text beside the numbers while a card is held ("→ 1 / 4", "needs 6", "→ 5"), empty when none (tests).
 func get_prediction_text() -> String:
 	return _prediction_label.text if is_node_ready() else ""
+
+
+## The locked amount's text: "3", or "3 → 0" while a held card's break would free it (tests).
+func get_locked_text() -> String:
+	return _locked_label.text if is_node_ready() else ""
 
 
 ## The most the meter can hold now: the cap minus locked (0 when there is no cap).
@@ -263,6 +281,11 @@ func _settle() -> void:
 	elif _locked > _settled_locked:
 		_start_clunk(_settled_locked, _locked)
 		if total > before_total:
+			_start_pulse()
+	elif _locked < _settled_locked:
+		# A break freed the locked room: the silver drains, the free Moonlight stays and settles onto the bottom.
+		_start_unlock(_settled_locked)
+		if _value > _settled_value:
 			_start_pulse()
 	elif _value > _settled_value:
 		_start_pulse()
@@ -303,13 +326,26 @@ func _start_drain(from_value: int, from_locked: int) -> void:
 	_drain_tween.tween_property(self, "_drain", 0.0, drain_seconds).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 
 
+func _start_unlock(from_locked: int) -> void:
+	if _clunk_tween != null and _clunk_tween.is_valid():
+		_clunk_tween.kill()
+		_clunk = 0.0
+	if _unlock_tween != null and _unlock_tween.is_valid():
+		_unlock_tween.kill()
+	_unlock_from = from_locked
+	_unlock = 1.0
+	_unlock_tween = create_tween()
+	_unlock_tween.tween_property(self, "_unlock", 0.0, unlock_seconds).set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_QUAD)
+
+
 func _cancel_feedback() -> void:
-	for tween: Tween in [_pulse_tween, _clunk_tween, _drain_tween]:
+	for tween: Tween in [_pulse_tween, _clunk_tween, _drain_tween, _unlock_tween]:
 		if tween != null and tween.is_valid():
 			tween.kill()
 	_pulse = 0.0
 	_clunk = 0.0
 	_drain = 0.0
+	_unlock = 0.0
 	if _value_label != null:
 		_value_label.scale = Vector2.ONE
 
@@ -335,18 +371,18 @@ func _refresh() -> void:
 	_cap_label.text = "/ %d" % room() if _cap > 0 else ""
 	_cap_label.visible = _cap > 0
 	_lock_row.visible = _locked > 0
-	_locked_label.text = str(_locked)
-	_locked_label.add_theme_color_override(&"font_color", locked_text_color)
+	var frees: bool = _predicted >= 0 and _preview_frees > 0
+	_locked_label.text = "%d → 0" % _locked if frees else str(_locked)
+	_locked_label.add_theme_color_override(&"font_color", drain_color.lightened(0.3) if frees else locked_text_color)
 	_icon.state = MoonIcon.State.PLAIN if _value > 0 else MoonIcon.State.UNLIT
 	var text: String = ""
 	var colour: Color = prediction_color
 	if _predicted >= 0:
-		if _preview_resets:
-			text = "resets"
-			colour = drain_color.lightened(0.3)
-		elif _preview_lock > 0:
+		if _preview_lock > 0:
+			# After a break the freed room counts again: the room left is the cap minus what stays locked.
 			var free_left: int = maxi(0, _value - _preview_lock)
-			text = "→ %d / %d" % [free_left, maxi(0, _cap - _locked - _preview_lock)] if _cap > 0 else "→ %d" % free_left
+			var locked_left: int = _locked - _preview_frees
+			text = "→ %d / %d" % [free_left, maxi(0, _cap - locked_left - _preview_lock)] if _cap > 0 else "→ %d" % free_left
 		elif _preview_need > 0:
 			text = "needs %d" % _preview_need
 			colour = need_color
@@ -362,7 +398,7 @@ func _refresh() -> void:
 
 func _tooltip() -> String:
 	var cap_text: String = "The meter holds %d, free plus locked. " % _cap if _cap > 0 else ""
-	return ("Moonlight: +1 each time one of your cards resolves, replays included. %sA spender pays its cost once, when it is played, from FREE Moonlight: what it paid stays LOCKED while its card is in the sequence and takes up room. A break or the end of the turn empties the meter."
+	return ("Moonlight: +1 each time one of your cards resolves, replays included. %sA Spend card pays its cost once, when it is played, from FREE Moonlight: what it paid stays LOCKED while its card is in the sequence and takes up room. A break frees the locked room and keeps the free Moonlight. The end of the turn empties the meter."
 			% cap_text)
 
 
@@ -379,10 +415,13 @@ func _draw_bar() -> void:
 	var track := Rect2(Vector2.ZERO, _bar.size)
 	_bar.draw_rect(track, track_color)
 	var dip: float = clunk_dip * _clunk
-	var fade: float = break_fade if _predicted >= 0 and _preview_resets else 1.0
+	var frees: bool = _predicted >= 0 and _preview_frees > 0
+	var fade: float = break_fade if frees else 1.0
 	var full: bool = _cap > 0 and _value + _locked >= _cap
-	var locked_top: float = _level_y(_locked, h)
-	var top: float = _level_y(_value + _locked, h)
+	# During a break's unlock the silver shrinks from what was locked and the free zone rides down on top of it.
+	var shown_locked: float = lerpf(float(_locked), float(_unlock_from), _unlock) if _unlock > 0.0 else float(_locked)
+	var locked_top: float = _level_y(shown_locked, h)
+	var top: float = _level_y(_value + shown_locked, h)
 	if _drain > 0.0:
 		# A reset: the zones before it shrink together to nothing.
 		var dl_top: float = _level_y(_drain_locked * _drain, h)
@@ -390,9 +429,13 @@ func _draw_bar() -> void:
 		_bar.draw_rect(Rect2(0.0, d_top, w, dl_top - d_top), fill_color)
 		_bar.draw_rect(Rect2(0.0, dl_top, w, h - dl_top), locked_color)
 	if _value > 0:
-		_bar.draw_rect(Rect2(0.0, top + dip, w, locked_top - top), Color(full_color if full else fill_color, fade))
+		_bar.draw_rect(Rect2(0.0, top + dip, w, locked_top - top), full_color if full else fill_color)
+	if _unlock > 0.0 and _locked <= 0:
+		_bar.draw_rect(Rect2(0.0, locked_top, w, h - locked_top), Color(locked_color, _unlock))
 	if _locked > 0:
 		_bar.draw_rect(Rect2(0.0, locked_top + dip, w, h - locked_top - dip), Color(locked_color, fade))
+		if frees:
+			_bar.draw_rect(Rect2(1.5, locked_top + 1.5, w - 3.0, h - locked_top - 3.0), Color(drain_color, 1.0), false, 3.0)
 		if _clunk > 0.0 and _clunk_to > _clunk_from:
 			var slice_top: float = _level_y(_clunk_to, h)
 			var slice_bottom: float = _level_y(_clunk_from, h)
@@ -403,7 +446,7 @@ func _draw_bar() -> void:
 			var centre := Vector2(w * 0.5, (locked_top + h) * 0.5 + dip)
 			LockGlyph.draw_lock(_bar, Rect2(centre - Vector2(glyph, glyph) * 0.5, Vector2(glyph, glyph)),
 					Color(lock_glyph_color, fade), Color(locked_edge_color, fade))
-	if _predicted >= 0 and not _preview_resets:
+	if _predicted >= 0:
 		_draw_preview(w, h, top, locked_top)
 	if _pulse > 0.0 and _value > 0:
 		var band: float = minf(18.0, locked_top - top)
