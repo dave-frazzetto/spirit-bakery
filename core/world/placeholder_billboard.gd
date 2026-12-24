@@ -20,6 +20,12 @@ extends Node3D
 	set(value):
 		sprite_frames = value
 		_rebuild()
+## Draws the art this many times bigger than [member block_size] (from the feet; an enemy's
+## [member EnemyData.sprite_scale]). The block's size for layout is unchanged.
+@export_range(0.1, 5.0, 0.05) var art_scale: float = 1.0:
+	set(value):
+		art_scale = value
+		_rebuild()
 ## Size of the block in metres (the witch hat is drawn above it).
 @export var block_size: Vector2 = Vector2(0.8, 1.0):
 	set(value):
@@ -400,7 +406,7 @@ func _rebuild() -> void:
 		(_sprite as Sprite3D).texture = tex
 		tex_size = tex.get_size()
 	_sprite.material_override = art_material
-	_sprite.pixel_size = block_size.x / maxf(tex_size.x, 1.0)
+	_sprite.pixel_size = block_size.x * art_scale / maxf(tex_size.x, 1.0)
 	_image_height_m = tex_size.y * _sprite.pixel_size
 	_sprite.offset = Vector2(0, tex_size.y * 0.5)
 	_label.text = label_text

@@ -308,6 +308,7 @@ func _rebuild() -> void:
 		if enemy != null:
 			actor.texture = enemy.sprite
 			actor.sprite_frames = enemy.sprite_frames
+			actor.art_scale = enemy.sprite_scale
 			actor.color = enemy.placeholder_color
 			# The name is written on the placeholder block only, never on real art.
 			if enemy.sprite == null and enemy.sprite_frames == null:

@@ -9,6 +9,9 @@ extends Resource
 ## Animated pixel art in the dungeon: animations idle (looping), attack, hit, death. Built from the drawing by
 ## tools/art/enemy_frames/build.sh into data/enemies/sprites/.
 @export var sprite_frames: SpriteFrames
+## How big the enemy is drawn in the dungeon: 1 = the standard 0.8 m wide (the art's width), 1.5 = half again as big.
+## Only the drawing grows, from its feet; where it stands and what it bumps into stay the same.
+@export_range(0.25, 4.0, 0.05) var sprite_scale: float = 1.0
 ## Placeholder colour used while there is no sprite.
 @export var placeholder_color: Color = Color(0.5, 0.3, 0.6)
 @export_range(1, 9999, 1, "or_greater") var max_health: int = 20
