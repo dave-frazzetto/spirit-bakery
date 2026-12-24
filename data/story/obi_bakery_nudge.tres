@@ -23,3 +23,4 @@ conditions = Array[ExtResource("4")]([SubResource("cond_1")])
 once = 2
 once_flag = &"bakery_nudge_seen"
 actions = Array[ExtResource("2")]([SubResource("action_1")])
+teaches = Array[StringName]([&"expedition", &"gathering"])

@@ -16,3 +16,4 @@ slot = &"pastry_intro"
 once = 2
 once_flag = &"pastry_time_intro_seen"
 actions = Array[ExtResource("2")]([SubResource("action_1")])
+teaches = Array[StringName]([&"pastry_time"])

@@ -23,3 +23,4 @@ line = "When you're happy with the plan, press Start baking. Anything left in th
 [resource]
 script = ExtResource("1")
 steps = Array[ExtResource("2")]([SubResource("step_recipes"), SubResource("step_plan"), SubResource("step_pastry")])
+teaches = Array[StringName]([&"bake_plan"])

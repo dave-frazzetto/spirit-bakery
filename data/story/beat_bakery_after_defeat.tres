@@ -23,3 +23,4 @@ conditions = Array[ExtResource("3")]([SubResource("cond_1")])
 once = 2
 once_flag = &"first_defeat_home_seen"
 actions = Array[ExtResource("2")]([SubResource("action_1")])
+teaches = Array[StringName]([&"defeat_home"])

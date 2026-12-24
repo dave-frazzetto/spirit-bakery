@@ -17,9 +17,10 @@ extends PerkScene
 @onready var _leave_button: Button = %LeaveButton
 @onready var _status_label: Label = %StatusLabel
 
-## Shown when the run deck holds no two cards of different types the cauldron accepts: nothing to brew, leaving works.
-const NO_PAIR_TEXT := "No two cards of different types to brew"
-const NO_PARTNER_TEXT := "No card of a different type pairs with this one: take it out to pick another."
+# Onboarding: cauldron_instructions (data/onboarding/catalogue.tres)
+## Shown when the run deck holds no two single-colour cards of different colours: nothing to brew, leaving works.
+const NO_PAIR_TEXT := "No two single-colour cards of different colours to brew"
+const NO_PARTNER_TEXT := "No single-colour card of a different colour pairs with this one: take it out to pick another."
 
 var session: CauldronSession
 var _created: CardData

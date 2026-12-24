@@ -28,3 +28,4 @@ line = "And this is the shop's clock. When it runs out we close for the night, a
 [resource]
 script = ExtResource("1")
 steps = Array[ExtResource("2")]([SubResource("step_bubble"), SubResource("step_counter"), SubResource("step_table"), SubResource("step_clock")])
+teaches = Array[StringName]([&"cafe_serving", &"popularity"])

@@ -13,6 +13,7 @@ const SERVE_FLAG := &"shop_serve_tour_seen"
 const SLEEP_FLAG := &"sleep_tour_seen"
 
 
+# Onboarding: shop_door_glow (data/onboarding/catalogue.tres)
 ## True while the bakery's shop door should glow: the shop can open today and she never learned to serve.
 static func door_hint_due() -> bool:
 	return DayCycle.shop_available() and not GameState.get_flag(SERVE_FLAG)

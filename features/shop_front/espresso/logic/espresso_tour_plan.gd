@@ -7,8 +7,10 @@ extends RefCounted
 
 enum Part { ESPRESSO, MILK }
 
+# Onboarding: espresso_tour (data/onboarding/catalogue.tres)
 ## Story flag of the espresso part (grind, load, place, brew, Done).
 const ESPRESSO_SEEN := &"espresso_tour_seen"
+# Onboarding: milk_tour (data/onboarding/catalogue.tres)
 ## Story flag of the milk part (fill, steam, pour, latte art, Confirm).
 const MILK_SEEN := &"milk_tour_seen"
 

@@ -3,6 +3,7 @@ extends RefCounted
 ## Whether taps skip the crystal ball ritual (PRD `level-up-crystal-ball-reveal` FR-5), node-free: never on the first
 ## ritual of a save, after a few taps on every later one.
 
+# Onboarding: level_reveal_first (data/onboarding/catalogue.tres)
 ## Story flag: the player has seen a whole reveal.
 const SEEN_FLAG := &"level_reveal_seen"
 

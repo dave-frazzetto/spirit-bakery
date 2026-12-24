@@ -18,7 +18,7 @@ core/save/         the save game (PRD save-game): SaveFile (node-free: user://sa
                    `unregister(id, owner)`, `snapshot()`, `has_active()`, `can_manual_save()`, `KEY_RESUME` payload key), SaveGame autoload
                    (`save_now(reason, show_icon)`, `save_soon(reason)`, `replace_with_current`, `continue_game`, `delete_save`, `has_save_file`,
                    `consume_discard_notice`, `enabled`: off in headless, with `--no-save`, and in editor-build runs unless `-- --save`; focus-out / web visibility saves)
-core/onboarding/   MoonlightOnboarding (node-free: once-per-save Moonlight meter reveal flag, meter mode VISIBLE / HIDDEN / REVEAL the dungeon host passes to combat via `KEY_METER`, forced first offer; data `MoonlightFirstOffer`, `MoonlightRevealSettings` in core/data_types; ADR moonlight-meter-is-revealed-once-per-save-by-a-flag-the-dungeon-host-reads)
+core/onboarding/   OnboardingIndex (node-free: every onboarding and the mechanics it teaches: story beats' `teaches` / `story_only`, every `TourSteps` file under data/, the code onboardings of `data/onboarding/catalogue.tres` (`OnboardingCatalogue` of `MechanicData` + `OnboardingEntry`, marked in code by `# Onboarding: <id>`); `tools/onboarding/report.tscn` prints mechanic -> onboardings; ADR onboarding-is-tagged-with-the-mechanics-it-teaches-from-one-catalogue), MoonlightOnboarding (node-free: once-per-save Moonlight meter reveal flag, meter mode VISIBLE / HIDDEN / REVEAL the dungeon host passes to combat via `KEY_METER`, forced first offer; data `MoonlightFirstOffer`, `MoonlightRevealSettings` in core/data_types; ADR moonlight-meter-is-revealed-once-per-save-by-a-flag-the-dungeon-host-reads)
 core/narrative/    StoryTriggers (trigger ids + context keys), BeatSelector (node-free pick rule), StoryFacts,
                    StoryBeatLibrary (scans data/story), BeatRunner
 core/day/          the bakery's day, node-free rules: CardHexes (hex price, swap a deck copy for its hexed version, debug toggle), DayCycle (start_day, open_shop / shop_available / begin_shop_session
@@ -190,6 +190,13 @@ per point (`MAX_PIXEL_RATIO` in `web/head_include.html`), with no dungeon glow a
   `features/combat/effects/` extending `CardEffect`. Never mutate a shared Resource at runtime.
 - Combat rules are node-free `RefCounted` classes in `features/combat/logic/`; they resolve instantly and record events that
   the scene plays back as animations.
+- Onboarding follows mechanics (owner rule, ADR `onboarding-is-tagged-with-the-mechanics-it-teaches-from-one-catalogue`):
+  a change to an onboarded mechanic updates every onboarding tagged with its id in the same PR (Obi's lines and their
+  timelines, tour steps, ghost-hand demos, reveals, tooltips that explain the rule); the onboarding of a removed mechanic
+  is removed. Look the id up first: `$GODOT --headless --path . res://tools/onboarding/report.tscn`. New onboarding is
+  tagged (`StoryBeat.teaches` or `story_only`, `TourSteps.teaches`, or an `OnboardingEntry` in
+  `data/onboarding/catalogue.tres` plus a `# Onboarding: <id>` marker in its script); the catalogue lists every
+  onboarded mechanic with its owner paths, kept current. `test_onboarding_catalogue` checks the tags, paths and markers.
 - Autosave moments call `SaveGame.save_now(reason)` (a no-op unless the live scene registered with `SaveScenes`); bump `SaveFile.SAVE_VERSION`
   when the saved shape changes.
 - Typed GDScript, `class_name` for shared types, snake_case files, past-tense signals. Untyped declarations warn.

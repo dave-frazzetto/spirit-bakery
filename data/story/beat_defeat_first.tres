@@ -36,3 +36,4 @@ slot = &"defeat_line"
 once = 2
 once_flag = &"first_defeat_seen"
 actions = Array[ExtResource("2")]([SubResource("action_1"), SubResource("action_2"), SubResource("action_3")])
+teaches = Array[StringName]([&"defeat_home"])

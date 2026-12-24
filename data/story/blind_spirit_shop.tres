@@ -15,3 +15,4 @@ trigger = &"shop_opened"
 once = 1
 once_per = &"node_id"
 actions = Array[ExtResource("2")]([SubResource("action_1")])
+teaches = Array[StringName]([&"bone_shop", &"bones"])
