@@ -1058,9 +1058,10 @@ func _lay_out_trays() -> void:
 
 
 func _refresh_tray_counts() -> void:
-	if session != null and not session.is_ended():
+	# Also after the end: the held pastries go back to the stock in the same batch as SESSION_ENDED.
+	if session != null:
 		_trays.show_counts(session.stock(), session.jinxed_stock())
-	elif session == null:
+	else:
 		_trays.show_counts(GameState.crafted_goods, GameState.jinxed_goods)
 
 
