@@ -34,7 +34,7 @@ extends Node
 ## the flashback at any time. Nothing persistent changes: no run events, no rewards; the HUD only shows how to
 ## walk (no map, inventory, deck or abandon).
 
-enum State { EXPLORING, FIGHT_INTRO, COMBAT, REWARD, PERK, MAP, INVENTORY, DIALOGUE, SUMMARY, ENDED, WELL, TRAVEL }
+enum State { EXPLORING, FIGHT_INTRO, COMBAT, REWARD, PERK, MAP, INVENTORY, DIALOGUE, SUMMARY, ENDED, WELL, TRAVEL, DISCOVERY }
 
 const SUMMARY_ICON: PackedScene = preload("res://core/ui/item_icon.tscn")
 const SUMMARY_BOOK: RecipeBook = preload("res://data/recipe_book.tres")
@@ -99,6 +99,7 @@ const _COMBAT_KEY_STORY_CONTEXT := &"combat_story_context"
 @onready var _well_panel: WellPanel = %WellPanel
 @onready var _blood_drops: BloodDrops = %BloodDrops
 @onready var _gather_flight: GatherFlight = %GatherFlight
+@onready var _ingredient_reveal: IngredientReveal = %IngredientReveal
 @onready var _prologue_skip_button: Button = %PrologueSkipButton
 @onready var _fight_music: AudioStreamPlayer = %FightMusic
 @onready var _music: DungeonMusic = %DungeonMusic
@@ -118,6 +119,10 @@ var _combat: Node
 var _perk: PerkScene
 ## Set by [method abandon]: pending story waits and fight follow-ups stop.
 var _abandoned: bool = false
+## Ingredients found for the first time whose reveal has not played yet, in the order found.
+var _discoveries: Array[IngredientData] = []
+## The ingredient whose reveal is on screen, or null (still owed to a save until it has played).
+var _revealing: IngredientData = null
 ## The enemy of the fight being played or rewarded.
 var _fight_enemy: WorldEnemy
 ## Prologue: the ending (fade, flashback, routing) has begun; every pending step stops.
@@ -227,6 +232,8 @@ func _ready() -> void:
 		EventBus.game_menu_closed.connect(_on_game_menu_closed)
 		# The pause menu's "Abandon run" (two presses: the first asks "Really leave?").
 		GameMenu.add_scene_action(abandon_text, abandon, abandon_confirm_text)
+	if not is_prologue():
+		EventBus.ingredient_discovered.connect(_on_ingredient_discovered)
 	_world.encounter_triggered.connect(_on_encounter_triggered)
 	_world.door_entered.connect(_on_door_entered)
 	_world.pentagram_entered.connect(_on_pentagram_entered)
@@ -303,6 +310,12 @@ func _warm_up() -> bool:
 	return true
 
 
+func _process(_delta: float) -> void:
+	if not _discoveries.is_empty() and _state == State.EXPLORING and not _deck_overlay.visible \
+			and not _gather_flight.is_flying() and not SceneRouter.is_changing():
+		_play_discoveries()
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"toggle_map") and not event.is_echo():
 		if toggle_overview():
@@ -370,8 +383,20 @@ func _save_provider() -> Dictionary:
 			or run.current_node_id == &"" or _map_seed < 0:
 		return _bakery_redirect()
 	var data: Dictionary = RunSave.encode(run, _map_seed, _settings_for_map(), _world.snapshot_state(), _offer_on_screen,
-			StoryDirector.facts.run_records(), _announced, _fight_checkpoint)
+			StoryDirector.facts.run_records(), _announced, _fight_checkpoint, _owed_discoveries())
 	return data if not data.is_empty() else _bakery_redirect()
+
+
+## The ids of the reveals still owed: the one on screen first, then the queue. Saved so a save and Continue
+## replays them (the discovery itself is already in GameState).
+func _owed_discoveries() -> Array[StringName]:
+	var out: Array[StringName] = []
+	if _revealing != null:
+		out.append(_revealing.id)
+	for ingredient: IngredientData in _discoveries:
+		if not out.has(ingredient.id):
+			out.append(ingredient.id)
+	return out
 
 
 func _settings_for_map() -> MapGenerationSettings:
@@ -386,6 +411,8 @@ func _bakery_redirect() -> Dictionary:
 ## restored (their effects were already stored in the run); the witch stands at the room's spawn.
 func _resume_run(saved: Dictionary) -> void:
 	_announced = true
+	for id: StringName in saved.get("pending_discoveries", [] as Array[StringName]):
+		_on_ingredient_discovered(id)
 	var fight: Dictionary = saved["fight"]
 	if not fight.is_empty():
 		# The fight restarts from turn 1 at once with the same seed (same shuffle).
@@ -712,6 +739,35 @@ func _on_gathered(bundle: Dictionary[StringName, int], spot: GatheringSpot, anim
 			if part != null and part.ingredient != null:
 				lookup[part.ingredient.id] = part.ingredient
 		_gather_flight.fly(with_bonus, lookup, _world.gather_screen_point(spot), _hud.get_bag_target())
+#endregion
+
+
+#region First-time ingredient reveal
+## An ingredient was found for the first time in this save: its reveal waits until the witch is exploring again and the
+## gathered icons have landed (after a fight: its lines, bones and offers). Not in the instant test mode.
+func _on_ingredient_discovered(id: StringName) -> void:
+	if instant or _abandoned:
+		return
+	var ingredient: IngredientData = RecipeDiscovery.ingredient(id)
+	if ingredient != null and not _discoveries.has(ingredient):
+		_discoveries.append(ingredient)
+
+
+## True while discovered ingredients wait for their reveal, or one plays.
+func has_pending_discoveries() -> bool:
+	return not _discoveries.is_empty() or _state == State.DISCOVERY
+
+
+## Plays the waiting reveals one at a time; the room is paused meanwhile (the witch stands still, enemies wait).
+func _play_discoveries() -> void:
+	_set_state(State.DISCOVERY)
+	while not _discoveries.is_empty():
+		_revealing = _discoveries.pop_front()
+		await _ingredient_reveal.play(_revealing)
+		_revealing = null
+		if not is_inside_tree() or _abandoned or _state != State.DISCOVERY:
+			return
+	_set_state(State.EXPLORING)
 #endregion
 
 
@@ -1258,6 +1314,7 @@ func _set_state(state: State) -> void:
 	_overview.visible = state == State.MAP
 	if state == State.ENDED or state == State.SUMMARY:
 		_map_travel.stop()
+		_ingredient_reveal.hide()
 	if state != State.INVENTORY:
 		_inventory.visible = false
 	if state == State.MAP:

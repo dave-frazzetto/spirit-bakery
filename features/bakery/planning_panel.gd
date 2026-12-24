@@ -11,7 +11,10 @@ extends BakeryPanel
 ##   Night Shift SDD 11, 11.8b, 16.1, 16.3. All plan changes (click, drag in, X, drag out) go through one
 ##   [ShiftPlanner], built from a snapshot of GameState.ingredients on [method open]. Nothing in GameState changes
 ##   until Brew, which stores the plan in GameState.pending_shift and routes to the pastry time scene. Cold cauldron
-##   (GameState.shift_locked): read only, the cauldron drawn cold, Brew disabled.
+##   (GameState.shift_locked): read only, the cauldron drawn cold, Brew disabled. Only the recipes whose ingredients
+##   have all been discovered are on the page ([RecipeDiscovery], PRD ingredient-discovery): a new game opens an empty
+##   book, and a recipe that became known appears on the next opening, one at a time with the tab reveal's unfurl and
+##   sparkles, then glows with a "new" mark until the player looks at it.
 ## - Upgrades ([UpgradesBook] on the page, [UpgradesStage] on the stage): buy bakery upgrades with Obols.
 ## - Familiars ([FamiliarsBook], [FamiliarStage]): the familiar medallions and the selected one's stars or altar.
 ## - Hexes ([HexesBook], [HexesStage]; PRD hexed-cards): hex one copy of a deck card for good with Obols, a confirm
@@ -21,8 +24,11 @@ extends BakeryPanel
 ## Highlightable areas are registered by stable names (AREA_*) so a separate component (the onboarding tour) can
 ## find them through [method highlight_rect].
 
-## Emitted when the open animation has finished.
+## Emitted when the open animation has finished, and after it the appearance of every newly known recipe (so an
+## onboarding listening to it never starts over them).
 signal appeared()
+## Emitted when a newly known recipe has appeared in the book (its appearance played, the "new" mark on).
+signal recipe_revealed(recipe: RecipeData)
 ## Emitted right before routing to the pastry time scene.
 signal shift_started(plan: ShiftPlan)
 
@@ -54,6 +60,10 @@ const SECTION_COUNT := 4
 ## Plan box text while the plan is empty; and once today's baking is done (read-only book).
 @export var empty_plan_text: String = "Drop spells here or into the cauldron to weave them into tonight's baking"
 @export var locked_plan_text: String = "The cauldron is cold: no more spells until tomorrow"
+## Recipe page text while no recipe is known yet.
+@export var empty_book_text: String = "No spells yet. Bring new ingredients home from the dungeon and their recipes will appear here."
+## Seconds between two recipes appearing in a row.
+@export_range(0.0, 2.0, 0.05) var recipe_reveal_gap: float = 0.25
 ## Size of the cauldron inside the rune ring, as a fraction of the ring's box (the ring grows with the free room).
 @export_range(0.2, 0.9, 0.01) var cauldron_fraction: float = 0.56
 ## Count under the rune ring; %d used, %d total.
@@ -98,12 +108,14 @@ var _section_page: int = 0
 var _ingredients: Dictionary[StringName, IngredientData] = {}
 var _tab_ribbons: Array[Control] = []
 var _tab_buttons: Array[Button] = []
+var _revealing_recipes: bool = false
 
 @onready var _tab_reveal: TabReveal = %TabReveal
 @onready var _window: Control = %Window
 @onready var _book_page: Control = %BookPage
 @onready var _page_title: Label = %PageTitle
 @onready var _rows_box: VBoxContainer = %RecipeRows
+@onready var _empty_book_note: Label = %EmptyBookNote
 @onready var _recipe_section: Control = %RecipeSection
 @onready var _subtitle: Label = %Subtitle
 @onready var _upgrades_book: UpgradesBook = %UpgradesBook
@@ -144,6 +156,7 @@ func _ready() -> void:
 		var row: RecipeRow = ROW_SCENE.instantiate() as RecipeRow
 		row.set_recipe(recipe)
 		row.add_requested.connect(add_recipe)
+		row.looked_at.connect(_on_recipe_looked_at)
 		_rows_box.add_child(row)
 		rows.append(row)
 		for part: IngredientAmount in recipe.ingredients:
@@ -199,6 +212,11 @@ func open() -> void:
 	_section = SECTION_RECIPES
 	_section_page = 0
 	_tab_reveal.stop_all(_tab_ribbons)
+	_tab_reveal.stop_all(_row_controls())
+	for row: RecipeRow in rows:
+		row.set_new(RecipeDiscovery.is_new(row.recipe.id))
+		if row.is_new():
+			_tab_reveal.start_pulse(row)
 	_show_section()
 	_refresh_pulses()
 	super.open()
@@ -210,6 +228,7 @@ func close() -> void:
 	_confirm.hide()
 	_planner.clear()
 	_tab_reveal.stop_all(_tab_ribbons)
+	_tab_reveal.stop_all(_row_controls())
 	super.close()
 
 
@@ -221,8 +240,9 @@ func planner() -> ShiftPlanner:
 
 ## Adds one batch of [param recipe] (the path double click and drag share). False when it does not fit.
 func add_recipe(recipe: RecipeData) -> bool:
-	if _locked or recipe == null:
+	if _locked or recipe == null or not RecipeDiscovery.is_known(recipe):
 		return false
+	_on_recipe_looked_at(recipe)
 	return _planner.add(recipe)
 
 
@@ -290,6 +310,20 @@ func get_row(recipe_id: StringName) -> RecipeRow:
 	return null
 
 
+## The rows on the recipe pages: the known recipes whose appearance has played, in book order.
+func shown_rows() -> Array[RecipeRow]:
+	var out: Array[RecipeRow] = []
+	for row: RecipeRow in rows:
+		if RecipeDiscovery.is_shown(row.recipe):
+			out.append(row)
+	return out
+
+
+## True while a newly known recipe appears.
+func is_revealing_recipes() -> bool:
+	return _revealing_recipes
+
+
 func plan_lines() -> Array[PlanLine]:
 	var lines: Array[PlanLine] = []
 	for child: Node in _lines_box.get_children():
@@ -348,7 +382,7 @@ func current_page() -> int:
 func section_page_count(section: int) -> int:
 	match section:
 		SECTION_RECIPES:
-			return maxi(1, ceili(float(rows.size()) / float(maxi(recipes_per_page, 1))))
+			return maxi(1, ceili(float(shown_rows().size()) / float(maxi(recipes_per_page, 1))))
 		SECTION_UPGRADES:
 			return _upgrades_book.page_count()
 		_:
@@ -490,7 +524,7 @@ func _refresh() -> void:
 	_empty_hint.visible = batches.is_empty()
 	_empty_hint.text = locked_plan_text if _locked else empty_plan_text
 	_spoil_note.visible = not _locked
-	_subtitle.visible = not _locked
+	_subtitle.visible = not _locked and not shown_rows().is_empty()
 	_runes.set_slots(_planner.used_slots(), _planner.total_slots())
 	_slots_label.text = slots_format % [_planner.used_slots(), _planner.total_slots()]
 	_reserved_box.visible = not _locked
@@ -542,8 +576,12 @@ func _show_section() -> void:
 		_page_title.text = section_titles[_section]
 	var per_page: int = maxi(recipes_per_page, 1)
 	var recipe_page: int = _section_page if _section == SECTION_RECIPES else 0
-	for i: int in rows.size():
-		rows[i].visible = floori(float(i) / float(per_page)) == recipe_page
+	var shown: Array[RecipeRow] = shown_rows()
+	for row: RecipeRow in rows:
+		var index: int = shown.find(row)
+		row.visible = index >= 0 and floori(float(index) / float(per_page)) == recipe_page
+	_empty_book_note.text = empty_book_text
+	_empty_book_note.visible = shown.is_empty()
 	if _section == SECTION_UPGRADES:
 		_upgrades_book.set_page(_section_page)
 	for i: int in _tab_ribbons.size():
@@ -599,7 +637,7 @@ func _play_page_turn(step: int) -> void:
 func _new_planner(inventory: Dictionary) -> ShiftPlanner:
 	if _planner != null and _planner.changed.is_connected(_refresh):
 		_planner.changed.disconnect(_refresh)
-	var fresh := ShiftPlanner.new(book.recipes, inventory, night_config.total_slots)
+	var fresh := ShiftPlanner.new(RecipeDiscovery.known(book.recipes), inventory, night_config.total_slots)
 	fresh.changed.connect(_refresh)
 	return fresh
 
@@ -610,14 +648,14 @@ func _play_appear() -> void:
 	if appear_time <= 0.0:
 		_window.modulate.a = 1.0
 		_window.scale = Vector2.ONE
-		appeared.emit.call_deferred()
+		_on_open_finished.call_deferred()
 		return
 	_window.modulate.a = 0.0
 	_window.scale = Vector2.ONE * appear_from_scale
 	_appear_tween = create_tween().set_parallel(true)
 	_appear_tween.tween_property(_window, "modulate:a", 1.0, appear_time)
 	_appear_tween.tween_property(_window, "scale", Vector2.ONE, appear_time).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	_appear_tween.chain().tween_callback(appeared.emit)
+	_appear_tween.chain().tween_callback(_on_open_finished)
 
 
 ## The Hex button: asks for confirmation first (a hex is permanent).
@@ -627,6 +665,74 @@ func _on_hex_requested(deck_index: int, price: int) -> void:
 	_hex_confirm_message.text = "Hex %s for %d Obols? This is permanent." % [GameState.deck[deck_index].display_name, price]
 	_hex_confirm.show()
 	_hex_confirm_back.grab_focus()
+
+
+## The book has opened: the newly known recipes appear one at a time, then [signal appeared].
+func _on_open_finished() -> void:
+	if not visible:
+		return
+	await _reveal_due_recipes()
+	if visible:
+		appeared.emit()
+
+
+## Plays the appearance of every known recipe the book has not shown yet, in book order: its page opens, the row
+## unfurls with sparkles ([TabReveal]), then glows with its "new" mark until looked at.
+func _reveal_due_recipes() -> void:
+	var due: Array[RecipeData] = RecipeDiscovery.due(book.recipes)
+	if due.is_empty():
+		return
+	_revealing_recipes = true
+	for recipe: RecipeData in due:
+		if not visible:
+			break
+		var row: RecipeRow = get_row(recipe.id)
+		RecipeDiscovery.announce(recipe.id)
+		if row == null:
+			continue
+		row.set_new(true)
+		if _section != SECTION_RECIPES:
+			_section = SECTION_RECIPES
+		_section_page = floori(float(shown_rows().find(row)) / float(maxi(recipes_per_page, 1)))
+		# Hidden for the frame the page lays it out: the unfurl needs its laid-out size.
+		row.modulate.a = 0.0
+		_show_section()
+		_refresh()
+		row.modulate.a = 0.0
+		await get_tree().process_frame
+		if not visible:
+			break
+		_refresh()
+		_tab_reveal.play_reveal(row)
+		await _tab_reveal.reveal_finished
+		if not visible:
+			break
+		if RecipeDiscovery.is_new(recipe.id):
+			_tab_reveal.start_pulse(row)
+		recipe_revealed.emit(recipe)
+		if recipe_reveal_gap > 0.0:
+			await get_tree().create_timer(recipe_reveal_gap).timeout
+	_revealing_recipes = false
+	if not visible:
+		# Closed mid-way: the rest stays due and appears on the next opening; the one cut short is shown.
+		_tab_reveal.stop_all(_row_controls())
+
+
+## The player hovered, tapped, dragged or planned [param recipe]: its "new" mark and glow go.
+func _on_recipe_looked_at(recipe: RecipeData) -> void:
+	if recipe == null or not RecipeDiscovery.is_new(recipe.id):
+		return
+	RecipeDiscovery.mark_looked_at(recipe.id)
+	var row: RecipeRow = get_row(recipe.id)
+	if row != null:
+		row.set_new(false)
+		_tab_reveal.stop_pulse(row)
+
+
+func _row_controls() -> Array[Control]:
+	var out: Array[Control] = []
+	out.assign(rows)
+	return out
 
 
 ## The book's appear animation ended: reveal the tab that is due, if any (the tour, when it can start, wins: each

@@ -14,6 +14,9 @@ signal obols_changed(new_obols: int)
 signal popularity_changed(new_popularity: int, delta: int)
 ## Emitted by GameState when the ingredient inventory changes.
 signal ingredients_changed()
+## Emitted by GameState (after ingredients_changed) the first time an ingredient is added in this save
+## (GameState.discovered_ingredients). The dungeon shows its first-time reveal.
+signal ingredient_discovered(id: StringName)
 ## Emitted by GameState when the crafted goods inventory changes.
 signal crafted_goods_changed()
 ## Emitted by GameState when the persistent deck changes.

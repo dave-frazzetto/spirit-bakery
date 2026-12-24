@@ -179,6 +179,8 @@ func fill_pantry() -> void:
 	for ingredient: IngredientData in recipe_book.ingredients:
 		if ingredient != null and ingredient.id != &"":
 			bundle[ingredient.id] = pantry_fill_amount
+	# Quietly: no first-time reveals queue up (e.g. over a paused dungeon run), every recipe shows at once.
+	RecipeDiscovery.discover_all_quietly(recipe_book.recipes)
 	GameState.add_ingredients(bundle)
 	_done("Pantry filled: %d of %d ingredients" % [pantry_fill_amount, bundle.size()])
 
@@ -677,7 +679,8 @@ func fill_stars() -> void:
 
 ## Debug "end game": a new game with every onboarding skipped (prologue, intro, Obi's tours and nudges: every
 ## save-scoped once-only story beat counts as played), every active upgrade owned, the stars of
-## [member stars_familiar] bought up to the cap and spent down its chart, popularity at its maximum, [member end_game_obols] Obols and a full pantry; then the
+## [member stars_familiar] bought up to the cap and spent down its chart, popularity at its maximum, [member end_game_obols] Obols and a full pantry (every ingredient discovered, every recipe
+## shown); then the
 ## kitchen on day 1. The deck stays the starting deck (the Cards tab adds more).
 func start_end_game_at_bakery() -> void:
 	GameState.start_new_game()

@@ -3,7 +3,7 @@ extends RefCounted
 ## Debug "Jump to day": a new game set to the morning of day N as a good player is assumed to reach it
 ## ([DayProgress], `data/balance/day_progress.tres`): that day's stars bought and spent in the buy order, Obols,
 ## popularity and upgrades; the starting deck and an empty pantry (every run starts from the starting deck, so only
-## these carry over). From day 2 the onboarding counts as seen; the spell book tabs that unlocked before day N are
+## these carry over). From day 2 the onboarding counts as seen and every ingredient as discovered (every recipe shown); the spell book tabs that unlocked before day N are
 ## revealed and visited, and a tab that unlocks on day N is left to its own onboarding. Node-free over GameState.
 
 const PROGRESS_PATH := "res://data/balance/day_progress.tres"
@@ -26,6 +26,7 @@ static func apply(day: int, data: DayProgress, start_flags: Array[StringName], o
 	if day >= 2:
 		for flag: StringName in onboarding_flags:
 			GameState.set_flag(flag)
+		RecipeDiscovery.discover_all_quietly(DayCycle.book().recipes)
 	for tab: StringName in BookTabs.ORDER:
 		if tab != BookTabs.RECIPES and BookTabs.unlock_day(tab) < day:
 			GameState.set_flag(BookTabs.revealed_flag(tab))

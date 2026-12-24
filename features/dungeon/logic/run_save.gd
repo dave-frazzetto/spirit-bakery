@@ -15,7 +15,9 @@ extends RefCounted
 ##   "announced": bool,           # the room's arrival lines finished (false: replay them on resume)
 ##   "offer": [card ref],         # the Obi card offer on screen, [] when none
 ##   "fight": {"enemy": name, "seed": int} | null,   # the fight-start checkpoint (the fight restarts from turn 1)
-##   "story_records": [key] }     # once-per-run story lines already told
+##   "story_records": [key],      # once-per-run story lines already told
+##   "pending_discoveries": [ingredient id] }   # first-time ingredient reveals still owed (PRD ingredient-discovery);
+##                                # optional and lenient: missing = none, an unknown id is ignored on resume
 ## [/codeblock]
 ## Strict where a wrong value would corrupt the run (types, ids of the map, cards, the fight), lenient where a
 ## designer's layout edit can legitimately move things (unknown room entries, story keys, an offer count above the
@@ -30,7 +32,8 @@ const MAX_SEED := 4294967295
 ## stores `{}`. [param room] is [code]RoomWorld.snapshot_state()[/code]. A non-empty [param checkpoint] (see
 ## [method checkpoint]) replaces the live run, room and fight (a save during a fight restarts it) and the offer.
 static func encode(run: RunState, map_seed: int, map_settings: MapGenerationSettings, room: Dictionary, offer: Array[CardData],
-		story_records: Array[StringName], announced: bool, checkpoint: Dictionary = {}) -> Dictionary:
+		story_records: Array[StringName], announced: bool, checkpoint: Dictionary = {},
+		pending_discoveries: Array[StringName] = []) -> Dictionary:
 	if run == null or run.ended or run.health < 1 or map_seed < 0 or map_settings == null or run.current_node_id == &"":
 		return {}
 	var run_block: Dictionary = checkpoint["run"] if not checkpoint.is_empty() else run.to_dict()
@@ -46,6 +49,9 @@ static func encode(run: RunState, map_seed: int, map_settings: MapGenerationSett
 	var records: Array[String] = []
 	for key: StringName in story_records:
 		records.append(String(key))
+	var discoveries: Array[String] = []
+	for id: StringName in pending_discoveries:
+		discoveries.append(String(id))
 	return {
 		"map_seed": map_seed,
 		"map_settings": map_settings.fingerprint(),
@@ -56,6 +62,7 @@ static func encode(run: RunState, map_seed: int, map_settings: MapGenerationSett
 		"offer": offer_refs,
 		"fight": checkpoint["fight"] if not checkpoint.is_empty() else null,
 		"story_records": records,
+		"pending_discoveries": discoveries,
 	}
 
 
@@ -76,7 +83,8 @@ static func checkpoint(run: RunState, room: Dictionary, enemy_id: StringName, fi
 ## when the error is "" the rest is set: `map` (DungeonMapData), `map_seed`, `run` (RunState, max HP from the stars
 ## lit now), `raw_run` and `raw_room` (copies of the saved blocks, to write the same bytes again), `room`
 ## (`{"spots": {String: int}, "defeated": Array[StringName]}`), `announced`, `offer` (Array[CardData]), `fight` (`{}`
-## or `{"enemy": StringName, "seed": int}`) and `story_records` (Array[StringName]).
+## or `{"enemy": StringName, "seed": int}`), `story_records` (Array[StringName]) and `pending_discoveries`
+## (Array[StringName]: the reveals still owed; missing or malformed entries are skipped, never a reason to refuse).
 ## The map is rebuilt from `map_seed` with [param settings]; [param map_override] stands in for it (tests build one in
 ## memory), the seed and the settings fingerprint are still read and checked.
 static func decode(data: Dictionary, settings: MapGenerationSettings, map_override: DungeonMapData = null) -> Dictionary:
@@ -113,7 +121,19 @@ static func decode(data: Dictionary, settings: MapGenerationSettings, map_overri
 	return {
 		"error": "", "map": map, "map_seed": map_seed, "run": run, "raw_run": raw_run, "raw_room": raw_room,
 		"room": room, "announced": announced, "offer": offer, "fight": fight, "story_records": records,
+		"pending_discoveries": _discoveries(data.get("pending_discoveries", [])),
 	}
+
+
+## Lenient: a missing key or a non-string entry is skipped.
+static func _discoveries(raw: Variant) -> Array[StringName]:
+	var out: Array[StringName] = []
+	if typeof(raw) != TYPE_ARRAY:
+		return out
+	for raw_id: Variant in raw:
+		if typeof(raw_id) == TYPE_STRING and not String(raw_id).is_empty():
+			out.append(StringName(raw_id))
+	return out
 
 
 ## The hook [method SaveScenes.validate_resume] calls at launch: why the saved run cannot be resumed, or "".

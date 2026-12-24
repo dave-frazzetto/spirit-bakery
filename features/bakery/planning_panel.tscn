@@ -113,6 +113,17 @@ autowrap_mode = 3
 script = ExtResource("touch_text")
 touch_text = "Tap a spell, or drag it into the cauldron, to bake a batch."
 
+[node name="EmptyBookNote" type="Label" parent="Window/VBox/Body/BookCover/BookPage/VBox/RecipeSection"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 160)
+layout_mode = 2
+theme_type_variation = &"GrimoireNote"
+text = "No spells yet."
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
 [node name="RecipeRows" type="VBoxContainer" parent="Window/VBox/Body/BookCover/BookPage/VBox/RecipeSection"]
 unique_name_in_owner = true
 layout_mode = 2
