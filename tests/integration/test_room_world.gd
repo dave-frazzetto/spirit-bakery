@@ -181,7 +181,7 @@ func test_harvesting_depletes_a_spot() -> void:
 	var world: RoomWorld = _world_for(_node(MapNodeData.Kind.MINIBOSS, "here"), _next(2))
 	watch_signals(world)
 	var spot: GatheringSpot = world.get_gathering_spots()[0]
-	var presses: int = spot.presses
+	var presses: int = GatherSpotState.PRESSES
 	for i: int in presses:
 		assert_false(spot.is_depleted())
 		assert_false(world.harvest(spot).is_empty(), "press %d gives ingredients" % i)
@@ -636,3 +636,33 @@ func test_spots_roll_their_yield_from_the_gather_seed() -> void:
 		assert_false(yields[path].is_empty(), "%s gives something" % path)
 	var again: RoomWorld = _world_for(_node(MapNodeData.Kind.MINIBOSS, "here"), _next(2))
 	assert_eq(_yields(again), yields, "the same room and seed give the same (a resumed room)")
+
+
+func test_a_spot_takes_three_presses_and_only_the_last_one_makes_it_gone() -> void:
+	var world: RoomWorld = _world_for(_node(MapNodeData.Kind.MINIBOSS, "here"), _next(2))
+	world.animate_gathering = true
+	var spot: GatheringSpot = world.get_gathering_spots()[0]
+	var total: int = 0
+	for part: IngredientAmount in spot.yields:
+		total += part.amount
+	assert_eq(total % GatherSpotState.PRESSES, 0, "a spot holds sets of three")
+	for i: int in GatherSpotState.PRESSES - 1:
+		world.harvest(spot)
+		assert_false(spot.is_gone(), "press %d leaves it standing" % i)
+		assert_true(spot.visible)
+	var snapshot: Dictionary = world.snapshot_state()
+	world.harvest(spot)
+	assert_true(spot.is_gone(), "the third press empties it")
+	var granted: int = 0
+	watch_signals(world)
+	world.flush_gathering()
+	for i: int in get_signal_emit_count(world, "gathered"):
+		var bundle: Dictionary = get_signal_parameters(world, "gathered", i)[0]
+		for id: StringName in bundle:
+			granted += bundle[id]
+	assert_eq(granted, total, "the three thirds, flushed once")
+	var again: RoomWorld = _world_for(_node(MapNodeData.Kind.MINIBOSS, "here"), _next(2))
+	again.restore_state(snapshot)
+	var resumed: GatheringSpot = again.get_gathering_spots()[0]
+	assert_eq(resumed.get_presses_left(), 1, "a half-gathered spot resumes where it was")
+	assert_true(resumed.visible)

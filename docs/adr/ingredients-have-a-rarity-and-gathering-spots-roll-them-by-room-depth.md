@@ -54,6 +54,9 @@ recipe, and a first room that always allows one Plain Bun.
   Mushroom, Ghostwheat, more Substance). Amounts, prices, drop weights and the Substance table are placeholders until
   the economy simulation of the final balancing PR.
 
+> Amended 2026-12-24 by ADR `gathering-spots-take-three-presses-each-giving-a-third`: a spot now holds one ingredient kind
+> in a multiple of 3 units and takes exactly three presses of a third each.
+
 ## Consequences
 
 - Deeper rooms give rarer ingredients from one table a designer tunes in the Inspector; no section scene needs editing.

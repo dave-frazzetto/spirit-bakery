@@ -15,13 +15,8 @@ static var _cached: IngredientDropSettings
 ## Rarity weights by map level, one row per level band (the row with the highest [member IngredientDepthRow.from_level]
 ## at or below the room's level applies; below every row, the first one).
 @export var depth_rows: Array[IngredientDepthRow] = []
-## Ingredients rolled for one spot (each roll is a rarity, then an ingredient of it, then its amount).
-@export_range(1, 6) var rolls_per_spot: int = 2
-## Units one roll gives, by rarity.
-@export_range(0, 20) var amount_common: int = 1
-@export_range(0, 20) var amount_uncommon: int = 1
-@export_range(0, 20) var amount_rare: int = 1
-@export_range(0, 20) var amount_exotic: int = 1
+## A spot holds one ingredient: a rarity by its depth row's weights, then an ingredient of it, then an amount by the
+## row's amount weights (3, 6 or 9: three presses of a third each).
 
 @export_group("Substance")
 ## Substance each enemy of a won fight drops, by the role of the fight in its room (enemies spawned mid-fight drop
@@ -38,18 +33,6 @@ static func load_default() -> IngredientDropSettings:
 		var loaded: IngredientDropSettings = load(DEFAULT_PATH) as IngredientDropSettings
 		_cached = loaded if loaded != null else IngredientDropSettings.new()
 	return _cached
-
-
-## Units one roll of [param rarity] gives.
-func amount_of(rarity: int) -> int:
-	match rarity:
-		IngredientData.Rarity.UNCOMMON:
-			return amount_uncommon
-		IngredientData.Rarity.RARE:
-			return amount_rare
-		IngredientData.Rarity.EXOTIC:
-			return amount_exotic
-	return amount_common
 
 
 ## The depth row for map level [param level] (null when there is none): the highest band at or below it, else the

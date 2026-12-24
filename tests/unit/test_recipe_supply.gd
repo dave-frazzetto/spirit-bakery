@@ -36,13 +36,6 @@ func _book(recipes: Array[RecipeData]) -> RecipeBook:
 	return book
 
 
-func _needs(recipe: RecipeData) -> Dictionary[StringName, int]:
-	var needs: Dictionary[StringName, int] = {}
-	for part: IngredientAmount in recipe.ingredients:
-		needs[part.ingredient.id] = needs.get(part.ingredient.id, 0) + part.amount
-	return needs
-
-
 func test_cheapest_takes_the_fewest_ingredients_then_the_lower_price() -> void:
 	var big: RecipeData = _recipe(&"big", {&"a": 5}, 1)
 	var dear: RecipeData = _recipe(&"dear", {&"a": 1, &"b": 2}, 9)
@@ -58,22 +51,26 @@ func test_cheapest_skips_what_cannot_be_baked() -> void:
 	assert_null(RecipeSupply.cheapest(_book([long, empty]), NIGHT))
 
 
-func test_split_never_leaves_an_ingredient_out() -> void:
+func test_split_gives_one_kind_per_spot_in_sets_of_three_and_never_leaves_one_out() -> void:
 	for needs: Dictionary in [{&"a": 1}, {&"a": 2}, {&"a": 2, &"b": 1}, {&"a": 7, &"b": 1, &"c": 9}]:
 		var recipe: RecipeData = _recipe(&"r", needs)
-		var units: int = RecipeSupply.ingredient_count(recipe)
-		for per_spot: int in [1, 2, 5]:
-			for places: int in [1, 2, 6]:
-				var spots: Array[Array] = RecipeSupply.split(recipe, per_spot, places)
-				var total: Dictionary[StringName, int] = {}
+		for places: int in [1, 2, 6]:
+			var spots: Array[Array] = RecipeSupply.split(recipe, places)
+			var total: Dictionary[StringName, int] = {}
+			for yields: Array in spots:
+				assert_false(yields.is_empty(), "no empty spot")
+				for part: IngredientAmount in yields:
+					assert_eq(part.amount % GatherSpotState.PRESSES, 0, "sets of three")
+					total[part.ingredient.id] = total.get(part.ingredient.id, 0) + part.amount
+			for id: StringName in needs:
+				assert_eq(total.get(id, 0), GatherSpotState.round_up_to_sets(needs[id]),
+						"%s, %d places: the need rounded up" % [needs, places])
+			assert_eq(total.size(), needs.size(), "nothing else")
+			assert_lte(spots.size(), places)
+			if places >= needs.size():
+				assert_eq(spots.size(), needs.size(), "one spot per kind")
 				for yields: Array in spots:
-					assert_false(yields.is_empty(), "no empty spot")
-					for part: IngredientAmount in yields:
-						total[part.ingredient.id] = total.get(part.ingredient.id, 0) + part.amount
-				assert_eq(total, _needs(recipe), "%s at %d per spot, %d places" % [needs, per_spot, places])
-				assert_lte(spots.size(), places)
-				if units >= 2 and places >= 2:
-					assert_gte(spots.size(), 2, "several spots")
+					assert_eq(yields.size(), 1, "one kind per spot")
 
 
 func test_split_leaves_the_fight_only_ingredient_to_the_guard() -> void:
@@ -81,10 +78,10 @@ func test_split_leaves_the_fight_only_ingredient_to_the_guard() -> void:
 	var substance: IngredientData = _ingredient(&"substance")
 	assert_eq(RecipeSupply.units_of(recipe, substance), 3)
 	var total: Dictionary[StringName, int] = {}
-	for yields: Array in RecipeSupply.split(recipe, 2, 6, substance):
+	for yields: Array in RecipeSupply.split(recipe, 6, substance):
 		for part: IngredientAmount in yields:
 			total[part.ingredient.id] = total.get(part.ingredient.id, 0) + part.amount
-	assert_eq(total, {&"a": 2} as Dictionary[StringName, int], "no spot gives substance")
+	assert_eq(total, {&"a": 3} as Dictionary[StringName, int], "no spot gives substance")
 
 
 ## Loads the real edge room with [param book] (null: the game's own) and the game's dungeon settings.
@@ -122,7 +119,8 @@ func test_the_edge_room_bakes_the_cheapest_recipe_of_any_book() -> void:
 		var world: RoomWorld = _edge(book)
 		var recipe: RecipeData = RecipeSupply.cheapest(DayCycle.book(), night.total_slots)
 		assert_not_null(recipe, "the book has a recipe to bake")
-		assert_gte(world.get_gathering_spots().size(), 2, "several spots")
+		for spot: GatheringSpot in world.get_gathering_spots():
+			assert_eq(spot.yields.size(), 1, "one kind per spot")
 		var pantry: Dictionary[StringName, int] = _harvest(world)
 		var substance: StringName = _settings().substance.id
 		assert_false(pantry.has(substance), "no spot gives substance")
@@ -130,6 +128,18 @@ func test_the_edge_room_bakes_the_cheapest_recipe_of_any_book() -> void:
 		pantry[substance] = pantry.get(substance, 0) + world.get_supply_substance()
 		var planner := ShiftPlanner.new([recipe] as Array[RecipeData], pantry, night.total_slots)
 		assert_eq(planner.block_reason(recipe), &"", "the planner accepts %s" % recipe.id)
+
+
+func test_a_half_gathered_edge_spot_resumes_with_its_presses_left() -> void:
+	var book: RecipeBook = _book([_recipe(&"r", {&"x": 6})])
+	var world: RoomWorld = _edge(book)
+	var spot: GatheringSpot = world.get_gathering_spots()[0]
+	assert_eq(world.harvest(spot), {&"x": 2} as Dictionary[StringName, int], "a third per press")
+	var saved: Dictionary = world.snapshot_state()
+	var resumed: RoomWorld = _edge(book)
+	resumed.restore_state(saved)
+	assert_eq(resumed.get_gathering_spots()[0].get_presses_left(), GatherSpotState.PRESSES - 1)
+	assert_eq(_harvest(resumed), {&"x": 4} as Dictionary[StringName, int], "the two presses left, nothing twice")
 
 
 func test_a_resumed_edge_room_keeps_gathered_spots_empty_but_not_those_of_a_changed_recipe() -> void:
@@ -143,4 +153,4 @@ func test_a_resumed_edge_room_keeps_gathered_spots_empty_but_not_those_of_a_chan
 	var changed_book: RecipeBook = _book([_recipe(&"new", {&"z": 4})])
 	var changed: RoomWorld = _edge(changed_book)
 	changed.restore_state(saved)
-	assert_eq(_harvest(changed), _needs(changed_book.recipes[0]), "the new recipe is there in full")
+	assert_eq(_harvest(changed), {&"z": 6} as Dictionary[StringName, int], "the new recipe is there in full, in sets of three")

@@ -96,7 +96,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -3.5)
 [node name="Barrel1" parent="." instance=ExtResource("gs")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.5, 0, -4.5)
 label_text = "barrel"
-presses = 1
 color = Color(0.55, 0.36, 0.2, 1)
 decoration = 4
 block_size = Vector2(0.9, 1)
@@ -104,7 +103,6 @@ block_size = Vector2(0.9, 1)
 [node name="Bush2" parent="." instance=ExtResource("gs")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.5, 0, -4.5)
 label_text = "bush"
-presses = 1
 color = Color(0.22, 0.45, 0.25, 1)
 block_size = Vector2(1.1, 0.8)
 

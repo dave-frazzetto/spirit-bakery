@@ -1245,7 +1245,8 @@ func _check_interaction() -> void:
 			use_centrepiece()
 
 
-## The prompt's icon row: what the spot gives per press (+N) and the presses left (xN); only for a gathering spot.
+## The prompt's icon row: what the next press gives (+N, a third of the spot) and the presses left as pips (one per
+## press, ADR gathering-spots-take-three-presses-each-giving-a-third); only for a gathering spot.
 func _show_spot_icons(spot: GatheringSpot) -> void:
 	if spot == null:
 		_shown_spot = null
@@ -1255,14 +1256,16 @@ func _show_spot_icons(spot: GatheringSpot) -> void:
 		return
 	_shown_spot = spot
 	_shown_presses = spot.get_presses_left()
+	var next: Dictionary[StringName, int] = spot.next_bundle()
 	var ingredients: Array[IngredientData] = []
 	var texts: PackedStringArray = []
 	for part: IngredientAmount in spot.yields:
-		if part != null and part.ingredient != null and part.amount > 0:
+		if part != null and part.ingredient != null and next.get(part.ingredient.id, 0) > 0 \
+				and not ingredients.has(part.ingredient):
 			ingredients.append(part.ingredient)
-			texts.append("+%d" % part.amount)
+			texts.append("+%d" % next[part.ingredient.id])
 	if not texts.is_empty():
-		texts[texts.size() - 1] += "  x%d" % _shown_presses
+		texts[texts.size() - 1] += "  " + spot.presses_pips()
 	_prompt_icons.show_entries(ingredients, texts)
 
 

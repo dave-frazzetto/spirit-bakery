@@ -1,25 +1,29 @@
 @tool
 class_name GatheringSpot
 extends Node3D
-## A prop the witch harvests with the interact button (SDD 9): every press gives
-## [member yields] (rolled by the room's depth, [member roll_by_depth]) until [member presses] run out, then it is gone: hidden and walkable, the node kept (the save names
-## it by its path). Rules live in [GatherSpotState]; this node only shows them. Its kind (bush, tree, barrel: how it
+## A prop the witch harvests with the interact button (SDD 9): it holds [member yields] (one ingredient kind, a multiple
+## of 3 units, rolled by the room's depth, [member roll_by_depth]) and always takes [constant GatherSpotState.PRESSES]
+## presses, each giving a third (ADR gathering-spots-take-three-presses-each-giving-a-third); after the last one it is
+## gone: hidden and walkable, the node kept (the save names it by its path). Rules live in [GatherSpotState]; this node only shows them. Its kind (bush, tree, barrel: how it
 ## reacts to a press, [GatherFxSettings]) comes from its [member decoration]. [method play_reaction] shakes it and, on
-## its last press, poofs it away (ADR gather-reactions-per-spot-kind-grant-when-the-animation-ends-flush-on-every-exit).
+## its last press only, poofs it away (ADR gather-reactions-per-spot-kind-grant-when-the-animation-ends-flush-on-every-exit).
 
 ## Name written on the prop ("bush", "tree", "barrel").
 @export var label_text: String = "bush":
 	set(value):
 		label_text = value
 		_refresh()
-## Ingredients given by one press. With [member roll_by_depth] on, the room replaces them when it is built.
-@export var yields: Array[IngredientAmount] = []
-## On: what one press gives is rolled by the room's depth when the room is built ([IngredientDrops], seeded by the room
+## Everything the spot gives over its three presses (one kind, a multiple of 3: each press gives a third). With
+## [member roll_by_depth] on, the room replaces them when it is built.
+@export var yields: Array[IngredientAmount] = []:
+	set(value):
+		yields = value
+		if _state != null:
+			_state.yields = yields
+## On: what the spot gives is rolled by the room's depth when the room is built ([IngredientDrops], seeded by the room
 ## and this spot's path), whatever [member yields] holds. Off: [member yields] as authored (the first room's recipe
 ## supply).
 @export var roll_by_depth: bool = true
-## Presses before the spot is depleted.
-@export_range(1, 20) var presses: int = 3
 @export var color: Color = Color(0.25, 0.55, 0.25):
 	set(value):
 		color = value
@@ -35,6 +39,10 @@ extends Node3D
 ## How close the witch must stand to harvest, in metres.
 @export_range(0.5, 5.0, 0.1) var interact_radius: float = 1.6
 
+## Pips of [method presses_pips]: a press still to make, a press made.
+const PIP_LEFT := "\u2022"
+const PIP_USED := "\u00b7"
+
 var _state: GatherSpotState
 var _visual: PlaceholderBillboard
 var _area: Area3D
@@ -46,7 +54,7 @@ var _vanishing: bool = false
 
 
 func _ready() -> void:
-	_state = GatherSpotState.new(yields, presses)
+	_state = GatherSpotState.new(yields)
 	_visual = PlaceholderBillboard.new()
 	_visual.eyes = false
 	_visual.label_font_size = 56
@@ -131,10 +139,10 @@ func is_gone() -> bool:
 	return _state != null and _state.is_depleted()
 
 
-## Sets the presses left (a resumed room), clamped to 0..[member presses].
+## Sets the presses left (a resumed room), clamped to 0..[constant GatherSpotState.PRESSES].
 func set_presses_left(count: int) -> void:
 	if _state != null:
-		_state.presses_left = clampi(count, 0, presses)
+		_state.presses_left = clampi(count, 0, GatherSpotState.PRESSES)
 		_kill_reaction()
 		_vanishing = false
 		_refresh()
@@ -146,6 +154,19 @@ func is_depleted() -> bool:
 
 func get_presses_left() -> int:
 	return 0 if _state == null else _state.presses_left
+
+
+## What the next press gives (ingredient id -> count); empty once gone.
+func next_bundle() -> Dictionary[StringName, int]:
+	if _state == null:
+		return {} as Dictionary[StringName, int]
+	return _state.next_bundle()
+
+
+## The presses left as pips, one per press of the spot: "••·" (a bullet per press still to make, a dot per press made).
+func presses_pips() -> String:
+	var left: int = get_presses_left()
+	return PIP_LEFT.repeat(left) + PIP_USED.repeat(maxi(GatherSpotState.PRESSES - left, 0))
 
 
 func get_state() -> GatherSpotState:
@@ -167,7 +188,7 @@ func _refresh() -> void:
 		return
 	# No name on the prop: the icons show in the interact prompt when the witch is close.
 	var gone: bool = _state.is_depleted()
-	_visual.label_text = "" if gone else "x%d" % _state.presses_left
+	_visual.label_text = "" if gone else presses_pips()
 	if _body != null:
 		_body.set_deferred(&"collision_layer", 0 if gone else WorldLayers.SOLID)
 	if not _vanishing:

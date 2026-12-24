@@ -113,9 +113,9 @@ class Section:
         self.things.append((x, z))
         name = "%s%d" % (kind.capitalize(), self.count["spot"])
         self.used_ing.update(ingredients or [self.rng.choices(*BASICS)[0], self.rng.choices(*SPECIALS)[0]])
-        look = {"bush": 'label_text = "bush"\npresses = 1\ncolor = Color(0.22, 0.45, 0.25, 1)\nblock_size = Vector2(1.1, 0.8)',
-                "tree": 'label_text = "tree"\npresses = 1\ncolor = Color(0.2, 0.5, 0.22, 1)\ndecoration = 3\nblock_size = Vector2(1.2, 1.7)',
-                "barrel": 'label_text = "barrel"\npresses = 1\ncolor = Color(0.55, 0.36, 0.2, 1)\ndecoration = 4\nblock_size = Vector2(0.9, 1)'}[kind]
+        look = {"bush": 'label_text = "bush"\ncolor = Color(0.22, 0.45, 0.25, 1)\nblock_size = Vector2(1.1, 0.8)',
+                "tree": 'label_text = "tree"\ncolor = Color(0.2, 0.5, 0.22, 1)\ndecoration = 3\nblock_size = Vector2(1.2, 1.7)',
+                "barrel": 'label_text = "barrel"\ncolor = Color(0.55, 0.36, 0.2, 1)\ndecoration = 4\nblock_size = Vector2(0.9, 1)'}[kind]
         groups = []
         if well:
             groups.append("well_candidate")

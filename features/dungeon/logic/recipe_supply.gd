@@ -40,24 +40,33 @@ static func units_of(recipe: RecipeData, ingredient: IngredientData) -> int:
 
 
 ## Splits everything one batch of [param recipe] takes, but [param skip] (the fight-only Substance, matched by id), into
-## one yield list per spot, about [param per_spot] ingredients each: at least two spots (when there are two ingredients
-## to share), never more than [param max_spots]; with few places the spots give more, so nothing is ever left out.
-static func split(recipe: RecipeData, per_spot: int, max_spots: int, skip: IngredientData = null) -> Array[Array]:
+## one yield list per spot: one ingredient kind per spot (in the recipe's order), its amount rounded up to a multiple of
+## [constant GatherSpotState.PRESSES] (a spot takes three presses of a third each; ADR
+## gathering-spots-take-three-presses-each-giving-a-third). Never more than [param max_spots] spots: with fewer places
+## than kinds, the last spot also holds the kinds left over, so nothing is ever left out.
+static func split(recipe: RecipeData, max_spots: int, skip: IngredientData = null) -> Array[Array]:
 	var spots: Array[Array] = []
-	var units: Array[IngredientData] = []
-	for unit: IngredientData in _units(recipe):
-		if skip == null or unit.id != skip.id:
-			units.append(unit)
-	if units.is_empty() or max_spots <= 0:
+	if max_spots <= 0:
 		return spots
-	var wanted: int = maxi(ceili(units.size() / float(maxi(per_spot, 1))), 2)
-	var count: int = mini(mini(wanted, max_spots), units.size())
-	for i: int in count:
-		@warning_ignore("integer_division")
-		var from: int = i * units.size() / count
-		@warning_ignore("integer_division")
-		var to: int = (i + 1) * units.size() / count
-		spots.append(_bundle(units.slice(from, to)))
+	var kinds: Array[IngredientAmount] = []
+	for part: IngredientAmount in _bundle(_units(recipe)):
+		if skip != null and part.ingredient.id == skip.id:
+			continue
+		var merged: bool = false
+		for kind: IngredientAmount in kinds:
+			if kind.ingredient.id == part.ingredient.id:
+				kind.amount += part.amount
+				merged = true
+				break
+		if not merged:
+			kinds.append(part)
+	for kind: IngredientAmount in kinds:
+		kind.amount = GatherSpotState.round_up_to_sets(kind.amount)
+		if spots.size() < max_spots:
+			var parts: Array[IngredientAmount] = [kind]
+			spots.append(parts)
+		else:
+			spots[-1].append(kind)
 	return spots
 
 

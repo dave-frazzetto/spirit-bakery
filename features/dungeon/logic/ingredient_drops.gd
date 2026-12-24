@@ -2,8 +2,8 @@ class_name IngredientDrops
 extends RefCounted
 ## What the dungeon gives for the bakery, from [IngredientDropSettings] (ADR
 ## ingredients-have-a-rarity-and-gathering-spots-roll-them-by-room-depth). Node-free.
-## - A gathering spot's yield is rolled once, when its room is built, from the room's depth (map level) and a seed made of
-##   the room's own seed and the spot's path: the same room always gives the same, also after Continue.
+## - A gathering spot's yield (one ingredient, a multiple of 3 units) is rolled once, when its room is built, from the
+##   room's depth (map level) and a seed made of the room's own seed and the spot's path: the same room always gives the same, also after Continue.
 ## - Every enemy of a won fight drops Substance by its fight's role (spawned enemies are not in the encounter: nothing).
 
 
@@ -12,34 +12,40 @@ static func spot_seed(gather_seed: int, spot_path: String) -> int:
 	return hash([gather_seed, spot_path])
 
 
-## One press's yield of a spot in a room of map level [param level]: [member IngredientDropSettings.rolls_per_spot]
-## rolls, each a rarity by the level's weights, then an ingredient of that rarity, then its amount; equal ingredients
-## are merged, in the order first rolled. Empty when the settings give nothing to gather.
+## What a spot in a room of map level [param level] holds: one ingredient (a rarity by the level's row, then an
+## ingredient of it) in an amount by the row's amount weights, always a multiple of [constant GatherSpotState.PRESSES]
+## (ADR gathering-spots-take-three-presses-each-giving-a-third). Empty when the settings give nothing to gather.
 static func roll_spot(settings: IngredientDropSettings, level: int, seed_value: int) -> Array[IngredientAmount]:
 	var parts: Array[IngredientAmount] = []
 	if settings == null:
 		return parts
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
-	for i: int in settings.rolls_per_spot:
-		var ingredient: IngredientData = pick(settings, level, rng)
-		if ingredient == null:
-			continue
-		var amount: int = settings.amount_of(ingredient.rarity)
-		if amount <= 0:
-			continue
-		var merged: bool = false
-		for part: IngredientAmount in parts:
-			if part.ingredient.id == ingredient.id:
-				part.amount += amount
-				merged = true
-				break
-		if not merged:
-			var part := IngredientAmount.new()
-			part.ingredient = ingredient
-			part.amount = amount
-			parts.append(part)
+	var ingredient: IngredientData = pick(settings, level, rng)
+	if ingredient == null:
+		return parts
+	var part := IngredientAmount.new()
+	part.ingredient = ingredient
+	part.amount = roll_amount(settings.row_for(level), rng)
+	parts.append(part)
 	return parts
+
+
+## A spot's amount by [param row]'s amount weights, rounded up to a multiple of [constant GatherSpotState.PRESSES];
+## without a row or weights, one set ([constant GatherSpotState.PRESSES] units).
+static func roll_amount(row: IngredientDepthRow, rng: RandomNumberGenerator) -> int:
+	var weights: Dictionary[int, float] = {}
+	if row != null:
+		weights = row.amount_weights()
+	if weights.is_empty():
+		return GatherSpotState.PRESSES
+	var amounts: Array[int] = []
+	var amount_weights: Array[float] = []
+	for key: int in weights:
+		amounts.append(key)
+		amount_weights.append(weights[key])
+	var amount: int = amounts[_weighted(amount_weights, rng)]
+	return maxi(GatherSpotState.round_up_to_sets(amount), GatherSpotState.PRESSES)
 
 
 ## One roll: a rarity by the weights of [param level]'s row (only rarities with an ingredient to give), then one

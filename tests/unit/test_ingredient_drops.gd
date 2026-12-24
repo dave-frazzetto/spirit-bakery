@@ -12,6 +12,9 @@ func _ingredient(id: StringName, rarity: IngredientData.Rarity, weight: float = 
 
 func _row(from_level: int, common: float, uncommon: float = 0.0, rare: float = 0.0, exotic: float = 0.0) -> IngredientDepthRow:
 	var row := IngredientDepthRow.new()
+	row.amount_3 = 1.0
+	row.amount_6 = 1.0
+	row.amount_9 = 0.0
 	row.from_level = from_level
 	row.common = common
 	row.uncommon = uncommon
@@ -28,16 +31,13 @@ func _settings() -> IngredientDropSettings:
 		_ingredient(&"eyes", IngredientData.Rarity.RARE),
 	] as Array[IngredientData]
 	settings.depth_rows = [_row(1, 1.0), _row(3, 0.0, 1.0), _row(5, 0.0, 0.0, 0.0, 1.0)] as Array[IngredientDepthRow]
-	settings.rolls_per_spot = 3
-	settings.amount_common = 2
-	settings.amount_uncommon = 1
 	return settings
 
 
 func _bundle(parts: Array[IngredientAmount]) -> Dictionary[StringName, int]:
 	var bundle: Dictionary[StringName, int] = {}
 	for part: IngredientAmount in parts:
-		assert_false(bundle.has(part.ingredient.id), "equal ingredients are merged")
+		assert_false(bundle.has(part.ingredient.id), "one entry per ingredient")
 		bundle[part.ingredient.id] = part.amount
 	return bundle
 
@@ -54,10 +54,27 @@ func test_a_roll_follows_the_depth_and_the_same_seed_gives_the_same() -> void:
 	var settings: IngredientDropSettings = _settings()
 	for seed_value: int in 20:
 		var shallow: Dictionary[StringName, int] = _bundle(IngredientDrops.roll_spot(settings, 1, seed_value))
-		assert_eq(shallow, {&"wheat": 6} as Dictionary[StringName, int], "level 1 rolls commons only, merged")
+		assert_eq(shallow.keys(), [&"wheat"], "level 1 rolls commons only, one kind per spot")
 		var deeper: Dictionary[StringName, int] = _bundle(IngredientDrops.roll_spot(settings, 4, seed_value))
-		assert_eq(deeper, {&"milk": 3} as Dictionary[StringName, int], "level 3+ rolls uncommons")
+		assert_eq(deeper.keys(), [&"milk"], "level 3+ rolls uncommons")
 		assert_eq(_bundle(IngredientDrops.roll_spot(settings, 4, seed_value)), deeper, "same seed, same yield")
+
+
+func test_a_spot_holds_one_kind_in_a_weighted_multiple_of_three() -> void:
+	var settings: IngredientDropSettings = _settings()
+	var seen: Dictionary[int, bool] = {}
+	for seed_value: int in 60:
+		var parts: Array[IngredientAmount] = IngredientDrops.roll_spot(settings, 1, seed_value)
+		assert_eq(parts.size(), 1, "one kind per spot")
+		assert_eq(parts[0].amount % GatherSpotState.PRESSES, 0, "a multiple of three")
+		seen[parts[0].amount] = true
+	assert_eq(seen.keys().size(), 2, "both weighted amounts come up")
+	assert_false(seen.has(9), "an amount weighted 0 never does")
+	var flat := IngredientDepthRow.new()
+	flat.amount_3 = 0.0
+	var rng := RandomNumberGenerator.new()
+	assert_eq(IngredientDrops.roll_amount(flat, rng), GatherSpotState.PRESSES, "no weights: one set")
+	assert_eq(IngredientDrops.roll_amount(null, rng), GatherSpotState.PRESSES)
 
 
 func test_a_rarity_with_nothing_to_give_falls_back_to_any_ingredient() -> void:
@@ -103,6 +120,15 @@ func test_the_game_s_drop_settings_never_let_a_spot_give_substance() -> void:
 	for ingredient: IngredientData in drops.ingredients:
 		assert_not_null(ingredient)
 		assert_ne(ingredient.id, dungeon.substance.id, "Substance comes from fights only")
+
+
+func test_shipped_spots_always_hold_multiples_of_three() -> void:
+	var settings := IngredientDropSettings.load_default()
+	for level: int in range(0, 8):
+		for seed_value: int in 20:
+			for part: IngredientAmount in IngredientDrops.roll_spot(settings, level, seed_value):
+				assert_gt(part.amount, 0)
+				assert_eq(part.amount % GatherSpotState.PRESSES, 0, "level %d gives sets of three" % level)
 
 
 func test_shipped_gathering_pool_never_rolls_substance() -> void:
