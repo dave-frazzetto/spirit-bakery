@@ -11,11 +11,14 @@ extends RefCounted
 ##   front-enemy effect stays inherited, so the merged card aims like any attack.
 ## - Ethereal and Moon-phase are the union (Moon-phase asks the larger Moonlight cost). The merged card itself has no
 ##   Sweep, Wildcard, Fits anywhere or dynamic cost.
-## - Cards that make no sense in a sum are not accepted as inputs ([method can_merge_card]): tokens, Wildcard,
-##   Fits anywhere and R.E.M.-style dynamic cost cards, and Legendary cards (a merged card is never merged again).
+## - Cards that make no sense in a sum are not structural sources ([method is_valid_source]): tokens, Wildcard,
+##   Fits anywhere and R.E.M.-style dynamic cost cards.
+## - The cauldron takes only SINGLE-colour cards ([method can_merge_card], ADR
+##   card-colours-show-utility-halves-and-linkers-are-their-own-pink-kind): never a two-colour card (Attack + Defense,
+##   Attack + Utility, Defense + Utility: already doubles), never a Linker (always pink), never a Legendary (a merged card
+##   is never merged again), never a curse.
 ## - The two cards must be of different types ([method can_pair], ADR the-cauldron-merges-only-two-cards-of-different-types):
-##   a type is the colour role [method CardKindPalette.role_of] gives, and the two must share no colour (Attack +
-##   Defense is red and blue, so it collides with Attack, Defense and another Attack + Defense).
+##   a type is the colour role [method CardKindPalette.role_of] gives, so the two must be of different colours.
 ## - [method merge] itself only refuses the structural misfits ([method is_valid_source]), so a saved recipe made under
 ##   older rules (two same-type cards, a merged card merged again) still rebuilds on load.
 ## - The rules text is always generated from both cards' effects (an explicit rules text of a source is not copied).
@@ -29,10 +32,14 @@ const DEFAULT_GATE_CAP := 15
 const COMBAT_SETTINGS_PATH := "res://data/combat/combat_settings.tres"
 
 
-## Whether [param card] may go into the cauldron at all: a valid source ([method is_valid_source]) that is not
-## Legendary.
+## Whether [param card] may go into the cauldron at all: a valid source ([method is_valid_source]), not Legendary, not
+## a Linker, and drawn in one colour (attack, defense, spender or utility; [method CardKindPalette.is_single_colour]).
 static func can_merge_card(card: CardData) -> bool:
-	return is_valid_source(card) and card.rarity != CardData.Rarity.LEGENDARY
+	if not is_valid_source(card) or card.rarity == CardData.Rarity.LEGENDARY or card.kind == CardData.Kind.LINKER:
+		return false
+	var role: CardKindPalette.Role = CardKindPalette.role_of(card)
+	return CardKindPalette.is_single_colour(role) and role != CardKindPalette.Role.LINK \
+			and role != CardKindPalette.Role.CURSE
 
 
 ## Whether the cauldron may put the two cards together: both accepted ([method can_merge_card]) and of different types
@@ -41,7 +48,7 @@ static func can_pair(first: CardData, second: CardData) -> bool:
 	return can_merge_card(first) and can_merge_card(second) and types_differ(first, second)
 
 
-## Whether [param first] and [param second] share no colour role ([method colors_of_role] of
+## Whether [param first] and [param second] share no colour ([method colors_of_role] of
 ## [method CardKindPalette.role_of]).
 static func types_differ(first: CardData, second: CardData) -> bool:
 	var a: Array[StringName] = colors_of_role(CardKindPalette.role_of(first))
@@ -51,8 +58,7 @@ static func types_differ(first: CardData, second: CardData) -> bool:
 	return true
 
 
-## The colours a role is drawn with, as names: the type of a card for the cauldron. Attack + Defense is both red and
-## blue.
+## The colours a role is drawn with, as names: the type of a card for the cauldron. A two-colour role names both.
 static func colors_of_role(role: CardKindPalette.Role) -> Array[StringName]:
 	match role:
 		CardKindPalette.Role.ATTACK:
@@ -61,6 +67,10 @@ static func colors_of_role(role: CardKindPalette.Role) -> Array[StringName]:
 			return [&"blue"]
 		CardKindPalette.Role.ATTACK_DEFENSE:
 			return [&"red", &"blue"]
+		CardKindPalette.Role.ATTACK_UTILITY:
+			return [&"red", &"purple"]
+		CardKindPalette.Role.DEFENSE_UTILITY:
+			return [&"blue", &"purple"]
 		CardKindPalette.Role.SPENDER:
 			return [&"yellow"]
 		CardKindPalette.Role.LINK:
@@ -116,6 +126,9 @@ static func merge(first: CardData, second: CardData) -> CardData:
 	_append_effects(effects, first)
 	_append_effects(effects, second)
 	merged.effects = effects
+	# A card is a Linker exactly when it links: an old save's recipe may carry a Moon-phase second source.
+	if merged.is_link_card():
+		merged.kind = CardData.Kind.LINKER
 	# The recipe a save stores (see CardRefs); a plain var, not copied by duplicate().
 	merged.merged_from = [first, second] as Array[CardData]
 	return merged

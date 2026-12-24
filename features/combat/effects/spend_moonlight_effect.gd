@@ -65,3 +65,8 @@ func clause_prefix() -> String:
 
 func describe() -> String:
 	return "Spend %d Moonlight" % cost
+
+
+## The gate is the card's cost, not a utility effect ([method CardKindPalette.role_of]: a spender is yellow anyway).
+func is_utility(_inherited: Targeting.Rule) -> bool:
+	return false

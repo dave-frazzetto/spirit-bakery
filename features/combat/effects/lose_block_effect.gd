@@ -18,3 +18,8 @@ func describe() -> String:
 
 func describe_paid(_inherited: Targeting.Rule, _prior: CardEffect = null) -> String:
 	return _with_condition(_lower_first(describe()))
+
+
+## A drawback, not a utility effect: it never adds a purple half to the card ([method CardKindPalette.role_of]).
+func is_utility(_inherited: Targeting.Rule) -> bool:
+	return false

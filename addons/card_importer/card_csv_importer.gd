@@ -275,6 +275,7 @@ func _plan_row(line: int, cells: Dictionary[String, String], existing: Dictionar
 	var card: CardData = CardData.new() if old == null else old.duplicate(true) as CardData
 	_fill_card(row, card, cells)
 	_check_hexed(row, card, existing)
+	_check_linker(row, card)
 	if not (row["errors"] as Array).is_empty():
 		row["status"] = STATUS_ERROR
 		return row
@@ -287,6 +288,15 @@ func _plan_row(line: int, cells: Dictionary[String, String], existing: Dictionar
 				(row["changes"] as Array[Dictionary]).append({"field": field, "old": before, "new": after})
 		row["status"] = STATUS_UPDATE if not (row["changes"] as Array).is_empty() else STATUS_UNCHANGED
 	return row
+
+
+## Every link card (Moon-phase, Wildcard, dynamic cost, Fits anywhere) is of kind linker, and only link cards are
+## ([method CardData.is_link_card]; ADR card-colours-show-utility-halves-and-linkers-are-their-own-pink-kind).
+func _check_linker(row: Dictionary, card: CardData) -> void:
+	if card.is_link_card() and card.kind != CardData.Kind.LINKER:
+		_add_error(row, "bad_value", "A link card (Moon-phase, Wildcard, dynamic cost, Fits anywhere) must have kind 'linker'.")
+	elif not card.is_link_card() and card.kind == CardData.Kind.LINKER:
+		_add_error(row, "bad_value", "Kind 'linker' is only for link cards (Moon-phase, Wildcard, dynamic cost, Fits anywhere).")
 
 
 ## A hexed card needs a base card (existing, or created by a row of this CSV) and is never a token.

@@ -34,6 +34,64 @@ func test_colour_rule() -> void:
 	assert_eq(_p.colors_of(link), [pink] as Array[Color], "link")
 	var link_spender: CardData = K.card(1, [K.spend(2), K.paid(K.dmg(4))])
 	link_spender.dynamic_cost = true
-	assert_eq(_p.colors_of(link_spender), [yellow] as Array[Color], "link spender")
+	assert_eq(_p.colors_of(link_spender), [pink] as Array[Color], "a Linker is pink even when it spends")
+	var linker_kind: CardData = K.card(1, [K.dmg(3), K.draw(1)])
+	linker_kind.kind = CardData.Kind.LINKER
+	assert_eq(_p.colors_of(linker_kind), [pink] as Array[Color], "the Linker kind alone is pink")
 	assert_eq(_colors([K.draw(2)], R.SELF), [purple] as Array[Color], "draw")
 	assert_eq(_colors([K.dmg(2, R.SELF)], R.SELF), [_p.curse_color] as Array[Color], "a card that only hurts the witch")
+
+
+## Utility halves (ADR card-colours-show-utility-halves-and-linkers-are-their-own-pink-kind): attack or defense with a
+## utility effect beside is half purple; all three keep red and blue; drawbacks are not utility.
+func test_utility_halves() -> void:
+	var red: Color = _p.attack_color
+	var blue: Color = _p.defense_color
+	var purple: Color = _p.utility_color
+	assert_eq(_colors([K.dmg(3), K.draw(1)]), [red, purple] as Array[Color], "hit and draw")
+	assert_eq(_colors([K.dmg(3), K.sleep_fx()]), [red, purple] as Array[Color], "hit and a status on the enemy")
+	assert_eq(_colors([K.blk(3), K.draw(1)], R.SELF), [blue, purple] as Array[Color], "block and draw")
+	assert_eq(_colors([K.tempt_fx(R.OPPONENT_FRONT), K.blk(3)]), [blue, purple] as Array[Color], "Tempt and block")
+	assert_eq(_colors([K.shield_fx(1), K.mana(1)], R.SELF), [blue, purple] as Array[Color], "Shield and mana")
+	assert_eq(_colors([K.dmg(3), K.blk(2), K.draw(1)]), [red, blue] as Array[Color], "all three: red and blue win")
+	assert_eq(_colors([K.discount(1), K.draw(1)], R.SELF), [purple] as Array[Color], "utility alone stays one colour")
+	assert_eq(_colors([K.dmg(3), K.dmg(1, R.SELF)]), [red] as Array[Color], "self damage is no utility")
+	assert_eq(_colors([K.dmg(3), LoseBlockEffect.new()]), [red] as Array[Color], "losing block is no utility")
+	var roles: Dictionary = {
+		CardKindPalette.Role.ATTACK_UTILITY: K.card(1, [K.dmg(3), K.draw(1)]),
+		CardKindPalette.Role.DEFENSE_UTILITY: K.card(1, [K.blk(3), K.draw(1)], R.SELF),
+	}
+	for role: CardKindPalette.Role in roles:
+		assert_eq(CardKindPalette.role_of(roles[role]), role)
+		assert_false(CardKindPalette.is_single_colour(role), "two colours")
+
+
+## A merged (cauldron) card follows the same rule from its combined effects.
+func test_merged_cards_follow_their_combined_effects() -> void:
+	var hit: CardData = K.card(1, [K.dmg(3)])
+	var draw: CardData = K.card(1, [K.draw(1)], R.SELF)
+	var guard: CardData = K.card(1, [K.blk(3)], R.SELF)
+	assert_eq(_p.colors_of(CardMerger.merge(hit, draw)), [_p.attack_color, _p.utility_color] as Array[Color])
+	assert_eq(_p.colors_of(CardMerger.merge(guard, draw)), [_p.defense_color, _p.utility_color] as Array[Color])
+	assert_eq(_p.colors_of(CardMerger.merge(hit, guard)), [_p.attack_color, _p.defense_color] as Array[Color])
+
+
+## Obi casts a Linker by what it does: the hop when it hurts an enemy, else the ward when it protects, else the rise.
+func test_linkers_cast_by_what_they_do() -> void:
+	var cases: Array = [
+		[[K.dmg(3), K.blk(2)], R.OPPONENT_FRONT, CardData.Kind.ATTACK],
+		[[K.blk(2), K.draw(1)], R.SELF, CardData.Kind.DEFENSE],
+		[[K.draw(1)], R.SELF, CardData.Kind.UTILITY],
+		[[] as Array[CardEffect], R.SELF, CardData.Kind.UTILITY],
+	]
+	for case: Array in cases:
+		var effects: Array[CardEffect] = []
+		effects.assign(case[0])
+		var card: CardData = K.card(1, effects, case[1])
+		card.kind = CardData.Kind.LINKER
+		card.moon_phase = true
+		assert_eq(card.cast_kind(), case[2], str(case))
+		assert_eq(SequenceEntry.of_card(card, null).kind(), case[2], "the sequence entry casts it the same way")
+	var plain: CardData = K.card(1, [K.draw(1)], R.SELF)
+	plain.kind = CardData.Kind.DEFENSE
+	assert_eq(plain.cast_kind(), CardData.Kind.DEFENSE, "other kinds cast as their kind")

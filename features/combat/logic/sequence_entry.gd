@@ -52,9 +52,10 @@ func is_enemy() -> bool:
 	return action != null
 
 
-## Colour of a player entry (enemy entries have none and report ATTACK; they never take part in combinations).
+## Kind of a player entry as Obi casts it ([method CardData.cast_kind]: a Linker follows what it does); enemy entries
+## have none and report ATTACK, they never take part in combinations.
 func kind() -> CardData.Kind:
-	return card.kind if card != null else CardData.Kind.ATTACK
+	return card.cast_kind() if card != null else CardData.Kind.ATTACK
 
 
 ## Whether this is a Wildcard player card (links to anything, see [SequenceTracker]).
