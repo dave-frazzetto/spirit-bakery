@@ -6,7 +6,7 @@
 [sub_resource type="Resource" id="e0"]
 script = ExtResource("2")
 keyword = "Moonlight"
-description = "Gain 1 each time one of your cards resolves, replays included (max 15). Lost at end of turn."
+description = "Gain 1 each time one of your cards resolves, replays included. Holds 10, free plus locked. A break or the end of the turn empties it."
 
 [sub_resource type="Resource" id="e1"]
 script = ExtResource("2")
@@ -16,7 +16,7 @@ description = "Doesn't replay. Removed from the fight when the sequence ends."
 [sub_resource type="Resource" id="e2"]
 script = ExtResource("2")
 keyword = "Moon-phase"
-description = "The next card links. If it wouldn't otherwise, pay N Moonlight or start a new sequence."
+description = "The next card links. If it wouldn't otherwise, pay N Moonlight (locked while this card is in the sequence) or start a new sequence."
 
 [sub_resource type="Resource" id="e4"]
 script = ExtResource("2")
@@ -76,7 +76,7 @@ description = "Triggers when this enemy dies."
 [sub_resource type="Resource" id="e15"]
 script = ExtResource("2")
 keyword = "Spend"
-description = "When played, pay N Moonlight to get this effect, on replays too. If you can't pay, you never get it."
+description = "When played, pay N free Moonlight to get this effect, on replays too. What you pay stays locked in the meter while the card is in the sequence. If you can't pay, you never get it."
 
 [sub_resource type="Resource" id="e16"]
 script = ExtResource("2")

@@ -35,7 +35,7 @@ iridescent purple-and-gold border.
 
 - FR-1: Hex number n costs `base + step * (n - 1)` Obols, n = hexed copies already in the deck + 1 (`data/bakery/hex_settings.tres`: 20 and 10). Permanent, no refund.
 - FR-2: One copy at a time: the copy picked on the page is swapped in place for the card's hexed version.
-- FR-3: A hexed version has +50% on every number rounded up (doubled where +50% is too small), the same name and the same cost (mana and chain cost). Pillow Punch 6 damage, Dreamcatcher 6 block, Moonlight Beam 2 damage and 2 Moonlight.
+- FR-3: A hexed version has +50% on every number rounded up (doubled where +50% is too small), the same name and usually the same cost (mana and chain cost; a hex may lower it: hexed Daydreaming costs 0). Pillow Punch 6 damage, Dreamcatcher 6 block, Moonlight Beam 2 damage and 2 Moonlight.
 - FR-4: Each hexed card is its own row of `data/cards/dreams_cards.csv` (`hexed = yes`, `hexed_of` = base card id), imported into `data/cards/hexed/`. A card without a hexed row cannot be hexed (the page says so).
 - FR-5: Hexed cards are hidden like tokens from reward offers, the bone shop, the Grimoire list, the debug add-card list and the Combat Test's All cards deck.
 - FR-6: `CardView` draws a hexed card with an animated purple-to-gold border and a light sweep every few seconds (the frame of `core/ui/card_face.gdshader`, ADR `card-faces-are-drawn-by-one-shader-with-foil-by-rarity`; colours and speeds in `data/ui/hexed_card_look.tres`), everywhere a card is drawn.

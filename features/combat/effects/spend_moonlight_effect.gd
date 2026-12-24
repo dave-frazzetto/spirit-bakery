@@ -2,8 +2,9 @@ class_name SpendMoonlightEffect
 extends CardEffect
 ## The spend gate of the Moonlight meter (PRD new-moonlight-meter FR-4..FR-7; ADR
 ## moonlight-spenders-pay-when-played). It pays ONCE, when the card is PLAYED, before the replay
-## ([method CombatEngine._pay_spend_gate]): with enough Moonlight on the meter the fixed [member cost] is subtracted and
-## the entry is LIT, otherwise it is UNLIT and nothing is subtracted. The result is stored on the [SequenceEntry]
+## ([method CombatEngine._pay_spend_gate]): with enough FREE Moonlight the fixed [member cost] moves from free to locked
+## (it stays locked while the card is in the sequence, ADR moonlight-is-a-reserve-meter-with-locked-room-reset-on-every-break)
+## and the entry is LIT, otherwise it is UNLIT and nothing is taken. The result is stored on the [SequenceEntry]
 ## ([member SequenceEntry.gate_paid]) and never recomputed: every resolution of a lit entry fires the paid effects
 ## without paying, an unlit one never retries. (An entry the engine did not pay at play time pays here, on its first
 ## resolution: a fallback for effects resolved outside [method CombatEngine.play_card].) It always pays when it can, whatever the paid effects would change. The effects after it follow:
@@ -51,7 +52,7 @@ func _card_has_base(c: EffectContext) -> bool:
 	return false
 
 
-## Whether a meter of [code]info.moonlight[/code] pays the gate (the live hook of [method CardEffect.live_text]: the card
+## Whether a meter of [code]info.moonlight[/code] (FREE Moonlight; locked never counts) pays the gate (the live hook of [method CardEffect.live_text]: the card
 ## lights its spend clause by it).
 func would_pay(info: Dictionary) -> bool:
 	return int(info.get("moonlight", 0)) >= cost

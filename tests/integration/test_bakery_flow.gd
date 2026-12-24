@@ -34,7 +34,7 @@ func test_first_visit_plays_nudge_once() -> void:
 
 func test_ingredients_brought_back_from_a_run_show_up() -> void:
 	await route(&"main_menu")
-	GameState.add_ingredients({&"flour": 2, &"sugar": 1})
+	GameState.add_ingredients({&"flour": 2, &"sugar": 1, &"substance": 1})
 	SceneRouter.goto(&"bakery")
 	var bakery: Node = await wait_for_scene(&"bakery")
 	var panel: PlanningPanel = _open_table(bakery)

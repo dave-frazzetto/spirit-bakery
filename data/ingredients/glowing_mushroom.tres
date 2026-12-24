@@ -8,5 +8,5 @@ script = ExtResource("1")
 id = &"glowing_mushroom"
 display_name = "Glowing Mushroom"
 icon = ExtResource("icon_png")
-category = 1
+rarity = 2
 placeholder_color = Color(0.4, 0.95, 0.9, 1)

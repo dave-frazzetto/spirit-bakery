@@ -6,7 +6,7 @@
 [resource]
 script = ExtResource("1")
 id = &"flour"
-display_name = "Flour"
+display_name = "Ghostwheat"
 icon = ExtResource("icon_png")
-category = 0
+gather_weight = 1.5
 placeholder_color = Color(0.95, 0.93, 0.85, 1)

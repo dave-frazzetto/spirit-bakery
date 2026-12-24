@@ -177,7 +177,7 @@ dialog::backdrop { background: rgb(10 8 20 / .45); }
         <li><b>Recoil</b>: until your next turn, an enemy takes that much damage when your block or Shield stops its hit. Max 6.</li>
         <li><b>Tempt</b> (the enemy is Tempted): its next attack hits you and another enemy at random (itself if alone), each lowered by 50%. Its block does nothing; Frail and Poison it inflicts land on both at 50%, rounded up.</li>
         <li><b>Craving</b>: while Tempted, its hits on itself or other enemies deal this much more damage. Ends with its turn.</li>
-        <li><b>Moonlight</b>: gain 1 each time one of your cards resolves, replays included (max 15). Lost at end of turn. <b>Moon N:</b> when played, pay N Moonlight to get this effect, on replays too. If you can't pay, you never get it.</li>
+        <li><b>Moonlight</b>: gain 1 each time one of your cards resolves, replays included. The meter holds 10, free plus locked. A break or the end of the turn empties it. <b>Moon N:</b> when played, pay N free Moonlight to get this effect, on replays too; what you paid stays locked while the card is in the sequence. If you can't pay, you never get it.</li>
       </ul>
       <h3>Writing abilities</h3>
       <p>Separate abilities with <code>;</code>, as in <code>spend_moonlight(2); damage(4, paid_bonus=2)</code>. Add <code>if_paid=yes</code> for something that only happens when paid. A card has one <code>spend_moonlight(N)</code> with a fixed N; it pays once, when played, and what it paid for repeats on every replay. No card makes Moonlight.</p>

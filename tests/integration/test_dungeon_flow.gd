@@ -143,7 +143,7 @@ func test_every_win_awards_substance_and_bones_and_each_obi_level_offers_cards()
 	var substance: StringName = _substance()
 	var expected: int = 0
 	var optional: WorldEnemy = first_enemy(world, RoomRules.Role.OPTIONAL)
-	expected += optional.encounter.substance_reward
+	expected += dungeon.substance_for(optional)
 	var scene: CombatScene = await start_fight(dungeon, optional)
 	scene.finish(true)
 	var levels: int = ObiLevel.level_for(run.bones_gained, settings)
@@ -153,7 +153,7 @@ func test_every_win_awards_substance_and_bones_and_each_obi_level_offers_cards()
 
 	var deck_before: int = run.deck.size()
 	var guard: WorldEnemy = guard_for(world, 0)
-	expected += guard.encounter.substance_reward
+	expected += dungeon.substance_for(guard)
 	scene = await start_fight(dungeon, guard)
 	scene.finish(true)
 	var gained: int = ObiLevel.level_for(run.bones_gained, settings) - levels
@@ -233,7 +233,7 @@ func test_defeat_keeps_gathered_ingredients_and_substance_and_plays_obis_line() 
 	var gathered: Dictionary[StringName, int] = harvest_all(dungeon)
 	assert_false(gathered.is_empty(), "a combat room has something to gather")
 	var won: WorldEnemy = first_enemy(dungeon.get_world(), RoomRules.Role.OPTIONAL)
-	var substance: int = won.encounter.substance_reward
+	var substance: int = dungeon.substance_for(won)
 	await fight(dungeon, won, true, false)
 	var bakery: Node = await fight(dungeon, guard_for(dungeon.get_world(), 0), false)
 	assert_not_null(bakery, "a lost fight goes home")

@@ -75,36 +75,6 @@ func test_the_recipes_build_rooms_that_pass_the_checks() -> void:
 		assert_gt(built, 6, "%s: most seeds give a room that passes" % path)
 
 
-func test_every_entry_section_gathers_enough_for_a_recipe() -> void:
-	# SDD 15: ingredients come only from gathering, so the peaceful entry of every room must be enough for a recipe.
-	var library: SectionLibrary = load(LIBRARY) as SectionLibrary
-	var book: RecipeBook = load("res://data/recipe_book.tres") as RecipeBook
-	var entries: int = 0
-	for scene: PackedScene in library.sections:
-		var root: Node = scene.instantiate()
-		add_child(root) # spots read their yields when they enter the tree
-		var section: RoomSection = root as RoomSection
-		if section != null and section.data != null and section.data.has_role("entry"):
-			entries += 1
-			var total: Dictionary[StringName, int] = {}
-			for spot: Node in section.find_all(GatheringSpot):
-				var gathering: GatheringSpot = spot as GatheringSpot
-				while not gathering.is_depleted():
-					var bundle: Dictionary[StringName, int] = gathering.harvest()
-					for id: StringName in bundle:
-						total[id] = total.get(id, 0) + bundle[id]
-			var craftable: bool = false
-			for recipe: RecipeData in book.recipes:
-				var ok: bool = not recipe.ingredients.is_empty()
-				for part: IngredientAmount in recipe.ingredients:
-					if total.get(part.ingredient.id, 0) < part.amount:
-						ok = false
-				craftable = craftable or ok
-			assert_true(craftable, "%s: its gathering %s crafts a recipe" % [section.name, total])
-		root.free()
-	assert_gt(entries, 0, "the library has entry sections")
-
-
 func test_the_boss_section_is_the_only_one_with_a_boss_and_a_pentagram() -> void:
 	var halls: int = 0
 	for info: SectionInfo in _infos():

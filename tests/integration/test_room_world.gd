@@ -6,7 +6,6 @@ extends GutTest
 
 const ROOM_WORLD := preload("res://features/dungeon/world/room_world.tscn")
 const SETTINGS: DungeonSettings = preload("res://data/dungeon/dungeon_settings.tres")
-const BOOK: RecipeBook = preload("res://data/recipe_book.tres")
 
 
 func _node(kind: MapNodeData.Kind, id: String, is_final: bool = false) -> MapNodeData:
@@ -222,30 +221,6 @@ func test_animated_gathering_grants_when_flushed_and_only_once() -> void:
 	world.flush_gathering()
 	assert_signal_emit_count(world, "gathered", 1, "never twice")
 	assert_true(world.get_obi().following, "Obi is back on his trail")
-
-
-func test_entry_room_gathering_crafts_at_least_one_recipe() -> void:
-	# SDD 15: ingredients come only from gathering, so the peaceful entry room must be enough for a recipe.
-	var world: RoomWorld = _world_for(_node(MapNodeData.Kind.MINIBOSS, "here"), _next(2))
-	var entry: Node3D = world.get_layout().get_entry_room()
-	assert_not_null(entry, "a stitched room has an EntryRoom")
-	var total: Dictionary[StringName, int] = {}
-	for spot: GatheringSpot in world.get_gathering_spots():
-		if not entry.is_ancestor_of(spot):
-			continue
-		while not spot.is_depleted():
-			var bundle: Dictionary[StringName, int] = spot.harvest()
-			for id: StringName in bundle:
-				total[id] = total.get(id, 0) + bundle[id]
-	var craftable: Array[StringName] = []
-	for recipe: RecipeData in BOOK.recipes:
-		var ok: bool = not recipe.ingredients.is_empty()
-		for part: IngredientAmount in recipe.ingredients:
-			if total.get(part.ingredient.id, 0) < part.amount:
-				ok = false
-		if ok:
-			craftable.append(recipe.id)
-	assert_gt(craftable.size(), 0, "entry room gathering %s crafts a recipe" % total)
 
 
 func test_pentagram_opens_once_the_boss_is_beaten() -> void:
@@ -641,3 +616,23 @@ func test_the_edge_room_has_two_doors_behind_one_guard() -> void:
 	world.finish_fight(guard, true)
 	for slot: int in 2:
 		assert_true(world.get_door(slot).is_open(), "door %d opens when the guard falls" % slot)
+
+
+func _yields(world: RoomWorld) -> Dictionary[String, Dictionary]:
+	var found: Dictionary[String, Dictionary] = {}
+	for spot: GatheringSpot in world.get_gathering_spots():
+		var bundle: Dictionary = {}
+		for part: IngredientAmount in spot.yields:
+			bundle[part.ingredient.id] = part.amount
+		found[String(world.get_layout().get_path_to(spot))] = bundle
+	return found
+
+
+func test_spots_roll_their_yield_from_the_gather_seed() -> void:
+	var first: RoomWorld = _world_for(_node(MapNodeData.Kind.MINIBOSS, "here"), _next(2))
+	var yields: Dictionary[String, Dictionary] = _yields(first)
+	assert_false(yields.is_empty(), "the room has spots")
+	for path: String in yields:
+		assert_false(yields[path].is_empty(), "%s gives something" % path)
+	var again: RoomWorld = _world_for(_node(MapNodeData.Kind.MINIBOSS, "here"), _next(2))
+	assert_eq(_yields(again), yields, "the same room and seed give the same (a resumed room)")

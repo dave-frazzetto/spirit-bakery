@@ -623,6 +623,7 @@ func _load_node(node: MapNodeData, resuming: bool = false, room_state: Dictionar
 			wanted = int(String(room_state.get("room_seed", "-1")))
 		built = RoomBuilder.build(node, _next_nodes.size(), run.rng.seed, wanted)
 		_room_seed_override = -1
+	_world.gather_seed = hash([run.rng.seed, String(node.id), _room_seed if built == null else built.seed_value])
 	if built != null:
 		_room_seed = built.seed_value
 		_world.load_layout(built.layout, node, _next_nodes, settings)
@@ -876,7 +877,7 @@ func _on_combat_finished(result: CombatResult) -> void:
 	if result.second_wind_used:
 		run.spend_second_wind()
 	var healed: bool = run.heal_after_won_fight() > 0
-	var substance: int = enemy.encounter.substance_reward if enemy.encounter != null else 0
+	var substance: int = substance_for(enemy)
 	if substance > 0:
 		if settings != null and settings.substance != null:
 			GameState.add_ingredient(settings.substance.id, substance)
@@ -910,6 +911,20 @@ func _on_combat_finished(result: CombatResult) -> void:
 		if not is_inside_tree() or _abandoned:
 			return
 	_start_level_offers(true)
+
+
+## Substance a win over [param enemy] drops: per enemy of its encounter (spawned ones are not in it) by its role
+## ([IngredientDrops]); a guard of a room with a recipe supply (the first room) pays at least the Substance that recipe
+## needs, so a first Plain Bun is always possible.
+func substance_for(enemy: WorldEnemy) -> int:
+	if enemy == null:
+		return 0
+	var drops: IngredientDropSettings = settings.drops() if settings != null else IngredientDropSettings.load_default()
+	var substance: int = IngredientDrops.substance_for(drops, enemy.role,
+			enemy.encounter.enemies.size() if enemy.encounter != null else 0)
+	if enemy.role == RoomRules.Role.GUARD and _world != null:
+		substance = maxi(substance, _world.get_supply_substance())
+	return substance
 
 
 ## Card offers owed: one per Obi level gained, then one rare pick per miniboss beaten.
