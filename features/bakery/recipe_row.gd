@@ -180,6 +180,12 @@ func _emit_looked_at() -> void:
 		looked_at.emit(recipe)
 
 
+## A touch press that became a drag never releases on the row: clear its pantry highlight when the drag ends.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_DRAG_END and recipe != null and InputMode.is_touch():
+		hovered.emit(recipe, false)
+
+
 func _get_drag_data(_at_position: Vector2) -> Variant:
 	if recipe == null or is_blocked():
 		return null
