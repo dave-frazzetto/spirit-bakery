@@ -68,7 +68,7 @@ it, the room always holds enough ingredients for one batch of the cheapest recip
 among the recipes that fit the night): `RecipeSupplySpots` (`world/`, rules in the node-free `logic/recipe_supply.gd`) reads
 the live recipe book each time the room loads and splits that recipe over one-press gathering spots at its `Marker3D`
 children, except its Substance (fights only): the guard's win drops at least what that recipe needs
-(`RoomWorld.get_supply_substance`, `DungeonRun.substance_for`), so the first room always bakes a first Plain Bun. Change the recipes and the spots follow; move, add or delete markers to change where they stand. The fight is mandatory because the guard holds both doors. Obi's intro to it is the story beat
+(`RoomWorld.get_supply_substance`, `DungeonRun.substance_for`), so a won first room always bakes a first Plain Bun (a lost or abandoned guard fight brings no Substance home: nothing to bake that day). Change the recipes and the spots follow; move, add or delete markers to change where they stand. The fight is mandatory because the guard holds both doors. Obi's intro to it is the story beat
 `data/story/obi_strange_creature.tres` (trigger `fight_starting`, condition `encounter == abyss_edge`, once per game
 through the story flag `obi_strange_creature_seen`). Every dungeon fight hands the combat overlay its story context
 (`CombatScene.KEY_STORY_CONTEXT`), so combat announces `sequence_linked`: the first time the witch links two cards the

@@ -103,3 +103,13 @@ func test_the_game_s_drop_settings_never_let_a_spot_give_substance() -> void:
 	for ingredient: IngredientData in drops.ingredients:
 		assert_not_null(ingredient)
 		assert_ne(ingredient.id, dungeon.substance.id, "Substance comes from fights only")
+
+
+func test_shipped_gathering_pool_never_rolls_substance() -> void:
+	# Data invariant: Substance (the non-spoiling drop) comes from won fights only, never from a gathering spot.
+	var settings := IngredientDropSettings.load_default()
+	assert_false(settings.ingredients.is_empty(), "the shipped settings list gatherable ingredients")
+	for data: IngredientData in settings.ingredients:
+		assert_not_null(data, "no empty entry in the gathering pool")
+		if data != null:
+			assert_true(data.spoils, "%s does not spoil, so it must not be gatherable" % data.id)

@@ -46,7 +46,9 @@ recipe, and a first room that always allows one Plain Bun.
 - The first room keeps its recipe supply (ADR `edge-room-gathering-spots-are-generated-from-the-live-recipe-book`), minus
   the Substance: `RecipeSupply.split` skips `DungeonSettings.substance` and the room's guard drops at least the
   Substance that recipe needs (`RoomWorld.get_supply_substance`). With the Plain Bun at Ghostwheat + Substance, the
-  first room always bakes one.
+  first room bakes one once its guard is beaten (the owner's rule: the guard drops the Substance). A lost or
+  abandoned first fight brings home Ghostwheat but no Substance, so nothing can be baked that day (not a soft-lock:
+  sleeping still works); Obi's first-defeat beat still points at the cauldron, to revisit if that reads badly.
 - Every recipe needs Substance; recipes are simpler (Bat-wing Biscuits: Bat Wings, Cobweb Sugar; Toad-eye Tart: Toad
   Eyes, Larva Milk; Substance Souffle: Ghostwheat, Cobweb Sugar, a lot of Substance; Dream Cake: Cursed Wisps, Glowing
   Mushroom, Ghostwheat, more Substance). Amounts, prices, drop weights and the Substance table are placeholders until
@@ -55,7 +57,7 @@ recipe, and a first room that always allows one Plain Bun.
 ## Consequences
 
 - Deeper rooms give rarer ingredients from one table a designer tunes in the Inspector; no section scene needs editing.
-- Stitched entry sections no longer promise a Plain Bun; only the first room does.
+- Stitched entry sections no longer promise a Plain Bun; only the first room does, and only on a won guard fight.
 - Fights won now cap the pastries a day (every recipe needs Substance), so Substance per fight and prices are the main
   levers of the coming economy simulation.
 - The slot / batch planning, Pastry Time and the cafe are unchanged by this decision (the plan rework is a later slice).
