@@ -109,13 +109,13 @@ owner_paths = Array[String](["res://features/bakery/planning_panel.gd", "res://f
 [sub_resource type="Resource" id="m_pastry_time"]
 script = ExtResource("2")
 id = &"pastry_time"
-summary = "Pastry Time, the night shift mini game that bakes the plan and grades it into bonus pastries."
-owner_paths = Array[String](["res://features/pastry_time/"])
+summary = "Pastry Time bakes the plan: one timing bar per plan slot (a hand-made bar per recipe); a press on the gold earns bonus pastries, on the red jinxes the whole batch."
+owner_paths = Array[String](["res://features/pastry_time/", "res://core/data_types/timing_bar_data.gd", "res://data/night_shift/pastry_time_settings.tres", "res://data/recipes/"])
 
 [sub_resource type="Resource" id="m_cafe_serving"]
 script = ExtResource("2")
 id = &"cafe_serving"
-summary = "The witch opens the shop at its sign; guests order in bubbles with patience clocks; she carries pastries and drinks from the counter to their tables."
+summary = "The witch opens the shop at its sign; guests order in bubbles with patience clocks; she carries pastries and drinks from the counter to their tables; a jinxed pastry (its own tray stack) makes the guest hate it (leaves unpaid) or love it (pays double)."
 owner_paths = Array[String](["res://features/shop_front/logic/cafe_session.gd", "res://features/shop_front/logic/cafe_bridge.gd", "res://features/shop_front/shop_front.gd", "res://data/bakery/bakery_settings.tres"])
 
 [sub_resource type="Resource" id="m_popularity"]
