@@ -26,13 +26,14 @@ class Context extends RefCounted:
 	var instant: bool = false
 	## The player's "Disable camera movements" setting.
 	var motion_disabled: bool = false
-	## The fight is staged in depth (a home shot exists); false in the flat-row fallback.
+	## The fight is staged in depth (push-ins and the victory ease exist); false in the flat-row fallback, which still
+	## re-frames for spawns and deaths.
 	var depth: bool = false
 	## An enemy turn is being played.
 	var enemy_turn: bool = false
 	## An ENEMY_ACT was issued since the enemy turn started.
 	var acted_this_turn: bool = false
-	## An enemy spawned: the home shot must re-frame.
+	## The living group changed (an enemy spawned or died): the home shot must re-frame.
 	var frame_dirty: bool = false
 	## Seconds of the Victory banner; the victory ease needs a banner to play under.
 	var banner_seconds: float = 0.0
@@ -42,7 +43,13 @@ class Context extends RefCounted:
 static func plan(event: CombatEvent, ctx: Context) -> Result:
 	var result := Result.new()
 	var settings: FightCameraSettings = ctx.settings
-	if ctx.instant or settings == null:
+	if settings == null:
+		return result
+	# A spawn or a death re-frames at once, in every formation and at every speed (instant snaps): whenever the
+	# player can act, every living enemy is on screen.
+	if ctx.frame_dirty and (event.type == CombatEvent.Type.ENEMY_SPAWNED or event.type == CombatEvent.Type.ENEMY_DIED):
+		return _home(result, ctx, settings)
+	if ctx.instant:
 		return result
 	match event.type:
 		CombatEvent.Type.ACTIVATION:
@@ -81,19 +88,24 @@ static func plan(event: CombatEvent, ctx: Context) -> Result:
 			result.intensity = settings.victory_push_fraction
 			result.duration = minf(settings.victory_ease_seconds * settings.time_scale(ctx.speed), ctx.banner_seconds * settings.victory_max_banner_fraction)
 		CombatEvent.Type.PLAYER_TURN_STARTED:
-			if not ctx.depth:
-				return result
-			if not (ctx.acted_this_turn or ctx.frame_dirty):
+			# The safety net after an enemy turn: back home from a push-in (depth only), or a re-frame still pending.
+			if not ((ctx.acted_this_turn and ctx.depth) or ctx.frame_dirty):
 				return result
 			if ctx.motion_disabled and not ctx.frame_dirty:
 				return result
-			result.shot = CombatStage.Shot.HOME
-			result.slot = CombatStage.WITCH
-			result.intensity = 1.0
-			if ctx.motion_disabled:
-				result.duration = 0.0
-			else:
-				result.duration = minf(settings.home_ease_seconds * settings.time_scale(ctx.speed), settings.max_added_seconds * settings.time_scale(ctx.speed))
+			return _home(result, ctx, settings)
+	return result
+
+
+## The HOME shot: a short ease scaled by the playback speed, a snap when instant or with camera movements disabled.
+static func _home(result: Result, ctx: Context, settings: FightCameraSettings) -> Result:
+	result.shot = CombatStage.Shot.HOME
+	result.slot = CombatStage.WITCH
+	result.intensity = 1.0
+	if ctx.instant or ctx.motion_disabled:
+		result.duration = 0.0
+	else:
+		result.duration = minf(settings.home_ease_seconds * settings.time_scale(ctx.speed), settings.max_added_seconds * settings.time_scale(ctx.speed))
 	return result
 
 

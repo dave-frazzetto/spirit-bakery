@@ -1772,6 +1772,7 @@ func _play_event(event: CombatEvent) -> void:
 		CombatEvent.Type.ENEMY_DIED:
 			if is_overlay() and _slots.has(event.target):
 				_stage.play_death(_slots[event.target], _beat() * 2.0)
+				_shot(event)  # the group shrank: the camera comes back in at once
 			if target_view != null:
 				target_view.play_death(_beat() * 2.0)
 			await _wait(1.0)
@@ -2045,6 +2046,7 @@ func _play_spawn(event: CombatEvent) -> void:
 	_next_enemy_slot += 1
 	if is_overlay():
 		_stage.add_enemy_actor(slot, _slots.get(event.source, CombatStage.WITCH), enemy.enemy_data)
+		_shot(event)  # re-frame at once (pull back until everyone fits), even mid player turn
 	var view: CombatantView = _add_enemy_view(enemy, slot)
 	if not is_overlay():
 		var spawner_view: CombatantView = _views.get(event.source)

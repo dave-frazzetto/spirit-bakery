@@ -370,16 +370,108 @@ func test_a_spawn_takes_the_first_free_place_and_nobody_moves() -> void:
 	stage.free_spawned()
 
 
-func test_a_spawn_without_places_fans_out_next_to_its_spawner() -> void:
+func test_a_spawn_without_places_takes_a_fallen_spot_then_the_row_end() -> void:
 	var world: RoomWorld = _world_for(_node(MapNodeData.Kind.MINIBOSS, "here"), _next(2))
 	var guard: WorldEnemy = _depth_enemy(world)
 	var stage := world.make_combat_stage(guard) as WorldCombatStage
 	assert_true(stage.spawn_places.is_empty(), "no staged fight, no places")
-	var near: PlaceholderBillboard = guard.get_actors()[0]
-	stage.add_enemy_actor(guard.get_actors().size(), 0, null)
-	var spawned: PlaceholderBillboard = stage.get_actor(guard.get_actors().size())
-	assert_almost_eq(spawned.position, near.position + stage.spawn_offset, Vector3.ONE * 0.001)
+	var count: int = guard.get_actors().size()
+	var standing: Array[Vector3] = []
+	for actor: PlaceholderBillboard in guard.get_actors():
+		standing.append(actor.global_position)
+	stage.play_death(0, 0.0)
+	stage.add_enemy_actor(count, 0, null)
+	var first: PlaceholderBillboard = stage.get_actor(count)
+	assert_almost_eq(Vector2(first.global_position.x, first.global_position.z), Vector2(standing[0].x, standing[0].z), Vector2.ONE * 0.001,
+			"the first spawn takes the fallen enemy's spot")
+	stage.add_enemy_actor(count + 1, 0, null)
+	var second: PlaceholderBillboard = stage.get_actor(count + 1)
+	for slot: int in count + 1:
+		var other: PlaceholderBillboard = stage.get_actor(slot)
+		if slot == 0 or other == null:
+			continue
+		assert_gt(Vector2(other.global_position.x - second.global_position.x, other.global_position.z - second.global_position.z).length(),
+				second.block_size.x, "the next spawn stands on nobody")
+	for i: int in count:
+		assert_eq(guard.get_actors()[i].global_position, standing[i], "nobody already standing moves")
 	stage.free_spawned()
+
+
+## Every living enemy's aim point and badge anchors are inside the play area (the settings' frame_rect, slightly
+## grown for the badge heads) and the visible rect.
+func _assert_all_on_screen(world: RoomWorld, stage: WorldCombatStage, slots: Array[int], label: String) -> void:
+	var size: Vector2 = world.get_camera().get_viewport().get_visible_rect().size
+	var rect: Rect2 = world.get_camera().get_settings().frame_rect.grow(0.02)
+	for slot: int in slots:
+		for at: Vector2 in [stage.get_screen_point(slot), stage.get_screen_anchor(slot), stage.get_feet_anchor(slot)]:
+			assert_true(at.is_finite(), "%s: slot %d is in front of the camera" % [label, slot])
+			assert_true(rect.has_point(at / size), "%s: slot %d at %s is inside the play area" % [label, slot, at / size])
+
+
+## Spawns far to the side until the group no longer fits the opening shot, re-frames like the combat scene (HOME on
+## the spawn), checks everyone is on screen and nobody moved, then kills the spawns and checks the camera comes in.
+func _spawn_and_die(world: RoomWorld, guard: WorldEnemy, label: String) -> void:
+	var stage := world.make_combat_stage(guard) as WorldCombatStage
+	stage.spawn_places.clear()
+	stage.spawn_row_step = 2.5
+	var start: float = world._fight_rig.get_home().distance
+	var standing: Array[Vector3] = []
+	var slots: Array[int] = []
+	for i: int in guard.get_actors().size():
+		standing.append(guard.get_actors()[i].global_position)
+		slots.append(i)
+	var first_spawn: int = slots.size()
+	for i: int in 3:
+		stage.add_enemy_actor(first_spawn + i, 0, null)
+		slots.append(first_spawn + i)
+		assert_true(stage.is_frame_dirty())
+		stage.play_shot(CombatStage.Shot.HOME, CombatStage.WITCH, 1.0, 0.0)
+		assert_false(stage.is_frame_dirty())
+	assert_true(world.is_camera_at_home(), label)
+	assert_gt(world._fight_rig.get_home().distance, start, "%s: the camera pulled back" % label)
+	_assert_all_on_screen(world, stage, slots, label)
+	for i: int in standing.size():
+		assert_eq(guard.get_actors()[i].global_position, standing[i], "%s: nobody already standing moves" % label)
+	var pulled: float = world._fight_rig.get_home().distance
+	for i: int in 3:
+		stage.play_death(first_spawn + i, 0.0)
+		stage.play_shot(CombatStage.Shot.HOME, CombatStage.WITCH, 1.0, 0.0)
+		slots.erase(first_spawn + i)
+	assert_lt(world._fight_rig.get_home().distance, pulled, "%s: the camera came back in" % label)
+	_assert_all_on_screen(world, stage, slots, label + " after the deaths")
+	stage.free_spawned()
+
+
+func test_spawns_far_away_pull_the_depth_camera_back_and_deaths_bring_it_in() -> void:
+	var world: RoomWorld = _world_for(_node(MapNodeData.Kind.MINIBOSS, "here"), _next(2))
+	var guard: WorldEnemy = _depth_enemy(world)
+	await world.frame_fight(guard, 0.0)
+	_spawn_and_die(world, guard, "depth")
+
+
+func test_the_flat_row_reframes_for_spawns_too() -> void:
+	var world: RoomWorld = _world_for(_node(MapNodeData.Kind.MINIBOSS, "here"), _next(2))
+	var layout := FightLayoutSettings.new()
+	layout.depth_enabled = false
+	world.fight_layout = layout
+	var guard: WorldEnemy = _enemy_with(world, FightFormation.Variant.ROW)
+	await world.frame_fight(guard, 0.0)
+	_spawn_and_die(world, guard, "flat row")
+	assert_true(world.get_camera().lens_is_follow(), "the flat row keeps the follow lens")
+
+
+func test_the_last_death_does_not_reframe() -> void:
+	var world: RoomWorld = _world_for(_node(MapNodeData.Kind.MINIBOSS, "here"), _next(2))
+	var guard: WorldEnemy = _depth_enemy(world)
+	await world.frame_fight(guard, 0.0)
+	var stage := world.make_combat_stage(guard) as WorldCombatStage
+	var count: int = guard.get_actors().size()
+	for i: int in count - 1:
+		stage.play_death(i, 0.0)
+		assert_true(stage.is_frame_dirty(), "a death with enemies left re-frames")
+		stage.play_shot(CombatStage.Shot.HOME, CombatStage.WITCH, 1.0, 0.0)
+	stage.play_death(count - 1, 0.0)
+	assert_false(stage.is_frame_dirty(), "the fight is over: the victory ease, not a re-frame")
 
 
 #region Fades and backdrop (SDD 9, D7)
