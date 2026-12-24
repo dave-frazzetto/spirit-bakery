@@ -94,8 +94,11 @@ func setup(enc: EncounterData, deck: Array[CardData], health: int, max_health: i
 	witch = Combatant.make_witch(health, max_health)
 	sequence = SequenceTracker.from_settings(settings)
 	if enc != null:
+		# Copies of one EnemyData start one step apart in their action loops (front to back: 0, 1, 2, ...).
 		for data: EnemyData in enc.enemies:
-			enemies.append(Combatant.make_enemy(data))
+			var foe: Combatant = Combatant.make_enemy(data)
+			foe.start_offset(_living_copies_of(data))
+			enemies.append(foe)
 	draw_pile = deck.duplicate()
 	_shuffle(draw_pile)
 
@@ -746,6 +749,15 @@ func handle_death(who: Combatant) -> void:
 		_end_fight(Outcome.WON)
 
 
+## The number of living enemies built from [param data] (the stagger offset of the next copy).
+func _living_copies_of(data: EnemyData) -> int:
+	var n: int = 0
+	for foe: Combatant in enemies:
+		if foe.enemy_data == data and foe.is_alive():
+			n += 1
+	return n
+
+
 ## Spawns up to [param count] fresh enemies of [param data] (SpawnEnemiesEffect, splits; SDD 6 FR-32), front to back
 ## from [param at_index], never past [member CombatSettings.max_living_enemies] alive: the ones that do not fit fail
 ## (one EFFECT_FAILED). Each records ENEMY_SPAWNED then its INTENT_CHANGED; a spawn made during the enemy turn acts
@@ -760,6 +772,7 @@ func spawn_enemies(data: EnemyData, count: int, at_index: int, by: Combatant) ->
 	for k: int in made:
 		var c: Combatant = Combatant.make_enemy(data)
 		c.spawned = true
+		c.start_offset(_living_copies_of(data))
 		var at: int = clampi(at_index + k, 0, enemies.size())
 		enemies.insert(at, c)
 		var event := CombatEvent.make(CombatEvent.Type.ENEMY_SPAWNED)

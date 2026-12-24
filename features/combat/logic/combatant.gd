@@ -43,6 +43,13 @@ static func make_enemy(data: EnemyData) -> Combatant:
 	return c
 
 
+## Starts this enemy [param offset] steps into its action loop (wrapping), so identical copies do not act in step.
+func start_offset(offset: int) -> void:
+	var loop: Array[EnemyActionData] = _action_loop()
+	if not loop.is_empty():
+		action_index = posmod(offset, loop.size())
+
+
 func is_alive() -> bool:
 	return health > 0
 

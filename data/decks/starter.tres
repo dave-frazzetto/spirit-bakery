@@ -10,4 +10,4 @@
 [resource]
 script = ExtResource("1")
 display_name = "Starter deck"
-cards = Array[ExtResource("2")]([ExtResource("c_moonlight_beam"), ExtResource("c_moonlight_beam"), ExtResource("c_pillow_punch"), ExtResource("c_pillow_punch"), ExtResource("c_pillow_punch"), ExtResource("c_pillow_punch"), ExtResource("c_dreamcatcher"), ExtResource("c_dreamcatcher"), ExtResource("c_dreamcatcher"), ExtResource("c_dreamcatcher"), ExtResource("5_78m7u"), ExtResource("5_78m7u")])
+cards = Array[ExtResource("2")]([ExtResource("c_moonlight_beam"), ExtResource("c_moonlight_beam"), ExtResource("c_pillow_punch"), ExtResource("c_pillow_punch"), ExtResource("c_pillow_punch"), ExtResource("c_dreamcatcher"), ExtResource("c_dreamcatcher"), ExtResource("c_dreamcatcher"), ExtResource("5_78m7u"), ExtResource("5_78m7u")])

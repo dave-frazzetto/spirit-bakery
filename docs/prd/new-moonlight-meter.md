@@ -70,7 +70,7 @@ Mana cost, rarity, reward flag, name and art of every card stay as they are unle
 the owner tunes after playing. A spender's cost follows the meter it sees in a clean chain from empty: 2nd card 2, 3rd
 card 5, 4th card 9.
 
-- FR-13 Starter deck: Moonlight Beam x2, Pillow Punch x4, Dreamcatcher x4, all plain.
+- FR-13 Starter deck: Moonlight Beam x2, Pillow Punch x3, Dreamcatcher x3, Daydreaming x2 (10 cards), all plain.
 - FR-14 Plain cards (hexed version in brackets where one exists; keyword flags stay):
 
 | id | kind | effect |
