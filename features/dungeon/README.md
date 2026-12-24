@@ -67,7 +67,8 @@ two abyss entrances side by side (doors 0 and 1, to the two level 2 rooms: `edge
 it, the room always holds enough ingredients for one batch of the cheapest recipe in the spell book (the fewest ingredients
 among the recipes that fit the night): `RecipeSupplySpots` (`world/`, rules in the node-free `logic/recipe_supply.gd`) reads
 the live recipe book each time the room loads and splits that recipe over one-press gathering spots at its `Marker3D`
-children. Change the recipes and the spots follow; move, add or delete markers to change where they stand. The fight is mandatory because the guard holds both doors. Obi's intro to it is the story beat
+children, except its Substance (fights only): the guard's win drops at least what that recipe needs
+(`RoomWorld.get_supply_substance`, `DungeonRun.substance_for`), so the first room always bakes a first Plain Bun. Change the recipes and the spots follow; move, add or delete markers to change where they stand. The fight is mandatory because the guard holds both doors. Obi's intro to it is the story beat
 `data/story/obi_strange_creature.tres` (trigger `fight_starting`, condition `encounter == abyss_edge`, once per game
 through the story flag `obi_strange_creature_seen`). Every dungeon fight hands the combat overlay its story context
 (`CombatScene.KEY_STORY_CONTEXT`), so combat announces `sequence_linked`: the first time the witch links two cards the
@@ -197,16 +198,30 @@ In a depth fight the badges that would overlap on screen slide apart, every fram
 2. `WorldEnemy`: set `encounter` (the default fight), `role` (OPTIONAL, GUARD or BOSS), `door_slot` (guard: which exit door
    it blocks, 0..n-1; optional enemies need neither). A guard blocks its door until it is defeated; the boss blocks the
    pentagram.
-3. `GatheringSpot`: label (bush, tree, barrel), `yields` per press and total `presses`; its `decoration` picks how it
-   reacts to a press (see "Gathering reactions"). Keep at least one spot in the entry
-   room that yields enough for one recipe.
+3. `GatheringSpot`: label (bush, tree, barrel) and total `presses`; its `decoration` picks how it
+   reacts to a press (see "Gathering reactions"). What one press gives is rolled by the room's depth when the room is
+   built (`roll_by_depth`, on by default; see "Ingredients by depth"); only the edge's recipe supply keeps authored `yields`.
 4. `ExitDoor`: its `slot` is the index into the node's `next` links; doors beyond the number of links are hidden, unless
    `dead_end` is set (a prop door: looks closed, never opens, keeps its guard). `RoomLayout.light_scale` dims or brightens a room.
 5. A unique room is named in its node's `room` field (the edge and the prologue: the templates in `data/dungeon/map_generation_settings.tres` and `data/dungeon/prologue.tres`); a stitched room needs a section instead (see `data/dungeon/sections/README.md`).
 
+## Ingredients by depth
+
+ADR `ingredients-have-a-rarity-and-gathering-spots-roll-them-by-room-depth`. Every ingredient has a rarity
+(`IngredientData.rarity`: common, uncommon, rare, exotic; separate from card rarity) and a `gather_weight` among those
+of its rarity. `data/dungeon/ingredient_drop_settings.tres` (`IngredientDropSettings`, named by
+`DungeonSettings.ingredient_drops`) holds the pool spots may give (never Substance), the rarity weights by map level
+(`IngredientDepthRow`, one row per level band), the rolls per spot and the units per roll by rarity. When a room is built
+`RoomWorld` gives every `GatheringSpot` with `roll_by_depth` its yield (`IngredientDrops.roll_spot`, node-free in
+`logic/`), seeded by `RoomWorld.gather_seed` (the host's hash of the run seed, the node id and the room seed) and the
+spot's path in the layout, so Continue rebuilds the same yields; the section scenes carry none. Substance comes from fights
+only: every enemy of a won encounter (spawned ones are not in it) drops `substance_optional` / `_guard` / `_miniboss` /
+`_boss` by its fight's role (`IngredientDrops.substance_for`, `DungeonRun.substance_for`). The numbers are placeholders
+until the economy simulation tunes them.
+
 ## Encounters
 
-Encounters ramp with the node level (PRD `dreams-card-pool` slice 3, SDD 6 FR-33): a stitched room takes each guard and optional enemy from `data/dungeon/encounter_ramp.tres` (`EncounterRamp`, by map level) and the boss from the boss section; a hand-made room (the edge, the prologue) carries its encounters on its own `WorldEnemy` nodes. There are no per-node encounter lists. `EncounterData.substance_reward` sets the substance a win gives. Rewards (SDD 6 FR-25): there is no guard tier. Every
+Encounters ramp with the node level (PRD `dreams-card-pool` slice 3, SDD 6 FR-33): a stitched room takes each guard and optional enemy from `data/dungeon/encounter_ramp.tres` (`EncounterRamp`, by map level) and the boss from the boss section; a hand-made room (the edge, the prologue) carries its encounters on its own `WorldEnemy` nodes. There are no per-node encounter lists. The Substance a win gives is per enemy by the fight's role (see "Ingredients by depth"). Rewards (SDD 6 FR-25): there is no guard tier. Every
 Obi level-up (ADR `obi-levels-trigger-card-offers`: bones earned are Obi's EXP, `logic/obi_level.gd`, one offer per level gained, queued in `DungeonRun`) offers cards through `RewardGenerator.generate_offer(level, rng)` with `level` = the node's
 `MapNodeData.level` (the first node is 1); `RewardPool` holds the curve (`uncommon_per_level`, `uncommon_cap`,
 `rare_per_level`, `rare_cap`), each offer slot rolls its rarity on its own (common takes the rest, empty buckets fall back

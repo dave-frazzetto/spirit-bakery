@@ -4,7 +4,7 @@
 [ext_resource type="Script" uid="uid://cmtoef37sged6" path="res://core/data_types/ingredient_amount.gd" id="2"]
 [ext_resource type="Texture2D" uid="uid://djrlr84tup4ou" path="res://assets/art/pastries/plain_bun.png" id="icon_png"]
 [ext_resource type="Resource" path="res://data/ingredients/flour.tres" id="ing_0"]
-[ext_resource type="Resource" path="res://data/ingredients/sugar.tres" id="ing_1"]
+[ext_resource type="Resource" path="res://data/ingredients/substance.tres" id="ing_1"]
 
 [sub_resource type="Resource" id="amt_0"]
 script = ExtResource("2")

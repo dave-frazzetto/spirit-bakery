@@ -6,7 +6,7 @@
 [resource]
 script = ExtResource("1")
 id = &"bat_wings"
-display_name = "Bat Wings"
+display_name = "Deep Cave Bat Wings"
 icon = ExtResource("icon_png")
-category = 1
+rarity = 1
 placeholder_color = Color(0.35, 0.25, 0.4, 1)

@@ -299,7 +299,7 @@ func take_door(dungeon: DungeonRun, slot: int, take_reward: bool = true) -> int:
 	var guard: WorldEnemy = guard_for(world, slot)
 	if guard != null:
 		assert_false(world.enter_door(slot), "door %d is shut while its guard lives" % slot)
-		substance = guard.encounter.substance_reward
+		substance = dungeon.substance_for(guard)
 		await fight(dungeon, guard, true, take_reward)
 	assert_true(world.enter_door(slot), "door %d opens" % slot)
 	assert_eq(dungeon.get_run().current_node_id, target.id, "door %d leads to %s" % [slot, target.id])
@@ -335,7 +335,7 @@ func clear_final_room(dungeon: DungeonRun, take_reward: bool = true) -> int:
 	if boss == null:
 		return 0
 	assert_false(world.enter_pentagram(), "pentagram shut while the boss lives")
-	var substance: int = boss.encounter.substance_reward
+	var substance: int = dungeon.substance_for(boss)
 	await fight(dungeon, boss, true, take_reward)
 	assert_true(world.enter_pentagram(), "pentagram opens once the boss is beaten")
 	assert_eq(dungeon.get_state(), DungeonRun.State.SUMMARY, "run summary shown")

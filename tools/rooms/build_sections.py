@@ -25,13 +25,11 @@ DIR_NAME = "NESW"
 OPP = {N: S, S: N, E: W, W: E}
 T = 0.5  # wall thickness
 H = 0.7  # wall height
-# The peaceful entry must be enough for one recipe (SDD 15): its barrel always gives the basics of the plain bun.
+# What a spot gives is rolled by the room's depth when the room is built (IngredientDrops, data/dungeon/
+# ingredient_drop_settings.tres, ADR ingredients-have-a-rarity-and-gathering-spots-roll-them-by-room-depth): the scenes
+# carry no yields. The ingredient draws (used_ing) are kept only so the generator's random sequence, every layout and the
+# socket names stay the same as when the sections were first written.
 ENTRY_BASICS = ["flour", "sugar"]
-INGREDIENTS = ["flour", "sugar", "frog_eyes", "bat_wings", "butter", "glowing_mushroom", "spirit_essence"]
-# The other spots' yields follow what the recipes use (every one but the biscuits takes 2 flour): one basic and one
-# special; the feature spot gives flour and a special (in its call below). Each spot gives its two once (one press);
-# with the gathering spots of data/dungeon/generation_settings.tres a run of n1..n5 gathers about 30 (ADR
-# dungeon-balance-targets-a-first-boss-win-around-day-6).
 SPECIALS = (["bat_wings", "frog_eyes", "glowing_mushroom", "spirit_essence"], [0.3, 0.3, 0.2, 0.2])
 BASICS = (["flour", "butter"], [0.2, 0.8])
 
@@ -114,8 +112,7 @@ class Section:
         self.count["spot"] += 1
         self.things.append((x, z))
         name = "%s%d" % (kind.capitalize(), self.count["spot"])
-        ing = ingredients or [self.rng.choices(*BASICS)[0], self.rng.choices(*SPECIALS)[0]]
-        self.used_ing.update(ing)
+        self.used_ing.update(ingredients or [self.rng.choices(*BASICS)[0], self.rng.choices(*SPECIALS)[0]])
         look = {"bush": 'label_text = "bush"\npresses = 1\ncolor = Color(0.22, 0.45, 0.25, 1)\nblock_size = Vector2(1.1, 0.8)',
                 "tree": 'label_text = "tree"\npresses = 1\ncolor = Color(0.2, 0.5, 0.22, 1)\ndecoration = 3\nblock_size = Vector2(1.2, 1.7)',
                 "barrel": 'label_text = "barrel"\npresses = 1\ncolor = Color(0.55, 0.36, 0.2, 1)\ndecoration = 4\nblock_size = Vector2(0.9, 1)'}[kind]
@@ -125,9 +122,8 @@ class Section:
         if feature:
             groups.append("feature_gather")
         g = (' groups=["%s"]' % '", "'.join(groups)) if groups else ""
-        yields = ", ".join('SubResource("a_%s")' % i for i in ing)
-        self.nodes.append('[node name="%s" parent="." instance=ExtResource("gs")%s]\ntransform = %s\n%s\nyields = Array[ExtResource("ia")]([%s])\n'
-                          % (name, g, xf(x, z), look, yields))
+        self.nodes.append('[node name="%s" parent="." instance=ExtResource("gs")%s]\ntransform = %s\n%s\n'
+                          % (name, g, xf(x, z), look))
 
     def optional(self, x, z, blocker=False, body=(1.6, 2, 1.6)):
         self.count["opt"] += 1
@@ -255,21 +251,16 @@ class Section:
                ("PackedScene", "res://features/dungeon/world/exit_door.tscn", "door"),
                ("Script", "res://features/dungeon/world/feature_spot.gd", "fs"),
                ("Script", "res://features/dungeon/world/cosmetic_slot.gd", "cs"),
-               ("Script", "res://core/data_types/ingredient_amount.gd", "ia"),
                ("Resource", "res://data/encounters/%s.tres" % DEFAULT_ENCOUNTER, "e_default")]
         if self.boss_hall:
             ext.append(("PackedScene", "res://features/dungeon/world/pentagram.tscn", "pg"))
             ext.append(("Resource", "res://data/encounters/brood_queen.tres", "bq"))
-        for i in sorted(self.used_ing):
-            ext.append(("Resource", "res://data/ingredients/%s.tres" % i, "i_" + i))
         out = ["[gd_scene format=3]", ""]
         for kind, path, ident in ext:
             out.append('[ext_resource type="%s" path="%s" id="%s"]' % (kind, path, ident))
         out.append("")
         out.append('[sub_resource type="Resource" id="data"]\nscript = ExtResource("sd")\nroles = Array[String]([%s])\ntags = Array[String]([%s])\nweight = %s\nmin_level = %d\nmax_level = %d\n'
                    % (", ".join('"%s"' % r for r in self.roles), ", ".join('"%s"' % t for t in self.tags), fmt(self.weight), self.min_level, self.max_level))
-        for i in sorted(self.used_ing):
-            out.append('[sub_resource type="Resource" id="a_%s"]\nscript = ExtResource("ia")\ningredient = ExtResource("i_%s")\n' % (i, i))
         out.append('[node name="Section" type="Node3D"]\nscript = ExtResource("rs")\ndata = SubResource("data")\n')
         out.append('[node name="Ground" type="MeshInstance3D" parent="."]\nscript = ExtResource("gp")\nsize = Vector2(%s, %s)\n' % (fmt(self.w), fmt(self.d)))
         out.append('[node name="Walls" type="Node3D" parent="."]\n')
@@ -279,7 +270,7 @@ class Section:
         for d, offset, width in self.sockets:
             x, z = {N: (offset, -self.d / 2), S: (offset, self.d / 2), E: (self.w / 2, offset), W: (-self.w / 2, offset)}[d]
             out.append('[node name="Socket%s%d" type="Marker3D" parent="."]\ntransform = %s\nscript = ExtResource("ss")\nfacing = %d\nwidth = %d\n'
-                       % (DIR_NAME[d], len(out), xf(x, z), d, width))
+                       % (DIR_NAME[d], len(out) + 1 + 2 * len(self.used_ing), xf(x, z), d, width))
         out.extend(self.nodes)
         for i, (x, z, placement, size, chance) in enumerate(self.cosmetics):
             out.append('[node name="Cos%d" type="Marker3D" parent="."]\ntransform = %s\nscript = ExtResource("cs")\nplacement = %d\nmax_size = %d\nfill_chance = %s\n'

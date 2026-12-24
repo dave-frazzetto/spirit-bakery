@@ -6,7 +6,6 @@
 [resource]
 script = ExtResource("1")
 id = &"sugar"
-display_name = "Sugar"
+display_name = "Cobweb Sugar"
 icon = ExtResource("icon_png")
-category = 0
 placeholder_color = Color(1, 1, 1, 1)

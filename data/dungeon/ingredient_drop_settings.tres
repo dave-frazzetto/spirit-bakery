@@ -1,0 +1,58 @@
+[gd_resource type="Resource" script_class="IngredientDropSettings" format=3]
+
+[ext_resource type="Script" path="res://features/dungeon/data_types/ingredient_drop_settings.gd" id="1"]
+[ext_resource type="Script" path="res://features/dungeon/data_types/ingredient_depth_row.gd" id="2"]
+[ext_resource type="Script" path="res://core/data_types/ingredient_data.gd" id="3"]
+[ext_resource type="Resource" path="res://data/ingredients/flour.tres" id="i_flour"]
+[ext_resource type="Resource" path="res://data/ingredients/sugar.tres" id="i_sugar"]
+[ext_resource type="Resource" path="res://data/ingredients/butter.tres" id="i_butter"]
+[ext_resource type="Resource" path="res://data/ingredients/bat_wings.tres" id="i_bat_wings"]
+[ext_resource type="Resource" path="res://data/ingredients/frog_eyes.tres" id="i_frog_eyes"]
+[ext_resource type="Resource" path="res://data/ingredients/glowing_mushroom.tres" id="i_glowing_mushroom"]
+[ext_resource type="Resource" path="res://data/ingredients/spirit_essence.tres" id="i_spirit_essence"]
+
+[sub_resource type="Resource" id="row_0"]
+script = ExtResource("2")
+from_level = 1
+common = 1
+uncommon = 0
+rare = 0
+exotic = 0
+
+[sub_resource type="Resource" id="row_1"]
+script = ExtResource("2")
+from_level = 2
+common = 7
+uncommon = 3
+rare = 0
+exotic = 0
+
+[sub_resource type="Resource" id="row_2"]
+script = ExtResource("2")
+from_level = 3
+common = 5
+uncommon = 3.5
+rare = 1.5
+exotic = 0
+
+[sub_resource type="Resource" id="row_3"]
+script = ExtResource("2")
+from_level = 4
+common = 4
+uncommon = 3.5
+rare = 2
+exotic = 0.5
+
+[sub_resource type="Resource" id="row_4"]
+script = ExtResource("2")
+from_level = 5
+common = 3
+uncommon = 3.5
+rare = 2.5
+exotic = 1
+
+[resource]
+script = ExtResource("1")
+ingredients = Array[ExtResource("3")]([ExtResource("i_flour"), ExtResource("i_sugar"), ExtResource("i_butter"), ExtResource("i_bat_wings"), ExtResource("i_frog_eyes"), ExtResource("i_glowing_mushroom"), ExtResource("i_spirit_essence")])
+depth_rows = Array[ExtResource("2")]([SubResource("row_0"), SubResource("row_1"), SubResource("row_2"), SubResource("row_3"), SubResource("row_4")])
+rolls_per_spot = 2

@@ -69,7 +69,7 @@ session and cafe pastries, (3) espresso mini game, espresso only, (4) milk drink
 - FR-6 The `DayHud` shows popularity everywhere it appears: the number, the tier word and a +N / -N float on change.
 - FR-7 A recipe's cost tier comes from its `walk_in_price`: below `cost_tier_mid_from` (5) low, below
   `cost_tier_high_from` (10) mid, else high (ADR `recipe-cost-tier-derived-from-walk-in-price`). Prices are spread:
-  Plain Bun 2 / 4 (walk-in / order), Bat-wing Biscuits 3 / 5, Frog-eye Tart 6 / 9, Substance Souffle 7 / 10, Dream
+  Plain Bun 2 / 4 (walk-in / order), Bat-wing Biscuits 3 / 5, Toad-eye Tart (was Frog-eye Tart) 6 / 9, Substance Souffle 7 / 10, Dream
   Cake 12 / 16. The order price stays above the walk-in price.
 - FR-8 The spell book's recipe page shows each recipe's cost tier as 1 to 3 coin pips and, when it is above the
   current popularity tier, "Cafe guests won't order this until popularity is <tier>".

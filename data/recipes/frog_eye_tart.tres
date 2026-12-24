@@ -3,9 +3,9 @@
 [ext_resource type="Script" uid="uid://dt785oseepy3c" path="res://core/data_types/recipe_data.gd" id="1"]
 [ext_resource type="Script" uid="uid://cmtoef37sged6" path="res://core/data_types/ingredient_amount.gd" id="2"]
 [ext_resource type="Texture2D" uid="uid://b55d8a1bmf1ww" path="res://assets/art/pastries/frog_eye_tart.png" id="icon_png"]
-[ext_resource type="Resource" path="res://data/ingredients/flour.tres" id="ing_0"]
+[ext_resource type="Resource" path="res://data/ingredients/frog_eyes.tres" id="ing_0"]
 [ext_resource type="Resource" path="res://data/ingredients/butter.tres" id="ing_1"]
-[ext_resource type="Resource" path="res://data/ingredients/frog_eyes.tres" id="ing_2"]
+[ext_resource type="Resource" path="res://data/ingredients/substance.tres" id="ing_2"]
 
 [sub_resource type="Resource" id="amt_0"]
 script = ExtResource("2")
@@ -24,7 +24,7 @@ amount = 2
 [resource]
 script = ExtResource("1")
 id = &"frog_eye_tart"
-display_name = "Frog-eye Tart"
+display_name = "Toad-eye Tart"
 description = "It winks at you."
 icon = ExtResource("icon_png")
 placeholder_color = Color(0.55, 0.8, 0.4, 1)

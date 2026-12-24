@@ -2,7 +2,7 @@
 class_name GatheringSpot
 extends Node3D
 ## A prop the witch harvests with the interact button (SDD 9): every press gives
-## [member yields] until [member presses] run out, then it is gone: hidden and walkable, the node kept (the save names
+## [member yields] (rolled by the room's depth, [member roll_by_depth]) until [member presses] run out, then it is gone: hidden and walkable, the node kept (the save names
 ## it by its path). Rules live in [GatherSpotState]; this node only shows them. Its kind (bush, tree, barrel: how it
 ## reacts to a press, [GatherFxSettings]) comes from its [member decoration]. [method play_reaction] shakes it and, on
 ## its last press, poofs it away (ADR gather-reactions-per-spot-kind-grant-when-the-animation-ends-flush-on-every-exit).
@@ -12,8 +12,12 @@ extends Node3D
 	set(value):
 		label_text = value
 		_refresh()
-## Ingredients given by one press.
+## Ingredients given by one press. With [member roll_by_depth] on, the room replaces them when it is built.
 @export var yields: Array[IngredientAmount] = []
+## On: what one press gives is rolled by the room's depth when the room is built ([IngredientDrops], seeded by the room
+## and this spot's path), whatever [member yields] holds. Off: [member yields] as authored (the first room's recipe
+## supply).
+@export var roll_by_depth: bool = true
 ## Presses before the spot is depleted.
 @export_range(1, 20) var presses: int = 3
 @export var color: Color = Color(0.25, 0.55, 0.25):

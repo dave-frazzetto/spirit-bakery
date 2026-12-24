@@ -1,5 +1,6 @@
 extends GutTest
-## The first room's promise: its gathering spots always add up to the cheapest recipe of the spell book.
+## The first room's promise: its gathering spots always add up to the cheapest recipe of the spell book, but its
+## Substance, which the room's guard drops.
 
 const NIGHT: int = 8
 const ROOM_WORLD: PackedScene = preload("res://features/dungeon/world/room_world.tscn")
@@ -75,7 +76,18 @@ func test_split_never_leaves_an_ingredient_out() -> void:
 					assert_gte(spots.size(), 2, "several spots")
 
 
-## Loads the real edge room with [param book] (null: the game's own).
+func test_split_leaves_the_fight_only_ingredient_to_the_guard() -> void:
+	var recipe: RecipeData = _recipe(&"r", {&"a": 2, &"substance": 3})
+	var substance: IngredientData = _ingredient(&"substance")
+	assert_eq(RecipeSupply.units_of(recipe, substance), 3)
+	var total: Dictionary[StringName, int] = {}
+	for yields: Array in RecipeSupply.split(recipe, 2, 6, substance):
+		for part: IngredientAmount in yields:
+			total[part.ingredient.id] = total.get(part.ingredient.id, 0) + part.amount
+	assert_eq(total, {&"a": 2} as Dictionary[StringName, int], "no spot gives substance")
+
+
+## Loads the real edge room with [param book] (null: the game's own) and the game's dungeon settings.
 func _edge(book: RecipeBook) -> RoomWorld:
 	DayCycle.book_override = book
 	var map: DungeonMapData = DungeonTestSupport.load_map()
@@ -83,8 +95,12 @@ func _edge(book: RecipeBook) -> RoomWorld:
 	var world: RoomWorld = ROOM_WORLD.instantiate() as RoomWorld
 	world.preview_layout = null
 	add_child_autofree(world)
-	world.load_room(node.room, node, map.get_next_nodes(EDGE_ID), DungeonSettings.new())
+	world.load_room(node.room, node, map.get_next_nodes(EDGE_ID), _settings())
 	return world
+
+
+func _settings() -> DungeonSettings:
+	return load("res://data/dungeon/dungeon_settings.tres") as DungeonSettings
 
 
 func _harvest(world: RoomWorld) -> Dictionary[StringName, int]:
@@ -107,7 +123,12 @@ func test_the_edge_room_bakes_the_cheapest_recipe_of_any_book() -> void:
 		var recipe: RecipeData = RecipeSupply.cheapest(DayCycle.book(), night.total_slots)
 		assert_not_null(recipe, "the book has a recipe to bake")
 		assert_gte(world.get_gathering_spots().size(), 2, "several spots")
-		var planner := ShiftPlanner.new([recipe] as Array[RecipeData], _harvest(world), night.total_slots)
+		var pantry: Dictionary[StringName, int] = _harvest(world)
+		var substance: StringName = _settings().substance.id
+		assert_false(pantry.has(substance), "no spot gives substance")
+		# The guard's win pays at least the recipe's substance.
+		pantry[substance] = pantry.get(substance, 0) + world.get_supply_substance()
+		var planner := ShiftPlanner.new([recipe] as Array[RecipeData], pantry, night.total_slots)
 		assert_eq(planner.block_reason(recipe), &"", "the planner accepts %s" % recipe.id)
 
 

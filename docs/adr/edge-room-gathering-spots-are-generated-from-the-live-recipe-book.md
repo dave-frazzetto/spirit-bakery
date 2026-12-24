@@ -44,3 +44,6 @@ topping up only what the pantry lacks (the room would change with the pantry, an
 - Every run gathers one cheapest batch more (a plain bun: 2 flour, 1 sugar) than the counts in ADR
   `dungeon-balance-targets-a-first-boss-win-around-day-6`.
 - A recipe with a single ingredient unit gives a single spot.
+
+Amended 2026-12-24 by ADR `ingredients-have-a-rarity-and-gathering-spots-roll-them-by-room-depth`: the spots supply
+everything but the recipe's Substance, which comes from fights only; the room's guard drops at least that much.

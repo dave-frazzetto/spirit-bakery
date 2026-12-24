@@ -10,7 +10,6 @@
 [ext_resource type="PackedScene" path="res://features/dungeon/world/exit_door.tscn" id="door"]
 [ext_resource type="Script" path="res://features/dungeon/world/feature_spot.gd" id="fs"]
 [ext_resource type="Script" path="res://features/dungeon/world/cosmetic_slot.gd" id="cs"]
-[ext_resource type="Script" path="res://core/data_types/ingredient_amount.gd" id="ia"]
 [ext_resource type="Resource" path="res://data/encounters/puffcap_lone.tres" id="e_default"]
 
 [sub_resource type="Resource" id="data"]

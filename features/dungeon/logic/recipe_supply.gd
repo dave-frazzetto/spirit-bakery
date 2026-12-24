@@ -1,7 +1,8 @@
 class_name RecipeSupply
 extends RefCounted
 ## What the first room must hold so one visit always bakes something: the cheapest recipe of the spell book, split over
-## several gathering spots. Computed from the live [RecipeBook], so it follows every change to the recipes. Node-free.
+## several gathering spots, except its fight-only ingredient (Substance), which the room's guard drops
+## ([method units_of]). Computed from the live [RecipeBook], so it follows every change to the recipes. Node-free.
 
 
 ## The recipe that takes the fewest ingredients among those that fit a night of [param night_slots] (a tie: the lower
@@ -27,12 +28,26 @@ static func ingredient_count(recipe: RecipeData) -> int:
 	return _units(recipe).size()
 
 
-## Splits everything one batch of [param recipe] takes into one yield list per spot, about [param per_spot] ingredients
-## each: at least two spots (when there are two ingredients to share), never more than [param max_spots]; with few
-## places the spots give more, so nothing is ever left out.
-static func split(recipe: RecipeData, per_spot: int, max_spots: int) -> Array[Array]:
+## How many units of [param ingredient] one batch of [param recipe] takes (matched by id).
+static func units_of(recipe: RecipeData, ingredient: IngredientData) -> int:
+	var count: int = 0
+	if ingredient == null:
+		return count
+	for unit: IngredientData in _units(recipe):
+		if unit.id == ingredient.id:
+			count += 1
+	return count
+
+
+## Splits everything one batch of [param recipe] takes, but [param skip] (the fight-only Substance, matched by id), into
+## one yield list per spot, about [param per_spot] ingredients each: at least two spots (when there are two ingredients
+## to share), never more than [param max_spots]; with few places the spots give more, so nothing is ever left out.
+static func split(recipe: RecipeData, per_spot: int, max_spots: int, skip: IngredientData = null) -> Array[Array]:
 	var spots: Array[Array] = []
-	var units: Array[IngredientData] = _units(recipe)
+	var units: Array[IngredientData] = []
+	for unit: IngredientData in _units(recipe):
+		if skip == null or unit.id != skip.id:
+			units.append(unit)
 	if units.is_empty() or max_spots <= 0:
 		return spots
 	var wanted: int = maxi(ceili(units.size() / float(maxi(per_spot, 1))), 2)
