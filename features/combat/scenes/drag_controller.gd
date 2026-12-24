@@ -26,6 +26,9 @@ var _resolvable: Dictionary[StringName, bool] = {}
 ## Areas where no drop happens even if a zone's (padded) area reaches them (the hand: releasing a card where it
 ## was picked up never plays it).
 var _excluded: Array[Control] = []
+## Areas where a release cancels the drag (the HUD buttons: End Turn, the piles) unless a fixed zone covers the
+## spot; they win over [member resolver] and [member fallback_zone], so the nearest-enemy aim never fires from them.
+var _cancel_areas: Array[Control] = []
 ## The zone of every spot outside the excluded areas that no registered zone covers (empty = none). The scene sets
 ## it per drag: a card that targets no enemy plays wherever it is released outside the hand.
 var fallback_zone: StringName = &""
@@ -56,6 +59,19 @@ func register_zone(zone_id: StringName, area: Control, margins: Vector4 = Vector
 ## No zone takes a drop while the pointer is over [param area].
 func exclude_area(area: Control) -> void:
 	_excluded.append(area)
+
+
+## A release over [param area] cancels the drag, unless a fixed (not resolvable) zone covers the spot.
+func cancel_area(area: Control) -> void:
+	_cancel_areas.append(area)
+
+
+## True while [param pointer] is over a cancel area (see [method cancel_area]).
+func is_cancel_area(pointer: Vector2) -> bool:
+	for area: Control in _cancel_areas:
+		if is_instance_valid(area) and area.is_visible_in_tree() and area.get_global_rect().has_point(pointer):
+			return true
+	return false
 
 
 func unregister_zone(zone_id: StringName) -> void:
@@ -167,6 +183,8 @@ func zone_at(pointer: Vector2) -> StringName:
 	for zone_id: StringName in _zones:
 		if not _resolvable.has(zone_id) and _zone_has(zone_id, pointer):
 			return zone_id
+	if is_cancel_area(pointer):
+		return &""
 	if resolver.is_valid():
 		var resolved: StringName = resolver.call(pointer)
 		if resolved != &"":

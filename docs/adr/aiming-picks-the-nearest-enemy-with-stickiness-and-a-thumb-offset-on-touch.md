@@ -30,15 +30,15 @@ even with the finger nearer another one. On touch the thumb also covers the enem
 - While a card that hits one enemy (`CardData.hits_aimed_enemy()`) is dragged, the arrow snaps to the living,
   aimable enemy whose aim point (`CombatScene._aim_snap_point`, the same point the arrow draws to) is nearest the
   pointer, anywhere on the battlefield. Mouse and touch alike. Releasing it anywhere outside the hand, the
-  sequence column and the sacrifice box plays it on that enemy; dropping it on the hand or a right click cancels.
+  sequence column and the sacrifice box plays it on that enemy; dropping it on the hand, on a HUD button (End
+  Turn, the draw and discard piles: `DragController.cancel_area`) or a right click cancels.
 - Sticky: once an enemy is picked, another takes over only when it is at least `CombatScene.aim_stickiness`
   (0.15) nearer than the current one, so the arrow does not flicker between two close enemies.
 - On touch the distance is measured from a point `TouchSettings.aim_thumb_offset` (90 px) above the finger; the
   arrow tip is drawn at the picked enemy (or at that point when no enemy can be aimed).
 - Tap-to-play on touch (`touch_tap_at`) uses the same nearest rule from the exact tap point, with no offset and no
-  stickiness (a tap draws no arrow). It plays only when the tap lands in an enemy's zone or within
-  `TouchSettings.tap_aim_reach` of the nearest aim point, so a tap on a HUD button or an empty corner still just
-  puts the selected card back.
+  stickiness (a tap draws no arrow): like a drag release it plays anywhere on the battlefield; a tap on a HUD
+  button (a cancel area) puts the selected card back, and a tap on the selected card deselects it.
 - The rule is node-free (`AimPicker` in `features/combat/logic/`). `DragController` gets a per-drag `resolver`
   Callable and "resolvable" zones (the enemies): the excluded hand and the fixed zones (sequence, sacrifice) win
   first, then the resolver, then the resolvable rects and the fallback. Cards that do not aim keep the old rect

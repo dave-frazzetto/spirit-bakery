@@ -293,6 +293,8 @@ func _ready() -> void:
 	_drag.register_zone(ZONE_SACRIFICE, _mana_pool)
 	_drag.register_zone(ZONE_SEQUENCE, _sequence_column)
 	_drag.exclude_area(_hand_row)
+	for hud_button: Control in [_end_turn_button, _draw_button, _discard_button]:
+		_drag.cancel_area(hud_button)
 	_drag.hovered_zone_changed.connect(_on_hovered_zone_changed)
 	_drag.dropped.connect(_on_dropped)
 	_draw_button.pressed.connect(_open_pile.bind(true))
@@ -1376,11 +1378,12 @@ func touch_tap_at(point: Vector2) -> bool:
 	_select_touch_card(null)
 	if zone_id == ZONE_SACRIFICE:
 		return sacrifice_hand_card(index)
+	if zone_id == &"" and _drag.is_cancel_area(point):
+		return false
 	if zone_id != ZONE_SEQUENCE and _card_aims(index):
-		# The nearest enemy to the tap point itself (no thumb offset, no stickiness: a tap draws no arrow), when the
-		# tap lands on an enemy's zone or near enough an enemy; elsewhere (HUD buttons, empty corners) it only
-		# puts the card back.
-		var target: Combatant = _tap_aim_target(point, _aim_zones.has(zone_id))
+		# The nearest enemy to the tap point itself, anywhere on the battlefield as a drag release (no thumb offset,
+		# no stickiness: a tap draws no arrow); the HUD buttons only put the card back.
+		var target: Combatant = _tap_aim_target(point)
 		return _play_card_at(index, target) if target != null else false
 	if zone_id == ZONE_SEQUENCE or _aim_zones.has(zone_id):
 		return play_hand_card(index)
@@ -1388,16 +1391,13 @@ func touch_tap_at(point: Vector2) -> bool:
 #endregion
 
 
-## The enemy a tap at [param point] aims a selected card at: the nearest living, aimable one, when [param on_zone]
-## (the tap is inside an enemy's zone) or it is within [member TouchSettings.tap_aim_reach] of the tap; else null.
-func _tap_aim_target(point: Vector2, on_zone: bool) -> Combatant:
+## The enemy a tap at [param point] aims a selected card at: the nearest living, aimable one; null when none.
+func _tap_aim_target(point: Vector2) -> Combatant:
 	var zone_ids: Array[StringName] = []
 	var points: Array[Vector2] = []
 	_aim_candidates(zone_ids, points)
 	var picked: int = AimPicker.pick(point, points)
-	if picked < 0 or (not on_zone and point.distance_to(points[picked]) > InputMode.settings.tap_aim_reach):
-		return null
-	return _aim_zones[zone_ids[picked]]
+	return _aim_zones[zone_ids[picked]] if picked >= 0 else null
 
 
 ## Right click on a hand card or its skull button: the same sacrifice as dropping it on the mana pool.
