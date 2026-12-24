@@ -1,7 +1,7 @@
 @tool
 class_name CardView
 extends PanelContainer
-## Displays a [CardData] as a card: name, cost, art, rules text (SDD 11.3), and its kind name at the bottom; the body
+## Displays a [CardData] as a card: name, cost, art and rules text (SDD 11.3), no kind name (ADR card-colours-show-utility-halves-and-linkers-are-their-own-pink-kind); the body
 ## takes the card's colours from what it does ([method CardKindPalette.colors_of]). Shared by combat, dungeon perks and
 ## rewards. The face behind the labels (frame by rarity, cost gem, panels, procedural art when the card has none, the foil
 ## of its rarity and the glare under the pointer) is one shader, [code]card_face.gdshader[/code], tuned by
@@ -110,7 +110,6 @@ var spend_preview: int = -1:
 @onready var _header: Control = %Header
 @onready var _art: Control = %Art
 @onready var _rules_label: RichTextLabel = %RulesLabel
-@onready var _rarity_label: Label = %RarityLabel
 @onready var _spore_overlay: Control = %SporeOverlay
 
 ## The face shader's material, this card's own.
@@ -283,7 +282,6 @@ func _refresh_editor() -> void:
 	_fit_name()
 	_cost_label.text = str(card.cost)
 	_rules_label.text = "[center]Deal 3 damage to every enemy\nGain 2 block[/center]"
-	_rarity_label.text = "Attack"
 	_refresh_style()
 
 
@@ -298,7 +296,6 @@ func _refresh() -> void:
 		_name_label.text = "-"
 		_cost_label.text = ""
 		_rules_label.text = ""
-		_rarity_label.text = ""
 		_refresh_style()
 		return
 	_name_label.text = card.display_name
@@ -306,8 +303,6 @@ func _refresh() -> void:
 	_refresh_cost()
 	_rules_label.text = _rules_bbcode()
 	_fit_art.call_deferred()
-	var kind_name: String = CardKindPalette.get_default().name_of(card.kind)
-	_rarity_label.text = kind_name if card.rarity == CardData.Rarity.COMMON else "%s · %s" % [kind_name, ["", "Uncommon", "Rare", "Legendary"][card.rarity]]
 	_refresh_style()
 	# Touch: a selected card keeps its keyword box while its live numbers change.
 	if _hovered and _is_touch():
@@ -453,12 +448,11 @@ func _refresh_style() -> void:
 	if _face == null:
 		return
 	# The body takes the card's colours from what it does (PRD new-moonlight-meter FR-18, FR-19), darkened for the
-	# text; the kind label keeps its kind's tint; the frame takes the rarity's metal.
+	# text (there is no kind label on the face: the colours say what the card does); the frame takes the rarity's metal.
 	var palette: CardKindPalette = CardKindPalette.get_default()
 	var look: CardFaceLook = CardFaceLook.get_default()
 	var body: Array[Color] = [Color(0.16, 0.13, 0.18)]
 	var rarity: int = CardData.Rarity.COMMON
-	_rarity_label.remove_theme_color_override(&"font_color")
 	var role: int = CardKindPalette.role_of(card)
 	if _is_editor_stand_in():
 		# The editor cannot run the effect scripts that pick a card's colours: a sample attack card.
@@ -468,7 +462,6 @@ func _refresh_style() -> void:
 	elif card != null:
 		body = palette.body_colors_of(card)
 		rarity = card.rarity
-		_rarity_label.add_theme_color_override(&"font_color", palette.color_of(card.kind).lightened(0.45))
 	_face.set_shader_parameter(&"color_a", body[0])
 	_face.set_shader_parameter(&"color_b", body[body.size() - 1])
 	_face.set_shader_parameter(&"two_tone", body.size() > 1)
@@ -515,7 +508,7 @@ func _setup_face() -> void:
 	for key: StringName in values:
 		_face.set_shader_parameter(key, values[key])
 	resized.connect(_update_layout)
-	for part: Control in [_header, _cost_label, _art, _rules_label, _rarity_label]:
+	for part: Control in [_header, _cost_label, _art, _rules_label]:
 		part.item_rect_changed.connect(_update_layout)
 	_art.visibility_changed.connect(_update_layout)
 	_push_pointer()
@@ -530,10 +523,8 @@ func _update_layout() -> void:
 	_face.set_shader_parameter(&"name_rect", _rect_vec(_rect_in_card(_header)))
 	# A card with a lot of text may have no art strip at all (_fit_art): no window then.
 	_face.set_shader_parameter(&"art_rect", _rect_vec(_rect_in_card(_art)) if _art.visible else Vector4(-100, -100, 0, 0))
-	var rules: Rect2 = _rect_in_card(_rules_label)
-	var kind: Rect2 = _rect_in_card(_rarity_label)
-	_face.set_shader_parameter(&"text_rect", _rect_vec(rules.merge(kind)))
-	_face.set_shader_parameter(&"divider_y", kind.position.y - 1.0 if not _rarity_label.text.is_empty() else 0.0)
+	_face.set_shader_parameter(&"text_rect", _rect_vec(_rect_in_card(_rules_label)))
+	_face.set_shader_parameter(&"divider_y", 0.0)
 	var cost: Rect2 = _rect_in_card(_cost_label)
 	var radius: float = 0.0 if _cost_label.text.is_empty() else minf(cost.size.x, _header.size.y) * 0.5 - 1.0
 	_face.set_shader_parameter(&"cost_gem", Vector3(cost.get_center().x, cost.get_center().y, radius))

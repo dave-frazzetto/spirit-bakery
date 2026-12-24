@@ -41,7 +41,8 @@ uniform vec4 gem_color : source_color = vec4(0.1, 0.12, 0.3, 1.0);
 uniform float banner_darkness = 0.4;
 uniform float text_panel_darkness = 0.45;
 // Art: a texture when the card has one, else a night sky with an emblem by role
-// (CardKindPalette.Role: 0 attack, 1 defense, 2 both, 3 spender, 4 link, 5 utility, 6 curse).
+// (CardKindPalette.Role: 0 attack, 1 defense, 2 both, 3 spender, 4 link, 5 utility, 6 curse, 7 attack + utility,
+// 8 defense + utility: the halves with utility keep their attack or defense emblem).
 uniform sampler2D art_texture : filter_linear_mipmap;
 uniform bool has_art = false;
 uniform int role = 0;
@@ -172,13 +173,13 @@ vec3 screen(vec3 b, vec3 s) {
 
 // The emblem of a role, as a distance in art units (the art window's height is 2).
 float emblem_distance(vec2 p) {
-	if (role == 0) {
+	if (role == 0 || role == 7) {
 		// Attack: a burst of eight points.
 		float a = atan(p.y, p.x);
 		float spikes = 0.32 + 0.22 * pow(abs(cos(a * 4.0)), 6.0) + 0.1 * pow(abs(cos(a * 4.0 + 0.785)), 8.0);
 		return length(p) - spikes;
 	}
-	if (role == 1 || role == 2) {
+	if (role == 1 || role == 2 || role == 8) {
 		// Defense: a shield, flat on top, curved sides meeting in a point below (two circles' overlap).
 		vec2 q = p + vec2(0.0, 0.08);
 		float sides = max(length(q - vec2(0.32, -0.38)) - 0.72, length(q + vec2(0.32, 0.38)) - 0.72);

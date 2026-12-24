@@ -8,7 +8,8 @@ func before_each() -> void:
 	run = RunState.start(null, _typed_deck(), 40, 1)
 
 
-## Five cards of five different types (attack, defense, utility, spender, link): any two may be brewed.
+## Four single-colour cards of four different types (attack, defense, utility, spender): any two of them may be brewed;
+## the fifth, a link card, is refused by the cauldron.
 static func _typed_deck() -> Array[CardData]:
 	return [_attack("Card 0"), _defense("Card 1"), DungeonTestSupport.make_card("Card 2"), _spender("Card 3"),
 			_link("Card 4")] as Array[CardData]
@@ -140,7 +141,9 @@ func test_pick_fills_first_then_second() -> void:
 	assert_eq(session.first_index, 2)
 	assert_eq(session.active_slot, CauldronSession.Slot.SECOND)
 	session.pick(4)
-	assert_eq(session.second_index, 4)
+	assert_eq(session.second_index, -1, "a link card never goes in")
+	session.pick(3)
+	assert_eq(session.second_index, 3)
 	assert_true(session.is_ready())
 	assert_not_null(session.preview())
 
@@ -176,8 +179,8 @@ func test_full_slots_replace_the_active_one() -> void:
 	session.pick(0)
 	session.pick(1)
 	session.select_slot(CauldronSession.Slot.SECOND)
-	session.pick(4)
-	assert_eq([session.first_index, session.second_index], [0, 4])
+	session.pick(3)
+	assert_eq([session.first_index, session.second_index], [0, 3])
 
 
 func test_confirm_keeps_both_cards_and_adds_the_new_one() -> void:
@@ -241,16 +244,41 @@ func test_decks_with_fewer_than_two_cards_cannot_merge() -> void:
 	assert_false(session.is_ready())
 
 
-func test_types_pair_only_when_they_share_no_colour() -> void:
+func test_only_single_colour_cards_of_different_colours_pair() -> void:
 	var cards: Dictionary[String, CardData] = {"attack": _attack("A"), "defense": _defense("D"), "both": _both("AD"),
+			"attack_utility": _with_draw(_attack("AU")), "defense_utility": _with_draw(_defense("DU")),
 			"utility": DungeonTestSupport.make_card("U"), "spender": _spender("S"), "link": _link("L")}
-	var collide: Array = [["attack", "attack"], ["defense", "defense"], ["both", "attack"], ["both", "defense"],
-			["both", "both"], ["utility", "utility"], ["spender", "spender"], ["link", "link"]]
+	var singles: Array[String] = ["attack", "defense", "utility", "spender"]
 	for a: String in cards:
+		assert_eq(CardMerger.can_merge_card(cards[a]), singles.has(a), a)
 		for b: String in cards:
-			var expected: bool = not (collide.has([a, b]) or collide.has([b, a]))
+			var expected: bool = singles.has(a) and singles.has(b) and a != b
 			assert_eq(CardMerger.can_pair(cards[a], _copy_of(cards[b])), expected, "%s + %s" % [a, b])
-	assert_true(CardMerger.can_pair(cards["attack"], cards["defense"]), "red and blue apart are fine")
+	var linker: CardData = _attack("Plain kind Linker")
+	linker.kind = CardData.Kind.LINKER
+	assert_false(CardMerger.can_merge_card(linker), "the Linker kind alone is refused")
+
+
+func test_refused_cards_say_why() -> void:
+	var legendary: CardData = CardMerger.merge(_attack("A"), _defense("D"))
+	run = RunState.start(null, [_attack("A"), _both("AD"), _with_draw(_defense("DU")), _link("L"), legendary,
+			_attack("B"), _defense("D")] as Array[CardData], 40, 1)
+	var session := CauldronSession.new(run)
+	assert_eq(session.block_reason(0), "", "pickable")
+	assert_eq(session.block_reason(1), CauldronSession.REASON_DOUBLE)
+	assert_eq(session.block_reason(2), CauldronSession.REASON_DOUBLE)
+	assert_eq(session.block_reason(3), CauldronSession.REASON_LINKER)
+	assert_eq(session.block_reason(4), CauldronSession.REASON_LEGENDARY)
+	session.pick(0)
+	assert_eq(session.block_reason(5), CauldronSession.REASON_SAME_TYPE)
+	assert_true(session.is_pickable(6))
+
+
+static func _with_draw(card: CardData) -> CardData:
+	var effects: Array[CardEffect] = card.effects.duplicate()
+	effects.append(DrawEffect.new())
+	card.effects = effects
+	return card
 
 
 func test_legendary_cards_never_go_into_the_cauldron() -> void:
@@ -265,7 +293,7 @@ func test_legendary_cards_never_go_into_the_cauldron() -> void:
 
 func test_a_deck_of_one_type_has_no_valid_pair() -> void:
 	run = RunState.start(null, [_attack("A"), _attack("B"), _both("C")] as Array[CardData], 40, 1)
-	assert_false(run.can_merge(), "attack and attack + defense all share red")
+	assert_false(run.can_merge(), "two attacks share red and attack + defense never goes in")
 	assert_false(CauldronSession.new(run).can_merge())
 	run.add_card(DungeonTestSupport.make_card("U"))
 	assert_true(run.can_merge(), "a utility card pairs with any of them")
@@ -294,12 +322,13 @@ static func _copy_of(card: CardData) -> CardData:
 	return card.duplicate() as CardData
 
 
-func test_a_first_pick_with_no_partner_left_is_reported() -> void:
-	run = RunState.start(null, [_attack("A"), _defense("D"), _both("AD")] as Array[CardData], 40, 1)
+## With single colours only, a deck that can brew always has a partner for any first pick: a valid pair holds a colour
+## other than the picked card's, and that card pairs with it.
+func test_a_first_pick_has_a_partner_while_the_deck_can_brew() -> void:
+	run = RunState.start(null, [_attack("A"), _attack("B"), _both("AD"), _defense("D")] as Array[CardData], 40, 1)
 	var session := CauldronSession.new(run)
 	assert_true(session.partner_has_match(), "empty slots")
-	session.pick(2)
-	assert_false(session.partner_has_match(), "attack + defense pairs with neither")
-	session.pick(2)
-	session.pick(0)
-	assert_true(session.partner_has_match())
+	for i: int in [0, 1, 3]:
+		session.pick(i)
+		assert_true(session.partner_has_match(), "card %d" % i)
+		session.pick(i)

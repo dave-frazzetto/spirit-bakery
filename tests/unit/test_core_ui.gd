@@ -51,26 +51,27 @@ func test_amounts_to_bundle_sums_duplicates() -> void:
 	assert_eq(bundle.get(&"flour", 0), 3)
 
 
-func test_card_view_shows_kind_name() -> void:
+func test_card_view_shows_no_kind_name() -> void:
 	var view: CardView = (load("res://core/ui/card_view.tscn") as PackedScene).instantiate()
 	var card := CardData.new()
 	card.kind = CardData.Kind.DEFENSE
 	card.rarity = CardData.Rarity.RARE
 	view.card = card
 	add_child_autofree(view)
-	assert_eq((view.get_node("%RarityLabel") as Label).text, "Defense · Rare")
-	card = CardData.new()
-	card.kind = CardData.Kind.UTILITY
-	view.card = card
-	assert_eq((view.get_node("%RarityLabel") as Label).text, "Utility")
+	assert_null(view.get_node_or_null("%RarityLabel"), "no kind label on the face")
+	for label: Label in view.find_children("*", "Label", true, false):
+		assert_false(label.text.contains("Defense"), "%s does not name the kind" % label.name)
 
 
 func test_card_kind_palette_names_and_colours_differ() -> void:
 	var palette: CardKindPalette = CardKindPalette.get_default()
 	assert_eq(palette.resource_path, CardKindPalette.DEFAULT_PATH, "project palette loaded")
-	var kinds: Array[CardData.Kind] = [CardData.Kind.ATTACK, CardData.Kind.DEFENSE, CardData.Kind.UTILITY]
+	var kinds: Array[CardData.Kind] = [CardData.Kind.ATTACK, CardData.Kind.DEFENSE, CardData.Kind.UTILITY, CardData.Kind.LINKER]
 	var colours: Dictionary[Color, bool] = {}
+	var names: Dictionary[String, bool] = {}
 	for k: CardData.Kind in kinds:
 		colours[palette.color_of(k)] = true
-	assert_eq(colours.size(), 3)
-	assert_eq([palette.name_of(kinds[0]), palette.name_of(kinds[1]), palette.name_of(kinds[2])], ["Attack", "Defense", "Utility"])
+		names[palette.name_of(k)] = true
+	assert_eq(colours.size(), kinds.size())
+	assert_eq(names.size(), kinds.size())
+	assert_eq(palette.color_of(CardData.Kind.LINKER), palette.link_color, "a Linker is the link pink")

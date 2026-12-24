@@ -69,6 +69,20 @@ func test_tokens_are_flagged_and_every_card_has_its_school() -> void:
 			assert_eq(card.school, CardData.School.DREAMS, "%s is a Dreams card" % card.resource_path)
 
 
+## Owner rule (ADR card-colours-show-utility-halves-and-linkers-are-their-own-pink-kind): every link card (Moon-phase,
+## Wildcard, dynamic cost, Fits anywhere) is of kind Linker, only link cards are, and every Linker is plain pink. Hexed
+## cards included.
+func test_every_link_card_is_a_pink_linker() -> void:
+	var linkers: int = 0
+	for card: CardData in _cards():
+		assert_eq(card.kind == CardData.Kind.LINKER, card.is_link_card(), "%s: kind Linker exactly when it links" % card.resource_path)
+		if card.is_link_card():
+			linkers += 1
+			assert_eq(CardKindPalette.role_of(card), CardKindPalette.Role.LINK, "%s is pink" % card.resource_path)
+			assert_false(CardMerger.can_merge_card(card), "%s never goes into the cauldron" % card.resource_path)
+	assert_gt(linkers, 0, "there are link cards")
+
+
 ## Owner rule (PRD dream-deck): a card hits the aimed enemy (OPPONENT_FRONT, which the player aims per play), or
 ## every enemy with Sweep. No card (nor any of its effects) uses another enemy position; self-targeting (block, draw,
 ## self-damage) is fine.

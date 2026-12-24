@@ -8,6 +8,11 @@ enum Slot { FIRST, SECOND }
 
 ## Why a deck card cannot join the card already in the other slot ([method block_reason]).
 const REASON_SAME_TYPE := "Needs a different type"
+## Why the cauldron refuses a card outright ([method block_reason]): only single-colour cards go in (ADR
+## card-colours-show-utility-halves-and-linkers-are-their-own-pink-kind).
+const REASON_DOUBLE := "Already two colours"
+const REASON_LINKER := "Linkers cannot be brewed"
+const REASON_LEGENDARY := "Legendary cards cannot be brewed"
 
 var run: RunState
 var first_index: int = -1
@@ -74,12 +79,25 @@ func partner_has_match() -> bool:
 	return false
 
 
-## Why the deck card at [param index] cannot be picked, for its tooltip: [constant REASON_SAME_TYPE] when only its type
-## stops it, else "" (pickable, or refused by the cauldron outright).
+## Why the deck card at [param index] cannot be picked, for its tooltip: why the cauldron refuses it outright (a
+## Legendary, a Linker, a two-colour card), else [constant REASON_SAME_TYPE] when only its type stops it, else ""
+## (pickable).
 func block_reason(index: int) -> String:
-	if is_pickable(index) or index < 0 or index >= run.deck.size() or not CardMerger.can_merge_card(run.deck[index]):
+	if is_pickable(index) or index < 0 or index >= run.deck.size():
 		return ""
-	return REASON_SAME_TYPE
+	var card: CardData = run.deck[index]
+	if CardMerger.can_merge_card(card):
+		return REASON_SAME_TYPE
+	if card == null:
+		return ""
+	if card.rarity == CardData.Rarity.LEGENDARY:
+		return REASON_LEGENDARY
+	var role: CardKindPalette.Role = CardKindPalette.role_of(card)
+	if card.kind == CardData.Kind.LINKER or role == CardKindPalette.Role.LINK:
+		return REASON_LINKER
+	if not CardKindPalette.is_single_colour(role):
+		return REASON_DOUBLE
+	return ""
 
 
 func clear_slot(slot: Slot) -> void:

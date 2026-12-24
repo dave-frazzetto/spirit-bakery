@@ -60,7 +60,7 @@ func links(previous: SequenceEntry, card: CardData) -> Array[Combination]:
 		var linked: bool
 		match combination:
 			Combination.SAME_KIND:
-				linked = card.kind == previous.kind()
+				linked = card.cast_kind() == previous.kind()
 			Combination.WILDCARD:
 				linked = card.wildcard or previous.is_wildcard()
 			_:

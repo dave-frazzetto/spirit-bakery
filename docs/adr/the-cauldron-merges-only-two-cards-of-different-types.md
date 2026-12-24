@@ -15,7 +15,9 @@ deciders: []
 
 ## Status
 
-Accepted
+Accepted. Amended by
+[card-colours-show-utility-halves-and-linkers-are-their-own-pink-kind](card-colours-show-utility-halves-and-linkers-are-their-own-pink-kind.md):
+only single-colour cards go in (no two-colour card, no Linker, no Legendary), still of different colours.
 
 ## Context
 

@@ -22,6 +22,7 @@ if_paid = true
 [resource]
 script = ExtResource("3_e4gfl")
 display_name = "R.E.M."
+kind = 3
 description = "Eyes darting faster with every step of the dream."
 school = 1
 rarity = 1

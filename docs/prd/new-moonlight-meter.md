@@ -135,6 +135,9 @@ card 5, 4th card 9.
 - FR-19 A card has one colour, or two solid halves side by side (hard edge, no gradient) only when it is a plain card that both hits and
   blocks (red and blue). A spender is fully yellow, whatever else it does (attack, defense, link: R.E.M. too). A link card that spends
   nothing is pink. The kind label and Obi's casts keep following `CardData.kind`.
+  Amended 2026-12-24 (ADR card-colours-show-utility-halves-and-linkers-are-their-own-pink-kind): attack or defense with
+  a utility effect is red + purple or blue + purple (red + blue wins over utility); a link card (kind Linker) is always
+  pink, over spender too; there is no kind label on the face; a Linker casts by what it does.
 
 ### UI
 

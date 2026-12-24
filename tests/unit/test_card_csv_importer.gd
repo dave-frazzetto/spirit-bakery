@@ -194,7 +194,7 @@ func test_file_created_after_the_plan_is_not_overwritten() -> void:
 
 func test_flag_columns_are_parsed_and_bad_ones_rejected() -> void:
 	var csv: String = "name,kind,cost,effects,ethereal,moon_phase,moon_phase_cost,fits_anywhere,dynamic_cost,sweep\n" \
-		+ "Flags,attack,1,damage(3),yes,yes,4,y,true,no\n"
+		+ "Flags,linker,1,damage(3),yes,yes,4,y,true,no\n"
 	var rows: Array[Dictionary] = _import(csv)
 	var card: CardData = load(CARDS + "/flags.tres") as CardData
 	assert_true(card.ethereal and card.moon_phase and card.fits_anywhere and card.dynamic_cost)
@@ -351,7 +351,7 @@ func test_a_hidden_card_may_share_a_visible_cards_name() -> void:
 
 func test_exported_cards_plan_back_as_unchanged() -> void:
 	_import("id,name,active,kind,rarity,cost,target,effects,description,reward,ethereal,moon_phase,moon_phase_cost\n"
-			+ "first,First,no,attack,rare,2,opponent_front,\"spend_moonlight(2); damage(4, paid_bonus=2)\",\"Says \"\"hi\"\", twice\",no,,yes,1\n"
+			+ "first,First,no,linker,rare,2,opponent_front,\"spend_moonlight(2); damage(4, paid_bonus=2)\",\"Says \"\"hi\"\", twice\",no,,yes,1\n"
 			+ "second,Second,,utility,common,0,self,\"spend_moonlight(3); draw(1, multiplier=sequence_card, max_total=4, if_paid=yes)\",,,yes,,\n"
 			+ "third,Third,,defense,uncommon,1,self,none,,,,,\n")
 	var exported: Array[Dictionary] = _importer.export_rows()

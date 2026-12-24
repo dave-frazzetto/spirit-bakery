@@ -4,9 +4,10 @@ extends Resource
 
 ## LEGENDARY is only made in the dungeon cauldron: never offered, sold or rolled.
 enum Rarity { COMMON, UNCOMMON, RARE, LEGENDARY }
-## The card's colour family, used by the "same colour" sequence combination. Colours and names are in
-## [CardKindPalette] (data/card_kind_palette.tres).
-enum Kind { ATTACK, DEFENSE, UTILITY }
+## The card's kind, used by the "same colour" sequence combination and by Obi's cast. Names are in [CardKindPalette]
+## (data/card_kind_palette.tres); the card's colours come from what it does, not from its kind. LINKER: every link card
+## (Moon-phase, Wildcard, dynamic cost, Fits anywhere; [method is_link_card]); it casts by what it does ([method cast_kind]).
+enum Kind { ATTACK, DEFENSE, UTILITY, LINKER }
 ## The school a card belongs to. NONE = no school (the enemy-only Spore); DREAMS = the Dreams familiar (SDD 6).
 enum School { NONE, DREAMS }
 
@@ -26,8 +27,8 @@ enum School { NONE, DREAMS }
 @export var art: Texture2D
 ## Placeholder colour used while there is no art.
 @export var placeholder_color: Color = Color(0.85, 0.75, 0.6)
-## Colour family: Attack (orange), Defense (blue) or Utility (purple). Cards of one kind can chain as a
-## "same colour" sequence.
+## Kind: Attack, Defense, Utility, or Linker for every link card ([method is_link_card]). Cards of one kind can chain as
+## a "same colour" sequence (switched off). Not shown on the card face; the colours follow what the card does.
 @export var kind: Kind = Kind.ATTACK
 ## School: DREAMS for every player card, NONE for the enemy-only Spore.
 @export var school: School = School.NONE
@@ -220,6 +221,29 @@ func _group_sentences(group: Array, info: Dictionary, live: bool, inherited: Tar
 			sentences.append(sentence)
 		prior = effect
 	return sentences
+
+
+## Whether the card is a link card by its rules (Moon-phase, Wildcard, dynamic cost, Fits anywhere): its [member kind]
+## must be [constant Kind.LINKER] and it is always pink ([method CardKindPalette.role_of]).
+func is_link_card() -> bool:
+	return moon_phase or wildcard or dynamic_cost or fits_anywhere
+
+
+## The kind Obi casts the card as (its hop, ward or rise, its flight and its sound): [member kind], except a
+## [constant Kind.LINKER] card, which follows what it does: Attack when an effect hurts an enemy, else Defense when one
+## protects, else Utility.
+func cast_kind() -> Kind:
+	if kind != Kind.LINKER:
+		return kind
+	var protects: bool = false
+	for effect: CardEffect in effects:
+		if effect == null:
+			continue
+		if effect.hurts_opponents(target_rule):
+			return Kind.ATTACK
+		if effect.protects(target_rule):
+			protects = true
+	return Kind.DEFENSE if protects else Kind.UTILITY
 
 
 ## Whether the card has a spend gate ([SpendMoonlightEffect]): the card view shows its spend clause lit or grey.

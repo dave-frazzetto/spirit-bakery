@@ -99,6 +99,15 @@ func protects(_inherited: Targeting.Rule) -> bool:
 	return false
 
 
+## Whether the effect is a utility effect for the card's colour ([method CardKindPalette.role_of]): anything that does
+## something for its owner without hurting the other side ([method hurts_opponents]), protecting its own
+## ([method protects]) or dealing damage at all (draw, mana, Echo, made cards, discounts, statuses on enemies or on the
+## witch such as Tempt, Sleep, Recoil, Craving, Cleanse, stripping a Shield). Drawbacks (losing block) and the spend gate
+## itself say no.
+func is_utility(inherited: Targeting.Rule) -> bool:
+	return not deals_damage() and not hurts_opponents(inherited) and not protects(inherited)
+
+
 ## Whether the effect's target rule (or [param inherited] when it inherits) picks the owner or its allies.
 func _aims_at_own_side(inherited: Targeting.Rule) -> bool:
 	var rule: Targeting.Rule = inherited if target == Targeting.Rule.INHERIT else target

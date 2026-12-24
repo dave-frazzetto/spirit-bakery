@@ -38,7 +38,7 @@ static func sound_for(event: CombatEvent) -> Sound:
 			_:
 				return Sound.UTILITY
 	if event.entry != null and event.entry.card != null:
-		match event.entry.card.kind:
+		match event.entry.kind():
 			CardData.Kind.ATTACK:
 				return Sound.ATTACK
 			CardData.Kind.DEFENSE:
