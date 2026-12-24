@@ -78,6 +78,8 @@ var _sprite: SpriteBase3D
 var _label: Label3D
 var _image_height_m: float = 1.0
 var _tween: Tween
+## Picks the idle loop's starting frame (its own generator: the game's seeded randomness is untouched).
+var _idle_rng := RandomNumberGenerator.new()
 var _hop_tween: Tween
 var _hop_mover: Node3D
 var _hop_target: Vector3 = Vector3.ZERO
@@ -291,7 +293,7 @@ func _play_idle(random_start: bool) -> void:
 		return
 	animated.play(ANIM_IDLE)
 	if random_start:
-		animated.set_frame_and_progress(randi() % maxi(sprite_frames.get_frame_count(ANIM_IDLE), 1), randf())
+		animated.set_frame_and_progress(_idle_rng.randi() % maxi(sprite_frames.get_frame_count(ANIM_IDLE), 1), _idle_rng.randf())
 
 
 func _on_animation_finished() -> void:
@@ -381,8 +383,11 @@ func _rebuild() -> void:
 	var animated := _sprite as AnimatedSprite3D
 	if animated != null:
 		animated.sprite_frames = sprite_frames
-		var first: StringName = ANIM_IDLE if sprite_frames.has_animation(ANIM_IDLE) else sprite_frames.get_animation_names()[0]
-		var frame0: Texture2D = sprite_frames.get_frame_texture(first, 0) if sprite_frames.get_frame_count(first) > 0 else null
+		var names: PackedStringArray = sprite_frames.get_animation_names()
+		var first: StringName = ANIM_IDLE if sprite_frames.has_animation(ANIM_IDLE) else (StringName(names[0]) if not names.is_empty() else &"")
+		var frame0: Texture2D = null
+		if first != &"" and sprite_frames.get_frame_count(first) > 0:
+			frame0 = sprite_frames.get_frame_texture(first, 0)
 		tex_size = frame0.get_size() if frame0 != null else Vector2.ONE
 		_play_idle(true)
 	else:
