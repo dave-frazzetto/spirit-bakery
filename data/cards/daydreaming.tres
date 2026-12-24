@@ -15,5 +15,6 @@ description = "Eyes open and miles away."
 kind = 2
 school = 1
 cost = 1
+in_reward_pool = false
 target_rule = 1
 effects = Array[ExtResource("1_ljojv")]([SubResource("Resource_dikxe")])
