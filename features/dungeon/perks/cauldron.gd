@@ -17,6 +17,10 @@ extends PerkScene
 @onready var _leave_button: Button = %LeaveButton
 @onready var _status_label: Label = %StatusLabel
 
+## Shown when the run deck holds no two cards of different types the cauldron accepts: nothing to brew, leaving works.
+const NO_PAIR_TEXT := "No two cards of different types to brew"
+const NO_PARTNER_TEXT := "No card of a different type pairs with this one: take it out to pick another."
+
 var session: CauldronSession
 var _created: CardData
 
@@ -70,6 +74,7 @@ func _clear(slot: CauldronSession.Slot) -> void:
 func _refresh() -> void:
 	var finished: bool = session.confirmed
 	var disabled: Array[int] = []
+	var reasons: Dictionary[int, String] = {}
 	if finished or not session.can_merge():
 		for i: int in run.deck.size():
 			disabled.append(i)
@@ -77,7 +82,10 @@ func _refresh() -> void:
 		for i: int in run.deck.size():
 			if not session.is_pickable(i):
 				disabled.append(i)
-	_picker.set_cards(run.deck, disabled)
+				var reason: String = session.block_reason(i)
+				if not reason.is_empty():
+					reasons[i] = reason
+	_picker.set_cards(run.deck, disabled, reasons)
 	_picker.set_selected(session.get_selected_indices())
 	_picker.title = "Your deck (%d cards)" % run.deck.size()
 	_first_card.card = session.get_first_card()
@@ -92,8 +100,10 @@ func _refresh() -> void:
 	if finished:
 		_status_label.text = "The cauldron bubbles... %s was brewed." % _created.display_name
 	elif not run.can_merge():
-		_status_label.text = "You need two cards that can be brewed together."
+		_status_label.text = NO_PAIR_TEXT
+	elif not session.is_ready() and not session.partner_has_match():
+		_status_label.text = NO_PARTNER_TEXT
 	elif not session.is_ready():
-		_status_label.text = "Click a card in your deck to fill the highlighted slot (the first card's effects happen first)."
+		_status_label.text = "Click a card in your deck to fill the highlighted slot (the first card's effects happen first). The two cards must be of different types."
 	else:
 		_status_label.text = "Looks good? Both cards stay; the new card joins your deck."

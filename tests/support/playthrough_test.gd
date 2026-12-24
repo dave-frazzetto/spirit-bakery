@@ -371,10 +371,16 @@ func walk_path(dungeon: DungeonRun, path: Array, use_features: bool = true) -> D
 	return brought
 
 
+## Brews the first two deck cards the cauldron accepts together ([method CardMerger.can_pair]).
 func brew(cauldron: Node) -> void:
-	cauldron.call(&"pick_card", 0)
-	cauldron.call(&"pick_card", 1)
-	cauldron.call(&"confirm")
+	var deck: Array[CardData] = (cauldron.get("run") as RunState).deck
+	for i: int in deck.size():
+		for j: int in range(i + 1, deck.size()):
+			if CardMerger.can_pair(deck[i], deck[j]):
+				cauldron.call(&"pick_card", i)
+				cauldron.call(&"pick_card", j)
+				cauldron.call(&"confirm")
+				return
 
 
 func sacrifice_first_card(altar: Node) -> void:

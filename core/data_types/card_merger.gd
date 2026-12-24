@@ -12,7 +12,12 @@ extends RefCounted
 ## - Ethereal and Moon-phase are the union (Moon-phase asks the larger Moonlight cost). The merged card itself has no
 ##   Sweep, Wildcard, Fits anywhere or dynamic cost.
 ## - Cards that make no sense in a sum are not accepted as inputs ([method can_merge_card]): tokens, Wildcard,
-##   Fits anywhere and R.E.M.-style dynamic cost cards.
+##   Fits anywhere and R.E.M.-style dynamic cost cards, and Legendary cards (a merged card is never merged again).
+## - The two cards must be of different types ([method can_pair], ADR the-cauldron-merges-only-two-cards-of-different-types):
+##   a type is the colour role [method CardKindPalette.role_of] gives, and the two must share no colour (Attack +
+##   Defense is red and blue, so it collides with Attack, Defense and another Attack + Defense).
+## - [method merge] itself only refuses the structural misfits ([method is_valid_source]), so a saved recipe made under
+##   older rules (two same-type cards, a merged card merged again) still rebuilds on load.
 ## - The rules text is always generated from both cards' effects (an explicit rules text of a source is not copied).
 ## - Spend gates (PRD new-moonlight-meter FR-10): the merged card has ONE gate, first in its effects, asking the sum of the
 ##   sources' costs, at most the Moonlight cap ([method gate_cap]). Lit, the paid effects of both halves fire; unlit,
@@ -24,18 +29,68 @@ const DEFAULT_GATE_CAP := 15
 const COMBAT_SETTINGS_PATH := "res://data/combat/combat_settings.tres"
 
 
-## Whether [param card] may go into the cauldron at all.
+## Whether [param card] may go into the cauldron at all: a valid source ([method is_valid_source]) that is not
+## Legendary.
 static func can_merge_card(card: CardData) -> bool:
+	return is_valid_source(card) and card.rarity != CardData.Rarity.LEGENDARY
+
+
+## Whether the cauldron may put the two cards together: both accepted ([method can_merge_card]) and of different types
+## ([method types_differ]).
+static func can_pair(first: CardData, second: CardData) -> bool:
+	return can_merge_card(first) and can_merge_card(second) and types_differ(first, second)
+
+
+## Whether [param first] and [param second] share no colour role ([method colors_of_role] of
+## [method CardKindPalette.role_of]).
+static func types_differ(first: CardData, second: CardData) -> bool:
+	var a: Array[StringName] = colors_of_role(CardKindPalette.role_of(first))
+	for color: StringName in colors_of_role(CardKindPalette.role_of(second)):
+		if a.has(color):
+			return false
+	return true
+
+
+## The colours a role is drawn with, as names: the type of a card for the cauldron. Attack + Defense is both red and
+## blue.
+static func colors_of_role(role: CardKindPalette.Role) -> Array[StringName]:
+	match role:
+		CardKindPalette.Role.ATTACK:
+			return [&"red"]
+		CardKindPalette.Role.DEFENSE:
+			return [&"blue"]
+		CardKindPalette.Role.ATTACK_DEFENSE:
+			return [&"red", &"blue"]
+		CardKindPalette.Role.SPENDER:
+			return [&"yellow"]
+		CardKindPalette.Role.LINK:
+			return [&"pink"]
+		CardKindPalette.Role.CURSE:
+			return [&"curse"]
+	return [&"purple"]
+
+
+## Whether some two cards of [param cards] may be paired ([method can_pair]).
+static func has_valid_pair(cards: Array[CardData]) -> bool:
+	for i: int in cards.size():
+		if not can_merge_card(cards[i]):
+			continue
+		for j: int in range(i + 1, cards.size()):
+			if can_pair(cards[i], cards[j]):
+				return true
+	return false
+
+
+## The structural rule of [method merge]: cards that make no sense in a sum (tokens, Wildcard, Fits anywhere, dynamic
+## cost) are never sources. Looser than [method can_merge_card] so saved recipes keep rebuilding.
+static func is_valid_source(card: CardData) -> bool:
 	return card != null and not card.token and not card.wildcard and not card.fits_anywhere and not card.dynamic_cost
 
 
-## Whether the two cards can be merged together.
-static func can_pair(first: CardData, second: CardData) -> bool:
-	return can_merge_card(first) and can_merge_card(second)
-
-
+## Builds the merged card of [param first] and [param second] (null when either is not [method is_valid_source]). The
+## cauldron checks [method can_pair] before; a save rebuilding a recipe does not.
 static func merge(first: CardData, second: CardData) -> CardData:
-	if not can_pair(first, second):
+	if not is_valid_source(first) or not is_valid_source(second):
 		return null
 	var merged := CardData.new()
 	merged.display_name = make_name(first.display_name, second.display_name)

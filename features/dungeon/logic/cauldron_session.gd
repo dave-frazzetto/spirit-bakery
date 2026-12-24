@@ -6,6 +6,9 @@ extends RefCounted
 
 enum Slot { FIRST, SECOND }
 
+## Why a deck card cannot join the card already in the other slot ([method block_reason]).
+const REASON_SAME_TYPE := "Needs a different type"
+
 var run: RunState
 var first_index: int = -1
 var second_index: int = -1
@@ -40,9 +43,43 @@ func pick(index: int) -> void:
 	active_slot = _first_empty_slot(active_slot)
 
 
-## Whether the deck card at [param index] may go into a slot (see [method CardMerger.can_merge_card]).
+## Whether the deck card at [param index] may be clicked: a card already in a slot (to take it out), or a card the
+## cauldron accepts ([method CardMerger.can_merge_card]) that pairs with the card in the other slot
+## ([method CardMerger.can_pair]); with both slots empty every accepted card.
 func is_pickable(index: int) -> bool:
-	return index >= 0 and index < run.deck.size() and CardMerger.can_merge_card(run.deck[index])
+	if index < 0 or index >= run.deck.size():
+		return false
+	if index == first_index or index == second_index:
+		return true
+	var card: CardData = run.deck[index]
+	if not CardMerger.can_merge_card(card):
+		return false
+	var partner: CardData = partner_card()
+	return partner == null or CardMerger.can_pair(card, partner)
+
+
+## The card the next pick must pair with: the one in the slot the pick does not fill (null when it is empty).
+func partner_card() -> CardData:
+	return get_second_card() if active_slot == Slot.FIRST else get_first_card()
+
+
+## Whether the next pick has a card to take: false when a card sits in the other slot and no other deck card pairs
+## with it (take it out to pick another).
+func partner_has_match() -> bool:
+	if partner_card() == null:
+		return true
+	for i: int in run.deck.size():
+		if i != first_index and i != second_index and is_pickable(i):
+			return true
+	return false
+
+
+## Why the deck card at [param index] cannot be picked, for its tooltip: [constant REASON_SAME_TYPE] when only its type
+## stops it, else "" (pickable, or refused by the cauldron outright).
+func block_reason(index: int) -> String:
+	if is_pickable(index) or index < 0 or index >= run.deck.size() or not CardMerger.can_merge_card(run.deck[index]):
+		return ""
+	return REASON_SAME_TYPE
 
 
 func clear_slot(slot: Slot) -> void:
@@ -64,7 +101,8 @@ func swap_slots() -> void:
 
 
 func is_ready() -> bool:
-	return can_merge() and first_index >= 0 and second_index >= 0 and first_index != second_index
+	return can_merge() and first_index >= 0 and second_index >= 0 and first_index != second_index \
+			and CardMerger.can_pair(get_first_card(), get_second_card())
 
 
 func get_first_card() -> CardData:
