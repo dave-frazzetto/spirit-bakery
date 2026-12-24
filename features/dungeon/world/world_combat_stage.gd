@@ -241,8 +241,10 @@ func add_enemy_actor(slot: int, near_slot: int, enemy: EnemyData) -> void:
 	actor.name = "Spawn%d" % _spawned.size()
 	if enemy != null:
 		actor.texture = enemy.sprite
+		actor.sprite_frames = enemy.sprite_frames
 		actor.color = enemy.placeholder_color
-		actor.label_text = enemy.display_name
+		if enemy.sprite == null and enemy.sprite_frames == null:
+			actor.label_text = enemy.display_name
 	actor.block_size = near.block_size if near.block_size != Vector2.ZERO else Vector2(0.8, 1.0)
 	actor.label_font_size = 46
 	var parent: Node = near.get_parent()

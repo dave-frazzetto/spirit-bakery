@@ -146,6 +146,8 @@ func set_look(display_name: String, color: Color, texture: Texture2D = null, fli
 	_body.label_text = display_name
 	_body.color = color
 	_body.texture = texture
+	# Enemy art is pixel art: drawn sharp.
+	_body.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST if texture != null else CanvasItem.TEXTURE_FILTER_PARENT_NODE
 	_body.flip_h = flip
 
 

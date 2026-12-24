@@ -160,12 +160,12 @@ func _collect(node: Node, u: _Unit, depth: int) -> void:
 		var entry: _Mesh = _capture_mesh(mesh, u.root)
 		if entry != null:
 			u.meshes.append(entry)
-	elif node is Sprite3D or node is Label3D:
+	elif node is SpriteBase3D or node is Label3D:
 		var flat := _Flat.new()
 		flat.node = node as GeometryInstance3D
 		flat.is_label = node is Label3D
-		if node is Sprite3D:
-			var sprite := node as Sprite3D
+		if node is SpriteBase3D:
+			var sprite := node as SpriteBase3D
 			flat.orig_modulate = sprite.modulate
 			flat.orig_alpha_cut = sprite.alpha_cut
 		else:
@@ -248,7 +248,7 @@ func _apply(u: _Unit, alpha: float) -> void:
 			label.modulate = flat.set_modulate
 			label.outline_modulate = flat.set_outline
 		else:
-			var sprite := flat.node as Sprite3D
+			var sprite := flat.node as SpriteBase3D
 			sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISABLED
 			sprite.modulate = flat.set_modulate
 
@@ -278,7 +278,7 @@ func _restore_originals(u: _Unit) -> void:
 				label.outline_modulate = flat.orig_outline
 			label.alpha_cut = flat.orig_alpha_cut as Label3D.AlphaCutMode
 		else:
-			var sprite := flat.node as Sprite3D
+			var sprite := flat.node as SpriteBase3D
 			if sprite.modulate == flat.set_modulate:
 				sprite.modulate = flat.orig_modulate
 			sprite.alpha_cut = flat.orig_alpha_cut as SpriteBase3D.AlphaCutMode

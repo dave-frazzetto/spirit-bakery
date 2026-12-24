@@ -3,8 +3,12 @@ extends Resource
 ## An enemy type (SDD 7.7). Duplicate a file, tweak values, add it to an encounter.
 
 @export var display_name: String = "Enemy"
-## Sprite. When empty a labelled coloured block is drawn.
+## Sprite (a still: the 2D views, and the dungeon when there are no [member sprite_frames]). When both are empty a
+## labelled coloured block is drawn.
 @export var sprite: Texture2D
+## Animated pixel art in the dungeon: animations idle (looping), attack, hit, death. Built from the drawing by
+## tools/art/enemy_frames/build.sh into data/enemies/sprites/.
+@export var sprite_frames: SpriteFrames
 ## Placeholder colour used while there is no sprite.
 @export var placeholder_color: Color = Color(0.5, 0.3, 0.6)
 @export_range(1, 9999, 1, "or_greater") var max_health: int = 20

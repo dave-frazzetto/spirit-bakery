@@ -307,8 +307,11 @@ func _rebuild() -> void:
 		actor.name = "Actor%d" % i
 		if enemy != null:
 			actor.texture = enemy.sprite
+			actor.sprite_frames = enemy.sprite_frames
 			actor.color = enemy.placeholder_color
-			actor.label_text = enemy.display_name
+			# The name is written on the placeholder block only, never on real art.
+			if enemy.sprite == null and enemy.sprite_frames == null:
+				actor.label_text = enemy.display_name
 		actor.block_size = actor_size * size_scale
 		actor.label_font_size = 46
 		actor.position = _home_offset(i)
