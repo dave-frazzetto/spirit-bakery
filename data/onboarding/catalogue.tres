@@ -61,8 +61,8 @@ owner_paths = Array[String](["res://features/dungeon/logic/run_state.gd", "res:/
 [sub_resource type="Resource" id="m_obi_level_offers"]
 script = ExtResource("2")
 id = &"obi_level_offers"
-summary = "Bones earned are Obi's EXP; every level gained gives one 3-card offer, revealed in the crystal ball."
-owner_paths = Array[String](["res://features/dungeon/logic/obi_level.gd", "res://features/dungeon/logic/reward_generator.gd", "res://features/dungeon/ui/level_reveal.gd", "res://data/dungeon/level_reveal_settings.tres", "res://data/dungeon/reward_pool.tres", "res://data/dungeon/moonlight_first_offer.tres"])
+summary = "Bones earned are Obi's EXP; every level gained gives one 3-card offer, revealed in the crystal ball; its rarities follow the room's ceiling and two pity counters."
+owner_paths = Array[String](["res://features/dungeon/logic/obi_level.gd", "res://features/dungeon/logic/reward_generator.gd", "res://features/dungeon/logic/rarity_pity.gd", "res://features/dungeon/ui/level_reveal.gd", "res://data/dungeon/level_reveal_settings.tres", "res://data/dungeon/reward_pool.tres", "res://data/dungeon/moonlight_first_offer.tres"])
 
 [sub_resource type="Resource" id="m_sacrificial_wells"]
 script = ExtResource("2")
