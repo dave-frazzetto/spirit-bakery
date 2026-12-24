@@ -179,6 +179,8 @@ func fill_pantry() -> void:
 	for ingredient: IngredientData in recipe_book.ingredients:
 		if ingredient != null and ingredient.id != &"":
 			bundle[ingredient.id] = pantry_fill_amount
+	# Quietly: no first-time reveals queue up (e.g. over a paused dungeon run), every recipe shows at once.
+	RecipeDiscovery.discover_all_quietly(recipe_book.recipes)
 	GameState.add_ingredients(bundle)
 	_done("Pantry filled: %d of %d ingredients" % [pantry_fill_amount, bundle.size()])
 
@@ -692,7 +694,6 @@ func start_end_game_at_bakery() -> void:
 	Popularity.set_value(DayCycle.bakery_settings().popularity_max)
 	GameState.add_obols(end_game_obols - GameState.obols)
 	fill_pantry()
-	RecipeDiscovery.discover_all_quietly(recipe_book.recipes)
 	SaveGame.replace_with_current(&"debug_end_game")
 	SceneRouter.goto(&"bakery")
 

@@ -362,6 +362,20 @@ func test_the_map_is_rebuilt_from_the_saved_seed_when_none_is_handed_in() -> voi
 	assert_eq(MapKit.signature(result["map"]), MapKit.signature(built.map), "the same seed gives the same map")
 
 
+func test_owed_ingredient_reveals_round_trip_and_are_optional() -> void:
+	var built: MapBuilder.Built = MapBuilder.build(_settings, MAP_SEED)
+	var run: RunState = RunState.start(built.map, _cards, 30, 7)
+	run.enter_node(built.map.get_start_nodes()[0].id)
+	var owed: Array[StringName] = [&"a", &"b"]
+	var data: Dictionary = JSON.parse_string(JSON.stringify(
+			RunSave.encode(run, MAP_SEED, _settings, _room(), [], [], true, {}, owed)))
+	assert_eq(RunSave.decode(data, _settings)["pending_discoveries"], owed)
+	data.erase("pending_discoveries")
+	var result: Dictionary = RunSave.decode(data, _settings)
+	assert_eq(result["error"], "", "an older run save without the key still resumes")
+	assert_eq(result["pending_discoveries"], [] as Array[StringName])
+
+
 func test_rng_must_be_numeric_strings() -> void:
 	assert_ne(_decode_error(func(d: Dictionary) -> void: d["run"]["rng"]["seed"] = 5), "", "a number, not a string")
 	assert_ne(_decode_error(func(d: Dictionary) -> void: d["run"]["rng"]["state"] = "abc"), "")

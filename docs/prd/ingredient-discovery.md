@@ -35,17 +35,19 @@ that fills from what the player finds and a moment of discovery the first time a
   discovered", the icon large in the centre as a black silhouette, then a short reveal (ring, sparkles) and its name
   under it. Only the ingredient, no recipe hint. Several found at once play one after the other. It waits until the
   witch is exploring (after a fight's lines, bones and offers) and the gathered icons have landed. A press or a key
-  ends the hold early. First time only.
+  ends the hold early; the hold waits while the game menu pauses the game. First time only. A save while reveals are
+  still owed (queued or on screen) keeps them: Continue plays them again.
 - FR-3 A recipe shows in the spell book only once all of its ingredients are discovered. A new game opens an empty
   book with a note that recipes come from the ingredients found in the dungeon; Obi's "no ingredients" line still
-  plays when the pantry is empty.
+  plays when the pantry is empty, and also when no recipe is known yet. The first defeat's cauldron glow waits for a
+  known recipe.
 - FR-4 Newly known recipes appear one at a time on the next opening of the book, each on its page, with the spell
   book tab reveal's unfurl and sparkles, then glow with a "New" mark until looked at (pointer over it, a touch, a drag
   or adding it to the plan).
 - FR-5 Obi's recipe tour and the spell book tab reveals start only after the recipes have appeared, and the tour still
   needs a recipe that can be planned (so with an empty book it waits for the first known recipe).
 - FR-6 Old saves load with everything discovered and every recipe already seen. Debug end game and Jump to day (day 2
-  and later) discover everything quietly.
+  and later) discover everything quietly, and so does the debug Fill pantry.
 
 ## Non-Goals
 

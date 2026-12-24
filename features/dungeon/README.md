@@ -126,8 +126,9 @@ pantry in a save (PRD `ingredient-discovery`). `DungeonRun` queues it (not in in
 in `_process`, plays the queue once the state is `EXPLORING`, the deck overlay is closed and `GatherFlight` has
 landed every icon: state `DISCOVERY` (the room is paused), `ui/IngredientReveal.play(ingredient)` one at a time
 (silhouette, ring and sparkles, name; a press or a key ends the hold), then `EXPLORING`. Every timing and colour is
-an export of `ingredient_reveal.tscn`. A discovery in a fight that ends the run keeps the ingredient but skips the
-reveal.
+an export of `ingredient_reveal.tscn`. The reveals still owed (the one on screen, then the queue) are saved in the
+RunSave as `pending_discoveries` and queued again on Continue. A discovery in a fight that ends the run keeps the
+ingredient but skips the reveal.
 
 ## Gathering reactions
 

@@ -121,6 +121,8 @@ var _perk: PerkScene
 var _abandoned: bool = false
 ## Ingredients found for the first time whose reveal has not played yet, in the order found.
 var _discoveries: Array[IngredientData] = []
+## The ingredient whose reveal is on screen, or null (still owed to a save until it has played).
+var _revealing: IngredientData = null
 ## The enemy of the fight being played or rewarded.
 var _fight_enemy: WorldEnemy
 ## Prologue: the ending (fade, flashback, routing) has begun; every pending step stops.
@@ -381,8 +383,20 @@ func _save_provider() -> Dictionary:
 			or run.current_node_id == &"" or _map_seed < 0:
 		return _bakery_redirect()
 	var data: Dictionary = RunSave.encode(run, _map_seed, _settings_for_map(), _world.snapshot_state(), _offer_on_screen,
-			StoryDirector.facts.run_records(), _announced, _fight_checkpoint)
+			StoryDirector.facts.run_records(), _announced, _fight_checkpoint, _owed_discoveries())
 	return data if not data.is_empty() else _bakery_redirect()
+
+
+## The ids of the reveals still owed: the one on screen first, then the queue. Saved so a save and Continue
+## replays them (the discovery itself is already in GameState).
+func _owed_discoveries() -> Array[StringName]:
+	var out: Array[StringName] = []
+	if _revealing != null:
+		out.append(_revealing.id)
+	for ingredient: IngredientData in _discoveries:
+		if not out.has(ingredient.id):
+			out.append(ingredient.id)
+	return out
 
 
 func _settings_for_map() -> MapGenerationSettings:
@@ -397,6 +411,8 @@ func _bakery_redirect() -> Dictionary:
 ## restored (their effects were already stored in the run); the witch stands at the room's spawn.
 func _resume_run(saved: Dictionary) -> void:
 	_announced = true
+	for id: StringName in saved.get("pending_discoveries", [] as Array[StringName]):
+		_on_ingredient_discovered(id)
 	var fight: Dictionary = saved["fight"]
 	if not fight.is_empty():
 		# The fight restarts from turn 1 at once with the same seed (same shuffle).
@@ -746,8 +762,9 @@ func has_pending_discoveries() -> bool:
 func _play_discoveries() -> void:
 	_set_state(State.DISCOVERY)
 	while not _discoveries.is_empty():
-		var ingredient: IngredientData = _discoveries.pop_front()
-		await _ingredient_reveal.play(ingredient)
+		_revealing = _discoveries.pop_front()
+		await _ingredient_reveal.play(_revealing)
+		_revealing = null
 		if not is_inside_tree() or _abandoned or _state != State.DISCOVERY:
 			return
 	_set_state(State.EXPLORING)

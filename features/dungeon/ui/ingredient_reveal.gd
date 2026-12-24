@@ -95,7 +95,9 @@ func play(ingredient: IngredientData, instant: bool = false) -> void:
 		await get_tree().process_frame
 		if not is_inside_tree():
 			return
-		left -= get_process_delta_time()
+		# process_frame still fires while the game menu pauses the tree: the hold waits with the fades.
+		if can_process():
+			left -= get_process_delta_time()
 	_tween = create_tween()
 	_tween.tween_property(self, ^"modulate:a", 0.0, fade_out_seconds)
 	await _tween.finished

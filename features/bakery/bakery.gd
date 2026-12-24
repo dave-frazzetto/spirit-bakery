@@ -126,12 +126,14 @@ func _exit_tree() -> void:
 #region Host / test API
 ## Opens the spell book on its recipes (planning read only, with a note, when tonight's shift is done).
 func open_table() -> void:
-	# Using the cauldron answers the hint of the first defeat: the glow stops for good.
-	if GameState.get_flag(HINT_FLAG):
+	# Using the cauldron answers the hint of the first defeat: the glow stops for good (once a recipe is known).
+	if GameState.get_flag(HINT_FLAG) and _knows_a_recipe():
 		GameState.set_flag(HINT_FLAG, false)
 		_cauldron.set_hint(false)
 	_planning_panel.open()
-	if not _planning_panel.is_locked() and _planning_panel.is_pantry_empty():
+	# Obi's "nothing to bake" line: an empty pantry, or no recipe known yet (PRD ingredient-discovery: a first defeat
+	# at the abyss edge brings home Ghostwheat but no Substance, and the book opens empty).
+	if not _planning_panel.is_locked() and (_planning_panel.is_pantry_empty() or not _knows_a_recipe()):
 		_tell(StoryTriggers.PLANNING_WITHOUT_INGREDIENTS)
 
 
@@ -332,8 +334,14 @@ func _on_tour_target_pressed(_area: StringName) -> void:
 ## while the first defeat's hint is due, even when the dialogue was skipped.
 func _after_arrival() -> void:
 	await _tell(StoryTriggers.BAKERY_ENTERED)
-	if is_inside_tree() and not _left and GameState.get_flag(HINT_FLAG):
+	# No glow while the book would open empty: the hint flag stays set and the glow comes on a later visit.
+	if is_inside_tree() and not _left and GameState.get_flag(HINT_FLAG) and _knows_a_recipe():
 		set_cauldron_hint(true)
+
+
+## True when the spell book has at least one known recipe (RecipeDiscovery).
+func _knows_a_recipe() -> bool:
+	return not RecipeDiscovery.known(_planning_panel.book.recipes).is_empty()
 
 
 ## Announces a story trigger with the kitchen input blocked while its beats play.
