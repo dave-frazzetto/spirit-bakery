@@ -126,6 +126,9 @@ static func merge(first: CardData, second: CardData) -> CardData:
 	_append_effects(effects, first)
 	_append_effects(effects, second)
 	merged.effects = effects
+	# A card is a Linker exactly when it links: an old save's recipe may carry a Moon-phase second source.
+	if merged.is_link_card():
+		merged.kind = CardData.Kind.LINKER
 	# The recipe a save stores (see CardRefs); a plain var, not copied by duplicate().
 	merged.merged_from = [first, second] as Array[CardData]
 	return merged
