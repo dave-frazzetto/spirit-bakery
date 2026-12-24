@@ -242,6 +242,7 @@ func add_enemy_actor(slot: int, near_slot: int, enemy: EnemyData) -> void:
 	if enemy != null:
 		actor.texture = enemy.sprite
 		actor.sprite_frames = enemy.sprite_frames
+		actor.art_scale = enemy.sprite_scale
 		actor.color = enemy.placeholder_color
 		if enemy.sprite == null and enemy.sprite_frames == null:
 			actor.label_text = enemy.display_name
