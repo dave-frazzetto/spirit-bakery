@@ -1,19 +1,15 @@
 class_name ShopHud
 extends Control
 ## The shop front's HUD: the shared [DayHud] (day, Obols, popularity, Go to sleep), the shop's status, the Close shop
-## button of a running session, the confirm before leaving mid-session, the counter tray, the
-## espresso ticket rail, the session's end card, the controls hint, the speech bubbles and the flying
-## coins. Touch mode ([InputMode]) adds a stick and an interact button that press the same Input Map actions as the
+## button of a running session and the small shift clock, the confirm before leaving mid-session, the
+## espresso ticket rail, the session's end card, the controls hint, the speech bubbles, what the witch carries in each
+## hand and the flying coins. Touch mode ([InputMode]) adds a stick and an interact button that press the same Input Map actions as the
 ## keys. Presents only; every press goes upward as a signal.
 
 ## Close shop was pressed.
 signal close_shop_pressed
 ## The witch confirmed leaving mid-session (the shop closes).
 signal leave_confirmed
-## A counter tray slot was pressed.
-signal pastry_picked(recipe_id: StringName, jinxed: bool)
-## The counter tray was closed without picking.
-signal tray_closed
 ## A ticket of the espresso ticket rail was picked (its index, oldest first).
 signal ticket_picked(index: int)
 ## The ticket rail was closed without picking.
@@ -37,10 +33,10 @@ signal end_card_continued
 @onready var _leave_confirm: Control = %LeaveConfirm
 @onready var _leave_button: Button = %LeaveButton
 @onready var _stay_button: Button = %StayButton
-@onready var _tray: CounterTray = %CounterTray
+@onready var _shift_clock: ShiftClock = %ShiftClock
 @onready var _ticket_rail: TicketRail = %TicketRail
 @onready var _end_card: SessionEndCard = %SessionEndCard
-@onready var _held_badge: HeldItemBadge = %HeldItemBadge
+@onready var _hand_badges: Array[HeldItemBadge] = [%RightHand, %LeftHand]
 
 
 func _ready() -> void:
@@ -49,8 +45,6 @@ func _ready() -> void:
 		_leave_confirm.visible = false
 		leave_confirmed.emit())
 	_stay_button.pressed.connect(hide_leave_confirm)
-	_tray.pastry_picked.connect(func(id: StringName, jinxed: bool) -> void: pastry_picked.emit(id, jinxed))
-	_tray.closed.connect(func() -> void: tray_closed.emit())
 	_ticket_rail.ticket_picked.connect(func(index: int) -> void: ticket_picked.emit(index))
 	_ticket_rail.closed.connect(func() -> void: ticket_rail_closed.emit())
 	_end_card.continued.connect(func() -> void: end_card_continued.emit())
@@ -58,12 +52,13 @@ func _ready() -> void:
 	_leave_confirm.visible = false
 
 
-## Closed shop: red title and [param text] (default: bake tonight first). No session buttons.
+## Closed shop: red title and [param text] (default: bake tonight first). No session buttons, no clock.
 func show_closed(text: String = "") -> void:
 	_title.text = closed_title
 	_title.add_theme_color_override(&"font_color", closed_color)
 	_status.text = text if not text.is_empty() else closed_text
 	_close_shop.visible = false
+	_shift_clock.visible = false
 
 
 ## Open shop: green title, [param status] (the live session's text, set by the shop front) and Close shop.
@@ -89,9 +84,14 @@ func prompt_text() -> String:
 	return _controls.prompt_text()
 
 
-## What the witch carries, floating above her head.
-func get_held_badge() -> HeldItemBadge:
-	return _held_badge
+## What the witch carries in [param hand] ([enum CafeSession.Hand]), floating beside her body.
+func get_hand_badge(hand: int) -> HeldItemBadge:
+	return _hand_badges[hand]
+
+
+## The shift clock (shown while a session runs).
+func get_shift_clock() -> ShiftClock:
+	return _shift_clock
 
 
 ## Asks "Leaving closes the shop for today" (Leave emits [signal leave_confirmed], Stay closes it).
@@ -108,13 +108,9 @@ func is_leave_confirm_shown() -> bool:
 	return _leave_confirm.visible
 
 
-## While a panel (tray, confirm, end card) is up the touch stick and interact button stand aside.
+## While a panel (ticket rail, confirm, end card) is up the touch stick and interact button stand aside.
 func set_touch_controls_hidden(hidden: bool) -> void:
 	_controls.set_touch_controls_hidden(hidden)
-
-
-func get_tray() -> CounterTray:
-	return _tray
 
 
 func get_ticket_rail() -> TicketRail:

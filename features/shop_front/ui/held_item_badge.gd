@@ -1,8 +1,9 @@
 class_name HeldItemBadge
 extends PanelContainer
-## What the witch carries on the shop front (PRD cafe-and-popularity FR-18): a small badge with the item's icon (an
-## [ItemIcon], no name text), floating above her head with a little
-## bob. It lives in the HUD above the guests' bubbles so it is never hidden; the shop front places it each frame.
+## What the witch carries in one hand on the shop front (PRD cafe-and-popularity FR-18, ADR
+## the-cafe-shift-is-two-hands-trays-and-a-two-minute-clock): a small badge with the item's icon (an [ItemIcon], no
+## name text), floating at her right or left side with a little bob. The HUD has one per hand; it lives above the
+## guests' bubbles so it is never hidden; the shop front places it each frame.
 
 ## Seconds of one bob up and down.
 @export_range(0.1, 5.0, 0.05) var bob_seconds: float = 1.2
@@ -48,11 +49,11 @@ func item_name() -> String:
 	return _icon.display_name() if visible else ""
 
 
-## Puts the badge's bottom centre on [param screen_point] (above the witch's head).
+## Puts the badge's centre on [param screen_point] (beside the witch's body).
 func place(screen_point: Vector2) -> void:
-	pivot_offset = Vector2(size.x * 0.5, size.y)
+	pivot_offset = size * 0.5
 	var bob: float = (sin(_time * TAU / bob_seconds) * 0.5 + 0.5) * bob_pixels
-	position = screen_point - Vector2(size.x * 0.5, size.y + bob)
+	position = screen_point - Vector2(size.x * 0.5, size.y * 0.5 + bob)
 
 
 func _process(delta: float) -> void:

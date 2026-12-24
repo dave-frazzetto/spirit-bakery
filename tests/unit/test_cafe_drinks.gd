@@ -30,8 +30,7 @@ func before_each() -> void:
 	_settings.customers_per_session_max = 12
 	_settings.arrival_interval_seconds_low = 10.0
 	_settings.arrival_interval_seconds_high = 2.0
-	_settings.happy_bonus_money_fraction = 0.25
-	_settings.happy_bonus_popularity = 2
+	_settings.cafe_shift_seconds = 0.0
 	_mix(0, 1, 0)
 	_bun = RecipeData.new()
 	_bun.id = &"bun"
@@ -194,7 +193,7 @@ func test_a_drink_with_the_same_shots_and_milk_is_right() -> void:
 	assert_eq(served.obols, session.drink_price(wanted), "the bubble's drink price")
 
 
-func test_wrong_shots_or_milk_fail_only_the_drink_bubble() -> void:
+func test_a_drink_with_other_shots_or_milk_is_refused_and_kept() -> void:
 	_mix(0, 0, 1)
 	# Every drink is on offer, so the wrong one is a known drink: only its shots or milk set it apart.
 	var menu: Array[DrinkData] = [_espresso, _double, _cappuccino]
@@ -204,22 +203,16 @@ func test_wrong_shots_or_milk_fail_only_the_drink_bubble() -> void:
 		var drink_bubble: CafeSession.Bubble = g.bubbles[1]
 		assert_eq(drink_bubble.kind, DRINK)
 		var others: Array[DrinkData] = menu.filter(func(d: DrinkData) -> bool: return d.id != drink_bubble.id)
-		assert_eq(others.size(), menu.size() - 1, "the bubble asks for a drink of the menu")
 		var wrong: DrinkData = others[wrong_index]
 		assert_false(session.drink_matches(drink_bubble.id, wrong.id), "%s is not a %s" % [wrong.id, drink_bubble.id])
 		var start: int = session.popularity()
 		session.hold_item(DRINK, wrong.id)
 		var events: Array[CafeSession.Event] = session.deliver(0)
-		var failed: CafeSession.Event = _first(events, E.BUBBLE_FAILED)
-		assert_not_null(failed, "%s is not a %s" % [wrong.id, drink_bubble.id])
-		assert_eq(failed.item_kind, DRINK)
-		assert_eq(failed.obols, 0)
-		assert_eq(failed.popularity_delta, -Popularity.fail_amount(_settings))
-		assert_eq(session.popularity(), start - Popularity.fail_amount(_settings))
-		assert_eq(drink_bubble.state, CafeSession.BubbleState.FAILED)
-		assert_eq(g.bubbles[0].state, CafeSession.BubbleState.OPEN, "the pastry bubble is untouched")
-		assert_eq(g.state, CafeSession.GuestState.SEATED, "the guest still waits for its pastry")
-		assert_false(session.is_holding(), "the wrong drink is handed over")
+		assert_eq(events.size(), 1)
+		assert_eq(events[0].kind, E.DELIVERY_REFUSED, "%s cannot be served for a %s" % [wrong.id, drink_bubble.id])
+		assert_eq(session.popularity(), start, "no popularity lost")
+		assert_eq(drink_bubble.state, CafeSession.BubbleState.OPEN)
+		assert_true(session.holds_drink(), "the wrong drink stays in her hand")
 
 
 func test_a_pastry_is_refused_by_a_drink_only_guest() -> void:
@@ -280,17 +273,3 @@ func test_best_seat_prefers_the_matching_drink_bubble() -> void:
 	session.hold_item(DRINK, wanted)
 	var best: int = session.best_seat_for(seats)
 	assert_eq(session.guest_at(best).bubbles[0].id, wanted, "the first chair whose drink bubble matches")
-
-
-func test_happy_bonus_counts_drinks() -> void:
-	_settings.customers_per_session_base = 1
-	_settings.customers_per_session_max = 1
-	var session: CafeSession = _seated({}, [_espresso])
-	session.hold_item(DRINK, &"espresso")
-	session.deliver(0)
-	var events: Array[CafeSession.Event] = session.advance(_settings.eating_seconds + 0.01)
-	var ended: CafeSession.Event = _first(events, E.SESSION_ENDED)
-	assert_not_null(ended, "the only guest left: the session ends on its own")
-	assert_true(ended.happy)
-	assert_eq(session.summary().bonus_obols,
-			floori(_espresso.price * _settings.happy_bonus_money_fraction + 0.000001))

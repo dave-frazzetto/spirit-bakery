@@ -6,13 +6,13 @@
 [sub_resource type="Resource" id="step_pastries"]
 script = ExtResource("2")
 area = &"pastries"
-line = "Welcome to our shop! Everything we baked tonight is here, fresh and ready to sell."
+line = "Welcome to our shop! Everything we baked tonight waits on these trays, one tray for each pastry."
 
 [sub_resource type="Resource" id="step_sign"]
 script = ExtResource("2")
 area = &"sign"
-line = "When you're ready, walk up to the sign and press E to open. We open once a night, and the guests come in by themselves."
-touch_line = "When you're ready, walk up to the sign and tap the button to open. We open once a night, and the guests come in by themselves."
+line = "When you're ready, walk up to the sign and press E to open. We open once a night for a little while, and the guests come in by themselves."
+touch_line = "When you're ready, walk up to the sign and tap the button to open. We open once a night for a little while, and the guests come in by themselves."
 
 [resource]
 script = ExtResource("1")

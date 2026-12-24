@@ -39,12 +39,12 @@ static func _steps() -> int:
 func _note(shop: ShopFront) -> void:
 	var session: CafeSession = shop.get_session()
 	var flags: Dictionary[String, bool] = {
-		"running": shop.is_session_running(), "tray": shop.is_tray_open(), "espresso": shop.is_espresso_open(),
+		"running": shop.is_session_running(), "espresso": shop.is_espresso_open(),
 		"confirm": shop.get_hud().is_leave_confirm_shown(), "end_card": shop.is_end_card_shown(),
-		"holding_pastry": session != null and session.is_holding()
-				and session.held_item().kind == CafeSession.ItemKind.PASTRY,
-		"holding_drink": session != null and session.is_holding()
-				and session.held_item().kind == CafeSession.ItemKind.DRINK,
+		"holding_pastry": session != null and session.held_items().any(
+				func(item: CafeSession.Item) -> bool: return item.kind == CafeSession.ItemKind.PASTRY),
+		"holding_drink": session != null and session.holds_drink(),
+		"hands_full": session != null and session.is_full(),
 		"queue": session != null and not session.queue().is_empty(),
 		"menu": GameMenu.is_open(),
 	}
@@ -131,7 +131,7 @@ func _cancel() -> void:
 ## Puts the witch at a random spot of the room (sign, counter tray, espresso machine, a table, the door, anywhere).
 func _teleport(shop: ShopFront) -> void:
 	var spots: Array[Vector3] = []
-	for spot_name: String in ["SignSpot", "TraySpot", "EspressoSpot", "WitchSpawn", "CounterSpot", "SeatQueueSpot"]:
+	for spot_name: String in ["SignSpot", "SinkSpot", "EspressoSpot", "WitchSpawn", "CounterSpot", "SeatQueueSpot"]:
 		var n: Node3D = shop.get_node_or_null("%" + spot_name) as Node3D
 		if n != null:
 			spots.append(n.global_position)
@@ -218,9 +218,9 @@ func _serve_someone(shop: ShopFront) -> void:
 		var open: Array[CafeSession.Bubble] = g.open_bubbles(CafeSession.ItemKind.PASTRY)
 		if open.is_empty():
 			continue
-		if session.is_holding():
+		if session.is_full():
 			shop.put_back()
-		if not shop.pick_up(open[0].id):
+		if not shop.pick_up(open[0].id, session.stock_of(open[0].id) == 0):
 			return
 		await _frames(_rng.randi_range(0, 20))
 		shop = _shop()
@@ -260,7 +260,10 @@ func _one_action(shop: ShopFront) -> void:
 			else:
 				shop.deliver(_rng.randi_range(-2, shop.seat_count() + 2))
 		14:
-			shop.put_back()
+			if _rng.randf() < 0.5:
+				shop.put_back()
+			else:
+				shop.pour_away()
 		15:
 			if _rng.randf() < 0.04:
 				shop.close_shop()
@@ -285,11 +288,17 @@ func _one_action(shop: ShopFront) -> void:
 		23:
 			await _cancel()
 		24:
-			shop.open_tray()
-			await _frames(_rng.randi_range(0, 4))
-			var slots: Array[TraySlot] = shop.get_hud().get_tray().slots()
-			if shop.is_tray_open() and not slots.is_empty() and _rng.randf() < 0.7:
-				slots[_rng.randi_range(0, slots.size() - 1)].pressed.emit()
+			# At a tray, like the player: the interact key takes one (or puts one back with both hands full).
+			var trays: Array[PastryTray] = shop.get_trays()
+			if not trays.is_empty():
+				var tray: PastryTray = trays[_rng.randi_range(0, trays.size() - 1)]
+				shop.get_witch().global_position = Vector3(tray.global_position.x,
+						shop.get_witch().global_position.y, tray.global_position.z + 0.75)
+				await _frames(_rng.randi_range(0, 3))
+				if _rng.randf() < 0.5:
+					await _press_interact()
+				else:
+					shop.use_tray(tray)
 		25:
 			shop.open_espresso()
 		26, 27:

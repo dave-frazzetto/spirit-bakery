@@ -1,32 +1,38 @@
 class_name ShopFront
 extends Node3D
-## The bakery's shop front (PRD bakery-day-loop FR-10, PRD cafe-and-popularity FR-12..FR-22): a walkable 2.5D room
-## with the counter, the shop sign, the display shelf, the front entrance, the cafe tables and the door
-## back to the kitchen. The witch walks it like a dungeon room (core/world pieces); Obi follows her.
+## The bakery's shop front (PRD bakery-day-loop FR-10, PRD cafe-and-popularity FR-12..FR-22, ADR
+## the-cafe-shift-is-two-hands-trays-and-a-two-minute-clock): a walkable 2.5D room with the big counter (one
+## [PastryTray] per pastry stack in stock, the shop sign, the sink, the espresso machine), the front entrance, the cafe
+## tables and the door back to the kitchen. The witch walks it like a dungeon room (core/world pieces); Obi follows her.
 ##
 ## The shop stays closed until the witch opens it at the sign, once a day after Pastry Time
 ## ([method DayCycle.shop_available]). Opening starts today's live session: a node-free [CafeSession] built by
 ## [method CafeBridge.start] that this scene drives with [method CafeSession.advance] every frame and the witch's
 ## commands. Every event the session returns is animated here and recorded into GameState with
-## [method CafeBridge.apply_one] (the happy bonus with the end card, everything else at once).
+## [method CafeBridge.apply_one] (the end event with the end card, everything else at once).
 ## [br]Guests arrive from the first day: they stand in a
 ## seat queue inside the entrance, walk to a free chair (a [CafeTable] seat), show an order bubble ([GuestBubble]:
-## the pastry's icon and a patience clock) and wait. The witch takes a pastry from the counter tray, carries it
-## (its badge floats above her head) and serves it at a table. Close shop (HUD) ends the session early; leaving through the
-## kitchen door asks first. Every session ends with its card ([SessionEndCard]).
+## the pastry's icon and a patience clock) and wait. The witch has two hands: at a tray (interact, or a click on it)
+## she takes one pastry into a free hand, right first; with both hands full the tray of a pastry she holds takes one
+## back. What she carries floats at her right and left. At a table one interaction hands over everything she holds
+## that the guest asked for; nothing fits and the guest shakes its head (nothing lost). The shift runs on a small clock
+## (the HUD's [ShiftClock]); at zero the shop closes, guests leave with no penalty and held items go back. Close shop
+## (HUD) ends the session early; leaving through the kitchen door asks first. Every session ends with its card
+## ([SessionEndCard]).
 ## [br]With the Espresso Machine owned ([member BakeryModifiers.espresso_machine]) the machine stands on the counter:
 ## using it with empty hands while the shop is open brings up the espresso mini game ([EspressoGame], FR-23..FR-27), a
-## full-screen overlay; the session keeps running underneath and the witch stands still. With the Milk Steamer too
+## full-screen overlay (it needs a free hand); the session keeps running underneath and the witch stands still. With the Milk Steamer too
 ## ([member BakeryModifiers.milk_steamer]) its milk station works (stage 4: cappuccinos). Stage 5 (FR-23, FR-26,
 ## FR-29): guests' bubbles may ask for a drink (its own patience clock). At the machine with empty hands, no open drink
 ## bubble opens the game with no ticket, one opens it on that bubble's ticket, several bring up the ticket rail
 ## ([TicketRail], oldest first) to pick one; the overlay shows the ticket's drink and its guest's patience clock. The
-## finished drink goes into her hands ([method CafeSession.hold_item]), not bound to the ticket's guest: she serves it
-## at a table like a pastry (the chair whose drink bubble it matches first). A drink nobody wants is poured away at
-## the counter or the machine.
-## [br]Onboarding ([ShopOnboarding], each part once per save): on the first visit with pastries Obi shows them and the
-## sign, at the first seated guest's bubble he shows how to serve (the cafe is frozen meanwhile), and after the first
-## session's end card he points at the Go to sleep moon. The lines are [TourSteps] data.
+## finished drink goes into a free hand ([method CafeSession.hold_item]), not bound to the ticket's guest: she serves
+## it at a table like a pastry (the chair whose drink bubble it matches first). A drink nobody wants is poured away at
+## the sink (or at the machine with both hands full), one per interaction, the last taken first.
+## [br]Onboarding ([ShopOnboarding], each part once per save): on the first visit with pastries Obi shows the trays
+## and the sign, at the first seated guest's bubble he shows how to serve with two hands and points at the shift clock
+## (the cafe and its clock are frozen meanwhile), and after the first session's end card he points at the Go to sleep
+## moon. The lines are [TourSteps] data.
 
 ## The spirit prefab (guests).
 @export var shopper_scene: PackedScene
@@ -46,8 +52,12 @@ extends Node3D
 @export_range(0.0, 5.0, 0.1) var leaving_bubble_seconds: float = 1.4
 ## Seconds a refused delivery's line shows.
 @export_range(0.0, 5.0, 0.1) var refused_seconds: float = 1.6
-## Metres above the witch's head where the carried item's badge hangs.
-@export_range(0.0, 2.0, 0.05) var held_item_height: float = 0.3
+## Pixels left and right of the witch's body centre where the items in her hands float.
+@export_range(0.0, 300.0, 1.0) var hand_offset_px: float = 78.0
+## Share of the witch's height (from her feet) where the items in her hands float.
+@export_range(0.0, 1.0, 0.01) var hand_height: float = 0.45
+## Screen pixels round a tray's pile within which a click uses that tray (the witch must be in its reach).
+@export_range(0.0, 300.0, 1.0) var tray_click_radius_px: float = 70.0
 
 @export_group("Tours")
 ## First visit with the shop ready to open.
@@ -56,10 +66,9 @@ extends Node3D
 @export var serve_tour: TourSteps = preload("res://data/bakery/shop_serve_tour.tres")
 ## After the first session.
 @export var sleep_tour: TourSteps = preload("res://data/bakery/sleep_tour.tres")
-## Size in metres of the box highlighted round the pastry shelf, the sign, the counter's tray and a guest's table.
-@export var shelf_box: Vector3 = Vector3(4.2, 2.0, 0.6)
+## Size in metres of the box highlighted round the counter's trays, the sign and a guest's table.
+@export var trays_box: Vector3 = Vector3(4.6, 1.0, 1.0)
 @export var sign_box: Vector3 = Vector3(1.8, 0.8, 0.3)
-@export var counter_box: Vector3 = Vector3(2.0, 1.2, 1.0)
 @export var table_box: Vector3 = Vector3(3.0, 2.0, 1.2)
 
 @export_group("Sign")
@@ -72,27 +81,30 @@ extends Node3D
 ## Floating prompts (keyboard).
 @export var open_prompt: String = "E: open the shop"
 @export var kitchen_prompt: String = "E: kitchen"
-@export var counter_prompt: String = "E: counter"
+## At a tray with a hand free (the tray shows what she takes).
+@export var take_prompt: String = "E: take"
+## At the tray of a pastry she holds, both hands full.
 @export var put_back_prompt: String = "E: put back"
 @export var serve_prompt: String = "E: serve"
 ## At the espresso machine.
 @export var espresso_prompt: String = "E: espresso machine"
-## Carrying a drink at the counter or the machine: it is poured away. {pastry} is the drink.
+## Carrying a drink at the sink (or at the machine with both hands full): one is poured away.
 @export var pour_away_prompt: String = "E: pour away"
 ## Shown at the sign (keyboard and touch) when the shop cannot open.
 @export var bake_first_text: String = "Bake tonight's pastries first"
 @export var closed_today_text: String = "Closed for today"
 ## Shown at the sign when today's session is still available but there are no pastries and no drinks to sell.
 @export var nothing_to_sell_text: String = "Nothing to sell: no pastries left"
-@export var counter_empty_text: String = "Nothing left on the counter"
+## At an empty tray with a hand free.
+@export var tray_empty_text: String = "Nothing left on this tray"
+## At a tray (or the espresso machine) with both hands full of other things.
+@export var hands_full_text: String = "Hands full"
 ## Shown at the espresso machine (keyboard and touch) while the shop is not open.
 @export var espresso_closed_text: String = "Open the shop to brew espresso"
-## Shown at the espresso machine while the witch carries a pastry.
-@export var espresso_hands_full_text: String = "Hands full"
 ## The touch interact button's words.
 @export var open_verb: String = "open shop"
 @export var kitchen_verb: String = "kitchen"
-@export var counter_verb: String = "counter"
+@export var take_verb: String = "take"
 @export var put_back_verb: String = "put back"
 @export var serve_verb: String = "serve"
 @export var espresso_verb: String = "espresso"
@@ -109,9 +121,11 @@ extends Node3D
 ## Guest lines.
 @export var served_line: String = "Thank you!"
 @export var eating_line: String = "Mmm..."
-@export var wrong_item_line: String = "That's not what I ordered..."
+## A guest who hated a jinxed pastry.
+@export var jinx_hated_line: String = "Eww, it's jinxed!"
 @export var expired_line: String = "Too slow..."
-@export var refused_line: String = "I didn't ask for that."
+## Nothing the witch holds is what the guest asked for (it shakes its head).
+@export var refused_line: String = "That's not mine..."
 @export var turned_away_line: String = "Nothing for me today..."
 
 
@@ -138,7 +152,8 @@ class BubbleAnchor:
 @onready var _door: WorldDoor = %KitchenDoor
 @onready var _sign: Label3D = %ShopSign
 @onready var _sign_spot: WorldSpot = %SignSpot
-@onready var _tray_spot: WorldSpot = %TraySpot
+@onready var _trays: CounterTrays = %Trays
+@onready var _sink_spot: WorldSpot = %SinkSpot
 @onready var _customers: Node3D = %Customers
 @onready var _seat_queue_spot: Marker3D = %SeatQueueSpot
 @onready var _entrance_inside: Marker3D = %EntranceInside
@@ -148,7 +163,6 @@ class BubbleAnchor:
 @onready var _espresso_machine: Node3D = %EspressoMachine
 @onready var _espresso_spot: WorldSpot = %EspressoSpot
 @onready var _espresso: EspressoGame = %EspressoGame
-@onready var _shelf: Node3D = %DisplayShelf
 @onready var _tour: GuidedTour = %GuidedTour
 
 ## Today's live session, null until the witch opens the shop.
@@ -188,8 +202,6 @@ func _ready() -> void:
 	_witch.input_enabled = true
 	_hud.close_shop_pressed.connect(close_shop)
 	_hud.leave_confirmed.connect(leave_now)
-	_hud.pastry_picked.connect(func(id: StringName, jinxed: bool) -> void: pick_up(id, jinxed))
-	_hud.tray_closed.connect(close_tray)
 	_hud.ticket_picked.connect(func(index: int) -> void: pick_ticket(index))
 	_hud.ticket_rail_closed.connect(close_ticket_rail)
 	_hud.end_card_continued.connect(continue_after_card)
@@ -199,6 +211,11 @@ func _ready() -> void:
 	_tour.ended.connect(func(_skipped: bool) -> void: _freeze_guests(false))
 	_tour.target_pressed.connect(_on_tour_target_pressed)
 	EventBus.bakery_upgrades_changed.connect(_refresh_cafe)
+	# Before the shop opens the trays follow GameState (a debug change shows at once); a session lays them out anew.
+	EventBus.crafted_goods_changed.connect(func() -> void:
+		if session == null:
+			_lay_out_trays())
+	_lay_out_trays()
 	_refresh_cafe()
 	_refresh_state()
 	# A quit inside a session lands here closed: the session already counts as done once it starts.
@@ -212,8 +229,34 @@ func _process(delta: float) -> void:
 	if (is_session_running() or _ending()) and not _espresso.is_tour_playing() and not _tour.is_running():
 		_tick(delta)
 	_place_bubbles()
-	_place_held()
+	_place_hands()
 	_check_interactions()
+
+
+## A click (or a tap) on a tray the witch can reach uses it, like the interact key there.
+func _unhandled_input(event: InputEvent) -> void:
+	var click := event as InputEventMouseButton
+	if click == null or not click.pressed or click.button_index != MOUSE_BUTTON_LEFT or _left or _panel_open() \
+			or not is_session_running():
+		return
+	var tray: PastryTray = _tray_at(click.position)
+	if tray != null and tray.is_in_reach(_witch) and _tray_option(tray).action.is_valid():
+		get_viewport().set_input_as_handled()
+		use_tray(tray)
+
+
+## The tray whose pile is nearest [param screen_point], within [member tray_click_radius_px]; null for none.
+func _tray_at(screen_point: Vector2) -> PastryTray:
+	var best: PastryTray = null
+	var best_distance: float = tray_click_radius_px
+	for tray: PastryTray in _trays.trays():
+		if _camera.is_position_behind(tray.pile_center()):
+			continue
+		var d: float = _camera.unproject_position(tray.pile_center()).distance_to(screen_point)
+		if d <= best_distance:
+			best = tray
+			best_distance = d
+	return best
 
 
 func _exit_tree() -> void:
@@ -285,9 +328,29 @@ func get_sign_text() -> String:
 	return _sign.text
 
 
-## The carried item's name shown above the witch ("" with empty hands).
-func held_item_text() -> String:
-	return _hud.get_held_badge().item_name()
+## The names of what the witch carries, right hand first (empty hands left out).
+func held_item_names() -> Array[String]:
+	var out: Array[String] = []
+	for hand: int in CafeSession.HANDS:
+		var item_name: String = _hud.get_hand_badge(hand).item_name()
+		if not item_name.is_empty():
+			out.append(item_name)
+	return out
+
+
+## The counter's trays, left to right.
+func get_trays() -> Array[PastryTray]:
+	return _trays.trays()
+
+
+## The tray of [param recipe_id]'s normal or jinxed stack, null for none.
+func tray_of(recipe_id: StringName, jinxed: bool = false) -> PastryTray:
+	return _trays.tray_of(recipe_id, jinxed)
+
+
+## The time on the shift clock ("" while no session runs).
+func shift_clock_text() -> String:
+	return _hud.get_shift_clock().time_text()
 
 
 ## The order bubble of guest [param guest_id], null when it has none.
@@ -303,10 +366,6 @@ func seat_line() -> Array[int]:
 
 func is_end_card_shown() -> bool:
 	return _hud.get_end_card().visible
-
-
-func is_tray_open() -> bool:
-	return _hud.get_tray().visible
 
 
 ## True when the espresso machine stands on the counter (Espresso Machine owned).
@@ -329,7 +388,6 @@ func get_espresso() -> EspressoGame:
 func open_espresso() -> bool:
 	if not _can_use_espresso():
 		return false
-	close_tray()
 	var open: Array[CafeSession.Bubble] = session.open_drink_bubbles()
 	if open.size() > 1:
 		_open_ticket_rail(open)
@@ -374,7 +432,7 @@ func ticket_for(bubble: CafeSession.Bubble) -> Dictionary:
 
 
 func _can_use_espresso() -> bool:
-	return has_espresso_machine() and is_session_running() and not session.is_holding() and not _espresso.is_open() \
+	return has_espresso_machine() and is_session_running() and session.has_free_hand() and not _espresso.is_open() \
 			and not is_ticket_rail_open()
 
 
@@ -414,6 +472,7 @@ func open_shop() -> bool:
 		return false
 	# Guests walk to their chair; their patience clocks start when they sit down there.
 	session.set_guests_walk_to_seats(true)
+	_lay_out_trays()
 	SaveGame.save_now(&"shop_open", false)
 	_refresh_state()
 	# The first guest comes at once.
@@ -426,7 +485,6 @@ func open_shop() -> bool:
 func close_shop() -> void:
 	if not is_session_running():
 		return
-	close_tray()
 	_handle(session.close())
 	_finish_session()
 
@@ -436,7 +494,6 @@ func go_to_kitchen() -> void:
 	if _left:
 		return
 	if is_session_running():
-		close_tray()
 		_hud.show_leave_confirm()
 		return
 	_leave()
@@ -481,40 +538,9 @@ func seat_guests_now() -> void:
 				_handle(session.sit_down(id))
 
 
-## Opens the counter tray (interact at the counter with empty hands).
-func open_tray() -> void:
-	if not is_session_running() or session.is_holding():
-		return
-	var entries: Array[Dictionary] = []
-	# One slot per stack: a pastry's jinxed stack sits right after its normal one, wearing the wisp, so the player
-	# chooses which to serve (PRD pastry-time-timing-bar).
-	var stock: Dictionary[StringName, int] = session.stock()
-	var jinxed: Dictionary[StringName, int] = session.jinxed_stock()
-	var ids: Array[StringName] = []
-	for recipe: RecipeData in DayCycle.book().recipes:
-		if recipe != null and (stock.has(recipe.id) or jinxed.has(recipe.id)):
-			ids.append(recipe.id)
-	for source: Dictionary[StringName, int] in [stock, jinxed]:
-		for id: StringName in source:
-			if not ids.has(id):
-				ids.append(id)
-	for id: StringName in ids:
-		var recipe: RecipeData = _recipe(id)
-		if stock.get(id, 0) > 0:
-			entries.append({"id": id, "item": recipe, "count": stock[id], "jinxed": false})
-		if jinxed.get(id, 0) > 0:
-			entries.append({"id": id, "item": recipe, "count": jinxed[id], "jinxed": true})
-	_hud.get_tray().open(entries)
-
-
-func close_tray() -> void:
-	_hud.get_tray().close()
-
-
-## Takes one [param recipe_id] from the counter into the witch's hands (a tray slot), from its jinxed stack when
+## Takes one [param recipe_id] from its tray into a free hand (right first), from the jinxed tray when
 ## [param jinxed]. True when she took it.
 func pick_up(recipe_id: StringName, jinxed: bool = false) -> bool:
-	close_tray()
 	if not is_session_running():
 		return false
 	var events: Array[CafeSession.Event] = session.pick_up(recipe_id, jinxed)
@@ -522,17 +548,37 @@ func pick_up(recipe_id: StringName, jinxed: bool = false) -> bool:
 	return not events.is_empty()
 
 
-## Puts the carried pastry back on the counter. True when something was put back.
-func put_back() -> bool:
+## Puts one held item back: with a [param recipe_id] one held pastry of that tray (jinxed or not), otherwise the last
+## taken item (a drink is poured away). True when something was put back.
+func put_back(recipe_id: StringName = &"", jinxed: bool = false) -> bool:
 	if not is_session_running():
 		return false
-	var events: Array[CafeSession.Event] = session.put_back()
+	var events: Array[CafeSession.Event] = session.put_back(recipe_id, jinxed)
 	_handle(events)
 	return not events.is_empty()
 
 
-## Serves the carried item at [param table] (FR-18: the nearer chair whose bubble matches, else the nearer seated
-## guest). Returns the chair served, -1 when nobody there could take it.
+## Pours away one held drink, the last taken first. True when one was poured away.
+func pour_away() -> bool:
+	if not is_session_running():
+		return false
+	var events: Array[CafeSession.Event] = session.pour_away()
+	_handle(events)
+	return not events.is_empty()
+
+
+## Uses [param tray] as the interact key would: takes one with a hand free, puts one back with both hands full when
+## she holds that pastry. True when something happened.
+func use_tray(tray: PastryTray) -> bool:
+	if tray == null or not is_session_running():
+		return false
+	if session.has_free_hand():
+		return pick_up(tray.recipe_id, tray.jinxed)
+	return put_back(tray.recipe_id, tray.jinxed)
+
+
+## Serves what she carries at [param table] (FR-18: the nearer chair whose bubble a held item matches, else the nearer
+## seated guest, who shakes its head). Returns the chair served, -1 when nobody there could take it.
 func deliver_at(table: CafeTable) -> int:
 	var seat: int = _seat_for(table)
 	if seat >= 0:
@@ -540,7 +586,7 @@ func deliver_at(table: CafeTable) -> int:
 	return seat
 
 
-## Hands the carried item to the guest on chair [param seat]. Returns the session's events.
+## Hands the guest on chair [param seat] everything held that it asked for. Returns the session's events.
 func deliver(seat: int) -> Array[CafeSession.Event]:
 	if not is_session_running():
 		return [] as Array[CafeSession.Event]
@@ -565,8 +611,8 @@ func _ending() -> bool:
 	return session != null and session.is_ended() and not _card_shown
 
 
-## Animates [param events] and records into GameState the ones that are not deferred (the happy bonus waits for
-## the end card).
+## Animates [param events] and records into GameState the ones that are not deferred (the end event waits for the
+## end card).
 func _handle(events: Array[CafeSession.Event]) -> void:
 	_arrivals_in_batch = 0
 	for event: CafeSession.Event in events:
@@ -577,8 +623,9 @@ func _handle(events: Array[CafeSession.Event]) -> void:
 				CafeBridge.apply_one(event)
 				_animate_guest_event(event)
 	if not events.is_empty():
-		# A delivery empties the hands without its own event.
+		# A delivery empties hands without its own event.
 		_refresh_held()
+		_refresh_tray_counts()
 		# Earnings so far survive a closed tab (silent, throttled).
 		SaveGame.save_soon(&"shop_progress")
 
@@ -603,6 +650,8 @@ func _animate_guest_event(event: CafeSession.Event) -> void:
 			_on_bubble_resolved(event)
 		CafeSession.EventKind.DELIVERY_REFUSED:
 			var view: GuestView = _guests.get(event.guest_id, null)
+			if view != null and is_instance_valid(view.shopper):
+				view.shopper.shake_head()
 			if view != null and is_instance_valid(view.bubble):
 				view.bubble.flash_line(refused_line, refused_seconds)
 		CafeSession.EventKind.GUEST_EATING:
@@ -625,7 +674,6 @@ func _finish_session() -> void:
 	if _card_shown:
 		return
 	_card_shown = true
-	close_tray()
 	close_ticket_rail()
 	_espresso.close_without_drink()
 	_hud.hide_leave_confirm()
@@ -757,7 +805,7 @@ func _on_bubble_resolved(event: CafeSession.Event) -> void:
 		CafeSession.EventKind.BUBBLE_SERVED:
 			view.bubble.set_line(served_line, SpeechBubble.Mood.HAPPY)
 		CafeSession.EventKind.BUBBLE_FAILED:
-			view.bubble.set_line(wrong_item_line, SpeechBubble.Mood.SAD)
+			view.bubble.set_line(jinx_hated_line, SpeechBubble.Mood.SAD)
 		_:
 			view.bubble.set_line(expired_line, SpeechBubble.Mood.SAD)
 
@@ -938,12 +986,13 @@ func _first_pastry_guest() -> int:
 ## Where the tour's areas are on screen.
 func _tour_area(area: StringName) -> Rect2:
 	match area:
-		&"pastries":
-			return _screen_box(_shelf.global_position, shelf_box)
+		&"pastries", &"counter":
+			return _screen_box(_trays.global_position, trays_box)
 		&"sign":
 			return _screen_box(_sign.global_position - Vector3.UP * sign_box.y * 0.5, sign_box)
-		&"counter":
-			return _screen_box(_tray_spot.global_position, counter_box)
+		&"clock":
+			var clock: ShiftClock = _hud.get_shift_clock()
+			return clock.get_global_rect() if clock.visible else Rect2()
 		&"bubble":
 			var bubble: GuestBubble = guest_bubble(_tour_guest)
 			return bubble.get_global_rect() if bubble != null else Rect2()
@@ -974,26 +1023,49 @@ func _on_tour_target_pressed(area: StringName) -> void:
 
 #region Witch, interactions, state
 func _refresh_held() -> void:
-	var item: CafeSession.Item = session.held_item() if session != null and not _card_shown else null
-	if item == null:
-		_hud.get_held_badge().clear()
-		return
-	if item.kind == CafeSession.ItemKind.DRINK:
-		var drink: DrinkData = DayCycle.drink_menu().find(item.id)
-		_hud.get_held_badge().show_item(drink)
-		return
-	var recipe: RecipeData = _recipe(item.id)
-	_hud.get_held_badge().show_item(recipe, item.jinxed)
+	var hands: Array[CafeSession.Item] = [null, null]
+	if session != null and not _card_shown:
+		hands = session.hands()
+	for hand: int in CafeSession.HANDS:
+		var badge: HeldItemBadge = _hud.get_hand_badge(hand)
+		var item: CafeSession.Item = hands[hand]
+		if item == null:
+			badge.clear()
+		elif item.kind == CafeSession.ItemKind.DRINK:
+			badge.show_item(DayCycle.drink_menu().find(item.id))
+		else:
+			badge.show_item(_recipe(item.id), item.jinxed)
 
 
-func _place_held() -> void:
-	var badge: HeldItemBadge = _hud.get_held_badge()
-	if badge.visible:
-		badge.place(_screen_point(_witch.get_visual().get_top_global(held_item_height)))
+## The items float at the witch's sides: the right hand on screen right, the left hand on screen left.
+func _place_hands() -> void:
+	var visual: PlaceholderBillboard = _witch.get_visual()
+	var body: Vector3 = visual.get_top_global(-visual.get_block_height() * (1.0 - hand_height))
+	var centre: Vector2 = _screen_point(body)
+	for hand: int in CafeSession.HANDS:
+		var badge: HeldItemBadge = _hud.get_hand_badge(hand)
+		if badge.visible:
+			var side: float = 1.0 if hand == CafeSession.Hand.RIGHT else -1.0
+			badge.place(centre + Vector2(side * hand_offset_px, 0.0))
+
+
+## Builds the counter's trays: from GameState before the shop opens, from the session's stock once it runs.
+func _lay_out_trays() -> void:
+	if session != null:
+		_trays.lay_out(session.stock(), session.jinxed_stock(), DayCycle.book())
+	else:
+		_trays.lay_out(GameState.crafted_goods, GameState.jinxed_goods, DayCycle.book())
+
+
+func _refresh_tray_counts() -> void:
+	if session != null and not session.is_ended():
+		_trays.show_counts(session.stock(), session.jinxed_stock())
+	elif session == null:
+		_trays.show_counts(GameState.crafted_goods, GameState.jinxed_goods)
 
 
 func _panel_open() -> bool:
-	return is_tray_open() or is_ticket_rail_open() or _hud.is_leave_confirm_shown() or is_end_card_shown() \
+	return is_ticket_rail_open() or _hud.is_leave_confirm_shown() or is_end_card_shown() \
 			or is_espresso_open() or _tour.is_running()
 
 
@@ -1007,9 +1079,7 @@ func _check_interactions() -> void:
 		_hud.set_touch_controls_hidden(panel)
 	if panel:
 		_set_interaction(null)
-		if is_tray_open() and Input.is_action_just_pressed(&"interact"):
-			close_tray()
-		elif is_ticket_rail_open() and Input.is_action_just_pressed(&"interact"):
+		if is_ticket_rail_open() and Input.is_action_just_pressed(&"interact"):
 			close_ticket_rail()
 		return
 	var choice: WorldInteraction = null if _left else _pick_interaction()
@@ -1050,27 +1120,19 @@ func _pick_interaction() -> WorldInteraction:
 		var at: Vector3 = _espresso_spot.prompt_position()
 		if not is_session_running():
 			options.append(_option("", espresso_closed_text, Callable(), at, distance))
-		elif not session.is_holding():
+		elif session.has_free_hand():
 			options.append(_option(espresso_verb, espresso_prompt, open_espresso, at, distance))
-		elif session.held_item().kind == CafeSession.ItemKind.DRINK:
-			options.append(_option(pour_away_verb, pour_away_prompt,
-					put_back, at, distance))
+		elif session.holds_drink():
+			options.append(_option(pour_away_verb, pour_away_prompt, pour_away, at, distance))
 		else:
-			options.append(_option("", espresso_hands_full_text, Callable(), at, distance))
+			options.append(_option("", hands_full_text, Callable(), at, distance))
 	if is_session_running():
-		if _tray_spot.is_in_reach(_witch):
-			var distance: float = _tray_spot.ground_distance(_witch)
-			if session.is_holding() and session.held_item().kind == CafeSession.ItemKind.DRINK:
-				options.append(_option(pour_away_verb, pour_away_prompt, put_back,
-						_tray_spot.prompt_position(), distance))
-			elif session.is_holding():
-				options.append(_option(put_back_verb, put_back_prompt, put_back,
-						_tray_spot.prompt_position(), distance))
-			elif not session.stock().is_empty() or not session.jinxed_stock().is_empty():
-				options.append(_option(counter_verb, counter_prompt, open_tray, _tray_spot.prompt_position(),
-						distance))
-			else:
-				options.append(_option("", counter_empty_text, Callable(), _tray_spot.prompt_position(), distance))
+		if session.holds_drink() and _sink_spot.is_in_reach(_witch):
+			options.append(_option(pour_away_verb, pour_away_prompt, pour_away, _sink_spot.prompt_position(),
+					_sink_spot.ground_distance(_witch)))
+		var tray: PastryTray = _trays.nearest_in_reach(_witch)
+		if tray != null:
+			options.append(_tray_option(tray))
 		if session.is_holding():
 			for table: CafeTable in _table_seats:
 				if table.is_in_reach(_witch) and _seat_for(table) >= 0:
@@ -1082,6 +1144,21 @@ func _pick_interaction() -> WorldInteraction:
 		if best == null or option.distance < best.distance:
 			best = option
 	return best
+
+
+## What [param tray] offers now: take one with a hand free (or "empty"), put one back with both hands full when she
+## holds that pastry, else "hands full".
+func _tray_option(tray: PastryTray) -> WorldInteraction:
+	var distance: float = tray.ground_distance(_witch)
+	var at: Vector3 = tray.prompt_position()
+	if session.has_free_hand():
+		var left: int = session.jinxed_of(tray.recipe_id) if tray.jinxed else session.stock_of(tray.recipe_id)
+		if left > 0:
+			return _option(take_verb, take_prompt, use_tray.bind(tray), at, distance)
+		return _option("", tray_empty_text, Callable(), at, distance)
+	if session.holds_pastry(tray.recipe_id, tray.jinxed):
+		return _option(put_back_verb, put_back_prompt, use_tray.bind(tray), at, distance)
+	return _option("", hands_full_text, Callable(), at, distance)
 
 
 func _option(verb: String, text: String, action: Callable, at: Vector3, distance: float) -> WorldInteraction:
@@ -1133,6 +1210,8 @@ func _refresh_status() -> void:
 			_sign.modulate = closed_sign_color
 			_hud.show_closed(last_orders_status)
 		return
+	if session.has_clock():
+		_hud.get_shift_clock().show_time(session.time_left(), session.time_left_ratio())
 	var text: String
 	if session.guests_total() > 0:
 		text = guests_status.format({"arrived": session.guests_arrived(), "total": session.guests_total(),

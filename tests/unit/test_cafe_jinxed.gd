@@ -18,6 +18,7 @@ func before_each() -> void:
 	_settings.serve_fail_factor = 0.5
 	_settings.table_service_money_bonus = 0.5
 	_settings.jinx_love_price_multiplier = 2.0
+	_settings.cafe_shift_seconds = 0.0
 	_bun = RecipeData.new()
 	_bun.id = &"bun"
 	_bun.walk_in_price = 3
@@ -48,7 +49,7 @@ func test_a_guest_may_order_a_pastry_whose_only_stock_is_jinxed() -> void:
 	assert_eq(sat.recipe_id, &"bun")
 	assert_true(session.pick_up(&"bun").is_empty(), "no normal bun to take")
 	assert_eq(session.pick_up(&"bun", true)[0].kind, E.PICKED_UP)
-	assert_true(session.held_item().jinxed)
+	assert_true(session.held_items()[0].jinxed)
 	assert_eq(session.jinxed_of(&"bun"), 1)
 
 
@@ -71,7 +72,7 @@ func test_always_hated_fails_the_bubble_unpaid() -> void:
 	assert_not_null(failed, "hated: the bubble fails")
 	assert_true(failed.jinxed)
 	assert_eq(failed.obols, 0, "unpaid")
-	assert_eq(failed.popularity_delta, -Popularity.fail_amount(_settings), "like a wrong item")
+	assert_eq(failed.popularity_delta, -Popularity.fail_amount(_settings), "like an expired bubble")
 	var entry: ShopCustomer = failed.to_shop_entry()
 	assert_true(entry.jinxed, "the jinxed pastry leaves the jinxed stock")
 	assert_eq(entry.taken, 1)

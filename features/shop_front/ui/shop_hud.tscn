@@ -4,7 +4,7 @@
 [ext_resource type="PackedScene" path="res://core/ui/day_hud.tscn" id="2"]
 [ext_resource type="Script" path="res://features/shop_front/ui/coin_shower.gd" id="3"]
 [ext_resource type="PackedScene" path="res://core/ui/world_controls.tscn" id="10"]
-[ext_resource type="PackedScene" path="res://features/shop_front/ui/counter_tray.tscn" id="6"]
+[ext_resource type="PackedScene" path="res://features/shop_front/ui/shift_clock.tscn" id="6"]
 [ext_resource type="PackedScene" path="res://features/shop_front/ui/session_end_card.tscn" id="7"]
 [ext_resource type="PackedScene" path="res://features/shop_front/ui/held_item_badge.tscn" id="8"]
 [ext_resource type="PackedScene" path="res://features/shop_front/ui/ticket_rail.tscn" id="9"]
@@ -93,7 +93,11 @@ mouse_filter = 2
 unique_name_in_owner = true
 layout_mode = 1
 
-[node name="HeldItemBadge" parent="." instance=ExtResource("8")]
+[node name="RightHand" parent="." instance=ExtResource("8")]
+unique_name_in_owner = true
+layout_mode = 0
+
+[node name="LeftHand" parent="." instance=ExtResource("8")]
 unique_name_in_owner = true
 layout_mode = 0
 
@@ -162,9 +166,17 @@ grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("3")
 
-[node name="CounterTray" parent="." instance=ExtResource("6")]
+[node name="ShiftClock" parent="." instance=ExtResource("6")]
 unique_name_in_owner = true
 layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -150.0
+offset_top = 228.0
+offset_right = -16.0
+offset_bottom = 280.0
+grow_horizontal = 0
 
 [node name="TicketRail" parent="." instance=ExtResource("9")]
 unique_name_in_owner = true
