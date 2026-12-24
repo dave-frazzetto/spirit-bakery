@@ -181,13 +181,43 @@ func test_motion_disabled() -> void:
 	assert_eq(home.duration, 0.0)
 
 
-func test_flat_row_has_kicks_only() -> void:
+func test_flat_row_has_kicks_and_reframes_only() -> void:
 	ctx.depth = false
 	ctx.acted_this_turn = true
-	ctx.frame_dirty = true
 	assert_true(ShotPlan.plan(_act(foe_a), ctx).is_none())
-	assert_true(ShotPlan.plan(_simple(CombatEvent.Type.PLAYER_TURN_STARTED), ctx).is_none())
+	assert_true(ShotPlan.plan(_simple(CombatEvent.Type.PLAYER_TURN_STARTED), ctx).is_none(), "no push-in to undo")
 	assert_eq(ShotPlan.plan(_dmg(foe_a, witch, 5), ctx).shot, CombatStage.Shot.KICK)
+	ctx.frame_dirty = true
+	assert_eq(ShotPlan.plan(_simple(CombatEvent.Type.ENEMY_SPAWNED), ctx).shot, CombatStage.Shot.HOME, "the flat row re-frames too")
+	assert_eq(ShotPlan.plan(_simple(CombatEvent.Type.PLAYER_TURN_STARTED), ctx).shot, CombatStage.Shot.HOME)
+
+
+func test_a_spawn_or_death_reframes_at_once_in_any_turn() -> void:
+	ctx.frame_dirty = true
+	for enemy_turn: bool in [false, true]:
+		ctx.enemy_turn = enemy_turn
+		for type: CombatEvent.Type in [CombatEvent.Type.ENEMY_SPAWNED, CombatEvent.Type.ENEMY_DIED]:
+			var home: ShotPlan.Result = ShotPlan.plan(_simple(type), ctx)
+			assert_eq(home.shot, CombatStage.Shot.HOME)
+			assert_almost_eq(home.duration, minf(settings.home_ease_seconds, settings.max_added_seconds), 0.0001)
+	ctx.speed = 4.0
+	assert_lt(ShotPlan.plan(_simple(CombatEvent.Type.ENEMY_SPAWNED), ctx).duration, minf(settings.home_ease_seconds, settings.max_added_seconds),
+			"scaled by the playback speed")
+	ctx.frame_dirty = false
+	assert_true(ShotPlan.plan(_simple(CombatEvent.Type.ENEMY_DIED), ctx).is_none(), "nothing changed (the last enemy fell): no shot")
+
+
+func test_instant_or_still_camera_snaps_the_reframe() -> void:
+	ctx.frame_dirty = true
+	ctx.instant = true
+	var snap: ShotPlan.Result = ShotPlan.plan(_simple(CombatEvent.Type.ENEMY_SPAWNED), ctx)
+	assert_eq(snap.shot, CombatStage.Shot.HOME, "instant play still re-frames")
+	assert_eq(snap.duration, 0.0)
+	ctx.instant = false
+	ctx.motion_disabled = true
+	snap = ShotPlan.plan(_simple(CombatEvent.Type.ENEMY_DIED), ctx)
+	assert_eq(snap.shot, CombatStage.Shot.HOME)
+	assert_eq(snap.duration, 0.0)
 
 
 func test_fight_ended_has_no_shot() -> void:

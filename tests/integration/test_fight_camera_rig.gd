@@ -222,3 +222,58 @@ func test_push_in_and_ease_home_do_nothing_after_release() -> void:
 	assert_true(_rig.ease_home(0.1) == null)
 	assert_true(_cam.global_position.is_equal_approx(at))
 #endregion
+
+
+#region Re-frame on spawn and death (every living enemy stays on screen)
+func _assert_in_frame(pose: FightCameraPose, points: Array[Vector3], label: String) -> void:
+	var size: Vector2 = _cam.get_viewport().get_visible_rect().size
+	var rect: Rect2 = _cam.get_settings().frame_rect
+	for p: Vector3 in points:
+		var px: Vector2 = _rig.screen_point(pose, p)
+		assert_true(px.is_finite(), label)
+		assert_true(rect.grow(0.01).has_point(px / size), "%s: %s at %s is inside the play area" % [label, p, px / size])
+
+
+func test_a_far_spawn_pulls_back_and_a_death_comes_back_in() -> void:
+	await _rig.go_home(_points(), false, 0.0)
+	var before: float = _rig.get_home().distance
+	var grown: Array[Vector3] = _points()
+	grown.append_array([Vector3(9, 0, -6), Vector3(9, 1.2, -6)] as Array[Vector3])
+	var kept: Array[Vector3] = grown.duplicate()
+	_rig.ease_home(0.0, grown, false)
+	assert_eq(grown, kept, "the re-frame never moves a point")
+	assert_gt(_rig.get_home().distance, before, "the camera pulls back")
+	assert_true(_rig.get_home().fits)
+	assert_true(_rig.is_at_home())
+	_assert_in_frame(_rig.get_home(), grown, "after the spawn")
+	_rig.ease_home(0.0, _points(), false)
+	assert_almost_eq(_rig.get_home().distance, before, 0.01, "after the death the camera comes back in")
+
+
+func test_the_flat_row_reframes_with_the_follow_lens() -> void:
+	await _rig.go_flat(_points(), 0.0)
+	assert_true(_rig.is_active())
+	assert_true(_rig.is_flat())
+	assert_true(_cam.lens_is_follow(), "the flat row keeps the follow tilt and field of view")
+	assert_true(_cam.global_position.is_equal_approx(_cam.framing_position(_points())), "the same framing as the old flat row")
+	var before: float = _rig.get_home().distance
+	var grown: Array[Vector3] = _points()
+	grown.append_array([Vector3(-9, 0, -6), Vector3(-9, 1.2, -6)] as Array[Vector3])
+	_rig.ease_home(0.0, grown, false)
+	assert_true(_cam.lens_is_follow())
+	assert_gt(_rig.get_home().distance, before)
+	_rig.ease_home(0.0, _points(), false)
+	assert_almost_eq(_rig.get_home().distance, before, 0.01)
+	await _rig.release(0.0)
+	assert_false(_rig.is_flat())
+	assert_true(_cam.is_following())
+
+
+func test_a_group_too_wide_for_the_farthest_distance_does_not_fit() -> void:
+	_settings.max_distance = 6.0
+	var wide: Array[Vector3] = _points()
+	wide.append_array([Vector3(60, 0, -6), Vector3(-60, 0, -6)] as Array[Vector3])
+	var pose: FightCameraPose = _rig.home_pose(wide, false)
+	assert_false(pose.fits, "past the safety net the fit fails (and go_home / ease_home warn)")
+	assert_almost_eq(pose.distance, 6.0, 0.01)
+#endregion

@@ -109,7 +109,8 @@ func add_enemy_actor(_slot: int, _near_slot: int, _enemy: EnemyData) -> void:
 
 ## The camera moment [param shot] on [param slot], [param intensity] and [param duration] already scaled by
 ## [ShotPlan] (ENEMY_ACT: push strength 0..1 towards the enemy in the slot; KICK: camera offset amplitude; HOME:
-## re-frame from the living actors if needed, then ease back to the home shot). A shot never waits for the camera.
+## re-frame from the living actors if needed (pulling back until everyone fits, never moving an actor), then ease
+## back to the home shot). A shot never waits for the camera.
 func play_shot(_shot: int, _slot: int, _intensity: float, _duration: float) -> void:
 	pass
 
@@ -131,7 +132,8 @@ func is_depth_staged() -> bool:
 	return false
 
 
-## True when the actors changed (an enemy spawned) and the home shot must re-frame at the next player turn.
+## True when the living group changed (an enemy spawned or died) and the home shot must re-frame: [ShotPlan] asks
+## for it at once, on the spawn or death itself, in every formation.
 func is_frame_dirty() -> bool:
 	return false
 

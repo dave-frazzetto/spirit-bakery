@@ -339,8 +339,9 @@ func is_exploring() -> bool:
 ## [method plan_fight] chose while the camera glides to frame them, feet to head, in the open space of the combat
 ## overlay ([member CameraSettings.frame_rect]). In a depth formation the party faces away and the camera takes
 ## the still home shot behind it ([FightCameraRig]); in the flat row (or when nothing fits and nobody moves) the
-## camera is exactly the old one. Obi stays in the formation until [method release_camera]. Awaitable;
-## [param seconds] <= 0 jumps.
+## camera frames them with the follow lens ([method FightCameraRig.go_flat]). Either way the rig holds the camera, so a
+## spawn or a death re-frames it ([method WorldCombatStage.play_shot]). Obi stays in the formation until
+## [method release_camera]. Awaitable; [param seconds] <= 0 jumps.
 func frame_fight(enemy: WorldEnemy, seconds: float) -> void:
 	_witch.stop()
 	_end_fade_staging(0.0)
@@ -362,6 +363,7 @@ func frame_fight(enemy: WorldEnemy, seconds: float) -> void:
 	var lift: float = layout.badge_back_row_lift if _fight_plan.is_depth() and layout.enemy_badges_above else 0.0
 	var points: Array[Vector3] = _frame_points(actors, targets, lift, _back_row_z(targets))
 	var fade_seconds: float = minf(seconds, layout.fade_out_seconds) if seconds > 0.0 else 0.0
+	_fight_rig.fit_warning_context = _fit_context(enemy)
 	if _fight_plan.is_depth():
 		var mirrored: bool = _fight_plan.variant == FightFormation.Variant.DEPTH_MIRRORED
 		var home: FightCameraPose = _fight_rig.home_pose(points, mirrored)
@@ -369,12 +371,21 @@ func frame_fight(enemy: WorldEnemy, seconds: float) -> void:
 		_backdrop.show_for_fight(fade_seconds)
 		await _fight_rig.go_home(points, mirrored, seconds)
 	else:
-		# The flat row keeps today's camera: bystanders fade, props do not.
+		# The flat row keeps the follow lens: bystanders fade, props do not.
 		_apply_fades(enemy, actors, targets, null, layout, fade_seconds)
-		await _camera.frame_points(points, seconds)
+		await _fight_rig.go_flat(points, seconds)
 	# The hops end inside [param seconds]; wait out any rounding so the fight starts with everyone settled.
 	while is_inside_tree() and _any_hopping(actors):
 		await get_tree().process_frame
+
+
+## "room / encounter" of [param enemy]'s fight, named by the camera's cannot-fit warning.
+func _fit_context(enemy: WorldEnemy) -> String:
+	var room: String = String(_layout.name) if _layout != null else String(name)
+	var encounter: String = "?"
+	if enemy != null:
+		encounter = enemy.encounter.resource_path.get_file() if enemy.encounter != null and not enemy.encounter.resource_path.is_empty() else String(enemy.name)
+	return "room %s, encounter %s" % [room, encounter]
 
 
 ## The formation of [param enemy]'s fight (see [FightFormation.plan]): depth (two rows of enemies north of the
@@ -478,6 +489,8 @@ func make_combat_stage(enemy: WorldEnemy) -> CombatStage:
 		var obstacles: Array[Rect2] = _obstacle_rects(enemy, solids)
 		stage.place_ok = func(p: Vector3) -> bool:
 			return FightFormation.is_clear(Rect2(p.x - 0.4, p.z - 0.4, 0.8, 0.8), walkable, obstacles)
+	# Without spawn places a spawn joins the end of the row, one row spacing out (the camera pulls back to fit).
+	stage.spawn_row_step = s.enemy_spacing * (enemy.get_size_scale() if enemy != null else 1.0) * (plan.spacing_scale if plan != null else 1.0)
 	stage.rig = _fight_rig
 	stage.slide_enabled = s.badge_slide_enabled
 	stage.slide_gap = Vector2(s.badge_slide_gap_x_px, s.badge_slide_gap_y_px)
@@ -492,7 +505,7 @@ func make_combat_stage(enemy: WorldEnemy) -> CombatStage:
 	return stage
 
 
-## True when the fight camera is exactly on the home shot (tests; false outside a depth fight).
+## True when the fight camera is exactly on the held shot of the fight (depth or flat row; tests).
 func is_camera_at_home() -> bool:
 	return _fight_rig != null and _fight_rig.is_at_home()
 
@@ -1006,9 +1019,10 @@ func _apply_fades(enemy: WorldEnemy, actors: Array[PlaceholderBillboard], target
 	_update_prop_fades(boxes, _fight_cameras(home, boxes), layout, seconds)
 
 
-## After a spawn re-frame: the actors and the home shot changed, so the props in the way are found again.
+## After a re-frame (spawn or death): the actors and the home shot changed, so the props in the way are found again.
+## Depth fights only: the flat row never fades props.
 func _refresh_fades(stage: WorldCombatStage) -> void:
-	if stage != _combat_stage or _fight_rig == null or _fight_rig.get_home() == null:
+	if stage != _combat_stage or not stage.depth or _fight_rig == null or _fight_rig.get_home() == null:
 		return
 	var layout: FightLayoutSettings = fight_layout if fight_layout != null else FightLayoutSettings.new()
 	if not layout.fades_enabled:
