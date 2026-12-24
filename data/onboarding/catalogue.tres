@@ -115,14 +115,14 @@ owner_paths = Array[String](["res://features/pastry_time/", "res://core/data_typ
 [sub_resource type="Resource" id="m_cafe_serving"]
 script = ExtResource("2")
 id = &"cafe_serving"
-summary = "The witch opens the shop at its sign; guests order in bubbles with patience clocks; she carries pastries and drinks from the counter to their tables; a jinxed pastry (its own tray stack) makes the guest hate it (leaves unpaid) or love it (pays double)."
-owner_paths = Array[String](["res://features/shop_front/logic/cafe_session.gd", "res://features/shop_front/logic/cafe_bridge.gd", "res://features/shop_front/shop_front.gd", "res://data/bakery/bakery_settings.tres"])
+summary = "The witch opens the shop at its sign for a two-minute shift (the corner clock); guests order in bubbles with patience clocks; with two hands she takes pastries from the counter trays and drinks and hands a table everything it asked for (a wrong item is never served); a jinxed pastry (its own tray) makes the guest hate it (leaves unpaid) or love it (pays double)."
+owner_paths = Array[String](["res://features/shop_front/logic/cafe_session.gd", "res://features/shop_front/logic/cafe_bridge.gd", "res://features/shop_front/shop_front.gd", "res://features/shop_front/world/counter_trays.gd", "res://features/shop_front/ui/shift_clock.gd", "res://data/bakery/bakery_settings.tres"])
 
 [sub_resource type="Resource" id="m_popularity"]
 script = ExtResource("2")
 id = &"popularity"
-summary = "Served guests raise the shop's popularity, failed ones lower it; popularity scales how many guests come and how fast."
-owner_paths = Array[String](["res://core/day/popularity.gd", "res://data/bakery/bakery_settings.tres"])
+summary = "Served guests raise the shop's popularity; a bubble whose patience runs out (or a hated jinxed pastry) lowers it; popularity scales how many guests come and how fast."
+owner_paths = Array[String](["res://core/day/popularity.gd", "res://features/shop_front/logic/cafe_session.gd", "res://data/bakery/bakery_settings.tres"])
 
 [sub_resource type="Resource" id="m_espresso"]
 script = ExtResource("2")
