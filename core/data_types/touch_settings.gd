@@ -27,6 +27,12 @@ const DEFAULT_PATH := "res://data/ui/touch_settings.tres"
 @export_group("Combat")
 ## Scale of a selected (tapped) hand card, grown from its bottom edge so its text is readable.
 @export_range(1.0, 2.5, 0.05) var selected_card_scale: float = 1.25
+## How far above the finger (game pixels) a dragged aiming card measures its nearest-enemy aim and draws the arrow
+## tip, so the thumb does not cover the enemy it aims at.
+@export_range(0.0, 300.0, 1.0) var aim_thumb_offset: float = 90.0
+## A tap with an aiming card selected plays it on the nearest enemy when the tap is inside an enemy's zone or
+## within this many pixels of that enemy's aim point; farther (HUD buttons, empty corners) it just puts the card back.
+@export_range(0.0, 1200.0, 10.0) var tap_aim_reach: float = 320.0
 
 @export_group("Rendering")
 ## 3D render scale on touch devices (the UI stays sharp): phone screens are small and dense, their GPUs weak.

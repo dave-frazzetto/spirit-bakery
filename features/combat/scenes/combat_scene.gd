@@ -129,6 +129,10 @@ const SPEED_CHOICES: Array[float] = [1.0, 2.0, 4.0, 0.0]
 ## Where the aim arrow snaps on an enemy's body in standalone mode, as a fraction of the body height from its top
 ## (below the middle, so the arrowhead leaves the name drawn on the body readable).
 @export_range(0.0, 1.0) var aim_snap_body_height: float = 0.8
+## Nearest-enemy aim (mouse and touch): once a dragged aiming card points at an enemy, another enemy takes over
+## only when the pointer is at least this fraction nearer to it (0.15 = 15% nearer), so the arrow does not
+## flicker between two enemies standing close ([AimPicker]).
+@export_range(0.0, 0.9, 0.01) var aim_stickiness: float = 0.15
 ## How long the Victory / Defeat banner stays in overlay mode before [signal combat_finished] (a click skips it).
 @export_range(0.0, 10.0) var overlay_banner_seconds: float = 1.0
 ## Opacity of the full-screen dim behind the Victory / Defeat banner in overlay mode (the actors stay visible).
@@ -233,6 +237,8 @@ var _playing: Array[CombatEvent] = []
 var _playing_index: int = -1
 ## The drop zone of every enemy (aiming a play at it), by zone id.
 var _aim_zones: Dictionary[StringName, Combatant] = {}
+## The enemy the dragged aiming card points at (the sticky pick of [method _resolve_aim]; null when none).
+var _aim_pick: Combatant
 ## Touch mode: the hand card the player tapped (selected: grown, previewed; a tap on a zone plays it).
 var _touch_selected: HandCard
 ## Touch mode: where the current finger went down (INF when none) and the hand card under it (null when none).
@@ -310,6 +316,9 @@ func _process(delta: float) -> void:
 	if is_overlay():
 		_follow_anchors(delta, instant)
 	if _drag.is_dragging():
+		# Enemies move on screen (the fight camera reframes, spawns join): the nearest one is picked again
+		# against where they stand now.
+		_drag.refresh()
 		_update_aim_arrow(_drag.get_pointer())
 	_update_obi_juice(delta)
 	_place_paw_button()
@@ -782,7 +791,8 @@ func _add_enemy_view(enemy: Combatant, slot: int) -> CombatantView:
 		view.set_split_badges(_stage.splits_badges(slot))
 	var zone_id := StringName(ZONE_AIM_PREFIX + str(slot))
 	_aim_zones[zone_id] = enemy
-	_drag.register_zone(zone_id, view.get_drop_area(), _aim_zone_margins(slot))
+	# Resolvable: for a card that aims, the nearest enemy decides ([method _resolve_aim]), not this rect.
+	_drag.register_zone(zone_id, view.get_drop_area(), _aim_zone_margins(slot), true)
 	view.set_hover_margins(_aim_zone_margins(slot))
 	return view
 
@@ -986,6 +996,8 @@ func _start_drag(hand_card: HandCard, pointer: Vector2) -> void:
 	_dragged = hand_card
 	hand_card.set_dragging(true)
 	_drag.fallback_zone = &"" if _card_aims(hand_card.index) else ZONE_SEQUENCE
+	_aim_pick = null
+	_drag.resolver = _resolve_aim if _card_aims(hand_card.index) else Callable()
 	_set_intent_tooltips_suppressed(true)
 	_drag.begin(hand_card.index, pointer, hand_card.get_card_control())
 
@@ -1011,6 +1023,7 @@ func _clear_drag_visuals() -> void:
 	if _dragged != null and is_instance_valid(_dragged):
 		_dragged.set_dragging(false)
 	_dragged = null
+	_aim_pick = null
 	_set_intent_tooltips_suppressed(false)
 	_mana_pool.clear_hint()
 	_sequence_column.clear_hint()
@@ -1018,18 +1031,56 @@ func _clear_drag_visuals() -> void:
 	_aim_arrow.hide_arrow()
 
 
-## Points the aim arrow from the dragged card to [param pointer], or to the enemy whose drop zone is under it.
-## Hidden while the pointer is still over the hand.
+## Points the aim arrow from the dragged card to the enemy it aims at (the nearest one, [method _resolve_aim]), or
+## to [param pointer] (on touch the point above the finger) when none can be aimed. Hidden while the pointer is
+## still over the hand.
 func _update_aim_arrow(pointer: Vector2) -> void:
 	if _dragged == null or not is_instance_valid(_dragged) or not _drag.is_dragging() or _drag.is_excluded(pointer) \
 			or not _card_aims(_dragged.index):
 		_aim_arrow.hide_arrow()
 		return
-	var tip: Vector2 = pointer
+	var tip: Vector2 = _aim_measure_point(pointer)
 	var zone_id: StringName = _drag.get_hover_zone()
 	if _aim_zones.has(zone_id) and _engine.can_aim(_aim_zones[zone_id]):
 		tip = _aim_snap_point(_aim_zones[zone_id])
 	_aim_arrow.point_at(_dragged.get_arrow_origin(), tip)
+
+
+## The drag's [member DragController.resolver] for a card that aims: the zone of the living, aimable enemy nearest
+## the pointer anywhere on the battlefield (on touch measured from a point above the finger), sticky to the enemy
+## picked before ([member aim_stickiness]); empty when no enemy can be aimed.
+func _resolve_aim(pointer: Vector2) -> StringName:
+	var zone_ids: Array[StringName] = []
+	var points: Array[Vector2] = []
+	_aim_candidates(zone_ids, points)
+	var current: int = -1
+	for i: int in zone_ids.size():
+		if _aim_zones[zone_ids[i]] == _aim_pick:
+			current = i
+	var picked: int = AimPicker.pick(_aim_measure_point(pointer), points, current, aim_stickiness)
+	_aim_pick = _aim_zones[zone_ids[picked]] if picked >= 0 else null
+	return zone_ids[picked] if picked >= 0 else &""
+
+
+## Fills [param zone_ids] and [param points] with every living, aimable enemy's zone and its aim point.
+func _aim_candidates(zone_ids: Array[StringName], points: Array[Vector2]) -> void:
+	for zone_id: StringName in _aim_zones:
+		var enemy: Combatant = _aim_zones[zone_id]
+		if enemy == null or not _engine.enemies.has(enemy) or not _engine.can_aim(enemy) or not _views.has(enemy) \
+				or not is_instance_valid(_views[enemy]):
+			continue
+		var point: Vector2 = _aim_snap_point(enemy)
+		if point.is_finite():
+			zone_ids.append(zone_id)
+			points.append(point)
+
+
+## The point a dragged card's aim is measured from: the pointer itself, or on touch a point
+## [member TouchSettings.aim_thumb_offset] above the finger, so the thumb does not cover the enemy.
+func _aim_measure_point(pointer: Vector2) -> Vector2:
+	if not InputMode.is_touch():
+		return pointer
+	return AimPicker.thumb_point(pointer, InputMode.settings.aim_thumb_offset)
 
 
 ## Where the arrowhead snaps on [param enemy]: low on its body ([member aim_snap_body_height]), or in overlay mode a point on its actor (from
@@ -1215,7 +1266,8 @@ func _mouse_unfocus_input(event: InputEvent) -> void:
 ## the order they are drawn, and the selected card is drawn grown over its neighbours). A tap on a hand card selects
 ## it (the hover of touch: grown, link hint, outcome preview, skull); a tap on the selected card puts it back; a
 ## finger sliding off a card drags it as the mouse does. With a card selected, a tap on the sequence column or an
-## enemy plays it there and a tap on the mana pool sacrifices it; a tap anywhere else puts it back. Playing is a
+## enemy plays it there (a card that aims: at the enemy nearest the tap, gaps between enemies included) and a tap
+## on the mana pool sacrifices it; a tap anywhere else puts it back. Playing is a
 ## second, deliberate gesture, so reading a card never plays it; a long press (inspect, tooltip) never plays.
 func _input(event: InputEvent) -> void:
 	if not InputMode.is_touch():
@@ -1324,12 +1376,28 @@ func touch_tap_at(point: Vector2) -> bool:
 	_select_touch_card(null)
 	if zone_id == ZONE_SACRIFICE:
 		return sacrifice_hand_card(index)
+	if zone_id != ZONE_SEQUENCE and _card_aims(index):
+		# The nearest enemy to the tap point itself (no thumb offset, no stickiness: a tap draws no arrow), when the
+		# tap lands on an enemy's zone or near enough an enemy; elsewhere (HUD buttons, empty corners) it only
+		# puts the card back.
+		var target: Combatant = _tap_aim_target(point, _aim_zones.has(zone_id))
+		return _play_card_at(index, target) if target != null else false
 	if zone_id == ZONE_SEQUENCE or _aim_zones.has(zone_id):
-		if _aim_zones.has(zone_id) and _card_aims(index):
-			return _play_card_at(index, _aim_zones[zone_id])
 		return play_hand_card(index)
 	return false
 #endregion
+
+
+## The enemy a tap at [param point] aims a selected card at: the nearest living, aimable one, when [param on_zone]
+## (the tap is inside an enemy's zone) or it is within [member TouchSettings.tap_aim_reach] of the tap; else null.
+func _tap_aim_target(point: Vector2, on_zone: bool) -> Combatant:
+	var zone_ids: Array[StringName] = []
+	var points: Array[Vector2] = []
+	_aim_candidates(zone_ids, points)
+	var picked: int = AimPicker.pick(point, points)
+	if picked < 0 or (not on_zone and point.distance_to(points[picked]) > InputMode.settings.tap_aim_reach):
+		return null
+	return _aim_zones[zone_ids[picked]]
 
 
 ## Right click on a hand card or its skull button: the same sacrifice as dropping it on the mana pool.
