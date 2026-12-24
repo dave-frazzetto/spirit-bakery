@@ -70,6 +70,7 @@ func _populate() -> void:
 	GameState.world_seed = 123456
 	GameState.ingredients = {&"test_flour": 3} as Dictionary[StringName, int]
 	GameState.crafted_goods = {&"test_bun": 2} as Dictionary[StringName, int]
+	GameState.jinxed_goods = {&"test_bun": 5} as Dictionary[StringName, int]
 	GameState.compost = {&"test_flour": 1, &"test_bun": 4} as Dictionary[StringName, int]
 	GameState.deck = _cards.duplicate()
 	GameState.familiars = {&"test_familiar": 2} as Dictionary[StringName, int]
@@ -92,6 +93,7 @@ func _populate() -> void:
 	entry.popularity_delta = 2
 	entry.taken_id = &"test_bun"
 	entry.taken = 1
+	entry.jinxed = true
 	GameState.shop_log = [entry] as Array[ShopCustomer]
 	var summary := DaySummary.new()
 	summary.day = 3
@@ -123,6 +125,7 @@ func test_round_trip_restores_every_field() -> void:
 	assert_eq(GameState.world_seed, 123456)
 	assert_eq(GameState.get_ingredient_count(&"test_flour"), 3)
 	assert_eq(GameState.get_crafted_count(&"test_bun"), 2)
+	assert_eq(GameState.get_jinxed_count(&"test_bun"), 5)
 	assert_eq(GameState.get_compost_count(&"test_bun"), 4)
 	assert_eq(GameState.deck, _cards)
 	assert_eq(GameState.familiars[&"test_familiar"], 2)
@@ -138,6 +141,7 @@ func test_round_trip_restores_every_field() -> void:
 	assert_eq(GameState.shop_log[0].obols, 15)
 	assert_eq(GameState.shop_log[0].popularity_delta, 2)
 	assert_eq(GameState.shop_log[0].taken_id, &"test_bun")
+	assert_true(GameState.shop_log[0].jinxed)
 	assert_eq(GameState.last_day_summary.day, 3)
 	assert_eq(GameState.last_day_summary.customers.size(), 1)
 	assert_eq(GameState.last_day_summary.leftovers[&"test_bun"], 1)
@@ -294,3 +298,12 @@ func test_unknown_discovered_ids_are_dropped_quietly() -> void:
 	assert_eq(GameState.from_dict(saved), "")
 	assert_eq(GameState.discovered_ingredients, [&"test_flour"] as Array[StringName])
 	assert_eq(GameState.recipes_seen, {&"test_bun": true} as Dictionary[StringName, bool])
+
+
+func test_a_save_from_before_jinxed_pastries_loads_with_none() -> void:
+	GameState.jinxed_goods = {&"test_bun": 2} as Dictionary[StringName, int]
+	var saved: Dictionary = _through_json(GameState.to_dict())
+	saved.erase("jinxed_goods")
+	GameState.start_new_game()
+	assert_eq(GameState.from_dict(saved), "")
+	assert_true(GameState.jinxed_goods.is_empty())

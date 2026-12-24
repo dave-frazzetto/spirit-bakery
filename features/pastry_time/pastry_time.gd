@@ -1,43 +1,43 @@
 class_name PastryTimeScene
 extends Control
-## Pastry Time (Night Shift SDD 11.6, 12, 13.5): the flashy title, Obi's dialogue, the warm-up (calibration)
-## bars and the scored song, then the meter holds and the result goes to the results screen.
+## Pastry Time (PRD pastry-time-timing-bar, ADR pastry-time-is-one-timing-bar-per-plan-slot-with-a-hand-made-bar-per-recipe):
+## the flashy title, Obi's intro (once per save, a story beat), then one timing bar per filled plan slot, in slot order,
+## over the big cauldron: the recipe's icon and name and "2 of 3" on top, its ingredients dropping into the cauldron
+## with little puffs while the pointer sweeps (decoration only), one press (space, click or tap) stops the pointer, no
+## retry. The zone it lands on ([TimingBar], the recipe's own [TimingBarData]) pops the pastry out with its count: gold
+## burst for Perfect, a smaller one for Good, a plain puff for normal, purple smoke for Jinxed. After
+## [member PastryTimeSettings.max_sweeps] sweeps without a press the bar resolves as normal. Then the results screen.
 ##
-## Beat clock: song time comes from the audio playback position (plus the time since the last mix, minus the
-## output latency) through [SongClock], never from frame time; the converging lines are drawn from it every frame
-## so they meet the cauldron on the beat as heard. The calibration offset shifts only the judgement.
-## Music is two sample-aligned stems in one [AudioStreamSynchronized] on one player (backing + main theme), so
-## seeking, pausing, the count-in duck and the end fade always treat both together and the clock reads one
-## playback position. The main theme is gated by [MelodyGate]: a missed note mutes it until the next note's
-## segment and plays the muffled wrong note once.
-## Every (re)start of play goes through a count-in of countdown_beats on the song's own beat: the music starts
-## that many beats early, softly, and presses before the resume point are ignored (SDD 12.6b).
+## The pointer is a pure function of the bar's elapsed seconds, counted in _process: the game menu pauses the tree, so
+## the pointer stops with it and simply goes on after Resume. The night shift song plays as one plain loop.
+## Fast forward (button or F) resolves every bar left as normal and goes to the results. The menu lists "Abandon the
+## shift" (nothing baked, nothing consumed).
 ##
-## Pause is the global GameMenu (Esc, its corner button, or losing focus): the song stops when the menu opens
-## (EventBus.game_menu_opened) and resumes after a count-in when it closes with Resume; the menu lists
-## "Abandon the shift". Fast forward (button or F) ends the shift at once with no score: grade Miss, no bonus.
-##
-## Test API (no audio needed): payload [constant KEY_INSTANT] skips the intro, dialogue and audio and waits for
-## [method finish_instantly]; payload [constant KEY_INSTANT_HIT_FRACTION] (or the static
-## [member auto_finish_hit_fraction] for tests that arrive through other scenes) finishes by itself.
+## Test API (no audio, no timing): payload [constant KEY_INSTANT] skips the title, the intro and the bars and waits
+## for [method finish_instantly]; payload [constant KEY_INSTANT_ZONES] (an Array of [enum TimingBarData.Zone], or the
+## static [member auto_finish_zone] for tests that arrive through other scenes) finishes by itself.
 
 signal phase_changed(phase: Phase)
+## A bar was resolved: slot [param index] landed on [param zone].
+signal bar_resolved(index: int, zone: TimingBarData.Zone)
 
-enum Phase { INTRO, DIALOGUE, CALIBRATION, SCORED, HOLD, DONE }
+enum Phase { INTRO, DIALOGUE, BARS, DONE }
+## Where the current bar is: ingredients dropping before the pointer moves, the pointer sweeping, the result popping.
+enum BarState { READY, SWEEP, RESULT }
 
-## bool: instant mode (no title, dialogue or audio); call [method finish_instantly].
+## bool: instant mode (no title, intro, bars or audio); call [method finish_instantly].
 const KEY_INSTANT := &"instant"
-## float 0..1: instant mode that finishes by itself with this fraction of notes hit.
-const KEY_INSTANT_HIT_FRACTION := &"instant_hit_fraction"
+## Array of zones (int): instant mode that finishes by itself with these zones, one per slot (missing = normal).
+const KEY_INSTANT_ZONES := &"instant_zones"
 const RESULTS_SCENE := &"shift_results"
 const BAKERY_SCENE := &"bakery"
+const ITEM_ICON: PackedScene = preload("res://core/ui/item_icon.tscn")
 
-## Tests that reach this scene through another scene set this to a hit fraction (0..1) so every shift finishes
-## instantly; negative = normal play.
-static var auto_finish_hit_fraction: float = -1.0
+## Tests that reach this scene through another scene set this to a zone so every bar of the shift lands on it and the
+## shift finishes instantly; negative = normal play.
+static var auto_finish_zone: int = -1
 
-@export var song: SongData = preload("res://data/night_shift/song.tres")
-@export var balance: RhythmBalance = preload("res://data/night_shift/rhythm_balance.tres")
+@export var settings: PastryTimeSettings = preload("res://data/night_shift/pastry_time_settings.tres")
 ## Plan used when the scene runs without a pending shift (F6).
 @export var fallback_recipe: RecipeData = preload("res://data/recipes/plain_bun.tres")
 ## Pastries of [member fallback_recipe] in that plan.
@@ -45,29 +45,38 @@ static var auto_finish_hit_fraction: float = -1.0
 @export var instant_mode: bool = false
 @export_group("Feel")
 ## Seconds the title stays up after popping in.
-@export_range(0.0, 5.0) var title_hold_sec: float = 1.4
-## Music volume at the start of a count-in (it fades up to full on the resume beat).
-@export_range(-40.0, 0.0) var countdown_duck_db: float = -14.0
-@export_range(0.0, 3.0) var end_fade_sec: float = 0.8
-@export var tick_frequency_hz: float = 1320.0
-@export var hit_text: String = "Hit!"
-@export var miss_text: String = "Miss"
-@export var warmup_text: String = "Nice!"
-@export var hit_color: Color = Color(1.0, 0.85, 0.35)
-@export var miss_color: Color = Color(0.75, 0.68, 0.78)
-@export var warmup_color: Color = Color(0.65, 0.85, 1.0)
+@export_range(0.0, 5.0) var title_hold_sec: float = 0.9
+## Seconds between two ingredients dropping into the cauldron.
+@export_range(0.1, 3.0) var drop_every_sec: float = 0.45
+## Seconds an ingredient takes to fall into the cauldron.
+@export_range(0.1, 3.0) var drop_fall_sec: float = 0.55
+@export_range(0.0, 3.0) var music_fade_sec: float = 0.6
+## "%d of %d": this bar and the number of bars.
+@export var progress_format: String = "%d of %d"
+@export var perfect_text: String = "Perfect!"
+@export var good_text: String = "Good!"
+@export var normal_text: String = "Baked"
+@export var jinxed_text: String = "Jinxed!"
+@export var smoke_color: Color = Color(0.55, 0.22, 0.72, 0.85)
+@export var dust_color: Color = Color(0.95, 0.92, 1.0, 0.7)
 ## Label of the game menu's scene action that leaves without baking.
 @export var abandon_text: String = "Abandon the shift"
+## Touch mode: the hint below the stage (the desktop hint is the Hint label's text in the scene).
+@export var touch_hint: String = "TAP anywhere: stop the spoon    II: menu"
 
 @onready var _music: AudioStreamPlayer = %Music
-@onready var _tick: AudioStreamPlayer = %Tick
-@onready var _miss_sound: AudioStreamPlayer = %MissSound
-@onready var _lanes: NoteLanes = %Lanes
 @onready var _cauldron: Cauldron = %Cauldron
-@onready var _meter_view: BakingMeterView = %Meter
-@onready var _feedback: Label = %Feedback
-@onready var _countdown: Label = %Countdown
-@onready var _phase_label: Label = %PhaseLabel
+@onready var _bar_view: TimingBarView = %Bar
+@onready var _recipe_icon: ItemIcon = %RecipeIcon
+@onready var _recipe_name: Label = %RecipeName
+@onready var _progress: Label = %Progress
+@onready var _drops: Control = %Drops
+@onready var _puffs: PuffFx = %Puffs
+@onready var _fireworks: FireworksFx = %Fireworks
+@onready var _pop: Control = %Pop
+@onready var _pop_icon: ItemIcon = %PopIcon
+@onready var _pop_count: Label = %PopCount
+@onready var _result_label: Label = %ResultLabel
 @onready var _hint: Label = %Hint
 @onready var _title: Control = %Title
 @onready var _title_label: Label = %TitleLabel
@@ -78,42 +87,32 @@ static var auto_finish_hit_fraction: float = -1.0
 
 var _phase: Phase = Phase.INTRO
 var _plan: ShiftPlan
-var _clock: SongClock
-var _judge: RhythmJudge
-var _calibration: Calibration
-var _meter: BakingMeter
-var _calibration_count: int = 0
+## One zone per resolved slot, in slot order.
+var _zones: Array[int] = []
+var _index: int = 0
+var _bar: TimingBarData
+var _bar_state: BarState = BarState.READY
+## Seconds the pointer has swept on the current bar (only while sweeping, only while the tree runs).
+var _elapsed: float = 0.0
+## Seconds in the current bar state.
+var _state_time: float = 0.0
+var _drop_timer: float = 0.0
+var _drop_index: int = 0
 var _instant: bool = false
-var _instant_fraction: float = -1.0
-var _playing: bool = false
-var _paused: bool = false
-var _paused_beat: float = 0.0
-## Beat where the current count-in ends and presses count again.
-var _resume_beat: float = 0.0
-var _last_count: int = 0
-var _song_time: float = 0.0
-var _output_latency: float = 0.0
-## Wall-clock reference of the current play segment (fallback when the audio position is unavailable).
-var _segment_time: float = 0.0
-var _segment_usec: int = 0
-## Last raw audio position seen by the clock (re-anchors the fallback only while the audio advances).
-var _last_raw_position: float = -1.0
-## Runtime stream mixing the backing (stream 0) and the main theme (stream 1); null without a melody stem.
-var _stems: AudioStreamSynchronized
-## Current linear gain of the main-theme stem (faded toward the gate's target every frame).
-var _melody_gain: float = 1.0
-## Process frame of the last miss feedback (a burst of misses and stray presses in one frame is one feedback).
-var _miss_feedback_frame: int = -1
-var _feedback_tween: Tween
-var _cauldron_tween: Tween
+var _instant_zones: Array = []
+var _instant_auto: bool = false
+var _desktop_hint: String = ""
 var _title_tween: Tween
+var _pop_tween: Tween
+var _cauldron_tween: Tween
 
 
 func receive_payload(payload: Dictionary) -> void:
 	_instant = bool(payload.get(KEY_INSTANT, false))
-	if payload.has(KEY_INSTANT_HIT_FRACTION):
+	if payload.has(KEY_INSTANT_ZONES):
 		_instant = true
-		_instant_fraction = float(payload[KEY_INSTANT_HIT_FRACTION])
+		_instant_auto = true
+		_instant_zones = (payload[KEY_INSTANT_ZONES] as Array).duplicate()
 
 
 func _exit_tree() -> void:
@@ -126,44 +125,28 @@ func _ready() -> void:
 	_desktop_hint = _hint.text
 	_fast_forward_button.pressed.connect(fast_forward)
 	GameMenu.add_scene_action(abandon_text, abandon)
-	EventBus.game_menu_opened.connect(_on_game_menu_opened)
-	EventBus.game_menu_closed.connect(_on_game_menu_closed)
 	InputMode.mode_changed.connect(func(_touch: bool) -> void: _refresh_hint())
 	_refresh_hint()
 	_plan = GameState.pending_shift
-	# A quit mid-song means the shift never happened: Continue lands in the bakery, nothing consumed, no autosave here.
+	# A quit mid-shift means it never happened: Continue lands in the bakery, nothing consumed, no autosave here.
 	SaveScenes.register(self, &"pastry_time", func() -> Dictionary: return {}, &"bakery")
-	if _plan == null:
+	if _plan == null or _plan.is_empty():
 		_plan = ShiftPlan.of(fallback_recipe, fallback_count)
-	_clock = SongClock.new(song)
-	_meter = BakingMeter.new(balance)
-	_meter_view.setup(balance)
-	_meter_view.set_level(0.0, false)
-	_meter.changed.connect(func(level: float) -> void: _meter_view.set_level(level))
-	_calibration = Calibration.new(song, balance.min_calibration_presses, balance.max_calibration_offset_ms)
-	_judge = RhythmJudge.new(song, balance, GameState.last_calibration_offset_sec)
-	_calibration_count = SongClock.calibration_beats(song)
-	var beats := PackedFloat32Array()
-	for b: int in _calibration_count:
-		beats.append(float(b))
-	beats.append_array(_judge.note_beats())
-	_lanes.setup(beats, _calibration_count, balance.lead_time_beats)
-	_lanes.set_beat(-INF)
-	_setup_music()
-	_tick.stream = TickSound.make(tick_frequency_hz)
-	_output_latency = AudioServer.get_output_latency()
-	_feedback.modulate.a = 0.0
-	_countdown.modulate.a = 0.0
-	_phase_label.text = ""
-	if instant_mode or _instant or auto_finish_hit_fraction >= 0.0:
+	_pop.modulate.a = 0.0
+	_result_label.modulate.a = 0.0
+	_show_slot(0)
+	if instant_mode or _instant or auto_finish_zone >= 0:
 		_instant = true
 		_title.hide()
 		_title_cauldron.animated = false
-		if _instant_fraction < 0.0 and auto_finish_hit_fraction >= 0.0:
-			_instant_fraction = auto_finish_hit_fraction
-		if _instant_fraction >= 0.0:
-			finish_instantly.call_deferred(_instant_fraction)
+		if not _instant_auto and auto_finish_zone >= 0:
+			_instant_auto = true
+			for i: int in _plan.slots.size():
+				_instant_zones.append(auto_finish_zone)
+		if _instant_auto:
+			finish_instantly.call_deferred(_instant_zones)
 		return
+	_start_music()
 	_run_intro()
 
 
@@ -182,54 +165,66 @@ func get_plan() -> ShiftPlan:
 	return _plan
 
 
-func is_paused() -> bool:
-	return _paused
-
-
 func is_instant() -> bool:
 	return _instant
 
 
-func get_meter_level() -> float:
-	return _meter.level
+## The slot whose bar runs now.
+func current_index() -> int:
+	return _index
 
 
-func get_judge() -> RhythmJudge:
-	return _judge
+func get_bar_state() -> BarState:
+	return _bar_state
 
 
-## Ends the shift at once as if [param hit_fraction] of the scored notes were hit (spread evenly over the song),
-## builds the result and routes to the results screen. Works headless with no audio.
-func finish_instantly(hit_fraction: float = 1.0) -> void:
+## The zones resolved so far, one per slot in slot order.
+func get_zones() -> Array[int]:
+	return _zones.duplicate()
+
+
+## The pointer's position on the current bar (0..1).
+func get_pointer() -> float:
+	return _bar_view.pointer()
+
+
+## Ends the shift at once with [param zones], one per slot (missing ones are normal), builds the result and routes to
+## the results screen. Works headless with no audio.
+func finish_instantly(zones: Array = []) -> void:
 	if _phase == Phase.DONE:
 		return
-	_stop_play()
-	var level: float = RhythmTiming.meter_after(RhythmTiming.hit_pattern(_judge.note_count(), hit_fraction), balance)
-	_meter.level = level
-	_meter_view.set_level(level, false)
+	_zones.clear()
+	for zone: Variant in zones:
+		_zones.append(clampi(int(zone), 0, TimingBarData.Zone.size() - 1))
 	_finish()
 
 
-## Jumps straight into the scored part at [param beat] (count-in first), skipping title, dialogue and warm-up.
-## For screenshots and manual testing.
-func skip_to_scored(beat: float = -1.0) -> void:
-	_title.hide()
-	_stage.modulate.a = 1.0
+## Skips the title and the intro and starts the bars now (screenshots and manual testing).
+func skip_to_bars() -> void:
 	if _title_tween != null:
 		_title_tween.kill()
-	_begin_scored()
-	var start: float = maxf(SongClock.scored_start_beat(song), beat)
-	# Notes before the jump count as already judged (silently), as after a real rewind.
-	for i: int in _judge.advance(SongClock.beat_to_time(song, start) - _judge.window_sec() - 0.001 + _judge.offset()):
-		_lanes.hide_note(_calibration_count + i)
-	_meter.reset()
-	_start_from(start)
+	_title.hide()
+	_title_cauldron.animated = false
+	_stage.modulate.a = 1.0
+	StoryDirector.cancel()
+	_start_bars()
 
 
-## Shows [param level] on the meter (screenshots and tests).
-func set_meter_level(level: float, animate: bool = false) -> void:
-	_meter.level = clampf(level, 0.0, 1.0)
-	_meter_view.set_level(_meter.level, animate)
+## Puts the current bar's pointer at [param elapsed] seconds and holds it there (screenshots).
+func hold_pointer_at(elapsed: float) -> void:
+	_bar_state = BarState.SWEEP
+	_elapsed = elapsed
+	_bar_view.set_pointer(TimingBar.pointer_at(_bar, _elapsed))
+	set_process(false)
+
+
+## The press: stops the pointer on the current bar. True when it was used (any press during the bars is used).
+func press() -> bool:
+	if _phase != Phase.BARS:
+		return false
+	if _bar_state == BarState.SWEEP:
+		_resolve(TimingBar.press(_bar, _elapsed))
+	return true
 #endregion
 
 
@@ -247,14 +242,14 @@ func _run_intro() -> void:
 	_set_phase(Phase.DIALOGUE)
 	while DialogueManager.is_playing():
 		await DialogueManager.timeline_finished
-	# Obi's intro (a touch variant on touch screens) is a story beat.
+	# Obi's intro (a touch variant on touch screens) is a story beat, once per save.
 	await StoryDirector.fire(StoryTriggers.PASTRY_TIME_STARTED, {StoryTriggers.TOUCH: InputMode.is_touch()})
 	if not is_inside_tree() or _phase != Phase.DIALOGUE:
 		return
-	_start_calibration()
+	_start_bars()
 
 
-## Big, bouncy, glowing "Pastry Time!" with a hot, stirring cauldron (SDD 11.6). Returns when it has gone.
+## Big, bouncy, glowing "Pastry Time!" with a hot, stirring cauldron. Returns when it has gone.
 func _play_title() -> void:
 	_title.modulate.a = 0.0
 	_title.show()
@@ -265,355 +260,112 @@ func _play_title() -> void:
 		return
 	_title.pivot_offset = _title.size * 0.5
 	_title.scale = Vector2(0.1, 0.1)
-	var content: Rect2 = _title_label.get_rect().merge(_title_cauldron.get_rect())
-	_title_glow.fit_around(content.grow_individual(40.0, 0.0, 30.0, 0.0).size,
-		content.grow_individual(40.0, 0.0, 30.0, 0.0).position)
+	var content: Rect2 = _title_label.get_rect().merge(_title_cauldron.get_rect()).grow_individual(40.0, 0.0, 30.0, 0.0)
+	_title_glow.fit_around(content.size, content.position)
 	_title_glow.set_look(Color(1.0, 0.75, 0.35), 1.6, 6.0)
 	_title_tween = create_tween()
 	_title_tween.tween_property(_title, "modulate:a", 1.0, 0.18)
-	_title_tween.parallel().tween_property(_title, "scale", Vector2.ONE, 0.75) \
+	_title_tween.parallel().tween_property(_title, "scale", Vector2.ONE, 0.6) \
 		.set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
-	_title_tween.parallel().tween_property(_title_cauldron, "rotation", deg_to_rad(-14.0), 0.25) \
-		.set_trans(Tween.TRANS_SINE)
-	# Three happy bounces while it holds.
-	var bounce: float = title_hold_sec / 6.0
-	for i: int in 3:
+	var bounce: float = title_hold_sec / 4.0
+	for i: int in 2:
 		_title_tween.tween_property(_title, "scale", Vector2(1.08, 0.94), bounce).set_trans(Tween.TRANS_SINE)
 		_title_tween.parallel().tween_property(_title_cauldron, "rotation", deg_to_rad(12.0), bounce)
 		_title_tween.tween_property(_title, "scale", Vector2(0.97, 1.05), bounce).set_trans(Tween.TRANS_BACK)
 		_title_tween.parallel().tween_property(_title_cauldron, "rotation", deg_to_rad(-12.0), bounce)
-	_title_tween.tween_property(_title, "scale", Vector2(1.6, 1.6), 0.3).set_trans(Tween.TRANS_BACK) \
+	_title_tween.tween_property(_title, "scale", Vector2(1.6, 1.6), 0.25).set_trans(Tween.TRANS_BACK) \
 		.set_ease(Tween.EASE_IN)
-	_title_tween.parallel().tween_property(_title, "modulate:a", 0.0, 0.3)
-	_title_tween.tween_property(_stage, "modulate:a", 1.0, 0.35)
+	_title_tween.parallel().tween_property(_title, "modulate:a", 0.0, 0.25)
+	_title_tween.tween_property(_stage, "modulate:a", 1.0, 0.3)
 	await _title_tween.finished
 	_title.hide()
-	_title_cauldron.animated = false  # the title is gone: stop its per-frame stirring for the song
+	_title_cauldron.animated = false
 
 
-func _start_calibration() -> void:
-	_set_phase(Phase.CALIBRATION)
-	_calibration.reset()
-	for i: int in _calibration_count:
-		_lanes.show_note(i)
-	_show_phase_text("Warm-up: %s on the beat" % _press_words())
-	_start_from(0.0)
-
-
-func _begin_scored() -> void:
-	var offset: float = _calibration.offset(GameState.last_calibration_offset_sec)
-	GameState.last_calibration_offset_sec = offset
-	_judge = RhythmJudge.new(song, balance, offset)
-	_meter.reset()
-	_set_phase(Phase.SCORED)
-	var words: String = _press_words()
-	_show_phase_text("Bake! %s when the lines meet the cauldron" % (words.left(1).to_upper() + words.substr(1)))
-
-
-## Plays from [param beat] after a count-in of countdown_beats song beats.
-func _start_from(beat: float) -> void:
-	_resume_beat = beat
-	var start: float = RhythmTiming.countdown_start_beat(beat, balance.countdown_beats)
-	var position: float = _clock.seek_beat(start)
-	_song_time = SongClock.beat_to_time(song, start)
-	_segment_time = _song_time
-	_segment_usec = Time.get_ticks_usec()
-	_last_raw_position = -1.0
-	_last_count = 0
-	_paused = false
-	_playing = true
-	_music.volume_db = countdown_duck_db
-	_update_melody(0.0, true)
-	_music.play(position)
-
-
-func _stop_play() -> void:
-	_playing = false
-	_music.stop()
-	_hide_countdown()
-
-
-func _end_song() -> void:
-	_playing = false
-	_set_phase(Phase.HOLD)
-	for i: int in _judge.advance(INF):
-		_meter.miss()
-	_hide_countdown()
-	_phase_label.text = ""
-	var fade: Tween = create_tween()
-	fade.tween_property(_music, "volume_db", -40.0, end_fade_sec)
-	fade.tween_callback(_music.stop)
-	await get_tree().create_timer(maxf(balance.meter_hold_sec, end_fade_sec)).timeout
-	if not is_inside_tree() or _phase != Phase.HOLD:
+func _start_bars() -> void:
+	if _phase == Phase.BARS or _phase == Phase.DONE:
 		return
-	_finish()
+	_set_phase(Phase.BARS)
+	_zones.clear()
+	_begin_bar(0)
+
+
+func _begin_bar(index: int) -> void:
+	_index = index
+	_show_slot(index)
+	_bar_state = BarState.READY
+	_state_time = 0.0
+	_elapsed = 0.0
+	_drop_timer = 0.0
+	_drop_index = 0
+
+
+## Shows slot [param index]'s recipe, its bar (pointer at the left end) and "N of M".
+func _show_slot(index: int) -> void:
+	var slot: PlanSlot = _plan.slots[clampi(index, 0, _plan.slots.size() - 1)]
+	_bar = settings.bar_for(slot.recipe)
+	_bar_view.setup(_bar)
+	_recipe_icon.set_item(slot.recipe, slot.count)
+	_recipe_name.text = slot.recipe.display_name
+	_progress.text = progress_format % [index + 1, _plan.slots.size()]
+
+
+func _process(delta: float) -> void:
+	if _phase != Phase.BARS:
+		return
+	_state_time += delta
+	match _bar_state:
+		BarState.READY:
+			_tick_drops(delta)
+			if _state_time >= settings.drop_in_sec:
+				_bar_state = BarState.SWEEP
+				_state_time = 0.0
+		BarState.SWEEP:
+			_tick_drops(delta)
+			_elapsed += delta
+			_bar_view.set_pointer(TimingBar.pointer_at(_bar, _elapsed))
+			if TimingBar.timed_out(_bar, _elapsed, settings.max_sweeps):
+				_resolve(TimingBarData.Zone.NORMAL)
+		BarState.RESULT:
+			var last: bool = _index >= _plan.slots.size() - 1
+			var wait: float = settings.result_pop_sec + (settings.end_hold_sec if last else 0.0)
+			if _state_time >= wait:
+				if last:
+					_finish()
+				else:
+					_begin_bar(_index + 1)
+
+
+## Slot [member _index] landed on [param zone]: the pointer freezes, the pastry pops out of the cauldron.
+func _resolve(zone: TimingBarData.Zone) -> void:
+	_zones.append(zone)
+	_bar_state = BarState.RESULT
+	_state_time = 0.0
+	_bar_view.mark(TimingBar.pointer_at(_bar, _elapsed), zone)
+	_pop_result(_plan.slots[_index], zone)
+	bar_resolved.emit(_index, zone)
 
 
 func _finish() -> void:
+	if _phase == Phase.DONE:
+		return
 	_set_phase(Phase.DONE)
-	var level: float = _meter.level
-	GameState.last_shift_result = ShiftResult.new(ShiftGrading.grade_for(level, balance), level, _plan)
+	while _zones.size() < _plan.slots.size():
+		_zones.append(TimingBarData.Zone.NORMAL)
+	GameState.last_shift_result = ShiftResult.new(_plan, _zones)
+	_fade_music()
 	SceneRouter.goto(RESULTS_SCENE)
 
 
-## Fast forward (button or F): ends the shift now, from any phase before the results, with no score: grade Miss
-## (the planned pastries, no bonus; upgrades still add theirs). The plan is baked and consumed as usual.
+## Fast forward (button or F): every bar not yet stopped bakes as normal (no bonus; upgrades still add theirs), then
+## the results. The plan is baked and consumed as usual.
 func fast_forward() -> void:
 	if _phase == Phase.DONE:
 		return
 	StoryDirector.cancel()
-	_stop_play()
-	_paused = false
 	if _title_tween != null:
 		_title_tween.kill()
-	_set_phase(Phase.DONE)
-	GameState.last_shift_result = ShiftResult.new(ShiftResult.Grade.MISS, 0.0, _plan)
-	SceneRouter.goto(RESULTS_SCENE)
-#endregion
-
-
-#region Clock and per-frame update
-## Song time now: audio position compensated for mix time and output latency. Falls back to the wall clock of
-## the current play segment when the audio position is not usable (no audio device, or a stale position right
-## after a seek).
-func _read_clock() -> float:
-	var wall: float = _segment_time + (Time.get_ticks_usec() - _segment_usec) / 1000000.0
-	if not _music.playing:
-		return wall
-	var position: float = _music.get_playback_position() + AudioServer.get_time_since_last_mix() - _output_latency
-	var expected: float = SongClock.audio_position_for_beat(song, SongClock.time_to_beat(song, wall))
-	var loop_len: float = SongClock.loop_length_sec(song)
-	var diff: float = absf(position - expected)
-	diff = minf(diff, absf(loop_len - diff))
-	if diff > 0.25:
-		return wall
-	var raw_position: float = _music.get_playback_position()
-	var t: float = _clock.sync(position)
-	# Audio positions arrive in mix-sized steps; never let the clock step backwards inside a segment.
-	t = maxf(t, _song_time) if _song_time - t < 0.1 else t
-	# While the audio really advances, re-anchor the wall-clock fallback on it so the small drift between the
-	# audio and system clocks never builds up over a long song (a stuck position still falls back after 0.25 s).
-	if raw_position != _last_raw_position:
-		_last_raw_position = raw_position
-		_segment_time = t
-		_segment_usec = Time.get_ticks_usec()
-	return t
-
-
-func _process(delta: float) -> void:
-	if not _playing or _paused:
-		return
-	_song_time = _read_clock()
-	var beat: float = SongClock.time_to_beat(song, _song_time)
-	_lanes.set_beat(beat)
-	_update_countdown(beat)
-	match _phase:
-		Phase.CALIBRATION:
-			if beat >= SongClock.scored_start_beat(song) - 0.5:
-				_begin_scored()
-		Phase.SCORED:
-			var missed: Array[int] = _judge.advance(_song_time)
-			for i: int in missed:
-				_meter.miss()
-			if not missed.is_empty():
-				_signal_miss()
-			if beat >= SongClock.scored_end_beat(song):
-				_end_song()
-	_update_melody(delta, false)
-
-
-func _update_countdown(beat: float) -> void:
-	_music.volume_db = RhythmTiming.countdown_volume_db(beat, _resume_beat, balance.countdown_beats, countdown_duck_db)
-	var n: int = RhythmTiming.countdown_number(beat, _resume_beat, balance.countdown_beats)
-	if n == _last_count:
-		return
-	_last_count = n
-	if n > 0:
-		_show_count(n)
-	else:
-		_hide_countdown()
-
-
-func _show_count(n: int) -> void:
-	_countdown.text = str(n)
-	_countdown.pivot_offset = _countdown.size * 0.5
-	_countdown.modulate.a = 1.0
-	_countdown.scale = Vector2(1.6, 1.6)
-	var tween: Tween = create_tween()
-	tween.tween_property(_countdown, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	_tick.play()
-
-
-func _hide_countdown() -> void:
-	_countdown.modulate.a = 0.0
-#endregion
-
-
-#region Music stems and main theme gating
-## Builds this scene's own synchronized stream (never mutates the shared SongData): backing + main theme.
-func _setup_music() -> void:
-	if song.melody_audio == null:
-		_music.stream = song.audio
-		return
-	_stems = AudioStreamSynchronized.new()
-	_stems.stream_count = 2
-	_stems.set_sync_stream(0, song.audio)
-	_stems.set_sync_stream(1, song.melody_audio)
-	_stems.set_sync_stream_volume(0, 0.0)
-	_stems.set_sync_stream_volume(1, 0.0)
-	_music.stream = _stems
-	_melody_gain = 1.0
-
-
-## True when the main theme should be heard now ([MelodyGate]).
-func is_melody_audible() -> bool:
-	return MelodyGate.is_audible(_judge, _song_time, SongClock.beat_to_time(song, SongClock.scored_start_beat(song)))
-
-
-## Main-theme stem volume in dB as currently mixed (test and screenshot API).
-func get_melody_volume_db() -> float:
-	return linear_to_db(_melody_gain)
-
-
-## Fades the main-theme stem toward the gate's target over melody_fade_sec; [param snap] jumps straight there
-## (start of play, rewinds).
-func _update_melody(delta: float, snap: bool) -> void:
-	if _stems == null:
-		return
-	var target: float = 1.0 if (_phase != Phase.SCORED or is_melody_audible()) else db_to_linear(balance.melody_muted_db)
-	if snap or balance.melody_fade_sec <= 0.0:
-		_melody_gain = target
-	else:
-		_melody_gain = move_toward(_melody_gain, target, delta / balance.melody_fade_sec)
-	_stems.set_sync_stream_volume(1, maxf(linear_to_db(_melody_gain), -80.0))
-
-
-## Miss feedback and the wrong note, at most once per frame (a burst of misses and stray presses in one frame is
-## one feedback and one wrong note).
-func _signal_miss() -> void:
-	var frame: int = Engine.get_process_frames()
-	if frame == _miss_feedback_frame:
-		return
-	_miss_feedback_frame = frame
-	_show_feedback(miss_text, miss_color, false)
-	_play_miss_sound()
-
-
-## The muffled wrong note, once, with a little pitch spread so repeats differ.
-func _play_miss_sound() -> void:
-	if song.miss_sound == null or _instant:
-		return
-	_miss_sound.stream = song.miss_sound
-	_miss_sound.volume_db = balance.miss_sound_db
-	var spread: float = balance.miss_pitch_spread
-	_miss_sound.pitch_scale = 1.0 + randf_range(-spread, spread)
-	_miss_sound.play()
-#endregion
-
-
-#region Input and pause
-## Touch mode: the hint below the stage (the desktop hint is the Hint label's text in the scene).
-@export var touch_hint: String = "TAP anywhere: bake    II: menu"
-var _desktop_hint: String = ""
-
-
-func _refresh_hint() -> void:
-	_hint.text = touch_hint if InputMode.is_touch() else _desktop_hint
-
-
-## How the player presses: "tap" on a touch screen, "press SPACE" on a keyboard.
-func _press_words() -> String:
-	return "tap" if InputMode.is_touch() else "press SPACE"
-
-
-## Touch mode: a finger anywhere is the rhythm press (any finger: alternate thumbs for fast bars), except on the
-## fast forward and menu buttons. Read before the controls, which would otherwise take the touch (the scene's full-screen root does).
-func _input(event: InputEvent) -> void:
-	var touch_event := event as InputEventScreenTouch
-	if touch_event == null or not touch_event.pressed or not InputMode.is_touch():
-		return
-	if _fast_forward_button.get_global_rect().has_point(touch_event.position) \
-			or GameMenu.is_over_corner_button(touch_event.position):
-		return
-	if _on_press():
-		get_viewport().set_input_as_handled()
-
-
-func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed(&"rhythm_press") and not event.is_echo():
-		if _on_press():
-			get_viewport().set_input_as_handled()
-
-
-func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and _playing:
-		pause()
-
-
-## Handles one rhythm press; returns true when the scene used it.
-func _on_press() -> bool:
-	if not _playing or _paused or (_phase != Phase.CALIBRATION and _phase != Phase.SCORED):
-		return false
-	var t: float = _read_clock()
-	var resume_sec: float = SongClock.beat_to_time(song, _resume_beat)
-	if not RhythmTiming.accepts_press(t, resume_sec, balance.hit_window_ms / 1000.0):
-		return true
-	if _phase == Phase.CALIBRATION:
-		if _calibration.add_press(t):
-			_lanes.hide_note(roundi(SongClock.time_to_beat(song, t)))
-			_show_feedback(warmup_text, warmup_color, true)
-		else:
-			_wobble_cauldron()
-		return true
-	var index: int = _judge.press(t)
-	if index >= 0:
-		_meter.hit()
-		_lanes.hide_note(_calibration_count + index)
-		_show_feedback(hit_text, hit_color, true)
-	elif t < resume_sec:
-		# Early press inside the count-in's last window that found no note: still part of the count-in, no penalty.
-		_wobble_cauldron()
-	else:
-		# A stray press (SDD 12.7): every scored press is a hit or a miss and moves the meter.
-		_meter.miss()
-		_wobble_cauldron()
-		_signal_miss()
-	return true
-
-
-## Opens the game menu; the song stops with it (see [method _on_game_menu_opened]).
-func pause() -> void:
-	GameMenu.open()
-
-
-## Stops the song and the lines together (only while the song plays).
-func _on_game_menu_opened() -> void:
-	if _paused or not _playing or (_phase != Phase.CALIBRATION and _phase != Phase.SCORED):
-		return
-	_paused = true
-	_paused_beat = SongClock.time_to_beat(song, _song_time)
-	_music.stop()
-	_hide_countdown()
-
-
-func _on_game_menu_closed(resumed: bool) -> void:
-	if resumed:
-		resume()
-
-
-## Resumes after a pause: calibration restarts from its first bar, the scored part rewinds to the start of the
-## current bar; both after a count-in on the song's beat.
-func resume() -> void:
-	if not _paused or _phase == Phase.DONE:
-		return
-	if _phase == Phase.CALIBRATION:
-		_start_calibration()
-		return
-	# Judged notes stay judged (RhythmJudge); only pending ones come back on the replay.
-	for i: int in _judge.note_count():
-		if _judge.state_of(i) != RhythmJudge.NoteState.PENDING:
-			_lanes.hide_note(_calibration_count + i)
-	_start_from(RhythmTiming.resume_beat(song, _paused_beat, false, _resume_beat))
+	_finish()
 
 
 ## Leaves without baking: nothing is consumed and the plan is dropped.
@@ -621,47 +373,146 @@ func abandon() -> void:
 	if _phase == Phase.DONE:
 		return
 	StoryDirector.cancel()
-	_stop_play()
-	_paused = false
 	_set_phase(Phase.DONE)
+	_music.stop()
 	GameState.pending_shift = null
 	SceneRouter.goto(BAKERY_SCENE)
 #endregion
 
 
-#region Feedback
-func _show_phase_text(text: String) -> void:
-	_phase_label.text = text
-	_phase_label.modulate.a = 0.0
-	var tween: Tween = create_tween()
-	tween.tween_property(_phase_label, "modulate:a", 1.0, 0.3)
+#region Music
+## The night shift song as one plain loop: the backing and the main theme stems together.
+func _start_music() -> void:
+	if settings.music == null:
+		return
+	if settings.music_melody == null:
+		_music.stream = settings.music
+	else:
+		var stems := AudioStreamSynchronized.new()
+		stems.stream_count = 2
+		stems.set_sync_stream(0, settings.music)
+		stems.set_sync_stream(1, settings.music_melody)
+		stems.set_sync_stream_volume(0, 0.0)
+		stems.set_sync_stream_volume(1, 0.0)
+		_music.stream = stems
+	_music.volume_db = settings.music_db
+	_music.play()
 
 
-func _show_feedback(text: String, color: Color, good: bool) -> void:
-	if _feedback_tween != null:
-		_feedback_tween.kill()
-	_feedback.text = text
-	_feedback.self_modulate = color
-	_feedback.pivot_offset = _feedback.size * 0.5
-	_feedback.modulate.a = 1.0
-	_feedback.position.y = _feedback_base_y()
-	_feedback.scale = Vector2(1.5, 1.5) if good else Vector2.ONE
-	_feedback_tween = create_tween()
-	_feedback_tween.tween_property(_feedback, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK)
-	_feedback_tween.parallel().tween_property(_feedback, "position:y", _feedback_base_y() - 40.0, 0.5)
-	_feedback_tween.tween_property(_feedback, "modulate:a", 0.0, 0.2)
-	if good:
-		_bounce_cauldron()
+func _fade_music() -> void:
+	if not _music.playing:
+		return
+	var fade: Tween = create_tween()
+	fade.tween_property(_music, "volume_db", -40.0, music_fade_sec)
+	fade.tween_callback(_music.stop)
+#endregion
 
 
-func _feedback_base_y() -> float:
-	return _cauldron.position.y - _feedback.size.y - 10.0
+#region Decoration
+## The cauldron's mouth in the stage's coordinates.
+func _mouth() -> Vector2:
+	return _cauldron.position + Vector2(_cauldron.size.x * 0.5, _cauldron.size.y * 0.32)
 
 
-func _bounce_cauldron() -> void:
+## Drops one of the recipe's ingredients into the cauldron every drop_every_sec (decoration only: never under the bar).
+func _tick_drops(delta: float) -> void:
+	_drop_timer -= delta
+	if _drop_timer > 0.0:
+		return
+	_drop_timer = drop_every_sec
+	var recipe: RecipeData = _plan.slots[_index].recipe
+	if recipe.ingredients.is_empty():
+		return
+	var amount: IngredientAmount = recipe.ingredients[_drop_index % recipe.ingredients.size()]
+	var side: float = -1.0 if _drop_index % 2 == 0 else 1.0
+	_drop_index += 1
+	if amount == null or amount.ingredient == null:
+		return
+	var icon: ItemIcon = ITEM_ICON.instantiate() as ItemIcon
+	icon.icon_size = ItemIcon.IconSize.SMALL
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_drops.add_child(icon)
+	icon.set_item(amount.ingredient)
+	var half: Vector2 = icon.size * 0.5
+	var mouth: Vector2 = _mouth()
+	var start: Vector2 = mouth + Vector2(side * _cauldron.size.x * 0.62, -_cauldron.size.y * 0.28)
+	icon.position = start - half
+	icon.pivot_offset = half
+	var tween: Tween = icon.create_tween()
+	tween.tween_property(icon, "position:x", mouth.x - half.x + side * 12.0, drop_fall_sec)
+	tween.parallel().tween_property(icon, "position:y", mouth.y - half.y, drop_fall_sec) \
+		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tween.parallel().tween_property(icon, "rotation", side * TAU * 0.5, drop_fall_sec)
+	tween.parallel().tween_property(icon, "scale", Vector2(0.6, 0.6), drop_fall_sec)
+	tween.tween_callback(func() -> void:
+		_puffs.puff(mouth, dust_color, 6, 0.5, 40.0)
+		icon.queue_free())
+
+
+## The pastry jumps out of the cauldron with its count, with the zone's effect.
+func _pop_result(slot: PlanSlot, zone: TimingBarData.Zone) -> void:
+	var count: int = slot.count + YieldCalculator.slot_bonus(slot.count, zone, settings) \
+			+ maxi(BakeryModifiers.current().extra_pastries_per_slot, 0)
+	_pop_icon.jinxed = zone == TimingBarData.Zone.JINXED
+	_pop_icon.set_item(slot.recipe)
+	_pop_count.text = "x%d" % count
+	var mouth: Vector2 = _mouth()
+	_pop.pivot_offset = _pop.size * 0.5
+	_pop.position = mouth - _pop.size * 0.5
+	_pop.scale = Vector2(0.3, 0.3)
+	_pop.modulate.a = 1.0
+	_result_label.text = _zone_text(zone)
+	_result_label.add_theme_color_override(&"font_color", _bar_view.zone_color(zone).lightened(0.25))
+	_result_label.pivot_offset = _result_label.size * 0.5
+	_result_label.modulate.a = 1.0
+	_result_label.scale = Vector2(1.5, 1.5)
+	if _pop_tween != null:
+		_pop_tween.kill()
+	var hold: float = maxf(settings.result_pop_sec - 0.45, 0.1)
+	_pop_tween = create_tween()
+	_pop_tween.tween_property(_pop, "position:y", mouth.y - _pop.size.y * 0.5 - _cauldron.size.y * 0.36, 0.3) \
+		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_pop_tween.parallel().tween_property(_pop, "scale", Vector2(1.15, 1.15), 0.3).set_trans(Tween.TRANS_BACK)
+	_pop_tween.parallel().tween_property(_result_label, "scale", Vector2.ONE, 0.2).set_trans(Tween.TRANS_BACK)
+	_pop_tween.tween_property(_pop, "scale", Vector2.ONE, 0.15)
+	_pop_tween.tween_interval(hold)
+	_pop_tween.tween_property(_pop, "modulate:a", 0.0, 0.2)
+	_pop_tween.parallel().tween_property(_result_label, "modulate:a", 0.0, 0.2)
+	var above: Vector2 = mouth - Vector2(0.0, _cauldron.size.y * 0.35)
+	match zone:
+		TimingBarData.Zone.PERFECT:
+			_fireworks.burst_scale = 1.2
+			_fireworks.spawn(above, _bar_view.perfect_color)
+			_fireworks.spawn(above + Vector2(-90.0, 30.0), _bar_view.perfect_color)
+			_fireworks.spawn(above + Vector2(90.0, 30.0), _bar_view.perfect_color)
+			_bounce_cauldron(1.25)
+		TimingBarData.Zone.GOOD:
+			_fireworks.burst_scale = 0.8
+			_fireworks.spawn(above, _bar_view.good_color)
+			_bounce_cauldron(1.15)
+		TimingBarData.Zone.JINXED:
+			_puffs.puff(mouth, smoke_color, 34, 1.6, 90.0)
+			_wobble_cauldron()
+		_:
+			_puffs.puff(mouth, dust_color, 16, 1.0, 50.0)
+			_bounce_cauldron(1.06)
+
+
+func _zone_text(zone: TimingBarData.Zone) -> String:
+	match zone:
+		TimingBarData.Zone.PERFECT:
+			return perfect_text
+		TimingBarData.Zone.GOOD:
+			return good_text
+		TimingBarData.Zone.JINXED:
+			return jinxed_text
+	return normal_text
+
+
+func _bounce_cauldron(amount: float) -> void:
 	if _cauldron_tween != null:
 		_cauldron_tween.kill()
-	_cauldron.scale = Vector2(1.25, 1.25)
+	_cauldron.scale = Vector2(amount, amount)
 	_cauldron_tween = create_tween()
 	_cauldron_tween.tween_property(_cauldron, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK)
 
@@ -673,4 +524,36 @@ func _wobble_cauldron() -> void:
 	_cauldron_tween.tween_property(_cauldron, "rotation", deg_to_rad(6.0), 0.05)
 	_cauldron_tween.tween_property(_cauldron, "rotation", deg_to_rad(-6.0), 0.08)
 	_cauldron_tween.tween_property(_cauldron, "rotation", 0.0, 0.05)
+#endregion
+
+
+#region Input
+func _refresh_hint() -> void:
+	_hint.text = touch_hint if InputMode.is_touch() else _desktop_hint
+
+
+## Touch mode: a finger anywhere is the press, except on the fast forward and menu buttons. Mouse and keyboard: a
+## left click anywhere but those buttons. Read before the controls, which would otherwise take it (the scene's
+## full-screen root does). Touch reads only screen touches so an emulated mouse press never fires twice.
+func _input(event: InputEvent) -> void:
+	var at := Vector2.INF
+	var touch_event := event as InputEventScreenTouch
+	var mouse_event := event as InputEventMouseButton
+	if InputMode.is_touch():
+		if touch_event != null and touch_event.pressed:
+			at = touch_event.position
+	elif mouse_event != null and mouse_event.pressed and mouse_event.button_index == MOUSE_BUTTON_LEFT:
+		at = mouse_event.position
+	if at == Vector2.INF:
+		return
+	if _fast_forward_button.get_global_rect().has_point(at) or GameMenu.is_over_corner_button(at):
+		return
+	if press():
+		get_viewport().set_input_as_handled()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed(&"pastry_press") and not event.is_echo():
+		if press():
+			get_viewport().set_input_as_handled()
 #endregion

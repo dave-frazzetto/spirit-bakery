@@ -90,11 +90,37 @@ func test_game_menu_pauses_resumes_and_leaves_to_the_main_menu() -> void:
 	assert_false(GameMenu.is_available(), "no game menu on the main menu")
 
 
-func test_pastry_time_fast_forward_ends_the_shift_with_no_score() -> void:
+func test_pastry_time_fast_forward_bakes_every_bar_left_as_normal() -> void:
 	var pastry: PastryTimeScene = await route(&"pastry_time", {PastryTimeScene.KEY_INSTANT: true})
 	pastry.fast_forward()
 	assert_not_null(await wait_for_scene(&"shift_results"))
-	assert_eq(GameState.last_shift_result.grade, ShiftResult.Grade.MISS)
+	var result: ShiftResult = GameState.last_shift_result
+	assert_eq(result.zones.size(), result.plan.slots.size(), "one zone per slot")
+	for zone: int in result.zones:
+		assert_eq(zone, TimingBarData.Zone.NORMAL)
+
+
+func test_pastry_time_runs_one_bar_per_slot_and_a_press_stops_the_pointer() -> void:
+	var a := RecipeData.new()
+	a.id = &"plain_bun"
+	a.display_name = "A"
+	var b := RecipeData.new()
+	b.id = &"dream_cake"
+	b.display_name = "B"
+	GameState.pending_shift = ShiftPlan.new([PlanSlot.new(a, 2), PlanSlot.new(b, 1)] as Array[PlanSlot])
+	var pastry: PastryTimeScene = await route(&"pastry_time", {})
+	pastry.skip_to_bars()
+	assert_eq(pastry.get_phase(), PastryTimeScene.Phase.BARS)
+	assert_eq(pastry.current_index(), 0)
+	while pastry.get_bar_state() != PastryTimeScene.BarState.SWEEP:
+		await wait_process_frames(1)
+	assert_true(pastry.press())
+	assert_eq(pastry.get_zones().size(), 1, "one press resolves the first bar")
+	assert_true(pastry.press(), "a second press during the result is swallowed")
+	assert_eq(pastry.get_zones().size(), 1, "no retry")
+	pastry.fast_forward()
+	assert_not_null(await wait_for_scene(&"shift_results"))
+	assert_eq(GameState.last_shift_result.zones.size(), 2)
 
 
 func test_debug_from_the_game_menu_comes_back_to_the_same_paused_scene() -> void:

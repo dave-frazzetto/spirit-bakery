@@ -1,5 +1,10 @@
 # Night shift music build (song, chart, jingles)
 
+Since PRD `pastry-time-timing-bar` Pastry Time is no rhythm game: it plays the two song stems together as one plain
+loop (`music` / `music_melody` in `data/night_shift/pastry_time_settings.tres`) and the results screen plays the
+jingles. The chart, `song.tres` and the miss sound are no longer read by the game and are written only with
+`--with-rhythm-data`; the sections below about them describe the retired rhythm game.
+
 Offline build step for the Bakery Night Shift rhythm game (SDD sections 13 and 14.3b). It turns the designer's MIDI
 theme into a looping song, the scored chart and the two celebration jingles. Python 3 standard library only: no numpy,
 no MIDI library, no FluidSynth or soundfont. The outputs are committed, so the game never needs this tool to run.
@@ -25,7 +30,7 @@ The defaults reproduce the committed files byte for byte (the build is determini
 | `data/night_shift/song.tres` | `SongData`: audio, bpm, beats per bar, offset 0, loop bars, scored bars, calibration bars, chart |
 | `assets/audio/music/jingle_good.wav`, `jingle_perfect.wav` (+ `.import`, no loop) | one jingle, two tempos |
 
-The jingles still have to be assigned to `jingle_good` / `jingle_perfect` in `data/night_shift/rhythm_balance.tres`.
+The jingles still have to be assigned to `jingle_good` / `jingle_perfect` in `data/night_shift/pastry_time_settings.tres`.
 
 ## Parameters
 

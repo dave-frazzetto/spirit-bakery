@@ -2,7 +2,8 @@ class_name InventoryView
 extends Control
 ## Shared inventory overlay (bakery pantry, dungeon `I` key): a dimmed full-screen
 ## panel with the ingredient counts (all ingredients of the [RecipeBook], zero
-## counts dimmed) and the crafted goods counts (SDD 9.1), read from [GameState].
+## counts dimmed) and the crafted goods counts (SDD 9.1), read from [GameState]; jinxed pastries show as their own
+## entry with the jinxed wisp, only while there are some.
 ## Optional run gains ([method set_run_gains]) mark what was gained this run with a
 ## "+N this run" line under the entry, and the run's bones ([method set_run_bones]) a "Bones: N" line at the top. Close reports [signal closed]; the host decides
 ## what closing means.
@@ -22,6 +23,8 @@ const ITEM_ICON := preload("res://core/ui/item_icon.tscn")
 var ingredient_entries: Dictionary[StringName, Control] = {}
 ## Recipe id -> entry node for crafted goods.
 var good_entries: Dictionary[StringName, Control] = {}
+## Recipe id -> entry node for jinxed pastries (hidden at 0).
+var jinxed_entries: Dictionary[StringName, Control] = {}
 
 ## Ingredient id -> amount gained this run (empty: no markers, e.g. in the bakery).
 var _run_gains: Dictionary[StringName, int] = {}
@@ -37,6 +40,8 @@ func _ready() -> void:
 		ingredient_entries[ingredient.id] = _make_entry(_ingredients_grid, ingredient)
 	for recipe: RecipeData in book.recipes:
 		good_entries[recipe.id] = _make_entry(_goods_grid, recipe)
+		jinxed_entries[recipe.id] = _make_entry(_goods_grid, recipe)
+		_icon_of(jinxed_entries[recipe.id]).jinxed = true
 	_close_button.pressed.connect(close)
 	EventBus.ingredients_changed.connect(_refresh)
 	EventBus.crafted_goods_changed.connect(_refresh)
@@ -99,6 +104,9 @@ func _refresh() -> void:
 		marker.text = "+%d" % gained if gained > 0 else ""
 	for recipe: RecipeData in book.recipes:
 		_update_entry(good_entries[recipe.id], recipe, GameState.get_crafted_count(recipe.id))
+		var jinxed: int = GameState.get_jinxed_count(recipe.id)
+		_update_entry(jinxed_entries[recipe.id], recipe, jinxed)
+		jinxed_entries[recipe.id].visible = jinxed > 0
 
 
 func _update_entry(entry: Control, item: Resource, count: int) -> void:

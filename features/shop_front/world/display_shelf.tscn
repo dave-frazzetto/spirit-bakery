@@ -1,8 +1,9 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://features/shop_front/world/display_shelf.gd" id="1"]
 [ext_resource type="PackedScene" path="res://core/world/placeholder_billboard.tscn" id="2"]
 [ext_resource type="PackedScene" path="res://core/world/wall_block.tscn" id="3"]
+[ext_resource type="Texture2D" uid="uid://c0kt33wyhifsu" path="res://assets/art/ui/jinx_wisp.png" id="4"]
 
 [sub_resource type="BoxMesh" id="tray_mesh"]
 size = Vector3(4.0, 0.06, 0.5)
@@ -21,6 +22,7 @@ roughness = 0.9
 [node name="DisplayShelf" type="Node3D"]
 script = ExtResource("1")
 pastry_scene = ExtResource("2")
+jinx_wisp = ExtResource("4")
 
 [node name="Body" parent="." instance=ExtResource("3")]
 size = Vector3(4.2, 1.0, 0.8)

@@ -6,7 +6,7 @@ extends Control
 ## no bubbles, a dull brew. Pure presentation: the kitchen calls [method set_hot]; it reads no game state.
 ## Everything is drawn in [method _draw] relative to the control's size, so it scales with the spot it sits in.
 ## With [member animated] off it is drawn once, static: no [method _process], no redraw loop, and [method pulse] /
-## [method sputter] do nothing (Pastry Time's rhythm target, where any per-frame cost lags the beat).
+## [method sputter] do nothing (e.g. a cauldron that only decorates a still screen).
 
 ## On: the owner calls [method advance] when it wants a new picture, instead of every frame.
 var stepped: bool = false:
@@ -14,7 +14,7 @@ var stepped: bool = false:
 		stepped = value
 		_refresh_processing()
 ## Animates (bubbles, flames, glow, ladle, [method pulse], [method sputter]). Off: drawn once, static, and it costs
-## nothing per frame (the rhythm game's target cauldron).
+## nothing per frame.
 @export var animated: bool = true:
 	set(value):
 		animated = value

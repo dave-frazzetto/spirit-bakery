@@ -36,7 +36,7 @@ signal recipe_revealed(recipe: RecipeData)
 ## Emitted right before routing to the pastry time scene.
 signal shift_started(plan: ShiftPlan)
 
-## Scene id of the rhythm scene (registered in SceneRouter by the pastry time feature).
+## Scene id of the Pastry Time scene (registered in SceneRouter by the pastry time feature).
 const PASTRY_TIME_SCENE := &"pastry_time"
 const ROW_SCENE: PackedScene = preload("res://features/bakery/recipe_row.tscn")
 const ITEM_ICON_SCENE: PackedScene = preload("res://core/ui/item_icon.tscn")

@@ -103,7 +103,10 @@ static func reopen_shop() -> void:
 static func record_shop_entry(entry: ShopCustomer) -> ShopCustomer:
 	if entry == null:
 		return null
-	if entry.pastries_taken() > 0:
+	if entry.pastries_taken() > 0 and entry.jinxed:
+		GameState.remove_jinxed_good(entry.taken_id, mini(entry.pastries_taken(),
+				GameState.get_jinxed_count(entry.taken_id)))
+	elif entry.pastries_taken() > 0:
 		GameState.remove_crafted_good(entry.taken_id, mini(entry.pastries_taken(),
 				GameState.get_crafted_count(entry.taken_id)))
 	GameState.add_obols(entry.obols)

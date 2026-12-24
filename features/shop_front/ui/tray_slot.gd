@@ -5,17 +5,21 @@ extends Button
 
 ## The pastry this slot shows.
 var recipe_id: StringName = &""
+## The slot holds the jinxed stack of that pastry (its icon wears the wisp).
+var jinxed: bool = false
 
 @onready var _icon: ItemIcon = %Icon
 @onready var _detail: Label = %Detail
 
 
 ## Shows [param count] of [param item] (a [RecipeData] or [DrinkData]; a negative count hides the badge) for the
-## pastry [param id]. The name is the tooltip.
-func setup(id: StringName, item: Resource, count: int) -> void:
+## pastry [param id]; [param p_jinxed] shows the jinxed stack. The name is the tooltip.
+func setup(id: StringName, item: Resource, count: int, p_jinxed: bool = false) -> void:
 	recipe_id = id
+	jinxed = p_jinxed
 	if not is_node_ready():
 		await ready
+	_icon.jinxed = p_jinxed
 	_icon.set_item(item, count)
 	tooltip_text = _icon.tip_text()
 

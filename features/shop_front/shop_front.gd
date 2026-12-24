@@ -188,7 +188,7 @@ func _ready() -> void:
 	_witch.input_enabled = true
 	_hud.close_shop_pressed.connect(close_shop)
 	_hud.leave_confirmed.connect(leave_now)
-	_hud.pastry_picked.connect(func(id: StringName) -> void: pick_up(id))
+	_hud.pastry_picked.connect(func(id: StringName, jinxed: bool) -> void: pick_up(id, jinxed))
 	_hud.tray_closed.connect(close_tray)
 	_hud.ticket_picked.connect(func(index: int) -> void: pick_ticket(index))
 	_hud.ticket_rail_closed.connect(close_ticket_rail)
@@ -233,9 +233,10 @@ func can_open() -> bool:
 func has_something_to_sell() -> bool:
 	if not DayCycle.unlocked_drinks().is_empty():
 		return true
-	for id: StringName in GameState.crafted_goods:
-		if GameState.crafted_goods[id] > 0:
-			return true
+	for stock: Dictionary[StringName, int] in [GameState.crafted_goods, GameState.jinxed_goods]:
+		for id: StringName in stock:
+			if stock[id] > 0:
+				return true
 	return false
 
 
@@ -485,17 +486,24 @@ func open_tray() -> void:
 	if not is_session_running() or session.is_holding():
 		return
 	var entries: Array[Dictionary] = []
+	# One slot per stack: a pastry's jinxed stack sits right after its normal one, wearing the wisp, so the player
+	# chooses which to serve (PRD pastry-time-timing-bar).
 	var stock: Dictionary[StringName, int] = session.stock()
+	var jinxed: Dictionary[StringName, int] = session.jinxed_stock()
 	var ids: Array[StringName] = []
 	for recipe: RecipeData in DayCycle.book().recipes:
-		if recipe != null and stock.has(recipe.id):
+		if recipe != null and (stock.has(recipe.id) or jinxed.has(recipe.id)):
 			ids.append(recipe.id)
-	for id: StringName in stock:
-		if not ids.has(id):
-			ids.append(id)
+	for source: Dictionary[StringName, int] in [stock, jinxed]:
+		for id: StringName in source:
+			if not ids.has(id):
+				ids.append(id)
 	for id: StringName in ids:
 		var recipe: RecipeData = _recipe(id)
-		entries.append({"id": id, "item": recipe, "count": stock[id]})
+		if stock.get(id, 0) > 0:
+			entries.append({"id": id, "item": recipe, "count": stock[id], "jinxed": false})
+		if jinxed.get(id, 0) > 0:
+			entries.append({"id": id, "item": recipe, "count": jinxed[id], "jinxed": true})
 	_hud.get_tray().open(entries)
 
 
@@ -503,12 +511,13 @@ func close_tray() -> void:
 	_hud.get_tray().close()
 
 
-## Takes one [param recipe_id] from the counter into the witch's hands (a tray slot). True when she took it.
-func pick_up(recipe_id: StringName) -> bool:
+## Takes one [param recipe_id] from the counter into the witch's hands (a tray slot), from its jinxed stack when
+## [param jinxed]. True when she took it.
+func pick_up(recipe_id: StringName, jinxed: bool = false) -> bool:
 	close_tray()
 	if not is_session_running():
 		return false
-	var events: Array[CafeSession.Event] = session.pick_up(recipe_id)
+	var events: Array[CafeSession.Event] = session.pick_up(recipe_id, jinxed)
 	_handle(events)
 	return not events.is_empty()
 
@@ -974,7 +983,7 @@ func _refresh_held() -> void:
 		_hud.get_held_badge().show_item(drink)
 		return
 	var recipe: RecipeData = _recipe(item.id)
-	_hud.get_held_badge().show_item(recipe)
+	_hud.get_held_badge().show_item(recipe, item.jinxed)
 
 
 func _place_held() -> void:
@@ -1057,7 +1066,7 @@ func _pick_interaction() -> WorldInteraction:
 			elif session.is_holding():
 				options.append(_option(put_back_verb, put_back_prompt, put_back,
 						_tray_spot.prompt_position(), distance))
-			elif not session.stock().is_empty():
+			elif not session.stock().is_empty() or not session.jinxed_stock().is_empty():
 				options.append(_option(counter_verb, counter_prompt, open_tray, _tray_spot.prompt_position(),
 						distance))
 			else:

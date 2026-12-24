@@ -1,13 +1,15 @@
 class_name ShiftResultsScene
 extends Control
-## Results of a night shift (Night Shift SDD 14): grade banner, the frozen baking meter and its final value, one line
-## per recipe with base + bonus = total, the total, notes that explain the gold grade bonus and the blue upgrade
-## pastries (or why there is no bonus), the compost note with the spoiled ingredients' icons, and Continue. The result is applied to GameState when the
-## screen opens ([method NightShift.apply] in _ready), so the numbers shown are exactly what was added.
-## Reveal (14.3) timings come from [RhythmBalance]; any key or click skips to the final state. For
-## results_input_grace_sec after opening all input is ignored (leftover rhythm taps), and Continue only takes focus
-## after a natural finish of the reveal (never after a skip), so one SPACE tap cannot both skip and continue. Good and Perfect
-## start a celebration with the banner (confetti, the shared combat fireworks and the jingle, 14.3b) that stays
+## Results of a night shift (PRD pastry-time-timing-bar): a banner with the best bar of the night, one row per plan
+## slot with its zone (Perfect / Good / normal / Jinxed; a jinxed slot's pastries wear the jinxed wisp, its own row)
+## and base + bonus = total, the total, notes that explain the gold bonus and the blue upgrade pastries (or why there
+## is no bonus) and the jinxed pastries, the compost note with the spoiled ingredients' icons, and Continue. The
+## result is applied to GameState when the screen opens ([method NightShift.apply] in _ready), so the numbers shown
+## are exactly what was added.
+## Reveal timings come from [PastryTimeSettings]; any key or click skips to the final state. For
+## results_input_grace_sec after opening all input is ignored (leftover presses), and Continue only takes focus
+## after a natural finish of the reveal (never after a skip), so one SPACE tap cannot both skip and continue. A Good or
+## Perfect bar starts a celebration with the banner (confetti, the shared combat fireworks and the jingle) that stays
 ## behind the content, never takes input, and fades out on Continue.
 ##
 ## Test API: [method is_revealing], [method skip_reveal], [method press_continue], [method get_result],
@@ -19,28 +21,34 @@ const BAKERY_SCENE := &"bakery"
 const FIRST_PASTRY_STORY_SCENE := &"first_pastry_story"
 const ITEM_ICON: PackedScene = preload("res://core/ui/item_icon.tscn")
 
-@export var balance: RhythmBalance = preload("res://data/night_shift/rhythm_balance.tres")
+@export var settings: PastryTimeSettings = preload("res://data/night_shift/pastry_time_settings.tres")
 ## Ingredients, to find the spoiled ones.
 @export var book: RecipeBook = preload("res://data/recipe_book.tres")
 ## Plan used for a fake result when the scene runs alone (F6).
 @export var fallback_recipe: RecipeData = preload("res://data/recipes/plain_bun.tres")
 @export var row_scene: PackedScene = preload("res://features/pastry_time/scenes/yield_row.tscn")
 @export_group("Text")
-@export var meter_line_format: String = "Final baking meter: %d%%"
 @export var total_format: String = "Total: %d pastries added to your shelves"
-## Note under a Good / Perfect shift; {grade} is the grade name, {pct} its bonus percent.
-@export var bonus_note_format: String = "Gold numbers: bonus pastries for a {grade} shift (+{pct}% per recipe)."
-## Note under a missed shift (fast forward included); {good} and {perfect} are the two bonus percents.
-@export var no_bonus_note_format: String = "No bonus pastries tonight: a Good shift adds +{good}% per recipe, a Perfect one +{perfect}%."
+## Note when a bar landed on Good or Perfect; {good} and {perfect} are the two bonus percents.
+@export var bonus_note_format: String = "Gold numbers: bonus pastries for a Good bar (+{good}%) or a Perfect one (+{perfect}%)."
+## Note when no bar did (fast forward included); {good} and {perfect} are the two bonus percents.
+@export var no_bonus_note_format: String = "No bonus pastries tonight: a Good bar adds +{good}%, a Perfect one +{perfect}%."
+## Note when a bar landed on the red zone; {n} is the number of jinxed pastries.
+@export var jinxed_note_format: String = "Purple smoke: jinxed pastries (x{n}). Most guests will hate them, a few will love them and pay double."
+## Banner text for the best bar of the night (normal = no Good or Perfect bar).
+@export var banner_perfect: String = "Perfect!"
+@export var banner_good: String = "Good!"
+@export var banner_normal: String = "Baked"
 @export var upgrade_note: String = "Blue numbers: extra pastries from your bakery upgrades."
 @export var compost_note: String = "Leftover ingredients went to the compost bin:"
 @export var compost_none_note: String = "No ingredients were left over, nothing went to the compost bin."
 @export var compost_fridge_note: String = "The fridge keeps your leftover ingredients fresh: nothing went to the compost bin."
 ## Colour of the upgrade note (matches [member YieldRow.upgrade_color]).
 @export var upgrade_note_color: Color = Color(0.6, 0.85, 1.0)
+## Colour of the jinxed note.
+@export var jinxed_note_color: Color = Color(0.82, 0.6, 1.0)
 @export_group("Reveal")
 @export_range(0.05, 2.0) var banner_pop_sec: float = 0.4
-@export_range(0.05, 3.0) var meter_fill_sec: float = 0.7
 @export_range(0.0, 1.0) var line_gap_sec: float = 0.1
 @export_group("Banner")
 @export var miss_color: Color = Color(0.86, 0.82, 0.8)
@@ -60,15 +68,13 @@ const ITEM_ICON: PackedScene = preload("res://core/ui/item_icon.tscn")
 @onready var _banner: Label = %Banner
 @onready var _banner_glow: GlowFx = %BannerGlow
 @onready var _banner_fire: FireFx = %BannerFire
-@onready var _meter_line: Label = %MeterLine
-@onready var _meter_box: Control = %MeterBox
-@onready var _meter: BakingMeterView = %Meter
 @onready var _lines: VBoxContainer = %Lines
 @onready var _total: Label = %Total
 @onready var _compost: Control = %Compost
 @onready var _notes: Control = %Notes
 @onready var _bonus_note: Label = %BonusNote
 @onready var _upgrade_note: Label = %UpgradeNote
+@onready var _jinxed_note: Label = %JinxedNote
 @onready var _compost_note: Label = %CompostNote
 @onready var _continue: Button = %Continue
 @onready var _jingle: AudioStreamPlayer = %Jingle
@@ -97,14 +103,12 @@ func _ready() -> void:
 	# Continue goes where the Continue button does (the results are applied exactly once): the bakery, or the storyboard
 	# when the player quits here after their first bake.
 	SaveScenes.register(self, &"shift_results", func() -> Dictionary: return {}, _next_scene())
-	NightShift.apply(_result, balance)
+	NightShift.apply(_result, settings)
 	SaveGame.save_now(&"results")
-	_meter.setup(balance)
-	_meter.set_level(0.0, false)
 	for line: YieldLine in _result.lines:
 		var row: YieldRow = row_scene.instantiate() as YieldRow
 		_lines.add_child(row)
-		row.setup(line, balance.bonus_color, ShiftResult.grade_name(_result.grade))
+		row.setup(line, settings.bonus_color)
 		row.modulate.a = 0.0
 		_rows.append(row)
 	_total.text = total_format % _result.total_pastries()
@@ -113,7 +117,6 @@ func _ready() -> void:
 	_fill_notes()
 	_compost.modulate.a = 0.0
 	_notes.modulate.a = 0.0
-	_meter_line.text = meter_line_format % roundi(_result.final_meter * 100.0)
 	_continue.disabled = true
 	_continue.pressed.connect(press_continue)
 	_style_banner()
@@ -154,8 +157,6 @@ func skip_reveal() -> void:
 	_start_celebration()
 	_banner_box.modulate.a = 1.0
 	_banner_box.scale = Vector2.ONE
-	_meter_box.modulate.a = 1.0
-	_meter.set_level(_result.final_meter, false)
 	for row: YieldRow in _rows:
 		row.modulate.a = 1.0
 		row.scale = Vector2.ONE
@@ -192,8 +193,7 @@ func _start_reveal() -> void:
 	_revealing = true
 	_banner_box.modulate.a = 0.0
 	_banner_box.pivot_offset = _banner_box.size * 0.5
-	_meter_box.modulate.a = 0.0
-	var pop: Vector2 = Vector2.ONE * balance.reveal_pop_scale
+	var pop: Vector2 = Vector2.ONE * settings.reveal_pop_scale
 	var tween: Tween = create_tween()
 	_reveal_tween = tween
 	# 1. Banner pops in; the celebration starts with it.
@@ -202,26 +202,22 @@ func _start_reveal() -> void:
 	tween.parallel().tween_property(_banner_box, "scale", pop, banner_pop_sec * 0.6).from(Vector2(0.3, 0.3)) \
 		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tween.tween_property(_banner_box, "scale", Vector2.ONE, banner_pop_sec * 0.4).set_trans(Tween.TRANS_SINE)
-	# 2. Meter recap fills to its final level.
-	tween.tween_property(_meter_box, "modulate:a", 1.0, 0.2)
-	tween.tween_method(func(v: float) -> void: _meter.set_level(v, false), 0.0, _result.final_meter, meter_fill_sec) \
-		.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	# 3. Lines one at a time, counting up from base to total with a pop.
+	# 2. Lines one at a time, counting up from base to total with a pop.
 	for row: YieldRow in _rows:
 		tween.tween_interval(line_gap_sec)
 		tween.tween_callback(func() -> void: row.pivot_offset = row.size * 0.5)
 		tween.tween_property(row, "modulate:a", 1.0, 0.15)
 		tween.tween_method(func(v: float) -> void: row.show_count(roundi(v)),
-			float(row.line.base), float(row.line.total()), balance.reveal_line_sec)
+			float(row.line.base), float(row.line.total()), settings.reveal_line_sec)
 		tween.tween_property(row, "scale", pop, 0.08)
 		tween.tween_property(row, "scale", Vector2.ONE, 0.14).set_trans(Tween.TRANS_BACK)
-	# 4. Total, then the compost note.
+	# 3. Total, then the notes and the compost.
 	tween.tween_callback(func() -> void: _total.pivot_offset = _total.size * 0.5)
 	tween.tween_property(_total, "modulate:a", 1.0, 0.15)
 	tween.parallel().tween_property(_total, "scale", Vector2.ONE, 0.25).from(pop).set_trans(Tween.TRANS_BACK)
 	tween.tween_property(_notes, "modulate:a", 1.0, 0.25)
 	tween.parallel().tween_property(_compost, "modulate:a", 1.0, 0.25)
-	# 5. Continue.
+	# 4. Continue.
 	tween.tween_callback(_finish_reveal.bind(true))
 
 
@@ -243,12 +239,12 @@ func _finish_reveal(natural: bool) -> void:
 
 ## Seconds of the input grace period still to run (0 once it is over).
 func _grace_left_sec() -> float:
-	return maxf(0.0, balance.results_input_grace_sec - (Time.get_ticks_msec() - _opened_msec) / 1000.0)
+	return maxf(0.0, settings.results_input_grace_sec - (Time.get_ticks_msec() - _opened_msec) / 1000.0)
 
 
 func _input(event: InputEvent) -> void:
 	if _grace_left_sec() > 0.0:
-		# Leftover taps from the song: swallow everything (no skip, no Continue).
+		# Leftover presses from the bars: swallow everything (no skip, no Continue).
 		get_viewport().set_input_as_handled()
 		return
 	if not _revealing:
@@ -263,20 +259,23 @@ func _input(event: InputEvent) -> void:
 
 #region Banner and celebration
 func _style_banner() -> void:
-	_banner.text = ShiftResult.grade_name(_result.grade) + ("!" if _result.grade != ShiftResult.Grade.MISS else "")
-	_banner_glow.visible = _result.grade != ShiftResult.Grade.MISS
+	var best: TimingBarData.Zone = _result.best_zone()
+	_banner_glow.visible = best != TimingBarData.Zone.NORMAL
 	_banner_fire.emitting = false
-	match _result.grade:
-		ShiftResult.Grade.PERFECT:
+	match best:
+		TimingBarData.Zone.PERFECT:
+			_banner.text = banner_perfect
 			_banner.add_theme_color_override(&"font_color", perfect_color)
 			_banner.add_theme_color_override(&"font_outline_color", Color(0.3, 0.12, 0.5))
 			_banner_glow.set_look(perfect_glow_color, 1.6, 7.0)
 			_banner_fire.emitting = true
-		ShiftResult.Grade.GOOD:
+		TimingBarData.Zone.GOOD:
+			_banner.text = banner_good
 			_banner.add_theme_color_override(&"font_color", good_color)
 			_banner.add_theme_color_override(&"font_outline_color", Color(0.24, 0.1, 0.42))
 			_banner_glow.set_look(good_glow_color, 0.9, 5.0)
 		_:
+			_banner.text = banner_normal
 			_banner.add_theme_color_override(&"font_color", miss_color)
 			_banner.add_theme_color_override(&"font_outline_color", Color(0.16, 0.12, 0.28))
 			_banner.add_theme_color_override(&"font_shadow_color", Color.TRANSPARENT)
@@ -286,14 +285,15 @@ func _style_banner() -> void:
 
 
 func _start_celebration() -> void:
-	if _celebrating or _result.grade == ShiftResult.Grade.MISS:
+	var best: TimingBarData.Zone = _result.best_zone()
+	if _celebrating or best == TimingBarData.Zone.NORMAL:
 		return
 	_celebrating = true
-	var perfect: bool = _result.grade == ShiftResult.Grade.PERFECT
-	_confetti.rain(size, balance.confetti_perfect if perfect else balance.confetti_good)
-	_firework_count = balance.fireworks_perfect if perfect else balance.fireworks_good
+	var perfect: bool = best == TimingBarData.Zone.PERFECT
+	_confetti.rain(size, settings.confetti_perfect if perfect else settings.confetti_good)
+	_firework_count = settings.fireworks_perfect if perfect else settings.fireworks_good
 	_firework_timer = 0.0
-	var jingle: AudioStream = balance.jingle_perfect if perfect else balance.jingle_good
+	var jingle: AudioStream = settings.jingle_perfect if perfect else settings.jingle_good
 	if jingle != null:
 		_jingle.stream = jingle
 		_jingle.play()
@@ -325,21 +325,27 @@ func _fill_compost() -> void:
 
 
 ## The notes under the total: what the gold +N is (or why there is none), the blue +N when upgrades added pastries,
-## and where the leftover ingredients went.
+## the jinxed pastries, and where the leftover ingredients went.
 func _fill_notes() -> void:
-	var pct: int = roundi(ShiftGrading.bonus_for(_result.grade, balance) * 100.0)
-	if _result.grade == ShiftResult.Grade.MISS:
-		_bonus_note.text = no_bonus_note_format.format({
-			"good": roundi(balance.good_bonus * 100.0), "perfect": roundi(balance.perfect_bonus * 100.0)})
-	else:
-		_bonus_note.text = bonus_note_format.format({"grade": ShiftResult.grade_name(_result.grade), "pct": pct})
-		_tint(_bonus_note, balance.bonus_color)
+	var percents: Dictionary = {
+		"good": roundi(settings.good_bonus * 100.0), "perfect": roundi(settings.perfect_bonus * 100.0)}
+	var bonus: bool = false
 	var upgrades: bool = false
 	for line: YieldLine in _result.lines:
+		bonus = bonus or line.bonus > 0
 		upgrades = upgrades or line.upgrade_bonus > 0
+	if bonus:
+		_bonus_note.text = bonus_note_format.format(percents)
+		_tint(_bonus_note, settings.bonus_color)
+	else:
+		_bonus_note.text = no_bonus_note_format.format(percents)
 	_upgrade_note.text = upgrade_note
 	_upgrade_note.visible = upgrades
 	_tint(_upgrade_note, upgrade_note_color)
+	var jinxed: int = _result.jinxed_pastries()
+	_jinxed_note.text = jinxed_note_format.format({"n": jinxed})
+	_jinxed_note.visible = jinxed > 0
+	_tint(_jinxed_note, jinxed_note_color)
 	if not _result.spoiled.is_empty():
 		_compost_note.text = compost_note
 	elif BakeryModifiers.current().ingredients_never_spoil:
@@ -360,4 +366,5 @@ func _ingredient(id: StringName) -> IngredientData:
 
 
 func _fake_result() -> ShiftResult:
-	return ShiftResult.new(ShiftResult.Grade.GOOD, 0.6, ShiftPlan.of(fallback_recipe, 3))
+	var zones: Array[int] = [TimingBarData.Zone.GOOD]
+	return ShiftResult.new(ShiftPlan.of(fallback_recipe, 3), zones)

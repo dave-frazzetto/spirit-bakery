@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://core/ui/item_icon.gd" id="1"]
 [ext_resource type="Script" path="res://core/ui/art_view.gd" id="2"]
 [ext_resource type="Script" path="res://core/ui/blink_frames.gd" id="3"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/jinx_wisp.png" id="4"]
 
 [node name="ItemIcon" type="Control"]
 custom_minimum_size = Vector2(72, 72)
@@ -26,6 +27,21 @@ font_size = 32
 
 [node name="Blink" type="Node" parent="Art"]
 script = ExtResource("3")
+
+[node name="Wisp" type="TextureRect" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 0.42
+anchor_right = 1.0
+anchor_bottom = 0.58
+offset_left = 0.0
+offset_top = -6.0
+offset_right = 6.0
+mouse_filter = 2
+texture = ExtResource("4")
+expand_mode = 1
+stretch_mode = 5
 
 [node name="Badge" type="Label" parent="."]
 visible = false

@@ -2,7 +2,7 @@ extends PlaythroughTest
 ## Stage 5: the whole game loop through the real scenes. New Game -> prologue (skipped) -> intro -> bakery -> door -> every path of the
 ## dungeon map walked room by room (spots harvested, guards beaten, every perk used) -> boss (forced win) ->
 ## pentagram -> bakery with the gathered ingredients and substance -> plan a night shift
-## -> Pastry Time (instant, through PastryTimeScene.auto_finish_hit_fraction) -> results -> bakery with pastries,
+## -> Pastry Time (instant, through PastryTimeScene.auto_finish_zone) -> results -> bakery with pastries,
 ## the leftovers in the compost, the shop ready to open and the table and door locked for the day -> Go to sleep
 ## (the shop session skipped: test_cafe_session_playthrough plays it) fills the orders and unlocks both on the next
 ## day -> another dungeon run.
@@ -22,7 +22,7 @@ func before_each() -> void:
 
 
 func after_each() -> void:
-	PastryTimeScene.auto_finish_hit_fraction = -1.0
+	PastryTimeScene.auto_finish_zone = -1
 	await super.after_each()
 
 
@@ -77,15 +77,15 @@ func test_new_game_through_intro_first_run_and_a_night_shift() -> void:
 	assert_eq(GameState.ingredients, pantry_before, "planning reserves, it consumes nothing")
 	var reserved: Dictionary[StringName, int] = panel.planner().plan().reserved_ingredients()
 
-	# Pastry Time: the rhythm scene finishes by itself with every note hit.
-	PastryTimeScene.auto_finish_hit_fraction = 1.0
+	# Pastry Time: every timing bar lands on Perfect by itself.
+	PastryTimeScene.auto_finish_zone = TimingBarData.Zone.PERFECT
 	panel.press_pastry_time()
-	assert_not_null(GameState.pending_shift, "the plan waits for the rhythm game")
+	assert_not_null(GameState.pending_shift, "the plan waits for Pastry Time")
 	var results: ShiftResultsScene = await wait_for_scene(&"shift_results") as ShiftResultsScene
-	assert_not_null(results, "the song ended on the results screen")
-	PastryTimeScene.auto_finish_hit_fraction = -1.0
+	assert_not_null(results, "the bars ended on the results screen")
+	PastryTimeScene.auto_finish_zone = -1
 	var result: ShiftResult = results.get_result()
-	assert_eq(result.grade, ShiftResult.Grade.PERFECT, "every note hit is Perfect")
+	assert_eq(result.best_zone(), TimingBarData.Zone.PERFECT, "every bar stopped on Perfect")
 	assert_null(GameState.pending_shift, "the plan is used up")
 
 	# Consumed once on open, pastries on the shelves, every spoiling leftover in the compost; substance stays.
@@ -105,7 +105,7 @@ func test_new_game_through_intro_first_run_and_a_night_shift() -> void:
 	var baked: int = 0
 	for line: YieldLine in result.lines:
 		baked += line.total()
-	assert_gt(baked, 1, "a Perfect batch bakes its base yield plus a bonus")
+	assert_gt(baked, 1, "a Perfect bar bakes the planned pastries plus a bonus")
 	assert_eq(GameState.get_crafted_count(&"plain_bun"), baked, "the pastries landed on the shelves")
 	assert_true(GameState.shift_locked, "one preparation per day")
 	assert_true(DayCycle.shop_available(), "the shop can open at its sign once Pastry Time ends")

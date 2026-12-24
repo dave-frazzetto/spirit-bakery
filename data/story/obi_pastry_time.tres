@@ -13,4 +13,6 @@ script = ExtResource("1")
 id = &"obi_pastry_time"
 trigger = &"pastry_time_started"
 slot = &"pastry_intro"
+once = 2
+once_flag = &"pastry_time_intro_seen"
 actions = Array[ExtResource("2")]([SubResource("action_1")])
