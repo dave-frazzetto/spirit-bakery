@@ -1,8 +1,9 @@
 extends GutTest
-## The Moonlight meter (PRD new-moonlight-meter FR-1..FR-6, FR-10): it fills by
-## [member CombatSettings.moonlight_per_resolution] after every resolution of a player card, up to the cap, and empties at
-## the end of the turn; a spend gate pays once, on its entry's first resolution, and the entry stays lit (paid effects on
-## every replay, never paid again) or unlit (never retries). In-memory cards from combat_test_kit.gd; every expected
+## The Moonlight reserve meter (PRD new-moonlight-meter, ADR moonlight-is-a-reserve-meter-with-locked-room-reset-on-every-break):
+## it fills by [member CombatSettings.moonlight_per_resolution] after every resolution of a player card, up to the room
+## left (the cap minus free and locked); a spend gate pays once, when its card is played, from FREE Moonlight and its
+## cost stays LOCKED while the card is in the sequence; the entry stays lit (paid effects on every replay, never paid
+## again) or unlit (never retries); a break or the end of the turn restarts the meter at zero. In-memory cards from combat_test_kit.gd; every expected
 ## number is derived from the fixture values and the settings in the test.
 
 const K = preload("res://tests/support/combat_test_kit.gd")
@@ -89,13 +90,14 @@ func test_a_chain_fills_by_every_resolution_and_loose_cards_by_one_each() -> voi
 	var gains: Array[CombatEvent] = _moonlight_events(e.event_log, CombatEvent.Type.STATUS_APPLIED)
 	assert_eq(gains.size(), _triangle(length), "one status event per resolution")
 	assert_eq(gains[gains.size() - 1].amount, per * _triangle(length), "the last one carries the stacks now")
-	# Loose cards (same cost: no link) each start a sequence of one; the break keeps the meter.
+	# Loose cards (same cost: no link) each start a sequence of one; every break restarts the meter at zero and the
+	# breaking card adds its own resolution.
 	var loose: Array[CardData] = [_filler(1), _filler(1), _filler(1), _filler(1)]
 	e = _engine([_idle()], loose, s)
 	for i: int in loose.size():
 		e.play_card(0)
 	assert_eq(K.count_events(e, CombatEvent.Type.SEQUENCE_BROKEN), loose.size() - 1)
-	assert_eq(e.moonlight(), per * loose.size(), "4 loose cards give 4: a break keeps the meter")
+	assert_eq(e.moonlight(), per, "4 loose cards: each break emptied the meter, the last card added its +1")
 
 
 func test_the_cap_drops_the_excess_and_the_end_of_turn_empties_it() -> void:
@@ -425,6 +427,156 @@ func test_a_clone_keeps_the_paid_state_and_the_preview_matches_the_real_play() -
 	assert_eq(preview.enemies[0].total_damage(), before - e.enemies[0].health, "the preview agrees with the real play")
 	assert_eq(before - e.enemies[0].health, 5, "the lit replay fires, the unlit one does not retry")
 	assert_eq(sim.moonlight(), e.moonlight(), "and so does the meter")
+#endregion
+
+
+#region The reserve meter
+func _reserve(cap: int = 10) -> CombatSettings:
+	var s: CombatSettings = _ladder()
+	s.moonlight_cap = cap
+	return s
+
+
+func test_a_payment_moves_its_cost_from_free_to_locked() -> void:
+	var s: CombatSettings = _reserve()
+	var per: int = s.moonlight_per_resolution
+	var cost: int = 4
+	var spender: CardData = K.card(0, [K.spend(cost), K.paid(K.dmg(5))])
+	var e: CombatEngine = _engine([_idle()], [spender], s)
+	var pool: int = cost + 2
+	e.gain_moonlight(pool)
+	e.take_events()
+	e.play_card(0)
+	assert_true(e.sequence.entries[0].gate_paid, "lit")
+	assert_eq(e.moonlight_locked, cost, "the cost is locked")
+	assert_eq(e.sequence.entries[0].locked, cost, "on the entry that paid it")
+	assert_eq(e.moonlight(), pool - cost + per, "free: what was left, then its own +1")
+	var locks: Array[CombatEvent] = _of_type(e.take_events(), CombatEvent.Type.MOONLIGHT_LOCKED)
+	assert_eq(locks.size(), 1, "one lock event")
+	assert_eq(locks[0].amount, cost, "it carries the locked total")
+	assert_eq(e.moonlight_room(), s.moonlight_cap - e.moonlight() - cost)
+
+
+func test_free_plus_locked_never_passes_the_cap_and_the_excess_is_lost() -> void:
+	var s: CombatSettings = _reserve(6)
+	var cost: int = 3
+	var spender: CardData = K.card(0, [K.spend(cost), K.paid(K.dmg(1))])
+	var hand: Array[CardData] = [spender]
+	for i: int in range(1, 5):
+		hand.append(_filler(i))
+	var e: CombatEngine = _engine([_idle()], hand, s)
+	e.gain_moonlight(cost)
+	for i: int in hand.size():
+		e.play_card(0)
+		assert_lte(e.moonlight() + e.moonlight_locked, s.moonlight_cap, "free plus locked within the cap")
+	assert_eq(e.moonlight_locked, cost, "the spender is still in the sequence")
+	assert_eq(e.moonlight(), s.moonlight_cap - cost, "free fills only the room left")
+	assert_gt(K.count_events(e, CombatEvent.Type.MOONLIGHT_WASTED), 0, "gains with no room were lost")
+
+
+func test_locked_moonlight_never_pays_a_second_spender() -> void:
+	var s: CombatSettings = _reserve()
+	var first: CardData = K.card(0, [K.spend(4), K.paid(K.dmg(1))], R.OPPONENT_FRONT, "First")
+	var second_cost: int = 5
+	var second: CardData = K.card(1, [K.spend(second_cost), K.paid(K.dmg(7))], R.OPPONENT_FRONT, "Second")
+	var e: CombatEngine = _engine([_idle()], [first, second], s)
+	e.gain_moonlight(6)
+	e.play_card(0)
+	# Free is 2 + the first card's +1: short of the second's cost, though free plus locked would cover it.
+	assert_lt(e.moonlight(), second_cost)
+	assert_gte(e.moonlight() + e.moonlight_locked, second_cost)
+	e.play_card(0)
+	assert_false(e.sequence.entries[1].gate_paid, "only free Moonlight pays")
+	assert_eq(e.moonlight_locked, 4, "nothing more locked")
+	assert_false(_enemy_hits(e.event_log).has(7))
+
+
+func test_a_break_restarts_the_meter_and_the_breaking_card_adds_its_own() -> void:
+	var s: CombatSettings = _reserve()
+	var per: int = s.moonlight_per_resolution
+	var spender: CardData = K.card(0, [K.spend(2), K.paid(K.dmg(1))], R.OPPONENT_FRONT, "Spender")
+	var breaker: CardData = K.card(0, [K.spend(1), K.paid(K.dmg(9))], R.OPPONENT_FRONT, "Breaker")
+	var e: CombatEngine = _engine([_idle()], [spender, _filler(1), breaker], s)
+	e.gain_moonlight(5)
+	e.play_card(0)
+	e.play_card(0)
+	assert_gt(e.moonlight(), 1)
+	assert_gt(e.moonlight_locked, 0)
+	e.take_events()
+	e.play_card(0)
+	var events: Array[CombatEvent] = e.take_events()
+	assert_eq(_of_type(events, CombatEvent.Type.SEQUENCE_BROKEN).size(), 1, "cost 0 after cost 1 breaks")
+	assert_eq(e.moonlight_locked, 0, "nothing stays locked")
+	assert_eq(e.moonlight(), per, "the meter restarted at zero, then the breaking card's own +1")
+	assert_false(e.sequence.entries[0].gate_paid, "a spender that breaks the sequence finds nothing to pay with")
+	# The reset is told before the breaking card enters (the view drains, then the +1 lands).
+	var reset_at: int = -1
+	var added_at: int = -1
+	for i: int in events.size():
+		var ev: CombatEvent = events[i]
+		if ev.type == CombatEvent.Type.MOONLIGHT_LOCKED and ev.amount == 0 and reset_at < 0:
+			reset_at = i
+		if ev.type == CombatEvent.Type.ENTRY_ADDED and added_at < 0:
+			added_at = i
+	assert_true(reset_at >= 0 and reset_at < added_at, "MOONLIGHT_LOCKED 0 before ENTRY_ADDED")
+
+
+func test_a_moon_phase_link_locks_its_payment_on_the_moon_phase_entry() -> void:
+	var s: CombatSettings = _reserve()
+	var pay: int = 3
+	var phase: CardData = K.card(1, [], R.SELF, "Phase")
+	phase.moon_phase = true
+	phase.moon_phase_cost = pay
+	var follower: CardData = _filler(5)
+	var e: CombatEngine = _engine([_idle()], [phase, follower], s)
+	e.gain_moonlight(pay)
+	e.play_card(0)
+	e.play_card(0)
+	assert_eq(e.sequence.entries.size(), 2, "the paid link holds")
+	assert_eq(e.sequence.entries[0].locked, pay, "locked on the Moon-phase entry")
+	assert_eq(e.moonlight_locked, pay)
+
+
+func test_the_end_of_turn_empties_free_and_locked() -> void:
+	var s: CombatSettings = _reserve()
+	var spender: CardData = K.card(0, [K.spend(2), K.paid(K.dmg(1))])
+	var e: CombatEngine = _engine([K.enemy(100, [K.action([K.dmg(1)])])], [spender], s)
+	e.gain_moonlight(4)
+	e.play_card(0)
+	assert_gt(e.moonlight_locked, 0)
+	e.end_turn()
+	assert_eq([e.moonlight(), e.moonlight_locked], [0, 0])
+
+
+func test_a_clone_and_the_preview_follow_the_lock() -> void:
+	var s: CombatSettings = _reserve()
+	var cost: int = 3
+	var spender: CardData = K.card(0, [K.spend(cost), K.paid(K.dmg(1))], R.OPPONENT_FRONT, "Spender")
+	var big: CardData = K.card(1, [K.spend(s.moonlight_cap), K.paid(K.dmg(1))], R.OPPONENT_FRONT, "Big")
+	var next: CardData = K.card(1, [K.spend(1), K.paid(K.dmg(1))], R.OPPONENT_FRONT, "Next")
+	var loose: CardData = _filler(0)
+	var e: CombatEngine = _engine([_idle()], [spender, big, next, loose], s)
+	e.gain_moonlight(cost + 1)
+	e.play_card(0)
+	var sim: CombatEngine = e.clone()
+	assert_eq(sim.moonlight_locked, e.moonlight_locked)
+	assert_eq(sim.sequence.entries[0].locked, e.sequence.entries[0].locked)
+	# "Next" (index 1 now) would pay 1: what it locks and what is left.
+	var pay: PlayOutcomePreview = e.preview_play_outcome(1)
+	assert_eq(pay.moonlight_locked_by_play, 1)
+	assert_eq([pay.locked_before, pay.locked_after], [cost, cost + 1])
+	assert_false(pay.meter_resets)
+	# "Big" asks the whole cap: never payable with something locked.
+	var short: PlayOutcomePreview = e.preview_play_outcome(0)
+	assert_eq(short.moonlight_needed, s.moonlight_cap)
+	assert_eq(short.moonlight_locked_by_play, 0)
+	# A loose card would break: the meter restarts.
+	var reset: PlayOutcomePreview = e.preview_play_outcome(2)
+	assert_true(reset.meter_resets)
+	assert_eq(reset.locked_after, 0)
+	assert_eq(reset.moonlight_after, s.moonlight_per_resolution)
+	e.play_card(2)
+	assert_eq(e.moonlight(), reset.moonlight_after, "the preview agrees with the real play")
 #endregion
 
 

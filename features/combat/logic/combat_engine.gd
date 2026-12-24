@@ -39,6 +39,12 @@ var paw_charges: int = 0
 var paw_armed: bool = false
 ## Second Wind was spent this fight (the dungeon run remembers it for the rest of the run).
 var second_wind_used: bool = false
+## LOCKED Moonlight (the reserve meter, ADR moonlight-is-a-reserve-meter-...): what the spenders and Moon-phase links of
+## the current sequence paid. The Moonlight itself is spent; what stays locked is its room in the meter: free
+## ([method moonlight]) plus locked never passes [member CombatSettings.moonlight_cap]. Each entry's share is
+## [member SequenceEntry.locked]; an entry leaving the sequence frees it, a break or the end of the turn empties the
+## whole meter. MOONLIGHT_LOCKED tells the view.
+var moonlight_locked: int = 0
 
 var draw_pile: Array[CardData] = []
 var hand: Array[CardData] = []
@@ -188,6 +194,9 @@ func play_card(hand_index: int, target: Combatant = null) -> bool:
 		broke.entries_removed = removed
 		broke.text = broke_text if broke_text != "" else "%s (cost %d) does not link to the last card" % [card.display_name, chain_cost]
 		record(broke)
+		# The reserve meter restarts at zero on a break (free and locked both gone), before the breaking card enters:
+		# it starts the new sequence with its own +1, and a breaking spender finds nothing to pay with.
+		_reset_moonlight_meter()
 		_discard_entries(removed)
 	# The chain cost is fixed on entry, after a possible break (a dynamic cost card starts a new sequence at 1).
 	var entry: SequenceEntry = SequenceEntry.of_card(card, witch, sequence.chain_cost_for(card))
@@ -202,8 +211,9 @@ func play_card(hand_index: int, target: Combatant = null) -> bool:
 
 
 ## A spender pays its spend gate ([SpendMoonlightEffect]) when it is PLAYED, before the replay (PRD new-moonlight-meter
-## FR-4, ADR moonlight-spenders-pay-when-played): the meter shown at that moment decides. With enough Moonlight the cost
-## is subtracted and the entry is LIT for good; short, it is UNLIT for good and nothing is taken. Every resolution, the
+## FR-4, ADR moonlight-spenders-pay-when-played): the meter shown at that moment decides. With enough FREE Moonlight the
+## cost moves from free to locked ([method spend_moonlight]) and the entry is LIT for good; short, it is UNLIT for good
+## and nothing is taken (locked Moonlight never counts). Every resolution, the
 ## first one included, reads the stored result. GATE_RESOLVED tells the view.
 func _pay_spend_gate(entry: SequenceEntry) -> void:
 	var cost: int = entry.card.spend_cost()
@@ -263,7 +273,11 @@ func _end_turn() -> void:
 		cleared.entries_removed = sequence.break_sequence()
 		cleared.text = "Turn over: the sequence clears"
 		record(cleared)
+		_reset_moonlight_meter()
 		_discard_entries(cleared.entries_removed)
+	else:
+		# The whole meter empties at the end of the turn, also with no sequence (a Blaze star's Moonlight).
+		_reset_moonlight_meter()
 	# The whole hand is discarded: a fresh hand_size is drawn next turn (SDD 6 FR-6).
 	if not hand.is_empty():
 		var discarded := CombatEvent.make(CombatEvent.Type.HAND_DISCARDED)
@@ -844,21 +858,31 @@ func moonlight() -> int:
 	return status.stacks if status != null else 0
 
 
+## Room left in the reserve meter: the cap minus free and locked Moonlight (a large number when there is no cap).
+func moonlight_room() -> int:
+	if settings == null or settings.moonlight_cap <= 0:
+		return 1 << 30
+	return maxi(0, settings.moonlight_cap - moonlight() - moonlight_locked)
+
+
 ## The witch gains [param amount] Moonlight through the normal status path (STATUS_APPLIED, amount = stacks after).
-## Clamped to [member CombatSettings.moonlight_cap] when one is set; nothing happens for 0 or less. [param entry] is
-## the sequence entry gaining it (carried by the event).
+## Only what fits in the room left ([method moonlight_room]: the cap minus free and locked) is kept; the rest is lost
+## (MOONLIGHT_WASTED, amount = lost). Nothing happens for 0 or less. [param entry] is the sequence entry gaining it.
 func gain_moonlight(amount: int, entry: SequenceEntry = null) -> void:
 	if amount <= 0 or witch == null or not witch.is_alive():
 		return
-	if settings.moonlight_cap > 0:
-		amount = mini(amount, settings.moonlight_cap - moonlight())
-		if amount <= 0:
-			return
-	_witch_context(entry).apply_status(witch, settings.moonlight_template(), amount)
+	var kept: int = mini(amount, moonlight_room())
+	if kept < amount:
+		record(_witch_context(entry).make_event(CombatEvent.Type.MOONLIGHT_WASTED, witch, amount - kept))
+	if kept <= 0:
+		return
+	_witch_context(entry).apply_status(witch, settings.moonlight_template(), kept)
 
 
-## The witch spends [param amount] Moonlight (SDD 6 FR-12): false and no event when she has less. Otherwise the stacks
-## drop (STATUS_CHANGED, amount = stacks now), and at 0 the status goes (STATUS_EXPIRED).
+## The witch pays [param amount] Moonlight (a spender's gate or a Moon-phase link): false and no event when she has less
+## FREE Moonlight. Otherwise the stacks drop (STATUS_CHANGED, amount = stacks now; at 0 the status goes, STATUS_EXPIRED)
+## and the same amount is LOCKED ([member moonlight_locked], [member SequenceEntry.locked] of [param entry]):
+## MOONLIGHT_LOCKED, amount = locked now. The Moonlight is spent; its room stays taken while the entry is in the sequence.
 func spend_moonlight(amount: int, entry: SequenceEntry = null) -> bool:
 	if amount <= 0:
 		return true
@@ -875,7 +899,33 @@ func spend_moonlight(amount: int, entry: SequenceEntry = null) -> bool:
 		var expired: CombatEvent = ctx.make_event(CombatEvent.Type.STATUS_EXPIRED, witch, 0)
 		expired.status = status
 		record(expired)
+	if entry != null:
+		entry.locked += amount
+	_set_moonlight_locked(moonlight_locked + amount, entry)
 	return true
+
+
+## The reserve meter restarts at zero (a sequence break, the end of the turn): free Moonlight goes (STATUS_EXPIRED) and
+## nothing stays locked (MOONLIGHT_LOCKED 0). The entries keep their [member SequenceEntry.locked] share: they are
+## leaving the sequence and [method _discard_entries] finds nothing more to free.
+func _reset_moonlight_meter() -> void:
+	if witch != null:
+		var status: StatusEffect = witch.find_status_of(MoonlightStatus)
+		if status != null:
+			witch.statuses.erase(status)
+			var expired: CombatEvent = _witch_context(null).make_event(CombatEvent.Type.STATUS_EXPIRED, witch, 0)
+			expired.status = status
+			record(expired)
+	_set_moonlight_locked(0)
+
+
+## Sets [member moonlight_locked] (never below 0) and records MOONLIGHT_LOCKED when it changed.
+func _set_moonlight_locked(value: int, entry: SequenceEntry = null) -> void:
+	value = maxi(0, value)
+	if value == moonlight_locked:
+		return
+	moonlight_locked = value
+	record(_witch_context(entry).make_event(CombatEvent.Type.MOONLIGHT_LOCKED, witch, moonlight_locked))
 
 
 ## Sets the discount on the next card played (Moonrise sets it, a play uses it up, the end of the turn drops it):
@@ -1204,9 +1254,15 @@ func _react_to_card_resolved() -> void:
 
 
 ## Cards leaving the sequence (break or clear) go to the discard pile, in sequence order; Ethereal cards are exiled
-## instead (SDD 6 FR-16: CARDS_EXILED, after the break or clear event).
+## instead (SDD 6 FR-16: CARDS_EXILED, after the break or clear event). A card leaving frees the room its payment held
+## in the reserve meter (its Moonlight is not given back); after a break or a clear the meter is already empty.
 func _discard_entries(removed: Array[SequenceEntry]) -> void:
 	var exiled: Array[CardData] = []
+	var freed: int = 0
+	for entry: SequenceEntry in removed:
+		freed += entry.locked
+	if freed > 0 and moonlight_locked > 0:
+		_set_moonlight_locked(moonlight_locked - freed)
 	for entry: SequenceEntry in removed:
 		if entry.card == null or entry.is_enemy():
 			continue
@@ -1312,6 +1368,7 @@ func clone(shuffle_draw_pile: bool = false) -> CombatEngine:
 		e2.times_resolved = entry.times_resolved
 		e2.gate_evaluated = entry.gate_evaluated
 		e2.gate_paid = entry.gate_paid
+		e2.locked = entry.locked
 		e2.hand_others = entry.hand_others
 		e2.owner = map[entry.owner]
 		copy.sequence.entries.append(e2)
@@ -1330,6 +1387,7 @@ func clone(shuffle_draw_pile: bool = false) -> CombatEngine:
 	copy.paw_charges = paw_charges
 	copy.paw_armed = paw_armed
 	copy.second_wind_used = second_wind_used
+	copy.moonlight_locked = moonlight_locked
 	if shuffle_draw_pile:
 		copy.rng.randomize()
 		copy._shuffle(copy.draw_pile)

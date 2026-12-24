@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://features/combat/scenes/moonlight_meter.gd" id="1"]
 [ext_resource type="Script" path="res://core/ui/moon_icon.gd" id="2"]
+[ext_resource type="Script" path="res://features/combat/scenes/lock_glyph.gd" id="3"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_meter"]
 content_margin_left = 6.0
@@ -20,8 +21,8 @@ corner_radius_bottom_right = 12
 corner_radius_bottom_left = 12
 
 [node name="MoonlightMeter" type="PanelContainer"]
-custom_minimum_size = Vector2(72, 360)
-offset_right = 72.0
+custom_minimum_size = Vector2(84, 380)
+offset_right = 84.0
 offset_bottom = 600.0
 mouse_filter = 1
 theme_override_styles/panel = SubResource("StyleBoxFlat_meter")
@@ -57,10 +58,35 @@ unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.7, 0.68, 0.8, 1)
-text = "/ 15"
+text = "/ 10"
 horizontal_alignment = 1
 
+[node name="LockRow" type="HBoxContainer" parent="VBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+theme_override_constants/separation = 3
+
+[node name="LockGlyph" type="Control" parent="VBox/LockRow"]
+custom_minimum_size = Vector2(20, 20)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+script = ExtResource("3")
+
+[node name="LockedLabel" type="Label" parent="VBox/LockRow"]
+theme_type_variation = &"TextSmall"
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.8, 0.82, 0.86, 1)
+text = "0"
+vertical_alignment = 1
+
 [node name="PredictionLabel" type="Label" parent="VBox"]
+theme_type_variation = &"TextSmall"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 34)
 layout_mode = 2
@@ -69,6 +95,7 @@ theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 4
 horizontal_alignment = 1
 vertical_alignment = 1
+autowrap_mode = 2
 
 [node name="Bar" type="Control" parent="VBox"]
 unique_name_in_owner = true

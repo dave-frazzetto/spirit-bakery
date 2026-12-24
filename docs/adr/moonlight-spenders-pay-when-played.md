@@ -17,6 +17,8 @@ deciders: []
 
 Accepted. Amends `moonlight-is-a-meter-that-fills-per-resolution-and-spenders-pay-once-when-played` (when the payment
 happens, and how the cost is shown). PRD `new-moonlight-meter` FR-4, FR-22.
+Still in force under `moonlight-is-a-reserve-meter-with-locked-room-reset-on-every-break`: the payment now moves the
+cost from free to locked Moonlight.
 
 ## Context
 

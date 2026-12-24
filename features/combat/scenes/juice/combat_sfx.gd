@@ -3,7 +3,8 @@ extends Node
 ## Plays a sound for every combat ability that resolves (one per ACTIVATION event), chosen by the card's kind
 ## or the enemy action's intent. A small pool of players on the SFX bus lets replays overlap.
 
-enum Sound { ATTACK, BLOCK, UTILITY }
+## LOCK: the reserve meter's dull clunk when a spender's payment is locked.
+enum Sound { ATTACK, BLOCK, UTILITY, LOCK }
 
 @export var sounds: CombatSfxSet
 ## Players in the pool (sounds that overlap beyond this steal the oldest voice).
@@ -74,4 +75,6 @@ func _stream_of(sound: Sound) -> AudioStream:
 			return sounds.attack
 		Sound.BLOCK:
 			return sounds.block
+		Sound.LOCK:
+			return sounds.lock
 	return sounds.utility

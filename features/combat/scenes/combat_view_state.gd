@@ -35,6 +35,8 @@ var discard_count: int = 0
 ## Ethereal cards exiled so far (SDD 6 FR-16).
 var exile_count: int = 0
 var mana: int = 0
+## Locked Moonlight of the reserve meter (mirrors [member CombatEngine.moonlight_locked] through MOONLIGHT_LOCKED).
+var moonlight_locked: int = 0
 var turn: int = 0
 var sequence: Array[SequenceEntry] = []
 ## Spend gates of the shown sequence entries, from GATE_RESOLVED: true = lit, false = unlit. An entry that has not
@@ -60,6 +62,7 @@ static func from_engine(engine: CombatEngine) -> CombatViewState:
 	state.discard_count = engine.discard_pile.size()
 	state.exile_count = engine.exile_pile.size()
 	state.mana = engine.mana
+	state.moonlight_locked = engine.moonlight_locked
 	state.turn = engine.turn
 	state.aim = engine.aim
 	return state
@@ -122,6 +125,8 @@ func apply(event: CombatEvent) -> void:
 				discard_count += event.amount
 		CombatEvent.Type.MANA_CHANGED:
 			mana = event.amount
+		CombatEvent.Type.MOONLIGHT_LOCKED:
+			moonlight_locked = event.amount
 		CombatEvent.Type.SEQUENCE_BROKEN, CombatEvent.Type.SEQUENCE_CLEARED:
 			for entry: SequenceEntry in event.entries_removed:
 				sequence.erase(entry)
@@ -197,7 +202,7 @@ func apply(event: CombatEvent) -> void:
 			won = event.text == "won"
 
 
-## The Moonlight the witch shows now (0 when she has none): what the counter next to the mana orbs reads.
+## The FREE Moonlight the witch shows now (0 when she has none): the meter's big number.
 func moonlight() -> int:
 	var s: Shown = shown.get(witch)
 	if s == null:
@@ -229,6 +234,8 @@ func diff_against(engine: CombatEngine) -> String:
 		return "mana %d vs %d" % [mana, engine.mana]
 	if turn != engine.turn:
 		return "turn %d vs %d" % [turn, engine.turn]
+	if moonlight_locked != engine.moonlight_locked:
+		return "locked Moonlight %d vs %d" % [moonlight_locked, engine.moonlight_locked]
 	if enemies != engine.enemies:
 		return "living enemies differ"
 	if aim != engine.aim:
