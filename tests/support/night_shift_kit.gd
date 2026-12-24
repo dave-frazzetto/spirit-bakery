@@ -4,11 +4,11 @@ extends RefCounted
 
 
 ## A recipe: [param needs] maps ingredient id to amount.
-static func recipe(id: StringName, needs: Dictionary, slot_cost: int = 2, base_yield: int = 2) -> RecipeData:
+## [param needs] is what ONE pastry takes.
+static func recipe(id: StringName, needs: Dictionary, price: int = 2) -> RecipeData:
 	var r := RecipeData.new()
 	r.id = id
-	r.slot_cost = slot_cost
-	r.base_yield = base_yield
+	r.walk_in_price = price
 	for ingredient_id: StringName in needs:
 		var ingredient := IngredientData.new()
 		ingredient.id = ingredient_id
@@ -19,8 +19,12 @@ static func recipe(id: StringName, needs: Dictionary, slot_cost: int = 2, base_y
 	return r
 
 
-static func plan(batches: Array[RecipeData]) -> ShiftPlan:
-	return ShiftPlan.new(batches)
+## A plan from (recipe, count) pairs: [[bun, 3], [cake, 1]].
+static func plan(pairs: Array) -> ShiftPlan:
+	var slots: Array[PlanSlot] = []
+	for pair: Array in pairs:
+		slots.append(PlanSlot.new(pair[0] as RecipeData, int(pair[1])))
+	return ShiftPlan.new(slots)
 
 
 ## Balance with the SDD default grading numbers and explicit meter steps.

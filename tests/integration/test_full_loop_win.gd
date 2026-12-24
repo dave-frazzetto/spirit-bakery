@@ -65,22 +65,21 @@ func test_new_game_through_intro_first_run_and_a_night_shift() -> void:
 	assert_eq(played.count(&"obi_bakery_nudge"), 1, "no nudge replay on return")
 	assert_false(played.has(&"obi_defeat"), "a won run plays no defeat line")
 
-	# Plan a night shift at the table.
+	# Plan tonight's bake at the table.
 	bakery.open_table()
 	var panel: PlanningPanel = bakery.get_node("%PlanningPanel") as PlanningPanel
 	var pantry_before: Dictionary[StringName, int] = GameState.ingredients.duplicate()
 	var bun: RecipeData = panel.get_row(&"plain_bun").recipe
-	assert_true(panel.add_recipe(bun), "a plain bun batch fits tonight")
-	assert_eq(panel.planner().batches(), [bun] as Array[RecipeData])
-	assert_true(panel.is_pastry_time_enabled(), "Pastry Time is enabled with a batch planned")
+	assert_true(panel.add_recipe(bun), "a plain bun fits tonight")
+	assert_eq(panel.planner().slot(0).recipe, bun)
+	assert_eq(panel.planner().slot(0).count, 1)
+	assert_true(panel.is_pastry_time_enabled(), "Start baking is enabled with a pastry planned")
 	assert_eq(GameState.ingredients, pantry_before, "planning reserves, it consumes nothing")
 	var reserved: Dictionary[StringName, int] = panel.planner().plan().reserved_ingredients()
 
 	# Pastry Time: the rhythm scene finishes by itself with every note hit.
 	PastryTimeScene.auto_finish_hit_fraction = 1.0
 	panel.press_pastry_time()
-	if panel.is_confirm_open():
-		panel.confirm_start()
 	assert_not_null(GameState.pending_shift, "the plan waits for the rhythm game")
 	var results: ShiftResultsScene = await wait_for_scene(&"shift_results") as ShiftResultsScene
 	assert_not_null(results, "the song ended on the results screen")

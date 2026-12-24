@@ -17,9 +17,9 @@ func before_each() -> void:
 	var cafe := _upgrade(&"cafe", 10)
 	var coffee := _upgrade(&"coffee", 20, [&"cafe"] as Array[StringName])
 	var fancy := _upgrade(&"fancy", 30, [&"coffee"] as Array[StringName])
-	fancy.extra_yield_per_batch = 2
+	fancy.extra_plan_slots = 2
 	var mixer := _upgrade(&"mixer", 5)
-	mixer.extra_yield_per_batch = 1
+	mixer.extra_plan_slots = 1
 	var fridge := _upgrade(&"fridge", 50)
 	fridge.ingredients_never_spoil = true
 	var garden := _upgrade(&"garden", 40)
@@ -37,7 +37,8 @@ func after_each() -> void:
 
 func test_no_upgrades_means_no_modifiers() -> void:
 	var mods: BakeryModifiers = BakeryModifiers.from_owned(_catalog, [] as Array[StringName])
-	assert_eq(mods.extra_yield_per_batch, 0)
+	assert_eq(mods.extra_plan_slots, 0)
+	assert_eq(mods.extra_pastries_per_slot, 0)
 	assert_false(mods.ingredients_never_spoil)
 	assert_false(mods.garden)
 
@@ -45,14 +46,24 @@ func test_no_upgrades_means_no_modifiers() -> void:
 func test_modifiers_sum_owned_effects_and_ignore_unknown_or_duplicate_ids() -> void:
 	var owned: Array[StringName] = [&"cafe", &"coffee", &"fancy", &"fridge", &"garden", &"nope", &"cafe", &"fancy"]
 	var mods: BakeryModifiers = BakeryModifiers.from_owned(_catalog, owned)
-	assert_eq(mods.extra_yield_per_batch, 2, "fancy counted once, mixer not owned")
+	assert_eq(mods.extra_plan_slots, 2, "fancy counted once, mixer not owned")
 	assert_true(mods.ingredients_never_spoil)
 	assert_true(mods.garden)
 
 
 func test_current_reads_game_state() -> void:
 	GameState.bakery_upgrades.append(&"mixer")
-	assert_eq(BakeryModifiers.current().extra_yield_per_batch, 1)
+	assert_eq(BakeryModifiers.current().extra_plan_slots, 1)
+
+
+func test_plan_slots_are_the_settings_base_plus_owned_extra_slots() -> void:
+	var settings := BakerySettings.new()
+	settings.plan_slots = 3
+	DayCycle.bakery_settings_override = settings
+	assert_eq(DayCycle.plan_slots(), 3)
+	GameState.bakery_upgrades.append(&"mixer")
+	assert_eq(DayCycle.plan_slots(), 4, "an extra-slot upgrade adds one")
+	DayCycle.reset_overrides()
 
 
 func test_upgrades_with_missing_requirements_are_hidden() -> void:
@@ -73,7 +84,7 @@ func test_an_inactive_upgrade_is_hidden_and_not_for_sale_but_works_when_granted(
 	assert_false(UpgradeShop.visible_upgrades(_catalog, [] as Array[StringName]).has(mixer), "hidden from the shop")
 	assert_false(UpgradeShop.can_buy(mixer, [] as Array[StringName], 999), "not for sale")
 	assert_true(UpgradeShop.grant(&"mixer"), "the debug menu can still grant it")
-	assert_eq(BakeryModifiers.current().extra_yield_per_batch, mixer.extra_yield_per_batch, "and its effect applies")
+	assert_eq(BakeryModifiers.current().extra_plan_slots, mixer.extra_plan_slots, "and its effect applies")
 
 
 func test_can_buy_needs_obols_requirements_and_not_owned() -> void:

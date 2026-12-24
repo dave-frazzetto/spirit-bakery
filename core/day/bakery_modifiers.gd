@@ -9,8 +9,10 @@ const CATALOG_PATH := "res://data/bakery/upgrade_catalog.tres"
 ## Tests inject an in-memory catalog here; null reads the designer file above.
 static var catalog_override: UpgradeCatalog = null
 
-## Extra pastries per baked batch.
-var extra_yield_per_batch: int = 0
+## Recipe slots added to the bake plan.
+var extra_plan_slots: int = 0
+## Extra pastries per filled recipe slot of a bake.
+var extra_pastries_per_slot: int = 0
 var ingredients_never_spoil: bool = false
 ## The espresso machine stands behind the counter (PRD cafe-and-popularity FR-23).
 var espresso_machine: bool = false
@@ -38,7 +40,8 @@ static func from_owned(p_catalog: UpgradeCatalog, owned: Array[StringName]) -> B
 		if upgrade == null or not owned.has(upgrade.id) or counted.has(upgrade.id):
 			continue
 		counted[upgrade.id] = true
-		mods.extra_yield_per_batch += upgrade.extra_yield_per_batch
+		mods.extra_plan_slots += upgrade.extra_plan_slots
+		mods.extra_pastries_per_slot += upgrade.extra_pastries_per_slot
 		mods.ingredients_never_spoil = mods.ingredients_never_spoil or upgrade.ingredients_never_spoil
 		mods.espresso_machine = mods.espresso_machine or upgrade.unlocks_espresso_machine
 		mods.milk_steamer = mods.milk_steamer or upgrade.unlocks_milk_steamer

@@ -33,6 +33,12 @@ static func bakery_settings() -> BakerySettings:
 	return BakerySettings.new()
 
 
+## Recipe slots of tonight's bake plan: [member BakerySettings.plan_slots] plus the owned upgrades' extra slots
+## (PRD bake-plan-slots).
+static func plan_slots() -> int:
+	return maxi(1, bakery_settings().plan_slots + BakeryModifiers.current().extra_plan_slots)
+
+
 ## Every drink the cafe knows (PRD cafe-and-popularity FR-28).
 static func drink_menu() -> DrinkMenu:
 	if drink_menu_override != null:

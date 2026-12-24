@@ -5,14 +5,14 @@ extends RefCounted
 ## ([method units_of]). Computed from the live [RecipeBook], so it follows every change to the recipes. Node-free.
 
 
-## The recipe that takes the fewest ingredients among those that fit a night of [param night_slots] (a tie: the lower
-## price, then the book's order). Null when the book has no recipe that can be baked from ingredients.
-static func cheapest(book: RecipeBook, night_slots: int) -> RecipeData:
+## The recipe whose one pastry takes the fewest ingredients (a tie: the lower price, then the book's order). Null when
+## the book has no recipe that can be baked from ingredients.
+static func cheapest(book: RecipeBook) -> RecipeData:
 	var best: RecipeData = null
 	if book == null:
 		return best
 	for recipe: RecipeData in book.recipes:
-		if recipe == null or recipe.slot_cost > night_slots:
+		if recipe == null:
 			continue
 		var cost: int = ingredient_count(recipe)
 		if cost <= 0:
@@ -23,12 +23,12 @@ static func cheapest(book: RecipeBook, night_slots: int) -> RecipeData:
 	return best
 
 
-## How many ingredients one batch of [param recipe] takes in total.
+## How many ingredients one pastry of [param recipe] takes in total.
 static func ingredient_count(recipe: RecipeData) -> int:
 	return _units(recipe).size()
 
 
-## How many units of [param ingredient] one batch of [param recipe] takes (matched by id).
+## How many units of [param ingredient] one pastry of [param recipe] takes (matched by id).
 static func units_of(recipe: RecipeData, ingredient: IngredientData) -> int:
 	var count: int = 0
 	if ingredient == null:
@@ -39,7 +39,7 @@ static func units_of(recipe: RecipeData, ingredient: IngredientData) -> int:
 	return count
 
 
-## Splits everything one batch of [param recipe] takes, but [param skip] (the fight-only Substance, matched by id), into
+## Splits everything one pastry of [param recipe] takes, but [param skip] (the fight-only Substance, matched by id), into
 ## one yield list per spot: one ingredient kind per spot (in the recipe's order), its amount rounded up to a multiple of
 ## [constant GatherSpotState.PRESSES] (a spot takes three presses of a third each; ADR
 ## gathering-spots-take-three-presses-each-giving-a-third). Never more than [param max_spots] spots: with fewer places

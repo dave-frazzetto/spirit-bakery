@@ -9,8 +9,6 @@ extends Node3D
 
 const SPOT_SCENE: PackedScene = preload("res://features/dungeon/world/gathering_spot.tscn")
 
-## The night the recipe must fit (its slots).
-@export var night: NightConfig = preload("res://data/night_shift/night_config.tres")
 ## Look of the spots.
 @export var color: Color = Color(0.55, 0.36, 0.2)
 @export var decoration: PlaceholderPainter.Decoration = PlaceholderPainter.Decoration.BARREL_HOOPS
@@ -24,7 +22,7 @@ var substance_needed: int = 0
 ## Places the spots for the cheapest recipe of [param book]; [param substance] (the fight-only ingredient) gets no spot.
 func build(book: RecipeBook, substance: IngredientData = null) -> void:
 	var places: Array[Marker3D] = _places()
-	var recipe: RecipeData = RecipeSupply.cheapest(book, night.total_slots)
+	var recipe: RecipeData = RecipeSupply.cheapest(book)
 	substance_needed = RecipeSupply.units_of(recipe, substance)
 	var bundles: Array[Array] = RecipeSupply.split(recipe, places.size(), substance)
 	if bundles.is_empty():

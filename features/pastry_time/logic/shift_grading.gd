@@ -15,7 +15,7 @@ static func grade_for(meter: float, balance: RhythmBalance) -> ShiftResult.Grade
 	return ShiftResult.Grade.MISS
 
 
-## Bonus fraction of the base yield for [param grade] (0 on MISS).
+## Bonus fraction of the planned pastries for [param grade] (0 on MISS).
 static func bonus_for(grade: ShiftResult.Grade, balance: RhythmBalance) -> float:
 	match grade:
 		ShiftResult.Grade.PERFECT:
