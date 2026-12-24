@@ -677,7 +677,8 @@ func fill_stars() -> void:
 
 ## Debug "end game": a new game with every onboarding skipped (prologue, intro, Obi's tours and nudges: every
 ## save-scoped once-only story beat counts as played), every active upgrade owned, the stars of
-## [member stars_familiar] bought up to the cap and spent down its chart, popularity at its maximum, [member end_game_obols] Obols and a full pantry; then the
+## [member stars_familiar] bought up to the cap and spent down its chart, popularity at its maximum, [member end_game_obols] Obols and a full pantry (every ingredient discovered, every recipe
+## shown); then the
 ## kitchen on day 1. The deck stays the starting deck (the Cards tab adds more).
 func start_end_game_at_bakery() -> void:
 	GameState.start_new_game()
@@ -691,6 +692,7 @@ func start_end_game_at_bakery() -> void:
 	Popularity.set_value(DayCycle.bakery_settings().popularity_max)
 	GameState.add_obols(end_game_obols - GameState.obols)
 	fill_pantry()
+	RecipeDiscovery.discover_all_quietly(recipe_book.recipes)
 	SaveGame.replace_with_current(&"debug_end_game")
 	SceneRouter.goto(&"bakery")
 

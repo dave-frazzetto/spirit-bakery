@@ -21,6 +21,7 @@
 [ext_resource type="Script" path="res://features/dungeon/ui/gather_flight.gd" id="19_gflight"]
 [ext_resource type="Script" path="res://features/dungeon/run/dungeon_music.gd" id="20_music"]
 [ext_resource type="Resource" path="res://data/dungeon/dungeon_music_settings.tres" id="21_music"]
+[ext_resource type="PackedScene" path="res://features/dungeon/ui/ingredient_reveal.tscn" id="22_reveal"]
 
 [node name="DungeonRun" type="Node"]
 script = ExtResource("1")
@@ -245,6 +246,10 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("19_gflight")
+
+[node name="IngredientReveal" parent="UI" instance=ExtResource("22_reveal")]
+unique_name_in_owner = true
+visible = false
 
 [node name="PrologueLayer" type="CanvasLayer" parent="."]
 layer = 50

@@ -32,6 +32,12 @@ static func encode(state: Node) -> Dictionary:
 	var flags: Dictionary = {}
 	for flag: StringName in state.story_flags:
 		flags[String(flag)] = state.story_flags[flag]
+	var discovered: Array[String] = []
+	for id: StringName in state.discovered_ingredients:
+		discovered.append(String(id))
+	var seen: Dictionary = {}
+	for id: StringName in state.recipes_seen:
+		seen[String(id)] = state.recipes_seen[id]
 	return {
 		"day": state.day,
 		"obols": state.obols,
@@ -39,6 +45,8 @@ static func encode(state: Node) -> Dictionary:
 		"max_health": state.max_health,
 		"world_seed": state.world_seed,
 		"ingredients": _counts_out(state.ingredients),
+		"discovered_ingredients": discovered,
+		"recipes_seen": seen,
 		"crafted_goods": _counts_out(state.crafted_goods),
 		"compost": _counts_out(state.compost),
 		"deck": deck_paths,
@@ -81,6 +89,25 @@ static func decode(data: Dictionary, state: Node) -> String:
 	var all_ids: Dictionary = ingredient_ids.duplicate()
 	all_ids.merge(recipe_ids)
 	var compost: Dictionary[StringName, int] = r.counts("compost", all_ids)
+	# Ingredient discovery (no version bump): a save written before it has neither key and loads with every ingredient
+	# discovered and every recipe already looked at. Unknown ids are dropped quietly (data renamed since).
+	var discovered: Array[StringName] = []
+	var seen: Dictionary[StringName, bool] = {}
+	if data.has("discovered_ingredients"):
+		for id: StringName in r.ids("discovered_ingredients"):
+			if ingredient_ids.has(id) and not discovered.has(id):
+				discovered.append(id)
+	else:
+		for id: Variant in ingredient_ids:
+			discovered.append(StringName(id))
+	if data.has("recipes_seen"):
+		var raw_seen: Dictionary[StringName, bool] = r.flags("recipes_seen")
+		for id: StringName in raw_seen:
+			if recipe_ids.has(id):
+				seen[id] = raw_seen[id]
+	else:
+		for id: Variant in recipe_ids:
+			seen[StringName(id)] = true
 	var familiars: Dictionary[StringName, int] = r.counts("familiars", _familiar_ids())
 	var flags: Dictionary[StringName, bool] = r.flags("story_flags")
 	var deck: Array[CardData] = r.deck("deck")
@@ -128,6 +155,8 @@ static func decode(data: Dictionary, state: Node) -> String:
 	state.max_health = max_health
 	state.world_seed = world_seed
 	state.ingredients = ingredients
+	state.discovered_ingredients = discovered
+	state.recipes_seen = seen
 	state.crafted_goods = crafted
 	state.compost = compost
 	state.deck = deck

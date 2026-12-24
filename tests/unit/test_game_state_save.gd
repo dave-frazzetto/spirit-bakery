@@ -263,3 +263,35 @@ func test_wrong_type_is_refused() -> void:
 	var saved: Dictionary = _through_json(GameState.to_dict())
 	saved["obols"] = "lots"
 	_assert_refused_and_untouched(saved, "obols")
+
+
+func test_discovery_round_trips() -> void:
+	GameState.add_ingredients({&"test_flour": 1} as Dictionary[StringName, int])
+	RecipeDiscovery.announce(&"test_bun")
+	var saved: Dictionary = _through_json(GameState.to_dict())
+	GameState.start_new_game()
+	assert_eq(GameState.from_dict(saved), "")
+	assert_eq(GameState.discovered_ingredients, [&"test_flour"] as Array[StringName])
+	assert_true(RecipeDiscovery.is_new(&"test_bun"), "announced, not looked at yet")
+
+
+func test_a_save_from_before_discovery_has_everything_discovered_and_seen() -> void:
+	var saved: Dictionary = _through_json(GameState.to_dict())
+	saved.erase("discovered_ingredients")
+	saved.erase("recipes_seen")
+	GameState.start_new_game()
+	assert_eq(GameState.from_dict(saved), "")
+	assert_true(GameState.is_ingredient_discovered(&"test_flour"))
+	assert_true(RecipeDiscovery.is_shown(_recipe))
+	assert_false(RecipeDiscovery.is_new(&"test_bun"))
+	assert_true(RecipeDiscovery.due(DayCycle.book().recipes).is_empty(), "nothing animates on an old save")
+
+
+func test_unknown_discovered_ids_are_dropped_quietly() -> void:
+	var saved: Dictionary = _through_json(GameState.to_dict())
+	saved["discovered_ingredients"] = ["test_flour", "gone_ingredient"]
+	saved["recipes_seen"] = {"test_bun": true, "gone_recipe": false}
+	GameState.start_new_game()
+	assert_eq(GameState.from_dict(saved), "")
+	assert_eq(GameState.discovered_ingredients, [&"test_flour"] as Array[StringName])
+	assert_eq(GameState.recipes_seen, {&"test_bun": true} as Dictionary[StringName, bool])

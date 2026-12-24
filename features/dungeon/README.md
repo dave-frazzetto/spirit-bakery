@@ -119,6 +119,16 @@ Signals: `encounter_triggered(enemy)`, `door_entered(slot)`, `pentagram_entered`
 `teleport_witch`, `get_rules`, `flush_gathering`, `pending_gathers`, `gather_screen_point(spot)`. Rules are node-free:
 `logic/room_rules.gd`, `logic/gather_spot_state.gd`, `logic/gather_grants.gd`.
 
+## First-time ingredient reveal
+
+`GameState.add_ingredient(s)` emits `EventBus.ingredient_discovered(id)` the first time an ingredient enters the
+pantry in a save (PRD `ingredient-discovery`). `DungeonRun` queues it (not in instant mode, not in the prologue) and,
+in `_process`, plays the queue once the state is `EXPLORING`, the deck overlay is closed and `GatherFlight` has
+landed every icon: state `DISCOVERY` (the room is paused), `ui/IngredientReveal.play(ingredient)` one at a time
+(silhouette, ring and sparkles, name; a press or a key ends the hold), then `EXPLORING`. Every timing and colour is
+an export of `ingredient_reveal.tscn`. A discovery in a fight that ends the run keeps the ingredient but skips the
+reveal.
+
 ## Gathering reactions
 
 ADR `gather-reactions-per-spot-kind-grant-when-the-animation-ends-flush-on-every-exit`. A spot's kind comes from its

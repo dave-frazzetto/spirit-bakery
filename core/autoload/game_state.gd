@@ -18,6 +18,14 @@ var obols: int = 0:
 var popularity: int = 0
 ## Ingredient id -> count.
 var ingredients: Dictionary[StringName, int] = {}
+## Ingredient ids found at least once (PRD ingredient-discovery): the first unit of an ingredient added through
+## [method add_ingredient] / [method add_ingredients] marks it and emits EventBus.ingredient_discovered. A recipe is
+## known once all of its ingredients are (RecipeDiscovery, core/day). Only New Game clears it; an old save without it
+## loads with every ingredient discovered.
+var discovered_ingredients: Array[StringName] = []
+## Recipe id -> looked at, for the spell book's one-at-a-time appearance of newly known recipes (RecipeDiscovery):
+## absent = its appearance has not played yet, false = shown with the "new" mark, true = looked at.
+var recipes_seen: Dictionary[StringName, bool] = {}
 ## Crafted good (recipe id) -> count.
 var crafted_goods: Dictionary[StringName, int] = {}
 ## The player's persistent deck. A dungeon run works on a copy (SDD 8.2).
@@ -100,6 +108,8 @@ func start_new_game(config: NewGameConfig = null) -> void:
 	if popularity != popularity_before:
 		EventBus.popularity_changed.emit(popularity, 0)
 	ingredients = {}
+	discovered_ingredients = []
+	recipes_seen = {}
 	crafted_goods = {}
 	deck = config.get_starting_cards()
 	max_health = config.max_health
@@ -146,7 +156,9 @@ func total_ingredient_count() -> int:
 func add_ingredient(id: StringName, amount: int) -> void:
 	assert(amount >= 0, "use remove_ingredient to remove")
 	ingredients[id] = get_ingredient_count(id) + amount
+	var found: Array[StringName] = _discover({id: amount} as Dictionary[StringName, int])
 	EventBus.ingredients_changed.emit()
+	_announce_discoveries(found)
 
 
 ## Removes [param amount]; returns false (and changes nothing) if not enough.
@@ -166,7 +178,28 @@ func remove_ingredient(id: StringName, amount: int) -> bool:
 func add_ingredients(bundle: Dictionary[StringName, int]) -> void:
 	for id: StringName in bundle:
 		ingredients[id] = get_ingredient_count(id) + bundle[id]
+	var found: Array[StringName] = _discover(bundle)
 	EventBus.ingredients_changed.emit()
+	_announce_discoveries(found)
+
+
+func is_ingredient_discovered(id: StringName) -> bool:
+	return discovered_ingredients.has(id)
+
+
+## Marks every id of [param bundle] with a positive amount as discovered; returns the ids that were new.
+func _discover(bundle: Dictionary[StringName, int]) -> Array[StringName]:
+	var found: Array[StringName] = []
+	for id: StringName in bundle:
+		if bundle[id] > 0 and id != &"" and not discovered_ingredients.has(id):
+			discovered_ingredients.append(id)
+			found.append(id)
+	return found
+
+
+func _announce_discoveries(found: Array[StringName]) -> void:
+	for id: StringName in found:
+		EventBus.ingredient_discovered.emit(id)
 
 
 ## Adds a list of [IngredientAmount] (recipes, dungeon drops) in one change.

@@ -9,6 +9,8 @@ extends PanelContainer
 
 ## Emitted on a double click (touch mode: a tap).
 signal add_requested(recipe: RecipeData)
+## Emitted when the player looks at the row (pointer over it, a touch, a drag): the panel clears its "new" mark.
+signal looked_at(recipe: RecipeData)
 
 ## Drag payload kind for a recipe dragged from the list.
 const DRAG_KIND := &"recipe"
@@ -51,11 +53,13 @@ var _gesture: TouchGesture
 @onready var _icon: ItemIcon = %Icon
 @onready var _ingredients_box: HFlowContainer = %Ingredients
 @onready var _clock: NightClock = %MiniClock
+@onready var _new_mark: Control = %NewMark
 
 
 func _ready() -> void:
 	gui_input.connect(_on_gui_input)
 	mouse_entered.connect(_set_hover.bind(true))
+	mouse_entered.connect(_emit_looked_at)
 	mouse_exited.connect(_set_hover.bind(false))
 	_build()
 
@@ -65,6 +69,15 @@ func set_recipe(new_recipe: RecipeData) -> void:
 	recipe = new_recipe
 	if is_node_ready():
 		_build()
+
+
+## Shows or hides the "new" mark of a recipe that just appeared in the book (PRD ingredient-discovery).
+func set_new(on: bool) -> void:
+	_new_mark.visible = on
+
+
+func is_new() -> bool:
+	return _new_mark.visible
 
 
 func is_blocked() -> bool:
@@ -144,11 +157,17 @@ func _on_touch_input(event: InputEvent) -> void:
 		return
 	if click.pressed:
 		_gesture.press(click.position, now)
+		_emit_looked_at()
 		return
 	var kind: TouchGesture.Kind = _gesture.release(click.position, now)
 	if (kind == TouchGesture.Kind.TAP or kind == TouchGesture.Kind.DOUBLE_TAP) and not InputMode.gesture_consumed():
 		accept_event()
 		add_requested.emit(recipe)
+
+
+func _emit_looked_at() -> void:
+	if recipe != null and is_new():
+		looked_at.emit(recipe)
 
 
 func _get_drag_data(_at_position: Vector2) -> Variant:
