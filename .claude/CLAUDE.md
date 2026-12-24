@@ -74,6 +74,8 @@ data-driven design guides, and the "Godot 4 Best Practices" book (data-driven de
     (`-gselect=<name>`); run the whole suite (`tests/run_tests.sh full`) once, right before merging. Slow tests (scenes,
     playthroughs, bot simulations) live in `tests/integration`, never in `tests/unit`.
 12. **Before adding a feature ask:** which scene owns it, which Resource holds its tunables, which signal is its contract?
+    Does it change a mechanic that something onboards (Obi's lines, a tour, a reveal), and does the new feature need
+    onboarding of its own? Both follow it in the same change (project rule "Onboarding follows mechanics").
     Record non-trivial architectural choices as written decisions, and when a task is a refactor keep behaviour identical.
 
 ## Builds

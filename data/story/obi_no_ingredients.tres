@@ -14,3 +14,4 @@ id = &"obi_no_ingredients"
 trigger = &"planning_without_ingredients"
 once = 1
 actions = Array[ExtResource("2")]([SubResource("action_1")])
+teaches = Array[StringName]([&"ingredient_discovery", &"expedition"])

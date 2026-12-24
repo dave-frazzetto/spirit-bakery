@@ -59,6 +59,7 @@ const SECTION_COUNT := 4
 @export_range(0.0, 1.0, 0.01) var appear_time: float = 0.22
 ## Scale the panel grows from when it opens.
 @export_range(0.5, 1.0, 0.01) var appear_from_scale: float = 0.94
+# Onboarding: empty_book_note (data/onboarding/catalogue.tres)
 ## Recipe page text while no recipe is known yet.
 @export var empty_book_text: String = "No spells yet. Bring new ingredients home from the dungeon and their recipes will appear here."
 ## Seconds between two recipes appearing in a row.
@@ -699,6 +700,7 @@ func _on_open_finished() -> void:
 		appeared.emit()
 
 
+# Onboarding: recipe_appearance (data/onboarding/catalogue.tres)
 ## Plays the appearance of every known recipe the book has not shown yet, in book order: its page opens, the row
 ## unfurls with sparkles ([TabReveal]), then glows with its "new" mark until looked at.
 func _reveal_due_recipes() -> void:

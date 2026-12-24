@@ -14,6 +14,9 @@ const RECIPES := &"recipes"
 const FAMILIARS := &"familiars"
 const UPGRADES := &"upgrades"
 const HEXES := &"hexes"
+# Onboarding: book_tab_familiars (data/onboarding/catalogue.tres)
+# Onboarding: book_tab_upgrades (data/onboarding/catalogue.tres)
+# Onboarding: book_tab_hexes (data/onboarding/catalogue.tres)
 ## Ribbon and page order.
 const ORDER: Array[StringName] = [RECIPES, FAMILIARS, UPGRADES, HEXES]
 ## Story flag set when Obi's recipe tour has been shown (the tour records the day with [method record_onboarding]).

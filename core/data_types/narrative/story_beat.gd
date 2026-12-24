@@ -42,6 +42,14 @@ const PROP_OBI_FRIEND := &"obi_friend"
 ## What it does, in order.
 @export var actions: Array[BeatAction] = []
 
+@export_group("Onboarding")
+## The mechanics it teaches, ids of the onboarding catalogue (`data/onboarding/catalogue.tres`). A beat either
+## teaches (at least one id) or is [member story_only]; `test_onboarding_catalogue` refuses a beat with neither.
+## When a tagged mechanic changes, the lines change with it (CLAUDE.md "Onboarding follows mechanics").
+@export var teaches: Array[StringName] = []
+## True for a pure story beat that teaches no rule (the prologue, Obi's freed friend, a defeat line).
+@export var story_only: bool = false
+
 
 ## The SAVE-scope story flag: [member once_flag], or "<id>_seen" when empty.
 func get_once_flag() -> StringName:

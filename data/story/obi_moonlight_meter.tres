@@ -22,3 +22,4 @@ id = &"obi_moonlight_meter"
 trigger = &"moonlight_revealed"
 conditions = Array[ExtResource("3")]([SubResource("cond_1")])
 actions = Array[ExtResource("2")]([SubResource("action_1")])
+teaches = Array[StringName]([&"moonlight_meter", &"spend_cards"])

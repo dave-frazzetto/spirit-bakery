@@ -6,6 +6,7 @@ extends Control
 ## Pure presentation: which ingredients are new is [member GameState.discovered_ingredients]; the host queues them and
 ## awaits [method play] one at a time. Every timing and colour is tunable here.
 
+# Onboarding: ingredient_reveal (data/onboarding/catalogue.tres)
 ## Emitted when a reveal has faded out.
 signal finished()
 

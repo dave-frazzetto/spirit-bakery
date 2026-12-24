@@ -21,6 +21,7 @@ extends Node3D
 
 ## Scene id of the shop front.
 const SHOP_FRONT_SCENE := &"shop_front"
+# Onboarding: cauldron_glow_after_defeat (data/onboarding/catalogue.tres)
 ## Story flag: the first defeat's bakery part is due or its cauldron glow is on (set by that beat's first part,
 ## cleared when the witch uses the cauldron). Quitting and continuing keeps it.
 const HINT_FLAG := &"first_defeat_hint"

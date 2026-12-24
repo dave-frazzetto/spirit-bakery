@@ -21,3 +21,4 @@ id = &"prologue_ambush"
 trigger = &"fight_starting"
 conditions = Array[ExtResource("3")]([SubResource("cond_1")])
 actions = Array[ExtResource("2")]([SubResource("action_1")])
+story_only = true

@@ -44,6 +44,7 @@ static func deck_has_moonlight_card(deck: Array[CardData]) -> bool:
 	return false
 
 
+# Onboarding: moonlight_reveal (data/onboarding/catalogue.tres)
 ## What a dungeon fight does with the meter: VISIBLE once the onboarding is done, HIDDEN in the prologue and while
 ## the deck has no Moonlight card, REVEAL at the first fight of a deck that has one.
 static func meter_mode(deck: Array[CardData], is_prologue: bool) -> Mode:
@@ -54,6 +55,7 @@ static func meter_mode(deck: Array[CardData], is_prologue: bool) -> Mode:
 	return Mode.REVEAL
 
 
+# Onboarding: moonlight_first_offer (data/onboarding/catalogue.tres)
 ## Whether the offer for the run's level number [param levels_offered] (0 = the first of the run) is the fixed one.
 static func fixed_offer_due(levels_offered: int) -> bool:
 	return not is_done() and levels_offered == 0

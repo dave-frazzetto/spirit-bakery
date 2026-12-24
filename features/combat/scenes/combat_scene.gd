@@ -141,6 +141,7 @@ const SPEED_CHOICES: Array[float] = [1.0, 2.0, 4.0, 0.0]
 @export var overlay_obi_juice_size: Vector2 = Vector2(150, 190)
 ## Obi's Paw button: pixels it floats over Obi's head (or under his feet).
 @export_range(0, 400) var paw_lift: float = 8.0
+# Onboarding: sacrifice_hints (data/onboarding/catalogue.tres)
 ## Shown on the mana pool while a card hovers it and sacrificing is locked (no lit star unlocks it yet).
 @export var sacrifice_locked_hint: String = "Sacrifice is locked:\nlight Obi's Heart"
 @export_group("Colours")

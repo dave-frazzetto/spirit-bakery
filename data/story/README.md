@@ -19,7 +19,11 @@ changing or overriding a line never needs code. Decision: ADR `story-beats-selec
      Fades and waits end when the scene changes, and the screen is cleared then. The new scene's `_ready` runs
      before that, so a fade or wait in a beat fired from a scene's `_ready` (e.g. `bakery_entered`) is cut short:
      use them only on triggers fired after a scene has started.
-4. Run `tests/run_tests.sh -gselect=test_story_data`: it checks ids, triggers, context keys, timelines and slots.
+   - `teaches` (group Onboarding): the mechanic ids of `data/onboarding/catalogue.tres` the beat teaches, or tick
+     `story_only` for a pure story beat. One of the two, never both (`test_onboarding_catalogue`). When a tagged
+     mechanic changes, the beat's lines change in the same PR (CLAUDE.md "Onboarding follows mechanics");
+     `res://tools/onboarding/report.tscn` lists what teaches what.
+4. Run `tests/run_tests.sh -gselect=test_story_data` (and `-gselect=test_onboarding_catalogue`): it checks ids, triggers, context keys, timelines and slots.
 
 The folder is scanned at start (subfolders too), so there is no list to update.
 

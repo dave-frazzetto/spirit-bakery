@@ -28,3 +28,4 @@ trigger = &"fight_lost"
 conditions = Array[ExtResource("3")]([SubResource("cond_1")])
 slot = &"defeat_line"
 actions = Array[ExtResource("2")]([SubResource("action_1"), SubResource("action_2")])
+story_only = true

@@ -3,6 +3,7 @@ extends Resource
 ## The game terms the card tooltip explains (edit `data/ui/keyword_glossary.tres`). A card shows the entries whose
 ## keyword appears in its rules text, plus [member spores_keyword] while a spore is attached to it.
 
+# Onboarding: keyword_glossary (data/onboarding/catalogue.tres)
 const DEFAULT_PATH := "res://data/ui/keyword_glossary.tres"
 
 ## Every explained term. Order does not matter: longer keywords are matched first.

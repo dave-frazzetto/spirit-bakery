@@ -1,0 +1,295 @@
+[gd_resource type="Resource" script_class="OnboardingCatalogue" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/onboarding_catalogue.gd" id="1"]
+[ext_resource type="Script" path="res://core/data_types/mechanic_data.gd" id="2"]
+[ext_resource type="Script" path="res://core/data_types/onboarding_entry.gd" id="3"]
+
+[sub_resource type="Resource" id="m_sequences"]
+script = ExtResource("2")
+id = &"sequences"
+summary = "A card links into the sequence when its cost is exactly the last card's + 1 (Wildcard, Moon-phase, Fits anywhere and R.E.M. add links); every play replays the whole sequence."
+owner_paths = Array[String](["res://features/combat/logic/sequence_tracker.gd", "res://features/combat/logic/combat_engine.gd", "res://data/combat/combat_settings.tres"])
+
+[sub_resource type="Resource" id="m_moonlight_meter"]
+script = ExtResource("2")
+id = &"moonlight_meter"
+summary = "Moonlight gains 1 per resolution of a player card, replays included; the meter holds 10, free plus locked; a sequence break or the end of the turn empties it; hidden until its one-time reveal."
+owner_paths = Array[String](["res://features/combat/logic/combat_engine.gd", "res://features/combat/scenes/moonlight_meter.gd", "res://data/combat/combat_settings.tres", "res://data/statuses/moonlight.tres", "res://core/onboarding/moonlight_onboarding.gd"])
+
+[sub_resource type="Resource" id="m_spend_cards"]
+script = ExtResource("2")
+id = &"spend_cards"
+summary = "A Spend card pays its cost once, when played, from FREE Moonlight; what it paid stays locked while the card is in the sequence; unpaid it stays unlit on every replay. A Moon-phase link pays and locks the same way."
+owner_paths = Array[String](["res://features/combat/effects/spend_moonlight_effect.gd", "res://features/combat/logic/combat_engine.gd", "res://features/combat/logic/sequence_entry.gd"])
+
+[sub_resource type="Resource" id="m_sacrifice"]
+script = ExtResource("2")
+id = &"sacrifice"
+summary = "Once Obi's Heart is lit, any hand card can be sacrificed for 1 mana (drop it on the mana pool, the skull button or a right click)."
+owner_paths = Array[String](["res://features/combat/logic/combat_engine.gd", "res://features/combat/scenes/combat_scene.gd", "res://features/combat/scenes/hand_card.tscn", "res://data/familiars/obi/"])
+
+[sub_resource type="Resource" id="m_aim"]
+script = ExtResource("2")
+id = &"aim"
+summary = "A card that hits one enemy aims at a living enemy (drag it there, the aim arrow shows); the whole replay follows the aim, which persists."
+owner_paths = Array[String](["res://features/combat/scenes/combat_scene.gd", "res://features/combat/scenes/drag_controller.gd", "res://features/combat/scenes/aim_arrow.gd"])
+
+[sub_resource type="Resource" id="m_expedition"]
+script = ExtResource("2")
+id = &"expedition"
+summary = "The door to the Abyss starts a dungeon run: rooms on a generated map, fights against spirits, a boss at the end."
+owner_paths = Array[String](["res://features/dungeon/run/dungeon_run.gd", "res://features/dungeon/logic/map_builder.gd", "res://features/bakery/bakery.gd"])
+
+[sub_resource type="Resource" id="m_gathering"]
+script = ExtResource("2")
+id = &"gathering"
+summary = "Gathering spots (bushes, trees, barrels) give ingredients press by press; they fly into the bag and the spot poofs away when it is empty."
+owner_paths = Array[String](["res://features/dungeon/world/gathering_spot.gd", "res://features/dungeon/logic/gather_spot_state.gd", "res://features/dungeon/logic/gather_grants.gd", "res://data/dungeon/gather_fx_settings.tres", "res://data/dungeon/generation_settings.tres"])
+
+[sub_resource type="Resource" id="m_ingredient_discovery"]
+script = ExtResource("2")
+id = &"ingredient_discovery"
+summary = "The first unit of an ingredient discovers it (a reveal in the dungeon); a recipe shows in the spell book once all its ingredients are discovered; a new game has an empty book."
+owner_paths = Array[String](["res://core/day/recipe_discovery.gd", "res://features/dungeon/ui/ingredient_reveal.gd", "res://features/bakery/planning_panel.gd", "res://data/ingredients/"])
+
+[sub_resource type="Resource" id="m_bones"]
+script = ExtResource("2")
+id = &"bones"
+summary = "Every won enemy gives bones, the run's currency, spent at sacrificial wells and in the bone shop."
+owner_paths = Array[String](["res://features/dungeon/logic/run_state.gd", "res://data/dungeon/dungeon_settings.tres"])
+
+[sub_resource type="Resource" id="m_obi_level_offers"]
+script = ExtResource("2")
+id = &"obi_level_offers"
+summary = "Bones earned are Obi's EXP; every level gained gives one 3-card offer, revealed in the crystal ball."
+owner_paths = Array[String](["res://features/dungeon/logic/obi_level.gd", "res://features/dungeon/logic/reward_generator.gd", "res://features/dungeon/ui/level_reveal.gd", "res://data/dungeon/level_reveal_settings.tres", "res://data/dungeon/reward_pool.tres", "res://data/dungeon/moonlight_first_offer.tres"])
+
+[sub_resource type="Resource" id="m_sacrificial_wells"]
+script = ExtResource("2")
+id = &"sacrificial_wells"
+summary = "A sacrificial well takes bones once (its price rises with each earlier well) and heals part of max HP."
+owner_paths = Array[String](["res://features/dungeon/world/sacrificial_well.gd", "res://features/dungeon/logic/well_rules.gd", "res://data/dungeon/well_settings.tres"])
+
+[sub_resource type="Resource" id="m_campfire"]
+script = ExtResource("2")
+id = &"campfire"
+summary = "A campfire room's fire heals the witch once."
+owner_paths = Array[String](["res://features/dungeon/perks/campfire.gd"])
+
+[sub_resource type="Resource" id="m_cauldron_merge"]
+script = ExtResource("2")
+id = &"cauldron_merge"
+summary = "The dungeon cauldron brews one new Legendary card from two cards of different colour types (a Legendary never goes in); both sources stay."
+owner_paths = Array[String](["res://features/dungeon/perks/cauldron.gd", "res://features/dungeon/logic/cauldron_session.gd", "res://core/data_types/card_merger.gd", "res://core/data_types/card_kind_palette.gd"])
+
+[sub_resource type="Resource" id="m_bone_shop"]
+script = ExtResource("2")
+id = &"bone_shop"
+summary = "The chained blind spirit sells cards and removes cards for bones."
+owner_paths = Array[String](["res://features/dungeon/perks/shop.gd", "res://features/dungeon/logic/shop_session.gd", "res://data/dungeon/shop_settings.tres"])
+
+[sub_resource type="Resource" id="m_defeat_home"]
+script = ExtResource("2")
+id = &"defeat_home"
+summary = "A lost fight ends the run: Obi's blue light takes the witch home; everything gathered or won so far is kept, the lost fight gives nothing."
+owner_paths = Array[String](["res://features/dungeon/run/dungeon_run.gd", "res://features/bakery/bakery.gd"])
+
+[sub_resource type="Resource" id="m_day_cycle"]
+script = ExtResource("2")
+id = &"day_cycle"
+summary = "Each day has one expedition and one bake; the door and the cauldron lock once used; only sleeping unlocks both."
+owner_paths = Array[String](["res://core/day/day_cycle.gd", "res://data/bakery/bakery_settings.tres"])
+
+[sub_resource type="Resource" id="m_bake_plan"]
+script = ExtResource("2")
+id = &"bake_plan"
+summary = "The spell book's recipes are planned into tonight's slots with the pantry's ingredients; leftovers spoil after baking."
+owner_paths = Array[String](["res://features/bakery/planning_panel.gd", "res://features/bakery/logic/bake_planner.gd", "res://data/recipe_book.tres", "res://data/recipes/", "res://data/night_shift/"])
+
+[sub_resource type="Resource" id="m_pastry_time"]
+script = ExtResource("2")
+id = &"pastry_time"
+summary = "Pastry Time, the night shift mini game that bakes the plan and grades it into bonus pastries."
+owner_paths = Array[String](["res://features/pastry_time/"])
+
+[sub_resource type="Resource" id="m_cafe_serving"]
+script = ExtResource("2")
+id = &"cafe_serving"
+summary = "The witch opens the shop at its sign; guests order in bubbles with patience clocks; she carries pastries and drinks from the counter to their tables."
+owner_paths = Array[String](["res://features/shop_front/logic/cafe_session.gd", "res://features/shop_front/logic/cafe_bridge.gd", "res://features/shop_front/shop_front.gd", "res://data/bakery/bakery_settings.tres"])
+
+[sub_resource type="Resource" id="m_popularity"]
+script = ExtResource("2")
+id = &"popularity"
+summary = "Served guests raise the shop's popularity, failed ones lower it; popularity scales how many guests come and how fast."
+owner_paths = Array[String](["res://core/day/popularity.gd", "res://data/bakery/bakery_settings.tres"])
+
+[sub_resource type="Resource" id="m_espresso"]
+script = ExtResource("2")
+id = &"espresso"
+summary = "The Espresso Machine mini game: grind, load, place the cup, brew; the drink is carried to the guest."
+owner_paths = Array[String](["res://features/shop_front/espresso/logic/espresso_brew.gd", "res://features/shop_front/espresso/espresso_game.gd", "res://data/drinks/"])
+
+[sub_resource type="Resource" id="m_milk"]
+script = ExtResource("2")
+id = &"milk"
+summary = "The Milk Steamer: fill the jug into the zone, steam inside the band, pour onto the brewed cup, latte art."
+owner_paths = Array[String](["res://features/shop_front/espresso/logic/espresso_brew.gd", "res://features/shop_front/espresso/"])
+
+[sub_resource type="Resource" id="m_going_to_sleep"]
+script = ExtResource("2")
+id = &"going_to_sleep"
+summary = "The Go to sleep moon ends the day: unsold pastries go to the compost and the next morning starts."
+owner_paths = Array[String](["res://core/ui/sleep_button.gd", "res://core/day/day_cycle.gd"])
+
+[sub_resource type="Resource" id="m_book_familiars"]
+script = ExtResource("2")
+id = &"book_familiars"
+summary = "The spell book's Familiars tab: buy stars with Obols and spend them on Obi's star chart for permanent dungeon boosts."
+owner_paths = Array[String](["res://features/bakery/book/familiars_book.gd", "res://features/bakery/book/star_chart_view.gd", "res://core/familiars/star_chart.gd", "res://core/day/book_tabs.gd", "res://data/familiars/"])
+
+[sub_resource type="Resource" id="m_book_upgrades"]
+script = ExtResource("2")
+id = &"book_upgrades"
+summary = "The spell book's Upgrades tab: bakery upgrades bought with Obols."
+owner_paths = Array[String](["res://features/bakery/book/upgrades_book.gd", "res://core/day/upgrade_shop.gd", "res://core/day/book_tabs.gd", "res://data/bakery/upgrade_catalog.tres"])
+
+[sub_resource type="Resource" id="m_book_hexes"]
+script = ExtResource("2")
+id = &"book_hexes"
+summary = "The spell book's Hexes tab: swap a deck card for its hexed version for Obols."
+owner_paths = Array[String](["res://features/bakery/book/hexes_book.gd", "res://core/day/card_hexes.gd", "res://core/day/book_tabs.gd", "res://data/bakery/hex_settings.tres"])
+
+[sub_resource type="Resource" id="o_moonlight_reveal"]
+script = ExtResource("3")
+id = &"moonlight_reveal"
+summary = "The Moonlight meter stays hidden in dungeon fights until the first fight whose deck holds a Moonlight card: it grows into view with sparkles, input blocked, then Obi's lines (beat obi_moonlight_meter)."
+teaches = Array[StringName]([&"moonlight_meter", &"spend_cards"])
+owner_paths = Array[String](["res://core/onboarding/moonlight_onboarding.gd", "res://features/combat/scenes/moonlight_reveal.gd", "res://features/combat/scenes/combat_scene.gd", "res://data/combat/moonlight_reveal_settings.tres"])
+flag = &"moonlight_meter_revealed"
+
+[sub_resource type="Resource" id="o_moonlight_first_offer"]
+script = ExtResource("3")
+id = &"moonlight_first_offer"
+summary = "Until the meter is revealed, the first level-up offer of a run is the fixed list of Moonlight cards, a forced pick with no Skip and no Reroll."
+teaches = Array[StringName]([&"spend_cards", &"obi_level_offers"])
+owner_paths = Array[String](["res://core/onboarding/moonlight_onboarding.gd", "res://data/dungeon/moonlight_first_offer.tres", "res://features/dungeon/run/dungeon_run.gd"])
+flag = &"moonlight_meter_revealed"
+
+[sub_resource type="Resource" id="o_moonlight_meter_tooltip"]
+script = ExtResource("3")
+id = &"moonlight_meter_tooltip"
+summary = "The meter's tooltip (hover, long press) spells out the gain, the cap, locking and emptying."
+teaches = Array[StringName]([&"moonlight_meter", &"spend_cards"])
+owner_paths = Array[String](["res://features/combat/scenes/moonlight_meter.gd"])
+
+[sub_resource type="Resource" id="o_keyword_glossary"]
+script = ExtResource("3")
+id = &"keyword_glossary"
+summary = "The keyword tooltips under a hovered card (Moonlight, Moon-phase, Spend, Sweep, Wildcard...)."
+teaches = Array[StringName]([&"sequences", &"moonlight_meter", &"spend_cards"])
+owner_paths = Array[String](["res://core/data_types/keyword_glossary.gd", "res://data/ui/keyword_glossary.tres"])
+
+[sub_resource type="Resource" id="o_sacrifice_hints"]
+script = ExtResource("3")
+id = &"sacrifice_hints"
+summary = "The mana pool's hint while a card is dragged over it (\"Sacrifice: +N mana\", or \"Sacrifice is locked: light Obi's Heart\") and the sacrifice button's tooltip."
+teaches = Array[StringName]([&"sacrifice"])
+owner_paths = Array[String](["res://features/combat/scenes/combat_scene.gd", "res://features/combat/scenes/hand_card.tscn", "res://features/combat/scenes/mana_pool.tscn"])
+
+[sub_resource type="Resource" id="o_level_reveal_first"]
+script = ExtResource("3")
+id = &"level_reveal_first"
+summary = "The first crystal-ball level-up reveal of a save plays in full: it cannot be skipped by taps."
+teaches = Array[StringName]([&"obi_level_offers"])
+owner_paths = Array[String](["res://features/dungeon/logic/level_reveal_skip.gd", "res://features/dungeon/ui/level_reveal.gd"])
+flag = &"level_reveal_seen"
+
+[sub_resource type="Resource" id="o_ingredient_reveal"]
+script = ExtResource("3")
+id = &"ingredient_reveal"
+summary = "The first time an ingredient is found the dungeon pauses on \"New ingredient discovered\": its silhouette lights up and its name shows."
+teaches = Array[StringName]([&"ingredient_discovery"])
+owner_paths = Array[String](["res://features/dungeon/ui/ingredient_reveal.gd", "res://features/dungeon/run/dungeon_run.gd"])
+
+[sub_resource type="Resource" id="o_empty_book_note"]
+script = ExtResource("3")
+id = &"empty_book_note"
+summary = "A spell book with no known recipe shows a note: recipes appear as new ingredients come home from the dungeon."
+teaches = Array[StringName]([&"ingredient_discovery"])
+owner_paths = Array[String](["res://features/bakery/planning_panel.gd"])
+
+[sub_resource type="Resource" id="o_recipe_appearance"]
+script = ExtResource("3")
+id = &"recipe_appearance"
+summary = "A newly known recipe unfurls on its page with sparkles at the next opening of the book, then glows with a \"new\" mark until looked at."
+teaches = Array[StringName]([&"ingredient_discovery", &"bake_plan"])
+owner_paths = Array[String](["res://features/bakery/planning_panel.gd", "res://core/day/recipe_discovery.gd"])
+
+[sub_resource type="Resource" id="o_cauldron_glow_after_defeat"]
+script = ExtResource("3")
+id = &"cauldron_glow_after_defeat"
+summary = "After the first defeat (beats beat_defeat_first, beat_bakery_after_defeat) the bakery's cauldron glows until it is used, once a recipe is known."
+teaches = Array[StringName]([&"defeat_home", &"bake_plan"])
+owner_paths = Array[String](["res://features/bakery/bakery.gd", "res://features/bakery/world/world_cauldron.gd"])
+flag = &"first_defeat_hint"
+
+[sub_resource type="Resource" id="o_shop_door_glow"]
+script = ExtResource("3")
+id = &"shop_door_glow"
+summary = "After the first bake the bakery's shop door glows until the first guest has been served."
+teaches = Array[StringName]([&"cafe_serving"])
+owner_paths = Array[String](["res://core/day/shop_onboarding.gd", "res://features/bakery/bakery.gd"])
+flag = &"shop_serve_tour_seen"
+
+[sub_resource type="Resource" id="o_book_tab_familiars"]
+script = ExtResource("3")
+id = &"book_tab_familiars"
+summary = "On its unlock day the Familiars ribbon unfurls with a sparkle trail at the first book opening, then pulses until clicked (one onboarding a day)."
+teaches = Array[StringName]([&"book_familiars"])
+owner_paths = Array[String](["res://core/day/book_tabs.gd", "res://features/bakery/planning_panel.gd", "res://data/bakery/bakery_settings.tres"])
+flag = &"book_tab_familiars_revealed"
+
+[sub_resource type="Resource" id="o_book_tab_upgrades"]
+script = ExtResource("3")
+id = &"book_tab_upgrades"
+summary = "On its unlock day the Upgrades ribbon unfurls with a sparkle trail at the first book opening, then pulses until clicked (one onboarding a day)."
+teaches = Array[StringName]([&"book_upgrades"])
+owner_paths = Array[String](["res://core/day/book_tabs.gd", "res://features/bakery/planning_panel.gd", "res://data/bakery/bakery_settings.tres"])
+flag = &"book_tab_upgrades_revealed"
+
+[sub_resource type="Resource" id="o_book_tab_hexes"]
+script = ExtResource("3")
+id = &"book_tab_hexes"
+summary = "On its unlock day the Hexes ribbon unfurls with a sparkle trail at the first book opening, then pulses until clicked (one onboarding a day)."
+teaches = Array[StringName]([&"book_hexes"])
+owner_paths = Array[String](["res://core/day/book_tabs.gd", "res://features/bakery/planning_panel.gd", "res://data/bakery/bakery_settings.tres"])
+flag = &"book_tab_hexes_revealed"
+
+[sub_resource type="Resource" id="o_espresso_tour"]
+script = ExtResource("3")
+id = &"espresso_tour"
+summary = "The first use of the espresso machine plays a wordless ghost-hand demo on the real bench: grind twice, cup in the machine, Brew, Done."
+teaches = Array[StringName]([&"espresso"])
+owner_paths = Array[String](["res://features/shop_front/espresso/logic/espresso_tour_plan.gd", "res://features/shop_front/espresso/espresso_tour.gd"])
+flag = &"espresso_tour_seen"
+
+[sub_resource type="Resource" id="o_milk_tour"]
+script = ExtResource("3")
+id = &"milk_tour"
+summary = "The first use with the Milk Steamer owned plays the ghost-hand milk demo: fill, steam, pour, latte art, Confirm."
+teaches = Array[StringName]([&"milk"])
+owner_paths = Array[String](["res://features/shop_front/espresso/logic/espresso_tour_plan.gd", "res://features/shop_front/espresso/espresso_tour.gd"])
+flag = &"milk_tour_seen"
+
+[sub_resource type="Resource" id="o_cauldron_instructions"]
+script = ExtResource("3")
+id = &"cauldron_instructions"
+summary = "The dungeon cauldron's status line and refusals say what goes in (two cards of different types) and why a card is greyed."
+teaches = Array[StringName]([&"cauldron_merge"])
+owner_paths = Array[String](["res://features/dungeon/perks/cauldron.gd"])
+
+[resource]
+script = ExtResource("1")
+mechanics = Array[ExtResource("2")]([SubResource("m_sequences"), SubResource("m_moonlight_meter"), SubResource("m_spend_cards"), SubResource("m_sacrifice"), SubResource("m_aim"), SubResource("m_expedition"), SubResource("m_gathering"), SubResource("m_ingredient_discovery"), SubResource("m_bones"), SubResource("m_obi_level_offers"), SubResource("m_sacrificial_wells"), SubResource("m_campfire"), SubResource("m_cauldron_merge"), SubResource("m_bone_shop"), SubResource("m_defeat_home"), SubResource("m_day_cycle"), SubResource("m_bake_plan"), SubResource("m_pastry_time"), SubResource("m_cafe_serving"), SubResource("m_popularity"), SubResource("m_espresso"), SubResource("m_milk"), SubResource("m_going_to_sleep"), SubResource("m_book_familiars"), SubResource("m_book_upgrades"), SubResource("m_book_hexes")])
+onboardings = Array[ExtResource("3")]([SubResource("o_moonlight_reveal"), SubResource("o_moonlight_first_offer"), SubResource("o_moonlight_meter_tooltip"), SubResource("o_keyword_glossary"), SubResource("o_sacrifice_hints"), SubResource("o_level_reveal_first"), SubResource("o_ingredient_reveal"), SubResource("o_empty_book_note"), SubResource("o_recipe_appearance"), SubResource("o_cauldron_glow_after_defeat"), SubResource("o_shop_door_glow"), SubResource("o_book_tab_familiars"), SubResource("o_book_tab_upgrades"), SubResource("o_book_tab_hexes"), SubResource("o_espresso_tour"), SubResource("o_milk_tour"), SubResource("o_cauldron_instructions")])

@@ -400,6 +400,7 @@ func _refresh() -> void:
 	_bar.queue_redraw()
 
 
+# Onboarding: moonlight_meter_tooltip (data/onboarding/catalogue.tres)
 func _tooltip() -> String:
 	var cap_text: String = "The meter holds %d, free plus locked. " % _cap if _cap > 0 else ""
 	return ("Moonlight: +1 each time one of your cards resolves, replays included. %sA Spend card pays its cost once, when it is played, from FREE Moonlight: what it paid stays LOCKED while its card is in the sequence and takes up room. A break frees the locked room and keeps the free Moonlight. The end of the turn empties the meter."
