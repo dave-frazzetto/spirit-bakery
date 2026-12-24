@@ -36,7 +36,7 @@ func run() -> void:
 	await host.shot("0_title")
 	scene.skip_to_bars()
 	# Each bar: wait for its pointer, hold it at a place, shoot, press there, shoot the pop.
-	var targets: Array[Array] = [[0.5, "1_bun"], [0.795, "2_tart"], [0.93, "3_cake"]]
+	var targets: Array[Array] = [[0.5, "1_bun"], [0.88, "2_tart"], [0.93, "3_cake"]]
 	for i: int in targets.size():
 		while scene.current_index() != i or scene.get_bar_state() != PastryTimeScene.BarState.SWEEP:
 			await get_tree().process_frame
