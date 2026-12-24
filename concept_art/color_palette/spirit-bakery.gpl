@@ -1,0 +1,44 @@
+GIMP Palette
+Name: Spirit Bakery
+Columns: 8
+# 10 ramps of 4, dark to light. Two ramps per row.
+ 43  27  77	Witch purple dark
+ 84  49 140	Witch purple shadow
+138  82 204	Witch purple base
+195 155 240	Witch purple light
+127 122 168	Witch white dark
+185 184 217	Witch white shadow
+232 230 245	Witch white base
+255 255 255	Witch white light
+ 92  18  40	Attack red dark
+163  31  51	Attack red shadow
+224  64  58	Attack red base
+255 138 102	Attack red light
+122  31  92	Link pink dark
+201  58 134	Link pink shadow
+245 113 172	Link pink base
+255 181 208	Link pink light
+ 22  39  89	Obi blue dark
+ 36  86 166	Obi blue shadow
+ 61 147 224	Obi blue base
+143 211 247	Obi blue light
+168  96  26	Moonlight yellow dark
+224 154  31	Moonlight yellow shadow
+255 210  63	Moonlight yellow base
+255 242 166	Moonlight yellow light
+ 15  74  69	Parasite green dark
+ 43 138  75	Parasite green shadow
+143 217  43	Parasite green base
+225 247 106	Parasite green light
+ 20  16  31	Neutral dark
+ 58  53  71	Neutral shadow
+119 115 138	Neutral base
+180 179 189	Neutral light
+ 26  34  51	Dungeon cold dark
+ 47  64  87	Dungeon cold shadow
+ 85 112 138	Dungeon cold base
+143 169 184	Dungeon cold light
+ 74  42  30	Bakery warm dark
+140  79  43	Bakery warm shadow
+209 145  90	Bakery warm base
+245 217 168	Bakery warm light
