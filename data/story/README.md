@@ -37,7 +37,7 @@ The folder is scanned at start (subfolders too), so there is no list to update.
 | `shop_opened` | the bone shop opened | run_mode, node_id, touch |
 | `bakery_entered` | every arrival in the bakery | touch |
 | `planning_without_ingredients` | the table opened with an empty pantry | touch |
-| `pastry_time_started` | Pastry Time's title has gone, before the warm-up | touch |
+| `pastry_time_started` | Pastry Time's title has gone, before the first timing bar | touch |
 | `well_approached` | the witch approached a sacrificial well, before its Feed / Leave choice | run_mode, node_id, touch, well_state |
 | `well_answered` | the well answers: cannot pay, offered at full health, or fed | run_mode, node_id, touch, well_reply |
 
@@ -71,6 +71,6 @@ lets the next candidate win.
 `obi_strange_creature` (first fight at the edge, once per game), `obi_first_sequence` (first linked play outside the
 prologue), `obi_moonlight_meter` (the meter's reveal, outside the prologue), `obi_defeat` / `prologue_defeat` (slot `defeat_line`), `prologue_arrival`, `prologue_ambush`,
 `campfire_rest`, `blind_spirit_shop` (once per shop per run), `obi_bakery_nudge` (once per game, not while the first-defeat hint is on), `beat_defeat_first` (the first lost fight of a real run, once per save `first_defeat_seen`, slot `defeat_line`: sets flag `first_defeat_hint`, plays, then a blue-light `TeleportAction`) and its second part `beat_bakery_after_defeat` (on `bakery_entered` while `first_defeat_hint` is set, once per save `first_defeat_home_seen`; afterwards the bakery glows the cauldron until it is used, which clears the hint),
-`obi_no_ingredients` (once per run: the book also holds the upgrades, so the hint plays once each morning, not at every opening), `obi_pastry_time` / `obi_pastry_time_touch` (slot `pastry_intro`), the sacrificial well's `well_approach` /
+`obi_no_ingredients` (once per run: the book also holds the upgrades, so the hint plays once each morning, not at every opening), `obi_pastry_time` / `obi_pastry_time_touch` (slot `pastry_intro`, once per save: flag `pastry_time_intro_seen`), the sacrificial well's `well_approach` /
 `well_spent` (on `well_approached`) and `well_poor` / `well_charity` / `well_thanks` (on `well_answered`).
 The intro scene's own `intro` timeline, the first pastry time's storyboard scene (`first_pastry_story`, timeline `beat_pastry_first_storyboard`, once per save by the flag `first_pastry_story_seen`, routed from the results screen; ADR `the-first-pastry-time-ends-in-a-storyboard-scene-routed-by-a-save-flag-not-a-story-beat`) and Obi's night shift tour (TourSteps) are not beats.

@@ -5,6 +5,7 @@
 [ext_resource type="Texture2D" uid="uid://djrlr84tup4ou" path="res://assets/art/pastries/plain_bun.png" id="icon_png"]
 [ext_resource type="Resource" path="res://data/ingredients/flour.tres" id="ing_0"]
 [ext_resource type="Resource" path="res://data/ingredients/substance.tres" id="ing_1"]
+[ext_resource type="Script" path="res://core/data_types/timing_bar_data.gd" id="bar_script"]
 
 [sub_resource type="Resource" id="amt_0"]
 script = ExtResource("2")
@@ -15,6 +16,16 @@ amount = 2
 script = ExtResource("2")
 ingredient = ExtResource("ing_1")
 
+[sub_resource type="Resource" id="bar"]
+script = ExtResource("bar_script")
+sweet_spot = 0.5
+perfect_width = 0.14
+good_width = 0.12
+jinx_width = 0.06
+sweep_seconds = 1.6
+motion = 0
+motion_strength = 0.0
+
 [resource]
 script = ExtResource("1")
 id = &"plain_bun"
@@ -24,3 +35,4 @@ icon = ExtResource("icon_png")
 ingredients = Array[ExtResource("2")]([SubResource("amt_0"), SubResource("amt_1")])
 walk_in_price = 2
 demand_weight = 0.9
+timing_bar = SubResource("bar")

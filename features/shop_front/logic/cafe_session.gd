@@ -22,6 +22,11 @@ extends RefCounted
 ## [br][b]Stock[/b]: [method stock] is today's pastries, what the counter tray
 ## shows; the witch's held pastry is out of it. A seated guest's pastry bubble promises one unit; new bubbles only
 ## pick from [method available] units (stock + the held pastry - promised).
+## [br][b]Jinxed pastries[/b] (PRD pastry-time-timing-bar): a separate stock ([method jinxed_stock]) that counts toward
+## what guests may order; the witch picks which stack to take ([method pick_up] with jinxed). A jinxed pastry for a
+## bubble asking that pastry rolls once (seeded): [member BakerySettings.jinx_hate_chance] the guest hates it
+## (BUBBLE_FAILED, unpaid, popularity as a wrong item), otherwise loves it (BUBBLE_SERVED at walk-in price x
+## [member BakerySettings.jinx_love_price_multiplier], no table bonus). Either way the event says [code]jinxed[/code].
 ## [br][b]Ending[/b]: on its own when every guest arrived and left, or no
 ## further guest could be served (nothing possible and nobody seated), or the room has no chairs; or with [method close] (no penalty). The happy
 ## customers bonus is paid only on a natural end with nothing failed and at least one visitor served (FR-21).
@@ -80,6 +85,9 @@ class Event:
 	var end_reason: EndReason = EndReason.NONE
 	## SESSION_ENDED: true when the happy customers bonus was paid.
 	var happy: bool = false
+	## The pastry concerned is a jinxed one (its stock is the jinxed stack); on BUBBLE_SERVED the guest loved it, on
+	## BUBBLE_FAILED for the right recipe it hated it.
+	var jinxed: bool = false
 
 	func _init(p_kind: EventKind = EventKind.SESSION_ENDED) -> void:
 		kind = p_kind
@@ -95,6 +103,7 @@ class Event:
 		entry.popularity_delta = popularity_delta
 		entry.taken_id = stock_id
 		entry.taken = stock_taken
+		entry.jinxed = jinxed and stock_taken > 0
 		match kind:
 			EventKind.BUBBLE_SERVED, EventKind.BUBBLE_FAILED, EventKind.BUBBLE_EXPIRED:
 				entry.kind = ShopCustomer.Kind.GUEST
@@ -116,10 +125,13 @@ class Item:
 	var kind: ItemKind = ItemKind.PASTRY
 	## Recipe id for a pastry, drink id for a drink.
 	var id: StringName = &""
+	## A jinxed pastry (from the jinxed stack).
+	var jinxed: bool = false
 
-	func _init(p_kind: ItemKind = ItemKind.PASTRY, p_id: StringName = &"") -> void:
+	func _init(p_kind: ItemKind = ItemKind.PASTRY, p_id: StringName = &"", p_jinxed: bool = false) -> void:
 		kind = p_kind
 		id = p_id
+		jinxed = p_jinxed
 
 
 ## What a seated guest asks for, with its own patience clock.
@@ -233,6 +245,8 @@ var _phase: Phase = Phase.GUESTS
 var _end_reason: EndReason = EndReason.NONE
 ## Recipe id -> pastries on the counter (the held item out).
 var _stock: Dictionary[StringName, int] = {}
+## Jinxed pastries on the counter, apart from [member _stock].
+var _jinxed: Dictionary[StringName, int] = {}
 ## Recipe id -> units promised to seated guests' open bubbles.
 var _promised: Dictionary[StringName, int] = {}
 var _queue: Array[Guest] = []
@@ -249,9 +263,11 @@ var _successes: int = 0
 ## demand weights). [param popularity]: the popularity at the start (fixes the guest count and pace). [param stock]: recipe id -> pastries (copied).
 ## [param seat_count]: chairs in the room. [param rng_seed]: seeds every roll. [param drinks]: the drinks guests may
 ## order, those whose required upgrade is owned ([method DayCycle.unlocked_drinks]; empty: pastries only).
+## [param jinxed_stock]: recipe id -> jinxed pastries (copied).
 func _init(settings: BakerySettings = null, book: RecipeBook = null, popularity: int = 0,
 		stock: Dictionary[StringName, int] = {},
-		seat_count: int = 0, rng_seed: int = 0, drinks: Array[DrinkData] = []) -> void:
+		seat_count: int = 0, rng_seed: int = 0, drinks: Array[DrinkData] = [],
+		jinxed_stock: Dictionary[StringName, int] = {}) -> void:
 	_settings = settings if settings != null else BakerySettings.new()
 	_book = book if book != null else RecipeBook.new()
 	for drink: DrinkData in drinks:
@@ -267,6 +283,9 @@ func _init(settings: BakerySettings = null, book: RecipeBook = null, popularity:
 	for id: StringName in stock:
 		if stock[id] > 0:
 			_stock[id] = stock[id]
+	for id: StringName in jinxed_stock:
+		if jinxed_stock[id] > 0:
+			_jinxed[id] = jinxed_stock[id]
 	_summary.end_reason = EndReason.NONE
 
 
@@ -327,7 +346,17 @@ func promised(recipe_id: StringName) -> int:
 ## Units of [param recipe_id] a new guest may still ask for: counter stock plus the held pastry, minus promises.
 func available(recipe_id: StringName) -> int:
 	var held: int = 1 if _held != null and _held.kind == ItemKind.PASTRY and _held.id == recipe_id else 0
-	return maxi(_stock.get(recipe_id, 0) + held - promised(recipe_id), 0)
+	return maxi(_stock.get(recipe_id, 0) + _jinxed.get(recipe_id, 0) + held - promised(recipe_id), 0)
+
+
+## The jinxed pastries on the counter (recipe id -> count), apart from [method stock].
+func jinxed_stock() -> Dictionary[StringName, int]:
+	return _jinxed.duplicate()
+
+
+## Jinxed [param recipe_id] pastries on the counter.
+func jinxed_of(recipe_id: StringName) -> int:
+	return _jinxed.get(recipe_id, 0)
 
 
 ## The item in the witch's hands, null when empty.
@@ -448,16 +477,19 @@ func advance(delta: float) -> Array[Event]:
 
 
 ## Takes one [param recipe_id] pastry from the counter into the witch's hands (FR-18). Only with empty hands and
-## that pastry on the counter (promised units included). Returns PICKED_UP, or nothing when not possible.
-func pick_up(recipe_id: StringName) -> Array[Event]:
+## that pastry on the counter (promised units included); [param jinxed] takes it from the jinxed stack. Returns
+## PICKED_UP, or nothing when not possible.
+func pick_up(recipe_id: StringName, jinxed: bool = false) -> Array[Event]:
 	var events: Array[Event] = []
-	if is_ended() or _held != null or _stock.get(recipe_id, 0) <= 0:
+	var from: Dictionary[StringName, int] = _jinxed if jinxed else _stock
+	if is_ended() or _held != null or from.get(recipe_id, 0) <= 0:
 		return events
-	_take_stock(recipe_id, 1)
-	_held = Item.new(ItemKind.PASTRY, recipe_id)
+	_take(from, recipe_id, 1)
+	_held = Item.new(ItemKind.PASTRY, recipe_id, jinxed)
 	var event := Event.new(EventKind.PICKED_UP)
 	event.item_kind = ItemKind.PASTRY
 	event.recipe_id = recipe_id
+	event.jinxed = jinxed
 	events.append(event)
 	return events
 
@@ -519,10 +551,18 @@ func deliver(seat: int) -> Array[Event]:
 	_held = null
 	_unpromise(target)
 	var event: Event
-	if right:
+	var hated: bool = false
+	if right and item.kind == ItemKind.PASTRY and item.jinxed:
+		hated = _rng.randf() < _settings.jinx_hate_chance
+	if right and not hated:
 		target.state = BubbleState.SERVED
 		event = _guest_event(EventKind.BUBBLE_SERVED, g)
-		event.obols = table_price(item.id) if item.kind == ItemKind.PASTRY else drink_price(target.id)
+		if item.kind == ItemKind.DRINK:
+			event.obols = drink_price(target.id)
+		elif item.jinxed:
+			event.obols = jinx_love_price(item.id)
+		else:
+			event.obols = table_price(item.id)
 		event.popularity_delta = _change_popularity(Popularity.win_amount(_settings))
 		_summary.bubbles_served += 1
 		if item.kind == ItemKind.DRINK:
@@ -539,6 +579,7 @@ func deliver(seat: int) -> Array[Event]:
 	if item.kind == ItemKind.PASTRY:
 		event.stock_id = item.id
 		event.stock_taken = 1
+		event.jinxed = item.jinxed
 	_record(event)
 	events.append(event)
 	_check_guest_done(g, events)
@@ -572,6 +613,14 @@ func table_price(recipe_id: StringName) -> int:
 	if recipe == null:
 		return 0
 	return floori(float(recipe.walk_in_price) * (1.0 + _settings.table_service_money_bonus) + 0.000001)
+
+
+## What a loved jinxed pastry pays: its walk-in price times jinx_love_price_multiplier, rounded down, no table bonus.
+func jinx_love_price(recipe_id: StringName) -> int:
+	var recipe: RecipeData = _recipe(recipe_id)
+	if recipe == null:
+		return 0
+	return floori(float(recipe.walk_in_price) * _settings.jinx_love_price_multiplier + 0.000001)
 
 
 ## What a drink bubble asking for [param drink_id] pays when served: the drink's price, no table bonus (FR-29); 0 for
@@ -841,19 +890,21 @@ func _put_back(events: Array[Event]) -> void:
 	var item: Item = _held
 	_held = null
 	if item.kind == ItemKind.PASTRY:
-		_stock[item.id] = _stock.get(item.id, 0) + 1
+		var back: Dictionary[StringName, int] = _jinxed if item.jinxed else _stock
+		back[item.id] = back.get(item.id, 0) + 1
 	var event := Event.new(EventKind.PUT_BACK)
 	event.item_kind = item.kind
 	event.recipe_id = item.id
+	event.jinxed = item.jinxed
 	events.append(event)
 
 
-func _take_stock(recipe_id: StringName, amount: int) -> void:
-	var left: int = _stock.get(recipe_id, 0) - amount
+func _take(from: Dictionary[StringName, int], recipe_id: StringName, amount: int) -> void:
+	var left: int = from.get(recipe_id, 0) - amount
 	if left <= 0:
-		_stock.erase(recipe_id)
+		from.erase(recipe_id)
 	else:
-		_stock[recipe_id] = left
+		from[recipe_id] = left
 
 
 func _unpromise(bubble: Bubble) -> void:

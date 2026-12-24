@@ -644,6 +644,8 @@ def main(argv: list[str] | None = None) -> int:
                     help=f"default: jingle_good_bpm in {BALANCE_TRES} (else {FALLBACK_JINGLE_BPM[0]})")
     ap.add_argument("--jingle-perfect-bpm", type=float, default=None,
                     help=f"default: jingle_perfect_bpm in {BALANCE_TRES} (else {FALLBACK_JINGLE_BPM[1]})")
+    ap.add_argument("--with-rhythm-data", action="store_true",
+                    help="also write the retired rhythm game's chart, song .tres and miss sound (no longer read by the game)")
     ap.add_argument("--skip-song", action="store_true", help="only build the jingles")
     ap.add_argument("--skip-jingles", action="store_true", help="only build the song and chart")
     args = ap.parse_args(argv)
@@ -674,16 +676,17 @@ def main(argv: list[str] | None = None) -> int:
         write_import(root, args.out_wav, loop=True)
         synth.write_wav(os.path.join(root, args.out_melody_wav), *melody)
         write_import(root, args.out_melody_wav, loop=True)
-        # muffled wrong note around the middle of the theme's register (the game varies its pitch a little)
-        pitches = sorted(p + args.transpose for _, _, p, _ in theme.notes)
-        miss = os.path.join(root, args.out_miss_wav)
-        os.makedirs(os.path.dirname(miss), exist_ok=True)
-        synth.write_wav(miss, *synth.wrong_note(pitches[len(pitches) // 2] if pitches else 72))
-        write_import(root, args.out_miss_wav, loop=False)
         beats = build_chart(args.scored_bars, bpb)
-        write_chart(root, args.out_chart, beats)
-        write_song(root, args.out_song, args.out_wav, args.out_chart, bpm, bpb, loop_bars, args.scored_bars,
-                   args.calibration_bars, args.out_melody_wav, args.out_miss_wav)
+        if args.with_rhythm_data:
+            # Retired with the rhythm game (PRD pastry-time-timing-bar): Pastry Time plays the two stems as a plain loop.
+            pitches = sorted(p + args.transpose for _, _, p, _ in theme.notes)
+            miss = os.path.join(root, args.out_miss_wav)
+            os.makedirs(os.path.dirname(miss), exist_ok=True)
+            synth.write_wav(miss, *synth.wrong_note(pitches[len(pitches) // 2] if pitches else 72))
+            write_import(root, args.out_miss_wav, loop=False)
+            write_chart(root, args.out_chart, beats)
+            write_song(root, args.out_song, args.out_wav, args.out_chart, bpm, bpb, loop_bars, args.scored_bars,
+                       args.calibration_bars, args.out_melody_wav, args.out_miss_wav)
         names = "C C# D Eb E F F# G Ab A Bb B".split()
         print(f"song: {bpm} BPM, {bpb}/4, {loop_bars} bars/loop = {loop_samples / synth.RATE:.3f} s, "
               f"{args.scored_bars} scored bars + {args.calibration_bars} calibration bars = "

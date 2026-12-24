@@ -27,30 +27,31 @@ static func plan(pairs: Array) -> ShiftPlan:
 	return ShiftPlan.new(slots)
 
 
-## Balance with the SDD default grading numbers and explicit meter steps.
-static func balance(fill: float = 0.1, drop: float = 0.05) -> RhythmBalance:
-	var b := RhythmBalance.new()
-	b.good_threshold = 0.5
-	b.perfect_threshold = 0.7
-	b.good_bonus = 0.15
-	b.perfect_bonus = 0.30
-	b.hit_window_ms = 100.0
-	b.meter_fill_per_hit = fill
-	b.meter_drop_per_miss = drop
-	b.min_calibration_presses = 4
+## Pastry Time settings with explicit bonus fractions.
+static func settings(good: float = 0.25, perfect: float = 0.5) -> PastryTimeSettings:
+	var s := PastryTimeSettings.new()
+	s.good_bonus = good
+	s.perfect_bonus = perfect
+	s.max_sweeps = 3
+	return s
+
+
+## A steady bar: Perfect centred on [param sweet], [param sweep] seconds per sweep.
+static func bar(sweet: float = 0.5, perfect: float = 0.1, good: float = 0.1, jinx: float = 0.1,
+		sweep: float = 1.0) -> TimingBarData:
+	var b := TimingBarData.new()
+	b.sweet_spot = sweet
+	b.perfect_width = perfect
+	b.good_width = good
+	b.jinx_width = jinx
+	b.sweep_seconds = sweep
+	b.motion = TimingBarData.Motion.STEADY
 	return b
 
 
-## 120 BPM (0.5 s per beat), 4/4, 2 calibration bars (8 beats), audio loops of 1 bar; the chart is played once
-## over [param scored_bars] bars.
-static func song(note_beats: Array[float], scored_bars: int = 2, loop_bars: int = 1) -> SongData:
-	var s := SongData.new()
-	s.bpm = 120.0
-	s.beats_per_bar = 4
-	s.first_beat_offset_sec = 0.0
-	s.loop_bars = loop_bars
-	s.scored_bars = scored_bars
-	s.calibration_bars = 2
-	s.chart = ChartData.new()
-	s.chart.note_beats = PackedFloat32Array(note_beats)
-	return s
+## Zones as the typed array a [ShiftResult] takes.
+static func zones(values: Array) -> Array[int]:
+	var out: Array[int] = []
+	for v: Variant in values:
+		out.append(int(v))
+	return out

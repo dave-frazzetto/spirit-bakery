@@ -5,7 +5,6 @@
 [ext_resource type="PackedScene" path="res://core/ui/juice/fireworks_fx.tscn" id="3"]
 [ext_resource type="PackedScene" path="res://core/ui/juice/glow_fx.tscn" id="4"]
 [ext_resource type="PackedScene" path="res://core/ui/juice/fire_fx.tscn" id="5"]
-[ext_resource type="PackedScene" path="res://features/pastry_time/scenes/baking_meter_view.tscn" id="6"]
 
 [sub_resource type="Gradient" id="SkyGradient"]
 offsets = PackedFloat32Array(0, 0.55, 1)
@@ -186,15 +185,6 @@ mouse_filter = 2
 theme_override_constants/separation = 60
 alignment = 1
 
-[node name="MeterBox" type="VBoxContainer" parent="Body"]
-unique_name_in_owner = true
-layout_mode = 2
-mouse_filter = 2
-
-[node name="Meter" parent="Body/MeterBox" instance=ExtResource("6")]
-unique_name_in_owner = true
-layout_mode = 2
-
 [node name="ListPanel" type="PanelContainer" parent="Body"]
 custom_minimum_size = Vector2(980, 0)
 layout_mode = 2
@@ -206,14 +196,6 @@ theme_override_styles/panel = SubResource("ListStyle")
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 10
-
-[node name="MeterLine" type="Label" parent="Body/ListPanel/List"]
-unique_name_in_owner = true
-layout_mode = 2
-text = "Final baking meter: 82%"
-theme_override_colors/font_color = Color(0.93, 0.91, 1, 0.88)
-theme_override_colors/font_outline_color = Color(0.1, 0.06, 0.26, 1)
-theme_override_constants/outline_size = 6
 
 [node name="Heading" type="Label" parent="Body/ListPanel/List"]
 theme_type_variation = &"TextHeading"
@@ -253,7 +235,7 @@ theme_override_constants/separation = 6
 theme_type_variation = &"TextSmall"
 unique_name_in_owner = true
 layout_mode = 2
-text = "Gold numbers: bonus pastries for a Good shift (+15% per recipe)."
+text = "Gold numbers: bonus pastries for a Good or Perfect bar."
 theme_override_colors/font_color = Color(0.85, 0.9, 0.95, 0.85)
 autowrap_mode = 3
 
@@ -262,6 +244,15 @@ theme_type_variation = &"TextSmall"
 unique_name_in_owner = true
 layout_mode = 2
 text = "Blue numbers: extra pastries from your bakery upgrades."
+theme_override_colors/font_color = Color(0.85, 0.9, 0.95, 0.85)
+autowrap_mode = 3
+
+[node name="JinxedNote" type="Label" parent="Body/ListPanel/List/Notes"]
+theme_type_variation = &"TextSmall"
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+text = "Purple smoke: jinxed pastries."
 theme_override_colors/font_color = Color(0.85, 0.9, 0.95, 0.85)
 autowrap_mode = 3
 

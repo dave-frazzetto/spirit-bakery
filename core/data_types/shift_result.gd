@@ -1,17 +1,12 @@
 class_name ShiftResult
 extends RefCounted
-## Outcome of one night shift (Night Shift SDD 12.5, 14.5). The rhythm scene
-## fills grade, final_meter and plan and stores it in
-## [code]GameState.last_shift_result[/code]; [NightShift] fills lines and spoiled
-## when it applies the result.
+## Outcome of one night shift (PRD pastry-time-timing-bar): the zone each plan slot's timing bar landed on. The Pastry
+## Time scene fills [member zones] and [member plan] and stores it in [code]GameState.last_shift_result[/code];
+## [NightShift] fills [member lines] and [member spoiled] when it applies the result.
 
-## Overall shift grade, read from the final baking meter level.
-enum Grade { MISS, GOOD, PERFECT }
-
-var grade: Grade = Grade.MISS
-## Baking meter level when the song ended, 0..1.
-var final_meter: float = 0.0
 var plan: ShiftPlan
+## One [enum TimingBarData.Zone] per slot of [member plan], in slot order (a missing entry counts as normal).
+var zones: Array[int] = []
 ## One line per filled recipe slot, in slot order. Filled by NightShift.apply.
 var lines: Array[YieldLine] = []
 ## Ingredient id -> amount that spoiled into the compost bin. Filled by NightShift.apply.
@@ -20,13 +15,30 @@ var spoiled: Dictionary[StringName, int] = {}
 var applied: bool = false
 
 
-func _init(p_grade: Grade = Grade.MISS, p_final_meter: float = 0.0, p_plan: ShiftPlan = null) -> void:
-	grade = p_grade
-	final_meter = p_final_meter
+func _init(p_plan: ShiftPlan = null, p_zones: Array[int] = []) -> void:
 	plan = p_plan if p_plan != null else ShiftPlan.new()
+	zones = p_zones.duplicate()
 
 
-## Pastries added over all lines.
+## The zone of slot [param index] (normal when none was recorded).
+func zone_of(index: int) -> TimingBarData.Zone:
+	if index < 0 or index >= zones.size():
+		return TimingBarData.Zone.NORMAL
+	return zones[index] as TimingBarData.Zone
+
+
+## The best zone pressed over the shift for the celebration: Perfect, then Good, else normal (Jinxed never counts).
+func best_zone() -> TimingBarData.Zone:
+	var best: TimingBarData.Zone = TimingBarData.Zone.NORMAL
+	for zone: int in zones:
+		if zone == TimingBarData.Zone.PERFECT:
+			return TimingBarData.Zone.PERFECT
+		if zone == TimingBarData.Zone.GOOD:
+			best = TimingBarData.Zone.GOOD
+	return best
+
+
+## Pastries added over all lines, jinxed ones included.
 func total_pastries() -> int:
 	var total: int = 0
 	for line: YieldLine in lines:
@@ -34,11 +46,10 @@ func total_pastries() -> int:
 	return total
 
 
-## Display name of a grade ("Miss", "Good", "Perfect").
-static func grade_name(g: Grade) -> String:
-	match g:
-		Grade.PERFECT:
-			return "Perfect"
-		Grade.GOOD:
-			return "Good"
-	return "Miss"
+## Jinxed pastries added over all lines.
+func jinxed_pastries() -> int:
+	var total: int = 0
+	for line: YieldLine in lines:
+		if line.is_jinxed():
+			total += line.total()
+	return total

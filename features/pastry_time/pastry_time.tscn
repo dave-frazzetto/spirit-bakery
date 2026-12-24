@@ -1,9 +1,11 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://features/pastry_time/pastry_time.gd" id="1"]
-[ext_resource type="PackedScene" path="res://features/pastry_time/scenes/note_lanes.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://features/pastry_time/scenes/timing_bar_view.tscn" id="2"]
 [ext_resource type="PackedScene" path="res://core/ui/cauldron.tscn" id="3"]
-[ext_resource type="PackedScene" path="res://features/pastry_time/scenes/baking_meter_view.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://core/ui/item_icon.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://core/ui/juice/puff_fx.tscn" id="7"]
+[ext_resource type="PackedScene" path="res://core/ui/juice/fireworks_fx.tscn" id="8"]
 [ext_resource type="PackedScene" path="res://core/ui/juice/glow_fx.tscn" id="6"]
 
 [sub_resource type="Gradient" id="SkyGradient"]
@@ -123,31 +125,130 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="Cauldron" parent="Stage" instance=ExtResource("3")]
+[node name="Header" type="VBoxContainer" parent="Stage"]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -500.0
+offset_top = 36.0
+offset_right = 500.0
+offset_bottom = 220.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="HeaderRow" type="HBoxContainer" parent="Stage/Header"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 20
+alignment = 1
+
+[node name="RecipeIcon" parent="Stage/Header/HeaderRow" instance=ExtResource("4")]
 unique_name_in_owner = true
-animated = false
+layout_mode = 2
+size_flags_vertical = 4
+icon_size = 2
+
+[node name="RecipeName" type="Label" parent="Stage/Header/HeaderRow"]
+theme_type_variation = &"TextTitle"
+unique_name_in_owner = true
+layout_mode = 2
+text = "Plain Bun"
+theme_override_colors/font_color = Color(1, 0.93, 0.72, 1)
+theme_override_colors/font_outline_color = Color(0.1, 0.06, 0.26, 1)
+theme_override_constants/outline_size = 12
+vertical_alignment = 1
+
+[node name="Progress" type="Label" parent="Stage/Header"]
+theme_type_variation = &"TextHeading"
+unique_name_in_owner = true
+layout_mode = 2
+text = "1 of 3"
+theme_override_colors/font_color = Color(0.9, 0.88, 1, 0.9)
+theme_override_colors/font_outline_color = Color(0.1, 0.06, 0.26, 1)
+theme_override_constants/outline_size = 8
+horizontal_alignment = 1
+
+[node name="Bar" parent="Stage" instance=ExtResource("2")]
+unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -150.0
-offset_top = -150.0
-offset_right = 150.0
-offset_bottom = 150.0
+offset_left = -480.0
+offset_top = -305.0
+offset_right = 480.0
+offset_bottom = -240.0
 grow_horizontal = 2
 grow_vertical = 2
-pivot_offset = Vector2(150, 150)
+
+[node name="Cauldron" parent="Stage" instance=ExtResource("3")]
+unique_name_in_owner = true
+animated = true
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -210.0
+offset_top = -110.0
+offset_right = 210.0
+offset_bottom = 310.0
+grow_horizontal = 2
+grow_vertical = 2
+pivot_offset = Vector2(210, 210)
 hot = true
-ladle = false
+ladle = true
 label_text = ""
 
-[node name="Lanes" parent="Stage" instance=ExtResource("2")]
+[node name="Drops" type="Control" parent="Stage"]
 unique_name_in_owner = true
 layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
 
-[node name="Feedback" type="Label" parent="Stage"]
+[node name="Puffs" parent="Stage" instance=ExtResource("7")]
+unique_name_in_owner = true
+
+[node name="Fireworks" parent="Stage" instance=ExtResource("8")]
+unique_name_in_owner = true
+
+[node name="Pop" type="Control" parent="Stage"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_right = 112.0
+offset_bottom = 112.0
+mouse_filter = 2
+
+[node name="PopIcon" parent="Stage/Pop" instance=ExtResource("4")]
+unique_name_in_owner = true
+layout_mode = 0
+mouse_filter = 2
+icon_size = 2
+
+[node name="PopCount" type="Label" parent="Stage/Pop"]
+theme_type_variation = &"TextBanner"
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 118.0
+offset_top = 10.0
+offset_right = 300.0
+offset_bottom = 100.0
+text = "x3"
+theme_override_colors/font_color = Color(1, 0.96, 0.85, 1)
+theme_override_colors/font_outline_color = Color(0.12, 0.07, 0.28, 1)
+theme_override_constants/outline_size = 14
+vertical_alignment = 1
+
+[node name="ResultLabel" type="Label" parent="Stage"]
 theme_type_variation = &"TextBanner"
 unique_name_in_owner = true
 layout_mode = 1
@@ -156,58 +257,17 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -250.0
-offset_top = -230.0
-offset_right = 250.0
-offset_bottom = -140.0
+offset_left = -260.0
+offset_top = 50.0
+offset_right = 260.0
+offset_bottom = 130.0
 grow_horizontal = 2
 grow_vertical = 2
-text = "Hit!"
+text = "Perfect!"
 theme_override_colors/font_outline_color = Color(0.12, 0.07, 0.28, 1)
 theme_override_constants/outline_size = 14
 horizontal_alignment = 1
 vertical_alignment = 1
-
-[node name="Countdown" type="Label" parent="Stage"]
-theme_type_variation = &"TextHuge"
-unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -200.0
-offset_top = -480.0
-offset_right = 200.0
-offset_bottom = -230.0
-grow_horizontal = 2
-grow_vertical = 2
-text = "4"
-theme_override_colors/font_color = Color(0.94, 0.91, 1, 1)
-theme_override_colors/font_outline_color = Color(0.2, 0.11, 0.43, 1)
-theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.45)
-theme_override_constants/outline_size = 22
-theme_override_constants/shadow_offset_x = 4
-theme_override_constants/shadow_offset_y = 6
-theme_override_constants/shadow_outline_size = 10
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="PhaseLabel" type="Label" parent="Stage"]
-theme_type_variation = &"TextTitle"
-unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = 10
-anchor_right = 1.0
-offset_top = 48.0
-offset_bottom = 110.0
-grow_horizontal = 2
-text = "Warm-up: press SPACE on the beat"
-theme_override_colors/font_color = Color(0.93, 0.91, 1, 1)
-theme_override_colors/font_outline_color = Color(0.1, 0.06, 0.26, 1)
-theme_override_constants/outline_size = 10
-horizontal_alignment = 1
 
 [node name="Hint" type="Label" parent="Stage"]
 unique_name_in_owner = true
@@ -217,26 +277,11 @@ anchor_top = 1.0
 anchor_bottom = 1.0
 offset_left = 40.0
 offset_top = -64.0
-offset_right = 600.0
+offset_right = 900.0
 offset_bottom = -24.0
 grow_vertical = 0
-text = "SPACE: bake    F: fast forward    ESC: menu"
+text = "SPACE or click: stop the spoon    F: fast forward    ESC: menu"
 theme_override_colors/font_color = Color(0.9, 0.88, 1, 0.6)
-
-[node name="Meter" parent="Stage" instance=ExtResource("4")]
-unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = 6
-anchor_left = 1.0
-anchor_top = 0.5
-anchor_right = 1.0
-anchor_bottom = 0.5
-offset_left = -330.0
-offset_top = -360.0
-offset_right = -130.0
-offset_bottom = 300.0
-grow_horizontal = 0
-grow_vertical = 2
 
 [node name="Title" type="Control" parent="."]
 unique_name_in_owner = true
@@ -307,7 +352,7 @@ offset_right = -24.0
 offset_bottom = 88.0
 grow_horizontal = 0
 focus_mode = 0
-tooltip_text = "End the shift now: no score, no bonus pastries"
+tooltip_text = "Skip the bars: every pastry left bakes as normal, no bonus"
 theme_override_colors/font_color = Color(0.94, 0.92, 1, 1)
 theme_override_styles/normal = SubResource("FastButton")
 theme_override_styles/hover = SubResource("FastButtonPressed")
@@ -318,12 +363,5 @@ text = "Fast forward  >>"
 
 [node name="Music" type="AudioStreamPlayer" parent="."]
 unique_name_in_owner = true
-playback_type = 1
+bus = &"Music"
 
-[node name="Tick" type="AudioStreamPlayer" parent="."]
-unique_name_in_owner = true
-bus = &"SFX"
-
-[node name="MissSound" type="AudioStreamPlayer" parent="."]
-unique_name_in_owner = true
-bus = &"SFX"

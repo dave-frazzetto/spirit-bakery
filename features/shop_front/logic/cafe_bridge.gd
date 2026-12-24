@@ -2,7 +2,7 @@ class_name CafeBridge
 extends RefCounted
 ## Connects a [CafeSession] to GameState (ADR live-cafe-session-replaces-the-pre-resolved-shop-opening), so the
 ## session itself stays node-free and autoload-free: [method start] builds today's session from GameState and marks
-## the day's session as held; [method apply] records each event's Obols, popularity and stock change through
+## the day's session as held (today's pastries and, apart, the jinxed ones); [method apply] records each event's Obols, popularity and stock change through
 ## [method DayCycle.record_shop_entry] (the shop log the morning summary reads).
 
 
@@ -15,7 +15,8 @@ static func start(seat_count: int) -> CafeSession:
 		return null
 	return CafeSession.new(DayCycle.bakery_settings(), DayCycle.book(), GameState.popularity,
 			GameState.crafted_goods.duplicate(), seat_count,
-			hash([GameState.world_seed, GameState.day, "cafe"]), DayCycle.unlocked_drinks())
+			hash([GameState.world_seed, GameState.day, "cafe"]), DayCycle.unlocked_drinks(),
+			GameState.jinxed_goods.duplicate())
 
 
 ## Records every event of [param events] that moves Obols, popularity or stock (bubbles

@@ -48,6 +48,7 @@ static func encode(state: Node) -> Dictionary:
 		"discovered_ingredients": discovered,
 		"recipes_seen": seen,
 		"crafted_goods": _counts_out(state.crafted_goods),
+		"jinxed_goods": _counts_out(state.jinxed_goods),
 		"compost": _counts_out(state.compost),
 		"deck": deck_paths,
 		"familiars": _counts_out(state.familiars),
@@ -86,6 +87,10 @@ static func decode(data: Dictionary, state: Node) -> String:
 	var ingredient_ids: Dictionary = known_ingredient_ids()
 	var ingredients: Dictionary[StringName, int] = r.counts("ingredients", ingredient_ids)
 	var crafted: Dictionary[StringName, int] = r.counts("crafted_goods", recipe_ids)
+	# Jinxed pastries (no version bump): a save written before them has no key and loads with none.
+	var jinxed: Dictionary[StringName, int] = {}
+	if data.has("jinxed_goods"):
+		jinxed = r.counts("jinxed_goods", recipe_ids)
 	var all_ids: Dictionary = ingredient_ids.duplicate()
 	all_ids.merge(recipe_ids)
 	var compost: Dictionary[StringName, int] = r.counts("compost", all_ids)
@@ -158,6 +163,7 @@ static func decode(data: Dictionary, state: Node) -> String:
 	state.discovered_ingredients = discovered
 	state.recipes_seen = seen
 	state.crafted_goods = crafted
+	state.jinxed_goods = jinxed
 	state.compost = compost
 	state.deck = deck
 	state.familiars = familiars

@@ -25,6 +25,11 @@ extends Resource
 @export_group("Cafe session")
 ## A pastry delivered at a table pays its walk-in price times (1 + this), rounded down.
 @export_range(0.0, 3.0, 0.05) var table_service_money_bonus: float = 0.5
+## A jinxed pastry served to a guest who asked for that pastry (PRD pastry-time-timing-bar): the chance the guest hates
+## it (leaves it unpaid, the bubble fails, popularity drops like a wrong item). Otherwise the guest loves it.
+@export_range(0.0, 1.0, 0.05) var jinx_hate_chance: float = 0.7
+## A loved jinxed pastry pays its walk-in price times this (no table bonus).
+@export_range(0.0, 10.0, 0.25) var jinx_love_price_multiplier: float = 2.0
 ## Seconds a guest's pastry bubble waits before it fails.
 @export_range(1.0, 600.0, 1.0) var pastry_patience_seconds: float = 60.0
 ## Seconds a guest's drink bubble waits before it fails.

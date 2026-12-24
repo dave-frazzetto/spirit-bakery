@@ -28,6 +28,9 @@ var popularity_delta: int = 0
 var taken_id: StringName = &""
 ## How many of [member taken_id] leave the stock (1 for a pastry handed to a guest).
 var taken: int = 0
+## True when the pastry taken was a jinxed one (it leaves [member GameState.jinxed_goods]); with [member success] the
+## guest loved it, without it the guest hated it (PRD pastry-time-timing-bar).
+var jinxed: bool = false
 
 
 ## Pastries this entry takes from stock.
@@ -46,7 +49,7 @@ func to_dict() -> Dictionary:
 		"kind": int(kind), "customer": customer_name, "color": customer_color.to_html(true),
 		"recipe_id": String(recipe_id), "drink": drink, "quantity": quantity, "obols": obols,
 		"success": success,
-		"popularity_delta": popularity_delta, "taken_id": String(taken_id), "taken": taken,
+		"popularity_delta": popularity_delta, "taken_id": String(taken_id), "taken": taken, "jinxed": jinxed,
 	}
 
 
@@ -79,6 +82,11 @@ static func from_dict(data: Dictionary) -> ShopCustomer:
 	entry.popularity_delta = int(data["popularity_delta"])
 	entry.taken_id = StringName(data["taken_id"])
 	entry.taken = int(data["taken"])
+	# Older saves have no "jinxed" key: not jinxed.
+	var jinxed_value: Variant = data.get("jinxed", false)
+	if typeof(jinxed_value) != TYPE_BOOL:
+		return null
+	entry.jinxed = jinxed_value
 	return entry
 
 

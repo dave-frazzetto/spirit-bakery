@@ -28,6 +28,9 @@ var discovered_ingredients: Array[StringName] = []
 var recipes_seen: Dictionary[StringName, bool] = {}
 ## Crafted good (recipe id) -> count.
 var crafted_goods: Dictionary[StringName, int] = {}
+## Jinxed pastries (recipe id) -> count (PRD pastry-time-timing-bar): a slot whose timing bar stopped on the red zone.
+## Their own stack, apart from [member crafted_goods]; composted at bedtime like the others. Saved.
+var jinxed_goods: Dictionary[StringName, int] = {}
 ## The player's persistent deck. A dungeon run works on a copy (SDD 8.2).
 var deck: Array[CardData] = []
 var max_health: int = 40
@@ -79,11 +82,8 @@ var last_day_summary: DaySummary = null
 ## The planned shift between Pastry Time and the results screen. Its
 ## ingredients are still in [member ingredients]. Not saved.
 var pending_shift: ShiftPlan = null
-## The finished shift, set by the rhythm scene when the song ends. Not saved.
+## The finished shift, set by the Pastry Time scene after its last timing bar. Not saved.
 var last_shift_result: ShiftResult = null
-## Last measured calibration offset (seconds), the fallback when a calibration
-## has too few presses. Session only, never saved.
-var last_calibration_offset_sec: float = 0.0
 
 
 func _ready() -> void:
@@ -111,6 +111,7 @@ func start_new_game(config: NewGameConfig = null) -> void:
 	discovered_ingredients = []
 	recipes_seen = {}
 	crafted_goods = {}
+	jinxed_goods = {}
 	deck = config.get_starting_cards()
 	max_health = config.max_health
 	familiars = config.starting_familiars.duplicate()
@@ -130,7 +131,6 @@ func start_new_game(config: NewGameConfig = null) -> void:
 	shift_locked = false
 	pending_shift = null
 	last_shift_result = null
-	last_calibration_offset_sec = 0.0
 	world_seed = randi()
 	last_day_summary = null
 	EventBus.ingredients_changed.emit()
@@ -256,14 +256,38 @@ func remove_crafted_good(id: StringName, amount: int = 1) -> bool:
 	return true
 
 
-## Moves every crafted good to the compost bin (keyed by recipe id) and returns what moved.
+func get_jinxed_count(id: StringName) -> int:
+	return jinxed_goods.get(id, 0)
+
+
+func add_jinxed_good(id: StringName, amount: int = 1) -> void:
+	jinxed_goods[id] = get_jinxed_count(id) + amount
+	EventBus.crafted_goods_changed.emit()
+
+
+## Removes [param amount] jinxed pastries; returns false (and changes nothing) if not enough.
+func remove_jinxed_good(id: StringName, amount: int = 1) -> bool:
+	var have: int = get_jinxed_count(id)
+	if amount < 0 or have < amount:
+		return false
+	if have == amount:
+		jinxed_goods.erase(id)
+	else:
+		jinxed_goods[id] = have - amount
+	EventBus.crafted_goods_changed.emit()
+	return true
+
+
+## Moves every crafted good, jinxed ones included, to the compost bin (keyed by recipe id) and returns what moved.
 func compost_all_crafted_goods() -> Dictionary[StringName, int]:
 	var moved: Dictionary[StringName, int] = {}
-	for id: StringName in crafted_goods:
-		if crafted_goods[id] > 0:
-			moved[id] = crafted_goods[id]
-			compost[id] = get_compost_count(id) + crafted_goods[id]
+	for stock: Dictionary[StringName, int] in [crafted_goods, jinxed_goods]:
+		for id: StringName in stock:
+			if stock[id] > 0:
+				moved[id] = moved.get(id, 0) + stock[id]
+				compost[id] = get_compost_count(id) + stock[id]
 	crafted_goods = {}
+	jinxed_goods = {}
 	EventBus.crafted_goods_changed.emit()
 	EventBus.compost_changed.emit()
 	return moved
@@ -381,7 +405,7 @@ func set_flag(flag: StringName, value: bool = true) -> void:
 
 #region Serialization
 ## Plain-data snapshot for saving (see GameStateCodec). Cards are stored by resource path. Not saved: pending_shift,
-## last_shift_result, last_calibration_offset_sec.
+## last_shift_result.
 func to_dict() -> Dictionary:
 	return GameStateCodec.encode(self)
 

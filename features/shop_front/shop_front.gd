@@ -233,9 +233,10 @@ func can_open() -> bool:
 func has_something_to_sell() -> bool:
 	if not DayCycle.unlocked_drinks().is_empty():
 		return true
-	for id: StringName in GameState.crafted_goods:
-		if GameState.crafted_goods[id] > 0:
-			return true
+	for stock: Dictionary[StringName, int] in [GameState.crafted_goods, GameState.jinxed_goods]:
+		for id: StringName in stock:
+			if stock[id] > 0:
+				return true
 	return false
 
 
@@ -485,7 +486,11 @@ func open_tray() -> void:
 	if not is_session_running() or session.is_holding():
 		return
 	var entries: Array[Dictionary] = []
+	# Until the tray shows the jinxed stack apart (next slice), a slot counts both; pick_up takes normal ones first.
 	var stock: Dictionary[StringName, int] = session.stock()
+	var jinxed: Dictionary[StringName, int] = session.jinxed_stock()
+	for id: StringName in jinxed:
+		stock[id] = stock.get(id, 0) + jinxed[id]
 	var ids: Array[StringName] = []
 	for recipe: RecipeData in DayCycle.book().recipes:
 		if recipe != null and stock.has(recipe.id):
@@ -509,6 +514,8 @@ func pick_up(recipe_id: StringName) -> bool:
 	if not is_session_running():
 		return false
 	var events: Array[CafeSession.Event] = session.pick_up(recipe_id)
+	if events.is_empty() and session.jinxed_of(recipe_id) > 0:
+		events = session.pick_up(recipe_id, true)
 	_handle(events)
 	return not events.is_empty()
 
@@ -1057,7 +1064,7 @@ func _pick_interaction() -> WorldInteraction:
 			elif session.is_holding():
 				options.append(_option(put_back_verb, put_back_prompt, put_back,
 						_tray_spot.prompt_position(), distance))
-			elif not session.stock().is_empty():
+			elif not session.stock().is_empty() or not session.jinxed_stock().is_empty():
 				options.append(_option(counter_verb, counter_prompt, open_tray, _tray_spot.prompt_position(),
 						distance))
 			else:

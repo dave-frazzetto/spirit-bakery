@@ -16,7 +16,7 @@ decisions: [the-bake-plan-is-recipe-slots-with-counts]
 
 ## Status
 
-Draft (implemented: card sections 1, 2 and 7; Pastry Time still scores the whole plan with one grade until its per-slot timing bars land).
+Draft (implemented: card sections 1, 2 and 7; Pastry Time scores each slot with its own timing bar since PRD `pastry-time-timing-bar`).
 
 ## Problem
 

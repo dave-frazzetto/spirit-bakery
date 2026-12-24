@@ -2,7 +2,8 @@ class_name ItemIcon
 extends Control
 ## One icon for an ingredient, a pastry (recipe) or a drink, with an optional "xN" count badge. Draws the item's art
 ## or, when it has none, its placeholder colour block. The tooltip is the display name (and a recipe's description);
-## on touch a long press shows it as a bubble. An ingredient with an [IconAnimation] (substance) blinks.
+## on touch a long press shows it as a bubble. An ingredient with an [IconAnimation] (substance) blinks. A jinxed
+## pastry ([member jinxed], PRD pastry-time-timing-bar) wears the one shared wisp of purple smoke over its art.
 
 ## The icon was clicked or tapped.
 signal pressed
@@ -25,10 +26,17 @@ var count: int = -1
 var badge_override: String = ""
 ## Extra tooltip line under the name (e.g. "have 3, need 2"); set with [method set_badge_text].
 var tip_suffix: String = ""
+## Shows the jinxed wisp over the art and says "Jinxed" in the tooltip. Off by default.
+var jinxed: bool = false:
+	set(value):
+		jinxed = value
+		if is_node_ready():
+			_refresh()
 
 @onready var _art: ArtView = $Art
 @onready var _badge: Label = $Badge
 @onready var _blink: BlinkFrames = $Art/Blink
+@onready var _wisp: TextureRect = $Wisp
 
 
 func _ready() -> void:
@@ -68,6 +76,8 @@ func display_name() -> String:
 ## Name, then a recipe's description.
 func tip_text() -> String:
 	var text: String = display_name()
+	if jinxed and not text.is_empty():
+		text = "Jinxed " + text
 	if item is RecipeData and not (item as RecipeData).description.is_empty():
 		text += "\n" + (item as RecipeData).description
 	if not tip_suffix.is_empty():
@@ -115,5 +125,6 @@ func _refresh() -> void:
 	_art.border_width = 2.0
 	_blink.animation = (item as IngredientData).icon_animation if item is IngredientData else null
 	tooltip_text = tip_text()
+	_wisp.visible = jinxed
 	_badge.visible = count >= 0 or not badge_override.is_empty()
 	_badge.text = badge_override if not badge_override.is_empty() else "x%d" % count

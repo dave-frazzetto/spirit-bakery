@@ -6,8 +6,9 @@ tags: []
 generated:
   by: arkouda/0.8.0
   at: 2026-12-01T13:10:44Z
-status: stable
-lifecycle: accepted
+status: deprecated
+lifecycle: superseded
+superseded_by: pastry-time-is-one-timing-bar-per-plan-slot-with-a-hand-made-bar-per-recipe
 deciders: []
 ---
 
@@ -15,7 +16,7 @@ deciders: []
 
 ## Status
 
-Accepted
+Superseded by `pastry-time-is-one-timing-bar-per-plan-slot-with-a-hand-made-bar-per-recipe` (Pastry Time is no longer a rhythm game).
 
 ## Context
 
