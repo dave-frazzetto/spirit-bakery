@@ -1097,7 +1097,9 @@ func _mark_offered(offer: Array[CardData] = []) -> void:
 	if _offer_rare:
 		run.mark_rare_offered()
 	else:
-		var counted: Array[CardData] = [] if _offer_forced() else offer
+		var counted: Array[CardData] = []
+		if not _offer_forced():
+			counted = offer
 		run.mark_level_offered(counted)
 
 
