@@ -40,6 +40,8 @@ static var auto_finish_hit_fraction: float = -1.0
 @export var balance: RhythmBalance = preload("res://data/night_shift/rhythm_balance.tres")
 ## Plan used when the scene runs without a pending shift (F6).
 @export var fallback_recipe: RecipeData = preload("res://data/recipes/plain_bun.tres")
+## Pastries of [member fallback_recipe] in that plan.
+@export_range(1, 99) var fallback_count: int = 3
 @export var instant_mode: bool = false
 @export_group("Feel")
 ## Seconds the title stays up after popping in.
@@ -132,8 +134,7 @@ func _ready() -> void:
 	# A quit mid-song means the shift never happened: Continue lands in the bakery, nothing consumed, no autosave here.
 	SaveScenes.register(self, &"pastry_time", func() -> Dictionary: return {}, &"bakery")
 	if _plan == null:
-		var batches: Array[RecipeData] = [fallback_recipe]
-		_plan = ShiftPlan.new(batches)
+		_plan = ShiftPlan.of(fallback_recipe, fallback_count)
 	_clock = SongClock.new(song)
 	_meter = BakingMeter.new(balance)
 	_meter_view.setup(balance)
@@ -356,7 +357,7 @@ func _finish() -> void:
 
 
 ## Fast forward (button or F): ends the shift now, from any phase before the results, with no score: grade Miss
-## (base yield, no bonus pastries; upgrades still add theirs). The plan is baked and consumed as usual.
+## (the planned pastries, no bonus; upgrades still add theirs). The plan is baked and consumed as usual.
 func fast_forward() -> void:
 	if _phase == Phase.DONE:
 		return

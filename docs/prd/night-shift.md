@@ -21,6 +21,9 @@ decisions:
 
 Approved
 
+> 2026-12-24: the plan's night time slots, batches, yields, rune ring and "bake more?" confirm are replaced by recipe
+> slots with pastry counts (PRD `bake-plan-slots`, ADR `the-bake-plan-is-recipe-slots-with-counts`).
+
 ## Problem
 
 Crafting at the bakery table was an instant "pick a recipe, press Craft" with no choice and no play. The Night

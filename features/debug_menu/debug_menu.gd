@@ -23,6 +23,8 @@ const LEVEL_REVEAL_FLAG := &"level_reveal_seen"
 @export var recipe_book: RecipeBook = preload("res://data/recipe_book.tres")
 ## Pantry fill: how many of every ingredient of the recipe book.
 @export_range(1, 99) var pantry_fill_amount: int = 5
+## Pastries of every recipe "Add pastries" puts in today's stock.
+@export_range(1, 99) var pastries_per_recipe: int = 3
 ## Obols added by the two Obols buttons.
 @export var small_obols: int = 100
 @export var large_obols: int = 1000
@@ -185,13 +187,13 @@ func fill_pantry() -> void:
 	_done("Pantry filled: %d of %d ingredients" % [pantry_fill_amount, bundle.size()])
 
 
-## Adds one batch (base yield) of every recipe to today's pastries.
+## Adds [member pastries_per_recipe] of every recipe to today's pastries.
 func add_pastries() -> void:
 	var added: int = 0
 	for recipe: RecipeData in recipe_book.recipes:
 		if recipe != null and recipe.id != &"":
-			GameState.add_crafted_good(recipe.id, recipe.base_yield)
-			added += recipe.base_yield
+			GameState.add_crafted_good(recipe.id, pastries_per_recipe)
+			added += pastries_per_recipe
 	_done("Added %d pastries" % added)
 
 

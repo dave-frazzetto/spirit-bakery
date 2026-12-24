@@ -12,10 +12,8 @@ var _settings: BakerySettings
 
 
 func before_each() -> void:
-	_bun = K.recipe(&"bun", {&"flour": 1}, 2, 4)
-	_bun.walk_in_price = 2
-	_tart = K.recipe(&"tart", {&"flour": 1}, 3, 3)
-	_tart.walk_in_price = 3
+	_bun = K.recipe(&"bun", {&"flour": 1}, 2)
+	_tart = K.recipe(&"tart", {&"flour": 1}, 3)
 	var book := RecipeBook.new()
 	book.recipes = [_bun, _tart] as Array[RecipeData]
 	_settings = BakerySettings.new()

@@ -29,9 +29,9 @@ const ITEM_ICON: PackedScene = preload("res://core/ui/item_icon.tscn")
 @export var meter_line_format: String = "Final baking meter: %d%%"
 @export var total_format: String = "Total: %d pastries added to your shelves"
 ## Note under a Good / Perfect shift; {grade} is the grade name, {pct} its bonus percent.
-@export var bonus_note_format: String = "Gold numbers: bonus pastries for a {grade} shift (+{pct}% per batch)."
+@export var bonus_note_format: String = "Gold numbers: bonus pastries for a {grade} shift (+{pct}% per recipe)."
 ## Note under a missed shift (fast forward included); {good} and {perfect} are the two bonus percents.
-@export var no_bonus_note_format: String = "No bonus pastries tonight: a Good shift adds +{good}% per batch, a Perfect one +{perfect}%."
+@export var no_bonus_note_format: String = "No bonus pastries tonight: a Good shift adds +{good}% per recipe, a Perfect one +{perfect}%."
 @export var upgrade_note: String = "Blue numbers: extra pastries from your bakery upgrades."
 @export var compost_note: String = "Leftover ingredients went to the compost bin:"
 @export var compost_none_note: String = "No ingredients were left over, nothing went to the compost bin."
@@ -360,5 +360,4 @@ func _ingredient(id: StringName) -> IngredientData:
 
 
 func _fake_result() -> ShiftResult:
-	var batches: Array[RecipeData] = [fallback_recipe]
-	return ShiftResult.new(ShiftResult.Grade.GOOD, 0.6, ShiftPlan.new(batches))
+	return ShiftResult.new(ShiftResult.Grade.GOOD, 0.6, ShiftPlan.of(fallback_recipe, 3))

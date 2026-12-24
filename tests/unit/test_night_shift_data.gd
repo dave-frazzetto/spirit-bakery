@@ -2,15 +2,13 @@ extends GutTest
 ## Night shift data invariants (Night Shift SDD 11.8c): checks that survive any tuning.
 
 const BOOK: RecipeBook = preload("res://data/recipe_book.tres")
-const NIGHT: NightConfig = preload("res://data/night_shift/night_config.tres")
 const BALANCE: RhythmBalance = preload("res://data/night_shift/rhythm_balance.tres")
 
 
-func test_every_recipe_fits_the_night() -> void:
+func test_every_recipe_takes_ingredients() -> void:
 	assert_false(BOOK.recipes.is_empty())
 	for recipe: RecipeData in BOOK.recipes:
-		assert_between(recipe.slot_cost, 2, NIGHT.total_slots, "%s slot cost within [2, total slots]" % recipe.id)
-		assert_gte(recipe.base_yield, 1, "%s yields something" % recipe.id)
+		assert_false(recipe.ingredients.is_empty(), "%s takes something" % recipe.id)
 
 
 func test_rhythm_balance_is_consistent() -> void:
