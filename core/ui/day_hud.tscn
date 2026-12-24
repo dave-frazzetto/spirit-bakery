@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://core/ui/day_hud.gd" id="1"]
 [ext_resource type="Script" path="res://core/ui/coin_icon.gd" id="2"]
 [ext_resource type="PackedScene" path="res://core/ui/sleep_button.tscn" id="3"]
+[ext_resource type="Script" path="res://core/ui/sleep_idle_ring.gd" id="4"]
 
 [sub_resource type="StyleBoxFlat" id="bar_bg"]
 bg_color = Color(0.08, 0.05, 0.04, 1)
@@ -126,3 +127,8 @@ theme_override_styles/fill = SubResource("bar_fill")
 step = 1.0
 value = 10.0
 show_percentage = false
+
+[node name="SleepIdleRing" type="Node" parent="." node_paths=PackedStringArray("sleep_button")]
+unique_name_in_owner = true
+script = ExtResource("4")
+sleep_button = NodePath("../Rows/HBox/SleepButton")

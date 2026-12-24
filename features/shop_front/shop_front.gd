@@ -274,13 +274,7 @@ func can_open() -> bool:
 
 ## True when guests could order anything today: a pastry in stock or an unlocked drink.
 func has_something_to_sell() -> bool:
-	if not DayCycle.unlocked_drinks().is_empty():
-		return true
-	for stock: Dictionary[StringName, int] in [GameState.crafted_goods, GameState.jinxed_goods]:
-		for id: StringName in stock:
-			if stock[id] > 0:
-				return true
-	return false
+	return DayCycle.has_something_to_sell()
 
 
 ## True while today's session runs (opened, not ended).
@@ -958,6 +952,7 @@ static func _is_live(node: Variant) -> bool:
 #region Onboarding
 ## Starts the part of Obi's tour that is due now, once nothing else is in the way.
 func _check_onboarding() -> void:
+	_hud.get_day_hud().set_sleep_hint_blocked(_left or _panel_open())
 	if _left or _panel_open() or SceneRouter.is_changing():
 		return
 	if session == null and can_open() and ShopOnboarding.open_tour_due():

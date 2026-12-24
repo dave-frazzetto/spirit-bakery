@@ -6,8 +6,8 @@
 [sub_resource type="Resource" id="step_sleep"]
 script = ExtResource("2")
 area = &"sleep"
-line = "That's it, the shop is closed for tonight! Now it's time to sleep: click the moon and you will wake up in the real world. But no worries, you will be back next night!"
-touch_line = "That's it, the shop is closed for tonight! Now it's time to sleep: tap the moon and you will wake up in the real world. But no worries, you will be back next night!"
+line = "The shop is closed for tonight! Click the moon to go to sleep and start a new day. Whenever your day is done, the moon is your way to bed: it will glow if you forget."
+touch_line = "The shop is closed for tonight! Tap the moon to go to sleep and start a new day. Whenever your day is done, the moon is your way to bed: it will glow if you forget."
 press_target = true
 
 [resource]
