@@ -16,8 +16,8 @@ decisions: [pastry-time-is-one-timing-bar-per-plan-slot-with-a-hand-made-bar-per
 
 ## Status
 
-Draft (implemented: the bars, per-slot results, jinxed stock and the cafe's roll; the cafe tray that shows the jinxed
-stack apart comes in the next slice). Source: Trello card "Improve how the pastry time (night shift rhythm game)
+Draft (implemented: the bars, per-slot results, jinxed stock, the cafe's roll and the jinxed stack shown apart in
+the cafe). Source: Trello card "Improve how the pastry time (night shift rhythm game)
 works" (SDD `11_pastry_time_timing_bar`). Supersedes the rhythm game of PRD `night-shift` (FR on the song, chart,
 calibration, baking meter and shift grade).
 
@@ -65,15 +65,17 @@ lands on scores that slot. A red zone right past the Good zone jinxes the slot's
   `assets/art/ui/jinx_wisp.png` drawn by `tools/art/build_jinx_wisp.gd`), no art per pastry.
 - FR-12: In the cafe, jinxed stock counts toward what guests may order. A jinxed pastry handed to a guest who asked
   for that pastry rolls once (seeded): `BakerySettings.jinx_hate_chance` (70%) the guest hates it (unpaid, the bubble
-  fails, popularity drops like a wrong item), otherwise the guest loves it (walk-in price x
-  `jinx_love_price_multiplier` (2), no table bonus). Until the tray shows the jinxed stack (next slice) a tray slot
-  counts both stacks and the witch takes normal pastries first.
+  fails, popularity drops like a wrong item, and the guest leaves at once: any other open bubble of it, a drink
+  included, goes unserved and unpaid), otherwise the guest loves it (walk-in price x `jinx_love_price_multiplier`
+  (2), no table bonus).
+- FR-13: The player chooses which stack to serve: the counter tray shows a pastry's jinxed stack as its own slot,
+  right after the normal one and wearing the wisp; the held-item badge wears the wisp while the witch carries a
+  jinxed pastry; the display shelf draws jinxed pastries after the others with the wisp over them.
 
 ## Non-Goals
 
 - Ingredients dropping on a beat as a count-in for the press.
 - Bar shapes or cauldron animations per recipe.
-- The cafe tray, held-item badge and display shelf showing the jinxed stack apart (next slice).
 - Tuning: zone sizes, speeds, movements, bonuses and the jinx odds are placeholders for the final balancing PR.
 
 ## Success Metrics

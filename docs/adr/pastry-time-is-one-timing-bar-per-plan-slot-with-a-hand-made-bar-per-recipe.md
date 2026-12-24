@@ -53,7 +53,8 @@ over every slot until now.
 ## Consequences
 
 - One tunable bar per recipe in the Inspector; the five first bars are placeholders.
-- The cafe's tray still shows one slot per recipe until the next slice: it counts both stacks and takes normal pastries
-  first, so jinxed-only stock can still be served.
+- The cafe's tray shows a pastry's jinxed stack as its own slot (wisp on the icon), so the player chooses which stack
+  to serve; the held badge and the display shelf wear the wisp too. A hated jinxed pastry sends its guest away at once,
+  its other open bubbles unpaid.
 - The final balancing PR tunes zone widths, speeds and motions (a timing-bar bot), the bonuses, and the jinx odds
   against popularity in the economy sim.
