@@ -31,8 +31,8 @@ owner_paths = Array[String](["res://features/combat/logic/combat_engine.gd", "re
 [sub_resource type="Resource" id="m_aim"]
 script = ExtResource("2")
 id = &"aim"
-summary = "A card that hits one enemy aims at a living enemy (drag it there, the aim arrow shows); the whole replay follows the aim, which persists."
-owner_paths = Array[String](["res://features/combat/scenes/combat_scene.gd", "res://features/combat/scenes/drag_controller.gd", "res://features/combat/scenes/aim_arrow.gd"])
+summary = "A card that hits one enemy aims, while dragged, at the living enemy nearest the pointer (sticky; on touch measured above the finger; the aim arrow shows); the whole replay follows the aim, which persists."
+owner_paths = Array[String](["res://features/combat/logic/aim_picker.gd", "res://features/combat/scenes/combat_scene.gd", "res://features/combat/scenes/drag_controller.gd", "res://features/combat/scenes/aim_arrow.gd", "res://data/ui/touch_settings.tres"])
 
 [sub_resource type="Resource" id="m_expedition"]
 script = ExtResource("2")
