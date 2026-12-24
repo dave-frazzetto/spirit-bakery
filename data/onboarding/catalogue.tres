@@ -179,9 +179,9 @@ flag = &"moonlight_meter_revealed"
 [sub_resource type="Resource" id="o_moonlight_meter_tooltip"]
 script = ExtResource("3")
 id = &"moonlight_meter_tooltip"
-summary = "The meter's tooltip (hover, long press) spells out the gain, the cap, locking and emptying."
+summary = "The meter's tooltip (hover, long press) and the Moonlight status badge's tooltip (its description in data/statuses/moonlight.tres and MoonlightStatus) spell out the gain, the cap, locking and emptying."
 teaches = Array[StringName]([&"moonlight_meter", &"spend_cards"])
-owner_paths = Array[String](["res://features/combat/scenes/moonlight_meter.gd"])
+owner_paths = Array[String](["res://features/combat/scenes/moonlight_meter.gd", "res://data/statuses/moonlight.tres", "res://features/combat/statuses/moonlight_status.gd"])
 
 [sub_resource type="Resource" id="o_keyword_glossary"]
 script = ExtResource("3")
