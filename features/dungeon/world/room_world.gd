@@ -101,9 +101,6 @@ var _party_turned: bool = false
 var _combat_stage: WorldCombatStage
 var _interaction_verb: String = ""
 ## The icons of what the spot in reach gives (a child of the prompt), and the ingredient lookup for the gathered float.
-var _prompt_icons: GatherIcons
-var _shown_spot: GatheringSpot
-var _shown_presses: int = -1
 var _shown_verb: String = ""
 ## Hidden enemies waiting for the witch (enemy -> [ground radius in metres, pop-in seconds]).
 var _ambushes: Dictionary[WorldEnemy, Vector2] = {}
@@ -139,9 +136,6 @@ func _ready() -> void:
 	_camera.target = _witch
 	_obi.target = _witch
 	_prompt.visible = false
-	_prompt_icons = GatherIcons.new()
-	_prompt_icons.position = Vector3(0, 0.55, 0)
-	_prompt.add_child(_prompt_icons)
 	if _environment != null and _environment.environment != null:
 		# A copy: room light scaling must not change the scene's shared Environment resource.
 		_environment.environment = _environment.environment.duplicate() as Environment
@@ -1242,10 +1236,8 @@ func _check_interaction() -> void:
 			best = _well
 	if best == null:
 		_prompt.visible = false
-		_shown_spot = null
 		return
 	_prompt.visible = true
-	_show_spot_icons(best as GatheringSpot)
 	_prompt.global_position = best.global_position + Vector3(0, 2.0, 0.3)
 	_interaction_verb = "gather" if best is GatheringSpot else ("approach" if best is SacrificialWell else "use")
 	# Touch mode has an on-screen button for the action, so the prompt names no key.
@@ -1257,30 +1249,6 @@ func _check_interaction() -> void:
 			approach_well()
 		else:
 			use_centrepiece()
-
-
-## The prompt's icon row: what the next press gives (+N, a third of the spot) and the presses left as pips (one per
-## press, ADR gathering-spots-take-three-presses-each-giving-a-third); only for a gathering spot.
-func _show_spot_icons(spot: GatheringSpot) -> void:
-	if spot == null:
-		_shown_spot = null
-		_prompt_icons.show_entries([] as Array[IngredientData], PackedStringArray())
-		return
-	if spot == _shown_spot and spot.get_presses_left() == _shown_presses:
-		return
-	_shown_spot = spot
-	_shown_presses = spot.get_presses_left()
-	var next: Dictionary[StringName, int] = spot.next_bundle()
-	var ingredients: Array[IngredientData] = []
-	var texts: PackedStringArray = []
-	for part: IngredientAmount in spot.yields:
-		if part != null and part.ingredient != null and next.get(part.ingredient.id, 0) > 0 \
-				and not ingredients.has(part.ingredient):
-			ingredients.append(part.ingredient)
-			texts.append("+%d" % next[part.ingredient.id])
-	if not texts.is_empty():
-		texts[texts.size() - 1] += "  " + spot.presses_pips()
-	_prompt_icons.show_entries(ingredients, texts)
 
 
 #region Warm-up
@@ -1308,9 +1276,6 @@ func warm_up_effects() -> Array[Material]:
 		kept.append(mat)
 	var dust: FightCameraSettings = fight_camera_settings if fight_camera_settings != null else FightCameraSettings.load_default()
 	DustPuff.spawn(_warm_up_holder, at, dust)
-	var icons := GatherIcons.new()
-	_warm_up_holder.add_child(icons)
-	icons.show_entries([IngredientData.new()], PackedStringArray(["+0123456789x"]))
 	return kept
 
 

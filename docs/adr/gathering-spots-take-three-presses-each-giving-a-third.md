@@ -42,8 +42,8 @@ spot. Until now a spot rolled `rolls_per_spot` (2) ingredients by depth, one uni
   still from the guard), its need rounded up to a multiple of 3 (`GatherSpotState.round_up_to_sets`); with fewer places
   than kinds the last spot also holds the rest, so a batch is always possible. The "at least two spots" rule is dropped:
   a one-kind recipe (Plain Bun: 2 flour) is one barrel of 3 flour, pressed three times.
-- **Prompt and prop**: the interact prompt shows the icon with what the next press gives (+N) and the presses left as
-  pips ("••·"); the prop's label shows the same pips. The touch interact button is unchanged ("gather").
+- **Prompt and prop**: the interact prompt is the plain "E: gather": no ingredient icon, no +N, no pips counting the
+  presses left (the spot vanishing on the third press and the ingredients flying into the bag say it all), and the prop carries no label. The touch interact button is unchanged ("gather").
 - **Save**: the room block already stores presses left per spot path (`RunSave`); a half-gathered spot resumes with its
   presses left and gives only the remaining thirds. The shape did not change, so `SAVE_VERSION` is not bumped (a room
   saved before this resumes with each untouched spot's 1 press left read as one third left).

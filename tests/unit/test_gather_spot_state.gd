@@ -18,7 +18,7 @@ func test_a_spot_takes_three_presses_of_a_third_each() -> void:
 	assert_eq(spot.presses_left, GatherSpotState.PRESSES)
 	for i: int in GatherSpotState.PRESSES:
 		assert_false(spot.is_depleted(), "press %d is still there" % i)
-		assert_eq(spot.next_bundle(), {&"flour": 2} as Dictionary[StringName, int], "the prompt shows the next press")
+		assert_eq(spot.next_bundle(), {&"flour": 2} as Dictionary[StringName, int], "the next press gives a third")
 		assert_eq(spot.harvest(), {&"flour": 2} as Dictionary[StringName, int])
 	assert_true(spot.is_depleted())
 	assert_true(spot.harvest().is_empty(), "nothing once depleted")
