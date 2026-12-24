@@ -79,6 +79,17 @@ static func shop_available() -> bool:
 	return GameState.shop_open and not GameState.shop_session_done_today
 
 
+## True when guests could order anything today: a pastry in stock (plain or jinxed) or an unlocked drink.
+static func has_something_to_sell() -> bool:
+	if not unlocked_drinks().is_empty():
+		return true
+	for stock: Dictionary[StringName, int] in [GameState.crafted_goods, GameState.jinxed_goods]:
+		for id: StringName in stock:
+			if stock[id] > 0:
+				return true
+	return false
+
+
 ## Marks today's session as held (called when the witch opens the shop, whatever happens next: a session is never
 ## resumed, ADR live-cafe-session-replaces-the-pre-resolved-shop-opening). Returns false when the shop was not
 ## available (nothing changes then).

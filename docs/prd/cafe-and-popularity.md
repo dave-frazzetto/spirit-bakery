@@ -162,7 +162,11 @@ session and cafe pastries, (3) espresso mini game, espresso only, (4) milk drink
   the serving part was seen. In the shop: on arrival he shows the pastries and the sign; at the first seated guest who
   wants a pastry he shows the bubble, the counter and the table, with the cafe frozen; once the session has ended and
   its card is closed (or back in the bakery, when she left) he points at the Go to sleep moon: she wakes up in the real
-  world and will be back next night. Clicking the moon there sleeps at once, otherwise it keeps a breathing ring. Each
+  world and will be back next night, and the moon glows whenever the day is done. Clicking the moon there sleeps at once,
+  otherwise it keeps a breathing ring. Later days get no line: the moon's ring alone lights once the day is spent
+  (expedition used, cauldron cold, shop held or nothing to sell) and nothing was pressed for
+  `BakerySettings.sleep_hint_idle_seconds` (`SleepHint`, ADR
+  `go-to-sleep-is-taught-once-after-the-first-cafe-then-only-a-quiet-ring-when-the-day-is-spent-and-idle`). Each
   part has its own story flag, set when it ends or is skipped (`ShopOnboarding` in `core/day/`); the debug end game and
   Jump to day set them. It does not count as the day's spell book onboarding.
 

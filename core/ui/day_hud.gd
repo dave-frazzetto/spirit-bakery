@@ -4,6 +4,9 @@ extends PanelContainer
 ## (a placeholder coin), the Go to sleep moon and, under them, the shop's popularity and a bar
 ## (PRD cafe-and-popularity FR-6); a "+N" / "-N" floats under it when popularity moves. Reads GameState and follows
 ## EventBus.obols_changed and popularity_changed; no logic. Hosts may fly coins to [method coin_global_center].
+## Its [SleepIdleRing] child lights the moon's ring when the day is spent and the player idles (ADR
+## go-to-sleep-is-taught-once-after-the-first-cafe-then-only-a-quiet-ring-when-the-day-is-spent-and-idle); hosts call
+## [method set_sleep_hint_blocked] while a panel, tour or dialogue covers the room.
 
 ## Text of the day label; %d is the day.
 @export var day_format: String = "Day %d"
@@ -31,6 +34,7 @@ extends PanelContainer
 @onready var _popularity_box: Control = %PopularityBox
 @onready var _popularity_label: Label = %PopularityLabel
 @onready var _popularity_bar: ProgressBar = %PopularityBar
+@onready var _idle_ring: SleepIdleRing = %SleepIdleRing
 
 
 func _ready() -> void:
@@ -55,6 +59,16 @@ func refresh() -> void:
 ## The moon button (hosts may disable it).
 func sleep_button() -> SleepButton:
 	return _sleep_button
+
+
+## While true (a panel, a tour, a dialogue is up) the idle count for the moon's quiet ring stops and restarts.
+func set_sleep_hint_blocked(on: bool) -> void:
+	_idle_ring.blocked = on
+
+
+## The node that counts idle time for the moon's quiet ring.
+func sleep_idle_ring() -> SleepIdleRing:
+	return _idle_ring
 
 
 func obols_text() -> String:

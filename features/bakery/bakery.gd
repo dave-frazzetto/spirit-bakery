@@ -316,6 +316,7 @@ func _on_planning_appeared() -> void:
 ## The shop's onboarding in the kitchen: the shop door's glow, and the Go to sleep line when it is still due.
 func _check_onboarding() -> void:
 	_shop_door.set_hint(ShopOnboarding.door_hint_due())
+	_day_hud.set_sleep_hint_blocked(_left or is_panel_open())
 	if not ShopOnboarding.sleep_tour_due() or _left or is_panel_open() or SceneRouter.is_changing():
 		return
 	if _tour.play(sleep_tour, _tour_area, ShopOnboarding.SLEEP_FLAG):

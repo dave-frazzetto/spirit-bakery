@@ -89,3 +89,8 @@ extends Resource
 @export_range(1, 99) var upgrades_tab_day: int = 3
 ## First day the Hexes tab can be revealed (after Upgrades).
 @export_range(1, 99) var hexes_tab_day: int = 4
+
+@export_group("Go to sleep")
+## Seconds without input, once the day is spent (expedition used, cauldron cold, shop done or nothing to sell), before
+## the Go to sleep moon lights its ring (SleepHint; placeholder, tune in play).
+@export_range(1.0, 300.0, 1.0) var sleep_hint_idle_seconds: float = 20.0
