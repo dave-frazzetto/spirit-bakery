@@ -1,11 +1,12 @@
 class_name CounterTray
 extends Control
 ## The counter tray of the shop front (PRD cafe-and-popularity FR-18): a small panel with one [TraySlot] per pastry
-## on the counter (icon with its count; the name is the tooltip). A click or a tap on a slot reports [signal pastry_picked]; Close, Esc or the
+## stack on the counter (icon with its count; the name is the tooltip; jinxed pastries, PRD pastry-time-timing-bar, are
+## their own slot wearing the wisp). A click or a tap on a slot reports [signal pastry_picked]; Close, Esc or the
 ## interact key reports [signal closed]. The shop front fills it and decides what picking means. Presentation only.
 
-## A slot was pressed: the witch takes one [param recipe_id].
-signal pastry_picked(recipe_id: StringName)
+## A slot was pressed: the witch takes one [param recipe_id], from the jinxed stack when [param jinxed].
+signal pastry_picked(recipe_id: StringName, jinxed: bool)
 ## The tray was closed without picking.
 signal closed
 
@@ -23,7 +24,7 @@ func _ready() -> void:
 	_close.pressed.connect(func() -> void: closed.emit())
 
 
-## Opens with [param entries]: one Dictionary per pastry with id, item (its [RecipeData]) and count.
+## Opens with [param entries]: one Dictionary per stack with id, item (its [RecipeData]), count and optionally jinxed.
 func open(entries: Array[Dictionary]) -> void:
 	for child: Node in _slots.get_children():
 		_slots.remove_child(child)
@@ -31,8 +32,8 @@ func open(entries: Array[Dictionary]) -> void:
 	for entry: Dictionary in entries:
 		var slot := slot_scene.instantiate() as TraySlot
 		_slots.add_child(slot)
-		slot.setup(entry.id, entry.item, entry.count)
-		slot.pressed.connect(func() -> void: pastry_picked.emit(slot.recipe_id))
+		slot.setup(entry.id, entry.item, entry.count, entry.get("jinxed", false))
+		slot.pressed.connect(func() -> void: pastry_picked.emit(slot.recipe_id, slot.jinxed))
 	_empty.text = empty_text
 	_empty.visible = entries.is_empty()
 	visible = true

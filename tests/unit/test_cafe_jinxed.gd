@@ -77,6 +77,33 @@ func test_always_hated_fails_the_bubble_unpaid() -> void:
 	assert_eq(entry.taken, 1)
 
 
+func test_a_hated_jinxed_pastry_sends_a_guest_with_a_drink_bubble_away_unpaid() -> void:
+	_settings.jinx_hate_chance = 1.0
+	_settings.guest_mix_pastry_only = 0
+	_settings.guest_mix_drink_only = 0
+	_settings.guest_mix_both = 1
+	var espresso := DrinkData.new()
+	espresso.id = &"espresso"
+	espresso.shots = 1
+	espresso.price = 3
+	var j: Dictionary[StringName, int] = {&"bun": 1}
+	var session := CafeSession.new(_settings, _book, 20, {} as Dictionary[StringName, int], 1, 1,
+			[espresso] as Array[DrinkData], j)
+	session.advance(0.0)
+	var guest: CafeSession.Guest = session.guest_at(0)
+	assert_not_null(guest)
+	assert_eq(guest.open_bubbles(CafeSession.ItemKind.DRINK).size(), 1, "the guest also wants a drink")
+	session.pick_up(&"bun", true)
+	var events: Array[CafeSession.Event] = session.deliver(0)
+	assert_not_null(_first(events, E.BUBBLE_FAILED), "hated")
+	assert_not_null(_first(events, E.GUEST_LEFT), "the guest leaves at once")
+	assert_null(session.guest_at(0), "the chair is free: the drink can no longer be served")
+	var paid: int = 0
+	for e: CafeSession.Event in events:
+		paid += e.obols
+	assert_eq(paid, 0, "nothing paid")
+
+
 func test_always_loved_pays_double_with_no_table_bonus() -> void:
 	_settings.jinx_hate_chance = 0.0
 	var session: CafeSession = _session({}, {&"bun": 1})

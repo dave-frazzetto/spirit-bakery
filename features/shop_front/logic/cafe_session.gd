@@ -25,7 +25,7 @@ extends RefCounted
 ## [br][b]Jinxed pastries[/b] (PRD pastry-time-timing-bar): a separate stock ([method jinxed_stock]) that counts toward
 ## what guests may order; the witch picks which stack to take ([method pick_up] with jinxed). A jinxed pastry for a
 ## bubble asking that pastry rolls once (seeded): [member BakerySettings.jinx_hate_chance] the guest hates it
-## (BUBBLE_FAILED, unpaid, popularity as a wrong item), otherwise loves it (BUBBLE_SERVED at walk-in price x
+## (BUBBLE_FAILED, unpaid, popularity as a wrong item, and it leaves at once with any other bubble unserved), otherwise loves it (BUBBLE_SERVED at walk-in price x
 ## [member BakerySettings.jinx_love_price_multiplier], no table bonus). Either way the event says [code]jinxed[/code].
 ## [br][b]Ending[/b]: on its own when every guest arrived and left, or no
 ## further guest could be served (nothing possible and nobody seated), or the room has no chairs; or with [method close] (no penalty). The happy
@@ -523,7 +523,8 @@ func put_back() -> Array[Event]:
 ## Delivers the held item to the guest on chair [param seat] (FR-19, FR-29). Right item for an open bubble of its
 ## kind ([method item_matches]): BUBBLE_SERVED (a pastry: walk-in price x (1 + table_service_money_bonus), rounded
 ## down; a drink: its price, no table bonus; + win popularity). Wrong item for an
-## open bubble of its kind: that bubble fails (BUBBLE_FAILED, the item is handed over unpaid; - fail popularity). No
+## open bubble of its kind: that bubble fails (BUBBLE_FAILED, the item is handed over unpaid; - fail popularity).## A hated jinxed pastry fails its bubble the same way and the guest leaves at once (GUEST_LEFT), any other open
+## bubble of it unserved and unpaid. No
 ## open bubble of the item's kind: DELIVERY_REFUSED, nothing changes, the item stays held. Nothing at all with empty
 ## hands or a free chair. Followed by GUEST_EATING / GUEST_LEFT when the guest is done, then seating and the end.
 func deliver(seat: int) -> Array[Event]:
@@ -582,7 +583,11 @@ func deliver(seat: int) -> Array[Event]:
 		event.jinxed = item.jinxed
 	_record(event)
 	events.append(event)
-	_check_guest_done(g, events)
+	if hated:
+		# A hated jinxed pastry: the guest leaves at once, its other open bubbles unserved and unpaid.
+		_leave(g, events)
+	else:
+		_check_guest_done(g, events)
 	_fill_seats(events)
 	_check_natural_end(events)
 	return events

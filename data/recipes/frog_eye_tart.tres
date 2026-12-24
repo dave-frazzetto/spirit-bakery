@@ -24,7 +24,7 @@ amount = 2
 
 [sub_resource type="Resource" id="bar"]
 script = ExtResource("bar_script")
-sweet_spot = 0.72
+sweet_spot = 0.81
 perfect_width = 0.08
 good_width = 0.07
 jinx_width = 0.08

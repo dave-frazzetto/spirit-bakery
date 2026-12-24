@@ -20,10 +20,11 @@ func _ready() -> void:
 	_icon.mouse_filter = Control.MOUSE_FILTER_STOP  # hover / long press reads the name
 
 
-## Shows [param item] (a [RecipeData] or [DrinkData]). Pops in when it changes.
-func show_item(item: Resource) -> void:
-	if visible and _icon.item == item:
+## Shows [param item] (a [RecipeData] or [DrinkData]); [param jinxed] puts the jinxed wisp on it. Pops in when it changes.
+func show_item(item: Resource, jinxed: bool = false) -> void:
+	if visible and _icon.item == item and _icon.jinxed == jinxed:
 		return
+	_icon.jinxed = jinxed
 	_icon.set_item(item)
 	reset_size()
 	visible = true
@@ -35,6 +36,11 @@ func show_item(item: Resource) -> void:
 ## Empty hands.
 func clear() -> void:
 	visible = false
+
+
+## True when the carried pastry is a jinxed one.
+func is_jinxed() -> bool:
+	return visible and _icon.jinxed
 
 
 ## The item's name shown ("" with empty hands).

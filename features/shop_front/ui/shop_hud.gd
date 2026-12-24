@@ -11,7 +11,7 @@ signal close_shop_pressed
 ## The witch confirmed leaving mid-session (the shop closes).
 signal leave_confirmed
 ## A counter tray slot was pressed.
-signal pastry_picked(recipe_id: StringName)
+signal pastry_picked(recipe_id: StringName, jinxed: bool)
 ## The counter tray was closed without picking.
 signal tray_closed
 ## A ticket of the espresso ticket rail was picked (its index, oldest first).
@@ -49,7 +49,7 @@ func _ready() -> void:
 		_leave_confirm.visible = false
 		leave_confirmed.emit())
 	_stay_button.pressed.connect(hide_leave_confirm)
-	_tray.pastry_picked.connect(func(id: StringName) -> void: pastry_picked.emit(id))
+	_tray.pastry_picked.connect(func(id: StringName, jinxed: bool) -> void: pastry_picked.emit(id, jinxed))
 	_tray.closed.connect(func() -> void: tray_closed.emit())
 	_ticket_rail.ticket_picked.connect(func(index: int) -> void: ticket_picked.emit(index))
 	_ticket_rail.closed.connect(func() -> void: ticket_rail_closed.emit())
