@@ -280,7 +280,9 @@ func _ready() -> void:
 	_moonlight_reveal = MoonlightReveal.new()
 	_moonlight_reveal.setup(_moonlight_meter, MOONLIGHT_REVEAL_SETTINGS)
 	add_child(_moonlight_reveal)
-	_moonlight_meter.moonlight_locked.connect(func(_amount: int) -> void: _sfx.play(CombatSfx.Sound.LOCK))
+	_moonlight_meter.moonlight_locked.connect(func(_amount: int) -> void:
+		if not _moonlight_meter.is_concealed():
+			_sfx.play(CombatSfx.Sound.LOCK))
 	_drag.moved.connect(func(_i: int, pointer: Vector2) -> void: _update_aim_arrow(pointer))
 	_drag.register_zone(ZONE_SACRIFICE, _mana_pool)
 	_drag.register_zone(ZONE_SEQUENCE, _sequence_column)
