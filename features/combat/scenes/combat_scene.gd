@@ -280,6 +280,7 @@ func _ready() -> void:
 	_moonlight_reveal = MoonlightReveal.new()
 	_moonlight_reveal.setup(_moonlight_meter, MOONLIGHT_REVEAL_SETTINGS)
 	add_child(_moonlight_reveal)
+	_moonlight_meter.moonlight_locked.connect(func(_amount: int) -> void: _sfx.play(CombatSfx.Sound.LOCK))
 	_drag.moved.connect(func(_i: int, pointer: Vector2) -> void: _update_aim_arrow(pointer))
 	_drag.register_zone(ZONE_SACRIFICE, _mana_pool)
 	_drag.register_zone(ZONE_SEQUENCE, _sequence_column)
@@ -1100,6 +1101,8 @@ func _show_play_preview(hand_index: int, target: Combatant = null) -> Array:
 				verdict = ["EXTENDS", extend_color]
 		CombatEngine.PlayPreview.BREAK:
 			var why: String = "not enough Moonlight (needs %d), restarts" % _moon_phase_need() if _engine.moon_phase_short(card) else "does not link, restarts"
+			if _engine.moonlight() + _engine.moonlight_locked > 0:
+				why += " (Moonlight resets)"
 			_sequence_column.set_hint("%s\n%sBREAKS: %s" % [_card_tag(card), aim, why], break_color)
 			verdict = ["BREAKS", break_color]
 		CombatEngine.PlayPreview.UNAFFORDABLE:
@@ -1341,8 +1344,8 @@ func _show_outcome_preview(preview: PlayOutcomePreview) -> void:
 	if preview == null:
 		return
 	_outcome_preview = preview
-	# The meter right after the play and whether the held spender would light (PRD new-moonlight-meter FR-23).
-	_moonlight_meter.show_prediction(preview.moonlight_after)
+	# What the play does to the reserve meter (locks, needs, resets) and whether the held spender would light.
+	_moonlight_meter.show_play_preview(preview)
 	if preview.hand_index >= 0 and preview.hand_index < _hand_views.size():
 		_hand_views[preview.hand_index].set_spend_preview(preview.gate_state)
 	for outcome: PlayOutcomePreview.EnemyOutcome in preview.enemies:
@@ -1613,6 +1616,10 @@ func _play_event(event: CombatEvent) -> void:
 			_sequence_column.set_gate(event.entry, SequenceEntry.GATE_LIT if lit else SequenceEntry.GATE_UNLIT, not instant)
 			if lit:
 				_moonlight_meter.flash_paid(not instant)
+		CombatEvent.Type.MOONLIGHT_LOCKED:
+			_refresh_moonlight(true)
+		CombatEvent.Type.MOONLIGHT_WASTED:
+			_moonlight_meter.shake_room(not instant)
 		CombatEvent.Type.DISCOUNT_CHANGED:
 			_show_message("Next card -%d" % event.amount if event.amount > 0 else "")
 		CombatEvent.Type.ENTRY_ADDED:
@@ -2008,11 +2015,12 @@ func _refresh_mana() -> void:
 	_refresh_affordability()
 
 
-## The witch's Moonlight changed (gained, spent or faded): the meter beside the sequence column and the spend clauses
-## on the hand cards follow the SHOWN value (PRD new-moonlight-meter FR-20, FR-22), also in the middle of a replay.
+## The witch's Moonlight changed (gained, locked, reset): the meter beside the sequence column and the spend clauses on
+## the hand cards follow the SHOWN values (free and locked), also in the middle of a replay. A hand card lights its
+## clause by FREE Moonlight only.
 func _refresh_moonlight(animate: bool = false) -> void:
 	var shown_moonlight: int = _state.moonlight()
-	_moonlight_meter.show_value(shown_moonlight, animate and not instant)
+	_moonlight_meter.show_meter(shown_moonlight, _state.moonlight_locked, animate and not instant)
 	for hand_card: HandCard in _hand_views:
 		hand_card.set_moonlight(shown_moonlight)
 

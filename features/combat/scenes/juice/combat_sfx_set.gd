@@ -9,6 +9,8 @@ extends Resource
 @export var block: AudioStream
 ## Utility cards and enemy buffs / heals.
 @export var utility: AudioStream
+## The Moonlight meter locks a spender's payment: a dull clunk (none = silent).
+@export var lock: AudioStream
 @export_range(-40.0, 12.0, 0.5, "suffix:dB") var volume_db: float = -4.0
 ## Random pitch spread per play (0.05 = +-5%), so repeats do not sound robotic.
 @export_range(0.0, 0.5, 0.01) var pitch_variation: float = 0.05

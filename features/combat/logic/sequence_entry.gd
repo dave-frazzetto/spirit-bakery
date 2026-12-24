@@ -24,6 +24,9 @@ var times_resolved: int = 0
 ## LIT). Replays read them.
 var gate_evaluated: bool = false
 var gate_paid: bool = false
+## Moonlight this entry LOCKED in the reserve meter (its spend gate, or the Moon-phase link the next card paid it): the
+## room stays taken while the entry is in the sequence ([member CombatEngine.moonlight_locked]).
+var locked: int = 0
 ## Other cards left in the hand when this card was played (the HAND_OTHER counter: a snapshot, so every replay agrees).
 var hand_others: int = 0
 

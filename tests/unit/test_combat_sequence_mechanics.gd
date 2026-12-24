@@ -165,7 +165,7 @@ func test_short_moon_phase_breaks_with_no_replay_and_the_card_starts_alone() -> 
 	assert_true(e.play_card(0), "playing with too little Moonlight is legal")
 	var events: Array[CombatEvent] = e.take_events()
 	assert_eq(_of_type(events, CombatEvent.Type.MOON_PHASE_FIZZLED).size(), 1)
-	assert_eq(e.moonlight(), start, "nothing spent")
+	assert_eq(e.moonlight(), 0, "nothing spent, and the break restarted the meter at zero")
 	assert_eq(_enemy_hits(events), [3] as Array[int], "only the new card resolved, once: the old sequence did not replay")
 	assert_eq(e.sequence.entries.size(), 1, "the card started a sequence of its own")
 	assert_eq(e.discard_pile.size(), 1, "the Moon-phase card was discarded")

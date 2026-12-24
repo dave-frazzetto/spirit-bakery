@@ -172,7 +172,7 @@ static func hand_signature(engine: CombatEngine) -> String:
 
 func _key(s: CombatEngine) -> String:
 	var parts: PackedStringArray = [hand_signature(s), str(s.mana), str(s.witch.health), str(s.witch.block), str(s.draw_pile.size()), "aim%d" % s.enemies.find(s.aimed_enemy()),
-			"d%d" % s.cost_discount, "x%d" % s.exile_pile.size()]
+			"d%d" % s.cost_discount, "x%d" % s.exile_pile.size(), "L%d" % s.moonlight_locked]
 	parts.append(_statuses_key(s.witch))
 	for e: Combatant in s.enemies:
 		# Statuses (sleep, tempt, frail), attack bonus, shield charges, phase and intent are part of the state: a play
