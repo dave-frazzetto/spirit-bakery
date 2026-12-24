@@ -158,6 +158,7 @@ func test_short_moon_phase_breaks_with_no_replay_and_the_card_starts_alone() -> 
 	e.gain_moonlight(start)
 	e.play_card(0)
 	e.take_events()
+	var free_before: int = e.moonlight()
 	assert_eq(e.preview_play(e.hand[0]), CombatEngine.PlayPreview.BREAK, "the preview says it breaks")
 	assert_true(e.moon_phase_short(e.hand[0]))
 	assert_true(e.preview_combinations(e.hand[0]).is_empty())
@@ -165,7 +166,11 @@ func test_short_moon_phase_breaks_with_no_replay_and_the_card_starts_alone() -> 
 	assert_true(e.play_card(0), "playing with too little Moonlight is legal")
 	var events: Array[CombatEvent] = e.take_events()
 	assert_eq(_of_type(events, CombatEvent.Type.MOON_PHASE_FIZZLED).size(), 1)
-	assert_eq(e.moonlight(), 0, "nothing spent, and the break restarted the meter at zero")
+	var expected: int = free_before + e.settings.moonlight_per_resolution
+	if e.settings.moonlight_cap > 0:
+		expected = mini(expected, e.settings.moonlight_cap)
+	assert_eq(e.moonlight(), expected,
+			"nothing spent, the break kept the free Moonlight and the new card added its own")
 	assert_eq(_enemy_hits(events), [3] as Array[int], "only the new card resolved, once: the old sequence did not replay")
 	assert_eq(e.sequence.entries.size(), 1, "the card started a sequence of its own")
 	assert_eq(e.discard_pile.size(), 1, "the Moon-phase card was discarded")

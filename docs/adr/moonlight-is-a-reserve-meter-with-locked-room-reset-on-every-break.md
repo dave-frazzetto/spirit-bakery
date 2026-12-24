@@ -20,6 +20,9 @@ Accepted. Supersedes the meter rules of `moonlight-is-a-meter-that-fills-per-res
 pays once, when played, before the replay, and stays lit or unlit). PRD `new-moonlight-meter`; Trello card 91
 "moonlight becomes an irrelevant resource when sequences become 3+ long".
 
+Amended: the reset on every break is superseded by `moonlight-break-frees-the-locked-room-and-keeps-the-free-moonlight`
+(a break frees the locked room and keeps the free Moonlight; only the end of the turn empties the meter). The rest stands.
+
 ## Context
 
 Moonlight fills per card fired, replays included: a chain of 3 makes 6, a chain of 4 makes 10. Spenders pay once. From

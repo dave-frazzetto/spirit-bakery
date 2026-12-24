@@ -3,7 +3,7 @@
 // block, shield charges, Poison, the block cut of Frail, Sleep and spores are left out. Moonlight is the reserve meter of
 // PRD new-moonlight-meter: +1 after each resolution of a card up to the room left (cap 10, free plus locked), a spender
 // pays once when played from FREE Moonlight and its cost stays locked while its card is in the sequence, its paid effects
-// fire on every replay; a break or the end of the turn empties the meter.
+// fire on every replay; a break frees the locked room and keeps the free Moonlight; the end of the turn empties the meter.
 (function (root) {
   "use strict";
 
@@ -313,8 +313,9 @@
       else if (p.wildcard) { links = true; bender = prev.c; }
       else if (p.moonPhase >= 0 && s.ml >= p.moonPhase) { links = true; bender = prev.c; lock(s, prev, p.moonPhase); }
     }
-    // A break empties the reserve meter before the card enters: it starts the new sequence with its own +1.
-    if (!links) { for (const e of s.seq) if (!pool[e.c].ethereal) s.disc.push(e.c); s.seq = []; s.ml = 0; s.locked = 0; }
+    // A break frees the locked room before the card enters and keeps the free Moonlight: the card starts the new
+    // sequence with its own +1, and a breaking spender pays from the kept free Moonlight.
+    if (!links) { for (const e of s.seq) if (!pool[e.c].ethereal) s.disc.push(e.c); s.seq = []; s.locked = 0; }
     s.seq.push({ c, chain: chainCost(pool, s, c), times: 0, others: s.hand.length, bender });
     // A spender pays when played, from the meter as it is now, before the replay (the engine's _pay_spend_gate).
     const gate = card.effects.find(fx => fx.name === "spend_moonlight");

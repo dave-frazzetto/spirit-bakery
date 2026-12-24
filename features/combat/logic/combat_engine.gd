@@ -42,8 +42,8 @@ var second_wind_used: bool = false
 ## LOCKED Moonlight (the reserve meter, ADR moonlight-is-a-reserve-meter-...): what the spenders and Moon-phase links of
 ## the current sequence paid. The Moonlight itself is spent; what stays locked is its room in the meter: free
 ## ([method moonlight]) plus locked never passes [member CombatSettings.moonlight_cap]. Each entry's share is
-## [member SequenceEntry.locked]; an entry leaving the sequence frees it, a break or the end of the turn empties the
-## whole meter. MOONLIGHT_LOCKED tells the view.
+## [member SequenceEntry.locked]; an entry leaving the sequence frees it, a break frees the locked room, the end of the
+## turn empties the whole meter. MOONLIGHT_LOCKED tells the view.
 var moonlight_locked: int = 0
 
 var draw_pile: Array[CardData] = []
@@ -194,9 +194,10 @@ func play_card(hand_index: int, target: Combatant = null) -> bool:
 		broke.entries_removed = removed
 		broke.text = broke_text if broke_text != "" else "%s (cost %d) does not link to the last card" % [card.display_name, chain_cost]
 		record(broke)
-		# The reserve meter restarts at zero on a break (free and locked both gone), before the breaking card enters:
-		# it starts the new sequence with its own +1, and a breaking spender finds nothing to pay with.
-		_reset_moonlight_meter()
+		# A break frees the LOCKED room (its cards leave the sequence; that Moonlight was spent, nothing comes back) and
+		# KEEPS the free Moonlight (ADR moonlight-break-frees-the-locked-room-and-keeps-the-free-moonlight): the breaking
+		# card starts the new sequence with its own +1, and a breaking spender pays from the kept free Moonlight.
+		_free_locked_moonlight()
 		_discard_entries(removed)
 	# The chain cost is fixed on entry, after a possible break (a dynamic cost card starts a new sequence at 1).
 	var entry: SequenceEntry = SequenceEntry.of_card(card, witch, sequence.chain_cost_for(card))
@@ -905,7 +906,14 @@ func spend_moonlight(amount: int, entry: SequenceEntry = null) -> bool:
 	return true
 
 
-## The reserve meter restarts at zero (a sequence break, the end of the turn): free Moonlight goes (STATUS_EXPIRED) and
+## A sequence break: every entry leaves the sequence, so nothing stays locked (MOONLIGHT_LOCKED 0); the free Moonlight
+## stays. The entries keep their [member SequenceEntry.locked] share and [method _discard_entries] finds nothing more to
+## free.
+func _free_locked_moonlight() -> void:
+	_set_moonlight_locked(0)
+
+
+## The reserve meter empties (the end of the turn, the only time it does): free Moonlight goes (STATUS_EXPIRED) and
 ## nothing stays locked (MOONLIGHT_LOCKED 0). The entries keep their [member SequenceEntry.locked] share: they are
 ## leaving the sequence and [method _discard_entries] finds nothing more to free.
 func _reset_moonlight_meter() -> void:
@@ -1255,7 +1263,7 @@ func _react_to_card_resolved() -> void:
 
 ## Cards leaving the sequence (break or clear) go to the discard pile, in sequence order; Ethereal cards are exiled
 ## instead (SDD 6 FR-16: CARDS_EXILED, after the break or clear event). A card leaving frees the room its payment held
-## in the reserve meter (its Moonlight is not given back); after a break or a clear the meter is already empty.
+## in the reserve meter (its Moonlight is not given back); after a break or a clear nothing is locked any more.
 func _discard_entries(removed: Array[SequenceEntry]) -> void:
 	var exiled: Array[CardData] = []
 	var freed: int = 0
