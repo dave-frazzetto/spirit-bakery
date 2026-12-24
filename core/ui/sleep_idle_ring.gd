@@ -6,6 +6,7 @@ extends Node
 ## The idle time is transient (a new scene starts it again) and only counts while the moon is enabled and on screen,
 ## the tree is not paused (the game menu) and the host has not [member blocked] it (a panel, a tour, a dialogue).
 ## Any key, mouse button, touch or joypad button, or anything held (walking), starts the count again.
+# Onboarding: sleep_moon_ring (data/onboarding/catalogue.tres)
 
 ## The moon this ring lights.
 @export var sleep_button: SleepButton

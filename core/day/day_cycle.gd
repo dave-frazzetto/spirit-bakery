@@ -90,6 +90,23 @@ static func has_something_to_sell() -> bool:
 	return false
 
 
+## True when tonight's bake could still make something: a known recipe ([RecipeDiscovery.is_known]) whose
+## ingredients the pantry covers for at least one pastry.
+static func can_bake_tonight() -> bool:
+	for recipe: RecipeData in book().recipes:
+		if recipe == null or not RecipeDiscovery.is_known(recipe):
+			continue
+		var covered: bool = true
+		for part: IngredientAmount in recipe.ingredients:
+			if part != null and part.ingredient != null \
+					and GameState.get_ingredient_count(part.ingredient.id) < part.amount:
+				covered = false
+				break
+		if covered:
+			return true
+	return false
+
+
 ## Marks today's session as held (called when the witch opens the shop, whatever happens next: a session is never
 ## resumed, ADR live-cafe-session-replaces-the-pre-resolved-shop-opening). Returns false when the shop was not
 ## available (nothing changes then).

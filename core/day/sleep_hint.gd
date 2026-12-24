@@ -8,10 +8,11 @@ extends RefCounted
 ## (counted by [SleepIdleRing], never saved).
 
 
-## True when nothing is left to do today but sleep: today's expedition is used, the cauldron is cold (Pastry Time
-## done) and the shop cannot hold a session any more (held already, never opened, or nothing to sell).
+## True when nothing is left to do today but sleep: today's expedition is used, the cauldron is done (cold after
+## Pastry Time, or nothing it could bake tonight: no known recipe the pantry covers, e.g. an empty book) and the shop
+## cannot hold a session any more (held already, never opened, or nothing to sell).
 static func day_is_spent() -> bool:
-	return GameState.door_used_today and GameState.shift_locked \
+	return GameState.door_used_today and (GameState.shift_locked or not DayCycle.can_bake_tonight()) \
 			and not (DayCycle.shop_available() and DayCycle.has_something_to_sell())
 
 

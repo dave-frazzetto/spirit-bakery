@@ -31,7 +31,8 @@ the first cafe session, and afterwards only when the player seems stuck, without
   unset) plays Obi's line right after the first session's end card is closed (in the bakery when she left through the
   kitchen door). The line is shorter and now also says the moon will glow whenever the day is done.
 - Afterwards: no line. The moon's breathing ring (`SleepButton.set_hint`) lights when the player seems stuck:
-  `SleepHint.day_is_spent()` (today's expedition used, the cauldron cold, and the shop cannot hold a session: held,
+  `SleepHint.day_is_spent()` (today's expedition used, the cauldron done: cold after Pastry Time, or nothing it could bake tonight, no known
+  recipe the pantry covers (`DayCycle.can_bake_tonight()`); and the shop cannot hold a session: held,
   never opened, or nothing to sell, `DayCycle.has_something_to_sell()`) and nothing pressed for
   `BakerySettings.sleep_hint_idle_seconds` (20 s, placeholder). Node-free rules in `core/day/sleep_hint.gd`.
 - The idle count is a `SleepIdleRing` node inside `DayHud`, so the bakery and the shop front share one implementation.
@@ -48,4 +49,9 @@ the first cafe session, and afterwards only when the player seems stuck, without
   the first session.
 - Mouse motion alone does not count as activity: a player waving the pointer around without clicking is treated as
   stuck.
+- A day with nothing to bake (an empty pantry, or an empty book after the first defeat at the abyss edge) counts as a
+  cold cauldron, so the player most likely to be stuck still gets the ring, even though no cafe session ever played
+  Obi's first-time line.
+- The ring is a code onboarding in `data/onboarding/catalogue.tres` (`sleep_moon_ring`, marker in
+  `core/ui/sleep_idle_ring.gd`), tagged `going_to_sleep` and `day_cycle`.
 - The threshold is a placeholder for the final balancing pass.

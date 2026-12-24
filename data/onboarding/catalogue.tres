@@ -140,7 +140,7 @@ owner_paths = Array[String](["res://features/shop_front/espresso/logic/espresso_
 script = ExtResource("2")
 id = &"going_to_sleep"
 summary = "The Go to sleep moon ends the day: unsold pastries go to the compost and the next morning starts."
-owner_paths = Array[String](["res://core/ui/sleep_button.gd", "res://core/day/day_cycle.gd"])
+owner_paths = Array[String](["res://core/ui/sleep_button.gd", "res://core/day/day_cycle.gd", "res://core/day/sleep_hint.gd", "res://core/ui/sleep_idle_ring.gd"])
 
 [sub_resource type="Resource" id="m_book_familiars"]
 script = ExtResource("2")
@@ -289,7 +289,14 @@ summary = "The dungeon cauldron's status line and refusals say what goes in (two
 teaches = Array[StringName]([&"cauldron_merge"])
 owner_paths = Array[String](["res://features/dungeon/logic/cauldron_session.gd", "res://features/dungeon/perks/cauldron.gd"])
 
+[sub_resource type="Resource" id="o_sleep_moon_ring"]
+script = ExtResource("3")
+id = &"sleep_moon_ring"
+summary = "After Obi's one Go to sleep line (data/bakery/sleep_tour.tres), the moon's ring lights quietly, no line, when the day is spent (expedition used, nothing left to bake, shop held or nothing to sell) and nothing was pressed for BakerySettings.sleep_hint_idle_seconds."
+teaches = Array[StringName]([&"going_to_sleep", &"day_cycle"])
+owner_paths = Array[String](["res://core/ui/sleep_idle_ring.gd", "res://core/day/sleep_hint.gd"])
+
 [resource]
 script = ExtResource("1")
 mechanics = Array[ExtResource("2")]([SubResource("m_sequences"), SubResource("m_moonlight_meter"), SubResource("m_spend_cards"), SubResource("m_sacrifice"), SubResource("m_aim"), SubResource("m_expedition"), SubResource("m_gathering"), SubResource("m_ingredient_discovery"), SubResource("m_bones"), SubResource("m_obi_level_offers"), SubResource("m_sacrificial_wells"), SubResource("m_campfire"), SubResource("m_cauldron_merge"), SubResource("m_bone_shop"), SubResource("m_defeat_home"), SubResource("m_day_cycle"), SubResource("m_bake_plan"), SubResource("m_pastry_time"), SubResource("m_cafe_serving"), SubResource("m_popularity"), SubResource("m_espresso"), SubResource("m_milk"), SubResource("m_going_to_sleep"), SubResource("m_book_familiars"), SubResource("m_book_upgrades"), SubResource("m_book_hexes")])
-onboardings = Array[ExtResource("3")]([SubResource("o_moonlight_reveal"), SubResource("o_moonlight_first_offer"), SubResource("o_moonlight_meter_tooltip"), SubResource("o_keyword_glossary"), SubResource("o_sacrifice_hints"), SubResource("o_level_reveal_first"), SubResource("o_ingredient_reveal"), SubResource("o_empty_book_note"), SubResource("o_recipe_appearance"), SubResource("o_cauldron_glow_after_defeat"), SubResource("o_shop_door_glow"), SubResource("o_book_tab_familiars"), SubResource("o_book_tab_upgrades"), SubResource("o_book_tab_hexes"), SubResource("o_espresso_tour"), SubResource("o_milk_tour"), SubResource("o_cauldron_instructions")])
+onboardings = Array[ExtResource("3")]([SubResource("o_moonlight_reveal"), SubResource("o_moonlight_first_offer"), SubResource("o_moonlight_meter_tooltip"), SubResource("o_keyword_glossary"), SubResource("o_sacrifice_hints"), SubResource("o_level_reveal_first"), SubResource("o_ingredient_reveal"), SubResource("o_empty_book_note"), SubResource("o_recipe_appearance"), SubResource("o_cauldron_glow_after_defeat"), SubResource("o_shop_door_glow"), SubResource("o_sleep_moon_ring"), SubResource("o_book_tab_familiars"), SubResource("o_book_tab_upgrades"), SubResource("o_book_tab_hexes"), SubResource("o_espresso_tour"), SubResource("o_milk_tour"), SubResource("o_cauldron_instructions")])
