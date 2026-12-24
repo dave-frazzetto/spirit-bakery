@@ -401,13 +401,9 @@ func remove_card_at(index: int) -> bool:
 	return true
 
 
-## Whether the cauldron has something to brew: two cards that [method CardMerger.can_merge_card] accepts.
+## Whether the cauldron has something to brew: two cards of different types that [method CardMerger.can_pair] accepts.
 func can_merge() -> bool:
-	var usable: int = 0
-	for card: CardData in deck:
-		if CardMerger.can_merge_card(card):
-			usable += 1
-	return usable >= 2
+	return CardMerger.has_valid_pair(deck)
 
 
 #endregion

@@ -5,7 +5,49 @@ var run: RunState
 
 
 func before_each() -> void:
-	run = RunState.start(null, DungeonTestSupport.make_deck(5), 40, 1)
+	run = RunState.start(null, _typed_deck(), 40, 1)
+
+
+## Five cards of five different types (attack, defense, utility, spender, link): any two may be brewed.
+static func _typed_deck() -> Array[CardData]:
+	return [_attack("Card 0"), _defense("Card 1"), DungeonTestSupport.make_card("Card 2"), _spender("Card 3"),
+			_link("Card 4")] as Array[CardData]
+
+
+static func _attack(card_name: String) -> CardData:
+	var card: CardData = DungeonTestSupport.make_card(card_name)
+	card.effects = [DamageEffect.new()] as Array[CardEffect]
+	return card
+
+
+static func _defense(card_name: String) -> CardData:
+	var card: CardData = DungeonTestSupport.make_card(card_name)
+	card.target_rule = Targeting.Rule.SELF
+	card.effects = [BlockEffect.new()] as Array[CardEffect]
+	return card
+
+
+static func _both(card_name: String) -> CardData:
+	var card: CardData = _attack(card_name)
+	var block := BlockEffect.new()
+	block.target = Targeting.Rule.SELF
+	card.effects = [DamageEffect.new(), block] as Array[CardEffect]
+	return card
+
+
+static func _spender(card_name: String) -> CardData:
+	var card: CardData = DungeonTestSupport.make_card(card_name)
+	var gate := SpendMoonlightEffect.new()
+	gate.cost = 1
+	card.effects = [gate, DungeonTestEffect.new()] as Array[CardEffect]
+	return card
+
+
+static func _link(card_name: String) -> CardData:
+	var card: CardData = DungeonTestSupport.make_card(card_name)
+	card.moon_phase = true
+	card.moon_phase_cost = 1
+	return card
 
 
 func test_merged_card_does_both_effects_in_order_for_the_summed_cost() -> void:
@@ -164,24 +206,25 @@ func test_confirm_needs_both_slots() -> void:
 
 
 func test_duplicate_resources_in_deck_are_handled_by_index() -> void:
-	var card: CardData = DungeonTestSupport.make_card("Strike")
-	run = RunState.start(null, [card, card, card] as Array[CardData], 40, 1)
+	var card: CardData = _attack("Strike")
+	var guard: CardData = _defense("Guard")
+	run = RunState.start(null, [card, card, guard, guard] as Array[CardData], 40, 1)
 	var session := CauldronSession.new(run)
-	session.pick(0)
 	session.pick(1)
+	session.pick(3)
 	assert_not_null(session.confirm())
-	assert_eq(run.deck.size(), 4, "all three copies stay, one new card")
+	assert_eq(run.deck.size(), 5, "every copy stays, one new card")
 
 
 func test_cards_that_cannot_merge_are_not_pickable() -> void:
 	var odd: CardData = DungeonTestSupport.make_card("Wild")
 	odd.wildcard = true
-	run = RunState.start(null, [odd, DungeonTestSupport.make_card("A"), DungeonTestSupport.make_card("B")] as Array[CardData], 40, 1)
+	run = RunState.start(null, [odd, _attack("A"), _defense("B")] as Array[CardData], 40, 1)
 	var session := CauldronSession.new(run)
 	assert_false(session.is_pickable(0))
 	session.pick(0)
 	assert_eq(session.first_index, -1)
-	run = RunState.start(null, [odd, DungeonTestSupport.make_card("A")] as Array[CardData], 40, 1)
+	run = RunState.start(null, [odd, _attack("A")] as Array[CardData], 40, 1)
 	assert_false(run.can_merge(), "only one usable card")
 
 
@@ -196,3 +239,56 @@ func test_decks_with_fewer_than_two_cards_cannot_merge() -> void:
 	session = CauldronSession.new(run)
 	session.pick(0)
 	assert_false(session.is_ready())
+
+
+func test_types_pair_only_when_they_share_no_colour() -> void:
+	var cards: Dictionary[String, CardData] = {"attack": _attack("A"), "defense": _defense("D"), "both": _both("AD"),
+			"utility": DungeonTestSupport.make_card("U"), "spender": _spender("S"), "link": _link("L")}
+	var collide: Array = [["attack", "attack"], ["defense", "defense"], ["both", "attack"], ["both", "defense"],
+			["both", "both"], ["utility", "utility"], ["spender", "spender"], ["link", "link"]]
+	for a: String in cards:
+		for b: String in cards:
+			var expected: bool = not (collide.has([a, b]) or collide.has([b, a]))
+			assert_eq(CardMerger.can_pair(cards[a], _copy_of(cards[b])), expected, "%s + %s" % [a, b])
+	assert_true(CardMerger.can_pair(cards["attack"], cards["defense"]), "red and blue apart are fine")
+
+
+func test_legendary_cards_never_go_into_the_cauldron() -> void:
+	var merged: CardData = CardMerger.merge(_attack("A"), _defense("D"))
+	assert_false(CardMerger.can_merge_card(merged))
+	assert_false(CardMerger.can_pair(merged, DungeonTestSupport.make_card("U")))
+	assert_not_null(CardMerger.merge(merged, DungeonTestSupport.make_card("U")), "a saved recipe still rebuilds")
+	run = RunState.start(null, [merged, DungeonTestSupport.make_card("U")] as Array[CardData], 40, 1)
+	assert_false(run.can_merge())
+	assert_false(CauldronSession.new(run).is_pickable(0))
+
+
+func test_a_deck_of_one_type_has_no_valid_pair() -> void:
+	run = RunState.start(null, [_attack("A"), _attack("B"), _both("C")] as Array[CardData], 40, 1)
+	assert_false(run.can_merge(), "attack and attack + defense all share red")
+	assert_false(CauldronSession.new(run).can_merge())
+	run.add_card(DungeonTestSupport.make_card("U"))
+	assert_true(run.can_merge(), "a utility card pairs with any of them")
+
+
+func test_session_refuses_a_second_card_of_the_same_type() -> void:
+	run = RunState.start(null, [_attack("A"), _attack("B"), _both("C"), _defense("D")] as Array[CardData], 40, 1)
+	var session := CauldronSession.new(run)
+	assert_true(session.is_pickable(1), "both slots empty: every accepted card")
+	session.pick(0)
+	assert_false(session.is_pickable(1))
+	assert_false(session.is_pickable(2))
+	assert_eq(session.block_reason(1), CauldronSession.REASON_SAME_TYPE)
+	assert_true(session.is_pickable(0), "the slotted card can be taken out")
+	session.pick(1)
+	assert_eq(session.second_index, -1, "refused")
+	session.pick(3)
+	assert_eq(session.second_index, 3)
+	assert_true(session.is_ready())
+	session.select_slot(CauldronSession.Slot.FIRST)
+	assert_false(session.is_pickable(2), "replacing the first card must still pair with the defense")
+	assert_true(session.is_pickable(1))
+
+
+static func _copy_of(card: CardData) -> CardData:
+	return card.duplicate() as CardData

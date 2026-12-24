@@ -59,6 +59,12 @@ var cost_override: int = -1:
 	set(value):
 		dimmed = value
 		modulate = Color(1, 1, 1, 0.45) if dimmed else Color.WHITE
+## Why the card cannot be picked here ("Needs a different type"), or "": the mouse shows it as the hover tooltip, a
+## touch long press as a bubble instead of the card inspector.
+var blocked_reason: String = "":
+	set(value):
+		blocked_reason = value
+		tooltip_text = value
 ## While the card is held over the sequence column (the play preview): -1 nothing, 1 its gate would light (pay),
 ## 0 it would stay unlit (the same numbers as [code]SequenceEntry.GATE_*[/code]). The moon cost clause lights or greys
 ## by it.
@@ -181,10 +187,13 @@ func _apply_input_mode() -> void:
 
 
 ## Touch mode's hover: a long press opens the card inspector (InputMode calls this).
-func touch_long_pressed(_at: Vector2) -> bool:
+func touch_long_pressed(at: Vector2) -> bool:
 	if card == null:
 		return false
 	_gesture.cancel()
+	if not blocked_reason.is_empty():
+		InputMode.show_tooltip(blocked_reason, at, self)
+		return true
 	InputMode.inspect_card(card, live_info)
 	return true
 
