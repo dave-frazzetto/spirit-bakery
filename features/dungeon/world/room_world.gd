@@ -1091,7 +1091,7 @@ func _collect_props(node: Node) -> void:
 
 func _collect_candidates(node: Node, prop: int) -> void:
 	var geometry := node as GeometryInstance3D
-	if geometry != null and geometry.is_inside_tree() and (node is MeshInstance3D or node is Sprite3D or node is Label3D):
+	if geometry != null and geometry.is_inside_tree() and (node is MeshInstance3D or node is SpriteBase3D or node is Label3D):
 		var box: AABB = geometry.get_aabb()
 		if box.size != Vector3.ZERO:
 			_prop_candidates.append(FightOcclusion.Candidate.make(box, geometry.global_transform))

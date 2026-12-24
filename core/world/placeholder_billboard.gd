@@ -4,13 +4,21 @@ extends Node3D
 ## A 2D placeholder actor or prop standing on the 3D ground (SDD 3, 14): a block
 ## drawn in code (eyes, optional witch hat or prop lines) with its name written on
 ## it. It always faces the fixed tilted camera, leaning back by [member lean] of the
-## camera pitch so it reads upright. Real art later = set [member texture].
+## camera pitch so it reads upright. Real art later = set [member texture], or
+## [member sprite_frames] for animated pixel art (idle loops; attack, hit and death
+## play with the fight movements).
 ## Also plays the simple fight movements (lunge, hit shake, death fade).
 
 ## Real art. When null the placeholder block is drawn.
 @export var texture: Texture2D:
 	set(value):
 		texture = value
+		_rebuild()
+## Animated art (pixel art frames, drawn sharp): animations named idle (looping), attack, hit and death; any of
+## them may be missing. Used instead of [member texture] when set; the frames' width is [member block_size].x.
+@export var sprite_frames: SpriteFrames:
+	set(value):
+		sprite_frames = value
 		_rebuild()
 ## Size of the block in metres (the witch hat is drawn above it).
 @export var block_size: Vector2 = Vector2(0.8, 1.0):
@@ -59,12 +67,19 @@ extends Node3D
 var tilt: float = 0.0
 
 const PIXELS_PER_METRE := 100.0
+const ANIM_IDLE := &"idle"
+const ANIM_ATTACK := &"attack"
+const ANIM_HIT := &"hit"
+const ANIM_DEATH := &"death"
 
 var _face: Node3D
-var _sprite: Sprite3D
+## A Sprite3D, or an AnimatedSprite3D when [member sprite_frames] is set.
+var _sprite: SpriteBase3D
 var _label: Label3D
 var _image_height_m: float = 1.0
 var _tween: Tween
+## Picks the idle loop's starting frame (its own generator: the game's seeded randomness is untouched).
+var _idle_rng := RandomNumberGenerator.new()
 var _hop_tween: Tween
 var _hop_mover: Node3D
 var _hop_target: Vector3 = Vector3.ZERO
@@ -111,6 +126,7 @@ func play_lunge(target: Variant, duration: float) -> void:
 		to.y = 0.0
 		if to.length() > 0.05:
 			offset = to.normalized() * minf(to.length() * 0.45, 1.2)
+	_play_anim(ANIM_ATTACK)
 	_tween = create_tween()
 	_tween.tween_property(_face, ^"position", offset, duration * 0.4).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	_tween.tween_property(_face, ^"position", Vector3.ZERO, duration * 0.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
@@ -158,6 +174,7 @@ func play_hit(duration: float) -> void:
 	_reset_motion()
 	if duration <= 0.0:
 		return
+	_play_anim(ANIM_HIT)
 	_sprite.modulate = Color(1.0, 0.45, 0.45)
 	_tween = create_tween()
 	var step: float = duration / 5.0
@@ -174,6 +191,15 @@ func play_death(duration: float) -> void:
 	_sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISABLED
 	if duration <= 0.0:
 		_face.visible = false
+		return
+	var melt: float = _anim_length(ANIM_DEATH)
+	if melt > 0.0:
+		# Animated art melts by its own frames, then fades where it lies.
+		_play_anim(ANIM_DEATH)
+		_label.modulate.a = 0.0
+		_tween = create_tween()
+		_tween.tween_interval(melt)
+		_tween.tween_property(_sprite, ^"modulate:a", 0.0, maxf(duration, 0.3))
 		return
 	_tween = create_tween().set_parallel()
 	_tween.tween_property(_sprite, ^"modulate:a", 0.0, duration)
@@ -233,6 +259,47 @@ func restore() -> void:
 	_sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 	_sprite.modulate = Color.WHITE
 	_label.modulate = Color.WHITE
+	_play_idle(false)
+
+
+## Plays [param anim] of [member sprite_frames] from its first frame (nothing without it or that animation).
+func _play_anim(anim: StringName) -> void:
+	var animated := _sprite as AnimatedSprite3D
+	if animated == null or sprite_frames == null or not sprite_frames.has_animation(anim):
+		return
+	animated.play(anim)
+	animated.set_frame_and_progress(0, 0.0)
+
+
+## Seconds [param anim] of [member sprite_frames] lasts once (0 when it is missing or loops).
+func _anim_length(anim: StringName) -> float:
+	if not _sprite is AnimatedSprite3D or sprite_frames == null or not sprite_frames.has_animation(anim):
+		return 0.0
+	if sprite_frames.get_animation_loop(anim):
+		return 0.0
+	var speed: float = sprite_frames.get_animation_speed(anim)
+	if speed <= 0.0:
+		return 0.0
+	var total: float = 0.0
+	for i: int in sprite_frames.get_frame_count(anim):
+		total += sprite_frames.get_frame_duration(anim, i)
+	return total / speed
+
+
+## The idle loop; [param random_start] starts it at a random frame so a group never breathes in step.
+func _play_idle(random_start: bool) -> void:
+	var animated := _sprite as AnimatedSprite3D
+	if animated == null or sprite_frames == null or not sprite_frames.has_animation(ANIM_IDLE):
+		return
+	animated.play(ANIM_IDLE)
+	if random_start:
+		animated.set_frame_and_progress(_idle_rng.randi() % maxi(sprite_frames.get_frame_count(ANIM_IDLE), 1), _idle_rng.randf())
+
+
+func _on_animation_finished() -> void:
+	var animated := _sprite as AnimatedSprite3D
+	if animated != null and animated.animation != ANIM_DEATH:
+		_play_idle(false)
 #endregion
 
 
@@ -296,14 +363,7 @@ func _rebuild() -> void:
 		_face = Node3D.new()
 		_face.name = &"Face"
 		add_child(_face, false, Node.INTERNAL_MODE_FRONT)
-		_sprite = Sprite3D.new()
-		_sprite.name = &"Sprite"
-		_sprite.shaded = false
-		_sprite.double_sided = true
-		_sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
-		_sprite.pixel_size = 1.0 / PIXELS_PER_METRE
-		_sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_face.add_child(_sprite)
+		_make_sprite()
 		_label = Label3D.new()
 		_label.name = &"Label"
 		_label.pixel_size = 0.004
@@ -316,15 +376,30 @@ func _rebuild() -> void:
 		_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_label.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_face.add_child(_label)
-	var tex: Texture2D = texture
-	if facing_away and back_texture != null:
-		tex = back_texture
-	if tex == null:
-		var body_px := Vector2i(roundi(block_size.x * PIXELS_PER_METRE), roundi(block_size.y * PIXELS_PER_METRE))
-		tex = ImageTexture.create_from_image(PlaceholderPainter.paint(body_px, color, eyes and not facing_away, decoration))
-	_sprite.texture = tex
+	if (sprite_frames != null) != (_sprite is AnimatedSprite3D):
+		_sprite.free()
+		_make_sprite()
+	var tex_size: Vector2
+	var animated := _sprite as AnimatedSprite3D
+	if animated != null:
+		animated.sprite_frames = sprite_frames
+		var names: PackedStringArray = sprite_frames.get_animation_names()
+		var first: StringName = ANIM_IDLE if sprite_frames.has_animation(ANIM_IDLE) else (StringName(names[0]) if not names.is_empty() else &"")
+		var frame0: Texture2D = null
+		if first != &"" and sprite_frames.get_frame_count(first) > 0:
+			frame0 = sprite_frames.get_frame_texture(first, 0)
+		tex_size = frame0.get_size() if frame0 != null else Vector2.ONE
+		_play_idle(true)
+	else:
+		var tex: Texture2D = texture
+		if facing_away and back_texture != null:
+			tex = back_texture
+		if tex == null:
+			var body_px := Vector2i(roundi(block_size.x * PIXELS_PER_METRE), roundi(block_size.y * PIXELS_PER_METRE))
+			tex = ImageTexture.create_from_image(PlaceholderPainter.paint(body_px, color, eyes and not facing_away, decoration))
+		(_sprite as Sprite3D).texture = tex
+		tex_size = tex.get_size()
 	_sprite.material_override = art_material
-	var tex_size: Vector2 = tex.get_size()
 	_sprite.pixel_size = block_size.x / maxf(tex_size.x, 1.0)
 	_image_height_m = tex_size.y * _sprite.pixel_size
 	_sprite.offset = Vector2(0, tex_size.y * 0.5)
@@ -335,6 +410,25 @@ func _rebuild() -> void:
 	# Lower part of the block, slightly in front of the sprite so it is drawn on it.
 	_label.position = Vector3(0, block_size.y * 0.32, 0.02)
 	_orient()
+
+
+## Creates the drawn image: a Sprite3D, or an AnimatedSprite3D (pixel art, sharp) with [member sprite_frames].
+func _make_sprite() -> void:
+	if sprite_frames != null:
+		var animated := AnimatedSprite3D.new()
+		animated.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		animated.animation_finished.connect(_on_animation_finished)
+		_sprite = animated
+	else:
+		_sprite = Sprite3D.new()
+	_sprite.name = &"Sprite"
+	_sprite.shaded = false
+	_sprite.double_sided = true
+	_sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	_sprite.pixel_size = 1.0 / PIXELS_PER_METRE
+	_sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_face.add_child(_sprite)
+	_face.move_child(_sprite, 0)
 
 
 func _orient() -> void:
