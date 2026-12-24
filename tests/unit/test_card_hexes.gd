@@ -52,7 +52,7 @@ func test_every_hexed_card_is_well_formed() -> void:
 			continue
 		assert_false(base.hexed)
 		assert_eq(hexed.display_name, base.display_name, "%s keeps the name" % label)
-		assert_eq(hexed.cost, base.cost, "%s keeps the cost" % label)
+		# No cost check: a hex may change the cost (the owner made hexed Daydreaming free, commit 78ffbd5).
 		assert_eq(hexed.kind, base.kind)
 		assert_eq(CardHexes.hexed_version(base), hexed, "the base finds its hexed card")
 
