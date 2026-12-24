@@ -1,8 +1,9 @@
 // Card Lab rules: CSV and effect parsing, a small turn simulator and the SCORE formula. No DOM in here, so it also runs in
 // a Web Worker (the page) and in Node (checks). It is a simplified copy of features/combat/logic, not the engine: enemy
-// block, shield charges, Poison, the block cut of Frail, Sleep and spores are left out. Moonlight is the meter of PRD new-moonlight-meter:
-// +1 after each resolution of a card (cap 15), a spender pays once when played and its paid effects fire on every
-// replay, the meter empties at the end of the turn.
+// block, shield charges, Poison, the block cut of Frail, Sleep and spores are left out. Moonlight is the reserve meter of
+// PRD new-moonlight-meter: +1 after each resolution of a card up to the room left (cap 10, free plus locked), a spender
+// pays once when played from FREE Moonlight and its cost stays locked while its card is in the sequence, its paid effects
+// fire on every replay; a break or the end of the turn empties the meter.
 (function (root) {
   "use strict";
 
@@ -118,7 +119,7 @@
     boss: { label: "Boss", note: "the Brood Queen alone", enemies: [[95, [0, 11, 3], [15, 4, 15]]] },
   };
   const HAND = 4, MANA = 3, HEALTH = 40, MAX_TURNS = 8, RECOIL_MAX = 6, NODE_LIMIT = 260;
-  const MOONLIGHT_CAP = 15;  // CombatSettings.moonlight_cap; every resolution of a card adds 1
+  const MOONLIGHT_CAP = 10;  // CombatSettings.moonlight_cap (free plus locked); every resolution of a card adds 1
 
   function rng(seed) {
     return () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -131,7 +132,7 @@
 
   function newFight(pool, deck, fight, seed) {
     return {
-      draw: shuffle(deck.slice(), rng(seed)), hand: [], disc: [], mana: 0, ml: 0, discount: 0, discountBy: -1,
+      draw: shuffle(deck.slice(), rng(seed)), hand: [], disc: [], mana: 0, ml: 0, locked: 0, discount: 0, discountBy: -1,
       block: 0, blockBy: [], shields: [], recoil: [], hitsStopped: 0, hp: HEALTH, seq: [], turn: 0, seed, aim: 0,
       en: FIGHTS[fight].enemies.map(([hp, loop, loop2]) => ({ hp, max: hp, loop, loop2, step: 0, tempt: -1, smit: [], frail: [] })),
     };
@@ -204,7 +205,7 @@
       if (fx.name === "spend_moonlight") {
         if (entry.lit === undefined) {
           entry.lit = s.ml >= fx.cost;
-          if (entry.lit) s.ml -= fx.cost;
+          if (entry.lit) lock(s, entry, fx.cost);
           if (led) { led.tries[owner]++; if (entry.lit) led.paid[owner]++; }
         }
         ctx.paid = entry.lit;
@@ -271,9 +272,11 @@
       }
     }
     // The meter: +1 after every effect of this resolution.
-    s.ml = Math.min(MOONLIGHT_CAP, s.ml + 1);
+    s.ml = Math.max(s.ml, Math.min(MOONLIGHT_CAP - s.locked, s.ml + 1));
     return Math.max(0, worth);
   }
+  // A payment moves its cost from free to locked, on the entry that paid it (the engine's spend_moonlight).
+  function lock(s, entry, n) { s.ml -= n; s.locked += n; entry.locked = (entry.locked || 0) + n; }
   function temptTargets(card, fx, s, ctx) {
     const living = s.en.map((e, i) => i).filter(i => s.en[i].hp > 0);
     if (fx.others) return living.filter(i => i !== ctx.target);
@@ -308,16 +311,17 @@
       if (!card.dynamic && chainCost(pool, s, c) === prev.chain + 1) links = true;
       else if (card.wildcard || card.fits || card.dynamic) { links = true; bender = c; }
       else if (p.wildcard) { links = true; bender = prev.c; }
-      else if (p.moonPhase >= 0 && s.ml >= p.moonPhase) { links = true; bender = prev.c; s.ml -= p.moonPhase; }
+      else if (p.moonPhase >= 0 && s.ml >= p.moonPhase) { links = true; bender = prev.c; lock(s, prev, p.moonPhase); }
     }
-    if (!links) { for (const e of s.seq) if (!pool[e.c].ethereal) s.disc.push(e.c); s.seq = []; }
+    // A break empties the reserve meter before the card enters: it starts the new sequence with its own +1.
+    if (!links) { for (const e of s.seq) if (!pool[e.c].ethereal) s.disc.push(e.c); s.seq = []; s.ml = 0; s.locked = 0; }
     s.seq.push({ c, chain: chainCost(pool, s, c), times: 0, others: s.hand.length, bender });
     // A spender pays when played, from the meter as it is now, before the replay (the engine's _pay_spend_gate).
     const gate = card.effects.find(fx => fx.name === "spend_moonlight");
     if (gate) {
       const entry = s.seq[s.seq.length - 1];
       entry.lit = s.ml >= gate.cost;
-      if (entry.lit) s.ml -= gate.cost;
+      if (entry.lit) lock(s, entry, gate.cost);
       if (led) { led.tries[c]++; if (entry.lit) led.paid[c]++; }
     }
     for (let i = 0; i < s.seq.length; i++) {
@@ -416,7 +420,7 @@
   function startTurn(s) { s.mana = MANA; s.discount = 0; s.block = 0; s.blockBy = []; s.recoil = []; drawCards(s, HAND); }
   function endTurn(pool, s) {
     for (const e of s.seq) if (!pool[e.c].ethereal) s.disc.push(e.c);
-    s.disc.push(...s.hand); s.hand = []; s.seq = []; s.ml = 0; s.turn++;
+    s.disc.push(...s.hand); s.hand = []; s.seq = []; s.ml = 0; s.locked = 0; s.turn++;
   }
 
   function runFights(pool, deck, fight, turns, seed) {
@@ -490,9 +494,11 @@
   const HALVE_HEALTH = 20, MIRROR_ATTACK = 8, REPLAY_ALL = 10;
   const ECHO_CARD = 4;         // what one earlier card does when it resolves once more
   const MOON_PHASE_PRICE = 0.5;  // a Moonlight a Moon-phase link takes from the spenders after it
-  // The meter a card sees when it is played (and pays) in a clean chain from empty: 1st card 0, 2nd 1, 3rd 3, 4th 6,
-  // 5th 10, then the cap. A spend is paid when the chain reaches the first card that sees enough, each further card at the chain slider's chance.
-  const METER = [0, 1, 3, 6, 10, MOONLIGHT_CAP];
+  // The meter a card sees when it is played (and pays) in a clean chain from empty with nothing locked: 1st card 0, 2nd 1,
+  // 3rd 3, 4th 6, 5th the cap (10). A spend is paid when the chain reaches the first card that sees enough, each further card
+  // at the chain slider's chance; a cost above the cap is never paid. (What other spenders lock first is left out: the
+  // final balancing pass re-derives these prices.)
+  const METER = [0, 1, 3, 6, MOONLIGHT_CAP];
   const payCard = cost => METER.findIndex(m => m >= cost);
   const payChance = (cost, w) => payCard(cost) < 0 ? 0 : w.chain ** payCard(cost);
   const ORDINAL = ["1st", "2nd", "3rd", "4th", "5th", "6th"];

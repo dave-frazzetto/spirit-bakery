@@ -67,6 +67,21 @@ def utility_sfx() -> list[float]:
     return out
 
 
+def lock_sfx() -> list[float]:
+    """A dull clunk: a low damped knock with a short muffled latch click, no ring (the Moonlight meter locks)."""
+    rnd = random.Random(3)
+    n = int(RATE * 0.22)
+    out = []
+    lp = 0.0
+    for i in range(n):
+        t = i / RATE
+        knock = math.sin(2 * math.pi * (95.0 * math.exp(-t * 6.0) + 55.0) * t) * math.exp(-t * 28.0)
+        lp += 0.08 * (rnd.uniform(-1, 1) - lp)
+        latch = lp * math.exp(-max(0.0, t - 0.018) * 90.0) * (1.0 if t >= 0.018 else 0.0)
+        out.append(0.9 * knock * min(1.0, t / 0.002) + 2.2 * latch)
+    return out
+
+
 def write(name: str, samples: list[float]) -> None:
     peak = max(1e-9, max(abs(s) for s in samples))
     fade = int(RATE * 0.004)
@@ -90,3 +105,4 @@ if __name__ == "__main__":
     write("combat_attack.wav", attack_sfx())
     write("combat_block.wav", block_sfx())
     write("combat_utility.wav", utility_sfx())
+    write("combat_lock.wav", lock_sfx())

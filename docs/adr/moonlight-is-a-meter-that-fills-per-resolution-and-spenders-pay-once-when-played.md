@@ -17,6 +17,9 @@ deciders: []
 
 Accepted. Supersedes `moonlight-is-a-per-turn-currency-spent-through-a-spend-gate`; amends
 `no-once-effects-on-cards` (a strong repeat is paid for once, not each time). PRD `new-moonlight-meter`.
+Its meter rules (cap 15, the meter survives a break, a payment subtracts) are superseded by
+`moonlight-is-a-reserve-meter-with-locked-room-reset-on-every-break` (cap 10, payments lock their room, every break
+empties the meter).
 
 ## Context
 
