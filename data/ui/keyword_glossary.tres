@@ -6,7 +6,7 @@
 [sub_resource type="Resource" id="e0"]
 script = ExtResource("2")
 keyword = "Moonlight"
-description = "Gain 1 each time one of your cards resolves, replays included. Holds 10, free plus locked. A break or the end of the turn empties it."
+description = "Gain 1 each time one of your cards resolves, replays included. Holds 10, free plus locked: a Spend card locks what it pays while it stays in the sequence. A break frees the locked room and keeps the free Moonlight; the end of the turn empties it."
 
 [sub_resource type="Resource" id="e1"]
 script = ExtResource("2")

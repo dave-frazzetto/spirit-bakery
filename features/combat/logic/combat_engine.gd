@@ -42,8 +42,8 @@ var second_wind_used: bool = false
 ## LOCKED Moonlight (the reserve meter, ADR moonlight-is-a-reserve-meter-...): what the spenders and Moon-phase links of
 ## the current sequence paid. The Moonlight itself is spent; what stays locked is its room in the meter: free
 ## ([method moonlight]) plus locked never passes [member CombatSettings.moonlight_cap]. Each entry's share is
-## [member SequenceEntry.locked]; an entry leaving the sequence frees it, a break or the end of the turn empties the
-## whole meter. MOONLIGHT_LOCKED tells the view.
+## [member SequenceEntry.locked]; an entry leaving the sequence frees it, a break frees the locked room, the end of the
+## turn empties the whole meter. MOONLIGHT_LOCKED tells the view.
 var moonlight_locked: int = 0
 
 var draw_pile: Array[CardData] = []

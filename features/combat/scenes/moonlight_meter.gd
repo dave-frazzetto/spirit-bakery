@@ -309,6 +309,10 @@ func _start_pulse() -> void:
 func _start_clunk(from_locked: int, to_locked: int) -> void:
 	if _clunk_tween != null and _clunk_tween.is_valid():
 		_clunk_tween.kill()
+	# A lock right after a break's unlock: the unlock is over, the silver starts from the new lock.
+	if _unlock_tween != null and _unlock_tween.is_valid():
+		_unlock_tween.kill()
+	_unlock = 0.0
 	_clunk_from = from_locked
 	_clunk_to = to_locked
 	_clunk = 1.0
@@ -468,9 +472,10 @@ func _draw_preview(w: float, h: float, top: float, locked_top: float) -> void:
 	elif _preview_need > 0:
 		var need_y: float = _level_y(_locked + _preview_need, h)
 		_bar.draw_line(Vector2(-notch_overhang * 2.0, need_y), Vector2(w + notch_overhang * 2.0, need_y), need_color, 5.0)
-	elif _predicted != _value:
-		var ghost_top: float = _level_y(_predicted + _locked, h)
-		if _predicted > _value:
+	elif _predicted != _value or _preview_frees > 0:
+		# A break frees the locked room first: the ghost is where the bar ends up, over what stays locked.
+		var ghost_top: float = _level_y(_predicted + _locked - _preview_frees, h)
+		if ghost_top < top:
 			_bar.draw_rect(Rect2(0.0, ghost_top, w, top - ghost_top), ghost_color)
 		else:
 			_bar.draw_rect(Rect2(0.0, top, w, ghost_top - top), drain_color)
