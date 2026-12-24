@@ -13,7 +13,7 @@ owner_paths = Array[String](["res://features/combat/logic/sequence_tracker.gd", 
 [sub_resource type="Resource" id="m_moonlight_meter"]
 script = ExtResource("2")
 id = &"moonlight_meter"
-summary = "Moonlight gains 1 per resolution of a player card, replays included; the meter holds 10, free plus locked; a sequence break or the end of the turn empties it; hidden until its one-time reveal."
+summary = "Moonlight gains 1 per resolution of a player card, replays included; the meter holds 10, free plus locked; a sequence break frees the locked room and keeps the free Moonlight; only the end of the turn empties it; hidden until its one-time reveal."
 owner_paths = Array[String](["res://features/combat/logic/combat_engine.gd", "res://features/combat/scenes/moonlight_meter.gd", "res://data/combat/combat_settings.tres", "res://data/statuses/moonlight.tres", "res://core/onboarding/moonlight_onboarding.gd"])
 
 [sub_resource type="Resource" id="m_spend_cards"]
