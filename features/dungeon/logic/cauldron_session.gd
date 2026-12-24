@@ -63,6 +63,17 @@ func partner_card() -> CardData:
 	return get_second_card() if active_slot == Slot.FIRST else get_first_card()
 
 
+## Whether the next pick has a card to take: false when a card sits in the other slot and no other deck card pairs
+## with it (take it out to pick another).
+func partner_has_match() -> bool:
+	if partner_card() == null:
+		return true
+	for i: int in run.deck.size():
+		if i != first_index and i != second_index and is_pickable(i):
+			return true
+	return false
+
+
 ## Why the deck card at [param index] cannot be picked, for its tooltip: [constant REASON_SAME_TYPE] when only its type
 ## stops it, else "" (pickable, or refused by the cauldron outright).
 func block_reason(index: int) -> String:

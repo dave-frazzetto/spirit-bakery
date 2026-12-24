@@ -213,6 +213,10 @@ func _set_hovered(over: bool) -> void:
 func _show_tooltip() -> void:
 	if Engine.is_editor_hint() or not show_keyword_tooltip or card == null or not is_inside_tree():
 		return
+	# A blocked card's hover tells why (its native tooltip), not its keywords.
+	if not blocked_reason.is_empty():
+		_hide_tooltip()
+		return
 	var entries: Array[KeywordEntry] = KeywordGlossary.get_default().entries_for(card, live_info)
 	if entries.is_empty():
 		_hide_tooltip()

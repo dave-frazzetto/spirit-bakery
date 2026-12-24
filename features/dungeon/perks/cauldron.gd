@@ -19,6 +19,7 @@ extends PerkScene
 
 ## Shown when the run deck holds no two cards of different types the cauldron accepts: nothing to brew, leaving works.
 const NO_PAIR_TEXT := "No two cards of different types to brew"
+const NO_PARTNER_TEXT := "No card of a different type pairs with this one: take it out to pick another."
 
 var session: CauldronSession
 var _created: CardData
@@ -100,6 +101,8 @@ func _refresh() -> void:
 		_status_label.text = "The cauldron bubbles... %s was brewed." % _created.display_name
 	elif not run.can_merge():
 		_status_label.text = NO_PAIR_TEXT
+	elif not session.is_ready() and not session.partner_has_match():
+		_status_label.text = NO_PARTNER_TEXT
 	elif not session.is_ready():
 		_status_label.text = "Click a card in your deck to fill the highlighted slot (the first card's effects happen first). The two cards must be of different types."
 	else:

@@ -292,3 +292,14 @@ func test_session_refuses_a_second_card_of_the_same_type() -> void:
 
 static func _copy_of(card: CardData) -> CardData:
 	return card.duplicate() as CardData
+
+
+func test_a_first_pick_with_no_partner_left_is_reported() -> void:
+	run = RunState.start(null, [_attack("A"), _defense("D"), _both("AD")] as Array[CardData], 40, 1)
+	var session := CauldronSession.new(run)
+	assert_true(session.partner_has_match(), "empty slots")
+	session.pick(2)
+	assert_false(session.partner_has_match(), "attack + defense pairs with neither")
+	session.pick(2)
+	session.pick(0)
+	assert_true(session.partner_has_match())
