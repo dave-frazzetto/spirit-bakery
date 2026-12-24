@@ -1,7 +1,7 @@
 class_name SessionEndCard
 extends Control
 ## The card at the end of a shop session (PRD cafe-and-popularity FR-22): guests
-## served and failed, Obols earned, the popularity change and, when earned, the happy customers bonus line. Continue
+## served and failed, Obols earned and the popularity change; its title says why it ended. Continue
 ## reports [signal continued]. The shop front fills it from [method CafeSession.summary]. Presentation only.
 
 ## Continue was pressed.
@@ -9,14 +9,14 @@ signal continued
 
 @export var natural_title: String = "The shop is closed"
 @export var closed_early_title: String = "Closed early"
-## Lines use {failed}, {served}, {obols}, {popularity}, {bonus_obols} and {bonus_popularity}; the icons in front
+## The shift clock ran out.
+@export var time_up_title: String = "Time's up! The shop is closed"
+## Lines use {failed}, {served}, {obols} and {popularity}; the icons in front
 ## (tick, cross, coin) carry the meaning.
 @export var guests_line: String = "x{served}"
 @export var failed_line: String = "x{failed}"
 @export var obols_line: String = "+{obols}"
 @export var popularity_line: String = "Popularity {popularity}"
-@export var happy_line: String = "Happy customers! +{bonus_obols} Obols, +{bonus_popularity} popularity"
-@export var happy_color: Color = Color(1.0, 0.86, 0.35)
 @export var ok_color: Color = Color(0.75, 1.0, 0.7)
 @export var fail_color: Color = Color(1.0, 0.62, 0.55)
 @export var mark_size: float = 40.0
@@ -27,13 +27,11 @@ var _failed: Label
 @onready var _guests: Label = %GuestsLine
 @onready var _obols: Label = %ObolsLine
 @onready var _popularity: Label = %PopularityLine
-@onready var _happy: Label = %HappyLine
 @onready var _continue: Button = %ContinueButton
 
 
 func _ready() -> void:
 	visible = false
-	_happy.add_theme_color_override(&"font_color", happy_color)
 	_continue.pressed.connect(func() -> void: continued.emit())
 	_failed = Label.new()
 	_failed.add_theme_color_override(&"font_color", fail_color)
@@ -47,19 +45,22 @@ func _ready() -> void:
 
 ## Shows [param summary].
 func show_summary(summary: CafeSession.Summary) -> void:
-	_title.text = closed_early_title if summary.end_reason == CafeSession.EndReason.CLOSED else natural_title
+	match summary.end_reason:
+		CafeSession.EndReason.CLOSED:
+			_title.text = closed_early_title
+		CafeSession.EndReason.TIME_UP:
+			_title.text = time_up_title
+		_:
+			_title.text = natural_title
 	var values: Dictionary = {
 		"obols": summary.total_obols(),
 		"popularity": ("%+d" % summary.popularity_change),
-		"bonus_obols": summary.bonus_obols, "bonus_popularity": summary.bonus_popularity,
 	}
 	var counts: Dictionary = values.merged({"served": summary.bubbles_served, "failed": summary.bubbles_failed})
 	_guests.text = guests_line.format(counts)
 	_failed.text = failed_line.format(counts)
 	_obols.text = obols_line.format(values)
 	_popularity.text = popularity_line.format(values)
-	_happy.text = happy_line.format(values)
-	_happy.visible = summary.happy
 	visible = true
 	_continue.grab_focus.call_deferred()
 
@@ -102,11 +103,8 @@ func hide_card() -> void:
 ## Every line shown, joined (tests).
 func text() -> String:
 	var lines: PackedStringArray = [_title.text]
-	for label: Label in [_guests, _obols, _popularity, _happy]:
+	for label: Label in [_guests, _obols, _popularity]:
 		if label.visible:
 			lines.append(label.text)
 	return "\n".join(lines)
 
-
-func is_happy_shown() -> bool:
-	return visible and _happy.visible

@@ -1,12 +1,12 @@
 class_name ShopCustomer
 extends RefCounted
 ## One entry of today's shop log (PRD bakery-day-loop FR-7, PRD cafe-and-popularity FR-13..FR-21, ADR
-## live-cafe-session-replaces-the-pre-resolved-shop-opening): a cafe guest's bubble served or failed, or a session's happy
-## customers bonus. Entries are recorded as they happen through [method DayCycle.record_shop_entry] into
+## live-cafe-session-replaces-the-pre-resolved-shop-opening): a cafe guest's bubble served or failed. Entries are recorded as they happen through [method DayCycle.record_shop_entry] into
 ## [member GameState.shop_log]; [DaySummary] reads them on waking.
 
-## GUEST: one bubble of a seated cafe guest. HAPPY_BONUS: a session's happy customers bonus
-## (not a customer: only [member obols] and [member popularity_delta] matter).
+## GUEST: one bubble of a seated cafe guest. HAPPY_BONUS: legacy, the removed happy customers bonus; nothing makes it
+## any more, it stays so a save written before its removal still loads (only [member obols] and
+## [member popularity_delta] matter).
 enum Kind { GUEST, HAPPY_BONUS }
 
 var kind: Kind = Kind.GUEST
@@ -23,8 +23,8 @@ var obols: int = 0
 var success: bool = false
 ## Popularity this entry changed (after clamping, once recorded). PRD cafe-and-popularity FR-4.
 var popularity_delta: int = 0
-## The pastry (recipe id) this entry takes out of GameState's stock, &"" when none. Usually [member recipe_id];
-## a wrong delivery hands over the held pastry, not the one the bubble asked for.
+## The pastry (recipe id) this entry takes out of GameState's stock, &"" when none ([member recipe_id] for a
+## pastry handed over).
 var taken_id: StringName = &""
 ## How many of [member taken_id] leave the stock (1 for a pastry handed to a guest).
 var taken: int = 0

@@ -1,0 +1,48 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://features/shop_front/world/pastry_tray.gd" id="1"]
+[ext_resource type="PackedScene" path="res://core/world/placeholder_billboard.tscn" id="2"]
+[ext_resource type="Texture2D" uid="uid://c0kt33wyhifsu" path="res://assets/art/ui/jinx_wisp.png" id="3"]
+[ext_resource type="Script" path="res://core/ui/world_text.gd" id="4"]
+
+[sub_resource type="BoxMesh" id="tray_mesh"]
+size = Vector3(0.7, 0.04, 0.55)
+
+[sub_resource type="StandardMaterial3D" id="tray_mat"]
+albedo_color = Color(0.86, 0.8, 0.7, 1)
+roughness = 0.5
+
+[sub_resource type="BoxMesh" id="rim_mesh"]
+size = Vector3(0.74, 0.03, 0.59)
+
+[sub_resource type="StandardMaterial3D" id="rim_mat"]
+albedo_color = Color(0.45, 0.3, 0.2, 1)
+roughness = 0.7
+
+[node name="PastryTray" type="Node3D"]
+script = ExtResource("1")
+pastry_scene = ExtResource("2")
+jinx_wisp = ExtResource("3")
+
+[node name="Rim" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.015, 0)
+mesh = SubResource("rim_mesh")
+surface_material_override/0 = SubResource("rim_mat")
+
+[node name="Plate" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.03, 0)
+mesh = SubResource("tray_mesh")
+surface_material_override/0 = SubResource("tray_mat")
+
+[node name="Pile" type="Node3D" parent="."]
+unique_name_in_owner = true
+
+[node name="Count" type="Label3D" parent="."]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.06, 0.4)
+billboard = 1
+pixel_size = 0.0055
+outline_size = 10
+outline_modulate = Color(0.08, 0.04, 0.03, 1)
+text = "x0"
+script = ExtResource("4")

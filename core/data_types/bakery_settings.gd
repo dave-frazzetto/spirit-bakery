@@ -19,14 +19,18 @@ extends Resource
 @export_range(0, 100) var popularity_max: int = 100
 ## Popularity gained by a correct serve.
 @export_range(0, 50) var serve_win_popularity: int = 4
-## A failed serve, an expired bubble or a wrong delivery loses serve_win_popularity times this (rounded).
+## An expired bubble or a hated jinxed pastry loses serve_win_popularity times this (rounded).
 @export_range(0.0, 2.0, 0.05) var serve_fail_factor: float = 0.5
 
 @export_group("Cafe session")
+## Seconds the shop stays open once the witch opens it (the shift clock, ADR
+## the-cafe-shift-is-two-hands-trays-and-a-two-minute-clock): at zero the shop closes, guests still in leave with no
+## penalty. The clock runs only while the session does (the game menu and the onboarding freeze it). 0: no clock.
+@export_range(0.0, 900.0, 5.0) var cafe_shift_seconds: float = 120.0
 ## A pastry delivered at a table pays its walk-in price times (1 + this), rounded down.
 @export_range(0.0, 3.0, 0.05) var table_service_money_bonus: float = 0.5
 ## A jinxed pastry served to a guest who asked for that pastry (PRD pastry-time-timing-bar): the chance the guest hates
-## it (leaves it unpaid, the bubble fails, popularity drops like a wrong item). Otherwise the guest loves it.
+## it (leaves it unpaid, the bubble fails, popularity drops like an expired bubble). Otherwise the guest loves it.
 @export_range(0.0, 1.0, 0.05) var jinx_hate_chance: float = 0.7
 ## A loved jinxed pastry pays its walk-in price times this (no table bonus).
 @export_range(0.0, 10.0, 0.25) var jinx_love_price_multiplier: float = 2.0
@@ -55,12 +59,6 @@ extends Resource
 @export_range(0, 100) var guest_mix_drink_only: int = 25
 ## Relative weight of a guest asking for a pastry and a drink.
 @export_range(0, 100) var guest_mix_both: int = 30
-
-@export_group("Happy customers bonus")
-## Share of the session's Obols paid on top when the session ends on its own with nothing failed (rounded down).
-@export_range(0.0, 2.0, 0.05) var happy_bonus_money_fraction: float = 0.25
-## Popularity gained with the happy customers bonus.
-@export_range(0, 50) var happy_bonus_popularity: int = 2
 
 @export_group("Espresso (placeholders)")
 ## Lowest fill of the milk jug (0 empty, 1 full) inside the target zone.

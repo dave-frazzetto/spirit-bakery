@@ -1,7 +1,7 @@
 class_name TraySlot
 extends Button
-## One pastry on the counter tray (PRD cafe-and-popularity FR-18): its icon (an [ArtView], the same source as the
-## guests' bubbles), name and how many are on the counter. Pressing it picks one up (the [CounterTray] reports it).
+## One pickable entry of a small picker panel (the espresso [TicketRail]): an item's icon (the same source as the
+## guests' bubbles) and a detail number. Pressing it reports the pick to its panel.
 
 ## The pastry this slot shows.
 var recipe_id: StringName = &""

@@ -1,7 +1,8 @@
 class_name CafeSession
 extends RefCounted
 ## One live shop session (PRD cafe-and-popularity FR-12..FR-22, ADR
-## live-cafe-session-replaces-the-pre-resolved-shop-opening): node-free rules, seeded RNG, no GameState access. The
+## live-cafe-session-replaces-the-pre-resolved-shop-opening, ADR
+## the-cafe-shift-is-two-hands-trays-and-a-two-minute-clock): node-free rules, seeded RNG, no GameState access. The
 ## shop front builds it (usually through [CafeBridge]), drives it with [method advance] and the witch's commands,
 ## animates the [CafeSession.Event]s they return and passes each one to [method CafeBridge.apply] so GameState gets the
 ## Obols, the popularity and the stock changes.
@@ -14,33 +15,50 @@ extends RefCounted
 ## [method drink_candidates] drink (the unlocked drinks given at start); both needs both. Popularity never limits
 ## what a guest orders. The pastry is picked by demand weight, the drink evenly. A guest with nothing possible
 ## does not come in (GUEST_TURNED_AWAY, no penalty, not counted).
+## [br][b]Two hands[/b]: the witch carries up to [constant HANDS] items, pastry or drink in any mix, one per hand;
+## a new item goes into the right hand first, then the left ([method pick_up], [method hold_item]). [method put_back]
+## returns one held pastry to its tray (or drops the last taken item), [method pour_away] drops one held drink (last
+## taken first).
+## [br][b]Serving[/b] ([method deliver]): at a guest, one interaction hands over everything held that matches one of
+## its open bubbles, right hand first. Nothing held matches: DELIVERY_REFUSED (the guest shakes its head), nothing
+## changes, no popularity loss. A wrong item can never be served.
 ## [br][b]Drinks[/b] (stage 5, FR-28, FR-29) are not stock: the witch brews them at the espresso machine and the
 ## scene hands them over with [method hold_item]. A drink bubble has its own clock (drink_patience_seconds). A drink
 ## is right for a drink bubble when it is the same drink, or has the same shots and milk ([method drink_matches]);
-## a right drink pays its price (no table bonus) and raises popularity like a pastry, a wrong one fails only the
-## drink bubble. [method open_drink_bubbles] lists the open drink bubbles oldest first (the espresso ticket rail).
-## [br][b]Stock[/b]: [method stock] is today's pastries, what the counter tray
-## shows; the witch's held pastry is out of it. A seated guest's pastry bubble promises one unit; new bubbles only
-## pick from [method available] units (stock + the held pastry - promised).
-## [br][b]Jinxed pastries[/b] (PRD pastry-time-timing-bar): a separate stock ([method jinxed_stock]) that counts toward
-## what guests may order; the witch picks which stack to take ([method pick_up] with jinxed). A jinxed pastry for a
-## bubble asking that pastry rolls once (seeded): [member BakerySettings.jinx_hate_chance] the guest hates it
-## (BUBBLE_FAILED, unpaid, popularity as a wrong item, and it leaves at once with any other bubble unserved), otherwise loves it (BUBBLE_SERVED at walk-in price x
+## a right drink pays its price (no table bonus) and raises popularity like a pastry. [method open_drink_bubbles]
+## lists the open drink bubbles oldest first (the espresso ticket rail).
+## [br][b]Stock[/b]: [method stock] is today's pastries, what the counter trays
+## show; the held pastries are out of it. A seated guest's pastry bubble promises one unit; new bubbles only
+## pick from [method available] units (stock + held pastries - promised).
+## [br][b]Jinxed pastries[/b] (PRD pastry-time-timing-bar): a separate stock ([method jinxed_stock], its own tray) that
+## counts toward what guests may order; the witch picks which stack to take ([method pick_up] with jinxed). A jinxed
+## pastry handed for a bubble asking that pastry rolls once (seeded): [member BakerySettings.jinx_hate_chance] the
+## guest hates it (BUBBLE_FAILED, unpaid, popularity as a failure, and it leaves at once with any other bubble
+## unserved), otherwise loves it (BUBBLE_SERVED at walk-in price x
 ## [member BakerySettings.jinx_love_price_multiplier], no table bonus). Either way the event says [code]jinxed[/code].
+## [br][b]Patience and popularity[/b]: a bubble that runs out of patience fails and costs popularity; apart from a
+## hated jinxed pastry that is the only way to lose popularity in the cafe.
+## [br][b]Shift clock[/b]: the session starts with [member BakerySettings.cafe_shift_seconds] on its clock, run down
+## by [method advance] (so whatever freezes the session freezes the clock). At zero the shop closes (TIME_UP): held
+## pastries go back, drinks are dropped, every guest still in leaves with no penalty.
 ## [br][b]Ending[/b]: on its own when every guest arrived and left, or no
-## further guest could be served (nothing possible and nobody seated), or the room has no chairs; or with [method close] (no penalty). The happy
-## customers bonus is paid only on a natural end with nothing failed and at least one visitor served (FR-21).
+## further guest could be served (nothing possible and nobody seated), or the room has no chairs; when the clock runs
+## out; or with [method close] (no penalty). There is no end-of-session bonus.
 
 ## Where the session is: cafe guests arriving, over.
 enum Phase { GUESTS, ENDED }
 ## What a bubble asks for and what the witch can hold: a pastry from the counter, a drink from the espresso machine.
 enum ItemKind { PASTRY, DRINK }
-## A bubble: still waiting, served, or failed (expired or a wrong item).
+## A bubble: still waiting, served, or failed (expired, or a hated jinxed pastry).
 enum BubbleState { OPEN, SERVED, FAILED }
 ## A guest's life: standing in the seat queue, seated with bubbles, eating after being served, gone, or never came in.
 enum GuestState { QUEUED, SEATED, EATING, LEFT, TURNED_AWAY }
 ## How the session ended.
-enum EndReason { NONE, NATURAL, CLOSED }
+enum EndReason { NONE, NATURAL, CLOSED, TIME_UP }
+## How many items the witch can carry (one per hand).
+const HANDS: int = 2
+## The hands, in the order they fill.
+enum Hand { RIGHT, LEFT }
 ## What an [CafeSession.Event] reports.
 enum EventKind {
 	GUEST_ARRIVED, ## A guest came to the door (guest_id, name / color).
@@ -48,14 +66,14 @@ enum EventKind {
 	GUEST_SAT, ## The guest got chair `seat` and its bubbles (recipe_id: its first bubble); it walks there now.
 	GUEST_TURNED_AWAY, ## Nothing the guest could order: it does not come in (or leaves the queue). No penalty.
 	BUBBLE_SERVED, ## The right item was delivered: obols (with the table bonus), popularity_delta, stock_id / stock_taken.
-	BUBBLE_FAILED, ## A wrong item of the bubble's kind was handed over unpaid: popularity_delta, stock_id / stock_taken.
+	BUBBLE_FAILED, ## A jinxed pastry the guest hated, handed over unpaid: popularity_delta, stock_id / stock_taken.
 	BUBBLE_EXPIRED, ## The bubble's patience ran out: popularity_delta (negative).
-	DELIVERY_REFUSED, ## The guest has no open bubble of the held item's kind: nothing changes, the item stays held.
+	DELIVERY_REFUSED, ## Nothing held fits an open bubble of the guest: it shakes its head, nothing changes.
 	GUEST_EATING, ## Every bubble resolved, at least one served: the guest eats for eating_seconds.
 	GUEST_LEFT, ## The guest left its chair (seat is free now) or the queue (seat -1).
-	PICKED_UP, ## The witch took an item (item_kind, recipe_id) in her hands.
-	PUT_BACK, ## The held item went back to the stock (or was dropped, for a non-pastry).
-	SESSION_ENDED, ## The session is over (end_reason); a happy bonus brings obols and popularity_delta.
+	PICKED_UP, ## The witch took an item (item_kind, recipe_id) in her hand `hand`.
+	PUT_BACK, ## The item of hand `hand` went back to the stock (a pastry) or was dropped (a drink).
+	SESSION_ENDED, ## The session is over (end_reason).
 	GUEST_SETTLED, ## The guest sits down at its chair: its bubbles show and their patience clocks start now.
 }
 
@@ -83,8 +101,8 @@ class Event:
 	var stock_taken: int = 0
 	## SESSION_ENDED: why.
 	var end_reason: EndReason = EndReason.NONE
-	## SESSION_ENDED: true when the happy customers bonus was paid.
-	var happy: bool = false
+	## PICKED_UP / PUT_BACK / a delivery: the hand concerned ([enum Hand]), -1 for none.
+	var hand: int = -1
 	## The pastry concerned is a jinxed one (its stock is the jinxed stack); on BUBBLE_SERVED the guest loved it, on
 	## BUBBLE_FAILED for the right recipe it hated it.
 	var jinxed: bool = false
@@ -109,11 +127,6 @@ class Event:
 				entry.kind = ShopCustomer.Kind.GUEST
 				entry.success = kind == EventKind.BUBBLE_SERVED
 				entry.quantity = 1
-			EventKind.SESSION_ENDED:
-				if not happy:
-					return null
-				entry.kind = ShopCustomer.Kind.HAPPY_BONUS
-				entry.success = true
 			_:
 				return null
 		return entry
@@ -202,24 +215,19 @@ class Summary:
 	var bubbles_served: int = 0
 	## Of [member bubbles_served], the drink bubbles.
 	var drinks_served: int = 0
-	## Guests' bubbles failed: expired or a wrong item.
+	## Guests' bubbles failed: expired, or a hated jinxed pastry.
 	var bubbles_failed: int = 0
 	## Guests who did not come in (nothing they could order). Not a failure.
 	var guests_turned_away: int = 0
-	## Obols earned from guests, without the bonus.
+	## Obols earned from guests.
 	var obols: int = 0
-	## Obols of the happy customers bonus (0 without).
-	var bonus_obols: int = 0
-	## Popularity of the bonus (0 without).
-	var bonus_popularity: int = 0
-	## Popularity change over the session, the bonus included.
+	## Popularity change over the session.
 	var popularity_change: int = 0
-	var happy: bool = false
 	var end_reason: EndReason = EndReason.NONE
 
-	## Every Obol of the session, the bonus included.
+	## Every Obol of the session.
 	func total_obols() -> int:
-		return obols + bonus_obols
+		return obols
 
 
 ## Names given to guests (picked at random; "Guest" when empty). Starts as [member BakerySettings.guest_names]; set
@@ -253,10 +261,14 @@ var _queue: Array[Guest] = []
 ## Chair -> its guest (seated or eating).
 var _seats: Dictionary[int, Guest] = {}
 var _guests: Dictionary[int, Guest] = {}
-var _held: Item = null
+## Hand -> its item (null when empty), [enum Hand] order.
+var _hands: Array[Item] = [null, null]
+## Hand -> when its item was taken (higher is later), for "last taken first".
+var _taken_at: Array[int] = [0, 0]
+var _next_take: int = 0
+## Seconds left on the shift clock (no clock when the settings' cafe_shift_seconds is 0).
+var _time_left: float = 0.0
 var _summary := Summary.new()
-var _failures: int = 0
-var _successes: int = 0
 
 
 ## [param settings]: the tunables (null: BakerySettings defaults). [param book]: the recipes guests pick from (prices,
@@ -287,6 +299,7 @@ func _init(settings: BakerySettings = null, book: RecipeBook = null, popularity:
 		if jinxed_stock[id] > 0:
 			_jinxed[id] = jinxed_stock[id]
 	_summary.end_reason = EndReason.NONE
+	_time_left = maxf(_settings.cafe_shift_seconds, 0.0)
 
 
 #region Queries
@@ -343,9 +356,12 @@ func promised(recipe_id: StringName) -> int:
 	return _promised.get(recipe_id, 0)
 
 
-## Units of [param recipe_id] a new guest may still ask for: counter stock plus the held pastry, minus promises.
+## Units of [param recipe_id] a new guest may still ask for: counter stock plus the held pastries, minus promises.
 func available(recipe_id: StringName) -> int:
-	var held: int = 1 if _held != null and _held.kind == ItemKind.PASTRY and _held.id == recipe_id else 0
+	var held: int = 0
+	for item: Item in _hands:
+		if item != null and item.kind == ItemKind.PASTRY and item.id == recipe_id:
+			held += 1
 	return maxi(_stock.get(recipe_id, 0) + _jinxed.get(recipe_id, 0) + held - promised(recipe_id), 0)
 
 
@@ -359,13 +375,63 @@ func jinxed_of(recipe_id: StringName) -> int:
 	return _jinxed.get(recipe_id, 0)
 
 
-## The item in the witch's hands, null when empty.
-func held_item() -> Item:
-	return _held
+## The witch's hands in [enum Hand] order (a copy): an [CafeSession.Item] or null for an empty hand.
+func hands() -> Array[Item]:
+	return _hands.duplicate()
 
 
+## The items the witch carries, right hand first (empty hands left out).
+func held_items() -> Array[Item]:
+	var out: Array[Item] = []
+	for item: Item in _hands:
+		if item != null:
+			out.append(item)
+	return out
+
+
+## True while she carries anything.
 func is_holding() -> bool:
-	return _held != null
+	return not held_items().is_empty()
+
+
+## True while a hand is free.
+func has_free_hand() -> bool:
+	return _hands.has(null)
+
+
+## True when both hands are full.
+func is_full() -> bool:
+	return not has_free_hand()
+
+
+## True when she carries a pastry of [param recipe_id] from the jinxed stack when [param jinxed], else the normal one.
+func holds_pastry(recipe_id: StringName, jinxed: bool = false) -> bool:
+	return _held_pastry_hand(recipe_id, jinxed) >= 0
+
+
+## True when she carries a drink.
+func holds_drink() -> bool:
+	return _last_hand(func(item: Item) -> bool: return item.kind == ItemKind.DRINK) >= 0
+
+
+## Seconds left on the shift clock (0 once over; the full shift when the session has no clock).
+func time_left() -> float:
+	return _time_left
+
+
+## Seconds the shift lasts (0: no clock).
+func shift_seconds() -> float:
+	return maxf(_settings.cafe_shift_seconds, 0.0)
+
+
+## True when the session runs on a shift clock.
+func has_clock() -> bool:
+	return shift_seconds() > 0.0
+
+
+## Share of the shift left, 1 at the start to 0 at time up (1 without a clock).
+func time_left_ratio() -> float:
+	return clampf(_time_left / shift_seconds(), 0.0, 1.0) if has_clock() else 1.0
 
 
 ## The guest [param guest_id], null when unknown.
@@ -417,19 +483,18 @@ func open_drink_bubbles() -> Array[Bubble]:
 
 
 ## The chair a delivery at a table should go to (FR-18): among [param seats] (the table's chairs, nearest first),
-## the first whose guest has an open bubble matching the held item, else the first with a seated guest; -1 when the
-## hands are empty or no chair of [param seats] holds a guest.
+## the first whose guest has an open bubble matching a held item, else the first with a seated guest (it shakes its
+## head); -1 when the hands are empty or no chair of [param seats] holds a guest.
 func best_seat_for(seats: Array[int]) -> int:
-	if _held == null:
+	if not is_holding():
 		return -1
 	var fallback: int = -1
 	for seat: int in seats:
 		var g: Guest = guest_at(seat)
 		if g == null or g.walking:
 			continue
-		for bubble: Bubble in g.open_bubbles(_held.kind):
-			if item_matches(bubble, _held):
-				return seat
+		if not _matches_for(g).is_empty():
+			return seat
 		if fallback < 0:
 			fallback = seat
 	return fallback
@@ -442,13 +507,20 @@ func summary() -> Summary:
 
 
 #region Commands
-## Runs the session's clocks by [param delta] seconds: patience of open bubbles, eating, guest arrivals,
-## seating from the queue and the natural end. Returns what happened, in order.
+## Runs the session's clocks by [param delta] seconds: the shift clock, patience of open bubbles, eating, guest
+## arrivals, seating from the queue and the natural end. When the shift clock runs out during [param delta] the other
+## clocks run only up to that moment, then the shop closes (TIME_UP). Returns what happened, in order.
 func advance(delta: float) -> Array[Event]:
 	var events: Array[Event] = []
 	if is_ended():
 		return events
 	delta = maxf(delta, 0.0)
+	var time_up: bool = false
+	if has_clock():
+		if delta >= _time_left:
+			delta = _time_left
+			time_up = true
+		_time_left = maxf(_time_left - delta, 0.0)
 	for g: Guest in seated_guests():
 		if g.state == GuestState.SEATED and g.walking:
 			g.walk_left -= delta
@@ -473,116 +545,121 @@ func advance(delta: float) -> Array[Event]:
 		_arrive_next(events)
 		_fill_seats(events)
 		_check_natural_end(events)
+	if time_up and not is_ended():
+		_close_with(EndReason.TIME_UP, events)
 	return events
 
 
-## Takes one [param recipe_id] pastry from the counter into the witch's hands (FR-18). Only with empty hands and
-## that pastry on the counter (promised units included); [param jinxed] takes it from the jinxed stack. Returns
+## Takes one [param recipe_id] pastry from the counter into a free hand, right first (FR-18). Only with a hand free and
+## that pastry on its tray (promised units included); [param jinxed] takes it from the jinxed tray. Returns
 ## PICKED_UP, or nothing when not possible.
 func pick_up(recipe_id: StringName, jinxed: bool = false) -> Array[Event]:
 	var events: Array[Event] = []
 	var from: Dictionary[StringName, int] = _jinxed if jinxed else _stock
-	if is_ended() or _held != null or from.get(recipe_id, 0) <= 0:
+	if is_ended() or not has_free_hand() or from.get(recipe_id, 0) <= 0:
 		return events
 	_take(from, recipe_id, 1)
-	_held = Item.new(ItemKind.PASTRY, recipe_id, jinxed)
-	var event := Event.new(EventKind.PICKED_UP)
-	event.item_kind = ItemKind.PASTRY
-	event.recipe_id = recipe_id
-	event.jinxed = jinxed
-	events.append(event)
+	events.append(_fill_hand(Item.new(ItemKind.PASTRY, recipe_id, jinxed)))
 	return events
 
 
-## Puts an item made elsewhere in the witch's empty hands (stage 3: a drink from the espresso machine). A PASTRY goes
-## through [method pick_up]. Returns PICKED_UP, or nothing when the hands are full or the session is over.
+## Puts an item made elsewhere in a free hand (stage 3: a drink from the espresso machine). A PASTRY goes through
+## [method pick_up]. Returns PICKED_UP, or nothing when both hands are full or the session is over.
 func hold_item(kind: ItemKind, item_id: StringName) -> Array[Event]:
 	if kind == ItemKind.PASTRY:
 		return pick_up(item_id)
 	var events: Array[Event] = []
-	if is_ended() or _held != null or item_id == &"":
+	if is_ended() or not has_free_hand() or item_id == &"":
 		return events
-	_held = Item.new(kind, item_id)
-	var event := Event.new(EventKind.PICKED_UP)
-	event.item_kind = kind
-	event.recipe_id = item_id
-	events.append(event)
+	events.append(_fill_hand(Item.new(kind, item_id)))
 	return events
 
 
-## Puts the held item back: a pastry returns to the counter, any other item is dropped. Returns PUT_BACK, or nothing
-## with empty hands.
-func put_back() -> Array[Event]:
+## Puts one held item back. With a [param recipe_id]: one held pastry of that recipe returns to its tray (the jinxed
+## one when [param jinxed]), the last taken of them. Without: the last taken item (a pastry returns to its tray, a
+## drink is dropped). Returns PUT_BACK, or nothing when there is no such item.
+func put_back(recipe_id: StringName = &"", jinxed: bool = false) -> Array[Event]:
 	var events: Array[Event] = []
-	if _held == null:
+	var hand: int = _held_pastry_hand(recipe_id, jinxed) if recipe_id != &"" \
+			else _last_hand(func(_item: Item) -> bool: return true)
+	if hand < 0:
 		return events
-	_put_back(events)
+	_release(hand, events)
 	return events
 
 
-## Delivers the held item to the guest on chair [param seat] (FR-19, FR-29). Right item for an open bubble of its
-## kind ([method item_matches]): BUBBLE_SERVED (a pastry: walk-in price x (1 + table_service_money_bonus), rounded
-## down; a drink: its price, no table bonus; + win popularity). Wrong item for an
-## open bubble of its kind: that bubble fails (BUBBLE_FAILED, the item is handed over unpaid; - fail popularity).## A hated jinxed pastry fails its bubble the same way and the guest leaves at once (GUEST_LEFT), any other open
-## bubble of it unserved and unpaid. No
-## open bubble of the item's kind: DELIVERY_REFUSED, nothing changes, the item stays held. Nothing at all with empty
-## hands or a free chair. Followed by GUEST_EATING / GUEST_LEFT when the guest is done, then seating and the end.
+## Pours away one held drink, the last taken first. Returns PUT_BACK, or nothing when she holds no drink.
+func pour_away() -> Array[Event]:
+	var events: Array[Event] = []
+	var hand: int = _last_hand(func(item: Item) -> bool: return item.kind == ItemKind.DRINK)
+	if hand < 0:
+		return events
+	_release(hand, events)
+	return events
+
+
+## Hands the guest on chair [param seat] everything held that one of its open bubbles asked for, right hand first
+## (FR-19, FR-29), one BUBBLE_SERVED per item: a pastry pays walk-in price x (1 + table_service_money_bonus), rounded
+## down; a drink its price, no table bonus; each + win popularity. A jinxed pastry rolls its outcome: loved, it pays
+## [method jinx_love_price]; hated, its bubble fails (BUBBLE_FAILED, unpaid, - fail popularity) and the guest leaves at
+## once (GUEST_LEFT), its other bubbles unserved; what is still held stays held. Nothing held fits: DELIVERY_REFUSED,
+## nothing changes. Nothing at all with empty hands or a free chair. Followed by GUEST_EATING / GUEST_LEFT when the
+## guest is done, then seating and the end.
 func deliver(seat: int) -> Array[Event]:
 	var events: Array[Event] = []
-	if is_ended() or _held == null:
+	if is_ended() or not is_holding():
 		return events
 	var g: Guest = guest_at(seat)
 	if g == null or g.walking:
 		return events
-	var open: Array[Bubble] = g.open_bubbles(_held.kind)
-	if open.is_empty():
+	var matches: Dictionary[int, Bubble] = _matches_for(g)
+	if matches.is_empty():
 		var refused := _guest_event(EventKind.DELIVERY_REFUSED, g)
-		refused.item_kind = _held.kind
-		refused.recipe_id = _held.id
+		var first: Item = held_items()[0]
+		refused.item_kind = first.kind
+		refused.recipe_id = first.id
 		events.append(refused)
 		return events
-	var target: Bubble = open[0]
-	var right: bool = false
-	for bubble: Bubble in open:
-		if item_matches(bubble, _held):
-			target = bubble
-			right = true
-			break
-	var item: Item = _held
-	_held = null
-	_unpromise(target)
-	var event: Event
 	var hated: bool = false
-	if right and item.kind == ItemKind.PASTRY and item.jinxed:
-		hated = _rng.randf() < _settings.jinx_hate_chance
-	if right and not hated:
-		target.state = BubbleState.SERVED
-		event = _guest_event(EventKind.BUBBLE_SERVED, g)
-		if item.kind == ItemKind.DRINK:
-			event.obols = drink_price(target.id)
-		elif item.jinxed:
-			event.obols = jinx_love_price(item.id)
+	for hand: int in HANDS:
+		if not matches.has(hand):
+			continue
+		var item: Item = _hands[hand]
+		var target: Bubble = matches[hand]
+		_hands[hand] = null
+		_unpromise(target)
+		var event: Event
+		if item.kind == ItemKind.PASTRY and item.jinxed:
+			hated = _rng.randf() < _settings.jinx_hate_chance
+		if not hated:
+			target.state = BubbleState.SERVED
+			event = _guest_event(EventKind.BUBBLE_SERVED, g)
+			if item.kind == ItemKind.DRINK:
+				event.obols = drink_price(target.id)
+			elif item.jinxed:
+				event.obols = jinx_love_price(item.id)
+			else:
+				event.obols = table_price(item.id)
+			event.popularity_delta = _change_popularity(Popularity.win_amount(_settings))
+			_summary.bubbles_served += 1
+			if item.kind == ItemKind.DRINK:
+				_summary.drinks_served += 1
 		else:
-			event.obols = table_price(item.id)
-		event.popularity_delta = _change_popularity(Popularity.win_amount(_settings))
-		_summary.bubbles_served += 1
-		if item.kind == ItemKind.DRINK:
-			_summary.drinks_served += 1
-		_successes += 1
-	else:
-		target.state = BubbleState.FAILED
-		event = _guest_event(EventKind.BUBBLE_FAILED, g)
-		event.popularity_delta = _change_popularity(-Popularity.fail_amount(_settings))
-		_summary.bubbles_failed += 1
-		_failures += 1
-	event.item_kind = target.kind
-	event.recipe_id = target.id
-	if item.kind == ItemKind.PASTRY:
-		event.stock_id = item.id
-		event.stock_taken = 1
-		event.jinxed = item.jinxed
-	_record(event)
-	events.append(event)
+			target.state = BubbleState.FAILED
+			event = _guest_event(EventKind.BUBBLE_FAILED, g)
+			event.popularity_delta = _change_popularity(-Popularity.fail_amount(_settings))
+			_summary.bubbles_failed += 1
+		event.hand = hand
+		event.item_kind = target.kind
+		event.recipe_id = target.id
+		if item.kind == ItemKind.PASTRY:
+			event.stock_id = item.id
+			event.stock_taken = 1
+			event.jinxed = item.jinxed
+		_record(event)
+		events.append(event)
+		if hated:
+			break
 	if hated:
 		# A hated jinxed pastry: the guest leaves at once, its other open bubbles unserved and unpaid.
 		_leave(g, events)
@@ -593,20 +670,14 @@ func deliver(seat: int) -> Array[Event]:
 	return events
 
 
-## Ends the session now (Close shop, or the witch leaves; FR-12): no penalty, no bonus. The held pastry returns to the
-## counter (PUT_BACK), guests still queued or seated leave (GUEST_LEFT), guests not arrived never
+## Ends the session now (Close shop, or the witch leaves; FR-12): no penalty. Held pastries return to their trays and
+## drinks are dropped (PUT_BACK), guests still queued or seated leave (GUEST_LEFT), guests not arrived never
 ## come. Returns those events and SESSION_ENDED; nothing when already over.
 func close() -> Array[Event]:
 	var events: Array[Event] = []
 	if is_ended():
 		return events
-	if _held != null:
-		_put_back(events)
-	for g: Guest in seated_guests():
-		_leave(g, events)
-	while not _queue.is_empty():
-		_leave(_queue.pop_front(), events)
-	_end(EndReason.CLOSED, events)
+	_close_with(EndReason.CLOSED, events)
 	return events
 #endregion
 
@@ -822,7 +893,6 @@ func _expire(g: Guest, bubble: Bubble, events: Array[Event]) -> void:
 	event.recipe_id = bubble.id
 	event.popularity_delta = _change_popularity(-Popularity.fail_amount(_settings))
 	_summary.bubbles_failed += 1
-	_failures += 1
 	_record(event)
 	events.append(event)
 
@@ -870,9 +940,19 @@ func _check_natural_end(events: Array[Event]) -> void:
 		return
 	while not _queue.is_empty():
 		_turn_away(_queue[0], events)
-	if _held != null:
-		_put_back(events)
+	_release_all(events)
 	_end(EndReason.NATURAL, events)
+
+
+## Closes the shop for [param reason] (Close shop, the witch leaving, the clock): held items back, every guest still
+## in leaves with no penalty, then SESSION_ENDED.
+func _close_with(reason: EndReason, events: Array[Event]) -> void:
+	_release_all(events)
+	for g: Guest in seated_guests():
+		_leave(g, events)
+	while not _queue.is_empty():
+		_leave(_queue.pop_front(), events)
+	_end(reason, events)
 
 
 func _end(reason: EndReason, events: Array[Event]) -> void:
@@ -881,19 +961,62 @@ func _end(reason: EndReason, events: Array[Event]) -> void:
 	_summary.end_reason = reason
 	var event := Event.new(EventKind.SESSION_ENDED)
 	event.end_reason = reason
-	if reason == EndReason.NATURAL and _failures == 0 and _successes > 0:
-		_summary.happy = true
-		event.happy = true
-		_summary.bonus_obols = floori(float(_summary.obols) * _settings.happy_bonus_money_fraction + 0.000001)
-		event.obols = _summary.bonus_obols
-		event.popularity_delta = _change_popularity(maxi(_settings.happy_bonus_popularity, 0))
-		_summary.bonus_popularity = event.popularity_delta
 	events.append(event)
 
 
-func _put_back(events: Array[Event]) -> void:
-	var item: Item = _held
-	_held = null
+## Puts [param item] in the first free hand (right, then left); returns its PICKED_UP.
+func _fill_hand(item: Item) -> Event:
+	var hand: int = _hands.find(null)
+	_hands[hand] = item
+	_next_take += 1
+	_taken_at[hand] = _next_take
+	var event := Event.new(EventKind.PICKED_UP)
+	event.item_kind = item.kind
+	event.recipe_id = item.id
+	event.jinxed = item.jinxed
+	event.hand = hand
+	return event
+
+
+## The hand holding the latest taken item [param accept] says yes to, -1 for none.
+func _last_hand(accept: Callable) -> int:
+	var best: int = -1
+	for hand: int in HANDS:
+		var item: Item = _hands[hand]
+		if item != null and accept.call(item) and (best < 0 or _taken_at[hand] > _taken_at[best]):
+			best = hand
+	return best
+
+
+## The hand holding the latest taken [param recipe_id] pastry of the given stack, -1 for none.
+func _held_pastry_hand(recipe_id: StringName, jinxed: bool) -> int:
+	return _last_hand(func(item: Item) -> bool:
+		return item.kind == ItemKind.PASTRY and item.id == recipe_id and item.jinxed == jinxed)
+
+
+## Hand -> the open bubble of [param g] its item would serve, right hand first, each bubble at most once. Empty when
+## nothing held fits (or the guest is walking).
+func _matches_for(g: Guest) -> Dictionary[int, Bubble]:
+	var out: Dictionary[int, Bubble] = {}
+	if g == null or g.walking or g.state != GuestState.SEATED:
+		return out
+	var taken: Array[Bubble] = []
+	for hand: int in HANDS:
+		var item: Item = _hands[hand]
+		if item == null:
+			continue
+		for bubble: Bubble in g.open_bubbles(item.kind):
+			if not taken.has(bubble) and item_matches(bubble, item):
+				out[hand] = bubble
+				taken.append(bubble)
+				break
+	return out
+
+
+## Empties [param hand]: a pastry returns to its tray, a drink is dropped (PUT_BACK).
+func _release(hand: int, events: Array[Event]) -> void:
+	var item: Item = _hands[hand]
+	_hands[hand] = null
 	if item.kind == ItemKind.PASTRY:
 		var back: Dictionary[StringName, int] = _jinxed if item.jinxed else _stock
 		back[item.id] = back.get(item.id, 0) + 1
@@ -901,7 +1024,14 @@ func _put_back(events: Array[Event]) -> void:
 	event.item_kind = item.kind
 	event.recipe_id = item.id
 	event.jinxed = item.jinxed
+	event.hand = hand
 	events.append(event)
+
+
+func _release_all(events: Array[Event]) -> void:
+	for hand: int in HANDS:
+		if _hands[hand] != null:
+			_release(hand, events)
 
 
 func _take(from: Dictionary[StringName, int], recipe_id: StringName, amount: int) -> void:
@@ -931,7 +1061,7 @@ func _change_popularity(delta: int) -> int:
 	return applied
 
 
-## Adds an event's Obols to the summary (the bonus is counted apart).
+## Adds an event's Obols to the summary.
 func _record(event: Event) -> void:
 	_summary.obols += event.obols
 

@@ -6,8 +6,7 @@ extends RefCounted
 var day: int = 0
 ## True when the shop session ran that day (the witch opened the shop at its sign).
 var shop_opened: bool = false
-## The day's shop log, in order: cafe guests' bubbles
-## served or failed and the happy customers bonus.
+## The day's shop log, in order: cafe guests' bubbles served or failed.
 var customers: Array[ShopCustomer] = []
 ## Recipe id -> pastries sent to compost.
 var leftovers: Dictionary[StringName, int] = {}
@@ -26,18 +25,9 @@ func guests_served() -> int:
 	return _count(ShopCustomer.Kind.GUEST, true)
 
 
-## Cafe guests' bubbles failed (expired or a wrong pastry).
+## Cafe guests' bubbles failed (expired, or a hated jinxed pastry).
 func guests_failed() -> int:
 	return _count(ShopCustomer.Kind.GUEST, false)
-
-
-## Obols of the happy customers bonus (0 when none).
-func happy_bonus_obols() -> int:
-	var n: int = 0
-	for c: ShopCustomer in customers:
-		if c != null and c.kind == ShopCustomer.Kind.HAPPY_BONUS:
-			n += c.obols
-	return n
 
 
 ## Popularity gained (or lost, negative) over the day's entries.

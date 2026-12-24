@@ -20,7 +20,7 @@ static func start(seat_count: int) -> CafeSession:
 
 
 ## Records every event of [param events] that moves Obols, popularity or stock (bubbles
-## served, failed or expired, pastries and drinks alike, the happy bonus) into GameState. Call it with what every session call returns.
+## served, failed or expired, pastries and drinks alike) into GameState. Call it with what every session call returns.
 static func apply(events: Array[CafeSession.Event]) -> void:
 	for event: CafeSession.Event in events:
 		apply_one(event)

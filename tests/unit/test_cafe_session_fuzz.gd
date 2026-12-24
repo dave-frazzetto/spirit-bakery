@@ -37,8 +37,8 @@ func _random_settings() -> BakerySettings:
 	s.customers_per_session_max = _rng.randi_range(0, 14)
 	s.arrival_interval_seconds_low = [0.0, 0.5, 3.0, 10.0][_rng.randi_range(0, 3)]
 	s.arrival_interval_seconds_high = [0.0, 0.5, 2.0][_rng.randi_range(0, 2)]
-	s.happy_bonus_money_fraction = _rng.randf_range(0.0, 0.5)
-	s.happy_bonus_popularity = _rng.randi_range(-2, 5)
+	s.cafe_shift_seconds = [0.0, 5.0, 60.0, 120.0][_rng.randi_range(0, 3)]
+	s.jinx_hate_chance = [0.0, 0.5, 1.0][_rng.randi_range(0, 2)]
 	s.guest_mix_pastry_only = _rng.randi_range(-1, 5)
 	s.guest_mix_drink_only = _rng.randi_range(-1, 5)
 	s.guest_mix_both = _rng.randi_range(-1, 5)
@@ -76,7 +76,6 @@ func _problem(seed_value: int, step: int, text: String) -> void:
 class Tally:
 	extends RefCounted
 	var obols: int = 0
-	var bonus_obols: int = 0
 	var popularity: int = 0
 	var ended: int = 0
 	var taken: Dictionary[StringName, int] = {}
@@ -91,7 +90,8 @@ func _absorb(t: Tally, events: Array[CafeSession.Event], session: CafeSession, s
 		_seen[e.kind] = _seen.get(e.kind, 0) + 1
 		if e.kind == E.SESSION_ENDED:
 			t.ended += 1
-			t.bonus_obols += e.obols
+			if e.obols != 0 or e.popularity_delta != 0:
+				_problem(seed_value, step, "the session's end paid something (there is no bonus)")
 		else:
 			t.obols += e.obols
 		t.popularity += e.popularity_delta
@@ -137,28 +137,31 @@ func _check(session: CafeSession, t: Tally, start_stock: Dictionary[StringName, 
 	for id: StringName in open_promises:
 		if session.promised(id) != open_promises[id]:
 			_problem(seed_value, step, "promised %s %d != open bubbles %d" % [id, session.promised(id), open_promises[id]])
-	# Stock never negative and conserved: start = counter + held pastry + handed to guests.
+	# Stock never negative and conserved: start (normal + jinxed) = both trays + held pastries + handed to guests.
 	var stock: Dictionary[StringName, int] = session.stock()
-	for id: StringName in stock:
-		if stock[id] <= 0:
-			_problem(seed_value, step, "stock %s is %d" % [id, stock[id]])
+	var jinxed: Dictionary[StringName, int] = session.jinxed_stock()
+	for source: Dictionary[StringName, int] in [stock, jinxed]:
+		for id: StringName in source:
+			if source[id] <= 0:
+				_problem(seed_value, step, "stock %s is %d" % [id, source[id]])
+	if session.held_items().size() > CafeSession.HANDS:
+		_problem(seed_value, step, "more items than hands")
 	var ids: Dictionary[StringName, bool] = {}
-	for id: StringName in start_stock:
-		ids[id] = true
-	for id: StringName in stock:
-		ids[id] = true
+	for source: Dictionary[StringName, int] in [start_stock, stock, jinxed]:
+		for id: StringName in source:
+			ids[id] = true
 	for id: StringName in ids:
-		var held: int = 1 if session.is_holding() and session.held_item().kind == CafeSession.ItemKind.PASTRY \
-				and session.held_item().id == id else 0
-		var now: int = stock.get(id, 0) + held + t.taken.get(id, 0)
+		var held: int = 0
+		for item: CafeSession.Item in session.held_items():
+			if item.kind == CafeSession.ItemKind.PASTRY and item.id == id:
+				held += 1
+		var now: int = stock.get(id, 0) + jinxed.get(id, 0) + held + t.taken.get(id, 0)
 		if now != start_stock.get(id, 0):
 			_problem(seed_value, step, "stock of %s not conserved: %d != %d" % [id, now, start_stock.get(id, 0)])
 	# Obols and popularity match the events.
 	var summary: CafeSession.Summary = session.summary()
 	if summary.obols != t.obols:
 		_problem(seed_value, step, "summary obols %d != events %d" % [summary.obols, t.obols])
-	if summary.bonus_obols != t.bonus_obols:
-		_problem(seed_value, step, "bonus obols %d != events %d" % [summary.bonus_obols, t.bonus_obols])
 	if session.popularity() - session.start_popularity() != t.popularity:
 		_problem(seed_value, step, "popularity moved %d, events say %d"
 				% [session.popularity() - session.start_popularity(), t.popularity])
@@ -199,15 +202,23 @@ func _play_one(seed_value: int) -> void:
 		if _rng.randf() < 0.8:
 			stock[id] = _rng.randi_range(-1, 6)
 	var seats: int = _rng.randi_range(-1, 8)
+	var jinxed: Dictionary[StringName, int] = {}
+	for id: StringName in ids:
+		if _rng.randf() < 0.3:
+			jinxed[id] = _rng.randi_range(-1, 3)
 	var session := CafeSession.new(settings, book, _rng.randi_range(-20, 120), stock,
-			seats, seed_value)
+			seats, seed_value, [] as Array[DrinkData], jinxed)
 	if _rng.randf() < 0.5:
 		session.set_guests_walk_to_seats(true)
 	if _rng.randf() < 0.7:
 		session.guest_names = ["A", "B", "C"] as Array[String]
 	if _rng.randf() < 0.7:
 		session.guest_colors = [Color.RED, Color.BLUE] as Array[Color]
+	# Normal and jinxed together: the conservation check adds both trays.
 	var start_stock: Dictionary[StringName, int] = session.stock()
+	var start_jinxed: Dictionary[StringName, int] = session.jinxed_stock()
+	for id: StringName in start_jinxed:
+		start_stock[id] = start_stock.get(id, 0) + start_jinxed[id]
 	var t := Tally.new()
 	for step: int in STEPS:
 		var events: Array[CafeSession.Event] = []
@@ -215,12 +226,18 @@ func _play_one(seed_value: int) -> void:
 			0, 1, 2:
 				events = session.advance(_random_delta())
 			3:
-				events = session.pick_up(ids[_rng.randi_range(0, ids.size() - 1)])
+				events = session.pick_up(ids[_rng.randi_range(0, ids.size() - 1)], _rng.randf() < 0.3)
 			4:
 				events = session.hold_item(CafeSession.ItemKind.DRINK if _rng.randf() < 0.7
 						else CafeSession.ItemKind.PASTRY, [&"latte", &"", ids[0]][_rng.randi_range(0, 2)])
 			5:
-				events = session.put_back()
+				match _rng.randi_range(0, 2):
+					0:
+						events = session.put_back()
+					1:
+						events = session.put_back(ids[_rng.randi_range(0, ids.size() - 1)], _rng.randf() < 0.3)
+					_:
+						events = session.pour_away()
 			6, 7:
 				# Usually serve what a seated guest wants; sometimes any chair.
 				var seat: int = _rng.randi_range(-2, maxi(session.seat_count(), 0) + 2)
@@ -229,8 +246,8 @@ func _play_one(seed_value: int) -> void:
 					var g: CafeSession.Guest = seated[_rng.randi_range(0, seated.size() - 1)]
 					seat = g.seat
 					var open: Array[CafeSession.Bubble] = g.open_bubbles(CafeSession.ItemKind.PASTRY)
-					if not session.is_holding() and not open.is_empty():
-						events.append_array(session.pick_up(open[0].id))
+					if session.has_free_hand() and not open.is_empty():
+						events.append_array(session.pick_up(open[0].id, session.stock_of(open[0].id) == 0))
 				events.append_array(session.deliver(seat))
 			8:
 				var chosen: Array[int] = []

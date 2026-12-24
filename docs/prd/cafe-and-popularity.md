@@ -16,6 +16,7 @@ decisions:
   - recipe-cost-tier-derived-from-walk-in-price
   - popularity-only-scales-cafe-guests-it-never-gates-what-they-order
   - day-cycle-rules-in-core-day
+  - the-cafe-shift-is-two-hands-trays-and-a-two-minute-clock
 ---
 
 # Cafe and popularity
@@ -99,25 +100,29 @@ session and cafe pastries, (3) espresso mini game, espresso only, (4) milk drink
   drinks whose `requires_upgrade` is owned, with the same tier rule. The mix is weighted pastry only / drink only /
   both (placeholder 45 / 25 / 30) among the possible options. When no option is possible the guest does not come in,
   and the session ends once no further guest could be served, without penalty.
-- FR-17 Each bubble shows the item's icon (the same field as the counter tray) and its own patience clock
+- FR-17 Each bubble shows the item's icon (the same icon as its counter tray) and its own patience clock
   (`pastry_patience_seconds` 60, `drink_patience_seconds` 75). The bubble pops up and its clock starts when the guest
   sits down at its chair (at the latest `guest_walk_max_seconds` after getting it); a guest still walking there cannot
   be served. An expired bubble fails.
-- FR-18 Serving: at the counter, interact opens the counter tray (today's pastries in stock: icon, name, count); a
-  click or tap puts one pastry in the witch's hands (shown above her). One item at a time; interacting at the counter
-  again puts it back into stock. At a table, interact delivers to the nearer chair whose open bubble matches the item,
-  else to the nearer seated guest.
-- FR-19 A correct pastry delivery pays `walk_in_price * (1 + table_service_money_bonus)` (+50%, rounded down) and
-  raises popularity. A wrong item fails only the open bubble of its own kind (pastry or drink): the item is handed
-  over unpaid and popularity drops. An item of a kind the guest did not ask for is refused and stays in the witch's
-  hands, with no penalty.
+- FR-18 Serving (ADR `the-cafe-shift-is-two-hands-trays-and-a-two-minute-clock`): the big counter holds one tray per
+  pastry stack in stock (the recipe icon piled by how many are left, the exact count as a number; a jinxed stack is its
+  own tray under purple smoke). At a tray, interact (or a click on it) puts one pastry in a free hand: the witch has
+  two hands, filled right then left, pastry or drink in any mix, shown floating at her right and left. With both hands
+  full, the tray of a pastry she holds takes one back. A drink is poured away at the sink (or the machine with both
+  hands full), one per interaction, the last taken first. At a table, interact goes to the nearer chair whose open
+  bubble a held item matches, else to the nearer seated guest.
+- FR-19 At a table one interaction hands over everything held that the guest asked for, right hand first. A correct
+  pastry pays `walk_in_price * (1 + table_service_money_bonus)` (+50%, rounded down) and raises popularity; a drink
+  pays its price. If nothing held fits, the guest shakes its head: nothing changes, no penalty, the items stay held. A
+  wrong item can never be served; an expired bubble (and a hated jinxed pastry) is the only popularity loss.
 - FR-20 A guest leaves once every bubble is resolved, after eating for `eating_seconds` when at least one bubble was
   served; the chair frees.
-- FR-21 Happy-customers bonus: when the session ends on its own (not Close shop or leaving), nothing failed (every
-  order spirit filled, every bubble of every seated guest served) and at least one visitor was served (an order
-  collected or a bubble served, so an empty shop cannot farm popularity), the player gets `happy_bonus_money_fraction`
-  (0.25) of the session's Obols (orders included, rounded down) and `happy_bonus_popularity` (+2).
-- FR-22 Every session ends with a card: guests served and failed, Obols earned, popularity change, the bonus line.
+- FR-21 The shift clock: opening the shop starts `cafe_shift_seconds` (120) on a small clock in a corner of the HUD.
+  It runs only while the session runs (the game menu and onboarding freeze it). At zero the shop closes: guests not
+  served yet leave with no penalty and held items go back. The shop can still end earlier on its own or with Close
+  shop. There is no happy-customers bonus (removed with the clock).
+- FR-22 Every session ends with a card: why it ended (closed, closed early, time's up), guests served and failed,
+  Obols earned, popularity change.
 
 ### Espresso mini game (stages 3 and 4)
 
@@ -174,7 +179,7 @@ session and cafe pastries, (3) espresso mini game, espresso only, (4) milk drink
 
 - FR-30 Unit tests on in-memory fixtures for `Popularity`, the tiers, `CafeSession` and `EspressoBrew`: clamping, win
   and half-win deltas, guest count and arrival scaling, table bonus, seat queue order, guest rolls, wrong-item rules,
-  drink correctness, happy bonus condition. Existing playthroughs follow the new flow; new session playthroughs at
+  drink correctness, two hands, serving everything that fits, the shift clock. Existing playthroughs follow the new flow; new session playthroughs at
   stage 2 (cafe pastries) and stage 5 (cafe plus espresso). The mini game stages are checked by screenshots.
 
 ## Non-Goals
@@ -195,5 +200,5 @@ session and cafe pastries, (3) espresso mini game, espresso only, (4) milk drink
 
 ## Open Questions
 
-- Final values for the happy bonus, drink prices, patience clocks and tier thresholds (playtests).
+- Final values for the shift clock, drink prices, patience clocks and tier thresholds (playtests).
 - Whether customer count and arrival pace should follow a curve instead of a line.

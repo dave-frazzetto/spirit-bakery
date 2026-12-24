@@ -11,6 +11,10 @@ signal arrived
 @export_range(0.5, 20.0, 0.1) var walk_speed: float = 3.2
 ## Seconds of the fade in when it appears and the fade out when it leaves.
 @export_range(0.0, 2.0, 0.05) var fade_seconds: float = 0.3
+## Seconds of a head shake (nothing the witch holds is what it asked for).
+@export_range(0.0, 2.0, 0.05) var shake_seconds: float = 0.5
+## Radians the body sways each way while shaking its head.
+@export_range(0.0, 1.0, 0.01) var shake_tilt: float = 0.18
 
 ## Walking speed multiplier.
 var speed_scale: float = 1.0
@@ -52,6 +56,17 @@ func appear() -> void:
 		return
 	create_tween().tween_property(self, ^"scale", Vector3.ONE, fade_seconds) \
 			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+## Shakes its head: a few quick sideways sways of the body ("that's not mine").
+func shake_head() -> void:
+	if shake_seconds <= 0.0:
+		return
+	var tween: Tween = create_tween()
+	var step: float = shake_seconds / 5.0
+	for side: float in [1.0, -1.0, 1.0, -1.0]:
+		tween.tween_property(_visual, ^"tilt", side * shake_tilt, step)
+	tween.tween_property(_visual, ^"tilt", 0.0, step)
 
 
 ## Walks through [param points] in order (replaces any path it was on).

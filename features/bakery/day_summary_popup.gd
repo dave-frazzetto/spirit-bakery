@@ -71,8 +71,6 @@ func _refresh() -> void:
 	if summary.shop_opened:
 		_add_mark(_guests_row, true, summary.guests_served())
 		_add_mark(_guests_row, false, summary.guests_failed())
-		if summary.happy_bonus_obols() > 0:
-			_add_coin(_guests_row, "+%d" % summary.happy_bonus_obols(), good_color)
 	_fill_icons(_bought_row, bought)
 	_fill_icons(_leftovers_row, summary.leftovers)
 	if _leftovers_row.visible:
@@ -134,17 +132,6 @@ func _add_mark(row: Control, ok: bool, amount: int) -> void:
 	mark.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	box.add_child(mark)
 	box.add_child(_text_label("x%d" % amount, good_color if ok else bad_color))
-	row.add_child(box)
-
-
-func _add_coin(row: Control, text: String, color: Color) -> void:
-	var box := HBoxContainer.new()
-	box.add_theme_constant_override(&"separation", 8)
-	var coin := CoinIcon.new()
-	coin.custom_minimum_size = Vector2(mark_size, mark_size)
-	coin.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	box.add_child(coin)
-	box.add_child(_text_label(text, color))
 	row.add_child(box)
 
 
