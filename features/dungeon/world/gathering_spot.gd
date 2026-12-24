@@ -39,10 +39,6 @@ extends Node3D
 ## How close the witch must stand to harvest, in metres.
 @export_range(0.5, 5.0, 0.1) var interact_radius: float = 1.6
 
-## Pips of [method presses_pips]: a press still to make, a press made.
-const PIP_LEFT := "\u2022"
-const PIP_USED := "\u00b7"
-
 var _state: GatherSpotState
 var _visual: PlaceholderBillboard
 var _area: Area3D
@@ -163,12 +159,6 @@ func next_bundle() -> Dictionary[StringName, int]:
 	return _state.next_bundle()
 
 
-## The presses left as pips, one per press of the spot: "••·" (a bullet per press still to make, a dot per press made).
-func presses_pips() -> String:
-	var left: int = get_presses_left()
-	return PIP_LEFT.repeat(left) + PIP_USED.repeat(maxi(GatherSpotState.PRESSES - left, 0))
-
-
 func get_state() -> GatherSpotState:
 	return _state
 
@@ -188,7 +178,7 @@ func _refresh() -> void:
 		return
 	# No name on the prop: the icons show in the interact prompt when the witch is close.
 	var gone: bool = _state.is_depleted()
-	_visual.label_text = "" if gone else presses_pips()
+	_visual.label_text = ""
 	if _body != null:
 		_body.set_deferred(&"collision_layer", 0 if gone else WorldLayers.SOLID)
 	if not _vanishing:
