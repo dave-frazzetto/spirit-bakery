@@ -27,6 +27,7 @@ static func run(policy: CombatBot.Policy, runs: int, campfire_every: int = 2, se
 		var health: int = max_health
 		var campfire: bool = campfire_every > 0 and i % campfire_every == 0
 		var alive: bool = true
+		var pity := RarityPity.new()
 		for fight: int in COMBATS:
 			reached[fight] += 1
 			if fight == 2 and campfire:
@@ -44,7 +45,8 @@ static func run(policy: CombatBot.Policy, runs: int, campfire_every: int = 2, se
 				alive = false
 				break
 			health = engine.witch.health
-			var offer: Array[CardData] = RewardGenerator.new(pool).generate_offer(fight + 1, rng)
+			var offer: Array[CardData] = RewardGenerator.new(pool).generate_offer(fight + 1, rng, -1, [], pity)
+			pity.record(offer)
 			var pick: CardData = pick_from(offer, "rarest", rng)
 			if pick != null:
 				deck.append(pick)

@@ -72,6 +72,8 @@ func _run() -> RunState:
 	run.add_bones(12)
 	run.spend_bones(5)
 	run.levels_offered = 1
+	run.rarity_pity.uncommon = 2
+	run.rarity_pity.rare = 5
 	run.shop_removals = 2
 	run.rerolls_used = 2
 	run.second_wind_used = true
@@ -123,6 +125,7 @@ func test_run_round_trips_through_json() -> void:
 	assert_eq(back.bones, run.bones)
 	assert_eq(back.bones_gained, run.bones_gained)
 	assert_eq(back.levels_offered, run.levels_offered)
+	assert_eq([back.rarity_pity.uncommon, back.rarity_pity.rare], [2, 5], "both rarity pity counters are saved")
 	assert_eq(back.wells_fed, run.wells_fed)
 	assert_eq(back.shop_stocks, run.shop_stocks)
 	assert_eq(back.shop_removals, run.shop_removals)
@@ -398,6 +401,16 @@ func test_unknown_room_entries_and_story_keys_are_kept_not_refused() -> void:
 	var result: Dictionary = _decode(data)
 	assert_eq(result["error"], "")
 	assert_eq(result["story_records"], [&"unknown_key", &"another"] as Array[StringName])
+
+
+func test_a_run_saved_before_the_rarity_pity_loads_with_none() -> void:
+	var data: Dictionary = _saved(_run())
+	data["run"].erase("uncommon_pity")
+	data["run"].erase("rare_pity")
+	var result: Dictionary = _decode(data)
+	assert_eq(result["error"], "")
+	var back: RunState = result["run"]
+	assert_eq([back.rarity_pity.uncommon, back.rarity_pity.rare], [0, 0])
 
 
 func test_levels_offered_above_the_current_level_is_accepted() -> void:

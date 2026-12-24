@@ -1,7 +1,7 @@
 class_name RewardGenerator
 extends RefCounted
 ## Builds the "pick one of three" reward offer after a won combat and the bone shop's stock.
-## Node-free and seeded. Each slot rolls its rarity from the map level (see [method rarity_chances]); an empty
+## Node-free and seeded. Each slot rolls its rarity from the map level and the run's pity (see [method rarity_chances]); an empty
 ## rarity falls back to the next lower one, then upward. Never the same card twice; small pools give smaller offers.
 
 var pool: RewardPool
@@ -16,21 +16,26 @@ func _init(reward_pool: RewardPool = null, deck: Array[CardData] = []) -> void:
 			_school_counts[card.school] = _school_counts.get(card.school, 0) + 1
 
 
-## Chances for one slot at 1-based map [param level] (a [member MapNodeData.level]): x = uncommon, y = rare.
-## Common takes the rest; the sum is kept at 1 at most (rare first).
-func rarity_chances(level: int) -> Vector2:
-	if pool == null or level <= pool.common_only_levels:
+## Chances for one slot at 1-based map [param level] (a [member MapNodeData.level]): x = uncommon, y = rare. Each is
+## its base plus the [param pity] steps ([RarityPity], null = none), clamped by the room's ceiling. Common takes the
+## rest; the sum is kept at 1 at most (rare first).
+func rarity_chances(level: int, pity: RarityPity = null) -> Vector2:
+	if pool == null:
 		return Vector2.ZERO
-	var rare: float = clampf(pool.rare_per_level * float(level - 2), 0.0, pool.rare_cap)
-	var uncommon: float = clampf(pool.uncommon_per_level * float(level - 1), 0.0, pool.uncommon_cap)
-	rare = clampf(rare, 0.0, 1.0)
+	var uncommon_pity: int = pity.uncommon if pity != null else 0
+	var rare_pity: int = pity.rare if pity != null else 0
+	var rare: float = clampf(pool.rare_base + pool.rare_pity_step * float(rare_pity), 0.0, pool.rare_ceiling(level))
+	var uncommon: float = clampf(pool.uncommon_base + pool.uncommon_pity_step * float(uncommon_pity), 0.0,
+			pool.uncommon_ceiling(level))
 	uncommon = clampf(uncommon, 0.0, 1.0 - rare)
 	return Vector2(uncommon, rare)
 
 
 ## Offer at map [param level]; [param size] -1 means [member RewardPool.offer_size]. [param forced] (debug menu): the
-## rarity of each slot ([enum CardData.Rarity]) in place of its roll; -1 or a missing entry rolls as usual.
-func generate_offer(level: int, rng: RandomNumberGenerator, size: int = -1, forced: Array[int] = []) -> Array[CardData]:
+## rarity of each slot ([enum CardData.Rarity]) in place of its roll; -1 or a missing entry rolls as usual. [param pity]:
+## the run's counters (see [method rarity_chances]), read only: the caller records the offer once it is settled.
+func generate_offer(level: int, rng: RandomNumberGenerator, size: int = -1, forced: Array[int] = [],
+		pity: RarityPity = null) -> Array[CardData]:
 	var offer: Array[CardData] = []
 	if pool == null:
 		return offer
@@ -45,7 +50,7 @@ func generate_offer(level: int, rng: RandomNumberGenerator, size: int = -1, forc
 				uncommons.append(card)
 			_:
 				commons.append(card)
-	var chances: Vector2 = rarity_chances(level)
+	var chances: Vector2 = rarity_chances(level, pity)
 	for i: int in maxi(pool.offer_size if size < 0 else size, 0):
 		var roll: float = rng.randf()
 		var rarity: int = forced[i] if i < forced.size() else -1

@@ -290,8 +290,9 @@ static func play_run(map: DungeonMapData, run_seed: int, pick: String, optional_
 			# Cards come from Obi's level-ups (one offer per level gained), as in DungeonRun.
 			run.add_bones(RunState.bones_for_encounter(enc, dungeon_settings.bones_per_enemy))
 			while run.pending_level_offers(dungeon_settings) > 0:
-				run.mark_level_offered()
-				var offer: Array[CardData] = RewardGenerator.new(map.reward_pool, run.deck).generate_offer(node.level, reward_rng)
+				var offer: Array[CardData] = RewardGenerator.new(map.reward_pool, run.deck).generate_offer(node.level, reward_rng,
+						-1, [], run.rarity_pity)
+				run.mark_level_offered(offer)
 				if not offer.is_empty():
 					run.add_card(CombatRunSim.pick_from(offer, pick, pick_rng))
 			if fight["role"] == "miniboss":

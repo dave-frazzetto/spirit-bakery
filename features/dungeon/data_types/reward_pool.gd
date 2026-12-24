@@ -13,18 +13,23 @@ var _scanned: Array[CardData] = []
 var _did_scan: bool = false
 ## How many cards an offer shows.
 @export_range(1, 6) var offer_size: int = 3
-## Levels up to and including this one offer commons only (0% uncommon, 0% rare); the ramp below is unchanged after it.
-@export_range(0, 20) var common_only_levels: int = 2
-## Rarity by map depth (SDD dreams card pool FR-25), the same for every fight and the bone shop. Level 1 is the
-## first map node. Each offer slot rolls independently; common takes the rest.
-## Uncommon chance per level above the first ...
-@export_range(0.0, 1.0, 0.01) var uncommon_per_level: float = 0.12
-## ... but never more than this.
-@export_range(0.0, 1.0, 0.01) var uncommon_cap: float = 0.5
-## Rare chance per level above the second ...
-@export_range(0.0, 1.0, 0.01) var rare_per_level: float = 0.06
-## ... but never more than this.
-@export_range(0.0, 1.0, 0.01) var rare_cap: float = 0.3
+## Rarity of a level-up offer slot (Trello "pity counter with a depth ceiling", ADR
+## `reward-rarity-is-a-base-plus-two-pity-counters-clamped-by-a-per-room-ceiling`): each chance is its base plus one
+## step per settled offer in a row that showed none of it ([RarityPity]), never above the ceiling of the room (map
+## level). The bone shop rolls with no pity. Each slot rolls independently; common takes the rest. Placeholder numbers.
+## Uncommon chance of a slot with no pity.
+@export_range(0.0, 1.0, 0.01) var uncommon_base: float = 0.15
+## Added to the uncommon chance for every settled offer in a row with no uncommon or rare card.
+@export_range(0.0, 1.0, 0.01) var uncommon_pity_step: float = 0.08
+## Rare chance of a slot with no pity.
+@export_range(0.0, 1.0, 0.01) var rare_base: float = 0.03
+## Added to the rare chance for every settled offer in a row with no rare card.
+@export_range(0.0, 1.0, 0.01) var rare_pity_step: float = 0.04
+## Highest uncommon chance by room: entry 0 is map level 1 (the abyss edge), entry 1 level 2, ...; the last entry holds
+## for every deeper level. Empty = never uncommon.
+@export var uncommon_ceiling_by_level: PackedFloat32Array = PackedFloat32Array([0.0, 0.3, 0.4, 0.45, 0.5])
+## Highest rare chance by room, read like [member uncommon_ceiling_by_level]. 0 = no rare in that room, whatever the pity.
+@export var rare_ceiling_by_level: PackedFloat32Array = PackedFloat32Array([0.0, 0.0, 0.15, 0.25, 0.3])
 ## Build affinity (PRD dream-deck): every card of a dream school already in the deck makes that school's cards this
 ## much more likely in an offer (0.5 = each such card adds half the base weight), so a build can come together in a
 ## short run.
@@ -47,3 +52,19 @@ func available_cards() -> Array[CardData]:
 			continue
 		out.append(card)
 	return out
+
+
+## The uncommon ceiling of 1-based map [param level] (see [member uncommon_ceiling_by_level]).
+func uncommon_ceiling(level: int) -> float:
+	return _ceiling(uncommon_ceiling_by_level, level)
+
+
+## The rare ceiling of 1-based map [param level] (see [member rare_ceiling_by_level]).
+func rare_ceiling(level: int) -> float:
+	return _ceiling(rare_ceiling_by_level, level)
+
+
+static func _ceiling(table: PackedFloat32Array, level: int) -> float:
+	if table.is_empty():
+		return 0.0
+	return clampf(table[clampi(level - 1, 0, table.size() - 1)], 0.0, 1.0)

@@ -34,6 +34,8 @@ var bones_gained: int = 0
 var levels_offered: int = 0
 ## Rare card picks won from minibosses and not yet taken or skipped (they open after the level offers).
 var rare_offers_pending: int = 0
+## Rarity pity of the level-up offers ([RarityPity]): settled offers in a row with no uncommon / no rare.
+var rarity_pity := RarityPity.new()
 ## Sacrificial wells fed this run (their map node ids, [WellRules]).
 var wells_fed: Array[StringName] = []
 ## Shop stock per shop node id (cards still for sale), so reopening the shop shows the same cards.
@@ -115,6 +117,8 @@ func to_dict() -> Dictionary:
 		"bones_gained": bones_gained,
 		"levels_offered": levels_offered,
 		"rare_offers_pending": rare_offers_pending,
+		"uncommon_pity": rarity_pity.uncommon,
+		"rare_pity": rarity_pity.rare,
 		"wells_fed": _strings(wells_fed),
 		"shop_stocks": stocks,
 		"shop_removals": shop_removals,
@@ -145,6 +149,9 @@ static func parse(d: Dictionary, map: DungeonMapData, mods: FamiliarModifiers) -
 	var bones_total: int = r.integer("bones_gained", 0)
 	var offered: int = r.integer("levels_offered", 0)
 	var rare_pending: int = r.integer("rare_offers_pending", 0)
+	# Added after SAVE_VERSION 9: a run saved before has no pity yet.
+	var uncommon_pity: int = r.integer("uncommon_pity", 0) if d.has("uncommon_pity") else 0
+	var rare_pity: int = r.integer("rare_pity", 0) if d.has("rare_pity") else 0
 	var removals: int = r.integer("shop_removals", 0)
 	var rerolled: int = r.integer("rerolls_used", 0)
 	var wind_spent: bool = r.boolean("second_wind_used")
@@ -189,6 +196,8 @@ static func parse(d: Dictionary, map: DungeonMapData, mods: FamiliarModifiers) -
 	run.bones_gained = bones_total
 	run.levels_offered = offered
 	run.rare_offers_pending = rare_pending
+	run.rarity_pity.uncommon = uncommon_pity
+	run.rarity_pity.rare = rare_pity
 	run.wells_fed = well_ids
 	run.shop_stocks = stocks
 	run.shop_removals = removals
@@ -475,9 +484,11 @@ func pending_level_offers(settings: DungeonSettings) -> int:
 	return maxi(obi_level(settings) - levels_offered, 0)
 
 
-## One level's card offer was given (taken or skipped).
-func mark_level_offered() -> void:
+## One level's card offer was given (taken or skipped). [param offer]: the cards it showed, recorded by the rarity pity
+## ([RarityPity]); leave it empty for an offer that must not move the pity (the forced Moonlight first offer).
+func mark_level_offered(offer: Array[CardData] = []) -> void:
 	levels_offered += 1
+	rarity_pity.record(offer)
 
 
 ## A miniboss fell: one pick of rare cards is owed (see [method DungeonRun]'s offers).

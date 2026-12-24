@@ -1050,7 +1050,7 @@ func _make_offer() -> Array[CardData]:
 	if run.map.reward_pool == null:
 		return []
 	return LevelRevealPlan.sorted(RewardGenerator.new(run.map.reward_pool, run.deck).generate_offer(depth, run.rng, -1,
-			forced_rarities))
+			forced_rarities, run.rarity_pity))
 
 
 ## Whether the offer now due is the fixed first one of the Moonlight onboarding: no Skip, no Reroll. Empty list
@@ -1077,24 +1077,30 @@ func _on_reward_rerolled() -> void:
 
 
 func _on_reward_chosen(card: CardData) -> void:
+	var offer: Array[CardData] = _offer_on_screen
 	_offer_on_screen = []
-	_mark_offered()
+	_mark_offered(offer)
 	run.add_card(card)
 	_next_level_offer()
 
 
 func _on_reward_skipped() -> void:
+	var offer: Array[CardData] = _offer_on_screen
 	_offer_on_screen = []
-	_mark_offered()
+	_mark_offered(offer)
 	_next_level_offer()
 
 
-## The offer on screen (or an empty one) is settled: its level or its rare pick is no longer owed.
-func _mark_offered() -> void:
+## The offer on screen (or an empty one) is settled: its level or its rare pick is no longer owed. A level offer's
+## [param offer] feeds the rarity pity, unless it was the forced Moonlight first offer (a rare pick never does).
+func _mark_offered(offer: Array[CardData] = []) -> void:
 	if _offer_rare:
 		run.mark_rare_offered()
 	else:
-		run.mark_level_offered()
+		var counted: Array[CardData] = []
+		if not _offer_forced():
+			counted = offer
+		run.mark_level_offered(counted)
 
 
 func _after_reward() -> void:
