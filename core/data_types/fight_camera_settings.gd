@@ -18,9 +18,12 @@ static var _cached: FightCameraSettings
 ## Metres the camera is moved sideways towards the enemy side (rotation stays exactly north), so the witch hides
 ## the enemies less. 0 = dead centre.
 @export_range(0.0, 6.0, 0.1) var side_offset: float = 0.0
-## Closest and farthest framing distance of the home shot, in metres from the group's centre.
+## Closest and farthest framing distance of the home shot, in metres from the group's centre. The farthest is only a
+## safety net: the camera pulls back as far as it takes for every living enemy to fit (a spawn, a big group), and a
+## group that still does not fit logs a warning naming the room and encounter. The flat row pulls back up to the
+## larger of this and [member CameraSettings.frame_max_distance].
 @export_range(1.0, 40.0, 0.5) var min_distance: float = 4.0
-@export_range(5.0, 120.0, 0.5) var max_distance: float = 40.0
+@export_range(5.0, 200.0, 0.5) var max_distance: float = 80.0
 
 @export_group("Hop-in")
 ## Height of the hop an actor makes into its place, in metres.

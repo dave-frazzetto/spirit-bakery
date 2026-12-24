@@ -32,7 +32,7 @@ var depth: bool = false
 var mirrored: bool = false
 var _frame_dirty: bool = false
 var _rig_connected: bool = false
-## Called (no arguments) after the home shot re-framed for a spawned enemy: the room refreshes its fades.
+## Called (no arguments) after the home shot re-framed for a spawn or a death: the room refreshes its fades.
 var on_reframed: Callable
 ## Callable(Vector3) -> bool: false when the camera may not stand there (inside a prop); vets the victory ease.
 var camera_ok: Callable
@@ -61,8 +61,10 @@ var _dead: Dictionary[int, bool] = {}
 var cast_settings: CastSettings
 var _cast_fx: CastFx3D
 
-## Offset (metres) from the spawner's actor to the first spawn; each further spawn fans out by the same step.
-var spawn_offset: Vector3 = Vector3(0.7, 0.0, 0.25)
+## Without spawn places (the flat row, a fight where nobody moves): metres sideways between a spawn and the enemy
+## at the far end of the row (at least 1.4 body widths; the room sets the row's spacing), so it never stands on
+## anyone; the camera pulls back to fit.
+var spawn_row_step: float = 1.8
 
 
 func _init(camera: Camera3D, witch: PlaceholderBillboard, familiar: PlaceholderBillboard,
@@ -227,8 +229,10 @@ func play_death(slot: int, duration: float) -> void:
 	var actor: PlaceholderBillboard = get_actor(slot)
 	if actor != null:
 		actor.play_death(duration)
-		if slot >= 0:
+		if slot >= 0 and not _dead.has(slot):
 			_dead[slot] = true
+			# The group shrank: the camera comes back in (not after the last one, the fight is over).
+			_frame_dirty = _living_enemy_count() > 0
 
 
 func add_enemy_actor(slot: int, near_slot: int, enemy: EnemyData) -> void:
@@ -255,12 +259,54 @@ func add_enemy_actor(slot: int, near_slot: int, enemy: EnemyData) -> void:
 		# World position: the actor's parent is the enemy group's node, not the world. Nobody else moves.
 		actor.global_position = Vector3(spawn_places[place].x, near.global_position.y, spawn_places[place].z)
 	else:
-		actor.position = near.position + spawn_offset * float(_spawned.size() + 1)
+		actor.global_position = _fallback_position(near, actor.block_size.x)
 	_spawned.append(actor)
 	while _enemies.size() <= slot:
 		_enemies.append(null)
 	_enemies[slot] = actor
 	_frame_dirty = true
+
+
+## Where a spawn without spawn places stands (world position): the spot of a fallen enemy no living enemy stands
+## near, else one step past the living enemy farthest from the witch along the row (away from her side). Nobody
+## else moves; the camera re-frames to fit.
+func _fallback_position(near: PlaceholderBillboard, width: float) -> Vector3:
+	var living: Array[PlaceholderBillboard] = []
+	var fallen: Array[PlaceholderBillboard] = []
+	for slot: int in _enemies.size():
+		var actor: PlaceholderBillboard = get_actor(slot)
+		if actor == null:
+			continue
+		if _dead.has(slot):
+			fallen.append(actor)
+		else:
+			living.append(actor)
+	var gap: float = maxf(width * 1.4, spawn_min_gap)
+	for spot: PlaceholderBillboard in fallen:
+		var free: bool = true
+		for other: PlaceholderBillboard in living:
+			if Vector2(other.global_position.x - spot.global_position.x, other.global_position.z - spot.global_position.z).length() < gap:
+				free = false
+				break
+		if free:
+			return Vector3(spot.global_position.x, near.global_position.y, spot.global_position.z)
+	var witch: PlaceholderBillboard = get_actor(WITCH)
+	var side: float = 1.0
+	if witch != null and near.global_position.x < witch.global_position.x:
+		side = -1.0
+	var far: PlaceholderBillboard = near
+	for other: PlaceholderBillboard in living:
+		if other.global_position.x * side > far.global_position.x * side:
+			far = other
+	return far.global_position + Vector3(side * maxf(spawn_row_step, gap), 0.0, 0.0)
+
+
+func _living_enemy_count() -> int:
+	var count: int = 0
+	for slot: int in _enemies.size():
+		if not _dead.has(slot) and get_actor(slot) != null:
+			count += 1
+	return count
 
 
 ## Index into [member spawn_places] of the first place the floor allows that no living enemy stands on or just
@@ -317,7 +363,8 @@ func play_shot(shot: int, slot: int, intensity: float, duration: float) -> void:
 		Shot.KICK:
 			rig.kick(intensity, duration)
 		Shot.HOME:
-			if not depth or not rig.is_active() or _victory_held:
+			# Every formation: the flat row holds the camera on its own shot (FightCameraRig.go_flat).
+			if not rig.is_active() or _victory_held:
 				return
 			var reframed: bool = _frame_dirty
 			rig.ease_home(duration, living_frame_points() if _frame_dirty else ([] as Array[Vector3]), mirrored)
@@ -383,8 +430,8 @@ func _party_points() -> Array[Vector3]:
 	return points
 
 
-## Feet and heads of the witch, Obi and every living enemy (spawned ones too) where they stand now; a back-row
-## enemy also gets the lifted head point where its badge hangs. The re-framed home shot of a spawn.
+## Feet and heads of the witch, Obi and every living enemy (spawned ones too) where they stand now; an enemy's head
+## point is its badge anchor (a back-row enemy's lifted one). The re-framed home shot of a spawn or a death.
 func living_frame_points() -> Array[Vector3]:
 	var points: Array[Vector3] = _party_points()
 	for slot: int in _enemies.size():
@@ -396,6 +443,8 @@ func living_frame_points() -> Array[Vector3]:
 		var head: Vector3 = actor.get_top_global()
 		points.append(actor.global_position)
 		points.append(head)
+		if not is_anchor_below(slot):
+			points.append(actor.get_top_global(anchor_above))
 		if back_row_badge_lift > 0.0 and actor.global_position.z < spawn_row_split_z:
 			points.append(head + Vector3(0, back_row_badge_lift, 0))
 	return points

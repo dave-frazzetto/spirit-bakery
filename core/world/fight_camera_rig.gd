@@ -4,6 +4,10 @@ extends RefCounted
 ## the editor previews behave exactly as before. It computes the still home shot (behind the party, looking north)
 ## from [FightCameraSettings] and moves the camera there through [method FollowCamera.glide_to_pose]. Nothing else
 ## touches the camera until [method release] or [method reset] hands it back to the follow state.
+## The flat row (and a fight where nobody moves) holds the camera too ([method go_flat]): its "home" is the follow lens
+## framing the actors, so a spawn or a death re-frames it through the same [method ease_home] as a depth fight.
+## Whatever the formation, a re-frame only moves the camera, never an actor; when the group cannot fit even at the
+## farthest distance a warning names [member fit_warning_context].
 
 var _camera: FollowCamera
 var _settings: FightCameraSettings
@@ -15,6 +19,10 @@ var _ease_tween: Tween
 var _pushed: bool = false
 ## True from the victory ease until the camera is released: [method ease_home] does nothing, so nothing snaps it back.
 var _victory_held: bool = false
+## True while the held shot is the flat row's (follow lens, see [method go_flat]).
+var _flat: bool = false
+## Which fight is framed (room and encounter), named by the warning when the group cannot fit.
+var fit_warning_context: String = ""
 
 ## Emitted when the home ease finished or was cleared (a waiter wakes).
 signal eased_home
@@ -86,14 +94,64 @@ func _fits_horizontally(points: Array[Vector3], at: Vector3, pose: FightCameraPo
 	return true
 
 
+## The flat row's shot framing [param points]: the follow lens (tilt and field of view of [CameraSettings]), as close
+## as the points fit [member CameraSettings.frame_rect], up to the larger of
+## [member CameraSettings.frame_max_distance] and [member FightCameraSettings.max_distance].
+func flat_pose(points: Array[Vector3]) -> FightCameraPose:
+	var pose := FightCameraPose.new()
+	var cs: CameraSettings = _camera.get_settings()
+	pose.rotation = cs.view_rotation()
+	pose.fov = cs.fov
+	if points.is_empty():
+		pose.position = _camera.global_position
+		return pose
+	var fit: Dictionary = _camera.framing_pose(points, pose.rotation, pose.fov, cs.frame_min_distance,
+			maxf(cs.frame_max_distance, get_settings().max_distance), cs.frame_rect)
+	pose.position = fit.position
+	pose.distance = fit.distance
+	pose.fits = fit.fits
+	return pose
+
+
+## The shot the held formation frames [param points] with: [method flat_pose] in the flat row, else
+## [method home_pose].
+func frame_pose(points: Array[Vector3], mirrored: bool) -> FightCameraPose:
+	return flat_pose(points) if _flat else home_pose(points, mirrored)
+
+
+## True while the held shot is the flat row's.
+func is_flat() -> bool:
+	return _flat
+
+
 ## Glides the camera to the home shot (awaitable; [param seconds] <= 0 is immediate) and takes it over.
 func go_home(points: Array[Vector3], mirrored: bool, seconds: float) -> void:
-	var pose: FightCameraPose = home_pose(points, mirrored)
+	_flat = false
+	await _take(home_pose(points, mirrored), seconds)
+
+
+## Glides the camera to the flat row's shot of [param points] ([method flat_pose]) and takes it over: the flat row
+## and a fight where nobody moves. Awaitable; [param seconds] <= 0 is immediate.
+func go_flat(points: Array[Vector3], seconds: float) -> void:
+	_flat = true
+	await _take(flat_pose(points), seconds)
+
+
+func _take(pose: FightCameraPose, seconds: float) -> void:
+	_kill_ease()
 	_active = true
 	_home = pose
 	_pushed = false
 	_victory_held = false
+	_warn_if_unfit(pose)
 	await _camera.glide_to_pose(pose.position, pose.rotation, pose.fov, seconds)
+
+
+## The safety net of the pull-back: a group that does not fit even at the farthest distance is a layout to fix.
+func _warn_if_unfit(pose: FightCameraPose) -> void:
+	if pose != null and not pose.fits:
+		push_warning("Fight camera: the group does not fit at the farthest distance (%.1f m)%s" % [pose.distance,
+				(": " + fit_warning_context) if not fit_warning_context.is_empty() else ""])
 
 
 ## Where [param point] is drawn (viewport pixels) with the camera at [param pose]; [constant Vector2.INF] behind it.
@@ -106,6 +164,7 @@ func release(seconds: float) -> void:
 	clear_kick()
 	_kill_ease()
 	_active = false
+	_flat = false
 	_home = null
 	_victory_held = false
 	await _camera.release(seconds)
@@ -116,6 +175,7 @@ func reset() -> void:
 	clear_kick()
 	_kill_ease()
 	_active = false
+	_flat = false
 	_home = null
 	_pushed = false
 	_victory_held = false
@@ -231,13 +291,15 @@ func _keeps_in_frame(pose: FightCameraPose, points: Array[Vector3], margin: floa
 
 ## Eases the camera back to the stored home shot over [param seconds] (never awaited here; [signal eased_home]
 ## fires at the end) and returns the tween (null when it is already there or snapped). A non-empty
-## [param new_points] re-frames the home shot first (an enemy spawned). [param seconds] <= 0 snaps.
+## [param new_points] re-frames the home shot first ([method frame_pose]: an enemy spawned or died; the camera pulls
+## back or comes in, nobody moves). [param seconds] <= 0 snaps.
 func ease_home(seconds: float, new_points: Array[Vector3] = [], mirrored: bool = false) -> Tween:
 	if not _active or _home == null or _victory_held:
 		return null
 	_kill_ease()
 	if not new_points.is_empty():
-		_home = home_pose(new_points, mirrored)
+		_home = frame_pose(new_points, mirrored)
+		_warn_if_unfit(_home)
 	_pushed = false
 	var moves: bool = not (_camera.global_position.is_equal_approx(_home.position) and _camera.rotation.is_equal_approx(_home.rotation) \
 			and is_equal_approx(_camera.fov, _home.fov))

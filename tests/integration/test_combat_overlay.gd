@@ -42,6 +42,8 @@ class ShotStage:
 	var depth: bool = true
 	var shots: Array[String] = []
 	var order: Array[String] = []
+	## Like the world stage: a spawn or a death marks the frame dirty, a HOME shot cleans it.
+	var dirty: bool = false
 
 	func get_shot_settings() -> FightCameraSettings:
 		return settings
@@ -49,10 +51,25 @@ class ShotStage:
 	func is_depth_staged() -> bool:
 		return depth
 
+	func is_frame_dirty() -> bool:
+		return dirty
+
+	func add_enemy_actor(slot: int, _near_slot: int, _enemy: EnemyData) -> void:
+		order.append("SPAWN")
+		anchors[slot] = Vector2(1500, 480)
+		dirty = true
+
+	func play_death(slot: int, duration: float) -> void:
+		super.play_death(slot, duration)
+		order.append("DEATH")
+		dirty = true
+
 	func play_shot(shot: int, slot: int, _intensity: float, _duration: float) -> void:
 		var name: String = (CombatStage.Shot.keys()[shot] as String)
 		shots.append("%s %d" % [name, slot])
 		order.append(name)
+		if shot == CombatStage.Shot.HOME:
+			dirty = false
 
 	func clear_shots() -> void:
 		order.append("CLEAR")
@@ -115,6 +132,37 @@ func test_no_shots_when_instant_motion_disabled_or_no_settings() -> void:
 		assert_eq(moves.size(), 0, "no push-in or kick for %s" % [c])
 		if c.instant or not c.settings:
 			assert_eq(stage.order.size(), 0, "nothing at all for %s" % [c])
+		scene.queue_free()
+
+
+## A split during the player's own turn re-frames at once (the card's playback), in depth and in the flat row, at
+## any speed (instant snaps), and the camera is settled before input opens again.
+func test_a_split_during_the_player_turn_reframes_before_input() -> void:
+	var mite: EnemyData = K.enemy(5, [K.action([K.dmg(1)])], "Mite")
+	var sac: EnemyData = K.with_on_death(K.enemy(1, [K.action([K.dmg(1)])], "Sac"), [K.spawn_fx(mite, 2)])
+	for c: Dictionary in [{"depth": true, "instant": false}, {"depth": false, "instant": false}, {"depth": true, "instant": true}]:
+		var deck: Array[CardData] = []
+		for i: int in 12:
+			deck.append(K.card(1, [K.dmg(3)], R.OPPONENT_FRONT, "Jab", CardData.Kind.ATTACK))
+		var stage: ShotStage = _shot_stage()
+		stage.depth = c.depth
+		var payload: Dictionary = D.payload(D.request(deck, [sac, K.enemy(40, [K.action([K.dmg(1)])], "B")], 40, 7), c.instant, false)
+		payload[CombatScene.KEY_STAGE] = stage
+		payload[CombatScene.KEY_CAMERA_MOTION_DISABLED] = false
+		var scene: CombatScene = SceneRouter.instantiate(&"combat", payload) as CombatScene
+		scene.beat_seconds = 0.01
+		host.add_child(scene)
+		await scene.wait_until_idle()
+		assert_true(scene.play_hand_card(0, 0), "the jab kills the sac")
+		await scene.wait_until_idle()
+		var death: int = stage.order.find("DEATH")
+		var spawn: int = stage.order.find("SPAWN")
+		assert_gte(death, 0, "%s" % [c])
+		assert_gt(spawn, death)
+		assert_eq(stage.order[death + 1], "HOME", "the death re-frames at once (%s)" % [c])
+		assert_eq(stage.order[spawn + 1], "HOME", "and so does each spawn (%s)" % [c])
+		assert_eq(stage.order.back(), "CLEAR", "settled before input (%s)" % [c])
+		assert_false(stage.dirty)
 		scene.queue_free()
 
 
