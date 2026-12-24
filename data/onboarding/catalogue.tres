@@ -7,8 +7,8 @@
 [sub_resource type="Resource" id="m_sequences"]
 script = ExtResource("2")
 id = &"sequences"
-summary = "A card links into the sequence when its cost is exactly the last card's + 1 (Wildcard, Moon-phase, Fits anywhere and R.E.M. add links); every play replays the whole sequence."
-owner_paths = Array[String](["res://features/combat/logic/sequence_tracker.gd", "res://features/combat/logic/combat_engine.gd", "res://data/combat/combat_settings.tres"])
+summary = "A card links into the sequence when its cost is exactly the last card's + 1 (Wildcard, Moon-phase, Fits anywhere and R.E.M. add links; those link cards are the kind Linker, always plain pink); every play replays the whole sequence."
+owner_paths = Array[String](["res://features/combat/logic/sequence_tracker.gd", "res://core/data_types/card_kind_palette.gd", "res://features/combat/logic/combat_engine.gd", "res://data/combat/combat_settings.tres"])
 
 [sub_resource type="Resource" id="m_moonlight_meter"]
 script = ExtResource("2")
@@ -79,7 +79,7 @@ owner_paths = Array[String](["res://features/dungeon/perks/campfire.gd"])
 [sub_resource type="Resource" id="m_cauldron_merge"]
 script = ExtResource("2")
 id = &"cauldron_merge"
-summary = "The dungeon cauldron brews one new Legendary card from two cards of different colour types (a Legendary never goes in); both sources stay."
+summary = "The dungeon cauldron brews one new Legendary card from two SINGLE-colour cards of different colours (no two-colour card, no Linker, no Legendary goes in); both sources stay."
 owner_paths = Array[String](["res://features/dungeon/perks/cauldron.gd", "res://features/dungeon/logic/cauldron_session.gd", "res://core/data_types/card_merger.gd", "res://core/data_types/card_kind_palette.gd"])
 
 [sub_resource type="Resource" id="m_bone_shop"]
@@ -285,9 +285,9 @@ flag = &"milk_tour_seen"
 [sub_resource type="Resource" id="o_cauldron_instructions"]
 script = ExtResource("3")
 id = &"cauldron_instructions"
-summary = "The dungeon cauldron's status line and refusals say what goes in (two cards of different types) and why a card is greyed."
+summary = "The dungeon cauldron's status line and refusals say what goes in (two single-colour cards of different colours) and why a card is greyed (same colour, already two colours, Linker, Legendary)."
 teaches = Array[StringName]([&"cauldron_merge"])
-owner_paths = Array[String](["res://features/dungeon/perks/cauldron.gd"])
+owner_paths = Array[String](["res://features/dungeon/logic/cauldron_session.gd", "res://features/dungeon/perks/cauldron.gd"])
 
 [resource]
 script = ExtResource("1")

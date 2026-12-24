@@ -6,6 +6,7 @@ extends RefCounted
 
 enum Slot { FIRST, SECOND }
 
+# Onboarding: cauldron_instructions (data/onboarding/catalogue.tres)
 ## Why a deck card cannot join the card already in the other slot ([method block_reason]).
 const REASON_SAME_TYPE := "Needs a different type"
 ## Why the cauldron refuses a card outright ([method block_reason]): only single-colour cards go in (ADR
