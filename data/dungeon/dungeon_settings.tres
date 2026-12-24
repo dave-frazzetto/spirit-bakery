@@ -2,7 +2,9 @@
 
 [ext_resource type="Script" uid="uid://dur4n1bsx1onw" path="res://features/dungeon/data_types/dungeon_settings.gd" id="1"]
 [ext_resource type="Resource" path="res://data/ingredients/substance.tres" id="2"]
+[ext_resource type="Resource" path="res://data/dungeon/ingredient_drop_settings.tres" id="3"]
 
 [resource]
 script = ExtResource("1")
 substance = ExtResource("2")
+ingredient_drops = ExtResource("3")

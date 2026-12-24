@@ -10,10 +10,7 @@
 [ext_resource type="PackedScene" path="res://features/dungeon/world/exit_door.tscn" id="door"]
 [ext_resource type="Script" path="res://features/dungeon/world/feature_spot.gd" id="fs"]
 [ext_resource type="Script" path="res://features/dungeon/world/cosmetic_slot.gd" id="cs"]
-[ext_resource type="Script" path="res://core/data_types/ingredient_amount.gd" id="ia"]
 [ext_resource type="Resource" path="res://data/encounters/puffcap_lone.tres" id="e_default"]
-[ext_resource type="Resource" path="res://data/ingredients/butter.tres" id="i_butter"]
-[ext_resource type="Resource" path="res://data/ingredients/frog_eyes.tres" id="i_frog_eyes"]
 
 [sub_resource type="Resource" id="data"]
 script = ExtResource("sd")
@@ -22,14 +19,6 @@ tags = Array[String]([])
 weight = 0.8
 min_level = 1
 max_level = 99
-
-[sub_resource type="Resource" id="a_butter"]
-script = ExtResource("ia")
-ingredient = ExtResource("i_butter")
-
-[sub_resource type="Resource" id="a_frog_eyes"]
-script = ExtResource("ia")
-ingredient = ExtResource("i_frog_eyes")
 
 [node name="Section" type="Node3D"]
 script = ExtResource("rs")
@@ -96,7 +85,6 @@ presses = 1
 color = Color(0.55, 0.36, 0.2, 1)
 decoration = 4
 block_size = Vector2(0.9, 1)
-yields = Array[ExtResource("ia")]([SubResource("a_butter"), SubResource("a_frog_eyes")])
 
 [node name="Cos1" type="Marker3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -2)

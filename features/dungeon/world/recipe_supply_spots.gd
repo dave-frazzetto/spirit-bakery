@@ -2,7 +2,8 @@
 class_name RecipeSupplySpots
 extends Node3D
 ## Gathering spots that always add up to the cheapest recipe of the spell book, whatever the book holds today
-## ([RecipeSupply]). Every [Marker3D] child is a place a spot may stand, used in tree order; [RoomWorld] calls
+## ([RecipeSupply]), but its Substance: that comes from fights only, and the room's guard drops what the recipe needs
+## ([member substance_needed]). Every [Marker3D] child is a place a spot may stand, used in tree order; [RoomWorld] calls
 ## [method build] when it loads the room. The recipes decide what the spots give: nothing here needs editing when they change.
 
 const SPOT_SCENE: PackedScene = preload("res://features/dungeon/world/gathering_spot.tscn")
@@ -17,15 +18,22 @@ const SPOT_SCENE: PackedScene = preload("res://features/dungeon/world/gathering_
 @export var block_size: Vector2 = Vector2(0.9, 1.0)
 
 
-## Places the spots for the cheapest recipe of [param book].
-func build(book: RecipeBook) -> void:
+## Substance the recipe built for needs (the room's guard drops at least this much); 0 before [method build].
+var substance_needed: int = 0
+
+
+## Places the spots for the cheapest recipe of [param book]; [param substance] (the fight-only ingredient) gets no spot.
+func build(book: RecipeBook, substance: IngredientData = null) -> void:
 	var places: Array[Marker3D] = _places()
-	var bundles: Array[Array] = RecipeSupply.split(RecipeSupply.cheapest(book, night.total_slots), ingredients_per_spot, places.size())
+	var recipe: RecipeData = RecipeSupply.cheapest(book, night.total_slots)
+	substance_needed = RecipeSupply.units_of(recipe, substance)
+	var bundles: Array[Array] = RecipeSupply.split(recipe, ingredients_per_spot, places.size(), substance)
 	if bundles.is_empty():
 		push_warning("RecipeSupplySpots: no recipe to supply, or no Marker3D to place a spot at")
 	for i: int in bundles.size():
 		var spot := SPOT_SCENE.instantiate() as GatheringSpot
 		spot.yields.assign(bundles[i])
+		spot.roll_by_depth = false
 		spot.presses = 1
 		spot.color = color
 		spot.decoration = decoration

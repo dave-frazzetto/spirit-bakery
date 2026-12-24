@@ -3,28 +3,28 @@
 [ext_resource type="Script" uid="uid://dt785oseepy3c" path="res://core/data_types/recipe_data.gd" id="1"]
 [ext_resource type="Script" uid="uid://cmtoef37sged6" path="res://core/data_types/ingredient_amount.gd" id="2"]
 [ext_resource type="Texture2D" uid="uid://cgy3jn3se34i0" path="res://assets/art/pastries/dream_cake.png" id="icon_png"]
-[ext_resource type="Resource" path="res://data/ingredients/flour.tres" id="ing_0"]
-[ext_resource type="Resource" path="res://data/ingredients/sugar.tres" id="ing_1"]
-[ext_resource type="Resource" path="res://data/ingredients/glowing_mushroom.tres" id="ing_2"]
-[ext_resource type="Resource" path="res://data/ingredients/spirit_essence.tres" id="ing_3"]
+[ext_resource type="Resource" path="res://data/ingredients/spirit_essence.tres" id="ing_0"]
+[ext_resource type="Resource" path="res://data/ingredients/glowing_mushroom.tres" id="ing_1"]
+[ext_resource type="Resource" path="res://data/ingredients/flour.tres" id="ing_2"]
+[ext_resource type="Resource" path="res://data/ingredients/substance.tres" id="ing_3"]
 
 [sub_resource type="Resource" id="amt_0"]
 script = ExtResource("2")
 ingredient = ExtResource("ing_0")
-amount = 2
 
 [sub_resource type="Resource" id="amt_1"]
 script = ExtResource("2")
 ingredient = ExtResource("ing_1")
-amount = 2
 
 [sub_resource type="Resource" id="amt_2"]
 script = ExtResource("2")
 ingredient = ExtResource("ing_2")
+amount = 2
 
 [sub_resource type="Resource" id="amt_3"]
 script = ExtResource("2")
 ingredient = ExtResource("ing_3")
+amount = 3
 
 [resource]
 script = ExtResource("1")
