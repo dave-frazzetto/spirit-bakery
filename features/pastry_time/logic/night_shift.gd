@@ -5,7 +5,7 @@ extends RefCounted
 ## the pastries, spoils every remaining ingredient into the compost bin, locks
 ## the table for the rest of the day, clears the pending plan and makes today's shop
 ## session available (DayCycle.open_shop, PRD cafe-and-popularity FR-12; no customer is resolved here). Bakery upgrades (BakeryModifiers) add
-## pastries per batch and can keep ingredients from spoiling.
+## pastries per recipe slot and can keep ingredients from spoiling.
 ## Applying the same result twice does nothing the second time.
 
 
@@ -18,7 +18,7 @@ static func apply(result: ShiftResult, balance: RhythmBalance, book: RecipeBook 
 		return
 	result.applied = true
 	var mods: BakeryModifiers = BakeryModifiers.current()
-	result.lines = YieldCalculator.calculate(result.plan, result.grade, balance, mods.extra_yield_per_batch)
+	result.lines = YieldCalculator.calculate(result.plan, result.grade, balance, mods.extra_pastries_per_slot)
 	var reserved: Dictionary[StringName, int] = result.plan.reserved_ingredients()
 	if not GameState.remove_ingredients(reserved):
 		# Should not happen (the plan was checked); consume what is there.

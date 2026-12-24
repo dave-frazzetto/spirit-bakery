@@ -135,7 +135,7 @@ ingredient but skips the reveal.
 ADR `gather-reactions-per-spot-kind-grant-when-the-animation-ends-flush-on-every-exit`. A spot's kind comes from its
 `decoration` (`GatherFxSettings.kind_of`: tree, barrel hoops = barrel, anything else = bush). With
 `RoomWorld.animate_gathering` on (real play: `DungeonRun` sets it, off in instant mode, the prologue and headless) a press
-uses one of the spot's three presses at once (the prompt then shows the next press's +N and the pips left), then plays the kind's reaction: Obi hops and shoots a small bolt
+uses one of the spot's three presses at once, then plays the kind's reaction: Obi hops and shoots a small bolt
 (bush), rises and shoots a bigger one (tree), or hops over, stomps and hops back (barrel); the spot shakes (a tree sways),
 throws leaves, falling leaves or wood chips tinted toward its ingredient's colour, and sounds (`world/gather_fx.gd`:
 pooled particles, bolts and voices). Only the third press ends in a poof and a shrink; the spot is then hidden and walkable,

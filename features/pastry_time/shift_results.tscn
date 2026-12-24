@@ -253,7 +253,7 @@ theme_override_constants/separation = 6
 theme_type_variation = &"TextSmall"
 unique_name_in_owner = true
 layout_mode = 2
-text = "Gold numbers: bonus pastries for a Good shift (+15% per batch)."
+text = "Gold numbers: bonus pastries for a Good shift (+15% per recipe)."
 theme_override_colors/font_color = Color(0.85, 0.9, 0.95, 0.85)
 autowrap_mode = 3
 

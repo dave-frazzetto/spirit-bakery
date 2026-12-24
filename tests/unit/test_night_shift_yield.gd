@@ -1,5 +1,5 @@
 extends GutTest
-## Yield calculator (Night Shift SDD 6, 14.6, required) and shift grading thresholds (12.5).
+## Yield calculator (PRD bake-plan-slots: one line per recipe slot) and shift grading thresholds (12.5).
 
 const K := preload("res://tests/support/night_shift_kit.gd")
 
@@ -10,54 +10,35 @@ func before_each() -> void:
 	_balance = K.balance()
 
 
-func _lines(batches: Array[RecipeData], grade: ShiftResult.Grade) -> Array[YieldLine]:
-	return YieldCalculator.calculate(K.plan(batches), grade, _balance)
+func _lines(pairs: Array, grade: ShiftResult.Grade) -> Array[YieldLine]:
+	return YieldCalculator.calculate(K.plan(pairs), grade, _balance)
 
 
-func test_miss_gives_base_only() -> void:
-	var bun: RecipeData = K.recipe(&"bun", {&"flour": 1}, 2, 10)
-	var lines: Array[YieldLine] = _lines([bun], ShiftResult.Grade.MISS)
+func test_miss_gives_the_planned_pastries_only() -> void:
+	var bun: RecipeData = K.recipe(&"bun", {&"flour": 1})
+	var lines: Array[YieldLine] = _lines([[bun, 10]], ShiftResult.Grade.MISS)
 	assert_eq(lines.size(), 1)
 	assert_eq(lines[0].base, 10)
 	assert_eq(lines[0].bonus, 0)
 	assert_eq(lines[0].total(), 10)
 
 
-func test_good_adds_15_percent_rounded() -> void:
-	var bun: RecipeData = K.recipe(&"bun", {&"flour": 1}, 2, 20)
-	var lines: Array[YieldLine] = _lines([bun], ShiftResult.Grade.GOOD)
-	assert_eq(lines[0].bonus, 3, "20 * 0.15 = 3")
-	assert_eq(lines[0].total(), 23)
+func test_grade_bonus_is_a_rounded_share_of_the_slot_with_at_least_one() -> void:
+	var bun: RecipeData = K.recipe(&"bun", {&"flour": 1})
+	assert_eq(_lines([[bun, 20]], ShiftResult.Grade.GOOD)[0].bonus, roundi(20 * _balance.good_bonus))
+	assert_eq(_lines([[bun, 5]], ShiftResult.Grade.PERFECT)[0].bonus, roundi(5 * _balance.perfect_bonus))
+	assert_eq(_lines([[bun, 1]], ShiftResult.Grade.GOOD)[0].bonus, 1, "minimum 1")
+	assert_eq(_lines([[bun, 1]], ShiftResult.Grade.MISS)[0].bonus, 0, "no minimum on a miss")
 
 
-func test_perfect_adds_30_percent_rounded() -> void:
-	var bun: RecipeData = K.recipe(&"bun", {&"flour": 1}, 2, 10)
-	assert_eq(_lines([bun], ShiftResult.Grade.PERFECT)[0].bonus, 3, "10 * 0.3 = 3")
-	var cake: RecipeData = K.recipe(&"cake", {&"flour": 1}, 2, 5)
-	assert_eq(_lines([cake], ShiftResult.Grade.PERFECT)[0].bonus, 2, "5 * 0.3 = 1.5 rounds to 2")
-	var tart: RecipeData = K.recipe(&"tart", {&"flour": 1}, 2, 8)
-	assert_eq(_lines([tart], ShiftResult.Grade.PERFECT)[0].bonus, 2, "8 * 0.3 = 2.4 rounds to 2")
-
-
-func test_small_batches_get_at_least_one_bonus() -> void:
-	var bun: RecipeData = K.recipe(&"bun", {&"flour": 1}, 2, 2)
-	assert_eq(_lines([bun], ShiftResult.Grade.GOOD)[0].bonus, 1, "2 * 0.15 = 0.3 rounds to 0, minimum 1")
-	assert_eq(_lines([bun], ShiftResult.Grade.PERFECT)[0].bonus, 1, "2 * 0.3 = 0.6 rounds to 1")
-	assert_eq(_lines([bun], ShiftResult.Grade.MISS)[0].bonus, 0, "no minimum on a miss")
-
-
-func test_batches_of_the_same_recipe_merge_with_bonus_per_batch() -> void:
-	var bun: RecipeData = K.recipe(&"bun", {&"flour": 1}, 2, 2)
-	var cake: RecipeData = K.recipe(&"cake", {&"flour": 1}, 3, 10)
-	var lines: Array[YieldLine] = _lines([bun, cake, bun, bun], ShiftResult.Grade.GOOD)
-	assert_eq(lines.size(), 2, "one line per recipe")
-	assert_eq(lines[0].recipe, bun, "first-appearance order")
-	assert_eq(lines[0].batches, 3)
-	assert_eq(lines[0].base, 6)
-	assert_eq(lines[0].bonus, 3, "minimum 1 applied per batch, not once per line")
-	assert_eq(lines[1].recipe, cake)
-	assert_eq(lines[1].batches, 1)
-	assert_eq(lines[1].total(), 12, "10 + round(1.5) = 10 + 2")
+func test_one_line_per_filled_slot_in_slot_order() -> void:
+	var bun: RecipeData = K.recipe(&"bun", {&"flour": 1})
+	var cake: RecipeData = K.recipe(&"cake", {&"flour": 1})
+	var lines: Array[YieldLine] = _lines([[cake, 2], [bun, 3]], ShiftResult.Grade.MISS)
+	assert_eq(lines.size(), 2)
+	assert_eq(lines[0].recipe, cake)
+	assert_eq(lines[1].recipe, bun)
+	assert_eq(lines[1].total(), 3)
 
 
 func test_empty_plan_has_no_lines() -> void:

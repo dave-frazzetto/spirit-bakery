@@ -1,12 +1,12 @@
 class_name YieldRow
 extends HBoxContainer
-## One pastry line of the results screen (Night Shift SDD 14.2): the pastry icon, its name (and "xN" batches), the
+## One pastry line of the results screen (Night Shift SDD 14.2): the pastry icon, its name, the
 ## base pastries, the grade bonus "+N" in the bonus colour, the "+N" from bakery upgrades
 ## ([member YieldLine.upgrade_bonus]) in [member upgrade_color], "=" and the total. The screen's legend explains
 ## the two "+N". [method show_count] drives the count-up of the reveal: the grade bonus first, then the upgrade
 ## pastries.
 
-## Colour of the pastries added by bakery upgrades (Stand Mixer, Second Oven).
+## Colour of the pastries added by bakery upgrades (Stand Mixer).
 @export var upgrade_color: Color = Color(0.6, 0.85, 1.0)
 ## Tooltip of the grade bonus; {grade} is the grade name.
 @export var bonus_tooltip_format: String = "Bonus pastries for a {grade} shift"
@@ -28,7 +28,7 @@ var _shown_total: int = 0
 func setup(p_line: YieldLine, bonus_color: Color, grade_name: String = "") -> void:
 	line = p_line
 	_icon.set_item(line.recipe)
-	_name.text = line.recipe.display_name + (" x%d" % line.batches if line.batches > 1 else "")
+	_name.text = line.recipe.display_name
 	_base.text = str(line.base)
 	_bonus.add_theme_color_override(&"font_color", bonus_color)
 	_bonus.visible = line.bonus > 0

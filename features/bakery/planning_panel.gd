@@ -6,12 +6,16 @@ extends BakeryPanel
 ## jump to a section, the arrows page through every section in turn (each move plays the page turn), and the book
 ## always opens on the first recipe page.
 ##
-## - Recipes: the recipe rows as spells (paged); the stage is the cauldron inside the ring of night-slot runes with
-##   "Tonight's incantation" under it (plan lines, reserved ingredients, Brew and its confirm popup).
-##   Night Shift SDD 11, 11.8b, 16.1, 16.3. All plan changes (click, drag in, X, drag out) go through one
-##   [ShiftPlanner], built from a snapshot of GameState.ingredients on [method open]. Nothing in GameState changes
-##   until Brew, which stores the plan in GameState.pending_shift and routes to the pastry time scene. Cold cauldron
-##   (GameState.shift_locked): read only, the cauldron drawn cold, Brew disabled. Only the recipes whose ingredients
+## - Recipes (PRD bake-plan-slots, ADR the-bake-plan-is-recipe-slots-with-counts): an open book of two pages. The
+##   left page lists the known recipes as spells (paged): pastry icon, name, what one pastry takes, its price and how
+##   many the pantry covers. The right page holds the cauldron as a faint underlay with tonight's recipe slots on top
+##   (3, the Second Oven adds one: [method DayCycle.plan_slots]), each a recipe with minus, count and plus, then the
+##   plan's total (pastries and their worth) and Start baking. Under the book the pantry strip shows every discovered
+##   ingredient and what the plan leaves of it; hovering a recipe lights its ingredients there, the short ones red.
+##   All plan changes (double click, drag in, plus, minus, drag out) go through one [BakePlanner], built from a
+##   snapshot of GameState.ingredients on [method open]. Nothing in GameState changes until Start baking, which stores
+##   the plan in GameState.pending_shift and routes to the pastry time scene. Cold cauldron (GameState.shift_locked):
+##   read only, the cauldron drawn cold, Start baking disabled. Only the recipes whose ingredients
 ##   have all been discovered are on the page ([RecipeDiscovery], PRD ingredient-discovery): a new game opens an empty
 ##   book, and a recipe that became known appears on the next opening, one at a time with the tab reveal's unfurl and
 ##   sparkles, then glows with a "new" mark until the player looks at it.
@@ -36,7 +40,7 @@ signal shift_started(plan: ShiftPlan)
 const PASTRY_TIME_SCENE := &"pastry_time"
 const ROW_SCENE: PackedScene = preload("res://features/bakery/recipe_row.tscn")
 const ITEM_ICON_SCENE: PackedScene = preload("res://core/ui/item_icon.tscn")
-const LINE_SCENE: PackedScene = preload("res://features/bakery/plan_line.tscn")
+const SLOT_SCENE: PackedScene = preload("res://features/bakery/plan_slot_view.tscn")
 ## Stable names of the highlightable areas.
 const AREA_RECIPE_LIST := &"recipe_list"
 const AREA_PLAN := &"plan_area"
@@ -51,23 +55,18 @@ const SECTION_COUNT := 4
 
 ## Designer-ordered list of recipes to show.
 @export var book: RecipeBook = preload("res://data/recipe_book.tres")
-## Night configuration (total slots).
-@export var night_config: NightConfig = preload("res://data/night_shift/night_config.tres")
 ## Seconds the open animation takes (fade and grow).
 @export_range(0.0, 1.0, 0.01) var appear_time: float = 0.22
 ## Scale the panel grows from when it opens.
 @export_range(0.5, 1.0, 0.01) var appear_from_scale: float = 0.94
-## Plan box text while the plan is empty; and once today's baking is done (read-only book).
-@export var empty_plan_text: String = "Drop spells here or into the cauldron to weave them into tonight's baking"
-@export var locked_plan_text: String = "The cauldron is cold: no more spells until tomorrow"
 ## Recipe page text while no recipe is known yet.
 @export var empty_book_text: String = "No spells yet. Bring new ingredients home from the dungeon and their recipes will appear here."
 ## Seconds between two recipes appearing in a row.
 @export_range(0.0, 2.0, 0.05) var recipe_reveal_gap: float = 0.25
-## Size of the cauldron inside the rune ring, as a fraction of the ring's box (the ring grows with the free room).
-@export_range(0.2, 0.9, 0.01) var cauldron_fraction: float = 0.56
-## Count under the rune ring; %d used, %d total.
-@export var slots_format: String = "Night slots %d/%d"
+## The plan's total under the slots; %d pastries, %d Obols (the coin icon follows).
+@export var totals_format: String = "%d pastries, worth %d"
+## The same for exactly one pastry.
+@export var totals_one_format: String = "%d pastry, worth %d"
 
 @export_group("Sections")
 ## Page title of each section (Recipes, Familiars, Upgrades, Hexes).
@@ -95,7 +94,9 @@ const SECTION_COUNT := 4
 ## One row per recipe, in book order.
 var rows: Array[RecipeRow] = []
 
-var _planner: ShiftPlanner = null
+var _planner: BakePlanner = null
+## The recipe under the pointer (its ingredients lit in the pantry strip), or null.
+var _hovered: RecipeData = null
 var _locked: bool = false
 var _pantry_empty: bool = true
 var _areas: Dictionary[StringName, Control] = {}
@@ -104,8 +105,6 @@ var _turn_tween: Tween = null
 var _section: int = SECTION_RECIPES
 ## Page shown inside the current section (0-based).
 var _section_page: int = 0
-## Ingredient id -> display name, from the book's recipes (for the reserved line).
-var _ingredients: Dictionary[StringName, IngredientData] = {}
 var _tab_ribbons: Array[Control] = []
 var _tab_buttons: Array[Button] = []
 var _revealing_recipes: bool = false
@@ -135,19 +134,14 @@ var _revealing_recipes: bool = false
 @onready var _upgrades_stage: Control = %UpgradesStage
 @onready var _familiar_stage: FamiliarStage = %FamiliarStage
 @onready var _cauldron: Cauldron = %StageCauldron
-@onready var _cauldron_drop: PlanDropBox = %CauldronDrop
-@onready var _plan_box: PlanDropBox = %PlanBox
-@onready var _lines_box: GridContainer = %PlanLines
-@onready var _empty_hint: Label = %EmptyPlanHint
-@onready var _runes: SlotRunes = %SlotRunes
-@onready var _slots_label: Label = %SlotsLabel
-@onready var _reserved_box: HFlowContainer = %ReservedBox
+@onready var _plan_area: PlanDropBox = %PlanArea
+@onready var _slots_box: VBoxContainer = %PlanSlots
+@onready var _totals: Control = %Totals
+@onready var _totals_label: Label = %TotalsLabel
+@onready var _pantry_strip: PantryStrip = %PantryStrip
 @onready var _spoil_note: Label = %SpoilNote
 @onready var _pastry_button: Button = %PastryTimeButton
 @onready var _lock_note: Label = %LockNote
-@onready var _confirm: Control = %ConfirmPopup
-@onready var _confirm_back: Button = %ConfirmBackButton
-@onready var _confirm_start: Button = %ConfirmStartButton
 
 
 func _ready() -> void:
@@ -157,11 +151,9 @@ func _ready() -> void:
 		row.set_recipe(recipe)
 		row.add_requested.connect(add_recipe)
 		row.looked_at.connect(_on_recipe_looked_at)
+		row.hovered.connect(_on_recipe_hovered)
 		_rows_box.add_child(row)
 		rows.append(row)
-		for part: IngredientAmount in recipe.ingredients:
-			if part != null and part.ingredient != null:
-				_ingredients[part.ingredient.id] = part.ingredient
 	_tab_ribbons.assign([%RecipesTab, %FamiliarsTab, %UpgradesTab, %HexesTab])
 	_tab_buttons.assign([%RecipesTabButton, %FamiliarsTabButton, %UpgradesTabButton, %HexesTabButton])
 	_prev_page.pressed.connect(turn_page.bind(-1))
@@ -170,8 +162,8 @@ func _ready() -> void:
 		_tab_buttons[i].pressed.connect(open_section.bind(i))
 	_upgrades_book.pages_changed.connect(_on_section_pages_changed)
 	appeared.connect(_on_appeared)
-	# An upgrade bought in the book can change what the plan fills (extra pastries per batch).
-	EventBus.bakery_upgrades_changed.connect(_refresh)
+	# An upgrade bought in the book can add a recipe slot (the Second Oven).
+	EventBus.bakery_upgrades_changed.connect(_on_upgrades_changed)
 	_familiars_book.familiar_selected.connect(_familiar_stage.show_familiar)
 	_familiar_stage.show_familiar(_familiars_book.selected())
 	_hexes_book.copy_selected.connect(_hexes_stage.show_copy)
@@ -180,16 +172,11 @@ func _ready() -> void:
 	_hex_confirm_yes.pressed.connect(confirm_hex)
 	_hex_confirm.hide()
 	_turn_sheet.hide()
-	_plan_box.recipe_dropped.connect(add_recipe)
-	_cauldron_drop.recipe_dropped.connect(add_recipe)
-	_runes.resized.connect(_fit_cauldron)
+	_plan_area.recipe_dropped.connect(add_recipe)
 	_pastry_button.pressed.connect(press_pastry_time)
-	_confirm_back.pressed.connect(confirm_back)
-	_confirm_start.pressed.connect(confirm_start)
 	_window.resized.connect(func() -> void: _window.pivot_offset = _window.size * 0.5)
-	_confirm.hide()
 	_areas[AREA_RECIPE_LIST] = _recipe_section
-	_areas[AREA_PLAN] = %PlanArea
+	_areas[AREA_PLAN] = _plan_area
 	_areas[AREA_PASTRY_TIME] = _pastry_button
 	_show_section()
 	super._ready()
@@ -202,8 +189,9 @@ func open() -> void:
 	for id: StringName in GameState.ingredients:
 		if GameState.ingredients[id] > 0:
 			_pantry_empty = false
+	_hovered = null
+	_pantry_strip.setup(_discovered_ingredients())
 	_planner = _new_planner(GameState.ingredients)
-	_confirm.hide()
 	_cauldron.set_hot(not _locked)
 	_upgrades_book.reset()
 	_familiars_book.select_default()
@@ -225,7 +213,6 @@ func open() -> void:
 
 ## Closing discards the plan; nothing is consumed (SDD 11.5).
 func close() -> void:
-	_confirm.hide()
 	_planner.clear()
 	_tab_reveal.stop_all(_tab_ribbons)
 	_tab_reveal.stop_all(_row_controls())
@@ -234,49 +221,40 @@ func close() -> void:
 
 #region Test-facing API (also used by the tour, read only)
 ## The planner behind the screen (read it; change the plan through the methods below).
-func planner() -> ShiftPlanner:
+func planner() -> BakePlanner:
 	return _planner
 
 
-## Adds one batch of [param recipe] (the path double click and drag share). False when it does not fit.
-func add_recipe(recipe: RecipeData) -> bool:
+## Plans one pastry of [param recipe] (the path double click and drag share): its slot's count goes up, or it takes
+## slot [param at] when empty, else the first empty one. False when it cannot be planned.
+func add_recipe(recipe: RecipeData, at: int = -1) -> bool:
 	if _locked or recipe == null or not RecipeDiscovery.is_known(recipe):
 		return false
 	_on_recipe_looked_at(recipe)
-	return _planner.add(recipe)
+	return _planner.add(recipe, at)
 
 
-## Removes batch [param index] (the path X and drag-out share).
-func remove_batch(index: int) -> void:
+## The plus of slot [param index].
+func plus_slot(index: int) -> bool:
+	return not _locked and _planner.plus(index)
+
+
+## The minus of slot [param index] (at 1 the slot empties).
+func minus_slot(index: int) -> void:
 	if not _locked:
-		_planner.remove_at(index)
+		_planner.minus(index)
 
 
-## Same as clicking Brew: starts the shift, or shows the confirm popup when
-## more could still be added (SDD 16.3). Does nothing while disabled.
+## Empties slot [param index] (a slot dragged out of the plan).
+func clear_slot(index: int) -> void:
+	if not _locked:
+		_planner.clear_slot(index)
+
+
+## Same as clicking Start baking. Does nothing while disabled.
 func press_pastry_time() -> void:
-	if _pastry_button.disabled:
-		return
-	if _planner.could_add_more():
-		_confirm.show()
-		_confirm_back.grab_focus()
-	else:
+	if not _pastry_button.disabled:
 		start_shift()
-
-
-## The popup's "back to planning" button: the plan stays as it was.
-func confirm_back() -> void:
-	_confirm.hide()
-
-
-## The popup's "start anyway" button.
-func confirm_start() -> void:
-	_confirm.hide()
-	start_shift()
-
-
-func is_confirm_open() -> bool:
-	return _confirm.visible
 
 
 ## Stores the plan (ingredients still in the pantry) and routes to pastry time.
@@ -298,9 +276,14 @@ func is_pantry_empty() -> bool:
 	return _pantry_empty
 
 
-## True when at least one recipe could be added right now.
+## True when at least one known recipe could be planned right now.
 func has_addable_recipe() -> bool:
-	return not _locked and _planner.could_add_more()
+	if _locked:
+		return false
+	for recipe: RecipeData in _planner.recipes():
+		if _planner.can_add(recipe):
+			return true
+	return false
 
 
 func get_row(recipe_id: StringName) -> RecipeRow:
@@ -324,12 +307,23 @@ func is_revealing_recipes() -> bool:
 	return _revealing_recipes
 
 
-func plan_lines() -> Array[PlanLine]:
-	var lines: Array[PlanLine] = []
-	for child: Node in _lines_box.get_children():
-		if child is PlanLine:
-			lines.append(child as PlanLine)
-	return lines
+## The slot views on the right page, in slot order.
+func slot_views() -> Array[PlanSlotView]:
+	var views: Array[PlanSlotView] = []
+	for child: Node in _slots_box.get_children():
+		if child is PlanSlotView and not child.is_queued_for_deletion():
+			views.append(child as PlanSlotView)
+	return views
+
+
+## The pantry strip under the book (read by checks and screenshots).
+func pantry_strip() -> PantryStrip:
+	return _pantry_strip
+
+
+## The text of the plan's total.
+func totals_text() -> String:
+	return _totals_label.text
 
 
 func is_pastry_time_enabled() -> bool:
@@ -483,26 +477,24 @@ func highlight_rect(area_name: StringName) -> Rect2:
 #endregion
 
 
-## Esc closes the "bake more?" popup, else the book.
+## Esc closes the hex popup, else the book.
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible or not event.is_action_pressed(&"ui_cancel") or DialogueManager.is_playing():
 		return
 	get_viewport().set_input_as_handled()
 	if _hex_confirm.visible:
 		_hex_confirm.hide()
-	elif is_confirm_open():
-		confirm_back()
 	else:
 		close()
 
 
-## Drops of a plan line anywhere outside the plan box land here: remove it.
+## Drops of a filled slot anywhere outside the plan area land here: empty it.
 func _can_drop_data(_at_position: Vector2, data: Variant) -> bool:
-	return data is Dictionary and (data as Dictionary).get(&"kind") == PlanLine.DRAG_KIND
+	return data is Dictionary and (data as Dictionary).get(&"kind") == PlanSlotView.DRAG_KIND
 
 
 func _drop_data(_at_position: Vector2, data: Variant) -> void:
-	remove_batch(int((data as Dictionary).get(&"index", -1)))
+	clear_slot(int((data as Dictionary).get(&"index", -1)))
 
 
 func _refresh() -> void:
@@ -510,42 +502,80 @@ func _refresh() -> void:
 		return
 	for row: RecipeRow in rows:
 		row.refresh(_planner, _locked)
-	for child: Node in _lines_box.get_children():
-		_lines_box.remove_child(child)
-		child.queue_free()
-	var batches: Array[RecipeData] = _planner.batches()
-	for i: int in batches.size():
-		var line: PlanLine = LINE_SCENE.instantiate() as PlanLine
-		line.setup(batches[i], i, _planner.total_slots())
-		line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		line.remove_requested.connect(remove_batch)
-		_lines_box.add_child(line)
-	_lines_box.visible = not batches.is_empty()
-	_empty_hint.visible = batches.is_empty()
-	_empty_hint.text = locked_plan_text if _locked else empty_plan_text
+	_refresh_slots()
+	var pastries: int = _planner.total_pastries()
+	_totals_label.text = (totals_one_format if pastries == 1 else totals_format) % [pastries, _planner.total_worth()]
+	_totals.visible = not _locked
 	_spoil_note.visible = not _locked
 	_subtitle.visible = not _locked and not shown_rows().is_empty()
-	_runes.set_slots(_planner.used_slots(), _planner.total_slots())
-	_slots_label.text = slots_format % [_planner.used_slots(), _planner.total_slots()]
-	_reserved_box.visible = not _locked
-	_refresh_reserved()
 	_pastry_button.disabled = _locked or _planner.is_empty()
 	_lock_note.visible = _locked
+	var left: Dictionary[StringName, int] = {}
+	for id: StringName in _pantry_strip.icons:
+		left[id] = _planner.remaining_ingredient(id)
+	_pantry_strip.set_counts(left)
+	_refresh_highlight()
 
 
-## One "xN" icon per reserved ingredient, in book order (no text).
-func _refresh_reserved() -> void:
-	for child: Node in _reserved_box.get_children():
-		_reserved_box.remove_child(child)
-		child.queue_free()
-	var reserved: Dictionary[StringName, int] = _planner.reserved_ingredients()
-	for id: StringName in _ingredients:
-		if reserved.get(id, 0) <= 0:
-			continue
-		var icon: ItemIcon = ITEM_ICON_SCENE.instantiate() as ItemIcon
-		icon.icon_size = ItemIcon.IconSize.MEDIUM
-		_reserved_box.add_child(icon)
-		icon.set_item(_ingredients[id], reserved[id])
+## One view per plan slot; rebuilt only when the number of slots changes.
+func _refresh_slots() -> void:
+	var views: Array[PlanSlotView] = slot_views()
+	if views.size() != _planner.slot_count():
+		for view: PlanSlotView in views:
+			_slots_box.remove_child(view)
+			view.queue_free()
+		views.clear()
+		for i: int in _planner.slot_count():
+			var view: PlanSlotView = SLOT_SCENE.instantiate() as PlanSlotView
+			view.minus_requested.connect(minus_slot)
+			view.plus_requested.connect(plus_slot)
+			view.recipe_dropped.connect(add_recipe)
+			_slots_box.add_child(view)
+			views.append(view)
+	for i: int in views.size():
+		views[i].setup(i, _planner.slot(i), _planner.can_plus(i), _locked)
+
+
+## The pantry strip lights the hovered recipe's ingredients, the short ones red.
+func _refresh_highlight() -> void:
+	if _hovered == null:
+		_pantry_strip.clear_highlight()
+		return
+	var ids: Array[StringName] = []
+	ids.assign(GameState.amounts_to_bundle(_hovered.ingredients).keys())
+	_pantry_strip.highlight(ids, _planner.short_ingredients(_hovered))
+
+
+func _on_recipe_hovered(recipe: RecipeData, on: bool) -> void:
+	if on:
+		_hovered = recipe
+	elif _hovered == recipe:
+		_hovered = null
+	_refresh_highlight()
+
+
+## The discovered ingredients, in the order the game lists them (recipe book first).
+func _discovered_ingredients() -> Array[IngredientData]:
+	var out: Array[IngredientData] = []
+	for ingredient: IngredientData in RecipeDiscovery.all_ingredients().values():
+		if RecipeDiscovery.is_discovered(ingredient.id):
+			out.append(ingredient)
+	return out
+
+
+## A bought upgrade may add a slot: the open plan grows, keeping what is planned.
+func _on_upgrades_changed() -> void:
+	if _planner == null or _locked or _planner.slot_count() == DayCycle.plan_slots():
+		_refresh()
+		return
+	var old: BakePlanner = _planner
+	_planner = _new_planner(GameState.ingredients)
+	for i: int in old.slot_count():
+		var kept: PlanSlot = old.slot(i)
+		if not kept.is_empty():
+			for n: int in kept.count:
+				_planner.add(kept.recipe, i)
+	_refresh()
 
 
 ## Shows [param page] of [param section] with the page turn (forward when it lies later in the book).
@@ -567,6 +597,7 @@ func _show_section() -> void:
 	_upgrades_book.visible = _section == SECTION_UPGRADES
 	_familiars_book.visible = _section == SECTION_FAMILIARS
 	_recipe_stage.visible = _section == SECTION_RECIPES
+	_pantry_strip.visible = _section == SECTION_RECIPES
 	_upgrades_stage.visible = _section == SECTION_UPGRADES
 	_familiar_stage.visible = _section == SECTION_FAMILIARS
 	_hexes_book.visible = _section == SECTION_HEXES
@@ -599,14 +630,6 @@ func _update_nav() -> void:
 	_next_page.disabled = current_page() >= page_count() - 1
 
 
-## The cauldron keeps inside the rune ring, whose size follows the room left on the stage.
-func _fit_cauldron() -> void:
-	var box: Vector2 = _runes.size
-	var side: float = floorf(minf(box.x, box.y) * cauldron_fraction)
-	_cauldron.size = Vector2(side, side)
-	_cauldron.position = (box - _cauldron.size) * 0.5
-
-
 ## A purchase changed the number of upgrade pages: keep the page shown valid.
 func _on_section_pages_changed() -> void:
 	if _section == SECTION_UPGRADES:
@@ -634,10 +657,10 @@ func _play_page_turn(step: int) -> void:
 	_turn_tween.chain().tween_callback(_turn_sheet.hide)
 
 
-func _new_planner(inventory: Dictionary) -> ShiftPlanner:
+func _new_planner(inventory: Dictionary) -> BakePlanner:
 	if _planner != null and _planner.changed.is_connected(_refresh):
 		_planner.changed.disconnect(_refresh)
-	var fresh := ShiftPlanner.new(RecipeDiscovery.known(book.recipes), inventory, night_config.total_slots)
+	var fresh := BakePlanner.new(RecipeDiscovery.known(book.recipes), inventory, DayCycle.plan_slots())
 	fresh.changed.connect(_refresh)
 	return fresh
 

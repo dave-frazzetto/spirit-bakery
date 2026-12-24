@@ -12,7 +12,7 @@ var grade: Grade = Grade.MISS
 ## Baking meter level when the song ended, 0..1.
 var final_meter: float = 0.0
 var plan: ShiftPlan
-## One line per recipe (batches merged), in first-appearance order. Filled by NightShift.apply.
+## One line per filled recipe slot, in slot order. Filled by NightShift.apply.
 var lines: Array[YieldLine] = []
 ## Ingredient id -> amount that spoiled into the compost bin. Filled by NightShift.apply.
 var spoiled: Dictionary[StringName, int] = {}

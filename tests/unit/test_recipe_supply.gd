@@ -2,7 +2,6 @@ extends GutTest
 ## The first room's promise: its gathering spots always add up to the cheapest recipe of the spell book, but its
 ## Substance, which the room's guard drops.
 
-const NIGHT: int = 8
 const ROOM_WORLD: PackedScene = preload("res://features/dungeon/world/room_world.tscn")
 const EDGE_ID := &"n0_edge"
 
@@ -17,11 +16,10 @@ func _ingredient(id: StringName) -> IngredientData:
 	return data
 
 
-func _recipe(id: StringName, needs: Dictionary, price: int = 1, slots: int = 2) -> RecipeData:
+func _recipe(id: StringName, needs: Dictionary, price: int = 1) -> RecipeData:
 	var recipe := RecipeData.new()
 	recipe.id = id
 	recipe.walk_in_price = price
-	recipe.slot_cost = slots
 	for key: StringName in needs:
 		var part := IngredientAmount.new()
 		part.ingredient = _ingredient(key)
@@ -40,15 +38,14 @@ func test_cheapest_takes_the_fewest_ingredients_then_the_lower_price() -> void:
 	var big: RecipeData = _recipe(&"big", {&"a": 5}, 1)
 	var dear: RecipeData = _recipe(&"dear", {&"a": 1, &"b": 2}, 9)
 	var cheap: RecipeData = _recipe(&"cheap", {&"c": 3}, 2)
-	assert_eq(RecipeSupply.cheapest(_book([big, dear, cheap]), NIGHT), cheap)
+	assert_eq(RecipeSupply.cheapest(_book([big, dear, cheap])), cheap)
 
 
 func test_cheapest_skips_what_cannot_be_baked() -> void:
-	var long: RecipeData = _recipe(&"long", {&"a": 1}, 1, NIGHT + 1)
 	var empty: RecipeData = _recipe(&"empty", {})
 	var fine: RecipeData = _recipe(&"fine", {&"a": 4})
-	assert_eq(RecipeSupply.cheapest(_book([long, empty, null, fine]), NIGHT), fine)
-	assert_null(RecipeSupply.cheapest(_book([long, empty]), NIGHT))
+	assert_eq(RecipeSupply.cheapest(_book([empty, null, fine])), fine)
+	assert_null(RecipeSupply.cheapest(_book([empty])))
 
 
 func test_split_gives_one_kind_per_spot_in_sets_of_three_and_never_leaves_one_out() -> void:
@@ -111,13 +108,12 @@ func _harvest(world: RoomWorld) -> Dictionary[StringName, int]:
 
 
 func test_the_edge_room_bakes_the_cheapest_recipe_of_any_book() -> void:
-	var night := load("res://data/night_shift/night_config.tres") as NightConfig
 	var books: Array[RecipeBook] = [null,
 			_book([_recipe(&"odd", {&"x": 3, &"y": 2})]),
 			_book([_recipe(&"huge", {&"a": 20, &"b": 11, &"c": 1})])]
 	for book: RecipeBook in books:
 		var world: RoomWorld = _edge(book)
-		var recipe: RecipeData = RecipeSupply.cheapest(DayCycle.book(), night.total_slots)
+		var recipe: RecipeData = RecipeSupply.cheapest(DayCycle.book())
 		assert_not_null(recipe, "the book has a recipe to bake")
 		for spot: GatheringSpot in world.get_gathering_spots():
 			assert_eq(spot.yields.size(), 1, "one kind per spot")
@@ -126,7 +122,7 @@ func test_the_edge_room_bakes_the_cheapest_recipe_of_any_book() -> void:
 		assert_false(pantry.has(substance), "no spot gives substance")
 		# The guard's win pays at least the recipe's substance.
 		pantry[substance] = pantry.get(substance, 0) + world.get_supply_substance()
-		var planner := ShiftPlanner.new([recipe] as Array[RecipeData], pantry, night.total_slots)
+		var planner := BakePlanner.new([recipe] as Array[RecipeData], pantry)
 		assert_eq(planner.block_reason(recipe), &"", "the planner accepts %s" % recipe.id)
 
 

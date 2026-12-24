@@ -21,8 +21,11 @@ extends Resource
 @export var requires: Array[StringName] = []
 
 @export_group("Effects")
-## Pastries added to every baked batch.
-@export_range(0, 20) var extra_yield_per_batch: int = 0
+## Recipe slots added to tonight's bake plan (PRD bake-plan-slots: the Second Oven).
+@export_range(0, 6) var extra_plan_slots: int = 0
+## Pastries added to every filled recipe slot of a bake (the Stand Mixer, switched off: a placeholder effect until it
+## gets a new one).
+@export_range(0, 20) var extra_pastries_per_slot: int = 0
 ## Ingredients no longer spoil into the compost after the night shift.
 @export var ingredients_never_spoil: bool = false
 ## The espresso machine stands behind the shop front's counter: the witch brews drinks in its mini game (PRD

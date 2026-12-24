@@ -12,7 +12,6 @@ func before_each() -> void:
 	_ingredient.id = &"test_flour"
 	_recipe = RecipeData.new()
 	_recipe.id = &"test_bun"
-	_recipe.base_yield = 2
 	var book := RecipeBook.new()
 	book.recipes = [_recipe] as Array[RecipeData]
 	book.ingredients = [_ingredient] as Array[IngredientData]

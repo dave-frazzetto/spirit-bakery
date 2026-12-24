@@ -29,8 +29,8 @@ func test_night_shift_keeps_ingredients_that_do_not_spoil() -> void:
 	book.ingredients = [flour, keep] as Array[IngredientData]
 	var bun: RecipeData = K.recipe(&"bun", {&"flour": 1})
 	GameState.add_ingredients({&"flour": 3, &"goo": 2} as Dictionary[StringName, int])
-	GameState.pending_shift = K.plan([bun] as Array[RecipeData])
-	var result := ShiftResult.new(ShiftResult.Grade.GOOD, 0.8, K.plan([bun] as Array[RecipeData]))
+	GameState.pending_shift = K.plan([[bun, 1]])
+	var result := ShiftResult.new(ShiftResult.Grade.GOOD, 0.8, K.plan([[bun, 1]]))
 	NightShift.apply(result, K.balance(), book)
 	assert_eq(GameState.get_ingredient_count(&"goo"), 2, "goo stays in the pantry")
 	assert_eq(result.spoiled, {&"flour": 2})

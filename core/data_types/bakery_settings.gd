@@ -75,6 +75,10 @@ extends Resource
 ## Seconds the espresso pour takes once brewing starts.
 @export_range(0.1, 30.0, 0.1) var brew_pour_seconds: float = 3.0
 
+@export_group("Bake plan")
+## Recipe slots of tonight's bake plan before upgrades (PRD bake-plan-slots; the Second Oven adds one).
+@export_range(1, 8) var plan_slots: int = 3
+
 @export_group("Spell book tabs")
 ## First day the Familiars tab can be revealed (one tab or tour a day, see BookTabs).
 @export_range(1, 99) var familiars_tab_day: int = 2

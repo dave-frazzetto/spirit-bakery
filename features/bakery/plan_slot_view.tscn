@@ -1,0 +1,119 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://features/bakery/plan_slot_view.gd" id="1"]
+[ext_resource type="PackedScene" path="res://core/ui/item_icon.tscn" id="2"]
+[ext_resource type="Script" path="res://core/ui/coin_icon.gd" id="3"]
+
+[sub_resource type="StyleBoxFlat" id="empty_slot"]
+content_margin_left = 10.0
+content_margin_top = 4.0
+content_margin_right = 8.0
+content_margin_bottom = 4.0
+bg_color = Color(0.98, 0.94, 0.82, 0.35)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.45, 0.3, 0.18, 0.45)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[node name="PlanSlotView" type="PanelContainer"]
+custom_minimum_size = Vector2(0, 96)
+mouse_filter = 0
+theme_type_variation = &"GrimoireBatch"
+script = ExtResource("1")
+empty_style = SubResource("empty_slot")
+
+[node name="HBox" type="HBoxContainer" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="Number" type="Label" parent="HBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(30, 0)
+layout_mode = 2
+theme_type_variation = &"GrimoireHeading"
+text = "1"
+horizontal_alignment = 1
+
+[node name="Filled" type="HBoxContainer" parent="HBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="Icon" parent="HBox/Filled" instance=ExtResource("2")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+icon_size = 1
+
+[node name="Name" type="Label" parent="HBox/Filled"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"GrimoireSpellName"
+text = "Recipe"
+text_overrun_behavior = 3
+
+[node name="MinusButton" type="Button" parent="HBox/Filled"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(56, 56)
+layout_mode = 2
+size_flags_vertical = 4
+tooltip_text = "One pastry less"
+mouse_default_cursor_shape = 2
+theme_type_variation = &"GrimoireNavButton"
+text = "-"
+
+[node name="Count" type="Label" parent="HBox/Filled"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(52, 0)
+layout_mode = 2
+theme_type_variation = &"GrimoireHeadingLarge"
+text = "1"
+horizontal_alignment = 1
+
+[node name="PlusButton" type="Button" parent="HBox/Filled"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(56, 56)
+layout_mode = 2
+size_flags_vertical = 4
+tooltip_text = "One pastry more"
+mouse_default_cursor_shape = 2
+theme_type_variation = &"GrimoireNavButton"
+text = "+"
+
+[node name="Worth" type="HBoxContainer" parent="HBox/Filled"]
+custom_minimum_size = Vector2(96, 0)
+layout_mode = 2
+mouse_filter = 2
+tooltip_text = "What these pastries are worth"
+alignment = 2
+theme_override_constants/separation = 6
+
+[node name="WorthLabel" type="Label" parent="HBox/Filled/Worth"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"GrimoireHeading"
+text = "0"
+
+[node name="Coin" type="Control" parent="HBox/Filled/Worth"]
+custom_minimum_size = Vector2(28, 28)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+script = ExtResource("3")
+
+[node name="EmptyHint" type="Label" parent="HBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"GrimoireNote"
+text = "Drop a recipe here"
+autowrap_mode = 3
