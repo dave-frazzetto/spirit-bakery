@@ -235,10 +235,17 @@ until the economy simulation tunes them.
 ## Encounters
 
 Encounters ramp with the node level (PRD `dreams-card-pool` slice 3, SDD 6 FR-33): a stitched room takes each guard and optional enemy from `data/dungeon/encounter_ramp.tres` (`EncounterRamp`, by map level) and the boss from the boss section; a hand-made room (the edge, the prologue) carries its encounters on its own `WorldEnemy` nodes. There are no per-node encounter lists. The Substance a win gives is per enemy by the fight's role (see "Ingredients by depth"). Rewards (SDD 6 FR-25): there is no guard tier. Every
-Obi level-up (ADR `obi-levels-trigger-card-offers`: bones earned are Obi's EXP, `logic/obi_level.gd`, one offer per level gained, queued in `DungeonRun`) offers cards through `RewardGenerator.generate_offer(level, rng)` with `level` = the node's
-`MapNodeData.level` (the first node is 1); `RewardPool` holds the curve (`uncommon_per_level`, `uncommon_cap`,
-`rare_per_level`, `rare_cap`), each offer slot rolls its rarity on its own (common takes the rest, empty buckets fall back
-down, then up), tokens are never offered. The school weight is kept but has no effect while every card is Dreams.
+Obi level-up (ADR `obi-levels-trigger-card-offers`: bones earned are Obi's EXP, `logic/obi_level.gd`, one offer per level gained, queued in `DungeonRun`) offers cards through `RewardGenerator.generate_offer(level, rng, -1, forced, run.rarity_pity)` with `level` = the node's
+`MapNodeData.level` (the first node is 1, "room N"). Rarity (ADR `reward-rarity-is-a-base-plus-two-pity-counters-clamped-by-a-per-room-ceiling`):
+each chance is `RewardPool`'s base (`uncommon_base`, `rare_base`) plus a step (`uncommon_pity_step`, `rare_pity_step`)
+per count of the run's `RarityPity` (`logic/rarity_pity.gd`: settled offers in a row with no uncommon-or-better / no
+rare; an uncommon or better resets the first, a rare both), clamped by the room's ceiling (`uncommon_ceiling_by_level`,
+`rare_ceiling_by_level`, entry 0 = level 1, the last holds deeper: room 1 commons only, room 2 no rare). The ceiling
+always clamps but the counters keep growing, so the first room whose ceiling opens is boosted. Only the offer finally
+taken or skipped is recorded (`DungeonRun._mark_offered` -> `RunState.mark_level_offered(offer)`): Keen Eye rerolls, the
+bone shop stock (no pity), the miniboss rare pick and the forced Moonlight first offer never move them; saved with the run
+(`uncommon_pity`, `rare_pity`, missing = 0). Each offer slot rolls its rarity on its own (common takes the rest, empty
+buckets fall back down, then up), tokens are never offered. The school weight is kept but has no effect while every card is Dreams.
 
 ## Bones and the shop
 
