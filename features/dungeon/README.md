@@ -124,10 +124,10 @@ Signals: `encounter_triggered(enemy)`, `door_entered(slot)`, `pentagram_entered`
 ADR `gather-reactions-per-spot-kind-grant-when-the-animation-ends-flush-on-every-exit`. A spot's kind comes from its
 `decoration` (`GatherFxSettings.kind_of`: tree, barrel hoops = barrel, anything else = bush). With
 `RoomWorld.animate_gathering` on (real play: `DungeonRun` sets it, off in instant mode, the prologue and headless) a press
-uses the spot at once (no second press, no prompt), then plays the kind's reaction: Obi hops and shoots a small bolt
+uses one of the spot's three presses at once (the prompt then shows the next press's +N and the pips left), then plays the kind's reaction: Obi hops and shoots a small bolt
 (bush), rises and shoots a bigger one (tree), or hops over, stomps and hops back (barrel); the spot shakes (a tree sways),
 throws leaves, falling leaves or wood chips tinted toward its ingredient's colour, and sounds (`world/gather_fx.gd`:
-pooled particles, bolts and voices). The last press ends in a poof and a shrink; the spot is then hidden and walkable,
+pooled particles, bolts and voices). Only the third press ends in a poof and a shrink; the spot is then hidden and walkable,
 the node kept (gone = `presses_left == 0`, restored hidden on Continue). The ingredients are granted when the reaction
 ends (`GatherGrants`, `gathered(bundle, spot, true)`): `DungeonRun` holds the bag count, adds them (Lucky Basket included)
 and flies their `ItemIcon`s into the HUD's bag (`ui/gather_flight.gd`), each landing counting in. Every pending grant is
@@ -198,8 +198,9 @@ In a depth fight the badges that would overlap on screen slide apart, every fram
 2. `WorldEnemy`: set `encounter` (the default fight), `role` (OPTIONAL, GUARD or BOSS), `door_slot` (guard: which exit door
    it blocks, 0..n-1; optional enemies need neither). A guard blocks its door until it is defeated; the boss blocks the
    pentagram.
-3. `GatheringSpot`: label (bush, tree, barrel) and total `presses`; its `decoration` picks how it
-   reacts to a press (see "Gathering reactions"). What one press gives is rolled by the room's depth when the room is
+3. `GatheringSpot`: label (bush, tree, barrel); every spot takes `GatherSpotState.PRESSES` (3) presses, each giving a
+   third of its `yields` (ADR `gathering-spots-take-three-presses-each-giving-a-third`); its `decoration` picks how it
+   reacts to a press (see "Gathering reactions"). What the spot holds (one kind, a multiple of 3) is rolled by the room's depth when the room is
    built (`roll_by_depth`, on by default; see "Ingredients by depth"); only the edge's recipe supply keeps authored `yields`.
 4. `ExitDoor`: its `slot` is the index into the node's `next` links; doors beyond the number of links are hidden, unless
    `dead_end` is set (a prop door: looks closed, never opens, keeps its guard). `RoomLayout.light_scale` dims or brightens a room.
@@ -211,9 +212,10 @@ ADR `ingredients-have-a-rarity-and-gathering-spots-roll-them-by-room-depth`. Eve
 (`IngredientData.rarity`: common, uncommon, rare, exotic; separate from card rarity) and a `gather_weight` among those
 of its rarity. `data/dungeon/ingredient_drop_settings.tres` (`IngredientDropSettings`, named by
 `DungeonSettings.ingredient_drops`) holds the pool spots may give (never Substance), the rarity weights by map level
-(`IngredientDepthRow`, one row per level band), the rolls per spot and the units per roll by rarity. When a room is built
-`RoomWorld` gives every `GatheringSpot` with `roll_by_depth` its yield (`IngredientDrops.roll_spot`, node-free in
-`logic/`), seeded by `RoomWorld.gather_seed` (the host's hash of the run seed, the node id and the room seed) and the
+(`IngredientDepthRow`, one row per level band) and, per row, the weights of a spot holding 3, 6 or 9 units
+(`amount_3` / `amount_6` / `amount_9`). When a room is built `RoomWorld` gives every `GatheringSpot` with
+`roll_by_depth` its yield, one ingredient kind in a multiple of 3 (`IngredientDrops.roll_spot`, node-free in `logic/`;
+three presses of a third each, ADR `gathering-spots-take-three-presses-each-giving-a-third`), seeded by `RoomWorld.gather_seed` (the host's hash of the run seed, the node id and the room seed) and the
 spot's path in the layout, so Continue rebuilds the same yields; the section scenes carry none. Substance comes from fights
 only: every enemy of a won encounter (spawned ones are not in it) drops `substance_optional` / `_guard` / `_miniboss` /
 `_boss` by its fight's role (`IngredientDrops.substance_for`, `DungeonRun.substance_for`). The numbers are placeholders

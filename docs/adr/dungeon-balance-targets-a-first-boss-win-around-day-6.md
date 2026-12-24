@@ -31,6 +31,9 @@ Target, greedy bot, rarest pick, `optional=0.5`, 100 runs a day: day 1 (no star)
 
 Measured at this decision on the hand-made rooms: day 1 51% of combat nodes, boss win rate 0 / 0 / 0 / 1 / 6 / 36 / 56 / 56% on days 1-8 (about 40% of players have won by day 6, 74% by day 7). Re-measured on the stitched rooms with the central generation settings (60 runs a day): day 1 53% of combat nodes, boss win rate 0 / 0 / 0 / 3 / 10 / 48 / 60 / 57%; a run of n1..n5 gathers 28 to 36 ingredients (about 14 flour, 5 sugar, 4 bat wings, 4 frog eyes, 3 mushrooms, 3 butter, 1 spirit essence) plus 4 in the final room.
 
+> Amended 2026-12-24 by ADR `gathering-spots-take-three-presses-each-giving-a-third`: a spot now holds one ingredient kind
+> in a multiple of 3 units and takes exactly three presses of a third each.
+
 ## Consequences
 
 - A new section's spots follow the same yield rule (`build_sections.py`); a retuned `gather_spots` row or presses changes the night's supply, so re-count it.

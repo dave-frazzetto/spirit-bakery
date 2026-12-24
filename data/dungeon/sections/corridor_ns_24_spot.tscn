@@ -81,7 +81,6 @@ width = 6
 [node name="Barrel1" parent="." instance=ExtResource("gs") groups=["well_candidate"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.9, 0, 6)
 label_text = "barrel"
-presses = 1
 color = Color(0.55, 0.36, 0.2, 1)
 decoration = 4
 block_size = Vector2(0.9, 1)
