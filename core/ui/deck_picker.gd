@@ -31,6 +31,8 @@ var _cards: Array[CardData] = []
 var _views: Array[CardView] = []
 ## Indices that cannot be picked (shown dimmed).
 var _disabled: Dictionary[int, bool] = {}
+## Why a disabled index cannot be picked (its tooltip), by index.
+var _reasons: Dictionary[int, String] = {}
 
 
 func _ready() -> void:
@@ -39,12 +41,14 @@ func _ready() -> void:
 	_rebuild()
 
 
-## Shows [param cards]. Indices in [param disabled_indices] are dimmed and not pickable.
-func set_cards(cards: Array[CardData], disabled_indices: Array[int] = []) -> void:
+## Shows [param cards]. Indices in [param disabled_indices] are dimmed and not pickable; [param reasons] (index ->
+## text) says why on hover and on a touch long press ([member CardView.blocked_reason]).
+func set_cards(cards: Array[CardData], disabled_indices: Array[int] = [], reasons: Dictionary[int, String] = {}) -> void:
 	_cards = cards.duplicate()
 	_disabled.clear()
 	for i: int in disabled_indices:
 		_disabled[i] = true
+	_reasons = reasons.duplicate()
 	if is_node_ready():
 		_rebuild()
 
@@ -59,6 +63,8 @@ func _rebuild() -> void:
 		var view: CardView = CARD_VIEW_SCENE.instantiate()
 		view.card = _cards[i]
 		view.dimmed = _disabled.has(i)
+		if _disabled.has(i):
+			view.blocked_reason = _reasons.get(i, "")
 		view.clicked.connect(_on_card_clicked.bind(i))
 		_grid.add_child(wrap_scaled(view, card_scale))
 		_views.append(view)
