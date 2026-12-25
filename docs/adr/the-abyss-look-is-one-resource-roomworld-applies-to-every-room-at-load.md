@@ -55,6 +55,11 @@ matter on phones.
   assembler adds the light in the group `prop_light`, and `RoomWorld` shows at most `max_prop_lights` of them.
 - The edge and prologue rooms drop their hand-made void and glow planes: the cave replaces them.
 
+**Amended** by
+[dungeon scenery is flat drawings](dungeon-scenery-is-flat-pixel-drawings-on-the-3d-ground-with-the-walls-kept-as-invisible-collision.md):
+walls are no longer turned to masonry (`wall_color` is removed); edge walls are not drawn and fog lies over them; inner walls are masonry in
+`EdgeFogSettings.inner_wall_color`.
+
 ## Consequences
 
 - The whole abyss is retuned from one file in the Inspector, without touching a section. A new section gets the look

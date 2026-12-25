@@ -12,6 +12,8 @@ enemies and gathering spots.
 2. Origin = middle of the footprint. One `GroundPatch` (the footprint) with **even** sizes: every corner is on the 1 m grid.
 3. Walls (`WallBlock`) stand **inside** the footprint, 0.5 m thick: four 0.5 m corner blocks and side walls with a **gap at
    every socket** (and 3 m at a door). Never put a wall on the boundary line itself.
+   Walls at the floor's edge are not drawn at run time: they stop the witch, and the edge fog follows them (`features/dungeon/README.md`,
+   "Drawing the dungeon"), so these thickness and position rules still hold.
 4. `SectionSocket` (facing = the way out, north is -z; width 4, 6 or 8) on the boundary, at the middle of the gap. Two
    sockets join when they face each other and have the same width. Corridors and corners have two sockets, hubs three or four,
    chambers, door bays, feature chambers, boss halls and dens exactly one.

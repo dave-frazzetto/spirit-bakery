@@ -1,0 +1,361 @@
+extends Node
+## Screenshot probe for the dungeon's flat scenery (tools/web_shots, runs invisibly in a web build): the edge fog, the
+## gates, the drawn floor, fights, and what the room costs to draw and to build. One part per run (run.mjs stops after
+## 100 s), named in the query; add `&touch=1` for touch mode:
+##   tools/web_shots/build.sh . <out>
+##   node tools/web_shots/run.mjs <out> tools/rooms/dungeon_scenery_probe.gd <png prefix> 1920x1080 "?part=edge"
+## Parts: edge (the abyss edge room: spawn, the two gates closed and open, a fight), room (a stitched room: spawn,
+## corridors, hub, the witch walked into each edge, a fight), gates (each gate view, tried over several run
+## seeds), misc (prologue, the floor with in-memory test tiles, the bakery, load times), one (one view, for other
+## screen shapes).
+
+const SEEDS := 12
+const RUN_SEED := 7
+
+var host: Node
+
+
+func run() -> void:
+	var query: String = str(JavaScriptBridge.eval("location.search", true))
+	for part: String in ["edge", "room", "gates", "misc", "one", "floors"]:
+		if query.contains("part=" + part):
+			await call("_part_" + part)
+
+
+#region Helpers
+func _prepare() -> void:
+	GameState.start_new_game()
+	GameState.set_flag(&"intro_seen")
+	for beat: StoryBeat in StoryBeatLibrary.load_beats():
+		if beat != null and beat.once == StoryBeat.OnceScope.SAVE and beat.once_per == &"":
+			GameState.set_flag(beat.get_once_flag())
+
+
+func _seconds(s: float) -> void:
+	await get_tree().create_timer(s).timeout
+
+
+func _open(payload: Dictionary) -> RoomWorld:
+	_prepare()
+	SceneRouter.goto(&"dungeon", payload)
+	await _seconds(0.3)
+	var run_node: DungeonRun = null
+	for i: int in 600:
+		await get_tree().process_frame
+		run_node = SceneRouter.current_scene_node as DungeonRun
+		if run_node != null and run_node.get_world() != null and run_node.get_state() == DungeonRun.State.EXPLORING:
+			break
+	var world: RoomWorld = run_node.get_world()
+	world.enemies_move = false
+	await _seconds(0.8)
+	return world
+
+
+## Stands the witch at [param at] with nothing reacting to her, lets the camera settle and saves a shot.
+func _view(world: RoomWorld, at: Vector3, shot_name: String) -> void:
+	world.set_exploring(false)
+	world.teleport_witch(at)
+	world.get_camera().snap()
+	await _seconds(0.5)
+	await host.shot(shot_name)
+
+
+## A map and its stitched rooms for run seed [param seed_value]: [node, next nodes, seed] per room.
+func _rooms_of(seed_value: int) -> Array:
+	var built_map: MapBuilder.Built = MapBuilder.build(load(MapGenerationSettings.DEFAULT_PATH) as MapGenerationSettings, seed_value)
+	var rooms: Array = []
+	if built_map == null:
+		return rooms
+	for node: MapNodeData in built_map.map.nodes:
+		if node.recipe != null:
+			rooms.append([node, built_map.map.get_next_nodes(node.id), seed_value])
+	return rooms
+
+
+func _load_room(world: RoomWorld, room: Array) -> bool:
+	var node: MapNodeData = room[0]
+	var next: Array[MapNodeData] = []
+	next.assign(room[1])
+	var built: RoomBuilder.Built = RoomBuilder.build(node, next.size(), int(room[2]))
+	if built == null:
+		return false
+	world.load_layout(built.layout, node, next, null)
+	world.enemies_move = false
+	world.set_exploring(false)
+	return true
+
+
+func _floor_rects(world: RoomWorld) -> Array[Rect2]:
+	var rects: Array[Rect2] = []
+	for found: Node in world.get_layout().find_all(GroundPatch):
+		var patch := found as GroundPatch
+		if not patch.planks and patch.global_position.y < 0.005:
+			var half := Vector3(patch.size.x * 0.5, 0.0, patch.size.y * 0.5)
+			var box: AABB = patch.global_transform * AABB(-half, half * 2.0)
+			rects.append(Rect2(box.position.x, box.position.z, box.size.x, box.size.z))
+	return rects
+
+
+func _ground(at: Vector2) -> Vector3:
+	return Vector3(at.x, 0, at.y)
+
+
+## A spot [param step_in] metres inside the floor's edge that faces [param outward] (a unit step on the ground), the
+## one farthest from any enemy.
+func _edge_spot(world: RoomWorld, outward: Vector2, step_in: float = 1.6) -> Vector3:
+	var floors: Array[Rect2] = _floor_rects(world)
+	var on_floor: Callable = func(p: Vector2) -> bool:
+		return floors.any(func(r: Rect2) -> bool: return r.has_point(p))
+	var across := Vector2(outward.y, outward.x) * 2.5
+	var best := Vector3.INF
+	var most: float = -1.0
+	for rect: Rect2 in floors:
+		var centre: Vector2 = rect.get_center()
+		var edge: Vector2 = centre + outward * (rect.size * 0.5)
+		for along: float in [-0.3, 0.0, 0.3]:
+			var on_edge: Vector2 = edge + Vector2(outward.y, outward.x).abs() * rect.size * along
+			var at: Vector2 = on_edge - outward * step_in
+			if on_floor.call(on_edge + outward * 1.0) or not [at, at + across, at - across].all(on_floor):
+				continue
+			var clear: float = 20.0
+			for enemy: WorldEnemy in world.get_enemies():
+				clear = minf(clear, enemy.global_position.distance_to(_ground(at)))
+			if clear > most:
+				most = clear
+				best = _ground(at)
+	return best
+
+
+## Walks the witch with the real input into the edge facing [param side] and prints where she stopped.
+func _walk_into(world: RoomWorld, side: Vector2, action: StringName, shot_name: String) -> void:
+	var from: Vector3 = _edge_spot(world, side, 1.8)
+	if from == Vector3.INF:
+		print("no place to walk into side ", side)
+		return
+	world.teleport_witch(from)
+	world.set_exploring(true)
+	Input.action_press(action)
+	await _seconds(1.5)
+	Input.action_release(action)
+	print("%s: walked from %s, stopped at %s" % [shot_name, from, world.get_witch().global_position])
+	world.set_exploring(false)
+	world.get_camera().snap()
+	await _seconds(0.4)
+	await host.shot(shot_name)
+
+
+func _fight(world: RoomWorld, enemy: WorldEnemy, shot_name: String) -> void:
+	world.set_exploring(true)
+	# South of the enemy when there is floor there, else beside or north of it; never inside a wall.
+	var from: Vector3 = enemy.global_position * Vector3(1, 0, 1)
+	for offset: Vector3 in [Vector3(0, 0, 2.5), Vector3(-2.5, 0, 0), Vector3(2.5, 0, 0), Vector3(0, 0, -2.5)]:
+		if _floor_rects(world).any(func(r: Rect2) -> bool:
+				return r.grow(-1.0).has_point(Vector2(from.x + offset.x, from.z + offset.z))):
+			from += offset
+			break
+	world.teleport_witch(from)
+	world.get_camera().snap()
+	world.trigger_encounter(enemy)
+	await _seconds(5.0)
+	print("%s: depth %s" % [shot_name, world.get_fight_plan() != null and world.get_fight_plan().is_depth()])
+	await host.shot(shot_name)
+
+
+func _counts(label: String) -> void:
+	await _seconds(0.4)
+	await RenderingServer.frame_post_draw
+	print("%s: draw calls %d, objects %d, primitives %d" % [label,
+			int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),
+			int(Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME)),
+			int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME))])
+#endregion
+
+
+func _part_edge() -> void:
+	var world: RoomWorld = await _open({})
+	await host.shot("edge_spawn")
+	var doors: Array[ExitDoor] = world.get_doors()
+	var at: Vector3 = (doors[0].global_position + doors[doors.size() - 1].global_position) * 0.5 + Vector3(0, 0, 4.5)
+	var enemy: WorldEnemy = world.get_enemies()[0]
+	enemy.visible = false
+	await _view(world, at, "edge_gates_closed")
+	enemy.visible = true
+	await _fight(world, enemy, "edge_fight")
+	world = await _open({})
+	for found: WorldEnemy in world.get_enemies():
+		world.finish_fight(found, true)
+	await _view(world, at, "edge_gates_open")
+
+
+func _part_room() -> void:
+	var world: RoomWorld = await _open({SceneRouter.KEY_SKIP_TO_GENERATED: true})
+	await host.shot("room_spawn")
+	await _counts("room spawn")
+	var enemies: Array[WorldEnemy] = world.get_enemies()
+	if not enemies.is_empty():
+		await _fight(world, enemies[0], "room_fight")
+	world = await _open({SceneRouter.KEY_SKIP_TO_GENERATED: true})
+	# Corridors and the hub: the longest narrow floor each way and the largest floor, over one map's rooms.
+	var best: Dictionary = {"corridor_ew": [0.0], "corridor_ns": [0.0], "hub": [0.0]}
+	for room: Array in _rooms_of(RUN_SEED):
+		if not _load_room(world, room):
+			continue
+		for r: Rect2 in _floor_rects(world):
+			var found: Dictionary = {"hub": r.get_area()}
+			if r.size.y >= 2.0 and r.size.y <= 6.0 and r.size.x >= r.size.y * 1.5:
+				found["corridor_ew"] = r.size.x
+			if r.size.x >= 2.0 and r.size.x <= 6.0 and r.size.y >= r.size.x * 1.5:
+				found["corridor_ns"] = r.size.y
+			for key: String in found:
+				if float(found[key]) > float(best[key][0]):
+					best[key] = [found[key], room, r.get_center()]
+	for key: String in best:
+		if (best[key] as Array).size() < 3:
+			print("no floor for ", key)
+			continue
+		_load_room(world, best[key][1])
+		await _view(world, _ground(best[key][2]), "room_%s" % key)
+		await _counts(key)
+	_load_room(world, _rooms_of(RUN_SEED)[0])
+	await _walk_into(world, Vector2.DOWN, &"move_down", "room_near_edge")
+	await _walk_into(world, Vector2.UP, &"move_up", "room_far_edge")
+	await _walk_into(world, Vector2.LEFT, &"move_left", "room_west_edge")
+	await _walk_into(world, Vector2.RIGHT, &"move_right", "room_east_edge")
+	for found: Node in world.get_layout().find_all(WallBlock):
+		var wall := found as WallBlock
+		if wall.size.x >= 1.0 and wall.size.z >= 1.0:
+			await _view(world, wall.global_position * Vector3(1, 0, 1) + Vector3(0, 0, 1.4), "room_pillar")
+			break
+
+
+## One shot closed and one open of the first door of each view (side: left and right), over several run seeds.
+func _part_gates() -> void:
+	var world: RoomWorld = await _open({SceneRouter.KEY_SKIP_TO_GENERATED: true})
+	var wanted: Array[String] = ["front", "side_left", "side_right", "low"]
+	for seed_value: int in range(1, SEEDS + 1):
+		for room: Array in _rooms_of(seed_value):
+			if wanted.is_empty() or not _load_room(world, room):
+				continue
+			for door: ExitDoor in world.get_doors():
+				if not door.has_gate():
+					continue
+				var view: int = (door.get_gate_view() as GateView).get_view()
+				var key: String = "front" if view == GateSide.View.FRONT else "low"
+				if view == GateSide.View.SIDE:
+					key = "side_right" if GateSide.is_mirrored(door.global_basis.z) else "side_left"
+				if not wanted.has(key):
+					continue
+				wanted.erase(key)
+				var at: Vector3 = door.global_position + door.global_basis.z * 3.0
+				door.set_open(false)
+				await _view(world, at, "gate_%s_closed" % key)
+				door.set_open(true)
+				await _seconds(0.3)
+				await host.shot("gate_%s_open" % key)
+	print("gate views not found in %d seeds: %s" % [SEEDS, wanted])
+
+
+func _part_misc() -> void:
+	var world: RoomWorld = await _open({SceneRouter.KEY_SKIP_TO_GENERATED: true})
+	var room: Array = _rooms_of(RUN_SEED)[0]
+	_load_room(world, room)
+	world.get_camera().snap()
+	await _seconds(0.5)
+	await host.shot("floor_stone")
+	world.set_floor_tiles(_test_tiles())
+	await _seconds(0.5)
+	print("test tiles active: ", world.get_floor_dressing().is_active())
+	await host.shot("floor_test_tiles")
+	await _counts("floor test tiles")
+	var edge: Vector3 = _edge_spot(world, Vector2.DOWN, 2.0)
+	if edge != Vector3.INF:
+		await _view(world, edge, "floor_test_tiles_near_edge")
+	world.set_floor_tiles(FloorTileSet.new())
+	print("empty set active: ", world.get_floor_dressing().is_active())
+
+	var prologue := load("res://data/dungeon/unique_rooms/prologue_room.tscn") as PackedScene
+	var none: Array[MapNodeData] = []
+	world.load_room(prologue, null, none, null)
+	world.set_exploring(false)
+	world.get_camera().snap()
+	await _seconds(0.6)
+	await host.shot("prologue")
+
+	var worst: float = 0.0
+	var patches: int = 0
+	for other: Array in _rooms_of(RUN_SEED):
+		var from: int = Time.get_ticks_usec()
+		if _load_room(world, other):
+			worst = maxf(worst, (Time.get_ticks_usec() - from) / 1000.0)
+			patches = maxi(patches, world.get_edge_fog().patch_count())
+	print("build and load of each room: worst %.1f ms, most fog patches %d" % [worst, patches])
+	SceneRouter.goto(&"bakery")
+	await _seconds(1.5)
+	await host.shot("bakery")
+
+
+## One shot of the same room per floor group of the real tile set.
+func _part_floors() -> void:
+	var world: RoomWorld = await _open({SceneRouter.KEY_SKIP_TO_GENERATED: true})
+	_load_room(world, _rooms_of(RUN_SEED)[0])
+	world.get_camera().snap()
+	var real: FloorTileSet = world.floor_tiles
+	for group: FloorTileGroup in real.groups:
+		var only: FloorTileSet = real.duplicate() as FloorTileSet
+		var groups: Array[FloorTileGroup] = [group]
+		only.groups = groups
+		world.set_floor_tiles(only)
+		await _seconds(0.5)
+		await host.shot("floor_%s" % group.id)
+	world.set_floor_tiles(real)
+
+
+func _part_one() -> void:
+	var world: RoomWorld = await _open({SceneRouter.KEY_SKIP_TO_GENERATED: true})
+	_load_room(world, _rooms_of(RUN_SEED)[0])
+	world.get_camera().snap()
+	await _seconds(0.6)
+	await host.shot("one")
+
+
+#region Test tiles (coded here, never saved: only to see the floor system work)
+func _tile(id: StringName, fill: Color, line: Color, transparent: bool, salt: int) -> SceneryArt:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = salt
+	var image := Image.create_empty(32, 32, false, Image.FORMAT_RGBA8)
+	image.fill(Color(0, 0, 0, 0) if transparent else fill)
+	for i: int in 60:
+		image.fill_rect(Rect2i(rng.randi_range(2, 28), rng.randi_range(2, 28), 2, 2), line if transparent else fill.lightened(0.15))
+	if not transparent:
+		image.fill_rect(Rect2i(0, 0, 32, 1), line)
+		image.fill_rect(Rect2i(0, 0, 1, 32), line)
+	var art := SceneryArt.new()
+	art.id = id
+	art.texture = ImageTexture.create_from_image(image)
+	return art
+
+
+func _test_tiles() -> FloorTileSet:
+	var tiles := FloorTileSet.new()
+	var base: Array[SceneryArt] = [
+		_tile(&"test_a", Color(0.55, 0.5, 0.65), Color(0.15, 0.1, 0.2), false, 1),
+		_tile(&"test_b", Color(0.45, 0.55, 0.65), Color(0.15, 0.1, 0.2), false, 2),
+		_tile(&"test_c", Color(0.6, 0.45, 0.55), Color(0.15, 0.1, 0.2), false, 3),
+	]
+	var group := FloorTileGroup.new()
+	group.tiles = base
+	var groups: Array[FloorTileGroup] = [group]
+	tiles.groups = groups
+	# The lip: a bright band on the drawing's bottom row, the one at the drop.
+	var lip: SceneryArt = _tile(&"test_lip", Color(0, 0, 0, 0), Color.TRANSPARENT, true, 4)
+	var image := Image.create_empty(32, 32, false, Image.FORMAT_RGBA8)
+	image.fill(Color(0, 0, 0, 0))
+	image.fill_rect(Rect2i(0, 24, 32, 8), Color(0.95, 0.75, 0.3))
+	image.fill_rect(Rect2i(0, 20, 8, 4), Color(0.95, 0.75, 0.3))
+	lip.texture = ImageTexture.create_from_image(image)
+	tiles.lip = lip
+	var overlays: Array[SceneryArt] = [_tile(&"test_moss", Color.TRANSPARENT, Color(0.3, 0.8, 0.4), true, 5)]
+	tiles.overlays = overlays
+	tiles.overlay_chance = 0.12
+	return tiles
+#endregion

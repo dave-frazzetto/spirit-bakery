@@ -384,16 +384,10 @@ decoration = 3
 
 [node name="AbyssEntrance" parent="EntryRoom" instance=ExtResource("4_door")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.6, 0, -41.0)
-closed_color = Color(0.1, 0.04, 0.14, 1)
-open_color = Color(0.03, 0, 0.06, 1)
-wall_color = Color(0.22, 0.17, 0.26, 1)
 
 [node name="AbyssEntranceE" parent="EntryRoom" instance=ExtResource("4_door")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.6, 0, -41.0)
 slot = 1
-closed_color = Color(0.1, 0.04, 0.14, 1)
-open_color = Color(0.03, 0, 0.06, 1)
-wall_color = Color(0.22, 0.17, 0.26, 1)
 
 [node name="StrangeCreature" parent="EntryRoom" instance=ExtResource("6_enemy")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -38.2)

@@ -1,8 +1,8 @@
 class_name AbyssLook
 extends Resource
 ## How the abyss looks (`data/dungeon/abyss_look.tres`), applied by [RoomWorld] to every dungeon room as it loads:
-## the light and fog, the flagstone floors and masonry walls (the sections keep their plain pieces; the look restyles
-## them), the cave round the room ([CaveBackdrop]: cliffs under the floor, spires rising from the pit, far walls,
+## the light and fog, the flagstone floors (the sections keep their plain pieces; the look restyles them; walls are
+## not restyled: fog lies over the ones at the floor's edge, see [EdgeFogSettings]), the cave round the room ([CaveBackdrop]: cliffs under the floor, spires rising from the pit, far walls,
 ## eyes in the dark, drifting motes) and the vignette. Looks only: nothing here changes a room's plan, its fights or a
 ## save. The bakery and the shop front never use it.
 
@@ -25,14 +25,13 @@ extends Resource
 @export_range(0.0, 4.0, 0.05) var glow_intensity: float = 0.9
 @export_range(0.0, 1.0, 0.01) var glow_bloom: float = 0.05
 
-@export_group("Floor and walls")
-## Turn the rooms' floors into flagstones and their walls into masonry.
+@export_group("Floor")
+## Turn the rooms' floors into flagstones.
 @export var restyle_rooms: bool = true
 @export var floor_tint: Color = Color(0.34, 0.31, 0.38)
 @export var moss_color: Color = Color(0.36, 0.06, 0.13)
 @export_range(0.0, 1.0, 0.01) var moss_amount: float = 0.26
 @export_range(0.2, 4.0, 0.05) var slab_metres: float = 0.95
-@export var wall_color: Color = Color(0.27, 0.22, 0.33)
 
 @export_group("Cave")
 ## Build the cave round the room (cliffs, spires, far walls); off: the plain void.

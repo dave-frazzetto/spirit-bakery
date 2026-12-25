@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="FloorTileGroup" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://features/dungeon/data_types/floor_tile_group.gd" id="1"]
+[ext_resource type="Script" path="res://features/dungeon/data_types/scenery_art.gd" id="2"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/floor/floor_grey_1.tres" id="t1"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/floor/floor_grey_2.tres" id="t2"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/floor/floor_grey_3.tres" id="t3"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/floor/floor_grey_4.tres" id="t4"]
+
+[resource]
+script = ExtResource("1")
+id = &"grey"
+display_name = "Grey stone"
+tiles = Array[ExtResource("2")]([ExtResource("t1"), ExtResource("t2"), ExtResource("t3"), ExtResource("t4")])

@@ -14,6 +14,11 @@ extends Node3D
 	set(value):
 		texture = value
 		_rebuild()
+## Draws [member texture] with nearest filtering (a pixel art still stays crisp); off keeps the smooth default.
+@export var pixel_art: bool = false:
+	set(value):
+		pixel_art = value
+		_rebuild()
 ## Animated art (pixel art frames, drawn sharp): animations named idle (looping), attack, hit and death; any of
 ## them may be missing. Used instead of [member texture] when set; the frames' width is [member block_size].x.
 @export var sprite_frames: SpriteFrames:
@@ -404,6 +409,8 @@ func _rebuild() -> void:
 			var body_px := Vector2i(roundi(block_size.x * PIXELS_PER_METRE), roundi(block_size.y * PIXELS_PER_METRE))
 			tex = ImageTexture.create_from_image(PlaceholderPainter.paint(body_px, color, eyes and not facing_away, decoration))
 		(_sprite as Sprite3D).texture = tex
+		_sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST if pixel_art \
+				else BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		tex_size = tex.get_size()
 	_sprite.material_override = art_material
 	_sprite.pixel_size = block_size.x * art_scale / maxf(tex_size.x, 1.0)

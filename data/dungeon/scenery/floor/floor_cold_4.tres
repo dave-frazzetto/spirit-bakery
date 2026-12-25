@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="SceneryArt" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://features/dungeon/data_types/scenery_art.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/art/dungeon/placeholder/floor/floor_cold_4.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"floor_cold_4"
+display_name = "Cold stone, slabs"
+texture = ExtResource("2")
+size_px = Vector2i(32, 32)

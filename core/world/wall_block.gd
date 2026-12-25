@@ -14,13 +14,19 @@ extends StaticBody3D
 		color = value
 		_rebuild()
 
+## Off: the box is not drawn (the dungeon lays fog over its edge walls); it still stops the witch.
+@export var drawn: bool = true:
+	set(value):
+		drawn = value
+		if _mesh != null:
+			_mesh.visible = value
 ## Wooden boards along the wall instead of a plain colour (the bakery, a witch's hut); [member color] tints them.
 @export var planks: bool = false:
 	set(value):
 		planks = value
 		_rebuild()
-## Masonry instead of a plain colour (the abyss: [AbyssLook] turns its walls to stone), drawn by
-## `stone_wall.gdshader` from world coordinates; [member color] colours the blocks.
+## Masonry instead of a plain colour, drawn by `stone_wall.gdshader` from world coordinates; [member color]
+## colours the blocks.
 @export var stone: bool = false:
 	set(value):
 		stone = value
@@ -55,6 +61,7 @@ func _rebuild() -> void:
 	box.size = size
 	_mesh.mesh = box
 	_mesh.position = Vector3(0, size.y * 0.5, 0)
+	_mesh.visible = drawn
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = color
 	mat.roughness = 0.9

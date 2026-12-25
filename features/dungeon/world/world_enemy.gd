@@ -307,6 +307,7 @@ func _rebuild() -> void:
 		actor.name = "Actor%d" % i
 		if enemy != null:
 			actor.texture = enemy.sprite
+			actor.pixel_art = enemy.sprite != null
 			actor.sprite_frames = enemy.sprite_frames
 			actor.art_scale = enemy.sprite_scale
 			actor.color = enemy.placeholder_color
