@@ -11,6 +11,11 @@ script = ExtResource("5")
 flag = &"first_defeat_hint"
 expected = false
 
+[sub_resource type="Resource" id="cond_2"]
+script = ExtResource("5")
+flag = &"first_abandon_hint"
+expected = false
+
 [sub_resource type="Resource" id="action_1"]
 script = ExtResource("3")
 timeline = &"obi_bakery_nudge"
@@ -19,7 +24,7 @@ timeline = &"obi_bakery_nudge"
 script = ExtResource("1")
 id = &"obi_bakery_nudge"
 trigger = &"bakery_entered"
-conditions = Array[ExtResource("4")]([SubResource("cond_1")])
+conditions = Array[ExtResource("4")]([SubResource("cond_1"), SubResource("cond_2")])
 once = 2
 once_flag = &"bakery_nudge_seen"
 actions = Array[ExtResource("2")]([SubResource("action_1")])

@@ -19,6 +19,12 @@ func run_instant(director: BeatRunner) -> void:
 	await run(director)
 
 
+## True when [method run] never waits and shows nothing (a flag). A moment whose beats are all immediate plays at once,
+## even while other beats are playing or being cancelled.
+func is_immediate() -> bool:
+	return false
+
+
 ## Short text for logs and the designer guide.
 func describe() -> String:
 	return get_script().get_global_name()

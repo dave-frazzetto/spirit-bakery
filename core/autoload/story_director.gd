@@ -13,6 +13,8 @@ extends BeatRunner
 ## - Once records are set when a beat STARTS: SAVE scope as a GameState story flag, RUN scope in a set cleared on
 ##   [signal EventBus.run_started].
 ## - A fire that arrives while beats are playing is queued and played after them (first in, first out).
+## - Except a fire whose beats only set flags: it plays before [method fire] returns, never queued, so a host may
+##   announce a moment and leave the scene at once (abandoning a run, right after [method cancel]).
 ## - [method cancel] ends the playing dialogue and drops the queue (the prologue's Skip button).
 ## - It emits [signal EventBus.story_beat_started] / [signal EventBus.story_beat_finished].
 ## - It owns a black fade overlay ([constant FADE_LAYER]: above the game UI, below the dialogue, whose Dialogic
@@ -96,9 +98,14 @@ func fire(trigger: StringName, context: Dictionary = {}) -> void:
 		push_warning("StoryDirector: unknown trigger '%s' (add it to StoryTriggers)" % trigger)
 	# Nothing to play: return at once instead of waiting behind other beats, so one stuck beat can never
 	# hold up hosts whose trigger plays nothing.
-	if select(trigger, context).is_empty():
+	var chosen: Array[StoryBeat] = select(trigger, context)
+	if chosen.is_empty():
 		return
 	var request := _Fire.new(trigger, context.duplicate())
+	if chosen.all(func(beat: StoryBeat) -> bool: return beat.is_immediate()):
+		# Nothing in it waits: the flags are set when this call returns, whatever the queue is doing.
+		await _play(request)
+		return
 	_queue.append(request)
 	if not _pumping:
 		_pump()
