@@ -186,8 +186,9 @@ looking north; the enemies in two rows north of it, at most two in front and two
 order, the back row half a step sideways; the footprint is an L: party rect, enemy rows rect and a bridge), `DEPTH_MIRRORED`
 (the exact x-mirror, for floors only that side fits), `ROW` (the old flat row: allies left, enemies right) and `NONE`
 (nobody moves). No compressed variant: tight corridors fall back. Everyone hops in (`PlaceholderBillboard.play_hop_to`, a
-squash and a `DustPuff`; the whole thing inside `fight_glide_seconds`). In a depth variant the witch and Obi face away
-(`facing_away`: no eyes, the hat stays) and the separate `FightCameraRig` (`core/world/`, the shop and the editor
+squash and a `DustPuff`; the whole thing inside `fight_glide_seconds`). In every variant the witch turns to the middle of
+the enemy group (`WorldWitch.face_vector`, the nearest of 8 drawn directions; she keeps it after the fight). In a depth
+variant Obi faces away (`facing_away`: no eyes) and the separate `FightCameraRig` (`core/world/`, the shop and the editor
 previews never use it) glides the camera to the still home shot (`data/world/fight_camera_settings.tres`: tilt, fov,
 side offset, hop tunables). In `ROW` and `NONE` the camera is exactly the old follow-lens framing for the whole fight.
 Enemy badges stand above their heads in depth (`FightLayoutSettings.enemy_badges_above`), below the feet in the row; the
