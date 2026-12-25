@@ -45,7 +45,8 @@ and 6/6 sequential `tests/run_tests.sh -gselect=test_dialogue_manager`.
      prices (`walk_in_price`), `plan_slots`, Second Oven cost, Good / Perfect bonuses, jinx 70% / x2, cafe
      `cafe_shift_seconds` with arrivals, patience and guest mix, `serve_win_popularity` / `serve_fail_factor`,
      upgrade and star prices. Target: about 20 Obols from an okay day-1 run plus bake.
-3. **Bots and sweep** (`bots-and-sweep.md`)
+3. **Bots and sweep** (`sweep.md`, the playthroughs, soft-lock sweeps and screenshot sweep done; the Pastry Time and cafe
+   bots live in the economy sim, `economy.md`)
    - A timing-bar bot for Pastry Time (bar widths, sweep seconds, the 15-20 s three-slot shift target).
    - A cafe shift bot (what a 120 s shift can serve against the guest numbers).
    - `test_no_soft_lock` through Brood Sac and Brood Queen spawns, `test_full_loop_*`, `test_shop_front_soak`

@@ -105,6 +105,6 @@ func _refresh() -> void:
 	elif not session.is_ready() and not session.partner_has_match():
 		_status_label.text = NO_PARTNER_TEXT
 	elif not session.is_ready():
-		_status_label.text = "Click a card in your deck to fill the highlighted slot (the first card's effects happen first). Only single-colour cards, and the two must be of different colours."
+		_status_label.text = ("Tap" if InputMode.is_touch() else "Click") + " a card in your deck to fill the highlighted slot (the first card's effects happen first). Only single-colour cards, and the two must be of different colours."
 	else:
 		_status_label.text = "Looks good? Both cards stay; the new card joins your deck."

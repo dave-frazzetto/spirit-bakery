@@ -27,6 +27,12 @@ func run() -> void:
 			GameState.add_crafted_good(recipe.id, counts[i])
 			i += 1
 	GameState.add_jinxed_good(&"frog_eye_tart", 2)
+	# Enough guests that some are still coming when the clock nears zero (the default few are all served or gone by
+	# then, and the session ends on its own before the last-seconds shot).
+	var settings: BakerySettings = (load("res://data/bakery/bakery_settings.tres") as BakerySettings).duplicate()
+	settings.customers_per_session_base = 40
+	settings.customers_per_session_max = 40
+	DayCycle.bakery_settings_override = settings
 	DayCycle.open_shop()
 	SceneRouter.goto(&"shop_front")
 	var shop: ShopFront = null
@@ -71,3 +77,4 @@ func run() -> void:
 	shop.step_session(15.0)
 	await _seconds(0.8)
 	await host.shot("5_time_up_card")
+	DayCycle.reset_overrides()
