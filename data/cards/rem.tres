@@ -7,7 +7,7 @@
 
 [sub_resource type="Resource" id="Resource_j2kyu"]
 script = ExtResource("2_e4gfl")
-cost = 4
+cost = 1
 target = 1
 
 [sub_resource type="Resource" id="Resource_e4gfl"]
@@ -16,14 +16,15 @@ extra_hits_per = 6
 
 [sub_resource type="Resource" id="Resource_35did"]
 script = ExtResource("2_j2kyu")
+amount = 1
 extra_hits_per = 6
 if_paid = true
 
 [resource]
 script = ExtResource("3_e4gfl")
 display_name = "R.E.M."
-kind = 3
 description = "Eyes darting faster with every step of the dream."
+kind = 3
 school = 1
 rarity = 1
 cost = 1

@@ -1,5 +1,5 @@
 join obi (default) rightmost
-obi: Look, the moon is out! Every card I cast fills it by one, and the replays in a sequence count too. It has room for 10.
-obi: A "Spend" card pays from the glowing part. What it pays turns silver and stays locked, taking up room, while that card is in the sequence.
+obi: Look, the moon is out! Every card I cast fills it by one, and the replays in a sequence count too. It has room for 6.
+obi: A "Spend" card pays from the glowing part. What it pays locks the top of the moon in silver, so it holds less while that card is in the sequence.
 obi: If the sequence breaks, the silver frees up again. The glowing part stays!
 obi: But at the end of your turn the whole moon empties, so spend it while you can.

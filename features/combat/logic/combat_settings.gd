@@ -41,8 +41,8 @@ extends Resource
 ## pay from it, only the end of her turn empties it). Null = a plain [MoonlightStatus] with id `moonlight`.
 @export var moonlight: MoonlightStatus
 ## Most Moonlight the reserve meter holds at once, free plus locked (what the sequence's spenders paid); a gain with no
-## room left is lost. 0 = no cap.
-@export_range(0, 999) var moonlight_cap: int = 10
+## room left is lost. 0 = no cap. No card asks for more ([method CardData.moonlight_price]).
+@export_range(0, 999) var moonlight_cap: int = 6
 ## Moonlight added after each resolution of a player card in the sequence (first play, replays, echoes; FR-1).
 @export_range(0, 99) var moonlight_per_resolution: int = 1
 @export_group("")

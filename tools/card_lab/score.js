@@ -1,7 +1,7 @@
 // Card Lab rules: CSV and effect parsing, a small turn simulator and the SCORE formula. No DOM in here, so it also runs in
 // a Web Worker (the page) and in Node (checks). It is a simplified copy of features/combat/logic, not the engine: enemy
 // block, shield charges, Poison, the block cut of Frail, Sleep and spores are left out. Moonlight is the reserve meter of
-// PRD new-moonlight-meter: +1 after each resolution of a card up to the room left (cap 10, free plus locked), a spender
+// PRD new-moonlight-meter: +1 after each resolution of a card up to the room left (cap 6, free plus locked), a spender
 // pays once when played from FREE Moonlight and its cost stays locked while its card is in the sequence, its paid effects
 // fire on every replay; a break frees the locked room and keeps the free Moonlight; the end of the turn empties the meter.
 (function (root) {
@@ -119,7 +119,7 @@
     boss: { label: "Boss", note: "the Brood Queen alone", enemies: [[95, [0, 11, 3], [15, 4, 15]]] },
   };
   const HAND = 4, MANA = 3, HEALTH = 40, MAX_TURNS = 8, RECOIL_MAX = 6, NODE_LIMIT = 260;
-  const MOONLIGHT_CAP = 10;  // CombatSettings.moonlight_cap (free plus locked); every resolution of a card adds 1
+  const MOONLIGHT_CAP = 6;  // CombatSettings.moonlight_cap (free plus locked); every resolution of a card adds 1
 
   function rng(seed) {
     return () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -499,7 +499,7 @@
   // chance to pay of the game's spend costs (the mean drop of payChance per extra Moonlight, 0.133 now against 0.077).
   const MOON_PHASE_PRICE = 0.85;
   // The meter a card sees when it is played (and pays) in a clean chain from empty with nothing locked: 1st card 0, 2nd 1,
-  // 3rd 3, 4th 6, 5th the cap (10). Only shown in the line's words; the chance itself walks every chain of the turn.
+  // 3rd 3, 4th 6, 5th the cap (6). Only shown in the line's words; the chance itself walks every chain of the turn.
   const METER = [0, 1, 3, 6, MOONLIGHT_CAP];
   // Share of turns with at least 1, 2, 3, 4, 5 cards played (combat sim, starter deck, STRONG 100/100/99/81/27% and
   // GREEDY 100/97/90/61/14%, rounded between them): a spend that needs the 5th card is rarely reached.

@@ -7,14 +7,14 @@
 
 [sub_resource type="Resource" id="Resource_ps6pc"]
 script = ExtResource("2_x8cb1")
-cost = 5
+cost = 6
 target = 1
 
 [sub_resource type="Resource" id="Resource_x8cb1"]
 script = ExtResource("3_lr5sb")
-amount = 3
+amount = 5
 multiplier = 5
-paid_bonus = 3
+paid_bonus = 6
 
 [resource]
 script = ExtResource("4_8vl5w")

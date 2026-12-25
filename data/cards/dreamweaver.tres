@@ -11,7 +11,7 @@ target = 1
 
 [sub_resource type="Resource" id="Resource_x2v5p"]
 script = ExtResource("2_x2v5p")
-cost = 5
+cost = 3
 target = 1
 
 [sub_resource type="Resource" id="Resource_oycd4"]

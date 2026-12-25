@@ -7,12 +7,12 @@
 
 [sub_resource type="Resource" id="Resource_gsbtx"]
 script = ExtResource("2_0jcrp")
-cost = 5
+cost = 3
 target = 1
 
 [sub_resource type="Resource" id="Resource_0jcrp"]
 script = ExtResource("3_3qrwb")
-amount = 5
+amount = 4
 multiplier = 1
 if_paid = true
 

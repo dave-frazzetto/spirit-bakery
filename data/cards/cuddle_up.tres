@@ -4,16 +4,22 @@
 [ext_resource type="Script" path="res://features/combat/effects/gain_shield_effect.gd" id="2_hfta7"]
 [ext_resource type="Script" path="res://features/combat/effects/spend_moonlight_effect.gd" id="2_jmgxq"]
 [ext_resource type="Script" path="res://core/data_types/card_data.gd" id="3_hhfad"]
+[ext_resource type="Script" path="res://features/combat/effects/block_effect.gd" id="3_pp2f8"]
 
-[sub_resource type="Resource" id="Resource_jmgxq"]
+[sub_resource type="Resource" id="Resource_1pw2m"]
 script = ExtResource("2_jmgxq")
-cost = 5
+cost = 3
 target = 1
 
-[sub_resource type="Resource" id="Resource_hhfad"]
+[sub_resource type="Resource" id="Resource_71m28"]
+script = ExtResource("3_pp2f8")
+amount = 3
+target = 1
+
+[sub_resource type="Resource" id="Resource_mk1xa"]
 script = ExtResource("2_hfta7")
 target = 1
-paid_bonus = 1
+if_paid = true
 
 [resource]
 script = ExtResource("3_hhfad")
@@ -24,4 +30,4 @@ school = 1
 rarity = 1
 cost = 2
 target_rule = 1
-effects = Array[ExtResource("1_hfta7")]([SubResource("Resource_jmgxq"), SubResource("Resource_hhfad")])
+effects = Array[ExtResource("1_hfta7")]([SubResource("Resource_1pw2m"), SubResource("Resource_71m28"), SubResource("Resource_mk1xa")])

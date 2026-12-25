@@ -28,7 +28,7 @@ extends RefCounted
 
 const MAX_COST := 9
 ## The Moonlight cap when the combat settings cannot be read.
-const DEFAULT_GATE_CAP := 15
+const DEFAULT_GATE_CAP := 6
 const COMBAT_SETTINGS_PATH := "res://data/combat/combat_settings.tres"
 
 
