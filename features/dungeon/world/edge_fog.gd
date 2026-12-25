@@ -37,6 +37,8 @@ func build(patches: Array[EdgeFogPlan.Patch], settings: EdgeFogSettings, void_co
 		multi.set_instance_custom_data(slot, Color(patch.core.size.x * 0.5, patch.core.size.y * 0.5, offset.x, offset.y))
 	var material := ShaderMaterial.new()
 	material.shader = SHADER
+	# Under every other see-through thing (dust, wards, names): the fog lies on the ground.
+	material.render_priority = -1
 	material.set_shader_parameter(&"void_color", void_color)
 	material.set_shader_parameter(&"density", settings.density)
 	material.set_shader_parameter(&"reach", settings.feather)
