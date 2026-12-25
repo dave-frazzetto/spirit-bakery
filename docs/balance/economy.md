@@ -30,9 +30,11 @@ day by day:
 4. **Bake plan.** An exhaustive search over the known recipes and the plan's slots (3, plus 1 with the Second Oven).
    It maximises the worth of the pastries the cafe can sell (about `guests_for(popularity)` + 2), priciest first.
    Every plan is checked against the real `BakePlanner`. Then the leftovers spoil, and Substance is kept.
-5. **Pastry Time.** For each slot, one press lands at a Gaussian offset (the profile's sigma) from the bar's sweet
-   spot. The press is turned into a zone through the real `TimingBar`, and the slot's yield through `YieldCalculator`.
-   Jinxed pastries form their own stack, as in the game.
+5. **Pastry Time.** `BakeBot` (`tests/support/bake_bot.gd`) plays the real `CauldronBake` of each slot's recipe with
+   the profile's hands: it sees the gauges late (reaction), presses early or late (jitter), stirs a little off speed
+   and aims at a point of each zone that wanders. The slot comes out baked or jinxed, through `YieldCalculator`. Jinxed
+   pastries form their own stack, as in the game. (The tables under "Results" predate this: they were run with the
+   timing bar and its bonuses; see "Pastry Time heat and stir" below.)
 6. **Cafe shift.** A bot plays the real `CafeSession` for 120 s:
    - it uses both hands, pastries first, and serves the oldest bubble;
    - walking is measured on the shop's real distances (counter, machine, sink and chairs), at 5.5 m/s with a 1.35
@@ -44,11 +46,11 @@ day by day:
 
 Profiles (`EconomySim.profiles()`):
 
-| profile | turn played by the random bot | optional fights taken | Pastry Time press sigma | step overhead in the cafe | seconds per espresso |
+| profile | turn played by the random bot | optional fights taken | at the cauldron: reaction, press jitter, stir speed error | step overhead in the cafe | seconds per espresso |
 |---|---|---|---|---|---|
-| struggling | 60% | 25% | 0.14 s | 1.2 s | 24 |
-| okay | 30% | 50% | 0.09 s | 0.7 s | 17 |
-| good | 0% | 50% | 0.05 s | 0.35 s | 12 |
+| struggling | 60% | 25% | 0.4 s, 0.13 s, 25% | 1.2 s | 24 |
+| okay | 30% | 50% | 0.3 s, 0.1 s, 20% | 0.7 s | 17 |
+| good | 0% | 50% | 0.2 s, 0.05 s, 10% | 0.35 s | 12 |
 
 A random-bot share of 0.6 drops the rooms cleared on day 1 from 3.1 to about 2.5 per run, which matches "dies
 early". The good player is the route sim's greedy bot, so its stars and day-6 to day-8 results are the ones the combat
@@ -56,7 +58,7 @@ balance (`combat.md`) is measured on.
 
 Tests (invariants only, no data values pinned):
 - `tests/unit/test_economy_sim_rules.gd`: on fixtures, the best plan is legal and uses only owned ingredients, the
-  timing bot's zones follow the sigma, and the cafe bot's shift ends.
+  bake bot bakes a lazy bake and jinxes as its hands get worse, and the cafe bot's shift ends.
 - `tests/integration/test_economy_sim.gd`: on the real data,
   - a short campaign runs;
   - Obols never go negative;
@@ -245,6 +247,34 @@ Before the star step was fixed at 4, a step-5 schedule (6 / 8 / 9 stars on days 
 Inside the economy sim, which counts each campaign's real stars, the good player beats the boss in 25% / 19% / 38%
 of runs on days 6 / 7 / 8 (16 runs each, noisy).
 
+## Pastry Time heat and stir (SDD 14, re-run 2026-12-25)
+
+The bar and its Good / Perfect bonuses are gone, so a shift yields the planned pastries only. Fresh campaigns, 16 per
+profile (seeds 0-15, days 1-8), with no recipe price or amount changed.
+
+| profile | day 1 income mean / median | day 8 income mean | stars days 1-8 | day 8 boss won |
+|---|---|---|---|---|
+| struggling | 25 / 22 | 29 | 0.0 0.8 1.5 2.4 3.2 4.1 4.9 5.4 | 0% |
+| okay | 34 / 31 | 69 | 0.0 1.2 2.4 3.5 5.0 6.1 7.2 7.6 | 0% |
+| good | 39 / 40 | 121 | 0.0 1.4 3.5 5.1 6.6 8.1 9.4 10.1 | 25% |
+
+The day-1 target (about 20 Obols for an okay first run and bake) still holds, so nothing was re-tuned and
+`day_progress.tres` is kept. Three-slot shifts take the bot 12 to 21 s of baking.
+
+One bake alone (`run_economy_sim.gd -- bakes 2000`): share jinxed, and seconds of a clean bake.
+
+| recipe | struggling | okay | good |
+|---|---|---|---|
+| Plain Bun | 0.1%, 4.9 s | 0%, 4.7 s | 0%, 4.5 s |
+| Bat-wing Biscuits | 0.5%, 4.8 s | 0.2%, 4.6 s | 0%, 4.4 s |
+| Larva Milk Custard | 6.1%, 7.7 s | 2.1%, 7.3 s | 0%, 6.6 s |
+| Substance Souffle | 11.2%, 5.7 s | 4.2%, 5.3 s | 0.1%, 5.0 s |
+| Toad-eye Tart | 18.8%, 9.5 s | 9.2%, 8.4 s | 0.1%, 6.9 s |
+| Dream Cake | 49.2%, 20.1 s | 29.5%, 17.2 s | 0.8%, 12.8 s |
+
+The Dream Cake is well over the 6 to 10 s a bake should take for all but a good player: shorten its ring or slow its
+heat first if it feels long by hand.
+
 ## Limits and notes
 
 - The forced first Moonlight offer (`data/dungeon/moonlight_first_offer.tres`: Dream Shield, Moonstruck Glance, Alarm
@@ -257,8 +287,8 @@ of runs on days 6 / 7 / 8 (16 runs each, noisy).
   its plain copy in the route sim.
 - The cafe bot's positions (counter, machine, sink, chairs) are hardcoded from `shop_front.tscn`. Moving the
   furniture needs the constants in `EconomySim` updated.
-- Pastry Time bars are not tuned here (each recipe's bar is untouched). The bot presses with a fixed sigma, so the
-  zones only scale with the profile.
+- Pastry Time bakes are not tuned here (each recipe's numbers are the first hand-set ones). The bake bot is a model of
+  two hands, not a measurement of players: its jinx rates rank the recipes, they do not promise a rate.
 - Ingredients still spoil heavily (10-30 units a day). This keeps the Fridge meaningful, as the owner decided.
 - Substance piles up for good players (about 70 kept by day 8). It never spoils, and a later Substance sink (or a
   Souffle price rise) has room.

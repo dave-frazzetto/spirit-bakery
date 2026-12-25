@@ -27,6 +27,34 @@ extends Resource
 ## Seconds the last result stays before the results screen.
 @export_range(0.0, 3.0, 0.05) var end_hold_sec: float = 0.5
 
+@export_group("Feedback")
+## How much harder the brew bubbles while the ring is filling (0..1, [member Cauldron.boil]).
+@export_range(0.0, 1.0, 0.05) var filling_boil: float = 1.0
+## Strength of the fire's flare on a heat press ([method Cauldron.pulse]).
+@export_range(0.0, 2.0, 0.05) var press_flare: float = 0.4
+
+@export_group("Sounds")
+## Loops while the ring fills; its pitch rises with the ring from [member hum_pitch_min] to [member hum_pitch_max].
+@export var hum_sound: AudioStream
+@export_range(-60.0, 6.0, 0.5) var hum_db: float = -12.0
+@export_range(0.1, 4.0, 0.05) var hum_pitch_min: float = 0.8
+@export_range(0.1, 4.0, 0.05) var hum_pitch_max: float = 1.8
+## Loops while a gauge is in its jinx range; it grows from [member hiss_quiet_db] to [member hiss_db] over the grace.
+@export var hiss_sound: AudioStream
+@export_range(-60.0, 6.0, 0.5) var hiss_quiet_db: float = -20.0
+@export_range(-60.0, 6.0, 0.5) var hiss_db: float = -6.0
+## The sour note of a jinxed batch.
+@export var jinxed_sound: AudioStream
+@export_range(-60.0, 6.0, 0.5) var jinxed_db: float = -4.0
+## The warm chime of a baked batch.
+@export var baked_sound: AudioStream
+@export_range(-60.0, 6.0, 0.5) var baked_db: float = -5.0
+## The fire's puff on a heat press, at a random pitch between the two.
+@export var press_sound: AudioStream
+@export_range(-60.0, 6.0, 0.5) var press_db: float = -12.0
+@export_range(0.1, 4.0, 0.05) var press_pitch_min: float = 0.9
+@export_range(0.1, 4.0, 0.05) var press_pitch_max: float = 1.15
+
 @export_group("Music")
 ## The night shift song: one plain loop (backing stem).
 @export var music: AudioStream

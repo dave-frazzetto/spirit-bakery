@@ -7,6 +7,11 @@ extends Control
 ## with the recipe's own [CauldronBakeData]. The ring full: the pastry pops out "Baked!"; the jinx full: "Jinxed!". There
 ## is no clock and no way to skip a bake. Then the results screen.
 ##
+## Charge and jinx are shown on the cauldron itself: a ring of light around its rim, a harder boil and a rising hum while
+## it fills; green bleeding into the brew, green smoke, a hiss and the gauge in trouble shaking while the jinx builds.
+## Touch mode: the [FirePad] (a tap is a press) and the [StirPad] (circle it; the ladle follows) in the bottom corners,
+## each following its own finger; the mouse does not stir there.
+##
 ## The bake moves only in _process: the game menu pauses the tree, so everything freezes with it and simply goes on after
 ## Resume. The night shift song plays as one plain loop. The menu lists "Abandon the shift" (nothing baked, nothing
 ## consumed).
@@ -61,9 +66,9 @@ static var auto_finish_status: CauldronBake.Status = CauldronBake.Status.RUNNING
 @export var dust_color: Color = Color(0.95, 0.92, 1.0, 0.7)
 ## Label of the game menu's scene action that leaves without baking.
 @export var abandon_text: String = "Abandon the shift"
-## Touch mode: the hint below the stage (the desktop hint is the Hint label's text in the scene).
-@export var touch_hint: String = "Keep both gauges in the bright band    II: menu"
 @export_group("Stir")
+## Where the driven ladle stands before the player has stirred, in degrees (90 = the front of the pot).
+@export_range(-180.0, 180.0) var ladle_start_degrees: float = 90.0
 ## The pot's centre, the point stirring turns around, as a fraction of the cauldron's size.
 @export var stir_centre_ratio: Vector2 = Vector2(0.5, 0.53)
 
@@ -71,7 +76,13 @@ static var auto_finish_status: CauldronBake.Status = CauldronBake.Status.RUNNING
 @onready var _cauldron: Cauldron = %Cauldron
 @onready var _heat_gauge: BakeGauge = %HeatGauge
 @onready var _stir_gauge: BakeGauge = %StirGauge
-@onready var _charge_bar: ProgressBar = %Charge
+@onready var _pads: TouchOnly = %TouchPads
+@onready var _fire_pad: FirePad = %FirePad
+@onready var _stir_pad: StirPad = %StirPad
+@onready var _hum: AudioStreamPlayer = %Hum
+@onready var _hiss: AudioStreamPlayer = %Hiss
+@onready var _result_sound: AudioStreamPlayer = %ResultSound
+@onready var _press_sound: AudioStreamPlayer = %PressSound
 @onready var _recipe_icon: ItemIcon = %RecipeIcon
 @onready var _recipe_name: Label = %RecipeName
 @onready var _progress: Label = %Progress
@@ -82,7 +93,6 @@ static var auto_finish_status: CauldronBake.Status = CauldronBake.Status.RUNNING
 @onready var _pop_icon: ItemIcon = %PopIcon
 @onready var _pop_count: Label = %PopCount
 @onready var _result_label: Label = %ResultLabel
-@onready var _hint: Label = %Hint
 @onready var _title: Control = %Title
 @onready var _title_label: Label = %TitleLabel
 @onready var _title_cauldron: Cauldron = %TitleCauldron
@@ -109,7 +119,6 @@ var _drop_index: int = 0
 var _instant: bool = false
 var _instant_jinxed: Array = []
 var _instant_auto: bool = false
-var _desktop_hint: String = ""
 var _title_tween: Tween
 var _pop_tween: Tween
 var _cauldron_tween: Tween
@@ -130,11 +139,16 @@ func _exit_tree() -> void:
 func _ready() -> void:
 	_keep_pivot_centred(_cauldron)
 	_keep_pivot_centred(_title_cauldron)
-	_desktop_hint = _hint.text
 	_tracker = StirTracker.new(settings.stir_min_radius, settings.stir_max_turns_per_sec)
 	GameMenu.add_scene_action(abandon_text, abandon)
-	InputMode.mode_changed.connect(func(_touch: bool) -> void: _refresh_hint())
-	_refresh_hint()
+	InputMode.mode_changed.connect(func(_touch: bool) -> void: _stop_stirring())
+	_fire_pad.finger_pressed.connect(func(_at: Vector2) -> void: press())
+	_stir_pad.finger_pressed.connect(func(_at: Vector2) -> void: _tracker.reset())
+	_stir_pad.finger_released.connect(func() -> void: _tracker.reset())
+	_pads.hidden_by_owner = true
+	_hum.stream = settings.hum_sound
+	_hiss.stream = settings.hiss_sound
+	_press_sound.stream = settings.press_sound
 	_plan = GameState.pending_shift
 	# A quit mid-shift means it never happened: Continue lands in the bakery, nothing consumed, no autosave here.
 	SaveScenes.register(self, &"pastry_time", func() -> Dictionary: return {}, &"bakery")
@@ -208,6 +222,11 @@ func get_jinx() -> float:
 	return _bake.jinx
 
 
+## The ladle is standing where the player's stirring put it.
+func ladle_angle() -> float:
+	return _cauldron.ladle_angle()
+
+
 ## Ends the shift at once with [param jinxed], one bool per slot (missing ones are baked), builds the result and routes
 ## to the results screen. Works headless with no audio.
 func finish_instantly(jinxed: Array = []) -> void:
@@ -235,7 +254,11 @@ func press() -> bool:
 	if _phase != Phase.BAKES:
 		return false
 	if _bake_state == BakeState.BAKING:
-		_cauldron.pulse(0.4)
+		_cauldron.pulse(settings.press_flare)
+		if _press_sound.stream != null:
+			_press_sound.volume_db = settings.press_db
+			_press_sound.pitch_scale = randf_range(settings.press_pitch_min, settings.press_pitch_max)
+			_press_sound.play()
 		_advance(0.0, 1, 0.0)
 	return true
 
@@ -267,6 +290,11 @@ func hold_levels(heat: float, stir: float) -> void:
 #region Flow
 func _set_phase(phase: Phase) -> void:
 	_phase = phase
+	# The pads are there only while there is something to bake.
+	_pads.hidden_by_owner = phase != Phase.BAKES
+	if phase != Phase.BAKES:
+		_stop_stirring()
+		_stop_loops()
 	phase_changed.emit(phase)
 
 
@@ -341,6 +369,8 @@ func _show_slot(index: int) -> void:
 	_bake = CauldronBake.new(settings.bake_for(slot.recipe), settings)
 	_held = false
 	_tracker.reset()
+	_cauldron.drive_ladle(deg_to_rad(ladle_start_degrees))
+	_cauldron.ring_shown = true
 	_heat_gauge.set_bake(_bake.heat_range())
 	_stir_gauge.set_bake(_bake.stir_range())
 	_update_meters()
@@ -364,8 +394,12 @@ func _process(delta: float) -> void:
 			if _held:
 				return
 			var turns: float = 0.0
-			if _stirring:
+			if _stir_pad.is_held():
+				turns = _tracker.push(_stir_pad.finger_position(), _stir_pad.centre(), _stir_pad.radius(), delta)
+				_cauldron.drive_ladle(_tracker.last_angle())
+			elif _stirring:
 				turns = _tracker.push(_pointer_position, _pot_centre(), _stir_radius(), delta)
+				_cauldron.drive_ladle(_tracker.last_angle())
 			_advance(delta, 0, turns)
 		BakeState.RESULT:
 			var last: bool = _index >= _plan.slots.size() - 1
@@ -384,15 +418,44 @@ func _advance(delta: float, presses: int, turns: float) -> void:
 		_resolve(status == CauldronBake.Status.JINXED)
 
 
+## The gauges, the cauldron's ring, boil and jinx, and the sounds that go with them.
 func _update_meters() -> void:
 	_heat_gauge.set_level(_bake.heat)
 	_stir_gauge.set_level(_bake.stir)
-	_show_charge(_bake.charge)
+	var live: bool = _phase == Phase.BAKES and _bake_state == BakeState.BAKING \
+			and _bake.status == CauldronBake.Status.RUNNING
+	var filling: bool = live and _bake.both_in_zone()
+	_heat_gauge.set_trouble(live and _bake.heat > _bake.heat_range().y, _bake.jinx)
+	_stir_gauge.set_trouble(live and _bake.stir > _bake.stir_range().y, _bake.jinx)
+	_cauldron.charge_ring = _bake.charge
+	_cauldron.ring_draining = live and not filling and _bake.charge > 0.0
+	_cauldron.boil = settings.filling_boil if filling else 0.0
+	_cauldron.jinx_mix = _bake.jinx
+	_loop(_hum, filling, settings.hum_db, lerpf(settings.hum_pitch_min, settings.hum_pitch_max, _bake.charge))
+	_loop(_hiss, live and _bake.in_jinx(), lerpf(settings.hiss_quiet_db, settings.hiss_db, _bake.jinx), 1.0)
 
 
-## The ring's fill, 0..1.
-func _show_charge(value: float) -> void:
-	_charge_bar.value = value
+func _loop(player: AudioStreamPlayer, on: bool, db: float, pitch: float) -> void:
+	if not on or player.stream == null or _instant:
+		player.stop()
+		return
+	player.volume_db = db
+	player.pitch_scale = maxf(pitch, 0.01)
+	if not player.playing:
+		player.play()
+
+
+func _stop_loops() -> void:
+	_hum.stop()
+	_hiss.stop()
+
+
+func _play_result_sound(stream: AudioStream, db: float) -> void:
+	if stream == null or _instant:
+		return
+	_result_sound.stream = stream
+	_result_sound.volume_db = db
+	_result_sound.play()
 
 
 ## Slot [member _index] ended: the pastry pops out of the cauldron.
@@ -400,6 +463,21 @@ func _resolve(jinxed: bool) -> void:
 	_outcomes.append(jinxed)
 	_bake_state = BakeState.RESULT
 	_state_time = 0.0
+	_stop_loops()
+	_heat_gauge.set_trouble(false)
+	_stir_gauge.set_trouble(false)
+	_cauldron.boil = 0.0
+	_cauldron.ring_draining = false
+	if jinxed:
+		_cauldron.charge_ring = 0.0
+		_cauldron.jinx_mix = 1.0
+		_play_result_sound(settings.jinxed_sound, settings.jinxed_db)
+	else:
+		_cauldron.charge_ring = 1.0
+		_cauldron.jinx_mix = 0.0
+		_cauldron.flash_ring()
+		_cauldron.pulse(1.2)
+		_play_result_sound(settings.baked_sound, settings.baked_db)
 	_pop_result(_plan.slots[_index], jinxed)
 	bake_resolved.emit(_index, jinxed)
 
@@ -527,10 +605,12 @@ func _pop_result(slot: PlanSlot, jinxed: bool) -> void:
 	var above: Vector2 = mouth - Vector2(0.0, _cauldron.size.y * 0.35)
 	if jinxed:
 		_puffs.puff(mouth, smoke_color, 34, 1.6, 90.0)
+		_puffs.puff(above, smoke_color, 16, 2.0, 60.0)
 		_wobble_cauldron()
 	else:
 		_fireworks.burst_scale = 0.8
 		_fireworks.spawn(above, baked_color)
+		_puffs.puff(mouth, Color(baked_color, 0.6), 20, 1.3, 120.0)
 		_bounce_cauldron(1.15)
 
 
@@ -553,10 +633,6 @@ func _wobble_cauldron() -> void:
 
 
 #region Input
-func _refresh_hint() -> void:
-	_hint.text = touch_hint if InputMode.is_touch() else _desktop_hint
-
-
 ## The pot's centre on the screen.
 func _pot_centre() -> Vector2:
 	return _stage.get_global_transform() * (_cauldron.position + _cauldron.size * stir_centre_ratio)
@@ -577,11 +653,16 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		if _tracker != null:
 			_stop_stirring()
+	elif what == NOTIFICATION_EXIT_TREE:
+		_stop_loops()
 
 
 ## The left button on the cauldron starts stirring; it goes on wherever the pointer goes until the button is released.
-## Read before the controls, which would otherwise take it (the scene's full-screen root does).
+## Read before the controls, which would otherwise take it (the scene's full-screen root does). Never in touch mode, and
+## never the mouse events made up from a touch: fingers work the pads only.
 func _input(event: InputEvent) -> void:
+	if InputMode.is_touch() or event.device == InputEvent.DEVICE_ID_EMULATION:
+		return
 	var motion := event as InputEventMouseMotion
 	if motion != null:
 		_pointer_position = motion.position

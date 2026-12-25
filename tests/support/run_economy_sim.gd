@@ -6,6 +6,8 @@ extends SceneTree
 ##       replay saved runs, no fight is played; stars are then those of the saved runs] [force=<upgrade id,...>: owned
 ##       from day 1, to see what an upgrade earns] [set=<profile field>:<value>,...: a what-if, e.g. set=mistake_chance:0.5]
 ##   godot --headless --path . -s tests/support/run_economy_sim.gd -- merge <file> <file> ...
+##   godot --headless --path . -s tests/support/run_economy_sim.gd -- bakes [n=2000]   # [BakeBot] alone: jinx rate
+##       and seconds of a clean bake per recipe and profile
 ## Each process prints the tables and one "JSON " line with every day record; merge mode adds the saved outputs of
 ## parallel processes up. Parallel recipe (one process per profile and seed range; the dungeon runs dominate):
 ##   for p in struggling okay good; do for o in 0 8; do
@@ -33,6 +35,13 @@ func _initialize() -> void:
 						list.append_array(part[profile])
 						merged[profile] = list
 		print(sim.call("format", merged))
+		quit()
+		return
+	if args.size() > 0 and args[0] == "bakes":
+		print("recipe | profile | jinxed | s per clean bake | cut off")
+		for row: Dictionary in sim.call("bake_table", int(args[1]) if args.size() > 1 else 2000):
+			print("%s | %s | %.1f%% | %.1f | %d" % [row["recipe"], row["profile"], 100.0 * row["jinx"], row["seconds"],
+					row["capped"]])
 		quit()
 		return
 	var campaigns: int = 10

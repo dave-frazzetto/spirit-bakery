@@ -49,6 +49,10 @@ const ITEM_ICON: PackedScene = preload("res://core/ui/item_icon.tscn")
 @export var clean_glow_color: Color = Color(1.0, 0.82, 0.4)
 @export var jinxed_banner_color: Color = Color(0.55, 0.86, 0.46)
 @export_group("Celebration")
+## Colours of the fireworks: nothing good is drawn in green (SDD 14). Moonlight yellow, link pink, witch purple light,
+## Obi blue light, witch white.
+@export var firework_colors: Array[Color] = [Color(1.0, 0.824, 0.247), Color(0.961, 0.443, 0.675),
+	Color(0.765, 0.608, 0.941), Color(0.561, 0.827, 0.969), Color(0.91, 0.902, 0.961)]
 ## Seconds over which one wave of fireworks (fireworks_clean bursts) goes off; waves repeat.
 @export_range(0.5, 10.0) var fireworks_wave_sec: float = 2.4
 @export_range(0.0, 2.0) var fade_out_sec: float = 0.4
@@ -279,7 +283,10 @@ func _process(delta: float) -> void:
 		return
 	var rng: RandomNumberGenerator = _fireworks.random()
 	_firework_timer = fireworks_wave_sec / _firework_count * rng.randf_range(0.6, 1.3)
-	_fireworks.spawn(Vector2(rng.randf_range(0.08, 0.92) * size.x, rng.randf_range(0.1, 0.55) * size.y))
+	var color := Color(0, 0, 0, 0)
+	if not firework_colors.is_empty():
+		color = firework_colors[rng.randi_range(0, firework_colors.size() - 1)]
+	_fireworks.spawn(Vector2(rng.randf_range(0.08, 0.92) * size.x, rng.randf_range(0.1, 0.55) * size.y), color)
 #endregion
 
 

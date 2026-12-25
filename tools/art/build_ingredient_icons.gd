@@ -1,24 +1,18 @@
 extends SceneTree
 ## Builds the placeholder ingredient icons: assets/art/ingredients/<id>.png, one per data/ingredients/*.tres, each
-## readable at about 48 px and distinct by shape and colour. Substance is the parasite goo: a glossy dark purple blob with
+## readable at about 48 px and distinct by shape and colour. Substance is the parasite goo: a glossy green blob with
 ## ONE eye, also drawn as animation frames in assets/art/ingredients/substance/ (open, look_left, look_right, look_up,
 ## half, closed); substance.png is the still (eye open). Drawing helpers: icon_canvas.gd.
 ## Run: $GODOT --headless --path . -s tools/art/build_ingredient_icons.gd   (then --import so Godot picks the PNGs up)
 
 const Canvas := preload("res://tools/art/icon_canvas.gd")
+const ArtPalette := preload("res://tools/art/art_palette.gd")
 
 const OUT_DIR := "res://assets/art/ingredients/"
 const FRAME_DIR := "res://assets/art/ingredients/substance/"
 
 const OUT := Color(0.24, 0.14, 0.09)
 
-# Substance palette.
-const GOO_OUT := Color(0.09, 0.02, 0.17)
-const GOO := Color(0.26, 0.08, 0.42)
-const GOO_LIGHT := Color(0.4, 0.18, 0.62)
-const GOO_SHINE := Color(0.78, 0.6, 0.97)
-const EYE_WHITE := Color(0.97, 0.94, 0.9)
-const EYE_IRIS := Color(0.72, 0.95, 0.22)
 
 ## substance frame name -> [pupil offset, lid closed fraction 0..1, wobble phase].
 const FRAMES := {
@@ -26,11 +20,8 @@ const FRAMES := {
 	"look_left": [Vector2(-6, 1), 0.0, 0.0],
 	"look_right": [Vector2(6, 1), 0.0, 0.0],
 	"look_up": [Vector2(0, -5), 0.0, 0.0],
-	"look_down": [Vector2(0, 5), 0.0, 0.0],
 	"half": [Vector2(0, 1), 0.5, 0.0],
 	"closed": [Vector2(0, 0), 1.0, 0.0],
-	"wobble_a": [Vector2(0, 0), 0.0, 1.3],
-	"wobble_b": [Vector2(0, 0), 0.0, 2.6],
 }
 
 
@@ -240,6 +231,16 @@ func _essence() -> Image:
 ## One frame of the substance blob: `pupil` offsets the pupil, `lid` is the closed fraction (0 open, 1 shut),
 ## `phase` shifts the outline's wobble.
 func _substance(pupil: Vector2, lid: float, phase: float) -> Image:
+	# Green is the colour of bad things (the enemies' ramp).
+	var palette := ArtPalette.new()
+	var goo_out: Color = palette.named("Parasite green dark")
+	var goo: Color = palette.named("Parasite green shadow")
+	var goo_light: Color = palette.named("Parasite green base")
+	var goo_shine: Color = palette.named("Parasite green light")
+	var eye_white: Color = palette.named("Witch white base")
+	var eye_iris: Color = palette.named("Moonlight yellow base")
+	var pupil_colour: Color = palette.named("Neutral dark")
+	var glint: Color = palette.named("Witch white light")
 	var c := Canvas.new()
 	var centre := Vector2(64, 68)
 	var pts := PackedVector2Array()
@@ -259,22 +260,22 @@ func _substance(pupil: Vector2, lid: float, phase: float) -> Image:
 	var body: PackedVector2Array = pts
 	for d: PackedVector2Array in drips.slice(0, 2):
 		body = Canvas.union(body, d)
-	c.fill(body, GOO, 3.0, GOO_OUT)
-	c.fill(drips[2], GOO, 2.0, GOO_OUT)
+	c.fill(body, goo, 3.0, goo_out)
+	c.fill(drips[2], goo, 2.0, goo_out)
 	# Lower belly lighter, upper left shine.
-	c.fill_clip(Canvas.ellipse(centre + Vector2(6, 26), Vector2(44, 22)), GOO_LIGHT, body)
-	c.fill_clip(Canvas.ellipse(Vector2(34, 42), Vector2(15, 8), -0.7), GOO_SHINE, body)
-	c.fill(Canvas.circle(Vector2(26, 56), 3.2), GOO_SHINE)
-	c.fill_clip(Canvas.ellipse(Vector2(98, 56), Vector2(4, 9), 0.5), Color(0.6, 0.4, 0.85), body)
+	c.fill_clip(Canvas.ellipse(centre + Vector2(6, 26), Vector2(44, 22)), goo_light, body)
+	c.fill_clip(Canvas.ellipse(Vector2(34, 42), Vector2(15, 8), -0.7), goo_shine, body)
+	c.fill(Canvas.circle(Vector2(26, 56), 3.2), goo_shine)
+	c.fill_clip(Canvas.ellipse(Vector2(98, 56), Vector2(4, 9), 0.5), goo_light, body)
 	# The one eye.
 	var eye_c := Vector2(66, 64)
 	var eye_r := Vector2(24, 20)
 	var eye: PackedVector2Array = Canvas.ellipse(eye_c, eye_r)
-	c.fill(eye, EYE_WHITE, 3.0, GOO_OUT)
+	c.fill(eye, eye_white, 3.0, goo_out)
 	var iris_c: Vector2 = eye_c + pupil
-	c.fill_clip(Canvas.circle(iris_c, 12.5), EYE_IRIS, eye)
-	c.fill_clip(Canvas.ellipse(iris_c, Vector2(6, 8.5)), Color(0.05, 0.02, 0.08), eye)
-	c.fill_clip(Canvas.circle(iris_c + Vector2(-3, -4), 2.6), Color(1, 1, 1), eye)
+	c.fill_clip(Canvas.circle(iris_c, 12.5), eye_iris, eye)
+	c.fill_clip(Canvas.ellipse(iris_c, Vector2(6, 8.5)), pupil_colour, eye)
+	c.fill_clip(Canvas.circle(iris_c + Vector2(-3, -4), 2.6), glint, eye)
 	if lid > 0.0:
 		var closed: bool = lid >= 1.0
 		var edge_y: float = eye_c.y - eye_r.y + lid * (eye_r.y * 2.0 + 2.0)
@@ -286,18 +287,18 @@ func _substance(pupil: Vector2, lid: float, phase: float) -> Image:
 			var u: float = 1.0 - i / 10.0
 			lid_poly.append(Vector2(eye_c.x + u * 40.0, edge_y + curve * (1.0 - u * u)))
 		if closed:
-			c.fill(eye, GOO_LIGHT)
+			c.fill(eye, goo_light)
 		else:
-			c.fill_clip(lid_poly, GOO_LIGHT, eye)
+			c.fill_clip(lid_poly, goo_light, eye)
 		# Lid edge line (the closed eye ends up as a dark smiling slit with lashes).
 		var line_pts := PackedVector2Array()
 		for i in 21:
 			var u: float = -1.0 + i / 10.0
 			line_pts.append(Vector2(eye_c.x + u * eye_r.x * 0.95, edge_y + curve * (1.0 - u * u)))
 		for band: PackedVector2Array in Canvas.polyline_band(line_pts, 3.0):
-			c.fill_clip(band, GOO_OUT, eye)
+			c.fill_clip(band, goo_out, eye)
 		if closed:
 			for u: float in [-0.8, -0.4, 0.0, 0.4, 0.8]:
 				var base := Vector2(eye_c.x + u * eye_r.x, edge_y + curve * (1.0 - u * u))
-				c.fill(Canvas.capsule(base, base + Vector2(u * 4.0, 5.0), 2.2), GOO_OUT)
+				c.fill(Canvas.capsule(base, base + Vector2(u * 4.0, 5.0), 2.2), goo_out)
 	return c.finish()

@@ -69,3 +69,66 @@ func test_the_cafe_bot_ends_the_shift_and_sells_only_its_stock() -> void:
 		assert_true(session.is_ended(), "%s: the shift ends" % profile.name)
 		assert_lte(int(result["served"]), 7, "never more pastries served than stocked")
 		assert_gte(int(result["obols"]), 0)
+
+
+## A wide, slowly sinking bake.
+func _lazy_bake() -> CauldronBakeData:
+	var b: CauldronBakeData = NightShiftKit.bake()
+	b.heat_zone_start = 30.0
+	b.heat_zone_end = 85.0
+	b.heat_fall_per_sec = 8.0
+	b.stir_zone_start = 30.0
+	b.stir_zone_end = 85.0
+	b.stir_fall_per_sec = 8.0
+	return b
+
+
+## A sliver of a zone, sinking fast.
+func _twitchy_bake() -> CauldronBakeData:
+	var b: CauldronBakeData = NightShiftKit.bake()
+	b.heat_zone_start = 68.0
+	b.heat_zone_end = 80.0
+	b.heat_fall_per_sec = 24.0
+	b.stir_zone_start = 68.0
+	b.stir_zone_end = 80.0
+	b.stir_fall_per_sec = 18.0
+	return b
+
+
+func _skill(reaction: float, jitter: float, stir_error: float, spread: float) -> BakeBot.Skill:
+	var s := BakeBot.Skill.new()
+	s.reaction = reaction
+	s.press_jitter = jitter
+	s.stir_error = stir_error
+	s.aim = 0.5
+	s.aim_spread = spread
+	return s
+
+
+func _jinxes(bake: CauldronBakeData, skill: BakeBot.Skill, tries: int) -> int:
+	var count: int = 0
+	for i: int in tries:
+		if BakeBot.play(bake, NightShiftKit.settings(), skill, i)["jinxed"]:
+			count += 1
+	return count
+
+
+func test_a_perfect_bake_bot_bakes_a_lazy_bake() -> void:
+	var perfect: BakeBot.Skill = _skill(0.0, 0.0, 0.0, 0.0)
+	for i: int in 5:
+		var one: Dictionary = BakeBot.play(_lazy_bake(), NightShiftKit.settings(), perfect, i)
+		assert_false(one["jinxed"], "seed %d is not jinxed" % i)
+		assert_false(one["capped"], "seed %d fills the ring" % i)
+		assert_gte(float(one["seconds"]), _lazy_bake().charge_seconds, "no faster than the ring fills")
+
+
+func test_a_clumsy_bake_bot_jinxes_a_twitchy_bake_more_than_a_lazy_one() -> void:
+	var clumsy: BakeBot.Skill = _skill(0.45, 0.2, 0.4, 8.0)
+	assert_gt(_jinxes(_twitchy_bake(), clumsy, 40), _jinxes(_lazy_bake(), clumsy, 40))
+
+
+func test_the_bake_bot_plays_the_same_bake_for_the_same_seed() -> void:
+	var clumsy: BakeBot.Skill = _skill(0.45, 0.2, 0.4, 8.0)
+	for i: int in 5:
+		assert_eq(BakeBot.play(_twitchy_bake(), NightShiftKit.settings(), clumsy, i),
+				BakeBot.play(_twitchy_bake(), NightShiftKit.settings(), clumsy, i), "seed %d" % i)

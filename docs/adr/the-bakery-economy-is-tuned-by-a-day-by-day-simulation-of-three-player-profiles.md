@@ -17,6 +17,11 @@ deciders: []
 
 Accepted
 
+> Amended 2026-12-25 (ADR `pastry-time-is-a-two-gauge-hold-per-plan-slot-baked-or-jinxed-with-no-clock`): the Pastry Time step is no longer a press spread through
+> `TimingBar`. `tests/support/bake_bot.gd` (`BakeBot`) plays the real `CauldronBake` of each planned recipe with the
+> profile's hands (reaction delay, press jitter, stir speed error, aim point and spread), so the jinx rates come from
+> the recipes' own numbers; `run_economy_sim.gd -- bakes` measures them alone. No recipe amount or price changed.
+
 ## Context
 
 Recipe amounts and prices, Substance per fight, gathering amounts, cafe guests and the star and upgrade prices were

@@ -16,8 +16,9 @@ extends RefCounted
 ## 4. The bake plan: the best plan with the slots owned ([method best_plan]: the most valuable pastries the cafe is
 ##    expected to sell, never more than the pantry covers, one recipe per slot), checked pastry by pastry through the real
 ##    [BakePlanner].
-## 5. Pastry Time: every slot comes out baked, through [YieldCalculator]. Leftover ingredients spoil (not
-##    Substance; not with the Fridge).
+## 5. Pastry Time: [BakeBot] plays the real [CauldronBake] of every filled slot's recipe with the profile's hands;
+##    the slot comes out baked or jinxed, through [YieldCalculator] ([method bake_table] measures each recipe alone).
+##    Leftover ingredients spoil (not Substance; not with the Fridge).
 ## 6. The cafe shift: the real [CafeSession] (two hands, the shift clock, popularity, jinx 70/30, drinks once the
 ##    Espresso Machine is owned) driven by [method play_cafe], a bot that walks between the counter, the espresso machine
 ##    and the chairs of the shop front.
@@ -49,9 +50,10 @@ const WALK_SPEED: float = 5.5
 const WALK_DETOUR: float = 1.35
 const CAFE_STEP: float = 0.25
 
-## A player profile: how well they fight, press, serve and how many optional fights they take.
+## A player profile: how well they fight, bake (the [BakeBot.Skill] fields), serve and how many optional fights they
+## take.
 class Profile:
-	extends RefCounted
+	extends BakeBot.Skill
 	var name: String = ""
 	## Share of turns played carelessly (random legal actions) instead of the greedy bot.
 	var mistake_chance: float = 0.0
@@ -132,11 +134,20 @@ static var play_missing_runs: bool = true
 
 
 static func profiles() -> Array[Profile]:
-	return [
+	var out: Array[Profile] = [
 		Profile.new("struggling", 0.6, 0.25, 1.2, 24.0),
 		Profile.new("okay", 0.3, 0.5, 0.7, 17.0),
 		Profile.new("good", 0.0, 0.5, 0.35, 12.0),
 	]
+	# At the cauldron: reaction s, press jitter s, stir speed error, aim point in the zone, its spread (gauge units).
+	var hands: Array = [[0.4, 0.13, 0.25, 0.55, 6.0], [0.3, 0.1, 0.2, 0.55, 5.0], [0.2, 0.05, 0.1, 0.6, 2.5]]
+	for i: int in out.size():
+		out[i].reaction = hands[i][0]
+		out[i].press_jitter = hands[i][1]
+		out[i].stir_error = hands[i][2]
+		out[i].aim = hands[i][3]
+		out[i].aim_spread = hands[i][4]
+	return out
 
 
 ## Profile fields to override for a what-if (field name -> value, e.g. {"mistake_chance": 0.5}); empty in the report.
@@ -169,7 +180,7 @@ static func run_campaign(profile: Profile, seed_value: int, days: int, data: Dat
 
 ## One day of [param c]. Returns {day, bought: Array[String], spent, stars, upgrades, hexes, run: {cleared, total,
 ## won, max_level, fights_won}, home: {substance, units, new: Array}, known: Array[String], plan: {slots, pastries,
-## worth, by_recipe}, outcomes: [slots baked, slots jinxed], baked, jinxed, cafe: {guests, served, drinks, failed,
+## worth, by_recipe}, bake_seconds, capped_bakes, outcomes: [slots baked, slots jinxed], baked, jinxed, cafe: {guests, served, drinks, failed,
 ## obols, end}, income, popularity, obols, composted, spoiled}.
 static func play_day(c: Campaign, day: int, profile: Profile, seed_value: int, data: Data) -> Dictionary:
 	var rec: Dictionary = {"day": day}
@@ -220,14 +231,21 @@ static func play_day(c: Campaign, day: int, profile: Profile, seed_value: int, d
 	var spoiled: int = 0
 	rec["cafe"] = {"guests": 0, "served": 0, "drinks": 0, "failed": 0, "obols": 0, "end": "closed (nothing baked)"}
 	var income: int = 0
+	var bake_seconds: float = 0.0
+	var capped: int = 0
 	if not plan.is_empty():
-		# TODO(SDD 14 economy slice): a bot that plays the real CauldronBake (reaction delay and input noise per
-		# profile) decides each slot; until then every slot comes out baked.
 		var outcomes: Array[bool] = []
-		for slot: PlanSlot in plan.slots:
-			outcomes.append(false)
-			if slot != null and not slot.is_empty():
-				outcome_counts[0] += 1
+		for i: int in plan.slots.size():
+			var slot: PlanSlot = plan.slots[i]
+			if slot == null or slot.is_empty():
+				outcomes.append(false)
+				continue
+			var bake: Dictionary = BakeBot.play(data.pastry.bake_for(slot.recipe), data.pastry, profile,
+					hash([seed_value, day, "bake", profile.name, i]))
+			outcomes.append(bool(bake["jinxed"]))
+			outcome_counts[1 if bake["jinxed"] else 0] += 1
+			bake_seconds += float(bake["seconds"])
+			capped += 1 if bake["capped"] else 0
 		var lines: Array[YieldLine] = YieldCalculator.calculate(plan, outcomes, mods.extra_pastries_per_slot)
 		var reserved: Dictionary[StringName, int] = plan.reserved_ingredients()
 		for id: StringName in reserved:
@@ -263,6 +281,8 @@ static func play_day(c: Campaign, day: int, profile: Profile, seed_value: int, d
 	rec["outcomes"] = outcome_counts
 	rec["baked"] = baked
 	rec["jinxed"] = jinxed_count
+	rec["bake_seconds"] = bake_seconds
+	rec["capped_bakes"] = capped
 	rec["income"] = income
 	rec["popularity"] = c.popularity
 	rec["obols"] = c.obols
@@ -484,7 +504,7 @@ static func _search(usable: Array[RecipeData], index: int, left: Dictionary[Stri
 	counts[index] = 0
 
 
-## Worth of the [param demand] priciest pastries planned, plus a hair per pastry beyond (spares for bonus pastries).
+## Worth of the [param demand] priciest pastries planned, plus a hair per pastry beyond (spares beyond the demand).
 static func _plan_score(usable: Array[RecipeData], counts: Array[int], demand: int) -> float:
 	var left: int = demand
 	var score: float = 0.0
@@ -527,6 +547,29 @@ static func plan_is_legal(plan: ShiftPlan, recipes: Array[RecipeData], pantry: D
 
 
 #region Pastry Time
+## Every recipe of the book baked [param bakes] times by every profile. Returns rows {recipe, profile, jinx (share),
+## seconds (mean of the clean bakes), capped (count)}.
+static func bake_table(bakes: int, data: Data = null) -> Array[Dictionary]:
+	if data == null:
+		data = Data.load_default()
+	var rows: Array[Dictionary] = []
+	for recipe: RecipeData in data.book.recipes:
+		for base: Profile in profiles():
+			var profile: Profile = profile_named(base.name)
+			var jinxed: int = 0
+			var capped: int = 0
+			var seconds: float = 0.0
+			for i: int in bakes:
+				var one: Dictionary = BakeBot.play(data.pastry.bake_for(recipe), data.pastry, profile,
+						hash([String(recipe.id), profile.name, i]))
+				if one["jinxed"]:
+					jinxed += 1
+				else:
+					seconds += float(one["seconds"])
+				capped += 1 if one["capped"] else 0
+			rows.append({"recipe": String(recipe.id), "profile": profile.name, "jinx": float(jinxed) / maxi(bakes, 1),
+					"seconds": seconds / maxi(bakes - jinxed, 1), "capped": capped})
+	return rows
 #endregion
 
 
@@ -692,6 +735,10 @@ static func format(batch: Dictionary) -> String:
 				_sum(sums, "spoiled", float(r["spoiled"]))
 				_sum(sums, "composted", float(r["composted"]))
 				_sum(sums, "jinxed", float(r["jinxed"]))
+				_sum(sums, "slots_baked", float(r["outcomes"][0]))
+				_sum(sums, "slots_jinxed", float(r["outcomes"][1]))
+				_sum(sums, "bake_seconds", float(r.get("bake_seconds", 0.0)))
+				_sum(sums, "capped", float(r.get("capped_bakes", 0)))
 				_sum(sums, "plan_worth", float(r["plan"]["worth"]))
 				_sum(sums, "bought", float((r["bought"] as Array).size()))
 				_sum(sums, "slots", float(r["plan"]["slots"]))
@@ -718,6 +765,9 @@ static func format(batch: Dictionary) -> String:
 			lines.append("        things bought this morning %.2f | plan worth %.1f | jinxed %.1f | composted pastries %.1f | ingredients spoiled %.1f | Substance kept %.1f" % [
 					sums["bought"] / n, sums["plan_worth"] / n, sums["jinxed"] / n, sums["composted"] / n, sums["spoiled"] / n,
 					sums["substance_left"] / n])
+			lines.append("        bakes: %.1f%% of slots jinxed, %.1f s per shift, %d cut off at %.0f s" % [
+					100.0 * sums["slots_jinxed"] / maxf(1.0, sums["slots_baked"] + sums["slots_jinxed"]),
+					sums["bake_seconds"] / n, int(sums["capped"]), BakeBot.CAP_SECONDS])
 		var first: Array = all[0]
 		lines.append("  sample campaign (seed 1):")
 		for r: Dictionary in first:

@@ -7,6 +7,10 @@
 [ext_resource type="PackedScene" path="res://core/ui/juice/puff_fx.tscn" id="7"]
 [ext_resource type="PackedScene" path="res://core/ui/juice/fireworks_fx.tscn" id="8"]
 [ext_resource type="PackedScene" path="res://core/ui/juice/glow_fx.tscn" id="6"]
+[ext_resource type="Script" path="res://core/ui/touch/touch_only.gd" id="9"]
+[ext_resource type="Script" path="res://core/ui/touch/touch_text.gd" id="10"]
+[ext_resource type="PackedScene" path="res://features/pastry_time/scenes/fire_pad.tscn" id="11"]
+[ext_resource type="PackedScene" path="res://features/pastry_time/scenes/stir_pad.tscn" id="12"]
 
 [sub_resource type="Gradient" id="SkyGradient"]
 offsets = PackedFloat32Array(0, 0.6, 1)
@@ -155,6 +159,7 @@ offset_bottom = 310.0
 grow_horizontal = 2
 grow_vertical = 2
 title = "Heat"
+bulb = true
 
 [node name="StirGauge" parent="Stage" instance=ExtResource("2")]
 unique_name_in_owner = true
@@ -191,25 +196,6 @@ pivot_offset = Vector2(210, 210)
 hot = true
 ladle = true
 label_text = ""
-
-[node name="Charge" type="ProgressBar" parent="Stage"]
-unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -180.0
-offset_top = 316.0
-offset_right = 180.0
-offset_bottom = 340.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-max_value = 1.0
-step = 0.001
-show_percentage = false
 
 [node name="Drops" type="Control" parent="Stage"]
 unique_name_in_owner = true
@@ -278,16 +264,62 @@ vertical_alignment = 1
 [node name="Hint" type="Label" parent="Stage"]
 unique_name_in_owner = true
 layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -540.0
+offset_top = -64.0
+offset_right = 540.0
+offset_bottom = -24.0
+grow_horizontal = 2
+grow_vertical = 0
+text = "SPACE: heat    Hold the mouse on the pot and circle: stir    ESC: menu"
+theme_override_colors/font_color = Color(0.9, 0.88, 1, 0.75)
+horizontal_alignment = 1
+
+[node name="TouchText" type="Node" parent="Stage/Hint"]
+script = ExtResource("10")
+touch_text = "Tap the fire: heat    Circle the stir pad: stir    II: menu"
+
+[node name="TouchPads" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("9")
+
+[node name="FirePad" parent="TouchPads" instance=ExtResource("11")]
+unique_name_in_owner = true
+layout_mode = 1
 anchors_preset = 2
 anchor_top = 1.0
 anchor_bottom = 1.0
 offset_left = 40.0
-offset_top = -64.0
-offset_right = 1200.0
-offset_bottom = -24.0
+offset_top = -420.0
+offset_right = 420.0
+offset_bottom = -40.0
 grow_vertical = 0
-text = "SPACE: heat    Hold the mouse on the pot and circle: stir    ESC: menu"
-theme_override_colors/font_color = Color(0.9, 0.88, 1, 0.6)
+
+[node name="StirPad" parent="TouchPads" instance=ExtResource("12")]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -420.0
+offset_top = -420.0
+offset_right = -40.0
+offset_bottom = -40.0
+grow_horizontal = 0
+grow_vertical = 0
 
 [node name="Title" type="Control" parent="."]
 unique_name_in_owner = true
@@ -348,3 +380,19 @@ label_text = ""
 unique_name_in_owner = true
 bus = &"Music"
 
+[node name="Hum" type="AudioStreamPlayer" parent="."]
+unique_name_in_owner = true
+bus = &"SFX"
+
+[node name="Hiss" type="AudioStreamPlayer" parent="."]
+unique_name_in_owner = true
+bus = &"SFX"
+
+[node name="ResultSound" type="AudioStreamPlayer" parent="."]
+unique_name_in_owner = true
+bus = &"SFX"
+
+[node name="PressSound" type="AudioStreamPlayer" parent="."]
+unique_name_in_owner = true
+bus = &"SFX"
+max_polyphony = 4

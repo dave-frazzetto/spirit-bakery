@@ -1,5 +1,8 @@
 # Bot playthroughs and screenshot sweep (final balance, part 3)
 
+> Run with the timing bar, since replaced by the two gauge bake (PRD `pastry-time-heat-and-stir`): the Pastry Time
+> rows below describe the old screen.
+
 Everything the 2026-12-24 batch changed, walked by bots and photographed after the combat retune (`combat.md`) and
 the economy retune (`economy.md`, commit `ba56799`). Cards and enemies are not touched here. Godot ran headless or in
 the invisible web build only (`tools/web_shots/`).
