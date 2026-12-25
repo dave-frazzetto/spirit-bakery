@@ -10,4 +10,4 @@ max_rank = 3
 requires = Array[StringName]([&"lantern_wick"])
 constellation = &"lantern"
 position = Vector2(0.2, 0.45)
-heal_after_won_fight = 1
+heal_after_won_fight = 2

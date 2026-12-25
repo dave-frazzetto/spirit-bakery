@@ -26,7 +26,7 @@ and 6/6 sequential `tests/run_tests.sh -gselect=test_dialogue_manager`.
 
 ## Plan
 
-1. **Combat and rarity** (`combat-and-rarity.md`)
+1. **Combat and rarity** (`combat.md`, done)
    - `run_combat_sim` (thinner 10-card starter deck, staggered enemy groups, Moonlight that survives a break,
      cap 10/15 check); refresh the stale ramp numbers in `features/combat/README.md`; check the
      `test_combat_balance` thresholds still derive from data.

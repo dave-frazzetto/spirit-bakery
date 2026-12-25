@@ -13,4 +13,4 @@ placeholder_color = Color(0.25, 0.4, 0.6, 1)
 max_health = 28
 actions = Array[ExtResource("2")]([ExtResource("4"), ExtResource("4"), ExtResource("5")])
 traits_text = "Shielded: each hit only breaks a shield charge."
-shield_charges = 2
+shield_charges = 1

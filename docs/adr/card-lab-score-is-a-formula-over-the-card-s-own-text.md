@@ -28,6 +28,12 @@ The first SCORE came from simulated fights: a card's points depended on a sample
 - Cheap cards count more than once, because the cards after them replay them. A card earns points for each cheaper card it can follow with 3 mana.
 - "Nothing paid" and "All paid" show the same sum with every payment and condition failing or succeeding.
 - Moonlight (ADR `moonlight-is-a-meter-that-fills-per-resolution-and-spenders-pay-once-when-played`) has no price: the meter fills by itself. A spend is bought once, when the card is played, with the chance that a chain reaches the first card that sees enough (a clean chain shows 0, 2, 5, 9, 14; one slider sets the chance of each further card); the paid effects then count on every replay like the rest of the card.
+  > Amended 2026-12-25 for the reserve meter (cap 10, a paid cost stays locked, a break keeps the free Moonlight; ADR
+  > `moonlight-break-frees-the-locked-room-and-keeps-the-free-moonlight`): the chance to pay walks every chain of a turn
+  > of up to five cards, each card after the first linking at the slider's chance (a link adds its place in the
+  > sequence, a break adds 1 and keeps the meter), and is weighted by the measured share of turns that reach that card
+  > (`REACH` in `score.js`, from the combat sim). The slider now reads "the next card links". A Moon-phase link costs
+  > 0.85 points per Moonlight (was 0.5), re-derived from the same chances; see `docs/balance/combat.md`.
 - The simulation stays as the "Test fights" column, a second opinion that never changes SCORE. The starting prices were set so that both rank the cards in a similar order.
 
 ## Consequences

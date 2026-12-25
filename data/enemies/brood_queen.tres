@@ -13,7 +13,7 @@
 script = ExtResource("1")
 display_name = "Abyss Devourer"
 placeholder_color = Color(0.36, 0.06, 0.16, 1)
-max_health = 70
+max_health = 64
 actions = Array[ExtResource("2")]([ExtResource("4"), ExtResource("5"), ExtResource("6")])
 traits_text = "Boss. At half health she molts: cleansed."
 immune_to = Array[StringName]([&"sleep"])
