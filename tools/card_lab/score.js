@@ -494,7 +494,7 @@
   const KILL_CHANCE = 0.3;
   const HALVE_HEALTH = 20, MIRROR_ATTACK = 8, REPLAY_ALL = 10;
   const ECHO_CARD = 4;         // what one earlier card does when it resolves once more
-  // A Moonlight a Moon-phase link takes from the spenders after it. Re-derived for the reserve meter (cap 10, locking, a
+  // A Moonlight a Moon-phase link takes from the spenders after it. Derived for the reserve meter when its cap was 10, not re-derived for 6 (locking, a
   // break keeps the free Moonlight; docs/balance/combat.md): the old 0.5 times how much more one Moonlight now moves the
   // chance to pay of the game's spend costs (the mean drop of payChance per extra Moonlight, 0.133 now against 0.077).
   const MOON_PHASE_PRICE = 0.85;
