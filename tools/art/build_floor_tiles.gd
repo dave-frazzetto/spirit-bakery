@@ -60,7 +60,5 @@ func _tile(colours: Array[Color], variant: int, seed_value: int) -> Image:
 		4:
 			image.fill_rect(Rect2i(SIDE / 2 - 1, 0, 1, SIDE), seam)
 			image.fill_rect(Rect2i(0, SIDE / 2 - 1, SIDE, 1), seam)
-	# The seam on the east and south sides, so the squares read as tiles when laid side by side.
-	image.fill_rect(Rect2i(SIDE - 1, 0, 1, SIDE), seam)
-	image.fill_rect(Rect2i(0, SIDE - 1, SIDE, 1), seam)
+	# No seam round the square: the tiles lie side by side as one continuous ground.
 	return image
