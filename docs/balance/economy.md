@@ -97,7 +97,7 @@ other times is fully measured only by a fresh run.
 | Cafe guests (`customers_per_session_base` / `_max`) | 6 / 14 | **5 / 18** | the guest cap binds income on most days; a smaller start makes popularity matter, a higher cap lets deep, rich runs sell |
 | `serve_win_popularity` | 4 | **3** | popularity reaches 100 on day 5 rather than day 3 |
 | Espresso single / double price | 3 / 5 | **5 / 8** | at 3 / 5 a 15-20 s brew earned less than serving pastries (the machine lost money in the A/B); at 5 / 8 it pays |
-| Second Oven cost | 250 | **150** | see the finding below: it earns nothing yet, so it should at least not cost a week |
+| Second Oven cost | 250 | 250 (unchanged) | it earns nothing yet (see below); a price change waits for the owner's decision on what the oven is for. A first draft lowered it to 150, reverted after review: a cheaper useless upgrade only takes Obols from the stars |
 | `data/balance/day_progress.tres` | an estimate | the good player's **measured** medians (stars on the day's run, Obols left, popularity, the Espresso Machine from day 7) | the route sim's `day=N` and the debug Jump to day now match the economy |
 
 Unchanged: the hex prices (20 + 10, the first hex already costs 20), every ingredient rarity weight, the Espresso
@@ -151,6 +151,15 @@ bought that morning and the Obols spent. "Obols at night" is the balance after t
 | 6 | 104.8 ( 54 / 113 / 156) | 5.1/7 | 38.4 | 72.6 | 29.5 | 14.3 | 13.1 (1.4) | 100 | 1.75 / 82.0 | 7.5 | 0.9 | 138 | coffee_machine 25% | 25% |
 | 7 | 85.8 ( 69 /  81 /  91) | 4.9/7 | 37.9 | 69.4 | 26.6 | 15.7 | 13.3 (4.4) | 100 | 1.94 / 109.6 | 8.8 | 1.1 | 114 | coffee_machine 75% | 19% |
 | 8 | 115.9 ( 87 / 112 / 143) | 5.7/7 | 48.6 | 81.6 | 32.7 | 16.6 | 14.9 (4.9) | 100 | 1.38 / 75.8 | 9.7 | 1.4 | 154 | coffee_machine 81%, second_oven 6% | 38% |
+
+### Re-run with the Second Oven back at 250 (after review)
+
+The same command (8 + 8 campaigns per profile, seed offsets 0 and 8). The struggling profile is identical (it never
+reached the oven). Good player, mean income days 1-8: 37.9 / 54.8 / 57.5 / 80.7 / 93.8 / 98.0 / 85.8 / 117.2
+(medians 35 / 44 / 57 / 87 / 102 / 96 / 81 / 112); stars (mean) 0.0 / 1.3 / 3.1 / 4.7 / 6.3 / 7.6 / 8.6 / 9.6; the
+oven is never bought; boss won 0 / 0 / 0 / 0 / 19 / 19 / 25 / 38%. Okay player: 27.4 / 33.5 / 40.9 / 53.9 / 64.1 /
+61.9 / 57.7 / 57.2. Every change is within the noise of 16 campaigns, so `day_progress.tres` (0 / 1 / 3 / 4 / 6 / 8 /
+9 / 10 stars) is kept.
 
 ### Targets
 
@@ -209,7 +218,7 @@ with depth and popularity. The good player buys the stars the combat balance ass
 - **Espresso Machine (80)**: +10 to +25 a day, and it pays back within a week. At the old drink prices (3 / 5) it
   was a loss: each brew took the time of two pastry deliveries.
 - **Fridge (300)**: +0 to +30 a day, growing as the hauls grow. Today about 10-30 units spoil each day.
-- **Second Oven (150)**: **earns nothing** (−5 to +5, noise). The guests and the Substance limit a day, never the
+- **Second Oven (250)**: **earns nothing** (−5 to +5, noise). The guests and the Substance limit a day, never the
   number of recipe slots: 3 slots already cover every guest. Design question for the owner: give the oven a reason
   (more guests, a bigger plan only for pastries kept with the Fridge, a fourth recipe with its own demand), or take
   it off sale.
@@ -233,6 +242,12 @@ Inside the economy sim, which counts each campaign's real stars, the good player
 of runs on days 6 / 7 / 8 (16 runs each, noisy).
 
 ## Limits and notes
+
+- The forced first Moonlight offer (`data/dungeon/moonlight_first_offer.tres`: Dream Shield, Moonstruck Glance, Alarm
+  Clock, no Skip, outside the pity counters) is not modelled by the route sim or the economy sim. A new save's first
+  run therefore draws a normal rarity-rolled first offer and moves the pity counters, where the game forces the fixed
+  three and leaves the counters alone. This slightly skews the day-1 clear share and the "first rare in room 3-4"
+  share for a brand-new save only; days 2-8 (the flag is set by then) are unaffected.
 
 - Hexes are bought (they are an Obol sink), but their effect in combat is not modelled: a hexed card plays like
   its plain copy in the route sim.

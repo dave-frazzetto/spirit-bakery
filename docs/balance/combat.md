@@ -61,8 +61,11 @@ share of combat nodes cleared moves in steps of 14.3%.
 
 Day 1 and day 6 are on target. Day 7 (39%) stays below "about half" and day 5 (9%) a little above "about 5%": day 7 differs
 from day 6 only by the third rank of Warm Wick (+10 max HP, `data/balance/day_progress.tres`), so any enemy change that
-lifts day 7 by ten points lifts days 5 and 6 about as much. Closing that gap belongs to the economy pass (the Obols
-schedule in `day_progress.tres`, i.e. which star day 7 can buy) rather than to enemy numbers.
+lifts day 7 by ten points lifts days 5 and 6 about as much. The economy pass then measured the same 9 stars on day 7
+(`economy.md`, "Combat check"), so neither pass closes the gap: the two misses (day 7 at 39% against about half, day 5
+at 9% against about 5%) are accepted and recorded in an amendment to ADR
+`dungeon-balance-targets-a-first-boss-win-around-day-6`. Closing them needs a stronger day-7 star (or a design change),
+left to playtests.
 
 What killed runs before (deaths per encounter, day 6): `brood_queen` 29, `husk_wisp_beetle` 25, `sac_and_beetle` 11,
 `miniboss_shell_wall` 10, `miniboss_hex_circle` 6, `miniboss_stone_court` 4. Two of the five miniboss dens were walls
@@ -125,6 +128,10 @@ The bare 10-card starter deck cannot beat the dens or the boss (by design: the r
 multi-copy fights (`mite_swarm`, `puffcap_swarm`, two-copy dens) are where the stagger shows.
 
 ## 3. Rarity pity
+
+Not modelled: the forced first Moonlight offer of a new save (`moonlight_first_offer.tres`, no Skip, outside the pity
+counters). The sims roll that first offer normally, so the day-1 numbers below are slightly off for a brand-new save
+only (see `economy.md`, "Limits and notes").
 
 `data/dungeon/reward_pool.tres` (each slot: base + step per settled offer in a row without that rarity, clamped by the
 room's ceiling; entry 1 of a table is map level 1, the abyss edge):

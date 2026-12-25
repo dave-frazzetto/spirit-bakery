@@ -53,7 +53,8 @@ in `data/balance/day_progress.tres` that nothing measured.
   - shallow spots give only 3s;
   - cafe guests go from 5 to 18 with popularity, and each serve gives +3 popularity;
   - espresso costs 5 / 8;
-  - the Second Oven costs 150.
+  - the Second Oven keeps its 250 (it earns nothing in the sim; its price waits for the owner's decision on what it is for);
+  - not modelled: the forced first Moonlight offer of a new save (see the report's limits).
 - `data/balance/day_progress.tres` is the good profile's measured medians: stars on the day's run, Obols left,
   popularity, and the Espresso Machine from day 7. A cafe or price change re-runs the sim and rewrites it, then the
   route sim checks the days whose stars moved.

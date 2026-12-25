@@ -38,7 +38,7 @@ and 6/6 sequential `tests/run_tests.sh -gselect=test_dialogue_manager`.
      `DungeonSettings` if rooms 1-2 give too few level-ups; the bone shop stock (base chances, no pity).
    - `run_fight_fit_report.gd`: does the 80 m `max_distance` warning ever fire.
 2. **Economy** (`economy.md`, done: `tests/support/economy_sim.gd`, three profiles over days 1-8 on real runs; stars
-   20 + 4, recipes re-priced, Substance per role 1 / 2 / 4 / 6, guests 5-18, espresso 5 / 8, Second Oven 150,
+   20 + 4, recipes re-priced, Substance per role 1 / 2 / 4 / 6, guests 5-18, espresso 5 / 8, Second Oven kept at 250,
    `day_progress.tres` measured; the Second Oven earns nothing yet, a design question for the owner)
    - An economy sim over days 1..8: gathering (`IngredientDrops`, depth table `ingredient_drop_settings.tres`,
      `rolls_per_spot`, Ghostwheat `gather_weight`), Substance per fight role, recipes known by day N, recipe amounts and

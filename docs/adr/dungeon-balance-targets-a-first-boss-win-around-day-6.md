@@ -37,6 +37,13 @@ Measured at this decision on the hand-made rooms: day 1 51% of combat nodes, bos
 > Amended 2026-12-25 by ADR `the-bakery-economy-is-tuned-by-a-day-by-day-simulation-of-three-player-profiles`: `data/balance/day_progress.tres` is now the economy sim's
 > measured good player (stars, Obols left, popularity, upgrades at the start of each day), no longer an estimate.
 
+> Amended 2026-12-25 (final balance pass, `docs/balance/combat.md`): measured after the enemy retune, 100 runs a day,
+> boss win rate 0 / 0 / 0 / 1 / 9 / 32 / 39 / 41% on days 1-8, day 1 49.9% of combat nodes. Accepted as is, with two
+> misses against the target: day 7 is 39% (target about half) and day 5 is 9% (target about 5% at most). Day 7 differs
+> from day 6 only by one star rank (+10 max HP), so an enemy change that lifts day 7 lifts days 5 and 6 as much, and the
+> measured economy buys the same 9 stars on day 7. Closing it needs a stronger day-7 star or a design change, left to
+> playtests.
+
 ## Consequences
 
 - A new section's spots follow the same yield rule (`build_sections.py`); a retuned `gather_spots` row or presses changes the night's supply, so re-count it.

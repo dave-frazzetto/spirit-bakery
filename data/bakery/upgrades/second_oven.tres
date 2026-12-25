@@ -8,5 +8,5 @@ id = &"second_oven"
 display_name = "Second Oven"
 description = "Twice the heat. One more recipe in tonight's plan."
 placeholder_color = Color(0.75, 0.35, 0.25, 1)
-cost = 150
+cost = 250
 extra_plan_slots = 1
