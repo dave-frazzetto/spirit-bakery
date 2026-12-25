@@ -22,9 +22,10 @@ extends Node3D
 ## Scene id of the shop front.
 const SHOP_FRONT_SCENE := &"shop_front"
 # Onboarding: cauldron_glow_after_defeat (data/onboarding/catalogue.tres)
-## Story flag: the first defeat's bakery part is due or its cauldron glow is on (set by that beat's first part,
-## cleared when the witch uses the cauldron). Quitting and continuing keeps it.
-const HINT_FLAG := &"first_defeat_hint"
+# Onboarding: cauldron_glow_after_abandon (data/onboarding/catalogue.tres)
+## Story flags: the first defeat's, or the first abandoned run's, bakery part is due or its cauldron glow is on (set by
+## that beat's first part, cleared when the witch uses the cauldron). Quitting and continuing keeps them.
+const HINT_FLAGS: Array[StringName] = [&"first_defeat_hint", &"first_abandon_hint"]
 
 @export_group("Tours")
 ## Obi's tour of the spell book's recipes.
@@ -127,9 +128,10 @@ func _exit_tree() -> void:
 #region Host / test API
 ## Opens the spell book on its recipes (planning read only, with a note, when tonight's shift is done).
 func open_table() -> void:
-	# Using the cauldron answers the hint of the first defeat: the glow stops for good (once a recipe is known).
-	if GameState.get_flag(HINT_FLAG) and _knows_a_recipe():
-		GameState.set_flag(HINT_FLAG, false)
+	# Using the cauldron answers the hint of the first trip home: the glow stops for good (once a recipe is known).
+	if _cauldron_hint_due() and _knows_a_recipe():
+		for flag: StringName in HINT_FLAGS:
+			GameState.set_flag(flag, false)
 		_cauldron.set_hint(false)
 	_planning_panel.open()
 	# Obi's "nothing to bake" line: an empty pantry, or no recipe known yet (PRD ingredient-discovery: a first defeat
@@ -168,7 +170,7 @@ func enter_dungeon() -> void:
 
 
 ## A soft pulsing golden glow round the cauldron that says "come here" (never on a cold cauldron). Used after the
-## first defeat's bakery lines; [method open_table] ends it.
+## first defeat's or first abandoned run's bakery lines; [method open_table] ends it.
 func set_cauldron_hint(on: bool) -> void:
 	_cauldron.set_hint(on and not GameState.shift_locked)
 
@@ -332,13 +334,17 @@ func _on_tour_target_pressed(_area: StringName) -> void:
 	_day_hud.sleep_button().go_to_sleep()
 
 
-## The arrival's story: the visit's beats play (the first defeat's bakery part among them), then the cauldron glows
-## while the first defeat's hint is due, even when the dialogue was skipped.
+## The arrival's story: the visit's beats play (the bakery part of the first defeat or the first abandoned run
+## among them), then the cauldron glows while that hint is due, even when the dialogue was skipped.
 func _after_arrival() -> void:
 	await _tell(StoryTriggers.BAKERY_ENTERED)
 	# No glow while the book would open empty: the hint flag stays set and the glow comes on a later visit.
-	if is_inside_tree() and not _left and GameState.get_flag(HINT_FLAG) and _knows_a_recipe():
+	if is_inside_tree() and not _left and _cauldron_hint_due() and _knows_a_recipe():
 		set_cauldron_hint(true)
+
+
+func _cauldron_hint_due() -> bool:
+	return HINT_FLAGS.any(func(flag: StringName) -> bool: return GameState.get_flag(flag))
 
 
 ## True when the spell book has at least one known recipe (RecipeDiscovery).

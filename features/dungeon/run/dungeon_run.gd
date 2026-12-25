@@ -1271,7 +1271,7 @@ func return_to_bakery() -> void:
 	SceneRouter.goto(bakery_scene_id)
 
 
-## Ends the run early (lost, no Obi line) and goes home, from any state (exploring, the map, the inventory, a
+## Ends the run early (lost, no Obi line here: the first time he speaks at home, beat_bakery_after_abandon) and goes home, from any state (exploring, the map, the inventory, a
 ## dialogue, mid-fight, a reward or a perk): the open overlays close and everything gathered so far is kept. The
 ## GameMenu's "Abandon run" action calls it after two presses. Not in the prologue, nor once the run has ended.
 func abandon() -> bool:
@@ -1301,6 +1301,8 @@ func abandon() -> bool:
 	if _world != null:
 		_world.end_fight_staging(true)
 	_end_run(false)
+	# Not awaited: its beats only set flags, which are set when fire() returns; the bakery says the line.
+	StoryDirector.fire(StoryTriggers.RUN_ABANDONED, story_context())
 	SceneRouter.goto(bakery_scene_id)
 	return true
 

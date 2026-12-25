@@ -313,8 +313,9 @@ button (`ui/hud_bag_button.gd`: a code-drawn randoseru (`HudIcon.Shape.BAG`), th
 button sits in the bar's right slot (ADR `the-dungeon-hud-counts-bones-and-ingredients-beside-the-meters-the-bag-is-the-inventory-button`).
 Abandoning is the pause menu's "Abandon run" action (two presses: "Really leave?"), not in the prologue:
 `DungeonRun.abandon()` works from any state (exploring, map, inventory, dialogue, mid-fight, reward, perk), frees a
-running fight or perk overlay, ends the run as lost (no Obi line, gathered items kept) and goes to the bakery (ADR
-`abandon-run-lives-in-the-pause-menu-and-works-from-any-state`).
+running fight or perk overlay, ends the run as lost (no Obi line in the dungeon, gathered items kept), announces `run_abandoned` and goes to the bakery (ADR
+`abandon-run-lives-in-the-pause-menu-and-works-from-any-state`). A new player's first abandoned run gets Obi's lines and the
+cauldron glow at home (ADR `abandoning-the-first-run-teaches-the-cauldron-through-a-flag-only-story-beat-fired-at-once`).
 
 - The route sim (`tests/support/route_sim.gd`, CLI `run_route_sim.gd`) plays a generated map per run seed (`MapBuilder`), the unique rooms and the stitched plans of each node (`RoomPlanner`), so map, room and encounter edits are reflected in it; re-run it after such edits (`tools/rooms/map_report.gd` and `generation_report.gd` print what the settings produce).
 

@@ -63,6 +63,11 @@ func specificity() -> int:
 	return conditions.size()
 
 
+## True when none of its actions waits or shows anything ([method BeatAction.is_immediate]).
+func is_immediate() -> bool:
+	return actions.all(func(action: BeatAction) -> bool: return action == null or action.is_immediate())
+
+
 ## Every timeline its actions play (data checks, tests).
 func timelines() -> Array[StringName]:
 	var out: Array[StringName] = []

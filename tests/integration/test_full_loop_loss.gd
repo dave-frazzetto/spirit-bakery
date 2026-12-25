@@ -91,3 +91,53 @@ func test_second_run_after_returning_keeps_flags_and_does_not_replay_the_nudge()
 	for line: StringName in story_timelines(StoryTriggers.FIGHT_STARTING, edge_context):
 		assert_eq(played.count(line), 1, "the edge fight's intro %s plays once per game" % line)
 	assert_true(GameState.get_flag(&"bakery_nudge_seen"))
+
+
+func test_abandoning_the_first_run_has_its_own_lines_and_glow_and_the_first_defeat_still_plays_in_full() -> void:
+	var bakery: Node = await route(&"bakery")
+	await wait_process_frames(3)
+	var dungeon: DungeonRun = await enter_dungeon(bakery)
+	# Enough for a recipe, so the book is not empty and the cauldron may glow.
+	for amount: IngredientAmount in (load("res://data/recipes/plain_bun.tres") as RecipeData).ingredients:
+		GameState.add_ingredient(amount.ingredient.id, amount.amount)
+	# Abandoned while another beat is still playing: the flag must be set before the scene changes all the same.
+	StoryDirector.fire(StoryTriggers.PLANNING_WITHOUT_INGREDIENTS)
+	assert_true(StoryDirector.is_busy(), "a beat is playing")
+	assert_true(dungeon.abandon())
+	assert_true(GameState.get_flag(&"first_abandon_hint"), "announced at once")
+	bakery = await wait_for_scene(&"bakery")
+	await wait_process_frames(6)
+	assert_eq(played.count(&"beat_bakery_after_abandon"), 1, "Obi speaks at home")
+	assert_eq(played.count(&"beat_bakery_after_defeat"), 0, "not as after a defeat")
+	assert_eq(played.count(&"obi_bakery_nudge"), 1, "the nudge is not said again")
+	assert_true(bakery.cauldron().is_hint_on(), "the cauldron glows")
+	bakery.open_table()
+	assert_false(bakery.cauldron().is_hint_on(), "using it ends the glow")
+	assert_false(GameState.get_flag(&"first_abandon_hint"), "for good")
+	# The first real defeat, another day, is still the first defeat.
+	bakery = await sleep_until_tomorrow()
+	bakery = (await _lose_first_fight(bakery))[0]
+	await wait_process_frames(6)
+	assert_eq(played.count(&"beat_defeat_first"), 1, "the first defeat has its lines")
+	assert_eq(played.count(&"beat_bakery_after_defeat"), 1, "and its bakery part")
+	assert_eq(played.count(&"beat_bakery_after_abandon"), 1, "the abandon line is not repeated")
+	assert_true(bakery.cauldron().is_hint_on(), "the cauldron glows again")
+	# Abandoning later says nothing.
+	bakery.open_table()
+	bakery = await sleep_until_tomorrow()
+	dungeon = await enter_dungeon(bakery)
+	assert_true(dungeon.abandon())
+	bakery = await wait_for_scene(&"bakery")
+	await wait_process_frames(6)
+	assert_eq(played.count(&"beat_bakery_after_abandon"), 1)
+	assert_false(bakery.cauldron().is_hint_on(), "no glow for a later abandoned run")
+
+
+func test_abandoning_after_the_cauldron_was_learned_says_nothing() -> void:
+	GameState.set_flag(BookTabs.TOUR_FLAG)
+	var dungeon: DungeonRun = await enter_dungeon(await route(&"bakery"))
+	assert_true(dungeon.abandon())
+	await wait_for_scene(&"bakery")
+	await wait_process_frames(6)
+	assert_eq(played.count(&"beat_bakery_after_abandon"), 0, "she already bakes: nothing to teach")
+	assert_false(GameState.get_flag(&"first_abandon_hint"))

@@ -43,6 +43,9 @@ Amended by `the-dungeon-hud-counts-bones-and-ingredients-beside-the-meters-the-b
 counts the spendable bones beside the health bar again, and the bag button replaces the Inventory text button (and the
 touch Bag button).
 
+Amended by `abandoning-the-first-run-teaches-the-cauldron-through-a-flag-only-story-beat-fired-at-once`:
+the first abandoned run of a new player gets Obi's lines and the cauldron glow at home.
+
 ## Consequences
 
 - A fight can be left mid-turn; it counts as a lost run and the fight gives nothing.

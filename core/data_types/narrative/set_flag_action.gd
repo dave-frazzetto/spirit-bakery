@@ -11,5 +11,9 @@ func run(director: BeatRunner) -> void:
 		director.set_story_flag(flag)
 
 
+func is_immediate() -> bool:
+	return true
+
+
 func describe() -> String:
 	return "set flag %s" % flag
