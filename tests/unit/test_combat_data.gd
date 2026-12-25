@@ -113,6 +113,22 @@ func test_a_third_of_the_reward_pool_are_spenders() -> void:
 
 ## PRD new-moonlight-meter FR-8, FR-13: only resolutions fill the meter, so no card adds Moonlight (played with the meter's
 ## own gain off, it stays empty), and the starter deck holds no spender.
+## Rule: a card that uses Moonlight asks the price of its mana cost, and never more than the meter holds.
+func test_every_moonlight_cost_follows_the_card_cost_and_fits_the_meter() -> void:
+	var settings := load("res://data/combat/combat_settings.tres") as CombatSettings
+	for card: CardData in _cards():
+		var asks: Array[int] = []
+		if card.moon_phase:
+			asks.append(card.moon_phase_cost)
+		for effect: CardEffect in card.effects:
+			if effect is SpendMoonlightEffect:
+				asks.append((effect as SpendMoonlightEffect).cost)
+		for ask: int in asks:
+			assert_eq(ask, CardData.moonlight_price(card.cost), "%s asks the price of its cost" % card.resource_path)
+			if settings.moonlight_cap > 0:
+				assert_lte(ask, settings.moonlight_cap, "%s fits the meter" % card.resource_path)
+
+
 func test_no_card_adds_moonlight_and_the_starter_deck_holds_no_spender() -> void:
 	var enc: EncounterData = _encounters()[0]
 	for card: CardData in _cards():

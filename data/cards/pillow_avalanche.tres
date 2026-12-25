@@ -15,7 +15,7 @@ target = 1
 script = ExtResource("3_nyq46")
 amount = 0
 bonus_per = 9
-bonus_amount = 1
+bonus_amount = 2
 if_paid = true
 
 [sub_resource type="Resource" id="Resource_nyq46"]

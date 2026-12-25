@@ -8,6 +8,7 @@
 
 [sub_resource type="Resource" id="Resource_np5gy"]
 script = ExtResource("2_vwfy0")
+cost = 3
 target = 1
 
 [sub_resource type="Resource" id="Resource_vwfy0"]
@@ -19,7 +20,7 @@ if_paid = true
 script = ExtResource("3_dwjk6")
 amount = 4
 target = 1
-paid_bonus = 3
+paid_bonus = 5
 
 [resource]
 script = ExtResource("5_h3kj5")

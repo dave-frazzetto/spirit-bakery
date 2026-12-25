@@ -7,14 +7,14 @@
 
 [sub_resource type="Resource" id="Resource_b4c57"]
 script = ExtResource("2_b4c57")
-cost = 5
+cost = 6
 target = 1
 
 [sub_resource type="Resource" id="Resource_vrg41"]
 script = ExtResource("2_qllqj")
-amount = 6
+amount = 10
 target = 1
-paid_bonus = 14
+paid_bonus = 20
 
 [resource]
 script = ExtResource("3_fmb33")
@@ -23,6 +23,6 @@ description = "Every witch needs it :3"
 kind = 1
 school = 1
 rarity = 2
-cost = 2
+cost = 3
 target_rule = 1
 effects = Array[ExtResource("1_rader")]([SubResource("Resource_b4c57"), SubResource("Resource_vrg41")])

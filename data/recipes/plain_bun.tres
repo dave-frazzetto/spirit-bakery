@@ -2,10 +2,10 @@
 
 [ext_resource type="Script" uid="uid://dt785oseepy3c" path="res://core/data_types/recipe_data.gd" id="1"]
 [ext_resource type="Script" uid="uid://cmtoef37sged6" path="res://core/data_types/ingredient_amount.gd" id="2"]
+[ext_resource type="Script" uid="uid://yv2honbamomo" path="res://core/data_types/timing_bar_data.gd" id="bar_script"]
 [ext_resource type="Texture2D" uid="uid://djrlr84tup4ou" path="res://assets/art/pastries/plain_bun.png" id="icon_png"]
 [ext_resource type="Resource" path="res://data/ingredients/flour.tres" id="ing_0"]
 [ext_resource type="Resource" path="res://data/ingredients/substance.tres" id="ing_1"]
-[ext_resource type="Script" path="res://core/data_types/timing_bar_data.gd" id="bar_script"]
 
 [sub_resource type="Resource" id="amt_0"]
 script = ExtResource("2")
@@ -18,12 +18,9 @@ ingredient = ExtResource("ing_1")
 
 [sub_resource type="Resource" id="bar"]
 script = ExtResource("bar_script")
-sweet_spot = 0.5
 perfect_width = 0.14
 good_width = 0.12
-jinx_width = 0.06
 sweep_seconds = 1.6
-motion = 0
 motion_strength = 0.0
 
 [resource]

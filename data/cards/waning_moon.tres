@@ -8,7 +8,7 @@
 [sub_resource type="Resource" id="Resource_r10q1"]
 script = ExtResource("2_gdi01")
 status = ExtResource("3_rbgnd")
-stacks = 2
+stacks = 3
 
 [resource]
 script = ExtResource("4_aoga0")
@@ -19,4 +19,5 @@ school = 1
 sweep = true
 cost = 2
 moon_phase = true
+moon_phase_cost = 3
 effects = Array[ExtResource("1_r10q1")]([SubResource("Resource_r10q1")])

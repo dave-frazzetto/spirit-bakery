@@ -2,12 +2,12 @@
 
 [ext_resource type="Script" uid="uid://dt785oseepy3c" path="res://core/data_types/recipe_data.gd" id="1"]
 [ext_resource type="Script" uid="uid://cmtoef37sged6" path="res://core/data_types/ingredient_amount.gd" id="2"]
+[ext_resource type="Script" uid="uid://yv2honbamomo" path="res://core/data_types/timing_bar_data.gd" id="bar_script"]
 [ext_resource type="Texture2D" uid="uid://cgy3jn3se34i0" path="res://assets/art/pastries/dream_cake.png" id="icon_png"]
 [ext_resource type="Resource" path="res://data/ingredients/spirit_essence.tres" id="ing_0"]
 [ext_resource type="Resource" path="res://data/ingredients/glowing_mushroom.tres" id="ing_1"]
 [ext_resource type="Resource" path="res://data/ingredients/flour.tres" id="ing_2"]
 [ext_resource type="Resource" path="res://data/ingredients/substance.tres" id="ing_3"]
-[ext_resource type="Script" path="res://core/data_types/timing_bar_data.gd" id="bar_script"]
 
 [sub_resource type="Resource" id="amt_0"]
 script = ExtResource("2")
@@ -35,7 +35,6 @@ sweet_spot = 0.8
 perfect_width = 0.04
 good_width = 0.05
 jinx_width = 0.12
-sweep_seconds = 1.4
 motion = 3
 motion_strength = 0.85
 

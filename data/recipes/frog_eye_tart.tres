@@ -2,11 +2,11 @@
 
 [ext_resource type="Script" uid="uid://dt785oseepy3c" path="res://core/data_types/recipe_data.gd" id="1"]
 [ext_resource type="Script" uid="uid://cmtoef37sged6" path="res://core/data_types/ingredient_amount.gd" id="2"]
+[ext_resource type="Script" uid="uid://yv2honbamomo" path="res://core/data_types/timing_bar_data.gd" id="bar_script"]
 [ext_resource type="Texture2D" uid="uid://b55d8a1bmf1ww" path="res://assets/art/pastries/frog_eye_tart.png" id="icon_png"]
 [ext_resource type="Resource" path="res://data/ingredients/frog_eyes.tres" id="ing_0"]
 [ext_resource type="Resource" path="res://data/ingredients/butter.tres" id="ing_1"]
 [ext_resource type="Resource" path="res://data/ingredients/substance.tres" id="ing_2"]
-[ext_resource type="Script" path="res://core/data_types/timing_bar_data.gd" id="bar_script"]
 
 [sub_resource type="Resource" id="amt_0"]
 script = ExtResource("2")
@@ -26,7 +26,6 @@ amount = 2
 [sub_resource type="Resource" id="bar"]
 script = ExtResource("bar_script")
 sweet_spot = 0.81
-perfect_width = 0.08
 good_width = 0.07
 jinx_width = 0.08
 sweep_seconds = 1.1
