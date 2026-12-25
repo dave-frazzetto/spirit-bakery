@@ -76,8 +76,8 @@ Beetle + Hex Moth: start, after the split mid-turn, after a death), `moonlight_p
 and breaking card previews, after the break), `reveal_probe.gd` (ingredient discovery), `cauldron_probe.gd` (greyed
 partners with the reason, no valid pair). Every image was looked at.
 
-All 148 images are on the `pr-screenshots` branch under `pr-final/` as JPEG:
-`https://github.com/dave-frazzetto/spirit-bakery/blob/pr-screenshots/pr-final/<file>.jpg?raw=true`, where `<file>` is
+All 148 images are on the `pr-screenshots` branch under `pr-215/` as JPEG:
+`https://github.com/dave-frazzetto/spirit-bakery/blob/pr-screenshots/pr-215/<file>.jpg?raw=true`, where `<file>` is
 `<probe>_<shape>_<shot>` with `<shape>` one of `1920x1080`, `2400x1080`, `1440x1080`, `touch`:
 
 | Probe | Shots (each at the four shapes) | What to look at |
