@@ -1,8 +1,8 @@
 join obi (default) leftmost
-join witch (default) rightmost
-witch: What's that?
+join witch (surprised) rightmost
+witch (surprised): What's that?
 obi: No clue. I've never seen anything like that before.
-witch: It's disgusting. It looks like a parasite.
-witch: Wait, why is it coming towards us with that look?
+witch (angry): It's disgusting. It looks like a parasite.
+witch (sad): Wait, why is it coming towards us with that look?
 obi: Quick we have to defend ourselves, use my magic!
-witch: Magic???
+witch (surprised): Magic???
