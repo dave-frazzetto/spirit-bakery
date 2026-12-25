@@ -4,7 +4,7 @@
 [ext_resource type="Script" uid="uid://cmtoef37sged6" path="res://core/data_types/ingredient_amount.gd" id="2"]
 [ext_resource type="Script" uid="uid://yv2honbamomo" path="res://core/data_types/timing_bar_data.gd" id="bar_script"]
 [ext_resource type="Texture2D" uid="uid://cgy3jn3se34i0" path="res://assets/art/pastries/dream_cake.png" id="icon_png"]
-[ext_resource type="Resource" path="res://data/ingredients/spirit_essence.tres" id="ing_0"]
+[ext_resource type="Resource" uid="uid://cbqnbtbu54x5e" path="res://data/ingredients/spirit_essence.tres" id="ing_0"]
 [ext_resource type="Resource" path="res://data/ingredients/glowing_mushroom.tres" id="ing_1"]
 [ext_resource type="Resource" path="res://data/ingredients/substance.tres" id="ing_3"]
 

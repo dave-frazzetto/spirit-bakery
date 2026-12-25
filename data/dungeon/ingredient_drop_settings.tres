@@ -8,7 +8,7 @@
 [ext_resource type="Resource" path="res://data/ingredients/flour.tres" id="i_flour"]
 [ext_resource type="Resource" path="res://data/ingredients/frog_eyes.tres" id="i_frog_eyes"]
 [ext_resource type="Resource" path="res://data/ingredients/glowing_mushroom.tres" id="i_glowing_mushroom"]
-[ext_resource type="Resource" path="res://data/ingredients/spirit_essence.tres" id="i_spirit_essence"]
+[ext_resource type="Resource" uid="uid://cbqnbtbu54x5e" path="res://data/ingredients/spirit_essence.tres" id="i_spirit_essence"]
 [ext_resource type="Resource" path="res://data/ingredients/sugar.tres" id="i_sugar"]
 
 [sub_resource type="Resource" id="row_0"]
