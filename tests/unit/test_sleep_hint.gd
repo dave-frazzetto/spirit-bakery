@@ -34,9 +34,8 @@ func _book_of_one_recipe() -> RecipeBook:
 	return book
 
 
-## A known recipe and enough in the pantry for one pastry: tonight's bake is still possible.
+## Enough in the pantry for one pastry: tonight's bake is still possible.
 func _stock_one_pastry() -> void:
-	GameState.discovered_ingredients = [&"test_flour"] as Array[StringName]
 	GameState.add_ingredient(&"test_flour", 2)
 
 
@@ -86,6 +85,3 @@ func test_a_cauldron_with_nothing_to_bake_counts_as_cold() -> void:
 	assert_false(SleepHint.day_is_spent(), "a pastry can still be baked")
 	GameState.remove_ingredient(&"test_flour", 1)
 	assert_true(SleepHint.day_is_spent(), "the pantry no longer covers the recipe")
-	GameState.add_ingredient(&"test_flour", 1)
-	GameState.discovered_ingredients = [] as Array[StringName]
-	assert_true(SleepHint.day_is_spent(), "no recipe is known: the book is empty")

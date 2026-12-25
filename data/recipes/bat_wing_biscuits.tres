@@ -4,7 +4,6 @@
 [ext_resource type="Script" uid="uid://cmtoef37sged6" path="res://core/data_types/ingredient_amount.gd" id="2"]
 [ext_resource type="Texture2D" uid="uid://dhpvf26vakjp3" path="res://assets/art/pastries/bat_wing_biscuits.png" id="icon_png"]
 [ext_resource type="Resource" path="res://data/ingredients/bat_wings.tres" id="ing_0"]
-[ext_resource type="Resource" path="res://data/ingredients/sugar.tres" id="ing_1"]
 [ext_resource type="Resource" path="res://data/ingredients/substance.tres" id="ing_2"]
 [ext_resource type="Script" path="res://core/data_types/timing_bar_data.gd" id="bar_script"]
 
@@ -12,11 +11,6 @@
 script = ExtResource("2")
 ingredient = ExtResource("ing_0")
 amount = 3
-
-[sub_resource type="Resource" id="amt_1"]
-script = ExtResource("2")
-ingredient = ExtResource("ing_1")
-amount = 2
 
 [sub_resource type="Resource" id="amt_2"]
 script = ExtResource("2")
@@ -39,7 +33,7 @@ display_name = "Bat-wing Biscuits"
 description = "Crunchy and slightly leathery."
 icon = ExtResource("icon_png")
 placeholder_color = Color(0.45, 0.35, 0.5, 1)
-ingredients = Array[ExtResource("2")]([SubResource("amt_0"), SubResource("amt_1"), SubResource("amt_2")])
+ingredients = Array[ExtResource("2")]([SubResource("amt_0"), SubResource("amt_2")])
 walk_in_price = 4
 demand_weight = 0.6
 timing_bar = SubResource("bar")

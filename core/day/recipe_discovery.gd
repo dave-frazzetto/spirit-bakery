@@ -1,10 +1,11 @@
 class_name RecipeDiscovery
 extends RefCounted
-## Recipes unlock from the ingredients found (PRD ingredient-discovery, ADR
-## recipes-unlock-from-discovered-ingredients-tracked-per-save). Node-free static rules over
-## [member GameState.discovered_ingredients] and [member GameState.recipes_seen].
+## Recipes unlock from what the player can bake (PRD ingredient-discovery, ADR
+## a-recipe-appears-once-the-pantry-covers-one-pastry-and-recipes-take-one-ingredient-besides-substance). Node-free
+## static rules over [member GameState.ingredients] and [member GameState.recipes_seen].
 ##
-## - A recipe is KNOWN once every one of its ingredients has been discovered (derived, never stored).
+## - A recipe is KNOWN once the pantry covers one pastry of it (Substance counts like any ingredient), and stays known
+##   for good once it has appeared in the book, whatever the pantry holds later.
 ## - A known recipe the spell book has not shown yet is DUE: the book plays its appearance, one recipe at a time, then
 ##   calls [method announce]. From then on it shows, with a "new" mark until [method mark_looked_at].
 ## - A new game knows nothing (an empty recipe book); an old save loads with everything discovered and seen.
@@ -16,12 +17,18 @@ static func is_discovered(ingredient_id: StringName) -> bool:
 	return GameState.discovered_ingredients.has(ingredient_id)
 
 
-## True when every ingredient of [param recipe] is discovered (a recipe with no ingredients is known).
+## True when [param recipe] has already appeared in the book, or the pantry covers one pastry of it now.
 static func is_known(recipe: RecipeData) -> bool:
+	return recipe != null and (GameState.recipes_seen.has(recipe.id) or pantry_covers(recipe))
+
+
+## True when the pantry holds everything one pastry of [param recipe] takes (a recipe with no ingredients is covered).
+static func pantry_covers(recipe: RecipeData) -> bool:
 	if recipe == null:
 		return false
 	for part: IngredientAmount in recipe.ingredients:
-		if part != null and part.ingredient != null and not is_discovered(part.ingredient.id):
+		if part != null and part.ingredient != null \
+				and GameState.get_ingredient_count(part.ingredient.id) < part.amount:
 			return false
 	return true
 
@@ -35,9 +42,9 @@ static func known(recipes: Array[RecipeData]) -> Array[RecipeData]:
 	return out
 
 
-## True when [param recipe] is known and its appearance has played: the book shows its row.
+## True when [param recipe]'s appearance has played: the book shows its row.
 static func is_shown(recipe: RecipeData) -> bool:
-	return is_known(recipe) and GameState.recipes_seen.has(recipe.id)
+	return recipe != null and GameState.recipes_seen.has(recipe.id)
 
 
 ## The known recipes whose appearance has not played yet, in the order of [param recipes].
