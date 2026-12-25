@@ -1,7 +1,7 @@
 ---
 type: Architecture Decision Record
 title: A recipe appears once the pantry covers one pastry and recipes take one ingredient besides Substance
-description: A recipe is known once the pantry covers one pastry of it (or it already appeared, then for good); every recipe takes one ingredient besides Substance except the Dream Cake (a legendary and a rare one); the top ingredient rarity is Legendary; Larva Milk is no longer gathered
+description: A recipe is known once the pantry covers one pastry of it (or it already appeared, then for good); every recipe takes one ingredient besides Substance except the Dream Cake (a legendary and a rare one); the top ingredient rarity is Legendary; Larva Milk makes the Larva Milk Custard
 tags: []
 generated:
   by: arkouda/0.8.0
@@ -41,8 +41,8 @@ and one place to tune it.
 - `IngredientData.Rarity.EXOTIC` becomes `LEGENDARY` (same value) and `IngredientDepthRow.exotic` becomes `legendary`.
   An ingredient's rarity is set on its own file; how often each rarity is found stays tuned in the one existing file,
   `data/dungeon/ingredient_drop_settings.tres` (weights per rarity by map level).
-- No recipe takes Larva Milk any more: its `gather_weight` is 0 and it leaves the garden's list. The file and its id stay
-  for old saves and a later recipe.
+- No recipe took Larva Milk after this change, so it was not gathered. Amended the same day at the owner's request: the
+  Larva Milk Custard (3 Larva Milk + 2 Substance, 5 Obols) brings it back to the gathering spots and the garden.
 
 ## Consequences
 
@@ -51,4 +51,4 @@ and one place to tune it.
   the pantry covers them.
 - Recipes are cheaper in ingredients at the same prices, so the bakery probably earns a little more. The economy sim was
   not re-run; the numbers in `docs/balance/economy.md` are from before this change.
-- Uncommon spots now always give Deep Cave Bat Wings, the only gatherable uncommon ingredient left.
+- Uncommon spots give Deep Cave Bat Wings or Larva Milk, equally often.
