@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" uid="uid://dt785oseepy3c" path="res://core/data_types/recipe_data.gd" id="1"]
 [ext_resource type="Script" uid="uid://cmtoef37sged6" path="res://core/data_types/ingredient_amount.gd" id="2"]
-[ext_resource type="Script" uid="uid://yv2honbamomo" path="res://core/data_types/timing_bar_data.gd" id="bar_script"]
+[ext_resource type="Script" uid="uid://bfab4hftimovu" path="res://core/data_types/cauldron_bake_data.gd" id="bake_script"]
 [ext_resource type="Texture2D" uid="uid://b55d8a1bmf1ww" path="res://assets/art/pastries/frog_eye_tart.png" id="icon_png"]
 [ext_resource type="Resource" path="res://data/ingredients/frog_eyes.tres" id="ing_0"]
 [ext_resource type="Resource" path="res://data/ingredients/substance.tres" id="ing_2"]
@@ -17,14 +17,17 @@ script = ExtResource("2")
 ingredient = ExtResource("ing_2")
 amount = 2
 
-[sub_resource type="Resource" id="bar"]
-script = ExtResource("bar_script")
-sweet_spot = 0.81
-good_width = 0.07
-jinx_width = 0.08
-sweep_seconds = 1.1
-motion = 1
-motion_strength = 0.6
+[sub_resource type="Resource" id="bake"]
+script = ExtResource("bake_script")
+heat_zone_start = 60.0
+heat_zone_end = 78.0
+heat_per_press = 12.0
+heat_fall_per_sec = 20.0
+stir_zone_start = 55.0
+stir_zone_end = 73.0
+stir_per_turn = 12.0
+stir_fall_per_sec = 16.0
+charge_seconds = 3.5
 
 [resource]
 script = ExtResource("1")
@@ -35,4 +38,4 @@ icon = ExtResource("icon_png")
 placeholder_color = Color(0.55, 0.8, 0.4, 1)
 ingredients = Array[ExtResource("2")]([SubResource("amt_0"), SubResource("amt_2")])
 walk_in_price = 8
-timing_bar = SubResource("bar")
+bake = SubResource("bake")

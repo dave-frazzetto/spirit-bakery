@@ -13,12 +13,12 @@ const DEFAULT_BOOK: RecipeBook = preload("res://data/recipe_book.tres")
 
 
 ## [param book] lists the ingredients; those with [member IngredientData.spoils] false stay in the pantry.
-static func apply(result: ShiftResult, settings: PastryTimeSettings, book: RecipeBook = DEFAULT_BOOK) -> void:
+static func apply(result: ShiftResult, book: RecipeBook = DEFAULT_BOOK) -> void:
 	if result == null or result.applied:
 		return
 	result.applied = true
 	var mods: BakeryModifiers = BakeryModifiers.current()
-	result.lines = YieldCalculator.calculate(result.plan, result.zones, settings, mods.extra_pastries_per_slot)
+	result.lines = YieldCalculator.calculate(result.plan, result.jinxed, mods.extra_pastries_per_slot)
 	var reserved: Dictionary[StringName, int] = result.plan.reserved_ingredients()
 	if not GameState.remove_ingredients(reserved):
 		# Should not happen (the plan was checked); consume what is there.

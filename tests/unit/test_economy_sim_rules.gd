@@ -1,7 +1,6 @@
 extends GutTest
 ## The economy sim's bakery helpers on in-memory fixtures (tests/support/economy_sim.gd): the best plan never needs
-## more than the pantry holds and passes the real BakePlanner, the timing-bar bot always lands on a zone, the cafe bot
-## always ends its shift with sales it could make. No balance numbers.
+## more than the pantry holds and passes the real BakePlanner, the cafe bot always ends its shift with sales it could make. No balance numbers.
 
 
 func _ingredient(id: StringName) -> IngredientData:
@@ -55,17 +54,6 @@ func test_best_plans_fit_the_pantry_and_the_real_planner() -> void:
 				filled += 1
 		assert_lte(filled, slots, "never more recipes than slots")
 		assert_true(EconomySim.plan_is_legal(plan, recipes, pantry, slots), "the real BakePlanner accepts plan %d" % i)
-
-
-func test_the_timing_bar_bot_always_lands_on_a_zone() -> void:
-	var bar := TimingBarData.new()
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 3
-	for sigma: float in [0.0, 0.05, 0.5]:
-		for i: int in 50:
-			var zone: int = EconomySim.press_zone(bar, sigma, rng)
-			assert_true(TimingBarData.Zone.values().has(zone))
-	assert_eq(EconomySim.press_zone(bar, 0.0, rng), TimingBarData.Zone.PERFECT, "an exact press on the sweet spot is Perfect")
 
 
 func test_the_cafe_bot_ends_the_shift_and_sells_only_its_stock() -> void:

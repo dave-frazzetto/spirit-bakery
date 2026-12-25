@@ -27,31 +27,33 @@ static func plan(pairs: Array) -> ShiftPlan:
 	return ShiftPlan.new(slots)
 
 
-## Pastry Time settings with explicit bonus fractions.
-static func settings(good: float = 0.25, perfect: float = 0.5) -> PastryTimeSettings:
-	var s := PastryTimeSettings.new()
-	s.good_bonus = good
-	s.perfect_bonus = perfect
-	s.max_sweeps = 3
-	return s
-
-
-## A steady bar: Perfect centred on [param sweet], [param sweep] seconds per sweep.
-static func bar(sweet: float = 0.5, perfect: float = 0.1, good: float = 0.1, jinx: float = 0.1,
-		sweep: float = 1.0) -> TimingBarData:
-	var b := TimingBarData.new()
-	b.sweet_spot = sweet
-	b.perfect_width = perfect
-	b.good_width = good
-	b.jinx_width = jinx
-	b.sweep_seconds = sweep
-	b.motion = TimingBarData.Motion.STEADY
+## A bake with round numbers: both zones 40..80, one press or turn adds 10, both sink 10 per second, the ring takes 2 s.
+static func bake() -> CauldronBakeData:
+	var b := CauldronBakeData.new()
+	b.heat_zone_start = 40.0
+	b.heat_zone_end = 80.0
+	b.heat_per_press = 10.0
+	b.heat_fall_per_sec = 10.0
+	b.stir_zone_start = 40.0
+	b.stir_zone_end = 80.0
+	b.stir_per_turn = 10.0
+	b.stir_fall_per_sec = 10.0
+	b.charge_seconds = 2.0
 	return b
 
 
-## Zones as the typed array a [ShiftResult] takes.
-static func zones(values: Array) -> Array[int]:
-	var out: Array[int] = []
+## Pastry Time settings with explicit bake numbers.
+static func settings() -> PastryTimeSettings:
+	var s := PastryTimeSettings.new()
+	s.charge_drain_factor = 0.5
+	s.jinx_grace_sec = 1.0
+	s.jinx_clear_factor = 2.0
+	return s
+
+
+## Outcomes (true = jinxed) as the typed array a [ShiftResult] takes.
+static func jinxed(values: Array) -> Array[bool]:
+	var out: Array[bool] = []
 	for v: Variant in values:
-		out.append(int(v))
+		out.append(bool(v))
 	return out

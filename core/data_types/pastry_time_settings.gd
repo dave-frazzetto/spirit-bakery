@@ -1,23 +1,28 @@
 class_name PastryTimeSettings
 extends Resource
-## Tunables of Pastry Time's timing bars and its results screen (PRD pastry-time-timing-bar). Saved as
-## `data/night_shift/pastry_time_settings.tres`. Each recipe's own bar is [member RecipeData.timing_bar]; the cafe's
+## Tunables of Pastry Time's bakes at the cauldron and its results screen (SDD 14). Saved as
+## `data/night_shift/pastry_time_settings.tres`. Each recipe's own numbers are [member RecipeData.bake]; the cafe's
 ## jinxed pastry numbers are in [BakerySettings].
 
-@export_group("Bars")
-## One-way sweeps of the pointer before an unpressed bar resolves as normal.
-@export_range(1, 10) var max_sweeps: int = 3
-## Bar used for a recipe that has none of its own.
-@export var default_bar: TimingBarData
-## Extra pastries on a Good press, as a fraction of the slot's pastries (rounded, at least 1).
-@export_range(0.0, 2.0, 0.01) var good_bonus: float = 0.25
-## Extra pastries on a Perfect press, as a fraction of the slot's pastries (rounded, at least 1).
-@export_range(0.0, 2.0, 0.01) var perfect_bonus: float = 0.5
+@export_group("Bake")
+## Bake used for a recipe that has none of its own.
+@export var default_bake: CauldronBakeData
+## How fast the ring drains while a gauge is out of its zone, as a share of the speed it fills.
+@export_range(0.0, 4.0, 0.05) var charge_drain_factor: float = 0.5
+## Seconds a gauge may stay in its jinx range before the batch is jinxed.
+@export_range(0.05, 10.0, 0.05) var jinx_grace_sec: float = 1.0
+## How fast the jinx clears with both gauges out of the jinx range, as a multiple of the speed it builds.
+@export_range(0.0, 10.0, 0.1) var jinx_clear_factor: float = 2.0
+## Stirring closer to the pot's centre than this does not count. A fraction of the stir area's radius (half the
+## cauldron's width): 0.2 is the inner fifth.
+@export_range(0.0, 0.9, 0.01) var stir_min_radius: float = 0.2
+## Turns per second counted at most; faster scribbling counts only up to this.
+@export_range(0.5, 20.0, 0.1) var stir_max_turns_per_sec: float = 4.0
 
 @export_group("Scene timings")
-## Seconds the recipe's ingredients take to drop into the cauldron before the pointer starts.
+## Seconds the recipe's ingredients take to drop into the cauldron before the gauges go live.
 @export_range(0.0, 3.0, 0.05) var drop_in_sec: float = 0.6
-## Seconds the pastry pops out of the cauldron with its count after the press, before the next bar.
+## Seconds the pastry pops out of the cauldron with its count after its bake, before the next one.
 @export_range(0.0, 3.0, 0.05) var result_pop_sec: float = 1.1
 ## Seconds the last result stays before the results screen.
 @export_range(0.0, 3.0, 0.05) var end_hold_sec: float = 0.5
@@ -36,33 +41,18 @@ extends Resource
 @export_range(0.05, 3.0, 0.05) var reveal_line_sec: float = 0.6
 ## Scale of the pop when a line appears.
 @export_range(1.0, 3.0, 0.05) var reveal_pop_scale: float = 1.3
-## Colour of the bonus part of a line.
-@export var bonus_color: Color = Color(1.0, 0.82, 0.25)
-## Confetti particles when the best bar was Good / Perfect.
-@export_range(0, 2000) var confetti_good: int = 80
-@export_range(0, 2000) var confetti_perfect: int = 200
-## Fireworks bursts per wave when the best bar was Good / Perfect.
-@export_range(0, 50) var fireworks_good: int = 3
-@export_range(0, 50) var fireworks_perfect: int = 8
-## Celebration jingle when the best bar was Good / Perfect.
-@export var jingle_good: AudioStream
-@export var jingle_perfect: AudioStream
+## Confetti particles after a clean shift (no slot jinxed).
+@export_range(0, 2000) var confetti_clean: int = 80
+## Fireworks bursts per wave after a clean shift.
+@export_range(0, 50) var fireworks_clean: int = 3
+## Celebration jingle after a clean shift.
+@export var jingle_clean: AudioStream
 
 
-## The bonus fraction of a zone (0 for normal and jinxed).
-func bonus_for(zone: TimingBarData.Zone) -> float:
-	match zone:
-		TimingBarData.Zone.PERFECT:
-			return perfect_bonus
-		TimingBarData.Zone.GOOD:
-			return good_bonus
-	return 0.0
-
-
-## The bar of [param recipe]: its own, else [member default_bar], else a plain centred bar.
-func bar_for(recipe: RecipeData) -> TimingBarData:
-	if recipe != null and recipe.timing_bar != null:
-		return recipe.timing_bar
-	if default_bar != null:
-		return default_bar
-	return TimingBarData.new()
+## The bake of [param recipe]: its own, else [member default_bake], else the resource's defaults.
+func bake_for(recipe: RecipeData) -> CauldronBakeData:
+	if recipe != null and recipe.bake != null:
+		return recipe.bake
+	if default_bake != null:
+		return default_bake
+	return CauldronBakeData.new()

@@ -1,12 +1,12 @@
 class_name ShiftResult
 extends RefCounted
-## Outcome of one night shift (PRD pastry-time-timing-bar): the zone each plan slot's timing bar landed on. The Pastry
-## Time scene fills [member zones] and [member plan] and stores it in [code]GameState.last_shift_result[/code];
-## [NightShift] fills [member lines] and [member spoiled] when it applies the result.
+## Outcome of one night shift (SDD 14): each plan slot was baked or jinxed. The Pastry Time scene fills [member jinxed]
+## and [member plan] and stores it in [code]GameState.last_shift_result[/code]; [NightShift] fills [member lines] and
+## [member spoiled] when it applies the result.
 
 var plan: ShiftPlan
-## One [enum TimingBarData.Zone] per slot of [member plan], in slot order (a missing entry counts as normal).
-var zones: Array[int] = []
+## One entry per slot of [member plan], in slot order: true = jinxed (a missing entry counts as baked).
+var jinxed: Array[bool] = []
 ## One line per filled recipe slot, in slot order. Filled by NightShift.apply.
 var lines: Array[YieldLine] = []
 ## Ingredient id -> amount that spoiled into the compost bin. Filled by NightShift.apply.
@@ -15,27 +15,19 @@ var spoiled: Dictionary[StringName, int] = {}
 var applied: bool = false
 
 
-func _init(p_plan: ShiftPlan = null, p_zones: Array[int] = []) -> void:
+func _init(p_plan: ShiftPlan = null, p_jinxed: Array[bool] = []) -> void:
 	plan = p_plan if p_plan != null else ShiftPlan.new()
-	zones = p_zones.duplicate()
+	jinxed = p_jinxed.duplicate()
 
 
-## The zone of slot [param index] (normal when none was recorded).
-func zone_of(index: int) -> TimingBarData.Zone:
-	if index < 0 or index >= zones.size():
-		return TimingBarData.Zone.NORMAL
-	return zones[index] as TimingBarData.Zone
+## True when slot [param index] was jinxed.
+func slot_jinxed(index: int) -> bool:
+	return index >= 0 and index < jinxed.size() and jinxed[index]
 
 
-## The best zone pressed over the shift for the celebration: Perfect, then Good, else normal (Jinxed never counts).
-func best_zone() -> TimingBarData.Zone:
-	var best: TimingBarData.Zone = TimingBarData.Zone.NORMAL
-	for zone: int in zones:
-		if zone == TimingBarData.Zone.PERFECT:
-			return TimingBarData.Zone.PERFECT
-		if zone == TimingBarData.Zone.GOOD:
-			best = TimingBarData.Zone.GOOD
-	return best
+## True when at least one slot was jinxed (no celebration).
+func any_jinxed() -> bool:
+	return jinxed.has(true)
 
 
 ## Pastries added over all lines, jinxed ones included.

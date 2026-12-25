@@ -49,7 +49,7 @@ func test_day_one_cafe_brings_guests_with_no_upgrades() -> void:
 
 
 func test_extra_pastries_per_slot_are_added_to_each_slot() -> void:
-	var lines: Array[YieldLine] = YieldCalculator.calculate(K.plan([[_bun, 3]]), K.zones([]), K.settings(), 2)
+	var lines: Array[YieldLine] = YieldCalculator.calculate(K.plan([[_bun, 3]]), K.jinxed([]), 2)
 	assert_eq(lines[0].upgrade_bonus, 2)
 	assert_eq(lines[0].total(), 3 + 2)
 
@@ -59,7 +59,7 @@ func test_night_shift_applies_owned_yield_and_fridge() -> void:
 	UpgradeShop.grant(&"fridge")
 	GameState.add_ingredients({&"flour": 3, &"sugar": 2} as Dictionary[StringName, int])
 	var result := ShiftResult.new(K.plan([[_bun, 1]]))
-	NightShift.apply(result, K.settings(), RecipeBook.new())
+	NightShift.apply(result, RecipeBook.new())
 	assert_eq(GameState.get_crafted_count(&"bun"), 1 + 1, "one extra pastry per slot")
 	assert_true(result.spoiled.is_empty(), "nothing spoils with the fridge")
 	assert_eq(GameState.get_ingredient_count(&"flour"), 2, "leftover flour stays in the pantry")
@@ -70,6 +70,6 @@ func test_night_shift_applies_owned_yield_and_fridge() -> void:
 func test_night_shift_without_fridge_still_spoils() -> void:
 	GameState.add_ingredients({&"flour": 3} as Dictionary[StringName, int])
 	var result := ShiftResult.new(K.plan([[_bun, 1]]))
-	NightShift.apply(result, K.settings(), RecipeBook.new())
+	NightShift.apply(result, RecipeBook.new())
 	assert_eq(result.spoiled, {&"flour": 2} as Dictionary[StringName, int])
 

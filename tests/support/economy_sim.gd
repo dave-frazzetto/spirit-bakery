@@ -16,8 +16,7 @@ extends RefCounted
 ## 4. The bake plan: the best plan with the slots owned ([method best_plan]: the most valuable pastries the cafe is
 ##    expected to sell, never more than the pantry covers, one recipe per slot), checked pastry by pastry through the real
 ##    [BakePlanner].
-## 5. Pastry Time: one timing bar per slot, a press drawn from a Gaussian around the sweet spot ([method press_zone]),
-##    the zone's bonus through [YieldCalculator]; a Jinxed slot is its own stack. Leftover ingredients spoil (not
+## 5. Pastry Time: every slot comes out baked, through [YieldCalculator]. Leftover ingredients spoil (not
 ##    Substance; not with the Fridge).
 ## 6. The cafe shift: the real [CafeSession] (two hands, the shift clock, popularity, jinx 70/30, drinks once the
 ##    Espresso Machine is owned) driven by [method play_cafe], a bot that walks between the counter, the espresso machine
@@ -58,8 +57,6 @@ class Profile:
 	var mistake_chance: float = 0.0
 	## Share of planned optional fights taken.
 	var optional_chance: float = 0.5
-	## Standard deviation of a Pastry Time press around the sweet spot, seconds.
-	var press_sigma: float = 0.08
 	## Seconds every cafe interaction costs on top of walking (finding the tray, aiming, the button).
 	var step_overhead: float = 0.5
 	## Seconds one espresso takes at the machine (the mini game).
@@ -67,12 +64,11 @@ class Profile:
 	## Hexes the player buys at most.
 	var max_hexes: int = 3
 
-	func _init(p_name: String = "", p_mistakes: float = 0.0, p_optional: float = 0.5, p_sigma: float = 0.08,
+	func _init(p_name: String = "", p_mistakes: float = 0.0, p_optional: float = 0.5,
 			p_overhead: float = 0.5, p_brew: float = 15.0) -> void:
 		name = p_name
 		mistake_chance = p_mistakes
 		optional_chance = p_optional
-		press_sigma = p_sigma
 		step_overhead = p_overhead
 		brew_seconds = p_brew
 
@@ -137,9 +133,9 @@ static var play_missing_runs: bool = true
 
 static func profiles() -> Array[Profile]:
 	return [
-		Profile.new("struggling", 0.6, 0.25, 0.14, 1.2, 24.0),
-		Profile.new("okay", 0.3, 0.5, 0.09, 0.7, 17.0),
-		Profile.new("good", 0.0, 0.5, 0.05, 0.35, 12.0),
+		Profile.new("struggling", 0.6, 0.25, 1.2, 24.0),
+		Profile.new("okay", 0.3, 0.5, 0.7, 17.0),
+		Profile.new("good", 0.0, 0.5, 0.35, 12.0),
 	]
 
 
@@ -173,7 +169,7 @@ static func run_campaign(profile: Profile, seed_value: int, days: int, data: Dat
 
 ## One day of [param c]. Returns {day, bought: Array[String], spent, stars, upgrades, hexes, run: {cleared, total,
 ## won, max_level, fights_won}, home: {substance, units, new: Array}, known: Array[String], plan: {slots, pastries,
-## worth, by_recipe}, zones: [normal, good, perfect, jinxed], baked, jinxed, cafe: {guests, served, drinks, failed,
+## worth, by_recipe}, outcomes: [slots baked, slots jinxed], baked, jinxed, cafe: {guests, served, drinks, failed,
 ## obols, end}, income, popularity, obols, composted, spoiled}.
 static func play_day(c: Campaign, day: int, profile: Profile, seed_value: int, data: Data) -> Dictionary:
 	var rec: Dictionary = {"day": day}
@@ -216,7 +212,7 @@ static func play_day(c: Campaign, day: int, profile: Profile, seed_value: int, d
 			by_recipe[String(slot.recipe.id)] = slot.count
 	rec["plan"] = {"slots": slots, "pastries": plan.total_pastries(), "worth": plan.worth(), "by_recipe": by_recipe,
 			"demand": demand}
-	var zone_counts: Array[int] = [0, 0, 0, 0]
+	var outcome_counts: Array[int] = [0, 0]
 	var stock: Dictionary[StringName, int] = {}
 	var jinxed: Dictionary[StringName, int] = {}
 	var baked: int = 0
@@ -225,16 +221,14 @@ static func play_day(c: Campaign, day: int, profile: Profile, seed_value: int, d
 	rec["cafe"] = {"guests": 0, "served": 0, "drinks": 0, "failed": 0, "obols": 0, "end": "closed (nothing baked)"}
 	var income: int = 0
 	if not plan.is_empty():
-		var press_rng := RandomNumberGenerator.new()
-		press_rng.seed = hash([seed_value, day, "press", profile.name])
-		var zones: Array[int] = []
+		# TODO(SDD 14 economy slice): a bot that plays the real CauldronBake (reaction delay and input noise per
+		# profile) decides each slot; until then every slot comes out baked.
+		var outcomes: Array[bool] = []
 		for slot: PlanSlot in plan.slots:
-			var zone: int = TimingBarData.Zone.NORMAL
+			outcomes.append(false)
 			if slot != null and not slot.is_empty():
-				zone = press_zone(data.pastry.bar_for(slot.recipe), profile.press_sigma, press_rng)
-				zone_counts[zone] += 1
-			zones.append(zone)
-		var lines: Array[YieldLine] = YieldCalculator.calculate(plan, zones, data.pastry, mods.extra_pastries_per_slot)
+				outcome_counts[0] += 1
+		var lines: Array[YieldLine] = YieldCalculator.calculate(plan, outcomes, mods.extra_pastries_per_slot)
 		var reserved: Dictionary[StringName, int] = plan.reserved_ingredients()
 		for id: StringName in reserved:
 			c.pantry[id] = c.pantry.get(id, 0) - reserved[id]
@@ -266,7 +260,7 @@ static func play_day(c: Campaign, day: int, profile: Profile, seed_value: int, d
 		composted += stock[id]
 	for id: StringName in jinxed:
 		composted += jinxed[id]
-	rec["zones"] = zone_counts
+	rec["outcomes"] = outcome_counts
 	rec["baked"] = baked
 	rec["jinxed"] = jinxed_count
 	rec["income"] = income
@@ -533,14 +527,6 @@ static func plan_is_legal(plan: ShiftPlan, recipes: Array[RecipeData], pantry: D
 
 
 #region Pastry Time
-## The zone of one press on [param bar]: aimed at the moment the pointer first reaches the sweet spot, off by a
-## Gaussian with [param sigma] seconds (a press before the bar starts lands at its left end).
-static func press_zone(bar: TimingBarData, sigma: float, rng: RandomNumberGenerator) -> int:
-	if bar == null:
-		return TimingBarData.Zone.NORMAL
-	var aim: float = TimingBar.time_at(bar, bar.sweet_spot)
-	var t: float = maxf(aim + rng.randfn(0.0, sigma), 0.0)
-	return TimingBar.press(bar, t)
 #endregion
 
 
@@ -735,10 +721,10 @@ static func format(batch: Dictionary) -> String:
 		var first: Array = all[0]
 		lines.append("  sample campaign (seed 1):")
 		for r: Dictionary in first:
-			lines.append("    day %d: bought %s | run %d/%d nodes, deepest L%d | home %d substance + %d units %s | plan %s (worth %d, demand %d) | zones %s | cafe %d guests, %d served (%d drinks), %d failed, %d Obols, %s | pop %d, obols %d" % [
+			lines.append("    day %d: bought %s | run %d/%d nodes, deepest L%d | home %d substance + %d units %s | plan %s (worth %d, demand %d) | slots baked / jinxed %s | cafe %d guests, %d served (%d drinks), %d failed, %d Obols, %s | pop %d, obols %d" % [
 					int(r["day"]), str(r["bought"]), int(r["run"]["cleared"]), int(r["run"]["total"]), int(r["run"]["max_level"]),
 					int(r["home"]["substance"]), int(r["home"]["units"]), str(r["home"]["new"]), str(r["plan"]["by_recipe"]),
-					int(r["plan"]["worth"]), int(r["plan"]["demand"]), str(r["zones"]), int(r["cafe"]["guests"]),
+					int(r["plan"]["worth"]), int(r["plan"]["demand"]), str(r["outcomes"]), int(r["cafe"]["guests"]),
 					int(r["cafe"]["served"]), int(r["cafe"]["drinks"]), int(r["cafe"]["failed"]), int(r["cafe"]["obols"]),
 					str(r["cafe"]["end"]), int(r["popularity"]), int(r["obols"])])
 	return "\n".join(lines)

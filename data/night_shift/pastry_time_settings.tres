@@ -1,19 +1,31 @@
 [gd_resource type="Resource" script_class="PastryTimeSettings" format=3 uid="uid://c0j1lj0btq633"]
 
 [ext_resource type="Script" uid="uid://5y1c7eag76qc" path="res://core/data_types/pastry_time_settings.gd" id="1"]
-[ext_resource type="Script" uid="uid://yv2honbamomo" path="res://core/data_types/timing_bar_data.gd" id="2"]
+[ext_resource type="Script" uid="uid://bfab4hftimovu" path="res://core/data_types/cauldron_bake_data.gd" id="2"]
 [ext_resource type="AudioStream" uid="uid://ctf2a1ii4q4sr" path="res://assets/audio/music/night_shift_song.wav" id="3"]
 [ext_resource type="AudioStream" uid="uid://be03dxpap2ua" path="res://assets/audio/music/night_shift_melody.wav" id="4"]
 [ext_resource type="AudioStream" uid="uid://bqijuw6c866dw" path="res://assets/audio/music/jingle_good.wav" id="5"]
-[ext_resource type="AudioStream" uid="uid://cwrmpft1j8aem" path="res://assets/audio/music/jingle_perfect.wav" id="6"]
 
-[sub_resource type="Resource" id="default_bar"]
+[sub_resource type="Resource" id="default_bake"]
 script = ExtResource("2")
+heat_zone_start = 40.0
+heat_zone_end = 80.0
+heat_per_press = 12.0
+heat_fall_per_sec = 12.0
+stir_zone_start = 40.0
+stir_zone_end = 80.0
+stir_per_turn = 14.0
+stir_fall_per_sec = 10.0
+charge_seconds = 3.0
 
 [resource]
 script = ExtResource("1")
-default_bar = SubResource("default_bar")
+default_bake = SubResource("default_bake")
+charge_drain_factor = 0.5
+jinx_grace_sec = 1.0
+jinx_clear_factor = 2.0
+stir_min_radius = 0.2
+stir_max_turns_per_sec = 4.0
 music = ExtResource("3")
 music_melody = ExtResource("4")
-jingle_good = ExtResource("5")
-jingle_perfect = ExtResource("6")
+jingle_clean = ExtResource("5")
