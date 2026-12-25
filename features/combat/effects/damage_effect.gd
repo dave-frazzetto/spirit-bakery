@@ -106,8 +106,14 @@ func describe() -> String:
 
 func describe_for(inherited: Targeting.Rule) -> String:
 	var text: String = "Deal %d damage%s" % [amount, CardEffect.counter_phrase(bonus_per, bonus_amount)]
-	if amount == 0 and bonus_per == CardEffect.Counter.BLOCK and bonus_amount == 1:
-		text = "Deal your block as damage"
+	if amount == 0 and bonus_per == CardEffect.Counter.BLOCK and bonus_amount > 0:
+		match bonus_amount:
+			1:
+				text = "Deal your block as damage"
+			2:
+				text = "Deal twice your block as damage"
+			_:
+				text = "Deal %d times your block as damage" % bonus_amount
 	text += EffectText.target_phrase(_text_rule(inherited))
 	text += _doubling_phrase()
 	text += _multiplier_phrase()
@@ -228,8 +234,10 @@ func live_formula(info: Dictionary) -> String:
 	if plain:
 		return ""
 	var text: String = str(live.base)
-	if bonus_per == CardEffect.Counter.BLOCK and amount == 0 and bonus_amount == 1:
-		text += " block"
+	if bonus_per == CardEffect.Counter.BLOCK and amount == 0 and bonus_amount > 0:
+		text = "%d block" % _info_count(CardEffect.Counter.BLOCK, info)
+		if bonus_amount > 1:
+			text += " x %d" % bonus_amount
 	if multiplier != CardEffect.Counter.NONE:
 		text = "%s x %d %s" % [text, live.times, _counter_label(multiplier)]
 	text += " = %d" % live.value

@@ -5,10 +5,10 @@
 [ext_resource type="Resource" path="res://data/statuses/frail.tres" id="3_yprxb"]
 [ext_resource type="Script" path="res://core/data_types/card_data.gd" id="4_kmon4"]
 
-[sub_resource type="Resource" id="Resource_geutg"]
+[sub_resource type="Resource" id="Resource_7fcr8"]
 script = ExtResource("2_og277")
 status = ExtResource("3_yprxb")
-stacks = 2
+stacks = 4
 
 [resource]
 script = ExtResource("4_kmon4")
@@ -19,7 +19,7 @@ school = 1
 sweep = true
 cost = 2
 moon_phase = true
-moon_phase_cost = 1
+moon_phase_cost = 3
 hexed = true
 hexed_of = &"waning_moon"
-effects = Array[ExtResource("1_7fcr8")]([SubResource("Resource_geutg")])
+effects = Array[ExtResource("1_7fcr8")]([SubResource("Resource_7fcr8")])

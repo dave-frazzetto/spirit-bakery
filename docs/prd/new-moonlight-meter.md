@@ -1,7 +1,7 @@
 ---
 type: Product Requirements Document
 title: New Moonlight meter
-description: Moonlight becomes a reserve meter that fills by 1 per card resolution (cap 10 free plus locked; a break frees the locked room and keeps the free Moonlight; empties at end of turn); spenders pay once when played, stay lit or unlit, and keep the paid effect on every replay; no generator cards; card colours by role
+description: Moonlight becomes a reserve meter that fills by 1 per card resolution (cap 6 free plus locked; a break frees the locked room and keeps the free Moonlight; empties at end of turn); spenders pay once when played, stay lit or unlit, and keep the paid effect on every replay; no generator cards; card colours by role
 tags: []
 generated:
   by: arkouda/0.8.0
@@ -26,7 +26,7 @@ it and `moonlight-currency` differ, this PRD wins.
 
 Amended 2026-12-24 by the reserve meter (Trello card 91, ADR
 `moonlight-is-a-reserve-meter-with-locked-room-reset-on-every-break`): FR-3, FR-4, FR-9, FR-10, FR-20, FR-22..FR-24 below
-now read as the reserve meter, cap 10.
+now read as the reserve meter, cap 6 (was 10; ADR `moonlight-locks-from-the-top-of-a-meter-of-6-and-spenders-cost-1-3-6-by-card-cost`, which also replaces the card prices of FR-15 and FR-16).
 
 Amended again 2026-12-24 by the owner's correction (ADR
 `moonlight-break-frees-the-locked-room-and-keeps-the-free-moonlight`): a break no longer restarts the meter. It frees the
@@ -49,11 +49,11 @@ from it once, when played, and light up.
 ### Rules
 
 - FR-1 Each resolution of a player card in the sequence adds 1 to the meter: its first play and every replay, including
-  extra resolutions caused by Full Moon or Channel. A chain of 4 gives 10 over the turn; 4 loose cards end the turn on 4
+  extra resolutions caused by Full Moon or Channel. A chain of 3 gives 6 over the turn, a full meter; 4 loose cards end the turn on 4
   (a break keeps the free Moonlight). Enemy
   actions and sacrificed cards add nothing. An Ethereal card adds 1 on its single resolution.
 - FR-2 The gain comes after all the effects of that resolution (pay first, then +1), so the meter climbs card by card.
-- FR-3 Cap 10 (`CombatSettings.moonlight_cap`), FREE plus LOCKED: a gain with no room left is lost. A sequence break
+- FR-3 Cap 6 (`CombatSettings.moonlight_cap`), FREE plus LOCKED: a gain with no room left is lost. A sequence break
   frees the locked room (its cards leave the sequence; nothing is given back) and KEEPS the free Moonlight, before the
   breaking card enters, which then adds its +1; only the end of the witch's turn empties the meter. A card leaving the sequence frees the room it locked (its Moonlight is not
   given back).
@@ -73,12 +73,12 @@ from it once, when played, and light up.
   before the replay starts and only when Moon-phase is its sole link, so it can leave a spender short; the payment is
   locked on the Moon-phase card's entry like a spender's. Short = the link fails and the sequence breaks at that spot.
 - FR-10 A cauldron card merged from two spenders has ONE spend gate, first in its effects, whose cost is the sum of both
-  (at most the cap, 10). Lit = the paid effects of both halves fire; unlit = neither.
+  (at most the cap, 6). Lit = the paid effects of both halves fire; unlit = neither.
 - FR-11 Obi's Blaze star stays (adds to the meter at the start of every turn). Kindled Chain is removed with its fields
   (`chain_moonlight`, `chain_min_cards`); Desperation then requires Obi's Heart. `SaveFile.SAVE_VERSION` goes up.
 - FR-12 Moonlight onboarding, once per save (one story flag, `moonlight_meter_revealed`, set when the reveal has finished): while it is unset the meter is hidden in every dungeon fight, the prologue included; once set it is visible in every fight. Standalone combat (the Combat Test, tests, sims) always shows it. The old story trigger `moonlight_gained` stays gone.
 - FR-12a The first level-up offer of a run, while the flag is unset, is a fixed list from data (Dream Shield, Moonstruck Glance, Alarm Clock) with no Skip and no Reroll; the cards keep their moon cost in their text. An empty list (inactive cards filtered) falls back to the normal random offer. Later offers are normal.
-- FR-12b The first dungeon fight outside the prologue whose deck holds a Moonlight card (a spend gate or Moon-phase) plays the reveal: the meter is hidden, the opening hand is dealt, input stays blocked, the meter grows upward from its bottom edge with a fade-in and a sparkle trail, the moon pops when the trail reaches it, then Obi says four lines (+1 per card incl. replays, room for 10, a Spend card locks what it pays while it stays in the sequence, a break frees the locked room and keeps the glowing part, the end of the turn empties it) (story trigger `moonlight_revealed`) while the meter keeps a soft glow, then the player gets control. Quitting mid-reveal replays it. Under instant playback (tests) it is instant. Debug: "End game at the bakery" sets the flag, a Dungeon-tab button "Reset Moonlight onboarding" clears it. No save version bump, no migration.
+- FR-12b The first dungeon fight outside the prologue whose deck holds a Moonlight card (a spend gate or Moon-phase) plays the reveal: the meter is hidden, the opening hand is dealt, input stays blocked, the meter grows upward from its bottom edge with a fade-in and a sparkle trail, the moon pops when the trail reaches it, then Obi says four lines (+1 per card incl. replays, room for 6, a Spend card locks what it pays while it stays in the sequence, a break frees the locked room and keeps the glowing part, the end of the turn empties it) (story trigger `moonlight_revealed`) while the meter keeps a soft glow, then the player gets control. Quitting mid-reveal replays it. Under instant playback (tests) it is instant. Debug: "End game at the bakery" sets the flag, a Dungeon-tab button "Reset Moonlight onboarding" clears it. No save version bump, no migration.
 
 ### Cards
 
@@ -116,7 +116,7 @@ card 5, 4th card 9.
 | moonrise | utility | Your next card costs 2 less. Draw 1 card (hexed: draw 2) |
 | channel | utility | The previous card in the sequence resolves once more (nothing when there is none) |
 
-- FR-15 Redesigned spenders:
+- FR-15 Redesigned spenders (prices and numbers since changed: every spender asks 1 / 3 / 6 by its card cost, ADR `moonlight-locks-from-the-top-of-a-meter-of-6-and-spenders-cost-1-3-6-by-card-cost`; `data/cards` is the source):
 
 | id | text |
 |---|---|
@@ -147,22 +147,22 @@ card 5, 4th card 9.
 
 ### UI
 
-- FR-20 A vertical meter next to the sequence column: 10 tall with a notch per unit and three zones bottom to top,
-  locked (matte silver, flat, a small lock glyph), free (the glowing yellow), empty (the dark track). The big number is
-  free Moonlight, beside it "/ N" (10 minus locked), and a lock with the locked amount only when something is locked.
+- FR-20 A vertical meter next to the sequence column: 6 tall with a notch per unit and three zones bottom to top,
+  free (the glowing yellow), empty (the dark track), locked (matte silver, flat, a small lock glyph: a lower ceiling). The big number is
+  free Moonlight, beside it "/ N" (6 minus locked), and a lock with the locked amount only when something is locked.
   It shows what the event playback says, never the live engine.
 - FR-21 A spender in the sequence column shows one icon, lit or unlit. Plain cards show none. An unlit one looks dim.
 - FR-22 A spender's text opens its clause with a moon glyph and the Moonlight it asks, like a mana symbol ("(moon)2: Draw
   2 cards"; no badge on the art). The clause and its moon light when FREE Moonlight covers it now (locked never counts).
 - FR-23 While a card is held over the column (or hovered in the hand), the meter shows the play from the play preview on
-  an engine clone: can pay = the slice it would lock hatched in silver and "→ free / room" after the payment; cannot pay
+  an engine clone: can pay = the slice it would lock hatched in silver under the ceiling, the yellow it pays in red, and "→ free / room" after the payment; cannot pay
   = a line at the height it needs and "needs N"; would break the sequence = the silver zone faded with a red edge and the lock reading "N → 0" (the locked room
   frees, the yellow stays), plus the card's own preview; a card
   that spends nothing = the ghost level after the play and "→ N". A Moon-phase link shows the same; a short link shows
   the break in the column hint. A held spender's own icon and clause show whether it would light. Cards already in the
   column never change.
-- FR-24 Feedback: a small pulse per +1; a payment turns the bottom of the yellow silver with a dull clunk (the top of the
-  fill does not move); a break drains the silver while the yellow settles onto the bottom, then the new card's +1 lands; the end of the turn drains the whole bar; a gain at a full meter shakes "/ N".
+- FR-24 Feedback: a small pulse per +1; a payment drops the yellow and brings the silver ceiling down with a dull clunk;
+  a break draws the silver back up while the yellow stays, then the new card's +1 lands; the end of the turn drains the whole bar; a gain at a full meter shakes "/ N".
 - FR-25 It all works in touch mode and at the readable text sizes (nothing under 22 px).
 
 ### Process
