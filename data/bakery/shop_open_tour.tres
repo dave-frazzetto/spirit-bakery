@@ -16,5 +16,5 @@ touch_line = "When you're ready, walk up to the sign and tap the button to open.
 
 [resource]
 script = ExtResource("1")
-steps = Array[ExtResource("2")]([SubResource("step_pastries"), SubResource("step_sign")])
 teaches = Array[StringName]([&"cafe_serving"])
+steps = Array[ExtResource("2")]([SubResource("step_pastries"), SubResource("step_sign")])

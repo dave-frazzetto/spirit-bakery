@@ -1,7 +1,7 @@
-[gd_resource type="Resource" script_class="PastryTimeSettings" format=3]
+[gd_resource type="Resource" script_class="PastryTimeSettings" format=3 uid="uid://c0j1lj0btq633"]
 
-[ext_resource type="Script" path="res://core/data_types/pastry_time_settings.gd" id="1"]
-[ext_resource type="Script" path="res://core/data_types/timing_bar_data.gd" id="2"]
+[ext_resource type="Script" uid="uid://5y1c7eag76qc" path="res://core/data_types/pastry_time_settings.gd" id="1"]
+[ext_resource type="Script" uid="uid://yv2honbamomo" path="res://core/data_types/timing_bar_data.gd" id="2"]
 [ext_resource type="AudioStream" uid="uid://ctf2a1ii4q4sr" path="res://assets/audio/music/night_shift_song.wav" id="3"]
 [ext_resource type="AudioStream" uid="uid://be03dxpap2ua" path="res://assets/audio/music/night_shift_melody.wav" id="4"]
 [ext_resource type="AudioStream" uid="uid://bqijuw6c866dw" path="res://assets/audio/music/jingle_good.wav" id="5"]
