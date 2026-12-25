@@ -10,7 +10,7 @@
 [sub_resource type="Resource" id="amt_0"]
 script = ExtResource("2")
 ingredient = ExtResource("ing_0")
-amount = 2
+amount = 3
 
 [sub_resource type="Resource" id="amt_1"]
 script = ExtResource("2")

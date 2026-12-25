@@ -7,8 +7,15 @@ extends PlaythroughTest
 
 const SEEDS: Array[int] = [1, 2, 3, 4, 5, 6, 7, 8]
 const MAX_ROOMS := 30
+## Longer sweeps (docs/balance/sweep.md): SOFT_LOCK_SEEDS=<first>-<last> plays those seeds instead of [constant SEEDS];
+## SOFT_LOCK_MAX_HP=<n> gives the witch that much max health so the bots reach the deep rooms and the boss.
+const ENV_SEEDS := "SOFT_LOCK_SEEDS"
+const ENV_MAX_HP := "SOFT_LOCK_MAX_HP"
 
 var _rng := RandomNumberGenerator.new()
+## How far the last run went, printed per seed: rooms entered, the last node, fights played, enemies spawned mid-fight,
+## the boss fight's outcome, how the run ended.
+var _trace: Dictionary = {}
 
 
 ## Waits (max ~3 s) until the router shows one of [param ids] and the scene is ready.
@@ -56,8 +63,16 @@ func _real_fight(dungeon: DungeonRun, enemy: WorldEnemy) -> bool:
 	var scene: CombatScene = await start_fight(dungeon, enemy)
 	if scene == null:
 		return false
+	_trace["fights"] = int(_trace.get("fights", 0)) + 1
+	var engine: CombatEngine = scene.get_engine()
 	var result: CombatResult = await play_fight(scene, _rng.randf() < 0.5)
+	var spawned: int = _spawned(engine)
+	if spawned > 0:
+		_trace["spawned"] = int(_trace.get("spawned", 0)) + spawned
+	if enemy.role == RoomRules.Role.BOSS:
+		_trace["boss"] = "won" if result != null and result.won else "lost"
 	if result == null or not result.won or result.health <= 0:
+		_trace["end"] = "lost a fight (hp %d, turn %d)" % [result.health if result != null else -1, engine.turn]
 		await _wait_for_any([&"bakery"])
 		return false
 	var waiting: Array[DungeonRun.State] = [DungeonRun.State.REWARD, DungeonRun.State.EXPLORING]
@@ -88,8 +103,11 @@ func _random_run(run_seed: int) -> bool:
 		var world: RoomWorld = dungeon.get_world()
 		var run: RunState = dungeon.get_run()
 		var node: MapNodeData = run.get_current_node()
+		_trace["rooms"] = room + 1
+		_trace["node"] = String(node.id)
 		assert_eq(dungeon.get_state(), DungeonRun.State.EXPLORING, "exploring room %s" % node.id)
 		if _rng.randf() < 0.05:
+			_trace["end"] = "abandoned"
 			assert_true(dungeon.abandon())
 			return await _wait_for_any([&"bakery"]) != null
 		if _rng.randf() < 0.2:
@@ -108,6 +126,7 @@ func _random_run(run_seed: int) -> bool:
 			var boss: WorldEnemy = first_enemy(world, RoomRules.Role.BOSS)
 			if boss != null and not await _real_fight(dungeon, boss):
 				return SceneRouter.current_scene_id == &"bakery"
+			_trace["end"] = "pentagram"
 			assert_true(world.enter_pentagram(), "the pentagram opens once the boss is beaten")
 			assert_eq(dungeon.get_state(), DungeonRun.State.SUMMARY)
 			press(dungeon, "ReturnButton")
@@ -128,13 +147,38 @@ func _random_run(run_seed: int) -> bool:
 	return false
 
 
+func _seeds() -> Array[int]:
+	var spec: String = OS.get_environment(ENV_SEEDS)
+	if spec.is_empty():
+		return SEEDS
+	var bounds: PackedStringArray = spec.split("-")
+	var seeds: Array[int] = []
+	for run_seed: int in range(int(bounds[0]), int(bounds[bounds.size() - 1]) + 1):
+		seeds.append(run_seed)
+	return seeds
+
+
 func test_random_legal_actions_always_reach_the_bakery() -> void:
-	for run_seed: int in SEEDS:
+	var max_hp: int = int(OS.get_environment(ENV_MAX_HP))
+	for run_seed: int in _seeds():
 		GameState.start_new_game()
+		if max_hp > 0:
+			GameState.max_health = max_hp
 		var deck_before: Array[CardData] = GameState.deck.duplicate()
+		_trace = {}
 		var reached: bool = await _random_run(run_seed)
+		gut.p("seed %d: %s" % [run_seed, _trace])
 		assert_true(reached, "seed %d ends in the bakery" % run_seed)
 		assert_eq(SceneRouter.current_scene_id, &"bakery", "seed %d" % run_seed)
 		assert_eq(GameState.deck, deck_before, "seed %d leaves the persistent deck alone" % run_seed)
 		for id: StringName in GameState.ingredients:
 			assert_gt(GameState.ingredients[id], 0, "no empty ingredient entries")
+
+
+## Enemies spawned mid-fight so far, alive or fallen.
+static func _spawned(engine: CombatEngine) -> int:
+	var n: int = 0
+	for c: Combatant in engine.enemies + engine.fallen:
+		if c.spawned:
+			n += 1
+	return n

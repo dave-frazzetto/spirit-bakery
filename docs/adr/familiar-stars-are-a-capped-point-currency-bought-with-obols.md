@@ -1,7 +1,7 @@
 ---
 type: Architecture Decision Record
 title: Familiar stars are a capped point currency bought with Obols
-description: Obols buy stars (a per-chart point currency, linear price base 10 + step 5, capped at 60% of the chart's total ranks); stars are spent to light a node or add a rank (1..3); respec is free in the bakery; supersedes familiar-stars-cost-obols where it conflicts.
+description: Obols buy stars (a per-chart point currency, linear price base 20 + step 4 since the economy sim (was 10 + 5), capped at 60% of the chart's total ranks); stars are spent to light a node or add a rank (1..3); respec is free in the bakery; supersedes familiar-stars-cost-obols where it conflicts.
 tags: []
 generated:
   by: arkouda/0.8.0
@@ -50,3 +50,7 @@ than the budget, ranks per star, and a free respec to try another build.
 The Obol sink is open-ended but throttled by the rising price and the cap; stars become a build choice with a free
 way to change it. The chart header shows unspent, bought and cap. A chart can no longer be paid in an ingredient. The
 cap and prices are placeholder data to tune with play.
+
+> Amended 2026-12-25 by ADR `the-bakery-economy-is-tuned-by-a-day-by-day-simulation-of-three-player-profiles`: Obi's stars cost 20 + 4 per star bought (was 10 + 5):
+> the first star costs 20 Obols (Trello target), and the step makes a good player's Obols buy about the stars the combat
+> balance assumed by day 6-8 (`data/balance/day_progress.tres`).

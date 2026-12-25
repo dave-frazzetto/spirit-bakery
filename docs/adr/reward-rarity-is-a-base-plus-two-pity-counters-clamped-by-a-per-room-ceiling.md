@@ -50,6 +50,10 @@ shop draws its stock with the same generator.
   with both at 0, so no `SAVE_VERSION` bump. A new run starts at 0.
 - Numbers are placeholders; the final balancing PR tunes them with the route sim (which carries the counters).
 
+> Amended 2026-12-25 by ADR `rarity-pity-is-tuned-so-early-fights-feed-a-first-rare-in-room-3-or-4-and-enemies-are-retuned-for-the-reserve-meter`:
+> the placeholder numbers are replaced by tuned ones (uncommon 0.25 + 0.10, rare 0.08 + 0.12, rare ceilings 0 / 0 / 0.55 /
+> 0.55 / 0.6), measured in `docs/balance/combat.md`.
+
 ## Consequences
 
 - Early fights matter: their level-ups charge the pity, so the first room-3 offer is likelier to hold a rare.

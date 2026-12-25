@@ -13,6 +13,14 @@ func test_two_runs_play_through_the_real_map() -> void:
 	var summary: Dictionary = RouteSim.summary(r)
 	assert_between(float(summary["median_share"]), 0.0, 1.0)
 	assert_ne(RouteSim.format("smoke", r), "")
+	# The rarity sums count every run and each offer once per level (offers and slots, no balance numbers).
+	var rarity: Dictionary = r["rarity"]
+	assert_eq(int(rarity["runs"]), 2)
+	var offers: int = 0
+	for key: String in rarity:
+		if key.begins_with("offers L"):
+			offers += int(rarity[key])
+	assert_eq(offers, int(rarity.get("offers_total", 0)), "per-level offers add up to the total")
 
 
 func test_every_planned_route_ends_at_the_final_node() -> void:

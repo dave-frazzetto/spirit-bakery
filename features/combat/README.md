@@ -82,7 +82,26 @@ Card, enemy, action and encounter are `.tres` files. A new effect kind is one sc
 
 `tests/unit/test_combat_*.gd` (rules, effects, turns, data, balance, Moonlight, sequence mechanics, live text), `tests/unit/test_reward_rarity.gd` (room ceilings and rarity pity), `tests/support/combat_test_kit.gd` builds tiny in-memory fights. Balance sims (headless): `godot --headless --path . -s tests/support/run_combat_sim.gd -- <fight|run|cards> <strong|greedy|random> <n> [seed_offset]`. Bots in `logic/combat_bot.gd`: STRONG (`logic/combat_planner.gd`: per-turn search over play/sacrifice sequences on `clone()`s, scores the state after the enemies acted, plays fair with an unknown draw order; aimed plays are searched in a second pass with its own budget (`aim_nodes`) after a plain-only pass, only when `aim_matters`, and an aimed plan must beat the plain one by `aim_margin`; enemy health is scored below the witch's (`w_enemy_health` 0.7) and weighted by each enemy's attack rate (`w_threat_focus`), so aiming does not trade witch health for damage on harmless back-row supporters; plan steps carry `target` = enemy index, `CombatPlanner.target_of(engine, step)`; sim key `search_aims=0` turns aiming off), GREEDY (also tries aiming each plan's first play at every other enemy), RANDOM (picks among `legal_actions()`, aimed plays included). `tests/support/combat_run_sim.gd` plays a whole 3-fight run (carried health, rewards drawn with `RewardGenerator.generate_offer(level, rng)` and a `RarityPity`, campfire); the reward pick policy is `pick=rarest|random|first` (rarest: the highest rarity offered, ties by the run's rng; there is no REWARD_RANK table). Numbers and tables: `docs/adr/combat-and-run-balance-*.md`. `tests/support/route_sim.gd` (CLI `run_route_sim.gd`) is the whole-map yardstick: random routes through `abyss_map.tscn` with door-bound guards, room-default encounters read from the room scenes' SceneState, campfire heals, cauldron / altar / shop skipped, optional fights off by default (`optional=`), Obi's Heart only via `FamiliarModifiers`, rewards by node level, rarest and random passes on identical routes. The CLI loads `RouteSim` at runtime: a `-s` script compiles before the autoloads exist, so naming an autoload-dependent class there fails ("GameState" not found) and the runs would play without Obi's Heart.
 
-### Slice 4 tuning (FR-34)
+### Final balance (2026-12-25)
+
+The current ramp, measured with `run_route_sim.gd` (greedy bot, rarest pick, `optional=0.5`, 100 runs a day, `day=N` stars;
+commands and before / after tables in `docs/balance/combat.md`, ADR
+`rarity-pity-is-tuned-so-early-fights-feed-a-first-rare-in-room-3-or-4-and-enemies-are-retuned-for-the-reserve-meter`).
+Every route has 7 combat nodes (n0 edge .. n6 final). Share of combat nodes cleared (mean): day 1 49.9%, day 4 55.9%,
+day 6 75.4%, day 8 81.1%; boss win rate days 1-8: 0 / 0 / 0 / 1 / 9 / 32 / 39 / 41%.
+
+Ramp by level (day 1, no star, 40 HP; win rate and the witch's HP at the start): L1 `abyss_edge` 100% (40); L2 guards and
+optionals 100% (35-37); L3 83-100% (`beetle_and_wisp`, `sac_and_mite`, `beetle_and_puffcap` the day-1 checks); L4 guards
+`husk_and_mite` 94%, `sac_and_wisp` 48%; L5 guards `husk_wisp_beetle` (6% on day 1 at 14 HP, 79% on day 6 at 33 HP) and
+`sac_and_beetle` (83% on day 6) are the wall before the boss; the boss falls in about 60% of day-6 and day-7 fights
+reached (28-31 HP). Miniboss dens on day 6 (55-60 HP): Brood Nest 92%, Ember Host 82%, Hex Circle 100%, Stone Court 44%,
+Shell Wall 33%.
+
+Enemy numbers changed in this pass: Shell Beetle 1 shield charge, Pinch 7; Hex Moth Shroud Frail 1; Stone Husk 36 HP;
+Abyss Devourer (`brood_queen.tres`) 64 HP; dens Shell Wall (2 Beetles, Moth) and Hex Circle (2 Moths, Husk) lost one
+enemy each. The section below is the history of the first tuning (4-node routes, older numbers).
+
+### Slice 4 tuning (FR-34, historical)
 
 Route sim (`tests/support/route_sim.gd`, CLI `tests/support/run_route_sim.gd`): full runs on a generated dungeon map per run seed (`MapBuilder`, `data/dungeon/map_generation_settings.tres`) with the GREEDY bot, the starter deck, the witch's max health from `data/new_game.tres` carried between fights, Obi's Heart lit and nothing else (sacrifice unlocked through `FamiliarModifiers`), campfire heals as the real campfire, one `RewardGenerator` offer after each won fight at that node's depth, a seeded random route per run (optional fights off by default, `optional=1` takes them all). `godot --headless --path . -s tests/support/run_route_sim.gd -- 200 [seed_offset]` runs the rarest-pick pass then the random-pick pass on the same seeds (about 2.5 min in one process; parallel recipe and `merge` mode in the script header). Metric: per run, the share of combat nodes cleared along its route (cleared / combat nodes on the route, boss included; every route has 4, so shares are 0 / 25 / 50 / 75 / 100%); the report gives median, mean, boss win rate, deaths per node and encounter, and a per-encounter table (`hp_in` = average witch health at the start of the fight). Target: median 50% for the rarest pick (mean within 45-55%). Only enemy HP and enemy action numbers changed (no cards, decks, settings, map or encounter composition).
 

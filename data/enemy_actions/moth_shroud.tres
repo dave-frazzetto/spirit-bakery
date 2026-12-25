@@ -9,7 +9,7 @@
 [sub_resource type="Resource" id="E0"]
 script = ExtResource("3")
 status = ExtResource("4")
-stacks = 2
+stacks = 1
 
 [sub_resource type="Resource" id="E1"]
 script = ExtResource("5")

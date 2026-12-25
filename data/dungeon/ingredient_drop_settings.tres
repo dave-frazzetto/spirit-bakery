@@ -20,7 +20,7 @@ from_level = 2
 common = 7
 uncommon = 3
 amount_3 = 3.0
-amount_6 = 1.0
+amount_6 = 0.0
 
 [sub_resource type="Resource" id="row_2"]
 script = ExtResource("2")
@@ -28,7 +28,7 @@ from_level = 3
 common = 5
 uncommon = 3.5
 rare = 1.5
-amount_3 = 2.0
+amount_3 = 3.0
 amount_6 = 1.0
 
 [sub_resource type="Resource" id="row_3"]
@@ -39,8 +39,8 @@ uncommon = 3.5
 rare = 2
 exotic = 0.5
 amount_3 = 2.0
-amount_6 = 2.0
-amount_9 = 1.0
+amount_6 = 1.5
+amount_9 = 0.5
 
 [sub_resource type="Resource" id="row_4"]
 script = ExtResource("2")
@@ -54,5 +54,9 @@ amount_9 = 1.0
 
 [resource]
 script = ExtResource("1")
+substance_boss = 6
+substance_miniboss = 4
+substance_guard = 2
+substance_optional = 1
 ingredients = Array[ExtResource("3")]([ExtResource("i_flour"), ExtResource("i_sugar"), ExtResource("i_butter"), ExtResource("i_bat_wings"), ExtResource("i_frog_eyes"), ExtResource("i_glowing_mushroom"), ExtResource("i_spirit_essence")])
 depth_rows = Array[ExtResource("2")]([SubResource("row_0"), SubResource("row_1"), SubResource("row_2"), SubResource("row_3"), SubResource("row_4")])

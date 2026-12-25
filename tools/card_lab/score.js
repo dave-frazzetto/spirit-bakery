@@ -480,7 +480,7 @@
       cheap: ["Cheap card replays: extra times per mana below 2", 0.5, 0, 1.5], cost_replays: ["Expensive card replays: points per cheaper card before it", 1, 0, 3],
     },
     "More settings": {
-      chain: ["Chance to pay: a chain reaches one more card", 0.7, 0, 1], condition: ["Chance that a condition is met", 0.5, 0, 1],
+      chain: ["Chance to pay: the next card links (a break keeps the Moonlight)", 0.7, 0, 1], condition: ["Chance that a condition is met", 0.5, 0, 1],
       held: ["Block you have when a card counts it", 8, 0, 25],
       hand: ["Hand slot: taken off every card", 3, 0, 6], rarity: ["Rarity: taken off per step (uncommon 1, rare 2)", 1, 0, 4],
     },
@@ -494,14 +494,29 @@
   const KILL_CHANCE = 0.3;
   const HALVE_HEALTH = 20, MIRROR_ATTACK = 8, REPLAY_ALL = 10;
   const ECHO_CARD = 4;         // what one earlier card does when it resolves once more
-  const MOON_PHASE_PRICE = 0.5;  // a Moonlight a Moon-phase link takes from the spenders after it
+  // A Moonlight a Moon-phase link takes from the spenders after it. Re-derived for the reserve meter (cap 10, locking, a
+  // break keeps the free Moonlight; docs/balance/combat.md): the old 0.5 times how much more one Moonlight now moves the
+  // chance to pay of the game's spend costs (the mean drop of payChance per extra Moonlight, 0.133 now against 0.077).
+  const MOON_PHASE_PRICE = 0.85;
   // The meter a card sees when it is played (and pays) in a clean chain from empty with nothing locked: 1st card 0, 2nd 1,
-  // 3rd 3, 4th 6, 5th the cap (10). A spend is paid when the chain reaches the first card that sees enough, each further card
-  // at the chain slider's chance; a cost above the cap is never paid. (What other spenders lock first is left out: the
-  // final balancing pass re-derives these prices.)
+  // 3rd 3, 4th 6, 5th the cap (10). Only shown in the line's words; the chance itself walks every chain of the turn.
   const METER = [0, 1, 3, 6, MOONLIGHT_CAP];
+  // Share of turns with at least 1, 2, 3, 4, 5 cards played (combat sim, starter deck, STRONG 100/100/99/81/27% and
+  // GREEDY 100/97/90/61/14%, rounded between them): a spend that needs the 5th card is rarely reached.
+  const REACH = [1, 1, 0.95, 0.7, 0.2];
+  // Chance to pay a spend of [cost]: every turn of up to five cards where each card after the first links (the chain
+  // slider) or breaks; a link adds its place in the sequence to the meter, a break adds 1 and KEEPS the free Moonlight
+  // (only the end of the turn empties the meter), up to the cap. The spender is played on the first card that sees enough,
+  // if the turn reaches it (REACH). A cost above the cap is never paid. What other spenders lock first is left out: the
+  // cap counts free plus locked, so two big spenders in one sequence pay less often than this says.
+  const meterPaths = (cost, link, k, seen, place, chance) => {
+    if (Math.min(MOONLIGHT_CAP, seen) >= cost) return chance * REACH[k];
+    if (k >= REACH.length - 1) return 0;
+    if (k === 0) return meterPaths(cost, link, 1, 1, 1, chance);
+    return meterPaths(cost, link, k + 1, seen + place + 1, place + 1, chance * link) + meterPaths(cost, link, k + 1, seen + 1, 1, chance * (1 - link));
+  };
   const payCard = cost => METER.findIndex(m => m >= cost);
-  const payChance = (cost, w) => payCard(cost) < 0 ? 0 : w.chain ** payCard(cost);
+  const payChance = (cost, w) => cost > MOONLIGHT_CAP ? 0 : meterPaths(cost, w.chain, 0, 0, 0, 1);
   const ORDINAL = ["1st", "2nd", "3rd", "4th", "5th", "6th"];
   const round = x => String(Math.round(x * 100) / 100).replace("-", "−");
   const percent = x => Math.round(x * 100) + "%";
@@ -535,7 +550,7 @@
         pay = { p: sure ?? payChance(fx.cost, w), what: "to pay" };
         payKeys = ["chain"];
         const n = payCard(fx.cost);
-        lines.push({ label: `Spends ${fx.cost} Moonlight, once`, how: n < 0 ? "more than the meter holds: never paid" : `${percent(pay.p)} chance to pay` + (n > 0 && sure === undefined ? ` (the ${ORDINAL[n]} card of a chain sees ${METER[n]}; ${percent(w.chain)} per card)` : ""), points: 0, keys: payKeys });
+        lines.push({ label: `Spends ${fx.cost} Moonlight, once`, how: n < 0 ? "more than the meter holds: never paid" : `${percent(pay.p)} chance to pay` + (n > 0 && sure === undefined ? ` (the ${ORDINAL[n]} card of a clean chain sees ${METER[n]}, a break keeps the free Moonlight; ${percent(w.chain)} per link)` : ""), points: 0, keys: payKeys });
         continue;
       }
       // A condition: its words, its chance, and the slider that sets it.

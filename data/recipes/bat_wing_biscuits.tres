@@ -11,11 +11,12 @@
 [sub_resource type="Resource" id="amt_0"]
 script = ExtResource("2")
 ingredient = ExtResource("ing_0")
-amount = 2
+amount = 3
 
 [sub_resource type="Resource" id="amt_1"]
 script = ExtResource("2")
 ingredient = ExtResource("ing_1")
+amount = 2
 
 [sub_resource type="Resource" id="amt_2"]
 script = ExtResource("2")
@@ -39,6 +40,6 @@ description = "Crunchy and slightly leathery."
 icon = ExtResource("icon_png")
 placeholder_color = Color(0.45, 0.35, 0.5, 1)
 ingredients = Array[ExtResource("2")]([SubResource("amt_0"), SubResource("amt_1"), SubResource("amt_2")])
-walk_in_price = 3
+walk_in_price = 4
 demand_weight = 0.6
 timing_bar = SubResource("bar")

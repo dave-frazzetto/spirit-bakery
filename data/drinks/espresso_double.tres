@@ -11,5 +11,5 @@ display_name = "Double Espresso"
 placeholder_color = Color(0.26, 0.13, 0.06, 1)
 shots = 2
 needs_milk = false
-price = 5
+price = 8
 requires_upgrade = &"coffee_machine"

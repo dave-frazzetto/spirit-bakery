@@ -73,7 +73,7 @@ obfuscated with a hint, waiting for a later unlock. Charts and stars are designe
   at its start, and the fight ones through the combat request's witch passives (ADR
   `obi-s-star-effects-are-per-rank-stardata-fields-summed-into-witchpassives-per-run-state-lives-in-the-saved-runstate`).
 - FR-4 Stars are a point currency (ADR `familiar-stars-are-a-capped-point-currency-bought-with-obols`). Buying: the n-th
-  star bought costs `star_base_price + star_price_step * (n - 1)` Obols (Obi: 10 + 5 per star), paid at once; at most
+  star bought costs `star_base_price + star_price_step * (n - 1)` Obols (Obi: 20 + 4 per star, set by the economy sim), paid at once; at most
   `floor(cap_fraction * total ranks)` stars can be bought (0.6; the total counts the root and the stars of revealed
   constellations by max rank). The price depends only on the stars bought, never on a respec. Spending: one unspent star
   on a star lights it (rank 1) or adds a rank up to its max; a star can take a star only when every star it requires has

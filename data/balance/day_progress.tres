@@ -13,50 +13,50 @@ upgrades = Array[StringName]([])
 [sub_resource type="Resource" id="d2"]
 script = ExtResource("de")
 stars = 1
-obols = 9
-popularity = 18
+obols = 6
+popularity = 28
 upgrades = Array[StringName]([])
 
 [sub_resource type="Resource" id="d3"]
 script = ExtResource("de")
-stars = 2
-obols = 16
-popularity = 26
+stars = 3
+obols = 15
+popularity = 49
 upgrades = Array[StringName]([])
 
 [sub_resource type="Resource" id="d4"]
 script = ExtResource("de")
 stars = 4
 obols = 18
-popularity = 34
+popularity = 82
 upgrades = Array[StringName]([])
 
 [sub_resource type="Resource" id="d5"]
 script = ExtResource("de")
 stars = 6
-obols = 43
-popularity = 42
+obols = 18
+popularity = 100
 upgrades = Array[StringName]([])
 
 [sub_resource type="Resource" id="d6"]
 script = ExtResource("de")
 stars = 8
-obols = 58
-popularity = 50
+obols = 31
+popularity = 100
 upgrades = Array[StringName]([])
 
 [sub_resource type="Resource" id="d7"]
 script = ExtResource("de")
 stars = 9
-obols = 38
-popularity = 58
+obols = 17
+popularity = 100
 upgrades = Array[StringName]([&"coffee_machine"])
 
 [sub_resource type="Resource" id="d8"]
 script = ExtResource("de")
 stars = 10
-obols = 95
-popularity = 66
+obols = 39
+popularity = 100
 upgrades = Array[StringName]([&"coffee_machine"])
 
 [resource]

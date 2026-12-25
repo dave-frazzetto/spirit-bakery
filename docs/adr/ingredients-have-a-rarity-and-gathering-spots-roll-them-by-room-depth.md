@@ -57,6 +57,10 @@ recipe, and a first room that always allows one Plain Bun.
 > Amended 2026-12-24 by ADR `gathering-spots-take-three-presses-each-giving-a-third`: a spot now holds one ingredient kind
 > in a multiple of 3 units and takes exactly three presses of a third each.
 
+> Amended 2026-12-25 by ADR `the-bakery-economy-is-tuned-by-a-day-by-day-simulation-of-three-player-profiles`: the economy sim set the Substance table (optional 1,
+> guard 2, miniboss 4, boss 6 per enemy), the amount weights by depth (level 2 only 3s, level 3 3:1 for 3 / 6, level 4
+> 2 / 1.5 / 0.5) and the recipe amounts and prices; the rarity weights are unchanged.
+
 ## Consequences
 
 - Deeper rooms give rarer ingredients from one table a designer tunes in the Inspector; no section scene needs editing.
