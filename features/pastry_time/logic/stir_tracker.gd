@@ -5,6 +5,9 @@ extends RefCounted
 ## and a movement that passes through there is not counted either, even when no position was reported inside it
 ## (stirring starts afresh from the new position). Call [method reset] when the pointer is released.
 ##
+## That is the rule of the mouse on the pot ([method push]). A thumb on the touch pad has a forgiving one
+## ([method push_travel]): the way travelled counts, whatever its shape.
+##
 ## The speed cap holds over time, not per call: every call earns the turns the cap allows for its time and a movement
 ## spends them, so a pointer that reports less often than the screen redraws loses nothing.
 
@@ -40,11 +43,24 @@ func push(position: Vector2, centre: Vector2, radius: float, delta: float) -> fl
 	var angle: float = offset.angle()
 	var turns: float = 0.0
 	if _tracking:
-		var time: float = maxf(delta, 0.0)
-		_allowance = minf(_allowance + _max_turns_per_sec * time, _max_turns_per_sec * maxf(ALLOWANCE_SEC, time))
-		turns = minf(absf(wrapf(angle - _angle, -PI, PI)) / TAU, _allowance)
-		_allowance -= turns
+		turns = _capped(absf(wrapf(angle - _angle, -PI, PI)) / TAU, delta)
 	_angle = angle
+	_offset = offset
+	_tracking = true
+	return turns
+
+
+## The touch pad's turns since the last call: one for every circumference travelled of a circle of
+## [param circle_ratio] times [param radius], so circles, ovals and scribbles all stir, anywhere, with no dead centre.
+## The same speed cap as [method push].
+func push_travel(position: Vector2, centre: Vector2, radius: float, circle_ratio: float, delta: float) -> float:
+	var offset: Vector2 = position - centre
+	var circumference: float = TAU * circle_ratio * radius
+	var turns: float = 0.0
+	if _tracking and circumference > 0.0:
+		turns = _capped(offset.distance_to(_offset) / circumference, delta)
+	if not offset.is_zero_approx():
+		_angle = offset.angle()
 	_offset = offset
 	_tracking = true
 	return turns
@@ -59,6 +75,15 @@ func reset() -> void:
 ## The angle (radians) of the last position outside the minimum radius, for a view to aim the ladle.
 func last_angle() -> float:
 	return _angle
+
+
+## As much of [param turns] as the speed cap allows after [param delta] more seconds.
+func _capped(turns: float, delta: float) -> float:
+	var time: float = maxf(delta, 0.0)
+	_allowance = minf(_allowance + _max_turns_per_sec * time, _max_turns_per_sec * maxf(ALLOWANCE_SEC, time))
+	var counted: float = minf(turns, _allowance)
+	_allowance -= counted
+	return counted
 
 
 ## The straight way between two positions (relative to the centre) comes closer to the centre than [param inner].

@@ -1,7 +1,8 @@
 class_name StirPad
 extends BakeTouchPad
 ## The Stir pad, bottom right in touch mode (SDD 14): circle on it with a thumb; the scene reads
-## [method BakeTouchPad.finger_position] around [method BakeTouchPad.centre] while it is held.
+## [method BakeTouchPad.finger_position] around [method BakeTouchPad.centre] while it is held. Any movement of the thumb
+## stirs ([method StirTracker.push_travel]).
 
 ## The circling arrows (witch white shadow) and the thumb's dot (witch white light).
 @export var arrow_color: Color = Color(0.725, 0.722, 0.851, 0.75)
