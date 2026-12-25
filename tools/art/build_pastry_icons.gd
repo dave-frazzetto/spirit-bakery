@@ -1,7 +1,7 @@
 extends SceneTree
 ## Builds the placeholder pastry icons: assets/art/pastries/<id>.png, one per data/recipes/*.tres, each readable at about
 ## 48 px and distinct by shape and colour (bun: golden dome, biscuits: lilac discs with a bat stamp, tart: fluted tin with
-## frog eyes, dream cake: a starry layered slice, souffle: a puffed purple dome with one eye). Drawing helpers:
+## frog eyes, dream cake: a starry layered slice, souffle: a puffed purple dome with one eye, custard: a caramel-topped flan with a larva). Drawing helpers:
 ## icon_canvas.gd.
 ## Run: $GODOT --headless --path . -s tools/art/build_pastry_icons.gd   (then --import so Godot picks the PNGs up)
 
@@ -20,6 +20,7 @@ func _init() -> void:
 		"frog_eye_tart": _tart(),
 		"dream_cake": _cake(),
 		"substance_souffle": _souffle(),
+		"larva_milk_custard": _custard(),
 	}
 	for id: String in icons:
 		var image: Image = icons[id]
@@ -183,4 +184,32 @@ func _souffle() -> Image:
 	# Steam curls.
 	for x: float in [48.0, 80.0]:
 		c.fill(Canvas.star(Vector2(x, 14), 6, 2, 4), Color(0.9, 0.8, 1), 1.0, Color(0.45, 0.25, 0.8))
+	return c.finish()
+
+
+func _custard() -> Image:
+	var c := Canvas.new()
+	var edge := Color(0.36, 0.2, 0.08)
+	# The plate.
+	c.fill(Canvas.ellipse(Vector2(64, 100), Vector2(54, 14)), Color(0.82, 0.86, 0.92), 3.0, Color(0.28, 0.3, 0.4))
+	c.fill(Canvas.ellipse(Vector2(64, 98), Vector2(44, 9)), Color(0.94, 0.96, 1.0))
+	# The flan: narrow top, wide round foot.
+	var body: PackedVector2Array = PackedVector2Array([Vector2(36, 50), Vector2(92, 50), Vector2(104, 92), Vector2(24, 92)])
+	body = Canvas.union(body, Canvas.ellipse(Vector2(64, 92), Vector2(40, 10)))
+	c.fill(body, Color(1.0, 0.9, 0.58), 3.0, edge)
+	c.fill_clip(Canvas.ellipse(Vector2(104, 92), Vector2(34, 42)), Color(0.93, 0.76, 0.4), body)
+	# Caramel on top, running down the side.
+	var caramel := Color(0.72, 0.36, 0.1)
+	for drip: Vector2 in [Vector2(42, 68), Vector2(62, 76), Vector2(82, 66)]:
+		c.fill_clip(Canvas.capsule(Vector2(drip.x, 48), drip, 10.0), caramel, body)
+	c.fill(Canvas.ellipse(Vector2(64, 50), Vector2(29, 10)), caramel, 3.0, edge)
+	c.fill(Canvas.ellipse(Vector2(52, 48), Vector2(10, 2.6), -0.1), Color(0.95, 0.66, 0.3))
+	# A plump larva curled on top.
+	var grub := Color(0.98, 0.95, 0.84)
+	var grub_edge := Color(0.42, 0.34, 0.24)
+	for p: Vector3 in [Vector3(46, 40, 8), Vector3(56, 34, 10), Vector3(68, 32, 11), Vector3(81, 35, 12)]:
+		c.fill(Canvas.circle(Vector2(p.x, p.y), p.z), grub, 2.5, grub_edge)
+	c.fill(Canvas.circle(Vector2(79, 33), 2.2), Color(0.1, 0.06, 0.06))
+	c.fill(Canvas.circle(Vector2(87, 33), 2.2), Color(0.1, 0.06, 0.06))
+	c.fill(Canvas.ellipse(Vector2(83, 39), Vector2(3, 1.3)), Color(0.9, 0.5, 0.5))
 	return c.finish()

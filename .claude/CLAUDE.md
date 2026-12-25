@@ -71,8 +71,9 @@ data-driven design guides, and the "Godot 4 Best Practices" book (data-driven de
 11. **Tests (prototype speed).** Write tests only for core rules: node-free logic (combat engine, run state, crafting,
     data invariants). Do not add new scene/UI/integration tests for presentation work; check UI with a screenshot instead.
     While working, run the fast unit suite (`tests/run_tests.sh`) or the subset that covers the change
-    (`-gselect=<name>`); run the whole suite (`tests/run_tests.sh full`) once, right before merging. Slow tests (scenes,
-    playthroughs, bot simulations) live in `tests/integration`, never in `tests/unit`.
+    (`-gselect=<name>`); run the whole suite (`tests/run_tests.sh full`) once, right before merging, only when
+    the PR changes code, scenes or shared contracts. A content-only PR (recipes, cards, numbers, text) merges on the fast unit
+    suite; an art-only one needs no suite, look at it in the game. Slow tests (scenes, playthroughs, bot simulations) live in `tests/integration`, never in `tests/unit`.
 12. **Before adding a feature ask:** which scene owns it, which Resource holds its tunables, which signal is its contract?
     Does it change a mechanic that something onboards (Obi's lines, a tour, a reveal), and does the new feature need
     onboarding of its own? Both follow it in the same change (project rule "Onboarding follows mechanics").
@@ -89,7 +90,7 @@ When a PR is ready to merge, do not merge it straight away. Have it reviewed by 
 
 Review steps for non-trivial PRs (prototype speed: one reviewer, one round):
 
-1. Run the project tests once (from inside the worktree, as in `project.md`), then spawn ONE new subagent (Agent tool,
+1. Run the project tests once (which suite: architecture rule 11; from inside the worktree, as in `project.md`), then spawn ONE new subagent (Agent tool,
    `general-purpose`, not a fork) as the reviewer. Give it the PR number, branch and absolute worktree path, what the change
    is for and the diff command (`git -C <worktree> diff origin/main...HEAD`). It is read-only (no edit, push or merge) and
    does not run the full test suite. Ask only for high-impact problems: correctness bugs and broken project rules, ranked by

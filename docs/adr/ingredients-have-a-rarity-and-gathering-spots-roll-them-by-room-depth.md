@@ -62,7 +62,7 @@ recipe, and a first room that always allows one Plain Bun.
 > 2 / 1.5 / 0.5) and the recipe amounts and prices; the rarity weights are unchanged.
 
 > Amended 2026-12-25 by ADR `a-recipe-appears-once-the-pantry-covers-one-pastry-and-recipes-take-one-ingredient-besides-substance`: exotic is now called
-> legendary, every recipe but the Dream Cake takes one ingredient besides Substance, and Larva Milk is not gathered.
+> legendary and every recipe but the Dream Cake takes one ingredient besides Substance.
 
 ## Consequences
 
