@@ -6,16 +6,17 @@
 [ext_resource type="Script" path="res://features/combat/effects/tempt_effect.gd" id="4_a6pfk"]
 [ext_resource type="Script" path="res://core/data_types/card_data.gd" id="5_jtpqj"]
 
-[sub_resource type="Resource" id="Resource_vq157"]
+[sub_resource type="Resource" id="Resource_0shfn"]
 script = ExtResource("2_0shfn")
 amount = 3
 target = 1
 
-[sub_resource type="Resource" id="Resource_2qw0a"]
+[sub_resource type="Resource" id="Resource_vq157"]
 script = ExtResource("3_2qw0a")
+cost = 3
 target = 1
 
-[sub_resource type="Resource" id="Resource_a6pfk"]
+[sub_resource type="Resource" id="Resource_2qw0a"]
 script = ExtResource("4_a6pfk")
 if_paid = true
 
@@ -26,4 +27,4 @@ description = "One look and the abyss forgets what it was angry about."
 kind = 1
 school = 1
 cost = 2
-effects = Array[ExtResource("1_0shfn")]([SubResource("Resource_vq157"), SubResource("Resource_2qw0a"), SubResource("Resource_a6pfk")])
+effects = Array[ExtResource("1_0shfn")]([SubResource("Resource_0shfn"), SubResource("Resource_vq157"), SubResource("Resource_2qw0a")])
