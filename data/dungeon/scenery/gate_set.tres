@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="GateSet" load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://features/dungeon/data_types/gate_set.gd" id="1"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/gates/gate_front_closed.tres" id="2"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/gates/gate_front_open.tres" id="3"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/gates/gate_side_closed.tres" id="4"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/gates/gate_side_open.tres" id="5"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/gates/gate_low_closed.tres" id="6"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/gates/gate_low_open.tres" id="7"]
+
+[resource]
+script = ExtResource("1")
+front_closed = ExtResource("2")
+front_open = ExtResource("3")
+side_closed = ExtResource("4")
+side_open = ExtResource("5")
+low_closed = ExtResource("6")
+low_open = ExtResource("7")
+side_foot_offset = 1.5

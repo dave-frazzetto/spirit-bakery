@@ -131,6 +131,12 @@ enabled=PackedStringArray("res://addons/card_importer/plugin.cfg", "res://addons
 
 theme/custom="res://data/ui/base_theme.tres"
 
+[importer_defaults]
+
+texture={
+"detect_3d/compress_to": 0
+}
+
 [input]
 
 dialogic_default_action={

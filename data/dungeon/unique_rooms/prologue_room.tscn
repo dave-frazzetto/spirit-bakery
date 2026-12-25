@@ -96,10 +96,7 @@ decoration = 3
 [node name="DarkDoor" type="Node3D" parent="EntryRoom" instance=ExtResource("4_door")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -7)
 script = ExtResource("5_doors")
-closed_color = Color(0.045, 0.018, 0.063, 1.0)
-open_color = Color(0.03, 0.0, 0.06, 1)
 dead_end = true
-wall_color = Color(0.099, 0.077, 0.117, 1.0)
 
 [node name="Ambusher" type="Node3D" parent="EntryRoom" instance=ExtResource("6_enemy")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -4.2)

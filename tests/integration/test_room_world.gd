@@ -529,7 +529,7 @@ func _add_blocking_wall(world: RoomWorld, fight: WorldEnemy) -> WallBlock:
 	var target: Vector3 = fight.get_actors()[0].global_position
 	var wall := WallBlock.new()
 	wall.size = Vector3(4.0, 4.0, 0.4)
-	# Dungeon walls are stone (AbyssLook): their shader material fades through its plain stand-in.
+	# A drawn stone wall: its shader material fades through its plain stand-in.
 	wall.stone = true
 	world.get_layout().add_child(wall)
 	var at: Vector3 = home.position.lerp(target, 0.85)

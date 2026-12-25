@@ -103,6 +103,7 @@ static func _cosmetics(plan: RoomPlan, index: int, p: RoomPlan.Placed, root: Roo
 			prop.eyes = false
 			if pick.prop.texture != null:
 				prop.texture = pick.prop.texture
+				prop.pixel_art = true
 			else:
 				# The placeholder: a box in the prop's colour, with its border and name.
 				prop.color = pick.prop.color

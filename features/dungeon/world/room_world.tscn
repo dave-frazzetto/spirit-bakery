@@ -12,6 +12,9 @@
 [ext_resource type="Resource" path="res://data/dungeon/abyss_backdrop_settings.tres" id="backdrop"]
 [ext_resource type="Resource" path="res://data/dungeon/abyss_look.tres" id="look"]
 
+[ext_resource type="Resource" path="res://data/dungeon/scenery/edge_fog_settings.tres" id="edge_fog"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/floor_tile_set.tres" id="floor_tiles"]
+
 [sub_resource type="Environment" id="env"]
 background_mode = 1
 background_color = Color(0.09, 0.06, 0.13, 1)
@@ -27,6 +30,8 @@ default_settings = ExtResource("6")
 fight_layout = ExtResource("7")
 abyss_backdrop = ExtResource("backdrop")
 abyss_look = ExtResource("look")
+edge_fog = ExtResource("edge_fog")
+floor_tiles = ExtResource("floor_tiles")
 well_scene = ExtResource("well")
 
 [node name="Environment" type="WorldEnvironment" parent="."]

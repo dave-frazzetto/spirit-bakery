@@ -40,6 +40,11 @@ Planned for the later slices, recorded here so the whole is one decision:
 - **Card flights** (slice 2): one 2D flight per card kind in the combat scene's own layer, aimed at `CombatStage.get_screen_point` each frame, so the combat feature stays world-agnostic.
 - **Dressing** (slice 4, as built): bystander enemy groups fade for the whole fight and props only when they hide an actor in a depth fight (`FightFader` per-instance overrides, `FightOcclusion` oriented test, restored through `RoomWorld._end_fade_staging` on every exit; `ExitDoor` and `Pentagram` never fade), mist walls (`AbyssBackdrop`) shown in depth fights only, per frame badge sliding through `CombatStage.resolve_badge_anchors(sizes, delta, snap)` (the base class returns the raw anchors, so the Combat Test is unchanged; `WorldCombatStage` slides in depth fights), and `Shot.VICTORY`: a short ease towards the party under the Victory banner, held by the stage until `release_camera`, never in the flat row, with motion disabled, at instant, or on a loss.
 
+**Amended** by
+[dungeon scenery is flat drawings](dungeon-scenery-is-flat-pixel-drawings-on-the-3d-ground-with-the-walls-kept-as-invisible-collision.md):
+a door's gate drawing fades when it hides an actor; the door's map icon and the pentagram never
+do. Edge walls are no longer drawn, so they are not fade units; inner walls still are.
+
 ## Consequences
 
 - The shop front and the editor previews behave exactly as before; a unit test pins the framing equivalence.

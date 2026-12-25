@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="FloorTileSet" load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://features/dungeon/data_types/floor_tile_set.gd" id="1"]
+[ext_resource type="Script" path="res://features/dungeon/data_types/scenery_art.gd" id="2"]
+[ext_resource type="Script" path="res://features/dungeon/data_types/floor_tile_group.gd" id="3"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/floor/group_grey.tres" id="group_grey"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/floor/group_cold.tres" id="group_cold"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/floor/group_warm.tres" id="group_warm"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/floor/floor_lip.tres" id="floor_lip"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/floor/floor_moss.tres" id="floor_moss"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/floor/floor_cracks.tres" id="floor_cracks"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/floor/floor_planks.tres" id="floor_planks"]
+
+[resource]
+script = ExtResource("1")
+groups = Array[ExtResource("3")]([ExtResource("group_grey"), ExtResource("group_cold"), ExtResource("group_warm")])
+tiles_per_room = 3
+lip = ExtResource("floor_lip")
+overlays = Array[ExtResource("2")]([ExtResource("floor_moss"), ExtResource("floor_cracks"), ExtResource("floor_planks")])
+own_light = 0.6
+tint_strength = 0.0

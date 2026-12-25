@@ -1,0 +1,113 @@
+@tool
+class_name SceneryLook
+extends RefCounted
+## How a [SceneryArt] is shown: its texture or placeholder box, materials, quad, lean and placeholder writing.
+
+## Share of the camera pitch a standing drawing leans back by.
+const LEAN := 0.6
+const SHADER: Shader = preload("res://features/dungeon/world/scenery.gdshader")
+
+static var _boxes: Dictionary[String, Texture2D] = {}
+
+
+## The fixed lean of every scenery drawing (the camera has no yaw; a fight's push-in turns at most 3 degrees).
+static func lean_basis() -> Basis:
+	return Basis(Vector3.RIGHT, -deg_to_rad(CameraSettings.load_default().pitch_degrees) * LEAN)
+
+
+## The drawing, or a plain box of its size with a darker 1 px border.
+static func texture_of(art: SceneryArt) -> Texture2D:
+	if art.texture != null:
+		return art.texture
+	var key: String = "%s:%s" % [art.size_px, art.color]
+	if not _boxes.has(key):
+		var size: Vector2i = art.size_px.maxi(1)
+		var image := Image.create_empty(size.x, size.y, false, Image.FORMAT_RGBA8)
+		image.fill(art.color.darkened(0.55))
+		if size.x > 2 and size.y > 2:
+			image.fill_rect(Rect2i(1, 1, size.x - 2, size.y - 2), art.color)
+		_boxes[key] = ImageTexture.create_from_image(image)
+	return _boxes[key]
+
+
+## A new lit material showing [param art].
+static func material(art: SceneryArt) -> ShaderMaterial:
+	var mat := ShaderMaterial.new()
+	mat.shader = SHADER
+	mat.set_shader_parameter(&"art", texture_of(art))
+	mat.set_shader_parameter(&"emission", art.emission)
+	return mat
+
+
+## An upright quad of [param size_m] metres with its feet at the origin.
+static func quad(size_m: Vector2) -> QuadMesh:
+	var mesh := QuadMesh.new()
+	mesh.size = size_m
+	mesh.center_offset = Vector3(0, size_m.y * 0.5, 0)
+	return mesh
+
+
+## A placeholder's name, written like the cosmetic props' ([PlaceholderBillboard]); the caller places it.
+static func label(text: String, width_m: float) -> Label3D:
+	var node := Label3D.new()
+	node.text = text
+	node.font_size = RoomAssembler.PLACEHOLDER_FONT
+	node.pixel_size = 0.004
+	node.outline_size = 6
+	node.modulate = Color.WHITE
+	node.outline_modulate = Color(0.05, 0.03, 0.08)
+	node.shaded = false
+	node.double_sided = true
+	node.alpha_cut = Label3D.ALPHA_CUT_DISCARD
+	node.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	node.width = maxf(width_m * 1.3, 0.9) / node.pixel_size
+	node.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return node
+
+
+## The plain material a [FightFader] can make translucent in place of [method material].
+static func fade_stand_in(art: SceneryArt, mirrored: bool) -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_texture = texture_of(art)
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.roughness = 1.0
+	if mirrored:
+		mat.uv1_scale = Vector3(-1, 1, 1)
+		mat.uv1_offset = Vector3(1, 0, 0)
+	return mat
+
+
+## Draws one of each scenery shader variant (mesh, MultiMesh, faded stand-in) under [param holder] so they are
+## compiled ahead of play. Returns the materials to keep.
+static func warm_up(holder: Node3D, at: Vector3, facing: Basis) -> Array[Material]:
+	var art := SceneryArt.new()
+	art.size_px = Vector2i(8, 8)
+	var size := Vector2.ONE * 0.2
+	var plain := MeshInstance3D.new()
+	plain.mesh = quad(size)
+	var plain_material: ShaderMaterial = material(art)
+	plain.material_override = plain_material
+	var batch := MultiMeshInstance3D.new()
+	var multi := MultiMesh.new()
+	multi.transform_format = MultiMesh.TRANSFORM_3D
+	multi.use_custom_data = true
+	multi.mesh = quad(size)
+	multi.instance_count = 1
+	multi.set_instance_transform(0, Transform3D.IDENTITY)
+	multi.set_instance_custom_data(0, Color(0, 0, 0, 0))
+	batch.multimesh = multi
+	var batch_material: ShaderMaterial = material(art)
+	batch.material_override = batch_material
+	var faded := MeshInstance3D.new()
+	faded.mesh = quad(size)
+	var faded_material: StandardMaterial3D = fade_stand_in(art, false)
+	faded_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	faded_material.albedo_color.a = 0.5
+	faded.material_override = faded_material
+	for node: GeometryInstance3D in [plain, batch, faded]:
+		holder.add_child(node)
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		node.global_transform = Transform3D(facing, at)
+	return [plain_material, batch_material, faded_material]
