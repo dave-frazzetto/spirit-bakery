@@ -67,11 +67,11 @@ grandmother: The bakery is yours now, you two. Don't burn anything. Here is my w
 leave grandmother
 join obi leftmost
 obi: ... ?
-join witch rightmost
-witch: Why do I get the feeling I just walked into a trap? Am I... a witch baker now?
+join witch (surprised) rightmost
+witch (surprised): Why do I get the feeling I just walked into a trap? Am I... a witch baker now?
 [background arg="res://assets/art/story/intro/11_bakery_chef_girl.png" fade="0.0"]
 obi: I think it's a great opportunity! We have the bakery all for ourselves, we can do whatever we want!
-witch: But, I don't how to bake. Also I need to go to school!
+witch (angry): But, I don't how to bake. Also I need to go to school!
 obi: Oh no worries about that, I can help you! Also, your body is sleeping right now so tomorrow morning you will be well rested and ready to go to your human school (boring).
-witch: Wait, my body is... what?
+witch (surprised): Wait, my body is... what?
 obi: Too may questions! Let's get to work!

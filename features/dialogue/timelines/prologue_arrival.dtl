@@ -1,7 +1,7 @@
 join obi_early rightmost
-join witch_early (default) leftmost
-witch_early: Oof, we almost died there.
+join witch_early (sad) leftmost
+witch_early (sad): Oof, we almost died there.
 obi_early: No, we didn't! We totally had everything under control.
-witch_early: But like, can we go home now?
+witch_early (neutral): But like, can we go home now?
 obi_early: Oh, come on! Can we push a little bit more?
-witch_early: Hmm, okay... but then we go back!
+witch_early (neutral): Hmm, okay... but then we go back!
