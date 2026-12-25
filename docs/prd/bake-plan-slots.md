@@ -16,7 +16,10 @@ decisions: [the-bake-plan-is-recipe-slots-with-counts]
 
 ## Status
 
-Draft (implemented: card sections 1, 2 and 7; Pastry Time scores each slot with its own timing bar since PRD `pastry-time-timing-bar`).
+Draft (implemented: card sections 1, 2 and 7; Pastry Time plays one bake per slot, PRD `pastry-time-heat-and-stir`).
+
+> 2026-12-25: each slot of the plan is one bake at the cauldron, baked or jinxed, with no bonus pastries (PRD
+> `pastry-time-heat-and-stir`); the grade bonus and the timing bars once named here are gone.
 
 ## Problem
 
@@ -50,15 +53,14 @@ slots on the right page over a faint cauldron, the pantry under the book.
   stays under Start baking.
 - FR-4 Second Oven is on sale: one more recipe slot (`extra_plan_slots = 1`), no requirement, placeholder price. Stand
   Mixer stays off; its old "+1 per batch" is now `extra_pastries_per_slot`, a placeholder until it gets a new effect.
-- FR-5 Pastry Time bridge: the plan's slots become the results lines (base = the slot's count, grade bonus
-  `max(1, round(count * bonus))` on top, upgrade pastries per slot), one grade for the whole plan, until the per-slot
-  timing bars replace scoring.
+- FR-5 Pastry Time bridge: the plan's slots become the results lines (the slot's count plus the upgrade pastries per slot),
+  each baked or jinxed as a whole.
 
 ## Non-Goals
 
 - Balancing: recipe amounts (now per pastry, the old per-batch amounts kept as placeholders), prices, Second Oven's
   price; all set later by the economy simulation.
-- Pastry Time's per-slot timing bars (its own card).
+- How a slot is baked in Pastry Time (PRD `pastry-time-heat-and-stir`).
 
 ## Success Metrics
 

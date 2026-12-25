@@ -18,6 +18,6 @@ extends Resource
 ## Hidden designer weight: how likely a walk-in or a cafe guest picks this pastry among what is left (0 = never;
 ## PRD cafe-and-popularity FR-9).
 @export_range(0.0, 1.0, 0.05) var demand_weight: float = 0.5
-## This recipe's own Pastry Time bar (PRD pastry-time-timing-bar): sweet spot, zone widths, speed and movement. Cheap
-## recipes are calm, expensive ones tight and wild. Null: [member PastryTimeSettings.default_bar].
-@export var timing_bar: TimingBarData
+## This recipe's own Pastry Time bake (SDD 14): the Heat and Stir zones, kicks, sinking and ring time. Cheap recipes
+## are wide and lazy, expensive ones narrow and twitchy. Null: [member PastryTimeSettings.default_bake].
+@export var bake: CauldronBakeData

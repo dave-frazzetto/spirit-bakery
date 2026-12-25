@@ -4,7 +4,11 @@
 [ext_resource type="PackedScene" path="res://core/ui/juice/confetti_fx.tscn" id="2"]
 [ext_resource type="PackedScene" path="res://core/ui/juice/fireworks_fx.tscn" id="3"]
 [ext_resource type="PackedScene" path="res://core/ui/juice/glow_fx.tscn" id="4"]
-[ext_resource type="PackedScene" path="res://core/ui/juice/fire_fx.tscn" id="5"]
+
+[sub_resource type="Gradient" id="ConfettiColours"]
+interpolation_mode = 1
+offsets = PackedFloat32Array(0, 0.2, 0.4, 0.6, 0.8)
+colors = PackedColorArray(1, 0.824, 0.247, 1, 0.961, 0.443, 0.675, 1, 0.561, 0.827, 0.969, 1, 0.765, 0.608, 0.941, 1, 1, 0.541, 0.4, 1)
 
 [sub_resource type="Gradient" id="SkyGradient"]
 offsets = PackedFloat32Array(0, 0.55, 1)
@@ -130,6 +134,7 @@ burst_scale = 1.9
 
 [node name="Confetti" parent="Celebration" instance=ExtResource("2")]
 unique_name_in_owner = true
+color_initial_ramp = SubResource("ConfettiColours")
 
 [node name="BannerBox" type="Control" parent="."]
 unique_name_in_owner = true
@@ -148,9 +153,6 @@ mouse_filter = 2
 unique_name_in_owner = true
 layout_mode = 0
 
-[node name="BannerFire" parent="BannerBox" instance=ExtResource("5")]
-unique_name_in_owner = true
-
 [node name="Banner" type="Label" parent="BannerBox"]
 theme_type_variation = &"TextHuge"
 unique_name_in_owner = true
@@ -160,7 +162,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-text = "Perfect!"
+text = "Baked!"
 theme_override_colors/font_color = Color(1, 0.93, 0.6, 1)
 theme_override_colors/font_outline_color = Color(0.23, 0.1, 0.46, 1)
 theme_override_colors/font_shadow_color = Color(0.04, 0.02, 0.16, 0.6)
@@ -231,14 +233,6 @@ layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 6
 
-[node name="BonusNote" type="Label" parent="Body/ListPanel/List/Notes"]
-theme_type_variation = &"TextSmall"
-unique_name_in_owner = true
-layout_mode = 2
-text = "Gold numbers: bonus pastries for a Good or Perfect bar."
-theme_override_colors/font_color = Color(0.85, 0.9, 0.95, 0.85)
-autowrap_mode = 3
-
 [node name="UpgradeNote" type="Label" parent="Body/ListPanel/List/Notes"]
 theme_type_variation = &"TextSmall"
 unique_name_in_owner = true
@@ -252,7 +246,7 @@ theme_type_variation = &"TextSmall"
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
-text = "Purple smoke: jinxed pastries."
+text = "Green smoke: jinxed pastries."
 theme_override_colors/font_color = Color(0.85, 0.9, 0.95, 0.85)
 autowrap_mode = 3
 

@@ -3,23 +3,21 @@ extends PlaythroughTest
 ## Game -> prologue -> intro -> bakery, then each day: the morning purchases (stars, upgrades) at the real prices ->
 ## the door -> a dungeon run walked room by room (fights forced won: the flow is under test, not balance) -> the
 ## spell book (its tab reveals and Obi's recipe tour skipped as a player would click them away) -> a plan filled with
-## what the pantry allows -> Pastry Time (each day's bars land on another zone, the jinxed one included; day 3 is
-## fast forwarded) -> results
+## what the pantry allows -> Pastry Time (baked and jinxed days take turns)
+## -> results
 ## (the first one routes through the first pastry storyboard) -> the shop front: open at the sign, serve the
 ## guests from the trays with two hands (jinxed stacks too) until the session ends, the end card, Obi's sleep line ->
 ## Go to sleep through the moon -> the next morning. Nothing may soft-lock and the money never goes negative.
 
 const DAYS := 4
-## The zone each day's bars land on (auto_finish_zone), so every result kind is played.
-## The day Pastry Time is fast forwarded from its first bar, and the day the witch leaves the shop mid-session.
-const FAST_FORWARD_DAY := 3
+## The outcome of each day's bakes (auto_finish_status), so both results are played.
 const LEAVE_EARLY_DAY := 4
-const ZONES: Array[int] = [TimingBarData.Zone.PERFECT, TimingBarData.Zone.JINXED, TimingBarData.Zone.GOOD,
-		TimingBarData.Zone.NORMAL]
+const OUTCOMES: Array[CauldronBake.Status] = [CauldronBake.Status.BAKED, CauldronBake.Status.JINXED,
+		CauldronBake.Status.BAKED, CauldronBake.Status.JINXED]
 
 
 func after_each() -> void:
-	PastryTimeScene.auto_finish_zone = -1
+	PastryTimeScene.auto_finish_status = CauldronBake.Status.RUNNING
 	await super.after_each()
 
 
@@ -164,20 +162,11 @@ func test_four_days_through_every_scene_with_the_onboarding_on() -> void:
 		var baked: int = 0
 		if planned > 0:
 			assert_true(panel.is_pastry_time_enabled(), "day %d: Start baking with a plan" % day)
-			if day == FAST_FORWARD_DAY:
-				# Fast forward from the first bar: every bar left bakes as normal.
-				panel.press_pastry_time()
-				var pastry: PastryTimeScene = await wait_for_scene(&"pastry_time") as PastryTimeScene
-				assert_not_null(pastry, "day %d: Pastry Time opens" % day)
-				pastry.skip_to_bars()
-				await wait_process_frames(2)
-				pastry.fast_forward()
-			else:
-				PastryTimeScene.auto_finish_zone = ZONES[(day - 1) % ZONES.size()]
-				panel.press_pastry_time()
+			PastryTimeScene.auto_finish_status = OUTCOMES[(day - 1) % OUTCOMES.size()]
+			panel.press_pastry_time()
 			var results: ShiftResultsScene = await wait_for_scene(&"shift_results") as ShiftResultsScene
-			assert_not_null(results, "day %d: the bars end on the results screen" % day)
-			PastryTimeScene.auto_finish_zone = -1
+			assert_not_null(results, "day %d: the bakes end on the results screen" % day)
+			PastryTimeScene.auto_finish_status = CauldronBake.Status.RUNNING
 			for line: YieldLine in results.get_result().lines:
 				baked += line.total()
 			await wait_process_frames(2)

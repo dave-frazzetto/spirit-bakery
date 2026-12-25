@@ -2,7 +2,7 @@ class_name WorldCauldron
 extends Node3D
 ## The bakery's cauldron standing in the room (PRD spell-book-planning FR-1): the animated 2D [Cauldron] (fire, glowing
 ## brew, rising bubbles) drawn live into a viewport and shown on a flat billboard, like every actor and prop of the game.
-## Hot (tonight's baking is still to do) it bubbles and lights the room green; cold (today's baking done) it stands dull
+## Hot (tonight's baking is still to do) it bubbles and lights the room purple; cold (today's baking done) it stands dull
 ## and still with a note floating over it ([method set_note]). [method set_hint] adds a soft golden pulsing halo that
 ## points the player at it. Pure presentation: the bakery calls [method set_hot]; it reads no game state.
 

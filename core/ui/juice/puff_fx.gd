@@ -1,6 +1,6 @@
 class_name PuffFx
 extends Node2D
-## One-shot soft puffs of smoke or dust (shared juice: Pastry Time's ingredient drops and result pops, the purple smoke
+## One-shot soft puffs of smoke or dust (shared juice: Pastry Time's ingredient drops and result pops, the green smoke
 ## of a jinxed batch). Each puff is a CPUParticles2D built here that frees itself after it has faded; normal blending
 ## so dark smoke stays dark.
 

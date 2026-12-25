@@ -28,6 +28,9 @@ Approved
 > replaced by one timing bar per plan slot with jinxed pastries (PRD `pastry-time-timing-bar`, ADR
 > `pastry-time-is-one-timing-bar-per-plan-slot-with-a-hand-made-bar-per-recipe`).
 
+> 2026-12-25: the timing bar is replaced by a two gauge bake per plan slot, baked or jinxed, with no bonus pastries (PRD
+> `pastry-time-heat-and-stir`, ADR `pastry-time-is-a-two-gauge-hold-per-plan-slot-baked-or-jinxed-with-no-clock`).
+
 ## Problem
 
 Crafting at the bakery table was an instant "pick a recipe, press Craft" with no choice and no play. The Night

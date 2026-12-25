@@ -42,7 +42,7 @@ The folder is scanned at start (subfolders too), so there is no list to update.
 | `shop_opened` | the bone shop opened | run_mode, node_id, touch |
 | `bakery_entered` | every arrival in the bakery | touch |
 | `planning_without_ingredients` | the table opened with an empty pantry | touch |
-| `pastry_time_started` | Pastry Time's title has gone, before the first timing bar | touch |
+| `pastry_time_started` | Pastry Time's title has gone, before the first bake | touch |
 | `well_approached` | the witch approached a sacrificial well, before its Feed / Leave choice | run_mode, node_id, touch, well_state |
 | `well_answered` | the well answers: cannot pay, offered at full health, or fed | run_mode, node_id, touch, well_reply |
 

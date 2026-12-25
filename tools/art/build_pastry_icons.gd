@@ -1,11 +1,12 @@
 extends SceneTree
 ## Builds the placeholder pastry icons: assets/art/pastries/<id>.png, one per data/recipes/*.tres, each readable at about
 ## 48 px and distinct by shape and colour (bun: golden dome, biscuits: lilac discs with a bat stamp, tart: fluted tin with
-## frog eyes, dream cake: a starry layered slice, souffle: a puffed purple dome with one eye, custard: a caramel-topped flan with a larva). Drawing helpers:
+## frog eyes, dream cake: a starry layered slice, souffle: a puffed green dome with one eye, custard: a caramel-topped flan with a larva). Drawing helpers:
 ## icon_canvas.gd.
 ## Run: $GODOT --headless --path . -s tools/art/build_pastry_icons.gd   (then --import so Godot picks the PNGs up)
 
 const Canvas := preload("res://tools/art/icon_canvas.gd")
+const ArtPalette := preload("res://tools/art/art_palette.gd")
 
 const OUT_DIR := "res://assets/art/pastries/"
 
@@ -155,35 +156,40 @@ func _cake() -> Image:
 
 func _souffle() -> Image:
 	var c := Canvas.new()
-	var goo := Color(0.3, 0.1, 0.48)
-	var goo_out := Color(0.09, 0.02, 0.17)
+	# The Substance's own greens (build_ingredient_icons.gd).
+	var palette := ArtPalette.new()
+	var goo: Color = palette.named("Parasite green shadow")
+	var goo_out: Color = palette.named("Parasite green dark")
+	var goo_light: Color = palette.named("Parasite green base")
+	var goo_shine: Color = palette.named("Parasite green light")
+	var dish_out: Color = palette.named("Neutral dark")
 	# Puffed top with three lobes, taller than the dish.
 	var puff: PackedVector2Array = Canvas.ellipse(Vector2(64, 56), Vector2(40, 30))
 	puff = Canvas.union(puff, Canvas.ellipse(Vector2(36, 66), Vector2(20, 18)))
 	puff = Canvas.union(puff, Canvas.ellipse(Vector2(92, 66), Vector2(20, 18)))
 	puff = Canvas.union(puff, Canvas.ellipse(Vector2(64, 44), Vector2(26, 22)))
 	c.fill(puff, goo, 3.0, goo_out)
-	c.fill_clip(Canvas.ellipse(Vector2(86, 84), Vector2(48, 38)), Color(0.4, 0.18, 0.62), puff)
-	c.fill_clip(Canvas.ellipse(Vector2(42, 38), Vector2(13, 6), -0.6), Color(0.78, 0.6, 0.97), puff)
-	c.fill(Canvas.circle(Vector2(28, 54), 2.6), Color(0.78, 0.6, 0.97))
+	c.fill_clip(Canvas.ellipse(Vector2(86, 84), Vector2(48, 38)), goo_light, puff)
+	c.fill_clip(Canvas.ellipse(Vector2(42, 38), Vector2(13, 6), -0.6), goo_shine, puff)
+	c.fill(Canvas.circle(Vector2(28, 54), 2.6), goo_shine)
 	# The dish: a white ramekin with ridges, in front of the puff.
 	var dish: PackedVector2Array = PackedVector2Array([Vector2(26, 76), Vector2(102, 76), Vector2(94, 112), Vector2(34, 112)])
-	c.fill(dish, Color(0.96, 0.94, 0.9), 3.0)
-	c.fill_clip(Canvas.ellipse(Vector2(104, 108), Vector2(46, 36)), Color(0.8, 0.77, 0.74), dish)
+	c.fill(dish, palette.named("Witch white base"), 3.0, dish_out)
+	c.fill_clip(Canvas.ellipse(Vector2(104, 108), Vector2(46, 36)), palette.named("Witch white shadow"), dish)
 	for i in 7:
 		var x: float = 34.0 + i * 10.0
-		c.fill(Canvas.capsule(Vector2(x + (x - 64.0) * 0.03, 84), Vector2(x + (x - 64.0) * 0.1, 108), 2.4), Color(0.72, 0.68, 0.66))
-	c.fill(Canvas.rrect(Rect2(22, 70, 84, 11), 5.0), Color(1, 0.98, 0.94), 3.0)
+		c.fill(Canvas.capsule(Vector2(x + (x - 64.0) * 0.03, 84), Vector2(x + (x - 64.0) * 0.1, 108), 2.4), palette.named("Witch white dark"))
+	c.fill(Canvas.rrect(Rect2(22, 70, 84, 11), 5.0), palette.named("Witch white light"), 3.0, dish_out)
 	# One eye in the souffle.
 	var eye_c := Vector2(64, 52)
 	var eye: PackedVector2Array = Canvas.ellipse(eye_c, Vector2(15, 13))
-	c.fill(eye, Color(0.97, 0.94, 0.9), 2.5, goo_out)
-	c.fill_clip(Canvas.circle(eye_c + Vector2(2, 1), 8.5), Color(0.72, 0.95, 0.22), eye)
-	c.fill_clip(Canvas.ellipse(eye_c + Vector2(2, 1), Vector2(4, 6)), Color(0.05, 0.02, 0.08), eye)
-	c.fill_clip(Canvas.circle(eye_c + Vector2(0, -2), 1.8), Color(1, 1, 1), eye)
+	c.fill(eye, palette.named("Witch white base"), 2.5, goo_out)
+	c.fill_clip(Canvas.circle(eye_c + Vector2(2, 1), 8.5), palette.named("Moonlight yellow base"), eye)
+	c.fill_clip(Canvas.ellipse(eye_c + Vector2(2, 1), Vector2(4, 6)), palette.named("Neutral dark"), eye)
+	c.fill_clip(Canvas.circle(eye_c + Vector2(0, -2), 1.8), palette.named("Witch white light"), eye)
 	# Steam curls.
 	for x: float in [48.0, 80.0]:
-		c.fill(Canvas.star(Vector2(x, 14), 6, 2, 4), Color(0.9, 0.8, 1), 1.0, Color(0.45, 0.25, 0.8))
+		c.fill(Canvas.star(Vector2(x, 14), 6, 2, 4), palette.named("Witch purple light"), 1.0, palette.named("Witch purple shadow"))
 	return c.finish()
 
 

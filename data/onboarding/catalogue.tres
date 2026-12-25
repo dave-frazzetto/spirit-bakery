@@ -115,8 +115,8 @@ owner_paths = Array[String](["res://features/bakery/planning_panel.gd", "res://f
 [sub_resource type="Resource" id="m_pastry_time"]
 script = ExtResource("2")
 id = &"pastry_time"
-summary = "Pastry Time bakes the plan: one timing bar per plan slot (a hand-made bar per recipe); a press on the gold earns bonus pastries, on the red jinxes the whole batch."
-owner_paths = Array[String](["res://features/pastry_time/", "res://core/data_types/timing_bar_data.gd", "res://data/night_shift/pastry_time_settings.tres", "res://data/recipes/"])
+summary = "Pastry Time bakes the plan: per plan slot the player keeps Heat (presses) and Stir (circling) in their zones until the batch is baked (each recipe has its own numbers); too high for too long jinxes the whole batch."
+owner_paths = Array[String](["res://features/pastry_time/", "res://core/data_types/cauldron_bake_data.gd", "res://data/night_shift/pastry_time_settings.tres", "res://data/recipes/"])
 
 [sub_resource type="Resource" id="m_cafe_serving"]
 script = ExtResource("2")

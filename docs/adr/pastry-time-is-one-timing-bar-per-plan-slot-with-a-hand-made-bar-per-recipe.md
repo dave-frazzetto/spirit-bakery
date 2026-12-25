@@ -6,8 +6,9 @@ tags: []
 generated:
   by: arkouda/0.8.0
   at: 2026-12-24T21:07:19Z
-status: stable
-lifecycle: accepted
+status: deprecated
+lifecycle: superseded
+superseded_by: pastry-time-is-a-two-gauge-hold-per-plan-slot-baked-or-jinxed-with-no-clock
 deciders: []
 ---
 
@@ -15,7 +16,7 @@ deciders: []
 
 ## Status
 
-Accepted. Supersedes `pastry-time-beat-clock-and-shared-juice` (the beat clock; the shared juice in `core/ui/juice`
+Superseded by `pastry-time-is-a-two-gauge-hold-per-plan-slot-baked-or-jinxed-with-no-clock` (the timing bar is gone; jinxed stock and its cafe roll stay as decided here). It superseded `pastry-time-beat-clock-and-shared-juice` (the beat clock; the shared juice in `core/ui/juice`
 stays) and `night-shift-song-pipeline-stems-and-gated-theme` (the gated theme and the chart; the stems and jingles
 stay).
 

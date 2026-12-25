@@ -1,6 +1,6 @@
 # Night shift music build (song, chart, jingles)
 
-Since PRD `pastry-time-timing-bar` Pastry Time is no rhythm game: it plays the two song stems together as one plain
+Since PRD `pastry-time-timing-bar` (kept by `pastry-time-heat-and-stir`) Pastry Time is no rhythm game: it plays the two song stems together as one plain
 loop (`music` / `music_melody` in `data/night_shift/pastry_time_settings.tres`) and the results screen plays the
 jingles. The chart, `song.tres` and the miss sound are no longer read by the game and are written only with
 `--with-rhythm-data`; the sections below about them describe the retired rhythm game.
@@ -30,7 +30,8 @@ The defaults reproduce the committed files byte for byte (the build is determini
 | `data/night_shift/song.tres` | `SongData`: audio, bpm, beats per bar, offset 0, loop bars, scored bars, calibration bars, chart |
 | `assets/audio/music/jingle_good.wav`, `jingle_perfect.wav` (+ `.import`, no loop) | one jingle, two tempos |
 
-The jingles still have to be assigned to `jingle_good` / `jingle_perfect` in `data/night_shift/pastry_time_settings.tres`.
+The results screen of a shift with no jinxed slot plays `jingle_clean` in `data/night_shift/pastry_time_settings.tres`
+(`jingle_good.wav`); `jingle_perfect.wav` is unused.
 
 ## Parameters
 

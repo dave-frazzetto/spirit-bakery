@@ -2,7 +2,7 @@ class_name PastryTray
 extends Node3D
 ## One tray on the shop front's counter (ADR the-cafe-shift-is-two-hands-trays-and-a-two-minute-clock): one pastry
 ## stack of today's stock, its recipe icon piled by how many are left (the same icon as the guests' bubbles) with the
-## exact count as a small number. A jinxed stack (PRD pastry-time-timing-bar) is its own tray under drifting purple
+## exact count as a small number. A jinxed stack (PRD pastry-time-timing-bar) is its own tray under drifting green
 ## smoke. The witch takes from it with the interact action (or a click) within [member reach]; the shop front decides
 ## what that means. Presentation only.
 
@@ -14,7 +14,7 @@ extends Node3D
 @export_range(1, 10) var max_piled: int = 6
 ## Metres above the tray top the pile stands on.
 @export_range(0.0, 1.0, 0.01) var pile_base: float = 0.04
-## The purple smoke over a jinxed tray (the same art as [member ItemIcon.jinxed]).
+## The green smoke over a jinxed tray (the same art as [member ItemIcon.jinxed]).
 @export var jinx_wisp: Texture2D
 ## Seconds of one rise and fall of the smoke.
 @export_range(0.2, 10.0, 0.1) var smoke_seconds: float = 2.4
