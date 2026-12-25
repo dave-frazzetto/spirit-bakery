@@ -11,7 +11,8 @@ extends RefCounted
 ## 3. What comes home ([method haul_of]): every gathering spot of a room she cleared rolled by its depth through
 ##    [IngredientDrops] (one kind, 3 / 6 / 9 units), half the spots of the room she died in, the first room's recipe
 ##    supply ([RecipeSupply]), Substance per won enemy by fight role (the first room's guard at least the supplied
-##    recipe's Substance). A new ingredient is discovered; a recipe is known once all its ingredients are.
+##    recipe's Substance). A recipe is known once the pantry covers one pastry of it, then
+##    for good ([RecipeDiscovery]).
 ## 4. The bake plan: the best plan with the slots owned ([method best_plan]: the most valuable pastries the cafe is
 ##    expected to sell, never more than the pantry covers, one recipe per slot), checked pastry by pastry through the real
 ##    [BakePlanner].
@@ -120,6 +121,8 @@ class Campaign:
 	## Ingredient id -> units (Substance included).
 	var pantry: Dictionary[StringName, int] = {}
 	var discovered: Dictionary[StringName, bool] = {}
+	## Recipes that have appeared in the book (GameState.recipes_seen): known for good.
+	var recipes_seen: Dictionary[StringName, bool] = {}
 	var lowest_obols: int = 0
 	var plan_violations: int = 0
 
@@ -197,6 +200,8 @@ static func play_day(c: Campaign, day: int, profile: Profile, seed_value: int, d
 			new_found.append(String(id))
 	rec["home"] = {"substance": haul.get(data.substance.id, 0), "units": units, "new": new_found}
 	var known: Array[RecipeData] = known_recipes(c, data)
+	for recipe: RecipeData in known:
+		c.recipes_seen[recipe.id] = true
 	rec["known"] = known.map(func(r: RecipeData) -> String: return String(r.id))
 	var mods: BakeryModifiers = BakeryModifiers.from_owned(data.catalog, c.upgrades)
 	var slots: int = maxi(1, data.bakery.plan_slots + mods.extra_plan_slots)
@@ -291,17 +296,11 @@ static func spoil(c: Campaign, data: Data) -> int:
 	return lost
 
 
-## The recipes whose every ingredient has been discovered, book order (RecipeDiscovery's rule).
+## The recipes already seen or that the pantry covers one pastry of, book order (RecipeDiscovery's rule).
 static func known_recipes(c: Campaign, data: Data) -> Array[RecipeData]:
 	var out: Array[RecipeData] = []
 	for recipe: RecipeData in data.book.recipes:
-		if recipe == null:
-			continue
-		var all: bool = true
-		for part: IngredientAmount in recipe.ingredients:
-			if part != null and part.ingredient != null and not c.discovered.has(part.ingredient.id):
-				all = false
-		if all:
+		if recipe != null and (c.recipes_seen.has(recipe.id) or makeable(recipe, c.pantry) > 0):
 			out.append(recipe)
 	return out
 #endregion

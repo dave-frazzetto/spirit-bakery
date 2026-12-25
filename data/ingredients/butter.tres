@@ -9,4 +9,5 @@ id = &"butter"
 display_name = "Larva Milk"
 icon = ExtResource("icon_png")
 rarity = 1
+gather_weight = 0.0
 placeholder_color = Color(1, 0.9, 0.45, 1)

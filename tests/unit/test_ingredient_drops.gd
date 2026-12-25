@@ -10,7 +10,7 @@ func _ingredient(id: StringName, rarity: IngredientData.Rarity, weight: float = 
 	return data
 
 
-func _row(from_level: int, common: float, uncommon: float = 0.0, rare: float = 0.0, exotic: float = 0.0) -> IngredientDepthRow:
+func _row(from_level: int, common: float, uncommon: float = 0.0, rare: float = 0.0, legendary: float = 0.0) -> IngredientDepthRow:
 	var row := IngredientDepthRow.new()
 	row.amount_3 = 1.0
 	row.amount_6 = 1.0
@@ -19,7 +19,7 @@ func _row(from_level: int, common: float, uncommon: float = 0.0, rare: float = 0
 	row.common = common
 	row.uncommon = uncommon
 	row.rare = rare
-	row.exotic = exotic
+	row.legendary = legendary
 	return row
 
 
@@ -83,7 +83,7 @@ func test_a_rarity_with_nothing_to_give_falls_back_to_any_ingredient() -> void:
 	for seed_value: int in 60:
 		for id: StringName in _bundle(IngredientDrops.roll_spot(settings, 6, seed_value)):
 			seen[id] = true
-	assert_eq(seen.size(), 3, "no exotic in the pool: any ingredient, never nothing")
+	assert_eq(seen.size(), 3, "no legendary in the pool: any ingredient, never nothing")
 
 
 func test_gather_weight_zero_is_never_picked_and_an_empty_pool_gives_nothing() -> void:

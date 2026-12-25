@@ -46,6 +46,9 @@ save, which would throw away the owner's game for a purely additive change.
   presentation only: a quit during it loses the animation, not the discovery.
 - Debug end game and Jump to day (from day 2) discover everything quietly (`RecipeDiscovery.discover_all_quietly`).
 
+> Amended 2026-12-25 by ADR `a-recipe-appears-once-the-pantry-covers-one-pastry-and-recipes-take-one-ingredient-besides-substance`: a recipe is known once the
+> pantry covers one pastry of it, or once it has appeared in the book; discovered ingredients no longer decide it.
+
 ## Consequences
 
 - A new recipe that only uses discovered ingredients is known at once on every save (it still appears with its

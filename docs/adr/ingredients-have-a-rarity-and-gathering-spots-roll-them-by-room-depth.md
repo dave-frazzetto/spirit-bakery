@@ -61,6 +61,9 @@ recipe, and a first room that always allows one Plain Bun.
 > guard 2, miniboss 4, boss 6 per enemy), the amount weights by depth (level 2 only 3s, level 3 3:1 for 3 / 6, level 4
 > 2 / 1.5 / 0.5) and the recipe amounts and prices; the rarity weights are unchanged.
 
+> Amended 2026-12-25 by ADR `a-recipe-appears-once-the-pantry-covers-one-pastry-and-recipes-take-one-ingredient-besides-substance`: exotic is now called
+> legendary, every recipe but the Dream Cake takes one ingredient besides Substance, and Larva Milk is not gathered.
+
 ## Consequences
 
 - Deeper rooms give rarer ingredients from one table a designer tunes in the Inspector; no section scene needs editing.

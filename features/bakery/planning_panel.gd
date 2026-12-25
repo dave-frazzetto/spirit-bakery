@@ -15,8 +15,8 @@ extends BakeryPanel
 ##   All plan changes (double click, drag in, plus, minus, drag out) go through one [BakePlanner], built from a
 ##   snapshot of GameState.ingredients on [method open]. Nothing in GameState changes until Start baking, which stores
 ##   the plan in GameState.pending_shift and routes to the pastry time scene. Cold cauldron (GameState.shift_locked):
-##   read only, the cauldron drawn cold, Start baking disabled. Only the recipes whose ingredients
-##   have all been discovered are on the page ([RecipeDiscovery], PRD ingredient-discovery): a new game opens an empty
+##   read only, the cauldron drawn cold, Start baking disabled. Only known recipes are on the page
+##   ([RecipeDiscovery], PRD ingredient-discovery: the pantry covered one pastry of it once): a new game opens an empty
 ##   book, and a recipe that became known appears on the next opening, one at a time with the tab reveal's unfurl and
 ##   sparkles, then glows with a "new" mark until the player looks at it.
 ## - Upgrades ([UpgradesBook] on the page, [UpgradesStage] on the stage): buy bakery upgrades with Obols.
@@ -61,7 +61,7 @@ const SECTION_COUNT := 4
 @export_range(0.5, 1.0, 0.01) var appear_from_scale: float = 0.94
 # Onboarding: empty_book_note (data/onboarding/catalogue.tres)
 ## Recipe page text while no recipe is known yet.
-@export var empty_book_text: String = "No spells yet. Bring new ingredients home from the dungeon and their recipes will appear here."
+@export var empty_book_text: String = "No spells yet. Bring home enough ingredients for a pastry and its recipe will appear here."
 ## Seconds between two recipes appearing in a row.
 @export_range(0.0, 2.0, 0.05) var recipe_reveal_gap: float = 0.25
 ## The plan's total under the slots; %d pastries, %d Obols (the coin icon follows).

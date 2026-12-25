@@ -220,7 +220,7 @@ In a depth fight the badges that would overlap on screen slide apart, every fram
 ## Ingredients by depth
 
 ADR `ingredients-have-a-rarity-and-gathering-spots-roll-them-by-room-depth`. Every ingredient has a rarity
-(`IngredientData.rarity`: common, uncommon, rare, exotic; separate from card rarity) and a `gather_weight` among those
+(`IngredientData.rarity`: common, uncommon, rare, legendary; separate from card rarity) and a `gather_weight` among those
 of its rarity. `data/dungeon/ingredient_drop_settings.tres` (`IngredientDropSettings`, named by
 `DungeonSettings.ingredient_drops`) holds the pool spots may give (never Substance), the rarity weights by map level
 (`IngredientDepthRow`, one row per level band) and, per row, the weights of a spot holding 3, 6 or 9 units

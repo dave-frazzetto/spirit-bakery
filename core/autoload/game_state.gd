@@ -19,11 +19,12 @@ var popularity: int = 0
 ## Ingredient id -> count.
 var ingredients: Dictionary[StringName, int] = {}
 ## Ingredient ids found at least once (PRD ingredient-discovery): the first unit of an ingredient added through
-## [method add_ingredient] / [method add_ingredients] marks it and emits EventBus.ingredient_discovered. A recipe is
-## known once all of its ingredients are (RecipeDiscovery, core/day). Only New Game clears it; an old save without it
-## loads with every ingredient discovered.
+## [method add_ingredient] / [method add_ingredients] marks it and emits EventBus.ingredient_discovered (the
+## dungeon's first-time reveal, the book's pantry strip). Only New Game clears it; an old save without it loads with
+## every ingredient discovered.
 var discovered_ingredients: Array[StringName] = []
-## Recipe id -> looked at, for the spell book's one-at-a-time appearance of newly known recipes (RecipeDiscovery):
+## Recipe id -> looked at, for the spell book's one-at-a-time appearance of newly known recipes (RecipeDiscovery).
+## A recipe is known once the pantry covers one pastry of it, and for good once it is in here:
 ## absent = its appearance has not played yet, false = shown with the "new" mark, true = looked at.
 var recipes_seen: Dictionary[StringName, bool] = {}
 ## Crafted good (recipe id) -> count.

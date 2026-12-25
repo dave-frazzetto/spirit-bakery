@@ -4,6 +4,10 @@ Part 2 of the final balance pass (see `README.md`). The bakery economy (recipes,
 cafe guests, popularity, star and upgrade prices) is tuned with a sim that plays whole campaigns of days 1-8. Cards
 and enemies are not changed here. ADR: `the-bakery-economy-is-tuned-by-a-day-by-day-simulation-of-three-player-profiles`.
 
+> After this report (2026-12-25) the recipes became simpler and appear once the pantry covers one pastry (ADR
+> `a-recipe-appears-once-the-pantry-covers-one-pastry-and-recipes-take-one-ingredient-besides-substance`).
+> The recipe amounts and the "recipes known" numbers below are from before; the sim was not re-run.
+
 ## The sim
 
 `tests/support/economy_sim.gd` (`EconomySim`) and its runner `tests/support/run_economy_sim.gd`. A campaign is one
@@ -22,7 +26,7 @@ day by day:
 3. **Haul.** Each room the witch cleared gives all its gathering spots. For each spot, `IngredientDrops.roll_spot`
    rolls one kind and a multiple of 3 units by the room's depth. The room she died in gives half of its spots. The
    abyss edge's recipe supply always comes. Each won enemy gives Substance by its role (`IngredientDrops.substance_for`).
-   Ingredients are discovered as in the game, and recipes unlock from them.
+   Recipes unlock as in the game: once the pantry covers one pastry.
 4. **Bake plan.** An exhaustive search over the known recipes and the plan's slots (3, plus 1 with the Second Oven).
    It maximises the worth of the pastries the cafe can sell (about `guests_for(popularity)` + 2), priciest first.
    Every plan is checked against the real `BakePlanner`. Then the leftovers spoil, and Substance is kept.
