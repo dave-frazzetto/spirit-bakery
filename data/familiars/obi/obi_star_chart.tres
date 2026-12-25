@@ -14,6 +14,8 @@
 
 [resource]
 script = ExtResource("1")
+star_base_price = 20
+star_price_step = 4
 root_star = &"obi_heart"
 constellations = Array[ExtResource("c")]([ExtResource("c_lantern")])
 stars = Array[ExtResource("s")]([ExtResource("s_obi_heart"), ExtResource("s_lantern_wick"), ExtResource("s_lantern_glow"), ExtResource("s_lantern_shelter"), ExtResource("s_might_desperation"), ExtResource("s_might_shellbreaker"), ExtResource("s_might_blaze")])

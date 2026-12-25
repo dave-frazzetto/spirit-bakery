@@ -4,10 +4,11 @@
 
 [resource]
 script = ExtResource("1")
+serve_win_popularity = 3
 pastry_patience_seconds = 90.0
 drink_patience_seconds = 90.0
-customers_per_session_base = 6
-customers_per_session_max = 14
+customers_per_session_base = 5
+customers_per_session_max = 18
 arrival_interval_seconds_low = 10.0
 arrival_interval_seconds_high = 5.0
 guest_names = Array[String](["Wisp of Ember", "Old Mossback", "Little Hollow", "Lantern Moth", "Mistress Gloam", "Nib the Drowsy", "Pale Tobias", "Sister Cinder", "Whisperkin", "Grey Marrow", "Pip of the Well", "Auntie Fog"])

@@ -1,0 +1,83 @@
+extends GutTest
+## The economy sim's bakery helpers on in-memory fixtures (tests/support/economy_sim.gd): the best plan never needs
+## more than the pantry holds and passes the real BakePlanner, the timing-bar bot always lands on a zone, the cafe bot
+## always ends its shift with sales it could make. No balance numbers.
+
+
+func _ingredient(id: StringName) -> IngredientData:
+	var i := IngredientData.new()
+	i.id = id
+	return i
+
+
+func _recipe(id: StringName, price: int, parts: Array) -> RecipeData:
+	var r := RecipeData.new()
+	r.id = id
+	r.walk_in_price = price
+	r.demand_weight = 1.0
+	for p: Array in parts:
+		var a := IngredientAmount.new()
+		a.ingredient = p[0]
+		a.amount = p[1]
+		r.ingredients.append(a)
+	return r
+
+
+func _fixture() -> Dictionary:
+	var wheat: IngredientData = _ingredient(&"wheat")
+	var sugar: IngredientData = _ingredient(&"sugar")
+	var goo: IngredientData = _ingredient(&"goo")
+	var recipes: Array[RecipeData] = [
+		_recipe(&"bun", 2, [[wheat, 2], [goo, 1]]),
+		_recipe(&"cake", 9, [[wheat, 1], [sugar, 2], [goo, 3]]),
+		_recipe(&"tart", 5, [[sugar, 1], [goo, 2]]),
+		_recipe(&"puff", 4, [[wheat, 1], [goo, 1]]),
+	]
+	return {"recipes": recipes}
+
+
+func test_best_plans_fit_the_pantry_and_the_real_planner() -> void:
+	var recipes: Array[RecipeData] = _fixture()["recipes"]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	for i: int in 60:
+		var pantry: Dictionary[StringName, int] = {&"wheat": rng.randi_range(0, 12), &"sugar": rng.randi_range(0, 9),
+				&"goo": rng.randi_range(0, 15)}
+		var slots: int = rng.randi_range(1, 4)
+		var demand: int = rng.randi_range(1, 14)
+		var plan: ShiftPlan = EconomySim.best_plan(recipes, pantry, slots, demand)
+		var reserved: Dictionary[StringName, int] = plan.reserved_ingredients()
+		for id: StringName in reserved:
+			assert_lte(reserved[id], pantry.get(id, 0), "plan %d never needs more %s than the pantry holds" % [i, id])
+		var filled: int = 0
+		for slot: PlanSlot in plan.slots:
+			if slot != null and not slot.is_empty():
+				filled += 1
+		assert_lte(filled, slots, "never more recipes than slots")
+		assert_true(EconomySim.plan_is_legal(plan, recipes, pantry, slots), "the real BakePlanner accepts plan %d" % i)
+
+
+func test_the_timing_bar_bot_always_lands_on_a_zone() -> void:
+	var bar := TimingBarData.new()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3
+	for sigma: float in [0.0, 0.05, 0.5]:
+		for i: int in 50:
+			var zone: int = EconomySim.press_zone(bar, sigma, rng)
+			assert_true(TimingBarData.Zone.values().has(zone))
+	assert_eq(EconomySim.press_zone(bar, 0.0, rng), TimingBarData.Zone.PERFECT, "an exact press on the sweet spot is Perfect")
+
+
+func test_the_cafe_bot_ends_the_shift_and_sells_only_its_stock() -> void:
+	var recipes: Array[RecipeData] = _fixture()["recipes"]
+	var book := RecipeBook.new()
+	book.recipes = recipes
+	var settings := BakerySettings.new()
+	for profile: EconomySim.Profile in EconomySim.profiles():
+		var stock: Dictionary[StringName, int] = {&"bun": 3, &"cake": 2}
+		var jinxed: Dictionary[StringName, int] = {&"tart": 2}
+		var session := CafeSession.new(settings, book, 50, stock, 6, 11, [], jinxed)
+		var result: Dictionary = EconomySim.play_cafe(session, profile, 11)
+		assert_true(session.is_ended(), "%s: the shift ends" % profile.name)
+		assert_lte(int(result["served"]), 7, "never more pastries served than stocked")
+		assert_gte(int(result["obols"]), 0)

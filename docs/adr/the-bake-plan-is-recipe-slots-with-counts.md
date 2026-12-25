@@ -48,3 +48,7 @@ ingredients by depth) limits baking now. PRD `bake-plan-slots`.
   batch of 2 to 4 cost; the economy simulation of the final balancing PR sets amounts, prices and the Second Oven's
   price.
 - `RecipeSupply.cheapest` no longer filters by night slots.
+
+> Amended 2026-12-25 by ADR `the-bakery-economy-is-tuned-by-a-day-by-day-simulation-of-three-player-profiles`: amounts and prices per pastry are set by the economy sim;
+> the Second Oven costs 150. Measured, a fourth slot earns nothing (guests and Substance limit a day, never the number of
+> recipes), so its price is a placeholder until the oven gets a reason to exist (see that ADR).

@@ -11,11 +11,12 @@
 [sub_resource type="Resource" id="amt_0"]
 script = ExtResource("2")
 ingredient = ExtResource("ing_0")
-amount = 2
+amount = 3
 
 [sub_resource type="Resource" id="amt_1"]
 script = ExtResource("2")
 ingredient = ExtResource("ing_1")
+amount = 2
 
 [sub_resource type="Resource" id="amt_2"]
 script = ExtResource("2")
@@ -40,5 +41,5 @@ description = "It winks at you."
 icon = ExtResource("icon_png")
 placeholder_color = Color(0.55, 0.8, 0.4, 1)
 ingredients = Array[ExtResource("2")]([SubResource("amt_0"), SubResource("amt_1"), SubResource("amt_2")])
-walk_in_price = 6
+walk_in_price = 8
 timing_bar = SubResource("bar")

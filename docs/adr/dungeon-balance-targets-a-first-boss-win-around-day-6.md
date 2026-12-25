@@ -34,6 +34,9 @@ Measured at this decision on the hand-made rooms: day 1 51% of combat nodes, bos
 > Amended 2026-12-24 by ADR `gathering-spots-take-three-presses-each-giving-a-third`: a spot now holds one ingredient kind
 > in a multiple of 3 units and takes exactly three presses of a third each.
 
+> Amended 2026-12-25 by ADR `the-bakery-economy-is-tuned-by-a-day-by-day-simulation-of-three-player-profiles`: `data/balance/day_progress.tres` is now the economy sim's
+> measured good player (stars, Obols left, popularity, upgrades at the start of each day), no longer an estimate.
+
 ## Consequences
 
 - A new section's spots follow the same yield rule (`build_sections.py`); a retuned `gather_spots` row or presses changes the night's supply, so re-count it.

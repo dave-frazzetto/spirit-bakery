@@ -37,6 +37,9 @@ static var use_wells: bool = true
 static var optional_min_health: float = 0.5
 ## The hard extra fight of a miniboss room is taken from this share of max health up (it pays a rare card pick).
 static var miniboss_min_health: float = 0.7
+## Share of the witch's turns played by the RANDOM bot instead of the greedy one (a careless player's mistakes; the
+## economy sim's weaker profiles). 0: every turn greedy, the yardstick.
+static var mistake_chance: float = 0.0
 
 ## The stars a good player owns day by day and the order they are bought in come from [DayProgress]
 ## (`data/balance/day_progress.tres`, shared with the debug menu's "Jump to day"): [method loadout_for_day].
@@ -97,9 +100,44 @@ static func room_enemies(scene: PackedScene) -> Array[Dictionary]:
 	return out
 
 
+## The gathering of a hand-made room, read from its [SceneState]: {spots: gathering spots rolled by depth, supply: the
+## room holds a [RecipeSupplySpots] (the first room: the cheapest recipe's ingredients but Substance, [RecipeSupply])}.
+static func room_gathering(scene: PackedScene) -> Dictionary:
+	var out: Dictionary = {"spots": 0, "supply": false}
+	if scene == null:
+		return out
+	var key: String = "gather:" + scene.resource_path
+	if scene.resource_path != "" and _room_cache.has(key):
+		return _room_cache[key]
+	var state: SceneState = scene.get_state()
+	for n: int in state.get_node_count():
+		var spot: bool = false
+		var rolls: bool = true
+		var instance: PackedScene = state.get_node_instance(n)
+		if instance != null and instance.resource_path.get_file().begins_with("gathering_spot"):
+			spot = true
+		for p: int in state.get_node_property_count(n):
+			var prop: StringName = state.get_node_property_name(n, p)
+			var value: Variant = state.get_node_property_value(n, p)
+			if prop == &"script" and value is Script:
+				var path: String = (value as Script).resource_path
+				if path.get_file() == "recipe_supply_spots.gd":
+					out["supply"] = true
+				elif path.get_file() == "gathering_spot.gd":
+					spot = true
+			elif prop == &"roll_by_depth":
+				rolls = bool(value)
+		if spot and rolls:
+			out["spots"] = int(out["spots"]) + 1
+	if scene.resource_path != "":
+		_room_cache[key] = out
+	return out
+
+
 ## The fights of [param node]: {guards: Dictionary (door slot -> EncounterData; on the final node key 0
 ## is the boss), optionals: Array[EncounterData] (one per optional enemy of the room), well: bool (the room has a
-## sacrificial well), miniboss: EncounterData (the den's hard fight of a miniboss room, else null)}. A stitched node's fights are
+## sacrificial well), miniboss: EncounterData (the den's hard fight of a miniboss room, else null), spots: gathering
+## spots rolled by depth (a well's spot not counted), supply: the room holds the first room's recipe supply}. A stitched node's fights are
 ## those of the room the run seed gives it ([RoomPlanner], the room the game would build); a unique room's are read
 ## from its scene, mirroring RoomWorld: guards at a door slot past the node's exits are removed (dead-end doors are
 ## not on any route).
@@ -107,12 +145,12 @@ static func node_fights(node: MapNodeData, run_seed: int) -> Dictionary:
 	var guards: Dictionary = {}
 	var optionals: Array[EncounterData] = []
 	if node == null:
-		return {"guards": guards, "optionals": optionals, "well": false, "miniboss": null}
+		return {"guards": guards, "optionals": optionals, "well": false, "miniboss": null, "spots": 0, "supply": false}
 	if node.recipe != null:
 		var planned: RoomPlanner.Planned = RoomPlanner.plan(node, node.next.size(), run_seed)
 		if planned == null:
 			push_error("RouteSim: no stitched room for %s with run seed %d" % [node.id, run_seed])
-			return {"guards": guards, "optionals": optionals, "well": false, "miniboss": null}
+			return {"guards": guards, "optionals": optionals, "well": false, "miniboss": null, "spots": 0, "supply": false}
 		for key: Vector2i in planned.plan.guard_encounters:
 			guards[planned.plan.door_slots[key]] = planned.plan.guard_encounters[key]
 		if planned.plan.boss_encounter != null:
@@ -122,8 +160,10 @@ static func node_fights(node: MapNodeData, run_seed: int) -> Dictionary:
 		picks.sort()
 		for key: Vector2i in picks:
 			optionals.append(planned.plan.optional_picks[key])
-		return {"guards": guards, "optionals": optionals, "well": planned.plan.well.x >= 0,
-				"miniboss": planned.plan.miniboss_encounter}
+		var has_well: bool = planned.plan.well.x >= 0
+		return {"guards": guards, "optionals": optionals, "well": has_well,
+				"miniboss": planned.plan.miniboss_encounter,
+				"spots": planned.plan.kept_spots.size() - (1 if has_well else 0), "supply": false}
 	for enemy: Dictionary in room_enemies(node.room):
 		var role: int = int(enemy["role"])
 		var enc: EncounterData = enemy["encounter"]
@@ -138,7 +178,9 @@ static func node_fights(node: MapNodeData, run_seed: int) -> Dictionary:
 				guards[0] = enc
 			_:
 				optionals.append(enc)
-	return {"guards": guards, "optionals": optionals, "well": false, "miniboss": null}
+	var gather: Dictionary = room_gathering(node.room)
+	return {"guards": guards, "optionals": optionals, "well": false, "miniboss": null,
+			"spots": int(gather["spots"]), "supply": bool(gather["supply"])}
 
 
 #endregion
@@ -207,7 +249,8 @@ static func plan_route(map: DungeonMapData, run_seed: int, route_rng: RandomNumb
 ## Plays one run (see the class doc). [param pick]: "rarest" or "random". Returns {route (node ids of the whole
 ## planned route), combat_nodes_total, cleared, share, won (boss beaten), died_node, died_encounter, died_role
 ## ("guard" | "optional" | "boss" | ""), final_health, deck_summary, stuck_fights, fights: Array of {encounter, node,
-## level, role, won, hp_start, hp_lost, turns}}.
+## level, role, won, hp_start, hp_lost, turns, enemies (authored count)}, nodes: Array of {id, level, spots, supply,
+## cleared} (every node entered, in order; see [method node_fights])}.
 static func play_run(map: DungeonMapData, run_seed: int, pick: String, optional_chance: float, settings: CombatSettings = null) -> Dictionary:
 	var route_rng := RandomNumberGenerator.new()
 	route_rng.seed = run_seed * 7919 + 1
@@ -241,6 +284,7 @@ static func play_run(map: DungeonMapData, run_seed: int, pick: String, optional_
 	var fights_won_by_level: Dictionary = {}
 	var miniboss_picks: int = 0
 	var fight_index: int = 0
+	var node_log: Array[Dictionary] = []
 	for step: Dictionary in plan:
 		var node: MapNodeData = step["node"]
 		if not run.enter_node(node.id):
@@ -252,6 +296,9 @@ static func play_run(map: DungeonMapData, run_seed: int, pick: String, optional_
 			run.mark_perk_used(node.id)
 		# Cauldron, altar and shop features are skipped; every room is fought.
 		var fights: Dictionary = node_fights(node, run_seed)
+		var node_entry: Dictionary = {"id": String(node.id), "level": node.level, "spots": int(fights.get("spots", 0)),
+				"supply": bool(fights.get("supply", false)), "cleared": false}
+		node_log.append(node_entry)
 		var queue: Array[Dictionary] = []
 		var optionals: Array[EncounterData] = fights["optionals"]
 		var takes: Array[bool] = step["optionals"]
@@ -282,6 +329,7 @@ static func play_run(map: DungeonMapData, run_seed: int, pick: String, optional_
 			fight_log.append({
 				"encounter": encounter_id(enc), "node": String(node.id), "level": node.level, "role": fight["role"],
 				"won": f["won"], "hp_start": f["hp_start"], "hp_lost": f["hp_lost"], "turns": f["turns"],
+				"enemies": enc.enemies.size(),
 			})
 			if not f["won"]:
 				alive = false
@@ -316,6 +364,7 @@ static func play_run(map: DungeonMapData, run_seed: int, pick: String, optional_
 			break
 		if node_cleared:
 			cleared += 1
+			node_entry["cleared"] = true
 		if node.is_final:
 			won_run = true
 	return {
@@ -325,7 +374,7 @@ static func play_run(map: DungeonMapData, run_seed: int, pick: String, optional_
 		"final_health": run.health if alive else 0, "deck_summary": CombatSim.deck_summary(run.deck),
 		"stuck_fights": stuck, "fights": fight_log,
 		"offers": offer_log, "levels_entered": levels_entered, "fights_won_by_level": fights_won_by_level,
-		"miniboss_picks": miniboss_picks,
+		"miniboss_picks": miniboss_picks, "nodes": node_log,
 	}
 
 
@@ -349,7 +398,15 @@ static func _fight(run: RunState, enc: EncounterData, rng_seed: int, bot_seed: i
 	req.witch_passives = run.witch_passives()
 	req.rng_seed = rng_seed
 	var engine: CombatEngine = CombatEngine.from_request(req, settings)
-	CombatBot.new(CombatBot.Policy.GREEDY, bot_seed).play_fight(engine)
+	if mistake_chance <= 0.0:
+		CombatBot.new(CombatBot.Policy.GREEDY, bot_seed).play_fight(engine)
+	else:
+		var greedy := CombatBot.new(CombatBot.Policy.GREEDY, bot_seed)
+		var careless := CombatBot.new(CombatBot.Policy.RANDOM, bot_seed + 1)
+		var roll := RandomNumberGenerator.new()
+		roll.seed = bot_seed * 3 + 7
+		while not engine.is_over() and engine.turn <= 40:
+			(careless if roll.randf() < mistake_chance else greedy).play_turn(engine)
 	var won: bool = engine.outcome == CombatEngine.Outcome.WON and engine.witch.health > 0
 	var hp_start: int = run.health
 	return {
