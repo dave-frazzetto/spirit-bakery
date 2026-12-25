@@ -33,12 +33,14 @@ at once: a tap rhythm (Heat) and a circling motion (Stir).
 ## Requirements
 
 - FR-1: One bake per filled plan slot, in slot order; the header shows the recipe's icon, name and "N of M", its
-  ingredients drop into the cauldron (decoration only) and both gauges start at zero and go live after the drop-in.
+  ingredients drop into the cauldron once each (decoration only) and both gauges start at zero and go live when the last
+  one has landed.
 - FR-2: Heat and Stir run from 0 to 100 and sink all the time. Below the zone is low, above it up to 100 is the jinx
   range.
 - FR-3: Space adds one notch of heat per press; holding it does nothing more. Stir rises with the turns made while the
   left mouse button, pressed on the cauldron, circles the pot's centre; either direction counts, movement close to the
-  centre does not, and turns are counted up to 4 per second. A click is no press.
+  centre or straight across it does not, and turns are counted up to 4 per second, whatever the screen's or the pointer's
+  rate. A click is no press.
 - FR-4: Touch: a Fire pad bottom left (tap) and a Stir pad bottom right (circle it), each following its own finger, so
   both work at once; the cauldron and the gauges stay clear of the thumbs.
 - FR-5: A ring around the cauldron fills only while both gauges are in their zones and takes the recipe's
@@ -81,4 +83,4 @@ at once: a tap rhythm (Heat) and a circling motion (Stir).
 
 - Guesses to confirm by play: the ring drains instead of resetting, one second of grace, gauges from zero each slot.
 - Without a bonus, only the tuning pulls toward danger. If it feels flat, Perfect comes back as the next step.
-- The Dream Cake's bake is long for the sim's struggling and okay players (17 to 20 s clean) and often jinxed.
+- The Dream Cake's bake is long for the sim's struggling and okay players (about 31 and 39 s clean) and often jinxed.

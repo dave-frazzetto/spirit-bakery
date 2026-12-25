@@ -33,6 +33,9 @@ func setup(p_line: YieldLine) -> void:
 	_base.text = str(line.base)
 	_upgrade.add_theme_color_override(&"font_color", upgrade_color)
 	_upgrade.visible = line.upgrade_bonus > 0
+	# With nothing added by upgrades the row is just its total: no "3 = 3".
+	_base.visible = line.upgrade_bonus > 0
+	($Equals as Label).visible = line.upgrade_bonus > 0
 	_upgrade.tooltip_text = upgrade_tooltip
 	show_count(line.base)
 

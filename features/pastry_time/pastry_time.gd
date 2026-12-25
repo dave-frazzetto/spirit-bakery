@@ -50,10 +50,9 @@ static var auto_finish_status: CauldronBake.Status = CauldronBake.Status.RUNNING
 @export_group("Feel")
 ## Seconds the title stays up after popping in.
 @export_range(0.0, 5.0) var title_hold_sec: float = 0.9
-## Seconds between two ingredients dropping into the cauldron.
-@export_range(0.1, 3.0) var drop_every_sec: float = 0.45
-## Seconds an ingredient takes to fall into the cauldron.
-@export_range(0.1, 3.0) var drop_fall_sec: float = 0.55
+## Seconds an ingredient takes to fall into the cauldron. The recipe's ingredients are spread over the rest of
+## [member PastryTimeSettings.drop_in_sec], so the last one lands as the gauges go live.
+@export_range(0.1, 3.0) var drop_fall_sec: float = 0.4
 @export_range(0.0, 3.0) var music_fade_sec: float = 0.6
 ## "%d of %d": this bake and the number of bakes.
 @export var progress_format: String = "%d of %d"
@@ -114,7 +113,7 @@ var _pointer_position := Vector2.ZERO
 var _held: bool = false
 ## Seconds in the current bake state.
 var _state_time: float = 0.0
-var _drop_timer: float = 0.0
+## Ingredients of the current recipe dropped so far.
 var _drop_index: int = 0
 var _instant: bool = false
 var _instant_jinxed: Array = []
@@ -359,7 +358,6 @@ func _begin_bake(index: int) -> void:
 	_show_slot(index)
 	_bake_state = BakeState.READY
 	_state_time = 0.0
-	_drop_timer = 0.0
 	_drop_index = 0
 
 
@@ -385,12 +383,11 @@ func _process(delta: float) -> void:
 	_state_time += delta
 	match _bake_state:
 		BakeState.READY:
-			_tick_drops(delta)
+			_tick_drops()
 			if _state_time >= settings.drop_in_sec:
 				_bake_state = BakeState.BAKING
 				_state_time = 0.0
 		BakeState.BAKING:
-			_tick_drops(delta)
 			if _held:
 				return
 			var turns: float = 0.0
@@ -539,18 +536,19 @@ func _mouth() -> Vector2:
 	return _cauldron.position + Vector2(_cauldron.size.x * 0.5, _cauldron.size.y * 0.32)
 
 
-## Drops one of the recipe's ingredients into the cauldron every drop_every_sec (decoration only: never under the gauges).
-func _tick_drops(delta: float) -> void:
-	_drop_timer -= delta
-	if _drop_timer > 0.0:
-		return
-	_drop_timer = drop_every_sec
-	var recipe: RecipeData = _plan.slots[_index].recipe
-	if recipe.ingredients.is_empty():
-		return
-	var amount: IngredientAmount = recipe.ingredients[_drop_index % recipe.ingredients.size()]
-	var side: float = -1.0 if _drop_index % 2 == 0 else 1.0
-	_drop_index += 1
+## Before the gauges go live, drops each of the recipe's ingredients into the cauldron once, the last one landing at
+## the end of the drop-in (decoration only: never over the gauges or a live bake).
+func _tick_drops() -> void:
+	var ingredients: Array[IngredientAmount] = _plan.slots[_index].recipe.ingredients
+	var fall: float = minf(drop_fall_sec, settings.drop_in_sec)
+	var gap: float = (settings.drop_in_sec - fall) / maxi(ingredients.size() - 1, 1)
+	while _drop_index < ingredients.size() and _state_time >= gap * _drop_index:
+		_drop_ingredient(ingredients[_drop_index], -1.0 if _drop_index % 2 == 0 else 1.0, fall)
+		_drop_index += 1
+
+
+## One ingredient falls into the cauldron from the left ([param side] -1) or the right (1) in [param fall] seconds.
+func _drop_ingredient(amount: IngredientAmount, side: float, fall: float) -> void:
 	if amount == null or amount.ingredient == null:
 		return
 	var icon: ItemIcon = ITEM_ICON.instantiate() as ItemIcon
@@ -560,15 +558,15 @@ func _tick_drops(delta: float) -> void:
 	icon.set_item(amount.ingredient)
 	var half: Vector2 = icon.size * 0.5
 	var mouth: Vector2 = _mouth()
-	var start: Vector2 = mouth + Vector2(side * _cauldron.size.x * 0.62, -_cauldron.size.y * 0.28)
+	var start: Vector2 = mouth + Vector2(side * _cauldron.size.x * 0.5, -_cauldron.size.y * 0.28)
 	icon.position = start - half
 	icon.pivot_offset = half
 	var tween: Tween = icon.create_tween()
-	tween.tween_property(icon, "position:x", mouth.x - half.x + side * 12.0, drop_fall_sec)
-	tween.parallel().tween_property(icon, "position:y", mouth.y - half.y, drop_fall_sec) \
+	tween.tween_property(icon, "position:x", mouth.x - half.x + side * 12.0, fall)
+	tween.parallel().tween_property(icon, "position:y", mouth.y - half.y, fall) \
 		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	tween.parallel().tween_property(icon, "rotation", side * TAU * 0.5, drop_fall_sec)
-	tween.parallel().tween_property(icon, "scale", Vector2(0.6, 0.6), drop_fall_sec)
+	tween.parallel().tween_property(icon, "rotation", side * TAU * 0.5, fall)
+	tween.parallel().tween_property(icon, "scale", Vector2(0.6, 0.6), fall)
 	tween.tween_callback(func() -> void:
 		_puffs.puff(mouth, dust_color, 6, 0.5, 40.0)
 		icon.queue_free())

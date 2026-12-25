@@ -25,12 +25,16 @@ green and purple the other way round. A jinx bleeding into a green brew cannot b
 ## Decision
 
 - Green is the enemies' colour and the colour of bad things: the jinx smoke, the jinx ranges of the gauges, the jinxed
-  wisp on pastries, the Substance icon. Nothing good is shown in green (gauge zones, the ring, celebrations).
+  wisp on pastries, the Substance (its icon, the Substance Souffle, the first pastry sketches). Nothing good is shown in
+  green in Pastry Time (gauge zones, the ring, celebrations), nor in any new or redrawn UI.
 - Purple and white are the witch's: the shared `Cauldron`'s brew, glow and bubbles are purple by default (dull purple
-  when cold), so every cauldron follows (Pastry Time, the kitchen, the save icon, the boot screen).
+  when cold), so every cauldron follows (Pastry Time, the kitchen, the save icon, the boot screen). The dungeon's
+  cauldron (its overlay and its placeholder in the room) is drawn apart and wears the same purples.
 
 ## Consequences
 
-- New UI and art must not use green for success or a good state.
+- New and redrawn UI and art must not use green for success or a good state.
 - The jinx shows as green blots growing in the purple brew, not a blend: blending purple with green goes grey.
-- Art not redrawn yet keeps old colours (the Substance Souffle icon, the story sketches' violet Substance).
+- Older UI still shows good things in green and follows when it is next touched: the cafe's calm patience clocks and
+  their check mark, its open sign and end card, the milk gauge's target band, the `DayHud`'s popularity gain, the
+  `CheckMark`, and combat's heal and mana gain colours.

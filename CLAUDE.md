@@ -182,7 +182,9 @@ per point (`MAX_PIXEL_RATIO` in `web/head_include.html`), with no dungeon glow a
 
 - One colour palette (owner rule): every art asset uses only the colours of `concept_art/color_palette/spirit-bakery.gpl` (10 ramps of 4). A script that draws art takes its colours by name through `tools/art/art_palette.gd`, never from a typed value; `tools/art/dungeon_art_report.gd` warns about a dungeon drawing with a colour outside it. Art made before the rule is brought to the palette when it is next redrawn.
 - Colour rule (ADR `green-marks-bad-things-purple-and-white-are-the-witch-s`): green is for bad things (jinx, the Substance, the
-  enemies' colour) and nothing good is shown in green; purple and white are the witch's (the cauldron's brew is purple).
+  enemies' colour); new or redrawn UI never shows a good thing in green (older UI still does: cafe clocks and milk gauge,
+  gain and heal colours, check marks; bring it over when touched); purple and white are the witch's (every cauldron's brew is
+  purple).
 - Icons, not names (SDD `7_remove_orders_cafe_from_day_one`): ingredients, pastries and drinks show their `ItemIcon` (from the data resource) with a small "xN" / "+N"; the name lives only in the tooltip (hover, long press in touch mode). A gathering spot shows no icon or amount (what you get is shown by the ingredients flying into the bag).
 - A feature may use `core/` and `data/` only. Cross-feature communication goes through `GameState` (persistent data),
   `SceneRouter` (scene switches with payloads) and `EventBus` (signals). Narrative is data: a host announces a moment with `await StoryDirector.fire(StoryTriggers.X,

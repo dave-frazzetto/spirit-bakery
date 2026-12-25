@@ -1,6 +1,7 @@
 extends GutTest
 ## The economy sim's bakery helpers on in-memory fixtures (tests/support/economy_sim.gd): the best plan never needs
-## more than the pantry holds and passes the real BakePlanner, the cafe bot always ends its shift with sales it could make. No balance numbers.
+## more than the pantry holds and passes the real BakePlanner, the cafe bot always ends its shift
+## with sales it could make, and the bake bot plays by its hands and its seed. No balance numbers.
 
 
 func _ingredient(id: StringName) -> IngredientData:
@@ -122,13 +123,42 @@ func test_a_perfect_bake_bot_bakes_a_lazy_bake() -> void:
 		assert_gte(float(one["seconds"]), _lazy_bake().charge_seconds, "no faster than the ring fills")
 
 
+func test_a_near_perfect_bake_bot_bakes_a_lazy_bake_and_hardly_ever_jinxes_a_twitchy_one() -> void:
+	var near_perfect: BakeBot.Skill = _skill(0.1, 0.02, 0.05, 1.0)
+	assert_eq(_jinxes(_lazy_bake(), near_perfect, 40), 0, "a lazy bake is never jinxed")
+	var clumsy: BakeBot.Skill = _skill(0.45, 0.2, 0.4, 8.0)
+	assert_lt(_jinxes(_twitchy_bake(), near_perfect, 40), _jinxes(_twitchy_bake(), clumsy, 40), "better hands, fewer jinxes")
+
+
+func test_the_bake_bot_never_moves_faster_than_its_hands() -> void:
+	var clumsy: BakeBot.Skill = _skill(0.45, 0.2, 0.4, 8.0)
+	clumsy.max_presses_per_sec = 3.0
+	clumsy.max_turns_per_sec = 2.0
+	for i: int in 10:
+		var one: Dictionary = BakeBot.play(_twitchy_bake(), NightShiftKit.settings(), clumsy, i)
+		assert_lte(int(one["presses"]), ceili(float(one["seconds"]) * 3.0), "seed %d presses" % i)
+		assert_lte(float(one["turns"]), float(one["seconds"]) * 2.0 + 0.001, "seed %d turns" % i)
+
+
+func test_a_bake_nobody_can_hold_is_cut_off_and_not_jinxed() -> void:
+	var sinking: CauldronBakeData = _lazy_bake()
+	sinking.stir_fall_per_sec = sinking.stir_per_turn * 10.0
+	var one: Dictionary = BakeBot.play(sinking, NightShiftKit.settings(), _skill(0.0, 0.0, 0.0, 0.0), 1)
+	assert_true(one["capped"])
+	assert_false(one["jinxed"])
+	assert_eq(float(one["seconds"]), BakeBot.CAP_SECONDS)
+
+
 func test_a_clumsy_bake_bot_jinxes_a_twitchy_bake_more_than_a_lazy_one() -> void:
 	var clumsy: BakeBot.Skill = _skill(0.45, 0.2, 0.4, 8.0)
 	assert_gt(_jinxes(_twitchy_bake(), clumsy, 40), _jinxes(_lazy_bake(), clumsy, 40))
 
 
 func test_the_bake_bot_plays_the_same_bake_for_the_same_seed() -> void:
+	var lengths: Dictionary[float, bool] = {}
 	var clumsy: BakeBot.Skill = _skill(0.45, 0.2, 0.4, 8.0)
 	for i: int in 5:
 		assert_eq(BakeBot.play(_twitchy_bake(), NightShiftKit.settings(), clumsy, i),
 				BakeBot.play(_twitchy_bake(), NightShiftKit.settings(), clumsy, i), "seed %d" % i)
+		lengths[float(BakeBot.play(_twitchy_bake(), NightShiftKit.settings(), clumsy, i)["seconds"])] = true
+	assert_gt(lengths.size(), 1, "other seeds, other bakes")

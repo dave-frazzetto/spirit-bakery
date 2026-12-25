@@ -548,7 +548,8 @@ static func plan_is_legal(plan: ShiftPlan, recipes: Array[RecipeData], pantry: D
 
 #region Pastry Time
 ## Every recipe of the book baked [param bakes] times by every profile. Returns rows {recipe, profile, jinx (share),
-## seconds (mean of the clean bakes), capped (count)}.
+## seconds and p90 (mean and 90th percentile of the clean bakes), presses and turns (per second, clean bakes), capped
+## (count)}. [member profile_overrides] apply.
 static func bake_table(bakes: int, data: Data = null) -> Array[Dictionary]:
 	if data == null:
 		data = Data.load_default()
@@ -558,17 +559,24 @@ static func bake_table(bakes: int, data: Data = null) -> Array[Dictionary]:
 			var profile: Profile = profile_named(base.name)
 			var jinxed: int = 0
 			var capped: int = 0
-			var seconds: float = 0.0
+			var clean: Array[float] = []
+			var presses: int = 0
+			var turns: float = 0.0
 			for i: int in bakes:
 				var one: Dictionary = BakeBot.play(data.pastry.bake_for(recipe), data.pastry, profile,
 						hash([String(recipe.id), profile.name, i]))
 				if one["jinxed"]:
 					jinxed += 1
 				else:
-					seconds += float(one["seconds"])
+					clean.append(float(one["seconds"]))
+					presses += int(one["presses"])
+					turns += float(one["turns"])
 				capped += 1 if one["capped"] else 0
+			clean.sort()
+			var total: float = maxf(_mean(clean) * clean.size(), 0.001)
 			rows.append({"recipe": String(recipe.id), "profile": profile.name, "jinx": float(jinxed) / maxi(bakes, 1),
-					"seconds": seconds / maxi(bakes - jinxed, 1), "capped": capped})
+					"seconds": _mean(clean), "p90": _quantile(clean, 0.9), "presses": presses / total,
+					"turns": turns / total, "capped": capped})
 	return rows
 #endregion
 
