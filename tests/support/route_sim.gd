@@ -236,12 +236,17 @@ static func play_run(map: DungeonMapData, run_seed: int, pick: String, optional_
 	var died_role: String = ""
 	var stuck: int = 0
 	var fight_log: Array[Dictionary] = []
+	var offer_log: Array[Dictionary] = []
+	var levels_entered: Array[int] = []
+	var fights_won_by_level: Dictionary = {}
+	var miniboss_picks: int = 0
 	var fight_index: int = 0
 	for step: Dictionary in plan:
 		var node: MapNodeData = step["node"]
 		if not run.enter_node(node.id):
 			push_error("RouteSim: cannot enter %s" % node.id)
 			break
+		levels_entered.append(node.level)
 		if node.kind == MapNodeData.Kind.CAMPFIRE:
 			run.heal(RunState.heal_amount_for(run.max_health, heal_fraction))
 			run.mark_perk_used(node.id)
@@ -287,11 +292,14 @@ static func play_run(map: DungeonMapData, run_seed: int, pick: String, optional_
 				break
 			run.set_health_from_combat(int(f["health_end"]))
 			run.heal_after_won_fight()
+			fights_won_by_level[node.level] = int(fights_won_by_level.get(node.level, 0)) + 1
 			# Cards come from Obi's level-ups (one offer per level gained), as in DungeonRun.
 			run.add_bones(RunState.bones_for_encounter(enc, dungeon_settings.bones_per_enemy))
 			while run.pending_level_offers(dungeon_settings) > 0:
 				var offer: Array[CardData] = RewardGenerator.new(map.reward_pool, run.deck).generate_offer(node.level, reward_rng,
 						-1, [], run.rarity_pity)
+				offer_log.append({"level": node.level, "rarities": rarities_of(offer), "fights_before": fight_index,
+						"uncommon_pity": run.rarity_pity.uncommon, "rare_pity": run.rarity_pity.rare})
 				run.mark_level_offered(offer)
 				if not offer.is_empty():
 					run.add_card(CombatRunSim.pick_from(offer, pick, pick_rng))
@@ -302,6 +310,7 @@ static func play_run(map: DungeonMapData, run_seed: int, pick: String, optional_
 				rares.fill(CardData.Rarity.RARE)
 				var rare_offer: Array[CardData] = RewardGenerator.new(map.reward_pool, run.deck).generate_offer(node.level, reward_rng, -1, rares)
 				if not rare_offer.is_empty():
+					miniboss_picks += 1
 					run.add_card(CombatRunSim.pick_from(rare_offer, pick, pick_rng))
 		if not alive:
 			break
@@ -315,7 +324,18 @@ static func play_run(map: DungeonMapData, run_seed: int, pick: String, optional_
 		"died_node": died_node, "died_encounter": died_encounter, "died_role": died_role,
 		"final_health": run.health if alive else 0, "deck_summary": CombatSim.deck_summary(run.deck),
 		"stuck_fights": stuck, "fights": fight_log,
+		"offers": offer_log, "levels_entered": levels_entered, "fights_won_by_level": fights_won_by_level,
+		"miniboss_picks": miniboss_picks,
 	}
+
+
+## [common, uncommon, rare] slot counts of [param offer] (Legendary never appears in offers).
+static func rarities_of(offer: Array[CardData]) -> Array[int]:
+	var counts: Array[int] = [0, 0, 0]
+	for card: CardData in offer:
+		if card != null:
+			counts[clampi(int(card.rarity), 0, 2)] += 1
+	return counts
 
 
 ## One fight built like DungeonRun._start_combat (run deck copy, health, passives) and played by the greedy bot. A
@@ -357,6 +377,7 @@ static func run_batch(runs: int, pick: String, optional_chance: float = 0.0, bas
 		"runs": 0, "wins": 0, "shares": [], "cleared_hist": {}, "died_at_node": {}, "died_at_encounter": {},
 		"routes": {}, "encounters": {}, "stuck": 0, "final_health_won_sum": 0, "sample_decks": [],
 		"elapsed_ms": 0, "pick": pick, "optional": optional_chance, "base_seed": base_seed,
+		"rarity": {},
 	}
 	for i: int in runs:
 		var map: DungeonMapData = load_map(base_seed + i + 1)
@@ -398,8 +419,119 @@ static func run_batch(runs: int, pick: String, optional_chance: float = 0.0, bas
 			encounters[f["encounter"]] = e
 		if (r["sample_decks"] as Array).size() < 3:
 			(r["sample_decks"] as Array).append(("WON " if one["won"] else "LOST ") + String(one["deck_summary"]))
+		add_rarity(r["rarity"], one)
 	r["elapsed_ms"] = Time.get_ticks_msec() - started
 	return r
+
+
+## Adds one run's offers to the batch's rarity sums (all keys are strings, so a JSON round trip merges cleanly):
+## entered L<n> (runs that entered a room of map level n), offers L<n>, slots_c/u/r L<n>, offers_u L<n> (offers with an
+## uncommon or better), offers_r L<n> (offers with a rare), first_u_level / first_r_level (level of the first offer
+## showing it, "none"), first_u_offer / first_r_offer (1-based offer index, "none"), fights_first_r_sum and
+## first_r_runs (fights played before the first rare offer), early_fights <k> (fights won in levels 1-2) ->
+## {runs, first_r_level_sum, first_r_runs, rares_sum, uncommons_sum}, miniboss_picks, offers_total, runs.
+static func add_rarity(sums: Dictionary, one: Dictionary) -> void:
+	_add(sums, "runs", 1)
+	_add(sums, "miniboss_picks", int(one.get("miniboss_picks", 0)))
+	var seen: Dictionary = {}
+	for level: int in one.get("levels_entered", []):
+		if not seen.has(level):
+			seen[level] = true
+			_add(sums, "entered L%d" % level, 1)
+	var first_u_level: String = "none"
+	var first_r_level: String = "none"
+	var first_u_offer: String = "none"
+	var first_r_offer: String = "none"
+	var fights_first_r: int = -1
+	var rares: int = 0
+	var uncommons: int = 0
+	var index: int = 0
+	for o: Dictionary in one.get("offers", []):
+		index += 1
+		var level: int = int(o["level"])
+		var c: Array = o["rarities"]
+		_add(sums, "offers_total", 1)
+		_add(sums, "offers L%d" % level, 1)
+		_add(sums, "slots_c L%d" % level, int(c[0]))
+		_add(sums, "slots_u L%d" % level, int(c[1]))
+		_add(sums, "slots_r L%d" % level, int(c[2]))
+		rares += int(c[2])
+		uncommons += int(c[1])
+		if int(c[1]) + int(c[2]) > 0:
+			_add(sums, "offers_u L%d" % level, 1)
+			if first_u_level == "none":
+				first_u_level = str(level)
+				first_u_offer = str(index)
+		if int(c[2]) > 0:
+			_add(sums, "offers_r L%d" % level, 1)
+			if first_r_level == "none":
+				first_r_level = str(level)
+				first_r_offer = str(index)
+				fights_first_r = int(o.get("fights_before", 0))
+	_add(sums, "first_u_level " + first_u_level, 1)
+	_add(sums, "first_r_level " + first_r_level, 1)
+	_add(sums, "first_u_offer " + first_u_offer, 1)
+	_add(sums, "first_r_offer " + first_r_offer, 1)
+	if fights_first_r >= 0:
+		_add(sums, "first_r_runs", 1)
+		_add(sums, "fights_first_r_sum", fights_first_r)
+	var won: Dictionary = one.get("fights_won_by_level", {})
+	var early: int = int(won.get(1, 0)) + int(won.get(2, 0))
+	var bucket: String = "early_fights %d" % mini(early, 6)
+	_add(sums, bucket + " runs", 1)
+	_add(sums, bucket + " rares", rares)
+	_add(sums, bucket + " uncommons", uncommons)
+	if first_r_level != "none":
+		_add(sums, bucket + " first_r_runs", 1)
+		_add(sums, bucket + " first_r_level_sum", int(first_r_level))
+
+
+## Readable rarity report of the sums of [method add_rarity].
+static func format_rarity(sums: Dictionary) -> String:
+	if sums.is_empty():
+		return "  rarity: -"
+	var runs: int = maxi(1, int(sums.get("runs", 0)))
+	var lines: PackedStringArray = []
+	lines.append("  rarity (level-up offers only; miniboss rare picks %.2f per run; %.2f offers per run):" % [
+		float(sums.get("miniboss_picks", 0)) / runs, float(sums.get("offers_total", 0)) / runs])
+	lines.append("    level  entered  offers/entered  uncommon%  rare%  offers with U+  offers with R")
+	for level: int in range(1, 10):
+		var entered: int = int(sums.get("entered L%d" % level, 0))
+		if entered == 0:
+			continue
+		var offers: int = int(sums.get("offers L%d" % level, 0))
+		var slots: int = maxi(1, int(sums.get("slots_c L%d" % level, 0)) + int(sums.get("slots_u L%d" % level, 0)) + int(sums.get("slots_r L%d" % level, 0)))
+		lines.append("    L%d     %5d   %6.2f          %5.1f%%  %5.1f%%   %5.1f%%          %5.1f%%" % [level, entered,
+				float(offers) / entered, 100.0 * int(sums.get("slots_u L%d" % level, 0)) / slots,
+				100.0 * int(sums.get("slots_r L%d" % level, 0)) / slots,
+				100.0 * int(sums.get("offers_u L%d" % level, 0)) / maxi(1, offers),
+				100.0 * int(sums.get("offers_r L%d" % level, 0)) / maxi(1, offers)])
+	for kind: String in ["u", "r"]:
+		var parts: PackedStringArray = []
+		for key: String in ["1", "2", "3", "4", "5", "6", "7", "none"]:
+			var n: int = int(sums.get("first_%s_level %s" % [kind, key], 0))
+			if n > 0:
+				parts.append("L%s %.0f%%" % [key, 100.0 * n / runs] if key != "none" else "never %.0f%%" % (100.0 * n / runs))
+		lines.append("    first %s offer at level: %s" % ["uncommon+" if kind == "u" else "rare", "  ".join(parts)])
+		var offer_parts: PackedStringArray = []
+		for k: int in range(1, 13):
+			var n: int = int(sums.get("first_%s_offer %d" % [kind, k], 0))
+			if n > 0:
+				offer_parts.append("%d:%.0f%%" % [k, 100.0 * n / runs])
+		lines.append("    offers until the first %s (offer index: runs): %s" % ["uncommon+" if kind == "u" else "rare", " ".join(offer_parts)])
+	lines.append("    fights played before the first rare offer: %.1f (runs that saw one)" % [
+		float(sums.get("fights_first_r_sum", 0)) / maxi(1, int(sums.get("first_r_runs", 0)))])
+	lines.append("    by fights won in levels 1-2: runs  rares/run  uncommons/run  saw a rare  avg level of first rare")
+	for k: int in range(0, 7):
+		var b: String = "early_fights %d" % k
+		var n: int = int(sums.get(b + " runs", 0))
+		if n == 0:
+			continue
+		var fr: int = int(sums.get(b + " first_r_runs", 0))
+		lines.append("      %d%s  %5d   %5.2f      %5.2f          %5.1f%%     %s" % [k, "+" if k == 6 else " ", n,
+				float(sums.get(b + " rares", 0)) / n, float(sums.get(b + " uncommons", 0)) / n, 100.0 * fr / n,
+				"%.2f" % (float(sums.get(b + " first_r_level_sum", 0)) / fr) if fr > 0 else "-"])
+	return "\n".join(lines)
 
 
 ## Sums two [method run_batch] results (shares concatenated; per-encounter level is the minimum).
@@ -442,6 +574,11 @@ static func merge(a: Dictionary, b: Dictionary) -> Dictionary:
 		if decks.size() < 3:
 			decks.append(d)
 	out["sample_decks"] = decks
+	var rarity: Dictionary = (a.get("rarity", {}) as Dictionary).duplicate()
+	var b_rarity: Dictionary = b.get("rarity", {})
+	for k: Variant in b_rarity:
+		_add(rarity, k, int(b_rarity[k]))
+	out["rarity"] = rarity
 	return out
 
 
@@ -508,6 +645,7 @@ static func format(label: String, r: Dictionary) -> String:
 			float(e.get("hp_start_sum", 0)) / maxi(1, int(e["fights"]))])
 	for d: Variant in r.get("sample_decks", []):
 		lines.append("  deck: " + str(d))
+	lines.append(format_rarity(r.get("rarity", {})))
 	return "\n".join(lines)
 
 

@@ -147,7 +147,7 @@ func _execute(engine: CombatEngine, sacs: Array[CardData], plays: Array[CardData
 
 ## Most plans the greedy bot simulates per step (a big hand after draws is cut down to this many).
 const MAX_PLANS: int = 400
-## Most cards one greedy plan plays (the hand is 3; draws can make it bigger).
+## Most cards one greedy plan plays (the hand is 4; draws can make it bigger).
 const MAX_PLAYS: int = 4
 
 

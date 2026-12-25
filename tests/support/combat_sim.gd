@@ -17,6 +17,7 @@ static func run(deck: Array[CardData], encounter: EncounterData, policy: CombatB
 	var turn_damage_total: int = 0
 	var stuck: int = 0
 	var flow_sums: Dictionary = {"player_damage": 0, "ally_support": 0, "self_support": 0, "turns": 0}
+	var moon_sums: Dictionary = {}
 	for i: int in fights:
 		var rng_seed: int = base_seed + i + 1
 		var f: Dictionary = play_one(deck, encounter, policy, rng_seed, rng_seed * 7919, health, health, settings)
@@ -24,6 +25,9 @@ static func run(deck: Array[CardData], encounter: EncounterData, policy: CombatB
 		var flow: Dictionary = f["flow"]
 		for k: String in flow_sums:
 			flow_sums[k] = int(flow_sums[k]) + int(flow[k])
+		var moon: Dictionary = f["moon"]
+		for k: String in moon:
+			moon_sums[k] = int(moon_sums.get(k, 0)) + int(moon[k])
 		max_damage = maxi(max_damage, int(f["max_turn_damage"]))
 		turn_damage_total += int(f["max_turn_damage"])
 		if f["stuck"]:
@@ -50,6 +54,7 @@ static func run(deck: Array[CardData], encounter: EncounterData, policy: CombatB
 		"avg_max_turn_damage": float(turn_damage_total) / fights,
 		"stuck": stuck,
 		"flow": flow_sums,
+		"moon": moon_sums,
 	}
 
 
@@ -75,7 +80,45 @@ static func play_one(deck: Array[CardData], encounter: EncounterData, policy: Co
 		"max_turn_damage": max_turn_damage(engine),
 		"stuck": not engine.is_over(),
 		"flow": damage_and_support(engine),
+		"moon": moonlight_stats(engine),
 	}
+
+
+## How the bot used the Moonlight reserve meter (ADRs moonlight-is-a-reserve-meter-..., moonlight-break-frees-the-locked-
+## room-and-keeps-the-free-moonlight), from the event log: spenders played lit / unlit, Moon-phase links that fizzled,
+## sequence breaks, breaks that freed locked Moonlight, and the free Moonlight the meter held when each spender was
+## played (lit_free_sum / unlit_free_sum: the meter before the payment).
+static func moonlight_stats(engine: CombatEngine) -> Dictionary:
+	var out: Dictionary = {"lit": 0, "unlit": 0, "fizzled": 0, "breaks": 0, "breaks_freeing_locked": 0, "plays": 0, "turns": 0}
+	var locked: int = 0
+	var broke_pending: bool = false
+	var turn_plays: int = -1
+	for event: CombatEvent in engine.event_log + [CombatEvent.make(CombatEvent.Type.PLAYER_TURN_STARTED)]:
+		match event.type:
+			CombatEvent.Type.PLAYER_TURN_STARTED:
+				# turns_ge<k>: player turns with at least k cards played (the Card Lab's meter slots).
+				if turn_plays >= 0:
+					out["turns"] = int(out["turns"]) + 1
+					for k: int in range(1, mini(turn_plays, 6) + 1):
+						out["turns_ge%d" % k] = int(out.get("turns_ge%d" % k, 0)) + 1
+				turn_plays = 0
+			CombatEvent.Type.CARD_PLAYED:
+				turn_plays += 1
+				out["plays"] = int(out["plays"]) + 1
+			CombatEvent.Type.GATE_RESOLVED:
+				var key: String = "lit" if event.text == "lit" else "unlit"
+				out[key] = int(out[key]) + 1
+			CombatEvent.Type.MOON_PHASE_FIZZLED:
+				out["fizzled"] = int(out["fizzled"]) + 1
+			CombatEvent.Type.SEQUENCE_BROKEN:
+				out["breaks"] = int(out["breaks"]) + 1
+				broke_pending = locked > 0
+			CombatEvent.Type.MOONLIGHT_LOCKED:
+				if broke_pending and event.amount == 0:
+					out["breaks_freeing_locked"] = int(out["breaks_freeing_locked"]) + 1
+				broke_pending = false
+				locked = event.amount
+	return out
 
 
 ## Damage the witch dealt to enemies on her turns (health plus block) against the support enemies gave on their
@@ -194,10 +237,26 @@ static func format(label: String, r: Dictionary) -> String:
 
 ## Longer report for the "fight" mode: win rate, HP lost when won, turns, max single-turn damage.
 static func format_fight(label: String, r: Dictionary) -> String:
-	return "%s\n  win_rate=%.1f%% (%d/%d)  avg_hp_lost_when_won=%.1f  avg_turns=%.2f (won: avg %.2f, median %.0f, p25 %.0f, p75 %.0f)\n  turn_hist(won)=%s  max_turn_damage=%d (avg of per-fight max %.1f)  stuck=%d\n  %s" % [
+	return "%s\n  win_rate=%.1f%% (%d/%d)  avg_hp_lost_when_won=%.1f  avg_turns=%.2f (won: avg %.2f, median %.0f, p25 %.0f, p75 %.0f)\n  turn_hist(won)=%s  max_turn_damage=%d (avg of per-fight max %.1f)  stuck=%d\n  %s\n  %s" % [
 		label, float(r["win_rate"]) * 100.0, r["wins"], r["fights"], r["avg_hp_lost_won"], r["avg_turns"], r["avg_turns_won"],
 		r["median_turns"], r["p25_turns"], r["p75_turns"], str(r["turn_histogram"]), r["max_turn_damage"], r["avg_max_turn_damage"], r["stuck"],
-		format_flow(r.get("flow", {}))]
+		format_flow(r.get("flow", {})), format_moon(r.get("moon", {}))]
+
+
+## "moonlight: spenders lit 12 / unlit 3 (80% lit)  moon-phase fizzled 0  breaks 40 (5 freed locked)" from summed
+## [method moonlight_stats] counts.
+static func format_moon(moon: Dictionary) -> String:
+	if moon.is_empty():
+		return ""
+	var lit: int = int(moon.get("lit", 0))
+	var unlit: int = int(moon.get("unlit", 0))
+	var turns: int = maxi(1, int(moon.get("turns", 0)))
+	var reach: PackedStringArray = []
+	for k: int in range(1, 7):
+		reach.append("%d+:%.0f%%" % [k, 100.0 * int(moon.get("turns_ge%d" % k, 0)) / turns])
+	return "moonlight: plays %d  spenders lit %d / unlit %d (%.0f%% lit)  moon-phase fizzled %d  breaks %d (%d freed locked Moonlight)\n  plays per turn: %s" % [
+		int(moon.get("plays", 0)), lit, unlit, 100.0 * lit / maxi(1, lit + unlit), int(moon.get("fizzled", 0)),
+		int(moon.get("breaks", 0)), int(moon.get("breaks_freeing_locked", 0)), " ".join(reach)]
 
 
 ## "dmg/turn 14.2  ally support/turn 3.1 (22%)  self support/turn 1.0" from summed damage_and_support counts.

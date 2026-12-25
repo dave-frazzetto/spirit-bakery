@@ -93,7 +93,7 @@ func _initialize() -> void:
 		print("JSON " + JSON.stringify({"mode": "fight", "policy": policy_name, "enc": enc_id, "deck": deck_spec, "hp": hp, "offset": offset,
 			"n": count, "wins": fr["wins"], "hist": fr["turn_histogram"], "health": fr["avg_health_won"], "hp_lost": fr["avg_hp_lost_won"],
 			"avg_turns": fr["avg_turns"], "avg_turns_won": fr["avg_turns_won"], "max_turn_dmg": fr["max_turn_damage"],
-			"avg_max_turn_dmg": fr["avg_max_turn_damage"], "stuck": fr["stuck"], "flow": fr["flow"]}))
+			"avg_max_turn_dmg": fr["avg_max_turn_damage"], "stuck": fr["stuck"], "flow": fr["flow"], "moon": fr["moon"]}))
 	print("sim done in %d ms" % (Time.get_ticks_msec() - started))
 	quit()
 
@@ -130,6 +130,7 @@ func _merge(files: PackedStringArray) -> void:
 			key, 100.0 * wins / maxi(1, n), wins, n, float(m["hp_lost"]), float(m["avg_turns"]), float(m["avg_turns_won"]),
 			str(m["hist"]), int(m["max_turn_damage"]), float(m["avg_max_turn_damage"]), int(m["stuck"])])
 		print("  " + CombatSim.format_flow(m.get("flow", {})))
+		print("  " + CombatSim.format_moon(m.get("moon", {})))
 		print("JSON " + JSON.stringify(m))
 
 
@@ -151,6 +152,7 @@ static func _merge_fight(a: Dictionary, b: Dictionary) -> Dictionary:
 	out["stuck"] = int(a["stuck"]) + int(b["stuck"])
 	out["hist"] = _sum_dicts(a["hist"], b["hist"])
 	out["flow"] = _sum_dicts(a.get("flow", {}), b.get("flow", {}))
+	out["moon"] = _sum_dicts(a.get("moon", {}), b.get("moon", {}))
 	out["offset"] = "merged"
 	return out
 
