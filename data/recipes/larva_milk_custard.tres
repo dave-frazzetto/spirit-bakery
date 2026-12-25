@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" uid="uid://dt785oseepy3c" path="res://core/data_types/recipe_data.gd" id="1"]
 [ext_resource type="Script" uid="uid://cmtoef37sged6" path="res://core/data_types/ingredient_amount.gd" id="2"]
-[ext_resource type="Script" uid="uid://yv2honbamomo" path="res://core/data_types/timing_bar_data.gd" id="bar_script"]
+[ext_resource type="Script" uid="uid://bfab4hftimovu" path="res://core/data_types/cauldron_bake_data.gd" id="bake_script"]
 [ext_resource type="Texture2D" uid="uid://cyym0gdsxyj8g" path="res://assets/art/pastries/larva_milk_custard.png" id="icon_png"]
 [ext_resource type="Resource" path="res://data/ingredients/butter.tres" id="ing_0"]
 [ext_resource type="Resource" path="res://data/ingredients/substance.tres" id="ing_2"]
@@ -17,13 +17,17 @@ script = ExtResource("2")
 ingredient = ExtResource("ing_2")
 amount = 2
 
-[sub_resource type="Resource" id="bar"]
-script = ExtResource("bar_script")
-sweet_spot = 0.42
-jinx_width = 0.08
-motion = 2
-motion_strength = 0.6
-surges = 3
+[sub_resource type="Resource" id="bake"]
+script = ExtResource("bake_script")
+heat_zone_start = 25.0
+heat_zone_end = 50.0
+heat_per_press = 14.0
+heat_fall_per_sec = 8.0
+stir_zone_start = 50.0
+stir_zone_end = 80.0
+stir_per_turn = 10.0
+stir_fall_per_sec = 14.0
+charge_seconds = 3.0
 
 [resource]
 script = ExtResource("1")
@@ -35,4 +39,4 @@ placeholder_color = Color(0.98, 0.86, 0.5, 1)
 ingredients = Array[ExtResource("2")]([SubResource("amt_0"), SubResource("amt_2")])
 walk_in_price = 5
 demand_weight = 0.6
-timing_bar = SubResource("bar")
+bake = SubResource("bake")

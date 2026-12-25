@@ -1,12 +1,16 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://features/pastry_time/pastry_time.gd" id="1"]
-[ext_resource type="PackedScene" path="res://features/pastry_time/scenes/timing_bar_view.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://features/pastry_time/scenes/bake_gauge.tscn" id="2"]
 [ext_resource type="PackedScene" path="res://core/ui/cauldron.tscn" id="3"]
 [ext_resource type="PackedScene" path="res://core/ui/item_icon.tscn" id="4"]
 [ext_resource type="PackedScene" path="res://core/ui/juice/puff_fx.tscn" id="7"]
 [ext_resource type="PackedScene" path="res://core/ui/juice/fireworks_fx.tscn" id="8"]
 [ext_resource type="PackedScene" path="res://core/ui/juice/glow_fx.tscn" id="6"]
+[ext_resource type="Script" path="res://core/ui/touch/touch_only.gd" id="9"]
+[ext_resource type="Script" path="res://core/ui/touch/touch_text.gd" id="10"]
+[ext_resource type="PackedScene" path="res://features/pastry_time/scenes/fire_pad.tscn" id="11"]
+[ext_resource type="PackedScene" path="res://features/pastry_time/scenes/stir_pad.tscn" id="12"]
 
 [sub_resource type="Gradient" id="SkyGradient"]
 offsets = PackedFloat32Array(0, 0.6, 1)
@@ -35,36 +39,6 @@ fill_to = Vector2(1, 0.5)
 bg_color = Color(0.16, 0.11, 0.32, 1)
 border_width_top = 10
 border_color = Color(0.43, 0.33, 0.7, 1)
-
-[sub_resource type="StyleBoxFlat" id="FastButton"]
-bg_color = Color(0.2, 0.14, 0.4, 0.92)
-border_width_left = 3
-border_width_top = 3
-border_width_right = 3
-border_width_bottom = 3
-border_color = Color(0.8, 0.74, 0.97, 1)
-corner_radius_top_left = 16
-corner_radius_top_right = 16
-corner_radius_bottom_right = 16
-corner_radius_bottom_left = 16
-
-[sub_resource type="StyleBoxFlat" id="FastButtonPressed"]
-bg_color = Color(0.34, 0.25, 0.6, 0.95)
-border_width_left = 3
-border_width_top = 3
-border_width_right = 3
-border_width_bottom = 3
-border_color = Color(0.93, 0.91, 1, 1)
-corner_radius_top_left = 16
-corner_radius_top_right = 16
-corner_radius_bottom_right = 16
-corner_radius_bottom_left = 16
-
-[sub_resource type="InputEventKey" id="FastKey"]
-physical_keycode = 70
-
-[sub_resource type="Shortcut" id="FastShortcut"]
-events = [SubResource("FastKey")]
 
 [node name="PastryTime" type="Control"]
 layout_mode = 3
@@ -170,7 +144,7 @@ theme_override_colors/font_outline_color = Color(0.1, 0.06, 0.26, 1)
 theme_override_constants/outline_size = 8
 horizontal_alignment = 1
 
-[node name="Bar" parent="Stage" instance=ExtResource("2")]
+[node name="HeatGauge" parent="Stage" instance=ExtResource("2")]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 8
@@ -178,12 +152,30 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -480.0
-offset_top = -305.0
-offset_right = 480.0
-offset_bottom = -240.0
+offset_left = -350.0
+offset_top = -110.0
+offset_right = -270.0
+offset_bottom = 310.0
 grow_horizontal = 2
 grow_vertical = 2
+title = "Heat"
+bulb = true
+
+[node name="StirGauge" parent="Stage" instance=ExtResource("2")]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = 270.0
+offset_top = -110.0
+offset_right = 350.0
+offset_bottom = 310.0
+grow_horizontal = 2
+grow_vertical = 2
+title = "Stir"
 
 [node name="Cauldron" parent="Stage" instance=ExtResource("3")]
 unique_name_in_owner = true
@@ -263,7 +255,7 @@ offset_right = 260.0
 offset_bottom = 130.0
 grow_horizontal = 2
 grow_vertical = 2
-text = "Perfect!"
+text = "Baked!"
 theme_override_colors/font_outline_color = Color(0.12, 0.07, 0.28, 1)
 theme_override_constants/outline_size = 14
 horizontal_alignment = 1
@@ -272,16 +264,62 @@ vertical_alignment = 1
 [node name="Hint" type="Label" parent="Stage"]
 unique_name_in_owner = true
 layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -540.0
+offset_top = -64.0
+offset_right = 540.0
+offset_bottom = -24.0
+grow_horizontal = 2
+grow_vertical = 0
+text = "SPACE: heat    Hold the mouse on the pot and circle: stir    ESC: menu"
+theme_override_colors/font_color = Color(0.9, 0.88, 1, 0.75)
+horizontal_alignment = 1
+
+[node name="TouchText" type="Node" parent="Stage/Hint"]
+script = ExtResource("10")
+touch_text = "Tap the fire: heat    Circle the stir pad: stir    II: menu"
+
+[node name="TouchPads" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("9")
+
+[node name="FirePad" parent="TouchPads" instance=ExtResource("11")]
+unique_name_in_owner = true
+layout_mode = 1
 anchors_preset = 2
 anchor_top = 1.0
 anchor_bottom = 1.0
 offset_left = 40.0
-offset_top = -64.0
-offset_right = 900.0
-offset_bottom = -24.0
+offset_top = -420.0
+offset_right = 420.0
+offset_bottom = -40.0
 grow_vertical = 0
-text = "SPACE or click: stop the spoon    F: fast forward    ESC: menu"
-theme_override_colors/font_color = Color(0.9, 0.88, 1, 0.6)
+
+[node name="StirPad" parent="TouchPads" instance=ExtResource("12")]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -420.0
+offset_top = -420.0
+offset_right = -40.0
+offset_bottom = -40.0
+grow_horizontal = 0
+grow_vertical = 0
 
 [node name="Title" type="Control" parent="."]
 unique_name_in_owner = true
@@ -338,30 +376,23 @@ hot = true
 ladle = true
 label_text = ""
 
-[node name="FastForwardButton" type="Button" parent="."]
-theme_type_variation = &"ButtonBody"
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 64)
-layout_mode = 1
-anchors_preset = 1
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -300.0
-offset_top = 24.0
-offset_right = -24.0
-offset_bottom = 88.0
-grow_horizontal = 0
-focus_mode = 0
-tooltip_text = "Skip the bars: every pastry left bakes as normal, no bonus"
-theme_override_colors/font_color = Color(0.94, 0.92, 1, 1)
-theme_override_styles/normal = SubResource("FastButton")
-theme_override_styles/hover = SubResource("FastButtonPressed")
-theme_override_styles/pressed = SubResource("FastButtonPressed")
-theme_override_styles/focus = SubResource("FastButton")
-shortcut = SubResource("FastShortcut")
-text = "Fast forward  >>"
-
 [node name="Music" type="AudioStreamPlayer" parent="."]
 unique_name_in_owner = true
 bus = &"Music"
 
+[node name="Hum" type="AudioStreamPlayer" parent="."]
+unique_name_in_owner = true
+bus = &"SFX"
+
+[node name="Hiss" type="AudioStreamPlayer" parent="."]
+unique_name_in_owner = true
+bus = &"SFX"
+
+[node name="ResultSound" type="AudioStreamPlayer" parent="."]
+unique_name_in_owner = true
+bus = &"SFX"
+
+[node name="PressSound" type="AudioStreamPlayer" parent="."]
+unique_name_in_owner = true
+bus = &"SFX"
+max_polyphony = 4

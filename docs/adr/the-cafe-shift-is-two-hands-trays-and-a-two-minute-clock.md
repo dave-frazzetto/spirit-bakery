@@ -32,7 +32,7 @@ and the only way to lose a guest is being slow.
 - **Trays on a bigger counter.** The display shelf and the pick-a-pastry panel (`CounterTray`) are gone. The counter
   is longer and holds one `PastryTray` per pastry stack in stock (`CounterTrays` lays them out once per stock so
   nothing slides while the witch works): the recipe's own icon piled by how many are left (up to six) and the exact
-  count. A jinxed stack has its own tray under rising purple smoke. The interact key (or a click on a tray in reach)
+  count. A jinxed stack has its own tray under rising green smoke. The interact key (or a click on a tray in reach)
   takes one straight from it.
 - **Two hands.** `CafeSession` holds `HANDS = 2` items, pastry or drink in any mix; a new item fills the right hand,
   then the left. With both hands full the tray of a pastry she holds puts one back. Drinks are poured away at a new

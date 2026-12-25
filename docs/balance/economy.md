@@ -4,9 +4,11 @@ Part 2 of the final balance pass (see `README.md`). The bakery economy (recipes,
 cafe guests, popularity, star and upgrade prices) is tuned with a sim that plays whole campaigns of days 1-8. Cards
 and enemies are not changed here. ADR: `the-bakery-economy-is-tuned-by-a-day-by-day-simulation-of-three-player-profiles`.
 
-> After this report (2026-12-25) the recipes became simpler and appear once the pantry covers one pastry (ADR
-> `a-recipe-appears-once-the-pantry-covers-one-pastry-and-recipes-take-one-ingredient-besides-substance`).
-> The recipe amounts and the "recipes known" numbers below are from before; the sim was not re-run.
+> The economy was first tuned on 2026-12-24 with the timing bar ("What changed" below). Since then the recipes became
+> simpler (one ingredient plus Substance, ADR
+> `a-recipe-appears-once-the-pantry-covers-one-pastry-and-recipes-take-one-ingredient-besides-substance`) and Pastry
+> Time became the two gauge bake with no bonus pastries (SDD 14). "Results" was re-run on 2026-12-25 on the game with
+> both; no price, amount or other tuned value changed then.
 
 ## The sim
 
@@ -30,9 +32,10 @@ day by day:
 4. **Bake plan.** An exhaustive search over the known recipes and the plan's slots (3, plus 1 with the Second Oven).
    It maximises the worth of the pastries the cafe can sell (about `guests_for(popularity)` + 2), priciest first.
    Every plan is checked against the real `BakePlanner`. Then the leftovers spoil, and Substance is kept.
-5. **Pastry Time.** For each slot, one press lands at a Gaussian offset (the profile's sigma) from the bar's sweet
-   spot. The press is turned into a zone through the real `TimingBar`, and the slot's yield through `YieldCalculator`.
-   Jinxed pastries form their own stack, as in the game.
+5. **Pastry Time.** `BakeBot` (`tests/support/bake_bot.gd`) plays the real `CauldronBake` of each slot's recipe with
+   the profile's hands: it sees the gauges late (reaction), presses early or late (jitter), stirs a little off speed
+   and aims at a point of each zone that wanders. The slot comes out baked or jinxed, through `YieldCalculator`. Jinxed
+   pastries form their own stack, as in the game.
 6. **Cafe shift.** A bot plays the real `CafeSession` for 120 s:
    - it uses both hands, pastries first, and serves the oldest bubble;
    - walking is measured on the shop's real distances (counter, machine, sink and chairs), at 5.5 m/s with a 1.35
@@ -44,11 +47,15 @@ day by day:
 
 Profiles (`EconomySim.profiles()`):
 
-| profile | turn played by the random bot | optional fights taken | Pastry Time press sigma | step overhead in the cafe | seconds per espresso |
+| profile | turn played by the random bot | optional fights taken | at the cauldron: reaction, press jitter, stir speed error, aim point (0 zone start, 1 zone end), its spread (gauge units) | step overhead in the cafe | seconds per espresso |
 |---|---|---|---|---|---|
-| struggling | 60% | 25% | 0.14 s | 1.2 s | 24 |
-| okay | 30% | 50% | 0.09 s | 0.7 s | 17 |
-| good | 0% | 50% | 0.05 s | 0.35 s | 12 |
+| struggling | 60% | 25% | 0.4 s, 0.13 s, 25%, 0.55, 6 | 1.2 s | 24 |
+| okay | 30% | 50% | 0.3 s, 0.1 s, 20%, 0.55, 5 | 0.7 s | 17 |
+| good | 0% | 50% | 0.2 s, 0.05 s, 10%, 0.6, 2.5 | 0.35 s | 12 |
+
+Every bake hand taps at most 4 times and circles at most 2.5 turns per second, the limits SDD 14 calls humanly possible.
+The bot sees the two levels and the zones, never the hidden jinx meter. A bake still running after 120 simulated
+seconds would be cut off, counted as baked and reported; it never happened (0 of 36,000 bakes, 0 in the campaigns).
 
 A random-bot share of 0.6 drops the rooms cleared on day 1 from 3.1 to about 2.5 per run, which matches "dies
 early". The good player is the route sim's greedy bot, so its stars and day-6 to day-8 results are the ones the combat
@@ -56,7 +63,8 @@ balance (`combat.md`) is measured on.
 
 Tests (invariants only, no data values pinned):
 - `tests/unit/test_economy_sim_rules.gd`: on fixtures, the best plan is legal and uses only owned ingredients, the
-  timing bot's zones follow the sigma, and the cafe bot's shift ends.
+  bake bot bakes a lazy bake, jinxes a twitchy one more as its hands get worse, keeps to its speed limits and repeats
+  itself for a seed, and the cafe bot's shift ends.
 - `tests/integration/test_economy_sim.gd`: on the real data,
   - a short campaign runs;
   - Obols never go negative;
@@ -79,6 +87,8 @@ $GODOT --headless --path . -s tests/support/run_economy_sim.gd -- merge /tmp/eco
 $GODOT --headless --path . -s tests/support/run_economy_sim.gd -- 16 0 runs_in=$(ls /tmp/runs_*.json | tr '\n' ',')
 # A/B an upgrade: owned for free from day 1
 $GODOT --headless --path . -s tests/support/run_economy_sim.gd -- 16 0 runs_in=... force=coffee_machine
+# the bake bot alone: jinx rate, seconds and hand speed per recipe and profile (about 3 min)
+$GODOT --headless --path . -s tests/support/run_economy_sim.gd -- bakes 2000
 # combat check of a day's stars (from combat.md)
 $GODOT --headless --path . -s tests/support/run_route_sim.gd -- 50 0 pick=rarest optional=0.5 day=3
 ```
@@ -86,7 +96,9 @@ $GODOT --headless --path . -s tests/support/run_route_sim.gd -- 50 0 pick=rarest
 In replay mode the stars are those of the saved runs. The fights are not replayed, so a change that buys stars at
 other times is fully measured only by a fresh run.
 
-## What changed
+## What changed (first tuning, 2026-12-24)
+
+The recipe rows show that day's amounts. The prices still stand; the live amounts are in `data/recipes/`.
 
 | knob | before | after | why |
 |---|---|---|---|
@@ -111,123 +123,155 @@ Recipe data stays easy to change. Each recipe is one `.tres` with its ingredient
 recipe book, so if the Substance Souffle later needs a new rare ingredient, that is a recipe edit, a new
 `IngredientData` in `ingredient_drop_settings.tres`'s list, and one bakery replay (seconds) to check its price.
 
-## Results (after, 16 campaigns per profile, seeds 0-15, 8 days)
+## Results (2026-12-25, 16 campaigns per profile, seeds 1-16, 8 days)
 
-"stars" is the number of stars on that day's run, after the morning's purchases. "bought / spent" counts the things
-bought that morning and the Obols spent. "Obols at night" is the balance after the cafe.
-
+Fresh campaigns, dungeon runs included, on the current data with the bake bot. "stars" is the number of stars on that
+day's run, after the morning's purchases. "bought / spent" counts the things bought that morning and the Obols spent.
+"Obols at night" is the balance after the cafe.
 
 ### struggling
 
-| day | income mean (p25 / med / p75) | rooms cleared | Substance | units gathered | spoiled | baked | sold (drinks) | popularity | bought / spent | stars | hexes | Obols at night | upgrades owned | boss won |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 1 | 27.5 ( 22 /  26 /  33) | 2.6/7 | 8.6 | 26.2 | 12.2 | 6.2 | 5.1 (0.0) | 25 | 0.00 / 0.0 | 0.0 | 0.0 | 28 | - | 0% |
-| 2 | 19.8 ( 15 /  23 /  25) | 2.1/7 | 7.1 | 20.4 | 8.8 | 5.3 | 5.1 (0.0) | 40 | 0.94 / 19.0 | 0.9 | 0.0 | 28 | - | 0% |
-| 3 | 29.8 ( 24 /  28 /  33) | 2.4/7 | 7.0 | 25.7 | 10.3 | 6.6 | 6.6 (0.0) | 60 | 0.75 / 17.8 | 1.7 | 0.0 | 40 | - | 0% |
-| 4 | 22.5 ( 15 /  23 /  26) | 2.2/7 | 7.7 | 21.9 | 9.4 | 5.2 | 4.9 (0.0) | 72 | 0.94 / 25.2 | 2.6 | 0.0 | 38 | - | 0% |
-| 5 | 36.1 ( 27 /  33 /  45) | 2.7/7 | 8.6 | 29.1 | 10.7 | 7.4 | 7.2 (0.0) | 90 | 0.69 / 20.8 | 3.3 | 0.0 | 53 | - | 0% |
-| 6 | 41.6 ( 27 /  39 /  51) | 2.9/7 | 10.1 | 34.7 | 10.8 | 9.6 | 9.3 (0.0) | 98 | 0.94 / 31.0 | 4.2 | 0.0 | 64 | - | 0% |
-| 7 | 26.9 ( 21 /  28 /  32) | 2.4/7 | 8.1 | 23.8 | 9.7 | 6.3 | 6.2 (0.0) | 100 | 1.38 / 45.8 | 5.3 | 0.3 | 45 | - | 0% |
-| 8 | 32.0 ( 21 /  30 /  35) | 2.7/7 | 9.8 | 27.0 | 11.2 | 5.6 | 5.4 (0.0) | 100 | 0.88 / 29.8 | 5.9 | 0.6 | 47 | - | 0% |
+| day | income mean (p25 / med / p75) | rooms cleared | Substance | units gathered | spoiled | baked | slots jinxed | sold (drinks) | popularity | bought / spent | stars | hexes | Obols at night | upgrades owned | boss won |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 26.7 (19 / 22 / 26) | 2.5/7 | 8.4 | 25.5 | 11.4 | 4.7 | 10% | 4.4 (0.0) | 23 | 0.00 / 0.0 | 0.0 | 0.0 | 27 | - | 0% |
+| 2 | 22.1 (18 / 22 / 30) | 2.2/7 | 7.5 | 22.7 | 9.1 | 4.5 | 6% | 4.2 (0.0) | 35 | 0.81 / 17.0 | 0.8 | 0.0 | 32 | - | 0% |
+| 3 | 23.6 (18 / 22 / 30) | 2.4/7 | 7.0 | 25.7 | 10.7 | 5.0 | 9% | 4.9 (0.0) | 50 | 0.88 / 20.2 | 1.7 | 0.0 | 35 | - | 0% |
+| 4 | 25.5 (17 / 24 / 26) | 2.4/7 | 7.9 | 24.0 | 8.9 | 5.0 | 8% | 4.8 (0.0) | 64 | 0.69 / 17.2 | 2.4 | 0.0 | 43 | - | 0% |
+| 5 | 29.1 (18 / 28 / 35) | 2.6/7 | 8.2 | 27.4 | 10.9 | 5.5 | 4% | 5.4 (0.0) | 79 | 1.00 / 29.5 | 3.4 | 0.0 | 43 | - | 0% |
+| 6 | 35.9 (21 / 37 / 49) | 2.9/7 | 10.2 | 34.7 | 12.2 | 7.5 | 2% | 7.5 (0.0) | 94 | 0.75 / 25.0 | 4.1 | 0.0 | 54 | - | 0% |
+| 7 | 25.2 (17 / 19 / 29) | 2.4/7 | 8.4 | 24.9 | 8.6 | 5.4 | 5% | 5.3 (0.0) | 99 | 1.00 / 34.8 | 5.0 | 0.1 | 44 | - | 0% |
+| 8 | 29.4 (20 / 28 / 33) | 2.7/7 | 9.3 | 27.6 | 12.2 | 5.1 | 10% | 4.4 (0.0) | 100 | 0.69 / 22.8 | 5.5 | 0.3 | 51 | - | 0% |
 
 ### okay
 
-| day | income mean (p25 / med / p75) | rooms cleared | Substance | units gathered | spoiled | baked | sold (drinks) | popularity | bought / spent | stars | hexes | Obols at night | upgrades owned | boss won |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 1 | 29.0 ( 22 /  27 /  34) | 3.0/7 | 12.8 | 31.9 | 15.1 | 6.8 | 5.3 (0.0) | 26 | 0.00 / 0.0 | 0.0 | 0.0 | 29 | - | 0% |
-| 2 | 33.0 ( 27 /  30 /  34) | 2.9/7 | 11.8 | 33.4 | 16.1 | 7.7 | 6.8 (0.0) | 46 | 0.94 / 19.0 | 0.9 | 0.0 | 43 | - | 0% |
-| 3 | 40.9 ( 27 /  38 /  48) | 3.1/7 | 13.0 | 37.7 | 13.7 | 9.9 | 8.4 (0.0) | 71 | 1.31 / 32.2 | 2.2 | 0.0 | 52 | - | 0% |
-| 4 | 53.9 ( 42 /  56 /  63) | 3.6/7 | 15.8 | 42.0 | 17.6 | 9.1 | 8.8 (0.0) | 91 | 1.19 / 35.8 | 3.4 | 0.0 | 70 | - | 0% |
-| 5 | 63.9 ( 45 /  63 /  75) | 3.8/7 | 18.9 | 46.7 | 15.6 | 11.8 | 11.1 (0.0) | 100 | 1.62 / 53.0 | 4.9 | 0.2 | 81 | - | 0% |
-| 6 | 61.1 ( 48 /  69 /  81) | 3.9/7 | 22.0 | 50.2 | 17.3 | 12.6 | 12.0 (0.0) | 100 | 1.88 / 64.2 | 6.2 | 0.8 | 78 | - | 0% |
-| 7 | 57.7 ( 36 /  48 /  74) | 3.6/7 | 18.5 | 43.1 | 16.1 | 11.7 | 11.2 (0.0) | 100 | 1.31 / 54.0 | 7.3 | 0.9 | 81 | - | 0% |
-| 8 | 57.2 ( 44 /  56 /  69) | 3.8/7 | 21.8 | 46.5 | 18.0 | 9.7 | 9.0 (0.9) | 100 | 0.81 / 43.2 | 7.9 | 1.0 | 95 | coffee_machine 19% | 0% |
+| day | income mean (p25 / med / p75) | rooms cleared | Substance | units gathered | spoiled | baked | slots jinxed | sold (drinks) | popularity | bought / spent | stars | hexes | Obols at night | upgrades owned | boss won |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 32.2 (27 / 31 / 34) | 2.9/7 | 12.7 | 30.4 | 12.6 | 5.9 | 2% | 5.4 (0.0) | 26 | 0.00 / 0.0 | 0.0 | 0.0 | 32 | - | 0% |
+| 2 | 32.4 (22 / 31 / 35) | 2.7/7 | 11.3 | 29.8 | 12.2 | 5.9 | 2% | 5.7 (0.0) | 43 | 1.06 / 21.8 | 1.1 | 0.0 | 43 | - | 0% |
+| 3 | 43.9 (29 / 46 / 49) | 3.2/7 | 13.3 | 40.7 | 16.8 | 7.9 | 5% | 7.6 (0.0) | 66 | 1.25 / 31.2 | 2.3 | 0.0 | 56 | - | 0% |
+| 4 | 52.0 (43 / 54 / 62) | 3.6/7 | 15.7 | 42.4 | 15.4 | 8.9 | 6% | 8.5 (0.0) | 88 | 1.25 / 38.5 | 3.6 | 0.0 | 69 | - | 0% |
+| 5 | 62.7 (46 / 59 / 68) | 3.8/7 | 19.0 | 48.4 | 17.9 | 10.1 | 2% | 9.8 (0.0) | 99 | 1.56 / 51.2 | 4.9 | 0.2 | 80 | - | 0% |
+| 6 | 66.6 (56 / 62 / 84) | 3.9/7 | 23.4 | 51.0 | 13.4 | 12.4 | 6% | 12.1 (0.0) | 100 | 1.69 / 58.5 | 6.1 | 0.7 | 89 | - | 0% |
+| 7 | 51.2 (41 / 50 / 61) | 3.5/7 | 17.6 | 41.6 | 12.2 | 9.8 | 5% | 9.8 (0.4) | 100 | 1.44 / 61.8 | 7.2 | 0.9 | 78 | coffee_machine 12% | 0% |
+| 8 | 64.5 (40 / 68 / 82) | 3.7/7 | 20.8 | 45.2 | 16.9 | 9.3 | 4% | 9.3 (1.7) | 100 | 0.81 / 45.2 | 7.7 | 1.0 | 97 | coffee_machine 38% | 0% |
 
 ### good
 
-| day | income mean (p25 / med / p75) | rooms cleared | Substance | units gathered | spoiled | baked | sold (drinks) | popularity | bought / spent | stars | hexes | Obols at night | upgrades owned | boss won |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 1 | 36.8 ( 24 /  27 /  45) | 3.1/7 | 14.6 | 35.4 | 15.4 | 7.8 | 5.6 (0.0) | 26 | 0.00 / 0.0 | 0.0 | 0.0 | 37 | - | 0% |
-| 2 | 54.8 ( 36 /  44 /  58) | 4.1/7 | 21.1 | 57.0 | 26.5 | 11.2 | 7.8 (0.0) | 49 | 1.31 / 27.5 | 1.3 | 0.0 | 64 | - | 0% |
-| 3 | 57.6 ( 41 /  57 /  65) | 3.9/7 | 20.1 | 52.1 | 20.6 | 12.6 | 9.8 (0.0) | 79 | 1.75 / 49.0 | 3.1 | 0.0 | 73 | - | 0% |
-| 4 | 79.6 ( 59 /  87 /  93) | 4.3/7 | 25.9 | 55.9 | 22.8 | 12.2 | 11.2 (0.0) | 99 | 1.62 / 52.2 | 4.6 | 0.1 | 100 | - | 0% |
-| 5 | 93.1 ( 72 / 102 / 110) | 5.1/7 | 34.6 | 73.1 | 25.8 | 15.4 | 12.7 (0.0) | 100 | 2.25 / 77.8 | 6.2 | 0.7 | 115 | - | 12% |
-| 6 | 104.8 ( 54 / 113 / 156) | 5.1/7 | 38.4 | 72.6 | 29.5 | 14.3 | 13.1 (1.4) | 100 | 1.75 / 82.0 | 7.5 | 0.9 | 138 | coffee_machine 25% | 25% |
-| 7 | 85.8 ( 69 /  81 /  91) | 4.9/7 | 37.9 | 69.4 | 26.6 | 15.7 | 13.3 (4.4) | 100 | 1.94 / 109.6 | 8.8 | 1.1 | 114 | coffee_machine 75% | 19% |
-| 8 | 115.9 ( 87 / 112 / 143) | 5.7/7 | 48.6 | 81.6 | 32.7 | 16.6 | 14.9 (4.9) | 100 | 1.38 / 75.8 | 9.7 | 1.4 | 154 | coffee_machine 81%, second_oven 6% | 38% |
-
-### Re-run with the Second Oven back at 250 (after review)
-
-The same command (8 + 8 campaigns per profile, seed offsets 0 and 8). The struggling profile is identical (it never
-reached the oven). Good player, mean income days 1-8: 37.9 / 54.8 / 57.5 / 80.7 / 93.8 / 98.0 / 85.8 / 117.2
-(medians 35 / 44 / 57 / 87 / 102 / 96 / 81 / 112); stars (mean) 0.0 / 1.3 / 3.1 / 4.7 / 6.3 / 7.6 / 8.6 / 9.6; the
-oven is never bought; boss won 0 / 0 / 0 / 0 / 19 / 19 / 25 / 38%. Okay player: 27.4 / 33.5 / 40.9 / 53.9 / 64.1 /
-61.9 / 57.7 / 57.2. Every change is within the noise of 16 campaigns, so `day_progress.tres` (0 / 1 / 3 / 4 / 6 / 8 /
-9 / 10 stars) is kept.
+| day | income mean (p25 / med / p75) | rooms cleared | Substance | units gathered | spoiled | baked | slots jinxed | sold (drinks) | popularity | bought / spent | stars | hexes | Obols at night | upgrades owned | boss won |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 38.4 (27 / 40 / 49) | 3.2/7 | 15.1 | 36.6 | 18.2 | 6.0 | 0% | 5.4 (0.0) | 26 | 0.00 / 0.0 | 0.0 | 0.0 | 38 | - | 0% |
+| 2 | 64.8 (55 / 63 / 73) | 4.1/7 | 21.7 | 58.3 | 30.9 | 8.9 | 0% | 7.9 (0.0) | 50 | 1.38 / 29.2 | 1.4 | 0.0 | 74 | - | 0% |
+| 3 | 63.4 (51 / 72 / 79) | 4.1/7 | 22.7 | 56.4 | 25.6 | 10.2 | 0% | 9.6 (0.0) | 79 | 2.12 / 60.0 | 3.5 | 0.0 | 77 | - | 0% |
+| 4 | 85.7 (63 / 81 / 100) | 4.6/7 | 27.8 | 62.2 | 25.2 | 12.2 | 0% | 12.1 (0.0) | 97 | 1.88 / 61.0 | 5.1 | 0.3 | 102 | - | 0% |
+| 5 | 104.7 (56 / 100 / 150) | 4.8/7 | 32.8 | 67.5 | 28.5 | 12.5 | 0% | 12.2 (0.0) | 100 | 2.00 / 73.2 | 6.6 | 0.8 | 134 | - | 12% |
+| 6 | 117.1 (87 / 115 / 137) | 5.5/7 | 43.6 | 82.1 | 37.2 | 14.5 | 0% | 14.7 (2.2) | 100 | 2.00 / 104.5 | 8.1 | 0.9 | 146 | coffee_machine 38% | 19% |
+| 7 | 99.5 (77 / 100 / 110) | 5.1/7 | 40.6 | 74.4 | 35.1 | 12.8 | 0% | 13.6 (4.9) | 100 | 2.31 / 121.9 | 9.4 | 1.5 | 124 | coffee_machine 81% | 12% |
+| 8 | 121.1 (112 / 123 / 140) | 6.0/7 | 50.8 | 91.1 | 46.1 | 14.5 | 0% | 15.2 (5.6) | 100 | 1.19 / 62.8 | 10.1 | 1.8 | 182 | coffee_machine 94% | 19% |
 
 ### Targets
 
-- **Day 1**: the first star and the first hex cost 20.
-  - The median day-1 income is 26 for a struggling player, 27 for an okay one and 27 for a good one.
-  - p75 is 33 / 34 / 45, and the mean for a good player is 37.
-  - So an okay first run and bake buys one thing on the morning of day 2 (target ≥ ~20 met), and a very good one
-    earns about twice that.
-- **Afterwards: about one thing per good day.**
-  - Purchases per morning are about 0.7-1.4 for a struggling player, 0.8-1.9 for an okay one and 1.3-2.3 for a good
-    one; good mornings often add a hex to a star.
-  - Prices rise with income: the n-th star costs 20 + 4(n-1), so stars 8-10 cost 48-56.
-  - A good player's income grows from 37 to about 110 by day 8 and keeps about one star a day: 0 / 1 / 3 / 4 / 6 /
-    8 / 9 / 10.
-- **Deeper runs earn more.**
-  - Income follows the rooms cleared. Per day, 2.1-2.9 rooms gives 20-42, 2.9-3.9 gives 29-64, and 3.9-5.7 gives
-    37-116.
-  - Deep rooms give 6s and 9s and exotic ingredients: the good player knows the Dream Cake in 88-94% of campaigns by
-    day 6-8, against 19-31% for the struggling one.
-  - Plan worth goes from 14 (struggling) to 62 (good).
+- **Day 1: an okay first run and bake earns at least about 20 Obols** (the first star and the first hex cost 20). Met:
+  - median 22 for a struggling player, 31 for an okay one, 40 for a good one (means 27 / 32 / 38);
+  - it is a floor, and it was already exceeded with the timing bar (okay: mean 35, median 34 on the same runs). The
+    heat and stir bake lowered it slightly, so prices are left alone.
+- **Afterwards: about one thing per good day.** Met: 0.7-1.0 purchases a morning for a struggling player, 0.8-1.7 for an
+  okay one, 1.2-2.3 for a good one. The n-th star costs 20 + 4(n-1).
+- **The good player's stars follow the combat schedule** (`day_progress.tres`: 0 / 1 / 3 / 4 / 6 / 8 / 9 / 10). Met: means
+  0 / 1.4 / 3.5 / 5.1 / 6.6 / 8.1 / 9.4 / 10.1, closer than with the timing bar (0 / 1.5 / 3.7 / 5.4 / 7.1 / 8.6 / 10.0 /
+  10.8). The file is kept.
+- **Deeper runs earn more.** Met: over all profiles and days, 2 rooms cleared earn 22 on average, 3 earn 37, 4 earn 60,
+  5 earn 98 and 6 earn 120. By day 8 the Dream Cake is known in 25% / 50% / 100% of campaigns.
 
-### Before vs after
+### Before vs after: timing bar and heat and stir
 
-"Before" means the original data, replayed on the same saved runs: the same rooms and fights, with the old haul,
-recipes, prices, guests and star price. Replays cannot re-fight with different stars, so this compares the bakery
-only.
+"Before" is the game on `main` (timing bar, Good / Perfect bonuses, the same recipes and prices) replayed on the saved
+dungeon runs of the campaigns above: the same rooms and fights, only the bakery differs. A replay cannot re-fight with
+the stars it would have bought, so its boss wins are not compared.
 
-| profile | data | day 1 | day 2 | day 3 | day 4 | day 5 | day 6 | day 7 | day 8 |
+| profile | | day 1 | day 2 | day 3 | day 4 | day 5 | day 6 | day 7 | day 8 |
 |---|---|---|---|---|---|---|---|---|---|
-| struggling | before income | 34.6 | 28.6 | 30.2 | 27.9 | 39.4 | 41.0 | 33.2 | 41.8 |
-| struggling | after income | 27.5 | 19.8 | 29.8 | 22.5 | 36.1 | 41.6 | 26.9 | 32.0 |
-| struggling | before stars (end of day) | 0.0 | 2.1 | 3.2 | 4.1 | 5.1 | 6.2 | 6.9 | 7.4 |
-| struggling | after stars (end of day) | 0.0 | 0.9 | 1.7 | 2.6 | 3.3 | 4.2 | 5.3 | 5.9 |
-| okay | before income | 37.9 | 41.4 | 43.2 | 67.8 | 63.5 | 70.6 | 54.2 | 65.9 |
-| okay | after income | 29.0 | 33.0 | 40.9 | 53.9 | 63.9 | 61.1 | 57.7 | 57.2 |
-| okay | before stars (end of day) | 0.0 | 2.1 | 3.8 | 5.2 | 6.8 | 7.6 | 8.2 | 8.8 |
-| okay | after stars (end of day) | 0.0 | 0.9 | 2.2 | 3.4 | 4.9 | 6.2 | 7.3 | 7.9 |
-| good | before income | 42.5 | 61.2 | 68.2 | 99.9 | 96.6 | 117.0 | 82.6 | 112.4 |
-| good | after income | 36.8 | 54.8 | 57.6 | 79.6 | 93.1 | 104.8 | 85.8 | 115.9 |
-| good | before stars (end of day) | 0.0 | 2.2 | 4.7 | 6.2 | 7.7 | 8.8 | 10.2 | 10.9 |
-| good | after stars (end of day) | 0.0 | 1.3 | 3.1 | 4.6 | 6.2 | 7.5 | 8.8 | 9.7 |
+| struggling | before income mean | 32.1 | 29.4 | 30.1 | 36.1 | 45.4 | 49.9 | 40.7 | 43.2 |
+| struggling | after income mean | 26.7 | 22.1 | 23.6 | 25.5 | 29.1 | 35.9 | 25.2 | 29.4 |
+| struggling | before income median | 28 | 30 | 27 | 37 | 47 | 54 | 35 | 47 |
+| struggling | after income median | 22 | 22 | 22 | 24 | 28 | 37 | 19 | 28 |
+| struggling | before baked | 7.2 | 6.6 | 7.1 | 7.4 | 8.8 | 10.8 | 8.4 | 7.1 |
+| struggling | after baked | 4.7 | 4.5 | 5.0 | 5.0 | 5.5 | 7.5 | 5.4 | 5.1 |
+| struggling | before stars | 0.0 | 1.1 | 2.2 | 3.1 | 4.2 | 5.3 | 6.2 | 6.9 |
+| struggling | after stars | 0.0 | 0.8 | 1.7 | 2.4 | 3.4 | 4.1 | 5.0 | 5.5 |
+| okay | before income mean | 34.8 | 44.6 | 54.5 | 73.7 | 76.8 | 77.4 | 66.2 | 76.8 |
+| okay | after income mean | 32.2 | 32.4 | 43.9 | 52.0 | 62.7 | 66.6 | 51.2 | 64.5 |
+| okay | before income median | 34 | 45 | 53 | 77 | 80 | 86 | 62 | 73 |
+| okay | after income median | 31 | 31 | 46 | 54 | 59 | 62 | 50 | 68 |
+| okay | before baked | 8.9 | 9.6 | 11.7 | 12.7 | 14.4 | 17.6 | 14.2 | 12.6 |
+| okay | after baked | 5.9 | 5.9 | 7.9 | 8.9 | 10.1 | 12.4 | 9.8 | 9.3 |
+| okay | before stars | 0.0 | 1.1 | 2.8 | 4.2 | 5.9 | 7.2 | 8.1 | 8.8 |
+| okay | after stars | 0.0 | 1.1 | 2.3 | 3.6 | 4.9 | 6.1 | 7.2 | 7.7 |
+| good | before income mean | 44.1 | 68.6 | 70.9 | 100.5 | 116.0 | 126.6 | 108.8 | 125.4 |
+| good | after income mean | 38.4 | 64.8 | 63.4 | 85.7 | 104.7 | 117.1 | 99.5 | 121.1 |
+| good | before income median | 40 | 61 | 66 | 101 | 130 | 123 | 104 | 129 |
+| good | after income median | 40 | 63 | 72 | 81 | 100 | 115 | 100 | 123 |
+| good | before baked | 9.2 | 13.3 | 15.9 | 17.7 | 18.1 | 19.9 | 18.1 | 20.5 |
+| good | after baked | 6.0 | 8.9 | 10.2 | 12.2 | 12.5 | 14.5 | 12.8 | 14.5 |
+| good | before stars | 0.0 | 1.5 | 3.7 | 5.4 | 7.1 | 8.6 | 10.0 | 10.8 |
+| good | after stars | 0.0 | 1.4 | 3.5 | 5.1 | 6.6 | 8.1 | 9.4 | 10.1 |
 
-Before, the first star cost 10, so every profile had about 2 stars after day 2. A struggling player kept pace with a
-good one on stars, and income was flat from day 1 (more guests at low popularity, and popularity full by day 3).
-After, a struggling player ends day 8 with about 6 stars, an okay one with 8 and a good one with 10. Income rises
-with depth and popularity. The good player buys the stars the combat balance assumes.
+Over the 8 days a struggling player earns 29% less, an okay one 20% less and a good one 9% less. The bonus pastries
+are gone; a good player loses least because the guests, not the pastries, already limited most of those days, and
+almost nothing is jinxed. These incomes are back near the ones the economy was accepted with on 2026-12-24 (day 8
+means 32 / 57 / 116; stars 5.9 / 7.9 / 9.7). The game in between, with the simpler recipes and still the bonuses, paid
+more than that.
+
+### The bakes
+
+2000 bakes per cell (`bakes 2000`): share jinxed, then the mean and 90th percentile of the seconds of a clean bake.
+
+| recipe | struggling: jinxed, mean / p90 s | okay | good | good: presses, turns per s |
+|---|---|---|---|---|
+| Plain Bun | 0.0%, 5.3 / 5.6 | 0.0%, 5.1 / 5.3 | 0.0%, 4.9 / 5.0 | 2.04, 1.61 |
+| Bat-wing Biscuits | 0.8%, 6.2 / 6.3 | 0.1%, 6.0 / 6.0 | 0.0%, 5.9 / 5.8 | 2.97, 1.37 |
+| Larva Milk Custard | 6.8%, 9.7 / 10.9 | 2.3%, 9.1 / 10.0 | 0.0%, 8.3 / 8.6 | 0.89, 2.18 |
+| Substance Souffle | 14.0%, 7.5 / 8.7 | 6.2%, 7.2 / 7.5 | 0.0%, 6.9 / 6.9 | 2.92, 0.77 |
+| Toad-eye Tart | 17.6%, 11.0 / 14.1 | 7.1%, 9.9 / 11.8 | 0.1%, 8.2 / 8.7 | 2.33, 1.96 |
+| Dream Cake | 48.9%, 39.2 / 49.6 | 25.1%, 31.4 / 37.5 | 0.3%, 22.2 / 23.9 | 2.72, 2.33 |
+
+A three-slot shift is 24 s of baking on average for a struggling or an okay player and 26 s for a good one, who bakes more
+Dream Cakes (p90 27 / 30 / 37 s). The scene adds about 5 s (drop-in and pop of three slots). SDD 14 asks for 6 to 10 s
+a bake and 20 to 30 s a shift.
+
+- **Plain Bun** is the easiest: even hands far worse than the struggling profile's jinx it 6% of the time, against 12%
+  for the biscuits and 45% or more for the rest. It is a little short: 1.6 s of climbing plus a 3 s ring.
+- **Biscuits, Custard, Souffle, Tart** take 6 to 10 s for most players (a struggling one needs 11 s for the Tart).
+- **The Dream Cake cannot be baked in 10 s, and the recipe is the reason, not the bot.** Its stir sinks 18 a second and
+  one turn adds 9, so holding takes 2.0 turns a second and the fastest allowed stirring (2.5) climbs only 4.5 a second:
+  14 s to reach the zone, plus a 4 s ring. The time depends on how fast a hand can circle: at 3 turns a second a good
+  player needs 13 s, at 4 (and 7 presses a second) 9 s. The jinx rates hardly move with that speed. They come from the
+  heat (one press adds 10 in a zone of 13): with a wide heat zone and the stir untouched, jinxes all but disappear,
+  while a wide stir zone still leaves the struggling player 14%.
+
+Suggestions for the owner, measured with the bot (400 bakes per cell), not applied:
+
+| recipe | change | struggling | okay | good |
+|---|---|---|---|---|
+| Plain Bun | ring 3 to 4 s | 0%, 6.3 s | 0%, 6.1 s | 0%, 5.9 s |
+| Dream Cake | stir 9 / 18 to 12 / 15 (hold 1.25), ring 4 to 3.5 s | 39%, 13.8 s | 23%, 12.1 s | 1%, 9.2 s |
+| Dream Cake | the same, with the zones opened downwards: heat from 66, stir from 60 | 18%, 11.3 s | 11%, 10.3 s | 0.5%, 8.5 s |
 
 ### Upgrade A/B (bakery replay, upgrade owned from day 1, mean income per day 1-8)
 
 | profile | none | Espresso Machine | Second Oven | Fridge |
 |---|---|---|---|---|
-| struggling | 28 20 30 23 36 42 27 32 | 31 32 39 35 45 45 43 48 | 25 20 30 23 37 41 27 33 | 28 29 29 33 42 45 34 43 |
-| okay | 29 33 41 54 64 61 58 57 | 42 50 56 68 65 63 60 69 | 28 33 40 55 59 66 56 58 | 29 42 42 69 71 89 79 74 |
-| good | 37 55 58 80 93 105 86 116 | 47 79 84 100 109 121 95 112 | 34 52 53 79 94 96 81 109 | 37 58 69 90 119 135 102 120 |
+| struggling | 27 22 24 26 29 36 25 29 | 28 34 35 36 42 46 39 44 | 27 22 22 26 29 36 26 33 | 27 27 26 25 32 41 28 34 |
+| okay | 32 32 44 52 63 67 51 64 | 43 54 61 71 70 67 57 69 | 32 34 45 56 67 72 52 61 | 32 35 51 64 75 81 64 68 |
+| good | 38 65 63 86 105 117 100 121 | 53 89 88 98 120 120 103 123 | 39 64 65 91 113 121 105 122 | 38 66 78 102 134 136 120 137 |
 
-- **Espresso Machine (80)**: +10 to +25 a day, and it pays back within a week. At the old drink prices (3 / 5) it
-  was a loss: each brew took the time of two pastry deliveries.
-- **Fridge (300)**: +0 to +30 a day, growing as the hauls grow. Today about 10-30 units spoil each day.
-- **Second Oven (250)**: **earns nothing** (−5 to +5, noise). The guests and the Substance limit a day, never the
-  number of recipe slots: 3 slots already cover every guest. Design question for the owner: give the oven a reason
-  (more guests, a bigger plan only for pastries kept with the Fridge, a fourth recipe with its own demand), or take
-  it off sale.
+- **Espresso Machine (80)**: +2 to +25 a day, most in the first days for an okay or good player and from day 2 on for a
+  struggling one. It pays back within the 8 days.
+- **Fridge (300)**: +0 to +30 a day, growing as the hauls grow.
+- **Second Oven (250)**: **earns almost nothing** (-3 to +8 a day). The guests and the Substance limit a
+  day, not the number of recipe slots. Design question for the owner: give the oven a reason (more guests, a bigger plan
+  only for pastries kept with the Fridge, a fourth recipe with its own demand), or take it off sale.
 
-## Combat check of the new schedule (route sim, `pick=rarest optional=0.5`)
+## Combat check of the star schedule (2026-12-24, route sim, `pick=rarest optional=0.5`)
 
 Only day 3's stars moved against the schedule the combat pass tuned for (2 to 3). Days 6-8 measure 8 / 9 / 10 stars,
 exactly the values `combat.md` used.
@@ -242,7 +286,7 @@ exactly the values `combat.md` used.
 Before the star step was fixed at 4, a step-5 schedule (6 / 8 / 9 stars on days 6 / 7 / 8) measured boss wins of
 10% / 31% / 37% on 100 runs each. The step-4 schedule restores the stars the combat targets were tuned for.
 
-Inside the economy sim, which counts each campaign's real stars, the good player beats the boss in 25% / 19% / 38%
+Inside the economy sim, which counts each campaign's real stars, the good player beats the boss in 19% / 12% / 19%
 of runs on days 6 / 7 / 8 (16 runs each, noisy).
 
 ## Limits and notes
@@ -257,8 +301,9 @@ of runs on days 6 / 7 / 8 (16 runs each, noisy).
   its plain copy in the route sim.
 - The cafe bot's positions (counter, machine, sink, chairs) are hardcoded from `shop_front.tscn`. Moving the
   furniture needs the constants in `EconomySim` updated.
-- Pastry Time bars are not tuned here (each recipe's bar is untouched). The bot presses with a fixed sigma, so the
-  zones only scale with the profile.
-- Ingredients still spoil heavily (10-30 units a day). This keeps the Fridge meaningful, as the owner decided.
-- Substance piles up for good players (about 70 kept by day 8). It never spoils, and a later Substance sink (or a
+- The simulated player plans as if every bake came out: she does not avoid a recipe she often jinxes.
+- Pastry Time bakes are not tuned here (each recipe's numbers are the first hand-set ones). The bake bot is a model of
+  two hands, not a measurement of players: its jinx rates rank the recipes, they do not promise a rate.
+- Ingredients still spoil heavily (9-46 units a day). This keeps the Fridge meaningful, as the owner decided.
+- Substance piles up for good players (about 50 kept by day 8). It never spoils, and a later Substance sink (or a
   Souffle price rise) has room.

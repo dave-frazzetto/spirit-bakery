@@ -1,61 +1,55 @@
 extends GutTest
-## Yield per plan slot from the zone its timing bar landed on (PRD pastry-time-timing-bar).
+## Yield per plan slot, baked or jinxed (SDD 14, "Results per slot").
 
 const K := preload("res://tests/support/night_shift_kit.gd")
-const Z := TimingBarData.Zone
-
-var _settings: PastryTimeSettings
 
 
-func before_each() -> void:
-	_settings = K.settings()
+func _lines(pairs: Array, jinxed: Array, extra: int = 0) -> Array[YieldLine]:
+	return YieldCalculator.calculate(K.plan(pairs), K.jinxed(jinxed), extra)
 
 
-func _lines(pairs: Array, zones: Array, extra: int = 0) -> Array[YieldLine]:
-	return YieldCalculator.calculate(K.plan(pairs), K.zones(zones), _settings, extra)
-
-
-func test_normal_gives_the_planned_pastries_only() -> void:
+func test_baked_gives_the_slot_count() -> void:
 	var bun: RecipeData = K.recipe(&"bun", {&"flour": 1})
-	var lines: Array[YieldLine] = _lines([[bun, 10]], [Z.NORMAL])
+	var lines: Array[YieldLine] = _lines([[bun, 10]], [false])
 	assert_eq(lines.size(), 1)
-	assert_eq(lines[0].total(), 10)
-	assert_eq(lines[0].bonus, 0)
+	assert_eq(lines[0].total(), 10, "no bonus")
 	assert_false(lines[0].is_jinxed())
 
 
-func test_good_and_perfect_bonus_is_a_rounded_share_with_at_least_one() -> void:
+func test_jinxed_gives_the_slot_count_all_jinxed() -> void:
 	var bun: RecipeData = K.recipe(&"bun", {&"flour": 1})
-	assert_eq(_lines([[bun, 20]], [Z.GOOD])[0].bonus, roundi(20 * _settings.good_bonus))
-	assert_eq(_lines([[bun, 6]], [Z.PERFECT])[0].bonus, roundi(6 * _settings.perfect_bonus))
-	assert_eq(_lines([[bun, 1]], [Z.GOOD])[0].bonus, 1, "minimum 1")
-	assert_eq(_lines([[bun, 1]], [Z.PERFECT])[0].bonus, 1, "minimum 1")
+	var line: YieldLine = _lines([[bun, 4]], [true])[0]
+	assert_eq(line.total(), 4)
+	assert_true(line.is_jinxed())
 
 
-func test_jinxed_is_the_base_amount_all_jinxed_upgrades_included() -> void:
+func test_upgrade_pastries_are_added_and_jinxed_with_the_slot() -> void:
 	var bun: RecipeData = K.recipe(&"bun", {&"flour": 1})
-	var line: YieldLine = _lines([[bun, 4]], [Z.JINXED], 2)[0]
-	assert_eq(line.bonus, 0, "no bonus")
-	assert_eq(line.upgrade_bonus, 2, "upgrade pastries still added")
-	assert_true(line.is_jinxed(), "the whole line is jinxed")
+	var lines: Array[YieldLine] = _lines([[bun, 4], [bun, 1]], [true, false], 2)
+	assert_eq(lines[0].total(), 6)
+	assert_true(lines[0].is_jinxed(), "the whole line is jinxed")
+	assert_eq(lines[1].total(), 3)
+	assert_false(lines[1].is_jinxed())
 
 
-func test_each_slot_is_scored_on_its_own_zone_in_slot_order() -> void:
+func test_each_slot_has_its_own_outcome_in_slot_order() -> void:
 	var bun: RecipeData = K.recipe(&"bun", {&"flour": 1})
 	var cake: RecipeData = K.recipe(&"cake", {&"flour": 1})
-	var lines: Array[YieldLine] = _lines([[cake, 2], [bun, 4]], [Z.PERFECT])
+	var lines: Array[YieldLine] = _lines([[cake, 2], [bun, 4]], [true])
 	assert_eq(lines.size(), 2)
 	assert_eq(lines[0].recipe, cake)
-	assert_eq(lines[0].zone, Z.PERFECT)
-	assert_eq(lines[1].zone, Z.NORMAL, "a slot with no zone recorded is normal")
-	assert_eq(lines[1].total(), 4)
+	assert_true(lines[0].is_jinxed())
+	assert_false(lines[1].is_jinxed(), "a slot with no outcome recorded is baked")
 
 
 func test_empty_plan_has_no_lines() -> void:
 	assert_true(_lines([], []).is_empty())
 
 
-func test_best_zone_ignores_jinxed() -> void:
-	assert_eq(ShiftResult.new(null, K.zones([Z.JINXED, Z.GOOD])).best_zone(), Z.GOOD)
-	assert_eq(ShiftResult.new(null, K.zones([Z.GOOD, Z.PERFECT])).best_zone(), Z.PERFECT)
-	assert_eq(ShiftResult.new(null, K.zones([Z.JINXED])).best_zone(), Z.NORMAL)
+func test_a_result_knows_its_jinxed_slots() -> void:
+	var result := ShiftResult.new(null, K.jinxed([false, true]))
+	assert_false(result.slot_jinxed(0))
+	assert_true(result.slot_jinxed(1))
+	assert_false(result.slot_jinxed(2))
+	assert_true(result.any_jinxed())
+	assert_false(ShiftResult.new(null, K.jinxed([false])).any_jinxed())

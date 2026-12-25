@@ -17,6 +17,14 @@ deciders: []
 
 Accepted
 
+> Amended 2026-12-25 (ADR `pastry-time-is-a-two-gauge-hold-per-plan-slot-baked-or-jinxed-with-no-clock`): the Pastry Time step is no longer a press spread through
+> `TimingBar`. `tests/support/bake_bot.gd` (`BakeBot`) plays the real `CauldronBake` of each planned recipe with the
+> profile's hands (reaction delay, press jitter, stir speed error, aim point and spread), so the jinx rates come from
+> the recipes' own numbers; `run_economy_sim.gd -- bakes` measures them alone. Fresh campaigns, against the timing bar
+> replayed on the same dungeon runs, earn 29% / 20% / 9% less over 8 days (struggling / okay / good) and still meet every
+> target: an okay day 1 earns a median of 31 Obols (34 with the bar; the target is at least about 20) and the good
+> player's stars stay on `day_progress.tres`. So no recipe amount, price or other tuned value changed.
+
 ## Context
 
 Recipe amounts and prices, Substance per fight, gathering amounts, cafe guests and the star and upgrade prices were

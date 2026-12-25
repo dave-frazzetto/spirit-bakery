@@ -29,7 +29,7 @@ var discovered_ingredients: Array[StringName] = []
 var recipes_seen: Dictionary[StringName, bool] = {}
 ## Crafted good (recipe id) -> count.
 var crafted_goods: Dictionary[StringName, int] = {}
-## Jinxed pastries (recipe id) -> count (PRD pastry-time-timing-bar): a slot whose timing bar stopped on the red zone.
+## Jinxed pastries (recipe id) -> count (PRD pastry-time-timing-bar): a slot whose bake ended jinxed.
 ## Their own stack, apart from [member crafted_goods]; composted at bedtime like the others. Saved.
 var jinxed_goods: Dictionary[StringName, int] = {}
 ## The player's persistent deck. A dungeon run works on a copy (SDD 8.2).
@@ -83,7 +83,7 @@ var last_day_summary: DaySummary = null
 ## The planned shift between Pastry Time and the results screen. Its
 ## ingredients are still in [member ingredients]. Not saved.
 var pending_shift: ShiftPlan = null
-## The finished shift, set by the Pastry Time scene after its last timing bar. Not saved.
+## The finished shift, set by the Pastry Time scene after its last bake. Not saved.
 var last_shift_result: ShiftResult = null
 
 

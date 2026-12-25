@@ -90,37 +90,48 @@ func test_game_menu_pauses_resumes_and_leaves_to_the_main_menu() -> void:
 	assert_false(GameMenu.is_available(), "no game menu on the main menu")
 
 
-func test_pastry_time_fast_forward_bakes_every_bar_left_as_normal() -> void:
+func test_pastry_time_instant_mode_finishes_with_one_outcome_per_slot() -> void:
 	var pastry: PastryTimeScene = await route(&"pastry_time", {PastryTimeScene.KEY_INSTANT: true})
-	pastry.fast_forward()
+	pastry.finish_instantly([true])
 	assert_not_null(await wait_for_scene(&"shift_results"))
 	var result: ShiftResult = GameState.last_shift_result
-	assert_eq(result.zones.size(), result.plan.slots.size(), "one zone per slot")
-	for zone: int in result.zones:
-		assert_eq(zone, TimingBarData.Zone.NORMAL)
+	assert_eq(result.jinxed.size(), result.plan.slots.size(), "one outcome per slot")
+	assert_true(result.slot_jinxed(0))
 
 
-func test_pastry_time_runs_one_bar_per_slot_and_a_press_stops_the_pointer() -> void:
+func test_pastry_time_bakes_one_slot_after_another_and_waits_for_the_player() -> void:
 	var a := RecipeData.new()
 	a.id = &"plain_bun"
 	a.display_name = "A"
 	var b := RecipeData.new()
 	b.id = &"dream_cake"
 	b.display_name = "B"
-	GameState.pending_shift = ShiftPlan.new([PlanSlot.new(a, 2), PlanSlot.new(b, 1)] as Array[PlanSlot])
+	GameState.pending_shift = ShiftPlan.new(
+			[PlanSlot.new(a, 2), PlanSlot.new(b, 1), PlanSlot.new(a, 1)] as Array[PlanSlot])
 	var pastry: PastryTimeScene = await route(&"pastry_time", {})
-	pastry.skip_to_bars()
-	assert_eq(pastry.get_phase(), PastryTimeScene.Phase.BARS)
-	assert_eq(pastry.current_index(), 0)
-	while pastry.get_bar_state() != PastryTimeScene.BarState.SWEEP:
-		await wait_process_frames(1)
-	assert_true(pastry.press())
-	assert_eq(pastry.get_zones().size(), 1, "one press resolves the first bar")
-	assert_true(pastry.press(), "a second press during the result is swallowed")
-	assert_eq(pastry.get_zones().size(), 1, "no retry")
-	pastry.fast_forward()
-	assert_not_null(await wait_for_scene(&"shift_results"))
-	assert_eq(GameState.last_shift_result.zones.size(), 2)
+	pastry.skip_to_bakes()
+	assert_eq(pastry.get_phase(), PastryTimeScene.Phase.BAKES)
+	for i: int in 3:
+		while pastry.current_index() != i or pastry.get_bake_state() != PastryTimeScene.BakeState.BAKING:
+			await wait_process_frames(1)
+		assert_eq(pastry.get_heat(), 0.0, "slot %d starts cold" % i)
+		pastry.step_bake(30.0)
+		assert_eq(pastry.get_outcomes().size(), i, "no clock: an idle bake waits")
+		assert_true(pastry.press())
+		assert_gt(pastry.get_heat(), 0.0, "a press heats")
+		pastry.stir_turns(1.0)
+		assert_gt(pastry.get_stir(), 0.0, "a turn stirs")
+		# The second slot is jinxed (too hot), the others held in their zones until baked.
+		var bake: CauldronBakeData = pastry.settings.bake_for(pastry.get_plan().slots[i].recipe)
+		if i == 1:
+			pastry.hold_levels(100.0, 0.0)
+		else:
+			pastry.hold_levels((bake.heat_zone_start + bake.heat_zone_end) * 0.5,
+					(bake.stir_zone_start + bake.stir_zone_end) * 0.5)
+		pastry.step_bake(bake.charge_seconds + pastry.settings.jinx_grace_sec)
+		assert_eq(pastry.get_outcomes().size(), i + 1)
+	assert_not_null(await wait_for_scene(&"shift_results", 600))
+	assert_eq(GameState.last_shift_result.jinxed, [false, true, false] as Array[bool])
 
 
 func test_debug_from_the_game_menu_comes_back_to_the_same_paused_scene() -> void:

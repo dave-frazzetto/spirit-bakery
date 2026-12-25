@@ -6,6 +6,8 @@ extends SceneTree
 ##       replay saved runs, no fight is played; stars are then those of the saved runs] [force=<upgrade id,...>: owned
 ##       from day 1, to see what an upgrade earns] [set=<profile field>:<value>,...: a what-if, e.g. set=mistake_chance:0.5]
 ##   godot --headless --path . -s tests/support/run_economy_sim.gd -- merge <file> <file> ...
+##   godot --headless --path . -s tests/support/run_economy_sim.gd -- bakes [n=2000] [set=...]   # [BakeBot] alone: jinx
+##       rate, seconds (mean, 90th percentile) and the hands' speed of a clean bake per recipe and profile
 ## Each process prints the tables and one "JSON " line with every day record; merge mode adds the saved outputs of
 ## parallel processes up. Parallel recipe (one process per profile and seed range; the dungeon runs dominate):
 ##   for p in struggling okay good; do for o in 0 8; do
@@ -35,6 +37,21 @@ func _initialize() -> void:
 		print(sim.call("format", merged))
 		quit()
 		return
+	if args.size() > 0 and args[0] == "bakes":
+		var bakes: int = 2000
+		for a: String in args.slice(1):
+			if a.begins_with("set="):
+				sim.set("profile_overrides", _overrides(a.trim_prefix("set=")))
+			elif a.is_valid_int():
+				bakes = int(a)
+			else:
+				push_error("run_economy_sim: ignored argument %s" % a)
+		print("recipe | profile | jinxed | s per clean bake | p90 s | presses per s | turns per s | cut off")
+		for row: Dictionary in sim.call("bake_table", bakes):
+			print("%s | %s | %.1f%% | %.1f | %.1f | %.2f | %.2f | %d" % [row["recipe"], row["profile"], 100.0 * row["jinx"],
+					row["seconds"], row["p90"], row["presses"], row["turns"], row["capped"]])
+		quit()
+		return
 	var campaigns: int = 10
 	var offset: int = 0
 	var days: int = 8
@@ -58,11 +75,7 @@ func _initialize() -> void:
 					runs_out = kv[1]
 				"set":
 					# set=mistake_chance:0.5,optional_chance:0.25 overrides profile fields (a what-if).
-					var overrides: Dictionary = {}
-					for part: String in kv[1].split(",", false):
-						var fv: PackedStringArray = part.split(":")
-						overrides[fv[0]] = float(fv[1])
-					sim.set("profile_overrides", overrides)
+					sim.set("profile_overrides", _overrides(kv[1]))
 				"runs_in":
 					var cache: Dictionary = {}
 					for path: String in kv[1].split(",", false):
@@ -93,3 +106,11 @@ func _initialize() -> void:
 		f.close()
 	print("economy sim done in %d ms" % (Time.get_ticks_msec() - started))
 	quit()
+
+
+static func _overrides(text: String) -> Dictionary:
+	var out: Dictionary = {}
+	for part: String in text.split(",", false):
+		var fv: PackedStringArray = part.split(":")
+		out[fv[0]] = float(fv[1])
+	return out

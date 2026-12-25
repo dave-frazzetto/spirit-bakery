@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" uid="uid://dt785oseepy3c" path="res://core/data_types/recipe_data.gd" id="1"]
 [ext_resource type="Script" uid="uid://cmtoef37sged6" path="res://core/data_types/ingredient_amount.gd" id="2"]
-[ext_resource type="Script" uid="uid://yv2honbamomo" path="res://core/data_types/timing_bar_data.gd" id="bar_script"]
+[ext_resource type="Script" uid="uid://bfab4hftimovu" path="res://core/data_types/cauldron_bake_data.gd" id="bake_script"]
 [ext_resource type="Texture2D" uid="uid://dhpvf26vakjp3" path="res://assets/art/pastries/bat_wing_biscuits.png" id="icon_png"]
 [ext_resource type="Resource" path="res://data/ingredients/bat_wings.tres" id="ing_0"]
 [ext_resource type="Resource" path="res://data/ingredients/substance.tres" id="ing_2"]
@@ -16,13 +16,17 @@ amount = 3
 script = ExtResource("2")
 ingredient = ExtResource("ing_2")
 
-[sub_resource type="Resource" id="bar"]
-script = ExtResource("bar_script")
-sweet_spot = 0.18
-perfect_width = 0.1
-jinx_width = 0.07
-sweep_seconds = 1.25
-motion_strength = 0.0
+[sub_resource type="Resource" id="bake"]
+script = ExtResource("bake_script")
+heat_zone_start = 55.0
+heat_zone_end = 85.0
+heat_per_press = 10.0
+heat_fall_per_sec = 18.0
+stir_zone_start = 35.0
+stir_zone_end = 70.0
+stir_per_turn = 14.0
+stir_fall_per_sec = 10.0
+charge_seconds = 3.0
 
 [resource]
 script = ExtResource("1")
@@ -34,4 +38,4 @@ placeholder_color = Color(0.45, 0.35, 0.5, 1)
 ingredients = Array[ExtResource("2")]([SubResource("amt_0"), SubResource("amt_2")])
 walk_in_price = 4
 demand_weight = 0.6
-timing_bar = SubResource("bar")
+bake = SubResource("bake")

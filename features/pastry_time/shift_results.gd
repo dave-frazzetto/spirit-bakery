@@ -1,16 +1,15 @@
 class_name ShiftResultsScene
 extends Control
-## Results of a night shift (PRD pastry-time-timing-bar): a banner with the best bar of the night, one row per plan
-## slot with its zone (Perfect / Good / normal / Jinxed; a jinxed slot's pastries wear the jinxed wisp, its own row)
-## and base + bonus = total, the total, notes that explain the gold bonus and the blue upgrade pastries (or why there
-## is no bonus) and the jinxed pastries, the compost note with the spoiled ingredients' icons, and Continue. The
-## result is applied to GameState when the screen opens ([method NightShift.apply] in _ready), so the numbers shown
-## are exactly what was added.
+## Results of a night shift (SDD 14, "Results screen"): a banner, one row per plan slot (baked or jinxed; a jinxed
+## slot's pastries wear the jinxed wisp) with its pastries, the upgrade pastries and the total, the total, notes that
+## explain the blue upgrade pastries and the jinxed pastries, the compost note with the spoiled ingredients' icons, and
+## Continue. The result is applied to GameState when the screen opens ([method NightShift.apply] in _ready), so the
+## numbers shown are exactly what was added.
 ## Reveal timings come from [PastryTimeSettings]; any key or click skips to the final state. For
 ## results_input_grace_sec after opening all input is ignored (leftover presses), and Continue only takes focus
-## after a natural finish of the reveal (never after a skip), so one SPACE tap cannot both skip and continue. A Good or
-## Perfect bar starts a celebration with the banner (confetti, the shared combat fireworks and the jingle) that stays
-## behind the content, never takes input, and fades out on Continue.
+## after a natural finish of the reveal (never after a skip), so one SPACE tap cannot both skip and continue. A shift
+## with no jinxed slot starts a small celebration with the banner (confetti, the shared combat fireworks and the jingle)
+## that stays behind the content, never takes input, and fades out on Continue; a jinxed slot means none.
 ##
 ## Test API: [method is_revealing], [method skip_reveal], [method press_continue], [method get_result],
 ## [method get_rows], [method is_celebrating].
@@ -29,16 +28,11 @@ const ITEM_ICON: PackedScene = preload("res://core/ui/item_icon.tscn")
 @export var row_scene: PackedScene = preload("res://features/pastry_time/scenes/yield_row.tscn")
 @export_group("Text")
 @export var total_format: String = "Total: %d pastries added to your shelves"
-## Note when a bar landed on Good or Perfect; {good} and {perfect} are the two bonus percents.
-@export var bonus_note_format: String = "Gold numbers: bonus pastries for a Good bar (+{good}%) or a Perfect one (+{perfect}%)."
-## Note when no bar did (fast forward included); {good} and {perfect} are the two bonus percents.
-@export var no_bonus_note_format: String = "No bonus pastries tonight: a Good bar adds +{good}%, a Perfect one +{perfect}%."
-## Note when a bar landed on the red zone; {n} is the number of jinxed pastries.
-@export var jinxed_note_format: String = "Purple smoke: jinxed pastries (x{n}). Most guests will hate them, a few will love them and pay double."
-## Banner text for the best bar of the night (normal = no Good or Perfect bar).
-@export var banner_perfect: String = "Perfect!"
-@export var banner_good: String = "Good!"
-@export var banner_normal: String = "Baked"
+## Note when a slot was jinxed; {n} is the number of jinxed pastries.
+@export var jinxed_note_format: String = "Green smoke: jinxed pastries (x{n}). Most guests will hate them, a few will love them and pay double."
+## Banner text of a clean shift, and of one with a jinxed slot.
+@export var banner_clean: String = "Baked!"
+@export var banner_jinxed: String = "Jinxed!"
 @export var upgrade_note: String = "Blue numbers: extra pastries from your bakery upgrades."
 @export var compost_note: String = "Leftover ingredients went to the compost bin:"
 @export var compost_none_note: String = "No ingredients were left over, nothing went to the compost bin."
@@ -46,18 +40,20 @@ const ITEM_ICON: PackedScene = preload("res://core/ui/item_icon.tscn")
 ## Colour of the upgrade note (matches [member YieldRow.upgrade_color]).
 @export var upgrade_note_color: Color = Color(0.6, 0.85, 1.0)
 ## Colour of the jinxed note.
-@export var jinxed_note_color: Color = Color(0.82, 0.6, 1.0)
+@export var jinxed_note_color: Color = Color(0.62, 0.9, 0.52)
 @export_group("Reveal")
 @export_range(0.05, 2.0) var banner_pop_sec: float = 0.4
 @export_range(0.0, 1.0) var line_gap_sec: float = 0.1
 @export_group("Banner")
-@export var miss_color: Color = Color(0.86, 0.82, 0.8)
-@export var good_color: Color = Color(1.0, 0.78, 0.36)
-@export var perfect_color: Color = Color(1.0, 0.93, 0.6)
-@export var good_glow_color: Color = Color(1.0, 0.82, 0.4)
-@export var perfect_glow_color: Color = Color(1.0, 0.5, 0.15)
+@export var clean_color: Color = Color(1.0, 0.78, 0.36)
+@export var clean_glow_color: Color = Color(1.0, 0.82, 0.4)
+@export var jinxed_banner_color: Color = Color(0.55, 0.86, 0.46)
 @export_group("Celebration")
-## Seconds over which one wave of fireworks (fireworks_good / fireworks_perfect bursts) goes off; waves repeat.
+## Colours of the fireworks: nothing good is drawn in green (SDD 14). Moonlight yellow, link pink, witch purple light,
+## Obi blue light, witch white.
+@export var firework_colors: Array[Color] = [Color(1.0, 0.824, 0.247), Color(0.961, 0.443, 0.675),
+	Color(0.765, 0.608, 0.941), Color(0.561, 0.827, 0.969), Color(0.91, 0.902, 0.961)]
+## Seconds over which one wave of fireworks (fireworks_clean bursts) goes off; waves repeat.
 @export_range(0.5, 10.0) var fireworks_wave_sec: float = 2.4
 @export_range(0.0, 2.0) var fade_out_sec: float = 0.4
 
@@ -67,12 +63,10 @@ const ITEM_ICON: PackedScene = preload("res://core/ui/item_icon.tscn")
 @onready var _banner_box: Control = %BannerBox
 @onready var _banner: Label = %Banner
 @onready var _banner_glow: GlowFx = %BannerGlow
-@onready var _banner_fire: FireFx = %BannerFire
 @onready var _lines: VBoxContainer = %Lines
 @onready var _total: Label = %Total
 @onready var _compost: Control = %Compost
 @onready var _notes: Control = %Notes
-@onready var _bonus_note: Label = %BonusNote
 @onready var _upgrade_note: Label = %UpgradeNote
 @onready var _jinxed_note: Label = %JinxedNote
 @onready var _compost_note: Label = %CompostNote
@@ -103,12 +97,12 @@ func _ready() -> void:
 	# Continue goes where the Continue button does (the results are applied exactly once): the bakery, or the storyboard
 	# when the player quits here after their first bake.
 	SaveScenes.register(self, &"shift_results", func() -> Dictionary: return {}, _next_scene())
-	NightShift.apply(_result, settings)
+	NightShift.apply(_result)
 	SaveGame.save_now(&"results")
 	for line: YieldLine in _result.lines:
 		var row: YieldRow = row_scene.instantiate() as YieldRow
 		_lines.add_child(row)
-		row.setup(line, settings.bonus_color)
+		row.setup(line)
 		row.modulate.a = 0.0
 		_rows.append(row)
 	_total.text = total_format % _result.total_pastries()
@@ -244,7 +238,7 @@ func _grace_left_sec() -> float:
 
 func _input(event: InputEvent) -> void:
 	if _grace_left_sec() > 0.0:
-		# Leftover presses from the bars: swallow everything (no skip, no Continue).
+		# Leftover presses from the bakes: swallow everything (no skip, no Continue).
 		get_viewport().set_input_as_handled()
 		return
 	if not _revealing:
@@ -259,43 +253,25 @@ func _input(event: InputEvent) -> void:
 
 #region Banner and celebration
 func _style_banner() -> void:
-	var best: TimingBarData.Zone = _result.best_zone()
-	_banner_glow.visible = best != TimingBarData.Zone.NORMAL
-	_banner_fire.emitting = false
-	match best:
-		TimingBarData.Zone.PERFECT:
-			_banner.text = banner_perfect
-			_banner.add_theme_color_override(&"font_color", perfect_color)
-			_banner.add_theme_color_override(&"font_outline_color", Color(0.3, 0.12, 0.5))
-			_banner_glow.set_look(perfect_glow_color, 1.6, 7.0)
-			_banner_fire.emitting = true
-		TimingBarData.Zone.GOOD:
-			_banner.text = banner_good
-			_banner.add_theme_color_override(&"font_color", good_color)
-			_banner.add_theme_color_override(&"font_outline_color", Color(0.24, 0.1, 0.42))
-			_banner_glow.set_look(good_glow_color, 0.9, 5.0)
-		_:
-			_banner.text = banner_normal
-			_banner.add_theme_color_override(&"font_color", miss_color)
-			_banner.add_theme_color_override(&"font_outline_color", Color(0.16, 0.12, 0.28))
-			_banner.add_theme_color_override(&"font_shadow_color", Color.TRANSPARENT)
+	var clean: bool = not _result.any_jinxed()
+	_banner_glow.visible = clean
+	_banner.text = banner_clean if clean else banner_jinxed
+	_banner.add_theme_color_override(&"font_color", clean_color if clean else jinxed_banner_color)
+	_banner.add_theme_color_override(&"font_outline_color", Color(0.24, 0.1, 0.42))
+	if clean:
+		_banner_glow.set_look(clean_glow_color, 0.9, 5.0)
 	_banner_glow.fit_around(_banner_box.size)
-	var box: Vector2 = _banner_box.size
-	_banner_fire.emit_around(Rect2(0.0, box.y * 0.35, box.x, box.y * 0.65))
 
 
 func _start_celebration() -> void:
-	var best: TimingBarData.Zone = _result.best_zone()
-	if _celebrating or best == TimingBarData.Zone.NORMAL:
+	if _celebrating or _result.any_jinxed():
 		return
 	_celebrating = true
-	var perfect: bool = best == TimingBarData.Zone.PERFECT
-	_confetti.rain(size, settings.confetti_perfect if perfect else settings.confetti_good)
-	_firework_count = settings.fireworks_perfect if perfect else settings.fireworks_good
+	_confetti.rain(size, settings.confetti_clean)
+	_firework_count = settings.fireworks_clean
 	_firework_timer = 0.0
-	var jingle: AudioStream = settings.jingle_perfect if perfect else settings.jingle_good
-	if jingle != null:
-		_jingle.stream = jingle
+	if settings.jingle_clean != null:
+		_jingle.stream = settings.jingle_clean
 		_jingle.play()
 
 
@@ -307,7 +283,10 @@ func _process(delta: float) -> void:
 		return
 	var rng: RandomNumberGenerator = _fireworks.random()
 	_firework_timer = fireworks_wave_sec / _firework_count * rng.randf_range(0.6, 1.3)
-	_fireworks.spawn(Vector2(rng.randf_range(0.08, 0.92) * size.x, rng.randf_range(0.1, 0.55) * size.y))
+	var color := Color(0, 0, 0, 0)
+	if not firework_colors.is_empty():
+		color = firework_colors[rng.randi_range(0, firework_colors.size() - 1)]
+	_fireworks.spawn(Vector2(rng.randf_range(0.08, 0.92) * size.x, rng.randf_range(0.1, 0.55) * size.y), color)
 #endregion
 
 
@@ -324,21 +303,12 @@ func _fill_compost() -> void:
 	_compost.visible = _compost.get_child_count() > 0
 
 
-## The notes under the total: what the gold +N is (or why there is none), the blue +N when upgrades added pastries,
-## the jinxed pastries, and where the leftover ingredients went.
+## The notes under the total: the blue +N when upgrades added pastries, the jinxed pastries, and where the leftover
+## ingredients went.
 func _fill_notes() -> void:
-	var percents: Dictionary = {
-		"good": roundi(settings.good_bonus * 100.0), "perfect": roundi(settings.perfect_bonus * 100.0)}
-	var bonus: bool = false
 	var upgrades: bool = false
 	for line: YieldLine in _result.lines:
-		bonus = bonus or line.bonus > 0
 		upgrades = upgrades or line.upgrade_bonus > 0
-	if bonus:
-		_bonus_note.text = bonus_note_format.format(percents)
-		_tint(_bonus_note, settings.bonus_color)
-	else:
-		_bonus_note.text = no_bonus_note_format.format(percents)
 	_upgrade_note.text = upgrade_note
 	_upgrade_note.visible = upgrades
 	_tint(_upgrade_note, upgrade_note_color)
@@ -366,5 +336,4 @@ func _ingredient(id: StringName) -> IngredientData:
 
 
 func _fake_result() -> ShiftResult:
-	var zones: Array[int] = [TimingBarData.Zone.GOOD]
-	return ShiftResult.new(ShiftPlan.of(fallback_recipe, 3), zones)
+	return ShiftResult.new(ShiftPlan.of(fallback_recipe, 3))

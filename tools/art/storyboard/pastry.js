@@ -15,9 +15,9 @@ function cauldron(x,y,k=1,inside=()=>{}){const q=at(x,y-38*k,k);
  S([q(-150,-170),q(-172,-80),q(-110,-4),q(0,18),q(110,-4),q(172,-80),q(150,-170)],8,.9);S([q(-126,-110),q(-112,-50)],5,.45);
  wipe(ring(...q(0,-170),156*k,34*k));loop(...q(0,-170),156*k,34*k,0,1.15,7,.9);
  S([q(-128,-166),q(-70,-156),q(0,-166),q(70,-154),q(126,-164)],5,.5);for(const[u,v,r]of[[-84,-172,11],[84,-172,13],[52,-178,8]])loop(...q(u,v),r*k,r*k*.8,0,1.1,5,.65);inside()}
-// The substance, as its icon: a violet blob with one big eye, dripping. `bite`: a mouthful is gone from its top left.
+// The substance, as its icon: a green blob with one big eye, dripping. `bite`: a mouthful is gone from its top left.
 function goo(x,y,k=1,bite=false){const q=at(x,y,k);
- inViolet(()=>{const o=[q(-58,-4),q(-66,-44),...(bite?[q(-62,-56),q(-44,-58),q(-42,-74),q(-24,-76),q(-20,-96)]:[q(-36,-88)]),q(16,-98),q(58,-62),q(68,-12),q(46,2),q(34,-4),q(24,18),q(10,0),q(-20,2),q(-30,20),q(-42,0),q(-58,-4)];wipe(o);S(o,8,.95);zig(q(-50,-34),q(54,-34),q(-44,-10),q(50,-10),7,6,.42);if(!bite)S([q(-44,-64),q(-30,-78)],5,.7)});
+ inGoo(()=>{const o=[q(-58,-4),q(-66,-44),...(bite?[q(-62,-56),q(-44,-58),q(-42,-74),q(-24,-76),q(-20,-96)]:[q(-36,-88)]),q(16,-98),q(58,-62),q(68,-12),q(46,2),q(34,-4),q(24,18),q(10,0),q(-20,2),q(-30,20),q(-42,0),q(-58,-4)];wipe(o);S(o,8,.95);zig(q(-50,-34),q(54,-34),q(-44,-10),q(50,-10),7,6,.42);if(!bite)S([q(-44,-64),q(-30,-78)],5,.7)});
  wipe(ring(...q(0,-50),27*k,27*k));loop(...q(0,-50),27*k,27*k,0,1.1,k<.8?5:6,.9);dot(...q(0,-52),Math.max(8,17*k))}
 // `bite`: a piece is missing from its right end.
 function croissant(x,y,k=1,bite=false){const q=at(x,y,k),o=[q(-54,14),q(-48,-18),q(-22,-36),q(22,-36),q(48,-18),q(54,14),q(30,2),q(0,-6),q(-30,2)];wipe(o);
