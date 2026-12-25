@@ -28,6 +28,37 @@ func test_recipe_book_is_well_formed() -> void:
 			assert_gt(need.amount, 0)
 
 
+## Owner rule (ADR a-recipe-appears-once-the-pantry-covers-one-pastry-and-recipes-take-one-ingredient-besides-substance):
+## recipes take one ingredient besides Substance; at most one takes more, and it needs a rare (or rarer) one.
+func test_at_most_one_recipe_mixes_ingredients_and_it_needs_a_rare_one() -> void:
+	var substance: IngredientData = (load("res://data/dungeon/dungeon_settings.tres") as DungeonSettings).substance
+	var mixed: Array[StringName] = []
+	for recipe: RecipeData in BOOK.recipes:
+		var kinds: Dictionary[StringName, bool] = {}
+		var rarest: int = IngredientData.Rarity.COMMON
+		for need: IngredientAmount in recipe.ingredients:
+			if need.ingredient.id != substance.id:
+				kinds[need.ingredient.id] = true
+				rarest = maxi(rarest, need.ingredient.rarity)
+		if kinds.size() > 1:
+			mixed.append(recipe.id)
+			assert_gte(rarest, IngredientData.Rarity.RARE, "%s mixes ingredients, so one is rare" % recipe.id)
+	assert_lte(mixed.size(), 1, "at most one recipe mixes ingredients: %s" % [mixed])
+
+
+## Every ingredient a recipe takes can be found: gathered (a weight above 0 at some depth) or the fights' Substance.
+func test_every_recipe_ingredient_can_be_found() -> void:
+	var dungeon := load("res://data/dungeon/dungeon_settings.tres") as DungeonSettings
+	var found: Dictionary[StringName, bool] = {dungeon.substance.id: true}
+	for ingredient: IngredientData in dungeon.drops().ingredients:
+		for row: IngredientDepthRow in dungeon.drops().depth_rows:
+			if ingredient.gather_weight > 0.0 and row.weight_of(ingredient.rarity) > 0.0:
+				found[ingredient.id] = true
+	for recipe: RecipeData in BOOK.recipes:
+		for need: IngredientAmount in recipe.ingredients:
+			assert_true(found.has(need.ingredient.id), "%s: %s can be found" % [recipe.id, need.ingredient.id])
+
+
 func test_tour_steps_target_areas_the_planning_panel_registers() -> void:
 	assert_false(TOUR.steps.is_empty(), "the tour has steps")
 	var known: Array[StringName] = [PlanningPanel.AREA_RECIPE_LIST, PlanningPanel.AREA_PLAN, PlanningPanel.AREA_PASTRY_TIME]

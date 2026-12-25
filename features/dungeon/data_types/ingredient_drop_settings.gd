@@ -2,7 +2,9 @@ class_name IngredientDropSettings
 extends Resource
 ## What the dungeon gives for the bakery (ADR ingredients-have-a-rarity-and-gathering-spots-roll-them-by-room-depth):
 ## what a gathering spot gives, rolled by the room's depth, and the Substance every won enemy drops by its role.
-## Edit `data/dungeon/ingredient_drop_settings.tres`. Rules in [IngredientDrops].
+## Edit `data/dungeon/ingredient_drop_settings.tres`: this one file tunes how often common, uncommon, rare and legendary
+## ingredients are found. Which rarity an ingredient has is set on the ingredient itself (`data/ingredients/`). Rules in
+## [IngredientDrops].
 
 const DEFAULT_PATH := "res://data/dungeon/ingredient_drop_settings.tres"
 
@@ -14,16 +16,20 @@ static var _cached: IngredientDropSettings
 @export var ingredients: Array[IngredientData] = []
 ## Rarity weights by map level, one row per level band (the row with the highest [member IngredientDepthRow.from_level]
 ## at or below the room's level applies; below every row, the first one).
-@export var depth_rows: Array[IngredientDepthRow] = []
 ## A spot holds one ingredient: a rarity by its depth row's weights, then an ingredient of it, then an amount by the
 ## row's amount weights (3, 6 or 9: three presses of a third each).
+@export var depth_rows: Array[IngredientDepthRow] = []
 
 @export_group("Substance")
 ## Substance each enemy of a won fight drops, by the role of the fight in its room (enemies spawned mid-fight drop
 ## nothing). The first room's guard always drops at least what its supplied recipe needs ([RecipeSupplySpots]).
+## Per enemy of an optional fight.
 @export_range(0, 99) var substance_optional: int = 1
+## Per enemy of a door guard's fight.
 @export_range(0, 99) var substance_guard: int = 2
+## Per enemy of the miniboss den's fight.
 @export_range(0, 99) var substance_miniboss: int = 3
+## Per enemy of the final boss fight.
 @export_range(0, 99) var substance_boss: int = 5
 
 

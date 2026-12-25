@@ -49,7 +49,7 @@ owner_paths = Array[String](["res://features/dungeon/world/gathering_spot.gd", "
 [sub_resource type="Resource" id="m_ingredient_discovery"]
 script = ExtResource("2")
 id = &"ingredient_discovery"
-summary = "The first unit of an ingredient discovers it (a reveal in the dungeon); a recipe shows in the spell book once all its ingredients are discovered; a new game has an empty book."
+summary = "The first unit of an ingredient discovers it (a reveal in the dungeon); a recipe shows in the spell book once the pantry covers one pastry of it, then for good; a new game has an empty book."
 owner_paths = Array[String](["res://core/day/recipe_discovery.gd", "res://features/dungeon/ui/ingredient_reveal.gd", "res://features/bakery/planning_panel.gd", "res://data/ingredients/"])
 
 [sub_resource type="Resource" id="m_bones"]
@@ -221,7 +221,7 @@ owner_paths = Array[String](["res://features/dungeon/ui/ingredient_reveal.gd", "
 [sub_resource type="Resource" id="o_empty_book_note"]
 script = ExtResource("3")
 id = &"empty_book_note"
-summary = "A spell book with no known recipe shows a note: recipes appear as new ingredients come home from the dungeon."
+summary = "A spell book with no known recipe shows a note: a recipe appears once enough ingredients for one pastry come home."
 teaches = Array[StringName]([&"ingredient_discovery"])
 owner_paths = Array[String](["res://features/bakery/planning_panel.gd"])
 

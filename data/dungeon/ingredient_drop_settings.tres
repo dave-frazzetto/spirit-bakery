@@ -36,7 +36,7 @@ from_level = 4
 common = 4
 uncommon = 3.5
 rare = 2
-exotic = 0.5
+legendary = 0.5
 amount_3 = 2.0
 amount_6 = 1.5
 amount_9 = 0.5
@@ -47,7 +47,7 @@ from_level = 5
 common = 3
 uncommon = 3.5
 rare = 2.5
-exotic = 1
+legendary = 1
 amount_6 = 2.0
 amount_9 = 1.0
 

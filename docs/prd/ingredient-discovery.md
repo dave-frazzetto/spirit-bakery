@@ -12,6 +12,7 @@ owner: []
 resource: https://trello.com/c/x4OIGYc5
 decisions:
   - recipes-unlock-from-discovered-ingredients-tracked-per-save
+  - a-recipe-appears-once-the-pantry-covers-one-pastry-and-recipes-take-one-ingredient-besides-substance
   - one-onboarding-per-day-for-spell-book-tabs-unlocked-by-calendar-day
 ---
 
@@ -37,10 +38,18 @@ that fills from what the player finds and a moment of discovery the first time a
   witch is exploring (after a fight's lines, bones and offers) and the gathered icons have landed. A press or a key
   ends the hold early; the hold waits while the game menu pauses the game. First time only. A save while reveals are
   still owed (queued or on screen) keeps them: Continue plays them again.
+<<<<<<< HEAD
 - FR-3 A recipe shows in the spell book only once all of its ingredients are discovered. A new game opens an empty
   book with a note that recipes come from the ingredients found in the dungeon; Obi's "no ingredients" line still
   plays when the pantry is empty, and also when no recipe is known yet. The cauldron glow after the first defeat, or
   after a first abandoned run, waits for a known recipe.
+=======
+- FR-3 A recipe shows in the spell book only once the pantry covers one pastry of it (Substance included); once it has
+  appeared it stays for good. A new game opens an empty book with a note that a recipe appears once enough
+  ingredients for a pastry come home; Obi's "no ingredients" line still
+  plays when the pantry is empty, and also when no recipe is known yet. The first defeat's cauldron glow waits for a
+  known recipe.
+>>>>>>> origin/main
 - FR-4 Newly known recipes appear one at a time on the next opening of the book, each on its page, with the spell
   book tab reveal's unfurl and sparkles, then glow with a "New" mark until looked at (pointer over it, a touch, a drag
   or adding it to the plan).

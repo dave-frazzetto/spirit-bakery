@@ -65,11 +65,23 @@ func test_a_spent_ingredient_stays_discovered() -> void:
 	assert_true(RecipeDiscovery.is_discovered(&"t_flour"))
 
 
-func test_a_recipe_is_known_once_all_its_ingredients_are_discovered() -> void:
-	GameState.add_ingredient(&"t_flour", 1)
-	assert_eq(RecipeDiscovery.known([_bun, _cake] as Array[RecipeData]), [_bun] as Array[RecipeData])
+func test_a_recipe_is_known_only_once_the_pantry_covers_one_pastry() -> void:
+	var recipes: Array[RecipeData] = [_bun, _cake]
+	_cake.ingredients[1].amount = 2
+	GameState.add_ingredients({&"t_flour": 1, &"t_goo": 1} as Dictionary[StringName, int])
+	assert_eq(RecipeDiscovery.known(recipes), [_bun] as Array[RecipeData], "every ingredient found, too little goo")
+	assert_eq(RecipeDiscovery.due(recipes), [_bun] as Array[RecipeData], "so the cake does not appear")
 	GameState.add_ingredient(&"t_goo", 1)
-	assert_eq(RecipeDiscovery.known([_bun, _cake] as Array[RecipeData]), [_bun, _cake] as Array[RecipeData])
+	assert_eq(RecipeDiscovery.known(recipes), recipes)
+
+
+func test_a_recipe_that_appeared_stays_when_the_pantry_runs_out() -> void:
+	GameState.add_ingredients({&"t_flour": 1, &"t_goo": 1} as Dictionary[StringName, int])
+	RecipeDiscovery.announce(&"t_bun")
+	GameState.remove_ingredient(&"t_flour", 1)
+	assert_true(RecipeDiscovery.is_shown(_bun))
+	assert_true(RecipeDiscovery.is_known(_bun))
+	assert_false(RecipeDiscovery.is_known(_cake), "never appeared, and no longer covered")
 
 
 func test_a_known_recipe_appears_once_then_is_new_until_looked_at() -> void:
