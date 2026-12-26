@@ -88,3 +88,43 @@ func test_a_jump_across_the_middle_counts_nothing() -> void:
 	_tracker.push(CENTRE + Vector2(80.0, 0.0), CENTRE, RADIUS, 0.1)
 	assert_eq(_tracker.push(CENTRE + Vector2(-80.0, 0.0), CENTRE, RADIUS, 0.1), 0.0)
 	assert_gt(_tracker.push(CENTRE + Vector2(-80.0, 20.0), CENTRE, RADIUS, 0.1), 0.0, "and goes on from there")
+
+
+## The pad's rule over [param points] (offsets from the centre) with a reference circle of half the radius.
+func _travel(points: Array[Vector2], delta: float = 0.1) -> float:
+	_tracker.reset()
+	var total: float = 0.0
+	for point: Vector2 in points:
+		total += _tracker.push_travel(CENTRE + point, CENTRE, RADIUS, 0.5, delta)
+	return total
+
+
+## A closed oval round [param middle] with these half axes.
+func _oval(middle: Vector2, half_width: float, half_height: float) -> Array[Vector2]:
+	var points: Array[Vector2] = []
+	for i: int in STEPS + 1:
+		var angle: float = TAU * i / STEPS
+		points.append(middle + Vector2(cos(angle) * half_width, sin(angle) * half_height))
+	return points
+
+
+func test_the_pad_counts_a_turn_per_reference_circumference() -> void:
+	assert_almost_eq(_travel(_oval(Vector2.ZERO, 50.0, 50.0)), 1.0, 0.01)
+	assert_almost_eq(_travel(_oval(Vector2(40.0, 30.0), 25.0, 25.0)), 0.5, 0.01, "off centre, not around the middle")
+
+
+func test_the_pad_counts_a_scribble_through_the_middle() -> void:
+	var points: Array[Vector2] = []
+	for i: int in 9:
+		points.append(Vector2(-40.0 if i % 2 == 0 else 40.0, 0.0))
+	assert_almost_eq(_travel(points, 0.2), 8.0 * 80.0 / (TAU * 50.0), 0.001)
+
+
+func test_the_pad_keeps_the_speed_cap() -> void:
+	var points: Array[Vector2] = [Vector2(-90.0, 0.0), Vector2(90.0, 0.0)]
+	assert_almost_eq(_travel(points, 0.05), 0.2, 0.0001)
+
+
+func test_the_pad_does_not_count_the_landing_and_points_at_the_thumb() -> void:
+	assert_eq(_travel([Vector2(0.0, 80.0)] as Array[Vector2]), 0.0)
+	assert_almost_eq(_tracker.last_angle(), PI * 0.5, 0.001)

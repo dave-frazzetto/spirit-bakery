@@ -18,6 +18,9 @@ extends Resource
 @export_range(0.0, 0.9, 0.01) var stir_min_radius: float = 0.2
 ## Turns per second counted at most; faster scribbling counts only up to this.
 @export_range(0.5, 20.0, 0.1) var stir_max_turns_per_sec: float = 4.0
+## The Stir pad counts the thumb's travel, not its angle: one turn per circumference of a circle of this radius, a
+## fraction of the pad's. Smaller stirs faster.
+@export_range(0.1, 1.0, 0.01) var stir_touch_circle_ratio: float = 0.4
 
 @export_group("Scene timings")
 ## Seconds the recipe's ingredients take to drop into the cauldron before the gauges go live.
@@ -61,6 +64,8 @@ extends Resource
 ## The song's main theme stem, played together with [member music] (sample-aligned; null = backing only).
 @export var music_melody: AudioStream
 @export_range(-40.0, 6.0, 0.5) var music_db: float = -4.0
+## Seconds the song takes to fade in when the first bake begins (before it, the title and Obi's intro have no music).
+@export_range(0.0, 5.0, 0.05, "suffix:s") var music_fade_in_sec: float = 0.8
 
 @export_group("Results screen")
 ## Seconds after the results screen opens during which all input is ignored (leftover presses).

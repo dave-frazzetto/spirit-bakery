@@ -14,8 +14,13 @@ signal finger_released()
 @export var held_face_color: Color = Color(0.329, 0.192, 0.549, 0.9)
 @export var rim_color: Color = Color(0.765, 0.608, 0.941, 0.95)
 @export_range(1.0, 30.0) var rim_px: float = 8.0
+## A finger that comes down this far out still takes the pad, as a multiple of its radius: a thumb lands roughly.
+@export_range(1.0, 1.5, 0.01) var grab_ratio: float = 1.12
 
-var _finger: int = -1
+## A finger is on the pad. Kept apart from its index, which can be any number: iOS Safari's touch identifiers are
+## huge and reach the game's 32 bits as negative ones.
+var _has_finger: bool = false
+var _finger: int = 0
 ## The finger's last position, in the pad's own coordinates.
 var _at := Vector2.ZERO
 
@@ -25,7 +30,7 @@ func _ready() -> void:
 
 
 func is_held() -> bool:
-	return _finger >= 0
+	return _has_finger
 
 
 ## The finger's last position in the viewport's coordinates.
@@ -44,9 +49,9 @@ func radius() -> float:
 
 ## Lets go of the finger.
 func drop() -> void:
-	if _finger < 0:
+	if not _has_finger:
 		return
-	_finger = -1
+	_has_finger = false
 	finger_released.emit()
 	queue_redraw()
 
@@ -61,18 +66,19 @@ func _input(event: InputEvent) -> void:
 	var touch := event as InputEventScreenTouch
 	if touch != null:
 		if not touch.pressed:
-			if touch.index == _finger:
+			if _has_finger and touch.index == _finger:
 				drop()
-		elif _finger < 0 and is_visible_in_tree():
+		elif not _has_finger and is_visible_in_tree():
 			var local: Vector2 = get_global_transform().affine_inverse() * touch.position
-			if local.distance_to(size * 0.5) <= radius():
+			if local.distance_to(size * 0.5) <= radius() * grab_ratio:
+				_has_finger = true
 				_finger = touch.index
 				_at = local
 				queue_redraw()
 				finger_pressed.emit(local)
 		return
 	var drag := event as InputEventScreenDrag
-	if drag != null and drag.index == _finger:
+	if drag != null and _has_finger and drag.index == _finger:
 		_at = get_global_transform().affine_inverse() * drag.position
 		queue_redraw()
 

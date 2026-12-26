@@ -1,7 +1,8 @@
 class_name BakeGauge
 extends Control
 ## One of Pastry Time's two vertical gauges (SDD 14, "The scene"): a column from 0 (bottom) to 100 (top) with the low
-## range dim, the recipe's zone bright, the jinx range on top green, and a marker at the level. Used twice (Heat and
+## range dim, the recipe's zone green (good), the jinx range on top red (danger), and a white marker at the level. A
+## meter reads the universal way; the cauldron's jinx stays green smoke (ADR green-marks-bad-things). Used twice (Heat and
 ## Stir); [member bulb] makes the Heat one a thermometer. Purely visual: the scene gives it the zone with [method set_bake],
 ## moves it with [method set_level] and shakes it with [method set_trouble] while it is the one in the jinx range.
 
@@ -24,16 +25,31 @@ extends Control
 @export_range(0.0, 60.0) var shake_max_px: float = 13.0
 ## Shakes per second.
 @export_range(1.0, 40.0) var shake_hz: float = 17.0
+## Red flashes per second of the jinx range and the halo round the column.
+@export_range(0.5, 12.0) var pulse_hz: float = 4.0
+## How far the red halo reaches past the column at the top of a flash, in pixels.
+@export_range(0.0, 40.0) var halo_px: float = 14.0
 
 @export_group("Colours")
-## The mercury of a thermometer (attack red base).
-@export var bulb_color: Color = Color(0.878, 0.251, 0.227)
-@export var frame_color: Color = Color(0.1, 0.06, 0.24, 0.95)
-@export var low_color: Color = Color(0.2, 0.15, 0.36)
-@export var zone_color: Color = Color(0.9, 0.86, 1.0)
-@export var jinx_color: Color = Color(0.3, 0.68, 0.28)
-@export var marker_color: Color = Color(1.0, 0.82, 0.35)
-@export var marker_outline_color: Color = Color(0.1, 0.05, 0.22)
+# Every colour is one of concept_art/color_palette/spirit-bakery.gpl.
+## The bulb of a thermometer: the fire under it (moonlight yellow shadow), never red, which means danger here.
+@export var bulb_color: Color = Color(0.878, 0.604, 0.122)
+## Neutral dark.
+@export var frame_color: Color = Color(0.078, 0.063, 0.122)
+## Below the zone: nothing yet (neutral shadow).
+@export var low_color: Color = Color(0.227, 0.208, 0.278)
+## The zone: good (parasite green base).
+@export var zone_color: Color = Color(0.561, 0.851, 0.169)
+## Above the zone: danger, the jinx side (attack red base).
+@export var jinx_color: Color = Color(0.878, 0.251, 0.227)
+## What the jinx range flashes to while in trouble (attack red light).
+@export var pulse_color: Color = Color(1.0, 0.541, 0.4)
+## The halo round the column while in trouble (attack red base).
+@export var halo_color: Color = Color(0.878, 0.251, 0.227)
+## Witch white light.
+@export var marker_color: Color = Color(1.0, 1.0, 1.0)
+## Neutral dark.
+@export var marker_outline_color: Color = Color(0.078, 0.063, 0.122)
 
 @export_group("Shape")
 ## Frame around the column, in pixels.
@@ -65,7 +81,7 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 
-## Shakes while [param on]; [param strength] is how full the jinx is (0..1).
+## Shakes and flashes red while [param on]; [param strength] is how full the jinx is (0..1).
 func set_trouble(on: bool, strength: float = 0.0) -> void:
 	_strength = clampf(strength, 0.0, 1.0)
 	if on == _trouble:
@@ -111,13 +127,16 @@ func _draw() -> void:
 		draw_circle(at, bulb_r - frame_px, bulb_color)
 		draw_circle(at + Vector2(-bulb_r * 0.3, -bulb_r * 0.2), bulb_r * 0.16, Color(1, 1, 1, 0.5))
 	var inner: Rect2 = column.grow(-frame_px)
+	var pulse: float = 0.5 + 0.5 * sin(_time * TAU * pulse_hz) if _trouble else 0.0
+	if _trouble:
+		draw_rect(column.grow(halo_px * lerpf(0.5, 1.0, pulse)), Color(halo_color, lerpf(0.35, 0.8, pulse)))
 	draw_rect(column, frame_color)
 	draw_rect(inner, low_color)
 	draw_rect(_band(inner, _zone.x, _zone.y), zone_color)
-	draw_rect(_band(inner, _zone.y, CauldronBakeData.LEVEL_MAX), jinx_color)
+	draw_rect(_band(inner, _zone.y, CauldronBakeData.LEVEL_MAX), jinx_color.lerp(pulse_color, pulse))
 	var y: float = _y_of(inner, _level)
 	var marker := Rect2(-marker_overhang_px, y - 6.0, size.x + marker_overhang_px * 2.0, 12.0)
-	draw_rect(marker.grow(3.0), marker_outline_color)
+	draw_rect(marker.grow(4.0), marker_outline_color)
 	draw_rect(marker, marker_color)
 
 
