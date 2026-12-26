@@ -51,7 +51,7 @@ static func paint(body_px: Vector2i, color: Color, eyes: bool, decoration: Decor
 			rng.seed = 11
 			for i: int in 6:
 				var c := Vector2i(rng.randi_range(10, w - 11), rng.randi_range(body.position.y + 6, body.position.y + body.size.y / 3))
-				_circle(img, c, rng.randi_range(3, 7), Color(0.765, 0.608, 0.941), 2)
+				_circle(img, c, rng.randi_range(3, 7), Color(0.882, 0.969, 0.416), 2)
 		Decoration.BLOOD:
 			var rng := RandomNumberGenerator.new()
 			rng.seed = 3

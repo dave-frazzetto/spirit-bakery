@@ -106,7 +106,7 @@ session and cafe pastries, (3) espresso mini game, espresso only, (4) milk drink
   be served. An expired bubble fails.
 - FR-18 Serving (ADR `the-cafe-shift-is-two-hands-trays-and-a-two-minute-clock`): the big counter holds one tray per
   pastry stack in stock (the recipe icon piled by how many are left, the exact count as a number; a jinxed stack is its
-  own tray under green smoke). At a tray, interact (or a click on it) puts one pastry in a free hand: the witch has
+  own tray under red smoke). At a tray, interact (or a click on it) puts one pastry in a free hand: the witch has
   two hands, filled right then left, pastry or drink in any mix, shown floating at her right and left. With both hands
   full, the tray of a pastry she holds takes one back. A drink is poured away at the sink (or the machine with both
   hands full), one per interaction, the last taken first. At a table, interact goes to the nearer chair whose open

@@ -156,10 +156,12 @@ const SPEED_CHOICES: Array[float] = [1.0, 2.0, 4.0, 0.0]
 @export var extend_color: Color = Color(0.4, 0.95, 0.5)
 @export var break_color: Color = Color(1.0, 0.6, 0.25)
 @export var blocked_color: Color = Color(0.9, 0.35, 0.35)
-## Popup of a Poison tick on the witch.
-@export var poison_color: Color = Color(0.55, 0.85, 0.3)
+## Popup of a Poison tick on the witch: Parasite red shadow, darker than ordinary damage.
+@export var poison_color: Color = Color(0.639, 0.122, 0.2)
+## The light rim that keeps the dark poison number readable (Parasite red light).
+@export var poison_outline_color: Color = Color(1.0, 0.541, 0.4)
 ## Popups for spores attaching to a card and bursting when it is played.
-@export var spore_color: Color = Color(0.72, 0.85, 0.3)
+@export var spore_color: Color = Color(1.0, 0.541, 0.4)
 
 @onready var _flight_layer: CardFlightLayer = %CardFlightLayer
 @onready var _witch_view: CombatantView = %WitchView
@@ -1760,7 +1762,9 @@ func _play_event(event: CombatEvent) -> void:
 						text += " (%d blocked)" % event.blocked
 					if event.status != null:
 						text = "%s -%d" % [event.status.display_name, event.amount]
-					target_view.spawn_popup(text, poison_color if event.status != null else damage_color, popup_time)
+						target_view.spawn_popup(text, poison_color, popup_time, poison_outline_color)
+					else:
+						target_view.spawn_popup(text, damage_color, popup_time)
 				else:
 					target_view.spawn_popup("Blocked %d" % event.blocked, block_color, popup_time)
 			await _wait(0.5)

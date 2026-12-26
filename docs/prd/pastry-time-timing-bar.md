@@ -17,8 +17,8 @@ decisions: [pastry-time-is-one-timing-bar-per-plan-slot-with-a-hand-made-bar-per
 ## Status
 
 > 2026-12-25: the timing bar (FR-1 to FR-9, the bonuses, fast forward) is superseded by PRD `pastry-time-heat-and-stir`
-> (ADR `pastry-time-is-a-two-gauge-hold-per-plan-slot-baked-or-jinxed-with-no-clock`), and the jinx smoke and wisp are green
-> (ADR `green-marks-bad-things-purple-and-white-are-the-witch-s`). The jinxed pastry and cafe rules (FR-10, FR-12, FR-13) stay valid.
+> (ADR `pastry-time-is-a-two-gauge-hold-per-plan-slot-baked-or-jinxed-with-no-clock`), and the jinx smoke and wisp are red
+> (ADR `red-marks-the-parasite-and-danger-green-is-the-brew-purple-and-white-are-the-witch-s`). The jinxed pastry and cafe rules (FR-10, FR-12, FR-13) stay valid.
 
 Draft (implemented: the bars, per-slot results, jinxed stock, the cafe's roll and the jinxed stack shown apart in
 the cafe). Source: Trello card "Improve how the pastry time (night shift rhythm game)

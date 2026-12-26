@@ -21,8 +21,8 @@ const DEFAULT_PATH := "res://data/card_kind_palette.tres"
 @export var link_color: Color = Color(1.0, 0.35, 0.65)
 ## Utility: everything that neither hurts enemies nor protects (draw, mana, statuses, Echo...).
 @export var utility_color: Color = Color(0.58, 0.4, 0.95)
-## Enemy-only cards that hurt the witch herself (Spore).
-@export var curse_color: Color = Color(0.3, 0.62, 0.5)
+## Enemy-only cards that hurt the witch herself (Spore): Parasite red shadow, darker than an attack card.
+@export var curse_color: Color = Color(0.639, 0.122, 0.2)
 ## How much a colour is darkened for a card's body, so the light text stays readable on it (0 = the colour itself).
 @export_range(0.0, 1.0) var body_darken: float = 0.6
 @export_group("Kind names")
