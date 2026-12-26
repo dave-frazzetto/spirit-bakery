@@ -19,7 +19,6 @@ stir_fall_per_sec = 9.0
 [sub_resource type="Resource" id="amt_0"]
 script = ExtResource("2")
 ingredient = ExtResource("ing_0")
-amount = 3
 
 [sub_resource type="Resource" id="amt_2"]
 script = ExtResource("2")
