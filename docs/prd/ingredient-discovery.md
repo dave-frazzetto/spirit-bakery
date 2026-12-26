@@ -14,6 +14,7 @@ decisions:
   - recipes-unlock-from-discovered-ingredients-tracked-per-save
   - a-recipe-appears-once-the-pantry-covers-one-pastry-and-recipes-take-one-ingredient-besides-substance
   - one-onboarding-per-day-for-spell-book-tabs-unlocked-by-calendar-day
+  - the-spell-book-lists-recipes-by-selling-price-sorted-in-the-view
 ---
 
 # Ingredient discovery
@@ -45,7 +46,10 @@ that fills from what the player finds and a moment of discovery the first time a
   or after a first abandoned run, waits for a known recipe.
 - FR-4 Newly known recipes appear one at a time on the next opening of the book, each on its page, with the spell
   book tab reveal's unfurl and sparkles, then glow with a "New" mark until looked at (pointer over it, a touch, a drag
-  or adding it to the plan).
+  or adding it to the plan). A recipe that belongs between others in the price order first gets room: the rows below its
+  place slide apart, then it unfurls in the gap. On a full page (4 rows) the bottom row fades out and is at the top of
+  the next page. Closing the book on the way ends it cleanly: the recipe cut short is on its page at the next opening,
+  marked "New", and the ones not yet played appear then, once each.
 - FR-5 Obi's recipe tour and the spell book tab reveals start only after the recipes have appeared, and the tour still
   needs a recipe that can be planned (so with an empty book it waits for the first known recipe).
 - FR-6 Old saves load with everything discovered and every recipe already seen. Debug end game and Jump to day (day 2
