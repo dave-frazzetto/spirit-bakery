@@ -43,6 +43,8 @@ and #126).
 
 - Red and green (or purple) are never blended or laid over each other in the brew, that goes brown: the jinx is blots with
   a dark red edge, and one glow fades out before the other grows in.
+- A pot that must read as red (the save icon after a failed write) turns red through `Cauldron.jinx_mix`; a red `modulate`
+  over the green brew comes out brown.
 - The jinx wisp is two curling ribbons of smoke: round puffs read as cherries once red.
 - A builder that asks the palette for the old ramp names gets magenta and an error.
 - Toad Eyes, leaves, healing and check marks stay green, with no meaning attached.
