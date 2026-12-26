@@ -370,6 +370,7 @@ func frame_fight(enemy: WorldEnemy, seconds: float) -> void:
 		# No open floor fits any formation: nobody moves, the camera frames them where they stand.
 		for actor: PlaceholderBillboard in actors:
 			targets.append(actor.global_position)
+	_face_enemies(targets)
 	var layout: FightLayoutSettings = fight_layout if fight_layout != null else FightLayoutSettings.new()
 	var lift: float = layout.badge_back_row_lift if _fight_plan.is_depth() and layout.enemy_badges_above else 0.0
 	var points: Array[Vector3] = _frame_points(actors, targets, lift, _back_row_z(targets))
@@ -428,7 +429,7 @@ func get_fight_plan() -> FightPlan:
 	return _fight_plan
 
 
-## True while the witch and Obi face away from the camera (a depth fight, until [method release_camera]).
+## True while the party is turned away from the camera (a depth fight, until [method release_camera]).
 func is_party_turned() -> bool:
 	return _party_turned
 
@@ -943,14 +944,27 @@ func _badge_spread(variant: int, offsets: Array[Vector2], centre: Vector2, actor
 	return factor
 
 
-## The party's visuals face away from the camera (depth fight) or back round; Obi stops following while turned.
+## The witch turns to the middle of the enemies standing at their [param targets] (slot order, see [FightFormation]);
+## she keeps facing that way after the fight, until she walks.
+func _face_enemies(targets: Array[Vector3]) -> void:
+	var count: int = targets.size() - FightFormation.FIRST_ENEMY_INDEX
+	if count <= 0:
+		return
+	var middle := Vector3.ZERO
+	for i: int in count:
+		middle += targets[FightFormation.FIRST_ENEMY_INDEX + i] / count
+	var to: Vector3 = middle - targets[FightFormation.WITCH_INDEX]
+	_witch.face_vector(Vector2(to.x, to.z))
+
+
+## The party turns away from the camera (depth fight) or back round: Obi's placeholder is drawn from behind (the
+## witch is turned by [method _face_enemies]) and he stops following while turned.
 func _turn_party(away: bool) -> void:
 	if _witch == null or _obi == null:
 		return
 	if not away and _party_turned:
 		_obi.resume_following()
 	_party_turned = away
-	_witch.get_visual().facing_away = away
 	_obi.get_visual().facing_away = away
 
 

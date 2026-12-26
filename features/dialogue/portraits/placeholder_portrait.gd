@@ -14,6 +14,9 @@ extends DialogicPortrait
 @export var look: PortraitFeatures.Look = PortraitFeatures.Look.NONE
 ## Real portrait art; empty = placeholder block.
 @export var texture: Texture2D
+## Pixel art: above 0 the texture is drawn at its own size times this whole number, with nearest filtering, and
+## [member portrait_size] is ignored (the witch's 64x80 faces at 5). 0 = fit the texture into [member portrait_size].
+@export_range(0, 12) var pixel_scale: int = 0
 ## Size of the portrait in pixels.
 @export var portrait_size: Vector2 = Vector2(340, 640)
 ## Brightness of the portrait when its character is not the one speaking.
@@ -34,7 +37,7 @@ func _update_portrait(passed_character: DialogicCharacter, passed_portrait: Stri
 
 
 func _get_covered_rect() -> Rect2:
-	return Rect2(_art_position(), portrait_size)
+	return Rect2(_art_position(), _art_size())
 
 
 func _set_mirror(mirror: bool) -> void:
@@ -51,13 +54,27 @@ func _unhighlight() -> void:
 	_art.modulate = Color(dimmed_brightness, dimmed_brightness, dimmed_brightness, 1.0)
 
 
+func _is_pixel_art() -> bool:
+	return texture != null and pixel_scale > 0
+
+
+func _art_size() -> Vector2:
+	if _is_pixel_art():
+		return texture.get_size() * float(pixel_scale)
+	return portrait_size
+
+
 func _art_position() -> Vector2:
-	return Vector2(-portrait_size.x * 0.5, -portrait_size.y)
+	var art_size: Vector2 = _art_size()
+	return Vector2(-art_size.x * 0.5, -art_size.y)
 
 
 func _apply() -> void:
 	_art.position = _art_position()
-	_art.size = portrait_size
+	_art.size = _art_size()
+	_art.texture_filter = (
+		CanvasItem.TEXTURE_FILTER_NEAREST if _is_pixel_art() else CanvasItem.TEXTURE_FILTER_PARENT_NODE
+	)
 	_art.color = color
 	_art.label_text = label_text
 	_art.texture = texture

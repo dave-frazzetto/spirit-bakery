@@ -1,6 +1,6 @@
 [background arg="res://assets/art/story/first_pastry/01_stirring.png" fade="0.0"]
-join witch leftmost
-witch: Oh my God, I never thought baking would be so much fun.
+join witch (happy) leftmost
+witch (happy): Oh my God, I never thought baking would be so much fun.
 join obi rightmost
 obi: Yeah, I told you, it's great.
 leave --All--
@@ -13,10 +13,10 @@ obi: Oh my God, this is so sweet! It tastes like chocolate, but also like cookie
 obi: Maybe while she's not looking, I could try...
 leave --All--
 [background arg="res://assets/art/story/first_pastry/05_croissants.png" fade="0.0"]
-join witch leftmost
-witch: Wow, they smell incredible.
+join witch (happy) leftmost
+witch (happy): Wow, they smell incredible.
 [background arg="res://assets/art/story/first_pastry/06_monsters_storm.png" fade="0.0"]
-witch: Shop's open!
+witch (happy): Shop's open!
 leave --All--
 [background arg="res://assets/art/story/first_pastry/07_everyone_eats.png" fade="0.0"]
 join pastry_crowd leftmost
@@ -27,15 +27,15 @@ leave --All--
 [background arg="res://assets/art/story/first_pastry/08_back_inside.png" fade="0.0"]
 join obi leftmost
 obi: Well, I have to tell you something. Some of that substance from the monsters got stuck in your bag, and I dropped it in the croissants.
-join witch rightmost
-witch: You did what?
+join witch (surprised) rightmost
+witch (surprised): You did what?
 obi: But it's so tasty! Everybody loves it. They're crazy for it.
-witch: They seem too crazy. Don't you think it's dangerous?
+witch (angry): They seem too crazy. Don't you think it's dangerous?
 obi: Well, if they like it, what could be wrong?
-witch: But what do we do now? How much did you have?
+witch (sad): But what do we do now? How much did you have?
 obi: I put all of it in. But we know where to find more. Also we must free the spirits from the townn lost in there!
 leave --All--
 [background fade="2.0"]
-join witch leftmost
-witch: ...and now you know how I got here.
+join witch (smug) leftmost
+witch (smug): ...and now you know how I got here.
 leave --All--

@@ -31,6 +31,26 @@ extends Node3D
 	set(value):
 		art_scale = value
 		_rebuild()
+## The looping animation of [member sprite_frames] she stands in: played on a rebuild, after a one-shot animation
+## ends and on [method restore]. Setting it switches the loop at once (a one-shot still playing finishes first).
+@export var idle_animation: StringName = ANIM_IDLE:
+	set(value):
+		if value != idle_animation:
+			var previous: StringName = idle_animation
+			idle_animation = value
+			_switch_idle(previous)
+## Draws the art mirrored left to right (a right-facing drawing shown facing left).
+@export var flip_h: bool = false:
+	set(value):
+		flip_h = value
+		if _sprite != null:
+			_sprite.flip_h = value
+## Playback speed of [member sprite_frames], times each animation's own speed.
+@export_range(0.0, 10.0, 0.05) var animation_speed_scale: float = 1.0:
+	set(value):
+		animation_speed_scale = value
+		if _sprite is AnimatedSprite3D:
+			(_sprite as AnimatedSprite3D).speed_scale = value
 ## Size of the block in metres (the witch hat is drawn above it).
 @export var block_size: Vector2 = Vector2(0.8, 1.0):
 	set(value):
@@ -121,6 +141,19 @@ func get_block_height() -> float:
 func set_dimmed(dimmed: bool) -> void:
 	if _sprite != null:
 		_sprite.modulate = Color(0.45, 0.45, 0.5) if dimmed else Color.WHITE
+
+
+## Changes [member idle_animation] keeping the current frame: a walker turning mid-stride does not restart its step.
+func turn_idle_animation(anim: StringName) -> void:
+	var animated := _sprite as AnimatedSprite3D
+	if animated == null:
+		idle_animation = anim
+		return
+	var frame: int = animated.frame
+	var progress: float = animated.frame_progress
+	idle_animation = anim
+	if animated.animation == anim:
+		animated.set_frame_and_progress(frame, progress)
 
 
 #region Fight movements
@@ -300,11 +333,22 @@ func _anim_length(anim: StringName) -> float:
 ## The idle loop; [param random_start] starts it at a random frame so a group never breathes in step.
 func _play_idle(random_start: bool) -> void:
 	var animated := _sprite as AnimatedSprite3D
-	if animated == null or sprite_frames == null or not sprite_frames.has_animation(ANIM_IDLE):
+	if animated == null or sprite_frames == null or not sprite_frames.has_animation(idle_animation):
 		return
-	animated.play(ANIM_IDLE)
+	animated.play(idle_animation)
 	if random_start:
-		animated.set_frame_and_progress(_idle_rng.randi() % maxi(sprite_frames.get_frame_count(ANIM_IDLE), 1), _idle_rng.randf())
+		animated.set_frame_and_progress(_idle_rng.randi() % maxi(sprite_frames.get_frame_count(idle_animation), 1), _idle_rng.randf())
+
+
+## [member idle_animation] changed from [param previous]: plays it from its first frame, unless a one-shot animation
+## is under way (it goes on to the new idle when it ends).
+func _switch_idle(previous: StringName) -> void:
+	var animated := _sprite as AnimatedSprite3D
+	if animated == null or sprite_frames == null:
+		return
+	if animated.animation != previous and animated.is_playing() and not sprite_frames.get_animation_loop(animated.animation):
+		return
+	_play_idle(false)
 
 
 func _on_animation_finished() -> void:
@@ -394,8 +438,9 @@ func _rebuild() -> void:
 	var animated := _sprite as AnimatedSprite3D
 	if animated != null:
 		animated.sprite_frames = sprite_frames
+		animated.speed_scale = animation_speed_scale
 		var names: PackedStringArray = sprite_frames.get_animation_names()
-		var first: StringName = ANIM_IDLE if sprite_frames.has_animation(ANIM_IDLE) else (StringName(names[0]) if not names.is_empty() else &"")
+		var first: StringName = idle_animation if sprite_frames.has_animation(idle_animation) else (StringName(names[0]) if not names.is_empty() else &"")
 		var frame0: Texture2D = null
 		if first != &"" and sprite_frames.get_frame_count(first) > 0:
 			frame0 = sprite_frames.get_frame_texture(first, 0)
@@ -413,6 +458,7 @@ func _rebuild() -> void:
 				else BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		tex_size = tex.get_size()
 	_sprite.material_override = art_material
+	_sprite.flip_h = flip_h
 	_sprite.pixel_size = block_size.x * art_scale / maxf(tex_size.x, 1.0)
 	_image_height_m = tex_size.y * _sprite.pixel_size
 	_sprite.offset = Vector2(0, tex_size.y * 0.5)

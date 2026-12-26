@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="WitchLook" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/witch_look.gd" id="1"]
+[ext_resource type="SpriteFrames" path="res://data/world/sprites/witch_frames.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+sprite_frames = ExtResource("2")
+idle_fps = 4.0
+walk_fps = 8.0
+walk_speed_threshold = 0.5
+stickiness_degrees = 8.0
+diagonal_release_seconds = 0.08
