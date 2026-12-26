@@ -5,33 +5,18 @@
 [ext_resource type="AudioStream" uid="uid://ctf2a1ii4q4sr" path="res://assets/audio/music/night_shift_song.wav" id="3"]
 [ext_resource type="AudioStream" uid="uid://be03dxpap2ua" path="res://assets/audio/music/night_shift_melody.wav" id="4"]
 [ext_resource type="AudioStream" uid="uid://bqijuw6c866dw" path="res://assets/audio/music/jingle_good.wav" id="5"]
-[ext_resource type="AudioStream" path="res://assets/audio/sfx/bake_hum.wav" id="sfx_hum"]
-[ext_resource type="AudioStream" path="res://assets/audio/sfx/bake_hiss.wav" id="sfx_hiss"]
-[ext_resource type="AudioStream" path="res://assets/audio/sfx/bake_jinx.wav" id="sfx_jinx"]
-[ext_resource type="AudioStream" path="res://assets/audio/sfx/bake_done.wav" id="sfx_done"]
-[ext_resource type="AudioStream" path="res://assets/audio/sfx/bake_fire.wav" id="sfx_fire"]
+[ext_resource type="AudioStream" uid="uid://bm7y5m1ambgit" path="res://assets/audio/sfx/bake_done.wav" id="sfx_done"]
+[ext_resource type="AudioStream" uid="uid://bf0wquu5isae5" path="res://assets/audio/sfx/bake_fire.wav" id="sfx_fire"]
+[ext_resource type="AudioStream" uid="uid://dggbw0tsm7jyt" path="res://assets/audio/sfx/bake_hiss.wav" id="sfx_hiss"]
+[ext_resource type="AudioStream" uid="uid://c7jpmgdnei35e" path="res://assets/audio/sfx/bake_hum.wav" id="sfx_hum"]
+[ext_resource type="AudioStream" uid="uid://cl4pp5e5okqe0" path="res://assets/audio/sfx/bake_jinx.wav" id="sfx_jinx"]
 
 [sub_resource type="Resource" id="default_bake"]
 script = ExtResource("2")
-heat_zone_start = 40.0
-heat_zone_end = 80.0
-heat_per_press = 12.0
-heat_fall_per_sec = 12.0
-stir_zone_start = 40.0
-stir_zone_end = 80.0
-stir_per_turn = 14.0
-stir_fall_per_sec = 10.0
-charge_seconds = 3.0
 
 [resource]
 script = ExtResource("1")
 default_bake = SubResource("default_bake")
-charge_drain_factor = 0.5
-jinx_grace_sec = 1.0
-jinx_clear_factor = 2.0
-stir_min_radius = 0.2
-stir_max_turns_per_sec = 4.0
-stir_touch_circle_ratio = 0.4
 hum_sound = ExtResource("sfx_hum")
 hiss_sound = ExtResource("sfx_hiss")
 jinxed_sound = ExtResource("sfx_jinx")
@@ -39,5 +24,4 @@ baked_sound = ExtResource("sfx_done")
 press_sound = ExtResource("sfx_fire")
 music = ExtResource("3")
 music_melody = ExtResource("4")
-music_fade_in_sec = 0.8
 jingle_clean = ExtResource("5")

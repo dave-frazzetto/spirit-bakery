@@ -7,6 +7,9 @@
 [ext_resource type="Resource" path="res://data/ingredients/flour.tres" id="ing_0"]
 [ext_resource type="Resource" path="res://data/ingredients/substance.tres" id="ing_1"]
 
+[sub_resource type="Resource" id="bake"]
+script = ExtResource("bake_script")
+
 [sub_resource type="Resource" id="amt_0"]
 script = ExtResource("2")
 ingredient = ExtResource("ing_0")
@@ -15,18 +18,6 @@ amount = 3
 [sub_resource type="Resource" id="amt_1"]
 script = ExtResource("2")
 ingredient = ExtResource("ing_1")
-
-[sub_resource type="Resource" id="bake"]
-script = ExtResource("bake_script")
-heat_zone_start = 40.0
-heat_zone_end = 80.0
-heat_per_press = 12.0
-heat_fall_per_sec = 12.0
-stir_zone_start = 40.0
-stir_zone_end = 80.0
-stir_per_turn = 14.0
-stir_fall_per_sec = 10.0
-charge_seconds = 3.0
 
 [resource]
 script = ExtResource("1")

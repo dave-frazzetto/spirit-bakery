@@ -7,6 +7,13 @@
 [ext_resource type="Resource" path="res://data/ingredients/frog_eyes.tres" id="ing_0"]
 [ext_resource type="Resource" path="res://data/ingredients/substance.tres" id="ing_2"]
 
+[sub_resource type="Resource" id="bake"]
+script = ExtResource("bake_script")
+heat_zone_start = 44.0
+heat_zone_end = 84.0
+heat_fall_per_sec = 13.0
+charge_seconds = 3.2
+
 [sub_resource type="Resource" id="amt_0"]
 script = ExtResource("2")
 ingredient = ExtResource("ing_0")
@@ -16,18 +23,6 @@ amount = 3
 script = ExtResource("2")
 ingredient = ExtResource("ing_2")
 amount = 2
-
-[sub_resource type="Resource" id="bake"]
-script = ExtResource("bake_script")
-heat_zone_start = 44.0
-heat_zone_end = 84.0
-heat_per_press = 12.0
-heat_fall_per_sec = 13.0
-stir_zone_start = 40.0
-stir_zone_end = 80.0
-stir_per_turn = 14.0
-stir_fall_per_sec = 10.0
-charge_seconds = 3.2
 
 [resource]
 script = ExtResource("1")
