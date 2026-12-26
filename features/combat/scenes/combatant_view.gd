@@ -141,14 +141,13 @@ func _style_badges() -> void:
 
 
 ## Sets the placeholder body and name.
-func set_look(display_name: String, color: Color, texture: Texture2D = null, flip: bool = false) -> void:
+func set_look(display_name: String, color: Color, texture: Texture2D = null) -> void:
 	_name_label.text = display_name
 	_body.label_text = display_name
 	_body.color = color
 	_body.texture = texture
 	# Enemy art is pixel art: drawn sharp.
 	_body.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST if texture != null else CanvasItem.TEXTURE_FILTER_PARENT_NODE
-	_body.flip_h = flip
 
 
 func show_health(health: int, max_health: int) -> void:

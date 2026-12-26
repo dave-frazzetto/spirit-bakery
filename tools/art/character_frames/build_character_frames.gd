@@ -1,11 +1,20 @@
 extends SceneTree
-## Exports a walking character's frames from its Pixelorama projects, one per drawn direction, into one strip per
-## animation and direction plus the SpriteFrames the game plays. It only READS the .pxo files (they are retouched by
-## hand). See README.md. Run (build.sh does all three): this script, --import, this script again for the .tres.
+## Exports the frames of hand-drawn Pixelorama projects into one strip per animation plus the SpriteFrames the game
+## plays. Two kinds of drawing, told apart by where the id's folder is:
+## - a walking character (assets/art/characters/<id>/): one project per drawn direction, tags idle and walk, looping
+##   animations "<tag>_<direction>" at the project's fps;
+## - an enemy (assets/art/enemies/<id>/<id>.pxo): one project whose tags are the animation names, speeds and loops
+##   from data/enemies/sprites/<id>_export.tres ([FrameExportSettings]), plus the still <id>.png.
+## It only READS the .pxo files (they are retouched by hand). See README.md. Run (build.sh does all three): this
+## script, --import, this script again for the .tres.
 
-const ART_DIR := "res://assets/art/characters/%s/"
-const TRES_DIR := "res://data/world/sprites/"
-## Project file (without .pxo, "%s" is the character id) -> drawn direction name.
+const CHARACTER_DIR := "res://assets/art/characters/%s/"
+const CHARACTER_TRES_DIR := "res://data/world/sprites/"
+const ENEMY_DIR := "res://assets/art/enemies/%s/"
+const ENEMY_TRES_DIR := "res://data/enemies/sprites/"
+## The enemy animation whose first frame is also the still.
+const STILL_ANIM := &"idle"
+## A character's project file (without .pxo, "%s" is the id) -> drawn direction name.
 const PROJECTS: Dictionary[String, StringName] = {
 	"%s_main": &"front",
 	"%s_front_side": &"front_side",
@@ -13,7 +22,7 @@ const PROJECTS: Dictionary[String, StringName] = {
 	"%s_back_side": &"back_side",
 	"%s_back": &"back",
 }
-const ANIMS: Array[StringName] = [&"idle", &"walk"]
+const CHARACTER_ANIMS: Array[StringName] = [&"idle", &"walk"]
 const ArtPalette := preload("res://tools/art/art_palette.gd")
 
 
@@ -22,50 +31,90 @@ class Strip:
 	var frames: Array[Image] = []
 	var durations: Array[float] = []
 	var fps: float = 0.0
+	var loops: bool = true
+
+
+## Palette pixel check of the run.
+var _palette := ArtPalette.new()
 
 
 func _init() -> void:
 	var args: PackedStringArray = OS.get_cmdline_user_args()
 	var id: String = args[0] if args.size() > 0 else "witch"
-	var dir: String = ART_DIR % id
-	var palette := ArtPalette.new()
+	var enemy: bool = FileAccess.file_exists(ENEMY_DIR % id + id + ".pxo")
+	var dir: String = (ENEMY_DIR if enemy else CHARACTER_DIR) % id
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir + "frames"))
+	var strips: Dictionary[StringName, Strip] = _enemy_strips(id, dir) if enemy else _character_strips(id, dir)
+	if strips.is_empty():
+		quit(1)
+		return
+	for name: StringName in strips:
+		_save_strip(strips[name].frames, dir + "frames/%s.png" % name)
+	if enemy:
+		strips[STILL_ANIM].frames[0].save_png(dir + id + ".png")
+	print("frames: %d animations -> %sframes/" % [strips.size(), dir])
+	var tres: String = (ENEMY_TRES_DIR if enemy else CHARACTER_TRES_DIR) + "%s_frames.tres" % id
+	if _write_sprite_frames(dir, strips, tres):
+		print("sprite frames -> %s" % tres)
+	else:
+		print("strips not imported yet: run --import, then this build again for the .tres")
+	quit(0)
+
+
+## Every direction's "<tag>_<direction>" strips; empty (with the reason reported) when one cannot be read.
+func _character_strips(id: String, dir: String) -> Dictionary[StringName, Strip]:
 	var strips: Dictionary[StringName, Strip] = {}
 	var size := Vector2i.ZERO
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir + "frames"))
 	for project: String in PROJECTS:
 		var path: String = dir + project % id + ".pxo"
-		var found: Dictionary[StringName, Strip] = _read_project(path)
-		if found.size() != ANIMS.size():
-			push_error("%s: cannot read it, or it has no tag for each of %s" % [path, ANIMS])
-			quit(1)
-			return
-		var foreign: int = 0
+		var found: Dictionary[StringName, Strip] = _read_project(path, CHARACTER_ANIMS)
+		if found.size() != CHARACTER_ANIMS.size():
+			push_error("%s: cannot read it, or it has no tag for each of %s" % [path, CHARACTER_ANIMS])
+			return {}
 		for anim: StringName in found:
 			var strip: Strip = found[anim]
 			if size == Vector2i.ZERO:
 				size = strip.frames[0].get_size()
 			elif size != strip.frames[0].get_size():
 				push_error("%s: canvas %s, the others are %s" % [path, strip.frames[0].get_size(), size])
-				quit(1)
-				return
-			for frame: Image in strip.frames:
-				foreign += palette.foreign_pixels(frame)
-			var name := StringName("%s_%s" % [anim, PROJECTS[project]])
-			strips[name] = strip
-			_save_strip(strip.frames, dir + "frames/%s.png" % name)
-		if foreign > 0:
-			print("WARNING: %s: %d pixels (over all frames) are outside the palette" % [path.get_file(), foreign])
-	print("frames: %d animations -> %sframes/" % [strips.size(), dir])
-	if _write_sprite_frames(id, dir, strips, size):
-		print("sprite frames -> %s%s_frames.tres" % [TRES_DIR, id])
-	else:
-		print("strips not imported yet: run --import, then this build again for the .tres")
-	quit(0)
+				return {}
+			strips[StringName("%s_%s" % [anim, PROJECTS[project]])] = strip
+		_warn_palette(path, found)
+	return strips
 
 
-## The project's strips by animation name (its tags "idle" and "walk"). Visible pixel layers are flattened per
-## frame; hidden ones (the reference drawing) are left out.
-func _read_project(path: String) -> Dictionary[StringName, Strip]:
+## One strip per animation of the enemy's export settings, from the tag of the same name.
+func _enemy_strips(id: String, dir: String) -> Dictionary[StringName, Strip]:
+	var settings_path: String = ENEMY_TRES_DIR + "%s_export.tres" % id
+	var settings := load(settings_path) as FrameExportSettings if ResourceLoader.exists(settings_path) else null
+	if settings == null or not settings.animation_fps.has(STILL_ANIM):
+		push_error("%s: missing, or it lists no \"%s\" animation" % [settings_path, STILL_ANIM])
+		return {}
+	var anims: Array[StringName] = settings.animation_fps.keys()
+	var path: String = dir + id + ".pxo"
+	var strips: Dictionary[StringName, Strip] = _read_project(path, anims)
+	if strips.size() != anims.size():
+		push_error("%s: cannot read it, or it has no tag for each of %s" % [path, anims])
+		return {}
+	for anim: StringName in strips:
+		strips[anim].fps = settings.animation_fps[anim]
+		strips[anim].loops = anim in settings.looping
+	_warn_palette(path, strips)
+	return strips
+
+
+func _warn_palette(path: String, strips: Dictionary[StringName, Strip]) -> void:
+	var foreign: int = 0
+	for anim: StringName in strips:
+		for frame: Image in strips[anim].frames:
+			foreign += _palette.foreign_pixels(frame)
+	if foreign > 0:
+		print("WARNING: %s: %d pixels (over all frames) are outside the palette" % [path.get_file(), foreign])
+
+
+## The project's strips by animation name (its tags named in [param anims]), at the project's fps. Visible pixel
+## layers are flattened per frame; hidden ones (the reference drawing) are left out.
+func _read_project(path: String, anims: Array[StringName]) -> Dictionary[StringName, Strip]:
 	var out: Dictionary[StringName, Strip] = {}
 	var zip := ZIPReader.new()
 	if zip.open(path) != OK:
@@ -74,7 +123,7 @@ func _read_project(path: String) -> Dictionary[StringName, Strip]:
 	var size := Vector2i(int(data.size_x), int(data.size_y))
 	for tag: Dictionary in data.tags:
 		var anim := StringName(String(tag.name))
-		if anim not in ANIMS:
+		if anim not in anims:
 			continue
 		var strip := Strip.new()
 		strip.fps = float(data.fps)
@@ -140,26 +189,46 @@ func _save_strip(frames: Array[Image], path: String) -> void:
 	strip.save_png(path)
 
 
-## One looping animation per strip, cut into atlas frames. Only once the strips are imported.
-func _write_sprite_frames(id: String, dir: String, strips: Dictionary[StringName, Strip], size: Vector2i) -> bool:
+## One animation per strip, cut into atlas frames. Only once the strips are imported.
+func _write_sprite_frames(dir: String, strips: Dictionary[StringName, Strip], tres: String) -> bool:
 	var sf := SpriteFrames.new()
 	for name: StringName in strips:
 		var strip: Strip = strips[name]
+		var size: Vector2i = strip.frames[0].get_size()
 		var path: String = dir + "frames/%s.png" % name
 		if not ResourceLoader.exists(path):
 			return false
 		var texture: Texture2D = load(path)
 		if texture.get_width() != size.x * strip.frames.size() or texture.get_height() != size.y:
 			return false
-		sf.add_animation(name)
+		if not sf.has_animation(name):
+			sf.add_animation(name)
 		sf.set_animation_speed(name, strip.fps)
-		sf.set_animation_loop(name, true)
+		sf.set_animation_loop(name, strip.loops)
 		for i: int in strip.frames.size():
 			var frame := AtlasTexture.new()
 			frame.atlas = texture
 			frame.region = Rect2(i * size.x, 0, size.x, size.y)
 			frame.filter_clip = true
 			sf.add_frame(name, frame, strip.durations[i])
-	sf.remove_animation(&"default")
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(TRES_DIR))
-	return ResourceSaver.save(sf, TRES_DIR + "%s_frames.tres" % id) == OK
+	if not strips.has(&"default"):
+		sf.remove_animation(&"default")
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(tres.get_base_dir()))
+	# A rebuild keeps the file's uid: the resources that point at it do so by uid.
+	var uid: int = _header_uid(tres)
+	if ResourceSaver.save(sf, tres) != OK:
+		return false
+	return uid == ResourceUID.INVALID_ID or ResourceSaver.set_uid(tres, uid) == OK
+
+
+## The uid written in the header of the file at [param path] (INVALID_ID without one). Read from the text: a script
+## run has no uid cache to ask.
+func _header_uid(path: String) -> int:
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		return ResourceUID.INVALID_ID
+	var header: String = file.get_line()
+	var from: int = header.find("uid://")
+	if from < 0:
+		return ResourceUID.INVALID_ID
+	return ResourceUID.text_to_id(header.substr(from, header.find("\"", from) - from))
