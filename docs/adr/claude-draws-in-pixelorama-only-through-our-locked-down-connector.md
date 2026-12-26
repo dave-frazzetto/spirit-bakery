@@ -29,9 +29,11 @@ MIT); its setup page installs that connector. Rules, sizes and places of our own
 ## Decision
 
 - **Our own connector, `tools/pixelorama_mcp`,** derived from pix-MCP and reduced to 17 drawing commands. A secret per
-  computer on every request; requests with browser headers or a foreign `Host` refused; 127.0.0.1 only; a fixed command
+  computer that never travels: it signs every request (time, one-use number, body) and every answer, so a program that
+  takes the port learns nothing and is not believed; requests with browser headers or a foreign `Host` refused; 127.0.0.1 only; a fixed command
   list with no command that takes code; files only in `assets/art` (and `concept_art` to read), never through links;
-  size limits; project files that carry scenes or serialised objects are not opened; no npm packages. The original is
+  size limits; a project file is opened only when every string in it is a known text or a plain
+  literal (a list of what is allowed: searching for dangerous words can be tricked); no npm packages. The original is
   never installed.
 - **`tests/security_check.mjs` proves it:** it attacks the real listener with a stub instead of Pixelorama, and with
   `--live` the running one. It is run at every set-up and after every change to the connector.

@@ -3,15 +3,14 @@ extends RefCounted
 ## Two promises to the owner: only projects made or opened here can be changed, and a file is only ever replaced when
 ## this connector wrote it itself and nobody touched it since. The cel, undo and layer code comes from pix-MCP.
 
-const MAX_LAYERS := 64
-const MAX_FRAMES := 200
-const MAX_PXO_BYTES := 20971520
+const PxoCheck := preload("pxo_check.gd")
+
+const MAX_LAYERS := PxoCheck.MAX_LAYERS
+const MAX_FRAMES := PxoCheck.MAX_FRAMES
 const MAX_VIEW := 2048
 const DEFAULT_SCALE := 8
 const TAG_COLOUR := Color.GRAY
 const SYMBOLS := "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@#$%&*+=?!"
-## Values Pixelorama would turn into objects or load from disk when it opens a project (`str_to_var`).
-const DANGEROUS := "(?i)(object|resource)\\s*\\("
 
 var _api: Node
 ## Handle -> the project's instance id, for the projects made or opened here.
@@ -131,9 +130,10 @@ func _new_project(params: Dictionary) -> Dictionary:
 
 ## Opened as a copy: the tab has no file to save to, so neither Claude nor a stray Ctrl+S replaces the original.
 func _open_project(path: String) -> Dictionary:
-	var refused: String = _refuse_pxo(path)
-	if not refused.is_empty():
-		return {"error": refused}
+	# A project file can carry scenes and objects, which is another way to run code: only plain drawings are opened.
+	var verdict: Dictionary = PxoCheck.check(path)
+	if verdict.get("plain") != true:
+		return {"error": verdict.get("error", "the project is malformed")}
 	var projects: Array = _api.general.get_global().projects
 	var before: int = projects.size()
 	_api.import.open_save_autoload().open_pxo_file(path, false, false)
@@ -142,46 +142,6 @@ func _open_project(path: String) -> Dictionary:
 	var project: Object = projects[-1]
 	project.save_path = ""
 	return _adopt(project)
-
-
-## A project file can carry 3D scenes and serialised objects that Pixelorama loads, which is another way to run code.
-## Only plain drawings are opened.
-func _refuse_pxo(path: String) -> String:
-	var file := FileAccess.open(path, FileAccess.READ)
-	if file == null or file.get_length() > MAX_PXO_BYTES:
-		return "the file cannot be read or is too large"
-	file.close()
-	var zip := ZIPReader.new()
-	if zip.open(path) != OK:
-		return "not a Pixelorama 1.x project"
-	for entry: String in zip.get_files():
-		if entry != "data.json" and entry != "mimetype" and entry != "preview.png" and not entry.begins_with("image_data/"):
-			zip.close()
-			return "the project holds more than drawings (%s)" % entry.left(40)
-	var parsed: Variant = JSON.parse_string(zip.read_file("data.json").get_string_from_utf8())
-	zip.close()
-	if not parsed is Dictionary or not parsed.get("layers") is Array or not parsed.get("frames") is Array:
-		return "not a Pixelorama 1.x project"
-	if int(parsed.get("size_x", 0)) not in range(1, 1025) or int(parsed.get("size_y", 0)) not in range(1, 1025) \
-			or parsed.layers.size() > MAX_LAYERS or parsed.frames.size() > MAX_FRAMES:
-		return "the project is too large"
-	if int(parsed.get("color_mode", -1)) != Image.FORMAT_RGBA8:
-		return "only RGBA projects"
-	for layer: Variant in parsed.layers:
-		# 0 is a pixel layer, 1 a group.
-		if not layer is Dictionary or int(layer.get("type", 0)) not in [0, 1] or not layer.get("effects", []).is_empty():
-			return "only pixel and group layers without effects"
-	return "the project holds serialised objects" if _has_objects(parsed, RegEx.create_from_string(DANGEROUS)) else ""
-
-
-func _has_objects(value: Variant, dangerous: RegEx) -> bool:
-	if value is String:
-		return dangerous.search(value) != null
-	if value is Array:
-		return value.any(_has_objects.bind(dangerous))
-	if value is Dictionary:
-		return value.keys().any(_has_objects.bind(dangerous)) or value.values().any(_has_objects.bind(dangerous))
-	return false
 
 
 # --- layers, frames, tags -------------------------------------------------------------------------------------------

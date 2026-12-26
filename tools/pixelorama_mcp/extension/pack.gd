@@ -3,7 +3,7 @@ extends SceneTree
 ##   $GODOT --headless --path <game repo> -s <this file> -- <this folder> <output .pck>
 
 const FILES: PackedStringArray = ["extension.json", "Main.tscn", "Main.gd", "bridge_config.gd", "request_guard.gd",
-	"art_paths.gd", "palette.gd", "command_table.gd", "commands.json", "draw_commands.gd"]
+	"art_paths.gd", "palette.gd", "command_table.gd", "commands.json", "pxo_check.gd", "draw_commands.gd"]
 ## Pixelorama looks for an extension in a folder named after its .pck.
 const INSIDE := "res://src/Extensions/SpiritBakeryBridge/"
 

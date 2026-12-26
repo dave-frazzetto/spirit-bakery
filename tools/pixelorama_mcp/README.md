@@ -29,16 +29,19 @@ again. To remove everything: `claude mcp remove pixelorama`, uninstall the exten
 
 | The original | Here |
 | --- | --- |
-| No password | A random 256-bit secret per computer, in a file only you can read, asked for on every request |
+| No password | A random 256-bit secret per computer, in a file only you can read, never sent: it signs every request (good once, for 30 seconds) and every answer |
 | Any web page may call it | A request with any browser header (`Origin`, `Referer`, `Sec-...`) is refused, no CORS answer exists |
 | Any host name | `Host` must be exactly `127.0.0.1:<port>` (stops DNS rebinding); it listens on 127.0.0.1 only |
 | `eval_gdscript` runs any script | There is no such command. `extension/commands.json` is the whole list; anything else is refused |
 | Reads and writes nearly any path | Reads `assets/art` and `concept_art`, writes `assets/art`, only `.pxo` and `.png`; no `..`, no links |
 | Replaces files | Replaces only a file it wrote itself and nobody changed since. Opens a file as a copy |
-| Opens any project file | Refuses projects with 3D scenes, effects or serialised objects, another way to run code |
+| Opens any project file | Lets in only projects made of plain data (`pxo_check.gd`): no scenes, effects, tilesets or objects, another way to run code |
 | Requests to 4 MB, canvases to 4096 px | Requests to 1 MB, heads to 8 KB, canvases to 1024 px, 200 frames, 64 layers |
 | Any colour | Only the colours of `concept_art/color_palette/spirit-bakery.gpl` |
 | About 90 npm packages | None: only what Node has built in, so there is nothing to pin or install |
+
+Another program that takes the port while Pixelorama is closed learns no secret and is not believed; it does see the
+drawing command sent to it. After `setup.mjs --new-token` nothing needs a restart.
 
 It does not protect against a program already running as you: that one can read the secret, and your files, anyway. The
 pictures Claude looks at are sent to Claude.
@@ -46,10 +49,12 @@ pictures Claude looks at are sent to Claude.
 ## Files
 
 - `extension/`: `Main.gd` (the listener), `request_guard.gd` (judges a request's head before reading its body),
+  `pxo_check.gd` (what a project file may hold),
   `command_table.gd` + `commands.json` (every command and the check of its parameters), `art_paths.gd`, `palette.gd`,
   `bridge_config.gd`, `draw_commands.gd` (the only file that touches Pixelorama), `pack.gd`.
 - `server/`: `index.mjs` (MCP over stdin and stdout), `bridge.mjs`, `settings.mjs`.
-- `tests/security_check.mjs`: the attacks; `stub_bridge.gd` runs the real listener with a stub instead of Pixelorama.
+- `tests/security_check.mjs`: the attacks; `stub_bridge.gd` runs the real listener with a stub instead of Pixelorama,
+  `pxo_attacks.gd` tries booby-trapped project files.
 
 A new command: an entry in `commands.json`, a branch in `draw_commands.gd`, and an attack in the check if it takes a new
 kind of parameter. Never one that takes code, a command line or a free path.

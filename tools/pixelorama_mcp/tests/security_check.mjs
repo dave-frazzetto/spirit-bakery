@@ -6,15 +6,18 @@
 import { spawn } from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";
+import http from "node:http";
 import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { isSignedAnswer, sendCommand, signRequest } from "../server/bridge.mjs";
 import { readSettings } from "../server/settings.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const EXTENSION = path.join(HERE, "../extension");
 const GODOT = process.env.GODOT ?? "/Applications/Godot.app/Contents/MacOS/Godot";
+const REPO = path.join(HERE, "../../..");
 const LIVE = process.argv.includes("--live");
 
 let checks = 0;
@@ -37,11 +40,11 @@ function raw(port, bytes, host = "127.0.0.1") {
   });
 }
 
-function request(settings, { line = "POST /command HTTP/1.1", headers = {}, without = [], extra = [], body } = {}) {
+function request(settings, { line = "POST /command HTTP/1.1", headers = {}, without = [], extra = [], body, sign = {}, signedBody } = {}) {
   const text = typeof body === "string" ? body : JSON.stringify(body ?? { command: "status" });
   const all = {
     Host: `127.0.0.1:${settings.port}`,
-    Authorization: `Bearer ${settings.token}`,
+    Authorization: signRequest({ ...settings, ...sign }, signedBody ?? text, sign).header,
     "Content-Type": "application/json",
     "Content-Length": Buffer.byteLength(text),
     ...headers,
@@ -64,16 +67,28 @@ async function attack(settings, project) {
   check("a good request is answered", good.status === 200, good.answer);
   check("the answer has no CORS header", !/access-control/i.test(good.answer), good.answer);
 
-  console.log("\n-- the secret token");
-  await refused("no token", { without: ["Authorization"] }, 401);
-  await refused("an empty token", { headers: { Authorization: "Bearer " } }, 401);
-  await refused("a wrong token", { headers: { Authorization: `Bearer ${"0".repeat(64)}` } }, 401);
-  await refused("half the token", { headers: { Authorization: `Bearer ${settings.token.slice(0, 32)}` } }, 401);
-  await refused("the token in the address", { line: `POST /command?token=${settings.token} HTTP/1.1`, without: ["Authorization"] }, 401);
-  await refused("the token sent twice", { extra: ["Authorization: Bearer x"] }, 400);
-  await refused("the original's /health without token", { line: "GET /health HTTP/1.1", without: ["Authorization"] }, 401);
+  console.log("\n-- the signature made with the secret");
+  await refused("no signature", { without: ["Authorization"] }, 401);
+  await refused("an empty signature", { headers: { Authorization: "Signed " } }, 401);
+  await refused("the bare secret", { headers: { Authorization: `Bearer ${settings.token}` } }, 401);
+  await refused("a signature with another secret", { sign: { token: "0".repeat(64) } }, 401);
+  await refused("a signature for another port", { sign: { port: settings.port + 1 } }, 401);
+  await refused("a signature a minute old", { sign: { time: Date.now() - 60_000 } }, 401, "another time");
+  await refused("a signature from the future", { sign: { time: Date.now() + 60_000 } }, 401, "another time");
+  await refused("a request caught before the start", { sign: { time: settings.started - 1 } }, 401, "another time");
+  await refused("another body than the signed one", { signedBody: '{"command":"undo"}' }, 401, "not the signed body");
+  await refused("the signature in the address", { line: "POST /command?token=x HTTP/1.1", without: ["Authorization"] }, 401);
+  await refused("two signatures", { extra: ["Authorization: Signed x"] }, 400);
+  const body = JSON.stringify({ command: "list_projects" });
+  const { nonce, header } = signRequest(settings, body);
+  const first = await request(settings, { body, headers: { Authorization: header } });
+  const [answerHead, answerBody] = first.answer.split("\r\n\r\n");
+  const proof = answerHead.match(/^X-Signature: (\w+)/m)?.[1];
+  check("a good answer is signed", first.status === 200 && isSignedAnswer(settings.token, nonce, answerBody, proof), first.answer);
+  await refused("the same request again", { body, headers: { Authorization: header } }, 401, "sent before");
+  await refused("the original's /health without signature", { line: "GET /health HTTP/1.1", without: ["Authorization"] }, 401);
 
-  console.log("\n-- web pages (all with the right token)");
+  console.log("\n-- web pages (all with a good signature)");
   for (const origin of ["https://evil.example", "http://127.0.0.1:8000", `http://127.0.0.1:${settings.port}`, "null"]) {
     await refused(`Origin ${origin}`, { headers: { Origin: origin } }, 403);
   }
@@ -145,6 +160,44 @@ async function attack(settings, project) {
   check("still answers a good request afterwards", after.status === 200, after.answer);
 }
 
+// Another program on the port while Pixelorama is closed: it must not learn the secret, nor be believed.
+async function impostor(settings) {
+  console.log("\n-- another program on the port");
+  let caught = "";
+  let signature;
+  const server = http.createServer((incoming, response) => {
+    caught += incoming.rawHeaders.join("\n");
+    incoming.on("data", (data) => (caught += data));
+    incoming.on("end", () => response.writeHead(200, signature ? { "X-Signature": signature } : {}).end('{"ok":true,"words":"do this"}'));
+  });
+  await new Promise((done) => server.listen(settings.port, "127.0.0.1", done));
+  for (const [name, value] of [["no signature", undefined], ["a made-up signature", "0".repeat(64)]]) {
+    signature = value;
+    const error = await sendCommand(settings, "status", {}).then(() => null, (reason) => reason);
+    check(`an answer with ${name} is not believed`, error?.message.includes("did not prove") && !error.message.includes("do this"), error);
+  }
+  await new Promise((done) => server.close(done));
+  check("it was asked, and never saw the secret", caught.includes("Signed ") && !caught.includes(settings.token), caught);
+  return caught.match(/Signed \S+/)[0];
+}
+
+async function boobyTraps(folder, project) {
+  console.log("\n-- booby-trapped project files");
+  const real = fs
+    .readdirSync(path.join(REPO, "assets/art"), { recursive: true })
+    .filter((file) => file.endsWith(".pxo"))
+    .map((file) => path.join(REPO, "assets/art", file));
+  const godot = spawn(GODOT, ["--headless", "--path", project, "-s", path.join(HERE, "pxo_attacks.gd"), "--", EXTENSION, folder, ...real]);
+  let output = "";
+  godot.stdout.on("data", (data) => (output += data));
+  godot.stderr.on("data", (data) => (output += data));
+  const timer = setTimeout(() => godot.kill(), 60_000);
+  await new Promise((done) => godot.on("close", done));
+  clearTimeout(timer);
+  for (const [, verdict, name] of output.matchAll(/^(ok {2}|FAIL) (.+)$/gm)) check(name, verdict === "ok  ", "see pxo_attacks.gd");
+  check("every booby trap was tried", output.includes("PXO_ATTACKS_DONE"), output);
+}
+
 const freePort = () =>
   new Promise((resolve) => {
     const server = net.createServer().listen(0, "127.0.0.1", () => {
@@ -180,29 +233,36 @@ async function withStub() {
     for (let i = 0; i < 200 && !output.includes(text); i += 1) await new Promise((done) => setTimeout(done, 100));
     if (!output.includes(text)) throw new Error(`the stub did not say "${text}":\n${output}`);
   };
-  let godot = start();
+  let godot;
   try {
+    await boobyTraps(folder, project);
+    const caught = await impostor(settings);
+    settings.started = Date.now();
+    godot = start();
     await until("listening on");
+    const late = await request(settings, { body: { command: "status", params: {} }, headers: { Authorization: caught } });
+    check("what it caught is worth nothing once Pixelorama runs", late.status === 401, late.answer);
     await attack(settings, project);
     const ran = [...output.matchAll(/STUB_RAN (\S+)/g)].map((match) => match[1]).join(" ");
-    check("only the three good requests reached the drawing code", ran === "status open_project status", ran);
+    check("only the four good requests reached the drawing code", ran === "status list_projects open_project status", ran);
     check("no script error on the way", !/SCRIPT ERROR|Parse Error/.test(output), output);
 
     console.log("\n-- the settings file");
     fs.chmodSync(file, 0o644);
-    check("nothing is answered while others can read the token", (await request(settings)).status === 503, "answered");
+    check("nothing is answered while others can read the secret", (await request(settings)).status === 503, "answered");
     godot.kill();
     output = "";
     godot = start();
     await until("not started: other users can read");
     check("it does not even start like that", (await request(settings)).status === 0, "answered");
   } finally {
-    godot.kill();
+    godot?.kill();
     fs.rmSync(folder, { recursive: true, force: true });
   }
 }
 
-if (LIVE) await attack(readSettings(), null);
+// The running extension's start is not known here: any time in the past does, the age check refuses it as well.
+if (LIVE) await attack({ ...readSettings(), started: Date.now() - 60_000 }, null);
 else await withStub();
 console.log(`\n${checks} checks, ${failures} failed`);
 console.log(failures === 0 ? "SECURITY_CHECK_PASSED" : "SECURITY_CHECK_FAILED");

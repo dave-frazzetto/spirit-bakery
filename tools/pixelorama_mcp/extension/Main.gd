@@ -21,6 +21,10 @@ class Client:
 	var received := PackedByteArray()
 	var body_from: int = -1
 	var body_length: int = 0
+	var body_hash: String = ""
+	## Both set once the request has proved itself; from then on the answers are signed.
+	var token: String = ""
+	var nonce: String = ""
 	var answer := PackedByteArray()
 	var last_msec: int = Time.get_ticks_msec()
 
@@ -33,6 +37,9 @@ var _server := TCPServer.new()
 var _port: int = 0
 var _table: RefCounted = null
 var _clients: Array[Client] = []
+var _started_msec: int = 0
+## Nonce of a good request -> when it came; kept as long as its signature is young enough to be sent again.
+var _nonces: Dictionary[String, int] = {}
 
 
 func _enter_tree() -> void:
@@ -57,6 +64,7 @@ func _ready() -> void:
 	if _server.listen(_port, "127.0.0.1") != OK:
 		push_error(TAG + "not started: port %d is taken" % _port)
 		return
+	_started_msec = RequestGuard.now_msec()
 	print(TAG + "listening on 127.0.0.1:%d" % _port)
 
 
@@ -120,10 +128,17 @@ func _receive(client: Client) -> void:
 		config = BridgeConfig.new(config_path)
 		if not _usable(client, config):
 			return
-		var verdict: Dictionary = RequestGuard.check_head(client.received.slice(0, end), _port, config.token)
+		var verdict: Dictionary = RequestGuard.check_head(client.received.slice(0, end), _port, config.token,
+				_started_msec)
 		if verdict.status != 0:
 			_answer(client, verdict.status, {"ok": false, "error": verdict.error})
 			return
+		if _seen(verdict.nonce):
+			_answer(client, 401, {"ok": false, "error": "sent before"})
+			return
+		client.token = config.token
+		client.nonce = verdict.nonce
+		client.body_hash = verdict.body_hash
 		client.body_from = end + 4
 		client.body_length = verdict.length
 	if client.received.size() < client.body_from + client.body_length:
@@ -133,12 +148,27 @@ func _receive(client: Client) -> void:
 		if not _usable(client, config):
 			return
 	var body: PackedByteArray = client.received.slice(client.body_from, client.body_from + client.body_length)
+	if RequestGuard.hash_of(body) != client.body_hash:
+		_answer(client, 401, {"ok": false, "error": "not the signed body"})
+		return
 	var asked: Dictionary = _table.check(body, config.project_root)
 	if asked.has("error"):
 		_answer(client, 400, {"ok": false, "error": asked.error})
 		return
 	var result: Dictionary = commands.run(asked.command, asked.params)
 	_answer(client, 400 if result.has("error") else 200, {"ok": not result.has("error")}.merged(result))
+
+
+func _seen(nonce: String) -> bool:
+	var now: int = Time.get_ticks_msec()
+	for old: String in _nonces.keys():
+		# Twice the age: a signature may also lie that much in the future.
+		if now - _nonces[old] > 2 * RequestGuard.MAX_AGE_MSEC:
+			_nonces.erase(old)
+	if _nonces.has(nonce):
+		return true
+	_nonces[nonce] = now
+	return false
 
 
 func _usable(client: Client, config: BridgeConfig) -> bool:
@@ -162,6 +192,8 @@ func _answer(client: Client, status: int, data: Dictionary) -> void:
 	var body: PackedByteArray = JSON.stringify(data).to_utf8_buffer()
 	var head: String = "HTTP/1.1 %d %s\r\n" % [status, REASONS.get(status, "Error")]
 	head += "Content-Type: application/json\r\nX-Content-Type-Options: nosniff\r\nCache-Control: no-store\r\n"
+	if not client.token.is_empty():
+		head += "X-Signature: %s\r\n" % RequestGuard.sign_answer(client.token, client.nonce, body)
 	head += "Content-Length: %d\r\nConnection: close\r\n\r\n" % body.size()
 	client.answer = head.to_utf8_buffer() + body
 	client.last_msec = Time.get_ticks_msec()
