@@ -111,10 +111,9 @@ func test_a_third_of_the_reward_pool_are_spenders() -> void:
 	assert_true(spenders * 3 >= pool.size(), "%d spenders of %d pool cards" % [spenders, pool.size()])
 
 
-## PRD new-moonlight-meter FR-8, FR-13: only resolutions fill the meter, so no card adds Moonlight (played with the meter's
-## own gain off, it stays empty), and the starter deck holds no spender.
-## Rule: a card that uses Moonlight asks the price of its mana cost, and never more than the meter holds.
-func test_every_moonlight_cost_follows_the_card_cost_and_fits_the_meter() -> void:
+## Rule: a Moonlight price is valid and the meter can hold it. 1 / 3 / 6 by card cost is only the default
+## ([method CardData.moonlight_price]); a card may be priced by hand.
+func test_every_moonlight_cost_is_valid_and_fits_the_meter() -> void:
 	var settings := load("res://data/combat/combat_settings.tres") as CombatSettings
 	for card: CardData in _cards():
 		var asks: Array[int] = []
@@ -124,11 +123,13 @@ func test_every_moonlight_cost_follows_the_card_cost_and_fits_the_meter() -> voi
 			if effect is SpendMoonlightEffect:
 				asks.append((effect as SpendMoonlightEffect).cost)
 		for ask: int in asks:
-			assert_eq(ask, CardData.moonlight_price(card.cost), "%s asks the price of its cost" % card.resource_path)
+			assert_gte(ask, 1, "%s asks a price" % card.resource_path)
 			if settings.moonlight_cap > 0:
 				assert_lte(ask, settings.moonlight_cap, "%s fits the meter" % card.resource_path)
 
 
+## PRD new-moonlight-meter FR-8, FR-13: only resolutions fill the meter, so no card adds Moonlight (played with the meter's
+## own gain off, it stays empty), and the starter deck holds no spender.
 func test_no_card_adds_moonlight_and_the_starter_deck_holds_no_spender() -> void:
 	var enc: EncounterData = _encounters()[0]
 	for card: CardData in _cards():
