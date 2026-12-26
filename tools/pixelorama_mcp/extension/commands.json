@@ -1,0 +1,133 @@
+{
+	"status": {
+		"description": "Is Pixelorama running and which art folders may be read and written.",
+		"params": {}
+	},
+	"list_projects": {
+		"description": "The projects open in Pixelorama. Only those marked `claude` (made or opened through this connector) can be drawn on; the others belong to the owner.",
+		"params": {}
+	},
+	"new_project": {
+		"description": "Create an empty, transparent project in a new tab. Returns its `project` handle, needed by every other command.",
+		"params": {
+			"name": {"type": "name", "required": true, "description": "Letters, digits, _ and -."},
+			"width": {"type": "integer", "min": 1, "max": 1024, "required": true, "description": "Pixels (32 per metre)."},
+			"height": {"type": "integer", "min": 1, "max": 1024, "required": true, "description": "Pixels (32 per metre)."}
+		}
+	},
+	"open_project": {
+		"description": "Open a .pxo from an art folder as a COPY in a new tab. The file itself is not changed, and cannot be saved over unless this connector wrote it since Pixelorama started.",
+		"params": {
+			"path": {"type": "read_path", "extensions": ["pxo"], "required": true, "description": "Relative to the game repo, e.g. assets/art/dungeon/props/bone_pile.pxo"}
+		}
+	},
+	"project_info": {
+		"description": "Size, layers (bottom first), frames, tags and unsaved changes of a project.",
+		"params": {
+			"project": {"type": "handle", "required": true, "description": "Handle from new_project, open_project or list_projects."}
+		}
+	},
+	"add_layer": {
+		"description": "Add a layer on top.",
+		"params": {
+			"project": {"type": "handle", "required": true, "description": "Project handle."},
+			"name": {"type": "name", "required": true, "description": "Letters, digits, _ and -."}
+		}
+	},
+	"set_layer_visible": {
+		"description": "Show or hide a layer. Hidden layers are left out of exports.",
+		"params": {
+			"project": {"type": "handle", "required": true, "description": "Project handle."},
+			"layer": {"type": "integer", "min": 0, "max": 63, "required": true, "description": "0 is the bottom layer."},
+			"visible": {"type": "boolean", "required": true, "description": "Shown or hidden."}
+		}
+	},
+	"add_frame": {
+		"description": "Add a frame at the end, empty or a copy of another frame.",
+		"params": {
+			"project": {"type": "handle", "required": true, "description": "Project handle."},
+			"copy_of": {"type": "integer", "min": 0, "max": 199, "description": "Frame to copy, from 0. Left out: an empty frame."}
+		}
+	},
+	"add_tag": {
+		"description": "Name a range of frames (an animation).",
+		"params": {
+			"project": {"type": "handle", "required": true, "description": "Project handle."},
+			"name": {"type": "name", "required": true, "description": "Letters, digits, _ and -."},
+			"from_frame": {"type": "integer", "min": 0, "max": 199, "required": true, "description": "First frame, from 0."},
+			"to_frame": {"type": "integer", "min": 0, "max": 199, "required": true, "description": "Last frame, included."}
+		}
+	},
+	"draw_grid": {
+		"description": "Draw a block of pixels from rows of characters, one character per pixel. The best way to draw. A space leaves the pixel as it is; a character whose colour is \"erase\" clears it.",
+		"params": {
+			"project": {"type": "handle", "required": true, "description": "Project handle."},
+			"layer": {"type": "integer", "min": 0, "max": 63, "required": true, "description": "0 is the bottom layer."},
+			"frame": {"type": "integer", "min": 0, "max": 199, "required": true, "description": "From 0."},
+			"x": {"type": "integer", "min": 0, "max": 1023, "required": true, "description": "Left column of the block."},
+			"y": {"type": "integer", "min": 0, "max": 1023, "required": true, "description": "Top row of the block."},
+			"colours": {"type": "colour_map", "required": true, "description": "Character -> palette colour: its name in the palette file, its #rrggbb, #rrggbbaa for a see-through one, or \"erase\"."},
+			"rows": {"type": "rows", "max": 1024, "required": true, "description": "Rows top to bottom, each a string of single characters."}
+		}
+	},
+	"fill_rect": {
+		"description": "Fill a rectangle with one palette colour, or clear it.",
+		"params": {
+			"project": {"type": "handle", "required": true, "description": "Project handle."},
+			"layer": {"type": "integer", "min": 0, "max": 63, "required": true, "description": "0 is the bottom layer."},
+			"frame": {"type": "integer", "min": 0, "max": 199, "required": true, "description": "From 0."},
+			"x": {"type": "integer", "min": 0, "max": 1023, "required": true, "description": "Left."},
+			"y": {"type": "integer", "min": 0, "max": 1023, "required": true, "description": "Top."},
+			"width": {"type": "integer", "min": 1, "max": 1024, "required": true, "description": "Pixels."},
+			"height": {"type": "integer", "min": 1, "max": 1024, "required": true, "description": "Pixels."},
+			"colour": {"type": "colour", "required": true, "description": "Palette colour name, #rrggbb, #rrggbbaa or \"erase\"."}
+		}
+	},
+	"undo": {
+		"description": "Undo the last change of a project.",
+		"params": {
+			"project": {"type": "handle", "required": true, "description": "Project handle."}
+		}
+	},
+	"redo": {
+		"description": "Redo the last undone change of a project.",
+		"params": {
+			"project": {"type": "handle", "required": true, "description": "Project handle."}
+		}
+	},
+	"read_pixels": {
+		"description": "Read a block of one layer as rows of characters plus the colour of each character. A dot is transparent.",
+		"params": {
+			"project": {"type": "handle", "required": true, "description": "Project handle."},
+			"layer": {"type": "integer", "min": 0, "max": 63, "required": true, "description": "0 is the bottom layer."},
+			"frame": {"type": "integer", "min": 0, "max": 199, "required": true, "description": "From 0."},
+			"x": {"type": "integer", "min": 0, "max": 1023, "required": true, "description": "Left."},
+			"y": {"type": "integer", "min": 0, "max": 1023, "required": true, "description": "Top."},
+			"width": {"type": "integer", "min": 1, "max": 128, "required": true, "description": "Pixels."},
+			"height": {"type": "integer", "min": 1, "max": 128, "required": true, "description": "Pixels."}
+		}
+	},
+	"view": {
+		"description": "See a frame as a picture: visible layers flattened, enlarged with hard pixels.",
+		"params": {
+			"project": {"type": "handle", "required": true, "description": "Project handle."},
+			"frame": {"type": "integer", "min": 0, "max": 199, "required": true, "description": "From 0."},
+			"scale": {"type": "integer", "min": 1, "max": 16, "description": "Default 8."}
+		}
+	},
+	"save_project": {
+		"description": "Save as .pxo under assets/art. Refuses to replace a file this connector did not write itself, or that changed since: save under a new name then.",
+		"params": {
+			"project": {"type": "handle", "required": true, "description": "Project handle."},
+			"path": {"type": "write_path", "extensions": ["pxo"], "required": true, "description": "Relative to the game repo."}
+		}
+	},
+	"export_png": {
+		"description": "Export one frame at its true size as a PNG under assets/art. Same replacing rule as save_project.",
+		"params": {
+			"project": {"type": "handle", "required": true, "description": "Project handle."},
+			"frame": {"type": "integer", "min": 0, "max": 199, "required": true, "description": "From 0."},
+			"path": {"type": "write_path", "extensions": ["png"], "required": true, "description": "Relative to the game repo."}
+		}
+	}
+}
