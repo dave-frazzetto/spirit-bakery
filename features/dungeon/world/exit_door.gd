@@ -1,7 +1,8 @@
 @tool
 class_name ExitDoor
 extends Node3D
-## An exit door on a room's rim (SDD 4, 6): a freestanding gate ([GateView]), closed until its guard is beaten, then
+## An exit door in a room's far (north) wall, not rotated so it faces the camera (ADR
+## dungeon-doors-stand-on-the-far-wall-and-face-the-camera): a freestanding gate ([GateView]), closed until its guard is beaten, then
 ## walking into it takes the witch to the next room. Above it floats the same node
 ## icon as on the old 2D map ([MapNodeView]), so the player chooses knowing what is
 ## ahead. A door beyond the node's next-room count is unused: it draws nothing (the room lays its edge fog over its
@@ -12,8 +13,6 @@ const DEFAULT_GATE_SET := preload("res://data/dungeon/scenery/gate_set.tres")
 ## Metres the witch's centre may stand outside the trigger box and still count as inside (her own radius plus room
 ## to spare): the position check only rejects stale overlaps, it must not make the door harder to walk into.
 const TRIGGER_SLACK := 0.6
-## Height of the icon over a near (south) gate: low, or it would cover the witch walking up to it.
-const LOW_ICON_HEIGHT := 2.0
 
 ## Index into the map node's `next` list (and its guard's door_slot).
 @export var slot: int = 0
@@ -52,7 +51,7 @@ func _ready() -> void:
 	add_child(_body, false, Node.INTERNAL_MODE_FRONT)
 	_gate = GateView.new()
 	add_child(_gate, false, Node.INTERNAL_MODE_FRONT)
-	_gate.setup(gate_set if gate_set != null else DEFAULT_GATE_SET as GateSet, global_basis.z)
+	_gate.setup(gate_set if gate_set != null else DEFAULT_GATE_SET as GateSet)
 	_trigger = Area3D.new()
 	_trigger.collision_layer = 0
 	_trigger.collision_mask = WorldLayers.WITCH
@@ -80,13 +79,6 @@ func _ready() -> void:
 	_icon.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 	_icon.position = Vector3(0, icon_height, 0)
 	add_child(_icon, false, Node.INTERNAL_MODE_FRONT)
-	match _gate.get_view():
-		GateSide.View.SIDE:
-			# The tall side drawing would cut through the icon: draw the icon over it.
-			_icon.alpha_cut = SpriteBase3D.ALPHA_CUT_DISABLED
-			_icon.no_depth_test = true
-		GateSide.View.LOW:
-			_icon.position.y = minf(icon_height, LOW_ICON_HEIGHT)
 	if Engine.is_editor_hint():
 		_icon.visible = false
 	_refresh()

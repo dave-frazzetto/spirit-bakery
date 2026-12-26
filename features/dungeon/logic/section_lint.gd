@@ -99,6 +99,10 @@ static func _check_roles(info: SectionInfo, problems: PackedStringArray) -> void
 		for door: SectionInfo.Door in info.doors:
 			if not door.has_guard:
 				problems.append("the door of slot %d has no guard (a WorldEnemy GUARD with the same door_slot)" % door.local_slot)
+			if not door.faces_camera():
+				problems.append("the door of slot %d does not face the camera (it stands on the far, north wall, not rotated)" % door.local_slot)
+			elif _in_floor(info, door.pos + SectionInfo.step(SectionInfo.Dir.NORTH)):
+				problems.append("the door of slot %d is not on the far (north) wall: there is floor behind it" % door.local_slot)
 	elif not info.doors.is_empty():
 		problems.append("only a door section has an ExitDoor")
 	if info.has_role("feature") != info.has_feature:

@@ -40,14 +40,15 @@ static func slot(x: float, z: float, flag: bool = false, always: bool = false) -
 	return s
 
 
-## A door bay whose socket faces [param socket_dir]: the door stands in the opposite wall.
-static func door_bay(id: String, socket_dir: int) -> SectionInfo:
+## A door bay whose socket faces [param socket_dir], its door in the wall on the [param door_dir] side (the far wall,
+## the only one the checks accept).
+static func door_bay(id: String, socket_dir: int, door_dir: int = SectionInfo.Dir.NORTH) -> SectionInfo:
 	var info: SectionInfo = make(id, ["door"] as Array[String], Vector2(10, 10), [[socket_dir, 0]])
-	var inward: Vector2 = -SectionInfo.step(socket_dir)
+	var outward: Vector2 = SectionInfo.step(door_dir)
 	var door := SectionInfo.Door.new()
-	door.pos = inward * 4.75
-	door.front = inward * 4.75 - inward * 1.8
-	door.guard_pos = inward * 4.75 - inward * 1.6
+	door.pos = outward * 4.75
+	door.front = outward * 2.95
+	door.guard_pos = outward * 3.15
 	door.has_guard = true
 	info.doors.append(door)
 	return info
@@ -89,7 +90,7 @@ static func chamber(id: String, socket_dir: int, optionals: int = 2) -> SectionI
 	return info
 
 
-## A library with every role in every direction (all sockets 6 wide).
+## A library with every role in every direction, but no door bay entered from the north (all sockets 6 wide).
 static func infos() -> Array[SectionInfo]:
 	var out: Array[SectionInfo] = []
 	var entry: SectionInfo = make("entry", ["entry"] as Array[String], Vector2(10, 10),
@@ -114,7 +115,8 @@ static func infos() -> Array[SectionInfo]:
 	out.append(hub)
 	for d: int in 4:
 		out.append(chamber("chamber_%d" % d, d))
-		out.append(door_bay("door_%d" % d, d))
+		if d != SectionInfo.Dir.NORTH:
+			out.append(door_bay("door_%d" % d, d))
 		out.append(feature_chamber("feature_%d" % d, d))
 		out.append(boss_hall("boss_%d" % d, d))
 		out.append(den("den_%d" % d, d))
