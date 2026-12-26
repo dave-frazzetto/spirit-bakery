@@ -68,8 +68,8 @@ func _rebuild() -> void:
 			_add_part("tea", Vector2(0.8, 0.7), Color(0.55, 0.4, 0.3), PlaceholderPainter.Decoration.TEA, Vector3(-1.6, 0, 0.4))
 			_add_part("pastries", Vector2(1.1, 0.6), Color(0.6, 0.35, 0.45), PlaceholderPainter.Decoration.PASTRIES, Vector3(1.75, 0, 0.4))
 		MapNodeData.Kind.CAULDRON:
-			# Witch purple dark, like every cauldron's brew (green is for bad things).
-			_add_part("cauldron", Vector2(1.9, 1.5), Color(0.169, 0.106, 0.302), PlaceholderPainter.Decoration.BUBBLES, Vector3.ZERO)
+			# Green dark, like every cauldron's brew.
+			_add_part("cauldron", Vector2(1.9, 1.5), Color(0.059, 0.29, 0.271), PlaceholderPainter.Decoration.BUBBLES, Vector3.ZERO)
 		MapNodeData.Kind.ALTAR:
 			_add_part("altar", Vector2(2.0, 1.4), Color(0.55, 0.52, 0.55), PlaceholderPainter.Decoration.BLOOD, Vector3.ZERO)
 		MapNodeData.Kind.SHOP:

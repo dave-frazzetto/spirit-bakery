@@ -1,7 +1,7 @@
 ---
 type: Product Requirements Document
 title: Pastry Time heat and stir
-description: Pastry Time as one hold-two-gauges bake per plan slot (Heat by presses, Stir by circling), Baked or Jinxed, no clock, no bonus; a bake per recipe; green marks bad things
+description: Pastry Time as one hold-two-gauges bake per plan slot (Heat by presses, Stir by circling), Baked or Jinxed, no clock, no bonus; a bake per recipe; red marks the jinx, the brew is green
 tags: []
 generated:
   by: arkouda/0.8.0
@@ -9,7 +9,7 @@ generated:
 status: draft
 lifecycle: draft
 owner: []
-decisions: [pastry-time-is-a-two-gauge-hold-per-plan-slot-baked-or-jinxed-with-no-clock, green-marks-bad-things-purple-and-white-are-the-witch-s]
+decisions: [pastry-time-is-a-two-gauge-hold-per-plan-slot-baked-or-jinxed-with-no-clock, red-marks-the-parasite-and-danger-green-is-the-brew-purple-and-white-are-the-witch-s]
 ---
 
 # Pastry Time heat and stir
@@ -61,13 +61,13 @@ at once: a tap rhythm (Heat) and a circling motion (Stir).
   touch); the bake's `check` field warns in the Inspector. Every recipe is about as easy and
   as short as the Plain Bun (wide zones, slow sinking); they differ lightly, in where the zones sit and the ring.
 - FR-10: Feedback is on the cauldron: the ring, a harder boil and a rising hum while it fills; a fire flare per press;
-  the ladle follows the stirring; in the jinx range green bleeds into the brew, green smoke rises, the gauge in trouble
-  shakes and flashes red and a hiss plays; a jinxed batch turns the cauldron green with a sour note; a baked one flashes the ring.
-- FR-11: The results screen lists one row per slot (icon, amount, Baked or Jinxed, a jinxed one with the green wisp).
-  A shift with no jinxed slot celebrates (confetti, fireworks without green, jingle); with one it does not, and a
-  "Green smoke" note explains the jinxed pastries.
+  the ladle follows the stirring; in the jinx range red bleeds into the green brew, red smoke rises, the gauge in trouble
+  shakes and flashes red and a hiss plays; a jinxed batch turns the cauldron red with a sour note; a baked one flashes the ring.
+- FR-11: The results screen lists one row per slot (icon, amount, Baked or Jinxed, a jinxed one with the red wisp).
+  A shift with no jinxed slot celebrates (confetti, fireworks without red, jingle); with one it does not, and a
+  "Red smoke" note explains the jinxed pastries.
 - FR-12: Obi's first Pastry Time lines (and the touch variant) and the hints under the stage teach the two inputs.
-- FR-13: Colours follow ADR `green-marks-bad-things-purple-and-white-are-the-witch-s`. On each gauge the zone is green,
+- FR-13: Colours follow ADR `red-marks-the-parasite-and-danger-green-is-the-brew-purple-and-white-are-the-witch-s`. On each gauge the zone is green,
   the jinx range red, the rest dim and the marker white with a dark outline.
 
 ## Non-Goals

@@ -6,8 +6,9 @@ tags: []
 generated:
   by: arkouda/0.8.0
   at: 2026-12-25T15:43:01Z
-status: stable
-lifecycle: accepted
+status: deprecated
+lifecycle: superseded
+superseded_by: red-marks-the-parasite-and-danger-green-is-the-brew-purple-and-white-are-the-witch-s
 deciders: []
 ---
 
@@ -15,7 +16,7 @@ deciders: []
 
 ## Status
 
-Accepted
+Superseded by `red-marks-the-parasite-and-danger-green-is-the-brew-purple-and-white-are-the-witch-s` (red is the parasite's colour, the brew is green again; the gauges' green good, red danger stays).
 
 ## Context
 

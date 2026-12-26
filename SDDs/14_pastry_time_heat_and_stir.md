@@ -171,6 +171,8 @@ Same Pastry Time scene, same music, same title, same recipe header and ingredien
 
 ## Colour rule: green is bad
 
+> Superseded (Trello #125, #126; ADR `red-marks-the-parasite-and-danger-green-is-the-brew-purple-and-white-are-the-witch-s`): the brew is green again, the jinx, its wisp and the Substance are red. Read "green" as "red" for the jinx in this document.
+
 Green is the enemies’ colour and becomes the project’s colour for bad things. Purple and white are the witch’s.
 
 - Jinx smoke in Pastry Time: green (today smoke_color is purple).

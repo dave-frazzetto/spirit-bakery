@@ -3,11 +3,15 @@ extends Label
 ## A floating number ("-6", "+4 block") that drifts up and fades out, then frees itself.
 
 
-## Starts the animation. [param duration] <= 0 frees the popup at once (instant playback).
-func start(popup_text: String, popup_color: Color, duration: float, rise: float = 70.0) -> void:
+const DEFAULT_OUTLINE := Color(0, 0, 0, 0.9)
+
+
+## Starts the animation. [param duration] <= 0 frees the popup at once (instant playback). A dark [param popup_color]
+## needs a light [param outline] to be read.
+func start(popup_text: String, popup_color: Color, duration: float, outline: Color = DEFAULT_OUTLINE, rise: float = 70.0) -> void:
 	text = popup_text
 	add_theme_color_override(&"font_color", popup_color)
-	add_theme_color_override(&"font_outline_color", Color(0, 0, 0, 0.9))
+	add_theme_color_override(&"font_outline_color", outline)
 	if duration <= 0.0:
 		queue_free()
 		return

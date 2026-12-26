@@ -8,7 +8,7 @@ extends Control
 ## is no clock and no way to skip a bake. Then the results screen.
 ##
 ## Charge and jinx are shown on the cauldron itself: a ring of light around its rim, a harder boil and a rising hum while
-## it fills; green bleeding into the brew, green smoke, a hiss and the gauge in trouble shaking while the jinx builds.
+## it fills; red bleeding into the brew, red smoke, a hiss and the gauge in trouble shaking while the jinx builds.
 ## Touch mode: the [FirePad] (a tap is a press) and the [StirPad] (circle it; the ladle follows) in the bottom corners,
 ## each following its own finger; the mouse does not stir there.
 ##
@@ -60,9 +60,9 @@ static var auto_finish_status: CauldronBake.Status = CauldronBake.Status.RUNNING
 @export var baked_text: String = "Baked!"
 @export var jinxed_text: String = "Jinxed!"
 @export var baked_color: Color = Color(1.0, 0.85, 0.45)
-@export var jinxed_color: Color = Color(0.5, 0.86, 0.42)
-## The smoke of a jinxed bake: green is bad (SDD 14).
-@export var smoke_color: Color = Color(0.32, 0.66, 0.26, 0.85)
+@export var jinxed_color: Color = Color(1.0, 0.541, 0.4)
+## The smoke of a jinxed bake: red is bad (Parasite red base).
+@export var smoke_color: Color = Color(0.878, 0.251, 0.227, 0.85)
 @export var dust_color: Color = Color(0.95, 0.92, 1.0, 0.7)
 ## Label of the game menu's scene action that leaves without baking.
 @export var abandon_text: String = "Abandon the shift"

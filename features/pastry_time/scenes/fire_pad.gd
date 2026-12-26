@@ -2,7 +2,7 @@ class_name FirePad
 extends BakeTouchPad
 ## The Fire pad, bottom left in touch mode (SDD 14): every tap is one press of heat, and its little fire flares.
 
-## Attack red base, moonlight yellow base and light.
+## Parasite red base, moonlight yellow base and light.
 @export var flame_color: Color = Color(0.878, 0.251, 0.227)
 @export var flame_mid_color: Color = Color(1.0, 0.824, 0.247)
 @export var flame_core_color: Color = Color(1.0, 0.949, 0.651)

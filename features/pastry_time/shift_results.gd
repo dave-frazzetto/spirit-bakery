@@ -29,7 +29,7 @@ const ITEM_ICON: PackedScene = preload("res://core/ui/item_icon.tscn")
 @export_group("Text")
 @export var total_format: String = "Total: %d pastries added to your shelves"
 ## Note when a slot was jinxed; {n} is the number of jinxed pastries.
-@export var jinxed_note_format: String = "Green smoke: jinxed pastries (x{n}). Most guests will hate them, a few will love them and pay double."
+@export var jinxed_note_format: String = "Red smoke: jinxed pastries (x{n}). Most guests will hate them, a few will love them and pay double."
 ## Banner text of a clean shift, and of one with a jinxed slot.
 @export var banner_clean: String = "Baked!"
 @export var banner_jinxed: String = "Jinxed!"
@@ -39,17 +39,17 @@ const ITEM_ICON: PackedScene = preload("res://core/ui/item_icon.tscn")
 @export var compost_fridge_note: String = "The fridge keeps your leftover ingredients fresh: nothing went to the compost bin."
 ## Colour of the upgrade note (matches [member YieldRow.upgrade_color]).
 @export var upgrade_note_color: Color = Color(0.6, 0.85, 1.0)
-## Colour of the jinxed note.
-@export var jinxed_note_color: Color = Color(0.62, 0.9, 0.52)
+## Colour of the jinxed note (Parasite red light).
+@export var jinxed_note_color: Color = Color(1.0, 0.541, 0.4)
 @export_group("Reveal")
 @export_range(0.05, 2.0) var banner_pop_sec: float = 0.4
 @export_range(0.0, 1.0) var line_gap_sec: float = 0.1
 @export_group("Banner")
 @export var clean_color: Color = Color(1.0, 0.78, 0.36)
 @export var clean_glow_color: Color = Color(1.0, 0.82, 0.4)
-@export var jinxed_banner_color: Color = Color(0.55, 0.86, 0.46)
+@export var jinxed_banner_color: Color = Color(0.878, 0.251, 0.227)
 @export_group("Celebration")
-## Colours of the fireworks: nothing good is drawn in green (SDD 14). Moonlight yellow, link pink, witch purple light,
+## Colours of the fireworks: no red, the jinx's colour. Moonlight yellow, link pink, witch purple light,
 ## Obi blue light, witch white.
 @export var firework_colors: Array[Color] = [Color(1.0, 0.824, 0.247), Color(0.961, 0.443, 0.675),
 	Color(0.765, 0.608, 0.941), Color(0.561, 0.827, 0.969), Color(0.91, 0.902, 0.961)]

@@ -14,6 +14,6 @@ display_name = "Strange Creature"
 sprite = ExtResource("6")
 sprite_frames = ExtResource("7")
 sprite_scale = 1.5625
-placeholder_color = Color(0.32, 0.5, 0.42, 1)
+placeholder_color = Color(0.6392157, 0.12156863, 0.2, 1)
 max_health = 18
 actions = Array[ExtResource("2")]([ExtResource("4"), ExtResource("5")])
