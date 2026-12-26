@@ -30,6 +30,8 @@ var w_enemy_health: float = 0.7
 var w_kill: float = 6.0
 ## Weight of the damage the enemies' next intents would deal (before the witch can block it).
 var w_next_threat: float = 0.4
+## Share of the Haunt damage still to come that counts as dealt.
+var w_haunt: float = 0.7
 ## How much an enemy's health (and kill bonus) is scaled by how dangerous it is: weight = 1 - w_threat_focus *
 ## (1 - its attack rate / the highest attack rate in the fight). With aiming the planner can put damage into any
 ## enemy; at 0 a point of health on a harmless back-row supporter counts as much as on the main attacker, and the
@@ -132,6 +134,10 @@ func _search(state: CombatEngine, path: Array[Dictionary]) -> void:
 			var sac: CombatEngine = state.clone()
 			sac.sacrifice_card(sac.hand.find(card))
 			_descend(sac, path, CombatAction.Type.SACRIFICE, card)
+	if state.health_sacrifice_useful():
+		var paid: CombatEngine = state.clone()
+		paid.sacrifice_health()
+		_descend(paid, path, CombatAction.Type.SACRIFICE_HEALTH, null)
 	var current: Combatant = state.aimed_enemy()
 	for card: CardData in aimable:
 		for t: int in state.enemies.size():
@@ -172,7 +178,8 @@ static func hand_signature(engine: CombatEngine) -> String:
 
 func _key(s: CombatEngine) -> String:
 	var parts: PackedStringArray = [hand_signature(s), str(s.mana), str(s.witch.health), str(s.witch.block), str(s.draw_pile.size()), "aim%d" % s.enemies.find(s.aimed_enemy()),
-			"d%d" % s.cost_discount, "x%d" % s.exile_pile.size(), "L%d" % s.moonlight_locked]
+			"d%d" % s.cost_discount, "x%d" % s.exile_pile.size(), "L%d" % s.moonlight_locked,
+			"f%d h%d r%d" % [s.fear, s.health_sacrifices, s.recent_loss]]
 	parts.append(_statuses_key(s.witch))
 	for e: Combatant in s.enemies:
 		# Statuses (sleep, tempt, frail), attack bonus, shield charges, phase and intent are part of the state: a play
@@ -212,6 +219,8 @@ func _evaluate(state: CombatEngine) -> float:
 		top_rate = maxf(top_rate, attack_rate(foe))
 	for foe: Combatant in sim.enemies:
 		score -= w_enemy_health * _threat_weight(foe, top_rate) * (foe.health + foe.block + w_shield_hp * foe.shield_charges)
+		# Haunt still to come counts for part of what it will take (0 without Haunt).
+		score += w_haunt * w_enemy_health * _threat_weight(foe, top_rate) * HauntStatus.pending_on(foe)
 		var next_damage: int = sim.intent_damage(foe) + sim.intent_poison(foe)
 		threat += next_damage
 		score -= w_next_threat * next_damage

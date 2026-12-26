@@ -10,6 +10,7 @@ const OUT_DIR := "res://assets/art/statuses/"
 const SIZE := 128
 const SUPERSAMPLE := 4
 const Canvas := preload("res://tools/art/icon_canvas.gd")
+const ArtPalette := preload("res://tools/art/art_palette.gd")
 
 ## Thick outline of every flat icon.
 const FD := 3.4
@@ -42,7 +43,7 @@ func _init() -> void:
 	var icons: Dictionary = {
 		"frail": _flat_frail, "poison": _flat_poison, "sleep": _flat_sleep, "rally": _flat_rally, "recoil": _flat_recoil,
 		"tempted": _flat_sword.bind("tempted", false), "craving": _flat_sword.bind("craving", true),
-		"moonlight": _moon_orb,
+		"moonlight": _moon_orb, "haunt": _flat_haunt,
 	}
 	for id: String in icons:
 		var path: String = OUT_DIR + id + ".png"
@@ -66,6 +67,24 @@ func _moon_orb() -> Image:
 
 
 #region Icons
+## Haunt: a little ghost with hollow eyes, in the colours of the project palette only.
+func _flat_haunt() -> Image:
+	var palette := ArtPalette.new()
+	var body: Color = palette.named("Witch white base")
+	var shade: Color = palette.named("Witch purple light")
+	var line: Color = palette.named("Witch purple dark")
+	var c := Canvas.new()
+	var sheet: PackedVector2Array = Canvas.ghost(Vector2(64, 64), 104.0)
+	c.fill(sheet, shade, 5.0, line)
+	c.fill_clip(Canvas.ellipse(Vector2(56, 50), Vector2(44, 52)), body, sheet)
+	for x: float in [48.0, 78.0]:
+		c.fill(Canvas.ellipse(Vector2(x, 54), Vector2(8.0, 12.0)), line)
+	c.fill(Canvas.ellipse(Vector2(63, 80), Vector2(7.0, 9.0)), line)
+	var image: Image = c.finish()
+	Canvas.snap(image, [body, shade, line])
+	return image
+
+
 ## Frail: a cracked shield with a snapped sword across it.
 func _flat_frail() -> Image:
 	var id := "frail"

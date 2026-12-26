@@ -50,7 +50,7 @@ func _init(owner_engine: CombatEngine, from: Combatant, rule: Targeting.Rule, se
 func runs(effect: CardEffect) -> bool:
 	if effect is SpendMoonlightEffect:
 		paid = false
-	if not effect.happens(replay) or (effect.if_paid and not paid):
+	if not effect.happens(replay) or (effect.if_paid and not paid) or (effect.unless_paid and paid):
 		return false
 	return effect.when == CardEffect.Condition.ALWAYS or effect.condition_allows(facts())
 
@@ -186,6 +186,11 @@ func _land(target: Combatant, amount: int, status: StatusEffect = null) -> bool:
 	event.blocked = lost_blocked.y
 	event.status = status
 	engine.record(event)
+	if target.is_witch:
+		engine.witch_lost(lost_blocked.x)
+		# Only enemy hits fill Fear: a status dealing damage and the witch's own cards (spores) do not.
+		if not source.is_witch and status == null and lost_blocked.x > 0:
+			engine.gain_fear(entry)
 	if not target.is_alive():
 		killed = killed or not target.is_witch
 		engine.handle_death(target)
@@ -219,12 +224,16 @@ func lose_block(target: Combatant) -> void:
 ## [param target] loses [param amount] health directly (Eclipse's halving, SDD 6 FR-21): no damage pipeline, no
 ## bonuses, ignores block. Records DAMAGE (blocked 0) and runs the death and phase-two checks.
 ## Shield charges never stop it and are not spent (SDD 6 FR-32: halving ignores them).
-func lose_health(target: Combatant, amount: int) -> void:
+func lose_health(target: Combatant, amount: int, status: StatusEffect = null) -> void:
 	if not target.is_alive() or engine.outcome != CombatEngine.Outcome.ONGOING:
 		return
 	var lost: int = clampi(amount, 0, target.health)
 	target.health -= lost
-	engine.record(_event(CombatEvent.Type.DAMAGE, target, lost))
+	var event: CombatEvent = _event(CombatEvent.Type.DAMAGE, target, lost)
+	event.status = status
+	engine.record(event)
+	if target.is_witch:
+		engine.witch_lost(lost)
 	if not target.is_alive():
 		engine.handle_death(target)
 	elif target.should_enter_phase_two():
@@ -308,7 +317,14 @@ func cleanse(target: Combatant) -> void:
 func heal(target: Combatant, amount: int) -> void:
 	if not target.is_alive():
 		return
-	engine.record(_event(CombatEvent.Type.HEAL, target, target.heal(amount)))
+	# Under Oni's rules the witch only gets back what she lost recently, and every heal uses that part up.
+	var limited: bool = target.is_witch and engine.heals_recent_loss_only()
+	if limited:
+		amount = mini(amount, engine.recent_loss)
+	var restored: int = target.heal(amount)
+	engine.record(_event(CombatEvent.Type.HEAL, target, restored))
+	if limited:
+		engine.set_recent_loss(engine.recent_loss - restored)
 
 
 ## Adds mana to the pool (the witch only, during her turn).

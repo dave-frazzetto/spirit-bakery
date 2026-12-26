@@ -56,6 +56,7 @@ const POPUP_SCENE: PackedScene = preload("res://features/combat/scenes/number_po
 @onready var _name_label: Label = %NameLabel
 @onready var _health_bar: ProgressBar = %HealthBar
 @onready var _health_label: Label = %HealthLabel
+@onready var _grey_part: ColorRect = %GreyPart
 @onready var _block_label: Label = %BlockLabel
 @onready var _status_row: IntentRow = %StatusRow
 @onready var _foot_box: VBoxContainer = %FootBox
@@ -150,7 +151,13 @@ func set_look(display_name: String, color: Color, texture: Texture2D = null) -> 
 	_body.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST if texture != null else CanvasItem.TEXTURE_FILTER_PARENT_NODE
 
 
-func show_health(health: int, max_health: int) -> void:
+## [param grey] (the witch under Oni's rules): health lost that a heal can still give back, shown after the fill.
+func show_health(health: int, max_health: int, grey: int = 0) -> void:
+	_grey_part.visible = grey > 0 and max_health > 0
+	if _grey_part.visible:
+		_grey_part.anchor_left = float(health) / max_health
+		_grey_part.anchor_right = float(mini(health + grey, max_health)) / max_health
+		_grey_part.tooltip_text = "Grey part (%d): health lost since you last ended a turn. Healing only refills this." % grey
 	_health_bar.max_value = max_health
 	_health_bar.value = health
 	_health_label.text = "%d / %d" % [health, max_health]
@@ -226,15 +233,19 @@ func _refresh_status_row() -> void:
 		var stacks: int = status.get("stacks", 1)
 		if status.get("shows_stacks", true):
 			part.amount = stacks
-			part.text = "%s (%d): %s Lasts until the end of its turn." % [status["name"], stacks, status["description"]]
+			part.text = "%s (%d): %s%s" % [status["name"], stacks, status["description"], _lasts_text(status)]
 			lines.append("%s %d" % [status["name"], stacks])
 		else:
-			part.text = "%s: %s Lasts until the end of its turn." % [status["name"], status["description"]]
+			part.text = "%s: %s%s" % [status["name"], status["description"], _lasts_text(status)]
 			lines.append(status["name"])
 		parts.append(part)
 	_status_text = "\n".join(lines)
 	_status_row.show_parts(parts, "")
 	_status_row.visible = not parts.is_empty()
+
+
+static func _lasts_text(status: Dictionary) -> String:
+	return "" if status.get("persists", false) else " Lasts until the end of its turn."
 
 
 ## The status lines shown right now (test API).

@@ -163,3 +163,11 @@ In a dungeon fight the stage is staged in depth (`features/dungeon/README.md`, "
 ## Juice (`scenes/juice/`)
 
 `CombatSfx` plays one sound per resolving ability (attack / block / utility by card kind or enemy intent, rising in pitch along the replay); sounds and volumes are `data/combat/combat_sfx.tres`, placeholder WAVs come from `tools/sfx/generate_combat_sfx.py`. `SequenceJuice` overlays the sequence column: glow from 2 cards, fire from 4, fireworks and shaking cards from 7 (thresholds and looks are exports on `sequence_juice.tscn`); its glow, fire and fireworks are the shared pieces in `core/ui/juice/` (also used by Pastry Time). ADR `combat-juice-ability-sfx-and-sequence-vfx-tiers`.
+
+## Familiar rules
+
+`CombatRequest.rules` (a `FamiliarRules`, from the deck) picks what a fight runs on; null is Obi's. Under Oni's
+(`data/combat/oni_rules.tres`): Fear replaces Moonlight (+1 per enemy hit that takes health; `SpendFearEffect`), health is
+paid for mana instead of sacrificing cards (`CombatEngine.sacrifice_health`, never below 1), and heals only refill
+`recent_loss`, the health lost since her last turn ended. Haunt (`HauntStatus`, `persists`) ticks at the start of its
+owner's turn. ADR `a-familiar-s-fight-rules-travel-with-its-deck-into-the-combat-request`.

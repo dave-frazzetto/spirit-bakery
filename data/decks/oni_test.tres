@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="DeckData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/card_data.gd" id="1_bc12i"]
+[ext_resource type="Resource" path="res://data/cards/oni/cold_fingers.tres" id="2_pi0cn"]
+[ext_resource type="Resource" path="res://data/cards/oni/scratch.tres" id="3_80awq"]
+[ext_resource type="Resource" path="res://data/cards/oni/pull_up_the_covers.tres" id="4_p173v"]
+[ext_resource type="Resource" path="res://data/cards/oni/chill_down_the_spine.tres" id="5_g1qx2"]
+[ext_resource type="Resource" path="res://data/cards/oni/looming_shadow.tres" id="6_3oi07"]
+[ext_resource type="Resource" path="res://data/cards/oni/sleep_paralysis.tres" id="7_m8hms"]
+[ext_resource type="Resource" path="res://data/cards/oni/stolen_warmth.tres" id="8_vl4cf"]
+[ext_resource type="Resource" path="res://data/combat/oni_rules.tres" id="9_g0vso"]
+[ext_resource type="Script" path="res://core/data_types/deck_data.gd" id="10_waxbr"]
+
+[resource]
+script = ExtResource("10_waxbr")
+display_name = "Oni test deck"
+cards = Array[ExtResource("1_bc12i")]([ExtResource("2_pi0cn"), ExtResource("2_pi0cn"), ExtResource("3_80awq"), ExtResource("3_80awq"), ExtResource("3_80awq"), ExtResource("4_p173v"), ExtResource("4_p173v"), ExtResource("4_p173v"), ExtResource("5_g1qx2"), ExtResource("5_g1qx2"), ExtResource("6_3oi07"), ExtResource("6_3oi07"), ExtResource("7_m8hms"), ExtResource("7_m8hms"), ExtResource("8_vl4cf"), ExtResource("8_vl4cf")])
+rules = ExtResource("9_g0vso")

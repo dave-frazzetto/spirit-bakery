@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/card_effect.gd" id="1_5x5ld"]
+[ext_resource type="Script" path="res://features/combat/effects/spend_fear_effect.gd" id="2_kqqyk"]
+[ext_resource type="Script" path="res://features/combat/effects/apply_status_effect.gd" id="3_y31jn"]
+[ext_resource type="Resource" path="res://data/statuses/haunt.tres" id="4_a4s7v"]
+[ext_resource type="Script" path="res://core/data_types/card_data.gd" id="5_5ta1n"]
+
+[sub_resource type="Resource" id="Resource_ua2f3"]
+script = ExtResource("2_kqqyk")
+target = 1
+
+[sub_resource type="Resource" id="Resource_xu7gj"]
+script = ExtResource("3_y31jn")
+status = ExtResource("4_a4s7v")
+stacks = 3
+unless_paid = true
+
+[sub_resource type="Resource" id="Resource_1f3ap"]
+script = ExtResource("3_y31jn")
+status = ExtResource("4_a4s7v")
+stacks = 5
+if_paid = true
+
+[resource]
+script = ExtResource("5_5ta1n")
+display_name = "Looming Shadow"
+description = "It gets bigger the longer you look."
+kind = 2
+school = 2
+cost = 1
+in_reward_pool = false
+effects = Array[ExtResource("1_5x5ld")]([SubResource("Resource_ua2f3"), SubResource("Resource_xu7gj"), SubResource("Resource_1f3ap")])

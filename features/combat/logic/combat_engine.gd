@@ -45,6 +45,15 @@ var second_wind_used: bool = false
 ## [member SequenceEntry.locked]; an entry leaving the sequence frees it, a break frees the locked room, the end of the
 ## turn empties the whole meter. MOONLIGHT_LOCKED tells the view.
 var moonlight_locked: int = 0
+## The familiar's fight rules ([member CombatRequest.rules]); null = Obi's. Set before [method start].
+var rules: FamiliarRules = null
+## Fear (Oni's meter): kept between turns, 0 at the start of each fight.
+var fear: int = 0
+## Health sacrifices made this turn (the price rises with each).
+var health_sacrifices: int = 0
+## Health the witch lost since she last ended a turn and has not healed back: the grey part of her bar. Only tracked when
+## [method heals_recent_loss_only].
+var recent_loss: int = 0
 
 var draw_pile: Array[CardData] = []
 var hand: Array[CardData] = []
@@ -85,6 +94,7 @@ static func from_request(request: CombatRequest, combat_settings: CombatSettings
 func setup_from_request(request: CombatRequest, combat_settings: CombatSettings = null) -> void:
 	setup(request.encounter, request.deck, request.health, request.max_health, request.rng_seed, combat_settings)
 	witch_passives = request.witch_passives
+	rules = request.rules
 
 
 ## Prepares state without starting (no events yet). Call [method start] next.
@@ -126,6 +136,8 @@ func start() -> void:
 		_end_fight(Outcome.WON)
 		return
 	_set_aim(enemies[0])
+	if sacrifices_health():
+		_record_sacrifice_price()
 	var start_ctx := EffectContext.new(self, enemies[0], Targeting.Rule.OPPONENT_FRONT)
 	for effect: CardEffect in encounter.start_effects:
 		if outcome == Outcome.ONGOING and effect != null:
@@ -220,7 +232,7 @@ func _pay_spend_gate(entry: SequenceEntry) -> void:
 	var cost: int = entry.card.spend_cost()
 	if cost < 0:
 		return
-	var paid: bool = spend_moonlight(cost, entry)
+	var paid: bool = entry.card.spend_gate().pay(self, entry)
 	entry.gate_evaluated = true
 	entry.gate_paid = paid
 	var resolved: CombatEvent = _witch_context(entry).make_event(CombatEvent.Type.GATE_RESOLVED, witch, cost)
@@ -249,6 +261,28 @@ func sacrifice_card(hand_index: int) -> bool:
 	return true
 
 
+## Gives up health for mana (Oni). The price rises with each use in a turn; it never takes the witch below 1 HP. It is
+## not a hit: block, Shield and on-hit reactions play no part, and it gives no Fear.
+func sacrifice_health() -> bool:
+	if not can_sacrifice_health():
+		return false
+	var price: int = health_price()
+	witch.health -= price
+	var event := CombatEvent.make(CombatEvent.Type.HEALTH_SACRIFICED)
+	event.source = witch
+	event.target = witch
+	event.amount = price
+	record(event)
+	health_sacrifices += 1
+	mana += rules.mana_per_sacrifice
+	witch_lost(price)
+	_record_sacrifice_price()
+	_record_mana()
+	idle_auto_ends = 0
+	_auto_end_if_stuck(false)
+	return true
+
+
 ## Ends the player turn: unused mana is lost (the pool refills to [member CombatSettings.mana_per_turn] next turn), the sequence clears, the whole hand is discarded (SDD 6 FR-6), end-of-turn status damage ticks on the witch (Poison; it can end the fight), her statuses expire (Moonlight too), every living enemy's block wears off, every living enemy acts front to back
 ## (its action resolves once, outside the sequence), then the next player turn starts (unless the fight ended).
 ## Pressing it counts as a player action for the auto end loop guard (see [member idle_auto_ends]).
@@ -269,6 +303,8 @@ func _end_turn() -> void:
 		_record_mana()
 	if cost_discount > 0:
 		set_cost_discount(0)
+	# The grey part is gone before Poison ticks and enemies act: what they take starts a new one.
+	set_recent_loss(0)
 	if not sequence.entries.is_empty():
 		var cleared := CombatEvent.make(CombatEvent.Type.SEQUENCE_CLEARED)
 		cleared.entries_removed = sequence.break_sequence()
@@ -345,7 +381,7 @@ func live_info(card: CardData) -> Dictionary:
 		position = sequence.entries.filter(func(e: SequenceEntry) -> bool: return not e.is_enemy()).size() + 1
 	var others: int = maxi(0, hand.size() - (1 if hand.has(card) else 0))
 	var info: Dictionary = condition_facts(witch)
-	info.merge({"living_enemies": enemies.size(), "position": position, "damage_notes": damage_notes(),
+	info.merge({"heals_recent_only": heals_recent_loss_only(), "living_enemies": enemies.size(), "position": position, "damage_notes": damage_notes(),
 			"block_factor": DamageCalc.block_factor(witch), "hand_others": others, "hits_stopped": hits_stopped})
 	return info
 
@@ -354,7 +390,7 @@ func live_info(card: CardData) -> Dictionary:
 ## ones (its place in the sequence, what it spent, what it killed) are added by the caller.
 func condition_facts(who: Combatant) -> Dictionary:
 	var aimed: Combatant = aimed_enemy()
-	var out: Dictionary = {"moonlight": moonlight(), "block": who.block, "half_health": who.health * 2 <= who.max_health,
+	var out: Dictionary = {"moonlight": moonlight(), "fear": fear, "block": who.block, "half_health": who.health * 2 <= who.max_health,
 			"tempted": enemies.filter(func(e: Combatant) -> bool: return e.is_tempted()).size()}
 	if aimed != null:
 		out["intent"] = intended_attack(aimed)
@@ -381,10 +417,99 @@ func can_sacrifice(hand_index: int) -> bool:
 	return sacrifice_unlocked() and _is_player_turn() and hand_index >= 0 and hand_index < hand.size()
 
 
-## Whether this fight allows sacrificing at all: the witch's passives say so (a lit star unlocks it, ADR
+## Whether this fight allows sacrificing CARDS at all: the witch's passives say so (a lit star unlocks it, ADR
 ## substance-lights-the-familiar-stars); a fight without passives (the combat test) is unrestricted.
 func sacrifice_unlocked() -> bool:
+	if sacrifices_health():
+		return false
 	return witch_passives == null or witch_passives.sacrifice_unlocked
+
+
+#region Familiar rules
+func uses_fear() -> bool:
+	return rules != null and rules.meter == FamiliarRules.Meter.FEAR
+
+
+func sacrifices_health() -> bool:
+	return rules != null and rules.sacrifice == FamiliarRules.Sacrifice.HEALTH
+
+
+func heals_recent_loss_only() -> bool:
+	return rules != null and rules.heals_recent_loss_only
+
+
+## The health the next sacrifice costs ([param ahead] more sacrifices from now); 0 when this fight has none.
+func health_price(ahead: int = 0) -> int:
+	if not sacrifices_health():
+		return 0
+	return rules.first_price + rules.price_step * (health_sacrifices + ahead)
+
+
+## Whether health can buy mana now: it must leave the witch at 1 HP or more.
+func can_sacrifice_health() -> bool:
+	return sacrifices_health() and _is_player_turn() and witch.health - health_price() >= 1
+
+
+## Whether buying mana with health would make some hand card affordable that is not now (bots never buy otherwise).
+func health_sacrifice_useful() -> bool:
+	if not can_sacrifice_health():
+		return false
+	var reach: int = mana + health_mana_available()
+	return hand.any(func(c: CardData) -> bool: return live_cost(c) > mana and live_cost(c) <= reach)
+
+
+## All the mana her health could still buy this turn, at the rising price.
+func health_mana_available() -> int:
+	if not sacrifices_health():
+		return 0
+	var health: int = witch.health
+	var bought: int = 0
+	while health - health_price(bought) >= 1:
+		health -= health_price(bought)
+		bought += 1
+	return bought * rules.mana_per_sacrifice
+
+
+## An enemy hit took health from the witch.
+func gain_fear(entry: SequenceEntry = null) -> void:
+	if uses_fear():
+		_set_fear(mini(fear + rules.fear_per_hit, rules.fear_cap), entry)
+
+
+## A spender pays [param amount] Fear: false and nothing taken when she has less. Spent Fear is gone.
+func spend_fear(amount: int, entry: SequenceEntry = null) -> bool:
+	if not uses_fear() or fear < amount:
+		return amount <= 0
+	_set_fear(fear - amount, entry)
+	return true
+
+
+func _set_fear(value: int, entry: SequenceEntry = null) -> void:
+	if value == fear:
+		return
+	fear = value
+	record(_witch_context(entry).make_event(CombatEvent.Type.FEAR_CHANGED, witch, fear))
+
+
+## The witch lost [param amount] health (any source): it joins the grey part.
+func witch_lost(amount: int) -> void:
+	if heals_recent_loss_only() and amount > 0:
+		set_recent_loss(recent_loss + amount)
+
+
+func set_recent_loss(value: int) -> void:
+	value = clampi(value, 0, witch.max_health - witch.health)
+	if value == recent_loss:
+		return
+	recent_loss = value
+	record(_witch_context(null).make_event(CombatEvent.Type.RECENT_LOSS_CHANGED, witch, recent_loss))
+
+
+func _record_sacrifice_price() -> void:
+	var event := CombatEvent.make(CombatEvent.Type.SACRIFICE_PRICE_CHANGED)
+	event.amount = health_price()
+	record(event)
+#endregion
 
 
 ## What playing [param card] would do right now.
@@ -450,6 +575,7 @@ func has_playable_card() -> bool:
 	if paw_charges > 0 and not hand.is_empty():
 		return true
 	var from_others: int = settings.sacrifice_mana * maxi(0, hand.size() - 1) if sacrifice_unlocked() else 0
+	from_others += health_mana_available()
 	for card: CardData in hand:
 		if live_cost(card) <= mana + from_others:
 			return true
@@ -473,6 +599,8 @@ func legal_actions() -> Array[CombatAction]:
 						out.append(CombatAction.make(CombatAction.Type.PLAY, i, enemy))
 		if can_sacrifice(i):
 			out.append(CombatAction.make(CombatAction.Type.SACRIFICE, i))
+	if can_sacrifice_health():
+		out.append(CombatAction.make(CombatAction.Type.SACRIFICE_HEALTH))
 	out.append(CombatAction.make(CombatAction.Type.END_TURN))
 	return out
 
@@ -713,6 +841,7 @@ func set_witch_health(value: int) -> void:
 	if is_over():
 		return
 	witch.health = clampi(value, 0, witch.max_health)
+	set_recent_loss(recent_loss)
 	if not witch.is_alive():
 		_end_fight(Outcome.LOST)
 
@@ -870,7 +999,7 @@ func moonlight_room() -> int:
 ## Only what fits in the room left ([method moonlight_room]: the cap minus free and locked) is kept; the rest is lost
 ## (MOONLIGHT_WASTED, amount = lost). Nothing happens for 0 or less. [param entry] is the sequence entry gaining it.
 func gain_moonlight(amount: int, entry: SequenceEntry = null) -> void:
-	if amount <= 0 or witch == null or not witch.is_alive():
+	if amount <= 0 or witch == null or not witch.is_alive() or uses_fear():
 		return
 	var kept: int = mini(amount, moonlight_room())
 	if kept < amount:
@@ -1142,6 +1271,9 @@ func _start_player_turn() -> void:
 	record(started)
 	mana = settings.mana_per_turn
 	_record_mana()
+	if health_sacrifices > 0:
+		health_sacrifices = 0
+		_record_sacrifice_price()
 	_clear_block(witch)
 	_expire_statuses(witch, true)
 	if witch_passives != null and witch_passives.turn_moonlight > 0:
@@ -1200,6 +1332,8 @@ func _tick_end_of_turn(who: Combatant) -> void:
 		event.status = status
 		event.text = status.display_name
 		record(event)
+		if who.is_witch:
+			witch_lost(lost)
 		if not who.is_alive():
 			handle_death(who)
 			if outcome != Outcome.ONGOING or not who.is_alive():
@@ -1231,6 +1365,9 @@ func _add_entry(entry: SequenceEntry) -> void:
 ## its turn ends and every status it has expires (SDD 6 FR-7): a status the witch gave it covers exactly this turn
 ## (Sleep = one skipped turn, Tempted = one tempted action); one it gained during this turn ends with it.
 func _enemy_act(enemy: Combatant) -> void:
+	_tick_haunt(enemy)
+	if outcome != Outcome.ONGOING or not enemy.is_alive():
+		return
 	if enemy.is_asleep():
 		var skipped := CombatEvent.make(CombatEvent.Type.TURN_SKIPPED)
 		skipped.target = enemy
@@ -1250,6 +1387,27 @@ func _enemy_act(enemy: Combatant) -> void:
 			enemy.advance_action()
 	_expire_statuses(enemy)
 	_record_intent(enemy)
+
+
+## Haunt at the start of [param enemy]'s turn, asleep or not: it loses health equal to the stack (not a hit), then the
+## stack halves. A death or phase-two cleanse on the way ends the tick there: a removed Haunt is never put back.
+func _tick_haunt(enemy: Combatant) -> void:
+	var haunt: StatusEffect = enemy.find_status_of(HauntStatus)
+	if haunt == null:
+		return
+	EffectContext.new(self, enemy, Targeting.Rule.SELF).lose_health(enemy, haunt.stacks, haunt)
+	if outcome != Outcome.ONGOING or not enemy.is_alive() or not enemy.statuses.has(haunt):
+		return
+	haunt.stacks = haunt.stacks >> 1
+	var type: CombatEvent.Type = CombatEvent.Type.STATUS_CHANGED
+	if haunt.stacks <= 0:
+		enemy.statuses.erase(haunt)
+		type = CombatEvent.Type.STATUS_EXPIRED
+	var event := CombatEvent.make(type)
+	event.target = enemy
+	event.status = haunt
+	event.amount = haunt.stacks
+	record(event)
 
 
 ## Every enemy with [member EnemyData.block_per_card_resolved] hardens when a player card resolves (replays too).
@@ -1396,6 +1554,10 @@ func clone(shuffle_draw_pile: bool = false) -> CombatEngine:
 	copy.paw_armed = paw_armed
 	copy.second_wind_used = second_wind_used
 	copy.moonlight_locked = moonlight_locked
+	copy.rules = rules
+	copy.fear = fear
+	copy.health_sacrifices = health_sacrifices
+	copy.recent_loss = recent_loss
 	if shuffle_draw_pile:
 		copy.rng.randomize()
 		copy._shuffle(copy.draw_pile)

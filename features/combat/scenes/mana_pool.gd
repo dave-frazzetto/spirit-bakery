@@ -3,7 +3,11 @@ extends CombatDropZone
 ## The player's mana pool (PRD `static-mana-pool`), bottom right: one orb per point of mana, filled for mana
 ## still available, plus "current / per turn". It is also the drop zone for sacrificing a hand card: while a
 ## card hovers over it the orbs it would add show in the preview colour. Displays only what the scene tells it
-## (values from the event playback).
+## (values from the event playback). Under Oni's rules it also holds the health sacrifice button
+## ([method show_health_sacrifice]).
+
+## The health sacrifice button was pressed.
+signal health_sacrifice_pressed()
 
 @export var orb_color: Color = Color(0.45, 0.75, 1.0)
 ## Colour of the orbs a sacrifice would add (hover preview).
@@ -17,12 +21,20 @@ extends CombatDropZone
 
 var _mana: int = 0
 var _per_turn: int = 0
+var _health_gain: int = 0
 var _gain: int = 0
+@onready var _health_button: Button = %HealthButton
 
 
 func _ready() -> void:
 	super()
 	_count_label.add_theme_color_override(&"font_color", count_color)
+	_health_button.pressed.connect(func() -> void: health_sacrifice_pressed.emit())
+	# The orbs it would add, while the pointer is over the button.
+	_health_button.mouse_entered.connect(func() -> void:
+		if not _health_button.disabled:
+			show_gain(_health_gain))
+	_health_button.mouse_exited.connect(func() -> void: show_gain(0))
 	_rebuild()
 
 
@@ -31,6 +43,23 @@ func show_mana(mana: int, per_turn: int) -> void:
 	_mana = mana
 	_per_turn = per_turn
 	_rebuild()
+
+
+## Shows the health sacrifice button with the price of the next use; [param usable] while it can be pressed now.
+func show_health_sacrifice(price: int, gain: int, usable: bool) -> void:
+	_health_gain = gain
+	_health_button.visible = true
+	_health_button.disabled = not usable
+	_health_button.text = "Pay %d HP: +%d" % [price, gain]
+	_health_button.tooltip_text = ("Pay %d health for %d mana. The price rises with each use this turn. Never below 1 HP. "
+			+ "Not a hit: ignores block and Shield.") % [price, gain]
+	tooltip_text = "Mana: refills each turn; unspent mana is lost."
+	if not usable and _gain > 0:
+		show_gain(0)
+
+
+func get_health_button() -> Button:
+	return _health_button
 
 
 ## Previews [param amount] mana coming in (a sacrifice hovering); 0 clears it.

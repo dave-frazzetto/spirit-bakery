@@ -11,6 +11,8 @@ var health: int = 40
 var max_health: int = 40
 ## Familiar shown next to the witch (visual only).
 var familiar: StringName = &"obi"
+## The familiar's fight rules (from the deck, [member DeckData.rules]); null = Obi's.
+var rules: FamiliarRules = null
 ## Seed for shuffling; -1 means random.
 var rng_seed: int = -1
 ## Permanent bonuses of the witch for this fight (lit familiar stars, PRD familiar-constellations). Filled by the

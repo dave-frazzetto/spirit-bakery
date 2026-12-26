@@ -46,6 +46,8 @@ func _ready() -> void:
 	_all_cards = GrimoireQuery.load_cards(cards_dir)
 	var schools: PackedStringArray = _enum_names(CardData.School)
 	schools[CardData.School.NONE] = "Basic"
+	# Oni is not playable yet and her cards (data/cards/oni) are not listed, so her school is not a filter.
+	schools.resize(CardData.School.ONI)
 	_fill_option(_school_option, "Any school", schools)
 	_fill_option(_kind_option, "Any kind", _kind_names())
 	_fill_option(_rarity_option, "Any rarity", RARITY_NAMES)

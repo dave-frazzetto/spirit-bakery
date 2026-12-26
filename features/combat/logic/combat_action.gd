@@ -2,10 +2,10 @@ class_name CombatAction
 extends RefCounted
 ## One legal player action, returned by [method CombatEngine.legal_actions].
 
-enum Type { PLAY, SACRIFICE, END_TURN }
+enum Type { PLAY, SACRIFICE, END_TURN, SACRIFICE_HEALTH }
 
 var type: Type = Type.END_TURN
-## Index into the hand (PLAY / SACRIFICE); -1 for END_TURN.
+## Index into the hand (PLAY / SACRIFICE); -1 otherwise.
 var hand_index: int = -1
 ## PLAY only: the living enemy the play aims at, or null to keep the current aim ([member CombatEngine.aim]).
 var target: Combatant = null

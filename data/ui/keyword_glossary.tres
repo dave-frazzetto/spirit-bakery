@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="KeywordGlossary" load_steps=23 format=3]
+[gd_resource type="Resource" script_class="KeywordGlossary" load_steps=26 format=3]
 
 [ext_resource type="Script" path="res://core/data_types/keyword_glossary.gd" id="1"]
 [ext_resource type="Script" path="res://core/data_types/keyword_entry.gd" id="2"]
@@ -103,7 +103,22 @@ script = ExtResource("2")
 keyword = "Previous + 1"
 description = "Costs 1 more than the previous card in the sequence, so it always links. Costs 1 if first."
 
+[sub_resource type="Resource" id="e21"]
+script = ExtResource("2")
+keyword = "Haunt"
+description = "At the start of its turn, an enemy loses health equal to its Haunt, ignoring block and Shield. Then Haunt halves (rounded down). It lasts until it reaches 0."
+
+[sub_resource type="Resource" id="e22"]
+script = ExtResource("2")
+keyword = "Fear"
+description = "+1 for each enemy hit that takes your health, up to 10. Kept between turns. A Fear spend is paid once, when the card is played, and works on every replay; spent Fear is gone. Without enough, you only get the basic effect."
+
+[sub_resource type="Resource" id="e23"]
+script = ExtResource("2")
+keyword = "Grey part"
+description = "Health lost since you last ended a turn. Healing in a fight only refills this part."
+
 [resource]
 script = ExtResource("1")
-entries = Array[ExtResource("2")]([SubResource("e0"), SubResource("e1"), SubResource("e2"), SubResource("e4"), SubResource("e5"), SubResource("e6"), SubResource("e7"), SubResource("e8"), SubResource("e9"), SubResource("e10"), SubResource("e11"), SubResource("e12"), SubResource("e13"), SubResource("e14"), SubResource("e15"), SubResource("e16"), SubResource("e17"), SubResource("e18"), SubResource("e19"), SubResource("e20")])
+entries = Array[ExtResource("2")]([SubResource("e0"), SubResource("e1"), SubResource("e2"), SubResource("e4"), SubResource("e5"), SubResource("e6"), SubResource("e7"), SubResource("e8"), SubResource("e9"), SubResource("e10"), SubResource("e11"), SubResource("e12"), SubResource("e13"), SubResource("e14"), SubResource("e15"), SubResource("e16"), SubResource("e17"), SubResource("e18"), SubResource("e19"), SubResource("e20"), SubResource("e21"), SubResource("e22"), SubResource("e23")])
 spores_keyword = "Spores"

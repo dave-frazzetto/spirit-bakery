@@ -37,6 +37,10 @@ var exile_count: int = 0
 var mana: int = 0
 ## Locked Moonlight of the reserve meter (mirrors [member CombatEngine.moonlight_locked] through MOONLIGHT_LOCKED).
 var moonlight_locked: int = 0
+## Oni's rules: Fear, the next health price and the healable (grey) part of the witch's bar.
+var fear: int = 0
+var sacrifice_price: int = 0
+var recent_loss: int = 0
 var turn: int = 0
 var sequence: Array[SequenceEntry] = []
 ## Spend gates of the shown sequence entries, from GATE_RESOLVED: true = lit, false = unlit. An entry that has not
@@ -63,6 +67,9 @@ static func from_engine(engine: CombatEngine) -> CombatViewState:
 	state.exile_count = engine.exile_pile.size()
 	state.mana = engine.mana
 	state.moonlight_locked = engine.moonlight_locked
+	state.fear = engine.fear
+	state.sacrifice_price = engine.health_price()
+	state.recent_loss = engine.recent_loss
 	state.turn = engine.turn
 	state.aim = engine.aim
 	return state
@@ -90,7 +97,7 @@ func _track_fresh(who: Combatant) -> void:
 
 
 func _status_dict(status: StatusEffect, stacks: int) -> Dictionary:
-	return {"id": status.id, "name": status.display_name, "stacks": stacks, "shows_stacks": status.shows_stacks, "icon": status.icon, "description": status.description}
+	return {"id": status.id, "name": status.display_name, "stacks": stacks, "shows_stacks": status.shows_stacks, "icon": status.icon, "description": status.description, "persists": status.persists}
 
 
 ## Advances the shown state by one event.
@@ -125,6 +132,15 @@ func apply(event: CombatEvent) -> void:
 				discard_count += event.amount
 		CombatEvent.Type.MANA_CHANGED:
 			mana = event.amount
+		CombatEvent.Type.FEAR_CHANGED:
+			fear = event.amount
+		CombatEvent.Type.SACRIFICE_PRICE_CHANGED:
+			sacrifice_price = event.amount
+		CombatEvent.Type.RECENT_LOSS_CHANGED:
+			recent_loss = event.amount
+		CombatEvent.Type.HEALTH_SACRIFICED:
+			if target != null:
+				target.health = maxi(0, target.health - event.amount)
 		CombatEvent.Type.MOONLIGHT_LOCKED:
 			moonlight_locked = event.amount
 		CombatEvent.Type.SEQUENCE_BROKEN, CombatEvent.Type.SEQUENCE_CLEARED:
@@ -236,6 +252,12 @@ func diff_against(engine: CombatEngine) -> String:
 		return "turn %d vs %d" % [turn, engine.turn]
 	if moonlight_locked != engine.moonlight_locked:
 		return "locked Moonlight %d vs %d" % [moonlight_locked, engine.moonlight_locked]
+	if fear != engine.fear:
+		return "fear %d vs %d" % [fear, engine.fear]
+	if sacrifice_price != engine.health_price():
+		return "sacrifice price %d vs %d" % [sacrifice_price, engine.health_price()]
+	if recent_loss != engine.recent_loss:
+		return "grey part %d vs %d" % [recent_loss, engine.recent_loss]
 	if enemies != engine.enemies:
 		return "living enemies differ"
 	if aim != engine.aim:

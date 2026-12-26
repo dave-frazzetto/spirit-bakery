@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="DeckData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/card_data.gd" id="1_tir77"]
+[ext_resource type="Resource" path="res://data/cards/oni/cold_fingers.tres" id="2_2dbis"]
+[ext_resource type="Resource" path="res://data/cards/oni/scratch.tres" id="3_tlo1g"]
+[ext_resource type="Resource" path="res://data/cards/oni/pull_up_the_covers.tres" id="4_e2hjs"]
+[ext_resource type="Resource" path="res://data/cards/oni/chill_down_the_spine.tres" id="5_7gmkr"]
+[ext_resource type="Resource" path="res://data/combat/oni_rules.tres" id="6_makfo"]
+[ext_resource type="Script" path="res://core/data_types/deck_data.gd" id="7_hvwq5"]
+
+[resource]
+script = ExtResource("7_hvwq5")
+display_name = "Oni starter deck"
+cards = Array[ExtResource("1_tir77")]([ExtResource("2_2dbis"), ExtResource("2_2dbis"), ExtResource("3_tlo1g"), ExtResource("3_tlo1g"), ExtResource("3_tlo1g"), ExtResource("4_e2hjs"), ExtResource("4_e2hjs"), ExtResource("4_e2hjs"), ExtResource("5_7gmkr"), ExtResource("5_7gmkr")])
+rules = ExtResource("6_makfo")
