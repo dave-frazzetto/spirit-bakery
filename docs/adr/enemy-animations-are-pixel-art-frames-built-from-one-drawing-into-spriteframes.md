@@ -6,8 +6,9 @@ tags: []
 generated:
   by: arkouda/0.8.0
   at: 2026-12-24T16:57:00Z
-status: stable
-lifecycle: accepted
+status: deprecated
+lifecycle: superseded
+superseded_by: enemies-are-hand-drawn-frames-with-one-tag-per-animation
 deciders: []
 ---
 
@@ -15,7 +16,7 @@ deciders: []
 
 ## Status
 
-Accepted
+Superseded by `enemies-are-hand-drawn-frames-with-one-tag-per-animation`.
 
 ## Context
 

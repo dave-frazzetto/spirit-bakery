@@ -760,7 +760,7 @@ func get_obi_juice() -> SequenceJuice:
 
 
 func _build_battlefield() -> void:
-	_witch_view.set_look("Witch", Color(0.55, 0.4, 0.8), null, false)
+	_witch_view.set_look("Witch", Color(0.55, 0.4, 0.8))
 	_views[_engine.witch] = _witch_view
 	_slots[_engine.witch] = CombatStage.WITCH
 	# Sequence Might is a witch passive, not a status: one trait line under her.
@@ -783,7 +783,7 @@ func _add_enemy_view(enemy: Combatant, slot: int) -> CombatantView:
 	var view: CombatantView = COMBATANT_SCENE.instantiate()
 	view.shows_intent = true
 	(_badge_layer if is_overlay() else _enemy_row).add_child(view)
-	view.set_look(enemy.display_name, enemy.enemy_data.placeholder_color, enemy.enemy_data.sprite, true)
+	view.set_look(enemy.display_name, enemy.enemy_data.placeholder_color, enemy.enemy_data.sprite)
 	view.show_on_death(enemy.enemy_data.on_death_text())
 	view.aim_color = aim_color
 	_views[enemy] = view

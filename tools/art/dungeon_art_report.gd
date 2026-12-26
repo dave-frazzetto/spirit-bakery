@@ -105,6 +105,10 @@ func _add_enemies() -> void:
 		var texture: Texture2D = _first_frame(enemy.get(&"sprite_frames") as SpriteFrames)
 		if texture == null:
 			texture = enemy.get(&"sprite") as Texture2D
+		# A billboard is sized by its width: a drawing's height is its own.
+		if texture != null:
+			expected.y = texture.get_height()
+			_check_size(id, texture, expected)
 		_add("enemy", id, expected, texture, "res://assets/art/enemies/%s/%s.png" % [id, id],
 				"%s : sprite" % enemy.resource_path)
 

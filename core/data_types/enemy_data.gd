@@ -6,12 +6,13 @@ extends Resource
 ## Sprite (a still: the 2D views, and the dungeon when there are no [member sprite_frames]). When both are empty a
 ## labelled coloured block is drawn.
 @export var sprite: Texture2D
-## Animated pixel art in the dungeon: animations idle (looping), attack, hit, death. Built from the drawing by
-## tools/art/enemy_frames/build.sh into data/enemies/sprites/.
+## Animated pixel art in the dungeon: animations idle (looping), attack, hit, death. Exported from the hand-drawn
+## Pixelorama project by tools/art/character_frames/build.sh into data/enemies/sprites/.
 @export var sprite_frames: SpriteFrames
 ## How big the enemy is drawn in the dungeon: 1 = the standard 0.8 m wide (the art's width), 1.5 = half again as big.
-## Only the drawing grows, from its feet; where it stands and what it bumps into stay the same.
-@export_range(0.25, 4.0, 0.05) var sprite_scale: float = 1.0
+## Only the drawing grows, from its feet; where it stands and what it bumps into stay the same. Hand-drawn pixel art
+## is 32 px per metre: its width in pixels / 32 / 0.8 (40 px = 1.5625).
+@export_range(0.25, 4.0, 0.0025) var sprite_scale: float = 1.0
 ## Placeholder colour used while there is no sprite.
 @export var placeholder_color: Color = Color(0.5, 0.3, 0.6)
 @export_range(1, 9999, 1, "or_greater") var max_health: int = 20
