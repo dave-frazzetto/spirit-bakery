@@ -70,6 +70,19 @@ func test_role_rules() -> void:
 	assert_true("an entry section needs a Spawn marker" in problems, "an entry needs its Spawn")
 
 
+func test_a_door_anywhere_but_on_the_far_wall_is_reported() -> void:
+	for socket_dir: int in [SectionInfo.Dir.SOUTH, SectionInfo.Dir.WEST, SectionInfo.Dir.EAST]:
+		var good: PackedStringArray = SectionLint.check(SectionKit.door_bay("d", socket_dir))
+		assert_false(_mentions(good, "face the camera") or _mentions(good, "far (north) wall"), "entered from side %d: %s" % [socket_dir, good])
+	for door_dir: int in [SectionInfo.Dir.EAST, SectionInfo.Dir.SOUTH, SectionInfo.Dir.WEST]:
+		var turned: SectionInfo = SectionKit.door_bay("d", SectionInfo.opposite(door_dir), door_dir)
+		assert_true(_mentions(SectionLint.check(turned), "does not face the camera"), "a door on the wall of side %d" % door_dir)
+	var inside: SectionInfo = SectionKit.door_bay("d", SectionInfo.Dir.SOUTH)
+	inside.doors[0].pos.y += 3.0
+	inside.doors[0].front.y += 3.0
+	assert_true(_mentions(SectionLint.check(inside), "floor behind it"), "a door in the middle of the room")
+
+
 func _cosmetic(x: float, z: float, placement: int = CosmeticProp.Placement.FLOOR) -> SectionInfo.CosmeticSlotInfo:
 	var slot := SectionInfo.CosmeticSlotInfo.new()
 	slot.pos = Vector2(x, z)

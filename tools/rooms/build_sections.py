@@ -135,23 +135,15 @@ class Section:
     def pillar(self, x, z, size=1.5):
         self.wall(x, z, size, size)
 
-    def door_in_wall(self, d, offset=0):
-        """An exit door in the wall on side d at `offset` along it, with its guard in front of it."""
-        self.gaps.append((d, offset, 3))
-        rot = {N: 0, S: 180, E: -90, W: 90}[d]
-        if d == N:
-            x, z, gx, gz, body = offset, -self.d / 2 + T / 2, offset, -self.d / 2 + T / 2 + 1.6, (3.4, 2, 1.8)
-        elif d == S:
-            x, z, gx, gz, body = offset, self.d / 2 - T / 2, offset, self.d / 2 - T / 2 - 1.6, (3.4, 2, 1.8)
-        elif d == E:
-            x, z, gx, gz, body = self.w / 2 - T / 2, offset, self.w / 2 - T / 2 - 1.6, offset, (1.8, 2, 3.4)
-        else:
-            x, z, gx, gz, body = -self.w / 2 + T / 2, offset, -self.w / 2 + T / 2 + 1.6, offset, (1.8, 2, 3.4)
-        toward = {N: (0, 1.8), S: (0, -1.8), E: (-1.8, 0), W: (1.8, 0)}[d]
-        self.things += [(x, z), (x + toward[0], z + toward[1]), (gx, gz)]
-        self.nodes.append('[node name="Door" parent="." instance=ExtResource("door")]\ntransform = %s\n' % xf(x, z, rot))
-        self.nodes.append('[node name="Guard" parent="." instance=ExtResource("en")]\ntransform = %s\nencounter = ExtResource("e_default")\nrole = 1\ndoor_slot = 0\nbody_size = Vector3(%s, %s, %s)\n'
-                          % (xf(gx, gz), fmt(body[0]), fmt(body[1]), fmt(body[2])))
+    def far_door(self, offset=0):
+        """An exit door in the far (north) wall at `offset` along it, facing the camera, with its guard in front of it.
+        No other wall may hold a door (ADR dungeon-doors-stand-on-the-far-wall-and-face-the-camera)."""
+        self.gaps.append((N, offset, 3))
+        z = -self.d / 2 + T / 2
+        self.things += [(offset, z), (offset, z + 1.8), (offset, z + 1.6)]
+        self.nodes.append('[node name="Door" parent="." instance=ExtResource("door")]\ntransform = %s\n' % xf(offset, z))
+        self.nodes.append('[node name="Guard" parent="." instance=ExtResource("en")]\ntransform = %s\nencounter = ExtResource("e_default")\nrole = 1\ndoor_slot = 0\nbody_size = Vector3(3.4, 2, 1.8)\n'
+                          % xf(offset, z + 1.6))
 
     def spawn(self, x, z):
         self.things.append((x, z))
@@ -409,23 +401,27 @@ def build_sections():
         b.optional(inward[0] * 1.5 + side[0] * 2.5, inward[1] * 1.5 + side[1] * 2.5)
         b.optional(inward[0] * 1.5 - side[0] * 2.5, inward[1] * 1.5 - side[1] * 2.5)
 
-    # ---- door bays: one socket, an exit door on the far wall with its guard ----------------------------------------
-    for sock in (N, E, S, W):
-        door_side = OPP[sock]
-        horizontal = sock in (E, W)
-        w, dd = (12, 10) if horizontal else (10, 12)
-        # the walkway runs from the socket to the door; sideways = the other axis
-        for variant in ("plain", "optional"):
-            s = add(Section("door_%s_%s" % (DIR_NAME[door_side].lower(), variant), w, dd, ["door"], weight=1.0))
+    # ---- door bays: one socket (south, west or east), an exit door with its guard on the far wall ------------------
+    # Never a north socket: the door stands there, so a path coming down the screen turns a corner first.
+    for variant in ("plain", "optional"):
+        s = add(Section("door_n_%s" % variant, 10, 12, ["door"], weight=1.0))
+        s.socket(S)
+        s.far_door(0 if variant == "plain" else 2)
+        if variant == "plain":
+            s.spot("barrel", -3.2, -1.5)
+        else:
+            s.optional(-2.5, -0.5)
+        # Entered from the side: 12 m deep like the bay above, so the fight in front of the door has room, with the
+        # barrel or the extra enemy in the near half, off the way from the socket to the door.
+        for sock in (W, E):
+            into = 1 if sock == W else -1  # from the socket into the room
+            s = add(Section("door_n_from_%s_%s" % (DIR_NAME[sock].lower(), variant), 12, 12, ["door"], weight=1.0))
             s.socket(sock)
-            off = 0 if variant == "plain" else 2
-            s.door_in_wall(door_side, off)
-            inward = {N: (0, 1), S: (0, -1), E: (-1, 0), W: (1, 0)}[sock]  # from the socket into the room
-            side = (0, 1) if horizontal else (1, 0)
+            s.far_door(0 if variant == "plain" else into * 2)
             if variant == "plain":
-                s.spot("barrel", side[0] * -3.2 + inward[0] * 1.5, side[1] * -3.2 + inward[1] * 1.5)
+                s.spot("barrel", into * 3.2, 3.2)
             else:
-                s.optional(side[0] * -2.5 + inward[0] * 0.5, side[1] * -2.5 + inward[1] * 0.5)
+                s.optional(into * -0.5, 3.2)
 
     # ---- feature chambers: one socket, the FeatureSpot at the far end ----------------------------------------------
     for sock in (N, E, S, W):
@@ -500,7 +496,7 @@ def write_sections():
              '[ext_resource type="Script" path="res://features/dungeon/data_types/section_library.gd" id="lib"]']
     for i, n in enumerate(names):
         lines.append('[ext_resource type="PackedScene" path="res://data/dungeon/sections/%s.tscn" id="s%d"]' % (n, i))
-    lines += ["", "[resource]", 'script = ExtResource("lib")', "version = 5",
+    lines += ["", "[resource]", 'script = ExtResource("lib")', "version = 6",
               "sections = Array[PackedScene]([%s])" % ", ".join('ExtResource("s%d")' % i for i in range(len(names)))]
     (ROOT / "data" / "dungeon" / "section_library.tres").write_text("\n".join(lines) + "\n")
     print("wrote %d sections" % len(SECTIONS))

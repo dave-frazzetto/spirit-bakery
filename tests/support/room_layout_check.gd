@@ -4,7 +4,8 @@ extends RefCounted
 ## node and returns the problems it finds (empty = fine). Needs a running SceneTree (a test, or the CLI
 ## `tests/support/run_layout_check.gd`); headless is fine.
 ##
-## Rules checked: one used exit door per link with exactly one guard each (the final room: one boss, no doors); a perk
+## Rules checked: every door that shows a gate stands on the far wall and faces the camera; one used exit door per link
+## with exactly one guard each (the final room: one boss, no doors); a perk
 ## node has a [FeatureSpot] (and gets a centrepiece of its kind), a combat or final node has none; the final room has a
 ## pentagram, a boss and a well; fights (all guards count as one, plus the optionals; a miniboss den is extra) between [constant MIN_FIGHTS] and
 ## [constant MAX_FIGHTS]; a gathering spot within [constant SPAWN_SPOT_RADIUS] metres of the spawn; the layout's well
@@ -78,6 +79,7 @@ static func _run(load_room: Callable, node: MapNodeData, map: DungeonMapData, pr
 
 
 static func _check_doors_and_fights(world: RoomWorld, node: MapNodeData, next: Array[MapNodeData], problems: Array[String]) -> void:
+	problems.append_array(door_facing_problems(world.get_layout()))
 	var used: Array[ExitDoor] = []
 	for door: ExitDoor in world.get_doors():
 		if door.is_used():
@@ -129,6 +131,26 @@ static func _check_doors_and_fights(world: RoomWorld, node: MapNodeData, next: A
 	var fights: int = (1 if (bosses > 0 or not guards_by_slot.is_empty()) else 0) + optionals
 	if fights < MIN_FIGHTS or fights > MAX_FIGHTS:
 		problems.append("%d fights (all guards as one + %d optionals), want %d..%d" % [fights, optionals, MIN_FIGHTS, MAX_FIGHTS])
+
+
+## Doors of [param layout] (in the tree) that show a gate and are not on the far wall facing the camera.
+static func door_facing_problems(layout: RoomLayout) -> Array[String]:
+	var problems: Array[String] = []
+	var grounds: Array[Node] = layout.find_all(GroundPatch)
+	for node: Node in layout.find_all(ExitDoor):
+		var door := node as ExitDoor
+		if not door.has_gate():
+			continue
+		if door.global_basis.z.normalized().dot(Vector3.BACK) < 0.99:
+			problems.append("%s does not face the camera (a door stands on the far, north wall)" % layout.get_path_to(door))
+			continue
+		for ground: Node in grounds:
+			var patch := ground as GroundPatch
+			var at: Vector3 = patch.to_local(door.global_position + Vector3.FORWARD)
+			if absf(at.x) < patch.size.x * 0.5 and absf(at.z) < patch.size.y * 0.5:
+				problems.append("%s is not on the far wall: there is floor behind it" % layout.get_path_to(door))
+				break
+	return problems
 
 
 static func _check_feature(world: RoomWorld, layout_scene: PackedScene, node: MapNodeData, problems: Array[String]) -> void:

@@ -18,8 +18,10 @@ enemies and gathering spots.
    sockets join when they face each other and have the same width. Corridors and corners have two sockets, hubs three or four,
    chambers, door bays, feature chambers, boss halls and dens exactly one.
 5. Props: `GatheringSpot` (group `well_candidate`: a sacrificial well may replace it; `feature_gather`: always kept),
-   `WorldEnemy` OPTIONAL (group `blocker`: stands in a gate that closes the way), a door bay holds one `ExitDoor` (slot 0, the
-   wall side turned to face the room) and its GUARD `WorldEnemy` (door_slot 0); the feature chamber holds the `FeatureSpot`;
+   `WorldEnemy` OPTIONAL (group `blocker`: stands in a gate that closes the way), a door bay holds one `ExitDoor` (slot 0) in its
+   **far (north) wall, not rotated, so it faces the camera**, and its GUARD `WorldEnemy` (door_slot 0); its socket is on the south,
+   west or east side, never the north, and the linter rejects a door anywhere else
+   (ADR `dungeon-doors-stand-on-the-far-wall-and-face-the-camera`); the feature chamber holds the `FeatureSpot`;
    an entry holds a `Spawn` marker and a gathering spot within 5.5 m of it, and no enemies.
    A gathering spot has `presses = 1` and no yields: what it gives is rolled by the room's depth when the room is built
    (`data/dungeon/ingredient_drop_settings.tres`, ADR `ingredients-have-a-rarity-and-gathering-spots-roll-them-by-room-depth`).
@@ -65,4 +67,4 @@ All numbers of the generator are in `data/dungeon/generation_settings.tres` (`Ge
 - `final_scenario` is the final room's own table (one set of rows by level, its `kind` ignored; empty = the table of the node's own kind): the boss is one fight, `fights` minus one are optional enemies, `well_chance` 1.0 means the final room always has a well, `feature_connectors` is the way to the boss hall. `boss_min_depth` is how deep the hall lies.
 - The settings also hold the checks (`feature_min_depth`, the first-view box, `clearance_*`) and `max_attempts` / `leg_attempts`.
 - To give deeper rooms other numbers, add a row with a higher `from_level` to the scenario. To make campfire rooms different from altar rooms, edit their scenarios.
-- After a change print what it gives: `godot --headless --path . -s tools/rooms/generation_report.gd -- 200` (averages per map node: fights, spots, wells, sections, props, retries, failures). Retuning drops a saved run on Continue (the table is part of the room fingerprint).
+- After a change print what it gives: `godot --headless --path . -s tools/rooms/generation_report.gd -- 200` (averages per level, kind and door count: fights, spots, wells, sections, props, retries, failures, different layouts, the side the doors are entered from, doors not facing the camera). Retuning drops a saved run on Continue (the table is part of the room fingerprint).
