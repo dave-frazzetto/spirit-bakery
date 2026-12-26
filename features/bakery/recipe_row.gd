@@ -45,6 +45,13 @@ var ingredient_icons: Dictionary[StringName, ItemIcon] = {}
 var block_reason: StringName = BakePlanner.BLOCK_NONE
 ## Pastries the pantry left after the plan covers (shown as "can make N").
 var makeable: int = 0
+## How much of the row is there while the page makes room for a recipe: 0 is not drawn and takes no pointer, 1 is plain.
+## Kept apart from the grey-out, so a plan change in the middle never brings the row back.
+var presence: float = 1.0:
+	set(value):
+		presence = value
+		mouse_filter = Control.MOUSE_FILTER_PASS if presence >= 1.0 else Control.MOUSE_FILTER_IGNORE
+		_apply_alpha()
 var _gesture: TouchGesture
 
 @onready var _icon: ItemIcon = %Icon
@@ -98,7 +105,7 @@ func refresh(planner: BakePlanner, locked: bool = false) -> void:
 	makeable = planner.makeable(recipe)
 	_makeable.text = makeable_format % makeable
 	block_reason = BLOCK_LOCKED if locked else planner.block_reason(recipe)
-	modulate.a = blocked_alpha if is_blocked() else 1.0
+	_apply_alpha()
 	match block_reason:
 		BakePlanner.BLOCK_SLOTS:
 			tooltip_text = slots_tooltip
@@ -111,6 +118,10 @@ func refresh(planner: BakePlanner, locked: bool = false) -> void:
 	mouse_default_cursor_shape = Control.CURSOR_FORBIDDEN if is_blocked() else Control.CURSOR_POINTING_HAND
 	if is_blocked():
 		_set_hover(false)
+
+
+func _apply_alpha() -> void:
+	modulate.a = (blocked_alpha if is_blocked() else 1.0) * presence
 
 
 func _build() -> void:

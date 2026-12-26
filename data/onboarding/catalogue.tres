@@ -228,7 +228,7 @@ owner_paths = Array[String](["res://features/bakery/planning_panel.gd"])
 [sub_resource type="Resource" id="o_recipe_appearance"]
 script = ExtResource("3")
 id = &"recipe_appearance"
-summary = "A newly known recipe unfurls on its page with sparkles at the next opening of the book, then glows with a \"new\" mark until looked at."
+summary = "A newly known recipe unfurls at its place in the price order with sparkles at the next opening of the book, after the rows around it slid apart to make room, then glows with a \"new\" mark until looked at."
 teaches = Array[StringName]([&"ingredient_discovery", &"bake_plan"])
 owner_paths = Array[String](["res://features/bakery/planning_panel.gd", "res://core/day/recipe_discovery.gd"])
 

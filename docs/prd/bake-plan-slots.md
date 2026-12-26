@@ -9,7 +9,7 @@ generated:
 status: draft
 lifecycle: draft
 owner: []
-decisions: [the-bake-plan-is-recipe-slots-with-counts]
+decisions: [the-bake-plan-is-recipe-slots-with-counts, the-spell-book-lists-recipes-by-selling-price-sorted-in-the-view]
 ---
 
 # Bake plan slots
@@ -40,7 +40,8 @@ slots on the right page over a faint cauldron, the pantry under the book.
   pantry left after the plan cannot cover one more; minus at 1 empties the slot; a recipe can be in only one slot (planning
   it again raises its count). Slots keep their places. Rules: node-free `BakePlanner` (`features/bakery/logic/`); the
   snapshot handed to Pastry Time is `ShiftPlan` (filled `PlanSlot`s).
-- FR-2 The plan screen (the Recipes section of the spell book): left page, the known recipes, each row the pastry icon,
+- FR-2 The plan screen (the Recipes section of the spell book): left page, the known recipes from the cheapest to the
+  dearest by selling price (computed from the recipes, equal prices in book order), each row the pastry icon,
   its name, each ingredient icon with what one pastry takes ("xN", red when short), the price of one pastry in Obols
   and "can make N" (what the pantry left covers); greyed out when not even one more can be planned. Right page: the
   cauldron as a semi-transparent underlay with the slots on top (empty: "Drop a recipe here"; filled: icon, name, minus,

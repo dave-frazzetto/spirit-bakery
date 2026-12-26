@@ -15,6 +15,7 @@
 [ext_resource type="PackedScene" path="res://features/bakery/book/upgrades_stage.tscn" id="11"]
 [ext_resource type="PackedScene" path="res://features/bakery/book/familiar_stage.tscn" id="12"]
 [ext_resource type="Script" path="res://features/bakery/grimoire/tab_reveal.gd" id="tab_reveal"]
+[ext_resource type="Script" path="res://features/bakery/grimoire/row_slide.gd" id="row_slide"]
 [ext_resource type="PackedScene" path="res://features/bakery/book/hexes_book.tscn" id="hexes_book"]
 [ext_resource type="PackedScene" path="res://features/bakery/book/hexes_stage.tscn" id="hexes_stage"]
 
@@ -506,3 +507,7 @@ text = "Hex it"
 [node name="TabReveal" type="Node" parent="."]
 unique_name_in_owner = true
 script = ExtResource("tab_reveal")
+
+[node name="RowSlide" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("row_slide")
