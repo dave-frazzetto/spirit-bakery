@@ -77,12 +77,24 @@ func _random_turn(engine: CombatEngine) -> void:
 			CombatAction.Type.SACRIFICE:
 				engine.sacrifice_card(pick.hand_index)
 			CombatAction.Type.SACRIFICE_HEALTH:
-				engine.sacrifice_health()
+				_buy_and_play(engine)
 			_:
 				engine.end_turn()
 				return
 	if same_turn(engine, turn):
 		engine.end_turn()
+
+
+## Pays health for a random card it can buy that way and plays it in one go, so no health is paid for nothing.
+func _buy_and_play(engine: CombatEngine) -> void:
+	var reach: int = engine.mana + engine.health_mana_available()
+	var wanted: Array[CardData] = engine.hand.filter(func(c: CardData) -> bool:
+		return engine.live_cost(c) > engine.mana and engine.live_cost(c) <= reach)
+	var card: CardData = wanted[rng.randi_range(0, wanted.size() - 1)]
+	while engine.live_cost(card) > engine.mana:
+		if not engine.sacrifice_health():
+			return
+	engine.play_card(engine.hand.find(card))
 
 
 func _strong_turn(engine: CombatEngine) -> void:

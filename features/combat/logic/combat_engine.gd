@@ -1365,6 +1365,9 @@ func _add_entry(entry: SequenceEntry) -> void:
 ## its turn ends and every status it has expires (SDD 6 FR-7): a status the witch gave it covers exactly this turn
 ## (Sleep = one skipped turn, Tempted = one tempted action); one it gained during this turn ends with it.
 func _enemy_act(enemy: Combatant) -> void:
+	# Read before Haunt ticks: a tick that starts phase two must not swap in an action the player never saw.
+	var action: EnemyActionData = enemy.next_action()
+	var phase_before: int = enemy.phase
 	_tick_haunt(enemy)
 	if outcome != Outcome.ONGOING or not enemy.is_alive():
 		return
@@ -1374,15 +1377,13 @@ func _enemy_act(enemy: Combatant) -> void:
 		skipped.text = "Asleep"
 		record(skipped)
 	else:
-		var action: EnemyActionData = enemy.next_action()
-		var phase_before: int = enemy.phase
 		if action != null:
 			# Enemy actions are not cards in the sequence: they resolve once, here, and are gone.
 			queue.push_entry(SequenceEntry.of_action(action, enemy))
 			_run_queue()
 		if outcome != Outcome.ONGOING or not enemy.is_alive():
 			return
-		# Phase two started during its own action (Recoil hurt it) already reset the loop to its start.
+		# Phase two started this turn (Haunt, or Recoil during its action) already reset the loop to its start.
 		if enemy.phase == phase_before:
 			enemy.advance_action()
 	_expire_statuses(enemy)

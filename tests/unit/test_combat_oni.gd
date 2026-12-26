@@ -167,6 +167,19 @@ func test_phase_two_cleanse_removes_haunt_and_the_tick_does_not_put_it_back() ->
 	assert_null(foe.find_status_of(HauntStatus))
 	e.end_turn()
 	assert_eq(foe.health, 8, "nothing ticks after the cleanse")
+
+
+func test_a_haunt_tick_that_starts_phase_two_still_performs_the_shown_action() -> void:
+	var data: EnemyData = K.enemy(20, [K.action([K.dmg(1)])] as Array[EnemyActionData])
+	data.phase_two_at = 0.5
+	data.phase_two_actions = [K.action([K.dmg(9)])] as Array[EnemyActionData]
+	var e: CombatEngine = _engine([data], _cards([_haunt(12)]))
+	e.play_card(0)
+	e.end_turn()
+	assert_eq(e.enemies[0].phase, 2)
+	assert_eq(e.witch.health, 39, "the action it had shown")
+	e.end_turn()
+	assert_eq(e.witch.health, 30, "phase two's first action, shown for this turn")
 #endregion
 
 
@@ -421,6 +434,17 @@ func test_no_bot_burns_health_for_nothing() -> void:
 		var e: CombatEngine = _engine([_idle()], [K.card(0, [K.dmg(1)])] as Array[CardData])
 		CombatBot.new(policy).play_turn(e)
 		assert_eq(K.count_events(e, CombatEvent.Type.HEALTH_SACRIFICED), 0, "policy %d" % policy)
+
+
+func test_the_random_bot_never_pays_health_without_playing_the_card() -> void:
+	for seed_value: int in 20:
+		var e: CombatEngine = _engine([_idle()], [K.card(2, [K.dmg(1)])] as Array[CardData])
+		e.mana = 1
+		var bot := CombatBot.new(CombatBot.Policy.RANDOM)
+		bot.rng.seed = seed_value
+		bot.play_turn(e)
+		if K.count_events(e, CombatEvent.Type.HEALTH_SACRIFICED) > 0:
+			assert_eq(K.count_events(e, CombatEvent.Type.CARD_PLAYED), 1, "seed %d" % seed_value)
 
 
 func test_bots_pay_health_for_a_card_worth_it() -> void:
