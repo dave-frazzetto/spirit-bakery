@@ -49,7 +49,11 @@ func show_mana(mana: int, per_turn: int) -> void:
 ## gives; [param usable] while it can be pressed now.
 func show_health_sacrifice(price: int, gain: int, fear: int, usable: bool) -> void:
 	_health_gain = gain
-	_health_button.visible = true
+	if not _health_button.visible:
+		_health_button.visible = true
+		# No card can be dropped here under these rules, so there is no hint: the button takes its room.
+		_hint_label.visible = false
+		_rebuild()
 	_health_button.disabled = not usable
 	_health_button.text = "Pay %d HP: +%d" % [price, gain]
 	_health_button.tooltip_text = ("Pay %d health for %d mana%s. The price rises with each use this turn. Never below 1 HP. "
@@ -98,9 +102,20 @@ func _rebuild() -> void:
 		orb.shape = CombatIcon.Shape.ORB
 		orb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_orbs.add_child(orb)
+	var side: int = _orb_side(total)
 	for i: int in total:
 		var orb: CombatIcon = _orbs.get_child(i) as CombatIcon
-		orb.custom_minimum_size = Vector2(orb_size, orb_size)
+		orb.custom_minimum_size = Vector2(side, side)
 		orb.filled = i < _mana + _gain
 		orb.color = gain_color if i >= _mana and i < _mana + _gain else orb_color
 	_count_label.text = "%d / %d" % [_mana, _per_turn] if _gain == 0 else "%d + %d" % [_mana, _gain]
+
+
+## Side of an orb when [param total] show. With the health button there is no room for a second row, so the orbs shrink
+## to stay in one.
+func _orb_side(total: int) -> int:
+	if not _health_button.visible or total <= 0:
+		return orb_size
+	var gap: int = _orbs.get_theme_constant(&"h_separation")
+	var room: float = custom_minimum_size.x - get_theme_stylebox(&"panel").get_minimum_size().x
+	return mini(orb_size, floori((room - gap * (total - 1)) / total))

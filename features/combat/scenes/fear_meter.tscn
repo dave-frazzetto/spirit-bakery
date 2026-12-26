@@ -61,17 +61,27 @@ theme_override_colors/font_color = Color(0.7254902, 0.72156864, 0.8509804, 1)
 text = "/ 10"
 horizontal_alignment = 1
 
-[node name="PredictionLabel" type="Label" parent="VBox"]
+[node name="PredictionRow" type="Control" parent="VBox"]
+custom_minimum_size = Vector2(0, 35)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="PredictionLabel" type="Label" parent="VBox/PredictionRow"]
 theme_type_variation = &"TextSmall"
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 34)
-layout_mode = 2
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+grow_horizontal = 2
+grow_vertical = 2
 mouse_filter = 2
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 4
 horizontal_alignment = 1
 vertical_alignment = 1
-autowrap_mode = 2
 
 [node name="Bar" type="Control" parent="VBox"]
 unique_name_in_owner = true

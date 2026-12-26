@@ -131,6 +131,7 @@ horizontal_alignment = 1
 [node name="StatusRow" parent="VBox" instance=ExtResource("5")]
 unique_name_in_owner = true
 layout_mode = 2
+widens_for_count = true
 
 [node name="FootBox" type="VBoxContainer" parent="."]
 unique_name_in_owner = true

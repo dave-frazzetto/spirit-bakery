@@ -103,7 +103,8 @@ func _refresh() -> void:
 	_prediction_label.text = text
 	_prediction_label.add_theme_color_override(&"font_color", colour)
 	var from_sacrifice: String = " and +%d each time you pay health for mana" % _per_sacrifice if _per_sacrifice > 0 else ""
-	tooltip_text = ("Fear: +1 for each enemy hit that takes your health%s, up to %d. Kept between turns. A card that spends it "
+	# One sentence per line: the mouse tooltip does not wrap, and in one line it ran off the screen.
+	tooltip_text = ("Fear: +1 for each enemy hit that takes your health%s, up to %d.\nKept between turns.\nA card that spends it "
 			+ "pays once, when it is played, and works on every replay.") % [from_sacrifice, _cap]
 	_bar.queue_redraw()
 

@@ -3,7 +3,7 @@ extends PanelContainer
 ## One entry of the sequence column: cost (or an enemy marker), name and rules text.
 ## Enemy entries are tinted red, player entries take their card's colours from what it does
 ## ([method CardKindPalette.colors_of]: one, or two solid halves). Shown overlapping in a stack, so the header stays readable.
-## A spender shows a moon by its name once its gate has resolved (PRD new-moonlight-meter FR-21): lit, or unlit with the
+## A spender shows a moon under its cost once its gate has resolved (PRD new-moonlight-meter FR-21): lit, or unlit with the
 ## whole entry dimmed. The scene sets it from the playback ([method set_gate]); it never changes afterwards.
 
 ## Brightness of an unlit spender's entry.
