@@ -15,7 +15,7 @@ extends DialogicPortrait
 ## Real portrait art; empty = placeholder block.
 @export var texture: Texture2D
 ## Pixel art: above 0 the texture is drawn at its own size times this whole number, with nearest filtering, and
-## [member portrait_size] is ignored (the witch's 64x80 faces at 5). 0 = fit the texture into [member portrait_size].
+## [member portrait_size] is ignored (the witch's 64x80 faces at 8). 0 = fit the texture into [member portrait_size].
 @export_range(0, 12) var pixel_scale: int = 0
 ## Size of the portrait in pixels.
 @export var portrait_size: Vector2 = Vector2(340, 640)
