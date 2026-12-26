@@ -1,0 +1,69 @@
+# Pixelorama connector
+
+Lets Claude draw in the Pixelorama open on this computer. Two parts: an extension inside Pixelorama (`extension/`) and a
+small MCP server Claude starts (`server/`). They talk over 127.0.0.1.
+
+**Never install the original, [abidoo22/Pixelorama-MCP](https://github.com/abidoo22/Pixelorama-MCP).** It answers anybody
+who can reach its port, tells browsers that every web page is welcome (`Access-Control-Allow-Origin: *`) and has a
+command that runs any script it is sent. With it running, a web page you visit can run code on your computer. The setup
+page of the `pixelorama-skills` skill installs it: skip that page.
+
+## Set it up (once per computer that draws)
+
+Needs Pixelorama 1.2.5, Node 20 or newer and Godot. From the game repo:
+
+1. `node tools/pixelorama_mcp/tests/security_check.mjs`: must end with `SECURITY_CHECK_PASSED`.
+2. `node tools/pixelorama_mcp/setup.mjs`: makes this computer's secret and allows drawing in this checkout. For a
+   worktree: `--project <its folder>`; run it again to switch, it is used at once.
+3. `tools/pixelorama_mcp/build_extension.sh`: writes `../spirit-bakery-builds/pixelorama/SpiritBakeryBridge.pck`.
+   Keep the file's name, Pixelorama goes by it.
+4. In Pixelorama: Edit > Preferences > Extensions > Add Extension, choose that file, enable it.
+5. `node tools/pixelorama_mcp/tests/security_check.mjs --live`: the same attacks on the running Pixelorama.
+6. `claude mcp add --scope local pixelorama -- node "$PWD/tools/pixelorama_mcp/server/index.mjs"`, then start a new session.
+
+After a change to `extension/`: repeat 3 to 5. After a crash Pixelorama may set the extension aside as suspicious: add it
+again. To remove everything: `claude mcp remove pixelorama`, uninstall the extension in Pixelorama, delete
+`~/.spirit-bakery/pixelorama_mcp.json`.
+
+## What keeps it safe
+
+| The original | Here |
+| --- | --- |
+| No password | A random 256-bit secret per computer, in a file only you can read, asked for on every request |
+| Any web page may call it | A request with any browser header (`Origin`, `Referer`, `Sec-...`) is refused, no CORS answer exists |
+| Any host name | `Host` must be exactly `127.0.0.1:<port>` (stops DNS rebinding); it listens on 127.0.0.1 only |
+| `eval_gdscript` runs any script | There is no such command. `extension/commands.json` is the whole list; anything else is refused |
+| Reads and writes nearly any path | Reads `assets/art` and `concept_art`, writes `assets/art`, only `.pxo` and `.png`; no `..`, no links |
+| Replaces files | Replaces only a file it wrote itself and nobody changed since. Opens a file as a copy |
+| Opens any project file | Refuses projects with 3D scenes, effects or serialised objects, another way to run code |
+| Requests to 4 MB, canvases to 4096 px | Requests to 1 MB, heads to 8 KB, canvases to 1024 px, 200 frames, 64 layers |
+| Any colour | Only the colours of `concept_art/color_palette/spirit-bakery.gpl` |
+| About 90 npm packages | None: only what Node has built in, so there is nothing to pin or install |
+
+It does not protect against a program already running as you: that one can read the secret, and your files, anyway. The
+pictures Claude looks at are sent to Claude.
+
+## Files
+
+- `extension/`: `Main.gd` (the listener), `request_guard.gd` (judges a request's head before reading its body),
+  `command_table.gd` + `commands.json` (every command and the check of its parameters), `art_paths.gd`, `palette.gd`,
+  `bridge_config.gd`, `draw_commands.gd` (the only file that touches Pixelorama), `pack.gd`.
+- `server/`: `index.mjs` (MCP over stdin and stdout), `bridge.mjs`, `settings.mjs`.
+- `tests/security_check.mjs`: the attacks; `stub_bridge.gd` runs the real listener with a stub instead of Pixelorama.
+
+A new command: an entry in `commands.json`, a branch in `draw_commands.gd`, and an attack in the check if it takes a new
+kind of parameter. Never one that takes code, a command line or a free path.
+
+## Where it comes from
+
+Derived from pix-MCP (`LICENSE`, MIT), commit `6eeebb6d08f218a8f50d17bfbfb78d539b99e139`. Kept, in shorter form: the
+one-request HTTP bridge, the packing as a Pixelorama extension, and the code for cels, undo, layers, frames, tags and
+saving. Rewritten: the listener, all checks, the MCP server. Left out: the roughly 100 other tools, the ready-built
+`.pck` files (they cannot be checked against their source), its start script (it kills every Pixelorama and deletes its
+backups) and its tests. Its large command file was read where code was kept and searched for code execution, file and
+network access elsewhere; none of the rest is here.
+
+The general skill `.claude/skills/pixelorama-skills` is an unchanged copy of
+[seiya058904/Pixelorama-Skills](https://github.com/seiya058904/Pixelorama-Skills) (MIT, version 1.1.0), commit
+`d1e0271f578a9bc50feb77de61248038666a9d22`, read in full. `shasum -a 256 -c .claude/skills/pixelorama-skills.sha256` from
+the repo root proves it is still that copy.

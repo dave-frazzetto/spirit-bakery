@@ -1,0 +1,10 @@
+{
+    "name": "SpiritBakeryBridge",
+    "display_name": "Spirit Bakery bridge",
+    "description": "Lets Claude draw in this Pixelorama. Loopback only, secret token, no script execution, art folders only. Derived from pix-MCP (MIT).",
+    "author": "Spirit Bakery, derived from pix-MCP Contributors",
+    "version": "1.0.0",
+    "supported_api_versions": [10],
+    "license": "MIT",
+    "nodes": ["Main.tscn"]
+}
