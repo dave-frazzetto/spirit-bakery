@@ -1,7 +1,7 @@
 ---
 type: Architecture Decision Record
 title: Moonlight locks from the top of a meter of 6 and spenders cost 1 3 6 by card cost
-description: What a spender paid locks the TOP of the Moonlight meter as a lower ceiling, the cap is 6, and every Spend and Moon-phase card asks 1 / 3 / 6 Moonlight for card cost 0-1 / 2 / 3; the 6 spenders are retuned as big rewards; amends the cap and the drawing of the reserve-meter ADR
+description: What a spender paid locks the TOP of the Moonlight meter as a lower ceiling, the cap is 6, and a Spend or Moon-phase card asks 1 / 3 / 6 Moonlight for card cost 0-1 / 2 / 3 by default (a card may be priced by hand); the 6 spenders are retuned as big rewards; amends the cap and the drawing of the reserve-meter ADR
 tags: []
 generated:
   by: arkouda/0.8.0
@@ -18,6 +18,9 @@ deciders: []
 Accepted. Amends `moonlight-is-a-reserve-meter-with-locked-room-reset-on-every-break` (the cap of 10 and the locked zone
 drawn at the bottom) and the card prices of PRD `new-moonlight-meter` FR-15 / FR-16. The payment, locking and break rules
 stay as they are.
+
+Amended 2026-12-26 (Trello card 124, owner decision): 1 / 3 / 6 is the DEFAULT price, not a rule every card follows.
+See "Amendment" below; it replaces what the Decision says about every card asking that price and about hexed spenders.
 
 ## Context
 
@@ -48,3 +51,18 @@ Rejected: keeping every card's mana cost and only cutting effects (halving healt
 
 - One Spend 6 fills the ceiling completely: no Moonlight is gained until the sequence breaks or the turn ends.
 - Numbers were set with the Card Lab score only; no route or combat sim retune was run.
+
+## Amendment 2026-12-26: the price by card cost is a default
+
+- A card is priced 1 / 3 / 6 by its cost unless it is set by hand in its own `.tres`. There is no flag that marks such a
+  card: the gate's `cost` is the only source.
+- `test_combat_data` checks only that every price (Spend clause or Moon-phase link) is at least 1 and fits the meter.
+- The first hand-set prices are Counting Sheep, its hexed version and Goodnight Kiss, at 2 (all cost 1). Goodnight Kiss
+  deals 6 again instead of 5.
+- A price the default cannot give is not reached by a clean chain alone: a cost 1 card played second sees 1 Moonlight, so
+  paying 2 needs Moonlight kept through a break, a longer chain through link cards, or another source.
+
+Rejected: an exported exception flag on the spend gate (one more field for something the test does not need to know), and
+changing the formula for cost 1 (it would reprice cards the owner did not name).
+
+Consequence: an accidental price is no longer caught by a test; the Card Lab and review are where it is seen.

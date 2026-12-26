@@ -116,7 +116,9 @@ card 5, 4th card 9.
 | moonrise | utility | Your next card costs 2 less. Draw 1 card (hexed: draw 2) |
 | channel | utility | The previous card in the sequence resolves once more (nothing when there is none) |
 
-- FR-15 Redesigned spenders (prices and numbers since changed: every spender asks 1 / 3 / 6 by its card cost, ADR `moonlight-locks-from-the-top-of-a-meter-of-6-and-spenders-cost-1-3-6-by-card-cost`; `data/cards` is the source):
+- FR-15 Redesigned spenders (prices and numbers since changed: a spender asks 1 / 3 / 6 by its card cost by default,
+  and a card may be priced by hand (Counting Sheep, hexed too, and Goodnight Kiss ask 2), ADR
+  `moonlight-locks-from-the-top-of-a-meter-of-6-and-spenders-cost-1-3-6-by-card-cost`; `data/cards` is the source):
 
 | id | text |
 |---|---|
