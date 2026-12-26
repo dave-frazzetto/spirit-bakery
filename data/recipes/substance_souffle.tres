@@ -9,11 +9,12 @@
 
 [sub_resource type="Resource" id="bake"]
 script = ExtResource("bake_script")
-heat_zone_start = 46.0
-heat_zone_end = 86.0
+heat_zone_start = 65.0
+heat_per_press = 7.5
 heat_fall_per_sec = 13.0
 stir_zone_start = 30.0
 stir_zone_end = 68.0
+stir_jinx_start = 68.0
 stir_fall_per_sec = 9.0
 charge_seconds = 3.2
 
@@ -25,7 +26,7 @@ amount = 3
 [sub_resource type="Resource" id="amt_2"]
 script = ExtResource("2")
 ingredient = ExtResource("ing_2")
-amount = 4
+amount = 3
 
 [resource]
 script = ExtResource("1")
@@ -35,6 +36,6 @@ description = "Placeholder high-value pastry made of pure dungeon substance."
 icon = ExtResource("icon_png")
 placeholder_color = Color(0.56078434, 0.8509804, 0.16862746, 1)
 ingredients = Array[ExtResource("2")]([SubResource("amt_1"), SubResource("amt_2")])
-walk_in_price = 5
+walk_in_price = 12
 demand_weight = 0.25
 bake = SubResource("bake")

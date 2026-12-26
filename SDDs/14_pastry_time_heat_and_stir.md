@@ -43,9 +43,10 @@ Each gauge is a level from 0 to 100 with three ranges, bottom to top:
 | --- | --- |
 | Low (below the zone) | Nothing. The ring does not fill. |
 | Zone | Good. With both gauges here, the ring fills. |
-| Jinx (above the zone, up to 100) | The jinx builds. |
+| Any other level outside the zone and the jinx area | Nothing jinxes. The ring drains. |
+| Jinx (the recipe’s own area, above or below the zone) | The jinx builds. |
 
-The zone always sits right under the jinx range, so the player rides the edge.
+Each recipe sets where its jinx area starts and ends. Today it sits right on top of the zone in every recipe, so the player rides the edge.
 
 ### Heat
 
@@ -101,7 +102,7 @@ Both levels are clamped between 0 and 100.
 
 Every recipe carries its own numbers, set by hand. The same knobs for all:
 
-- where each zone starts and ends (what is above it is the jinx range);
+- where each zone starts and ends, and where each jinx area starts and ends (above or below the zone);
 - how much one press adds to the heat, and how fast heat sinks;
 - how much one turn adds to the stir, and how fast stir sinks;
 - how long the ring takes to fill.
@@ -123,7 +124,7 @@ Limits every recipe must respect (checked by a data test):
 
 - one press is smaller than the heat zone, and one turn is smaller than the stir zone, so a single input from inside the zone can stay in it;
 - the hold rhythm is humanly possible: at most 4 presses per second and 2.5 turns per second;
-- each zone starts above 0 and ends below 100, so there is always a low range and a jinx range.
+- each zone and each jinx area starts above 0, and the two never overlap (they may touch). The bake’s check field warns in the Inspector.
 
 ## The scene
 
@@ -187,14 +188,14 @@ Green is the enemies’ colour and becomes the project’s colour for bad things
 ## Onboarding
 
 - Obi’s first Pastry Time lines are rewritten, with the touch variant. Proposed:
-  - PC: “Easy! Tap the space bar to keep the fire going, and hold the mouse on the pot to stir in circles.” / “Keep both gauges in the green until the ring closes. Stay up in the red and the pot smokes: that jinxes the batch!”
+  - PC: “Easy! Tap the space bar to keep the fire going, and hold the mouse on the pot to stir in circles.” / “Keep both gauges in the green until the ring closes. Stay in the red and the pot smokes: that jinxes the batch!”
   - Touch: “Easy! Tap the fire to keep it going, and stir circles with your other thumb.” / same second line.
 - The hints under the stage are rewritten for both modes.
 - The onboarding catalogue’s Pastry Time summary is updated.
 
 ## Technical notes
 
-- New resource CauldronBakeData (core/data_types/), one per recipe on RecipeData.bake, replacing RecipeData.timing_bar: heat_zone_start, heat_zone_end, heat_per_press, heat_fall_per_sec, stir_zone_start, stir_zone_end, stir_per_turn, stir_fall_per_sec, charge_seconds. Editable in the inspector. A recipe without one uses PastryTimeSettings.default_bake.
+- New resource CauldronBakeData (core/data_types/), one per recipe on RecipeData.bake, replacing RecipeData.timing_bar: heat_zone_start, heat_zone_end, heat_jinx_start, heat_jinx_end, heat_per_press, heat_fall_per_sec, stir_zone_start, stir_zone_end, stir_jinx_start, stir_jinx_end, stir_per_turn, stir_fall_per_sec, charge_seconds. Editable in the inspector. A recipe without one uses PastryTimeSettings.default_bake.
 - New node-free logic in features/pastry_time/logic/:
   - CauldronBake: the state (heat, stir, charge, jinx) and step(delta, presses, turns) -> RUNNING / BAKED / JINXED. No frame time or randomness inside, so it is testable and a bot can play it.
   - StirTracker: turns a stream of pointer positions around a centre into turns (for the mouse: angle unwrapping and the minimum radius; for the touch pad: finger travel; for both: the speed cap).

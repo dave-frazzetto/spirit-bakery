@@ -84,6 +84,41 @@ func test_the_jinx_of_either_gauge_ends_the_bake_at_the_grace_time() -> void:
 		assert_eq(_bake.step(0.15), Status.JINXED, "gauge %d" % gauge)
 
 
+func test_the_gap_between_the_zone_and_the_jinx_drains_the_ring_but_never_jinxes() -> void:
+	var data: CauldronBakeData = K.bake()
+	data.heat_jinx_start = 90.0
+	data.stir_jinx_start = 90.0
+	for levels: Vector2 in [Vector2(85.0, 60.0), Vector2(60.0, 85.0)]:
+		_bake = CauldronBake.new(data, K.settings())
+		_bake.pin_levels(60.0, 60.0)
+		_bake.step(1.0)
+		_bake.pin_levels(levels.x, levels.y)
+		assert_false(_bake.in_jinx())
+		_bake.step(0.4)
+		assert_almost_eq(_bake.charge, 0.4, 0.001)
+		assert_eq(_bake.step(5.0), Status.RUNNING)
+		assert_eq(_bake.jinx, 0.0)
+	_bake.pin_levels(90.0, 60.0)
+	assert_true(_bake.in_jinx(), "the jinx start belongs to the jinx range")
+
+
+func test_the_jinx_area_can_sit_below_the_zone() -> void:
+	var data: CauldronBakeData = K.bake()
+	data.heat_jinx_start = 10.0
+	data.heat_jinx_end = 30.0
+	assert_true(data.broken_limits().is_empty())
+	_bake = CauldronBake.new(data, K.settings())
+	assert_eq(_bake.step(5.0), Status.RUNNING, "an untouched pot waits")
+	for harmless: float in [35.0, 60.0, 95.0]:
+		_bake.pin_levels(harmless, 0.0)
+		assert_false(_bake.in_jinx())
+	_bake.pin_levels(20.0, 0.0)
+	assert_eq(_bake.step(1.1), Status.JINXED)
+	data.heat_jinx_end = 50.0
+	assert_eq(data.broken_limits().size(), 1, "overlaps the zone from below")
+	assert_true(data.check.contains("overlaps"))
+
+
 func test_the_jinx_clears_twice_as_fast_after_pulling_back() -> void:
 	# 85 heat is half a second above the zone.
 	_bake.pin_levels(85.0, 0.0)
@@ -154,4 +189,7 @@ func test_the_limits_of_a_bake() -> void:
 	var edges: CauldronBakeData = K.bake()
 	edges.heat_zone_start = 0.0
 	edges.stir_zone_end = 100.0
-	assert_eq(edges.broken_limits().size(), 2, "no low range, no jinx range")
+	assert_eq(edges.broken_limits().size(), 2, "no low range, a jinx area inside the zone")
+	var no_jinx: CauldronBakeData = K.bake()
+	no_jinx.heat_jinx_start = 100.0
+	assert_eq(no_jinx.broken_limits().size(), 1, "no jinx range")

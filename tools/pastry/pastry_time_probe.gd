@@ -61,7 +61,7 @@ func run() -> void:
 	bake = await _wait_bake(scene, 2)
 	scene.hold_levels(_mid_heat(bake), _mid_stir(bake))
 	scene.step_bake(bake.charge_seconds * 0.5)
-	scene.hold_levels((bake.heat_zone_end + 100.0) * 0.5, _mid_stir(bake))
+	scene.hold_levels((bake.heat_jinx_start + bake.heat_jinx_end) * 0.5, _mid_stir(bake))
 	scene.step_bake(scene.settings.jinx_grace_sec * 0.5)
 	await _seconds(0.7)
 	await host.shot("c_jinx_mid")

@@ -1,7 +1,8 @@
 class_name BakeGauge
 extends Control
-## One of Pastry Time's two vertical gauges (SDD 14, "The scene"): a column from 0 (bottom) to 100 (top) with the low
-## range dim, the recipe's zone green (good), the jinx range on top red (danger), and a white marker at the level. A
+## One of Pastry Time's two vertical gauges (SDD 14, "The scene"): a column from 0 (bottom) to 100 (top) with the
+## recipe's zone green (good), its jinx area red (danger, above or below the zone), the rest dim, and a white marker at
+## the level. A
 ## meter reads the universal way; the cauldron's jinx stays green smoke (ADR green-marks-bad-things). Used twice (Heat and
 ## Stir); [member bulb] makes the Heat one a thermometer. Purely visual: the scene gives it the zone with [method set_bake],
 ## moves it with [method set_level] and shakes it with [method set_trouble] while it is the one in the jinx range.
@@ -36,11 +37,11 @@ extends Control
 @export var bulb_color: Color = Color(0.878, 0.604, 0.122)
 ## Neutral dark.
 @export var frame_color: Color = Color(0.078, 0.063, 0.122)
-## Below the zone: nothing yet (neutral shadow).
+## Outside the zone and the jinx area: nothing happens (neutral shadow).
 @export var low_color: Color = Color(0.227, 0.208, 0.278)
 ## The zone: good (parasite green base).
 @export var zone_color: Color = Color(0.561, 0.851, 0.169)
-## Above the zone: danger, the jinx side (attack red base).
+## The jinx area: danger (attack red base).
 @export var jinx_color: Color = Color(0.878, 0.251, 0.227)
 ## What the jinx range flashes to while in trouble (attack red light).
 @export var pulse_color: Color = Color(1.0, 0.541, 0.4)
@@ -62,6 +63,7 @@ extends Control
 @onready var _title: Label = %Title
 
 var _zone := Vector2(40.0, 80.0)
+var _jinx := Vector2(80.0, 100.0)
 var _level: float = 0.0
 var _trouble: bool = false
 var _strength: float = 0.0
@@ -102,9 +104,10 @@ func _title_x() -> float:
 	return (size.x - _title.size.x) * 0.5
 
 
-## The zone as (start, end), 0..100; above the end is the jinx range.
-func set_bake(zone: Vector2) -> void:
+## The zone and the jinx area, each as (start, end), 0..100.
+func set_bake(zone: Vector2, jinx: Vector2) -> void:
 	_zone = zone
+	_jinx = jinx
 	queue_redraw()
 
 
@@ -132,8 +135,8 @@ func _draw() -> void:
 		draw_rect(column.grow(halo_px * lerpf(0.5, 1.0, pulse)), Color(halo_color, lerpf(0.35, 0.8, pulse)))
 	draw_rect(column, frame_color)
 	draw_rect(inner, low_color)
+	draw_rect(_band(inner, _jinx.x, _jinx.y), jinx_color.lerp(pulse_color, pulse))
 	draw_rect(_band(inner, _zone.x, _zone.y), zone_color)
-	draw_rect(_band(inner, _zone.y, CauldronBakeData.LEVEL_MAX), jinx_color.lerp(pulse_color, pulse))
 	var y: float = _y_of(inner, _level)
 	var marker := Rect2(-marker_overhang_px, y - 6.0, size.x + marker_overhang_px * 2.0, 12.0)
 	draw_rect(marker.grow(4.0), marker_outline_color)

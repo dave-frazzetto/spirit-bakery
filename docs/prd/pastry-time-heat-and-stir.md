@@ -35,8 +35,9 @@ at once: a tap rhythm (Heat) and a circling motion (Stir).
 - FR-1: One bake per filled plan slot, in slot order; the header shows the recipe's icon, name and "N of M", its
   ingredients drop into the cauldron once each (decoration only) and both gauges start at zero and go live when the last
   one has landed.
-- FR-2: Heat and Stir run from 0 to 100 and sink all the time. Below the zone is low, above it up to 100 is the jinx
-  range.
+- FR-2: Heat and Stir run from 0 to 100 and sink all the time. Each has a zone and a jinx area, both with a
+  start and an end; the jinx area may sit above or below the zone. Every other level is harmless: the ring drains there,
+  nothing jinxes.
 - FR-3: Space adds one notch of heat per press; holding it does nothing more. Stir rises with the turns made while the
   left mouse button, pressed on the cauldron, circles the pot's centre; either direction counts, movement close to the
   centre or straight across it does not, and turns are counted up to 4 per second, whatever the screen's or the pointer's
@@ -53,10 +54,11 @@ at once: a tap rhythm (Heat) and a circling motion (Stir).
   Upgrade pastries are added to either and are jinxed with a jinxed slot. No bonus pastries.
 - FR-8: No clock, no timeout, no fast forward. An idle bake waits. The game menu pauses everything; "Abandon the
   shift" bakes and consumes nothing; a quit mid-shift never happened.
-- FR-9: Each recipe's numbers are data (`RecipeData.bake`, `CauldronBakeData`): both zones, the heat of one press, the
+- FR-9: Each recipe's numbers are data (`RecipeData.bake`, `CauldronBakeData`): both zones, both jinx areas, the heat of one press, the
   stir of one turn, both sinking speeds and the ring's seconds; never random. A recipe without one uses
   `PastryTimeSettings.default_bake`. Limits (data test): one press / turn is smaller than its zone; holding needs at
-  most 4 presses and 2.5 turns per second; each zone leaves a low and a jinx range. Every recipe is about as easy and
+  most 4 presses and 2.5 turns per second; each zone and each jinx area starts above 0, and the two never overlap (they may
+  touch); the bake's `check` field warns in the Inspector. Every recipe is about as easy and
   as short as the Plain Bun (wide zones, slow sinking); they differ lightly, in where the zones sit and the ring.
 - FR-10: Feedback is on the cauldron: the ring, a harder boil and a rising hum while it fills; a fire flare per press;
   the ladle follows the stirring; in the jinx range green bleeds into the brew, green smoke rises, the gauge in trouble
@@ -66,7 +68,7 @@ at once: a tap rhythm (Heat) and a circling motion (Stir).
   "Green smoke" note explains the jinxed pastries.
 - FR-12: Obi's first Pastry Time lines (and the touch variant) and the hints under the stage teach the two inputs.
 - FR-13: Colours follow ADR `green-marks-bad-things-purple-and-white-are-the-witch-s`. On each gauge the zone is green,
-  the jinx range red, the low range dim and the marker white with a dark outline.
+  the jinx range red, the rest dim and the marker white with a dark outline.
 
 ## Non-Goals
 

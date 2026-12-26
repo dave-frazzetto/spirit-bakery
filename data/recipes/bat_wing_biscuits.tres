@@ -10,10 +10,13 @@
 [sub_resource type="Resource" id="bake"]
 script = ExtResource("bake_script")
 heat_zone_start = 48.0
-heat_zone_end = 88.0
+heat_zone_end = 70.0
+heat_jinx_start = 70.0
+heat_per_press = 8.0
 heat_fall_per_sec = 14.0
 stir_zone_start = 36.0
 stir_zone_end = 76.0
+stir_jinx_start = 76.0
 stir_fall_per_sec = 9.0
 
 [sub_resource type="Resource" id="amt_0"]

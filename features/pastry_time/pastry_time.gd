@@ -372,8 +372,8 @@ func _show_slot(index: int) -> void:
 	_tracker.reset()
 	_cauldron.drive_ladle(deg_to_rad(ladle_start_degrees))
 	_cauldron.ring_shown = true
-	_heat_gauge.set_bake(_bake.heat_range())
-	_stir_gauge.set_bake(_bake.stir_range())
+	_heat_gauge.set_bake(_bake.heat_range(), _bake.heat_jinx_range())
+	_stir_gauge.set_bake(_bake.stir_range(), _bake.stir_jinx_range())
 	_update_meters()
 	_recipe_icon.set_item(slot.recipe, slot.count)
 	_recipe_name.text = slot.recipe.display_name
@@ -426,8 +426,8 @@ func _update_meters() -> void:
 	var live: bool = _phase == Phase.BAKES and _bake_state == BakeState.BAKING \
 			and _bake.status == CauldronBake.Status.RUNNING
 	var filling: bool = live and _bake.both_in_zone()
-	_heat_gauge.set_trouble(live and _bake.heat > _bake.heat_range().y, _bake.jinx)
-	_stir_gauge.set_trouble(live and _bake.stir > _bake.stir_range().y, _bake.jinx)
+	_heat_gauge.set_trouble(live and _bake.heat_in_jinx(), _bake.jinx)
+	_stir_gauge.set_trouble(live and _bake.stir_in_jinx(), _bake.jinx)
 	_cauldron.charge_ring = _bake.charge
 	_cauldron.ring_draining = live and not filling and _bake.charge > 0.0
 	_cauldron.boil = settings.filling_boil if filling else 0.0
