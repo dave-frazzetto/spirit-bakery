@@ -95,6 +95,18 @@ mouse_filter = 2
 value = 50.0
 show_percentage = false
 
+[node name="GreyPart" type="ColorRect" parent="VBox/HealthBar"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 1
+color = Color(0.46666667, 0.4509804, 0.5411765, 1)
+
 [node name="HealthLabel" type="Label" parent="VBox/HealthBar"]
 unique_name_in_owner = true
 layout_mode = 1
@@ -119,6 +131,7 @@ horizontal_alignment = 1
 [node name="StatusRow" parent="VBox" instance=ExtResource("5")]
 unique_name_in_owner = true
 layout_mode = 2
+widens_for_count = true
 
 [node name="FootBox" type="VBoxContainer" parent="."]
 unique_name_in_owner = true

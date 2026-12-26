@@ -14,7 +14,13 @@ script = ExtResource("1")
 layout_mode = 2
 mouse_filter = 2
 
-[node name="CostLabel" type="Label" parent="HBox"]
+[node name="CostBox" type="VBoxContainer" parent="HBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 2
+alignment = 1
+
+[node name="CostLabel" type="Label" parent="HBox/CostBox"]
 theme_type_variation = &"TextButton"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(34, 0)
@@ -24,34 +30,28 @@ theme_override_colors/font_color = Color(0.45, 0.75, 1, 1)
 text = "0"
 horizontal_alignment = 1
 
+[node name="GateIcon" type="Control" parent="HBox/CostBox"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(30, 30)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+script = ExtResource("2")
+
 [node name="VBox" type="VBoxContainer" parent="HBox"]
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
 theme_override_constants/separation = 0
 
-[node name="NameRow" type="HBoxContainer" parent="HBox/VBox"]
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 4
-
-[node name="NameLabel" type="Label" parent="HBox/VBox/NameRow"]
+[node name="NameLabel" type="Label" parent="HBox/VBox"]
 theme_type_variation = &"TextSmallBold"
 unique_name_in_owner = true
 layout_mode = 2
-size_flags_horizontal = 3
 mouse_filter = 2
 text = "Name"
-clip_text = true
-
-[node name="GateIcon" type="Control" parent="HBox/VBox/NameRow"]
-unique_name_in_owner = true
-visible = false
-custom_minimum_size = Vector2(30, 30)
-layout_mode = 2
-size_flags_vertical = 4
-mouse_filter = 2
-script = ExtResource("2")
+autowrap_mode = 3
 
 [node name="RulesLabel" type="Label" parent="HBox/VBox"]
 theme_type_variation = &"TextSmall"

@@ -49,6 +49,10 @@ enum Type {
 	GATE_RESOLVED, ## A spend gate was evaluated, once, when its card was played, right after ENTRY_ADDED and before the replay (PRD new-moonlight-meter FR-4): entry, entry_index, amount = the Moonlight it asks, text = "lit" (paid; its STATUS_CHANGED and MOONLIGHT_LOCKED came just before) or "unlit". Never recorded again for that entry.
 	MOONLIGHT_LOCKED, ## The reserve meter's LOCKED Moonlight changed: amount = locked now (a payment locked its cost, after its STATUS_CHANGED; 0 when a break frees the locked room (the free Moonlight stays) and when the end of the turn empties the meter, right after the free Moonlight's STATUS_EXPIRED), entry = the paying entry (null when freed or emptied).
 	MOONLIGHT_WASTED, ## Moonlight gained with no room left in the meter was lost: target = witch, amount = lost.
+	FEAR_CHANGED, ## The witch's Fear changed: target = witch, amount = Fear now.
+	HEALTH_SACRIFICED, ## The witch paid health for mana (not a hit): target = witch, amount = health paid. MANA_CHANGED follows.
+	SACRIFICE_PRICE_CHANGED, ## amount = the health the next sacrifice costs.
+	RECENT_LOSS_CHANGED, ## The healable (grey) part of the witch's health bar changed: target = witch, amount = its size now.
 }
 
 var type: Type = Type.FIGHT_STARTED

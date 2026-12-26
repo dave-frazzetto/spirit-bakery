@@ -18,6 +18,11 @@ enum State { PLAIN, LIT, UNLIT }
 @export var halo_color: Color = Color(1.0, 0.8, 0.25, 0.45)
 @export var unlit_color: Color = Color(0.6, 0.6, 0.68)
 @export var outline_color: Color = Color(0.05, 0.03, 0.08, 0.9)
+## A white glyph drawn instead of the crescent, tinted by the state (Oni's Fear ghost). Null = the moon.
+var glyph: Texture2D = null:
+	set(value):
+		glyph = value
+		queue_redraw()
 
 var _pop_tween: Tween
 
@@ -33,6 +38,9 @@ func _draw() -> void:
 				draw_circle(o + Vector2(0.5, 0.5) * s, s * (0.62 - 0.08 * i), Color(halo_color, halo_color.a * (0.35 + 0.3 * i)))
 		State.UNLIT:
 			fill = unlit_color
+	if glyph != null:
+		draw_texture_rect(glyph, Rect2(o, Vector2(s, s)), false, fill)
+		return
 	var points := PackedVector2Array()
 	for p: Vector2 in crescent():
 		points.append(o + p * s)

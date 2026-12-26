@@ -158,6 +158,8 @@ const SPEED_CHOICES: Array[float] = [1.0, 2.0, 4.0, 0.0]
 @export var blocked_color: Color = Color(0.9, 0.35, 0.35)
 ## Popup of a Poison tick on the witch.
 @export var poison_color: Color = Color(0.55, 0.85, 0.3)
+## Haunt damage numbers (witch purple, never green).
+@export var haunt_color: Color = Color8(195, 155, 240)
 ## Popups for spores attaching to a card and bursting when it is played.
 @export var spore_color: Color = Color(0.72, 0.85, 0.3)
 
@@ -174,6 +176,7 @@ const SPEED_CHOICES: Array[float] = [1.0, 2.0, 4.0, 0.0]
 @onready var _sequence_column: SequenceColumn = %SequenceColumn
 @onready var _mana_pool: ManaPool = %ManaPool
 @onready var _moonlight_meter: MoonlightMeter = %MoonlightMeter
+@onready var _fear_meter: FearMeter = %FearMeter
 @onready var _drag: DragController = %DragController
 @onready var _sfx: CombatSfx = %CombatSfx
 @onready var _aim_arrow: AimArrow = %AimArrow
@@ -296,6 +299,8 @@ func _ready() -> void:
 	_drag.exclude_area(_hand_row)
 	for hud_button: Control in [_end_turn_button, _draw_button, _discard_button]:
 		_drag.cancel_area(hud_button)
+	_mana_pool.health_sacrifice_pressed.connect(func() -> void: sacrifice_health())
+	_drag.cancel_area(_mana_pool.get_health_button())
 	_drag.hovered_zone_changed.connect(_on_hovered_zone_changed)
 	_drag.dropped.connect(_on_dropped)
 	_draw_button.pressed.connect(_open_pile.bind(true))
@@ -543,6 +548,17 @@ func sacrifice_hand_card(index: int) -> bool:
 	return true
 
 
+## Buys mana with health (Oni's rules; the button by the mana pool). False when that is not possible now.
+func sacrifice_health() -> bool:
+	if not _can_act() or not _engine.can_sacrifice_health():
+		return false
+	_select_touch_card(null)
+	_clear_hover_preview()
+	_engine.sacrifice_health()
+	_present(_engine.take_events())
+	return true
+
+
 ## Ends the player turn (enemies act, then the next turn starts). The engine also ends the turn by itself
 ## after a play or sacrifice that leaves no playable card; check [member CombatEngine.turn] before calling this.
 func end_turn() -> bool:
@@ -657,6 +673,12 @@ func _start_fight() -> void:
 	_state = CombatViewState.from_engine(_engine)
 	_sequence_column.rules = _engine.sequence
 	_moonlight_meter.set_cap(_engine.settings.moonlight_cap)
+	if _engine.uses_fear():
+		# Oni's meter takes the Moonlight meter's place; the once-per-save Moonlight reveal is Obi's.
+		_meter_mode = MoonlightOnboarding.Mode.VISIBLE
+		_moonlight_meter.visible = false
+		_fear_meter.visible = true
+		_fear_meter.set_cap(_engine.rules.fear_cap, _engine.rules.fear_per_sacrifice)
 	_build_battlefield()
 	_build_obi_juice()
 	_build_paw_button()
@@ -1116,7 +1138,9 @@ func _on_hovered_zone_changed(hand_index: int, zone_id: StringName) -> void:
 	_clear_outcome_preview()
 	if hand_index < 0 or hand_index >= _engine.hand.size():
 		return
-	if zone_id == ZONE_SACRIFICE and not _engine.sacrifice_unlocked():
+	if zone_id == ZONE_SACRIFICE and _engine.sacrifices_health():
+		pass  # Cards cannot be sacrificed under these rules: dropping one here puts it back.
+	elif zone_id == ZONE_SACRIFICE and not _engine.sacrifice_unlocked():
 		_mana_pool.set_hint(sacrifice_locked_hint, blocked_color)
 	elif zone_id == ZONE_SACRIFICE:
 		var gain: int = _engine.settings.sacrifice_mana
@@ -1374,6 +1398,10 @@ func touch_tap_at(point: Vector2) -> bool:
 	var hand_card: HandCard = get_touch_selected()
 	if hand_card == null or not _can_act():
 		return false
+	# The health sacrifice button takes its own tap: it is not a tap on the mana pool or the battlefield.
+	var health_button: Button = _mana_pool.get_health_button()
+	if health_button.is_visible_in_tree() and health_button.get_global_rect().has_point(point):
+		return false
 	var zone_id: StringName = _drag.zone_at(point)
 	var index: int = hand_card.index
 	_select_touch_card(null)
@@ -1417,6 +1445,7 @@ func _show_outcome_preview(preview: PlayOutcomePreview) -> void:
 	_outcome_preview = preview
 	# What the play does to the reserve meter (locks, needs, a break freeing the locked room) and whether the held spender would light.
 	_moonlight_meter.show_play_preview(preview)
+	_fear_meter.show_play_preview(preview)
 	if preview.hand_index >= 0 and preview.hand_index < _hand_views.size():
 		_hand_views[preview.hand_index].set_spend_preview(preview.gate_state)
 	for outcome: PlayOutcomePreview.EnemyOutcome in preview.enemies:
@@ -1440,6 +1469,7 @@ func _clear_outcome_preview() -> void:
 		return
 	_outcome_preview = null
 	_moonlight_meter.clear_prediction()
+	_fear_meter.show_play_preview(null)
 	for hand_card: HandCard in _hand_views:
 		if is_instance_valid(hand_card):
 			hand_card.set_spend_preview(SequenceEntry.GATE_NONE)
@@ -1689,6 +1719,18 @@ func _play_event(event: CombatEvent) -> void:
 				_moonlight_meter.flash_paid(not instant)
 		CombatEvent.Type.MOONLIGHT_LOCKED:
 			_refresh_moonlight(true)
+		CombatEvent.Type.FEAR_CHANGED:
+			_refresh_fear(true)
+		CombatEvent.Type.SACRIFICE_PRICE_CHANGED:
+			_refresh_health_button()
+		CombatEvent.Type.RECENT_LOSS_CHANGED:
+			_refresh_combatant(event.target)
+		CombatEvent.Type.HEALTH_SACRIFICED:
+			_refresh_combatant(event.target)
+			if target_view != null:
+				target_view.play_flash(Color(1.0, 0.35, 0.3), _beat())
+				target_view.spawn_popup("-%d" % event.amount, damage_color, popup_time)
+			await _wait(0.3)
 		CombatEvent.Type.MOONLIGHT_WASTED:
 			_moonlight_meter.shake_room(not instant)
 		CombatEvent.Type.DISCOUNT_CHANGED:
@@ -1760,7 +1802,10 @@ func _play_event(event: CombatEvent) -> void:
 						text += " (%d blocked)" % event.blocked
 					if event.status != null:
 						text = "%s -%d" % [event.status.display_name, event.amount]
-					target_view.spawn_popup(text, poison_color if event.status != null else damage_color, popup_time)
+					var tint: Color = damage_color
+					if event.status != null:
+						tint = haunt_color if event.status is HauntStatus else poison_color
+					target_view.spawn_popup(text, tint, popup_time)
 				else:
 					target_view.spawn_popup("Blocked %d" % event.blocked, block_color, popup_time)
 			await _wait(0.5)
@@ -2097,6 +2142,21 @@ func _refresh_moonlight(animate: bool = false) -> void:
 		hand_card.set_moonlight(shown_moonlight)
 
 
+## The SHOWN Fear on the meter and on the hand cards' spend clauses.
+func _refresh_fear(animate: bool = false) -> void:
+	_fear_meter.show_fear(_state.fear, animate and not instant)
+	for hand_card: HandCard in _hand_views:
+		hand_card.set_fear(_state.fear)
+
+
+func _refresh_health_button() -> void:
+	if _engine == null or not _engine.sacrifices_health():
+		return
+	_mana_pool.show_health_sacrifice(_state.sacrifice_price, _engine.rules.mana_per_sacrifice,
+			_engine.rules.fear_per_sacrifice if _engine.uses_fear() else 0,
+			not _busy and not _finished and _engine.can_sacrifice_health())
+
+
 ## Whether [param event] changes the witch's Moonlight status.
 func _is_moonlight_event(event: CombatEvent) -> bool:
 	return event.target != null and event.target.is_witch and event.status != null and event.status.id == &"moonlight"
@@ -2136,7 +2196,7 @@ func _refresh_combatant(who: Combatant) -> void:
 	var shown: CombatViewState.Shown = _state.shown.get(who)
 	if view == null or shown == null:
 		return
-	view.show_health(shown.health, shown.max_health)
+	view.show_health(shown.health, shown.max_health, _state.recent_loss if who.is_witch else 0)
 	view.show_block(shown.block)
 	view.show_statuses(_badge_statuses(who, shown), shown.attack_bonus, shown.shield_charges)
 	if not who.is_witch:
@@ -2161,6 +2221,7 @@ func _badge_statuses(who: Combatant, shown: CombatViewState.Shown) -> Array[Dict
 
 func _refresh_buttons() -> void:
 	_refresh_paw()
+	_refresh_health_button()
 	_end_turn_button.disabled = _busy or _finished or (_engine != null and _engine.is_over())
 
 
@@ -2179,6 +2240,8 @@ func _refresh_all() -> void:
 		_show_intent(enemy, _state.intents.get(enemy))
 	_refresh_mana()
 	_refresh_moonlight()
+	_refresh_fear()
+	_refresh_health_button()
 	_refresh_piles()
 	_refresh_aim_marker()
 	_turn_label.text = "Turn %d" % _state.turn

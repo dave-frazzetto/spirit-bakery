@@ -1,0 +1,92 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://features/combat/scenes/fear_meter.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/fear_glyph.png" id="2"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_meter"]
+content_margin_left = 6.0
+content_margin_top = 8.0
+content_margin_right = 6.0
+content_margin_bottom = 14.0
+bg_color = Color(0.07843137, 0.0627451, 0.12156863, 0.82)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.32941177, 0.19215687, 0.54901963, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[node name="FearMeter" type="PanelContainer"]
+custom_minimum_size = Vector2(84, 380)
+offset_right = 84.0
+offset_bottom = 600.0
+mouse_filter = 1
+theme_override_styles/panel = SubResource("StyleBoxFlat_meter")
+script = ExtResource("1")
+
+[node name="VBox" type="VBoxContainer" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 0
+
+[node name="Icon" type="TextureRect" parent="VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(44, 44)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+texture = ExtResource("2")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="ValueLabel" type="Label" parent="VBox"]
+theme_type_variation = &"TextHeading"
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 4
+text = "0"
+horizontal_alignment = 1
+
+[node name="CapLabel" type="Label" parent="VBox"]
+theme_type_variation = &"TextSmall"
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.7254902, 0.72156864, 0.8509804, 1)
+text = "/ 10"
+horizontal_alignment = 1
+
+[node name="PredictionRow" type="Control" parent="VBox"]
+custom_minimum_size = Vector2(0, 35)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="PredictionLabel" type="Label" parent="VBox/PredictionRow"]
+theme_type_variation = &"TextSmall"
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 4
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Bar" type="Control" parent="VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(30, 120)
+layout_mode = 2
+size_flags_horizontal = 4
+size_flags_vertical = 3
+mouse_filter = 2

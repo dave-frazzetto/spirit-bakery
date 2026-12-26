@@ -16,6 +16,8 @@ const SHAPES: Dictionary[StringName, CombatIcon.Shape] = {
 
 ## Art and placeholder colours per kind.
 @export var icon_set: IntentIconSet
+## The status row: badges widen for counts of two or more digits ([member BadgeIcon.widens_for_count]).
+@export var widens_for_count: bool = false
 
 var _icons: Array[BadgeIcon] = []
 var _suppressed: bool = false
@@ -31,6 +33,7 @@ func show_parts(parts: Array[IntentForecast.Part], tip: String) -> void:
 	for i: int in parts.size():
 		if i >= _icons.size():
 			var icon: BadgeIcon = ICON_SCENE.instantiate()
+			icon.widens_for_count = widens_for_count
 			add_child(icon)
 			_icons.append(icon)
 			icon.tooltips_suppressed = _suppressed
