@@ -678,7 +678,7 @@ func _start_fight() -> void:
 		_meter_mode = MoonlightOnboarding.Mode.VISIBLE
 		_moonlight_meter.visible = false
 		_fear_meter.visible = true
-		_fear_meter.set_cap(_engine.rules.fear_cap)
+		_fear_meter.set_cap(_engine.rules.fear_cap, _engine.rules.fear_per_sacrifice)
 	_build_battlefield()
 	_build_obi_juice()
 	_build_paw_button()
@@ -2153,6 +2153,7 @@ func _refresh_health_button() -> void:
 	if _engine == null or not _engine.sacrifices_health():
 		return
 	_mana_pool.show_health_sacrifice(_state.sacrifice_price, _engine.rules.mana_per_sacrifice,
+			_engine.rules.fear_per_sacrifice if _engine.uses_fear() else 0,
 			not _busy and not _finished and _engine.can_sacrifice_health())
 
 

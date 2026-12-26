@@ -167,7 +167,8 @@ In a dungeon fight the stage is staged in depth (`features/dungeon/README.md`, "
 ## Familiar rules
 
 `CombatRequest.rules` (a `FamiliarRules`, from the deck) picks what a fight runs on; null is Obi's. Under Oni's
-(`data/combat/oni_rules.tres`): Fear replaces Moonlight (+1 per enemy hit that takes health; `SpendFearEffect`), health is
+(`data/combat/oni_rules.tres`): Fear replaces Moonlight (+1 per enemy hit that takes health and +1 per health sacrifice, `fear_per_sacrifice`; `SpendFearEffect`), health is
 paid for mana instead of sacrificing cards (`CombatEngine.sacrifice_health`, never below 1), and heals only refill
-`recent_loss`, the health lost since her last turn ended. Haunt (`HauntStatus`, `persists`) ticks at the start of its
+`recent_loss`, the health lost since her last turn ended. Fear alone never keeps a turn open (`has_playable_card` counts
+mana only); the STRONG bot also tries a sacrifice for its Fear (`health_sacrifice_worth_trying`). Haunt (`HauntStatus`, `persists`) ticks at the start of its
 owner's turn. ADR `a-familiar-s-fight-rules-travel-with-its-deck-into-the-combat-request`.

@@ -8,3 +8,4 @@ familiar = &"oni"
 meter = 1
 sacrifice = 1
 heals_recent_loss_only = true
+fear_per_sacrifice = 1

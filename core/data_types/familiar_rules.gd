@@ -7,7 +7,7 @@ extends Resource
 ## The meter the witch fills.
 enum Meter {
 	MOONLIGHT, ## Obi: +1 per card resolution, locked room (CombatSettings holds its numbers).
-	FEAR, ## Oni: +1 per enemy hit that takes health, kept between turns.
+	FEAR, ## Oni: gained from enemy hits that take health and from health sacrifices, kept between turns.
 }
 ## What the witch gives up for mana.
 enum Sacrifice {
@@ -26,6 +26,8 @@ enum Sacrifice {
 @export_range(1, 99) var fear_cap: int = 10
 ## Fear gained for each enemy hit that takes health.
 @export_range(0, 99) var fear_per_hit: int = 1
+## Fear gained for each health sacrifice, however much health it costs.
+@export_range(0, 99) var fear_per_sacrifice: int = 0
 
 @export_group("Health sacrifice")
 ## Health the first sacrifice of a turn costs.

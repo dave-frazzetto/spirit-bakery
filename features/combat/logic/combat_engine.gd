@@ -262,7 +262,8 @@ func sacrifice_card(hand_index: int) -> bool:
 
 
 ## Gives up health for mana (Oni). The price rises with each use in a turn; it never takes the witch below 1 HP. It is
-## not a hit: block, Shield and on-hit reactions play no part, and it gives no Fear.
+## not a hit: block, Shield and on-hit reactions play no part. Each use gives [member FamiliarRules.fear_per_sacrifice]
+## Fear at once, so it can pay for the next card.
 func sacrifice_health() -> bool:
 	if not can_sacrifice_health():
 		return false
@@ -278,6 +279,7 @@ func sacrifice_health() -> bool:
 	witch_lost(price)
 	_record_sacrifice_price()
 	_record_mana()
+	_add_fear(rules.fear_per_sacrifice)
 	idle_auto_ends = 0
 	_auto_end_if_stuck(false)
 	return true
@@ -450,12 +452,25 @@ func can_sacrifice_health() -> bool:
 	return sacrifices_health() and _is_player_turn() and witch.health - health_price() >= 1
 
 
-## Whether buying mana with health would make some hand card affordable that is not now (bots never buy otherwise).
+## Whether buying mana with health would make some hand card affordable that is not now (the random bot never buys otherwise).
 func health_sacrifice_useful() -> bool:
 	if not can_sacrifice_health():
 		return false
 	var reach: int = mana + health_mana_available()
 	return hand.any(func(c: CardData) -> bool: return live_cost(c) > mana and live_cost(c) <= reach)
+
+
+## Whether a sacrifice could lead to a better turn: its mana buys a card ([method health_sacrifice_useful]), or its Fear
+## could light the spend gate of a hand card she can still afford. Only the planner asks this: Fear alone never keeps a
+## turn open ([method has_playable_card]).
+func health_sacrifice_worth_trying() -> bool:
+	if health_sacrifice_useful():
+		return true
+	if not uses_fear() or rules.fear_per_sacrifice <= 0 or not can_sacrifice_health():
+		return false
+	var reach: int = mana + health_mana_available()
+	return hand.any(func(c: CardData) -> bool:
+		return c.spend_gate() is SpendFearEffect and c.spend_gate().cost > fear and live_cost(c) <= reach)
 
 
 ## All the mana her health could still buy this turn, at the rising price.
@@ -473,7 +488,13 @@ func health_mana_available() -> int:
 ## An enemy hit took health from the witch.
 func gain_fear(entry: SequenceEntry = null) -> void:
 	if uses_fear():
-		_set_fear(mini(fear + rules.fear_per_hit, rules.fear_cap), entry)
+		_add_fear(rules.fear_per_hit, entry)
+
+
+## Adds [param amount] Fear, up to the cap; nothing in a fight without Fear.
+func _add_fear(amount: int, entry: SequenceEntry = null) -> void:
+	if uses_fear():
+		_set_fear(mini(fear + amount, rules.fear_cap), entry)
 
 
 ## A spender pays [param amount] Fear: false and nothing taken when she has less. Spent Fear is gone.

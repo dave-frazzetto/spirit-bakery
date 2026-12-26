@@ -134,7 +134,7 @@ func _search(state: CombatEngine, path: Array[Dictionary]) -> void:
 			var sac: CombatEngine = state.clone()
 			sac.sacrifice_card(sac.hand.find(card))
 			_descend(sac, path, CombatAction.Type.SACRIFICE, card)
-	if state.health_sacrifice_useful():
+	if state.health_sacrifice_worth_trying():
 		var paid: CombatEngine = state.clone()
 		paid.sacrifice_health()
 		_descend(paid, path, CombatAction.Type.SACRIFICE_HEALTH, null)

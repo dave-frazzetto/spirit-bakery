@@ -111,7 +111,7 @@ description = "At the start of its turn, an enemy loses health equal to its Haun
 [sub_resource type="Resource" id="e22"]
 script = ExtResource("2")
 keyword = "Fear"
-description = "+1 for each enemy hit that takes your health, up to 10. Kept between turns. A Fear spend is paid once, when the card is played, and works on every replay; spent Fear is gone. Without enough, you only get the basic effect."
+description = "+1 for each enemy hit that takes your health and each time you pay health for mana, up to 10. Kept between turns. A Fear spend is paid once, when the card is played, and works on every replay; spent Fear is gone. Without enough, you only get the basic effect."
 
 [sub_resource type="Resource" id="e23"]
 script = ExtResource("2")

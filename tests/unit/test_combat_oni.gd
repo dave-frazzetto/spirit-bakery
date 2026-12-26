@@ -15,6 +15,7 @@ func _rules() -> FamiliarRules:
 	rules.heals_recent_loss_only = true
 	rules.fear_cap = 10
 	rules.fear_per_hit = 1
+	rules.fear_per_sacrifice = 1
 	rules.first_price = 1
 	rules.price_step = 1
 	rules.mana_per_sacrifice = 1
@@ -194,14 +195,50 @@ func test_only_hits_that_take_health_give_fear() -> void:
 	assert_eq(e.fear, 4, "the shielded hit gave nothing, and Fear lasted the turn")
 
 
-func test_poison_spores_and_sacrificed_health_give_no_fear() -> void:
+func test_sacrificed_health_gives_fear_but_poison_and_spores_do_not() -> void:
 	var spore: CardData = K.card(0, [K.dmg(2, R.SELF)], R.SELF, "Spore")
 	var e: CombatEngine = _engine([_idle()], [K.card(0, []).with_spore(spore)] as Array[CardData])
 	e.witch.add_status(K.poison_status(), 3)
 	e.play_card(0)
+	assert_lt(e.witch.health, 40, "the spore took health")
+	assert_eq(e.fear, 0, "spore")
 	e.sacrifice_health()
+	assert_eq(e.fear, 1, "sacrifice")
+	var before: int = e.witch.health
 	e.end_turn()
-	assert_lt(e.witch.health, 40)
+	assert_lt(e.witch.health, before, "the poison took health")
+	assert_eq(e.fear, 1, "poison")
+
+
+func test_each_sacrifice_gives_one_fear_whatever_it_costs() -> void:
+	var e: CombatEngine = _engine([_idle()])
+	for uses: int in [1, 2, 3]:
+		e.sacrifice_health()
+		assert_eq(e.fear, uses)
+	assert_eq(e.witch.health, 34, "1 + 2 + 3 health")
+
+
+func test_fear_from_sacrifices_stops_at_the_cap() -> void:
+	var e: CombatEngine = _engine([_idle()])
+	e.rules.fear_cap = 2
+	for use: int in 3:
+		assert_true(e.sacrifice_health())
+	assert_eq(e.fear, 2)
+
+
+func test_fear_from_a_sacrifice_pays_for_a_card_in_the_same_turn() -> void:
+	var e: CombatEngine = _engine([_idle()], [_spender(2, 3, 5)] as Array[CardData])
+	e.sacrifice_health()
+	e.sacrifice_health()
+	e.play_card(0)
+	assert_eq(_hits_on(e, e.enemies[0]), [5] as Array[int])
+	assert_eq(e.fear, 0)
+
+
+func test_rules_without_fear_per_sacrifice_give_none() -> void:
+	var e: CombatEngine = _engine([_idle()])
+	e.rules.fear_per_sacrifice = 0
+	assert_true(e.sacrifice_health())
 	assert_eq(e.fear, 0)
 
 
@@ -311,6 +348,14 @@ func test_the_turn_ends_when_health_cannot_buy_enough() -> void:
 	e.mana = 1
 	assert_true(e.play_card(1))
 	assert_eq(e.turn, 2, "2 health buys only 1 mana, one short of the cost 2 card")
+
+
+func test_the_turn_ends_when_a_sacrifice_could_only_give_fear() -> void:
+	var e: CombatEngine = K.auto_end(_engine([_idle()], [_spender(1, 3, 5, 5), K.card(1, [])] as Array[CardData], 3))
+	e.mana = 1
+	assert_true(e.can_sacrifice_health())
+	assert_true(e.play_card(1))
+	assert_eq(e.turn, 2, "the Fear would light the spender, but its cost is out of reach")
 #endregion
 
 
@@ -453,6 +498,37 @@ func test_bots_pay_health_for_a_card_worth_it() -> void:
 		e.mana = 0
 		CombatBot.new(policy).play_turn(e)
 		assert_eq(e.outcome, CombatEngine.Outcome.WON, "policy %d" % policy)
+
+
+func test_the_planner_sacrifices_for_fear_when_the_turn_gets_better() -> void:
+	for per_sacrifice: int in [0, 1]:
+		var e: CombatEngine = _engine([_idle(20)], [_spender(2, 3, 20)] as Array[CardData])
+		e.rules.fear_per_sacrifice = per_sacrifice
+		assert_false(e.health_sacrifice_useful(), "mana buys nothing here")
+		CombatBot.new(CombatBot.Policy.STRONG).play_turn(e)
+		assert_eq(K.count_events(e, CombatEvent.Type.HEALTH_SACRIFICED), 2 * per_sacrifice)
+		assert_eq(e.outcome == CombatEngine.Outcome.WON, per_sacrifice == 1)
+
+
+func test_the_random_bot_plays_whole_oni_fights() -> void:
+	var sacrifices: int = 0
+	for seed_value: int in 20:
+		var request := CombatRequest.new()
+		request.encounter = EncounterData.new()
+		request.encounter.enemies = [_hitter([3, 2], 30)] as Array[EnemyData]
+		var attack: CardData = K.card(1, [K.dmg(4), _haunt(2)])
+		var big: CardData = K.card(4, [K.dmg(9)])
+		request.deck = [_spender(1, 2, 6, 1), attack, big, _spender(2, 3, 9, 2), attack, big, attack, attack] as Array[CardData]
+		request.rules = _rules()
+		request.rng_seed = seed_value
+		var e := CombatEngine.new()
+		e.setup_from_request(request, _ladder())
+		e.start()
+		CombatBot.new(CombatBot.Policy.RANDOM, seed_value).play_fight(e)
+		assert_true(e.is_over(), "seed %d" % seed_value)
+		assert_between(e.fear, 0, e.rules.fear_cap)
+		sacrifices += K.count_events(e, CombatEvent.Type.HEALTH_SACRIFICED)
+	assert_gt(sacrifices, 0, "some fight paid health")
 #endregion
 
 

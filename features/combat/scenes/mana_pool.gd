@@ -45,14 +45,15 @@ func show_mana(mana: int, per_turn: int) -> void:
 	_rebuild()
 
 
-## Shows the health sacrifice button with the price of the next use; [param usable] while it can be pressed now.
-func show_health_sacrifice(price: int, gain: int, usable: bool) -> void:
+## Shows the health sacrifice button with the price of the next use, the mana ([param gain]) and the [param fear] it
+## gives; [param usable] while it can be pressed now.
+func show_health_sacrifice(price: int, gain: int, fear: int, usable: bool) -> void:
 	_health_gain = gain
 	_health_button.visible = true
 	_health_button.disabled = not usable
 	_health_button.text = "Pay %d HP: +%d" % [price, gain]
-	_health_button.tooltip_text = ("Pay %d health for %d mana. The price rises with each use this turn. Never below 1 HP. "
-			+ "Not a hit: ignores block and Shield.") % [price, gain]
+	_health_button.tooltip_text = ("Pay %d health for %d mana%s. The price rises with each use this turn. Never below 1 HP. "
+			+ "Not a hit: ignores block and Shield.") % [price, gain, " and %d Fear" % fear if fear > 0 else ""]
 	tooltip_text = "Mana: refills each turn; unspent mana is lost."
 	if not usable and _gain > 0:
 		show_gain(0)

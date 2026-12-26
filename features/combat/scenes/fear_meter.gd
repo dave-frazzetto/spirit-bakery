@@ -29,6 +29,7 @@ extends PanelContainer
 
 var _value: int = 0
 var _cap: int = 10
+var _per_sacrifice: int = 0
 var _preview_spend: int = 0
 var _preview_need: int = 0
 var _predicted: int = -1
@@ -41,8 +42,10 @@ func _ready() -> void:
 	_refresh()
 
 
-func set_cap(cap: int) -> void:
+## [param per_sacrifice]: Fear each health sacrifice gives (for the tooltip; 0 = not mentioned).
+func set_cap(cap: int, per_sacrifice: int = 0) -> void:
 	_cap = maxi(1, cap)
+	_per_sacrifice = per_sacrifice
 	_refresh()
 
 
@@ -99,8 +102,9 @@ func _refresh() -> void:
 		colour = spend_color
 	_prediction_label.text = text
 	_prediction_label.add_theme_color_override(&"font_color", colour)
-	tooltip_text = ("Fear: +1 for each enemy hit that takes your health, up to %d. Kept between turns. A card that spends it "
-			+ "pays once, when it is played, and works on every replay.") % _cap
+	var from_sacrifice: String = " and +%d each time you pay health for mana" % _per_sacrifice if _per_sacrifice > 0 else ""
+	tooltip_text = ("Fear: +1 for each enemy hit that takes your health%s, up to %d. Kept between turns. A card that spends it "
+			+ "pays once, when it is played, and works on every replay.") % [from_sacrifice, _cap]
 	_bar.queue_redraw()
 
 

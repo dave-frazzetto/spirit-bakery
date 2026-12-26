@@ -188,7 +188,7 @@ func _land(target: Combatant, amount: int, status: StatusEffect = null) -> bool:
 	engine.record(event)
 	if target.is_witch:
 		engine.witch_lost(lost_blocked.x)
-		# Only enemy hits fill Fear: a status dealing damage and the witch's own cards (spores) do not.
+		# Of the damage she takes only enemy hits fill Fear: a status and the witch's own cards (spores) do not.
 		if not source.is_witch and status == null and lost_blocked.x > 0:
 			engine.gain_fear(entry)
 	if not target.is_alive():
