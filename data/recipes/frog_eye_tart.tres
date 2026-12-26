@@ -19,15 +19,15 @@ amount = 2
 
 [sub_resource type="Resource" id="bake"]
 script = ExtResource("bake_script")
-heat_zone_start = 60.0
-heat_zone_end = 78.0
+heat_zone_start = 44.0
+heat_zone_end = 84.0
 heat_per_press = 12.0
-heat_fall_per_sec = 20.0
-stir_zone_start = 55.0
-stir_zone_end = 73.0
-stir_per_turn = 12.0
-stir_fall_per_sec = 16.0
-charge_seconds = 3.5
+heat_fall_per_sec = 13.0
+stir_zone_start = 40.0
+stir_zone_end = 80.0
+stir_per_turn = 14.0
+stir_fall_per_sec = 10.0
+charge_seconds = 3.2
 
 [resource]
 script = ExtResource("1")

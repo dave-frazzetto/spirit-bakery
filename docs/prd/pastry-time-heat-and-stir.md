@@ -42,7 +42,9 @@ at once: a tap rhythm (Heat) and a circling motion (Stir).
   centre or straight across it does not, and turns are counted up to 4 per second, whatever the screen's or the pointer's
   rate. A click is no press.
 - FR-4: Touch: a Fire pad bottom left (tap) and a Stir pad bottom right (circle it), each following its own finger, so
-  both work at once; the cauldron and the gauges stay clear of the thumbs.
+  both work at once; the cauldron and the gauges stay clear of the thumbs. The Stir pad counts the thumb's travel, not
+  its angle (`PastryTimeSettings.stir_touch_circle_ratio`), so any movement stirs, with no dead centre; the mouse rule of
+  FR-3 about the pot's centre does not apply, the cap of 4 turns per second does.
 - FR-5: A ring around the cauldron fills only while both gauges are in their zones and takes the recipe's
   `charge_seconds`; otherwise it drains at `charge_drain_factor` (half) of that speed and never resets. Full = Baked.
 - FR-6: While either gauge is in its jinx range a jinx meter builds, full after `jinx_grace_sec` (1 s), and clears
@@ -54,16 +56,17 @@ at once: a tap rhythm (Heat) and a circling motion (Stir).
 - FR-9: Each recipe's numbers are data (`RecipeData.bake`, `CauldronBakeData`): both zones, the heat of one press, the
   stir of one turn, both sinking speeds and the ring's seconds; never random. A recipe without one uses
   `PastryTimeSettings.default_bake`. Limits (data test): one press / turn is smaller than its zone; holding needs at
-  most 4 presses and 2.5 turns per second; each zone leaves a low and a jinx range. Cheaper recipes are wider and
-  lazier.
+  most 4 presses and 2.5 turns per second; each zone leaves a low and a jinx range. Every recipe is about as easy and
+  as short as the Plain Bun (wide zones, slow sinking); they differ lightly, in where the zones sit and the ring.
 - FR-10: Feedback is on the cauldron: the ring, a harder boil and a rising hum while it fills; a fire flare per press;
   the ladle follows the stirring; in the jinx range green bleeds into the brew, green smoke rises, the gauge in trouble
-  shakes and a hiss plays; a jinxed batch turns the cauldron green with a sour note; a baked one flashes the ring.
+  shakes and flashes red and a hiss plays; a jinxed batch turns the cauldron green with a sour note; a baked one flashes the ring.
 - FR-11: The results screen lists one row per slot (icon, amount, Baked or Jinxed, a jinxed one with the green wisp).
   A shift with no jinxed slot celebrates (confetti, fireworks without green, jingle); with one it does not, and a
   "Green smoke" note explains the jinxed pastries.
 - FR-12: Obi's first Pastry Time lines (and the touch variant) and the hints under the stage teach the two inputs.
-- FR-13: Colours follow ADR `green-marks-bad-things-purple-and-white-are-the-witch-s`.
+- FR-13: Colours follow ADR `green-marks-bad-things-purple-and-white-are-the-witch-s`. On each gauge the zone is green,
+  the jinx range red, the low range dim and the marker white with a dark outline.
 
 ## Non-Goals
 
@@ -74,8 +77,9 @@ at once: a tap rhythm (Heat) and a circling motion (Stir).
 
 ## Success Metrics
 
-- Plain Bun is clearly the easiest bake and forgives mashing; the pricier recipes can be jinxed.
-- A clean bake takes about 6 to 10 seconds, a three-slot shift about 20 to 30 and no shift regularly passes 40.
+- No recipe is noticeably harder than the Plain Bun: in the bake sim jinx is near 0 for the okay and good players and
+  at most low single digits for the struggling one (`docs/balance/economy.md`).
+- A clean bake takes about 5 to 7 seconds, a three-slot shift about 15 to 20.
 - On a phone in landscape both thumbs work at once and cover neither the cauldron nor the gauges.
 - The economy sim still shows about 20 Obols for an okay first day (`docs/balance/economy.md`).
 
@@ -83,4 +87,4 @@ at once: a tap rhythm (Heat) and a circling motion (Stir).
 
 - Guesses to confirm by play: the ring drains instead of resetting, one second of grace, gauges from zero each slot.
 - Without a bonus, only the tuning pulls toward danger. If it feels flat, Perfect comes back as the next step.
-- The Dream Cake's bake is long for the sim's struggling and okay players (about 31 and 39 s clean) and often jinxed.
+- With bakes this easy a jinx is rare; whether it still matters in the cafe is to be judged by play.

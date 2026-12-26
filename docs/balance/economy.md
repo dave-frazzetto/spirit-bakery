@@ -223,38 +223,44 @@ more than that.
 
 ### The bakes
 
-2000 bakes per cell (`bakes 2000`): share jinxed, then the mean and 90th percentile of the seconds of a clean bake.
+The owner played the first hand-set numbers (desktop and phone) and found the pricier bakes too hard: every bake should
+last not much more than the Plain Bun's, which was great. Every recipe but the bun was made about as wide and lazy as
+the bun (2026-12-25); prices and amounts are unchanged. 2000 bakes per cell (`bakes 2000`): share jinxed, then the mean
+seconds of a clean bake.
 
-| recipe | struggling: jinxed, mean / p90 s | okay | good | good: presses, turns per s |
-|---|---|---|---|---|
-| Plain Bun | 0.0%, 5.3 / 5.6 | 0.0%, 5.1 / 5.3 | 0.0%, 4.9 / 5.0 | 2.04, 1.61 |
-| Bat-wing Biscuits | 0.8%, 6.2 / 6.3 | 0.1%, 6.0 / 6.0 | 0.0%, 5.9 / 5.8 | 2.97, 1.37 |
-| Larva Milk Custard | 6.8%, 9.7 / 10.9 | 2.3%, 9.1 / 10.0 | 0.0%, 8.3 / 8.6 | 0.89, 2.18 |
-| Substance Souffle | 14.0%, 7.5 / 8.7 | 6.2%, 7.2 / 7.5 | 0.0%, 6.9 / 6.9 | 2.92, 0.77 |
-| Toad-eye Tart | 17.6%, 11.0 / 14.1 | 7.1%, 9.9 / 11.8 | 0.1%, 8.2 / 8.7 | 2.33, 1.96 |
-| Dream Cake | 48.9%, 39.2 / 49.6 | 25.1%, 31.4 / 37.5 | 0.3%, 22.2 / 23.9 | 2.72, 2.33 |
+| recipe | struggling before | after | okay before | after | good before | after |
+|---|---|---|---|---|---|---|
+| Plain Bun (unchanged) | 0%, 5.3 s | 0%, 5.3 s | 0%, 5.1 s | 0%, 5.1 s | 0%, 4.9 s | 0%, 4.9 s |
+| Bat-wing Biscuits | 0.8%, 6.2 s | 0.1%, 5.0 s | 0.1%, 6.0 s | 0%, 4.9 s | 0%, 5.9 s | 0%, 4.7 s |
+| Larva Milk Custard | 6.8%, 9.7 s | 0.1%, 5.4 s | 2.3%, 9.1 s | 0%, 5.2 s | 0%, 8.3 s | 0%, 5.0 s |
+| Substance Souffle | 14.0%, 7.5 s | 0.2%, 5.0 s | 6.2%, 7.2 s | 0%, 4.9 s | 0%, 6.9 s | 0%, 4.7 s |
+| Toad-eye Tart | 17.6%, 11.0 s | 0.2%, 5.5 s | 7.1%, 9.9 s | 0%, 5.3 s | 0.1%, 8.2 s | 0%, 5.1 s |
+| Dream Cake | 48.9%, 39.2 s | 0.2%, 5.7 s | 25.1%, 31.4 s | 0.1%, 5.5 s | 0.3%, 22.2 s | 0%, 5.3 s |
 
-A three-slot shift is 24 s of baking on average for a struggling or an okay player and 26 s for a good one, who bakes more
-Dream Cakes (p90 27 / 30 / 37 s). The scene adds about 5 s (drop-in and pop of three slots). SDD 14 asks for 6 to 10 s
-a bake and 20 to 30 s a shift.
+| recipe | heat zone | per press / sinks per s | stir zone | per turn / sinks per s | ring |
+|---|---|---|---|---|---|
+| Plain Bun | 40 to 80 | 12 / 12 | 40 to 80 | 14 / 10 | 3 s |
+| Bat-wing Biscuits | 48 to 88 | 12 / 14 | 36 to 76 | 14 / 9 | 3 s |
+| Larva Milk Custard | 30 to 68 | 12 / 10 | 42 to 82 | 14 / 10 | 3 s |
+| Substance Souffle | 46 to 86 | 12 / 13 | 30 to 68 | 14 / 9 | 3.2 s |
+| Toad-eye Tart | 44 to 84 | 12 / 13 | 40 to 80 | 14 / 10 | 3.2 s |
+| Dream Cake | 46 to 84 | 12 / 12 | 38 to 76 | 14 / 10 | 3.5 s |
 
-- **Plain Bun** is the easiest: even hands far worse than the struggling profile's jinx it 6% of the time, against 12%
-  for the biscuits and 45% or more for the rest. It is a little short: 1.6 s of climbing plus a 3 s ring.
-- **Biscuits, Custard, Souffle, Tart** take 6 to 10 s for most players (a struggling one needs 11 s for the Tart).
-- **The Dream Cake cannot be baked in 10 s, and the recipe is the reason, not the bot.** Its stir sinks 18 a second and
-  one turn adds 9, so holding takes 2.0 turns a second and the fastest allowed stirring (2.5) climbs only 4.5 a second:
-  14 s to reach the zone, plus a 4 s ring. The time depends on how fast a hand can circle: at 3 turns a second a good
-  player needs 13 s, at 4 (and 7 presses a second) 9 s. The jinx rates hardly move with that speed. They come from the
-  heat (one press adds 10 in a zone of 13): with a wide heat zone and the stir untouched, jinxes all but disappear,
-  while a wide stir zone still leaves the struggling player 14%.
+A thumb on a phone is slower than these hands. With at most 1.5 turns a second, 40% stir error and 0.5 s reaction
+(`bakes 1000 set=max_turns_per_sec:1.5,stir_error:0.4,reaction:0.5`) every recipe takes 7 to 9 s (the Plain Bun 8.8 s)
+and at most 0.1% jinx.
 
-Suggestions for the owner, measured with the bot (400 bakes per cell), not applied:
+The campaign tables above were run with the earlier, harder bakes. The same campaigns (seeds 1-16, fresh runs) with the
+easier bakes, no price or amount changed, mean income per day 1-8:
 
-| recipe | change | struggling | okay | good |
-|---|---|---|---|---|
-| Plain Bun | ring 3 to 4 s | 0%, 6.3 s | 0%, 6.1 s | 0%, 5.9 s |
-| Dream Cake | stir 9 / 18 to 12 / 15 (hold 1.25), ring 4 to 3.5 s | 39%, 13.8 s | 23%, 12.1 s | 1%, 9.2 s |
-| Dream Cake | the same, with the zones opened downwards: heat from 66, stir from 60 | 18%, 11.3 s | 11%, 10.3 s | 0.5%, 8.5 s |
+| profile | harder bakes | easier bakes |
+|---|---|---|
+| struggling | 27 22 24 26 29 36 25 29 | 27 25 23 27 30 36 27 35 |
+| okay | 32 32 44 52 63 67 51 65 | 34 34 45 57 64 72 52 76 |
+| good | 38 65 63 86 105 117 100 121 | 37 64 62 85 104 115 100 123 |
+
+A struggling and an okay player earn a little more (fewer jinxed pastries), a good one the same, and the first day still
+clears 20 Obols (medians 22 / 31 / 35). A clean shift is now 11 to 15 s of baking.
 
 ### Upgrade A/B (bakery replay, upgrade owned from day 1, mean income per day 1-8)
 
@@ -302,8 +308,8 @@ of runs on days 6 / 7 / 8 (16 runs each, noisy).
 - The cafe bot's positions (counter, machine, sink, chairs) are hardcoded from `shop_front.tscn`. Moving the
   furniture needs the constants in `EconomySim` updated.
 - The simulated player plans as if every bake came out: she does not avoid a recipe she often jinxes.
-- Pastry Time bakes are not tuned here (each recipe's numbers are the first hand-set ones). The bake bot is a model of
-  two hands, not a measurement of players: its jinx rates rank the recipes, they do not promise a rate.
+- The bake bot is a model of two hands, not a measurement of players: its jinx rates rank the recipes, they do not
+  promise a rate. Whether the easier bakes feel right on a phone is for play to say.
 - Ingredients still spoil heavily (9-46 units a day). This keeps the Fridge meaningful, as the owner decided.
 - Substance piles up for good players (about 50 kept by day 8). It never spoils, and a later Substance sink (or a
   Souffle price rise) has room.

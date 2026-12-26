@@ -13,7 +13,8 @@ extends Control
 ## each following its own finger; the mouse does not stir there.
 ##
 ## The bake moves only in _process: the game menu pauses the tree, so everything freezes with it and simply goes on after
-## Resume. The night shift song plays as one plain loop. The menu lists "Abandon the shift" (nothing baked, nothing
+## Resume. The title and Obi's intro have no music (the home music fades out); the night shift song fades in with the first
+## bake, as one plain loop. The menu lists "Abandon the shift" (nothing baked, nothing
 ## consumed).
 ##
 ## Test API (no audio): payload [constant KEY_INSTANT] skips the title, the intro and the bakes and waits for
@@ -121,6 +122,7 @@ var _instant_auto: bool = false
 var _title_tween: Tween
 var _pop_tween: Tween
 var _cauldron_tween: Tween
+var _music_tween: Tween
 
 
 func receive_payload(payload: Dictionary) -> void:
@@ -168,7 +170,6 @@ func _ready() -> void:
 		if _instant_auto:
 			finish_instantly.call_deferred(_instant_jinxed)
 		return
-	_start_music()
 	_run_intro()
 
 
@@ -349,6 +350,8 @@ func _start_bakes() -> void:
 	if _phase == Phase.BAKES or _phase == Phase.DONE:
 		return
 	_set_phase(Phase.BAKES)
+	if not _instant:
+		_start_music()
 	_outcomes.clear()
 	_begin_bake(0)
 
@@ -392,7 +395,8 @@ func _process(delta: float) -> void:
 				return
 			var turns: float = 0.0
 			if _stir_pad.is_held():
-				turns = _tracker.push(_stir_pad.finger_position(), _stir_pad.centre(), _stir_pad.radius(), delta)
+				turns = _tracker.push_travel(_stir_pad.finger_position(), _stir_pad.centre(), _stir_pad.radius(),
+						settings.stir_touch_circle_ratio, delta)
 				_cauldron.drive_ladle(_tracker.last_angle())
 			elif _stirring:
 				turns = _tracker.push(_pointer_position, _pot_centre(), _stir_radius(), delta)
@@ -476,6 +480,9 @@ func _resolve(jinxed: bool) -> void:
 		_cauldron.pulse(1.2)
 		_play_result_sound(settings.baked_sound, settings.baked_db)
 	_pop_result(_plan.slots[_index], jinxed)
+	# The results screen frees this scene and its player, so the song has to be gone before the last hold ends.
+	if _index >= _plan.slots.size() - 1:
+		_fade_music(maxf(settings.result_pop_sec + settings.end_hold_sec - music_fade_sec, 0.0))
 	bake_resolved.emit(_index, jinxed)
 
 
@@ -486,7 +493,6 @@ func _finish() -> void:
 	while _outcomes.size() < _plan.slots.size():
 		_outcomes.append(false)
 	GameState.last_shift_result = ShiftResult.new(_plan, _outcomes)
-	_fade_music()
 	SceneRouter.goto(RESULTS_SCENE)
 
 
@@ -503,7 +509,7 @@ func abandon() -> void:
 
 
 #region Music
-## The night shift song as one plain loop: the backing and the main theme stems together.
+## The night shift song as one plain loop: the backing and the main theme stems together, faded in from silence.
 func _start_music() -> void:
 	if settings.music == null:
 		return
@@ -517,14 +523,21 @@ func _start_music() -> void:
 		stems.set_sync_stream_volume(0, 0.0)
 		stems.set_sync_stream_volume(1, 0.0)
 		_music.stream = stems
-	_music.volume_db = settings.music_db
+	_music.volume_linear = 0.0
 	_music.play()
+	_music_tween = create_tween()
+	_music_tween.tween_property(_music, "volume_linear", db_to_linear(settings.music_db), settings.music_fade_in_sec)
 
 
-func _fade_music() -> void:
+## Fades the song to silence after [param delay] seconds.
+func _fade_music(delay: float) -> void:
 	if not _music.playing:
 		return
+	# A shift shorter than the fade in must not be pulled back up.
+	if _music_tween != null:
+		_music_tween.kill()
 	var fade: Tween = create_tween()
+	fade.tween_interval(delay)
 	fade.tween_property(_music, "volume_db", -40.0, music_fade_sec)
 	fade.tween_callback(_music.stop)
 #endregion

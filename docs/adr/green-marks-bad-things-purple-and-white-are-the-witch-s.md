@@ -1,7 +1,7 @@
 ---
 type: Architecture Decision Record
 title: Green marks bad things, purple and white are the witch's
-description: Jinx smoke, the jinxed wisp and the Substance are green, nothing good is shown in green, and the shared cauldron brew, glow and bubbles are purple
+description: Jinx smoke, the jinxed wisp and the Substance are green, nothing good is shown in green, and the shared cauldron brew, glow and bubbles are purple; meters read green good, red danger (amended)
 tags: []
 generated:
   by: arkouda/0.8.0
@@ -38,3 +38,16 @@ green and purple the other way round. A jinx bleeding into a green brew cannot b
 - Older UI still shows good things in green and follows when it is next touched: the cafe's calm patience clocks and
   their check mark, its open sign and end card, the milk gauge's target band, the `DayHud`'s popularity gain, the
   `CheckMark`, and combat's heal and mana gain colours.
+
+## Amendment (2026-12-25): meters and gauges read green good, red danger
+
+The first web play showed the Heat and Stir gauges were not clear: the zone was near-white and the jinx range green, so
+green read as "be here". This amendment narrows the Decision above.
+
+- Meters and gauges use the universal reading: the target zone is green (good), the range past it is red (danger), the
+  rest is dim, the marker white with a dark outline, and trouble flashes red. The colours come from the project palette.
+- Green stays the colour of bad things in the world: the jinx smoke and the brew it bleeds into, the jinxed wisp, the
+  Substance, the enemies. The cauldron does not change.
+- This replaces "the jinx ranges of the gauges" (green) and "gauge zones" (never green) in the Decision, and the first
+  Consequence does not apply to a meter's safe zone.
+- The milk gauge's green target band, listed above as older UI, now follows the rule.
