@@ -92,6 +92,13 @@ extends Node3D
 	set(value):
 		art_material = value
 		_rebuild()
+## No [GlowSprite] tints it: the glow shines behind it or round it (characters and lamps in the dungeon). Off = an
+## ordinary drawing, brightened by a halo in front of it.
+@export var glow_proof: bool = false:
+	set(value):
+		if value != glow_proof:
+			glow_proof = value
+			_update_shield()
 ## 1 = fully faces the camera (leans back by the whole pitch), 0 = stands vertical.
 @export_range(0.0, 1.0, 0.05) var lean: float = 0.6
 ## Radians the drawn block tilts sideways round its foot, in its own plane (a shaken gathering spot sways).
@@ -468,6 +475,7 @@ func _rebuild() -> void:
 	_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	# Lower part of the block, slightly in front of the sprite so it is drawn on it.
 	_label.position = Vector3(0, block_size.y * 0.32, 0.02)
+	_update_shield()
 	_orient()
 
 
@@ -477,6 +485,8 @@ func _make_sprite() -> void:
 		var animated := AnimatedSprite3D.new()
 		animated.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 		animated.animation_finished.connect(_on_animation_finished)
+		animated.animation_changed.connect(_update_shield)
+		animated.frame_changed.connect(_update_shield)
 		_sprite = animated
 	else:
 		_sprite = Sprite3D.new()
@@ -488,6 +498,28 @@ func _make_sprite() -> void:
 	_sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_face.add_child(_sprite)
 	_face.move_child(_sprite, 0)
+
+
+## Lays the glow shield over the drawing as it is now ([member glow_proof]), or takes it off.
+func _update_shield() -> void:
+	if _sprite == null:
+		return
+	if not glow_proof:
+		_sprite.material_overlay = null
+		return
+	var shown: Texture2D = null
+	var animated := _sprite as AnimatedSprite3D
+	if animated == null:
+		shown = (_sprite as Sprite3D).texture
+	elif animated.sprite_frames != null and animated.sprite_frames.has_animation(animated.animation) \
+			and animated.frame < animated.sprite_frames.get_frame_count(animated.animation):
+		shown = animated.sprite_frames.get_frame_texture(animated.animation, animated.frame)
+	if shown == null:
+		_sprite.material_overlay = null
+	elif _sprite.material_overlay == null:
+		_sprite.material_overlay = GlowSprite.shield_material(shown)
+	else:
+		GlowSprite.set_shield_art(_sprite.material_overlay as ShaderMaterial, shown)
 
 
 func _orient() -> void:

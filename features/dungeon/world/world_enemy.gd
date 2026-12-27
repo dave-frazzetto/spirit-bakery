@@ -305,6 +305,7 @@ func _rebuild() -> void:
 		var enemy: EnemyData = encounter.enemies[i]
 		var actor := PlaceholderBillboard.new()
 		actor.name = "Actor%d" % i
+		actor.glow_proof = true
 		if enemy != null:
 			actor.texture = enemy.sprite
 			actor.pixel_art = enemy.sprite != null

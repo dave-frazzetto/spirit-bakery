@@ -1,0 +1,68 @@
+---
+type: Architecture Decision Record
+title: Glows are stepped additive sprites that skip shielded drawings
+description: 'Dungeon glows are GlowSprites: a camera-facing halo and an optional floor pool, stepped pixel strips at 32 px per metre drawn additively; characters and lamps are shielded through the stencil buffer so no glow tints them; a colour table says what glows; prop pools stay off while the floor is still lit.'
+tags: []
+generated:
+  by: arkouda/0.8.0
+  at: 2026-12-27T08:20:07Z
+status: stable
+lifecycle: accepted
+deciders: []
+---
+
+# Glows are stepped additive sprites that skip shielded drawings
+
+## Status
+
+Accepted
+
+## Context
+
+The dungeon's platform becomes flat, unlit pixel art
+([ADR](dungeon-art-on-the-platform-is-flat-unlit-pixel-sprites-in-the-3d-world.md), Trello #130), so a lamp can no longer
+show itself by lighting the floor: a glow is a sprite. The real lights stay for now, because the cave rock behind the
+platform needs them, and `RoomWorld` shows only the first six of a room. Phones have no bloom. No glow may tint the witch,
+yet an additive sprite brightens everything it is drawn over, her included when she walks behind a lamp.
+
+## Decision
+
+One piece, `GlowSprite` (`core/world`), with its look in a `GlowLook` resource (`data/dungeon/scenery/glows/`):
+
+- **Halo and pool.** The halo faces the camera and brightens what is behind it; the pool lies on the floor. Both are strips
+  of frames from small to large, two or three hard see-through steps of one palette ramp, 32 px per metre and never
+  rescaled: size and colour are the drawing's. `FLICKER` jumps between the frames, `PULSE` breathes through them.
+- **Plain material.** Unshaded, additive, no fog, no depth write, so `FightFader` fades a glow with its thing. A halo is no
+  obstacle for the fight's occlusion test.
+- **Not cut by the floor.** The halo slides towards the camera, shrinking to match, until its lowest row clears the ground.
+  On screen nothing moves.
+- **Shields.** `PlaceholderBillboard.glow_proof` lays an invisible overlay over a sprite that marks its pixels in the stencil
+  buffer, and glows skip marked pixels. Characters, lamps and centrepieces are shielded; `scenery.gdshader` marks the gates
+  itself. Off by default: the bakery and the cafe draw as before.
+- **What glows.**
+
+  | Colour | Things |
+  | --- | --- |
+  | Moonlight yellow | lanterns, candles, open gates, the campfire, the pentagram once the boss is beaten |
+  | Obi blue | soul flames, mushrooms |
+  | Green | the dungeon cauldron |
+  | red | nothing on the platform; the guarded pentagram is drawn dark red without a glow |
+
+  A spent campfire or cauldron goes out. Every lamp glows, also past the cap on lights.
+- **No double light.** `GlowLook.show_pool` is off for the lantern, candles, soul flames and mushrooms, whose real lights
+  still reach the floor, and on for the campfire, cauldron and pentagram, which have none. The gate has no pool. The slice
+  that makes the floor unlit turns the four on.
+
+## Alternatives
+
+- *A shader that draws the rings*: any size without a drawing, but nothing for an artist to redraw, and the fader needs a
+  plain material.
+- *Drawing the halo behind its lamp by depth alone*: the tilted halo sinks into the floor and still covers a witch standing
+  behind the lamp.
+
+## Consequences
+
+- The lamps' `light_*` values and lights are unchanged; they serve the cave rock and, until the floor is unlit, the floor.
+- The current strips are stand-ins from `tools/art/build_glows.gd`. A new glowing thing is a `GlowLook` and a `GlowSprite`.
+- A shielded sprite costs one more draw call. A new character in the dungeon sets `glow_proof`.
+- Glow and shield shaders are part of `RoomWorld.warm_up_effects`.
