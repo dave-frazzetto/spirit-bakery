@@ -85,6 +85,9 @@ var spend_preview: int = -1:
 ## The moon glyph that opens a spender's clause, before its Moonlight cost ("(moon)2: Draw 2 cards", like a mana symbol;
 ## PRD new-moonlight-meter FR-22). White art, tinted by the colours below.
 @export var moon_glyph: Texture2D = preload("res://assets/art/ui/moon_glyph.png")
+## The ghost glyph that opens a Fear spender's clause, and its colour while lit.
+@export var fear_glyph: Texture2D = preload("res://assets/art/ui/fear_glyph.png")
+@export var fear_glyph_color: Color = Color8(195, 155, 240)
 ## Height of the moon glyph in the rules text, in pixels.
 @export_range(12, 64) var moon_glyph_size: int = 26
 ## Colour of the moon glyph when the clause is lit (or there is no meter to read), and when it is not.
@@ -338,7 +341,8 @@ func _rules_bbcode() -> String:
 			var tint: Color = spend_lit_color if lit else spend_grey_color
 			var items: PackedStringArray = part.get("items", PackedStringArray())
 			var first: String = _bb_escape(_capitalized(items[0])) if not items.is_empty() else ""
-			pieces.append("%s[color=#%s]%d:%s[/color]" % [_moon_glyph_bbcode(lit), tint.to_html(false), part["cost"],
+			var glyph: String = _fear_glyph_bbcode(lit) if part.get("fear", false) else _moon_glyph_bbcode(lit)
+			pieces.append("%s[color=#%s]%d:%s[/color]" % [glyph, tint.to_html(false), part["cost"],
 					" " + first if first != "" else ""])
 			for i: int in range(1, items.size()):
 				pieces.append("[color=#%s]%s[/color]" % [tint.to_html(false), _bb_escape(_capitalized(items[i]))])
@@ -355,6 +359,14 @@ func _moon_glyph_bbcode(lit: bool) -> String:
 		return "Spend\u00a0"
 	var tint: Color = moon_glyph_color if lit else moon_glyph_grey_color
 	return "[img=%dx%d color=#%s]%s[/img]" % [moon_glyph_size, moon_glyph_size, tint.to_html(false), moon_glyph.resource_path]
+
+
+## The ghost glyph of a Fear cost, like [method _moon_glyph_bbcode].
+func _fear_glyph_bbcode(lit: bool) -> String:
+	if fear_glyph == null or fear_glyph.resource_path.is_empty():
+		return "Spend\u00a0"
+	var tint: Color = fear_glyph_color if lit else moon_glyph_grey_color
+	return "[img=%dx%d color=#%s]%s[/img]" % [moon_glyph_size, moon_glyph_size, tint.to_html(false), fear_glyph.resource_path]
 
 
 static func _bb_escape(text: String) -> String:

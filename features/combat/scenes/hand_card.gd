@@ -232,6 +232,15 @@ func set_moonlight(moonlight: int) -> void:
 	_view.live_info = info
 
 
+## Oni's Fear the card's spend clause reads while a play is being shown (see [method set_moonlight]).
+func set_fear(fear: int) -> void:
+	if _view.live_info.is_empty() or int(_view.live_info.get("fear", -1)) == fear:
+		return
+	var info: Dictionary = _view.live_info.duplicate()
+	info["fear"] = fear
+	_view.live_info = info
+
+
 ## While the card is held over the sequence column: whether its spend gate would light ([constant SequenceEntry.GATE_LIT]),
 ## stay unlit ([constant SequenceEntry.GATE_UNLIT]) or neither ([constant SequenceEntry.GATE_NONE]: plain badge).
 func set_spend_preview(state: int) -> void:

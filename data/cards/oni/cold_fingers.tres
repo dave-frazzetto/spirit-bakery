@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/card_effect.gd" id="1_5xpkp"]
+[ext_resource type="Script" path="res://features/combat/effects/damage_effect.gd" id="2_46oik"]
+[ext_resource type="Script" path="res://core/data_types/card_data.gd" id="3_mpwfd"]
+
+[sub_resource type="Resource" id="Resource_2hb3l"]
+script = ExtResource("2_46oik")
+
+[resource]
+script = ExtResource("3_mpwfd")
+display_name = "Cold Fingers"
+description = "A touch on the back of the neck."
+school = 2
+in_reward_pool = false
+effects = Array[ExtResource("1_5xpkp")]([SubResource("Resource_2hb3l")])

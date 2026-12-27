@@ -169,7 +169,7 @@ func add_status(template: StatusEffect, stacks: int = 1) -> StatusEffect:
 ## The end of this combatant's turn: every status expires, except the ones that last until its next turn
 ## ([member StatusEffect.until_next_turn]); those go with [param at_turn_start]. Returns the removed statuses.
 func expire_statuses(at_turn_start: bool = false) -> Array[StatusEffect]:
-	var removed: Array[StatusEffect] = statuses.filter(func(s: StatusEffect) -> bool: return s.until_next_turn == at_turn_start)
+	var removed: Array[StatusEffect] = statuses.filter(func(s: StatusEffect) -> bool: return not s.persists and s.until_next_turn == at_turn_start)
 	for status: StatusEffect in removed:
 		statuses.erase(status)
 	return removed
