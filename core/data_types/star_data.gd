@@ -3,8 +3,9 @@ extends Resource
 ## One star of a familiar's star chart (PRD familiar-constellations). One `.tres` per star in
 ## `data/familiars/<familiar>/stars/`, listed in the familiar's [StarChartData]. The player spends bought stars on it
 ## ([StarChart.spend]): the first lights it (rank 1), each next one adds a rank up to [member max_rank]. Ranks live in
-## `GameState.familiar_stars`. Every effect field below is the value PER RANK; the effects of every ranked star are
-## summed by [FamiliarModifiers] (value x rank) and boost the witch (never the familiar).
+## `GameState.familiar_stars`. Every effect field below is the value PER RANK (value x rank), except the pairs with a
+## `_per_rank` partner (max Moonlight, Second Wind): the first field is rank 1, the partner what each next rank adds.
+## The effects of every ranked star are summed by [FamiliarModifiers] and boost the witch (never the familiar).
 
 ## Stable id, unique inside its chart, stored in GameState.familiar_stars. Never change after release.
 @export var id: StringName = &""
@@ -46,6 +47,10 @@ extends Resource
 @export_range(0, 9) var paw_uses: int = 0
 ## Moonlight gained at the start of every player turn, per rank.
 @export_range(0, 99) var turn_moonlight: int = 0
+## Raises the most Moonlight the meter holds in a dungeon fight ([member CombatSettings.moonlight_cap]) by this at rank 1.
+@export_range(0, 99) var moonlight_cap_bonus: int = 0
+## Added to [member moonlight_cap_bonus] for every rank above the first.
+@export_range(0, 99) var moonlight_cap_bonus_per_rank: int = 0
 ## Once per run a lethal hit leaves the witch at this percent of her max HP at rank 1 (rounded up, at least 1).
 @export_range(0, 100) var second_wind_percent: int = 0
 ## Added to [member second_wind_percent] for every rank above the first.
@@ -57,6 +62,13 @@ func second_wind_at(rank: int) -> int:
 	if second_wind_percent <= 0 or rank < 1:
 		return 0
 	return mini(second_wind_percent + second_wind_percent_per_rank * (rank - 1), 100)
+
+
+## The max Moonlight added at [param rank] (0 when the star has none).
+func moonlight_cap_at(rank: int) -> int:
+	if moonlight_cap_bonus <= 0 or rank < 1:
+		return 0
+	return moonlight_cap_bonus + moonlight_cap_bonus_per_rank * (rank - 1)
 
 
 ## The effect lines of the star at [param rank] (rank 0 reads as rank 1: what lighting it gives), built from the
@@ -86,6 +98,8 @@ func effect_text(rank: int = 1) -> String:
 		parts.append("Obi's Paw: %d use%s per fight, click Obi, the next card costs 0 mana" % [paw_uses * n, "" if paw_uses * n == 1 else "s"])
 	if turn_moonlight > 0:
 		parts.append("+%d Moonlight at the start of every turn" % (turn_moonlight * n))
+	if moonlight_cap_bonus > 0:
+		parts.append("+%d max Moonlight" % moonlight_cap_at(n))
 	if second_wind_percent > 0:
 		parts.append("Once per run, a lethal hit leaves you at %d%% HP" % second_wind_at(n))
 	return ", ".join(parts)

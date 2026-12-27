@@ -12,7 +12,7 @@ var sacrifice_unlocked: bool = false
 var start_block: int = 0
 ## Minimum sequence length (player cards) -> damage multiplier. Only the highest applicable multiplier applies.
 var sequence_damage: Dictionary[int, float] = {}
-## Extra damage percent while at or below [member low_health_percent] of max HP (Desperation).
+## Extra damage percent while at or below [member low_health_percent] of max HP (a star that is off the chart).
 var low_health_damage_percent: int = 0
 var low_health_percent: int = 50
 ## Extra damage percent against an enemy with Block (Shellbreaker).
@@ -21,6 +21,8 @@ var block_breaker_percent: int = 0
 var paw_uses: int = 0
 ## Moonlight at the start of every player turn (Blaze).
 var turn_moonlight: int = 0
+## Added to [member CombatSettings.moonlight_cap] for this fight (Moonstruck), read by [method CombatEngine.moonlight_cap].
+var moonlight_cap_bonus: int = 0
 ## Percent of max HP a lethal hit leaves her at, once (Second Wind); 0 = none or already used this run.
 var second_wind_percent: int = 0
 
@@ -29,7 +31,7 @@ var second_wind_percent: int = 0
 func is_empty() -> bool:
 	return not sacrifice_unlocked and start_block <= 0 and sequence_damage.is_empty() \
 			and low_health_damage_percent <= 0 and block_breaker_percent <= 0 and paw_uses <= 0 \
-			and turn_moonlight <= 0 and second_wind_percent <= 0
+			and turn_moonlight <= 0 and moonlight_cap_bonus <= 0 and second_wind_percent <= 0
 
 
 ## One line for the witch's trait badge, for example "Lantern's Might: 3+ cards x1.5, 5+ cards x2" ([param label]

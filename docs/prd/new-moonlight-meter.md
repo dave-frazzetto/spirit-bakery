@@ -53,7 +53,8 @@ from it once, when played, and light up.
   (a break keeps the free Moonlight). Enemy
   actions and sacrificed cards add nothing. An Ethereal card adds 1 on its single resolution.
 - FR-2 The gain comes after all the effects of that resolution (pay first, then +1), so the meter climbs card by card.
-- FR-3 Cap 6 (`CombatSettings.moonlight_cap`), FREE plus LOCKED: a gain with no room left is lost. A sequence break
+- FR-3 Cap 6 (`CombatSettings.moonlight_cap`; Obi's Moonstruck star makes it 8 / 9 / 10 for a dungeon fight, ADR
+  `obi-s-moonstruck-star-raises-the-moonlight-cap-per-fight-through-witchpassives`), FREE plus LOCKED: a gain with no room left is lost. A sequence break
   frees the locked room (its cards leave the sequence; nothing is given back) and KEEPS the free Moonlight, before the
   breaking card enters, which then adds its +1; only the end of the witch's turn empties the meter. A card leaving the sequence frees the room it locked (its Moonlight is not
   given back).
@@ -78,7 +79,7 @@ from it once, when played, and light up.
   (`chain_moonlight`, `chain_min_cards`); Desperation then requires Obi's Heart. `SaveFile.SAVE_VERSION` goes up.
 - FR-12 Moonlight onboarding, once per save (one story flag, `moonlight_meter_revealed`, set when the reveal has finished): while it is unset the meter is hidden in every dungeon fight, the prologue included; once set it is visible in every fight. Standalone combat (the Combat Test, tests, sims) always shows it. The old story trigger `moonlight_gained` stays gone.
 - FR-12a The first level-up offer of a run, while the flag is unset, is a fixed list from data (Dream Shield, Moonstruck Glance, Alarm Clock) with no Skip and no Reroll; the cards keep their moon cost in their text. An empty list (inactive cards filtered) falls back to the normal random offer. Later offers are normal.
-- FR-12b The first dungeon fight outside the prologue whose deck holds a Moonlight card (a spend gate or Moon-phase) plays the reveal: the meter is hidden, the opening hand is dealt, input stays blocked, the meter grows upward from its bottom edge with a fade-in and a sparkle trail, the moon pops when the trail reaches it, then Obi says four lines (+1 per card incl. replays, room for 6, a Spend card locks what it pays while it stays in the sequence, a break frees the locked room and keeps the glowing part, the end of the turn empties it) (story trigger `moonlight_revealed`) while the meter keeps a soft glow, then the player gets control. Quitting mid-reveal replays it. Under instant playback (tests) it is instant. Debug: "End game at the bakery" sets the flag, a Dungeon-tab button "Reset Moonlight onboarding" clears it. No save version bump, no migration.
+- FR-12b The first dungeon fight outside the prologue whose deck holds a Moonlight card (a spend gate or Moon-phase) plays the reveal: the meter is hidden, the opening hand is dealt, input stays blocked, the meter grows upward from its bottom edge with a fade-in and a sparkle trail, the moon pops when the trail reaches it, then Obi says four lines (+1 per card incl. replays, only so much room (no number: a star can raise it), a Spend card locks what it pays while it stays in the sequence, a break frees the locked room and keeps the glowing part, the end of the turn empties it) (story trigger `moonlight_revealed`) while the meter keeps a soft glow, then the player gets control. Quitting mid-reveal replays it. Under instant playback (tests) it is instant. Debug: "End game at the bakery" sets the flag, a Dungeon-tab button "Reset Moonlight onboarding" clears it. No save version bump, no migration.
 
 ### Cards
 
@@ -149,9 +150,9 @@ card 5, 4th card 9.
 
 ### UI
 
-- FR-20 A vertical meter next to the sequence column: 6 tall with a notch per unit and three zones bottom to top,
+- FR-20 A vertical meter next to the sequence column: as tall as the cap with a notch per unit and three zones bottom to top,
   free (the glowing yellow), empty (the dark track), locked (matte silver, flat, a small lock glyph: a lower ceiling). The big number is
-  free Moonlight, beside it "/ N" (6 minus locked), and a lock with the locked amount only when something is locked.
+  free Moonlight, beside it "/ N" (the cap minus locked), and a lock with the locked amount only when something is locked.
   It shows what the event playback says, never the live engine.
 - FR-21 A spender in the sequence column shows one icon, lit or unlit. Plain cards show none. An unlit one looks dim.
 - FR-22 A spender's text opens its clause with a moon glyph and the Moonlight it asks, like a mana symbol ("(moon)2: Draw

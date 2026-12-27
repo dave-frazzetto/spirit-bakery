@@ -44,6 +44,10 @@ Measured at this decision on the hand-made rooms: day 1 51% of combat nodes, bos
 > measured economy buys the same 9 stars on day 7. Closing it needs a stronger day-7 star or a design change, left to
 > playtests.
 
+> Amended 2026-12-27 by ADR `obi-s-moonstruck-star-raises-the-moonlight-cap-per-fight-through-witchpassives`: the star
+> `might_desperation` in the day loadouts gives max Moonlight, no longer low-health damage. The numbers above were
+> measured before that and are out of date; not re-measured.
+
 ## Consequences
 
 - A new section's spots follow the same yield rule (`build_sections.py`); a retuned `gather_spots` row or presses changes the night's supply, so re-count it.

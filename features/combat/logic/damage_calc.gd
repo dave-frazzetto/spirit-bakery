@@ -5,7 +5,7 @@ extends RefCounted
 ## (Block has its own, shorter pipeline, [method block_gain]: the base, then Frail.) The Moonlight meter is not a
 ## bonus: it never adds to a hit or to block (PRD new-moonlight-meter FR-8).
 ## (base + flat bonuses (attack bonus trait, flat statuses such as
-## Rally, Craving on a Tempted enemy's hits on itself or other enemies)) x card multiplier x Sequence Might (the witch hitting someone else) x the witch's star percents (Desperation, Shellbreaker: added
+## Rally, Craving on a Tempted enemy's hits on itself or other enemies)) x card multiplier x Sequence Might (the witch hitting someone else) x the witch's star percents (low health, Shellbreaker: added
 ## into one factor, the witch hitting an enemy) x Frail (the source's status factors) x 0.5 for a Tempted enemy's action,
 ## rounded once at the end (rounded down while a factor below 1 applies, else to the nearest), then the target's
 ## incoming hooks ([method Combatant.modify_incoming]). Block is applied afterwards by the caller.
@@ -24,7 +24,7 @@ static func hit(engine: CombatEngine, source: Combatant, target: Combatant, base
 	if source.is_witch and target != source and engine != null:
 		value *= engine.sequence_multiplier()
 		if not target.is_witch:
-			# Desperation and Shellbreaker (Obi's stars): their percents add up into one factor.
+			# The low-health percent and Shellbreaker (Obi's stars): they add up into one factor.
 			value *= 1.0 + float(engine.witch_damage_percent(target)) / 100.0
 	var cut: float = damage_factor(source)
 	if tempted:

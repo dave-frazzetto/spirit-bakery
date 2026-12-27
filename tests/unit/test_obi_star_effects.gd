@@ -1,5 +1,5 @@
 extends GutTest
-## The effects of Obi's later stars (PRD familiar-constellations): Desperation, Shellbreaker, Obi's Paw,
+## The effects of Obi's later stars (PRD familiar-constellations): max Moonlight, the low-health percent, Shellbreaker, Obi's Paw,
 ## Blaze, Second Wind in the combat engine; the sums of FamiliarModifiers; Bone Hoard, Lucky Basket, Keen Eye and
 ## Second Wind in the run. In-memory fixtures only, no designer data values.
 
@@ -95,6 +95,56 @@ func test_damage_notes_follow_the_live_state() -> void:
 	assert_false(formula.contains("x1."), "percentages, never multipliers")
 	var shield: CardData = Kit.card(1, [Kit.blk(3)] as Array[CardEffect])
 	assert_eq(shield.get_live_formula(e.live_info(shield)), "", "a card with no damage shows no percent note")
+#endregion
+
+
+#region Max Moonlight
+func test_the_cap_bonus_raises_room_gains_and_locking_without_touching_the_settings() -> void:
+	for bonus: int in [0, 2, 3, 4]:
+		var p := WitchPassives.new()
+		p.moonlight_cap_bonus = bonus
+		var spender: CardData = Kit.card(0, [Kit.spend(3), Kit.paid(Kit.dmg(1))] as Array[CardEffect])
+		var e: CombatEngine = _engine(p, [spender] as Array[CardData])
+		var base: int = e.settings.moonlight_cap
+		var cap: int = base + bonus
+		assert_eq(e.moonlight_cap(), cap)
+		e.gain_moonlight(cap + 5)
+		assert_eq(e.moonlight(), cap, "gains fill the raised cap and stop there")
+		var preview: PlayOutcomePreview = e.preview_play_outcome(0)
+		e.play_card(0)
+		assert_eq(preview.moonlight_after, e.moonlight(), "the drag preview reads the same cap")
+		assert_eq(e.moonlight_locked, 3)
+		e.gain_moonlight(99)
+		assert_eq(e.moonlight() + e.moonlight_locked, cap, "free plus locked fill the raised cap")
+		assert_eq(e.moonlight_room(), 0)
+		assert_eq(e.clone().moonlight_cap(), cap)
+		assert_eq(e.settings.moonlight_cap, base, "the shared settings are never written")
+
+
+func test_the_cap_bonus_leaves_no_cap_as_no_cap_and_no_passives_as_the_settings() -> void:
+	var p := WitchPassives.new()
+	p.moonlight_cap_bonus = 2
+	var e: CombatEngine = _engine(p, [] as Array[CardData])
+	e.settings.moonlight_cap = 0
+	assert_eq(e.moonlight_cap(), 0)
+	var plain: CombatEngine = _engine(null, [] as Array[CardData])
+	assert_eq(plain.moonlight_cap(), plain.settings.moonlight_cap)
+
+
+func test_the_cap_bonus_by_rank_is_a_base_plus_a_step_and_reaches_the_next_fight() -> void:
+	var by_rank: Array[int] = []
+	for rank: int in [0, 1, 2, 3]:
+		by_rank.append(_mods({&"cap": rank}).to_witch_passives().moonlight_cap_bonus)
+	assert_eq(by_rank, [0, 5, 6, 7] as Array[int])
+	assert_false(_mods({&"cap": 1}).to_witch_passives().is_empty())
+	# A rank changed during a run (debug menu): the fight going on keeps its passives, the next one gets the new ones.
+	var run: RunState = RunState.start(null, [] as Array[CardData], 30, 1, _mods({&"cap": 1}))
+	var live: WitchPassives = run.witch_passives()
+	run.apply_familiar_modifiers(_mods({&"cap": 3}))
+	assert_eq(live.moonlight_cap_bonus, 5)
+	assert_eq(run.witch_passives().moonlight_cap_bonus, 7)
+	run.apply_familiar_modifiers(_mods({}))
+	assert_eq(run.witch_passives().moonlight_cap_bonus, 0)
 #endregion
 
 
@@ -272,6 +322,9 @@ func _mods(ranks: Dictionary) -> FamiliarModifiers:
 			s.low_health_percent = 40),
 		_star(&"shell", func(s: StarData) -> void: s.block_breaker_percent = 25),
 		_star(&"paw", func(s: StarData) -> void: s.paw_uses = 1),
+		_star(&"cap", func(s: StarData) -> void:
+			s.moonlight_cap_bonus = 5
+			s.moonlight_cap_bonus_per_rank = 1),
 		_star(&"blaze", func(s: StarData) -> void: s.turn_moonlight = 1),
 	]
 	return FamiliarModifiers.from_ranks(_roster_with(stars), {&"fam": ranks})
@@ -372,6 +425,11 @@ func test_effect_text_gives_percentages_and_each_rank() -> void:
 	wind.second_wind_percent_per_rank = 10
 	assert_eq(wind.effect_text(1), "Once per run, a lethal hit leaves you at 30% HP")
 	assert_eq(wind.effect_text(3), "Once per run, a lethal hit leaves you at 50% HP")
+	var cap := StarData.new()
+	cap.moonlight_cap_bonus = 5
+	cap.moonlight_cap_bonus_per_rank = 1
+	assert_eq(cap.effect_text(1), "+5 max Moonlight")
+	assert_eq(cap.effect_text(3), "+7 max Moonlight")
 	var shell := StarData.new()
 	shell.block_breaker_percent = 25
 	assert_eq(shell.effect_text(1), "+25% damage to enemies with Block")
