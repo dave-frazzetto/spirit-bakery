@@ -8,14 +8,18 @@
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/gather_bolt.wav" id="6"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/gather_hop.wav" id="7"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/gather_bag.wav" id="8"]
+[ext_resource type="Texture2D" path="res://assets/art/dungeon/placeholder/effects/bolt_small.png" id="bolt_small"]
+[ext_resource type="Texture2D" path="res://assets/art/dungeon/placeholder/effects/bolt_big.png" id="bolt_big"]
+[ext_resource type="Texture2D" path="res://assets/art/dungeon/placeholder/effects/leaf.png" id="leaf"]
+[ext_resource type="Texture2D" path="res://assets/art/dungeon/placeholder/effects/chip.png" id="chip"]
+[ext_resource type="Texture2D" path="res://assets/art/dungeon/placeholder/effects/poof.png" id="poof"]
 
 [sub_resource type="Resource" id="bush"]
 script = ExtResource("2")
 obi_move = 0
 obi_lift = 0.35
 obi_seconds = 0.3
-bolt_size = 0.42
-bolt_color = Color(0.75, 0.6, 1, 1)
+bolt_strip = ExtResource("bolt_small")
 bolt_arc = 0.4
 obi_sound = ExtResource("6")
 obi_volume_db = -10.0
@@ -30,11 +34,9 @@ particle_seconds = 0.6
 particle_speed = Vector2(1.2, 2.4)
 particle_gravity = Vector3(0, -4.5, 0)
 particle_spread = 75.0
-particle_size = 0.11
 particle_height = 0.55
 particle_box = Vector3(0.35, 0.2, 0.1)
-particle_color = Color(0.35, 0.72, 0.3, 1)
-tint_weight = 0.35
+particle_strip = ExtResource("leaf")
 sound = ExtResource("3")
 volume_db = -5.0
 pitch = 1.0
@@ -45,8 +47,7 @@ script = ExtResource("2")
 obi_move = 1
 obi_lift = 0.7
 obi_seconds = 0.45
-bolt_size = 0.7
-bolt_color = Color(0.65, 0.8, 1, 1)
+bolt_strip = ExtResource("bolt_big")
 bolt_arc = 0.8
 obi_sound = ExtResource("6")
 obi_volume_db = -7.0
@@ -61,11 +62,9 @@ particle_seconds = 1.1
 particle_speed = Vector2(0.2, 0.6)
 particle_gravity = Vector3(0.4, -1.4, 0)
 particle_spread = 180.0
-particle_size = 0.13
 particle_height = 0.95
 particle_box = Vector3(0.55, 0.15, 0.15)
-particle_color = Color(0.3, 0.6, 0.25, 1)
-tint_weight = 0.3
+particle_strip = ExtResource("leaf")
 sound = ExtResource("4")
 volume_db = -4.0
 pitch = 1.0
@@ -91,11 +90,9 @@ particle_seconds = 0.55
 particle_speed = Vector2(1.4, 2.8)
 particle_gravity = Vector3(0, -7, 0)
 particle_spread = 60.0
-particle_size = 0.14
 particle_height = 0.5
 particle_box = Vector3(0.25, 0.25, 0.1)
-particle_color = Color(0.88, 0.68, 0.42, 1)
-tint_weight = 0.25
+particle_strip = ExtResource("chip")
 sound = ExtResource("5")
 volume_db = -5.0
 pitch = 1.0
@@ -108,8 +105,7 @@ tree = SubResource("tree")
 barrel = SubResource("barrel")
 poof_particles = 12
 poof_seconds = 0.45
-poof_color = Color(0.92, 0.88, 1, 0.85)
-poof_size = 0.3
+poof_strip = ExtResource("poof")
 flight_seconds = 0.6
 flight_stagger = 0.08
 flight_arc = 180.0

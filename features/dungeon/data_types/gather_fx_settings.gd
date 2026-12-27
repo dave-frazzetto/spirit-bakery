@@ -16,8 +16,8 @@ enum Kind { BUSH, TREE, BARREL }
 ## Particles of the poof when a spot vanishes (its last press).
 @export_range(0, 30) var poof_particles: int = 10
 @export_range(0.1, 2.0, 0.05) var poof_seconds: float = 0.45
-@export var poof_color: Color = Color(0.92, 0.88, 1.0, 0.85)
-@export_range(0.02, 0.6, 0.01) var poof_size: float = 0.22
+## The puff, a [PixelStrip] at its true size, played once in its life.
+@export var poof_strip: Texture2D
 
 @export_group("Flight to the bag")
 ## Seconds of one icon's flight from the spot to the bag.

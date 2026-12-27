@@ -170,8 +170,8 @@ ADR `gather-reactions-per-spot-kind-grant-when-the-animation-ends-flush-on-every
 `RoomWorld.animate_gathering` on (real play: `DungeonRun` sets it, off in instant mode, the prologue and headless) a press
 uses one of the spot's three presses at once, then plays the kind's reaction: Obi hops and shoots a small bolt
 (bush), rises and shoots a bigger one (tree), or hops over, stomps and hops back (barrel); the spot shakes (a tree sways),
-throws leaves, falling leaves or wood chips tinted toward its ingredient's colour, and sounds (`world/gather_fx.gd`:
-pooled particles, bolts and voices). Only the third press ends in a poof and a shrink; the spot is then hidden and walkable,
+throws leaves, falling leaves or wood chips, and sounds (`world/gather_fx.gd`: pooled particles, bolts and voices; every
+effect is a strip of pixel frames, `core/world/pixel_strip.gd`, ADR `platform-effects-are-hard-stepped-pixel-strips`). Only the third press ends in a poof and a shrink; the spot is then hidden and walkable,
 the node kept (gone = `presses_left == 0`, restored hidden on Continue). The ingredients are granted when the reaction
 ends (`GatherGrants`, `gathered(bundle, spot, true)`): `DungeonRun` holds the bag count, adds them (Lucky Basket included)
 and flies their `ItemIcon`s into the HUD's bag (`ui/gather_flight.gd`), each landing counting in. Every pending grant is

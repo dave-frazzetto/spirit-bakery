@@ -13,6 +13,12 @@ const ART_ROOT := "res://assets/art/dungeon"
 const GATE_SET := "res://data/dungeon/scenery/gate_set.tres"
 const FLOOR_SET := "res://data/dungeon/scenery/floor_tile_set.tres"
 const PROP_LIBRARY := "res://data/dungeon/props/prop_library.tres"
+## The effects on the platform: resource, and its properties that hold a strip or an array of strips.
+const EFFECTS: Dictionary[String, Array] = {
+	"res://data/combat/cast_settings.tres": [&"ward_strip", &"ward_spark_strip", &"tier_glow_textures", &"flame_strip", &"firework_strips"],
+	"res://data/dungeon/gather_fx_settings.tres": [&"bush:bolt_strip", &"bush:particle_strip", &"tree:bolt_strip",
+			&"tree:particle_strip", &"barrel:particle_strip", &"poof_strip"],
+}
 const ENEMY_DIR := "res://data/enemies"
 ## The block an enemy is drawn on, in metres, before its `sprite_scale`.
 const ENEMY_BLOCK := Vector2(0.8, 1.0)
@@ -37,6 +43,7 @@ func _report() -> void:
 	_add_gates()
 	_add_floor()
 	_add_props()
+	_add_effects()
 	_add_enemies()
 	_print_table()
 	quit(0)
@@ -86,6 +93,26 @@ func _add_props() -> void:
 		var texture: Texture2D = prop.get(&"texture") as Texture2D
 		_check_size(id, texture, expected)
 		_add("prop", id, expected, texture, "%s/props/%s.png" % [ART_ROOT, id], "%s : texture" % prop.resource_path)
+
+
+## An effect's drawing may have any size: it is shown as large as it is drawn (the frames of a strip are squares).
+func _add_effects() -> void:
+	for path: String in EFFECTS:
+		var settings: Resource = _load(path)
+		if settings == null:
+			continue
+		for property: StringName in EFFECTS[path]:
+			var value: Variant = settings.get_indexed(NodePath(property))
+			var strips: Array = value if value is Array else [value]
+			for strip: Texture2D in strips:
+				if strip == null:
+					_warnings.append("%s : %s has no drawing, the effect is not shown" % [path, property])
+					continue
+				var id: String = strip.resource_path.get_file().get_basename()
+				if strip.get_width() % strip.get_height() != 0:
+					_warnings.append("%s: the frames of a strip are squares side by side" % id)
+				_add("effect", id, Vector2i(strip.get_size()), strip, "%s/effects/%s.png" % [ART_ROOT, id],
+						"%s : %s" % [path, property])
 
 
 func _add_enemies() -> void:

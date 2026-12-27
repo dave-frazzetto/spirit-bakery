@@ -24,9 +24,8 @@ enum ObiMove {
 @export_range(0.3, 3.0, 0.05) var stomp_distance: float = 0.9
 ## Seconds Obi stays at the spot before hopping back ([constant HOP_STOMP]).
 @export_range(0.0, 2.0, 0.01) var stomp_seconds: float = 0.2
-## Metres across the bolt's glow (bolt moves only).
-@export_range(0.05, 1.5, 0.01) var bolt_size: float = 0.28
-@export var bolt_color: Color = Color(0.75, 0.6, 1.0)
+## The bolt (bolt moves only), a [PixelStrip] at its true size: the first half of its frames fly, the rest are the burst.
+@export var bolt_strip: Texture2D
 ## Metres the bolt's path bulges upward.
 @export_range(0.0, 3.0, 0.05) var bolt_arc: float = 0.5
 ## Obi's sound (the bolt, or the hop).
@@ -50,7 +49,7 @@ enum ObiMove {
 @export_range(1, 16) var shake_swings: int = 6
 
 @export_group("Particles")
-## Particles of the reaction (leaves, falling leaves, wood chips), tinted toward the yielded ingredient's colour.
+## Particles of the reaction (leaves, falling leaves, wood chips).
 @export_range(0, 30) var particles: int = 12
 @export_range(0.1, 3.0, 0.05) var particle_seconds: float = 0.6
 ## Metres per second, lowest and highest.
@@ -58,15 +57,12 @@ enum ObiMove {
 @export var particle_gravity: Vector3 = Vector3(0, -4.0, 0)
 ## Degrees around straight up the particles spread in (180: every direction).
 @export_range(0.0, 180.0, 1.0) var particle_spread: float = 70.0
-## Metres across one particle.
-@export_range(0.02, 0.5, 0.01) var particle_size: float = 0.12
+## The particle, a [PixelStrip] at its true size, played once in its life (it tumbles, then crumbles away).
+@export var particle_strip: Texture2D
 ## Share of the spot's height they start from (1: its top, for falling leaves).
 @export_range(0.0, 1.2, 0.05) var particle_height: float = 0.5
 ## Half extents (metres) of the box they start in (a tree's crown is wide).
 @export var particle_box: Vector3 = Vector3(0.3, 0.2, 0.1)
-## The particles' own colour; [member tint_weight] mixes the ingredient's placeholder colour into it.
-@export var particle_color: Color = Color(0.35, 0.7, 0.3)
-@export_range(0.0, 1.0, 0.05) var tint_weight: float = 0.4
 
 @export_group("Sound")
 ## The spot's sound, at the first shake.

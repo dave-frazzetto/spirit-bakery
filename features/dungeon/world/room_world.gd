@@ -1373,21 +1373,12 @@ func _play_gather(spot: GatheringSpot, fx: GatherKindFx) -> void:
 	var fx_node: GatherFx = _ensure_gather_fx()
 	var base: Vector3 = spot.global_position
 	var height: float = spot.get_visual_height()
-	var tint: Color = _tint_of(spot)
 	spot.play_reaction(fx, func() -> void:
-		fx_node.burst(base, height, fx, tint)
+		fx_node.burst(base, height, fx)
 		fx_node.play(fx.sound, fx.volume_db, fx.pitch, fx.pitch_jitter),
 	func() -> void:
 		fx_node.poof(base, height))
 	_play_obi_move(spot, fx)
-
-
-## The placeholder colour of what [param spot] gives first (its particles lean toward it).
-func _tint_of(spot: GatheringSpot) -> Color:
-	for part: IngredientAmount in spot.yields:
-		if part != null and part.ingredient != null:
-			return part.ingredient.placeholder_color
-	return spot.color
 
 
 func _play_obi_move(spot: GatheringSpot, fx: GatherKindFx) -> void:
