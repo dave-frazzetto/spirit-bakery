@@ -360,6 +360,45 @@ func test_a_tempt_is_paid_once_and_its_replay_tempts_for_free() -> void:
 
 
 ## FR-6: a spender pays whenever it can, even when its paid effect changes nothing now.
+func _use_intent() -> UseIntentEffect:
+	var e := UseIntentEffect.new()
+	e.times_per = N.SEQUENCE_CARD
+	return e
+
+
+## Rule (Slumber Party): once paid, the target uses its next action on a random other enemy, once per card in the sequence,
+## at full strength plus Craving; the witch is not touched and its own turn still comes.
+func test_a_target_uses_its_action_on_another_enemy_per_card() -> void:
+	var party: CardData = K.card(1, [_tempt(), K.spend(4), K.paid(_use_intent())])
+	assert_eq(party.get_rules_text(), "Tempt the enemy. Spend 4: it uses its next action on a random enemy, once per card in the sequence")
+	var e: CombatEngine = _engine([_attacker(5), _idle()], [K.card(0, []), party])
+	e.play_card(0)
+	e.gain_moonlight(4)
+	e.play_card(0)
+	assert_eq([e.witch.health, _healths(e)], [40, [50, 50 - 2 * 5]], "two cards: two full hits on the other enemy")
+	assert_true(e.enemies[0].is_tempted())
+	e.end_turn()
+	assert_eq([e.witch.health, _healths(e)], [40 - 2, [50, 40 - 2]], "its own Tempted turn still comes, at half")
+	e = _engine([_attacker(5), _idle()], [party])
+	e.play_card(0)
+	assert_eq(_healths(e), [50, 50] as Array[int], "not paid: only the Tempt")
+	e = _engine([_attacker(5), _idle()], [K.card(0, [_tempt(), _craving(2), _use_intent()])])
+	e.play_card(0)
+	assert_eq(_healths(e), [50, 50 - 7] as Array[int], "Craving adds to the hit")
+
+
+func test_a_used_action_carries_debuffs_skips_block_and_hits_itself_when_alone() -> void:
+	var mixed: EnemyData = K.enemy(50, [K.action([K.frail_fx(3), K.blk(4, R.SELF)])] as Array[EnemyActionData], "Mixed")
+	var e: CombatEngine = _engine([mixed, _idle()], [K.card(0, [_use_intent()])])
+	e.play_card(0)
+	assert_eq(_applied(e, &"frail").map(func(ev: CombatEvent) -> Combatant: return ev.target), [e.enemies[1]])
+	assert_eq(_applied(e, &"frail")[0].amount, 3, "the whole debuff")
+	assert_eq(e.enemies[0].block, 0, "what is not aimed at the witch is skipped")
+	e = _engine([_attacker(6, 5)], [K.card(0, [_use_intent()])])
+	e.play_card(0)
+	assert_eq(e.outcome, CombatEngine.Outcome.WON, "alone it hits itself, and can die")
+
+
 func test_craving_is_paid_even_with_nobody_tempted() -> void:
 	var spark: CardData = K.card(0, [K.spend(4), K.paid(_craving(1, N.SEQUENCE_CARD))])
 	var e: CombatEngine = _engine([_attacker(3), _attacker(1)], [spark])

@@ -46,7 +46,7 @@
     apply_status: [["status", "stacks"], { stacks: 1 }], add_cards: [["card", "count"], { count: 1 }],
     discount_next_card: [["amount"], { amount: 1 }], strip_shield: [["count"], { count: 1 }], cleanse: [[], {}],
     gain_shield: [["amount", "cap"], { amount: 1, cap: 0 }], halve_health: [[], {}], mirror_intent: [["extra"], { extra: 0 }],
-    recoil: [["amount"], { amount: 1 }], lose_block: [[], {}], tempt: [[], {}], craving: [["amount"], { amount: 1 }],
+    recoil: [["amount"], { amount: 1 }], lose_block: [[], {}], tempt: [[], {}], craving: [["amount"], { amount: 1 }], use_intent: [["times_per"], {}],
     replay_sequence: [["count"], { count: 1 }], echo: [["cards"], { cards: 1 }],
   };
   const WORDS = {
@@ -54,7 +54,7 @@
     counter: ["none", "sequence_card", "sleeping_enemy", "tempted_enemy", "living_enemy", "sequence_position", "hand_other", "block", "hits_stopped"],
     when: ["sequence_at_least", "block_at_least", "any_tempted", "half_health", "killed", "intent_at_most", "intent_above"],
   };
-  const COUNTER_KEYS = ["bonus_per", "multiplier", "extra_hits_per"];
+  const COUNTER_KEYS = ["times_per", "bonus_per", "multiplier", "extra_hits_per"];
   const NUMBER_KEYS = ["paid_bonus", "bonus_amount", "max_total", "max_extra_hits", "awakening_bonus", "value", "instead"];
   const FLAG_KEYS = ["if_paid", "others", "doubles_on_replay", "into_draw_pile"];
 
@@ -253,6 +253,18 @@
         case "apply_status": if (fx.status === "frail") for (const i of card.sweep ? s.en.keys() : [ctx.target]) if (s.en[i] && s.en[i].hp > 0) for (let k = 0; k < fx.stacks + bonus; k++) s.en[i].frail.push(owner); break;
         case "tempt": for (const i of temptTargets(card, fx, s, ctx)) if (s.en[i].tempt < 0) { s.en[i].tempt = owner; worth += 5; } break;
         case "craving": { let n = base + counted + bonus; if (fx.multiplier) n *= count(fx.multiplier, s, entry, ctx); for (const e of s.en) if (e.hp > 0 && e.tempt >= 0) for (let k = 0; k < n; k++) e.smit.push(owner); worth += n; break; }
+        // Slumber Party: the target hits another living enemy (itself when alone) with its own full attack plus its Craving.
+        case "use_intent": {
+          const e = s.en[ctx.target], uses = fx.times_per ? count(fx.times_per, s, entry, ctx) : 1;
+          for (let u = 0; u < uses && e && e.hp > 0 && intent(e) > 0; u++) {
+            const others = s.en.map((_, i) => i).filter(i => i !== ctx.target && s.en[i].hp > 0);
+            const at = others.length ? others[u % others.length] : ctx.target;
+            const d = hurt(s, at, intent(e) + (e.tempt >= 0 ? e.smit.length : 0));
+            if (d.killed) ctx.killed = true;
+            credit(CAT.damage, d.dealt, 1);
+          }
+          break;
+        }
         // Full Moon: the rest of the sequence resolves again. Never inside another extra resolution, so copies cannot loop.
         case "replay_sequence":
           if (depth > 0) break;
@@ -600,6 +612,7 @@
         case "tempt": add(name("Tempt", words), fx.others ? Math.max(0, w.enemies - 1) : 1, "tempt", { ...base, once: true, hits: fx.others ? null : sweep, from: fx.others ? `${round(Math.max(0, w.enemies - 1))} (enemies besides the target)` : "", odds: [...base.odds, ...(cond ? [cond] : [])], keys: [...base.keys, ...condKeys, ...(fx.others ? ["enemies"] : [])] }); break;
         case "halve_health": add(name("Halves the enemy's health"), HALVE_HEALTH, "", { ...base, once: true, from: `about ${HALVE_HEALTH}` }); break;
         case "mirror_intent": add(name("Enemy hit by its own attack"), MIRROR_ATTACK + (fx.extra || 0), "", { ...base, from: `about ${MIRROR_ATTACK + (fx.extra || 0)}` }); break;
+        case "use_intent": { const n = fx.times_per ? of(fx.times_per)[0] : 1; add(name("Enemy attacks another enemy"), MIRROR_ATTACK * n, "", { ...base, from: `${n === 1 ? "" : `${round(n)} (counted) × `}about ${MIRROR_ATTACK}` }); break; }
         case "replay_sequence": add(name("Replays the sequence"), REPLAY_ALL * fx.count, "", { ...base, from: `about ${REPLAY_ALL * fx.count}` }); break;
         case "echo": { const n = fx.cards || COUNTED; add(name(fx.cards === 1 ? "The previous card resolves again" : "Earlier cards resolve again"), ECHO_CARD * n, "", { ...base, from: `${fx.cards ? n : `${COUNTED} (counted)`} × about ${ECHO_CARD}` }); break; }
         case "lose_block": add(name("Loses your block"), -w.held, "block", { ...base, keys: [...base.keys, "held"] }); break;

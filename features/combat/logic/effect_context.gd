@@ -33,6 +33,9 @@ var killed: bool = false
 var tempted: bool = false
 ## The second target picked for this Tempted action (one pick per action, picked again only once it is dead).
 var _tempt_target: Combatant = null
+## This resolution is an enemy's action turned on the other enemies by a card ([method use_intent]): every rule that would
+## pick the witch picks [method tempt_target] instead. Unlike [member tempted], nothing is halved.
+var redirected: bool = false
 
 
 func _init(owner_engine: CombatEngine, from: Combatant, rule: Targeting.Rule, seq_entry: SequenceEntry = null, is_replay: bool = false) -> void:
@@ -81,6 +84,12 @@ func resolve_targets(rule: Targeting.Rule) -> Array[Combatant]:
 		rule = default_rule
 	if rule == Targeting.Rule.INHERIT:
 		rule = Targeting.Rule.OPPONENT_FRONT
+	if redirected and Targeting.hits_opponents(rule):
+		var redirect: Array[Combatant] = []
+		var other: Combatant = tempt_target()
+		if other != null:
+			redirect.append(other)
+		return redirect
 	var opponents: Array[Combatant] = engine.opponents_of(source)
 	var allies: Array[Combatant] = engine.allies_of(source)
 	var out: Array[Combatant] = []
@@ -138,6 +147,24 @@ func tempt_splits(target: Combatant) -> bool:
 	return tempted and target == engine.witch
 
 
+## [param enemy] uses its next action now on another enemy picked at random (itself when alone), from the tempt stream. Only
+## the effects aimed at the witch happen, at full strength. Its action loop does not advance: its own turn still comes.
+func use_intent(enemy: Combatant) -> void:
+	var action: EnemyActionData = enemy.next_action()
+	if action == null or not enemy.is_alive():
+		return
+	var ctx := EffectContext.new(engine, enemy, action.target_rule, entry)
+	ctx.redirected = true
+	for effect: CardEffect in action.effects:
+		if engine.outcome != CombatEngine.Outcome.ONGOING or not enemy.is_alive():
+			break
+		if effect == null or not effect.uses_target() or not Targeting.hits_opponents(Targeting.effective(effect.target, action.target_rule)):
+			continue
+		if ctx.runs(effect):
+			effect.apply(ctx)
+	killed = killed or ctx.killed
+
+
 ## An event carrying this context's source, entry, entry index and replay flag.
 func make_event(type: CombatEvent.Type, target: Combatant = null, amount: int = 0) -> CombatEvent:
 	return _event(type, target, amount)
@@ -167,6 +194,8 @@ func deal_damage(target: Combatant, base_amount: int, awakening_bonus: int = 0, 
 	if target.is_asleep():
 		wake(target, awakening_bonus)
 		base_amount += awakening_bonus
+	if redirected:
+		base_amount += DamageCalc.craving_bonus(source, target)
 	if _land(target, DamageCalc.hit(engine, source, target, base_amount, multiplier, tempted)):
 		_hit_was_stopped(target)
 
