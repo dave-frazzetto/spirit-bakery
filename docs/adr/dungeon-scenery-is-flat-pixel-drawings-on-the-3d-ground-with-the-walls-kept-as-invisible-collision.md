@@ -36,6 +36,7 @@ Compatibility, on the desktop and on phones.
   never saved. Tunables: `EdgeFogSettings` (`data/dungeon/scenery/edge_fog_settings.tres`).
 - **Inner walls stay drawn** as low masonry (`EdgeFogSettings.inner_wall_color`): pillars and the walls between two
   joined sections. A fog band there would read as a gap in a floor that is whole.
+  Amended: they are now [flat drawn pieces, the big blocks giant pillars](inner-walls-are-flat-drawn-pieces-and-big-blocks-are-giant-pillars-that-turn-see-through.md); `inner_wall_color` is gone.
 - **Gates replace the door boxes.** `GateView` draws the gate from the front, closed and open (amended: the side and low
   views are gone, [every door faces the camera](dungeon-doors-stand-on-the-far-wall-and-face-the-camera.md)).
   `ExitDoor`'s body, trigger, icon and guard logic are unchanged; an unused door slot is fogged over like the wall round it.

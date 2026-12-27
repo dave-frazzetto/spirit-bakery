@@ -30,7 +30,8 @@ ADR `dungeon-scenery-is-flat-pixel-drawings-on-the-3d-ground-with-the-walls-kept
 3D, everything on it a flat drawing. Walls (`WallBlock`) are still authored and still stop the witch. A wall at the
 floor's edge is not drawn (`drawn = false`): dark **fog** lies over it and fades out over the floor, never out over the
 pit (`logic/EdgeFogPlan`, `world/EdgeFog`, `data/dungeon/scenery/edge_fog_settings.tres`: reach, density, wisps). A wall
-with floor on every side (a pillar, the wall between two joined sections) stays drawn as low masonry. Doors are **gates**
+with floor on every side (a pillar, the wall between two joined sections) is drawn as flat pieces, see "Inner walls and
+giant pillars" below. Doors are **gates**
 (`world/GateView`, `gate_set.tres`: closed and open). Every door stands on the far wall and faces the camera, so there is
 one view (ADR `dungeon-doors-stand-on-the-far-wall-and-face-the-camera`; the section lint, the plan check and the layout
 check reject any other). The floor is **tiled** (`logic/FloorTilePlan`, `world/FloorDressing`): `floor_tile_set.tres` holds groups of 1 m tiles (grey
@@ -38,7 +39,16 @@ stone, cold stone, warm earth); each room takes one group from its seed and `til
 is the share of a tile shown in its own colours whatever the room's purple light. With nothing drawn the floor is the
 flagstones.
 
-The twelve floor tiles are stand-ins drawn by `tools/art/build_floor_tiles.gd` into `assets/art/dungeon/placeholder/`.
+**Inner walls and giant pillars** (ADR `inner-walls-are-flat-drawn-pieces-and-big-blocks-are-giant-pillars-that-turn-see-through`):
+`logic/InnerWallPlan` lays the walls out in 0.5 m squares, `world/InnerWalls` draws their top, front and two sides from
+`data/dungeon/scenery/inner_wall_set.tres` (`InnerWallSet`: the drawings, the pillars' height and darkening, `short_share`). A
+block 1.5 m or more wide and deep is a giant pillar: a solid foot and a shaft past the top of the view, which turns
+see-through while it hides the witch, a fighter, or a near enemy, gathering spot, feature or door (`logic/SeeThroughRule`,
+`world/PillarSight`, `data/dungeon/see_through_settings.tres`). `tools/rooms/inner_walls_probe.gd` photographs them
+(`?part=rooms`, `walls`, `sight`, `fights`, `one`, `short`, `other`).
+
+The wall and pillar pieces (`tools/art/build_inner_walls.gd`) and the twelve floor tiles (`tools/art/build_floor_tiles.gd`)
+are stand-ins drawn by script into `assets/art/dungeon/placeholder/`.
 A drawing in a `placeholder` folder counts as still to be drawn. Every drawing uses only the palette
 `concept_art/color_palette/spirit-bakery.gpl` (the report warns otherwise).
 
@@ -46,7 +56,7 @@ To replace a placeholder:
 
 1. List what is left, with each drawing's size, file and property:
    `$GODOT --headless --path . -s tools/art/dungeon_art_report.gd -- --missing`
-2. Draw at 32 pixels per metre and save the PNG at the listed path (`assets/art/dungeon/{gates,floor,props}/`, never in
+2. Draw at 32 pixels per metre and save the PNG at the listed path (`assets/art/dungeon/{gates,floor,walls,props}/`, never in
    `placeholder/`).
 3. Set it as `texture` on the listed resource in the Inspector. No code.
 
@@ -217,7 +227,7 @@ formation each enemy group of the map gets, from 3 m south of it and from the ro
 
 Staged fights (`RoomWorld.frame_fight`) fade what is in the way, visually only (collision, monitoring and visibility never change; bystanders are inert anyway because `RoomWorld._step` runs only while exploring):
 
-- **Units.** Bystander enemy groups (every visible, undefeated `WorldEnemy` except the fight's own) fade to `bystander_alpha` for the whole fight, in every formation including the flat row and "nobody moves". Props (a door's gate drawing, drawn `WallBlock`s (none in a dungeon room), `GatheringSpot`, `Centrepiece`, `SacrificialWell`, plain `PlaceholderBillboard` / `MeshInstance3D`) fade to `prop_alpha` only when they hide an actor, and only in a depth fight (the fallback camera is today's). The edge fog lies on the ground and hides nobody, so it never fades. A door's map icon and the `Pentagram` are never units (the pentagram mutates its own material). Ground patches, markers and cameras are never units.
+- **Units.** Bystander enemy groups (every visible, undefeated `WorldEnemy` except the fight's own) fade to `bystander_alpha` for the whole fight, in every formation including the flat row and "nobody moves". Props (a door's gate drawing, the inner walls' drawings (walls that touch fade together), `GatheringSpot`, `Centrepiece`, `SacrificialWell`, plain `PlaceholderBillboard` / `MeshInstance3D`) fade to `prop_alpha` only when they hide an actor, and only in a depth fight (the fallback camera is today's). The edge fog lies on the ground and hides nobody, so it never fades. The shafts of giant pillars are not units either: `PillarSight` fades them with a fader of its own, in every formation and while exploring. A door's map icon and the `Pentagram` are never units (the pentagram mutates its own material). Ground patches, markers and cameras are never units.
 - **Occlusion** (`logic/fight_occlusion.gd`, node-free): a prop is tested in its own local space (oriented box, so a rotated wall is not an inflated world box); a hit counts only when the sight line enters the prop at least the actor's half width plus `occlusion_inflate` before the sample point; flat things (box lower than `occlusion_min_height`) and props an actor stands on or against never block; a prop must hide `occlusion_min_samples` of an actor's nine sample points; a broad phase drops far props. The camera set is the home pose, an approximate push-in pose per enemy and the victory pose (kicks ignored); the props and their boxes are cached per room (`RoomWorld.refresh_fade_cache()` forgets them). It is computed at staging and again after a spawn or death re-frame (depth fights only) (`WorldCombatStage.on_reframed`, which also un-fades props that stopped blocking).
 - **Fader** (`world/fight_fader.gd`): per-instance overrides only. A mesh with a `material_override` gets a duplicated `BaseMaterial3D` as its override; otherwise every surface gets a duplicated override; shader surfaces are skipped; sprites and labels get their `modulate` multiplied with `alpha_cut` disabled. Originals (including "no override") are put back exactly; a value someone else changed meanwhile is left alone; shared resources are never touched. Faded copies get a render priority by distance from the camera, and one tiny transparent mesh, sprite and label is drawn at room load (`FightFader.prewarm`) so the transparent shaders are compiled before the first fight.
 - **Backdrop** (`world/abyss_backdrop.gd`, `data/dungeon/abyss_backdrop_settings.tres`): up to four unshaded mist quads (north, west, east, optionally south) round the united ground patches, opaque at the bottom and clear at the top, a little lighter than the room's dark background so the low camera sees a haze on the far side and not a void. Shown only in a depth fight, so exploring and the shop front are unchanged. No fog, no depth of field: it works on the compatibility renderer and the web.

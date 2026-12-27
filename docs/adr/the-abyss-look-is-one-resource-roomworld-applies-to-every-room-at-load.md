@@ -57,8 +57,8 @@ matter on phones.
 
 **Amended** by
 [dungeon scenery is flat drawings](dungeon-scenery-is-flat-pixel-drawings-on-the-3d-ground-with-the-walls-kept-as-invisible-collision.md):
-walls are no longer turned to masonry (`wall_color` is removed); edge walls are not drawn and fog lies over them; inner walls are masonry in
-`EdgeFogSettings.inner_wall_color`.
+walls are no longer turned to masonry (`wall_color` is removed); edge walls are not drawn and fog lies over them; inner walls are
+[flat drawn pieces and giant pillars](inner-walls-are-flat-drawn-pieces-and-big-blocks-are-giant-pillars-that-turn-see-through.md).
 
 **Amended** by [glows are sprites](glows-are-stepped-additive-sprites-that-skip-shielded-drawings.md): what the player sees glowing round a prop is a
 `GlowSprite` (`CosmeticProp.glow`), on every lamp; the prop lights and their cap stay for the cave rock.

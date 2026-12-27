@@ -7,7 +7,7 @@ extends RefCounted
 ## Rules, each against a false positive: a prop is tested in its own local space (a rotated wall is not an
 ## inflated world box); a hit counts only when the sight line enters the prop at least the actor's half width
 ## plus the inflation before the sample point (a prop touching or beside an actor never blocks); flat things
-## (decals, ground) never block; a prop the actor stands on or against is ignored; a prop must hide several of
+## (decals, ground) never block; a prop the actor stands on or against is ignored (unless it says otherwise); a prop must hide several of
 ## the nine sample points.
 
 
@@ -29,6 +29,8 @@ class ActorBox extends RefCounted:
 class Candidate extends RefCounted:
 	var local_aabb: AABB = AABB()
 	var xform: Transform3D = Transform3D.IDENTITY
+	## True: something standing right against it can still be hidden by it (a giant pillar).
+	var counts_when_touched: bool = false
 
 	static func make(p_local_aabb: AABB, p_xform: Transform3D = Transform3D.IDENTITY) -> Candidate:
 		var c := Candidate.new()
@@ -100,7 +102,7 @@ static func _run(cameras: Array[Vector3], actors: Array[ActorBox], candidates: A
 		var grown: AABB = world.grow(inflate)
 		if broad and not grown.intersects(hull):
 			continue
-		if _touches_feet(grown, actors):
+		if not cand.counts_when_touched and _touches_feet(grown, actors):
 			continue
 		var inv: Transform3D = cand.xform.affine_inverse()
 		var local_box: AABB = cand.local_aabb.grow(inflate)

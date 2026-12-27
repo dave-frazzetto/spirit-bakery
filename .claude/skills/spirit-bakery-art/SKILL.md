@@ -50,6 +50,7 @@ property to set it on.
 | Kind | Size | Where | Goes into the game |
 | --- | --- | --- | --- |
 | Floor tile, lip, overlay | 32x32; tiles repeat with no seam | `assets/art/dungeon/floor/` | `texture` of its `SceneryArt` |
+| Inner wall or giant pillar piece | see the report; 64 wide: end 16, repeating middle 32, end 16 | `assets/art/dungeon/walls/` | `texture` of its `SceneryArt` |
 | Gate | see the report | `assets/art/dungeon/gates/` | `texture` of its `SceneryArt` |
 | Glow | see the report; a strip of frames, small to large | `assets/art/dungeon/glow/` | `halo` / `pool` of its `GlowLook` |
 | Dungeon prop | see the report (width and height in metres x 32) | `assets/art/dungeon/props/` | `texture` of its `CosmeticProp` |

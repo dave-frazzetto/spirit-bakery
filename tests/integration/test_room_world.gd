@@ -617,6 +617,48 @@ func test_the_flat_row_fades_bystanders_but_not_props() -> void:
 	world.end_fight_staging(true)
 
 
+## The fade room with a wall block big enough for a giant pillar at [param at]; a second call replaces the room.
+func _load_pillar_room(world: RoomWorld, at: Vector3) -> void:
+	var layout: Node = _fade_room().instantiate()
+	var block := WallBlock.new()
+	block.size = Vector3(1.5, 0.7, 1.5)
+	block.position = at
+	layout.add_child(block)
+	world.load_layout(layout, _node(MapNodeData.Kind.MINIBOSS, "pillar"), [], null)
+
+
+func test_a_giant_pillar_turns_see_through_for_the_witch_in_any_state_and_always_returns() -> void:
+	var world: RoomWorld = _fade_world()
+	_load_pillar_room(world, Vector3(20, 0, 15))
+	assert_eq(world.get_inner_walls().get_shafts().size(), 1)
+	var shaft: MeshInstance3D = world.get_inner_walls().get_shafts()[0]
+	var solid: Material = shaft.material_override
+	var sight: SeeThroughSettings = world.inner_walls.see_through
+	var back: float = sight.hold_seconds + sight.check_seconds * 2.0 + sight.fade_in_seconds + 0.3
+	world.teleport_witch(Vector3(20, 0, 12.5))
+	world.get_camera().snap()
+	await wait_seconds(sight.check_seconds + 0.2)
+	assert_true(world.is_faded(shaft), "she stands behind it")
+	world.teleport_witch(Vector3(-20, 0, 20))
+	world.get_camera().snap()
+	await wait_seconds(back)
+	assert_false(world.is_faded(shaft), "nothing is behind it any more")
+	assert_eq(shaft.material_override, solid, "exactly as before")
+	# A fight broken off, and a room left, while it is see-through.
+	world._pillar_sight.watch_fight([Vector3(20, 6, 21)], [FightOcclusion.ActorBox.make(Vector3(20, 0, 12), 1.0, 0.4)])
+	await wait_seconds(sight.check_seconds + 0.2)
+	assert_true(world.is_faded(shaft), "it hides someone in the fight")
+	world.end_fight_staging(true)
+	await wait_seconds(back)
+	assert_false(world.is_faded(shaft), "an abandoned fight leaves nothing behind")
+	world.teleport_witch(Vector3(20, 0, 12.5))
+	world.get_camera().snap()
+	await wait_seconds(sight.check_seconds + 0.2)
+	_load_pillar_room(world, Vector3(-20, 0, 15))
+	assert_eq(world.get_inner_walls().get_shafts().size(), 1)
+	assert_false(world.is_faded(world.get_inner_walls().get_shafts()[0]), "a new room starts solid")
+
+
 func test_fades_can_be_turned_off() -> void:
 	var world: RoomWorld = _fade_world()
 	var layout := FightLayoutSettings.new()

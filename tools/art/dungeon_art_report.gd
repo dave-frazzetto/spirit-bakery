@@ -13,6 +13,7 @@ const ART_ROOT := "res://assets/art/dungeon"
 const GATE_SET := "res://data/dungeon/scenery/gate_set.tres"
 const FLOOR_SET := "res://data/dungeon/scenery/floor_tile_set.tres"
 const GLOW_DIR := "res://data/dungeon/scenery/glows"
+const WALL_SET := "res://data/dungeon/scenery/inner_wall_set.tres"
 const PROP_LIBRARY := "res://data/dungeon/props/prop_library.tres"
 ## The effects on the platform: resource, and its properties that hold a strip or an array of strips.
 const EFFECTS: Dictionary[String, Array] = {
@@ -44,6 +45,7 @@ func _report() -> void:
 	_add_gates()
 	_add_floor()
 	_add_glows()
+	_add_walls()
 	_add_props()
 	_add_effects()
 	_add_enemies()
@@ -69,6 +71,16 @@ func _add_floor() -> void:
 	_add_scenery("floor", "floor", tiles.get(&"lip") as Resource, "floor_lip")
 	for piece: Resource in tiles.get(&"overlays"):
 		_add_scenery("floor", "floor", piece, "")
+
+
+func _add_walls() -> void:
+	var walls: Resource = _load(WALL_SET)
+	if walls == null:
+		return
+	if not walls.call(&"is_complete"):
+		_warnings.append("%s: a piece or the see-through settings are missing" % WALL_SET)
+	for piece: Resource in walls.call(&"pieces"):
+		_add_scenery("wall", "walls", piece, "")
 
 
 func _add_scenery(group: String, folder: String, art: Resource, fallback_id: String) -> void:
