@@ -2,7 +2,7 @@ class_name WitchLook
 extends Resource
 ## How the walking witch is drawn and turned ([WorldWitch]); instance `data/world/witch_look.tres`.
 
-## Animations "idle_<direction>" and "walk_<direction>" of the drawn directions ([Facing8]), built by
+## Animations "idle_<direction>" and "walk_<direction>" of the eight drawn directions ([constant Facing8.DRAWN]), built by
 ## `tools/art/character_frames/build.sh witch`. Its frames are as wide as the witch's block (32 px per metre).
 @export var sprite_frames: SpriteFrames
 @export_range(1.0, 30.0, 0.5) var idle_fps: float = 4.0

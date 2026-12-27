@@ -105,7 +105,6 @@ func _show_facing(in_step: bool = false) -> void:
 	if _visual == null or look == null or look.sprite_frames == null:
 		return
 	var anim: StringName = Facing8.animation_name(Facing8.ANIM_WALK if _walking else Facing8.ANIM_IDLE, _facing)
-	_visual.flip_h = Facing8.is_mirrored(_facing)
 	if in_step and anim != _visual.idle_animation:
 		_visual.turn_idle_animation(anim)
 	else:

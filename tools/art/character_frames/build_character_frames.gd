@@ -1,7 +1,7 @@
 extends SceneTree
 ## Exports the frames of hand-drawn Pixelorama projects into one strip per animation plus the SpriteFrames the game
 ## plays. Two kinds of drawing, told apart by where the id's folder is:
-## - a walking character (assets/art/characters/<id>/): one project per drawn direction, tags idle and walk, looping
+## - a walking character (assets/art/characters/<id>/): one project per direction, tags idle and walk, looping
 ##   animations "<tag>_<direction>" at the project's fps;
 ## - an enemy (assets/art/enemies/<id>/<id>.pxo): one project whose tags are the animation names, speeds and loops
 ##   from data/enemies/sprites/<id>_export.tres ([FrameExportSettings]), plus the still <id>.png.
@@ -21,6 +21,9 @@ const PROJECTS: Dictionary[String, StringName] = {
 	"%s_side": &"side",
 	"%s_back_side": &"back_side",
 	"%s_back": &"back",
+	"%s_back_side_left": &"back_side_left",
+	"%s_side_left": &"side_left",
+	"%s_front_side_left": &"front_side_left",
 }
 const CHARACTER_ANIMS: Array[StringName] = [&"idle", &"walk"]
 const ArtPalette := preload("res://tools/art/art_palette.gd")
@@ -216,9 +219,23 @@ func _write_sprite_frames(dir: String, strips: Dictionary[StringName, Strip], tr
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(tres.get_base_dir()))
 	# A rebuild keeps the file's uid: the resources that point at it do so by uid.
 	var uid: int = _header_uid(tres)
-	if ResourceSaver.save(sf, tres) != OK:
+	if ResourceSaver.save(sf, tres) != OK or not _write_texture_uids(tres):
 		return false
 	return uid == ResourceUID.INVALID_ID or ResourceSaver.set_uid(tres, uid) == OK
+
+
+## Puts the strips' uids back into the saved .tres: a script run has no uid cache, so the saver leaves them out.
+func _write_texture_uids(tres: String) -> bool:
+	var text: String = FileAccess.get_file_as_string(tres)
+	var link: RegEx = RegEx.create_from_string("\\[ext_resource type=\"Texture2D\" path=\"([^\"]+)\"")
+	for found: RegExMatch in link.search_all(text):
+		var import := ConfigFile.new()
+		if import.load(found.get_string(1) + ".import") != OK:
+			return false
+		text = text.replace(found.get_string(), "[ext_resource type=\"Texture2D\" uid=\"%s\" path=\"%s\"" % [
+				import.get_value("remap", "uid"), found.get_string(1)])
+	var file := FileAccess.open(tres, FileAccess.WRITE)
+	return file != null and file.store_string(text)
 
 
 ## The uid written in the header of the file at [param path] (INVALID_ID without one). Read from the text: a script

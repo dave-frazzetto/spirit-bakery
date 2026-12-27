@@ -1,17 +1,16 @@
 class_name Facing8
 extends RefCounted
 ## Node-free facing rules of a character drawn in eight directions (ADR
-## `the-witch-is-hand-drawn-frames-in-five-directions-three-mirrored`). Vectors are on the ground plane (x, z) as
-## [Vector2]; the camera never yaws, so +x is screen right and +y (world +z) is toward the camera, the front. Five
-## directions are drawn (the side ones face screen right); the three left ones mirror their right twins.
+## `the-witch-is-drawn-in-all-eight-directions-and-never-mirrored`). Vectors are on the ground plane (x, z) as
+## [Vector2]; the camera never yaws, so +x is screen right and +y (world +z) is toward the camera, the front. Every
+## direction has its own drawing, lit from the top left: nothing is ever mirrored.
 
 ## Clockwise on screen from the front, one step is 45 degrees.
 enum Dir { FRONT, FRONT_RIGHT, RIGHT, BACK_RIGHT, BACK, BACK_LEFT, LEFT, FRONT_LEFT }
 
-## The drawn direction each [enum Dir] shows.
-const DRAWN: Array[StringName] = [&"front", &"front_side", &"side", &"back_side", &"back", &"back_side", &"side", &"front_side"]
-## The directions that are drawn, front to back.
-const DRAWN_DIRECTIONS: Array[StringName] = [&"front", &"front_side", &"side", &"back_side", &"back"]
+## The name of each [enum Dir]'s own drawing (the plain side ones face screen right).
+const DRAWN: Array[StringName] = [&"front", &"front_side", &"side", &"back_side", &"back", &"back_side_left",
+		&"side_left", &"front_side_left"]
 const ANIM_IDLE := &"idle"
 const ANIM_WALK := &"walk"
 
@@ -41,10 +40,6 @@ static func drawn_name(direction: Dir) -> StringName:
 	return DRAWN[direction]
 
 
-static func is_mirrored(direction: Dir) -> bool:
-	return direction > Dir.BACK
-
-
-## The animation "<anim>_<drawn direction>" that shows [param direction] ([method is_mirrored] says to flip it).
+## The animation "<anim>_<drawn direction>" that shows [param direction].
 static func animation_name(anim: StringName, direction: Dir) -> StringName:
 	return StringName("%s_%s" % [anim, drawn_name(direction)])
