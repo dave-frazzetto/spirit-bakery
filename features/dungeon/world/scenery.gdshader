@@ -1,5 +1,7 @@
 shader_type spatial;
 render_mode cull_back;
+// Marks its pixels like glow_shield.gdshader: a gate's own glow shines round it and never washes it out.
+stencil_mode write, compare_always, 1;
 // A flat pixel art drawing of the dungeon's scenery, lit by the room like the ground it stands on. It only gets
 // darker (towards the pit's colour) with height and distance, never blurred. Per instance (MultiMesh custom data):
 // x = how far behind the edge (0..1), y = hidden amount (0..1, a dithered fade). All 0 on a mesh.

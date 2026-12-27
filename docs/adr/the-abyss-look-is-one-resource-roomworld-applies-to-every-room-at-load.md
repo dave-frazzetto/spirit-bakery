@@ -60,6 +60,9 @@ matter on phones.
 walls are no longer turned to masonry (`wall_color` is removed); edge walls are not drawn and fog lies over them; inner walls are masonry in
 `EdgeFogSettings.inner_wall_color`.
 
+**Amended** by [glows are sprites](glows-are-stepped-additive-sprites-that-skip-shielded-drawings.md): what the player sees glowing round a prop is a
+`GlowSprite` (`CosmeticProp.glow`), on every lamp; the prop lights and their cap stay for the cave rock.
+
 ## Consequences
 
 - The whole abyss is retuned from one file in the Inspector, without touching a section. A new section gets the look

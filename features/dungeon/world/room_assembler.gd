@@ -122,6 +122,12 @@ static func _cosmetics(plan: RoomPlan, index: int, p: RoomPlan.Placed, root: Roo
 				light.position = Vector3(0.0, pick.prop.light_height, 0.3)
 				light.add_to_group(PROP_LIGHT_GROUP, true)
 				prop.add_child(light)
+			if pick.prop.glow != null:
+				var glow := GlowSprite.new()
+				glow.name = "Glow"
+				glow.look = pick.prop.glow
+				glow.height = pick.prop.light_height
+				prop.add_child(glow)
 		slot.get_parent().remove_child(slot)
 		slot.free()
 

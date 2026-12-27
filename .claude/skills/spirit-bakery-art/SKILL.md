@@ -51,6 +51,7 @@ property to set it on.
 | --- | --- | --- | --- |
 | Floor tile, lip, overlay | 32x32; tiles repeat with no seam | `assets/art/dungeon/floor/` | `texture` of its `SceneryArt` |
 | Gate | see the report | `assets/art/dungeon/gates/` | `texture` of its `SceneryArt` |
+| Glow | see the report; a strip of frames, small to large | `assets/art/dungeon/glow/` | `halo` / `pool` of its `GlowLook` |
 | Dungeon prop | see the report (width and height in metres x 32) | `assets/art/dungeon/props/` | `texture` of its `CosmeticProp` |
 | Other thing in a room | its block in metres x 32, settled to whole pixels first | `assets/art/dungeon/<kind>/` | its scene |
 | Walking character | 24x32, feet on the bottom row | `assets/art/characters/<id>/` | `tools/art/character_frames` |

@@ -2,17 +2,22 @@
 class_name Pentagram
 extends Node3D
 ## The final room's teleport pentagram on the floor (SDD 11): dim while the boss
-## lives, glowing once it is beaten; stepping on it then ends the run.
+## lives, glowing Moonlight yellow once it is beaten; stepping on it then ends the run.
 
 @export_range(0.5, 6.0, 0.1) var radius: float = 1.8
-@export var dormant_color: Color = Color(0.35, 0.08, 0.12)
-@export var active_color: Color = Color(1.0, 0.25, 0.35)
+## The palette's Parasite red dark: danger, the boss still lives.
+@export var dormant_color: Color = Color8(92, 18, 40)
+## The palette's Moonlight yellow base: the way home is open.
+@export var active_color: Color = Color8(255, 210, 63)
+## The glow on the floor while it is active.
+@export var glow: GlowLook = preload("res://data/dungeon/scenery/glows/pentagram.tres")
 
 var _active: bool = false
 var _mesh: MeshInstance3D
 var _mat: StandardMaterial3D
 var _trigger: Area3D
 var _label: Label3D
+var _glow: GlowSprite
 
 
 func _ready() -> void:
@@ -46,6 +51,9 @@ func _ready() -> void:
 	_label.outline_size = 8
 	_label.position = Vector3(0, 0.4, radius + 0.3)
 	add_child(_label, false, Node.INTERNAL_MODE_FRONT)
+	_glow = GlowSprite.new()
+	_glow.look = glow
+	add_child(_glow, false, Node.INTERNAL_MODE_FRONT)
 	_refresh()
 
 
@@ -66,4 +74,5 @@ func _refresh() -> void:
 	if _mat == null:
 		return
 	_mat.albedo_color = active_color if _active else dormant_color
+	_glow.lit = _active
 	_label.text = "pentagram: home" if _active else "pentagram (guarded)"

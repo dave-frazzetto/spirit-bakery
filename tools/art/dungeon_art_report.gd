@@ -12,6 +12,7 @@ const STAND_IN_FOLDER := "/placeholder/"
 const ART_ROOT := "res://assets/art/dungeon"
 const GATE_SET := "res://data/dungeon/scenery/gate_set.tres"
 const FLOOR_SET := "res://data/dungeon/scenery/floor_tile_set.tres"
+const GLOW_DIR := "res://data/dungeon/scenery/glows"
 const PROP_LIBRARY := "res://data/dungeon/props/prop_library.tres"
 const ENEMY_DIR := "res://data/enemies"
 ## The block an enemy is drawn on, in metres, before its `sprite_scale`.
@@ -36,6 +37,7 @@ func _report() -> void:
 	_missing_only = "--missing" in OS.get_cmdline_user_args()
 	_add_gates()
 	_add_floor()
+	_add_glows()
 	_add_props()
 	_add_enemies()
 	_print_table()
@@ -73,6 +75,22 @@ func _add_scenery(group: String, folder: String, art: Resource, fallback_id: Str
 	var texture: Texture2D = art.get(&"texture") as Texture2D
 	_check_size(id, texture, expected)
 	_add(group, id, expected, texture, "%s/%s/%s.png" % [ART_ROOT, folder, id], "%s : texture" % art.resource_path)
+
+
+## A glow's size is free: its strips are listed as they are, all frames together.
+func _add_glows() -> void:
+	var files: PackedStringArray = DirAccess.get_files_at(GLOW_DIR)
+	files.sort()
+	for file: String in files:
+		var look: Resource = _load("%s/%s" % [GLOW_DIR, file]) if file.get_extension() == "tres" else null
+		if look == null:
+			continue
+		for property: StringName in [&"halo", &"pool"]:
+			var strip: Texture2D = look.get(property) as Texture2D
+			if strip != null:
+				var id: String = "%s_%s" % [file.get_basename(), property]
+				_add("glow", id, Vector2i(strip.get_size()), strip, "%s/glow/%s.png" % [ART_ROOT, id],
+						"%s : %s" % [look.resource_path, property])
 
 
 func _add_props() -> void:

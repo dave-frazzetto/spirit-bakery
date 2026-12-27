@@ -152,6 +152,9 @@ func _ready() -> void:
 	_camera.target = _witch
 	_obi.target = _witch
 	_prompt.visible = false
+	# No glow tints a character (enemies set it themselves).
+	_witch.get_visual().glow_proof = true
+	_obi.get_visual().glow_proof = true
 	if _environment != null and _environment.environment != null:
 		# A copy: room light scaling must not change the scene's shared Environment resource.
 		_environment.environment = _environment.environment.duplicate() as Environment
@@ -1159,6 +1162,9 @@ func _collect_props(node: Node) -> void:
 
 
 func _collect_candidates(node: Node, prop: int) -> void:
+	# A glow hides nothing.
+	if node is GlowSprite:
+		return
 	var geometry := node as GeometryInstance3D
 	if geometry != null and geometry.is_inside_tree() and (node is MeshInstance3D or node is SpriteBase3D or node is Label3D):
 		var box: AABB = geometry.get_aabb()
@@ -1336,6 +1342,7 @@ func warm_up_effects() -> Array[Material]:
 	mesh.global_basis = _camera.global_basis
 	kept.append(mist)
 	kept.append_array(SceneryLook.warm_up(_warm_up_holder, at, _camera.global_basis))
+	kept.append_array(GlowSprite.warm_up(_warm_up_holder, at, _camera.global_basis))
 	var dust: FightCameraSettings = fight_camera_settings if fight_camera_settings != null else FightCameraSettings.load_default()
 	DustPuff.spawn(_warm_up_holder, at, dust)
 	return kept
