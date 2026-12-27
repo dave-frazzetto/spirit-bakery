@@ -2,7 +2,7 @@
 const W=1920,H=1080;let s=11;const seed=v=>{s=v};const R=()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296},rr=(a,b)=>a+(b-a)*R();
 const dot=(x,y,w=9)=>S([[x,y],[x+2,y+4]],w,1);
 const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.lineCap='round';g.fillStyle='#000';g.fillRect(0,0,W,H);g.globalCompositeOperation='lighten';
-// The pencil in hand: graphite in the red channel, green (the substance) in the green one, blue (Obi) in the blue one; finish() gives them their real colours.
+// The pencil in hand: graphite in the red channel, the substance in the green one, blue (Obi) in the blue one; finish() gives them their real colours.
 let BLUE=false,GOO=false;const inBlue=f=>{BLUE=true;f();BLUE=false},inGoo=f=>{GOO=true;f();GOO=false};
 function S(p,w=5,a=.8){ // open freehand stroke through p
  p=p.map(q=>[q[0]+rr(-3,3),q[1]+rr(-3,3)]);const d=[],n=p.length,at=i=>p[Math.max(0,Math.min(n-1,i))];
@@ -24,5 +24,5 @@ function tube(J,w0,w1,w=7,al=.88){const n=J.length,L=[],Q=[];J.forEach((p,i)=>{c
 function finish(){const o=document.getElementById('o');o.width=W;o.height=H;const x=o.getContext('2d'),A=g.getImageData(0,0,W,H).data,d=x.createImageData(W,H),P=d.data;
  const grid=(cell)=>{const gw=Math.ceil(W/cell)+2,v=new Float32Array(gw*(Math.ceil(H/cell)+2)).map(R);return(X,Y)=>{const i=X/cell|0,j=Y/cell|0,u=X/cell-i,t=Y/cell-j,k=j*gw+i;return(v[k]*(1-u)+v[k+1]*u)*(1-t)+(v[k+gw]*(1-u)+v[k+gw+1]*u)*t}},n1=grid(2.3),n2=grid(5),n3=grid(160);
  for(let y=0;y<H;y++)for(let X=0;X<W;X++){const i=(y*W+X)*4,n=n1(X,y)*.65+n2(X,y)*.35,pap=(n-.5)*7+(n3(X,y)-.5)*9,ink=al=>al?Math.max(0,Math.min(1,(al-n*.85+.12)/.4))*Math.min(1,.35+al*.65):0,k=ink(A[i]/255),u=ink(A[i+2]/255),vi=ink(A[i+1]/255);
-  [243,240,232].forEach((c,m)=>{const blue=(c+pap)*(1-u)+[52,98,196][m]*u,base=blue*(1-vi)+[43,138,75][m]*vi;P[i+m]=base*(1-k)+[58,56,60][m]*k});P[i+3]=255}
+  [243,240,232].forEach((c,m)=>{const blue=(c+pap)*(1-u)+[52,98,196][m]*u,base=blue*(1-vi)+[163,31,51][m]*vi;P[i+m]=base*(1-k)+[58,56,60][m]*k});P[i+3]=255}
  x.putImageData(d,0,0)}

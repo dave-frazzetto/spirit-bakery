@@ -1,7 +1,7 @@
 extends SceneTree
 ## Builds the placeholder pastry icons: assets/art/pastries/<id>.png, one per data/recipes/*.tres, each readable at about
 ## 48 px and distinct by shape and colour (bun: golden dome, biscuits: lilac discs with a bat stamp, tart: fluted tin with
-## frog eyes, dream cake: a starry layered slice, souffle: a puffed green dome with one eye, custard: a caramel-topped flan with a larva). Drawing helpers:
+## frog eyes, dream cake: a starry layered slice, souffle: a puffed red dome with one eye, custard: a caramel-topped flan with a larva). Drawing helpers:
 ## icon_canvas.gd.
 ## Run: $GODOT --headless --path . -s tools/art/build_pastry_icons.gd   (then --import so Godot picks the PNGs up)
 
@@ -156,12 +156,12 @@ func _cake() -> Image:
 
 func _souffle() -> Image:
 	var c := Canvas.new()
-	# The Substance's own greens (build_ingredient_icons.gd).
+	# The Substance's own reds (build_ingredient_icons.gd).
 	var palette := ArtPalette.new()
-	var goo: Color = palette.named("Parasite green shadow")
-	var goo_out: Color = palette.named("Parasite green dark")
-	var goo_light: Color = palette.named("Parasite green base")
-	var goo_shine: Color = palette.named("Parasite green light")
+	var goo: Color = palette.named("Parasite red shadow")
+	var goo_out: Color = palette.named("Parasite red dark")
+	var goo_light: Color = palette.named("Parasite red base")
+	var goo_shine: Color = palette.named("Parasite red light")
 	var dish_out: Color = palette.named("Neutral dark")
 	# Puffed top with three lobes, taller than the dish.
 	var puff: PackedVector2Array = Canvas.ellipse(Vector2(64, 56), Vector2(40, 30))
