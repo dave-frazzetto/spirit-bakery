@@ -97,33 +97,45 @@ A sacrifice produces `CARD_SACRIFICED` (`amount` = `sacrifice_mana`) and `MANA_C
 
 ## Enemies
 
-- Eight enemy spirits, one archetype each (SDD `6_dreams_card_pool` FR-31): Glass cannon Strange Creature (the abyss
-  edge), Crowd Ember Mites, Dies with a bang Brood Sac (splits into mites) and Puffcap (bursts for damage), Shielded
-  Shell Beetle,
-- Debuffer / DoT Hex Moth (Frail, Poison), Support / Shielded Lantern Wisp, Tank / Scaler Stone Husk
-- the boss, shown to the player as the Abyss Devourer (same name and look as the prologue's; its files are still
-  `brood_queen`: spores, a Brood spawn, phase two at 50%)
-- every action loop has 2-3 actions with at least one direct damage or Poison.
-- Copies of one enemy start their action loops one step apart (the k-th copy at action k, wrapping; a spawned copy at
-  the number of living copies; ADR `identical-enemies-start-their-action-loops-one-step-apart`).
-- Poison ticks on the witch at the end of her turn, through block, then expires like any status
-- Frail cuts both the damage its owner deals and the block it gains by 10% per stack, rounded down (Weak was merged
-  into it, ADR `frail-cuts-damage-and-block-together-weak-is-merged-into-it`)
-- a shielded enemy spends one charge per hit and takes 0 (a Sweep is one hit per enemy; charges persist across turns;
-  Eclipse halving ignores them)
-- on-death effects resolve right after any death (also halving or sweep kills), splits cap at
-  `CombatSettings.max_living_enemies` (4) and spawned enemies give no bones (PRD `dreams-card-pool` slice 3).
-- Encounters ramp with the node level (`data/dungeon/encounter_ramp.tres`, by map level; the edge's and the boss's are
-  authored in their room and section):
-  - level 2: one to two enemies testing damage and protection
-  - level 3: two
-  - level 5: three to four mixed archetypes and kill-order puzzles
-  - the final node's optionals have four
-  - optional fights use their node's tier
-  - at most 4 enemies
-- spores attach to deck cards (the spored card hurts the witch when played and loses the spore when discarded)
-- hovering a card shows its keywords and a "Damage now" formula
-- Sugar is retired (PRD `dream-deck`).
+### Roster (SDD `6_dreams_card_pool` FR-31)
+
+Eight enemy spirits have one archetype each:
+
+- Glass cannon: Strange Creature, at the abyss edge.
+- Crowd: Ember Mites.
+- Dies with a bang: Brood Sac, which splits into mites.
+- Dies with a bang: Puffcap, which bursts for damage.
+- Shielded: Shell Beetle.
+- Debuffer / DoT: Hex Moth (Frail, Poison).
+- Support / Shielded: Lantern Wisp.
+- Tank / Scaler: Stone Husk.
+
+### Boss
+
+- The boss is shown to the player as the Abyss Devourer, with the same name and look as the prologue's.
+- Its files are still named `brood_queen`.
+- It uses spores and a Brood spawn, and has a second phase at 50%.
+
+### Shared enemy rules
+
+- Every action loop has 2-3 actions, with at least one direct damage or Poison.
+- Copies of one enemy start their action loops one step apart: the k-th copy starts at action k, wrapping.
+- A spawned copy starts at the number of living copies (ADR
+  `identical-enemies-start-their-action-loops-one-step-apart`).
+- Poison ticks on the witch at the end of her turn, through block, then expires like any status.
+- Frail cuts both the damage its owner deals and the block it gains by 10% per stack, rounded down.
+- Weak was merged into Frail (ADR `frail-cuts-damage-and-block-together-weak-is-merged-into-it`).
+- A shielded enemy spends one charge per hit and takes 0.
+- A Sweep is one hit per enemy, shield charges persist across turns, and Eclipse halving ignores them.
+- On-death effects resolve right after any death, halving and sweep kills included.
+- Splits cap at `CombatSettings.max_living_enemies` (4).
+- Spawned enemies give no bones (PRD `dreams-card-pool` slice 3).
+
+### Encounter ramp
+
+- Encounters ramp with the node level (`data/dungeon/encounter_ramp.tres`, by map level).
+- The edge's and the boss's encounters are authored in their room and section.
+- The levels are described in [features/dungeon/README.md](../dungeon/README.md), "Encounters".
 
 ## Adding content
 
@@ -213,19 +225,17 @@ In a dungeon fight the stage is staged in depth (`features/dungeon/README.md`, "
 
 ## Obi's casts
 
-- A witch card never makes her lunge: Obi moves by the card's kind (a Linker by what it does, `CardData.cast_kind`) on
-  every resolution,
-- replays included (Attack: a hop towards the target; Defense: Obi spins and a rune ward blooms around the witch;
-  Utility: Obi rises), escalating with the sequence-length tier (glow, flames, fireworks)
-- `CombatStage.play_cast`, `CastFx3D` in the world, `CastFx2D` in the Combat Test
-- and the card itself flies:
-  - SDD 9, `CardFlightPlan` in `features/combat/logic/` + the combat scene's `CardFlightLayer`: a small copy lifts off
-    its sequence entry and streaks to the enemy it hits, a Sweep sends one per enemy, Defense flies to the witch and
-    the ward blooms on landing, Utility loops above the party
-  - the card just played flies bigger than a replay
-  - the hit lands when the card lands
-  - no flights when instant
-- enemy actions keep their lunge (ADR `obi-casts-the-witch-s-cards-through-combatstage-play-cast`).
+- A witch card never makes her lunge.
+- Obi moves by the card's kind on every resolution, replays included; a Linker moves by what it does
+  (`CardData.cast_kind`).
+- Attack: Obi hops towards the target.
+- Defense: Obi spins and a rune ward blooms around the witch.
+- Utility: Obi rises.
+- The cast escalates with the sequence-length tier: glow, flames, fireworks.
+- `CombatStage.play_cast` drives it, with `CastFx3D` in the world and `CastFx2D` in the Combat Test.
+- Enemy actions keep their lunge (ADR `obi-casts-the-witch-s-cards-through-combatstage-play-cast`).
+- The card itself also flies (SDD 9), see "Card flights" below.
+- The flight is `CardFlightPlan` in `logic/` and the combat scene's `CardFlightLayer`.
 
 ## The hand
 

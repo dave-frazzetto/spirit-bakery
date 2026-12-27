@@ -54,13 +54,14 @@ at the spawn) is `tests/support/room_layout_check.gd` (run it with
 `tests/support/run_layout_check.gd`, or `test_room_layouts` for the whole map); `tools/rooms/shoot_room.tscn` takes the
 overview and spawn screenshots.
 
-- Middle nodes are campfire / cauldron / altar / shop / miniboss: there are no plain combat rooms. All of them are large
-  combat rooms too (PRD `combat-rooms-with-hidden-features`).
+- Middle nodes are campfire, cauldron, altar, shop or miniboss: there are no plain combat rooms.
+- All middle nodes are large combat rooms too (PRD `combat-rooms-with-hidden-features`).
 - The promised feature (campfire, cauldron, altar, the shop's chained spirit) stands hidden deep inside, often behind an
   optional enemy that blocks the way; the map's gate icon is the only hint.
 - Each room has several fights that grow with depth: the guards of its doors plus up to six optional enemies. The final
   room has optionals too (`RoomRules.has_fights`).
-- Each has a small gathering spot near the feature and a sacrificial well in about half the rooms.
+- Each room has a small gathering spot near the feature.
+- About half the rooms have a sacrificial well.
 - Touch an enemy to fight it as an overlay. Each enemy's intent shows one icon per effect of its next action with the
   final number; the tooltip comes on hover, long press or a tap on the icon.
 - A guarded door opens when its guard falls and leads to the next room. `M` shows a read-only overview map.

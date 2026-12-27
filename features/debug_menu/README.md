@@ -5,55 +5,67 @@ Rules for every feature are in [CLAUDE.md](../../CLAUDE.md), the shared loop in 
 
 ## Overview
 
-- Debug menu (ADR `debug-menu-in-the-main-menu`, PRD `bakery-day-loop` FR-11; also reached in game from the
-  `GameMenu`'s Debug button, as an overlay over the paused scene): a `TabContainer` with one tab per area that changes
-  `GameState` directly or calls `DayCycle`:
+- ADR `debug-menu-in-the-main-menu`, PRD `bakery-day-loop` FR-11.
+- It is also reached in game from the `GameMenu`'s Debug button, as an overlay over the paused scene.
+- A `TabContainer` has one tab per area, and each tab changes `GameState` directly or calls `DayCycle`.
+- A new area adds a tab.
+- A status line shows day, Obols, popularity, deck, pantry and stars lit.
+- Changes to a live run go through `LiveSession` (`core/debug/`).
 
 ## Bakery tab
 
-- Bakery:
-  - +Obols, fill pantry, add pastries, reopen the shop today (`DayCycle.reopen_shop`: today's session can be held
-    again), sleep now, clear compost, one toggle per upgrade: owned for free / removed, popularity slider and -10 /
-    +10 through `Popularity`,
-  - "Jump to day": a new game on the morning of day N with the stars, Obols, popularity and upgrades a good player is
-    assumed to have then
-    - `DayJump` in `core/debug/` over `DayProgress`, `data/balance/day_progress.tres`, the same schedule the route
-      sim's `day=N` uses
-    - onboarding seen from day 2, spell book tabs unlocked before day N revealed
+- +Obols, fill pantry and add pastries.
+- Reopen the shop today: `DayCycle.reopen_shop` lets today's session be held again.
+- Sleep now, and clear compost.
+- One toggle per upgrade: owned for free, or removed.
+- A popularity slider and -10 / +10, through `Popularity`.
+- "Jump to day" starts a new game on the morning of day N.
+- It gives the stars, Obols, popularity and upgrades a good player is assumed to have by then.
+- It is `DayJump` in `core/debug/` over `DayProgress` (`data/balance/day_progress.tres`).
+- The route sim's `day=N` uses the same schedule.
+- From day 2 onboarding counts as seen.
+- Spell book tabs unlocked before day N are revealed.
 
 ## Dungeon tab
 
-- Dungeon (max HP, unlock the door today, +10 bones and +1 Obi level on the live run: their offers open on resume;
-  "Reset level reveal", "Reset Moonlight onboarding", "Force rarities" of the live run's next offers)
+- Max HP, and unlock the door today.
+- On the live run: +10 bones and +1 Obi level, whose offers open on resume.
+- "Reset level reveal" and "Reset Moonlight onboarding".
+- "Force rarities" of the live run's next offers.
+- Max HP also updates a live run.
+- "Current HP" sets the run's HP while exploring; 0 ends the run like a lost fight.
 
 ## Cards tab
 
-- Cards (add any card of `data/cards`, remove, hex / unhex a copy for free, reset to the starting deck; during an
-  expedition it edits the RUN deck, labelled "Current expedition deck", from the next fight, `GameState.deck`
-  untouched)
+- Add any card of `data/cards`, and remove cards.
+- Hex or unhex a copy for free.
+- Reset to the starting deck.
+- During an expedition it edits the RUN deck, labelled "Current expedition deck".
+- That edit applies from the next fight, and `GameState.deck` is untouched.
 
 ## Combat tab
 
-- Combat (the Combat Test, `combat_test`; "Current HP": SpinBox, Full heal, Set to 1 on the live fight's witch, 0
-  loses the fight when play resumes)
+- It opens the Combat Test (`combat_test`).
+- "Current HP" on the live fight's witch has a SpinBox, Full heal and Set to 1.
+- A value of 0 loses the fight when play resumes.
 
 ## Familiars tab
 
-- Familiars (a rank SpinBox per litable star of Obi's chart (free), +1 star, Reset Obi's stars; during a run the run's
-  modifiers and max HP follow at once; PRD `familiar-constellations` FR-9)
+- A rank SpinBox per litable star of Obi's chart, free of charge.
+- +1 star, and Reset Obi's stars.
+- During a run the run's modifiers and max HP follow at once.
+- PRD `familiar-constellations` FR-9.
 
-## Live run and bottom bar
+## Bottom bar
 
-- the Dungeon tab's Max HP also updates a live run and its "Current HP" sets the run's HP while exploring (0 ends the
-  run like a lost fight)
-- all of it through `LiveSession` (`core/debug/`)
-- a status line (day, Obols, popularity, deck, pantry, stars lit)
-- bottom bar: start a fresh game at the bakery (sets `intro_seen`), skip to the first generated room (a fresh game
-  straight into a dungeon run past the abyss edge, `SceneRouter.KEY_SKIP_TO_GENERATED`), end game at the bakery:
-  - a fresh game with every onboarding flag set: the intro, Obi's tour, every spell book tab revealed and visited, the
-    Moonlight meter revealed (`MoonlightOnboarding.FLAG`), and every save-scoped once-only story beat
-  - every upgrade owned, the star cap bought and spent one rank at a time round the chart, popularity at max, 9999
-    Obols, a full pantry
-- go to the bakery, Delete save (two-press), Back (or Esc: where it was opened from, the main menu or the paused
-  scene's game menu, exactly as it was).
-- A new area adds a tab
+- Start a fresh game at the bakery (sets `intro_seen`).
+- Skip to the first generated room: a fresh game straight into a dungeon run past the abyss edge
+  (`SceneRouter.KEY_SKIP_TO_GENERATED`).
+- End game at the bakery: a fresh game with every onboarding flag set and every upgrade owned.
+- "Every onboarding flag" means the intro, Obi's tour, every spell book tab revealed and visited, the Moonlight meter
+  revealed (`MoonlightOnboarding.FLAG`) and every save-scoped once-only story beat.
+- End game also buys the star cap and spends it one rank at a time round the chart.
+- It also sets popularity to the maximum, gives 9999 Obols and fills the pantry.
+- Go to the bakery.
+- Delete save (two-press).
+- Back, or Esc, returns where the menu was opened from: the main menu or the paused scene's game menu, exactly as it was.

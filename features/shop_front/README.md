@@ -5,92 +5,124 @@ Rules for every feature are in [CLAUDE.md](../../CLAUDE.md), the shared loop in 
 
 ## The room
 
-- Walkable 2.5D shop room built from `core/world` pieces:
-  - a big counter with the shop sign,
-  - the sink and the espresso spot (`core/world/WorldSpot`s) and one `world/PastryTray` per pastry stack in stock
-    (`world/CounterTrays`: the recipe icon piled by how many are left, the exact count; a jinxed stack its own tray
-    under red smoke), entrance,
-  - kitchen door back to `bakery`, witch and Obi, `DayHud`
-- PRD `cafe-and-popularity` FR-12..FR-30: closed until the witch opens it at the sign (once a day after Pastry Time;
-  otherwise the sign says why), which starts today's live session.
+- It is a walkable 2.5D shop room built from `core/world` pieces.
+- A big counter carries the shop sign, the sink and the espresso spot (`core/world/WorldSpot`s).
+- The counter has one `world/PastryTray` per pastry stack in stock (`world/CounterTrays`).
+- A tray shows the recipe icon piled by how many are left, and the exact count.
+- A jinxed stack has its own tray under red smoke.
+- The room also has the entrance, the kitchen door back to `bakery`, the witch, Obi and the `DayHud`.
 
-## Rules: `CafeSession`
+## Opening the shop (PRD `cafe-and-popularity` FR-12..FR-30)
 
-- Rules: the node-free `CafeSession`:
-  - `logic/`: guest arrivals, FIFO seat queue, chairs, bubbles with patience clocks (guest mix pastry only / drink
-    only / both; any pastry in stock, any unlocked drink)
-  - the sign refuses to open with nothing to sell,
-  - two hands (`HANDS`, right then left, pastry or drink in any mix): pick up / hold a drink / put back (one, by tray
-    or last taken) / pour away (one drink, last taken first) / deliver (everything held that the guest asked for,
-    right hand first; nothing fits: `DELIVERY_REFUSED`, no penalty; a wrong item can never be served),
-  - table bonus (pastries only), drink correctness by id or shots + milk, `open_drink_bubbles` oldest first,
-    popularity (lost only by an expired bubble or a hated jinxed pastry),
-  - the shift clock (`BakerySettings.cafe_shift_seconds`, 120, run down inside `advance` so the game menu and
-    onboarding freeze it; at zero `TIME_UP`: held items back, guests leave with no penalty), no end bonus
-  - ADR `the-cafe-shift-is-two-hands-trays-and-a-two-minute-clock`
-  - `advance(delta)` and commands return events
-- `CafeBridge` (`logic/`: starts today's session from `GameState`, records each event through
-  `DayCycle.record_shop_entry`).
+- The shop is closed until the witch opens it at the sign.
+- It opens once a day, after Pastry Time.
+- When it cannot open, the sign says why.
+- Opening starts today's live session.
+- The sign refuses to open with nothing to sell.
+
+## Rules: `CafeSession` (`logic/`, node-free)
+
+### Guests
+
+- It handles guest arrivals, the FIFO seat queue, chairs, and bubbles with patience clocks.
+- The guest mix is pastry only, drink only or both.
+- A guest may ask for any pastry in stock and any unlocked drink.
+- `open_drink_bubbles` lists the oldest first.
+
+### Two hands
+
+- The witch has two hands (`HANDS`), filled right then left, with pastry or drink in any mix.
+- She can pick up a pastry or hold a drink.
+- Put back returns one pastry, chosen by tray or the last taken.
+- Pour away discards one drink, the last taken first.
+- Deliver hands over everything held that the guest asked for, right hand first.
+- When nothing fits, the delivery is `DELIVERY_REFUSED`, with no penalty.
+- A wrong item can never be served.
+
+### Scoring and the clock
+
+- The table bonus applies to pastries only.
+- A drink is correct by its id, or by shots and milk.
+- Popularity is lost only by an expired bubble or a hated jinxed pastry.
+- The shift clock is `BakerySettings.cafe_shift_seconds` (120).
+- The clock runs down inside `advance`, so the game menu and onboarding freeze it.
+- At zero comes `TIME_UP`: held items go back and guests leave with no penalty.
+- There is no end bonus.
+- `advance(delta)` and the commands return events.
+- ADR `the-cafe-shift-is-two-hands-trays-and-a-two-minute-clock`.
+
+### `CafeBridge`
+
+- `CafeBridge` (`logic/`) starts today's session from `GameState`.
+- It records each event through `DayCycle.record_shop_entry`.
 
 ## The scene
 
-- The scene animates the events: guests (`world/Shopper`) stand in a seat queue inside the entrance and sit at the
-  `world/CafeTable` seats (one `Marker3D` per chair), each with a `ui/GuestBubble` (one `BubbleItem` per pastry or
-  drink: an `ItemIcon`, no name, `PatienceClock`)
-- interact (or a click) at a tray takes one pastry into a free hand (a pastry's jinxed stack is its own tray, so the
-  player chooses which to serve, PRD `pastry-time-timing-bar` FR-13; a hated jinxed pastry sends its guest away
-  unpaid), with both hands full it puts one of that pastry back
-- what she carries floats at her right and left (one `ui/HeldItemBadge` per hand, with the wisp when jinxed), serving
-  happens at a table (nearer matching chair)
-- the HUD's small `ui/ShiftClock` shows the time left under Close shop
-- Close shop and the leave-through-the-door confirm (`ShopHud`) end it early
-- every session ends with `ui/SessionEndCard` (its title says closed, closed early or time's up).
+- The scene animates the session's events.
+- Guests (`world/Shopper`) stand in a seat queue inside the entrance.
+- They sit at the `world/CafeTable` seats, one `Marker3D` per chair.
+- Each has a `ui/GuestBubble`, with one `BubbleItem` per pastry or drink: an `ItemIcon`, no name, a `PatienceClock`.
+- Interact, or click, at a tray takes one pastry into a free hand.
+- With both hands full it puts one of that pastry back.
+- A pastry's jinxed stack is its own tray, so the player chooses which to serve (PRD `pastry-time-timing-bar` FR-13).
+- A hated jinxed pastry sends its guest away unpaid.
+- What she carries floats at her right and left, one `ui/HeldItemBadge` per hand, with the wisp when jinxed.
+- Serving happens at a table, on the nearer matching chair.
+- The HUD's small `ui/ShiftClock` shows the time left under Close shop.
+- Close shop, and the leave-through-the-door confirm (`ShopHud`), end the shift early.
+- Every session ends with `ui/SessionEndCard`, whose title says closed, closed early or time's up.
 
-## Espresso
+## Espresso (PRD FR-23..FR-27, stages 3 and 4: espresso and cappuccino)
 
-- Espresso (PRD FR-23..FR-27, stages 3 and 4: espresso and cappuccino): with the Espresso Machine owned
-  (`BakeryUpgrade.unlocks_espresso_machine`) the machine stands on the counter (`EspressoSpot`)
-- with a free hand during a session it opens `espresso/EspressoGame`,
-- a full-screen `CanvasLayer` overlay (cup stack, grinder, machine, milk station, trash, the ticket and its guest's
-  patience clock, Done; the shop keeps running, the witch stands still) over the node-free
-  `espresso/logic/EspressoBrew` (grind 1 = single, 2 = double, capped; load, place, brew, pour, trash; `result()`
-  matched in the `DrinkMenu` by shots and milk)
+- With the Espresso Machine owned (`BakeryUpgrade.unlocks_espresso_machine`) the machine stands on the counter
+  (`EspressoSpot`).
+- With a free hand during a session, the machine opens `espresso/EspressoGame`.
+- `EspressoGame` is a full-screen `CanvasLayer` overlay with a cup stack, grinder, machine, milk station and trash.
+- It also shows the ticket, its guest's patience clock and Done.
+- The shop keeps running and the witch stands still while it is open.
+- Its rules are the node-free `espresso/logic/EspressoBrew`: load, place, brew, pour and trash.
+- Grind 1 is a single and grind 2 a double, capped there.
+- `result()` is matched in the `DrinkMenu` by shots and milk.
+- `espresso/EspressoCup` and `espresso/MilkJug` drag themselves with mouse or touch.
 
 ## Milk and latte art
 
-- the milk station works only with the Milk Steamer (`BakeryUpgrade.unlocks_milk_steamer`,
-  `BakeryModifiers.milk_steamer`; otherwise a locked shelf): hold the oat milk carton to fill the jug into the target
-  zone (`MilkGauge`, past it spills),
-- steam and stop inside the thermometer band (past it scalds), a ruined jug goes in the trash, drag the jug onto the
-  brewed cup, then unscored latte art (`LatteArtCanvas`) with Confirm (`EspressoBrew.Milk` states, tunables in
-  `BakerySettings`)
+- The milk station works only with the Milk Steamer (`BakeryUpgrade.unlocks_milk_steamer`,
+  `BakeryModifiers.milk_steamer`); without it, it is a locked shelf.
+- Hold the oat milk carton to fill the jug into the target zone (`MilkGauge`); past it the jug spills.
+- Steam and stop inside the thermometer band; past it the milk scalds.
+- A ruined jug goes in the trash.
+- Drag the jug onto the brewed cup.
+- Unscored latte art (`LatteArtCanvas`) follows, with Confirm.
+- The milk states are `EspressoBrew.Milk`, and the tunables are in `BakerySettings`.
 
-## Onboarding demo
+## Onboarding demo and failures
 
-- no text explains the steps: the first use plays the wordless onboarding demo `espresso/EspressoTour`:
-  - a `GhostHand` drives the real bench through the overlay's player API
-  - espresso part, then the milk part once the Milk Steamer is owned
-  - flags `espresso_tour_seen` / `milk_tour_seen` picked by the node-free `espresso/logic/EspressoTourPlan`
-  - Skip or Esc
-  - the whole cafe is frozen while it plays
-- and failures show on the items (jug overflowing or scorched, a red cross on a drink nobody orders, the trash bin
-  pulsing)
-- `espresso/EspressoCup` and `espresso/MilkJug` drag themselves with mouse or touch
+- No text explains the steps.
+- The first use plays the wordless onboarding demo `espresso/EspressoTour`.
+- A `GhostHand` drives the real bench through the overlay's player API.
+- The demo has an espresso part, then a milk part once the Milk Steamer is owned.
+- The node-free `espresso/logic/EspressoTourPlan` picks the part by the flags `espresso_tour_seen` / `milk_tour_seen`.
+- Skip or Esc ends the demo.
+- The whole cafe is frozen while it plays.
+- Failures show on the items: a jug overflowing or scorched, a red cross on a drink nobody orders, the trash bin pulsing.
 
-## Drink orders
+## Drink orders (stage 5, FR-23, FR-26, FR-29)
 
-- Drink orders (stage 5, FR-23, FR-26, FR-29): at the machine with a free hand, no open drink bubble opens the game
-  with no ticket, one opens it on that ticket, several show `ui/TicketRail` (tickets oldest first, `TraySlot`s
-  numbered 1, 2, ...) to pick one
-- `drink_finished(drink)` puts the drink in a free hand (`CafeSession.hold_item`), not bound to the ticket's guest
-- she serves it at a table like a pastry (its price, no table bonus; a drink with other shots or milk cannot be
-  served)
-- a drink nobody wants is poured away at the sink (or the machine with both hands full).
+- At the machine with a free hand, no open drink bubble opens the game with no ticket.
+- One open drink bubble opens it on that ticket.
+- Several show `ui/TicketRail` to pick one: tickets oldest first, `TraySlot`s numbered 1, 2, ...
+- `drink_finished(drink)` puts the drink in a free hand (`CafeSession.hold_item`).
+- The drink is not bound to the ticket's guest.
+- She serves it at a table like a pastry, at its price with no table bonus.
+- A drink with other shots or milk cannot be served.
+- A drink nobody wants is poured away at the sink, or at the machine with both hands full.
 
 ## Touch and test API
 
-- Touch: the interact button names the action (open shop, take, put back, serve, espresso, pour away, kitchen).
-- Test API: `open_shop`, `step_session`, `pick_up`, `put_back`, `pour_away`, `use_tray`, `get_trays` / `tray_of`,
-  `held_item_names`, `shift_clock_text`, `deliver_at`, `open_espresso`, `pick_ticket`, `close_ticket_rail`,
-  `close_shop`, `go_to_kitchen` (and `EspressoGame.ticket_drink_id` / `ticket_patience`)
-- screenshots `tools/cafe/cafe_probe.gd`
+- On touch the interact button names the action: open shop, take, put back, serve, espresso, pour away or kitchen.
+- The test API is `open_shop`, `step_session`, `pick_up`, `put_back`, `pour_away`, `use_tray`, `get_trays` /
+  `tray_of`, `held_item_names`, `shift_clock_text`, `deliver_at`, `open_espresso`, `pick_ticket`,
+  `close_ticket_rail`, `close_shop` and `go_to_kitchen`.
+- The overlay adds `EspressoGame.ticket_drink_id` and `ticket_patience`.
+- `tools/cafe/cafe_probe.gd` takes screenshots.

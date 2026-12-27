@@ -3,14 +3,18 @@
 No scene id (`SceneRouter.SCENES`).
 Rules for every feature are in [CLAUDE.md](../../CLAUDE.md), the shared loop in [docs/game-loop.md](../../docs/game-loop.md).
 
-## What it owns
+## `DialogueManager`
 
-- `DialogueManager` over Dialogic: timelines, characters, portraits:
-  - `PlaceholderPortrait`: a coloured block plus the `PortraitFeatures` of its `look` (eyes, hats, hair, ears, tail),
-    an export override in the `.dch`
-  - with a `texture` it draws the art,
-  - `pixel_scale` draws pixel art at a whole multiple with nearest filtering: the witch's six 64x80 expressions
-    (`assets/art/characters/witch/portraits/`, portraits neutral / happy / surprised / angry / sad / smug of `witch`
-    and `witch_early`, named per line in the timelines, `witch (sad): ...`) at 8x
-- style (Dialogic on canvas layer 20).
-- Which timeline plays when is decided by story beats in `data/story`, played by the `StoryDirector` autoload
+- `DialogueManager` wraps Dialogic: timelines, characters and portraits.
+- The Dialogic style draws on canvas layer 20.
+- Story beats in `data/story` decide which timeline plays when, and the `StoryDirector` autoload plays them.
+
+## Portraits
+
+- `PlaceholderPortrait` draws a coloured block plus the `PortraitFeatures` of its `look`: eyes, hats, hair, ears, tail.
+- It is an export override in the `.dch`.
+- With a `texture` it draws the art instead.
+- `pixel_scale` draws pixel art at a whole multiple, with nearest filtering.
+- The witch has six 64x80 expressions in `assets/art/characters/witch/portraits/`, drawn at 8x.
+- They are the portraits neutral, happy, surprised, angry, sad and smug of `witch` and `witch_early`.
+- The timelines name the portrait per line, as in `witch (sad): ...`.

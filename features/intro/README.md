@@ -3,6 +3,9 @@
 Scene ids (`SceneRouter.SCENES`): `intro`.
 Rules for every feature are in [CLAUDE.md](../../CLAUDE.md), the shared loop in [docs/game-loop.md](../../docs/game-loop.md).
 
-## What it owns
+## The intro
 
-- `intro` timeline with a Skip button, sets flag `intro_seen`, then the bakery (reached from the prologue)
+- It plays the `intro` timeline, with a Skip button.
+- It sets the flag `intro_seen`.
+- The bakery follows.
+- It is reached from the prologue.

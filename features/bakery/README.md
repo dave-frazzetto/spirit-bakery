@@ -5,76 +5,107 @@ Rules for every feature are in [CLAUDE.md](../../CLAUDE.md), the shared loop in 
 
 ## The room
 
-- A small walkable 2.5D room in a wooden witch's hut:
-  - ADR `the-bakery-is-a-walkable-room`: plank walls and floor (`WallBlock.planks`, `GroundPatch.planks`) and timbers
-    in 3D, every prop a flat labelled `PlaceholderBillboard`
-  - `core/world` pieces, `WorldSpot` / `WorldDoor` with prompts, `WorldControls` touch interact button
-  - panels are overlays on a CanvasLayer, the witch stands still while one is open
-  - `set_cauldron_hint(on)` pulses the cauldron
-- It has a bubbling cauldron (`world/WorldCauldron`: the animated 2D `Cauldron` drawn live on a billboard; cold with a
-  note once today's baking is done)
+- It is a small walkable 2.5D room in a wooden witch's hut (ADR `the-bakery-is-a-walkable-room`).
+- The plank walls, floor and timbers are 3D (`WallBlock.planks`, `GroundPatch.planks`).
+- Every prop is a flat labelled `PlaceholderBillboard`.
+- It uses the `core/world` pieces, `WorldSpot` / `WorldDoor` with prompts, and the `WorldControls` touch interact button.
+- Panels are overlays on a CanvasLayer, and the witch stands still while one is open.
+- `set_cauldron_hint(on)` pulses the cauldron.
+
+## The cauldron
+
+- `world/WorldCauldron` is the animated 2D `Cauldron` drawn live on a billboard, bubbling.
+- It is cold, with a note, once today's baking is done.
+- It opens the spell book.
 
 ## The spell book
 
-- The cauldron opens the spell book, one overlay (`PlanningPanel`, ADR `bakery-book-overlay-with-sections-and-a-stage`, PRD
-  `spell-book-planning`): a single paged grimoire page on the left, a stage drawn in the world on the right, bookmark
-  ribbons for its sections and arrows paging through the whole book.
-- Sections in order Recipes, Familiars, Upgrades, Hexes
+- The spell book is one overlay, `PlanningPanel` (ADR `bakery-book-overlay-with-sections-and-a-stage`, PRD
+  `spell-book-planning`).
+- A single paged grimoire page is on the left, and a stage drawn in the world is on the right.
+- Bookmark ribbons mark its sections, and arrows page through the whole book.
+- The sections, in order, are Recipes, Familiars, Upgrades and Hexes.
+- The book's look is in the Theme `grimoire/grimoire_theme.tres` and the drawing nodes in `grimoire/` and `book/`.
 
 ## Recipes pages
 
-- the Recipes pages list the recipes cheapest first by selling price (`RecipeBook.recipes_by_price()`, a sorted copy,
-  spell book only; ADR `the-spell-book-lists-recipes-by-selling-price-sorted-in-the-view`) and show only the known
-  ones (`RecipeDiscovery`: the pantry covered one pastry of it once; a new game opens an empty book with a note),
-- a newly known recipe appears on the next opening,
-- one at a time with the tab reveal's unfurl (between others: the rows first slide apart, `grimoire/RowSlide`, and on
-  a full page the bottom row fades out to the top of the next page; screenshots
-  `tools/bakery/recipe_appearance_probe.gd`),
-- It glows with a "New" mark until hovered, touched or planned
-- `appeared` is emitted after those appearances, so Obi's tour and tab reveals follow them
+- Recipes are listed cheapest first by selling price (ADR
+  `the-spell-book-lists-recipes-by-selling-price-sorted-in-the-view`).
+- `RecipeBook.recipes_by_price()` returns a sorted copy, used by the spell book only.
+- Only known recipes show (`RecipeDiscovery`: the pantry covered one pastry of it once).
+- A new game opens an empty book with a note.
+- A newly known recipe appears on the next opening, one at a time, with the tab reveal's unfurl.
+- A recipe that lands between others first makes the rows slide apart (`grimoire/RowSlide`).
+- On a full page the bottom row fades out to the top of the next page.
+- `tools/bakery/recipe_appearance_probe.gd` takes screenshots of the appearance.
+- A new recipe glows with a "New" mark until it is hovered, touched or planned.
+- `appeared` is emitted after those appearances, so Obi's tour and tab reveals follow them.
 
 ## Tabs and their onboarding
 
-- a new game shows only Recipes and the other tabs are absent (ribbon, pages, arrows) until their day: one onboarding
-  per day, the new ribbon unfurls with a sparkle trail on the first book opening while it is due,
-- then pulses until first clicked (PRD `spell-book-tab-onboarding`, ADR
-  `one-onboarding-per-day-for-spell-book-tabs-unlocked-by-calendar-day`).
+- A new game shows only Recipes.
+- The other tabs are absent (ribbon, pages and arrows) until their day.
+- There is one onboarding per day.
+- A due tab's ribbon unfurls with a sparkle trail on the first book opening while it is due.
+- The ribbon then pulses until first clicked.
+- PRD `spell-book-tab-onboarding`, ADR `one-onboarding-per-day-for-spell-book-tabs-unlocked-by-calendar-day`.
 
 ## Bake plan
 
-- Recipes: tonight's bake plan as an open book of two pages (PRD `bake-plan-slots`, ADR
-  `the-bake-plan-is-recipe-slots-with-counts`): the left page lists the known recipes (`RecipeRow`: pastry icon, name,
-  what ONE pastry takes, price, "can make N", greyed when none),
-- the right page (`GrimoirePageRight`) the cauldron as a faint underlay with the recipe slots on top (`PlanSlotView`:
-  minus, count, plus, worth; 3 slots, `BakerySettings.plan_slots`, +1 per `BakeryUpgrade.extra_plan_slots`: the Second
-  Oven; `DayCycle.plan_slots()`),
-- the plan's total (pastries, worth) and Start baking (no confirm)
-- under the book the `PantryStrip` of every discovered ingredient with what the plan leaves, hovering a recipe lights
-  its ingredients there, the short ones red
-- drag a recipe onto the page or a slot, or double click it (touch: tap)
-- rules in the node-free `BakePlanner` (`logic/`: one pastry takes the recipe's ingredients once, plus refused when
-  the pantry cannot cover one more, minus at 1 empties the slot, a recipe in one slot only)
-- Obi's tour flag `night_shift_tour_seen`).
+### The two pages
 
-## Upgrades, Hexes, Familiars
+- The Recipes section is tonight's bake plan, an open book of two pages (PRD `bake-plan-slots`, ADR
+  `the-bake-plan-is-recipe-slots-with-counts`).
+- The left page lists the known recipes.
+- Each `RecipeRow` shows the pastry icon, name, what ONE pastry takes, price and "can make N", greyed when none.
+- The right page, `GrimoirePageRight`, shows the cauldron as a faint underlay with the recipe slots on top.
+- Each `PlanSlotView` has minus, count, plus and worth.
+- The page also shows the plan's total (pastries and worth) and Start baking, with no confirm.
+- Under the book the `PantryStrip` shows every discovered ingredient with what the plan leaves.
+- Hovering a recipe lights its ingredients in the strip, the short ones red.
 
-- Upgrades (`book/UpgradesBook` of `UpgradeEntry`s, buy with Obols; `book/UpgradesStage`: owned upgrades; PRD
-  `bakery-day-loop` FR-13).
-- Hexes (`book/HexesBook`: the deck's copies, `book/HexesStage`: the copy normal vs hexed, Hex button, confirm popup
-  and cauldron flare; PRD `hexed-cards`; open while the cauldron is cold).
-- Familiars:
-  - `book/FamiliarsBook` medallions from `data/familiars/familiar_roster.tres`, "Stars: U unspent · B / CAP owned"
-    from `StarChart`
-  - `book/FamiliarStage`: the familiar's `book/StarChartView` (header with the Buy-a-star button and a two-press Reset
-    stars; one `StarButton` per star with rank pips: click a glowing star to spend a star on it, hover or long press
-    to read the current and next rank) or the summoning altar
-  - PRD `familiar-constellations`
-- Look in the Theme `grimoire/grimoire_theme.tres` and the drawing nodes in `grimoire/` and `book/`.
+### Slots and rules
+
+- There are 3 slots (`BakerySettings.plan_slots`).
+- `BakeryUpgrade.extra_plan_slots` adds one each: the Second Oven (`DayCycle.plan_slots()`).
+- Drag a recipe onto the page or a slot, or double click it; on touch, tap it.
+- The rules are in the node-free `BakePlanner` (`logic/`).
+- One pastry takes the recipe's ingredients once.
+- Plus is refused when the pantry cannot cover one more.
+- Minus at 1 empties the slot.
+- A recipe can be in one slot only.
+- Obi's tour flag is `night_shift_tour_seen`.
+
+## Upgrades
+
+- `book/UpgradesBook` lists `UpgradeEntry`s, bought with Obols.
+- `book/UpgradesStage` shows the owned upgrades.
+- PRD `bakery-day-loop` FR-13.
+
+## Hexes
+
+- `book/HexesBook` lists the deck's copies.
+- `book/HexesStage` shows the copy normal against hexed, with a Hex button, a confirm popup and a cauldron flare.
+- Hexes are open while the cauldron is cold (PRD `hexed-cards`).
+
+## Familiars
+
+- `book/FamiliarsBook` shows medallions from `data/familiars/familiar_roster.tres`.
+- It shows "Stars: U unspent · B / CAP owned", from `StarChart`.
+- `book/FamiliarStage` shows the familiar's `book/StarChartView` or the summoning altar.
+- The chart's header has the Buy-a-star button and a two-press Reset stars.
+- There is one `StarButton` per star, with rank pips.
+- Click a glowing star to spend a star on it.
+- Hover or long press a star to read the current and next rank.
+- PRD `familiar-constellations`.
 
 ## Other spots in the room
 
-- Also: shop spot (to `shop_front`), pantry (inventory), compost bin (ingredients and unsold pastries), the door to
-  the dungeon (one expedition a day), the garden's back door (`GardenPanel`, only once Open Garden is owned) and the
-  `DayHud`
-- on waking the `DaySummaryPopup`
-- first-visit nudge (flag `bakery_nudge_seen`)
+- The shop spot leads to `shop_front`.
+- The pantry opens the inventory.
+- The compost bin holds ingredients and unsold pastries.
+- The door leads to the dungeon, one expedition a day.
+- The garden's back door (`GardenPanel`) shows only once Open Garden is owned.
+- The `DayHud` is shown in the room.
+- On waking the `DaySummaryPopup` appears.
+- A first-visit nudge uses the flag `bakery_nudge_seen`.

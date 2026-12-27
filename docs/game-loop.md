@@ -15,118 +15,187 @@ fights in [features/combat/README.md](../features/combat/README.md).
 6. The shop front: one live cafe session.
 7. Go to sleep, next morning.
 
-## From the boss to the next morning
+## The end of a run
 
-- The final room (boss: the Brood Queen, shown to the player as the Abyss Devourer, then the pentagram ends the run).
-- Then summary.
-- Then bakery (ingredients and substance go to `GameState` as they are gathered or won, deck unchanged; substance
-  never spoils; PRD `explorable-abyss`).
-- Then the cauldron opens the spell book, the bake plan (recipe slots with pastry counts reserve ingredients, one
-  pastry takes its recipe once).
-- Then Pastry Time:
-  - one bake per filled slot, its own numbers per recipe: hold Heat and Stir in their zones until the ring fills
-  - about a second too high jinxes the slot's pastries: their own stack `GameState.jinxed_goods`, shown with one
-    shared red smoke overlay (`ItemIcon.jinxed`)
-  - no clock, no bonus pastries
-  - in the cafe a jinxed pastry served to a guest who asked for it is hated 70% (unpaid, fails like an expired bubble)
-    or loved 30% (double price, no table bonus), `BakerySettings.jinx_*`
-- Then results (one row per slot; the plan's ingredients are consumed there, every leftover spoils to the compost bin
-  and the cauldron goes cold; `DayCycle.open_shop()` makes today's shop session available, nothing is resolved in
-  advance).
-- Then bakery.
-- Then shop front:
-  - one live `CafeSession` a day,
-  - ADR `live-cafe-session-replaces-the-pre-resolved-shop-opening`: from day one `Popularity.guests_for()` guests sit
-    at chairs with pastry and drink bubbles (guest mix pastry only / drink only / both; pastries rolled by
-    `RecipeData.demand_weight`, drinks among those unlocked by the Espresso Machine / Milk Steamer, whatever the
-    popularity),
-  - patience clocks, the witch opens the shop at its sign, which starts a two-minute shift clock, takes pastries from
-    the counter's trays and drinks brewed in the espresso mini game, two items at a time, to the tables,
-  - where one interaction serves everything that fits (a wrong item cannot be served; an expired clock fails its
-    bubble; a drink pays its price, no table bonus)
-  - at zero the shop closes, guests leave with no penalty
-  - Close shop or leaving through the kitchen door (confirm) ends it early without penalty
-  - Obols and popularity recorded through `CafeBridge` into `GameState.shop_log`
-  - no end bonus
-  - an end card sums it up
-- Then Go to sleep (the moon in the `DayHud`: unsold pastries go to the compost, the day advances).
-- Then next morning (wake-up summary).
+- The final room holds the boss: the Brood Queen, shown to the player as the Abyss Devourer.
+- After the boss, the pentagram ends the run.
+- The summary follows, then the bakery.
+- Ingredients and Substance go to `GameState` as they are gathered or won.
+- The deck is unchanged after a run.
+- Substance never spoils (PRD `explorable-abyss`).
+
+## Baking
+
+### The bake plan
+
+- The cauldron opens the spell book.
+- The bake plan is recipe slots with pastry counts, which reserve ingredients.
+- One pastry takes its recipe's ingredients once.
+
+### Pastry Time
+
+- There is one bake per filled slot, with its own numbers per recipe.
+- The player holds Heat and Stir in their zones until the ring fills.
+- About a second too high jinxes the slot's pastries.
+- Jinxed pastries are their own stack, `GameState.jinxed_goods`.
+- They are shown with one shared red smoke overlay (`ItemIcon.jinxed`).
+- There is no clock and there are no bonus pastries.
+
+### Results
+
+- The results screen has one row per slot.
+- The plan's ingredients are consumed there.
+- Every leftover spoils to the compost bin, and the cauldron goes cold.
+- `DayCycle.open_shop()` makes today's shop session available; nothing is resolved in advance.
+- The player then returns to the bakery.
+
+## The cafe shift
+
+### Guests
+
+- There is one live `CafeSession` a day (ADR `live-cafe-session-replaces-the-pre-resolved-shop-opening`).
+- From day one, `Popularity.guests_for()` guests sit at chairs with pastry and drink bubbles.
+- A guest asks for a pastry only, a drink only, or both.
+- Pastries are rolled by `RecipeData.demand_weight`.
+- Drinks are among those unlocked by the Espresso Machine and the Milk Steamer, whatever the popularity.
+- Guests have patience clocks.
+
+### Serving
+
+- The witch opens the shop at its sign, which starts a two-minute shift clock.
+- She takes pastries from the counter's trays, and drinks brewed in the espresso mini game, to the tables.
+- She carries two items at a time.
+- One interaction at a table serves everything that fits.
+- A wrong item cannot be served.
+- An expired patience clock fails its bubble.
+- A drink pays its price, with no table bonus.
+- A jinxed pastry served to a guest who asked for it is hated 70% of the time: unpaid, and failed like an expired bubble.
+- It is loved the other 30%: double price, with no table bonus (`BakerySettings.jinx_*`).
+
+### End of the shift
+
+- At zero on the clock the shop closes, and guests leave with no penalty.
+- Close shop, or leaving through the kitchen door (with a confirm), ends the shift early without penalty.
+- `CafeBridge` records Obols and popularity into `GameState.shop_log`.
+- There is no end bonus.
+- An end card sums up the shift.
+
+## Sleep
+
+- Go to sleep is the moon in the `DayHud`.
+- Unsold pastries go to the compost, and the day advances.
+- The next morning opens with a wake-up summary.
 
 ## Days
 
-- The bakery runs on days (PRD `bakery-day-loop`, ADR `day-cycle-rules-in-core-day`): each day has one dungeon
-  expedition (the door locks for the day once a run starts, whatever its outcome) and one bake (the cauldron goes cold
-  once Pastry Time is done)
-- only sleeping unlocks both (Night Shift SDD `SDDs/3_rhythm_game/`, PRD `night-shift`; Pastry Time itself: PRD
-  `pastry-time-heat-and-stir`).
+- The bakery runs on days (PRD `bakery-day-loop`, ADR `day-cycle-rules-in-core-day`).
+- Each day has one dungeon expedition: the door locks for the day once a run starts, whatever its outcome.
+- Each day has one bake: the cauldron goes cold once Pastry Time is done.
+- Only sleeping unlocks both.
+- The Night Shift SDD is `SDDs/3_rhythm_game/` (PRD `night-shift`); Pastry Time is PRD `pastry-time-heat-and-stir`.
 
-## Popularity, upgrades, Obols and Substance
+## Popularity
 
-- Popularity (PRD `cafe-and-popularity`, 0-100, starts at 10) is the shop-wide score: each guest served gives +
-  `serve_win_popularity`, each failed one loses half of it
-- it only scales the cafe's guests and their pace, never what they order (ADR
-  `popularity-only-scales-cafe-guests-it-never-gates-what-they-order`)
-- every number is in `data/bakery/bakery_settings.tres` (ADR `bakerysettings-replaces-shopconfig`).
-- The cafe is open from day one (no upgrade)
-- only the Espresso Machine (espresso mini game behind the counter: guests order espressos),
-- the Fridge and the Second Oven (one more recipe slot in the bake plan) are on sale: `BakeryUpgrade.active` hides the
-  Milk Steamer (its milk station: guests order cappuccinos too),
-- Stand Mixer and Open Garden (ADR `bakery-upgrades-have-an-active-switch`: out of the shop and the debug end game,
-  dropped from saves, the debug menu still grants them).
-- Obols are the permanent currency: they buy bakery upgrades and the stars of Obi's star chart (ADR
-  `familiar-stars-are-a-capped-point-currency-bought-with-obols`: a point currency with a rising price and a cap,
-  spent on star ranks, free respec in the bakery; the chart header shows the Obols and the stars).
-- Substance (the non-spoiling abyss drop) is only for recipes.
+- Popularity is the shop-wide score, from 0 to 100, and starts at 10 (PRD `cafe-and-popularity`).
+- Each guest served gives `serve_win_popularity`.
+- Each failed guest loses half of that.
+- Popularity only scales the cafe's guests and their pace, never what they order (ADR
+  `popularity-only-scales-cafe-guests-it-never-gates-what-they-order`).
+- Every number is in `data/bakery/bakery_settings.tres` (ADR `bakerysettings-replaces-shopconfig`).
+
+## Upgrades, Obols and Substance
+
+- The cafe is open from day one and needs no upgrade.
+- Only three upgrades are on sale: the Espresso Machine, the Fridge and the Second Oven.
+- The Espresso Machine brings the espresso mini game behind the counter, and guests then order espressos.
+- The Second Oven gives one more recipe slot in the bake plan.
+- `BakeryUpgrade.active` hides three others: the Milk Steamer, the Stand Mixer and Open Garden.
+- The Milk Steamer is the espresso mini game's milk station: with it guests order cappuccinos too.
+- A hidden upgrade is out of the shop and the debug end game, and is dropped from saves.
+- The debug menu still grants hidden upgrades (ADR `bakery-upgrades-have-an-active-switch`).
+- Obols are the permanent currency: they buy bakery upgrades and the stars of Obi's star chart.
+- Substance, the non-spoiling abyss drop, is only for recipes.
 
 ## Familiar stars
 
-- Familiar stars (PRD `familiar-constellations`, ADRs
-  `familiar-star-charts-as-data-and-witch-passives-through-the-combat-request`, `substance-lights-the-familiar-stars`
-  for the sacrifice unlock): ranked stars (rank 1..3, effects per rank) permanently boost the witch in the dungeon:
-  - the root star, Obi's Heart, unlocks sacrificing cards for mana, locked in dungeon fights until then
-  - max HP on top of the base at run start, heal after each won fight, start Block through
-    `CombatRequest.witch_passives`
-  - the prologue and the Combat Test ignore them
-- Obi's chart is the Heart and the Lantern's two branches of three stars each (ADR
-  `obi-s-star-effects-are-per-rank-stardata-fields-summed-into-witchpassives-per-run-state-lives-in-the-saved-runstate`,
-  PRD `familiar-constellations` FR-3): defense (Warm Wick +max HP, Kindly Glow heal after a won fight, Shelter of
-  Light start Block) and attack
-  - Moonstruck, id `might_desperation`, max Moonlight +2 / +3 / +4 by rank for the fight,
-    `CombatEngine.moonlight_cap()`, ADR
-    `obi-s-moonstruck-star-raises-the-moonlight-cap-per-fight-through-witchpassives`, Shellbreaker + damage vs Block,
-  - a factor in `DamageCalc.hit` shown by `CombatEngine.damage_notes` in "Damage now", Blaze Moonlight each turn
-- every effect is a per-rank `StarData` field.
-- The code of the stars taken off the chart stays (StarData fields low-health damage percent, Bone Hoard bones per
-  enemy, Lucky Basket gather bonus, Keen Eye rerolls through `RunState.use_reroll`, Second Wind
-  `CombatEngine._try_second_wind`, Obi's Paw `arm_paw` and the `PawButton`)
-- a saved star no longer on the chart is dropped on load and its ranks return unspent.
+### The currency
 
-## Lost and abandoned fights
+- Stars are a point currency with a rising price and a cap, spent on star ranks (ADR
+  `familiar-stars-are-a-capped-point-currency-bought-with-obols`).
+- Respec is free in the bakery.
+- The chart header shows the Obols and the stars.
+- PRD `familiar-constellations`.
 
-- A lost fight plays `obi_defeat`:
-  - the first one of a save plays `beat_defeat_first`, a blue-light teleport, then `beat_bakery_after_defeat` at home,
-    and the cauldron glows until it is used
-  - abandoning a run is not a defeat: the first one, if she has neither lost nor baked yet, plays
-    `beat_bakery_after_abandon` at home with the same glow, and the first defeat still plays in full later, ADR
-    `abandoning-the-first-run-teaches-the-cauldron-through-a-flag-only-story-beat-fired-at-once`
-- She goes home;
-- everything gathered or won so far is kept, the lost fight gives nothing.
+### Effects
+
+- Stars are ranked 1 to 3, with effects per rank, and permanently boost the witch in the dungeon.
+- Every effect is a per-rank `StarData` field.
+- The root star, Obi's Heart, unlocks sacrificing cards for mana; until then it is locked in dungeon fights (ADR
+  `substance-lights-the-familiar-stars`).
+- The stars' max HP is added on top of the base at run start.
+- The heal after each won fight and the start Block go through `CombatRequest.witch_passives`.
+- The prologue and the Combat Test ignore the stars.
+- ADR `familiar-star-charts-as-data-and-witch-passives-through-the-combat-request`.
+
+### Obi's chart
+
+- Obi's chart is the Heart and the Lantern's two branches of three stars each.
+- The defense branch starts with Warm Wick, which adds max HP.
+- Kindly Glow, on the defense branch, heals after a won fight.
+- Shelter of Light, on the defense branch, gives start Block.
+- The attack branch has Moonstruck (id `might_desperation`): max Moonlight +2 / +3 / +4 by rank for the fight
+  (`CombatEngine.moonlight_cap()`, ADR `obi-s-moonstruck-star-raises-the-moonlight-cap-per-fight-through-witchpassives`).
+- Shellbreaker, on the attack branch, adds damage against Block.
+- Shellbreaker is a factor in `DamageCalc.hit`, shown by `CombatEngine.damage_notes` in "Damage now".
+- Blaze, on the attack branch, gives Moonlight each turn.
+- ADR
+  `obi-s-star-effects-are-per-rank-stardata-fields-summed-into-witchpassives-per-run-state-lives-in-the-saved-runstate`
+  (PRD `familiar-constellations` FR-3).
+
+### Stars taken off the chart
+
+- The code of the stars taken off the chart stays.
+- One is the low-health damage percent `StarData` field.
+- Bone Hoard gives bones per enemy.
+- Lucky Basket gives a gather bonus.
+- Keen Eye gives rerolls through `RunState.use_reroll`.
+- Second Wind is `CombatEngine._try_second_wind`.
+- Obi's Paw is `arm_paw` and the `PawButton`.
+- A saved star that is no longer on the chart is dropped on load, and its ranks return unspent.
+
+## Lost and abandoned runs
+
+- A lost fight plays `obi_defeat` and sends the witch home.
+- The first lost fight of a save instead plays `beat_defeat_first`, then a blue-light teleport.
+- `beat_bakery_after_defeat` then plays at home, and the cauldron glows until it is used.
+- Abandoning a run is not a defeat.
+- The first abandoned run, if she has neither lost nor baked yet, plays `beat_bakery_after_abandon` at home with the
+  same glow.
+- The first defeat still plays in full later (ADR
+  `abandoning-the-first-run-teaches-the-cauldron-through-a-flag-only-story-beat-fired-at-once`).
+- Everything gathered or won so far is kept, and the lost fight gives nothing.
 
 ## Card rarity
 
-- Rarity tiers are common / uncommon / rare, plus Legendary (only made by the dungeon cauldron's merge, never merged
-  again: iridescent purple frame, tunable in `CardFaceLook`, never in offers, shop stock or rolls; a merged card is
-  named by both full names, "Pillow Punch Dreamcatcher", and a long name drops to 22 px and wraps)
-- How offers roll their rarity (base chance, two pity counters, a ceiling per room):
-  [features/dungeon/README.md](../features/dungeon/README.md), "Encounters".
+- Rarity tiers are common, uncommon and rare, plus Legendary.
+- A Legendary card is only made by the dungeon cauldron's merge, and is never merged again.
+- Legendary cards are never in offers, shop stock or rolls.
+- A Legendary card has an iridescent purple frame, tunable in `CardFaceLook`.
+- A merged card is named by both full names, such as "Pillow Punch Dreamcatcher".
+- A long card name drops to 22 px and wraps.
+- How offers roll their rarity is in [features/dungeon/README.md](../features/dungeon/README.md), "Encounters".
 
 ## Moonlight
 
-- A reserve meter in a fight: it starts empty and gains 1 after every resolution of a player card, replays included.
-- Cap 6, up to 10 with Obi's Moonstruck star, free plus locked.
-- A spender card pays from the free Moonlight when played; what it paid stays locked while it is in the sequence.
-- A sequence break frees the locked room and keeps the free Moonlight; only the end of her turn empties the meter.
+- Moonlight is a reserve meter in a fight: it starts empty.
+- It gains 1 after every resolution of a player card, replays included.
+- The cap is 6, or up to 10 with Obi's Moonstruck star, counting free and locked Moonlight together.
+- A spender card pays from the free Moonlight when played.
+- What it paid stays locked while the card is in the sequence.
+- A sequence break frees the locked room and keeps the free Moonlight.
+- Only the end of her turn empties the meter.
 - The meter is hidden in the dungeon until it is revealed once per save.
-- Full rules: [features/combat/README.md](../features/combat/README.md), "Rules decisions worth knowing".
-- The reveal and the forced first offer: [features/dungeon/README.md](../features/dungeon/README.md), "Bones and the shop",
-  and `MoonlightOnboarding` in [core/README.md](../core/README.md).
+- The full rules are in [features/combat/README.md](../features/combat/README.md), "Rules decisions worth knowing".
+- The reveal and the forced first offer are in [features/dungeon/README.md](../features/dungeon/README.md), "Bones and
+  the shop".
+- `MoonlightOnboarding` is described in [core/README.md](../core/README.md).

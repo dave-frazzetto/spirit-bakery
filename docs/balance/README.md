@@ -8,17 +8,26 @@ assertions. Each part writes its own report in this folder with the exact comman
 
 ## Targets and current numbers
 
-- Enemy and star numbers are tuned by the route sim (ADR `dungeon-balance-targets-a-first-boss-win-around-day-6`:
-  `day=N` gives the witch the stars a good player's Obols buy by day N, wells are fed, optionals skipped below half
-  health) so a day-1 run clears about half the combat nodes and the Brood Queen falls in about a third of day-6 runs
-  and half of day-7 runs (measured and accepted: 32% on day 6, 39% on day 7, 9% on day 5 against about 5%)
-- cards are untouched.
-- The bakery economy (recipe amounts and prices, Substance per fight role, gathering amounts by depth, guests,
-  popularity gain, espresso prices, star prices) is tuned by the economy sim (`tests/support/economy_sim.gd`, ADR
-  `the-bakery-economy-is-tuned-by-a-day-by-day-simulation-of-three-player-profiles`, report
-  `docs/balance/economy.md`): days 1-8 for a struggling,
-- an okay and a good player, dungeon run to cafe shift and morning purchases
-- `data/balance/day_progress.tres` is the good player's measured stars, Obols, popularity and upgrades.
+### Dungeon
+
+- Enemy and star numbers are tuned by the route sim (ADR `dungeon-balance-targets-a-first-boss-win-around-day-6`).
+- Its `day=N` gives the witch the stars a good player's Obols buy by day N.
+- In the sim, wells are fed, and optional fights are skipped below half health.
+- The target is that a day-1 run clears about half the combat nodes.
+- The Brood Queen falls in about a third of day-6 runs and half of day-7 runs.
+- Measured and accepted: 32% on day 6 and 39% on day 7.
+- Day 5 measured 9% against a target of about 5%.
+- Cards are not touched by this tuning.
+
+### Bakery economy
+
+- The economy sim (`tests/support/economy_sim.gd`) tunes recipe amounts and prices, Substance per fight role, gathering
+  amounts by depth, guests, popularity gain, espresso prices and star prices.
+- It covers days 1 to 8 for a struggling, an okay and a good player.
+- Each day runs from the dungeon run to the cafe shift and the morning purchases.
+- ADR `the-bakery-economy-is-tuned-by-a-day-by-day-simulation-of-three-player-profiles`, report
+  `docs/balance/economy.md`.
+- `data/balance/day_progress.tres` holds the good player's measured stars, Obols, popularity and upgrades.
 
 ## Baseline (origin/main 44665d19, after PR #214)
 
