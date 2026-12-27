@@ -67,6 +67,10 @@ Board: https://trello.com/b/a2Pv0fLZ/spirit-bakery
 2. Review and merge the PR as usual, without waiting for the developer. The exception is work the developer asked to approve first.
 3. When the whole card is merged and checked, move it to To Review and add a comment that tags (`@username`) the developer who should review it,
    usually the one who gave the task, with the "What to review" note. A partly finished card stays in In Progress.
+   Also attach the label "Review: <name>" of every developer who should review it: a Trello automation then adds them as members of
+   the card (the Trello connector cannot). The right developer is the one who gave the task; if a card gave it and it is unclear
+   who asked, the one who created the card; if still unclear, ask instead of guessing. Usernames: Davide `@dj_dave`, Ferdinánd `@ferdinandt`,
+   Gedl `@manuel137`, Noel `@noeltoivio`, Manuel `@manuelmauro1`.
 4. The reviewer moves the card to Done, not Claude.
 
 ### Parallel sessions: one worktree per session
