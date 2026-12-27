@@ -54,9 +54,20 @@ Standing process for every change:
 The user has given standing approval for this workflow to be performed autonomously,
 without re-asking each time.
 
-3. **Every PR description embeds screenshots of the work.** Capture them without opening a window (`tools/web_shots/`, see `.claude/CLAUDE.md`), commit them to the
-   orphan branch `pr-screenshots` under `pr-<N>/` (never to feature branches or `main`), and embed them with
-   `https://github.com/dave-frazzetto/spirit-bakery/blob/pr-screenshots/pr-<N>/<file>.png?raw=true`.
+3. **No screenshots in PRs; the reviewer gets a "What to review" note instead.** The PR body and the Trello comment (below) say
+   where to go in the game, what to look for, what might be wrong and what was not checked. Claude's own screenshots
+   (`tools/web_shots/`, see `.claude/CLAUDE.md`) are only its own check of a visible change: one export at the end, once the logic is
+   right, not uploaded; a second one only if something was wrong. Nothing visible changed: none. A sprite is checked on its enlarged drawing.
+
+### Trello workflow (every task)
+
+Board: https://trello.com/b/a2Pv0fLZ/spirit-bakery
+
+1. When work starts, move the card to In Progress. A task given without a card gets one, in In Progress, right away.
+2. Review and merge the PR as usual, without waiting for the developer. The exception is work the developer asked to approve first.
+3. When the whole card is merged and checked, move it to To Review and add a comment that tags (`@username`) the developer who should review it,
+   usually the one who gave the task, with the "What to review" note. A partly finished card stays in In Progress.
+4. The reviewer moves the card to Done, not Claude.
 
 ### Parallel sessions: one worktree per session
 
