@@ -10,7 +10,7 @@ extends HBoxContainer
 @export var baked_text: String = "Baked"
 @export var jinxed_text: String = "Jinxed"
 @export var baked_color: Color = Color(1.0, 0.85, 0.45)
-@export var jinxed_color: Color = Color(0.5, 0.86, 0.42)
+@export var jinxed_color: Color = Color(1.0, 0.541, 0.4)
 ## Tooltip of the upgrade pastries.
 @export var upgrade_tooltip: String = "Pastries from your bakery upgrades"
 

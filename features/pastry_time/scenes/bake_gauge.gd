@@ -3,7 +3,7 @@ extends Control
 ## One of Pastry Time's two vertical gauges (SDD 14, "The scene"): a column from 0 (bottom) to 100 (top) with the
 ## recipe's zone green (good), its jinx area red (danger, above or below the zone), the rest dim, and a white marker at
 ## the level. A
-## meter reads the universal way; the cauldron's jinx stays green smoke (ADR green-marks-bad-things). Used twice (Heat and
+## meter reads the universal way; the cauldron's jinx is red smoke too (ADR red-marks-the-parasite-and-danger). Used twice (Heat and
 ## Stir); [member bulb] makes the Heat one a thermometer. Purely visual: the scene gives it the zone with [method set_bake],
 ## moves it with [method set_level] and shakes it with [method set_trouble] while it is the one in the jinx range.
 
@@ -39,13 +39,13 @@ extends Control
 @export var frame_color: Color = Color(0.078, 0.063, 0.122)
 ## Outside the zone and the jinx area: nothing happens (neutral shadow).
 @export var low_color: Color = Color(0.227, 0.208, 0.278)
-## The zone: good (parasite green base).
+## The zone: good (Green base).
 @export var zone_color: Color = Color(0.561, 0.851, 0.169)
-## The jinx area: danger (attack red base).
+## The jinx area: danger (Parasite red base).
 @export var jinx_color: Color = Color(0.878, 0.251, 0.227)
-## What the jinx range flashes to while in trouble (attack red light).
+## What the jinx range flashes to while in trouble (Parasite red light).
 @export var pulse_color: Color = Color(1.0, 0.541, 0.4)
-## The halo round the column while in trouble (attack red base).
+## The halo round the column while in trouble (Parasite red base).
 @export var halo_color: Color = Color(0.878, 0.251, 0.227)
 ## Witch white light.
 @export var marker_color: Color = Color(1.0, 1.0, 1.0)

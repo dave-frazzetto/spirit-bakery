@@ -10,5 +10,5 @@ id = &"substance"
 display_name = "Substance"
 icon = ExtResource("icon_png")
 icon_animation = ExtResource("anim")
-placeholder_color = Color(0.56078434, 0.8509804, 0.16862746, 1)
+placeholder_color = Color(0.8784314, 0.2509804, 0.22745098, 1)
 spoils = false

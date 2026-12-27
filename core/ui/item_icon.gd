@@ -3,7 +3,7 @@ extends Control
 ## One icon for an ingredient, a pastry (recipe) or a drink, with an optional "xN" count badge. Draws the item's art
 ## or, when it has none, its placeholder colour block. The tooltip is the display name (and a recipe's description);
 ## on touch a long press shows it as a bubble. An ingredient with an [IconAnimation] (substance) blinks. A jinxed
-## pastry ([member jinxed], PRD pastry-time-timing-bar) wears the one shared wisp of green smoke over its art.
+## pastry ([member jinxed], PRD pastry-time-timing-bar) wears the one shared wisp of red smoke over its art.
 
 ## The icon was clicked or tapped.
 signal pressed
