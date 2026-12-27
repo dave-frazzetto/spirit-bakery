@@ -12,6 +12,7 @@ const STAND_IN_FOLDER := "/placeholder/"
 const ART_ROOT := "res://assets/art/dungeon"
 const GATE_SET := "res://data/dungeon/scenery/gate_set.tres"
 const FLOOR_SET := "res://data/dungeon/scenery/floor_tile_set.tres"
+const WALL_SET := "res://data/dungeon/scenery/inner_wall_set.tres"
 const PROP_LIBRARY := "res://data/dungeon/props/prop_library.tres"
 const ENEMY_DIR := "res://data/enemies"
 ## The block an enemy is drawn on, in metres, before its `sprite_scale`.
@@ -36,6 +37,7 @@ func _report() -> void:
 	_missing_only = "--missing" in OS.get_cmdline_user_args()
 	_add_gates()
 	_add_floor()
+	_add_walls()
 	_add_props()
 	_add_enemies()
 	_print_table()
@@ -60,6 +62,16 @@ func _add_floor() -> void:
 	_add_scenery("floor", "floor", tiles.get(&"lip") as Resource, "floor_lip")
 	for piece: Resource in tiles.get(&"overlays"):
 		_add_scenery("floor", "floor", piece, "")
+
+
+func _add_walls() -> void:
+	var walls: Resource = _load(WALL_SET)
+	if walls == null:
+		return
+	if not walls.call(&"is_complete"):
+		_warnings.append("%s: a piece or the see-through settings are missing" % WALL_SET)
+	for piece: Resource in walls.call(&"pieces"):
+		_add_scenery("wall", "walls", piece, "")
 
 
 func _add_scenery(group: String, folder: String, art: Resource, fallback_id: String) -> void:

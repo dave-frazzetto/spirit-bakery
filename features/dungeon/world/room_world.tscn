@@ -14,6 +14,7 @@
 
 [ext_resource type="Resource" path="res://data/dungeon/scenery/edge_fog_settings.tres" id="edge_fog"]
 [ext_resource type="Resource" path="res://data/dungeon/scenery/floor_tile_set.tres" id="floor_tiles"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/inner_wall_set.tres" id="inner_walls"]
 
 [sub_resource type="Environment" id="env"]
 background_mode = 1
@@ -32,6 +33,7 @@ abyss_backdrop = ExtResource("backdrop")
 abyss_look = ExtResource("look")
 edge_fog = ExtResource("edge_fog")
 floor_tiles = ExtResource("floor_tiles")
+inner_walls = ExtResource("inner_walls")
 well_scene = ExtResource("well")
 
 [node name="Environment" type="WorldEnvironment" parent="."]

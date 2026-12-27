@@ -46,7 +46,8 @@ specks and all lights. They keep their shaders, meshes and lights, and work on t
 ## Consequences
 
 - New platform art follows the rules from now on. What is older is brought over by the next slices of #130: the gate and
-  floor shaders are still lit by the room, the inner walls are still masonry boxes, and some props still carry a light.
+  floor shaders are still lit by the room, and some props still carry a light. The inner walls are
+  [done](inner-walls-are-flat-drawn-pieces-and-big-blocks-are-giant-pillars-that-turn-see-through.md).
 - Rule 6 is enforced by code (lint, plan check, layout check). The others are checked by looking at screenshots; the palette
   by `tools/art/dungeon_art_report.gd`.
 - Supersedes "standing scenery is lit" and the mirrored side gate of the dungeon scenery ADR.

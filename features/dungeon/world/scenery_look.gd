@@ -76,7 +76,19 @@ static func fade_stand_in(art: SceneryArt) -> StandardMaterial3D:
 	return mat
 
 
-## Draws one of each scenery shader variant (mesh, MultiMesh, faded stand-in) under [param holder] so they are
+## An unlit material showing [param sheet] in its own colours, times the mesh's vertex colours. A plain material, so a
+## [FightFader] fades it without a stand-in.
+static func flat_material(sheet: Texture2D) -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_texture = sheet
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	mat.vertex_color_use_as_albedo = true
+	mat.vertex_color_is_srgb = true
+	return mat
+
+
+## Draws one of each scenery shader variant (mesh, MultiMesh, faded stand-in, flat piece solid and faded) under [param holder] so they are
 ## compiled ahead of play. Returns the materials to keep.
 static func warm_up(holder: Node3D, at: Vector3, facing: Basis) -> Array[Material]:
 	var art := SceneryArt.new()
@@ -103,8 +115,18 @@ static func warm_up(holder: Node3D, at: Vector3, facing: Basis) -> Array[Materia
 	faded_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	faded_material.albedo_color.a = 0.5
 	faded.material_override = faded_material
-	for node: GeometryInstance3D in [plain, batch, faded]:
+	var flat := MeshInstance3D.new()
+	flat.mesh = quad(size)
+	var flat_solid: StandardMaterial3D = flat_material(texture_of(art))
+	flat.material_override = flat_solid
+	var flat_faded := MeshInstance3D.new()
+	flat_faded.mesh = quad(size)
+	var flat_through: StandardMaterial3D = flat_material(texture_of(art))
+	flat_through.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	flat_through.albedo_color.a = 0.5
+	flat_faded.material_override = flat_through
+	for node: GeometryInstance3D in [plain, batch, faded, flat, flat_faded]:
 		holder.add_child(node)
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		node.global_transform = Transform3D(facing, at)
-	return [plain_material, batch_material, faded_material]
+	return [plain_material, batch_material, faded_material, flat_solid, flat_through]

@@ -57,8 +57,8 @@ matter on phones.
 
 **Amended** by
 [dungeon scenery is flat drawings](dungeon-scenery-is-flat-pixel-drawings-on-the-3d-ground-with-the-walls-kept-as-invisible-collision.md):
-walls are no longer turned to masonry (`wall_color` is removed); edge walls are not drawn and fog lies over them; inner walls are masonry in
-`EdgeFogSettings.inner_wall_color`.
+walls are no longer turned to masonry (`wall_color` is removed); edge walls are not drawn and fog lies over them; inner walls are
+[flat drawn pieces and giant pillars](inner-walls-are-flat-drawn-pieces-and-big-blocks-are-giant-pillars-that-turn-see-through.md).
 
 ## Consequences
 

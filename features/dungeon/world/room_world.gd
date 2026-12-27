@@ -50,6 +50,8 @@ const VIGNETTE_SHADER: Shader = preload("res://features/dungeon/world/abyss_vign
 @export var edge_fog: EdgeFogSettings
 ## The drawn floor tiles (empty, or nothing drawn in it: the look's flagstones).
 @export var floor_tiles: FloorTileSet
+## The drawings of the walls and giant pillars inside the room (empty: the walls' plain boxes).
+@export var inner_walls: InnerWallSet
 ## The sacrificial well placed where a node's [member MapNodeData.well_spot] names a gathering spot.
 @export var well_scene: PackedScene
 ## The gathering reactions (empty: the shared `data/dungeon/gather_fx_settings.tres`).
@@ -119,6 +121,9 @@ var _cave: CaveBackdrop
 ## never scans them as props.
 var _fog: EdgeFog
 var _floor_dressing: FloorDressing
+## The drawn walls and giant pillars inside the room, and what makes a pillar see-through when it hides something.
+var _inner_walls: InnerWalls
+var _pillar_sight: PillarSight
 ## The seed the floor of the loaded room is laid from (its floor's shape).
 var _scenery_seed: int = 0
 var _vignette: CanvasLayer
@@ -148,6 +153,10 @@ func _ready() -> void:
 	_floor_dressing = FloorDressing.new()
 	_floor_dressing.name = &"FloorDressing"
 	add_child(_floor_dressing)
+	_inner_walls = InnerWalls.new()
+	_inner_walls.name = &"InnerWalls"
+	add_child(_inner_walls)
+	_pillar_sight = PillarSight.new(self)
 	FightFader.prewarm(_camera)
 	_camera.target = _witch
 	_obi.target = _witch
@@ -172,12 +181,16 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	flush_gathering()
 	_end_fade_staging(0.0)
+	if _pillar_sight != null:
+		_pillar_sight.clear()
 
 
 func _physics_process(delta: float) -> void:
 	for grant: GatherGrants.Grant in _grants.advance(delta):
 		_grant(grant, true)
 	_step(delta)
+	if _layout != null:
+		_pillar_sight.tick(delta, _camera.global_position, _sight_targets)
 	var verb: String = _interaction_verb if _prompt.visible else ""
 	if verb != _shown_verb:
 		_shown_verb = verb
@@ -669,12 +682,17 @@ func refresh_fade_cache() -> void:
 
 ## True while [param node] (an enemy group or a prop) is faded for the running fight.
 func is_faded(node: Node3D) -> bool:
-	return _fader != null and _fader.is_faded(node)
+	return (_fader != null and _fader.is_faded(node)) or (_pillar_sight != null and _pillar_sight.is_faded(node))
 
 
 ## Whether the mist walls are up.
 func is_backdrop_shown() -> bool:
 	return _backdrop != null and _backdrop.is_shown()
+
+
+## The drawn walls and giant pillars inside the loaded room.
+func get_inner_walls() -> InnerWalls:
+	return _inner_walls
 
 
 ## The fog over the loaded room's walls (nothing in it without [member edge_fog]).
@@ -1054,18 +1072,22 @@ func _apply_fades(enemy: WorldEnemy, actors: Array[PlaceholderBillboard], target
 			continue
 		_fader.fade_to(other, layout.bystander_alpha, seconds)
 		_faded_bystanders.append(other)
-	if home == null:
-		return
 	var boxes: Array[FightOcclusion.ActorBox] = []
 	for i: int in mini(actors.size(), targets.size()):
 		if is_instance_valid(actors[i]):
 			boxes.append(FightOcclusion.ActorBox.make(targets[i], actors[i].get_block_height(), actors[i].block_size.x * 0.5))
-	_update_prop_fades(boxes, _fight_cameras(home, boxes), layout, seconds)
+	# Pillars turn see-through in every formation; other props only in a depth fight.
+	var cameras: Array[Vector3] = _fight_cameras(home, boxes) if home != null else ([] as Array[Vector3])
+	_pillar_sight.watch_fight(cameras, boxes)
+	if home != null:
+		_update_prop_fades(boxes, cameras, layout, seconds)
 
 
 ## After a re-frame (spawn or death): the actors and the home shot changed, so the props in the way are
-## found again. Depth fights only: the flat row never fades props.
+## found again. Depth fights only: the flat row never fades props, only pillars.
 func _refresh_fades(stage: WorldCombatStage) -> void:
+	if stage == _combat_stage and not stage.depth:
+		_pillar_sight.watch_fight([], stage.living_actor_boxes())
 	if stage != _combat_stage or not stage.depth or _fight_rig == null or _fight_rig.get_home() == null:
 		return
 	var layout: FightLayoutSettings = fight_layout if fight_layout != null else FightLayoutSettings.new()
@@ -1074,7 +1096,9 @@ func _refresh_fades(stage: WorldCombatStage) -> void:
 	var boxes: Array[FightOcclusion.ActorBox] = stage.living_actor_boxes()
 	var seconds: float = layout.fade_out_seconds
 	_fader.set_camera_position(_fight_rig.get_home().position)
-	_update_prop_fades(boxes, _fight_cameras(_fight_rig.get_home(), boxes), layout, seconds)
+	var cameras: Array[Vector3] = _fight_cameras(_fight_rig.get_home(), boxes)
+	_pillar_sight.watch_fight(cameras, boxes)
+	_update_prop_fades(boxes, cameras, layout, seconds)
 
 
 ## The camera positions the occlusion test uses: the home shot, one approximate push-in per enemy (a slot after
@@ -1119,13 +1143,41 @@ func _end_fade_staging(seconds: float) -> void:
 		_fader.restore_all(seconds)
 	_faded_bystanders.clear()
 	_faded_props.clear()
+	# The pillars go on by what hides the witch now.
+	if _pillar_sight != null:
+		_pillar_sight.end_fight()
 	if _backdrop != null:
 		_backdrop.hide_after_fight(seconds)
 
 
+## What a giant pillar must not hide while the witch explores: her, and near her every enemy group, gathering spot,
+## feature and door.
+func _sight_targets() -> Array[FightOcclusion.ActorBox]:
+	var at: Vector3 = _witch.global_position
+	var boxes: Array[FightOcclusion.ActorBox] = [_billboard_box(_witch.get_visual())]
+	var near: float = inner_walls.see_through.near_metres
+	for enemy: WorldEnemy in _enemies:
+		if is_instance_valid(enemy) and enemy.is_visible_in_tree() and SeeThroughRule.is_near(at, enemy.global_position, near):
+			for actor: PlaceholderBillboard in enemy.get_actors():
+				if is_instance_valid(actor):
+					boxes.append(_billboard_box(actor))
+	var things: Array[Node3D] = []
+	things.append_array(_spots)
+	things.append_array(_doors.filter(func(door: ExitDoor) -> bool: return door.is_used()))
+	things.append_array([_centrepiece, _pentagram, _well])
+	for thing: Node3D in things:
+		if thing != null and thing.is_visible_in_tree() and SeeThroughRule.is_near(at, thing.global_position, near):
+			boxes.append(FightOcclusion.ActorBox.make(thing.global_position, 1.0, 0.5))
+	return boxes
+
+
+static func _billboard_box(actor: PlaceholderBillboard) -> FightOcclusion.ActorBox:
+	return FightOcclusion.ActorBox.make(actor.global_position, actor.get_block_height(), actor.block_size.x * 0.5)
+
+
 ## Finds, once per room, the props that may fade and their boxes: drawn walls, door gates, gathering spots,
 ## centrepieces, wells and plain meshes or billboards. Never a door's map icon, the pentagram, ground, enemies or
-## markers.
+## markers, nor a giant pillar ([PillarSight] fades those).
 func _ensure_fade_cache() -> void:
 	if _fade_cache_ready or _layout == null:
 		return
@@ -1133,6 +1185,12 @@ func _ensure_fade_cache() -> void:
 	_collect_props(_layout)
 	for i: int in _prop_units.size():
 		_collect_candidates(_prop_units[i], i)
+	# Joined walls fade together, but only the space each of them fills hides something.
+	for i: int in _inner_walls.get_walls().size():
+		_prop_units.append(_inner_walls.get_walls()[i])
+		for box: AABB in _inner_walls.get_wall_boxes(i):
+			_prop_candidates.append(FightOcclusion.Candidate.make(box))
+			_prop_of_candidate.append(_prop_units.size() - 1)
 
 
 func _collect_props(node: Node) -> void:
@@ -1180,7 +1238,7 @@ func _camera_clear(at: Vector3) -> bool:
 		var local: Vector3 = candidate.xform.affine_inverse() * at
 		if candidate.local_aabb.grow(0.3).has_point(local):
 			return false
-	return true
+	return not _pillar_sight.is_inside_pillar(at, 0.3)
 
 
 ## The united ground patches (x, z) of the layout; an empty rect when there are none.
@@ -1611,13 +1669,16 @@ func _build_scenery() -> void:
 			walls.append(door.plug_rect())
 	var void_color: Color = abyss_look.void_color if abyss_look != null else AbyssLook.new().void_color
 	var plan: EdgeFogPlan.Plan = EdgeFogPlan.plan(walls, floors, edge_fog.feather)
-	# Edge walls vanish under the fog; inner ones (floor all round) stay as stone.
+	# Edge walls vanish under the fog; over the inner ones (floor all round) stand their drawings.
+	var inner: Array[Rect2] = []
 	for i: int in blocks.size():
-		var inner: bool = plan.inner.has(i)
-		blocks[i].drawn = inner
-		if inner:
-			blocks[i].color = edge_fog.inner_wall_color
-			blocks[i].stone = true
+		var is_inner: bool = plan.inner.has(i)
+		blocks[i].drawn = is_inner and inner_walls == null
+		if is_inner:
+			inner.append(walls[i])
+	if inner_walls != null:
+		_inner_walls.build(inner, inner_walls, _scenery_seed)
+		_pillar_sight.watch(_inner_walls, inner_walls.see_through)
 	_fog.build(plan.patches, edge_fog, void_color)
 
 
@@ -1683,6 +1744,9 @@ func _clear_layout() -> void:
 		_fog.clear()
 	if _floor_dressing != null:
 		_floor_dressing.clear()
+	if _pillar_sight != null:
+		_pillar_sight.clear()
+		_inner_walls.clear()
 	if _layout != null:
 		_layout_slot.remove_child(_layout)
 		_layout.queue_free()
