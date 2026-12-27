@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/card_effect.gd" id="1_61ds0"]
+[ext_resource type="Script" path="res://features/combat/effects/damage_effect.gd" id="2_g0wd4"]
+[ext_resource type="Script" path="res://core/data_types/card_data.gd" id="3_k0jil"]
+
+[sub_resource type="Resource" id="Resource_iwlhk"]
+script = ExtResource("2_g0wd4")
+amount = 4
+
+[resource]
+script = ExtResource("3_k0jil")
+display_name = "Scratch"
+description = "Something under the bed has nails."
+school = 2
+cost = 1
+in_reward_pool = false
+effects = Array[ExtResource("1_61ds0")]([SubResource("Resource_iwlhk")])

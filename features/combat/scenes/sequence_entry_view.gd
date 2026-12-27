@@ -3,11 +3,15 @@ extends PanelContainer
 ## One entry of the sequence column: cost (or an enemy marker), name and rules text.
 ## Enemy entries are tinted red, player entries take their card's colours from what it does
 ## ([method CardKindPalette.colors_of]: one, or two solid halves). Shown overlapping in a stack, so the header stays readable.
-## A spender shows a moon by its name once its gate has resolved (PRD new-moonlight-meter FR-21): lit, or unlit with the
+## A spender shows a moon under its cost once its gate has resolved (PRD new-moonlight-meter FR-21): lit, or unlit with the
 ## whole entry dimmed. The scene sets it from the playback ([method set_gate]); it never changes afterwards.
 
 ## Brightness of an unlit spender's entry.
 @export_range(0.2, 1.0) var unlit_dim: float = 0.55
+
+const FEAR_GLYPH: Texture2D = preload("res://assets/art/ui/fear_glyph.png")
+## The gate icon of a lit Fear spender.
+@export var fear_lit_color: Color = Color8(195, 155, 240)
 
 @onready var _cost_label: Label = %CostLabel
 @onready var _name_label: Label = %NameLabel
@@ -65,6 +69,11 @@ func _draw() -> void:
 func set_gate(state: int, animate: bool = false) -> void:
 	_gate = state
 	_gate_icon.visible = state != SequenceEntry.GATE_NONE
+	# A Fear spender shows Oni's ghost, in purple rather than moon gold.
+	if entry != null and entry.card != null and entry.card.spend_gate() is SpendFearEffect:
+		_gate_icon.glyph = FEAR_GLYPH
+		_gate_icon.lit_color = fear_lit_color
+		_gate_icon.halo_color = Color(fear_lit_color, 0.45)
 	_gate_icon.state = MoonIcon.State.LIT if state == SequenceEntry.GATE_LIT else MoonIcon.State.UNLIT
 	# The body and the text dim; the moon keeps its own colour so it stays readable.
 	var dim: float = unlit_dim if state == SequenceEntry.GATE_UNLIT else 1.0

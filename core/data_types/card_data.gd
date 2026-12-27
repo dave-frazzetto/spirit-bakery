@@ -9,7 +9,7 @@ enum Rarity { COMMON, UNCOMMON, RARE, LEGENDARY }
 ## (Moon-phase, Wildcard, dynamic cost, Fits anywhere; [method is_link_card]); it casts by what it does ([method cast_kind]).
 enum Kind { ATTACK, DEFENSE, UTILITY, LINKER }
 ## The school a card belongs to. NONE = no school (the enemy-only Spore); DREAMS = the Dreams familiar (SDD 6).
-enum School { NONE, DREAMS }
+enum School { NONE, DREAMS, ONI }
 
 ## Card name shown on the card.
 @export var display_name: String = "New Card"
@@ -30,7 +30,7 @@ enum School { NONE, DREAMS }
 ## Kind: Attack, Defense, Utility, or Linker for every link card ([method is_link_card]). Cards of one kind can chain as
 ## a "same colour" sequence (switched off). Not shown on the card face; the colours follow what the card does.
 @export var kind: Kind = Kind.ATTACK
-## School: DREAMS for every player card, NONE for the enemy-only Spore.
+## School: DREAMS for Obi's cards, ONI for Oni's (data/cards/oni), NONE for the enemy-only Spore.
 @export var school: School = School.NONE
 ## Wildcard: links to any card in the sequence, before and after it (it restarts the cost ladder).
 @export var wildcard: bool = false
@@ -142,7 +142,7 @@ func rules_parts(info: Dictionary, live: bool) -> Array[Dictionary]:
 		var items: PackedStringArray = PackedStringArray((c["bonus"] as Array[String]) + (c["paid"] as Array[String]))
 		var prefix: String = (c["gate"] as SpendMoonlightEffect).clause_prefix()
 		out.append({"text": "%s %s" % [prefix, ", ".join(items)] if not items.is_empty() else prefix.trim_suffix(":"),
-				"clause": true, "lit": c["lit"], "cost": (c["gate"] as SpendMoonlightEffect).cost, "body": ", ".join(items),
+				"fear": c["gate"] is SpendFearEffect, "clause": true, "lit": c["lit"], "cost": (c["gate"] as SpendMoonlightEffect).cost, "body": ", ".join(items),
 				"items": items})
 	return out
 
@@ -207,6 +207,8 @@ func _group_sentences(group: Array, info: Dictionary, live: bool, inherited: Tar
 		var open: Dictionary = state["clause"]
 		if effect.if_paid and not open.is_empty():
 			var text: String = effect.describe_paid_live(inherited, prior, live_info) if open["lit"] else effect.describe_paid(inherited, prior)
+			if prior != null and prior.unless_paid and not text.is_empty():
+				text += " instead"
 			if not text.is_empty():
 				(open["paid"] as Array[String]).append(text)
 			continue
@@ -251,7 +253,15 @@ func has_spend_gate() -> bool:
 	return effects.any(func(e: CardEffect) -> bool: return e is SpendMoonlightEffect)
 
 
-## The Moonlight the card's spend gate asks (a card has at most one), -1 when it has none: the moon badge on the card.
+## The card's spend gate (a card has at most one), or null.
+func spend_gate() -> SpendMoonlightEffect:
+	for effect: CardEffect in effects:
+		if effect is SpendMoonlightEffect:
+			return effect as SpendMoonlightEffect
+	return null
+
+
+## The Moonlight (or Fear) the card's spend gate asks (a card has at most one), -1 when it has none: the moon badge on the card.
 func spend_cost() -> int:
 	for effect: CardEffect in effects:
 		var gate: SpendMoonlightEffect = effect as SpendMoonlightEffect

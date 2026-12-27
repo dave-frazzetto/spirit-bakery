@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="HauntStatus" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/art/statuses/haunt.png" id="1_50xk7"]
+[ext_resource type="Script" path="res://features/combat/statuses/haunt_status.gd" id="2_4e28q"]
+
+[resource]
+script = ExtResource("2_4e28q")
+id = &"haunt"
+display_name = "Haunt"
+description = "At the start of its turn, loses that much health, ignoring block and Shield, then Haunt halves."
+icon = ExtResource("1_50xk7")
+debuff = true
+persists = true

@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/card_effect.gd" id="1_lq3gv"]
+[ext_resource type="Script" path="res://features/combat/effects/block_effect.gd" id="2_4pbch"]
+[ext_resource type="Script" path="res://core/data_types/card_data.gd" id="3_3i45g"]
+
+[sub_resource type="Resource" id="Resource_r8mxd"]
+script = ExtResource("2_4pbch")
+amount = 3
+target = 1
+
+[resource]
+script = ExtResource("3_3i45g")
+display_name = "Pull Up the Covers"
+description = "Nothing can get you in here."
+kind = 1
+school = 2
+cost = 1
+in_reward_pool = false
+target_rule = 1
+effects = Array[ExtResource("1_lq3gv")]([SubResource("Resource_r8mxd")])

@@ -23,6 +23,8 @@ extends Resource
 ## Lasts until the START of its owner's next turn instead of the end of its turn, like block (Recoil: gained on the witch's
 ## turn, it has to cover the enemies' turn).
 @export var until_next_turn: bool = false
+## Never expires with a turn: it stays until something removes it (Haunt).
+@export var persists: bool = false
 ## How many stacks the owner has. Runtime state, stored so [method duplicate] copies it (clones, previews).
 @export_storage var stacks: int = 1
 

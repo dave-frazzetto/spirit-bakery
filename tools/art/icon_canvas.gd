@@ -39,6 +39,39 @@ func finish() -> Image:
 	return image
 
 
+## A sheet ghost [param height] units tall centred on [param c]: a round head, straight sides and a wavy hem.
+static func ghost(c: Vector2, height: float) -> PackedVector2Array:
+	var k: float = height / 100.0
+	var pts := PackedVector2Array()
+	for i: int in 25:
+		var a: float = PI + PI * i / 24.0
+		pts.append(Vector2(cos(a), sin(a)) * 36.0 + Vector2(0, -14))
+	for p: Vector2 in [Vector2(38, 50), Vector2(25, 38), Vector2(13, 50), Vector2(0, 38), Vector2(-13, 50), Vector2(-25, 38),
+			Vector2(-38, 50)]:
+		pts.append(p)
+	for i: int in pts.size():
+		pts[i] = c + pts[i] * k
+	return pts
+
+
+## Makes every pixel of [param img] either clear or exactly one of [param colours] (the palette rule: no blended edges).
+static func snap(img: Image, colours: Array[Color]) -> void:
+	for y: int in img.get_height():
+		for x: int in img.get_width():
+			var pixel: Color = img.get_pixel(x, y)
+			if pixel.a < 0.5:
+				img.set_pixel(x, y, Color(0, 0, 0, 0))
+				continue
+			var best: Color = colours[0]
+			var best_distance: float = INF
+			for colour: Color in colours:
+				var d: float = Vector3(pixel.r - colour.r, pixel.g - colour.g, pixel.b - colour.b).length_squared()
+				if d < best_distance:
+					best_distance = d
+					best = colour
+			img.set_pixel(x, y, best)
+
+
 static func union(a: PackedVector2Array, b: PackedVector2Array) -> PackedVector2Array:
 	return Geometry2D.merge_polygons(a, b)[0]
 

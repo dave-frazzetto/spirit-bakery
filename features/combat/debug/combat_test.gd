@@ -106,6 +106,12 @@ func get_selected_deck() -> Array[CardData]:
 	return cards
 
 
+## The fight rules of the picked preset (null for Obi's decks).
+func get_selected_rules() -> FamiliarRules:
+	var preset: int = _deck_picker.selected - 2
+	return _preset_decks[preset].rules if preset >= 0 and preset < _preset_decks.size() else null
+
+
 ## Every card of [constant CARD_DIR] for the "All cards" deck: tokens, hexed and hidden cards stay out, inactive cards
 ## are in.
 func _all_cards() -> Array[CardData]:
@@ -126,10 +132,14 @@ func start_fight() -> void:
 	var request := CombatRequest.new()
 	request.encounter = get_selected_encounter()
 	request.deck = get_selected_deck()
+	request.rules = get_selected_rules()
+	if request.rules != null:
+		request.familiar = request.rules.familiar
 	request.max_health = int(_health_box.value)
 	request.health = request.max_health
 	request.rng_seed = int(_seed_box.value)
-	if int(_paw_box.value) > 0:
+	# The Paw is Obi's.
+	if int(_paw_box.value) > 0 and request.rules == null:
 		# The test ignores familiar stars, but can borrow Obi's Paw; sacrificing stays open as without passives.
 		var passives := WitchPassives.new()
 		passives.sacrifice_unlocked = true

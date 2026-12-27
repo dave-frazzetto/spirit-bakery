@@ -52,6 +52,9 @@ enum Condition {
 ## once, when the card is played, and a lit entry fires it on every replay; ACTIVATE shape: "Spend 2: Draw 2 cards"). Put
 ## it after its gate in the card's effect list.
 @export var if_paid: bool = false
+## The other side of [member if_paid]: the effect happens only when the spend gate did NOT pay ("Inflict 3 Haunt. Spend
+## 2 Fear: inflict 5 instead"). Put it after its gate in the card's effect list, before the paid effect.
+@export var unless_paid: bool = false
 ## Moonlight meter: added to the effect's own number (damage per hit, block, Shield, cards...) while the entry is lit
 ## (EMPOWER shape: "Deal 4. Spend 2: +4 damage"). 0 = none.
 @export_range(0, 999, 1, "or_greater") var paid_bonus: int = 0

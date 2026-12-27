@@ -11,6 +11,9 @@ const DEFAULT_PATH := "res://data/ui/keyword_glossary.tres"
 ## The entry shown for a spored card (it never appears in rules text).
 @export var spores_keyword: String = "Spores"
 
+## The entry about the healable part of the HP bar (Oni).
+const GREY_PART_KEYWORD := "Grey part"
+
 static var _default: KeywordGlossary
 
 
@@ -76,6 +79,15 @@ func entries_for(card: CardData, live_info: Dictionary = {}) -> Array[KeywordEnt
 			entry.keyword = "Damage now" if card.effects.any(func(e: CardEffect) -> bool: return e != null and e.deals_damage()) else "Block now"
 			entry.description = formula
 			out.push_front(entry)
+	# A Fear spender says "Spend N Fear": the Fear entry explains it, the Moonlight one would be wrong.
+	if card.spend_gate() is SpendFearEffect:
+		var moon_spend: KeywordEntry = find("Spend")
+		out.erase(moon_spend)
+	# Where a heal is limited to the grey part, a healing card explains it.
+	if bool(live_info.get("heals_recent_only", false)) and card.effects.any(func(e: CardEffect) -> bool: return e is HealEffect):
+		var grey: KeywordEntry = find(GREY_PART_KEYWORD)
+		if grey != null and not out.has(grey):
+			out.append(grey)
 	if card.is_spored():
 		var spores: KeywordEntry = find(spores_keyword)
 		if spores != null and not out.has(spores):
