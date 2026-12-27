@@ -3,7 +3,20 @@ extends Resource
 ## Designer-ordered list of every recipe and ingredient the bakery shows.
 ## Add a recipe by creating its .tres and appending it here.
 
-## Recipes in the order the recipe panel lists them.
+## Every recipe of the game. The spell book lists them by price instead ([method recipes_by_price]); this order breaks its
+## ties and is the one every other screen uses.
 @export var recipes: Array[RecipeData] = []
 ## Ingredients in the order the inventory panel lists them.
 @export var ingredients: Array[IngredientData] = []
+
+
+## The recipes from the cheapest to the dearest by selling price, equal prices in the order of [member recipes]. A new
+## array: the book itself is never reordered.
+func recipes_by_price() -> Array[RecipeData]:
+	var out: Array[RecipeData] = recipes.duplicate()
+	# sort_custom is not stable: equal prices compare by their place in the book.
+	out.sort_custom(func(a: RecipeData, b: RecipeData) -> bool:
+		if a.walk_in_price != b.walk_in_price:
+			return a.walk_in_price < b.walk_in_price
+		return recipes.find(a) < recipes.find(b))
+	return out
