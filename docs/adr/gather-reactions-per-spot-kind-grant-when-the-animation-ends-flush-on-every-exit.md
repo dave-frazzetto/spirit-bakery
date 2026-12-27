@@ -18,6 +18,10 @@ deciders:
 
 Accepted
 
+Amended 2026-12-27: the bolt, the particles and the poof are hard-stepped pixel strips in palette colours, no longer soft
+dots, and the particles are no longer tinted toward the ingredient
+([platform effects](platform-effects-are-hard-stepped-pixel-strips.md)). Timing is unchanged.
+
 ## Context
 
 Trello card #82 asks for an animation when gathering: Obi jumps or shoots magic, the gatherable shakes and disappears once
