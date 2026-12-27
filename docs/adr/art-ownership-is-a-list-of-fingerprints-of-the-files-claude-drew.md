@@ -33,15 +33,20 @@ and nothing covered the icons, portraits or sketches. Git authorship says nothin
 - **Tools never write over the owner** (`tools/art/art_ownership.gd`): the builders skip identical pixels and refuse an
   owner's file. The frame exporter still writes the frames of the owner's `.pxo`, saying so (that is how their change
   reaches the game), and leaves a hand-retouched PNG beside an unchanged drawing of Claude's alone.
-- **`claude_art.gd -- begin` before drawing, `register` after.** `register` also takes brand new files (nothing listed,
-  nothing committed); everything else needs `--owner-asked`.
+- **One step, no open state.** A drawing is finished elsewhere (the scratchpad, `assets/art/_draft/`) and
+  `claude_art.gd -- install <finished> <place>` checks, copies and lists it, all or nothing. A destination must be new
+  or Claude's; a file that exists and is not listed is the owner's, committed or not. `--owner-asked` is the only way
+  over an owner's file. A `begin` / `register` pair was dropped: an entry left open gave lasting permission, and a
+  register step cannot tell Claude's write from the owner's save.
+- **Paths** are resolved (links followed, case as on disk) and refused unless they are a plainly named `.png` or `.pxo`
+  under `assets/art`. In doubt: the owner's, nothing written.
 - **One report**, `tools/art/art_report.gd`, for all the art: missing, Claude's or the owner's.
 - The first list came from the history (`Co-Authored-By: Claude` and the builder scripts); the five first witch projects,
   the portraits, the Strange Creature and the floor tiles are the owner's. `build_floor_tiles.gd` is removed.
 
 ## Consequences
 
-- Claude redrawing its own file without `begin` makes it count as the owner's: the safe side, undone by `--owner-asked`.
+- A file Claude writes straight into its place counts as the owner's: the safe side, undone by `--owner-asked`.
 - The report needs the real files: it stops on Git LFS pointers. `.pxo` files are marked binary so their hashes do not
   depend on the platform.
 - A frame PNG retouched by hand beside the owner's own `.pxo` is replaced by the next export: the `.pxo` is the source.

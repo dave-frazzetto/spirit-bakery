@@ -324,6 +324,8 @@ static func _files_under(dir: String, extensions: PackedStringArray) -> PackedSt
 	var folders: PackedStringArray = DirAccess.get_directories_at(dir)
 	folders.sort()
 	for folder: String in folders:
+		if dir == Ownership.ROOT and folder == Ownership.DRAFTS:
+			continue
 		out.append_array(_files_under(dir.path_join(folder), extensions))
 	return out
 
@@ -367,7 +369,8 @@ func _add(group: String, id: String, expected: Vector2i, texture: Texture2D, png
 
 
 func _status(file: String) -> String:
-	return "Claude" if _art.owner_of(_art.relative(file)) == Ownership.Owner.CLAUDE else "owner"
+	var relative: String = _art.relative(file)
+	return "Claude" if not relative.is_empty() and _art.owner_of(relative) == Ownership.Owner.CLAUDE else "owner"
 
 
 func _row(group: String, id: String, size: Vector2i, status: String, file: String, set_on: String) -> void:

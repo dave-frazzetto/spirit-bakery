@@ -43,10 +43,14 @@ clone run `git lfs pull`.
 (generated frames too) are one piece: a change to either makes it the owner's.
 
 ```sh
-$GODOT --headless --path . -s tools/art/claude_art.gd -- begin <files>      # before drawing over or making a file
-$GODOT --headless --path . -s tools/art/claude_art.gd -- register <files>   # after it
+$GODOT --headless --path . -s tools/art/claude_art.gd -- install <finished> <place> [<finished> <place> ...]
 $GODOT --headless --path . -s tools/art/claude_art.gd -- status <files>
 ```
 
-Refused = the owner's: `--owner-asked` only when the owner asked for that file. The `build_*.gd` scripts, the frame
-exporter and the storyboard scripts check by themselves.
+**A drawing by Claude** is finished outside its place (the scratchpad, or `assets/art/_draft/`, which Godot, git and
+the report ignore: the Pixelorama connector writes only inside `assets/art`) and `install` puts it there: it checks,
+copies and lists in one step, all or nothing. There is no open or pending state. A file written straight into its place
+is not listed, so it counts as the owner's.
+
+Refused = the owner's: `--owner-asked` only when the owner asked for that file. The builders, the frame exporter,
+`new_pxo.gd` and the storyboard scripts go through the same rules by themselves.

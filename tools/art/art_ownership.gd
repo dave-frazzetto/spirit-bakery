@@ -2,51 +2,95 @@ extends RefCounted
 ## Whose every drawing under assets/art is (ADR `art-ownership-is-a-list-of-fingerprints-of-the-files-claude-drew`).
 ## The list holds a content hash of each file Claude drew; a file that no longer matches, or is not listed, is the
 ## owner's and no tool writes over it. A PNG and the `.pxo` it comes from are one piece: a change to either makes
-## the whole piece the owner's. Node-free; the command is `claude_art.gd`, the report `art_report.gd`.
+## the whole piece the owner's. There is no other state, and in doubt the answer is "owner's".
+## Node-free; the command is `claude_art.gd`, the report `art_report.gd`.
 
 ## NEW: no file of the piece exists. LFS_POINTER: the checkout has no real content to compare.
 enum Owner { NEW, CLAUDE, OWNER, LFS_POINTER }
 
 const ROOT := "res://assets/art"
 const LIST_PATH := "res://tools/art/claude_art.txt"
-## The pieces Claude is redrawing right now (`begin` ... `register`): local, never committed.
-const OPEN_PATH := "res://.godot/claude_art_open.txt"
 const EXTENSIONS: PackedStringArray = ["png", "pxo"]
+## Claude's drafts: outside the game and git, never a destination.
+const DRAFTS := "_draft"
 const LFS_HEADER := "version https://git-lfs.github.com/spec/"
 const LFS_HELP := "this checkout holds Git LFS pointers, not the drawings: run `git lfs pull`"
 const LIST_HEADER := "# The drawings Claude made: fingerprint (SHA-256) and file under assets/art. A file that no longer matches is the\n# owner's. Written by tools/art/claude_art.gd and the art builders; never edit by hand.\n"
+const PLAIN_PATH := "\\A([A-Za-z0-9_-][A-Za-z0-9_.-]*/)*[A-Za-z0-9_-][A-Za-z0-9_.-]*\\.(png|pxo)\\z"
+const MAX_LINKS := 16
 
 var _root: String
 var _list_path: String
-var _open_path: String
 ## File (relative to the root) -> fingerprint.
 var _listed: Dictionary[String, String] = {}
-## Piece -> true.
-var _open: Dictionary[String, bool] = {}
-## Says whether a file is already in git's last commit (a test passes its own).
-var is_committed: Callable = _in_last_commit
 
-
-func _init(root: String = ROOT, list_path: String = LIST_PATH, open_path: String = OPEN_PATH) -> void:
+func _init(root: String = ROOT, list_path: String = LIST_PATH) -> void:
 	_root = root.trim_suffix("/")
 	_list_path = list_path
-	_open_path = open_path
 	for line: String in _lines(_list_path):
 		var parts: PackedStringArray = line.split("  ", false, 1)
 		if parts.size() == 2:
 			_listed[parts[1]] = parts[0]
-	for line: String in _lines(_open_path):
-		_open[line] = true
 
 
-## [param path] (res://, from the project root, absolute or already relative) as a path under the root.
+## [param path] (res://, from the project root or absolute) as a path under the root, links followed and spelled as
+## the disk spells it. "" for anything that is not a plainly named .png or .pxo under the root.
 func relative(path: String) -> String:
-	var found: String = path
-	if found.is_absolute_path() and not found.begins_with("res://") and not found.begins_with("user://"):
-		found = ProjectSettings.localize_path(found)
-	for prefix: String in [_root + "/", _root.trim_prefix("res://") + "/"]:
-		found = found.trim_prefix(prefix)
-	return found
+	var full: String = _real(path)
+	var base: String = _real(_root)
+	if full.is_empty() or base.is_empty() or not full.begins_with(base + "/"):
+		return ""
+	var file: String = full.substr(base.length() + 1)
+	return file if RegEx.create_from_string(PLAIN_PATH).search(file) != null else ""
+
+
+## The absolute path with every link resolved and the case of each existing name as on disk ("" when it cannot be
+## told: a link loop, or two names that differ only in case).
+static func _real(path: String) -> String:
+	var full: String = path
+	if not full.is_absolute_path():
+		full = "res://" + full
+	full = ProjectSettings.globalize_path(full).replace("\\", "/")
+	var parts: PackedStringArray = full.split("/", false)
+	var done: String = ""
+	if full.length() > 1 and full[1] == ":":
+		done = parts[0]
+		parts.remove_at(0)
+	var links: int = 0
+	while not parts.is_empty():
+		var part: String = parts[0]
+		parts.remove_at(0)
+		if part == ".":
+			continue
+		if part == "..":
+			done = done.substr(0, maxi(done.rfind("/"), 0))
+			continue
+		var dir := DirAccess.open(done + "/")
+		if dir != null:
+			dir.include_hidden = true
+			var names: PackedStringArray = dir.get_directories() + dir.get_files()
+			if not part in names and (dir.file_exists(part) or dir.dir_exists(part)):
+				var same: PackedStringArray = []
+				for name: String in names:
+					if name.nocasecmp_to(part) == 0:
+						same.append(name)
+				if same.size() == 1:
+					part = same[0]
+				elif not dir.is_link(part):
+					return ""
+			if dir.is_link(part):
+				links += 1
+				var target: String = dir.read_link(part)
+				if links > MAX_LINKS or target.is_empty():
+					return ""
+				var target_parts: PackedStringArray = target.split("/", false)
+				if target.is_absolute_path():
+					done = ""
+				target_parts.append_array(parts)
+				parts = target_parts
+				continue
+		done = done + "/" + part
+	return done
 
 
 ## The piece a file belongs to: its path without extension, except that generated frames belong to the drawing they
@@ -114,55 +158,61 @@ func gone() -> PackedStringArray:
 	return out
 
 
-## True when a tool may write the piece of [param file]: it is new, Claude's, or being redrawn.
-func may_write(file: String) -> bool:
-	return _open.has(piece_of(file)) or owner_of(file) in [Owner.NEW, Owner.CLAUDE]
+## True when a tool may write [param path]: a drawing whose piece is new or Claude's.
+func may_write(path: String) -> bool:
+	var file: String = relative(path)
+	return not file.is_empty() and not file.begins_with(DRAFTS + "/") and owner_of(file) in [Owner.NEW, Owner.CLAUDE]
 
 
-## Call BEFORE redrawing a drawing of Claude's (or drawing a new one). Returns the files refused.
-func begin(files: PackedStringArray, owner_asked: bool = false) -> PackedStringArray:
-	var refused: PackedStringArray = []
-	for file: String in files:
-		if owner_asked or may_write(file):
-			_open[piece_of(file)] = true
+## Copies finished drawings into place and lists them as Claude's: each of [param sources] to the same one of
+## [param targets]. All or nothing: returns why not, empty when everything was installed. [param owner_asked] (the
+## owner asked for these very files) writes over drawings of theirs.
+func install(sources: PackedStringArray, targets: PackedStringArray, owner_asked: bool = false) -> PackedStringArray:
+	var problems: PackedStringArray = []
+	var drawings: Dictionary[String, PackedByteArray] = {}
+	if sources.size() != targets.size() or targets.is_empty():
+		problems.append("give pairs of a finished drawing and its place")
+		return problems
+	for i: int in targets.size():
+		var file: String = relative(targets[i])
+		var source: String = _real(sources[i])
+		var bytes: PackedByteArray = FileAccess.get_file_as_bytes(source) if FileAccess.file_exists(source) else PackedByteArray()
+		if file.is_empty() or file.begins_with(DRAFTS + "/"):
+			problems.append("%s: not a .png or .pxo under assets/art" % targets[i])
+		elif drawings.has(file):
+			problems.append("%s: named twice" % targets[i])
+		elif bytes.is_empty() or source.get_extension() != file.get_extension() \
+				or bytes.slice(0, LFS_HEADER.length()).get_string_from_ascii() == LFS_HEADER:
+			problems.append("%s: no finished .%s drawing there" % [sources[i], file.get_extension()])
+		elif not (owner_asked or may_write(targets[i])):
+			problems.append("%s: the owner's drawing (or its piece is)" % targets[i])
 		else:
-			refused.append(file)
-	_save_open()
-	return refused
-
-
-## Call AFTER drawing: fingerprints every file of each piece. Accepted: a piece opened with `begin`, a brand new one
-## (nothing listed, nothing committed) or one that still matches. Returns the files refused.
-func register(files: PackedStringArray, owner_asked: bool = false) -> PackedStringArray:
-	var refused: PackedStringArray = []
-	for file: String in files:
-		var piece: String = piece_of(file)
-		var members: PackedStringArray = files_of(piece)
-		var pointer: bool = false
-		for member: String in members:
-			pointer = pointer or is_lfs_pointer(member)
-		if members.is_empty() or pointer or not (owner_asked or _open.has(piece) or owner_of(file) == Owner.CLAUDE
-				or _is_brand_new(members)):
-			refused.append(file)
+			drawings[file] = bytes
+	if not problems.is_empty():
+		return problems
+	for file: String in drawings:
+		var at: String = _root.path_join(file)
+		DirAccess.make_dir_recursive_absolute(at.get_base_dir())
+		var writer := FileAccess.open(at, FileAccess.WRITE)
+		if writer == null or not writer.store_buffer(drawings[file]):
+			problems.append("%s: cannot write" % file)
 			continue
-		for listed: String in _listed.keys():
-			if piece_of(listed) == piece:
-				_listed.erase(listed)
-		for member: String in members:
-			_listed[member] = FileAccess.get_sha256(_root.path_join(member))
-		_open.erase(piece)
+		writer.close()
+		_listed[file] = FileAccess.get_sha256(at)
 	_save_list()
-	_save_open()
-	return refused
+	return problems
 
 
 ## Saves a drawing made by script, unless the file is the owner's.
 func save_png(image: Image, path: String) -> Error:
 	var file: String = relative(path)
+	if file.is_empty():
+		push_error("%s: not a drawing under assets/art, nothing written" % path)
+		return ERR_FILE_BAD_PATH
 	if _holds(file, image):
 		return OK
-	if not may_write(file):
-		push_error("%s is the owner's drawing: left alone (tools/art/claude_art.gd -- begin --owner-asked)" % path)
+	if not may_write(path):
+		push_error("%s is the owner's drawing: left alone (claude_art.gd install --owner-asked)" % path)
 		return ERR_FILE_NO_PERMISSION
 	var error: Error = image.save_png(_root.path_join(file))
 	if error == OK:
@@ -171,21 +221,24 @@ func save_png(image: Image, path: String) -> Error:
 
 
 ## Saves a frame exported from a `.pxo`. The frames of the owner's drawing are written too (that is how their change
-## reaches the game); a PNG retouched by hand beside an unchanged drawing of Claude's is not.
+## reaches the game) and stay the owner's; a PNG retouched by hand beside an unchanged drawing of Claude's is not.
 func export_png(image: Image, path: String) -> Error:
 	var file: String = relative(path)
+	if file.is_empty():
+		push_error("%s: not a drawing under assets/art, nothing written" % path)
+		return ERR_FILE_BAD_PATH
 	if _holds(file, image):
 		return OK
 	var piece: String = piece_of(file)
 	var claude_drawing: bool = matches(piece + ".pxo")
-	var ours: bool = _open.has(piece) or (claude_drawing and may_write(file))
-	if FileAccess.file_exists(_root.path_join(file)) and not ours:
-		if claude_drawing:
-			push_error("%s was changed by hand: left alone (put the change in %s.pxo)" % [path, piece])
-			return ERR_FILE_NO_PERMISSION
+	var exists: bool = FileAccess.file_exists(_root.path_join(file))
+	if exists and claude_drawing and not matches(file):
+		push_error("%s was changed by hand: left alone (put the change in %s.pxo)" % [path, piece])
+		return ERR_FILE_NO_PERMISSION
+	if exists and not claude_drawing:
 		print("replaced from %s.pxo: %s" % [piece, path])
 	var error: Error = image.save_png(_root.path_join(file))
-	if error == OK and ours:
+	if error == OK and claude_drawing:
 		_record(file)
 	return error
 
@@ -204,16 +257,11 @@ func _holds(file: String, image: Image) -> bool:
 	return old.get_data() == new.get_data()
 
 
-func _is_brand_new(members: PackedStringArray) -> bool:
-	for member: String in members:
-		if _listed.has(member) or is_committed.call(_root.path_join(member)):
-			return false
-	return true
-
-
-func _in_last_commit(path: String) -> bool:
-	var at: String = ProjectSettings.globalize_path(path)
-	return OS.execute("git", ["-C", at.get_base_dir(), "cat-file", "-e", "HEAD:./" + at.get_file()], [], true) == 0
+## Lists a file one of our writers has just made (it asked [method may_write] first).
+func record(path: String) -> void:
+	var file: String = relative(path)
+	if not file.is_empty():
+		_record(file)
 
 
 func _record(file: String) -> void:
@@ -228,13 +276,6 @@ func _save_list() -> void:
 	for file: String in files:
 		text += "%s  %s\n" % [_listed[file], file]
 	FileAccess.open(_list_path, FileAccess.WRITE).store_string(text)
-
-
-func _save_open() -> void:
-	DirAccess.make_dir_recursive_absolute(_open_path.get_base_dir())
-	var writer := FileAccess.open(_open_path, FileAccess.WRITE)
-	for piece: String in _open:
-		writer.store_line(piece)
 
 
 static func _lines(path: String) -> PackedStringArray:

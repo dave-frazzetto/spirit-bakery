@@ -27,3 +27,6 @@ Thumbs.db
 .vscode/
 .idea/
 __pycache__/
+# Claude's drafts (tools/art/claude_art.gd install)
+/assets/art/_draft/*
+!/assets/art/_draft/.gdignore

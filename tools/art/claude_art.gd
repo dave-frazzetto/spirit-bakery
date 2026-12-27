@@ -1,10 +1,10 @@
 extends SceneTree
 ## The fingerprints of the drawings Claude made (see art_ownership.gd).
-##   $GODOT --headless --path . -s tools/art/claude_art.gd -- begin    <file> ...   before drawing over or making a file
-##   $GODOT --headless --path . -s tools/art/claude_art.gd -- register <file> ...   after drawing it
-##   $GODOT --headless --path . -s tools/art/claude_art.gd -- status   <file> ...   whose it is
-## `--owner-asked`: only when the owner asked for that file, it takes over a drawing of theirs.
-## Good only when it ends with CLAUDE_ART_DONE. Files from the project root, res:// or absolute.
+##   $GODOT --headless --path . -s tools/art/claude_art.gd -- install <finished> <place> [<finished> <place> ...]
+##   $GODOT --headless --path . -s tools/art/claude_art.gd -- status  <file> ...
+## `install` checks, copies and lists in one step, all or nothing; the finished drawing lies anywhere (the scratchpad,
+## assets/art/_draft/). `--owner-asked`: only when the owner asked for that file, it takes over a drawing of theirs.
+## Good only when it ends with CLAUDE_ART_DONE. Paths from the project root, res:// or absolute.
 
 const Ownership := preload("res://tools/art/art_ownership.gd")
 
@@ -12,29 +12,34 @@ const Ownership := preload("res://tools/art/art_ownership.gd")
 func _init() -> void:
 	var args: PackedStringArray = OS.get_cmdline_user_args()
 	var owner_asked: bool = "--owner-asked" in args
-	var files: PackedStringArray = []
-	var art := Ownership.new()
+	var paths: PackedStringArray = []
 	for i: int in range(1, args.size()):
 		if args[i] != "--owner-asked":
-			files.append(art.relative(args[i]))
-	var command: String = args[0] if not args.is_empty() else ""
-	var refused: PackedStringArray = []
-	match command:
-		"begin":
-			refused = art.begin(files, owner_asked)
-		"register":
-			refused = art.register(files, owner_asked)
+			paths.append(args[i])
+	var art := Ownership.new()
+	var problems: PackedStringArray = []
+	match args[0] if not args.is_empty() else "":
+		"install":
+			if paths.size() % 2 != 0 or paths.is_empty():
+				problems.append("install takes pairs: <finished drawing> <its place>")
+			else:
+				var sources: PackedStringArray = []
+				var targets: PackedStringArray = []
+				for i: int in range(0, paths.size(), 2):
+					sources.append(paths[i])
+					targets.append(paths[i + 1])
+				problems = art.install(sources, targets, owner_asked)
 		"status":
-			for file: String in files:
-				print("%s: %s" % [file, Ownership.Owner.keys()[art.owner_of(file)]])
+			for path: String in paths:
+				var file: String = art.relative(path)
+				if file.is_empty():
+					problems.append("%s: not a .png or .pxo under assets/art" % path)
+				else:
+					print("%s: %s" % [file, Ownership.Owner.keys()[art.owner_of(file)]])
 		_:
-			files.clear()
-	if files.is_empty():
-		printerr("CLAUDE_ART_REFUSED: begin|register|status and at least one file under assets/art")
-		quit(1)
-		return
-	for file: String in refused:
-		printerr("CLAUDE_ART_REFUSED: %s is the owner's (or missing, or an LFS pointer)" % file)
-	if refused.is_empty():
+			problems.append("install or status")
+	for problem: String in problems:
+		printerr("CLAUDE_ART_REFUSED: " + problem)
+	if problems.is_empty():
 		print("CLAUDE_ART_DONE")
-	quit(0 if refused.is_empty() else 1)
+	quit(0 if problems.is_empty() else 1)
