@@ -6,6 +6,20 @@ final PR"). Cards are not retuned (ADR `dungeon-balance-targets-a-first-boss-win
 untouched"; cards are designed on the Card Lab page first). Balance numbers come from sims, never from test
 assertions. Each part writes its own report in this folder with the exact commands and numbers.
 
+## Targets and current numbers
+
+- Enemy and star numbers are tuned by the route sim (ADR `dungeon-balance-targets-a-first-boss-win-around-day-6`:
+  `day=N` gives the witch the stars a good player's Obols buy by day N, wells are fed, optionals skipped below half
+  health) so a day-1 run clears about half the combat nodes and the Brood Queen falls in about a third of day-6 runs
+  and half of day-7 runs (measured and accepted: 32% on day 6, 39% on day 7, 9% on day 5 against about 5%)
+- cards are untouched.
+- The bakery economy (recipe amounts and prices, Substance per fight role, gathering amounts by depth, guests,
+  popularity gain, espresso prices, star prices) is tuned by the economy sim (`tests/support/economy_sim.gd`, ADR
+  `the-bakery-economy-is-tuned-by-a-day-by-day-simulation-of-three-player-profiles`, report
+  `docs/balance/economy.md`): days 1-8 for a struggling,
+- an okay and a good player, dungeon run to cafe shift and morning purchases
+- `data/balance/day_progress.tres` is the good player's measured stars, Obols, popularity and upgrades.
+
 ## Baseline (origin/main 44665d19, after PR #214)
 
 - `tests/run_tests.sh` (fast, unit): 1018/1018 passing, 110 scripts, completion line present.
