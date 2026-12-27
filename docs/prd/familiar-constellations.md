@@ -15,6 +15,7 @@ decisions:
   - familiar-stars-are-a-capped-point-currency-bought-with-obols
   - familiar-star-charts-as-data-and-witch-passives-through-the-combat-request
   - obi-s-star-effects-are-per-rank-stardata-fields-summed-into-witchpassives-per-run-state-lives-in-the-saved-runstate
+  - obi-s-moonstruck-star-raises-the-moonlight-cap-per-fight-through-witchpassives
   - bakery-book-overlay-with-sections-and-a-stage
   - day-cycle-rules-in-core-day
   - debug-menu-in-the-main-menu
@@ -46,6 +47,8 @@ obfuscated with a hint, waiting for a later unlock. Charts and stars are designe
 
 > Amended 2026-12-19 (ADR `dungeon-balance-targets-a-first-boss-win-around-day-6`): the chart is trimmed to Obi's Heart plus two branches of three stars, defense (Warm Wick, Kindly Glow, Shelter of Light) and attack (Desperation, Shellbreaker, Blaze); Bone Hoard, Lucky Basket, Keen Eye, Second Wind, Obi's Paw and the two unknown constellations are off the chart (their code stays). Per-rank values are retuned in the star files.
 
+> Amended 2026-12-27 by ADR `obi-s-moonstruck-star-raises-the-moonlight-cap-per-fight-through-witchpassives`: Desperation becomes Moonstruck (same id): max Moonlight instead of low-health damage.
+
 - FR-1 Every familiar may have a star chart (data): a root star, constellations (id, name, revealed, hint) and stars
   (id, name, max rank 1..3, required stars, constellation, position on the chart, effects per rank), and the chart's
   star price tunables (`star_base_price`, `star_price_step`, `cap_fraction`). One `.tres` per
@@ -62,13 +65,13 @@ obfuscated with a hint, waiting for a later unlock. Charts and stars are designe
   press of a gathering spot per rank, added to the spot's first ingredient) -> Keen Eye (+1 free reroll per run per rank,
   one count shared by the Obi level-up card offers and the bone shop stock, a Reroll button on each) -> Second Wind
   (capstone: once per run a lethal hit leaves the witch at 30% / 40% / 50% of max HP by rank, rounded up, at least 1; saved
-  with the run). Might branch (right): Desperation (+15% damage per rank while at or below
-  50% max HP) -> Shellbreaker (+25% damage per rank to an enemy that has Block; shield charges are not pierced) ->
+  with the run). Might branch (right): Moonstruck (+2 / +3 / +4 max Moonlight by rank, so
+  the meter holds 8 / 9 / 10 in dungeon fights; the prologue and the Combat Test ignore it) -> Shellbreaker (+25% damage per rank to an enemy that has Block; shield charges are not pierced) ->
   Obi's Paw (1 use per fight per rank: click or tap Obi's paw button during the player's turn to arm it, the next card
   costs 0 mana but keeps its chain cost and links, Moon-phase Moonlight is still paid, click again to take it back, an
   armed use is lost when the fight ends; the counter shows the uses left and it glows while armed; the Combat Test can
   borrow it; bots and sims ignore it) -> Blaze (capstone: +1 Moonlight per rank at the start of every player turn).
-  Desperation and Shellbreaker percents add into one factor in the damage pipeline and show in the card's "Damage now"
+  Shellbreaker's percent is a factor in the damage pipeline and shows in the card's "Damage now"
   tooltip. All values are per-rank fields of the star data (placeholders). The effects of the stars read from the run
   at its start, and the fight ones through the combat request's witch passives (ADR
   `obi-s-star-effects-are-per-rank-stardata-fields-summed-into-witchpassives-per-run-state-lives-in-the-saved-runstate`).

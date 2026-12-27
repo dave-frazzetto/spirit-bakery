@@ -18,6 +18,10 @@ deciders: []
 Accepted. Builds on `familiar-star-charts-as-data-and-witch-passives-through-the-combat-request` and
 `familiar-stars-are-a-capped-point-currency-bought-with-obols`.
 
+> Amended 2026-12-27 by ADR `obi-s-moonstruck-star-raises-the-moonlight-cap-per-fight-through-witchpassives`: the star
+> `might_desperation` (now "Moonstruck") raises the Moonlight cap instead of low-health damage, with a value per rank that is
+> not linear, like Second Wind. The low-health fields stay unused.
+
 ## Context
 
 The second half of The Lantern adds effects that touch very different places: the fight engine (percent damage, Moonlight,

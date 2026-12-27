@@ -674,7 +674,7 @@ func _start_fight() -> void:
 	_engine.setup_from_request(_request, _settings)
 	_state = CombatViewState.from_engine(_engine)
 	_sequence_column.rules = _engine.sequence
-	_moonlight_meter.set_cap(_engine.settings.moonlight_cap)
+	_moonlight_meter.set_cap(_engine.moonlight_cap())
 	if _engine.uses_fear():
 		# Oni's meter takes the Moonlight meter's place; the once-per-save Moonlight reveal is Obi's.
 		_meter_mode = MoonlightOnboarding.Mode.VISIBLE

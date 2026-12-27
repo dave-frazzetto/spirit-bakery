@@ -140,7 +140,7 @@ func _ready() -> void:
 	_refresh()
 
 
-## The cap shown and the bar's full height ([member CombatSettings.moonlight_cap]; 0 = none).
+## The cap shown and the bar's full height ([method CombatEngine.moonlight_cap], star bonus included; 0 = none).
 func set_cap(cap: int) -> void:
 	_cap = maxi(0, cap)
 	_refresh()

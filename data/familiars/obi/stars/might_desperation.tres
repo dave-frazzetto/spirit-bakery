@@ -5,10 +5,10 @@
 [resource]
 script = ExtResource("1")
 id = &"might_desperation"
-display_name = "Desperation"
+display_name = "Moonstruck"
 max_rank = 3
 requires = Array[StringName]([&"obi_heart"])
 constellation = &"lantern"
 position = Vector2(0.64, 0.52)
-low_health_damage_percent = 20
-low_health_percent = 50
+moonlight_cap_bonus = 2
+moonlight_cap_bonus_per_rank = 1
