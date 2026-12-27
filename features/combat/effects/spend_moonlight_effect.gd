@@ -28,9 +28,9 @@ func apply(ctx: Object) -> void:
 	if entry != null and entry.gate_evaluated:
 		c.paid = entry.gate_paid
 		if not c.paid and not c.replay and not _card_has_base(c):
-			c.fail("Not enough Moonlight")
+			c.fail(_short_text())
 		return
-	var paid_now: bool = c.spend_moonlight(cost)
+	var paid_now: bool = c.source.is_witch and pay(c.engine, entry)
 	if entry != null:
 		entry.gate_evaluated = true
 		entry.gate_paid = paid_now
@@ -40,7 +40,16 @@ func apply(ctx: Object) -> void:
 		c.engine.record(resolved)
 	c.paid = paid_now
 	if not paid_now and not c.replay and not _card_has_base(c):
-		c.fail("Not enough Moonlight")
+		c.fail(_short_text())
+
+
+## Takes the cost from this gate's meter; false and nothing taken when it holds less. [SpendFearEffect] pays with Fear.
+func pay(engine: CombatEngine, entry: SequenceEntry) -> bool:
+	return engine.spend_moonlight(cost, entry)
+
+
+func _short_text() -> String:
+	return "Not enough Moonlight"
 
 
 ## Whether the card resolving has an effect that happens without the gate (so a short meter fizzles quietly).

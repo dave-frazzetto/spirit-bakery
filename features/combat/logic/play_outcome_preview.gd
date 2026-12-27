@@ -79,6 +79,9 @@ var moonlight_needed: int = 0
 var breaks_sequence: bool = false
 ## Locked Moonlight the break would free ([member locked_before] when [member breaks_sequence], else 0).
 var locked_freed: int = 0
+## Oni's Fear before the play and right after it.
+var fear_before: int = 0
+var fear_after: int = 0
 ## The played card's spend gate: [constant SequenceEntry.GATE_NONE] (no gate), [constant SequenceEntry.GATE_LIT]
 ## (it would pay) or [constant SequenceEntry.GATE_UNLIT].
 var gate_state: int = -1
@@ -105,6 +108,7 @@ static func build(real: CombatEngine, sim: CombatEngine, hand_index: int, target
 		preview.enemies.append(outcome)
 		by_sim[sim.enemies[i]] = outcome
 	var start: int = sim.event_log.size()
+	preview.fear_before = sim.fear
 	preview.moonlight_after = sim.moonlight()
 	preview.moonlight_before = sim.moonlight()
 	preview.locked_before = sim.moonlight_locked
@@ -181,6 +185,7 @@ static func build(real: CombatEngine, sim: CombatEngine, hand_index: int, target
 		outcome.shields_after = sim_enemy.shield_charges
 		outcome.asleep_after = sim_enemy.is_alive() and sim_enemy.is_asleep()
 		outcome.tempted_after = sim_enemy.is_alive() and sim_enemy.is_tempted()
+	preview.fear_after = sim.fear
 	preview.witch_health_after = maxi(0, sim.witch.health)
 	preview.witch_block_after = sim.witch.block
 	preview.fight_won = sim.outcome == CombatEngine.Outcome.WON

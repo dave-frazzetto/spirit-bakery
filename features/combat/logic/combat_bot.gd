@@ -6,7 +6,8 @@ extends RefCounted
 ##   copies of a card interchangeable, plus the sacrifices to make first), simulates each on a copy of the fight through the end of the enemy turn and picks
 ##   the best score (kills, enemy health, own health). It cannot peek at the draw order. A plan may aim its first
 ##   play at another enemy (the aim persists, so the whole plan hits it).
-## - RANDOM: uniformly random legal actions (a weak, careless player).
+## - RANDOM: uniformly random legal actions (a weak, careless player), but it only pays health when that makes a card
+##   affordable.
 ## - STRONG: searches whole-turn action sequences on clones with [CombatPlanner] (plays fair: unknown
 ##   draw order, sees intents). Replans whenever a draw changed its hand.
 
@@ -22,6 +23,8 @@ var weight_witch_health: float = 1.3
 var weight_witch_block: float = 0.0
 ## Score of one enemy shield charge (it eats a whole hit; placeholder for slice 4).
 var weight_enemy_shield: float = 4.0
+## Score of one point of Haunt damage still to come, as a share of a point taken now.
+var weight_pending_haunt: float = 0.7
 
 
 func _init(bot_policy: Policy = Policy.GREEDY, rng_seed: int = 1) -> void:
@@ -65,17 +68,33 @@ func _random_turn(engine: CombatEngine) -> void:
 	while same_turn(engine, turn) and guard < 60:
 		guard += 1
 		var actions: Array[CombatAction] = engine.legal_actions()
+		if not engine.health_sacrifice_useful():
+			actions = actions.filter(func(a: CombatAction) -> bool: return a.type != CombatAction.Type.SACRIFICE_HEALTH)
 		var pick: CombatAction = actions[rng.randi_range(0, actions.size() - 1)]
 		match pick.type:
 			CombatAction.Type.PLAY:
 				engine.play_card(pick.hand_index, pick.target)
 			CombatAction.Type.SACRIFICE:
 				engine.sacrifice_card(pick.hand_index)
+			CombatAction.Type.SACRIFICE_HEALTH:
+				_buy_and_play(engine)
 			_:
 				engine.end_turn()
 				return
 	if same_turn(engine, turn):
 		engine.end_turn()
+
+
+## Pays health for a random card it can buy that way and plays it in one go, so no health is paid for nothing.
+func _buy_and_play(engine: CombatEngine) -> void:
+	var reach: int = engine.mana + engine.health_mana_available()
+	var wanted: Array[CardData] = engine.hand.filter(func(c: CardData) -> bool:
+		return engine.live_cost(c) > engine.mana and engine.live_cost(c) <= reach)
+	var card: CardData = wanted[rng.randi_range(0, wanted.size() - 1)]
+	while engine.live_cost(card) > engine.mana:
+		if not engine.sacrifice_health():
+			return
+	engine.play_card(engine.hand.find(card))
 
 
 func _strong_turn(engine: CombatEngine) -> void:
@@ -89,9 +108,12 @@ func _strong_turn(engine: CombatEngine) -> void:
 		for step: Dictionary in plan:
 			var card: CardData = step["card"]
 			var index: int = engine.hand.find(card)
-			if index < 0:
+			if int(step["type"]) == CombatAction.Type.SACRIFICE_HEALTH:
+				if not engine.sacrifice_health():
+					break
+			elif index < 0:
 				break
-			if int(step["type"]) == CombatAction.Type.PLAY:
+			elif int(step["type"]) == CombatAction.Type.PLAY:
 				if not engine.play_card(index, CombatPlanner.target_of(engine, step)):
 					break
 			else:
@@ -138,6 +160,14 @@ func _execute(engine: CombatEngine, sacs: Array[CardData], plays: Array[CardData
 		var index: int = engine.hand.find(card)
 		if index < 0:
 			return false
+		# Health buys the missing mana, only when it is enough for this card.
+		var cost: int = engine.live_cost(card)
+		if cost > engine.mana and cost <= engine.mana + engine.health_mana_available():
+			while same_turn(engine, turn) and engine.live_cost(card) > engine.mana and engine.sacrifice_health():
+				pass
+			if not same_turn(engine, turn):
+				return true
+			index = engine.hand.find(card)
 		var aim_at: Combatant = engine.enemies[target] if target >= 0 and target < engine.enemies.size() else null
 		if not engine.play_card(index, aim_at):
 			return false
@@ -259,6 +289,7 @@ func _evaluate(engine: CombatEngine, sacs: Array[CardData], plays: Array[CardDat
 	for foe: Combatant in sim.enemies:
 		score -= weight_enemy_health * foe.health + weight_enemy_block * foe.block \
 				+ weight_enemy_shield * weight_enemy_health * foe.shield_charges
+		score += weight_pending_haunt * weight_enemy_health * HauntStatus.pending_on(foe)
 	score += 25.0 * sim.fallen.size()
 	# Tie-break: with a full mana pool every turn, a hand of cards that change nothing the score sees (draws,
 	# block against an enemy that never attacks) would otherwise sit in hand forever. Playing cycles the hand.

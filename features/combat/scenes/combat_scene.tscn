@@ -5,6 +5,7 @@
 [ext_resource type="PackedScene" path="res://features/combat/scenes/sequence_column.tscn" id="3"]
 [ext_resource type="PackedScene" path="res://features/combat/scenes/mana_pool.tscn" id="4"]
 [ext_resource type="PackedScene" path="res://features/combat/scenes/moonlight_meter.tscn" id="moon_meter"]
+[ext_resource type="PackedScene" path="res://features/combat/scenes/fear_meter.tscn" id="fear_meter"]
 [ext_resource type="PackedScene" path="res://features/combat/scenes/pile_viewer.tscn" id="5"]
 [ext_resource type="Script" path="res://features/combat/scenes/drag_controller.gd" id="6"]
 [ext_resource type="Resource" path="res://data/encounters/mite_pair.tres" id="7"]
@@ -81,6 +82,17 @@ offset_bottom = -310.0
 
 [node name="MoonlightMeter" parent="." instance=ExtResource("moon_meter")]
 unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = -1
+anchor_bottom = 1.0
+offset_left = 276.0
+offset_top = 96.0
+offset_right = 360.0
+offset_bottom = -310.0
+
+[node name="FearMeter" parent="." instance=ExtResource("fear_meter")]
+unique_name_in_owner = true
+visible = false
 layout_mode = 1
 anchors_preset = -1
 anchor_bottom = 1.0
