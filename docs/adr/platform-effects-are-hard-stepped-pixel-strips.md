@@ -42,7 +42,7 @@ interface and keep it.
 - **No tint**: leaves are always green and chips always wood. They no longer lean toward the ingredient's colour, which
   made colours outside the palette; the icons flying to the bag say what was found.
 - The strips are set in `data/combat/cast_settings.tres` and `data/dungeon/gather_fx_settings.tres`. Today's are stand-ins
-  drawn by `tools/art/build_effect_strips.gd` into `assets/art/dungeon/placeholder/effects/`; `tools/art/dungeon_art_report.gd`
+  drawn by `tools/art/build_effect_strips.gd` into `assets/art/dungeon/effects/`; `tools/art/art_report.gd`
   lists them.
 - Timing, particle counts, speeds and sounds do not change.
 

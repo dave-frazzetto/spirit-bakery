@@ -47,18 +47,18 @@ see-through while it hides the witch, a fighter, or a near enemy, gathering spot
 `world/PillarSight`, `data/dungeon/see_through_settings.tres`). `tools/rooms/inner_walls_probe.gd` photographs them
 (`?part=rooms`, `walls`, `sight`, `fights`, `one`, `short`, `other`).
 
-The wall and pillar pieces (`tools/art/build_inner_walls.gd`) and the twelve floor tiles (`tools/art/build_floor_tiles.gd`)
-are stand-ins drawn by script into `assets/art/dungeon/placeholder/`.
-A drawing in a `placeholder` folder counts as still to be drawn. Every drawing uses only the palette
+The wall and pillar pieces are drawn by script (`tools/art/build_inner_walls.gd`); the twelve floor tiles were retouched
+by hand. Whose each drawing is comes from `tools/art/claude_art.txt`, and how to swap one is in
+[tools/art/README.md](../../tools/art/README.md). Every drawing uses only the palette
 `concept_art/color_palette/spirit-bakery.gpl` (the report warns otherwise).
 
-To replace a placeholder:
+To replace a drawing:
 
 1. List what is left, with each drawing's size, file and property:
-   `$GODOT --headless --path . -s tools/art/dungeon_art_report.gd -- --missing`
-2. Draw at 32 pixels per metre and save the PNG at the listed path (`assets/art/dungeon/{gates,floor,walls,props}/`, never in
-   `placeholder/`).
-3. Set it as `texture` on the listed resource in the Inspector. No code.
+   `$GODOT --headless --path . -s tools/art/art_report.gd -- --missing`
+2. Draw at 32 pixels per metre and save the PNG over the listed file (a `missing` one: at the listed path,
+   `assets/art/dungeon/{gates,floor,walls,props}/`).
+3. Only for a `missing` one: set it as `texture` on the listed resource in the Inspector. No code.
 
 A drawing keeps its own pixel size (it is never scaled, base floor tiles excepted). Art on the platform is a flat, unlit pixel sprite in the 3D
 world: light painted from the top left, no mirroring once each side is drawn, glows are sprites, characters never tinted

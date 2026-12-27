@@ -1,11 +1,12 @@
 extends SceneTree
 ## Draws the stand-in glows of the dungeon (Trello #130): strips of see-through halos and floor pools in two or three hard steps
-## of one palette ramp, at 32 pixels per metre, into assets/art/dungeon/placeholder/glow/. A finished drawing is saved in
+## of one palette ramp, at 32 pixels per metre, into assets/art/dungeon/glow/. A finished drawing is saved in
 ## assets/art/dungeon/glow/ and set on the [GlowLook] in data/dungeon/scenery/glows/.
 ##   $GODOT --headless --path . -s tools/art/build_glows.gd   (then --import)
 
+const Ownership := preload("res://tools/art/art_ownership.gd")
 const ArtPalette := preload("res://tools/art/art_palette.gd")
-const OUT := "res://assets/art/dungeon/placeholder/glow/"
+const OUT := "res://assets/art/dungeon/glow/"
 const FRAMES := 4
 ## From the edge to the middle: how far each step reaches (share of the glow) and its opacity.
 const HALO_STEPS: Array[Vector2] = [Vector2(1.0, 0.13), Vector2(0.7, 0.24), Vector2(0.42, 0.34)]
@@ -65,5 +66,5 @@ func _strip(glow: Array, reach: int, steps: Array[Vector2], file: String) -> voi
 						colour.a = steps[step].y
 						image.set_pixel(frame * half.x * 2 + x, y, colour)
 						break
-	var error: Error = image.save_png(OUT + file + ".png")
+	var error: Error = Ownership.new().save_png(image, OUT + file + ".png")
 	print("%s: %s" % [file, "ok %s" % image.get_size() if error == OK else error_string(error)])

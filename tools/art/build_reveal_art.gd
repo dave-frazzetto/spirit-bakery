@@ -8,6 +8,7 @@ extends SceneTree
 ##   assets/art/reveal/fog_noise.png      seamless grey noise for fog.gdshader
 ## Run: $GODOT --headless --path . -s tools/art/build_reveal_art.gd   (then --import so Godot picks the PNGs up)
 
+const Ownership := preload("res://tools/art/art_ownership.gd")
 const Canvas := preload("res://tools/art/icon_canvas.gd")
 
 const CARD := Vector2(504, 700)
@@ -35,7 +36,7 @@ func _init() -> void:
 
 func _save(path: String, image: Image) -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(path.get_base_dir()))
-	var error: Error = image.save_png(path)
+	var error: Error = Ownership.new().save_png(image, path)
 	print("%s: %s" % [path, "ok" if error == OK else error_string(error)])
 
 

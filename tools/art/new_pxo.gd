@@ -4,6 +4,7 @@ extends SceneTree
 ##   $GODOT --headless --path . -s tools/art/new_pxo.gd -- <new .pxo> <frame1.png> [frame2.png ...] [--tag=idle:1-4 ...]
 ## Good only when it ends with NEW_PXO_DONE. Paths from the project root or absolute.
 
+const Ownership := preload("res://tools/art/art_ownership.gd")
 const FPS := 6.0
 const TAG_COLOUR := "808080"
 
@@ -48,7 +49,13 @@ func _make() -> String:
 	for tag: Dictionary in tags:
 		if tag.from < 1 or tag.from > tag.to or tag.to > frames.size():
 			return "tag %s is outside the %d frames" % [tag.name, frames.size()]
-	return _write(target, frames, tags)
+	# A project under assets/art is listed as Claude's, unless it joins a drawing of the owner's.
+	var art := Ownership.new()
+	var list: bool = art.may_write(target)
+	var problem: String = _write(target, frames, tags)
+	if problem.is_empty() and list:
+		art.record(target)
+	return problem
 
 
 func _write(target: String, frames: Array[Image], tags: Array[Dictionary]) -> String:

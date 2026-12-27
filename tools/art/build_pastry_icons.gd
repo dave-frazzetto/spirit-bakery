@@ -5,6 +5,7 @@ extends SceneTree
 ## icon_canvas.gd.
 ## Run: $GODOT --headless --path . -s tools/art/build_pastry_icons.gd   (then --import so Godot picks the PNGs up)
 
+const Ownership := preload("res://tools/art/art_ownership.gd")
 const Canvas := preload("res://tools/art/icon_canvas.gd")
 const ArtPalette := preload("res://tools/art/art_palette.gd")
 
@@ -26,7 +27,7 @@ func _init() -> void:
 	for id: String in icons:
 		var image: Image = icons[id]
 		var path: String = OUT_DIR + id + ".png"
-		var error: Error = image.save_png(path)
+		var error: Error = Ownership.new().save_png(image, path)
 		print("%s: %s" % [path, "ok" if error == OK else error_string(error)])
 	quit()
 

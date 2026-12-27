@@ -4,6 +4,7 @@ extends SceneTree
 ## (espresso below, steamed milk and foam on top). Drawn at SUPERSAMPLE x size, then scaled down for smooth edges.
 ## Run: $GODOT --headless --path . -s tools/art/build_drink_icons.gd   (then --import so Godot picks the PNGs up)
 
+const Ownership := preload("res://tools/art/art_ownership.gd")
 const OUT_DIR := "res://assets/art/drinks/"
 const SIZE := 128
 const SUPERSAMPLE := 4
@@ -31,7 +32,7 @@ func _init() -> void:
 		var spec: Array = DRINKS[id]
 		var image: Image = _draw_cup(spec[0], spec[1])
 		var path: String = OUT_DIR + id + ".png"
-		var error: Error = image.save_png(path)
+		var error: Error = Ownership.new().save_png(image, path)
 		print("%s: %s" % [path, "ok" if error == OK else error_string(error)])
 	quit()
 

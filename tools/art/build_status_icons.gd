@@ -9,6 +9,7 @@ extends SceneTree
 const OUT_DIR := "res://assets/art/statuses/"
 const SIZE := 128
 const SUPERSAMPLE := 4
+const Ownership := preload("res://tools/art/art_ownership.gd")
 const Canvas := preload("res://tools/art/icon_canvas.gd")
 const ArtPalette := preload("res://tools/art/art_palette.gd")
 
@@ -51,7 +52,7 @@ func _init() -> void:
 			continue
 		var draw: Callable = icons[id]
 		var image: Image = draw.call()
-		var error: Error = image.save_png(path)
+		var error: Error = Ownership.new().save_png(image, path)
 		print("%s: %s" % [path, "ok" if error == OK else error_string(error)])
 	quit()
 

@@ -3,6 +3,7 @@ extends SceneTree
 ## assets/art/ui/fear_glyph.png, white with a dark outline from the project palette so a view can tint it.
 ## Run: $GODOT --headless --path . -s tools/art/build_fear_glyph.gd   (then --import so Godot picks the PNG up)
 
+const Ownership := preload("res://tools/art/art_ownership.gd")
 const Canvas := preload("res://tools/art/icon_canvas.gd")
 const ArtPalette := preload("res://tools/art/art_palette.gd")
 const PATH := "res://assets/art/ui/fear_glyph.png"
@@ -20,6 +21,6 @@ func _init() -> void:
 	var image: Image = canvas.finish()
 	image.resize(PX, PX, Image.INTERPOLATE_LANCZOS)
 	Canvas.snap(image, [body, line])
-	var error: Error = image.save_png(PATH)
+	var error: Error = Ownership.new().save_png(image, PATH)
 	print("%s: %s" % [PATH, "ok" if error == OK else error_string(error)])
 	quit()

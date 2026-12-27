@@ -1,7 +1,9 @@
 # Character and enemy frames
 
 Characters and enemies are drawn by hand in Pixelorama, frame by frame, at 32 px per metre. This tool exports the
-frames the game plays. It only reads the `.pxo` files: they are the source of truth and are retouched by hand.
+frames the game plays. It only reads the `.pxo` files: they are the source of truth and are retouched by hand. Its PNGs go through
+`../art_ownership.gd`: a frame retouched by hand beside an unchanged drawing of Claude's is left alone (see
+[../README.md](../README.md)).
 
 Two layouts, told apart by where the id's folder is: a walking character (the witch: one project per direction,
 ADR `the-witch-is-drawn-in-all-eight-directions-and-never-mirrored`) and an enemy (one project, one tag per

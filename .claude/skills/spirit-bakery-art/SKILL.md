@@ -43,9 +43,9 @@ is for, and it changes. Never copy its values here, into a script or into a note
 
 ## Sizes and places
 
-Sizes are one frame, in pixels. For the dungeon the report is the truth, not this table:
-`$GODOT --headless --path . -s tools/art/dungeon_art_report.gd` prints every piece's size, the file to save and the
-property to set it on.
+Sizes are one frame, in pixels. The report is the truth, not this table:
+`$GODOT --headless --path . -s tools/art/art_report.gd` prints every piece's size, the file to save and where it is
+set, and whose it is.
 
 | Kind | Size | Where | Goes into the game |
 | --- | --- | --- | --- |
@@ -62,9 +62,7 @@ property to set it on.
 
 - An enemy needs the tags `idle`, `attack`, `hit` and `death`; a character `idle` and `walk`. See
   `tools/art/character_frames/README.md`. Its `frames/` folders are generated: never draw there.
-- A folder named `placeholder` holds stand-ins made by script. A finished drawing is saved outside it.
 - Keep the `.pxo` beside its PNG. PNGs under `assets/` go through Git LFS (`git lfs status` before committing).
-- The floor tiles were retouched by hand: do not run `tools/art/build_floor_tiles.gd`, it writes over them.
 
 ## References: look before drawing
 
@@ -80,21 +78,31 @@ light edge on the upper left, big plain areas, few details, a readable outline a
 
 ## Never over the owner's work
 
-The owner retouches `.pxo` files by hand and they are the source of truth.
+The owner retouches drawings by hand and swaps one by saving over it. Whose a file is comes from
+`tools/art/claude_art.txt`, a fingerprint of every file you drew: listed and unchanged is yours, anything else is the
+owner's. A PNG and its `.pxo` (generated frames too) are one piece. See `tools/art/README.md`.
 
-- An existing `.pxo` or PNG that you did not make in this task is only read. Changing one needs the owner's word for that
-  file; otherwise save beside it under a new name (`bone_pile_v2.pxo`) and say so.
+- **Never draw into the file's place.** Finish the drawing in the scratchpad (connector: `assets/art/_draft/`), then
+  `$GODOT --headless --path . -s tools/art/claude_art.gd -- install <finished> <place> [...]` (all the files of a piece
+  in one call, the `.pxo` and its PNG). It checks, copies and lists in one step. A refusal means the file is the
+  owner's: install under a new name (`bone_pile_v2.pxo`) and say so. `--owner-asked` only when the owner asked for that
+  file. Delete your drafts afterwards.
+- Never edit the list by hand.
 - Through the connector: `open_project` opens a copy, and `save_project` / `export_png` refuse to replace a file the
-  connector did not write itself. Take a refusal as an answer: a new name, not a deleted file.
+  connector did not write itself. Take a refusal as an answer: a new name, not a deleted file. Save and export into
+  `assets/art/_draft/`, then `install`.
 - By script: draw the frames as PNGs in the scratchpad, then make the project with
   `$GODOT --headless --path . -s tools/art/new_pxo.gd -- <new .pxo> <frame1.png> [...] [--tag=idle:1-4]`.
-  It refuses a name that exists and ends with `NEW_PXO_DONE`. Never write a `.pxo` any other way.
+  It refuses a name that exists and ends with `NEW_PXO_DONE` (under `assets/art` it lists a new project as yours; to
+  replace one of yours, make it in the scratchpad and `install` it). Never write a `.pxo` any other way.
+- A new art builder writes through `ArtOwnership.save_png` (`tools/art/art_ownership.gd`), never `Image.save_png`.
 
 ## With the connector
 
 `status`, then `new_project` at the true size, one layer per part, `draw_grid` (rows of characters, one per pixel, with
 palette names as colours), `view` after each step and correct what you see, `save_project`, `export_png`. Every change is
-one undo step in Pixelorama. Only projects made or opened through the connector can be changed.
+one undo step in Pixelorama. Only projects made or opened through the connector can be changed. `save_project` and
+`export_png` go to `assets/art/_draft/`; `install` puts them in place.
 
 ## The check that ends every drawing
 

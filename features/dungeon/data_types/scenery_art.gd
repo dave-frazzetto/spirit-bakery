@@ -3,10 +3,7 @@ class_name SceneryArt
 extends Resource
 ## One replaceable drawing of the dungeon's flat scenery, at a fixed size in pixels. With no [member texture] it
 ## is drawn as a plain labelled placeholder box; setting the texture (Inspector) is all it takes to replace it.
-## A drawing kept in a `placeholder` folder is a stand-in made by script, still to be drawn by hand.
-
-## Folder name that marks a drawing as a stand-in.
-const STAND_IN_FOLDER := "/placeholder/"
+## Whose the drawing is (the owner's or Claude's) is `tools/art/claude_art.txt`, never where it is kept.
 
 ## Pixel density of every dungeon drawing: a floor square of 1 m is 32x32 pixels.
 const PIXELS_PER_METRE := 32
@@ -28,16 +25,6 @@ const PIXELS_PER_METRE := 32
 ## True while there is no drawing.
 func is_placeholder() -> bool:
 	return texture == null
-
-
-## True when the drawing is a stand-in made by script (it lives in a `placeholder` folder).
-func is_stand_in() -> bool:
-	return texture != null and texture.resource_path.contains(STAND_IN_FOLDER)
-
-
-## True while a hand-made drawing is still owed: nothing drawn, or only a stand-in.
-func needs_art() -> bool:
-	return texture == null or is_stand_in()
 
 
 ## The drawing's own size, or [member size_px] for a placeholder. Pixel art is never rescaled.
