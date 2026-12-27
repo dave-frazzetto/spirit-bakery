@@ -44,6 +44,8 @@ Planned for the later slices, recorded here so the whole is one decision:
 [dungeon scenery is flat drawings](dungeon-scenery-is-flat-pixel-drawings-on-the-3d-ground-with-the-walls-kept-as-invisible-collision.md):
 a door's gate drawing fades when it hides an actor; the door's map icon and the pentagram never
 do. Edge walls are no longer drawn, so they are not fade units; inner walls still are.
+[Giant pillars](inner-walls-are-flat-drawn-pieces-and-big-blocks-are-giant-pillars-that-turn-see-through.md)
+turn see-through in every formation, and while exploring.
 
 ## Consequences
 

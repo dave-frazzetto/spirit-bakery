@@ -1,0 +1,21 @@
+class_name SeeThroughSettings
+extends Resource
+## When a giant pillar of the dungeon turns see-through, and how much. Its foot always stays solid.
+
+## How solid a see-through pillar still is (0 = gone, 1 = solid).
+@export_range(0.0, 1.0, 0.01) var alpha: float = 0.22
+## Seconds it takes to turn see-through, and to come back.
+@export_range(0.0, 2.0, 0.01) var fade_out_seconds: float = 0.2
+@export_range(0.0, 2.0, 0.01) var fade_in_seconds: float = 0.4
+## Seconds a pillar stays see-through after it hides nothing any more (against flicker).
+@export_range(0.0, 3.0, 0.05) var hold_seconds: float = 0.3
+## Seconds between two looks at what is hidden. Higher = cheaper, later to react.
+@export_range(0.02, 1.0, 0.01) var check_seconds: float = 0.1
+## An enemy, a gathering spot, a feature or a door counts only while the witch is this near to it, in metres.
+@export_range(0.0, 40.0, 0.5) var near_metres: float = 7.0
+## Metres a pillar is grown by when testing whether it hides something.
+@export_range(0.0, 1.0, 0.01) var inflate: float = 0.1
+## How many of a thing's nine sample points must be hidden for the pillar to turn see-through.
+@export_range(1, 9) var min_samples: int = 2
+## A pillar this close to the camera turns see-through too, in metres: it would fill the view.
+@export_range(0.0, 5.0, 0.1) var camera_clearance: float = 0.8

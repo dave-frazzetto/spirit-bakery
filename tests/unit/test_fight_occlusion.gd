@@ -51,6 +51,14 @@ func test_candidate_containing_the_feet_is_ignored() -> void:
 	assert_eq(_run(cands), [])
 
 
+func test_a_prop_touching_the_feet_hides_only_when_it_says_so() -> void:
+	# A tall pillar right against the actor, on the camera's side.
+	var cands: Array[FightOcclusion.Candidate] = [_box(Vector3(0, 5, 0.55), Vector3(1.0, 10, 1.0))]
+	assert_eq(_run(cands), [])
+	cands[0].counts_when_touched = true
+	assert_eq(_run(cands), [0])
+
+
 func test_rotated_wall_uses_its_oriented_box() -> void:
 	# A thin wall 6 m long, turned 45 degrees and placed beside the line: its world box reaches the line, the wall does not.
 	var xf := Transform3D(Basis(Vector3.UP, deg_to_rad(45.0)), Vector3(2.7, 0, 5))
