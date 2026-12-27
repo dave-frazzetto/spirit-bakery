@@ -29,6 +29,8 @@ var low_health_percent: int = 50
 var block_breaker_percent: int = 0
 var paw_uses: int = 0
 var turn_moonlight: int = 0
+## Added to the most Moonlight the meter holds in a fight.
+var moonlight_cap_bonus: int = 0
 ## Second Wind's percent (the best one of the ranked stars), 0 = none.
 var second_wind_percent: int = 0
 
@@ -70,7 +72,8 @@ static func reset_overrides() -> void:
 	roster_override = null
 
 
-## Adds [param star]'s effects at [param rank] (per-rank values times the rank).
+## Adds [param star]'s effects at [param rank] (per-rank values times the rank; max Moonlight and Second Wind have
+## their own value per rank, [method StarData.moonlight_cap_at], [method StarData.second_wind_at]).
 func add_star(star: StarData, rank: int = 1) -> void:
 	sacrifice_unlocked = sacrifice_unlocked or star.unlocks_sacrifice
 	max_health_bonus += star.max_health_bonus * rank
@@ -85,6 +88,7 @@ func add_star(star: StarData, rank: int = 1) -> void:
 	block_breaker_percent += star.block_breaker_percent * rank
 	paw_uses += star.paw_uses * rank
 	turn_moonlight += star.turn_moonlight * rank
+	moonlight_cap_bonus += star.moonlight_cap_at(rank)
 	second_wind_percent = maxi(second_wind_percent, star.second_wind_at(rank))
 
 
@@ -99,5 +103,6 @@ func to_witch_passives(second_wind_spent: bool = false) -> WitchPassives:
 	passives.block_breaker_percent = block_breaker_percent
 	passives.paw_uses = paw_uses
 	passives.turn_moonlight = turn_moonlight
+	passives.moonlight_cap_bonus = moonlight_cap_bonus
 	passives.second_wind_percent = 0 if second_wind_spent else second_wind_percent
 	return passives

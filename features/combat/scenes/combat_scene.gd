@@ -658,7 +658,7 @@ func _start_fight() -> void:
 	_engine.setup_from_request(_request, _settings)
 	_state = CombatViewState.from_engine(_engine)
 	_sequence_column.rules = _engine.sequence
-	_moonlight_meter.set_cap(_engine.settings.moonlight_cap)
+	_moonlight_meter.set_cap(_engine.moonlight_cap())
 	_build_battlefield()
 	_build_obi_juice()
 	_build_paw_button()

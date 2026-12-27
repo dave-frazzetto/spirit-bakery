@@ -41,7 +41,7 @@ var paw_armed: bool = false
 var second_wind_used: bool = false
 ## LOCKED Moonlight (the reserve meter, ADR moonlight-is-a-reserve-meter-...): what the spenders and Moon-phase links of
 ## the current sequence paid. The Moonlight itself is spent; what stays locked is its room in the meter: free
-## ([method moonlight]) plus locked never passes [member CombatSettings.moonlight_cap]. Each entry's share is
+## ([method moonlight]) plus locked never passes [method moonlight_cap]. Each entry's share is
 ## [member SequenceEntry.locked]; an entry leaving the sequence frees it, a break frees the locked room, the end of the
 ## turn empties the whole meter. MOONLIGHT_LOCKED tells the view.
 var moonlight_locked: int = 0
@@ -560,8 +560,8 @@ func _record_paw(text: String) -> void:
 	record(event)
 
 
-## Extra damage percent the witch's stars add to a hit on [param target] right now: Desperation (while she is at or
-## below its share of max HP) plus Shellbreaker (the target has Block). Added together, then one factor in
+## Extra damage percent the witch's stars add to a hit on [param target] right now: the low-health percent (while she is
+## at or below its share of max HP; no star on the chart gives it today) plus Shellbreaker (the target has Block). Added together, then one factor in
 ## [method DamageCalc.hit].
 func witch_damage_percent(target: Combatant) -> int:
 	if witch_passives == null or witch == null:
@@ -574,13 +574,13 @@ func witch_damage_percent(target: Combatant) -> int:
 	return percent
 
 
-## Whether the witch is at or below Desperation's share of her max HP.
+## Whether the witch is at or below the share of her max HP the low-health percent asks.
 func is_low_health() -> bool:
 	return witch_passives != null and witch.health * 100 <= witch.max_health * witch_passives.low_health_percent
 
 
 ## Lines the "Damage now" tooltip adds for the percent bonuses of her stars ([method CardData.get_live_formula]):
-## Desperation while it applies, Shellbreaker whenever she has it (it depends on the target).
+## the low-health percent while it applies, Shellbreaker whenever she has it (it depends on the target).
 func damage_notes() -> Array[String]:
 	var notes: Array[String] = []
 	if witch_passives == null:
@@ -859,11 +859,21 @@ func moonlight() -> int:
 	return status.stacks if status != null else 0
 
 
+## The most Moonlight the reserve meter holds in this fight, free plus locked: the settings' cap plus the witch's star
+## bonus ([member WitchPassives.moonlight_cap_bonus]). 0 = no cap, whatever the bonus. The meter view and the room read
+## this, never the setting alone.
+func moonlight_cap() -> int:
+	if settings == null or settings.moonlight_cap <= 0:
+		return 0
+	return settings.moonlight_cap + (maxi(0, witch_passives.moonlight_cap_bonus) if witch_passives != null else 0)
+
+
 ## Room left in the reserve meter: the cap minus free and locked Moonlight (a large number when there is no cap).
 func moonlight_room() -> int:
-	if settings == null or settings.moonlight_cap <= 0:
+	var cap: int = moonlight_cap()
+	if cap <= 0:
 		return 1 << 30
-	return maxi(0, settings.moonlight_cap - moonlight() - moonlight_locked)
+	return maxi(0, cap - moonlight() - moonlight_locked)
 
 
 ## The witch gains [param amount] Moonlight through the normal status path (STATUS_APPLIED, amount = stacks after).

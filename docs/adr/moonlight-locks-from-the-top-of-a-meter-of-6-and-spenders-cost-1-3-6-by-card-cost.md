@@ -22,6 +22,9 @@ stay as they are.
 Amended 2026-12-26 (Trello card 124, owner decision): 1 / 3 / 6 is the DEFAULT price, not a rule every card follows.
 See "Amendment" below; it replaces what the Decision says about every card asking that price and about hexed spenders.
 
+> Amended 2026-12-27 by ADR `obi-s-moonstruck-star-raises-the-moonlight-cap-per-fight-through-witchpassives`: Obi's
+> star raises the cap to 8 / 9 / 10 for a fight; the setting stays 6, and with the star one Spend 6 no longer fills the ceiling.
+
 ## Context
 
 Two Trello cards (2026-12-25). Paying turned the bottom of the bar silver, which reads as "something is stored there";
