@@ -1,14 +1,14 @@
-[gd_resource type="Resource" script_class="CardData" format=3]
+[gd_resource type="Resource" script_class="CardData" format=3 uid="uid://b3j5s8d2mjehy"]
 
-[ext_resource type="Script" path="res://core/data_types/card_effect.gd" id="1_546fc"]
-[ext_resource type="Script" path="res://features/combat/effects/spend_moonlight_effect.gd" id="2_frulu"]
-[ext_resource type="Script" path="res://features/combat/effects/damage_effect.gd" id="3_nyq46"]
-[ext_resource type="Script" path="res://features/combat/effects/lose_block_effect.gd" id="4_q74wk"]
-[ext_resource type="Script" path="res://core/data_types/card_data.gd" id="5_5hiq0"]
+[ext_resource type="Script" uid="uid://bw6oohpl6s4ck" path="res://core/data_types/card_effect.gd" id="1_546fc"]
+[ext_resource type="Script" uid="uid://b7qtmbag5uw3t" path="res://features/combat/effects/spend_moonlight_effect.gd" id="2_frulu"]
+[ext_resource type="Script" uid="uid://b4hvu6grv0is4" path="res://features/combat/effects/damage_effect.gd" id="3_nyq46"]
+[ext_resource type="Script" uid="uid://yvw087olxey0" path="res://features/combat/effects/lose_block_effect.gd" id="4_q74wk"]
+[ext_resource type="Script" uid="uid://1bxgs700imir" path="res://core/data_types/card_data.gd" id="5_5hiq0"]
 
 [sub_resource type="Resource" id="Resource_546fc"]
 script = ExtResource("2_frulu")
-cost = 6
+cost = 4
 target = 1
 
 [sub_resource type="Resource" id="Resource_frulu"]
@@ -16,12 +16,11 @@ script = ExtResource("3_nyq46")
 amount = 0
 bonus_per = 9
 bonus_amount = 2
-if_paid = true
 
 [sub_resource type="Resource" id="Resource_nyq46"]
 script = ExtResource("4_q74wk")
 target = 1
-if_paid = true
+unless_paid = true
 
 [resource]
 script = ExtResource("5_5hiq0")

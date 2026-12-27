@@ -1,10 +1,10 @@
-[gd_resource type="Resource" script_class="CardData" format=3]
+[gd_resource type="Resource" script_class="CardData" format=3 uid="uid://dxiyqefv4wicd"]
 
-[ext_resource type="Script" path="res://core/data_types/card_effect.gd" id="1_vhdxs"]
-[ext_resource type="Script" path="res://features/combat/effects/damage_effect.gd" id="2_eijj0"]
-[ext_resource type="Script" path="res://features/combat/effects/spend_moonlight_effect.gd" id="3_1ebjh"]
-[ext_resource type="Script" path="res://features/combat/effects/craving_effect.gd" id="4_lihg2"]
-[ext_resource type="Script" path="res://core/data_types/card_data.gd" id="5_d044n"]
+[ext_resource type="Script" uid="uid://bw6oohpl6s4ck" path="res://core/data_types/card_effect.gd" id="1_vhdxs"]
+[ext_resource type="Script" uid="uid://b4hvu6grv0is4" path="res://features/combat/effects/damage_effect.gd" id="2_eijj0"]
+[ext_resource type="Script" uid="uid://b7qtmbag5uw3t" path="res://features/combat/effects/spend_moonlight_effect.gd" id="3_1ebjh"]
+[ext_resource type="Script" uid="uid://d0d6txy60f3dt" path="res://features/combat/effects/craving_effect.gd" id="4_lihg2"]
+[ext_resource type="Script" uid="uid://1bxgs700imir" path="res://core/data_types/card_data.gd" id="5_d044n"]
 
 [sub_resource type="Resource" id="Resource_vhdxs"]
 script = ExtResource("2_eijj0")
