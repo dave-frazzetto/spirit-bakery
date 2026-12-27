@@ -1,7 +1,7 @@
 class_name RoomPlanCheck
 extends RefCounted
 ## Proves a [RoomPlan] is playable before any node is built (node-free, so it runs at every room load): no sections on
-## top of each other, one guarded door per link, the feature deep and behind a branch, the boss section in the final room
+## top of each other, one guarded door per link, every door on the far wall facing the camera, the feature deep and behind a branch, the boss section in the final room
 ## and in no other, the fight count, everything the
 ## witch needs reachable from the spawn on a [WalkGrid], a gathering spot at the spawn, nothing important in the first
 ## view, and open floor around every enemy for the fight staging. The tests add the real camera frustum
@@ -43,6 +43,10 @@ static func _check_counts(plan: RoomPlan, recipe: RoomRecipe, problems: Array[St
 			doors += 1
 			if not door.has_guard:
 				problems.append("a door has no guard")
+			if not door.faces_camera():
+				problems.append("a door does not face the camera")
+			elif _has_floor_behind(plan, p.world(door.pos)):
+				problems.append("a door is not on the far wall: there is floor behind it")
 	if doors != plan.door_count:
 		problems.append("%d exit doors, the node has %d links" % [doors, plan.door_count])
 	if plan.guard_encounters.size() != doors:
@@ -75,6 +79,12 @@ static func _check_counts(plan: RoomPlan, recipe: RoomRecipe, problems: Array[St
 				problems.append("no branch on the way to the feature")
 	elif plan.feature_index >= 0:
 		problems.append("a room without a feature has a feature chamber")
+
+
+## True when another section's floor lies behind the 3 m opening of the door at [param door].
+static func _has_floor_behind(plan: RoomPlan, door: Vector2) -> bool:
+	var behind := Rect2(door + Vector2(-1.5, -1.0), Vector2(3.0, 0.5))
+	return plan.world_floors().any(func(floor_rect: Rect2) -> bool: return floor_rect.intersects(behind))
 
 
 ## The final room holds exactly one boss section, deep in, with its own boss fight and a well; no other room holds one.

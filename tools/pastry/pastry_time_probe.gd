@@ -2,7 +2,7 @@ extends Node
 ## Screenshot probe for Pastry Time (tools/web_shots, runs invisibly in a web build): a three-slot plan (Plain Bun,
 ## Toad-eye Tart, Dream Cake) with the gauges held at chosen levels, then the results screen, clean and with a jinxed
 ## slot. Shots: both gauges low at the start; both in their zone with the ring half full; heat in the jinx range mid-grace
-## with the green bleeding in; the "Jinxed!" pop; the "Baked!" pop; the two results screens. Add ?touch=1 for the pads.
+## with the red bleeding in; the "Jinxed!" pop; the "Baked!" pop; the two results screens. Add ?touch=1 for the pads.
 ##   tools/web_shots/build.sh . <out>
 ##   node tools/web_shots/run.mjs <out> tools/pastry/pastry_time_probe.gd <png prefix> 1920x1080 [?touch=1]
 

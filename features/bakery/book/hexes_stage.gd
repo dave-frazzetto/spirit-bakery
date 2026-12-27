@@ -101,7 +101,7 @@ func refresh() -> void:
 	_status.text = already_hexed_text if card.hexed else reason
 
 
-## The cauldron flares purple and gold, with a glow around the hexed card, then settles.
+## The cauldron flares purple and gold (the witch's magic through its green brew), with a glow around the hexed card, then settles.
 func play_flare() -> void:
 	if _flare_tween != null and _flare_tween.is_valid():
 		_flare_tween.kill()
@@ -115,10 +115,12 @@ func play_flare() -> void:
 	_glow.modulate.a = 0.0
 	_flare_tween = create_tween().set_parallel(true)
 	_flare_tween.tween_property(_cauldron, "modulate", flare_color * 1.8, flare_time * 0.3)
+	_flare_tween.tween_property(_cauldron, "magic_mix", 1.0, flare_time * 0.3)
 	_flare_tween.tween_property(_cauldron, "scale", Vector2.ONE * 1.18, flare_time * 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_flare_tween.tween_property(_glow, "modulate:a", 1.0, flare_time * 0.3)
-	_flare_tween.chain().set_parallel(true)
-	_flare_tween.tween_property(_cauldron, "modulate", Color.WHITE, flare_time * 0.7)
+	# chain() holds only for the next tweener; calling set_parallel after it would run the way back with the way up.
+	_flare_tween.chain().tween_property(_cauldron, "modulate", Color.WHITE, flare_time * 0.7)
+	_flare_tween.tween_property(_cauldron, "magic_mix", 0.0, flare_time * 0.7)
 	_flare_tween.tween_property(_cauldron, "scale", Vector2.ONE, flare_time * 0.7)
 	_flare_tween.tween_property(_glow, "modulate:a", 0.0, flare_time * 0.7)
 	_flare_tween.chain().tween_callback(func() -> void:

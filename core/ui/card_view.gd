@@ -95,12 +95,12 @@ var spend_preview: int = -1:
 ## Colour of a moon cost clause the meter cannot pay now.
 @export var spend_grey_color: Color = Color(0.72, 0.72, 0.77)
 @export_group("Spore overlay")
-## Sickly tint laid over a spored card.
-@export var spore_tint: Color = Color(0.62, 0.78, 0.12, 0.3)
-## Colour of the spore blobs.
-@export var spore_blob_color: Color = Color(0.78, 0.86, 0.25, 0.9)
-## Colour of the blobs' dark cores and the overlay rim.
-@export var spore_core_color: Color = Color(0.28, 0.36, 0.05, 0.95)
+## Sickly tint laid over a spored card (Parasite red shadow).
+@export var spore_tint: Color = Color(0.639, 0.122, 0.2, 0.3)
+## Colour of the spore blobs (Parasite red light).
+@export var spore_blob_color: Color = Color(1.0, 0.541, 0.4, 0.95)
+## Colour of the blobs' dark cores and the overlay rim (Parasite red dark).
+@export var spore_core_color: Color = Color(0.361, 0.071, 0.157, 0.95)
 ## How many spore blobs are drawn over the card.
 @export_range(0, 60) var spore_blob_count: int = 22
 @export_group("")

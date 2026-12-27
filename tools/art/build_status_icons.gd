@@ -10,14 +10,14 @@ const OUT_DIR := "res://assets/art/statuses/"
 const SIZE := 128
 const SUPERSAMPLE := 4
 const Canvas := preload("res://tools/art/icon_canvas.gd")
+const ArtPalette := preload("res://tools/art/art_palette.gd")
 
 ## Thick outline of every flat icon.
 const FD := 3.4
 
-## Per status: [base colour, dark outline colour, light tone].
+## Per status: [base colour, dark outline colour, light tone]. Poison takes the palette's reds ([method _flat_poison]).
 const PAL := {
 	"frail": [Color(0.7, 0.6, 0.85), Color(0.25, 0.16, 0.38), Color(0.88, 0.8, 0.97)],
-	"poison": [Color(0.45, 0.8, 0.3), Color(0.1, 0.26, 0.09), Color(0.76, 0.95, 0.6)],
 	"sleep": [Color(0.55, 0.55, 0.95), Color(0.14, 0.14, 0.4), Color(0.8, 0.8, 1.0)],
 	"tempted": [Color(0.95, 0.55, 0.85), Color(0.4, 0.1, 0.34), Color(1.0, 0.82, 0.95)],
 	"craving": [Color(0.95, 0.4, 0.6), Color(0.43, 0.07, 0.2), Color(1.0, 0.72, 0.8)],
@@ -86,23 +86,26 @@ func _flat_frail() -> Image:
 	return c.finish()
 
 
-## Poison: a skull-marked bottle of green liquid.
+## Poison: a skull-marked bottle of red liquid.
 func _flat_poison() -> Image:
-	var id := "poison"
+	var palette := ArtPalette.new()
+	var base: Color = palette.named("Parasite red base")
+	var dark: Color = palette.named("Parasite red dark")
+	var glass: Color = palette.named("Witch white base")
 	var c := Canvas.new()
 	var body: PackedVector2Array = Canvas.union(Canvas.ellipse(Vector2(64, 82), Vector2(38, 32)), Canvas.rrect(Rect2(52, 24, 24, 38), 5.0))
-	c.fill(Canvas.rrect(Rect2(50, 8, 28, 16), 5.0), WOOD, FD, _dark(id))
-	c.fill(body, Color(0.88, 0.96, 0.9), FD, _dark(id))
-	c.fill_clip(Canvas.ellipse(Vector2(64, 120), Vector2(60, 56)), _base(id), body)
+	c.fill(Canvas.rrect(Rect2(50, 8, 28, 16), 5.0), WOOD, FD, dark)
+	c.fill(body, glass, FD, dark)
+	c.fill_clip(Canvas.ellipse(Vector2(64, 120), Vector2(60, 56)), base, body)
 	var skull: PackedVector2Array = Canvas.union(Canvas.circle(Vector2(66, 86), 15.0), Canvas.rrect(Rect2(57, 92, 18, 16), 4.0))
-	c.fill(skull, Color(0.96, 0.98, 0.9), 2.8, _dark(id))
-	c.fill(Canvas.ellipse(Vector2(60, 86), Vector2(4.2, 5.2)), _dark(id))
-	c.fill(Canvas.ellipse(Vector2(72, 86), Vector2(4.2, 5.2)), _dark(id))
-	c.fill(PackedVector2Array([Vector2(66, 92), Vector2(63.5, 96), Vector2(68.5, 96)]), _dark(id))
+	c.fill(skull, palette.named("Witch white light"), 2.8, dark)
+	c.fill(Canvas.ellipse(Vector2(60, 86), Vector2(4.2, 5.2)), dark)
+	c.fill(Canvas.ellipse(Vector2(72, 86), Vector2(4.2, 5.2)), dark)
+	c.fill(PackedVector2Array([Vector2(66, 92), Vector2(63.5, 96), Vector2(68.5, 96)]), dark)
 	for x: float in [62.0, 66.0, 70.0]:
-		c.fill(Canvas.capsule(Vector2(x, 99), Vector2(x, 105), 1.4), _dark(id))
+		c.fill(Canvas.capsule(Vector2(x, 99), Vector2(x, 105), 1.4), dark)
 	for b: Vector3 in [Vector3(96, 40, 7), Vector3(106, 22, 5), Vector3(24, 34, 5)]:
-		c.fill(Canvas.circle(Vector2(b.x, b.y), b.z), _base(id), 2.6, _dark(id))
+		c.fill(Canvas.circle(Vector2(b.x, b.y), b.z), base, 2.6, dark)
 	return c.finish()
 
 

@@ -16,7 +16,7 @@ const PROP_LIBRARY := "res://data/dungeon/props/prop_library.tres"
 const ENEMY_DIR := "res://data/enemies"
 ## The block an enemy is drawn on, in metres, before its `sprite_scale`.
 const ENEMY_BLOCK := Vector2(0.8, 1.0)
-const GATES: Array[StringName] = [&"front_closed", &"front_open", &"side_closed", &"side_open", &"low_closed", &"low_open"]
+const GATES: Array[StringName] = [&"front_closed", &"front_open"]
 const HEADER: PackedStringArray = ["GROUP", "PIECE", "SIZE PX", "STATUS", "PNG TO SAVE", "SET ON (resource : property)"]
 
 var _rows: Array[PackedStringArray] = []

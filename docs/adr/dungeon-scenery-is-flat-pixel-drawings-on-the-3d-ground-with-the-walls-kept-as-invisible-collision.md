@@ -36,7 +36,8 @@ Compatibility, on the desktop and on phones.
   never saved. Tunables: `EdgeFogSettings` (`data/dungeon/scenery/edge_fog_settings.tres`).
 - **Inner walls stay drawn** as low masonry (`EdgeFogSettings.inner_wall_color`): pillars and the walls between two
   joined sections. A fog band there would read as a gap in a floor that is whole.
-- **Gates replace the door boxes.** `GateView` draws a front, side (mirrored on the right) or low view, closed and open.
+- **Gates replace the door boxes.** `GateView` draws the gate from the front, closed and open (amended: the side and low
+  views are gone, [every door faces the camera](dungeon-doors-stand-on-the-far-wall-and-face-the-camera.md)).
   `ExitDoor`'s body, trigger, icon and guard logic are unchanged; an unused door slot is fogged over like the wall round it.
 - **The floor is drawn 1 m tiles in groups.** `FloorTileSet` holds groups of tiles (grey stone, cold stone, warm
   earth: `FloorTileGroup`); a room takes one group from its seed and `tiles_per_room` tiles of it for its whole
@@ -51,7 +52,9 @@ Compatibility, on the desktop and on phones.
   rule). Builder scripts take colours by name through `tools/art/art_palette.gd`; the report warns about a dungeon
   drawing with a colour outside it.
 - **Standing scenery is lit.** `scenery.gdshader` (the gates) is lit like the ground. Characters stay unlit at full
-  colour.
+  colour. Superseded by
+  [the art rules](dungeon-art-on-the-platform-is-flat-unlit-pixel-sprites-in-the-3d-world.md): platform art is unlit; the
+  shader changes in a later slice.
 - **32 pixels per metre, nearest filtering, one resource per drawing.** A `SceneryArt` has a fixed size in pixels and an
   optional texture. With no `texture` it is a labelled box.
   `tools/art/dungeon_art_report.gd` lists every drawing with its size, file and property. A drawing is never rescaled

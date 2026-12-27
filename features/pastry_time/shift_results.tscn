@@ -246,7 +246,7 @@ theme_type_variation = &"TextSmall"
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
-text = "Green smoke: jinxed pastries."
+text = "Red smoke: jinxed pastries."
 theme_override_colors/font_color = Color(0.85, 0.9, 0.95, 0.85)
 autowrap_mode = 3
 

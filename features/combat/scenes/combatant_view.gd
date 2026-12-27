@@ -311,14 +311,14 @@ func play_death(duration: float) -> void:
 
 
 ## Spawns a floating number above the body. [param duration] <= 0 spawns nothing.
-func spawn_popup(text: String, color: Color, duration: float) -> void:
+func spawn_popup(text: String, color: Color, duration: float, outline: Color = NumberPopup.DEFAULT_OUTLINE) -> void:
 	if duration <= 0.0:
 		return
 	var popup: NumberPopup = POPUP_SCENE.instantiate()
 	_popup_layer.add_child(popup)
 	popup.position = Vector2(0, 30.0 + 30.0 * (_popup_layer.get_child_count() % 3))
 	popup.size = Vector2(_popup_layer.size.x, 40)
-	popup.start(text, color, duration)
+	popup.start(text, color, duration, outline)
 
 
 ## Shows the drag-over play preview on this combatant (see [OutcomeBadge]); [param dies] also tints the body red.

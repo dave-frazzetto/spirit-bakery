@@ -23,6 +23,28 @@ func test_a_door_that_does_not_match_the_links_is_reported() -> void:
 	assert_true(RoomPlanCheck.validate(plan, recipe).any(func(p: String) -> bool: return "exit doors" in p), "doors vs links")
 
 
+func test_a_door_that_does_not_face_the_camera_is_reported() -> void:
+	var recipe: RoomRecipe = SectionKit.recipe()
+	var plan: RoomPlan = _good_plan(recipe)
+	for p: RoomPlan.Placed in plan.placed:
+		for door: SectionInfo.Door in p.info.doors:
+			door.front = door.pos + Vector2(1.8, 0)
+	assert_true(RoomPlanCheck.validate(plan, recipe).any(func(p: String) -> bool: return "face the camera" in p), "a turned door")
+
+
+func test_a_door_with_floor_behind_it_is_reported() -> void:
+	var recipe: RoomRecipe = SectionKit.recipe()
+	var plan: RoomPlan = _good_plan(recipe)
+	for p: RoomPlan.Placed in plan.placed:
+		if not p.info.doors.is_empty():
+			var behind := RoomPlan.Placed.new()
+			behind.info = SectionKit.chamber("behind", SectionInfo.Dir.NORTH)
+			behind.offset = p.offset + Vector2(0, -10)
+			plan.placed.append(behind)
+			break
+	assert_true(RoomPlanCheck.validate(plan, recipe).any(func(p: String) -> bool: return "floor behind it" in p), "a section right behind the gate")
+
+
 func test_sections_on_top_of_each_other_are_reported() -> void:
 	var recipe: RoomRecipe = SectionKit.recipe()
 	var plan: RoomPlan = _good_plan(recipe)
