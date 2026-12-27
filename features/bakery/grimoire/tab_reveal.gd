@@ -4,8 +4,9 @@ extends Node
 ## page edge with a trail of sparkles, and [method start_pulse] makes a revealed ribbon glow softly until the player
 ## clicks it. Pure presentation: which tab is due and the flags are the node-free [BookTabs]. Everything is tunable here.
 
-## Emitted when a reveal has finished.
-signal reveal_finished(ribbon: Control)
+## Emitted when a reveal ends: true when it played to its end, false when it was cut short ([method stop_reveal],
+## another reveal), so whoever awaits it always resumes.
+signal reveal_ended(completed: bool)
 
 @export_group("Reveal")
 ## Seconds the ribbon takes to unfurl.
@@ -49,11 +50,12 @@ func play_reveal(ribbon: Control) -> void:
 	_reveal_tween.tween_property(ribbon, "scale:x", 1.0, reveal_time).set_trans(reveal_trans).set_ease(reveal_ease)
 	_reveal_tween.tween_property(ribbon, "self_modulate:a", 1.0, reveal_time * fade_fraction)
 	_reveal_tween.tween_method(_move_sparkles.bind(ribbon), 0.0, 1.0, reveal_time).set_trans(reveal_trans).set_ease(reveal_ease)
-	_reveal_tween.chain().tween_callback(_finish_reveal.bind(ribbon))
+	_reveal_tween.chain().tween_callback(_finish_reveal)
 
 
 ## Ends a running reveal at once (the ribbon fully shown).
 func stop_reveal() -> void:
+	var was_revealing: bool = _revealing
 	if _reveal_tween != null and _reveal_tween.is_valid():
 		_reveal_tween.kill()
 	_reveal_tween = null
@@ -61,6 +63,8 @@ func stop_reveal() -> void:
 		_sparkles.queue_free()
 	_sparkles = null
 	_revealing = false
+	if was_revealing:
+		reveal_ended.emit(false)
 
 
 func start_pulse(ribbon: Control) -> void:
@@ -92,13 +96,13 @@ func stop_all(ribbons: Array[Control]) -> void:
 		ribbon.scale = Vector2.ONE
 
 
-func _finish_reveal(ribbon: Control) -> void:
+func _finish_reveal() -> void:
 	_revealing = false
 	if _sparkles != null:
 		_sparkles.emitting = false
 		get_tree().create_timer(sparkle_lifetime).timeout.connect(_sparkles.queue_free)
 		_sparkles = null
-	reveal_finished.emit(ribbon)
+	reveal_ended.emit(true)
 
 
 func _make_sparkles(ribbon: Control) -> CPUParticles2D:

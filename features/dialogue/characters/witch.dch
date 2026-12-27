@@ -19,7 +19,7 @@
 &"portraits": {
 "neutral": {
 "export_overrides": {
-"pixel_scale": "5",
+"pixel_scale": "8",
 "texture": "Resource(\"res://assets/art/characters/witch/portraits/witch_face_neutral.png\")"
 },
 "mirror": false,
@@ -29,7 +29,7 @@
 },
 "happy": {
 "export_overrides": {
-"pixel_scale": "5",
+"pixel_scale": "8",
 "texture": "Resource(\"res://assets/art/characters/witch/portraits/witch_face_happy.png\")"
 },
 "mirror": false,
@@ -39,7 +39,7 @@
 },
 "surprised": {
 "export_overrides": {
-"pixel_scale": "5",
+"pixel_scale": "8",
 "texture": "Resource(\"res://assets/art/characters/witch/portraits/witch_face_surprised.png\")"
 },
 "mirror": false,
@@ -49,7 +49,7 @@
 },
 "angry": {
 "export_overrides": {
-"pixel_scale": "5",
+"pixel_scale": "8",
 "texture": "Resource(\"res://assets/art/characters/witch/portraits/witch_face_angry.png\")"
 },
 "mirror": false,
@@ -59,7 +59,7 @@
 },
 "sad": {
 "export_overrides": {
-"pixel_scale": "5",
+"pixel_scale": "8",
 "texture": "Resource(\"res://assets/art/characters/witch/portraits/witch_face_sad.png\")"
 },
 "mirror": false,
@@ -69,7 +69,7 @@
 },
 "smug": {
 "export_overrides": {
-"pixel_scale": "5",
+"pixel_scale": "8",
 "texture": "Resource(\"res://assets/art/characters/witch/portraits/witch_face_smug.png\")"
 },
 "mirror": false,

@@ -15,7 +15,8 @@ extends BakeryPanel
 ##   All plan changes (double click, drag in, plus, minus, drag out) go through one [BakePlanner], built from a
 ##   snapshot of GameState.ingredients on [method open]. Nothing in GameState changes until Start baking, which stores
 ##   the plan in GameState.pending_shift and routes to the pastry time scene. Cold cauldron (GameState.shift_locked):
-##   read only, the cauldron drawn cold, Start baking disabled. Only known recipes are on the page
+##   read only, the cauldron drawn cold, Start baking disabled. Recipes are listed from the cheapest to the dearest, and
+##   the rows around a new one slide apart before it appears ([RowSlide]). Only known recipes are on the page
 ##   ([RecipeDiscovery], PRD ingredient-discovery: the pantry covered one pastry of it once): a new game opens an empty
 ##   book, and a recipe that became known appears on the next opening, one at a time with the tab reveal's unfurl and
 ##   sparkles, then glows with a "new" mark until the player looks at it.
@@ -53,7 +54,7 @@ const SECTION_UPGRADES := 2
 const SECTION_HEXES := 3
 const SECTION_COUNT := 4
 
-## Designer-ordered list of recipes to show.
+## The recipes to show; the pages list them by selling price ([method RecipeBook.recipes_by_price]).
 @export var book: RecipeBook = preload("res://data/recipe_book.tres")
 ## Seconds the open animation takes (fade and grow).
 @export_range(0.0, 1.0, 0.01) var appear_time: float = 0.22
@@ -92,7 +93,7 @@ const SECTION_COUNT := 4
 @export var page_turn_shade: Color = Color(0.78, 0.7, 0.58)
 @export_group("")
 
-## One row per recipe, in book order.
+## One row per recipe, the cheapest first.
 var rows: Array[RecipeRow] = []
 
 var _planner: BakePlanner = null
@@ -109,8 +110,14 @@ var _section_page: int = 0
 var _tab_ribbons: Array[Control] = []
 var _tab_buttons: Array[Button] = []
 var _revealing_recipes: bool = false
+## Number of the current opening's run of appearances ([method _reveal_due_recipes]): a run that awaited something and
+## finds another number here is over.
+var _appearance_run: int = 0
+## The recipe the page is making room for: shown already, but not laid out yet. Null otherwise.
+var _arriving: RecipeRow = null
 
 @onready var _tab_reveal: TabReveal = %TabReveal
+@onready var _row_slide: RowSlide = %RowSlide
 @onready var _window: Control = %Window
 @onready var _book_page: Control = %BookPage
 @onready var _page_title: Label = %PageTitle
@@ -147,7 +154,7 @@ var _revealing_recipes: bool = false
 
 func _ready() -> void:
 	_planner = _new_planner({})
-	for recipe: RecipeData in book.recipes:
+	for recipe: RecipeData in book.recipes_by_price():
 		var row: RecipeRow = ROW_SCENE.instantiate() as RecipeRow
 		row.set_recipe(recipe)
 		row.add_requested.connect(add_recipe)
@@ -200,8 +207,8 @@ func open() -> void:
 	_hexes_book.reset()
 	_section = SECTION_RECIPES
 	_section_page = 0
+	_cancel_appearances()
 	_tab_reveal.stop_all(_tab_ribbons)
-	_tab_reveal.stop_all(_row_controls())
 	for row: RecipeRow in rows:
 		row.set_new(RecipeDiscovery.is_new(row.recipe.id))
 		if row.is_new():
@@ -215,8 +222,8 @@ func open() -> void:
 ## Closing discards the plan; nothing is consumed (SDD 11.5).
 func close() -> void:
 	_planner.clear()
+	_cancel_appearances()
 	_tab_reveal.stop_all(_tab_ribbons)
-	_tab_reveal.stop_all(_row_controls())
 	super.close()
 
 
@@ -294,7 +301,8 @@ func get_row(recipe_id: StringName) -> RecipeRow:
 	return null
 
 
-## The rows on the recipe pages: the known recipes whose appearance has played, in book order.
+## The rows on the recipe pages: the known recipes whose appearance has played (or plays now), the cheapest
+## first.
 func shown_rows() -> Array[RecipeRow]:
 	var out: Array[RecipeRow] = []
 	for row: RecipeRow in rows:
@@ -583,6 +591,8 @@ func _on_upgrades_changed() -> void:
 func _go_to(section: int, page: int) -> void:
 	var before: int = current_page()
 	var arriving: bool = section != _section
+	_row_slide.stop()
+	_arriving = null
 	_section = section
 	_section_page = page
 	if arriving and section == SECTION_FAMILIARS:
@@ -609,8 +619,10 @@ func _show_section() -> void:
 	var per_page: int = maxi(recipes_per_page, 1)
 	var recipe_page: int = _section_page if _section == SECTION_RECIPES else 0
 	var shown: Array[RecipeRow] = shown_rows()
+	var laid_out: Array[RecipeRow] = shown.duplicate()
+	laid_out.erase(_arriving)
 	for row: RecipeRow in rows:
-		var index: int = shown.find(row)
+		var index: int = laid_out.find(row)
 		row.visible = index >= 0 and floori(float(index) / float(per_page)) == recipe_page
 	_empty_book_note.text = empty_book_text
 	_empty_book_note.visible = shown.is_empty()
@@ -672,14 +684,14 @@ func _play_appear() -> void:
 	if appear_time <= 0.0:
 		_window.modulate.a = 1.0
 		_window.scale = Vector2.ONE
-		_on_open_finished.call_deferred()
+		_on_open_finished.call_deferred(_appearance_run)
 		return
 	_window.modulate.a = 0.0
 	_window.scale = Vector2.ONE * appear_from_scale
 	_appear_tween = create_tween().set_parallel(true)
 	_appear_tween.tween_property(_window, "modulate:a", 1.0, appear_time)
 	_appear_tween.tween_property(_window, "scale", Vector2.ONE, appear_time).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	_appear_tween.chain().tween_callback(_on_open_finished)
+	_appear_tween.chain().tween_callback(_on_open_finished.bind(_appearance_run))
 
 
 ## The Hex button: asks for confirmation first (a hex is permanent).
@@ -691,56 +703,107 @@ func _on_hex_requested(deck_index: int, price: int) -> void:
 	_hex_confirm_back.grab_focus()
 
 
-## The book has opened: the newly known recipes appear one at a time, then [signal appeared].
-func _on_open_finished() -> void:
-	if not visible:
-		return
-	await _reveal_due_recipes()
-	if visible:
+## The book has opened: the newly known recipes appear one at a time, then [signal appeared]. Nothing when it was closed
+## since ([param run] is over).
+func _on_open_finished(run: int) -> void:
+	if run == _appearance_run and await _reveal_due_recipes(run):
 		appeared.emit()
 
 
 # Onboarding: recipe_appearance (data/onboarding/catalogue.tres)
-## Plays the appearance of every known recipe the book has not shown yet, in book order: its page opens, the row
-## unfurls with sparkles ([TabReveal]), then glows with its "new" mark until looked at.
-func _reveal_due_recipes() -> void:
-	var due: Array[RecipeData] = RecipeDiscovery.due(book.recipes)
-	if due.is_empty():
-		return
-	_revealing_recipes = true
+## Plays the appearance of every known recipe the book has not shown yet, in price order: its page opens, the rows
+## around its place make room ([method _make_room]), the row unfurls with sparkles ([TabReveal]), then glows with its
+## "new" mark until looked at. False when the book was closed on the way ([method _cancel_appearances]): the rest stays
+## due and appears on the next opening; the one cut short is shown.
+func _reveal_due_recipes(run: int) -> bool:
+	var due: Array[RecipeData] = RecipeDiscovery.due(book.recipes_by_price())
+	_revealing_recipes = not due.is_empty()
 	for recipe: RecipeData in due:
-		if not visible:
-			break
 		var row: RecipeRow = get_row(recipe.id)
 		RecipeDiscovery.announce(recipe.id)
 		if row == null:
 			continue
 		row.set_new(true)
-		if _section != SECTION_RECIPES:
-			_section = SECTION_RECIPES
-		_section_page = floori(float(shown_rows().find(row)) / float(maxi(recipes_per_page, 1)))
-		# Hidden for the frame the page lays it out: the unfurl needs its laid-out size.
-		row.modulate.a = 0.0
-		_show_section()
-		_refresh()
-		row.modulate.a = 0.0
-		await get_tree().process_frame
-		if not visible:
-			break
-		_refresh()
-		_tab_reveal.play_reveal(row)
-		await _tab_reveal.reveal_finished
-		if not visible:
-			break
+		_section = SECTION_RECIPES
+		_section_page = _page_of(row)
+		await _make_room(row, run)
+		if run != _appearance_run:
+			return false
+		row.presence = 1.0
+		# Not when the player turned the page meanwhile: the sparkles would play over another page.
+		if row.is_visible_in_tree():
+			_tab_reveal.play_reveal(row)
+			await _tab_reveal.reveal_ended
+			if run != _appearance_run:
+				return false
 		if RecipeDiscovery.is_new(recipe.id):
 			_tab_reveal.start_pulse(row)
 		recipe_revealed.emit(recipe)
 		if recipe_reveal_gap > 0.0:
 			await get_tree().create_timer(recipe_reveal_gap).timeout
+			if run != _appearance_run:
+				return false
 	_revealing_recipes = false
-	if not visible:
-		# Closed mid-way: the rest stays due and appears on the next opening; the one cut short is shown.
-		_tab_reveal.stop_all(_row_controls())
+	return true
+
+
+## Lays the page out with [param row] in its place, still not drawn. A row that belongs between others first shows the
+## page as it was; on a full page the bottom row then fades out (it is at the top of the next page from now on), and the
+## rows below the place slide apart ([RowSlide]). Turning the page meanwhile skips the rest of it.
+func _make_room(row: RecipeRow, run: int) -> void:
+	row.presence = 0.0
+	_arriving = row
+	_show_section()
+	_refresh()
+	# A frame for the page to be laid out: the slide and the unfurl need it.
+	await get_tree().process_frame
+	if run != _appearance_run:
+		return
+	var shown: Array[RecipeRow] = shown_rows()
+	var leaving: RecipeRow = null
+	var pushed: Dictionary[RecipeRow, float] = {}
+	for other: RecipeRow in shown.slice(shown.find(row) + 1):
+		if not other.is_visible_in_tree():
+			continue
+		if _page_of(other) != _page_of(row):
+			leaving = other
+		else:
+			pushed[other] = other.position.y
+	var played: bool = true
+	if leaving != null or not pushed.is_empty():
+		_row_slide.fade_out(leaving)
+		played = await _row_slide.step_ended
+		if run != _appearance_run:
+			return
+	_arriving = null
+	_show_section()
+	if leaving != null:
+		leaving.presence = 1.0
+	if played and not pushed.is_empty():
+		# Laid out right now, so the rows are never drawn a frame in their new places before they slide.
+		_rows_box.notification(Container.NOTIFICATION_SORT_CHILDREN)
+		_row_slide.slide_from(pushed)
+		played = await _row_slide.step_ended
+		if played or run != _appearance_run:
+			return
+	await get_tree().process_frame
+
+
+## Ends the appearances at once, wherever they are: whoever awaits a step of the old run resumes and sees that its run is
+## over, and every row stands plainly in its place.
+func _cancel_appearances() -> void:
+	_appearance_run += 1
+	_revealing_recipes = false
+	_arriving = null
+	_row_slide.stop()
+	_tab_reveal.stop_all(_row_controls())
+	for row: RecipeRow in rows:
+		row.presence = 1.0
+
+
+## The recipe page [param row] is on (0-based), of the pages [method shown_rows] fills.
+func _page_of(row: RecipeRow) -> int:
+	return floori(float(shown_rows().find(row)) / float(maxi(recipes_per_page, 1)))
 
 
 ## The player hovered, tapped, dragged or planned [param recipe]: its "new" mark and glow go.
@@ -781,8 +844,7 @@ func _on_appeared() -> void:
 	if not visible:
 		return
 	_tab_reveal.play_reveal(ribbon)
-	await _tab_reveal.reveal_finished
-	if visible and BookTabs.needs_pulse(tab):
+	if await _tab_reveal.reveal_ended and BookTabs.needs_pulse(tab):
 		_tab_reveal.start_pulse(ribbon)
 
 

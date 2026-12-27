@@ -309,10 +309,11 @@ func get_live_formula(info: Dictionary) -> String:
 	return "\n".join(lines)
 
 
-## What a card of mana cost [param card_cost] asks when it uses Moonlight (a Spend clause or a Moon-phase link): what a
-## clean chain has made when the card is played into it, 1 / 3 / 6 for cost 1 / 2 / 3, and 1 at cost 0 (ADR
-## moonlight-locks-from-the-top-of-a-meter-of-6-and-spenders-cost-1-3-6-by-card-cost). A rule for authored cards,
-## checked by the data test; a cauldron merge sums its two halves instead ([CardMerger]).
+## What a card of mana cost [param card_cost] asks by default when it uses Moonlight (a Spend clause or a Moon-phase
+## link): what a clean chain has made when the card is played into it, 1 / 3 / 6 for cost 1 / 2 / 3, and 1 at cost 0 (ADR
+## moonlight-locks-from-the-top-of-a-meter-of-6-and-spenders-cost-1-3-6-by-card-cost). A default, not a rule: a card
+## may be priced by hand (the data test only checks that a price is at least 1 and fits the meter). A cauldron merge
+## sums its two halves instead ([CardMerger]).
 static func moonlight_price(card_cost: int) -> int:
 	return maxi(1, card_cost * (card_cost + 1) / 2)
 
