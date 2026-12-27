@@ -1,6 +1,21 @@
 [gd_resource type="Resource" script_class="CastSettings" format=3]
 
 [ext_resource type="Script" path="res://core/data_types/cast_settings.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/art/dungeon/placeholder/effects/ward.png" id="ward"]
+[ext_resource type="Texture2D" path="res://assets/art/dungeon/placeholder/effects/spark_blue.png" id="spark_blue"]
+[ext_resource type="Texture2D" path="res://assets/art/dungeon/placeholder/effects/glow_0.png" id="glow_0"]
+[ext_resource type="Texture2D" path="res://assets/art/dungeon/placeholder/effects/glow_1.png" id="glow_1"]
+[ext_resource type="Texture2D" path="res://assets/art/dungeon/placeholder/effects/glow_2.png" id="glow_2"]
+[ext_resource type="Texture2D" path="res://assets/art/dungeon/placeholder/effects/glow_3.png" id="glow_3"]
+[ext_resource type="Texture2D" path="res://assets/art/dungeon/placeholder/effects/flame.png" id="flame"]
+[ext_resource type="Texture2D" path="res://assets/art/dungeon/placeholder/effects/spark_pink.png" id="spark_pink"]
+[ext_resource type="Texture2D" path="res://assets/art/dungeon/placeholder/effects/spark_yellow.png" id="spark_yellow"]
+[ext_resource type="Texture2D" path="res://assets/art/dungeon/placeholder/effects/spark_purple.png" id="spark_purple"]
 
 [resource]
 script = ExtResource("1")
+ward_strip = ExtResource("ward")
+ward_spark_strip = ExtResource("spark_blue")
+tier_glow_textures = Array[Texture2D]([ExtResource("glow_0"), ExtResource("glow_1"), ExtResource("glow_2"), ExtResource("glow_3")])
+flame_strip = ExtResource("flame")
+firework_strips = Array[Texture2D]([ExtResource("spark_pink"), ExtResource("spark_yellow"), ExtResource("spark_blue"), ExtResource("spark_purple")])

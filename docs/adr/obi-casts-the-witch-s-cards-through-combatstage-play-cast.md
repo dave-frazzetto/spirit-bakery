@@ -19,6 +19,10 @@ Accepted
 
 Amended 2026-12-18 (SDD 9 slice 2, card flights): the card itself now flies (a `CardFlightLayer` in the combat scene, planned by the node-free `CardFlightPlan`, tunables in `CardFlightSettings`), and replaces the star bolt and the sparkle spiral; `CastFx3D` / `CastFx2D` lose both and keep Obi's body language, the ward and the tier effects. `play_cast` gained a `landing_delay` so the ward blooms when the card lands. The `CastSettings` bolt and sparkle fields are gone.
 
+Amended 2026-12-27: in the world the ward, the tier glow, the flames and the fireworks are hard-stepped pixel strips
+([platform effects](platform-effects-are-hard-stepped-pixel-strips.md)); the ward no longer takes some of the tier's colour. The Combat
+Test's 2D twin keeps the soft look.
+
 ## Context
 
 Playtest 13/12: the witch lunging at every card play read as flat. Card plays should come from Obi, the familiar. The combat feature must not reach into the dungeon feature, and the web build runs the Compatibility renderer.
