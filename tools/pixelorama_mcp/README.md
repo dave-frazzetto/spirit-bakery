@@ -10,18 +10,26 @@ page of the `pixelorama-skills` skill installs it: skip that page.
 
 ## Set it up (once per computer that draws)
 
-Needs Pixelorama 1.2.5, Node 20 or newer and Godot. From the game repo:
+Needs Pixelorama 1.2.5, Node 20 or newer and Godot. Only for people who want Claude to draw; the game does not need it.
+From the game repo (or ask Claude to "set up the Pixelorama connector"):
 
-1. `node tools/pixelorama_mcp/tests/security_check.mjs`: must end with `SECURITY_CHECK_PASSED`.
-2. `node tools/pixelorama_mcp/setup.mjs`: makes this computer's secret and allows drawing in this checkout. For a
-   worktree: `--project <its folder>`; run it again to switch, it is used at once.
-3. `tools/pixelorama_mcp/build_extension.sh`: writes `../spirit-bakery-builds/pixelorama/SpiritBakeryBridge.pck`.
-   Keep the file's name, Pixelorama goes by it.
-4. In Pixelorama: Edit > Preferences > Extensions > Add Extension, choose that file, enable it.
-5. `node tools/pixelorama_mcp/tests/security_check.mjs --live`: the same attacks on the running Pixelorama.
-6. `claude mcp add --scope local pixelorama -- node "$PWD/tools/pixelorama_mcp/server/index.mjs"`, then start a new session.
+1. `tools/pixelorama_mcp/install.sh`: does every terminal step and ends with `INSTALL_DONE` and the path of the extension.
+   Safe to run again.
+2. In Pixelorama: Edit > Preferences > Extensions > Add Extension, choose that file, enable it. Keep the file's name,
+   Pixelorama goes by it.
+3. With Pixelorama open, `node tools/pixelorama_mcp/tests/security_check.mjs --live`: the same attacks on the running
+   Pixelorama. Must end with `SECURITY_CHECK_PASSED`.
+4. Start a new Claude Code session in this checkout.
 
-After a change to `extension/`: repeat 3 to 5. After a crash Pixelorama may set the extension aside as suspicious: add it
+What `install.sh` runs, one by one:
+
+- `tests/security_check.mjs`: must pass, or nothing is set up.
+- `setup.mjs`: makes this computer's secret (never commit or share it) and allows drawing in this checkout. For a
+  worktree: `node tools/pixelorama_mcp/setup.mjs --project <its folder>`; run it again to switch, it is used at once.
+- `build_extension.sh`: writes `../spirit-bakery-builds/pixelorama/SpiritBakeryBridge.pck`.
+- `claude mcp add --scope local pixelorama -- node "$PWD/tools/pixelorama_mcp/server/index.mjs"`.
+
+After a change to `extension/`: repeat 1 to 3. After a crash Pixelorama may set the extension aside as suspicious: add it
 again. To remove everything: `claude mcp remove pixelorama`, uninstall the extension in Pixelorama, delete
 `~/.spirit-bakery/pixelorama_mcp.json`.
 

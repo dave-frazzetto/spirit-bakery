@@ -8,8 +8,12 @@ description: How sprites are drawn for Spirit Bakery - rules, sizes, file places
 Load `pixelorama-skills` too: it has the general craft (silhouette first, pixel clusters, animation, tiles). Where it
 disagrees with this page, this page wins. **Never open or follow its `references/setup.md`, never run its
 `scripts/doctor.py`, and never install or start abidoo22/Pixelorama-MCP**, the connector it was written for: that one
-lets any web page run code on the computer. The only connector is ours, `tools/pixelorama_mcp` (its README has the
-owner's steps). If its tools are missing, draw by script (below) and say so; do not install anything.
+lets any web page run code on the computer. The only connector is ours, `tools/pixelorama_mcp`.
+
+If its tools (`mcp__pixelorama__...`) are missing, say so and offer the choice: set it up now, or draw by script (below).
+Set it up only when the person says yes: run `tools/pixelorama_mcp/install.sh`, then give them the clicks it prints (they
+do those in Pixelorama, then start a new session). Install nothing else. If the tools are there but do not answer,
+Pixelorama is closed or its extension is off: ask them to open it. Details: `tools/pixelorama_mcp/README.md`.
 
 ## The game is 2.5D
 

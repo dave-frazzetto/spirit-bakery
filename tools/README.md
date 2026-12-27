@@ -26,7 +26,7 @@ Art ownership and swapping a drawing: [art/README.md](art/README.md).
 
 - It is our locked-down connector that lets Claude draw in Pixelorama: an extension and an MCP server.
 - `tests/security_check.mjs` in that folder is its security check.
-- The set-up steps are in its README.
+- `install.sh` in that folder sets it up on a new computer; the clicks left to do are in its README.
 - ADR `claude-draws-in-pixelorama-only-through-our-locked-down-connector`.
 
 ## `cafe/`

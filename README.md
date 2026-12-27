@@ -27,6 +27,11 @@ main's. Closing the PR or removing the label takes it down at the next deploy.
 
 
 
+## Drawing with Claude in Pixelorama (optional)
+
+Once per computer: run `tools/pixelorama_mcp/install.sh`, or ask Claude to "set up the Pixelorama connector", then follow
+the clicks it prints. Details: [tools/pixelorama_mcp/README.md](tools/pixelorama_mcp/README.md).
+
 ## Swapping art
 
 How to replace a drawing and see what is left: [tools/art/README.md](tools/art/README.md).
