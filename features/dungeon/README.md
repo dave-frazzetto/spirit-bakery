@@ -7,6 +7,35 @@ swaps rooms inside itself and talks to the world only through `RoomWorld`. Decis
 (`WorldWitch`, `WorldObi`, `FollowCamera`, `PlaceholderBillboard`, `PlaceholderPainter`, `WallBlock`, `GroundPatch`,
 `WorldLayers`) live in `core/world/`, shared with other walkable rooms (ADR `shared-3d-world-pieces-in-core-world`).
 
+## Folders
+
+- Scene ids (`SceneRouter.SCENES`): `dungeon`, `prologue`.
+- `run/`: the `DungeonRun` host; it owns `RunState` for the whole run and swaps 3D rooms inside itself.
+- `world/`: `RoomWorld`, enemies, gathering spots, doors, pentagram, centrepieces and the flat scenery (`EdgeFog`,
+  `GateView`, `FloorDressing`, `SceneryLook`).
+- `logic/` (node-free): `RoomRules`, `GatherSpotState`, `RewardGenerator`, `RunState`, `ShopSession`, `RunSave`.
+- `data_types/`: `SceneryArt`, `EdgeFogSettings`, `GateSet`, `FloorTileSet`, `FloorTileGroup` and the other settings types.
+- `perks/`: campfire, cauldron, altar and shop overlays. `ui/`: HUD, read-only overview map, `LevelReveal` with the reward
+  picker and its `RewardCard`s, `BoneBurst`.
+- Fights in the world: `FightFader`, `FightOcclusion`, `AbyssBackdrop`, `BadgeSlide` / `BadgeSlider` (sections below).
+  `WorldCombatStage` builds actors for enemies spawned mid-fight (`add_enemy_actor`), freed by `RoomWorld.finish_fight`.
+- Obi's level is `ObiLevel` (geometric level costs in `DungeonSettings`, reset with the run); the sacrificial well's rules
+  are `WellRules`.
+- Offers: `RewardGenerator.generate_offer(level, rng, size, forced, pity)`; the pity counters are `RunState.rarity_pity`.
+- A scenery drawing is a placeholder while it has no `texture`; 32 px per metre.
+- The witch, Obi, camera, walls, ground and billboard placeholders come from `core/world/`.
+
+## Perks: the cauldron merge
+
+- It brews ONE new card: both cards' effects, the summed cost; the two sources stay.
+- Only two single-colour cards of different colours (`CardKindPalette.role_of`): never a two-colour card, a Linker or a
+  Legendary (`CardMerger.can_merge_card` / `can_pair` / `has_valid_pair`).
+- Colliding deck cards are greyed with "Needs a different type", refused ones with their reason ("Already two colours",
+  "Linkers cannot be brewed", "Legendary cards cannot be brewed"): `CardView.blocked_reason`, hover or touch long press.
+- A deck with no valid pair cannot brew. `merge` itself stays loose so saved recipes rebuild (`CardMerger`,
+  `CauldronSession`; ADR `the-cauldron-merges-only-two-cards-of-different-types`).
+- The result is Legendary, see [docs/game-loop.md](../../docs/game-loop.md), "Card rarity".
+
 ## Rooms
 
 Only two rooms are hand-made, the unique rooms in `data/dungeon/unique_rooms/`: `abyss_edge_room` (the first node) and
@@ -20,9 +49,25 @@ terraced hall), one door per link each with exactly one guard (`door_slot`), opt
 node; `RoomWorld.load_room` instances the `Centrepiece` of the node's kind there), at times an optional enemy as a
 blocker of the feature or the exit, a special `GatheringSpot` near the feature, a bush or barrel near the spawn, and a
 well spot (`RoomLayout.well_spot`) in the rooms with a well. The node name of a `WorldEnemy` is its enemy id, so names must be
-unique within a room. The checker is `tests/support/room_layout_check.gd` (run it with
+unique within a room. The node-free checker (doors and guards per link, feature depth, well, unique enemy node names, nothing important in view
+at the spawn) is `tests/support/room_layout_check.gd` (run it with
 `tests/support/run_layout_check.gd`, or `test_room_layouts` for the whole map); `tools/rooms/shoot_room.tscn` takes the
 overview and spawn screenshots.
+
+- Middle nodes are campfire, cauldron, altar, shop or miniboss: there are no plain combat rooms.
+- All middle nodes are large combat rooms too (PRD `combat-rooms-with-hidden-features`).
+- The promised feature (campfire, cauldron, altar, the shop's chained spirit) stands hidden deep inside, often behind an
+  optional enemy that blocks the way; the map's gate icon is the only hint.
+- Each room has several fights that grow with depth: the guards of its doors plus up to six optional enemies. The final
+  room has optionals too (`RoomRules.has_fights`).
+- Each room has a small gathering spot near the feature.
+- About half the rooms have a sacrificial well.
+- Touch an enemy to fight it as an overlay. Each enemy's intent shows one icon per effect of its next action with the
+  final number; the tooltip comes on hover, long press or a tap on the icon.
+- A guarded door opens when its guard falls and leads to the next room. `M` shows a read-only overview map.
+- A gathering spot's prompt is only the plain "E: gather".
+- After the final room (the boss, then the pentagram ends the run): summary, then the bakery. Ingredients and Substance go
+  to `GameState` as they are gathered or won, the deck is unchanged, Substance never spoils (PRD `explorable-abyss`).
 
 ## Drawing the dungeon
 
@@ -116,14 +161,14 @@ The map opens with `n0_edge`, the one START node (every middle node is a perk or
 two abyss entrances side by side (doors 0 and 1, to the two level 2 rooms: `edge_doors = 2` in the map settings, ADR `the-abyss-edge-has-two-doors-behind-its-one-guard`) both guarded by the one Strange Creature (`WorldEnemy.also_blocks`: one fight opens both; `data/encounters/abyss_edge.tres`). Before
 it, the room always holds enough ingredients for one batch of the cheapest recipe in the spell book (the fewest ingredients
 among the recipes that fit the night): `RecipeSupplySpots` (`world/`, rules in the node-free `logic/recipe_supply.gd`) reads
-the live recipe book each time the room loads and splits that recipe over one-press gathering spots at its `Marker3D`
-children, except its Substance (fights only): the guard's win drops at least what that recipe needs
-(`RoomWorld.get_supply_substance`, `DungeonRun.substance_for`), so a won first room always bakes a first Plain Bun (a lost or abandoned guard fight brings no Substance home: nothing to bake that day). Change the recipes and the spots follow; move, add or delete markers to change where they stand. The fight is mandatory because the guard holds both doors. Obi's intro to it is the story beat
+the live recipe book each time the room loads and splits that recipe over gathering spots at its `Marker3D`
+children (one spot per ingredient kind, rounded up to a multiple of 3; three presses each, as every spot), except its Substance (fights only): the guard's win drops at least what that recipe needs
+(`RoomWorld.get_supply_substance`, `DungeonRun.substance_for`), so a won first room always bakes a first Plain Bun (a lost or abandoned guard fight brings no Substance home: nothing to bake that day). ADR `edge-room-gathering-spots-are-generated-from-the-live-recipe-book`. Change the recipes and the spots follow; move, add or delete markers to change where they stand. The fight is mandatory because the guard holds both doors. Obi's intro to it is the story beat
 `data/story/obi_strange_creature.tres` (trigger `fight_starting`, condition `encounter == abyss_edge`, once per game
 through the story flag `obi_strange_creature_seen`). Every dungeon fight hands the combat overlay its story context
 (`CombatScene.KEY_STORY_CONTEXT`), so combat announces `sequence_linked`: the first time the witch links two cards the
-beat `obi_first_sequence` plays (story flag `first_sequence_seen`, not in the prologue). That tip is the game's only
-combat onboarding.
+beat `obi_first_sequence` plays (story flag `first_sequence_seen`, not in the prologue). That tip is the first
+combat onboarding; the Moonlight meter's reveal is the second (see "Bones and the shop").
 
 Winning that fight the first time frees Obi's friend: the beat `data/story/obi_friend_freed.tres` (trigger `fight_won`)
 names a `StoryBeat.stage_prop`, and the host stages it where the guard stood (`world/freed_friend.tscn`, through
@@ -143,7 +188,8 @@ greeting beat is once per shop node per run). Beats live in `data/story` (design
 
 Scene id `prologue` (`run/prologue_run.tscn`): an inherited `dungeon_run.tscn` whose `prologue` field holds
 `data/dungeon/prologue.tres` (`PrologueSettings`: map, deck, start health, fall, ambush, flashback text and fade,
-next scene: structure only). New Game routes there. The map is one final stop with no links (`PrologueSettings.build_map()`, built in code from `room`),
+next scene: structure only). New Game routes there, every time. The witch and Obi fall into the abyss edge room and talk as "...". The hidden
+Abyss Devourer only attacks, harder every turn, and kills her around turn 3 or 4; it ambushes her near the door. The map is one final stop with no links (`PrologueSettings.build_map()`, built in code from `room`),
 played in its own room `data/dungeon/unique_rooms/prologue_room.tscn`: a dark copy of the abyss edge (`light_scale` 0.35) whose
 door is a dead end (`ExitDoor.dead_end`: looks closed, never opens, leads nowhere, keeps its guard) and whose guard is
 `data/encounters/prologue_abyss_devourer.tres` (the Abyss Devourer alone: 5000 HP, used only here, four attacks that grow until the last one kills through any block). It is not connected to the dungeon map. The deck is `data/decks/intro.tres` (its own hidden cost-1 cards `data/cards/prologue_*.tres`, never in the reward pool: no sequence can
@@ -175,7 +221,7 @@ Signals: `encounter_triggered(enemy)`, `door_entered(slot)`, `pentagram_entered`
 pantry in a save (PRD `ingredient-discovery`). `DungeonRun` queues it (not in instant mode, not in the prologue) and,
 in `_process`, plays the queue once the state is `EXPLORING`, the deck overlay is closed and `GatherFlight` has
 landed every icon: state `DISCOVERY` (the room is paused), `ui/IngredientReveal.play(ingredient)` one at a time
-(silhouette, ring and sparkles, name; a press or a key ends the hold), then `EXPLORING`. Every timing and colour is
+("New ingredient discovered", a black silhouette, then lit with a ring and sparkles, and its name; a press or a key ends the hold), then `EXPLORING`. Every timing and colour is
 an export of `ingredient_reveal.tscn`. The reveals still owed (the one on screen, then the queue) are saved in the
 RunSave as `pending_discoveries` and queued again on Continue. A discovery in a fight that ends the run keeps the
 ingredient but skips the reveal.
@@ -285,13 +331,18 @@ until the economy simulation tunes them.
 
 ## Encounters
 
+The ramp by map level (`data/dungeon/encounter_ramp.tres`; the edge's and the boss's are authored in their room and section):
+level 2 has one to two enemies testing damage and protection; level 3 two; level 5 three to four mixed archetypes and
+kill-order puzzles; the final node's optionals have four. Optional fights use their node's tier; at most 4 enemies.
+
 Encounters ramp with the node level (PRD `dreams-card-pool` slice 3, SDD 6 FR-33): a stitched room takes each guard and optional enemy from `data/dungeon/encounter_ramp.tres` (`EncounterRamp`, by map level) and the boss from the boss section; a hand-made room (the edge, the prologue) carries its encounters on its own `WorldEnemy` nodes. There are no per-node encounter lists. The Substance a win gives is per enemy by the fight's role (see "Ingredients by depth"). Rewards (SDD 6 FR-25): there is no guard tier. Every
 Obi level-up (ADR `obi-levels-trigger-card-offers`: bones earned are Obi's EXP, `logic/obi_level.gd`, one offer per level gained, queued in `DungeonRun`) offers cards through `RewardGenerator.generate_offer(level, rng, -1, forced, run.rarity_pity)` with `level` = the node's
 `MapNodeData.level` (the first node is 1, "room N"). Rarity (ADR `reward-rarity-is-a-base-plus-two-pity-counters-clamped-by-a-per-room-ceiling`):
 each chance is `RewardPool`'s base (`uncommon_base`, `rare_base`) plus a step (`uncommon_pity_step`, `rare_pity_step`)
 per count of the run's `RarityPity` (`logic/rarity_pity.gd`: settled offers in a row with no uncommon-or-better / no
 rare; an uncommon or better resets the first, a rare both), clamped by the room's ceiling (`uncommon_ceiling_by_level`,
-`rare_ceiling_by_level`, entry 0 = level 1, the last holds deeper: room 1 commons only, room 2 no rare). The ceiling
+`rare_ceiling_by_level`, entry 0 = level 1, the last holds deeper: room 1 commons only, room 2 no rare, rares from room 3;
+Obi's level never affects rarity). The ceiling
 always clamps but the counters keep growing, so the first room whose ceiling opens is boosted. Only the offer finally
 taken or skipped is recorded (`DungeonRun._mark_offered` -> `RunState.mark_level_offered(offer)`): Keen Eye rerolls, the
 bone shop stock (no pity), the miniboss rare pick and the forced Moonlight first offer never move them; saved with the run
@@ -305,7 +356,14 @@ run ends). `ui/bone_burst.tscn` (`BoneBurst`) flies them from the vanished group
 plays `assets/audio/sfx/bone_dlin.wav` (built by `tools/sfx/generate_bone_sfx.py`) a step higher. Flight and sound
 tunables are exports on that scene. The level-up offers wait until the bones land.
 
-Moonlight onboarding (ADR `moonlight-meter-is-revealed-once-per-save-by-a-flag-the-dungeon-host-reads`, PRD `new-moonlight-meter` FR-12): while the story flag `moonlight_meter_revealed` is unset (`MoonlightOnboarding`, `core/onboarding/`), `DungeonRun._make_offer` returns the fixed list of `data/dungeon/moonlight_first_offer.tres` for the first offer of a run (`levels_offered == 0`; inactive cards filtered, empty falls back to the random offer), shown through `RewardPicker` / `LevelReveal` with `skippable = false` (no Skip, no Reroll; the Keen Eye reroll handler does nothing while forced). The same helper covers new offers, the resume of an offer on screen, a pending offer recomputed on resume and the debug +1 level / +10 bones. `_start_combat` passes `MoonlightOnboarding.meter_mode(run.deck, is_prologue())` as the combat payload key `KEY_METER`.
+Moonlight onboarding (ADR `moonlight-meter-is-revealed-once-per-save-by-a-flag-the-dungeon-host-reads`, PRD `new-moonlight-meter` FR-12): while the story flag `moonlight_meter_revealed` is unset (`MoonlightOnboarding`, `core/onboarding/`), `DungeonRun._make_offer` returns the fixed list of `data/dungeon/moonlight_first_offer.tres` (Dream Shield, Moonstruck Glance, Alarm Clock) for the first offer of a run (`levels_offered == 0`; inactive cards filtered, empty falls back to the random offer), shown through `RewardPicker` / `LevelReveal` with `skippable = false` (no Skip, no Reroll; the Keen Eye reroll handler does nothing while forced). The same helper covers new offers, the resume of an offer on screen, a pending offer recomputed on resume and the debug +1 level / +10 bones. `_start_combat` passes `MoonlightOnboarding.meter_mode(run.deck, is_prologue())` as the combat payload key `KEY_METER`.
+So the meter is hidden in every dungeon fight, the prologue included, until the first non-prologue fight whose run deck holds
+a Moonlight card plays the reveal: the meter grows upward with sparkles while input is blocked, then Obi's lines through the
+`moonlight_revealed` trigger (+1 per card incl. replays, only so much room, a Spend card locks what it pays while it stays in
+the sequence, a break frees the locked room, the end of the turn empties it), then the flag is set, so a quit mid-reveal
+replays it.
+
+Fights give no offers themselves; only Obi's levels do.
 
 The offer is shown by `ui/level_reveal.tscn` (`LevelReveal`, PRD `level-up-crystal-ball-reveal`), which covers the dungeon for the whole batch of levels
 and contains the `RewardPicker`. The picker owns the cards (`ui/reward_card.tscn`: a `CardView` and a `card_back.tscn` in one slot), dealt face
@@ -313,7 +371,7 @@ down and closed; the reveal turns those same nodes over in ascending rarity and 
 level, `redeal` after a reroll, `show_ready` for an offer restored from a save, `close` after the last and `cancel` on abandon. Order and steps
 are node-free in `logic/level_reveal_plan.gd`, every number is in `data/dungeon/level_reveal_settings.tres`. `instant` skips the reveal.
 The first offer of a batch opens with the ritual: a layer behind the cards (`BallInside`: halo, depth, haze) and one in front (`BallFront`: `fog.gdshader`,
-glass) scale together with the picker, so the viewer sinks into the ball while the fog clears. Taps on the screen skip it
+glass) scale together with the picker, so the viewer sinks into the ball while the fog clears. Three taps on the screen skip it
 (`logic/level_reveal_skip.gd`: never the first ritual of a save, story flag `level_reveal_seen`). Art: `tools/art/build_reveal_art.gd` bakes
 `assets/art/cards/card_back.png` and `assets/art/reveal/`; replace the PNGs to change it.
 What each flip plays comes from `LevelRevealPlan.Step`: the shake and the glow are on `RewardCard`, bursts, rings and the flash are 2D in `ui/reveal_fx.gd` (one
@@ -324,10 +382,11 @@ with the tree and stop on abandon. `tools/sfx/generate_reveal_sfx.py` writes the
 rarities" (the live run's next offers, through `LiveRunControl`).
 Look at it with `$GODOT --path . res://tools/reveal/shoot_reveal.tscn -- <out_dir> cur 2,4,open` (rarities c / u / r, moments in seconds).
 
-Sacrificial wells (PRD `obi-level-and-sacrificial-well`): a stitched room's `RoomLayout.well_spot` names a gathering spot of its room
+Sacrificial wells (PRD `obi-level-and-sacrificial-well`): a well takes bones once each. A stitched room's generation row decides whether it has
+one (`RoomStage.well_chance`; the final room always has one). Triggers `well_approached` / `well_answered`. A stitched room's `RoomLayout.well_spot` names a gathering spot of its room
 that `RoomWorld` replaces with `world/sacrificial_well.tscn` (id = node id). Approaching it fires `well_approached`,
 then `ui/WellPanel` ("Feed N bones" / "Leave"); `logic/well_rules.gd` prices (8 + 4 per earlier well), refuses the
-poor (greyed Feed) and the healthy (nothing spent), heals and spends the well; replies are `well_answered` beats and
+poor (greyed Feed) and the healthy (nothing spent), heals (15% of max HP) and spends the well; replies are `well_answered` beats and
 the heal flies as `ui/BloodDrops` into the HP bar. Tunables `data/dungeon/well_settings.tres`.
 
 The shop is map kind `SHOP` (`shop_room`: the blind spirit centrepiece, chains, blood). Its overlay `perks/shop.tscn`

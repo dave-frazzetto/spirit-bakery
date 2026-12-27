@@ -1,0 +1,106 @@
+# Data
+
+Designer content, one `.tres` per card / enemy / action / encounter / recipe / ingredient.
+Rules never live here; see [CLAUDE.md](../CLAUDE.md). Story beats have their own guide in [story/README.md](story/README.md),
+room sections in [dungeon/sections/README.md](dungeon/sections/README.md).
+
+## Cards
+
+- `cards/*.tres` are the only source of every card.
+- Edit them in the Inspector or the Card Lab, or import a CSV.
+- No card CSV is kept in the project.
+- `CardData.active` / `is_active()`: an inactive card never reaches players.
+- "Players" covers rewards, the bone shop, the Grimoire, new decks and a hex.
+- Its copies are dropped from saves on load.
+- The debug menu and the Combat Test still list it as "(inactive)".
+- ADR `cards-have-an-active-switch`.
+- `cards/tokens/` holds token cards (Sweet Dream).
+
+## Card pool and decks
+
+### Obi's cards
+
+- Every card of Obi's witch is a Dreams card in `data/cards/`.
+- There are 57 reward and starter cards, the Sweet Dream token and three hidden prologue cards.
+- The builds are Moonburst, Glacier (Recoil, damage equal to block) and Tempt (Craving).
+- The builds are tagged in `tools/card_lab/design.csv` (PRDs `new-moonlight-meter` and `card-archetypes`).
+- Cuddle Up (uncommon, Shield 1) is in the reward pool.
+- Spore stays as an enemy-only card of the Brood Queen.
+
+### Reward pool
+
+- Every card has an "In reward pool" checkbox (`CardData.in_reward_pool`).
+- Its CSV column is `reward`: blank means yes, `no` means out.
+- `RewardPool` scans `data/cards` for the cards that are on.
+- It skips tokens, hexed cards and Legendary cards.
+- Tests inject cards with `RewardPool.cards`.
+- ADR `reward-pool-scans-data-cards-with-a-per-card-in-reward-pool-flag`.
+
+### Decks
+
+- The starter deck has 10 cards, all plain: Moonlight Beam x2, Pillow Punch x3, Dreamcatcher x3 and Daydreaming x2.
+- The prologue deck has `prologue_supreme_blast` x4 (100 damage).
+- It also has `prologue_recharge` x2 (draw 2) and `prologue_mana_shield` x4 (5 block).
+- The prologue cards use no Moonlight.
+- They are `CardData.hidden`: out of the Grimoire, debug lists and rewards.
+
+### Oni
+
+- The Oni familiar's cards are in `data/cards/oni/` (school ONI).
+- They are only used in the Combat Test; see [features/combat/README.md](../features/combat/README.md), "Familiar rules".
+
+## `statuses/`
+
+- Each status carries its badge art in `StatusEffect.icon`, with no fallback shape (ADR
+  `status-badges-use-the-status-s-own-icon-texture-with-no-placeholder-fallback`).
+- `moonlight` is the Moonlight meter's status.
+- `recoil` has a max of 6 and lasts until her next turn.
+- `tempt` (Tempted): the enemy's next attack hits the witch and a random other enemy, or itself when alone.
+- Each of a Tempted attack's two hits is lowered by 50%.
+- A Tempted attack's debuffs split at 50%, rounded up, and its block does nothing (ADR
+  `tempt-hits-the-witch-and-a-second-target-at-half`).
+- `craving` adds to a Tempted enemy's hits on enemies only.
+- `sleep` and `rally` are statuses too.
+- `frail` (`FrailStatus`) is -10% damage dealt and block gained per stack, until its owner's turn ends (ADR
+  `frail-cuts-damage-and-block-together-weak-is-merged-into-it`).
+- `poison` is the other status of this list.
+
+## `enemies/`, `enemy_actions/`, `encounters/`
+
+- `enemies/` holds 8 archetype enemies and the Brood Queen.
+- `enemies/sprites/` holds their `SpriteFrames`, exported by `tools/art/character_frames`.
+- The source drawing of each is `assets/art/enemies/<id>/<id>.pxo`.
+- Each enemy's `<id>_export.tres` (`FrameExportSettings`) holds its animation speeds and loops.
+- `enemy_actions/` holds the enemy actions.
+- `encounters/` holds the encounters, ramped per map node.
+
+## `combat/` and `world/`
+
+- `combat/intent_icon_set.tres` (`IntentIconSet`) holds the icon textures and placeholder colours by intent kind.
+- `world/witch_look.tres` and `world/sprites/` hold the witch's `SpriteFrames`.
+- `tools/art/character_frames` builds them from her eight Pixelorama projects in `assets/art/characters/witch/`.
+- The tool only reads those projects.
+- `world/fight_camera_settings.tres` (`FightCameraSettings`) tunes the fight home shot, the hop-in and the enemy-turn
+  shots (push-in, kick sizes, per-speed scaling).
+- `world/camera_settings.tres` (`CameraSettings`) is the 3D camera of the whole game: lens, tilt, distance and fight
+  framing.
+
+## `bakery/`, `drinks/`, `familiars/`
+
+- `bakery/` holds `bakery_settings.tres`, `upgrade_catalog.tres` and `garden_config.tres`.
+- `bakery/upgrades/` has one `BakeryUpgrade` per file.
+- `drinks/` has one `DrinkData` per file, with its icon from `assets/art/drinks/`.
+- `drinks/drink_menu.tres` is read through `DayCycle.drink_menu()`.
+- `familiars/` has one `FamiliarData` per file and `familiar_roster.tres`.
+- `familiars/obi/` holds Obi's star chart, with `constellations/` and `stars/` (one `StarData` per file).
+
+## `dungeon/scenery/`, `night_shift/`, `story/`
+
+- `dungeon/scenery/` holds the dungeon's drawings: gates and floor tiles in groups, one `SceneryArt` per piece.
+- `dungeon/scenery/edge_fog_settings.tres` is the fog over the edge walls.
+- `night_shift/pastry_time_settings.tres` holds the default bake, drain and jinx grace, feedback and sounds.
+- It also holds the song stems and the jingle.
+- `night_shift/` also holds tour steps.
+- `story/` has one `StoryBeat` per file: which line plays at which trigger.
+- An example beat is `obi_moonlight_meter` on `moonlight_revealed`.
+- The designer guide is [story/README.md](story/README.md).

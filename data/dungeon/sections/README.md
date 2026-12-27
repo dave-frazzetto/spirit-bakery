@@ -23,7 +23,7 @@ enemies and gathering spots.
    west or east side, never the north, and the linter rejects a door anywhere else
    (ADR `dungeon-doors-stand-on-the-far-wall-and-face-the-camera`); the feature chamber holds the `FeatureSpot`;
    an entry holds a `Spawn` marker and a gathering spot within 5.5 m of it, and no enemies.
-   A gathering spot has `presses = 1` and no yields: what it gives is rolled by the room's depth when the room is built
+   A gathering spot takes three presses (`GatherSpotState.PRESSES`) and carries no yields: what it gives is rolled by the room's depth when the room is built
    (`data/dungeon/ingredient_drop_settings.tres`, ADR `ingredients-have-a-rarity-and-gathering-spots-roll-them-by-room-depth`).
    The **boss section** (`boss_hall_*`) is the final room's destination and nothing else's: role `boss` ONLY (the generator offers it
    to the final node alone; the linter rejects any second role), one socket, one `WorldEnemy` with role BOSS whose `encounter` is the
