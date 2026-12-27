@@ -9,6 +9,7 @@
 [ext_resource type="PackedScene" path="res://core/world/placeholder_billboard.tscn" id="9_bb"]
 [ext_resource type="Script" uid="uid://6sc7msmb2gng" path="res://core/world/follow_camera.gd" id="camera_preview_script"]
 [ext_resource type="Script" path="res://features/dungeon/world/recipe_supply_spots.gd" id="supply_script"]
+[ext_resource type="Texture2D" uid="uid://4khrv3c4sis7" path="res://assets/art/dungeon/props/bone_pile.png" id="bone_pile_art"]
 
 [node name="AbyssEdgeRoom" type="Node3D"]
 script = ExtResource("1_room")
@@ -289,11 +290,10 @@ eyes = false
 
 [node name="PropBonesCor" parent="EntryRoom" instance=ExtResource("9_bb")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.9, 0, -17.0)
-block_size = Vector2(1.0, 0.5)
-color = Color(0.78, 0.72, 0.6, 1)
+texture = ExtResource("bone_pile_art")
+pixel_art = true
+block_size = Vector2(0.90625, 0.5625)
 eyes = false
-label_text = "Bone pile"
-label_font_size = 40
 
 [node name="PropToriiCor" parent="EntryRoom" instance=ExtResource("9_bb")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.7, 0, -20.5)
