@@ -5,3 +5,5 @@ extends Resource
 
 @export var front_closed: SceneryArt
 @export var front_open: SceneryArt
+## The glow round the open gate. Empty = none.
+@export var open_glow: GlowLook

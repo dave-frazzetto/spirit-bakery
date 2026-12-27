@@ -243,6 +243,7 @@ func add_enemy_actor(slot: int, near_slot: int, enemy: EnemyData) -> void:
 		return
 	var actor := PlaceholderBillboard.new()
 	actor.name = "Spawn%d" % _spawned.size()
+	actor.glow_proof = true
 	if enemy != null:
 		actor.texture = enemy.sprite
 		actor.sprite_frames = enemy.sprite_frames

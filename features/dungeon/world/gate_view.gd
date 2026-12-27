@@ -15,6 +15,14 @@ func setup(gates: GateSet) -> void:
 	_closed = _drawing(gates.front_closed)
 	_open = _drawing(gates.front_open)
 	_open.visible = false
+	if gates.open_glow != null:
+		# Under the open drawing, so it comes and goes with it.
+		var glow := GlowSprite.new()
+		glow.name = &"Glow"
+		glow.look = gates.open_glow
+		glow.height = gates.front_open.size_metres().y * 0.5
+		glow.lean = SceneryLook.LEAN
+		_open.add_child(glow)
 	basis = SceneryLook.lean_basis()
 
 

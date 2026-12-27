@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="CosmeticProp" format=3]
 
 [ext_resource type="Script" path="res://features/dungeon/data_types/cosmetic_prop.gd" id="1"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/glows/mushrooms.tres" id="2"]
 
 [resource]
 script = ExtResource("1")
@@ -19,3 +20,4 @@ light_color = Color(0.35, 0.95, 0.9, 1)
 light_energy = 1.2
 light_range = 3.5
 light_height = 0.4
+glow = ExtResource("2")
