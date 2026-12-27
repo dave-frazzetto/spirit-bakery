@@ -5,8 +5,9 @@ extends SceneTree
 ## drawing goes in `assets/art/dungeon/effects/` and is set in `gather_fx_settings.tres` or `cast_settings.tres`.
 ##   $GODOT --headless --path . -s tools/art/build_effect_strips.gd    (then --import)
 
+const Ownership := preload("res://tools/art/art_ownership.gd")
 const ArtPalette := preload("res://tools/art/art_palette.gd")
-const OUT_DIR := "res://assets/art/dungeon/placeholder/effects"
+const OUT_DIR := "res://assets/art/dungeon/effects"
 ## Letter of a drawing below -> the shade of its ramp.
 const SHADE_OF: Dictionary[String, String] = {"d": "dark", "s": "shadow", "b": "base", "l": "light"}
 ## The see-through steps of a glow. Obi shows through the middle of his.
@@ -81,7 +82,7 @@ func _init() -> void:
 func _save(id: String, image: Image) -> void:
 	var path: String = "%s/%s.png" % [OUT_DIR, id]
 	var foreign: int = _palette.foreign_pixels(image)
-	var error: Error = image.save_png(path)
+	var error: Error = Ownership.new().save_png(image, path)
 	_failed = _failed or foreign > 0 or error != OK
 	print("%s %s: %s, %d foreign pixels" % [path, image.get_size(), error_string(error), foreign])
 

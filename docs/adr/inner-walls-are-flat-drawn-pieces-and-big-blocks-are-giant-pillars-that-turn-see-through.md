@@ -46,7 +46,7 @@ depth, the collision boxes, the background and all lights stay.
 - **Few draw calls.** All drawings go on one sheet built at load, one plain unshaded material (so `FightFader` needs no
   stand-in): one mesh per group of touching walls, one for all feet, one per shaft. A room costs as many draw calls as before.
 - **Stand-ins.** The eleven drawings (`data/dungeon/scenery/inner_wall_set.tres`) are built by
-  `tools/art/build_inner_walls.gd` into the `placeholder` folder and listed by the art report.
+  `tools/art/build_inner_walls.gd` and listed by the art report.
 
 ## Consequences
 

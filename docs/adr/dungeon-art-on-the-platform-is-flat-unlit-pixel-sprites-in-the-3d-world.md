@@ -50,5 +50,5 @@ specks and all lights. They keep their shaders, meshes and lights, and work on t
   floor shaders are still lit by the room, and some props still carry a light. The inner walls are
   [done](inner-walls-are-flat-drawn-pieces-and-big-blocks-are-giant-pillars-that-turn-see-through.md).
 - Rule 6 is enforced by code (lint, plan check, layout check). The others are checked by looking at screenshots; the palette
-  by `tools/art/dungeon_art_report.gd`.
+  by `tools/art/art_report.gd`.
 - Supersedes "standing scenery is lit" and the mirrored side gate of the dungeon scenery ADR.

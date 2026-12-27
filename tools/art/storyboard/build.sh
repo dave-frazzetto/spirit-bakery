@@ -12,4 +12,14 @@ draw() {
 }
 if [ "$1" = --one ]; then draw "$2"; exit; fi
 [ $# -gt 0 ] || set -- $(seq "$(grep -c "^\['" "$here/panels.js")")
+# The sketches the owner has redrawn are not drawn over (tools/art/claude_art.gd refuses and the script stops).
+files=$(for n in "$@"; do echo "$out/$(printf %02d "$n")_$(sed -n "s/^\['\([a-z_]*\)',.*/\1/p" "$here/panels.js" | sed -n "${n}p").png"; done)
+claude_art() { "${GODOT:-/Applications/Godot.app/Contents/MacOS/Godot}" --headless --path "$here/../../.." -s tools/art/claude_art.gd -- "$@"; }
+IFS='
+'
+claude_art begin $files
+unset IFS
 printf '%s\n' "$@" | xargs -P 3 -n 1 "$0" --one
+IFS='
+'
+claude_art register $files

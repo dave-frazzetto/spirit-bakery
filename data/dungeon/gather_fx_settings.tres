@@ -8,11 +8,11 @@
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/gather_bolt.wav" id="6"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/gather_hop.wav" id="7"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/gather_bag.wav" id="8"]
-[ext_resource type="Texture2D" path="res://assets/art/dungeon/placeholder/effects/bolt_small.png" id="bolt_small"]
-[ext_resource type="Texture2D" path="res://assets/art/dungeon/placeholder/effects/bolt_big.png" id="bolt_big"]
-[ext_resource type="Texture2D" path="res://assets/art/dungeon/placeholder/effects/leaf.png" id="leaf"]
-[ext_resource type="Texture2D" path="res://assets/art/dungeon/placeholder/effects/chip.png" id="chip"]
-[ext_resource type="Texture2D" path="res://assets/art/dungeon/placeholder/effects/poof.png" id="poof"]
+[ext_resource type="Texture2D" path="res://assets/art/dungeon/effects/bolt_small.png" id="bolt_small"]
+[ext_resource type="Texture2D" path="res://assets/art/dungeon/effects/bolt_big.png" id="bolt_big"]
+[ext_resource type="Texture2D" path="res://assets/art/dungeon/effects/leaf.png" id="leaf"]
+[ext_resource type="Texture2D" path="res://assets/art/dungeon/effects/chip.png" id="chip"]
+[ext_resource type="Texture2D" path="res://assets/art/dungeon/effects/poof.png" id="poof"]
 
 [sub_resource type="Resource" id="bush"]
 script = ExtResource("2")

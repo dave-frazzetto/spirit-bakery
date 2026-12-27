@@ -4,6 +4,7 @@ extends SceneTree
 ## lit or grey with [img color=...]. Replace the PNG with final art, no code change needed.
 ## Run: $GODOT --headless --path . -s tools/art/build_moon_glyph.gd   (then --import so Godot picks the PNG up)
 
+const Ownership := preload("res://tools/art/art_ownership.gd")
 const Canvas := preload("res://tools/art/icon_canvas.gd")
 const PATH := "res://assets/art/ui/moon_glyph.png"
 const PX := 64
@@ -20,6 +21,6 @@ func _init() -> void:
 	var image: Image = canvas.finish()
 	image.resize(PX, PX, Image.INTERPOLATE_LANCZOS)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(PATH.get_base_dir()))
-	var error: Error = image.save_png(PATH)
+	var error: Error = Ownership.new().save_png(image, PATH)
 	print("%s: %s" % [PATH, "ok" if error == OK else error_string(error)])
 	quit()

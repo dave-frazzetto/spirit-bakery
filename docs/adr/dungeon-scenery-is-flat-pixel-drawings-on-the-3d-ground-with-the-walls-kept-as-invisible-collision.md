@@ -45,10 +45,9 @@ Compatibility, on the desktop and on phones.
   floor (`FloorTilePlan`, `FloorDressing`), plus an optional edge lip and overlays. `own_light` shows a share of a
   tile in its own colours whatever the room's purple light. The flagstone cracks laid over the floor are hidden
   while tiles are the floor. With nothing drawn the floor is the flagstone shader.
-- **Stand-in drawings.** The twelve floor tiles are drawn by `tools/art/build_floor_tiles.gd` and kept in
-  `assets/art/dungeon/placeholder/`. A drawing in a `placeholder` folder is a stand-in (`SceneryArt.is_stand_in`),
-  derived from where it is, never a flag: the report lists it as "placeholder drawing" until a hand-made PNG saved
-  outside that folder is set on the piece.
+- **Stand-in drawings.** The floor tiles started as drawings made by script, marked by a `placeholder` folder.
+  Superseded by [the fingerprint list](art-ownership-is-a-list-of-fingerprints-of-the-files-claude-drew.md): no such
+  folder, and the report says whose each drawing is.
 - **One palette.** Every art asset uses only the colours of `concept_art/color_palette/spirit-bakery.gpl` (owner
   rule). Builder scripts take colours by name through `tools/art/art_palette.gd`; the report warns about a dungeon
   drawing with a colour outside it.
@@ -58,7 +57,7 @@ Compatibility, on the desktop and on phones.
   shader changes in a later slice.
 - **32 pixels per metre, nearest filtering, one resource per drawing.** A `SceneryArt` has a fixed size in pixels and an
   optional texture. With no `texture` it is a labelled box.
-  `tools/art/dungeon_art_report.gd` lists every drawing with its size, file and property. A drawing is never rescaled
+  `tools/art/art_report.gd` lists every drawing with its size, file and property. A drawing is never rescaled
   (base floor tiles excepted).
 - New textures import without VRAM compression on first 3D use (`importer_defaults/texture` in `project.godot`).
 

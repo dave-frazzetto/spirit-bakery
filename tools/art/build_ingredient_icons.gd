@@ -5,6 +5,7 @@ extends SceneTree
 ## half, closed); substance.png is the still (eye open). Drawing helpers: icon_canvas.gd.
 ## Run: $GODOT --headless --path . -s tools/art/build_ingredient_icons.gd   (then --import so Godot picks the PNGs up)
 
+const Ownership := preload("res://tools/art/art_ownership.gd")
 const Canvas := preload("res://tools/art/icon_canvas.gd")
 const ArtPalette := preload("res://tools/art/art_palette.gd")
 
@@ -49,7 +50,7 @@ func _init() -> void:
 
 
 func _save(image: Image, path: String) -> void:
-	var error: Error = image.save_png(path)
+	var error: Error = Ownership.new().save_png(image, path)
 	print("%s: %s" % [path, "ok" if error == OK else error_string(error)])
 
 

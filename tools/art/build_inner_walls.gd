@@ -1,12 +1,13 @@
 extends SceneTree
 ## Builds the stand-in drawings of the walls and giant pillars inside the dungeon's rooms, in the game's palette only:
-## stone blocks lit from the top left. They stand in until each is drawn by hand: a hand-drawn piece is saved outside
-## `placeholder/` and set on its piece (see tools/art/dungeon_art_report.gd). Every piece is 64 wide: a left end (16), a
-## middle that repeats (32), a right end (16); see [InnerWallSet].
+## stone blocks lit from the top left. They stand in until each is drawn by hand, saved over the same file
+## (tools/art/README.md); this builder then leaves it alone. Every piece is 64 wide: a left end (16), a middle that
+## repeats (32), a right end (16); see [InnerWallSet].
 ## Run: $GODOT --headless --path . -s tools/art/build_inner_walls.gd   (then --import so Godot picks the PNGs up)
 
+const Ownership := preload("res://tools/art/art_ownership.gd")
 const Palette := preload("res://tools/art/art_palette.gd")
-const DIR := "res://assets/art/dungeon/placeholder/walls"
+const DIR := "res://assets/art/dungeon/walls"
 const WIDTH := 64
 const LOW := 24
 const TALL := 64
@@ -42,7 +43,7 @@ func _init() -> void:
 
 func _save(id: String, image: Image) -> void:
 	var path: String = "%s/%s.png" % [DIR, id]
-	var error: Error = image.save_png(path)
+	var error: Error = Ownership.new().save_png(image, path)
 	print("%s: %s, off-palette pixels %d" % [path, "ok" if error == OK else error_string(error), _palette.foreign_pixels(image)])
 
 

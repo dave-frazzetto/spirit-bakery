@@ -5,7 +5,7 @@ extends SceneTree
 ##   animations "<tag>_<direction>" at the project's fps;
 ## - an enemy (assets/art/enemies/<id>/<id>.pxo): one project whose tags are the animation names, speeds and loops
 ##   from data/enemies/sprites/<id>_export.tres ([FrameExportSettings]), plus the still <id>.png.
-## It only READS the .pxo files (they are retouched by hand). See README.md. Run (build.sh does all three): this
+## It only READS the .pxo files (they are retouched by hand), and writes each PNG through art_ownership.gd. See README.md. Run (build.sh does all three): this
 ## script, --import, this script again for the .tres.
 
 const CHARACTER_DIR := "res://assets/art/characters/%s/"
@@ -27,6 +27,7 @@ const PROJECTS: Dictionary[String, StringName] = {
 }
 const CHARACTER_ANIMS: Array[StringName] = [&"idle", &"walk"]
 const ArtPalette := preload("res://tools/art/art_palette.gd")
+const Ownership := preload("res://tools/art/art_ownership.gd")
 
 
 ## One animation of one direction: its frames and each frame's duration (Pixelorama's, relative to the project fps).
@@ -54,7 +55,7 @@ func _init() -> void:
 	for name: StringName in strips:
 		_save_strip(strips[name].frames, dir + "frames/%s.png" % name)
 	if enemy:
-		strips[STILL_ANIM].frames[0].save_png(dir + id + ".png")
+		Ownership.new().export_png(strips[STILL_ANIM].frames[0], dir + id + ".png")
 	print("frames: %d animations -> %sframes/" % [strips.size(), dir])
 	var tres: String = (ENEMY_TRES_DIR if enemy else CHARACTER_TRES_DIR) + "%s_frames.tres" % id
 	if _write_sprite_frames(dir, strips, tres):
@@ -189,7 +190,7 @@ func _save_strip(frames: Array[Image], path: String) -> void:
 	var strip := Image.create_empty(frame_size.x * frames.size(), frame_size.y, false, Image.FORMAT_RGBA8)
 	for i: int in frames.size():
 		strip.blit_rect(frames[i], Rect2i(Vector2i.ZERO, frame_size), Vector2i(i * frame_size.x, 0))
-	strip.save_png(path)
+	Ownership.new().export_png(strip, path)
 
 
 ## One animation per strip, cut into atlas frames. Only once the strips are imported.
