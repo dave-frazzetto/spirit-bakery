@@ -19,17 +19,18 @@ func run() -> void:
 		witch.face(direction as Facing8.Dir)
 		await _seconds(0.25)
 		await host.shot("idle_%d_%s" % [direction, Facing8.Dir.find_key(direction).to_lower()])
-	# Walking with the real input: the first diagonal and left.
-	for actions: Array in [[&"move_left"], [&"move_right", &"move_up"]]:
+	# Walking with the real input, every direction.
+	for actions: Array in [[&"move_down"], [&"move_right", &"move_down"], [&"move_right"], [&"move_right", &"move_up"],
+			[&"move_up"], [&"move_left", &"move_up"], [&"move_left"], [&"move_left", &"move_down"]]:
 		var from: Vector3 = witch.global_position
 		world.set_exploring(true)
 		for action: StringName in actions:
 			Input.action_press(action)
 		await _seconds(0.3)
 		var visual: PlaceholderBillboard = witch.get_visual()
-		print("walk %s: facing %s, anim %s, flip %s, scale %.2f" % [actions, Facing8.Dir.find_key(witch.get_facing()),
-				visual.idle_animation, visual.flip_h, visual.animation_speed_scale])
-		await host.shot("walk_%s" % actions[0])
+		print("walk %s: facing %s, anim %s, scale %.2f" % [actions, Facing8.Dir.find_key(witch.get_facing()),
+				visual.idle_animation, visual.animation_speed_scale])
+		await host.shot("walk_%d_%s" % [witch.get_facing(), Facing8.Dir.find_key(witch.get_facing()).to_lower()])
 		# Two keys let go a few frames apart: a diagonal must stay a diagonal.
 		for action: StringName in actions:
 			Input.action_release(action)
@@ -49,6 +50,8 @@ func run() -> void:
 	for scene: StringName in [&"bakery", &"shop_front"]:
 		SceneRouter.goto(scene)
 		await _seconds(1.5)
+		SceneRouter.current_scene_node.get_witch().face(Facing8.Dir.FRONT_LEFT)
+		await _seconds(0.2)
 		await host.shot(String(scene))
 	GameState.start_new_game()
 	SceneRouter.goto(&"prologue", {})
@@ -64,8 +67,8 @@ func _fight(world: RoomWorld, shot_name: String) -> void:
 	world.trigger_encounter(enemy)
 	await _seconds(5.0)
 	var witch: WorldWitch = world.get_witch()
-	print("%s: variant %d, facing %s, anim %s, flip %s" % [shot_name, world.get_fight_variant(),
-			Facing8.Dir.find_key(witch.get_facing()), witch.get_visual().idle_animation, witch.get_visual().flip_h])
+	print("%s: variant %d, facing %s, anim %s" % [shot_name, world.get_fight_variant(),
+			Facing8.Dir.find_key(witch.get_facing()), witch.get_visual().idle_animation])
 	await host.shot(shot_name)
 
 

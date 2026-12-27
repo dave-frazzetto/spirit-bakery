@@ -33,13 +33,14 @@ func test_only_a_half_of_the_current_diagonal_is_a_release() -> void:
 	assert_false(Facing8.is_diagonal_release(Facing8.Dir.RIGHT, Facing8.Dir.BACK_RIGHT))
 
 
-func test_left_directions_mirror_the_right_drawings() -> void:
-	var pairs: Array = [[Facing8.Dir.LEFT, Facing8.Dir.RIGHT], [Facing8.Dir.FRONT_LEFT, Facing8.Dir.FRONT_RIGHT],
-			[Facing8.Dir.BACK_LEFT, Facing8.Dir.BACK_RIGHT]]
-	for pair: Array in pairs:
-		assert_eq(Facing8.drawn_name(pair[0]), Facing8.drawn_name(pair[1]))
-		assert_true(Facing8.is_mirrored(pair[0]))
-		assert_false(Facing8.is_mirrored(pair[1]))
-	for straight: Facing8.Dir in [Facing8.Dir.FRONT, Facing8.Dir.BACK]:
-		assert_false(Facing8.is_mirrored(straight))
-	assert_eq(Facing8.animation_name(Facing8.ANIM_WALK, Facing8.Dir.BACK_LEFT), &"walk_back_side")
+func test_every_direction_has_its_own_drawing_in_the_witch_frames() -> void:
+	var frames: SpriteFrames = (load("res://data/world/witch_look.tres") as WitchLook).sprite_frames
+	var seen: Dictionary[StringName, bool] = {}
+	for direction: Facing8.Dir in Facing8.Dir.values():
+		seen[Facing8.drawn_name(direction)] = true
+		for anim: StringName in [Facing8.ANIM_IDLE, Facing8.ANIM_WALK]:
+			var animation: StringName = Facing8.animation_name(anim, direction)
+			assert_true(frames.has_animation(animation), String(animation))
+			assert_gt(frames.get_frame_count(animation), 0, String(animation))
+	assert_eq(seen.size(), Facing8.Dir.size(), "no two directions share a drawing")
+	assert_eq(Facing8.animation_name(Facing8.ANIM_WALK, Facing8.Dir.BACK_LEFT), &"walk_back_side_left")

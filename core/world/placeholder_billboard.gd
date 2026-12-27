@@ -39,12 +39,6 @@ extends Node3D
 			var previous: StringName = idle_animation
 			idle_animation = value
 			_switch_idle(previous)
-## Draws the art mirrored left to right (a right-facing drawing shown facing left).
-@export var flip_h: bool = false:
-	set(value):
-		flip_h = value
-		if _sprite != null:
-			_sprite.flip_h = value
 ## Playback speed of [member sprite_frames], times each animation's own speed.
 @export_range(0.0, 10.0, 0.05) var animation_speed_scale: float = 1.0:
 	set(value):
@@ -458,7 +452,6 @@ func _rebuild() -> void:
 				else BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		tex_size = tex.get_size()
 	_sprite.material_override = art_material
-	_sprite.flip_h = flip_h
 	_sprite.pixel_size = block_size.x * art_scale / maxf(tex_size.x, 1.0)
 	_image_height_m = tex_size.y * _sprite.pixel_size
 	_sprite.offset = Vector2(0, tex_size.y * 0.5)
