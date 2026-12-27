@@ -3,6 +3,8 @@ extends RefCounted
 ## these colours (project rule); a builder script takes its colours from here, never from a typed value.
 
 const PATH := "res://concept_art/color_palette/spirit-bakery.gpl"
+## The last word of a colour's name, dark to light.
+const SHADES: PackedStringArray = ["dark", "shadow", "base", "light"]
 
 var _by_name: Dictionary[String, Color] = {}
 
@@ -26,6 +28,17 @@ func named(colour_name: String) -> Color:
 		push_error("ArtPalette: no colour '%s'" % colour_name)
 		return Color.MAGENTA
 	return _by_name[colour_name]
+
+
+## Every colour (its RGB as 0xRRGGBB) -> its ramp and its shade in it, 0 the darkest: "Witch purple light" is shade 3 of
+## "Witch purple".
+func shades() -> Dictionary[int, Dictionary]:
+	var out: Dictionary[int, Dictionary] = {}
+	for colour_name: String in _by_name:
+		var split: int = colour_name.rfind(" ")
+		out[_by_name[colour_name].to_rgba32() >> 8] = {"ramp": colour_name.substr(0, split),
+				"shade": SHADES.find(colour_name.substr(split + 1))}
+	return out
 
 
 ## How many pixels of [param image] that are not fully transparent use a colour outside the palette.
