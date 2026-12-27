@@ -1,6 +1,6 @@
 extends SceneTree
 ## Builds the placeholder ingredient icons: assets/art/ingredients/<id>.png, one per data/ingredients/*.tres, each
-## readable at about 48 px and distinct by shape and colour. Substance is the parasite goo: a glossy green blob with
+## readable at about 48 px and distinct by shape and colour. Substance is the parasite goo: a glossy red blob with
 ## ONE eye, also drawn as animation frames in assets/art/ingredients/substance/ (open, look_left, look_right, look_up,
 ## half, closed); substance.png is the still (eye open). Drawing helpers: icon_canvas.gd.
 ## Run: $GODOT --headless --path . -s tools/art/build_ingredient_icons.gd   (then --import so Godot picks the PNGs up)
@@ -231,12 +231,12 @@ func _essence() -> Image:
 ## One frame of the substance blob: `pupil` offsets the pupil, `lid` is the closed fraction (0 open, 1 shut),
 ## `phase` shifts the outline's wobble.
 func _substance(pupil: Vector2, lid: float, phase: float) -> Image:
-	# Green is the colour of bad things (the enemies' ramp).
+	# Red is the parasite's colour.
 	var palette := ArtPalette.new()
-	var goo_out: Color = palette.named("Parasite green dark")
-	var goo: Color = palette.named("Parasite green shadow")
-	var goo_light: Color = palette.named("Parasite green base")
-	var goo_shine: Color = palette.named("Parasite green light")
+	var goo_out: Color = palette.named("Parasite red dark")
+	var goo: Color = palette.named("Parasite red shadow")
+	var goo_light: Color = palette.named("Parasite red base")
+	var goo_shine: Color = palette.named("Parasite red light")
 	var eye_white: Color = palette.named("Witch white base")
 	var eye_iris: Color = palette.named("Moonlight yellow base")
 	var pupil_colour: Color = palette.named("Neutral dark")

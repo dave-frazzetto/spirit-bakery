@@ -1,9 +1,9 @@
 [gd_resource type="SpriteFrames" format=3 uid="uid://bwhtadpnd6n3c"]
 
-[ext_resource type="Texture2D" path="res://assets/art/enemies/strange_creature/frames/attack.png" id="1_hprr8"]
-[ext_resource type="Texture2D" path="res://assets/art/enemies/strange_creature/frames/death.png" id="2_i32s0"]
-[ext_resource type="Texture2D" path="res://assets/art/enemies/strange_creature/frames/hit.png" id="3_1vwq8"]
-[ext_resource type="Texture2D" path="res://assets/art/enemies/strange_creature/frames/idle.png" id="4_ovbqo"]
+[ext_resource type="Texture2D" uid="uid://b7c4aqnanwcg7" path="res://assets/art/enemies/strange_creature/frames/attack.png" id="1_hprr8"]
+[ext_resource type="Texture2D" uid="uid://dgebspyhmnnc0" path="res://assets/art/enemies/strange_creature/frames/death.png" id="2_i32s0"]
+[ext_resource type="Texture2D" uid="uid://ccre1rdxllh5h" path="res://assets/art/enemies/strange_creature/frames/hit.png" id="3_1vwq8"]
+[ext_resource type="Texture2D" uid="uid://penjlytuatbm" path="res://assets/art/enemies/strange_creature/frames/idle.png" id="4_ovbqo"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_2oulo"]
 atlas = ExtResource("1_hprr8")

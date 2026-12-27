@@ -42,6 +42,10 @@ class Door:
 	var guard_pos: Vector2 = Vector2.ZERO
 	var has_guard: bool = false
 
+	## True when it faces south, toward the camera (ADR dungeon-doors-stand-on-the-far-wall-and-face-the-camera).
+	func faces_camera() -> bool:
+		return pos.direction_to(front).dot(SectionInfo.step(Dir.SOUTH)) > 0.99
+
 const HALF_WALL := 0.25
 
 var id: StringName = &""

@@ -77,9 +77,11 @@ func _lazy_bake() -> CauldronBakeData:
 	var b: CauldronBakeData = NightShiftKit.bake()
 	b.heat_zone_start = 30.0
 	b.heat_zone_end = 85.0
+	b.heat_jinx_start = 85.0
 	b.heat_fall_per_sec = 8.0
 	b.stir_zone_start = 30.0
 	b.stir_zone_end = 85.0
+	b.stir_jinx_start = 85.0
 	b.stir_fall_per_sec = 8.0
 	return b
 

@@ -56,14 +56,24 @@ func step(delta: float, presses: int = 0, turns: float = 0.0) -> Status:
 	return status
 
 
-## The heat zone as (start, end); above the end is the jinx range.
+## The heat zone as (start, end).
 func heat_range() -> Vector2:
 	return Vector2(_data.heat_zone_start, _data.heat_zone_end)
 
 
-## The stir zone as (start, end); above the end is the jinx range.
+## The stir zone as (start, end).
 func stir_range() -> Vector2:
 	return Vector2(_data.stir_zone_start, _data.stir_zone_end)
+
+
+## The heat's jinx area as (start, end); it may sit above or below the zone.
+func heat_jinx_range() -> Vector2:
+	return Vector2(_data.heat_jinx_start, _data.heat_jinx_end)
+
+
+## The stir's jinx area as (start, end); it may sit above or below the zone.
+func stir_jinx_range() -> Vector2:
+	return Vector2(_data.stir_jinx_start, _data.stir_jinx_end)
 
 
 func both_in_zone() -> bool:
@@ -71,10 +81,17 @@ func both_in_zone() -> bool:
 			and _data.stir_range_of(stir) == CauldronBakeData.GaugeRange.ZONE
 
 
+func heat_in_jinx() -> bool:
+	return _data.heat_range_of(heat) == CauldronBakeData.GaugeRange.JINX
+
+
+func stir_in_jinx() -> bool:
+	return _data.stir_range_of(stir) == CauldronBakeData.GaugeRange.JINX
+
+
 ## True while either gauge is in its jinx range.
 func in_jinx() -> bool:
-	return _data.heat_range_of(heat) == CauldronBakeData.GaugeRange.JINX \
-			or _data.stir_range_of(stir) == CauldronBakeData.GaugeRange.JINX
+	return heat_in_jinx() or stir_in_jinx()
 
 
 ## Holds both levels where they are put: inputs and sinking no longer move them (screenshots).

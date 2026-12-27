@@ -6,8 +6,8 @@ extends Control
 ## no bubbles, a dull brew. Pure presentation: the kitchen calls [method set_hot]; it reads no game state.
 ## Everything is drawn in [method _draw] relative to the control's size, so it scales with the spot it sits in.
 ##
-## The brew is the witch's purple; green is bad (SDD 14). Pastry Time drives the rest of it: the ladle from the player's
-## stirring ([method drive_ladle]), a green jinx bleeding in ([member jinx_mix]), a ring of light around the rim
+## The brew is green, the jinx red (ADR red-marks-the-parasite-and-danger-green-is-the-brew-purple-and-white-are-the-witch-s). Pastry Time drives the rest of it: the ladle from the player's
+## stirring ([method drive_ladle]), a red jinx bleeding in ([member jinx_mix]), a ring of light around the rim
 ## ([member charge_ring], [method flash_ring]) and a harder boil ([member boil]).
 ##
 ## With [member animated] off it is drawn once, static: no [method _process], no redraw loop, and [method pulse] /
@@ -56,7 +56,7 @@ var stepped: bool = false:
 		label_color = value
 		queue_redraw()
 
-## 0..1: green bleeds into the brew, its glow and bubbles, and green smoke curls up; at 1 the whole pot is green.
+## 0..1: red bleeds into the brew, its glow and bubbles, and red smoke curls up; at 1 the whole pot is red.
 var jinx_mix: float = 0.0:
 	set(value):
 		value = clampf(value, 0.0, 1.0)
@@ -68,6 +68,14 @@ var jinx_mix: float = 0.0:
 var boil: float = 0.0:
 	set(value):
 		boil = clampf(value, 0.0, 1.0)
+## 0..1: the witch's magic spreads through the brew from its middle (the hexes stage's flare); at 1 the brew, the glow
+## and the bubbles are [member magic_brew_color] and its kin.
+var magic_mix: float = 0.0:
+	set(value):
+		value = clampf(value, 0.0, 1.0)
+		if value != magic_mix:
+			magic_mix = value
+			queue_redraw()
 ## True draws the ring's faint track around the rim, so [member charge_ring] has something to fill.
 var ring_shown: bool = false:
 	set(value):
@@ -99,39 +107,47 @@ var ring_draining: bool = false:
 @export var pot_color: Color = Color(0.16, 0.14, 0.17)
 @export var pot_shine_color: Color = Color(0.36, 0.33, 0.4)
 @export var rim_color: Color = Color(0.26, 0.24, 0.28)
-## Witch purple base.
-@export var brew_color: Color = Color(0.541, 0.322, 0.8)
-## Witch purple shadow: the dull brew of a cold pot.
-@export var cold_brew_color: Color = Color(0.329, 0.192, 0.549)
-## Witch purple base, see-through.
-@export var glow_color: Color = Color(0.541, 0.322, 0.8, 0.45)
-## Witch purple light.
-@export var bubble_color: Color = Color(0.765, 0.608, 0.941, 0.9)
+## Green base.
+@export var brew_color: Color = Color(0.561, 0.851, 0.169)
+## Green shadow: the dull brew of a cold pot.
+@export var cold_brew_color: Color = Color(0.169, 0.541, 0.294)
+## Green base, see-through.
+@export var glow_color: Color = Color(0.561, 0.851, 0.169, 0.45)
+## Green light.
+@export var bubble_color: Color = Color(0.882, 0.969, 0.416, 0.9)
 @export var flame_color: Color = Color(1.0, 0.55, 0.15)
 @export var flame_core_color: Color = Color(1.0, 0.9, 0.4)
 @export var log_color: Color = Color(0.38, 0.22, 0.12)
 @export var ash_color: Color = Color(0.45, 0.43, 0.42)
 
 @export_group("Jinx")
-## What the brew turns to at [member jinx_mix] 1 (parasite green base).
-@export var jinx_brew_color: Color = Color(0.561, 0.851, 0.169)
-## The glow of a jinxed brew (parasite green shadow, see-through).
-@export var jinx_glow_color: Color = Color(0.169, 0.541, 0.294, 0.6)
-## Bubbles of a jinxed brew (parasite green light).
-@export var jinx_bubble_color: Color = Color(0.882, 0.969, 0.416, 0.9)
-## The curls of smoke rising from a jinxed brew (parasite green base).
-@export var jinx_smoke_color: Color = Color(0.561, 0.851, 0.169, 0.55)
-## What the iron of the pot turns towards as the jinx fills (parasite green dark).
-@export var jinx_pot_color: Color = Color(0.059, 0.29, 0.271)
-## How far the pot turns green at [member jinx_mix] 1 (it starts late: the cube of the mix).
+## What the brew turns to at [member jinx_mix] 1 (Parasite red base).
+@export var jinx_brew_color: Color = Color(0.878, 0.251, 0.227)
+## The glow of a jinxed brew (Parasite red shadow, see-through).
+@export var jinx_glow_color: Color = Color(0.639, 0.122, 0.2, 0.6)
+## Bubbles of a jinxed brew (Parasite red light).
+@export var jinx_bubble_color: Color = Color(1.0, 0.541, 0.4, 0.9)
+## The curls of smoke rising from a jinxed brew (Parasite red base).
+@export var jinx_smoke_color: Color = Color(0.878, 0.251, 0.227, 0.55)
+## What the iron of the pot turns towards as the jinx fills (Parasite red dark).
+@export var jinx_pot_color: Color = Color(0.361, 0.071, 0.157)
+## How far the pot turns red at [member jinx_mix] 1 (it starts late: the cube of the mix).
 @export_range(0.0, 1.0, 0.05) var jinx_pot_mix: float = 0.85
-## Green curls per second at [member jinx_mix] 1.
+## Red curls per second at [member jinx_mix] 1.
 @export_range(0.0, 40.0, 0.5) var jinx_smoke_rate: float = 14.0
 
-## Where the green blots bleed from, on the brew's surface: x, y (-1..1 from its middle) and z, the size each would
+## Where the red blots bleed from, on the brew's surface: x, y (-1..1 from its middle) and z, the size each would
 ## reach at [member jinx_mix] 1.
 @export var bleed_blots: Array[Vector3] = [Vector3(-0.5, 0.1, 0.6), Vector3(0.45, -0.2, 0.62), Vector3(0.1, 0.35, 0.65),
 		Vector3(-0.1, -0.3, 0.55), Vector3(0.66, 0.2, 0.4)]
+
+@export_group("Magic")
+## Witch purple base.
+@export var magic_brew_color: Color = Color(0.541, 0.322, 0.8)
+## Witch purple base, see-through.
+@export var magic_glow_color: Color = Color(0.541, 0.322, 0.8, 0.45)
+## Witch purple light.
+@export var magic_bubble_color: Color = Color(0.765, 0.608, 0.941, 0.9)
 
 @export_group("Charge ring")
 ## Moonlight yellow base.
@@ -217,7 +233,7 @@ var _sputter: float = 0.0
 var _flash: float = 0.0
 ## Live smoke puffs: x (fraction of the brew width, -1..1), rise (0..1), radius (px), wobble phase.
 var _smoke: Array[Vector4] = []
-## Live green curls of the jinx, like [member _smoke].
+## Live red curls of the jinx, like [member _smoke].
 var _curls: Array[Vector4] = []
 var _curl_debt: float = 0.0
 ## 1..0 after a [method flash_ring].
@@ -392,21 +408,18 @@ func _draw() -> void:
 	var pulse: float = 0.5 + 0.5 * sin(_time * TAU * pulse_speed)
 	var surge: float = minf(_surge, 1.0)
 	var flame_scale: float = (1.0 + pulse_flame_boost * _surge) * (1.0 - sputter_dip * _sputter)
-	var green_pot: float = jinx_mix * jinx_mix * jinx_mix * jinx_pot_mix
-	var body_color: Color = pot_color.lerp(flash_color, _flash * flash_mix).lerp(jinx_pot_color, green_pot)
-	var body_shine: Color = pot_shine_color.lerp(flash_color, _flash * flash_mix).lerp(jinx_brew_color, green_pot * 0.6)
-	var body_rim: Color = rim_color.lerp(flash_color, _flash * flash_mix).lerp(jinx_pot_color, green_pot)
+	var red_pot: float = jinx_mix * jinx_mix * jinx_mix * jinx_pot_mix
+	var body_color: Color = pot_color.lerp(flash_color, _flash * flash_mix).lerp(jinx_pot_color, red_pot)
+	var body_shine: Color = pot_shine_color.lerp(flash_color, _flash * flash_mix).lerp(jinx_brew_color, red_pot * 0.6)
+	var body_rim: Color = rim_color.lerp(flash_color, _flash * flash_mix).lerp(jinx_pot_color, red_pot)
 
 	# Glow behind the pot.
 	if hot:
-		# The green glow takes over from the purple one ring by ring from the inside (mixing the two would go grey).
-		var glow := Color.WHITE
-		for i: int in 5:
-			var base_glow: Color = jinx_glow_color if i < ceili(jinx_mix * 5.0 - 0.001) else glow_color
-			var r: float = pot_w * (0.36 + 0.08 * i) * (0.95 + 0.08 * pulse) * (1.0 + pulse_glow_boost * surge * 0.5)
-			glow = base_glow
-			glow.a = minf(base_glow.a * (1.0 - i / 5.0) * 0.55 * (1.0 + pulse_glow_boost * surge), 1.0)
-			draw_circle(Vector2(cx, rim_y), r, glow)
+		# One glow fades out before the other grows in: green and red (or purple) laid over each other go brown.
+		var other_mix: float = maxf(jinx_mix, magic_mix)
+		var other_glow: Color = jinx_glow_color if jinx_mix >= magic_mix else magic_glow_color
+		_draw_glow(Vector2(cx, rim_y), pot_w, glow_color, 1.0 - other_mix * 2.5, pulse, surge)
+		_draw_glow(Vector2(cx, rim_y), pot_w, other_glow, (other_mix - 0.4) / 0.6, pulse, surge)
 
 	# Fire (or cold ashes) between the legs.
 	var fire_y: float = h - base_h * 0.15
@@ -446,6 +459,9 @@ func _draw() -> void:
 		brew = brew.lerp(brew.lightened(0.5), surge * pulse_brew_lighten).lerp(flash_color, _flash * flash_mix * 0.5)
 	var brew_r: Vector2 = rim_r * Vector2(0.86, 0.62)
 	draw_colored_polygon(_ellipse(Vector2(cx, rim_y + 2.0), brew_r, 40), brew)
+	if hot and magic_mix > 0.0:
+		var magic: Color = magic_brew_color.lerp(magic_brew_color.lightened(0.25), pulse * 0.6)
+		draw_colored_polygon(_ellipse(Vector2(cx, rim_y + 2.0), brew_r * magic_mix, 40), magic)
 	_draw_bleed(Vector2(cx, rim_y + 2.0), brew_r)
 	draw_polyline(_ellipse(Vector2(cx, rim_y), rim_r, 40, true), pot_shine_color, 2.0, true)
 
@@ -454,16 +470,16 @@ func _draw() -> void:
 		for i: int in 4:
 			var phase: float = fmod(_time * pulse_speed * 0.9 + i * 0.27, 1.0)
 			var bx: float = cx + (float(i) - 1.5) * rim_r.x * 0.42
-			var blob: Color = (jinx_brew_color if float(i) < jinx_mix * 4.0 else brew).lightened(0.35)
+			var blob: Color = (jinx_brew_color if float(i) < jinx_mix * 4.0 else magic_brew_color if float(i) < magic_mix * 4.0 else brew).lightened(0.35)
 			blob.a = 1.0 - phase
 			draw_circle(Vector2(bx, rim_y + 1.0 - phase * 4.0), 3.0 + phase * 7.0, blob)
 		var rise_px: float = h * bubble_rise
 		for b: Vector4 in _bubbles:
-			# A share of the bubbles as large as the jinx is green (by each bubble's own phase).
+			# A share of the bubbles as large as the jinx is red (by each bubble's own phase).
 			var wobble: float = sin(b.w + b.y * 9.0) * pot_w * 0.03
 			var pos := Vector2(cx + b.x * rim_r.x * 0.8 + wobble, rim_y - b.y * rise_px)
 			var r: float = b.z * (0.8 + b.y * 0.7)
-			var c: Color = jinx_bubble_color if b.w / TAU < jinx_mix else bubble_color
+			var c: Color = jinx_bubble_color if b.w / TAU < jinx_mix else magic_bubble_color if b.w / TAU < magic_mix else bubble_color
 			c.a *= 1.0 - b.y * b.y
 			var fill: Color = c
 			fill.a *= 0.3
@@ -480,7 +496,7 @@ func _draw() -> void:
 		smoke.a *= 1.0 - p.y
 		draw_circle(puff, p.z * (0.7 + p.y * 1.3), smoke)
 
-	# The jinx's smoke: green curls winding up out of the brew.
+	# The jinx's smoke: red curls winding up out of the brew.
 	for p: Vector4 in _curls:
 		var at := Vector2(cx + p.x * rim_r.x * 0.8 + sin(p.w + p.y * 9.0) * pot_w * 0.07, rim_y - p.y * h * smoke_rise * 1.2)
 		var curl: Color = jinx_smoke_color
@@ -514,7 +530,7 @@ func _draw_ladle(cx: float, rim_y: float, pot_w: float, rim_r: Vector2) -> void:
 	draw_circle(tip + Vector2(0.0, -1.0), maxf(pot_w * 0.035, 2.5), ladle_color.darkened(0.15))
 
 
-## Green bleeding into the brew: blots that grow from a few places until they cover the whole surface.
+## Red bleeding into the brew: blots that grow from a few places until they cover the whole surface.
 func _draw_bleed(centre: Vector2, radius: Vector2) -> void:
 	if jinx_mix <= 0.0 or not hot:
 		return
@@ -555,6 +571,16 @@ func _draw_ring(centre: Vector2, radius: Vector2, pot_w: float) -> void:
 		var out: float = 1.0 + (1.0 - _ring_flash) * 0.45
 		draw_polyline(_ellipse(centre, radius * out, 64, true), Color(ring_core_color, _ring_flash),
 				width * (1.0 + 2.5 * _ring_flash), true)
+
+
+## The soft light behind the pot, from the inside out; [param strength] 0 (or less) draws nothing.
+func _draw_glow(centre: Vector2, pot_w: float, color: Color, strength: float, pulse: float, surge: float) -> void:
+	if strength <= 0.0:
+		return
+	for i: int in 5:
+		var r: float = pot_w * (0.36 + 0.08 * i) * (0.95 + 0.08 * pulse) * (1.0 + pulse_glow_boost * surge * 0.5)
+		var alpha: float = color.a * (1.0 - i / 5.0) * 0.55 * (1.0 + pulse_glow_boost * surge) * minf(strength, 1.0)
+		draw_circle(centre, r, Color(color, minf(alpha, 1.0)))
 
 
 func _draw_flame(base: Vector2, half_width: float, height: float, color: Color) -> void:

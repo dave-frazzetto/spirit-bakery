@@ -32,10 +32,12 @@ static func bake() -> CauldronBakeData:
 	var b := CauldronBakeData.new()
 	b.heat_zone_start = 40.0
 	b.heat_zone_end = 80.0
+	b.heat_jinx_start = 80.0
 	b.heat_per_press = 10.0
 	b.heat_fall_per_sec = 10.0
 	b.stir_zone_start = 40.0
 	b.stir_zone_end = 80.0
+	b.stir_jinx_start = 80.0
 	b.stir_per_turn = 10.0
 	b.stir_fall_per_sec = 10.0
 	b.charge_seconds = 2.0

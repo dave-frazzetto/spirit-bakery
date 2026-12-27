@@ -29,6 +29,9 @@ result hard to read and to balance (PRD `pastry-time-heat-and-stir`, SDD 14).
   only. No clock and no fast forward.
 - Data: `CauldronBakeData` (core/data_types) on each `RecipeData.bake`, replacing `TimingBarData`; the shared numbers
   (default bake, drain, grace, clear, stir radius and speed cap, feedback, sounds) in `PastryTimeSettings`.
+- Each gauge's jinx area has its own start and end (`heat_jinx_start` / `_end`, `stir_jinx_start` / `_end`; amended
+  2026-12-26, it was everything above the zone) and may sit above or below the zone, never overlapping it. Every other
+  level is harmless. `CauldronBakeData` is a tool script so its read-only `check` field warns in the Inspector.
 - Rules are node-free and deterministic: `CauldronBake.step(delta, presses, turns)` (sub-stepped, so a long frame gives
   what short ones do) and `StirTracker` (pointer positions to turns). The scene only feeds them, in `_process`, so the
   game menu's tree pause freezes the bake. Bots and tests play the same class.

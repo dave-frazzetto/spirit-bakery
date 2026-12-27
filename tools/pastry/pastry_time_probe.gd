@@ -2,7 +2,7 @@ extends Node
 ## Screenshot probe for Pastry Time (tools/web_shots, runs invisibly in a web build): a three-slot plan (Plain Bun,
 ## Toad-eye Tart, Dream Cake) with the gauges held at chosen levels, then the results screen, clean and with a jinxed
 ## slot. Shots: both gauges low at the start; both in their zone with the ring half full; heat in the jinx range mid-grace
-## with the green bleeding in; the "Jinxed!" pop; the "Baked!" pop; the two results screens. Add ?touch=1 for the pads.
+## with the red bleeding in; the "Jinxed!" pop; the "Baked!" pop; the two results screens. Add ?touch=1 for the pads.
 ##   tools/web_shots/build.sh . <out>
 ##   node tools/web_shots/run.mjs <out> tools/pastry/pastry_time_probe.gd <png prefix> 1920x1080 [?touch=1]
 
@@ -61,7 +61,7 @@ func run() -> void:
 	bake = await _wait_bake(scene, 2)
 	scene.hold_levels(_mid_heat(bake), _mid_stir(bake))
 	scene.step_bake(bake.charge_seconds * 0.5)
-	scene.hold_levels((bake.heat_zone_end + 100.0) * 0.5, _mid_stir(bake))
+	scene.hold_levels((bake.heat_jinx_start + bake.heat_jinx_end) * 0.5, _mid_stir(bake))
 	scene.step_bake(scene.settings.jinx_grace_sec * 0.5)
 	await _seconds(0.7)
 	await host.shot("c_jinx_mid")

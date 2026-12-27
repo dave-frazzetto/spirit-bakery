@@ -32,6 +32,8 @@ func test_every_socket_has_a_partner_that_can_join_it() -> void:
 	var infos: Array[SectionInfo] = _infos()
 	for role: String in ["door", "feature", "chamber", "boss"]:
 		for dir: int in 4:
+			if role == "door" and dir == SectionInfo.Dir.NORTH:
+				continue  # the door itself stands on the north wall
 			var found: bool = false
 			for info: SectionInfo in infos:
 				if info.has_role(role) and info.sockets.size() == 1 and info.sockets[0].dir == dir and info.sockets[0].width == 6:
@@ -47,6 +49,14 @@ func test_every_socket_has_a_partner_that_can_join_it() -> void:
 					if other != info and s.dir == SectionInfo.opposite(socket.dir) and s.width == socket.width:
 						partner = true
 			assert_true(partner, "%s: a socket facing %d has a partner" % [info.id, socket.dir])
+
+
+func test_every_door_section_faces_the_camera_and_is_never_entered_from_the_north() -> void:
+	for info: SectionInfo in _infos():
+		for door: SectionInfo.Door in info.doors:
+			assert_true(door.faces_camera(), "%s: its door faces the camera" % info.id)
+		if info.has_role("door"):
+			assert_ne(info.sockets[0].dir, int(SectionInfo.Dir.NORTH), "%s: the door stands on the north wall, not the way in" % info.id)
 
 
 func test_the_library_has_every_role_the_recipes_use() -> void:
