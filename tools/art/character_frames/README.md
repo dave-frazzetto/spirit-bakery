@@ -3,8 +3,8 @@
 Characters and enemies are drawn by hand in Pixelorama, frame by frame, at 32 px per metre. This tool exports the
 frames the game plays. It only reads the `.pxo` files: they are the source of truth and are retouched by hand.
 
-Two layouts, told apart by where the id's folder is: a walking character (the witch: one project per drawn direction,
-ADR `the-witch-is-hand-drawn-frames-in-five-directions-three-mirrored`) and an enemy (one project, one tag per
+Two layouts, told apart by where the id's folder is: a walking character (the witch: one project per direction,
+ADR `the-witch-is-drawn-in-all-eight-directions-and-never-mirrored`) and an enemy (one project, one tag per
 animation, ADR `enemies-are-hand-drawn-frames-with-one-tag-per-animation`).
 
 ## Files of one character
@@ -12,10 +12,13 @@ animation, ADR `enemies-are-hand-drawn-frames-with-one-tag-per-animation`).
 ```text
 assets/art/characters/<id>/
   <id>_main.pxo         front          (all 24 x 32, 32 px = 1 m, feet on the bottom row,
-  <id>_front_side.pxo   front_side      tags "idle" and "walk"; the side ones face screen right,
-  <id>_side.pxo         side            the game mirrors them for left)
+  <id>_front_side.pxo   front_side      tags "idle" and "walk"; the plain side ones
+  <id>_side.pxo         side            face screen right)
   <id>_back_side.pxo    back_side
   <id>_back.pxo         back
+  <id>_back_side_left.pxo    back_side_left    (the left ones face screen left: their own
+  <id>_side_left.pxo         side_left          drawings, lit from the top left like all the
+  <id>_front_side_left.pxo   front_side_left    others; the game never mirrors a character)
   frames/               generated, do not edit: <anim>_<direction>.png strips
 data/world/sprites/<id>_frames.tres     generated SpriteFrames, looping "idle_front" ... "walk_back"
 ```

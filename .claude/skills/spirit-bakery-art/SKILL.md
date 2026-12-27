@@ -23,9 +23,9 @@ shapes from a scene. The abyss background, the bakery and the cafe keep their lo
 2. **Its own colours.** Draw it as it should look on screen, without counting on a light to finish it. The game may still
    fade it, flash it on a hit, grey it out once used or lay fog over it.
 3. **Light from the top left**, painted in: lighter shades on upper left faces, darker ones lower right. A drawing is never
-   mirrored or turned to stand for another side: the other side is its own drawing, lit from the top left again. Known
-   exception: the witch's three left directions are mirrored in code until they are drawn (ADR
-   `the-witch-is-hand-drawn-frames-in-five-directions-three-mirrored`). Movement (a hop, a sway, a shake) is fine.
+   mirrored or turned to stand for another side: the other side is its own drawing, lit from the top left again. The
+   witch's left directions are the example: a flipped copy with its light and shadow painted again (ADR
+   `the-witch-is-drawn-in-all-eight-directions-and-never-mirrored`). Movement (a hop, a sway, a shake) is fine.
 4. **A glow is a drawing:** the bright object, a see-through halo in two or three hard steps, and a pool on the floor where
    it stands on one. Keep glows rare.
 5. **Mood comes from the art.** Cold for the dungeon, warm for the bakery. Never tint a character to fit a room.

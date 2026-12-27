@@ -31,8 +31,9 @@ The rules for art on the platform (floor, walls, gates, props, gathering spots, 
    change it. "Flat" is about the drawing: the 3D placement, the lean toward the camera, billboards, invisible walls and
    collision bodies stay. Never a 2D scene, a TileMap or a 2D camera.
 2. **Light is painted in, from the top left**, the same in every drawing.
-3. **No mirroring once each side is drawn.** A drawing may stand in mirrored for a side that has none yet (the witch's
-   three mirrored directions); once that side is drawn the game shows the drawing as it is.
+3. **No mirroring once each side is drawn.** A drawing may stand in mirrored for a side that has none yet; once
+   that side is drawn the game shows the drawing as it is. The witch has all eight directions drawn
+   ([ADR](the-witch-is-drawn-in-all-eight-directions-and-never-mirrored.md)).
 4. **Glows are sprites**: a glow is drawn, not made by a light or an emission (how: [ADR](glows-are-stepped-additive-sprites-that-skip-shielded-drawings.md)).
 5. **A character is never tinted to fit a room.** She looks the same in every room.
 6. **Doors face the camera**, on the far wall ([ADR](dungeon-doors-stand-on-the-far-wall-and-face-the-camera.md)).

@@ -6,8 +6,9 @@ tags: []
 generated:
   by: arkouda/0.8.0
   at: 2026-12-25T16:53:13Z
-status: stable
-lifecycle: accepted
+status: deprecated
+lifecycle: superseded
+superseded_by: the-witch-is-drawn-in-all-eight-directions-and-never-mirrored
 deciders: []
 ---
 
@@ -15,7 +16,7 @@ deciders: []
 
 ## Status
 
-Accepted
+Superseded by `the-witch-is-drawn-in-all-eight-directions-and-never-mirrored` (all eight directions are drawn; the facing rules stay).
 
 ## Context
 
