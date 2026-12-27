@@ -5,8 +5,8 @@ extends Node
 ##   tools/web_shots/build.sh . <out>
 ##   node tools/web_shots/run.mjs <out> tools/rooms/dungeon_scenery_probe.gd <png prefix> 1920x1080 "?part=edge"
 ## Parts: edge (the abyss edge room: spawn, the two gates closed and open, a fight), room (a stitched room: spawn,
-## corridors, hub, the witch walked into each edge, a fight), gates (each gate view, tried over several run
-## seeds), misc (prologue, the floor with in-memory test tiles, the bakery, load times), one (one view, for other
+## corridors, hub, the witch walked into each edge, a fight), gates (a door room entered from the south, west and east,
+## tried over several run seeds: gate closed and open), gatefights (the fights with those doors' guards), misc (prologue, the floor with in-memory test tiles, the bakery, load times), one (one view, for other
 ## screen shapes).
 
 const SEEDS := 12
@@ -17,8 +17,8 @@ var host: Node
 
 func run() -> void:
 	var query: String = str(JavaScriptBridge.eval("location.search", true))
-	for part: String in ["edge", "room", "gates", "misc", "one", "floors"]:
-		if query.contains("part=" + part):
+	for part: String in ["edge", "room", "gates", "gatefights", "misc", "one", "floors"]:
+		if (query + "&").contains("part=%s&" % part):
 			await call("_part_" + part)
 
 
@@ -155,7 +155,11 @@ func _fight(world: RoomWorld, enemy: WorldEnemy, shot_name: String) -> void:
 			break
 	world.teleport_witch(from)
 	world.get_camera().snap()
-	world.trigger_encounter(enemy)
+	for i: int in 40:
+		# Refused while the room's grace period runs.
+		if world.trigger_encounter(enemy):
+			break
+		await _seconds(0.1)
 	await _seconds(5.0)
 	print("%s: depth %s" % [shot_name, world.get_fight_plan() != null and world.get_fight_plan().is_depth()])
 	await host.shot(shot_name)
@@ -228,31 +232,52 @@ func _part_room() -> void:
 			break
 
 
-## One shot closed and one open of the first door of each view (side: left and right), over several run seeds.
-func _part_gates() -> void:
-	var world: RoomWorld = await _open({SceneRouter.KEY_SKIP_TO_GENERATED: true})
-	var wanted: Array[String] = ["front", "side_left", "side_right", "low"]
+## The first door room entered from each side over several run seeds: way -> [room, middle of its floor, door, guard]
+## (ground positions).
+func _door_rooms() -> Dictionary[String, Array]:
+	var found: Dictionary[String, Array] = {}
+	var names: Dictionary[int, String] = {SectionInfo.Dir.SOUTH: "south", SectionInfo.Dir.WEST: "west", SectionInfo.Dir.EAST: "east"}
 	for seed_value: int in range(1, SEEDS + 1):
 		for room: Array in _rooms_of(seed_value):
-			if wanted.is_empty() or not _load_room(world, room):
+			var node: MapNodeData = room[0]
+			var planned: RoomPlanner.Planned = RoomPlanner.plan(node, (room[1] as Array).size(), seed_value)
+			if planned == null:
 				continue
-			for door: ExitDoor in world.get_doors():
-				if not door.has_gate():
-					continue
-				var view: int = (door.get_gate_view() as GateView).get_view()
-				var key: String = "front" if view == GateSide.View.FRONT else "low"
-				if view == GateSide.View.SIDE:
-					key = "side_right" if GateSide.is_mirrored(door.global_basis.z) else "side_left"
-				if not wanted.has(key):
-					continue
-				wanted.erase(key)
-				var at: Vector3 = door.global_position + door.global_basis.z * 3.0
-				door.set_open(false)
-				await _view(world, at, "gate_%s_closed" % key)
-				door.set_open(true)
-				await _seconds(0.3)
-				await host.shot("gate_%s_open" % key)
-	print("gate views not found in %d seeds: %s" % [SEEDS, wanted])
+			for p: RoomPlan.Placed in planned.plan.placed:
+				for door: SectionInfo.Door in p.info.doors:
+					var way: String = names[p.info.sockets[0].dir]
+					if not found.has(way):
+						found[way] = [room, p.world(p.info.floors[0].get_center()), p.world(door.pos), p.world(door.guard_pos)]
+		if found.size() == names.size():
+			break
+	print("door rooms found: ", found.keys())
+	return found
+
+
+func _part_gates() -> void:
+	var world: RoomWorld = await _open({SceneRouter.KEY_SKIP_TO_GENERATED: true})
+	var rooms: Dictionary[String, Array] = _door_rooms()
+	for way: String in rooms:
+		if not _load_room(world, rooms[way][0]):
+			continue
+		await _view(world, _ground(rooms[way][1]), "gate_from_%s_closed" % way)
+		for door: ExitDoor in world.get_doors():
+			door.set_open(true)
+		await _seconds(0.3)
+		await host.shot("gate_from_%s_open" % way)
+		await _view(world, _ground(rooms[way][2]) + Vector3(0, 0, 1.4), "gate_from_%s_icon" % way)
+
+
+func _part_gatefights() -> void:
+	var rooms: Dictionary[String, Array] = _door_rooms()
+	for way: String in rooms:
+		var world: RoomWorld = await _open({SceneRouter.KEY_SKIP_TO_GENERATED: true})
+		if not _load_room(world, rooms[way][0]):
+			continue
+		for enemy: WorldEnemy in world.get_enemies():
+			if _ground(rooms[way][3]).distance_to(enemy.global_position * Vector3(1, 0, 1)) < 0.5:
+				await _fight(world, enemy, "gate_fight_from_%s" % way)
+				break
 
 
 func _part_misc() -> void:

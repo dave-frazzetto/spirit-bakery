@@ -31,8 +31,9 @@ ADR `dungeon-scenery-is-flat-pixel-drawings-on-the-3d-ground-with-the-walls-kept
 floor's edge is not drawn (`drawn = false`): dark **fog** lies over it and fades out over the floor, never out over the
 pit (`logic/EdgeFogPlan`, `world/EdgeFog`, `data/dungeon/scenery/edge_fog_settings.tres`: reach, density, wisps). A wall
 with floor on every side (a pillar, the wall between two joined sections) stays drawn as low masonry. Doors are **gates**
-(`logic/GateSide`, `world/GateView`: front, side, low; closed and open; `gate_set.tres` has `side_foot_offset`). The
-floor is **tiled** (`logic/FloorTilePlan`, `world/FloorDressing`): `floor_tile_set.tres` holds groups of 1 m tiles (grey
+(`world/GateView`, `gate_set.tres`: closed and open). Every door stands on the far wall and faces the camera, so there is
+one view (ADR `dungeon-doors-stand-on-the-far-wall-and-face-the-camera`; the section lint, the plan check and the layout
+check reject any other). The floor is **tiled** (`logic/FloorTilePlan`, `world/FloorDressing`): `floor_tile_set.tres` holds groups of 1 m tiles (grey
 stone, cold stone, warm earth); each room takes one group from its seed and `tiles_per_room` of its tiles. `own_light`
 is the share of a tile shown in its own colours whatever the room's purple light. With nothing drawn the floor is the
 flagstones.
@@ -49,8 +50,10 @@ To replace a placeholder:
    `placeholder/`).
 3. Set it as `texture` on the listed resource in the Inspector. No code.
 
-A drawing keeps its own pixel size (it is never scaled, base floor tiles excepted). The side gate is drawn for the
-**left** edge (the right one mirrors it), its foot at the near end of the 3 m opening. The floor lip is drawn for the
+A drawing keeps its own pixel size (it is never scaled, base floor tiles excepted). Art on the platform is a flat, unlit pixel sprite in the 3D
+world: light painted from the top left, no mirroring once each side is drawn, glows are sprites, characters never tinted
+to fit a room (ADR `dungeon-art-on-the-platform-is-flat-unlit-pixel-sprites-in-the-3d-world`, which also lists what is exempt
+and what is still to be brought over). The floor lip is drawn for the
 **south** edge (the bottom row at the drop) and rotated for the others. `tools/rooms/dungeon_scenery_probe.gd`
 photographs the fog, the gates and the floor groups (tools/web_shots, `?part=room`, `edge`, `gates`, `floors`, `misc`).
 

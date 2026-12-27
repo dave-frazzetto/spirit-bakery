@@ -38,3 +38,4 @@ Each node plays one hand-built `RoomLayout` scene. The rooms already consist of 
 - Editing the section library invalidates saved runs unless `library_version` is kept; during development this is accepted.
 - Fight counts per level are a hard recipe rule so the route-sim yardstick stays valid; encounters move from per-node override arrays to the `EncounterRamp` for generated rooms.
 - Generating the final room, the map graph, rotation or mirroring are later decisions.
+- Amended by [doors face the camera](dungeon-doors-stand-on-the-far-wall-and-face-the-camera.md): a door room has its door on the north wall only, and is entered from the south, west or east.

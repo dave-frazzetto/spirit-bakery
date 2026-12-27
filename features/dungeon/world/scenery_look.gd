@@ -67,15 +67,12 @@ static func label(text: String, width_m: float) -> Label3D:
 
 
 ## The plain material a [FightFader] can make translucent in place of [method material].
-static func fade_stand_in(art: SceneryArt, mirrored: bool) -> StandardMaterial3D:
+static func fade_stand_in(art: SceneryArt) -> StandardMaterial3D:
 	var mat := StandardMaterial3D.new()
 	mat.albedo_texture = texture_of(art)
 	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mat.roughness = 1.0
-	if mirrored:
-		mat.uv1_scale = Vector3(-1, 1, 1)
-		mat.uv1_offset = Vector3(1, 0, 0)
 	return mat
 
 
@@ -102,7 +99,7 @@ static func warm_up(holder: Node3D, at: Vector3, facing: Basis) -> Array[Materia
 	batch.material_override = batch_material
 	var faded := MeshInstance3D.new()
 	faded.mesh = quad(size)
-	var faded_material: StandardMaterial3D = fade_stand_in(art, false)
+	var faded_material: StandardMaterial3D = fade_stand_in(art)
 	faded_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	faded_material.albedo_color.a = 0.5
 	faded.material_override = faded_material
