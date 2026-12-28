@@ -2,6 +2,7 @@ extends "res://tools/art/scenery/scenery_builder.gd"
 ## The sunken forest's scenery (rooms 1-3): roots, thorns, dead wood, crooked graves and a ruined church.
 ##   $GODOT --headless --path . -s tools/art/scenery/forest.gd -- <folder> [part of a name]
 
+const TrunkParasite := preload("res://tools/art/scenery/trunk_parasite.gd")
 ## The trunks' shade bands, and the row count after which their wavy shade edge repeats (the shafts' height).
 const TRUNK_BANDS: PackedFloat32Array = [0.14, 0.62, 0.9]
 const SHAFT_ROWS := 64
@@ -146,21 +147,37 @@ func _trunk(c: Canvas, mask: PackedByteArray, above: int = 0, step: int = 0) -> 
 
 
 func _columns() -> void:
-	piece("walls/forest_column_foot", Vector2i(52, 30), _column_foot)
-	piece("walls/forest_column_shaft", Vector2i(26, 64), _column_shaft, true, _on_shaft())
-	piece("walls/forest_column_shaft_knot", Vector2i(26, 64), _column_shaft_knot)
-	piece("walls/forest_column_shaft_back", Vector2i(26, 64), _column_shaft_back, true, _on_shaft())
-	piece("walls/forest_column_wide_foot", Vector2i(68, 34), _column_wide_foot)
-	piece("walls/forest_column_wide_shaft", Vector2i(40, 64), _column_wide_shaft, true, _on_shaft())
+	# A shaft comes back every 2 m: two small lumps at most, and an eye only on the knot's.
+	_column_piece("walls/forest_column_foot", Vector2i(52, 30), _column_foot, 26,
+			[_lump(22, 19, 5.0, 2), _lump(41, 23, 3.0, 0), _lump(10, 24, 2.6, 0)])
+	_column_piece("walls/forest_column_shaft", Vector2i(26, 64), _column_shaft, 26,
+			[_lump(10, 40, 5.5, 2), _lump(18, 17, 3.2, 1)])
+	_column_piece("walls/forest_column_shaft_knot", Vector2i(26, 64), _column_shaft_knot, 26,
+			[_lump(15, 43, 5.5, 2), _lump(8, 18, 3.4, 1)], true)
+	_column_piece("walls/forest_column_shaft_back", Vector2i(26, 64), _column_shaft_back, 18,
+			[_lump(12, 27, 4.2, 1), _lump(15, 48, 2.6, 0)])
+	_column_piece("walls/forest_column_wide_foot", Vector2i(68, 34), _column_wide_foot, 40,
+			[_lump(27, 21, 5.5, 2), _lump(54, 26, 3.6, 0), _lump(13, 27, 3.0, 0)], true)
+	_column_piece("walls/forest_column_wide_shaft", Vector2i(40, 64), _column_wide_shaft, 40,
+			[_lump(27, 39, 7.5, 2), _lump(12, 18, 4.2, 1)])
 
 
-## A shaft repeats every 2 m: less red on it, and no eye that would come back with it.
-func _on_shaft() -> Parasite.Options:
-	var options := Parasite.Options.new()
-	options.cover = 0.3
-	options.growth_scale = 0.7
-	options.eye = Parasite.Eye.NEVER
-	return options
+func _lump(x: float, y: float, radius: float, horns: int) -> TrunkParasite.Lump:
+	return TrunkParasite.Lump.new(Vector2(x, y), radius, horns)
+
+
+## piece() for a column: the same three drawings, with the red of [code]trunk_parasite.gd[/code].
+func _column_piece(path: String, size: Vector2i, draw: Callable, shaft: int, lumps: Array[TrunkParasite.Lump],
+		eye: bool = false) -> void:
+	if not _wanted(path):
+		return
+	var canvas := Canvas.new(size, hash(path))
+	draw.call(canvas)
+	_write(path, [PxoWriter.Layer.new("Drawing", [canvas.image])])
+	for level: int in [Parasite.LIGHT, Parasite.HEAVY]:
+		var red: Image = TrunkParasite.new().paint_trunk(canvas, level, shaft, lumps, eye)
+		_write("%s_infected_%d" % [path, level], [PxoWriter.Layer.new("Drawing", [canvas.image]),
+				PxoWriter.Layer.new("Parasite", [red])])
 
 
 func _column_foot(c: Canvas) -> void:
@@ -376,42 +393,43 @@ func _edge_front_4(c: Canvas) -> void:
 	_hang(c, [Vector2(27, 3), Vector2(24, 12), Vector2(26, 22)], [2.4, 1.8, 0.5])
 
 
-## The side pieces hold on to the floor along their inner side and break away outwards.
+## The side pieces hold on to the floor along their inner side with a narrow, ragged strip of soil that runs out to nothing
+## below, so a run of them overlaps; only the root curls further out.
 func _edge_left_1(c: Canvas) -> void:
-	_soil(c, [Vector2(10, 0), Vector2(32, 0), Vector2(32, 27), Vector2(27, 24), Vector2(23, 31), Vector2(19, 21),
-			Vector2(13, 22), Vector2(15, 14), Vector2(7, 9), Vector2(11, 4)], [Vector2(18, 5), Vector2(24, 14)], false)
-	_hang(c, [Vector2(17, 6), Vector2(10, 13), Vector2(9, 24), Vector2(4, 37)], [2.8, 2.4, 1.6, 0.5])
+	_soil(c, [Vector2(32, 0), Vector2(28, 2), Vector2(25, 6), Vector2(21, 9), Vector2(24, 13), Vector2(22, 19),
+			Vector2(25, 22), Vector2(23, 27), Vector2(28, 30), Vector2(29, 34), Vector2(32, 39)], [Vector2(25, 16)], false)
+	_hang(c, [Vector2(34, 6), Vector2(23, 12), Vector2(17, 21), Vector2(13, 31), Vector2(6, 38)], [3.0, 2.3, 1.8, 1.2, 0.5])
 
 
 func _edge_left_2(c: Canvas) -> void:
-	_soil(c, [Vector2(15, 0), Vector2(32, 0), Vector2(32, 19), Vector2(28, 16), Vector2(22, 22), Vector2(20, 13),
-			Vector2(12, 12), Vector2(16, 6)], [Vector2(22, 4)], false)
-	_hang(c, [Vector2(20, 5), Vector2(11, 8), Vector2(8, 16), Vector2(10, 26)], [2.6, 2.0, 1.4, 0.5])
+	_soil(c, [Vector2(32, 0), Vector2(29, 3), Vector2(30, 5), Vector2(23, 9), Vector2(26, 12), Vector2(24, 17),
+			Vector2(29, 18), Vector2(32, 24)], [], false)
+	_hang(c, [Vector2(34, 9), Vector2(23, 11), Vector2(19, 17), Vector2(20, 26)], [2.6, 1.9, 1.3, 0.5])
 
 
 func _edge_right_1(c: Canvas) -> void:
-	_soil(c, [Vector2(0, 0), Vector2(20, 0), Vector2(18, 7), Vector2(25, 11), Vector2(17, 17), Vector2(19, 27),
-			Vector2(12, 23), Vector2(8, 34), Vector2(5, 25), Vector2(0, 28)], [Vector2(6, 6), Vector2(3, 16)], false)
-	_hang(c, [Vector2(13, 4), Vector2(21, 15), Vector2(20, 27), Vector2(25, 42)], [3.0, 2.4, 1.6, 0.5])
+	_soil(c, [Vector2(0, 0), Vector2(4, 2), Vector2(6, 6), Vector2(11, 9), Vector2(8, 15), Vector2(10, 20),
+			Vector2(7, 24), Vector2(10, 29), Vector2(5, 33), Vector2(4, 37), Vector2(0, 43)], [Vector2(2, 19)], false)
+	_hang(c, [Vector2(-2, 5), Vector2(10, 14), Vector2(13, 24), Vector2(19, 31), Vector2(21, 42)], [3.0, 2.4, 1.8, 1.2, 0.5])
 
 
 func _edge_right_2(c: Canvas) -> void:
-	_soil(c, [Vector2(0, 0), Vector2(18, 0), Vector2(22, 7), Vector2(14, 11), Vector2(16, 20), Vector2(8, 16),
-			Vector2(4, 22), Vector2(0, 17)], [Vector2(5, 4)], false)
-	_hang(c, [Vector2(14, 4), Vector2(24, 9), Vector2(26, 16), Vector2(23, 25)], [2.4, 1.9, 1.3, 0.5])
+	_soil(c, [Vector2(0, 0), Vector2(3, 3), Vector2(8, 4), Vector2(10, 9), Vector2(6, 11), Vector2(8, 16),
+			Vector2(4, 18), Vector2(0, 25)], [], false)
+	_hang(c, [Vector2(-2, 10), Vector2(10, 9), Vector2(15, 14), Vector2(21, 21)], [2.6, 2.0, 1.3, 0.5])
 
 
+## A corner is the front's end (11 deep on that side) running out as narrow as the sides.
 func _edge_corner_left(c: Canvas) -> void:
-	_soil(c, [Vector2(8, 0), Vector2(32, 0), Vector2(32, 11), Vector2(27, 19), Vector2(22, 16), Vector2(17, 26),
-			Vector2(13, 17), Vector2(7, 14), Vector2(4, 7)], [Vector2(20, 4), Vector2(10, 6)])
-	_hang(c, [Vector2(12, 4), Vector2(6, 13), Vector2(8, 23), Vector2(3, 34)], [3.0, 2.4, 1.6, 0.5])
-	_hang(c, [Vector2(24, 6), Vector2(26, 16), Vector2(23, 26)], [2.0, 1.5, 0.5], -1)
+	_soil(c, [Vector2(32, 0), Vector2(27, 0), Vector2(24, 3), Vector2(20, 6), Vector2(23, 10), Vector2(19, 15),
+			Vector2(23, 17), Vector2(22, 24), Vector2(27, 17), Vector2(29, 18), Vector2(32, 11)], [Vector2(25, 5)], false)
+	_hang(c, [Vector2(26, 7), Vector2(15, 10), Vector2(10, 18), Vector2(11, 26), Vector2(5, 34)], [2.8, 2.3, 1.7, 1.1, 0.5])
 
 
 func _edge_corner_right(c: Canvas) -> void:
-	_soil(c, [Vector2(0, 0), Vector2(23, 0), Vector2(28, 6), Vector2(25, 12), Vector2(20, 14), Vector2(16, 23),
-			Vector2(11, 16), Vector2(5, 19), Vector2(0, 11)], [Vector2(4, 5), Vector2(17, 6)])
-	_hang(c, [Vector2(19, 4), Vector2(25, 13), Vector2(23, 22), Vector2(28, 32)], [2.8, 2.2, 1.5, 0.5])
+	_soil(c, [Vector2(0, 0), Vector2(5, 0), Vector2(8, 3), Vector2(13, 5), Vector2(10, 10), Vector2(12, 15),
+			Vector2(8, 17), Vector2(7, 22), Vector2(4, 16), Vector2(0, 11)], [Vector2(3, 5)], false)
+	_hang(c, [Vector2(5, 7), Vector2(17, 8), Vector2(22, 17), Vector2(19, 25), Vector2(26, 32)], [2.8, 2.3, 1.7, 1.1, 0.5])
 
 
 # --- Plants, stones and clusters -------------------------------------------------------------------------------------
@@ -542,12 +560,15 @@ func _fore_top_left(c: Canvas) -> void:
 	_dark(c, c.thorn(Vector2(18, 54), Vector2(36, 66), 8.0, -2.0))
 
 
+## A broken trunk and two thorn roots: only its right and bottom sides are straight, on the screen's border.
 func _fore_right(c: Canvas) -> void:
-	_dark(c, c.limb([Vector2(98, 30), Vector2(66, 26), Vector2(40, 10), Vector2(22, 12)], [9.0, 6.0, 4.0, 0.8]), true)
-	_dark(c, c.polygon([Vector2(97, -1), Vector2(68, -1), Vector2(62, 30), Vector2(64, 72), Vector2(56, 104),
-			Vector2(40, 120), Vector2(22, 129), Vector2(97, 129)]))
-	_dark(c, c.thorn(Vector2(68, 56), Vector2(38, 40), 15.0, 2.0))
-	_dark(c, c.thorn(Vector2(66, 96), Vector2(36, 84), 13.0, 2.0))
+	_dark(c, c.limb([Vector2(94, 66), Vector2(70, 46), Vector2(46, 32), Vector2(30, 36), Vector2(24, 46)],
+			[9.0, 6.5, 4.5, 2.5, 0.8]), true)
+	_dark(c, c.polygon([Vector2(97, 46), Vector2(90, 38), Vector2(88, 41), Vector2(84, 19), Vector2(79, 34),
+			Vector2(76, 31), Vector2(70, 12), Vector2(69, 36), Vector2(63, 45), Vector2(66, 64), Vector2(62, 84),
+			Vector2(56, 104), Vector2(40, 120), Vector2(22, 129), Vector2(97, 129)]))
+	_dark(c, c.thorn(Vector2(68, 68), Vector2(36, 57), 15.0, 3.0))
+	_dark(c, c.thorn(Vector2(66, 98), Vector2(36, 84), 13.0, 2.0))
 
 
 # --- Walk-in finds ---------------------------------------------------------------------------------------------------
@@ -678,11 +699,12 @@ func _props() -> void:
 func _grave_post(c: Canvas) -> void:
 	c.form(c.polygon([Vector2(6, 34), Vector2(7, 1), Vector2(11, 1), Vector2(10, 34)]), "Earth", 1, 2)
 	c.form(c.polygon([Vector2(1, 8), Vector2(19, 6), Vector2(19, 9), Vector2(1, 11)]), "Earth", 1, 1)
-	var rag: PackedByteArray = c.polygon([Vector2(11, 7), Vector2(18, 7), Vector2(19, 21), Vector2(17, 18),
-			Vector2(15, 23), Vector2(13, 18), Vector2(11, 20)])
-	c.form(rag, "Bakery warm", 1, 3, -1)
-	c.patch(c.rect(Rect2(12, 8, 5, 10)), "Bakery warm shadow", rag)
-	c.line([Vector2(14, 10), Vector2(14, 16)], "Bakery warm dark", rag)
+	# Cloth: it hangs a little askew, one side bellies out, the end is forked and one fold lies in shade.
+	var rag: PackedByteArray = c.polygon([Vector2(11, 6), Vector2(18, 6), Vector2(17.5, 11), Vector2(19, 15),
+			Vector2(19.5, 24), Vector2(16, 18.5), Vector2(12, 23), Vector2(12.5, 16), Vector2(11, 12)])
+	c.form(rag, "Bakery warm", 1, 2, -1)
+	c.patch(c.polygon([Vector2(14, 8), Vector2(15.5, 8), Vector2(18.5, 20), Vector2(18, 22), Vector2(15.5, 17),
+			Vector2(15, 12)]), "Bakery warm dark", rag)
 
 
 func _iron_lantern(c: Canvas) -> void:
