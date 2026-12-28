@@ -1,0 +1,92 @@
+# Art direction
+
+What the art of this project looks like: the one place for it. It is loaded in every session, so it holds for every
+drawing, whoever asks and whether or not a skill was called. How to make, check and install a drawing is the skill
+`spirit-bakery-art`: load it before touching any art. A new art direction changes this file, not the skill.
+
+## The game is 2.5D
+
+A 3D world with 2D pixel sprites standing in it. Positions, camera, depth, physics and the invisible collision walls stay
+3D; only the art you see is flat. These rules are about new drawings: they are no reason to strip lights, fog, bloom or 3D
+shapes from a scene. The abyss background, the bakery and the cafe keep their look until a task says to convert them.
+
+## Rules for a sprite
+
+1. **Flat.** A drawn sprite or a flat textured piece, never a modelled shape.
+2. **Its own colours.** Draw it as it should look on screen, without counting on a light to finish it. The game may still
+   fade it, flash it on a hit, grey it out once used or lay fog over it.
+3. **Light from the top left**, painted in: lighter shades on upper left faces, darker ones lower right. A drawing is never
+   mirrored or turned to stand for another side: the other side is its own drawing, lit from the top left again. The
+   witch's left directions are the example: a flipped copy with its light and shadow painted again (ADR
+   `the-witch-is-drawn-in-all-eight-directions-and-never-mirrored`). Movement (a hop, a sway, a shake) is fine.
+4. **A glow is a drawing:** the bright object, a see-through halo in two or three hard steps, and a pool on the floor where
+   it stands on one. Keep glows rare.
+5. **Mood comes from the art.** Cold for the dungeon, warm for the bakery. Never tint a character to fit a room.
+6. **Hard pixels.** Clear steps of colour: no smooth gradients, no blur, no half-covered edge pixels. Only glows, fog and
+   shadows are see-through.
+7. **Doors face the camera.** A gate is drawn from the front.
+8. **32 pixels per metre, never rescaled.** Draw at the true size. Bosses and minibosses are enlarged in the room
+   (`BOSS_SCALE`, `MINIBOSS_SCALE` in `features/dungeon/world/world_enemy.gd`): the one written exception.
+
+## Colours
+
+One palette (owner rule): only the colours of `concept_art/color_palette/spirit-bakery.gpl` (10 ramps of 4).
+Read the file each time: its colour names say what each ramp is for, and it changes. Never copy its values here, into a
+script or into a note; scripts take colours by name through `tools/art/art_palette.gd`, never from a typed value.
+`tools/art/art_report.gd` warns about a drawing outside the palette. Art made before this rule is brought to the palette
+when it is next redrawn.
+
+### What a colour means
+
+ADR `red-marks-the-parasite-and-danger-green-is-the-brew-purple-and-white-are-the-witch-s`. Red (the palette's
+"Parasite red") is the parasite and danger: jinx, Substance, Spore, Poison, a meter's bad range; attack cards share the ramp.
+Green is every cauldron's brew and a meter's good zone, and not a bad colour. Purple and white are the witch's, her magic
+included. Never blend or overlay red on green (it goes brown): keep hard edges.
+
+## Dungeon art
+
+ADR `dungeon-art-on-the-platform-is-flat-unlit-pixel-sprites-in-the-3d-world`; the game stays 2.5D. What
+is on the platform (floor, walls, gates, props, gathering spots, characters) is a flat, unlit pixel sprite placed in
+the 3D world, never a 2D scene or TileMap. Light is painted in from the top left; no mirroring of a sprite once each
+side is drawn; glows are `GlowSprite`s: Moonlight yellow for lanterns, candles, open gates, the campfire and the
+pentagram once the boss is beaten, Obi blue for soul flames and mushrooms, green for the cauldron, red for nothing
+(ADR `glows-are-stepped-additive-sprites-that-skip-shielded-drawings`; a new character sets `glow_proof`); never tint
+a character to fit a room. Every door stands on the far wall and faces the camera (ADR
+`dungeon-doors-stand-on-the-far-wall-and-face-the-camera`; `SectionLint`, `RoomPlanCheck` and `RoomLayoutCheck` reject
+any other). Exempt until a later pass: the abyss background, the cliff under the floor, the edge fog, the fight mist,
+the specks and all lights.
+
+## Sizes and places
+
+Sizes are one frame, in pixels. The report is the truth, not this table:
+`$GODOT --headless --path . -s tools/art/art_report.gd` prints every piece's size, the file to save and where it is
+set, and whose it is.
+
+| Kind | Size | Where | Goes into the game |
+| --- | --- | --- | --- |
+| Floor tile, lip, overlay | 32x32; tiles repeat with no seam | `assets/art/dungeon/floor/` | `texture` of its `SceneryArt` |
+| Inner wall or giant pillar piece | see the report; 64 wide: end 16, repeating middle 32, end 16 | `assets/art/dungeon/walls/` | `texture` of its `SceneryArt` |
+| Gate | see the report | `assets/art/dungeon/gates/` | `texture` of its `SceneryArt` |
+| Glow | see the report; a strip of frames, small to large | `assets/art/dungeon/glow/` | `halo` / `pool` of its `GlowLook` |
+| Dungeon prop | see the report (width and height in metres x 32) | `assets/art/dungeon/props/` | `texture` of its `CosmeticProp` |
+| Other thing in a room | its block in metres x 32, settled to whole pixels first | `assets/art/dungeon/<kind>/` | its scene |
+| Walking character | 24x32, feet on the bottom row | `assets/art/characters/<id>/` | `tools/art/character_frames` |
+| Enemy | its own, feet on the bottom row, facing left | `assets/art/enemies/<id>/<id>.pxo` | `tools/art/character_frames` |
+| Portrait | 64x80 | `assets/art/characters/<id>/portraits/` | the character's `.dch` |
+| Ingredient, pastry, drink, status icon | 128x128 | `assets/art/<kind>/` | the resource's icon |
+
+- An enemy needs the tags `idle`, `attack`, `hit` and `death`; a character `idle` and `walk`. See
+  `tools/art/character_frames/README.md`. Its `frames/` folders are generated: never draw there.
+- Keep the `.pxo` beside its PNG. PNGs under `assets/` go through Git LFS (`git lfs status` before committing).
+
+## References: look before drawing
+
+Open these pictures, enlarged, before every drawing:
+
+- The witch in the game: `assets/art/characters/witch/frames/idle_front.png` (strip of 24x32), portraits in
+  `assets/art/characters/witch/portraits/`.
+- Obi: `concept_art/characters/obi/obi-A.png`, 64x80. That is portrait size, not his size in the room.
+- An enemy: `assets/art/enemies/strange_creature/strange_creature.png`, 40x56.
+
+What they share: a dark one-pixel outline all round, rounded shapes, three or four shades of one ramp per material with a
+light edge on the upper left, big plain areas, few details, a readable outline at true size.
