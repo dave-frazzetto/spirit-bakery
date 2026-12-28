@@ -33,7 +33,10 @@ wants the direction of Cult of the Lamb (flat drawings, dense scenery) and a dun
 - **Solids are flat drawings, not textured boxes:** low walls are rows of upright pieces, one every 0.5 m where a wall runs
   away from the camera; a giant column is a tall drawing with a second one behind it, and looks round.
 - **Walk-in finds:** one asset of several drawings with small collision boxes, placed before the room is checked. A find
-  usually holds one of the room's own ingredient spots, never an extra one, and Obi says a line the first time.
+  usually holds one of the room's own ingredient spots, never an extra one, and Obi says a line the first time
+  (placeholder text for now).
+- **The concept art in `concept_art/dungeon/` is the target** (approved by the owner on 2026-12-28): simple pieces of a few
+  plain shapes, like the witch.
 - The rules and the list per biome are in `.claude/rules/art.md`.
 
 ## Consequences
