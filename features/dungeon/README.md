@@ -85,6 +85,21 @@ stored in a plan, a recipe or a save. The low walls and columns are each biome's
   spawn, boss) to `BiomeAir`, `ForegroundShapes`, `ClusterField`, `FloorEdge` and `BossGloom` in `world/`: each has `build(context)`,
   `clear()` and a static `warm_up(holder, at, facing)`. They are children of the world, not of the layout. `FloorEdge` is built ("The floor edge" below).
 
+### Fog, birds and corner shapes
+
+- **Forest and caves** share the dark abyss (`data/dungeon/abyss_look.tres`). **Sunlit depths and boss room** are the same 3D
+  cave wrapped in pale fog (`data/dungeon/biomes/{sunlit,boss}_look.tres`, `pale_edge_fog.tres`): `cave_haze` 1 draws the rock
+  unlit, as vague flat shapes; no bloom, eyes, pit glows or motes; the fight mist takes the void's colour as everywhere.
+  No painted background.
+- **Boss room dark** (not built): `CaveBackdrop.set_gloom(centre, radius, amount, color)` darkens the rock round a point,
+  `AbyssBackdrop.set_color` paints the mist; `BossGloom` is a child of `RoomWorld`, which has `get_cave()` and the
+  `AbyssBackdrop` child.
+- **Birds** (`BiomeAir`, sunlit depths only): `bird_*` fields of the biome. Two in three glide below the floor round the
+  witch, the third beyond the room's far side. They are background and stay in a fight.
+- **Corner shapes** (`ForegroundShapes`): one of `foreground_left`, `foreground_right` and `foreground_top_left` per room, on a
+  `CanvasLayer` under the vignette and the UI, ignoring the mouse; `foreground_scale` screen pixels per drawn pixel. See-through
+  (`foreground_see_through`) while the witch, an enemy, a spot, a door or a feature is under its drawing; gone in fights.
+
 ## Drawing the dungeon
 
 ADR `dungeon-scenery-is-flat-pixel-drawings-on-the-3d-ground-with-the-walls-kept-as-invisible-collision`. The ground is

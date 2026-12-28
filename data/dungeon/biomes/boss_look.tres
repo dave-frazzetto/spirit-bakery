@@ -4,3 +4,17 @@
 
 [resource]
 script = ExtResource("1")
+void_color = Color(0.769, 0.722, 0.643, 1)
+fog_begin = 20.0
+fog_end = 48.0
+glow_enabled = false
+cave_haze = 1.0
+rock_color = Color(0.580, 0.557, 0.494, 1)
+deep_color = Color(0.769, 0.722, 0.643, 1)
+rim_strength = 0.0
+spires_per_metre = 0.3
+pit_glows = 0
+eye_pairs = 0
+max_motes = 0
+vignette_strength = 0.2
+vignette_color = Color(0.36, 0.32, 0.27, 1)

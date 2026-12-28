@@ -47,6 +47,8 @@ extends Resource
 @export_range(1.0, 60.0, 0.5) var cliff_depth: float = 14.0
 ## How far down the rock fades to [member deep_color], in metres below the floor.
 @export_range(0.5, 60.0, 0.5) var fade_depth: float = 8.0
+## 1 = the rock is not lit: flat shapes of [member rock_color] sinking to [member deep_color], vague in a bright fog.
+@export_range(0.0, 1.0, 0.05) var cave_haze: float = 0.0
 ## Rock teeth hanging under the floor's edges, per metre of edge.
 @export_range(0.0, 2.0, 0.05) var underhang_per_metre: float = 0.35
 ## Spires rising from the pit round the room, per metre of the room's outline.

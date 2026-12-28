@@ -3,9 +3,12 @@
 [ext_resource type="Script" path="res://features/dungeon/data_types/dungeon_biome.gd" id="1"]
 [ext_resource type="Resource" path="res://data/dungeon/biomes/boss_look.tres" id="look"]
 [ext_resource type="Resource" path="res://data/dungeon/scenery/floor/tiles_boss.tres" id="floor_tiles"]
-[ext_resource type="Resource" path="res://data/dungeon/scenery/edge_fog_settings.tres" id="edge_fog"]
+[ext_resource type="Resource" path="res://data/dungeon/biomes/pale_edge_fog.tres" id="edge_fog"]
 [ext_resource type="Resource" path="res://data/dungeon/scenery/sunlit/sunlit_walls.tres" id="inner_walls"]
 [ext_resource type="Resource" path="res://data/dungeon/scenery/gates/sunlit_gates.tres" id="gates"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/boss/boss_foreground_growth_left.tres" id="boss_foreground_growth_left"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/boss/boss_foreground_growth_right.tres" id="boss_foreground_growth_right"]
+[ext_resource type="Script" path="res://features/dungeon/data_types/scenery_art.gd" id="art"]
 
 [resource]
 script = ExtResource("1")
@@ -21,3 +24,5 @@ gates = ExtResource("gates")
 infection_light = 0.35
 infection_heavy = 0.2
 infection_near_boss = 0.6
+foreground_left = Array[ExtResource("art")]([ExtResource("boss_foreground_growth_left")])
+foreground_right = Array[ExtResource("art")]([ExtResource("boss_foreground_growth_right")])

@@ -66,6 +66,18 @@ func clear() -> void:
 	_blink_left.clear()
 
 
+## A dark over the rock within [param radius] metres of [param centre] (x, z), [param amount] from 0 (none) to 1 (only
+## [param color]). For the boss room; a rebuilt cave has none.
+func set_gloom(centre: Vector2, radius: float, amount: float, color: Color) -> void:
+	if _rock == null:
+		return
+	var mat := _rock.material_override as ShaderMaterial
+	mat.set_shader_parameter(&"gloom_centre", centre)
+	mat.set_shader_parameter(&"gloom_radius", radius)
+	mat.set_shader_parameter(&"gloom_amount", amount)
+	mat.set_shader_parameter(&"gloom_color", color)
+
+
 func get_eye_count() -> int:
 	return _eyes.size()
 
@@ -228,6 +240,7 @@ static func _rock_material(look: AbyssLook) -> ShaderMaterial:
 	mat.set_shader_parameter(&"rim_strength", look.rim_strength)
 	mat.set_shader_parameter(&"top_height", 0.0)
 	mat.set_shader_parameter(&"fade_depth", look.fade_depth)
+	mat.set_shader_parameter(&"haze", look.cave_haze)
 	return mat
 #endregion
 

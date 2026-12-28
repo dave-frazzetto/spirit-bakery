@@ -21,6 +21,13 @@ extends Resource
 @export var birds_right: Array[SceneryArt] = []
 ## How many birds fly round a room (0 = none).
 @export_range(0, 12) var bird_count: int = 0
+## How much of a bird shows through the fog (1 = as drawn).
+@export_range(0.0, 1.0, 0.01) var bird_alpha: float = 0.55
+## The slowest and the fastest a bird glides, in metres per second.
+@export var bird_speed: Vector2 = Vector2(1.0, 2.0)
+## Frames in a bird's strip, and how many of them show per second.
+@export_range(1, 16) var bird_frames: int = 4
+@export_range(0.0, 24.0, 0.5) var bird_fps: float = 5.0
 
 @export_group("Platform")
 ## The ground and the pieces hanging at its edge. Never empty.
@@ -34,6 +41,12 @@ extends Resource
 ## Dark shapes close to the camera in the screen's left and right corners ([ForegroundShapes]).
 @export var foreground_left: Array[SceneryArt] = []
 @export var foreground_right: Array[SceneryArt] = []
+## Shapes that hang from the top left corner, one more per room.
+@export var foreground_top_left: Array[SceneryArt] = []
+## Screen pixels (of the 1080 high canvas) per pixel of those drawings.
+@export_range(1, 6) var foreground_scale: int = 2
+## How much of a shape stays while the witch or something to find is under it.
+@export_range(0.0, 1.0, 0.05) var foreground_see_through: float = 0.3
 
 @export_group("Brightness")
 ## What the colours of the floor's drawings are multiplied by (1 = as drawn).
