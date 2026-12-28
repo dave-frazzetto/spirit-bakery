@@ -30,11 +30,22 @@ shapes from a scene. The abyss background, the bakery and the cafe keep their lo
 
 ## Colours
 
-One palette (owner rule): only the colours of `concept_art/color_palette/spirit-bakery.gpl` (10 ramps of 4).
+One palette (owner rule): only the colours of `concept_art/color_palette/spirit-bakery.gpl` (12 ramps of 4).
 Read the file each time: its colour names say what each ramp is for, and it changes. Never copy its values here, into a
 script or into a note; scripts take colours by name through `tools/art/art_palette.gd`, never from a typed value.
 `tools/art/art_report.gd` warns about a drawing outside the palette. Art made before this rule is brought to the palette
 when it is next redrawn.
+
+### Muted scenery, vivid accents
+
+ADR `scenery-wears-the-muted-ramps-and-vivid-colours-are-kept-for-what-matters`. This decides what the player looks at:
+
+- **Scenery and backgrounds use only the muted ramps:** Earth (bark, gravestones, soil, old wood), Moss (plants, lichen,
+  overgrowth), Dungeon cold (stone, shadow, distance), Bakery warm (the bakery's wood and walls) and Neutral.
+- **The vivid ramps are only for** characters, magic, danger, food, light and the UI. A lantern's flame is vivid, its post
+  is not.
+- Plants use Moss, never the ramp "Green": that one is the brew.
+- Older scenery follows when it is next redrawn; the abyss background keeps its look until its own pass.
 
 ### What a colour means
 
