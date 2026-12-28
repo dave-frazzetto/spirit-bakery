@@ -8,4 +8,4 @@ script = ExtResource("1")
 id = &"boss_foreground_growth_right"
 display_name = "Boss foreground growth right"
 texture = ExtResource("2")
-size_px = Vector2i(160, 96)
+size_px = Vector2i(144, 104)

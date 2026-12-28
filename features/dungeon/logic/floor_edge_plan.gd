@@ -8,6 +8,10 @@ enum Edge { NEAR, LEFT, RIGHT }
 
 ## Metres within which two floor borders count as the same line.
 const EPS := 0.01
+## Metres of border per width of the ragged lip ([method lip_widths]).
+const LIP_STEP := 0.125
+## Metres over which the lip narrows to nothing at both ends of a run.
+const LIP_TAPER := 0.3
 
 
 ## One straight piece of the floor's border with nothing beyond it.
@@ -83,6 +87,29 @@ static func spread(from: float, to: float, spacing: float, jitter: float, rng: R
 	for i: int in count:
 		points.append(from + step * (i + 0.5 + rng.randf_range(-jitter, jitter)))
 	return points
+
+
+## How far the floor's drawing runs out past a border [param length] metres long: one width per [constant LIP_STEP],
+## 0 to [param most] metres, in whole pixels, irregular and narrowing to nothing at both ends. The same [param seed_value]
+## always gives the same outline.
+static func lip_widths(length: float, most: float, seed_value: int) -> PackedFloat32Array:
+	var widths := PackedFloat32Array()
+	for i: int in ceili(length / LIP_STEP - EPS):
+		var along: float = (i + 0.5) * LIP_STEP
+		var wide: float = _noise(along / 0.8, seed_value) * 1.5 - 0.3 + (_noise(along / 0.27, seed_value + 1) - 0.5) * 0.8
+		var taper: float = clampf(minf(along, length - along) / LIP_TAPER, 0.0, 1.0)
+		widths.append(floorf(clampf(wide, 0.0, 1.0) * taper * most * 32.0) / 32.0)
+	return widths
+
+
+## Smooth noise from 0 to 1 along a line.
+static func _noise(at: float, seed_value: int) -> float:
+	var whole: int = floori(at)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([seed_value, whole])
+	var first: float = rng.randf()
+	rng.seed = hash([seed_value, whole + 1])
+	return lerpf(first, rng.randf(), smoothstep(0.0, 1.0, at - whole))
 
 
 ## The floor's corners towards the camera: where a near run ends on a side run. x, y = the corner; z = -1 left, 1 right.

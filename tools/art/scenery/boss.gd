@@ -47,7 +47,7 @@ func _draw_all() -> void:
 	piece("features/pentagram_dormant", Vector2i(PENTAGRAM_SIDE, PENTAGRAM_SIDE), _pentagram.bind(false), false)
 	piece("features/pentagram_active", Vector2i(PENTAGRAM_SIDE, PENTAGRAM_SIDE), _pentagram.bind(true), false)
 	piece("foreground/boss_foreground_growth_left", Vector2i(96, 128), _fore_left, false)
-	piece("foreground/boss_foreground_growth_right", Vector2i(160, 96), _fore_right, false)
+	piece("foreground/boss_foreground_growth_right", Vector2i(144, 104), _fore_right, false)
 
 
 # --- Standing growths ------------------------------------------------------------------------------------------------
@@ -302,11 +302,13 @@ func _fore_left(c: Canvas) -> void:
 	_bud(c, Vector2(12, 122), 28.0)
 
 
+## The growth's feelers hanging from the top right corner.
 func _fore_right(c: Canvas) -> void:
 	c.grounded = false
-	_feeler(c, [Vector2(164, 70), Vector2(136, 48), Vector2(140, 22), Vector2(122, 4)], [15, 10, 6, 0.7], true)
-	_feeler(c, [Vector2(140, 102), Vector2(116, 66), Vector2(86, 58), Vector2(74, 30), Vector2(84, 20)], [17, 11, 7, 4, 0.7])
-	_feeler(c, [Vector2(122, 104), Vector2(88, 84), Vector2(52, 88), Vector2(30, 68), Vector2(34, 58)], [14, 9, 6, 4, 0.7])
-	_feeler(c, [Vector2(162, 82), Vector2(142, 62), Vector2(112, 40), Vector2(108, 24)], [14, 9, 5, 0.7])
-	_feeler(c, [Vector2(80, 102), Vector2(48, 92), Vector2(22, 94), Vector2(2, 82)], [11, 7, 4, 0.7])
-	_bud(c, Vector2(144, 90), 32.0)
+	_feeler(c, [Vector2(46, -6), Vector2(50, 38), Vector2(30, 56), Vector2(32, 76), Vector2(42, 72)], [9, 6, 4, 2.5, 0.7], true)
+	_feeler(c, [Vector2(96, -8), Vector2(82, 42), Vector2(96, 68), Vector2(80, 94), Vector2(68, 88)], [13, 9, 6, 4, 0.7])
+	_feeler(c, [Vector2(150, 10), Vector2(122, 42), Vector2(130, 74), Vector2(116, 100)], [15, 10, 6, 0.7])
+	_feeler(c, [Vector2(150, 40), Vector2(108, 30), Vector2(70, 36), Vector2(54, 20), Vector2(16, 24)], [14, 9, 6, 4, 0.7])
+	c.patch(c.polygon([Vector2(20, -1), Vector2(145, -1), Vector2(145, 54), Vector2(124, 30), Vector2(96, 18),
+			Vector2(54, 12)]), "Parasite red dark")
+	_bud(c, Vector2(122, 30), 22.0)

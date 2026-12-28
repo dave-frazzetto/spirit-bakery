@@ -19,6 +19,14 @@ extends Resource
 @export_range(-0.5, 0.5, 0.01) var wall_forward: float = 0.1
 ## A long wall is cut in stretches of about this many metres, each turning see-through by itself.
 @export_range(0.5, 10.0, 0.5) var chunk_metres: float = 2.0
+## The most a piece is moved sideways and in depth from its place, in metres, so a row is not even.
+@export_range(0.0, 0.3, 0.01) var jitter_side: float = 0.0
+@export_range(0.0, 0.3, 0.01) var jitter_depth: float = 0.0
+## The most rows of pixels a piece is sunk into the floor, so the heights differ.
+@export_range(0, 16) var sink_px: int = 0
+## What the low walls' colours are multiplied by, and by how much less single pieces get (0.15 = down to 85 percent).
+@export_range(0.3, 1.0, 0.01) var low_wall_brightness: float = 1.0
+@export_range(0.0, 0.5, 0.01) var shade_jitter: float = 0.0
 
 @export_group("Giant columns")
 ## A wall block at least this wide and this deep (metres) is a giant column.

@@ -7,7 +7,6 @@
 [ext_resource type="Resource" path="res://data/dungeon/scenery/forest/forest_walls.tres" id="inner_walls"]
 [ext_resource type="Resource" path="res://data/dungeon/scenery/gates/forest_gates.tres" id="gates"]
 [ext_resource type="Resource" path="res://data/dungeon/scenery/forest/forest_foreground_bottom_left.tres" id="forest_foreground_bottom_left"]
-[ext_resource type="Resource" path="res://data/dungeon/scenery/forest/forest_foreground_bottom_right.tres" id="forest_foreground_bottom_right"]
 [ext_resource type="Resource" path="res://data/dungeon/scenery/forest/forest_foreground_right.tres" id="forest_foreground_right"]
 [ext_resource type="Resource" path="res://data/dungeon/scenery/forest/forest_foreground_top_left.tres" id="forest_foreground_top_left"]
 [ext_resource type="Script" path="res://features/dungeon/data_types/scenery_art.gd" id="art"]
@@ -24,8 +23,8 @@ edge_fog = ExtResource("edge_fog")
 inner_walls = ExtResource("inner_walls")
 gates = ExtResource("gates")
 clusters = ExtResource("clusters")
-infection_light = 0.08
-infection_heavy = 0.02
+infection_light = 0.03
+infection_heavy = 0.0
 foreground_left = Array[ExtResource("art")]([ExtResource("forest_foreground_bottom_left")])
-foreground_right = Array[ExtResource("art")]([ExtResource("forest_foreground_bottom_right"), ExtResource("forest_foreground_right")])
+foreground_top_right = Array[ExtResource("art")]([ExtResource("forest_foreground_right")])
 foreground_top_left = Array[ExtResource("art")]([ExtResource("forest_foreground_top_left")])

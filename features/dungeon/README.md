@@ -102,7 +102,8 @@ stored in a plan, a recipe or a save. The low walls and columns are each biome's
   `AbyssBackdrop` child.
 - **Birds** (`BiomeAir`, sunlit depths only): `bird_*` fields of the biome. Two in three glide below the floor round the
   witch, the third beyond the room's far side. They are background and stay in a fight.
-- **Corner shapes** (`ForegroundShapes`): one of `foreground_left`, `foreground_right` and `foreground_top_left` per room, on a
+- **Corner shapes** (`ForegroundShapes`): one of `foreground_left` (bottom left), `foreground_top_right` and
+  `foreground_top_left` (both hanging) per room, none bottom right (the cauldron button and the touch buttons are there), on a
   `CanvasLayer` under the vignette and the UI, ignoring the mouse; `foreground_scale` screen pixels per drawn pixel. See-through
   (`foreground_see_through`) while the witch, an enemy, a spot, a door or a feature is under its drawing; gone in fights.
 
@@ -119,7 +120,9 @@ out over the pit; on the near side and at the left and right the floor ends at t
 the near and side borders of the floor hang seeded pieces (front ones side by side, side ones with their inner side held
 to the floor and overlapping along z, a corner outside each front corner), one mesh that stays in a fight. Side pieces and
 corners are partly tucked under the floor (`edge_side_tuck`) and drawn darker (`edge_side_shade`), so they do not read as
-a row of teeth. On the edge
+a row of teeth; they stand in uneven bunches. Past the near and side
+borders the floor's own drawing runs out in a ragged lip with a dark outline and a lighter rim (`edge_lip_near`,
+`edge_lip_side`; `FloorEdgePlan.lip_widths`, `FloorEdge.lay_lip`), only to look at. On the edge
 walls' strip, which the witch cannot enter, stand small plants and stones with ground shadows; they are fight
 decoration. Nothing hangs in front of a gate in use. A wall
 with floor on every side (a pillar, the wall between two joined sections) is drawn as flat pieces, see "Low walls and
@@ -153,8 +156,12 @@ for the see-through rule; its box-shaped pieces are gone): every drawing is a fl
 (`world/InnerWalls`), laid out by the node-free `logic/InnerWallPlan`. A wall inside the room is a row of pieces along x
 (seeded variants, overlapping) and one narrow piece per 0.5 m along z; two walls back to back are one row; walls on the
 **far edge** of the floor get a row too (side and near edges stay open), with gaps at gates. A block 1.5 m or more wide
-and deep is a giant column: foot, shafts stacked on it to past the view, a second trunk behind, upright, one infection for
-the whole column, and a round collision inside the block's square (the 2 m blocks take the wide drawings). Stretches of
+and deep is a giant column: foot, shafts stacked on it to past the view, a second trunk behind, one infection for
+the whole column, and a round collision inside the block's square (the 2 m blocks take the wide drawings). A column is a
+screen-facing cut-out about its foot (the material's billboard), so it stands straight up in every camera and lies wholly at
+its foot's depth; what it hides is tested in the screen's axes (`SeeThroughRule`). In a depth fight a column that hides a
+fighter or stands between the camera and them (`column_fight_margin`) leaves completely. A set's `jitter_side`,
+`jitter_depth`, `sink_px`, `low_wall_brightness` and `shade_jitter` keep a row of low walls uneven. Stretches of
 wall (about 2 m) and whole columns turn see-through while they hide the witch, a fighter, or a near enemy, gathering spot,
 feature or door (`logic/SeeThroughRule`, `world/PillarSight`, `data/dungeon/see_through_settings.tres`). Each biome names
 its drawings and placement numbers in an `InnerWallSet` (`data/dungeon/scenery/*/*_walls.tres`).

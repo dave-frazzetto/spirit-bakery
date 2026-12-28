@@ -2,9 +2,10 @@ class_name InnerWalls
 extends Node3D
 ## Draws a room's low walls and giant columns as flat cut-outs facing the camera, over the walls' undrawn boxes: a row of
 ## pieces along x, one narrow piece per half metre along z, a row on the far edge of the floor, and each column as a foot,
-## drawings stacked far past the view and a second trunk behind. Every stretch and every column is one mesh that
-## [PillarSight] can fade; all meshes share one material over one sheet, so a room costs few draw calls. Looks only:
-## built at load, never saved.
+## drawings stacked far past the view and a second trunk behind. A column is drawn as a true screen-facing cut-out about
+## its foot (the material's billboard: the whole drawing lies at the foot's depth), so it stands straight up on screen in
+## every camera. Every stretch and every column is one mesh that [PillarSight] can fade; walls and columns each share one
+## material over one sheet, so a room costs few draw calls. Looks only: built at load, never saved.
 
 ## Pulls every corner this many pixels inside its drawing, so a neighbour on the sheet never shows through.
 const UV_INSET := 0.02
@@ -16,10 +17,15 @@ const DEPTH_STEP := 0.01
 class Unit:
 	extends RefCounted
 	var mesh: MeshInstance3D
-	## The space its drawings fill (world).
+	## The space its drawings fill: in the world for a wall, and for a column in the screen's own axes about [member foot]
+	## (x to the right, y up the screen).
 	var boxes: Array[AABB] = []
 	## True for a column: what stands right against it is hidden by it too.
 	var column: bool = false
+	## Where a column's drawing stands (world).
+	var foot: Vector3 = Vector3.ZERO
+	## What it takes up in the world: a wall's drawings, a column's square.
+	var solid: AABB = AABB()
 
 
 ## One drawing to put down.
@@ -39,6 +45,7 @@ var _set: InnerWallSet
 var _context: SceneryContext
 var _seed: int = 0
 var _material: StandardMaterial3D
+var _column_material: StandardMaterial3D
 var _sheet_size: Vector2 = Vector2.ONE
 ## Where each drawing (texture) starts on the sheet, in pixels from its top.
 var _sheet_rows: Dictionary[Texture2D, int] = {}
@@ -93,8 +100,7 @@ func build(walls: Array[Rect2], art: InnerWallSet, seed_value: int, far: Array[R
 	for i: int in columns.size():
 		var unit := Unit.new()
 		unit.column = true
-		unit.mesh = _finish_mesh("Column%d" % i, columns[i], Basis.IDENTITY, null)
-		unit.boxes = _column_boxes(plan.pillars[i], columns[i])
+		_column_unit(unit, plan.pillars[i], columns[i], i)
 		_units.append(unit)
 
 
@@ -106,6 +112,7 @@ func clear() -> void:
 	_far = null
 	_sheet_rows.clear()
 	_material = null
+	_column_material = null
 	_set = null
 	_context = null
 
@@ -149,14 +156,20 @@ static func warm_up(holder: Node3D, at: Vector3, facing: Basis) -> Array[Materia
 	var faded: StandardMaterial3D = _cutout(SceneryLook.texture_of(art))
 	faded.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	faded.albedo_color.a = 0.5
+	var kept: Array[Material] = [solid, faded]
+	# The columns' billboards are other shaders.
 	for mat: StandardMaterial3D in [solid, faded]:
+		var turned: StandardMaterial3D = mat.duplicate() as StandardMaterial3D
+		turned.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		kept.append(turned)
+	for mat: Material in kept:
 		var mesh := MeshInstance3D.new()
 		mesh.mesh = SceneryLook.quad(Vector2.ONE * 0.2)
 		mesh.material_override = mat
 		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		holder.add_child(mesh)
 		mesh.global_transform = Transform3D(facing, at)
-	return [solid, faded]
+	return kept
 
 
 func _meshes(columns: bool) -> Array[MeshInstance3D]:
@@ -181,8 +194,19 @@ func _infection_at(at: Vector2) -> int:
 	return _context.infection_at(at) if _context != null else InfectionPick.CLEAN
 
 
+## A piece of wall at [param x], [param z], moved, sunk and darkened a little by the set's jitters so a row never repeats
+## itself evenly.
 func _wall_piece(art: SceneryArt, x: float, z: float) -> _Piece:
-	return _piece(art, Vector3(x, 0.0, z + _set.wall_forward), _infection_at(Vector2(x, z)))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([_seed, roundi(x * 100.0), roundi(z * 100.0), "wall"])
+	var at := Vector3(x + rng.randf_range(-1.0, 1.0) * _set.jitter_side, 0.0,
+			z + _set.wall_forward + rng.randf_range(-1.0, 1.0) * _set.jitter_depth)
+	var piece: _Piece = _piece(art, at, _infection_at(Vector2(x, z)))
+	# Sunk: the lowest rows are left out and the rest stands on the floor.
+	piece.from_px = rng.randi_range(0, mini(_set.sink_px, piece.to_px - 1))
+	var shade: float = _set.low_wall_brightness * (1.0 - rng.randf() * _set.shade_jitter)
+	piece.shade = Color(shade, shade, shade)
+	return piece
 
 
 func _run_pieces(run: InnerWallPlan.Run) -> Array[_Piece]:
@@ -281,22 +305,34 @@ func _shade_at(height: float) -> Color:
 	return Color.WHITE.lerp(_set.dark_color, clampf(inverse_lerp(_set.dark_from, maxf(_set.dark_to, _set.dark_from + 0.01), height), 0.0, 1.0))
 
 
-## A column's foot (the whole square, low) and its trunk (round, tall).
-func _column_boxes(rect: Rect2, pieces: Array) -> Array[AABB]:
+## The mesh of one column about its foot, and what it fills on screen: the foot (low and wide) and the trunks (tall).
+func _column_unit(unit: Unit, rect: Rect2, pieces: Array, number: int) -> void:
 	var centre: Vector2 = rect.get_center()
+	unit.foot = Vector3(centre.x, 0.0, centre.y + _set.column_forward)
 	var top: float = 0.0
-	var foot: float = 0.0
-	var trunk: float = 0.0
+	var foot := Vector2.ZERO
+	var left: float = 0.0
+	var right: float = 0.0
 	for piece: _Piece in pieces:
+		piece.at -= unit.foot
 		var size: Vector2 = Vector2(piece.art.pixel_size()) / SceneryArt.PIXELS_PER_METRE
 		top = maxf(top, piece.at.y + float(piece.to_px) / SceneryArt.PIXELS_PER_METRE)
 		if piece.art == _set.column_foot or piece.art == _set.column_wide_foot:
-			foot = size.y
-		elif piece.art == _set.column_shaft or piece.art == _set.column_wide_shaft:
-			trunk = size.x
-	var z: float = centre.y + _set.column_forward
-	return [AABB(Vector3(rect.position.x, 0.0, z - 0.3), Vector3(rect.size.x, foot, 0.4)),
-			AABB(Vector3(centre.x - trunk * 0.5, foot, z - trunk), Vector3(trunk, top - foot, trunk))]
+			foot = size
+		else:
+			left = minf(left, piece.at.x - size.x * 0.5)
+			right = maxf(right, piece.at.x + size.x * 0.5)
+	unit.boxes = [AABB(Vector3(-foot.x * 0.5, 0.0, -0.05), Vector3(foot.x, foot.y, 0.1)),
+			AABB(Vector3(left, foot.y, -0.05), Vector3(right - left, maxf(top - foot.y, 0.0), 0.1))]
+	unit.solid = AABB(Vector3(rect.position.x, 0.0, rect.position.y), Vector3(rect.size.x, top, rect.size.y))
+	unit.mesh = _finish_mesh("Column%d" % number, pieces, Basis.IDENTITY, null)
+	unit.mesh.position = unit.foot
+	unit.mesh.material_override = _column_material
+	# The drawing turns about its foot, so up on screen leans away in the world: the box for culling takes it all in.
+	var half: float = maxf(foot.x * 0.5, maxf(-left, right)) + 0.5
+	unit.mesh.custom_aabb = AABB(Vector3(-half, -half, -top), Vector3(half * 2.0, top + half, top + half))
+	# A faded column is sorted by its foot, not by the middle of that box.
+	unit.mesh.sorting_use_aabb_center = false
 #endregion
 
 
@@ -327,6 +363,8 @@ func _make_sheet(pieces: Array[_Piece]) -> void:
 	_material = _cutout(ImageTexture.create_from_image(sheet))
 	var brightness: float = _context.biome.wall_brightness if _context != null else 1.0
 	_material.albedo_color = Color(brightness, brightness, brightness)
+	_column_material = _material.duplicate() as StandardMaterial3D
+	_column_material.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 
 
 static func _cutout(sheet: Texture2D) -> StandardMaterial3D:
@@ -366,6 +404,7 @@ func _finish_mesh(node_name: String, pieces: Array, lean: Basis, unit: Unit) -> 
 		box = filled if box.size == Vector3.ZERO else box.merge(filled)
 	if unit != null:
 		unit.boxes = [box]
+		unit.solid = box
 	var arrays: Array = []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = _points

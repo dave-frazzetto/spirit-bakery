@@ -58,3 +58,15 @@ func test_a_pillar_right_at_the_camera_turns_see_through_with_nothing_behind() -
 func test_a_thing_counts_only_near_the_witch() -> void:
 	assert_true(SeeThroughRule.is_near(Vector3.ZERO, Vector3(3, 5, 4), 5.0), "height does not matter")
 	assert_false(SeeThroughRule.is_near(Vector3.ZERO, Vector3(3, 0, 4.1), 5.0))
+
+
+func test_a_drawing_that_turns_to_the_camera_is_tested_in_the_screens_axes() -> void:
+	var column := FightOcclusion.Candidate.make(AABB(Vector3(-0.5, 0.0, -0.05), Vector3(1, 30, 0.1)))
+	column.faces_camera = true
+	column.counts_when_touched = true
+	var one: Array[FightOcclusion.Candidate] = [column]
+	rule = SeeThroughRule.new(settings, one)
+	var down: Array[Basis] = [Basis.from_euler(Vector3(-PI / 4.0, 0, 0))]
+	var camera: Array[Vector3] = [Vector3(0, 10, 10)]
+	assert_false(rule.update(0.1, camera, _at(3, -2), down), "beside it on screen")
+	assert_true(rule.update(0.1, camera, _at(0, -2), down), "behind it on screen")

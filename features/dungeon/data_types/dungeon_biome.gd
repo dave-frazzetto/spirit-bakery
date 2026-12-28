@@ -38,9 +38,10 @@ extends Resource
 @export var inner_walls: InnerWallSet
 @export var gates: GateSet
 @export var clusters: ClusterSet
-## Dark shapes close to the camera in the screen's left and right corners ([ForegroundShapes]).
+## Dark shapes close to the camera in the screen's corners ([ForegroundShapes]): these stand in the bottom left one.
 @export var foreground_left: Array[SceneryArt] = []
-@export var foreground_right: Array[SceneryArt] = []
+## These hang from the top right corner. Nothing stands bottom right: the HUD and the touch buttons are there.
+@export var foreground_top_right: Array[SceneryArt] = []
 ## Shapes that hang from the top left corner, one more per room.
 @export var foreground_top_left: Array[SceneryArt] = []
 ## Screen pixels (of the 1080 high canvas) per pixel of those drawings.

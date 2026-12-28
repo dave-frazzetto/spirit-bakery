@@ -53,3 +53,15 @@ func test_near_pieces_cover_the_run_and_stay_inside_it() -> void:
 	assert_almost_eq(starts[-1] + 1.0, 4.5, 0.001)
 	for i: int in starts.size() - 1:
 		assert_true(starts[i + 1] - starts[i] <= 1.0, "no gap")
+
+
+func test_the_lip_is_ragged_stays_in_bounds_and_is_the_same_every_time() -> void:
+	var widths: PackedFloat32Array = FloorEdgePlan.lip_widths(10.0, 0.4, 7)
+	assert_eq(widths.size(), 80)
+	assert_eq(widths, FloorEdgePlan.lip_widths(10.0, 0.4, 7))
+	var different: Dictionary[float, bool] = {}
+	for width: float in widths:
+		assert_between(width, 0.0, 0.4 + 0.001)
+		different[width] = true
+	assert_gt(different.size(), 3, "irregular")
+	assert_lt(widths[0], 0.2, "narrows at the end")

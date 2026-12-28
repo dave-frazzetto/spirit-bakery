@@ -1,8 +1,8 @@
 class_name ForegroundShapes
 extends CanvasLayer
-## A few dark, plain shapes close to the camera in the corners of the screen ([member DungeonBiome.foreground_left],
-## [member DungeonBiome.foreground_right], [member DungeonBiome.foreground_top_left]): one of each list per room, held to
-## its corner on every screen shape, under the vignette and the UI, never catching a touch. A shape turns see-through while
+## A few dark, plain shapes close to the camera in the corners of the screen ([member DungeonBiome.foreground_left]
+## bottom left, [member DungeonBiome.foreground_top_right], [member DungeonBiome.foreground_top_left]): one of each list per
+## room (none bottom right: the HUD and the touch buttons are there), held to its corner on every screen shape, under the vignette and the UI, never catching a touch. A shape turns see-through while
 ## the witch or something to find is under its drawing (its own [member CanvasItem.self_modulate]; a fight fades the
 ## [member CanvasItem.modulate]). Only to look at.
 
@@ -43,7 +43,7 @@ func build(context: SceneryContext) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([context.seed_value, "foreground"])
 	# List, then the corner: 0 left or top, 1 right or bottom.
-	for slot: Array in [[biome.foreground_left, Vector2(0, 1)], [biome.foreground_right, Vector2(1, 1)],
+	for slot: Array in [[biome.foreground_left, Vector2(0, 1)], [biome.foreground_top_right, Vector2(1, 0)],
 			[biome.foreground_top_left, Vector2(0, 0)]]:
 		var drawings: Array = slot[0]
 		if drawings.is_empty():
@@ -108,6 +108,8 @@ func _boxes() -> Array[Rect2]:
 	var things: Array = [_context.witch, _context.centrepiece, _context.well, _context.pentagram]
 	things.append_array(_context.spots)
 	things.append_array(_context.enemies)
+	if is_instance_valid(_context.layout):
+		things.append_array(_context.layout.find_all(FindPiece))
 	things.append_array(_context.doors.filter(func(door: ExitDoor) -> bool: return is_instance_valid(door) and door.is_used()))
 	var camera: Camera3D = _context.camera
 	var boxes: Array[Rect2] = []

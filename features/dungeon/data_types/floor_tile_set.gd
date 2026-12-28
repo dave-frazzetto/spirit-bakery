@@ -54,6 +54,9 @@ extends Resource
 @export var edge_right: Array[SceneryArt] = []
 @export var edge_corner_left: SceneryArt
 @export var edge_corner_right: SceneryArt
+## The most the floor's drawing runs out past its side borders and its near border, in metres (only to look at).
+@export_range(0.0, 0.6, 0.01) var edge_lip_side: float = 0.4
+@export_range(0.0, 0.3, 0.01) var edge_lip_near: float = 0.15
 ## Small plants and stones standing on the rim, where the witch cannot walk.
 @export var edge_plants: Array[SceneryArt] = []
 ## Metres between two hanging pieces along a side edge (less than their height, so they overlap).

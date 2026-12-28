@@ -27,4 +27,4 @@ infection_light = 0.35
 infection_heavy = 0.2
 infection_near_boss = 0.6
 foreground_left = Array[ExtResource("art")]([ExtResource("boss_foreground_growth_left")])
-foreground_right = Array[ExtResource("art")]([ExtResource("boss_foreground_growth_right")])
+foreground_top_right = Array[ExtResource("art")]([ExtResource("boss_foreground_growth_right")])

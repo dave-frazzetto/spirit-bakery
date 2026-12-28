@@ -44,6 +44,9 @@ class Options:
 	var growth_scale: float = 1.0
 	## Places with no red at all, in pixels.
 	var keep_clear: Array[Rect2] = []
+	## The piece ends inside its canvas: no side goes on into another piece, so no side is left without red, and the
+	## growths stay wholly on the canvas instead of being cut off square at its border.
+	var whole: bool = false
 	## For a piece that is vivid itself (the golden bell).
 	var over_vivid: bool = false
 
@@ -138,7 +141,8 @@ func _read(clean: Canvas) -> void:
 	var hollow: PackedByteArray = _canvas.grow(_canvas.shrink(black), 1)
 	for area: Rect2 in _options.keep_clear:
 		_barred = Canvas.join(_barred, _canvas.rect(area))
-	_bar_joins(clean, body, black)
+	if not _options.whole:
+		_bar_joins(clean, body, black)
 	_flesh = Canvas.cut(Canvas.cut(body, hollow), _barred)
 	_depth.resize(_flesh.size())
 	_depth.fill(0)
@@ -275,7 +279,11 @@ func _depth_at(at: Vector2) -> int:
 
 ## A swollen lump with [param feelers] curved horns behind it, as on the growths of the boss room.
 func _growth(at: Vector2, radius: float, feelers: int) -> void:
-	var middle: Vector2 = at.clamp(Vector2.ONE * (radius * 0.6 + 1.0), Vector2(_size) - Vector2.ONE * (radius * 0.6 + 1.0))
+	var margin := Vector2.ONE * (radius * 0.6 + 1.0)
+	if _options.whole:
+		# The lump reaches this far from its middle.
+		margin = Vector2(radius * 1.2, radius * 0.8) + Vector2.ONE * 2.0
+	var middle: Vector2 = at.clamp(margin, Vector2(_size) - margin)
 	var spread: float = 0.0 if feelers == 1 else 1.7
 	for i: int in feelers:
 		var side: float = 0.0 if feelers == 1 else lerpf(-1.0, 1.0, float(i) / (feelers - 1))

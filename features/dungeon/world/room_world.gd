@@ -218,7 +218,7 @@ func _physics_process(delta: float) -> void:
 		_grant(grant, true)
 	_step(delta)
 	if _layout != null:
-		_pillar_sight.tick(delta, _camera.global_position, _sight_targets)
+		_pillar_sight.tick(delta, _camera.global_transform, _sight_targets)
 	var verb: String = _interaction_verb if _prompt.visible else ""
 	if verb != _shown_verb:
 		_shown_verb = verb
@@ -755,6 +755,8 @@ func set_floor_tiles(tiles: FloorTileSet) -> void:
 	if _layout != null and _floor_dressing != null:
 		_dress_floor(_floor_patches())
 		_show_laid_patches()
+		if _floor_edge != null:
+			_floor_edge.lay_lip(_floor_dressing.get_material())
 
 
 ## Obi's freed friend (a story beat's prop) standing at [param at] (world position), in the room: it goes with the
@@ -1124,7 +1126,8 @@ func _apply_fades(enemy: WorldEnemy, actors: Array[PlaceholderBillboard], target
 			boxes.append(FightOcclusion.ActorBox.make(targets[i], actors[i].get_block_height(), actors[i].block_size.x * 0.5))
 	# Pillars turn see-through in every formation; walls and gates only in a depth fight.
 	var cameras: Array[Vector3] = _fight_cameras(home, boxes) if home != null else ([] as Array[Vector3])
-	_pillar_sight.watch_fight(cameras, boxes)
+	_pillar_sight.watch_fight(cameras, boxes,
+			Basis.from_euler(home.rotation) if home != null else Basis.IDENTITY)
 	if home != null:
 		_update_prop_fades(boxes, cameras, layout, seconds)
 
@@ -1158,7 +1161,7 @@ func _refresh_fades(stage: WorldCombatStage) -> void:
 	var seconds: float = layout.fade_out_seconds
 	_fader.set_camera_position(_fight_rig.get_home().position)
 	var cameras: Array[Vector3] = _fight_cameras(_fight_rig.get_home(), boxes)
-	_pillar_sight.watch_fight(cameras, boxes)
+	_pillar_sight.watch_fight(cameras, boxes, Basis.from_euler(_fight_rig.get_home().rotation))
 	_update_prop_fades(boxes, cameras, layout, seconds)
 
 
@@ -1759,6 +1762,7 @@ func _build_scenery() -> void:
 	_foreground.build(_scenery_context)
 	_clusters.build(_scenery_context)
 	_floor_edge.build(_scenery_context)
+	_floor_edge.lay_lip(_floor_dressing.get_material())
 	_boss_gloom.build(_scenery_context)
 
 

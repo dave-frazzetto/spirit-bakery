@@ -660,8 +660,8 @@ func _foreground() -> void:
 	# Plain dark corners; the parasite shows as dark veins only, these must not draw the eye.
 	for entry: Array in [["left_1", Vector2i(96, 128), _fore_left_1, Vector2(12, 3)],
 			["left_2", Vector2i(160, 96), _fore_left_2, Vector2(20, 4)],
-			["right_1", Vector2i(96, 128), _fore_right_1, Vector2(80, 10)],
-			["right_2", Vector2i(160, 96), _fore_right_2, Vector2(142, 8)]]:
+			["right_1", Vector2i(96, 112), _fore_right_1, Vector2(62, 14)],
+			["right_2", Vector2i(144, 96), _fore_right_2, Vector2(110, 10)]]:
 		_hand_infected("foreground/caves_foreground_" + entry[0], entry[1], entry[2], _red_fore.bind(entry[3]))
 
 
@@ -709,19 +709,39 @@ func _fore_left_2(c: Canvas) -> void:
 	_spike(c, 112, 159, Vector2(134, 78))
 
 
+## A dark spike of rock hanging from the top edge, its root over the piece. Lit on its left face when [param lit].
+func _drip(c: Canvas, left: float, right: float, tip: Vector2, lit: bool = false) -> void:
+	var wide: float = right - left
+	var tall: float = tip.y + 2.0
+	var mask: PackedByteArray = c.polygon([Vector2(left, -2), Vector2(right, -2), Vector2(right - wide * 0.08, tall * 0.28),
+			Vector2(tip.x + wide * 0.2, tall * 0.4), Vector2(tip.x + wide * 0.16, tall * 0.62),
+			tip + Vector2(2, -1), tip + Vector2(-1, 0), Vector2(tip.x - wide * 0.1, tip.y - tall * 0.24),
+			Vector2(tip.x - wide * 0.22, tall * 0.44), Vector2(left + wide * 0.1, tall * 0.3)])
+	c.patch(mask, DARK)
+	if lit:
+		c.patch(c.polygon([tip, Vector2(tip.x - wide * 0.1, tip.y - tall * 0.24), Vector2(tip.x - wide * 0.22, tall * 0.44),
+				Vector2(left + wide * 0.1, tall * 0.3), Vector2(left + wide * 0.3, tall * 0.36)]), "Dungeon cold dark", mask)
+
+
 func _fore_right_1(c: Canvas) -> void:
 	c.grounded = false
-	_spike(c, 52, 118, Vector2(80, 10), true)
-	_spike(c, 22, 72, Vector2(50, 64))
-	_spike(c, 1, 40, Vector2(24, 102))
+	_drip(c, 4, 34, Vector2(18, 70))
+	_drip(c, 22, 72, Vector2(48, 92), true)
+	_drip(c, 58, 100, Vector2(78, 108))
+	_drip(c, 82, 104, Vector2(92, 66))
+	c.patch(c.polygon([Vector2(-1, -1), Vector2(97, -1), Vector2(97, 52), Vector2(74, 40), Vector2(48, 34),
+			Vector2(26, 24)]), DARK)
 
 
 func _fore_right_2(c: Canvas) -> void:
 	c.grounded = false
-	_spike(c, 104, 184, Vector2(142, 8), true)
-	_spike(c, 68, 126, Vector2(100, 34))
-	_spike(c, 34, 92, Vector2(64, 70))
-	_spike(c, 2, 52, Vector2(28, 80))
+	_drip(c, 6, 34, Vector2(20, 52))
+	_drip(c, 26, 66, Vector2(46, 76), true)
+	_drip(c, 62, 92, Vector2(76, 62))
+	_drip(c, 84, 128, Vector2(108, 92), true)
+	_drip(c, 118, 150, Vector2(134, 74))
+	c.patch(c.polygon([Vector2(-1, -1), Vector2(145, -1), Vector2(145, 48), Vector2(110, 40), Vector2(66, 30),
+			Vector2(30, 26)]), DARK)
 
 
 # --- Finds and decorations -------------------------------------------------------------------------------------------

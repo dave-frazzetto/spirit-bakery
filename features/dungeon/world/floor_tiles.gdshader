@@ -21,9 +21,18 @@ uniform float shaft_slant = 0.7;
 uniform float shaft_share = 0.8;
 uniform float shaft_offset = 0.0;
 
+// The ragged lip past the floor's border (FloorEdge): UV = metres out from the border and along this step, UV2 = this
+// step's width and the one before, COLOR.r = the one after. Its edge is outlined dark with a lighter rim inside.
+uniform bool lip = false;
+
+const float PIXEL = 1.0 / 32.0;
+const float LIP_STEP = 0.125;
+
 varying vec2 world_xz;
+varying float v_next;
 
 void vertex() {
+	v_next = COLOR.r;
 	world_xz = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
 }
 
@@ -74,6 +83,22 @@ void fragment() {
 			int piece = local < 1.0 ? 0 : (local >= shaft_width - 1.0 ? 2 : 1);
 			vec4 light = textureLod(tiles, vec3(fract(local), fract(snapped.y), float(shaft_layer + piece)), 0.0);
 			drawn = mix(drawn, light.rgb, light.a);
+		}
+	}
+	if (lip) {
+		float out_by = (floor(UV.x * 32.0) + 0.5) * PIXEL;
+		// Where a neighbouring step is narrower, the side of this one is edge too.
+		float from_edge = UV2.x - out_by;
+		if (UV.y < PIXEL) {
+			from_edge = min(from_edge, UV2.y - out_by + PIXEL);
+		}
+		if (UV.y > LIP_STEP - PIXEL) {
+			from_edge = min(from_edge, v_next - out_by + PIXEL);
+		}
+		if (from_edge < PIXEL) {
+			drawn *= 0.3;
+		} else if (from_edge < PIXEL * 3.0) {
+			drawn = min(drawn * 1.35, vec3(1.0));
 		}
 	}
 	ALBEDO = drawn * brightness;

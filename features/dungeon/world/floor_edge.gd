@@ -2,7 +2,9 @@ class_name FloorEdge
 extends Node3D
 ## The soil, rock or grass hanging where a room's floor ends, and the plants and stones on its rim ([FloorTileSet], group
 ## Floor edge; placed by the node-free [FloorEdgePlan]). Only to look at: the floor's rects stay the walk and fight data.
-## The hanging pieces are one mesh and stay in a fight; what stands on the rim, with its shadows, is fight decoration
+## Past the near and side borders the floor's own drawing runs out a little, with a ragged, outlined lip
+## ([method lay_lip]).
+## The hanging pieces and the lip are one mesh each and stay in a fight; what stands on the rim, with its shadows, is fight decoration
 ## ([constant FightFader.DECOR_GROUP]).
 
 ## Metres a hanging piece's foot stands out from the floor's side, clear of the rock's face.
@@ -16,9 +18,19 @@ const TOP_OUT := 0.006
 const STRIP := Vector2(0.18, 0.34)
 ## Pulls every corner this many pixels inside its drawing, so a neighbour on the sheet never shows through.
 const UV_INSET := 0.02
+## The share of the side spacing from one side piece to the next, smallest and largest.
+const SIDE_STEP := Vector2(0.5, 2.1)
+## The most of a side piece's width that is tucked under, on top of the set's share.
+const SIDE_TUCK_JITTER := 0.3
 
 var _hanging: MeshInstance3D
 var _strip: Node3D
+var _lip: MeshInstance3D
+## The floor's own material, which the lip continues.
+var _floor_material: ShaderMaterial
+var _runs: Array[FloorEdgePlan.Run] = []
+## The lip's widths of each of [member _runs] ([method FloorEdgePlan.lip_widths]).
+var _lips: Array[PackedFloat32Array] = []
 
 
 ## One drawing to put down.
@@ -48,6 +60,12 @@ func build(context: SceneryContext) -> void:
 		if door.has_gate():
 			gates.append(door.plug_rect())
 	var runs: Array[FloorEdgePlan.Run] = FloorEdgePlan.runs(context.floors, gates)
+	_runs = runs
+	for run: FloorEdgePlan.Run in runs:
+		var near: bool = run.side == FloorEdgePlan.Edge.NEAR
+		_lips.append(FloorEdgePlan.lip_widths(run.to - run.from, tiles.edge_lip_near if near else tiles.edge_lip_side,
+				hash([context.seed_value, run.side, roundi(run.line * 100.0), roundi(run.from * 100.0)])))
+	_build_lip()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = context.seed_value
 	var hanging: Array[_Piece] = _hanging_pieces(context, tiles, runs, rng)
@@ -64,11 +82,26 @@ func clear() -> void:
 		child.queue_free()
 	_hanging = null
 	_strip = null
+	_lip = null
+	_runs = []
+	_lips = []
 
 
 ## The mesh of everything hanging below the floor (null without any).
 func get_hanging() -> MeshInstance3D:
 	return _hanging
+
+
+## The floor drawn past its borders (null without a drawn floor).
+func get_lip() -> MeshInstance3D:
+	return _lip
+
+
+## Continues [param material] (the drawn floor's, [method FloorDressing.get_material]) past the borders; null takes the
+## lip away.
+func lay_lip(material: ShaderMaterial) -> void:
+	_floor_material = material
+	_build_lip()
 
 
 ## What stands on the rim (null without any).
@@ -96,12 +129,85 @@ static func warm_up(holder: Node3D, at: Vector3, facing: Basis) -> Array[Materia
 	return kept
 
 
+## One flat quad per step of each border: the floor shader draws the ground, its outline and its rim from how far out a
+## point lies (UV.x), how far along its step (UV.y) and the widths of this step and its neighbours (UV2, COLOR.r).
+func _build_lip() -> void:
+	if _lip != null:
+		remove_child(_lip)
+		_lip.queue_free()
+		_lip = null
+	if _floor_material == null:
+		return
+	var points := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	var widths_here := PackedVector2Array()
+	var colors := PackedColorArray()
+	for index: int in _runs.size():
+		var run: FloorEdgePlan.Run = _runs[index]
+		var widths: PackedFloat32Array = _lips[index]
+		for i: int in widths.size():
+			var wide: float = widths[i]
+			if wide <= 0.0:
+				continue
+			var from: float = run.from + i * FloorEdgePlan.LIP_STEP
+			var to: float = minf(from + FloorEdgePlan.LIP_STEP, run.to)
+			var before: float = widths[i - 1] if i > 0 else 0.0
+			var after: float = widths[i + 1] if i + 1 < widths.size() else 0.0
+			# x0, x1, z0, z1
+			var box: Vector4 = Vector4(from, to, run.line, run.line + wide)
+			if run.side == FloorEdgePlan.Edge.LEFT:
+				box = Vector4(run.line - wide, run.line, from, to)
+			elif run.side == FloorEdgePlan.Edge.RIGHT:
+				box = Vector4(run.line, run.line + wide, from, to)
+			var corners: Array[Vector2] = [Vector2(box.x, box.z), Vector2(box.y, box.z), Vector2(box.y, box.w),
+					Vector2(box.x, box.w)]
+			for corner: int in [0, 1, 2, 0, 2, 3]:
+				var at: Vector2 = corners[corner]
+				points.append(Vector3(at.x, 0.0, at.y))
+				match run.side:
+					FloorEdgePlan.Edge.NEAR:
+						uvs.append(Vector2(at.y - run.line, at.x - from))
+					FloorEdgePlan.Edge.LEFT:
+						uvs.append(Vector2(run.line - at.x, at.y - from))
+					_:
+						uvs.append(Vector2(at.x - run.line, at.y - from))
+				widths_here.append(Vector2(wide, before))
+				colors.append(Color(after, 0.0, 0.0))
+	if points.is_empty():
+		return
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = points
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_TEX_UV2] = widths_here
+	arrays[Mesh.ARRAY_COLOR] = colors
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	_lip = MeshInstance3D.new()
+	_lip.name = &"Lip"
+	_lip.mesh = mesh
+	var material: ShaderMaterial = _floor_material.duplicate() as ShaderMaterial
+	material.set_shader_parameter(&"lip", true)
+	_lip.material_override = material
+	_lip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_lip)
+
+
+## The lip's width of run [param index] at [param along].
+func _lip_at(index: int, along: float) -> float:
+	var widths: PackedFloat32Array = _lips[index]
+	if widths.is_empty():
+		return 0.0
+	return widths[clampi(floori((along - _runs[index].from) / FloorEdgePlan.LIP_STEP), 0, widths.size() - 1)]
+
+
 func _hanging_pieces(context: SceneryContext, tiles: FloorTileSet, runs: Array[FloorEdgePlan.Run],
 		rng: RandomNumberGenerator) -> Array[_Piece]:
 	var pieces: Array[_Piece] = []
 	var front: Array[SceneryArt] = FloorTileSet.drawn(tiles.edge_front)
 	var sides: Array[Array] = [FloorTileSet.drawn(tiles.edge_left), FloorTileSet.drawn(tiles.edge_right)]
-	for run: FloorEdgePlan.Run in runs:
+	for index: int in runs.size():
+		var run: FloorEdgePlan.Run = runs[index]
 		var last: int = -1
 		if run.side == FloorEdgePlan.Edge.NEAR:
 			if front.is_empty():
@@ -116,15 +222,18 @@ func _hanging_pieces(context: SceneryContext, tiles: FloorTileSet, runs: Array[F
 		var drawings: Array = sides[1 if right else 0]
 		if drawings.is_empty():
 			continue
-		for z: float in FloorEdgePlan.spread(run.from, run.to, tiles.edge_side_spacing, 0.3, rng):
+		# A few pieces in uneven bunches, each tucked under the lip by its own share.
+		var z: float = run.from + rng.randf() * tiles.edge_side_spacing
+		while z < run.to:
 			last = _other(drawings.size(), last, rng)
 			var art: SceneryArt = drawings[last]
-			# The inner side of the drawing holds to the floor.
-			var tucked: float = _width(art) * tiles.edge_side_tuck
-			var x: float = run.line - tucked if right else run.line - _width(art) + tucked
+			var tucked: float = _width(art) * minf(tiles.edge_side_tuck + rng.randf() * SIDE_TUCK_JITTER, 0.85)
+			var out: float = _lip_at(index, z)
+			var x: float = run.line + out - tucked if right else run.line - out - _width(art) + tucked
 			var side: _Piece = _hang(context, art, x, _width(art), z)
 			side.shade = tiles.edge_side_shade
 			pieces.append(side)
+			z += tiles.edge_side_spacing * rng.randf_range(SIDE_STEP.x, SIDE_STEP.y)
 	for corner: Vector3 in FloorEdgePlan.corners(runs):
 		var art: SceneryArt = tiles.edge_corner_left if corner.z < 0.0 else tiles.edge_corner_right
 		if art == null or art.is_placeholder():

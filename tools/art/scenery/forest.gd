@@ -500,9 +500,8 @@ func _cluster_tuft(c: Canvas) -> void:
 
 func _foreground() -> void:
 	piece("foreground/forest_foreground_bottom_left", Vector2i(128, 96), _fore_bottom_left, true, _on_foreground())
-	piece("foreground/forest_foreground_bottom_right", Vector2i(160, 96), _fore_bottom_right, true, _on_foreground())
 	piece("foreground/forest_foreground_top_left", Vector2i(128, 112), _fore_top_left, true, _on_foreground())
-	piece("foreground/forest_foreground_right", Vector2i(96, 128), _fore_right, true, _on_foreground())
+	piece("foreground/forest_foreground_right", Vector2i(112, 104), _fore_right, true, _on_foreground())
 
 
 ## The corners stay dark and quiet: a little red, no eye.
@@ -538,17 +537,6 @@ func _fore_bottom_left(c: Canvas) -> void:
 		_dark(c, c.thorn(Vector2(blade.x, 97), Vector2(blade.y, blade.z), 9.0, -2.0))
 
 
-func _fore_bottom_right(c: Canvas) -> void:
-	_dark(c, c.limb([Vector2(34, 104), Vector2(60, 70), Vector2(92, 62), Vector2(118, 76), Vector2(140, 44),
-			Vector2(168, 34)], [7.0, 9.0, 10.0, 11.0, 13.0, 15.0]), true)
-	for thorn: Array in [[Vector2(66, 68), Vector2(54, 44)], [Vector2(98, 62), Vector2(106, 38)], [Vector2(134, 52), Vector2(116, 24)]]:
-		_dark(c, c.thorn(thorn[0], thorn[1], 11.0, 2.0), true)
-	_dark(c, c.polygon([Vector2(36, 97), Vector2(70, 88), Vector2(96, 90), Vector2(122, 76), Vector2(142, 72),
-			Vector2(161, 56), Vector2(161, 97)]))
-	_dark(c, c.thorn(Vector2(126, 80), Vector2(108, 56), 13.0, 3.0))
-	_dark(c, c.thorn(Vector2(148, 68), Vector2(142, 40), 12.0, -2.0))
-
-
 func _fore_top_left(c: Canvas) -> void:
 	_dark(c, c.limb([Vector2(46, -8), Vector2(50, 26), Vector2(38, 52), Vector2(46, 78), Vector2(40, 100)],
 			[7.0, 6.0, 4.0, 2.5, 0.8]), true)
@@ -560,15 +548,19 @@ func _fore_top_left(c: Canvas) -> void:
 	_dark(c, c.thorn(Vector2(18, 54), Vector2(36, 66), 8.0, -2.0))
 
 
-## A broken trunk and two thorn roots: only its right and bottom sides are straight, on the screen's border.
+## Thorn roots hanging from the top right corner: its top and right sides run off the screen. The upper part stays
+## under the top bar, so most of what is seen is the hanging ends.
 func _fore_right(c: Canvas) -> void:
-	_dark(c, c.limb([Vector2(94, 66), Vector2(70, 46), Vector2(46, 32), Vector2(30, 36), Vector2(24, 46)],
-			[9.0, 6.5, 4.5, 2.5, 0.8]), true)
-	_dark(c, c.polygon([Vector2(97, 46), Vector2(90, 38), Vector2(88, 41), Vector2(84, 19), Vector2(79, 34),
-			Vector2(76, 31), Vector2(70, 12), Vector2(69, 36), Vector2(63, 45), Vector2(66, 64), Vector2(62, 84),
-			Vector2(56, 104), Vector2(40, 120), Vector2(22, 129), Vector2(97, 129)]))
-	_dark(c, c.thorn(Vector2(68, 68), Vector2(36, 57), 15.0, 3.0))
-	_dark(c, c.thorn(Vector2(66, 98), Vector2(36, 84), 13.0, 2.0))
+	c.grounded = false
+	_dark(c, c.limb([Vector2(34, -8), Vector2(40, 34), Vector2(30, 52), Vector2(36, 70), Vector2(31, 82)],
+			[6.0, 4.5, 3.0, 2.0, 0.8]), true)
+	_dark(c, c.limb([Vector2(66, -8), Vector2(60, 40), Vector2(70, 66), Vector2(62, 90), Vector2(66, 102)],
+			[9.0, 7.0, 5.0, 2.5, 0.8]))
+	_dark(c, c.polygon([Vector2(8, -1), Vector2(113, -1), Vector2(113, 86), Vector2(98, 66), Vector2(94, 46),
+			Vector2(76, 40), Vector2(58, 26), Vector2(38, 24)]))
+	_dark(c, c.limb([Vector2(100, 40), Vector2(90, 62), Vector2(98, 80), Vector2(94, 98)], [7.0, 5.0, 3.0, 0.8]))
+	_dark(c, c.thorn(Vector2(62, 52), Vector2(44, 66), 9.0, 2.0))
+	_dark(c, c.thorn(Vector2(92, 58), Vector2(76, 76), 9.0, 2.0))
 
 
 # --- Walk-in finds ---------------------------------------------------------------------------------------------------

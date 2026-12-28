@@ -15,8 +15,12 @@ func _draw_all() -> void:
 	piece("props/soul_flames", Vector2i(13, 19), _soul_flames, false)
 	piece("props/glow_mushrooms", Vector2i(23, 18), _glow_mushrooms)
 	_infect_bone_pile()
-	piece("spots/bush", Vector2i(35, 26), _bush)
-	piece("spots/barrel", Vector2i(29, 32), _barrel, true, _small(0.4, 0.8))
+	var bush: Parasite.Options = _small(0.3, 0.6)
+	bush.whole = true
+	piece("spots/bush", Vector2i(35, 26), _bush, true, bush)
+	var barrel: Parasite.Options = _small(0.4, 0.75)
+	barrel.whole = true
+	piece("spots/barrel", Vector2i(29, 32), _barrel, true, barrel)
 	# One growth on the right of the crown; what runs down the trunk into the roots is drawn by hand, so that no
 	# round lumps hang in the leaves like fruit.
 	var tree := Parasite.Options.new()

@@ -919,13 +919,14 @@ func _foreground() -> void:
 	var faint: Parasite.Options = _red_flat(0.08, 0.4)
 	piece("foreground/sunlit_foreground_left_1", Vector2i(96, 128), _fore_left_1, true, faint)
 	piece("foreground/sunlit_foreground_left_2", Vector2i(160, 96), _fore_left_2, true, faint)
-	piece("foreground/sunlit_foreground_right_1", Vector2i(96, 128), _fore_right_1, true, faint)
-	piece("foreground/sunlit_foreground_right_2", Vector2i(160, 96), _fore_right_2, true, faint)
+	piece("foreground/sunlit_foreground_right_1", Vector2i(96, 112), _fore_right_1, true, faint)
+	piece("foreground/sunlit_foreground_right_2", Vector2i(144, 96), _fore_right_2, true, faint)
 
 
 ## A huge blade from below the piece: nearly black, a dim lit half. [param back] flatter and darker still.
-func _leaf(c: Canvas, root_x: float, tip: Vector2, width: float, bend: float, back: bool = false) -> void:
-	var root := Vector2(root_x, c.size.y + 3.0)
+func _leaf(c: Canvas, root_x: float, tip: Vector2, width: float, bend: float, back: bool = false,
+		hanging: bool = false) -> void:
+	var root := Vector2(root_x, -3.0 if hanging else c.size.y + 3.0)
 	var mask: PackedByteArray = c.thorn(root, tip, width, bend)
 	# No crumb past a tip.
 	mask = Canvas.overlap(mask, c.grow(c.shrink(mask)))
@@ -962,25 +963,26 @@ func _fore_left_2(c: Canvas) -> void:
 	_leaf(c, 92, Vector2(100, 70), 20, -4)
 
 
+## Long leaves hanging from the top right corner.
 func _fore_right_1(c: Canvas) -> void:
 	c.grounded = false
-	_leaf(c, 90, Vector2(64, 8), 24, 12, true)
-	_leaf(c, 72, Vector2(22, 58), 22, -16)
-	_leaf(c, 88, Vector2(74, 26), 26, -6)
-	_leaf(c, 66, Vector2(3, 108), 18, -14)
-	_leaf(c, 96, Vector2(88, 66), 22, 5)
-	_leaf(c, 64, Vector2(48, 88), 20, -6)
+	_leaf(c, 30, Vector2(14, 78), 20, 10, true, true)
+	_leaf(c, 56, Vector2(40, 106), 22, 12, false, true)
+	_leaf(c, 70, Vector2(68, 82), 24, -6, false, true)
+	_leaf(c, 92, Vector2(78, 108), 22, 8, false, true)
+	_leaf(c, 44, Vector2(8, 46), 20, 6, false, true)
+	_leaf(c, 94, Vector2(94, 66), 20, -4, false, true)
 
 
 func _fore_right_2(c: Canvas) -> void:
 	c.grounded = false
-	_leaf(c, 134, Vector2(154, 6), 26, -10, true)
-	_leaf(c, 140, Vector2(104, 22), 28, -12)
-	_leaf(c, 100, Vector2(46, 58), 26, -16)
-	_leaf(c, 152, Vector2(150, 42), 24, 6)
-	_leaf(c, 60, Vector2(3, 86), 22, -12)
-	_leaf(c, 116, Vector2(94, 56), 24, -4)
-	_leaf(c, 74, Vector2(64, 76), 18, 3)
+	_leaf(c, 44, Vector2(10, 50), 22, 8, true, true)
+	_leaf(c, 66, Vector2(44, 88), 24, 12, false, true)
+	_leaf(c, 84, Vector2(80, 68), 24, -6, false, true)
+	_leaf(c, 116, Vector2(94, 92), 24, 10, false, true)
+	_leaf(c, 134, Vector2(128, 70), 22, -8, false, true)
+	_leaf(c, 50, Vector2(16, 24), 18, 4, false, true)
+	_leaf(c, 142, Vector2(142, 90), 18, 4, false, true)
 
 
 # --- The giant bird's nest -------------------------------------------------------------------------------------------

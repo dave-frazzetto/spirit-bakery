@@ -12,4 +12,4 @@ display_name = "Forest foreground right"
 texture = ExtResource("2")
 infected_1 = ExtResource("3")
 infected_2 = ExtResource("4")
-size_px = Vector2i(96, 128)
+size_px = Vector2i(112, 104)

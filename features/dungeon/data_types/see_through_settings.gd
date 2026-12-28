@@ -19,3 +19,11 @@ extends Resource
 @export_range(1, 9) var min_samples: int = 2
 ## A pillar this close to the camera turns see-through too, in metres: it would fill the view.
 @export_range(0.0, 5.0, 0.1) var camera_clearance: float = 0.8
+## A giant column is drawn flat at its foot's distance from the camera: nearer than this (metres along the view) it would
+## fill the view and turns see-through...
+@export_range(0.0, 15.0, 0.25) var column_near_depth: float = 4.0
+## ...when it is also no farther to the side than this times that distance.
+@export_range(0.1, 2.0, 0.05) var column_near_spread: float = 0.8
+## In a depth fight a column that stands this many metres behind the nearest fighter, or anywhere nearer to the camera,
+## leaves completely, as does one that hides a fighter.
+@export_range(0.0, 6.0, 0.25) var column_fight_margin: float = 1.0
