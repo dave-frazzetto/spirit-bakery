@@ -1,7 +1,8 @@
 GIMP Palette
 Name: Spirit Bakery
 Columns: 8
-# 10 ramps of 4, dark to light. Two ramps per row.
+# 12 ramps of 4, dark to light. Two ramps per row.
+# Scenery uses the muted ramps: Earth, Moss, Dungeon cold, Bakery warm, Neutral.
 # Parasite red also colours the attack cards; Green is the cauldron brew and the good zone of a meter.
  43  27  77	Witch purple dark
  84  49 140	Witch purple shadow
@@ -43,3 +44,11 @@ Columns: 8
 140  79  43	Bakery warm shadow
 209 145  90	Bakery warm base
 245 217 168	Bakery warm light
+ 43  36  32	Earth dark
+ 92  81  70	Earth shadow
+151 138 120	Earth base
+211 197 174	Earth light
+ 47  58  42	Moss dark
+ 86 100  63	Moss shadow
+141 150  96	Moss base
+198 201 143	Moss light
