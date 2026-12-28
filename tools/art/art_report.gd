@@ -6,16 +6,34 @@ extends SceneTree
 ## `--missing` lists what the owner has not drawn: the missing and Claude's. Under the table it warns about a drawing
 ## of another size than expected, colours outside the palette (older art outside the dungeon and the characters is
 ## summed per folder; `--palette` lists its files) and an import that would blur pixel art.
-## Boxes made by code (guests, gathering spots, centrepieces) have no place to set a drawing and are not listed.
+## The dungeon's scenery is read from the biomes (data/dungeon/biomes): every slot of each, an empty one too; a piece that
+## several biomes share is listed once, with all their names. `INFECTED` drawings (clean piece's name + _infected_1 / _2) are
+## listed for the groups that have them. Boxes made by code (gathering spots, the well, the features of perk rooms) are
+## built once and read; the guests of the shop are not listed.
 
 const Palette := preload("res://tools/art/art_palette.gd")
 const Ownership := preload("res://tools/art/art_ownership.gd")
 const PIXELS_PER_METRE := 32
 const ART_ROOT := "res://assets/art/dungeon"
-const GATE_SET := "res://data/dungeon/scenery/gate_set.tres"
-const FLOOR_SET := "res://data/dungeon/scenery/floor_tile_set.tres"
+const BIOME_DIR := "res://data/dungeon/biomes"
+## Property of a biome that holds drawings (straight, or in a set) -> their group, their folder of assets/art/dungeon and
+## whether they have infected drawings.
+const BIOME_ART: Dictionary[StringName, Array] = {
+	&"gates": ["gate", "gates", true],
+	&"floor_tiles": ["floor", "floor", false],
+	&"inner_walls": ["wall", "walls", true],
+	&"clusters": ["cluster", "clusters", false],
+	&"foreground_left": ["foreground", "foreground", false],
+	&"foreground_right": ["foreground", "foreground", false],
+	&"birds_left": ["bird", "birds", false],
+	&"birds_right": ["bird", "birds", false],
+	&"growths_flat": ["growth", "growths", false],
+	&"growths_standing": ["growth", "growths", false],
+}
+## A biome without this many birds has no use for their drawings.
+const BIRD_COUNT := &"bird_count"
+const INFECTED: Array[StringName] = [&"infected_1", &"infected_2"]
 const GLOW_DIR := "res://data/dungeon/scenery/glows"
-const WALL_SET := "res://data/dungeon/scenery/inner_wall_set.tres"
 const PROP_LIBRARY := "res://data/dungeon/props/prop_library.tres"
 ## The effects on the platform: resource, and its properties that hold a strip or an array of strips.
 const EFFECTS: Dictionary[String, Array] = {
@@ -26,7 +44,6 @@ const EFFECTS: Dictionary[String, Array] = {
 const ENEMY_DIR := "res://data/enemies"
 ## The block an enemy is drawn on, in metres, before its `sprite_scale`.
 const ENEMY_BLOCK := Vector2(0.8, 1.0)
-const GATES: Array[StringName] = [&"front_closed", &"front_open"]
 ## Data with one picture each: folder -> the property that holds it (and the folder of assets/art it goes in).
 const ICON_DATA: Dictionary[String, Array] = {
 	"res://data/ingredients": [&"icon", "ingredients"],
@@ -44,6 +61,14 @@ const PORTRAIT_SIZE := Vector2i(64, 80)
 const CHARACTER_FRAME := Vector2i(24, 32)
 const DIALOGUE_DIR := "res://features/dialogue/characters"
 const BILLBOARD := "res://core/world/placeholder_billboard.tscn"
+const SPOT := "res://features/dungeon/world/gathering_spot.tscn"
+const SPOT_SCRIPT := "res://features/dungeon/world/gathering_spot.gd"
+const SPOT_KEYS: Array[StringName] = [&"label_text", &"block_size", &"color", &"decoration"]
+const SUPPLY_SCRIPT := "res://features/dungeon/world/recipe_supply_spots.gd"
+const CENTREPIECE := "res://features/dungeon/world/centrepiece.gd"
+const MAP_NODE := "res://features/dungeon/data_types/map_node_data.gd"
+const WELL := "res://features/dungeon/world/sacrificial_well.gd"
+const PENTAGRAM := "res://features/dungeon/world/pentagram.gd"
 const SCENE_DIRS: PackedStringArray = ["res://core", "res://features", "res://data"]
 const REFERENCE_DIRS: PackedStringArray = ["res://core", "res://features", "res://data"]
 ## Pixel art, shown sharp: warned about one by one, and about its import.
@@ -59,6 +84,8 @@ var _missing_only: bool = false
 var _list_palette: bool = false
 ## Files under assets/art that already have a row.
 var _listed_files: Dictionary[String, bool] = {}
+## Looks of gathering spots that already have a row.
+var _spots: Dictionary[String, bool] = {}
 ## Files already checked for colours and import.
 var _checked: Dictionary[String, bool] = {}
 ## Folder of older art -> its files with colours outside the palette.
@@ -79,11 +106,10 @@ func _report() -> void:
 			printerr("ART_REPORT_STOPPED: %s: %s" % [file, Ownership.LFS_HELP])
 			quit(1)
 			return
-	_add_gates()
-	_add_floor()
+	_add_biomes()
 	_add_glows()
-	_add_walls()
 	_add_props()
+	_add_features()
 	_add_effects()
 	_add_enemies()
 	_add_icons()
@@ -93,43 +119,78 @@ func _report() -> void:
 	for lost: String in _art.gone():
 		_warnings.append("%s: listed in %s but gone" % [lost, Ownership.LIST_PATH])
 	_print_table()
+	# What was built for the report goes before the program does.
+	await process_frame
+	await process_frame
 	quit(0)
 
 
-func _add_gates() -> void:
-	var gates: Resource = _load(GATE_SET)
-	if gates == null:
-		return
-	for property: StringName in GATES:
-		_add_scenery("gate", "gates", gates.get(property) as Resource, "gate_%s" % property)
+## The scenery of all biomes: resource by resource, each once.
+func _add_biomes() -> void:
+	# Group -> piece's path -> [the piece, the names of its biomes]; an empty slot has no piece.
+	var found: Dictionary[String, Dictionary] = {}
+	var files: PackedStringArray = _files_under(BIOME_DIR, ["tres"])
+	for file: String in files:
+		var biome: Resource = _load(file)
+		# Their abyss looks lie in the same folder.
+		if biome == null or not _is_a(biome, &"DungeonBiome"):
+			continue
+		var biome_id: String = str(biome.get(&"id"))
+		for property: StringName in BIOME_ART:
+			if not property in biome:
+				_warnings.append("%s has no property %s: put BIOME_ART of art_report.gd right" % [file, property])
+				continue
+			if property.begins_with("birds") and int(biome.get(BIRD_COUNT)) == 0:
+				continue
+			if not property.begins_with("growths") or not (biome.get(property) as Array).is_empty() \
+					or bool(biome.get(&"for_final_room")):
+				var pieces: Dictionary = found.get_or_add(property, {})
+				_collect(biome, property, file, biome_id, pieces)
+	for property: StringName in BIOME_ART:
+		for key: String in found.get(property, {}):
+			var entry: Dictionary = found[property][key]
+			var group: String = "%s (%s)" % [BIOME_ART[property][0], ", ".join(entry.biomes)]
+			if entry.art == null:
+				_add(group, entry.slot, Vector2i.ZERO, null, "%s/%s/%s_%s.png" % [ART_ROOT, BIOME_ART[property][1],
+						entry.biomes[0], entry.slot], key)
+			else:
+				_add_scenery(group, BIOME_ART[property][1], entry.art, BIOME_ART[property][2])
 
 
-func _add_floor() -> void:
-	var tiles: Resource = _load(FLOOR_SET)
-	if tiles == null:
-		return
-	for group: Resource in tiles.get(&"groups"):
-		for piece: Resource in group.get(&"tiles"):
-			_add_scenery("floor", "floor", piece, "")
-	_add_scenery("floor", "floor", tiles.get(&"lip") as Resource, "floor_lip")
-	for piece: Resource in tiles.get(&"overlays"):
-		_add_scenery("floor", "floor", piece, "")
+## Every drawing under one property of [param holder], also inside the sets and lists it holds, whatever they are called.
+func _collect(holder: Resource, property: StringName, path: String, biome_id: String, into: Dictionary) -> void:
+	var value: Variant = holder.get(property)
+	var items: Array = value if value is Array else [value]
+	if items.is_empty() or items == [null]:
+		_note("%s : %s" % [path, property], null, property, biome_id, into)
+	for item: Variant in items:
+		var held: Resource = item as Resource
+		if held == null:
+			continue
+		if _is_a(held, &"SceneryArt"):
+			_note(held.resource_path, held, property, biome_id, into)
+			continue
+		var where: String = held.resource_path if not held.resource_path.is_empty() else path
+		for inner: Dictionary in held.get_property_list():
+			if inner.usage & PROPERTY_USAGE_SCRIPT_VARIABLE and inner.usage & PROPERTY_USAGE_STORAGE and _holds_art(held, inner):
+				_collect(held, inner.name, where, biome_id, into)
 
 
-func _add_walls() -> void:
-	var walls: Resource = _load(WALL_SET)
-	if walls == null:
-		return
-	if not walls.call(&"is_complete"):
-		_warnings.append("%s: a piece or the see-through settings are missing" % WALL_SET)
-	for piece: Resource in walls.call(&"pieces"):
-		_add_scenery("wall", "walls", piece, "")
+## True for a slot (or list) of drawings, and for a list of sets that hold some.
+func _holds_art(holder: Resource, property: Dictionary) -> bool:
+	if String(property.get("class_name", "")) == "SceneryArt" or "SceneryArt" in String(property.hint_string):
+		return true
+	var value: Variant = holder.get(property.name)
+	return value is Array and not (value as Array).is_empty() and _is_a((value as Array)[0], &"FloorTileGroup")
 
 
-func _add_scenery(group: String, folder: String, art: Resource, fallback_id: String) -> void:
-	if art == null:
-		_warnings.append("%s: a set names no piece for '%s'" % [group, fallback_id])
-		return
+func _note(key: String, art: Resource, slot: StringName, biome_id: String, into: Dictionary) -> void:
+	var entry: Dictionary = into.get_or_add(key, {"art": art, "slot": String(slot), "biomes": PackedStringArray()})
+	if not biome_id in entry.biomes:
+		entry.biomes.append(biome_id)
+
+
+func _add_scenery(group: String, folder: String, art: Resource, infected: bool) -> void:
 	var id: String = String(art.get(&"id"))
 	if id.is_empty():
 		id = art.resource_path.get_file().get_basename()
@@ -137,6 +198,20 @@ func _add_scenery(group: String, folder: String, art: Resource, fallback_id: Str
 	var texture: Texture2D = art.get(&"texture") as Texture2D
 	_check_size(id, texture, expected)
 	_add(group, id, expected, texture, "%s/%s/%s.png" % [ART_ROOT, folder, id], "%s : texture" % art.resource_path)
+	if infected:
+		_add_infected(group, id, expected, art, "%s/%s" % [ART_ROOT, folder])
+
+
+## The two drawings of a piece attacked by the parasite, once its clean one is there.
+func _add_infected(group: String, id: String, expected: Vector2i, art: Resource, folder: String) -> void:
+	if art.get(&"texture") == null:
+		return
+	for slot: StringName in INFECTED:
+		if not slot in art:
+			continue
+		var texture: Texture2D = art.get(slot) as Texture2D
+		_check_size("%s_%s" % [id, slot], texture, expected)
+		_add(group, "%s_%s" % [id, slot], expected, texture, "%s/%s_%s.png" % [folder, id, slot], "%s : %s" % [art.resource_path, slot])
 
 
 ## A glow's size is free: its strips are listed as they are, all frames together.
@@ -166,6 +241,56 @@ func _add_props() -> void:
 		var texture: Texture2D = prop.get(&"texture") as Texture2D
 		_check_size(id, texture, expected)
 		_add("prop", id, expected, texture, "%s/props/%s.png" % [ART_ROOT, id], "%s : texture" % prop.resource_path)
+		_add_infected("prop", id, expected, prop, "%s/props" % ART_ROOT)
+
+
+## What the rooms build in code: the features of the perk rooms, the well, the pentagram. Each is built and read here.
+func _add_features() -> void:
+	var kinds: Dictionary = (load(MAP_NODE) as GDScript).get_script_constant_map().Kind
+	for kind: String in ["CAMPFIRE", "CAULDRON", "ALTAR", "SHOP"]:
+		var feature: Node3D = (load(CENTREPIECE) as GDScript).new()
+		feature.set(&"kind", kinds[kind])
+		_add_made(feature, "feature", "features", kind.to_lower(), "%s : %s" % [CENTREPIECE, kind])
+	_add_made((load(WELL) as GDScript).new() as Node3D, "feature", "features", "well", WELL)
+	var pentagram: Node3D = (load(PENTAGRAM) as GDScript).new()
+	var side: int = roundi(float(pentagram.get(&"radius")) * 2.0 * PIXELS_PER_METRE)
+	for state: String in ["dormant", "active"]:
+		var slot: StringName = StringName(state + "_texture")
+		var texture: Texture2D = pentagram.get(slot) as Texture2D if slot in pentagram else null
+		_add("feature", "pentagram_%s" % state, Vector2i(side, side), texture, "%s/features/pentagram_%s.png" % [ART_ROOT, state], PENTAGRAM)
+	pentagram.free()
+
+
+## Puts [param made] into the tree, so that it builds its billboards, lists each of them and frees it.
+func _add_made(made: Node3D, group: String, folder: String, fallback: String, set_on: String) -> void:
+	root.add_child(made)
+	var unnamed: int = 0
+	for child: Node in made.get_children(true):
+		if not _is_a(child, &"PlaceholderBillboard") or child.is_queued_for_deletion():
+			continue
+		var id: String = String(child.get(&"label_text")).to_snake_case().replace(" ", "_")
+		if id.is_empty():
+			unnamed += 1
+			id = fallback if group == "spot" else "%s_part_%d" % [fallback, unnamed]
+		var expected := Vector2i((Vector2(child.get(&"block_size")) * PIXELS_PER_METRE).round())
+		var texture: Texture2D = child.get(&"texture") as Texture2D
+		_check_size(id, texture, expected)
+		_add(group, id, expected, texture, "%s/%s/%s.png" % [ART_ROOT, folder, id], set_on)
+	made.free()
+
+
+## A gathering spot as a scene places it; each look (name and size) is listed once.
+func _add_spot(values: Dictionary[StringName, Variant], file: String) -> void:
+	var spot: Node3D = (load(SPOT) as PackedScene).instantiate() as Node3D
+	for key: StringName in values:
+		if key in SPOT_KEYS:
+			spot.set(key, values[key])
+	var look: String = "%s %s" % [spot.get(&"label_text"), spot.get(&"block_size")]
+	if _spots.has(look):
+		spot.free()
+		return
+	_spots[look] = true
+	_add_made(spot, "spot", "spots", String(spot.get(&"label_text")), "%s (first seen in %s)" % [SPOT_SCRIPT, file.get_file()])
 
 
 ## An effect's drawing may have any size: it is shown as large as it is drawn (the frames of a strip are squares).
@@ -253,7 +378,8 @@ func _add_portraits() -> void:
 					"%s : portraits/%s/texture" % [file, portrait])
 
 
-## Labelled boxes placed in the scenes: a PlaceholderBillboard with a name and no art.
+## Boxes placed in the scenes: a PlaceholderBillboard with no art (without a name on it, the node's name), and the
+## gathering spots.
 func _add_billboards() -> void:
 	for dir: String in SCENE_DIRS:
 		for file: String in _files_under(dir, ["tscn"]):
@@ -263,13 +389,26 @@ func _add_billboards() -> void:
 			var state: SceneState = scene.get_state()
 			for node: int in state.get_node_count():
 				var instance: PackedScene = state.get_node_instance(node)
-				if instance == null or instance.resource_path != BILLBOARD:
-					continue
 				var set_values: Dictionary[StringName, Variant] = {}
 				for i: int in state.get_node_property_count(node):
 					set_values[state.get_node_property_name(node, i)] = state.get_node_property_value(node, i)
+				var script: Script = set_values.get(&"script") as Script
+				if script != null and script.resource_path == SUPPLY_SCRIPT:
+					# Its spots are barrels, made when the room loads.
+					var supply: Dictionary[StringName, Variant] = {&"label_text": "barrel"}
+					for key: StringName in [&"block_size", &"color", &"decoration"]:
+						supply[key] = set_values.get(key, script.get_property_default_value(key))
+					_add_spot(supply, file)
+				if instance == null:
+					continue
+				if instance.resource_path == SPOT:
+					_add_spot(set_values, file)
+				if instance.resource_path != BILLBOARD:
+					continue
 				var label: String = set_values.get(&"label_text", "")
-				if label.is_empty() or set_values.get(&"texture") != null or set_values.get(&"sprite_frames") != null:
+				if label.is_empty():
+					label = String(state.get_node_name(node))
+				if set_values.get(&"texture") != null or set_values.get(&"sprite_frames") != null:
 					continue
 				var block: Vector2 = set_values.get(&"block_size", Vector2(0.8, 1.0))
 				var id: String = label.to_snake_case().replace(" ", "_")
@@ -312,6 +451,14 @@ func _references() -> Dictionary[String, PackedStringArray]:
 					names.append(file)
 				out[found.get_string()] = names
 	return out
+
+
+## By name: naming a class of the game in this script would load it before the autoloads exist.
+static func _is_a(object: Object, name: StringName) -> bool:
+	var script: Script = object.get_script() as Script if object != null else null
+	while script != null and script.get_global_name() != name:
+		script = script.get_base_script()
+	return script != null
 
 
 static func _files_under(dir: String, extensions: PackedStringArray) -> PackedStringArray:

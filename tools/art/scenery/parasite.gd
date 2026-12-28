@@ -1,0 +1,307 @@
+extends RefCounted
+## The parasite on a finished scenery drawing: a layer of its own over the clean picture (never blended with it), in Parasite
+## red with its own dark red outline. LIGHT is a few veins and one small growth; HEAVY is a red skin over a good part, thick
+## growths with feelers and now and then a yellow slit eye. Seeded: the same piece and seed give the same picture.
+## The red stays off clear pixels (only growths reach a little out of the outline), off the hollow dark insides, off vivid
+## pixels (a flame, an open gate) and off the edges where a piece goes on into another one.
+
+const Canvas := preload("res://tools/art/scenery/scenery_canvas.gd")
+const LIGHT := 1
+const HEAVY := 2
+const RED := "Parasite red"
+const EDGE := "Parasite red dark"
+## Ramps the red never covers, unless Options.over_vivid.
+const VIVID: PackedStringArray = ["Moonlight yellow", "Obi blue", "Green", "Link pink"]
+## How far a growth may reach out of the clean outline, in pixels: light, heavy.
+const REACH: Array[int] = [2, 5]
+## The red's distance from an edge where the piece goes on.
+const JOIN_MARGIN := 3
+## The most a vein turns in one step, in radians.
+const VEIN_TURN := 0.55
+const SMALL_EYE: PackedStringArray = [".ooo.", "oLoYo", "oYoYo", "oYoDo", ".ooo."]
+const BIG_EYE: PackedStringArray = ["..ooo..", ".oLoYo.", "oLYoYDo", "oYYoYDo", "oYYoDDo", ".oYoDo.", "..ooo.."]
+const EYE_KEY: Dictionary[String, String] = {"o": "Neutral dark", "L": "Moonlight yellow light",
+		"Y": "Moonlight yellow base", "D": "Moonlight yellow shadow"}
+
+enum Eye { SOMETIMES, ALWAYS, NEVER }
+
+
+## What a builder may ask for; the defaults suit most pieces.
+class Options:
+	## Another number, another picture.
+	var seed_value: int = 0
+	## Of the heavy drawing.
+	var eye: Eye = Eye.SOMETIMES
+	var eye_chance: float = 0.3
+	## Share of the piece under the red skin of the heavy drawing.
+	var cover: float = 0.5
+	## Where the largest growth sits (heavy, then light); empty = the kit finds a place.
+	var heavy_at := Vector2.INF
+	var light_at := Vector2.INF
+	## How many smaller growths the heavy drawing has; -1 = by the piece's size.
+	var growths: int = -1
+	## The largest growth's size against what the kit would take.
+	var growth_scale: float = 1.0
+	## Places with no red at all, in pixels.
+	var keep_clear: Array[Rect2] = []
+	## For a piece that is vivid itself (the golden bell).
+	var over_vivid: bool = false
+
+	## For an open gate: the way in stays readable, so even the heavy drawing is mostly clean and has no eye.
+	static func mostly_clean() -> Options:
+		var options := Options.new()
+		options.cover = 0.18
+		options.growth_scale = 0.6
+		options.growths = 1
+		options.eye = Eye.NEVER
+		return options
+
+
+var _clean: Image
+var _size: Vector2i
+var _options: Options
+var _canvas: Canvas
+var _rng: RandomNumberGenerator
+var _shades: Dictionary[int, Dictionary]
+## Where red may lie, and how many pixels each of those is from the end of it.
+var _flesh: PackedByteArray
+var _depth: PackedInt32Array
+## Where there is no red at all, not even a growth.
+var _barred: PackedByteArray
+
+
+## The red layer for [param clean], as large as it.
+func paint(clean: Canvas, level: int, options: Options = Options.new()) -> Image:
+	_clean = clean.image
+	_size = clean.size
+	_options = options
+	_canvas = Canvas.new(_size, hash([clean.rng.seed, options.seed_value, level]))
+	_canvas.grounded = clean.grounded and not clean.repeat_y
+	_rng = _canvas.rng
+	_shades = Canvas.ArtPalette.new().shades()
+	_read(clean)
+	if Canvas.area(_flesh) == 0:
+		return _canvas.image
+	var place: Vector2 = options.light_at if level == LIGHT else options.heavy_at
+	var radius: float = clampf(sqrt(Canvas.area(_flesh)) * (0.12 if level == LIGHT else 0.19), 1.8,
+			3.6 if level == LIGHT else 8.0) * options.growth_scale
+	if place == Vector2.INF:
+		place = _find_place(radius, [])
+	if level == LIGHT:
+		_paint_light(place, radius)
+	else:
+		_paint_heavy(place, radius)
+	_trim(level)
+	return _canvas.image
+
+
+func _paint_light(place: Vector2, radius: float) -> void:
+	var start: float = _rng.randf() * TAU
+	for i: int in 4:
+		_vein(place, start + TAU * i / 4.0 + _rng.randf_range(-0.5, 0.5), roundi(sqrt(Canvas.area(_flesh)) * _rng.randf_range(0.45, 0.85)))
+	_growth(place, radius, _rng.randi_range(0, 1))
+
+
+func _paint_heavy(place: Vector2, radius: float) -> void:
+	var places: Array[Vector2] = [place]
+	var count: int = _options.growths if _options.growths >= 0 else clampi(Canvas.area(_flesh) / 260, 1, 4)
+	for i: int in count:
+		places.append(_find_place(radius * 0.6, places))
+	var skin: PackedByteArray = _skin(places)
+	for i: int in 3 + count:
+		var from: Vector2 = places[i % places.size()]
+		_vein(from, _rng.randf() * TAU, roundi(sqrt(Canvas.area(_flesh)) * _rng.randf_range(0.7, 1.2)))
+	_paint_skin(skin)
+	for i: int in range(places.size() - 1, 0, -1):
+		_growth(places[i], radius * _rng.randf_range(0.36, 0.55), _rng.randi_range(0, 2))
+	_growth(place, radius, 3)
+	if _options.eye == Eye.ALWAYS or (_options.eye == Eye.SOMETIMES and _rng.randf() < _options.eye_chance):
+		var eye: PackedStringArray = BIG_EYE if radius >= 6.0 else SMALL_EYE
+		if radius >= 3.5:
+			_canvas.stamp(Vector2i(place.round()) - Vector2i.ONE * (eye.size() / 2), eye, EYE_KEY)
+
+
+## Sorts the clean drawing's pixels into flesh and the rest, and measures the flesh.
+func _read(clean: Canvas) -> void:
+	var body: PackedByteArray = _canvas.nothing()
+	var black: PackedByteArray = _canvas.nothing()
+	_barred = _canvas.nothing()
+	for i: int in body.size():
+		var pixel: Color = _clean.get_pixel(i % _size.x, i / _size.x)
+		if pixel.a8 < 255:
+			continue
+		var known: Dictionary = _shades.get(pixel.to_rgba32() >> 8, {})
+		body[i] = 1
+		black[i] = 1 if known.get("ramp", "") == "Neutral" and known.get("shade", -1) == 0 else 0
+		_barred[i] = 1 if known.get("ramp", "") in VIVID and not _options.over_vivid else 0
+	# A dark patch thicker than an outline is a hollow.
+	var hollow: PackedByteArray = _canvas.grow(_canvas.shrink(black), 1)
+	for area: Rect2 in _options.keep_clear:
+		_barred = Canvas.join(_barred, _canvas.rect(area))
+	_bar_joins(clean, body, black)
+	_flesh = Canvas.cut(Canvas.cut(body, hollow), _barred)
+	_depth.resize(_flesh.size())
+	_depth.fill(0)
+	var rest: PackedByteArray = Canvas.cut(_flesh, black)
+	while Canvas.area(rest) > 0:
+		for i: int in rest.size():
+			_depth[i] += rest[i]
+		rest = _canvas.shrink(rest)
+
+
+## A side where the drawing is cut off without an outline goes on into the next piece, infected or not: no red there.
+func _bar_joins(clean: Canvas, body: PackedByteArray, black: PackedByteArray) -> void:
+	var w: int = _size.x
+	var h: int = _size.y
+	var open: Array[bool] = [clean.repeat_x, clean.repeat_x, clean.repeat_y, clean.repeat_y]
+	for y: int in h:
+		open[0] = open[0] or (body[y * w] == 1 and black[y * w] == 0)
+		open[1] = open[1] or (body[y * w + w - 1] == 1 and black[y * w + w - 1] == 0)
+	for x: int in w:
+		open[2] = open[2] or (body[x] == 1 and black[x] == 0)
+	for i: int in _barred.size():
+		var x: int = i % w
+		var y: int = i / w
+		if (open[0] and x < JOIN_MARGIN) or (open[1] and x >= w - JOIN_MARGIN) or (open[2] and y < JOIN_MARGIN) \
+				or (open[3] and y >= h - JOIN_MARGIN):
+			_barred[i] = 1
+	# Growths never hang under the foot of a piece.
+	var foot: int = body.rfind(1) / w
+	for i: int in range((foot + 1) * w, _barred.size()):
+		_barred[i] = 1
+
+
+## A place for a growth: where the piece is thick enough to carry it, away from [param taken], rather high than low.
+func _find_place(radius: float, taken: Array[Vector2]) -> Vector2:
+	var best := Vector2(_size) * 0.5
+	var best_score: float = -INF
+	var thickest: int = 0
+	for depth: int in _depth:
+		thickest = maxi(thickest, depth)
+	for i: int in _flesh.size():
+		# Never on something thin, unless all of the piece is.
+		if _depth[i] < mini(roundi(radius * 0.8), thickest) or _depth[i] == 0:
+			continue
+		var at := Vector2(i % _size.x, i / _size.x)
+		var score: float = -maxf(radius * 1.1 - _depth[i], 0.0) * 2.0 + _rng.randf() * 2.0 - at.y / _size.y * 3.0
+		for other: Vector2 in taken:
+			score += minf(at.distance_to(other), maxi(_size.x, _size.y) * 0.4) * 0.35
+		if score > best_score:
+			best_score = score
+			best = at
+	return best
+
+
+## The part of the piece under the red skin: spreads from [param places] with a ragged edge, runs down in drips.
+func _skin(places: Array[Vector2]) -> PackedByteArray:
+	var noise := FastNoiseLite.new()
+	noise.seed = _rng.randi()
+	noise.frequency = 0.13
+	var order: Array[Vector2] = []
+	for i: int in _flesh.size():
+		if _flesh[i] == 0:
+			continue
+		var at := Vector2(i % _size.x, i / _size.x)
+		var near: float = INF
+		for k: int in places.size():
+			near = minf(near, at.distance_to(places[k]) * (1.0 if k == 0 else 1.35))
+		order.append(Vector2(near * (1.0 + 0.7 * noise.get_noise_2dv(at)), i))
+	order.sort()
+	var skin: PackedByteArray = _canvas.nothing()
+	for i: int in roundi(order.size() * _options.cover):
+		skin[int(order[i].y)] = 1
+	# No crumbs and pinholes.
+	skin = Canvas.overlap(_canvas.grow(_canvas.shrink(skin)), _flesh)
+	for x: int in range(1, _size.x - 1):
+		if _rng.randf() > 0.3:
+			continue
+		for y: int in range(_size.y - 2, 0, -1):
+			if skin[y * _size.x + x] == 1:
+				for down: int in range(1, _rng.randi_range(2, 5)):
+					var at: int = (y + down) * _size.x + x
+					if at >= skin.size() or _flesh[at] == 0:
+						break
+					skin[at] = 1
+				break
+	return skin
+
+
+## The skin keeps the drawing's own lines and shades, one shade darker, so the piece still reads under it.
+func _paint_skin(skin: PackedByteArray) -> void:
+	var rim: PackedByteArray = Canvas.overlap(skin, _canvas.grow(Canvas.cut(_flesh, skin)))
+	for i: int in skin.size():
+		if skin[i] == 0:
+			continue
+		var x: int = i % _size.x
+		var y: int = i / _size.x
+		var known: Dictionary = _shades.get(_clean.get_pixel(x, y).to_rgba32() >> 8, {})
+		if known.get("ramp", "") == "Neutral" and known.get("shade", -1) == 0:
+			_canvas.image.set_pixel(x, y, Color.TRANSPARENT)
+			continue
+		var shade: int = 0 if rim[i] == 1 else clampi(int(known.get("shade", 2)) - 1, 0, 2)
+		_canvas.dot(x, y, "%s %s" % [RED, Canvas.ArtPalette.SHADES[shade]])
+
+
+## A winding vein along the piece: two pixels thick at first, then one, brighter in places.
+func _vein(from: Vector2, heading: float, length: int) -> void:
+	var at: Vector2 = from
+	var bright: int = _rng.randi_range(2, 5)
+	for i: int in length:
+		var best: float = heading
+		var best_score: float = -INF
+		for turn: int in 5:
+			var way: float = heading + (turn - 2) * VEIN_TURN * 0.5 + _rng.randf_range(-0.15, 0.15)
+			var ahead: Vector2 = at + Vector2.from_angle(way) * 2.0
+			var score: float = minf(_depth_at(ahead), 2) * 1.5 + _rng.randf() - absf(turn - 2) * 0.35
+			if score > best_score:
+				best_score = score
+				best = way
+		heading = best
+		at += Vector2.from_angle(heading)
+		if _depth_at(at) == 0 and _depth_at(at + Vector2.from_angle(heading)) == 0:
+			return
+		var x: int = floori(at.x)
+		var y: int = floori(at.y)
+		if i < length * 0.45:
+			_canvas.dot(x, y + 1, EDGE, _flesh)
+		_canvas.dot(x, y, "%s %s" % [RED, "base" if (i / bright) % 3 == 1 and i < length * 0.7 else "shadow"], _flesh)
+
+
+func _depth_at(at: Vector2) -> int:
+	var x: int = floori(at.x)
+	var y: int = floori(at.y)
+	return _depth[y * _size.x + x] if x >= 0 and y >= 0 and x < _size.x and y < _size.y else 0
+
+
+## A swollen lump with [param feelers] curved horns behind it, as on the growths of the boss room.
+func _growth(at: Vector2, radius: float, feelers: int) -> void:
+	var middle: Vector2 = at.clamp(Vector2.ONE * (radius * 0.6 + 1.0), Vector2(_size) - Vector2.ONE * (radius * 0.6 + 1.0))
+	var spread: float = 0.0 if feelers == 1 else 1.7
+	for i: int in feelers:
+		var side: float = 0.0 if feelers == 1 else lerpf(-1.0, 1.0, float(i) / (feelers - 1))
+		if feelers == 1:
+			side = _rng.randf_range(-0.6, 0.6)
+			spread = 1.0
+		var way: Vector2 = Vector2.UP.rotated(side * spread * 0.62)
+		var root: Vector2 = middle + way * radius * 0.55
+		var elbow: Vector2 = root + way * radius * 0.8 + Vector2(side * radius * 0.3, 0)
+		var tip: Vector2 = elbow + Vector2(-side * 0.35, -1.0).normalized() * radius * _rng.randf_range(0.6, 1.0)
+		tip = tip.clamp(Vector2(1.5, 1.5), Vector2(_size) - Vector2(1.5, 1.5))
+		_canvas.form(_canvas.limb([root, elbow, tip], [maxf(radius * 0.27, 1.0), maxf(radius * 0.23, 0.9), 0.6]), RED, 1,
+				1, 0, EDGE)
+	var lump: PackedByteArray = _canvas.blob(middle, Vector2(radius * 1.2, radius * 0.8), 0.06, 3)
+	_canvas.form(lump, RED, 1 if radius < 5.0 else 2, 1 if radius < 3.0 else 2 if radius < 5.0 else 3, 0, EDGE)
+
+
+## Takes away the growths' pixels where no red may be: too far out, on something vivid, near a join, under the piece. The cut
+## gets the dark red outline again.
+func _trim(level: int) -> void:
+	var allowed: PackedByteArray = Canvas.cut(_canvas.grow(_flesh, REACH[level - 1]), _barred)
+	var red: PackedByteArray = _canvas.drawn()
+	var gone: PackedByteArray = Canvas.cut(red, allowed)
+	if Canvas.area(gone) == 0:
+		return
+	for i: int in gone.size():
+		if gone[i] == 1:
+			_canvas.image.set_pixel(i % _size.x, i / _size.x, Color.TRANSPARENT)
+	_canvas.patch(Canvas.overlap(Canvas.overlap(red, allowed), _canvas.grow(gone)), EDGE)

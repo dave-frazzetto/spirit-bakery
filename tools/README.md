@@ -19,6 +19,8 @@ Art ownership and swapping a drawing: [art/README.md](art/README.md).
 - `art/build_glows.gd` builds the glow strips.
 - `art/build_inner_walls.gd` builds the stand-in wall and pillar pieces.
 - `art/build_effect_strips.gd` builds the stand-in strips of the platform's effects.
+- `art/scenery/` draws the dungeon's scenery, clean and infected, one builder per biome; `art/check_scenery.gd` checks it and
+  `art/install_locked.sh` installs it (how: `art/README.md`).
 - `art/new_pxo.gd` makes a new Pixelorama project from PNG frames, never over an existing file.
 - `art/check_sprite.gd` is the check that ends every drawing: palette, size, light, and side by side with the witch
   and Obi.
