@@ -40,9 +40,9 @@ MIT); its setup page installs that connector. Rules, sizes and places of our own
 - **Nothing is installed by the repo.** The README gives the owner the steps; the extension is packed from source there.
 - **The general skill is vendored unchanged** in `.claude/skills/pixelorama-skills`, pinned by commit and checksums.
   `CLAUDE.md` and our skill say to skip its setup page.
-- **Our skill `spirit-bakery-art` is loaded before any sprite and wins.** It holds the sprite rules for a 2.5D game (a 3D
-  world with flat sprites), sizes, places, references and the final check. It holds no colours: it points to the palette
-  file.
+- **Our skill `spirit-bakery-art` is loaded before any sprite and wins.** It holds how to work (connector,
+  scripts, installing, the final check). Amended: the art direction (sprite rules, colours, sizes, places, references) is
+  `.claude/rules/art.md`, loaded in every session; the skill points to it.
 - **The owner's files are never overwritten.** The connector replaces only what it wrote itself and nobody changed;
   `tools/art/new_pxo.gd` makes only new projects.
 - **`tools/art/check_sprite.gd` ends every drawing:** palette, size, a hint about the light, and a picture side by side

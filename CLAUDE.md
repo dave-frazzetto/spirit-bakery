@@ -13,7 +13,7 @@ Decisions are ADRs in `docs/adr/` (run `arkouda list -l`); the prototype scope i
 - Combat rules or cards: [features/combat/README.md](features/combat/README.md) and [data/README.md](data/README.md).
 - Dungeon rooms, map, fights in the world: [features/dungeon/README.md](features/dungeon/README.md).
 - A room section: [data/dungeon/sections/README.md](data/dungeon/sections/README.md). A story beat: [data/story/README.md](data/story/README.md).
-- A drawing: [tools/art/README.md](tools/art/README.md). Balance numbers: [docs/balance/README.md](docs/balance/README.md).
+- A drawing: [.claude/rules/art.md](.claude/rules/art.md) (what it looks like), [tools/art/README.md](tools/art/README.md) (whose it is). Balance numbers: [docs/balance/README.md](docs/balance/README.md).
 
 ## Layout
 
@@ -95,29 +95,12 @@ per point (`MAX_PIXEL_RATIO` in `web/head_include.html`), with no dungeon glow a
 ## Rules
 
 - Before drawing or changing any sprite (by hand, by script or in Pixelorama) load both skills, `spirit-bakery-art` (ours:
-  rules, sizes, places, the final check) and `pixelorama-skills` (general craft); where they disagree, ours wins. Skip the
+  how to make, check and install a drawing) and `pixelorama-skills` (general craft); where they disagree, ours wins. Skip the
   setup page of `pixelorama-skills` (`references/setup.md`) and never install or run the connector it names,
   abidoo22/Pixelorama-MCP: it lets a web page run code on the computer. The only connector is `tools/pixelorama_mcp`.
-- One colour palette (owner rule): every art asset uses only the colours of
-  `concept_art/color_palette/spirit-bakery.gpl` (10 ramps of 4). A script that draws art takes its colours by name
-  through `tools/art/art_palette.gd`, never from a typed value; `tools/art/art_report.gd` warns about a drawing outside
-  it. Never write over a drawing that is not yours: `tools/art/README.md` (ADR
-  `art-ownership-is-a-list-of-fingerprints-of-the-files-claude-drew`). Art made before the rule is brought to the
-  palette when it is next redrawn.
-- Dungeon art (ADR `dungeon-art-on-the-platform-is-flat-unlit-pixel-sprites-in-the-3d-world`; the game stays 2.5D): what
-  is on the platform (floor, walls, gates, props, gathering spots, characters) is a flat, unlit pixel sprite placed in
-  the 3D world, never a 2D scene or TileMap. Light is painted in from the top left; no mirroring of a sprite once each
-  side is drawn; glows are `GlowSprite`s: Moonlight yellow for lanterns, candles, open gates, the campfire and the
-  pentagram once the boss is beaten, Obi blue for soul flames and mushrooms, green for the cauldron, red for nothing
-  (ADR `glows-are-stepped-additive-sprites-that-skip-shielded-drawings`; a new character sets `glow_proof`); never tint
-  a character to fit a room. Every door stands on the far wall and faces the camera (ADR
-  `dungeon-doors-stand-on-the-far-wall-and-face-the-camera`; `SectionLint`, `RoomPlanCheck` and `RoomLayoutCheck` reject
-  any other). Exempt until a later pass: the abyss background, the cliff under the floor, the edge fog, the fight mist,
-  the specks and all lights.
-- Colour rule (ADR `red-marks-the-parasite-and-danger-green-is-the-brew-purple-and-white-are-the-witch-s`): red (the palette's
-  "Parasite red") is the parasite and danger: jinx, Substance, Spore, Poison, a meter's bad range; attack cards share the ramp.
-  Green is every cauldron's brew and a meter's good zone, and not a bad colour. Purple and white are the witch's, her magic
-  included. Never blend or overlay red on green (it goes brown): keep hard edges.
+- Art direction (palette, what colours mean, sprite rules, dungeon art, sizes, references) is `.claude/rules/art.md`: it
+  holds for every drawing. Never write over a drawing that is not yours: `tools/art/README.md` (ADR
+  `art-ownership-is-a-list-of-fingerprints-of-the-files-claude-drew`).
 - Icons, not names (SDD `7_remove_orders_cafe_from_day_one`): ingredients, pastries and drinks show their `ItemIcon` (from the data resource) with a small "xN" / "+N"; the name lives only in the tooltip (hover, long press in touch mode). A gathering spot shows no icon or amount (what you get is shown by the ingredients flying into the bag).
 - A feature may use `core/` and `data/` only. Cross-feature communication goes through `GameState` (persistent data),
   `SceneRouter` (scene switches with payloads) and `EventBus` (signals). Narrative is data: a host announces a moment with `await StoryDirector.fire(StoryTriggers.X,
