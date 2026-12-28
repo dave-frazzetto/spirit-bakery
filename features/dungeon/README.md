@@ -101,7 +101,10 @@ walls' strip, which the witch cannot enter, stand small plants and stones with g
 decoration. Nothing hangs in front of a gate in use. A wall
 with floor on every side (a pillar, the wall between two joined sections) is drawn as flat pieces, see "Low walls and
 giant columns" below. Doors are **gates**
-(`world/GateView`, `gate_set.tres`: closed and open). Every door stands on the far wall and faces the camera, so there is
+(`world/GateView`): each biome names a `GateSet` (closed, open, glow, `data/dungeon/scenery/gates/`; the boss room takes the
+sunlit depths'), and a gate takes the parasite's share at its place. An open drawing whose opening is off its middle is
+moved back with `open_shift_px` (the caves' rolled boulder). The next room's icon sits in the opening on a dark plate
+(`ExitDoor.icon_height`, up the drawing; `icon_width`). Every door stands on the far wall and faces the camera, so there is
 one view (ADR `dungeon-doors-stand-on-the-far-wall-and-face-the-camera`; the section lint, the plan check and the layout
 check reject any other).
 
@@ -153,7 +156,7 @@ and what is still to be brought over). `tools/rooms/dungeon_scenery_probe.gd`
 photographs the fog, the gates and the floor groups (tools/web_shots, `?part=room`, `edge`, `gates`, `floors`, `misc`).
 
 **Glows** (ADR `glows-are-stepped-additive-sprites-that-skip-shielded-drawings`): a `GlowSprite` (`core/world`) with a `GlowLook` of
-`data/dungeon/scenery/glows/`: a halo, and a pool on the floor when `show_pool` is on. A prop takes its own from `CosmeticProp.glow`, the gates from `gate_set.tres`, the campfire, the cauldron and
+`data/dungeon/scenery/glows/`: a halo, and a pool on the floor when `show_pool` is on. A prop takes its own from `CosmeticProp.glow`, the gates from their `GateSet`, the campfire, the cauldron and
 the pentagram from their scripts; the edge room's lamps carry theirs in the scene. Sprites with `glow_proof` (characters,
 lamps, centrepieces) are never tinted. Stand-in strips: `tools/art/build_glows.gd`. Screenshots: `tools/rooms/glow_probe.gd`
 (`?part=edge`, `rooms`, `final`, `prologue`, `home`).

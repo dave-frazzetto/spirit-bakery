@@ -1749,6 +1749,7 @@ func _build_scenery() -> void:
 	if edge_fog != null:
 		_build_walls_and_fog(blocks, walls, floors)
 	_dim_scenery()
+	_infect_gates()
 	_add_ground_shadows()
 	if _scenery_context == null:
 		return
@@ -1776,6 +1777,16 @@ func _dim_scenery() -> void:
 		if door.get_gate_view() != null:
 			SceneryLook.set_brightness(door.get_gate_view(), value)
 	SceneryLook.set_brightness(_inner_walls, value)
+
+
+## Gates are built as they enter the tree, before the context: they take their share of the parasite here.
+func _infect_gates() -> void:
+	if _scenery_context == null:
+		return
+	for door: ExitDoor in _doors:
+		if door.get_gate_view() != null:
+			var at: Vector3 = door.global_position
+			(door.get_gate_view() as GateView).set_infection(_scenery_context.infection_at(Vector2(at.x, at.z)))
 
 
 ## A shadow under everything that stands in the room. The enemies, the witch and Obi bring their own.

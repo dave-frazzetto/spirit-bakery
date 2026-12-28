@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="GateSet" format=3]
+
+[ext_resource type="Script" path="res://features/dungeon/data_types/gate_set.gd" id="1"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/forest/forest_gate_closed.tres" id="2"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/forest/forest_gate_open.tres" id="3"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/glows/gate.tres" id="4"]
+
+[resource]
+script = ExtResource("1")
+front_closed = ExtResource("2")
+front_open = ExtResource("3")
+open_glow = ExtResource("4")
+icon_backing = Color(0.0784, 0.0627, 0.1216, 1)

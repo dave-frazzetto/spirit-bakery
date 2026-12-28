@@ -12,7 +12,6 @@ const MUTED: PackedStringArray = ["Earth", "Moss", "Dungeon cold", "Bakery warm"
 ## character, as the art rules say.
 const ACCENTS: Dictionary[String, Array] = {
 	"gate_open": ["Moonlight yellow"],
-	"gate_front_open": ["Moonlight yellow"],
 	"lantern": ["Moonlight yellow"],
 	"candle": ["Moonlight yellow"],
 	"campfire": ["Moonlight yellow"],

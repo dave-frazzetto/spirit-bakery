@@ -25,7 +25,7 @@ const GLOWS: Array[Array] = [
 	["lantern", "Moonlight yellow", Vector2.ZERO, 28, 40, true],
 	["candles", "Moonlight yellow", Vector2.ZERO, 20, 28, true],
 	["campfire", "Moonlight yellow", Vector2.ZERO, 46, 72, true],
-	["gate", "Moonlight yellow", Vector2(40, 36), 28, 0, false],
+	["gate", "Moonlight yellow", Vector2(12, 14), 40, 0, false],
 	["pentagram", "Moonlight yellow", Vector2.ZERO, 0, 78, false],
 	["soul_flames", "Obi blue", Vector2.ZERO, 24, 32, true],
 	["mushrooms", "Obi blue", Vector2.ZERO, 20, 28, false],
