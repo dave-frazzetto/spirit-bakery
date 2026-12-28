@@ -39,7 +39,7 @@ freezes frames, which a still notice hides and a moving camera would not.
 
 ## Consequences
 
-- Every launch is longer by the length of the logo (about 10 s, less when skipped).
+- Every launch is longer by the length of the logo (about 7 s, less when skipped).
 - The logo has no menu and no home music: it is in `GameMenu.hidden_in_scenes` and in the music's silent scenes.
 - It is not in the lists of `BootWarmUp`: it is over before the loading starts.
 - Screenshot probes and tests are not slowed: they do not start from the main scene.

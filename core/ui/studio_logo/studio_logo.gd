@@ -8,11 +8,11 @@ extends Control
 ## The scene that follows the logo.
 @export var next_scene: StringName = &"boot_notice"
 ## Seconds the picture takes to come out of the black.
-@export var fade_in_sec: float = 0.8
+@export var fade_in_sec: float = 0.4
 ## Seconds the camera rests at the foot of the tower before it climbs.
-@export var foot_hold_sec: float = 0.7
+@export var foot_hold_sec: float = 0.3
 ## Seconds of the climb from the foot to the tea room.
-@export var climb_sec: float = 4.5
+@export var climb_sec: float = 2.3
 ## How far up the camera is (0 = foot, 1 = tea room) over the time of the climb (0..1).
 @export var climb_curve: Curve
 ## The point of the picture, in its pixels, at the centre of the screen when the climb ends.
@@ -20,11 +20,11 @@ extends Control
 ## The point of the picture, in its pixels, at the centre of the screen when the camera has moved in.
 @export var name_focus: Vector2 = Vector2(850, 440)
 ## Seconds the camera takes to move in on the name.
-@export var zoom_sec: float = 1.6
+@export var zoom_sec: float = 1.0
 ## How much bigger the picture is once the camera has moved in.
 @export_range(1.0, 3.0, 0.05) var zoom: float = 1.3
 ## Seconds the name stays before the screen goes black.
-@export var name_hold_sec: float = 1.6
+@export var name_hold_sec: float = 2.0
 ## Seconds of the fade to black.
 @export var fade_out_sec: float = 0.7
 ## Seconds the screen stays black before the next scene.
