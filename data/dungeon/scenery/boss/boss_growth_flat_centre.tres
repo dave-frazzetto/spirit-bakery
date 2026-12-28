@@ -8,4 +8,5 @@ script = ExtResource("1")
 id = &"boss_growth_flat_centre"
 display_name = "Boss growth flat centre"
 texture = ExtResource("2")
-size_px = Vector2i(96, 64)
+size_px = Vector2i(128, 88)
+anchor_px = Vector2i(64, 44)

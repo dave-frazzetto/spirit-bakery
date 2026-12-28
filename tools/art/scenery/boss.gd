@@ -27,6 +27,29 @@ const SMALL_EYE: PackedStringArray = [
 	"oYDDoDo",
 	".ooooo.",
 ]
+## The long roots reaching from the mass under the boss over the floor, each its own drawing for its way (name: canvas,
+## the root from its cut end to its tip, its side shoots). The path starts just off the canvas, so the root is cut square
+## there: [code]BossGloom[/code] tucks that end ([member SceneryArt.anchor_px]) under the centre piece.
+const TENDRILS: Dictionary[String, Array] = {
+	"w": [Vector2i(160, 48), [Vector2(163, 24), Vector2(132, 14), Vector2(100, 31), Vector2(66, 33), Vector2(36, 17),
+			Vector2(2, 25)], [[Vector2(114, 22), Vector2(98, 7), Vector2(76, 6)],
+			[Vector2(58, 32), Vector2(46, 44), Vector2(24, 43)]]],
+	"e": [Vector2i(160, 48), [Vector2(-3, 22), Vector2(30, 34), Vector2(62, 18), Vector2(96, 13), Vector2(126, 31),
+			Vector2(157, 26)], [[Vector2(46, 25), Vector2(60, 40), Vector2(84, 43)],
+			[Vector2(108, 20), Vector2(124, 7), Vector2(143, 6)]]],
+	"sw": [Vector2i(128, 112), [Vector2(131, 7), Vector2(96, 18), Vector2(88, 50), Vector2(54, 61), Vector2(40, 92),
+			Vector2(5, 106)], [[Vector2(84, 52), Vector2(90, 76), Vector2(78, 92)],
+			[Vector2(52, 63), Vector2(30, 56), Vector2(10, 62)]]],
+	"se": [Vector2i(128, 112), [Vector2(-3, 8), Vector2(34, 14), Vector2(54, 42), Vector2(44, 70), Vector2(76, 88),
+			Vector2(122, 106)], [[Vector2(52, 42), Vector2(76, 46), Vector2(96, 36)],
+			[Vector2(60, 80), Vector2(50, 96), Vector2(30, 102)]]],
+	"s": [Vector2i(64, 128), [Vector2(30, -3), Vector2(17, 30), Vector2(43, 60), Vector2(27, 94), Vector2(38, 124)],
+			[[Vector2(36, 54), Vector2(54, 68), Vector2(56, 88)], [Vector2(26, 92), Vector2(12, 102), Vector2(8, 116)]]],
+	"nw": [Vector2i(128, 80), [Vector2(131, 73), Vector2(96, 66), Vector2(82, 39), Vector2(46, 34), Vector2(6, 9)],
+			[[Vector2(84, 42), Vector2(88, 22), Vector2(74, 10)], [Vector2(48, 35), Vector2(30, 48), Vector2(10, 45)]]],
+	"ne": [Vector2i(128, 80), [Vector2(-3, 72), Vector2(30, 57), Vector2(48, 29), Vector2(86, 31), Vector2(121, 8)],
+			[[Vector2(46, 34), Vector2(38, 18), Vector2(48, 6)], [Vector2(84, 31), Vector2(98, 48), Vector2(118, 46)]]],
+}
 const EYE_KEY: Dictionary[String, String] = {"o": DARK, "W": "Moonlight yellow light", "L": "Moonlight yellow light",
 		"Y": "Moonlight yellow base", "D": "Moonlight yellow shadow"}
 
@@ -35,11 +58,9 @@ func _draw_all() -> void:
 	piece("props/boss_growth_1", Vector2i(36, 32), _growth_1, false)
 	piece("props/boss_growth_2", Vector2i(32, 28), _growth_2, false)
 	piece("props/boss_growth_3", Vector2i(46, 36), _growth_3, false)
-	piece("floor/boss_growth_flat_centre", Vector2i(96, 64), _flat_centre, false)
-	piece("floor/boss_growth_flat_tendril_1", Vector2i(64, 32), _tendril_left, false)
-	piece("floor/boss_growth_flat_tendril_2", Vector2i(64, 32), _tendril_right, false)
-	piece("floor/boss_growth_flat_tendril_3", Vector2i(64, 32), _tendril_front_left, false)
-	piece("floor/boss_growth_flat_tendril_4", Vector2i(64, 32), _tendril_front_right, false)
+	piece("floor/boss_growth_flat_centre", Vector2i(128, 88), _flat_centre, false)
+	for name: String in TENDRILS:
+		piece("floor/boss_growth_flat_tendril_%s" % name, TENDRILS[name][0], _tendril.bind(name), false)
 	piece("props/boss_dead_bird_1", Vector2i(41, 16), _dead_crane, true,
 			_bird_red(Vector2(11, 11), [Rect2(19, 0, 22, 16)]))
 	piece("props/boss_dead_bird_2", Vector2i(42, 16), _dead_longtail, true,
@@ -132,49 +153,28 @@ func _root(c: Canvas, path: PackedVector2Array, radii: PackedFloat32Array) -> vo
 
 func _flat_centre(c: Canvas) -> void:
 	c.grounded = false
-	var middle := Vector2(48, 32)
-	# Arms reaching out to where the tendrils start.
-	for arm: Array in [[Vector2(2, 30), Vector2(20, 26)], [Vector2(94, 33), Vector2(76, 37)], [Vector2(16, 60), Vector2(28, 48)],
-			[Vector2(80, 61), Vector2(68, 47)], [Vector2(22, 5), Vector2(31, 18)], [Vector2(73, 4), Vector2(66, 17)],
-			[Vector2(50, 63), Vector2(45, 52)]]:
-		_root(c, [middle.lerp(arm[0], 0.3), arm[1], arm[0]], [6.0, 3.0, 0.7])
-	c.patch(c.blob(middle, Vector2(30, 19), 0.16, 7), "Parasite red dark")
-	var inner: PackedByteArray = c.blob(middle + Vector2(-3, -2), Vector2(21, 12), 0.22, 6)
+	var middle := Vector2(64, 44)
+	# Thick short arms all round, over the ends of the long roots.
+	for arm: Array in [[Vector2(3, 40), Vector2(26, 36)], [Vector2(125, 45), Vector2(102, 52)],
+			[Vector2(20, 82), Vector2(38, 66)], [Vector2(107, 83), Vector2(90, 66)], [Vector2(26, 7), Vector2(40, 23)],
+			[Vector2(101, 5), Vector2(89, 23)], [Vector2(67, 86), Vector2(59, 72)], [Vector2(58, 2), Vector2(66, 17)]]:
+		_root(c, [middle.lerp(arm[0], 0.3), arm[1], arm[0]], [8.0, 4.5, 0.7])
+	c.patch(c.blob(middle, Vector2(42, 28), 0.16, 7), "Parasite red dark")
+	var inner: PackedByteArray = c.blob(middle + Vector2(-4, -3), Vector2(30, 18), 0.22, 6)
 	c.patch(inner, "Parasite red shadow")
 	# The hollow the boss stands in, and clots round it.
-	c.patch(c.blob(middle + Vector2(3, 2), Vector2(12, 6.5), 0.14, 5), "Parasite red dark")
-	for clot: Array in [[Vector2(31, 30), 3.5], [Vector2(56, 22), 2.6], [Vector2(65, 36), 3.0], [Vector2(40, 42), 2.2]]:
+	c.patch(c.blob(middle + Vector2(4, 3), Vector2(19, 10), 0.14, 5), "Parasite red dark")
+	for clot: Array in [[Vector2(40, 41), 4.5], [Vector2(75, 29), 3.4], [Vector2(89, 50), 4.0], [Vector2(52, 60), 2.8]]:
 		c.patch(c.ellipse(clot[0], Vector2(clot[1], clot[1] * 0.7)), "Parasite red base")
 		c.patch(c.ellipse(clot[0] + Vector2(-1, -1), Vector2(clot[1] * 0.4, clot[1] * 0.3)), "Parasite red light")
 
 
-func _tendril(c: Canvas, main: PackedVector2Array, branches: Array) -> void:
+func _tendril(c: Canvas, name: String) -> void:
 	c.grounded = false
-	for branch: PackedVector2Array in branches:
-		_root(c, branch, [2.0, 1.2, 0.5])
-	_root(c, main, [4.6, 3.4, 2.0, 0.6])
-
-
-func _tendril_left(c: Canvas) -> void:
-	_tendril(c, [Vector2(66, 16), Vector2(48, 12), Vector2(32, 21), Vector2(16, 20), Vector2(1, 11)],
-			[PackedVector2Array([Vector2(40, 16), Vector2(32, 8), Vector2(21, 5)])])
-
-
-func _tendril_right(c: Canvas) -> void:
-	_tendril(c, [Vector2(-2, 17), Vector2(17, 22), Vector2(31, 12), Vector2(48, 13), Vector2(63, 24)],
-			[PackedVector2Array([Vector2(24, 17), Vector2(33, 26), Vector2(45, 27)]),
-			PackedVector2Array([Vector2(46, 13), Vector2(52, 6), Vector2(60, 4)])])
-
-
-func _tendril_front_left(c: Canvas) -> void:
-	_tendril(c, [Vector2(65, 3), Vector2(46, 8), Vector2(38, 19), Vector2(20, 20), Vector2(2, 30)],
-			[PackedVector2Array([Vector2(39, 17), Vector2(40, 26), Vector2(33, 30)]),
-			PackedVector2Array([Vector2(25, 19), Vector2(18, 11), Vector2(7, 11)])])
-
-
-func _tendril_front_right(c: Canvas) -> void:
-	_tendril(c, [Vector2(-1, 3), Vector2(15, 6), Vector2(29, 17), Vector2(46, 17), Vector2(62, 29)],
-			[PackedVector2Array([Vector2(28, 16), Vector2(24, 25), Vector2(14, 28)])])
+	var spec: Array = TENDRILS[name]
+	for branch: Array in spec[2]:
+		_root(c, PackedVector2Array(branch), [2.2, 1.3, 0.5])
+	_root(c, PackedVector2Array(spec[1]), [6.0, 4.5, 3.0, 1.8, 0.6])
 
 
 # --- Dead birds: the grey wader and the long tail of sunlit.gd's flying ones -----------------------------------------

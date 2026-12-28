@@ -97,7 +97,7 @@ room sections in [dungeon/sections/README.md](dungeon/sections/README.md).
 ## `dungeon/scenery/`, `night_shift/`, `story/`
 
 - `dungeon/finds/` has one `FindData` per walk-in find (depths, weight, place off its gathering spot) and `find_library.tres` (chance, clearances).
-- `dungeon/biomes/` has one `DungeonBiome` per file: which look, floor, walls and gates a depth uses, and how infected it is.
+- `dungeon/biomes/` has one `DungeonBiome` per file: which look, floor, walls and gates a depth uses, and how infected it is. `boss_room.tres` (the boss room's dark and where its growths stand) belongs to `boss.tres`.
 - `dungeon/scenery/` holds the dungeon's drawings: gates and floor tiles in groups, one `SceneryArt` per piece; `floor/tiles_<biome>.tres` is each biome's floor (tiles, patches, light shafts).
 - `dungeon/scenery/edge_fog_settings.tres` is the fog over the edge walls.
 - `night_shift/pastry_time_settings.tres` holds the default bake, drain and jinx grace, feedback and sounds.

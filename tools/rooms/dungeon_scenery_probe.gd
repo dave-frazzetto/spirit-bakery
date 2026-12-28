@@ -8,7 +8,7 @@ extends Node
 ## corridors, hub, the witch walked into each edge, a fight), gates (a door room entered from the south, west and east,
 ## tried over several run seeds: gate closed and open), gatefights (the fights with those doors' guards), misc (prologue, the floor with in-memory test tiles, the bakery, load times), one (one view, for other
 ## screen shapes), biomes (one map level per run, add `&level=` 1, 2, 4, 6 or 7: exploring, a depth fight and a flat-row fight,
-## with draw calls).
+## with draw calls), boss (the boss room near its boss, the fight, after the win and resumed).
 
 const SEEDS := 12
 const RUN_SEED := 7
@@ -18,7 +18,7 @@ var host: Node
 
 func run() -> void:
 	var query: String = str(JavaScriptBridge.eval("location.search", true))
-	for part: String in ["edge", "room", "gates", "gatefights", "misc", "one", "floors", "biomes"]:
+	for part: String in ["edge", "room", "gates", "gatefights", "misc", "one", "floors", "biomes", "boss"]:
 		if (query + "&").contains("part=%s&" % part):
 			await call("_part_" + part)
 
@@ -372,9 +372,41 @@ func _part_biomes() -> void:
 			flat.depth_enabled = false
 			world.fight_layout = flat
 		var shot_name: String = "%s_fight_%s" % [label, "row" if row else "depth"]
-		await _fight(world, world.get_enemies()[0], shot_name)
+		await _fight(world, _boss_or_first(world), shot_name)
 		await _counts(shot_name)
 		world.fight_layout = usual
+
+
+## The boss where the room has one, else the first enemy.
+func _boss_or_first(world: RoomWorld) -> WorldEnemy:
+	for enemy: WorldEnemy in world.get_enemies():
+		if enemy.role == RoomRules.Role.BOSS:
+			return enemy
+	return world.get_enemies()[0]
+
+
+## The boss room round its boss (level 7): exploring beside him, the win, the dark gone after it and on a resume.
+func _part_boss() -> void:
+	var payload: Dictionary = {DungeonRun.KEY_MAP_SEED: RUN_SEED, SceneRouter.KEY_SKIP_TO_LEVEL: 7}
+	var world: RoomWorld = await _open(payload)
+	var boss: WorldEnemy = _boss_or_first(world)
+	var at: Vector3 = boss.global_position * Vector3(1, 0, 1)
+	await _view(world, at + Vector3(0, 0, 4.2), "boss_near")
+	await _counts("boss near")
+	await _view(world, at + Vector3(-7.5, 0, 2.5), "boss_side")
+	await _view(world, at + Vector3(0, 0, 9.0), "boss_far")
+	await _fight(world, boss, "boss_fight")
+	world.finish_fight(boss, true)
+	world.release_camera(0.5)
+	await _seconds(1.2)
+	await host.shot("boss_lifting")
+	await _seconds(2.0)
+	await _view(world, at + Vector3(0, 0, 4.2), "boss_beaten")
+	var state: Dictionary = world.snapshot_state()
+	world = await _open(payload)
+	world.restore_state(state)
+	await _view(world, at + Vector3(0, 0, 4.2), "boss_resumed")
+	print("resumed darkness %.2f" % world.get_boss_gloom().get_darkness())
 
 
 #region Test tiles (coded here, never saved: only to see the floor system work)

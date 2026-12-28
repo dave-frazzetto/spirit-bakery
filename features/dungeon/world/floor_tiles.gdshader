@@ -5,6 +5,10 @@
 shader_type spatial;
 render_mode cull_back, unshaded;
 
+#include "res://features/dungeon/world/gloom.gdshaderinc"
+// What the deepest dark multiplies the drawing by.
+uniform vec3 gloom_tint = vec3(1.0);
+
 uniform sampler2DArray tiles : source_color, filter_nearest_mipmap, repeat_disable;
 uniform sampler2D cells : filter_nearest, repeat_disable;
 uniform sampler2D mask : filter_linear, repeat_disable;
@@ -101,5 +105,5 @@ void fragment() {
 			drawn = min(drawn * 1.35, vec3(1.0));
 		}
 	}
-	ALBEDO = drawn * brightness;
+	ALBEDO = drawn * brightness * mix(vec3(1.0), gloom_tint, gloom_level(world_xz));
 }

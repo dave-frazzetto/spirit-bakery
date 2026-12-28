@@ -823,6 +823,42 @@ func test_the_final_room_has_a_shop_and_a_well_besides_the_boss() -> void:
 	assert_not_null(_first(world, RoomRules.Role.BOSS), "and the boss")
 
 
+## A world in the final room, its boss hall included.
+func _final_world() -> RoomWorld:
+	var map: DungeonMapData = DungeonTestSupport.load_map()
+	var final: MapNodeData = null
+	for node: MapNodeData in map.nodes:
+		if node.is_final:
+			final = node
+	final.level = maxi(final.level, 3)
+	var built: RoomBuilder.Built = RoomBuilder.build(final, 0, 5)
+	var world: RoomWorld = ROOM_WORLD.instantiate()
+	add_child_autofree(world)
+	world.load_layout(built.layout, final, [] as Array[MapNodeData], SETTINGS)
+	return world
+
+
+## Rule: the boss room is dark round the boss while he stands, the light returns when he is beaten, and a resumed room
+## with him beaten is light at once.
+func test_the_dark_round_the_boss_lifts_when_he_is_beaten() -> void:
+	var world: RoomWorld = _final_world()
+	assert_eq(world.get_boss_gloom().get_darkness(), 1.0, "dark while the boss stands")
+	_skip_grace(world)
+	var boss: WorldEnemy = _first(world, RoomRules.Role.BOSS)
+	assert_true(world.trigger_encounter(boss))
+	world.finish_fight(boss, false)
+	assert_eq(world.get_boss_gloom().get_darkness(), 1.0, "a lost fight leaves it dark")
+	_skip_grace(world)
+	assert_true(world.trigger_encounter(boss))
+	world.finish_fight(boss, true)
+	world.release_camera(0.0)
+	await wait_for_signal(get_tree().create_timer(4.0).timeout, 5.0)
+	assert_eq(world.get_boss_gloom().get_darkness(), 0.0, "light once he is beaten")
+	var resumed: RoomWorld = _final_world()
+	resumed.restore_state(world.snapshot_state())
+	assert_eq(resumed.get_boss_gloom().get_darkness(), 0.0, "a resumed room is light at once")
+
+
 const EDGE_ROOM: PackedScene = preload("res://data/dungeon/unique_rooms/abyss_edge_room.tscn")
 
 

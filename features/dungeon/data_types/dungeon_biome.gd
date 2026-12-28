@@ -49,6 +49,10 @@ extends Resource
 ## How much of a shape stays while the witch or something to find is under it.
 @export_range(0.0, 1.0, 0.05) var foreground_see_through: float = 0.3
 
+@export_group("Boss room")
+## The dark round the boss and where his growths stand ([BossGloom]); only the boss room has one.
+@export var boss_room: BossRoomSettings
+
 @export_group("Brightness")
 ## What the colours of the floor's drawings are multiplied by (1 = as drawn).
 @export_range(0.0, 2.0, 0.01) var floor_brightness: float = 1.0
@@ -64,7 +68,8 @@ extends Resource
 @export_range(0.0, 1.0, 0.01) var infection_near_boss: float = 0.0
 ## How far from the boss the parasite is thicker, in metres.
 @export_range(0.5, 40.0, 0.5) var infection_boss_radius: float = 10.0
-## Red growths lying on the floor (they stay in a fight), and what stands or lies about in the boss room and leaves in a
-## fight (standing growths, dead birds). [BossGloom] places them.
+## Red growths lying on the floor (they stay in a fight): the mass under the boss first, then the long roots reaching from
+## it, each with its cut end at [member SceneryArt.anchor_px]. And what stands or lies about him and leaves in a fight
+## (standing growths, dead birds), taken in turn by [member BossRoomSettings.standing_at]. [BossGloom] places them.
 @export var growths_flat: Array[SceneryArt] = []
 @export var growths_standing: Array[SceneryArt] = []

@@ -130,6 +130,8 @@ static func mist_material(bottom_alpha: float, color: Color) -> StandardMaterial
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mat.albedo_texture = _gradient_texture(bottom_alpha)
+	# The clear top must not take from the solid bottom.
+	mat.texture_repeat = false
 	mat.albedo_color = color
 	mat.render_priority = -128
 	mat.no_depth_test = false

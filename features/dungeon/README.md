@@ -97,9 +97,14 @@ stored in a plan, a recipe or a save. The low walls and columns are each biome's
   cave wrapped in pale fog (`data/dungeon/biomes/{sunlit,boss}_look.tres`, `pale_edge_fog.tres`): `cave_haze` 1 draws the rock
   unlit, as vague flat shapes; no bloom, eyes, pit glows or motes; the fight mist takes the void's colour as everywhere.
   No painted background.
-- **Boss room dark** (not built): `CaveBackdrop.set_gloom(centre, radius, amount, color)` darkens the rock round a point,
-  `AbyssBackdrop.set_color` paints the mist; `BossGloom` is a child of `RoomWorld`, which has `get_cave()` and the
-  `AbyssBackdrop` child.
+- **Boss room** (`world/boss_gloom.gd`, `data/dungeon/biomes/boss_room.tres`, only the biome with `boss_room`): while the
+  boss stands, a mass lies under him with long roots over the floor (`growths_flat`: the mass first, then the roots, each
+  with its cut end at `SceneryArt.anchor_px`; cut to the floor, they stay in fights), growths and dead birds stand round
+  him (`growths_standing` at `standing_at`; fight decoration) and the dark closes in: hard ragged steps over floor, lip,
+  gates (`world/gloom.gdshaderinc`) and walls (vertex colours, a step per drawing), and round the platform the dark abyss
+  against the pale fog (`boss_void.gdshader` on a sphere, rock, edge fog, mist, depth fog). Characters and decoration are
+  never darkened. Beating him pulls the dark back over `lift_seconds`; a resumed room with him beaten is light at once
+  (from the saved defeated list). Look at it: `dungeon_scenery_probe.gd "?part=boss"` and `"?part=biomes&level=7"`.
 - **Birds** (`BiomeAir`, sunlit depths only): `bird_*` fields of the biome. Two in three glide below the floor round the
   witch, the third beyond the room's far side. They are background and stay in a fight.
 - **Corner shapes** (`ForegroundShapes`): one of `foreground_left` (bottom left), `foreground_top_right` and

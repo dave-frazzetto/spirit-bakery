@@ -20,6 +20,9 @@ const PIXELS_PER_METRE := 32
 @export var infected_2: Texture2D
 ## Size in pixels the drawing should have (also the placeholder's size).
 @export var size_px: Vector2i = Vector2i(32, 32)
+## The pixel of the drawing that is tied to something (x from its left, y from its top): the cut end of a long root of
+## the parasite, which [BossGloom] tucks under the mass round the boss. Unused by other drawings.
+@export var anchor_px: Vector2i = Vector2i.ZERO
 ## Fill colour of the placeholder box.
 @export var color: Color = Color.WHITE
 ## How much the drawing glows by itself (0 = only lit by the room).
