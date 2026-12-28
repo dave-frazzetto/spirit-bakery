@@ -17,6 +17,11 @@ deciders: []
 
 Accepted. Amended 2026-12-18 by the same ADR (slice 1): fights in the depth formation use a separate runtime `FightCameraRig` and `data/world/fight_camera_settings.tres`; `camera_settings.tres` still drives exploring, the shop front and the previews, which stay follow only. `FollowCamera` gained glides of rotation and field of view for the rig.
 
+Amended 2026-12-28: the dungeon's cameras (`FollowCamera.exploring`) have their own group in the same file. They stand 10 m away on
+desktop and 8 m in touch mode (the witch would be too small on a phone), and aim ahead of the witch when she walks up or down the
+screen, more so down: the tilted camera sees little floor below her, and trailing behind her put her on the bottom edge. The
+bakery and the shop front keep `distance` (8 m). So the previews no longer all show one distance.
+
 ## Context
 
 The 3D world camera (`FollowCamera`, `core/world/`) is used by every dungeon room (and the prologue, which runs in

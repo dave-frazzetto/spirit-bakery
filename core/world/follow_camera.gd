@@ -18,6 +18,10 @@ extends Camera3D
 ## screen when the witch stands by a side wall. 0 = no limit.
 @export_range(0.0, 50.0, 0.1) var follow_limit_x: float = 0.0
 
+## The dungeon's exploring camera: uses the "Exploring the dungeon" settings (its own distance, closer in touch mode, and
+## a look ahead when the witch walks up or down the screen). [member extra_distance] and [member focus_shift] still add.
+@export var exploring: bool = false
+
 @export_group("Editor preview")
 ## In the editor the camera sits where it would be with the witch standing on this node (on the floor).
 @export var editor_focus: Node3D
@@ -29,6 +33,8 @@ var target: Node3D
 var _following: bool = true
 var _tween: Tween
 var _settings: CameraSettings
+## Metres the exploring camera aims ahead of the witch along the screen's up and down (positive = down).
+var _ahead: float = 0.0
 
 
 func _ready() -> void:
@@ -45,6 +51,7 @@ func _process(delta: float) -> void:
 		return
 	if not _following or target == null:
 		return
+	_update_look_ahead(delta)
 	var wanted: Vector3 = _follow_position()
 	global_position = global_position.lerp(wanted, 1.0 - exp(-get_settings().follow_speed * delta))
 
@@ -67,6 +74,7 @@ func snap() -> void:
 	_kill_tween()
 	h_offset = 0.0
 	v_offset = 0.0
+	_ahead = 0.0
 	_following = true
 	_apply_lens()
 	if target != null:
@@ -76,6 +84,7 @@ func snap() -> void:
 ## Stops following and stays where it is (until [method snap], [method frame_points] or [method release]).
 func hold() -> void:
 	_kill_tween()
+	_ahead = 0.0
 	_following = false
 
 
@@ -102,6 +111,7 @@ func release(seconds: float) -> void:
 ## following. Awaitable; [param seconds] <= 0 or outside the tree sets it at once.
 func glide_to_pose(pos: Vector3, rot: Vector3, fov_deg: float, seconds: float) -> void:
 	_following = false
+	_ahead = 0.0
 	_kill_tween()
 	if seconds <= 0.0 or not is_inside_tree():
 		global_position = pos
@@ -257,7 +267,26 @@ func _aspect() -> float:
 
 
 func _follow_position() -> Vector3:
-	return get_settings().follow_position(_limited(target.global_position), extra_distance, focus_shift)
+	return _position_over(_limited(target.global_position))
+
+
+## Where the camera stands to follow [param feet].
+func _position_over(feet: Vector3) -> Vector3:
+	var s: CameraSettings = get_settings()
+	if not exploring:
+		return s.follow_position(feet, extra_distance, focus_shift)
+	# The editor has no InputMode: its preview shows the desktop view.
+	var touch: bool = not Engine.is_editor_hint() and InputMode.is_touch()
+	return s.explore_position(feet, touch, _ahead) + focus_shift + s.back_direction() * extra_distance
+
+
+## Eases the look-ahead towards what the target's walk asks for.
+func _update_look_ahead(delta: float) -> void:
+	var body: CharacterBody3D = target as CharacterBody3D
+	if not exploring or body == null:
+		return
+	var s: CameraSettings = get_settings()
+	_ahead = lerpf(_ahead, s.look_ahead(body.velocity.z), 1.0 - exp(-s.look_ahead_speed * delta))
 
 
 func _limited(point: Vector3) -> Vector3:
@@ -285,7 +314,7 @@ func _preview_in_editor() -> void:
 		far = s.far
 	if not rotation.is_equal_approx(s.view_rotation()):
 		rotation = s.view_rotation()
-	var wanted: Vector3 = s.follow_position(_limited(editor_focus.global_position * Vector3(1, 0, 1)), extra_distance, focus_shift)
+	var wanted: Vector3 = _position_over(_limited(editor_focus.global_position * Vector3(1, 0, 1)))
 	if not global_position.is_equal_approx(wanted):
 		global_position = wanted
 

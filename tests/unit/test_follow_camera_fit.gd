@@ -53,3 +53,34 @@ func test_instance_framing_position_is_fit_pose() -> void:
 	assert_true(cam.framing_position(points).is_equal_approx(expected.position))
 	var pose: Dictionary = cam.framing_pose(points, s.view_rotation(), cam.fov, s.frame_min_distance, s.frame_max_distance)
 	assert_true((pose.position as Vector3).is_equal_approx(expected.position))
+
+
+func test_exploring_stands_closer_in_touch_mode_and_aims_where_the_witch_walks() -> void:
+	var s := CameraSettings.new()
+	s.explore_distance = 12.0
+	s.explore_touch_distance = 6.0
+	var feet := Vector3(3, 0, -5)
+	var aim: Vector3 = feet + s.explore_focus_offset
+	assert_almost_eq(s.explore_position(feet, false).distance_to(aim), 12.0, 0.001)
+	assert_almost_eq(s.explore_position(feet, true).distance_to(aim), 6.0, 0.001)
+	assert_eq(s.look_ahead(0.0), 0.0, "standing still: no look ahead")
+	assert_gt(s.look_ahead(4.0), 0.0, "walking down aims below her")
+	assert_lt(s.look_ahead(-4.0), 0.0, "walking up aims above her")
+
+
+func test_the_exploring_camera_leads_a_witch_walking_down_instead_of_trailing_her() -> void:
+	var witch := CharacterBody3D.new()
+	add_child_autofree(witch)
+	var cam := FollowCamera.new()
+	cam.settings = CameraSettings.new()
+	cam.exploring = true
+	add_child_autofree(cam)
+	cam.set_process(false)
+	cam.target = witch
+	cam.snap()
+	var standing: float = cam.global_position.z - witch.global_position.z
+	witch.velocity = Vector3(0, 0, 5)
+	for i: int in 180:
+		witch.global_position += witch.velocity / 60.0
+		cam._process(1.0 / 60.0)
+	assert_gt(cam.global_position.z - witch.global_position.z, standing, "the view is moved down, ahead of her")
