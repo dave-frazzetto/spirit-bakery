@@ -1,0 +1,442 @@
+extends "res://tools/art/scenery/scenery_builder.gd"
+## The pieces every biome shares: ground shadows, offerings and lights, gathering spots, the sacrificial well, the perk
+## rooms' centrepieces and the shop's chains. Also draws the parasite over the installed bone pile, which stays as it is.
+##   $GODOT --headless --path . -s tools/art/scenery/shared.gd -- <folder> [part of a name]
+
+const BONE_PILE := "res://assets/art/dungeon/props/bone_pile.png"
+const SHADOWS: Array[Vector2i] = [Vector2i(16, 6), Vector2i(24, 8), Vector2i(32, 12), Vector2i(56, 18), Vector2i(80, 24)]
+const SHADOW_ALPHA := 0.45
+
+
+func _draw_all() -> void:
+	for size: Vector2i in SHADOWS:
+		piece("shadows/shadow_%dx%d" % [size.x, size.y], size, _shadow, false)
+	piece("props/offering_bowl", Vector2i(24, 16), _offering_bowl, true, _small())
+	piece("props/soul_flames", Vector2i(13, 19), _soul_flames, false)
+	piece("props/glow_mushrooms", Vector2i(23, 18), _glow_mushrooms)
+	_infect_bone_pile()
+	piece("spots/bush", Vector2i(35, 26), _bush)
+	piece("spots/barrel", Vector2i(29, 32), _barrel, true, _small(0.4, 0.8))
+	piece("spots/tree", Vector2i(38, 54), _tree)
+	# The hole stays dark in both.
+	var hole: Parasite.Options = _small(0.35, 0.65)
+	hole.keep_clear = [Rect2(12, 14, 24, 10)]
+	piece("features/sacrificial_well", Vector2i(48, 38), _well, true, hole)
+	piece("features/campfire", Vector2i(54, 42), _campfire.bind(true))
+	piece("features/campfire_spent", Vector2i(54, 42), _campfire.bind(false))
+	piece("features/cauldron", Vector2i(61, 48), _cauldron)
+	piece("features/altar", Vector2i(64, 45), _altar)
+	piece("features/tea", Vector2i(26, 22), _tea, true, _small())
+	piece("features/pastries", Vector2i(35, 19), _pastries, true, _small())
+	var face := Parasite.Options.new()
+	face.keep_clear = [Rect2(30, 16, 30, 17)]
+	face.heavy_at = Vector2(58, 56)
+	face.cover = 0.4
+	piece("features/chained_spirit", Vector2i(90, 96), _chained_spirit, true, face)
+	piece("features/chain_long", Vector2i(8, 102), _chain, true, _thin())
+	piece("features/chain_short", Vector2i(7, 38), _chain, true, _thin())
+	piece("features/chain_root_end", Vector2i(40, 34), _chain_root_end)
+
+
+## For a small thing, so the heavy drawing still shows what it was.
+func _small(cover: float = 0.3, growth_scale: float = 0.7) -> Parasite.Options:
+	var options := Parasite.Options.new()
+	options.cover = cover
+	options.growth_scale = growth_scale
+	return options
+
+
+## For a chain: the red creeps over the links, the growths stay small.
+func _thin() -> Parasite.Options:
+	var options := Parasite.Options.new()
+	options.growth_scale = 0.8
+	options.eye = Parasite.Eye.NEVER
+	return options
+
+
+## The bone pile's clean drawing is copied byte for byte (so installing skips it); only the two red ones are new.
+func _infect_bone_pile() -> void:
+	var path := "props/bone_pile"
+	if not _wanted(path):
+		return
+	var clean: Image = Image.load_from_file(ProjectSettings.globalize_path(BONE_PILE))
+	clean.convert(Image.FORMAT_RGBA8)
+	var canvas := Canvas.new(clean.get_size(), hash(path))
+	canvas.image = clean
+	DirAccess.make_dir_recursive_absolute(_folder.path_join("props"))
+	if DirAccess.copy_absolute(ProjectSettings.globalize_path(BONE_PILE), _folder.path_join(path + ".png")) != OK:
+		_problems.append("cannot copy the bone pile")
+	for level: int in [Parasite.LIGHT, Parasite.HEAVY]:
+		var red: Image = Parasite.new().paint(canvas, level, _small())
+		_write("%s_infected_%d" % [path, level], [PxoWriter.Layer.new("Drawing", [clean]),
+				PxoWriter.Layer.new("Parasite", [red])])
+
+
+func _shadow(c: Canvas) -> void:
+	var half := Vector2(c.size) * 0.5
+	var mask: PackedByteArray = c.ellipse(half, half)
+	var shade: Color = c.colour("Neutral dark")
+	shade.a = SHADOW_ALPHA
+	for i: int in mask.size():
+		if mask[i] == 1:
+			c.image.set_pixel(i % c.size.x, i / c.size.x, shade)
+
+
+# --- Small things ----------------------------------------------------------------------------------------------------
+
+func _offering_bowl(c: Canvas) -> void:
+	# The back of the rim, what lies in the bowl, then its front wall.
+	c.form(c.ellipse(Vector2(12, 7.5), Vector2(11, 4)), "Bakery warm", 1, 2)
+	c.patch(c.ellipse(Vector2(12, 7.5), Vector2(9, 2.6)), "Bakery warm dark")
+	c.form(c.ellipse(Vector2(9, 6), Vector2(3.6, 3.2)), "Witch white", 1, 2)
+	c.form(c.ellipse(Vector2(15.5, 7), Vector2(2.6, 2.4)), "Link pink", 1, 1)
+	c.form(c.ellipse(Vector2(13, 8), Vector2(2.2, 1.6)), "Moonlight yellow", 1, 1)
+	var wall: PackedByteArray = Canvas.cut(c.polygon([Vector2(1, 8), Vector2(23, 8), Vector2(20.5, 12.5), Vector2(17, 14),
+			Vector2(7, 14), Vector2(3.5, 12.5)]), c.ellipse(Vector2(12, 7.5), Vector2(9.5, 2.4)))
+	c.form(wall, "Bakery warm", 2, 5)
+	c.line([Vector2(6, 12), Vector2(17, 12)], "Bakery warm dark", wall)
+	c.form(c.rect(Rect2(8, 14, 8, 1)), "Bakery warm", 0, 3)
+
+
+func _soul_flames(c: Canvas) -> void:
+	c.stamp(Vector2i.ZERO, [
+		".............",
+		".......o.....",
+		"......oBo....",
+		"......oBo....",
+		".....oBBo....",
+		".....oBBBo...",
+		"....oLBBBo...",
+		"...oLBBBBBo..",
+		"..oLBBLBBSo..",
+		"..oLBLWLBSSo.",
+		".oLBBLWLBBSo.",
+		".oLBLWWWLBSo.",
+		".oLBLWWWLBSo.",
+		".oBBLWWWLSSo.",
+		"..oBBLWLBSo..",
+		"..oSBBBBSSo..",
+		"...oSSSSSo...",
+		"....ooooo....",
+		".............",
+	], {"o": "Obi blue dark", "S": "Obi blue shadow", "B": "Obi blue base", "L": "Obi blue light", "W": "Witch white light"})
+
+
+func _glow_mushrooms(c: Canvas) -> void:
+	_mushroom(c, Vector2(15, 7), Vector2(7.5, 6), 17, 2.0)
+	_mushroom(c, Vector2(6, 12.5), Vector2(5, 3.8), 17, 1.5)
+
+
+## A cap (the upper half of an ellipse round [param middle]) on a stalk that reaches the ground.
+func _mushroom(c: Canvas, middle: Vector2, radii: Vector2, foot: int, stalk: float) -> void:
+	c.form(c.polygon([Vector2(middle.x - stalk, middle.y), Vector2(middle.x + stalk, middle.y),
+			Vector2(middle.x + stalk + 0.5, foot), Vector2(middle.x - stalk - 0.5, foot)]), "Witch white", 1, 2)
+	var cap: PackedByteArray = Canvas.cut(c.ellipse(middle + Vector2(0, 0.5), radii),
+			c.rect(Rect2(0, middle.y + radii.y * 0.3, c.size.x, c.size.y)))
+	c.form(cap, "Obi blue", 2, 3)
+	c.patch(c.rect(Rect2(middle.x - radii.x * 0.5, middle.y - radii.y * 0.55, 2, 2)), "Witch white light", cap)
+	c.patch(c.rect(Rect2(middle.x + radii.x * 0.2, middle.y - radii.y * 0.15, 1, 1)), "Obi blue light", cap)
+
+
+# --- Gathering spots -------------------------------------------------------------------------------------------------
+
+## A clump of leaves: a lumpy ball with a few light and dark leaf marks.
+func _leaves(c: Canvas, middle: Vector2, radii: Vector2, step: int = 0) -> void:
+	var clump: PackedByteArray = c.blob(middle, radii, 0.13, 7)
+	c.form(clump, "Moss", 2, 4, step)
+	var shades: PackedStringArray = ["Moss dark", "Moss shadow", "Moss base", "Moss light"]
+	for i: int in roundi(radii.x * radii.y / 14.0):
+		var at: Vector2 = middle + Vector2(c.rng.randf_range(-0.6, 0.6), c.rng.randf_range(-0.6, 0.6)) * radii
+		var upper: bool = at.y < middle.y
+		c.line([at, at + Vector2(1, -1), at + Vector2(2, 0)], shades[(3 if upper else 1) + step], Canvas.cut(clump,
+				c.grow(Canvas.cut(c.drawn(), clump))))
+
+
+func _bush(c: Canvas) -> void:
+	_leaves(c, Vector2(12, 11), Vector2(9, 9), -1)
+	_leaves(c, Vector2(24, 10), Vector2(9, 8.5), -1)
+	_leaves(c, Vector2(8.5, 18), Vector2(7.5, 7))
+	_leaves(c, Vector2(26.5, 18), Vector2(7.5, 6.8))
+	_leaves(c, Vector2(17.5, 17), Vector2(9.5, 8.5))
+	for at: Vector2i in [Vector2i(7, 15), Vector2i(15, 12), Vector2i(22, 19), Vector2i(28, 15), Vector2i(13, 20),
+			Vector2i(24, 7)]:
+		c.stamp(at, [".oo.", "oLBo", "oBSo", ".oo."], {"o": "Neutral dark", "L": "Link pink light",
+				"B": "Link pink base", "S": "Link pink shadow"})
+
+
+func _barrel(c: Canvas) -> void:
+	var body: PackedByteArray = c.polygon([Vector2(4, 6), Vector2(25, 6), Vector2(27.5, 12), Vector2(28, 18),
+			Vector2(27, 24), Vector2(24, 31), Vector2(5, 31), Vector2(2, 24), Vector2(1, 18), Vector2(1.5, 12)])
+	c.column(body, "Bakery warm", -1)
+	for x: int in [7, 12, 18, 23]:
+		var lean: float = (x - 14.5) * 0.12
+		c.line([Vector2(x, 7), Vector2(x + lean, 18), Vector2(x, 30)], "Bakery warm dark", body)
+	for y: int in [10, 23]:
+		var hoop: PackedByteArray = Canvas.overlap(body, c.cut(c.ellipse(Vector2(14.5, y), Vector2(17, 4.6)),
+				c.ellipse(Vector2(14.5, y - 1.7), Vector2(17, 4.6))))
+		c.form(hoop, "Neutral", 2, 6)
+	c.form(c.ellipse(Vector2(14.5, 6), Vector2(10.5, 4.2)), "Bakery warm", 1, 2)
+	var lid: PackedByteArray = c.ellipse(Vector2(14.5, 6), Vector2(8.5, 2.8))
+	c.patch(lid, "Bakery warm shadow")
+	c.line([Vector2(8, 5), Vector2(21, 5)], "Bakery warm dark", lid)
+	c.line([Vector2(8, 7), Vector2(21, 7)], "Bakery warm dark", lid)
+
+
+func _tree(c: Canvas) -> void:
+	_leaves(c, Vector2(10, 18), Vector2(9, 9), -1)
+	_leaves(c, Vector2(28, 17), Vector2(9, 9), -1)
+	c.form(c.limb([Vector2(17, 38), Vector2(12, 31), Vector2(9, 24)], [2.6, 1.6]), "Earth", 1, 2, -1)
+	c.form(c.limb([Vector2(21, 36), Vector2(26, 29), Vector2(30, 23)], [2.6, 1.6]), "Earth", 1, 2, -1)
+	var trunk: PackedByteArray = c.polygon([Vector2(16, 24), Vector2(22, 24), Vector2(22.5, 38), Vector2(23.5, 46),
+			Vector2(27, 50), Vector2(31, 53), Vector2(22, 53), Vector2(19, 51), Vector2(16, 53), Vector2(7, 53),
+			Vector2(12, 49), Vector2(15, 44), Vector2(16, 36)])
+	c.column(trunk, "Earth")
+	c.line([Vector2(18, 33), Vector2(18, 40), Vector2(17, 46)], "Earth dark", trunk)
+	c.line([Vector2(20, 41), Vector2(21, 48)], "Earth dark", trunk)
+	_leaves(c, Vector2(19, 11), Vector2(11, 9.5))
+	_leaves(c, Vector2(9.5, 24), Vector2(8, 7))
+	_leaves(c, Vector2(29.5, 24), Vector2(7.5, 6.5))
+	_leaves(c, Vector2(19.5, 24), Vector2(10, 8))
+
+
+# --- The sacrificial well --------------------------------------------------------------------------------------------
+
+func _stone(c: Canvas, middle: Vector2, radii: Vector2, step: int = 0, ramp: String = "Dungeon cold") -> PackedByteArray:
+	var mask: PackedByteArray = c.blob(middle, radii, 0.1, 3)
+	c.form(mask, ramp, 1, 3, step)
+	return mask
+
+
+## A natural hole in the ground with a lip of uneven stones, blood running over its front.
+func _well(c: Canvas) -> void:
+	_stone(c, Vector2(9, 14), Vector2(7, 7), -1)
+	_stone(c, Vector2(39, 13), Vector2(7, 8), -1)
+	_stone(c, Vector2(18, 9), Vector2(8, 7), -1)
+	_stone(c, Vector2(30, 8), Vector2(7.5, 7), -1)
+	c.form(c.ellipse(Vector2(24, 19), Vector2(20, 10)), "Dungeon cold", 1, 2, -1)
+	c.patch(c.ellipse(Vector2(24, 19), Vector2(17, 8)), "Neutral dark")
+	c.patch(Canvas.cut(c.ellipse(Vector2(24, 19), Vector2(17, 8)), c.ellipse(Vector2(24, 22), Vector2(18, 8))),
+			"Dungeon cold dark")
+	_stone(c, Vector2(6, 23), Vector2(5.5, 7))
+	_stone(c, Vector2(42, 22), Vector2(5.5, 7.5))
+	_stone(c, Vector2(13, 29), Vector2(8, 6.5))
+	_stone(c, Vector2(36, 29), Vector2(7.5, 7))
+	_stone(c, Vector2(25, 31), Vector2(8.5, 6))
+	# The blood: a pool on the lip and two runs down the front.
+	c.form(c.join(c.ellipse(Vector2(23, 26), Vector2(4.5, 1.5)), c.limb([Vector2(21, 26), Vector2(20.5, 33)], [1.1, 0.7])),
+			"Parasite red", 1, 1, 0, "Parasite red dark")
+	c.form(c.limb([Vector2(26, 26), Vector2(27, 29)], [0.9, 0.6]), "Parasite red", 0, 1, 0, "Parasite red dark")
+	c.line([Vector2(9, 26), Vector2(12, 29), Vector2(11, 32)], "Dungeon cold dark")
+	c.line([Vector2(37, 25), Vector2(39, 29)], "Dungeon cold dark")
+
+
+# --- Centrepieces ----------------------------------------------------------------------------------------------------
+
+func _flame(c: Canvas, middle: float, foot: float, width: float, height: float, lean: float) -> PackedByteArray:
+	return c.polygon(c.curve([Vector2(middle - width * 0.3, foot), Vector2(middle - width * 0.5, foot - height * 0.28),
+			Vector2(middle - width * 0.22, foot - height * 0.56), Vector2(middle + lean, foot - height)])
+			+ c.curve([Vector2(middle + lean, foot - height), Vector2(middle + width * 0.18, foot - height * 0.56),
+			Vector2(middle + width * 0.5, foot - height * 0.28), Vector2(middle + width * 0.3, foot)]))
+
+
+func _log(c: Canvas, from: Vector2, to: Vector2, step: int, ramp: String) -> void:
+	c.form(c.limb([from, to], [3.4, 3.4]), ramp, 1, 2, step)
+	c.form(c.ellipse(from, Vector2(2.4, 2.8)), ramp, 1, 1, mini(step + 1, 0))
+	c.dot(int(from.x), int(from.y), ramp + " dark")
+
+
+func _campfire(c: Canvas, lit: bool) -> void:
+	# The back of the stone ring.
+	for stone: Vector3 in [Vector3(12, 30, 4.5), Vector3(21, 28, 4), Vector3(33, 28, 4.5), Vector3(42, 30, 4)]:
+		_stone(c, Vector2(stone.x, stone.y), Vector2(stone.z, stone.z * 0.8), -1, "Neutral")
+	if lit:
+		var outer: PackedByteArray = c.join(c.join(_flame(c, 27, 35, 24, 33, 2), _flame(c, 18, 34, 11, 20, -3)),
+				_flame(c, 36, 34, 11, 23, 3))
+		c.form(outer, "Moonlight yellow", 0, 0, -1, "Moonlight yellow dark")
+		c.patch(_flame(c, 27, 35, 17, 24, -1), "Moonlight yellow base", outer)
+		c.patch(_flame(c, 27, 35, 9, 14, 1), "Moonlight yellow light", outer)
+		c.stamp(Vector2i(14, 8), ["oo", "Bo", "oo"], {"o": "Moonlight yellow shadow", "B": "Moonlight yellow base"})
+		c.stamp(Vector2i(40, 5), ["oo", "oB"], {"o": "Moonlight yellow shadow", "B": "Moonlight yellow base"})
+	else:
+		c.form(c.blob(Vector2(27, 33), Vector2(15, 6), 0.1, 6), "Neutral", 2, 4)
+		for i: int in 26:
+			var at := Vector2(c.rng.randf_range(15, 39), c.rng.randf_range(29, 36))
+			c.line([at, at + Vector2(1, 0)], "Neutral shadow" if i % 3 != 0 else "Neutral light", c.drawn())
+	var ramp: String = "Bakery warm" if lit else "Neutral"
+	_log(c, Vector2(13, 29), Vector2(38, 35), -1, ramp)
+	_log(c, Vector2(41, 29), Vector2(16, 35), -1, ramp)
+	for stone: Vector3 in [Vector3(7, 35, 5), Vector3(16, 38, 5), Vector3(27, 38, 5.5), Vector3(38, 38, 5),
+			Vector3(47, 35, 5)]:
+		_stone(c, Vector2(stone.x, stone.y), Vector2(stone.z, stone.z * 0.72), 0, "Neutral")
+
+
+func _cauldron(c: Canvas) -> void:
+	for x: float in [14.0, 46.0]:
+		c.form(c.polygon([Vector2(x - 3, 38), Vector2(x + 4, 38), Vector2(x + 2, 47), Vector2(x - 2, 47)]), "Neutral", 1,
+				2, -2)
+	# Ring handles at the sides, behind the pot.
+	for x: float in [6.0, 54.0]:
+		c.form(Canvas.cut(c.ellipse(Vector2(x, 23), Vector2(5, 6)), c.ellipse(Vector2(x, 23), Vector2(2.4, 3.4))),
+				"Neutral", 1, 2, -1)
+	var pot: PackedByteArray = c.polygon(c.curve([Vector2(10, 14), Vector2(6, 25), Vector2(9, 36), Vector2(18, 43),
+			Vector2(30.5, 45), Vector2(43, 43), Vector2(52, 36), Vector2(55, 25), Vector2(51, 14)]))
+	c.column(pot, "Dungeon cold", -1)
+	c.line(c.curve([Vector2(8, 27), Vector2(30, 33), Vector2(53, 27)]), "Dungeon cold dark", pot)
+	c.form(c.ellipse(Vector2(30.5, 13), Vector2(25, 8.5)), "Dungeon cold", 2, 4)
+	var brew: PackedByteArray = c.ellipse(Vector2(30.5, 13), Vector2(21, 5.8))
+	c.outline(brew)
+	c.patch(brew, "Green shadow")
+	c.patch(c.ellipse(Vector2(29, 14), Vector2(17, 4.2)), "Green base", brew)
+	for bubble: Vector3 in [Vector3(20, 13, 3), Vector3(38, 12, 4), Vector3(29, 8, 2.5)]:
+		var mask: PackedByteArray = c.ellipse(Vector2(bubble.x, bubble.y), Vector2(bubble.z, bubble.z))
+		c.form(mask, "Green", 1, 1, 0, "Green dark")
+		c.dot(int(bubble.x) - 1, int(bubble.y) - 1, "Green light")
+	c.stamp(Vector2i(34, 2), [".oo.", "oLBo", ".oo."], {"o": "Green dark", "L": "Green light", "B": "Green base"})
+	# The brew running over the lip.
+	c.form(c.join(c.limb([Vector2(16, 18), Vector2(15.5, 29)], [2.0, 1.2]), c.ellipse(Vector2(17, 18.5), Vector2(4, 2))),
+			"Green", 1, 1, 0, "Green dark")
+
+
+## A rough slab on two boulders, with a shallow hollow that the blood runs out of.
+func _altar(c: Canvas) -> void:
+	_stone(c, Vector2(32, 34), Vector2(16, 12), -1)
+	_stone(c, Vector2(14, 33), Vector2(10, 12))
+	_stone(c, Vector2(50, 33), Vector2(10, 12))
+	var slab: PackedByteArray = c.polygon([Vector2(2, 17), Vector2(8, 12), Vector2(24, 10.5), Vector2(46, 11),
+			Vector2(59, 13), Vector2(63, 18), Vector2(61, 26), Vector2(48, 28), Vector2(30, 27), Vector2(12, 28),
+			Vector2(3, 25)])
+	c.form(slab, "Dungeon cold", 2, 4)
+	var top: PackedByteArray = c.polygon([Vector2(4, 17), Vector2(9, 13), Vector2(25, 12), Vector2(46, 12.5),
+			Vector2(58, 14), Vector2(61, 18), Vector2(52, 20), Vector2(30, 19), Vector2(10, 20)])
+	c.patch(top, "Dungeon cold light")
+	c.line([Vector2(4, 18), Vector2(10, 21), Vector2(30, 20), Vector2(52, 21), Vector2(61, 19)], "Dungeon cold shadow")
+	c.line([Vector2(50, 22), Vector2(52, 26)], "Dungeon cold dark")
+	c.line([Vector2(10, 22), Vector2(9, 25), Vector2(11, 27)], "Dungeon cold dark")
+	var blood: PackedByteArray = c.ellipse(Vector2(31, 15.5), Vector2(9, 2.4))
+	for run: Array in [[26, 30], [33, 36], [39, 23]]:
+		blood = c.join(blood, c.limb([Vector2(run[0], 16), Vector2(run[0] + 0.5, run[1])], [1.0, 0.6]))
+		blood = c.join(blood, c.ellipse(Vector2(run[0] + 0.5, run[1]), Vector2(1.1, 1.4)))
+	c.form(blood, "Parasite red", 1, 1, -1, "Parasite red dark")
+	# A skull and two horns of stone on the slab.
+	c.form(c.join(c.ellipse(Vector2(12, 9), Vector2(5, 4.5)), c.rect(Rect2(10, 12, 5, 4))), "Neutral", 1, 2, 1)
+	c.stamp(Vector2i(9, 9), ["oo.oo", "oo.oo", ".....", "..o.."], {"o": "Neutral dark"})
+	c.stamp(Vector2i(10, 14), ["o.o.o"], {"o": "Neutral shadow"})
+	_stone(c, Vector2(51, 9), Vector2(3.5, 7))
+	_stone(c, Vector2(56, 11), Vector2(2.5, 4.5))
+
+
+func _tea(c: Canvas) -> void:
+	c.form(Canvas.cut(c.ellipse(Vector2(4, 12), Vector2(3.5, 4)), c.ellipse(Vector2(4, 12), Vector2(1.5, 2))),
+			"Witch white", 1, 1, -1)
+	c.form(c.limb([Vector2(14, 15), Vector2(18, 11), Vector2(19.5, 7)], [2.0, 1.1]), "Witch white", 1, 1)
+	var pot: PackedByteArray = c.ellipse(Vector2(10, 14), Vector2(7.5, 7))
+	c.form(pot, "Witch white", 2, 3)
+	c.patch(c.rect(Rect2(2, 13, 16, 3)), "Link pink base", pot)
+	c.patch(c.rect(Rect2(13, 13, 5, 3)), "Link pink shadow", pot)
+	c.form(c.ellipse(Vector2(10, 7.5), Vector2(4.5, 1.8)), "Link pink", 1, 1)
+	c.form(c.ellipse(Vector2(10, 4.5), Vector2(1.8, 1.8)), "Moonlight yellow", 1, 1)
+	# The cup in front.
+	c.form(Canvas.cut(c.ellipse(Vector2(23.5, 17), Vector2(2.2, 2.5)), c.ellipse(Vector2(23.5, 17), Vector2(1, 1.2))),
+			"Witch white", 0, 1, -1)
+	c.form(c.polygon([Vector2(16, 14), Vector2(23, 14), Vector2(22, 19), Vector2(21, 21), Vector2(18, 21),
+			Vector2(17, 19)]), "Witch white", 1, 2)
+	c.patch(c.rect(Rect2(17, 15, 5, 1)), "Bakery warm shadow")
+
+
+func _pastries(c: Canvas) -> void:
+	c.form(c.ellipse(Vector2(17.5, 14.5), Vector2(16.5, 3.8)), "Witch white", 1, 3, -1)
+	_bun(c, Vector2(17, 8), Vector2(6.5, 5.5), "Bakery warm")
+	_bun(c, Vector2(9, 12), Vector2(6, 4.5), "Link pink")
+	_bun(c, Vector2(26, 12), Vector2(6.5, 4.5), "Bakery warm")
+	_bun(c, Vector2(17.5, 14), Vector2(4, 3), "Moonlight yellow")
+	c.stamp(Vector2i(15, 2), [".o.", "oBo", ".o."], {"o": "Neutral dark", "B": "Link pink base"})
+	c.line([Vector2(23, 10), Vector2(25, 12)], "Bakery warm dark")
+	c.line([Vector2(27, 10), Vector2(29, 12)], "Bakery warm dark")
+
+
+func _bun(c: Canvas, middle: Vector2, radii: Vector2, ramp: String) -> void:
+	c.form(c.ellipse(middle, radii), ramp, 2, 3)
+
+
+# --- The shop --------------------------------------------------------------------------------------------------------
+
+## The giant blind spirit: bandaged, its wrists held up where the two long chains end (10 px in from each side, at the
+## top), a band round its body where the short chain goes to the floor, its tail clear of the ground.
+func _chained_spirit(c: Canvas) -> void:
+	c.grounded = false
+	# The arms, behind the body.
+	c.form(c.limb([Vector2(31, 46), Vector2(20, 40), Vector2(12, 24), Vector2(10, 11)], [8.0, 6.0, 4.5, 3.5]),
+			"Witch white", 2, 3, -1)
+	c.form(c.limb([Vector2(59, 46), Vector2(70, 40), Vector2(78, 24), Vector2(80, 11)], [8.0, 6.0, 4.5, 3.5]),
+			"Witch white", 2, 3, -1)
+	for x: float in [10.0, 80.0]:
+		for finger: int in 3:
+			c.form(c.limb([Vector2(x, 8), Vector2(x + (finger - 1) * 4.0, 2.5 if finger == 1 else 4.0)], [2.0, 1.0]),
+					"Witch white", 0, 1, -1)
+		var cuff: PackedByteArray = c.rect(Rect2(x - 6, 12, 12, 6))
+		c.form(cuff, "Neutral", 1, 3, -1)
+		c.patch(c.rect(Rect2(x - 2, 13, 3, 3)), "Neutral dark")
+	var body: PackedByteArray = c.polygon(c.curve([Vector2(45, 33), Vector2(30, 39), Vector2(23, 53), Vector2(21, 68),
+			Vector2(28, 80), Vector2(40, 84), Vector2(45, 89), Vector2(56, 95), Vector2(68, 90), Vector2(59, 89),
+			Vector2(56, 83), Vector2(66, 76), Vector2(69, 63), Vector2(65, 49), Vector2(58, 38), Vector2(45, 33)]))
+	c.form(body, "Witch white", 3, 9)
+	# Folds and the purple of the spirit at its hem.
+	for fold: PackedVector2Array in [PackedVector2Array([Vector2(33, 56), Vector2(30, 68), Vector2(34, 76)]),
+			PackedVector2Array([Vector2(56, 55), Vector2(60, 66), Vector2(57, 74)]),
+			PackedVector2Array([Vector2(45, 72), Vector2(46, 82), Vector2(52, 88)])]:
+		c.line(c.curve(fold), "Witch white dark", body)
+	c.patch(c.polygon([Vector2(40, 84), Vector2(48, 82), Vector2(55, 89), Vector2(70, 89), Vector2(56, 96),
+			Vector2(46, 91)]), "Witch purple base", body)
+	c.patch(c.polygon([Vector2(52, 90), Vector2(70, 88), Vector2(57, 95)]), "Witch purple shadow", body)
+	# The band that holds the short chain.
+	var wrap: PackedByteArray = c.overlap(body, c.polygon([Vector2(20, 46), Vector2(70, 61), Vector2(70, 67),
+			Vector2(20, 52)]))
+	c.form(wrap, "Bakery warm", 1, 8, 1)
+	c.line([Vector2(24, 50), Vector2(44, 56), Vector2(66, 63)], "Bakery warm shadow", wrap)
+	var band: PackedByteArray = Canvas.overlap(body, Canvas.cut(c.ellipse(Vector2(45, 72), Vector2(34, 10)),
+			c.ellipse(Vector2(45, 69), Vector2(34, 10))))
+	c.form(band, "Neutral", 1, 8)
+	c.form(Canvas.cut(c.ellipse(Vector2(26, 80), Vector2(4, 4.5)), c.ellipse(Vector2(26, 80), Vector2(1.6, 2))),
+			"Neutral", 1, 1)
+	# The bowed head.
+	var head: PackedByteArray = c.ellipse(Vector2(45, 25), Vector2(16, 17))
+	c.form(head, "Witch white", 3, 7)
+	var bandage: PackedByteArray = Canvas.overlap(head, c.polygon([Vector2(28, 17), Vector2(62, 21), Vector2(62, 30),
+			Vector2(28, 27)]))
+	c.form(bandage, "Bakery warm", 1, 6, 1)
+	c.line([Vector2(30, 23), Vector2(45, 22), Vector2(60, 28)], "Bakery warm shadow", bandage)
+	c.line([Vector2(33, 19), Vector2(52, 26)], "Bakery warm shadow", bandage)
+	c.form(c.limb([Vector2(61, 24), Vector2(66, 31), Vector2(64, 40)], [2.2, 1.8, 1.0]), "Bakery warm", 1, 1)
+	c.line([Vector2(41, 35), Vector2(44, 34), Vector2(48, 35)], "Witch purple shadow")
+	c.stamp(Vector2i(43, 11), [".oo.", "oLBo", "oBBo", ".oo."], {"o": "Witch purple dark", "L": "Witch purple light",
+			"B": "Witch purple base"})
+
+
+## Links seen flat (a ring) and from the side (a bar) by turns, as long as the canvas.
+func _chain(c: Canvas) -> void:
+	c.grounded = false
+	var middle: float = c.size.x * 0.5
+	var y: float = -2.0
+	while y < c.size.y:
+		var ring: PackedByteArray = Canvas.cut(c.ellipse(Vector2(middle, y + 6), Vector2(middle - 0.5, 6)),
+				c.ellipse(Vector2(middle, y + 6), Vector2(middle - 2.7, 3.4)))
+		c.form(ring, "Neutral", 1, 2)
+		c.form(c.rect(Rect2(floorf(middle) - 1, y + 9.5, 3 if c.size.x % 2 == 1 else 2, 7)), "Neutral", 1, 1, -1)
+		y += 14.0
+
+
+## What the shop's long chains hang from, since open biomes have no ceiling: a root coming out of the dark with a ring
+## under it. The chain starts at the bottom centre.
+func _chain_root_end(c: Canvas) -> void:
+	c.grounded = false
+	# Thick at the top edge: it goes on up into the dark.
+	c.form(c.limb([Vector2(30, -3), Vector2(28, 6), Vector2(23, 11), Vector2(21, 18)], [2.6, 2.2, 2.4, 3.0]), "Earth", 1,
+			2, -1)
+	c.form(c.limb([Vector2(13, -3), Vector2(16, 5), Vector2(17, 12), Vector2(20, 21)], [6.0, 4.6, 4.2, 4.6]), "Earth", 2, 4)
+	c.form(c.limb([Vector2(18, 17), Vector2(12, 19), Vector2(10, 25), Vector2(12, 29)], [2.4, 1.8, 1.2, 0.5]), "Earth", 1,
+			2, -1)
+	c.form(c.limb([Vector2(23, 16), Vector2(28, 19), Vector2(28, 24)], [2.0, 1.4, 0.5]), "Earth", 1, 2)
+	c.form(c.blob(Vector2(20.5, 21), Vector2(4.5, 3.5), 0.08, 4), "Earth", 1, 3)
+	c.line([Vector2(14, 1), Vector2(16, 7), Vector2(15, 12), Vector2(19, 18)], "Earth dark")
+	c.form(Canvas.cut(c.ellipse(Vector2(20, 28.5), Vector2(3.8, 5)), c.ellipse(Vector2(20, 28.5), Vector2(1.4, 2.6))),
+			"Neutral", 1, 2)
