@@ -405,14 +405,6 @@ func _test_tiles() -> FloorTileSet:
 	group.tiles = base
 	var groups: Array[FloorTileGroup] = [group]
 	tiles.groups = groups
-	# The lip: a bright band on the drawing's bottom row, the one at the drop.
-	var lip: SceneryArt = _tile(&"test_lip", Color(0, 0, 0, 0), Color.TRANSPARENT, true, 4)
-	var image := Image.create_empty(32, 32, false, Image.FORMAT_RGBA8)
-	image.fill(Color(0, 0, 0, 0))
-	image.fill_rect(Rect2i(0, 24, 32, 8), Color(0.95, 0.75, 0.3))
-	image.fill_rect(Rect2i(0, 20, 8, 4), Color(0.95, 0.75, 0.3))
-	lip.texture = ImageTexture.create_from_image(image)
-	tiles.lip = lip
 	var overlays: Array[SceneryArt] = [_tile(&"test_moss", Color.TRANSPARENT, Color(0.3, 0.8, 0.4), true, 5)]
 	tiles.overlays = overlays
 	tiles.overlay_chance = 0.12

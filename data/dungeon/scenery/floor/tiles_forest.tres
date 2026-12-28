@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="FloorTileSet" format=3]
+
+[ext_resource type="Script" path="res://features/dungeon/data_types/floor_tile_set.gd" id="set"]
+[ext_resource type="Script" path="res://features/dungeon/data_types/scenery_art.gd" id="art"]
+[ext_resource type="Script" path="res://features/dungeon/data_types/floor_tile_group.gd" id="group"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/floor/group_warm.tres" id="r0"]
+
+[resource]
+script = ExtResource("set")
+groups = Array[ExtResource("group")]([ExtResource("r0")])
+tiles_per_room = 4
+overlay_chance = 0.0
+patch_a_coverage = 0.0
+patch_b_coverage = 0.0
+infection_share = 0.2

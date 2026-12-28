@@ -29,6 +29,16 @@ var has_boss: bool = false
 var boss_at: Vector2 = Vector2.ZERO
 
 
+## What the colours of the floor's drawings are multiplied by in this room (biome and room).
+func floor_brightness() -> float:
+	return (biome.floor_brightness if biome != null else 1.0) * (layout.floor_brightness if layout != null else 1.0)
+
+
+## The same for the low walls, columns and gates ([method SceneryLook.set_brightness]).
+func wall_brightness() -> float:
+	return (biome.wall_brightness if biome != null else 1.0) * (layout.wall_brightness if layout != null else 1.0)
+
+
 ## The infection (0 clean, 1 light, 2 heavy) of the piece standing at [param at]: pass it to
 ## [method SceneryArt.texture_at].
 func infection_at(at: Vector2) -> int:

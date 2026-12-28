@@ -97,7 +97,7 @@ room sections in [dungeon/sections/README.md](dungeon/sections/README.md).
 ## `dungeon/scenery/`, `night_shift/`, `story/`
 
 - `dungeon/biomes/` has one `DungeonBiome` per file: which look, floor, walls and gates a depth uses, and how infected it is.
-- `dungeon/scenery/` holds the dungeon's drawings: gates and floor tiles in groups, one `SceneryArt` per piece.
+- `dungeon/scenery/` holds the dungeon's drawings: gates and floor tiles in groups, one `SceneryArt` per piece; `floor/tiles_<biome>.tres` is each biome's floor (tiles, patches, light shafts).
 - `dungeon/scenery/edge_fog_settings.tres` is the fog over the edge walls.
 - `night_shift/pastry_time_settings.tres` holds the default bake, drain and jinx grace, feedback and sounds.
 - It also holds the song stems and the jingle.

@@ -319,4 +319,6 @@ func _rebuild() -> void:
 		actor.label_font_size = 46
 		actor.position = _home_offset(i)
 		_actors_root.add_child(actor)
+		if not Engine.is_editor_hint():
+			GroundShadow.attach(actor)
 		_actors.append(actor)

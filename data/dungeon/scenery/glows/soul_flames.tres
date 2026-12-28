@@ -9,6 +9,7 @@ script = ExtResource("1")
 id = &"soul_flames"
 halo = ExtResource("2")
 pool = ExtResource("3")
+show_pool = true
 frames = 4
 motion = 1
 seconds = 0.2

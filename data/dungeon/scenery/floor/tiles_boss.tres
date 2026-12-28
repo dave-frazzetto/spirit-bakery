@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="FloorTileSet" format=3]
+
+[ext_resource type="Script" path="res://features/dungeon/data_types/floor_tile_set.gd" id="set"]
+[ext_resource type="Script" path="res://features/dungeon/data_types/scenery_art.gd" id="art"]
+[ext_resource type="Script" path="res://features/dungeon/data_types/floor_tile_group.gd" id="group"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/floor/group_mossy.tres" id="r0"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/sunlit/sunlit_moss_patch.tres" id="r1"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/sunlit/sunlit_soil_patch.tres" id="r2"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/sunlit/sunlit_moss_fill.tres" id="r3"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/sunlit/sunlit_soil_fill.tres" id="r4"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/sunlit/sunlit_light_shaft.tres" id="r5"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/sunlit/sunlit_light_shaft_edge_left.tres" id="r6"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/sunlit/sunlit_light_shaft_edge_right.tres" id="r7"]
+
+[resource]
+script = ExtResource("set")
+groups = Array[ExtResource("group")]([ExtResource("r0")])
+tiles_per_room = 4
+overlays = Array[ExtResource("art")]([ExtResource("r1"), ExtResource("r2")])
+overlay_chance = 0.05
+patch_a = Array[ExtResource("art")]([ExtResource("r3")])
+patch_b = Array[ExtResource("art")]([ExtResource("r4")])
+patch_a_coverage = 0.28
+patch_b_coverage = 0.1
+patch_radius = Vector2(0.8, 2.6)
+patch_ragged = 0.6
+shaft = ExtResource("r5")
+shaft_edge_left = ExtResource("r6")
+shaft_edge_right = ExtResource("r7")
+shaft_spacing = 11.0
+shaft_width = 2
+shaft_slant = 0.7
+infection_share = 0.45

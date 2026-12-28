@@ -98,36 +98,67 @@ func test_is_covered_needs_the_whole_square() -> void:
 func test_a_set_without_drawings_touches_nothing() -> void:
 	var tiles := FloorTileSet.new()
 	tiles.groups = [_group([_art(false), null])]
-	tiles.lip = _art(false)
-	tiles.overlays = [_art(false)]
+	tiles.patch_a = [_art(true)]
+	tiles.overlays = [_art(true)]
 	var patch: GroundPatch = _patch()
 	var before: Material = patch.material_override
 	var dressing := FloorDressing.new()
 	add_child_autofree(dressing)
 	dressing.apply([patch], tiles, 3)
 	assert_true(tiles.is_empty())
-	assert_false(dressing.is_active())
+	assert_false(dressing.has_base())
 	assert_same(patch.material_override, before)
-	assert_eq(dressing.get_child_count(), 0)
 
 
 func test_a_drawn_set_dresses_the_floor_and_clear_restores_it() -> void:
 	var tiles := FloorTileSet.new()
 	tiles.groups = [_group([_art(true), _art(true)])]
-	tiles.lip = _art(true)
+	tiles.patch_a = [_art(true)]
+	tiles.patch_b = [_art(true)]
 	tiles.overlays = [_art(true)]
 	tiles.overlay_chance = 1.0
+	tiles.shaft = _art(true)
+	tiles.shaft_edge_left = _art(true)
+	tiles.shaft_edge_right = _art(true)
 	var patch: GroundPatch = _patch()
 	var before: Material = patch.material_override
 	var dressing := FloorDressing.new()
 	add_child_autofree(dressing)
-	dressing.apply([patch], tiles, 3)
-	assert_true(dressing.is_active())
-	assert_ne(patch.material_override, before)
-	assert_eq(dressing.get_child_count(), 2, "one lip mesh, one overlay mesh")
+	dressing.apply([patch], tiles, 3, 0.5)
+	assert_true(dressing.has_base())
+	assert_same(patch.material_override, dressing.get_material())
+	assert_eq(dressing.get_material().get_shader_parameter(&"brightness"), 0.5)
+	assert_gt(int(dressing.get_material().get_shader_parameter(&"shaft_layer")), -1)
 	dressing.clear()
-	assert_false(dressing.is_active())
+	assert_false(dressing.has_base())
 	assert_same(patch.material_override, before)
+
+
+func test_overlays_never_touch_each_other() -> void:
+	var taken: Array[Vector2i] = []
+	for y: int in 12:
+		for x: int in 12:
+			if FloorTilePlan.lone_overlay(Vector2i(x, y), 9, 2, 0.4) >= 0:
+				taken.append(Vector2i(x, y))
+	assert_gt(taken.size(), 0)
+	for cell: Vector2i in taken:
+		for other: Vector2i in taken:
+			var apart: Vector2i = (cell - other).abs()
+			assert_true(cell == other or maxi(apart.x, apart.y) > 1, "%s and %s" % [cell, other])
+
+
+func test_patches_are_the_same_for_a_seed_and_differ_by_kind() -> void:
+	var floors: Array[Rect2] = _rects([Rect2(0, 0, 12, 10)])
+	var first: Array[Vector4] = FloorTilePlan.patches(floors, 4, 0, 0.3, Vector2(1, 2))
+	assert_gt(first.size(), 0)
+	assert_eq(first, FloorTilePlan.patches(floors, 4, 0, 0.3, Vector2(1, 2)))
+	assert_ne(first, FloorTilePlan.patches(floors, 4, 1, 0.3, Vector2(1, 2)))
+	assert_ne(first, FloorTilePlan.patches(floors, 5, 0, 0.3, Vector2(1, 2)))
+	assert_eq(FloorTilePlan.patches(floors, 4, 0, 0.0, Vector2(1, 2)).size(), 0)
+	var blobs: Array[Vector4] = [Vector4(3, 3, 2, 1)]
+	assert_gt(FloorTilePlan.patch_value(Vector2(3, 3), blobs, 0.5), 0.5)
+	assert_almost_eq(FloorTilePlan.patch_value(Vector2(5, 3), blobs, 0.5), 0.5, 0.001)
+	assert_lt(FloorTilePlan.patch_value(Vector2(9, 3), blobs, 0.5), 0.5)
 
 
 func test_subset_is_distinct_sized_and_the_same_for_a_seed() -> void:

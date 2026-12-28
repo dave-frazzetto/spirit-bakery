@@ -21,8 +21,8 @@ const PIXELS_PER_METRE := 32
 @export var halo: Texture2D
 ## The pool of light on the floor, seen from above, a strip like [member halo].
 @export var pool: Texture2D
-## Shows the pool. Off for the props that still light the floor with a real light (`CosmeticProp.light_energy`): both
-## together are twice as bright. Turn it on once the floor no longer takes light.
+## Shows the pool. The dungeon's floor is unlit, so a prop's real light (`CosmeticProp.light_energy`, for the cave rock)
+## never doubles it.
 @export var show_pool: bool = false
 ## Frames in each strip.
 @export_range(1, 8) var frames: int = 1

@@ -15,6 +15,8 @@
 [node name="PrologueRoom" type="Node3D"]
 script = ExtResource("1_room")
 light_scale = 0.35
+floor_brightness = 0.7
+wall_brightness = 0.7
 
 [node name="Spawn" type="Marker3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 4)

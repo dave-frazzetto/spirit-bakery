@@ -20,6 +20,8 @@ const _CHANCE_SALT := 2
 const _PICK_SALT := 3
 const _GROUP_SALT := 4
 const _SUBSET_SALT := 5
+const _PATCH_SALT := 6
+const _INFECTION_SALT := 7
 const _MASK := 0xffffffff
 ## Slack for rects whose edges should meet but went through a transform.
 const _EPSILON := 0.001
@@ -63,6 +65,63 @@ static func overlay(cell: Vector2i, seed_value: int, count: int, chance: float) 
 	if count <= 0 or float(_mix(cell, seed_value, _CHANCE_SALT)) / float(_MASK + 1) >= chance:
 		return -1
 	return _mix(cell, seed_value, _PICK_SALT) % count
+
+
+## [method overlay], but never on two squares that touch: the one with the smaller number keeps its own.
+static func lone_overlay(cell: Vector2i, seed_value: int, count: int, chance: float) -> int:
+	var pick: int = overlay(cell, seed_value, count, chance)
+	if pick < 0:
+		return -1
+	var own: int = _mix(cell, seed_value, _CHANCE_SALT)
+	for y: int in range(-1, 2):
+		for x: int in range(-1, 2):
+			var other := cell + Vector2i(x, y)
+			if other == cell or overlay(other, seed_value, count, chance) < 0:
+				continue
+			var theirs: int = _mix(other, seed_value, _CHANCE_SALT)
+			if theirs < own or theirs == own and (x < 0 or x == 0 and y < 0):
+				return -1
+	return pick
+
+
+## The ellipses (x, y = centre in world x, z; z, w = half sizes) of one kind of floor patch: enough to cover about
+## [param coverage] of the floor, each a middle one with a smaller one hanging off it. [param kind] tells the kinds of a
+## room apart. The same floor and seed always give the same ones.
+static func patches(floors: Array[Rect2], seed_value: int, kind: int, coverage: float, radius: Vector2) -> Array[Vector4]:
+	var found: Array[Vector4] = []
+	var all: Array[Vector2i] = cells(floors)
+	if all.is_empty() or coverage <= 0.0:
+		return found
+	all.sort()
+	var middle: float = maxf((radius.x + radius.y) * 0.5, 0.1)
+	# A patch is its ellipse and about a third more from the smaller one.
+	var count: int = maxi(roundi(all.size() * coverage / (PI * middle * middle * 0.75 * 1.3)), 1)
+	for i: int in count:
+		var salt: int = _PATCH_SALT + kind * 16
+		var cell: Vector2i = all[_mix(Vector2i(i, 0), seed_value, salt) % all.size()]
+		var half := Vector2(lerpf(radius.x, radius.y, _unit(Vector2i(i, 1), seed_value, salt)), 0.0)
+		half.y = half.x * lerpf(0.5, 1.0, _unit(Vector2i(i, 2), seed_value, salt))
+		var at: Vector2 = Vector2(cell) + Vector2.ONE * 0.5
+		found.append(Vector4(at.x, at.y, half.x, half.y))
+		var turn: float = _unit(Vector2i(i, 3), seed_value, salt) * TAU
+		var off: Vector2 = at + Vector2(cos(turn) * half.x, sin(turn) * half.y)
+		found.append(Vector4(off.x, off.y, half.x * 0.6, half.y * 0.6))
+	return found
+
+
+## How far inside patches the point [param at] lies: above 0.5 inside, below outside, 0.5 on a border. The value
+## changes by 0.5 over [param soft] metres, so it can be sampled coarsely and cut sharply.
+static func patch_value(at: Vector2, blobs: Array[Vector4], soft: float) -> float:
+	var best: float = 0.0
+	for blob: Vector4 in blobs:
+		var away: float = Vector2((at.x - blob.x) / blob.z, (at.y - blob.y) / blob.w).length()
+		best = maxf(best, 0.5 + (1.0 - away) * minf(blob.z, blob.w) * 0.5 / soft)
+	return clampf(best, 0.0, 1.0)
+
+
+## Whether a square the biome infects shows it on the floor, for a [param share] of them.
+static func shows_infection(cell: Vector2i, seed_value: int, share: float) -> bool:
+	return _unit(cell, seed_value, _INFECTION_SALT) < share
 
 
 ## The world 1 m squares (by their north-west corner) that any floor overlaps, each once.
@@ -174,6 +233,11 @@ static func _filled(rects: Array[Rect2], xs: PackedInt32Array, ys: PackedInt32Ar
 
 static func _mm(value: float) -> int:
 	return roundi(value / _EPSILON)
+
+
+## [method _mix] as a number from 0 up to 1.
+static func _unit(cell: Vector2i, seed_value: int, salt: int) -> float:
+	return float(_mix(cell, seed_value, salt)) / float(_MASK + 1)
 
 
 ## A 32-bit integer mix of the square, the seed and a salt (no Object hash: the same room on every platform).

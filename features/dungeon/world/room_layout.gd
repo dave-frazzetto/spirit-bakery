@@ -11,6 +11,10 @@ const ENTRY_ROOM_NAME := &"EntryRoom"
 
 ## How bright the room is: scales the world's sun and ambient light while this room is loaded (1 = normal).
 @export_range(0.05, 2.0, 0.05) var light_scale: float = 1.0
+## The drawings are unlit, so the room dims them with these (times the biome's own brightness): the floor, and the walls
+## and gates. Characters are never dimmed.
+@export_range(0.05, 2.0, 0.01) var floor_brightness: float = 1.0
+@export_range(0.05, 2.0, 0.01) var wall_brightness: float = 1.0
 ## A stitched room names the gathering spot its sacrificial well replaces (a path inside this layout); empty = no well.
 ## A hand-made room leaves it empty: the map node's `well_spot` decides.
 @export var well_spot: NodePath

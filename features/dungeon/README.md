@@ -91,26 +91,43 @@ ADR `dungeon-scenery-is-flat-pixel-drawings-on-the-3d-ground-with-the-walls-kept
 3D, everything on it a flat drawing. Walls (`WallBlock`) are still authored and still stop the witch. A wall at the
 floor's edge is not drawn (`drawn = false`): dark **fog** lies over it and fades out over the floor, never out over the
 pit (`logic/EdgeFogPlan`, `world/EdgeFog`, `data/dungeon/scenery/edge_fog_settings.tres`: reach, density, wisps). A wall
-with floor on every side (a pillar, the wall between two joined sections) is drawn as flat pieces, see "Inner walls and
-giant pillars" below. Doors are **gates**
+with floor on every side (a pillar, the wall between two joined sections) is drawn as flat pieces, see "Low walls and
+giant columns" below. Doors are **gates**
 (`world/GateView`, `gate_set.tres`: closed and open). Every door stands on the far wall and faces the camera, so there is
 one view (ADR `dungeon-doors-stand-on-the-far-wall-and-face-the-camera`; the section lint, the plan check and the layout
-check reject any other). The floor is **tiled** (`logic/FloorTilePlan`, `world/FloorDressing`): `floor_tile_set.tres` holds groups of 1 m tiles (grey
-stone, cold stone, warm earth); each room takes one group from its seed and `tiles_per_room` of its tiles. `own_light`
-is the share of a tile shown in its own colours whatever the room's purple light. With nothing drawn the floor is the
-flagstones.
+check reject any other).
 
-**Inner walls and giant pillars** (ADR `inner-walls-are-flat-drawn-pieces-and-big-blocks-are-giant-pillars-that-turn-see-through`):
-`logic/InnerWallPlan` lays the walls out in 0.5 m squares, `world/InnerWalls` draws their top, front and two sides from
-`data/dungeon/scenery/inner_wall_set.tres` (`InnerWallSet`: the drawings, the pillars' height and darkening, `short_share`). A
-block 1.5 m or more wide and deep is a giant pillar: a solid foot and a shaft past the top of the view, which turns
-see-through while it hides the witch, a fighter, or a near enemy, gathering spot, feature or door (`logic/SeeThroughRule`,
-`world/PillarSight`, `data/dungeon/see_through_settings.tres`). `tools/rooms/inner_walls_probe.gd` photographs them
-(`?part=rooms`, `walls`, `sight`, `fights`, `one`, `short`, `other`).
+**The floor** (`logic/FloorTilePlan`, `world/FloorDressing`, `floor_tiles.gdshader`) is one unlit surface per room, from the
+biome's `FloorTileSet` (`data/dungeon/scenery/floor/tiles_{forest,caves,sunlit,boss}.tres`), seeded from the floor's shape:
+a room takes one group and `tiles_per_room` of its 1 m tiles; over them lie hard-edged patches of other ground (`patch_a`,
+`patch_b`: pale blue stone in the caves, light moss and soil in the sunlit depths), small single drawings (`overlays`, never
+two side by side) and slanting light shafts blended over it all. Of the squares the parasite takes, `infection_share` shows
+an infected tile. With nothing drawn the floor is the flagstones.
 
-The wall and pillar pieces are drawn by script (`tools/art/build_inner_walls.gd`); the twelve floor tiles were retouched
-by hand. Whose each drawing is comes from `tools/art/claude_art.txt`, and how to swap one is in
-[tools/art/README.md](../../tools/art/README.md). Every drawing uses only the palette
+**Unlit, with a brightness.** Floor, gates and walls show their own colours whatever the light. What dims them is the
+biome's `floor_brightness` / `wall_brightness` times the room's (`RoomLayout`, the prologue is darker):
+`SceneryContext.floor_brightness()` / `wall_brightness()`, and `SceneryLook.set_brightness(node, value)` for drawn meshes.
+`scenery.gdshader` also has `fade` (1 drawn, 0 gone, dithered) for a `FightFader`. Characters are never dimmed; the room's
+`light_scale` reaches only what is still lit (the cave rock).
+
+**Ground shadows** (`core/world/GroundShadow`): `GroundShadow.attach(thing, width_m)` puts the closest of five hard-edged
+drawings under anything whose origin is at its foot; it stays on the ground while the thing hops, and hides and fades with
+it. The witch, Obi, enemies, gathering spots, props, the centrepiece and the well have one.
+
+**Low walls and giant columns** (ADR `inner-walls-are-flat-drawn-pieces-and-big-blocks-are-giant-pillars-that-turn-see-through`
+for the see-through rule; its box-shaped pieces are gone): every drawing is a flat cut-out facing the camera
+(`world/InnerWalls`), laid out by the node-free `logic/InnerWallPlan`. A wall inside the room is a row of pieces along x
+(seeded variants, overlapping) and one narrow piece per 0.5 m along z; two walls back to back are one row; walls on the
+**far edge** of the floor get a row too (side and near edges stay open), with gaps at gates. A block 1.5 m or more wide
+and deep is a giant column: foot, shafts stacked on it to past the view, a second trunk behind, upright, one infection for
+the whole column, and a round collision inside the block's square (the 2 m blocks take the wide drawings). Stretches of
+wall (about 2 m) and whole columns turn see-through while they hide the witch, a fighter, or a near enemy, gathering spot,
+feature or door (`logic/SeeThroughRule`, `world/PillarSight`, `data/dungeon/see_through_settings.tres`). Each biome names
+its drawings and placement numbers in an `InnerWallSet` (`data/dungeon/scenery/*/*_walls.tres`).
+`tools/rooms/inner_walls_probe.gd` photographs them (`?part=rooms`, `walls`, `sight`, `fights`, `one`, `short`, `other`).
+
+The twelve floor tiles were retouched by hand. Whose each drawing is comes from `tools/art/claude_art.txt`, and how to swap
+one is in [tools/art/README.md](../../tools/art/README.md). Every drawing uses only the palette
 `concept_art/color_palette/spirit-bakery.gpl` (the report warns otherwise).
 
 To replace a drawing:
@@ -121,16 +138,14 @@ To replace a drawing:
    `assets/art/dungeon/{gates,floor,walls,props}/`).
 3. Only for a `missing` one: set it as `texture` on the listed resource in the Inspector. No code.
 
-A drawing keeps its own pixel size (it is never scaled, base floor tiles excepted). Art on the platform is a flat, unlit pixel sprite in the 3D
+A drawing keeps its own pixel size (it is never scaled, floor tiles excepted). Art on the platform is a flat, unlit pixel sprite in the 3D
 world: light painted from the top left, no mirroring once each side is drawn, glows are sprites, characters never tinted
 to fit a room (ADR `dungeon-art-on-the-platform-is-flat-unlit-pixel-sprites-in-the-3d-world`, which also lists what is exempt
-and what is still to be brought over). The floor lip is drawn for the
-**south** edge (the bottom row at the drop) and rotated for the others. `tools/rooms/dungeon_scenery_probe.gd`
+and what is still to be brought over). `tools/rooms/dungeon_scenery_probe.gd`
 photographs the fog, the gates and the floor groups (tools/web_shots, `?part=room`, `edge`, `gates`, `floors`, `misc`).
 
 **Glows** (ADR `glows-are-stepped-additive-sprites-that-skip-shielded-drawings`): a `GlowSprite` (`core/world`) with a `GlowLook` of
-`data/dungeon/scenery/glows/`: a halo, and a pool on the floor when `show_pool` is on (off for the props that still have a
-real light). A prop takes its own from `CosmeticProp.glow`, the gates from `gate_set.tres`, the campfire, the cauldron and
+`data/dungeon/scenery/glows/`: a halo, and a pool on the floor when `show_pool` is on. A prop takes its own from `CosmeticProp.glow`, the gates from `gate_set.tres`, the campfire, the cauldron and
 the pentagram from their scripts; the edge room's lamps carry theirs in the scene. Sprites with `glow_proof` (characters,
 lamps, centrepieces) are never tinted. Stand-in strips: `tools/art/build_glows.gd`. Screenshots: `tools/rooms/glow_probe.gd`
 (`?part=edge`, `rooms`, `final`, `prologue`, `home`).

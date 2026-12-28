@@ -187,6 +187,8 @@ func _ready() -> void:
 	# No glow tints a character (enemies set it themselves).
 	_witch.get_visual().glow_proof = true
 	_obi.get_visual().glow_proof = true
+	GroundShadow.attach(_witch.get_visual())
+	GroundShadow.attach(_obi.get_visual())
 	if _environment != null and _environment.environment != null:
 		# A copy: room light scaling must not change the scene's shared Environment resource.
 		_environment.environment = _environment.environment.duplicate() as Environment
@@ -751,7 +753,7 @@ func get_floor_dressing() -> FloorDressing:
 func set_floor_tiles(tiles: FloorTileSet) -> void:
 	floor_tiles = tiles
 	if _layout != null and _floor_dressing != null:
-		_floor_dressing.apply(_floor_patches(), floor_tiles, _scenery_seed)
+		_dress_floor(_floor_patches())
 		_show_laid_patches()
 
 
@@ -1266,7 +1268,7 @@ func _collect_props(node: Node) -> void:
 	var wall := node as WallBlock
 	if wall != null and not wall.drawn:
 		return
-	if node is Pentagram or node is GroundPatch or node is WorldEnemy or node is Camera3D \
+	if node is Pentagram or node is GroundPatch or node is GroundShadow or node is WorldEnemy or node is Camera3D \
 			or node is Marker3D and not node is FeatureSpot:
 		return
 	var as_3d := node as Node3D
@@ -1279,8 +1281,8 @@ func _collect_props(node: Node) -> void:
 
 
 func _collect_candidates(node: Node, prop: int) -> void:
-	# A glow hides nothing.
-	if node is GlowSprite:
+	# A glow or a shadow hides nothing.
+	if node is GlowSprite or node is GroundShadow:
 		return
 	var geometry := node as GeometryInstance3D
 	if geometry != null and geometry.is_inside_tree() and (node is MeshInstance3D or node is SpriteBase3D or node is Label3D):
@@ -1459,6 +1461,7 @@ func warm_up_effects() -> Array[Material]:
 	mesh.global_basis = _camera.global_basis
 	kept.append(mist)
 	kept.append_array(SceneryLook.warm_up(_warm_up_holder, at, _camera.global_basis))
+	kept.append_array(GroundShadow.warm_up(_warm_up_holder, at, _camera.global_basis))
 	kept.append_array(GlowSprite.warm_up(_warm_up_holder, at, _camera.global_basis))
 	kept.append_array(BiomeAir.warm_up(_warm_up_holder, at, _camera.global_basis))
 	kept.append_array(ForegroundShapes.warm_up(_warm_up_holder, at, _camera.global_basis))
@@ -1736,8 +1739,6 @@ func _build_scenery() -> void:
 	for patch: GroundPatch in patches:
 		floors.append(_patch_rect(patch))
 	_scenery_seed = _rects_seed(floors)
-	_floor_dressing.apply(patches, floor_tiles, _scenery_seed)
-	_show_laid_patches()
 	var walls: Array[Rect2] = []
 	var blocks: Array[WallBlock] = []
 	for found: Node in _layout.find_all(WallBlock):
@@ -1748,8 +1749,12 @@ func _build_scenery() -> void:
 		var box := AABB(Vector3(-wall.size.x * 0.5, 0.0, -wall.size.z * 0.5), wall.size)
 		walls.append(_xz_rect(wall.global_transform * box))
 	_scenery_context = _make_scenery_context(floors, walls.duplicate())
+	_dress_floor(patches)
+	_show_laid_patches()
 	if edge_fog != null:
 		_build_walls_and_fog(blocks, walls, floors)
+	_dim_scenery()
+	_add_ground_shadows()
 	if _scenery_context == null:
 		return
 	_air.build(_scenery_context)
@@ -1757,6 +1762,40 @@ func _build_scenery() -> void:
 	_clusters.build(_scenery_context)
 	_floor_edge.build(_scenery_context)
 	_boss_gloom.build(_scenery_context)
+
+
+## The drawn floor under [param patches], at the room's brightness and with its share of the parasite.
+func _dress_floor(patches: Array[GroundPatch]) -> void:
+	var context: SceneryContext = _scenery_context
+	_floor_dressing.apply(patches, floor_tiles, _scenery_seed,
+			context.floor_brightness() if context != null else 1.0,
+			context.infection_at if context != null else Callable())
+
+
+## Gates and walls are unlit drawings: the biome and the room dim them ([method SceneryContext.wall_brightness]).
+func _dim_scenery() -> void:
+	if _scenery_context == null:
+		return
+	var value: float = _scenery_context.wall_brightness()
+	for door: ExitDoor in _doors:
+		if door.get_gate_view() != null:
+			SceneryLook.set_brightness(door.get_gate_view(), value)
+	SceneryLook.set_brightness(_inner_walls, value)
+
+
+## A shadow under everything that stands in the room. The enemies, the witch and Obi bring their own.
+func _add_ground_shadows() -> void:
+	var standing: Array[Node] = []
+	standing.append_array(_spots)
+	standing.append_array([_centrepiece, _well])
+	standing.append_array(_layout.find_all(PlaceholderBillboard).filter(func(node: Node) -> bool:
+			return node.is_in_group(FightFader.DECOR_GROUP)))
+	for thing: Node in standing:
+		var node := thing as Node3D
+		# A shadow lies on the floor: not under a thing that hangs or sits high up.
+		if node != null and node.global_position.y < 0.3:
+			var billboard := node as PlaceholderBillboard
+			GroundShadow.attach(node, billboard.block_size.x * billboard.art_scale if billboard != null else 1.2)
 
 
 ## Null without a biome.

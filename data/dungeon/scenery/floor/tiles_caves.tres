@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="FloorTileSet" format=3]
+
+[ext_resource type="Script" path="res://features/dungeon/data_types/floor_tile_set.gd" id="set"]
+[ext_resource type="Script" path="res://features/dungeon/data_types/scenery_art.gd" id="art"]
+[ext_resource type="Script" path="res://features/dungeon/data_types/floor_tile_group.gd" id="group"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/floor/group_grey.tres" id="r0"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/caves/caves_cracks.tres" id="r1"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/floor/floor_cold_1.tres" id="r2"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/floor/floor_cold_2.tres" id="r3"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/floor/floor_cold_3.tres" id="r4"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/floor/floor_cold_4.tres" id="r5"]
+
+[resource]
+script = ExtResource("set")
+groups = Array[ExtResource("group")]([ExtResource("r0")])
+tiles_per_room = 4
+overlays = Array[ExtResource("art")]([ExtResource("r1")])
+overlay_chance = 0.05
+patch_a = Array[ExtResource("art")]([ExtResource("r2"), ExtResource("r3"), ExtResource("r4"), ExtResource("r5")])
+patch_a_coverage = 0.3
+patch_b_coverage = 0.0
+patch_radius = Vector2(1.2, 3.2)
+infection_share = 0.2
