@@ -40,8 +40,10 @@ func _draw_all() -> void:
 	piece("floor/boss_growth_flat_tendril_2", Vector2i(64, 32), _tendril_right, false)
 	piece("floor/boss_growth_flat_tendril_3", Vector2i(64, 32), _tendril_front_left, false)
 	piece("floor/boss_growth_flat_tendril_4", Vector2i(64, 32), _tendril_front_right, false)
-	piece("props/boss_dead_bird_1", Vector2i(32, 15), _dead_crane, true, _bird_red(Vector2(12, 10)))
-	piece("props/boss_dead_bird_2", Vector2i(30, 15), _dead_longtail, true, _bird_red(Vector2(15, 10)))
+	piece("props/boss_dead_bird_1", Vector2i(41, 16), _dead_crane, true,
+			_bird_red(Vector2(11, 11), [Rect2(19, 0, 22, 16)]))
+	piece("props/boss_dead_bird_2", Vector2i(42, 16), _dead_longtail, true,
+			_bird_red(Vector2(21, 10), [Rect2(27, 0, 15, 16), Rect2(0, 0, 9, 16), Rect2(23, 0, 4, 5)]))
 	piece("features/pentagram_dormant", Vector2i(PENTAGRAM_SIDE, PENTAGRAM_SIDE), _pentagram.bind(false), false)
 	piece("features/pentagram_active", Vector2i(PENTAGRAM_SIDE, PENTAGRAM_SIDE), _pentagram.bind(true), false)
 	piece("foreground/boss_foreground_growth_left", Vector2i(96, 128), _fore_left, false)
@@ -176,63 +178,58 @@ func _tendril_front_right(c: Canvas) -> void:
 
 
 # --- Dead birds: the grey wader and the long tail of sunlit.gd's flying ones -----------------------------------------
+# Both lie with the head to the right, a few big shapes each, so the bird reads at true size.
 
-func _bird_red(at: Vector2) -> Parasite.Options:
+## The red stays on the body: [param clear] keeps the head, the neck and whatever else names the bird.
+func _bird_red(at: Vector2, clear: Array[Rect2]) -> Parasite.Options:
 	var options := Parasite.Options.new()
 	options.heavy_at = at
 	options.light_at = at
-	options.growth_scale = 0.45
+	options.growth_scale = 0.55
 	options.growths = 0
-	options.cover = 0.25
+	options.cover = 0.45
 	options.eye = Parasite.Eye.NEVER
+	options.keep_clear = clear
 	return options
 
 
-## Lying on its side: one wing stuck up stiff with its feathers apart, the long neck stretched along the ground, the legs
-## straight out behind.
+## A closed eye: a small lid curving down.
+func _closed_eye(c: Canvas, at: Vector2i) -> void:
+	c.dot(at.x, at.y, DARK)
+	c.dot(at.x + 1, at.y + 1, DARK)
+	c.dot(at.x + 2, at.y, DARK)
+
+
+## The wader: an oval body, one wing half raised and limp behind it, the long neck fallen in one S with the floor showing
+## under it, the beak flat on the ground, the two straight legs behind.
 func _dead_crane(c: Canvas) -> void:
-	c.line([Vector2(8, 11), Vector2(4, 9), Vector2(1, 9)], DARK)
-	c.line([Vector2(8, 13), Vector2(1, 13)], DARK)
-	c.dot(1, 9, "Moonlight yellow shadow")
-	c.dot(1, 13, "Moonlight yellow shadow")
-	var wing: PackedByteArray = c.polygon([Vector2(17, 9), Vector2(14, 5), Vector2(6, 1), Vector2(8, 4), Vector2(5, 4),
-			Vector2(8, 6.5), Vector2(6, 7.5), Vector2(11, 11)])
-	c.form(wing, "Neutral", 1, 2, -1)
-	c.form(c.polygon([Vector2(10, 9), Vector2(5, 11), Vector2(10, 13)]), "Neutral", 1, 1, -1)
-	c.form(c.ellipse(Vector2(13.5, 11), Vector2(6.5, 3.5)), "Neutral", 2, 2)
-	c.form(c.limb([Vector2(18, 11), Vector2(21, 9.5), Vector2(23, 11), Vector2(25, 12.5)], [1.8, 1.1, 1.0, 1.1]),
-			"Neutral", 1, 1)
-	c.form(c.ellipse(Vector2(25.5, 11.5), Vector2(2.8, 2.5)), "Neutral", 1, 1)
-	c.form(c.polygon([Vector2(27.5, 10.5), Vector2(31.5, 13.5), Vector2(27, 13.5)]), "Moonlight yellow", 1, 1)
-	c.line([Vector2(24, 11), Vector2(26, 11)], DARK)
-	# A second, limp wing over the flank.
-	var near: PackedByteArray = c.polygon([Vector2(17, 10), Vector2(11, 9), Vector2(7, 13.5), Vector2(10, 12.5),
-			Vector2(11, 14), Vector2(16, 13)])
-	c.form(near, "Neutral", 1, 1)
+	for y: float in [10.5, 13.5]:
+		c.form(c.limb([Vector2(9, y - 0.5), Vector2(2, y)], [0.6, 0.6]), "Neutral", 1, 1, -1)
+	c.form(c.polygon([Vector2(17, 9), Vector2(15, 4), Vector2(11, 1.2), Vector2(6, 1), Vector2(3.5, 2.5),
+			Vector2(4.5, 5), Vector2(8, 7.5), Vector2(11, 10)]), "Neutral", 2, 1)
+	# The neck behind the body, so it grows out of it.
+	c.form(c.limb([Vector2(17, 10), Vector2(21, 5), Vector2(24.5, 3.8), Vector2(26.5, 7), Vector2(28, 11),
+			Vector2(32, 12)], [1.6, 1.6, 1.6, 1.6, 1.6, 1.6]), "Neutral", 1, 1)
+	c.form(c.ellipse(Vector2(12, 11), Vector2(7.8, 4.2)), "Neutral", 2, 2)
+	c.form(c.ellipse(Vector2(31.5, 11.3), Vector2(3.5, 3.5)), "Neutral", 1, 1)
+	c.form(c.polygon([Vector2(34.5, 11), Vector2(39.5, 14), Vector2(39, 15), Vector2(34, 15)]), "Moonlight yellow",
+			1, 1)
+	_closed_eye(c, Vector2i(30, 11))
 
 
-## On its back: the legs curled up in the air, the head fallen aside, the two long tail feathers splayed.
+## The long tail: a plump body, the round head on the ground with its crest swept up clear of it, and the two long
+## feathers running from the body to their rounded flags.
 func _dead_longtail(c: Canvas) -> void:
-	c.form(c.limb([Vector2(10, 10), Vector2(6, 7), Vector2(4, 6)], [1.2, 0.6, 0.6]), "Neutral", 1, 1, -1)
-	c.form(c.ellipse(Vector2(3.5, 6), Vector2(2.8, 1.8), 25.0), "Neutral", 1, 1, -1)
-	c.form(c.limb([Vector2(10, 12), Vector2(6, 12.5), Vector2(4, 12.5)], [1.2, 0.6, 0.6]), "Neutral", 1, 1)
-	c.form(c.ellipse(Vector2(3.5, 12.5), Vector2(2.8, 1.7)), "Neutral", 1, 1)
-	# The legs, thin and stiff in the air, with curled toes.
-	for leg: Array in [[Vector2(13, 8), Vector2(12, 4), Vector2(10, 2), Vector2(9, 3)],
-			[Vector2(17, 8), Vector2(18, 4), Vector2(20, 2), Vector2(21, 3)]]:
-		c.line([leg[0], leg[1], leg[2]], "Neutral light")
-		c.line([leg[1], leg[1] + Vector2(leg[2].x - leg[1].x, -3)], "Neutral base")
-		c.line([leg[2], leg[3]], "Neutral base")
-	var body: PackedByteArray = c.ellipse(Vector2(15, 10.5), Vector2(6.5, 4.0))
-	c.form(body, "Neutral", 2, 2)
-	c.patch(c.ellipse(Vector2(14.5, 8), Vector2(4.5, 2.2)), "Witch white shadow", body)
-	var crest: PackedByteArray = c.polygon([Vector2(23, 10), Vector2(29, 7), Vector2(26, 11)])
-	c.form(Canvas.join(c.ellipse(Vector2(23, 11), Vector2(3.6, 3.3)), crest), "Neutral", 1, 1)
-	c.form(c.polygon([Vector2(24, 12.5), Vector2(29.5, 13), Vector2(24, 14.5)]), "Moonlight yellow", 1, 1)
-	c.line([Vector2(22, 10), Vector2(24, 10)], DARK)
-	var wing: PackedByteArray = c.polygon([Vector2(18, 10), Vector2(11, 11), Vector2(8, 14), Vector2(12, 13),
-			Vector2(13, 14.5), Vector2(20, 12.5)])
-	c.form(wing, "Neutral", 1, 1, -1)
+	for flag: Vector2 in [Vector2(4.5, 5), Vector2(4.5, 12.5)]:
+		# Shaft and flag as one shape, so no outline parts them.
+		var shaft: PackedByteArray = c.limb([Vector2(19, 10), Vector2(12, lerpf(10.0, flag.y, 0.7)), flag], [0.7, 0.7, 0.7])
+		c.form(Canvas.join(shaft, c.ellipse(flag, Vector2(3.6, 2.4), 18.0 if flag.y < 9.0 else -8.0)), "Neutral", 1, 1)
+	c.form(c.ellipse(Vector2(21.5, 10), Vector2(7.5, 5.0)), "Neutral", 2, 2)
+	# The crest first, so the head keeps its round outline in front of its root.
+	c.form(c.limb([Vector2(32, 9), Vector2(30, 3.5), Vector2(24.5, 1.8)], [1.9, 1.4, 0.5]), "Neutral", 1, 1)
+	c.form(c.ellipse(Vector2(32, 11), Vector2(4.2, 4.0)), "Neutral", 2, 1)
+	c.form(c.polygon([Vector2(35.5, 10.5), Vector2(40.5, 13), Vector2(35.5, 14.5)]), "Moonlight yellow", 1, 1)
+	_closed_eye(c, Vector2i(31, 10))
 
 
 # --- The pentagram, flat on the floor --------------------------------------------------------------------------------
