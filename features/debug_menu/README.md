@@ -29,6 +29,8 @@ Rules for every feature are in [CLAUDE.md](../../CLAUDE.md), the shared loop in 
 ## Dungeon tab
 
 - Max HP, and unlock the door today.
+- "New run at" forest (level 2), caves (4), sunlit depths (6) or boss room (7): a fresh game straight into a dungeon run
+  in a room of that level (`SceneRouter.KEY_SKIP_TO_LEVEL`).
 - On the live run: +10 bones and +1 Obi level, whose offers open on resume.
 - "Reset level reveal" and "Reset Moonlight onboarding".
 - "Force rarities" of the live run's next offers.

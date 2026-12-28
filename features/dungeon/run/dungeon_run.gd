@@ -172,6 +172,7 @@ func receive_payload(payload: Dictionary) -> void:
 	_combat_settings = payload.get(KEY_COMBAT_SETTINGS) as Resource
 	_resume = payload.get(SaveScenes.KEY_RESUME, {})
 	_skip_to_generated = bool(payload.get(SceneRouter.KEY_SKIP_TO_GENERATED, false))
+	_skip_to_level = int(payload.get(SceneRouter.KEY_SKIP_TO_LEVEL, 0))
 
 
 func _ready() -> void:
@@ -275,8 +276,8 @@ func _ready() -> void:
 			_set_state(State.ENDED)
 			return
 		start = run.get_current_node()
-	if _skip_to_generated and resumed.is_empty() and not is_prologue():
-		start = _skip_to_first_generated(start)
+	if (_skip_to_generated or _skip_to_level > 0) and resumed.is_empty() and not is_prologue():
+		start = _skip_ahead(start, _skip_to_level)
 	if resumed.is_empty():
 		_load_node(start)
 	else:
@@ -622,12 +623,12 @@ func rebuild_room(seed_value: int) -> bool:
 	_load_node(node)
 	return true
 
-## Debug: walks the run on from [param from] to the first node whose room is stitched (a recipe), as if the guards
-## before it were beaten; returns it, or [param from] when the map has none.
-func _skip_to_first_generated(from: MapNodeData) -> MapNodeData:
+## Debug: walks the run on from [param from] to the first node of map level [param level] or deeper whose room is
+## stitched (a recipe), as if the guards before it were beaten; returns it, or the furthest node the map leads to.
+func _skip_ahead(from: MapNodeData, level: int) -> MapNodeData:
 	var node: MapNodeData = from
 	for _step: int in run.map.nodes.size():
-		if node.recipe != null:
+		if node.recipe != null and node.level >= level:
 			return node
 		var next: MapNodeData = null
 		for candidate: MapNodeData in run.map.get_next_nodes(node.id):
@@ -1004,6 +1005,7 @@ func _start_level_offers(after_fight: bool) -> void:
 var forced_rarities: Array[int] = []
 ## The seed of the stitched room on screen, -1 in a hand-made room (see [RoomBuilder]).
 var _skip_to_generated: bool = false
+var _skip_to_level: int = 0
 var _room_seed: int = -1
 ## A seed the debug menu asked for: the next room load builds from exactly it.
 var _room_seed_override: int = -1

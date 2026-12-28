@@ -7,7 +7,8 @@ extends Node
 ## Parts: edge (the abyss edge room: spawn, the two gates closed and open, a fight), room (a stitched room: spawn,
 ## corridors, hub, the witch walked into each edge, a fight), gates (a door room entered from the south, west and east,
 ## tried over several run seeds: gate closed and open), gatefights (the fights with those doors' guards), misc (prologue, the floor with in-memory test tiles, the bakery, load times), one (one view, for other
-## screen shapes).
+## screen shapes), biomes (one map level per run, add `&level=` 1, 2, 4, 6 or 7: exploring, a depth fight and a flat-row fight,
+## with draw calls).
 
 const SEEDS := 12
 const RUN_SEED := 7
@@ -17,7 +18,7 @@ var host: Node
 
 func run() -> void:
 	var query: String = str(JavaScriptBridge.eval("location.search", true))
-	for part: String in ["edge", "room", "gates", "gatefights", "misc", "one", "floors"]:
+	for part: String in ["edge", "room", "gates", "gatefights", "misc", "one", "floors", "biomes"]:
 		if (query + "&").contains("part=%s&" % part):
 			await call("_part_" + part)
 
@@ -341,6 +342,39 @@ func _part_one() -> void:
 	world.get_camera().snap()
 	await _seconds(0.6)
 	await host.shot("one")
+
+
+## One biome per run (run.mjs stops after 100 s): the room of map level `&level=` exploring, then in a depth fight and
+## in a flat-row fight, each with its draw calls.
+func _part_biomes() -> void:
+	var query: String = str(JavaScriptBridge.eval("location.search", true))
+	var level: int = 1
+	for pair: String in query.trim_prefix("?").split("&"):
+		if pair.begins_with("level="):
+			level = int(pair.trim_prefix("level="))
+	var payload: Dictionary = {DungeonRun.KEY_MAP_SEED: RUN_SEED}
+	if level > 1:
+		payload[SceneRouter.KEY_SKIP_TO_LEVEL] = level
+	var label: String = "level%d" % level
+	for row: bool in [false, true]:
+		var world: RoomWorld = await _open(payload)
+		if not row:
+			print("%s: biome %s" % [label, world.get_biome().id if world.get_biome() != null else &"none"])
+			world.get_camera().snap()
+			await _counts("%s explore" % label)
+			await host.shot("%s_explore" % label)
+		if world.get_enemies().is_empty():
+			print("%s: no enemy to fight" % label)
+			return
+		var usual: FightLayoutSettings = world.fight_layout
+		if row:
+			var flat: FightLayoutSettings = (usual if usual != null else FightLayoutSettings.new()).duplicate() as FightLayoutSettings
+			flat.depth_enabled = false
+			world.fight_layout = flat
+		var shot_name: String = "%s_fight_%s" % [label, "row" if row else "depth"]
+		await _fight(world, world.get_enemies()[0], shot_name)
+		await _counts(shot_name)
+		world.fight_layout = usual
 
 
 #region Test tiles (coded here, never saved: only to see the floor system work)

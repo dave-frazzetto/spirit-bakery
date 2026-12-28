@@ -20,6 +20,9 @@ const KEY_COMBAT_RESULT := &"combat_result"
 const KEY_RUN := &"run"
 ## Debug (dungeon payload): start the run past the edge of the abyss, in the first stitched room.
 const KEY_SKIP_TO_GENERATED := &"skip_to_generated"
+## Debug (dungeon payload, int): start the run in a stitched room of this map level or deeper (the last level: the
+## boss's room).
+const KEY_SKIP_TO_LEVEL := &"skip_to_level"
 
 ## Scene id -> scene path. The one place that knows where feature scenes live.
 const SCENES: Dictionary[StringName, String] = {
