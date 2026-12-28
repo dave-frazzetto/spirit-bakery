@@ -55,6 +55,7 @@ current = true
 fov = 45.0
 far = 200.0
 script = ExtResource("4")
+exploring = true
 editor_focus = NodePath("../Witch")
 
 [node name="InteractPrompt" type="Label3D" parent="."]

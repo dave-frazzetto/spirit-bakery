@@ -24,6 +24,22 @@ const DEFAULT_PATH := "res://data/world/camera_settings.tres"
 ## The followed point relative to the witch's feet (a little above them; negative z looks further ahead).
 @export var focus_offset: Vector3 = Vector3(0, 0.6, -1.5)
 
+@export_group("Exploring the dungeon")
+## Distance while exploring the dungeon, in metres (cameras with [member FollowCamera.exploring] on; indoor scenes
+## keep [member distance]).
+@export_range(3.0, 60.0, 0.5) var explore_distance: float = 10.0
+## The same in touch mode: phones stay closer, so the witch is not too small on them.
+@export_range(3.0, 60.0, 0.5) var explore_touch_distance: float = 8.0
+## The followed point relative to the witch's feet while exploring.
+@export var explore_focus_offset: Vector3 = Vector3(0, 0.6, -0.5)
+## How far ahead of the witch the camera aims when she walks up the screen, in seconds of walking. One divided by
+## [member follow_speed] only cancels the camera's trailing.
+@export_range(0.0, 2.0, 0.05, "suffix:s") var look_ahead_up_seconds: float = 0.25
+## The same when she walks down the screen. Higher than up: the tilted camera sees much less floor below her.
+@export_range(0.0, 2.0, 0.05, "suffix:s") var look_ahead_down_seconds: float = 0.55
+## Higher = the look-ahead comes and goes faster.
+@export_range(0.5, 30.0, 0.1) var look_ahead_speed: float = 3.0
+
 @export_group("Fight framing")
 ## Screen area (fractions of the viewport) the framed actors' bodies, feet to head, must fit in during a
 ## fight: right of the overlay's sequence column, below the top bar plus the enemies' badges (which stand on
@@ -47,8 +63,25 @@ func view_rotation() -> Vector3:
 	return Vector3(-deg_to_rad(pitch_degrees), 0.0, 0.0)
 
 
+## The direction from the followed point back to the camera.
+func back_direction() -> Vector3:
+	var p: float = deg_to_rad(pitch_degrees)
+	return Vector3(0, sin(p), cos(p))
+
+
 ## Where the camera sits to follow [param feet] (the witch's position), [param extra_distance] metres further
 ## back and with the followed point moved by [param focus_shift].
 func follow_position(feet: Vector3, extra_distance: float = 0.0, focus_shift: Vector3 = Vector3.ZERO) -> Vector3:
-	var p: float = deg_to_rad(pitch_degrees)
-	return feet + focus_offset + focus_shift + Vector3(0, sin(p), cos(p)) * (distance + extra_distance)
+	return feet + focus_offset + focus_shift + back_direction() * (distance + extra_distance)
+
+
+## [method follow_position] while exploring the dungeon: closer in [param touch] mode, and aiming [param ahead] metres
+## down the screen (negative = up).
+func explore_position(feet: Vector3, touch: bool, ahead: float = 0.0) -> Vector3:
+	var back: float = explore_touch_distance if touch else explore_distance
+	return feet + explore_focus_offset + Vector3(0, 0, ahead) + back_direction() * back
+
+
+## How far ahead to aim for a witch walking at [param speed_z] metres per second (positive = down the screen).
+func look_ahead(speed_z: float) -> float:
+	return speed_z * (look_ahead_down_seconds if speed_z > 0.0 else look_ahead_up_seconds)

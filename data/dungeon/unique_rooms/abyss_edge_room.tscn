@@ -452,5 +452,6 @@ transform = Transform3D(1, 0, 0, 0, 0.70710678, 0.70710678, 0, -0.70710678, 0.70
 fov = 45.0
 far = 200.0
 script = ExtResource("camera_preview_script")
+exploring = true
 editor_focus = NodePath("../Spawn")
 editor_only = true

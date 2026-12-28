@@ -82,8 +82,8 @@ room sections in [dungeon/sections/README.md](dungeon/sections/README.md).
 - The tool only reads those projects.
 - `world/fight_camera_settings.tres` (`FightCameraSettings`) tunes the fight home shot, the hop-in and the enemy-turn
   shots (push-in, kick sizes, per-speed scaling).
-- `world/camera_settings.tres` (`CameraSettings`) is the 3D camera of the whole game: lens, tilt, distance and fight
-  framing.
+- `world/camera_settings.tres` (`CameraSettings`) is the 3D camera of the whole game: lens, tilt, distance (the
+  dungeon has its own, closer on phones), look-ahead and fight framing.
 
 ## `bakery/`, `drinks/`, `familiars/`
 
