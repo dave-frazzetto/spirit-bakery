@@ -1,6 +1,6 @@
-// A flat drawing lying on the floor (edge lip, moss, cracks, planks): lit like the floor, cut out by alpha.
+// A flat drawing lying on the floor, unlit like the floor under it, cut out by alpha.
 shader_type spatial;
-render_mode cull_back;
+render_mode cull_back, unshaded;
 
 uniform sampler2D art : source_color, filter_nearest, repeat_enable;
 uniform vec4 tint : source_color = vec4(1.0);
@@ -11,6 +11,4 @@ void fragment() {
 		discard;
 	}
 	ALBEDO = tex.rgb * tint.rgb;
-	ROUGHNESS = 0.95;
-	SPECULAR = 0.2;
 }

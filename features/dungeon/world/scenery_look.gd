@@ -30,13 +30,29 @@ static func texture_of(art: SceneryArt, infection: int = 0) -> Texture2D:
 	return _boxes[key]
 
 
-## A new lit material showing [param art].
+## A new unlit material showing [param art].
 static func material(art: SceneryArt, infection: int = 0) -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
 	mat.shader = SHADER
 	mat.set_shader_parameter(&"art", texture_of(art, infection))
-	mat.set_shader_parameter(&"emission", art.emission)
 	return mat
+
+
+## Multiplies the colours of every scenery drawing under [param node] by [param value] (1 = as drawn): meshes and
+## MultiMeshes with [method material], [method flat_material] or a fade stand-in. For walls and gates, never characters.
+static func set_brightness(node: Node, value: float) -> void:
+	var drawn := node as GeometryInstance3D
+	if drawn != null:
+		var shaded := drawn.material_override as ShaderMaterial
+		var plain := drawn.material_override as BaseMaterial3D
+		if shaded != null and shaded.shader == SHADER:
+			shaded.set_shader_parameter(&"brightness", value)
+			if shaded.has_meta(FightFader.FADE_STAND_IN_META):
+				plain = shaded.get_meta(FightFader.FADE_STAND_IN_META) as BaseMaterial3D
+		if plain != null and plain.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED:
+			plain.albedo_color = Color(value, value, value, plain.albedo_color.a)
+	for child: Node in node.get_children(true):
+		set_brightness(child, value)
 
 
 ## An upright quad of [param size_m] metres with its feet at the origin.
@@ -72,7 +88,7 @@ static func fade_stand_in(art: SceneryArt, infection: int = 0) -> StandardMateri
 	mat.albedo_texture = texture_of(art, infection)
 	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mat.roughness = 1.0
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	return mat
 
 
