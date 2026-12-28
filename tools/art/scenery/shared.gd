@@ -17,15 +17,35 @@ func _draw_all() -> void:
 	_infect_bone_pile()
 	piece("spots/bush", Vector2i(35, 26), _bush)
 	piece("spots/barrel", Vector2i(29, 32), _barrel, true, _small(0.4, 0.8))
-	piece("spots/tree", Vector2i(38, 54), _tree)
+	# One growth on the right of the crown; what runs down the trunk into the roots is drawn by hand, so that no
+	# round lumps hang in the leaves like fruit.
+	var tree := Parasite.Options.new()
+	tree.cover = 0.16
+	tree.growths = 0
+	tree.growth_scale = 0.95
+	tree.eye = Parasite.Eye.ALWAYS
+	tree.heavy_at = Vector2(28, 16)
+	_piece_with_heavy("spots/tree", Vector2i(38, 54), _tree, Parasite.Options.new(), tree, _tree_red)
 	# The hole stays dark in both.
 	var hole: Parasite.Options = _small(0.35, 0.65)
 	hole.keep_clear = [Rect2(12, 14, 24, 10)]
 	piece("features/sacrificial_well", Vector2i(48, 38), _well, true, hole)
-	piece("features/campfire", Vector2i(54, 42), _campfire.bind(true))
-	piece("features/campfire_spent", Vector2i(54, 42), _campfire.bind(false))
+	# Low pieces: the red takes the right side only, the ring of stones and the logs stay readable.
+	var embers: Parasite.Options = _small(0.4, 1.05)
+	embers.growths = 2
+	embers.eye = Parasite.Eye.ALWAYS
+	embers.heavy_at = Vector2(43, 30)
+	embers.keep_clear = [Rect2(0, 0, 24, 42), Rect2(24, 36, 10, 6)]
+	_piece_with_heavy("features/campfire", Vector2i(54, 42), _campfire.bind(true), Parasite.Options.new(), embers)
+	_piece_with_heavy("features/campfire_spent", Vector2i(54, 42), _campfire.bind(false), Parasite.Options.new(), embers)
 	piece("features/cauldron", Vector2i(61, 48), _cauldron)
-	piece("features/altar", Vector2i(64, 45), _altar)
+	# The one eyed growth on the right end; the skull, the slab's left edge and the left leg stay bare stone.
+	var slab: Parasite.Options = _small(0.32, 0.9)
+	slab.growths = 2
+	slab.eye = Parasite.Eye.ALWAYS
+	slab.heavy_at = Vector2(52, 30)
+	slab.keep_clear = [Rect2(0, 0, 24, 45), Rect2(24, 28, 16, 17)]
+	_piece_with_heavy("features/altar", Vector2i(64, 45), _altar, Parasite.Options.new(), slab)
 	piece("features/tea", Vector2i(26, 22), _tea, true, _small())
 	piece("features/pastries", Vector2i(35, 19), _pastries, true, _small())
 	var face := Parasite.Options.new()
@@ -52,6 +72,42 @@ func _thin() -> Parasite.Options:
 	options.growth_scale = 0.8
 	options.eye = Parasite.Eye.NEVER
 	return options
+
+
+## As piece(), with other options for the heavy drawing and, for it alone, [param more]: a func(red canvas, clean canvas)
+## that paints on the parasite's layer.
+func _piece_with_heavy(path: String, size: Vector2i, draw: Callable, light: Parasite.Options,
+		heavy: Parasite.Options, more: Callable = Callable()) -> void:
+	if not _wanted(path):
+		return
+	var canvas := Canvas.new(size, hash(path))
+	draw.call(canvas)
+	_write(path, [PxoWriter.Layer.new("Drawing", [canvas.image])])
+	for level: int in [Parasite.LIGHT, Parasite.HEAVY]:
+		var red: Image = Parasite.new().paint(canvas, level, light if level == Parasite.LIGHT else heavy)
+		if level == Parasite.HEAVY and more.is_valid():
+			var layer := Canvas.new(size, 0)
+			layer.image = red
+			more.call(layer, canvas)
+		_write("%s_infected_%d" % [path, level], [PxoWriter.Layer.new("Drawing", [canvas.image]),
+				PxoWriter.Layer.new("Parasite", [red])])
+
+
+## Thick veins from the crown's growth down the trunk, into a ragged collar over the roots.
+func _tree_red(red: Canvas, clean: Canvas) -> void:
+	var on: PackedByteArray = clean.drawn()
+	for i: int in on.size():
+		if on[i] == 1 and clean.image.get_pixel(i % clean.size.x, i / clean.size.x) == clean.colour("Neutral dark"):
+			on[i] = 0
+	var veins: PackedByteArray = red.limb([Vector2(27, 18), Vector2(23, 24), Vector2(21, 30), Vector2(21.5, 37),
+			Vector2(19, 43), Vector2(20, 50)], [1.4, 1.0, 0.8, 0.8, 0.8, 1.1])
+	veins = red.join(veins, red.limb([Vector2(22, 30), Vector2(18, 34), Vector2(17.5, 40), Vector2(15, 47)],
+			[0.7, 0.6, 0.6, 0.8]))
+	var collar: PackedByteArray = red.polygon([Vector2(10, 54), Vector2(13, 50), Vector2(16, 49), Vector2(17, 52),
+			Vector2(20, 48), Vector2(22, 52), Vector2(25, 50), Vector2(27, 52), Vector2(30, 54)])
+	var flesh: PackedByteArray = Canvas.overlap(red.join(veins, collar), on)
+	red.form(flesh, "Parasite red", 1, 1, 0, "Parasite red dark")
+	red.line([Vector2(27, 19), Vector2(23, 25), Vector2(21, 31), Vector2(21, 36)], "Parasite red light", flesh)
 
 
 ## The bone pile's clean drawing is copied byte for byte (so installing skips it); only the two red ones are new.
