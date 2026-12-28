@@ -110,5 +110,6 @@ actor_size = Vector2(2.8, 3.2)
 [node name="CameraPreview" type="Camera3D" parent="." node_paths=PackedStringArray("editor_focus")]
 current = false
 script = ExtResource("camera_preview_script")
+exploring = true
 editor_focus = NodePath("../Spawn")
 editor_only = true
