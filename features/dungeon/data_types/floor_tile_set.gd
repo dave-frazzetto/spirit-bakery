@@ -58,6 +58,10 @@ extends Resource
 @export var edge_plants: Array[SceneryArt] = []
 ## Metres between two hanging pieces along a side edge (less than their height, so they overlap).
 @export_range(0.25, 2.0, 0.05) var edge_side_spacing: float = 0.75
+## The share of a side piece's width that is tucked under the floor, so the pieces do not stick out like teeth.
+@export_range(0.0, 0.8, 0.05) var edge_side_tuck: float = 0.0
+## How bright the side pieces are beside the front ones (they face away from the light).
+@export_range(0.2, 1.0, 0.05) var edge_side_shade: float = 1.0
 ## Metres of rim per spot for a plant or stone, and the share of the spots that get one.
 @export_range(0.5, 8.0, 0.1) var edge_plant_spacing: float = 1.6
 @export_range(0.0, 1.0, 0.05) var edge_plant_chance: float = 0.55

@@ -163,6 +163,8 @@ offset_right = 340.0
 offset_bottom = 66.0
 theme_type_variation = &"TextHeading"
 mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0.082, 0.063, 0.125, 1)
+theme_override_constants/outline_size = 8
 text = "Turn 1"
 horizontal_alignment = 1
 
@@ -177,6 +179,8 @@ offset_top = 16.0
 offset_right = -130.0
 offset_bottom = 70.0
 theme_type_variation = &"ButtonSmall"
+theme_override_colors/font_outline_color = Color(0.082, 0.063, 0.125, 1)
+theme_override_constants/outline_size = 5
 text = "Speed: x1"
 
 [node name="DrawPileButton" type="Button" parent="."]

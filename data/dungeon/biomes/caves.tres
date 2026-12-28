@@ -24,6 +24,7 @@ edge_fog = ExtResource("edge_fog")
 inner_walls = ExtResource("inner_walls")
 gates = ExtResource("gates")
 clusters = ExtResource("clusters")
+wall_brightness = 0.8
 infection_light = 0.18
 infection_heavy = 0.07
 foreground_left = Array[ExtResource("art")]([ExtResource("caves_foreground_left_1"), ExtResource("caves_foreground_left_2")])

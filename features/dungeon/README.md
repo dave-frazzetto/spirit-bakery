@@ -117,7 +117,9 @@ out over the pit; on the near side and at the left and right the floor ends at t
 
 **The floor edge** (`logic/FloorEdgePlan`, `world/FloorEdge`; drawings and spacing in the biome's `FloorTileSet`): below
 the near and side borders of the floor hang seeded pieces (front ones side by side, side ones with their inner side held
-to the floor and overlapping along z, a corner outside each front corner), one mesh that stays in a fight. On the edge
+to the floor and overlapping along z, a corner outside each front corner), one mesh that stays in a fight. Side pieces and
+corners are partly tucked under the floor (`edge_side_tuck`) and drawn darker (`edge_side_shade`), so they do not read as
+a row of teeth. On the edge
 walls' strip, which the witch cannot enter, stand small plants and stones with ground shadows; they are fight
 decoration. Nothing hangs in front of a gate in use. A wall
 with floor on every side (a pillar, the wall between two joined sections) is drawn as flat pieces, see "Low walls and

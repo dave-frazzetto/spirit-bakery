@@ -29,6 +29,8 @@ class _Piece:
 	var corners: PackedVector3Array
 	## The share of the drawing's width that is shown.
 	var shown: float = 1.0
+	## Multiplies the drawing's colours (1 = as drawn).
+	var shade: float = 1.0
 
 
 func _init() -> void:
@@ -118,14 +120,20 @@ func _hanging_pieces(context: SceneryContext, tiles: FloorTileSet, runs: Array[F
 			last = _other(drawings.size(), last, rng)
 			var art: SceneryArt = drawings[last]
 			# The inner side of the drawing holds to the floor.
-			var x: float = run.line if right else run.line - _width(art)
-			pieces.append(_hang(context, art, x, _width(art), z))
+			var tucked: float = _width(art) * tiles.edge_side_tuck
+			var x: float = run.line - tucked if right else run.line - _width(art) + tucked
+			var side: _Piece = _hang(context, art, x, _width(art), z)
+			side.shade = tiles.edge_side_shade
+			pieces.append(side)
 	for corner: Vector3 in FloorEdgePlan.corners(runs):
 		var art: SceneryArt = tiles.edge_corner_left if corner.z < 0.0 else tiles.edge_corner_right
 		if art == null or art.is_placeholder():
 			continue
-		var x: float = corner.x - _width(art) if corner.z < 0.0 else corner.x
-		pieces.append(_hang(context, art, x, _width(art), corner.y + TOP_OUT + 0.001, OUT + OUT_JITTER + 0.01))
+		var tucked: float = _width(art) * tiles.edge_side_tuck
+		var x: float = corner.x - _width(art) + tucked if corner.z < 0.0 else corner.x - tucked
+		var piece: _Piece = _hang(context, art, x, _width(art), corner.y + TOP_OUT + 0.001, OUT + OUT_JITTER + 0.01)
+		piece.shade = tiles.edge_side_shade
+		pieces.append(piece)
 	return pieces
 
 
@@ -228,7 +236,7 @@ static func _mesh_of(mesh_name: String, pieces: Array[_Piece], make: Callable) -
 		for i: int in [0, 1, 2, 0, 2, 3]:
 			points.append(piece.corners[i])
 			uvs.append(uv[i])
-			colors.append(Color.WHITE)
+			colors.append(Color(piece.shade, piece.shade, piece.shade))
 	var arrays: Array = []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = points
