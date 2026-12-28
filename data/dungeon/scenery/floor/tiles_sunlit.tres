@@ -11,6 +11,19 @@
 [ext_resource type="Resource" path="res://data/dungeon/scenery/sunlit/sunlit_light_shaft.tres" id="r5"]
 [ext_resource type="Resource" path="res://data/dungeon/scenery/sunlit/sunlit_light_shaft_edge_left.tres" id="r6"]
 [ext_resource type="Resource" path="res://data/dungeon/scenery/sunlit/sunlit_light_shaft_edge_right.tres" id="r7"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/sunlit/sunlit_edge_front_1.tres" id="e0"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/sunlit/sunlit_edge_front_2.tres" id="e1"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/sunlit/sunlit_edge_front_3.tres" id="e2"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/sunlit/sunlit_edge_front_4.tres" id="e3"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/sunlit/sunlit_edge_left_1.tres" id="e4"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/sunlit/sunlit_edge_left_2.tres" id="e5"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/sunlit/sunlit_edge_right_1.tres" id="e6"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/sunlit/sunlit_edge_right_2.tres" id="e7"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/sunlit/sunlit_edge_corner_left.tres" id="e8"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/sunlit/sunlit_edge_corner_right.tres" id="e9"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/sunlit/sunlit_edge_plant_1.tres" id="e10"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/sunlit/sunlit_edge_plant_2.tres" id="e11"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/sunlit/sunlit_edge_stone_1.tres" id="e12"]
 
 [resource]
 script = ExtResource("set")
@@ -31,3 +44,9 @@ shaft_spacing = 6.5
 shaft_width = 2
 shaft_slant = 0.7
 infection_share = 0.15
+edge_front = Array[ExtResource("art")]([ExtResource("e0"), ExtResource("e1"), ExtResource("e2"), ExtResource("e3")])
+edge_left = Array[ExtResource("art")]([ExtResource("e4"), ExtResource("e5")])
+edge_right = Array[ExtResource("art")]([ExtResource("e6"), ExtResource("e7")])
+edge_corner_left = ExtResource("e8")
+edge_corner_right = ExtResource("e9")
+edge_plants = Array[ExtResource("art")]([ExtResource("e10"), ExtResource("e11"), ExtResource("e12")])

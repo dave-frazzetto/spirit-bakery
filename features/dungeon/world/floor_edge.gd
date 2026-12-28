@@ -1,7 +1,34 @@
 class_name FloorEdge
 extends Node3D
-## The soil, rock or grass hanging where a room's floor ends, and what grows on its rim ([FloorTileSet], group Floor
-## edge). Only to look at: the floor's rects stay the walk and fight data. Draws nothing yet.
+## The soil, rock or grass hanging where a room's floor ends, and the plants and stones on its rim ([FloorTileSet], group
+## Floor edge; placed by the node-free [FloorEdgePlan]). Only to look at: the floor's rects stay the walk and fight data.
+## The hanging pieces are one mesh and stay in a fight; what stands on the rim, with its shadows, is fight decoration
+## ([constant FightFader.DECOR_GROUP]).
+
+## Metres a hanging piece's foot stands out from the floor's side, clear of the rock's face.
+const OUT := 0.02
+## The most it stands out farther, so the depths differ.
+const OUT_JITTER := 0.08
+## The most its top stands out: flush with the floor's edge (no line of rock shows between), yet never two tops in one
+## plane.
+const TOP_OUT := 0.006
+## Metres of floor from the edge in which the rim's pieces stand (the edge walls, which the witch cannot enter).
+const STRIP := Vector2(0.18, 0.34)
+## Pulls every corner this many pixels inside its drawing, so a neighbour on the sheet never shows through.
+const UV_INSET := 0.02
+
+var _hanging: MeshInstance3D
+var _strip: Node3D
+
+
+## One drawing to put down.
+class _Piece:
+	extends RefCounted
+	var texture: Texture2D
+	## Its corners in the world: top left, top right, bottom right, bottom left.
+	var corners: PackedVector3Array
+	## The share of the drawing's width that is shown.
+	var shown: float = 1.0
 
 
 func _init() -> void:
@@ -9,17 +36,245 @@ func _init() -> void:
 
 
 ## Replaces what the last room had with [param context]'s.
-func build(_context: SceneryContext) -> void:
+func build(context: SceneryContext) -> void:
 	clear()
+	var tiles: FloorTileSet = context.biome.floor_tiles if context.biome != null else null
+	if tiles == null or context.floors.is_empty():
+		return
+	var gates: Array[Rect2] = []
+	for door: ExitDoor in context.doors:
+		if door.has_gate():
+			gates.append(door.plug_rect())
+	var runs: Array[FloorEdgePlan.Run] = FloorEdgePlan.runs(context.floors, gates)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = context.seed_value
+	var hanging: Array[_Piece] = _hanging_pieces(context, tiles, runs, rng)
+	if not hanging.is_empty():
+		_hanging = _mesh_of("Hanging", hanging, SceneryLook.flat_material)
+		add_child(_hanging)
+		SceneryLook.set_brightness(_hanging, context.floor_brightness())
+	_build_strip(context, tiles, runs, rng)
 
 
 func clear() -> void:
 	for child: Node in get_children():
 		remove_child(child)
 		child.queue_free()
+	_hanging = null
+	_strip = null
 
 
-## Draws one of each of its materials under [param _holder], so their shaders are compiled ahead of play. Returns the
+## The mesh of everything hanging below the floor (null without any).
+func get_hanging() -> MeshInstance3D:
+	return _hanging
+
+
+## What stands on the rim (null without any).
+func get_strip() -> Node3D:
+	return _strip
+
+
+## Draws one of each of its materials under [param holder], so their shaders are compiled ahead of play. Returns the
 ## materials to keep.
-static func warm_up(_holder: Node3D, _at: Vector3, _facing: Basis) -> Array[Material]:
-	return []
+static func warm_up(holder: Node3D, at: Vector3, facing: Basis) -> Array[Material]:
+	var art := SceneryArt.new()
+	art.size_px = Vector2i(8, 8)
+	var cut: StandardMaterial3D = _cutout(SceneryLook.texture_of(art))
+	var faded: StandardMaterial3D = _cutout(SceneryLook.texture_of(art))
+	faded.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	var shadow: StandardMaterial3D = _shadow_material(SceneryLook.texture_of(art))
+	var kept: Array[Material] = [cut, faded, shadow]
+	for material: Material in kept:
+		var mesh := MeshInstance3D.new()
+		mesh.mesh = SceneryLook.quad(Vector2.ONE * 0.2)
+		mesh.material_override = material
+		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		holder.add_child(mesh)
+		mesh.global_transform = Transform3D(facing, at)
+	return kept
+
+
+func _hanging_pieces(context: SceneryContext, tiles: FloorTileSet, runs: Array[FloorEdgePlan.Run],
+		rng: RandomNumberGenerator) -> Array[_Piece]:
+	var pieces: Array[_Piece] = []
+	var front: Array[SceneryArt] = FloorTileSet.drawn(tiles.edge_front)
+	var sides: Array[Array] = [FloorTileSet.drawn(tiles.edge_left), FloorTileSet.drawn(tiles.edge_right)]
+	for run: FloorEdgePlan.Run in runs:
+		var last: int = -1
+		if run.side == FloorEdgePlan.Edge.NEAR:
+			if front.is_empty():
+				continue
+			for start: float in FloorEdgePlan.tile_starts(run.from, run.to):
+				last = _other(front.size(), last, rng)
+				var width: float = minf(_width(front[last]), run.to - run.from)
+				pieces.append(_hang(context, front[last], start, width, run.line + rng.randf_range(0.001, TOP_OUT),
+						OUT + rng.randf() * OUT_JITTER))
+			continue
+		var right: bool = run.side == FloorEdgePlan.Edge.RIGHT
+		var drawings: Array = sides[1 if right else 0]
+		if drawings.is_empty():
+			continue
+		for z: float in FloorEdgePlan.spread(run.from, run.to, tiles.edge_side_spacing, 0.3, rng):
+			last = _other(drawings.size(), last, rng)
+			var art: SceneryArt = drawings[last]
+			# The inner side of the drawing holds to the floor.
+			var x: float = run.line if right else run.line - _width(art)
+			pieces.append(_hang(context, art, x, _width(art), z))
+	for corner: Vector3 in FloorEdgePlan.corners(runs):
+		var art: SceneryArt = tiles.edge_corner_left if corner.z < 0.0 else tiles.edge_corner_right
+		if art == null or art.is_placeholder():
+			continue
+		var x: float = corner.x - _width(art) if corner.z < 0.0 else corner.x
+		pieces.append(_hang(context, art, x, _width(art), corner.y + TOP_OUT + 0.001, OUT + OUT_JITTER + 0.01))
+	return pieces
+
+
+## [param art] hanging from the floor's height, from [param x] on, [param width] metres of it, at depth [param z]; its
+## foot [param out] metres nearer to the camera.
+static func _hang(context: SceneryContext, art: SceneryArt, x: float, width: float, z: float,
+		out: float = 0.0) -> _Piece:
+	var piece := _Piece.new()
+	piece.texture = art.texture_at(context.infection_at(Vector2(x + width * 0.5, z)))
+	piece.shown = width / _width(art)
+	var height: float = art.size_metres().y
+	piece.corners = PackedVector3Array([Vector3(x, 0, z), Vector3(x + width, 0, z),
+			Vector3(x + width, -height, z + out), Vector3(x, -height, z + out)])
+	return piece
+
+
+## The standing drawings on the rim, one mesh, and their ground shadows, one mesh a shadow size.
+func _build_strip(context: SceneryContext, tiles: FloorTileSet, runs: Array[FloorEdgePlan.Run],
+		rng: RandomNumberGenerator) -> void:
+	var plants: Array[SceneryArt] = FloorTileSet.drawn(tiles.edge_plants)
+	if plants.is_empty() or tiles.edge_plant_chance <= 0.0:
+		return
+	var lean: Basis = SceneryLook.lean_basis()
+	var standing: Array[_Piece] = []
+	## Shadow drawing -> its quads.
+	var shadows: Dictionary[Texture2D, Array] = {}
+	var last: int = -1
+	for run: FloorEdgePlan.Run in runs:
+		for along: float in FloorEdgePlan.spread(run.from, run.to, tiles.edge_plant_spacing, 0.4, rng):
+			var at: Vector2 = run.point(along, rng.randf_range(STRIP.x, STRIP.y))
+			if rng.randf() >= tiles.edge_plant_chance \
+					or not context.walls.any(func(wall: Rect2) -> bool: return wall.has_point(at)):
+				continue
+			last = _other(plants.size(), last, rng)
+			var size: Vector2 = plants[last].size_metres()
+			var foot := Vector3(at.x, 0.0, at.y)
+			var side: Vector3 = lean.x * (size.x * 0.5)
+			var up: Vector3 = lean.y * size.y
+			var piece := _Piece.new()
+			piece.texture = plants[last].texture_at(context.infection_at(at))
+			piece.corners = PackedVector3Array([foot - side + up, foot + side + up, foot + side, foot - side])
+			standing.append(piece)
+			var shadow: Texture2D = GroundShadow.texture_for(size.x)
+			var half: Vector2 = shadow.get_size() * 0.5 / GroundShadow.PIXELS_PER_METRE
+			var flat := _Piece.new()
+			flat.texture = shadow
+			var low: float = GroundShadow.HEIGHT
+			flat.corners = PackedVector3Array([Vector3(at.x - half.x, low, at.y - half.y),
+					Vector3(at.x + half.x, low, at.y - half.y), Vector3(at.x + half.x, low, at.y + half.y),
+					Vector3(at.x - half.x, low, at.y + half.y)])
+			if not shadows.has(shadow):
+				shadows[shadow] = []
+			shadows[shadow].append(flat)
+	if standing.is_empty():
+		return
+	_strip = Node3D.new()
+	_strip.name = &"Strip"
+	_strip.add_to_group(FightFader.DECOR_GROUP)
+	add_child(_strip)
+	var drawn: MeshInstance3D = _mesh_of("Plants", standing, SceneryLook.flat_material)
+	_strip.add_child(drawn)
+	SceneryLook.set_brightness(drawn, context.wall_brightness())
+	for texture: Texture2D in shadows:
+		var list: Array[_Piece] = []
+		list.assign(shadows[texture])
+		_strip.add_child(_mesh_of("Shadows%d" % texture.get_width(), list, _shadow_material))
+
+
+## One mesh of [param pieces] over one sheet of their drawings, with the material [param make] gives for the sheet (a
+## [method SceneryLook.flat_material] is made a cut-out).
+static func _mesh_of(mesh_name: String, pieces: Array[_Piece], make: Callable) -> MeshInstance3D:
+	var rows: Dictionary[Texture2D, int] = {}
+	var images: Array[Image] = []
+	var sheet_size := Vector2i.ZERO
+	for piece: _Piece in pieces:
+		if rows.has(piece.texture):
+			continue
+		var image: Image = piece.texture.get_image().duplicate() as Image
+		if image.is_compressed():
+			image.decompress()
+		image.clear_mipmaps()
+		image.convert(Image.FORMAT_RGBA8)
+		rows[piece.texture] = sheet_size.y
+		images.append(image)
+		sheet_size = Vector2i(maxi(sheet_size.x, image.get_width()), sheet_size.y + image.get_height())
+	var sheet := Image.create_empty(sheet_size.x, sheet_size.y, false, Image.FORMAT_RGBA8)
+	var row: int = 0
+	for image: Image in images:
+		sheet.blit_rect(image, Rect2i(Vector2i.ZERO, image.get_size()), Vector2i(0, row))
+		row += image.get_height()
+
+	var points := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	var colors := PackedColorArray()
+	for piece: _Piece in pieces:
+		var size: Vector2 = piece.texture.get_size()
+		var from := Vector2(UV_INSET, rows[piece.texture] + UV_INSET) / Vector2(sheet_size)
+		var to := Vector2(size.x * piece.shown - UV_INSET, rows[piece.texture] + size.y - UV_INSET) / Vector2(sheet_size)
+		var uv: Array[Vector2] = [from, Vector2(to.x, from.y), to, Vector2(from.x, to.y)]
+		for i: int in [0, 1, 2, 0, 2, 3]:
+			points.append(piece.corners[i])
+			uvs.append(uv[i])
+			colors.append(Color.WHITE)
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = points
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_COLOR] = colors
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var node := MeshInstance3D.new()
+	node.name = mesh_name
+	node.mesh = mesh
+	var material: StandardMaterial3D = make.call(ImageTexture.create_from_image(sheet))
+	if material.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED:
+		_cut(material)
+	node.material_override = material
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return node
+
+
+static func _cutout(sheet: Texture2D) -> StandardMaterial3D:
+	var material: StandardMaterial3D = SceneryLook.flat_material(sheet)
+	_cut(material)
+	return material
+
+
+static func _cut(material: StandardMaterial3D) -> void:
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	material.alpha_scissor_threshold = 0.5
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+
+
+## As [GroundShadow] draws its own.
+static func _shadow_material(sheet: Texture2D) -> StandardMaterial3D:
+	var material: StandardMaterial3D = SceneryLook.flat_material(sheet)
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	material.render_priority = GroundShadow.PRIORITY
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return material
+
+
+static func _width(art: SceneryArt) -> float:
+	return art.size_metres().x
+
+
+## A seeded index below [param count], not [param last] when there is a choice.
+static func _other(count: int, last: int, rng: RandomNumberGenerator) -> int:
+	if count <= 1 or last < 0:
+		return rng.randi_range(0, count - 1)
+	return (last + 1 + rng.randi_range(0, count - 2)) % count

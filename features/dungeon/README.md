@@ -83,14 +83,22 @@ stored in a plan, a recipe or a save. The low walls and columns are each biome's
   `infection_boss_radius`). Use `SceneryContext.infection_at(point)`, then `SceneryArt.texture_at(infection)`.
 - **Dressing parts.** Once a room stands, `RoomWorld` hands a `SceneryContext` (biome, seed, floors, walls, doors, spots, enemies,
   spawn, boss) to `BiomeAir`, `ForegroundShapes`, `ClusterField`, `FloorEdge` and `BossGloom` in `world/`: each has `build(context)`,
-  `clear()` and a static `warm_up(holder, at, facing)`. They are children of the world, not of the layout. They draw nothing yet.
+  `clear()` and a static `warm_up(holder, at, facing)`. They are children of the world, not of the layout. `FloorEdge` is built ("The floor edge" below).
 
 ## Drawing the dungeon
 
 ADR `dungeon-scenery-is-flat-pixel-drawings-on-the-3d-ground-with-the-walls-kept-as-invisible-collision`. The ground is
 3D, everything on it a flat drawing. Walls (`WallBlock`) are still authored and still stop the witch. A wall at the
-floor's edge is not drawn (`drawn = false`): dark **fog** lies over it and fades out over the floor, never out over the
-pit (`logic/EdgeFogPlan`, `world/EdgeFog`, `data/dungeon/scenery/edge_fog_settings.tres`: reach, density, wisps). A wall
+floor's edge is not drawn (`drawn = false`). On the far side dark **fog** lies over it and fades out over the floor, never
+out over the pit; on the near side and at the left and right the floor ends at the drop (`logic/EdgeFogPlan`,
+`world/EdgeFog`, `data/dungeon/scenery/edge_fog_settings.tres`: reach, density, wisps, and `open_feather` /
+`open_density` for the open sides, 0 = none there).
+
+**The floor edge** (`logic/FloorEdgePlan`, `world/FloorEdge`; drawings and spacing in the biome's `FloorTileSet`): below
+the near and side borders of the floor hang seeded pieces (front ones side by side, side ones with their inner side held
+to the floor and overlapping along z, a corner outside each front corner), one mesh that stays in a fight. On the edge
+walls' strip, which the witch cannot enter, stand small plants and stones with ground shadows; they are fight
+decoration. Nothing hangs in front of a gate in use. A wall
 with floor on every side (a pillar, the wall between two joined sections) is drawn as flat pieces, see "Low walls and
 giant columns" below. Doors are **gates**
 (`world/GateView`, `gate_set.tres`: closed and open). Every door stands on the far wall and faces the camera, so there is

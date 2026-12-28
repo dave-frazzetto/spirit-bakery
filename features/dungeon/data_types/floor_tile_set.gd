@@ -56,6 +56,11 @@ extends Resource
 @export var edge_corner_right: SceneryArt
 ## Small plants and stones standing on the rim, where the witch cannot walk.
 @export var edge_plants: Array[SceneryArt] = []
+## Metres between two hanging pieces along a side edge (less than their height, so they overlap).
+@export_range(0.25, 2.0, 0.05) var edge_side_spacing: float = 0.75
+## Metres of rim per spot for a plant or stone, and the share of the spots that get one.
+@export_range(0.5, 8.0, 0.1) var edge_plant_spacing: float = 1.6
+@export_range(0.0, 1.0, 0.05) var edge_plant_chance: float = 0.55
 
 
 ## The floor tiles of the room with [param seed_value]: some tiles of one group, the same every time. Empty when
