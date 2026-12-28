@@ -99,7 +99,15 @@ Everywhere: bone pile, offering bowl, candles, soul flames, glow mushrooms (no m
 - **Ground shadows** lie under everything that stands: dark patches with a hard edge.
 - **Clusters** (grass, mushrooms) stay below knee height, so they hide no enemy or ingredient.
 - **Walk-in finds** (gravestones, small shrine, giant nest, the rare ruined church) are one asset of several drawings, each at
-  its own depth with a small collision box at its foot, so the witch can walk inside.
+  its own depth with a small collision box at its foot, so the witch can walk inside. The ruined church is a broken pointed
+  arch, two broken pews and a fallen bell. Obi's first-time lines about finds are placeholders for now.
+- **Layers:** behind the platform stand large, plain silhouettes (trunks, rocks) in the darkest shades of a muted ramp; close
+  to the camera a few dark, plain shapes (grass, rock, a trunk) cover the screen's corners, never the witch or anything to find.
+- **What the camera sees:** exploring, it looks down at 45 degrees, so the horizon and the sky never show: the background is
+  what lies below and beyond the platform (in the sunlit depths a bright misty valley far below, birds gliding under the
+  witch). Only the low fight camera shows a sky, above all in the boss room.
+- **Simple pieces** (owner's choice, `concept_art/dungeon/pieces.png`): one to three plain shapes that overlap cleanly, big flat
+  areas, a light left edge, a dark right side, a few detail lines. No bark texture, no tangle of many thin parts.
 
 ## Sizes and places
 
@@ -128,6 +136,10 @@ set, and whose it is.
 
 Open these pictures, enlarged, before every drawing:
 
+- For the dungeon, `concept_art/dungeon/`: `pieces.png` (the style and size of each piece) and the scene of its biome
+  (`sunken_forest.png`, `caves.png`, `sunlit_depths.png`, `boss_room.png`). They are the target, not sprites to cut out. Do better
+  than they do: floor edges less even (the caves' stones look laid by hand), birds less like bats, the mossy floor calmer.
+  Obi, the blue snake and the boss in them are stand-ins.
 - The witch in the game: `assets/art/characters/witch/frames/idle_front.png` (strip of 24x32), portraits in
   `assets/art/characters/witch/portraits/`.
 - Obi: `concept_art/characters/obi/obi-A.png`, 64x80. That is portrait size, not his size in the room.
