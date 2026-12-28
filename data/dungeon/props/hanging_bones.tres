@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="CosmeticProp" format=3]
+
+[ext_resource type="Script" path="res://features/dungeon/data_types/cosmetic_prop.gd" id="1"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/caves/caves_hanging_bones.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"hanging_bones"
+display_name = "Hanging bones"
+art = ExtResource("2")
+width = 1.625
+height = 1.25
+size = 2
+placements = 3
+weight = 0.8
+min_level = 4
+max_level = 5
+max_per_room = 1

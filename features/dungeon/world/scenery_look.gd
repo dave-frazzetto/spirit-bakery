@@ -7,7 +7,36 @@ extends RefCounted
 const LEAN := 0.6
 const SHADER: Shader = preload("res://features/dungeon/world/scenery.gdshader")
 
+## Meta of a [PlaceholderBillboard] that shows a [SceneryArt] ([method show_on]): the art, and its infection.
+const ART_META := &"scenery_art"
+const INFECTION_META := &"scenery_infection"
+
 static var _boxes: Dictionary[String, Texture2D] = {}
+
+
+## Shows [param art] on a standing prop at its true size, at the infection the billboard already has. Without art, or
+## with an empty one, the billboard stays as it is.
+static func show_on(billboard: PlaceholderBillboard, art: SceneryArt) -> void:
+	if art == null or art.is_placeholder():
+		return
+	billboard.set_meta(ART_META, art)
+	billboard.label_text = ""
+	billboard.pixel_art = true
+	billboard.block_size = art.size_metres()
+	billboard.texture = art.texture_at(billboard.get_meta(INFECTION_META, InfectionPick.CLEAN))
+
+
+## Gives every prop under [param node] that shows a [SceneryArt] (built parts too) its share of the parasite at the
+## place it stands and the room's brightness. Run once the room stands: props are built before its context exists.
+static func dress(node: Node, context: SceneryContext) -> void:
+	var billboard := node as PlaceholderBillboard
+	if billboard != null and billboard.has_meta(ART_META):
+		var at: Vector3 = billboard.global_position
+		billboard.set_meta(INFECTION_META, context.infection_at(Vector2(at.x, at.z)))
+		show_on(billboard, billboard.get_meta(ART_META) as SceneryArt)
+		billboard.set_brightness(context.wall_brightness())
+	for child: Node in node.get_children(true):
+		dress(child, context)
 
 
 ## The fixed lean of every scenery drawing (the camera has no yaw; a fight's push-in turns at most 3 degrees).

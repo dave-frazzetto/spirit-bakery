@@ -1750,6 +1750,8 @@ func _build_scenery() -> void:
 		_build_walls_and_fog(blocks, walls, floors)
 	_dim_scenery()
 	_infect_gates()
+	if _scenery_context != null:
+		SceneryLook.dress(_layout, _scenery_context)
 	_add_ground_shadows()
 	if _scenery_context == null:
 		return
@@ -1793,7 +1795,8 @@ func _infect_gates() -> void:
 func _add_ground_shadows() -> void:
 	var standing: Array[Node] = []
 	standing.append_array(_spots)
-	standing.append_array([_centrepiece, _well])
+	# A centrepiece puts shadows under its own parts.
+	standing.append(_well)
 	standing.append_array(_layout.find_all(PlaceholderBillboard).filter(func(node: Node) -> bool:
 			return node.is_in_group(FightFader.DECOR_GROUP)))
 	for thing: Node in standing:
@@ -1801,7 +1804,8 @@ func _add_ground_shadows() -> void:
 		# A shadow lies on the floor: not under a thing that hangs or sits high up.
 		if node != null and node.global_position.y < 0.3:
 			var billboard := node as PlaceholderBillboard
-			GroundShadow.attach(node, billboard.block_size.x * billboard.art_scale if billboard != null else 1.2)
+			GroundShadow.attach(node, billboard.block_size.x * billboard.art_scale if billboard != null \
+					else float(node.call(&"get_shadow_width")))
 
 
 ## Null without a biome.

@@ -11,47 +11,92 @@ class Pick:
 	## A small move off the slot's middle, in metres, so two rooms do not line their props up the same way.
 	var jitter: Vector2 = Vector2.ZERO
 
+## The numbers drawn for one slot.
+class Draw:
+	extends RefCounted
+	var slot: SectionInfo.CosmeticSlotInfo
+	var roll: float = 0.0
+	var choice: float = 0.0
+	var jitter: Vector2 = Vector2.ZERO
+
 const JITTER := 0.25
+## How far from an exit door its lit slot may stand, in metres.
+const EXIT_REACH := 8.0
 ## A prop already used in the room counts this much less each time (variety).
 const REPEAT_WEIGHT := 0.35
 
 
-## (section, cosmetic slot index) -> pick, for the slots that get a prop.
+## (section, cosmetic slot index) -> pick, for the slots that get a prop. The slot nearest each used exit is decided
+## first and takes a lit thing ([member CosmeticProp.lights_exits]) when one fits it, whatever its chance.
 static func pick(plan: RoomPlan, library: CosmeticPropLibrary) -> Dictionary[Vector2i, Pick]:
 	var out: Dictionary[Vector2i, Pick] = {}
 	if library == null or library.props.is_empty():
 		return out
 	var rng := RandomNumberGenerator.new()
 	rng.seed = RoomSeed.fnv1a("%d:cosmetics" % plan.seed_value)
-	var used: Dictionary[StringName, int] = {}
+	var draws: Dictionary[Vector2i, Draw] = {}
 	for i: int in plan.placed.size():
 		var info: SectionInfo = plan.placed[i].info
 		for k: int in info.cosmetics.size():
-			var slot: SectionInfo.CosmeticSlotInfo = info.cosmetics[k]
 			# Always draw the same numbers per slot, so a skipped slot does not shift the others.
-			var roll: float = rng.randf()
-			var choice: float = rng.randf()
-			var jitter := Vector2(rng.randf_range(-JITTER, JITTER), rng.randf_range(-JITTER, JITTER))
-			if roll >= slot.fill_chance * plan.cosmetic_density:
-				continue
-			var prop: CosmeticProp = _choose(library, slot, plan.level, used, choice)
-			if prop == null:
-				continue
-			used[prop.id] = used.get(prop.id, 0) + 1
-			var made := Pick.new()
-			made.prop = prop
-			made.jitter = jitter
-			out[Vector2i(i, k)] = made
+			var draw := Draw.new()
+			draw.slot = info.cosmetics[k]
+			draw.roll = rng.randf()
+			draw.choice = rng.randf()
+			draw.jitter = Vector2(rng.randf_range(-JITTER, JITTER), rng.randf_range(-JITTER, JITTER))
+			draws[Vector2i(i, k)] = draw
+	var used: Dictionary[StringName, int] = {}
+	for key: Vector2i in _exit_slots(plan):
+		var draw: Draw = draws[key]
+		var lit: CosmeticProp = _choose(library, draw.slot, plan.level, used, draw.choice, true)
+		if lit != null:
+			_take(out, used, key, lit, draw.jitter)
+	for key: Vector2i in draws:
+		var draw: Draw = draws[key]
+		if out.has(key) or draw.roll >= draw.slot.fill_chance * plan.cosmetic_density:
+			continue
+		var prop: CosmeticProp = _choose(library, draw.slot, plan.level, used, draw.choice)
+		if prop != null:
+			_take(out, used, key, prop, draw.jitter)
+	return out
+
+
+static func _take(out: Dictionary[Vector2i, Pick], used: Dictionary[StringName, int], key: Vector2i, prop: CosmeticProp,
+		jitter: Vector2) -> void:
+	used[prop.id] = used.get(prop.id, 0) + 1
+	var made := Pick.new()
+	made.prop = prop
+	made.jitter = jitter
+	out[key] = made
+
+
+## The cosmetic slot nearest each used exit door, within [constant EXIT_REACH] metres, each slot once.
+static func _exit_slots(plan: RoomPlan) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for door_key: Vector2i in plan.door_slots:
+		var door: SectionInfo.Door = plan.placed[door_key.x].info.doors[door_key.y]
+		var at: Vector2 = plan.placed[door_key.x].offset + door.pos
+		var best := Vector2i(-1, -1)
+		var best_distance: float = EXIT_REACH
+		for i: int in plan.placed.size():
+			var info: SectionInfo = plan.placed[i].info
+			for k: int in info.cosmetics.size():
+				var distance: float = at.distance_to(plan.placed[i].offset + info.cosmetics[k].pos)
+				if distance < best_distance and not out.has(Vector2i(i, k)):
+					best = Vector2i(i, k)
+					best_distance = distance
+		if best.x >= 0:
+			out.append(best)
 	return out
 
 
 static func _choose(library: CosmeticPropLibrary, slot: SectionInfo.CosmeticSlotInfo, level: int,
-		used: Dictionary[StringName, int], choice: float) -> CosmeticProp:
+		used: Dictionary[StringName, int], choice: float, lit_only: bool = false) -> CosmeticProp:
 	var candidates: Array[CosmeticProp] = []
 	var weights: Array[float] = []
 	var total: float = 0.0
 	for prop: CosmeticProp in library.props:
-		if prop == null or not prop.fits(slot.placement, slot.max_size, level):
+		if prop == null or not prop.fits(slot.placement, slot.max_size, level) or (lit_only and not prop.lights_exits):
 			continue
 		var count: int = used.get(prop.id, 0)
 		if prop.max_per_room > 0 and count >= prop.max_per_room:

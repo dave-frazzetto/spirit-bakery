@@ -106,3 +106,23 @@ func test_an_unfilled_slot_does_not_move_the_others() -> void:
 	var with_gap: Dictionary[Vector2i, CosmeticPicker.Pick] = CosmeticPicker.pick(_plan([_slot(1, 1, 1.0), _slot(1, 1, 1.0)]), library)
 	var without: Dictionary[Vector2i, CosmeticPicker.Pick] = CosmeticPicker.pick(_plan([_slot(1, 1, 0.0), _slot(1, 1, 1.0)]), library)
 	assert_eq(with_gap[Vector2i(0, 1)].jitter, without[Vector2i(0, 1)].jitter, "the second slot rolls the same either way")
+
+
+func test_the_slot_nearest_an_exit_takes_a_lit_thing() -> void:
+	var lamp: CosmeticProp = _prop("lamp")
+	lamp.lights_exits = true
+	lamp.weight = 0.1
+	var near: SectionInfo.CosmeticSlotInfo = _slot(CosmeticProp.Placement.FLOOR, CosmeticProp.Size.SMALL, 0.0)
+	near.pos = Vector2(0, -3)
+	var far: SectionInfo.CosmeticSlotInfo = _slot(CosmeticProp.Placement.FLOOR, CosmeticProp.Size.SMALL, 0.0)
+	far.pos = Vector2(0, 4)
+	var plan: RoomPlan = _plan([far, near])
+	var door := SectionInfo.Door.new()
+	door.pos = Vector2(0, -5)
+	plan.placed[0].info.doors.append(door)
+	var library: CosmeticPropLibrary = _library([_prop("a"), lamp] as Array[CosmeticProp])
+	assert_eq(CosmeticPicker.pick(plan, library).size(), 0, "no exit in use: the chances alone decide")
+	plan.door_slots[Vector2i(0, 0)] = 0
+	var picks: Dictionary[Vector2i, CosmeticPicker.Pick] = CosmeticPicker.pick(plan, library)
+	assert_eq(picks.keys(), [Vector2i(0, 1)] as Array[Vector2i], "only the slot by the door is filled")
+	assert_eq(picks[Vector2i(0, 1)].prop.id, &"lamp")

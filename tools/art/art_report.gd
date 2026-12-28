@@ -238,10 +238,17 @@ func _add_props() -> void:
 		var id: String = String(prop.get(&"id"))
 		var expected := Vector2i(roundi(float(prop.get(&"width")) * PIXELS_PER_METRE),
 				roundi(float(prop.get(&"height")) * PIXELS_PER_METRE))
-		var texture: Texture2D = prop.get(&"texture") as Texture2D
-		_check_size(id, texture, expected)
-		_add("prop", id, expected, texture, "%s/props/%s.png" % [ART_ROOT, id], "%s : texture" % prop.resource_path)
-		_add_infected("prop", id, expected, prop, "%s/props" % ART_ROOT)
+		var art: Resource = prop.get(&"art") as Resource
+		var texture: Texture2D = art.get(&"texture") as Texture2D if art != null else null
+		var file: String = "%s/props/%s.png" % [ART_ROOT, id]
+		if texture != null:
+			id = texture.resource_path.get_file().get_basename()
+			file = texture.resource_path
+			expected = Vector2i(art.get(&"size_px"))
+			_check_size(id, texture, expected)
+		_add("prop", id, expected, texture, file, "%s : art" % prop.resource_path)
+		if art != null:
+			_add_infected("prop", id, expected, art, file.get_base_dir())
 
 
 ## What the rooms build in code: the features of the perk rooms, the well, the pentagram. Each is built and read here.
@@ -255,8 +262,8 @@ func _add_features() -> void:
 	var pentagram: Node3D = (load(PENTAGRAM) as GDScript).new()
 	var side: int = roundi(float(pentagram.get(&"radius")) * 2.0 * PIXELS_PER_METRE)
 	for state: String in ["dormant", "active"]:
-		var slot: StringName = StringName(state + "_texture")
-		var texture: Texture2D = pentagram.get(slot) as Texture2D if slot in pentagram else null
+		var art: Resource = pentagram.get(StringName(state + "_art")) as Resource
+		var texture: Texture2D = art.get(&"texture") as Texture2D if art != null else null
 		_add("feature", "pentagram_%s" % state, Vector2i(side, side), texture, "%s/features/pentagram_%s.png" % [ART_ROOT, state], PENTAGRAM)
 	pentagram.free()
 
@@ -274,8 +281,12 @@ func _add_made(made: Node3D, group: String, folder: String, fallback: String, se
 			id = fallback if group == "spot" else "%s_part_%d" % [fallback, unnamed]
 		var expected := Vector2i((Vector2(child.get(&"block_size")) * PIXELS_PER_METRE).round())
 		var texture: Texture2D = child.get(&"texture") as Texture2D
+		var file: String = "%s/%s/%s.png" % [ART_ROOT, folder, id]
+		if texture != null:
+			id = texture.resource_path.get_file().get_basename()
+			file = texture.resource_path
 		_check_size(id, texture, expected)
-		_add(group, id, expected, texture, "%s/%s/%s.png" % [ART_ROOT, folder, id], set_on)
+		_add(group, id, expected, texture, file, set_on)
 	made.free()
 
 

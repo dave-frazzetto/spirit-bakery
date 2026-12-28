@@ -8,6 +8,10 @@ extends Node3D
 
 ## How close the witch must stand to approach it, in metres.
 @export_range(0.5, 5.0, 0.1) var interact_radius: float = 2.0
+## The drawing, at its own size; [member block_size] stays what the witch bumps into.
+@export var art: SceneryArt = preload("res://data/dungeon/scenery/shared/sacrificial_well.tres")
+## Height of the drawing's bloody lip over its foot, in metres: where the blood drops start.
+@export_range(0.0, 2.0, 0.01) var lip_height: float = 0.45
 ## Placeholder look.
 @export var stone_color: Color = Color(0.3, 0.26, 0.3)
 @export var block_size: Vector2 = Vector2(1.5, 1.2)
@@ -28,6 +32,7 @@ func _ready() -> void:
 	_visual.block_size = block_size
 	_visual.color = stone_color
 	_visual.decoration = PlaceholderPainter.Decoration.BLOOD
+	SceneryLook.show_on(_visual, art)
 	add_child(_visual, false, Node.INTERNAL_MODE_FRONT)
 	var body := StaticBody3D.new()
 	body.collision_layer = WorldLayers.SOLID
@@ -69,4 +74,9 @@ func is_spent() -> bool:
 
 ## Where the blood drops start, in world space (the well's lip).
 func get_lip_global() -> Vector3:
-	return _visual.get_top_global(-0.2) if _visual != null else global_position
+	return _visual.get_top_global(lip_height - _visual.get_block_height()) if _visual != null else global_position
+
+
+## Width of the shadow under it, in metres.
+func get_shadow_width() -> float:
+	return _visual.block_size.x if _visual != null else block_size.x

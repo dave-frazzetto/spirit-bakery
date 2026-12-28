@@ -733,6 +733,8 @@ func _finds() -> void:
 	piece("finds/caves_shrine_figure", Vector2i(16, 26), _shrine_figure)
 	piece("finds/caves_shrine_stone_1", Vector2i(16, 14), _shrine_stone_1)
 	piece("finds/caves_shrine_stone_2", Vector2i(16, 14), _shrine_stone_2)
+	# The whole shrine in one drawing, for the decoration that stands in a cosmetic slot.
+	piece("props/caves_shrine_small", Vector2i(56, 44), _shrine_small, true, _growth_at(Vector2(16, 12)))
 
 
 func _candle_ledge(c: Canvas) -> void:
@@ -778,6 +780,15 @@ func _shrine_niche(c: Canvas) -> void:
 			Vector2(9, 13), Vector2(6, 19)])
 	c.coat(moss, Canvas.cut(rock, hollow), "Moss")
 	c.line([Vector2(39, 18), Vector2(42, 21), Vector2(41, 25)], DARK, rock)
+
+
+## The niche with the figure a little in front of it and a side stone left and right.
+func _shrine_small(c: Canvas) -> void:
+	for part: Array in [[_shrine_niche, Vector2i(48, 42), Vector2i(4, 0)], [_shrine_figure, Vector2i(16, 26), Vector2i(20, 17)],
+			[_shrine_stone_1, Vector2i(16, 14), Vector2i(0, 30)], [_shrine_stone_2, Vector2i(16, 14), Vector2i(40, 30)]]:
+		var drawn := Canvas.new(part[1], hash(part[1]))
+		(part[0] as Callable).call(drawn)
+		c.image.blend_rect(drawn.image, Rect2i(Vector2i.ZERO, part[1]), part[2])
 
 
 ## A hooded shape with no face: nobody knows which god.

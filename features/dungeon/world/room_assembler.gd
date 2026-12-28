@@ -99,13 +99,13 @@ static func _cosmetics(plan: RoomPlan, index: int, p: RoomPlan.Placed, root: Roo
 		if pick != null:
 			var prop := PlaceholderBillboard.new()
 			prop.name = "Prop%d_%d_%s" % [index, k, pick.prop.id]
-			prop.block_size = Vector2(pick.prop.width, pick.prop.height)
 			prop.eyes = false
-			if pick.prop.texture != null:
-				prop.texture = pick.prop.texture
-				prop.pixel_art = true
+			if pick.prop.art != null:
+				# Clean for now: the room world infects it once it knows the biome ([method SceneryLook.dress]).
+				SceneryLook.show_on(prop, pick.prop.art)
 			else:
 				# The placeholder: a box in the prop's colour, with its border and name.
+				prop.block_size = Vector2(pick.prop.width, pick.prop.height)
 				prop.color = pick.prop.color
 				prop.label_text = pick.prop.display_name
 				prop.label_font_size = PLACEHOLDER_FONT
@@ -120,7 +120,7 @@ static func _cosmetics(plan: RoomPlan, index: int, p: RoomPlan.Placed, root: Roo
 				light.omni_range = pick.prop.light_range
 				light.omni_attenuation = 1.4
 				light.shadow_enabled = false
-				light.position = Vector3(0.0, pick.prop.light_height, 0.3)
+				light.position = Vector3(pick.prop.light_offset, pick.prop.light_height, 0.3)
 				light.add_to_group(PROP_LIGHT_GROUP, true)
 				prop.add_child(light)
 			if pick.prop.glow != null:
@@ -128,6 +128,7 @@ static func _cosmetics(plan: RoomPlan, index: int, p: RoomPlan.Placed, root: Roo
 				glow.name = "Glow"
 				glow.look = pick.prop.glow
 				glow.height = pick.prop.light_height
+				glow.position.x = pick.prop.light_offset
 				prop.add_child(glow)
 		slot.get_parent().remove_child(slot)
 		slot.free()

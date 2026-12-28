@@ -1,23 +1,24 @@
 [gd_resource type="Resource" script_class="CosmeticProp" format=3]
 
 [ext_resource type="Script" path="res://features/dungeon/data_types/cosmetic_prop.gd" id="1"]
-[ext_resource type="Resource" path="res://data/dungeon/scenery/glows/soul_flames.tres" id="2"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/shared/soul_flames.tres" id="2"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/glows/soul_flames.tres" id="3"]
 
 [resource]
 script = ExtResource("1")
 id = &"soul_flames"
 display_name = "Wandering soul flames"
-width = 0.9
-height = 0.85
+art = ExtResource("2")
+width = 0.40625
+height = 0.59375
 size = 1
 placements = 1
 weight = 1.0
-min_level = 2
+min_level = 1
 max_level = 99
 max_per_room = 2
-color = Color(0.45, 0.38, 0.9, 1)
-light_color = Color(0.55, 0.45, 1.0, 1)
+light_color = Color(0.55, 0.45, 1, 1)
 light_energy = 1.5
 light_range = 4.5
-light_height = 0.8
-glow = ExtResource("2")
+light_height = 0.3
+glow = ExtResource("3")

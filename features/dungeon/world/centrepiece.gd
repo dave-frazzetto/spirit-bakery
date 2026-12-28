@@ -15,7 +15,24 @@ extends Node3D
 @export var campfire_glow: GlowLook = preload("res://data/dungeon/scenery/glows/campfire.tres")
 @export var cauldron_glow: GlowLook = preload("res://data/dungeon/scenery/glows/cauldron.tres")
 
+## The drawings, each at its own size.
+@export_group("Drawings")
+@export var campfire_art: SceneryArt = preload("res://data/dungeon/scenery/shared/campfire.tres")
+@export var campfire_spent_art: SceneryArt = preload("res://data/dungeon/scenery/shared/campfire_spent.tres")
+@export var tea_art: SceneryArt = preload("res://data/dungeon/scenery/shared/tea.tres")
+@export var pastries_art: SceneryArt = preload("res://data/dungeon/scenery/shared/pastries.tres")
+@export var cauldron_art: SceneryArt = preload("res://data/dungeon/scenery/shared/cauldron.tres")
+@export var altar_art: SceneryArt = preload("res://data/dungeon/scenery/shared/altar.tres")
+@export var spirit_art: SceneryArt = preload("res://data/dungeon/scenery/shared/chained_spirit.tres")
+@export var chain_long_art: SceneryArt = preload("res://data/dungeon/scenery/shared/chain_long.tres")
+@export var chain_short_art: SceneryArt = preload("res://data/dungeon/scenery/shared/chain_short.tres")
+## Where each long chain ends at the top: a root, since the open rooms have no ceiling.
+@export var chain_end_art: SceneryArt = preload("res://data/dungeon/scenery/shared/chain_root_end.tres")
+@export_group("")
+
 var _spent: bool = false
+## The campfire's own part (null in the other rooms): spent, it shows another drawing instead of greying out.
+var _fire: PlaceholderBillboard
 var _parts: Array[PlaceholderBillboard] = []
 var _area: Area3D
 var _glow: GlowSprite
@@ -54,7 +71,10 @@ func is_in_reach(body: Node3D) -> bool:
 func set_spent(spent: bool) -> void:
 	_spent = spent
 	for part: PlaceholderBillboard in _parts:
-		part.set_dimmed(spent)
+		if part == _fire and campfire_spent_art != null and not campfire_spent_art.is_placeholder():
+			SceneryLook.show_on(part, campfire_spent_art if spent else campfire_art)
+		else:
+			part.set_dimmed(spent)
 	if _glow != null:
 		_glow.lit = not spent
 
@@ -71,28 +91,38 @@ func _rebuild() -> void:
 	_parts.clear()
 	# Freed with the part it hangs on.
 	_glow = null
+	_fire = null
 	match kind:
 		MapNodeData.Kind.CAMPFIRE:
-			_add_part("campfire", Vector2(1.7, 1.3), Color(0.45, 0.25, 0.12), PlaceholderPainter.Decoration.FLAMES, Vector3.ZERO)
+			_fire = _add_part("campfire", campfire_art, Vector2(1.7, 1.3), Color(0.45, 0.25, 0.12), PlaceholderPainter.Decoration.FLAMES, Vector3.ZERO)
 			_add_glow(campfire_glow, 0.65)
-			_add_part("tea", Vector2(0.8, 0.7), Color(0.55, 0.4, 0.3), PlaceholderPainter.Decoration.TEA, Vector3(-1.6, 0, 0.4))
-			_add_part("pastries", Vector2(1.1, 0.6), Color(0.6, 0.35, 0.45), PlaceholderPainter.Decoration.PASTRIES, Vector3(1.75, 0, 0.4))
+			_add_part("tea", tea_art, Vector2(0.8, 0.7), Color(0.55, 0.4, 0.3), PlaceholderPainter.Decoration.TEA, Vector3(-1.6, 0, 0.4))
+			_add_part("pastries", pastries_art, Vector2(1.1, 0.6), Color(0.6, 0.35, 0.45), PlaceholderPainter.Decoration.PASTRIES, Vector3(1.75, 0, 0.4))
 		MapNodeData.Kind.CAULDRON:
 			# Green dark, like every cauldron's brew.
-			_add_part("cauldron", Vector2(1.9, 1.5), Color(0.059, 0.29, 0.271), PlaceholderPainter.Decoration.BUBBLES, Vector3.ZERO)
-			_add_glow(cauldron_glow, 1.1)
+			_add_part("cauldron", cauldron_art, Vector2(1.9, 1.5), Color(0.059, 0.29, 0.271), PlaceholderPainter.Decoration.BUBBLES, Vector3.ZERO)
+			_add_glow(cauldron_glow, 1.0)
 		MapNodeData.Kind.ALTAR:
-			_add_part("altar", Vector2(2.0, 1.4), Color(0.55, 0.52, 0.55), PlaceholderPainter.Decoration.BLOOD, Vector3.ZERO)
+			_add_part("altar", altar_art, Vector2(2.0, 1.4), Color(0.55, 0.52, 0.55), PlaceholderPainter.Decoration.BLOOD, Vector3.ZERO)
 		MapNodeData.Kind.SHOP:
-			# The giant blind spirit hangs on chains from the ceiling, feet off the floor.
-			var chain := Color(0.42, 0.4, 0.44)
-			_add_part("", Vector2(0.25, 3.2), chain, PlaceholderPainter.Decoration.CHAIN, Vector3(-1.1, 3.4, -0.05))
-			_add_part("", Vector2(0.25, 3.2), chain, PlaceholderPainter.Decoration.CHAIN, Vector3(1.1, 3.4, -0.05))
-			_add_part("blind spirit", Vector2(2.8, 3.0), Color(0.86, 0.82, 0.78), PlaceholderPainter.Decoration.BANDAGE, Vector3(0, 0.6, 0))
-			_add_part("", Vector2(0.22, 1.2), chain, PlaceholderPainter.Decoration.CHAIN, Vector3(-0.6, -0.1, 0.05))
+			_add_shop()
 		_:
-			_add_part("?", Vector2(1.0, 1.0), Color.GRAY, PlaceholderPainter.Decoration.NONE, Vector3.ZERO)
+			_add_part("?", null, Vector2(1.0, 1.0), Color.GRAY, PlaceholderPainter.Decoration.NONE, Vector3.ZERO)
 	set_spent(_spent)
+
+
+## The giant blind spirit hangs in chains, feet off the floor. Each part leans back about its own foot, so what hangs
+## together is placed along that lean: the chains meet the shackles (1.1 m out, 2.6 m up the drawing).
+func _add_shop() -> void:
+	var chain := Color(0.42, 0.4, 0.44)
+	var lean: Basis = SceneryLook.lean_basis()
+	var spirit := Vector3(0, 0.6, 0)
+	for side: float in [-1.0, 1.0]:
+		var foot: Vector3 = spirit + lean * Vector3(1.1 * side, 2.55, -0.04)
+		_add_part("", chain_long_art, Vector2(0.25, 3.2), chain, PlaceholderPainter.Decoration.CHAIN, foot)
+		_add_part("", chain_end_art, Vector2(1.25, 1.0), chain, PlaceholderPainter.Decoration.NONE, foot + lean * Vector3(0, 2.95, 0.01))
+	_add_part("blind spirit", spirit_art, Vector2(2.8, 3.0), Color(0.86, 0.82, 0.78), PlaceholderPainter.Decoration.BANDAGE, spirit)
+	_add_part("", chain_short_art, Vector2(0.22, 1.2), chain, PlaceholderPainter.Decoration.CHAIN, Vector3(-0.6, -0.1, 0.05))
 
 
 ## Hangs the glow on the newest part, its middle [param at_height] metres up.
@@ -103,7 +133,8 @@ func _add_glow(look: GlowLook, at_height: float) -> void:
 	_parts.back().add_child(_glow)
 
 
-func _add_part(text: String, size: Vector2, part_color: Color, deco: PlaceholderPainter.Decoration, at: Vector3) -> void:
+func _add_part(text: String, art: SceneryArt, size: Vector2, part_color: Color, deco: PlaceholderPainter.Decoration,
+		at: Vector3) -> PlaceholderBillboard:
 	var part := PlaceholderBillboard.new()
 	part.eyes = false
 	part.glow_proof = true
@@ -113,5 +144,10 @@ func _add_part(text: String, size: Vector2, part_color: Color, deco: Placeholder
 	part.color = part_color
 	part.decoration = deco
 	part.position = at
+	SceneryLook.show_on(part, art)
 	add_child(part, false, Node.INTERNAL_MODE_FRONT)
 	_parts.append(part)
+	# What rests on the floor, and the spirit hanging over it, casts a shadow; chains do not.
+	if art != chain_short_art and at.y == 0.0 or art == spirit_art:
+		GroundShadow.attach(part)
+	return part

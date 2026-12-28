@@ -11,10 +11,10 @@ enum Placement { FLOOR = 1, WALL = 2 }
 
 @export var id: StringName = &""
 @export var display_name: String = ""
-## Real art (a transparent PNG); its feet sit on the ground at the slot. Empty = the placeholder: a white box with a
-## border and the prop's name written on it.
-@export var texture: Texture2D
-## Colour of the placeholder box (no [member texture]); its name is written on it.
+## Real art, with its infected variants; its feet sit on the ground at the slot and it is drawn at its own size
+## (32 pixels per metre). Empty = the placeholder: a white box with a border and the prop's name written on it.
+@export var art: SceneryArt
+## Colour of the placeholder box (no [member art]); its name is written on it.
 @export var color: Color = Color.WHITE
 ## The real light the prop gives, for the cave's rock round the room; energy 0 = none. A room shows at most
 ## [member AbyssLook.max_prop_lights] of them. What the player sees glowing is [member glow].
@@ -23,12 +23,16 @@ enum Placement { FLOOR = 1, WALL = 2 }
 ## Reach of the light in metres, and how high above the ground it shines from.
 @export_range(0.5, 20.0, 0.25) var light_range: float = 4.5
 @export_range(0.0, 4.0, 0.05) var light_height: float = 0.8
+## How far right of the drawing's middle the bright thing hangs, in metres (a lantern on its pole).
+@export_range(-2.0, 2.0, 0.01) var light_offset: float = 0.0
+## A lit remain of the old paths: the slot nearest each exit takes one of these when it fits ([CosmeticPicker]).
+@export var lights_exits: bool = false
 ## The glow round the prop and on the floor (flat sprites, no light), [member light_height] above the ground. Every prop
 ## with one glows, also past the cap on lights. Empty = none.
 @export var glow: GlowLook
-## Width on screen in metres.
+## Width of the placeholder box in metres (real art keeps its own size).
 @export_range(0.2, 3.0, 0.05) var width: float = 0.8
-## Height of the placeholder box in metres (with real art the picture's own proportions decide).
+## Height of the placeholder box in metres.
 @export_range(0.2, 3.0, 0.05) var height: float = 1.0
 ## A slot takes props up to its own size.
 @export var size: Size = Size.SMALL

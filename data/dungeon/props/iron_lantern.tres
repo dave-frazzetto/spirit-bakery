@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="CosmeticProp" format=3]
+
+[ext_resource type="Script" path="res://features/dungeon/data_types/cosmetic_prop.gd" id="1"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/forest/forest_iron_lantern.tres" id="2"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/glows/lantern.tres" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"iron_lantern"
+display_name = "Iron lantern"
+art = ExtResource("2")
+width = 0.6875
+height = 1.46875
+size = 2
+placements = 3
+weight = 1.0
+min_level = 1
+max_level = 5
+max_per_room = 2
+light_color = Color(1, 0.55, 0.3, 1)
+light_energy = 1.5
+light_range = 4.5
+light_height = 0.92
+light_offset = 0.2
+lights_exits = true
+glow = ExtResource("3")
