@@ -400,7 +400,7 @@ func _gate_open(c: Canvas) -> void:
 
 func _tiles() -> void:
 	for i: int in 4:
-		piece("floor/floor_mossy_%d" % (i + 1), Vector2i(32, 32), _tile.bind(i), true, _red_flat(0.0, 0.35, 2))
+		_infected_by_hand("floor/floor_mossy_%d" % (i + 1), Vector2i(32, 32), _tile.bind(i), _ground_red.bind(i))
 
 
 ## A little clump of moss, flat: [param at] its middle.
@@ -434,10 +434,10 @@ func _tile(c: Canvas, variant: int) -> void:
 
 
 func _overlays() -> void:
-	piece("floor/sunlit_moss_fill", Vector2i(32, 32), _moss_fill, true, _red_flat(0.0, 0.35, 2))
-	piece("floor/sunlit_soil_fill", Vector2i(32, 32), _soil_fill, true, _red_flat(0.0, 0.35, 2))
-	piece("floor/sunlit_moss_patch", Vector2i(32, 32), _moss_patch, true, _red_flat(0.2, 0.3))
-	piece("floor/sunlit_soil_patch", Vector2i(32, 32), _soil_patch, true, _red_flat(0.2, 0.3))
+	_infected_by_hand("floor/sunlit_moss_fill", Vector2i(32, 32), _moss_fill, _ground_red.bind(1))
+	_infected_by_hand("floor/sunlit_soil_fill", Vector2i(32, 32), _soil_fill, _ground_red.bind(2))
+	_infected_by_hand("floor/sunlit_moss_patch", Vector2i(32, 32), _moss_patch, _patch_red.bind(0))
+	_infected_by_hand("floor/sunlit_soil_patch", Vector2i(32, 32), _soil_patch, _patch_red.bind(1))
 
 
 func _moss_fill(c: Canvas) -> void:
@@ -460,25 +460,167 @@ func _soil_fill(c: Canvas) -> void:
 		_fleck(c, Vector2i(spot[0], spot[1]), spot[2], "Earth dark")
 
 
+## A flat change of ground: one shade, a torn edge near the tile's border, a few loose flecks, no light and no shadow.
 func _moss_patch(c: Canvas) -> void:
-	var shape: PackedByteArray = Canvas.join(c.blob(Vector2(13, 14), Vector2(9, 6), 0.2, 5),
-			Canvas.join(c.blob(Vector2(21, 19), Vector2(8, 6), 0.2, 4), c.blob(Vector2(10, 21), Vector2(5, 4), 0.2, 3)))
-	c.patch(shape, "Moss base")
-	c.patch(c.blob(Vector2(11, 13), Vector2(5, 2.5), 0.2, 3), "Moss light", shape)
-	_fleck(c, Vector2i(19, 22), 2, "Moss shadow")
-	_fleck(c, Vector2i(21, 13), 3, "Moss light")
-	_fleck(c, Vector2i(3, 25), 3, "Moss base")
-	_fleck(c, Vector2i(25, 6), 2, "Moss base")
+	c.patch(c.polygon([Vector2(3, 13), Vector2(5, 11), Vector2(5, 8), Vector2(9, 7), Vector2(13, 8), Vector2(15, 4),
+			Vector2(18, 6), Vector2(23, 5), Vector2(25, 8), Vector2(23, 11), Vector2(27, 13), Vector2(30, 17),
+			Vector2(27, 19), Vector2(28, 23), Vector2(23, 25), Vector2(19, 23), Vector2(17, 27), Vector2(12, 28),
+			Vector2(9, 25), Vector2(10, 22), Vector2(4, 21), Vector2(2, 18), Vector2(5, 16)]), "Moss base")
+	for spot: Array in [[2, 4, 2], [25, 3, 3], [26, 28, 2], [2, 27, 3]]:
+		_fleck(c, Vector2i(spot[0], spot[1]), spot[2], "Moss base")
+	# Two small blades.
+	for at: Vector2i in [Vector2i(11, 13), Vector2i(19, 18)]:
+		c.stamp(at, ["L..L", ".L.L", ".LL."], {"L": "Moss light"})
 
 
 func _soil_patch(c: Canvas) -> void:
-	var shape: PackedByteArray = Canvas.join(c.blob(Vector2(17, 16), Vector2(12, 7), 0.16, 5),
-			c.blob(Vector2(11, 19), Vector2(7, 6), 0.18, 4))
-	c.patch(shape, "Earth shadow")
-	c.patch(c.blob(Vector2(20, 14), Vector2(5, 2), 0.25, 3), "Earth base", shape)
-	_fleck(c, Vector2i(9, 20), 3, "Earth dark")
-	_fleck(c, Vector2i(2, 9), 3, "Earth shadow")
-	_fleck(c, Vector2i(24, 25), 2, "Earth shadow")
+	c.patch(c.polygon([Vector2(2, 18), Vector2(4, 15), Vector2(9, 15), Vector2(10, 12), Vector2(15, 11), Vector2(18, 12),
+			Vector2(21, 9), Vector2(26, 9), Vector2(29, 12), Vector2(27, 15), Vector2(30, 17), Vector2(28, 21),
+			Vector2(22, 21), Vector2(20, 24), Vector2(14, 23), Vector2(11, 26), Vector2(6, 24), Vector2(7, 21),
+			Vector2(3, 21)]), "Earth shadow")
+	for spot: Array in [[3, 7, 3], [22, 27, 2], [27, 3, 3], [2, 28, 2]]:
+		_fleck(c, Vector2i(spot[0], spot[1]), spot[2], "Earth shadow")
+	# Two small grains.
+	for at: Vector2i in [Vector2i(11, 17), Vector2i(20, 15)]:
+		c.stamp(at, [".XX", "XX."], {"X": "Earth base"})
+
+
+# --- The parasite on flat ground, by hand: no lump in the middle of a tile, and veins that run on ---------------------
+
+## A piece whose two infected drawings come from [param red], a func(red_canvas, level), not from the kit.
+func _infected_by_hand(path: String, size: Vector2i, draw: Callable, red: Callable) -> void:
+	piece(path, size, draw, false)
+	if not _wanted(path):
+		return
+	var clean := Canvas.new(size, hash(path))
+	draw.call(clean)
+	for level: int in [Parasite.LIGHT, Parasite.HEAVY]:
+		var layer := Canvas.new(size, hash([path, level]))
+		layer.grounded = false
+		red.call(layer, level)
+		_write("%s_infected_%d" % [path, level], [PxoWriter.Layer.new("Drawing", [clean.image]),
+				PxoWriter.Layer.new("Parasite", [layer.image])])
+
+
+## A vein through [param path]: two pixels thick for its first [param thick] pixels, then one, a brighter stretch now and then.
+func _vein(c: Canvas, path: Array, thick: int = 0) -> void:
+	var at := PackedVector2Array(path)
+	var run: int = 0
+	for i: int in at.size() - 1:
+		for p: Vector2i in Geometry2D.bresenham_line(Vector2i(at[i]), Vector2i(at[i + 1])):
+			if run < thick:
+				c.dot(p.x, p.y + 1, "Parasite red dark")
+			c.dot(p.x, p.y, "Parasite red base" if (run / 4) % 3 == 1 else "Parasite red shadow")
+			run += 1
+
+
+## A flat red blotch: a dark lower right rim, brighter along the upper left.
+func _blotch(c: Canvas, mask: PackedByteArray) -> void:
+	for y: int in c.size.y:
+		for x: int in c.size.x:
+			if mask[y * c.size.x + x] == 0:
+				continue
+			# Past the tile's edge the blotch counts as going on, so no rim is drawn along a join.
+			var under: bool = c.inside(mask, mini(x + 1, c.size.x - 1), y) and c.inside(mask, x, mini(y + 1, c.size.y - 1))
+			var over: bool = c.inside(mask, maxi(x - 1, 0), y) and c.inside(mask, x, maxi(y - 1, 0))
+			c.dot(x, y, "Parasite red dark" if not under else "Parasite red base" if not over else "Parasite red shadow")
+
+
+func _nodule(c: Canvas, middle: Vector2, radii: Vector2) -> void:
+	c.form(c.blob(middle, radii, 0.12, 3), "Parasite red", 1, 2, 0, "Parasite red dark")
+
+
+## Where veins cross a tile's edge, the same on opposite sides, so they go on into any infected neighbour: a two wide one
+## at x 10-11 of top and bottom, a three wide one at rows 20-22 of left and right.
+func _port(c: Canvas, side: int) -> void:
+	var area: Rect2 = [Rect2(10, 0, 2, 3), Rect2(29, 20, 3, 3), Rect2(10, 29, 2, 3), Rect2(0, 20, 3, 3)][side]
+	_blotch(c, c.rect(area))
+
+
+func _ground_red(c: Canvas, level: int, variant: int) -> void:
+	if level == Parasite.LIGHT:
+		match variant:
+			0:
+				_port(c, 3)
+				_vein(c, [Vector2(2, 21), Vector2(6, 20), Vector2(9, 22), Vector2(12, 25), Vector2(14, 25)], 6)
+				_vein(c, [Vector2(6, 20), Vector2(7, 17), Vector2(10, 15)])
+			1:
+				_port(c, 0)
+				_vein(c, [Vector2(10, 2), Vector2(11, 5), Vector2(15, 7), Vector2(17, 10), Vector2(21, 10)], 5)
+				_vein(c, [Vector2(15, 7), Vector2(19, 4)])
+			2:
+				_vein(c, [Vector2(27, 17), Vector2(23, 19), Vector2(21, 23), Vector2(17, 24), Vector2(16, 27)], 4)
+				_vein(c, [Vector2(21, 23), Vector2(24, 26)])
+				_vein(c, [Vector2(5, 6), Vector2(8, 8), Vector2(8, 11)])
+			3:
+				_vein(c, [Vector2(5, 27), Vector2(7, 23), Vector2(6, 19), Vector2(9, 16)], 3)
+				_vein(c, [Vector2(7, 23), Vector2(11, 22)])
+				_vein(c, [Vector2(28, 5), Vector2(24, 7), Vector2(22, 6)])
+		return
+	for side: int in 4:
+		_port(c, side)
+	match variant:
+		0:
+			_blotch(c, Canvas.join(c.blob(Vector2(8, 20), Vector2(7, 4.5), 0.25, 4),
+					c.blob(Vector2(13, 16), Vector2(4, 4), 0.25, 3)))
+			_vein(c, [Vector2(10, 2), Vector2(12, 7), Vector2(10, 11), Vector2(13, 14)], 12)
+			_vein(c, [Vector2(16, 16), Vector2(21, 17), Vector2(25, 21), Vector2(29, 21)], 9)
+			_vein(c, [Vector2(10, 23), Vector2(9, 27), Vector2(10, 29)], 8)
+			_vein(c, [Vector2(21, 17), Vector2(23, 12), Vector2(27, 10)])
+			_nodule(c, Vector2(8, 19), Vector2(3.5, 2.8))
+		1:
+			_blotch(c, Canvas.join(c.blob(Vector2(22, 10), Vector2(7, 5), 0.28, 4),
+					c.blob(Vector2(27, 15), Vector2(3, 4), 0.2, 3)))
+			_vein(c, [Vector2(10, 2), Vector2(12, 5), Vector2(17, 8)], 12)
+			_vein(c, [Vector2(27, 17), Vector2(27, 20), Vector2(29, 21)], 6)
+			_vein(c, [Vector2(2, 21), Vector2(7, 22), Vector2(11, 26), Vector2(10, 29)], 14)
+			_vein(c, [Vector2(21, 14), Vector2(18, 19), Vector2(13, 21), Vector2(11, 26)])
+			_nodule(c, Vector2(21, 9), Vector2(3.5, 2.6))
+			_blotch(c, c.blob(Vector2(6, 9), Vector2(2.5, 2), 0.2, 3))
+		2:
+			_blotch(c, Canvas.join(c.blob(Vector2(20, 24), Vector2(8, 4.5), 0.28, 5),
+					c.blob(Vector2(14, 27), Vector2(5, 3), 0.25, 3)))
+			_vein(c, [Vector2(10, 29), Vector2(12, 27)], 4)
+			_vein(c, [Vector2(27, 23), Vector2(29, 21)], 4)
+			_vein(c, [Vector2(2, 21), Vector2(6, 18), Vector2(7, 13), Vector2(12, 10), Vector2(10, 5), Vector2(10, 2)], 14)
+			_vein(c, [Vector2(19, 21), Vector2(18, 15), Vector2(22, 11), Vector2(21, 7)], 5)
+			_vein(c, [Vector2(7, 13), Vector2(3, 9)])
+			_nodule(c, Vector2(22, 23), Vector2(3.0, 2.5))
+			_nodule(c, Vector2(13, 27), Vector2(2.0, 1.8))
+		3:
+			_blotch(c, Canvas.join(c.blob(Vector2(9, 8), Vector2(5.5, 5), 0.28, 4),
+					c.blob(Vector2(24, 22), Vector2(6, 4), 0.28, 4)))
+			_vein(c, [Vector2(10, 2), Vector2(10, 4)], 3)
+			_vein(c, [Vector2(10, 12), Vector2(14, 16), Vector2(19, 19), Vector2(22, 21)], 14)
+			_vein(c, [Vector2(2, 21), Vector2(5, 19), Vector2(5, 13), Vector2(8, 11)], 8)
+			_vein(c, [Vector2(14, 16), Vector2(13, 22), Vector2(11, 25), Vector2(10, 29)], 5)
+			_vein(c, [Vector2(19, 19), Vector2(22, 13), Vector2(27, 11)])
+			_nodule(c, Vector2(9, 7), Vector2(3.0, 2.6))
+
+
+func _patch_red(c: Canvas, level: int, variant: int) -> void:
+	var soil: bool = variant == 1
+	if level == Parasite.LIGHT:
+		_vein(c, [Vector2(22, 12), Vector2(18, 14), Vector2(16, 18), Vector2(11, 19), Vector2(8, 22)] if not soil
+				else [Vector2(7, 14), Vector2(12, 15), Vector2(15, 18), Vector2(21, 19), Vector2(23, 21)], 5)
+		_vein(c, [Vector2(16, 18), Vector2(19, 23)] if not soil else [Vector2(12, 15), Vector2(16, 11)])
+		return
+	if not soil:
+		_blotch(c, Canvas.join(c.blob(Vector2(18, 13), Vector2(7, 4.5), 0.3, 4),
+				c.blob(Vector2(14, 19), Vector2(4.5, 3.5), 0.3, 3)))
+		_vein(c, [Vector2(13, 20), Vector2(9, 21), Vector2(7, 25), Vector2(3, 26)], 8)
+		_vein(c, [Vector2(23, 13), Vector2(26, 9), Vector2(29, 9)], 3)
+		_vein(c, [Vector2(16, 20), Vector2(20, 23), Vector2(20, 27)], 4)
+		_vein(c, [Vector2(15, 11), Vector2(10, 9), Vector2(9, 5)])
+		_nodule(c, Vector2(19, 12), Vector2(3.0, 2.5))
+	else:
+		_blotch(c, Canvas.join(c.blob(Vector2(11, 17), Vector2(6, 4), 0.3, 4),
+				c.blob(Vector2(17, 20), Vector2(5, 3), 0.3, 3)))
+		_vein(c, [Vector2(20, 20), Vector2(24, 17), Vector2(29, 18)], 6)
+		_vein(c, [Vector2(10, 14), Vector2(9, 9), Vector2(5, 7)], 4)
+		_vein(c, [Vector2(8, 20), Vector2(5, 24), Vector2(6, 28)], 3)
+		_vein(c, [Vector2(16, 18), Vector2(19, 13), Vector2(23, 11)])
+		_nodule(c, Vector2(10, 16), Vector2(2.8, 2.3))
 
 
 # --- Light shafts: see-through, so they live with the glows ----------------------------------------------------------
@@ -489,39 +631,30 @@ func _shafts() -> void:
 	piece("glow/sunlit_light_shaft_edge_right", Vector2i(32, 32), _shaft.bind(1), false)
 
 
-## Pale light in two hard steps. [param side] 0: inside the shaft; -1 / 1: where it ends to the left / right.
+## Pale light in two hard steps with straight upright borders, so stacked pieces show no repeat. [param side] 0: inside
+## the shaft; -1 / 1: where it ends to the left / right.
 func _shaft(c: Canvas, side: int) -> void:
 	var light: Color = c.colour("Moonlight yellow light")
-	var soft := Color(light, SEE_THROUGH)
-	var core := Color(light, SEE_THROUGH_CORE)
 	for y: int in 32:
-		# Waves that close over the height, so the edge has no seam.
-		var wave: float = sin(TAU * y / 32.0)
-		var outer: int = roundi(10.0 + 2.0 * wave)
-		var inner: int = roundi(22.0 + 1.5 * sin(TAU * y / 32.0 * 2.0 + 1.0))
 		for x: int in 32:
 			# Seen from the shaft's outer side.
 			var across: int = x if side <= 0 else 31 - x
+			var strength: float = SEE_THROUGH
 			if side == 0:
-				c.image.set_pixel(x, y, soft)
-			elif across >= inner:
-				c.image.set_pixel(x, y, soft)
-			elif across >= outer:
-				c.image.set_pixel(x, y, Color(light, SEE_THROUGH * 0.5))
-	if side == 0:
-		for y: int in 32:
-			var from: int = roundi(11.0 + 2.0 * sin(TAU * y / 32.0))
-			for x: int in range(from, from + 9):
-				c.image.set_pixel(x, y, core)
+				strength = SEE_THROUGH_CORE if x >= 11 and x < 20 else SEE_THROUGH
+			elif across < 22:
+				strength = SEE_THROUGH * 0.5 if across >= 10 else 0.0
+			if strength > 0.0:
+				c.image.set_pixel(x, y, Color(light, strength))
 
 
 # --- The hanging edge: grass over the drop ---------------------------------------------------------------------------
 
 func _edges() -> void:
-	piece("floor/sunlit_edge_front_1", Vector2i(32, 40), _edge_front.bind(1), true, _red(Vector2(19, 15), 0.5, 0.2))
-	piece("floor/sunlit_edge_front_2", Vector2i(32, 34), _edge_front.bind(2), true, _red(Vector2(10, 14), 0.5, 0.2))
-	piece("floor/sunlit_edge_front_3", Vector2i(32, 46), _edge_front.bind(3), true, _red(Vector2(16, 17), 0.5, 0.2))
-	piece("floor/sunlit_edge_front_4", Vector2i(32, 36), _edge_front.bind(4), true, _red(Vector2(22, 13), 0.5, 0.2))
+	_infected_by_hand("floor/sunlit_edge_front_1", Vector2i(32, 40), _edge_front.bind(1), _edge_red.bind(1))
+	_infected_by_hand("floor/sunlit_edge_front_2", Vector2i(32, 34), _edge_front.bind(2), _edge_red.bind(2))
+	_infected_by_hand("floor/sunlit_edge_front_3", Vector2i(32, 46), _edge_front.bind(3), _edge_red.bind(3))
+	_infected_by_hand("floor/sunlit_edge_front_4", Vector2i(32, 36), _edge_front.bind(4), _edge_red.bind(4))
 	piece("floor/sunlit_edge_left_1", Vector2i(32, 36), _edge_side.bind(true, 1), true, _red(Vector2(20, 14), 0.5, 0.2))
 	piece("floor/sunlit_edge_left_2", Vector2i(32, 44), _edge_side.bind(true, 2), true, _red(Vector2(21, 18), 0.5, 0.2))
 	piece("floor/sunlit_edge_right_1", Vector2i(32, 40), _edge_side.bind(false, 3), true, _red(Vector2(11, 15), 0.5, 0.2))
@@ -610,6 +743,63 @@ func _edge_front(c: Canvas, variant: int) -> void:
 					[[5, 25, 7, 1.5], [10, 12, 4.5, -0.5], [19, 17, 6, -1.5], [25, 10, 4.5, 0.5]])
 
 
+## The parasite on the front edges: each variant its own kind, so a row of them shows no string of beads. The first three
+## columns at either side stay clean: there the piece goes on into the next.
+func _edge_red(c: Canvas, level: int, variant: int) -> void:
+	var heavy: bool = level == Parasite.HEAVY
+	match variant:
+		1:
+			# One mass over the lip and down the rock, with the only eye.
+			if not heavy:
+				_vein(c, [Vector2(9, 1), Vector2(11, 5), Vector2(10, 10), Vector2(13, 15), Vector2(12, 20)], 9)
+				_vein(c, [Vector2(11, 5), Vector2(16, 7), Vector2(18, 11)])
+				return
+			_blotch(c, c.polygon([Vector2(4, 0), Vector2(22, 0), Vector2(21, 4), Vector2(25, 7), Vector2(21, 10), Vector2(22, 17),
+					Vector2(19, 19), Vector2(19, 27), Vector2(17, 27), Vector2(16, 20), Vector2(12, 21), Vector2(11, 25),
+					Vector2(9, 24), Vector2(9, 17), Vector2(5, 13), Vector2(7, 8), Vector2(3, 4)]))
+			_nodule(c, Vector2(13, 11), Vector2(6.0, 5.0))
+			c.stamp(Vector2i(11, 9), Parasite.SMALL_EYE, Parasite.EYE_KEY)
+			_vein(c, [Vector2(22, 8), Vector2(26, 13), Vector2(25, 18)], 5)
+		2:
+			# Nothing but dripping veins.
+			_vein(c, [Vector2(20, 0), Vector2(21, 7), Vector2(20, 12), Vector2(21, 19)], 8 if heavy else 0)
+			_vein(c, [Vector2(26, 0), Vector2(25, 6), Vector2(26, 11)])
+			if heavy:
+				_blotch(c, c.rect(Rect2(17, 0, 11, 2)))
+				_blotch(c, c.rect(Rect2(20, 19, 2, 4)))
+				_vein(c, [Vector2(21, 7), Vector2(16, 10), Vector2(15, 17), Vector2(16, 24)], 6)
+				_vein(c, [Vector2(10, 0), Vector2(9, 8), Vector2(10, 13)], 5)
+				_vein(c, [Vector2(26, 11), Vector2(25, 16)])
+				_blotch(c, c.rect(Rect2(9, 13, 2, 3)))
+		3:
+			# A growth low at the tip of the hanging soil.
+			_vein(c, [Vector2(18, 39), Vector2(15, 33), Vector2(16, 27), Vector2(13, 23)], 6)
+			_vein(c, [Vector2(16, 34), Vector2(20, 29), Vector2(20, 25)])
+			if heavy:
+				_blotch(c, c.polygon([Vector2(11, 30), Vector2(17, 33), Vector2(22, 30), Vector2(21, 36), Vector2(23, 40),
+						Vector2(19, 43), Vector2(16, 42), Vector2(15, 37)]))
+				_nodule(c, Vector2(17, 36), Vector2(3.8, 3.2))
+				_nodule(c, Vector2(20, 40), Vector2(2.4, 2.0))
+				_vein(c, [Vector2(13, 23), Vector2(9, 18), Vector2(10, 12)])
+				_vein(c, [Vector2(21, 39), Vector2(24, 33), Vector2(23, 28)], 4)
+			else:
+				_blotch(c, c.blob(Vector2(18, 39), Vector2(2.5, 2.2), 0.2, 3))
+		4:
+			# Two small knots near the left side, one swollen and one budding off it.
+			_blotch(c, c.polygon([Vector2(4, 5), Vector2(9, 4), Vector2(12, 7), Vector2(10, 9), Vector2(11, 12),
+					Vector2(7, 11), Vector2(4, 12), Vector2(5, 9), Vector2(3, 7)]) if heavy
+					else c.blob(Vector2(7, 8), Vector2(2.4, 2.0), 0.25, 3))
+			_vein(c, [Vector2(7, 1), Vector2(7, 5)], 5)
+			_vein(c, [Vector2(6, 11), Vector2(4, 15), Vector2(5, 19)])
+			if heavy:
+				_nodule(c, Vector2(7, 7), Vector2(3.0, 2.4))
+				_blotch(c, c.polygon([Vector2(9, 15), Vector2(12, 16), Vector2(12, 19), Vector2(10, 21), Vector2(8, 18)]))
+				_vein(c, [Vector2(9, 11), Vector2(10, 15)], 4)
+				_vein(c, [Vector2(10, 20), Vector2(10, 24), Vector2(12, 26)], 3)
+				_vein(c, [Vector2(11, 8), Vector2(14, 6), Vector2(17, 7)])
+				_blotch(c, c.rect(Rect2(4, 0, 8, 2)))
+
+
 ## A side edge: the soil breaks off towards the outside and is cut straight where it goes under the floor.
 func _edge_side(c: Canvas, left: bool, variant: int) -> void:
 	c.grounded = false
@@ -689,30 +879,38 @@ func _grass_2(c: Canvas) -> void:
 	_blade(c, Vector2(8, 9), Vector2(10.5, 5), 3.0, 0.5)
 
 
-## A fern frond: a curved rib with pointed leaflets in pairs, well apart, getting smaller to the tip.
-func _frond(c: Canvas, root: Vector2, elbow: Vector2, tip: Vector2, step: int = 0) -> void:
-	var path: PackedVector2Array = c.curve([root, elbow, tip])
-	var mask: PackedByteArray = c.limb([root, elbow, tip], [0.8, 0.6, 0.5])
-	for i: int in range(1, 3):
-		var index: int = i * path.size() / 3
-		var at: Vector2 = path[index]
-		var ahead: Vector2 = (path[mini(index + 2, path.size() - 1)] - at).normalized()
-		var size: float = 4.0 - i
-		for side: float in [-1.0, 1.0]:
-			mask = Canvas.join(mask, c.thorn(at, at + (ahead * 0.7 + ahead.orthogonal() * side) * size, 2.2))
-	c.form(mask, "Moss", 1, 1, step)
+## A fern: solid arching fronds from one foot, pixel by pixel. L lit edge, B leaf, S shadowed side, d the split between fronds.
+func _fern(c: Canvas, rows: PackedStringArray) -> void:
+	c.stamp(Vector2i(1, 1), rows, {"L": "Moss light", "B": "Moss base", "S": "Moss shadow", "d": "Moss dark"})
+	c.outline(c.drawn())
 
 
 func _ferns_1(c: Canvas) -> void:
-	_frond(c, Vector2(9, 11), Vector2(8, 4), Vector2(3, 2), -1)
-	_frond(c, Vector2(9, 11), Vector2(12, 5), Vector2(16, 5))
-	_frond(c, Vector2(8, 11), Vector2(5, 7), Vector2(2, 9))
+	_fern(c, [
+		"......LL........",
+		"......LBBS......",
+		".LLL...LBS.LLLL.",
+		"LBBBB..LBBSLBBBS",
+		"BS.LBB.LBS.BBS.S",
+		"S...LBB.LS.BS...",
+		".....LBBdSBS....",
+		"......LBdBS.....",
+		".......BdS......",
+		".......SSS......",
+	])
 
 
 func _ferns_2(c: Canvas) -> void:
-	_frond(c, Vector2(6, 9), Vector2(7, 3), Vector2(12, 2), -1)
-	_frond(c, Vector2(7, 9), Vector2(4, 4), Vector2(2, 7))
-	_frond(c, Vector2(7, 9), Vector2(10, 6), Vector2(12, 8))
+	_fern(c, [
+		".....LL.....",
+		".LL..LBS.LL.",
+		"LBBB..BS.BBB",
+		"BS.BB.LBLB.S",
+		"S...LB.BBS..",
+		".....LBdS...",
+		".....LBS....",
+		".....SSS....",
+	])
 
 
 # --- Foreground: dark, plain leaves close to the camera --------------------------------------------------------------
@@ -921,28 +1119,47 @@ func _turned(way: int, points: Array) -> PackedVector2Array:
 	return out
 
 
-## A broad wing with rounded, fingered end, from the shoulder; [param lift] 1 = high up, -1 = down.
-func _wing(c: Canvas, way: int, shoulder: Vector2, lift: float, back: float, span: float, step: int) -> void:
-	var tip := Vector2(shoulder.x - back, shoulder.y - lift * span)
-	var across: float = 4.0 + 4.5 * (1.0 - absf(lift))
-	var shape: Array = [shoulder + Vector2(5, 0), shoulder.lerp(tip, 0.5) + Vector2(5.5, -across * 0.3 * signf(lift + 0.01)),
-			tip + Vector2(2.5, 0), tip + Vector2(-1.5, 0), tip + Vector2(-3, 2.0 * signf(lift + 0.01)),
-			shoulder.lerp(tip, 0.6) + Vector2(-across - 1.0, across * 0.35),
-			shoulder.lerp(tip, 0.3) + Vector2(-across - 2.0, across * 0.45), shoulder + Vector2(-7, 1.5)]
-	c.form(c.polygon(_turned(way, shape)), "Neutral", 1, 2, step)
-
-
-## How high the wings stand in each frame, and how the body answers.
-const BEAT: PackedFloat32Array = [1.0, 0.5, -0.85, 0.3]
+## How the body rides the beat.
 const BOB: PackedFloat32Array = [1.0, 0.0, -1.0, 0.0]
+
+## The near wing of each frame, from the shoulder of a bird flying right: high up, spread above the back, far below, half
+## raised behind.
+const CRANE_WING: Array[Array] = [
+	[Vector2(4, 0), Vector2(2, -7), Vector2(-2, -12), Vector2(-6, -13.5), Vector2(-9, -12), Vector2(-10, -8),
+			Vector2(-9, -2), Vector2(-6, 2)],
+	[Vector2(5, 0), Vector2(0, -6), Vector2(-7, -9.5), Vector2(-13, -10), Vector2(-15, -8), Vector2(-14, -4),
+			Vector2(-9, -1), Vector2(-5, 2)],
+	[Vector2(4, -1), Vector2(3, 5), Vector2(-1, 11), Vector2(-5, 13), Vector2(-8, 12), Vector2(-10, 7), Vector2(-9, 2),
+			Vector2(-6, -1)],
+	[Vector2(4, 0), Vector2(-1, -5), Vector2(-7, -8), Vector2(-11, -9), Vector2(-13, -8), Vector2(-13, -4),
+			Vector2(-10, 0), Vector2(-4, 2)],
+]
+const LONGTAIL_WING: Array[Array] = [
+	[Vector2(3, 0), Vector2(2, -6), Vector2(-1, -10), Vector2(-4, -12), Vector2(-7, -11), Vector2(-8, -7),
+			Vector2(-7, -2), Vector2(-4, 2)],
+	[Vector2(4, 0), Vector2(0, -5), Vector2(-5, -8), Vector2(-10, -9), Vector2(-12, -7), Vector2(-11, -3),
+			Vector2(-7, 0), Vector2(-3, 2)],
+	[Vector2(3, -1), Vector2(3, 4), Vector2(0, 9), Vector2(-3, 12), Vector2(-6, 11), Vector2(-8, 6), Vector2(-7, 1),
+			Vector2(-4, -1)],
+	[Vector2(3, -1), Vector2(-2, -6), Vector2(-8, -9), Vector2(-11, -9), Vector2(-12, -7), Vector2(-9, -2),
+			Vector2(-6, 1), Vector2(-2, 2)],
+]
+
+
+## The wing of [param frame]; the far one is the same shape a little ahead and smaller, so only its tip shows as a second
+## bump.
+func _wing(c: Canvas, way: int, shoulder: Vector2, wing: Array, far: bool) -> void:
+	var shape: Array = []
+	for point: Vector2 in wing:
+		shape.append(shoulder + (point * 0.85 + Vector2(5.0, -0.5) if far else point))
+	c.form(c.polygon(_turned(way, shape)), "Neutral", 1 if far else 2, 2, -1 if far else 0)
 
 
 ## A long necked wader: the neck stretched ahead, the legs trailing.
 func _crane(c: Canvas, frame: int, way: int) -> void:
 	c.grounded = false
-	var lift: float = BEAT[frame]
 	var at := Vector2(23, 15 + BOB[frame])
-	_wing(c, way, at + Vector2(3, -2), lift * 0.85, 3.0, 11.0, -1)
+	_wing(c, way, at + Vector2(1, -1), CRANE_WING[frame], true)
 	c.form(c.limb(_turned(way, [at + Vector2(-7, 1), at + Vector2(-15, 3), at + Vector2(-21, 3.5)]), [1.1, 0.7, 0.5]),
 			"Neutral", 1, 1, -1)
 	var body: PackedByteArray = c.ellipse(_turned(way, [at])[0], Vector2(8.5, 4.2), -6.0 * way)
@@ -953,29 +1170,21 @@ func _crane(c: Canvas, frame: int, way: int) -> void:
 	c.form(Canvas.join(Canvas.join(body, tail), Canvas.join(neck, head)), "Neutral", 2, 2)
 	c.form(c.polygon(_turned(way, [at + Vector2(20, -6.5), at + Vector2(24, -3.5), at + Vector2(19.5, -3.5)])),
 			"Moonlight yellow", 1, 1)
-	_wing(c, way, at + Vector2(0, -1), lift, 6.0, 13.0, 0)
+	_wing(c, way, at + Vector2(1, -1), CRANE_WING[frame], false)
 
 
-## A plump bird with a crest and two long tail feathers ending in rounded flags.
+## A plump bird: a small round head on a short neck, one broad tail that tapers and sways.
 func _longtail(c: Canvas, frame: int, way: int) -> void:
 	c.grounded = false
-	var lift: float = BEAT[frame]
 	var at := Vector2(29, 15 + BOB[frame])
-	var wave: float = [0.0, 1.5, 0.0, -1.5][frame]
-	_wing(c, way, at + Vector2(3, -2), lift * 0.85, 2.0, 10.0, -1)
-	for feather: Array in [[-1.0, -1], [1.0, 0]]:
-		var spread: float = feather[0]
-		var end: Vector2 = at + Vector2(-27, 1.0 + 4.0 * spread + wave * spread)
-		var rib: PackedByteArray = c.limb(_turned(way, [at + Vector2(-6, 0), at + Vector2(-13, 2.0 * spread - wave * 0.5),
-				end.lerp(at, 0.2)]), [2.2, 1.0, 0.8])
-		# A long pointed leaf of a feather at its end.
-		var flag: PackedByteArray = c.polygon(_turned(way, [end.lerp(at, 0.4), end.lerp(at, 0.2) + Vector2(0, -2.6), end,
-				end.lerp(at, 0.2) + Vector2(0, 2.6)]))
-		c.form(Canvas.join(rib, flag), "Neutral", 1, 1, feather[1])
-	var body: PackedByteArray = c.ellipse(_turned(way, [at])[0], Vector2(8.5, 5.0), -8.0 * way)
-	var head: PackedByteArray = c.ellipse(_turned(way, [at + Vector2(8, -4)])[0], Vector2(4.0, 3.6))
-	var crest: PackedByteArray = c.polygon(_turned(way, [at + Vector2(9, -7), at + Vector2(2, -11), at + Vector2(6, -4)]))
-	c.form(Canvas.join(Canvas.join(body, head), crest), "Neutral", 2, 2)
-	c.form(c.polygon(_turned(way, [at + Vector2(11, -5.5), at + Vector2(16, -3), at + Vector2(10.5, -2)])),
+	var sway: float = [2.5, 0.0, -2.5, 0.0][frame]
+	_wing(c, way, at + Vector2(1, -2), LONGTAIL_WING[frame], true)
+	var tail: PackedByteArray = c.limb(_turned(way, [at + Vector2(-5, 0), at + Vector2(-12, 1.5),
+			at + Vector2(-19, 2.0 + sway * 0.4), at + Vector2(-26, sway)]), [3.0, 2.6, 1.8, 0.7])
+	var body: PackedByteArray = c.ellipse(_turned(way, [at])[0], Vector2(7.0, 4.6), -10.0 * way)
+	var neck: PackedByteArray = c.limb(_turned(way, [at + Vector2(3, -1), at + Vector2(9, -4)]), [2.4, 1.4])
+	var head: PackedByteArray = c.ellipse(_turned(way, [at + Vector2(10.5, -5)])[0], Vector2(3.4, 3.2))
+	c.form(Canvas.join(Canvas.join(tail, body), Canvas.join(neck, head)), "Neutral", 2, 2)
+	c.form(c.polygon(_turned(way, [at + Vector2(13, -6.5), at + Vector2(17.5, -4.5), at + Vector2(13, -3)])),
 			"Moonlight yellow", 1, 1)
-	_wing(c, way, at + Vector2(0, -1), lift, 5.0, 12.5, 0)
+	_wing(c, way, at + Vector2(0, -1), LONGTAIL_WING[frame], false)
