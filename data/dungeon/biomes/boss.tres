@@ -9,6 +9,7 @@
 [ext_resource type="Resource" path="res://data/dungeon/scenery/boss/boss_foreground_growth_left.tres" id="boss_foreground_growth_left"]
 [ext_resource type="Resource" path="res://data/dungeon/scenery/boss/boss_foreground_growth_right.tres" id="boss_foreground_growth_right"]
 [ext_resource type="Script" path="res://features/dungeon/data_types/scenery_art.gd" id="art"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/sunlit/sunlit_clusters.tres" id="clusters"]
 
 [resource]
 script = ExtResource("1")
@@ -21,6 +22,7 @@ floor_tiles = ExtResource("floor_tiles")
 edge_fog = ExtResource("edge_fog")
 inner_walls = ExtResource("inner_walls")
 gates = ExtResource("gates")
+clusters = ExtResource("clusters")
 infection_light = 0.35
 infection_heavy = 0.2
 infection_near_boss = 0.6

@@ -11,6 +11,7 @@
 [ext_resource type="Resource" path="res://data/dungeon/scenery/caves/caves_foreground_right_1.tres" id="caves_foreground_right_1"]
 [ext_resource type="Resource" path="res://data/dungeon/scenery/caves/caves_foreground_right_2.tres" id="caves_foreground_right_2"]
 [ext_resource type="Script" path="res://features/dungeon/data_types/scenery_art.gd" id="art"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/caves/caves_clusters.tres" id="clusters"]
 
 [resource]
 script = ExtResource("1")
@@ -22,6 +23,7 @@ floor_tiles = ExtResource("floor_tiles")
 edge_fog = ExtResource("edge_fog")
 inner_walls = ExtResource("inner_walls")
 gates = ExtResource("gates")
+clusters = ExtResource("clusters")
 infection_light = 0.18
 infection_heavy = 0.07
 foreground_left = Array[ExtResource("art")]([ExtResource("caves_foreground_left_1"), ExtResource("caves_foreground_left_2")])

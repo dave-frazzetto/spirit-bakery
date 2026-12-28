@@ -84,6 +84,12 @@ stored in a plan, a recipe or a save. The low walls and columns are each biome's
 - **Dressing parts.** Once a room stands, `RoomWorld` hands a `SceneryContext` (biome, seed, floors, walls, doors, spots, enemies,
   spawn, boss) to `BiomeAir`, `ForegroundShapes`, `ClusterField`, `FloorEdge` and `BossGloom` in `world/`: each has `build(context)`,
   `clear()` and a static `warm_up(holder, at, facing)`. They are children of the world, not of the layout. `FloorEdge` is built ("The floor edge" below).
+- **Clusters** (`ClusterSet`, `logic/ClusterPlan`, `world/ClusterField`): grass, mushrooms, ferns, pebbles and roots at most
+  12 px high, in seeded groups (more beside walls and the floor's edge), clear of doors, spawn, spots, enemies, props and
+  features; no collision. One MultiMesh per drawing (its three infections side by side on one sheet) and one for the
+  shadows. `cluster_sway.gdshader` sways the tips by whole pixels and bends them away from the witch; stones lie still.
+  Density and movement: `data/dungeon/scenery/{forest,caves,sunlit}/*_clusters.tres` (the boss room takes the sunlit set).
+  They leave in a fight.
 
 ### Fog, birds and corner shapes
 
