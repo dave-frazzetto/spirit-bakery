@@ -22,6 +22,7 @@ var _glow: GlowSprite
 
 
 func _ready() -> void:
+	add_to_group(FightFader.DECOR_GROUP)
 	var body := StaticBody3D.new()
 	body.collision_layer = WorldLayers.SOLID
 	body.collision_mask = 0

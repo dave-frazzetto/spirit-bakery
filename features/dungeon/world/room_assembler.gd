@@ -109,6 +109,7 @@ static func _cosmetics(plan: RoomPlan, index: int, p: RoomPlan.Placed, root: Roo
 				prop.color = pick.prop.color
 				prop.label_text = pick.prop.display_name
 				prop.label_font_size = PLACEHOLDER_FONT
+			prop.add_to_group(FightFader.DECOR_GROUP, true)
 			prop.position = slot.position + Vector3(pick.jitter.x, 0.0, pick.jitter.y)
 			root.add_child(prop)
 			if pick.prop.light_energy > 0.0:

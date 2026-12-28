@@ -6,6 +6,7 @@ extends Node3D
 
 func _init() -> void:
 	name = &"ClusterField"
+	add_to_group(FightFader.DECOR_GROUP)
 
 
 ## Replaces what the last room had with [param context]'s.

@@ -20,6 +20,7 @@ var _area: Area3D
 
 
 func _ready() -> void:
+	add_to_group(FightFader.DECOR_GROUP)
 	_visual = PlaceholderBillboard.new()
 	_visual.eyes = false
 	_visual.label_text = "well"

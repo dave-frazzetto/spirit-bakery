@@ -217,26 +217,26 @@ script = ExtResource("3_wall")
 size = Vector3(2.2, 1.6, 0.6)
 color = Color(0.22, 0.17, 0.26, 1)
 
-[node name="DeadTree" parent="EntryRoom" instance=ExtResource("9_bb")]
+[node name="DeadTree" parent="EntryRoom" groups=["fight_decor"] instance=ExtResource("9_bb")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.4, 0, 4.2)
 block_size = Vector2(1.1, 1.8)
 color = Color(0.25, 0.22, 0.24, 1)
 eyes = false
 decoration = 3
 
-[node name="RockE" parent="EntryRoom" instance=ExtResource("9_bb")]
+[node name="RockE" parent="EntryRoom" groups=["fight_decor"] instance=ExtResource("9_bb")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.3, 0, 3.8)
 block_size = Vector2(0.8, 0.6)
 color = Color(0.3, 0.27, 0.32, 1)
 eyes = false
 
-[node name="RockW" parent="EntryRoom" instance=ExtResource("9_bb")]
+[node name="RockW" parent="EntryRoom" groups=["fight_decor"] instance=ExtResource("9_bb")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.1, 0, -0.6)
 block_size = Vector2(1.0, 0.8)
 color = Color(0.3, 0.27, 0.32, 1)
 eyes = false
 
-[node name="PropLanternStart" parent="EntryRoom" instance=ExtResource("9_bb")]
+[node name="PropLanternStart" parent="EntryRoom" groups=["fight_decor"] instance=ExtResource("9_bb")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.4, 0, 0.2)
 block_size = Vector2(0.9, 1.15)
 color = Color(0.42, 0.4, 0.47, 1)
@@ -255,13 +255,13 @@ omni_attenuation = 1.4
 look = ExtResource("glow_lantern")
 height = 0.9
 
-[node name="RockCor0" parent="EntryRoom" instance=ExtResource("9_bb")]
+[node name="RockCor0" parent="EntryRoom" groups=["fight_decor"] instance=ExtResource("9_bb")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.0, 0, -5.0)
 block_size = Vector2(0.9, 0.7)
 color = Color(0.3, 0.27, 0.32, 1)
 eyes = false
 
-[node name="PropMushroomsCor" parent="EntryRoom" instance=ExtResource("9_bb")]
+[node name="PropMushroomsCor" parent="EntryRoom" groups=["fight_decor"] instance=ExtResource("9_bb")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.9, 0, -7.0)
 block_size = Vector2(0.9, 0.6)
 color = Color(0.2, 0.55, 0.58, 1)
@@ -280,14 +280,14 @@ omni_attenuation = 1.4
 look = ExtResource("glow_mushrooms")
 height = 0.4
 
-[node name="DeadTreeCor0" parent="EntryRoom" instance=ExtResource("9_bb")]
+[node name="DeadTreeCor0" parent="EntryRoom" groups=["fight_decor"] instance=ExtResource("9_bb")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.0, 0, -10.0)
 block_size = Vector2(1.1, 1.9)
 color = Color(0.25, 0.22, 0.24, 1)
 eyes = false
 decoration = 3
 
-[node name="PropGraveCor" parent="EntryRoom" instance=ExtResource("9_bb")]
+[node name="PropGraveCor" parent="EntryRoom" groups=["fight_decor"] instance=ExtResource("9_bb")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.9, 0, -12.5)
 block_size = Vector2(0.8, 1.1)
 color = Color(0.4, 0.38, 0.45, 1)
@@ -295,20 +295,20 @@ eyes = false
 label_text = "Grave marker"
 label_font_size = 40
 
-[node name="RockCor1" parent="EntryRoom" instance=ExtResource("9_bb")]
+[node name="RockCor1" parent="EntryRoom" groups=["fight_decor"] instance=ExtResource("9_bb")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.0, 0, -15.0)
 block_size = Vector2(1.2, 0.9)
 color = Color(0.3, 0.27, 0.32, 1)
 eyes = false
 
-[node name="PropBonesCor" parent="EntryRoom" instance=ExtResource("9_bb")]
+[node name="PropBonesCor" parent="EntryRoom" groups=["fight_decor"] instance=ExtResource("9_bb")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.9, 0, -17.0)
 texture = ExtResource("bone_pile_art")
 pixel_art = true
 block_size = Vector2(0.90625, 0.5625)
 eyes = false
 
-[node name="PropToriiCor" parent="EntryRoom" instance=ExtResource("9_bb")]
+[node name="PropToriiCor" parent="EntryRoom" groups=["fight_decor"] instance=ExtResource("9_bb")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.7, 0, -20.5)
 block_size = Vector2(1.2, 1.6)
 color = Color(1, 1, 1, 1)
@@ -316,14 +316,14 @@ eyes = false
 label_text = "Torii fragment"
 label_font_size = 40
 
-[node name="DeadTreeCor1" parent="EntryRoom" instance=ExtResource("9_bb")]
+[node name="DeadTreeCor1" parent="EntryRoom" groups=["fight_decor"] instance=ExtResource("9_bb")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.0, 0, -23.0)
 block_size = Vector2(1.1, 1.8)
 color = Color(0.25, 0.22, 0.24, 1)
 eyes = false
 decoration = 3
 
-[node name="PropCandlesCor" parent="EntryRoom" instance=ExtResource("9_bb")]
+[node name="PropCandlesCor" parent="EntryRoom" groups=["fight_decor"] instance=ExtResource("9_bb")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.9, 0, -25.5)
 block_size = Vector2(0.8, 0.6)
 color = Color(0.86, 0.78, 0.6, 1)
@@ -342,13 +342,13 @@ omni_attenuation = 1.4
 look = ExtResource("glow_candles")
 height = 0.6
 
-[node name="RockCor2" parent="EntryRoom" instance=ExtResource("9_bb")]
+[node name="RockCor2" parent="EntryRoom" groups=["fight_decor"] instance=ExtResource("9_bb")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.0, 0, -27.5)
 block_size = Vector2(0.9, 0.7)
 color = Color(0.3, 0.27, 0.32, 1)
 eyes = false
 
-[node name="PropLanternDoorW" parent="EntryRoom" instance=ExtResource("9_bb")]
+[node name="PropLanternDoorW" parent="EntryRoom" groups=["fight_decor"] instance=ExtResource("9_bb")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.2, 0, -39.2)
 block_size = Vector2(0.9, 1.15)
 color = Color(0.42, 0.4, 0.47, 1)
@@ -367,7 +367,7 @@ omni_attenuation = 1.4
 look = ExtResource("glow_lantern")
 height = 0.9
 
-[node name="PropLanternDoorE" parent="EntryRoom" instance=ExtResource("9_bb")]
+[node name="PropLanternDoorE" parent="EntryRoom" groups=["fight_decor"] instance=ExtResource("9_bb")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.2, 0, -39.2)
 block_size = Vector2(0.9, 1.15)
 color = Color(0.42, 0.4, 0.47, 1)
@@ -386,7 +386,7 @@ omni_attenuation = 1.4
 look = ExtResource("glow_lantern")
 height = 0.9
 
-[node name="PropFlamesMouth" parent="EntryRoom" instance=ExtResource("9_bb")]
+[node name="PropFlamesMouth" parent="EntryRoom" groups=["fight_decor"] instance=ExtResource("9_bb")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.0, 0, -34.0)
 block_size = Vector2(0.8, 0.9)
 color = Color(1, 1, 1, 1)
@@ -398,13 +398,13 @@ label_font_size = 40
 look = ExtResource("glow_soul_flames")
 height = 0.45
 
-[node name="RockMouthE" parent="EntryRoom" instance=ExtResource("9_bb")]
+[node name="RockMouthE" parent="EntryRoom" groups=["fight_decor"] instance=ExtResource("9_bb")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.0, 0, -33.5)
 block_size = Vector2(1.0, 0.8)
 color = Color(0.3, 0.27, 0.32, 1)
 eyes = false
 
-[node name="DeadTreeMouth" parent="EntryRoom" instance=ExtResource("9_bb")]
+[node name="DeadTreeMouth" parent="EntryRoom" groups=["fight_decor"] instance=ExtResource("9_bb")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.1, 0, -37.5)
 block_size = Vector2(1.1, 1.8)
 color = Color(0.25, 0.22, 0.24, 1)

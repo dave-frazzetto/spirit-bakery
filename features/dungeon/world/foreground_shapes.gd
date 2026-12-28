@@ -8,6 +8,8 @@ func _init() -> void:
 	name = &"ForegroundShapes"
 	# Over the 3D world, under the vignette (-1) and every UI.
 	layer = -2
+	# A fight fades the modulate of every shape under it.
+	add_to_group(FightFader.DECOR_GROUP)
 
 
 ## Replaces what the last room had with [param context]'s.

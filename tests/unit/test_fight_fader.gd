@@ -1,5 +1,5 @@
 extends GutTest
-## FightFader (SDD 9, D7) on plain nodes: per-instance overrides, exact restore, shader surfaces skipped, a value
+## FightFader (SDD 9, D7) on plain nodes: per-instance overrides, exact restore, shader surfaces skipped unless they can fade, a value
 ## changed by someone else is left alone.
 
 
@@ -135,3 +135,83 @@ func test_fading_back_over_time_restores_at_the_end() -> void:
 	await wait_seconds(0.3)
 	assert_false(fader.is_faded(root))
 	assert_eq(mesh.material_override, original)
+
+
+func test_at_zero_nothing_is_drawn_and_visible_is_left_alone() -> void:
+	var root: Node3D = add_child_autofree(Node3D.new())
+	var sprite := Sprite3D.new()
+	sprite.layers = 5
+	root.add_child(sprite)
+	var plain := MeshInstance3D.new()
+	plain.mesh = BoxMesh.new()
+	plain.material_override = ShaderMaterial.new()
+	root.add_child(plain)
+	var hidden := Sprite3D.new()
+	hidden.visible = false
+	root.add_child(hidden)
+	var light := OmniLight3D.new()
+	light.light_energy = 2.0
+	root.add_child(light)
+	var fader := _fader()
+	fader.fade_to(root, 0.5, 0.0)
+	assert_eq(sprite.layers, 5)
+	assert_almost_eq(light.light_energy, 1.0, 0.001)
+	fader.fade_to(root, 0.0, 0.0)
+	assert_eq([sprite.layers, plain.layers], [0, 0], "also a shader that cannot fade")
+	assert_eq(light.light_energy, 0.0)
+	assert_true(sprite.visible)
+	fader.restore_all(0.0)
+	assert_eq([sprite.layers, plain.layers], [5, 1])
+	assert_eq(light.light_energy, 2.0)
+	assert_false(hidden.visible, "what was hidden stays hidden")
+
+
+func test_a_shader_with_a_fade_uniform_fades_on_meshes_and_multimeshes() -> void:
+	var root: Node3D = add_child_autofree(Node3D.new())
+	var shader := Shader.new()
+	shader.code = "shader_type spatial;\nuniform float fade = 1.0;\nvoid fragment() { ALPHA = fade; }"
+	var shared := ShaderMaterial.new()
+	shared.shader = shader
+	var mesh := MeshInstance3D.new()
+	mesh.mesh = BoxMesh.new()
+	var multi := MultiMeshInstance3D.new()
+	multi.multimesh = MultiMesh.new()
+	multi.multimesh.mesh = BoxMesh.new()
+	for drawn: GeometryInstance3D in [mesh, multi]:
+		drawn.material_override = shared
+		root.add_child(drawn)
+	var fader := _fader()
+	fader.fade_to(root, 0.25, 0.0)
+	for drawn: GeometryInstance3D in [mesh, multi]:
+		assert_ne(drawn.material_override, shared)
+		assert_almost_eq(float((drawn.material_override as ShaderMaterial).get_shader_parameter(&"fade")), 0.25, 0.001)
+	assert_null(shared.get_shader_parameter(&"fade"), "the shared material is untouched")
+	fader.restore_all(0.0)
+	assert_eq([mesh.material_override, multi.material_override], [shared, shared])
+
+
+func test_a_multimesh_with_a_plain_material_on_its_mesh_fades() -> void:
+	var multi := MultiMeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.material = StandardMaterial3D.new()
+	multi.multimesh = MultiMesh.new()
+	multi.multimesh.mesh = box
+	add_child_autofree(multi)
+	var fader := _fader()
+	fader.fade_to(multi, 0.4, 0.0)
+	assert_almost_eq((multi.material_override as StandardMaterial3D).albedo_color.a, 0.4, 0.001)
+	fader.forget()
+	assert_null(multi.material_override, "no override again")
+
+
+func test_the_shapes_of_a_canvas_layer_fade() -> void:
+	var layer: CanvasLayer = add_child_autofree(CanvasLayer.new())
+	var shape := ColorRect.new()
+	shape.modulate = Color(1, 1, 1, 0.8)
+	layer.add_child(shape)
+	var fader := _fader()
+	fader.fade_to(layer, 0.0, 0.0)
+	assert_true(fader.is_faded(layer))
+	assert_eq(shape.modulate.a, 0.0)
+	fader.restore_all(0.0)
+	assert_eq(shape.modulate, Color(1, 1, 1, 0.8))

@@ -62,8 +62,10 @@ extends Resource
 ## False = nothing fades in a fight.
 @export var fades_enabled: bool = true
 ## Alpha of the enemy groups that are not in the fight (they stay faded for the whole fight).
-@export_range(0.0, 1.0, 0.01) var bystander_alpha: float = 0.15
-## Alpha of a prop that stands between the fight camera and an actor.
+@export_range(0.0, 1.0, 0.01) var bystander_alpha: float = 0.0
+## Alpha of the decorations (group [constant FightFader.DECOR_GROUP]) for the whole fight, in every formation.
+@export_range(0.0, 1.0, 0.01) var decor_alpha: float = 0.0
+## Alpha of a wall or gate that stands between the fight camera and an actor.
 @export_range(0.0, 1.0, 0.01) var prop_alpha: float = 0.25
 @export_range(0.0, 2.0, 0.01) var fade_out_seconds: float = 0.35
 @export_range(0.0, 2.0, 0.01) var fade_in_seconds: float = 0.3

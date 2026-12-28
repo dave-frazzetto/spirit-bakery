@@ -427,7 +427,7 @@ func frame_fight(enemy: WorldEnemy, seconds: float) -> void:
 		_backdrop.show_for_fight(fade_seconds)
 		await _fight_rig.go_home(points, mirrored, seconds)
 	else:
-		# The flat row keeps the follow lens: bystanders fade, props do not.
+		# The flat row keeps the follow lens: walls and gates stay solid.
 		_apply_fades(enemy, actors, targets, null, layout, fade_seconds)
 		await _fight_rig.go_flat(points, seconds)
 	# The hops end inside [param seconds]; wait out any rounding so the fight starts with everyone settled.
@@ -711,9 +711,9 @@ func refresh_fade_cache() -> void:
 	_fade_cache_ready = false
 
 
-## True while [param node] (an enemy group or a prop) is faded for the running fight.
-func is_faded(node: Node3D) -> bool:
-	return (_fader != null and _fader.is_faded(node)) or (_pillar_sight != null and _pillar_sight.is_faded(node))
+## True while [param node] (a decoration, an enemy group, a wall or a gate) is faded for the running fight.
+func is_faded(node: Node) -> bool:
+	return (_fader != null and _fader.is_faded(node)) or (_pillar_sight != null and _pillar_sight.is_faded(node as Node3D))
 
 
 ## Whether the mist walls are up.
@@ -1100,8 +1100,9 @@ static func _xz_rect(box: AABB) -> Rect2:
 
 
 #region Fades and backdrop
-## Puts the fight's look in place: bystander groups fade for the whole fight, and, in a depth fight ([param home]
-## is the home pose), the props and gates that stand between a camera and an actor. [param seconds] <= 0 is immediate.
+## Puts the fight's look in place: every decoration and bystander group leaves for the whole fight, and, in a depth fight
+## ([param home] is the home pose), the walls and gates that stand between a camera and an actor turn see-through.
+## [param seconds] <= 0 is immediate.
 func _apply_fades(enemy: WorldEnemy, actors: Array[PlaceholderBillboard], targets: Array[Vector3], home: FightCameraPose,
 		layout: FightLayoutSettings, seconds: float) -> void:
 	if not layout.fades_enabled:
@@ -1113,19 +1114,36 @@ func _apply_fades(enemy: WorldEnemy, actors: Array[PlaceholderBillboard], target
 			continue
 		_fader.fade_to(other, layout.bystander_alpha, seconds)
 		_faded_bystanders.append(other)
+	for decor: Node in _fight_decor():
+		_fader.fade_to(decor, layout.decor_alpha, seconds)
 	var boxes: Array[FightOcclusion.ActorBox] = []
 	for i: int in mini(actors.size(), targets.size()):
 		if is_instance_valid(actors[i]):
 			boxes.append(FightOcclusion.ActorBox.make(targets[i], actors[i].get_block_height(), actors[i].block_size.x * 0.5))
-	# Pillars turn see-through in every formation; other props only in a depth fight.
+	# Pillars turn see-through in every formation; walls and gates only in a depth fight.
 	var cameras: Array[Vector3] = _fight_cameras(home, boxes) if home != null else ([] as Array[Vector3])
 	_pillar_sight.watch_fight(cameras, boxes)
 	if home != null:
 		_update_prop_fades(boxes, cameras, layout, seconds)
 
 
+## What leaves for a fight: the shown things of [constant FightFader.DECOR_GROUP] in this world, each only once (a member
+## inside another one goes with it).
+func _fight_decor() -> Array[Node]:
+	var decor: Array[Node] = []
+	for node: Node in get_tree().get_nodes_in_group(FightFader.DECOR_GROUP):
+		if not is_ancestor_of(node) or (node is Node3D and not (node as Node3D).is_visible_in_tree()):
+			continue
+		var above: Node = node.get_parent()
+		while above != self and not above.is_in_group(FightFader.DECOR_GROUP):
+			above = above.get_parent()
+		if above == self:
+			decor.append(node)
+	return decor
+
+
 ## After a re-frame (spawn or death): the actors and the home shot changed, so the props in the way are
-## found again. Depth fights only: the flat row never fades props, only pillars.
+## found again (the decorations stay away). Depth fights only: in the flat row only pillars turn see-through.
 func _refresh_fades(stage: WorldCombatStage) -> void:
 	if stage == _combat_stage and not stage.depth:
 		_pillar_sight.watch_fight([], stage.living_actor_boxes())
@@ -1164,7 +1182,7 @@ func _update_prop_fades(boxes: Array[FightOcclusion.ActorBox], cameras: Array[Ve
 	var now: Array[Node3D] = []
 	for index: int in hits:
 		var unit: Node3D = _prop_units[_prop_of_candidate[index]]
-		# A gathering spot that is gone (hidden) hides nothing.
+		# A hidden prop hides nothing.
 		if not now.has(unit) and is_instance_valid(unit) and unit.is_visible_in_tree():
 			now.append(unit)
 	for unit: Node3D in _faded_props.duplicate():
@@ -1216,9 +1234,9 @@ static func _billboard_box(actor: PlaceholderBillboard) -> FightOcclusion.ActorB
 	return FightOcclusion.ActorBox.make(actor.global_position, actor.get_block_height(), actor.block_size.x * 0.5)
 
 
-## Finds, once per room, the props that may fade and their boxes: drawn walls, door gates, gathering spots,
-## centrepieces, wells and plain meshes or billboards. Never a door's map icon, the pentagram, ground, enemies or
-## markers, nor a giant pillar ([PillarSight] fades those).
+## Finds, once per room, the props that may fade when they hide an actor, and their boxes: drawn walls, door gates and
+## plain meshes or billboards. Never a decoration (it is gone in a fight), a door's map icon, the pentagram, ground,
+## enemies or markers, nor a giant pillar ([PillarSight] fades those).
 func _ensure_fade_cache() -> void:
 	if _fade_cache_ready or _layout == null:
 		return
@@ -1235,6 +1253,9 @@ func _ensure_fade_cache() -> void:
 
 
 func _collect_props(node: Node) -> void:
+	# Without fades the decorations stay, and stay in the camera's way.
+	if node.is_in_group(FightFader.DECOR_GROUP) and (fight_layout == null or fight_layout.fades_enabled):
+		return
 	var door := node as ExitDoor
 	if door != null:
 		var gate: Node3D = door.get_gate_view()

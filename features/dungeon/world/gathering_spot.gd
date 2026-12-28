@@ -50,6 +50,7 @@ var _vanishing: bool = false
 
 
 func _ready() -> void:
+	add_to_group(FightFader.DECOR_GROUP)
 	_state = GatherSpotState.new(yields)
 	_visual = PlaceholderBillboard.new()
 	_visual.eyes = false
