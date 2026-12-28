@@ -11,7 +11,7 @@ extends CanvasLayer
 ## Scene id of the debug menu, shown as an overlay over the paused scene.
 @export var debug_scene_id: StringName = &"debug_menu"
 ## Scenes with no menu (they are menus themselves): no corner button, Esc is theirs.
-@export var hidden_in_scenes: Array[StringName] = [&"boot_notice", &"main_menu", &"debug_menu", &"grimoire"]
+@export var hidden_in_scenes: Array[StringName] = [&"studio_logo", &"boot_notice", &"main_menu", &"debug_menu", &"grimoire"]
 ## Top-left position of the corner button, in pixels of the 1920x1080 design view. A position in the right half keeps
 ## its distance to the right edge on wider screens.
 @export var corner_position: Vector2 = Vector2(12, 12)

@@ -6,7 +6,7 @@
 [resource]
 script = ExtResource("1")
 music = ExtResource("2")
-silent_scenes = Array[StringName]([&"boot_notice", &"dungeon", &"prologue", &"combat", &"combat_test", &"pastry_time"])
+silent_scenes = Array[StringName]([&"studio_logo", &"boot_notice", &"dungeon", &"prologue", &"combat", &"combat_test", &"pastry_time"])
 return_delay_by_scene = Dictionary[StringName, float]({
 &"shift_results": 5.0
 })

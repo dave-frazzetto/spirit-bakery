@@ -12,7 +12,7 @@ config_version=5
 
 config/name="Spirit Bakery"
 config/description="Prototype: a cosy-but-strange spirit bakery with dungeon runs and deck-building combat."
-run/main_scene="res://core/ui/boot_notice/boot_notice.tscn"
+run/main_scene="res://core/ui/studio_logo/studio_logo.tscn"
 config/features=PackedStringArray("4.7")
 
 [autoload]

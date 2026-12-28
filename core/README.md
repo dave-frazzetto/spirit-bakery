@@ -278,11 +278,16 @@ Shared 2.5D room pieces.
 - Its brew is green, with an optional stirring ladle (`drive_ladle(angle)`), a charge ring, a boil and a red jinx mix.
 - `magic_mix` is the purple flare of a hex.
 
-### `save_indicator/` and `boot_notice/`
+### `save_indicator/`, `studio_logo/` and `boot_notice/`
 
 - The `SaveIndicator` autoload shows a stirring cauldron in the bottom-right corner on every visible save, with no text.
 - The cauldron is red when the write failed.
-- `boot_notice/` is the main scene: every launch shows the auto-save notice for about 3 s or until any input.
+- `studio_logo/` is the main scene: every launch starts with the logo of the studio, Fika Palace (`logo/fika_palace.png`).
+- The camera starts at the foot of the tower, climbs slowly then faster, stops at the tea room and moves in on the name.
+- Then the screen fades to black and the boot notice follows. Any input skips to the fade.
+- Its timings, the climb `Curve`, the two focus points and the zoom are exports of `studio_logo.tscn`.
+- "Disable camera movements" shows the picture still, on the name. Nothing loads behind the logo.
+- `boot_notice/` follows the logo: it shows the auto-save notice for about 3 s or until any input.
 - The main menu follows the notice.
 - Behind the notice `BootWarmUp` does the game's one long loading.
 - It loads and keeps every screen, draws the letters, and draws a fight once.
