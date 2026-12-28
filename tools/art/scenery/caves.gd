@@ -40,6 +40,20 @@ const FLAME: PackedStringArray = [
 	"YLY",
 ]
 const FLAME_KEY: Dictionary[String, String] = {"Y": "Moonlight yellow base", "L": "Moonlight yellow light"}
+const TUFT: PackedStringArray = [
+	".......o........",
+	"...o..olo.......",
+	"..olo.obo..oo...",
+	"..obo.obo.olo...",
+	"...obooboobo....",
+	".oo.obobbobo....",
+	"olboobdbbdo.....",
+	".obbobdbdbo.....",
+	"..obbbdbdbo.....",
+	"...oddddddo.....",
+	"....oooooo......",
+]
+const TUFT_KEY: Dictionary[String, String] = {"o": DARK, "d": "Moss dark", "b": "Moss shadow", "l": "Moss light"}
 
 
 func _draw_all() -> void:
@@ -155,10 +169,10 @@ func _low_wall_end(c: Canvas) -> void:
 func _columns() -> void:
 	# The parasite's lumps sit well inside the canvas: at the top or bottom they would be cut off flat.
 	piece("walls/caves_column_foot", Vector2i(48, 24), _column_foot.bind(28.0, false), true, _growth_at(Vector2(22, 14)))
-	piece("walls/caves_column_shaft", Vector2i(28, 64), _column_shaft, true, _growth_at(Vector2(13, 30)))
-	piece("walls/caves_column_back", Vector2i(28, 64), _column_back)
+	_hand_infected("walls/caves_column_shaft", Vector2i(28, 64), _column_shaft, _red_shaft.bind(1.0))
+	_hand_infected("walls/caves_column_back", Vector2i(28, 64), _column_back, _red_back)
 	piece("walls/caves_column_wide_foot", Vector2i(68, 34), _column_foot.bind(40.0, true), true, _growth_at(Vector2(33, 19)))
-	piece("walls/caves_column_wide_shaft", Vector2i(40, 64), _column_shaft, true, _growth_at(Vector2(18, 34)))
+	_hand_infected("walls/caves_column_wide_shaft", Vector2i(40, 64), _column_shaft, _red_shaft.bind(3.4))
 
 
 func _growth_at(at: Vector2) -> Parasite.Options:
@@ -259,6 +273,90 @@ func _column_foot(c: Canvas, width: float, wide: bool) -> void:
 		_rock(c, 30, 47, Vector2(39, 12))
 
 
+# --- The parasite by hand --------------------------------------------------------------------------------------------
+
+## A piece whose red layer is drawn here: on pieces that repeat or frame the screen, the kit's patches are cut off flat or
+## too loud. [param red] is a func(layer, clean, level).
+func _hand_infected(path: String, size: Vector2i, draw: Callable, red: Callable) -> void:
+	piece(path, size, draw, false)
+	if not _wanted(path):
+		return
+	var clean := Canvas.new(size, hash(path))
+	draw.call(clean)
+	for level: int in [Parasite.LIGHT, Parasite.HEAVY]:
+		var layer := Canvas.new(size, hash([path, level]))
+		layer.grounded = false
+		layer.repeat_x = clean.repeat_x
+		layer.repeat_y = clean.repeat_y
+		red.call(layer, clean, level)
+		_write("%s_infected_%d" % [path, level], [PxoWriter.Layer.new("Drawing", [clean.image]),
+				PxoWriter.Layer.new("Parasite", [layer.image])])
+
+
+## A vein climbing from row [param from] to row [param to] (upwards is smaller): it winds in whole waves of 64 rows round
+## [param middle], [param thick] pixels at its thickest. Over all 64 rows it goes on into itself; shorter, its ends taper.
+func _climb(c: Canvas, from: int, to: int, middle: float, sway: float, thick: float, turn: float) -> PackedByteArray:
+	var mask: PackedByteArray = c.nothing()
+	var whole: bool = from == 0 and to == 64
+	for y: int in range(from, to):
+		var a: float = TAU * y / 64.0
+		var x: float = middle + sway * sin(a + turn) + 1.4 * sin(a * 3.0 + turn * 2.0)
+		var wide: float = thick * (0.75 + 0.25 * sin(a * 2.0 + turn * 3.0))
+		if not whole:
+			wide *= clampf(mini(y - from, to - 1 - y) / 9.0, 0.0, 1.0)
+		var left: int = roundi(x - wide * 0.5)
+		for dx: int in maxi(roundi(wide), 1):
+			mask[y * c.size.x + clampi(left + dx, 2, c.size.x - 3)] = 1
+	return mask
+
+
+## Where the vein of [method _climb] is at row [param y].
+func _climb_at(y: int, middle: float, sway: float, turn: float) -> Vector2:
+	var a: float = TAU * y / 64.0
+	return Vector2(middle + sway * sin(a + turn) + 1.4 * sin(a * 3.0 + turn * 2.0), y)
+
+
+## A small swelling on a vein, with two stubs.
+func _lump(c: Canvas, at: Vector2, radius: float, step: int = 0) -> void:
+	var mask: PackedByteArray = c.blob(at, Vector2(radius, radius * 0.85), 0.14, 3)
+	mask = Canvas.join(mask, c.limb([at, at + Vector2(-radius, -radius * 0.9)], [1.2, 0.6]))
+	mask = Canvas.join(mask, c.limb([at, at + Vector2(radius * 0.7, -radius * 1.3)], [1.0, 0.6]))
+	c.form(mask, Parasite.RED, 1, 2, step, Parasite.EDGE)
+	c.dot(int(at.x - radius * 0.4), int(at.y - radius * 0.3), Parasite.RED + " light")
+
+
+func _red_shaft(c: Canvas, _clean: Canvas, level: int, turn: float) -> void:
+	var w: float = c.size.x
+	var sway: float = w * 0.17
+	if level == Parasite.LIGHT:
+		var mask: PackedByteArray = _climb(c, 6, 60, w * 0.45, sway, 2.0, turn)
+		var fork: Vector2 = _climb_at(34, w * 0.45, sway, turn)
+		mask = Canvas.join(mask, c.limb([fork, fork + Vector2(5, -4), fork + Vector2(6, -10)], [0.8, 0.6]))
+		c.form(mask, Parasite.RED, 0, 1, -1, Parasite.EDGE)
+		_lump(c, _climb_at(27, w * 0.45, sway, turn), 2.6)
+		return
+	var middle: float = w * 0.48
+	var main: PackedByteArray = _climb(c, 0, 64, middle, sway, 4.0, turn)
+	main = Canvas.join(main, _climb(c, 17, 53, w * 0.6, -w * 0.2, 2.4, turn + 0.7))
+	for tendril: Array in [[13, -1.0], [56, 1.0]]:
+		var root: Vector2 = _climb_at(tendril[0], middle, sway, turn)
+		var side: float = tendril[1]
+		main = Canvas.join(main, c.limb([root, root + Vector2(side * w * 0.17, -1), root + Vector2(side * w * 0.24, -7)],
+				[1.3, 0.9, 0.5]))
+	c.form(main, Parasite.RED, 1, 1, -1, Parasite.EDGE)
+	_lump(c, _climb_at(44, middle, sway, turn) + Vector2(-1, 0), w * 0.15)
+	_lump(c, _climb_at(20, middle, sway, turn) + Vector2(1, 0), w * 0.12)
+
+
+## The rib behind a shaft shows its right side only, in the shadow: one dim vein.
+func _red_back(c: Canvas, _clean: Canvas, level: int) -> void:
+	if level == Parasite.LIGHT:
+		c.form(_climb(c, 12, 52, 20.0, 2.0, 1.6, 2.0), Parasite.RED, 0, 0, -1, Parasite.EDGE)
+		return
+	c.form(_climb(c, 0, 64, 19.0, 3.0, 3.0, 2.0), Parasite.RED, 0, 1, -1, Parasite.EDGE)
+	_lump(c, _climb_at(39, 19.0, 3.0, 2.0), 3.0, -1)
+
+
 # --- Gates -----------------------------------------------------------------------------------------------------------
 
 func _gates() -> void:
@@ -330,13 +428,7 @@ func _gate_open(c: Canvas) -> void:
 # --- Floor: cracks and the hanging edge ------------------------------------------------------------------------------
 
 func _floor() -> void:
-	# The parasite creeps along the cracks; a lump on a hairline would look like a dropped thing.
-	var along := Parasite.Options.new()
-	along.cover = 0.9
-	along.growth_scale = 0.2
-	along.growths = 0
-	along.eye = Parasite.Eye.NEVER
-	piece("floor/caves_cracks", Vector2i(32, 32), _cracks, true, along)
+	_hand_infected("floor/caves_cracks", Vector2i(32, 32), _cracks, _red_cracks)
 	piece("floor/caves_edge_front_1", Vector2i(32, 40), _edge_front.bind([[0, 15, 13, 0], [15, 32, 18, 2]], 1))
 	piece("floor/caves_edge_front_2", Vector2i(32, 32), _edge_front.bind([[0, 9, 9, 1], [9, 26, 15, 0], [26, 32, 8, 3]], 2))
 	piece("floor/caves_edge_front_3", Vector2i(32, 46), _edge_front.bind([[0, 21, 22, 1], [21, 32, 10, 0]], 3))
@@ -349,22 +441,33 @@ func _floor() -> void:
 	piece("floor/caves_edge_corner_right", Vector2i(32, 42), _edge_corner.bind(false))
 
 
+## A few short hairlines of different lengths and directions, unevenly spread: nothing a repeat could be read from.
 func _cracks(c: Canvas) -> void:
 	c.repeat_x = true
 	c.repeat_y = true
-	var main: PackedVector2Array = [Vector2(1, 9), Vector2(6, 11), Vector2(9, 10), Vector2(13, 14), Vector2(14, 18),
-			Vector2(18, 20)]
-	c.line(main, "Dungeon cold dark")
-	c.line([Vector2(9, 10), Vector2(11, 6), Vector2(10, 3)], "Dungeon cold dark")
-	c.line([Vector2(14, 18), Vector2(11, 21)], SHADOW)
-	c.line([Vector2(22, 26), Vector2(26, 25), Vector2(28, 28), Vector2(32, 29), Vector2(35, 32)], "Dungeon cold dark")
-	c.line([Vector2(26, 25), Vector2(27, 21)], SHADOW)
-	# A lit lower lip in two places.
-	c.line([Vector2(2, 10), Vector2(5, 12)], BASE)
-	c.line([Vector2(14, 19), Vector2(17, 21)], BASE)
-	c.dot(24, 7, SHADOW)
-	c.dot(25, 7, SHADOW)
-	c.dot(4, 27, SHADOW)
+	for crack: Array in [[Vector2(3, 5), Vector2(6, 8), Vector2(8, 8), Vector2(10, 10)], [Vector2(23, 2), Vector2(21, 6), Vector2(22, 7), Vector2(20, 10)],
+			[Vector2(14, 19), Vector2(17, 21), Vector2(20, 20), Vector2(23, 22)], [Vector2(5, 26), Vector2(6, 29)]]:
+		c.line(PackedVector2Array(crack), "Dungeon cold dark")
+
+
+## Thin veins that start in the cracks and creep on, over the tile's edges too; no lump.
+func _red_cracks(c: Canvas, _clean: Canvas, level: int) -> void:
+	var veins: Array[Array] = [
+		[Vector2(10, 10), Vector2(13, 11), Vector2(12, 14), Vector2(14, 19), Vector2(17, 21)],
+		[Vector2(23, 22), Vector2(27, 24), Vector2(30, 23), Vector2(34, 26)],
+	]
+	if level == Parasite.HEAVY:
+		veins.append_array([
+			[Vector2(6, 8), Vector2(2, 11), Vector2(-2, 10), Vector2(-5, 14)],
+			[Vector2(20, 10), Vector2(17, 12), Vector2(12, 14)],
+			[Vector2(6, 29), Vector2(9, 32), Vector2(8, 35), Vector2(11, 38)],
+			[Vector2(23, 2), Vector2(26, 0), Vector2(25, -3), Vector2(28, -6)],
+			[Vector2(17, 21), Vector2(18, 25), Vector2(16, 28)],
+		])
+	for vein: Array in veins:
+		c.line(PackedVector2Array(vein), Parasite.RED + " shadow")
+		# A brighter stretch near its root.
+		c.line(PackedVector2Array(vein.slice(0, 2)), Parasite.RED + (" base" if level == Parasite.HEAVY else " shadow"))
 
 
 ## The rock behind the stones, from the floor down to a jagged line: [param points] are its lower side, left to right.
@@ -431,50 +534,73 @@ func _edge_front(c: Canvas, stones: Array, variant: int) -> void:
 	c.line([Vector2(4 + variant * 4, 21), Vector2(6 + variant * 4, 25)], DARK)
 
 
-## A side edge: rock breaking off towards the outside, cut straight where it goes under the floor.
+## [param points] as they are for the left side, mirrored for the right one.
+func _sided(points: Array, left: bool) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for point: Vector2 in points:
+		out.append(point if left else Vector2(32.0 - point.x, point.y))
+	return out
+
+
+## The broad rock under a side edge or a corner: the face right of the [param ridge] is in the dark.
+func _mass(c: Canvas, silhouette: PackedVector2Array, ridge: PackedVector2Array) -> void:
+	var mask: PackedByteArray = c.polygon(silhouette)
+	c.outline(mask)
+	c.patch(mask, SHADOW)
+	var dark := PackedVector2Array(ridge)
+	dark.append_array(PackedVector2Array([Vector2(40, c.size.y + 2), Vector2(40, -2)]))
+	c.patch(c.polygon(dark), "Dungeon cold dark", mask)
+
+
+## A side edge: one rock that hangs on the outer side and narrows inwards to an uneven point, stones of unlike sizes on it.
 func _edge_side(c: Canvas, left: bool, variant: int) -> void:
 	c.grounded = false
 	var h: float = c.size.y
-	var depth: float = h - 1.5
-	var outline_points: Array[Vector2] = [
-		Vector2(14 - variant, 5), Vector2(13, 12), Vector2(17 + variant % 2 * 2, 15), Vector2(16, depth * 0.66),
-		Vector2(20, depth * 0.7), Vector2(21, depth), Vector2(26, depth - 1.0), Vector2(27, depth * 0.7), Vector2(32, depth * 0.66),
-	]
-	var points: Array[Vector2] = []
-	for point: Vector2 in outline_points:
-		points.append(point if left else Vector2(32.0 - point.x, point.y))
-	if not left:
-		points.reverse()
-	_under(c, points, 12.0 if left else -3.0, 35.0 if left else 20.0)
-	var rows: Array = [[11.5, 24.0, 12.0, 0.0], [13.0 + variant, 22.0 + variant, 9.0, 13.0]]
-	for row: Array in rows:
-		var from: float = row[0] if left else 32.0 - row[1]
-		var to: float = row[1] if left else 32.0 - row[0]
-		_stone(c, from, to, row[2], row[3], -2.0 if left else 2.0)
+	var lean: float = [0.0, 2.0, -2.0, 3.0][variant - 1]
+	var silhouette: PackedVector2Array = _sided([Vector2(7, 4), Vector2(3, 10), Vector2(4 + lean * 0.5, h * 0.42),
+			Vector2(8, h * 0.54), Vector2(8 + lean, h * 0.7), Vector2(12 + lean, h * 0.78), Vector2(15 + lean, h - 1.5),
+			Vector2(18 + lean, h * 0.82), Vector2(21, h * 0.74), Vector2(23, h * 0.52), Vector2(28, h * 0.34), Vector2(26, 4)], left)
+	var at: float = (16.0 + lean) if left else (20.0 - lean)
+	_mass(c, silhouette, [Vector2(at + 3, -2), Vector2(at, h * 0.45), Vector2(at + 2, h * 0.62),
+			Vector2(16 + (lean if left else -lean), h + 1)])
+	# Left, right, depth, drop: given for the left side.
+	var stones: Array = [
+		[[2, 20, 15, 0], [19, 28, 8, 2], [8, 15, 7, 17]],
+		[[3, 13, 9, 1], [11, 28, 16, 4], [5, 12, 7, 15]],
+		[[4, 26, 13, 0], [6, 17, 11, 14]],
+		[[2, 12, 11, 2], [12, 25, 9, 0], [9, 16, 6, 13]],
+	][variant - 1]
+	for stone: Array in stones:
+		var from: float = stone[0] if left else 32.0 - stone[1]
+		var to: float = stone[1] if left else 32.0 - stone[0]
+		_stone(c, from, to, stone[2], stone[3], -1.5 if left else 1.5)
 
 
-## The corner of the front and a side edge: broken off outwards, going on into the front pieces on the other side.
+## The corner of the front and a side edge: one big boulder wraps round it, the rock under it goes on into the front pieces.
 func _edge_corner(c: Canvas, left: bool) -> void:
 	c.grounded = false
 	var h: float = c.size.y
-	var outline_points: Array[Vector2] = [
-		Vector2(12, 6), Vector2(10, 17), Vector2(15, 21), Vector2(16, h - 4.0), Vector2(22, h - 2.0), Vector2(24, 29), Vector2(30, 28),
-		Vector2(35, EDGE_JOIN),
-	]
-	var points: Array[Vector2] = []
-	for point: Vector2 in outline_points:
-		points.append(point if left else Vector2(32.0 - point.x, point.y))
-	if not left:
-		points.reverse()
-	_under(c, points, 9.0 if left else -3.0, 35.0 if left else 23.0)
+	var silhouette: PackedVector2Array = _sided([Vector2(8, 4), Vector2(3, 13), Vector2(5, 23), Vector2(10, 27),
+			Vector2(12, h - 9.0), Vector2(18, h - 1.5), Vector2(21, h - 10.0), Vector2(27, 29), Vector2(29, 24),
+			Vector2(35, EDGE_JOIN), Vector2(35, 3), Vector2(22, 3)], left)
+	_mass(c, silhouette, [Vector2(23, -2), Vector2(19, 24), Vector2(20, 30), Vector2(18 if left else 14, h + 1)])
 	if left:
-		_stone(c, 14, 24, 9, 14, -1.0)
-		_stone(c, 9.5, 22, 14, 0, 1.0)
-		_stone(c, 22.5, 31.5, 11, 1, -1.0)
+		_stone(c, 22.5, 31.5, 13, 1, -1.0)
 	else:
-		_stone(c, 7, 16, 11, 12, 1.0)
-		_stone(c, 11, 22.5, 17, 0, -1.0)
-		_stone(c, 0.5, 10.5, 10, 2, 1.0)
+		_stone(c, 0.5, 9.5, 12, 2, 1.0)
+	var boulder: PackedByteArray = c.polygon(_sided([Vector2(4, 0), Vector2(21, 0), Vector2(24.5, 5), Vector2(23, 15),
+			Vector2(17, 23), Vector2(10, 22), Vector2(3, 17), Vector2(1, 8)], left))
+	var from: float = 1.0 if left else 7.5
+	c.outline(boulder)
+	c.patch(boulder, BASE)
+	c.patch(c.polygon([Vector2(from + 17, -1), Vector2(from + 25, -1), Vector2(from + 25, 24), Vector2(from + 9, 24),
+			Vector2(from + 15, 14)]), SHADOW, boulder)
+	for y: int in c.size.y:
+		for x: int in c.size.x:
+			if c.inside(boulder, x, y) and (not c.inside(boulder, x, y - 1) or not c.inside(boulder, x, y - 2)
+					or (y < 15 and not c.inside(boulder, x - 1, y))):
+				c.dot(x, y, LIGHT)
+	c.line([Vector2(from + 5, 12), Vector2(from + 8, 11), Vector2(from + 10, 14)], SHADOW, boulder)
 
 
 # --- Edge strip, clusters --------------------------------------------------------------------------------------------
@@ -500,12 +626,10 @@ func _edge_stone_2(c: Canvas) -> void:
 	_rock(c, 12, 19, Vector2(16, 5))
 
 
-## A tuft of pale cave lichen on a stone.
+## A tuft of cave grass rooted in front of a small stone.
 func _edge_plant(c: Canvas) -> void:
-	for blade: Array in [[Vector2(5, 9), Vector2(2, 3), -1.0], [Vector2(8, 9), Vector2(8, 1), 1.0],
-			[Vector2(10, 9), Vector2(14, 3), 1.0]]:
-		c.form(c.thorn(blade[0], blade[1], 3.5, blade[2]), "Moss", 1, 1)
-	c.form(c.blob(Vector2(8, 9), Vector2(5.5, 2.5), 0.1, 3), "Neutral", 1, 2)
+	c.form(c.blob(Vector2(11, 8), Vector2(3.6, 2.4), 0.1, 3), "Neutral", 1, 2)
+	c.stamp(Vector2i(0, 0), TUFT, TUFT_KEY)
 
 
 ## [param caps]: middle x, top y of the stalk's cap and the cap's half width.
@@ -533,20 +657,27 @@ func _pebbles(c: Canvas, stones: Array) -> void:
 # --- Foreground ------------------------------------------------------------------------------------------------------
 
 func _foreground() -> void:
-	# Only a little of the parasite: these frame the screen and must not draw the eye.
-	var faint := Parasite.Options.new()
-	faint.cover = 0.08
-	faint.growth_scale = 0.4
-	faint.growths = 0
-	faint.eye = Parasite.Eye.NEVER
-	piece("foreground/caves_foreground_left_1", Vector2i(96, 128), _fore_left_1, true, faint)
-	piece("foreground/caves_foreground_left_2", Vector2i(160, 96), _fore_left_2, true, faint)
-	piece("foreground/caves_foreground_right_1", Vector2i(96, 128), _fore_right_1, true, faint)
-	piece("foreground/caves_foreground_right_2", Vector2i(160, 96), _fore_right_2, true, faint)
+	# Plain dark corners; the parasite shows as dark veins only, these must not draw the eye.
+	for entry: Array in [["left_1", Vector2i(96, 128), _fore_left_1, Vector2(12, 3)],
+			["left_2", Vector2i(160, 96), _fore_left_2, Vector2(20, 4)],
+			["right_1", Vector2i(96, 128), _fore_right_1, Vector2(80, 10)],
+			["right_2", Vector2i(160, 96), _fore_right_2, Vector2(142, 8)]]:
+		_hand_infected("foreground/caves_foreground_" + entry[0], entry[1], entry[2], _red_fore.bind(entry[3]))
 
 
-## A dark spike of rock close to the camera, its foot under the piece: nearly black, a dim lit left face.
-func _spike(c: Canvas, left: float, right: float, tip: Vector2) -> void:
+func _red_fore(c: Canvas, clean: Canvas, level: int, tip: Vector2) -> void:
+	var body: PackedByteArray = clean.shrink(clean.drawn(), 2)
+	var red: String = Parasite.RED + " dark"
+	c.line([tip + Vector2(0, 6), tip + Vector2(-2, 13), tip + Vector2(1, 20), tip + Vector2(-3, 30),
+			tip + Vector2(-2, 37)], red, body)
+	if level == Parasite.HEAVY:
+		c.line([tip + Vector2(1, 20), tip + Vector2(6, 26), tip + Vector2(5, 36), tip + Vector2(9, 45)], red, body)
+		c.line([tip + Vector2(-3, 30), tip + Vector2(-8, 36), tip + Vector2(-9, 46)], red, body)
+		c.line([tip + Vector2(0, 7), tip + Vector2(-1, 13), tip + Vector2(2, 20)], red, body)
+
+
+## A dark spike of rock close to the camera, its foot under the piece: one flat shape; only the tallest one gets a dim face.
+func _spike(c: Canvas, left: float, right: float, tip: Vector2, lit: bool = false) -> void:
 	var foot: float = c.size.y + 2.0
 	var wide: float = right - left
 	var tall: float = foot - tip.y
@@ -556,16 +687,15 @@ func _spike(c: Canvas, left: float, right: float, tip: Vector2) -> void:
 			Vector2(tip.x + wide * 0.1, tip.y + tall * 0.18), Vector2(tip.x + wide * 0.19, tip.y + tall * 0.2),
 			Vector2(right - wide * 0.14, foot - tall * 0.46), Vector2(right - wide * 0.15, foot - tall * 0.3),
 			Vector2(right - wide * 0.03, foot - tall * 0.24), Vector2(right, foot)])
-	c.outline(mask, "Dungeon cold shadow")
 	c.patch(mask, DARK)
-	c.patch(c.polygon([tip, Vector2(tip.x - wide * 0.02, tip.y + tall * 0.3), Vector2(left + wide * 0.3, foot - tall * 0.42),
-			Vector2(left + wide * 0.2, foot - tall * 0.4), Vector2(tip.x - wide * 0.14, tip.y + tall * 0.22)]),
-			"Dungeon cold dark", mask)
+	if lit:
+		c.patch(c.polygon([tip, Vector2(tip.x - wide * 0.03, tip.y + tall * 0.22), Vector2(left + wide * 0.24, foot - tall * 0.44),
+				Vector2(tip.x - wide * 0.14, tip.y + tall * 0.22)]), "Dungeon cold dark", mask)
 
 
 func _fore_left_1(c: Canvas) -> void:
 	c.grounded = false
-	_spike(c, -20, 40, Vector2(12, 3))
+	_spike(c, -20, 40, Vector2(12, 3), true)
 	_spike(c, 18, 70, Vector2(46, 52))
 	_spike(c, 48, 95, Vector2(68, 94))
 	_spike(c, -10, 34, Vector2(16, 80))
@@ -573,7 +703,7 @@ func _fore_left_1(c: Canvas) -> void:
 
 func _fore_left_2(c: Canvas) -> void:
 	c.grounded = false
-	_spike(c, -24, 54, Vector2(20, 4))
+	_spike(c, -24, 54, Vector2(20, 4), true)
 	_spike(c, 34, 92, Vector2(58, 40))
 	_spike(c, 74, 126, Vector2(104, 62))
 	_spike(c, 112, 159, Vector2(134, 78))
@@ -581,14 +711,14 @@ func _fore_left_2(c: Canvas) -> void:
 
 func _fore_right_1(c: Canvas) -> void:
 	c.grounded = false
-	_spike(c, 52, 118, Vector2(80, 10))
+	_spike(c, 52, 118, Vector2(80, 10), true)
 	_spike(c, 22, 72, Vector2(50, 64))
 	_spike(c, 1, 40, Vector2(24, 102))
 
 
 func _fore_right_2(c: Canvas) -> void:
 	c.grounded = false
-	_spike(c, 104, 184, Vector2(142, 8))
+	_spike(c, 104, 184, Vector2(142, 8), true)
 	_spike(c, 68, 126, Vector2(100, 34))
 	_spike(c, 34, 92, Vector2(64, 70))
 	_spike(c, 2, 52, Vector2(28, 80))
