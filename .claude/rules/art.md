@@ -21,7 +21,7 @@ shapes from a scene. The abyss background, the bakery and the cafe keep their lo
    `the-witch-is-drawn-in-all-eight-directions-and-never-mirrored`). Movement (a hop, a sway, a shake) is fine.
 4. **A glow is a drawing:** the bright object, a see-through halo in two or three hard steps, and a pool on the floor where
    it stands on one. Keep glows rare.
-5. **Mood comes from the art.** Cold for the dungeon, warm for the bakery. Never tint a character to fit a room.
+5. **Mood comes from the art.** Warm for the bakery; the dungeon by its biome (below). Never tint a character to fit a room.
 6. **Hard pixels.** Clear steps of colour: no smooth gradients, no blur, no half-covered edge pixels. Only glows, fog and
    shadows are see-through.
 7. **Doors face the camera.** A gate is drawn from the front.
@@ -66,6 +66,40 @@ a character to fit a room. Every door stands on the far wall and faces the camer
 `dungeon-doors-stand-on-the-far-wall-and-face-the-camera`; `SectionLint`, `RoomPlanCheck` and `RoomLayoutCheck` reject
 any other). Exempt until a later pass: the abyss background, the cliff under the floor, the edge fog, the fight mist,
 the specks and all lights.
+
+### The three biomes
+
+ADR `the-dungeon-has-three-natural-biomes-by-depth-and-nothing-in-its-structure-looks-built`. Decided, not built yet: the
+test room (Trello #151) comes first. Until it is approved, draw no final walls, columns, gates or floor edges.
+
+**Nothing in the structure looks built by humans:** floor, walls, columns, edges and gates are natural. What people or
+spirits made is only decoration or something you find. No Japanese shrine look (no torii, jizo, fox statue, paper lantern).
+
+| | Sunken forest (rooms 1-3) | Caves (4-5) | Sunlit depths (6-7) |
+| --- | --- | --- | --- |
+| What it is | a dead forest swallowed up by the earth | made by people going through | enormous and open, sunlit though underground, birdlike creatures flying far behind |
+| Floor | earth tiles | dark grey and pale blue tiles | mossy tiles (to draw) |
+| Low walls | roots, stumps, thorns | jagged rocks | mossy boulders, tall grass |
+| Giant columns | dead trunks with roots | rock pillars | giant living roots, overgrown rock |
+| Gate, closed / open | knotted roots / pulled apart | boulder / rolled aside | curtain of vines / drawn back, daylight behind |
+| Floor edge | broken soil, hanging roots | cracked rock | grass hanging over the drop |
+| Decorations | crooked gravestones, broken church arch, grave post with a rag, iron lantern | iron lantern, candle stubs on a ledge, hanging bones and string, small shrine to an unknown god | small shrine, toppled mossy idol, giant bird's nest |
+
+Everywhere: bone pile, offering bowl, candles, soul flames, glow mushrooms (no mushrooms in the sunlit depths).
+
+- **The boss room** is the sunlit depths being eaten by the parasite: red growths over the moss, dead birds, the light
+  dimmed round the boss. The light comes back when the boss is beaten.
+- **Walls** are rows of upright flat pieces, uneven in height, never a box with a top and sides. Where a wall runs away from
+  the camera the pieces stand one every half metre and overlap.
+- **Columns are round,** never square: a flat drawing with curved shading (light on the left, dark on the right, no hard
+  corner line), a curved foot with roots or rubble round it, and a second drawing just behind it.
+- **Gates** open by themselves once their guard is beaten, glow yellow when open, and keep a clear spot at the witch's
+  height for the icon of what comes next.
+- **Lit lanterns and candles** stand near the exits: the remains of lit paths show the way.
+- **Ground shadows** lie under everything that stands: dark patches with a hard edge.
+- **Clusters** (grass, mushrooms) stay below knee height, so they hide no enemy or ingredient.
+- **Walk-in finds** (gravestones, small shrine, giant nest, the rare ruined church) are one asset of several drawings, each at
+  its own depth with a small collision box at its foot, so the witch can walk inside.
 
 ## Sizes and places
 
