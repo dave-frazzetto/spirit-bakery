@@ -205,6 +205,9 @@ static func _blocked(context: SceneryContext) -> Array[Rect2]:
 	var blocked: Array[Rect2] = context.walls.duplicate()
 	for door: ExitDoor in context.doors:
 		blocked.append(door.plug_rect().grow(DOOR_CLEAR))
+	if context.layout != null:
+		for found: Node in context.layout.find_all(WalkInFind):
+			blocked.append_array((found as WalkInFind).world_covers())
 	return blocked
 
 

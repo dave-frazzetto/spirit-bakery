@@ -26,14 +26,15 @@ signal gathered(bundle: Dictionary[StringName, int], spot: GatheringSpot, animat
 signal interaction_changed(verb: String)
 ## The witch approached the room's sacrificial well (interact in reach; also once it is spent).
 signal well_approached(well: SacrificialWell)
-## The witch came near a walk-in find of [param kind] while exploring.
-@warning_ignore("unused_signal")
+## The witch came near the room's walk-in find, of [param kind], while exploring (once per room).
 signal find_approached(kind: StringName)
 
 const FEATURE_SCENE: PackedScene = preload("res://features/dungeon/world/centrepiece.tscn")
 const FRIEND_SCENE: PackedScene = preload("res://features/dungeon/world/freed_friend.tscn")
 ## How far in front of the camera [method warm_up_effects] draws, in metres.
 const WARM_UP_DISTANCE := 3.0
+## How far clear of a find's box the witch is set after a fight that stood her in one, in metres.
+const FIND_PUSH_RADIUS := 0.4
 const VIGNETTE_SHADER: Shader = preload("res://features/dungeon/world/abyss_vignette.gdshader")
 
 ## Room shown when the scene runs on its own (F6).
@@ -100,6 +101,8 @@ var _doors: Array[ExitDoor] = []
 var _centrepiece: Centrepiece
 var _pentagram: Pentagram
 var _well: SacrificialWell
+var _find: WalkInFind
+var _find_told: bool = false
 var _touch_stamp: Dictionary[WorldEnemy, int] = {}
 var _touch_counter: int = 0
 var _inside_door: int = -1
@@ -244,6 +247,7 @@ func _step(delta: float) -> void:
 		return
 	_check_doors()
 	_check_pentagram()
+	_check_find()
 	_check_interaction()
 
 
@@ -280,6 +284,9 @@ func load_layout(instance: Node, node: MapNodeData, next_nodes: Array[MapNodeDat
 	var used_settings: DungeonSettings = settings if settings != null else default_settings
 	var drops: IngredientDropSettings = used_settings.drops() if used_settings != null else IngredientDropSettings.load_default()
 	_supply_substance = 0
+	var finds: Array[Node] = _layout.find_all(WalkInFind)
+	_find = finds[0] as WalkInFind if not finds.is_empty() else null
+	_find_told = false
 	for supply: Node in _layout.find_all(RecipeSupplySpots):
 		var supply_spots := supply as RecipeSupplySpots
 		supply_spots.build(DayCycle.book(), used_settings.substance if used_settings != null else null)
@@ -594,12 +601,18 @@ func finish_fight(enemy: WorldEnemy, won: bool) -> void:
 		_rules.start_grace()
 	if won:
 		_defeated.append(id)
+		if enemy.role == RoomRules.Role.BOSS:
+			# Together with the pentagram turning yellow ([method _refresh_gates]).
+			_boss_gloom.lift()
 		enemy.return_actors()
 		enemy.vanish()
 		_enemies.erase(enemy)
 		_touch_stamp.erase(enemy)
 	else:
 		enemy.restore_look()
+	# The fight stood her where it liked, a find's boxes or not.
+	if _find != null:
+		_witch.global_position = _find.push_out(_witch.global_position, FIND_PUSH_RADIUS)
 	_refresh_gates()
 
 
@@ -666,6 +679,9 @@ func restore_state(state: Dictionary) -> void:
 				enemy.vanish()
 				_enemies.erase(enemy)
 				_touch_stamp.erase(enemy)
+	if not _enemies.any(func(enemy: WorldEnemy) -> bool: return enemy.role == RoomRules.Role.BOSS):
+		# A resumed room with the boss already beaten is light at once.
+		_boss_gloom.lift(0.0)
 	_refresh_gates()
 
 
@@ -1080,6 +1096,9 @@ func _obstacle_rects(skip: Node, solids: Array[Rect2]) -> Array[Rect2]:
 func _collect_obstacles(node: Node, skip: Node, rects: Array[Rect2], solids: Array[Rect2]) -> void:
 	if node == skip:
 		return
+	# A find is gone for the fight: its boxes must not take a fight's places (without fades it stays, and counts).
+	if node is WalkInFind and (fight_layout == null or fight_layout.fades_enabled):
+		return
 	var body := node as CollisionObject3D
 	if body != null:
 		var area := body as Area3D
@@ -1397,6 +1416,12 @@ func _check_pentagram() -> void:
 		pentagram_entered.emit()
 		return
 	_on_pentagram = on
+
+
+func _check_find() -> void:
+	if _find != null and not _find_told and _find.is_near(_witch.global_position):
+		_find_told = true
+		find_approached.emit(_find.kind)
 
 
 func _check_interaction() -> void:
@@ -1755,6 +1780,8 @@ func _build_scenery() -> void:
 	_infect_gates()
 	if _scenery_context != null:
 		SceneryLook.dress(_layout, _scenery_context)
+		if _find != null:
+			_find.dress(_scenery_context)
 	_add_ground_shadows()
 	if _scenery_context == null:
 		return
@@ -1764,6 +1791,20 @@ func _build_scenery() -> void:
 	_floor_edge.build(_scenery_context)
 	_floor_edge.lay_lip(_floor_dressing.get_material())
 	_boss_gloom.build(_scenery_context)
+	_cover_in_gloom()
+
+
+## Hands the boss room's dark what it lies on ([method BossGloom.cover]).
+func _cover_in_gloom() -> void:
+	var floors: Array[Node] = [_floor_edge.get_lip()]
+	for door: ExitDoor in _doors:
+		floors.append(door.get_gate_view())
+	_boss_gloom.cover(_floor_dressing.get_material(), floors, [_inner_walls, _floor_edge.get_hanging()], [_cave, _fog], _backdrop,
+			abyss_look.void_color if abyss_look != null else AbyssLook.new().void_color)
+
+
+func get_boss_gloom() -> BossGloom:
+	return _boss_gloom
 
 
 ## The drawn floor under [param patches], at the room's brightness and with its share of the parasite.
@@ -1799,6 +1840,8 @@ func _infect_gates() -> void:
 func _add_ground_shadows() -> void:
 	var standing: Array[Node] = []
 	standing.append_array(_spots)
+	if _find != null:
+		standing.append_array(_find.get_pieces())
 	# A centrepiece puts shadows under its own parts.
 	standing.append(_well)
 	standing.append_array(_layout.find_all(PlaceholderBillboard).filter(func(node: Node) -> bool:
@@ -1950,6 +1993,7 @@ func _clear_layout() -> void:
 	_centrepiece = null
 	_pentagram = null
 	_well = null
+	_find = null
 
 
 func _load_preview_if_empty() -> void:

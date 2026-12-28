@@ -39,7 +39,19 @@ static func assemble(plan: RoomPlan) -> RoomLayout:
 		if seed_spawn != null:
 			seed_spawn.get_parent().remove_child(seed_spawn)
 			seed_spawn.free()
+	_find(plan, layout)
 	return layout
+
+
+## The walk-in find, on the layout itself: no gathering spot moves (its path is what a save knows it by).
+static func _find(plan: RoomPlan, layout: RoomLayout) -> void:
+	if plan.find == null:
+		return
+	var find := plan.find.find.scene.instantiate() as WalkInFind
+	find.name = "Find"
+	find.kind = plan.find.find.id
+	find.position = Vector3(plan.find.at.x, 0.0, plan.find.at.y)
+	layout.add_child(find)
 
 
 static func _doors(plan: RoomPlan, index: int, p: RoomPlan.Placed, root: RoomSection) -> void:

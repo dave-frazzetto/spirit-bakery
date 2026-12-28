@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="FindLibrary" format=3]
+
+[ext_resource type="Script" path="res://features/dungeon/data_types/find_library.gd" id="1"]
+[ext_resource type="Script" path="res://features/dungeon/data_types/find_data.gd" id="2"]
+[ext_resource type="Resource" path="res://data/dungeon/finds/gravestones.tres" id="gravestones"]
+[ext_resource type="Resource" path="res://data/dungeon/finds/ruined_church.tres" id="ruined_church"]
+[ext_resource type="Resource" path="res://data/dungeon/finds/small_shrine.tres" id="small_shrine"]
+[ext_resource type="Resource" path="res://data/dungeon/finds/giant_nest.tres" id="giant_nest"]
+
+[resource]
+script = ExtResource("1")
+finds = Array[ExtResource("2")]([ExtResource("gravestones"), ExtResource("ruined_church"), ExtResource("small_shrine"), ExtResource("giant_nest")])

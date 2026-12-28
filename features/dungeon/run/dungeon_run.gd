@@ -242,6 +242,7 @@ func _ready() -> void:
 	_world.gathered.connect(_on_gathered)
 	_world.interaction_changed.connect(_hud.set_interaction)
 	_world.well_approached.connect(_on_well_approached)
+	_world.find_approached.connect(_on_find_approached)
 	_well_panel.feed_pressed.connect(_on_well_feed)
 	_well_panel.leave_pressed.connect(_on_well_leave)
 	_blood_drops.drop_landed.connect(_hud.land_health)
@@ -1158,6 +1159,18 @@ func _on_perk_finished() -> void:
 	if run.is_perk_used(run.current_node_id):
 		_world.mark_centrepiece_spent()
 	_set_state(State.EXPLORING)
+#endregion
+
+
+#region Walk-in finds
+## Obi has a line about each kind of find, the first time she comes to one.
+func _on_find_approached(kind: StringName) -> void:
+	if _state != State.EXPLORING or is_prologue():
+		return
+	if not await _tell(StoryTriggers.FIND_APPROACHED, null, State.DIALOGUE, {StoryTriggers.FIND: kind}):
+		return
+	if _state == State.DIALOGUE:
+		_set_state(State.EXPLORING)
 #endregion
 
 

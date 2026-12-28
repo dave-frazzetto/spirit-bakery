@@ -57,6 +57,8 @@ var kept_spots: Dictionary[Vector2i, bool] = {}
 var well: Vector2i = Vector2i(-1, -1)
 ## (section, cosmetic slot index) -> the prop a slot got; the other cosmetic slots stay empty. Looks only.
 var cosmetics: Dictionary[Vector2i, CosmeticPicker.Pick] = {}
+## The walk-in find of the room ([FindPicker]), null for none. Looks, and a few small boxes.
+var find: FindPicker.Pick
 ## Per leg: {"kind": String, "blocker": bool}; what the generator planned (kept for debugging and tests).
 var legs: Array[Dictionary] = []
 
@@ -67,6 +69,11 @@ func world_floors() -> Array[Rect2]:
 		for rect: Rect2 in p.info.floors:
 			out.append(Rect2(rect.position + p.offset, rect.size))
 	return out
+
+
+## The collision boxes of the room's find (none without one).
+func find_boxes() -> Array[Rect2]:
+	return find.boxes() if find != null else ([] as Array[Rect2])
 
 
 ## Walls of every section plus the plugs of the sockets nothing joined.

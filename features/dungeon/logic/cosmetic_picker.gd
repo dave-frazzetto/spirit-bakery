@@ -20,6 +20,8 @@ class Draw:
 	var jitter: Vector2 = Vector2.ZERO
 
 const JITTER := 0.25
+## Metres between a slot and the drawings of the room's find.
+const FIND_CLEAR := 0.6
 ## How far from an exit door its lit slot may stand, in metres.
 const EXIT_REACH := 8.0
 ## A prop already used in the room counts this much less each time (variety).
@@ -45,8 +47,9 @@ static func pick(plan: RoomPlan, library: CosmeticPropLibrary) -> Dictionary[Vec
 			draw.choice = rng.randf()
 			draw.jitter = Vector2(rng.randf_range(-JITTER, JITTER), rng.randf_range(-JITTER, JITTER))
 			draws[Vector2i(i, k)] = draw
+	_drop_under_find(plan, draws)
 	var used: Dictionary[StringName, int] = {}
-	for key: Vector2i in _exit_slots(plan):
+	for key: Vector2i in _exit_slots(plan, draws):
 		var draw: Draw = draws[key]
 		var lit: CosmeticProp = _choose(library, draw.slot, plan.level, used, draw.choice, true)
 		if lit != null:
@@ -61,6 +64,16 @@ static func pick(plan: RoomPlan, library: CosmeticPropLibrary) -> Dictionary[Vec
 	return out
 
 
+## No prop under the room's find. The numbers were drawn, so the other slots keep theirs.
+static func _drop_under_find(plan: RoomPlan, draws: Dictionary[Vector2i, Draw]) -> void:
+	if plan.find == null:
+		return
+	var covers: Array[Rect2] = plan.find.covers()
+	for key: Vector2i in draws.keys():
+		if FindPicker.distance_to(covers, plan.placed[key.x].offset + draws[key].slot.pos) < FIND_CLEAR:
+			draws.erase(key)
+
+
 static func _take(out: Dictionary[Vector2i, Pick], used: Dictionary[StringName, int], key: Vector2i, prop: CosmeticProp,
 		jitter: Vector2) -> void:
 	used[prop.id] = used.get(prop.id, 0) + 1
@@ -71,7 +84,7 @@ static func _take(out: Dictionary[Vector2i, Pick], used: Dictionary[StringName, 
 
 
 ## The cosmetic slot nearest each used exit door, within [constant EXIT_REACH] metres, each slot once.
-static func _exit_slots(plan: RoomPlan) -> Array[Vector2i]:
+static func _exit_slots(plan: RoomPlan, draws: Dictionary[Vector2i, Draw]) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
 	for door_key: Vector2i in plan.door_slots:
 		var door: SectionInfo.Door = plan.placed[door_key.x].info.doors[door_key.y]
@@ -82,7 +95,7 @@ static func _exit_slots(plan: RoomPlan) -> Array[Vector2i]:
 			var info: SectionInfo = plan.placed[i].info
 			for k: int in info.cosmetics.size():
 				var distance: float = at.distance_to(plan.placed[i].offset + info.cosmetics[k].pos)
-				if distance < best_distance and not out.has(Vector2i(i, k)):
+				if distance < best_distance and draws.has(Vector2i(i, k)) and not out.has(Vector2i(i, k)):
 					best = Vector2i(i, k)
 					best_distance = distance
 		if best.x >= 0:

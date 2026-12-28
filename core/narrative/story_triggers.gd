@@ -51,6 +51,10 @@ const WELL_APPROACHED := &"well_approached"
 ## Context: run_mode, node_id, well_reply ([constant REPLY_POOR], [constant REPLY_CHARITY], [constant REPLY_FED]).
 const WELL_ANSWERED := &"well_answered"
 
+## The witch came near a walk-in find while exploring (once per room). Fired by DungeonRun.
+## Context: run_mode, node_id, find.
+const FIND_APPROACHED := &"find_approached"
+
 ## Every trigger id. A beat's trigger must be one of these.
 const ALL: Array[StringName] = [
 	ROOM_ENTERED,
@@ -67,6 +71,7 @@ const ALL: Array[StringName] = [
 	PASTRY_TIME_STARTED,
 	WELL_APPROACHED,
 	WELL_ANSWERED,
+	FIND_APPROACHED,
 ]
 #endregion
 
@@ -85,8 +90,11 @@ const WELL_STATE := &"well_state"
 ## StringName: the well's answer ([constant REPLY_POOR], [constant REPLY_CHARITY], [constant REPLY_FED]).
 const WELL_REPLY := &"well_reply"
 
+## StringName: the kind of the approached find ([member FindData.id]).
+const FIND := &"find"
+
 ## Every context key, for documentation and data checks.
-const CONTEXT_KEYS: Array[StringName] = [RUN_MODE, ENCOUNTER, NODE_ID, TOUCH, WELL_STATE, WELL_REPLY]
+const CONTEXT_KEYS: Array[StringName] = [RUN_MODE, ENCOUNTER, NODE_ID, TOUCH, WELL_STATE, WELL_REPLY, FIND]
 
 ## Values of [constant WELL_STATE].
 const WELL_READY := &"ready"

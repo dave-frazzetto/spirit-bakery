@@ -17,7 +17,9 @@ static func validate(plan: RoomPlan, recipe: RoomRecipe) -> Array[String]:
 	_check_counts(plan, recipe, problems)
 	if not problems.is_empty():
 		return problems
-	var grid := WalkGrid.new(plan.world_floors(), plan.world_walls())
+	var walls: Array[Rect2] = plan.world_walls()
+	walls.append_array(plan.find_boxes())
+	var grid := WalkGrid.new(plan.world_floors(), walls)
 	if not grid.flood(plan.spawn):
 		problems.append("the spawn is not on walkable ground")
 		return problems
