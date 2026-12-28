@@ -7,6 +7,7 @@ Art ownership and swapping a drawing: [art/README.md](art/README.md).
 
 - `rooms/dungeon_scenery_probe.gd` takes edge fog, gate and floor screenshots.
 - `rooms/glow_probe.gd` takes glow screenshots.
+- `rooms/build_sections.py` wrote the starter sections and recipes. Do not rerun it: it overwrites them.
 - `rooms/inner_walls_probe.gd` checks inner walls and giant pillars.
 - `rooms/platform_fx_probe.gd` takes screenshots of the platform's effects: gathering, or casts with `?part=casts`.
 

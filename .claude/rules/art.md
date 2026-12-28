@@ -45,7 +45,7 @@ ADR `scenery-wears-the-muted-ramps-and-vivid-colours-are-kept-for-what-matters`.
 - **The vivid ramps are only for** characters, magic, danger, food, light and the UI. A lantern's flame is vivid, its post
   is not.
 - Plants use Moss, never the ramp "Green": that one is the brew.
-- Older scenery follows when it is next redrawn; the abyss background keeps its look until its own pass.
+- Older scenery follows when it is next redrawn; the abyss background stays as it is ("Background" below).
 
 ### What a colour means
 
@@ -64,20 +64,21 @@ pentagram once the boss is beaten, Obi blue for soul flames and mushrooms, green
 (ADR `glows-are-stepped-additive-sprites-that-skip-shielded-drawings`; a new character sets `glow_proof`); never tint
 a character to fit a room. Every door stands on the far wall and faces the camera (ADR
 `dungeon-doors-stand-on-the-far-wall-and-face-the-camera`; `SectionLint`, `RoomPlanCheck` and `RoomLayoutCheck` reject
-any other). Exempt until a later pass: the abyss background, the cliff under the floor, the edge fog, the fight mist,
-the specks and all lights.
+any other). Exempt in the forest and caves: the cliff under the floor, the fight mist and all lights; the edge fog and
+whatever the sunlit depths need (fog, light, cliff colours) are in scope. The 3D abyss background stays in every biome.
 
 ### The three biomes
 
-ADR `the-dungeon-has-three-natural-biomes-by-depth-and-nothing-in-its-structure-looks-built`. Decided, not built yet: the
-test room (Trello #151) comes first. Until it is approved, draw no final walls, columns, gates or floor edges.
+ADR `the-dungeon-has-three-natural-biomes-by-depth-and-nothing-in-its-structure-looks-built`. Being built (Trello #138); the
+concept art is the approval. The biome goes strictly by map level: a campfire on level 5 stands in the caves. The prologue
+room is the forest, darker.
 
 **Nothing in the structure looks built by humans:** floor, walls, columns, edges and gates are natural. What people or
 spirits made is only decoration or something you find. No Japanese shrine look (no torii, jizo, fox statue, paper lantern).
 
 | | Sunken forest (rooms 1-3) | Caves (4-5) | Sunlit depths (6-7) |
 | --- | --- | --- | --- |
-| What it is | a dead forest swallowed up by the earth | made by people going through | enormous and open, sunlit though underground, birdlike creatures flying far behind |
+| What it is | a dead forest swallowed up by the earth | made by people going through | enormous and open, sunlit though underground, pale fog all round |
 | Floor | earth tiles | dark grey and pale blue tiles | mossy tiles (to draw) |
 | Low walls | roots, stumps, thorns | jagged rocks | mossy boulders, tall grass |
 | Giant columns | dead trunks with roots | rock pillars | giant living roots, overgrown rock |
@@ -87,10 +88,11 @@ spirits made is only decoration or something you find. No Japanese shrine look (
 
 Everywhere: bone pile, offering bowl, candles, soul flames, glow mushrooms (no mushrooms in the sunlit depths).
 
-- **The boss room** is the sunlit depths being eaten by the parasite: red growths over the moss, dead birds, the light
-  dimmed round the boss. The light comes back when the boss is beaten.
+- **The boss room** is the sunlit depths being eaten by the parasite: red growths over the moss, dead birds, pale fog on
+  the lit side and the dark abyss closing in round the boss. Beaten, the dark pulls back and the pale fog returns.
 - **Walls** are rows of upright flat pieces, uneven in height, never a box with a top and sides. Where a wall runs away from
-  the camera the pieces stand one every half metre and overlap.
+  the camera they stand one every half metre and overlap. The far floor edge gets a low row; near and side edges are open
+  with hanging pieces. A low wall turns see-through while exploring when it hides the witch, an enemy, a spot or a door.
 - **Columns are round,** never square: a flat drawing with curved shading (light on the left, dark on the right, no hard
   corner line), a curved foot with roots or rubble round it, and a second drawing just behind it.
 - **Gates** open by themselves once their guard is beaten, glow yellow when open, and keep a clear spot at the witch's
@@ -101,13 +103,22 @@ Everywhere: bone pile, offering bowl, candles, soul flames, glow mushrooms (no m
 - **Walk-in finds** (gravestones, small shrine, giant nest, the rare ruined church) are one asset of several drawings, each at
   its own depth with a small collision box at its foot, so the witch can walk inside. The ruined church is a broken pointed
   arch, two broken pews and a fallen bell. Obi's first-time lines about finds are placeholders for now.
-- **Layers:** behind the platform stand large, plain silhouettes (trunks, rocks) in the darkest shades of a muted ramp; close
-  to the camera a few dark, plain shapes (grass, rock, a trunk) cover the screen's corners, never the witch or anything to find.
-- **What the camera sees:** exploring, it looks down at 45 degrees, so the horizon and the sky never show: the background is
-  what lies below and beyond the platform (in the sunlit depths a bright misty valley far below, birds gliding under the
-  witch). Only the low fight camera shows a sky, above all in the boss room.
+- **Background** (owner's choice): today's 3D abyss. No painted sky, backdrop, valley or flat silhouettes; the background
+  in `sunlit_depths.png` and `boss_room.png` is not a target. Forest and caves keep it, its objects and its dim light; the
+  sunlit depths wrap it in pale bright fog, so at most a vague shape shows. Birds only there, faint shapes gliding through
+  the fog. The fight mist stays, in the biome's fog colour.
+- **Foreground:** close to the camera a few dark, plain shapes (grass, rock, a trunk) cover the screen's corners, never the
+  witch or anything to find.
+- **Fights:** every decoration fades out completely, with its shadow and glow, and comes back afterwards, as do the enemies
+  not in the fight (props, clusters, finds, foreground, spots, edge plants, standing growths, campfire and other room
+  features). Floor, edge, background, low walls, columns, gates, pentagram and flat growths stay.
+- **Infected pieces:** every piece of `pieces.png` has a clean drawing, `_infected_1` (a few red veins, one small growth)
+  and `_infected_2` (red over a good part, thick growths, now and then a yellow slit eye): a red layer over the clean
+  drawing, hard edges, same size and footprint. Mixed by seed, rare in the forest up to most in the boss room, thickest
+  by the boss (shares are biome data). Open gates stay mostly clean: the way in stays yellow and readable.
 - **Simple pieces** (owner's choice, `concept_art/dungeon/pieces.png`): one to three plain shapes that overlap cleanly, big flat
-  areas, a light left edge, a dark right side, a few detail lines. No bark texture, no tangle of many thin parts.
+  areas, a light left edge, a dark right side, a few detail lines. No bark texture, no tangle of many thin parts. Pieces it
+  does not show get the same style, one version for all biomes. The church bell is golden, the grave post's rag dull brown.
 
 ## Sizes and places
 
@@ -118,7 +129,7 @@ set, and whose it is.
 | Kind | Size | Where | Goes into the game |
 | --- | --- | --- | --- |
 | Floor tile, lip, overlay | 32x32; tiles repeat with no seam | `assets/art/dungeon/floor/` | `texture` of its `SceneryArt` |
-| Inner wall or giant pillar piece | see the report; 64 wide: end 16, repeating middle 32, end 16 | `assets/art/dungeon/walls/` | `texture` of its `SceneryArt` |
+| Low wall piece, giant column (foot, repeating shaft, back) | see the report | `assets/art/dungeon/walls/` | `texture` of its `SceneryArt` |
 | Gate | see the report | `assets/art/dungeon/gates/` | `texture` of its `SceneryArt` |
 | Glow | see the report; a strip of frames, small to large | `assets/art/dungeon/glow/` | `halo` / `pool` of its `GlowLook` |
 | Dungeon prop | see the report (width and height in metres x 32) | `assets/art/dungeon/props/` | `texture` of its `CosmeticProp` |
