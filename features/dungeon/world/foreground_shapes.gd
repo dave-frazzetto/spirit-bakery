@@ -16,6 +16,9 @@ const SAMPLES := 5
 ## Metres to the side of the spawn whose share of the parasite the left and right shapes take.
 const INFECTION_SIDE := 6.0
 
+## A drawing -> where it is opaque, kept across rooms.
+static var _opaque: Dictionary[Texture2D, BitMap] = {}
+
 var _shapes: Array[TextureRect] = []
 ## The opaque pixels of each shape.
 var _masks: Array[BitMap] = []
@@ -85,14 +88,12 @@ func _add(texture: Texture2D, corner: Vector2, pixel_scale: int) -> void:
 	rect.offset_top = -size.y * corner.y
 	rect.offset_bottom = size.y * (1.0 - corner.y)
 	add_child(rect)
-	var image: Image = texture.get_image()
-	if image.is_compressed():
-		image = image.duplicate() as Image
-		image.decompress()
-	var mask := BitMap.new()
-	mask.create_from_image_alpha(image, 0.5)
+	if not _opaque.has(texture):
+		var made := BitMap.new()
+		made.create_from_image_alpha(SceneryLook.image_of(texture), 0.5)
+		_opaque[texture] = made
 	_shapes.append(rect)
-	_masks.append(mask)
+	_masks.append(_opaque[texture])
 
 
 func _process(delta: float) -> void:

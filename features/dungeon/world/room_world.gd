@@ -92,6 +92,9 @@ var _grants: GatherGrants = GatherGrants.new()
 var _gather_fx: GatherFx
 ## The effects drawn by [method warm_up_effects] (null outside it).
 var _warm_up_holder: Node3D
+## The room's own lamps, off while the warm-up draws, and the warm-up's one lamp.
+var _warm_up_dimmed: Array[OmniLight3D] = []
+var _warm_up_lamp: OmniLight3D
 ## Obi's gathering move (a hop, a rise, or the hop over to a barrel and back); null when he is not doing one.
 var _obi_move: Tween
 var _obi_busy: bool = false
@@ -1461,12 +1464,18 @@ func _check_interaction() -> void:
 
 #region Warm-up
 ## Draws one of every effect that otherwise first appears in the middle of play (casts, gathering, dust, mist, the
-## scenery's materials, the gather prompt) in front of the camera, with this room's lights and fog, so their shaders are compiled now.
-## Only [FirstUseWarmUp] calls it, under its cover; [method end_warm_up] removes it. Returns the materials to keep.
+## scenery's materials, the gather prompt) in front of the camera, with this room's fog, so their shaders are compiled now.
+## The room's lamps are off meanwhile: draw this, then each other variant ([method vary_warm_up]). Only
+## [FirstUseWarmUp] calls it, under its cover; [method end_warm_up] removes it. Returns the materials to keep.
 func warm_up_effects() -> Array[Material]:
 	end_warm_up()
 	_warm_up_holder = Node3D.new()
 	add_child(_warm_up_holder)
+	for found: Node in find_children("*", "OmniLight3D", true, false):
+		var lamp := found as OmniLight3D
+		if lamp.visible:
+			lamp.visible = false
+			_warm_up_dimmed.append(lamp)
 	var at: Vector3 = _camera.global_position - _camera.global_basis.z * WARM_UP_DISTANCE
 	_warm_up_holder.global_position = at
 	var cast := CastFx3D.new()
@@ -1482,6 +1491,7 @@ func warm_up_effects() -> Array[Material]:
 	_warm_up_holder.add_child(mesh)
 	mesh.global_basis = _camera.global_basis
 	kept.append(mist)
+	kept.append_array(CaveBackdrop.warm_up(_warm_up_holder, at, _camera.global_basis))
 	kept.append_array(SceneryLook.warm_up(_warm_up_holder, at, _camera.global_basis))
 	kept.append_array(GroundShadow.warm_up(_warm_up_holder, at, _camera.global_basis))
 	kept.append_array(InnerWalls.warm_up(_warm_up_holder, at, _camera.global_basis))
@@ -1496,7 +1506,34 @@ func warm_up_effects() -> Array[Material]:
 	return kept
 
 
+## Draws what [method warm_up_effects] drew, and the room, another way. The Compatibility renderer compiles another
+## shader, unshaded or not, for a thing [param lamp] reaches (a later room's braziers reach all kinds of scenery), and
+## for every thing when glow is the other way than the first room has it ([param other_glow]: the sunlit depths and the
+## boss room have none).
+func vary_warm_up(lamp: bool, other_glow: bool) -> void:
+	if _warm_up_holder == null:
+		return
+	if _warm_up_lamp == null:
+		_warm_up_lamp = OmniLight3D.new()
+		_warm_up_lamp.omni_range = 100.0
+		_warm_up_lamp.light_energy = 0.01
+		_warm_up_holder.add_child(_warm_up_lamp)
+	_warm_up_lamp.visible = lamp
+	if _environment != null and _environment.environment != null:
+		_apply_glow()
+		# Where the player's settings never glow, no room will.
+		if other_glow and (not InputMode.is_touch() or InputMode.settings.world_glow):
+			_environment.environment.glow_enabled = not _environment.environment.glow_enabled
+
+
 func end_warm_up() -> void:
+	if _warm_up_holder != null:
+		_apply_glow()
+	_warm_up_lamp = null
+	for lamp: OmniLight3D in _warm_up_dimmed:
+		if is_instance_valid(lamp):
+			lamp.visible = true
+	_warm_up_dimmed.clear()
 	if _warm_up_holder != null:
 		_warm_up_holder.queue_free()
 		_warm_up_holder = null

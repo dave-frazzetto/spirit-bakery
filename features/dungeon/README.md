@@ -382,10 +382,27 @@ is built and before its music, lines and walking: one of every effect in the rea
 (`RoomWorld.warm_up_effects`), then the level-up screen (`LevelReveal.warm_up`). The combat scene itself and the letters
 are drawn at launch behind the boot notice (`BootWarmUp` in `core/ui/boot_notice/`). Skipped when instant or headless.
 
+The Compatibility renderer also compiles a second shader for a thing an `OmniLight3D` reaches, and another for every
+thing when glow is off (the sunlit depths and the boss room), so the 3D warm-up is drawn four ways: room lamps off and
+one warm-up lamp on, glow on and off (`RoomWorld.vary_warm_up`). The cave's eye, mote and pit glow materials are kept
+too (`CaveBackdrop.warm_up`): the looks without pit glows would free their shader.
+
 **Adding an effect that first appears in the middle of play?** Draw it in one of those two methods, with the real
 effect's own node or material, and return its material: Godot frees a generated shader with its last material, so one of
 each kind is kept. Long sounds (music, loops) use `playback_type` Stream: the web build converts a whole sample at its
 first play. ADR `first-use-effects-are-warmed-up-once-under-a-cover-when-the-dungeon-opens`.
+
+## Room load time
+
+A room is built at once, in the frame the map covers the screen. What does not depend on the room is made once per
+launch and kept in `static` caches; keep new scenery to that:
+
+- never call `Texture2D.get_image()` while building a room (in an export it reads back from the GPU): use
+  `SceneryLook.image_of`;
+- never append a new `PrimitiveMesh` per piece with `SurfaceTool.append_from` (it uploads and reads back): take
+  `get_mesh_arrays()` once and stretch copies (`CaveBackdrop`);
+- kept: the floor's tile layers and arrays (`FloorDressing`), the cluster sheets, the foreground masks, the cave's cones,
+  the find library (`FindLibrary.load_default`).
 
 ## Badge sliding (SDD 9, D8)
 

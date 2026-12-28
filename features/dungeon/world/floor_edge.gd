@@ -320,11 +320,7 @@ static func _mesh_of(mesh_name: String, pieces: Array[_Piece], make: Callable) -
 	for piece: _Piece in pieces:
 		if rows.has(piece.texture):
 			continue
-		var image: Image = piece.texture.get_image().duplicate() as Image
-		if image.is_compressed():
-			image.decompress()
-		image.clear_mipmaps()
-		image.convert(Image.FORMAT_RGBA8)
+		var image: Image = SceneryLook.image_of(piece.texture)
 		rows[piece.texture] = sheet_size.y
 		images.append(image)
 		sheet_size = Vector2i(maxi(sheet_size.x, image.get_width()), sheet_size.y + image.get_height())

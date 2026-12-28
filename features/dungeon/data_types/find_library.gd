@@ -31,5 +31,11 @@ const DEFAULT_PATH := "res://data/dungeon/finds/find_library.tres"
 @export_range(0.0, 12.0, 0.1) var clear_spawn: float = 5.0
 
 
+## Kept, so a room plan does not load the finds' scenes and drawings again.
+static var _default: FindLibrary
+
+
 static func load_default() -> FindLibrary:
-	return load(DEFAULT_PATH) as FindLibrary if ResourceLoader.exists(DEFAULT_PATH) else null
+	if _default == null and ResourceLoader.exists(DEFAULT_PATH):
+		_default = load(DEFAULT_PATH) as FindLibrary
+	return _default

@@ -190,11 +190,7 @@ static func _sheet(art: SceneryArt) -> Texture2D:
 	var width: int = size.x + 2 * PAD
 	var sheet := Image.create_empty(width * 3, size.y, false, Image.FORMAT_RGBA8)
 	for infection: int in 3:
-		var image: Image = art.texture_at(infection).get_image().duplicate() as Image
-		if image.is_compressed():
-			image.decompress()
-		image.clear_mipmaps()
-		image.convert(Image.FORMAT_RGBA8)
+		var image: Image = SceneryLook.image_of(art.texture_at(infection))
 		sheet.blit_rect(image, Rect2i(Vector2i.ZERO, size), Vector2i(width * infection + PAD, 0))
 	_sheets[art] = ImageTexture.create_from_image(sheet)
 	return _sheets[art]

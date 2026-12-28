@@ -102,10 +102,14 @@ static func lip_widths(length: float, most: float, seed_value: int) -> PackedFlo
 	return widths
 
 
+## Reseeded for every value: making one each time costs more than the value.
+static var _noise_rng := RandomNumberGenerator.new()
+
+
 ## Smooth noise from 0 to 1 along a line.
 static func _noise(at: float, seed_value: int) -> float:
 	var whole: int = floori(at)
-	var rng := RandomNumberGenerator.new()
+	var rng: RandomNumberGenerator = _noise_rng
 	rng.seed = hash([seed_value, whole])
 	var first: float = rng.randf()
 	rng.seed = hash([seed_value, whole + 1])

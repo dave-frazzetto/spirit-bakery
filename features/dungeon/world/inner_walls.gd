@@ -352,12 +352,10 @@ func _make_sheet(pieces: Array[_Piece]) -> void:
 		height += texture.get_height()
 	var sheet := Image.create_empty(width, height, false, Image.FORMAT_RGBA8)
 	for texture: Texture2D in textures:
-		var image: Image = texture.get_image()
-		if image == null or (image.is_compressed() and image.decompress() != OK):
+		var image: Image = SceneryLook.image_of(texture)
+		if image == null:
 			push_warning("InnerWalls: no image for '%s'" % texture.resource_path)
 			continue
-		image.clear_mipmaps()
-		image.convert(Image.FORMAT_RGBA8)
 		sheet.blit_rect(image, Rect2i(Vector2i.ZERO, image.get_size()), Vector2i(0, _sheet_rows[texture]))
 	_sheet_size = Vector2(sheet.get_size())
 	_material = _cutout(ImageTexture.create_from_image(sheet))

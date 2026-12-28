@@ -12,6 +12,25 @@ const ART_META := &"scenery_art"
 const INFECTION_META := &"scenery_infection"
 
 static var _boxes: Dictionary[String, Texture2D] = {}
+## A texture -> its pixels ([method image_of]). The key holds the texture, so it is read once per launch.
+static var _images: Dictionary[Texture2D, Image] = {}
+
+
+## The pixels of [param texture] as an RGBA8 image without mipmaps, or null when they cannot be read. Kept across rooms:
+## in an export every [method Texture2D.get_image] is a read back from the GPU. Shared, never change it.
+static func image_of(texture: Texture2D) -> Image:
+	if _images.has(texture):
+		return _images[texture]
+	var image: Image = texture.get_image()
+	if image == null:
+		return null
+	image = image.duplicate() as Image
+	if image.is_compressed() and image.decompress() != OK:
+		return null
+	image.clear_mipmaps()
+	image.convert(Image.FORMAT_RGBA8)
+	_images[texture] = image
+	return image
 
 
 ## Shows [param art] on a standing prop at its true size, at the infection the billboard already has. Without art, or
