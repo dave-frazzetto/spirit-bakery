@@ -8,7 +8,7 @@ Art ownership and swapping a drawing: [art/README.md](art/README.md).
 - `rooms/dungeon_scenery_probe.gd` takes edge fog, gate and floor screenshots.
 - `rooms/glow_probe.gd` takes glow screenshots.
 - `rooms/build_sections.py` wrote the starter sections and recipes. Do not rerun it: it overwrites them.
-- `rooms/inner_walls_probe.gd` checks inner walls and giant pillars.
+- `rooms/inner_walls_probe.gd` checks low walls and giant columns.
 - `rooms/platform_fx_probe.gd` takes screenshots of the platform's effects: gathering, or casts with `?part=casts`.
 
 ## Art builders and checks
@@ -17,7 +17,6 @@ Art ownership and swapping a drawing: [art/README.md](art/README.md).
 - `art/claude_art.txt` says whose each drawing is.
 - `art/art_report.gd` reports all art as missing, Claude's or the owner's.
 - `art/build_glows.gd` builds the glow strips.
-- `art/build_inner_walls.gd` builds the stand-in wall and pillar pieces.
 - `art/build_effect_strips.gd` builds the stand-in strips of the platform's effects.
 - `art/scenery/` draws the dungeon's scenery, clean and infected, one builder per biome; `art/check_scenery.gd` checks it and
   `art/install_locked.sh` installs it (how: `art/README.md`).

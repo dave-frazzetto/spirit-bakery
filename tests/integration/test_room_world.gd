@@ -714,33 +714,38 @@ func _load_pillar_room(world: RoomWorld, at: Vector3) -> void:
 func test_a_giant_pillar_turns_see_through_for_the_witch_in_any_state_and_always_returns() -> void:
 	var world: RoomWorld = _fade_world()
 	_load_pillar_room(world, Vector3(20, 0, 15))
-	assert_eq(world.get_inner_walls().get_shafts().size(), 1)
-	var shaft: MeshInstance3D = world.get_inner_walls().get_shafts()[0]
-	var solid: Material = shaft.material_override
+	assert_eq(world.get_inner_walls().get_columns().size(), 1)
+	var column: MeshInstance3D = world.get_inner_walls().get_columns()[0]
+	var block := world.get_layout().find_all(WallBlock).back() as WallBlock
+	var shape: CylinderShape3D = (block.get_children(true).filter(func(n: Node) -> bool: return n is CollisionShape3D)[0] \
+			as CollisionShape3D).shape as CylinderShape3D
+	assert_not_null(shape, "a column stops the witch with a round shape")
+	assert_almost_eq(shape.radius, block.size.x * 0.5, 0.001, "inside its square")
+	var solid: Material = column.material_override
 	var sight: SeeThroughSettings = world.inner_walls.see_through
 	var back: float = sight.hold_seconds + sight.check_seconds * 2.0 + sight.fade_in_seconds + 0.3
 	world.teleport_witch(Vector3(20, 0, 12.5))
 	world.get_camera().snap()
 	await wait_seconds(sight.check_seconds + 0.2)
-	assert_true(world.is_faded(shaft), "she stands behind it")
+	assert_true(world.is_faded(column), "she stands behind it")
 	world.teleport_witch(Vector3(-20, 0, 20))
 	world.get_camera().snap()
 	await wait_seconds(back)
-	assert_false(world.is_faded(shaft), "nothing is behind it any more")
-	assert_eq(shaft.material_override, solid, "exactly as before")
+	assert_false(world.is_faded(column), "nothing is behind it any more")
+	assert_eq(column.material_override, solid, "exactly as before")
 	# A fight broken off, and a room left, while it is see-through.
 	world._pillar_sight.watch_fight([Vector3(20, 6, 21)], [FightOcclusion.ActorBox.make(Vector3(20, 0, 12), 1.0, 0.4)])
 	await wait_seconds(sight.check_seconds + 0.2)
-	assert_true(world.is_faded(shaft), "it hides someone in the fight")
+	assert_true(world.is_faded(column), "it hides someone in the fight")
 	world.end_fight_staging(true)
 	await wait_seconds(back)
-	assert_false(world.is_faded(shaft), "an abandoned fight leaves nothing behind")
+	assert_false(world.is_faded(column), "an abandoned fight leaves nothing behind")
 	world.teleport_witch(Vector3(20, 0, 12.5))
 	world.get_camera().snap()
 	await wait_seconds(sight.check_seconds + 0.2)
 	_load_pillar_room(world, Vector3(-20, 0, 15))
-	assert_eq(world.get_inner_walls().get_shafts().size(), 1)
-	assert_false(world.is_faded(world.get_inner_walls().get_shafts()[0]), "a new room starts solid")
+	assert_eq(world.get_inner_walls().get_columns().size(), 1)
+	assert_false(world.is_faded(world.get_inner_walls().get_columns()[0]), "a new room starts solid")
 
 
 func test_fades_can_be_turned_off() -> void:

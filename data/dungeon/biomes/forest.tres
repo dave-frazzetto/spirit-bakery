@@ -4,7 +4,7 @@
 [ext_resource type="Resource" path="res://data/dungeon/abyss_look.tres" id="look"]
 [ext_resource type="Resource" path="res://data/dungeon/scenery/floor/tiles_forest.tres" id="floor_tiles"]
 [ext_resource type="Resource" path="res://data/dungeon/scenery/edge_fog_settings.tres" id="edge_fog"]
-[ext_resource type="Resource" path="res://data/dungeon/scenery/inner_wall_set.tres" id="inner_walls"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/forest/forest_walls.tres" id="inner_walls"]
 [ext_resource type="Resource" path="res://data/dungeon/scenery/gate_set.tres" id="gates"]
 
 [resource]

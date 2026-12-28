@@ -1,31 +1,49 @@
 class_name InnerWalls
 extends Node3D
-## Draws the walls inside a room (floor on every side) as flat pixel pieces over the walls' undrawn boxes: a top and the
-## faces the camera can see, never the far one, unlit. Low walls are one mesh per [InnerWallPlan.Group]; a giant pillar
-## is a foot (all feet share one mesh, always solid) and a shaft of its own that [PillarSight] can fade. All meshes share
-## one material over one sheet, so a room costs few draw calls. Looks only: built at load, never saved.
+## Draws a room's low walls and giant columns as flat cut-outs facing the camera, over the walls' undrawn boxes: a row of
+## pieces along x, one narrow piece per half metre along z, a row on the far edge of the floor, and each column as a foot,
+## drawings stacked far past the view and a second trunk behind. Every stretch and every column is one mesh that
+## [PillarSight] can fade; all meshes share one material over one sheet, so a room costs few draw calls. Looks only:
+## built at load, never saved.
 
-## How far a pillar's shaft stands inside its foot on every side, in metres.
-const SHAFT_INSET := 0.25
-const CELL := InnerWallPlan.CELL
-## Pixels of a wall square, and of half of one.
-const CELL_PX := 16
-const HALF_PX := 8
-const SHEET_WIDTH := 64
-## Height of one step of the shaft's darkening, in metres.
-const SHADE_STEP := 0.5
-## Pulls every corner this many pixels inside its piece, so a neighbouring piece never shows through.
+## Pulls every corner this many pixels inside its drawing, so a neighbour on the sheet never shows through.
 const UV_INSET := 0.02
+## Metres between the depths of two neighbouring pieces, so they never flicker.
+const DEPTH_STEP := 0.01
+
+
+## One thing that can turn see-through: a stretch of low wall or a whole column.
+class Unit:
+	extends RefCounted
+	var mesh: MeshInstance3D
+	## The space its drawings fill (world).
+	var boxes: Array[AABB] = []
+	## True for a column: what stands right against it is hidden by it too.
+	var column: bool = false
+
+
+## One drawing to put down.
+class _Piece:
+	extends RefCounted
+	var art: SceneryArt
+	var infection: int = 0
+	## Where the bottom middle of the whole drawing stands.
+	var at: Vector3
+	## The pixel rows shown, from the drawing's bottom.
+	var from_px: int = 0
+	var to_px: int = 0
+	var shade: Color = Color.WHITE
+
 
 var _set: InnerWallSet
+var _context: SceneryContext
+var _seed: int = 0
 var _material: StandardMaterial3D
 var _sheet_size: Vector2 = Vector2.ONE
-## Where each drawing starts on the sheet, in pixels from its top.
-var _sheet_rows: Dictionary[SceneryArt, int] = {}
-var _walls: Array[MeshInstance3D] = []
-var _wall_boxes: Array[Array] = []
-var _shafts: Array[MeshInstance3D] = []
-var _shaft_boxes: Array[AABB] = []
+## Where each drawing (texture) starts on the sheet, in pixels from its top.
+var _sheet_rows: Dictionary[Texture2D, int] = {}
+var _units: Array[Unit] = []
+var _far: MeshInstance3D
 
 # The mesh being built.
 var _points := PackedVector3Array()
@@ -37,215 +55,317 @@ func _init() -> void:
 	top_level = true
 
 
-## Replaces what is drawn with pieces over [param walls] (world x/z). [param seed_value] picks the short pillars.
-func build(walls: Array[Rect2], art: InnerWallSet, seed_value: int) -> void:
+## Replaces what is drawn: [param walls] are the walls inside the room, [param far] those on the far edge of the floor
+## (world x/z). [param seed_value] picks the variants; [param context] tells how infected each piece is (null: clean).
+func build(walls: Array[Rect2], art: InnerWallSet, seed_value: int, far: Array[Rect2] = [],
+		context: SceneryContext = null) -> void:
 	clear()
-	if art == null or walls.is_empty():
+	if art == null or not art.is_complete() or (walls.is_empty() and far.is_empty()):
 		return
 	_set = art
-	_make_sheet()
-	var plan: InnerWallPlan = InnerWallPlan.plan(walls, art.pillar_min_side)
-	var wall_height: float = art.wall_front.size_metres().y
-	for group: InnerWallPlan.Group in plan.groups:
-		_add_block(group.cells, Vector2.ZERO, wall_height, [art.wall_front, art.wall_west, art.wall_east])
-		_walls.append(_finish_mesh("Wall%d" % _walls.size()))
-		var boxes: Array[AABB] = []
-		for wall: Rect2 in group.walls:
-			boxes.append(_box(wall, 0.0, wall_height))
-		_wall_boxes.append(boxes)
-	var foot_height: float = art.foot_front.size_metres().y
-	for foot: Rect2 in plan.pillars:
-		_add_block(_local_cells(foot), foot.position, foot_height, [art.foot_front, art.foot_west, art.foot_east])
-	if not plan.pillars.is_empty():
-		_finish_mesh("Feet")
-	for foot: Rect2 in plan.pillars:
-		var shaft: Rect2 = foot.grow(-SHAFT_INSET)
-		var is_short: bool = float(absi(hash([seed_value, foot.position])) % 1000) < art.short_share * 1000.0
-		var top: float = foot_height + (art.short_height if is_short else art.shaft_height)
-		_add_shaft(shaft, foot_height, top, is_short)
-		_shafts.append(_finish_mesh("Shaft%d" % _shafts.size()))
-		_shaft_boxes.append(_box(shaft, foot_height, top))
+	_seed = seed_value
+	_context = context
+	var plan: InnerWallPlan = InnerWallPlan.plan(walls, art.pillar_min_side, far)
+	# The pieces come first, so the sheet holds only the drawings this room shows.
+	var far_pieces: Array[_Piece] = []
+	for run: InnerWallPlan.Run in plan.far_runs:
+		far_pieces.append_array(_run_pieces(run))
+	var chunks: Array[Array] = []
+	for run: InnerWallPlan.Run in plan.runs:
+		_chunk(chunks, _run_pieces(run), func(piece: _Piece) -> float: return piece.at.x)
+	_chunk_posts(chunks, plan.posts)
+	var columns: Array[Array] = []
+	for rect: Rect2 in plan.pillars:
+		columns.append(_column_pieces(rect))
+	var all: Array[_Piece] = far_pieces.duplicate()
+	for list: Array in chunks + columns:
+		all.append_array(list)
+	if all.is_empty():
+		return
+	_make_sheet(all)
+	var lean: Basis = SceneryLook.lean_basis()
+	if not far_pieces.is_empty():
+		_far = _finish_mesh("FarRow", far_pieces, lean, null)
+	for list: Array in chunks:
+		var unit := Unit.new()
+		unit.mesh = _finish_mesh("Wall%d" % _units.size(), list, lean, unit)
+		_units.append(unit)
+	for i: int in columns.size():
+		var unit := Unit.new()
+		unit.column = true
+		unit.mesh = _finish_mesh("Column%d" % i, columns[i], Basis.IDENTITY, null)
+		unit.boxes = _column_boxes(plan.pillars[i], columns[i])
+		_units.append(unit)
 
 
 func clear() -> void:
 	for child: Node in get_children():
 		remove_child(child)
 		child.queue_free()
-	_walls.clear()
-	_wall_boxes.clear()
-	_shafts.clear()
-	_shaft_boxes.clear()
+	_units.clear()
+	_far = null
 	_sheet_rows.clear()
 	_material = null
 	_set = null
+	_context = null
 
 
-## The low walls, one mesh per group of touching walls.
+## Everything that can turn see-through: the stretches of low wall first, then the columns.
+func get_units() -> Array[Unit]:
+	return _units
+
+
 func get_walls() -> Array[MeshInstance3D]:
-	return _walls
+	return _meshes(false)
 
 
-## The boxes (world space) of the walls in the group [param index] of [method get_walls].
-func get_wall_boxes(index: int) -> Array[AABB]:
-	var boxes: Array[AABB] = []
-	boxes.assign(_wall_boxes[index])
-	return boxes
+func get_columns() -> Array[MeshInstance3D]:
+	return _meshes(true)
 
 
-## The pillars' shafts, the part that turns see-through.
-func get_shafts() -> Array[MeshInstance3D]:
-	return _shafts
+## The row on the far edge of the floor (null without one); nothing stands behind it, so it never fades.
+func get_far_row() -> MeshInstance3D:
+	return _far
 
 
-## The shafts' boxes (world space), in the order of [method get_shafts].
-func get_shaft_boxes() -> Array[AABB]:
-	return _shaft_boxes
-
-
-#region Sheet
-## All drawings under each other in one texture, so everything is one material.
-func _make_sheet() -> void:
-	var pieces: Array[SceneryArt] = _set.pieces()
-	var height: int = 0
-	for art: SceneryArt in pieces:
-		_sheet_rows[art] = height
-		height += art.size_px.y
-	var sheet := Image.create_empty(SHEET_WIDTH, height, false, Image.FORMAT_RGBA8)
-	for art: SceneryArt in pieces:
-		var image: Image = SceneryLook.texture_of(art).get_image()
-		if image == null or (image.is_compressed() and image.decompress() != OK):
-			push_warning("InnerWalls: no image for '%s'" % art.id)
+## Gives [param block] a round collision inside its square: a column's foot is round.
+static func round_off(block: WallBlock) -> void:
+	for child: Node in block.get_children(true):
+		var collision := child as CollisionShape3D
+		if collision == null or not collision.shape is BoxShape3D:
 			continue
-		if image.get_size() != art.size_px:
-			push_warning("InnerWalls: '%s' is %s, expected %s: it is cut, never rescaled" % [art.id, image.get_size(), art.size_px])
-		image.clear_mipmaps()
-		image.convert(Image.FORMAT_RGBA8)
-		sheet.blit_rect(image, Rect2i(Vector2i.ZERO, art.size_px), Vector2i(0, _sheet_rows[art]))
-	_sheet_size = Vector2(sheet.get_size())
-	_material = SceneryLook.flat_material(ImageTexture.create_from_image(sheet))
-#endregion
+		var box := collision.shape as BoxShape3D
+		var cylinder := CylinderShape3D.new()
+		cylinder.radius = minf(box.size.x, box.size.z) * 0.5
+		cylinder.height = box.size.y
+		collision.shape = cylinder
+
+
+## Draws one cut-out solid and one faded under [param holder] so both are compiled ahead of play.
+static func warm_up(holder: Node3D, at: Vector3, facing: Basis) -> Array[Material]:
+	var art := SceneryArt.new()
+	art.size_px = Vector2i(8, 8)
+	var solid: StandardMaterial3D = _cutout(SceneryLook.texture_of(art))
+	var faded: StandardMaterial3D = _cutout(SceneryLook.texture_of(art))
+	faded.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	faded.albedo_color.a = 0.5
+	for mat: StandardMaterial3D in [solid, faded]:
+		var mesh := MeshInstance3D.new()
+		mesh.mesh = SceneryLook.quad(Vector2.ONE * 0.2)
+		mesh.material_override = mat
+		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		holder.add_child(mesh)
+		mesh.global_transform = Transform3D(facing, at)
+	return [solid, faded]
+
+
+func _meshes(columns: bool) -> Array[MeshInstance3D]:
+	var list: Array[MeshInstance3D] = []
+	for unit: Unit in _units:
+		if unit.column == columns:
+			list.append(unit.mesh)
+	return list
 
 
 #region Pieces
-## A low block over [param cells] (moved by [param origin]): its flat top and the faces to the front, left and right
-## ([param faces]), only where no other square of the block stands.
-func _add_block(cells: Array[Vector2i], origin: Vector2, height: float, faces: Array[SceneryArt]) -> void:
-	var taken: Dictionary[Vector2i, bool] = {}
-	for cell: Vector2i in cells:
-		taken[cell] = true
-	for cell: Vector2i in cells:
-		_add_top(cell, taken, origin, height, Color.WHITE)
-		_add_faces(cell, taken, origin, Vector2(0.0, height), faces, Vector2i(0, faces[0].size_px.y), Color.WHITE)
+func _piece(art: SceneryArt, at: Vector3, infection: int) -> _Piece:
+	var piece := _Piece.new()
+	piece.art = art
+	piece.infection = infection
+	piece.at = at
+	piece.to_px = art.pixel_size().y
+	return piece
 
 
-## The top of one square in four quarters, each picked by the three squares next to it.
-func _add_top(cell: Vector2i, taken: Dictionary[Vector2i, bool], origin: Vector2, height: float, shade: Color) -> void:
-	for quarter: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1)]:
-		var side: Vector2i = quarter * 2 - Vector2i.ONE
-		var beside: bool = taken.has(cell + Vector2i(side.x, 0))
-		var along: bool = taken.has(cell + Vector2i(0, side.y))
-		var art: SceneryArt = _set.wall_top
-		var tile := Vector2i(_middle(cell.x) if beside else quarter.x * 3, _middle(cell.y) if along else quarter.y * 3)
-		if beside and along and not taken.has(cell + side):
-			art = _set.wall_bend
-			tile = Vector2i.ZERO
-		var from: Vector2 = origin + (Vector2(cell) + Vector2(quarter) * 0.5) * CELL
-		var to: Vector2 = from + Vector2.ONE * CELL * 0.5
-		_add_quad([Vector3(from.x, height, from.y), Vector3(to.x, height, from.y), Vector3(to.x, height, to.y),
-				Vector3(from.x, height, to.y)], art, Rect2i(tile * CELL_PX + quarter * HALF_PX, Vector2i.ONE * HALF_PX), shade)
+func _infection_at(at: Vector2) -> int:
+	return _context.infection_at(at) if _context != null else InfectionPick.CLEAN
 
 
-## The upright faces of one square between the heights [param span], showing the rows [param rows] (from, to) of
-## [param faces] (front, left, right).
-func _add_faces(cell: Vector2i, taken: Dictionary[Vector2i, bool], origin: Vector2, span: Vector2, faces: Array[SceneryArt],
-		rows: Vector2i, shade: Color) -> void:
-	var near: Vector2 = origin + Vector2(cell) * CELL
-	var far: Vector2 = near + Vector2.ONE * CELL
-	if not taken.has(cell + Vector2i.LEFT):
-		_add_face(Vector2(near.x, near.y), Vector2(near.x, far.y), taken.has(cell + Vector2i.UP), taken.has(cell + Vector2i.DOWN),
-				cell.y, span, faces[1], rows, shade)
-	if not taken.has(cell + Vector2i.RIGHT):
-		_add_face(Vector2(far.x, far.y), Vector2(far.x, near.y), taken.has(cell + Vector2i.DOWN), taken.has(cell + Vector2i.UP),
-				cell.y, span, faces[2], rows, shade)
-	if not taken.has(cell + Vector2i.DOWN):
-		_add_face(Vector2(near.x, far.y), Vector2(far.x, far.y), taken.has(cell + Vector2i.LEFT), taken.has(cell + Vector2i.RIGHT),
-				cell.x, span, faces[0], rows, shade)
+func _wall_piece(art: SceneryArt, x: float, z: float) -> _Piece:
+	return _piece(art, Vector3(x, 0.0, z + _set.wall_forward), _infection_at(Vector2(x, z)))
 
 
-## One upright square from [param left] to [param right] as seen when looking at it, in two halves: an end of the
-## drawing where the wall ends, else its repeating middle.
-func _add_face(left: Vector2, right: Vector2, goes_on_left: bool, goes_on_right: bool, along: int, span: Vector2,
-		art: SceneryArt, rows: Vector2i, shade: Color) -> void:
-	var middle: Vector2 = (left + right) * 0.5
-	for half: int in 2:
-		var from: Vector2 = middle if half == 1 else left
-		var to: Vector2 = right if half == 1 else middle
-		var tile: int = _middle(along) if (goes_on_right if half == 1 else goes_on_left) else half * 3
-		_add_quad([Vector3(from.x, span.y, from.y), Vector3(to.x, span.y, to.y), Vector3(to.x, span.x, to.y),
-				Vector3(from.x, span.x, from.y)], art,
-				Rect2i(tile * CELL_PX + half * HALF_PX, rows.x, HALF_PX, rows.y - rows.x), shade)
+func _run_pieces(run: InnerWallPlan.Run) -> Array[_Piece]:
+	var widths := PackedFloat32Array()
+	for art: SceneryArt in _set.low_walls:
+		widths.append(art.size_metres().x)
+	var narrow := PackedFloat32Array()
+	for art: SceneryArt in _set.low_walls_narrow:
+		narrow.append(art.size_metres().x)
+	var end_width: float = _set.low_wall_end.size_metres().x if _set.low_wall_end != null else 0.0
+	var pieces: Array[_Piece] = []
+	for placed: InnerWallPlan.Placed in InnerWallPlan.fill(run.from, run.to, widths, narrow, end_width,
+			_set.piece_overlap, _set.overhang, hash([_seed, roundi(run.z * 100.0)])):
+		var art: SceneryArt = _set.low_wall_end
+		if placed.kind == InnerWallPlan.Placed.Kind.WIDE:
+			art = _set.low_walls[placed.index]
+		elif placed.kind == InnerWallPlan.Placed.Kind.NARROW:
+			art = _set.low_walls_narrow[placed.index]
+		pieces.append(_wall_piece(art, placed.x, run.z))
+		pieces[-1].at.z += DEPTH_STEP * (pieces.size() % 2)
+	return pieces
 
 
-## The shaft from [param bottom] to [param top], its drawing repeated upwards and darker step by step.
-func _add_shaft(rect: Rect2, bottom: float, top: float, with_top: bool) -> void:
-	var faces: Array[SceneryArt] = [_set.shaft_front, _set.shaft_west, _set.shaft_east]
-	var cells: Array[Vector2i] = _local_cells(rect)
-	var taken: Dictionary[Vector2i, bool] = {}
-	for cell: Vector2i in cells:
-		taken[cell] = true
-	var art_height: int = _set.shaft_front.size_px.y
-	var step_px: int = roundi(SHADE_STEP * SceneryArt.PIXELS_PER_METRE)
-	var y: float = bottom
-	var row: int = art_height
-	while y < top - 0.001:
-		# Small steps while it darkens, whole drawings above.
-		var rows: int = mini(step_px if y < _set.dark_to else art_height, row)
-		var next: float = y + float(rows) / SceneryArt.PIXELS_PER_METRE
-		for cell: Vector2i in cells:
-			_add_faces(cell, taken, rect.position, Vector2(y, next), faces, Vector2i(row - rows, row), _shade_at(y))
-		row -= rows
-		if row <= 0:
-			row = art_height
-		y = next
-	if with_top:
-		for cell: Vector2i in cells:
-			_add_top(cell, taken, rect.position, y, _shade_at(y))
+## Cuts [param pieces] (in order along [param place]) into stretches of about [member InnerWallSet.chunk_metres].
+func _chunk(chunks: Array[Array], pieces: Array[_Piece], place: Callable) -> void:
+	var chunk: Array[_Piece] = []
+	for piece: _Piece in pieces:
+		if not chunk.is_empty() and float(place.call(piece)) - float(place.call(chunk[0])) >= _set.chunk_metres - 0.01:
+			chunks.append(chunk)
+			chunk = []
+		chunk.append(piece)
+	if not chunk.is_empty():
+		chunks.append(chunk)
+
+
+## The pieces of the walls along z: each line of squares is cut into stretches, far to near.
+func _chunk_posts(chunks: Array[Array], posts: Array[Vector2]) -> void:
+	var lines: Dictionary[float, Array] = {}
+	for post: Vector2 in posts:
+		lines.get_or_add(post.x, []).append(post)
+	for x: float in lines:
+		var line: Array[_Piece] = []
+		var last: float = -INF
+		for post: Vector2 in lines[x]:
+			if post.y - last > InnerWallPlan.CELL + 0.01 and not line.is_empty():
+				_chunk(chunks, line, func(piece: _Piece) -> float: return piece.at.z)
+				line = []
+			var index: int = posmod(hash([_seed, roundi(post.x * 100.0), roundi(post.y * 100.0)]), _set.low_walls_narrow.size())
+			line.append(_wall_piece(_set.low_walls_narrow[index], post.x, post.y))
+			last = post.y
+		_chunk(chunks, line, func(piece: _Piece) -> float: return piece.at.z)
+
+
+## One column, back to front: the second trunk, the foot, and the drawings stacked on the foot's top. They share one
+## infection, so a vein runs on from one to the next.
+func _column_pieces(rect: Rect2) -> Array[_Piece]:
+	var wide: bool = minf(rect.size.x, rect.size.y) >= _set.wide_min_side - 0.001
+	var foot: SceneryArt = _set.column_wide_foot if wide else _set.column_foot
+	var shaft: SceneryArt = _set.column_wide_shaft if wide else _set.column_shaft
+	var centre: Vector2 = rect.get_center()
+	var at := Vector3(centre.x, 0.0, centre.y + _set.column_forward)
+	var infection: int = _infection_at(centre)
+	var roll: int = posmod(hash([_seed, roundi(centre.x * 100.0), roundi(centre.y * 100.0)]), 1000)
+	var foot_px: int = foot.pixel_size().y
+	var is_short: bool = float(roll) < _set.short_share * 1000.0
+	var top_px: int = foot_px + roundi((_set.short_height if is_short else _set.shaft_height) * SceneryArt.PIXELS_PER_METRE)
+	var pieces: Array[_Piece] = []
+	if _set.column_back != null:
+		var offset: float = _set.back_offset_px * (1.5 if wide else 1.0) / SceneryArt.PIXELS_PER_METRE
+		_stack(pieces, _set.column_back, null, -1, at + Vector3(offset, 0.0, -0.05), 0, top_px, infection)
+	pieces.append(_piece(foot, at, infection))
+	var knot: SceneryArt = null
+	if not wide and _set.column_shaft_knot != null and float((roll / 7) % 100) < _set.knot_share * 100.0:
+		knot = _set.column_shaft_knot
+	_stack(pieces, shaft, knot, roll % 3, at, foot_px, top_px, infection)
+	return pieces
+
+
+## [param art] again and again from [param from_px] up to [param top_px] above [param at]; drawing number [param knot_at]
+## is [param knot] instead.
+func _stack(pieces: Array[_Piece], art: SceneryArt, knot: SceneryArt, knot_at: int, at: Vector3, from_px: int,
+		top_px: int, infection: int) -> void:
+	var y: int = from_px
+	var number: int = 0
+	while y < top_px:
+		var drawing: SceneryArt = knot if knot != null and number == knot_at else art
+		var piece: _Piece = _piece(drawing, at + Vector3.UP * (float(y) / SceneryArt.PIXELS_PER_METRE), infection)
+		piece.to_px = mini(piece.to_px, top_px - y)
+		piece.shade = _shade_at(float(y) / SceneryArt.PIXELS_PER_METRE)
+		pieces.append(piece)
+		y += drawing.pixel_size().y
+		number += 1
 
 
 func _shade_at(height: float) -> Color:
 	return Color.WHITE.lerp(_set.dark_color, clampf(inverse_lerp(_set.dark_from, maxf(_set.dark_to, _set.dark_from + 0.01), height), 0.0, 1.0))
 
 
-## Which of the two squares of a drawing's repeating middle stands at [param along].
-static func _middle(along: int) -> int:
-	return 1 + posmod(along, 2)
-
-
-## The squares of a pillar counted from its own corner: it may stand off the walls' grid.
-static func _local_cells(rect: Rect2) -> Array[Vector2i]:
-	return InnerWallPlan.cells_of(Rect2(Vector2.ZERO, rect.size))
-
-
-static func _box(rect: Rect2, bottom: float, top: float) -> AABB:
-	return AABB(Vector3(rect.position.x, bottom, rect.position.y), Vector3(rect.size.x, top - bottom, rect.size.y))
+## A column's foot (the whole square, low) and its trunk (round, tall).
+func _column_boxes(rect: Rect2, pieces: Array) -> Array[AABB]:
+	var centre: Vector2 = rect.get_center()
+	var top: float = 0.0
+	var foot: float = 0.0
+	var trunk: float = 0.0
+	for piece: _Piece in pieces:
+		var size: Vector2 = Vector2(piece.art.pixel_size()) / SceneryArt.PIXELS_PER_METRE
+		top = maxf(top, piece.at.y + float(piece.to_px) / SceneryArt.PIXELS_PER_METRE)
+		if piece.art == _set.column_foot or piece.art == _set.column_wide_foot:
+			foot = size.y
+		elif piece.art == _set.column_shaft or piece.art == _set.column_wide_shaft:
+			trunk = size.x
+	var z: float = centre.y + _set.column_forward
+	return [AABB(Vector3(rect.position.x, 0.0, z - 0.3), Vector3(rect.size.x, foot, 0.4)),
+			AABB(Vector3(centre.x - trunk * 0.5, foot, z - trunk), Vector3(trunk, top - foot, trunk))]
 #endregion
 
 
 #region Mesh
-## [param corners]: top left, top right, bottom right, bottom left as seen from the front. [param region]: pixels of
-## [param art].
-func _add_quad(corners: Array[Vector3], art: SceneryArt, region: Rect2i, shade: Color) -> void:
-	var from: Vector2 = (Vector2(region.position) + Vector2(0, _sheet_rows[art]) + Vector2.ONE * UV_INSET) / _sheet_size
-	var to: Vector2 = (Vector2(region.end) + Vector2(0, _sheet_rows[art]) - Vector2.ONE * UV_INSET) / _sheet_size
-	var uvs: Array[Vector2] = [from, Vector2(to.x, from.y), to, Vector2(from.x, to.y)]
-	for i: int in [0, 1, 2, 0, 2, 3]:
-		_points.append(corners[i])
-		_uvs.append(uvs[i])
-		_colors.append(shade)
+## The drawings of [param pieces] under each other in one texture, so everything is one material.
+func _make_sheet(pieces: Array[_Piece]) -> void:
+	var textures: Array[Texture2D] = []
+	var width: int = 1
+	var height: int = 0
+	for piece: _Piece in pieces:
+		var texture: Texture2D = SceneryLook.texture_of(piece.art, piece.infection)
+		if _sheet_rows.has(texture):
+			continue
+		_sheet_rows[texture] = height
+		textures.append(texture)
+		width = maxi(width, texture.get_width())
+		height += texture.get_height()
+	var sheet := Image.create_empty(width, height, false, Image.FORMAT_RGBA8)
+	for texture: Texture2D in textures:
+		var image: Image = texture.get_image()
+		if image == null or (image.is_compressed() and image.decompress() != OK):
+			push_warning("InnerWalls: no image for '%s'" % texture.resource_path)
+			continue
+		image.clear_mipmaps()
+		image.convert(Image.FORMAT_RGBA8)
+		sheet.blit_rect(image, Rect2i(Vector2i.ZERO, image.get_size()), Vector2i(0, _sheet_rows[texture]))
+	_sheet_size = Vector2(sheet.get_size())
+	_material = _cutout(ImageTexture.create_from_image(sheet))
+	var brightness: float = _context.biome.wall_brightness if _context != null else 1.0
+	_material.albedo_color = Color(brightness, brightness, brightness)
 
 
-## Everything added since the last mesh, as a node of its own.
-func _finish_mesh(node_name: String) -> MeshInstance3D:
+static func _cutout(sheet: Texture2D) -> StandardMaterial3D:
+	var mat: StandardMaterial3D = SceneryLook.flat_material(sheet)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	mat.alpha_scissor_threshold = 0.5
+	return mat
+
+
+## A mesh of its own for [param pieces], far to near (a faded mesh is drawn in this order), leaning by [param lean]. Adds
+## the space they fill to [param unit].
+func _finish_mesh(node_name: String, pieces: Array, lean: Basis, unit: Unit) -> MeshInstance3D:
+	var ordered: Array = pieces.duplicate()
+	if unit != null or node_name == "FarRow":
+		ordered.sort_custom(func(a: _Piece, b: _Piece) -> bool: return a.at.z < b.at.z)
+	var box := AABB()
+	for piece: _Piece in ordered:
+		var texture: Texture2D = SceneryLook.texture_of(piece.art, piece.infection)
+		var size: Vector2i = Vector2i(texture.get_size())
+		var half: float = size.x * 0.5 / SceneryArt.PIXELS_PER_METRE
+		var height: float = float(piece.to_px - piece.from_px) / SceneryArt.PIXELS_PER_METRE
+		var corners: Array[Vector3] = []
+		for corner: Vector2 in [Vector2(-half, height), Vector2(half, height), Vector2(half, 0.0), Vector2(-half, 0.0)]:
+			corners.append(piece.at + lean * Vector3(corner.x, corner.y, 0.0))
+		var top: float = _sheet_rows[texture] + size.y - piece.to_px
+		var bottom: float = _sheet_rows[texture] + size.y - piece.from_px
+		var from: Vector2 = (Vector2(0.0, top) + Vector2.ONE * UV_INSET) / _sheet_size
+		var to: Vector2 = (Vector2(size.x, bottom) - Vector2.ONE * UV_INSET) / _sheet_size
+		var uvs: Array[Vector2] = [from, Vector2(to.x, from.y), to, Vector2(from.x, to.y)]
+		for i: int in [0, 1, 2, 0, 2, 3]:
+			_points.append(corners[i])
+			_uvs.append(uvs[i])
+			_colors.append(piece.shade)
+		var filled := AABB(corners[3], Vector3.ZERO)
+		for corner: Vector3 in corners:
+			filled = filled.expand(corner)
+		box = filled if box.size == Vector3.ZERO else box.merge(filled)
+	if unit != null:
+		unit.boxes = [box]
 	var arrays: Array = []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = _points

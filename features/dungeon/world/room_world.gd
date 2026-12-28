@@ -1238,7 +1238,7 @@ static func _billboard_box(actor: PlaceholderBillboard) -> FightOcclusion.ActorB
 
 ## Finds, once per room, the props that may fade when they hide an actor, and their boxes: drawn walls, door gates and
 ## plain meshes or billboards. Never a decoration (it is gone in a fight), a door's map icon, the pentagram, ground,
-## enemies or markers, nor a giant pillar ([PillarSight] fades those).
+## enemies or markers, nor the drawn walls and columns ([PillarSight] fades those).
 func _ensure_fade_cache() -> void:
 	if _fade_cache_ready or _layout == null:
 		return
@@ -1246,12 +1246,6 @@ func _ensure_fade_cache() -> void:
 	_collect_props(_layout)
 	for i: int in _prop_units.size():
 		_collect_candidates(_prop_units[i], i)
-	# Joined walls fade together, but only the space each of them fills hides something.
-	for i: int in _inner_walls.get_walls().size():
-		_prop_units.append(_inner_walls.get_walls()[i])
-		for box: AABB in _inner_walls.get_wall_boxes(i):
-			_prop_candidates.append(FightOcclusion.Candidate.make(box))
-			_prop_of_candidate.append(_prop_units.size() - 1)
 
 
 func _collect_props(node: Node) -> void:
@@ -1462,6 +1456,7 @@ func warm_up_effects() -> Array[Material]:
 	kept.append(mist)
 	kept.append_array(SceneryLook.warm_up(_warm_up_holder, at, _camera.global_basis))
 	kept.append_array(GroundShadow.warm_up(_warm_up_holder, at, _camera.global_basis))
+	kept.append_array(InnerWalls.warm_up(_warm_up_holder, at, _camera.global_basis))
 	kept.append_array(GlowSprite.warm_up(_warm_up_holder, at, _camera.global_basis))
 	kept.append_array(BiomeAir.warm_up(_warm_up_holder, at, _camera.global_basis))
 	kept.append_array(ForegroundShapes.warm_up(_warm_up_holder, at, _camera.global_basis))
@@ -1843,7 +1838,11 @@ func _build_walls_and_fog(blocks: Array[WallBlock], walls: Array[Rect2], floors:
 	if _scenery_context != null:
 		_scenery_context.inner_walls = inner
 	if inner_walls != null:
-		_inner_walls.build(inner, inner_walls, _scenery_seed)
+		var far: Array[Rect2] = InnerWallPlan.far_walls(walls, plan.inner, floors)
+		_inner_walls.build(inner, inner_walls, _scenery_seed, far, _scenery_context)
+		for i: int in blocks.size():
+			if plan.inner.has(i) and minf(walls[i].size.x, walls[i].size.y) >= inner_walls.pillar_min_side - 0.001:
+				InnerWalls.round_off(blocks[i])
 		_pillar_sight.watch(_inner_walls, inner_walls.see_through)
 	_fog.build(plan.patches, edge_fog, void_color)
 
