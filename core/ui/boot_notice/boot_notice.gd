@@ -18,6 +18,7 @@ var _leaving: bool = false
 var _loading: bool = false
 ## The notice was read (its time is over) or skipped: leave as soon as the loading is done.
 var _leave_wanted: bool = false
+var _fade_in_tween: Tween
 
 ## On its own canvas layer, above everything [BootWarmUp] draws.
 @onready var _content: Control = %Content
@@ -27,7 +28,8 @@ var _leave_wanted: bool = false
 
 func _ready() -> void:
 	_fade_in.show()
-	create_tween().tween_property(_fade_in, "modulate:a", 0.0, fade_in_sec)
+	_fade_in_tween = create_tween()
+	_fade_in_tween.tween_property(_fade_in, "modulate:a", 0.0, fade_in_sec)
 	var timer: SceneTreeTimer = get_tree().create_timer(hold_sec)
 	timer.timeout.connect(_leave)
 	if BootWarmUp.is_due():
@@ -37,6 +39,8 @@ func _ready() -> void:
 func _load_game() -> void:
 	_loading = true
 	_show_progress(0.0)
+	# The loading freezes frames: the notice is out of the black before it starts, or the screen would stay dark.
+	await _fade_in_tween.finished
 	var warm_up := BootWarmUp.new()
 	add_child(warm_up)
 	warm_up.progressed.connect(_show_progress)
