@@ -15,10 +15,10 @@ static func lean_basis() -> Basis:
 	return Basis(Vector3.RIGHT, -deg_to_rad(CameraSettings.load_default().pitch_degrees) * LEAN)
 
 
-## The drawing, or a plain box of its size with a darker 1 px border.
-static func texture_of(art: SceneryArt) -> Texture2D:
+## The drawing at [param infection] ([InfectionPick]), or a plain box of its size with a darker 1 px border.
+static func texture_of(art: SceneryArt, infection: int = 0) -> Texture2D:
 	if art.texture != null:
-		return art.texture
+		return art.texture_at(infection)
 	var key: String = "%s:%s" % [art.size_px, art.color]
 	if not _boxes.has(key):
 		var size: Vector2i = art.size_px.maxi(1)
@@ -31,10 +31,10 @@ static func texture_of(art: SceneryArt) -> Texture2D:
 
 
 ## A new lit material showing [param art].
-static func material(art: SceneryArt) -> ShaderMaterial:
+static func material(art: SceneryArt, infection: int = 0) -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
 	mat.shader = SHADER
-	mat.set_shader_parameter(&"art", texture_of(art))
+	mat.set_shader_parameter(&"art", texture_of(art, infection))
 	mat.set_shader_parameter(&"emission", art.emission)
 	return mat
 
@@ -67,9 +67,9 @@ static func label(text: String, width_m: float) -> Label3D:
 
 
 ## The plain material a [FightFader] can make translucent in place of [method material].
-static func fade_stand_in(art: SceneryArt) -> StandardMaterial3D:
+static func fade_stand_in(art: SceneryArt, infection: int = 0) -> StandardMaterial3D:
 	var mat := StandardMaterial3D.new()
-	mat.albedo_texture = texture_of(art)
+	mat.albedo_texture = texture_of(art, infection)
 	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mat.roughness = 1.0

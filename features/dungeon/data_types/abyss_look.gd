@@ -1,6 +1,7 @@
 class_name AbyssLook
 extends Resource
-## How the abyss looks (`data/dungeon/abyss_look.tres`), applied by [RoomWorld] to every dungeon room as it loads:
+## How the abyss of a [DungeonBiome] looks (`data/dungeon/abyss_look.tres`, `data/dungeon/biomes/*_look.tres`), applied by
+## [RoomWorld] to every dungeon room as it loads:
 ## the light and fog, the flagstone floors (the sections keep their plain pieces; the look restyles them; walls are
 ## not restyled: fog lies over the ones at the floor's edge, see [EdgeFogSettings]), the cave round the room ([CaveBackdrop]: cliffs under the floor, spires rising from the pit, far walls,
 ## eyes in the dark, drifting motes) and the vignette. Looks only: nothing here changes a room's plan, its fights or a

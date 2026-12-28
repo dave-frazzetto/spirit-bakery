@@ -216,8 +216,13 @@ func _part_one_in(world: RoomWorld, prefix: String) -> void:
 
 func _part_short() -> void:
 	var world: RoomWorld = await _open()
-	world.inner_walls = world.inner_walls.duplicate() as InnerWallSet
-	world.inner_walls.short_share = 1.0
+	var short_biomes: Array[DungeonBiome] = []
+	for biome: DungeonBiome in world.biomes:
+		var copy := biome.duplicate() as DungeonBiome
+		copy.inner_walls = biome.inner_walls.duplicate() as InnerWallSet
+		copy.inner_walls.short_share = 1.0
+		short_biomes.append(copy)
+	world.biomes = short_biomes
 	await _part_one_in(world, "short")
 
 

@@ -17,7 +17,8 @@ const TRIGGER_SLACK := 0.6
 ## Index into the map node's `next` list (and its guard's door_slot).
 @export var slot: int = 0
 @export var door_size: Vector2 = Vector2(2.4, 2.4)
-## The gate's drawings; empty uses the dungeon's set.
+## The gate's drawings; empty: [RoomWorld] sets the biome's before the door enters the tree (a door on its own: the
+## default set).
 @export var gate_set: GateSet
 ## Height of the icon above the ground, in metres.
 @export_range(1.0, 8.0, 0.1) var icon_height: float = 3.0

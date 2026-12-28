@@ -10,11 +10,11 @@
 [ext_resource type="Resource" path="res://data/dungeon/fight_layout.tres" id="7"]
 [ext_resource type="PackedScene" path="res://features/dungeon/world/sacrificial_well.tscn" id="well"]
 [ext_resource type="Resource" path="res://data/dungeon/abyss_backdrop_settings.tres" id="backdrop"]
-[ext_resource type="Resource" path="res://data/dungeon/abyss_look.tres" id="look"]
-
-[ext_resource type="Resource" path="res://data/dungeon/scenery/edge_fog_settings.tres" id="edge_fog"]
-[ext_resource type="Resource" path="res://data/dungeon/scenery/floor_tile_set.tres" id="floor_tiles"]
-[ext_resource type="Resource" path="res://data/dungeon/scenery/inner_wall_set.tres" id="inner_walls"]
+[ext_resource type="Script" path="res://features/dungeon/data_types/dungeon_biome.gd" id="biome"]
+[ext_resource type="Resource" path="res://data/dungeon/biomes/forest.tres" id="forest"]
+[ext_resource type="Resource" path="res://data/dungeon/biomes/caves.tres" id="caves"]
+[ext_resource type="Resource" path="res://data/dungeon/biomes/sunlit.tres" id="sunlit"]
+[ext_resource type="Resource" path="res://data/dungeon/biomes/boss.tres" id="boss"]
 
 [sub_resource type="Environment" id="env"]
 background_mode = 1
@@ -30,10 +30,7 @@ preview_layout = ExtResource("5")
 default_settings = ExtResource("6")
 fight_layout = ExtResource("7")
 abyss_backdrop = ExtResource("backdrop")
-abyss_look = ExtResource("look")
-edge_fog = ExtResource("edge_fog")
-floor_tiles = ExtResource("floor_tiles")
-inner_walls = ExtResource("inner_walls")
+biomes = Array[ExtResource("biome")]([ExtResource("forest"), ExtResource("caves"), ExtResource("sunlit"), ExtResource("boss")])
 well_scene = ExtResource("well")
 
 [node name="Environment" type="WorldEnvironment" parent="."]

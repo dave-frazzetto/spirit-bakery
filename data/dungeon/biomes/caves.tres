@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="DungeonBiome" format=3]
+
+[ext_resource type="Script" path="res://features/dungeon/data_types/dungeon_biome.gd" id="1"]
+[ext_resource type="Resource" path="res://data/dungeon/abyss_look.tres" id="look"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/floor_tile_set.tres" id="floor_tiles"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/edge_fog_settings.tres" id="edge_fog"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/inner_wall_set.tres" id="inner_walls"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/gate_set.tres" id="gates"]
+
+[resource]
+script = ExtResource("1")
+id = &"caves"
+display_name = "Caves"
+from_level = 4
+look = ExtResource("look")
+floor_tiles = ExtResource("floor_tiles")
+edge_fog = ExtResource("edge_fog")
+inner_walls = ExtResource("inner_walls")
+gates = ExtResource("gates")
+infection_light = 0.18
+infection_heavy = 0.07

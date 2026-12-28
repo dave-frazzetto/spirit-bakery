@@ -800,3 +800,42 @@ func test_a_spot_takes_three_presses_and_only_the_last_one_makes_it_gone() -> vo
 	var resumed: GatheringSpot = again.get_gathering_spots()[0]
 	assert_eq(resumed.get_presses_left(), 1, "a half-gathered spot resumes where it was")
 	assert_true(resumed.visible)
+
+
+## Every biome gets its own look and gates, and loading rooms in a row changes nothing for good: one vignette, and the
+## light levels of a room depend on that room only.
+func test_each_room_takes_its_biome_and_leaves_nothing_behind() -> void:
+	var world: RoomWorld = ROOM_WORLD.instantiate()
+	var top := world.biomes[0].duplicate() as DungeonBiome
+	var deep := world.biomes[0].duplicate() as DungeonBiome
+	top.from_level = 1
+	deep.from_level = 5
+	deep.look = AbyssLook.new()
+	deep.look.void_color = Color(0.8, 0.8, 0.7)
+	deep.look.vignette_strength = 0.0
+	deep.look.moon_energy = top.look.moon_energy + 0.5
+	deep.gates = top.gates.duplicate() as GateSet
+	world.biomes = [top, deep]
+	add_child_autofree(world)
+	var sun := world.get_node(^"Sun") as DirectionalLight3D
+	var env: Environment = (world.get_node(^"Environment") as WorldEnvironment).environment
+	for level: int in [1, 5, 1, 1, 5]:
+		var node: MapNodeData = _node(MapNodeData.Kind.MINIBOSS, "biome_room")
+		node.recipe = MINIBOSS_RECIPE
+		node.level = level
+		var built: RoomBuilder.Built = RoomBuilder.build(node, 1, 5)
+		var scale: float = 0.5
+		(built.layout as RoomLayout).light_scale = scale
+		world.load_layout(built.layout, node, _next(1), SETTINGS)
+		var biome: DungeonBiome = deep if level == 5 else top
+		assert_eq(world.get_biome(), biome)
+		assert_eq(world.get_scenery_context().biome, biome)
+		assert_eq(world.get_door(0).gate_set, biome.gates)
+		assert_eq(env.background_color, biome.look.void_color)
+		assert_almost_eq(sun.light_energy, biome.look.moon_energy * scale, 0.0001)
+		assert_almost_eq(env.ambient_light_energy, biome.look.ambient_energy * scale, 0.0001)
+		var vignettes: Array[Node] = world.find_children("Vignette*", "CanvasLayer", true, false)
+		assert_eq(vignettes.size(), 1, "one vignette")
+		assert_eq((vignettes[0] as CanvasLayer).visible, biome.look.vignette_strength > 0.0)
+		# The replaced room is freed at the end of the frame.
+		await wait_process_frames(1)

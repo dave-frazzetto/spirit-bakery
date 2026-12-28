@@ -21,6 +21,17 @@ extends Resource
 ## How much the room's floor tint colours the drawings (0 = as drawn, 1 = fully multiplied by the tint).
 @export_range(0.0, 1.0, 0.05) var tint_strength: float = 0.5
 
+@export_group("Floor edge")
+## What hangs below the floor where it ends at the drop ([FloorEdge]), 32 pixels wide: on the near side, on the left and
+## right sides (each side its own drawing, never turned) and at the two near corners.
+@export var edge_front: Array[SceneryArt] = []
+@export var edge_left: Array[SceneryArt] = []
+@export var edge_right: Array[SceneryArt] = []
+@export var edge_corner_left: SceneryArt
+@export var edge_corner_right: SceneryArt
+## Small plants and stones standing on the rim, where the witch cannot walk.
+@export var edge_plants: Array[SceneryArt] = []
+
 
 ## The floor tiles of the room with [param seed_value]: some tiles of one group, the same every time. Empty when
 ## no group has a drawn tile.

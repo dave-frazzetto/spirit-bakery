@@ -69,6 +69,22 @@ overview and spawn screenshots.
 - After the final room (the boss, then the pentagram ends the run): summary, then the bakery. Ingredients and Substance go
   to `GameState` as they are gathered or won, the deck is unchanged, Substance never spoils (PRD `explorable-abyss`).
 
+## Biomes
+
+How a room looks is its **biome** (`DungeonBiome`, `data/dungeon/biomes/{forest,caves,sunlit,boss}.tres`): the abyss look, floor
+tiles and edge, edge fog, low walls and columns, gates, clusters, foreground shapes, birds, brightness and the parasite's
+share. The list is `RoomWorld.biomes`; `logic/DungeonBiomes` picks one from the map node when a room loads: by level (forest
+1-3, caves 4-5, sunlit 6-7), the final room is the boss room, no node (F6, probes) and the prologue are the forest. It is never
+stored in a plan, a recipe or a save. For now every biome points at the same drawings and looks the same.
+
+- **Infected drawings.** A `SceneryArt` holds three textures: clean, `infected_1` (light) and `infected_2` (heavy); a missing one
+  shows the clean drawing. `logic/InfectionPick` decides which from the place, the room's seed and the biome's shares
+  (`infection_light`, `infection_heavy`; `infection_near_boss` is added to the heavy share beside the boss and fades out over
+  `infection_boss_radius`). Use `SceneryContext.infection_at(point)`, then `SceneryArt.texture_at(infection)`.
+- **Dressing parts.** Once a room stands, `RoomWorld` hands a `SceneryContext` (biome, seed, floors, walls, doors, spots, enemies,
+  spawn, boss) to `BiomeAir`, `ForegroundShapes`, `ClusterField`, `FloorEdge` and `BossGloom` in `world/`: each has `build(context)`,
+  `clear()` and a static `warm_up(holder, at, facing)`. They are children of the world, not of the layout. They draw nothing yet.
+
 ## Drawing the dungeon
 
 ADR `dungeon-scenery-is-flat-pixel-drawings-on-the-3d-ground-with-the-walls-kept-as-invisible-collision`. The ground is
@@ -123,7 +139,7 @@ lamps, centrepieces) are never tinted. Stand-in strips: `tools/art/build_glows.g
 
 The map is generated, not authored (PRD `generated-dungeon-map`, ADR `dungeon-maps-are-generated-from-the-run-seed`): `DungeonRun` picks a seed when a run starts, `MapBuilder.build(settings, seed)` returns the `DungeonMapData` (a layered graph: the hand-made edge, 1 to 3 nodes per middle level, the stitched final room; every route the same length; 1 or 2 doors per room; a campfire before the final room, at most one shop and none on level 2 (`shop_from_level`, ADR `shops-never-stand-on-the-first-middle-level-of-the-map`), no perk twice in a row, siblings of a level differ), and `RunState.start` takes the same seed. Every number and rule is in `data/dungeon/map_generation_settings.tres` (`MapGenerationSettings`: rows by level in `MapStage`, weights, rules, the edge and final templates). `tools/rooms/map_report.gd -- [maps]` prints what it produces, `tools/rooms/shoot_map.tscn` photographs maps with the overview. The prologue is a one-node map built by `PrologueSettings.build_map()`. The payload key `DungeonRun.KEY_MAP_SEED` (debug, tests) generates the map from a given seed; the debug menu's Dungeon tab shows the seed.
 
-**The abyss look** (ADR `the-abyss-look-is-one-resource-roomworld-applies-to-every-room-at-load`): `data/dungeon/abyss_look.tres` (`AbyssLook`) is every number of how the dungeon looks. `RoomWorld` applies it: world light, depth fog, glow, moonlight and a vignette at `_ready`; on every room load floor-level ground patches turn to flagstones with moss (sections keep their plain pieces), walls are not drawn (see "Drawing the dungeon"), and `world/CaveBackdrop` builds the cavern round the floor (cliffs, spires kept low on the camera side, far walls, pit glows, blinking eyes, motes; one rock mesh). Cosmetic props carry a placeholder `color`, an optional `glow` and an optional light for the cave rock (`light_energy` > 0), capped per room by `max_prop_lights`. `tools/rooms/abyss_look_probe.gd` photographs the edge room, a stitched room and a fight (tools/web_shots).
+**The abyss look** (ADR `the-abyss-look-is-one-resource-roomworld-applies-to-every-room-at-load`): `data/dungeon/abyss_look.tres` (`AbyssLook`) is every number of how the abyss looks in the forest and the caves; the sunlit depths and the boss room have their own (`data/dungeon/biomes/*_look.tres`). `RoomWorld` applies the biome's on every room load: world light, depth fog, glow, moonlight and one vignette; floor-level ground patches turn to flagstones with moss (sections keep their plain pieces), walls are not drawn (see "Drawing the dungeon"), and `world/CaveBackdrop` builds the cavern round the floor (cliffs, spires kept low on the camera side, far walls, pit glows, blinking eyes, motes; one rock mesh). Cosmetic props carry a placeholder `color`, an optional `glow` and an optional light for the cave rock (`light_energy` > 0), capped per room by `max_prop_lights`. `tools/rooms/abyss_look_probe.gd` photographs the edge room, a stitched room and a fight (tools/web_shots).
 
 **Map travel.** Walking through a door plays `ui/MapTravel` (state `TRAVEL`): the overview map covers the room, the witch's token hops along the line from the room she left to the next one, and the new room fades in. The run enters the node and the room loads only once the map covers the screen, so a save mid-trip sees a whole room. Any key, click or tap hurries it; timings are exports on `map_travel.tscn`. Instant runs (tests) and the prologue skip it. `tools/rooms/map_travel_probe.gd` photographs it (tools/web_shots).
 
