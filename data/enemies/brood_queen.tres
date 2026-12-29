@@ -5,7 +5,6 @@
 [ext_resource type="Script" uid="uid://bw6oohpl6s4ck" path="res://core/data_types/card_effect.gd" id="3"]
 [ext_resource type="Resource" uid="uid://bghg5jtt1jdqp" path="res://data/enemy_actions/queen_lay_spores.tres" id="4"]
 [ext_resource type="Resource" uid="uid://wgsdsgc8nf4h" path="res://data/enemy_actions/queen_crush.tres" id="5"]
-[ext_resource type="Resource" uid="uid://ctalepjic1n5c" path="res://data/enemy_actions/queen_brood.tres" id="6"]
 [ext_resource type="Resource" uid="uid://da8hwa84auj4m" path="res://data/enemy_actions/queen_ravage.tres" id="7"]
 [ext_resource type="Resource" uid="uid://cla0a6qp054ke" path="res://data/enemy_actions/queen_infest.tres" id="8"]
 
@@ -14,7 +13,7 @@ script = ExtResource("1")
 display_name = "Abyss Devourer"
 placeholder_color = Color(0.36, 0.06, 0.16, 1)
 max_health = 100
-actions = Array[ExtResource("2")]([ExtResource("4"), ExtResource("5"), ExtResource("6")])
+actions = Array[ExtResource("2")]([ExtResource("4"), ExtResource("5")])
 traits_text = "Boss. At half health she molts: cleansed."
 immune_to = Array[StringName]([&"sleep"])
 phase_two_at = 0.5

@@ -22,6 +22,9 @@ the invisible web build only (`tools/web_shots/`).
 | Fight fit report | `$GODOT --headless --path . -s tests/support/run_fight_fit_report.gd -- <seed>` for seeds 1, 2, 3 | 80 / 58 / 71 groups; DEPTH 61 / 41 / 48 from the south, ROW 0, NONE 18 / 16 / 22; no "does not fit at 80 m" warning |
 | Onboarding report | `$GODOT --headless --path . res://tools/onboarding/report.tscn` | 26 mechanics, every one taught except `aim` (by design: no onboarding); see section 3 |
 
+The Brood Queen rows are a record of those runs. Since then she lost her two Ember Mites and her Brood action: she spawns
+nothing, and `test_spawn_fights` plays only the Brood Sac fight.
+
 ### The four-day playthrough (`tests/integration/test_multi_day_playthrough.gd`)
 
 New Game -> prologue -> intro -> bakery, then every day: morning purchases at the real prices (stars first, then any

@@ -36,3 +36,10 @@ SDD `6_dreams_card_pool` FR-31 and FR-33: the old roster (one habit per enemy) i
 - Stories that named old enemies would break; none did.
 
 Related: PRD `dreams-card-pool`.
+
+## Amendment (2026-12-29): the boss fights alone
+
+The owner removed the two Ember Mites beside the Brood Queen (shown as the Abyss Devourer) and her Brood action, which
+spawned one more. Her first loop now alternates Lay Spores and Crush; phase two is unchanged. This keeps the loop rule
+(2-3 actions, one of them damaging). `SpawnEnemiesEffect` stays for the Brood Sac. The boss numbers measured before this
+(`docs/balance`) were not re-measured.
