@@ -178,7 +178,7 @@ Shared 2.5D room pieces.
 - `WorldObi` is Obi in the 3D rooms.
 - `FollowCamera` has `follow_limit_x`, which keeps a small room filling the screen.
 - `FollowCamera.exploring` (the dungeon) uses the "Exploring the dungeon" group of `CameraSettings`: 10 m on desktop,
-  8 m in touch mode, and the view moves ahead of the witch when she walks up or down the screen.
+  8 m in touch mode, and the view leads the witch by the same time when she walks up or down the screen.
 - `FollowCamera` is `@tool` and previews the game view in the editor.
 - Every room layout has an editor-only `CameraPreview`.
 - `FollowCamera` also has `glide_to_pose` and the static `fit_pose`.
