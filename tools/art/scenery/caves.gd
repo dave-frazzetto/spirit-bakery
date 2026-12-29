@@ -433,10 +433,10 @@ func _floor() -> void:
 	piece("floor/caves_edge_front_2", Vector2i(32, 32), _edge_front.bind([[0, 9, 9, 1], [9, 26, 15, 0], [26, 32, 8, 3]], 2))
 	piece("floor/caves_edge_front_3", Vector2i(32, 46), _edge_front.bind([[0, 21, 22, 1], [21, 32, 10, 0]], 3))
 	piece("floor/caves_edge_front_4", Vector2i(32, 36), _edge_front.bind([[0, 11, 16, 3], [11, 19, 8, 0], [19, 32, 14, 1]], 4))
-	piece("floor/caves_edge_left_1", Vector2i(32, 36), _edge_side.bind(true, 1))
-	piece("floor/caves_edge_left_2", Vector2i(32, 44), _edge_side.bind(true, 2))
-	piece("floor/caves_edge_right_1", Vector2i(32, 40), _edge_side.bind(false, 3))
-	piece("floor/caves_edge_right_2", Vector2i(32, 32), _edge_side.bind(false, 4))
+	piece("floor/caves_edge_left_1", Vector2i(32, 30), _edge_side.bind(true, 1))
+	piece("floor/caves_edge_left_2", Vector2i(32, 48), _edge_side.bind(true, 2))
+	piece("floor/caves_edge_right_1", Vector2i(32, 46), _edge_side.bind(false, 3))
+	piece("floor/caves_edge_right_2", Vector2i(32, 26), _edge_side.bind(false, 4))
 	piece("floor/caves_edge_corner_left", Vector2i(32, 46), _edge_corner.bind(true))
 	piece("floor/caves_edge_corner_right", Vector2i(32, 42), _edge_corner.bind(false))
 
@@ -557,9 +557,14 @@ func _edge_side(c: Canvas, left: bool, variant: int) -> void:
 	c.grounded = false
 	var h: float = c.size.y
 	var lean: float = [0.0, 2.0, -2.0, 3.0][variant - 1]
-	var silhouette: PackedVector2Array = _sided([Vector2(7, 4), Vector2(3, 10), Vector2(4 + lean * 0.5, h * 0.42),
+	# The narrow pieces are drawn in about their middle, so no two stick out alike.
+	var narrow: float = [1.0, 0.62, 0.8, 1.0][variant - 1]
+	var shape: Array = [Vector2(7, 4), Vector2(3, 10), Vector2(4 + lean * 0.5, h * 0.42),
 			Vector2(8, h * 0.54), Vector2(8 + lean, h * 0.7), Vector2(12 + lean, h * 0.78), Vector2(15 + lean, h - 1.5),
-			Vector2(18 + lean, h * 0.82), Vector2(21, h * 0.74), Vector2(23, h * 0.52), Vector2(28, h * 0.34), Vector2(26, 4)], left)
+			Vector2(18 + lean, h * 0.82), Vector2(21, h * 0.74), Vector2(23, h * 0.52), Vector2(28, h * 0.34), Vector2(26, 4)]
+	for i: int in shape.size():
+		shape[i].x = 16.0 + (shape[i].x - 16.0) * narrow
+	var silhouette: PackedVector2Array = _sided(shape, left)
 	var at: float = (16.0 + lean) if left else (20.0 - lean)
 	_mass(c, silhouette, [Vector2(at + 3, -2), Vector2(at, h * 0.45), Vector2(at + 2, h * 0.62),
 			Vector2(16 + (lean if left else -lean), h + 1)])
@@ -571,8 +576,10 @@ func _edge_side(c: Canvas, left: bool, variant: int) -> void:
 		[[2, 12, 11, 2], [12, 25, 9, 0], [9, 16, 6, 13]],
 	][variant - 1]
 	for stone: Array in stones:
-		var from: float = stone[0] if left else 32.0 - stone[1]
-		var to: float = stone[1] if left else 32.0 - stone[0]
+		var near: float = 16.0 + (stone[0] - 16.0) * narrow
+		var far: float = 16.0 + (stone[1] - 16.0) * narrow
+		var from: float = near if left else 32.0 - far
+		var to: float = far if left else 32.0 - near
 		_stone(c, from, to, stone[2], stone[3], -1.5 if left else 1.5)
 
 

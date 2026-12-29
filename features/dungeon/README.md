@@ -87,8 +87,8 @@ stored in a plan, a recipe or a save. The low walls and columns are each biome's
 - **Clusters** (`ClusterSet`, `logic/ClusterPlan`, `world/ClusterField`): grass, mushrooms, ferns, pebbles and roots at most
   12 px high, in seeded groups (more beside walls and the floor's edge), clear of doors, spawn, spots, enemies, props and
   features; no collision. One MultiMesh per drawing (its three infections side by side on one sheet) and one for the
-  shadows. `cluster_sway.gdshader` sways the tips by whole pixels and bends them away from the witch; stones lie still.
-  Density and movement: `data/dungeon/scenery/{forest,caves,sunlit}/*_clusters.tres` (the boss room takes the sunlit set).
+  shadows (only under drawings at least `MIN_SHADOW_WIDTH` px wide). `cluster_sway.gdshader` sways the tips by whole pixels and bends them away from the witch; stones lie still.
+  Density and movement: `data/dungeon/scenery/{forest,caves,sunlit,boss}/*_clusters.tres` (the boss room draws the sunlit set, thinner).
   They leave in a fight.
 
 ### Fog, birds and corner shapes
@@ -96,17 +96,20 @@ stored in a plan, a recipe or a save. The low walls and columns are each biome's
 - **Forest and caves** share the dark abyss (`data/dungeon/abyss_look.tres`). **Sunlit depths and boss room** are the same 3D
   cave wrapped in pale fog (`data/dungeon/biomes/{sunlit,boss}_look.tres`, `pale_edge_fog.tres`): `cave_haze` 1 draws the rock
   unlit, as vague flat shapes; no bloom, eyes, pit glows or motes; the fight mist takes the void's colour as everywhere.
-  No painted background.
+  No painted background. `cliff_fade_depth` above 0 draws their cliffs in the void's colour with that short fade, so
+  they are no flat boxes against the fog.
 - **Boss room** (`world/boss_gloom.gd`, `data/dungeon/biomes/boss_room.tres`, only the biome with `boss_room`): while the
   boss stands, a mass lies under him with long roots over the floor (`growths_flat`: the mass first, then the roots, each
   with its cut end at `SceneryArt.anchor_px`; cut to the floor, they stay in fights), growths and dead birds stand round
   him (`growths_standing` at `standing_at`; fight decoration) and the dark closes in: hard ragged steps over floor, lip,
   gates (`world/gloom.gdshaderinc`) and walls (vertex colours, a step per drawing), and round the platform the dark abyss
-  against the pale fog (`boss_void.gdshader` on a sphere, rock, edge fog, mist, depth fog). Characters and decoration are
+  against the pale fog (`boss_void.gdshader` on a sphere, with a torn border where only sky is behind; rock and edge fog
+  too). The fight mist and the depth fog stay pale: darkened they stand as hard boxes. Characters and decoration are
   never darkened. Beating him pulls the dark back over `lift_seconds`; a resumed room with him beaten is light at once
   (from the saved defeated list). Look at it: `dungeon_scenery_probe.gd "?part=boss"` and `"?part=biomes&level=7"`.
 - **Birds** (`BiomeAir`, sunlit depths only): `bird_*` fields of the biome. Two in three glide below the floor round the
-  witch, the third beyond the room's far side. They are background and stay in a fight.
+  witch, the third beyond the room's far side. They are background (faint, tinted to the fog by `bird_fog_tint`) and stay
+  in a fight.
 - **Corner shapes** (`ForegroundShapes`): one of `foreground_left` (bottom left), `foreground_top_right` and
   `foreground_top_left` (both hanging) per room, none bottom right (the cauldron button and the touch buttons are there), on a
   `CanvasLayer` under the vignette and the UI, ignoring the mouse; `foreground_scale` screen pixels per drawn pixel. See-through
@@ -115,7 +118,8 @@ stored in a plan, a recipe or a save. The low walls and columns are each biome's
 ## Walk-in finds
 
 Gravestones and the rare ruined church (rooms 1-3), a small shrine (4-7) and a giant nest (6-7): `world/finds/*.tscn`
-(`WalkInFind` with `FindPiece` drawings and small `Solid` boxes), one `FindData` each in `data/dungeon/finds` (depths,
+(`WalkInFind` with `FindPiece` drawings and small `Solid` boxes; a piece with `casts_shadow` off adds no ground shadow,
+so a find of near pieces reads as one object), one `FindData` each in `data/dungeon/finds` (depths,
 weight, where it stands off the spot) listed in `find_library.tres` (chance, search reach, clearances). `FindPicker`
 puts at most one round a gathering spot after `RoomPlanCheck`, keeps it clear of doors, enemies, walls, the well and the
 way in and out from behind giant columns, and drops it where it does not fit (never the seed). Cosmetic props and clusters
@@ -146,14 +150,15 @@ giant columns" below. Doors are **gates**
 (`world/GateView`): each biome names a `GateSet` (closed, open, glow, `data/dungeon/scenery/gates/`; the boss room takes the
 sunlit depths'), and a gate takes the parasite's share at its place. An open drawing whose opening is off its middle is
 moved back with `open_shift_px` (the caves' rolled boulder). The next room's icon sits in the opening on a dark plate
-(`ExitDoor.icon_height`, up the drawing; `icon_width`). Every door stands on the far wall and faces the camera, so there is
+(`ExitDoor.icon_height`, up the drawing; `icon_width`). On a closed gate it has no plate and is dimmed
+(`closed_icon_tint`); in a fight it leaves with the decoration. Every door stands on the far wall and faces the camera, so there is
 one view (ADR `dungeon-doors-stand-on-the-far-wall-and-face-the-camera`; the section lint, the plan check and the layout
 check reject any other).
 
 **The floor** (`logic/FloorTilePlan`, `world/FloorDressing`, `floor_tiles.gdshader`) is one unlit surface per room, from the
 biome's `FloorTileSet` (`data/dungeon/scenery/floor/tiles_{forest,caves,sunlit,boss}.tres`), seeded from the floor's shape:
 a room takes one group and `tiles_per_room` of its 1 m tiles; over them lie hard-edged patches of other ground (`patch_a`,
-`patch_b`: pale blue stone in the caves, light moss and soil in the sunlit depths), small single drawings (`overlays`, never
+`patch_b`: two darker or lighter earths in the forest, pale blue stone in the caves, light moss and soil in the sunlit depths), small single drawings (`overlays`, never
 two side by side) and slanting light shafts blended over it all. Of the squares the parasite takes, `infection_share` shows
 an infected tile. With nothing drawn the floor is the flagstones.
 
@@ -176,10 +181,13 @@ and deep is a giant column: foot, shafts stacked on it to past the view, a secon
 the whole column, and a round collision inside the block's square (the 2 m blocks take the wide drawings). A column is a
 screen-facing cut-out about its foot (the material's billboard), so it stands straight up in every camera and lies wholly at
 its foot's depth; what it hides is tested in the screen's axes (`SeeThroughRule`). In a depth fight a column that hides a
-fighter or stands between the camera and them (`column_fight_margin`) leaves completely. A set's `jitter_side`,
+fighter or stands between the camera and them (`column_fight_margin`) leaves completely, in both formations. The second
+trunk is its own mesh and is hidden while the column is see-through (two drawings through each other read as a lattice).
+A set's `jitter_side`,
 `jitter_depth`, `sink_px`, `low_wall_brightness` and `shade_jitter` keep a row of low walls uneven. Stretches of
 wall (about 2 m) and whole columns turn see-through while they hide the witch, a fighter, or a near enemy, gathering spot,
-feature or door (`logic/SeeThroughRule`, `world/PillarSight`, `data/dungeon/see_through_settings.tres`). Each biome names
+feature or door (`logic/SeeThroughRule`, `world/PillarSight`, `data/dungeon/see_through_settings.tres`). A gathering spot
+standing in front of the witch fades to `spot_alpha` while it covers her (`spot_reach`). Each biome names
 its drawings and placement numbers in an `InnerWallSet` (`data/dungeon/scenery/*/*_walls.tres`).
 `tools/rooms/inner_walls_probe.gd` photographs them (`?part=rooms`, `walls`, `sight`, `fights`, `one`, `short`, `other`).
 

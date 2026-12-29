@@ -16,6 +16,8 @@ const SPAWN_CLEAR := 0.8
 const WELL_CLEAR := 1.3
 const CENTREPIECE_CLEAR := 1.6
 const PENTAGRAM_CLEAR := 2.0
+## A drawing narrower than this, in pixels, is too small to need a shadow of its own.
+const MIN_SHADOW_WIDTH := 15
 ## The witch's speed in metres per second at which the tufts rustle fully.
 const RUSTLE_SPEED := 2.0
 const SHADER: Shader = preload("res://features/dungeon/world/cluster_sway.gdshader")
@@ -75,7 +77,7 @@ func build(context: SceneryContext) -> void:
 		material.set_shader_parameter(&"push_pixels", rules.push_pixels)
 		material.set_shader_parameter(&"push_radius", rules.push_radius)
 		_add(String(art.id).to_pascal_case(), multi, material)
-	_add_shadows()
+	_add_shadows(plants, stones)
 	_witch = context.witch
 	if _witch != null:
 		_witch_was = _witch.global_position
@@ -143,16 +145,20 @@ func _add(node_name: String, multi: MultiMesh, material: Material) -> void:
 	add_child(node)
 
 
-## The smallest ground shadow under every drawing, one MultiMesh for the room.
-func _add_shadows() -> void:
+## The smallest ground shadow under every drawing wide enough, one MultiMesh for the room.
+func _add_shadows(plants: Array[SceneryArt], stones: Array[SceneryArt]) -> void:
+	var shaded: Array[ClusterPlan.Placement] = _placements.filter(func(p: ClusterPlan.Placement) -> bool:
+			return (stones if p.stone else plants)[p.piece].pixel_size().x >= MIN_SHADOW_WIDTH)
+	if shaded.is_empty():
+		return
 	var texture: Texture2D = GroundShadow.TEXTURES[0]
 	var size: Vector2 = texture.get_size() / GroundShadow.PIXELS_PER_METRE
 	var mesh := QuadMesh.new()
 	mesh.size = size
 	mesh.orientation = PlaneMesh.FACE_Y
-	var multi: MultiMesh = _multimesh(mesh, _placements.size(), false)
-	for i: int in _placements.size():
-		var at: Vector2 = _placements[i].at
+	var multi: MultiMesh = _multimesh(mesh, shaded.size(), false)
+	for i: int in shaded.size():
+		var at: Vector2 = shaded[i].at
 		multi.set_instance_transform(i, Transform3D(Basis.IDENTITY, Vector3(at.x, GroundShadow.HEIGHT, at.y)))
 	_add("Shadows", multi, _shadow_material(texture))
 

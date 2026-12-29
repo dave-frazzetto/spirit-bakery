@@ -10,6 +10,9 @@ extends Node3D
 		if is_node_ready():
 			_build()
 
+## Off for a drawing that lies on or against another of the same find, whose one ground shadow serves both.
+@export var casts_shadow: bool = true
+
 var _mesh: MeshInstance3D
 var _infection: int = InfectionPick.CLEAN
 

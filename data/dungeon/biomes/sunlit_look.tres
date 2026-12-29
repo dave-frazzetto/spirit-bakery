@@ -9,6 +9,7 @@ fog_begin = 20.0
 fog_end = 48.0
 glow_enabled = false
 cave_haze = 1.0
+cliff_fade_depth = 0.5
 rock_color = Color(0.627, 0.612, 0.525, 1)
 deep_color = Color(0.827, 0.773, 0.682, 1)
 rim_strength = 0.0

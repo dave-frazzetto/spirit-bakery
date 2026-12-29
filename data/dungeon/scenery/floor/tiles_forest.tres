@@ -17,14 +17,20 @@
 [ext_resource type="Resource" path="res://data/dungeon/scenery/forest/forest_edge_strip_1.tres" id="e10"]
 [ext_resource type="Resource" path="res://data/dungeon/scenery/forest/forest_edge_strip_2.tres" id="e11"]
 [ext_resource type="Resource" path="res://data/dungeon/scenery/forest/forest_edge_strip_3.tres" id="e12"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/forest/forest_fill_plain.tres" id="pa"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/forest/forest_fill_leaf.tres" id="pb"]
 
 [resource]
 script = ExtResource("set")
 groups = Array[ExtResource("group")]([ExtResource("r0")])
 tiles_per_room = 4
 overlay_chance = 0.0
-patch_a_coverage = 0.0
-patch_b_coverage = 0.0
+patch_a = Array[ExtResource("art")]([ExtResource("pa")])
+patch_b = Array[ExtResource("art")]([ExtResource("pb")])
+patch_a_coverage = 0.4
+patch_b_coverage = 0.3
+patch_radius = Vector2(1.5, 3.0)
+patch_ragged = 0.55
 infection_share = 0.2
 edge_front = Array[ExtResource("art")]([ExtResource("e0"), ExtResource("e1"), ExtResource("e2"), ExtResource("e3")])
 edge_left = Array[ExtResource("art")]([ExtResource("e4"), ExtResource("e5")])

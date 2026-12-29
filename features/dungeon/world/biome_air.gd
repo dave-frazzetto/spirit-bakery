@@ -66,6 +66,10 @@ func build(context: SceneryContext) -> void:
 		bird.depth = rng.randf_range(LOW_Z.x, LOW_Z.y) if bird.low else north - rng.randf_range(FAR_Z.x, FAR_Z.y)
 		bird.phase = rng.randf() * TAU
 		bird.sprite = _sprite(SceneryLook.texture_of(art), biome.bird_frames, biome.bird_alpha)
+		if biome.look != null:
+			# Towards the fog's colour, so they are shapes in it, not birds in front of it.
+			var tone: Color = Color.WHITE.lerp(biome.look.void_color, biome.bird_fog_tint)
+			bird.sprite.modulate = Color(tone, biome.bird_alpha)
 		add_child(bird.sprite)
 		# Spread over the span, one share each.
 		var x: float = HALF_SPAN * (2.0 * (i + rng.randf()) / biome.bird_count - 1.0)

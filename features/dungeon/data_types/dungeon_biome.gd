@@ -23,6 +23,8 @@ extends Resource
 @export_range(0, 12) var bird_count: int = 0
 ## How much of a bird shows through the fog (1 = as drawn).
 @export_range(0.0, 1.0, 0.01) var bird_alpha: float = 0.55
+## How far the birds' colours are pulled towards the fog's ([member AbyssLook.void_color]): 0 = as drawn.
+@export_range(0.0, 1.0, 0.05) var bird_fog_tint: float = 0.8
 ## The slowest and the fastest a bird glides, in metres per second.
 @export var bird_speed: Vector2 = Vector2(1.0, 2.0)
 ## Frames in a bird's strip, and how many of them show per second.

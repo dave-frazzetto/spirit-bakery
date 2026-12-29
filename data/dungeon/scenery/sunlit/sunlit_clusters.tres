@@ -10,4 +10,7 @@
 [resource]
 script = ExtResource("set")
 pieces = Array[ExtResource("art")]([ExtResource("sunlit_grass_1"), ExtResource("sunlit_grass_2"), ExtResource("sunlit_ferns_1"), ExtResource("sunlit_ferns_2")])
-groups_per_10_square_metres = 0.9
+groups_per_10_square_metres = 0.6
+group_size = Vector2i(2, 5)
+group_spacing = 3.0
+edge_share = 0.8

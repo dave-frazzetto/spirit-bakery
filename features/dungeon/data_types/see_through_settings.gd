@@ -4,6 +4,11 @@ extends Resource
 
 ## How solid a see-through pillar still is (0 = gone, 1 = solid).
 @export_range(0.0, 1.0, 0.01) var alpha: float = 0.22
+## How solid a gathering spot still is while it covers the witch.
+@export_range(0.0, 1.0, 0.01) var spot_alpha: float = 0.4
+## A spot covers her when it stands nearer to the camera than this many times its height (metres of ground), and no
+## farther to the side than half its width.
+@export_range(0.2, 3.0, 0.05) var spot_reach: float = 1.0
 ## Seconds it takes to turn see-through, and to come back.
 @export_range(0.0, 2.0, 0.01) var fade_out_seconds: float = 0.2
 @export_range(0.0, 2.0, 0.01) var fade_in_seconds: float = 0.4

@@ -26,9 +26,11 @@ const ICON_AT := Vector2(10, 6)
 ## default set).
 @export var gate_set: GateSet
 ## Height of the icon's middle up the gate's drawing, in metres: the upper part of the opening, clear of a guard's head.
-@export_range(0.2, 4.0, 0.05) var icon_height: float = 1.05
+@export_range(0.2, 4.0, 0.05) var icon_height: float = 1.2
 ## Metres across the icon's picture (without its caption).
-@export_range(0.4, 2.0, 0.05) var icon_width: float = 0.9
+@export_range(0.4, 2.0, 0.05) var icon_width: float = 0.6
+## Colours of the icon while the gate is closed.
+@export var closed_icon_tint: Color = Color(0.74, 0.74, 0.8)
 ## A prop door: it looks like a closed door but never opens and leads nowhere, even when the map node has no room
 ## for its slot (its guard stays too). For rooms that are a closed world, such as the prologue.
 @export var dead_end: bool = false
@@ -95,6 +97,8 @@ func _ready() -> void:
 	_icon.position = SceneryLook.lean_basis() * Vector3(0, icon_height, 0) + Vector3(0, sin(pitch), cos(pitch)) * ICON_PULL
 	# The open gate's glow never washes it out.
 	_icon.material_overlay = GlowSprite.shield_material(_icon.texture)
+	# The icon leaves for a fight like the decorations: its plate sits where the badges are read. The gate stays.
+	_icon.add_to_group(FightFader.DECOR_GROUP)
 	add_child(_icon, false, Node.INTERNAL_MODE_FRONT)
 	if Engine.is_editor_hint():
 		_icon.visible = false
@@ -180,3 +184,9 @@ func _refresh() -> void:
 	_icon.visible = _used and _destination != null and not Engine.is_editor_hint()
 	if _view != null and _destination != null:
 		_view.set_state(MapNodeView.State.AVAILABLE if _open else MapNodeView.State.LOCKED)
+		# While closed: darker and without its plate, so the gate's drawing shows round it.
+		var plate := _view.get_node_or_null(^"Backing") as CanvasItem
+		if plate != null:
+			plate.visible = _open
+		if not _open:
+			_view.modulate = closed_icon_tint

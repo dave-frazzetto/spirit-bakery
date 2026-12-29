@@ -35,3 +35,4 @@ birds_right = Array[ExtResource("art")]([ExtResource("sunlit_bird_crane_right"),
 foreground_left = Array[ExtResource("art")]([ExtResource("sunlit_foreground_left_1"), ExtResource("sunlit_foreground_left_2")])
 foreground_top_right = Array[ExtResource("art")]([ExtResource("sunlit_foreground_right_1"), ExtResource("sunlit_foreground_right_2")])
 bird_count = 6
+bird_alpha = 0.4

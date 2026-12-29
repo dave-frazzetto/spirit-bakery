@@ -19,7 +19,9 @@ const STRIP := Vector2(0.18, 0.34)
 ## Pulls every corner this many pixels inside its drawing, so a neighbour on the sheet never shows through.
 const UV_INSET := 0.02
 ## The share of the side spacing from one side piece to the next, smallest and largest.
-const SIDE_STEP := Vector2(0.5, 2.1)
+const SIDE_STEP := Vector2(0.6, 1.35)
+## The darkest a side piece gets beside its neighbours, as a share of the set's shade.
+const SIDE_SHADE_JITTER := 0.8
 ## The most of a side piece's width that is tucked under, on top of the set's share.
 const SIDE_TUCK_JITTER := 0.3
 
@@ -231,7 +233,7 @@ func _hanging_pieces(context: SceneryContext, tiles: FloorTileSet, runs: Array[F
 			var out: float = _lip_at(index, z)
 			var x: float = run.line + out - tucked if right else run.line - out - _width(art) + tucked
 			var side: _Piece = _hang(context, art, x, _width(art), z)
-			side.shade = tiles.edge_side_shade
+			side.shade = tiles.edge_side_shade * rng.randf_range(SIDE_SHADE_JITTER, 1.0)
 			pieces.append(side)
 			z += tiles.edge_side_spacing * rng.randf_range(SIDE_STEP.x, SIDE_STEP.y)
 	for corner: Vector3 in FloorEdgePlan.corners(runs):

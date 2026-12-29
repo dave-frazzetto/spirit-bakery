@@ -7,26 +7,6 @@ extends "res://tools/art/scenery/scenery_builder.gd"
 const DARK := "Neutral dark"
 const RED := "Parasite red"
 const PENTAGRAM_SIDE := 115
-const EYE: PackedStringArray = [
-	"..ooooo..",
-	".oLLYoYo.",
-	"oLWLYoYYo",
-	"oLLYooYYo",
-	"oYYYooYDo",
-	"oYYYooYDo",
-	"oYYYYoDDo",
-	".oYDDoDo.",
-	"..ooooo..",
-]
-const SMALL_EYE: PackedStringArray = [
-	".ooooo.",
-	"oLWYoYo",
-	"oLYooYo",
-	"oYYooDo",
-	"oYYooDo",
-	"oYDDoDo",
-	".ooooo.",
-]
 ## The long roots reaching from the mass under the boss over the floor, each its own drawing for its way (name: canvas,
 ## the root from its cut end to its tip, its side shoots). The path starts just off the canvas, so the root is cut square
 ## there: [code]BossGloom[/code] tucks that end ([member SceneryArt.anchor_px]) under the centre piece.
@@ -50,8 +30,6 @@ const TENDRILS: Dictionary[String, Array] = {
 	"ne": [Vector2i(128, 80), [Vector2(-3, 72), Vector2(30, 57), Vector2(48, 29), Vector2(86, 31), Vector2(121, 8)],
 			[[Vector2(46, 34), Vector2(38, 18), Vector2(48, 6)], [Vector2(84, 31), Vector2(98, 48), Vector2(118, 46)]]],
 }
-const EYE_KEY: Dictionary[String, String] = {"o": DARK, "W": "Moonlight yellow light", "L": "Moonlight yellow light",
-		"Y": "Moonlight yellow base", "D": "Moonlight yellow shadow"}
 
 
 func _draw_all() -> void:
@@ -73,68 +51,81 @@ func _draw_all() -> void:
 
 # --- Standing growths ------------------------------------------------------------------------------------------------
 
-## A horn: thick at [param root], curving over [param elbow] to a point.
-func _horn(c: Canvas, root: Vector2, elbow: Vector2, tip: Vector2, thick: float, step: int = 0) -> void:
-	c.form(c.limb([root, elbow, tip], [thick, thick * 0.75, 0.5]), RED, 1, 2, step)
+## A stalk of the growth: thick at its root, crooked, ending in a small uneven knob.
+func _stalk(c: Canvas, path: PackedVector2Array, thick: float, knob: float) -> void:
+	var tip: Vector2 = path[path.size() - 1]
+	var radii := PackedFloat32Array()
+	for i: int in path.size():
+		radii.append(lerpf(thick, 0.9, float(i) / (path.size() - 1)))
+	var mask: PackedByteArray = c.limb(path, radii)
+	if knob > 0.0:
+		mask = Canvas.join(mask, c.blob(tip, Vector2(knob, knob * 0.8), 0.25, 3))
+	c.form(mask, RED, 1, 2, -1)
 
 
-## The swollen dome sitting on the bottom row, with a few knots on its skin.
-func _dome(c: Canvas, middle: float, half: float, tall: float) -> void:
-	var foot: float = c.size.y - 1.0
-	var points := PackedVector2Array([Vector2(middle - half + 1.0, foot + 1.0)])
-	for i: int in 25:
-		var a: float = PI + PI * i / 24.0
-		points.append(Vector2(middle + signf(cos(a)) * pow(absf(cos(a)), 0.8) * half,
-				foot - 3.0 + signf(sin(a)) * pow(absf(sin(a)), 0.85) * (tall - 3.0)))
-	points.append(Vector2(middle + half - 1.0, foot + 1.0))
-	var dome: PackedByteArray = c.polygon(points)
-	c.form(dome, RED, 2, maxi(roundi(half * 0.3), 3))
-	# The shade along the foot, a shine on the upper left.
-	c.patch(c.rect(Rect2(0, foot - 2.0, c.size.x, 2.0)), "Parasite red shadow", dome)
-	c.patch(c.ellipse(Vector2(middle - half * 0.55, foot - tall * 0.7), Vector2(half * 0.16, tall * 0.12), 35.0),
-			"Parasite red light", dome)
+## One lump of the low mass, dim: only its upper left shows the brighter red.
+func _lump_low(c: Canvas, at: Vector2, radius: Vector2, step: int = -1) -> void:
+	var mask: PackedByteArray = c.blob(at, radius, 0.22, 5)
+	c.form(mask, RED, 1, 2, step)
 
 
-func _eye(c: Canvas, middle: Vector2i, rows: PackedStringArray) -> void:
-	c.stamp(middle - Vector2i.ONE * (rows.size() / 2), rows, EYE_KEY)
+## The foot: dark threads running out over the floor into the flat growths, so nothing stands as a body of its own.
+func _feet(c: Canvas, threads: Array) -> void:
+	var foot: float = c.size.y - 2.0
+	for thread: Array in threads:
+		c.form(c.limb([Vector2(thread[0], foot - 2.0), Vector2(lerpf(thread[0], thread[1], 0.5), foot),
+				Vector2(thread[1], foot + 0.5)], [2.0, 1.2, 0.5]), RED, 0, 1, -2)
+
+
+## A narrow slit of an eye, well off to one side.
+func _slit(c: Canvas, at: Vector2i) -> void:
+	for x: int in 4:
+		c.dot(at.x + x, at.y, "Moonlight yellow base")
+		c.dot(at.x + x, at.y - 1, DARK)
+		c.dot(at.x + x, at.y + 1, DARK)
+	c.dot(at.x + 1, at.y, DARK)
 
 
 ## A knot on the skin: a dark pock with a light upper lip.
 func _knot(c: Canvas, at: Vector2i) -> void:
 	c.dot(at.x, at.y, "Parasite red dark")
 	c.dot(at.x + 1, at.y, "Parasite red dark")
-	c.dot(at.x, at.y - 1, "Parasite red light")
+	c.dot(at.x, at.y - 1, "Parasite red base")
 
 
+## Three crooked stalks of unlike height out of a low heap.
 func _growth_1(c: Canvas) -> void:
-	_horn(c, Vector2(9, 24), Vector2(3, 17), Vector2(5, 6), 3.6)
-	_horn(c, Vector2(27, 24), Vector2(33, 18), Vector2(31, 8), 3.4, -1)
-	_horn(c, Vector2(19, 17), Vector2(23, 9), Vector2(18, 1.5), 3.2)
-	_dome(c, 18.0, 14.0, 18.0)
-	_eye(c, Vector2i(17, 22), EYE)
-	_knot(c, Vector2i(26, 27))
-	_knot(c, Vector2i(9, 27))
+	_feet(c, [[9.0, 1.0], [27.0, 35.0], [16.0, 12.0]])
+	_stalk(c, [Vector2(13, 27), Vector2(9, 20), Vector2(12, 13), Vector2(8, 7)], 3.2, 2.6)
+	_stalk(c, [Vector2(18, 27), Vector2(21, 21), Vector2(19, 17)], 2.6, 1.8)
+	_stalk(c, [Vector2(24, 28), Vector2(29, 23), Vector2(27, 18), Vector2(32, 15)], 2.4, 0.0)
+	_lump_low(c, Vector2(12, 27), Vector2(7.5, 4.0))
+	_lump_low(c, Vector2(23, 28), Vector2(8.0, 3.0), -2)
+	_knot(c, Vector2i(14, 27))
 
 
+## A broken clump leaning to one side.
 func _growth_2(c: Canvas) -> void:
-	_horn(c, Vector2(9, 21), Vector2(3, 15), Vector2(7, 5), 3.4)
-	_horn(c, Vector2(23, 21), Vector2(29, 13), Vector2(23, 2), 3.6, -1)
-	_dome(c, 16.0, 12.5, 16.0)
-	_eye(c, Vector2i(16, 20), SMALL_EYE)
-	_knot(c, Vector2i(23, 23))
-	_knot(c, Vector2i(8, 23))
+	_feet(c, [[8.0, 1.0], [22.0, 31.0]])
+	_stalk(c, [Vector2(17, 23), Vector2(22, 17), Vector2(20, 11), Vector2(25, 8)], 2.8, 2.2)
+	_stalk(c, [Vector2(11, 23), Vector2(8, 18), Vector2(10, 15)], 2.2, 0.0)
+	_lump_low(c, Vector2(11, 22), Vector2(7.0, 4.5))
+	_lump_low(c, Vector2(21, 24), Vector2(7.5, 3.2), -2)
+	_slit(c, Vector2i(6, 22))
+	_knot(c, Vector2i(22, 24))
 
 
+## A sprawling ridge with two short stalks.
 func _growth_3(c: Canvas) -> void:
-	_horn(c, Vector2(12, 25), Vector2(3, 22), Vector2(3, 10), 3.8, -1)
-	_horn(c, Vector2(17, 22), Vector2(9, 12), Vector2(15, 2), 4.0)
-	_horn(c, Vector2(33, 25), Vector2(42, 19), Vector2(39, 5), 4.2)
-	_horn(c, Vector2(37, 30), Vector2(43, 29), Vector2(44, 22), 2.6, -1)
-	_dome(c, 23.0, 18.0, 20.0)
-	_eye(c, Vector2i(21, 25), EYE)
-	_eye(c, Vector2i(33, 27), SMALL_EYE)
-	_knot(c, Vector2i(10, 30))
-	_knot(c, Vector2i(14, 21))
+	_feet(c, [[10.0, 1.0], [34.0, 45.0], [24.0, 30.0]])
+	_stalk(c, [Vector2(14, 29), Vector2(9, 23), Vector2(12, 17), Vector2(10, 13)], 3.0, 2.0)
+	_stalk(c, [Vector2(31, 29), Vector2(34, 22), Vector2(31, 18), Vector2(35, 11), Vector2(33, 7)], 3.2, 2.6)
+	_lump_low(c, Vector2(14, 30), Vector2(9.0, 4.5))
+	_lump_low(c, Vector2(26, 28), Vector2(8.0, 6.0))
+	_lump_low(c, Vector2(36, 31), Vector2(7.5, 3.6), -2)
+	_slit(c, Vector2i(34, 30))
+	_knot(c, Vector2i(12, 29))
+	_knot(c, Vector2i(24, 27))
 
 
 # --- Flat growths: red lying on the floor, seen from above, no outline ------------------------------------------------

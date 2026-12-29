@@ -17,6 +17,9 @@ const DEPTH_STEP := 0.01
 class Unit:
 	extends RefCounted
 	var mesh: MeshInstance3D
+	## A column's second trunk, a child of [member mesh] so it fades with it; [PillarSight] hides it while the column is
+	## see-through, or the two drawings show through each other as a lattice.
+	var back: MeshInstance3D
 	## The space its drawings fill: in the world for a wall, and for a column in the screen's own axes about [member foot]
 	## (x to the right, y up the screen).
 	var boxes: Array[AABB] = []
@@ -325,7 +328,9 @@ func _column_unit(unit: Unit, rect: Rect2, pieces: Array, number: int) -> void:
 	unit.boxes = [AABB(Vector3(-foot.x * 0.5, 0.0, -0.05), Vector3(foot.x, foot.y, 0.1)),
 			AABB(Vector3(left, foot.y, -0.05), Vector3(right - left, maxf(top - foot.y, 0.0), 0.1))]
 	unit.solid = AABB(Vector3(rect.position.x, 0.0, rect.position.y), Vector3(rect.size.x, top, rect.size.y))
-	unit.mesh = _finish_mesh("Column%d" % number, pieces, Basis.IDENTITY, null)
+	var front: Array = pieces.filter(func(piece: _Piece) -> bool: return piece.art != _set.column_back)
+	var behind: Array = pieces.filter(func(piece: _Piece) -> bool: return piece.art == _set.column_back)
+	unit.mesh = _finish_mesh("Column%d" % number, front, Basis.IDENTITY, null)
 	unit.mesh.position = unit.foot
 	unit.mesh.material_override = _column_material
 	# The drawing turns about its foot, so up on screen leans away in the world: the box for culling takes it all in.
@@ -333,6 +338,13 @@ func _column_unit(unit: Unit, rect: Rect2, pieces: Array, number: int) -> void:
 	unit.mesh.custom_aabb = AABB(Vector3(-half, -half, -top), Vector3(half * 2.0, top + half, top + half))
 	# A faded column is sorted by its foot, not by the middle of that box.
 	unit.mesh.sorting_use_aabb_center = false
+	if behind.is_empty():
+		return
+	unit.back = _finish_mesh("Back", behind, Basis.IDENTITY, null)
+	unit.back.reparent(unit.mesh, false)
+	unit.back.material_override = _column_material
+	unit.back.custom_aabb = unit.mesh.custom_aabb
+	unit.back.sorting_use_aabb_center = false
 #endregion
 
 

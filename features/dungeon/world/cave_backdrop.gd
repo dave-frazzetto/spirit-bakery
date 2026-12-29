@@ -40,7 +40,18 @@ func build(look: AbyssLook, floor_rects: Array[Rect2], seed_value: int) -> void:
 	for r: Rect2 in floor_rects:
 		bounds = bounds.merge(r)
 	var st := _Rock.new()
-	_add_cliffs(st, floor_rects)
+	var cliffs: _Rock = _Rock.new() if look.cliff_fade_depth > 0.0 else st
+	_add_cliffs(cliffs, floor_rects)
+	if cliffs != st:
+		var material: ShaderMaterial = _rock_material(look)
+		material.set_shader_parameter(&"rock_color", look.deep_color)
+		material.set_shader_parameter(&"fade_depth", look.cliff_fade_depth)
+		var drawn := MeshInstance3D.new()
+		drawn.name = "Cliffs"
+		drawn.mesh = cliffs.commit()
+		drawn.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		drawn.material_override = material
+		add_child(drawn)
 	_add_spires(st, bounds)
 	_add_far_walls(st, bounds)
 	var mesh: ArrayMesh = st.commit()

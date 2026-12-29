@@ -170,12 +170,12 @@ func _apply(darkness: float) -> void:
 		material.set_shader_parameter(&"gloom_radius", _settings.void_radius * darkness)
 	if _void != null:
 		_void.visible = darkness > 0.0
-	var murk: Color = _pale.lerp(_settings.void_color, darkness)
+	# The fight's mist and the distance stay pale, like the fog round the dark: darkened they stand as hard boxes against
+	# it (the mist walls, the rock under far floors).
 	if _backdrop != null:
-		_backdrop.set_color(murk)
-	# What the distance swallows goes into the dark too.
+		_backdrop.set_color(_pale)
 	if _environment != null:
-		_environment.fog_light_color = murk
+		_environment.fog_light_color = _pale
 	var step: int = ceili(darkness * WALL_STEPS)
 	if step != _walls_at:
 		_walls_at = step

@@ -316,6 +316,11 @@ func _gate_open(c: Canvas) -> void:
 # --- The floor's edge ------------------------------------------------------------------------------------------------
 
 func _edges() -> void:
+	# The plain and the second ground that lie in large patches over the floor's tiles.
+	piece("floor/forest_fill_plain", Vector2i(32, 32), _fill.bind("Bakery warm dark",
+			[[5, 9], [21, 3], [13, 22], [27, 27]], "Earth dark"), false)
+	piece("floor/forest_fill_leaf", Vector2i(32, 32), _fill.bind("Earth dark",
+			[[4, 5], [17, 12], [26, 24], [9, 26], [23, 4]], "Earth shadow"), false)
 	piece("floor/forest_edge_front_1", Vector2i(32, 40), _edge_front_1)
 	piece("floor/forest_edge_front_2", Vector2i(32, 30), _edge_front_2)
 	piece("floor/forest_edge_front_3", Vector2i(32, 48), _edge_front_3)
@@ -329,6 +334,17 @@ func _edges() -> void:
 
 
 ## Broken soil under the floor: dark clods, a lip of trodden earth at the top and a few pale stones.
+## A flat ground with a few short flecks, repeating both ways.
+func _fill(c: Canvas, base: String, spots: Array, fleck: String) -> void:
+	c.grounded = false
+	c.repeat_x = true
+	c.repeat_y = true
+	c.patch(c.rect(Rect2(0, 0, 32, 32)), base)
+	for at: Array in spots:
+		c.dot(at[0], at[1], fleck)
+		c.dot(at[0] + 1, at[1], fleck)
+
+
 func _soil(c: Canvas, points: PackedVector2Array, stones: PackedVector2Array,
 		lip: bool = true) -> PackedByteArray:
 	c.grounded = false

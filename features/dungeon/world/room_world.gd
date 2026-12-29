@@ -1879,7 +1879,7 @@ func _add_ground_shadows() -> void:
 	var standing: Array[Node] = []
 	standing.append_array(_spots)
 	if _find != null:
-		standing.append_array(_find.get_pieces())
+		standing.append_array(_find.get_pieces().filter(func(piece: FindPiece) -> bool: return piece.casts_shadow))
 	# A centrepiece puts shadows under its own parts.
 	standing.append(_well)
 	standing.append_array(_layout.find_all(PlaceholderBillboard).filter(func(node: Node) -> bool:
@@ -1943,7 +1943,7 @@ func _build_walls_and_fog(blocks: Array[WallBlock], walls: Array[Rect2], floors:
 		for i: int in blocks.size():
 			if plan.inner.has(i) and minf(walls[i].size.x, walls[i].size.y) >= inner_walls.pillar_min_side - 0.001:
 				InnerWalls.round_off(blocks[i])
-		_pillar_sight.watch(_inner_walls, inner_walls.see_through)
+		_pillar_sight.watch(_inner_walls, inner_walls.see_through, _spots)
 	_fog.build(plan.patches, edge_fog, void_color)
 
 

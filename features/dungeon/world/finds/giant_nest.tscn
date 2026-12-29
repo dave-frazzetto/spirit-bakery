@@ -19,34 +19,37 @@ size = Vector3(0.3, 1, 0.5)
 script = ExtResource("find")
 
 [node name="Back" type="Node3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.7, 0, -0.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.7, 0, -0.12)
 script = ExtResource("piece")
 art = ExtResource("sunlit_nest_back")
 
 [node name="Egg" type="Node3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.35625, 0.375, -0.3)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.35625, 0.375, -0.05)
 script = ExtResource("piece")
 art = ExtResource("sunlit_nest_egg")
 
 [node name="Shiny" type="Node3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.1375, 0.375, -0.2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.1375, 0.375, 0.02)
 script = ExtResource("piece")
 art = ExtResource("sunlit_nest_shiny")
 
 [node name="Front" type="Node3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.7, 0, 0.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.7, 0, 0.12)
 script = ExtResource("piece")
 art = ExtResource("sunlit_nest_front")
+casts_shadow = false
 
 [node name="FeatherWest" type="Node3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.2, 0, 0.75)
 script = ExtResource("piece")
 art = ExtResource("sunlit_nest_feather_1")
+casts_shadow = false
 
 [node name="FeatherEast" type="Node3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.7, 0, -0.85)
 script = ExtResource("piece")
 art = ExtResource("sunlit_nest_feather_2")
+casts_shadow = false
 
 [node name="Solid" type="StaticBody3D" parent="."]
 collision_mask = 0

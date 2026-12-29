@@ -22,6 +22,9 @@ var _fight_cameras: Array[Vector3] = []
 var _fight_targets: Array[FightOcclusion.ActorBox] = []
 ## The rotation of the fight's cameras.
 var _fight_basis: Basis = Basis.IDENTITY
+## The gathering spots that may hide the witch while she explores, and those faded for it.
+var _spots: Array[GatheringSpot] = []
+var _covering: Array[GatheringSpot] = []
 
 
 func _init(owner: Node) -> void:
@@ -29,11 +32,14 @@ func _init(owner: Node) -> void:
 
 
 ## Watches the walls and columns of [param walls]; the last room's are dropped.
-func watch(walls: InnerWalls, settings: SeeThroughSettings) -> void:
+func watch(walls: InnerWalls, settings: SeeThroughSettings, spots: Array[GatheringSpot] = []) -> void:
 	clear()
-	if walls.get_units().is_empty() or settings == null:
+	if settings == null:
 		return
 	_settings = settings
+	_spots = spots.duplicate()
+	if walls.get_units().is_empty():
+		return
 	for unit: InnerWalls.Unit in walls.get_units():
 		for box: AABB in unit.boxes:
 			var candidate := FightOcclusion.Candidate.make(box)
@@ -51,6 +57,8 @@ func watch(walls: InnerWalls, settings: SeeThroughSettings) -> void:
 ## Brings everything back at once and forgets the room.
 func clear() -> void:
 	_fader.forget()
+	_spots = []
+	_covering = []
 	_meshes = []
 	_units = []
 	_applied.clear()
@@ -62,7 +70,7 @@ func clear() -> void:
 
 
 ## A fight is on: these [param targets] must stay in view from [param cameras] (and from wherever the camera is).
-## With cameras it is a depth fight: columns in the way leave completely.
+## A column in the way leaves completely, in a depth fight (with cameras) also one near the camera.
 func watch_fight(cameras: Array[Vector3], targets: Array[FightOcclusion.ActorBox],
 		basis: Basis = Basis.IDENTITY) -> void:
 	_fight_basis = basis
@@ -73,6 +81,11 @@ func watch_fight(cameras: Array[Vector3], targets: Array[FightOcclusion.ActorBox
 
 ## Back to what [method tick] is given.
 func end_fight() -> void:
+	# At once: the fight fades the spots itself, and must find them as drawn.
+	for spot: GatheringSpot in _covering:
+		if is_instance_valid(spot):
+			_fader.restore(spot, 0.0)
+	_covering = []
 	_fight_cameras = []
 	_fight_targets = []
 
@@ -80,12 +93,19 @@ func end_fight() -> void:
 ## Looks again when it is time. [param exploring_targets] is only called then, and only outside fights: it returns the
 ## boxes of what must stay in view.
 func tick(delta: float, camera: Transform3D, exploring_targets: Callable) -> void:
-	if _rule == null:
+	if _settings == null:
 		return
 	_wait -= delta
 	if _wait > 0.0:
 		return
 	_wait = _settings.check_seconds
+	var exploring: Array[FightOcclusion.ActorBox] = []
+	if _fight_targets.is_empty():
+		exploring = exploring_targets.call()
+		# The witch is the first of them.
+		_fade_covering_spots(exploring[0])
+	if _rule == null:
+		return
 	var cameras: Array[Vector3] = [camera.origin]
 	var bases: Array[Basis] = [camera.basis]
 	for at: Vector3 in _fight_cameras:
@@ -93,7 +113,7 @@ func tick(delta: float, camera: Transform3D, exploring_targets: Callable) -> voi
 		bases.append(_fight_basis)
 	var targets: Array[FightOcclusion.ActorBox] = _fight_targets
 	if targets.is_empty():
-		targets = exploring_targets.call()
+		targets = exploring
 	_rule.update(_settings.check_seconds, cameras, targets, bases)
 	_fader.set_camera_position(camera.origin)
 	var through: Dictionary[int, bool] = {}
@@ -105,10 +125,13 @@ func tick(delta: float, camera: Transform3D, exploring_targets: Callable) -> voi
 			front = maxf(front, target.feet.z)
 	for index: int in _meshes.size():
 		var alpha: float = _settings.alpha if through.has(index) else 1.0
-		# A depth fight (it has cameras): a column between them and the fighters is gone, not half there.
-		if front != -INF and _units[index].column \
-				and (through.has(index) or _units[index].foot.z > front - _settings.column_fight_margin):
+		# In a fight a column that hides a fighter is gone, not half there; in a depth fight (it has cameras) also one
+		# between them and the fighters.
+		if _units[index].column and not _fight_targets.is_empty() \
+				and (through.has(index) or front != -INF and _units[index].foot.z > front - _settings.column_fight_margin):
 			alpha = 0.0
+		if _units[index].back != null:
+			_units[index].back.visible = alpha >= 1.0
 		if is_equal_approx(alpha, _applied.get(index, 1.0)):
 			continue
 		if alpha < 1.0:
@@ -117,6 +140,25 @@ func tick(delta: float, camera: Transform3D, exploring_targets: Callable) -> voi
 		else:
 			_applied.erase(index)
 			_fader.restore(_meshes[index], _settings.fade_in_seconds)
+
+
+## A spot just in front of the witch, taller than she is, is drawn over her: it turns see-through.
+func _fade_covering_spots(witch: FightOcclusion.ActorBox) -> void:
+	for spot: GatheringSpot in _spots:
+		if not is_instance_valid(spot):
+			continue
+		var at: Vector3 = spot.global_position
+		var south: float = at.z - witch.feet.z
+		var covers: bool = spot.is_visible_in_tree() and south > 0.0 and south < spot.get_visual_height() * _settings.spot_reach \
+				and absf(at.x - witch.feet.x) < spot.get_shadow_width() * 0.5
+		if covers == _covering.has(spot):
+			continue
+		if covers:
+			_covering.append(spot)
+			_fader.fade_to(spot, _settings.spot_alpha, _settings.fade_out_seconds)
+		else:
+			_covering.erase(spot)
+			_fader.restore(spot, _settings.fade_in_seconds)
 
 
 func is_faded(node: Node3D) -> bool:

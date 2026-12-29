@@ -11,6 +11,9 @@
 script = ExtResource("set")
 pieces = Array[ExtResource("art")]([ExtResource("caves_mushrooms_1"), ExtResource("caves_mushrooms_2")])
 stones = Array[ExtResource("art")]([ExtResource("caves_pebbles_1"), ExtResource("caves_pebbles_2")])
-groups_per_10_square_metres = 0.6
 stone_chance = 0.6
 sway_pixels = 0.5
+groups_per_10_square_metres = 0.4
+group_size = Vector2i(2, 5)
+group_spacing = 3.0
+edge_share = 0.8
