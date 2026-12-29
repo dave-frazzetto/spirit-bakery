@@ -22,10 +22,15 @@ const PIXELS_PER_METRE := 32.0
 static var _materials: Dictionary[Texture2D, StandardMaterial3D] = {}
 static var _meshes: Dictionary[Texture2D, QuadMesh] = {}
 
+## How far behind its thing's origin the middle lies, in metres.
+var _back: float = 0.0
+
 
 ## Puts a shadow under [param thing], in the drawn size closest to [param width_m] (0: the width of a
-## [PlaceholderBillboard]'s art). A thing has one: calling again only changes its size.
-static func attach(thing: Node3D, width_m: float = 0.0) -> GroundShadow:
+## [PlaceholderBillboard]'s art), its middle [param back_m] metres behind the thing's origin: a wide round thing touches
+## the ground with its front edge there, and floats over a shadow that reaches out in front of it. A thing has one
+## shadow: calling again only changes its size and place.
+static func attach(thing: Node3D, width_m: float = 0.0, back_m: float = 0.0) -> GroundShadow:
 	if thing == null:
 		return null
 	var width: float = width_m
@@ -40,6 +45,7 @@ static func attach(thing: Node3D, width_m: float = 0.0) -> GroundShadow:
 		shadow.top_level = true
 		thing.add_child(shadow, false, Node.INTERNAL_MODE_BACK)
 	shadow._set_texture(texture_for(width))
+	shadow._back = back_m
 	shadow._follow()
 	return shadow
 
@@ -87,7 +93,7 @@ func _follow() -> void:
 	var billboard := thing as PlaceholderBillboard
 	visible = billboard == null or not billboard.is_dead()
 	var at: Vector3 = thing.global_position
-	global_position = Vector3(at.x, HEIGHT, at.z)
+	global_position = Vector3(at.x, HEIGHT, at.z - _back)
 
 
 static func _mesh_of(texture: Texture2D) -> QuadMesh:

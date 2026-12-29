@@ -213,7 +213,13 @@ Shared 2.5D room pieces.
 
 ### Glows, shadows and effects
 
-- `GroundShadow.attach(thing, width_m)` lays a hard-edged drawn shadow under a thing; opt-in, only the dungeon uses it.
+- `GroundShadow.attach(thing, width_m, back_m)` lays a hard-edged drawn shadow under a thing; opt-in, only the dungeon uses it.
+- `back_m` moves it behind the foot: a wide round thing floats over a shadow that reaches out in front of it.
+- `InteractionStar` is the white star that says "you can use this" (ADR
+  `usable-things-carry-one-white-star-that-flashes-now-and-then`).
+- Put it under a `PlaceholderBillboard`, or anywhere at the thing's upper right corner, and set `usable`.
+- `nudge_px` moves one star. Its look, place and timing are `data/world/interaction_star.tres` (`InteractionStarSettings`).
+- A `WorldDoor` has its own star: out while locked, never there with `shows_star` off.
 - `GlowSprite` is the halo and optional floor pool of a glowing thing.
 - Its look is a `GlowLook` in `data/dungeon/scenery/glows/`: stepped pixel strips, flicker or pulse, and no light.
 - ADR `glows-are-stepped-additive-sprites-that-skip-shielded-drawings`.

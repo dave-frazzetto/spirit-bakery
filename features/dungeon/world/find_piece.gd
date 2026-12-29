@@ -33,6 +33,11 @@ func get_shadow_width() -> float:
 	return art.size_metres().x if art != null else 0.0
 
 
+## How far behind its foot the middle of that shadow lies, in metres.
+func get_shadow_back() -> float:
+	return art.shadow_back_metres() if art != null else 0.0
+
+
 func _build() -> void:
 	if _mesh != null:
 		_mesh.free()

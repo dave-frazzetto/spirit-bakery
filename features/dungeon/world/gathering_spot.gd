@@ -8,6 +8,8 @@ extends Node3D
 ## reacts to a press, [GatherFxSettings]) comes from its [member decoration]. [method play_reaction] shakes it and, on
 ## its last press only, poofs it away (ADR gather-reactions-per-spot-kind-grant-when-the-animation-ends-flush-on-every-exit).
 
+const STAR_SCENE: PackedScene = preload("res://core/world/interaction_star.tscn")
+
 ## Name written on the prop ("bush", "tree", "barrel").
 @export var label_text: String = "bush":
 	set(value):
@@ -45,6 +47,7 @@ extends Node3D
 
 var _state: GatherSpotState
 var _visual: PlaceholderBillboard
+var _star: InteractionStar
 var _area: Area3D
 var _body: StaticBody3D
 ## The running reaction (shake, vanish); the spot's own tween, never the billboard's.
@@ -60,6 +63,8 @@ func _ready() -> void:
 	_visual.eyes = false
 	_visual.label_font_size = 56
 	add_child(_visual, false, Node.INTERNAL_MODE_FRONT)
+	_star = STAR_SCENE.instantiate() as InteractionStar
+	_visual.add_child(_star)
 	var body := StaticBody3D.new()
 	_body = body
 	body.collision_layer = WorldLayers.SOLID
@@ -112,6 +117,12 @@ func get_art() -> SceneryArt:
 ## Width of the shadow under it, in metres.
 func get_shadow_width() -> float:
 	return _visual.block_size.x if _visual != null else block_size.x
+
+
+## How far behind its foot the middle of that shadow lies, in metres.
+func get_shadow_back() -> float:
+	var art: SceneryArt = get_art()
+	return art.shadow_back_metres() if art != null else 0.0
 
 
 ## Height of the drawn block in metres (where the particles start).
@@ -203,6 +214,7 @@ func _refresh() -> void:
 	# No name on the prop: the icons show in the interact prompt when the witch is close.
 	var gone: bool = _state.is_depleted()
 	_visual.label_text = ""
+	_star.usable = not gone
 	if _body != null:
 		_body.set_deferred(&"collision_layer", 0 if gone else WorldLayers.SOLID)
 	if not _vanishing:

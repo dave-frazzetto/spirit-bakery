@@ -3,7 +3,7 @@ extends Node3D
 ## The bakery's cauldron standing in the room (PRD spell-book-planning FR-1): the animated 2D [Cauldron] (fire, glowing
 ## brew, rising bubbles) drawn live into a viewport and shown on a flat billboard, like every actor and prop of the game.
 ## Hot (tonight's baking is still to do) it bubbles and lights the room green; cold (today's baking done) it stands dull
-## and still with a note floating over it ([method set_note]). [method set_hint] adds a soft golden pulsing halo that
+## and still, without its [InteractionStar], with a note floating over it ([method set_note]). [method set_hint] adds a soft golden pulsing halo that
 ## points the player at it. Pure presentation: the bakery calls [method set_hot]; it reads no game state.
 
 ## Lit (hot) or cold.
@@ -32,6 +32,7 @@ var _hint_material: StandardMaterial3D
 @onready var _hint_glow: PlaceholderBillboard = %HintGlow
 @onready var _billboard: PlaceholderBillboard = %Billboard
 @onready var _light: OmniLight3D = %Light
+@onready var _star: InteractionStar = %Star
 @onready var _note: Label3D = %Note
 
 
@@ -95,6 +96,7 @@ func _refresh() -> void:
 		return
 	_art.set_hot(hot)
 	_light.visible = hot
+	_star.usable = hot
 	_hint_glow.visible = _hint_on
 	_note.visible = not _note_text.is_empty()
 	_note.text = _note_text

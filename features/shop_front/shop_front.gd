@@ -162,6 +162,8 @@ class BubbleAnchor:
 @onready var _tables_root: Node3D = %CafeTables
 @onready var _espresso_machine: Node3D = %EspressoMachine
 @onready var _espresso_spot: WorldSpot = %EspressoSpot
+@onready var _sign_star: InteractionStar = %SignStar
+@onready var _espresso_star: InteractionStar = %EspressoStar
 @onready var _espresso: EspressoGame = %EspressoGame
 @onready var _tour: GuidedTour = %GuidedTour
 
@@ -231,6 +233,7 @@ func _process(delta: float) -> void:
 	_place_bubbles()
 	_place_hands()
 	_check_interactions()
+	_refresh_stars()
 
 
 ## A click (or a tap) on a tray the witch can reach uses it, like the interact key there.
@@ -1094,6 +1097,16 @@ func _set_interaction(choice: WorldInteraction) -> void:
 	var shown: bool = choice != null and not choice.text.is_empty() \
 			and (choice.verb.is_empty() or not InputMode.is_touch()) and not _camera.is_position_behind(choice.at)
 	_hud.show_prompt(choice.text if shown else "", _camera.unproject_position(choice.at) if shown else Vector2.ZERO)
+
+
+## The cafe's only stars: the sign while the shop can open, and in the shift each tray and the espresso machine while the
+## witch's hands could use it. Guests and tables have none, their bubbles say what they want.
+func _refresh_stars() -> void:
+	var running: bool = is_session_running()
+	_sign_star.usable = can_open()
+	_espresso_star.usable = running and (session.has_free_hand() or session.holds_drink())
+	for tray: PastryTray in _trays.trays():
+		tray.set_usable(running and _tray_option(tray).action.is_valid())
 
 
 ## The nearest thing the witch can use (or read) where she stands.

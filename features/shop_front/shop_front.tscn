@@ -19,6 +19,7 @@
 [ext_resource type="PackedScene" path="res://features/shop_front/espresso/espresso_game.tscn" id="17"]
 [ext_resource type="PackedScene" path="res://core/ui/guided_tour/guided_tour.tscn" id="18"]
 [ext_resource type="Script" uid="uid://dl8e06apbvgd8" path="res://core/ui/world_text.gd" id="world_text"]
+[ext_resource type="PackedScene" path="res://core/world/interaction_star.tscn" id="star"]
 
 [sub_resource type="Environment" id="env"]
 background_mode = 1
@@ -147,6 +148,7 @@ width = 4.6
 [node name="KitchenDoor" parent="Room" unique_id=463343641 instance=ExtResource("10")]
 unique_name_in_owner = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 0, -5.4)
+shows_star = false
 
 [node name="Doormat" type="MeshInstance3D" parent="Room" unique_id=2136593066]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.8, 0.01, 5)
@@ -166,6 +168,10 @@ outline_modulate = Color(0.08, 0.04, 0.03, 1)
 text = "CLOSED"
 outline_size = 8
 script = ExtResource("world_text")
+
+[node name="SignStar" parent="Room" instance=ExtResource("star")]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.85, 1.7, -1.5)
 
 [node name="Props" type="Node3D" parent="Room" unique_id=1134992982]
 
@@ -239,6 +245,9 @@ eyes = false
 decoration = 6
 label_text = "Espresso"
 label_font_size = 48
+
+[node name="EspressoStar" parent="Room/EspressoMachine" instance=ExtResource("star")]
+unique_name_in_owner = true
 
 [node name="CafeTables" type="Node3D" parent="Room" unique_id=15990530]
 unique_name_in_owner = true

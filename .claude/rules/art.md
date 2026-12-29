@@ -52,7 +52,7 @@ ADR `scenery-wears-the-muted-ramps-and-vivid-colours-are-kept-for-what-matters`.
 ADR `red-marks-the-parasite-and-danger-green-is-the-brew-purple-and-white-are-the-witch-s`. Red (the palette's
 "Parasite red") is the parasite and danger: jinx, Substance, Spore, Poison, a meter's bad range; attack cards share the ramp.
 Green is every cauldron's brew and a meter's good zone, and not a bad colour. Purple and white are the witch's, her magic
-included. Never blend or overlay red on green (it goes brown): keep hard edges.
+included, and mean friendly and usable ("The star" below). Never blend or overlay red on green (it goes brown): keep hard edges.
 
 ## Dungeon art
 
@@ -140,6 +140,18 @@ closed). Copy them; never draw it anew, stretch it or turn it.
 - The eyes drawn before this rule (narrow slits, 5 and 7 pixels) are replaced when the blink is built. The Abyss Devourer's
   giant eye keeps this shape and its sideways blink, in its own colours.
 
+## The star: "you can use this"
+
+ADR `usable-things-carry-one-white-star-that-flashes-now-and-then`. Everything the witch can use carries the same small white
+star at its upper right, and nothing else does. The exact pixels are in `concept_art/interaction_star/interaction_star.txt` (with palette
+names) and one picture each. Never draw it anew, stretch it or turn it.
+
+- **At rest** the small star (9x9 with its rim) always shows, without a glow.
+- **Flash:** every 1.6 to 3 seconds, each star at its own moment, the full star (13x13) for about 0.22 s, with a pale purple
+  diamond glow in two hard steps.
+- **Out** once the thing is used up or cannot be used now, and for the whole of a fight.
+- **Not on** dungeon gates (they glow yellow), decorations, walk-in finds or the cafe's guests.
+
 ## Sizes and places
 
 Sizes are one frame, in pixels. The report is the truth, not this table:
@@ -160,6 +172,7 @@ set, and whose it is.
 | Bird | 48x28, 4 frames, one drawing per direction | `assets/art/dungeon/birds/` | its `SceneryArt` |
 | Ground shadow | 16x6, 24x8, 32x12, 56x18, 80x24 | `assets/art/dungeon/shadows/` | `core/world/ground_shadow.gd` |
 | Glow | see the report; a strip of frames, small to large | `assets/art/dungeon/glow/` | `halo` / `pool` of its `GlowLook` |
+| The star | 9x9, 13x13, glow 21x21 | `assets/art/world/` | `data/world/interaction_star.tres` |
 | Dungeon prop | see the report | `assets/art/dungeon/props/` | `art` of its `CosmeticProp` |
 | Gathering spot, room feature | see the report | `assets/art/dungeon/{spots,features}/` | its scene |
 | Walking character | 24x32, feet on the bottom row | `assets/art/characters/<id>/` | `tools/art/character_frames` |
@@ -186,6 +199,7 @@ Open these pictures, enlarged, before every drawing:
 - Obi: `concept_art/characters/obi/obi-A.png`, 64x80. That is portrait size, not his size in the room.
 - An enemy: `assets/art/enemies/strange_creature/strange_creature.png`, 40x56.
 - The parasite's eye: `concept_art/parasite_eye/`, exact pixels to copy.
+- The star on usable things: `concept_art/interaction_star/`, exact pixels to copy.
 
 What they share: a dark one-pixel outline all round, rounded shapes, three or four shades of one ramp per material with a
 light edge on the upper left, big plain areas, few details, a readable outline at true size.
