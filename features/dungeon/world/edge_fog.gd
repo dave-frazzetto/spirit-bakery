@@ -14,16 +14,19 @@ func _init() -> void:
 	top_level = true
 
 
-## Replaces the fog with [param patches]: the far ones, and the open ones (near, left, right) where the settings give
-## them any.
+## Replaces the fog with [param patches]: the far ones, and those at the left and right where the settings give them any
+## (in the same draw call when both look alike). Never the near ones.
 func build(patches: Array[EdgeFogPlan.Patch], settings: EdgeFogSettings, void_color: Color) -> void:
 	clear()
 	if settings == null:
 		return
-	_add_batch(&"Sheets", patches.filter(func(patch: EdgeFogPlan.Patch) -> bool: return not patch.open),
-			settings, void_color, settings.feather, settings.density)
-	_add_batch(&"OpenSheets", patches.filter(func(patch: EdgeFogPlan.Patch) -> bool: return patch.open),
-			settings, void_color, settings.open_feather, settings.open_density)
+	var far: Array = patches.filter(func(patch: EdgeFogPlan.Patch) -> bool: return patch.side == EdgeFogPlan.Place.FAR)
+	var sides: Array = patches.filter(func(patch: EdgeFogPlan.Patch) -> bool: return patch.side == EdgeFogPlan.Place.SIDE)
+	if is_equal_approx(settings.side_feather, settings.feather) and is_equal_approx(settings.side_density, settings.density):
+		_add_batch(&"Sheets", far + sides, settings, void_color, settings.feather, settings.density)
+		return
+	_add_batch(&"Sheets", far, settings, void_color, settings.feather, settings.density)
+	_add_batch(&"SideSheets", sides, settings, void_color, settings.side_feather, settings.side_density)
 
 
 func _add_batch(batch_name: StringName, patches: Array, settings: EdgeFogSettings, void_color: Color, reach: float,

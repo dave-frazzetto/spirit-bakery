@@ -45,7 +45,7 @@ func build(context: SceneryContext) -> void:
 		return
 	var plants: Array[SceneryArt] = _low(rules.pieces)
 	var stones: Array[SceneryArt] = _low(rules.stones)
-	_placements = ClusterPlan.plan(context.floors, _blocked(context), _clear_circles(context), rules, plants.size(),
+	_placements = ClusterPlan.plan(context.floors, _blocked(context), clear_circles(context), rules, plants.size(),
 			stones.size(), context.seed_value)
 	if _placements.is_empty():
 		return
@@ -204,7 +204,12 @@ static func _sheet(art: SceneryArt) -> Texture2D:
 
 ## Walls, and the way in front of each door.
 static func _blocked(context: SceneryContext) -> Array[Rect2]:
-	var blocked: Array[Rect2] = context.walls.duplicate()
+	return context.walls + ways_and_finds(context)
+
+
+## The way in front of each door, and the walk-in finds.
+static func ways_and_finds(context: SceneryContext) -> Array[Rect2]:
+	var blocked: Array[Rect2] = []
 	for door: ExitDoor in context.doors:
 		blocked.append(door.plug_rect().grow(DOOR_CLEAR))
 	if context.layout != null:
@@ -213,7 +218,8 @@ static func _blocked(context: SceneryContext) -> Array[Rect2]:
 	return blocked
 
 
-static func _clear_circles(context: SceneryContext) -> Array[Vector3]:
+## What a small drawing keeps clear of: spawn, spots, enemies, features and props (x, z, radius).
+static func clear_circles(context: SceneryContext) -> Array[Vector3]:
 	var circles: Array[Vector3] = [Vector3(context.spawn.x, context.spawn.y, SPAWN_CLEAR)]
 	for spot: GatheringSpot in context.spots:
 		circles.append(_circle(spot, SPOT_CLEAR))

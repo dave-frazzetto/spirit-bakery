@@ -136,10 +136,12 @@ keep clear of it; in a fight it leaves with the decorations and formations ignor
 
 ADR `dungeon-scenery-is-flat-pixel-drawings-on-the-3d-ground-with-the-walls-kept-as-invisible-collision`. The ground is
 3D, everything on it a flat drawing. Walls (`WallBlock`) are still authored and still stop the witch. A wall at the
-floor's edge is not drawn (`drawn = false`). On the far side dark **fog** lies over it and fades out over the floor, never
-out over the pit; on the near side and at the left and right the floor ends at the drop (`logic/EdgeFogPlan`,
-`world/EdgeFog`, `data/dungeon/scenery/edge_fog_settings.tres`: reach, density, wisps, and `open_feather` /
-`open_density` for the open sides, 0 = none there).
+floor's edge is not drawn (`drawn = false`). On the far side **fog** in the void's colour lies over it and fades out over the
+floor, never out over the pit; on the near side the floor ends at the drop. The left and right go by the biome
+(`side_feather`, `side_density`): in the forest and the caves (`data/dungeon/scenery/edge_fog_settings.tres`) they sink into
+the same black fog, in the sunlit depths and the boss room (`pale_edge_fog.tres`, 0) they end at the drop too. Rules:
+`logic/EdgeFogPlan` (a wall is `FAR`, `SIDE` or `NEAR`; the side fog comes down to the near corners); drawing:
+`world/EdgeFog`, one draw call while far and side fog look alike.
 
 **The floor edge** (`logic/FloorEdgePlan`, `world/FloorEdge`; drawings and spacing in the biome's `FloorTileSet`): below
 the near and side borders of the floor hang seeded pieces (front ones side by side, side ones with their inner side held
@@ -149,7 +151,10 @@ a row of teeth; they stand in uneven bunches. Past the near and side
 borders the floor's own drawing runs out in a ragged lip with a dark outline and a lighter rim (`edge_lip_near`,
 `edge_lip_side`; `FloorEdgePlan.lip_widths`, `FloorEdge.lay_lip`), only to look at. On the edge
 walls' strip, which the witch cannot enter, stand small plants and stones with ground shadows; they are fight
-decoration. Nothing hangs in front of a gate in use. A wall
+decoration. **With side fog** only the near side has a lip and hanging pieces, darkening towards the fogged corners (the
+fog's sheet ends at the border, so they would be a bright rim beyond it), and a few of the same plants and stones stand along
+the left, right and far side at the fog's inner edge, sticking out of it onto the floor (`FloorEdgePlan.through_fog`;
+`plant_spacing`, `plant_chance`, `plant_inward` of the fog settings), clear of doors, spots, enemies and props. Nothing hangs in front of a gate in use. A wall
 with floor on every side (a pillar, the wall between two joined sections) is drawn as flat pieces, see "Low walls and
 giant columns" below. Doors are **gates**
 (`world/GateView`): each biome names a `GateSet` (closed, open, glow, `data/dungeon/scenery/gates/`; the boss room takes the
@@ -164,7 +169,7 @@ check reject any other).
 biome's `FloorTileSet` (`data/dungeon/scenery/floor/tiles_{forest,caves,sunlit,boss}.tres`), seeded from the floor's shape:
 a room takes one group and `tiles_per_room` of its 1 m tiles; over them lie hard-edged patches of other ground (`patch_a`,
 `patch_b`: two darker or lighter earths in the forest, pale blue stone in the caves, light moss and soil in the sunlit depths), small single drawings (`overlays`, never
-two side by side) and slanting light shafts blended over it all. Of the squares the parasite takes, `infection_share` shows
+two side by side) and light shafts slanting from the top left (`shaft_slant` below 0) blended over it all. Of the squares the parasite takes, `infection_share` shows
 an infected tile. With nothing drawn the floor is the flagstones.
 
 **Unlit, with a brightness.** Floor, gates and walls show their own colours whatever the light. What dims them is the

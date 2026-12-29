@@ -37,8 +37,9 @@ extends Resource
 @export_range(2.0, 30.0, 0.5) var shaft_spacing: float = 7.0
 ## Width of a band in tiles.
 @export_range(2, 8) var shaft_width: int = 2
-## How far a band moves towards -x for each metre it runs towards the camera (0 = straight down the screen).
-@export_range(-2.0, 2.0, 0.05) var shaft_slant: float = 0.7
+## How far a band moves towards -x for each metre it runs towards the camera (0 = straight down the screen). Below 0 it
+## comes from the top left, as all light does.
+@export_range(-2.0, 2.0, 0.05) var shaft_slant: float = -0.7
 ## Share of the bands that are lit.
 @export_range(0.0, 1.0, 0.05) var shaft_share: float = 0.8
 
@@ -48,7 +49,8 @@ extends Resource
 
 @export_group("Floor edge")
 ## What hangs below the floor where it ends at the drop ([FloorEdge]), 32 pixels wide: on the near side, on the left and
-## right sides (each side its own drawing, never turned) and at the two near corners.
+## right sides (each side its own drawing, never turned) and at the two near corners. Side and corner ones show only in a
+## biome whose sides have no fog ([member EdgeFogSettings.side_density]).
 @export var edge_front: Array[SceneryArt] = []
 @export var edge_left: Array[SceneryArt] = []
 @export var edge_right: Array[SceneryArt] = []

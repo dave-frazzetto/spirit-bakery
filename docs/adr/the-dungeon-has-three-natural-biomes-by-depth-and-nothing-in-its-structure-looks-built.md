@@ -37,7 +37,10 @@ wants the direction of Cult of the Lamb (flat drawings, dense scenery) and a dun
   made is decoration or a find. No Japanese shrine look.
 - **Solids are flat drawings, not textured boxes:** low walls are rows of upright pieces, one every 0.5 m where a wall runs
   away from the camera; a giant column is a tall drawing with a second one behind it, and looks round.
-- **The far floor edge gets a low wall row;** near and side edges are open with hanging pieces. Low walls turn
+- **The far floor edge gets a low wall row;** what the other edges look like goes by the biome
+  (amended 2026-12-29, owner). In the forest and the caves the left, right and far edges sink into black fog, as before this
+  look, with a few plants, roots and stones sticking out of it onto the floor; only the near edge is open with hanging pieces. In
+  the sunlit depths and the boss room near and side edges are open. Low walls turn
   see-through while exploring when they hide the witch, an enemy, a spot or a door.
 - **In a fight every decoration fades out completely** (shadow and glow too, and the enemies not fighting), so the fight
   is readable; floor, edge, background, low walls, columns, gates, pentagram and flat growths stay.
