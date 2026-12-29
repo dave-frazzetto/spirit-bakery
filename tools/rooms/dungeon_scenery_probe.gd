@@ -308,13 +308,11 @@ func _part_misc() -> void:
 	await host.shot("prologue")
 
 	var worst: float = 0.0
-	var patches: int = 0
 	for other: Array in _rooms_of(RUN_SEED):
 		var from: int = Time.get_ticks_usec()
 		if _load_room(world, other):
 			worst = maxf(worst, (Time.get_ticks_usec() - from) / 1000.0)
-			patches = maxi(patches, world.get_edge_fog().patch_count())
-	print("build and load of each room: worst %.1f ms, most fog patches %d" % [worst, patches])
+	print("build and load of each room: worst %.1f ms" % worst)
 	SceneRouter.goto(&"bakery")
 	await _seconds(1.5)
 	await host.shot("bakery")

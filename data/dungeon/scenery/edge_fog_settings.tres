@@ -4,7 +4,3 @@
 
 [resource]
 script = ExtResource("1")
-feather = 1.1
-density = 1.0
-side_feather = 1.1
-side_density = 1.0

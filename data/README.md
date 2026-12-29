@@ -105,8 +105,8 @@ room sections in [dungeon/sections/README.md](dungeon/sections/README.md).
 - `dungeon/scenery/` holds the dungeon's drawings, one `SceneryArt` per piece (clean and infected), and the sets a biome
   names: `floor/tiles_*.tres` (tiles, patches, edge, light shafts), `*/*_walls.tres`, `*/*_clusters.tres`, `gates/`, `glows/`.
 - `dungeon/props/` has one `CosmeticProp` per decoration and `prop_library.tres`.
-- `dungeon/scenery/edge_fog_settings.tres` is the black fog of the forest and the caves: over the far, left and
-  right edges and unused doors, and the plants that stick out of it.
+- `dungeon/scenery/edge_fog_settings.tres` is the black fog of the forest and the caves over the far, left and
+  right edges: its reach over floor and pit, layers, wisps, and the plants that stick out of it.
 - `night_shift/pastry_time_settings.tres` holds the default bake, drain and jinx grace, feedback and sounds.
 - It also holds the song stems and the jingle.
 - `night_shift/` also holds tour steps.

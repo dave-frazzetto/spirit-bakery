@@ -1938,24 +1938,31 @@ func _build_walls_and_fog(blocks: Array[WallBlock], walls: Array[Rect2], floors:
 		if not door.has_gate():
 			walls.append(door.plug_rect())
 	var void_color: Color = abyss_look.void_color if abyss_look != null else AbyssLook.new().void_color
-	var plan: EdgeFogPlan.Plan = EdgeFogPlan.plan(walls, floors, edge_fog.feather, edge_fog.side_feather)
+	var inner_at: PackedInt32Array = EdgeFogPlan.inner_walls(walls, floors)
 	# Edge walls vanish under the fog; over the inner ones (floor all round) stand their drawings.
 	var inner: Array[Rect2] = []
 	for i: int in blocks.size():
-		var is_inner: bool = plan.inner.has(i)
+		var is_inner: bool = inner_at.has(i)
 		blocks[i].drawn = is_inner and inner_walls == null
 		if is_inner:
 			inner.append(walls[i])
 	if _scenery_context != null:
 		_scenery_context.inner_walls = inner
 	if inner_walls != null:
-		var far: Array[Rect2] = InnerWallPlan.far_walls(walls, plan.inner, floors)
+		var far: Array[Rect2] = InnerWallPlan.far_walls(walls, inner_at, floors)
 		_inner_walls.build(inner, inner_walls, _scenery_seed, far, _scenery_context)
 		for i: int in blocks.size():
-			if plan.inner.has(i) and minf(walls[i].size.x, walls[i].size.y) >= inner_walls.pillar_min_side - 0.001:
+			if inner_at.has(i) and minf(walls[i].size.x, walls[i].size.y) >= inner_walls.pillar_min_side - 0.001:
 				InnerWalls.round_off(blocks[i])
 		_pillar_sight.watch(_inner_walls, inner_walls.see_through, _spots, _fader.is_faded)
-	_fog.build(plan.patches, edge_fog, void_color)
+	var gates: Array[Rect2] = []
+	for door: ExitDoor in _doors:
+		if door.has_gate():
+			gates.append(door.plug_rect())
+	var sides: Array[FloorEdgePlan.Edge] = [FloorEdgePlan.Edge.FAR]
+	if edge_fog.has_side_fog():
+		sides.append_array([FloorEdgePlan.Edge.LEFT, FloorEdgePlan.Edge.RIGHT])
+	_fog.build(FloorEdgePlan.runs(floors, gates, sides), floors, edge_fog, void_color)
 
 
 ## The flagstone patches laid over the floor (cracks) belong to the flagstone look: hidden while drawn tiles are the
