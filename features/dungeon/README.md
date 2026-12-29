@@ -272,7 +272,7 @@ children (one spot per ingredient kind, rounded up to a multiple of 3; three pre
 through the story flag `obi_strange_creature_seen`). Every dungeon fight hands the combat overlay its story context
 (`CombatScene.KEY_STORY_CONTEXT`), so combat announces `sequence_linked`: the first time the witch links two cards the
 beat `obi_first_sequence` plays (story flag `first_sequence_seen`, not in the prologue). That tip is the first
-combat onboarding; the Moonlight meter's reveal is the second (see "Bones and the shop").
+combat onboarding; the Moonlight meter's reveal and the first locked Moonlight come next (see "Bones and the shop").
 
 Winning that fight the first time frees Obi's friend: the beat `data/story/obi_friend_freed.tres` (trigger `fight_won`)
 names a `StoryBeat.stage_prop`, and the host stages it where the guard stood (`world/freed_friend.tscn`, through
@@ -482,9 +482,10 @@ tunables are exports on that scene. The level-up offers wait until the bones lan
 Moonlight onboarding (ADR `moonlight-meter-is-revealed-once-per-save-by-a-flag-the-dungeon-host-reads`, PRD `new-moonlight-meter` FR-12): while the story flag `moonlight_meter_revealed` is unset (`MoonlightOnboarding`, `core/onboarding/`), `DungeonRun._make_offer` returns the fixed list of `data/dungeon/moonlight_first_offer.tres` (Dream Shield, Moonstruck Glance, Alarm Clock) for the first offer of a run (`levels_offered == 0`; inactive cards filtered, empty falls back to the random offer), shown through `RewardPicker` / `LevelReveal` with `skippable = false` (no Skip, no Reroll; the Keen Eye reroll handler does nothing while forced). The same helper covers new offers, the resume of an offer on screen, a pending offer recomputed on resume and the debug +1 level / +10 bones. `_start_combat` passes `MoonlightOnboarding.meter_mode(run.deck, is_prologue())` as the combat payload key `KEY_METER`.
 So the meter is hidden in every dungeon fight, the prologue included, until the first non-prologue fight whose run deck holds
 a Moonlight card plays the reveal: the meter grows upward with sparkles while input is blocked, then Obi's lines through the
-`moonlight_revealed` trigger (+1 per card incl. replays, only so much room, a Spend card locks what it pays while it stays in
-the sequence, a break frees the locked room, the end of the turn empties it), then the flag is set, so a quit mid-reveal
-replays it.
+`moonlight_revealed` trigger (+1 per card incl. replays, only so much room, a Spend card pays from the glowing part, the end of
+the turn empties it), then the flag is set, so a quit mid-reveal replays it. Locking and freeing are taught when they happen:
+the first play that really locks Moonlight fires `moonlight_spent`, and the beat `obi_first_moonlight_spent` has the witch ask
+and Obi answer (story flag `first_moonlight_spent_seen`, not in the prologue).
 
 Fights give no offers themselves; only Obi's levels do.
 

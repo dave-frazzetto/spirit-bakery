@@ -44,8 +44,8 @@ const KEY_STAGE := &"combat_stage"
 const KEY_CAMERA_MOTION_DISABLED := &"combat_camera_motion_disabled"
 const KEY_FLIGHT_SETTINGS := &"combat_flight_settings"
 ## Payload key (Dictionary, the host's story context: [StoryTriggers] keys): when present, a play that links a
-## card to the previous one announces [constant StoryTriggers.SEQUENCE_LINKED] to the StoryDirector with it, and
-## input waits for its beats (Obi's sequence tip).
+## card to the previous one announces [constant StoryTriggers.SEQUENCE_LINKED] to the StoryDirector with it, a play
+## that locks Moonlight announces [constant StoryTriggers.MOONLIGHT_SPENT] after it, and input waits for their beats.
 ## Absent (tests, combat test, debug): combat fires nothing.
 const KEY_STORY_CONTEXT := &"combat_story_context"
 ## Payload key (int, a [enum MoonlightOnboarding.Mode]): whether the Moonlight meter is shown (VISIBLE = 0), hidden
@@ -262,6 +262,8 @@ var _moonlight_reveal: MoonlightReveal
 var _announces_story: bool = false
 ## The batch being played back linked a card to the one before it.
 var _sequence_linked: bool = false
+## The batch being played back locked Moonlight (a paid Spend card or Moon-phase link).
+var _moonlight_spent: bool = false
 ## Obi's Paw button (null without the star), placed by Obi each frame.
 var _paw_button: PawButton
 
@@ -1574,9 +1576,7 @@ func _present(events: Array[CombatEvent], hold_busy: bool = false) -> void:
 	_playing_index = -1
 	_sequence_column.highlight(null)
 	_refresh_all()
-	if _sequence_linked:
-		_sequence_linked = false
-		await _announce_sequence_linked()
+	await _announce_play()
 	if hold_busy and not _engine.is_over():
 		return
 	await _settle_camera()
@@ -1589,12 +1589,21 @@ func _present(events: Array[CombatEvent], hold_busy: bool = false) -> void:
 		await _finish_fight()
 
 
-## A linked play: announces it to the StoryDirector (Obi's once-per-game sequence tip is a beat); input stays
-## blocked while its beats play. Nothing when the payload had no story context or the fight is over.
-func _announce_sequence_linked() -> void:
+## What the play just shown did, announced to the StoryDirector one after the other: it linked (Obi's sequence tip),
+## then it locked Moonlight (the witch asks about the silver). Input stays blocked while the beats play. Nothing when
+## the payload had no story context or the fight is over.
+func _announce_play() -> void:
+	var linked: bool = _sequence_linked
+	var spent: bool = _moonlight_spent
+	_sequence_linked = false
+	_moonlight_spent = false
 	if not _announces_story or _engine.is_over():
 		return
-	await StoryDirector.fire(StoryTriggers.SEQUENCE_LINKED, _story_context)
+	if linked:
+		await StoryDirector.fire(StoryTriggers.SEQUENCE_LINKED, _story_context)
+	# The player may have left for the main menu during the first dialogue; a hidden meter has no silver to talk about.
+	if spent and is_inside_tree() and not _moonlight_meter.is_concealed():
+		await StoryDirector.fire(StoryTriggers.MOONLIGHT_SPENT, _story_context)
 
 
 ## Input opens only with the camera exactly at home: waits for a running home ease, then snaps home and clears any
@@ -1641,10 +1650,12 @@ func _shot(event: CombatEvent) -> void:
 
 
 func _play_event(event: CombatEvent) -> void:
-	# A linking play that also ended the turn: Obi talks before the enemies act.
-	if _sequence_linked and (event.type == CombatEvent.Type.TURN_AUTO_ENDED or event.type == CombatEvent.Type.ENEMY_TURN_STARTED):
-		_sequence_linked = false
-		await _announce_sequence_linked()
+	# A play that also ended the turn: its lines come before the enemies act (and before the silver frees).
+	if event.type == CombatEvent.Type.TURN_AUTO_ENDED or event.type == CombatEvent.Type.ENEMY_TURN_STARTED:
+		await _announce_play()
+	# The event carries the total, also when room frees: only more than before is a payment.
+	if event.type == CombatEvent.Type.MOONLIGHT_LOCKED and event.amount > _state.moonlight_locked:
+		_moonlight_spent = true
 	_state.apply(event)
 	var popup_time: float = _beat() * popup_beats
 	var target_view: CombatantView = _views.get(event.target) if event.target != null else null
