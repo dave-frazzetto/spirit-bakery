@@ -16,12 +16,14 @@ func _init() -> void:
 	top_level = true
 
 
-## Replaces the fog with the one along [param borders] (without the near ones: the drop hangs there).
-func build(borders: Array[FloorEdgePlan.Run], floors: Array[Rect2], settings: EdgeFogSettings, void_color: Color) -> void:
+## Replaces the fog with the one along [param borders] (without the near ones: the drop hangs there), clear of the
+## openings of [param gates].
+func build(borders: Array[FloorEdgePlan.Run], floors: Array[Rect2], gates: Array[Rect2], settings: EdgeFogSettings,
+		void_color: Color) -> void:
 	clear()
 	if settings == null or settings.density <= 0.0 or borders.is_empty():
 		return
-	var mesh: ArrayMesh = _mesh_of(EdgeFogPlan.field(borders, floors, settings.reach()), settings)
+	var mesh: ArrayMesh = _mesh_of(EdgeFogPlan.field(borders, floors, settings.reach() + EdgeFogPlan.STEP * 1.5, gates), settings)
 	if mesh == null:
 		return
 	var layers: int = maxi(1, settings.layers_touch if InputMode.is_touch() else settings.layers)
@@ -81,8 +83,12 @@ static func _mesh_of(field: EdgeFogPlan.Field, settings: EdgeFogSettings) -> Arr
 	var near: PackedFloat32Array = field.to_border
 	var off: PackedFloat32Array = field.off_floor
 	var wide: int = field.columns
+	var skip: float = anywhere + EdgeFogPlan.STEP * 1.42
 	for row: int in field.rows - 1:
 		for a: int in range(row * wide, row * wide + wide - 1):
+			# None of the four can be in reach when one is a square's diagonal past it.
+			if near[a] >= skip:
+				continue
 			var b: int = a + 1
 			var c: int = b + wide
 			var d: int = a + wide

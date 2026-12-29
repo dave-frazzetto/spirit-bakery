@@ -43,3 +43,28 @@ func test_the_field_covers_everything_in_reach_of_a_border() -> void:
 func test_no_borders_no_fog() -> void:
 	var none: Array[FloorEdgePlan.Run] = []
 	assert_eq(EdgeFogPlan.field(none, _floors, 3.0).to_border.size(), 0)
+
+
+func test_an_edge_wall_running_on_into_the_room_is_drawn_there() -> void:
+	# From the room's left border down between two floors: 6 m at the edge, then 5 m with floor on both sides.
+	var floors: Array[Rect2] = [Rect2(0, 0, 10, 11), Rect2(-6, 6, 6, 5)]
+	assert_eq(EdgeFogPlan.parts_on_floor(Rect2(0, 0, 0.5, 11), floors), [Rect2(0, 6, 0.5, 5)] as Array[Rect2])
+	assert_eq(EdgeFogPlan.parts_on_floor(Rect2(0, 0, 0.5, 6), floors), [] as Array[Rect2], "all of it at the edge")
+	assert_eq(EdgeFogPlan.parts_on_floor(Rect2(-6, 6, 9, 0.5), [Rect2(-6, 0, 20, 11)] as Array[Rect2]),
+			[Rect2(-6, 6, 9, 0.5)] as Array[Rect2], "lying along x")
+
+
+func test_no_fog_in_front_of_a_gate() -> void:
+	var gate := Rect2(4.5, 0, 3, 0.5)
+	var borders: Array[FloorEdgePlan.Run] = FloorEdgePlan.runs(_floors, [gate], _fogged)
+	var field: EdgeFogPlan.Field = EdgeFogPlan.field(borders, _floors, 3.0, [gate])
+	var beside: float = 3.0
+	for row: int in field.rows:
+		for column: int in field.columns:
+			var at: Vector2 = field.point(column, row)
+			var far: float = field.to_border[row * field.columns + column]
+			if at.y == 0.0 and at.x >= 4.8 and at.x <= 7.2:
+				assert_almost_eq(far, 3.0, 0.001, "clear at %s" % at)
+			elif at.y == 0.0:
+				beside = minf(beside, far)
+	assert_almost_eq(beside, 0.0, 0.001, "the border beside it is fogged")

@@ -142,7 +142,9 @@ the forest and the caves (`data/dungeon/scenery/edge_fog_settings.tres`), pale i
 how far each is from the nearest fogged border and from the floor; `world/EdgeFog` makes one mesh of the points in reach
 and draws it as a few layers above each other (4, in touch mode 2) in one draw call. The shader turns the distances into
 drifting wisps, so the fog has no corners or ends: it thins out over the floor and melts away over the pit and the near
-corners. Only the lowest layer lies over the floor. `at_sides = false` gives a biome its drawn side drops back.
+corners. Only the lowest layer lies over the floor, and a gate's opening stays clear.
+Where an edge wall runs on into the room, floor on both sides, that stretch is drawn like an inner wall
+(`EdgeFogPlan.parts_on_floor`). `at_sides = false` gives a biome its drawn side drops back.
 
 **The floor edge** (`logic/FloorEdgePlan`, `world/FloorEdge`; drawings and spacing in the biome's `FloorTileSet`): below
 the near and side borders of the floor hang seeded pieces (front ones side by side, side ones with their inner side held
