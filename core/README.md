@@ -77,6 +77,7 @@ The save game (PRD `save-game`).
 - `MoonlightOnboarding` is node-free and holds the once-per-save flag of the Moonlight meter reveal.
 - It gives the meter mode (VISIBLE, HIDDEN or REVEAL) that the dungeon host passes to combat via `KEY_METER`.
 - It also gives the forced first offer.
+- `reset()` (debug menu) also clears the once flag of the beat about the first locked Moonlight (`SPENT_ONCE_FLAG`).
 - Its data classes are `MoonlightFirstOffer` and `MoonlightRevealSettings` in `core/data_types/`.
 - ADR `moonlight-meter-is-revealed-once-per-save-by-a-flag-the-dungeon-host-reads`.
 

@@ -61,12 +61,22 @@ func test_fixed_offer_is_only_the_first_of_a_run_and_only_before_done() -> void:
 	assert_false(MoonlightOnboarding.fixed_offer_due(0))
 
 
-func test_reset_clears_the_flag_and_the_beat_once_flag() -> void:
+func test_reset_clears_the_flag_and_the_beat_once_flags() -> void:
 	MoonlightOnboarding.mark_done()
 	GameState.set_flag(MoonlightOnboarding.BEAT_ONCE_FLAG)
+	GameState.set_flag(MoonlightOnboarding.SPENT_ONCE_FLAG)
 	MoonlightOnboarding.reset()
 	assert_false(MoonlightOnboarding.is_done())
 	assert_false(GameState.get_flag(MoonlightOnboarding.BEAT_ONCE_FLAG))
+	assert_false(GameState.get_flag(MoonlightOnboarding.SPENT_ONCE_FLAG))
+
+
+func test_the_spent_beat_uses_the_flag_reset_clears() -> void:
+	var beats: Array[StoryBeat] = StoryBeatLibrary.load_beats().filter(func(beat: StoryBeat) -> bool: return beat.trigger == StoryTriggers.MOONLIGHT_SPENT)
+	assert_false(beats.is_empty())
+	for beat: StoryBeat in beats:
+		assert_eq(beat.once, StoryBeat.OnceScope.SAVE, "%s: once per save" % beat.id)
+		assert_eq(beat.get_once_flag(), MoonlightOnboarding.SPENT_ONCE_FLAG, "%s" % beat.id)
 
 
 func test_fixed_offer_keeps_order_and_drops_inactive_cards() -> void:

@@ -13,6 +13,8 @@ enum Mode { VISIBLE, HIDDEN, REVEAL }
 const FLAG := &"moonlight_meter_revealed"
 ## The once flag of the story beat that holds Obi's lines (cleared by [method reset] so the onboarding replays).
 const BEAT_ONCE_FLAG := &"obi_moonlight_meter"
+## The once flag of the story beat about the first locked Moonlight (`data/story/obi_first_moonlight_spent.tres`).
+const SPENT_ONCE_FLAG := &"first_moonlight_spent_seen"
 ## The combat payload key for the [enum Mode] (an int); absent means VISIBLE.
 const KEY_METER := &"combat_moonlight_meter"
 const FIRST_OFFER_PATH := "res://data/dungeon/moonlight_first_offer.tres"
@@ -30,6 +32,7 @@ static func mark_done() -> void:
 static func reset() -> void:
 	GameState.set_flag(FLAG, false)
 	GameState.set_flag(BEAT_ONCE_FLAG, false)
+	GameState.set_flag(SPENT_ONCE_FLAG, false)
 
 
 ## Whether [param card] puts Moonlight to use: a spender (a spend gate) or a Moon-phase card.

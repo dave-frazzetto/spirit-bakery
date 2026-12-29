@@ -45,7 +45,8 @@ which felt like the meter "going weird" in play, and it overrode the Trello card
   and the drag preview agree.
 - The Card Lab's simplified rules copy (`tools/card_lab/score.js`) keeps free Moonlight on a break too.
 - Onboarding: Obi's `obi_moonlight_meter` lines teach +1 per card incl. replays, room for 10, a Spend card locks what it
-  pays while it stays in the sequence, a break frees the locked room (the glowing part stays), the end of the turn empties it.
+  pays while it stays in the sequence, a break frees the locked room (the glowing part stays), the end of the turn empties it. Since 2026-12-29 locking and freeing are taught by the beat
+  `obi_first_moonlight_spent` instead, the first time Moonlight is locked.
 
 ## Consequences
 

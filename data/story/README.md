@@ -38,6 +38,7 @@ The folder is scanned at start (subfolders too), so there is no list to update.
 | `run_abandoned` | the player abandoned a run, right before going home (never the prologue or a won run); not waited for, so only `SetFlagAction` belongs here: say the line on `bakery_entered` | run_mode, node_id, touch |
 | `sequence_linked` | in a dungeon fight, a play linked a card to the previous one | run_mode, node_id, touch, encounter |
 | `moonlight_revealed` | the Moonlight meter grew into view in the first dungeon fight with a Moonlight card (once per save: the host's flag, not the beat's) | run_mode, node_id, touch, encounter |
+| `moonlight_spent` | in a dungeon fight, a play locked Moonlight (a paid Spend card or Moon-phase link, never an unpaid one), after its animations and after `sequence_linked` | run_mode, node_id, touch, encounter |
 | `campfire_rested` | the witch rested at a campfire | run_mode, node_id, touch |
 | `shop_opened` | the bone shop opened | run_mode, node_id, touch |
 | `bakery_entered` | every arrival in the bakery | touch |
@@ -75,7 +76,7 @@ lets the next candidate win.
 ## What plays where today
 
 `obi_strange_creature` (first fight at the edge, once per game), `obi_first_sequence` (first linked play outside the
-prologue), `obi_moonlight_meter` (the meter's reveal, outside the prologue), `obi_defeat` / `prologue_defeat` (slot `defeat_line`), `prologue_arrival`, `prologue_ambush`,
+prologue), `obi_moonlight_meter` (the meter's reveal, outside the prologue), `obi_first_moonlight_spent` (the first time Moonlight is locked, once per save `first_moonlight_spent_seen`, outside the prologue), `obi_defeat` / `prologue_defeat` (slot `defeat_line`), `prologue_arrival`, `prologue_ambush`,
 `campfire_rest`, `blind_spirit_shop` (once per shop per run), `obi_bakery_nudge` (once per game, not while the first-defeat or first-abandon hint is on), `beat_defeat_first` (the first lost fight of a real run, once per save `first_defeat_seen`, slot `defeat_line`: sets flag `first_defeat_hint`, plays, then a blue-light `TeleportAction`) and its second part `beat_bakery_after_defeat` (on `bakery_entered` while `first_defeat_hint` is set, once per save `first_defeat_home_seen`; afterwards the bakery glows the cauldron until it is used, which clears the hint), `run_abandoned_first` (the first abandoned run, once per save `first_abandon_seen`, only before any defeat, recipe tour or Pastry Time: sets flag `first_abandon_hint`, no line) and its second part `beat_bakery_after_abandon` (on `bakery_entered` while `first_abandon_hint` is set, once per save `first_abandon_home_seen`; the same cauldron glow),
 `find_gravestones` / `find_church` / `find_shrine` / `find_nest` (the first time she comes to that kind of walk-in find, once per save; placeholder lines `obi_find_*`),
 `obi_no_ingredients` (once per run: the book also holds the upgrades, so the hint plays once each morning, not at every opening), `obi_pastry_time` / `obi_pastry_time_touch` (slot `pastry_intro`, once per save: flag `pastry_time_intro_seen`), the sacrificial well's `well_approach` /

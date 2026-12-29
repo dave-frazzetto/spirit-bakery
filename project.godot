@@ -66,6 +66,7 @@ directories/dtl_directory={
 "obi_find_gravestones": "res://features/dialogue/timelines/obi_find_gravestones.dtl",
 "obi_find_nest": "res://features/dialogue/timelines/obi_find_nest.dtl",
 "obi_find_shrine": "res://features/dialogue/timelines/obi_find_shrine.dtl",
+"obi_first_moonlight_spent": "res://features/dialogue/timelines/obi_first_moonlight_spent.dtl",
 "obi_first_sequence": "res://features/dialogue/timelines/obi_first_sequence.dtl",
 "obi_moonlight_meter": "res://features/dialogue/timelines/obi_moonlight_meter.dtl",
 "obi_no_ingredients": "res://features/dialogue/timelines/obi_no_ingredients.dtl",

@@ -169,7 +169,7 @@ owner_paths = Array[String](["res://features/bakery/book/hexes_book.gd", "res://
 [sub_resource type="Resource" id="o_moonlight_reveal"]
 script = ExtResource("3")
 id = &"moonlight_reveal"
-summary = "The Moonlight meter stays hidden in dungeon fights until the first fight whose deck holds a Moonlight card: it grows into view with sparkles, input blocked, then Obi's lines (beat obi_moonlight_meter)."
+summary = "The Moonlight meter stays hidden in dungeon fights until the first fight whose deck holds a Moonlight card: it grows into view with sparkles, input blocked, then Obi's lines (beat obi_moonlight_meter): the gain, the limited room, a Spend card pays from the glowing part, the end of the turn empties it. Locking and freeing are taught by the beat obi_first_moonlight_spent, the first time Moonlight is locked."
 teaches = Array[StringName]([&"moonlight_meter", &"spend_cards"])
 owner_paths = Array[String](["res://core/onboarding/moonlight_onboarding.gd", "res://features/combat/scenes/moonlight_reveal.gd", "res://features/combat/scenes/combat_scene.gd", "res://data/combat/moonlight_reveal_settings.tres"])
 flag = &"moonlight_meter_revealed"
