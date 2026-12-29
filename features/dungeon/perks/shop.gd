@@ -3,7 +3,8 @@ extends PerkScene
 ## The bone shop (PRD `bone-shop`): the giant blind spirit, hanging in chains, sells cards and removes
 ## cards for bones. Unlike the other perks it is never used up: the witch may buy and remove as long as her
 ## bones last, and talk to the spirit again before leaving. Opening announces [constant StoryTriggers.SHOP_OPENED]:
-## the spirit's greeting is a story beat (once per shop node per run).
+## the spirit's words are story beats (a greeting once per run, then only "…"). The panel itself shows "…" until a
+## sale, a removal or a reroll.
 ## Rules live in [ShopSession]; prices in [ShopSettings].
 
 const OFFER_VIEW_SCENE: PackedScene = preload("res://features/dungeon/perks/shop_offer_view.tscn")
@@ -46,7 +47,7 @@ func _setup() -> void:
 	_cancel_button.pressed.connect(cancel_removal)
 	_leave_button.pressed.connect(leave)
 	_reroll_button.pressed.connect(reroll)
-	_message_label.text = "\"Bones for cards. Bones to forget a card. We are not a threat... unless we need to be.\""
+	_message_label.text = "\"…\""
 	_refresh()
 	if StoryDirector.select(StoryTriggers.SHOP_OPENED, story_context).is_empty():
 		return
