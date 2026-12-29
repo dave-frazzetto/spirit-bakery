@@ -32,6 +32,7 @@ var _floor_materials: Array[ShaderMaterial] = []
 var _void_materials: Array[ShaderMaterial] = []
 var _walls: Array[_Shaded] = []
 var _backdrop: AbyssBackdrop
+var _cave: CaveBackdrop
 var _environment: Environment
 var _walls_at: int = -1
 var _tween: Tween
@@ -81,6 +82,9 @@ func cover(ground: ShaderMaterial, floor_nodes: Array[Node], wall_nodes: Array[N
 		_floor_materials.append(ground)
 	for node: Node in floor_nodes:
 		_collect_materials(node, _floor_materials)
+	for node: Node in void_nodes:
+		if node is CaveBackdrop:
+			_cave = node as CaveBackdrop
 	for node: Node in void_nodes + ([_void] as Array[Node]):
 		_collect_materials(node, _void_materials)
 	for node: Node in wall_nodes:
@@ -133,6 +137,7 @@ func clear() -> void:
 	_void = null
 	_standing = null
 	_backdrop = null
+	_cave = null
 	_environment = null
 	_floor_materials.clear()
 	_void_materials.clear()
@@ -170,6 +175,9 @@ func _apply(darkness: float) -> void:
 		material.set_shader_parameter(&"gloom_radius", _settings.void_radius * darkness)
 	if _void != null:
 		_void.visible = darkness > 0.0
+	# Pale boxes under the floors: nothing to see against the pale fog, but they cut the dark off in straight lines.
+	if _cave != null:
+		_cave.show_cliffs(darkness <= 0.0)
 	# The fight's mist and the distance stay pale, like the fog round the dark: darkened they stand as hard boxes against
 	# it (the mist walls, the rock under far floors).
 	if _backdrop != null:

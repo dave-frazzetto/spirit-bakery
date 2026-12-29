@@ -1943,7 +1943,7 @@ func _build_walls_and_fog(blocks: Array[WallBlock], walls: Array[Rect2], floors:
 		for i: int in blocks.size():
 			if plan.inner.has(i) and minf(walls[i].size.x, walls[i].size.y) >= inner_walls.pillar_min_side - 0.001:
 				InnerWalls.round_off(blocks[i])
-		_pillar_sight.watch(_inner_walls, inner_walls.see_through, _spots)
+		_pillar_sight.watch(_inner_walls, inner_walls.see_through, _spots, _fader.is_faded)
 	_fog.build(plan.patches, edge_fog, void_color)
 
 

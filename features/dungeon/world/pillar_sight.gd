@@ -25,6 +25,9 @@ var _fight_basis: Basis = Basis.IDENTITY
 ## The gathering spots that may hide the witch while she explores, and those faded for it.
 var _spots: Array[GatheringSpot] = []
 var _covering: Array[GatheringSpot] = []
+## (Node) -> bool: the fight's own fader still holds that spot (it is coming back after a fight), so it is left alone:
+## a fader takes what it finds for the thing as drawn.
+var _held_by_fight: Callable
 
 
 func _init(owner: Node) -> void:
@@ -32,12 +35,14 @@ func _init(owner: Node) -> void:
 
 
 ## Watches the walls and columns of [param walls]; the last room's are dropped.
-func watch(walls: InnerWalls, settings: SeeThroughSettings, spots: Array[GatheringSpot] = []) -> void:
+func watch(walls: InnerWalls, settings: SeeThroughSettings, spots: Array[GatheringSpot] = [],
+		held_by_fight: Callable = Callable()) -> void:
 	clear()
 	if settings == null:
 		return
 	_settings = settings
 	_spots = spots.duplicate()
+	_held_by_fight = held_by_fight
 	if walls.get_units().is_empty():
 		return
 	for unit: InnerWalls.Unit in walls.get_units():
@@ -81,8 +86,8 @@ func watch_fight(cameras: Array[Vector3], targets: Array[FightOcclusion.ActorBox
 
 ## Back to what [method tick] is given.
 func end_fight() -> void:
-	# At once: the fight fades the spots itself, and must find them as drawn.
-	for spot: GatheringSpot in _covering:
+	# At once, those on their way back too: the fight fades the spots itself, and must find them as drawn.
+	for spot: GatheringSpot in _spots:
 		if is_instance_valid(spot):
 			_fader.restore(spot, 0.0)
 	_covering = []
@@ -145,7 +150,7 @@ func tick(delta: float, camera: Transform3D, exploring_targets: Callable) -> voi
 ## A spot just in front of the witch, taller than she is, is drawn over her: it turns see-through.
 func _fade_covering_spots(witch: FightOcclusion.ActorBox) -> void:
 	for spot: GatheringSpot in _spots:
-		if not is_instance_valid(spot):
+		if not is_instance_valid(spot) or _held_by_fight.is_valid() and _held_by_fight.call(spot):
 			continue
 		var at: Vector3 = spot.global_position
 		var south: float = at.z - witch.feet.z

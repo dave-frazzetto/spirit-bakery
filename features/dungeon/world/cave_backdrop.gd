@@ -16,6 +16,7 @@ const ROCK_SHADER: Shader = preload("res://features/dungeon/world/cave_rock.gdsh
 const FACETS: int = 6
 
 var _rock: MeshInstance3D
+var _cliffs: MeshInstance3D
 var _motes: CPUParticles3D
 var _eyes: Array[Node3D] = []
 var _eye_timers: Array[float] = []
@@ -52,6 +53,7 @@ func build(look: AbyssLook, floor_rects: Array[Rect2], seed_value: int) -> void:
 		drawn.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		drawn.material_override = material
 		add_child(drawn)
+		_cliffs = drawn
 	_add_spires(st, bounds)
 	_add_far_walls(st, bounds)
 	var mesh: ArrayMesh = st.commit()
@@ -71,10 +73,17 @@ func clear() -> void:
 		remove_child(child)
 		child.queue_free()
 	_rock = null
+	_cliffs = null
 	_motes = null
 	_eyes.clear()
 	_eye_timers.clear()
 	_blink_left.clear()
+
+
+## Shows or hides the cliffs of a look that fades them on their own ([member AbyssLook.cliff_fade_depth]).
+func show_cliffs(shown: bool) -> void:
+	if _cliffs != null:
+		_cliffs.visible = shown
 
 
 func get_eye_count() -> int:

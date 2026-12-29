@@ -964,3 +964,31 @@ func test_each_room_takes_its_biome_and_leaves_nothing_behind() -> void:
 		assert_eq((vignettes[0] as CanvasLayer).visible, biome.look.vignette_strength > 0.0)
 		# The replaced room is freed at the end of the frame.
 		await wait_process_frames(1)
+
+
+## Two faders may want one spot: the fight's and the one that uncovers the witch. Neither may take the other's half-way
+## fade for the spot as drawn, or it stays a ghost.
+func test_a_spot_that_covers_the_witch_is_never_left_half_faded_by_a_fight() -> void:
+	var world: RoomWorld = _world_for(_node(MapNodeData.Kind.MINIBOSS, "here"), _next(2))
+	var spot: GatheringSpot = world.get_gathering_spots()[0]
+	var sight := PillarSight.new(world)
+	var fight := FightFader.new(world)
+	var settings := SeeThroughSettings.new()
+	var spots: Array[GatheringSpot] = [spot]
+	sight.watch(autofree(InnerWalls.new()) as InnerWalls, settings, spots, fight.is_faded)
+	var feet: Vector3 = spot.global_position + Vector3(0.0, 0.0, -0.3)
+	var witch := FightOcclusion.ActorBox.new()
+	witch.feet = feet
+	var targets: Callable = func() -> Array[FightOcclusion.ActorBox]: return [witch] as Array[FightOcclusion.ActorBox]
+	fight.fade_to(spot, 0.0, 0.0)
+	fight.fade_to(spot, 1.0, 5.0)
+	sight.tick(1.0, Transform3D(), targets)
+	assert_false(sight.is_faded(spot), "left alone while the fight brings it back")
+	fight.restore_all(0.0)
+	sight.tick(1.0, Transform3D(), targets)
+	assert_true(sight.is_faded(spot), "it covers her")
+	witch.feet = feet + Vector3(0.0, 0.0, 5.0)
+	sight.tick(1.0, Transform3D(), targets)
+	assert_true(sight.is_faded(spot), "on its way back")
+	sight.end_fight()
+	assert_false(sight.is_faded(spot), "a fight finds it as drawn")
