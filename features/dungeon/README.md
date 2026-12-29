@@ -185,7 +185,7 @@ biome's `floor_brightness` / `wall_brightness` times the room's (`RoomLayout`, t
 drawings under anything whose origin is at its foot; it stays on the ground while the thing hops, and hides and fades with
 it. The witch, Obi, enemies, gathering spots, props, the centrepiece and the well have one. A wide round thing seen from
 above (the well, the giant nest) touches the ground only with its front edge: `SceneryArt.shadow_back_px` moves its shadow
-behind that edge, or it seems to float.
+behind that edge, or it seems to float. `attach` also takes a shadow drawing of the thing's own (the floating shopkeeper's, in two steps).
 
 **The star** (`core/world/InteractionStar`, ADR `usable-things-carry-one-white-star-that-flashes-now-and-then`): gathering spots,
 centrepieces and the well carry one until they are used up, the pentagram once it is active. Gates have none. A new usable
@@ -270,7 +270,7 @@ has a last shop (the feature chamber) and a well besides the boss hall (`test_ev
 Cosmetic props: sections hold `CosmeticSlot` markers; `CosmeticPicker` (node-free, from the room seed, after the plan passed `RoomPlanCheck`) fills them with `CosmeticProp`s of `data/dungeon/props/` (`RoomRecipe.props`, `RoomPlan.cosmetics`); `RoomAssembler._cosmetics` stands each as a billboard; looks only, never saved (ADR `cosmetic-props-dress-stitched-rooms-from-seeded-slots-after-the-plan-check`).
 A prop's drawing is its `CosmeticProp.art` (a `SceneryArt`, clean and infected, drawn at its own size; no art = the named box), its depths are `min_level` / `max_level`. The slot nearest each used exit takes a `lights_exits` prop (iron lantern, candle stubs) when one fits, whatever its fill chance; `light_offset` moves the glow onto a lamp that hangs beside its pole.
 
-**Drawings of things** (spots, well, the centrepieces' parts, pentagram, props, the hand-placed rocks and trees): `SceneryLook.show_on(billboard, art)` puts a `SceneryArt` on a billboard at 32 px per metre; once the room stands, `SceneryLook.dress` gives each its infection and the room's `wall_brightness` (props are built before the `SceneryContext` exists). A spot takes `bush_art` / `tree_art` / `barrel_art` by its kind (`block_size` stays its collision), a `Centrepiece` and the `SacrificialWell` export theirs, the `Pentagram` swaps `dormant_art` / `active_art` (white tint). A hand-placed billboard sets `texture` (for the editor) and `metadata/scenery_art`. A spent campfire shows `campfire_spent_art`; the shop's chains are placed along the billboards' lean and end in a root.
+**Drawings of things** (spots, well, the centrepieces' parts, pentagram, props, the hand-placed rocks and trees): `SceneryLook.show_on(billboard, art)` puts a `SceneryArt` on a billboard at 32 px per metre; once the room stands, `SceneryLook.dress` gives each its infection and the room's `wall_brightness` (props are built before the `SceneryContext` exists). A spot takes `bush_art` / `tree_art` / `barrel_art` by its kind (`block_size` stays its collision), a `Centrepiece` and the `SacrificialWell` export theirs, the `Pentagram` swaps `dormant_art` / `active_art` (white tint). A hand-placed billboard sets `texture` (for the editor) and `metadata/scenery_art`. A spent campfire shows `campfire_spent_art`; the shopkeeper (`spirit_art`) floats `SPIRIT_HEIGHT` over his own shadow, and his fan of chains (`spirit_chains_art`) is a second billboard behind him, placed along the lean and darker towards the top.
 Tests: `test_room_generator`, `test_room_plan_check`, `test_walk_grid`, `test_section_lint`, `test_section_library`,
 `test_encounter_ramp`, `test_stitched_run_save`, and `test_stitched_rooms` (real data through `RoomLayoutCheck.check_stitched`);
 the older flow tests walk stitched rooms too (`DungeonTestSupport.load_map()` keeps the recipes).
@@ -529,7 +529,7 @@ then `ui/WellPanel` ("Feed N bones" / "Leave"); `logic/well_rules.gd` prices (8 
 poor (greyed Feed) and the healthy (nothing spent), heals (15% of max HP) and spends the well; replies are `well_answered` beats and
 the heal flies as `ui/BloodDrops` into the HP bar. Tunables `data/dungeon/well_settings.tres`.
 
-The shop is map kind `SHOP` (`shop_room`: the blind spirit centrepiece, chains, blood). Its overlay `perks/shop.tscn`
+The shop is map kind `SHOP` (`shop_room`: the blind spirit centrepiece, floating in his chains). Its overlay `perks/shop.tscn`
 (`ShopScene`) runs `logic/shop_session.gd`: a stock drawn once per shop per run from the reward pool with the same depth curve (`ShopSession` takes the shop node's level), prices by
 rarity and an escalating removal price from `data/dungeon/shop_settings.tres`. It is never spent. The prompt at
 the spirit says "talk". He greets once per run, not once per shop (story beat `blind_spirit_shop`, trigger

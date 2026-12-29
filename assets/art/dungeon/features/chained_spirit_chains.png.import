@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c6h3tqjp2m4ys"
-path="res://.godot/imported/chain_short_infected_1.png-3c7a4928ef0f7f99cf0eecba3adf4810.ctex"
+uid="uid://dqpykygwcoys8"
+path="res://.godot/imported/chained_spirit_chains.png-ca651244d14126e59e7ff6ff8f970c76.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/dungeon/features/chain_short_infected_1.png"
-dest_files=["res://.godot/imported/chain_short_infected_1.png-3c7a4928ef0f7f99cf0eecba3adf4810.ctex"]
+source_file="res://assets/art/dungeon/features/chained_spirit_chains.png"
+dest_files=["res://.godot/imported/chained_spirit_chains.png-ca651244d14126e59e7ff6ff8f970c76.ctex"]
 
 [params]
 

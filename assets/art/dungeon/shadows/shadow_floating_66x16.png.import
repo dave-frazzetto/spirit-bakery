@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bpdp0bmfhcxmf"
-path="res://.godot/imported/chain_long.png-da26f7101b04e6a32e13c94182993880.ctex"
+uid="uid://clsvl02xafmao"
+path="res://.godot/imported/shadow_floating_66x16.png-4e34dbdff19878db7ebdcabe6bf2d368.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/dungeon/features/chain_long.png"
-dest_files=["res://.godot/imported/chain_long.png-da26f7101b04e6a32e13c94182993880.ctex"]
+source_file="res://assets/art/dungeon/shadows/shadow_floating_66x16.png"
+dest_files=["res://.godot/imported/shadow_floating_66x16.png-4e34dbdff19878db7ebdcabe6bf2d368.ctex"]
 
 [params]
 

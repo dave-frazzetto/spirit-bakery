@@ -1,16 +1,21 @@
 extends "res://tools/art/scenery/scenery_builder.gd"
 ## The pieces every biome shares: ground shadows, offerings and lights, gathering spots, the sacrificial well, the perk
-## rooms' centrepieces and the shop's chains. Also draws the parasite over the installed bone pile, which stays as it is.
+## rooms' centrepieces, and the shop's spirit with his chains. Also draws the parasite over the installed bone pile, which stays as it is.
 ##   $GODOT --headless --path . -s tools/art/scenery/shared.gd -- <folder> [part of a name]
 
 const BONE_PILE := "res://assets/art/dungeon/props/bone_pile.png"
 const SHADOWS: Array[Vector2i] = [Vector2i(16, 6), Vector2i(24, 8), Vector2i(32, 12), Vector2i(56, 18), Vector2i(80, 24)]
 const SHADOW_ALPHA := 0.45
+## Where along the spirit's chains (0 = behind him, 1 = the far end) they turn a shade darker.
+const CHAIN_SINKS: PackedFloat32Array = [0.5, 0.7, 0.87]
+## The shades of a chain, dark to light: one step more than the ramp has.
+const CHAIN_SHADES: Array[String] = ["Neutral dark", "Dungeon cold dark", "Neutral shadow", "Neutral base", "Neutral light"]
 
 
 func _draw_all() -> void:
 	for size: Vector2i in SHADOWS:
 		piece("shadows/shadow_%dx%d" % [size.x, size.y], size, _shadow, false)
+	piece("shadows/shadow_floating_66x16", Vector2i(66, 16), _floating_shadow, false)
 	piece("props/offering_bowl", Vector2i(24, 16), _offering_bowl, true, _small())
 	piece("props/soul_flames", Vector2i(13, 19), _soul_flames, false)
 	piece("props/glow_mushrooms", Vector2i(23, 18), _glow_mushrooms)
@@ -52,14 +57,24 @@ func _draw_all() -> void:
 	_piece_with_heavy("features/altar", Vector2i(64, 45), _altar, Parasite.Options.new(), slab)
 	piece("features/tea", Vector2i(26, 22), _tea, true, _small())
 	piece("features/pastries", Vector2i(35, 19), _pastries, true, _small())
-	var face := Parasite.Options.new()
-	face.keep_clear = [Rect2(30, 16, 30, 17)]
-	face.heavy_at = Vector2(58, 56)
-	face.cover = 0.4
-	piece("features/chained_spirit", Vector2i(90, 96), _chained_spirit, true, face)
-	piece("features/chain_long", Vector2i(8, 102), _chain, true, _thin())
-	piece("features/chain_short", Vector2i(7, 38), _chain, true, _thin())
-	piece("features/chain_root_end", Vector2i(40, 34), _chain_root_end)
+	# The red eats his cape and his chains, never his head: not even a growth that reaches past the collar.
+	var cape: Parasite.Options = _small(0.36, 0.85)
+	cape.eye = Parasite.Eye.NEVER
+	cape.whole = true
+	cape.seed_value = 6
+	cape.keep_clear = [Rect2(24, 0, 46, 50), Rect2(0, 0, 90, 44)]
+	cape.light_at = Vector2(66, 76)
+	cape.heavy_at = Vector2(66, 72)
+	piece("features/chained_spirit", Vector2i(90, 96), _chained_spirit, true, cape)
+	var beside_him: Array[Rect2] = [Rect2(68, 108, 62, 72), Rect2(0, 0, 190, 78)]
+	var few: Parasite.Options = _thin(0.8)
+	few.keep_clear = beside_him
+	few.light_at = Vector2(41, 122)
+	var many: Parasite.Options = _thin(0.5)
+	many.keep_clear = beside_him
+	many.heavy_at = Vector2(150, 121)
+	_piece_with_heavy("features/chained_spirit_chains", Vector2i(190, 180), _spirit_chains, few, many, Callable(),
+			_links_red)
 
 
 ## For a small thing, so the heavy drawing still shows what it was.
@@ -71,17 +86,17 @@ func _small(cover: float = 0.3, growth_scale: float = 0.7) -> Parasite.Options:
 
 
 ## For a chain: the red creeps over the links, the growths stay small.
-func _thin() -> Parasite.Options:
+func _thin(growth_scale: float) -> Parasite.Options:
 	var options := Parasite.Options.new()
-	options.growth_scale = 0.8
+	options.growth_scale = growth_scale
 	options.eye = Parasite.Eye.NEVER
 	return options
 
 
 ## As piece(), with other options for the heavy drawing and, for it alone, [param more]: a func(red canvas, clean canvas)
-## that paints on the parasite's layer.
+## that paints on the parasite's layer. [param more_light] is the same for the light drawing.
 func _piece_with_heavy(path: String, size: Vector2i, draw: Callable, light: Parasite.Options,
-		heavy: Parasite.Options, more: Callable = Callable()) -> void:
+		heavy: Parasite.Options, more: Callable = Callable(), more_light: Callable = Callable()) -> void:
 	if not _wanted(path):
 		return
 	var canvas := Canvas.new(size, hash(path))
@@ -89,10 +104,11 @@ func _piece_with_heavy(path: String, size: Vector2i, draw: Callable, light: Para
 	_write(path, [PxoWriter.Layer.new("Drawing", [canvas.image])])
 	for level: int in [Parasite.LIGHT, Parasite.HEAVY]:
 		var red: Image = Parasite.new().paint(canvas, level, light if level == Parasite.LIGHT else heavy)
-		if level == Parasite.HEAVY and more.is_valid():
+		var by_hand: Callable = more_light if level == Parasite.LIGHT else more
+		if by_hand.is_valid():
 			var layer := Canvas.new(size, 0)
 			layer.image = red
-			more.call(layer, canvas)
+			by_hand.call(layer, canvas)
 		_write("%s_infected_%d" % [path, level], [PxoWriter.Layer.new("Drawing", [canvas.image]),
 				PxoWriter.Layer.new("Parasite", [red])])
 
@@ -139,6 +155,18 @@ func _shadow(c: Canvas) -> void:
 	shade.a = SHADOW_ALPHA
 	for i: int in mask.size():
 		if mask[i] == 1:
+			c.image.set_pixel(i % c.size.x, i / c.size.x, shade)
+
+
+## Under the spirit who hangs over the floor: fainter than a standing thing's, darker in the middle, in two hard steps.
+func _floating_shadow(c: Canvas) -> void:
+	var half := Vector2(c.size) * 0.5
+	var outer: PackedByteArray = c.ellipse(half, half)
+	var inner: PackedByteArray = c.ellipse(half, half * Vector2(0.66, 0.58))
+	var shade: Color = c.colour("Neutral dark")
+	for i: int in outer.size():
+		if outer[i] == 1:
+			shade.a = SHADOW_ALPHA if inner[i] == 1 else SHADOW_ALPHA * 0.6
 			c.image.set_pixel(i % c.size.x, i / c.size.x, shade)
 
 
@@ -420,83 +448,124 @@ func _bun(c: Canvas, middle: Vector2, radii: Vector2, ramp: String) -> void:
 
 # --- The shop --------------------------------------------------------------------------------------------------------
 
-## The giant blind spirit: bandaged, its wrists held up where the two long chains end (10 px in from each side, at the
-## top), a band round its body where the short chain goes to the floor, its tail clear of the ground.
+## The hem of his cape, from the left to the right: torn, no two teeth alike.
+const HEM: PackedVector2Array = [Vector2(9, 84), Vector2(11, 91), Vector2(15, 86), Vector2(18, 94), Vector2(23, 87), Vector2(27, 90),
+		Vector2(30, 84), Vector2(34, 95), Vector2(39, 88), Vector2(43, 91), Vector2(47, 86), Vector2(51, 95), Vector2(56, 88),
+		Vector2(59, 92), Vector2(63, 83), Vector2(67, 93), Vector2(71, 87), Vector2(76, 92), Vector2(81, 84)]
+
+
+## The giant blind spirit (Trello #158, the owner's choice): a bare, blindfolded head, calm, and one long beige cloth
+## wound round him that hides his arms and ends in a torn hem over nothing: he floats. His chains are a piece of their
+## own behind him ([method _spirit_chains]), so either can change without the other.
 func _chained_spirit(c: Canvas) -> void:
 	c.grounded = false
-	# The arms, behind the body.
-	c.form(c.limb([Vector2(31, 46), Vector2(20, 40), Vector2(12, 24), Vector2(10, 11)], [8.0, 6.0, 4.5, 3.5]),
-			"Witch white", 2, 3, -1)
-	c.form(c.limb([Vector2(59, 46), Vector2(70, 40), Vector2(78, 24), Vector2(80, 11)], [8.0, 6.0, 4.5, 3.5]),
-			"Witch white", 2, 3, -1)
-	for x: float in [10.0, 80.0]:
-		for finger: int in 3:
-			c.form(c.limb([Vector2(x, 8), Vector2(x + (finger - 1) * 4.0, 2.5 if finger == 1 else 4.0)], [2.0, 1.0]),
-					"Witch white", 0, 1, -1)
-		var cuff: PackedByteArray = c.rect(Rect2(x - 6, 12, 12, 6))
-		c.form(cuff, "Neutral", 1, 3, -1)
-		c.patch(c.rect(Rect2(x - 2, 13, 3, 3)), "Neutral dark")
-	var body: PackedByteArray = c.polygon(c.curve([Vector2(45, 33), Vector2(30, 39), Vector2(23, 53), Vector2(21, 68),
-			Vector2(28, 80), Vector2(40, 84), Vector2(45, 89), Vector2(56, 95), Vector2(68, 90), Vector2(59, 89),
-			Vector2(56, 83), Vector2(66, 76), Vector2(69, 63), Vector2(65, 49), Vector2(58, 38), Vector2(45, 33)]))
-	c.form(body, "Witch white", 3, 9)
-	# Folds and the purple of the spirit at its hem.
-	for fold: PackedVector2Array in [PackedVector2Array([Vector2(33, 56), Vector2(30, 68), Vector2(34, 76)]),
-			PackedVector2Array([Vector2(56, 55), Vector2(60, 66), Vector2(57, 74)]),
-			PackedVector2Array([Vector2(45, 72), Vector2(46, 82), Vector2(52, 88)])]:
-		c.line(c.curve(fold), "Witch white dark", body)
-	c.patch(c.polygon([Vector2(40, 84), Vector2(48, 82), Vector2(55, 89), Vector2(70, 89), Vector2(56, 96),
-			Vector2(46, 91)]), "Witch purple base", body)
-	c.patch(c.polygon([Vector2(52, 90), Vector2(70, 88), Vector2(57, 95)]), "Witch purple shadow", body)
-	# The band that holds the short chain.
-	var wrap: PackedByteArray = c.overlap(body, c.polygon([Vector2(20, 46), Vector2(70, 61), Vector2(70, 67),
-			Vector2(20, 52)]))
-	c.form(wrap, "Bakery warm", 1, 8, 1)
-	c.line([Vector2(24, 50), Vector2(44, 56), Vector2(66, 63)], "Bakery warm shadow", wrap)
-	var band: PackedByteArray = Canvas.overlap(body, Canvas.cut(c.ellipse(Vector2(45, 72), Vector2(34, 10)),
-			c.ellipse(Vector2(45, 69), Vector2(34, 10))))
-	c.form(band, "Neutral", 1, 8)
-	c.form(Canvas.cut(c.ellipse(Vector2(26, 80), Vector2(4, 4.5)), c.ellipse(Vector2(26, 80), Vector2(1.6, 2))),
-			"Neutral", 1, 1)
-	# The bowed head.
-	var head: PackedByteArray = c.ellipse(Vector2(45, 25), Vector2(16, 17))
-	c.form(head, "Witch white", 3, 7)
-	var bandage: PackedByteArray = Canvas.overlap(head, c.polygon([Vector2(28, 17), Vector2(62, 21), Vector2(62, 30),
-			Vector2(28, 27)]))
+	# The dark inside of the cape, seen between the teeth of the hem.
+	c.form(c.ellipse(Vector2(45, 85), Vector2(30, 5)), "Earth", 0, 40, -1)
+	var outer: PackedVector2Array = Canvas.curve([Vector2(45, 36), Vector2(28, 39), Vector2(17, 47), Vector2(13, 60),
+			Vector2(11, 75), HEM[0]])
+	outer.append_array(HEM)
+	outer.append_array(Canvas.curve([HEM[-1], Vector2(79, 74), Vector2(77, 60), Vector2(73, 47), Vector2(62, 39), Vector2(45, 36)]))
+	var cape: PackedByteArray = c.polygon(outer)
+	c.form(cape, "Earth", 0, 10, 1)
+	_lit_cloth(c, cape, [Vector2(20, 60), Vector2(16, 72), Vector2(13, 88), Vector2(18, 88), Vector2(22, 76), Vector2(26, 66)])
+	for fold: PackedVector2Array in [PackedVector2Array([Vector2(30, 68), Vector2(27, 78), Vector2(24, 87)]),
+			PackedVector2Array([Vector2(39, 72), Vector2(38, 80), Vector2(37, 88)]),
+			PackedVector2Array([Vector2(48, 76), Vector2(48, 82), Vector2(47, 90)])]:
+		c.line(Canvas.curve(fold), "Earth base", cape)
+	c.outline(cape)
+	# The upper turn of the cloth: from the left shoulder over the chest to the right hip, and down.
+	var over: PackedByteArray = Canvas.overlap(cape, c.polygon(Canvas.curve([Vector2(26, 36), Vector2(12, 48), Vector2(11, 60),
+			Vector2(24, 65), Vector2(40, 71), Vector2(53, 79), Vector2(56, 93), Vector2(66, 95), Vector2(84, 90), Vector2(84, 60),
+			Vector2(74, 40), Vector2(50, 34), Vector2(26, 36)])))
+	c.form(over, "Earth", 0, 13, 1)
+	_lit_cloth(c, over, [Vector2(28, 42), Vector2(17, 49), Vector2(14, 57), Vector2(22, 60), Vector2(38, 66), Vector2(30, 56),
+			Vector2(26, 50)])
+	_lit_cloth(c, over, [Vector2(40, 54), Vector2(50, 62), Vector2(58, 74), Vector2(59, 88), Vector2(62, 88), Vector2(62, 73),
+			Vector2(54, 60), Vector2(45, 54)])
+	for fold: PackedVector2Array in [PackedVector2Array([Vector2(31, 53), Vector2(44, 62), Vector2(54, 73), Vector2(57, 86)]),
+			PackedVector2Array([Vector2(55, 54), Vector2(65, 66), Vector2(68, 78), Vector2(68, 90)]),
+			PackedVector2Array([Vector2(64, 50), Vector2(72, 62), Vector2(75, 76), Vector2(75, 88)])]:
+		c.line(Canvas.curve(fold), "Earth base", over)
+	# The side away from the light.
+	c.patch(c.polygon(Canvas.curve([Vector2(66, 40), Vector2(73, 54), Vector2(76, 68), Vector2(77, 96), Vector2(86, 96),
+			Vector2(86, 40), Vector2(66, 40)])), "Earth shadow", over)
+	c.outline(over)
+	var collar: PackedByteArray = c.polygon(Canvas.curve([Vector2(24, 41), Vector2(33, 36), Vector2(45, 40), Vector2(57, 36),
+			Vector2(66, 41), Vector2(62, 49), Vector2(45, 53), Vector2(28, 49), Vector2(24, 41)]))
+	c.form(collar, "Earth", 0, 8, 1)
+	c.patch(c.polygon([Vector2(29, 42), Vector2(35, 39), Vector2(45, 43), Vector2(45, 46), Vector2(33, 46)]), "Witch white light", collar)
+	for x: float in [36.0, 45.0, 54.0]:
+		c.line([Vector2(x, 45), Vector2(x + (45 - x) * 0.1, 50)], "Earth base", collar)
+	# The bare head, held upright.
+	var head: PackedByteArray = c.ellipse(Vector2(45, 23), Vector2(17, 18.5))
+	c.form(head, "Witch white", 4, 8)
+	var bandage: PackedByteArray = Canvas.overlap(head, c.polygon([Vector2(27, 15), Vector2(63, 16), Vector2(63, 25), Vector2(27, 25)]))
 	c.form(bandage, "Bakery warm", 1, 6, 1)
-	c.line([Vector2(30, 23), Vector2(45, 22), Vector2(60, 28)], "Bakery warm shadow", bandage)
-	c.line([Vector2(33, 19), Vector2(52, 26)], "Bakery warm shadow", bandage)
-	c.form(c.limb([Vector2(61, 24), Vector2(66, 31), Vector2(64, 40)], [2.2, 1.8, 1.0]), "Bakery warm", 1, 1)
-	c.line([Vector2(41, 35), Vector2(44, 34), Vector2(48, 35)], "Witch purple shadow")
-	c.stamp(Vector2i(43, 11), [".oo.", "oLBo", "oBBo", ".oo."], {"o": "Witch purple dark", "L": "Witch purple light",
-			"B": "Witch purple base"})
+	c.line([Vector2(30, 20), Vector2(44, 19), Vector2(60, 22)], "Bakery warm shadow", bandage)
+	c.line([Vector2(34, 23), Vector2(52, 22)], "Bakery warm shadow", bandage)
+	c.form(c.limb([Vector2(62, 19), Vector2(67, 25), Vector2(66, 34)], [2.2, 1.8, 1.0]), "Bakery warm", 1, 1)
+	# Calm and nearly flat, one corner a single pixel higher.
+	c.stamp(Vector2i(40, 32), [".........o", "ooooooooo."], {"o": "Witch purple dark"})
 
 
-## Links seen flat (a ring) and from the side (a bar) by turns, as long as the canvas.
-func _chain(c: Canvas) -> void:
+## A fold of the cape in full light.
+func _lit_cloth(c: Canvas, on: PackedByteArray, points: PackedVector2Array) -> void:
+	c.patch(c.polygon(Canvas.curve(points)), "Witch white light", on)
+
+
+## The eight chains that hold him, fanning out from behind his shoulders and his back; far ones first and darker. His own
+## drawing covers their lower ends (his left edge is at x 50 here, his top at y 116).
+func _spirit_chains(c: Canvas) -> void:
 	c.grounded = false
-	var middle: float = c.size.x * 0.5
-	var y: float = -2.0
-	while y < c.size.y:
-		var ring: PackedByteArray = Canvas.cut(c.ellipse(Vector2(middle, y + 6), Vector2(middle - 0.5, 6)),
-				c.ellipse(Vector2(middle, y + 6), Vector2(middle - 2.7, 3.4)))
-		c.form(ring, "Neutral", 1, 2)
-		c.form(c.rect(Rect2(floorf(middle) - 1, y + 9.5, 3 if c.size.x % 2 == 1 else 2, 7)), "Neutral", 1, 1, -1)
-		y += 14.0
+	for ends: PackedVector2Array in [PackedVector2Array([Vector2(80, 158), Vector2(56, -4)]), PackedVector2Array([Vector2(110, 158), Vector2(134, -4)]),
+			PackedVector2Array([Vector2(72, 174), Vector2(-4, 92)]), PackedVector2Array([Vector2(118, 174), Vector2(194, 92)])]:
+		_chain(c, [ends[0], ends[0].lerp(ends[1], 0.5) + Vector2(0, 5), ends[1]], 2)
+	for ends: PackedVector2Array in [PackedVector2Array([Vector2(76, 164), Vector2(22, -4)]), PackedVector2Array([Vector2(114, 164), Vector2(168, -4)]),
+			PackedVector2Array([Vector2(74, 170), Vector2(-4, 40)]), PackedVector2Array([Vector2(116, 170), Vector2(194, 40)])]:
+		_chain(c, [ends[0], ends[0].lerp(ends[1], 0.5) + Vector2(0, 9), ends[1]], 3)
 
 
-## What the shop's long chains hang from, since open biomes have no ceiling: a root coming out of the dark with a ring
-## under it. The chain starts at the bottom centre.
-func _chain_root_end(c: Canvas) -> void:
-	c.grounded = false
-	# Thick at the top edge: it goes on up into the dark.
-	c.form(c.limb([Vector2(30, -3), Vector2(28, 6), Vector2(23, 11), Vector2(21, 18)], [2.6, 2.2, 2.4, 3.0]), "Earth", 1,
-			2, -1)
-	c.form(c.limb([Vector2(13, -3), Vector2(16, 5), Vector2(17, 12), Vector2(20, 21)], [6.0, 4.6, 4.2, 4.6]), "Earth", 2, 4)
-	c.form(c.limb([Vector2(18, 17), Vector2(12, 19), Vector2(10, 25), Vector2(12, 29)], [2.4, 1.8, 1.2, 0.5]), "Earth", 1,
-			2, -1)
-	c.form(c.limb([Vector2(23, 16), Vector2(28, 19), Vector2(28, 24)], [2.0, 1.4, 0.5]), "Earth", 1, 2)
-	c.form(c.blob(Vector2(20.5, 21), Vector2(4.5, 3.5), 0.08, 4), "Earth", 1, 3)
-	c.line([Vector2(14, 1), Vector2(16, 7), Vector2(15, 12), Vector2(19, 18)], "Earth dark")
-	c.form(Canvas.cut(c.ellipse(Vector2(20, 28.5), Vector2(3.8, 5)), c.ellipse(Vector2(20, 28.5), Vector2(1.4, 2.6))),
-			"Neutral", 1, 2)
+## One chain along a curve: links seen flat (a ring) and from the side (a bar) by turns, in [param shade] (of
+## [constant CHAIN_SHADES]) with a light corner one shade up. Towards its far end it sinks into the dark, a shade at a time.
+func _chain(c: Canvas, path: PackedVector2Array, shade: int) -> void:
+	var line: PackedVector2Array = Canvas.curve(path)
+	var length: float = 0.0
+	for i: int in range(1, line.size()):
+		length += line[i - 1].distance_to(line[i])
+	var walked: float = 0.0
+	var next: float = 0.0
+	var ring: bool = true
+	for i: int in range(1, line.size()):
+		var step: float = line[i - 1].distance_to(line[i])
+		while step > 0.0 and next <= walked + step:
+			var at: Vector2 = line[i - 1].lerp(line[i], (next - walked) / step)
+			var way: Vector2 = (line[i] - line[i - 1]).normalized()
+			var sunk: int = 0
+			for share: float in CHAIN_SINKS:
+				sunk += 1 if next / length > share else 0
+			var body: String = CHAIN_SHADES[maxi(shade - sunk, 0)]
+			if ring:
+				var turn: float = rad_to_deg(way.angle())
+				var link: PackedByteArray = Canvas.cut(c.ellipse(at, Vector2(5.0, 3.6), turn), c.ellipse(at, Vector2(3.0, 1.6), turn))
+				c.patch(c.grow(link), "Neutral dark")
+				c.patch(link, body)
+				c.patch(c.ellipse(at + Vector2(-1.5, -2.2), Vector2(2.4, 1.8)),
+						CHAIN_SHADES[maxi(shade + 1 - sunk, 0)], link)
+			else:
+				var bar: PackedByteArray = c.limb([at - way * 3.0, at + way * 3.0], [1.1, 1.1])
+				c.patch(c.grow(bar), "Neutral dark")
+				c.patch(bar, body)
+			next += 6.0
+			ring = not ring
+		walked += step
+
+
+## The lightly infected chains: veins find no hold on links this thin, so the red creeps over a few links of the chain on
+## the left, up and down from its growth.
+func _links_red(red: Canvas, clean: Canvas) -> void:
+	var near: PackedByteArray = Canvas.cut(red.ellipse(Vector2(41, 122), Vector2(24, 9), 54.0), red.grow(red.drawn()))
+	for i: int in near.size():
+		var at := Vector2i(i % clean.size.x, i / clean.size.x)
+		var pixel: Color = clean.image.get_pixelv(at)
+		if near[i] == 1 and pixel.a8 > 0 and pixel != clean.colour("Neutral dark"):
+			red.dot(at.x, at.y, "Parasite red " + ("base" if pixel == clean.colour("Neutral light") else "shadow"))
