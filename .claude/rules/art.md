@@ -92,9 +92,10 @@ Everywhere: bone pile, offering bowl, candles, soul flames, glow mushrooms (no m
   the lit side and the dark abyss closing in round the boss. Beaten, the dark pulls back and the pale fog returns.
 - **Walls** are rows of upright flat pieces, uneven in height, never a box with a top and sides. Where a wall runs away from
   the camera they stand one every half metre and overlap. The far floor edge gets a low row. A low wall turns see-through while exploring when it hides the witch, an enemy, a spot or a door.
-- **Floor edges:** in the forest and the caves the left, right and far edges sink into black fog, so a corridor ends in
-  darkness; here and there a plant, root or stone sticks out of the fog onto the floor. Only the edge nearest the camera is
-  open, with hanging pieces. In the sunlit depths and the boss room near and side edges are open and the far fog is pale.
+- **Floor edges:** the left, right and far edges sink into living fog, drifting wisps in several layers that melt away over
+  the drop, never a flat sheet or a straight cut: black in the forest and the caves, so a corridor ends in darkness, pale in
+  the sunlit depths and the boss room. Here and there a plant, root or stone sticks out of it onto the floor. Only the edge
+  nearest the camera is open, with hanging pieces.
 - **Light shafts** (sunlit depths, boss room) fall from the top left like all light, also where the concept art shows them
   from the right.
 - **Columns are round,** never square: a flat drawing with curved shading (light on the left, dark on the right, no hard

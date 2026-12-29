@@ -50,7 +50,7 @@ extends Resource
 @export_group("Floor edge")
 ## What hangs below the floor where it ends at the drop ([FloorEdge]), 32 pixels wide: on the near side, on the left and
 ## right sides (each side its own drawing, never turned) and at the two near corners. Side and corner ones show only in a
-## biome whose sides have no fog ([member EdgeFogSettings.side_density]).
+## biome whose sides have no fog ([member EdgeFogSettings.at_sides]).
 @export var edge_front: Array[SceneryArt] = []
 @export var edge_left: Array[SceneryArt] = []
 @export var edge_right: Array[SceneryArt] = []

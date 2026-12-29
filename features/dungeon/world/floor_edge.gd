@@ -5,8 +5,8 @@ extends Node3D
 ## Past the near and side borders the floor's own drawing runs out a little, with a ragged, outlined lip
 ## ([method lay_lip]).
 ## Where the biome's left and right sides sink into fog ([method EdgeFogSettings.has_side_fog]) only the near side has a drop:
-## no lip or piece is drawn at the sides, the near ones darken towards the fogged corners, and a few plants and stones
-## stick out of the fog along the left, right and far side.
+## no lip or piece is drawn at the sides, the fog melts over the near one's corners, and a few plants and stones stick out
+## of it along the left, right and far side.
 ## The hanging pieces and the lip are one mesh each and stay in a fight; what stands on the rim, with its shadows, is fight decoration
 ## ([constant FightFader.DECOR_GROUP]).
 
@@ -27,9 +27,6 @@ const SIDE_STEP := Vector2(0.6, 1.35)
 const SIDE_SHADE_JITTER := 0.8
 ## The most of a side piece's width that is tucked under, on top of the set's share.
 const SIDE_TUCK_JITTER := 0.3
-## Metres from a fogged corner over which the near side's drop comes out of the dark, and how bright it is at the corner.
-const CORNER_FADE := 1.6
-const CORNER_SHADE := 0.08
 
 var _hanging: MeshInstance3D
 var _strip: Node3D
@@ -49,8 +46,8 @@ class _Piece:
 	var corners: PackedVector3Array
 	## The share of the drawing's width that is shown.
 	var shown: float = 1.0
-	## Multiplies the drawing's colours (1 = as drawn), at its left and right end.
-	var shade: Vector2 = Vector2.ONE
+	## Multiplies the drawing's colours (1 = as drawn).
+	var shade: float = 1.0
 
 
 func _init() -> void:
@@ -70,25 +67,17 @@ func build(context: SceneryContext) -> void:
 	var fog: EdgeFogSettings = context.biome.edge_fog
 	var fogged: bool = fog != null and fog.has_side_fog()
 	var runs: Array[FloorEdgePlan.Run] = FloorEdgePlan.runs(context.floors, gates)
-	# The near side's corners that lie in the fog.
-	var dark: Array[Vector3] = []
 	if fogged:
-		dark = FloorEdgePlan.corners(runs)
 		runs = runs.filter(func(run: FloorEdgePlan.Run) -> bool: return run.side == FloorEdgePlan.Edge.NEAR)
 	_runs = runs
 	for run: FloorEdgePlan.Run in runs:
 		var near: bool = run.side == FloorEdgePlan.Edge.NEAR
 		_lips.append(FloorEdgePlan.lip_widths(run.to - run.from, tiles.edge_lip_near if near else tiles.edge_lip_side,
 				hash([context.seed_value, run.side, roundi(run.line * 100.0), roundi(run.from * 100.0)])))
-		if not dark.is_empty():
-			for i: int in _lips[-1].size():
-				# No lit lip under the fog.
-				if _corner_shade(run.point(run.from + i * FloorEdgePlan.LIP_STEP), dark) < 0.6:
-					_lips[-1][i] = 0.0
 	_build_lip()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = context.seed_value
-	var hanging: Array[_Piece] = _hanging_pieces(context, tiles, runs, dark, rng)
+	var hanging: Array[_Piece] = _hanging_pieces(context, tiles, runs, rng)
 	if not hanging.is_empty():
 		_hanging = _mesh_of("Hanging", hanging, SceneryLook.flat_material)
 		add_child(_hanging)
@@ -228,17 +217,7 @@ func _lip_at(index: int, along: float) -> float:
 	return widths[clampi(floori((along - _runs[index].from) / FloorEdgePlan.LIP_STEP), 0, widths.size() - 1)]
 
 
-## How bright the near side's drop is at [param at]: dark at a corner of [param dark] ([method FloorEdgePlan.corners]).
-static func _corner_shade(at: Vector2, dark: Array[Vector3]) -> float:
-	var shade: float = 1.0
-	for corner: Vector3 in dark:
-		var away: float = at.distance_to(Vector2(corner.x, corner.y))
-		shade = minf(shade, lerpf(CORNER_SHADE, 1.0, smoothstep(0.0, CORNER_FADE, away)))
-	return shade
-
-
-## [param dark]: the corners that lie in fog; without any, the sides and corners have pieces too.
-func _hanging_pieces(context: SceneryContext, tiles: FloorTileSet, runs: Array[FloorEdgePlan.Run], dark: Array[Vector3],
+func _hanging_pieces(context: SceneryContext, tiles: FloorTileSet, runs: Array[FloorEdgePlan.Run],
 		rng: RandomNumberGenerator) -> Array[_Piece]:
 	var pieces: Array[_Piece] = []
 	var front: Array[SceneryArt] = FloorTileSet.drawn(tiles.edge_front)
@@ -254,8 +233,6 @@ func _hanging_pieces(context: SceneryContext, tiles: FloorTileSet, runs: Array[F
 				var width: float = minf(_width(front[last]), run.to - run.from)
 				pieces.append(_hang(context, front[last], start, width, run.line + rng.randf_range(0.001, TOP_OUT),
 						OUT + rng.randf() * OUT_JITTER))
-				pieces[-1].shade = Vector2(_corner_shade(Vector2(start, run.line), dark),
-						_corner_shade(Vector2(start + width, run.line), dark))
 			continue
 		var right: bool = run.side == FloorEdgePlan.Edge.RIGHT
 		var drawings: Array = sides[1 if right else 0]
@@ -388,8 +365,7 @@ static func _mesh_of(mesh_name: String, pieces: Array[_Piece], make: Callable) -
 		for i: int in [0, 1, 2, 0, 2, 3]:
 			points.append(piece.corners[i])
 			uvs.append(uv[i])
-			var shade: float = piece.shade.x if i in [0, 3] else piece.shade.y
-			colors.append(Color(shade, shade, shade))
+			colors.append(Color(piece.shade, piece.shade, piece.shade))
 	var arrays: Array = []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = points

@@ -134,7 +134,7 @@ func _part_walls() -> void:
 func _inner(world: RoomWorld) -> Array[Rect2]:
 	var walls: Array[Rect2] = _walls(world, func(_s: Vector3) -> bool: return true)
 	var inner: Array[Rect2] = []
-	for i: int in EdgeFogPlan.plan(walls, world._floor_rects(), 1.0).inner:
+	for i: int in EdgeFogPlan.inner_walls(walls, world._floor_rects()):
 		inner.append(walls[i])
 	return inner
 

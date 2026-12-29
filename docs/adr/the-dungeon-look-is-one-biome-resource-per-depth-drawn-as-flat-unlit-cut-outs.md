@@ -36,10 +36,13 @@ collision and the sims must not notice.
 - **Unlit cut-outs over the invisible walls.** `WallBlock`s stay the undrawn collision. Floor, walls and gates are unlit and
   dimmed only by a brightness (biome times room). Low walls are rows of upright pieces, one per 0.5 m along z; the far edge
   of the floor gets a row, the near edge hangs down and ends in a ragged lip that is only to look at.
-- **The left and right edges go by the biome's fog** (amended 2026-12-29, owner: bring back the black fog on the corridors).
-  `EdgeFogSettings.side_density` above 0 (forest, caves) fogs them like the far edge, and `FloorEdge` then draws no lip or
-  hanging piece there: they lie outside the fog's sheet and would be a bright rim. A few of the floor's edge plants stand at
-  the fog's inner edge (`FloorEdgePlan.through_fog`). At 0 (sunlit depths, boss room) the sides hang down like the near edge.
+- **The left, right and far edges sink into living fog in every biome** (amended 2026-12-29, owner: first bring back the black
+  fog, then make it real fog instead of a flat sheet), black in the forest and the caves, pale in the sunlit depths and the
+  boss room. `EdgeFogPlan` gives a grid of points their distance to the fogged borders and to the floor, `EdgeFog` draws that
+  one mesh as a few layers above each other, and its shader makes drifting wisps that melt away over the pit. Rejected: one
+  sheet per wall (it ended in straight cuts wherever a room narrows) and Godot's volumetric fog (not in the Compatibility
+  renderer). `FloorEdge` draws no lip or hanging piece at fogged sides (`EdgeFogSettings.at_sides`); a few of the floor's edge
+  plants stand at the fog's inner edge (`FloorEdgePlan.through_fog`).
 - **Light shafts fall from the top left** like all painted light (amended 2026-12-29), unlike in the concept art.
 - **Columns face the screen.** A giant column is a foot, stacked shafts and a second trunk, turned to the screen about its foot,
   so it stands straight up in every camera. Its collision is a cylinder inside the block's square.

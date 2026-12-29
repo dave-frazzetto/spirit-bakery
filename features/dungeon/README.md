@@ -136,12 +136,15 @@ keep clear of it; in a fight it leaves with the decorations and formations ignor
 
 ADR `dungeon-scenery-is-flat-pixel-drawings-on-the-3d-ground-with-the-walls-kept-as-invisible-collision`. The ground is
 3D, everything on it a flat drawing. Walls (`WallBlock`) are still authored and still stop the witch. A wall at the
-floor's edge is not drawn (`drawn = false`). On the far side **fog** in the void's colour lies over it and fades out over the
-floor, never out over the pit; on the near side the floor ends at the drop. The left and right go by the biome
-(`side_feather`, `side_density`): in the forest and the caves (`data/dungeon/scenery/edge_fog_settings.tres`) they sink into
-the same black fog, in the sunlit depths and the boss room (`pale_edge_fog.tres`, 0) they end at the drop too. Rules:
-`logic/EdgeFogPlan` (a wall is `FAR`, `SIDE` or `NEAR`; the side fog comes down to the near corners); drawing:
-`world/EdgeFog`, one draw call while far and side fog look alike.
+floor's edge is not drawn (`drawn = false`): the far, left and right edges sink into **fog** in the void's colour, black in
+the forest and the caves (`data/dungeon/scenery/edge_fog_settings.tres`), pale in the sunlit depths and the boss room
+(`pale_edge_fog.tres`); on the near side the floor ends at the drop. `logic/EdgeFogPlan` works out, for a grid of points,
+how far each is from the nearest fogged border and from the floor; `world/EdgeFog` makes one mesh of the points in reach
+and draws it as a few layers above each other (4, in touch mode 2) in one draw call. The shader turns the distances into
+drifting wisps, so the fog has no corners or ends: it thins out over the floor and melts away over the pit and the near
+corners. Only the lowest layer lies over the floor, and a gate's opening stays clear.
+Where an edge wall runs on into the room, floor on both sides, that stretch is drawn like an inner wall
+(`EdgeFogPlan.parts_on_floor`). `at_sides = false` gives a biome its drawn side drops back.
 
 **The floor edge** (`logic/FloorEdgePlan`, `world/FloorEdge`; drawings and spacing in the biome's `FloorTileSet`): below
 the near and side borders of the floor hang seeded pieces (front ones side by side, side ones with their inner side held
