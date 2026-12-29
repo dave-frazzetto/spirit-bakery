@@ -28,9 +28,10 @@ var _back: float = 0.0
 
 ## Puts a shadow under [param thing], in the drawn size closest to [param width_m] (0: the width of a
 ## [PlaceholderBillboard]'s art), its middle [param back_m] metres behind the thing's origin: a wide round thing touches
-## the ground with its front edge there, and floats over a shadow that reaches out in front of it. A thing has one
-## shadow: calling again only changes its size and place.
-static func attach(thing: Node3D, width_m: float = 0.0, back_m: float = 0.0) -> GroundShadow:
+## the ground with its front edge there, and floats over a shadow that reaches out in front of it. [param drawing] is a
+## shadow of the thing's own instead of one of the five. A thing has one shadow: calling again only changes its look and
+## place.
+static func attach(thing: Node3D, width_m: float = 0.0, back_m: float = 0.0, drawing: Texture2D = null) -> GroundShadow:
 	if thing == null:
 		return null
 	var width: float = width_m
@@ -44,7 +45,7 @@ static func attach(thing: Node3D, width_m: float = 0.0, back_m: float = 0.0) -> 
 		shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		shadow.top_level = true
 		thing.add_child(shadow, false, Node.INTERNAL_MODE_BACK)
-	shadow._set_texture(texture_for(width))
+	shadow._set_texture(drawing if drawing != null else texture_for(width))
 	shadow._back = back_m
 	shadow._follow()
 	return shadow

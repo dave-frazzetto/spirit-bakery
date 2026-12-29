@@ -109,6 +109,9 @@ Everywhere: bone pile, offering bowl, candles, soul flames, glow mushrooms (no m
 - **Walk-in finds** (gravestones, small shrine, giant nest, the rare ruined church) are one asset of several drawings, each at
   its own depth with a small collision box at its foot, so the witch can walk inside. The ruined church is a broken pointed
   arch, two broken pews and a fallen bell. Obi's first-time lines about finds are placeholders for now.
+- **The shopkeeper** (owner's choice): a blind spirit, calm, bare head, blindfold, a torn beige-white cape that hides his
+  arms and body. He floats just above a faint shadow; eight chains fan out from behind his shoulders up into the dark, none
+  at his wrists or to the floor. The parasite takes his cape and chains, never his head or face.
 - **Background** (owner's choice): today's 3D abyss. No painted sky, backdrop, valley or flat silhouettes; the background
   in `sunlit_depths.png` and `boss_room.png` is not a target. Forest and caves keep it, its objects and its dim light; the
   sunlit depths wrap it in pale bright fog, so at most a vague shape shows. Birds only there, faint shapes gliding through

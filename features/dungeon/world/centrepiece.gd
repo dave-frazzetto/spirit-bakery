@@ -2,10 +2,14 @@
 class_name Centrepiece
 extends Node3D
 ## The heart of a perk room (SDD 10): campfire with tea and pastries, bubbling
-## cauldron, altar with trickles of blood, or the blind spirit hanging in chains (shop). The witch walks up and presses
+## cauldron, altar with trickles of blood, or the blind spirit floating in his chains (shop). The witch walks up and presses
 ## interact; the room world reports it and the host opens the perk overlay.
 
 const STAR_SCENE: PackedScene = preload("res://core/world/interaction_star.tscn")
+## How far the shop's spirit floats over the floor, in metres.
+const SPIRIT_HEIGHT := 0.35
+## The foot of the chains' drawing over the foot of his own (32 px), in metres along the lean.
+const CHAINS_FOOT := 1.0
 
 @export var kind: MapNodeData.Kind = MapNodeData.Kind.CAMPFIRE:
 	set(value):
@@ -16,9 +20,9 @@ const STAR_SCENE: PackedScene = preload("res://core/world/interaction_star.tscn"
 ## The glow of the campfire and of the cauldron's brew; it goes out once the perk was used.
 @export var campfire_glow: GlowLook = preload("res://data/dungeon/scenery/glows/campfire.tres")
 @export var cauldron_glow: GlowLook = preload("res://data/dungeon/scenery/glows/cauldron.tres")
-## Moves the star of these two ([member InteractionStar.nudge_px]): closer to the flame, and from his hand to his shoulder.
+## Moves the star of these two ([member InteractionStar.nudge_px]): closer to the flame, and from beside his head to his shoulder.
 @export var campfire_star_nudge_px: Vector2 = Vector2(-5, -6)
-@export var spirit_star_nudge_px: Vector2 = Vector2(-13, -33)
+@export var spirit_star_nudge_px: Vector2 = Vector2(-5, -37)
 
 ## The drawings, each at its own size.
 @export_group("Drawings")
@@ -29,10 +33,9 @@ const STAR_SCENE: PackedScene = preload("res://core/world/interaction_star.tscn"
 @export var cauldron_art: SceneryArt = preload("res://data/dungeon/scenery/shared/cauldron.tres")
 @export var altar_art: SceneryArt = preload("res://data/dungeon/scenery/shared/altar.tres")
 @export var spirit_art: SceneryArt = preload("res://data/dungeon/scenery/shared/chained_spirit.tres")
-@export var chain_long_art: SceneryArt = preload("res://data/dungeon/scenery/shared/chain_long.tres")
-@export var chain_short_art: SceneryArt = preload("res://data/dungeon/scenery/shared/chain_short.tres")
-## Where each long chain ends at the top: a root, since the open rooms have no ceiling.
-@export var chain_end_art: SceneryArt = preload("res://data/dungeon/scenery/shared/chain_root_end.tres")
+## The fan of chains behind him, which sinks into the dark at the top: the open rooms have no ceiling.
+@export var spirit_chains_art: SceneryArt = preload("res://data/dungeon/scenery/shared/chained_spirit_chains.tres")
+@export var spirit_shadow_art: SceneryArt = preload("res://data/dungeon/scenery/shared/shadow_floating_66x16.tres")
 @export_group("")
 
 var _spent: bool = false
@@ -123,19 +126,16 @@ func _rebuild() -> void:
 	set_spent(_spent)
 
 
-## The giant blind spirit hangs in chains, feet off the floor. Each part leans back about its own foot, so what hangs
-## together is placed along that lean: the chains meet the shackles (1.1 m out, 2.6 m up the drawing).
+## The giant blind spirit floats, the torn hem of his cape just above his shadow, held by the chains behind him. Each part
+## leans back about its own foot, so the chains are placed along that lean: their lowest links end behind his cape.
 func _add_shop() -> void:
-	var chain := Color(0.42, 0.4, 0.44)
-	var lean: Basis = SceneryLook.lean_basis()
-	var spirit := Vector3(0, 0.6, 0)
-	for side: float in [-1.0, 1.0]:
-		var foot: Vector3 = spirit + lean * Vector3(1.1 * side, 2.55, -0.04)
-		_add_part("", chain_long_art, Vector2(0.25, 3.2), chain, PlaceholderPainter.Decoration.CHAIN, foot)
-		_add_part("", chain_end_art, Vector2(1.25, 1.0), chain, PlaceholderPainter.Decoration.NONE, foot + lean * Vector3(0, 2.95, 0.01))
-	_add_part("blind spirit", spirit_art, Vector2(2.8, 3.0), Color(0.86, 0.82, 0.78), PlaceholderPainter.Decoration.BANDAGE, spirit)
+	var at := Vector3(0, SPIRIT_HEIGHT, 0)
+	var chains_foot: Vector3 = at + SceneryLook.lean_basis() * Vector3(0, CHAINS_FOOT, -0.04)
+	_add_part("", spirit_chains_art, Vector2(5.9, 5.6), Color(0.42, 0.4, 0.44), PlaceholderPainter.Decoration.CHAIN, chains_foot)
+	var spirit: PlaceholderBillboard = _add_part("blind spirit", spirit_art, Vector2(2.8, 3.0), Color(0.86, 0.82, 0.78),
+			PlaceholderPainter.Decoration.BANDAGE, at)
+	GroundShadow.attach(spirit, 0.0, 0.0, spirit_shadow_art.texture)
 	_add_star(spirit_star_nudge_px)
-	_add_part("", chain_short_art, Vector2(0.22, 1.2), chain, PlaceholderPainter.Decoration.CHAIN, Vector3(-0.6, -0.1, 0.05))
 
 
 ## Hangs the glow on the newest part, its middle [param at_height] metres up.
@@ -167,7 +167,7 @@ func _add_part(text: String, art: SceneryArt, size: Vector2, part_color: Color, 
 	SceneryLook.show_on(part, art)
 	add_child(part, false, Node.INTERNAL_MODE_FRONT)
 	_parts.append(part)
-	# What rests on the floor, and the spirit hanging over it, casts a shadow; chains do not.
-	if art != chain_short_art and at.y == 0.0 or art == spirit_art:
+	# What rests on the floor casts a shadow; the spirit over it has his own, his chains have none.
+	if at.y == 0.0:
 		GroundShadow.attach(part, 0.0, art.shadow_back_metres() if art != null else 0.0)
 	return part
