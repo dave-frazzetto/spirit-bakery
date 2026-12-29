@@ -114,12 +114,27 @@ Everywhere: bone pile, offering bowl, candles, soul flames, glow mushrooms (no m
   not in the fight (props, clusters, finds, foreground, spots, edge plants, standing growths, gate icons, campfire and other
   room features). Floor, edge, background, low walls, columns, gates, pentagram and flat growths stay.
 - **Infected pieces:** every piece of `pieces.png` has a clean drawing, `_infected_1` (a few red veins, one small growth)
-  and `_infected_2` (red over a good part, thick growths, now and then a yellow slit eye): a red layer over the clean
-  drawing, hard edges, same size and footprint. Mixed by seed, rare in the forest up to most in the boss room, thickest
+  and `_infected_2` (red over a good part, thick growths, now and then an eye, "The parasite's eye" below): a red layer
+  over the clean drawing, hard edges, same size and footprint. Mixed by seed, rare in the forest up to most in the boss room, thickest
   by the boss (shares are biome data). Open gates stay mostly clean: the way in stays yellow and readable.
 - **Simple pieces** (owner's choice, `concept_art/dungeon/pieces.png`): one to three plain shapes that overlap cleanly, big flat
   areas, a light left edge, a dark right side, a few detail lines. No bark texture, no tangle of many thin parts. Pieces it
   does not show get the same style, one version for all biomes. The church bell is golden, the grave post's rag dull brown.
+
+### The parasite's eye
+
+One eye, always drawn the same way (ADR `the-parasite-has-one-eye-in-three-sizes-that-blinks-from-the-sides`). The exact
+pixels are in `concept_art/parasite_eye/`: `parasite_eye.txt` (with palette names) and one strip per size (open, halfway,
+closed). Copy them; never draw it anew, stretch it or turn it.
+
+- **Look:** round and yellow, a dark upright almond pupil at least 3 pixels wide in every size, a dark outline, light from
+  the top left.
+- **Sizes, outline included:** small 9x9, medium 13x13, large 17x17. There is always parasite red all round it: a growth too
+  small for its eye is drawn larger, or gets a smaller eye or none.
+- **Blink:** the lids close from the left and the right, never from the top, and meet in an upright seam. About a quarter
+  of a second, every 4 to 9 seconds, each eye at its own moment.
+- The eyes drawn before this rule (narrow slits, 5 and 7 pixels) are replaced when the blink is built. The Abyss Devourer's
+  giant eye keeps this shape and its sideways blink, in its own colours.
 
 ## Sizes and places
 
@@ -166,6 +181,7 @@ Open these pictures, enlarged, before every drawing:
   `assets/art/characters/witch/portraits/`.
 - Obi: `concept_art/characters/obi/obi-A.png`, 64x80. That is portrait size, not his size in the room.
 - An enemy: `assets/art/enemies/strange_creature/strange_creature.png`, 40x56.
+- The parasite's eye: `concept_art/parasite_eye/`, exact pixels to copy.
 
 What they share: a dark one-pixel outline all round, rounded shapes, three or four shades of one ramp per material with a
 light edge on the upper left, big plain areas, few details, a readable outline at true size.

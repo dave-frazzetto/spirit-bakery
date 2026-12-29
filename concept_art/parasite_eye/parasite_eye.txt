@@ -1,0 +1,52 @@
+# The parasite eye, approved by the owner on 2026-12-29. The exact pixels: never redraw it by eye.
+# Rows of characters, one per pixel; the three blocks are open, halfway, closed. "." is see-through.
+# o = Neutral dark
+# L = Moonlight yellow light
+# Y = Moonlight yellow base
+# D = Moonlight yellow shadow
+# l = Parasite red shadow
+
+small 9x9
+...ooo...  ...lol...  ...lll...
+..oLLYo..  ..loLol..  ..lllll..
+.oLLoYYo.  .loLoYol.  .lllolll.
+oLLoooYYo  lloooooll  llllollll
+oLYoooYDo  lloooooll  llllollll
+oYYoooDDo  lloooooll  llllollll
+.oYYoDDo.  .loYoDol.  .lllolll.
+..oYDDo..  ..loDol..  ..lllll..
+...ooo...  ...lol...  ...lll...
+
+medium 13x13
+....ooooo....  ....lloll....  ....lllll....
+...oLLLLYo...  ...lloLoll...  ...lllllll...
+..oLLLoYYYo..  ..lloLoYoll..  ..llllollll..
+.oLLLoooYYYo.  .lloLoooYoll.  .lllllolllll.
+oLLLLoooYYYYo  llloLoooYolll  llllllollllll
+oLLLYoooYYYDo  llloYoooYolll  llllllollllll
+oLLYYoooYYDDo  llloYoooYolll  llllllollllll
+oLYYYoooYDDDo  llloYoooYolll  llllllollllll
+oYYYYoooDDDDo  llloYoooDolll  llllllollllll
+.oYYYoooDDDo.  .lloYoooDoll.  .lllllolllll.
+..oYYYoDDDo..  ..lloYoDoll..  ..llllollll..
+...oYDDDDo...  ...lloDoll...  ...lllllll...
+....ooooo....  ....lloll....  ....lllll....
+
+large 17x17
+......ooooo......  ......lloll......  ......lllll......
+....ooLLLLLoo....  ....llloLolll....  ....lllllllll....
+...oLLLLoLYYYo...  ...llloLoLolll...  ...lllllolllll...
+..oLLLLLoYYYYYo..  ..llloLLoYYolll..  ..llllllollllll..
+.oLLLLLoooYYYYYo.  .lllloLoooYollll.  .lllllllolllllll.
+.oLLLLLoooYYYYYo.  .llloLLoooYYolll.  .lllllllolllllll.
+oLLLLLYoooYYYYYDo  lllloLYoooYYollll  llllllllollllllll
+oLLLLYYoooYYYYDDo  lllloYYoooYYollll  llllllllollllllll
+oLLLYYYoooYYYDDDo  lllloYYoooYYollll  llllllllollllllll
+oLLYYYYoooYYDDDDo  lllloYYoooYYollll  llllllllollllllll
+oLYYYYYoooYDDDDDo  lllloYYoooYDollll  llllllllollllllll
+.oYYYYYoooDDDDDo.  .llloYYoooDDolll.  .lllllllolllllll.
+.oYYYYYoooDDDDDo.  .lllloYoooDollll.  .lllllllolllllll.
+..oYYYYYoDDDDDo..  ..llloYYoDDolll..  ..llllllollllll..
+...oYYYDoDDDDo...  ...llloDoDolll...  ...lllllolllll...
+....ooDDDDDoo....  ....llloDolll....  ....lllllllll....
+......ooooo......  ......lloll......  ......lllll......
