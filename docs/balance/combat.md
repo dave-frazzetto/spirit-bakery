@@ -67,6 +67,9 @@ at 9% against about 5%) are accepted and recorded in an amendment to ADR
 `dungeon-balance-targets-a-first-boss-win-around-day-6`. Closing them needs a stronger day-7 star (or a design change),
 left to playtests.
 
+Every `brood_queen` number below (deaths, win rates, the 64 HP change) was measured while she had two Ember Mites
+beside her and a Brood action in her first loop. Both are removed (she now fights alone) and nothing was re-measured.
+
 What killed runs before (deaths per encounter, day 6): `brood_queen` 29, `husk_wisp_beetle` 25, `sac_and_beetle` 11,
 `miniboss_shell_wall` 10, `miniboss_hex_circle` 6, `miniboss_stone_court` 4. Two of the five miniboss dens were walls
 for a witch at 55-70 HP (Shell Wall 0-9% won, Hex Circle 0%); the route sim takes the den from 70% health, so they ended

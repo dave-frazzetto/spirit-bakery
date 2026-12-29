@@ -155,7 +155,7 @@ giant columns" below. Doors are **gates**
 (`world/GateView`): each biome names a `GateSet` (closed, open, glow, `data/dungeon/scenery/gates/`; the boss room takes the
 sunlit depths'), and a gate takes the parasite's share at its place. An open drawing whose opening is off its middle is
 moved back with `open_shift_px` (the caves' rolled boulder). The next room's icon sits in the opening on a dark plate
-(`ExitDoor.icon_height`, up the drawing; `icon_width`). On a closed gate it has no plate and is dimmed
+(`ExitDoor.icon_height`, up the drawing; `icon_width`), with no caption (only the overview map labels its nodes). On a closed gate it has no plate and is dimmed
 (`closed_icon_tint`); in a fight it leaves with the decoration. Every door stands on the far wall and faces the camera, so there is
 one view (ADR `dungeon-doors-stand-on-the-far-wall-and-face-the-camera`; the section lint, the plan check and the layout
 check reject any other).
@@ -285,7 +285,7 @@ names a `StoryBeat.stage_prop`, and the host stages it where the guard stood (`w
 `room_entered` (after loading a room; in the prologue after the fall-in), `fight_starting` (after the camera frames a
 fight, before the banner), `fight_lost` (before the run ends; the default beat in slot `defeat_line` is `obi_defeat`) and
 `fight_won` (before bones and the level-up offers). The campfire announces `campfire_rested`, the shop `shop_opened` (the
-greeting beat is once per shop node per run). Beats live in `data/story` (designer guide `data/story/README.md`, ADR
+greeting beat is once per run; every later talk plays only "…"). Beats live in `data/story` (designer guide `data/story/README.md`, ADR
 `story-beats-selected-from-data-by-a-story-director`).
 
 ## Prologue
@@ -515,8 +515,10 @@ the heal flies as `ui/BloodDrops` into the HP bar. Tunables `data/dungeon/well_s
 
 The shop is map kind `SHOP` (`shop_room`: the blind spirit centrepiece, chains, blood). Its overlay `perks/shop.tscn`
 (`ShopScene`) runs `logic/shop_session.gd`: a stock drawn once per shop per run from the reward pool with the same depth curve (`ShopSession` takes the shop node's level), prices by
-rarity and an escalating removal price from `data/dungeon/shop_settings.tres`. It is never spent; the spirit greets
-once per shop per run (story beat `blind_spirit_shop`, trigger `shop_opened`, once per run per `node_id`). PRD `bone-shop`, ADR `bones-as-run-currency-and-shop-as-a-perk-node`.
+rarity and an escalating removal price from `data/dungeon/shop_settings.tres`. It is never spent. The prompt at
+the spirit says "talk". He greets once per run, not once per shop (story beat `blind_spirit_shop`, trigger
+`shop_opened`, slot `shop_talk`; the greeting also says what he trades), and every later talk in that run, at a second
+shop too, plays only "…" (`blind_spirit_silent`, lower priority). The panel opens with "…". PRD `bone-shop`, ADR `bones-as-run-currency-and-shop-as-a-perk-node`.
 
 ## Obi's stars in the run
 

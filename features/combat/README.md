@@ -115,7 +115,8 @@ Eight enemy spirits have one archetype each:
 
 - The boss is shown to the player as the Abyss Devourer, with the same name and look as the prologue's.
 - Its files are still named `brood_queen`.
-- It uses spores and a Brood spawn, and has a second phase at 50%.
+- She fights alone and spawns nothing. Her first loop alternates Lay Spores and Crush; at 50% health she changes to
+  a second loop (Ravage, Infest, Ravage).
 
 ### Shared enemy rules
 
@@ -163,7 +164,8 @@ Shell Wall 33%.
 
 Enemy numbers changed in this pass: Shell Beetle 1 shield charge, Pinch 7; Hex Moth Shroud Frail 1; Stone Husk 36 HP;
 Abyss Devourer (`brood_queen.tres`) 64 HP; dens Shell Wall (2 Beetles, Moth) and Hex Circle (2 Moths, Husk) lost one
-enemy each. The section below is the history of the first tuning (4-node routes, older numbers).
+enemy each. All of the above was measured while the boss still had two Ember Mites beside her and a Brood action that
+spawned more; both are removed and nothing was re-measured, so the boss figures no longer describe her fight. The section below is the history of the first tuning (4-node routes, older numbers).
 
 ### Slice 4 tuning (FR-34, historical)
 

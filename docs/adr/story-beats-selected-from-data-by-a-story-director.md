@@ -80,7 +80,8 @@ line, never when it runs.
   `RunState.shop_greeted`. Existing story flag names (`obi_strange_creature_seen`, `first_sequence_seen`,
   `bakery_nudge_seen`) are kept as `once_flag`s, so saved flags keep working.
 - The RUN scope lives in the director, cleared on `run_started`; a run handed in through a payload (tests) does not
-  clear it. The shop greeting is its only user today.
+  clear it. The shop greeting uses it (since 2026-12-29 once per run, in a slot with a lower-priority "…" beat, no longer
+  per `node_id`).
 - Unit tests cover the selector on in-memory beats; a data test checks the library's invariants (ids, triggers,
   context keys, timelines exist, slot rivals differ in priority or specificity). Flow tests derive expected lines from
   the library instead of naming timelines.

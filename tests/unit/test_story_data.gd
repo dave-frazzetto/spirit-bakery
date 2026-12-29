@@ -55,3 +55,22 @@ func test_save_scope_beats_have_a_flag() -> void:
 	for beat: StoryBeat in beats:
 		if beat.once == StoryBeat.OnceScope.SAVE:
 			assert_ne(beat.get_once_flag(), &"", "%s has a once flag" % beat.id)
+
+
+func test_the_shopkeeper_greets_once_per_run_and_then_answers_every_talk_alike() -> void:
+	var facts := StoryFacts.new()
+	var talk := func(node: StringName) -> Array[StringName]:
+		var context: Dictionary = {StoryTriggers.RUN_MODE: StoryTriggers.MODE_RUN, StoryTriggers.NODE_ID: node}
+		var lines: Array[StringName] = []
+		for beat: StoryBeat in BeatSelector.select(StoryTriggers.SHOP_OPENED, context, beats, facts):
+			lines.append_array(beat.timelines())
+			BeatSelector.record_once(beat, context, facts)
+		return lines
+	var greeting: Array[StringName] = talk.call(&"shop_a")
+	var later: Array[StringName] = talk.call(&"shop_a")
+	assert_eq(greeting.size(), 1, "one greeting")
+	assert_eq(later.size(), 1, "a later talk still answers")
+	assert_ne(later, greeting, "but does not greet again")
+	assert_eq(talk.call(&"shop_b"), later, "nor at a second shop, and as often as she talks")
+	facts.clear_run_records()
+	assert_eq(talk.call(&"shop_b"), greeting, "a new run greets again")
