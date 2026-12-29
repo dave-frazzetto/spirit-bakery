@@ -54,9 +54,9 @@ func setup(data: MapNodeData) -> void:
 		_refresh()
 
 
-## A dark hard-edged plate of [param color] behind the picture, and an outline of it round the caption: for an icon
-## that stands in front of a bright drawing (a door's gate).
-func set_backing(color: Color) -> void:
+## Turns the view into a door's icon: no caption, and a dark hard-edged plate of [param color] behind the picture,
+## as it stands in front of a bright drawing (the door's gate).
+func set_as_door_icon(color: Color) -> void:
 	var box := StyleBoxFlat.new()
 	box.bg_color = color
 	box.set_corner_radius_all(18)
@@ -73,9 +73,7 @@ func set_backing(color: Color) -> void:
 	plate.offset_top = -4.0
 	plate.offset_right = 4.0
 	plate.offset_bottom = 4.0
-	var caption := get_node(^"%Caption") as Label
-	caption.add_theme_color_override(&"font_outline_color", color)
-	caption.add_theme_constant_override(&"outline_size", 10)
+	(get_node(^"%Caption") as Label).hide()
 
 
 func set_state(new_state: State) -> void:

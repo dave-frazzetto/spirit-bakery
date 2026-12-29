@@ -155,7 +155,7 @@ giant columns" below. Doors are **gates**
 (`world/GateView`): each biome names a `GateSet` (closed, open, glow, `data/dungeon/scenery/gates/`; the boss room takes the
 sunlit depths'), and a gate takes the parasite's share at its place. An open drawing whose opening is off its middle is
 moved back with `open_shift_px` (the caves' rolled boulder). The next room's icon sits in the opening on a dark plate
-(`ExitDoor.icon_height`, up the drawing; `icon_width`). On a closed gate it has no plate and is dimmed
+(`ExitDoor.icon_height`, up the drawing; `icon_width`), with no caption (only the overview map labels its nodes). On a closed gate it has no plate and is dimmed
 (`closed_icon_tint`); in a fight it leaves with the decoration. Every door stands on the far wall and faces the camera, so there is
 one view (ADR `dungeon-doors-stand-on-the-far-wall-and-face-the-camera`; the section lint, the plan check and the layout
 check reject any other).
