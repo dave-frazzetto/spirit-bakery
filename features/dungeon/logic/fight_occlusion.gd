@@ -31,6 +31,10 @@ class Candidate extends RefCounted:
 	var xform: Transform3D = Transform3D.IDENTITY
 	## True: something standing right against it can still be hidden by it (a giant pillar).
 	var counts_when_touched: bool = false
+	## True: a flat drawing that turns to the camera about [member foot] (a giant column). [SeeThroughRule] sets
+	## [member xform] for each camera; [member local_aabb] is in the screen's axes about the foot.
+	var faces_camera: bool = false
+	var foot: Vector3 = Vector3.ZERO
 
 	static func make(p_local_aabb: AABB, p_xform: Transform3D = Transform3D.IDENTITY) -> Candidate:
 		var c := Candidate.new()

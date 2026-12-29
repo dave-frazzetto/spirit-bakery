@@ -104,6 +104,8 @@ const ANIM_ATTACK := &"attack"
 const ANIM_HIT := &"hit"
 const ANIM_DEATH := &"death"
 
+## The drawing's own brightness ([method set_brightness]).
+var _brightness: float = 1.0
 var _face: Node3D
 ## A Sprite3D, or an AnimatedSprite3D when [member sprite_frames] is set.
 var _sprite: SpriteBase3D
@@ -112,6 +114,7 @@ var _image_height_m: float = 1.0
 var _tween: Tween
 ## Picks the idle loop's starting frame (its own generator: the game's seeded randomness is untouched).
 var _idle_rng := RandomNumberGenerator.new()
+var _dead: bool = false
 var _hop_tween: Tween
 var _hop_mover: Node3D
 var _hop_target: Vector3 = Vector3.ZERO
@@ -125,6 +128,11 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	_orient()
+
+
+## True from [method play_death] until [method restore]: a [GroundShadow] goes with it.
+func is_dead() -> bool:
+	return _dead
 
 
 ## Top of the drawn image in world space, plus [param above] metres.
@@ -141,7 +149,14 @@ func get_block_height() -> float:
 ## Greys out the block (depleted spot, spent centrepiece) or restores it.
 func set_dimmed(dimmed: bool) -> void:
 	if _sprite != null:
-		_sprite.modulate = Color(0.45, 0.45, 0.5) if dimmed else Color.WHITE
+		_sprite.modulate = (Color(0.45, 0.45, 0.5) if dimmed else Color.WHITE) * Color(_brightness, _brightness, _brightness)
+
+
+## Darkens a prop's drawing for a dim room (1 = as drawn). For scenery: a fight movement or [method restore] on an
+## actor paints over it.
+func set_brightness(value: float) -> void:
+	_brightness = value
+	set_dimmed(false)
 
 
 ## Changes [member idle_animation] keeping the current frame: a walker turning mid-stride does not restart its step.
@@ -233,6 +248,7 @@ func play_death(duration: float) -> void:
 	if _face == null:
 		return
 	_reset_motion()
+	_dead = true
 	_sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISABLED
 	if duration <= 0.0:
 		_face.visible = false
@@ -300,6 +316,7 @@ func restore() -> void:
 		return
 	stop_hop()
 	_reset_motion()
+	_dead = false
 	_face.visible = true
 	_sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 	_sprite.modulate = Color.WHITE

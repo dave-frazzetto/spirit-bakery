@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ClusterSet" format=3]
+
+[ext_resource type="Script" path="res://features/dungeon/data_types/cluster_set.gd" id="set"]
+[ext_resource type="Script" path="res://features/dungeon/data_types/scenery_art.gd" id="art"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/sunlit/sunlit_grass_1.tres" id="sunlit_grass_1"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/sunlit/sunlit_grass_2.tres" id="sunlit_grass_2"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/sunlit/sunlit_ferns_1.tres" id="sunlit_ferns_1"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/sunlit/sunlit_ferns_2.tres" id="sunlit_ferns_2"]
+
+[resource]
+script = ExtResource("set")
+pieces = Array[ExtResource("art")]([ExtResource("sunlit_grass_1"), ExtResource("sunlit_grass_2"), ExtResource("sunlit_ferns_1"), ExtResource("sunlit_ferns_2")])
+groups_per_10_square_metres = 0.6
+group_size = Vector2i(2, 5)
+group_spacing = 3.0
+edge_share = 0.8

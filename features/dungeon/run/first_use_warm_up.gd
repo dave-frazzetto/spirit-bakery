@@ -61,6 +61,10 @@ func run(world: RoomWorld, level_reveal: LevelReveal) -> void:
 	_kept.append_array(world.warm_up_effects())
 	_kept.append_array(level_reveal.warm_up(_stage))
 	await _frames(DRAWN_FRAMES)
+	# Lit and unlit, each with glow and without (see [method RoomWorld.vary_warm_up]).
+	for variant: Array in [[true, false], [true, true], [false, true]]:
+		world.vary_warm_up(variant[0], variant[1])
+		await _frames(DRAWN_FRAMES)
 	world.end_warm_up()
 	_done = true
 

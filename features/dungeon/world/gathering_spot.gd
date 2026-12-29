@@ -32,6 +32,10 @@ extends Node3D
 	set(value):
 		decoration = value
 		_refresh()
+## The drawing of each kind of spot, at its own size; [member block_size] stays what the witch bumps into.
+@export var bush_art: SceneryArt = preload("res://data/dungeon/scenery/shared/bush.tres")
+@export var tree_art: SceneryArt = preload("res://data/dungeon/scenery/shared/tree.tres")
+@export var barrel_art: SceneryArt = preload("res://data/dungeon/scenery/shared/barrel.tres")
 @export var block_size: Vector2 = Vector2(1.0, 0.9):
 	set(value):
 		block_size = value
@@ -50,6 +54,7 @@ var _vanishing: bool = false
 
 
 func _ready() -> void:
+	add_to_group(FightFader.DECOR_GROUP)
 	_state = GatherSpotState.new(yields)
 	_visual = PlaceholderBillboard.new()
 	_visual.eyes = false
@@ -92,6 +97,21 @@ func harvest(keep_shown: bool = false) -> Dictionary[StringName, int]:
 ## How this spot reacts to a press (from its decoration).
 func get_kind() -> GatherFxSettings.Kind:
 	return GatherFxSettings.kind_of(decoration)
+
+
+## The drawing of this spot's kind (null = the placeholder block).
+func get_art() -> SceneryArt:
+	match get_kind():
+		GatherFxSettings.Kind.TREE:
+			return tree_art
+		GatherFxSettings.Kind.BARREL:
+			return barrel_art
+	return bush_art
+
+
+## Width of the shadow under it, in metres.
+func get_shadow_width() -> float:
+	return _visual.block_size.x if _visual != null else block_size.x
 
 
 ## Height of the drawn block in metres (where the particles start).
@@ -170,11 +190,15 @@ func is_in_reach(body: Node3D) -> bool:
 func _refresh() -> void:
 	if _visual == null:
 		return
-	_visual.block_size = block_size
-	_visual.color = color
-	_visual.decoration = decoration
-	if _state == null or Engine.is_editor_hint():
+	var art: SceneryArt = get_art()
+	if art != null and not art.is_placeholder():
+		SceneryLook.show_on(_visual, art)
+	else:
+		_visual.block_size = block_size
+		_visual.color = color
+		_visual.decoration = decoration
 		_visual.label_text = label_text
+	if _state == null or Engine.is_editor_hint():
 		return
 	# No name on the prop: the icons show in the interact prompt when the witch is close.
 	var gone: bool = _state.is_depleted()

@@ -1,12 +1,21 @@
 class_name FightFader
 extends RefCounted
-## Fades the things of a room that are in the way of a fight (SDD 9, D7): enemy groups that are not in the fight
-## and props that hide an actor. Visual only: every change is a per-instance override (a copy of the material, the
-## node's own modulate), never a shared Resource, and every original value is put back exactly on restore.
+## Fades the things of a room that are in the way of a fight (SDD 9, D7): the decorations ([constant DECOR_GROUP]), enemy
+## groups that are not in the fight and walls that hide an actor. Visual only: every change is a per-instance override
+## (a copy of the material, the node's own modulate), never a shared Resource, and every original value is put back
+## exactly on restore.
 ##
-## A "unit" is any Node3D; every MeshInstance3D, Sprite3D and Label3D below it fades with it. Surfaces that are not
-## a BaseMaterial3D (shader materials) are left alone, unless the override names a stand-in
-## ([constant FADE_STAND_IN_META]). Tweens belong to the owner node, so they pause with the tree.
+## A "unit" is any node; every mesh, MultiMesh, sprite, label and light below it fades with it, and so does everything 2D
+## (a CanvasLayer's shapes). A shader material fades when it names a stand-in ([constant FADE_STAND_IN_META]) or has a
+## float uniform [constant FADE_UNIFORM]; any other drawing stays as it is until the unit is at 0. At 0 nothing of the unit is
+## drawn at all, glow shields included: its render layers are off, never [member Node3D.visible], which belongs to the
+## things themselves (a used-up gathering spot stays hidden). Tweens belong to the owner node, so they pause with the tree.
+
+## Group of everything that leaves completely when a fight starts and comes back after it: put the topmost node of the
+## thing in it (its shadow and glow are children), anywhere under the [RoomWorld].
+const DECOR_GROUP := &"fight_decor"
+## Uniform of a shader that can fade by itself: 1 = as drawn, 0 = gone.
+const FADE_UNIFORM := &"fade"
 
 ## Meta a non-BaseMaterial3D override may carry: the BaseMaterial3D drawn instead while the unit is faded (a stone
 ## [WallBlock]); the original goes back when the fade ends.
@@ -17,7 +26,7 @@ const PRIORITY_STEP := 4
 
 
 class _Mesh extends RefCounted:
-	var node: MeshInstance3D
+	var node: GeometryInstance3D
 	## True: the node's material_override was replaced. False: per-surface overrides were set.
 	var whole: bool = false
 	var orig_override: Material
@@ -39,16 +48,46 @@ class _Flat extends RefCounted:
 	var is_label: bool = false
 
 
+## A node drawn with a shader of its own that has [constant FADE_UNIFORM].
+class _Shaded extends RefCounted:
+	var node: GeometryInstance3D
+	var orig_override: ShaderMaterial
+	var copy: ShaderMaterial
+	var base: float = 1.0
+
+
+class _Canvas extends RefCounted:
+	var node: CanvasItem
+	var orig_modulate: Color
+	var set_modulate: Color
+
+
+class _Light extends RefCounted:
+	var node: Light3D
+	var orig_energy: float
+	var set_energy: float
+
+
 class _Unit extends RefCounted:
-	var root: Node3D
+	var root: Node
 	var meshes: Array[_Mesh] = []
 	var flats: Array[_Flat] = []
+	var shaded: Array[_Shaded] = []
+	var canvas: Array[_Canvas] = []
+	var lights: Array[_Light] = []
+	## Everything 3D that is drawn -> its render layers.
+	var layers: Dictionary[VisualInstance3D, int] = {}
+	var gone: bool = false
+
+	func can_fade() -> bool:
+		return not (meshes.is_empty() and flats.is_empty() and shaded.is_empty() and canvas.is_empty() and lights.is_empty())
+
 	var alpha: float = 1.0
 	var tween: Tween
 
 
 var _owner: Node
-var _units: Dictionary[Node3D, _Unit] = {}
+var _units: Dictionary[Node, _Unit] = {}
 var _camera_at: Vector3 = Vector3.INF
 
 
@@ -62,7 +101,7 @@ func set_camera_position(at: Vector3) -> void:
 
 
 ## Fades [param unit] to [param alpha] over [param seconds] (<= 0: at once). Fading to 1 restores the originals.
-func fade_to(unit: Node3D, alpha: float, seconds: float) -> void:
+func fade_to(unit: Node, alpha: float, seconds: float) -> void:
 	if unit == null or not is_instance_valid(unit):
 		return
 	var u: _Unit = _units.get(unit)
@@ -70,7 +109,7 @@ func fade_to(unit: Node3D, alpha: float, seconds: float) -> void:
 		if alpha >= 1.0:
 			return
 		u = _capture(unit)
-		if u.meshes.is_empty() and u.flats.is_empty():
+		if not u.can_fade() and (alpha > 0.0 or u.layers.is_empty()):
 			return
 		_units[unit] = u
 	_kill_tween(u)
@@ -90,36 +129,36 @@ func fade_to(unit: Node3D, alpha: float, seconds: float) -> void:
 
 ## Brings every faded unit back over [param seconds] (<= 0: at once); the originals are restored at the end.
 func restore_all(seconds: float) -> void:
-	for unit: Node3D in _units.keys():
+	for unit: Node in _units.keys():
 		fade_to(unit, 1.0, seconds)
 
 
 ## Restores one unit as [method restore_all] does.
-func restore(unit: Node3D, seconds: float) -> void:
+func restore(unit: Node, seconds: float) -> void:
 	if _units.has(unit):
 		fade_to(unit, 1.0, seconds)
 
 
-func is_faded(unit: Node3D) -> bool:
+func is_faded(unit: Node) -> bool:
 	return _units.has(unit)
 
 
 ## The unit's current alpha (1 when it is not faded).
-func alpha_of(unit: Node3D) -> float:
+func alpha_of(unit: Node) -> float:
 	var u: _Unit = _units.get(unit)
 	return u.alpha if u != null else 1.0
 
 
-func faded_units() -> Array[Node3D]:
-	var list: Array[Node3D] = []
-	for unit: Node3D in _units:
+func faded_units() -> Array[Node]:
+	var list: Array[Node] = []
+	for unit: Node in _units:
 		list.append(unit)
 	return list
 
 
 ## Drops every unit at once with its originals back (a room change, an abnormal exit). Idempotent.
 func forget() -> void:
-	for unit: Node3D in _units.keys():
+	for unit: Node in _units.keys():
 		var u: _Unit = _units[unit]
 		_kill_tween(u)
 		_restore_originals(u)
@@ -130,7 +169,7 @@ func _apply_alpha(alpha: float, u: _Unit) -> void:
 	_apply(u, alpha)
 
 
-func _finish(unit: Node3D, u: _Unit) -> void:
+func _finish(unit: Node, u: _Unit) -> void:
 	u.tween = null
 	if u.alpha >= 1.0 - 0.0001:
 		_restore_originals(u)
@@ -145,7 +184,7 @@ func _kill_tween(u: _Unit) -> void:
 
 
 #region Capture and apply
-func _capture(root: Node3D) -> _Unit:
+func _capture(root: Node) -> _Unit:
 	var u := _Unit.new()
 	u.root = root
 	_collect(root, u, 0)
@@ -155,11 +194,33 @@ func _capture(root: Node3D) -> _Unit:
 func _collect(node: Node, u: _Unit, depth: int) -> void:
 	if depth > 12:
 		return
+	if node is CanvasItem:
+		# What is under it fades with it.
+		var canvas := _Canvas.new()
+		canvas.node = node as CanvasItem
+		canvas.orig_modulate = canvas.node.modulate
+		canvas.set_modulate = canvas.orig_modulate
+		u.canvas.append(canvas)
+		return
+	if node is Light3D:
+		var light := _Light.new()
+		light.node = node as Light3D
+		light.orig_energy = light.node.light_energy
+		light.set_energy = light.orig_energy
+		u.lights.append(light)
+	elif node is VisualInstance3D:
+		u.layers[node as VisualInstance3D] = (node as VisualInstance3D).layers
 	var mesh := node as MeshInstance3D
-	if mesh != null and mesh.mesh != null:
-		var entry: _Mesh = _capture_mesh(mesh, u.root)
-		if entry != null:
-			u.meshes.append(entry)
+	var multi := node as MultiMeshInstance3D
+	if mesh != null and mesh.mesh != null or multi != null and multi.multimesh != null and multi.multimesh.mesh != null:
+		var drawn := node as GeometryInstance3D
+		var shaded: _Shaded = _capture_shaded(drawn)
+		if shaded != null:
+			u.shaded.append(shaded)
+		else:
+			var entry: _Mesh = _capture_mesh(drawn)
+			if entry != null:
+				u.meshes.append(entry)
 	elif node is SpriteBase3D or node is Label3D:
 		var flat := _Flat.new()
 		flat.node = node as GeometryInstance3D
@@ -180,11 +241,32 @@ func _collect(node: Node, u: _Unit, depth: int) -> void:
 		_collect(child, u, depth + 1)
 
 
-func _capture_mesh(mesh: MeshInstance3D, root: Node3D) -> _Mesh:
+## Null when [param drawn] has no shader override with [constant FADE_UNIFORM].
+func _capture_shaded(drawn: GeometryInstance3D) -> _Shaded:
+	var override := drawn.material_override as ShaderMaterial
+	if override == null or override.shader == null or override.has_meta(FADE_STAND_IN_META):
+		return null
+	if not override.shader.get_shader_uniform_list().any(func(u: Dictionary) -> bool: return u["name"] == String(FADE_UNIFORM)):
+		return null
+	var entry := _Shaded.new()
+	entry.node = drawn
+	entry.orig_override = override
+	entry.copy = override.duplicate() as ShaderMaterial
+	var set_value: Variant = override.get_shader_parameter(FADE_UNIFORM)
+	entry.base = float(set_value) if set_value != null else 1.0
+	drawn.material_override = entry.copy
+	return entry
+
+
+func _capture_mesh(drawn: GeometryInstance3D) -> _Mesh:
 	var entry := _Mesh.new()
-	entry.node = mesh
-	var priority: int = _priority_of(mesh)
-	var override: Material = mesh.material_override
+	entry.node = drawn
+	var priority: int = _priority_of(drawn)
+	var override: Material = drawn.material_override
+	var multi := drawn as MultiMeshInstance3D
+	if override == null and multi != null and multi.multimesh.mesh.get_surface_count() == 1:
+		# A MultiMesh has no override per surface: the copy of its mesh's material goes over the whole of it.
+		override = multi.multimesh.mesh.surface_get_material(0)
 	if override != null:
 		var base := override as BaseMaterial3D
 		if base == null and override.has_meta(FADE_STAND_IN_META):
@@ -193,14 +275,17 @@ func _capture_mesh(mesh: MeshInstance3D, root: Node3D) -> _Mesh:
 		if base == null:
 			return null
 		entry.whole = true
-		entry.orig_override = override
+		entry.orig_override = drawn.material_override
 		var copy := base.duplicate() as BaseMaterial3D
 		entry.orig_priority.append(copy.render_priority)
 		copy.render_priority = priority
 		entry.copies.append(copy)
 		entry.bases.append(copy.albedo_color)
-		mesh.material_override = copy
+		drawn.material_override = copy
 		return entry
+	var mesh := drawn as MeshInstance3D
+	if mesh == null:
+		return null
 	for i: int in mesh.mesh.get_surface_count():
 		var active: Material = mesh.get_active_material(i)
 		var base := active as BaseMaterial3D
@@ -227,6 +312,18 @@ func _priority_of(node: Node3D) -> int:
 
 func _apply(u: _Unit, alpha: float) -> void:
 	u.alpha = alpha
+	_show_layers(u, alpha > 0.0)
+	for entry: _Shaded in u.shaded:
+		entry.copy.set_shader_parameter(FADE_UNIFORM, entry.base * alpha)
+	for entry: _Canvas in u.canvas:
+		if is_instance_valid(entry.node):
+			var tone: Color = entry.orig_modulate
+			entry.set_modulate = Color(tone.r, tone.g, tone.b, tone.a * alpha)
+			entry.node.modulate = entry.set_modulate
+	for entry: _Light in u.lights:
+		if is_instance_valid(entry.node):
+			entry.node.light_energy = entry.orig_energy * alpha
+			entry.set_energy = entry.node.light_energy
 	for entry: _Mesh in u.meshes:
 		if not is_instance_valid(entry.node):
 			continue
@@ -253,8 +350,28 @@ func _apply(u: _Unit, alpha: float) -> void:
 			sprite.modulate = flat.set_modulate
 
 
+## Turns the unit's render layers off or back on.
+func _show_layers(u: _Unit, shown: bool) -> void:
+	if u.gone != shown:
+		return
+	u.gone = not shown
+	for node: Variant in u.layers:
+		if is_instance_valid(node):
+			(node as VisualInstance3D).layers = u.layers[node] if shown else 0
+
+
 ## Puts every original back; a value someone else changed since is left as it is.
 func _restore_originals(u: _Unit) -> void:
+	_show_layers(u, true)
+	for entry: _Shaded in u.shaded:
+		if is_instance_valid(entry.node) and entry.node.material_override == entry.copy:
+			entry.node.material_override = entry.orig_override
+	for entry: _Canvas in u.canvas:
+		if is_instance_valid(entry.node) and entry.node.modulate == entry.set_modulate:
+			entry.node.modulate = entry.orig_modulate
+	for entry: _Light in u.lights:
+		if is_instance_valid(entry.node) and entry.node.light_energy == entry.set_energy:
+			entry.node.light_energy = entry.orig_energy
 	for entry: _Mesh in u.meshes:
 		if not is_instance_valid(entry.node):
 			continue
@@ -263,9 +380,10 @@ func _restore_originals(u: _Unit) -> void:
 				entry.node.material_override = entry.orig_override
 		else:
 			var i: int = 0
+			var mesh := entry.node as MeshInstance3D
 			for surface: int in entry.orig_surfaces:
-				if entry.node.get_surface_override_material(surface) == entry.copies[i]:
-					entry.node.set_surface_override_material(surface, entry.orig_surfaces[surface])
+				if mesh.get_surface_override_material(surface) == entry.copies[i]:
+					mesh.set_surface_override_material(surface, entry.orig_surfaces[surface])
 				i += 1
 	for flat: _Flat in u.flats:
 		if not is_instance_valid(flat.node):

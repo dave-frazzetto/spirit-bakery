@@ -34,17 +34,17 @@ enemies and gathering spots.
    MINIBOSS enemy anywhere else. A second boss hall (another boss) is another scene with the role `boss`; `GenerationSettings.final_scenario`
    and `boss_min_depth` rule the final room around it.
 6. Cosmetic slots (optional): `CosmeticSlot` markers (floor or wall, biggest prop size, fill chance) where the generator may
-   stand a spirit-dungeon prop of `data/dungeon/props/` (ADR `cosmetic-props-dress-stitched-rooms-from-seeded-slots-after-the-plan-check`).
+   stand a dungeon prop of `data/dungeon/props/` (ADR `cosmetic-props-dress-stitched-rooms-from-seeded-slots-after-the-plan-check`).
    At most 8, on the ground, 2.5 m from sockets and 1.6 m from spots, enemies, doors, the spawn and the feature; the linter checks it.
-   `build_sections.py` places them for the starter set. A new prop is a `CosmeticProp` resource listed in `prop_library.tres`
-   (`tools/rooms/build_props.py` writes the starter 14: white placeholder boxes with the prop's name; set `texture` for real art).
+   `build_sections.py` placed them in the starter set. A new prop is a `CosmeticProp` resource listed in `prop_library.tres`
+   (its drawing is `art`, a `SceneryArt`; without one it is a white placeholder box with its name).
 7. Add the scene to `data/dungeon/section_library.tres` and raise its `version` (a saved run stores it: rooms regenerate
    differently once the library changes, so an older run is dropped).
 
 The section linter (`SectionLint`) shows the problems as configuration warnings on the root in the editor, and
-`tests/unit/test_section_library.gd` fails on any section that breaks a rule. `tools/rooms/build_sections.py` writes the
-starter set (`python3 tools/rooms/build_sections.py` from the project root; it overwrites this folder's scenes, so use it
-only to regenerate the starter set, or copy a section's scene before editing it by hand).
+`tests/unit/test_section_library.gd` fails on any section that breaks a rule. `tools/rooms/build_sections.py` wrote the
+starter set; **do not rerun it**: it overwrites this folder's scenes, the library and the recipes, losing every edit since.
+To start from a section, copy its scene.
 
 ## Looking at a room
 

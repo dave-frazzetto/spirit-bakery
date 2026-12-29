@@ -7,7 +7,8 @@ extends Node
 ## Parts: edge (the abyss edge room: spawn, the two gates closed and open, a fight), room (a stitched room: spawn,
 ## corridors, hub, the witch walked into each edge, a fight), gates (a door room entered from the south, west and east,
 ## tried over several run seeds: gate closed and open), gatefights (the fights with those doors' guards), misc (prologue, the floor with in-memory test tiles, the bakery, load times), one (one view, for other
-## screen shapes).
+## screen shapes), biomes (one map level per run, add `&level=` 1, 2, 4, 6 or 7: exploring, a depth fight and a flat-row fight,
+## with draw calls), boss (the boss room near its boss, the fight, after the win and resumed).
 
 const SEEDS := 12
 const RUN_SEED := 7
@@ -17,7 +18,7 @@ var host: Node
 
 func run() -> void:
 	var query: String = str(JavaScriptBridge.eval("location.search", true))
-	for part: String in ["edge", "room", "gates", "gatefights", "misc", "one", "floors"]:
+	for part: String in ["edge", "room", "gates", "gatefights", "misc", "one", "floors", "biomes", "boss"]:
 		if (query + "&").contains("part=%s&" % part):
 			await call("_part_" + part)
 
@@ -343,6 +344,71 @@ func _part_one() -> void:
 	await host.shot("one")
 
 
+## One biome per run (run.mjs stops after 100 s): the room of map level `&level=` exploring, then in a depth fight and
+## in a flat-row fight, each with its draw calls.
+func _part_biomes() -> void:
+	var query: String = str(JavaScriptBridge.eval("location.search", true))
+	var level: int = 1
+	for pair: String in query.trim_prefix("?").split("&"):
+		if pair.begins_with("level="):
+			level = int(pair.trim_prefix("level="))
+	var payload: Dictionary = {DungeonRun.KEY_MAP_SEED: RUN_SEED}
+	if level > 1:
+		payload[SceneRouter.KEY_SKIP_TO_LEVEL] = level
+	var label: String = "level%d" % level
+	for row: bool in [false, true]:
+		var world: RoomWorld = await _open(payload)
+		if not row:
+			print("%s: biome %s" % [label, world.get_biome().id if world.get_biome() != null else &"none"])
+			world.get_camera().snap()
+			await _counts("%s explore" % label)
+			await host.shot("%s_explore" % label)
+		if world.get_enemies().is_empty():
+			print("%s: no enemy to fight" % label)
+			return
+		var usual: FightLayoutSettings = world.fight_layout
+		if row:
+			var flat: FightLayoutSettings = (usual if usual != null else FightLayoutSettings.new()).duplicate() as FightLayoutSettings
+			flat.depth_enabled = false
+			world.fight_layout = flat
+		var shot_name: String = "%s_fight_%s" % [label, "row" if row else "depth"]
+		await _fight(world, _boss_or_first(world), shot_name)
+		await _counts(shot_name)
+		world.fight_layout = usual
+
+
+## The boss where the room has one, else the first enemy.
+func _boss_or_first(world: RoomWorld) -> WorldEnemy:
+	for enemy: WorldEnemy in world.get_enemies():
+		if enemy.role == RoomRules.Role.BOSS:
+			return enemy
+	return world.get_enemies()[0]
+
+
+## The boss room round its boss (level 7): exploring beside him, the win, the dark gone after it and on a resume.
+func _part_boss() -> void:
+	var payload: Dictionary = {DungeonRun.KEY_MAP_SEED: RUN_SEED, SceneRouter.KEY_SKIP_TO_LEVEL: 7}
+	var world: RoomWorld = await _open(payload)
+	var boss: WorldEnemy = _boss_or_first(world)
+	var at: Vector3 = boss.global_position * Vector3(1, 0, 1)
+	await _view(world, at + Vector3(0, 0, 4.2), "boss_near")
+	await _counts("boss near")
+	await _view(world, at + Vector3(-7.5, 0, 2.5), "boss_side")
+	await _view(world, at + Vector3(0, 0, 9.0), "boss_far")
+	await _fight(world, boss, "boss_fight")
+	world.finish_fight(boss, true)
+	world.release_camera(0.5)
+	await _seconds(1.2)
+	await host.shot("boss_lifting")
+	await _seconds(2.0)
+	await _view(world, at + Vector3(0, 0, 4.2), "boss_beaten")
+	var state: Dictionary = world.snapshot_state()
+	world = await _open(payload)
+	world.restore_state(state)
+	await _view(world, at + Vector3(0, 0, 4.2), "boss_resumed")
+	print("resumed darkness %.2f" % world.get_boss_gloom().get_darkness())
+
+
 #region Test tiles (coded here, never saved: only to see the floor system work)
 func _tile(id: StringName, fill: Color, line: Color, transparent: bool, salt: int) -> SceneryArt:
 	var rng := RandomNumberGenerator.new()
@@ -371,14 +437,6 @@ func _test_tiles() -> FloorTileSet:
 	group.tiles = base
 	var groups: Array[FloorTileGroup] = [group]
 	tiles.groups = groups
-	# The lip: a bright band on the drawing's bottom row, the one at the drop.
-	var lip: SceneryArt = _tile(&"test_lip", Color(0, 0, 0, 0), Color.TRANSPARENT, true, 4)
-	var image := Image.create_empty(32, 32, false, Image.FORMAT_RGBA8)
-	image.fill(Color(0, 0, 0, 0))
-	image.fill_rect(Rect2i(0, 24, 32, 8), Color(0.95, 0.75, 0.3))
-	image.fill_rect(Rect2i(0, 20, 8, 4), Color(0.95, 0.75, 0.3))
-	lip.texture = ImageTexture.create_from_image(image)
-	tiles.lip = lip
 	var overlays: Array[SceneryArt] = [_tile(&"test_moss", Color.TRANSPARENT, Color(0.3, 0.8, 0.4), true, 5)]
 	tiles.overlays = overlays
 	tiles.overlay_chance = 0.12

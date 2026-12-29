@@ -44,8 +44,12 @@ Planned for the later slices, recorded here so the whole is one decision:
 [dungeon scenery is flat drawings](dungeon-scenery-is-flat-pixel-drawings-on-the-3d-ground-with-the-walls-kept-as-invisible-collision.md):
 a door's gate drawing fades when it hides an actor; the door's map icon and the pentagram never
 do. Edge walls are no longer drawn, so they are not fade units; inner walls still are.
-[Giant pillars](inner-walls-are-flat-drawn-pieces-and-big-blocks-are-giant-pillars-that-turn-see-through.md)
-turn see-through in every formation, and while exploring.
+
+**Amended** (Trello #138, owner decision): in a fight of any formation every decoration (group `fight_decor`: props, gathering
+spots, the room's feature, the well, clusters, finds, foreground, the icon on a gate) and every bystander enemy leaves completely, with its glow, and
+comes back afterwards. Only walls and gates still fade because they hide an actor.
+[Low walls and giant columns](the-dungeon-look-is-one-biome-resource-per-depth-drawn-as-flat-unlit-cut-outs.md)
+turn see-through in every formation, and while exploring; a column in the way of a fight leaves completely.
 
 ## Consequences
 

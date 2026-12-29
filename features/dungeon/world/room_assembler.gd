@@ -39,7 +39,19 @@ static func assemble(plan: RoomPlan) -> RoomLayout:
 		if seed_spawn != null:
 			seed_spawn.get_parent().remove_child(seed_spawn)
 			seed_spawn.free()
+	_find(plan, layout)
 	return layout
+
+
+## The walk-in find, on the layout itself: no gathering spot moves (its path is what a save knows it by).
+static func _find(plan: RoomPlan, layout: RoomLayout) -> void:
+	if plan.find == null:
+		return
+	var find := plan.find.find.scene.instantiate() as WalkInFind
+	find.name = "Find"
+	find.kind = plan.find.find.id
+	find.position = Vector3(plan.find.at.x, 0.0, plan.find.at.y)
+	layout.add_child(find)
 
 
 static func _doors(plan: RoomPlan, index: int, p: RoomPlan.Placed, root: RoomSection) -> void:
@@ -99,16 +111,17 @@ static func _cosmetics(plan: RoomPlan, index: int, p: RoomPlan.Placed, root: Roo
 		if pick != null:
 			var prop := PlaceholderBillboard.new()
 			prop.name = "Prop%d_%d_%s" % [index, k, pick.prop.id]
-			prop.block_size = Vector2(pick.prop.width, pick.prop.height)
 			prop.eyes = false
-			if pick.prop.texture != null:
-				prop.texture = pick.prop.texture
-				prop.pixel_art = true
+			if pick.prop.art != null:
+				# Clean for now: the room world infects it once it knows the biome ([method SceneryLook.dress]).
+				SceneryLook.show_on(prop, pick.prop.art)
 			else:
 				# The placeholder: a box in the prop's colour, with its border and name.
+				prop.block_size = Vector2(pick.prop.width, pick.prop.height)
 				prop.color = pick.prop.color
 				prop.label_text = pick.prop.display_name
 				prop.label_font_size = PLACEHOLDER_FONT
+			prop.add_to_group(FightFader.DECOR_GROUP, true)
 			prop.position = slot.position + Vector3(pick.jitter.x, 0.0, pick.jitter.y)
 			root.add_child(prop)
 			if pick.prop.light_energy > 0.0:
@@ -119,7 +132,7 @@ static func _cosmetics(plan: RoomPlan, index: int, p: RoomPlan.Placed, root: Roo
 				light.omni_range = pick.prop.light_range
 				light.omni_attenuation = 1.4
 				light.shadow_enabled = false
-				light.position = Vector3(0.0, pick.prop.light_height, 0.3)
+				light.position = Vector3(pick.prop.light_offset, pick.prop.light_height, 0.3)
 				light.add_to_group(PROP_LIGHT_GROUP, true)
 				prop.add_child(light)
 			if pick.prop.glow != null:
@@ -127,6 +140,7 @@ static func _cosmetics(plan: RoomPlan, index: int, p: RoomPlan.Placed, root: Roo
 				glow.name = "Glow"
 				glow.look = pick.prop.glow
 				glow.height = pick.prop.light_height
+				glow.position.x = pick.prop.light_offset
 				prop.add_child(glow)
 		slot.get_parent().remove_child(slot)
 		slot.free()

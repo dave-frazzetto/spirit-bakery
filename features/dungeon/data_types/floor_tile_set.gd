@@ -1,25 +1,73 @@
 @tool
 class_name FloorTileSet
 extends Resource
-## The drawn tiles of the dungeon floor: 1 m squares of 32x32 pixels, in groups (grey stone, cold stone, warm
-## earth). Every piece is a [SceneryArt]; with no drawing at all the floor keeps its flagstone shader.
+## The drawn floor of one biome: 1 m squares of 32x32 pixels in groups (grey stone, cold stone, warm earth, moss), what
+## lies over them in patches and the light shafts across them, all unlit and drawn as one ([FloorDressing]). Every piece
+## is a [SceneryArt]; with no drawing at all the floor keeps its flagstone shader.
 
 ## The kinds of ground. A room takes one group from its seed, and from it [member tiles_per_room] tiles that it
 ## uses for its whole floor, one picked per square.
 @export var groups: Array[FloorTileGroup] = []
 ## How many tiles of its group a room uses (fewer when the group has fewer drawn).
 @export_range(1, 16) var tiles_per_room: int = 3
-## Edge tile where the floor ends at the drop, drawn for the south edge (turned for the others).
-@export var lip: SceneryArt
-## Flat drawings laid over some squares (moss, cracks, planks), transparent around.
+## Small drawings laid over single squares (cracks, a moss tuft), transparent around. Never two side by side.
 @export var overlays: Array[SceneryArt] = []
-## Share of the floor squares that get an overlay.
+## Share of the floor squares that may get an overlay.
 @export_range(0.0, 1.0, 0.01) var overlay_chance: float = 0.08
-## Share of a tile shown in its own colours whatever the room's light (0 = only lit by the room, whose purple light
-## turns every ground purple; 1 = flat, never lit).
-@export_range(0.0, 1.0, 0.05) var own_light: float = 0.35
-## How much the room's floor tint colours the drawings (0 = as drawn, 1 = fully multiplied by the tint).
-@export_range(0.0, 1.0, 0.05) var tint_strength: float = 0.5
+
+@export_group("Patches")
+## A second ground lying in large hard-edged patches over the first (pale blue stone, light moss): 1 m tiles.
+@export var patch_a: Array[SceneryArt] = []
+## A third one, over the second (bare soil).
+@export var patch_b: Array[SceneryArt] = []
+## Share of the floor each kind of patch covers, about (their shapes overlap and run off the edges).
+@export_range(0.0, 1.0, 0.01) var patch_a_coverage: float = 0.3
+@export_range(0.0, 1.0, 0.01) var patch_b_coverage: float = 0.1
+## The smallest and largest half width of a patch, in metres.
+@export var patch_radius: Vector2 = Vector2(1.0, 3.0)
+## How ragged the patch borders are (0 = smooth ellipses).
+@export_range(0.0, 1.0, 0.05) var patch_ragged: float = 0.45
+
+@export_group("Light shafts")
+## Slanting see-through bands of light on the floor: the middle tile and the two borders (empty: none).
+@export var shaft: SceneryArt
+@export var shaft_edge_left: SceneryArt
+@export var shaft_edge_right: SceneryArt
+## Metres from one band to the next, measured along the x axis.
+@export_range(2.0, 30.0, 0.5) var shaft_spacing: float = 7.0
+## Width of a band in tiles.
+@export_range(2, 8) var shaft_width: int = 2
+## How far a band moves towards -x for each metre it runs towards the camera (0 = straight down the screen).
+@export_range(-2.0, 2.0, 0.05) var shaft_slant: float = 0.7
+## Share of the bands that are lit.
+@export_range(0.0, 1.0, 0.05) var shaft_share: float = 0.8
+
+@export_group("Parasite")
+## Of the squares the biome would infect ([InfectionPick]), the share that shows it on the floor.
+@export_range(0.0, 1.0, 0.01) var infection_share: float = 0.2
+
+@export_group("Floor edge")
+## What hangs below the floor where it ends at the drop ([FloorEdge]), 32 pixels wide: on the near side, on the left and
+## right sides (each side its own drawing, never turned) and at the two near corners.
+@export var edge_front: Array[SceneryArt] = []
+@export var edge_left: Array[SceneryArt] = []
+@export var edge_right: Array[SceneryArt] = []
+@export var edge_corner_left: SceneryArt
+@export var edge_corner_right: SceneryArt
+## The most the floor's drawing runs out past its side borders and its near border, in metres (only to look at).
+@export_range(0.0, 0.6, 0.01) var edge_lip_side: float = 0.4
+@export_range(0.0, 0.3, 0.01) var edge_lip_near: float = 0.15
+## Small plants and stones standing on the rim, where the witch cannot walk.
+@export var edge_plants: Array[SceneryArt] = []
+## Metres between two hanging pieces along a side edge (less than their height, so they overlap).
+@export_range(0.25, 2.0, 0.05) var edge_side_spacing: float = 0.75
+## The share of a side piece's width that is tucked under the floor, so the pieces do not stick out like teeth.
+@export_range(0.0, 0.8, 0.05) var edge_side_tuck: float = 0.0
+## How bright the side pieces are beside the front ones (they face away from the light).
+@export_range(0.2, 1.0, 0.05) var edge_side_shade: float = 1.0
+## Metres of rim per spot for a plant or stone, and the share of the spots that get one.
+@export_range(0.5, 8.0, 0.1) var edge_plant_spacing: float = 1.6
+@export_range(0.0, 1.0, 0.05) var edge_plant_chance: float = 0.55
 
 
 ## The floor tiles of the room with [param seed_value]: some tiles of one group, the same every time. Empty when
@@ -40,27 +88,24 @@ func room_base(seed_value: int) -> Array[SceneryArt]:
 	return found
 
 
-## The overlays that have a drawing.
-func drawn_overlays() -> Array[SceneryArt]:
-	return _drawn(overlays)
-
-
-## True when the lip has a drawing.
-func has_lip() -> bool:
-	return lip != null and not lip.is_placeholder()
-
-
-## True while nothing is drawn.
-func is_empty() -> bool:
-	for group: FloorTileGroup in groups:
-		if group != null and not group.drawn().is_empty():
-			return false
-	return drawn_overlays().is_empty() and not has_lip()
-
-
-static func _drawn(pieces: Array[SceneryArt]) -> Array[SceneryArt]:
+## The drawn ones of [param pieces].
+static func drawn(pieces: Array[SceneryArt]) -> Array[SceneryArt]:
 	var found: Array[SceneryArt] = []
 	for piece: SceneryArt in pieces:
 		if piece != null and not piece.is_placeholder():
 			found.append(piece)
 	return found
+
+
+## True when the light shafts have all three drawings.
+func has_shafts() -> bool:
+	return [shaft, shaft_edge_left, shaft_edge_right].all(
+			func(art: SceneryArt) -> bool: return art != null and not art.is_placeholder())
+
+
+## True while no ground tile is drawn: patches, overlays and shafts lie only over drawn tiles.
+func is_empty() -> bool:
+	for group: FloorTileGroup in groups:
+		if group != null and not group.drawn().is_empty():
+			return false
+	return true

@@ -597,13 +597,14 @@ func test_framing_a_fight_twice_leaves_no_stale_fade() -> void:
 	assert_false(world.is_faded(other))
 
 
-func test_the_flat_row_fades_bystanders_but_not_props() -> void:
+func test_the_flat_row_keeps_its_walls_solid() -> void:
 	var world: RoomWorld = _fade_world()
 	var layout := FightLayoutSettings.new()
 	layout.depth_enabled = false
 	world.fight_layout = layout
 	var fight: WorldEnemy = _group(world, "Group0")
 	var other: WorldEnemy = _group(world, "Group1")
+	var decor: Array[Node3D] = _add_decor(world)
 	var wall := WallBlock.new()
 	wall.size = Vector3(4.0, 4.0, 0.4)
 	world.get_layout().add_child(wall)
@@ -612,9 +613,92 @@ func test_the_flat_row_fades_bystanders_but_not_props() -> void:
 	await world.frame_fight(fight, 0.0)
 	assert_eq(world.get_fight_variant(), FightFormation.Variant.ROW)
 	assert_true(world.is_faded(other), "bystanders fade in the flat row")
-	assert_false(world.is_faded(wall), "props do not: the camera is today's")
+	assert_false(_is_drawn(decor[0]), "and so do the decorations")
+	assert_false(world.is_faded(wall), "walls do not: the camera is the one of exploring")
 	assert_false(world.is_backdrop_shown(), "and there is no mist")
 	world.end_fight_staging(true)
+	assert_true(_is_drawn(decor[0]))
+
+
+## A lantern with its glow and light, a gathering spot and one that is used up, far from the fight.
+func _add_decor(world: RoomWorld) -> Array[Node3D]:
+	var lantern := PlaceholderBillboard.new()
+	lantern.add_to_group(FightFader.DECOR_GROUP)
+	var glow := GlowSprite.new()
+	glow.look = load("res://data/dungeon/scenery/glows/lantern.tres") as GlowLook
+	lantern.add_child(glow)
+	lantern.add_child(OmniLight3D.new())
+	var things: Array[Node3D] = [lantern, GatheringSpot.new(), GatheringSpot.new()]
+	for i: int in things.size():
+		things[i].position = Vector3(-20 + i * 2, 0, 18)
+		world.get_layout().add_child(things[i])
+	(things[2] as GatheringSpot).set_presses_left(0)
+	world.refresh_fade_cache()
+	return things
+
+
+## Whether the camera draws anything of [param thing] (its glow and light included).
+func _is_drawn(thing: Node3D) -> bool:
+	for node: Node in thing.find_children("*", "VisualInstance3D", true, false):
+		var drawn := node as VisualInstance3D
+		if drawn is Light3D:
+			if (drawn as Light3D).light_energy > 0.0:
+				return true
+		elif drawn.is_visible_in_tree() and drawn.layers != 0:
+			return true
+	return false
+
+
+func test_decorations_are_gone_in_a_fight_and_back_after_every_end() -> void:
+	var world: RoomWorld = _fade_world()
+	var fight: WorldEnemy = _group(world, "Group0")
+	var decor: Array[Node3D] = _add_decor(world)
+	var lantern: Node3D = decor[0]
+	await world.frame_fight(fight, 0.0)
+	assert_true(world.get_fight_plan().is_depth())
+	assert_false(_is_drawn(lantern), "with its glow and light")
+	assert_false(_is_drawn(decor[1]), "a gathering spot too")
+	assert_false(_is_drawn(_group(world, "Group1")), "and the enemies that are not in the fight")
+	assert_true(_is_drawn(fight))
+	# A spawn or a death re-frames.
+	var stage := world.make_combat_stage(fight) as WorldCombatStage
+	world._refresh_fades(stage)
+	stage.play_death(0, 0.0)
+	stage.play_shot(CombatStage.Shot.HOME, CombatStage.WITCH, 1.0, 0.0)
+	await wait_seconds(world.fight_layout.fade_in_seconds + 0.15)
+	assert_false(_is_drawn(lantern), "a re-frame brings nothing back")
+	world.end_fight_staging(true)
+	assert_true(_is_drawn(lantern), "an abandoned fight brings it back at once")
+	assert_true(_is_drawn(decor[1]))
+	assert_false(_is_drawn(decor[2]), "a used-up spot stays away")
+	await world.frame_fight(fight, 0.0)
+	world.finish_fight(fight, true)
+	assert_false(_is_drawn(lantern), "gone through the banner")
+	await world.release_camera(0.1)
+	await wait_seconds(world.fight_layout.fade_in_seconds + 0.15)
+	assert_true(_is_drawn(lantern))
+	assert_false(world.is_faded(lantern), "nothing of the fade is left")
+	assert_false(_is_drawn(decor[2]))
+	await world.frame_fight(_group(world, "Group1"), 0.0)
+	world.load_room(_fade_room(), _node(MapNodeData.Kind.MINIBOSS, "fades"), _next(0), SETTINGS)
+	assert_eq(world._fader.faded_units().size(), 0, "a new room starts with nothing faded")
+
+
+## Every decoration of the real rooms carries the group: hand-placed ones, stitched ones, spots and the feature.
+func test_every_billboard_of_a_real_room_leaves_for_a_fight() -> void:
+	var worlds: Array[RoomWorld] = [_world_for(_node(MapNodeData.Kind.CAMPFIRE, "here"), _next(2))]
+	for path: String in ["abyss_edge_room", "prologue_room"]:
+		worlds.append(_world(load("res://data/dungeon/unique_rooms/%s.tscn" % path) as PackedScene, _node(MapNodeData.Kind.MINIBOSS, "here"), _next(1)))
+	for world: RoomWorld in worlds:
+		var fight: WorldEnemy = world.get_enemies()[0]
+		await world.frame_fight(fight, 0.0)
+		var checked: int = 0
+		for found: Node in world.get_layout().find_children("*", "Node3D", true, false):
+			if found is PlaceholderBillboard and not fight.is_ancestor_of(found):
+				checked += 1
+				assert_false(_is_drawn(found as Node3D), "%s in %s" % [found.get_path(), world.get_layout().name])
+		assert_gt(checked, 0)
+		world.end_fight_staging(true)
 
 
 ## The fade room with a wall block big enough for a giant pillar at [param at]; a second call replaces the room.
@@ -630,33 +714,38 @@ func _load_pillar_room(world: RoomWorld, at: Vector3) -> void:
 func test_a_giant_pillar_turns_see_through_for_the_witch_in_any_state_and_always_returns() -> void:
 	var world: RoomWorld = _fade_world()
 	_load_pillar_room(world, Vector3(20, 0, 15))
-	assert_eq(world.get_inner_walls().get_shafts().size(), 1)
-	var shaft: MeshInstance3D = world.get_inner_walls().get_shafts()[0]
-	var solid: Material = shaft.material_override
+	assert_eq(world.get_inner_walls().get_columns().size(), 1)
+	var column: MeshInstance3D = world.get_inner_walls().get_columns()[0]
+	var block := world.get_layout().find_all(WallBlock).back() as WallBlock
+	var shape: CylinderShape3D = (block.get_children(true).filter(func(n: Node) -> bool: return n is CollisionShape3D)[0] \
+			as CollisionShape3D).shape as CylinderShape3D
+	assert_not_null(shape, "a column stops the witch with a round shape")
+	assert_almost_eq(shape.radius, block.size.x * 0.5, 0.001, "inside its square")
+	var solid: Material = column.material_override
 	var sight: SeeThroughSettings = world.inner_walls.see_through
 	var back: float = sight.hold_seconds + sight.check_seconds * 2.0 + sight.fade_in_seconds + 0.3
 	world.teleport_witch(Vector3(20, 0, 12.5))
 	world.get_camera().snap()
 	await wait_seconds(sight.check_seconds + 0.2)
-	assert_true(world.is_faded(shaft), "she stands behind it")
+	assert_true(world.is_faded(column), "she stands behind it")
 	world.teleport_witch(Vector3(-20, 0, 20))
 	world.get_camera().snap()
 	await wait_seconds(back)
-	assert_false(world.is_faded(shaft), "nothing is behind it any more")
-	assert_eq(shaft.material_override, solid, "exactly as before")
+	assert_false(world.is_faded(column), "nothing is behind it any more")
+	assert_eq(column.material_override, solid, "exactly as before")
 	# A fight broken off, and a room left, while it is see-through.
 	world._pillar_sight.watch_fight([Vector3(20, 6, 21)], [FightOcclusion.ActorBox.make(Vector3(20, 0, 12), 1.0, 0.4)])
 	await wait_seconds(sight.check_seconds + 0.2)
-	assert_true(world.is_faded(shaft), "it hides someone in the fight")
+	assert_true(world.is_faded(column), "it hides someone in the fight")
 	world.end_fight_staging(true)
 	await wait_seconds(back)
-	assert_false(world.is_faded(shaft), "an abandoned fight leaves nothing behind")
+	assert_false(world.is_faded(column), "an abandoned fight leaves nothing behind")
 	world.teleport_witch(Vector3(20, 0, 12.5))
 	world.get_camera().snap()
 	await wait_seconds(sight.check_seconds + 0.2)
 	_load_pillar_room(world, Vector3(-20, 0, 15))
-	assert_eq(world.get_inner_walls().get_shafts().size(), 1)
-	assert_false(world.is_faded(world.get_inner_walls().get_shafts()[0]), "a new room starts solid")
+	assert_eq(world.get_inner_walls().get_columns().size(), 1)
+	assert_false(world.is_faded(world.get_inner_walls().get_columns()[0]), "a new room starts solid")
 
 
 func test_fades_can_be_turned_off() -> void:
@@ -734,6 +823,42 @@ func test_the_final_room_has_a_shop_and_a_well_besides_the_boss() -> void:
 	assert_not_null(_first(world, RoomRules.Role.BOSS), "and the boss")
 
 
+## A world in the final room, its boss hall included.
+func _final_world() -> RoomWorld:
+	var map: DungeonMapData = DungeonTestSupport.load_map()
+	var final: MapNodeData = null
+	for node: MapNodeData in map.nodes:
+		if node.is_final:
+			final = node
+	final.level = maxi(final.level, 3)
+	var built: RoomBuilder.Built = RoomBuilder.build(final, 0, 5)
+	var world: RoomWorld = ROOM_WORLD.instantiate()
+	add_child_autofree(world)
+	world.load_layout(built.layout, final, [] as Array[MapNodeData], SETTINGS)
+	return world
+
+
+## Rule: the boss room is dark round the boss while he stands, the light returns when he is beaten, and a resumed room
+## with him beaten is light at once.
+func test_the_dark_round_the_boss_lifts_when_he_is_beaten() -> void:
+	var world: RoomWorld = _final_world()
+	assert_eq(world.get_boss_gloom().get_darkness(), 1.0, "dark while the boss stands")
+	_skip_grace(world)
+	var boss: WorldEnemy = _first(world, RoomRules.Role.BOSS)
+	assert_true(world.trigger_encounter(boss))
+	world.finish_fight(boss, false)
+	assert_eq(world.get_boss_gloom().get_darkness(), 1.0, "a lost fight leaves it dark")
+	_skip_grace(world)
+	assert_true(world.trigger_encounter(boss))
+	world.finish_fight(boss, true)
+	world.release_camera(0.0)
+	await wait_for_signal(get_tree().create_timer(4.0).timeout, 5.0)
+	assert_eq(world.get_boss_gloom().get_darkness(), 0.0, "light once he is beaten")
+	var resumed: RoomWorld = _final_world()
+	resumed.restore_state(world.snapshot_state())
+	assert_eq(resumed.get_boss_gloom().get_darkness(), 0.0, "a resumed room is light at once")
+
+
 const EDGE_ROOM: PackedScene = preload("res://data/dungeon/unique_rooms/abyss_edge_room.tscn")
 
 
@@ -800,3 +925,70 @@ func test_a_spot_takes_three_presses_and_only_the_last_one_makes_it_gone() -> vo
 	var resumed: GatheringSpot = again.get_gathering_spots()[0]
 	assert_eq(resumed.get_presses_left(), 1, "a half-gathered spot resumes where it was")
 	assert_true(resumed.visible)
+
+
+## Every biome gets its own look and gates, and loading rooms in a row changes nothing for good: one vignette, and the
+## light levels of a room depend on that room only.
+func test_each_room_takes_its_biome_and_leaves_nothing_behind() -> void:
+	var world: RoomWorld = ROOM_WORLD.instantiate()
+	var top := world.biomes[0].duplicate() as DungeonBiome
+	var deep := world.biomes[0].duplicate() as DungeonBiome
+	top.from_level = 1
+	deep.from_level = 5
+	deep.look = AbyssLook.new()
+	deep.look.void_color = Color(0.8, 0.8, 0.7)
+	deep.look.vignette_strength = 0.0
+	deep.look.moon_energy = top.look.moon_energy + 0.5
+	deep.gates = top.gates.duplicate() as GateSet
+	world.biomes = [top, deep]
+	add_child_autofree(world)
+	var sun := world.get_node(^"Sun") as DirectionalLight3D
+	var env: Environment = (world.get_node(^"Environment") as WorldEnvironment).environment
+	for level: int in [1, 5, 1, 1, 5]:
+		var node: MapNodeData = _node(MapNodeData.Kind.MINIBOSS, "biome_room")
+		node.recipe = MINIBOSS_RECIPE
+		node.level = level
+		var built: RoomBuilder.Built = RoomBuilder.build(node, 1, 5)
+		var scale: float = 0.5
+		(built.layout as RoomLayout).light_scale = scale
+		world.load_layout(built.layout, node, _next(1), SETTINGS)
+		var biome: DungeonBiome = deep if level == 5 else top
+		assert_eq(world.get_biome(), biome)
+		assert_eq(world.get_scenery_context().biome, biome)
+		assert_eq(world.get_door(0).gate_set, biome.gates)
+		assert_eq(env.background_color, biome.look.void_color)
+		assert_almost_eq(sun.light_energy, biome.look.moon_energy * scale, 0.0001)
+		assert_almost_eq(env.ambient_light_energy, biome.look.ambient_energy * scale, 0.0001)
+		var vignettes: Array[Node] = world.find_children("Vignette*", "CanvasLayer", true, false)
+		assert_eq(vignettes.size(), 1, "one vignette")
+		assert_eq((vignettes[0] as CanvasLayer).visible, biome.look.vignette_strength > 0.0)
+		# The replaced room is freed at the end of the frame.
+		await wait_process_frames(1)
+
+
+## Two faders may want one spot: the fight's and the one that uncovers the witch. Neither may take the other's half-way
+## fade for the spot as drawn, or it stays a ghost.
+func test_a_spot_that_covers_the_witch_is_never_left_half_faded_by_a_fight() -> void:
+	var world: RoomWorld = _world_for(_node(MapNodeData.Kind.MINIBOSS, "here"), _next(2))
+	var spot: GatheringSpot = world.get_gathering_spots()[0]
+	var sight := PillarSight.new(world)
+	var fight := FightFader.new(world)
+	var settings := SeeThroughSettings.new()
+	var spots: Array[GatheringSpot] = [spot]
+	sight.watch(autofree(InnerWalls.new()) as InnerWalls, settings, spots, fight.is_faded)
+	var feet: Vector3 = spot.global_position + Vector3(0.0, 0.0, -0.3)
+	var witch := FightOcclusion.ActorBox.new()
+	witch.feet = feet
+	var targets: Callable = func() -> Array[FightOcclusion.ActorBox]: return [witch] as Array[FightOcclusion.ActorBox]
+	fight.fade_to(spot, 0.0, 0.0)
+	fight.fade_to(spot, 1.0, 5.0)
+	sight.tick(1.0, Transform3D(), targets)
+	assert_false(sight.is_faded(spot), "left alone while the fight brings it back")
+	fight.restore_all(0.0)
+	sight.tick(1.0, Transform3D(), targets)
+	assert_true(sight.is_faded(spot), "it covers her")
+	witch.feet = feet + Vector3(0.0, 0.0, 5.0)
+	sight.tick(1.0, Transform3D(), targets)
+	assert_true(sight.is_faded(spot), "on its way back")
+	sight.end_fight()
+	assert_false(sight.is_faded(spot), "a fight finds it as drawn")

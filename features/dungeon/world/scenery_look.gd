@@ -7,7 +7,55 @@ extends RefCounted
 const LEAN := 0.6
 const SHADER: Shader = preload("res://features/dungeon/world/scenery.gdshader")
 
+## Meta of a [PlaceholderBillboard] that shows a [SceneryArt] ([method show_on]): the art, and its infection.
+const ART_META := &"scenery_art"
+const INFECTION_META := &"scenery_infection"
+
 static var _boxes: Dictionary[String, Texture2D] = {}
+## A texture -> its pixels ([method image_of]). The key holds the texture, so it is read once per launch.
+static var _images: Dictionary[Texture2D, Image] = {}
+
+
+## The pixels of [param texture] as an RGBA8 image without mipmaps, or null when they cannot be read. Kept across rooms:
+## in an export every [method Texture2D.get_image] is a read back from the GPU. Shared, never change it.
+static func image_of(texture: Texture2D) -> Image:
+	if _images.has(texture):
+		return _images[texture]
+	var image: Image = texture.get_image()
+	if image == null:
+		return null
+	image = image.duplicate() as Image
+	if image.is_compressed() and image.decompress() != OK:
+		return null
+	image.clear_mipmaps()
+	image.convert(Image.FORMAT_RGBA8)
+	_images[texture] = image
+	return image
+
+
+## Shows [param art] on a standing prop at its true size, at the infection the billboard already has. Without art, or
+## with an empty one, the billboard stays as it is.
+static func show_on(billboard: PlaceholderBillboard, art: SceneryArt) -> void:
+	if art == null or art.is_placeholder():
+		return
+	billboard.set_meta(ART_META, art)
+	billboard.label_text = ""
+	billboard.pixel_art = true
+	billboard.block_size = art.size_metres()
+	billboard.texture = art.texture_at(billboard.get_meta(INFECTION_META, InfectionPick.CLEAN))
+
+
+## Gives every prop under [param node] that shows a [SceneryArt] (built parts too) its share of the parasite at the
+## place it stands and the room's brightness. Run once the room stands: props are built before its context exists.
+static func dress(node: Node, context: SceneryContext) -> void:
+	var billboard := node as PlaceholderBillboard
+	if billboard != null and billboard.has_meta(ART_META):
+		var at: Vector3 = billboard.global_position
+		billboard.set_meta(INFECTION_META, context.infection_at(Vector2(at.x, at.z)))
+		show_on(billboard, billboard.get_meta(ART_META) as SceneryArt)
+		billboard.set_brightness(context.wall_brightness())
+	for child: Node in node.get_children(true):
+		dress(child, context)
 
 
 ## The fixed lean of every scenery drawing (the camera has no yaw; a fight's push-in turns at most 3 degrees).
@@ -15,10 +63,10 @@ static func lean_basis() -> Basis:
 	return Basis(Vector3.RIGHT, -deg_to_rad(CameraSettings.load_default().pitch_degrees) * LEAN)
 
 
-## The drawing, or a plain box of its size with a darker 1 px border.
-static func texture_of(art: SceneryArt) -> Texture2D:
+## The drawing at [param infection] ([InfectionPick]), or a plain box of its size with a darker 1 px border.
+static func texture_of(art: SceneryArt, infection: int = 0) -> Texture2D:
 	if art.texture != null:
-		return art.texture
+		return art.texture_at(infection)
 	var key: String = "%s:%s" % [art.size_px, art.color]
 	if not _boxes.has(key):
 		var size: Vector2i = art.size_px.maxi(1)
@@ -30,13 +78,29 @@ static func texture_of(art: SceneryArt) -> Texture2D:
 	return _boxes[key]
 
 
-## A new lit material showing [param art].
-static func material(art: SceneryArt) -> ShaderMaterial:
+## A new unlit material showing [param art].
+static func material(art: SceneryArt, infection: int = 0) -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
 	mat.shader = SHADER
-	mat.set_shader_parameter(&"art", texture_of(art))
-	mat.set_shader_parameter(&"emission", art.emission)
+	mat.set_shader_parameter(&"art", texture_of(art, infection))
 	return mat
+
+
+## Multiplies the colours of every scenery drawing under [param node] by [param value] (1 = as drawn): meshes and
+## MultiMeshes with [method material], [method flat_material] or a fade stand-in. For walls and gates, never characters.
+static func set_brightness(node: Node, value: float) -> void:
+	var drawn := node as GeometryInstance3D
+	if drawn != null:
+		var shaded := drawn.material_override as ShaderMaterial
+		var plain := drawn.material_override as BaseMaterial3D
+		if shaded != null and shaded.shader == SHADER:
+			shaded.set_shader_parameter(&"brightness", value)
+			if shaded.has_meta(FightFader.FADE_STAND_IN_META):
+				plain = shaded.get_meta(FightFader.FADE_STAND_IN_META) as BaseMaterial3D
+		if plain != null and plain.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED:
+			plain.albedo_color = Color(value, value, value, plain.albedo_color.a)
+	for child: Node in node.get_children(true):
+		set_brightness(child, value)
 
 
 ## An upright quad of [param size_m] metres with its feet at the origin.
@@ -67,12 +131,12 @@ static func label(text: String, width_m: float) -> Label3D:
 
 
 ## The plain material a [FightFader] can make translucent in place of [method material].
-static func fade_stand_in(art: SceneryArt) -> StandardMaterial3D:
+static func fade_stand_in(art: SceneryArt, infection: int = 0) -> StandardMaterial3D:
 	var mat := StandardMaterial3D.new()
-	mat.albedo_texture = texture_of(art)
+	mat.albedo_texture = texture_of(art, infection)
 	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mat.roughness = 1.0
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	return mat
 
 

@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="InnerWallSet" format=3]
+
+[ext_resource type="Script" path="res://features/dungeon/data_types/inner_wall_set.gd" id="set"]
+[ext_resource type="Resource" path="res://data/dungeon/see_through_settings.tres" id="see"]
+[ext_resource type="Script" path="res://features/dungeon/data_types/scenery_art.gd" id="art"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/caves/caves_low_wall_1.tres" id="low_wall_1"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/caves/caves_low_wall_2.tres" id="low_wall_2"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/caves/caves_low_wall_3.tres" id="low_wall_3"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/caves/caves_low_wall_4.tres" id="low_wall_4"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/caves/caves_low_wall_narrow_1.tres" id="low_wall_narrow_1"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/caves/caves_low_wall_narrow_2.tres" id="low_wall_narrow_2"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/caves/caves_low_wall_narrow_3.tres" id="low_wall_narrow_3"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/caves/caves_low_wall_end.tres" id="low_wall_end"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/caves/caves_column_foot.tres" id="column_foot"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/caves/caves_column_shaft.tres" id="column_shaft"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/caves/caves_column_back.tres" id="column_back"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/caves/caves_column_wide_foot.tres" id="column_wide_foot"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/caves/caves_column_wide_shaft.tres" id="column_wide_shaft"]
+
+[resource]
+script = ExtResource("set")
+low_walls = Array[ExtResource("art")]([ExtResource("low_wall_1"), ExtResource("low_wall_2"), ExtResource("low_wall_3"), ExtResource("low_wall_4")])
+low_walls_narrow = Array[ExtResource("art")]([ExtResource("low_wall_narrow_1"), ExtResource("low_wall_narrow_2"), ExtResource("low_wall_narrow_3")])
+low_wall_end = ExtResource("low_wall_end")
+column_foot = ExtResource("column_foot")
+column_shaft = ExtResource("column_shaft")
+column_back = ExtResource("column_back")
+column_wide_foot = ExtResource("column_wide_foot")
+column_wide_shaft = ExtResource("column_wide_shaft")
+jitter_side = 0.08
+jitter_depth = 0.07
+sink_px = 8
+low_wall_brightness = 0.86
+shade_jitter = 0.18
+piece_overlap = 0.26
+see_through = ExtResource("see")

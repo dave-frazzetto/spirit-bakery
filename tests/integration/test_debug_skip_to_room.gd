@@ -1,6 +1,6 @@
 extends PlaythroughTest
-## The debug menu's "Skip to first generated room": a new game with the intro seen, then a dungeon run that starts
-## past the edge of the abyss, in the first stitched room.
+## The debug menu's "Skip to first generated room" and "New run at" buttons: a new game with the intro seen, then a
+## dungeon run that starts past the edge of the abyss, in the first stitched room or a room of the asked level.
 
 
 func _assert_in_first_generated_room(dungeon: DungeonRun) -> void:
@@ -45,3 +45,20 @@ func test_the_debug_button_skips_the_intro_and_the_edge() -> void:
 	assert_true(GameState.get_flag(&"intro_seen"), "the intro counts as seen")
 	assert_true(GameState.door_used_today, "the run is the day's expedition")
 	_assert_in_first_generated_room(dungeon)
+
+
+func test_each_start_at_button_lands_on_a_room_of_its_level() -> void:
+	for target: Array in preload("res://features/debug_menu/debug_menu.gd").START_AT:
+		var level: int = target[1]
+		var menu: Node = await route(&"debug_menu")
+		var button: Button = menu.get_node_or_null("%%StartAtLevel%d" % level) as Button
+		assert_not_null(button, "a button for level %d" % level)
+		if button == null:
+			continue
+		button.pressed.emit()
+		var dungeon: DungeonRun = await wait_for_scene(&"dungeon") as DungeonRun
+		dungeon.instant = true
+		await wait_for_state(dungeon, [DungeonRun.State.EXPLORING] as Array[DungeonRun.State])
+		var node: MapNodeData = dungeon.get_run().get_current_node()
+		assert_eq(node.level, level, "%s starts on its level" % target[0])
+		assert_gte(dungeon.get_room_seed(), 0, "a generated room is on screen")

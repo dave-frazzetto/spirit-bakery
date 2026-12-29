@@ -1,0 +1,63 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://features/dungeon/world/walk_in_find.gd" id="find"]
+[ext_resource type="Script" path="res://features/dungeon/world/find_piece.gd" id="piece"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/sunlit/sunlit_nest_back.tres" id="sunlit_nest_back"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/sunlit/sunlit_nest_egg.tres" id="sunlit_nest_egg"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/sunlit/sunlit_nest_shiny.tres" id="sunlit_nest_shiny"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/sunlit/sunlit_nest_front.tres" id="sunlit_nest_front"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/sunlit/sunlit_nest_feather_1.tres" id="sunlit_nest_feather_1"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/sunlit/sunlit_nest_feather_2.tres" id="sunlit_nest_feather_2"]
+
+[sub_resource type="BoxShape3D" id="box0"]
+size = Vector3(0.3, 1, 0.5)
+
+[sub_resource type="BoxShape3D" id="box1"]
+size = Vector3(0.3, 1, 0.5)
+
+[node name="GiantNest" type="Node3D"]
+script = ExtResource("find")
+
+[node name="Back" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.7, 0, -0.12)
+script = ExtResource("piece")
+art = ExtResource("sunlit_nest_back")
+
+[node name="Egg" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.35625, 0.375, -0.05)
+script = ExtResource("piece")
+art = ExtResource("sunlit_nest_egg")
+
+[node name="Shiny" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.1375, 0.375, 0.02)
+script = ExtResource("piece")
+art = ExtResource("sunlit_nest_shiny")
+
+[node name="Front" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.7, 0, 0.12)
+script = ExtResource("piece")
+art = ExtResource("sunlit_nest_front")
+casts_shadow = false
+
+[node name="FeatherWest" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.2, 0, 0.75)
+script = ExtResource("piece")
+art = ExtResource("sunlit_nest_feather_1")
+casts_shadow = false
+
+[node name="FeatherEast" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.7, 0, -0.85)
+script = ExtResource("piece")
+art = ExtResource("sunlit_nest_feather_2")
+casts_shadow = false
+
+[node name="Solid" type="StaticBody3D" parent="."]
+collision_mask = 0
+
+[node name="WestEnd" type="CollisionShape3D" parent="Solid"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.7, 0.5, 0)
+shape = SubResource("box0")
+
+[node name="EastEnd" type="CollisionShape3D" parent="Solid"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.7, 0.5, 0)
+shape = SubResource("box1")

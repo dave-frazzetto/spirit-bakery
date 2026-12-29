@@ -1,7 +1,7 @@
 ---
 type: Architecture Decision Record
 title: Glows are stepped additive sprites that skip shielded drawings
-description: 'Dungeon glows are GlowSprites: a camera-facing halo and an optional floor pool, stepped pixel strips at 32 px per metre drawn additively; characters and lamps are shielded through the stencil buffer so no glow tints them; a colour table says what glows; prop pools stay off while the floor is still lit.'
+description: 'Dungeon glows are GlowSprites: a camera-facing halo and an optional floor pool, stepped pixel strips at 32 px per metre drawn additively; characters and lamps are shielded through the stencil buffer so no glow tints them; a colour table says what glows; every lamp has a floor pool, the gate has none.'
 tags: []
 generated:
   by: arkouda/0.8.0
@@ -15,7 +15,8 @@ deciders: []
 
 ## Status
 
-Accepted
+Accepted. Amended by [the dungeon look](the-dungeon-look-is-one-biome-resource-per-depth-drawn-as-flat-unlit-cut-outs.md):
+the floor is unlit, so every lamp has its pool.
 
 ## Context
 
@@ -49,9 +50,9 @@ One piece, `GlowSprite` (`core/world`), with its look in a `GlowLook` resource (
   | red | nothing on the platform; the guarded pentagram is drawn dark red without a glow |
 
   A spent campfire or cauldron goes out. Every lamp glows, also past the cap on lights.
-- **No double light.** `GlowLook.show_pool` is off for the lantern, candles, soul flames and mushrooms, whose real lights
-  still reach the floor, and on for the campfire, cauldron and pentagram, which have none. The gate has no pool. The slice
-  that makes the floor unlit turns the four on.
+- **Pools.** The floor is unlit, so no lamp lights it twice: `GlowLook.show_pool` is on for every lamp, the campfire, the
+  cauldron and the pentagram. The gate has no pool.
+- **In fights** a glow leaves with its decoration; those of the gates and the pentagram stay.
 
 ## Alternatives
 
@@ -62,7 +63,7 @@ One piece, `GlowSprite` (`core/world`), with its look in a `GlowLook` resource (
 
 ## Consequences
 
-- The lamps' `light_*` values and lights are unchanged; they serve the cave rock and, until the floor is unlit, the floor.
+- The lamps' `light_*` values and lights are unchanged; they serve only the cave rock.
 - The current strips are stand-ins from `tools/art/build_glows.gd`. A new glowing thing is a `GlowLook` and a `GlowSprite`.
 - A shielded sprite costs one more draw call. A new character in the dungeon sets `glow_proof`.
 - Glow and shield shaders are part of `RoomWorld.warm_up_effects`.

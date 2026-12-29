@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ClusterSet" format=3]
+
+[ext_resource type="Script" path="res://features/dungeon/data_types/cluster_set.gd" id="set"]
+[ext_resource type="Script" path="res://features/dungeon/data_types/scenery_art.gd" id="art"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/forest/forest_cluster_1.tres" id="forest_cluster_1"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/forest/forest_cluster_2.tres" id="forest_cluster_2"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/forest/forest_cluster_4.tres" id="forest_cluster_4"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/forest/forest_cluster_3.tres" id="forest_cluster_3"]
+
+[resource]
+script = ExtResource("set")
+pieces = Array[ExtResource("art")]([ExtResource("forest_cluster_1"), ExtResource("forest_cluster_2"), ExtResource("forest_cluster_4")])
+stones = Array[ExtResource("art")]([ExtResource("forest_cluster_3")])
+groups_per_10_square_metres = 0.55
+group_size = Vector2i(2, 5)
+group_spacing = 3.0
+edge_share = 0.8
+stone_chance = 0.55

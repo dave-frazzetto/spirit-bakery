@@ -1,0 +1,75 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://features/dungeon/world/walk_in_find.gd" id="find"]
+[ext_resource type="Script" path="res://features/dungeon/world/find_piece.gd" id="piece"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/forest/forest_grave_1.tres" id="forest_grave_1"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/forest/forest_grave_2.tres" id="forest_grave_2"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/forest/forest_grave_3.tres" id="forest_grave_3"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/forest/forest_grave_4.tres" id="forest_grave_4"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/forest/forest_grave_5.tres" id="forest_grave_5"]
+
+[sub_resource type="BoxShape3D" id="box0"]
+size = Vector3(0.4, 1, 0.25)
+
+[sub_resource type="BoxShape3D" id="box1"]
+size = Vector3(0.4, 1, 0.25)
+
+[sub_resource type="BoxShape3D" id="box2"]
+size = Vector3(0.4, 1, 0.25)
+
+[sub_resource type="BoxShape3D" id="box3"]
+size = Vector3(0.4, 1, 0.25)
+
+[sub_resource type="BoxShape3D" id="box4"]
+size = Vector3(0.4, 1, 0.25)
+
+[node name="Gravestones" type="Node3D"]
+script = ExtResource("find")
+
+[node name="Grave1" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.1, 0, -0.2)
+script = ExtResource("piece")
+art = ExtResource("forest_grave_1")
+
+[node name="Grave2" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.55, 0, -0.85)
+script = ExtResource("piece")
+art = ExtResource("forest_grave_2")
+
+[node name="Grave3" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, 0, -0.95)
+script = ExtResource("piece")
+art = ExtResource("forest_grave_3")
+
+[node name="Grave4" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.05, 0, -0.45)
+script = ExtResource("piece")
+art = ExtResource("forest_grave_4")
+
+[node name="Grave5" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, 0.45)
+script = ExtResource("piece")
+art = ExtResource("forest_grave_5")
+
+[node name="Solid" type="StaticBody3D" parent="."]
+collision_mask = 0
+
+[node name="Grave1" type="CollisionShape3D" parent="Solid"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.1, 0.5, -0.2)
+shape = SubResource("box0")
+
+[node name="Grave2" type="CollisionShape3D" parent="Solid"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.55, 0.5, -0.85)
+shape = SubResource("box1")
+
+[node name="Grave3" type="CollisionShape3D" parent="Solid"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, 0.5, -0.95)
+shape = SubResource("box2")
+
+[node name="Grave4" type="CollisionShape3D" parent="Solid"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.05, 0.5, -0.45)
+shape = SubResource("box3")
+
+[node name="Grave5" type="CollisionShape3D" parent="Solid"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0.5, 0.45)
+shape = SubResource("box4")

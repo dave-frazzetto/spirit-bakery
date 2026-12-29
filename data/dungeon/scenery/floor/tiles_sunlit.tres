@@ -1,0 +1,55 @@
+[gd_resource type="Resource" script_class="FloorTileSet" format=3]
+
+[ext_resource type="Script" path="res://features/dungeon/data_types/floor_tile_set.gd" id="set"]
+[ext_resource type="Script" path="res://features/dungeon/data_types/scenery_art.gd" id="art"]
+[ext_resource type="Script" path="res://features/dungeon/data_types/floor_tile_group.gd" id="group"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/floor/group_mossy.tres" id="r0"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/sunlit/sunlit_moss_patch.tres" id="r1"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/sunlit/sunlit_soil_patch.tres" id="r2"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/sunlit/sunlit_moss_fill.tres" id="r3"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/sunlit/sunlit_soil_fill.tres" id="r4"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/sunlit/sunlit_light_shaft.tres" id="r5"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/sunlit/sunlit_light_shaft_edge_left.tres" id="r6"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/sunlit/sunlit_light_shaft_edge_right.tres" id="r7"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/sunlit/sunlit_edge_front_1.tres" id="e0"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/sunlit/sunlit_edge_front_2.tres" id="e1"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/sunlit/sunlit_edge_front_3.tres" id="e2"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/sunlit/sunlit_edge_front_4.tres" id="e3"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/sunlit/sunlit_edge_left_1.tres" id="e4"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/sunlit/sunlit_edge_left_2.tres" id="e5"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/sunlit/sunlit_edge_right_1.tres" id="e6"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/sunlit/sunlit_edge_right_2.tres" id="e7"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/sunlit/sunlit_edge_corner_left.tres" id="e8"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/sunlit/sunlit_edge_corner_right.tres" id="e9"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/sunlit/sunlit_edge_plant_1.tres" id="e10"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/sunlit/sunlit_edge_plant_2.tres" id="e11"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/sunlit/sunlit_edge_stone_1.tres" id="e12"]
+
+[resource]
+script = ExtResource("set")
+groups = Array[ExtResource("group")]([ExtResource("r0")])
+tiles_per_room = 4
+overlays = Array[ExtResource("art")]([ExtResource("r1"), ExtResource("r2")])
+overlay_chance = 0.05
+patch_a = Array[ExtResource("art")]([ExtResource("r3")])
+patch_b = Array[ExtResource("art")]([ExtResource("r4")])
+patch_a_coverage = 0.28
+patch_b_coverage = 0.1
+patch_radius = Vector2(0.8, 2.6)
+patch_ragged = 0.6
+shaft = ExtResource("r5")
+shaft_edge_left = ExtResource("r6")
+shaft_edge_right = ExtResource("r7")
+shaft_spacing = 6.5
+shaft_width = 2
+shaft_slant = 0.7
+infection_share = 0.15
+edge_front = Array[ExtResource("art")]([ExtResource("e0"), ExtResource("e1"), ExtResource("e2"), ExtResource("e3")])
+edge_left = Array[ExtResource("art")]([ExtResource("e4"), ExtResource("e5")])
+edge_right = Array[ExtResource("art")]([ExtResource("e6"), ExtResource("e7")])
+edge_side_spacing = 0.55
+edge_side_tuck = 0.45
+edge_side_shade = 0.9
+edge_corner_left = ExtResource("e8")
+edge_corner_right = ExtResource("e9")
+edge_plants = Array[ExtResource("art")]([ExtResource("e10"), ExtResource("e11"), ExtResource("e12")])

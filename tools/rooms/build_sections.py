@@ -4,7 +4,10 @@ data/dungeon/encounter_ramp.tres, is edited by hand).
 
     python3 tools/rooms/build_sections.py            # from the project root
 
-The output is plain Godot data (data/dungeon/sections/*.tscn, section_library.tres, recipes/*.tres). Run it once to (re)generate the starter set; afterwards the scenes are edited like any other
+WARNING: do not rerun it. It overwrites the sections, the section library and the recipes, which have been edited
+since (by hand or in the editor), and those edits are lost.
+
+The output is plain Godot data (data/dungeon/sections/*.tscn, section_library.tres, recipes/*.tres). It was run once to make the starter set; since then the scenes are edited like any other
 (a designer adds a section by saving a RoomSection scene and listing it in the library). Rules every section follows
 (checked by SectionLint, in the editor and in tests/unit/test_section_library.gd):
 

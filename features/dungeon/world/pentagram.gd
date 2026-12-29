@@ -5,10 +5,9 @@ extends Node3D
 ## lives, glowing Moonlight yellow once it is beaten; stepping on it then ends the run.
 
 @export_range(0.5, 6.0, 0.1) var radius: float = 1.8
-## The palette's Parasite red dark: danger, the boss still lives.
-@export var dormant_color: Color = Color8(92, 18, 40)
-## The palette's Moonlight yellow base: the way home is open.
-@export var active_color: Color = Color8(255, 210, 63)
+## Dark red while the boss lives (danger), Moonlight yellow once the way home is open. Each is drawn at its own size.
+@export var dormant_art: SceneryArt = preload("res://data/dungeon/scenery/boss/pentagram_dormant.tres")
+@export var active_art: SceneryArt = preload("res://data/dungeon/scenery/boss/pentagram_active.tres")
 ## The glow on the floor while it is active.
 @export var glow: GlowLook = preload("res://data/dungeon/scenery/glows/pentagram.tres")
 
@@ -16,18 +15,17 @@ var _active: bool = false
 var _mesh: MeshInstance3D
 var _mat: StandardMaterial3D
 var _trigger: Area3D
-var _label: Label3D
 var _glow: GlowSprite
 
 
 func _ready() -> void:
 	_mesh = MeshInstance3D.new()
 	var plane := PlaneMesh.new()
-	plane.size = Vector2(radius * 2.0, radius * 2.0)
+	plane.size = dormant_art.size_metres()
 	_mesh.mesh = plane
 	_mesh.position = Vector3(0, 0.03, 0)
 	_mat = StandardMaterial3D.new()
-	_mat.albedo_texture = ImageTexture.create_from_image(PlaceholderPainter.paint_pentagram(256, Color.WHITE))
+	_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 	_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_mesh.material_override = _mat
@@ -45,12 +43,6 @@ func _ready() -> void:
 	col.position = Vector3(0, 1.0, 0)
 	_trigger.add_child(col)
 	add_child(_trigger, false, Node.INTERNAL_MODE_FRONT)
-	_label = WorldText.new()
-	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	_label.pixel_size = 0.005
-	_label.outline_size = 8
-	_label.position = Vector3(0, 0.4, radius + 0.3)
-	add_child(_label, false, Node.INTERNAL_MODE_FRONT)
 	_glow = GlowSprite.new()
 	_glow.look = glow
 	add_child(_glow, false, Node.INTERNAL_MODE_FRONT)
@@ -73,6 +65,5 @@ func is_witch_inside(body: Node3D) -> bool:
 func _refresh() -> void:
 	if _mat == null:
 		return
-	_mat.albedo_color = active_color if _active else dormant_color
+	_mat.albedo_texture = SceneryLook.texture_of(active_art if _active else dormant_art)
 	_glow.lit = _active
-	_label.text = "pentagram: home" if _active else "pentagram (guarded)"

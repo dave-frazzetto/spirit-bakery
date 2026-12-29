@@ -12,6 +12,14 @@ uniform float fade_depth : hint_range(0.5, 60.0) = 9.0;
 // Glow of the rim light on faces turned toward the viewer's side.
 uniform float rim_strength : hint_range(0.0, 2.0) = 0.35;
 
+// 0 = the lit rock as above; 1 = a flat shape in a bright fog: unlit, rock_color sinking to deep_color with depth.
+uniform float haze : hint_range(0.0, 1.0) = 0.0;
+// The dark round the boss: the rock in it sinks towards this colour, and what the depth fog would pale is gone.
+#include "res://features/dungeon/world/gloom.gdshaderinc"
+uniform vec4 gloom_color : source_color = vec4(0.08, 0.06, 0.12, 1.0);
+// From this far off the camera, rock in the dark is not drawn (metres).
+uniform float gloom_sight = 18.0;
+
 varying vec3 world_pos;
 
 // Sin-free hash (no precision loss far from the origin on mobile GPUs).
@@ -41,8 +49,14 @@ void fragment() {
 	float depth = clamp((top_height - world_pos.y) / fade_depth, 0.0, 1.0);
 	col = mix(col, deep_color.rgb, smoothstep(0.0, 1.0, depth));
 	float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
-	ALBEDO = col;
-	EMISSION = rim_color.rgb * rim * rim_strength * (1.0 - depth);
+	vec3 flat_shape = mix(rock_color.rgb * (0.94 + 0.12 * strata), deep_color.rgb, smoothstep(0.0, 1.0, depth));
+	float gloom = gloom_level(world_pos.xz);
+	if (gloom > 0.0 && length(VERTEX) > gloom_sight) {
+		discard;
+	}
+	gloom *= 0.85;
+	ALBEDO = mix(col * (1.0 - haze), vec3(0.0), gloom);
+	EMISSION = mix(mix(rim_color.rgb * rim * rim_strength * (1.0 - depth), flat_shape, haze), gloom_color.rgb, gloom);
 	ROUGHNESS = 1.0;
-	SPECULAR = 0.1;
+	SPECULAR = 0.1 * (1.0 - haze);
 }

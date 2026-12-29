@@ -1,0 +1,47 @@
+[gd_resource type="Resource" script_class="DungeonBiome" format=3]
+
+[ext_resource type="Script" path="res://features/dungeon/data_types/dungeon_biome.gd" id="1"]
+[ext_resource type="Resource" path="res://data/dungeon/biomes/boss_look.tres" id="look"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/floor/tiles_boss.tres" id="floor_tiles"]
+[ext_resource type="Resource" path="res://data/dungeon/biomes/pale_edge_fog.tres" id="edge_fog"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/sunlit/sunlit_walls.tres" id="inner_walls"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/gates/sunlit_gates.tres" id="gates"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/boss/boss_foreground_growth_left.tres" id="boss_foreground_growth_left"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/boss/boss_foreground_growth_right.tres" id="boss_foreground_growth_right"]
+[ext_resource type="Script" path="res://features/dungeon/data_types/scenery_art.gd" id="art"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/boss/boss_clusters.tres" id="clusters"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/boss/boss_growth_flat_centre.tres" id="boss_growth_flat_centre"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/boss/boss_growth_flat_tendril_w.tres" id="boss_growth_flat_tendril_w"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/boss/boss_growth_flat_tendril_e.tres" id="boss_growth_flat_tendril_e"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/boss/boss_growth_flat_tendril_sw.tres" id="boss_growth_flat_tendril_sw"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/boss/boss_growth_flat_tendril_se.tres" id="boss_growth_flat_tendril_se"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/boss/boss_growth_flat_tendril_s.tres" id="boss_growth_flat_tendril_s"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/boss/boss_growth_flat_tendril_nw.tres" id="boss_growth_flat_tendril_nw"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/boss/boss_growth_flat_tendril_ne.tres" id="boss_growth_flat_tendril_ne"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/boss/boss_dead_bird_1.tres" id="boss_dead_bird_1"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/boss/boss_dead_bird_2.tres" id="boss_dead_bird_2"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/boss/boss_growth_1.tres" id="boss_growth_1"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/boss/boss_growth_2.tres" id="boss_growth_2"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/boss/boss_growth_3.tres" id="boss_growth_3"]
+[ext_resource type="Resource" path="res://data/dungeon/biomes/boss_room.tres" id="boss_room"]
+
+[resource]
+script = ExtResource("1")
+id = &"boss"
+display_name = "Boss room"
+from_level = 7
+for_final_room = true
+look = ExtResource("look")
+floor_tiles = ExtResource("floor_tiles")
+edge_fog = ExtResource("edge_fog")
+inner_walls = ExtResource("inner_walls")
+gates = ExtResource("gates")
+clusters = ExtResource("clusters")
+infection_light = 0.35
+infection_heavy = 0.2
+infection_near_boss = 0.6
+foreground_left = Array[ExtResource("art")]([ExtResource("boss_foreground_growth_left")])
+foreground_top_right = Array[ExtResource("art")]([ExtResource("boss_foreground_growth_right")])
+growths_flat = Array[ExtResource("art")]([ExtResource("boss_growth_flat_centre"), ExtResource("boss_growth_flat_tendril_w"), ExtResource("boss_growth_flat_tendril_e"), ExtResource("boss_growth_flat_tendril_sw"), ExtResource("boss_growth_flat_tendril_se"), ExtResource("boss_growth_flat_tendril_s"), ExtResource("boss_growth_flat_tendril_nw"), ExtResource("boss_growth_flat_tendril_ne")])
+growths_standing = Array[ExtResource("art")]([ExtResource("boss_growth_1"), ExtResource("boss_dead_bird_1"), ExtResource("boss_growth_2"), ExtResource("boss_growth_3"), ExtResource("boss_dead_bird_2"), ExtResource("boss_growth_1"), ExtResource("boss_growth_2"), ExtResource("boss_growth_3")])
+boss_room = ExtResource("boss_room")

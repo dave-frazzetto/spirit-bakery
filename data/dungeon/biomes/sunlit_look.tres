@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="AbyssLook" format=3]
+
+[ext_resource type="Script" path="res://features/dungeon/data_types/abyss_look.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+void_color = Color(0.827, 0.773, 0.682, 1)
+fog_begin = 20.0
+fog_end = 48.0
+glow_enabled = false
+cave_haze = 1.0
+cliff_fade_depth = 0.5
+rock_color = Color(0.627, 0.612, 0.525, 1)
+deep_color = Color(0.827, 0.773, 0.682, 1)
+rim_strength = 0.0
+spires_per_metre = 0.3
+pit_glows = 0
+eye_pairs = 0
+max_motes = 0
+vignette_strength = 0.15
+vignette_color = Color(0.36, 0.32, 0.27, 1)

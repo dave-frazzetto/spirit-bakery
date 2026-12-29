@@ -1,6 +1,7 @@
 class_name AbyssLook
 extends Resource
-## How the abyss looks (`data/dungeon/abyss_look.tres`), applied by [RoomWorld] to every dungeon room as it loads:
+## How the abyss of a [DungeonBiome] looks (`data/dungeon/abyss_look.tres`, `data/dungeon/biomes/*_look.tres`), applied by
+## [RoomWorld] to every dungeon room as it loads:
 ## the light and fog, the flagstone floors (the sections keep their plain pieces; the look restyles them; walls are
 ## not restyled: fog lies over the ones at the floor's edge, see [EdgeFogSettings]), the cave round the room ([CaveBackdrop]: cliffs under the floor, spires rising from the pit, far walls,
 ## eyes in the dark, drifting motes) and the vignette. Looks only: nothing here changes a room's plan, its fights or a
@@ -46,6 +47,11 @@ extends Resource
 @export_range(1.0, 60.0, 0.5) var cliff_depth: float = 14.0
 ## How far down the rock fades to [member deep_color], in metres below the floor.
 @export_range(0.5, 60.0, 0.5) var fade_depth: float = 8.0
+## Above 0 the cliffs under the floor are not rock to look at: they take [member deep_color] within this many metres, so
+## no upright box edge shows against a bright fog (under the hanging edge's drawings). 0 = rock like the rest.
+@export_range(0.0, 10.0, 0.1) var cliff_fade_depth: float = 0.0
+## 1 = the rock is not lit: flat shapes of [member rock_color] sinking to [member deep_color], vague in a bright fog.
+@export_range(0.0, 1.0, 0.05) var cave_haze: float = 0.0
 ## Rock teeth hanging under the floor's edges, per metre of edge.
 @export_range(0.0, 2.0, 0.05) var underhang_per_metre: float = 0.35
 ## Spires rising from the pit round the room, per metre of the room's outline.

@@ -11,7 +11,7 @@ lifecycle: accepted
 deciders: []
 ---
 
-# The abyss edge has two doors behind its one guard
+# The abyss edge has two doors behind its one guard, so the first route choice comes right after the start
 
 ## Status
 

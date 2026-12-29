@@ -255,6 +255,7 @@ func add_enemy_actor(slot: int, near_slot: int, enemy: EnemyData) -> void:
 	actor.label_font_size = 46
 	var parent: Node = near.get_parent()
 	parent.add_child(actor)
+	GroundShadow.attach(actor)
 	var place: int = _free_place_index()
 	if place >= 0:
 		# World position: the actor's parent is the enemy group's node, not the world. Nobody else moves.

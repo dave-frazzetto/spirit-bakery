@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="BossRoomSettings" format=3]
+
+[ext_resource type="Script" path="res://features/dungeon/data_types/boss_room_settings.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+void_radius = 15.0
+standing_at = Array[Vector2]([Vector2(-3.4, -1.6), Vector2(-5.2, 0.4), Vector2(3.3, -2.2), Vector2(4.7, -0.2), Vector2(-3.3, 2.6), Vector2(3.8, 2.2), Vector2(5.9, 1.6), Vector2(-5.6, -3.2)])

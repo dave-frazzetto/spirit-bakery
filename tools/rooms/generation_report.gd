@@ -7,7 +7,8 @@ extends SceneTree
 ## ones included), wells = share of rooms with a well, sect = sections, props = cosmetic props, tries = average attempts
 ## (1.0 = the first seed always passes), max = most attempts, fail = rooms no attempt could build, diff = share of rooms whose
 ## layout (sections and places) no other room of the row has, S / W / E = the side the door rooms are entered from,
-## bad = doors that do not face the camera (always 0). Ends with a "done:" line: a run without it did not finish.
+## bad = doors that do not face the camera (always 0). Then one line per walk-in find: the share of rooms of its depths it fits in
+## (were it chosen) and the share it stands in. Ends with a "done:" line: a run without it did not finish.
 
 
 func _init() -> void:
@@ -15,6 +16,11 @@ func _init() -> void:
 	var seeds: int = int(args[0]) if args.size() > 0 else 20
 	var maps: int = int(args[1]) if args.size() > 1 else 10
 	var map_settings: MapGenerationSettings = load(MapGenerationSettings.DEFAULT_PATH) as MapGenerationSettings
+	var library: FindLibrary = FindLibrary.load_default()
+	# Per walk-in find: [rooms of its depths, rooms it fits in (were it chosen), rooms that got it].
+	var finds: Dictionary[StringName, Array] = {}
+	for find: FindData in library.finds:
+		finds[find.id] = [0, 0, 0]
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 12345
 	# "level kind" -> sums
@@ -42,6 +48,13 @@ func _init() -> void:
 					row["failed"] += 1
 					continue
 				var plan: RoomPlan = planned.plan
+				if plan.find != null:
+					finds[plan.find.find.id][2] += 1
+				for find: FindData in library.finds:
+					if not plan.final and find.fits_level(plan.level):
+						finds[find.id][0] += 1
+						if FindPicker.place(plan, find, FindPicker.candidate_spots(plan), library, node.recipe) != null:
+							finds[find.id][1] += 1
 				row["built"] += 1
 				row["fights"] += plan.fights
 				row["spots"] += plan.kept_spots.size()
@@ -77,5 +90,9 @@ func _init() -> void:
 		built_total += int(row["built"])
 		failed_total += int(row["failed"])
 		bad_total += int(row["bad"])
+	for id: StringName in finds:
+		var of: float = maxf(float(finds[id][0]), 1.0)
+		print("find %-12s of %5d rooms of its depths: fits %3.0f%%, stands in %3.0f%%" % [id, finds[id][0],
+				finds[id][1] / of * 100.0, finds[id][2] / of * 100.0])
 	print("done: %d rooms built, %d failed, %d doors not facing the camera" % [built_total, failed_total, bad_total])
 	quit(0)

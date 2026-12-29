@@ -14,8 +14,15 @@ const PIXELS_PER_METRE := 32
 @export var display_name: String
 ## The drawing. Empty = placeholder.
 @export var texture: Texture2D
+## The same drawing attacked by the parasite, lightly (file name `..._infected_1`) and heavily (`..._infected_2`): same size
+## and outline as [member texture]. Empty = the clean drawing is shown instead.
+@export var infected_1: Texture2D
+@export var infected_2: Texture2D
 ## Size in pixels the drawing should have (also the placeholder's size).
 @export var size_px: Vector2i = Vector2i(32, 32)
+## The pixel of the drawing that is tied to something (x from its left, y from its top): the cut end of a long root of
+## the parasite, which [BossGloom] tucks under the mass round the boss. Unused by other drawings.
+@export var anchor_px: Vector2i = Vector2i.ZERO
 ## Fill colour of the placeholder box.
 @export var color: Color = Color.WHITE
 ## How much the drawing glows by itself (0 = only lit by the room).
@@ -25,6 +32,17 @@ const PIXELS_PER_METRE := 32
 ## True while there is no drawing.
 func is_placeholder() -> bool:
 	return texture == null
+
+
+## The drawing at [param infection] ([InfectionPick]: 0 clean, 1 light, 2 heavy), the clean one where that is not drawn.
+## Null for a placeholder.
+func texture_at(infection: int) -> Texture2D:
+	var infected: Texture2D = null
+	if texture != null and infection == InfectionPick.LIGHT:
+		infected = infected_1
+	elif texture != null and infection == InfectionPick.HEAVY:
+		infected = infected_2
+	return infected if infected != null else texture
 
 
 ## The drawing's own size, or [member size_px] for a placeholder. Pixel art is never rescaled.

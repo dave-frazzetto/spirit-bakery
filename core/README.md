@@ -205,14 +205,14 @@ Shared 2.5D room pieces.
 ### Walls, ground and layers
 
 - `WallBlock` with `stone` on is masonry (`stone_wall.gdshader`).
-- `drawn` is off for the walls at a dungeon floor's edge, which are only collision under the fog.
-- `drawn` is also off for inner walls, which `InnerWalls` draws.
+- `drawn` is off for every dungeon wall: there it is only collision, and the dungeon's `InnerWalls` and `FloorEdge` draw.
 - `GroundPatch` is grass, `planks`, or `stone` (flagstones with moss, `stone_ground.gdshader`).
 - A room may set its own ground tint.
 - `WorldLayers` is used by the dungeon rooms and the shop front.
 
-### Glows and effects
+### Glows, shadows and effects
 
+- `GroundShadow.attach(thing, width_m)` lays a hard-edged drawn shadow under a thing; opt-in, only the dungeon uses it.
 - `GlowSprite` is the halo and optional floor pool of a glowing thing.
 - Its look is a `GlowLook` in `data/dungeon/scenery/glows/`: stepped pixel strips, flicker or pulse, and no light.
 - ADR `glows-are-stepped-additive-sprites-that-skip-shielded-drawings`.

@@ -26,11 +26,15 @@ signal gathered(bundle: Dictionary[StringName, int], spot: GatheringSpot, animat
 signal interaction_changed(verb: String)
 ## The witch approached the room's sacrificial well (interact in reach; also once it is spent).
 signal well_approached(well: SacrificialWell)
+## The witch came near the room's walk-in find, of [param kind], while exploring (once per room).
+signal find_approached(kind: StringName)
 
 const FEATURE_SCENE: PackedScene = preload("res://features/dungeon/world/centrepiece.tscn")
 const FRIEND_SCENE: PackedScene = preload("res://features/dungeon/world/freed_friend.tscn")
 ## How far in front of the camera [method warm_up_effects] draws, in metres.
 const WARM_UP_DISTANCE := 3.0
+## How far clear of a find's box the witch is set after a fight that stood her in one, in metres.
+const FIND_PUSH_RADIUS := 0.4
 const VIGNETTE_SHADER: Shader = preload("res://features/dungeon/world/abyss_vignette.gdshader")
 
 ## Room shown when the scene runs on its own (F6).
@@ -43,15 +47,9 @@ const VIGNETTE_SHADER: Shader = preload("res://features/dungeon/world/abyss_vign
 @export var fight_camera_settings: FightCameraSettings
 ## The dark mist walls the low fight camera sees round the room in a depth fight (empty: none).
 @export var abyss_backdrop: AbyssBackdropSettings
-## How the abyss looks: light, fog, stone floors, the cave round the room, the vignette (empty: the
-## layout's own plain pieces in an empty void).
-@export var abyss_look: AbyssLook
-## The dark fog lying where the walls are (empty: the walls stay drawn and there is no fog).
-@export var edge_fog: EdgeFogSettings
-## The drawn floor tiles (empty, or nothing drawn in it: the look's flagstones).
-@export var floor_tiles: FloorTileSet
-## The drawings of the walls and giant pillars inside the room (empty: the walls' plain boxes).
-@export var inner_walls: InnerWallSet
+## The biomes a room can have; each room takes one from its map node ([DungeonBiomes]). Empty: the layout's own plain
+## pieces in an empty void.
+@export var biomes: Array[DungeonBiome] = []
 ## The sacrificial well placed where a node's [member MapNodeData.well_spot] names a gathering spot.
 @export var well_scene: PackedScene
 ## The gathering reactions (empty: the shared `data/dungeon/gather_fx_settings.tres`).
@@ -68,6 +66,17 @@ const VIGNETTE_SHADER: Shader = preload("res://features/dungeon/world/abyss_vign
 var _sun_energy: float = 1.0
 var _ambient_energy: float = 1.0
 
+## The biome of the loaded room, and its parts (set by [method _use_biome] on every load).
+var _biome: DungeonBiome
+## How the abyss looks: light, fog, stone floors, the cave round the room, the vignette.
+var abyss_look: AbyssLook
+## The dark fog lying where the walls are (empty: the walls stay drawn and there is no fog).
+var edge_fog: EdgeFogSettings
+## The drawn floor tiles (empty, or nothing drawn in it: the look's flagstones).
+var floor_tiles: FloorTileSet
+## The drawings of the walls and giant pillars inside the room (empty: the walls' plain boxes).
+var inner_walls: InnerWallSet
+
 var _layout: RoomLayout
 var _rules: RoomRules = RoomRules.new()
 var _exploring: bool = false
@@ -83,6 +92,9 @@ var _grants: GatherGrants = GatherGrants.new()
 var _gather_fx: GatherFx
 ## The effects drawn by [method warm_up_effects] (null outside it).
 var _warm_up_holder: Node3D
+## The room's own lamps, off while the warm-up draws, and the warm-up's one lamp.
+var _warm_up_dimmed: Array[OmniLight3D] = []
+var _warm_up_lamp: OmniLight3D
 ## Obi's gathering move (a hop, a rise, or the hop over to a barrel and back); null when he is not doing one.
 var _obi_move: Tween
 var _obi_busy: bool = false
@@ -92,6 +104,8 @@ var _doors: Array[ExitDoor] = []
 var _centrepiece: Centrepiece
 var _pentagram: Pentagram
 var _well: SacrificialWell
+var _find: WalkInFind
+var _find_told: bool = false
 var _touch_stamp: Dictionary[WorldEnemy, int] = {}
 var _touch_counter: int = 0
 var _inside_door: int = -1
@@ -127,6 +141,14 @@ var _pillar_sight: PillarSight
 ## The seed the floor of the loaded room is laid from (its floor's shape).
 var _scenery_seed: int = 0
 var _vignette: CanvasLayer
+var _vignette_material: ShaderMaterial
+## What dresses a room besides its floor, walls and fog, and what they were last told. Children of the world too.
+var _air: BiomeAir
+var _foreground: ForegroundShapes
+var _clusters: ClusterField
+var _floor_edge: FloorEdge
+var _boss_gloom: BossGloom
+var _scenery_context: SceneryContext
 var _faded_bystanders: Array[Node3D] = []
 var _faded_props: Array[Node3D] = []
 ## Props that may fade, found once per room (see [method _ensure_fade_cache]); the candidates' boxes, flat, with the
@@ -156,6 +178,13 @@ func _ready() -> void:
 	_inner_walls = InnerWalls.new()
 	_inner_walls.name = &"InnerWalls"
 	add_child(_inner_walls)
+	_air = BiomeAir.new()
+	_foreground = ForegroundShapes.new()
+	_clusters = ClusterField.new()
+	_floor_edge = FloorEdge.new()
+	_boss_gloom = BossGloom.new()
+	for part: Node in [_air, _foreground, _clusters, _floor_edge, _boss_gloom]:
+		add_child(part)
 	_pillar_sight = PillarSight.new(self)
 	FightFader.prewarm(_camera)
 	_camera.target = _witch
@@ -164,15 +193,17 @@ func _ready() -> void:
 	# No glow tints a character (enemies set it themselves).
 	_witch.get_visual().glow_proof = true
 	_obi.get_visual().glow_proof = true
+	GroundShadow.attach(_witch.get_visual())
+	GroundShadow.attach(_obi.get_visual())
 	if _environment != null and _environment.environment != null:
 		# A copy: room light scaling must not change the scene's shared Environment resource.
 		_environment.environment = _environment.environment.duplicate() as Environment
-	_apply_look_to_world()
-	InputMode.mode_changed.connect(_apply_glow)
 	if _sun != null:
 		_sun_energy = _sun.light_energy
 	if _environment != null and _environment.environment != null:
 		_ambient_energy = _environment.environment.ambient_light_energy
+	_use_biome(null)
+	InputMode.mode_changed.connect(_apply_glow)
 	if not _pending_load.is_empty():
 		var args: Array = _pending_load
 		_pending_load = []
@@ -193,7 +224,7 @@ func _physics_process(delta: float) -> void:
 		_grant(grant, true)
 	_step(delta)
 	if _layout != null:
-		_pillar_sight.tick(delta, _camera.global_position, _sight_targets)
+		_pillar_sight.tick(delta, _camera.global_transform, _sight_targets)
 	var verb: String = _interaction_verb if _prompt.visible else ""
 	if verb != _shown_verb:
 		_shown_verb = verb
@@ -219,6 +250,7 @@ func _step(delta: float) -> void:
 		return
 	_check_doors()
 	_check_pentagram()
+	_check_find()
 	_check_interaction()
 
 
@@ -250,10 +282,14 @@ func load_layout(instance: Node, node: MapNodeData, next_nodes: Array[MapNodeDat
 		push_error("RoomWorld: room layout root must be a RoomLayout")
 		instance.free()
 		return
+	_use_biome(node)
 	_place_well(node)
 	var used_settings: DungeonSettings = settings if settings != null else default_settings
 	var drops: IngredientDropSettings = used_settings.drops() if used_settings != null else IngredientDropSettings.load_default()
 	_supply_substance = 0
+	var finds: Array[Node] = _layout.find_all(WalkInFind)
+	_find = finds[0] as WalkInFind if not finds.is_empty() else null
+	_find_told = false
 	for supply: Node in _layout.find_all(RecipeSupplySpots):
 		var supply_spots := supply as RecipeSupplySpots
 		supply_spots.build(DayCycle.book(), used_settings.substance if used_settings != null else null)
@@ -277,6 +313,10 @@ func load_layout(instance: Node, node: MapNodeData, next_nodes: Array[MapNodeDat
 		var slot: int = enemy.door_slot if enemy.role == RoomRules.Role.GUARD else -1
 		_rules.add_enemy(enemy.get_enemy_id(), enemy.role, slot, enemy.also_blocks if enemy.role == RoomRules.Role.GUARD else ([] as Array[int]))
 		_enemies.append(enemy)
+	# A gate builds its drawings as it enters the tree.
+	for door: ExitDoor in _doors:
+		if door.gate_set == null and _biome != null:
+			door.gate_set = _biome.gates
 	_layout_slot.add_child(_layout)
 	_backdrop.fit_to(_floor_bounds())
 	_apply_look_to_room()
@@ -399,7 +439,7 @@ func frame_fight(enemy: WorldEnemy, seconds: float) -> void:
 		_backdrop.show_for_fight(fade_seconds)
 		await _fight_rig.go_home(points, mirrored, seconds)
 	else:
-		# The flat row keeps the follow lens: bystanders fade, props do not.
+		# The flat row keeps the follow lens: walls and gates stay solid.
 		_apply_fades(enemy, actors, targets, null, layout, fade_seconds)
 		await _fight_rig.go_flat(points, seconds)
 	# The hops end inside [param seconds]; wait out any rounding so the fight starts with everyone settled.
@@ -564,12 +604,18 @@ func finish_fight(enemy: WorldEnemy, won: bool) -> void:
 		_rules.start_grace()
 	if won:
 		_defeated.append(id)
+		if enemy.role == RoomRules.Role.BOSS:
+			# Together with the pentagram turning yellow ([method _refresh_gates]).
+			_boss_gloom.lift()
 		enemy.return_actors()
 		enemy.vanish()
 		_enemies.erase(enemy)
 		_touch_stamp.erase(enemy)
 	else:
 		enemy.restore_look()
+	# The fight stood her where it liked, a find's boxes or not.
+	if _find != null:
+		_witch.global_position = _find.push_out(_witch.global_position, FIND_PUSH_RADIUS)
 	_refresh_gates()
 
 
@@ -636,6 +682,9 @@ func restore_state(state: Dictionary) -> void:
 				enemy.vanish()
 				_enemies.erase(enemy)
 				_touch_stamp.erase(enemy)
+	if not _enemies.any(func(enemy: WorldEnemy) -> bool: return enemy.role == RoomRules.Role.BOSS):
+		# A resumed room with the boss already beaten is light at once.
+		_boss_gloom.lift(0.0)
 	_refresh_gates()
 
 
@@ -683,9 +732,9 @@ func refresh_fade_cache() -> void:
 	_fade_cache_ready = false
 
 
-## True while [param node] (an enemy group or a prop) is faded for the running fight.
-func is_faded(node: Node3D) -> bool:
-	return (_fader != null and _fader.is_faded(node)) or (_pillar_sight != null and _pillar_sight.is_faded(node))
+## True while [param node] (a decoration, an enemy group, a wall or a gate) is faded for the running fight.
+func is_faded(node: Node) -> bool:
+	return (_fader != null and _fader.is_faded(node)) or (_pillar_sight != null and _pillar_sight.is_faded(node as Node3D))
 
 
 ## Whether the mist walls are up.
@@ -696,6 +745,16 @@ func is_backdrop_shown() -> bool:
 ## The drawn walls and giant pillars inside the loaded room.
 func get_inner_walls() -> InnerWalls:
 	return _inner_walls
+
+
+## The biome of the loaded room (before the first room: the default one).
+func get_biome() -> DungeonBiome:
+	return _biome
+
+
+## What the loaded room's scenery was built from (null without a room or biomes).
+func get_scenery_context() -> SceneryContext:
+	return _scenery_context
 
 
 ## The fog over the loaded room's walls (nothing in it without [member edge_fog]).
@@ -713,8 +772,10 @@ func get_floor_dressing() -> FloorDressing:
 func set_floor_tiles(tiles: FloorTileSet) -> void:
 	floor_tiles = tiles
 	if _layout != null and _floor_dressing != null:
-		_floor_dressing.apply(_floor_patches(), floor_tiles, _scenery_seed)
+		_dress_floor(_floor_patches())
 		_show_laid_patches()
+		if _floor_edge != null:
+			_floor_edge.lay_lip(_floor_dressing.get_material())
 
 
 ## Obi's freed friend (a story beat's prop) standing at [param at] (world position), in the room: it goes with the
@@ -1038,6 +1099,9 @@ func _obstacle_rects(skip: Node, solids: Array[Rect2]) -> Array[Rect2]:
 func _collect_obstacles(node: Node, skip: Node, rects: Array[Rect2], solids: Array[Rect2]) -> void:
 	if node == skip:
 		return
+	# A find is gone for the fight: its boxes must not take a fight's places (without fades it stays, and counts).
+	if node is WalkInFind and (fight_layout == null or fight_layout.fades_enabled):
+		return
 	var body := node as CollisionObject3D
 	if body != null:
 		var area := body as Area3D
@@ -1062,8 +1126,9 @@ static func _xz_rect(box: AABB) -> Rect2:
 
 
 #region Fades and backdrop
-## Puts the fight's look in place: bystander groups fade for the whole fight, and, in a depth fight ([param home]
-## is the home pose), the props and gates that stand between a camera and an actor. [param seconds] <= 0 is immediate.
+## Puts the fight's look in place: every decoration and bystander group leaves for the whole fight, and, in a depth fight
+## ([param home] is the home pose), the walls and gates that stand between a camera and an actor turn see-through.
+## [param seconds] <= 0 is immediate.
 func _apply_fades(enemy: WorldEnemy, actors: Array[PlaceholderBillboard], targets: Array[Vector3], home: FightCameraPose,
 		layout: FightLayoutSettings, seconds: float) -> void:
 	if not layout.fades_enabled:
@@ -1075,19 +1140,37 @@ func _apply_fades(enemy: WorldEnemy, actors: Array[PlaceholderBillboard], target
 			continue
 		_fader.fade_to(other, layout.bystander_alpha, seconds)
 		_faded_bystanders.append(other)
+	for decor: Node in _fight_decor():
+		_fader.fade_to(decor, layout.decor_alpha, seconds)
 	var boxes: Array[FightOcclusion.ActorBox] = []
 	for i: int in mini(actors.size(), targets.size()):
 		if is_instance_valid(actors[i]):
 			boxes.append(FightOcclusion.ActorBox.make(targets[i], actors[i].get_block_height(), actors[i].block_size.x * 0.5))
-	# Pillars turn see-through in every formation; other props only in a depth fight.
+	# Pillars turn see-through in every formation; walls and gates only in a depth fight.
 	var cameras: Array[Vector3] = _fight_cameras(home, boxes) if home != null else ([] as Array[Vector3])
-	_pillar_sight.watch_fight(cameras, boxes)
+	_pillar_sight.watch_fight(cameras, boxes,
+			Basis.from_euler(home.rotation) if home != null else Basis.IDENTITY)
 	if home != null:
 		_update_prop_fades(boxes, cameras, layout, seconds)
 
 
+## What leaves for a fight: the shown things of [constant FightFader.DECOR_GROUP] in this world, each only once (a member
+## inside another one goes with it).
+func _fight_decor() -> Array[Node]:
+	var decor: Array[Node] = []
+	for node: Node in get_tree().get_nodes_in_group(FightFader.DECOR_GROUP):
+		if not is_ancestor_of(node) or (node is Node3D and not (node as Node3D).is_visible_in_tree()):
+			continue
+		var above: Node = node.get_parent()
+		while above != self and not above.is_in_group(FightFader.DECOR_GROUP):
+			above = above.get_parent()
+		if above == self:
+			decor.append(node)
+	return decor
+
+
 ## After a re-frame (spawn or death): the actors and the home shot changed, so the props in the way are
-## found again. Depth fights only: the flat row never fades props, only pillars.
+## found again (the decorations stay away). Depth fights only: in the flat row only pillars turn see-through.
 func _refresh_fades(stage: WorldCombatStage) -> void:
 	if stage == _combat_stage and not stage.depth:
 		_pillar_sight.watch_fight([], stage.living_actor_boxes())
@@ -1100,7 +1183,7 @@ func _refresh_fades(stage: WorldCombatStage) -> void:
 	var seconds: float = layout.fade_out_seconds
 	_fader.set_camera_position(_fight_rig.get_home().position)
 	var cameras: Array[Vector3] = _fight_cameras(_fight_rig.get_home(), boxes)
-	_pillar_sight.watch_fight(cameras, boxes)
+	_pillar_sight.watch_fight(cameras, boxes, Basis.from_euler(_fight_rig.get_home().rotation))
 	_update_prop_fades(boxes, cameras, layout, seconds)
 
 
@@ -1126,7 +1209,7 @@ func _update_prop_fades(boxes: Array[FightOcclusion.ActorBox], cameras: Array[Ve
 	var now: Array[Node3D] = []
 	for index: int in hits:
 		var unit: Node3D = _prop_units[_prop_of_candidate[index]]
-		# A gathering spot that is gone (hidden) hides nothing.
+		# A hidden prop hides nothing.
 		if not now.has(unit) and is_instance_valid(unit) and unit.is_visible_in_tree():
 			now.append(unit)
 	for unit: Node3D in _faded_props.duplicate():
@@ -1178,9 +1261,9 @@ static func _billboard_box(actor: PlaceholderBillboard) -> FightOcclusion.ActorB
 	return FightOcclusion.ActorBox.make(actor.global_position, actor.get_block_height(), actor.block_size.x * 0.5)
 
 
-## Finds, once per room, the props that may fade and their boxes: drawn walls, door gates, gathering spots,
-## centrepieces, wells and plain meshes or billboards. Never a door's map icon, the pentagram, ground, enemies or
-## markers, nor a giant pillar ([PillarSight] fades those).
+## Finds, once per room, the props that may fade when they hide an actor, and their boxes: drawn walls, door gates and
+## plain meshes or billboards. Never a decoration (it is gone in a fight), a door's map icon, the pentagram, ground,
+## enemies or markers, nor the drawn walls and columns ([PillarSight] fades those).
 func _ensure_fade_cache() -> void:
 	if _fade_cache_ready or _layout == null:
 		return
@@ -1188,15 +1271,12 @@ func _ensure_fade_cache() -> void:
 	_collect_props(_layout)
 	for i: int in _prop_units.size():
 		_collect_candidates(_prop_units[i], i)
-	# Joined walls fade together, but only the space each of them fills hides something.
-	for i: int in _inner_walls.get_walls().size():
-		_prop_units.append(_inner_walls.get_walls()[i])
-		for box: AABB in _inner_walls.get_wall_boxes(i):
-			_prop_candidates.append(FightOcclusion.Candidate.make(box))
-			_prop_of_candidate.append(_prop_units.size() - 1)
 
 
 func _collect_props(node: Node) -> void:
+	# Without fades the decorations stay, and stay in the camera's way.
+	if node.is_in_group(FightFader.DECOR_GROUP) and (fight_layout == null or fight_layout.fades_enabled):
+		return
 	var door := node as ExitDoor
 	if door != null:
 		var gate: Node3D = door.get_gate_view()
@@ -1207,7 +1287,7 @@ func _collect_props(node: Node) -> void:
 	var wall := node as WallBlock
 	if wall != null and not wall.drawn:
 		return
-	if node is Pentagram or node is GroundPatch or node is WorldEnemy or node is Camera3D \
+	if node is Pentagram or node is GroundPatch or node is GroundShadow or node is WorldEnemy or node is Camera3D \
 			or node is Marker3D and not node is FeatureSpot:
 		return
 	var as_3d := node as Node3D
@@ -1220,8 +1300,8 @@ func _collect_props(node: Node) -> void:
 
 
 func _collect_candidates(node: Node, prop: int) -> void:
-	# A glow hides nothing.
-	if node is GlowSprite:
+	# A glow or a shadow hides nothing.
+	if node is GlowSprite or node is GroundShadow:
 		return
 	var geometry := node as GeometryInstance3D
 	if geometry != null and geometry.is_inside_tree() and (node is MeshInstance3D or node is SpriteBase3D or node is Label3D):
@@ -1341,6 +1421,12 @@ func _check_pentagram() -> void:
 	_on_pentagram = on
 
 
+func _check_find() -> void:
+	if _find != null and not _find_told and _find.is_near(_witch.global_position):
+		_find_told = true
+		find_approached.emit(_find.kind)
+
+
 func _check_interaction() -> void:
 	var best: Node3D = null
 	var best_dist: float = INF
@@ -1378,12 +1464,18 @@ func _check_interaction() -> void:
 
 #region Warm-up
 ## Draws one of every effect that otherwise first appears in the middle of play (casts, gathering, dust, mist, the
-## scenery's materials, the gather prompt) in front of the camera, with this room's lights and fog, so their shaders are compiled now.
-## Only [FirstUseWarmUp] calls it, under its cover; [method end_warm_up] removes it. Returns the materials to keep.
+## scenery's materials, the gather prompt) in front of the camera, with this room's fog, so their shaders are compiled now.
+## The room's lamps are off meanwhile: draw this, then each other variant ([method vary_warm_up]). Only
+## [FirstUseWarmUp] calls it, under its cover; [method end_warm_up] removes it. Returns the materials to keep.
 func warm_up_effects() -> Array[Material]:
 	end_warm_up()
 	_warm_up_holder = Node3D.new()
 	add_child(_warm_up_holder)
+	for found: Node in find_children("*", "OmniLight3D", true, false):
+		var lamp := found as OmniLight3D
+		if lamp.visible:
+			lamp.visible = false
+			_warm_up_dimmed.append(lamp)
 	var at: Vector3 = _camera.global_position - _camera.global_basis.z * WARM_UP_DISTANCE
 	_warm_up_holder.global_position = at
 	var cast := CastFx3D.new()
@@ -1399,14 +1491,49 @@ func warm_up_effects() -> Array[Material]:
 	_warm_up_holder.add_child(mesh)
 	mesh.global_basis = _camera.global_basis
 	kept.append(mist)
+	kept.append_array(CaveBackdrop.warm_up(_warm_up_holder, at, _camera.global_basis))
 	kept.append_array(SceneryLook.warm_up(_warm_up_holder, at, _camera.global_basis))
+	kept.append_array(GroundShadow.warm_up(_warm_up_holder, at, _camera.global_basis))
+	kept.append_array(InnerWalls.warm_up(_warm_up_holder, at, _camera.global_basis))
 	kept.append_array(GlowSprite.warm_up(_warm_up_holder, at, _camera.global_basis))
+	kept.append_array(BiomeAir.warm_up(_warm_up_holder, at, _camera.global_basis))
+	kept.append_array(ForegroundShapes.warm_up(_warm_up_holder, at, _camera.global_basis))
+	kept.append_array(ClusterField.warm_up(_warm_up_holder, at, _camera.global_basis))
+	kept.append_array(FloorEdge.warm_up(_warm_up_holder, at, _camera.global_basis))
+	kept.append_array(BossGloom.warm_up(_warm_up_holder, at, _camera.global_basis))
 	var dust: FightCameraSettings = fight_camera_settings if fight_camera_settings != null else FightCameraSettings.load_default()
 	DustPuff.spawn(_warm_up_holder, at, dust)
 	return kept
 
 
+## Draws what [method warm_up_effects] drew, and the room, another way. The Compatibility renderer compiles another
+## shader, unshaded or not, for a thing [param lamp] reaches (a later room's braziers reach all kinds of scenery), and
+## for every thing when glow is the other way than the first room has it ([param other_glow]: the sunlit depths and the
+## boss room have none).
+func vary_warm_up(lamp: bool, other_glow: bool) -> void:
+	if _warm_up_holder == null:
+		return
+	if _warm_up_lamp == null:
+		_warm_up_lamp = OmniLight3D.new()
+		_warm_up_lamp.omni_range = 100.0
+		_warm_up_lamp.light_energy = 0.01
+		_warm_up_holder.add_child(_warm_up_lamp)
+	_warm_up_lamp.visible = lamp
+	if _environment != null and _environment.environment != null:
+		_apply_glow()
+		# Where the player's settings never glow, no room will.
+		if other_glow and (not InputMode.is_touch() or InputMode.settings.world_glow):
+			_environment.environment.glow_enabled = not _environment.environment.glow_enabled
+
+
 func end_warm_up() -> void:
+	if _warm_up_holder != null:
+		_apply_glow()
+	_warm_up_lamp = null
+	for lamp: OmniLight3D in _warm_up_dimmed:
+		if is_instance_valid(lamp):
+			lamp.visible = true
+	_warm_up_dimmed.clear()
 	if _warm_up_holder != null:
 		_warm_up_holder.queue_free()
 		_warm_up_holder = null
@@ -1545,13 +1672,27 @@ func _is_dead_end(slot: int) -> bool:
 
 
 #region Abyss look
-## The world-wide part of [member abyss_look]: background, ambient light, fog, glow, the moonlight and the vignette.
+## Makes the biome of [param node] (null: the default one) the room's, and gives the world its look. Before the layout
+## enters the tree.
+func _use_biome(node: MapNodeData) -> void:
+	_biome = DungeonBiomes.for_node(biomes, node)
+	if _biome == null:
+		return
+	abyss_look = _biome.look
+	edge_fog = _biome.edge_fog
+	floor_tiles = _biome.floor_tiles
+	inner_walls = _biome.inner_walls
+	_apply_look_to_world()
+
+
 func _apply_glow(_touch: bool = false) -> void:
 	if abyss_look != null and _environment != null and _environment.environment != null:
 		_environment.environment.glow_enabled = abyss_look.glow_enabled \
 				and (not InputMode.is_touch() or InputMode.settings.world_glow)
 
 
+## The world-wide part of [member abyss_look]: background, ambient light, fog, glow, the moonlight and the vignette.
+## Called for every room; the light levels are the look's own again until [method _apply_light] scales them.
 func _apply_look_to_world() -> void:
 	if abyss_look == null:
 		return
@@ -1562,7 +1703,8 @@ func _apply_look_to_world() -> void:
 		env.background_color = look.void_color
 		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 		env.ambient_light_color = look.ambient_color
-		env.ambient_light_energy = look.ambient_energy
+		_ambient_energy = look.ambient_energy
+		env.ambient_light_energy = _ambient_energy
 		env.fog_enabled = look.fog_enabled
 		env.fog_mode = Environment.FOG_MODE_DEPTH
 		env.fog_light_color = look.void_color
@@ -1575,8 +1717,16 @@ func _apply_look_to_world() -> void:
 		env.glow_bloom = look.glow_bloom
 	if _sun != null:
 		_sun.light_color = look.moon_color
-		_sun.light_energy = look.moon_energy
-	if look.vignette_strength > 0.0:
+		_sun_energy = look.moon_energy
+		_sun.light_energy = _sun_energy
+	_apply_vignette(look)
+
+
+## One layer for all rooms, made by the first look that has a vignette.
+func _apply_vignette(look: AbyssLook) -> void:
+	if _vignette == null:
+		if look.vignette_strength <= 0.0:
+			return
 		_vignette = CanvasLayer.new()
 		_vignette.name = "Vignette"
 		# Over the 3D world, under every UI on the default layer.
@@ -1584,13 +1734,14 @@ func _apply_look_to_world() -> void:
 		var rect := ColorRect.new()
 		rect.set_anchors_preset(Control.PRESET_FULL_RECT)
 		rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var mat := ShaderMaterial.new()
-		mat.shader = VIGNETTE_SHADER
-		mat.set_shader_parameter(&"tint", look.vignette_color)
-		mat.set_shader_parameter(&"strength", look.vignette_strength)
-		rect.material = mat
+		_vignette_material = ShaderMaterial.new()
+		_vignette_material.shader = VIGNETTE_SHADER
+		rect.material = _vignette_material
 		_vignette.add_child(rect)
 		add_child(_vignette)
+	_vignette.visible = look.vignette_strength > 0.0
+	_vignette_material.set_shader_parameter(&"tint", look.vignette_color)
+	_vignette_material.set_shader_parameter(&"strength", look.vignette_strength)
 
 
 ## The per-room part: stone floors, the cave round the floor, the cap on prop lights, the fight mist
@@ -1648,10 +1799,6 @@ func _build_scenery() -> void:
 	for patch: GroundPatch in patches:
 		floors.append(_patch_rect(patch))
 	_scenery_seed = _rects_seed(floors)
-	_floor_dressing.apply(patches, floor_tiles, _scenery_seed)
-	_show_laid_patches()
-	if edge_fog == null:
-		return
 	var walls: Array[Rect2] = []
 	var blocks: Array[WallBlock] = []
 	for found: Node in _layout.find_all(WallBlock):
@@ -1661,12 +1808,126 @@ func _build_scenery() -> void:
 		blocks.append(wall)
 		var box := AABB(Vector3(-wall.size.x * 0.5, 0.0, -wall.size.z * 0.5), wall.size)
 		walls.append(_xz_rect(wall.global_transform * box))
+	_scenery_context = _make_scenery_context(floors, walls.duplicate())
+	_dress_floor(patches)
+	_show_laid_patches()
+	if edge_fog != null:
+		_build_walls_and_fog(blocks, walls, floors)
+	_dim_scenery()
+	_infect_gates()
+	if _scenery_context != null:
+		SceneryLook.dress(_layout, _scenery_context)
+		if _find != null:
+			_find.dress(_scenery_context)
+	_add_ground_shadows()
+	if _scenery_context == null:
+		return
+	_air.build(_scenery_context)
+	_foreground.build(_scenery_context)
+	_clusters.build(_scenery_context)
+	_floor_edge.build(_scenery_context)
+	_floor_edge.lay_lip(_floor_dressing.get_material())
+	_boss_gloom.build(_scenery_context)
+	_cover_in_gloom()
+
+
+## Hands the boss room's dark what it lies on ([method BossGloom.cover]).
+func _cover_in_gloom() -> void:
+	var floors: Array[Node] = [_floor_edge.get_lip()]
+	for door: ExitDoor in _doors:
+		floors.append(door.get_gate_view())
+	_boss_gloom.cover(_floor_dressing.get_material(), floors, [_inner_walls, _floor_edge.get_hanging()], [_cave, _fog], _backdrop,
+			_environment.environment if _environment != null else null,
+			abyss_look.void_color if abyss_look != null else AbyssLook.new().void_color)
+
+
+func get_boss_gloom() -> BossGloom:
+	return _boss_gloom
+
+
+## The drawn floor under [param patches], at the room's brightness and with its share of the parasite.
+func _dress_floor(patches: Array[GroundPatch]) -> void:
+	var context: SceneryContext = _scenery_context
+	_floor_dressing.apply(patches, floor_tiles, _scenery_seed,
+			context.floor_brightness() if context != null else 1.0,
+			context.infection_at if context != null else Callable())
+
+
+## Gates and walls are unlit drawings: the biome and the room dim them ([method SceneryContext.wall_brightness]).
+func _dim_scenery() -> void:
+	if _scenery_context == null:
+		return
+	var value: float = _scenery_context.wall_brightness()
+	for door: ExitDoor in _doors:
+		if door.get_gate_view() != null:
+			SceneryLook.set_brightness(door.get_gate_view(), value)
+	SceneryLook.set_brightness(_inner_walls, value)
+
+
+## Gates are built as they enter the tree, before the context: they take their share of the parasite here.
+func _infect_gates() -> void:
+	if _scenery_context == null:
+		return
+	for door: ExitDoor in _doors:
+		if door.get_gate_view() != null:
+			var at: Vector3 = door.global_position
+			(door.get_gate_view() as GateView).set_infection(_scenery_context.infection_at(Vector2(at.x, at.z)))
+
+
+## A shadow under everything that stands in the room. The enemies, the witch and Obi bring their own.
+func _add_ground_shadows() -> void:
+	var standing: Array[Node] = []
+	standing.append_array(_spots)
+	if _find != null:
+		standing.append_array(_find.get_pieces().filter(func(piece: FindPiece) -> bool: return piece.casts_shadow))
+	# A centrepiece puts shadows under its own parts.
+	standing.append(_well)
+	standing.append_array(_layout.find_all(PlaceholderBillboard).filter(func(node: Node) -> bool:
+			return node.is_in_group(FightFader.DECOR_GROUP)))
+	for thing: Node in standing:
+		var node := thing as Node3D
+		# A shadow lies on the floor: not under a thing that hangs or sits high up.
+		if node != null and node.global_position.y < 0.3:
+			var billboard := node as PlaceholderBillboard
+			GroundShadow.attach(node, billboard.block_size.x * billboard.art_scale if billboard != null \
+					else float(node.call(&"get_shadow_width")))
+
+
+## Null without a biome.
+func _make_scenery_context(floors: Array[Rect2], walls: Array[Rect2]) -> SceneryContext:
+	if _biome == null:
+		return null
+	var context := SceneryContext.new()
+	context.biome = _biome
+	context.seed_value = _scenery_seed
+	context.floors = floors
+	context.walls = walls
+	context.doors = _doors.duplicate()
+	context.spots = _spots.duplicate()
+	context.enemies = _enemies.duplicate()
+	context.well = _well
+	context.centrepiece = _centrepiece
+	context.pentagram = _pentagram
+	context.layout = _layout
+	context.witch = _witch
+	context.camera = _camera
+	var spawn: Vector3 = _layout.get_spawn_position()
+	context.spawn = Vector2(spawn.x, spawn.z)
+	for enemy: WorldEnemy in _enemies:
+		if enemy.role == RoomRules.Role.BOSS:
+			context.has_boss = true
+			context.boss_at = Vector2(enemy.global_position.x, enemy.global_position.z)
+	return context
+
+
+## The edge walls' fog and the drawings of the inner walls. [param walls] are the rects of [param blocks].
+func _build_walls_and_fog(blocks: Array[WallBlock], walls: Array[Rect2], floors: Array[Rect2]) -> void:
 	# A gate keeps its opening free of fog; a door with nothing to show is fogged over like the wall round it.
 	for door: ExitDoor in _doors:
 		if not door.has_gate():
 			walls.append(door.plug_rect())
 	var void_color: Color = abyss_look.void_color if abyss_look != null else AbyssLook.new().void_color
-	var plan: EdgeFogPlan.Plan = EdgeFogPlan.plan(walls, floors, edge_fog.feather)
+	var plan: EdgeFogPlan.Plan = EdgeFogPlan.plan(walls, floors, edge_fog.feather, edge_fog.open_feather)
 	# Edge walls vanish under the fog; over the inner ones (floor all round) stand their drawings.
 	var inner: Array[Rect2] = []
 	for i: int in blocks.size():
@@ -1674,9 +1935,15 @@ func _build_scenery() -> void:
 		blocks[i].drawn = is_inner and inner_walls == null
 		if is_inner:
 			inner.append(walls[i])
+	if _scenery_context != null:
+		_scenery_context.inner_walls = inner
 	if inner_walls != null:
-		_inner_walls.build(inner, inner_walls, _scenery_seed)
-		_pillar_sight.watch(_inner_walls, inner_walls.see_through)
+		var far: Array[Rect2] = InnerWallPlan.far_walls(walls, plan.inner, floors)
+		_inner_walls.build(inner, inner_walls, _scenery_seed, far, _scenery_context)
+		for i: int in blocks.size():
+			if plan.inner.has(i) and minf(walls[i].size.x, walls[i].size.y) >= inner_walls.pillar_min_side - 0.001:
+				InnerWalls.round_off(blocks[i])
+		_pillar_sight.watch(_inner_walls, inner_walls.see_through, _spots, _fader.is_faded)
 	_fog.build(plan.patches, edge_fog, void_color)
 
 
@@ -1745,6 +2012,13 @@ func _clear_layout() -> void:
 	if _pillar_sight != null:
 		_pillar_sight.clear()
 		_inner_walls.clear()
+	if _air != null:
+		_air.clear()
+		_foreground.clear()
+		_clusters.clear()
+		_floor_edge.clear()
+		_boss_gloom.clear()
+	_scenery_context = null
 	if _layout != null:
 		_layout_slot.remove_child(_layout)
 		_layout.queue_free()
@@ -1757,6 +2031,7 @@ func _clear_layout() -> void:
 	_centrepiece = null
 	_pentagram = null
 	_well = null
+	_find = null
 
 
 func _load_preview_if_empty() -> void:

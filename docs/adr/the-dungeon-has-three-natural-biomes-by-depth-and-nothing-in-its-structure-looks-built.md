@@ -15,8 +15,8 @@ deciders: []
 
 ## Status
 
-Accepted. A decision about the look: nothing of it is built yet. The test room (Trello #151) tries it, wave 3 (Trello #138)
-brings it to every room.
+Accepted and built for every room (Trello #138; how: [the dungeon look](the-dungeon-look-is-one-biome-resource-per-depth-drawn-as-flat-unlit-cut-outs.md)). There is no test room (its card, #151, is part of #138): the concept
+art is the approval (owner, 2026-12-28).
 
 ## Context
 
@@ -25,28 +25,38 @@ wants the direction of Cult of the Lamb (flat drawings, dense scenery) and a dun
 
 ## Decision
 
-- **Three biomes, strictly by depth:** sunken forest (map levels 1 to 3), caves (4 and 5), sunlit depths (6 and 7: the
-  campfire before the boss, then the boss). A biome is a look for a whole room; the room sections stay shared.
-- **The boss room is the sunlit depths taken over by the parasite.** The light comes back when the boss is beaten.
+- **Three biomes, strictly by depth:** sunken forest (map levels 1 to 3), caves (4 and 5), sunlit depths (6 and the boss,
+  7). A campfire can be on level 5 or 6, so one can stand in the caves. The prologue room is the forest, darker. A biome is
+  a look for a whole room; the room sections stay shared.
+- **The background stays the 3D abyss:** nothing painted and no flat silhouettes. Forest and caves keep it as it is; the
+  sunlit depths wrap it in pale bright fog, with faint birds gliding through, the only biome with birds. The fight mist
+  takes the biome's fog colour.
+- **The boss room is the sunlit depths taken over by the parasite:** pale fog on the lit side, the dark abyss closing in
+  round the boss. When the boss is beaten the dark pulls back and the pale fog returns.
 - **Nothing in the structure looks built:** floor, walls, columns, edges and gates are natural. What people or spirits
   made is decoration or a find. No Japanese shrine look.
 - **Solids are flat drawings, not textured boxes:** low walls are rows of upright pieces, one every 0.5 m where a wall runs
   away from the camera; a giant column is a tall drawing with a second one behind it, and looks round.
+- **The far floor edge gets a low wall row;** near and side edges are open with hanging pieces. Low walls turn
+  see-through while exploring when they hide the witch, an enemy, a spot or a door.
+- **In a fight every decoration fades out completely** (shadow and glow too, and the enemies not fighting), so the fight
+  is readable; floor, edge, background, low walls, columns, gates, pentagram and flat growths stay.
+- **The parasite spreads through the drawings:** every piece of `pieces.png` has a clean version and two infected ones (light
+  and heavy), a red layer of the same size and footprint, mixed by seed with shares per biome that are designer data.
+  Open gates stay mostly clean.
 - **Walk-in finds:** one asset of several drawings with small collision boxes, placed before the room is checked. A find
   usually holds one of the room's own ingredient spots, never an extra one, and Obi says a line the first time
   (placeholder text for now).
 - **The concept art in `concept_art/dungeon/` is the target** (approved by the owner on 2026-12-28): simple pieces of a few
-  plain shapes, like the witch.
+  plain shapes, like the witch. The backgrounds of its sunlit and boss scenes are not. Pieces it does not show are drawn
+  in the same style, one version for all biomes. The church bell is golden, the grave post's rag dull brown.
 - The rules and the list per biome are in `.claude/rules/art.md`.
 
 ## Consequences
 
-- Walls, columns, edges, gates and backgrounds are drawn three times. The sunlit depths need their own light, fog and
-  background: today's are made for darkness.
+- Walls, columns, edges and gates are drawn three times, most with infected versions. The sunlit depths need their own
+  light and fog: today's are made for darkness.
 - The sunlit floor gets four new mossy tiles. The owner's 12 tiles stay: earth in the forest, dark grey and pale blue in
   the caves.
-- Once the test room is approved, an ADR about how it is built replaces
-  [the inner walls and giant pillars](inner-walls-are-flat-drawn-pieces-and-big-blocks-are-giant-pillars-that-turn-see-through.md).
-  Until then that one describes the game.
-- Rejected: biomes by path (less sense of a descent); an early room of a later biome; walls of gravestones and stakes (they
+- Rejected: a test room first; a painted sky, a painted misty valley and flat background silhouettes; biomes by path (less sense of a descent); an early room of a later biome; walls of gravestones and stakes (they
   look built, so they are decoration).

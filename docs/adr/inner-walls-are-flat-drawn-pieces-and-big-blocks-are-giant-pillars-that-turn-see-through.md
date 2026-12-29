@@ -6,8 +6,9 @@ tags: []
 generated:
   by: arkouda/0.8.0
   at: 2026-12-27T09:54:19Z
-status: stable
-lifecycle: accepted
+status: deprecated
+lifecycle: superseded
+superseded_by: the-dungeon-look-is-one-biome-resource-per-depth-drawn-as-flat-unlit-cut-outs
 deciders: []
 ---
 
@@ -15,7 +16,8 @@ deciders: []
 
 ## Status
 
-Accepted
+Superseded by [the dungeon look](the-dungeon-look-is-one-biome-resource-per-depth-drawn-as-flat-unlit-cut-outs.md): walls and columns are now
+cut-outs per biome; the see-through rule stays and covers low walls and the whole column.
 
 ## Context
 

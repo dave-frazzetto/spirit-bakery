@@ -1,0 +1,68 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://features/dungeon/world/walk_in_find.gd" id="find"]
+[ext_resource type="Script" path="res://features/dungeon/world/find_piece.gd" id="piece"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/forest/forest_church_arch.tres" id="forest_church_arch"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/forest/forest_church_stump.tres" id="forest_church_stump"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/forest/forest_church_bell.tres" id="forest_church_bell"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/forest/forest_church_pew_1.tres" id="forest_church_pew_1"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/forest/forest_church_pew_2.tres" id="forest_church_pew_2"]
+
+[sub_resource type="BoxShape3D" id="box0"]
+size = Vector3(0.45, 1, 0.3)
+
+[sub_resource type="BoxShape3D" id="box1"]
+size = Vector3(0.45, 1, 0.3)
+
+[sub_resource type="BoxShape3D" id="box2"]
+size = Vector3(0.9, 1, 0.3)
+
+[sub_resource type="BoxShape3D" id="box3"]
+size = Vector3(0.9, 1, 0.3)
+
+[node name="RuinedChurch" type="Node3D"]
+script = ExtResource("find")
+
+[node name="Arch" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0, -1.25)
+script = ExtResource("piece")
+art = ExtResource("forest_church_arch")
+
+[node name="Stump" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.95, 0, -1.25)
+script = ExtResource("piece")
+art = ExtResource("forest_church_stump")
+
+[node name="Bell" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.7, 0, -0.55)
+script = ExtResource("piece")
+art = ExtResource("forest_church_bell")
+
+[node name="PewWest" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.35, 0, -0.15)
+script = ExtResource("piece")
+art = ExtResource("forest_church_pew_1")
+
+[node name="PewEast" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.35, 0, 0)
+script = ExtResource("piece")
+art = ExtResource("forest_church_pew_2")
+
+[node name="Solid" type="StaticBody3D" parent="."]
+collision_mask = 0
+
+[node name="ArchFoot" type="CollisionShape3D" parent="Solid"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.89, 0.5, -1.25)
+shape = SubResource("box0")
+
+[node name="Stump" type="CollisionShape3D" parent="Solid"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.95, 0.5, -1.25)
+shape = SubResource("box1")
+
+[node name="PewWest" type="CollisionShape3D" parent="Solid"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.35, 0.5, -0.15)
+shape = SubResource("box2")
+
+[node name="PewEast" type="CollisionShape3D" parent="Solid"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.35, 0.5, 0)
+shape = SubResource("box3")

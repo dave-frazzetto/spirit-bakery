@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="DungeonBiome" format=3]
+
+[ext_resource type="Script" path="res://features/dungeon/data_types/dungeon_biome.gd" id="1"]
+[ext_resource type="Resource" path="res://data/dungeon/biomes/sunlit_look.tres" id="look"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/floor/tiles_sunlit.tres" id="floor_tiles"]
+[ext_resource type="Resource" path="res://data/dungeon/biomes/pale_edge_fog.tres" id="edge_fog"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/sunlit/sunlit_walls.tres" id="inner_walls"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/gates/sunlit_gates.tres" id="gates"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/sunlit/sunlit_bird_crane_left.tres" id="sunlit_bird_crane_left"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/sunlit/sunlit_bird_longtail_left.tres" id="sunlit_bird_longtail_left"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/sunlit/sunlit_bird_crane_right.tres" id="sunlit_bird_crane_right"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/sunlit/sunlit_bird_longtail_right.tres" id="sunlit_bird_longtail_right"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/sunlit/sunlit_foreground_left_1.tres" id="sunlit_foreground_left_1"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/sunlit/sunlit_foreground_left_2.tres" id="sunlit_foreground_left_2"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/sunlit/sunlit_foreground_right_1.tres" id="sunlit_foreground_right_1"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/sunlit/sunlit_foreground_right_2.tres" id="sunlit_foreground_right_2"]
+[ext_resource type="Script" path="res://features/dungeon/data_types/scenery_art.gd" id="art"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/sunlit/sunlit_clusters.tres" id="clusters"]
+
+[resource]
+script = ExtResource("1")
+id = &"sunlit"
+display_name = "Sunlit depths"
+from_level = 6
+look = ExtResource("look")
+floor_tiles = ExtResource("floor_tiles")
+edge_fog = ExtResource("edge_fog")
+inner_walls = ExtResource("inner_walls")
+gates = ExtResource("gates")
+clusters = ExtResource("clusters")
+infection_light = 0.05
+infection_heavy = 0.01
+birds_left = Array[ExtResource("art")]([ExtResource("sunlit_bird_crane_left"), ExtResource("sunlit_bird_longtail_left")])
+birds_right = Array[ExtResource("art")]([ExtResource("sunlit_bird_crane_right"), ExtResource("sunlit_bird_longtail_right")])
+foreground_left = Array[ExtResource("art")]([ExtResource("sunlit_foreground_left_1"), ExtResource("sunlit_foreground_left_2")])
+foreground_top_right = Array[ExtResource("art")]([ExtResource("sunlit_foreground_right_1"), ExtResource("sunlit_foreground_right_2")])
+bird_count = 6
+bird_alpha = 0.4

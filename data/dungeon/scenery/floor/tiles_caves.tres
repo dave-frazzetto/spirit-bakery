@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="FloorTileSet" format=3]
+
+[ext_resource type="Script" path="res://features/dungeon/data_types/floor_tile_set.gd" id="set"]
+[ext_resource type="Script" path="res://features/dungeon/data_types/scenery_art.gd" id="art"]
+[ext_resource type="Script" path="res://features/dungeon/data_types/floor_tile_group.gd" id="group"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/floor/group_grey.tres" id="r0"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/caves/caves_cracks.tres" id="r1"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/floor/floor_cold_1.tres" id="r2"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/floor/floor_cold_2.tres" id="r3"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/floor/floor_cold_3.tres" id="r4"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/floor/floor_cold_4.tres" id="r5"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/caves/caves_edge_front_1.tres" id="e0"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/caves/caves_edge_front_2.tres" id="e1"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/caves/caves_edge_front_3.tres" id="e2"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/caves/caves_edge_front_4.tres" id="e3"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/caves/caves_edge_left_1.tres" id="e4"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/caves/caves_edge_left_2.tres" id="e5"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/caves/caves_edge_right_1.tres" id="e6"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/caves/caves_edge_right_2.tres" id="e7"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/caves/caves_edge_corner_left.tres" id="e8"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/caves/caves_edge_corner_right.tres" id="e9"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/caves/caves_edge_stone_1.tres" id="e10"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/caves/caves_edge_stone_2.tres" id="e11"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/caves/caves_edge_plant_1.tres" id="e12"]
+
+[resource]
+script = ExtResource("set")
+groups = Array[ExtResource("group")]([ExtResource("r0")])
+tiles_per_room = 4
+overlays = Array[ExtResource("art")]([ExtResource("r1")])
+overlay_chance = 0.05
+patch_a = Array[ExtResource("art")]([ExtResource("r2"), ExtResource("r3"), ExtResource("r4"), ExtResource("r5")])
+patch_a_coverage = 0.3
+patch_b_coverage = 0.0
+patch_radius = Vector2(1.2, 3.2)
+infection_share = 0.2
+edge_front = Array[ExtResource("art")]([ExtResource("e0"), ExtResource("e1"), ExtResource("e2"), ExtResource("e3")])
+edge_left = Array[ExtResource("art")]([ExtResource("e4"), ExtResource("e5")])
+edge_right = Array[ExtResource("art")]([ExtResource("e6"), ExtResource("e7")])
+edge_side_spacing = 0.4
+edge_side_tuck = 0.45
+edge_side_shade = 0.5
+edge_corner_left = ExtResource("e8")
+edge_corner_right = ExtResource("e9")
+edge_plants = Array[ExtResource("art")]([ExtResource("e10"), ExtResource("e11"), ExtResource("e12")])

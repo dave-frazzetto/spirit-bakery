@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ClusterSet" format=3]
+
+[ext_resource type="Script" path="res://features/dungeon/data_types/cluster_set.gd" id="set"]
+[ext_resource type="Script" path="res://features/dungeon/data_types/scenery_art.gd" id="art"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/caves/caves_mushrooms_1.tres" id="caves_mushrooms_1"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/caves/caves_mushrooms_2.tres" id="caves_mushrooms_2"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/caves/caves_pebbles_1.tres" id="caves_pebbles_1"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/caves/caves_pebbles_2.tres" id="caves_pebbles_2"]
+
+[resource]
+script = ExtResource("set")
+pieces = Array[ExtResource("art")]([ExtResource("caves_mushrooms_1"), ExtResource("caves_mushrooms_2")])
+stones = Array[ExtResource("art")]([ExtResource("caves_pebbles_1"), ExtResource("caves_pebbles_2")])
+stone_chance = 0.6
+sway_pixels = 0.5
+groups_per_10_square_metres = 0.4
+group_size = Vector2i(2, 5)
+group_spacing = 3.0
+edge_share = 0.8

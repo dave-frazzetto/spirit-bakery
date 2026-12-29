@@ -54,6 +54,30 @@ func setup(data: MapNodeData) -> void:
 		_refresh()
 
 
+## A dark hard-edged plate of [param color] behind the picture, and an outline of it round the caption: for an icon
+## that stands in front of a bright drawing (a door's gate).
+func set_backing(color: Color) -> void:
+	var box := StyleBoxFlat.new()
+	box.bg_color = color
+	box.set_corner_radius_all(18)
+	box.anti_aliasing = false
+	var plate := Panel.new()
+	plate.name = &"Backing"
+	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	plate.add_theme_stylebox_override(&"panel", box)
+	add_child(plate)
+	move_child(plate, 0)
+	plate.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	# A rim round the state frame.
+	plate.offset_left = -4.0
+	plate.offset_top = -4.0
+	plate.offset_right = 4.0
+	plate.offset_bottom = 4.0
+	var caption := get_node(^"%Caption") as Label
+	caption.add_theme_color_override(&"font_outline_color", color)
+	caption.add_theme_constant_override(&"outline_size", 10)
+
+
 func set_state(new_state: State) -> void:
 	state = new_state
 	disabled = state != State.AVAILABLE

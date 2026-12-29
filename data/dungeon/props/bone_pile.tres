@@ -1,13 +1,13 @@
 [gd_resource type="Resource" script_class="CosmeticProp" format=3]
 
 [ext_resource type="Script" path="res://features/dungeon/data_types/cosmetic_prop.gd" id="1"]
-[ext_resource type="Texture2D" uid="uid://4khrv3c4sis7" path="res://assets/art/dungeon/props/bone_pile.png" id="2"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/shared/bone_pile.tres" id="2"]
 
 [resource]
 script = ExtResource("1")
 id = &"bone_pile"
 display_name = "Bone pile"
-texture = ExtResource("2")
+art = ExtResource("2")
 width = 0.90625
 height = 0.5625
 size = 1
@@ -16,4 +16,3 @@ weight = 1.1
 min_level = 1
 max_level = 99
 max_per_room = 3
-color = Color(0.78, 0.72, 0.6, 1)

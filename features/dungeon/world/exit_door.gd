@@ -3,24 +3,34 @@ class_name ExitDoor
 extends Node3D
 ## An exit door in a room's far (north) wall, not rotated so it faces the camera (ADR
 ## dungeon-doors-stand-on-the-far-wall-and-face-the-camera): a freestanding gate ([GateView]), closed until its guard is beaten, then
-## walking into it takes the witch to the next room. Above it floats the same node
-## icon as on the old 2D map ([MapNodeView]), so the player chooses knowing what is
+## walking into it takes the witch to the next room. In its opening sits the same node
+## icon as on the map ([MapNodeView]) on a dark plate, so the player chooses knowing what is
 ## ahead. A door beyond the node's next-room count is unused: it draws nothing (the room lays its edge fog over its
 ## [method plug_rect]) and stays solid.
 
 const MAP_NODE_VIEW := preload("res://features/dungeon/ui/map_node_view.tscn")
-const DEFAULT_GATE_SET := preload("res://data/dungeon/scenery/gate_set.tres")
+const DEFAULT_GATE_SET := preload("res://data/dungeon/scenery/gates/forest_gates.tres")
+## Metres the icon is pulled from the leaning gate towards the camera (along its view, so it does not move on screen):
+## enough for its top not to sink into the drawing.
+const ICON_PULL := 0.35
 ## Metres the witch's centre may stand outside the trigger box and still count as inside (her own radius plus room
 ## to spare): the position check only rejects stale overlaps, it must not make the door harder to walk into.
 const TRIGGER_SLACK := 0.6
+## Where the icon's picture stands in its viewport.
+const ICON_AT := Vector2(10, 6)
 
 ## Index into the map node's `next` list (and its guard's door_slot).
 @export var slot: int = 0
 @export var door_size: Vector2 = Vector2(2.4, 2.4)
-## The gate's drawings; empty uses the dungeon's set.
+## The gate's drawings; empty: [RoomWorld] sets the biome's before the door enters the tree (a door on its own: the
+## default set).
 @export var gate_set: GateSet
-## Height of the icon above the ground, in metres.
-@export_range(1.0, 8.0, 0.1) var icon_height: float = 3.0
+## Height of the icon's middle up the gate's drawing, in metres: the upper part of the opening, clear of a guard's head.
+@export_range(0.2, 4.0, 0.05) var icon_height: float = 1.2
+## Metres across the icon's picture (without its caption).
+@export_range(0.4, 2.0, 0.05) var icon_width: float = 0.6
+## Colours of the icon while the gate is closed.
+@export var closed_icon_tint: Color = Color(0.74, 0.74, 0.8)
 ## A prop door: it looks like a closed door but never opens and leads nowhere, even when the map node has no room
 ## for its slot (its guard stays too). For rooms that are a closed world, such as the prologue.
 @export var dead_end: bool = false
@@ -51,7 +61,8 @@ func _ready() -> void:
 	add_child(_body, false, Node.INTERNAL_MODE_FRONT)
 	_gate = GateView.new()
 	add_child(_gate, false, Node.INTERNAL_MODE_FRONT)
-	_gate.setup(gate_set if gate_set != null else DEFAULT_GATE_SET as GateSet)
+	var gates: GateSet = gate_set if gate_set != null else DEFAULT_GATE_SET as GateSet
+	_gate.setup(gates)
 	_trigger = Area3D.new()
 	_trigger.collision_layer = 0
 	_trigger.collision_mask = WorldLayers.WITCH
@@ -71,13 +82,23 @@ func _ready() -> void:
 	add_child(_viewport, false, Node.INTERNAL_MODE_FRONT)
 	_view = MAP_NODE_VIEW.instantiate() as MapNodeView
 	_viewport.add_child(_view)
+	_view.set_backing(gates.icon_backing)
 	_icon = Sprite3D.new()
 	_icon.texture = _viewport.get_texture()
-	_icon.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_icon.shaded = false
-	_icon.pixel_size = 0.011
+	_icon.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
+	_icon.pixel_size = icon_width / _view.custom_minimum_size.x
 	_icon.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
-	_icon.position = Vector3(0, icon_height, 0)
+	# The picture's middle, not the texture's (the caption hangs below the picture), is the icon's place.
+	_icon.offset = Vector2(0, ICON_AT.y + _view.custom_minimum_size.y * 0.5 - _viewport.size.y * 0.5)
+	# Faces the camera by its own turn (the camera has no yaw), not as a billboard, so the glow shield lies on it.
+	var pitch: float = deg_to_rad(CameraSettings.load_default().pitch_degrees)
+	_icon.basis = Basis(Vector3.RIGHT, -pitch)
+	_icon.position = SceneryLook.lean_basis() * Vector3(0, icon_height, 0) + Vector3(0, sin(pitch), cos(pitch)) * ICON_PULL
+	# The open gate's glow never washes it out.
+	_icon.material_overlay = GlowSprite.shield_material(_icon.texture)
+	# The icon leaves for a fight like the decorations: its plate sits where the badges are read. The gate stays.
+	_icon.add_to_group(FightFader.DECOR_GROUP)
 	add_child(_icon, false, Node.INTERNAL_MODE_FRONT)
 	if Engine.is_editor_hint():
 		_icon.visible = false
@@ -94,7 +115,7 @@ func set_destination(node: MapNodeData) -> void:
 	_destination = node
 	if _view != null and node != null:
 		_view.setup(node)
-		_view.position = Vector2(10, 6)
+		_view.position = ICON_AT
 	_refresh()
 
 
@@ -163,3 +184,9 @@ func _refresh() -> void:
 	_icon.visible = _used and _destination != null and not Engine.is_editor_hint()
 	if _view != null and _destination != null:
 		_view.set_state(MapNodeView.State.AVAILABLE if _open else MapNodeView.State.LOCKED)
+		# While closed: darker and without its plate, so the gate's drawing shows round it.
+		var plate := _view.get_node_or_null(^"Backing") as CanvasItem
+		if plate != null:
+			plate.visible = _open
+		if not _open:
+			_view.modulate = closed_icon_tint

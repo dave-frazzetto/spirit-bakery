@@ -1,13 +1,12 @@
 class_name EdgeFog
 extends Node3D
-## The dark fog over a room's walls: one MultiMesh of flat sheets, no per-frame work. Rectangles are on the ground
+## The dark fog over a room's edge walls: one or two MultiMeshes of flat sheets, no per-frame work. Rectangles are on the ground
 ## (x, z) in world coordinates.
 
 const SHADER: Shader = preload("res://features/dungeon/world/edge_fog.gdshader")
 ## Above the floor's own overlays, so the sheets never flicker against them.
 const LIFT := 0.04
 
-var _batch: MultiMeshInstance3D
 var _count: int = 0
 
 
@@ -15,10 +14,21 @@ func _init() -> void:
 	top_level = true
 
 
-## Replaces the fog with [param patches].
+## Replaces the fog with [param patches]: the far ones, and the open ones (near, left, right) where the settings give
+## them any.
 func build(patches: Array[EdgeFogPlan.Patch], settings: EdgeFogSettings, void_color: Color) -> void:
 	clear()
-	if patches.is_empty() or settings == null:
+	if settings == null:
+		return
+	_add_batch(&"Sheets", patches.filter(func(patch: EdgeFogPlan.Patch) -> bool: return not patch.open),
+			settings, void_color, settings.feather, settings.density)
+	_add_batch(&"OpenSheets", patches.filter(func(patch: EdgeFogPlan.Patch) -> bool: return patch.open),
+			settings, void_color, settings.open_feather, settings.open_density)
+
+
+func _add_batch(batch_name: StringName, patches: Array, settings: EdgeFogSettings, void_color: Color, reach: float,
+		density: float) -> void:
+	if patches.is_empty() or density <= 0.0:
 		return
 	var quad := QuadMesh.new()
 	quad.size = Vector2.ONE
@@ -29,7 +39,7 @@ func build(patches: Array[EdgeFogPlan.Patch], settings: EdgeFogSettings, void_co
 	multi.mesh = quad
 	multi.instance_count = patches.size()
 	for slot: int in patches.size():
-		var patch: EdgeFogPlan.Patch = patches[slot]
+		var patch := patches[slot] as EdgeFogPlan.Patch
 		var centre: Vector2 = patch.cover.get_center()
 		var offset: Vector2 = patch.core.get_center() - centre
 		var basis := Basis.from_scale(Vector3(patch.cover.size.x, 1.0, patch.cover.size.y))
@@ -40,27 +50,26 @@ func build(patches: Array[EdgeFogPlan.Patch], settings: EdgeFogSettings, void_co
 	# Under every other see-through thing (dust, wards, names): the fog lies on the ground.
 	material.render_priority = -1
 	material.set_shader_parameter(&"void_color", void_color)
-	material.set_shader_parameter(&"density", settings.density)
-	material.set_shader_parameter(&"reach", settings.feather)
+	material.set_shader_parameter(&"density", density)
+	material.set_shader_parameter(&"reach", reach)
 	material.set_shader_parameter(&"wisp_amount", settings.wisp_amount)
 	material.set_shader_parameter(&"wisp_metres", settings.wisp_metres)
 	material.set_shader_parameter(&"drift_speed", settings.drift_speed)
-	_batch = MultiMeshInstance3D.new()
-	_batch.name = &"Sheets"
-	_batch.multimesh = multi
-	_batch.material_override = material
-	_batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(_batch)
-	_count = patches.size()
+	var batch := MultiMeshInstance3D.new()
+	batch.name = batch_name
+	batch.multimesh = multi
+	batch.material_override = material
+	batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(batch)
+	_count += patches.size()
 
 
 func clear() -> void:
-	if _batch != null:
-		_batch.free()
-		_batch = null
+	for batch: Node in get_children():
+		batch.free()
 	_count = 0
 
 
-## How many walls the fog covers.
+## How many walls have fog drawn over them.
 func patch_count() -> int:
 	return _count

@@ -14,6 +14,8 @@ signal back_requested()
 const KEY_OVERLAY := &"overlay"
 ## Cards of a level-up offer whose rarity the Dungeon tab can force.
 const FORCED_SLOTS := 3
+## The Dungeon tab's "New run at" buttons: the biome's name and a map level it has.
+const START_AT: Array[Array] = [["Forest", 2], ["Caves", 4], ["Sunlit depths", 6], ["Boss room", 7]]
 ## Set once the first level-up reveal of a save was watched; from then on taps skip its ritual.
 const LEVEL_REVEAL_FLAG := &"level_reveal_seen"
 
@@ -280,6 +282,25 @@ func _build_bone_buttons() -> void:
 	row.add_child(bones_button)
 	row.add_child(level_button)
 	_dungeon_box.add_child(row)
+	_build_start_at_buttons(row)
+
+
+## The Dungeon tab's "New run at" buttons: a new run straight into a room of each biome. They share [param row] with the
+## bone buttons: the tab has no height to spare.
+func _build_start_at_buttons(row: HBoxContainer) -> void:
+	var label := Label.new()
+	label.text = "New run at"
+	row.add_child(label)
+	for target: Array in START_AT:
+		var level: int = target[1]
+		var button := Button.new()
+		button.name = "StartAtLevel%d" % level
+		button.text = "%s (%d)" % [target[0], level]
+		button.tooltip_text = "New game with the intro skipped, straight into a dungeon run in a room of level %d" % level
+		button.pressed.connect(start_at_level.bind(level))
+		row.add_child(button)
+		button.owner = self
+		button.unique_name_in_owner = true
 
 
 ## The Dungeon tab's stitched-room controls: the seed of the room on screen and a rebuild from a seed (empty = the
@@ -657,11 +678,20 @@ func jump_to_day(day: int) -> void:
 ## Debug "skip to the first room": a new game with the prologue and intro seen, then straight into a dungeon run that
 ## starts past the edge of the abyss (no edge fight) in the first stitched room.
 func start_at_first_generated_room() -> void:
+	_start_skipped_run(&"debug_skip_to_room", {SceneRouter.KEY_SKIP_TO_GENERATED: true})
+
+
+## Debug "New run at": the same, in a room of map level [param level] (the last level: the boss's room).
+func start_at_level(level: int) -> void:
+	_start_skipped_run(&"debug_start_at", {SceneRouter.KEY_SKIP_TO_LEVEL: level})
+
+
+func _start_skipped_run(reason: StringName, payload: Dictionary) -> void:
 	GameState.start_new_game()
 	for flag: StringName in fresh_game_flags:
 		GameState.set_flag(flag)
-	SaveGame.replace_with_current(&"debug_skip_to_room")
-	SceneRouter.goto(&"dungeon", {SceneRouter.KEY_SKIP_TO_GENERATED: true})
+	SaveGame.replace_with_current(reason)
+	SceneRouter.goto(&"dungeon", payload)
 
 
 ## Buys every star up to the cap for free and spends them one rank at a time round the chart (every star gets a rank

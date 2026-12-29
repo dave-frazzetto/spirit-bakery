@@ -4,7 +4,7 @@ extends Node
 ##   tools/web_shots/build.sh . <out>
 ##   node tools/web_shots/run.mjs <out> tools/rooms/glow_probe.gd <png prefix> 1920x1080 "?part=edge"
 ## Parts: edge (the lamps of the abyss edge room, the witch behind and beside one, the gates open, a fight), rooms (the
-## campfire, the cauldron, a paper lantern), final (the pentagram, guarded and open), prologue, home (bakery, shop front).
+## campfire, the cauldron, an iron lantern), final (the pentagram, guarded and open), prologue, home (bakery, shop front).
 
 const RUN_SEED := 7
 
@@ -103,10 +103,10 @@ func _part_rooms() -> void:
 		world.get_centrepiece().set_spent(true)
 		await _seconds(0.3)
 		await host.shot("room_%s_spent" % kind_name)
-	var paper: Vector3 = await _find(world, func(w: RoomWorld) -> Node3D:
-		var found: Array[Node] = w.get_layout().find_children("*paper_lantern", "", true, false)
+	var lamp: Vector3 = await _find(world, func(w: RoomWorld) -> Node3D:
+		var found: Array[Node] = w.get_layout().find_children("*iron_lantern", "", true, false)
 		return found[0] as Node3D if not found.is_empty() else null)
-	await _view(world, paper + Vector3(1.0, 0, 1.0), "room_paper_lantern")
+	await _view(world, lamp + Vector3(1.0, 0, 1.0), "room_iron_lantern")
 
 
 func _part_final() -> void:
