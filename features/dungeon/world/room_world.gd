@@ -33,8 +33,8 @@ const FEATURE_SCENE: PackedScene = preload("res://features/dungeon/world/centrep
 const FRIEND_SCENE: PackedScene = preload("res://features/dungeon/world/freed_friend.tscn")
 ## How far in front of the camera [method warm_up_effects] draws, in metres.
 const WARM_UP_DISTANCE := 3.0
-## How far clear of a find's box the witch is set after a fight that stood her in one, in metres.
-const FIND_PUSH_RADIUS := 0.4
+## How far clear of a find's or a prop's box the witch is set after a fight that stood her in one, in metres.
+const FOOT_PUSH_RADIUS := 0.4
 const VIGNETTE_SHADER: Shader = preload("res://features/dungeon/world/abyss_vignette.gdshader")
 
 ## Room shown when the scene runs on its own (F6).
@@ -613,10 +613,28 @@ func finish_fight(enemy: WorldEnemy, won: bool) -> void:
 		_touch_stamp.erase(enemy)
 	else:
 		enemy.restore_look()
-	# The fight stood her where it liked, a find's boxes or not.
-	if _find != null:
-		_witch.global_position = _find.push_out(_witch.global_position, FIND_PUSH_RADIUS)
+	_step_off_feet(enemy if won else null)
 	_refresh_gates()
+
+
+## Frees the witch and Obi from the boxes of the find and the props: the fight stood them where it liked.
+## [param gone]: a beaten group, whose body is on its way out.
+func _step_off_feet(gone: WorldEnemy) -> void:
+	var boxes: Array[Rect2] = _find.world_boxes() if _find != null else ([] as Array[Rect2])
+	for found: Node in _layout.find_all(SolidFoot):
+		boxes.append((found as SolidFoot).world_box())
+	if boxes.is_empty():
+		return
+	var solids: Array[Rect2] = []
+	_obstacle_rects(gone, solids)
+	var floors: Array[Rect2] = _floor_rects()
+	for who: Node3D in [_witch, _obi]:
+		var at := Vector2(who.global_position.x, who.global_position.z)
+		var free: Vector2 = FootPush.out(at, FOOT_PUSH_RADIUS, boxes, solids, floors)
+		if free != at:
+			who.global_position = Vector3(free.x, who.global_position.y, free.y)
+		# Obi does not step onto her.
+		solids.append(Rect2(free, Vector2.ZERO))
 
 
 ## The loaded room's changing state, for the save: presses left of every gathering spot (by path inside the layout)
@@ -1099,8 +1117,8 @@ func _obstacle_rects(skip: Node, solids: Array[Rect2]) -> Array[Rect2]:
 func _collect_obstacles(node: Node, skip: Node, rects: Array[Rect2], solids: Array[Rect2]) -> void:
 	if node == skip:
 		return
-	# A find is gone for the fight: its boxes must not take a fight's places (without fades it stays, and counts).
-	if node is WalkInFind and (fight_layout == null or fight_layout.fades_enabled):
+	# A find or a prop is gone for the fight: its boxes must not take a fight's places (without fades it stays, and counts).
+	if (node is WalkInFind or node is SolidFoot) and (fight_layout == null or fight_layout.fades_enabled):
 		return
 	var body := node as CollisionObject3D
 	if body != null:

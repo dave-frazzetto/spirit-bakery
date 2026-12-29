@@ -40,6 +40,12 @@
 [ext_resource type="Resource" path="res://data/dungeon/scenery/caves/caves_candle_ledge.tres" id="art_caves_candle_ledge"]
 [ext_resource type="Texture2D" path="res://assets/art/dungeon/props/soul_flames.png" id="tex_soul_flames"]
 [ext_resource type="Resource" path="res://data/dungeon/scenery/shared/soul_flames.tres" id="art_soul_flames"]
+[ext_resource type="Script" path="res://features/dungeon/world/solid_foot.gd" id="solid_foot"]
+[ext_resource type="Resource" path="res://data/dungeon/props/bone_pile.tres" id="prop_bone_pile"]
+[ext_resource type="Resource" path="res://data/dungeon/props/grave_post.tres" id="prop_grave_post"]
+[ext_resource type="Resource" path="res://data/dungeon/props/iron_lantern.tres" id="prop_iron_lantern"]
+[ext_resource type="Resource" path="res://data/dungeon/props/leaning_grave.tres" id="prop_leaning_grave"]
+[ext_resource type="Resource" path="res://data/dungeon/props/spirit_candles.tres" id="prop_spirit_candles"]
 
 [node name="AbyssEdgeRoom" type="Node3D"]
 script = ExtResource("1_room")
@@ -251,6 +257,11 @@ color = Color(0.25, 0.22, 0.24, 1)
 eyes = false
 metadata/scenery_art = ExtResource("art_forest_dead_tree_1")
 
+[node name="Foot" type="StaticBody3D" parent="EntryRoom/DeadTree"]
+script = ExtResource("solid_foot")
+foot = Vector2(0.5, 0.3)
+blocks_sight = true
+
 [node name="RockE" parent="EntryRoom" groups=["fight_decor"] instance=ExtResource("9_bb")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.3, 0, 3.8)
 texture = ExtResource("tex_forest_rock_1")
@@ -259,6 +270,10 @@ block_size = Vector2(0.8125, 0.625)
 color = Color(0.3, 0.27, 0.32, 1)
 eyes = false
 metadata/scenery_art = ExtResource("art_forest_rock_1")
+
+[node name="Foot" type="StaticBody3D" parent="EntryRoom/RockE"]
+script = ExtResource("solid_foot")
+foot = Vector2(0.7, 0.3)
 
 [node name="RockW" parent="EntryRoom" groups=["fight_decor"] instance=ExtResource("9_bb")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.1, 0, -0.6)
@@ -269,6 +284,10 @@ color = Color(0.3, 0.27, 0.32, 1)
 eyes = false
 metadata/scenery_art = ExtResource("art_forest_rock_3")
 
+[node name="Foot" type="StaticBody3D" parent="EntryRoom/RockW"]
+script = ExtResource("solid_foot")
+foot = Vector2(0.9, 0.35)
+
 [node name="PropLanternStart" parent="EntryRoom" groups=["fight_decor"] instance=ExtResource("9_bb")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.4, 0, 0.2)
 texture = ExtResource("tex_forest_iron_lantern")
@@ -277,6 +296,10 @@ block_size = Vector2(0.6875, 1.46875)
 color = Color(0.42, 0.4, 0.47, 1)
 eyes = false
 metadata/scenery_art = ExtResource("art_forest_iron_lantern")
+
+[node name="Foot" type="StaticBody3D" parent="EntryRoom/PropLanternStart"]
+script = ExtResource("solid_foot")
+prop = ExtResource("prop_iron_lantern")
 
 [node name="Light" type="OmniLight3D" parent="EntryRoom/PropLanternStart" groups=["prop_light"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0.3)
@@ -298,6 +321,10 @@ block_size = Vector2(0.875, 0.6875)
 color = Color(0.3, 0.27, 0.32, 1)
 eyes = false
 metadata/scenery_art = ExtResource("art_forest_rock_2")
+
+[node name="Foot" type="StaticBody3D" parent="EntryRoom/RockCor0"]
+script = ExtResource("solid_foot")
+foot = Vector2(0.8, 0.3)
 
 [node name="PropMushroomsCor" parent="EntryRoom" groups=["fight_decor"] instance=ExtResource("9_bb")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.9, 0, -7.0)
@@ -328,6 +355,11 @@ color = Color(0.25, 0.22, 0.24, 1)
 eyes = false
 metadata/scenery_art = ExtResource("art_forest_dead_tree_2")
 
+[node name="Foot" type="StaticBody3D" parent="EntryRoom/DeadTreeCor0"]
+script = ExtResource("solid_foot")
+foot = Vector2(0.5, 0.3)
+blocks_sight = true
+
 [node name="PropGraveCor" parent="EntryRoom" groups=["fight_decor"] instance=ExtResource("9_bb")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.9, 0, -12.5)
 texture = ExtResource("tex_forest_grave_2")
@@ -336,6 +368,10 @@ block_size = Vector2(0.53125, 0.71875)
 color = Color(0.4, 0.38, 0.45, 1)
 eyes = false
 metadata/scenery_art = ExtResource("art_forest_grave_2")
+
+[node name="Foot" type="StaticBody3D" parent="EntryRoom/PropGraveCor"]
+script = ExtResource("solid_foot")
+prop = ExtResource("prop_leaning_grave")
 
 [node name="RockCor1" parent="EntryRoom" groups=["fight_decor"] instance=ExtResource("9_bb")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.0, 0, -15.0)
@@ -346,6 +382,10 @@ color = Color(0.3, 0.27, 0.32, 1)
 eyes = false
 metadata/scenery_art = ExtResource("art_forest_rock_4")
 
+[node name="Foot" type="StaticBody3D" parent="EntryRoom/RockCor1"]
+script = ExtResource("solid_foot")
+foot = Vector2(1.1, 0.35)
+
 [node name="PropBonesCor" parent="EntryRoom" groups=["fight_decor"] instance=ExtResource("9_bb")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.9, 0, -17.0)
 texture = ExtResource("tex_bone_pile")
@@ -353,6 +393,10 @@ pixel_art = true
 block_size = Vector2(0.90625, 0.5625)
 eyes = false
 metadata/scenery_art = ExtResource("art_bone_pile")
+
+[node name="Foot" type="StaticBody3D" parent="EntryRoom/PropBonesCor"]
+script = ExtResource("solid_foot")
+prop = ExtResource("prop_bone_pile")
 
 [node name="PropGravePostCor" parent="EntryRoom" groups=["fight_decor"] instance=ExtResource("9_bb")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.7, 0, -20.5)
@@ -363,6 +407,10 @@ color = Color(1, 1, 1, 1)
 eyes = false
 metadata/scenery_art = ExtResource("art_forest_grave_post")
 
+[node name="Foot" type="StaticBody3D" parent="EntryRoom/PropGravePostCor"]
+script = ExtResource("solid_foot")
+prop = ExtResource("prop_grave_post")
+
 [node name="DeadTreeCor1" parent="EntryRoom" groups=["fight_decor"] instance=ExtResource("9_bb")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.0, 0, -23.0)
 texture = ExtResource("tex_forest_dead_tree_1")
@@ -372,6 +420,11 @@ color = Color(0.25, 0.22, 0.24, 1)
 eyes = false
 metadata/scenery_art = ExtResource("art_forest_dead_tree_1")
 
+[node name="Foot" type="StaticBody3D" parent="EntryRoom/DeadTreeCor1"]
+script = ExtResource("solid_foot")
+foot = Vector2(0.5, 0.3)
+blocks_sight = true
+
 [node name="PropCandlesCor" parent="EntryRoom" groups=["fight_decor"] instance=ExtResource("9_bb")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.9, 0, -25.5)
 texture = ExtResource("tex_caves_candle_ledge")
@@ -380,6 +433,10 @@ block_size = Vector2(0.8125, 0.8125)
 color = Color(0.86, 0.78, 0.6, 1)
 eyes = false
 metadata/scenery_art = ExtResource("art_caves_candle_ledge")
+
+[node name="Foot" type="StaticBody3D" parent="EntryRoom/PropCandlesCor"]
+script = ExtResource("solid_foot")
+prop = ExtResource("prop_spirit_candles")
 
 [node name="Light" type="OmniLight3D" parent="EntryRoom/PropCandlesCor" groups=["prop_light"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0.3)
@@ -401,6 +458,10 @@ color = Color(0.3, 0.27, 0.32, 1)
 eyes = false
 metadata/scenery_art = ExtResource("art_forest_rock_2")
 
+[node name="Foot" type="StaticBody3D" parent="EntryRoom/RockCor2"]
+script = ExtResource("solid_foot")
+foot = Vector2(0.8, 0.3)
+
 [node name="PropLanternDoorW" parent="EntryRoom" groups=["fight_decor"] instance=ExtResource("9_bb")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.2, 0, -39.2)
 texture = ExtResource("tex_forest_iron_lantern")
@@ -409,6 +470,10 @@ block_size = Vector2(0.6875, 1.46875)
 color = Color(0.42, 0.4, 0.47, 1)
 eyes = false
 metadata/scenery_art = ExtResource("art_forest_iron_lantern")
+
+[node name="Foot" type="StaticBody3D" parent="EntryRoom/PropLanternDoorW"]
+script = ExtResource("solid_foot")
+prop = ExtResource("prop_iron_lantern")
 
 [node name="Light" type="OmniLight3D" parent="EntryRoom/PropLanternDoorW" groups=["prop_light"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0.3)
@@ -430,6 +495,10 @@ block_size = Vector2(0.6875, 1.46875)
 color = Color(0.42, 0.4, 0.47, 1)
 eyes = false
 metadata/scenery_art = ExtResource("art_forest_iron_lantern")
+
+[node name="Foot" type="StaticBody3D" parent="EntryRoom/PropLanternDoorE"]
+script = ExtResource("solid_foot")
+prop = ExtResource("prop_iron_lantern")
 
 [node name="Light" type="OmniLight3D" parent="EntryRoom/PropLanternDoorE" groups=["prop_light"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0.3)
@@ -465,6 +534,10 @@ color = Color(0.3, 0.27, 0.32, 1)
 eyes = false
 metadata/scenery_art = ExtResource("art_forest_rock_3")
 
+[node name="Foot" type="StaticBody3D" parent="EntryRoom/RockMouthE"]
+script = ExtResource("solid_foot")
+foot = Vector2(0.9, 0.35)
+
 [node name="DeadTreeMouth" parent="EntryRoom" groups=["fight_decor"] instance=ExtResource("9_bb")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.1, 0, -37.5)
 texture = ExtResource("tex_forest_dead_tree_2")
@@ -473,6 +546,11 @@ block_size = Vector2(1.09375, 1.90625)
 color = Color(0.25, 0.22, 0.24, 1)
 eyes = false
 metadata/scenery_art = ExtResource("art_forest_dead_tree_2")
+
+[node name="Foot" type="StaticBody3D" parent="EntryRoom/DeadTreeMouth"]
+script = ExtResource("solid_foot")
+foot = Vector2(0.5, 0.3)
+blocks_sight = true
 
 [node name="AbyssEntrance" parent="EntryRoom" instance=ExtResource("4_door")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.6, 0, -41.0)

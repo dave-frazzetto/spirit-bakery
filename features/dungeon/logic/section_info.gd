@@ -18,6 +18,8 @@ class Slot:
 	extends RefCounted
 	var path: NodePath = NodePath()
 	var pos: Vector2 = Vector2.ZERO
+	## Optional enemy: the ground its body takes (width, depth).
+	var body: Vector2 = Vector2.ZERO
 	## Optional enemy: stands in a gate that closes the way. Gathering spot: a well may replace it.
 	var flag: bool = false
 	## Gathering spot: always kept (it belongs to the entry or the feature).
@@ -40,6 +42,7 @@ class Door:
 	var pos: Vector2 = Vector2.ZERO
 	var front: Vector2 = Vector2.ZERO
 	var guard_pos: Vector2 = Vector2.ZERO
+	var guard_body: Vector2 = Vector2.ZERO
 	var has_guard: bool = false
 
 	## True when it faces south, toward the camera (ADR dungeon-doors-stand-on-the-far-wall-and-face-the-camera).
@@ -69,10 +72,12 @@ var feature: Vector2 = Vector2.ZERO
 ## The boss of a boss section: where it stands, and the fight it holds (the section names its own encounter).
 var bosses: int = 0
 var boss: Vector2 = Vector2.ZERO
+var boss_body: Vector2 = Vector2.ZERO
 var boss_encounter: EncounterData
 ## The miniboss of a den section: where it stands (the generator gives it a fight from the ramp).
 var minibosses: int = 0
 var miniboss: Vector2 = Vector2.ZERO
+var miniboss_body: Vector2 = Vector2.ZERO
 ## The pentagram of a boss section.
 var pentagrams: int = 0
 var pentagram: Vector2 = Vector2.ZERO
@@ -146,27 +151,33 @@ static func from_instance(section: RoomSection, scene: PackedScene) -> SectionIn
 		socket.width = marker.width
 		info.sockets.append(socket)
 	var guards: Dictionary[int, Vector2] = {}
+	var guard_bodies: Dictionary[int, Vector2] = {}
 	for node: Node in section.find_all(WorldEnemy):
 		var enemy := node as WorldEnemy
 		var origin: Vector3 = _local(enemy, section).origin
+		var body: Vector2 = _box_rect(_local(enemy, section), enemy.body_size).size
 		if wall_names.has(enemy.name):
 			info.read_problems.append("two enemies are named '%s'" % enemy.name)
 		wall_names[enemy.name] = true
 		if enemy.role == RoomRules.Role.GUARD:
 			guards[enemy.door_slot] = Vector2(origin.x, origin.z)
+			guard_bodies[enemy.door_slot] = body
 		elif enemy.role == RoomRules.Role.OPTIONAL:
 			var slot := Slot.new()
 			slot.path = section.get_path_to(enemy)
 			slot.pos = Vector2(origin.x, origin.z)
+			slot.body = body
 			slot.flag = enemy.is_in_group(&"blocker")
 			info.optionals.append(slot)
 		elif enemy.role == RoomRules.Role.BOSS and info.has_role("boss"):
 			info.bosses += 1
 			info.boss = Vector2(origin.x, origin.z)
+			info.boss_body = body
 			info.boss_encounter = enemy.encounter
 		elif enemy.role == RoomRules.Role.MINIBOSS and info.has_role("miniboss"):
 			info.minibosses += 1
 			info.miniboss = Vector2(origin.x, origin.z)
+			info.miniboss_body = body
 		else:
 			info.read_problems.append("'%s' is a boss: only a boss section holds one, only a miniboss den a miniboss" % enemy.name)
 	for node: Node in section.find_all(ExitDoor):
@@ -183,6 +194,7 @@ static func from_instance(section: RoomSection, scene: PackedScene) -> SectionIn
 		if guards.has(door_node.slot):
 			door.has_guard = true
 			door.guard_pos = guards[door_node.slot]
+			door.guard_body = guard_bodies[door_node.slot]
 		info.doors.append(door)
 	for node: Node in section.find_all(GatheringSpot):
 		var spot_node := node as GatheringSpot

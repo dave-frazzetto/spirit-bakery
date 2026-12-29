@@ -10,7 +10,7 @@ extends RefCounted
 ## pentagram, a boss and a well; fights (all guards count as one, plus the optionals; a miniboss den is extra) between [constant MIN_FIGHTS] and
 ## [constant MAX_FIGHTS]; a gathering spot within [constant SPAWN_SPOT_RADIUS] metres of the spawn; the layout's well
 ## spot (stitched rooms) becomes a well; and none of the exit doors, guards, boss, pentagram or feature stands inside the real game camera's
-## frustum at the spawn (desktop base window size, walls ignored; feet and head heights both tested).
+## frustum at the spawn; no solid decoration ([SolidFoot]) stands in an enemy, on a spot or before a gate in use, or closes a way (desktop base window size, walls ignored; feet and head heights both tested).
 
 const ROOM_WORLD: PackedScene = preload("res://features/dungeon/world/room_world.tscn")
 const SETTINGS_PATH := "res://data/dungeon/dungeon_settings.tres"
@@ -71,6 +71,7 @@ static func _run(load_room: Callable, node: MapNodeData, map: DungeonMapData, pr
 		_check_final(world, node, problems)
 		_check_gathering(world, problems)
 		_check_view(world, node, problems)
+		_check_feet(world, problems)
 		if extra.is_valid():
 			extra.call(world, problems)
 	tree.root.remove_child(world)
@@ -210,6 +211,48 @@ static func _check_view(world: RoomWorld, node: MapNodeData, problems: Array[Str
 	for thing: Node3D in things:
 		if in_view(camera, thing.global_position) or in_view(camera, thing.global_position + Vector3(0, HEAD_HEIGHT, 0)):
 			problems.append("%s is inside the game camera view at the spawn (put it further away)" % world.get_layout().get_path_to(thing))
+
+
+static func _check_feet(world: RoomWorld, problems: Array[String]) -> void:
+	var layout: RoomLayout = world.get_layout()
+	var feet: Array[Rect2] = []
+	for node: Node in layout.find_all(SolidFoot):
+		var box: Rect2 = (node as SolidFoot).world_box()
+		var where: NodePath = layout.get_path_to(node)
+		feet.append(box)
+		for enemy: WorldEnemy in world.get_enemies():
+			var size := Vector2(enemy.body_size.x, enemy.body_size.z)
+			if Rect2(_flat(enemy) - size * 0.5, size).intersects(box):
+				problems.append("%s stands in the body of %s" % [where, enemy.name])
+		for spot: GatheringSpot in world.get_gathering_spots():
+			if FindPicker.distance_to([box] as Array[Rect2], _flat(spot)) < 0.9:
+				problems.append("%s is in the way of %s" % [where, spot.name])
+		for door: ExitDoor in world.get_doors():
+			if door.is_used() and SolidPropCheck.gate_lane(_flat(door), _flat(door) + Vector2(0, 1.8), 1.2).intersects(box):
+				problems.append("%s stands before the gate %s" % [where, door.name])
+	if feet.is_empty():
+		return
+	var floors: Array[Rect2] = []
+	for node: Node in layout.find_all(GroundPatch):
+		var patch := node as GroundPatch
+		floors.append(Rect2(_flat(patch) - patch.size * 0.5, patch.size))
+	var walls: Array[Rect2] = []
+	for node: Node in layout.find_all(WallBlock):
+		var size := Vector2((node as WallBlock).size.x, (node as WallBlock).size.z)
+		walls.append(Rect2(_flat(node as Node3D) - size * 0.5, size))
+	for find: Node in layout.find_all(WalkInFind):
+		walls.append_array((find as WalkInFind).world_boxes())
+	var bare := WalkGrid.new(floors, walls)
+	var dressed := WalkGrid.new(floors, walls + feet)
+	var spawn: Vector3 = layout.get_spawn_position()
+	if not bare.flood(Vector2(spawn.x, spawn.z)) or not dressed.flood(Vector2(spawn.x, spawn.z)):
+		problems.append("the spawn is not on walkable ground")
+	elif dressed.largest_cut_off(bare) > SolidPropCheck.POCKET_CELLS:
+		problems.append("the solid decorations close a way")
+
+
+static func _flat(node: Node3D) -> Vector2:
+	return Vector2(node.global_position.x, node.global_position.z)
 
 
 ## True when [param point] is in the frustum of [param camera] at the project's base window size (the camera's own

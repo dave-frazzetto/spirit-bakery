@@ -1,8 +1,8 @@
 class_name CosmeticPicker
 extends RefCounted
 ## Decides which cosmetic prop stands in which [CosmeticSlot] of a planned room. Node-free and a pure function of the
-## room's seed, so Continue rebuilds the same props. Props never touch the plan's playability, which is why this
-## runs after [RoomPlanCheck] has passed.
+## room's seed, so Continue rebuilds the same props. It runs after [RoomPlanCheck] has passed; the solid props that would
+## be in the way are then taken out by [SolidPropCheck], so props never touch the plan's playability.
 
 ## What one slot got.
 class Pick:

@@ -1,7 +1,8 @@
 class_name CosmeticProp
 extends Resource
 ## One cosmetic prop of the spirit dungeon (`data/dungeon/props/*.tres`): a picture that a stitched room may put in a
-## [CosmeticSlot] of one of its sections. It is only to look at: no collision, no gathering, no state, never saved.
+## [CosmeticSlot] of one of its sections. No gathering, no state, never saved; a heavy one stops the witch and the enemies
+## with a small box at its foot ([member foot]).
 ## The generator picks props by seed ([CosmeticPicker]), so a room keeps the same props on Continue.
 
 enum Size { SMALL = 1, MEDIUM = 2, LARGE = 3 }
@@ -34,6 +35,13 @@ enum Placement { FLOOR = 1, WALL = 2 }
 @export_range(0.2, 3.0, 0.05) var width: float = 0.8
 ## Height of the placeholder box in metres.
 @export_range(0.2, 3.0, 0.05) var height: float = 1.0
+## The box at its foot that the witch and the enemies walk into, width and depth in metres; 0 = they walk through it.
+## Keep it to what touches the ground, so nobody snags on the drawing.
+@export var foot: Vector2 = Vector2.ZERO
+## How far right of the drawing's middle that box stands, in metres (a post that is not in the middle).
+@export_range(-2.0, 2.0, 0.01) var foot_offset: float = 0.0
+## A solid prop tall enough to hide the witch from the enemies. A low one only stops their feet.
+@export var blocks_sight: bool = false
 ## A slot takes props up to its own size.
 @export var size: Size = Size.SMALL
 @export_flags("Floor:1", "Wall:2") var placements: int = 1
@@ -44,6 +52,15 @@ enum Placement { FLOOR = 1, WALL = 2 }
 @export_range(1, 99) var max_level: int = 99
 ## At most this many of it in one room (0 = no limit).
 @export_range(0, 12) var max_per_room: int = 2
+
+
+func is_solid() -> bool:
+	return foot.x > 0.0 and foot.y > 0.0
+
+
+## The box at its foot when it stands at [param at] (x, z); empty for a prop to walk through.
+func foot_box(at: Vector2) -> Rect2:
+	return Rect2(at + Vector2(foot_offset, 0.0) - foot * 0.5, foot) if is_solid() else Rect2(at, Vector2.ZERO)
 
 
 func fits(placement: int, slot_size: int, level: int) -> bool:

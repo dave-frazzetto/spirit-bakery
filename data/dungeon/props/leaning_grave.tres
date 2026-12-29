@@ -10,6 +10,7 @@ display_name = "Leaning gravestone"
 art = ExtResource("2")
 width = 0.53125
 height = 0.71875
+foot = Vector2(0.4, 0.25)
 size = 2
 placements = 1
 weight = 2.0

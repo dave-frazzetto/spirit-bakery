@@ -104,3 +104,40 @@ func test_a_roaming_enemy_wanders_off_its_spot_but_stays_near_it() -> void:
 		farthest = maxf(farthest, away)
 	assert_true(moved, "it wanders: the witch is too far to bother it")
 	assert_lte(farthest, enemy.get_patrol_settings().roam_radius + 0.1, "within its roam radius")
+
+
+## A foot box half way between the witch and the enemy of [method _layout].
+func _with_foot(tall: bool, foot: Vector2) -> RoomLayout:
+	var layout: RoomLayout = _layout(5.0)
+	var solid := SolidFoot.new()
+	solid.foot = foot
+	solid.blocks_sight = tall
+	solid.position = Vector3(2.5, 0, 0)
+	layout.add_child(solid)
+	return layout
+
+
+func test_only_a_tall_decoration_hides_the_witch() -> void:
+	for tall: bool in [true, false]:
+		var world: RoomWorld = _world(_with_foot(tall, Vector2(0.5, 3.0)), false)
+		await _frames(2)
+		var enemy: WorldEnemy = world.get_layout().find_all(WorldEnemy)[0] as WorldEnemy
+		assert_eq(enemy._sees(Vector3.ZERO), not tall, "tall: %s" % tall)
+		assert_false(enemy._is_free(Vector2(2.5, 0)), "either way its feet are stopped")
+		world.free()
+
+
+func test_a_fight_ignores_a_decoration_and_leaves_nobody_in_it() -> void:
+	var bare: RoomWorld = _world(_layout(5.0), false)
+	var plan_bare: FightPlan = bare.plan_fight(bare.get_layout().find_all(WorldEnemy)[0] as WorldEnemy)
+	bare.free()
+	var world: RoomWorld = _world(_with_foot(true, Vector2(1.0, 0.5)), false)
+	var enemy: WorldEnemy = world.get_layout().find_all(WorldEnemy)[0] as WorldEnemy
+	var plan: FightPlan = world.plan_fight(enemy)
+	assert_eq(plan.variant, plan_bare.variant, "the same formation")
+	assert_eq(plan.targets(), plan_bare.targets(), "in the same places")
+	var witch: Node3D = world.get_witch()
+	witch.global_position = Vector3(2.5, 0, 0)
+	world.finish_fight(enemy, true)
+	var foot := world.get_layout().find_all(SolidFoot)[0] as SolidFoot
+	assert_false(foot.world_box().grow(0.35).has_point(Vector2(witch.global_position.x, witch.global_position.z)), "she stands clear of it")

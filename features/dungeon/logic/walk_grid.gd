@@ -96,6 +96,32 @@ func reached(point: Vector2, radius: float) -> bool:
 	return false
 
 
+## The biggest patch of ground (in cells) that [param before] had reached and that is still free here, but that the last
+## [method flood] did not reach: what new walls cut off. Both grids cover the same ground.
+func largest_cut_off(before: WalkGrid) -> int:
+	var lost := PackedByteArray()
+	lost.resize(_w * _h)
+	for i: int in lost.size():
+		lost[i] = 1 if before._seen[i] == 1 and _blocked[i] == 0 and _seen[i] == 0 else 0
+	var largest: int = 0
+	var first: int = lost.find(1)
+	while first >= 0:
+		var queue := PackedInt32Array([first])
+		lost[first] = 0
+		var head: int = 0
+		while head < queue.size():
+			var i: int = queue[head]
+			head += 1
+			# The ground never touches the grid's rim, so a cell's neighbours are always inside.
+			for j: int in [i - 1, i + 1, i - _w, i + _w]:
+				if lost[j] == 1:
+					lost[j] = 0
+					queue.append(j)
+		largest = maxi(largest, queue.size())
+		first = lost.find(1, first)
+	return largest
+
+
 ## The share (0..1) of the disc of [param radius] around [param point] that is ground without a wall on it.
 func open_ratio(point: Vector2, radius: float) -> float:
 	var cells: int = int(ceil(radius / CELL))

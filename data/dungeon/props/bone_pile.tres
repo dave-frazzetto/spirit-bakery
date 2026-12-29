@@ -10,6 +10,7 @@ display_name = "Bone pile"
 art = ExtResource("2")
 width = 0.90625
 height = 0.5625
+foot = Vector2(0.6, 0.3)
 size = 1
 placements = 1
 weight = 1.1

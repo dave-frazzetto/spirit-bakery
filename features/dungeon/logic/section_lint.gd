@@ -143,8 +143,8 @@ static func _check_boss(info: SectionInfo, problems: PackedStringArray) -> void:
 			problems.append("only a boss section holds the pentagram")
 
 
-## Cosmetic slots stay clear of everything that matters and of the lanes between sockets: a prop is only to look at,
-## so it must never hide a gathering spot, a door, an enemy or the way in.
+## Cosmetic slots stay clear of everything that matters and of the lanes between sockets: a prop
+## must never hide or block a gathering spot, a door, an enemy or the way in ([SolidPropCheck] looks at the built plan).
 const COSMETIC_MAX := 8
 const COSMETIC_FROM_SOCKET := 2.5
 const COSMETIC_FROM_THINGS := 1.6

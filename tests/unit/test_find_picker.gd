@@ -97,21 +97,6 @@ func test_a_find_keeps_to_its_depths_and_out_of_the_final_room() -> void:
 		assert_null(FindPicker.pick(plan, _library([_find("a")] as Array[FindData]), recipe), "the boss's room has none")
 
 
-func test_the_witch_is_pushed_out_of_a_box() -> void:
-	var find: WalkInFind = autofree(WalkInFind.new())
-	var body := StaticBody3D.new()
-	body.name = "Solid"
-	var shape := CollisionShape3D.new()
-	var box := BoxShape3D.new()
-	box.size = Vector3(1, 1, 0.4)
-	shape.shape = box
-	body.add_child(shape)
-	find.add_child(body)
-	var out: Vector3 = find.push_out(Vector3(0.1, 0, 0.1), 0.35)
-	assert_almost_eq(out.z, 0.55, 0.001, "out by the nearest side")
-	assert_eq(find.push_out(Vector3(3, 0, 0), 0.35), Vector3(3, 0, 0), "one standing clear stays")
-
-
 func test_no_prop_stands_under_the_find() -> void:
 	var recipe: RoomRecipe = SectionKit.recipe()
 	var prop := CosmeticProp.new()
