@@ -140,6 +140,20 @@ func test_a_post_enemy_that_was_stuck_still_walks_home() -> void:
 	assert_lt(patrol.pos.distance_to(patrol.home), 0.3, "a guard ends up at its door again")
 
 
+func test_a_post_enemy_gets_home_past_a_box_in_its_way() -> void:
+	var patrol: EnemyPatrol = _patrol(false)
+	var box := Rect2(11, 9, 1, 2)
+	var free: Callable = func(p: Vector2) -> bool: return not box.has_point(p)
+	# Lured round the box, so that the straight way home meets it square on.
+	_run(patrol, 1.0, Vector2(10, 13), true, true, free)
+	_run(patrol, 1.5, Vector2(14, 13), true, true, free)
+	_run(patrol, 1.5, Vector2(14, 10), true, true, free)
+	assert_gt(patrol.pos.x, box.end.x, "it is on the far side of the box")
+	_run(patrol, 12.0, Vector2(60, 10), false, true, free)
+	assert_lt(patrol.pos.distance_to(patrol.home), 0.3, "a guard ends up at its door again")
+	assert_eq(patrol.mode, EnemyPatrol.Mode.IDLE, "and can notice her again")
+
+
 func test_it_does_not_start_a_chase_at_the_edge_of_its_leash() -> void:
 	var patrol: EnemyPatrol = _patrol()
 	patrol.pos = patrol.home + Vector2(8.5, 0)

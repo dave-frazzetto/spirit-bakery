@@ -44,7 +44,8 @@ resumed room is rebuilt from one seed with a single try.
 - A new prop says in its resource whether it is solid. In the survey made for this change fewer than one solid prop in a
   hundred was left out.
 - A room load costs two more walk grids, and more in the rare room where a prop closes a way.
-- Enemies slide along a prop or stop at it, as at a wall; they do not walk round it. Obi has no collision and cannot get stuck.
+- Enemies slide along a prop or stop at it, as at a wall; they do not walk round it. A guard blocked on the way home goes back along
+  its own way out (`EnemyPatrol`), since only arriving lets it notice her again. Obi has no collision and cannot get stuck.
 - Nothing new is saved. A resumed run can lose a decoration that is now in the way.
 - Rejected: a full-size box (she would snag and low props would hide her), and trusting the slot distances alone (a wide
   enemy or two wide props side by side are not covered by them).
