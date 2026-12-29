@@ -52,7 +52,7 @@ on `InputMode.is_touch()`, so the mouse and keyboard code paths are unchanged.
 - On-screen controls press the same Input Map actions as the keys (`TouchActionButton`), inside `TouchOnly`
   containers: the dungeon gets Godot 4.7's `VirtualJoystick` (left half, appears under the thumb), Map, Bag (later the top bar's bag button, ADR `the-dungeon-hud-counts-bones-and-ingredients-beside-the-meters-the-bag-is-the-inventory-button`) and a big
   Gather / Use button shown only while something is in reach (`RoomWorld.interaction_changed`); a tap anywhere closes
-  the map. Pastry Time takes any finger anywhere as the rhythm press (the calibration absorbs touch latency) and gets a
+  the map (since the map scrolls, a drag does not: ADR `the-dungeon-map-runs-top-to-bottom-and-scrolls`). Pastry Time takes any finger anywhere as the rhythm press (the calibration absorbs touch latency) and gets a
   pause button. Recipes are added with one tap.
 - Wording: `TouchText` swaps a label's text in touch mode; tour steps have `touch_line`; Obi's Pastry Time intro has a
   touch timeline (`obi_pastry_time_touch`).

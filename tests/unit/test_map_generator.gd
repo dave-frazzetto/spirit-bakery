@@ -199,18 +199,21 @@ func test_the_templates_are_copied_never_shared() -> void:
 	assert_eq(s.edge.level, 1)
 
 
-func test_positions_fill_the_map_area_in_columns() -> void:
-	var m: DungeonMapData = MapKit.map(7)
-	var x_of_level: Dictionary = {}
+func test_positions_go_down_one_row_per_level() -> void:
+	var s: MapGenerationSettings = MapKit.settings()
+	var m: DungeonMapData = MapKit.map(7, s)
+	var y_of_level: Dictionary[int, float] = {}
+	var x_of_level: Dictionary[int, float] = {}
 	for node: MapNodeData in m.nodes:
-		assert_true(Rect2(Vector2.ZERO, DungeonMapData.AREA).has_point(node.map_position), "%s inside the area" % node.id)
-		if x_of_level.has(node.level):
-			assert_almost_eq(node.map_position.x, float(x_of_level[node.level]), 0.01, "one column per level")
+		assert_true(Rect2(Vector2.ZERO, m.get_area()).has_point(node.map_position), "%s inside the area" % node.id)
+		if y_of_level.has(node.level):
+			assert_almost_eq(node.map_position.y, y_of_level[node.level], 0.01, "one row per level")
+			assert_gt(node.map_position.x, x_of_level[node.level], "the nodes of a level go left to right")
+		y_of_level[node.level] = node.map_position.y
 		x_of_level[node.level] = node.map_position.x
-	var xs: Array = x_of_level.values()
-	for level: int in range(2, 8):
-		assert_gt(float(x_of_level[level]), float(x_of_level[level - 1]), "columns go left to right")
-	assert_eq(xs.size(), 7)
+	assert_eq(y_of_level.size(), s.levels)
+	for level: int in range(2, s.levels + 1):
+		assert_gt(y_of_level[level], y_of_level[level - 1], "deeper levels stand lower")
 
 
 func test_rules_can_be_switched_off() -> void:

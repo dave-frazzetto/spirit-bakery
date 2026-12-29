@@ -24,6 +24,10 @@ const FRAME_COLORS: Dictionary[int, Color] = {
 	State.VISITED: Color(0.45, 0.45, 0.50),
 }
 
+## Space between a map node and its caption, and the caption's width before it wraps, in pixels.
+const CAPTION_GAP := 14.0
+const CAPTION_WIDTH := 130.0
+
 var node_data: MapNodeData
 var state: State = State.LOCKED
 
@@ -74,6 +78,24 @@ func set_as_door_icon(color: Color) -> void:
 	plate.offset_right = 4.0
 	plate.offset_bottom = 4.0
 	(get_node(^"%Caption") as Label).hide()
+
+
+## Turns the view into a node of the overview map: [param side] pixels wide and high, bigger words, and the caption
+## beside the icon, as the links run up and down through the space above and below it.
+func set_as_map_node(side: float) -> void:
+	custom_minimum_size = Vector2(side, side)
+	size = custom_minimum_size
+	(get_node(^"%Art") as ArtView).font_size = TextStyle.px(TextStyle.Role.BODY)
+	var caption: Label = get_node(^"%Caption") as Label
+	caption.theme_type_variation = TextStyle.label_type(TextStyle.Role.SMALL, TextStyle.Face.BOLD)
+	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	caption.autowrap_mode = TextServer.AUTOWRAP_WORD
+	caption.set_anchors_preset(Control.PRESET_RIGHT_WIDE)
+	caption.offset_left = CAPTION_GAP
+	caption.offset_right = CAPTION_GAP + CAPTION_WIDTH
+	caption.offset_top = 0.0
+	caption.offset_bottom = 0.0
 
 
 func set_state(new_state: State) -> void:

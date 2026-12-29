@@ -1,7 +1,8 @@
 class_name MapTravel
 extends Control
 ## The trip between two rooms on the dungeon map: after the witch walks through a door the map covers the screen,
-## her token walks the line from the room she left to the room she entered, and the new room fades in. The host
+## her token walks the line down from the room she left to the room she entered with the view following it, and the new
+## room fades in. The host
 ## loads the new room while the map covers the screen ([method cover], then [method travel], then [method uncover]).
 ## Any key, click or tap hurries the trip. Presents only: it never changes the run.
 
@@ -20,13 +21,14 @@ extends Control
 ## Height of each hop, in pixels.
 @export_range(0.0, 80.0, 1.0) var hop_height: float = 22.0
 ## How far above a room's centre the token stands, in pixels (on the top edge of the room's icon).
-@export_range(0.0, 200.0, 1.0) var token_rise: float = 95.0
+@export_range(0.0, 200.0, 1.0) var token_rise: float = 135.0
 ## Speed factor of the rest of the trip once the player hurries it.
 @export_range(1.0, 20.0, 0.5) var hurry_speed: float = 6.0
 
 @onready var _overview: DungeonOverview = %Overview
-@onready var _token: Control = %Token
+@onready var _token: ArtView = %Token
 
+## The trip's ends as map positions ([member MapNodeData.map_position]), so a resized window moves them along.
 var _from: Vector2 = Vector2.ZERO
 var _to: Vector2 = Vector2.ZERO
 var _tween: Tween
@@ -39,17 +41,21 @@ signal _step_ended
 func _ready() -> void:
 	visible = false
 	modulate.a = 0.0
-	_overview.set_hint_visible(false)
+	_overview.set_view_only()
+	# The token lives on the map itself, so it can never drift from the rooms while the map scrolls.
+	_token.font_size = TextStyle.px(TextStyle.Role.SMALL)
+	_overview.hold(_token)
 
 
 ## Brings the map up over the screen with [param run] as it stands (the witch still in the room she leaves) and the
 ## token on that room. Awaitable.
 func cover(run: RunState) -> void:
 	_hurried = false
-	_overview.show_run(run)
-	_from = _overview.map_point_to_global(run.get_current_node().map_position)
-	_place_token(_from, 0.0)
 	visible = true
+	_overview.open(run)
+	_from = run.get_current_node().map_position
+	_to = _from
+	_walk(0.0)
 	await _play(func(tween: Tween) -> void:
 		tween.tween_property(self, ^"modulate:a", 1.0, cover_seconds))
 
@@ -57,7 +63,7 @@ func cover(run: RunState) -> void:
 ## Walks the token to the run's current node (the host has entered it) and shows the map's new state when it
 ## arrives. Awaitable.
 func travel(run: RunState) -> void:
-	_to = _overview.map_point_to_global(run.get_current_node().map_position)
+	_to = run.get_current_node().map_position
 	await _play(func(tween: Tween) -> void:
 		tween.tween_interval(depart_hold_seconds)
 		tween.tween_method(_walk, 0.0, 1.0, travel_seconds).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
@@ -107,8 +113,6 @@ func _play(build: Callable) -> void:
 
 func _walk(t: float) -> void:
 	var lift: float = absf(sin(t * PI * float(hops))) * hop_height if hops > 0 else 0.0
-	_place_token(_from.lerp(_to, t), lift)
-
-
-func _place_token(at: Vector2, lift: float) -> void:
-	_token.global_position = at - _token.size * 0.5 - Vector2(0.0, lift + token_rise)
+	var at: Vector2 = _from.lerp(_to, t)
+	_overview.look_at_point(at)
+	_token.position = _overview.place_of(at) - _token.size * 0.5 - Vector2(0.0, lift + token_rise)

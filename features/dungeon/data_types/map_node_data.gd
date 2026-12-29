@@ -9,13 +9,13 @@ enum Kind { START, CAULDRON, CAMPFIRE, ALTAR, SHOP, MINIBOSS }
 
 ## Unique id inside the map. Run progress refers to nodes by this id.
 @export var id: StringName = &""
-## Column of the node (1 = start). Computed from the links by
+## Row of the node on the map, top to bottom (1 = start). Computed from the links by
 ## [method DungeonMapData.compute_levels]; not authored by hand.
 @export var level: int = 1
 @export var kind: Kind = Kind.START
 ## The last room. Winning its fight ends the run.
 @export var is_final: bool = false
-## Centre of the node icon inside the map area, in pixels ([constant DungeonMapData.AREA]).
+## Centre of the node icon inside the map area, in pixels ([method DungeonMapData.position_of]).
 @export var map_position: Vector2 = Vector2.ZERO
 ## Ids of the nodes reachable from here (forward-only).
 @export var next: Array[StringName] = []

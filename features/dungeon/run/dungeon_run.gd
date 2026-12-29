@@ -266,6 +266,7 @@ func _ready() -> void:
 	_bone_burst.bone_landed.connect(func(value: int, _step: int) -> void: _hud.land_bones(value))
 	_fight_banner.visible = false
 	_overview.visible = false
+	_overview.close_requested.connect(_close_overview)
 	_inventory.visible = false
 	_deck_overlay.visible = false
 	_summary_overlay.visible = false
@@ -327,10 +328,6 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 	elif event.is_action_pressed(&"ui_cancel") and _state == State.INVENTORY:
 		toggle_inventory()
-		get_viewport().set_input_as_handled()
-	elif _state == State.MAP and InputMode.is_touch() and event is InputEventScreenTouch and event.is_pressed():
-		# Touch: the map is closed by a tap anywhere (its Map button sits under it).
-		toggle_overview()
 		get_viewport().set_input_as_handled()
 
 
@@ -782,9 +779,15 @@ func toggle_overview() -> bool:
 		return true
 	if _state != State.EXPLORING or _deck_overlay.visible or is_prologue():
 		return false
-	_overview.show_run(run)
 	_set_state(State.MAP)
+	_overview.open(run)
 	return true
+
+
+## The map asked to be closed (touch: a tap or its close button).
+func _close_overview() -> void:
+	if _state == State.MAP:
+		toggle_overview()
 #endregion
 
 

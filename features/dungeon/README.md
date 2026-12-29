@@ -66,7 +66,7 @@ overview and spawn screenshots.
 - About half the rooms have a sacrificial well.
 - Touch an enemy to fight it as an overlay. Each enemy's intent shows one icon per effect of its next action with the
   final number; the tooltip comes on hover, long press or a tap on the icon.
-- A guarded door opens when its guard falls and leads to the next room. `M` shows a read-only overview map.
+- A guarded door opens when its guard falls and leads to the next room. `M` shows a read-only overview map, drawn top to bottom.
 - A gathering spot's prompt is only the plain "E: gather".
 - After the final room (the boss, then the pentagram ends the run): summary, then the bakery. Ingredients and Substance go
   to `GameState` as they are gathered or won, the deck is unchanged, Substance never spoils (PRD `explorable-abyss`).
@@ -231,7 +231,9 @@ The map is generated, not authored (PRD `generated-dungeon-map`, ADR `dungeon-ma
 
 **The abyss look** (ADR `the-abyss-look-is-one-resource-roomworld-applies-to-every-room-at-load`): `data/dungeon/abyss_look.tres` (`AbyssLook`) is every number of how the abyss looks in the forest and the caves; the sunlit depths and the boss room have their own (`data/dungeon/biomes/*_look.tres`). `RoomWorld` applies the biome's on every room load: world light, depth fog, glow, moonlight and one vignette; floor-level ground patches turn to flagstones, seen only where a biome has no floor drawings, walls are not drawn (see "Drawing the dungeon"), and `world/CaveBackdrop` builds the cavern round the floor (cliffs, spires kept low on the camera side, far walls, pit glows, blinking eyes, motes; one rock mesh). Cosmetic props carry a placeholder `color`, an optional `glow` and an optional light for the cave rock (`light_energy` > 0), capped per room by `max_prop_lights`. `tools/rooms/abyss_look_probe.gd` photographs the edge room, a stitched room and a fight (tools/web_shots).
 
-**Map travel.** Walking through a door plays `ui/MapTravel` (state `TRAVEL`): the overview map covers the room, the witch's token hops along the line from the room she left to the next one, and the new room fades in. The run enters the node and the room loads only once the map covers the screen, so a save mid-trip sees a whole room. Any key, click or tap hurries it; timings are exports on `map_travel.tscn`. Instant runs (tests) and the prologue skip it. `tools/rooms/map_travel_probe.gd` photographs it (tools/web_shots).
+**The overview map** (`ui/DungeonOverview`, ADR `the-dungeon-map-runs-top-to-bottom-and-scrolls`) runs top to bottom, one row per level (`DungeonMapData.position_of`), two to three levels on the screen. The host calls `open(run)` once it is visible (the current room near the top); `show_run(run)` only refreshes and keeps the player's scrolling. The wheel or a trackpad scrolls; in touch mode a drag scrolls, a tap or the Close button sends `close_requested`. Icon size, bands and the height the rows are laid out for are exports on its scene. `tools/rooms/map_overview_probe.gd` photographs it (tools/web_shots).
+
+**Map travel.** Walking through a door plays `ui/MapTravel` (state `TRAVEL`): the overview map covers the room, the witch's token hops down the line from the room she left to the next one, the view scrolling along with it, and the new room fades in. The run enters the node and the room loads only once the map covers the screen, so a save mid-trip sees a whole room. Any key, click or tap hurries it; timings are exports on `map_travel.tscn`. Instant runs (tests) and the prologue skip it. `tools/rooms/map_travel_probe.gd` photographs it (tools/web_shots).
 
 ## Stitched rooms
 

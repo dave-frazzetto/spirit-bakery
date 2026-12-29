@@ -219,7 +219,7 @@ The dungeon is a fixed, hand-built node map that is identical every run in the p
 
 ### 8.1 Node map
 
-A Slay the Spire-style 2D map, drawn left to right with the start on the left and the final combat on the right. Lines connect each node to the nodes reachable next. Movement is **forward-only**: the player can only click nodes connected to their current position, and a visited node cannot be revisited. Each node shows its icon in advance (swords for combat, a cauldron, a flame, an altar stone) so the player can plan a path.
+A Slay the Spire-style 2D map, drawn top to bottom with the start at the top and the final combat at the bottom, so the player goes deeper; it scrolls. Lines connect each node to the nodes reachable next. Movement is **forward-only**: the player can only click nodes connected to their current position, and a visited node cannot be revisited. Each node shows its icon in advance (swords for combat, a cauldron, a flame, an altar stone) so the player can plan a path.
 
 Prototype tree (five levels, confirmed):
 

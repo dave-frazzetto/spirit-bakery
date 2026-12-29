@@ -31,11 +31,10 @@ layout_mode = 1
 [node name="Token" type="Control" parent="."]
 unique_name_in_owner = true
 layout_mode = 0
-offset_right = 70.0
-offset_bottom = 70.0
+offset_right = 80.0
+offset_bottom = 80.0
 mouse_filter = 2
 script = ExtResource("3")
 color = Color(0.55, 0.3, 0.75, 1)
 label_text = "Witch"
-font_size = 16
 border_width = 4.0
