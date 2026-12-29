@@ -1,12 +1,12 @@
-[gd_resource type="Resource" script_class="MapGenerationSettings" format=3]
+[gd_resource type="Resource" script_class="MapGenerationSettings" format=3 uid="uid://765l13hqec2t"]
 
-[ext_resource type="Script" path="res://features/dungeon/data_types/map_generation_settings.gd" id="gs"]
-[ext_resource type="Script" path="res://features/dungeon/data_types/map_stage.gd" id="st"]
+[ext_resource type="PackedScene" uid="uid://tyeswp5a7evv" path="res://data/dungeon/unique_rooms/abyss_edge_room.tscn" id="edge_room"]
+[ext_resource type="Script" uid="uid://7kgf7a0y7r4y" path="res://features/dungeon/data_types/map_generation_settings.gd" id="gs"]
 [ext_resource type="Script" uid="uid://cyumuysxbkl4i" path="res://features/dungeon/data_types/map_node_data.gd" id="nd"]
 [ext_resource type="Resource" uid="uid://0bs1jh5uw1q8" path="res://data/dungeon/reward_pool.tres" id="pool"]
-[ext_resource type="PackedScene" uid="uid://tyeswp5a7evv" path="res://data/dungeon/unique_rooms/abyss_edge_room.tscn" id="edge_room"]
-[ext_resource type="Resource" path="res://data/dungeon/recipes/perk_room.tres" id="recipe_perk"]
 [ext_resource type="Resource" path="res://data/dungeon/recipes/miniboss_room.tres" id="recipe_miniboss"]
+[ext_resource type="Resource" path="res://data/dungeon/recipes/perk_room.tres" id="recipe_perk"]
+[ext_resource type="Script" uid="uid://bj45pahlppr1e" path="res://features/dungeon/data_types/map_stage.gd" id="st"]
 
 [sub_resource type="Resource" id="edge_node"]
 script = ExtResource("nd")
@@ -38,16 +38,14 @@ nodes = Vector2i(2, 3)
 [sub_resource type="Resource" id="stage_6"]
 script = ExtResource("st")
 from_level = 6
-nodes = Vector2i(1, 3)
 
 [resource]
 script = ExtResource("gs")
-display_name = "The Abyss"
 reward_pool = ExtResource("pool")
 edge = SubResource("edge_node")
-edge_doors = 2
-shop_from_level = 3
 final = SubResource("final_node")
+edge_doors = 2
 perk_recipe = ExtResource("recipe_perk")
 miniboss_recipe = ExtResource("recipe_miniboss")
 stages = Array[ExtResource("st")]([SubResource("stage_3"), SubResource("stage_4"), SubResource("stage_5"), SubResource("stage_6")])
+shop_from_level = 3
