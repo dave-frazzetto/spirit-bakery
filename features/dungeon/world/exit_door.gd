@@ -27,7 +27,7 @@ const ICON_AT := Vector2(10, 6)
 @export var gate_set: GateSet
 ## Height of the icon's middle up the gate's drawing, in metres: the upper part of the opening, clear of a guard's head.
 @export_range(0.2, 4.0, 0.05) var icon_height: float = 1.2
-## Metres across the icon's picture (without its caption).
+## Metres across the icon's picture.
 @export_range(0.4, 2.0, 0.05) var icon_width: float = 0.6
 ## Colours of the icon while the gate is closed.
 @export var closed_icon_tint: Color = Color(0.74, 0.74, 0.8)
@@ -82,14 +82,14 @@ func _ready() -> void:
 	add_child(_viewport, false, Node.INTERNAL_MODE_FRONT)
 	_view = MAP_NODE_VIEW.instantiate() as MapNodeView
 	_viewport.add_child(_view)
-	_view.set_backing(gates.icon_backing)
+	_view.set_as_door_icon(gates.icon_backing)
 	_icon = Sprite3D.new()
 	_icon.texture = _viewport.get_texture()
 	_icon.shaded = false
 	_icon.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
 	_icon.pixel_size = icon_width / _view.custom_minimum_size.x
 	_icon.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
-	# The picture's middle, not the texture's (the caption hangs below the picture), is the icon's place.
+	# The picture's middle, not the texture's (the viewport has spare room below it), is the icon's place.
 	_icon.offset = Vector2(0, ICON_AT.y + _view.custom_minimum_size.y * 0.5 - _viewport.size.y * 0.5)
 	# Faces the camera by its own turn (the camera has no yaw), not as a billboard, so the glow shield lies on it.
 	var pitch: float = deg_to_rad(CameraSettings.load_default().pitch_degrees)
