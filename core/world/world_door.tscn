@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://core/ui/world_text.gd" id="world_text"]
 [ext_resource type="Script" path="res://core/world/world_door.gd" id="1"]
+[ext_resource type="PackedScene" path="res://core/world/interaction_star.tscn" id="star"]
 
 [sub_resource type="BoxMesh" id="panel_mesh"]
 size = Vector3(1.8, 2.4, 0.2)
@@ -96,3 +97,6 @@ script = ExtResource("world_text")
 visible = false
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, 1.0)
 omni_range = 4.0
+
+[node name="Star" parent="." instance=ExtResource("star")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.0, 2.6, 0.25)

@@ -142,6 +142,12 @@ func get_top_global(above: float = 0.0) -> Vector3:
 	return _face.global_transform * Vector3(0, _image_height_m + above, 0)
 
 
+## A point of the drawing in world space, given as a share of its size from the left and from the top.
+func get_point_global(share: Vector2) -> Vector3:
+	var at := Vector3((share.x - 0.5) * block_size.x * art_scale, (1.0 - share.y) * _image_height_m, 0.0)
+	return _face.global_transform * at if _face != null else global_position + at
+
+
 func get_block_height() -> float:
 	return _image_height_m
 

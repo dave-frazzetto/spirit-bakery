@@ -23,6 +23,9 @@ const PIXELS_PER_METRE := 32
 ## The pixel of the drawing that is tied to something (x from its left, y from its top): the cut end of a long root of
 ## the parasite, which [BossGloom] tucks under the mass round the boss. Unused by other drawings.
 @export var anchor_px: Vector2i = Vector2i.ZERO
+## How far behind the drawing's lowest row the middle of its ground shadow lies, in pixels on the ground. For wide round
+## things seen from above (the well), whose lowest row is only their front edge; 0 for everything else.
+@export_range(0, 64) var shadow_back_px: int = 0
 ## Fill colour of the placeholder box.
 @export var color: Color = Color.WHITE
 ## How much the drawing glows by itself (0 = only lit by the room).
@@ -53,3 +56,8 @@ func pixel_size() -> Vector2i:
 ## Size on the ground and up, in metres.
 func size_metres() -> Vector2:
 	return Vector2(pixel_size()) / float(PIXELS_PER_METRE)
+
+
+## [member shadow_back_px] in metres.
+func shadow_back_metres() -> float:
+	return shadow_back_px / float(PIXELS_PER_METRE)
