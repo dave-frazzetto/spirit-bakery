@@ -37,7 +37,7 @@ enemies and gathering spots.
    stand a dungeon prop of `data/dungeon/props/` (ADR `cosmetic-props-dress-stitched-rooms-from-seeded-slots-after-the-plan-check`).
    At most 8, on the ground, 2.5 m from sockets and 1.6 m from spots, enemies, doors, the spawn and the feature; the linter checks it.
    `build_sections.py` placed them in the starter set. A new prop is a `CosmeticProp` resource listed in `prop_library.tres`
-   (its drawing is `art`, a `SceneryArt`; without one it is a white placeholder box with its name).
+   (`foot` makes it solid; its drawing is `art`, a `SceneryArt`; without one it is a white placeholder box with its name).
 7. Add the scene to `data/dungeon/section_library.tres` and raise its `version` (a saved run stores it: rooms regenerate
    differently once the library changes, so an older run is dropped).
 

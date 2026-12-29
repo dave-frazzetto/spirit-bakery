@@ -13,6 +13,9 @@ extends Node3D
 ## (group `blocker`: it closes a lane) stays STILL.
 enum Behavior { AUTO, STILL, ROAM, POST }
 
+## Height of the line it looks along, in metres: a solid thing lower than this does not hide the witch.
+const EYE_HEIGHT := 0.6
+
 ## The fight (authored on the enemy: a stitched room's assembler fills it from the encounter ramp).
 @export var encounter: EncounterData:
 	set(value):
@@ -146,11 +149,11 @@ func _is_free(at: Vector2) -> bool:
 	return space.intersect_shape(query, 1).is_empty()
 
 
-## A clear line from the group to [param target] (walls and closed doors hide the witch).
+## A clear line from the group to [param target] (walls, closed doors and tall decorations hide the witch).
 func _sees(target: Vector3) -> bool:
 	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
-	var from: Vector3 = global_position + Vector3(0.0, 0.6, 0.0)
-	var query := PhysicsRayQueryParameters3D.create(from, Vector3(target.x, 0.6, target.z), WorldLayers.SOLID, [_body.get_rid()])
+	var from: Vector3 = global_position + Vector3(0.0, EYE_HEIGHT, 0.0)
+	var query := PhysicsRayQueryParameters3D.create(from, Vector3(target.x, EYE_HEIGHT, target.z), WorldLayers.SOLID, [_body.get_rid()])
 	return space.intersect_ray(query).is_empty()
 
 

@@ -3,8 +3,8 @@ extends Node3D
 ## A walk-in find: a place made of several drawings ([FindPiece] children), each at its own depth, that the witch walks
 ## into. A [code]Solid[/code] body with small boxes at the feet of some of them is all that stops her; the gathering spot
 ## it stands round is a node of its own and is not touched. It leaves completely in a fight
-## ([constant FightFader.DECOR_GROUP]), and fights pay its boxes no heed ([method RoomWorld] pushes the witch out of one
-## afterwards). Which room gets one: [FindPicker].
+## ([constant FightFader.DECOR_GROUP]), and fights pay its boxes no heed ([RoomWorld] moves the witch out of one
+## afterwards, [FootPush]). Which room gets one: [FindPicker].
 
 ## How deep a drawing's foot reaches on the ground, in metres.
 const FOOT_DEPTH := 0.4
@@ -62,21 +62,9 @@ func is_near(at: Vector3) -> bool:
 	return FindPicker.distance_to(world_covers(), Vector2(at.x, at.z)) <= approach_distance
 
 
-## [param at] moved out of every box, [param radius] metres clear of it, by the shortest way.
-func push_out(at: Vector3, radius: float) -> Vector3:
-	var point := Vector2(at.x, at.z)
-	for box: Rect2 in FindPicker.moved(local_boxes(), _ground()):
-		var grown: Rect2 = box.grow(radius)
-		if not grown.has_point(point):
-			continue
-		var exits: Array[Vector2] = [Vector2(grown.position.x, point.y), Vector2(grown.end.x, point.y),
-				Vector2(point.x, grown.position.y), Vector2(point.x, grown.end.y)]
-		var best: Vector2 = exits[0]
-		for exit: Vector2 in exits:
-			if point.distance_squared_to(exit) < point.distance_squared_to(best):
-				best = exit
-		point = best
-	return Vector3(point.x, at.y, point.y)
+## The boxes of the [code]Solid[/code] body in the room (x, z).
+func world_boxes() -> Array[Rect2]:
+	return FindPicker.moved(local_boxes(), _ground())
 
 
 ## Each drawing takes the room's brightness and its share of the parasite where it stands.

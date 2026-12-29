@@ -55,7 +55,8 @@ var optional_picks: Dictionary[Vector2i, EncounterData] = {}
 var kept_spots: Dictionary[Vector2i, bool] = {}
 ## The gathering spot a sacrificial well replaces, (-1, -1) for no well.
 var well: Vector2i = Vector2i(-1, -1)
-## (section, cosmetic slot index) -> the prop a slot got; the other cosmetic slots stay empty. Looks only.
+## (section, cosmetic slot index) -> the prop a slot got; the other cosmetic slots stay empty. Looks, and a
+## small box at the foot of the solid ones ([SolidPropCheck]).
 var cosmetics: Dictionary[Vector2i, CosmeticPicker.Pick] = {}
 ## The walk-in find of the room ([FindPicker]), null for none. Looks, and a few small boxes.
 var find: FindPicker.Pick

@@ -51,6 +51,9 @@ infected versions. The slot nearest each used exit takes a lit prop (`lights_exi
 fight every prop leaves completely. What needs collision is a
 [walk-in find](walk-in-finds-stand-round-a-gathering-spot-and-are-left-out-where-they-do-not-fit.md); props keep clear of it.
 
+**Amended** by [solid decorations](heavy-decorations-are-solid-at-the-foot-and-left-out-where-they-are-in-the-way.md): "Looks only" no longer
+holds for the heavy props. They have a small box at the foot, and one that would be in the way is left out after the picks.
+
 ## Consequences
 
 - Rooms of the same sections now look different; a designer adds a prop by saving a `CosmeticProp` and listing it.

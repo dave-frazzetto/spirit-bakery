@@ -13,6 +13,8 @@ const BLOCKED_LIMIT := 0.5
 const LEASH_START := 0.8
 ## A chasing enemy stops this far from the witch's centre (metres): the fight trigger fires first anyway.
 const STOP_SHORT := 0.7
+## Spacing (metres) of the points a post enemy remembers of its way out.
+const CRUMB := 0.15
 
 var mode: Mode = Mode.IDLE
 var home: Vector2 = Vector2.ZERO
@@ -30,6 +32,9 @@ var _target: Vector2 = Vector2.ZERO
 var _timer: float = 0.0
 var _blocked: float = 0.0
 var _lost: float = 0.0
+## A post enemy's way out from home, oldest first: every point was free when it stood there.
+var _trail := PackedVector2Array()
+var _retracing: bool = false
 
 
 func _init(settings: PatrolSettings, home_at: Vector2, roaming: bool, aggro_radius: float, seed_value: int) -> void:
@@ -68,10 +73,13 @@ func step(delta: float, witch: Vector2, sees: bool, can_chase: bool, is_free: Ca
 			if to_witch > STOP_SHORT:
 				_move_toward(witch, _settings.chase_speed, delta, is_free)
 		Mode.RETURN:
-			_move_toward(home, _settings.return_speed, delta, is_free)
-			# A post enemy keeps trying to get back to its door; a roamer may rest where it is.
+			_move_toward(_way_home(), _settings.return_speed, delta, is_free)
+			# A roamer may rest where it is blocked. A post enemy must reach its door: it goes back the way it came.
 			if pos.distance_to(home) <= ARRIVED or (roams and _blocked > BLOCKED_LIMIT):
 				_rest()
+			elif _blocked > BLOCKED_LIMIT:
+				_retracing = true
+				_blocked = 0.0
 		Mode.WALK:
 			_move_toward(_target, _settings.walk_speed, delta, is_free)
 			if pos.distance_to(_target) <= ARRIVED or _blocked > BLOCKED_LIMIT:
@@ -80,6 +88,8 @@ func step(delta: float, witch: Vector2, sees: bool, can_chase: bool, is_free: Ca
 			_timer -= delta
 			if _timer <= 0.0 and roams and _settings.roam_radius > 0.0:
 				_pick_target(is_free)
+	if not roams and mode != Mode.IDLE and not _retracing:
+		_remember()
 	return pos
 
 
@@ -90,7 +100,27 @@ func is_chasing() -> bool:
 func _rest() -> void:
 	mode = Mode.IDLE
 	_blocked = 0.0
+	_trail.clear()
+	_retracing = false
 	_timer = _rng.randf_range(_settings.idle_min_seconds, maxf(_settings.idle_min_seconds, _settings.idle_max_seconds))
+
+
+## Adds where it stands to the trail; back at an earlier point, the loop walked since then is forgotten.
+func _remember() -> void:
+	for i: int in _trail.size():
+		if pos.distance_to(_trail[i]) < CRUMB:
+			_trail.resize(i + 1)
+			return
+	_trail.append(pos)
+
+
+## Where to head on the way home: straight there, or the last point of the trail while retracing it.
+func _way_home() -> Vector2:
+	if not _retracing:
+		return home
+	while not _trail.is_empty() and pos.distance_to(_trail[-1]) < 0.01:
+		_trail.remove_at(_trail.size() - 1)
+	return home if _trail.is_empty() else _trail[-1]
 
 
 func _pick_target(is_free: Callable) -> void:

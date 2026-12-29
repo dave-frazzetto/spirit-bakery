@@ -23,7 +23,7 @@ static func validate(plan: RoomPlan, recipe: RoomRecipe) -> Array[String]:
 	if not grid.flood(plan.spawn):
 		problems.append("the spawn is not on walkable ground")
 		return problems
-	_check_reach(plan, grid, problems)
+	problems.append_array(reach_problems(plan, grid))
 	_check_view(plan, recipe, problems)
 	_check_clearance(plan, recipe, grid, problems)
 	return problems
@@ -132,7 +132,9 @@ static func _check_den(plan: RoomPlan, recipe: RoomRecipe, problems: Array[Strin
 		problems.append("the den is only %d sections deep, want %d" % [depth, recipe.settings.miniboss_min_depth])
 
 
-static func _check_reach(plan: RoomPlan, grid: WalkGrid, problems: Array[String]) -> void:
+## What the witch needs and cannot reach on [param grid], which was flooded from the spawn.
+static func reach_problems(plan: RoomPlan, grid: WalkGrid) -> Array[String]:
+	var problems: Array[String] = []
 	var near_spawn: bool = false
 	for i: int in plan.placed.size():
 		var p: RoomPlan.Placed = plan.placed[i]
@@ -161,6 +163,7 @@ static func _check_reach(plan: RoomPlan, grid: WalkGrid, problems: Array[String]
 					problems.append("an optional enemy at %s cannot be reached from the spawn" % at)
 	if not near_spawn:
 		problems.append("no gathering spot within 6 m of the spawn")
+	return problems
 
 
 static func _check_view(plan: RoomPlan, recipe: RoomRecipe, problems: Array[String]) -> void:

@@ -10,6 +10,7 @@ display_name = "Offering bowl"
 art = ExtResource("2")
 width = 0.75
 height = 0.5
+foot = Vector2(0.4, 0.3)
 size = 1
 placements = 1
 weight = 1.0
