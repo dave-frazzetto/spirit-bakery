@@ -178,9 +178,15 @@ biome's `floor_brightness` / `wall_brightness` times the room's (`RoomLayout`, t
 `scenery.gdshader` also has `fade` (1 drawn, 0 gone, dithered) for a `FightFader`. Characters are never dimmed; the room's
 `light_scale` reaches only what is still lit (the cave rock).
 
-**Ground shadows** (`core/world/GroundShadow`): `GroundShadow.attach(thing, width_m)` puts the closest of five hard-edged
+**Ground shadows** (`core/world/GroundShadow`): `GroundShadow.attach(thing, width_m, back_m)` puts the closest of five hard-edged
 drawings under anything whose origin is at its foot; it stays on the ground while the thing hops, and hides and fades with
-it. The witch, Obi, enemies, gathering spots, props, the centrepiece and the well have one.
+it. The witch, Obi, enemies, gathering spots, props, the centrepiece and the well have one. A wide round thing seen from
+above (the well, the giant nest) touches the ground only with its front edge: `SceneryArt.shadow_back_px` moves its shadow
+behind that edge, or it seems to float.
+
+**The star** (`core/world/InteractionStar`, ADR `usable-things-carry-one-white-star-that-flashes-now-and-then`): gathering spots,
+centrepieces and the well carry one until they are used up, the pentagram once it is active. Gates have none. A new usable
+thing gets one too. It is a child of its thing, so it leaves for a fight with it; the pentagram's is in `fight_decor` itself.
 
 **Low walls and giant columns:** every drawing is a flat cut-out facing the camera
 (`world/InnerWalls`), laid out by the node-free `logic/InnerWallPlan`. A wall inside the room is a row of pieces along x

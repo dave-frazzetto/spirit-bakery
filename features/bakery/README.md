@@ -11,6 +11,7 @@ Rules for every feature are in [CLAUDE.md](../../CLAUDE.md), the shared loop in 
 - It uses the `core/world` pieces, `WorldSpot` / `WorldDoor` with prompts, and the `WorldControls` touch interact button.
 - Panels are overlays on a CanvasLayer, and the witch stands still while one is open.
 - `set_cauldron_hint(on)` pulses the cauldron.
+- The cauldron (while hot), the pantry, the compost and every open door carry the `InteractionStar`.
 
 ## The cauldron
 

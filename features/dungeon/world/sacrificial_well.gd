@@ -6,6 +6,8 @@ extends Node3D
 ## talk and the feeding ([WellRules]). Once fed it goes dark for good, like a used perk centrepiece. Placed by
 ## [RoomWorld] where [member RoomLayout.well_spot] names a gathering spot; [member well_id] is the map node id.
 
+const STAR_SCENE: PackedScene = preload("res://core/world/interaction_star.tscn")
+
 ## How close the witch must stand to approach it, in metres.
 @export_range(0.5, 5.0, 0.1) var interact_radius: float = 2.0
 ## The drawing, at its own size; [member block_size] stays what the witch bumps into.
@@ -21,6 +23,7 @@ var well_id: StringName = &""
 var _spent: bool = false
 var _visual: PlaceholderBillboard
 var _area: Area3D
+var _star: InteractionStar
 
 
 func _ready() -> void:
@@ -34,6 +37,8 @@ func _ready() -> void:
 	_visual.decoration = PlaceholderPainter.Decoration.BLOOD
 	SceneryLook.show_on(_visual, art)
 	add_child(_visual, false, Node.INTERNAL_MODE_FRONT)
+	_star = STAR_SCENE.instantiate() as InteractionStar
+	_visual.add_child(_star)
 	var body := StaticBody3D.new()
 	body.collision_layer = WorldLayers.SOLID
 	body.collision_mask = 0
@@ -61,11 +66,12 @@ func is_in_reach(body: Node3D) -> bool:
 	return _area != null and _area.overlaps_body(body)
 
 
-## Dark for good once fed (it still answers with its "spent" line).
+## Dark for good and without its star once fed (it still answers with its "spent" line).
 func set_spent(spent: bool) -> void:
 	_spent = spent
 	if _visual != null:
 		_visual.set_dimmed(spent)
+		_star.usable = not spent
 
 
 func is_spent() -> bool:
@@ -80,3 +86,8 @@ func get_lip_global() -> Vector3:
 ## Width of the shadow under it, in metres.
 func get_shadow_width() -> float:
 	return _visual.block_size.x if _visual != null else block_size.x
+
+
+## How far behind its foot the middle of that shadow lies, in metres.
+func get_shadow_back() -> float:
+	return art.shadow_back_metres() if art != null else 0.0

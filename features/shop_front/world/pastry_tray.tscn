@@ -4,6 +4,7 @@
 [ext_resource type="PackedScene" path="res://core/world/placeholder_billboard.tscn" id="2"]
 [ext_resource type="Texture2D" uid="uid://c0kt33wyhifsu" path="res://assets/art/ui/jinx_wisp.png" id="3"]
 [ext_resource type="Script" path="res://core/ui/world_text.gd" id="4"]
+[ext_resource type="PackedScene" path="res://core/world/interaction_star.tscn" id="5"]
 
 [sub_resource type="BoxMesh" id="tray_mesh"]
 size = Vector3(0.7, 0.04, 0.55)
@@ -46,3 +47,8 @@ outline_size = 10
 outline_modulate = Color(0.08, 0.04, 0.03, 1)
 text = "x0"
 script = ExtResource("4")
+
+[node name="Star" parent="." instance=ExtResource("5")]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.37, 0.52, 0)
+usable = false

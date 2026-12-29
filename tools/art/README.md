@@ -60,6 +60,11 @@ is not listed, so it counts as the owner's.
 Refused = the owner's: `--owner-asked` only when the owner asked for that file. The builders, the frame exporter,
 `new_pxo.gd` and the storyboard scripts go through the same rules by themselves.
 
+## The star on usable things
+
+`$GODOT --headless --path . -s tools/art/build_interaction_star.gd` writes `assets/art/world/interaction_star_*` from the exact pixels in
+`concept_art/interaction_star/interaction_star.txt`. Change the text file, never the pictures.
+
 ## Draw scenery by script
 
 The dungeon's flat scenery is drawn by one builder per biome in `scenery/` on shared code (`shared.gd`: what every biome has). One `piece()` call writes six

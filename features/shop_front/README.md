@@ -10,6 +10,7 @@ Rules for every feature are in [CLAUDE.md](../../CLAUDE.md), the shared loop in 
 - The counter has one `world/PastryTray` per pastry stack in stock (`world/CounterTrays`).
 - A tray shows the recipe icon piled by how many are left, and the exact count.
 - A jinxed stack has its own tray under red smoke.
+- Only the sign, the trays and the espresso machine carry the `InteractionStar`, and only while the witch can use them.
 - The room also has the entrance, the kitchen door back to `bakery`, the witch, Obi and the `DayHud`.
 
 ## Opening the shop (PRD `cafe-and-popularity` FR-12..FR-30)

@@ -1300,8 +1300,8 @@ func _collect_props(node: Node) -> void:
 
 
 func _collect_candidates(node: Node, prop: int) -> void:
-	# A glow or a shadow hides nothing.
-	if node is GlowSprite or node is GroundShadow:
+	# A glow, a shadow or a star hides nothing.
+	if node is GlowSprite or node is GroundShadow or node is InteractionStar:
 		return
 	var geometry := node as GeometryInstance3D
 	if geometry != null and geometry.is_inside_tree() and (node is MeshInstance3D or node is SpriteBase3D or node is Label3D):
@@ -1507,6 +1507,7 @@ func warm_up_effects() -> Array[Material]:
 	kept.append_array(GroundShadow.warm_up(_warm_up_holder, at, _camera.global_basis))
 	kept.append_array(InnerWalls.warm_up(_warm_up_holder, at, _camera.global_basis))
 	kept.append_array(GlowSprite.warm_up(_warm_up_holder, at, _camera.global_basis))
+	kept.append_array(InteractionStar.warm_up(_warm_up_holder, at, _camera.global_basis))
 	kept.append_array(BiomeAir.warm_up(_warm_up_holder, at, _camera.global_basis))
 	kept.append_array(ForegroundShapes.warm_up(_warm_up_holder, at, _camera.global_basis))
 	kept.append_array(ClusterField.warm_up(_warm_up_holder, at, _camera.global_basis))
@@ -1900,8 +1901,11 @@ func _add_ground_shadows() -> void:
 		# A shadow lies on the floor: not under a thing that hangs or sits high up.
 		if node != null and node.global_position.y < 0.3:
 			var billboard := node as PlaceholderBillboard
-			GroundShadow.attach(node, billboard.block_size.x * billboard.art_scale if billboard != null \
-					else float(node.call(&"get_shadow_width")))
+			if billboard != null:
+				var art := billboard.get_meta(SceneryLook.ART_META, null) as SceneryArt
+				GroundShadow.attach(node, 0.0, art.shadow_back_metres() if art != null else 0.0)
+			else:
+				GroundShadow.attach(node, float(node.call(&"get_shadow_width")), float(node.call(&"get_shadow_back")))
 
 
 ## Null without a biome.

@@ -4,7 +4,11 @@ extends Node3D
 ## The final room's teleport pentagram on the floor (SDD 11): dim while the boss
 ## lives, glowing Moonlight yellow once it is beaten; stepping on it then ends the run.
 
+const STAR_SCENE: PackedScene = preload("res://core/world/interaction_star.tscn")
+
 @export_range(0.5, 6.0, 0.1) var radius: float = 1.8
+## Height of its star over the floor, in metres.
+@export_range(0.0, 2.0, 0.05) var star_height: float = 0.25
 ## Dark red while the boss lives (danger), Moonlight yellow once the way home is open. Each is drawn at its own size.
 @export var dormant_art: SceneryArt = preload("res://data/dungeon/scenery/boss/pentagram_dormant.tres")
 @export var active_art: SceneryArt = preload("res://data/dungeon/scenery/boss/pentagram_active.tres")
@@ -16,6 +20,7 @@ var _mesh: MeshInstance3D
 var _mat: StandardMaterial3D
 var _trigger: Area3D
 var _glow: GlowSprite
+var _star: InteractionStar
 
 
 func _ready() -> void:
@@ -46,6 +51,11 @@ func _ready() -> void:
 	_glow = GlowSprite.new()
 	_glow.look = glow
 	add_child(_glow, false, Node.INTERNAL_MODE_FRONT)
+	# Over the far right of the drawing. The pentagram stays in a fight, its star leaves with the decorations.
+	_star = STAR_SCENE.instantiate() as InteractionStar
+	_star.position = Vector3(radius * 0.7, star_height, -radius * 0.7)
+	_star.add_to_group(FightFader.DECOR_GROUP)
+	add_child(_star, false, Node.INTERNAL_MODE_FRONT)
 	_refresh()
 
 
@@ -67,3 +77,4 @@ func _refresh() -> void:
 		return
 	_mat.albedo_texture = SceneryLook.texture_of(active_art if _active else dormant_art)
 	_glow.lit = _active
+	_star.usable = _active
