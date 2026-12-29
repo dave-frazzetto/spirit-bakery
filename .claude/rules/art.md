@@ -91,8 +91,12 @@ Everywhere: bone pile, offering bowl, candles, soul flames, glow mushrooms (no m
 - **The boss room** is the sunlit depths being eaten by the parasite: red growths over the moss, dead birds, pale fog on
   the lit side and the dark abyss closing in round the boss. Beaten, the dark pulls back and the pale fog returns.
 - **Walls** are rows of upright flat pieces, uneven in height, never a box with a top and sides. Where a wall runs away from
-  the camera they stand one every half metre and overlap. The far floor edge gets a low row; near and side edges are open
-  with hanging pieces. A low wall turns see-through while exploring when it hides the witch, an enemy, a spot or a door.
+  the camera they stand one every half metre and overlap. The far floor edge gets a low row. A low wall turns see-through while exploring when it hides the witch, an enemy, a spot or a door.
+- **Floor edges:** in the forest and the caves the left, right and far edges sink into black fog, so a corridor ends in
+  darkness; here and there a plant, root or stone sticks out of the fog onto the floor. Only the edge nearest the camera is
+  open, with hanging pieces. In the sunlit depths and the boss room near and side edges are open and the far fog is pale.
+- **Light shafts** (sunlit depths, boss room) fall from the top left like all light, also where the concept art shows them
+  from the right.
 - **Columns are round,** never square: a flat drawing with curved shading (light on the left, dark on the right, no hard
   corner line), a curved foot with roots or rubble round it, and a second drawing just behind it. The game turns them to
   the screen, so they stand straight up in every camera.

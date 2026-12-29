@@ -1938,7 +1938,7 @@ func _build_walls_and_fog(blocks: Array[WallBlock], walls: Array[Rect2], floors:
 		if not door.has_gate():
 			walls.append(door.plug_rect())
 	var void_color: Color = abyss_look.void_color if abyss_look != null else AbyssLook.new().void_color
-	var plan: EdgeFogPlan.Plan = EdgeFogPlan.plan(walls, floors, edge_fog.feather, edge_fog.open_feather)
+	var plan: EdgeFogPlan.Plan = EdgeFogPlan.plan(walls, floors, edge_fog.feather, edge_fog.side_feather)
 	# Edge walls vanish under the fog; over the inner ones (floor all round) stand their drawings.
 	var inner: Array[Rect2] = []
 	for i: int in blocks.size():

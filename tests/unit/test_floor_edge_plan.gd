@@ -65,3 +65,32 @@ func test_the_lip_is_ragged_stays_in_bounds_and_is_the_same_every_time() -> void
 		different[width] = true
 	assert_gt(different.size(), 3, "irregular")
 	assert_lt(widths[0], 0.2, "narrows at the end")
+
+
+func test_a_far_run_is_found_on_request() -> void:
+	# A corridor leaves to the north.
+	var floors: Array[Rect2] = [_one[0], Rect2(4, -4, 2, 4)]
+	var found: Array[Array] = []
+	for run: FloorEdgePlan.Run in FloorEdgePlan.runs(floors, [], [FloorEdgePlan.Edge.FAR]):
+		found.append([run.line, run.from, run.to])
+	assert_eq(found, [[0.0, 0.0, 4.0], [0.0, 6.0, 10.0], [-4.0, 4.0, 6.0]] as Array[Array])
+
+
+func test_what_sticks_out_of_the_fog_stands_on_free_floor_beside_the_border() -> void:
+	var edges: Array[FloorEdgePlan.Run] = FloorEdgePlan.runs(_one, [],
+			[FloorEdgePlan.Edge.LEFT, FloorEdgePlan.Edge.RIGHT, FloorEdgePlan.Edge.FAR])
+	var blocked: Array[Rect2] = [Rect2(0, 0, 2, 4)]
+	var clear: Array[Vector3] = [Vector3(9, 4, 1.5)]
+	var made: Array[PackedVector2Array] = []
+	for i: int in 2:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 5
+		made.append(FloorEdgePlan.through_fog(edges, _one, blocked, clear, Vector2(0.5, 1.0), 0.5, 1.0, rng))
+	assert_eq(made[0], made[1], "the same every time")
+	assert_gt(made[0].size(), 5)
+	for at: Vector2 in made[0]:
+		assert_true(_one[0].has_point(at) and not blocked[0].has_point(at))
+		assert_gte(at.distance_to(Vector2(9, 4)), 1.5)
+		assert_between(minf(minf(at.x, 10.0 - at.x), at.y), 0.0, 1.001, "beside a fogged border")
+	assert_eq(FloorEdgePlan.through_fog(edges, _one, blocked, clear, Vector2(0.5, 1.0), 0.5, 0.0,
+			RandomNumberGenerator.new()).size(), 0, "no share, none")

@@ -1,10 +1,11 @@
 class_name FloorEdgePlan
 extends RefCounted
 ## Node-free rule of the floor's edge ([FloorEdge]): where the floor ends towards the camera or at its left or right,
-## and where the drawings hanging there go. Rects are in world x/z (Rect2 y = world z, so the near side is +y). The far
-## side gets nothing: the low wall row stands there. Looks only, outward only: the floor rects stay what is walked on.
+## and where the drawings hanging there go. Rects are in world x/z (Rect2 y = world z, so the near side is +y). Nothing
+## hangs on the far side: the low wall row stands there; its runs are only for what sticks out of the fog
+## ([method through_fog]). Looks only: the floor rects stay what is walked on.
 
-enum Edge { NEAR, LEFT, RIGHT }
+enum Edge { NEAR, LEFT, RIGHT, FAR }
 
 ## Metres within which two floor borders count as the same line.
 const EPS := 0.01
@@ -18,9 +19,9 @@ const LIP_TAPER := 0.3
 class Run:
 	extends RefCounted
 	var side: Edge
-	## The line it lies on: z for a near run, x for a side run.
+	## The line it lies on: z for a near or far run, x for a side run.
 	var line: float = 0.0
-	## Its ends along the line: x for a near run, z (north first) for a side run.
+	## Its ends along the line: x for a near or far run, z (north first) for a side run.
 	var from: float = 0.0
 	var to: float = 0.0
 
@@ -31,19 +32,22 @@ class Run:
 				return Vector2(along, line - inward)
 			Edge.LEFT:
 				return Vector2(line + inward, along)
+			Edge.FAR:
+				return Vector2(along, line + inward)
 		return Vector2(line - inward, along)
 
 
-## The border runs of [param floors] on the three open sides, without what touches a rect of [param keep_clear] (the
-## gates in use).
-static func runs(floors: Array[Rect2], keep_clear: Array[Rect2] = []) -> Array[Run]:
+## The border runs of [param floors] on [param sides], without what touches a rect of [param keep_clear] (the gates in
+## use).
+static func runs(floors: Array[Rect2], keep_clear: Array[Rect2] = [],
+		sides: Array[Edge] = [Edge.NEAR, Edge.LEFT, Edge.RIGHT]) -> Array[Run]:
 	var found: Array[Run] = []
-	for side: Edge in [Edge.NEAR, Edge.LEFT, Edge.RIGHT]:
+	for side: Edge in sides:
 		# line -> the stretches of it that are open
 		var lines: Dictionary[float, Array] = {}
 		for rect: Rect2 in floors:
-			var line: float = rect.end.y if side == Edge.NEAR else (rect.position.x if side == Edge.LEFT else rect.end.x)
-			line = snappedf(line, EPS)
+			var across: Vector2 = _across(rect, side)
+			var line: float = snappedf(across.x if side in [Edge.LEFT, Edge.FAR] else across.y, EPS)
 			var open: Array[Vector2] = [_span(rect, side)]
 			for other: Rect2 in floors:
 				if _goes_on(other, side, line):
@@ -86,6 +90,23 @@ static func spread(from: float, to: float, spacing: float, jitter: float, rng: R
 	var step: float = (to - from) / float(count)
 	for i: int in count:
 		points.append(from + step * (i + 0.5 + rng.randf_range(-jitter, jitter)))
+	return points
+
+
+## Where plants and stones stick out of the fog along [param edges]: one spot per [param spacing] metres, of which
+## [param chance] is used, [param inward] metres (least, most) from the border; always on [param floors], outside
+## [param blocked] and outside the [param clear] circles (x, y, z = radius).
+static func through_fog(edges: Array[Run], floors: Array[Rect2], blocked: Array[Rect2], clear: Array[Vector3],
+		inward: Vector2, spacing: float, chance: float, rng: RandomNumberGenerator) -> PackedVector2Array:
+	var points := PackedVector2Array()
+	for run: Run in edges:
+		for along: float in spread(run.from, run.to, spacing, 0.45, rng):
+			var at: Vector2 = run.point(along, rng.randf_range(inward.x, inward.y))
+			if rng.randf() >= chance or not floors.any(func(r: Rect2) -> bool: return r.has_point(at)) \
+					or blocked.any(func(r: Rect2) -> bool: return r.has_point(at)) \
+					or clear.any(func(c: Vector3) -> bool: return at.distance_to(Vector2(c.x, c.y)) < c.z):
+				continue
+			points.append(at)
 	return points
 
 
@@ -133,18 +154,18 @@ static func corners(all: Array[Run]) -> Array[Vector3]:
 
 ## The stretch of [param rect] along a run of [param side].
 static func _span(rect: Rect2, side: Edge) -> Vector2:
-	return Vector2(rect.position.x, rect.end.x) if side == Edge.NEAR else Vector2(rect.position.y, rect.end.y)
+	return Vector2(rect.position.x, rect.end.x) if side in [Edge.NEAR, Edge.FAR] else Vector2(rect.position.y, rect.end.y)
 
 
 ## The reach of [param rect] across a run of [param side].
 static func _across(rect: Rect2, side: Edge) -> Vector2:
-	return Vector2(rect.position.y, rect.end.y) if side == Edge.NEAR else Vector2(rect.position.x, rect.end.x)
+	return Vector2(rect.position.y, rect.end.y) if side in [Edge.NEAR, Edge.FAR] else Vector2(rect.position.x, rect.end.x)
 
 
 ## True when [param rect] is floor just past [param line] on [param side].
 static func _goes_on(rect: Rect2, side: Edge, line: float) -> bool:
 	var across: Vector2 = _across(rect, side)
-	if side == Edge.LEFT:
+	if side in [Edge.LEFT, Edge.FAR]:
 		return across.x < line - EPS and across.y >= line - EPS
 	return across.x <= line + EPS and across.y > line + EPS
 

@@ -63,8 +63,8 @@ Compatibility, on the desktop and on phones.
 - New textures import without VRAM compression on first 3D use (`importer_defaults/texture` in `project.godot`).
 
 **Amended** by [the dungeon look](the-dungeon-look-is-one-biome-resource-per-depth-drawn-as-flat-unlit-cut-outs.md): each biome has its
-own floor, gates, walls and fog. Fog lies only over the far edge and unused doors; the far edge also gets a row of low walls,
-the near and side edges hang down. Inner walls are cut-outs and columns, not masonry. Floor and gates are unlit; `own_light`,
+own floor, gates, walls and fog. Fog lies over the far edge and unused doors, and in the forest and the caves over the left and right
+edges too; the far edge also gets a row of low walls, the near edge (and the side edges without fog) hangs down. Inner walls are cut-outs and columns, not masonry. Floor and gates are unlit; `own_light`,
 the plank overlay and the old edge lip are gone, patches of other ground and light shafts are new.
 
 ## Consequences

@@ -21,7 +21,7 @@ uniform float ragged = 0.45;
 uniform int shaft_layer = -1;
 uniform float shaft_spacing = 7.0;
 uniform float shaft_width = 2.0;
-uniform float shaft_slant = 0.7;
+uniform float shaft_slant = -0.7;
 uniform float shaft_share = 0.8;
 uniform float shaft_offset = 0.0;
 
