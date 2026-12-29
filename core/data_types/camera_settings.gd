@@ -35,8 +35,9 @@ const DEFAULT_PATH := "res://data/world/camera_settings.tres"
 ## How far ahead of the witch the camera aims when she walks up the screen, in seconds of walking. One divided by
 ## [member follow_speed] only cancels the camera's trailing.
 @export_range(0.0, 2.0, 0.05, "suffix:s") var look_ahead_up_seconds: float = 0.25
-## The same when she walks down the screen. Higher than up: the tilted camera sees much less floor below her.
-@export_range(0.0, 2.0, 0.05, "suffix:s") var look_ahead_down_seconds: float = 0.55
+## The same when she walks down the screen. The same as up: a longer lead has to be given back when she stops, and the
+## view sliding back that far can cause motion sickness.
+@export_range(0.0, 2.0, 0.05, "suffix:s") var look_ahead_down_seconds: float = 0.25
 ## Higher = the look-ahead comes and goes faster.
 @export_range(0.5, 30.0, 0.1) var look_ahead_speed: float = 3.0
 

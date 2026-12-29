@@ -22,6 +22,12 @@ desktop and 8 m in touch mode (the witch would be too small on a phone), and aim
 screen, more so down: the tilted camera sees little floor below her, and trailing behind her put her on the bottom edge. The
 bakery and the shop front keep the shared `distance`. So the previews no longer all show one distance.
 
+Amended 2026-12-29: the look-ahead down is the same as up (`look_ahead_down_seconds` = `look_ahead_up_seconds` = 0.25 s), no
+longer 0.55 s; this replaces "more so down" above. The longer lead had to be given back when she stopped, and the view
+slid back far enough to cause motion sickness. The owner chose to make south behave like the other directions, with no
+fixed framing offset and no other follow speed. The cost: walking down she sees less floor below her than with the longer
+lead, as much as when standing still. The two values stay separate tunables.
+
 ## Context
 
 The 3D world camera (`FollowCamera`, `core/world/`) is used by every dungeon room (and the prologue, which runs in

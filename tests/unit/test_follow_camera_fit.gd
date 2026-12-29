@@ -66,9 +66,19 @@ func test_exploring_stands_closer_in_touch_mode_and_aims_where_the_witch_walks()
 	assert_eq(s.look_ahead(0.0), 0.0, "standing still: no look ahead")
 	assert_gt(s.look_ahead(4.0), 0.0, "walking down aims below her")
 	assert_lt(s.look_ahead(-4.0), 0.0, "walking up aims above her")
+	assert_almost_eq(s.look_ahead(4.0), -s.look_ahead(-4.0), 0.001, "as far down as up")
 
 
-func test_the_exploring_camera_leads_a_witch_walking_down_instead_of_trailing_her() -> void:
+func test_the_exploring_camera_behaves_the_same_after_walking_down_as_after_walking_up() -> void:
+	var up: Vector2 = _walk_and_stop(-5.0)
+	var down: Vector2 = _walk_and_stop(5.0)
+	assert_almost_eq(down.x, up.x, 0.01, "while walking, it leads or trails her as much")
+	assert_almost_eq(down.y, up.y, 0.01, "after she stops, it slides back as far")
+
+
+## Walks a witch at [param speed_z] for three seconds, then stops her. Returns how far the exploring camera was ahead of
+## its standing place while she walked (x), and how far it slid back against her walk afterwards (y), in metres.
+func _walk_and_stop(speed_z: float) -> Vector2:
 	var witch := CharacterBody3D.new()
 	add_child_autofree(witch)
 	var cam := FollowCamera.new()
@@ -78,9 +88,16 @@ func test_the_exploring_camera_leads_a_witch_walking_down_instead_of_trailing_he
 	cam.set_process(false)
 	cam.target = witch
 	cam.snap()
+	var way: float = signf(speed_z)
 	var standing: float = cam.global_position.z - witch.global_position.z
-	witch.velocity = Vector3(0, 0, 5)
+	witch.velocity = Vector3(0, 0, speed_z)
 	for i: int in 180:
 		witch.global_position += witch.velocity / 60.0
 		cam._process(1.0 / 60.0)
-	assert_gt(cam.global_position.z - witch.global_position.z, standing, "the view is moved down, ahead of her")
+	var lead: float = (cam.global_position.z - witch.global_position.z - standing) * way
+	witch.velocity = Vector3.ZERO
+	var farthest: float = cam.global_position.z * way
+	for i: int in 180:
+		cam._process(1.0 / 60.0)
+		farthest = maxf(farthest, cam.global_position.z * way)
+	return Vector2(lead, farthest - cam.global_position.z * way)
