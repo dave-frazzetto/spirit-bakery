@@ -312,7 +312,7 @@ func _assemble() -> DungeonMapData:
 		var row: Array = []
 		for index: int in _widths[level]:
 			var node: MapNodeData = _node_for(level, index)
-			node.map_position = _position(level, index)
+			node.map_position = DungeonMapData.position_of(level, index, _widths[level])
 			row.append(node)
 			map.nodes.append(node)
 		nodes[level] = row
@@ -345,13 +345,4 @@ func _copy(template: MapNodeData) -> MapNodeData:
 	node.room = template.room
 	node.recipe = template.recipe
 	return node
-
-
-## Centre of a node icon in the overview map: levels in even columns, the nodes of a level spread down the middle.
-func _position(level: int, index: int) -> Vector2:
-	var area: Vector2 = DungeonMapData.AREA
-	var margin: float = 80.0
-	var x: float = margin + (area.x - 2.0 * margin) * float(level - 1) / float(_settings.levels - 1)
-	var y: float = area.y * float(index + 1) / float(_widths[level] + 1)
-	return Vector2(x, y)
 #endregion

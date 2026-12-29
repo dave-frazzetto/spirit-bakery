@@ -2,6 +2,27 @@
 
 [ext_resource type="Script" path="res://features/dungeon/ui/dungeon_overview.gd" id="1"]
 [ext_resource type="Script" path="res://features/dungeon/ui/map_lines.gd" id="2"]
+[ext_resource type="Script" path="res://core/ui/touch/touch_only.gd" id="3"]
+
+[sub_resource type="Gradient" id="TopFade"]
+offsets = PackedFloat32Array(0.75, 1)
+colors = PackedColorArray(0.05, 0.04, 0.08, 1, 0.05, 0.04, 0.08, 0)
+
+[sub_resource type="GradientTexture2D" id="TopBand"]
+gradient = SubResource("TopFade")
+width = 4
+height = 160
+fill_to = Vector2(0, 1)
+
+[sub_resource type="Gradient" id="BottomFade"]
+offsets = PackedFloat32Array(0, 0.35)
+colors = PackedColorArray(0.05, 0.04, 0.08, 0, 0.05, 0.04, 0.08, 1)
+
+[sub_resource type="GradientTexture2D" id="BottomBand"]
+gradient = SubResource("BottomFade")
+width = 4
+height = 130
+fill_to = Vector2(0, 1)
 
 [node name="DungeonOverview" type="Control"]
 layout_mode = 3
@@ -10,7 +31,6 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-mouse_filter = 2
 script = ExtResource("1")
 
 [node name="Dim" type="ColorRect" parent="."]
@@ -23,27 +43,35 @@ grow_vertical = 2
 mouse_filter = 2
 color = Color(0.05, 0.04, 0.08, 0.88)
 
-[node name="Title" type="Label" parent="."]
-theme_type_variation = &"TextBanner"
+[node name="Scroll" type="ScrollContainer" parent="."]
+unique_name_in_owner = true
 layout_mode = 1
-anchors_preset = 10
+anchors_preset = 15
 anchor_right = 1.0
-offset_top = 60.0
-offset_bottom = 130.0
+anchor_bottom = 1.0
 grow_horizontal = 2
-text = "The Abyss"
-horizontal_alignment = 1
+grow_vertical = 2
+horizontal_scroll_mode = 0
+vertical_scroll_mode = 3
 
-[node name="MapArea" type="Control" parent="."]
-layout_mode = 1
-anchors_preset = 0
-offset_left = 100.0
-offset_top = 190.0
-offset_right = 1820.0
-offset_bottom = 890.0
+[node name="Content" type="Control" parent="Scroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
 mouse_filter = 2
 
-[node name="Lines" type="Control" parent="MapArea"]
+[node name="Map" type="Control" parent="Scroll/Content"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -700.0
+offset_right = 700.0
+grow_horizontal = 2
+mouse_filter = 2
+
+[node name="Lines" type="Control" parent="Scroll/Content/Map"]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
@@ -54,7 +82,7 @@ grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("2")
 
-[node name="NodesRoot" type="Control" parent="MapArea"]
+[node name="NodesRoot" type="Control" parent="Scroll/Content/Map"]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
@@ -64,6 +92,40 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
+[node name="TopBand" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 160.0
+grow_horizontal = 2
+mouse_filter = 2
+texture = SubResource("TopBand")
+expand_mode = 1
+
+[node name="BottomBand" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -130.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+texture = SubResource("BottomBand")
+expand_mode = 1
+
+[node name="Title" type="Label" parent="."]
+theme_type_variation = &"TextBanner"
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 30.0
+offset_bottom = 120.0
+grow_horizontal = 2
+text = "The Abyss"
+horizontal_alignment = 1
+
 [node name="Hint" type="Label" parent="."]
 theme_type_variation = &"TextButton"
 unique_name_in_owner = true
@@ -72,10 +134,36 @@ anchors_preset = 12
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_top = -130.0
-offset_bottom = -70.0
+offset_top = -70.0
+offset_bottom = -20.0
 grow_horizontal = 2
 grow_vertical = 0
 theme_override_colors/font_color = Color(0.8, 0.75, 0.9, 1)
-text = "Walk through a door to go on. M: close the map"
+text = "Walk through a door to go on. Scroll to look deeper. M: close the map"
 horizontal_alignment = 1
+
+[node name="TouchOnly" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("3")
+
+[node name="CloseButton" type="Button" parent="TouchOnly"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 80)
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -290.0
+offset_top = 20.0
+offset_right = -140.0
+offset_bottom = 100.0
+grow_horizontal = 0
+focus_mode = 0
+text = "Close"

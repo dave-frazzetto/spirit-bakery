@@ -4,8 +4,14 @@ extends Resource
 ## after each combat. This is what a run plays. [MapBuilder] generates it from the run's seed (PRD
 ## `generated-dungeon-map`); the prologue builds its one-room map with [method single].
 
-## Size of the map area on the dungeon screen (node positions are inside it).
-const AREA := Vector2(1720, 700)
+## Layout of the overview map (node positions): level 1 at the top, one row per level going down, the nodes of a level
+## spread over [constant AREA_WIDTH]. Never saved: a resumed run rebuilds its map from the seed.
+const AREA_WIDTH := 1400.0
+## From one level's row to the next, in pixels.
+const LEVEL_HEIGHT := 300.0
+## Room above the first row and below the last one, in pixels.
+const MARGIN_TOP := 200.0
+const MARGIN_BOTTOM := 340.0
 
 @export var display_name: String = "The Abyss"
 @export var nodes: Array[MapNodeData] = []
@@ -20,10 +26,24 @@ static func single(id: StringName, room: PackedScene, name: String = "") -> Dung
 	node.id = id
 	node.is_final = true
 	node.room = room
-	node.map_position = Vector2(80.0, 351.0)
+	node.map_position = position_of(1, 0, 1)
 	map.nodes.append(node)
 	map.compute_levels()
 	return map
+
+
+## Centre of the icon of node [param index] of the [param width] nodes on [param level] (1 = the top row).
+static func position_of(level: int, index: int, width: int) -> Vector2:
+	return Vector2(AREA_WIDTH * float(index + 1) / float(width + 1), MARGIN_TOP + LEVEL_HEIGHT * float(level - 1))
+
+
+## Size of the area the node positions lie in, margins included.
+func get_area() -> Vector2:
+	var lowest: float = MARGIN_TOP
+	for node: MapNodeData in nodes:
+		if node != null:
+			lowest = maxf(lowest, node.map_position.y)
+	return Vector2(AREA_WIDTH, lowest + MARGIN_BOTTOM)
 
 
 func get_node_data(id: StringName) -> MapNodeData:
@@ -47,7 +67,7 @@ func get_start_nodes() -> Array[MapNodeData]:
 	return result
 
 
-## Sets every node's [member MapNodeData.level] to its column: 1 for start nodes,
+## Sets every node's [member MapNodeData.level] to its row on the map: 1 for start nodes,
 ## otherwise one more than the deepest node leading to it. Nodes that cannot be
 ## ordered (on or behind a loop, or unreachable) end with an unfinished level;
 ## [method validate] reports the map as broken in that case.

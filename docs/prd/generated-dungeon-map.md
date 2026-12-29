@@ -11,6 +11,7 @@ lifecycle: approved
 owner: []
 decisions:
   - dungeon-maps-are-generated-from-the-run-seed
+  - the-dungeon-map-runs-top-to-bottom-and-scrolls
 ---
 
 # Generated dungeon map
@@ -47,7 +48,8 @@ run walks the same graph with the same perks in the same places, so the choices 
   rows (width, perk share), split / merge / straight weights, the kind weights, the rules, the retries, the edge and final node
   templates, the combat and perk recipes and the reward pool.
 - FR-8 The whole map is known from the first room (the overview map shows every node and link), as today. Node positions are laid
-  out by the generator (columns by level, nodes of a level spread down the map area).
+  out by the generator, one row per level from top to bottom, the nodes of a level spread across. Two to three levels show at a
+  time and the map scrolls (ADR `the-dungeon-map-runs-top-to-bottom-and-scrolls`).
 - FR-9 A saved run stores the settings fingerprint with the run seed; a changed fingerprint drops the run like a changed room library.
 - FR-10 The hand-authored map scene, `DungeonLayout` and `MapMarker`, and the per-node encounter and well fields that no room reads
   (`guard_encounters`, `optional_encounters`, `well_spot`, the override path of `RoomWorld`) are removed: the hand-made rooms carry
