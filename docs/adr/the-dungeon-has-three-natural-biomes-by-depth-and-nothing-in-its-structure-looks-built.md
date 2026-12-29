@@ -15,7 +15,7 @@ deciders: []
 
 ## Status
 
-Accepted. Built by Trello #138 for every room at once. There is no test room (its card, #151, is part of #138): the concept
+Accepted and built for every room (Trello #138; how: [the dungeon look](the-dungeon-look-is-one-biome-resource-per-depth-drawn-as-flat-unlit-cut-outs.md)). There is no test room (its card, #151, is part of #138): the concept
 art is the approval (owner, 2026-12-28).
 
 ## Context
@@ -58,8 +58,5 @@ wants the direction of Cult of the Lamb (flat drawings, dense scenery) and a dun
   light and fog: today's are made for darkness.
 - The sunlit floor gets four new mossy tiles. The owner's 12 tiles stay: earth in the forest, dark grey and pale blue in
   the caves.
-- When it is built, an ADR about how it is built replaces
-  [the inner walls and giant pillars](inner-walls-are-flat-drawn-pieces-and-big-blocks-are-giant-pillars-that-turn-see-through.md).
-  Until then that one describes the game.
 - Rejected: a test room first; a painted sky, a painted misty valley and flat background silhouettes; biomes by path (less sense of a descent); an early room of a later biome; walls of gravestones and stakes (they
   look built, so they are decoration).

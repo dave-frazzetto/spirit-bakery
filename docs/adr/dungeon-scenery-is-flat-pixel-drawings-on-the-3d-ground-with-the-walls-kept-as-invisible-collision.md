@@ -15,7 +15,8 @@ deciders: []
 
 ## Status
 
-Accepted
+Accepted, amended by [the dungeon look](the-dungeon-look-is-one-biome-resource-per-depth-drawn-as-flat-unlit-cut-outs.md)
+(end of the Decision).
 
 ## Context
 
@@ -36,7 +37,7 @@ Compatibility, on the desktop and on phones.
   never saved. Tunables: `EdgeFogSettings` (`data/dungeon/scenery/edge_fog_settings.tres`).
 - **Inner walls stay drawn** as low masonry (`EdgeFogSettings.inner_wall_color`): pillars and the walls between two
   joined sections. A fog band there would read as a gap in a floor that is whole.
-  Amended: they are now [flat drawn pieces, the big blocks giant pillars](inner-walls-are-flat-drawn-pieces-and-big-blocks-are-giant-pillars-that-turn-see-through.md); `inner_wall_color` is gone.
+  Amended (below); `inner_wall_color` is gone.
 - **Gates replace the door boxes.** `GateView` draws the gate from the front, closed and open (amended: the side and low
   views are gone, [every door faces the camera](dungeon-doors-stand-on-the-far-wall-and-face-the-camera.md)).
   `ExitDoor`'s body, trigger, icon and guard logic are unchanged; an unused door slot is fogged over like the wall round it.
@@ -60,6 +61,11 @@ Compatibility, on the desktop and on phones.
   `tools/art/art_report.gd` lists every drawing with its size, file and property. A drawing is never rescaled
   (base floor tiles excepted).
 - New textures import without VRAM compression on first 3D use (`importer_defaults/texture` in `project.godot`).
+
+**Amended** by [the dungeon look](the-dungeon-look-is-one-biome-resource-per-depth-drawn-as-flat-unlit-cut-outs.md): each biome has its
+own floor, gates, walls and fog. Fog lies only over the far edge and unused doors; the far edge also gets a row of low walls,
+the near and side edges hang down. Inner walls are cut-outs and columns, not masonry. Floor and gates are unlit; `own_light`,
+the plank overlay and the old edge lip are gone, patches of other ground and light shafts are new.
 
 ## Consequences
 

@@ -1,7 +1,7 @@
 ---
 type: Architecture Decision Record
 title: Dungeon art on the platform is flat unlit pixel sprites in the 3D world
-description: 'The art rules of the 2.5D dungeon: flat unlit pixel sprites on the platform, light painted from the top left, no mirroring once each side is drawn, glows are sprites, characters never tinted, doors face the camera; background, cliff, fog, mist, specks and all lights are exempt until a later pass.'
+description: 'The art rules of the 2.5D dungeon: flat unlit pixel sprites on the platform, light painted from the top left, no mirroring once each side is drawn, glows are sprites, characters never tinted, doors face the camera; background, cliff, fog, mist, specks and all lights are exempt.'
 tags: []
 generated:
   by: arkouda/0.8.0
@@ -41,14 +41,12 @@ The rules for art on the platform (floor, walls, gates, props, gathering spots, 
 32 pixels per metre, nearest filtering, no rescaling and the one palette hold as before
 ([dungeon scenery](dungeon-scenery-is-flat-pixel-drawings-on-the-3d-ground-with-the-walls-kept-as-invisible-collision.md)).
 
-**Exempt until a later pass:** the abyss background, the cliff under the floor, the edge fog, the fight mist, the drifting
-specks and all lights. They keep their shaders, meshes and lights, and work on the platform leaves them alone.
+**Exempt:** the 3D abyss background, the cliff under the floor, the edge fog, the fight mist, the drifting specks and all
+lights keep their shaders and meshes. Their colours follow the biome ([the dungeon look](the-dungeon-look-is-one-biome-resource-per-depth-drawn-as-flat-unlit-cut-outs.md)).
 
 ## Consequences
 
-- New platform art follows the rules from now on. What is older is brought over by the next slices of #130: the gate and
-  floor shaders are still lit by the room, and some props still carry a light. The inner walls are
-  [done](inner-walls-are-flat-drawn-pieces-and-big-blocks-are-giant-pillars-that-turn-see-through.md).
+- All platform art follows the rules. Some props still carry a light, for the cave rock only.
 - Rule 6 is enforced by code (lint, plan check, layout check). The others are checked by looking at screenshots; the palette
   by `tools/art/art_report.gd`.
 - Supersedes "standing scenery is lit" and the mirrored side gate of the dungeon scenery ADR.

@@ -1,0 +1,64 @@
+---
+type: Architecture Decision Record
+title: The dungeon look is one biome resource per depth, drawn as flat unlit cut-outs over the invisible walls
+description: 'How the dungeon look is built: RoomWorld picks a DungeonBiome from the map node at every load and never saves it; platform drawings are unlit cut-outs over the undrawn collision walls, giant columns face the screen, infected versions are picked by place, decorations leave in fights, pale fog replaces a painted background, and the boss''s dark is a uniform that pulls back.'
+tags: []
+generated:
+  by: arkouda/0.8.0
+  at: 2026-12-29T00:24:45Z
+status: stable
+lifecycle: accepted
+deciders: []
+---
+
+# The dungeon look is one biome resource per depth, drawn as flat unlit cut-outs over the invisible walls
+
+## Status
+
+Accepted. Builds [the three biomes](the-dungeon-has-three-natural-biomes-by-depth-and-nothing-in-its-structure-looks-built.md)
+(Trello #138). Supersedes [the inner walls and giant pillars](inner-walls-are-flat-drawn-pieces-and-big-blocks-are-giant-pillars-that-turn-see-through.md);
+its see-through rule lives on here.
+
+## Context
+
+Every room had one dark look, box-shaped wall pieces and square pillars. The owner wants three natural zones of flat drawings
+in the 2.5D world, more dressing, a readable fight, and today's 3D abyss as the background. Sections, saved runs,
+collision and the sims must not notice.
+
+## Decision
+
+- **A biome is one resource.** `DungeonBiome` (`data/dungeon/biomes/`) names everything that makes a room look different:
+  abyss look, floor and edge, edge fog, walls and columns, gates, clusters, corner shapes, birds, brightness, the
+  parasite's shares. `DungeonBiomes` picks it from the map node (level, or the final room) at every room load. It is never in a
+  plan, a recipe or a save, so seeds, saved runs and sections are untouched.
+- **Dressing parts.** `RoomWorld` hands one `SceneryContext` to small nodes (`FloorEdge`, `ClusterField`, `BiomeAir`,
+  `ForegroundShapes`, `BossGloom`), each with `build`, `clear` and `warm_up`. What goes where comes from node-free, seeded plans.
+- **Unlit cut-outs over the invisible walls.** `WallBlock`s stay the undrawn collision. Floor, walls and gates are unlit and
+  dimmed only by a brightness (biome times room). Low walls are rows of upright pieces, one per 0.5 m along z; the far edge
+  of the floor gets a row, the near and side edges hang down and end in a ragged lip that is only to look at.
+- **Columns face the screen.** A giant column is a foot, stacked shafts and a second trunk, turned to the screen about its foot,
+  so it stands straight up in every camera. Its collision is a cylinder inside the block's square.
+- **See-through.** Stretches of low wall and whole columns, foot included, fade while they hide the witch, a fighter or a near
+  enemy, spot, feature or door (`SeeThroughRule`, `PillarSight` with its own fader). In a fight a column in the way leaves
+  completely.
+- **Infected versions.** A `SceneryArt` holds a clean, a light and a heavy drawing of one size. `InfectionPick` chooses by place,
+  seed and the biome's shares, more heavy ones towards the boss; a missing version shows the clean one.
+- **Decorations leave in fights.** Whatever is in the group `fight_decor` fades to nothing with its shadow and glow, in every
+  formation, and comes back. A new decoration only joins the group; collision stays, walk-in finds excepted.
+- **Fog, not a painted background.** Forest and caves keep the dark 3D abyss. The sunlit depths and the boss room are the same
+  cave in pale fog, its rock unlit and vague; birds are faint shapes in it.
+- **The boss's dark is a uniform.** Lights cannot darken unlit art, so `BossGloom` darkens floor, gates, walls and the void
+  round the boss in hard ragged steps, never characters or decorations. Beating him pulls it back; a resumed room reads the
+  saved defeated list.
+- **Drawings come from builders** in `tools/art/scenery/`, checked by `check_scenery.gd` and replaceable one file at a time.
+
+## Consequences
+
+- A designer retunes or adds a zone in the Inspector, without touching a section. A new section wall stays a multiple of 0.5 m.
+- A room is built in one frame, so drawings, tile arrays and sheets are kept between rooms (dungeon README, "Room load time").
+  In headless Chrome rooms load about as fast as before, with 15 to 20 draw calls more; no phone was measured.
+- Two brightness worlds: glow is off in the pale rooms, so first use is warmed up with and without it.
+- Walls and columns darken one drawing at a time in the boss room, the floor per pixel.
+- Rejected: storing the biome in the plan (old runs would break); a painted sky, valley or silhouettes (owner); columns leaning
+  like the other drawings (30 m of shaft would lean far back); half-faded columns in fights (two trunks read as a lattice); a
+  test room first.

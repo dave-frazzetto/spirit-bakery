@@ -46,6 +46,10 @@ The owner accepts one long first loading (up to about 20 seconds) if the game th
 - Music and loops use `playback_type` Stream (`FightMusic`, the reveal's ambient), as Pastry Time already does.
 - Skipped when instant or headless, with no extra frame: tests and sims run as before.
 
+**Amended** by [the dungeon look](the-dungeon-look-is-one-biome-resource-per-depth-drawn-as-flat-unlit-cut-outs.md): rooms differ in light
+and glow, and each mix is another shader, so the room's effects are drawn with and without a lamp and with and without glow,
+for every biome in the first room.
+
 Rejected: background loading (`load_threaded_request` runs on the main thread in a build without threads), and drawing
 the dungeon's effects at launch too (their shader variants depend on the room's lights and fog).
 

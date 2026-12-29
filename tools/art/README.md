@@ -37,6 +37,7 @@ $GODOT --headless --path . -s tools/art/art_report.gd                # everythin
 The dungeon's scenery is read from the biomes (`data/dungeon/biomes`): GROUP names the biomes that use a piece, an empty slot is
 `missing` with size `any`, and `_infected_1` / `_infected_2` get a row once the clean drawing is set. Gathering spots, the well
 and the features of perk rooms are listed too; a new property of `DungeonBiome` with drawings joins `BIOME_ART`.
+An optional slot may stay empty (the boss's and the sunlit depths' `column_shaft_knot`, the boss's `stones`).
 
 Under the table it warns about a wrong size and colours outside the palette. It needs the real files: after a fresh
 clone run `git lfs pull`.

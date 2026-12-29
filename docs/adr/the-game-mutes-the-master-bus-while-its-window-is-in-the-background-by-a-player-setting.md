@@ -11,7 +11,7 @@ lifecycle: accepted
 deciders: []
 ---
 
-# The game mutes the Master bus while its window is in the background
+# The game mutes the Master bus while its window is in the background, by a player setting that defaults to on
 
 ## Status
 

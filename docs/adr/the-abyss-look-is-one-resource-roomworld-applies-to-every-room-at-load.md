@@ -58,14 +58,19 @@ matter on phones.
 **Amended** by
 [dungeon scenery is flat drawings](dungeon-scenery-is-flat-pixel-drawings-on-the-3d-ground-with-the-walls-kept-as-invisible-collision.md):
 walls are no longer turned to masonry (`wall_color` is removed); edge walls are not drawn and fog lies over them; inner walls are
-[flat drawn pieces and giant pillars](inner-walls-are-flat-drawn-pieces-and-big-blocks-are-giant-pillars-that-turn-see-through.md).
+[flat cut-outs](the-dungeon-look-is-one-biome-resource-per-depth-drawn-as-flat-unlit-cut-outs.md).
 
 **Amended** by [glows are sprites](glows-are-stepped-additive-sprites-that-skip-shielded-drawings.md): what the player sees glowing round a prop is a
 `GlowSprite` (`CosmeticProp.glow`), on every lamp; the prop lights and their cap stay for the cave rock.
 
+**Amended** by [the dungeon look](the-dungeon-look-is-one-biome-resource-per-depth-drawn-as-flat-unlit-cut-outs.md): the look belongs to
+the biome. `abyss_look.tres` is the forest's and the caves'; the sunlit depths and the boss room have their own
+(`data/dungeon/biomes/*_look.tres`), pale fog with unlit rock (`cave_haze`), so `RoomWorld` applies light, fog, glow and
+vignette at every room load, not once in `_ready`. The flagstones show only where a biome has no floor drawings.
+
 ## Consequences
 
-- The whole abyss is retuned from one file in the Inspector, without touching a section. A new section gets the look
+- An abyss is retuned from one file in the Inspector, without touching a section. A new section gets the look
   for free.
 - Nothing here changes plans, fights, collisions or saves. The cave has no collision and is rebuilt identically from
   the floor's shape on Continue.

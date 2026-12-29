@@ -46,10 +46,10 @@ a door's gate drawing fades when it hides an actor; the door's map icon and the 
 do. Edge walls are no longer drawn, so they are not fade units; inner walls still are.
 
 **Amended** (Trello #138, owner decision): in a fight of any formation every decoration (group `fight_decor`: props, gathering
-spots, the room's feature, the well, clusters, foreground) and every bystander enemy leaves completely, with its glow, and
+spots, the room's feature, the well, clusters, finds, foreground, the icon on a gate) and every bystander enemy leaves completely, with its glow, and
 comes back afterwards. Only walls and gates still fade because they hide an actor.
-[Giant pillars](inner-walls-are-flat-drawn-pieces-and-big-blocks-are-giant-pillars-that-turn-see-through.md)
-turn see-through in every formation, and while exploring.
+[Low walls and giant columns](the-dungeon-look-is-one-biome-resource-per-depth-drawn-as-flat-unlit-cut-outs.md)
+turn see-through in every formation, and while exploring; a column in the way of a fight leaves completely.
 
 ## Consequences
 

@@ -64,14 +64,14 @@ pentagram once the boss is beaten, Obi blue for soul flames and mushrooms, green
 (ADR `glows-are-stepped-additive-sprites-that-skip-shielded-drawings`; a new character sets `glow_proof`); never tint
 a character to fit a room. Every door stands on the far wall and faces the camera (ADR
 `dungeon-doors-stand-on-the-far-wall-and-face-the-camera`; `SectionLint`, `RoomPlanCheck` and `RoomLayoutCheck` reject
-any other). Exempt in the forest and caves: the cliff under the floor, the fight mist and all lights; the edge fog and
-whatever the sunlit depths need (fog, light, cliff colours) are in scope. The 3D abyss background stays in every biome.
+any other). Exempt: the 3D abyss background, the cliff under the floor, the fogs, the fight mist, the specks and all lights;
+their colours are the biome's.
 
 ### The three biomes
 
-ADR `the-dungeon-has-three-natural-biomes-by-depth-and-nothing-in-its-structure-looks-built`. Being built (Trello #138); the
-concept art is the approval. The biome goes strictly by map level: a campfire on level 5 stands in the caves. The prologue
-room is the forest, darker.
+ADR `the-dungeon-has-three-natural-biomes-by-depth-and-nothing-in-its-structure-looks-built`. Built; how:
+ADR `the-dungeon-look-is-one-biome-resource-per-depth-drawn-as-flat-unlit-cut-outs`. The biome goes
+strictly by map level: a campfire on level 5 stands in the caves. The prologue room is the forest, darker.
 
 **Nothing in the structure looks built by humans:** floor, walls, columns, edges and gates are natural. What people or
 spirits made is only decoration or something you find. No Japanese shrine look (no torii, jizo, fox statue, paper lantern).
@@ -79,7 +79,7 @@ spirits made is only decoration or something you find. No Japanese shrine look (
 | | Sunken forest (rooms 1-3) | Caves (4-5) | Sunlit depths (6-7) |
 | --- | --- | --- | --- |
 | What it is | a dead forest swallowed up by the earth | made by people going through | enormous and open, sunlit though underground, pale fog all round |
-| Floor | earth tiles | dark grey and pale blue tiles | mossy tiles (to draw) |
+| Floor | earth tiles | dark grey and pale blue tiles | mossy tiles |
 | Low walls | roots, stumps, thorns | jagged rocks | mossy boulders, tall grass |
 | Giant columns | dead trunks with roots | rock pillars | giant living roots, overgrown rock |
 | Gate, closed / open | knotted roots / pulled apart | boulder / rolled aside | curtain of vines / drawn back, daylight behind |
@@ -94,7 +94,8 @@ Everywhere: bone pile, offering bowl, candles, soul flames, glow mushrooms (no m
   the camera they stand one every half metre and overlap. The far floor edge gets a low row; near and side edges are open
   with hanging pieces. A low wall turns see-through while exploring when it hides the witch, an enemy, a spot or a door.
 - **Columns are round,** never square: a flat drawing with curved shading (light on the left, dark on the right, no hard
-  corner line), a curved foot with roots or rubble round it, and a second drawing just behind it.
+  corner line), a curved foot with roots or rubble round it, and a second drawing just behind it. The game turns them to
+  the screen, so they stand straight up in every camera.
 - **Gates** open by themselves once their guard is beaten, glow yellow when open, and keep a clear spot at the witch's
   height for the icon of what comes next.
 - **Lit lanterns and candles** stand near the exits: the remains of lit paths show the way.
@@ -108,10 +109,10 @@ Everywhere: bone pile, offering bowl, candles, soul flames, glow mushrooms (no m
   sunlit depths wrap it in pale bright fog, so at most a vague shape shows. Birds only there, faint shapes gliding through
   the fog. The fight mist stays, in the biome's fog colour.
 - **Foreground:** close to the camera a few dark, plain shapes (grass, rock, a trunk) cover the screen's corners, never the
-  witch or anything to find.
+  witch or anything to find. None at the bottom right: the buttons are there.
 - **Fights:** every decoration fades out completely, with its shadow and glow, and comes back afterwards, as do the enemies
-  not in the fight (props, clusters, finds, foreground, spots, edge plants, standing growths, campfire and other room
-  features). Floor, edge, background, low walls, columns, gates, pentagram and flat growths stay.
+  not in the fight (props, clusters, finds, foreground, spots, edge plants, standing growths, gate icons, campfire and other
+  room features). Floor, edge, background, low walls, columns, gates, pentagram and flat growths stay.
 - **Infected pieces:** every piece of `pieces.png` has a clean drawing, `_infected_1` (a few red veins, one small growth)
   and `_infected_2` (red over a good part, thick growths, now and then a yellow slit eye): a red layer over the clean
   drawing, hard edges, same size and footprint. Mixed by seed, rare in the forest up to most in the boss room, thickest
@@ -128,17 +129,27 @@ set, and whose it is.
 
 | Kind | Size | Where | Goes into the game |
 | --- | --- | --- | --- |
-| Floor tile, lip, overlay | 32x32; tiles repeat with no seam | `assets/art/dungeon/floor/` | `texture` of its `SceneryArt` |
-| Low wall piece, giant column (foot, repeating shaft, back) | see the report | `assets/art/dungeon/walls/` | `texture` of its `SceneryArt` |
-| Gate | see the report | `assets/art/dungeon/gates/` | `texture` of its `SceneryArt` |
+| Floor tile, patch, overlay | 32x32; tiles and patches repeat with no seam | `assets/art/dungeon/floor/` | its `SceneryArt` |
+| Hanging floor edge | 32 wide, 24-48 high | `assets/art/dungeon/floor/` | its `SceneryArt` |
+| Low wall piece | 50-54 wide, narrow 28, 22-34 high | `assets/art/dungeon/walls/` | its `SceneryArt` |
+| Giant column | foot 48-52 x 24-30, repeating shaft and back 26-28 x 64; wide: foot 68x34, shaft 40x64 | `assets/art/dungeon/walls/` | its `SceneryArt` |
+| Gate, closed and open | 72-76 x 64-68, the caves' open one 96x64 | `assets/art/dungeon/gates/` | its `SceneryArt` |
+| Cluster, edge plant or stone | 12-20 wide, at most 12 high (edge: 14) | `assets/art/dungeon/{clusters,props}/` | its `SceneryArt` |
+| Walk-in find piece | see the report | `assets/art/dungeon/finds/` | its `SceneryArt` |
+| Corner shape | 96-160 x 96-128, shown at 2 screen pixels per pixel | `assets/art/dungeon/foreground/` | its `SceneryArt` |
+| Boss growth | flat mass 128x88, long roots up to 160x48 or 64x128 (cut end = `anchor_px`), standing 32-46 x 28-36 | `assets/art/dungeon/{floor,props}/` | its `SceneryArt` |
+| Bird | 48x28, 4 frames, one drawing per direction | `assets/art/dungeon/birds/` | its `SceneryArt` |
+| Ground shadow | 16x6, 24x8, 32x12, 56x18, 80x24 | `assets/art/dungeon/shadows/` | `core/world/ground_shadow.gd` |
 | Glow | see the report; a strip of frames, small to large | `assets/art/dungeon/glow/` | `halo` / `pool` of its `GlowLook` |
-| Dungeon prop | see the report (width and height in metres x 32) | `assets/art/dungeon/props/` | `texture` of its `CosmeticProp` |
-| Other thing in a room | its block in metres x 32, settled to whole pixels first | `assets/art/dungeon/<kind>/` | its scene |
+| Dungeon prop | see the report | `assets/art/dungeon/props/` | `art` of its `CosmeticProp` |
+| Gathering spot, room feature | see the report | `assets/art/dungeon/{spots,features}/` | its scene |
 | Walking character | 24x32, feet on the bottom row | `assets/art/characters/<id>/` | `tools/art/character_frames` |
 | Enemy | its own, feet on the bottom row, facing left | `assets/art/enemies/<id>/<id>.pxo` | `tools/art/character_frames` |
 | Portrait | 64x80 | `assets/art/characters/<id>/portraits/` | the character's `.dch` |
 | Ingredient, pastry, drink, status icon | 128x128 | `assets/art/<kind>/` | the resource's icon |
 
+- A `SceneryArt` takes three files of one size: `texture`, `infected_1`, `infected_2` (how to draw them all by script:
+  `tools/art/README.md`). The owner's floor tiles, boss growths, birds and shadows have only the clean one.
 - An enemy needs the tags `idle`, `attack`, `hit` and `death`; a character `idle` and `walk`. See
   `tools/art/character_frames/README.md`. Its `frames/` folders are generated: never draw there.
 - Keep the `.pxo` beside its PNG. PNGs under `assets/` go through Git LFS (`git lfs status` before committing).

@@ -1,6 +1,6 @@
 class_name SeeThroughSettings
 extends Resource
-## When a giant pillar of the dungeon turns see-through, and how much. Its foot always stays solid.
+## When a low wall or giant column of the dungeon turns see-through, and how much.
 
 ## How solid a see-through pillar still is (0 = gone, 1 = solid).
 @export_range(0.0, 1.0, 0.01) var alpha: float = 0.22

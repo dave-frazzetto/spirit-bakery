@@ -11,10 +11,12 @@ swaps rooms inside itself and talks to the world only through `RoomWorld`. Decis
 
 - Scene ids (`SceneRouter.SCENES`): `dungeon`, `prologue`.
 - `run/`: the `DungeonRun` host; it owns `RunState` for the whole run and swaps 3D rooms inside itself.
-- `world/`: `RoomWorld`, enemies, gathering spots, doors, pentagram, centrepieces and the flat scenery (`EdgeFog`,
-  `GateView`, `FloorDressing`, `SceneryLook`).
+- `world/`: `RoomWorld`, enemies, gathering spots, doors, pentagram, centrepieces, walk-in finds and the flat scenery
+  (`FloorDressing`, `FloorEdge`, `InnerWalls`, `GateView`, `EdgeFog`, `ClusterField`, `BiomeAir`, `ForegroundShapes`,
+  `BossGloom`, `SceneryLook`).
 - `logic/` (node-free): `RoomRules`, `GatherSpotState`, `RewardGenerator`, `RunState`, `ShopSession`, `RunSave`.
-- `data_types/`: `SceneryArt`, `EdgeFogSettings`, `GateSet`, `FloorTileSet`, `FloorTileGroup` and the other settings types.
+- `data_types/`: `DungeonBiome` and what it names (`AbyssLook`, `FloorTileSet`, `InnerWallSet`, `GateSet`, `ClusterSet`,
+  `EdgeFogSettings`, `BossRoomSettings`), `SceneryArt`, `FindData` and the other settings types.
 - `perks/`: campfire, cauldron, altar and shop overlays. `ui/`: HUD, read-only overview map, `LevelReveal` with the reward
   picker and its `RewardCard`s, `BoneBurst`.
 - Fights in the world: `FightFader`, `FightOcclusion`, `AbyssBackdrop`, `BadgeSlide` / `BadgeSlider` (sections below).
@@ -71,6 +73,9 @@ overview and spawn screenshots.
 
 ## Biomes
 
+ADR `the-dungeon-look-is-one-biome-resource-per-depth-drawn-as-flat-unlit-cut-outs` (how
+it is built); the art direction is in `.claude/rules/art.md`.
+
 How a room looks is its **biome** (`DungeonBiome`, `data/dungeon/biomes/{forest,caves,sunlit,boss}.tres`): the abyss look, floor
 tiles and edge, edge fog, low walls and columns, gates, clusters, foreground shapes, birds, brightness and the parasite's
 share. The list is `RoomWorld.biomes`; `logic/DungeonBiomes` picks one from the map node when a room loads: by level (forest
@@ -83,7 +88,7 @@ stored in a plan, a recipe or a save. The low walls and columns are each biome's
   `infection_boss_radius`). Use `SceneryContext.infection_at(point)`, then `SceneryArt.texture_at(infection)`.
 - **Dressing parts.** Once a room stands, `RoomWorld` hands a `SceneryContext` (biome, seed, floors, walls, doors, spots, enemies,
   spawn, boss) to `BiomeAir`, `ForegroundShapes`, `ClusterField`, `FloorEdge` and `BossGloom` in `world/`: each has `build(context)`,
-  `clear()` and a static `warm_up(holder, at, facing)`. They are children of the world, not of the layout. `FloorEdge` is built ("The floor edge" below).
+  `clear()` and a static `warm_up(holder, at, facing)`. They are children of the world, not of the layout.
 - **Clusters** (`ClusterSet`, `logic/ClusterPlan`, `world/ClusterField`): grass, mushrooms, ferns, pebbles and roots at most
   12 px high, in seeded groups (more beside walls and the floor's edge), clear of doors, spawn, spots, enemies, props and
   features; no collision. One MultiMesh per drawing (its three infections side by side on one sheet) and one for the
@@ -172,16 +177,16 @@ biome's `floor_brightness` / `wall_brightness` times the room's (`RoomLayout`, t
 drawings under anything whose origin is at its foot; it stays on the ground while the thing hops, and hides and fades with
 it. The witch, Obi, enemies, gathering spots, props, the centrepiece and the well have one.
 
-**Low walls and giant columns** (ADR `inner-walls-are-flat-drawn-pieces-and-big-blocks-are-giant-pillars-that-turn-see-through`
-for the see-through rule; its box-shaped pieces are gone): every drawing is a flat cut-out facing the camera
+**Low walls and giant columns:** every drawing is a flat cut-out facing the camera
 (`world/InnerWalls`), laid out by the node-free `logic/InnerWallPlan`. A wall inside the room is a row of pieces along x
 (seeded variants, overlapping) and one narrow piece per 0.5 m along z; two walls back to back are one row; walls on the
 **far edge** of the floor get a row too (side and near edges stay open), with gaps at gates. A block 1.5 m or more wide
 and deep is a giant column: foot, shafts stacked on it to past the view, a second trunk behind, one infection for
 the whole column, and a round collision inside the block's square (the 2 m blocks take the wide drawings). A column is a
 screen-facing cut-out about its foot (the material's billboard), so it stands straight up in every camera and lies wholly at
-its foot's depth; what it hides is tested in the screen's axes (`SeeThroughRule`). In a depth fight a column that hides a
-fighter or stands between the camera and them (`column_fight_margin`) leaves completely, in both formations. The second
+its foot's depth; what it hides is tested in the screen's axes (`SeeThroughRule`). In a fight a column that hides a
+fighter leaves completely, in every formation; in a depth fight also one that stands between the camera and them
+(`column_fight_margin`). The second
 trunk is its own mesh and is hidden while the column is see-through (two drawings through each other read as a lattice).
 A set's `jitter_side`,
 `jitter_depth`, `sink_px`, `low_wall_brightness` and `shade_jitter` keep a row of low walls uneven. Stretches of
@@ -191,7 +196,7 @@ standing in front of the witch fades to `spot_alpha` while it covers her (`spot_
 its drawings and placement numbers in an `InnerWallSet` (`data/dungeon/scenery/*/*_walls.tres`).
 `tools/rooms/inner_walls_probe.gd` photographs them (`?part=rooms`, `walls`, `sight`, `fights`, `one`, `short`, `other`).
 
-The twelve floor tiles were retouched by hand. Whose each drawing is comes from `tools/art/claude_art.txt`, and how to swap
+The twelve stone and earth floor tiles are the owner's. Whose each drawing is comes from `tools/art/claude_art.txt`, and how to swap
 one is in [tools/art/README.md](../../tools/art/README.md). Every drawing uses only the palette
 `concept_art/color_palette/spirit-bakery.gpl` (the report warns otherwise).
 
@@ -200,26 +205,26 @@ To replace a drawing:
 1. List what is left, with each drawing's size, file and property:
    `$GODOT --headless --path . -s tools/art/art_report.gd -- --missing`
 2. Draw at 32 pixels per metre and save the PNG over the listed file (a `missing` one: at the listed path,
-   `assets/art/dungeon/{gates,floor,walls,props}/`).
+   under `assets/art/dungeon/`).
 3. Only for a `missing` one: set it as `texture` on the listed resource in the Inspector. No code.
 
 A drawing keeps its own pixel size (it is never scaled, floor tiles excepted). Art on the platform is a flat, unlit pixel sprite in the 3D
 world: light painted from the top left, no mirroring once each side is drawn, glows are sprites, characters never tinted
-to fit a room (ADR `dungeon-art-on-the-platform-is-flat-unlit-pixel-sprites-in-the-3d-world`, which also lists what is exempt
-and what is still to be brought over). `tools/rooms/dungeon_scenery_probe.gd`
-photographs the fog, the gates and the floor groups (tools/web_shots, `?part=room`, `edge`, `gates`, `floors`, `misc`).
+to fit a room (ADR `dungeon-art-on-the-platform-is-flat-unlit-pixel-sprites-in-the-3d-world`, which also lists what is exempt). `tools/rooms/dungeon_scenery_probe.gd`
+photographs it all (tools/web_shots, `?part=biomes&level=` 1, 2, 4, 6 or 7, `boss`, `room`, `edge`, `gates`, `gatefights`,
+`floors`, `one`, `misc`).
 
 **Glows** (ADR `glows-are-stepped-additive-sprites-that-skip-shielded-drawings`): a `GlowSprite` (`core/world`) with a `GlowLook` of
 `data/dungeon/scenery/glows/`: a halo, and a pool on the floor when `show_pool` is on. A prop takes its own from `CosmeticProp.glow`, the gates from their `GateSet`, the campfire, the cauldron and
 the pentagram from their scripts; the edge room's lamps carry theirs in the scene. Sprites with `glow_proof` (characters,
-lamps, centrepieces) are never tinted. Stand-in strips: `tools/art/build_glows.gd`. Screenshots: `tools/rooms/glow_probe.gd`
+lamps, centrepieces) are never tinted. The strips are drawn by `tools/art/build_glows.gd`. Screenshots: `tools/rooms/glow_probe.gd`
 (`?part=edge`, `rooms`, `final`, `prologue`, `home`).
 
 ## The dungeon map
 
 The map is generated, not authored (PRD `generated-dungeon-map`, ADR `dungeon-maps-are-generated-from-the-run-seed`): `DungeonRun` picks a seed when a run starts, `MapBuilder.build(settings, seed)` returns the `DungeonMapData` (a layered graph: the hand-made edge, 1 to 3 nodes per middle level, the stitched final room; every route the same length; 1 or 2 doors per room; a campfire before the final room, at most one shop and none on level 2 (`shop_from_level`, ADR `shops-never-stand-on-the-first-middle-level-of-the-map`), no perk twice in a row, siblings of a level differ), and `RunState.start` takes the same seed. Every number and rule is in `data/dungeon/map_generation_settings.tres` (`MapGenerationSettings`: rows by level in `MapStage`, weights, rules, the edge and final templates). `tools/rooms/map_report.gd -- [maps]` prints what it produces, `tools/rooms/shoot_map.tscn` photographs maps with the overview. The prologue is a one-node map built by `PrologueSettings.build_map()`. The payload key `DungeonRun.KEY_MAP_SEED` (debug, tests) generates the map from a given seed; the debug menu's Dungeon tab shows the seed.
 
-**The abyss look** (ADR `the-abyss-look-is-one-resource-roomworld-applies-to-every-room-at-load`): `data/dungeon/abyss_look.tres` (`AbyssLook`) is every number of how the abyss looks in the forest and the caves; the sunlit depths and the boss room have their own (`data/dungeon/biomes/*_look.tres`). `RoomWorld` applies the biome's on every room load: world light, depth fog, glow, moonlight and one vignette; floor-level ground patches turn to flagstones with moss (sections keep their plain pieces), walls are not drawn (see "Drawing the dungeon"), and `world/CaveBackdrop` builds the cavern round the floor (cliffs, spires kept low on the camera side, far walls, pit glows, blinking eyes, motes; one rock mesh). Cosmetic props carry a placeholder `color`, an optional `glow` and an optional light for the cave rock (`light_energy` > 0), capped per room by `max_prop_lights`. `tools/rooms/abyss_look_probe.gd` photographs the edge room, a stitched room and a fight (tools/web_shots).
+**The abyss look** (ADR `the-abyss-look-is-one-resource-roomworld-applies-to-every-room-at-load`): `data/dungeon/abyss_look.tres` (`AbyssLook`) is every number of how the abyss looks in the forest and the caves; the sunlit depths and the boss room have their own (`data/dungeon/biomes/*_look.tres`). `RoomWorld` applies the biome's on every room load: world light, depth fog, glow, moonlight and one vignette; floor-level ground patches turn to flagstones, seen only where a biome has no floor drawings, walls are not drawn (see "Drawing the dungeon"), and `world/CaveBackdrop` builds the cavern round the floor (cliffs, spires kept low on the camera side, far walls, pit glows, blinking eyes, motes; one rock mesh). Cosmetic props carry a placeholder `color`, an optional `glow` and an optional light for the cave rock (`light_energy` > 0), capped per room by `max_prop_lights`. `tools/rooms/abyss_look_probe.gd` photographs the edge room, a stitched room and a fight (tools/web_shots).
 
 **Map travel.** Walking through a door plays `ui/MapTravel` (state `TRAVEL`): the overview map covers the room, the witch's token hops along the line from the room she left to the next one, and the new room fades in. The run enters the node and the room loads only once the map covers the screen, so a save mid-trip sees a whole room. Any key, click or tap hurries it; timings are exports on `map_travel.tscn`. Instant runs (tests) and the prologue skip it. `tools/rooms/map_travel_probe.gd` photographs it (tools/web_shots).
 
@@ -372,9 +377,9 @@ formation each enemy group of the map gets, from 3 m south of it and from the ro
 
 Staged fights (`RoomWorld.frame_fight`) fade what is in the way, visually only (collision, monitoring and visibility never change; bystanders are inert anyway because `RoomWorld._step` runs only while exploring):
 
-- **Decorations** leave completely (`decor_alpha` 0, with their shadows, glows and lights) for the whole fight, in every formation: whatever is in the group `fight_decor` (`FightFader.DECOR_GROUP`) under the `RoomWorld`. In it: cosmetic props, the hand-placed billboards of the two unique rooms, `GatheringSpot`, `Centrepiece`, `SacrificialWell`, `ClusterField`, `ForegroundShapes`. **A new decoration puts its topmost node in the group** (in a scene file: `groups=["fight_decor"]`), its shadow and glow as children. Their collision stays, and formations keep avoiding it.
+- **Decorations** leave completely (`decor_alpha` 0, with their shadows, glows and lights) for the whole fight, in every formation: whatever is in the group `fight_decor` (`FightFader.DECOR_GROUP`) under the `RoomWorld`. In it: cosmetic props, the hand-placed billboards of the two unique rooms, `GatheringSpot`, `Centrepiece`, `SacrificialWell`, `WalkInFind`, `ClusterField`, `ForegroundShapes`, the edge plants, the boss's standing growths, a gate's icon. **A new decoration puts its topmost node in the group** (in a scene file: `groups=["fight_decor"]`), its shadow and glow as children. Their collision stays, and formations keep avoiding it (a walk-in find's boxes excepted).
 - **Bystander** enemy groups (every visible, undefeated `WorldEnemy` except the fight's own) fade to `bystander_alpha` (0) in every formation, also when nobody moves.
-- **Walls and gates** (a door's gate drawing, any other plain mesh or billboard outside the group) fade to `prop_alpha` only when they hide an actor, and only in a depth fight (the fallback camera is the one of exploring). The drawn low walls and giant columns are not among them: `PillarSight` fades them with a fader of its own, in every formation and while exploring. The floor, the edge and its fog, a door's map icon and the `Pentagram` never fade.
+- **Walls and gates** (a door's gate drawing, any other plain mesh or billboard outside the group) fade to `prop_alpha` only when they hide an actor, and only in a depth fight (the fallback camera is the one of exploring). The drawn low walls and giant columns are not among them: `PillarSight` fades them with a fader of its own, in every formation and while exploring. The floor, the edge and its fog, the `Pentagram` and the boss's flat growths never fade; a door's map icon leaves with the decorations.
 - **Occlusion** (`logic/fight_occlusion.gd`, node-free): a prop is tested in its own local space (oriented box, so a rotated wall is not an inflated world box); a hit counts only when the sight line enters the prop at least the actor's half width plus `occlusion_inflate` before the sample point; flat things (box lower than `occlusion_min_height`) and props an actor stands on or against never block; a prop must hide `occlusion_min_samples` of an actor's nine sample points; a broad phase drops far props. The camera set is the home pose, an approximate push-in pose per enemy and the victory pose (kicks ignored); the props and their boxes are cached per room (`RoomWorld.refresh_fade_cache()` forgets them). It is computed at staging and again after a spawn or death re-frame (depth fights only) (`WorldCombatStage.on_reframed`, which also un-fades walls that stopped blocking; decorations stay away).
 - **Fader** (`world/fight_fader.gd`): per-instance overrides only. A mesh with a `material_override` gets a duplicated `BaseMaterial3D` as its override; otherwise every surface gets a duplicated override; a `ShaderMaterial` override fades through its stand-in (`FADE_STAND_IN_META`) or through a copy with its own float uniform `fade` (1 = as drawn, 0 = gone), on meshes and MultiMeshes, and any other shader stays as it is until 0; sprites and labels get their `modulate` multiplied with `alpha_cut` disabled; lights their energy; 2D shapes (a `CanvasLayer` unit) their topmost `modulate`. At 0 the render layers of everything in the unit are off, so nothing is drawn, glow shields included; `visible` is never touched (a used-up spot stays hidden). Originals (including "no override") are put back exactly; a value someone else changed meanwhile is left alone; shared resources are never touched. Faded copies get a render priority by distance from the camera, and one tiny transparent mesh, sprite and label is drawn at room load (`FightFader.prewarm`) so the transparent shaders are compiled before the first fight.
 - **Backdrop** (`world/abyss_backdrop.gd`, `data/dungeon/abyss_backdrop_settings.tres`): up to four unshaded mist quads (north, west, east, optionally south) round the united ground patches, opaque at the bottom and clear at the top, a little lighter than the room's dark background so the low camera sees a haze on the far side and not a void. Shown only in a depth fight, so exploring and the shop front are unchanged. No fog, no depth of field: it works on the compatibility renderer and the web.

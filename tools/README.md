@@ -5,10 +5,13 @@ Art ownership and swapping a drawing: [art/README.md](art/README.md).
 
 ## Room probes
 
-- `rooms/dungeon_scenery_probe.gd` takes edge fog, gate and floor screenshots.
+- `rooms/dungeon_scenery_probe.gd` takes screenshots of the dungeon look: `?part=biomes&level=` 1, 2, 4, 6 or 7 (exploring
+  and both fight views, with draw calls), `?part=boss`, `edge`, `gates` and more (listed in its header).
+- `rooms/abyss_look_probe.gd` takes screenshots of the abyss round the rooms.
 - `rooms/glow_probe.gd` takes glow screenshots.
 - `rooms/build_sections.py` wrote the starter sections and recipes. Do not rerun it: it overwrites them.
-- `rooms/inner_walls_probe.gd` checks low walls and giant columns.
+- `rooms/inner_walls_probe.gd` takes screenshots of low walls and giant columns, see-through ones too.
+- `rooms/generation_report.gd` prints how rooms are generated and how often each walk-in find fits.
 - `rooms/platform_fx_probe.gd` takes screenshots of the platform's effects: gathering, or casts with `?part=casts`.
 
 ## Art builders and checks
