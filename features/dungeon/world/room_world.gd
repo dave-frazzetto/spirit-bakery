@@ -21,7 +21,7 @@ signal centrepiece_used(kind: MapNodeData.Kind)
 ## icons from the spot, see [method gather_screen_point]) or when a flush hands it over early ([param animated] false:
 ## a fight starts, exploring stops, the room is left, or the host flushes before a save).
 signal gathered(bundle: Dictionary[StringName, int], spot: GatheringSpot, animated: bool)
-## What the interact action would do right now changed: "gather", "use", "approach", or "" when nothing is in reach (the touch
+## What the interact action would do right now changed: "gather", "use", "talk", "approach", or "" when nothing is in reach (the touch
 ## controls show their interact button only while there is something to do).
 signal interaction_changed(verb: String)
 ## The witch approached the room's sacrificial well (interact in reach; also once it is spent).
@@ -231,7 +231,7 @@ func _physics_process(delta: float) -> void:
 		interaction_changed.emit(verb)
 
 
-## What the interact action would do right now ("gather", "use", or "" when nothing is in reach).
+## What the interact action would do right now ("gather", "use", "talk", "approach", or "" when nothing is in reach).
 func get_interaction() -> String:
 	return _shown_verb
 
@@ -1450,7 +1450,7 @@ func _check_interaction() -> void:
 		return
 	_prompt.visible = true
 	_prompt.global_position = best.global_position + Vector3(0, 2.0, 0.3)
-	_interaction_verb = "gather" if best is GatheringSpot else ("approach" if best is SacrificialWell else "use")
+	_interaction_verb = _verb_for(best)
 	# Touch mode has an on-screen button for the action, so the prompt names no key.
 	_prompt.text = _interaction_verb if InputMode.is_touch() else "E: " + _interaction_verb
 	if Input.is_action_just_pressed(&"interact"):
@@ -1460,6 +1460,17 @@ func _check_interaction() -> void:
 			approach_well()
 		else:
 			use_centrepiece()
+
+
+## The word of the prompt for [param target]: the shopkeeper is somebody to talk to, not a thing to use.
+func _verb_for(target: Node3D) -> String:
+	if target is GatheringSpot:
+		return "gather"
+	if target is SacrificialWell:
+		return "approach"
+	if (target as Centrepiece).kind == MapNodeData.Kind.SHOP:
+		return "talk"
+	return "use"
 
 
 #region Warm-up

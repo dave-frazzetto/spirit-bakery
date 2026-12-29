@@ -285,7 +285,7 @@ names a `StoryBeat.stage_prop`, and the host stages it where the guard stood (`w
 `room_entered` (after loading a room; in the prologue after the fall-in), `fight_starting` (after the camera frames a
 fight, before the banner), `fight_lost` (before the run ends; the default beat in slot `defeat_line` is `obi_defeat`) and
 `fight_won` (before bones and the level-up offers). The campfire announces `campfire_rested`, the shop `shop_opened` (the
-greeting beat is once per shop node per run). Beats live in `data/story` (designer guide `data/story/README.md`, ADR
+greeting beat is once per run; every later talk plays only "…"). Beats live in `data/story` (designer guide `data/story/README.md`, ADR
 `story-beats-selected-from-data-by-a-story-director`).
 
 ## Prologue
@@ -514,8 +514,10 @@ the heal flies as `ui/BloodDrops` into the HP bar. Tunables `data/dungeon/well_s
 
 The shop is map kind `SHOP` (`shop_room`: the blind spirit centrepiece, chains, blood). Its overlay `perks/shop.tscn`
 (`ShopScene`) runs `logic/shop_session.gd`: a stock drawn once per shop per run from the reward pool with the same depth curve (`ShopSession` takes the shop node's level), prices by
-rarity and an escalating removal price from `data/dungeon/shop_settings.tres`. It is never spent; the spirit greets
-once per shop per run (story beat `blind_spirit_shop`, trigger `shop_opened`, once per run per `node_id`). PRD `bone-shop`, ADR `bones-as-run-currency-and-shop-as-a-perk-node`.
+rarity and an escalating removal price from `data/dungeon/shop_settings.tres`. It is never spent. The prompt at
+the spirit says "talk". He greets once per run, not once per shop (story beat `blind_spirit_shop`, trigger
+`shop_opened`, slot `shop_talk`; the greeting also says what he trades), and every later talk in that run, at a second
+shop too, plays only "…" (`blind_spirit_silent`, lower priority). The panel opens with "…". PRD `bone-shop`, ADR `bones-as-run-currency-and-shop-as-a-perk-node`.
 
 ## Obi's stars in the run
 

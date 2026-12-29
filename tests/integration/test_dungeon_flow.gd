@@ -330,6 +330,11 @@ func test_the_shop_trades_bones_for_cards_and_never_runs_out() -> void:
 	assert_eq(GameState.deck, starting_deck, "persistent deck untouched")
 	assert_true(dungeon.get_world().use_centrepiece(), "the spirit can be visited again")
 	assert_not_null(dungeon.get_perk_overlay(), "the shop is never spent")
+	# He answers every talk, so the overlay is busy until his line has ended.
+	for i: int in 30:
+		if not dungeon.get_perk_overlay().is_busy():
+			break
+		await wait_process_frames(2)
 	dungeon.get_perk_overlay().leave()
 	await _wait_exploring(dungeon)
 
