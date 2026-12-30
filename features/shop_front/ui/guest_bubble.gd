@@ -3,7 +3,8 @@ extends SpeechBubble
 ## A seated cafe guest's order bubble (PRD cafe-and-popularity FR-17): one [BubbleItem] per thing the guest asks for
 ## (its icon and patience clock: a pastry, a drink or both) and a short line
 ## under them ("Thank you!", "Too slow..."). The host places it with [method SpeechBubble.point_at] like any speech
-## bubble and feeds the clocks every frame. Presentation only.
+## bubble and feeds the clocks every frame. A counter guest shows one too as it leaves: what it bought with a tick, or a
+## sold out pastry with a cross ([method show_counter_result]). Presentation only.
 
 ## The item row prefab.
 @export var item_scene: PackedScene
@@ -41,6 +42,15 @@ func set_item_patience(index: int, ratio: float, mark: PatienceClock.Mark) -> vo
 	var rows: Array[BubbleItem] = items()
 	if index >= 0 and index < rows.size():
 		rows[index].set_patience(ratio, mark)
+
+
+## A counter guest's result: [param item] bought (a tick), or nothing left to buy (the item greyed at x0, a cross).
+func show_counter_result(item: Resource, bought: bool) -> void:
+	var row: BubbleItem = await add_item(item)
+	if not bought:
+		row.set_sold_out()
+	row.set_patience(1.0, PatienceClock.Mark.CHECK if bought else PatienceClock.Mark.CROSS)
+	set_line("", SpeechBubble.Mood.HAPPY if bought else SpeechBubble.Mood.SAD)
 
 
 ## Pops the bubble in (call once it is in the tree).

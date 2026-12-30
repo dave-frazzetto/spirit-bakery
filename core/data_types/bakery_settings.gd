@@ -47,10 +47,15 @@ extends Resource
 @export_range(0, 100) var customers_per_session_base: int = 8
 ## Guests per session at popularity 100.
 @export_range(0, 100) var customers_per_session_max: int = 16
-## Seconds between arrivals at popularity 0.
+## Seconds between two counter guests at popularity 0 (the seated ones all come when the shop opens).
 @export_range(0.1, 120.0, 0.1) var arrival_interval_seconds_low: float = 14.0
-## Seconds between arrivals at popularity 100.
+## Seconds between two counter guests at popularity 100.
 @export_range(0.1, 120.0, 0.1) var arrival_interval_seconds_high: float = 6.0
+## Seconds the familiar takes for one counter guest (from the moment it is first in line). Keep guests x this well
+## under the shift clock: 12 guests x 6 s is 72 s.
+@export_range(0.0, 60.0, 0.5) var counter_serving_seconds: float = 6.0
+## Once the last seated guest has left: seconds between two counter guests, coming and served.
+@export_range(0.0, 20.0, 0.1) var counter_quick_seconds: float = 1.0
 
 @export_group("Guest mix")
 ## Relative weight of a guest asking for a pastry only.

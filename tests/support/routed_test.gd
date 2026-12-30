@@ -28,7 +28,8 @@ func after_each() -> void:
 
 ## The shop's onboarding counts as seen: Obi's tours would freeze the cafe until somebody clicks them away.
 func see_shop_onboarding() -> void:
-	for flag: StringName in [ShopOnboarding.OPEN_FLAG, ShopOnboarding.SERVE_FLAG, ShopOnboarding.SLEEP_FLAG]:
+	for flag: StringName in [ShopOnboarding.OPEN_FLAG, ShopOnboarding.SERVE_FLAG, ShopOnboarding.COUNTER_FLAG,
+			ShopOnboarding.SLEEP_FLAG]:
 		GameState.set_flag(flag)
 
 

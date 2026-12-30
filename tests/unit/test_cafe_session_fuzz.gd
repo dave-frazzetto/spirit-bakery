@@ -37,6 +37,8 @@ func _random_settings() -> BakerySettings:
 	s.customers_per_session_max = _rng.randi_range(0, 14)
 	s.arrival_interval_seconds_low = [0.0, 0.5, 3.0, 10.0][_rng.randi_range(0, 3)]
 	s.arrival_interval_seconds_high = [0.0, 0.5, 2.0][_rng.randi_range(0, 2)]
+	s.counter_serving_seconds = [0.0, 1.0, 6.0][_rng.randi_range(0, 2)]
+	s.counter_quick_seconds = [0.0, 1.0][_rng.randi_range(0, 1)]
 	s.cafe_shift_seconds = [0.0, 5.0, 60.0, 120.0][_rng.randi_range(0, 3)]
 	s.jinx_hate_chance = [0.0, 0.5, 1.0][_rng.randi_range(0, 2)]
 	s.guest_mix_pastry_only = _rng.randi_range(-1, 5)
@@ -80,6 +82,8 @@ class Tally:
 	var ended: int = 0
 	var taken: Dictionary[StringName, int] = {}
 	var guests_seen: Dictionary[int, bool] = {}
+	var seated: Dictionary[int, bool] = {}
+	var counter: Dictionary[int, bool] = {}
 
 
 func _absorb(t: Tally, events: Array[CafeSession.Event], session: CafeSession, seed_value: int, step: int) -> void:
@@ -95,7 +99,16 @@ func _absorb(t: Tally, events: Array[CafeSession.Event], session: CafeSession, s
 		else:
 			t.obols += e.obols
 		t.popularity += e.popularity_delta
-		if e.kind == E.BUBBLE_SERVED or e.kind == E.BUBBLE_FAILED:
+		if e.kind == E.GUEST_SAT:
+			t.seated[e.guest_id] = true
+		if e.kind == E.COUNTER_QUEUED:
+			t.counter[e.guest_id] = true
+		if e.kind == E.COUNTER_SOLD:
+			if e.jinxed or e.stock_taken != 1 or e.popularity_delta != 0 or e.obols != session.counter_price(e.recipe_id):
+				_problem(seed_value, step, "a counter sale is one plain pastry at the normal price, no popularity")
+			if not t.counter.has(e.guest_id):
+				_problem(seed_value, step, "guest %d bought at the counter without standing there" % e.guest_id)
+		if e.kind in [E.BUBBLE_SERVED, E.BUBBLE_FAILED, E.COUNTER_SOLD]:
 			t.taken[e.stock_id] = t.taken.get(e.stock_id, 0) + e.stock_taken
 		if e.kind == E.GUEST_ARRIVED:
 			t.guests_seen[e.guest_id] = true
@@ -128,15 +141,25 @@ func _check(session: CafeSession, t: Tally, start_stock: Dictionary[StringName, 
 		if g.state == CafeSession.GuestState.SEATED:
 			for b: CafeSession.Bubble in g.open_bubbles(CafeSession.ItemKind.PASTRY):
 				open_promises[b.id] = open_promises.get(b.id, 0) + 1
-	for g: CafeSession.Guest in session.queue():
-		if on_chairs.has(g.id):
-			_problem(seed_value, step, "guest %d both queued and seated" % g.id)
+	if t.seated.size() > maxi(session.seat_count(), 0):
+		_problem(seed_value, step, "%d guests sat on %d chairs: a chair was taken twice" % [t.seated.size(), session.seat_count()])
+	for g: CafeSession.Guest in session.counter_line():
+		if t.seated.has(g.id):
+			_problem(seed_value, step, "guest %d both at the counter and seated" % g.id)
 		if g.state != CafeSession.GuestState.QUEUED:
-			_problem(seed_value, step, "guest %d in queue with state %d" % [g.id, g.state])
+			_problem(seed_value, step, "guest %d in line with state %d" % [g.id, g.state])
 	# Promises match the open pastry bubbles.
 	for id: StringName in open_promises:
 		if session.promised(id) != open_promises[id]:
 			_problem(seed_value, step, "promised %s %d != open bubbles %d" % [id, session.promised(id), open_promises[id]])
+	# Every promised pastry can still be served from a tray or a hand: the counter never sold it.
+	for id: StringName in open_promises:
+		var there: int = session.stock_of(id) + session.jinxed_of(id)
+		for item: CafeSession.Item in session.held_items():
+			if item.kind == CafeSession.ItemKind.PASTRY and item.id == id:
+				there += 1
+		if there < open_promises[id]:
+			_problem(seed_value, step, "%d %s promised but only %d left" % [open_promises[id], id, there])
 	# Stock never negative and conserved: start (normal + jinxed) = both trays + held pastries + handed to guests.
 	var stock: Dictionary[StringName, int] = session.stock()
 	var jinxed: Dictionary[StringName, int] = session.jinxed_stock()
@@ -160,8 +183,8 @@ func _check(session: CafeSession, t: Tally, start_stock: Dictionary[StringName, 
 			_problem(seed_value, step, "stock of %s not conserved: %d != %d" % [id, now, start_stock.get(id, 0)])
 	# Obols and popularity match the events.
 	var summary: CafeSession.Summary = session.summary()
-	if summary.obols != t.obols:
-		_problem(seed_value, step, "summary obols %d != events %d" % [summary.obols, t.obols])
+	if summary.total_obols() != t.obols:
+		_problem(seed_value, step, "summary obols %d != events %d" % [summary.total_obols(), t.obols])
 	if session.popularity() - session.start_popularity() != t.popularity:
 		_problem(seed_value, step, "popularity moved %d, events say %d"
 				% [session.popularity() - session.start_popularity(), t.popularity])
@@ -173,7 +196,7 @@ func _check(session: CafeSession, t: Tally, start_stock: Dictionary[StringName, 
 		_problem(seed_value, step, "is_ended %s but %d SESSION_ENDED events" % [session.is_ended(), t.ended])
 	if session.is_ended() and session.is_holding():
 		_problem(seed_value, step, "ended with an item in hand")
-	if session.is_ended() and (not session.seated_guests().is_empty() or not session.queue().is_empty()):
+	if session.is_ended() and (not session.seated_guests().is_empty() or not session.counter_line().is_empty()):
 		_problem(seed_value, step, "ended with guests still in")
 
 
@@ -299,7 +322,8 @@ func test_random_sessions_keep_their_invariants() -> void:
 	for seed_value: int in SEEDS:
 		_play_one(seed_value + 1)
 	for kind: CafeSession.EventKind in [E.GUEST_SAT, E.BUBBLE_SERVED, E.BUBBLE_FAILED, E.BUBBLE_EXPIRED,
-			E.DELIVERY_REFUSED, E.GUEST_EATING, E.GUEST_LEFT, E.GUEST_TURNED_AWAY, E.PUT_BACK]:
+			E.DELIVERY_REFUSED, E.GUEST_EATING, E.GUEST_LEFT, E.GUEST_TURNED_AWAY, E.PUT_BACK,
+			E.COUNTER_QUEUED, E.COUNTER_SOLD, E.COUNTER_UNSOLD]:
 		assert_gt(_seen.get(kind, 0), 0, "the fuzz reached %s" % E.keys()[kind])
 	gut.p("events seen: %s" % str(_seen))
 	assert_eq(_problems, [] as Array[String], "invariants held over %d random sessions" % SEEDS)

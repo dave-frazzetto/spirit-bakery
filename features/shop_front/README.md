@@ -6,7 +6,7 @@ Rules for every feature are in [CLAUDE.md](../../CLAUDE.md), the shared loop in 
 ## The room
 
 - It is a walkable 2.5D shop room built from `core/world` pieces.
-- A big counter carries the shop sign, the sink and the espresso spot (`core/world/WorldSpot`s).
+- A big counter carries the shop sign (on its front, under the familiar's place), the sink and the espresso spot (`core/world/WorldSpot`s).
 - The counter has one `world/PastryTray` per pastry stack in stock (`world/CounterTrays`).
 - A tray shows the recipe icon piled by how many are left, and the exact count.
 - A jinxed stack has its own tray under red smoke.
@@ -25,10 +25,23 @@ Rules for every feature are in [CLAUDE.md](../../CLAUDE.md), the shared loop in 
 
 ### Guests
 
-- It handles guest arrivals, the FIFO seat queue, chairs, and bubbles with patience clocks.
+- It handles the seated guests, the counter's line, and bubbles with patience clocks.
+- One guest per chair sits, all at opening, and a freed chair stays free (`table_guests_total`).
+- The others buy at the counter (`counter_guests_total`).
 - The guest mix is pastry only, drink only or both.
-- A guest may ask for any pastry in stock and any unlocked drink.
+- A seated guest may ask for any pastry in stock and any unlocked drink.
 - `open_drink_bubbles` lists the oldest first.
+
+### The counter
+
+- ADR `guests-without-a-chair-buy-at-the-counter-from-the-familiar`.
+- The guests join a line (`counter_line`, `COUNTER_QUEUED`) as fast as `Popularity.arrival_interval_for` says.
+- The front one is served after `counter_serving_seconds`: `COUNTER_SOLD`, or `COUNTER_UNSOLD` with nothing left.
+- `counter_sellable` leaves out jinxed pastries and those a seated guest asked for.
+- `counter_choice` takes the kind with the most left; between equals the cheaper one, then book order.
+- A sale pays the walk-in price and moves no popularity.
+- `is_last_call`: every seated guest has left. Held items go back, `can_take` is false, and the line is served
+  `counter_quick_seconds` apart until the shift ends.
 
 ### Two hands
 
@@ -60,9 +73,11 @@ Rules for every feature are in [CLAUDE.md](../../CLAUDE.md), the shared loop in 
 ## The scene
 
 - The scene animates the session's events.
-- Guests (`world/Shopper`) stand in a seat queue inside the entrance.
-- They sit at the `world/CafeTable` seats, one `Marker3D` per chair.
-- Each has a `ui/GuestBubble`, with one `BubbleItem` per pastry or drink: an `ItemIcon`, no name, a `PatienceClock`.
+- Seated guests (`world/Shopper`) sit at the `world/CafeTable` seats, one `Marker3D` per chair.
+- Each seated guest has a `ui/GuestBubble`, with one `BubbleItem` per pastry or drink: an `ItemIcon`, no name, a `PatienceClock`.
+- Counter guests line up from the `CounterLineSpot` marker towards the entrance (`counter_line_step`).
+- They show a bubble only as they leave: the pastry with a tick, or a greyed one "x0" with a cross.
+- Obi hops to the `FamiliarPost` marker on top of the counter's left end at opening, and back to the witch when the shift ends.
 - Interact, or click, at a tray takes one pastry into a free hand.
 - With both hands full it puts one of that pastry back.
 - A pastry's jinxed stack is its own tray, so the player chooses which to serve (PRD `pastry-time-timing-bar` FR-13).
@@ -72,6 +87,7 @@ Rules for every feature are in [CLAUDE.md](../../CLAUDE.md), the shared loop in 
 - The HUD's small `ui/ShiftClock` shows the time left under Close shop.
 - Close shop, and the leave-through-the-door confirm (`ShopHud`), end the shift early.
 - Every session ends with `ui/SessionEndCard`, whose title says closed, closed early or time's up.
+- The card has a row for the tables (a table icon) and one for the counter (the `core/ui/FamiliarIcon`), then the total.
 
 ## Espresso (PRD FR-23..FR-27, stages 3 and 4: espresso and cappuccino)
 
@@ -119,11 +135,17 @@ Rules for every feature are in [CLAUDE.md](../../CLAUDE.md), the shared loop in 
 - A drink with other shots or milk cannot be served.
 - A drink nobody wants is poured away at the sink, or at the machine with both hands full.
 
+## Obi's first-time lines
+
+- `ShopOnboarding` parts, played by the `GuidedTour`: opening, serving, the counter (`shop_counter_tour`), sleep.
+- The counter's line plays once, when the first guest stands at the counter and Obi's post is on screen. On day 1 there
+  are as many chairs as guests, so it usually comes on a later day.
+
 ## Touch and test API
 
 - On touch the interact button names the action: open shop, take, put back, serve, espresso, pour away or kitchen.
 - The test API is `open_shop`, `step_session`, `pick_up`, `put_back`, `pour_away`, `use_tray`, `get_trays` /
   `tray_of`, `held_item_names`, `shift_clock_text`, `deliver_at`, `open_espresso`, `pick_ticket`,
-  `close_ticket_rail`, `close_shop` and `go_to_kitchen`.
+  `close_ticket_rail`, `close_shop`, `counter_line`, `get_familiar` and `go_to_kitchen`.
 - The overlay adds `EspressoGame.ticket_drink_id` and `ticket_patience`.
 - `tools/cafe/cafe_probe.gd` takes screenshots.

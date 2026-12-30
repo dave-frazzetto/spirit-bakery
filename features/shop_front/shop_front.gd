@@ -10,9 +10,10 @@ extends Node3D
 ## [method CafeBridge.start] that this scene drives with [method CafeSession.advance] every frame and the witch's
 ## commands. Every event the session returns is animated here and recorded into GameState with
 ## [method CafeBridge.apply_one] (the end event with the end card, everything else at once).
-## [br]Guests arrive from the first day: they stand in a
-## seat queue inside the entrance, walk to a free chair (a [CafeTable] seat), show an order bubble ([GuestBubble]:
-## the pastry's icon and a patience clock) and wait. The witch has two hands: at a tray (interact, or a click on it)
+## [br]Guests arrive from the first day: one per chair walks in at opening, sits down (a [CafeTable] seat), shows an
+## order bubble ([GuestBubble]: the pastry's icon and a patience clock) and waits. The other guests line up at the
+## counter's left end, where the familiar (Obi, the only one she has) stands behind the counter for the whole shift and
+## sells them a pastry each by himself; he follows her again once the shop closes. The witch has two hands: at a tray (interact, or a click on it)
 ## she takes one pastry into a free hand, right first; with both hands full the tray of a pastry she holds takes one
 ## back. What she carries floats at her right and left. At a table one interaction hands over everything she holds
 ## that the guest asked for; nothing fits and the guest shakes its head (nothing lost). The shift runs on a small clock
@@ -40,10 +41,8 @@ extends Node3D
 @export var bubble_scene: PackedScene
 ## The seated guest's order bubble prefab.
 @export var guest_bubble_scene: PackedScene
-## From one place in the guests' seat queue to the next one, in metres (the SeatQueueSpot marker is place 0).
-## Guests who arrive in the same moment (the room fills at once) wait in single file outside the door, this far apart.
+## Guests who arrive in the same moment (the chairs fill at once) wait in single file outside the door, this far apart.
 @export_range(0.0, 3.0, 0.05) var arrival_spacing: float = 0.8
-@export var seat_queue_step: Vector3 = Vector3(0, 0, -0.95)
 ## Metres above a spirit's head where its bubble's tail points.
 @export_range(0.0, 2.0, 0.05) var bubble_height: float = 0.25
 ## How far a seated guest's bubble leans away from its table neighbour's (share of the bubble's width).
@@ -59,17 +58,29 @@ extends Node3D
 ## Screen pixels round a tray's pile within which a click uses that tray (the witch must be in its reach).
 @export_range(0.0, 300.0, 1.0) var tray_click_radius_px: float = 70.0
 
+@export_group("Counter")
+## From one place in the counter's line to the next one, in metres (the CounterLineSpot marker is place 0).
+@export var counter_line_step: Vector3 = Vector3(0, 0, 0.85)
+## A served counter guest first steps aside by this much, so it does not walk back through the line.
+@export var counter_exit_step: Vector3 = Vector3(1.0, 0, 0.5)
+## Walking speed of the counter's guests once the last seated guest has left, times the normal one.
+@export_range(1.0, 6.0, 0.1) var last_call_walk_scale: float = 3.0
+
 @export_group("Tours")
 ## First visit with the shop ready to open.
 @export var open_tour: TourSteps = preload("res://data/bakery/shop_open_tour.tres")
 ## The first seated guest who wants a pastry.
 @export var serve_tour: TourSteps = preload("res://data/bakery/shop_serve_tour.tres")
+## The first guest at the counter.
+@export var counter_tour: TourSteps = preload("res://data/bakery/shop_counter_tour.tres")
 ## After the first session.
 @export var sleep_tour: TourSteps = preload("res://data/bakery/sleep_tour.tres")
 ## Size in metres of the box highlighted round the counter's trays, the sign and a guest's table.
 @export var trays_box: Vector3 = Vector3(4.6, 1.0, 1.0)
 @export var sign_box: Vector3 = Vector3(1.8, 0.8, 0.3)
 @export var table_box: Vector3 = Vector3(3.0, 2.0, 1.2)
+## The same round the familiar at his post.
+@export var familiar_box: Vector3 = Vector3(1.6, 0.8, 0.4)
 
 @export_group("Sign")
 @export var open_sign_text: String = "OPEN"
@@ -113,8 +124,8 @@ extends Node3D
 @export_group("Status")
 @export var ready_text: String = "Pastries ready: open the shop at the sign."
 @export var done_text: String = "Closed for today. Open again after tomorrow's Pastry Time."
-## {arrived}, {total}, {waiting}.
-@export var guests_status: String = "Guests: {arrived} / {total}    waiting for a chair: {waiting}"
+## {arrived}, {total}, {waiting} (in the counter's line).
+@export var guests_status: String = "Guests: {arrived} / {total}    at the counter: {waiting}"
 @export var last_orders_status: String = "Serving the last customers"
 
 @export_group("Speech bubbles")
@@ -155,7 +166,8 @@ class BubbleAnchor:
 @onready var _trays: CounterTrays = %Trays
 @onready var _sink_spot: WorldSpot = %SinkSpot
 @onready var _customers: Node3D = %Customers
-@onready var _seat_queue_spot: Marker3D = %SeatQueueSpot
+@onready var _counter_line_spot: Marker3D = %CounterLineSpot
+@onready var _familiar_post: Marker3D = %FamiliarPost
 @onready var _entrance_inside: Marker3D = %EntranceInside
 @onready var _entrance_outside: Marker3D = %EntranceOutside
 @onready var _witch_spawn: Marker3D = %WitchSpawn
@@ -170,8 +182,8 @@ class BubbleAnchor:
 ## Today's live session, null until the witch opens the shop.
 var session: CafeSession = null
 var _guests: Dictionary[int, GuestView] = {}
-## Guest ids standing in the seat queue, front first.
-var _seat_line: Array[int] = []
+## Guest ids standing in the counter's line, front first.
+var _counter_line: Array[int] = []
 ## Guests spawned by the current batch of events, to spread simultaneous arrivals along the approach to the door.
 var _arrivals_in_batch: int = 0
 ## Bubbles hanging over a spirit (see BubbleAnchor).
@@ -356,9 +368,20 @@ func guest_bubble(guest_id: int) -> GuestBubble:
 	return view.bubble if view != null and is_instance_valid(view.bubble) else null
 
 
-## Guests standing in the seat queue, front first (ids).
-func seat_line() -> Array[int]:
-	return _seat_line.duplicate()
+## Guests standing in the counter's line, front first (ids).
+func counter_line() -> Array[int]:
+	return _counter_line.duplicate()
+
+
+## Where guest [param guest_id] is walking to or stands, for tests (Vector3.INF when it is not in the room).
+func guest_destination(guest_id: int) -> Vector3:
+	var view: GuestView = _guests.get(guest_id, null)
+	return view.shopper.destination() if view != null and is_instance_valid(view.shopper) else Vector3.INF
+
+
+## The familiar: behind the counter while the shop is open, else at the witch's side.
+func get_familiar() -> WorldObi:
+	return _obi
 
 
 func is_end_card_shown() -> bool:
@@ -429,7 +452,7 @@ func ticket_for(bubble: CafeSession.Bubble) -> Dictionary:
 
 
 func _can_use_espresso() -> bool:
-	return has_espresso_machine() and is_session_running() and session.has_free_hand() and not _espresso.is_open() \
+	return has_espresso_machine() and is_session_running() and session.can_take() and not _espresso.is_open() \
 			and not is_ticket_rail_open()
 
 
@@ -469,6 +492,7 @@ func open_shop() -> bool:
 		return false
 	# Guests walk to their chair; their patience clocks start when they sit down there.
 	session.set_guests_walk_to_seats(true)
+	_obi.hop_to(_familiar_post.global_position)
 	_lay_out_trays()
 	SaveGame.save_now(&"shop_open", false)
 	_refresh_state()
@@ -597,6 +621,8 @@ func deliver(seat: int) -> Array[CafeSession.Event]:
 func _tick(delta: float) -> void:
 	if is_session_running():
 		_handle(session.advance(delta))
+	if is_session_running() and session.is_last_call():
+		_hurry_the_counter()
 	_refresh_guest_bubbles()
 	if _end_event != null and not _card_shown:
 		_finish_session()
@@ -631,10 +657,11 @@ func _animate_guest_event(event: CafeSession.Event) -> void:
 	match event.kind:
 		CafeSession.EventKind.GUEST_ARRIVED:
 			_on_guest_arrived(event)
-		CafeSession.EventKind.GUEST_QUEUED:
-			if not _seat_line.has(event.guest_id):
-				_seat_line.append(event.guest_id)
-			_layout_seat_line()
+		CafeSession.EventKind.COUNTER_QUEUED:
+			_counter_line.append(event.guest_id)
+			_layout_counter_line()
+		CafeSession.EventKind.COUNTER_SOLD, CafeSession.EventKind.COUNTER_UNSOLD:
+			_on_counter_guest_done(event)
 		CafeSession.EventKind.GUEST_SAT:
 			_on_guest_sat(event)
 		CafeSession.EventKind.GUEST_SETTLED:
@@ -677,6 +704,7 @@ func _finish_session() -> void:
 	_apply_end()
 	SaveGame.save_now(&"shop_end")
 	_refresh_held()
+	_obi.hop_back()
 	_hud.get_end_card().show_summary(session.summary())
 	_refresh_state()
 
@@ -726,8 +754,6 @@ func _on_guest_arrived(event: CafeSession.Event) -> void:
 
 
 func _on_guest_sat(event: CafeSession.Event) -> void:
-	_seat_line.erase(event.guest_id)
-	_layout_seat_line()
 	var view: GuestView = _guests.get(event.guest_id, null)
 	if view == null:
 		return
@@ -775,8 +801,6 @@ func _show_guest_bubble(guest_id: int, seat: int) -> void:
 
 
 func _on_guest_turned_away(event: CafeSession.Event) -> void:
-	_seat_line.erase(event.guest_id)
-	_layout_seat_line()
 	var view: GuestView = _guests.get(event.guest_id, null)
 	if view == null:
 		return
@@ -808,22 +832,70 @@ func _on_bubble_resolved(event: CafeSession.Event) -> void:
 
 
 func _on_guest_left(event: CafeSession.Event) -> void:
-	_seat_line.erase(event.guest_id)
-	_layout_seat_line()
 	var view: GuestView = _guests.get(event.guest_id, null)
 	if view == null:
 		return
 	_guests.erase(event.guest_id)
+	_counter_line.erase(event.guest_id)
 	if is_instance_valid(view.bubble):
 		view.bubble.dismiss_after(leaving_bubble_seconds)
 	_walk_out(view.shopper)
 
 
-func _layout_seat_line() -> void:
-	for i: int in _seat_line.size():
-		var view: GuestView = _guests.get(_seat_line[i], null)
+func _layout_counter_line() -> void:
+	for i: int in _counter_line.size():
+		var view: GuestView = _guests.get(_counter_line[i], null)
 		if view != null:
-			_walk_to(view.shopper, _seat_queue_spot.global_position + seat_queue_step * i)
+			_walk_to(view.shopper, _counter_line_spot.global_position + counter_line_step * i)
+
+
+## The front of the counter's line bought a pastry (its icon with a tick, coins) or found nothing left (a sold out one
+## with a cross), and leaves.
+func _on_counter_guest_done(event: CafeSession.Event) -> void:
+	_counter_line.erase(event.guest_id)
+	_layout_counter_line()
+	var view: GuestView = _guests.get(event.guest_id, null)
+	if view == null:
+		return
+	_guests.erase(event.guest_id)
+	var bought: bool = event.kind == CafeSession.EventKind.COUNTER_SOLD
+	if event.obols > 0:
+		_hud.pop_coins(_screen_point(view.shopper.top(0.0)), event.obols)
+	if guest_bubble_scene != null:
+		var bubble := guest_bubble_scene.instantiate() as GuestBubble
+		# Leans left, clear of the familiar behind the counter.
+		bubble.tail_shift = seat_bubble_lean
+		_hud.add_bubble(bubble)
+		bubble.pop_in()
+		bubble.show_counter_result(_recipe(event.recipe_id) if bought else _sold_out_recipe(), bought)
+		_anchor(bubble, view.shopper)
+		bubble.point_at(_screen_point(view.shopper.top(bubble_height)))
+		bubble.dismiss_after(leaving_bubble_seconds)
+	view.shopper.walk([_counter_line_spot.global_position + counter_exit_step, _entrance_inside.global_position,
+			_entrance_outside.global_position] as Array[Vector3])
+	view.shopper.arrived.connect(view.shopper.vanish, CONNECT_ONE_SHOT)
+
+
+## The pastry a guest who finds nothing left is shown: one of today's trays, else the first recipe of the book.
+func _sold_out_recipe() -> RecipeData:
+	for tray: PastryTray in _trays.trays():
+		var recipe: RecipeData = _recipe(tray.recipe_id)
+		if recipe != null and not tray.jinxed:
+			return recipe
+	for recipe: RecipeData in DayCycle.book().recipes:
+		if recipe != null:
+			return recipe
+	return null
+
+
+## The last seated guest has left: nothing more to carry or brew, and the counter's guests walk faster.
+func _hurry_the_counter() -> void:
+	close_ticket_rail()
+	_espresso.close_without_drink()
+	for id: int in _counter_line:
+		var view: GuestView = _guests.get(id, null)
+		if view != null and is_instance_valid(view.shopper):
+			view.shopper.speed_scale = last_call_walk_scale
 
 
 func _refresh_guest_bubbles() -> void:
@@ -960,6 +1032,9 @@ func _check_onboarding() -> void:
 		return
 	if session == null and can_open() and ShopOnboarding.open_tour_due():
 		_tour.play(open_tour, _tour_area, ShopOnboarding.OPEN_FLAG)
+	elif is_session_running() and ShopOnboarding.counter_tour_due() and _counter_guest_waits():
+		if _tour.play(counter_tour, _tour_area, ShopOnboarding.COUNTER_FLAG):
+			_freeze_guests(true)
 	elif is_session_running() and ShopOnboarding.serve_tour_due():
 		_tour_guest = _first_pastry_guest()
 		if _tour_guest >= 0 and _tour.play(serve_tour, _tour_area, ShopOnboarding.SERVE_FLAG):
@@ -967,6 +1042,15 @@ func _check_onboarding() -> void:
 	elif not is_session_running() and not _ending() and ShopOnboarding.sleep_tour_due():
 		if _tour.play(sleep_tour, _tour_area, ShopOnboarding.SLEEP_FLAG):
 			_hud.get_day_hud().sleep_button().set_hint(true)
+
+
+## True when a guest stands at the front of the counter's line and the familiar's post is on screen.
+func _counter_guest_waits() -> bool:
+	if _counter_line.is_empty():
+		return false
+	var view: GuestView = _guests.get(_counter_line[0], null)
+	return view != null and is_instance_valid(view.shopper) and not view.shopper.is_walking() \
+			and get_viewport().get_visible_rect().encloses(_tour_area(&"familiar"))
 
 
 ## A guest whose bubble shows and still asks for a pastry, -1 for none.
@@ -988,6 +1072,8 @@ func _tour_area(area: StringName) -> Rect2:
 			return _screen_box(_trays.global_position, trays_box)
 		&"sign":
 			return _screen_box(_sign.global_position - Vector3.UP * sign_box.y * 0.5, sign_box)
+		&"familiar":
+			return _screen_box(_familiar_post.global_position, familiar_box)
 		&"clock":
 			var clock: ShiftClock = _hud.get_shift_clock()
 			return clock.get_global_rect() if clock.visible else Rect2()
@@ -1104,7 +1190,7 @@ func _set_interaction(choice: WorldInteraction) -> void:
 func _refresh_stars() -> void:
 	var running: bool = is_session_running()
 	_sign_star.usable = can_open()
-	_espresso_star.usable = running and (session.has_free_hand() or session.holds_drink())
+	_espresso_star.usable = running and (session.can_take() or session.holds_drink())
 	for tray: PastryTray in _trays.trays():
 		tray.set_usable(running and _tray_option(tray).action.is_valid())
 
@@ -1129,18 +1215,18 @@ func _pick_interaction() -> WorldInteraction:
 		var at: Vector3 = _espresso_spot.prompt_position()
 		if not is_session_running():
 			options.append(_option("", espresso_closed_text, Callable(), at, distance))
-		elif session.has_free_hand():
+		elif session.can_take():
 			options.append(_option(espresso_verb, espresso_prompt, open_espresso, at, distance))
 		elif session.holds_drink():
 			options.append(_option(pour_away_verb, pour_away_prompt, pour_away, at, distance))
-		else:
+		elif session.is_full():
 			options.append(_option("", hands_full_text, Callable(), at, distance))
 	if is_session_running():
 		if session.holds_drink() and _sink_spot.is_in_reach(_witch):
 			options.append(_option(pour_away_verb, pour_away_prompt, pour_away, _sink_spot.prompt_position(),
 					_sink_spot.ground_distance(_witch)))
 		var tray: PastryTray = _trays.nearest_in_reach(_witch)
-		if tray != null:
+		if tray != null and (session.can_take() or session.is_full()):
 			options.append(_tray_option(tray))
 		if session.is_holding():
 			for table: CafeTable in _table_seats:
@@ -1160,7 +1246,7 @@ func _pick_interaction() -> WorldInteraction:
 func _tray_option(tray: PastryTray) -> WorldInteraction:
 	var distance: float = tray.ground_distance(_witch)
 	var at: Vector3 = tray.prompt_position()
-	if session.has_free_hand():
+	if session.can_take():
 		var left: int = session.jinxed_of(tray.recipe_id) if tray.jinxed else session.stock_of(tray.recipe_id)
 		if left > 0:
 			return _option(take_verb, take_prompt, use_tray.bind(tray), at, distance)
@@ -1224,7 +1310,7 @@ func _refresh_status() -> void:
 	var text: String
 	if session.guests_total() > 0:
 		text = guests_status.format({"arrived": session.guests_arrived(), "total": session.guests_total(),
-				"waiting": session.queue().size()})
+				"waiting": session.counter_line().size()})
 	else:
 		text = last_orders_status
 	if text != _status_shown:

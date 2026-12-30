@@ -45,7 +45,7 @@ func _note(shop: ShopFront) -> void:
 				func(item: CafeSession.Item) -> bool: return item.kind == CafeSession.ItemKind.PASTRY),
 		"holding_drink": session != null and session.holds_drink(),
 		"hands_full": session != null and session.is_full(),
-		"queue": session != null and not session.queue().is_empty(),
+		"queue": session != null and not session.counter_line().is_empty(),
 		"menu": GameMenu.is_open(),
 	}
 	for key: String in flags:
@@ -131,7 +131,7 @@ func _cancel() -> void:
 ## Puts the witch at a random spot of the room (sign, counter tray, espresso machine, a table, the door, anywhere).
 func _teleport(shop: ShopFront) -> void:
 	var spots: Array[Vector3] = []
-	for spot_name: String in ["SignSpot", "SinkSpot", "EspressoSpot", "WitchSpawn", "CounterSpot", "SeatQueueSpot"]:
+	for spot_name: String in ["SignSpot", "SinkSpot", "EspressoSpot", "WitchSpawn", "CounterSpot", "CounterLineSpot"]:
 		var n: Node3D = shop.get_node_or_null("%" + spot_name) as Node3D
 		if n != null:
 			spots.append(n.global_position)
