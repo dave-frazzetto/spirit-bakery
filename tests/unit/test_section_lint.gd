@@ -70,6 +70,24 @@ func test_role_rules() -> void:
 	assert_true("an entry section needs a Spawn marker" in problems, "an entry needs its Spawn")
 
 
+func test_a_shop_chamber_needs_its_square_of_four_columns() -> void:
+	var shop: SectionInfo = SectionKit.make("s", ["feature"] as Array[String], Vector2(14, 14), [[SectionInfo.Dir.SOUTH, 0]])
+	shop.has_feature = true
+	for x: float in [-3.0, 3.0]:
+		for z: float in [-3.0, 3.0]:
+			shop.walls.append(Rect2(Vector2(x, z) - Vector2.ONE * 0.75, Vector2.ONE * 1.5))
+	shop.feature = Vector2(1, 0)
+	assert_false(_mentions(SectionLint.check(shop), "four giant columns"), "an ordinary feature chamber has no such rule")
+	shop.tags = ["shop"]
+	assert_true(_mentions(SectionLint.check(shop), "four giant columns"), "he does not stand in the middle")
+	shop.feature = Vector2.ZERO
+	assert_false(_mentions(SectionLint.check(shop), "four giant columns"), "in the middle of the four")
+	var last: Rect2 = shop.walls.pop_back()
+	assert_true(_mentions(SectionLint.check(shop), "four giant columns"), "one column is missing")
+	shop.walls.append(last.grow(0.5))
+	assert_true(_mentions(SectionLint.check(shop), "four giant columns"), "a wide column")
+
+
 func test_a_door_anywhere_but_on_the_far_wall_is_reported() -> void:
 	for socket_dir: int in [SectionInfo.Dir.SOUTH, SectionInfo.Dir.WEST, SectionInfo.Dir.EAST]:
 		var good: PackedStringArray = SectionLint.check(SectionKit.door_bay("d", socket_dir))

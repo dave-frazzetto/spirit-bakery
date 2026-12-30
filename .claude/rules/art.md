@@ -112,6 +112,7 @@ Everywhere: bone pile, offering bowl, candles, soul flames, glow mushrooms (no m
 - **The shopkeeper** (owner's choice): a blind spirit, calm, bare head, blindfold, a torn beige-white cape that hides his
   arms and body. He floats just above a faint shadow; eight chains fan out from behind his shoulders up into the dark, none
   at his wrists or to the floor. The parasite takes his cape and chains, never his head or face.
+  He always stands in the middle of a square of four giant columns of the biome.
 - **Background** (owner's choice): today's 3D abyss. No painted sky, backdrop, valley or flat silhouettes; the background
   in `sunlit_depths.png` and `boss_room.png` is not a target. Forest and caves keep it, its objects and its dim light; the
   sunlit depths wrap it in pale bright fog, so at most a vague shape shows. Birds only there, faint shapes gliding through

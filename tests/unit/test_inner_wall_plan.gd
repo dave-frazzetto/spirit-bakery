@@ -60,3 +60,10 @@ func test_a_run_is_covered_without_reaching_far_past_it() -> void:
 func test_no_walls_give_an_empty_plan() -> void:
 	var plan: InnerWallPlan = _plan([])
 	assert_true(plan.runs.is_empty() and plan.posts.is_empty() and plan.far_runs.is_empty() and plan.pillars.is_empty())
+
+
+func test_the_columns_round_the_shopkeeper_are_never_broken_off() -> void:
+	var at: Array[Vector2] = [Vector2(20, -10)]
+	assert_true(InnerWallPlan.stays_tall(Rect2(at[0] + Vector2(1.85, 1.85), Vector2.ONE * 1.5), at), "one of the four round him")
+	assert_false(InnerWallPlan.stays_tall(Rect2(at[0] + Vector2(8, 0), Vector2.ONE * 1.5), at), "a column elsewhere")
+	assert_false(InnerWallPlan.stays_tall(Rect2(0, 0, 1.5, 1.5), [] as Array[Vector2]), "a room without him")

@@ -11,7 +11,8 @@ extends Resource
 ## (Typed Arrays, not PackedStringArrays: a web export drops the values of an exported PackedStringArray of a script
 ## resource inside a scene, which left every section without a role.)
 @export var roles: Array[String] = []
-## Free labels for recipes and future rules (for example `blocker`, `hall`).
+## Labels: `shop` marks a feature section as a shopkeeper's chamber (SHOP rooms only, four giant columns round the
+## FeatureSpot); the others (`gate`, `hall`, `den`) are free.
 @export var tags: Array[String] = []
 ## How likely it is picked among the sections that fit.
 @export_range(0.0, 10.0, 0.1) var weight: float = 1.0

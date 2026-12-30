@@ -55,6 +55,7 @@ extends Resource
 ## What the shaft's colours are multiplied by where it is darkest.
 @export var dark_color: Color = Color(0.3, 0.26, 0.42)
 ## Share of the columns that are broken off low instead of giant, for a room that feels crowded (0 = none).
+## Never one of the four round the shopkeeper.
 @export_range(0.0, 1.0, 0.05) var short_share: float = 0.0
 ## Height of such a short column above its foot, in metres.
 @export_range(1.0, 4.0, 0.5) var short_height: float = 2.0

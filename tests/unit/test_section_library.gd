@@ -51,6 +51,46 @@ func test_every_socket_has_a_partner_that_can_join_it() -> void:
 			assert_true(partner, "%s: a socket facing %d has a partner" % [info.id, socket.dir])
 
 
+func test_a_shop_chamber_can_join_every_way_in() -> void:
+	for shop: bool in [true, false]:
+		for dir: int in 4:
+			assert_true(_infos().any(func(info: SectionInfo) -> bool:
+				return info.has_role("feature") and info.is_shop() == shop and info.sockets[0].dir == dir and info.sockets[0].width == 6),
+				"a feature chamber (shop: %s) with its 6 m socket facing %d" % [shop, dir])
+
+
+## Every shop, the final room's too, stands between four giant columns; no other perk does.
+func test_every_shop_room_has_its_keeper_between_four_giant_columns() -> void:
+	var recipe: RoomRecipe = load("res://data/dungeon/recipes/perk_room.tres") as RoomRecipe
+	# [kind, map level, doors, final room]
+	for room: Array in [[MapNodeData.Kind.SHOP, 3, 2, false], [MapNodeData.Kind.SHOP, 6, 1, false],
+			[MapNodeData.Kind.SHOP, 7, 0, true], [MapNodeData.Kind.ALTAR, 5, 2, false]]:
+		var is_shop: bool = room[0] == MapNodeData.Kind.SHOP
+		var built: int = 0
+		var wrong: int = 0
+		for s: int in 40:
+			var plan: RoomPlan = RoomGenerator.generate(s * 37 + 11, room[1], room[2], true, recipe, room[0], room[3])
+			if plan == null or not RoomPlanCheck.validate(plan, recipe).is_empty():
+				continue
+			built += 1
+			var chamber: RoomPlan.Placed = plan.placed[plan.feature_index]
+			var others: bool = plan.placed.any(func(p: RoomPlan.Placed) -> bool: return p != chamber and p.info.is_shop())
+			if others or chamber.info.is_shop() != is_shop or is_shop and _columns_round(plan, chamber) != 4:
+				wrong += 1
+		assert_gt(built, 20, "%s: most seeds give a room" % [room])
+		assert_eq(wrong, 0, "%s: rooms with the wrong chamber or columns" % [room])
+
+
+## In how many of the four diagonal directions a giant column stands near the feature of [param chamber].
+func _columns_round(plan: RoomPlan, chamber: RoomPlan.Placed) -> int:
+	var at: Vector2 = chamber.world(chamber.info.feature)
+	var corners: Dictionary[Vector2i, bool] = {}
+	for wall: Rect2 in plan.world_walls():
+		if minf(wall.size.x, wall.size.y) >= SectionLint.COLUMN_SIDE and InnerWallPlan.stays_tall(wall, [at] as Array[Vector2]):
+			corners[Vector2i((wall.get_center() - at).sign())] = true
+	return corners.size()
+
+
 func test_every_door_section_faces_the_camera_and_is_never_entered_from_the_north() -> void:
 	for info: SectionInfo in _infos():
 		for door: SectionInfo.Door in info.doors:

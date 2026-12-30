@@ -29,7 +29,7 @@ is rebuilt from one saved seed with a single try: anything that could make a see
 - A find is a `WalkInFind` scene (several `FindPiece` drawings at their own depth and a `Solid` body with small boxes),
   described by a `FindData` in `data/dungeon/finds`. It is neither a `WallBlock` nor a billboard.
 - `FindPicker` (node-free, its own numbers from `<seed>:finds`) runs after `RoomPlanCheck` has passed: at most one find
-  per room, round a kept gathering spot (never the well's or the entry's), checked again with its boxes. Where it does
+  per room, round a kept gathering spot (never the well's, the entry's or one in a shopkeeper's chamber), checked again with its boxes. Where it does
   not fit, the next place and the next spot are tried, then the find is left out. The seed is never rejected.
 - The gathering spot is not moved, renamed or reparented: its path is the save key and the yield seed.
 - Nothing is saved. Rarity is the find's weight, how often a room tries at all is `FindLibrary.chance`.

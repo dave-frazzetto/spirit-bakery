@@ -71,10 +71,13 @@ static func place(plan: RoomPlan, find: FindData, spots: Array[Vector2i], librar
 	return null
 
 
-## The kept gathering spots a find may stand round: never the well's, never one by the way in.
+## The kept gathering spots a find may stand round: never the well's, never one by the way in, never one in a
+## shopkeeper's chamber (it would stand in the way round his columns).
 static func candidate_spots(plan: RoomPlan) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
 	for i: int in range(1, plan.placed.size()):
+		if plan.placed[i].info.is_shop():
+			continue
 		for k: int in plan.placed[i].info.spots.size():
 			var key := Vector2i(i, k)
 			if plan.kept_spots.has(key) and key != plan.well:

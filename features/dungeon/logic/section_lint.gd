@@ -109,6 +109,39 @@ static func _check_roles(info: SectionInfo, problems: PackedStringArray) -> void
 		problems.append("a feature section (and only it) has the FeatureSpot")
 	_check_boss(info, problems)
 	_check_den(info, problems)
+	_check_shop(info, problems)
+
+
+## The least side of a giant column's block ([member InnerWallSet.pillar_min_side]), and the side from which it takes the
+## wide drawings: the shopkeeper's are normal ones.
+const COLUMN_SIDE := 1.5
+const WIDE_COLUMN_SIDE := 2.0
+
+
+## A shopkeeper's chamber (tag `shop`) is a feature section whose FeatureSpot is the middle of a square of four normal
+## giant columns, and it has no other column.
+static func _check_shop(info: SectionInfo, problems: PackedStringArray) -> void:
+	if not info.is_shop():
+		return
+	if info.roles.size() != 1 or not info.has_role("feature"):
+		problems.append("a shop chamber has the role feature and no other")
+	var corners: Dictionary[Vector2i, bool] = {}
+	var reach: float = -1.0
+	var square: bool = true
+	var columns: int = 0
+	for wall: Rect2 in info.walls:
+		var side: float = minf(wall.size.x, wall.size.y)
+		if side < COLUMN_SIDE - 0.001:
+			continue
+		columns += 1
+		var off: Vector2 = wall.get_center() - info.feature
+		if reach < 0.0:
+			reach = absf(off.x)
+		square = square and side < WIDE_COLUMN_SIDE and reach > 0.0 and is_equal_approx(absf(off.x), reach) \
+				and is_equal_approx(absf(off.y), reach)
+		corners[Vector2i(off.sign())] = true
+	if columns != 4 or corners.size() != 4 or not square:
+		problems.append("a shop chamber has four giant columns (1.5 m blocks) in a square round its FeatureSpot, and no others")
 
 
 ## The den is a miniboss room's destination: it holds the one miniboss (its fight comes from the encounter ramp), it has

@@ -9,6 +9,8 @@ extends RefCounted
 const CELL := 0.5
 ## How far past a wall's far side the floor is looked for, in metres.
 const PROBE := 0.25
+## A column this near to the shopkeeper is one of the four round him (their corner is about 3.7 m away), in metres.
+const SQUARE_REACH := 4.5
 
 
 ## A straight stretch of wall along x: its ends, and the z of its middle line.
@@ -175,6 +177,11 @@ static func cells_of(wall: Rect2) -> Array[Vector2i]:
 		for x: int in count.x:
 			cells.append(from + Vector2i(x, z))
 	return cells
+
+
+## True for a column that is never broken off low: one of the four round a thing at [param tall_round] (world x/z).
+static func stays_tall(column: Rect2, tall_round: Array[Vector2]) -> bool:
+	return tall_round.any(func(at: Vector2) -> bool: return column.get_center().distance_to(at) <= SQUARE_REACH)
 
 
 static func _is_pillar(wall: Rect2, pillar_min_side: float) -> bool:

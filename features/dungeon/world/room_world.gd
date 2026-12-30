@@ -1975,7 +1975,10 @@ func _build_walls_and_fog(blocks: Array[WallBlock], walls: Array[Rect2], floors:
 		_scenery_context.inner_walls = inner
 	if inner_walls != null:
 		var far: Array[Rect2] = InnerWallPlan.far_walls(walls, inner_at, floors)
-		_inner_walls.build(inner, inner_walls, _scenery_seed, far, _scenery_context)
+		var tall_round: Array[Vector2] = []
+		if _centrepiece != null and _centrepiece.kind == MapNodeData.Kind.SHOP:
+			tall_round.append(Vector2(_centrepiece.global_position.x, _centrepiece.global_position.z))
+		_inner_walls.build(inner, inner_walls, _scenery_seed, far, _scenery_context, tall_round)
 		for i: int in blocks.size():
 			if inner_at.has(i) and minf(walls[i].size.x, walls[i].size.y) >= inner_walls.pillar_min_side - 0.001:
 				InnerWalls.round_off(blocks[i])

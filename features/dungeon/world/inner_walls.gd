@@ -67,8 +67,9 @@ func _init() -> void:
 
 ## Replaces what is drawn: [param walls] are the walls inside the room, [param far] those on the far edge of the floor
 ## (world x/z). [param seed_value] picks the variants; [param context] tells how infected each piece is (null: clean).
+## The columns round a place of [param tall_round] (the shopkeeper's) are never the short ones of [member InnerWallSet.short_share].
 func build(walls: Array[Rect2], art: InnerWallSet, seed_value: int, far: Array[Rect2] = [],
-		context: SceneryContext = null) -> void:
+		context: SceneryContext = null, tall_round: Array[Vector2] = []) -> void:
 	clear()
 	if art == null or not art.is_complete() or (walls.is_empty() and far.is_empty()):
 		return
@@ -86,7 +87,7 @@ func build(walls: Array[Rect2], art: InnerWallSet, seed_value: int, far: Array[R
 	_chunk_posts(chunks, plan.posts)
 	var columns: Array[Array] = []
 	for rect: Rect2 in plan.pillars:
-		columns.append(_column_pieces(rect))
+		columns.append(_column_pieces(rect, InnerWallPlan.stays_tall(rect, tall_round)))
 	var all: Array[_Piece] = far_pieces.duplicate()
 	for list: Array in chunks + columns:
 		all.append_array(list)
@@ -265,7 +266,7 @@ func _chunk_posts(chunks: Array[Array], posts: Array[Vector2]) -> void:
 
 ## One column, back to front: the second trunk, the foot, and the drawings stacked on the foot's top. They share one
 ## infection, so a vein runs on from one to the next.
-func _column_pieces(rect: Rect2) -> Array[_Piece]:
+func _column_pieces(rect: Rect2, stays_tall: bool) -> Array[_Piece]:
 	var wide: bool = minf(rect.size.x, rect.size.y) >= _set.wide_min_side - 0.001
 	var foot: SceneryArt = _set.column_wide_foot if wide else _set.column_foot
 	var shaft: SceneryArt = _set.column_wide_shaft if wide else _set.column_shaft
@@ -274,7 +275,7 @@ func _column_pieces(rect: Rect2) -> Array[_Piece]:
 	var infection: int = _infection_at(centre)
 	var roll: int = posmod(hash([_seed, roundi(centre.x * 100.0), roundi(centre.y * 100.0)]), 1000)
 	var foot_px: int = foot.pixel_size().y
-	var is_short: bool = float(roll) < _set.short_share * 1000.0
+	var is_short: bool = not stays_tall and float(roll) < _set.short_share * 1000.0
 	var top_px: int = foot_px + roundi((_set.short_height if is_short else _set.shaft_height) * SceneryArt.PIXELS_PER_METRE)
 	var pieces: Array[_Piece] = []
 	if _set.column_back != null:
