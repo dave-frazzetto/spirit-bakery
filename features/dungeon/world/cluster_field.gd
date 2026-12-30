@@ -24,6 +24,8 @@ const PENTAGRAM_CLEAR := 2.0
 const MIN_SHADOW_WIDTH := 15
 ## The witch's speed in metres per second at which the tufts rustle fully.
 const RUSTLE_SPEED := 2.0
+## How much harder than under her steps the blades shake at a [method rustle]; it dies away in under two seconds.
+const FOUND_RUSTLE := 2.5
 const SHADER: Shader = preload("res://features/dungeon/world/cluster_sway.gdshader")
 
 ## A drawing -> its sheet of the three infections.
@@ -154,6 +156,11 @@ func get_placements() -> Array[ClusterPlan.Placement]:
 ## The patches of tall grass of the loaded room, always the same for the same room (empty outside the forest).
 func get_tall_patches() -> Array[TallGrassPlan.Patch]:
 	return _patches
+
+
+## The blades round the witch shake hard for a moment (she found something in them).
+func rustle() -> void:
+	_motion = FOUND_RUSTLE
 
 
 ## Draws one of each of its materials under [param holder], so their shaders are compiled ahead of play. Returns the

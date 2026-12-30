@@ -47,6 +47,31 @@ func test_continue_rebuilds_the_saved_map_from_its_seed() -> void:
 	assert_eq(resumed.get_run().current_node_id, &"n0_edge", "at the same room")
 
 
+## Through the whole save: the hidden ingredient of the edge's grass is in the pantry once, before and after Continue.
+func test_continue_keeps_the_hidden_ingredient_taken() -> void:
+	var dungeon: DungeonRun = null
+	for map_seed: int in range(SEED_A, SEED_A + 20):
+		# Not [method enter_dungeon_on]: it reseeds the run after its room is built, and the place comes from the run's seed.
+		dungeon = await route(&"dungeon", {DungeonRun.KEY_INSTANT: true, DungeonRun.KEY_MAP_SEED: map_seed}) as DungeonRun
+		await wait_for_state(dungeon, [DungeonRun.State.EXPLORING] as Array[DungeonRun.State])
+		if dungeon.get_world().get_hidden_ingredient() != null:
+			break
+	var hidden: HiddenIngredient = dungeon.get_world().get_hidden_ingredient()
+	assert_not_null(hidden, "one of the seeds hides something at the edge")
+	if hidden == null:
+		return
+	var at: Vector3 = hidden.global_position
+	var id: StringName = hidden.ingredient.id
+	var had: int = GameState.ingredients.get(id, 0)
+	assert_false(dungeon.get_world().take_hidden_ingredient().is_empty())
+	assert_gt(GameState.ingredients.get(id, 0), had, "it reaches the pantry")
+	var saved: Dictionary = JSON.parse_string(JSON.stringify(dungeon._save_provider()))
+	var resumed: DungeonRun = await route(&"dungeon", {DungeonRun.KEY_INSTANT: true, SaveScenes.KEY_RESUME: saved}) as DungeonRun
+	await wait_for_state(resumed, [DungeonRun.State.EXPLORING, DungeonRun.State.REWARD] as Array[DungeonRun.State])
+	assert_eq(resumed.get_world().get_hidden_ingredient().global_position, at, "the same room")
+	assert_true(resumed.get_world().take_hidden_ingredient().is_empty(), "and nothing in the grass any more")
+
+
 func test_a_save_of_changed_map_settings_is_dropped() -> void:
 	var dungeon: DungeonRun = await enter_dungeon_on(SEED_A)
 	var saved: Dictionary = JSON.parse_string(JSON.stringify(dungeon._save_provider()))

@@ -101,10 +101,20 @@ stored in a plan, a recipe or a save. The low walls and columns are each biome's
   No collision, and enemies see her in it as before. Patches keep `clear` metres (`clear_camera_side` where the blades would
   stand in front) from posts, spots, doors, features, finds and props, on top of a low cluster's distance; roaming enemies and
   Obi may still pass through. `RoomWorld.get_tall_grass()` gives a room's patches (`center`, always free ground; `contains(point)`,
-  `bounds()`, `blades`), the same every time the room is built, so not different per run: roll what hides there from a run's seed.
+  `bounds()`, `blades`), the same every time the room is built, so not different per run: what hides there is rolled from the run's seed
+  (next point).
   Cost: up to 8 patches and about 230 blades in a room, in 4 draw calls (one mesh per drawing, one for the shadows). Tuning:
   `data/dungeon/scenery/forest/forest_tall_grass.tres` (a drawing listed twice comes up twice as often). Look at it:
   `dungeon_scenery_probe.gd "?part=grass&level=1"` (1-3).
+- **The hidden ingredient** (`logic/HiddenIngredientPlan`, node-free; `world/HiddenIngredient`): in about half of the rooms with tall grass
+  one unit of one ingredient lies in a patch, unseen: no drawing, star or prompt. Walking onto it picks it up
+  (`RoomWorld.take_hidden_ingredient()`), with the bush's rustle and leaves, a hard shake of the blades and its icon flying to the
+  bag; it is granted and flushed like a press ("Gathering reactions") and gets the Lucky Basket's bonus, but Obi does nothing.
+  Whether, where and which come from `gather_seed`; the rarity from the room's depth row. It lies in the inner part of a patch, where
+  the witch can go, and off the shortest ways to the doors. It is on top of the room's `gather_total`. Numbers: `grass_share`,
+  `grass_inside`, `grass_off_way`, `grass_reach` in `data/dungeon/ingredient_drop_settings.tres`; the reaction: `tall_grass` in
+  `gather_fx_settings.tres`. Found, the saved room holds `hidden_taken` (optional: `RunSave._room` reads a save without it as not found).
+  The gathering report and the sims do not count it. Look at it: `dungeon_scenery_probe.gd "?part=hidden&level=2"` (1-3).
 
 ### Fog, birds and corner shapes
 
@@ -355,11 +365,11 @@ substance; the HUD is walk-only (`DungeonHud.set_walk_only`). ADR `prologue-is-a
 ## RoomWorld API (`world/room_world.gd`)
 
 Signals: `encounter_triggered(enemy)`, `door_entered(slot)`, `pentagram_entered`, `centrepiece_used(kind)`,
-`gathered(bundle, spot, animated)`. Calls: `load_room(layout, node, next_nodes, settings)`, `set_exploring(bool)`, `play_fall_in(height, seconds)`, `set_ambush(enemy, radius, pop_seconds)`, `frame_fight`,
+`gathered(bundle, source, animated)` (a `GatheringSpot` or the `HiddenIngredient`). Calls: `load_room(layout, node, next_nodes, settings)`, `set_exploring(bool)`, `play_fall_in(height, seconds)`, `set_ambush(enemy, radius, pop_seconds)`, `frame_fight`,
 `release_camera`, `make_combat_stage(enemy)`, `finish_fight(enemy, won)`, `plan_fight(enemy)`, `end_fight_staging(reset_camera)`. Test calls: `get_fight_variant`, `get_fight_plan`, `is_party_turned`, `get_witch`, `get_enemies`,
-`get_gathering_spots`, `get_doors`, `trigger_encounter`, `harvest`, `enter_door`, `use_centrepiece`, `enter_pentagram`,
-`teleport_witch`, `get_rules`, `flush_gathering`, `pending_gathers`, `gather_screen_point(spot)`. Rules are node-free:
-`logic/room_rules.gd`, `logic/gather_spot_state.gd`, `logic/gather_grants.gd`.
+`get_gathering_spots`, `get_hidden_ingredient`, `take_hidden_ingredient`, `get_doors`, `trigger_encounter`, `harvest`, `enter_door`, `use_centrepiece`, `enter_pentagram`,
+`teleport_witch`, `get_rules`, `flush_gathering`, `pending_gathers`, `gather_screen_point(source)`. Rules are node-free:
+`logic/room_rules.gd`, `logic/gather_spot_state.gd`, `logic/hidden_ingredient_plan.gd`, `logic/gather_grants.gd`.
 
 ## First-time ingredient reveal
 

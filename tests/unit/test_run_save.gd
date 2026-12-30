@@ -403,6 +403,16 @@ func test_unknown_room_entries_and_story_keys_are_kept_not_refused() -> void:
 	assert_eq(result["story_records"], [&"unknown_key", &"another"] as Array[StringName])
 
 
+func test_the_taken_hidden_ingredient_is_an_optional_part_of_the_room() -> void:
+	var data: Dictionary = _saved(_run())
+	assert_eq(_decode(data)["room"]["hidden_taken"], false, "an older save: still there")
+	data["room"]["hidden_taken"] = true
+	assert_eq(_decode(data)["room"]["hidden_taken"], true)
+	data["room"]["hidden_taken"] = "x"
+	assert_eq(_decode(data)["error"], "", "never a reason to refuse the run")
+	assert_eq(_decode(data)["room"]["hidden_taken"], false)
+
+
 func test_a_run_saved_before_the_rarity_pity_loads_with_none() -> void:
 	var data: Dictionary = _saved(_run())
 	data["run"].erase("uncommon_pity")
