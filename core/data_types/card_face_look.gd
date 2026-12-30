@@ -1,3 +1,4 @@
+@tool
 class_name CardFaceLook
 extends Resource
 ## How a card's face is drawn by [CardView] through [code]core/ui/card_face.gdshader[/code]: the metal frame of each

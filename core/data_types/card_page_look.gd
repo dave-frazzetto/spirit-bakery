@@ -1,3 +1,4 @@
+@tool
 class_name CardPageLook
 extends Resource
 ## The spell page face of a school's cards ([CardView], [code]core/ui/card_page.gdshader[/code]; ADR
