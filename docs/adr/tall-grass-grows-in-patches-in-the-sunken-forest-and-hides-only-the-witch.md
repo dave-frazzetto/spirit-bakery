@@ -26,7 +26,8 @@ drawing was dropped without a word.
 ## Decision
 
 - **Height.** Blades of 25 to 26 px, about 70% of the witch as she stands in the room (about 36 px, her frame is shown 1.2
-  times as large). Her hat always shows. The sunken forest only, prologue and edge room included.
+  times as large). Her hat always shows. The sunken forest only, the edge room included. Not in the
+  prologue (owner's choice): a patch took a good part of its small platform (`RoomLayout.tall_grass` off).
 - **A layer of its own** on the cluster system: `TallGrassSet` on the biome (empty = none), `TallGrassPlan` (node-free) and
   `ClusterField`, which draws it with the clusters' shader. Low clusters keep their 12 px limit and their places; a
   drawing over a limit is now left out with a warning.
@@ -39,9 +40,9 @@ drawing was dropped without a word.
 
 ## Consequences
 
-- A room of the forest has 6 to 8 patches (the edge 2, the prologue 1) and up to about 550 blades in 4 draw calls. Patches overlap
+- A room of the forest has 6 to 8 patches (the edge 2, the prologue none) and up to about 550 blades in 4 draw calls. Patches overlap
   themselves on the screen, so a phone paints those pixels several times; the blades nearest the camera are drawn first to save some of it.
-- Obi and a roaming enemy can pass through a patch and are covered for that moment.
+- Obi and a roaming enemy can pass through a patch and are covered for that moment (the owner is fine with it).
 - The places come from the floor's shape, not from the run: what is hidden in a patch must be rolled from the run's seed.
 - Rejected: raising the 12 px limit (tall blades beside walls everywhere, and in every biome), and drawing the witch
   see-through or on top (being covered is the point).

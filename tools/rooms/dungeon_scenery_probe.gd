@@ -9,7 +9,7 @@ extends Node
 ## tried over several run seeds: gate closed and open), gatefights (the fights with those doors' guards), misc (prologue, the floor with in-memory test tiles, the bakery, load times), one (one view, for other
 ## screen shapes), biomes (one map level per run, add `&level=` 1, 2, 4, 6 or 7: exploring, a depth fight and a flat-row fight,
 ## with draw calls), boss (the boss room near its boss, the fight, after the win and resumed), grass (the tall grass of
-## `&level=` 0 (prologue), 1, 2 or 3: the witch beside, in and walking through a patch, a fight beside one, draw calls).
+## `&level=` 0 (prologue: none, to check), 1, 2 or 3: the witch beside, in and walking through a patch, a fight beside one, draw calls).
 
 const SEEDS := 12
 const RUN_SEED := 7

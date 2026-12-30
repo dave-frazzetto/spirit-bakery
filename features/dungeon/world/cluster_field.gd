@@ -54,7 +54,7 @@ func build(context: SceneryContext) -> void:
 		_placements = ClusterPlan.plan(context.floors, _blocked(context), clear_circles(context), low, plants.size(),
 				stones.size(), context.seed_value)
 	var tall: TallGrassSet = context.biome.tall_grass
-	if tall != null:
+	if tall != null and (context.layout == null or context.layout.tall_grass):
 		var blades: Array[SceneryArt] = _drawn(tall.pieces, MAX_TALL_HEIGHT)
 		_patches = TallGrassPlan.plan(context.floors, context.walls, ways_and_finds(context), clear_circles(context), tall,
 				blades.size(), plants.size(), context.seed_value)

@@ -701,6 +701,20 @@ func test_every_billboard_of_a_real_room_leaves_for_a_fight() -> void:
 		world.end_fight_staging(true)
 
 
+## The forest has tall grass, but a room may switch it off (the prologue does).
+func test_a_room_can_switch_the_tall_grass_off() -> void:
+	for wanted: bool in [true, false]:
+		var world: RoomWorld = _world(load("res://data/dungeon/unique_rooms/abyss_edge_room.tscn") as PackedScene,
+				_node(MapNodeData.Kind.MINIBOSS, "here"), _next(1))
+		var layout: Node = (load("res://data/dungeon/unique_rooms/abyss_edge_room.tscn") as PackedScene).instantiate()
+		(layout as RoomLayout).tall_grass = wanted
+		world.load_layout(layout, _node(MapNodeData.Kind.MINIBOSS, "grass"), [], null)
+		assert_eq(world.get_biome().tall_grass != null, true, "the edge is the forest")
+		assert_eq(world.get_tall_grass().is_empty(), not wanted, "tall_grass = %s" % wanted)
+	var prologue: RoomLayout = autofree((load("res://data/dungeon/unique_rooms/prologue_room.tscn") as PackedScene).instantiate())
+	assert_false(prologue.tall_grass, "none in the prologue")
+
+
 ## The fade room with a wall block big enough for a giant pillar at [param at]; a second call replaces the room.
 func _load_pillar_room(world: RoomWorld, at: Vector3) -> void:
 	var layout: Node = _fade_room().instantiate()
