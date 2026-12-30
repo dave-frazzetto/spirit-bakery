@@ -5,7 +5,7 @@ extends Resource
 
 ## Stable name of the area to highlight, as the screen registers it
 ## (planning panel: recipe_list, plan_area, pastry_time_button; shop front: pastries, sign, bubble, counter, table,
-## sleep; bakery: sleep).
+## familiar, sleep; bakery: sleep).
 @export var area: StringName = &""
 ## Name shown in the speech box.
 @export var speaker: String = "Obi"

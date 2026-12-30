@@ -21,7 +21,7 @@ extends RefCounted
 ##    Leftover ingredients spoil (not Substance; not with the Fridge).
 ## 6. The cafe shift: the real [CafeSession] (two hands, the shift clock, popularity, jinx 70/30, drinks once the
 ##    Espresso Machine is owned) driven by [method play_cafe], a bot that walks between the counter, the espresso machine
-##    and the chairs of the shop front.
+##    and the chairs of the shop front. The session itself serves the counter's guests.
 ## 7. Sleep: unsold pastries go to the compost; popularity carries over.
 ##
 ## The dungeon part dominates the cost, so [method run_campaign] can take saved runs ([member cached_runs]) and replay
@@ -181,7 +181,7 @@ static func run_campaign(profile: Profile, seed_value: int, days: int, data: Dat
 ## One day of [param c]. Returns {day, bought: Array[String], spent, stars, upgrades, hexes, run: {cleared, total,
 ## won, max_level, fights_won}, home: {substance, units, new: Array}, known: Array[String], plan: {slots, pastries,
 ## worth, by_recipe}, bake_seconds, capped_bakes, outcomes: [slots baked, slots jinxed], baked, jinxed, cafe: {guests, served, drinks, failed,
-## obols, end}, income, popularity, obols, composted, spoiled}.
+## obols, counter_sold, counter_unsold, counter_obols, end}, income, popularity, obols, composted, spoiled}.
 static func play_day(c: Campaign, day: int, profile: Profile, seed_value: int, data: Data) -> Dictionary:
 	var rec: Dictionary = {"day": day}
 	var spent_before: int = c.obols
@@ -213,7 +213,7 @@ static func play_day(c: Campaign, day: int, profile: Profile, seed_value: int, d
 	var mods: BakeryModifiers = BakeryModifiers.from_owned(data.catalog, c.upgrades)
 	var slots: int = maxi(1, data.bakery.plan_slots + mods.extra_plan_slots)
 	var drinks: Array[DrinkData] = data.drinks.unlocked(c.upgrades) if data.drinks != null else [] as Array[DrinkData]
-	var demand: int = expected_pastry_demand(c.popularity, not drinks.is_empty(), data.bakery)
+	var demand: int = expected_pastry_demand(c.popularity, not drinks.is_empty(), data.bakery, data.seats)
 	var plan: ShiftPlan = best_plan(known, c.pantry, slots, demand)
 	if not plan_is_legal(plan, known, c.pantry, slots):
 		c.plan_violations += 1
@@ -229,7 +229,8 @@ static func play_day(c: Campaign, day: int, profile: Profile, seed_value: int, d
 	var baked: int = 0
 	var jinxed_count: int = 0
 	var spoiled: int = 0
-	rec["cafe"] = {"guests": 0, "served": 0, "drinks": 0, "failed": 0, "obols": 0, "end": "closed (nothing baked)"}
+	rec["cafe"] = {"guests": 0, "served": 0, "drinks": 0, "failed": 0, "obols": 0, "counter_sold": 0,
+			"counter_unsold": 0, "counter_obols": 0, "end": "closed (nothing baked)"}
 	var income: int = 0
 	var bake_seconds: float = 0.0
 	var capped: int = 0
@@ -449,15 +450,17 @@ static func role_of(role: String) -> int:
 
 
 #region Bake plan
-## Pastries guests are expected to ask for at [param popularity]: one per guest, or the pastry share of the guest mix
-## when drinks are on the menu.
-static func expected_pastry_demand(popularity: int, has_drinks: bool, settings: BakerySettings) -> int:
+## Pastries guests are expected to want at [param popularity] with [param seats] chairs: one per guest; when drinks are
+## on the menu only the pastry share of the guest mix at the tables, still one each at the counter.
+static func expected_pastry_demand(popularity: int, has_drinks: bool, settings: BakerySettings,
+		seats: int = NEW_SEATS_FALLBACK) -> int:
 	var guests: int = Popularity.guests_for(popularity, settings)
 	if not has_drinks:
 		return guests
 	var total: float = float(settings.guest_mix_pastry_only + settings.guest_mix_drink_only + settings.guest_mix_both)
 	var share: float = float(settings.guest_mix_pastry_only + settings.guest_mix_both) / maxf(total, 1.0)
-	return ceili(guests * share)
+	var seated: int = mini(guests, seats)
+	return ceili(seated * share) + guests - seated
 
 
 ## The best plan for [param recipes] and [param pantry] with [param slots] slots: the counts whose [param demand]
@@ -587,8 +590,9 @@ static func bake_table(bakes: int, data: Data = null) -> Array[Dictionary]:
 ## seated guest asking for it with the least patience left; with nothing held it fetches pastries for the most
 ## impatient open pastry bubbles (two hands: up to two at once; a jinxed one only when the plain stack is out) or brews
 ## the most impatient drink at the espresso machine. Walking takes distance / WALK_SPEED x WALK_DETOUR, every
-## interaction [member Profile.step_overhead], a drink [member Profile.brew_seconds]. Returns {guests, served, drinks,
-## failed, obols, end, popularity}.
+## interaction [member Profile.step_overhead], a drink [member Profile.brew_seconds]. The counter runs by itself inside
+## the session, no bot needed. Returns {guests, served, drinks, failed, obols (all), counter_sold, counter_unsold,
+## counter_obols, end, popularity}; served, drinks and failed are the tables'.
 static func play_cafe(session: CafeSession, profile: Profile, _seed_value: int) -> Dictionary:
 	var pos: Vector2 = COUNTER
 	var busy: float = 0.0
@@ -611,7 +615,8 @@ static func play_cafe(session: CafeSession, profile: Profile, _seed_value: int) 
 		busy -= CAFE_STEP
 	var s: CafeSession.Summary = session.summary()
 	return {"guests": session.guests_arrived(), "served": s.bubbles_served, "drinks": s.drinks_served,
-			"failed": s.bubbles_failed, "obols": s.obols, "end": CafeSession.EndReason.keys()[s.end_reason].to_lower(),
+			"failed": s.bubbles_failed, "obols": s.total_obols(), "counter_sold": s.counter_sold,
+			"counter_unsold": s.counter_unsold, "counter_obols": s.counter_obols, "end": CafeSession.EndReason.keys()[s.end_reason].to_lower(),
 			"popularity": session.popularity()}
 
 
@@ -735,6 +740,8 @@ static func format(batch: Dictionary) -> String:
 				_sum(sums, "served", float(r["cafe"]["served"]))
 				_sum(sums, "drinks", float(r["cafe"]["drinks"]))
 				_sum(sums, "failed", float(r["cafe"]["failed"]))
+				_sum(sums, "counter_sold", float(r["cafe"]["counter_sold"]))
+				_sum(sums, "counter_obols", float(r["cafe"]["counter_obols"]))
 				_sum(sums, "pop", float(r["popularity"]))
 				_sum(sums, "spent", float(r["spent"]))
 				_sum(sums, "stars", float(r["stars"]))
@@ -774,17 +781,20 @@ static func format(batch: Dictionary) -> String:
 			lines.append("        things bought this morning %.2f | plan worth %.1f | jinxed %.1f | composted pastries %.1f | ingredients spoiled %.1f | Substance kept %.1f" % [
 					sums["bought"] / n, sums["plan_worth"] / n, sums["jinxed"] / n, sums["composted"] / n, sums["spoiled"] / n,
 					sums["substance_left"] / n])
+			lines.append("        counter: %.1f pastries sold for %.1f Obols (inside the income; 'sold' above is the tables)" % [
+					sums["counter_sold"] / n, sums["counter_obols"] / n])
 			lines.append("        bakes: %.1f%% of slots jinxed, %.1f s per shift, %d cut off at %.0f s" % [
 					100.0 * sums["slots_jinxed"] / maxf(1.0, sums["slots_baked"] + sums["slots_jinxed"]),
 					sums["bake_seconds"] / n, int(sums["capped"]), BakeBot.CAP_SECONDS])
 		var first: Array = all[0]
 		lines.append("  sample campaign (seed 1):")
 		for r: Dictionary in first:
-			lines.append("    day %d: bought %s | run %d/%d nodes, deepest L%d | home %d substance + %d units %s | plan %s (worth %d, demand %d) | slots baked / jinxed %s | cafe %d guests, %d served (%d drinks), %d failed, %d Obols, %s | pop %d, obols %d" % [
+			lines.append("    day %d: bought %s | run %d/%d nodes, deepest L%d | home %d substance + %d units %s | plan %s (worth %d, demand %d) | slots baked / jinxed %s | cafe %d guests, %d served (%d drinks), %d failed, %d sold at the counter, %d Obols, %s | pop %d, obols %d" % [
 					int(r["day"]), str(r["bought"]), int(r["run"]["cleared"]), int(r["run"]["total"]), int(r["run"]["max_level"]),
 					int(r["home"]["substance"]), int(r["home"]["units"]), str(r["home"]["new"]), str(r["plan"]["by_recipe"]),
 					int(r["plan"]["worth"]), int(r["plan"]["demand"]), str(r["outcomes"]), int(r["cafe"]["guests"]),
-					int(r["cafe"]["served"]), int(r["cafe"]["drinks"]), int(r["cafe"]["failed"]), int(r["cafe"]["obols"]),
+					int(r["cafe"]["served"]), int(r["cafe"]["drinks"]), int(r["cafe"]["failed"]),
+					int(r["cafe"]["counter_sold"]), int(r["cafe"]["obols"]),
 					str(r["cafe"]["end"]), int(r["popularity"]), int(r["obols"])])
 	return "\n".join(lines)
 

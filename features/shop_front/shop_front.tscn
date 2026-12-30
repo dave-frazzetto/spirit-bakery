@@ -291,9 +291,13 @@ script = ExtResource("16")
 reach = 1.2
 prompt_height = 2.5
 
-[node name="SeatQueueSpot" type="Marker3D" parent="Markers" unique_id=330569536]
+[node name="CounterLineSpot" type="Marker3D" parent="Markers" unique_id=330569536]
 unique_name_in_owner = true
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.8, 0, 3.3)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.7, 0, -0.2)
+
+[node name="FamiliarPost" type="Marker3D" parent="Markers" unique_id=1711425806]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.1, 0.8, -2.3)
 
 [node name="EntranceInside" type="Marker3D" parent="Markers" unique_id=462300924]
 unique_name_in_owner = true

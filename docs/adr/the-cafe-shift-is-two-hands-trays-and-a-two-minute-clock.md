@@ -17,7 +17,8 @@ deciders: []
 
 Accepted. Refines [live-cafe-session-replaces-the-pre-resolved-shop-opening](live-cafe-session-replaces-the-pre-resolved-shop-opening.md)
 (the live session stays; its serving rules, its end and its bonus change). Trello card "Revise how the café minigame
-works (less drag-one-by-one)".
+works (less drag-one-by-one)". Who sits and who stands is refined by
+[guests-without-a-chair-buy-at-the-counter-from-the-familiar](guests-without-a-chair-buy-at-the-counter-from-the-familiar.md).
 
 ## Context
 

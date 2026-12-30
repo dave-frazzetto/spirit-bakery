@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="TourSteps" format=3]
+
+[ext_resource type="Script" uid="uid://chn365akgyox4" path="res://core/data_types/tour_steps.gd" id="1"]
+[ext_resource type="Script" uid="uid://502aq7i8ver0" path="res://core/data_types/tour_step.gd" id="2"]
+
+[sub_resource type="Resource" id="step_familiar"]
+script = ExtResource("2")
+area = &"familiar"
+line = "No chairs left? I'll sell to them here at the counter. You look after the tables, they pay more!"
+
+[resource]
+script = ExtResource("1")
+teaches = Array[StringName]([&"cafe_counter"])
+steps = Array[ExtResource("2")]([SubResource("step_familiar")])
