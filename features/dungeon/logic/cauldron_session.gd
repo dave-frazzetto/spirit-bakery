@@ -8,10 +8,10 @@ enum Slot { FIRST, SECOND }
 
 # Onboarding: cauldron_instructions (data/onboarding/catalogue.tres)
 ## Why a deck card cannot join the card already in the other slot ([method block_reason]).
-const REASON_SAME_TYPE := "Needs a different type"
-## Why the cauldron refuses a card outright ([method block_reason]): only single-colour cards go in (ADR
+const REASON_SAME_TYPE := "Needs a different kind"
+## Why the cauldron refuses a card outright ([method block_reason]): only cards of a single kind go in (ADR
 ## card-colours-show-utility-halves-and-linkers-are-their-own-pink-kind).
-const REASON_DOUBLE := "Already two colours"
+const REASON_DOUBLE := "Already a double kind"
 const REASON_LINKER := "Linkers cannot be brewed"
 const REASON_LEGENDARY := "Legendary cards cannot be brewed"
 
@@ -81,7 +81,7 @@ func partner_has_match() -> bool:
 
 
 ## Why the deck card at [param index] cannot be picked, for its tooltip: why the cauldron refuses it outright (a
-## Legendary, a Linker, a two-colour card), else [constant REASON_SAME_TYPE] when only its type stops it, else ""
+## Legendary, a Linker, a double kind), else [constant REASON_SAME_TYPE] when only its type stops it, else ""
 ## (pickable).
 func block_reason(index: int) -> String:
 	if is_pickable(index) or index < 0 or index >= run.deck.size():

@@ -11,6 +11,8 @@ const DEFAULT_PATH := "res://data/ui/card_kind_symbols.tres"
 @export var utility: Texture2D
 @export var spender: Texture2D
 @export var linker: Texture2D
+## A spender whose clause was not paid (sequence column): the crescent as an outline.
+@export var spender_unpaid: Texture2D
 @export_group("Double kinds")
 @export var attack_defense: Texture2D
 @export var attack_utility: Texture2D

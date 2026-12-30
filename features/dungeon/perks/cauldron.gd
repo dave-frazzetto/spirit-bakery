@@ -18,9 +18,9 @@ extends PerkScene
 @onready var _status_label: Label = %StatusLabel
 
 # Onboarding: cauldron_instructions (data/onboarding/catalogue.tres)
-## Shown when the run deck holds no two single-colour cards of different colours: nothing to brew, leaving works.
-const NO_PAIR_TEXT := "No two single-colour cards of different colours to brew"
-const NO_PARTNER_TEXT := "No single-colour card of a different colour pairs with this one: take it out to pick another."
+## Shown when the run deck holds no two cards of different single kinds: nothing to brew, leaving works.
+const NO_PAIR_TEXT := "No two cards of different kinds to brew (a double kind cannot be brewed)"
+const NO_PARTNER_TEXT := "No card of a different kind pairs with this one: take it out to pick another."
 
 var session: CauldronSession
 var _created: CardData
@@ -105,6 +105,6 @@ func _refresh() -> void:
 	elif not session.is_ready() and not session.partner_has_match():
 		_status_label.text = NO_PARTNER_TEXT
 	elif not session.is_ready():
-		_status_label.text = ("Tap" if InputMode.is_touch() else "Click") + " a card in your deck to fill the highlighted slot (the first card's effects happen first). Only single-colour cards, and the two must be of different colours."
+		_status_label.text = ("Tap" if InputMode.is_touch() else "Click") + " a card in your deck to fill the highlighted slot (the first card's effects happen first). The two must be of different kinds, and a double kind cannot be brewed."
 	else:
 		_status_label.text = "Looks good? Both cards stay; the new card joins your deck."

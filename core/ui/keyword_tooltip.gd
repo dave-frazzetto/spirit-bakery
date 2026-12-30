@@ -44,9 +44,10 @@ func _ready() -> void:
 	EventBus.scene_changed.connect(func(_id: StringName) -> void: hide_tooltip())
 
 
-## Shows [param entries] beside [param anchor] (nothing when the list is empty).
-func show_entries(entries: Array[KeywordEntry], anchor: Control) -> void:
-	if entries.is_empty() or anchor == null:
+## Shows [param entries] beside [param anchor], after a line naming the kind of [param kind_card] when one is given
+## (nothing when there is neither).
+func show_entries(entries: Array[KeywordEntry], anchor: Control, kind_card: CardData = null) -> void:
+	if (entries.is_empty() and kind_card == null) or anchor == null:
 		hide_tooltip()
 		return
 	_anchor = anchor
@@ -54,6 +55,10 @@ func show_entries(entries: Array[KeywordEntry], anchor: Control) -> void:
 		_blocks.remove_child(child)
 		child.queue_free()
 	var text_width: float = box_width - 2.0 * padding
+	if kind_card != null:
+		var kind_line: CardKindLine = CardKindLine.create()
+		_blocks.add_child(kind_line)
+		kind_line.show_card(kind_card, true)
 	for entry: KeywordEntry in entries:
 		var block := VBoxContainer.new()
 		block.mouse_filter = Control.MOUSE_FILTER_IGNORE

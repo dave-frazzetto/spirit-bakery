@@ -68,7 +68,7 @@ var cost_override: int = -1:
 	set(value):
 		dimmed = value
 		modulate = Color(1, 1, 1, 0.45) if dimmed else Color.WHITE
-## Why the card cannot be picked here ("Needs a different type"), or "": the mouse shows it as the hover tooltip, a
+## Why the card cannot be picked here ("Needs a different kind"), or "": the mouse shows it as the hover tooltip, a
 ## touch long press as a bubble instead of the card inspector.
 var blocked_reason: String = "":
 	set(value):
@@ -238,13 +238,13 @@ func _show_tooltip() -> void:
 		_hide_tooltip()
 		return
 	var entries: Array[KeywordEntry] = KeywordGlossary.get_default().entries_for(card, live_info)
-	if entries.is_empty():
+	if entries.is_empty() and _page == null:
 		_hide_tooltip()
 		return
 	if _tooltip == null:
 		_tooltip = TOOLTIP_SCENE.instantiate() as KeywordTooltip
 		add_child(_tooltip)
-	_tooltip.show_entries(entries, self)
+	_tooltip.show_entries(entries, self, card if _page != null else null)
 
 
 func _hide_tooltip() -> void:

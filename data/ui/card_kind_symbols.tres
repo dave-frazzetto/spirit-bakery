@@ -9,6 +9,7 @@
 [ext_resource type="Script" path="res://core/data_types/card_kind_symbols.gd" id="7_wtfn8"]
 [ext_resource type="Texture2D" path="res://assets/art/ui/card_kinds/kind_spender.png" id="8_jnd0g"]
 [ext_resource type="Texture2D" path="res://assets/art/ui/card_kinds/kind_utility.png" id="9_0lg6b"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/card_kinds/spender_unpaid.png" id="99_unpaid"]
 
 [resource]
 script = ExtResource("7_wtfn8")
@@ -20,3 +21,4 @@ linker = ExtResource("6_jed3n")
 attack_defense = ExtResource("2_wlood")
 attack_utility = ExtResource("3_5gx2o")
 defense_utility = ExtResource("5_bv410")
+spender_unpaid = ExtResource("99_unpaid")

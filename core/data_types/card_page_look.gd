@@ -56,6 +56,17 @@ extends Resource
 @export_range(10, 40) var smallest_name_two_lines: int = 15
 
 
+@export_group("Small copies")
+## The card as a strip of the sequence column and as a small card in flight: outline, edge, paper, ribbon, text panel.
+@export var small_outline: Color
+@export var small_edge: Color
+@export var small_paper: Color
+@export var small_ribbon: Color
+@export var small_panel: Color
+## A flying card's trail and burst.
+@export var flight_colors: Array[Color] = []
+
+
 ## The studs of [param rarity] ([enum CardData.Rarity]), null for a Common.
 func studs_of(rarity: int) -> Texture2D:
 	return [null, studs_uncommon, studs_rare, studs_legendary][clampi(rarity, 0, 3)]
