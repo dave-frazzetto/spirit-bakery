@@ -8,4 +8,7 @@
 
 [resource]
 script = ExtResource("set")
-pieces = Array[ExtResource("art")]([ExtResource("forest_tall_grass_1"), ExtResource("forest_tall_grass_2"), ExtResource("forest_tall_grass_1"), ExtResource("forest_tall_grass_2"), ExtResource("forest_tall_grass_1"), ExtResource("forest_tall_grass_3")])
+pieces = Array[ExtResource("art")]([ExtResource("forest_tall_grass_1"), ExtResource("forest_tall_grass_2"), ExtResource("forest_tall_grass_3")])
+radius = Vector2(1.4, 2.3)
+row_spacing = 0.45
+blade_spacing = 0.6

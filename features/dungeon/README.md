@@ -102,7 +102,7 @@ stored in a plan, a recipe or a save. The low walls and columns are each biome's
   stand in front) from posts, spots, doors, features, finds and props, on top of a low cluster's distance; roaming enemies and
   Obi may still pass through. `RoomWorld.get_tall_grass()` gives a room's patches (`center`, always free ground; `contains(point)`,
   `bounds()`, `blades`), the same every time the room is built, so not different per run: roll what hides there from a run's seed.
-  Cost: up to 8 patches and about 550 blades in a room, in 4 draw calls (one mesh per drawing, one for the shadows). Tuning:
+  Cost: up to 8 patches and about 230 blades in a room, in 4 draw calls (one mesh per drawing, one for the shadows). Tuning:
   `data/dungeon/scenery/forest/forest_tall_grass.tres` (a drawing listed twice comes up twice as often). Look at it:
   `dungeon_scenery_probe.gd "?part=grass&level=1"` (1-3).
 

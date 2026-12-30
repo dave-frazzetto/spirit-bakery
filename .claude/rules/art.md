@@ -109,7 +109,8 @@ Everywhere: bone pile, offering bowl, candles, soul flames, glow mushrooms (no m
 - **Tall grass** is the one exception, in the sunken forest only (ADR `tall-grass-grows-in-patches-in-the-sunken-forest-and-hides-only-the-witch`):
   a few thick patches of blades about 70% of the witch's height, with thicker low grass round them. It covers her while she
   walks through, her hat always shows, and it hides nothing else: patches stay clear of enemies' posts, gathering spots, gates,
-  the well, features, finds and props, more so on the camera's side. A few broad blades per drawing, or a patch turns noisy. None in the prologue.
+  the well, features, finds and props, more so on the camera's side. A few broad blades per drawing, and space
+  between the plants (about 4 in a square metre): each stays readable, packed tighter they look like spines (owner's choice). None in the prologue.
 - **Walk-in finds** (gravestones, small shrine, giant nest, the rare ruined church) are one asset of several drawings, each at
   its own depth with a small collision box at its foot, so the witch can walk inside. The ruined church is a broken pointed
   arch, two broken pews and a fallen bell. Obi's first-time lines about finds are placeholders for now.
