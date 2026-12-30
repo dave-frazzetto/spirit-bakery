@@ -267,7 +267,7 @@ photographs it all (tools/web_shots, `?part=biomes&level=` 1, 2, 4, 6 or 7, `bos
 `floors`, `one`, `misc`).
 
 **Glows** (ADR `glows-are-stepped-additive-sprites-that-skip-shielded-drawings`): a `GlowSprite` (`core/world`) with a `GlowLook` of
-`data/dungeon/scenery/glows/`: a halo, and a pool on the floor when `show_pool` is on. A prop takes its own from `CosmeticProp.glow`, the gates from their `GateSet`, the campfire, the cauldron and
+`data/dungeon/scenery/glows/`: a halo, and a pool on the floor when `show_pool` is on. A prop takes its own from `CosmeticProp.glow` (only a real flame or lamp has one: iron lantern, candle stubs, soul flames), the gates from their `GateSet`, the campfire, the cauldron and
 the pentagram from their scripts; the edge room's lamps carry theirs in the scene. Sprites with `glow_proof` (characters,
 lamps, centrepieces) are never tinted. The strips are drawn by `tools/art/build_glows.gd`. Screenshots: `tools/rooms/glow_probe.gd`
 (`?part=edge`, `rooms`, `final`, `prologue`, `home`).

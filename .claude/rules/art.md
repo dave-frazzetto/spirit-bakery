@@ -20,7 +20,8 @@ shapes from a scene. The abyss background, the bakery and the cafe keep their lo
    witch's left directions are the example: a flipped copy with its light and shadow painted again (ADR
    `the-witch-is-drawn-in-all-eight-directions-and-never-mirrored`). Movement (a hop, a sway, a shake) is fine.
 4. **A glow is a drawing:** the bright object, a see-through halo in two or three hard steps, and a pool on the floor where
-   it stands on one. Keep glows rare.
+   it stands on one. Keep glows rare: a decoration glows only when it is a real flame or lamp (lantern, candles, soul flames).
+   Any other glow says "you can use this"; the glow mushrooms are only drawn in bright blue.
 5. **Mood comes from the art.** Warm for the bakery; the dungeon by its biome (below). Never tint a character to fit a room.
 6. **Hard pixels.** Clear steps of colour: no smooth gradients, no blur, no half-covered edge pixels. Only glows, fog and
    shadows are see-through.
@@ -60,7 +61,7 @@ ADR `dungeon-art-on-the-platform-is-flat-unlit-pixel-sprites-in-the-3d-world`; t
 is on the platform (floor, walls, gates, props, gathering spots, characters) is a flat, unlit pixel sprite placed in
 the 3D world, never a 2D scene or TileMap. Light is painted in from the top left; no mirroring of a sprite once each
 side is drawn; glows are `GlowSprite`s: Moonlight yellow for lanterns, candles, open gates, the campfire and the
-pentagram once the boss is beaten, Obi blue for soul flames and mushrooms, green for the cauldron, red for nothing
+pentagram once the boss is beaten, Obi blue for soul flames, green for the cauldron, red for nothing
 (ADR `glows-are-stepped-additive-sprites-that-skip-shielded-drawings`; a new character sets `glow_proof`); never tint
 a character to fit a room. Every door stands on the far wall and faces the camera (ADR
 `dungeon-doors-stand-on-the-far-wall-and-face-the-camera`; `SectionLint`, `RoomPlanCheck` and `RoomLayoutCheck` reject
