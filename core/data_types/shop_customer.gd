@@ -75,13 +75,13 @@ static func from_dict(data: Dictionary) -> ShopCustomer:
 			return null
 	entry.customer_name = data["customer"]
 	entry.customer_color = Color.html(data["color"])
-	entry.recipe_id = StringName(data["recipe_id"])
+	entry.recipe_id = RenamedIds.current(StringName(data["recipe_id"]))
 	entry.drink = data["drink"]
 	entry.quantity = int(data["quantity"])
 	entry.obols = int(data["obols"])
 	entry.success = data["success"]
 	entry.popularity_delta = int(data["popularity_delta"])
-	entry.taken_id = StringName(data["taken_id"])
+	entry.taken_id = RenamedIds.current(StringName(data["taken_id"]))
 	entry.taken = int(data["taken"])
 	# Older saves have no "jinxed" key: not jinxed.
 	var jinxed_value: Variant = data.get("jinxed", false)

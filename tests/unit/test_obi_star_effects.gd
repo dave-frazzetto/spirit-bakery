@@ -396,11 +396,11 @@ func test_shop_reroll_redraws_the_stock_and_spends_a_shared_reroll() -> void:
 
 func test_lucky_basket_adds_to_the_first_ingredient_only() -> void:
 	var run: RunState = RunState.start(null, [] as Array[CardData], 30, 1, _mods({&"basket": 2}))
-	var bundle: Dictionary[StringName, int] = {&"flour": 2, &"candle": 1}
+	var bundle: Dictionary[StringName, int] = {&"ghostwheat": 2, &"candle": 1}
 	var more: Dictionary[StringName, int] = run.with_gather_bonus(bundle)
-	assert_eq(more[&"flour"], 4)
+	assert_eq(more[&"ghostwheat"], 4)
 	assert_eq(more[&"candle"], 1)
-	assert_eq(bundle[&"flour"], 2, "the original bundle is untouched")
+	assert_eq(bundle[&"ghostwheat"], 2, "the original bundle is untouched")
 	var none: RunState = RunState.start(null, [] as Array[CardData], 30, 1)
 	assert_eq(none.with_gather_bonus(bundle), bundle)
 	assert_true(run.with_gather_bonus({} as Dictionary[StringName, int]).is_empty(), "nothing gathered, nothing added")

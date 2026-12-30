@@ -103,7 +103,7 @@ static func _counts_to_dict(counts: Dictionary[StringName, int]) -> Dictionary:
 	return out
 
 
-## id -> count from a JSON dictionary; null when it is not a dictionary of numbers.
+## id -> count from a JSON dictionary (renamed ids under their new name, [RenamedIds]); null when it is not a dictionary of numbers.
 static func _counts_from_dict(raw: Variant) -> Variant:
 	if typeof(raw) != TYPE_DICTIONARY:
 		return null
@@ -111,5 +111,5 @@ static func _counts_from_dict(raw: Variant) -> Variant:
 	for key: Variant in raw:
 		if typeof(key) != TYPE_STRING or not ShopCustomer._is_number(raw[key]):
 			return null
-		out[StringName(key)] = int(raw[key])
+		out[RenamedIds.current(StringName(key))] = int(raw[key])
 	return out

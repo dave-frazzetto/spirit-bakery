@@ -147,6 +147,8 @@ Each enemy shows its traits under its name and punishes one autopilot habit.
 
 Thorn Imp, Murmur Moth and Husk Guardian stay as they are.
 
+> Since SDD 15 the boss is the Abyss Devourer everywhere: `brood_queen` in this PRD is `abyss_devourer`, `queen_*` is `devourer_*`.
+
 **Boss: Brood Queen** (80 HP, with a Grubling). Restless after waking (immune to Sleep for 1 turn). Phase 1:
 Lay Spores (spores on 2 cards, block 6 self), Crush 9, Shriek (Rally to all allies), Crush 9. At half
 health she molts ("Molts!"): statuses cleansed, immune to Sleep from then on, phase 2 loop Ravage 13, Infest

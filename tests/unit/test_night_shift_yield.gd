@@ -9,7 +9,7 @@ func _lines(pairs: Array, jinxed: Array, extra: int = 0) -> Array[YieldLine]:
 
 
 func test_baked_gives_the_slot_count() -> void:
-	var bun: RecipeData = K.recipe(&"bun", {&"flour": 1})
+	var bun: RecipeData = K.recipe(&"bun", {&"ghostwheat": 1})
 	var lines: Array[YieldLine] = _lines([[bun, 10]], [false])
 	assert_eq(lines.size(), 1)
 	assert_eq(lines[0].total(), 10, "no bonus")
@@ -17,14 +17,14 @@ func test_baked_gives_the_slot_count() -> void:
 
 
 func test_jinxed_gives_the_slot_count_all_jinxed() -> void:
-	var bun: RecipeData = K.recipe(&"bun", {&"flour": 1})
+	var bun: RecipeData = K.recipe(&"bun", {&"ghostwheat": 1})
 	var line: YieldLine = _lines([[bun, 4]], [true])[0]
 	assert_eq(line.total(), 4)
 	assert_true(line.is_jinxed())
 
 
 func test_upgrade_pastries_are_added_and_jinxed_with_the_slot() -> void:
-	var bun: RecipeData = K.recipe(&"bun", {&"flour": 1})
+	var bun: RecipeData = K.recipe(&"bun", {&"ghostwheat": 1})
 	var lines: Array[YieldLine] = _lines([[bun, 4], [bun, 1]], [true, false], 2)
 	assert_eq(lines[0].total(), 6)
 	assert_true(lines[0].is_jinxed(), "the whole line is jinxed")
@@ -33,8 +33,8 @@ func test_upgrade_pastries_are_added_and_jinxed_with_the_slot() -> void:
 
 
 func test_each_slot_has_its_own_outcome_in_slot_order() -> void:
-	var bun: RecipeData = K.recipe(&"bun", {&"flour": 1})
-	var cake: RecipeData = K.recipe(&"cake", {&"flour": 1})
+	var bun: RecipeData = K.recipe(&"bun", {&"ghostwheat": 1})
+	var cake: RecipeData = K.recipe(&"cake", {&"ghostwheat": 1})
 	var lines: Array[YieldLine] = _lines([[cake, 2], [bun, 4]], [true])
 	assert_eq(lines.size(), 2)
 	assert_eq(lines[0].recipe, cake)

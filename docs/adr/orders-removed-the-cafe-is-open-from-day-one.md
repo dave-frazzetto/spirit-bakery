@@ -41,6 +41,9 @@ board adding bookkeeping without play. The owner decided to remove orders and op
 - `SaveFile.SAVE_VERSION` goes 3 -> 4 (the saved shape lost orders); older saves are discarded by the strict
   versioning rule. No balance numbers change.
 
+> Amended 2026-12-30 by ADR `internal-names-match-player-facing-names-and-renamed-saved-ids-are-mapped-on-load`: `coffee_machine` is
+> `espresso_machine` now.
+
 ## Consequences
 
 - One demand path: guests, by popularity and stock. Simpler day loop, summary, debug menu (no regenerate-orders) and

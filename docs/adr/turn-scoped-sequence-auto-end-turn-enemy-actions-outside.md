@@ -53,7 +53,7 @@ card right now": at the start of almost every turn nothing is affordable yet.
 - **Bots** (`CombatBot`, `CombatPlanner`, scene drivers in tests) stop as soon as the turn they were playing is
   no longer current (`CombatBot.same_turn`), so they never end an extra turn after an automatic one. The
   planner's weights for sequence entries left at the end of a turn are removed (the sequence is always empty then).
-- **Rally lasts 2 turns** (`data/statuses/damage_up_rally.tres`). Statuses tick at the start of their owner's
+- **Rally lasts 2 turns** (`data/statuses/rally.tres`). Statuses tick at the start of their owner's
   turn, before it acts; with duration 1 Rally only ever boosted enemy entries replayed during the player turn,
   which no longer exist, so it would do nothing. With 2 it boosts the allies' next attacks (the option the
   balance ADR named for a designer who wants a stronger Moth).

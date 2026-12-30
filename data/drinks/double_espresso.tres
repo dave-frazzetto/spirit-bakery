@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="DrinkData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/drink_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/art/drinks/double_espresso.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"double_espresso"
+icon = ExtResource("2")
+display_name = "Double Espresso"
+placeholder_color = Color(0.26, 0.13, 0.06, 1)
+shots = 2
+needs_milk = false
+price = 8
+requires_upgrade = &"espresso_machine"

@@ -18,7 +18,7 @@ func _rng(seed_value: int = 1) -> RandomNumberGenerator:
 
 
 func before_each() -> void:
-	_flour = _ingredient(&"flour")
+	_flour = _ingredient(&"ghostwheat")
 	_config = GardenConfig.new()
 	_config.compost_per_ingredient = 3
 	_config.max_ingredients_per_day = 2
@@ -40,11 +40,11 @@ func _total(d: Dictionary) -> int:
 
 
 func test_harvest_turns_compost_into_ingredients_oldest_keys_first() -> void:
-	var compost: Dictionary[StringName, int] = {&"bun": 2, &"sugar": 2, &"tart": 1}
+	var compost: Dictionary[StringName, int] = {&"bun": 2, &"cobweb_sugar": 2, &"tart": 1}
 	var h: Dictionary = Garden.harvest(compost, _config, _rng())
 	assert_eq(_total(h["gained"]), 1, "5 compost / 3 per ingredient")
-	assert_eq(h["gained"], {&"flour": 1} as Dictionary[StringName, int])
-	assert_eq(h["used"], {&"bun": 2, &"sugar": 1} as Dictionary[StringName, int])
+	assert_eq(h["gained"], {&"ghostwheat": 1} as Dictionary[StringName, int])
+	assert_eq(h["used"], {&"bun": 2, &"cobweb_sugar": 1} as Dictionary[StringName, int])
 	assert_eq(compost[&"bun"], 2, "input untouched")
 
 
@@ -65,12 +65,12 @@ func test_harvest_needs_enough_compost_and_garden_ingredients() -> void:
 
 
 func test_harvest_draws_only_garden_ingredients() -> void:
-	_config.ingredients = [_flour, _ingredient(&"butter")] as Array[IngredientData]
+	_config.ingredients = [_flour, _ingredient(&"larva_milk")] as Array[IngredientData]
 	_config.max_ingredients_per_day = 20
 	var h: Dictionary = Garden.harvest({&"bun": 60} as Dictionary[StringName, int], _config, _rng(7))
 	assert_eq(_total(h["gained"]), 20)
 	for id: StringName in h["gained"]:
-		assert_true(id == &"flour" or id == &"butter")
+		assert_true(id == &"ghostwheat" or id == &"larva_milk")
 
 
 func test_sleep_grows_the_garden_only_when_owned() -> void:
@@ -89,10 +89,10 @@ func test_sleep_grows_the_garden_only_when_owned() -> void:
 	assert_eq(GameState.get_compost_count(&"old_bun"), 4)
 	UpgradeShop.grant(&"garden")
 	summary = DayCycle.sleep()
-	assert_eq(summary.garden_gained, {&"flour": 1} as Dictionary[StringName, int])
+	assert_eq(summary.garden_gained, {&"ghostwheat": 1} as Dictionary[StringName, int])
 	assert_eq(summary.garden_used, {&"old_bun": 3} as Dictionary[StringName, int])
 	assert_eq(GameState.get_compost_count(&"old_bun"), 1)
-	assert_eq(GameState.get_ingredient_count(&"flour"), 1)
+	assert_eq(GameState.get_ingredient_count(&"ghostwheat"), 1)
 
 
 func test_garden_config_data_invariants() -> void:

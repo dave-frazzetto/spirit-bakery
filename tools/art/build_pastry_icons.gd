@@ -19,7 +19,7 @@ func _init() -> void:
 	var icons: Dictionary = {
 		"plain_bun": _bun(),
 		"bat_wing_biscuits": _biscuits(),
-		"frog_eye_tart": _tart(),
+		"toad_eye_tart": _tart(),
 		"dream_cake": _cake(),
 		"substance_souffle": _souffle(),
 		"larva_milk_custard": _custard(),

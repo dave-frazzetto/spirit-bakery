@@ -297,7 +297,7 @@ floor around enemies); `RoomAssembler` builds the `RoomLayout`, which `RoomWorld
 finds the plan, `RoomBuilder` assembles it, and the route sim reads the same plans. A saved run stores `library` (the sections' version): a changed library
 drops the run. Debug: the debug menu's Dungeon tab (room seed, rebuild), its bottom bar button "Skip to first generated room" (a fresh game with the intro seen, then the dungeon payload key `SceneRouter.KEY_SKIP_TO_GENERATED` starts the run past `n0_edge` in the first stitched room), the Dungeon tab's "New run at" buttons (the same with `SceneRouter.KEY_SKIP_TO_LEVEL`: a room of level 2 forest, 4 caves, 6 sunlit depths or 7 boss), `tools/rooms/shoot_room.tscn -- stitch <out_dir> <node> [seed]` (also writes `_propN.png` close-ups of the first cosmetic props).
 The final room (`n6_final`, `is_final`): the same pipeline with one more leg kind. `RoomGenerator.generate(..., final)` offers the
-boss section (`data/dungeon/sections/boss_hall_*.tscn`, role `boss` only: the final boss (file `brood_queen`, displayed as the Abyss Devourer, same colour and actor size as the prologue's) as a `WorldEnemy` BOSS carrying its own
+boss section (`data/dungeon/sections/boss_hall_*.tscn`, role `boss` only: the final boss (the Abyss Devourer, `abyss_devourer`, same colour and actor size as the prologue's) as a `WorldEnemy` BOSS carrying its own
 encounter, the `Pentagram`, pillars) to the final node and to no other room; the way to it is a leg of connectors with a hub on it,
 at least `GenerationSettings.boss_min_depth` sections deep and hidden from the first view, and the rows of `final_scenario` rule
 the fights (the boss is one, the rest optional enemies), spots, the well (certain: 1.0) and the shape. `RoomPlanCheck` reports a boss
@@ -351,7 +351,7 @@ next scene: structure only). New Game routes there, every time. The witch and Ob
 Abyss Devourer only attacks, harder every turn, and kills her around turn 3 or 4; it ambushes her near the door. The map is one final stop with no links (`PrologueSettings.build_map()`, built in code from `room`),
 played in its own room `data/dungeon/unique_rooms/prologue_room.tscn`: a dark copy of the abyss edge (`light_scale` 0.35) whose
 door is a dead end (`ExitDoor.dead_end`: looks closed, never opens, leads nowhere, keeps its guard) and whose guard is
-`data/encounters/prologue_abyss_devourer.tres` (the Abyss Devourer alone: 5000 HP, used only here, four attacks that grow until the last one kills through any block). It is not connected to the dungeon map. The deck is `data/decks/intro.tres` (its own hidden cost-1 cards `data/cards/prologue_*.tres`, never in the reward pool: no sequence can
+`data/encounters/abyss_devourer_prologue.tres` (the Abyss Devourer alone: 5000 HP, used only here, four attacks that grow until the last one kills through any block). It is not connected to the dungeon map. The deck is `data/decks/intro.tres` (its own hidden cost-1 cards `data/cards/prologue_*.tres`, never in the reward pool: no sequence can
 form). Its lines are story beats with the condition `run_mode == prologue` (`data/story/prologue_*.tres`); the host
 only fires the same triggers as a run. Flow: `RoomWorld.play_fall_in` -> `room_entered` (beat `prologue_arrival`) ->
 exploring; the guard is set as an ambush (`RoomWorld.set_ambush`) and appears when the witch comes within

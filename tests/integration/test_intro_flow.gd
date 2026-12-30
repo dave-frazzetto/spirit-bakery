@@ -47,7 +47,7 @@ func test_finish_is_guarded_against_double_calls() -> void:
 
 
 func test_new_game_from_menu_reaches_bakery_with_empty_inventory() -> void:
-	GameState.add_ingredients({&"flour": 9})
+	GameState.add_ingredients({&"ghostwheat": 9})
 	var menu: Node = await route(&"main_menu")
 	press(menu, "NewGameButton")
 	assert_true(await pass_prologue(), "New Game -> prologue -> intro")

@@ -112,11 +112,11 @@
     glacier: { label: "Glacier deck", cards: [...START, ...rep("night_watch", 2), ...rep("pinfeather_pillow", 2), "dream_shield", "cuddle_up", "snow_angel", "featherfall"] },
     tempt: { label: "Tempt deck", cards: [...START, "puppy_eyes", ...rep("heart_shaped_cookie", 2), ...rep("moonstruck_glance", 2), "sweet_talk", "serenade", "jealous_spark"] },
   };
-  // hp and the attack of each turn in its loop, from data/enemies (second loop: the Brood Queen below half health).
+  // hp and the attack of each turn in its loop, from data/enemies (second loop: the Abyss Devourer below half health).
   const FIGHTS = {
     crowd: { label: "Crowd", note: "four Ember Mites", enemies: [[12, [3, 2]], [12, [2, 3]], [12, [3, 2]], [12, [2, 3]]] },
     pair: { label: "Pair", note: "Shell Beetle and Puffcap, without shields", enemies: [[35, [11, 11, 3]], [14, [5, 2]]] },
-    boss: { label: "Boss", note: "the Brood Queen alone", enemies: [[95, [0, 11], [15, 4, 15]]] },
+    boss: { label: "Boss", note: "the Abyss Devourer alone", enemies: [[95, [0, 11], [15, 4, 15]]] },
   };
   const HAND = 4, MANA = 3, HEALTH = 40, MAX_TURNS = 8, RECOIL_MAX = 6, NODE_LIMIT = 260;
   const MOONLIGHT_CAP = 6;  // CombatSettings.moonlight_cap (free plus locked), without Obi's Moonstruck star; every resolution of a card adds 1
