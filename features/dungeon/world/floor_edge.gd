@@ -53,12 +53,20 @@ var _lips: Array[PackedFloat32Array] = []
 class _Piece:
 	extends RefCounted
 	var texture: Texture2D
+	## What the drawing is of, for its eyes (null: it has none).
+	var art: SceneryArt
+	var infection: int = InfectionPick.CLEAN
 	## Its corners in the world: top left, top right, bottom right, bottom left.
 	var corners: PackedVector3Array
 	## The place in the drawing of each of the corners, as shares of its width and height.
 	var shown := PackedVector2Array([Vector2.ZERO, Vector2.RIGHT, Vector2.ONE, Vector2.DOWN])
 	## Multiplies the drawing's colours (1 = as drawn).
 	var shade: float = 1.0
+
+	func show_art(drawing: SceneryArt, how_infected: int) -> void:
+		art = drawing
+		infection = how_infected
+		texture = drawing.texture_at(how_infected)
 
 
 func _init() -> void:
@@ -97,6 +105,9 @@ func build(context: SceneryContext) -> void:
 		_hanging = _mesh_of("Hanging", hanging, SceneryLook.flat_material)
 		add_child(_hanging)
 		SceneryLook.set_brightness(_hanging, context.floor_brightness())
+		var eyes: MeshInstance3D = _eyes_of(hanging, context.floor_brightness())
+		if eyes != null:
+			_hanging.add_child(eyes)
 	var spots: PackedVector2Array = _rim_spots(context, tiles, runs, rng)
 	if fogged:
 		var into_fog: Array[FloorEdgePlan.Run] = FloorEdgePlan.runs(context.floors, gates,
@@ -330,7 +341,7 @@ func _band_pieces(context: SceneryContext, tiles: FloorTileSet, runs: Array[Floo
 ## meets the floor's height.
 static func _below(art: SceneryArt, infection: int, columns: Vector2, top: Vector2, rows: Vector2, corner: Vector3) -> _Piece:
 	var piece := _Piece.new()
-	piece.texture = art.texture_at(infection)
+	piece.show_art(art, infection)
 	var size: Vector2 = art.pixel_size()
 	piece.shown = PackedVector2Array([Vector2(columns.x, 0) / size, Vector2(columns.y, 0) / size,
 			Vector2(columns.y, rows.y) / size, Vector2(columns.x, rows.x) / size])
@@ -347,7 +358,7 @@ static func _below(art: SceneryArt, infection: int, columns: Vector2, top: Vecto
 static func _hang(context: SceneryContext, art: SceneryArt, x: float, width: float, z: float,
 		out: float = 0.0) -> _Piece:
 	var piece := _Piece.new()
-	piece.texture = art.texture_at(context.infection_at(Vector2(x + width * 0.5, z)))
+	piece.show_art(art, context.infection_at(Vector2(x + width * 0.5, z)))
 	piece.shown[1].x = width / _width(art)
 	piece.shown[2].x = piece.shown[1].x
 	var height: float = art.size_metres().y
@@ -414,6 +425,23 @@ func _build_strip(context: SceneryContext, tiles: FloorTileSet, spots: PackedVec
 		var list: Array[_Piece] = []
 		list.assign(shadows[texture])
 		_strip.add_child(_mesh_of("Shadows%d" % texture.get_width(), list, _shadow_material))
+
+
+## The eyes on [param pieces], which are drawn as they are or cut straight at a side or below; null without any.
+static func _eyes_of(pieces: Array[_Piece], light: float) -> MeshInstance3D:
+	var eyes := ParasiteEyes.new()
+	for piece: _Piece in pieces:
+		if piece.art == null:
+			continue
+		var size: Vector2 = piece.art.pixel_size()
+		var from: Vector2 = piece.shown[0] * size
+		var to := Vector2(piece.shown[1].x, minf(piece.shown[2].y, piece.shown[3].y)) * size
+		var right: Vector3 = (piece.corners[1] - piece.corners[0]) / (to.x - from.x)
+		var down: Vector3 = (piece.corners[3] - piece.corners[0]) / (piece.shown[3].y * size.y - from.y)
+		var middle: Vector3 = (piece.corners[0] + piece.corners[1] + piece.corners[2] + piece.corners[3]) * 0.25
+		eyes.add(piece.art, piece.infection, piece.corners[0], right, down, Rect2(from, to - from),
+				Color(piece.shade, piece.shade, piece.shade), light, Vector2(middle.x, middle.z))
+	return eyes.finish()
 
 
 ## One mesh of [param pieces] over one sheet of their drawings, with the material [param make] gives for the sheet (a

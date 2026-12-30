@@ -87,14 +87,6 @@ extends Resource
 @export_range(0.0, 2.0, 0.01) var wall_brightness: float = 1.0
 
 @export_group("Parasite")
-## Share of the drawings shown lightly infected (`_infected_1`) and heavily infected (`_infected_2`), see
-## [InfectionPick]; the rest is clean.
-@export_range(0.0, 1.0, 0.01) var infection_light: float = 0.0
-@export_range(0.0, 1.0, 0.01) var infection_heavy: float = 0.0
-## Added to the heavy share right beside the boss; it fades to nothing at [member infection_boss_radius].
-@export_range(0.0, 1.0, 0.01) var infection_near_boss: float = 0.0
-## How far from the boss the parasite is thicker, in metres.
-@export_range(0.5, 40.0, 0.5) var infection_boss_radius: float = 10.0
 ## Red growths lying on the floor (they stay in a fight): the mass under the boss first, then the long roots reaching from
 ## it, each with its cut end at [member SceneryArt.anchor_px]. And what stands or lies about him and leaves in a fight
 ## (standing growths, dead birds), taken in turn by [member BossRoomSettings.standing_at]. [BossGloom] places them.

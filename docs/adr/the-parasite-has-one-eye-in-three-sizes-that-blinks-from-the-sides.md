@@ -33,8 +33,20 @@ eye and two triangular ones, and chose the rounded one with a larger pupil and a
 - The exact pixels are in `concept_art/parasite_eye/` (`parasite_eye.txt` with palette names, and one strip per size). The
   rule is in `.claude/rules/art.md`, "The parasite's eye".
 
+Amended 2026-12-30 (the blink is built):
+
+- **The open eye stays in the drawing;** `SceneryArt.eyes` holds its places, found pixel for pixel by a script. `ParasiteEyes` lays
+  the halfway and the closed eye over it: one mesh of quads per mesh of scenery, a child of it, so it stands, fades and leaves with
+  it. The shader blinks by the clock, so nothing runs per frame and an open eye costs no pixels.
+- **How many:** infection and eyes rise together from room to room, about 2% of the decorations in room 1 to about 10% in room 7,
+  on towards the boss (`data/dungeon/infection.tres`).
+- **Never on what the witch can use, nor on a gate** (owner): see the amended
+  [three biomes](the-dungeon-has-three-natural-biomes-by-depth-and-nothing-in-its-structure-looks-built.md).
+- **The red round the eye differs from piece to piece** (owner): the first drawings wore the same ring with little horns.
+- Rejected: animated infected drawings (three times the pictures, and the walls are one mesh over one sheet) and a node per eye.
+
 ## Consequences
 
 - Nobody designs this eye again: a script or a hand drawing copies the pixels.
-- The eyes in today's drawings and `tools/art/scenery/parasite.gd` still have the old shape until the blink is built.
+- A redrawn piece with an eye needs `tools/art/scenery/write_eyes.gd`; a test fails when a place and its drawing disagree.
 - The small eye is larger than before, so small growths have to grow with it, take a smaller eye or go without.

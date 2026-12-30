@@ -2,10 +2,9 @@
 class_name GateView
 extends Node3D
 ## The drawn gate of an [ExitDoor]: the closed and the open drawing of a [GateSet], standing on the ground and leaning
-## toward the camera. Every door faces the camera, so there is one view. A placeholder drawing carries its name. It is
-## built clean; [method set_infection] shows the parasite once the room knows its share.
+## toward the camera. Every door faces the camera, so there is one view. A placeholder drawing carries its name. Always
+## free of the parasite ([member SceneryArt.usable]).
 
-var _set: GateSet
 var _closed: MeshInstance3D
 var _open: MeshInstance3D
 
@@ -14,7 +13,6 @@ var _open: MeshInstance3D
 func setup(gates: GateSet) -> void:
 	if _closed != null or gates == null:
 		return
-	_set = gates
 	_closed = _drawing(gates.front_closed)
 	_open = _drawing(gates.front_open)
 	_open.position.x = float(gates.open_shift_px) / SceneryArt.PIXELS_PER_METRE
@@ -37,21 +35,6 @@ func show_state(open: bool) -> void:
 		return
 	_closed.visible = not open
 	_open.visible = open
-
-
-## Shows both drawings at [param infection] ([InfectionPick]).
-func set_infection(infection: int) -> void:
-	if _closed == null:
-		return
-	_show_art(_closed, _set.front_closed, infection)
-	_show_art(_open, _set.front_open, infection)
-
-
-static func _show_art(mesh: MeshInstance3D, art: SceneryArt, infection: int) -> void:
-	var texture: Texture2D = SceneryLook.texture_of(art, infection)
-	var mat := mesh.material_override as ShaderMaterial
-	mat.set_shader_parameter(&"art", texture)
-	(mat.get_meta(FightFader.FADE_STAND_IN_META) as StandardMaterial3D).albedo_texture = texture
 
 
 func _drawing(art: SceneryArt) -> MeshInstance3D:

@@ -86,7 +86,8 @@ Then point the piece's `SceneryArt` (`texture`, `infected_1`, `infected_2`, `siz
 **A builder** extends `scenery/scenery_builder.gd` and lists its pieces in `_draw_all()`; `forest.gd` is the example.
 
 - `piece("walls/forest_low_wall_1", Vector2i(52, 34), _low_wall_1)`: place under `assets/art/dungeon`, true size, a
-  `func _low_wall_1(c: Canvas) -> void`. Fourth argument `false` = no infected drawings (tiles, shadows, clusters, foreground);
+  `func _low_wall_1(c: Canvas) -> void`. Fourth argument `false` = no infected drawings (tiles, shadows, clusters, foreground, and always
+  for what the witch can use and gates: tick `usable` on their `SceneryArt`);
   fifth a `Parasite.Options`.
 - `strip(path, frame_size, frames, draw)`: an animated piece, `func(c: Canvas, frame: int)`, never infected.
 - The seed is the piece's path, so a rebuild gives the same picture. Use `c.rng`, never `randf()`.
@@ -114,7 +115,12 @@ Leave one pixel round the shape for the outline; the bottom row is left to it by
 pixels out), hollows, vivid pixels (flame, open gate), or the last 3 pixels at an edge where a piece goes on into the next one (an
 edge the drawing touches without an outline). Look at every infected drawing; if one is poor, change its `Options`:
 `seed_value` first, then `heavy_at` / `light_at` (where the big growth sits), `growth_scale`, `growths`, `cover`, `eye`,
-`keep_clear`. An open gate takes `Parasite.Options.mostly_clean()`; the golden bell needs `over_vivid`.
+`keep_clear`. `shape` is what the growth round the eye looks like (a heap, drips, a root, horns, creeping flat); by itself the
+seed picks. Neighbours should differ, and none may look like an animal's head. The golden bell needs `over_vivid`.
+
+**The parasite's eye** (`scenery/parasite_eye.gd`) is read from `concept_art/parasite_eye/parasite_eye.txt` and stamped, never drawn. After
+installing a piece with an eye run `$GODOT --headless --path . -s tools/art/scenery/write_eyes.gd` (EYES_WRITTEN): it notes the
+places in the `SceneryArt`, so the game can make them blink.
 
 **`check_scenery.gd`** takes files and folders, installed or not: palette, half-covered pixels, muted ramps only, the size in the
 piece's `SceneryArt`, and that an infected drawing is its clean one plus red. Parasite red passes only in an `_infected_` file

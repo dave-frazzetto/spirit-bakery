@@ -98,11 +98,28 @@ volume_db = -5.0
 pitch = 1.0
 pitch_jitter = 0.08
 
+[sub_resource type="Resource" id="tall_grass"]
+script = ExtResource("2")
+grant_seconds = 0.25
+particles = 10
+particle_seconds = 0.6
+particle_speed = Vector2(1.2, 2.4)
+particle_gravity = Vector3(0, -4.5, 0)
+particle_spread = 75.0
+particle_height = 0.9
+particle_box = Vector3(0.35, 0.1, 0.1)
+particle_strip = ExtResource("leaf")
+sound = ExtResource("3")
+volume_db = -5.0
+pitch = 1.0
+pitch_jitter = 0.1
+
 [resource]
 script = ExtResource("1")
 bush = SubResource("bush")
 tree = SubResource("tree")
 barrel = SubResource("barrel")
+tall_grass = SubResource("tall_grass")
 poof_particles = 12
 poof_seconds = 0.45
 poof_strip = ExtResource("poof")

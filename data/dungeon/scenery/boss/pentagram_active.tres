@@ -9,3 +9,4 @@ id = &"pentagram_active"
 display_name = "Pentagram active"
 texture = ExtResource("2")
 size_px = Vector2i(115, 115)
+usable = true

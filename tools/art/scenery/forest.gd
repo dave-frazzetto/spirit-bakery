@@ -23,7 +23,7 @@ func _draw_all() -> void:
 
 func _low_walls() -> void:
 	piece("walls/forest_low_wall_1", Vector2i(52, 34), _low_wall_1)
-	piece("walls/forest_low_wall_2", Vector2i(52, 30), _low_wall_2)
+	piece("walls/forest_low_wall_2", Vector2i(52, 30), _low_wall_2, true, Parasite.Options.shaped(Parasite.Shape.HEAP, 1))
 	piece("walls/forest_low_wall_3", Vector2i(52, 34), _low_wall_3)
 	piece("walls/forest_low_wall_4", Vector2i(52, 22), _low_wall_4)
 	piece("walls/forest_low_wall_narrow_1", Vector2i(28, 32), _low_wall_narrow_1)
@@ -147,17 +147,17 @@ func _trunk(c: Canvas, mask: PackedByteArray, above: int = 0, step: int = 0) -> 
 
 
 func _columns() -> void:
-	# A shaft comes back every 2 m: two small lumps at most, and an eye only on the knot's.
+	# A shaft comes back every 2 m: two small lumps at most, and an eye only on the knot's and the feet's.
 	_column_piece("walls/forest_column_foot", Vector2i(52, 30), _column_foot, 26,
-			[_lump(22, 19, 5.0, 2), _lump(41, 23, 3.0, 0), _lump(10, 24, 2.6, 0)])
+			[_lump(23, 18, 5.0, 2), _lump(41, 23, 3.0, 0), _lump(10, 24, 2.6, 0)], 0)
 	_column_piece("walls/forest_column_shaft", Vector2i(26, 64), _column_shaft, 26,
 			[_lump(10, 40, 5.5, 2), _lump(18, 17, 3.2, 1)])
 	_column_piece("walls/forest_column_shaft_knot", Vector2i(26, 64), _column_shaft_knot, 26,
-			[_lump(15, 43, 5.5, 2), _lump(8, 18, 3.4, 1)], true)
+			[_lump(14, 43, 5.5, 2), _lump(8, 18, 3.4, 1)], 0, Parasite.Shape.HORNS)
 	_column_piece("walls/forest_column_shaft_back", Vector2i(26, 64), _column_shaft_back, 18,
 			[_lump(12, 27, 4.2, 1), _lump(15, 48, 2.6, 0)])
 	_column_piece("walls/forest_column_wide_foot", Vector2i(68, 34), _column_wide_foot, 40,
-			[_lump(27, 21, 5.5, 2), _lump(54, 26, 3.6, 0), _lump(13, 27, 3.0, 0)], true)
+			[_lump(30, 19, 5.5, 2), _lump(55, 26, 3.6, 0), _lump(13, 27, 3.0, 0)], 2, Parasite.Shape.DRIPS)
 	_column_piece("walls/forest_column_wide_shaft", Vector2i(40, 64), _column_wide_shaft, 40,
 			[_lump(27, 39, 7.5, 2), _lump(12, 18, 4.2, 1)])
 
@@ -168,14 +168,14 @@ func _lump(x: float, y: float, radius: float, horns: int) -> TrunkParasite.Lump:
 
 ## piece() for a column: the same three drawings, with the red of [code]trunk_parasite.gd[/code].
 func _column_piece(path: String, size: Vector2i, draw: Callable, shaft: int, lumps: Array[TrunkParasite.Lump],
-		eye: bool = false) -> void:
+		eye: int = -1, shape: Parasite.Shape = Parasite.Shape.BY_SEED) -> void:
 	if not _wanted(path):
 		return
 	var canvas := Canvas.new(size, hash(path))
 	draw.call(canvas)
 	_write(path, [PxoWriter.Layer.new("Drawing", [canvas.image])])
 	for level: int in [Parasite.LIGHT, Parasite.HEAVY]:
-		var red: Image = TrunkParasite.new().paint_trunk(canvas, level, shaft, lumps, eye)
+		var red: Image = TrunkParasite.new().paint_trunk(canvas, level, shaft, lumps, eye, shape)
 		_write("%s_infected_%d" % [path, level], [PxoWriter.Layer.new("Drawing", [canvas.image]),
 				PxoWriter.Layer.new("Parasite", [red])])
 
@@ -251,9 +251,10 @@ func _column_wide_shaft(c: Canvas) -> void:
 
 # --- Gates -----------------------------------------------------------------------------------------------------------
 
+## Gates are always free of the parasite.
 func _gates() -> void:
-	piece("gates/forest_gate_closed", Vector2i(76, 64), _gate_closed)
-	piece("gates/forest_gate_open", Vector2i(76, 64), _gate_open, true, Parasite.Options.mostly_clean())
+	piece("gates/forest_gate_closed", Vector2i(76, 64), _gate_closed, false)
+	piece("gates/forest_gate_open", Vector2i(76, 64), _gate_open, false)
 
 
 func _opening(c: Canvas) -> PackedByteArray:
@@ -609,7 +610,7 @@ func _finds() -> void:
 	piece("finds/forest_grave_3", Vector2i(14, 20), _grave_3)
 	piece("finds/forest_grave_4", Vector2i(16, 21), _grave_4)
 	piece("finds/forest_grave_5", Vector2i(17, 20), _grave_5)
-	piece("finds/forest_church_arch", Vector2i(58, 77), _church_arch)
+	piece("finds/forest_church_arch", Vector2i(58, 77), _church_arch, true, Parasite.Options.shaped(Parasite.Shape.DRIPS))
 	piece("finds/forest_church_stump", Vector2i(15, 35), _church_stump)
 	var bell := Parasite.Options.new()
 	bell.over_vivid = true

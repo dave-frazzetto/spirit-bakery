@@ -20,6 +20,17 @@ static var _cached: IngredientDropSettings
 ## room's matter ([member RoomStage.gather_total]).
 @export var depth_rows: Array[IngredientDepthRow] = []
 
+@export_group("Hidden in the tall grass")
+## Share of the rooms with tall grass where one ingredient lies hidden in it ([HiddenIngredientPlan]), one unit of a rarity by
+## the room's depth, on top of what the room's spots hold. A little fewer get one: a room may have no fitting place.
+@export_range(0.0, 1.0, 0.05) var grass_share: float = 0.5
+## How far from the middle of its patch it may lie (1 = at the patch's end).
+@export_range(0.0, 1.0, 0.05) var grass_inside: float = 0.5
+## Metres it keeps from the shortest ways to the doors, which everybody walks.
+@export_range(0.0, 10.0, 0.1) var grass_off_way: float = 2.5
+## Metres from it at which the witch picks it up.
+@export_range(0.1, 2.0, 0.05) var grass_reach: float = 0.5
+
 @export_group("Substance")
 ## Substance each enemy of a won fight drops, by the role of the fight in its room (enemies spawned mid-fight drop
 ## nothing). The first room's guard always drops at least what its supplied recipe needs ([RecipeSupplySpots]).
