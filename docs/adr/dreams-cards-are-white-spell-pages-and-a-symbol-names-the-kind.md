@@ -46,6 +46,12 @@ kind, right under the mana on a ribbon at the top left, and every card of the Dr
 - **A Moonlight clause** that can be paid is bold yellow with a filled moon, one that cannot is plain and pale with an
   outline moon.
 
+- **Every other place follows.** An entry of the sequence column is a strip of the page: ribbon with cost and symbol, name in
+  ink, rules on blue. A spender's crescent there tells its gate: white, then filled yellow when paid or a pale outline when
+  not (any card with a gate shows the crescent once it has resolved). A flying card is a small white and blue page. The
+  tooltip, the touch inspector and the Grimoire name the kind beside its symbol (`CardKindLine`); the Grimoire filters by
+  these kinds and the cauldron speaks of kinds, never colours. Enemy entries stay dark red, marked "E".
+
 ## Consequences
 
 - The cauldron and the importer still use `role_of`; only the look moved.

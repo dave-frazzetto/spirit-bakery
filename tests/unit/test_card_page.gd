@@ -70,3 +70,14 @@ func test_a_payable_clause_is_told_without_colour() -> void:
 	view.spend_preview = 0
 	assert_false(rules.text.contains("[b]"))
 	assert_string_contains(rules.text, look.moon_empty.resource_path)
+
+
+## Words and symbols name the same kinds, and a spender's crescent shows by its shape whether it was paid.
+func test_kind_names_and_the_paid_crescent_differ() -> void:
+	var names: Dictionary[String, bool] = {}
+	for role: CardKindPalette.Role in CardKindPalette.Role.values():
+		names[CardKindPalette.get_default().name_of_role(role)] = true
+	assert_eq(names.size(), CardKindPalette.Role.size())
+	var symbols: CardKindSymbols = CardKindSymbols.get_default()
+	assert_not_null(symbols.spender_unpaid)
+	assert_ne(symbols.spender_unpaid, symbols.spender)

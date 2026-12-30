@@ -24,7 +24,8 @@ const FEAR_GLYPH: Texture2D = preload("res://assets/art/ui/fear_glyph.png")
 @onready var _box: HBoxContainer = $HBox
 @onready var _texts: VBoxContainer = $HBox/VBox
 
-## The strip of a spell page: pixels are this big; the ribbon's place and how far the panel reaches round the rules.
+## The strip of a spell page: pixels are this big; the ribbon's place and how far the panel reaches left of
+## and above the rules.
 const PIXEL := 2.0
 const RIBBON_X := 4.0
 const RIBBON_WIDTH := 42.0
@@ -81,6 +82,7 @@ func _refresh_page() -> void:
 	var role: CardKindPalette.Role = CardKindPalette.role_of(entry.card)
 	tooltip_text = "%s\n%s" % [CardKindPalette.get_default().name_of_role(role), tooltip_text]
 	_kind_icon.texture = CardKindSymbols.get_default().symbol_of(role)
+	_cost_label.theme_type_variation = TextStyle.label_type(TextStyle.Role.BUTTON, TextStyle.Face.BOLD)
 	_cost_label.add_theme_color_override(&"font_color", _page.cost_color)
 	_name_label.add_theme_color_override(&"font_color", _page.name_color)
 	_rules_label.add_theme_color_override(&"font_color", _page.rules_color)
@@ -101,7 +103,7 @@ func _draw_page() -> void:
 	draw_rect(Rect2(RIBBON_X, RIBBON_X, RIBBON_WIDTH, size.y - 2.0 * RIBBON_X), _page.small_ribbon)
 	draw_rect(Rect2(RIBBON_X + RIBBON_WIDTH, RIBBON_X, PIXEL, size.y - 2.0 * RIBBON_X), _page.small_edge)
 	var panel := Rect2(_box.position + _texts.position + _rules_label.position, _rules_label.size)
-	panel = panel.grow_individual(PANEL_GROW.x, PANEL_GROW.y, PANEL_GROW.x - 2.0, PANEL_GROW.y)
+	panel = panel.grow_individual(PANEL_GROW.x, PANEL_GROW.y, 0.0, 0.0)
 	draw_rect(panel, _page.small_ribbon)
 	draw_rect(panel.grow(-PIXEL), _page.small_panel)
 

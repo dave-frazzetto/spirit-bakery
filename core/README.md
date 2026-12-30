@@ -265,6 +265,7 @@ Shared 2.5D room pieces.
 
 ### Small shared views
 
+- `CardKindLine` names a card's kind beside its symbol (tooltip, touch inspector, Grimoire).
 - `MoonIcon` is the Moonlight crescent (plain, lit or unlit), shared by the meter and the sequence column.
 - `DeckPicker` is the shared deck picker.
 - `InventoryView` is the pantry, and the dungeon's `I` screen, which adds "Bones: N" in a run.

@@ -29,7 +29,7 @@ func show_card(card: CardData, explain: bool = false, text_scale: float = 1.0) -
 	_label.text = palette.name_of_role(role)
 	if explain and role == CardKindPalette.Role.SPENDER and not card.spend_gate() is SpendFearEffect:
 		_label.text += palette.spender_note
-	_label.add_theme_font_size_override(&"font_size", roundi(TextStyle.px(TextStyle.Role.BODY) * text_scale))
+	_label.add_theme_font_size_override(&"font_size", roundi(TextStyle.px(TextStyle.Role.SMALL) * text_scale))
 
 
 func get_text() -> String:
