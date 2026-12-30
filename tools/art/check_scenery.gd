@@ -49,6 +49,8 @@ var _palette := ArtPalette.new()
 var _shades: Dictionary[int, Dictionary] = _palette.shades()
 ## Drawing's name -> the size its SceneryArt gives.
 var _sizes: Dictionary[String, Vector2i] = {}
+## Names of the drawings the witch can use, and gates (SceneryArt.usable): the parasite never touches them.
+var _usable: Dictionary[String, bool] = {}
 
 
 func _init() -> void:
@@ -100,6 +102,8 @@ func _check(file: String) -> PackedStringArray:
 	var clean_id: String = id.get_slice(INFECTED, 0)
 	if _sizes.has(clean_id) and _sizes[clean_id] != image.get_size():
 		problems.append("%s, its resource says %s" % [image.get_size(), _sizes[clean_id]])
+	if infected and _usable.has(clean_id):
+		problems.append("the witch can use it (SceneryArt.usable): no infected drawings")
 	if infected:
 		problems.append_array(_check_red(file, image, clean_id))
 	elif image.get_used_rect().size == Vector2i.ZERO:
@@ -160,6 +164,8 @@ func _read_sizes(dir: String) -> void:
 		for picture: RegExMatch in texture.search_all(text):
 			if picture.get_string(2) == used.get_string(1):
 				_sizes[picture.get_string(1)] = Vector2i(int(found.get_string(1)), int(found.get_string(2)))
+				if text.contains("\nusable = true"):
+					_usable[picture.get_string(1)] = true
 	for folder: String in DirAccess.get_directories_at(dir):
 		_read_sizes(dir.path_join(folder))
 

@@ -8,13 +8,16 @@ extends Node3D
 ## Heights of the flat growths: over the floor and its overlays, under the shadows and the pentagram.
 const ROOT_HEIGHT := 0.015
 const CENTRE_HEIGHT := 0.0185
-## Metres a standing thing keeps from the floor's border, from walls, doors, spots, the spawn and the pentagram.
+## Metres a standing thing keeps from the floor's border, from walls, doors and the spawn.
 const EDGE_CLEAR := 0.5
 const WALL_CLEAR := 0.3
 const DOOR_CLEAR := 1.2
-const SPOT_CLEAR := 0.8
 const SPAWN_CLEAR := 1.5
-const PENTAGRAM_CLEAR := 2.0
+## How far what the witch can use reaches from its middle, in metres: a gathering spot, the well or the room's centrepiece,
+## the pentagram. No growth stands on it or before it, where it would hide it.
+const SPOT_REACH := 0.7
+const FEATURE_REACH := 1.2
+const PENTAGRAM_REACH := 1.85
 ## Radius of the sphere the pale fog and the dark are drawn on, round the boss.
 const VOID_RADIUS := 90.0
 ## Steps of the pull-back at which the walls' colours are set again.
@@ -335,7 +338,7 @@ func _stand(context: SceneryContext, arts: Array[SceneryArt]) -> void:
 	for index: int in _settings.standing_at.size():
 		var at: Vector2 = _centre + _settings.standing_at[index]
 		var art: SceneryArt = arts[index % arts.size()]
-		if art == null or art.is_placeholder() or not _is_free(context, at):
+		if art == null or art.is_placeholder() or not _is_free(context, at, art.size_metres()):
 			continue
 		var billboard := PlaceholderBillboard.new()
 		billboard.name = "%s%d" % [String(art.id).to_pascal_case(), index]
@@ -349,7 +352,7 @@ func _stand(context: SceneryContext, arts: Array[SceneryArt]) -> void:
 		GroundShadow.attach(billboard, art.size_metres().x)
 
 
-func _is_free(context: SceneryContext, at: Vector2) -> bool:
+func _is_free(context: SceneryContext, at: Vector2, size: Vector2) -> bool:
 	if not context.floors.any(func(r: Rect2) -> bool: return r.grow(-EDGE_CLEAR).has_point(at)):
 		return false
 	if context.walls.any(func(r: Rect2) -> bool: return r.grow(WALL_CLEAR).has_point(at)):
@@ -358,12 +361,23 @@ func _is_free(context: SceneryContext, at: Vector2) -> bool:
 		if door.plug_rect().grow(DOOR_CLEAR).has_point(at):
 			return false
 	for spot: GatheringSpot in context.spots:
-		if Vector2(spot.global_position.x, spot.global_position.z).distance_to(at) < SPOT_CLEAR:
+		if hides(at, size, spot, SPOT_REACH):
 			return false
-	if context.pentagram != null and Vector2(context.pentagram.global_position.x,
-			context.pentagram.global_position.z).distance_to(at) < PENTAGRAM_CLEAR:
+	if hides(at, size, context.well, FEATURE_REACH) or hides(at, size, context.centrepiece, FEATURE_REACH) \
+			or hides(at, size, context.pentagram, PENTAGRAM_REACH):
 		return false
 	return context.spawn.distance_to(at) >= SPAWN_CLEAR
+
+
+## True when a drawing of [param size] metres standing at [param at] would lie over [param thing] (null: never), which reaches
+## [param reach] metres from its middle: seen from the camera an upright drawing covers about its own height of the ground
+## behind it.
+static func hides(at: Vector2, size: Vector2, thing: Node3D, reach: float) -> bool:
+	if thing == null:
+		return false
+	var off: Vector2 = at - Vector2(thing.position.x, thing.position.z) if not thing.is_inside_tree() \
+			else at - Vector2(thing.global_position.x, thing.global_position.z)
+	return absf(off.x) < reach + size.x * 0.5 and off.y > -reach and off.y < reach + size.y
 
 
 static func _cutout(sheet: Texture2D) -> StandardMaterial3D:

@@ -8,7 +8,8 @@ extends SceneTree
 ## summed per folder; `--palette` lists its files) and an import that would blur pixel art.
 ## The dungeon's scenery is read from the biomes (data/dungeon/biomes): every slot of each, an empty one too; a piece that
 ## several biomes share is listed once, with all their names. `INFECTED` drawings (clean piece's name + _infected_1 / _2) are
-## listed for the groups that have them. Boxes made by code (gathering spots, the well, the features of perk rooms) are
+## listed for the groups that have them, never for a piece
+## the witch can use (`SceneryArt.usable`). Boxes made by code (gathering spots, the well, the features of perk rooms) are
 ## built once and read; the guests of the shop are not listed.
 
 const Palette := preload("res://tools/art/art_palette.gd")
@@ -19,7 +20,7 @@ const BIOME_DIR := "res://data/dungeon/biomes"
 ## Property of a biome that holds drawings (straight, or in a set) -> their group, their folder of assets/art/dungeon and
 ## whether they have infected drawings.
 const BIOME_ART: Dictionary[StringName, Array] = {
-	&"gates": ["gate", "gates", true],
+	&"gates": ["gate", "gates", false],
 	&"floor_tiles": ["floor", "floor", false],
 	&"inner_walls": ["wall", "walls", true],
 	&"clusters": ["cluster", "clusters", false],
@@ -211,7 +212,8 @@ func _add_scenery(group: String, folder: String, art: Resource, infected: bool) 
 
 ## The two drawings of a piece attacked by the parasite, once its clean one is there.
 func _add_infected(group: String, id: String, expected: Vector2i, art: Resource, folder: String) -> void:
-	if art.get(&"texture") == null:
+	# What the witch can use, and a gate, is never infected.
+	if art.get(&"texture") == null or art.get(&"usable") == true:
 		return
 	for slot: StringName in INFECTED:
 		if not slot in art:

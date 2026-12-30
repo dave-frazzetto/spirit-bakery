@@ -310,12 +310,10 @@ func _column_foot(c: Canvas, width: float) -> void:
 
 # --- Gates: a curtain of vines in an arch of roots -------------------------------------------------------------------
 
+## Gates are always free of the parasite.
 func _gates() -> void:
-	piece("gates/sunlit_gate_closed", Vector2i(76, 68), _gate_closed, true, _red(Vector2(11, 38)))
-	var open: Parasite.Options = Parasite.Options.mostly_clean()
-	open.heavy_at = Vector2(9, 46)
-	open.light_at = Vector2(66, 36)
-	piece("gates/sunlit_gate_open", Vector2i(76, 68), _gate_open, true, open)
+	piece("gates/sunlit_gate_closed", Vector2i(76, 68), _gate_closed, false)
+	piece("gates/sunlit_gate_open", Vector2i(76, 68), _gate_open, false)
 
 
 ## The way through both gates.

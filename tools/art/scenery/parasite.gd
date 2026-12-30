@@ -28,6 +28,9 @@ const OFF_PIECE := 14.0
 
 ## BY_SIZE: small or medium by the growth's radius. An eye that finds no room becomes a smaller one, or none.
 enum Eye { BY_SIZE, SMALL, MEDIUM, LARGE, NEVER }
+## What the growth round an eye looks like, so no two neighbours wear the same badge: a heap of lumps, a lump that drips, one
+## with a root crawling out of it, one or two uneven horns, a flat mass creeping sideways. BY_SEED: the piece's seed picks.
+enum Shape { BY_SEED, HEAP, DRIPS, ROOT, HORNS, CREEP }
 
 
 ## What a builder may ask for; the defaults suit most pieces.
@@ -36,6 +39,8 @@ class Options:
 	var seed_value: int = 0
 	## Of the heavy drawing.
 	var eye: Eye = Eye.BY_SIZE
+	## Of the growth that carries the eye.
+	var shape: Shape = Shape.BY_SEED
 	## Share of the piece under the red skin of the heavy drawing.
 	var cover: float = 0.5
 	## Where the largest growth sits (heavy, then light); empty = the kit finds a place.
@@ -53,13 +58,11 @@ class Options:
 	## For a piece that is vivid itself (the golden bell).
 	var over_vivid: bool = false
 
-	## For an open gate: the way in stays readable, so even the heavy drawing is mostly clean and has no eye.
-	static func mostly_clean() -> Options:
+	## The defaults with another [member shape]; [param picture] is the seed.
+	static func shaped(as_shape: Shape, picture: int = 0) -> Options:
 		var options := Options.new()
-		options.cover = 0.18
-		options.growth_scale = 0.6
-		options.growths = 1
-		options.eye = Eye.NEVER
+		options.shape = as_shape
+		options.seed_value = picture
 		return options
 
 
@@ -127,8 +130,11 @@ func _paint_heavy(wanted: Vector2, radius: float) -> void:
 		_vein(from, _rng.randf() * TAU, roundi(sqrt(Canvas.area(_flesh)) * _rng.randf_range(0.7, 1.2)))
 	_paint_skin(skin)
 	for i: int in range(places.size() - 1, 0, -1):
-		_growth(places[i], radius * _rng.randf_range(0.36, 0.55), _rng.randi_range(0, 2))
-	_growth(place, radius, 3, eye)
+		_growth(places[i], radius * _rng.randf_range(0.36, 0.55), _rng.randi_range(0, 2 if eye < 0 else 1))
+	if eye < 0:
+		_growth(place, radius, 3)
+	else:
+		_eyed_growth(place, radius, eye)
 
 
 ## The size of eye the largest growth would like (an index of [constant ParasiteEye.SIZES]), -1 for none.
@@ -322,19 +328,14 @@ func _depth_at(at: Vector2) -> int:
 	return _depth[y * _size.x + x] if x >= 0 and y >= 0 and x < _size.x and y < _size.y else 0
 
 
-## A swollen lump with [param feelers] curved horns behind it, as on the growths of the boss room, and an [param eye] in its
-## middle (-1: none). The lump grows to carry it, and its place is taken as it is.
-func _growth(at: Vector2, lump_radius: float, feelers: int, eye: int = -1) -> void:
-	var radius: float = lump_radius
+## A swollen lump with [param feelers] curved horns behind it, as on the growths of the boss room.
+func _growth(at: Vector2, radius: float, feelers: int) -> void:
 	var radii := Vector2(radius * 1.2, radius * 0.8)
-	if eye >= 0:
-		radii = radii.max(_eyed_radii(eye))
-		radius = maxf(radius, radii.y)
 	var margin := Vector2.ONE * (radius * 0.6 + 1.0)
 	if _options.whole:
 		# The lump reaches this far from its middle.
 		margin = Vector2(radius * 1.2, radius * 0.8) + Vector2.ONE * 2.0
-	var middle: Vector2 = at.clamp(margin, Vector2(_size) - margin) if eye < 0 else at
+	var middle: Vector2 = at.clamp(margin, Vector2(_size) - margin)
 	var spread: float = 0.0 if feelers == 1 else 1.7
 	for i: int in feelers:
 		var side: float = 0.0 if feelers == 1 else lerpf(-1.0, 1.0, float(i) / (feelers - 1))
@@ -348,10 +349,101 @@ func _growth(at: Vector2, lump_radius: float, feelers: int, eye: int = -1) -> vo
 		tip = tip.clamp(Vector2(1.5, 1.5), Vector2(_size) - Vector2(1.5, 1.5))
 		_canvas.form(_canvas.limb([root, elbow, tip], [maxf(radius * 0.27, 1.0), maxf(radius * 0.23, 0.9), 0.6]), RED, 1,
 				1, 0, EDGE)
-	var lump: PackedByteArray = _canvas.blob(middle, radii, 0.06 if eye < 0 else 0.03, 3)
+	var lump: PackedByteArray = _canvas.blob(middle, radii, 0.06, 3)
 	_canvas.form(lump, RED, 1 if radius < 5.0 else 2, 1 if radius < 3.0 else 2 if radius < 5.0 else 3, 0, EDGE)
-	if eye >= 0:
-		ParasiteEye.stamp(_canvas, Vector2i(middle.floor()), eye)
+
+
+## The growth that carries an eye, whose middle is [param middle]: a lopsided mass, swollen to one side, so the eye sits off
+## its middle but always has red all round it. What else hangs on it: [enum Shape].
+func _eyed_growth(middle: Vector2, lump_radius: float, eye: int) -> void:
+	var socket: Vector2 = _eyed_radii(eye)
+	var size: float = maxf(lump_radius, socket.y)
+	var shape: Shape = _options.shape
+	if shape == Shape.BY_SEED:
+		shape = _rng.randi_range(Shape.HEAP, Shape.CREEP) as Shape
+	# Where red may lie, but for the border of the canvas, so everything ends in its own outline.
+	var room: PackedByteArray = Canvas.overlap(Canvas.cut(_canvas.grow(_flesh, REACH[HEAVY - 1] - 1), _barred),
+			_canvas.rect(Rect2(Vector2.ONE, Vector2(_size) - Vector2.ONE * 2.0)))
+	var side: Vector2 = _way_out(middle, socket.x, room)
+	var swelling: Vector2 = middle + side * socket * 0.8
+	var mass: PackedByteArray = Canvas.join(_canvas.blob(middle, socket, 0.04, 3),
+			_canvas.blob(swelling, Vector2(_rng.randf_range(0.75, 1.0), _rng.randf_range(0.6, 0.8)) * size, 0.12, 4))
+	match shape:
+		Shape.HEAP:
+			var other: Vector2 = _way_out(middle, socket.x, room, side)
+			_lump(_canvas.blob(middle + other * socket * 0.95, Vector2(0.7, 0.55) * size, 0.12, 3), room, -1)
+			_lump(_canvas.blob(swelling + side.orthogonal() * size * 0.7, Vector2(0.5, 0.45) * size, 0.1, 3), room, 0)
+		Shape.DRIPS:
+			var count: int = 2 if eye == 0 else 3
+			var left: float = minf(middle.x - socket.x * 0.5, swelling.x - size * 0.4)
+			var right: float = maxf(middle.x + socket.x * 0.5, swelling.x + size * 0.4)
+			for i: int in count:
+				var x: float = lerpf(left, right, (i + _rng.randf_range(0.2, 0.8)) / count)
+				var top: float = middle.y + socket.y * 0.6
+				var foot: float = middle.y + socket.y + size * _rng.randf_range(0.35, 1.3)
+				mass = Canvas.join(mass, _canvas.limb([Vector2(x, top), Vector2(x, foot)], [1.7, 0.8]))
+				mass = Canvas.join(mass, _canvas.ellipse(Vector2(x, foot), Vector2(1.2, 1.5)))
+		Shape.ROOT:
+			var path: PackedVector2Array = _free_root(swelling, side, size, room)
+			_lump(_canvas.limb(path, [size * 0.36, size * 0.3, size * 0.22, 0.8]), room, 0)
+		Shape.HORNS:
+			var lean: float = signf(side.x) if absf(side.x) > 0.2 else (1.0 if _rng.randf() < 0.5 else -1.0)
+			for i: int in 1 if eye == 0 else 2:
+				var root: Vector2 = middle + Vector2(lean * socket.x * (0.75 if i == 0 else 0.1), -socket.y * 0.6)
+				var long: float = size * (1.15 if i == 0 else 0.7)
+				_lump(_canvas.limb([root, root + Vector2(lean * 0.45, -0.55) * long, root + Vector2(lean * 0.3, -1.1) * long],
+						[size * 0.28, size * 0.22, 0.6]), room, 0)
+		Shape.CREEP:
+			for way: float in [-1.0, 1.0]:
+				var reach: float = size * _rng.randf_range(0.5, 1.5)
+				mass = Canvas.join(mass, _canvas.limb([middle + Vector2(way * socket.x * 0.4, socket.y * 0.5),
+						middle + Vector2(way * (socket.x * 0.8 + reach * 0.5), socket.y * 0.75),
+						middle + Vector2(way * (socket.x * 0.8 + reach), socket.y * 1.05)], [size * 0.42, size * 0.34, 0.9]))
+	_lump(mass, room, 0)
+	ParasiteEye.stamp(_canvas, Vector2i(middle.floor()), eye)
+
+
+## Paints [param mask] as far as there is [param room].
+func _lump(mask: PackedByteArray, room: PackedByteArray, step: int) -> void:
+	_canvas.form(Canvas.overlap(mask, room), RED, 1, 3, step, EDGE)
+
+
+## The direction from [param middle] in which the most red finds room [param far] pixels away, a little by chance; away from
+## [param taken].
+func _way_out(middle: Vector2, far: float, room: PackedByteArray, taken := Vector2.ZERO) -> Vector2:
+	var best := Vector2.DOWN
+	var best_score: float = -INF
+	var turn: float = _rng.randf() * TAU
+	for i: int in 12:
+		var way: Vector2 = Vector2.from_angle(turn + TAU * i / 12.0)
+		var under: PackedByteArray = _canvas.ellipse(middle + way * far, Vector2.ONE * far * 0.7)
+		var score: float = float(Canvas.area(Canvas.overlap(under, room))) / (PI * far * far * 0.49) + _rng.randf() * 0.5 \
+				- way.dot(taken) * 0.5
+		if score > best_score:
+			best_score = score
+			best = way
+	return best
+
+
+## The path of a root that crawls from [param from] out over the piece: of a few winding ones the one with the most room.
+func _free_root(from: Vector2, side: Vector2, size: float, room: PackedByteArray) -> PackedVector2Array:
+	var best := PackedVector2Array()
+	var best_score: float = -INF
+	for i: int in 14:
+		var way: Vector2 = side.rotated(_rng.randf_range(-1.4, 1.4))
+		var bend: float = _rng.randf_range(0.5, 1.0) * (1.0 if _rng.randf() < 0.5 else -1.0)
+		var path := PackedVector2Array([from])
+		for step: int in 3:
+			path.append(path[-1] + way.rotated(bend * (step - 0.5)) * size * 0.95)
+		var line: PackedVector2Array = Canvas.curve(path)
+		var free: int = 0
+		for at: Vector2 in line:
+			free += 1 if Rect2(Vector2.ZERO, _size).has_point(at) and room[int(at.y) * _size.x + int(at.x)] == 1 else 0
+		var score: float = float(free) / line.size()
+		if score > best_score:
+			best_score = score
+			best = path
+	return best
 
 
 ## Takes away the growths' pixels where no red may be: too far out, on something vivid, near a join, under the piece. The cut

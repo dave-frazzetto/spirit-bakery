@@ -119,7 +119,7 @@ func _growth_3(c: Canvas) -> void:
 	_stalk(c, [Vector2(31, 29), Vector2(34, 22), Vector2(31, 18), Vector2(35, 11), Vector2(33, 7)], 3.2, 2.6)
 	_lump_low(c, Vector2(14, 30), Vector2(9.0, 4.5))
 	_lump_low(c, Vector2(36, 31), Vector2(7.5, 3.6), -2)
-	_lump_low(c, Vector2(24.5, 24.5), Vector2(10.5, 9.0))
+	_lump_low(c, Vector2(24.5, 24.5), Vector2(10.8, 9.8))
 	_eye(c, Vector2i(24, 24), 1)
 	_knot(c, Vector2i(12, 29))
 

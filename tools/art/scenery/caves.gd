@@ -359,14 +359,10 @@ func _red_back(c: Canvas, _clean: Canvas, level: int) -> void:
 
 # --- Gates -----------------------------------------------------------------------------------------------------------
 
+## Gates are always free of the parasite.
 func _gates() -> void:
-	var boulder := Parasite.Options.new()
-	boulder.eye = Parasite.Eye.LARGE
-	piece("gates/caves_gate_closed", Vector2i(72, 64), _gate_closed, true, boulder)
-	var open: Parasite.Options = Parasite.Options.mostly_clean()
-	open.heavy_at = Vector2(9, 30)
-	open.light_at = Vector2(62, 22)
-	piece("gates/caves_gate_open", Vector2i(96, 64), _gate_open, true, open)
+	piece("gates/caves_gate_closed", Vector2i(72, 64), _gate_closed, false)
+	piece("gates/caves_gate_open", Vector2i(96, 64), _gate_open, false)
 
 
 ## The rock arch both gates share; the opening's middle is at x = 36 in both.
@@ -433,7 +429,8 @@ func _floor() -> void:
 	_hand_infected("floor/caves_cracks", Vector2i(32, 32), _cracks, _red_cracks)
 	piece("floor/caves_edge_front_1", Vector2i(32, 40), _edge_front.bind([[0, 15, 13, 0], [15, 32, 18, 2]], 1))
 	piece("floor/caves_edge_front_2", Vector2i(32, 32), _edge_front.bind([[0, 9, 9, 1], [9, 26, 15, 0], [26, 32, 8, 3]], 2))
-	piece("floor/caves_edge_front_3", Vector2i(32, 46), _edge_front.bind([[0, 21, 22, 1], [21, 32, 10, 0]], 3))
+	piece("floor/caves_edge_front_3", Vector2i(32, 46), _edge_front.bind([[0, 21, 22, 1], [21, 32, 10, 0]], 3), true,
+			Parasite.Options.shaped(Parasite.Shape.DRIPS))
 	piece("floor/caves_edge_front_4", Vector2i(32, 36), _edge_front.bind([[0, 11, 16, 3], [11, 19, 8, 0], [19, 32, 14, 1]], 4))
 	piece("floor/caves_edge_left_1", Vector2i(32, 30), _edge_side.bind(true, 1))
 	piece("floor/caves_edge_left_2", Vector2i(32, 48), _edge_side.bind(true, 2))
@@ -757,8 +754,10 @@ func _fore_right_2(c: Canvas) -> void:
 
 func _finds() -> void:
 	piece("props/caves_candle_ledge", Vector2i(26, 26), _candle_ledge)
-	piece("props/caves_hanging_bones", Vector2i(52, 40), _hanging_bones, true, _growth_at(Vector2(26, 20)))
-	piece("finds/caves_shrine_niche", Vector2i(48, 42), _shrine_niche)
+	var dripping: Parasite.Options = _growth_at(Vector2(26, 20))
+	dripping.shape = Parasite.Shape.DRIPS
+	piece("props/caves_hanging_bones", Vector2i(52, 40), _hanging_bones, true, dripping)
+	piece("finds/caves_shrine_niche", Vector2i(48, 42), _shrine_niche, true, Parasite.Options.shaped(Parasite.Shape.HEAP))
 	piece("finds/caves_shrine_figure", Vector2i(16, 26), _shrine_figure)
 	piece("finds/caves_shrine_stone_1", Vector2i(16, 14), _shrine_stone_1)
 	piece("finds/caves_shrine_stone_2", Vector2i(16, 14), _shrine_stone_2)

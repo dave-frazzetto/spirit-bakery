@@ -23,11 +23,13 @@ class Lump:
 
 ## The red layer of a column piece. [param shaft] is the width of the shaft it belongs to; a foot passes it too, so its
 ## veins meet the shaft's. [param eye] is the size of the eye in the first lump
-## of the heavy drawing (an index of [constant ParasiteEye.SIZES]), -1 for none; that lump must have room for it.
-func paint_trunk(clean: Canvas, level: int, shaft: int, lumps: Array[Lump], eye: int = -1) -> Image:
+## of the heavy drawing (an index of [constant ParasiteEye.SIZES]), -1 for none; that lump must have
+## room for it. [param shape] is what the lump round the eye looks like.
+func paint_trunk(clean: Canvas, level: int, shaft: int, lumps: Array[Lump], eye: int = -1,
+		shape: Shape = Shape.BY_SEED) -> Image:
 	_clean = clean.image
 	_size = clean.size
-	_options = Options.new()
+	_options = Options.shaped(shape)
 	_canvas = Canvas.new(_size, hash([clean.rng.seed, level]))
 	_canvas.grounded = false
 	_rng = _canvas.rng
@@ -49,8 +51,10 @@ func paint_trunk(clean: Canvas, level: int, shaft: int, lumps: Array[Lump], eye:
 			for y: int in range(from, mini(from + _rng.randi_range(2, 7), _size.y - 4)):
 				_canvas.dot(x, y, "%s shadow" % RED, _flesh)
 	for i: int in range(shown.size() - 1, -1, -1):
-		_growth(shown[i].at, shown[i].radius * scale, shown[i].horns if level == HEAVY else 0,
-				eye if level == HEAVY and i == 0 else -1)
+		if level == HEAVY and i == 0 and eye >= 0:
+			_eyed_growth(shown[i].at, shown[i].radius, eye)
+		else:
+			_growth(shown[i].at, shown[i].radius * scale, shown[i].horns if level == HEAVY else 0)
 	return _canvas.image
 
 

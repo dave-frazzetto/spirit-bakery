@@ -14,6 +14,9 @@ const PIXELS_PER_METRE := 32
 @export var display_name: String
 ## The drawing. Empty = placeholder.
 @export var texture: Texture2D
+## The witch can use it (it carries the star), it is part of something she can use, or it is a gate: always free of the
+## parasite, so it has no infected drawings and no eye, and none would be shown.
+@export var usable: bool = false
 ## The same drawing attacked by the parasite, lightly (file name `..._infected_1`) and heavily (`..._infected_2`): same size
 ## and outline as [member texture]. Empty = the clean drawing is shown instead.
 @export var infected_1: Texture2D
@@ -41,10 +44,12 @@ func is_placeholder() -> bool:
 	return texture == null
 
 
-## The drawing at [param infection] ([InfectionPick]: 0 clean, 1 light, 2 heavy), the clean one where that is not drawn.
-## Null for a placeholder.
+## The drawing at [param infection] ([InfectionPick]: 0 clean, 1 light, 2 heavy), the clean one where that is not drawn
+## and always for something [member usable]. Null for a placeholder.
 func texture_at(infection: int) -> Texture2D:
 	var infected: Texture2D = null
+	if usable:
+		return texture
 	if texture != null and infection == InfectionPick.LIGHT:
 		infected = infected_1
 	elif texture != null and infection == InfectionPick.HEAVY:
@@ -54,7 +59,7 @@ func texture_at(infection: int) -> Texture2D:
 
 ## The eyes ([member eyes]) in the drawing [method texture_at] gives for [param infection].
 func eyes_at(infection: int) -> Array[Vector3i]:
-	if eyes.is_empty() or texture_at(infection) != eyed_texture():
+	if usable or eyes.is_empty() or texture_at(infection) != eyed_texture():
 		return []
 	return eyes
 

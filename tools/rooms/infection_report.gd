@@ -2,7 +2,7 @@ extends Node
 ## How many of the parasite's eyes a room shows, per map level: loads one room a level for many run seeds. Use it after changing
 ## the shares (`data/dungeon/infection.tres`) or which drawings carry an eye.
 ##   $GODOT --headless --path . res://tools/rooms/infection_report.tscn -- [runs=20]
-## Columns: rooms, decorations a room (pieces of wall, columns, gates, props, spots, finds), eyes on them a room (average,
+## Columns: rooms, decorations a room (pieces of wall, columns, props, finds; nothing the witch can use), eyes on them a room (average,
 ## fewest, most) and as a share of them, then the eyes under the floor's near edge a room. Ends with "done".
 
 const ROOM_WORLD: PackedScene = preload("res://features/dungeon/world/room_world.tscn")
@@ -69,7 +69,7 @@ func _count(world: RoomWorld) -> Array[int]:
 func _walk(node: Node, count: Array[int]) -> void:
 	if node.name == ParasiteEyes.NODE_NAME:
 		count[2 if node.get_parent().get_parent() is FloorEdge else 1] += _quads(node as MeshInstance3D)
-	elif node is GateView or node is FindPiece or node.has_meta(SceneryLook.ART_META):
+	elif node is FindPiece or (node.has_meta(SceneryLook.ART_META) and not (node.get_meta(SceneryLook.ART_META) as SceneryArt).usable):
 		count[0] += 1
 	for child: Node in node.get_children(true):
 		_walk(child, count)
