@@ -57,3 +57,12 @@ never worth walking into on purpose.
 - A forced fight: the den never blocks a door or the way to the exit.
 - Rewards beyond bones and the rare pick (no extra substance, no relics).
 - Retuning the enemy numbers and kind weights: a route sim pass follows.
+
+## Success Metrics
+
+- Every generated map passes the map check: each room between the edge and the final room is a perk or the miniboss, and the
+  number and levels of the miniboss rooms follow the settings.
+- Every miniboss room has exactly one den with a hard fight, and the player can leave the room without fighting it.
+- Beating the den pays bones and one pick of three rare cards, and a save before the pick is taken gives it back on Continue.
+- Unit tests cover these rules without pinning designer numbers, and the playthrough and no-soft-lock tests still reach the
+  bakery.
