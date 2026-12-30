@@ -411,8 +411,10 @@ func _finish_mesh(node_name: String, pieces: Array, lean: Basis, unit: Unit) -> 
 		for corner: Vector2 in [Vector2(-half, height), Vector2(half, height), Vector2(half, 0.0), Vector2(-half, 0.0)]:
 			corners.append(piece.at + lean * Vector3(corner.x, corner.y, 0.0))
 		var pixel: float = 1.0 / SceneryArt.PIXELS_PER_METRE
+		# BossGloom darkens a wall by the middle of its drawing: the lids take the same place, so they get the same step.
+		var middle: Vector3 = (corners[0] + corners[2]) * 0.5
 		eyes.add(piece.art, piece.infection, corners[0], lean.x * pixel, -lean.y * pixel,
-				Rect2(0, size.y - piece.to_px, size.x, piece.to_px - piece.from_px), piece.shade, light, Vector2(piece.at.x, piece.at.z))
+				Rect2(0, size.y - piece.to_px, size.x, piece.to_px - piece.from_px), piece.shade, light, Vector2(middle.x, middle.z))
 		var top: float = _sheet_rows[texture] + size.y - piece.to_px
 		var bottom: float = _sheet_rows[texture] + size.y - piece.from_px
 		var from: Vector2 = (Vector2(0.0, top) + Vector2.ONE * UV_INSET) / _sheet_size
