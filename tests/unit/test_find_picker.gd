@@ -97,6 +97,17 @@ func test_a_find_keeps_to_its_depths_and_out_of_the_final_room() -> void:
 		assert_null(FindPicker.pick(plan, _library([_find("a")] as Array[FindData]), recipe), "the boss's room has none")
 
 
+func test_no_find_stands_in_a_shopkeepers_chamber() -> void:
+	var recipe: RoomRecipe = SectionKit.recipe()
+	var plan: RoomPlan = _plans(recipe, 1)[0]
+	var info: SectionInfo = plan.placed[FindPicker.candidate_spots(plan)[0].x].info
+	var tags_before: PackedStringArray = info.tags
+	info.tags = [SectionInfo.SHOP_TAG]
+	var left: Array[Vector2i] = FindPicker.candidate_spots(plan)
+	info.tags = tags_before
+	assert_false(left.any(func(key: Vector2i) -> bool: return plan.placed[key.x].info == info), "none of his spots")
+
+
 func test_no_prop_stands_under_the_find() -> void:
 	var recipe: RoomRecipe = SectionKit.recipe()
 	var prop := CosmeticProp.new()

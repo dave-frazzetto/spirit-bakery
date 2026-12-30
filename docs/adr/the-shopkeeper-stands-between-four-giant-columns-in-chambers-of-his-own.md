@@ -35,6 +35,7 @@ use too, so there was no room round him and no way to promise columns for him al
   offers a SHOP room no other feature chamber; the final room's shop goes the same way. `SectionLint` checks the square,
   `RoomPlanCheck` the match of room and chamber.
 - **Never a stump.** `InnerWallSet.short_share` skips the columns round him (`InnerWallPlan.stays_tall`).
+- **No walk-in find in his chamber** (`FindPicker.candidate_spots`): it stood against a column and in the way round.
 - The library's version goes up, so a run saved before is dropped, as with every change of the sections.
 
 ## Consequences

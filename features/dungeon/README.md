@@ -127,7 +127,7 @@ Gravestones and the rare ruined church (rooms 1-3), a small shrine (4-7) and a g
 so a find of near pieces reads as one object), one `FindData` each in `data/dungeon/finds` (depths,
 weight, where it stands off the spot) listed in `find_library.tres` (chance, search reach, clearances). `FindPicker`
 puts at most one round a gathering spot after `RoomPlanCheck`, keeps it clear of doors, enemies, walls, the well and the
-way in and out from behind giant columns, and drops it where it does not fit (never the seed). Cosmetic props and clusters
+way in and out from behind giant columns, never stands it in a shopkeeper's chamber, and drops it where it does not fit (never the seed). Cosmetic props and clusters
 keep clear of it; in a fight it leaves with the decorations and formations ignore its boxes. Walking up to one fires
 `find_approached` (Obi's placeholder lines, once per kind and save). Never in the final room. ADR
 `walk-in-finds-stand-round-a-gathering-spot-and-are-left-out-where-they-do-not-fit`.
