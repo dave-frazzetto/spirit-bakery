@@ -1,6 +1,6 @@
 shader_type spatial;
 render_mode cull_back, unshaded;
-// The floor's low clusters ([ClusterField]): flat drawings whose tips sway and bend away from the witch. Each row of the
+// The floor's low clusters and tall grass ([ClusterField]): flat drawings whose tips sway and bend away from the witch. Each row of the
 // drawing shifts by whole pixels, the higher the farther, so the pixels stay hard. The sheet holds a drawing three times
 // side by side (clean, light, heavy infected), each with clear columns at its sides to shift into.
 // Per instance (MultiMesh custom data): x = which of the three, y = phase, z = how much it moves (0 = a stone).
@@ -17,8 +17,8 @@ uniform vec3 witch_at = vec3(10000.0);
 uniform float witch_motion = 0.0;
 
 const int BAYER[16] = int[16](0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5);
-// Must be ClusterField.PAD.
-const float PAD = 3.0;
+// The clear columns at each side: the farthest a row can shift (ClusterField.PAD or TALL_PAD).
+uniform float pad = 3.0;
 
 varying flat float v_cell;
 varying flat float v_shift;
@@ -29,7 +29,7 @@ void vertex() {
 	float wind = sin(TIME * sway_speed + INSTANCE_CUSTOM.y) * sway_pixels;
 	float away = foot.x < witch_at.x ? -1.0 : 1.0;
 	float rustle = sin(TIME * sway_speed * 7.0 + INSTANCE_CUSTOM.y) * 0.4 * witch_motion;
-	v_shift = clamp(wind + (away + rustle) * push_pixels * near, -PAD, PAD) * INSTANCE_CUSTOM.z;
+	v_shift = clamp(wind + (away + rustle) * push_pixels * near, -pad, pad) * INSTANCE_CUSTOM.z;
 	v_cell = INSTANCE_CUSTOM.x;
 }
 

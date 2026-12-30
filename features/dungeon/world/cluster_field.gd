@@ -1,13 +1,17 @@
 class_name ClusterField
 extends Node3D
 ## The low clusters of grass, mushrooms and pebbles on a room's floor ([ClusterSet], placed by the node-free
-## [ClusterPlan]). Only to look at, no collision. One MultiMesh per drawing, whose tips sway and bend away from the witch,
-## and one for their ground shadows; all of it leaves in a fight ([constant FightFader.DECOR_GROUP]).
+## [ClusterPlan]), and in a biome that has a [TallGrassSet] the patches of tall grass ([TallGrassPlan]) that cover the witch
+## up to her hat. Only to look at: no collision, and enemies see over it. One MultiMesh per drawing, whose tips sway and bend
+## away from the witch, and one for the ground shadows of each kind; all of it leaves in a fight ([constant FightFader.DECOR_GROUP]).
 
-## The tallest drawing shown, in pixels: below knee height.
+## The tallest low drawing shown, in pixels: below knee height.
 const MAX_HEIGHT := 12
 ## Clear columns at each side of a drawing for its swaying rows (the shader's PAD).
 const PAD := 3
+## The same for tall grass: its tallest drawing (she stands about 36 pixels high, her hat stays clear) and its clear columns.
+const MAX_TALL_HEIGHT := 26
+const TALL_PAD := 7
 ## Metres kept clear in front of a door and around what stands in the room.
 const DOOR_CLEAR := 1.2
 const SPOT_CLEAR := 0.8
@@ -29,6 +33,7 @@ var _witch: Node3D
 var _witch_was := Vector3.ZERO
 var _motion: float = 0.0
 var _placements: Array[ClusterPlan.Placement] = []
+var _patches: Array[TallGrassPlan.Patch] = []
 
 
 func _init() -> void:
@@ -40,25 +45,77 @@ func _init() -> void:
 ## Replaces what the last room had with [param context]'s.
 func build(context: SceneryContext) -> void:
 	clear()
-	var rules: ClusterSet = context.biome.clusters if context.biome != null else null
-	if rules == null:
+	if context.biome == null:
 		return
-	var plants: Array[SceneryArt] = _low(rules.pieces)
-	var stones: Array[SceneryArt] = _low(rules.stones)
-	_placements = ClusterPlan.plan(context.floors, _blocked(context), clear_circles(context), rules, plants.size(),
-			stones.size(), context.seed_value)
-	if _placements.is_empty():
+	var low: ClusterSet = context.biome.clusters
+	var plants: Array[SceneryArt] = _drawn(low.pieces, MAX_HEIGHT) if low != null else ([] as Array[SceneryArt])
+	var stones: Array[SceneryArt] = _drawn(low.stones, MAX_HEIGHT) if low != null else ([] as Array[SceneryArt])
+	if low != null:
+		_placements = ClusterPlan.plan(context.floors, _blocked(context), clear_circles(context), low, plants.size(),
+				stones.size(), context.seed_value)
+	var tall: TallGrassSet = context.biome.tall_grass
+	if tall != null and (context.layout == null or context.layout.tall_grass):
+		var blades: Array[SceneryArt] = _drawn(tall.pieces, MAX_TALL_HEIGHT)
+		_patches = TallGrassPlan.plan(context.floors, context.walls, ways_and_finds(context), clear_circles(context), tall,
+				blades.size(), plants.size(), context.seed_value)
+		_add_tall(blades, tall, context)
+	if not _placements.is_empty():
+		_add_low(plants, stones, low, context)
+	_witch = context.witch
+	if _witch != null and get_child_count() > 0:
+		_witch_was = _witch.global_position
+		set_process(true)
+
+
+## The low clusters, those round the tall grass included; none among the tall blades.
+func _add_low(plants: Array[SceneryArt], stones: Array[SceneryArt], rules: ClusterSet, context: SceneryContext) -> void:
+	for patch: TallGrassPlan.Patch in _patches:
+		_placements = _placements.filter(func(p: ClusterPlan.Placement) -> bool: return not patch.contains(p.at))
+	for patch: TallGrassPlan.Patch in _patches:
+		_placements.append_array(patch.rim)
+	var art_of: Callable = func(p: ClusterPlan.Placement) -> SceneryArt: return (stones if p.stone else plants)[p.piece]
+	_add_drawings(_placements, art_of, PAD, context, {&"sway_pixels": rules.sway_pixels, &"sway_speed": rules.sway_speed,
+			&"push_pixels": rules.push_pixels, &"push_radius": rules.push_radius})
+	_add_shadows(_placements.filter(func(p: ClusterPlan.Placement) -> bool:
+			return (art_of.call(p) as SceneryArt).pixel_size().x >= MIN_SHADOW_WIDTH), &"Shadows")
+
+
+## One mesh per tall drawing for all the patches of the room, and one for their shadows.
+func _add_tall(blades: Array[SceneryArt], rules: TallGrassSet, context: SceneryContext) -> void:
+	var placements: Array[ClusterPlan.Placement] = []
+	for patch: TallGrassPlan.Patch in _patches:
+		placements.append_array(patch.blades)
+	if placements.is_empty():
 		return
+	# Nearest to the camera first: what stands behind them is then skipped, not painted over.
+	placements.sort_custom(func(a: ClusterPlan.Placement, b: ClusterPlan.Placement) -> bool: return a.at.y > b.at.y)
+	_add_drawings(placements, func(p: ClusterPlan.Placement) -> SceneryArt: return blades[p.piece], TALL_PAD, context,
+			{&"sway_pixels": rules.sway_pixels, &"sway_speed": rules.sway_speed, &"push_pixels": rules.push_pixels,
+			&"push_radius": rules.push_radius})
+	# The shadows are see-through: only as many as lie side by side, or they would add up to black.
+	var apart: Vector2 = GroundShadow.TEXTURES[0].get_size() / GroundShadow.PIXELS_PER_METRE
+	var shaded: Array[ClusterPlan.Placement] = []
+	for placement: ClusterPlan.Placement in placements:
+		if not shaded.any(func(other: ClusterPlan.Placement) -> bool:
+				var away: Vector2 = (other.at - placement.at).abs()
+				return away.x < apart.x and away.y < apart.y):
+			shaded.append(placement)
+	_add_shadows(shaded, &"TallShadows")
+
+
+## One MultiMesh for each drawing [param art_of] gives [param placements], swaying as [param movement] (shader uniforms) says.
+func _add_drawings(placements: Array[ClusterPlan.Placement], art_of: Callable, pad: int, context: SceneryContext,
+		movement: Dictionary[StringName, float]) -> void:
 	## Drawing -> its placements.
 	var by_art: Dictionary[SceneryArt, Array] = {}
-	for placement: ClusterPlan.Placement in _placements:
-		var art: SceneryArt = stones[placement.piece] if placement.stone else plants[placement.piece]
+	for placement: ClusterPlan.Placement in placements:
+		var art: SceneryArt = art_of.call(placement)
 		if not by_art.has(art):
 			by_art[art] = []
 		by_art[art].append(placement)
 	var lean: Basis = SceneryLook.lean_basis()
 	for art: SceneryArt in by_art:
-		var size: Vector2 = art.size_metres() + Vector2(2.0 * PAD / SceneryArt.PIXELS_PER_METRE, 0.0)
+		var size: Vector2 = art.size_metres() + Vector2(2.0 * pad / SceneryArt.PIXELS_PER_METRE, 0.0)
 		var multi: MultiMesh = _multimesh(SceneryLook.quad(size), by_art[art].size(), true)
 		var i: int = 0
 		for placement: ClusterPlan.Placement in by_art[art]:
@@ -70,18 +127,12 @@ func build(context: SceneryContext) -> void:
 			i += 1
 		var material := ShaderMaterial.new()
 		material.shader = SHADER
-		material.set_shader_parameter(&"art", _sheet(art))
+		material.set_shader_parameter(&"art", _sheet(art, pad))
+		material.set_shader_parameter(&"pad", float(pad))
 		material.set_shader_parameter(&"brightness", context.wall_brightness())
-		material.set_shader_parameter(&"sway_pixels", rules.sway_pixels)
-		material.set_shader_parameter(&"sway_speed", rules.sway_speed)
-		material.set_shader_parameter(&"push_pixels", rules.push_pixels)
-		material.set_shader_parameter(&"push_radius", rules.push_radius)
+		for uniform: StringName in movement:
+			material.set_shader_parameter(uniform, movement[uniform])
 		_add(String(art.id).to_pascal_case(), multi, material)
-	_add_shadows(plants, stones)
-	_witch = context.witch
-	if _witch != null:
-		_witch_was = _witch.global_position
-		set_process(true)
 
 
 func clear() -> void:
@@ -89,14 +140,20 @@ func clear() -> void:
 	_witch = null
 	_motion = 0.0
 	_placements.clear()
+	_patches = []
 	for child: Node in get_children():
 		remove_child(child)
 		child.queue_free()
 
 
-## Where the drawings of the loaded room stand.
+## Where the low drawings of the loaded room stand.
 func get_placements() -> Array[ClusterPlan.Placement]:
 	return _placements
+
+
+## The patches of tall grass of the loaded room, always the same for the same room (empty outside the forest).
+func get_tall_patches() -> Array[TallGrassPlan.Patch]:
+	return _patches
 
 
 ## Draws one of each of its materials under [param holder], so their shaders are compiled ahead of play. Returns the
@@ -145,10 +202,8 @@ func _add(node_name: String, multi: MultiMesh, material: Material) -> void:
 	add_child(node)
 
 
-## The smallest ground shadow under every drawing wide enough, one MultiMesh for the room.
-func _add_shadows(plants: Array[SceneryArt], stones: Array[SceneryArt]) -> void:
-	var shaded: Array[ClusterPlan.Placement] = _placements.filter(func(p: ClusterPlan.Placement) -> bool:
-			return (stones if p.stone else plants)[p.piece].pixel_size().x >= MIN_SHADOW_WIDTH)
+## The smallest ground shadow under each of [param shaded], one MultiMesh.
+func _add_shadows(shaded: Array[ClusterPlan.Placement], node_name: String) -> void:
 	if shaded.is_empty():
 		return
 	var texture: Texture2D = GroundShadow.TEXTURES[0]
@@ -160,7 +215,7 @@ func _add_shadows(plants: Array[SceneryArt], stones: Array[SceneryArt]) -> void:
 	for i: int in shaded.size():
 		var at: Vector2 = shaded[i].at
 		multi.set_instance_transform(i, Transform3D(Basis.IDENTITY, Vector3(at.x, GroundShadow.HEIGHT, at.y)))
-	_add("Shadows", multi, _shadow_material(texture))
+	_add(node_name, multi, _shadow_material(texture))
 
 
 static func _multimesh(mesh: Mesh, count: int, custom: bool) -> MultiMesh:
@@ -182,22 +237,28 @@ static func _shadow_material(sheet: Texture2D) -> StandardMaterial3D:
 	return material
 
 
-static func _low(arts: Array[SceneryArt]) -> Array[SceneryArt]:
+## [param arts] that have a drawing of at most [param highest] pixels; a taller one is left out with a warning.
+static func _drawn(arts: Array[SceneryArt], highest: int) -> Array[SceneryArt]:
 	var found: Array[SceneryArt] = []
-	found.assign(arts.filter(func(art: SceneryArt) -> bool:
-			return art != null and not art.is_placeholder() and art.pixel_size().y <= MAX_HEIGHT))
+	for art: SceneryArt in arts:
+		if art == null or art.is_placeholder():
+			continue
+		if art.pixel_size().y > highest:
+			push_warning("ClusterField: %s is %d px high, more than %d, and is not shown" % [art.id, art.pixel_size().y, highest])
+			continue
+		found.append(art)
 	return found
 
 
-static func _sheet(art: SceneryArt) -> Texture2D:
+static func _sheet(art: SceneryArt, pad: int) -> Texture2D:
 	if _sheets.has(art):
 		return _sheets[art]
 	var size: Vector2i = art.pixel_size()
-	var width: int = size.x + 2 * PAD
+	var width: int = size.x + 2 * pad
 	var sheet := Image.create_empty(width * 3, size.y, false, Image.FORMAT_RGBA8)
 	for infection: int in 3:
 		var image: Image = SceneryLook.image_of(art.texture_at(infection))
-		sheet.blit_rect(image, Rect2i(Vector2i.ZERO, size), Vector2i(width * infection + PAD, 0))
+		sheet.blit_rect(image, Rect2i(Vector2i.ZERO, size), Vector2i(width * infection + pad, 0))
 	_sheets[art] = ImageTexture.create_from_image(sheet)
 	return _sheets[art]
 

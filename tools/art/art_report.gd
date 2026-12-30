@@ -23,6 +23,7 @@ const BIOME_ART: Dictionary[StringName, Array] = {
 	&"floor_tiles": ["floor", "floor", false],
 	&"inner_walls": ["wall", "walls", true],
 	&"clusters": ["cluster", "clusters", false],
+	&"tall_grass": ["cluster", "clusters", true],
 	&"foreground_left": ["foreground", "foreground", false],
 	&"foreground_top_right": ["foreground", "foreground", false],
 	&"birds_left": ["bird", "birds", false],
@@ -141,6 +142,9 @@ func _add_biomes() -> void:
 				_warnings.append("%s has no property %s: put BIOME_ART of art_report.gd right" % [file, property])
 				continue
 			if property.begins_with("birds") and int(biome.get(BIRD_COUNT)) == 0:
+				continue
+			# Only the forest has any: elsewhere it is not missing.
+			if property == &"tall_grass" and biome.get(property) == null:
 				continue
 			if not property.begins_with("growths") or not (biome.get(property) as Array).is_empty() \
 					or bool(biome.get(&"for_final_room")):

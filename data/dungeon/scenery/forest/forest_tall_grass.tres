@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="TallGrassSet" format=3]
+
+[ext_resource type="Script" path="res://features/dungeon/data_types/tall_grass_set.gd" id="set"]
+[ext_resource type="Script" path="res://features/dungeon/data_types/scenery_art.gd" id="art"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/forest/forest_tall_grass_1.tres" id="forest_tall_grass_1"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/forest/forest_tall_grass_2.tres" id="forest_tall_grass_2"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/forest/forest_tall_grass_3.tres" id="forest_tall_grass_3"]
+
+[resource]
+script = ExtResource("set")
+pieces = Array[ExtResource("art")]([ExtResource("forest_tall_grass_1"), ExtResource("forest_tall_grass_2"), ExtResource("forest_tall_grass_3")])
+radius = Vector2(1.4, 2.3)
+row_spacing = 0.45
+blade_spacing = 0.6

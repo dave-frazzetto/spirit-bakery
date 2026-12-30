@@ -15,6 +15,8 @@ const ENTRY_ROOM_NAME := &"EntryRoom"
 ## and gates. Characters are never dimmed.
 @export_range(0.05, 2.0, 0.01) var floor_brightness: float = 1.0
 @export_range(0.05, 2.0, 0.01) var wall_brightness: float = 1.0
+## Whether the biome's tall grass ([TallGrassSet]) grows here: off in a room too small or too important for it.
+@export var tall_grass: bool = true
 ## A stitched room names the gathering spot its sacrificial well replaces (a path inside this layout); empty = no well.
 ## A hand-made room leaves it empty: the map node's `well_spot` decides.
 @export var well_spot: NodePath

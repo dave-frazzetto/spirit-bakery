@@ -8,7 +8,8 @@ extends Node
 ## corridors, hub, the witch walked into each edge, a fight), gates (a door room entered from the south, west and east,
 ## tried over several run seeds: gate closed and open), gatefights (the fights with those doors' guards), misc (prologue, the floor with in-memory test tiles, the bakery, load times), one (one view, for other
 ## screen shapes), biomes (one map level per run, add `&level=` 1, 2, 4, 6 or 7: exploring, a depth fight and a flat-row fight,
-## with draw calls), boss (the boss room near its boss, the fight, after the win and resumed).
+## with draw calls), boss (the boss room near its boss, the fight, after the win and resumed), grass (the tall grass of
+## `&level=` 0 (prologue: none, to check), 1, 2 or 3: the witch beside, in and walking through a patch, a fight beside one, draw calls).
 
 const SEEDS := 12
 const RUN_SEED := 7
@@ -18,7 +19,7 @@ var host: Node
 
 func run() -> void:
 	var query: String = str(JavaScriptBridge.eval("location.search", true))
-	for part: String in ["edge", "room", "gates", "gatefights", "misc", "one", "floors", "biomes", "boss"]:
+	for part: String in ["edge", "room", "gates", "gatefights", "misc", "one", "floors", "biomes", "boss", "grass"]:
 		if (query + "&").contains("part=%s&" % part):
 			await call("_part_" + part)
 
@@ -345,11 +346,7 @@ func _part_one() -> void:
 ## One biome per run (run.mjs stops after 100 s): the room of map level `&level=` exploring, then in a depth fight and
 ## in a flat-row fight, each with its draw calls.
 func _part_biomes() -> void:
-	var query: String = str(JavaScriptBridge.eval("location.search", true))
-	var level: int = 1
-	for pair: String in query.trim_prefix("?").split("&"):
-		if pair.begins_with("level="):
-			level = int(pair.trim_prefix("level="))
+	var level: int = _level()
 	var payload: Dictionary = {DungeonRun.KEY_MAP_SEED: RUN_SEED}
 	if level > 1:
 		payload[SceneRouter.KEY_SKIP_TO_LEVEL] = level
@@ -373,6 +370,58 @@ func _part_biomes() -> void:
 		await _fight(world, _boss_or_first(world), shot_name)
 		await _counts(shot_name)
 		world.fight_layout = usual
+
+
+## The map level the query asks for (1 without one).
+func _level() -> int:
+	for pair: String in str(JavaScriptBridge.eval("location.search", true)).trim_prefix("?").split("&"):
+		if pair.begins_with("level="):
+			return int(pair.trim_prefix("level="))
+	return 1
+
+
+func _part_grass() -> void:
+	var level: int = _level()
+	var payload: Dictionary = {DungeonRun.KEY_MAP_SEED: RUN_SEED}
+	if level > 1:
+		payload[SceneRouter.KEY_SKIP_TO_LEVEL] = level
+	var world: RoomWorld = await _open(payload)
+	if level == 0:
+		var none: Array[MapNodeData] = []
+		world.load_room(load("res://data/dungeon/unique_rooms/prologue_room.tscn") as PackedScene, null, none, null)
+		world.enemies_move = false
+		world.get_camera().snap()
+		await _seconds(0.6)
+	var label: String = "grass%d" % level
+	await host.shot("%s_spawn" % label)
+	var patches: Array[TallGrassPlan.Patch] = world.get_tall_grass()
+	print("%s: %d patches at %s" % [label, patches.size(), patches.map(func(p: TallGrassPlan.Patch) -> Vector2: return p.center)])
+	if patches.is_empty():
+		return
+	# The patch nearest to an enemy, so the fight shows it too.
+	var enemy: WorldEnemy = null
+	var patch: TallGrassPlan.Patch = patches[0]
+	var nearest: float = INF
+	for candidate: WorldEnemy in world.get_enemies():
+		for other: TallGrassPlan.Patch in patches:
+			var away: float = other.center.distance_to(Vector2(candidate.global_position.x, candidate.global_position.z))
+			if away < nearest:
+				nearest = away
+				enemy = candidate
+				patch = other
+	await _view(world, _ground(patch.center) + Vector3(-patch.radii.x - 0.8, 0, 0), "%s_beside" % label)
+	await _view(world, _ground(patch.center), "%s_inside" % label)
+	await _counts("%s inside" % label)
+	world.teleport_witch(_ground(patch.center) + Vector3(-patch.radii.x - 0.3, 0, 0))
+	world.get_camera().snap()
+	world.set_exploring(true)
+	Input.action_press(&"move_right")
+	await _seconds(0.45)
+	await host.shot("%s_walking" % label)
+	Input.action_release(&"move_right")
+	if enemy != null:
+		await _fight(world, enemy, "%s_fight" % label)
+		await _counts("%s fight" % label)
 
 
 ## The boss where the room has one, else the first enemy.

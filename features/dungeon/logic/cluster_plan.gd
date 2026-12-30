@@ -46,7 +46,7 @@ static func plan(floors: Array[Rect2], blocked: Array[Rect2], clear: Array[Vecto
 	for group: int in wanted:
 		var beside: bool = rng.randf() < rules.edge_share
 		for attempt: int in TRIES:
-			var at: Vector2 = _point(floors, area, rng)
+			var at: Vector2 = point_on(floors, area, rng)
 			if not _free(at, floors, grown, clear) or _crowded(at, starts, rules.group_spacing) \
 					or beside and not _beside(at, floors, beside_rects, rules.edge_reach):
 				continue
@@ -88,7 +88,7 @@ static func _grow(placed: Array[Placement], near: Dictionary[Vector2i, PackedVec
 
 
 ## A point anywhere on [param floors], each rect as likely as it is large.
-static func _point(floors: Array[Rect2], area: float, rng: RandomNumberGenerator) -> Vector2:
+static func point_on(floors: Array[Rect2], area: float, rng: RandomNumberGenerator) -> Vector2:
 	var roll: float = rng.randf() * area
 	var rect: Rect2 = floors[-1]
 	for candidate: Rect2 in floors:
@@ -104,6 +104,12 @@ static func _on_floor(at: Vector2, floors: Array[Rect2]) -> bool:
 		if rect.has_point(at):
 			return true
 	return false
+
+
+## True when the floor goes on for [param margin] on all four sides of [param at] (so a seam between two rects is no edge).
+static func on_floor(at: Vector2, floors: Array[Rect2], margin: float) -> bool:
+	return _on_floor(at + Vector2(-margin, 0.0), floors) and _on_floor(at + Vector2(margin, 0.0), floors) \
+			and _on_floor(at + Vector2(0.0, -margin), floors) and _on_floor(at + Vector2(0.0, margin), floors)
 
 
 ## True when one of [param others] is nearer than [param spacing].
@@ -129,9 +135,7 @@ static func _taken(at: Vector2, near: Dictionary[Vector2i, PackedVector2Array], 
 
 ## [param blocked] already grown by [constant MARGIN].
 static func _free(at: Vector2, floors: Array[Rect2], blocked: Array[Rect2], clear: Array[Vector3]) -> bool:
-	# The four points round it, so a seam between two floor rects is no edge.
-	if not (_on_floor(at + Vector2(-MARGIN, 0.0), floors) and _on_floor(at + Vector2(MARGIN, 0.0), floors) \
-			and _on_floor(at + Vector2(0.0, -MARGIN), floors) and _on_floor(at + Vector2(0.0, MARGIN), floors)):
+	if not on_floor(at, floors, MARGIN):
 		return false
 	if _on_floor(at, blocked):
 		return false
@@ -143,6 +147,4 @@ static func _free(at: Vector2, floors: Array[Rect2], blocked: Array[Rect2], clea
 
 ## [param blocked] already grown by [param reach].
 static func _beside(at: Vector2, floors: Array[Rect2], blocked: Array[Rect2], reach: float) -> bool:
-	return _on_floor(at, blocked) or not (_on_floor(at + Vector2(-reach, 0.0), floors)
-			and _on_floor(at + Vector2(reach, 0.0), floors) and _on_floor(at + Vector2(0.0, -reach), floors)
-			and _on_floor(at + Vector2(0.0, reach), floors))
+	return _on_floor(at, blocked) or not on_floor(at, floors, reach)
