@@ -28,11 +28,14 @@ const BIOME_ART: Dictionary[StringName, Array] = {
 	&"foreground_top_right": ["foreground", "foreground", false],
 	&"birds_left": ["bird", "birds", false],
 	&"birds_right": ["bird", "birds", false],
+	&"huge_left": ["huge creature", "birds", false],
+	&"huge_right": ["huge creature", "birds", false],
 	&"growths_flat": ["growth", "growths", false],
 	&"growths_standing": ["growth", "growths", false],
 }
-## A biome without this many birds has no use for their drawings.
-const BIRD_COUNT := &"bird_count"
+## Flying creatures -> the property that is 0 in a biome without any, which has no use for their drawings.
+const FLYING: Dictionary[StringName, StringName] = {&"birds_left": &"bird_count", &"birds_right": &"bird_count",
+		&"huge_left": &"huge_every_seconds", &"huge_right": &"huge_every_seconds"}
 const INFECTED: Array[StringName] = [&"infected_1", &"infected_2"]
 const GLOW_DIR := "res://data/dungeon/scenery/glows"
 const PROP_LIBRARY := "res://data/dungeon/props/prop_library.tres"
@@ -141,7 +144,7 @@ func _add_biomes() -> void:
 			if not property in biome:
 				_warnings.append("%s has no property %s: put BIOME_ART of art_report.gd right" % [file, property])
 				continue
-			if property.begins_with("birds") and int(biome.get(BIRD_COUNT)) == 0:
+			if FLYING.has(property) and float(biome.get(FLYING[property])) <= 0.0:
 				continue
 			# Only the forest has any: elsewhere it is not missing.
 			if property == &"tall_grass" and biome.get(property) == null:

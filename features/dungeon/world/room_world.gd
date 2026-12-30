@@ -179,6 +179,7 @@ func _ready() -> void:
 	_inner_walls.name = &"InnerWalls"
 	add_child(_inner_walls)
 	_air = BiomeAir.new()
+	_air.is_fighting = func() -> bool: return _rules.is_fight_active()
 	_foreground = ForegroundShapes.new()
 	_clusters = ClusterField.new()
 	_floor_edge = FloorEdge.new()
@@ -1875,6 +1876,10 @@ func _cover_in_gloom() -> void:
 	_boss_gloom.cover(_floor_dressing.get_material(), floors, [_inner_walls, _floor_edge.get_hanging()], [_cave, _fog], _backdrop,
 			_environment.environment if _environment != null else null,
 			abyss_look.void_color if abyss_look != null else AbyssLook.new().void_color)
+
+
+func get_air() -> BiomeAir:
+	return _air
 
 
 func get_boss_gloom() -> BossGloom:

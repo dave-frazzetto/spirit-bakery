@@ -20,7 +20,7 @@ const ACCENTS: Dictionary[String, Array] = {
 	"nest": ["Moonlight yellow", "Witch white"],
 	"egg": ["Witch white"],
 	"shiny": ["Moonlight yellow"],
-	"bird": ["Moonlight yellow", "Witch white"],
+	"dead_bird": ["Moonlight yellow", "Witch white"],
 	"bone": ["Witch white"],
 	"soul_flame": ["Obi blue", "Witch white"],
 	"mushroom": ["Obi blue", "Witch white"],

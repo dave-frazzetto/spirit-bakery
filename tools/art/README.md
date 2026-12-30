@@ -67,7 +67,8 @@ Refused = the owner's: `--owner-asked` only when the owner asked for that file. 
 
 ## Draw scenery by script
 
-The dungeon's flat scenery is drawn by one builder per biome in `scenery/` on shared code (`shared.gd`: what every biome has). One `piece()` call writes six
+The dungeon's flat scenery is drawn by one builder per biome in `scenery/` on shared code (`shared.gd`: what every biome has;
+`sunlit_creatures.gd`: what flies in the sunlit depths). One `piece()` call writes six
 files: the clean drawing and its two infected ones, each as PNG and `.pxo` (the red is a layer of its own there).
 
 ```sh

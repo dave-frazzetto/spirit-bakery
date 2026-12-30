@@ -1,6 +1,6 @@
 extends "res://tools/art/scenery/scenery_builder.gd"
 ## The sunlit depths' scenery (rooms 6-7): mossy boulders, giant living roots, a curtain of vines, grass hanging over the
-## drop, a giant bird's nest, a toppled idol and the birds in the fog.
+## drop, a giant bird's nest and a toppled idol. What flies in the fog is drawn by sunlit_creatures.gd.
 ##   $GODOT --headless --path . -s tools/art/scenery/sunlit.gd -- <folder> [part of a name]
 
 const DARK := "Neutral dark"
@@ -34,7 +34,6 @@ func _draw_all() -> void:
 	_foreground()
 	_nest()
 	_idol()
-	_birds()
 
 
 ## Options of the parasite: the large growth at [param at], [param scale] times its usual size, and one small one. Less than
@@ -1240,93 +1239,3 @@ func _draw_idol(c: Canvas) -> void:
 	_tuft(c, Vector2(48, 33), 14, 7)
 	_tuft(c, Vector2(40, 33), 8, 5)
 	_tuft(c, Vector2(9, 33), 7, 4)
-
-
-# --- Birds: faint shapes in the fog, so the outline is all -----------------------------------------------------------
-
-func _birds() -> void:
-	var frame := Vector2i(48, 28)
-	# Each way is a drawing of its own, lit from the top left: the shapes are turned, the light is not.
-	for way: int in [1, -1]:
-		var side: String = "right" if way > 0 else "left"
-		strip("birds/sunlit_bird_crane_" + side, frame, 4, _crane.bind(way))
-		strip("birds/sunlit_bird_longtail_" + side, frame, 4, _longtail.bind(way))
-
-
-## [param points] given for a bird flying right on a 48 wide frame.
-func _turned(way: int, points: Array) -> PackedVector2Array:
-	var out := PackedVector2Array()
-	for point: Vector2 in points:
-		out.append(point if way > 0 else Vector2(48.0 - point.x, point.y))
-	return out
-
-
-## How the body rides the beat.
-const BOB: PackedFloat32Array = [1.0, 0.0, -1.0, 0.0]
-
-## The near wing of each frame, from the shoulder of a bird flying right: high up, spread above the back, far below, half
-## raised behind.
-const CRANE_WING: Array[Array] = [
-	[Vector2(4, 0), Vector2(2, -7), Vector2(-2, -12), Vector2(-6, -13.5), Vector2(-9, -12), Vector2(-10, -8),
-			Vector2(-9, -2), Vector2(-6, 2)],
-	[Vector2(5, 0), Vector2(0, -6), Vector2(-7, -9.5), Vector2(-13, -10), Vector2(-15, -8), Vector2(-14, -4),
-			Vector2(-9, -1), Vector2(-5, 2)],
-	[Vector2(4, -1), Vector2(3, 5), Vector2(-1, 11), Vector2(-5, 13), Vector2(-8, 12), Vector2(-10, 7), Vector2(-9, 2),
-			Vector2(-6, -1)],
-	[Vector2(4, 0), Vector2(-1, -5), Vector2(-7, -8), Vector2(-11, -9), Vector2(-13, -8), Vector2(-13, -4),
-			Vector2(-10, 0), Vector2(-4, 2)],
-]
-const LONGTAIL_WING: Array[Array] = [
-	[Vector2(3, 0), Vector2(2, -6), Vector2(-1, -10), Vector2(-4, -12), Vector2(-7, -11), Vector2(-8, -7),
-			Vector2(-7, -2), Vector2(-4, 2)],
-	[Vector2(4, 0), Vector2(0, -5), Vector2(-5, -8), Vector2(-10, -9), Vector2(-12, -7), Vector2(-11, -3),
-			Vector2(-7, 0), Vector2(-3, 2)],
-	[Vector2(3, -1), Vector2(3, 4), Vector2(0, 9), Vector2(-3, 12), Vector2(-6, 11), Vector2(-8, 6), Vector2(-7, 1),
-			Vector2(-4, -1)],
-	[Vector2(3, -1), Vector2(-2, -6), Vector2(-8, -9), Vector2(-11, -9), Vector2(-12, -7), Vector2(-9, -2),
-			Vector2(-6, 1), Vector2(-2, 2)],
-]
-
-
-## The wing of [param frame]; the far one is the same shape a little ahead and smaller, so only its tip shows as a second
-## bump.
-func _wing(c: Canvas, way: int, shoulder: Vector2, wing: Array, far: bool) -> void:
-	var shape: Array = []
-	for point: Vector2 in wing:
-		shape.append(shoulder + (point * 0.85 + Vector2(5.0, -0.5) if far else point))
-	c.form(c.polygon(_turned(way, shape)), "Neutral", 1 if far else 2, 2, -1 if far else 0)
-
-
-## A long necked wader: the neck stretched ahead, the legs trailing.
-func _crane(c: Canvas, frame: int, way: int) -> void:
-	c.grounded = false
-	var at := Vector2(23, 15 + BOB[frame])
-	_wing(c, way, at + Vector2(1, -1), CRANE_WING[frame], true)
-	c.form(c.limb(_turned(way, [at + Vector2(-7, 1), at + Vector2(-15, 3), at + Vector2(-21, 3.5)]), [1.1, 0.7, 0.5]),
-			"Neutral", 1, 1, -1)
-	var body: PackedByteArray = c.ellipse(_turned(way, [at])[0], Vector2(8.5, 4.2), -6.0 * way)
-	var tail: PackedByteArray = c.polygon(_turned(way, [at + Vector2(-5, -3), at + Vector2(-14, 0), at + Vector2(-6, 3)]))
-	var neck: PackedByteArray = c.limb(_turned(way, [at + Vector2(5, 0), at + Vector2(11, -1), at + Vector2(14, -4),
-			at + Vector2(17, -5)]), [3.0, 1.9, 1.7, 2.0])
-	var head: PackedByteArray = c.ellipse(_turned(way, [at + Vector2(18, -5)])[0], Vector2(2.8, 2.4))
-	c.form(Canvas.join(Canvas.join(body, tail), Canvas.join(neck, head)), "Neutral", 2, 2)
-	c.form(c.polygon(_turned(way, [at + Vector2(20, -6.5), at + Vector2(24, -3.5), at + Vector2(19.5, -3.5)])),
-			"Moonlight yellow", 1, 1)
-	_wing(c, way, at + Vector2(1, -1), CRANE_WING[frame], false)
-
-
-## A plump bird: a small round head on a short neck, one broad tail that tapers and sways.
-func _longtail(c: Canvas, frame: int, way: int) -> void:
-	c.grounded = false
-	var at := Vector2(29, 15 + BOB[frame])
-	var sway: float = [2.5, 0.0, -2.5, 0.0][frame]
-	_wing(c, way, at + Vector2(1, -2), LONGTAIL_WING[frame], true)
-	var tail: PackedByteArray = c.limb(_turned(way, [at + Vector2(-5, 0), at + Vector2(-12, 1.5),
-			at + Vector2(-19, 2.0 + sway * 0.4), at + Vector2(-26, sway)]), [3.0, 2.6, 1.8, 0.7])
-	var body: PackedByteArray = c.ellipse(_turned(way, [at])[0], Vector2(7.0, 4.6), -10.0 * way)
-	var neck: PackedByteArray = c.limb(_turned(way, [at + Vector2(3, -1), at + Vector2(9, -4)]), [2.4, 1.4])
-	var head: PackedByteArray = c.ellipse(_turned(way, [at + Vector2(10.5, -5)])[0], Vector2(3.4, 3.2))
-	c.form(Canvas.join(Canvas.join(tail, body), Canvas.join(neck, head)), "Neutral", 2, 2)
-	c.form(c.polygon(_turned(way, [at + Vector2(13, -6.5), at + Vector2(17.5, -4.5), at + Vector2(13, -3)])),
-			"Moonlight yellow", 1, 1)
-	_wing(c, way, at + Vector2(0, -1), LONGTAIL_WING[frame], false)

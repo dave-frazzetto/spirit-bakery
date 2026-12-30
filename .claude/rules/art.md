@@ -124,8 +124,10 @@ Everywhere: bone pile, offering bowl, candles, soul flames, glow mushrooms (no m
   in `sunlit_depths.png` and `boss_room.png` is not a target. Caves keep it, its objects and its dim light. The
   forest shows a little more of it: many red glows in the pit round the platform, past the edge fog, with rocks dark against
   them. Vague shapes, never clear; the platform stays the brightest thing and no red lies over it. The
-  sunlit depths wrap it in pale bright fog, so at most a vague shape shows. Birds only there, faint shapes gliding through
-  the fog. The fight mist stays, in the biome's fog colour.
+  sunlit depths wrap it in pale bright fog, so at most a vague shape shows. Flying creatures only there, all of them
+  faint like shadows in clouds: small birds far away, and now and then one huge, calm, strange creature (long-tailed crane, whale)
+  that may glide over the platform and the witch. Flat silhouettes in two tones of a muted ramp, no outline, no beak colour,
+  never like a bat; never so dark that an enemy, a spot or the witch is hard to see; no huge one in a fight. The fight mist stays, in the biome's fog colour.
 - **Foreground:** close to the camera a few dark, plain shapes (grass, rock, a trunk) cover the screen's corners, never the
   witch or anything to find. None at the bottom right: the buttons are there.
 - **Fights:** every decoration fades out completely, with its shadow and glow, and comes back afterwards, as do the enemies
@@ -186,6 +188,7 @@ set, and whose it is.
 | Corner shape | 96-160 x 96-128, shown at 2 screen pixels per pixel | `assets/art/dungeon/foreground/` | its `SceneryArt` |
 | Boss growth | flat mass 128x88, long roots up to 160x48 or 64x128 (cut end = `anchor_px`), standing 32-46 x 28-36 | `assets/art/dungeon/{floor,props}/` | its `SceneryArt` |
 | Bird | 48x28, 4 frames, one drawing per direction | `assets/art/dungeon/birds/` | its `SceneryArt` |
+| Huge flying creature | 288x132, 6 frames, one drawing per direction (a strip stays under 4096 wide) | `assets/art/dungeon/birds/` | its `SceneryArt` |
 | Ground shadow | 16x6, 24x8, 32x12, 56x18, 80x24 | `assets/art/dungeon/shadows/` | `core/world/ground_shadow.gd` |
 | Glow | see the report; a strip of frames, small to large | `assets/art/dungeon/glow/` | `halo` / `pool` of its `GlowLook` |
 | The star | 9x9, 13x13, glow 21x21 | `assets/art/world/` | `data/world/interaction_star.tres` |

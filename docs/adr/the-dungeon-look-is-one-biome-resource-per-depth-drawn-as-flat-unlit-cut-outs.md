@@ -62,6 +62,14 @@ collision and the sims must not notice.
 - **Fog, not a painted background.** Forest and caves keep the dark 3D abyss, each with its own
   look file (the forest's shows more, see the amended [abyss look](the-abyss-look-is-one-resource-roomworld-applies-to-every-room-at-load.md)). The sunlit depths and the boss room are the same
   cave in pale fog, its rock unlit and vague; birds are faint shapes in it.
+- **What flies in the sunlit depths is a shadow, small and far or huge and rare** (amended 2026-12-30, owner). The small birds
+  are far away: they go along with only part of the witch's walk (`bird_follow`), so they slide by more slowly than the
+  platform. Now and then one huge creature (crane, whale; 9 m, true size) crosses the screen, over the platform and
+  everything on it like a cloud's shadow, or through the air beside it. `FlyoverPlan` keeps the time: random gaps, 60 seconds
+  on average, going on from room to room because most rooms are left sooner, standing still in fights; one under way when a
+  fight starts fades out. The one over the platform is drawn last without a depth test, so it dims all alike and never cuts
+  through a column. None in the boss room. Rejected: small drawings enlarged (art is never rescaled) and huge ones only below
+  the floor (the platform hides them).
 - **The boss's dark is a uniform.** Lights cannot darken unlit art, so `BossGloom` darkens floor, gates, walls and the void
   round the boss in hard ragged steps, never characters or decorations. Beating him pulls it back; a resumed room reads the
   saved defeated list.
