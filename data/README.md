@@ -25,7 +25,7 @@ room sections in [dungeon/sections/README.md](dungeon/sections/README.md).
 - The builds are Moonburst, Glacier (Recoil, damage equal to block) and Tempt (Craving).
 - The builds are tagged in `tools/card_lab/design.csv` (PRDs `new-moonlight-meter` and `card-archetypes`).
 - Cuddle Up (uncommon, Shield 1) is in the reward pool.
-- Spore stays as an enemy-only card of the Brood Queen.
+- Spore stays as an enemy-only card of the Abyss Devourer.
 
 ### Reward pool
 
@@ -67,7 +67,7 @@ room sections in [dungeon/sections/README.md](dungeon/sections/README.md).
 
 ## `enemies/`, `enemy_actions/`, `encounters/`
 
-- `enemies/` holds 8 archetype enemies and the Brood Queen.
+- `enemies/` holds 8 archetype enemies and the Abyss Devourer.
 - `enemies/sprites/` holds their `SpriteFrames`, exported by `tools/art/character_frames`.
 - The source drawing of each is `assets/art/enemies/<id>/<id>.pxo`.
 - Each enemy's `<id>_export.tres` (`FrameExportSettings`) holds its animation speeds and loops.

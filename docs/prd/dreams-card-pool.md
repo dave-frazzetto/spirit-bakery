@@ -59,7 +59,7 @@ listed in `decisions`.
 
 ### Slice 3 delivered
 
-FR-31..FR-33 are in: the old roster is replaced by eight archetype enemies and the Brood Queen (glass cannon, crowd, two
+FR-31..FR-33 are in: the old roster is replaced by eight archetype enemies and the Abyss Devourer (glass cannon, crowd, two
 dies-with-a-bang enemies, shielded, debuffer / DoT, support / shielded, tank / scaler), each action loop with 2-3
 actions and at least one damaging or Poison action (FR-31). New mechanics (FR-32): on-death effects and splits capped at
 4 living enemies with no bones for spawns, shield charges spent per hit, Poison ticking at the end of the witch's turn,

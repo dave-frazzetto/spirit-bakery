@@ -14,7 +14,7 @@ assertions. Each part writes its own report in this folder with the exact comman
 - Its `day=N` gives the witch the stars a good player's Obols buy by day N.
 - In the sim, wells are fed, and optional fights are skipped below half health.
 - The target is that a day-1 run clears about half the combat nodes.
-- The Brood Queen falls in about a third of day-6 runs and half of day-7 runs.
+- The Abyss Devourer falls in about a third of day-6 runs and half of day-7 runs.
 - Measured and accepted: 32% on day 6 and 39% on day 7.
 - These boss figures are from before the owner made her fight alone (no two Ember Mites, no Brood action). They were
   not re-measured and the real win rate is expected to be higher.
@@ -75,6 +75,6 @@ and 6/6 sequential `tests/run_tests.sh -gselect=test_dialogue_manager`.
    - A bake bot for Pastry Time (`tests/support/bake_bot.gd`: jinx rate and seconds per recipe, the 20-30 s
      three-slot shift target).
    - A cafe shift bot (what a 120 s shift can serve against the guest numbers).
-   - `test_no_soft_lock` through Brood Sac spawns and the Brood Queen fight, `test_full_loop_*`, `test_shop_front_soak`
+   - `test_no_soft_lock` through Brood Sac spawns and the Abyss Devourer fight, `test_full_loop_*`, `test_shop_front_soak`
      reaching sleep; the full suite once before merging.
    - Placeholders by feel are listed, not tuned (touch aim offsets, sleep ring, UI timings).

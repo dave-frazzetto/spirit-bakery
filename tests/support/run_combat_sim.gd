@@ -9,7 +9,7 @@ extends SceneTree
 ##             histogram, max single-turn damage and a JSON line.
 ##   run       the old 3-fight run (mite_pair, campfire on half the runs).
 ##   cards     per-card gain report (no ranking table is kept): starter + [copies] of reward-pool card number [seed_offset] (-1 = the starter alone, the
-##             baseline) against each encounter of enc=<id,id,...> (default mite_pair,sac_and_mite,husk_wisp_beetle,brood_queen)
+##             baseline) against each encounter of enc=<id,id,...> (default mite_pair,sac_and_mite,husk_wisp_beetle,abyss_devourer)
 ##             at hp=<n> (default 40). Score = average witch health left over all fights (a loss counts 0), averaged
 ##             over the encounters; the gain over the baseline is the card's value. Keys:
 ##             enc, hp, copies (default 2). Seeds 1..count for every card, so cards are compared on the same fights.
@@ -66,7 +66,7 @@ func _initialize() -> void:
 		var card_hp: int = int(opts.get("hp", "40"))
 		var parts: PackedStringArray = []
 		var score: float = 0.0
-		var enc_ids: PackedStringArray = opts.get("enc", "mite_pair,sac_and_mite,husk_wisp_beetle,brood_queen").split(",")
+		var enc_ids: PackedStringArray = opts.get("enc", "mite_pair,sac_and_mite,husk_wisp_beetle,abyss_devourer").split(",")
 		for enc_id: String in enc_ids:
 			var card_enc: EncounterData = CombatSim.load_encounter(enc_id)
 			var cr: Dictionary = CombatSim.run(card_deck, card_enc, policy, count, null, 0, card_hp)

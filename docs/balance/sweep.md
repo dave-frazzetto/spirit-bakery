@@ -15,14 +15,14 @@ the invisible web build only (`tools/web_shots/`).
 | Fast suite (after the changes below) | `tests/run_tests.sh` | 1021/1021 passing |
 | Cauldron tests (after the touch wording fix) | `tests/run_tests.sh -gselect=cauldron` | 23/23 passing |
 | No soft lock, 40 more seeds, base health | `SOFT_LOCK_SEEDS=9-18`, `19-28`, `29-48 tests/run_tests.sh -gselect=test_no_soft_lock` (3 parallel processes) | 40/40 seeds back in the bakery, 169 real fights, 41-102 s per process; runs end on a lost fight or the 5% abandon, rooms 1-5 (the base deck at day-1 health) |
-| No soft lock, deep runs | `SOFT_LOCK_SEEDS=1-20 SOFT_LOCK_MAX_HP=999 tests/run_tests.sh -gselect=test_no_soft_lock` | 20/20 back in the bakery, 230 real fights, 125 enemies spawned mid-fight (Brood Sac splits, Brood Queen spawns), 13 Brood Queen fights (12 won, the pentagram each time), 218 s |
-| More deep runs | `SOFT_LOCK_SEEDS=1-10 SOFT_LOCK_MAX_HP=400`, `11-30` and `31-50` with `999` | 50/50 back in the bakery, 618 fights, 31 Brood Queen fights; the end reason trace (`seeds 4-12`): pentagram, abandoned, or a lost fight at 0 HP |
-| Spawning fights in the dungeon overlay (new) | `tests/run_tests.sh -gselect=test_spawn_fights` | 12/12 fights end: Brood Sac x2 + Hex Moth (4 mites spawned every time, the living cap) and the Brood Queen (1-8 spawns), bot and random legal actions, depth staging with the camera re-framing; won fights hand the room back after the rewards, 22 s |
+| No soft lock, deep runs | `SOFT_LOCK_SEEDS=1-20 SOFT_LOCK_MAX_HP=999 tests/run_tests.sh -gselect=test_no_soft_lock` | 20/20 back in the bakery, 230 real fights, 125 enemies spawned mid-fight (Brood Sac splits, Abyss Devourer spawns), 13 Abyss Devourer fights (12 won, the pentagram each time), 218 s |
+| More deep runs | `SOFT_LOCK_SEEDS=1-10 SOFT_LOCK_MAX_HP=400`, `11-30` and `31-50` with `999` | 50/50 back in the bakery, 618 fights, 31 Abyss Devourer fights; the end reason trace (`seeds 4-12`): pentagram, abandoned, or a lost fight at 0 HP |
+| Spawning fights in the dungeon overlay (new) | `tests/run_tests.sh -gselect=test_spawn_fights` | 12/12 fights end: Brood Sac x2 + Hex Moth (4 mites spawned every time, the living cap) and the Abyss Devourer (1-8 spawns), bot and random legal actions, depth staging with the camera re-framing; won fights hand the room back after the rewards, 22 s |
 | Four days through every scene (new) | `tests/run_tests.sh -gselect=test_multi_day_playthrough` | passes in 42 s, onboarding left on (see below) |
 | Fight fit report | `$GODOT --headless --path . -s tests/support/run_fight_fit_report.gd -- <seed>` for seeds 1, 2, 3 | 80 / 58 / 71 groups; DEPTH 61 / 41 / 48 from the south, ROW 0, NONE 18 / 16 / 22; no "does not fit at 80 m" warning |
 | Onboarding report | `$GODOT --headless --path . res://tools/onboarding/report.tscn` | 26 mechanics, every one taught except `aim` (by design: no onboarding); see section 3 |
 
-The Brood Queen rows are a record of those runs. Since then she lost her two Ember Mites and her Brood action: she spawns
+The Abyss Devourer rows are a record of those runs. Since then it lost its two Ember Mites and its Brood action: it spawns
 nothing, and `test_spawn_fights` plays only the Brood Sac fight.
 
 ### The four-day playthrough (`tests/integration/test_multi_day_playthrough.gd`)

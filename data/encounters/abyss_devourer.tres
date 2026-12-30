@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" uid="uid://dhcmloxtviqub" path="res://core/data_types/encounter_data.gd" id="1"]
 [ext_resource type="Script" uid="uid://daatnemk7krpk" path="res://core/data_types/enemy_data.gd" id="2"]
-[ext_resource type="Resource" uid="uid://xjaq7qdm82gm" path="res://data/enemies/brood_queen.tres" id="4"]
+[ext_resource type="Resource" uid="uid://xjaq7qdm82gm" path="res://data/enemies/abyss_devourer.tres" id="4"]
 [ext_resource type="Script" uid="uid://bw6oohpl6s4ck" path="res://core/data_types/card_effect.gd" id="4_xjxv3"]
 
 [resource]

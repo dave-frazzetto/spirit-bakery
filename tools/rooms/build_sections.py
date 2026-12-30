@@ -157,10 +157,10 @@ class Section:
         self.nodes.append('[node name="Spawn" type="Marker3D" parent="."]\ntransform = %s\n' % xf(x, z))
 
     def boss(self, x, z, body=(5, 2, 1.6)):
-        """The final room's boss: it carries its own fight (the Brood Queen), so the generator never picks one."""
+        """The final room's boss: it carries its own fight (the Abyss Devourer), so the generator never picks one."""
         self.boss_hall = True
         self.things.append((x, z))
-        self.nodes.append('[node name="Boss" parent="." instance=ExtResource("en")]\ntransform = %s\nencounter = ExtResource("bq")\nrole = 2\nbody_size = Vector3(%s, %s, %s)\nactor_size = Vector2(2.074, 2.37)\n'
+        self.nodes.append('[node name="Boss" parent="." instance=ExtResource("en")]\ntransform = %s\nencounter = ExtResource("devourer")\nrole = 2\nbody_size = Vector3(%s, %s, %s)\nactor_size = Vector2(2.074, 2.37)\n'
                           % (xf(x, z), fmt(body[0]), fmt(body[1]), fmt(body[2])))
 
     def miniboss(self, x, z, body=(6.5, 2, 1.6)):
@@ -256,7 +256,7 @@ class Section:
                ("Resource", "res://data/encounters/%s.tres" % DEFAULT_ENCOUNTER, "e_default")]
         if self.boss_hall:
             ext.append(("PackedScene", "res://features/dungeon/world/pentagram.tscn", "pg"))
-            ext.append(("Resource", "res://data/encounters/brood_queen.tres", "bq"))
+            ext.append(("Resource", "res://data/encounters/abyss_devourer.tres", "devourer"))
         out = ["[gd_scene format=3]", ""]
         for kind, path, ident in ext:
             out.append('[ext_resource type="%s" path="%s" id="%s"]' % (kind, path, ident))
@@ -475,7 +475,7 @@ def build_shop_chambers():
 
 def build_boss_halls():
     """The throne dais of the old final room, cut out as a section (ADR the-final-room-is-stitched-around-one-boss-section):
-    a 24 x 14 hall entered through one 6 m socket in a long wall, the Brood Queen standing between the way in and the
+    a 24 x 14 hall entered through one 6 m socket in a long wall, the Abyss Devourer standing between the way in and the
     pentagram, four pillars and a barrel. Its role is `boss` ONLY: the generator offers it to the final room and to
     nothing else. One scene per side the socket faces (sections are never rotated)."""
     for sock in (N, E, S, W):

@@ -17,7 +17,7 @@ fights in [features/combat/README.md](../features/combat/README.md).
 
 ## The end of a run
 
-- The final room holds the boss: the Brood Queen, shown to the player as the Abyss Devourer.
+- The final room holds the boss: the Abyss Devourer.
 - After the boss, the pentagram ends the run.
 - The summary follows, then the bakery.
 - Ingredients and Substance go to `GameState` as they are gathered or won.

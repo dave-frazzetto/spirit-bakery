@@ -9,7 +9,7 @@ extends GutTest
 const CARDS_DIR := "res://data/cards"
 const TOKENS_DIR := "res://data/cards/tokens"
 const HEXED_DIR := "res://data/cards/hexed"
-## The enemy-only card (the Brood Queen's spore actions): no school, in no deck and no pool.
+## The enemy-only card (the Abyss Devourer's spore actions): no school, in no deck and no pool.
 const SPORE_PATH := "res://data/cards/spore.tres"
 const ENCOUNTERS_DIR := "res://data/encounters"
 
@@ -280,23 +280,23 @@ func test_kept_ids_exist() -> void:
 	for foe: EnemyData in edge.enemies:
 		found = found or foe.resource_path == "res://data/enemies/strange_creature.tres"
 	assert_true(found, "abyss_edge holds the Strange Creature")
-	for path: String in ["res://data/encounters/brood_queen.tres"]:
+	for path: String in ["res://data/encounters/abyss_devourer.tres"]:
 		var enc: EncounterData = load(path) as EncounterData
-		var queen: EnemyData = null
+		var boss: EnemyData = null
 		for foe: EnemyData in enc.enemies:
-			if foe.resource_path == "res://data/enemies/brood_queen.tres":
-				queen = foe
-		assert_not_null(queen, "%s holds the Brood Queen" % path)
-		if queen == null:
+			if foe.resource_path == "res://data/enemies/abyss_devourer.tres":
+				boss = foe
+		assert_not_null(boss, "%s holds the Abyss Devourer" % path)
+		if boss == null:
 			continue
-		assert_gt(queen.phase_two_at, 0.0, "the queen has a phase two")
+		assert_gt(boss.phase_two_at, 0.0, "the boss has a phase two")
 		var spores: bool = false
-		for loop: Array[EnemyActionData] in [queen.actions, queen.phase_two_actions]:
+		for loop: Array[EnemyActionData] in [boss.actions, boss.phase_two_actions]:
 			for action: EnemyActionData in loop:
 				for fx: CardEffect in action.effects:
 					var at: AttachSporesEffect = fx as AttachSporesEffect
 					spores = spores or (at != null and at.spore != null and at.spore.resource_path == SPORE_PATH)
-		assert_true(spores, "the queen lays the Spore card")
+		assert_true(spores, "the boss lays the Spore card")
 
 
 func test_every_on_death_resolves_cleanly() -> void:
