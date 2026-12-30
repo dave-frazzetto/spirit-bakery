@@ -28,7 +28,8 @@ wants the direction of Cult of the Lamb (flat drawings, dense scenery) and a dun
 - **Three biomes, strictly by depth:** sunken forest (map levels 1 to 3), caves (4 and 5), sunlit depths (6 and the boss,
   7). A campfire can be on level 5 or 6, so one can stand in the caves. The prologue room is the forest, darker. A biome is
   a look for a whole room; the room sections stay shared.
-- **The background stays the 3D abyss:** nothing painted and no flat silhouettes. Forest and caves keep it as it is; the
+- **The background stays the 3D abyss:** nothing painted and no flat silhouettes. Caves keep it as it is; the forest shows
+  more red glows with rocks dark against them (owner, 2026-12-30: it was almost all dark); the
   sunlit depths wrap it in pale bright fog, with faint birds gliding through, the only biome with birds. The fight mist
   takes the biome's fog colour.
 - **The boss room is the sunlit depths taken over by the parasite:** pale fog on the lit side, the dark abyss closing in
