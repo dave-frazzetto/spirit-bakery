@@ -196,7 +196,8 @@ thing gets one too. It is a child of its thing, so it leaves for a fight with it
 (seeded variants, overlapping) and one narrow piece per 0.5 m along z; two walls back to back are one row; walls on the
 **far edge** of the floor get a row too (side and near edges stay open), with gaps at gates. A block 1.5 m or more wide
 and deep is a giant column: foot, shafts stacked on it to past the view, a second trunk behind, one infection for
-the whole column, and a round collision inside the block's square (the 2 m blocks take the wide drawings). A column is a
+the whole column, and a round collision inside the block's square (the 2 m blocks take the wide drawings). The four round the shopkeeper
+are never the short ones of `short_share`. A column is a
 screen-facing cut-out about its foot (the material's billboard), so it stands straight up in every camera and lies wholly at
 its foot's depth; what it hides is tested in the screen's axes (`SeeThroughRule`). In a fight a column that hides a
 fighter leaves completely, in every formation; in a depth fight also one that stands between the camera and them
@@ -266,7 +267,7 @@ the fights (the boss is one, the rest optional enemies), spots, the well (certai
 section in any other room, a final room without exactly one, a boss or pentagram that is unreachable or in view, and
 `SectionLint` keeps the role exclusive (ADR `the-final-room-is-stitched-around-one-boss-section-only-the-final-node-may-hold`).
 `RoomPlan.boss_encounter` is what the route sim fights as guard 0. The final node is a SHOP node too: the final room always
-has a last shop (the feature chamber) and a well besides the boss hall (`test_every_final_room_has_a_shop_a_well_and_a_boss`).
+has a last shop (one of the shopkeeper's chambers) and a well besides the boss hall (`test_every_final_room_has_a_shop_a_well_and_a_boss`).
 Cosmetic props: sections hold `CosmeticSlot` markers; `CosmeticPicker` (node-free, from the room seed, after the plan passed `RoomPlanCheck`) fills them with `CosmeticProp`s of `data/dungeon/props/` (`RoomRecipe.props`, `RoomPlan.cosmetics`); `RoomAssembler._cosmetics` stands each as a billboard; never saved (ADR `cosmetic-props-dress-stitched-rooms-from-seeded-slots-after-the-plan-check`).
 Solid props (ADR `heavy-decorations-are-solid-at-the-foot-and-left-out-where-they-are-in-the-way`): `CosmeticProp.foot` is the size of the box at the foot that stops the witch and the enemies (0 = walk through: mushrooms, soul flames, hanging bones), `foot_offset` moves it under a post that is not in the middle, `blocks_sight` makes it tall enough to hide her from enemies. `SolidPropCheck` (node-free, after the picks) leaves out a solid prop that stands too near a gate, enemy, spot, well, centrepiece, pentagram, spawn or find (`clear_*` in `prop_library.tres`) or closes a way on the `WalkGrid`, never the seed; one a little too near is moved aside first. The box is a `SolidFoot` under the billboard; a hand-placed decoration gets one by hand, with its `prop` or its own `foot`. Fights ignore the boxes, and `FootPush` moves the witch and Obi out of one afterwards.
 A prop's drawing is its `CosmeticProp.art` (a `SceneryArt`, clean and infected, drawn at its own size; no art = the named box), its depths are `min_level` / `max_level`. The slot nearest each used exit takes a `lights_exits` prop (iron lantern, candle stubs) when one fits, whatever its fill chance; `light_offset` moves the glow onto a lamp that hangs beside its pole.

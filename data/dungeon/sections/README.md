@@ -33,6 +33,10 @@ enemies and gathering spots.
    `as_miniboss` entries), no door, no feature, no pentagram; the generator offers it to MINIBOSS nodes alone and the linter rejects a
    MINIBOSS enemy anywhere else. A second boss hall (another boss) is another scene with the role `boss`; `GenerationSettings.final_scenario`
    and `boss_min_depth` rule the final room around it.
+   The **shop chambers** (`shop_*`, ADR `the-shopkeeper-stands-between-four-giant-columns-in-chambers-of-his-own`) are feature
+   chambers with the tag `shop`: every SHOP room, the final one too, gets one of them and no other room does. The `FeatureSpot` is the
+   middle of a square of four 1.5 m blocks (giant columns) and there is no other column; the linter checks it. Keep one chamber
+   for each way in (north, east, south, west).
 6. Cosmetic slots (optional): `CosmeticSlot` markers (floor or wall, biggest prop size, fill chance) where the generator may
    stand a dungeon prop of `data/dungeon/props/` (ADR `cosmetic-props-dress-stitched-rooms-from-seeded-slots-after-the-plan-check`).
    At most 8, on the ground, 2.5 m from sockets and 1.6 m from spots, enemies, doors, the spawn and the feature; the linter checks it.
@@ -43,7 +47,7 @@ enemies and gathering spots.
 
 The section linter (`SectionLint`) shows the problems as configuration warnings on the root in the editor, and
 `tests/unit/test_section_library.gd` fails on any section that breaks a rule. `tools/rooms/build_sections.py` wrote the
-starter set; **do not rerun it**: it overwrites this folder's scenes, the library and the recipes, losing every edit since.
+starter set; **do not rerun it**: it overwrites this folder's scenes, the library and the recipes, losing every edit since. Only `--only <start of the names>` is safe: it writes just those scenes (`--only shop_`).
 To start from a section, copy its scene.
 
 ## Looking at a room
