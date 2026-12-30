@@ -772,8 +772,7 @@ func sequence_multiplier() -> float:
 ## same DamageCalc pipeline as EffectContext.deal_damage (base + counter bonus, flat bonuses, Frail, the witch's
 ## incoming hooks). The one intent damage formula, so Frail and damage-order changes show up automatically.
 ## Honours the effect's multiplier counter and extra hits (read now, as the action will at resolution), so the number is
-## damage per hit x hits. Doubling per resolution is x1 here: an enemy action resolves once (times_resolved is 1, 1 << 0)
-## and the context has no sequence entry, so the base is not doubled.
+## damage per hit x hits. An enemy action never pays a spend gate, so [member DamageEffect.paid_growth] adds nothing here.
 ## A Tempted enemy shows its damage on the witch, lowered by 50% (the hits on its second target are not shown).
 func intent_hit_damage(enemy: Combatant, effect: DamageEffect) -> int:
 	return _action_damage(enemy, effect, witch, enemy.is_tempted())

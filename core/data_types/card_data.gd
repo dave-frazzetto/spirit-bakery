@@ -212,7 +212,7 @@ func _group_sentences(group: Array, info: Dictionary, live: bool, inherited: Tar
 			if not text.is_empty():
 				(open["paid"] as Array[String]).append(text)
 			continue
-		if effect.paid_bonus > 0 and not open.is_empty():
+		if not open.is_empty():
 			var phrase: String = effect.paid_bonus_phrase()
 			if not phrase.is_empty():
 				(open["bonus"] as Array[String]).append(phrase)

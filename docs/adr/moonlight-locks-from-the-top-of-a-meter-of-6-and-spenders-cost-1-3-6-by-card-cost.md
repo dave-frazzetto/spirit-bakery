@@ -22,6 +22,9 @@ stay as they are.
 Amended 2026-12-26 (Trello card 124, owner decision): 1 / 3 / 6 is the DEFAULT price, not a rule every card follows.
 See "Amendment" below; it replaces what the Decision says about every card asking that price and about hexed spenders.
 
+Amended 2026-12-30 (Trello cards 169 and 170, owner decision): Counting Sheep, its hexed version and Goodnight Kiss are
+back at the default price of 1, with new effects. See "Amendment 2026-12-30".
+
 > Amended 2026-12-27 by ADR `obi-s-moonstruck-star-raises-the-moonlight-cap-per-fight-through-witchpassives`: Obi's
 > star raises the cap to 8 / 9 / 10 for a fight; the setting stays 6, and with the star one Spend 6 no longer fills the ceiling.
 
@@ -69,3 +72,15 @@ Rejected: an exported exception flag on the spend gate (one more field for somet
 changing the formula for cost 1 (it would reprice cards the owner did not name).
 
 Consequence: an accidental price is no longer caught by a test; the Card Lab and review are where it is seen.
+
+## Amendment 2026-12-30: the three hand-set prices are gone
+
+- Counting Sheep draws 1 card, and 1 more when it spends 1 Moonlight. Its hexed version draws 2, and 1 more for the same price.
+- Goodnight Kiss deals 3 damage. When it spends 1 Moonlight, its damage grows by 3 after each time the card resolves, with no
+  maximum: 3, 6, 9... along the replays (`DamageEffect.paid_growth`, which replaces `doubles_on_replay`). The count belongs
+  to the played card in the sequence, and the sequence always ends with the turn, so the next turn starts again from 3.
+- Both always do something: unpaid, only the extra part is missing.
+- A price may still be set by hand; no card named in the first amendment uses it now.
+
+Rejected: counting per copy of the card for the whole turn, also through a break and a redraw. Copies of a card are one shared
+resource, so it would need a new identity per copy for a case that hardly happens.

@@ -55,8 +55,8 @@
     when: ["sequence_at_least", "block_at_least", "any_tempted", "half_health", "killed", "intent_at_most", "intent_above"],
   };
   const COUNTER_KEYS = ["times_per", "bonus_per", "multiplier", "extra_hits_per"];
-  const NUMBER_KEYS = ["paid_bonus", "bonus_amount", "max_total", "max_extra_hits", "awakening_bonus", "value", "instead"];
-  const FLAG_KEYS = ["if_paid", "others", "doubles_on_replay", "into_draw_pile"];
+  const NUMBER_KEYS = ["paid_bonus", "paid_growth", "bonus_amount", "max_total", "max_extra_hits", "awakening_bonus", "value", "instead"];
+  const FLAG_KEYS = ["if_paid", "others", "into_draw_pile"];
 
   function parseEffects(text) {
     const effects = [], errors = [];
@@ -220,8 +220,8 @@
       const counted = fx.bonus_per ? (fx.bonus_amount || 0) * count(fx.bonus_per, s, entry, ctx) : 0;
       switch (fx.name) {
         case "damage": {
-          let per = base + counted + bonus;
-          if (fx.doubles_on_replay && !first) per *= 2;
+          // paid_growth: a paid hit grows every time its card resolves (entry.times already counts this one).
+          let per = base + counted + bonus + (ctx.paid ? (fx.paid_growth || 0) * (entry.times - 1) : 0);
           if (fx.multiplier) per *= count(fx.multiplier, s, entry, ctx);
           if (fx.max_total) per = Math.min(per, fx.max_total);
           let hits = 1;
@@ -583,7 +583,6 @@
       if (fx.max_amount && amount > fx.max_amount) { amount = fx.max_amount; from = `${round(amount)} (the maximum)`; }
       if (fx.multiplier) { const [n, what, k] = of(fx.multiplier); multiply = n; from += ` × ${round(n)} ${what}`; keys.push(k); }
       if (fx.extra_hits_per) { const [n, , k] = of(fx.extra_hits_per); multiply = 1 + Math.min(n, fx.max_extra_hits || 99); from += ` × ${round(multiply)} hits`; keys.push(k); }
-      if (fx.doubles_on_replay && times > 1 && !base.once) { const twice = (1 + 2 * (times - 1)) / times; multiply *= twice; from += ` × ${round(twice)} (doubled when replayed)`; }
       const cap = x => fx.max_total ? Math.min(x, fx.max_total) : x, plain = cap(amount * multiply);
       if (plain < amount * multiply) from = `${round(plain)} (the maximum)`;
       const put = (label, key, more = {}) => {
@@ -595,6 +594,8 @@
           // "Instead" is the plain amount, plus the difference when the condition holds.
           if (fx.when) { const n = multiply, full = cap(fx.instead * n); add(name(label, "more " + words), full - plain, key, { ...when, from: `(${round(full)} − ${round(plain)})` }); }
           if (fx.paid_bonus) add(`${label}, more if paid`, fx.paid_bonus * multiply, key, { ...opts, keys: [...opts.keys, ...payKeys], odds: [...opts.odds, pay], from: multiply === 1 ? "" : `${fx.paid_bonus} × ${round(multiply)}` });
+          // It resolves `times` times and grows after each: on average (times - 1) / 2 steps.
+          if (fx.paid_growth && times > 1) add(`${label}, growing if paid`, fx.paid_growth * (times - 1) / 2 * multiply, key, { ...opts, keys: [...opts.keys, ...payKeys], odds: [...opts.odds, pay], from: `${fx.paid_growth} × ${round((times - 1) / 2 * multiply)}` });
         }
       };
       const tempts = card.effects.slice(0, at).some(e => e.name === "tempt");
