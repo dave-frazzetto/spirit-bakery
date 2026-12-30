@@ -25,7 +25,7 @@ func run() -> void:
 	for ingredient: IngredientData in book.ingredients:
 		pantry[ingredient.id] = 6
 	pantry[&"substance"] = 9
-	pantry[&"spirit_essence"] = 1
+	pantry[&"cursed_wisps"] = 1
 	GameState.add_ingredients(pantry)
 	SceneRouter.goto(&"bakery")
 	var bakery: Node = null
@@ -40,7 +40,7 @@ func run() -> void:
 	await host.shot("a_open")
 	var panel: PlanningPanel = bakery.get_node("%PlanningPanel") as PlanningPanel
 	var bun: RecipeData = panel.get_row(&"plain_bun").recipe
-	var tart: RecipeData = panel.get_row(&"frog_eye_tart").recipe
+	var tart: RecipeData = panel.get_row(&"toad_eye_tart").recipe
 	var cake: RecipeData = panel.get_row(&"dream_cake").recipe
 	panel.add_recipe(bun)
 	panel.plus_slot(0)

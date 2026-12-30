@@ -76,8 +76,8 @@ session and cafe pastries, (3) espresso mini game, espresso only, (4) milk drink
   current popularity tier, "Cafe guests won't order this until popularity is <tier>".
 - FR-9 `RecipeData.popularity` is renamed `demand_weight` (a hidden designer weight for which pastry a guest picks).
 - FR-10 (Open Cafe is deleted; the cafe is open from day one) Upgrades: Waiter, Barista and `BakeryUpgrade.extra_walk_ins` are removed; Open Cafe only adds the tables;
-  `drink_income` and `ShopCustomer.drink_obols` are removed. `coffee_machine` becomes the Espresso Machine (espresso
-  drinks) and `fancy_drinks` the Milk Steamer (milk drinks); ids unchanged.
+  `drink_income` and `ShopCustomer.drink_obols` are removed. The coffee machine becomes the Espresso Machine (espresso
+  drinks, id `espresso_machine`) and the fancy drinks the Milk Steamer (milk drinks, id `milk_steamer`).
 - FR-11 Debug menu, Bakery tab: popularity slider 0-100 and -10 / +10 buttons, "Reopen the shop today", popularity
   and its tier on the status line.
 

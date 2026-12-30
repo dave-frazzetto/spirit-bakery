@@ -35,14 +35,14 @@ H = 0.7  # wall height
 # ingredient_drop_settings.tres, ADR ingredients-have-a-rarity-and-gathering-spots-roll-them-by-room-depth): the scenes
 # carry no yields. The ingredient draws (used_ing) are kept only so the generator's random sequence, every layout and the
 # socket names stay the same as when the sections were first written.
-ENTRY_BASICS = ["flour", "sugar"]
-SPECIALS = (["bat_wings", "frog_eyes", "glowing_mushroom", "spirit_essence"], [0.3, 0.3, 0.2, 0.2])
-BASICS = (["flour", "butter"], [0.2, 0.8])
+ENTRY_BASICS = ["ghostwheat", "cobweb_sugar"]
+SPECIALS = (["deep_cave_bat_wings", "toad_eyes", "glowing_mushroom", "cursed_wisps"], [0.3, 0.3, 0.2, 0.2])
+BASICS = (["ghostwheat", "larva_milk"], [0.2, 0.8])
 
 
 def entry_bush(section):
-    """With one press the entry's bush gives flour too, so barrel and bush bake a plain bun (SDD 15)."""
-    return ["flour", section.rng.choices(*SPECIALS)[0]]
+    """With one press the entry's bush gives Ghostwheat too, so barrel and bush bake a plain bun (SDD 15)."""
+    return ["ghostwheat", section.rng.choices(*SPECIALS)[0]]
 
 
 DEFAULT_ENCOUNTER = "puffcap_lone"
@@ -447,7 +447,7 @@ def build_sections():
         s.pillar(away[0] * (reach - 3) + side[0] * 3.5, away[1] * (reach - 3) + side[1] * 3.5, 1.5)
         s.pillar(away[0] * (reach - 3) - side[0] * 3.5, away[1] * (reach - 3) - side[1] * 3.5, 1.5)
         s.spot("bush", away[0] * (reach - 0.5) + side[0] * 3.8, away[1] * (reach - 0.5) + side[1] * 3.8, feature=True,
-               ingredients=["flour", s.rng.choice(["bat_wings", "frog_eyes", "glowing_mushroom"])])
+               ingredients=["ghostwheat", s.rng.choice(["deep_cave_bat_wings", "toad_eyes", "glowing_mushroom"])])
 
 
 def build_shop_chambers():
@@ -470,7 +470,7 @@ def build_shop_chambers():
                 s.pillar(sx * half, sz * half, 1.5)
         # In a far corner, out of the way round the columns.
         s.spot("bush", away[0] * 5.3 + side[0] * 4.4, away[1] * 5.3 + side[1] * 4.4, feature=True,
-               ingredients=["flour", "bat_wings"])
+               ingredients=["ghostwheat", "deep_cave_bat_wings"])
 
 
 def build_boss_halls():

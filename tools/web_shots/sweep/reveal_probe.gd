@@ -24,7 +24,7 @@ func run() -> void:
 			break
 	await _wait(1.5)
 	await host.shot("reveal_0_room")
-	GameState.add_ingredient(&"bat_wings", 3)
+	GameState.add_ingredient(&"deep_cave_bat_wings", 3)
 	await _wait(0.9)
 	await host.shot("reveal_1_silhouette")
 	await _wait(1.2)

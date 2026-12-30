@@ -143,7 +143,7 @@ fights in [features/combat/README.md](../features/combat/README.md).
 - The defense branch starts with Warm Wick, which adds max HP.
 - Kindly Glow, on the defense branch, heals after a won fight.
 - Shelter of Light, on the defense branch, gives start Block.
-- The attack branch has Moonstruck (id `might_desperation`): max Moonlight +2 / +3 / +4 by rank for the fight
+- The attack branch has Moonstruck: max Moonlight +2 / +3 / +4 by rank for the fight
   (`CombatEngine.moonlight_cap()`, ADR `obi-s-moonstruck-star-raises-the-moonlight-cap-per-fight-through-witchpassives`).
 - Shellbreaker, on the attack branch, adds damage against Block.
 - Shellbreaker is a factor in `DamageCalc.hit`, shown by `CombatEngine.damage_notes` in "Damage now".

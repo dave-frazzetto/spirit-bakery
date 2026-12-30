@@ -40,6 +40,8 @@ The save game (PRD `save-game`).
 - `GameStateCodec` turns `GameState` into plain data and back.
 - Its decode is strict and has two phases: a missing resource refuses the whole save.
 - `SaveReader` and `CardRefs` hold the shared strict reading of saved data.
+- `RenamedIds` maps an old saved id to its name today, so a save from before a rename loads. Renaming an ingredient,
+  recipe, drink, upgrade or star adds a line there (ADR `internal-names-match-player-facing-names-and-renamed-saved-ids-are-mapped-on-load`).
 - A card ref is the card's path or, for a cauldron merge, `{first, second}`.
 - `CardMerger` lives in `core/data_types/`.
 

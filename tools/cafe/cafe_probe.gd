@@ -26,7 +26,7 @@ func run() -> void:
 		if recipe != null and recipe.id != &"" and i < counts.size():
 			GameState.add_crafted_good(recipe.id, counts[i])
 			i += 1
-	GameState.add_jinxed_good(&"frog_eye_tart", 2)
+	GameState.add_jinxed_good(&"toad_eye_tart", 2)
 	# Enough guests that some are still coming when the clock nears zero (the default few are all served or gone by
 	# then, and the session ends on its own before the last-seconds shot).
 	var settings: BakerySettings = (load("res://data/bakery/bakery_settings.tres") as BakerySettings).duplicate()
@@ -68,7 +68,7 @@ func run() -> void:
 	var session: CafeSession = shop.get_session()
 	var first: StringName = session.stock().keys()[0]
 	shop.pick_up(first)
-	shop.pick_up(&"frog_eye_tart", true)
+	shop.pick_up(&"toad_eye_tart", true)
 	await _seconds(0.6)
 	await host.shot("3_two_hands")
 	shop.step_session(session.time_left() - 12.0)

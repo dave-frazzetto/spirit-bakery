@@ -23,7 +23,7 @@ func run() -> void:
 	var by_id: Dictionary = {}
 	for recipe: RecipeData in DayCycle.book().recipes:
 		by_id[recipe.id] = recipe
-	var slots: Array[PlanSlot] = [PlanSlot.new(by_id[&"plain_bun"], 3), PlanSlot.new(by_id[&"frog_eye_tart"], 2),
+	var slots: Array[PlanSlot] = [PlanSlot.new(by_id[&"plain_bun"], 3), PlanSlot.new(by_id[&"toad_eye_tart"], 2),
 		PlanSlot.new(by_id[&"dream_cake"], 1)]
 	GameState.pending_shift = ShiftPlan.new(slots)
 	var scene: PastryTimeScene = await _open_pastry_time()

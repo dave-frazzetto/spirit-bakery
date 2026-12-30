@@ -67,6 +67,9 @@ recipe, and a first room that always allows one Plain Bun.
 > Amended 2026-12-25 by ADR `a-recipe-appears-once-the-pantry-covers-one-pastry-and-recipes-take-one-ingredient-besides-substance`: exotic is now called
 > legendary and every recipe but the Dream Cake takes one ingredient besides Substance.
 
+> Amended 2026-12-30 by ADR `internal-names-match-player-facing-names-and-renamed-saved-ids-are-mapped-on-load`: the ids follow the
+> display names now (`ghostwheat`, `toad_eyes`, `toad_eye_tart`...); old saves are mapped on load.
+
 ## Consequences
 
 - Deeper rooms give rarer ingredients from one table a designer tunes in the Inspector; no section scene needs editing.

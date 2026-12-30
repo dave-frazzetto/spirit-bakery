@@ -2,9 +2,9 @@
 
 [ext_resource type="Script" path="res://core/data_types/garden_config.gd" id="1"]
 [ext_resource type="Script" path="res://core/data_types/ingredient_data.gd" id="s"]
-[ext_resource type="Resource" path="res://data/ingredients/flour.tres" id="2"]
-[ext_resource type="Resource" path="res://data/ingredients/butter.tres" id="3"]
-[ext_resource type="Resource" path="res://data/ingredients/sugar.tres" id="4"]
+[ext_resource type="Resource" path="res://data/ingredients/ghostwheat.tres" id="2"]
+[ext_resource type="Resource" path="res://data/ingredients/larva_milk.tres" id="3"]
+[ext_resource type="Resource" path="res://data/ingredients/cobweb_sugar.tres" id="4"]
 
 [resource]
 script = ExtResource("1")

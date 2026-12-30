@@ -45,7 +45,7 @@ for the scene, the bots and the sims.
   alone), allies = itself only (its support never reaches the witch; cards it would add to her deck scatter). The
   witch's targeting is unchanged.
 - **Enemy statuses tick after the enemy acts**, so duration N covers its next N turns (a status an enemy gives
-  itself during its own action is not ticked that turn); the witch's still tick at her turn start. Rally (`damage_up_rally.tres`) went from 2 to 1 to keep its old behaviour. `StatusEffect.permanent`
+  itself during its own action is not ticked that turn); the witch's still tick at her turn start. Rally (`rally.tres`) went from 2 to 1 to keep its old behaviour. `StatusEffect.permanent`
   never ticks (Swell, a stacking `DamageUpStatus`).
 - **Once / Afterimage are `CardEffect.timing`** (ALWAYS / ONCE / AFTERIMAGE), checked with `happens(replay)` where
   the queue applies an effect; `rules_text()` adds the "Once: " / "Afterimage: " prefix.

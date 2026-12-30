@@ -98,7 +98,7 @@ Per encounter, day 6 (win rate, witch HP at the start):
 | `data/enemies/abyss_devourer.tres` | 70 HP | 64 | Boss win once reached was about 60%; lifts days 6-7 |
 | `data/encounters/miniboss_shell_wall.tres` | 2 Beetles, Wisp, Moth | 2 Beetles, Moth | The den keeps its identity (two staggered Beetles); a hard optional, about a third won at 55 HP, half at 65 HP |
 | `data/encounters/miniboss_hex_circle.tres` | 2 Moths, Husk, Beetle | 2 Moths, Husk | Same: the circle of two Moths stays |
-| `data/familiars/obi/stars/lantern_glow.tres` (Kindly Glow) | heal 1 per rank after a won fight | 2 | Stars carry the progression (ADR): moves days 4+ only, day 1 untouched |
+| `data/familiars/obi/stars/kindly_glow.tres` (Kindly Glow) | heal 1 per rank after a won fight | 2 | Stars carry the progression (ADR): moves days 4+ only, day 1 untouched |
 
 Rejected on the way: a lower Lantern Wisp shield (every L3-L5 fight with a Wisp, day 1 would jump); dropping dens from the
 ramp (removes content). The two trimmed dens stay within PRD `miniboss-rooms` ("up to four" existing enemies); a den now

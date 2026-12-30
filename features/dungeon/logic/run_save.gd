@@ -132,7 +132,7 @@ static func _discoveries(raw: Variant) -> Array[StringName]:
 		return out
 	for raw_id: Variant in raw:
 		if typeof(raw_id) == TYPE_STRING and not String(raw_id).is_empty():
-			out.append(StringName(raw_id))
+			out.append(RenamedIds.current(StringName(raw_id)))
 	return out
 
 

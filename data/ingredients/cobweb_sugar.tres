@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="IngredientData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://core/data_types/ingredient_data.gd" id="1"]
+[ext_resource type="Texture2D" uid="uid://ck2akec6y17om" path="res://assets/art/ingredients/cobweb_sugar.png" id="icon_png"]
+
+[resource]
+script = ExtResource("1")
+id = &"cobweb_sugar"
+display_name = "Cobweb Sugar"
+icon = ExtResource("icon_png")
+placeholder_color = Color(1, 1, 1, 1)

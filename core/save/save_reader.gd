@@ -58,7 +58,8 @@ func array(key: String) -> Array:
 	return value
 
 
-## id -> count, every id must be in [param known] (a Dictionary of id -> true) and every count >= 0.
+## id -> count, every id must be in [param known] (a Dictionary of id -> true) and every count >= 0. A renamed id counts
+## under its new name ([RenamedIds]).
 func counts(key: String, known: Dictionary) -> Dictionary[StringName, int]:
 	var out: Dictionary[StringName, int] = {}
 	var raw: Dictionary = dictionary(key)
@@ -68,11 +69,11 @@ func counts(key: String, known: Dictionary) -> Dictionary[StringName, int]:
 				or int(value) < 0:
 			fail("%s has a bad entry" % key)
 			return {}
-		var id := StringName(raw_id)
+		var id: StringName = RenamedIds.current(StringName(raw_id))
 		if not known.has(id):
 			fail("%s: unknown id %s" % [key, raw_id])
 			return {}
-		out[id] = int(value)
+		out[id] = out.get(id, 0) + int(value)
 	return out
 
 
@@ -110,12 +111,12 @@ func upgrades(key: String) -> Array[StringName]:
 	for raw_id: Variant in array(key):
 		var upgrade: BakeryUpgrade = null
 		if typeof(raw_id) == TYPE_STRING:
-			upgrade = BakeryModifiers.catalog().find(StringName(raw_id))
+			upgrade = BakeryModifiers.catalog().find(RenamedIds.current(StringName(raw_id)))
 		if upgrade == null:
 			fail("%s: unknown upgrade %s" % [key, raw_id])
 			return []
 		if upgrade.is_active():
-			out.append(StringName(raw_id))
+			out.append(upgrade.id)
 	return out
 
 
@@ -136,7 +137,7 @@ func stars(key: String) -> Dictionary[StringName, Dictionary]:
 			if typeof(raw_star) != TYPE_STRING:
 				fail("%s: bad star id %s" % [key, raw_star])
 				return {}
-			var star: StarData = chart.find_star(StringName(raw_star))
+			var star: StarData = chart.find_star(RenamedIds.current(StringName(raw_star)))
 			if star == null:
 				# A star taken off the chart: its ranks return to the unspent pool (the stars bought are kept).
 				continue
@@ -144,7 +145,7 @@ func stars(key: String) -> Dictionary[StringName, Dictionary]:
 			if not is_whole_number(rank) or int(rank) < 1 or int(rank) > star.max_rank:
 				fail("%s: bad rank for star %s" % [key, raw_star])
 				return {}
-			ranks[StringName(raw_star)] = int(rank)
+			ranks[star.id] = int(rank)
 		out[StringName(raw_familiar)] = ranks
 	return out
 

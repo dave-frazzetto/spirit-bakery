@@ -70,7 +70,7 @@ func _initialize() -> void:
 	quit()
 
 
-## "obi_heart:1,lantern_wick:2" -> {&"obi_heart": 1, &"lantern_wick": 2}; "none" -> {} (no star, sacrifice locked).
+## "obi_heart:1,warm_wick:2" -> {&"obi_heart": 1, &"warm_wick": 2}; "none" -> {} (no star, sacrifice locked).
 func _parse_stars(text: String) -> Dictionary:
 	var ranks: Dictionary = {}
 	if text == "none":

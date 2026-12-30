@@ -19,10 +19,10 @@ const SAUCER := Color(0.88, 0.84, 0.78)
 
 ## id -> [fill fraction of the cup, milk fraction of the liquid].
 const DRINKS := {
-	"espresso_single": [0.5, 0.0],
-	"espresso_double": [1.0, 0.0],
-	"cappuccino_single": [0.5, 0.5],
-	"cappuccino_double": [1.0, 0.5],
+	"espresso": [0.5, 0.0],
+	"double_espresso": [1.0, 0.0],
+	"cappuccino": [0.5, 0.5],
+	"double_cappuccino": [1.0, 0.5],
 }
 
 
