@@ -18,6 +18,8 @@ deciders: []
 Accepted. Amended by [the dungeon look](the-dungeon-look-is-one-biome-resource-per-depth-drawn-as-flat-unlit-cut-outs.md):
 the floor is unlit, so every lamp has its pool.
 
+Amended 2026-12-30 (owner, Trello #175): only decorations that are a real flame or lamp glow. See "What glows".
+
 ## Context
 
 The dungeon's platform becomes flat, unlit pixel art
@@ -45,9 +47,12 @@ One piece, `GlowSprite` (`core/world`), with its look in a `GlowLook` resource (
   | Colour | Things |
   | --- | --- |
   | Moonlight yellow | lanterns, candles, open gates, the campfire, the pentagram once the boss is beaten |
-  | Obi blue | soul flames, mushrooms |
+  | Obi blue | soul flames |
   | Green | the dungeon cauldron |
   | red | nothing on the platform; the guarded pentagram is drawn dark red without a glow |
+
+  **A decoration glows only when it is a real flame or lamp:** lanterns, candles, soul flames. Anything else that glows looks
+  as if the witch could use it. So the glow mushrooms lost their halo, pool and light (2026-12-30); their drawing stays.
 
   A spent campfire or cauldron goes out. Every lamp glows, also past the cap on lights.
 - **Pools.** The floor is unlit, so no lamp lights it twice: `GlowLook.show_pool` is on for every lamp, the campfire, the

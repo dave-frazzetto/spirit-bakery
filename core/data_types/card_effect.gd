@@ -224,7 +224,8 @@ func describe_paid_live(inherited: Targeting.Rule, prior: CardEffect, _info: Dic
 	return describe_paid(inherited, prior)
 
 
-## The "+N damage" style phrase this effect adds to the spend clause for its [member paid_bonus]. Empty by default.
+## The "+N damage" style phrase this effect adds to the spend clause for its [member paid_bonus] (a hit also for its
+## [member DamageEffect.paid_growth]). Empty by default and for an effect the clause does not change.
 func paid_bonus_phrase() -> String:
 	return ""
 

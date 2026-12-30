@@ -42,7 +42,7 @@ func _draw_all() -> void:
 
 ## Draws a piece at its true size. [param path] is its place under assets/art/dungeon without extension
 ## ("walls/forest_low_wall_1"), [param draw] a func(canvas) that paints it. [param infected] false (floor tiles, shadows,
-## clusters, foreground) writes the clean drawing only.
+## clusters) writes the clean drawing only.
 func piece(path: String, size: Vector2i, draw: Callable, infected: bool = true,
 		options: Parasite.Options = Parasite.Options.new()) -> void:
 	if not _wanted(path):

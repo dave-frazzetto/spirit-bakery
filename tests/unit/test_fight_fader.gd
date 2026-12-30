@@ -202,16 +202,3 @@ func test_a_multimesh_with_a_plain_material_on_its_mesh_fades() -> void:
 	assert_almost_eq((multi.material_override as StandardMaterial3D).albedo_color.a, 0.4, 0.001)
 	fader.forget()
 	assert_null(multi.material_override, "no override again")
-
-
-func test_the_shapes_of_a_canvas_layer_fade() -> void:
-	var layer: CanvasLayer = add_child_autofree(CanvasLayer.new())
-	var shape := ColorRect.new()
-	shape.modulate = Color(1, 1, 1, 0.8)
-	layer.add_child(shape)
-	var fader := _fader()
-	fader.fade_to(layer, 0.0, 0.0)
-	assert_true(fader.is_faded(layer))
-	assert_eq(shape.modulate.a, 0.0)
-	fader.restore_all(0.0)
-	assert_eq(shape.modulate, Color(1, 1, 1, 0.8))

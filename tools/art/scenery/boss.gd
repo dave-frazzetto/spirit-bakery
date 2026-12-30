@@ -46,8 +46,6 @@ func _draw_all() -> void:
 			_bird_red(Vector2(21, 10), [Rect2(27, 0, 15, 16), Rect2(0, 0, 9, 16), Rect2(23, 0, 4, 5)]))
 	piece("features/pentagram_dormant", Vector2i(PENTAGRAM_SIDE, PENTAGRAM_SIDE), _pentagram.bind(false), false)
 	piece("features/pentagram_active", Vector2i(PENTAGRAM_SIDE, PENTAGRAM_SIDE), _pentagram.bind(true), false)
-	piece("foreground/boss_foreground_growth_left", Vector2i(96, 128), _fore_left, false)
-	piece("foreground/boss_foreground_growth_right", Vector2i(144, 104), _fore_right, false)
 
 
 # --- Standing growths ------------------------------------------------------------------------------------------------
@@ -255,47 +253,3 @@ func _pentagram(c: Canvas, beaten: bool) -> void:
 			for x: int in range(1, c.size.x):
 				if c.inside(lines, x, y) and not c.inside(lines, x - 1, y - 1):
 					c.dot(x, y, "Moonlight yellow light")
-
-
-# --- Foreground: dark red growth reaching in from the lower corners --------------------------------------------------
-
-## One dark feeler; a dim edge on its upper side.
-func _feeler(c: Canvas, path: PackedVector2Array, radii: PackedFloat32Array, back: bool = false) -> void:
-	var mask: PackedByteArray = c.limb(path, radii)
-	c.outline(mask, DARK)
-	c.patch(mask, "Parasite red dark")
-	if not back:
-		var lower: PackedByteArray = c.nothing()
-		for y: int in c.size.y:
-			for x: int in c.size.x:
-				lower[y * c.size.x + x] = 1 if c.inside(mask, x - 2, y - 3) else 0
-		c.patch(Canvas.cut(mask, lower), "Parasite red shadow")
-
-
-## A closed bud of the growth, dim: the corners show no eye.
-func _bud(c: Canvas, at: Vector2, radius: float) -> void:
-	var mask: PackedByteArray = c.blob(at, Vector2(radius, radius * 0.85), 0.07, 4)
-	c.outline(mask, DARK)
-	c.patch(mask, "Parasite red dark")
-	c.patch(Canvas.cut(mask, c.ellipse(at + Vector2(2, 3), Vector2(radius, radius * 0.85))), "Parasite red shadow")
-
-
-func _fore_left(c: Canvas) -> void:
-	c.grounded = false
-	_feeler(c, [Vector2(-4, 110), Vector2(10, 62), Vector2(4, 30), Vector2(18, 6)], [13, 8, 5, 0.7], true)
-	_feeler(c, [Vector2(16, 132), Vector2(30, 92), Vector2(58, 78), Vector2(62, 50), Vector2(52, 40)], [15, 10, 7, 4, 0.7])
-	_feeler(c, [Vector2(30, 134), Vector2(58, 112), Vector2(78, 112), Vector2(94, 96)], [13, 8, 5, 0.7])
-	_feeler(c, [Vector2(-6, 100), Vector2(16, 82), Vector2(30, 52), Vector2(44, 62)], [12, 7, 4, 0.7])
-	_bud(c, Vector2(12, 122), 28.0)
-
-
-## The growth's feelers hanging from the top right corner.
-func _fore_right(c: Canvas) -> void:
-	c.grounded = false
-	_feeler(c, [Vector2(46, -6), Vector2(50, 38), Vector2(30, 56), Vector2(32, 76), Vector2(42, 72)], [9, 6, 4, 2.5, 0.7], true)
-	_feeler(c, [Vector2(96, -8), Vector2(82, 42), Vector2(96, 68), Vector2(80, 94), Vector2(68, 88)], [13, 9, 6, 4, 0.7])
-	_feeler(c, [Vector2(150, 10), Vector2(122, 42), Vector2(130, 74), Vector2(116, 100)], [15, 10, 6, 0.7])
-	_feeler(c, [Vector2(150, 40), Vector2(108, 30), Vector2(70, 36), Vector2(54, 20), Vector2(16, 24)], [14, 9, 6, 4, 0.7])
-	c.patch(c.polygon([Vector2(20, -1), Vector2(145, -1), Vector2(145, 54), Vector2(124, 30), Vector2(96, 18),
-			Vector2(54, 12)]), "Parasite red dark")
-	_bud(c, Vector2(122, 30), 22.0)

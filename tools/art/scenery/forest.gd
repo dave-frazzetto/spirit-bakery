@@ -14,7 +14,6 @@ func _draw_all() -> void:
 	_gates()
 	_edges()
 	_small_growth()
-	_foreground()
 	_finds()
 	_props()
 
@@ -533,73 +532,6 @@ func _tall_grass_seeds(c: Canvas) -> void:
 		c.form(c.limb(stalk, [1.0, 0.8, 0.7]), "Moss", 1, 0, -1)
 		c.form(c.limb([stalk[2] + Vector2(0, -2), stalk[2] + Vector2(0, 2.5)], [0.9, 1.5]), "Earth", 1, 1)
 	_grass(c, [Vector4(9, 8.5, 7, -1), Vector4(5, 1.5, 10, 0), Vector4(12, 16.5, 12, 0)], 6.0)
-
-
-# --- Foreground corners ----------------------------------------------------------------------------------------------
-
-func _foreground() -> void:
-	piece("foreground/forest_foreground_bottom_left", Vector2i(128, 96), _fore_bottom_left, true, _on_foreground())
-	piece("foreground/forest_foreground_top_left", Vector2i(128, 112), _fore_top_left, true, _on_foreground())
-	piece("foreground/forest_foreground_right", Vector2i(112, 104), _fore_right, true, _on_foreground())
-
-
-## The corners stay dark and quiet: a little red, no eye.
-func _on_foreground() -> Parasite.Options:
-	var options := Parasite.Options.new()
-	options.cover = 0.2
-	options.growth_scale = 0.6
-	options.growths = 2
-	options.eye = Parasite.Eye.NEVER
-	return options
-
-
-## A plain dark shape close to the camera: one flat shade with a thin lighter rim on its upper left. It runs off the
-## screen's edge without an outline there.
-func _dark(c: Canvas, mask: PackedByteArray, back: bool = false) -> void:
-	c.grounded = false
-	c.outline(mask)
-	c.patch(mask, "Neutral dark" if back else "Earth dark")
-	for y: int in c.size.y:
-		for x: int in c.size.x:
-			if mask[y * c.size.x + x] == 1 and x >= 2 and y >= 2 and (mask[(y - 2) * c.size.x + x - 2] == 0):
-				c.dot(x, y, "Earth dark" if back else "Earth shadow")
-
-
-func _fore_bottom_left(c: Canvas) -> void:
-	for blade: Vector3 in [Vector3(20, 6, 22), Vector3(44, 50, 40), Vector3(64, 90, 62)]:
-		_dark(c, c.thorn(Vector2(blade.x, 96), Vector2(blade.y, blade.z), 15.0, -4.0), true)
-	_dark(c, c.limb([Vector2(-6, 44), Vector2(22, 58), Vector2(46, 82), Vector2(52, 104)], [13.0, 12.0, 10.0, 9.0]))
-	_dark(c, c.thorn(Vector2(24, 58), Vector2(44, 34), 13.0, -2.0))
-	_dark(c, c.polygon([Vector2(-1, 72), Vector2(14, 70), Vector2(34, 80), Vector2(62, 82), Vector2(84, 90),
-			Vector2(124, 97), Vector2(-1, 97)]))
-	for blade: Vector3 in [Vector3(74, 72, 68), Vector3(86, 102, 74), Vector3(96, 120, 86)]:
-		_dark(c, c.thorn(Vector2(blade.x, 97), Vector2(blade.y, blade.z), 9.0, -2.0))
-
-
-func _fore_top_left(c: Canvas) -> void:
-	_dark(c, c.limb([Vector2(46, -8), Vector2(50, 26), Vector2(38, 52), Vector2(46, 78), Vector2(40, 100)],
-			[7.0, 6.0, 4.0, 2.5, 0.8]), true)
-	_dark(c, c.limb([Vector2(92, -8), Vector2(86, 18), Vector2(94, 36), Vector2(88, 54)], [5.0, 4.0, 2.5, 0.8]), true)
-	_dark(c, c.polygon([Vector2(-1, -1), Vector2(126, -1), Vector2(96, 8), Vector2(72, 12), Vector2(56, 24),
-			Vector2(32, 26), Vector2(18, 44), Vector2(-1, 56)]))
-	_dark(c, c.limb([Vector2(14, 20), Vector2(20, 50), Vector2(10, 72), Vector2(16, 92), Vector2(12, 108)],
-			[8.0, 6.0, 4.0, 2.5, 0.8]))
-	_dark(c, c.thorn(Vector2(18, 54), Vector2(36, 66), 8.0, -2.0))
-
-
-## Thorn roots hanging from the top right corner: its top and right sides run off the screen. The upper part stays
-## under the top bar, so most of what is seen is the hanging ends.
-func _fore_right(c: Canvas) -> void:
-	c.grounded = false
-	_dark(c, c.limb([Vector2(34, -8), Vector2(40, 34), Vector2(30, 52), Vector2(36, 70), Vector2(31, 82)],
-			[6.0, 4.5, 3.0, 2.0, 0.8]), true)
-	_dark(c, c.limb([Vector2(66, -8), Vector2(60, 40), Vector2(70, 66), Vector2(62, 90), Vector2(66, 102)],
-			[9.0, 7.0, 5.0, 2.5, 0.8]))
-	_dark(c, c.polygon([Vector2(8, -1), Vector2(113, -1), Vector2(113, 86), Vector2(98, 66), Vector2(94, 46),
-			Vector2(76, 40), Vector2(58, 26), Vector2(38, 24)]))
-	_dark(c, c.limb([Vector2(100, 40), Vector2(90, 62), Vector2(98, 80), Vector2(94, 98)], [7.0, 5.0, 3.0, 0.8]))
-	_dark(c, c.thorn(Vector2(62, 52), Vector2(44, 66), 9.0, 2.0))
-	_dark(c, c.thorn(Vector2(92, 58), Vector2(76, 76), 9.0, 2.0))
 
 
 # --- Walk-in finds ---------------------------------------------------------------------------------------------------

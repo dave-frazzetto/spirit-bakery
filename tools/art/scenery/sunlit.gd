@@ -32,7 +32,6 @@ func _draw_all() -> void:
 	_shafts()
 	_edges()
 	_small_growth()
-	_foreground()
 	_nest()
 	_idol()
 
@@ -52,16 +51,6 @@ func _red(at: Vector2 = Vector2.INF, scale: float = 0.65, cover: float = 0.28) -
 ## A column's shaft repeats every 2 m: no eye, which would repeat with it.
 func _red_shaft(at: Vector2) -> Parasite.Options:
 	var options: Parasite.Options = _red(at, 0.55, 0.24)
-	options.eye = Parasite.Eye.NEVER
-	return options
-
-
-## Flat ground: veins and a skin, hardly a lump, never an eye.
-func _red_flat(cover: float = 0.3, scale: float = 0.3, growths: int = 0) -> Parasite.Options:
-	var options := Parasite.Options.new()
-	options.cover = cover
-	options.growth_scale = scale
-	options.growths = growths
 	options.eye = Parasite.Eye.NEVER
 	return options
 
@@ -1050,78 +1039,6 @@ func _ferns_2(c: Canvas) -> void:
 		".....LBS....",
 		".....SSS....",
 	])
-
-
-# --- Foreground: dark, plain leaves close to the camera --------------------------------------------------------------
-
-func _foreground() -> void:
-	var faint: Parasite.Options = _red_flat(0.08, 0.4)
-	piece("foreground/sunlit_foreground_left_1", Vector2i(96, 128), _fore_left_1, true, faint)
-	piece("foreground/sunlit_foreground_left_2", Vector2i(160, 96), _fore_left_2, true, faint)
-	piece("foreground/sunlit_foreground_right_1", Vector2i(96, 112), _fore_right_1, true, faint)
-	piece("foreground/sunlit_foreground_right_2", Vector2i(144, 96), _fore_right_2, true, faint)
-
-
-## A huge blade from below the piece: nearly black, a dim lit half. [param back] flatter and darker still.
-func _leaf(c: Canvas, root_x: float, tip: Vector2, width: float, bend: float, back: bool = false,
-		hanging: bool = false) -> void:
-	var root := Vector2(root_x, -3.0 if hanging else c.size.y + 3.0)
-	var mask: PackedByteArray = c.thorn(root, tip, width, bend)
-	# No crumb past a tip.
-	mask = Canvas.overlap(mask, c.grow(c.shrink(mask)))
-	c.outline(mask, DARK)
-	c.patch(mask, "Moss dark")
-	if not back:
-		var side: Vector2 = (tip - root).orthogonal().normalized()
-		if side.x > 0.0:
-			side = -side
-		# The half towards the light, along the rib.
-		var middle: Vector2 = root.lerp(tip, 0.5) + (tip - root).orthogonal().normalized() * bend
-		c.patch(c.polygon(c.curve([root + side * width * 0.3, middle + side * width * 0.18, tip])
-				+ c.curve([tip, middle, root])), "Moss shadow", mask)
-
-
-func _fore_left_1(c: Canvas) -> void:
-	c.grounded = false
-	_leaf(c, 8, Vector2(20, 4), 22, -14, true)
-	_leaf(c, 20, Vector2(70, 46), 24, 14)
-	_leaf(c, 2, Vector2(38, 30), 26, 8)
-	_leaf(c, 36, Vector2(92, 98), 20, 14)
-	_leaf(c, 6, Vector2(8, 56), 22, -6)
-	_leaf(c, 30, Vector2(52, 84), 20, 6)
-
-
-func _fore_left_2(c: Canvas) -> void:
-	c.grounded = false
-	_leaf(c, 30, Vector2(8, 8), 26, 10, true)
-	_leaf(c, 22, Vector2(52, 16), 28, 12)
-	_leaf(c, 60, Vector2(112, 52), 26, 16)
-	_leaf(c, 10, Vector2(6, 40), 24, -6)
-	_leaf(c, 98, Vector2(156, 82), 22, 12)
-	_leaf(c, 46, Vector2(66, 56), 24, 4)
-	_leaf(c, 92, Vector2(100, 70), 20, -4)
-
-
-## Long leaves hanging from the top right corner.
-func _fore_right_1(c: Canvas) -> void:
-	c.grounded = false
-	_leaf(c, 30, Vector2(14, 78), 20, 10, true, true)
-	_leaf(c, 56, Vector2(40, 106), 22, 12, false, true)
-	_leaf(c, 70, Vector2(68, 82), 24, -6, false, true)
-	_leaf(c, 92, Vector2(78, 108), 22, 8, false, true)
-	_leaf(c, 44, Vector2(8, 46), 20, 6, false, true)
-	_leaf(c, 94, Vector2(94, 66), 20, -4, false, true)
-
-
-func _fore_right_2(c: Canvas) -> void:
-	c.grounded = false
-	_leaf(c, 44, Vector2(10, 50), 22, 8, true, true)
-	_leaf(c, 66, Vector2(44, 88), 24, 12, false, true)
-	_leaf(c, 84, Vector2(80, 68), 24, -6, false, true)
-	_leaf(c, 116, Vector2(94, 92), 24, 10, false, true)
-	_leaf(c, 134, Vector2(128, 70), 22, -8, false, true)
-	_leaf(c, 50, Vector2(16, 24), 18, 4, false, true)
-	_leaf(c, 142, Vector2(142, 90), 18, 4, false, true)
 
 
 # --- The giant bird's nest -------------------------------------------------------------------------------------------

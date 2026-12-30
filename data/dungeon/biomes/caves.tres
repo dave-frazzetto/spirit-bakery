@@ -6,10 +6,6 @@
 [ext_resource type="Resource" path="res://data/dungeon/scenery/edge_fog_settings.tres" id="edge_fog"]
 [ext_resource type="Resource" path="res://data/dungeon/scenery/caves/caves_walls.tres" id="inner_walls"]
 [ext_resource type="Resource" path="res://data/dungeon/scenery/gates/caves_gates.tres" id="gates"]
-[ext_resource type="Resource" path="res://data/dungeon/scenery/caves/caves_foreground_left_1.tres" id="caves_foreground_left_1"]
-[ext_resource type="Resource" path="res://data/dungeon/scenery/caves/caves_foreground_left_2.tres" id="caves_foreground_left_2"]
-[ext_resource type="Resource" path="res://data/dungeon/scenery/caves/caves_foreground_right_1.tres" id="caves_foreground_right_1"]
-[ext_resource type="Resource" path="res://data/dungeon/scenery/caves/caves_foreground_right_2.tres" id="caves_foreground_right_2"]
 [ext_resource type="Script" path="res://features/dungeon/data_types/scenery_art.gd" id="art"]
 [ext_resource type="Resource" path="res://data/dungeon/scenery/caves/caves_clusters.tres" id="clusters"]
 
@@ -25,5 +21,3 @@ inner_walls = ExtResource("inner_walls")
 gates = ExtResource("gates")
 clusters = ExtResource("clusters")
 wall_brightness = 0.8
-foreground_left = Array[ExtResource("art")]([ExtResource("caves_foreground_left_1"), ExtResource("caves_foreground_left_2")])
-foreground_top_right = Array[ExtResource("art")]([ExtResource("caves_foreground_right_1"), ExtResource("caves_foreground_right_2")])
