@@ -11,11 +11,11 @@ func before_each() -> void:
 
 
 func test_spoil_all_skips_kept_ids() -> void:
-	GameState.add_ingredients({&"flour": 3, &"substance": 4} as Dictionary[StringName, int])
+	GameState.add_ingredients({&"ghostwheat": 3, &"substance": 4} as Dictionary[StringName, int])
 	var spoiled: Dictionary[StringName, int] = GameState.spoil_all_ingredients([&"substance"] as Array[StringName])
-	assert_eq(spoiled, {&"flour": 3})
+	assert_eq(spoiled, {&"ghostwheat": 3})
 	assert_eq(GameState.get_ingredient_count(&"substance"), 4)
-	assert_eq(GameState.get_ingredient_count(&"flour"), 0)
+	assert_eq(GameState.get_ingredient_count(&"ghostwheat"), 0)
 	assert_eq(GameState.get_compost_count(&"substance"), 0)
 
 
@@ -25,15 +25,15 @@ func test_night_shift_keeps_ingredients_that_do_not_spoil() -> void:
 	keep.id = &"goo"
 	keep.spoils = false
 	var flour := IngredientData.new()
-	flour.id = &"flour"
+	flour.id = &"ghostwheat"
 	book.ingredients = [flour, keep] as Array[IngredientData]
-	var bun: RecipeData = K.recipe(&"bun", {&"flour": 1})
-	GameState.add_ingredients({&"flour": 3, &"goo": 2} as Dictionary[StringName, int])
+	var bun: RecipeData = K.recipe(&"bun", {&"ghostwheat": 1})
+	GameState.add_ingredients({&"ghostwheat": 3, &"goo": 2} as Dictionary[StringName, int])
 	GameState.pending_shift = K.plan([[bun, 1]])
 	var result := ShiftResult.new(K.plan([[bun, 1]]), K.jinxed([false]))
 	NightShift.apply(result, book)
 	assert_eq(GameState.get_ingredient_count(&"goo"), 2, "goo stays in the pantry")
-	assert_eq(result.spoiled, {&"flour": 2})
+	assert_eq(result.spoiled, {&"ghostwheat": 2})
 
 
 func test_substance_exists_does_not_spoil_and_a_recipe_uses_it() -> void:

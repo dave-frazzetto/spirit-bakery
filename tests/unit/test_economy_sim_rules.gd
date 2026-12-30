@@ -25,7 +25,7 @@ func _recipe(id: StringName, price: int, parts: Array) -> RecipeData:
 
 func _fixture() -> Dictionary:
 	var wheat: IngredientData = _ingredient(&"wheat")
-	var sugar: IngredientData = _ingredient(&"sugar")
+	var sugar: IngredientData = _ingredient(&"cobweb_sugar")
 	var goo: IngredientData = _ingredient(&"goo")
 	var recipes: Array[RecipeData] = [
 		_recipe(&"bun", 2, [[wheat, 2], [goo, 1]]),
@@ -41,7 +41,7 @@ func test_best_plans_fit_the_pantry_and_the_real_planner() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
 	for i: int in 60:
-		var pantry: Dictionary[StringName, int] = {&"wheat": rng.randi_range(0, 12), &"sugar": rng.randi_range(0, 9),
+		var pantry: Dictionary[StringName, int] = {&"wheat": rng.randi_range(0, 12), &"cobweb_sugar": rng.randi_range(0, 9),
 				&"goo": rng.randi_range(0, 15)}
 		var slots: int = rng.randi_range(1, 4)
 		var demand: int = rng.randi_range(1, 14)

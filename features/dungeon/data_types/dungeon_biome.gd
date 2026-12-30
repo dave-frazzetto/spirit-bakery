@@ -65,16 +65,6 @@ extends Resource
 @export var clusters: ClusterSet
 ## Patches of tall grass that cover the witch while she walks through (empty: none).
 @export var tall_grass: TallGrassSet
-## Dark shapes close to the camera in the screen's corners ([ForegroundShapes]): these stand in the bottom left one.
-@export var foreground_left: Array[SceneryArt] = []
-## These hang from the top right corner. Nothing stands bottom right: the HUD and the touch buttons are there.
-@export var foreground_top_right: Array[SceneryArt] = []
-## Shapes that hang from the top left corner, one more per room.
-@export var foreground_top_left: Array[SceneryArt] = []
-## Screen pixels (of the 1080 high canvas) per pixel of those drawings.
-@export_range(1, 6) var foreground_scale: int = 2
-## How much of a shape stays while the witch or something to find is under it.
-@export_range(0.0, 1.0, 0.05) var foreground_see_through: float = 0.3
 
 @export_group("Boss room")
 ## The dark round the boss and where his growths stand ([BossGloom]); only the boss room has one.

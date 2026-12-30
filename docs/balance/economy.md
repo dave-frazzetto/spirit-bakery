@@ -91,7 +91,7 @@ $GODOT --headless --path . -s tests/support/run_economy_sim.gd -- merge /tmp/eco
 # bakery-only replay on the saved runs (about 4 s): tune recipes, prices, guests without replaying fights
 $GODOT --headless --path . -s tests/support/run_economy_sim.gd -- 16 0 runs_in=$(ls /tmp/runs_*.json | tr '\n' ',')
 # A/B an upgrade: owned for free from day 1
-$GODOT --headless --path . -s tests/support/run_economy_sim.gd -- 16 0 runs_in=... force=coffee_machine
+$GODOT --headless --path . -s tests/support/run_economy_sim.gd -- 16 0 runs_in=... force=espresso_machine
 # the bake bot alone: jinx rate, seconds and hand speed per recipe and profile (about 3 min)
 $GODOT --headless --path . -s tests/support/run_economy_sim.gd -- bakes 2000
 # combat check of a day's stars (from combat.md)
@@ -157,8 +157,8 @@ day's run, after the morning's purchases. "bought / spent" counts the things bou
 | 4 | 52.0 (43 / 54 / 62) | 3.6/7 | 15.7 | 42.4 | 15.4 | 8.9 | 6% | 8.5 (0.0) | 88 | 1.25 / 38.5 | 3.6 | 0.0 | 69 | - | 0% |
 | 5 | 62.7 (46 / 59 / 68) | 3.8/7 | 19.0 | 48.4 | 17.9 | 10.1 | 2% | 9.8 (0.0) | 99 | 1.56 / 51.2 | 4.9 | 0.2 | 80 | - | 0% |
 | 6 | 66.6 (56 / 62 / 84) | 3.9/7 | 23.4 | 51.0 | 13.4 | 12.4 | 6% | 12.1 (0.0) | 100 | 1.69 / 58.5 | 6.1 | 0.7 | 89 | - | 0% |
-| 7 | 51.2 (41 / 50 / 61) | 3.5/7 | 17.6 | 41.6 | 12.2 | 9.8 | 5% | 9.8 (0.4) | 100 | 1.44 / 61.8 | 7.2 | 0.9 | 78 | coffee_machine 12% | 0% |
-| 8 | 64.5 (40 / 68 / 82) | 3.7/7 | 20.8 | 45.2 | 16.9 | 9.3 | 4% | 9.3 (1.7) | 100 | 0.81 / 45.2 | 7.7 | 1.0 | 97 | coffee_machine 38% | 0% |
+| 7 | 51.2 (41 / 50 / 61) | 3.5/7 | 17.6 | 41.6 | 12.2 | 9.8 | 5% | 9.8 (0.4) | 100 | 1.44 / 61.8 | 7.2 | 0.9 | 78 | espresso_machine 12% | 0% |
+| 8 | 64.5 (40 / 68 / 82) | 3.7/7 | 20.8 | 45.2 | 16.9 | 9.3 | 4% | 9.3 (1.7) | 100 | 0.81 / 45.2 | 7.7 | 1.0 | 97 | espresso_machine 38% | 0% |
 
 ### good
 
@@ -169,9 +169,9 @@ day's run, after the morning's purchases. "bought / spent" counts the things bou
 | 3 | 63.4 (51 / 72 / 79) | 4.1/7 | 22.7 | 56.4 | 25.6 | 10.2 | 0% | 9.6 (0.0) | 79 | 2.12 / 60.0 | 3.5 | 0.0 | 77 | - | 0% |
 | 4 | 85.7 (63 / 81 / 100) | 4.6/7 | 27.8 | 62.2 | 25.2 | 12.2 | 0% | 12.1 (0.0) | 97 | 1.88 / 61.0 | 5.1 | 0.3 | 102 | - | 0% |
 | 5 | 104.7 (56 / 100 / 150) | 4.8/7 | 32.8 | 67.5 | 28.5 | 12.5 | 0% | 12.2 (0.0) | 100 | 2.00 / 73.2 | 6.6 | 0.8 | 134 | - | 12% |
-| 6 | 117.1 (87 / 115 / 137) | 5.5/7 | 43.6 | 82.1 | 37.2 | 14.5 | 0% | 14.7 (2.2) | 100 | 2.00 / 104.5 | 8.1 | 0.9 | 146 | coffee_machine 38% | 19% |
-| 7 | 99.5 (77 / 100 / 110) | 5.1/7 | 40.6 | 74.4 | 35.1 | 12.8 | 0% | 13.6 (4.9) | 100 | 2.31 / 121.9 | 9.4 | 1.5 | 124 | coffee_machine 81% | 12% |
-| 8 | 121.1 (112 / 123 / 140) | 6.0/7 | 50.8 | 91.1 | 46.1 | 14.5 | 0% | 15.2 (5.6) | 100 | 1.19 / 62.8 | 10.1 | 1.8 | 182 | coffee_machine 94% | 19% |
+| 6 | 117.1 (87 / 115 / 137) | 5.5/7 | 43.6 | 82.1 | 37.2 | 14.5 | 0% | 14.7 (2.2) | 100 | 2.00 / 104.5 | 8.1 | 0.9 | 146 | espresso_machine 38% | 19% |
+| 7 | 99.5 (77 / 100 / 110) | 5.1/7 | 40.6 | 74.4 | 35.1 | 12.8 | 0% | 13.6 (4.9) | 100 | 2.31 / 121.9 | 9.4 | 1.5 | 124 | espresso_machine 81% | 12% |
+| 8 | 121.1 (112 / 123 / 140) | 6.0/7 | 50.8 | 91.1 | 46.1 | 14.5 | 0% | 15.2 (5.6) | 100 | 1.19 / 62.8 | 10.1 | 1.8 | 182 | espresso_machine 94% | 19% |
 
 ### Targets
 

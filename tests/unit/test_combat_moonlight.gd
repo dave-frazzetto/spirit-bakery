@@ -283,27 +283,63 @@ func test_a_scaled_draw_is_capped() -> void:
 	assert_eq(weave.describe(), "Draw 1 card per card in the sequence (max %d)" % cap)
 
 
-## Goodnight Kiss: the first resolution hits the base, every replay of the lit entry (an echo too) exactly double.
-func test_kiss_doubles_on_every_replay_never_more() -> void:
-	var amount: int = 3
-	var kiss_hit: DamageEffect = K.paid(K.dmg(amount)) as DamageEffect
-	kiss_hit.doubles_on_replay = true
-	var kiss: CardData = K.card(0, [K.spend(2), kiss_hit], R.OPPONENT_FRONT, "Kiss")
-	var e: CombatEngine = _engine([_idle()], [kiss, K.card(1, [K.echo(1)], R.SELF)], _flat())
-	e.gain_moonlight(2)
+## Goodnight Kiss: while the entry is lit, the hit grows after each time the card resolves (replays and echoes), with no
+## maximum; unlit it never grows, and a new play starts again from the base.
+func test_kiss_grows_after_every_resolution_while_paid() -> void:
+	var base: int = 4
+	var growth: int = 3
+	var kiss_hit: DamageEffect = K.dmg(base)
+	kiss_hit.paid_growth = growth
+	var kiss: CardData = K.card(0, [K.spend(1), kiss_hit], R.OPPONENT_FRONT, "Kiss")
+	var hand: Array[CardData] = [kiss, _filler(1), _filler(2), _filler(3)]
+	var e: CombatEngine = _engine([_idle()], hand, _flat())
+	e.gain_moonlight(1)
+	for i: int in 4:
+		e.play_card(0)
+	assert_eq(_enemy_hits(e.event_log), [base, base + growth, base + 2 * growth, base + 3 * growth] as Array[int], "it grows on every replay")
+	e = _engine([_idle()], [kiss, K.card(1, [K.echo(1)], R.SELF)], _flat())
+	e.gain_moonlight(1)
 	for i: int in 2:
 		e.play_card(0)
-	assert_eq(_enemy_hits(e.event_log), [amount, amount * 2, amount * 2] as Array[int], "x2 on the replay and the echo")
-	e = _engine([_idle()], [kiss, _filler(1), _filler(2)], _flat())
-	e.gain_moonlight(2)
-	for i: int in 3:
+	assert_eq(_enemy_hits(e.event_log), [base, base + growth, base + 2 * growth] as Array[int], "the replay, then the echo")
+	e = _engine([_idle()], hand, _flat())
+	for i: int in 4:
 		e.play_card(0)
-	assert_eq(_enemy_hits(e.event_log), [amount, amount * 2, amount * 2] as Array[int], "x2 every replay, never x4")
-	e = _engine([_idle()], [kiss, _filler(1), _filler(2)], _flat())
-	for i: int in 3:
-		e.play_card(0)
-	assert_eq(_enemy_hits(e.event_log), [] as Array[int], "unlit: never")
-	assert_eq(kiss.get_rules_text(), "Spend 2: Deal %d damage, doubled on replays (%d, never more)" % [amount, amount * 2])
+	assert_eq(_enemy_hits(e.event_log), [base, base, base, base] as Array[int], "unlit: always the base")
+	assert_eq(kiss.get_rules_text(), "Deal %d damage. Spend 1: +%d damage after each time this card resolves this turn" % [base, growth])
+
+
+func test_kiss_starts_again_from_its_base_next_turn() -> void:
+	var kiss_hit: DamageEffect = K.dmg(2)
+	kiss_hit.paid_growth = 5
+	var kiss: CardData = K.card(0, [K.spend(1), kiss_hit], R.OPPONENT_FRONT, "Kiss")
+	var e: CombatEngine = _engine([_idle()], [kiss, _filler(1)], _flat())
+	e.gain_moonlight(1)
+	e.play_card(0)
+	e.play_card(0)
+	e.end_turn()
+	e.gain_moonlight(1)
+	var again: int = e.hand.find(kiss)
+	assert_gt(again, -1, "the deck comes round again")
+	e.play_card(again)
+	assert_eq(_enemy_hits(e.event_log), [2, 7, 2] as Array[int])
+
+
+## Counting Sheep's shape: a draw that always happens, one more when paid.
+func test_paid_draw_adds_to_the_plain_draw() -> void:
+	var draw: DrawEffect = K.empower(K.draw(1), 1) as DrawEffect
+	var sheep: CardData = K.card(1, [K.spend(1), draw], R.SELF, "Sheep")
+	for paid: bool in [false, true]:
+		var pile: Array[CardData] = []
+		for i: int in 10:
+			pile.append(_filler(9))
+		var e: CombatEngine = _engine([_idle()], [sheep], _flat(), pile)
+		if paid:
+			e.gain_moonlight(1)
+		var before: int = e.hand.size()
+		e.play_card(e.hand.find(sheep))
+		assert_eq(e.hand.size() - (before - 1), 2 if paid else 1)
+	assert_eq(sheep.get_rules_text(), "Draw 1 card. Spend 1: draw 1 more")
 #endregion
 
 

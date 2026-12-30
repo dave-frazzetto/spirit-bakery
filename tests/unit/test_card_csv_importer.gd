@@ -303,7 +303,7 @@ func test_the_moonlight_currency_syntax_round_trips() -> void:
 	assert_eq(again[0]["status"], CardCsvImporter.STATUS_UNCHANGED, "the same CSV changes nothing")
 
 
-## Counters, caps and the doubling flag parse; counters keep their stored numbers (CardEffect.Counter has explicit values,
+## Counters, caps and the growth of a paid hit parse; counters keep their stored numbers (CardEffect.Counter has explicit values,
 ## so the name maps to the number, not to its place in the list) and export back by name.
 func test_counters_and_caps_parse() -> void:
 	var csv: String = "name,kind,cost,effects,sweep\n" \
@@ -311,7 +311,7 @@ func test_counters_and_caps_parse() -> void:
 			+ "Pool,attack,0,\"damage(2, multiplier=hand_other)\",\n" \
 			+ "Hug,defense,1,\"gain_shield(1, cap=3, paid_bonus=1)\",\n" \
 			+ "Rem,attack,1,\"damage(2, extra_hits_per=sequence_position, max_extra_hits=3)\",\n" \
-			+ "Kiss,attack,1,\"spend_moonlight(2); damage(6, doubles_on_replay=yes, if_paid=yes)\",\n" \
+			+ "Kiss,attack,1,\"spend_moonlight(2); damage(6, paid_growth=2)\",\n" \
 			+ "Weave,utility,2,\"spend_moonlight(5); draw(1, multiplier=sequence_card, max_total=4, if_paid=yes)\",\n"
 	var rows: Array[Dictionary] = _import(csv)
 	for row: Dictionary in rows:
@@ -324,7 +324,7 @@ func test_counters_and_caps_parse() -> void:
 	assert_eq(((load(CARDS + "/hug.tres") as CardData).effects[0] as GainShieldEffect).cap, 3)
 	var rem: DamageEffect = (load(CARDS + "/rem.tres") as CardData).effects[0] as DamageEffect
 	assert_eq([rem.extra_hits_per, rem.max_extra_hits], [CardEffect.Counter.SEQUENCE_POSITION, 3])
-	assert_true(((load(CARDS + "/kiss.tres") as CardData).effects[1] as DamageEffect).doubles_on_replay)
+	assert_eq(((load(CARDS + "/kiss.tres") as CardData).effects[1] as DamageEffect).paid_growth, 2)
 	var weave: DrawEffect = (load(CARDS + "/weave.tres") as CardData).effects[1] as DrawEffect
 	assert_eq([weave.multiplier, weave.max_total], [CardEffect.Counter.SEQUENCE_CARD, 4])
 	assert_eq(_importer.effects_to_text((load(CARDS + "/pool.tres") as CardData).effects), "damage(2, multiplier=hand_other)")

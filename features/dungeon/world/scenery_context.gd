@@ -1,6 +1,6 @@
 class_name SceneryContext
 extends RefCounted
-## What [RoomWorld] tells the parts that dress a loaded room ([BiomeAir], [ForegroundShapes], [ClusterField], [FloorEdge],
+## What [RoomWorld] tells the parts that dress a loaded room ([BiomeAir], [ClusterField], [FloorEdge],
 ## [BossGloom]): the biome, the seed and where everything stands. Made once per room, after its layout is in the tree and
 ## before the enemies move. Read only. Rects and points are on the ground in world x, z (Rect2 y = world z, north = -y).
 

@@ -119,7 +119,7 @@ card 5, 4th card 9.
 | channel | utility | The previous card in the sequence resolves once more (nothing when there is none) |
 
 - FR-15 Redesigned spenders (prices and numbers since changed: a spender asks 1 / 3 / 6 by its card cost by default,
-  and a card may be priced by hand (Counting Sheep, hexed too, and Goodnight Kiss ask 2), ADR
+  and a card may be priced by hand, ADR
   `moonlight-locks-from-the-top-of-a-meter-of-6-and-spenders-cost-1-3-6-by-card-cost`; `data/cards` is the source):
 
 | id | text |
@@ -129,12 +129,13 @@ card 5, 4th card 9.
 | rude_awakening | Spend 9: Deal 10 damage per card in the sequence |
 | jealous_spark | Sweep. Deal 1 damage to every enemy. Spend 4: charmed enemies gain 1 Smitten per card in the sequence |
 | dreamweaver | Spend 5: Draw 1 card per card in the sequence (max 4) |
-| goodnight_kiss | Spend 2: Deal 6 damage, doubled on replays (12, never more) |
+| goodnight_kiss | Deal 3 damage. Spend 1: +3 damage after each time this card resolves this turn (owner change 2026-12-30, Trello #170) |
 
 - FR-16 The other spenders keep their effects and ask: 2 alarm_clock, counting_sheep, lavender_tea, starlight_needle,
   moonstruck_glance; 4 comet_shower, dream_shield, pillow_flurry, rem, wake_up; 5 cuddle_up, pond_reflection, serenade;
   6 slumber_party; 7 beauty_sleep, pillow_avalanche; 8 masquerade; 9 eclipse, full_moon. A hexed spender keeps its hexed
   effects and asks 1 less than the normal one.
+  Counting Sheep since 2026-12-30 (Trello #169): draw 1, Spend 1: draw 1 more (hexed: draw 2, Spend 1: draw 1 more).
 - FR-17 At least a third of the reward pool are spenders.
 
 ### Colours

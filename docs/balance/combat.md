@@ -67,10 +67,10 @@ at 9% against about 5%) are accepted and recorded in an amendment to ADR
 `dungeon-balance-targets-a-first-boss-win-around-day-6`. Closing them needs a stronger day-7 star (or a design change),
 left to playtests.
 
-Every `brood_queen` number below (deaths, win rates, the 64 HP change) was measured while she had two Ember Mites
-beside her and a Brood action in her first loop. Both are removed (she now fights alone) and nothing was re-measured.
+Every `abyss_devourer` number below (deaths, win rates, the 64 HP change) was measured while it had two Ember Mites
+beside it and a Brood action in its first loop. Both are removed (it now fights alone) and nothing was re-measured.
 
-What killed runs before (deaths per encounter, day 6): `brood_queen` 29, `husk_wisp_beetle` 25, `sac_and_beetle` 11,
+What killed runs before (deaths per encounter, day 6): `abyss_devourer` 29, `husk_wisp_beetle` 25, `sac_and_beetle` 11,
 `miniboss_shell_wall` 10, `miniboss_hex_circle` 6, `miniboss_stone_court` 4. Two of the five miniboss dens were walls
 for a witch at 55-70 HP (Shell Wall 0-9% won, Hex Circle 0%); the route sim takes the den from 70% health, so they ended
 about one run in six on days 6-8. The identical-enemy stagger made both harder: two Shell Beetles now pinch on
@@ -85,7 +85,7 @@ Per encounter, day 6 (win rate, witch HP at the start):
 | miniboss_stone_court | 33% | 44% |
 | husk_wisp_beetle (L5 guard) | 64% (29 HP) | 79% (33 HP) |
 | sac_and_beetle (L5 guard) | 78% (31 HP) | 83% (36 HP) |
-| brood_queen (boss) | 24% of 38 reached (24 HP) | 60% of 53 reached (28 HP) |
+| abyss_devourer (boss) | 24% of 38 reached (24 HP) | 60% of 53 reached (28 HP) |
 
 ### Changes (enemies, encounters, one star; cards untouched)
 
@@ -95,10 +95,10 @@ Per encounter, day 6 (win rate, witch HP at the start):
 | `data/enemy_actions/beetle_pinch.tres` | Pinch 8 | 7 | Two staggered Beetles pinch every turn now |
 | `data/enemy_actions/moth_shroud.tres` | Frail 2 | 1 | Two staggered Moths kept Frail 4 up every turn (Hex Circle) |
 | `data/enemies/stone_husk.tres` | 40 HP | 36 | L5 guard `husk_wisp_beetle`, the top killer on every day |
-| `data/enemies/brood_queen.tres` (the Abyss Devourer) | 70 HP | 64 | Boss win once reached was about 60%; lifts days 6-7 |
+| `data/enemies/abyss_devourer.tres` | 70 HP | 64 | Boss win once reached was about 60%; lifts days 6-7 |
 | `data/encounters/miniboss_shell_wall.tres` | 2 Beetles, Wisp, Moth | 2 Beetles, Moth | The den keeps its identity (two staggered Beetles); a hard optional, about a third won at 55 HP, half at 65 HP |
 | `data/encounters/miniboss_hex_circle.tres` | 2 Moths, Husk, Beetle | 2 Moths, Husk | Same: the circle of two Moths stays |
-| `data/familiars/obi/stars/lantern_glow.tres` (Kindly Glow) | heal 1 per rank after a won fight | 2 | Stars carry the progression (ADR): moves days 4+ only, day 1 untouched |
+| `data/familiars/obi/stars/kindly_glow.tres` (Kindly Glow) | heal 1 per rank after a won fight | 2 | Stars carry the progression (ADR): moves days 4+ only, day 1 untouched |
 
 Rejected on the way: a lower Lantern Wisp shield (every L3-L5 fight with a Wisp, day 1 would jump); dropping dens from the
 ramp (removes content). The two trimmed dens stay within PRD `miniboss-rooms` ("up to four" existing enemies); a den now
@@ -125,7 +125,7 @@ $GODOT --headless --path . -s tests/support/run_combat_sim.gd -- fight strong 40
 | miniboss_stone_court (60) | 0% | 0% |
 | miniboss_ember_host (60) | 5% | 11% |
 | miniboss_brood_nest (60) | 7% | 8% |
-| brood_queen (60) | 0% | 0% |
+| abyss_devourer (60) | 0% | 0% |
 
 The bare 10-card starter deck cannot beat the dens or the boss (by design: the run's reward cards and stars do); the
 multi-copy fights (`mite_swarm`, `puffcap_swarm`, two-copy dens) are where the stagger shows.

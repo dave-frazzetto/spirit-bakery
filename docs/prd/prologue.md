@@ -47,7 +47,7 @@ New Game routes to scene id `prologue`: the dungeon host (`DungeonRun`) in prolo
 5. The player then walks the witch toward the door (door 0). The enemy is invisible until she comes within
    `ambush_radius` of it: it pops in, the camera frames the fight and `prologue_ambush` plays (the monster, shown as
    "???" (character `prologue_monster`): "WRAAAAAA" / the witch: "I knew it..."), then the fight starts.
-6. The fight must feel epic and hopeless: encounter `prologue_abyss_devourer`, the Abyss Devourer alone (a monster used
+6. The fight must feel epic and hopeless: encounter `abyss_devourer_prologue`, the Abyss Devourer alone (a monster used
    only here, drawn far larger than any other, 5000 HP). It only attacks, harder every turn, so that the witch falls
    around turn 3 or 4: an undefended witch on turn 3, and the fourth attack kills through any block she can raise. The
    witch has `GameState.max_health` max health but starts at `start_health`. Deck `data/decks/intro.tres` ("Intro deck"):

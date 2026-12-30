@@ -4,7 +4,7 @@ extends CardEffect
 ## enemy except the aimed one (Serenade). An enemy that is Tempted already stays as it is, and a spend gate whose Tempt would change
 ## nothing does not pay.
 
-const STATUS: StatusEffect = preload("res://data/statuses/tempt.tres")
+const STATUS: StatusEffect = preload("res://data/statuses/tempted.tres")
 
 ## Every enemy except the aimed one, instead of the target.
 @export var others: bool = false

@@ -4,9 +4,9 @@ extends CardEffect
 ## above 0) deals bonus damage to it then. An optional counter adds [member bonus_amount] per counted thing.
 ## Dreams (SDD 6 FR-9, FR-10, FR-18): an optional [member multiplier] counter multiplies the hit (Slumber Party: per
 ## living enemy; Moonfall: per card in the sequence); [member extra_hits_per] adds hits (R.E.M., capped by
-## [member max_extra_hits]); [member doubles_on_replay] doubles the base on every replay (Goodnight Kiss). The Moonlight
-## meter is never read (PRD new-moonlight-meter FR-8): only a lit spend gate's [member CardEffect.paid_bonus] raises the
-## hit. Every count is read live, at each hit.
+## [member max_extra_hits]); [member paid_growth] makes a paid hit grow every time the card resolves (Goodnight Kiss).
+## The Moonlight meter is never read (PRD new-moonlight-meter FR-8): only a lit spend gate's [member CardEffect.paid_bonus]
+## and [member paid_growth] raise the hit. Every count is read live, at each hit.
 
 ## Base damage.
 @export_range(0, 999, 1, "or_greater") var amount: int = 2
@@ -23,9 +23,9 @@ extends CardEffect
 @export var extra_hits_per: CardEffect.Counter = CardEffect.Counter.NONE
 ## Cap on the extra hits of [member extra_hits_per] (R.E.M. 3: at most 4 hits). 0 = no cap.
 @export_range(0, 99) var max_extra_hits: int = 0
-## The base is doubled on every replay of the card (Goodnight Kiss: its first resolution hits the base, every replay
-## exactly double, never more). As a paid effect it fires only while the entry is lit.
-@export var doubles_on_replay: bool = false
+## Added to the base, while the spend gate is lit, for every time the played card already resolved (Goodnight Kiss: 3, then
+## 6, then 9...; replays and echoes count, there is no maximum). A new play starts again from the base. 0 = none.
+@export_range(0, 999, 1, "or_greater") var paid_growth: int = 0
 ## Most damage one hit of this card does to one enemy, counters and multiplier included (Moonfall: 20). The witch's own
 ## bonuses and Frail come after it. 0 = no maximum.
 @export_range(0, 999, 1, "or_greater") var max_total: int = 0
@@ -72,13 +72,17 @@ func _strike(c: EffectContext, attacker_lives: bool, targets_now: Callable) -> v
 			c.deal_damage(t, base, awakening_bonus, times)
 
 
-## Base damage of one hit right now: amount, plus the counter bonus, plus the gate's paid bonus while lit, doubled on a
-## replay ([member doubles_on_replay]). Public so the intent forecast uses the same math as [method apply].
+## Base damage of one hit right now: amount, plus the counter bonus, plus the gate's paid bonus and the growth
+## ([member paid_growth]) while lit. Public so the intent forecast uses the same math as [method apply].
 func base_for(c: EffectContext) -> int:
-	var base: int = c.number_of(self, amount) + bonus_amount * c.count(bonus_per) + c.bonus_of(self)
-	if doubles_on_replay and c.replay:
-		base *= 2
-	return base
+	return c.number_of(self, amount) + bonus_amount * c.count(bonus_per) + c.bonus_of(self) + _growth_for(c)
+
+
+## The growth so far: [member paid_growth] per earlier resolution of the entry (the one going on is already counted in).
+func _growth_for(c: EffectContext) -> int:
+	if not c.paid or c.entry == null:
+		return 0
+	return paid_growth * maxi(0, c.entry.times_resolved - 1)
 
 
 ## The count the hit is multiplied by right now (1 without a multiplier counter, never below 0).
@@ -115,7 +119,6 @@ func describe_for(inherited: Targeting.Rule) -> String:
 			_:
 				text = "Deal %d times your block as damage" % bonus_amount
 	text += EffectText.target_phrase(_text_rule(inherited))
-	text += _doubling_phrase()
 	text += _multiplier_phrase()
 	match extra_hits_per:
 		CardEffect.Counter.SEQUENCE_POSITION:
@@ -133,10 +136,6 @@ func describe_for(inherited: Targeting.Rule) -> String:
 	return text
 
 
-func _doubling_phrase() -> String:
-	return ", doubled on replays (%d, never more)" % (amount * 2) if doubles_on_replay else ""
-
-
 func _multiplier_phrase() -> String:
 	return CardEffect.per_phrase(multiplier)
 
@@ -145,10 +144,18 @@ func instead_phrase() -> String:
 	return "deal %d%s instead" % [instead, " each" if multiplier != CardEffect.Counter.NONE else ""]
 
 
-## "+4 damage" (a card with a multiplier: "+3 per enemy") for the spend clause of [member CardEffect.paid_bonus].
+## "+4 damage" (a card with a multiplier: "+3 per enemy") for the spend clause of [member CardEffect.paid_bonus],
+## and what [member paid_growth] adds each time.
 func paid_bonus_phrase() -> String:
-	if paid_bonus <= 0:
-		return ""
+	var phrases: PackedStringArray = []
+	if paid_bonus > 0:
+		phrases.append(_plain_bonus_phrase())
+	if paid_growth > 0:
+		phrases.append("+%d damage after each time this card resolves this turn" % paid_growth)
+	return ", ".join(phrases)
+
+
+func _plain_bonus_phrase() -> String:
 	match multiplier:
 		CardEffect.Counter.NONE:
 			return "+%d damage" % paid_bonus
@@ -159,7 +166,7 @@ func paid_bonus_phrase() -> String:
 
 ## A paid-only hit scaled by a counter shows the real damage while the clause is lit ("Deal 15 damage to every enemy").
 func describe_paid_live(inherited: Targeting.Rule, prior: CardEffect, info: Dictionary) -> String:
-	if multiplier != CardEffect.Counter.NONE and not doubles_on_replay:
+	if multiplier != CardEffect.Counter.NONE:
 		var text: String = live_text(info)
 		return text.substr(0, 1).to_upper() + text.substr(1)
 	if bonus_per == CardEffect.Counter.BLOCK:
@@ -181,7 +188,7 @@ func describe_paid(inherited: Targeting.Rule, prior: CardEffect = null) -> Strin
 
 ## The live numbers of this effect for [param info] (see [method CardEffect.live_text]): the damage of one hit
 ## ([code]value[/code], before Sequence Might and Frail, which depend on the target), the number of
-## [code]hits[/code] and the pieces of the formula. A doubling card shows its first resolution.
+## [code]hits[/code] and the pieces of the formula. A growing card ([member paid_growth]) shows its first resolution.
 func _live(info: Dictionary) -> Dictionary:
 	var bonus: int = bonus_amount * _info_count(bonus_per, info)
 	var number: int = number_for(amount, info)

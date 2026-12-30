@@ -30,6 +30,9 @@ unknown recipe, ingredient, drink, upgrade, familiar, star or scene id, a wrong 
 Decode is two-phase: everything is validated into locals and GameState is written only when nothing failed, so a
 refused save leaves the new-game state untouched. Story flags are free-form and not validated.
 
+> Amended 2026-12-30 by ADR `internal-names-match-player-facing-names-and-renamed-saved-ids-are-mapped-on-load`: an ingredient, recipe,
+> drink, upgrade or star that was only renamed is mapped to its new id and does not discard the save.
+
 ## Consequences
 
 Designers can rename or delete content without a migration; the cost is that such a change erases saved games, and

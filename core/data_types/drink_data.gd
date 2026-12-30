@@ -17,5 +17,5 @@ extends Resource
 @export var needs_milk: bool = false
 ## What a guest pays for it, in Obols (also its cost tier, like a recipe's walk-in price).
 @export_range(0, 999) var price: int = 1
-## Bakery upgrade id that must be owned before the drink can be made or ordered (e.g. coffee_machine).
+## Bakery upgrade id that must be owned before the drink can be made or ordered (e.g. espresso_machine).
 @export var requires_upgrade: StringName = &""

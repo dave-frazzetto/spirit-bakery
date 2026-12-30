@@ -5,8 +5,8 @@
 [ext_resource type="Resource" path="res://data/bakery/upgrades/fridge.tres" id="3"]
 [ext_resource type="Resource" path="res://data/bakery/upgrades/stand_mixer.tres" id="4"]
 [ext_resource type="Resource" path="res://data/bakery/upgrades/second_oven.tres" id="5"]
-[ext_resource type="Resource" path="res://data/bakery/upgrades/coffee_machine.tres" id="6"]
-[ext_resource type="Resource" path="res://data/bakery/upgrades/fancy_drinks.tres" id="8"]
+[ext_resource type="Resource" path="res://data/bakery/upgrades/espresso_machine.tres" id="6"]
+[ext_resource type="Resource" path="res://data/bakery/upgrades/milk_steamer.tres" id="8"]
 [ext_resource type="Resource" path="res://data/bakery/upgrades/open_garden.tres" id="10"]
 
 [resource]

@@ -41,6 +41,9 @@ Moonlight instead: +2, then +1, then +1. The cap was one shared `CombatSettings`
 
 Rejected: +2 per rank (cap 12, double the base), and writing the bonus into `CombatSettings` (a shared resource).
 
+> Amended 2026-12-30 by ADR `internal-names-match-player-facing-names-and-renamed-saved-ids-are-mapped-on-load`: the id is `moonstruck`;
+> saved ranks survive because the old id is mapped on load.
+
 ## Consequences
 
 - With the star a Spend 6 no longer fills the whole ceiling, so a chain can hold two spenders.
