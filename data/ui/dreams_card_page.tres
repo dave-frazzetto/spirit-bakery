@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="CardPageLook" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/art/cards/dreams/border.png" id="1_fk7o6"]
+[ext_resource type="Texture2D" path="res://assets/art/cards/dreams/gem.png" id="2_25vgs"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/card_kinds/moon_empty.png" id="3_36lj1"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/card_kinds/moon_filled.png" id="4_3f648"]
+[ext_resource type="Texture2D" path="res://assets/art/cards/dreams/page.png" id="5_f8ymw"]
+[ext_resource type="Texture2D" path="res://assets/art/cards/dreams/placeholder.png" id="6_eino5"]
+[ext_resource type="Script" path="res://core/data_types/card_page_look.gd" id="7_vb388"]
+[ext_resource type="Texture2D" path="res://assets/art/cards/dreams/studs_legendary.png" id="8_ebof1"]
+[ext_resource type="Texture2D" path="res://assets/art/cards/dreams/studs_rare.png" id="9_layuc"]
+[ext_resource type="Texture2D" path="res://assets/art/cards/dreams/studs_uncommon.png" id="10_lclo2"]
+
+[resource]
+script = ExtResource("7_vb388")
+page = ExtResource("5_f8ymw")
+border = ExtResource("1_fk7o6")
+placeholder = ExtResource("6_eino5")
+gem = ExtResource("2_25vgs")
+studs_uncommon = ExtResource("10_lclo2")
+studs_rare = ExtResource("9_layuc")
+studs_legendary = ExtResource("8_ebof1")
+common_base = Color(0.54901963, 0.30980393, 0.16862746, 1)
+common_light = Color(0.81960785, 0.5686275, 0.3529412, 1)
+uncommon_base = Color(0.46666667, 0.4509804, 0.5411765, 1)
+uncommon_light = Color(0.7058824, 0.7019608, 0.7411765, 1)
+rare_base = Color(0.8784314, 0.6039216, 0.12156863, 1)
+rare_light = Color(1, 0.8235294, 0.24705882, 1)
+legendary_flow = Array[Color]([Color(0.32941177, 0.19215687, 0.54901963, 1), Color(0.5411765, 0.32156864, 0.8, 1), Color(0.7647059, 0.60784316, 0.9411765, 1), Color(0.5411765, 0.32156864, 0.8, 1)])
+hexed_flow = Array[Color]([Color(0.5411765, 0.32156864, 0.8, 1), Color(0.7647059, 0.60784316, 0.9411765, 1), Color(1, 0.8235294, 0.24705882, 1), Color(0.8784314, 0.6039216, 0.12156863, 1)])
+glint_trail = Color(1, 0.9490196, 0.6509804, 1)
+name_color = Color(0.08627451, 0.15294118, 0.34901962, 1)
+cost_color = Color(1, 1, 1, 1)
+rules_color = Color(1, 1, 1, 1)
+spend_lit_color = Color(1, 0.8235294, 0.24705882, 1)
+spend_unlit_color = Color(0.9098039, 0.9019608, 0.9607843, 1)
+smallest_rules = 15
+moon_filled = ExtResource("4_3f648")
+moon_empty = ExtResource("3_36lj1")

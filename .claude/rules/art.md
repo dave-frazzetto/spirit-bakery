@@ -50,9 +50,25 @@ ADR `scenery-wears-the-muted-ramps-and-vivid-colours-are-kept-for-what-matters`.
 ### What a colour means
 
 ADR `red-marks-the-parasite-and-danger-green-is-the-brew-purple-and-white-are-the-witch-s`. Red (the palette's
-"Parasite red") is the parasite and danger: jinx, Substance, Spore, Poison, a meter's bad range; attack cards share the ramp.
+"Parasite red") is the parasite and danger: jinx, Substance, Spore, Poison, a meter's bad range.
 Green is every cauldron's brew and a meter's good zone, and not a bad colour. Purple and white are the witch's, her magic
 included, and mean friendly and usable ("The star" below). Never blend or overlay red on green (it goes brown): keep hard edges.
+
+**A colour never says what a card is** (ADR `dreams-cards-are-white-spell-pages-and-a-symbol-names-the-kind`): nothing in
+combat is told by colour alone; a shape, a number or a word says it too ("Cards" below).
+
+## Cards
+
+- **Dreams cards** are white pages with Obi's four blues, in pixel art: 126x175, shown at 2 screen pixels per pixel. Ribbon at the
+  top left with the mana gem and the kind's symbol under it, name in dark blue ink on plain white, art window, blue parchment
+  with white text. Nothing is ever drawn behind the name or the rules text. The gem is the same on every card.
+- **Symbols** (19x19, white on dark blue, told apart by shape): sword attack, shield defense, five-pointed star utility, crescent
+  spender, two chain links linker; the double kinds combine two of them. Copy them from `assets/art/ui/card_kinds/`. This
+  star is fat and five-pointed and only on cards: it is not "The star" below.
+- **Rarity:** metal of the border (bronze, silver, gold, purple) and 0 to 3 studs at the bottom middle, with pixel glints on
+  Rare and Legendary. No smooth foil.
+- **Art window:** 104x73 on every card, never another size or ratio.
+- Oni cards and the Spore keep their older look until they are restyled.
 
 ## Dungeon art
 
@@ -206,6 +222,8 @@ set, and whose it is.
 | Walking character | 24x32, feet on the bottom row | `assets/art/characters/<id>/` | `tools/art/character_frames` |
 | Enemy | its own, feet on the bottom row, facing left | `assets/art/enemies/<id>/<id>.pxo` | `tools/art/character_frames` |
 | Portrait | 64x80 | `assets/art/characters/<id>/portraits/` | the character's `.dch` |
+| Card art; card page, border, studs | 104x73; 126x175 | `assets/art/cards/<school>/` | `art` of its card; `data/ui/<school>_card_page.tres` |
+| Card kind symbol | 19x19 | `assets/art/ui/card_kinds/` | `data/ui/card_kind_symbols.tres` |
 | Ingredient, pastry, drink, status icon | 128x128 | `assets/art/<kind>/` | the resource's icon |
 
 - A `SceneryArt` takes three files of one size: `texture`, `infected_1`, `infected_2` (how to draw them all by script:

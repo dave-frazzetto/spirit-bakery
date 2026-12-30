@@ -15,7 +15,7 @@ deciders: []
 
 ## Status
 
-Accepted
+Accepted. Amended by `dreams-cards-are-white-spell-pages-and-a-symbol-names-the-kind`.
 
 ## Context
 

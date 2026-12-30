@@ -16,7 +16,8 @@ deciders: []
 ## Status
 
 Accepted. Supersedes `green-marks-bad-things-purple-and-white-are-the-witch-s`. Extended by
-`usable-things-carry-one-white-star-that-flashes-now-and-then`: purple and white also mean friendly and usable.
+`usable-things-carry-one-white-star-that-flashes-now-and-then`: purple and white also mean friendly and usable. Amended
+by `dreams-cards-are-white-spell-pages-and-a-symbol-names-the-kind`: red no longer marks attack cards.
 
 ## Context
 
