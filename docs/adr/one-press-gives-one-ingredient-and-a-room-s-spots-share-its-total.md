@@ -57,4 +57,7 @@ uses adding up to a room total of about 10 early and about 14 deep. The bakery i
 - About 69% of the freely placed spots stand off the way to the doors; the rest are there because the layout has no other place.
 - 3.6% of the rooms fall short, by 2.7 ingredients on average. More places in the sections would close that.
 - The number of seeds a room takes is the same as before.
+- A walk-in find stands round a gathering spot, so with more spots it nearly always fits (before: about half of the
+  time). `FindLibrary.chance` goes from 0.75 to 0.4, so that finds stay about as rare as they were.
+- Fights are staged as before or better (fight fit report, six maps).
 - The Lucky Basket star (off the chart) still adds its bonus per press: with one unit per press it would double a spot.
