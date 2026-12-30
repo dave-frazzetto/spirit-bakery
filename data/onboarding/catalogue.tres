@@ -43,8 +43,8 @@ owner_paths = Array[String](["res://features/dungeon/run/dungeon_run.gd", "res:/
 [sub_resource type="Resource" id="m_gathering"]
 script = ExtResource("2")
 id = &"gathering"
-summary = "Gathering spots (bushes, trees, barrels) give ingredients press by press; they fly into the bag and the spot poofs away when it is empty."
-owner_paths = Array[String](["res://features/dungeon/world/gathering_spot.gd", "res://features/dungeon/logic/gather_spot_state.gd", "res://features/dungeon/logic/gather_grants.gd", "res://data/dungeon/gather_fx_settings.tres", "res://data/dungeon/generation_settings.tres"])
+summary = "Gathering spots (bushes, trees, barrels) can be used 1 to 3 times; every press gives one ingredient, which flies into the bag, and the spot poofs away with its last one. A room has about 6, one at the entrance and most on side paths and in dead ends."
+owner_paths = Array[String](["res://features/dungeon/world/gathering_spot.gd", "res://features/dungeon/logic/gather_spot_state.gd", "res://features/dungeon/logic/gather_planner.gd", "res://features/dungeon/logic/gather_grants.gd", "res://data/dungeon/gather_fx_settings.tres", "res://data/dungeon/generation_settings.tres"])
 
 [sub_resource type="Resource" id="m_ingredient_discovery"]
 script = ExtResource("2")

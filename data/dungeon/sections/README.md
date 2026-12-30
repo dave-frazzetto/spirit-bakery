@@ -22,8 +22,9 @@ enemies and gathering spots.
    **far (north) wall, not rotated, so it faces the camera**, and its GUARD `WorldEnemy` (door_slot 0); its socket is on the south,
    west or east side, never the north, and the linter rejects a door anywhere else
    (ADR `dungeon-doors-stand-on-the-far-wall-and-face-the-camera`); the feature chamber holds the `FeatureSpot`;
-   an entry holds a `Spawn` marker and a gathering spot within 5.5 m of it, and no enemies.
-   A gathering spot takes three presses (`GatherSpotState.PRESSES`) and carries no yields: what it gives is rolled by the room's depth when the room is built
+   an entry holds a `Spawn` marker and a gathering spot within 5.5 m of it (of several, each room keeps one), and no enemies.
+   A `GatheringSpot` is a place where a room may have one: `GatherPlanner` picks which stay and how often each can be used (ADR
+   `one-press-gives-one-ingredient-and-a-room-s-spots-share-its-total`). It carries no yields: what it gives is rolled by the room's depth when the room is built
    (`data/dungeon/ingredient_drop_settings.tres`, ADR `ingredients-have-a-rarity-and-gathering-spots-roll-them-by-room-depth`).
    The **boss section** (`boss_hall_*`) is the final room's destination and nothing else's: role `boss` ONLY (the generator offers it
    to the final node alone; the linter rejects any second role), one socket, one `WorldEnemy` with role BOSS whose `encounter` is the
@@ -67,8 +68,9 @@ A web export drops the values of an exported `PackedStringArray` on a script res
 All numbers of the generator are in `data/dungeon/generation_settings.tres` (`GenerationSettings`, ADR `generation-parameters-live-in-one-settings-file-by-room-scenario-and-progression`):
 
 - **Scenarios** (one per room kind: cauldron, campfire, altar, shop, miniboss; a kind without one has no table and no room), each a list of **rows** (`RoomStage`) by map level. A row applies from its `from_level` until the next row starts, so progression is "which row is the node's level in".
-- A row sets: `fights` (min / max; all guards of the doors count as ONE fight, the rest are optional enemies), `gather_spots` (spots kept besides the entry's and the feature's, which always stay), `well_chance` (at most one well, it replaces a spot), `cosmetic_density` (scales every cosmetic slot's chance), and the room's shape (`door_connectors`, `feature_connectors`, `extra_legs`, `hub_chance`, `blocker_chance`, `exit_blocker_chance`).
+- A row sets: `fights` (min / max; all guards of the doors count as ONE fight, the rest are optional enemies), `gather_spots` (gathering spots in all: one at the entrance, the feature's, the rest on side paths; the well not counted), `gather_total` (ingredients they give together, one per use), `well_chance` (at most one well, it takes the place of a spot), `cosmetic_density` (scales every cosmetic slot's chance), and the room's shape (`door_connectors`, `feature_connectors`, `extra_legs`, `hub_chance`, `blocker_chance`, `exit_blocker_chance`).
 - `final_scenario` is the final room's own table (one set of rows by level, its `kind` ignored; empty = the table of the node's own kind): the boss is one fight, `fights` minus one are optional enemies, `well_chance` 1.0 means the final room always has a well, `feature_connectors` is the way to the boss hall. `boss_min_depth` is how deep the hall lies.
-- The settings also hold the checks (`feature_min_depth`, the first-view box, `clearance_*`) and `max_attempts` / `leg_attempts`.
+- The settings also hold how often one spot can be used (`spot_uses`), what makes a place worth a spot (`spot_*`), the checks (`feature_min_depth`, the first-view box, `clearance_*`) and `max_attempts` / `leg_attempts`.
 - To give deeper rooms other numbers, add a row with a higher `from_level` to the scenario. To make campfire rooms different from altar rooms, edit their scenarios.
+- What the spots give per room and per run, by rarity, and the rooms with too few places: `godot --headless --path . -s tools/rooms/gathering_report.gd -- 300`.
 - After a change print what it gives: `godot --headless --path . -s tools/rooms/generation_report.gd -- 200` (averages per level, kind and door count: fights, spots, wells, sections, props, retries, failures, different layouts, the side the doors are entered from, doors not facing the camera). Retuning drops a saved run on Continue (the table is part of the room fingerprint).

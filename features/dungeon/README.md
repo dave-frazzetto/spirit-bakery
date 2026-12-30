@@ -377,11 +377,11 @@ ingredient but skips the reveal.
 ADR `gather-reactions-per-spot-kind-grant-when-the-animation-ends-flush-on-every-exit`. A spot's kind comes from its
 `decoration` (`GatherFxSettings.kind_of`: tree, barrel hoops = barrel, anything else = bush). With
 `RoomWorld.animate_gathering` on (real play: `DungeonRun` sets it, off in instant mode, the prologue and headless) a press
-uses one of the spot's three presses at once, then plays the kind's reaction: Obi hops and shoots a small bolt
+uses one of the spot's presses at once and takes one ingredient, then plays the kind's reaction: Obi hops and shoots a small bolt
 (bush), rises and shoots a bigger one (tree), or hops over, stomps and hops back (barrel); the spot shakes (a tree sways),
 throws leaves, falling leaves or wood chips, and sounds (`world/gather_fx.gd`: pooled particles, bolts and voices; every
-effect is a strip of pixel frames, `core/world/pixel_strip.gd`, ADR `platform-effects-are-hard-stepped-pixel-strips`). Only the third press ends in a poof and a shrink; the spot is then hidden and walkable,
-the node kept (gone = `presses_left == 0`, restored hidden on Continue). The ingredients are granted when the reaction
+effect is a strip of pixel frames, `core/world/pixel_strip.gd`, ADR `platform-effects-are-hard-stepped-pixel-strips`). Only the last press ends in a poof and a shrink; the spot is then hidden and walkable,
+the node kept (gone = `presses_left == 0`, restored hidden on Continue). The ingredient is granted when the reaction
 ends (`GatherGrants`, `gathered(bundle, spot, true)`): `DungeonRun` holds the bag count, adds them (Lucky Basket included)
 and flies their `ItemIcon`s into the HUD's bag (`ui/gather_flight.gd`), each landing counting in. Every pending grant is
 flushed at once (`gathered(..., false)`, no flight) when a fight starts, exploring stops, the room is cleared, the world
@@ -471,10 +471,10 @@ In a depth fight the badges that would overlap on screen slide apart, every fram
 2. `WorldEnemy`: set `encounter` (the default fight), `role` (OPTIONAL, GUARD or BOSS), `door_slot` (guard: which exit door
    it blocks, 0..n-1; optional enemies need neither). A guard blocks its door until it is defeated; the boss blocks the
    pentagram.
-3. `GatheringSpot`: label (bush, tree, barrel); every spot takes `GatherSpotState.PRESSES` (3) presses, each giving a
-   third of its `yields` (ADR `gathering-spots-take-three-presses-each-giving-a-third`); its `decoration` picks how it
-   reacts to a press (see "Gathering reactions"). What the spot holds (one kind, a multiple of 3) is rolled by the room's depth when the room is
-   built (`roll_by_depth`, on by default; see "Ingredients by depth"); only the edge's recipe supply keeps authored `yields`.
+3. `GatheringSpot`: label (bush, tree, barrel); every press gives one ingredient (ADR
+   `one-press-gives-one-ingredient-and-a-room-s-spots-share-its-total`); its `decoration` picks how it
+   reacts to a press (see "Gathering reactions"). What kind it holds is rolled by the room's depth when the room is
+   built, how many is its `uses` (1 to 3; a stitched room sets it) (`roll_by_depth`, on by default; see "Ingredients by depth"); only the edge's recipe supply keeps authored `yields`.
 4. `ExitDoor`: its `slot` is the index into the node's `next` links; doors beyond the number of links draw no gate (the edge fog covers them), unless
    `dead_end` is set (a prop door: looks closed, never opens, keeps its guard). `RoomLayout.light_scale` dims or brightens a room.
 5. A unique room is named in its node's `room` field (the edge and the prologue: the templates in `data/dungeon/map_generation_settings.tres` and `data/dungeon/prologue.tres`); a stitched room needs a section instead (see `data/dungeon/sections/README.md`).
@@ -485,14 +485,19 @@ ADR `ingredients-have-a-rarity-and-gathering-spots-roll-them-by-room-depth`. Eve
 (`IngredientData.rarity`: common, uncommon, rare, legendary; separate from card rarity) and a `gather_weight` among those
 of its rarity. `data/dungeon/ingredient_drop_settings.tres` (`IngredientDropSettings`, named by
 `DungeonSettings.ingredient_drops`) holds the pool spots may give (never Substance), the rarity weights by map level
-(`IngredientDepthRow`, one row per level band) and, per row, the weights of a spot holding 3, 6 or 9 units
-(`amount_3` / `amount_6` / `amount_9`). When a room is built `RoomWorld` gives every `GatheringSpot` with
-`roll_by_depth` its yield, one ingredient kind in a multiple of 3 (`IngredientDrops.roll_spot`, node-free in `logic/`;
-three presses of a third each, ADR `gathering-spots-take-three-presses-each-giving-a-third`), seeded by `RoomWorld.gather_seed` (the host's hash of the run seed, the node id and the room seed) and the
+(`IngredientDepthRow`, one row per level band): deeper is rarer, not more. When a room is built `RoomWorld` gives every `GatheringSpot` with
+`roll_by_depth` its yield, one ingredient kind with a unit for each of its `uses` (`IngredientDrops.roll_spot`, node-free in `logic/`), seeded by `RoomWorld.gather_seed` (the host's hash of the run seed, the node id and the room seed) and the
 spot's path in the layout, so Continue rebuilds the same yields; the section scenes carry none. Substance comes from fights
 only: every enemy of a won encounter (spawned ones are not in it) drops `substance_optional` / `_guard` / `_miniboss` /
 `_boss` by its fight's role (`IngredientDrops.substance_for`, `DungeonRun.substance_for`). The numbers are placeholders
 until the economy simulation tunes them.
+
+How many (ADR `one-press-gives-one-ingredient-and-a-room-s-spots-share-its-total`): a stitched room has a total
+(`RoomStage.gather_total`) and a number of spots (`gather_spots`) by its row of `generation_settings.tres`. `GatherPlanner`
+(node-free, `logic/`) keeps one spot at the entrance, the feature's, and then the places most worth a detour (off the way to
+the doors, dead ends, far from each other), and deals the total out as 1 to 3 uses each. A layout with too few places says so
+(`RoomPlan.gather_shortfall()`, a warning when the room is built). Count what a run gives with
+`$GODOT --headless --path . -s tools/rooms/gathering_report.gd -- 300`.
 
 ## Encounters
 

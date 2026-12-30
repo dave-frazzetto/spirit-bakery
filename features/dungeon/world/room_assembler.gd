@@ -101,6 +101,8 @@ static func _spots(plan: RoomPlan, index: int, p: RoomPlan.Placed, root: RoomSec
 		elif key == plan.well:
 			# The room world swaps the spot for the well: it needs the spot's path inside the layout.
 			layout.well_spot = NodePath(String(root.name) + "/" + String(p.info.spots[k].path))
+		else:
+			(spot as GatheringSpot).uses = plan.spot_uses.get(key, 1)
 
 
 ## Every cosmetic slot becomes its prop (a billboard standing on the slot) or is removed when it stays empty.

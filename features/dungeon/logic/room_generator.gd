@@ -9,7 +9,8 @@ extends RefCounted
 ## den section), or a dead-end chamber. The feature chamber of a shop is one of the shopkeeper's own (tag `shop`), which no
 ## other room gets.
 ## Sections join where a socket meets one facing the other way with the same width; a section that would overlap a
-## placed one is skipped. Then the fights, doors, encounters, gathering spots and the well are decided.
+## placed one is skipped. Then the fights, doors and encounters are decided, and [GatherPlanner] picks the gathering spots
+## and the well.
 
 const CONNECTORS: PackedStringArray = ["corridor", "corner"]
 const HUBS: PackedStringArray = ["hub"]
@@ -305,7 +306,7 @@ func _optional_capacity() -> int:
 
 
 #region Decisions
-## Which optional enemies stay, which door has which slot, the encounters, the gathering spots and the well.
+## Which optional enemies stay, which door has which slot, the encounters, then the gathering spots and the well.
 func _decide(legs: Array[Dictionary], needed: int) -> void:
 	var ramp: EncounterRamp = _recipe.ramp
 	var used: Array[EncounterData] = []
@@ -355,31 +356,7 @@ func _decide(legs: Array[Dictionary], needed: int) -> void:
 		if encounter != null:
 			used.append(encounter)
 		_plan.optional_picks[slot] = encounter
-	# Gathering spots: the entry and feature ones stay, others up to the cap.
-	var always: Array[Vector2i] = []
-	var others: Array[Vector2i] = []
-	for i: int in _plan.placed.size():
-		for k: int in _plan.placed[i].info.spots.size():
-			if _plan.placed[i].info.spots[k].always:
-				always.append(Vector2i(i, k))
-			else:
-				others.append(Vector2i(i, k))
-	for spot: Vector2i in always:
-		_plan.kept_spots[spot] = true
-	_shuffle(others)
-	var keep: int = mini(others.size(), maxi(RoomStage.roll(_stage.gather_spots, _rng), 0))
-	for n: int in keep:
-		_plan.kept_spots[others[n]] = true
-	if _rng.randf() < _stage.well_chance:
-		var candidates: Array[Vector2i] = []
-		for i: int in _plan.placed.size():
-			for k: int in _plan.placed[i].info.spots.size():
-				var spot: SectionInfo.Slot = _plan.placed[i].info.spots[k]
-				if spot.flag and not spot.always:
-					candidates.append(Vector2i(i, k))
-		if not candidates.is_empty():
-			_plan.well = candidates[_rng.randi_range(0, candidates.size() - 1)]
-			_plan.kept_spots[_plan.well] = true
+	GatherPlanner.decide(_plan, _stage, _settings, _rng)
 #endregion
 
 

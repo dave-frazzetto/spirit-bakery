@@ -3,8 +3,8 @@ extends SceneTree
 ## recipe, plans [seeds] rooms from random run seeds and prints the averages. Use it after changing a row.
 ##   godot --headless --path . -s tools/rooms/generation_report.gd -- [seeds=20] [maps=10]
 ## Rooms are planned for [seeds] random room seeds on each node of [maps] generated maps (run seeds 1..maps) and grouped by map
-## level, kind and number of doors. Columns: lvl = map level, kind, fights (guards of all doors count as one), spots = gathering spots standing (the always-kept
-## ones included), wells = share of rooms with a well, sect = sections, props = cosmetic props, tries = average attempts
+## level, kind and number of doors. Columns: lvl = map level, kind, fights (guards of all doors count as one), spots = gathering spots standing (the well not
+## counted; what they give: `gathering_report.gd`), wells = share of rooms with a well, sect = sections, props = cosmetic props, tries = average attempts
 ## (1.0 = the first seed always passes), max = most attempts, fail = rooms no attempt could build, diff = share of rooms whose
 ## layout (sections and places) no other room of the row has, S / W / E = the side the door rooms are entered from,
 ## bad = doors that do not face the camera (always 0). Then one line per walk-in find: the share of rooms of its depths it fits in
@@ -57,7 +57,7 @@ func _init() -> void:
 							finds[find.id][1] += 1
 				row["built"] += 1
 				row["fights"] += plan.fights
-				row["spots"] += plan.kept_spots.size()
+				row["spots"] += plan.spot_uses.size()
 				row["wells"] += 1.0 if plan.well != Vector2i(-1, -1) else 0.0
 				row["sections"] += plan.placed.size()
 				row["props"] += plan.cosmetics.size()

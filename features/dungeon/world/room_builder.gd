@@ -24,4 +24,8 @@ static func build(node: MapNodeData, doors: int, run_seed: int, seed_override: i
 	built.layout = RoomAssembler.assemble(planned.plan)
 	built.seed_value = planned.seed_value
 	built.attempts = planned.attempts
+	var short: int = planned.plan.gather_shortfall()
+	if short > 0:
+		push_warning("RoomBuilder: the room of '%s' (seed %d) has places for %d of its %d ingredients"
+				% [node.id, planned.seed_value, planned.plan.gather_total - short, planned.plan.gather_total])
 	return built

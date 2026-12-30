@@ -22,7 +22,7 @@ class Slot:
 	var body: Vector2 = Vector2.ZERO
 	## Optional enemy: stands in a gate that closes the way. Gathering spot: a well may replace it.
 	var flag: bool = false
-	## Gathering spot: always kept (it belongs to the entry or the feature).
+	## Gathering spot: always kept (it belongs to the feature). Of an entry section's spots one is kept.
 	var always: bool = false
 
 ## A cosmetic prop slot ([CosmeticSlot]).
@@ -210,7 +210,7 @@ static func from_instance(section: RoomSection, scene: PackedScene) -> SectionIn
 		spot.path = section.get_path_to(spot_node)
 		spot.pos = Vector2(origin.x, origin.z)
 		spot.flag = spot_node.is_in_group(&"well_candidate")
-		spot.always = spot_node.is_in_group(&"feature_gather") or (section.data != null and section.data.has_role(&"entry"))
+		spot.always = spot_node.is_in_group(&"feature_gather")
 		info.spots.append(spot)
 	for node: Node in section.find_all(CosmeticSlot):
 		var slot_node := node as CosmeticSlot

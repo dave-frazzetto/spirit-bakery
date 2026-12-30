@@ -1,9 +1,9 @@
 @tool
 class_name GatheringSpot
 extends Node3D
-## A prop the witch harvests with the interact button (SDD 9): it holds [member yields] (one ingredient kind, a multiple
-## of 3 units, rolled by the room's depth, [member roll_by_depth]) and always takes [constant GatherSpotState.PRESSES]
-## presses, each giving a third (ADR gathering-spots-take-three-presses-each-giving-a-third); after the last one it is
+## A prop the witch harvests with the interact button (SDD 9): it holds [member yields] (one ingredient kind, rolled by the
+## room's depth, [member roll_by_depth]) and every press gives exactly one unit of it (ADR
+## one-press-gives-one-ingredient-and-a-room-s-spots-share-its-total); after the last one it is
 ## gone: hidden and walkable, the node kept (the save names it by its path). Rules live in [GatherSpotState]; this node only shows them. Its kind (bush, tree, barrel: how it
 ## reacts to a press, [GatherFxSettings]) comes from its [member decoration]. [method play_reaction] shakes it and, on
 ## its last press only, poofs it away (ADR gather-reactions-per-spot-kind-grant-when-the-animation-ends-flush-on-every-exit).
@@ -15,17 +15,20 @@ const STAR_SCENE: PackedScene = preload("res://core/world/interaction_star.tscn"
 	set(value):
 		label_text = value
 		_refresh()
-## Everything the spot gives over its three presses (one kind, a multiple of 3: each press gives a third). With
-## [member roll_by_depth] on, the room replaces them when it is built.
+## Everything the spot gives, one unit per press (one kind; the first room's supply may hold more). With
+## [member roll_by_depth] on, the room replaces them when it is built. A spot holding nothing is gone.
 @export var yields: Array[IngredientAmount] = []:
 	set(value):
 		yields = value
 		if _state != null:
-			_state.yields = yields
+			_state = GatherSpotState.new(yields)
+			_refresh()
 ## On: what the spot gives is rolled by the room's depth when the room is built ([IngredientDrops], seeded by the room
 ## and this spot's path), whatever [member yields] holds. Off: [member yields] as authored (the first room's recipe
 ## supply).
 @export var roll_by_depth: bool = true
+## How often a spot that rolls by depth can be used, one ingredient each time. A stitched room sets it ([GatherPlanner]).
+@export_range(1, 3) var uses: int = 1
 @export var color: Color = Color(0.25, 0.55, 0.25):
 	set(value):
 		color = value
@@ -166,10 +169,10 @@ func is_gone() -> bool:
 	return _state != null and _state.is_depleted()
 
 
-## Sets the presses left (a resumed room), clamped to 0..[constant GatherSpotState.PRESSES].
+## Sets the presses left (a resumed room), clamped to what it holds.
 func set_presses_left(count: int) -> void:
 	if _state != null:
-		_state.presses_left = clampi(count, 0, GatherSpotState.PRESSES)
+		_state.resume(count)
 		_kill_reaction()
 		_vanishing = false
 		_refresh()

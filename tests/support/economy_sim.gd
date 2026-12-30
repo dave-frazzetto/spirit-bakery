@@ -9,7 +9,7 @@ extends RefCounted
 ##    (spent in [member DayProgress.star_buy_order]), the profile's mistakes ([member RouteSim.mistake_chance]) and its
 ##    share of optional fights.
 ## 3. What comes home ([method haul_of]): every gathering spot of a room she cleared rolled by its depth through
-##    [IngredientDrops] (one kind, 3 / 6 / 9 units), half the spots of the room she died in, the first room's recipe
+##    [IngredientDrops] (one kind, one unit per use), half the spots of the room she died in, the first room's recipe
 ##    supply ([RecipeSupply]), Substance per won enemy by fight role (the first room's guard at least the supplied
 ##    recipe's Substance). A recipe is known once the pantry covers one pastry of it, then
 ##    for good ([RecipeDiscovery]).
@@ -361,7 +361,7 @@ static func _better(a: Dictionary, b: Dictionary) -> Dictionary:
 
 #region Dungeon
 ## The run of [param day]: a saved one ([member cached_runs]) or one played now with the stars bought so far.
-## Returns {nodes: Array of {id, level, spots, supply, cleared}, fights: Array of {role, enemies, won, level},
+## Returns {nodes: Array of {id, level, spots (the uses of each), supply, cleared}, fights: Array of {role, enemies, won, level},
 ## cleared, total, won, stars}.
 static func dungeon_run(c: Campaign, day: int, profile: Profile, seed_value: int, run_seed: int) -> Dictionary:
 	var key: String = "%s|%d|%d" % [profile.name, seed_value, day]
@@ -411,12 +411,13 @@ static func haul_of(run: Dictionary, run_seed: int, data: Data) -> Dictionary[St
 			for bundle: Array in RecipeSupply.split(cheapest, SUPPLY_PLACES, data.substance):
 				for part: IngredientAmount in bundle:
 					haul[part.ingredient.id] = haul.get(part.ingredient.id, 0) + part.amount
-		var spots: int = int(n["spots"])
+		var spots: Array = n["spots"]
+		var gathered: int = spots.size()
 		if not bool(n["cleared"]):
-			spots = spots / 2
-		for i: int in spots:
+			gathered = gathered / 2
+		for i: int in gathered:
 			for part: IngredientAmount in IngredientDrops.roll_spot(data.drops, int(n["level"]),
-					hash([run_seed, String(n["id"]), i])):
+					hash([run_seed, String(n["id"]), i]), int(spots[i])):
 				haul[part.ingredient.id] = haul.get(part.ingredient.id, 0) + part.amount
 	var substance: int = 0
 	var first_guard: bool = true

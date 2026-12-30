@@ -662,13 +662,13 @@ func get_supply_substance() -> int:
 	return _supply_substance
 
 
-## Gives every spot that rolls by depth its yield for map level [param level] (seeded by [member gather_seed] and the
+## Gives every spot that rolls by depth its yield for map level [param level], a unit per use (seeded by [member gather_seed] and the
 ## spot's path in the layout, the name a save knows it by).
 func _roll_spots(drops: IngredientDropSettings, level: int) -> void:
 	for spot: GatheringSpot in _spots:
 		if spot.roll_by_depth:
 			var path: String = String(_layout.get_path_to(spot))
-			spot.yields = IngredientDrops.roll_spot(drops, level, IngredientDrops.spot_seed(gather_seed, path))
+			spot.yields = IngredientDrops.roll_spot(drops, level, IngredientDrops.spot_seed(gather_seed, path), spot.uses)
 
 
 func _snapshot_spots_and_enemies() -> Dictionary:

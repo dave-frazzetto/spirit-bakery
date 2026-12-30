@@ -14,6 +14,22 @@ extends Resource
 ## fights on the side). One set of rows by level like a scenario; its `kind` is ignored. Empty = the table of the node's kind.
 @export var final_scenario: RoomScenario
 
+@export_group("Gathering")
+## How often one gathering spot can be used (x = least, y = most); every use gives one ingredient. The uses of a room's
+## spots add up to its [member RoomStage.gather_total].
+@export var spot_uses: Vector2i = Vector2i(1, 3)
+## Which places get the spots of a room besides the entrance's and the feature's: the ones worth most, one after the
+## other. Worth of a place per section it lies off the way to the doors, up to [member spot_side_max] sections.
+@export_range(0.0, 10.0, 0.1) var spot_side_worth: float = 1.0
+@export_range(1, 6) var spot_side_max: int = 3
+## Extra worth of a place in a dead-end chamber.
+@export_range(0.0, 10.0, 0.1) var spot_dead_end_worth: float = 1.0
+## Worth of standing at least [member spot_spread_distance] metres from every other spot and the well; less when nearer.
+@export_range(0.0, 10.0, 0.1) var spot_spread_worth: float = 3.0
+@export_range(1.0, 100.0, 1.0) var spot_spread_distance: float = 25.0
+## Up to this much worth is added by chance, so rooms differ.
+@export_range(0.0, 10.0, 0.1) var spot_variety: float = 1.0
+
 @export_group("Checks")
 ## Perk rooms: sections between the spawn and the feature chamber, counted along the way (the feature is deep).
 @export_range(2, 12) var feature_min_depth: int = 4

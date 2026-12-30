@@ -12,6 +12,7 @@ Art ownership and swapping a drawing: [art/README.md](art/README.md).
 - `rooms/build_sections.py` wrote the starter sections and recipes. Do not rerun it: it overwrites them.
 - `rooms/inner_walls_probe.gd` takes screenshots of low walls and giant columns, see-through ones too.
 - `rooms/generation_report.gd` prints how rooms are generated and how often each walk-in find fits.
+- `rooms/gathering_report.gd` counts what the gathering spots give, per level and per run, by rarity.
 - `rooms/platform_fx_probe.gd` takes screenshots of the platform's effects: gathering, or casts with `?part=casts`.
 
 ## Art builders and checks

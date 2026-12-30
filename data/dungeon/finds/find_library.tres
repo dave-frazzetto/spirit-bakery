@@ -10,3 +10,4 @@
 [resource]
 script = ExtResource("1")
 finds = Array[ExtResource("2")]([ExtResource("gravestones"), ExtResource("ruined_church"), ExtResource("small_shrine"), ExtResource("giant_nest")])
+chance = 0.4
