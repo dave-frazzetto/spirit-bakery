@@ -1,7 +1,7 @@
 ---
 type: Architecture Decision Record
 title: The abyss look is one resource RoomWorld applies to every room at load
-description: Light, fog, flagstone floors, masonry walls, the cave round the room, eyes, motes, vignette and the cap on prop lights live in AbyssLook (data/dungeon/abyss_look.tres); RoomWorld restyles each loaded layout's plain pieces and builds the cave in code, so sections stay untouched.
+description: Light, fog, flagstone floors, masonry walls, the cave round the room, eyes, motes, vignette and the cap on prop lights live in AbyssLook (one file per biome's look); RoomWorld restyles each loaded layout's plain pieces and builds the cave in code, so sections stay untouched.
 tags: []
 generated:
   by: arkouda/0.8.0
@@ -67,6 +67,15 @@ walls are no longer turned to masonry (`wall_color` is removed); edge walls are 
 the biome. `abyss_look.tres` is the forest's and the caves'; the sunlit depths and the boss room have their own
 (`data/dungeon/biomes/*_look.tres`), pale fog with unlit rock (`cave_haze`), so `RoomWorld` applies light, fog, glow and
 vignette at every room load, not once in `_ready`. The flagstones show only where a biome has no floor drawings.
+
+**Amended** (2026-12-30, Trello #156): the forest has its own look, `data/dungeon/biomes/forest_look.tres`; `abyss_look.tres` is
+the caves' alone. The owner found the forest's surroundings almost all dark: four glows lay anywhere round the room, often
+hidden under it. With `AbyssLook.round_platform` on, the node-free `AbyssPlan` sets one red glow for every stretch of the
+floor's edge, far enough out to be seen past the edge fog from the exploring camera, with rocks before it that show as dark
+shapes, and spires in the gaps between two arms of a room. Glows and their rocks lie below the floor and beside it, so none is
+ever drawn over the platform. All glows of a room are one MultiMesh, in every look, so more of them cost no draw calls (a
+forest room: the same count as before, about 9% more triangles). Rejected: turning up the shared look (the caves would
+change too) and a painted backdrop (the background stays 3D).
 
 ## Consequences
 

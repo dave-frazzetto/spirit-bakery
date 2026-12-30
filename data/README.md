@@ -101,7 +101,7 @@ room sections in [dungeon/sections/README.md](dungeon/sections/README.md).
 - `dungeon/biomes/` has one `DungeonBiome` per depth (`forest`, `caves`, `sunlit`, `boss`): which look, floor, walls, gates
   and dressing it uses, and how infected it is. The other files there belong to them: `*_look.tres`, `pale_edge_fog.tres`,
   `boss_room.tres` (the boss's dark and where his growths stand).
-- `dungeon/abyss_look.tres` is the dark look of the forest and the caves.
+- `dungeon/abyss_look.tres` is the dark look of the caves; the forest's is `dungeon/biomes/forest_look.tres`.
 - `dungeon/scenery/` holds the dungeon's drawings, one `SceneryArt` per piece (clean and infected), and the sets a biome
   names: `floor/tiles_*.tres` (tiles, patches, edge, light shafts), `*/*_walls.tres`, `*/*_clusters.tres`, `gates/`, `glows/`.
 - `dungeon/props/` has one `CosmeticProp` per decoration (`foot` = the size of its collision box, 0 = walk through) and

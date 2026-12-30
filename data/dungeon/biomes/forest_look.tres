@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="AbyssLook" format=3]
+
+[ext_resource type="Script" path="res://features/dungeon/data_types/abyss_look.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+fade_depth = 14.0
+spires_per_metre = 0.5
+spire_far = 16.0
+pit_glow_color = Color(0.4, 0.05, 0.12, 0.6)
+pit_glow_size = 14.0
+round_platform = true
+glow_every = 8.0
+glow_depth = Vector2(3.5, 7)
+glow_off = Vector2(3, 7)
+glow_rocks = 3
+vignette_strength = 0.4

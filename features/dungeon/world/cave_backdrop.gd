@@ -6,6 +6,8 @@ extends Node3D
 ## - cliffs of rock under every floor patch, with rock teeth hanging under the open edges;
 ## - spires rising from the pit in a band round the room (tips kept below the floor on the near side, between the
 ##   camera and the room, so they never hide the play);
+## - red glows in the pit, all in one draw call; with [member AbyssLook.round_platform] they and the spires follow the
+##   floor's own edge, with rocks before each glow that show as dark shapes ([AbyssPlan]);
 ## - the cave's far walls beyond the spires (north, east and west), lost in the fog;
 ## - pairs of eyes in the dark that blink now and then, and glowing motes drifting over the floor.
 ## All the rock is merged into one mesh (one draw call) drawn by `cave_rock.gdshader`, which sinks it to the void
@@ -17,6 +19,7 @@ const FACETS: int = 6
 
 var _rock: MeshInstance3D
 var _cliffs: MeshInstance3D
+var _glows: MultiMeshInstance3D
 var _motes: CPUParticles3D
 var _eyes: Array[Node3D] = []
 var _eye_timers: Array[float] = []
@@ -54,7 +57,11 @@ func build(look: AbyssLook, floor_rects: Array[Rect2], seed_value: int) -> void:
 		drawn.material_override = material
 		add_child(drawn)
 		_cliffs = drawn
-	_add_spires(st, bounds)
+	var glows: Array[AbyssPlan.Glow] = []
+	if look.round_platform:
+		glows = AbyssPlan.glows(floor_rects, look, _rng)
+		_add_glow_rocks(st, glows)
+	_add_spires(st, bounds, floor_rects)
 	_add_far_walls(st, bounds)
 	var mesh: ArrayMesh = st.commit()
 	_rock = MeshInstance3D.new()
@@ -63,7 +70,9 @@ func build(look: AbyssLook, floor_rects: Array[Rect2], seed_value: int) -> void:
 	_rock.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_rock.material_override = _rock_material(look)
 	add_child(_rock)
-	_add_pit_glows(bounds)
+	if not look.round_platform:
+		glows = _pit_glows(bounds)
+	_add_glows(glows)
 	_add_eyes(bounds)
 	_add_motes(bounds)
 
@@ -74,6 +83,7 @@ func clear() -> void:
 		child.queue_free()
 	_rock = null
 	_cliffs = null
+	_glows = null
 	_motes = null
 	_eyes.clear()
 	_eye_timers.clear()
@@ -84,6 +94,10 @@ func clear() -> void:
 func show_cliffs(shown: bool) -> void:
 	if _cliffs != null:
 		_cliffs.visible = shown
+
+
+func get_glow_count() -> int:
+	return _glows.multimesh.instance_count if _glows != null else 0
 
 
 func get_eye_count() -> int:
@@ -139,12 +153,16 @@ func _add_underhang(st: _Rock, r: Rect2, rects: Array[Rect2]) -> void:
 			st.add_cone(radius, 0.0, length, _place(pos))
 
 
-func _add_spires(st: _Rock, bounds: Rect2) -> void:
+func _add_spires(st: _Rock, bounds: Rect2, floors: Array[Rect2]) -> void:
 	var outline: float = 2.0 * (bounds.size.x + bounds.size.y)
 	var count: int = int(outline * _look.spires_per_metre)
+	var far: float = maxf(_look.spire_far, _look.spire_near + 1.0)
+	if _look.round_platform:
+		for at: Vector2 in AbyssPlan.spires(floors, count, _look.spire_near, far, _rng):
+			_add_spire(st, at, _spire_tip(at, bounds))
+		return
 	var near_rect: Rect2 = bounds.grow(_look.spire_near)
-	var far_rect: Rect2 = bounds.grow(maxf(_look.spire_far, _look.spire_near + 1.0))
-	var base_y: float = -_look.cliff_depth - 6.0
+	var far_rect: Rect2 = bounds.grow(far)
 	for i: int in count:
 		var at := Vector2.ZERO
 		var found: bool = false
@@ -153,26 +171,38 @@ func _add_spires(st: _Rock, bounds: Rect2) -> void:
 			if not near_rect.has_point(at):
 				found = true
 				break
-		if not found:
-			continue
-		var tip: float = _spire_tip(at, bounds)
-		var height: float = tip - base_y
-		var radius: float = height * _rng.randf_range(0.08, 0.15)
-		st.add_cone(radius, radius * _rng.randf_range(0.0, 0.12), height,
-				_place(Vector3(at.x, base_y + height * 0.5, at.y)))
-		# A smaller spire or two leaning on it.
-		for k: int in _rng.randi_range(0, 2):
-			var off := Vector2(_rng.randf_range(-1.0, 1.0), _rng.randf_range(-1.0, 1.0)).normalized() * radius * 1.3
-			var low_tip: float = tip - _rng.randf_range(1.5, 5.0)
-			var h2: float = low_tip - base_y
-			var r2: float = h2 * _rng.randf_range(0.07, 0.12)
-			st.add_cone(r2, 0.0, h2, _place(Vector3(at.x + off.x, base_y + h2 * 0.5, at.y + off.y)))
+		if found:
+			_add_spire(st, at, _spire_tip(at, bounds))
+
+
+## A spire with its tip at the height [param tip], and a smaller one or two leaning on it.
+func _add_spire(st: _Rock, at: Vector2, tip: float) -> void:
+	var base_y: float = -_look.cliff_depth - 6.0
+	var height: float = tip - base_y
+	var radius: float = height * _rng.randf_range(0.08, 0.15)
+	st.add_cone(radius, radius * _rng.randf_range(0.0, 0.12), height,
+			_place(Vector3(at.x, base_y + height * 0.5, at.y)))
+	for k: int in _rng.randi_range(0, 2):
+		var off := Vector2(_rng.randf_range(-1.0, 1.0), _rng.randf_range(-1.0, 1.0)).normalized() * radius * 1.3
+		var low_tip: float = tip - _rng.randf_range(1.5, 5.0)
+		var h2: float = low_tip - base_y
+		var r2: float = h2 * _rng.randf_range(0.07, 0.12)
+		st.add_cone(r2, 0.0, h2, _place(Vector3(at.x + off.x, base_y + h2 * 0.5, at.y + off.y)))
+
+
+func _add_glow_rocks(st: _Rock, glows: Array[AbyssPlan.Glow]) -> void:
+	for glow: AbyssPlan.Glow in glows:
+		for rock: Vector3 in glow.rocks:
+			_add_spire(st, Vector2(rock.x, rock.y), -rock.z)
 
 
 ## The highest a spire at [param at] may reach: below the floor on the near side (south, between the camera and the
 ## room), low at the sides, tallest beyond the far side.
 func _spire_tip(at: Vector2, bounds: Rect2) -> float:
 	if at.y > bounds.end.y:
+		return -_look.spire_near_side_depth - _rng.randf_range(0.0, 4.0)
+	if _look.round_platform and at.y > bounds.position.y:
+		# Beside one floor may be in front of another.
 		return -_look.spire_near_side_depth - _rng.randf_range(0.0, 4.0)
 	if at.y < bounds.position.y:
 		return _rng.randf_range(-4.0, _look.spire_max_height_far)
@@ -300,23 +330,50 @@ static func _rock_material(look: AbyssLook) -> ShaderMaterial:
 
 
 #region Glows, eyes and motes
-func _add_pit_glows(bounds: Rect2) -> void:
-	if _look.pit_glows <= 0:
-		return
-	var mat: StandardMaterial3D = _glow_material(_look.pit_glow_color)
+## The glows of a look that spreads them anywhere round the room ([member AbyssLook.pit_glows]).
+func _pit_glows(bounds: Rect2) -> Array[AbyssPlan.Glow]:
+	var glows: Array[AbyssPlan.Glow] = []
 	var area: Rect2 = bounds.grow(_look.spire_far)
 	for i: int in _look.pit_glows:
-		var size: float = _rng.randf_range(_look.pit_glow_size * 0.5, _look.pit_glow_size)
-		var plane := PlaneMesh.new()
-		plane.size = Vector2(size, size)
-		var glow := MeshInstance3D.new()
-		glow.name = "PitGlow%d" % i
-		glow.mesh = plane
-		glow.material_override = mat
-		glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		glow.position = Vector3(_rng.randf_range(area.position.x, area.end.x), -_look.cliff_depth * _rng.randf_range(0.7, 1.1),
-				_rng.randf_range(area.position.y, area.end.y))
-		add_child(glow)
+		var glow := AbyssPlan.Glow.new()
+		glow.size = _rng.randf_range(_look.pit_glow_size * 0.5, _look.pit_glow_size)
+		glow.at.x = _rng.randf_range(area.position.x, area.end.x)
+		glow.depth = _look.cliff_depth * _rng.randf_range(0.7, 1.1)
+		glow.at.y = _rng.randf_range(area.position.y, area.end.y)
+		glows.append(glow)
+	return glows
+
+
+## All glows in one draw call.
+func _add_glows(glows: Array[AbyssPlan.Glow]) -> void:
+	if glows.is_empty():
+		return
+	var multi: MultiMesh = _glow_sheets(glows.size())
+	for i: int in glows.size():
+		var glow: AbyssPlan.Glow = glows[i]
+		multi.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(glow.size, 1.0, glow.size)),
+				Vector3(glow.at.x, -glow.depth, glow.at.y)))
+	var material: StandardMaterial3D = _glow_material(_look.pit_glow_color)
+	if _look.round_platform:
+		# Under the edge fog (priority -1), which these come close to.
+		material.render_priority = -2
+	_glows = MultiMeshInstance3D.new()
+	_glows.name = "Glows"
+	_glows.multimesh = multi
+	_glows.material_override = material
+	_glows.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_glows)
+
+
+## [param count] flat squares, 1 m wide.
+static func _glow_sheets(count: int) -> MultiMesh:
+	var plane := PlaneMesh.new()
+	plane.size = Vector2.ONE
+	var multi := MultiMesh.new()
+	multi.transform_format = MultiMesh.TRANSFORM_3D
+	multi.mesh = plane
+	multi.instance_count = count
+	return multi
 
 
 ## A white dot fading to clear at its rim (motes, pit glows); made once.
@@ -444,15 +501,20 @@ static func warm_up(holder: Node3D, at: Vector3, facing: Basis) -> Array[Materia
 	var glow: StandardMaterial3D = _glow_material(Color.WHITE)
 	var eye: StandardMaterial3D = _eye_material(Color.WHITE)
 	var kept: Array[Material] = [glow, eye]
-	for mat: Material in kept:
-		var mesh := MeshInstance3D.new()
-		var quad := QuadMesh.new()
-		quad.size = Vector2.ONE * 0.2
-		mesh.mesh = quad
-		mesh.material_override = mat
-		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		holder.add_child(mesh)
-		mesh.global_transform = Transform3D(facing, at)
+	var quad := QuadMesh.new()
+	quad.size = Vector2.ONE * 0.2
+	var mesh := MeshInstance3D.new()
+	mesh.mesh = quad
+	mesh.material_override = eye
+	# The glows are a MultiMesh, which has a shader variant of its own.
+	var sheet := MultiMeshInstance3D.new()
+	sheet.multimesh = _glow_sheets(1)
+	sheet.multimesh.set_instance_transform(0, Transform3D(Basis(Vector3.RIGHT, PI * 0.5).scaled(Vector3.ONE * 0.2), Vector3.ZERO))
+	sheet.material_override = glow
+	for drawn: GeometryInstance3D in [mesh, sheet] as Array[GeometryInstance3D]:
+		drawn.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		holder.add_child(drawn)
+		drawn.global_transform = Transform3D(facing, at)
 	var motes := CPUParticles3D.new()
 	var dot := QuadMesh.new()
 	dot.size = Vector2.ONE * 0.2

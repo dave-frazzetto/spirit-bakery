@@ -45,7 +45,7 @@ ADR `scenery-wears-the-muted-ramps-and-vivid-colours-are-kept-for-what-matters`.
 - **The vivid ramps are only for** characters, magic, danger, food, light and the UI. A lantern's flame is vivid, its post
   is not.
 - Plants use Moss, never the ramp "Green": that one is the brew.
-- Older scenery follows when it is next redrawn; the abyss background stays as it is ("Background" below).
+- Older scenery follows when it is next redrawn; the abyss background has its own rule ("Background" below).
 
 ### What a colour means
 
@@ -114,7 +114,9 @@ Everywhere: bone pile, offering bowl, candles, soul flames, glow mushrooms (no m
   at his wrists or to the floor. The parasite takes his cape and chains, never his head or face.
   He always stands in the middle of a square of four giant columns of the biome.
 - **Background** (owner's choice): today's 3D abyss. No painted sky, backdrop, valley or flat silhouettes; the background
-  in `sunlit_depths.png` and `boss_room.png` is not a target. Forest and caves keep it, its objects and its dim light; the
+  in `sunlit_depths.png` and `boss_room.png` is not a target. Caves keep it, its objects and its dim light. The
+  forest shows a little more of it: many red glows in the pit round the platform, past the edge fog, with rocks dark against
+  them. Vague shapes, never clear; the platform stays the brightest thing and no red lies over it. The
   sunlit depths wrap it in pale bright fog, so at most a vague shape shows. Birds only there, faint shapes gliding through
   the fog. The fight mist stays, in the biome's fog colour.
 - **Foreground:** close to the camera a few dark, plain shapes (grass, rock, a trunk) cover the screen's corners, never the

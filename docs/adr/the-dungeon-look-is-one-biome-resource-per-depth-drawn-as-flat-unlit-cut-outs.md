@@ -53,7 +53,8 @@ collision and the sims must not notice.
   seed and the biome's shares, more heavy ones towards the boss; a missing version shows the clean one.
 - **Decorations leave in fights.** Whatever is in the group `fight_decor` fades to nothing with its shadow and glow, in every
   formation, and comes back. A new decoration only joins the group; collision stays, walk-in finds excepted.
-- **Fog, not a painted background.** Forest and caves keep the dark 3D abyss. The sunlit depths and the boss room are the same
+- **Fog, not a painted background.** Forest and caves keep the dark 3D abyss, each with its own
+  look file (the forest's shows more, see the amended [abyss look](the-abyss-look-is-one-resource-roomworld-applies-to-every-room-at-load.md)). The sunlit depths and the boss room are the same
   cave in pale fog, its rock unlit and vague; birds are faint shapes in it.
 - **The boss's dark is a uniform.** Lights cannot darken unlit art, so `BossGloom` darkens floor, gates, walls and the void
   round the boss in hard ragged steps, never characters or decorations. Beating him pulls it back; a resumed room reads the

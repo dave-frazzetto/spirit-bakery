@@ -69,11 +69,25 @@ extends Resource
 @export_range(5.0, 120.0, 0.5) var far_wall_distance: float = 34.0
 @export_range(0.0, 60.0, 0.5) var far_wall_height: float = 16.0
 
-## Faint glows deep in the pit (lava far below, or something worse), so the dark has depth; 0 = none.
+## Faint glows deep in the pit (lava far below, or something worse), so the dark has depth; 0 = none. Not used with
+## [member round_platform].
 @export_range(0, 12) var pit_glows: int = 4
 @export var pit_glow_color: Color = Color(0.4, 0.05, 0.14, 0.55)
 ## Size of one glow in metres (random between half of it and all of it).
 @export_range(1.0, 80.0, 0.5) var pit_glow_size: float = 26.0
+
+@export_group("Round the platform")
+## On: the glows and spires stand close round the floor's own edge, also in the gaps between two arms of a room
+## ([AbyssPlan]), the glows and their rocks below the floor; [member pit_glows] is not used. Off: they lie anywhere round the whole room.
+@export var round_platform: bool = false
+## One glow for this many metres of the floor's edge.
+@export_range(3.0, 60.0, 0.5) var glow_every: float = 10.0
+## How far below the floor a glow lies, in metres (least, most).
+@export var glow_depth: Vector2 = Vector2(4.0, 8.0)
+## How far off the platform's edge a glow's middle is seen, in metres (least, most). The edge fog covers the first 3 or so.
+@export var glow_off: Vector2 = Vector2(4.0, 8.0)
+## Rocks standing in front of each glow, seen as dark shapes against it.
+@export_range(0, 6) var glow_rocks: int = 2
 
 @export_group("Eyes in the dark")
 ## Pairs of eyes that watch from the cave and blink now and then (0 = none).
