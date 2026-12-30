@@ -1,5 +1,6 @@
 # Spirit Bakery
 
+
 A cosy-but-strange bakery game prototype (*Dave the Diver* meets *Slay the Spire*), made in Godot 4.7.
 See `CLAUDE.md` for the layout, rules and how to run the game and the tests.
 
