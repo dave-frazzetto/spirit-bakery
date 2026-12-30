@@ -43,6 +43,12 @@ collision and the sims must not notice.
   sheet per wall (it ended in straight cuts wherever a room narrows) and Godot's volumetric fog (not in the Compatibility
   renderer). `FloorEdge` draws no lip or hanging piece at fogged sides (`EdgeFogSettings.at_sides`); a few of the floor's edge
   plants stand at the fog's inner edge (`FloorEdgePlan.through_fog`).
+- **The sunlit platform is thick** (amended 2026-12-30, owner: a big piece of ground, not a thin sheet). `FloorTileSet.edge_thickness`
+  puts a drawn band of soil under the near border, 1.75 m in the sunlit depths and the boss room, 0 (as before) in the forest and
+  the caves. It is flat drawings in the hanging mesh, so it costs no draw call and takes the boss's dark; its underside
+  rises towards fogged corners. New ragged pieces hang at its foot, as the old ones carry grass, which looked like a second
+  lawn there. The rock teeth of the abyss look are off in both: they poked through the band. Rejected: a modelled or
+  textured cliff (not flat art) and a band at the sides (the fog covers them).
 - **Light shafts fall from the top left** like all painted light (amended 2026-12-29), unlike in the concept art.
 - **Columns face the screen.** A giant column is a foot, stacked shafts and a second trunk, turned to the screen about its foot,
   so it stands straight up in every camera. Its collision is a cylinder inside the block's square.

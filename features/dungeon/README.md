@@ -167,8 +167,13 @@ a row of teeth; they stand in uneven bunches. Past the near and side
 borders the floor's own drawing runs out in a ragged lip with a dark outline and a lighter rim (`edge_lip_near`,
 `edge_lip_side`; `FloorEdgePlan.lip_widths`, `FloorEdge.lay_lip`), only to look at. On the edge
 walls' strip, which the witch cannot enter, stand small plants and stones with ground shadows; they are fight
-decoration. **With side fog** only the near side has a lip and hanging pieces, darkening towards the fogged corners (the
-fog's sheet ends at the border, so they would be a bright rim beyond it), and a few of the same plants and stones stand along
+decoration. **A thick platform** (the sunlit depths and the boss room): with `edge_thickness` above 0 the near border shows a
+band of ground that many metres deep (`edge_band`: grass on top, soil in hard steps, whole pieces from the run's start so
+they join) with `edge_foot` ragged below it instead of `edge_front`; both are in the hanging mesh, so there is no extra
+draw call and the boss's dark covers them. Towards a corner in side fog the underside rises (`edge_band_rise`,
+`edge_band_end`; `FloorEdgePlan.band_spans`, `band_share`), so the end is lost in the fog. The abyss look's rock teeth
+(`underhang_per_metre`) are off there: they would poke through the band. A biome with open sides has no band there.
+**With side fog** only the near side has a lip and hanging pieces, its corners under the fog, and a few of the same plants and stones stand along
 the left, right and far side at the fog's inner edge, sticking out of it onto the floor (`FloorEdgePlan.through_fog`;
 `plant_spacing`, `plant_chance`, `plant_inward` of the fog settings), clear of doors, spots, enemies and props. Nothing hangs in front of a gate in use. A wall
 with floor on every side (a pillar, the wall between two joined sections) is drawn as flat pieces, see "Low walls and

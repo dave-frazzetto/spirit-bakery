@@ -8,6 +8,13 @@ const DARK := "Neutral dark"
 const SHAFT_ROWS := 64
 ## How deep the soil behind the hanging grass is where one edge piece goes on into the next.
 const EDGE_JOIN := 17.0
+## Height of the band of ground under the floor's edge, and the rows its pale and its dark soil end at where one piece goes on
+## into the next.
+const BAND_ROWS := 56
+const BAND_JOIN := Vector2i(24, 46)
+## Heights of the ragged pieces under the band, and how deep they are where one goes on into the next.
+const FOOT_ROWS: PackedInt32Array = [34, 26, 40, 30]
+const FOOT_JOIN := 7.0
 const SEE_THROUGH := 0.22
 const SEE_THROUGH_CORE := 0.32
 
@@ -655,6 +662,11 @@ func _edges() -> void:
 	_infected_by_hand("floor/sunlit_edge_front_2", Vector2i(32, 34), _edge_front.bind(2), _edge_red.bind(2))
 	_infected_by_hand("floor/sunlit_edge_front_3", Vector2i(32, 46), _edge_front.bind(3), _edge_red.bind(3))
 	_infected_by_hand("floor/sunlit_edge_front_4", Vector2i(32, 36), _edge_front.bind(4), _edge_red.bind(4))
+	for i: int in 4:
+		_infected_by_hand("floor/sunlit_edge_band_%d" % (i + 1), Vector2i(32, BAND_ROWS), _edge_band.bind(i + 1),
+				_band_red.bind(i + 1))
+		_infected_by_hand("floor/sunlit_edge_foot_%d" % (i + 1), Vector2i(32, FOOT_ROWS[i]), _edge_foot.bind(i + 1),
+				_foot_red.bind(i + 1))
 	piece("floor/sunlit_edge_left_1", Vector2i(32, 36), _edge_side.bind(true, 1), true, _red(Vector2(20, 14), 0.5, 0.2))
 	piece("floor/sunlit_edge_left_2", Vector2i(32, 44), _edge_side.bind(true, 2), true, _red(Vector2(21, 18), 0.5, 0.2))
 	piece("floor/sunlit_edge_right_1", Vector2i(32, 40), _edge_side.bind(false, 3), true, _red(Vector2(11, 15), 0.5, 0.2))
@@ -728,6 +740,11 @@ func _edge_front(c: Canvas, variant: int) -> void:
 		points.append(Vector2(point.x, minf(point.y, h - 1.5)))
 	points.append(Vector2(35, EDGE_JOIN))
 	_soil(c, points)
+	_front_grass(c, variant)
+
+
+## The grass along the rim of front piece [param variant]; the band wears the same.
+func _front_grass(c: Canvas, variant: int) -> void:
 	match variant:
 		1:
 			_fringe(c, [[9, 23, 6, 1], [22, 19, 5, -1]],
@@ -741,6 +758,87 @@ func _edge_front(c: Canvas, variant: int) -> void:
 		4:
 			_fringe(c, [[13, 26, 6, 1], [28, 23, 5, -1]],
 					[[5, 25, 7, 1.5], [10, 12, 4.5, -0.5], [19, 17, 6, -1.5], [25, 10, 4.5, 0.5]])
+
+
+## A piece of the thick ground under the floor: grass on top, then soil in hard steps, darker towards the bottom, with a few
+## stones and roots. It is full from side to side and goes on into any other piece; the ragged pieces ([method _edge_foot]) hang below it.
+func _edge_band(c: Canvas, variant: int) -> void:
+	c.grounded = false
+	c.repeat_x = true
+	c.patch(c.rect(Rect2(0, 0, 32, BAND_ROWS)), "Earth base")
+	var uppers: Array[Array] = [
+		[Vector2(5, 25), Vector2(9, 29), Vector2(17, 30), Vector2(21, 26), Vector2(27, 23)],
+		[Vector2(6, 22), Vector2(12, 21), Vector2(15, 27), Vector2(23, 29), Vector2(27, 26)],
+		[Vector2(4, 27), Vector2(11, 31), Vector2(15, 27), Vector2(22, 25), Vector2(28, 22)],
+		[Vector2(7, 23), Vector2(11, 27), Vector2(19, 26), Vector2(24, 31), Vector2(28, 28)],
+	]
+	var lowers: Array[Array] = [
+		[Vector2(7, 44), Vector2(12, 47), Vector2(20, 49), Vector2(26, 47)],
+		[Vector2(5, 48), Vector2(13, 49), Vector2(18, 45), Vector2(27, 44)],
+		[Vector2(8, 45), Vector2(14, 43), Vector2(21, 47), Vector2(26, 49)],
+		[Vector2(6, 47), Vector2(12, 44), Vector2(22, 44), Vector2(27, 47)],
+	]
+	_below(c, uppers[variant - 1], BAND_JOIN.x, "Earth shadow")
+	_below(c, lowers[variant - 1], BAND_JOIN.y, "Earth dark")
+	match variant:
+		1:
+			_stone(c, Vector2(20, 37), Vector2(7.5, 5.5), 0)
+			_clods(c, [Vector2i(5, 34), Vector2i(8, 40)], "Earth dark")
+		2:
+			c.form(c.limb([Vector2(9, 8), Vector2(11, 20), Vector2(8, 30), Vector2(12, 40)], [2.6, 2.4, 1.8, 0.8]), "Earth", 1, 2)
+			c.form(c.limb([Vector2(9.5, 25), Vector2(15, 30), Vector2(18, 36)], [1.6, 1.3, 0.7]), "Earth", 1, 1)
+			_clods(c, [Vector2i(24, 36)], "Earth dark")
+		3:
+			_stone(c, Vector2(9, 38), Vector2(4.5, 3.5), -1)
+			_clods(c, [Vector2i(21, 34), Vector2i(25, 39)], "Earth dark")
+		4:
+			_stone(c, Vector2(22, 22), Vector2(4.5, 3.5), 0)
+			_stone(c, Vector2(10, 36), Vector2(5.5, 4.0), -1)
+	_front_grass(c, variant)
+
+
+## What hangs below the band: the dark soil going on, down to the ragged line of the front pieces, with a few bare roots.
+func _edge_foot(c: Canvas, variant: int) -> void:
+	c.grounded = false
+	var lows: Array[Array] = [
+		[Vector2(3, 11), Vector2(8, 17), Vector2(13, 15), Vector2(18, 25), Vector2(23, 20), Vector2(28, 10)],
+		[Vector2(5, 11), Vector2(11, 10), Vector2(16, 18), Vector2(22, 14), Vector2(28, 9)],
+		[Vector2(4, 14), Vector2(9, 27), Vector2(13, 23), Vector2(17, 33), Vector2(22, 19), Vector2(28, 14)],
+		[Vector2(3, 10), Vector2(9, 20), Vector2(15, 14), Vector2(21, 16), Vector2(26, 19), Vector2(29, 11)],
+	]
+	# Roots behind the soil, so only their ends show.
+	var roots: Array[Array] = [
+		[[Vector2(7, 4), Vector2(6, 14), Vector2(8, 22), Vector2(6, 28)], [Vector2(25, 4), Vector2(26, 15), Vector2(24, 22)]],
+		[[Vector2(10, 2), Vector2(9, 12), Vector2(11, 21)]],
+		[[Vector2(25, 4), Vector2(24, 18), Vector2(27, 26), Vector2(25, 33)]],
+		[[Vector2(17, 4), Vector2(18, 16), Vector2(16, 24)], [Vector2(27, 6), Vector2(28, 18), Vector2(27, 26)]],
+	]
+	for path: Array in roots[variant - 1]:
+		c.form(c.limb(PackedVector2Array(path), [1.7, 1.4, 0.7]), "Earth", 1, 1, -1)
+	var shape := PackedVector2Array([Vector2(-3, -2), Vector2(-3, FOOT_JOIN)])
+	shape.append_array(PackedVector2Array(lows[variant - 1]))
+	shape.append_array([Vector2(35, FOOT_JOIN), Vector2(35, -2)])
+	var soil: PackedByteArray = c.polygon(shape)
+	c.outline(soil)
+	c.patch(soil, "Earth dark")
+
+
+## Everything below a line through [param points] in one shade; both ends lie at [param join].
+func _below(c: Canvas, points: Array, join: float, colour_name: String) -> void:
+	var shape := PackedVector2Array([Vector2(0, BAND_ROWS), Vector2(0, join)])
+	shape.append_array(PackedVector2Array(points))
+	shape.append_array([Vector2(32, join), Vector2(32, BAND_ROWS)])
+	c.patch(c.polygon(shape), colour_name)
+
+
+## A round stone stuck in the soil.
+func _stone(c: Canvas, middle: Vector2, radii: Vector2, step: int) -> void:
+	c.form(c.blob(middle, radii, 0.1, 3), "Earth", 2, 3, step)
+
+
+func _clods(c: Canvas, places: Array, colour_name: String) -> void:
+	for i: int in places.size():
+		_fleck(c, places[i], 2 + i % 2, colour_name)
 
 
 ## The parasite on the front edges: each variant its own kind, so a row of them shows no string of beads. The first three
@@ -798,6 +896,48 @@ func _edge_red(c: Canvas, level: int, variant: int) -> void:
 				_vein(c, [Vector2(10, 20), Vector2(10, 24), Vector2(12, 26)], 3)
 				_vein(c, [Vector2(11, 8), Vector2(14, 6), Vector2(17, 7)])
 				_blotch(c, c.rect(Rect2(4, 0, 8, 2)))
+
+
+## The parasite on the band: that of the front pieces, its veins running on down the soil.
+func _band_red(c: Canvas, level: int, variant: int) -> void:
+	_edge_red(c, level, variant)
+	if level != Parasite.HEAVY:
+		return
+	match variant:
+		1:
+			_vein(c, [Vector2(18, 26), Vector2(17, 33), Vector2(20, 40), Vector2(18, 48), Vector2(19, 54)], 8)
+			_vein(c, [Vector2(10, 24), Vector2(8, 31), Vector2(10, 37)], 3)
+		2:
+			_vein(c, [Vector2(21, 22), Vector2(20, 30), Vector2(23, 38), Vector2(21, 47)], 6)
+			_vein(c, [Vector2(16, 24), Vector2(14, 33), Vector2(15, 41)])
+		3:
+			_vein(c, [Vector2(19, 42), Vector2(18, 48), Vector2(20, 54)], 4)
+		4:
+			_vein(c, [Vector2(12, 26), Vector2(11, 33), Vector2(14, 41), Vector2(12, 50)], 6)
+
+
+## Veins that come out of the band and drip from the rags, a small growth at the tip of every other one; no eye.
+func _foot_red(c: Canvas, level: int, variant: int) -> void:
+	var heavy: bool = level == Parasite.HEAVY
+	var veins: Array[Array] = [
+		[Vector2(19, 0), Vector2(17, 6), Vector2(19, 13), Vector2(18, 21)],
+		[Vector2(16, 0), Vector2(15, 5), Vector2(17, 10), Vector2(16, 15)],
+		[Vector2(18, 0), Vector2(15, 8), Vector2(17, 17), Vector2(16, 27)],
+		[Vector2(10, 0), Vector2(8, 6), Vector2(10, 11), Vector2(9, 17)],
+	]
+	_vein(c, veins[variant - 1], 9 if heavy else 0)
+	if not heavy:
+		return
+	if variant % 2 == 0:
+		# Only a skin with dripping ends, so a row of them shows no string of beads.
+		var middle: float = 16.0 if variant == 2 else 9.0
+		_blotch(c, c.polygon([Vector2(middle - 6, 1), Vector2(middle + 5, 0), Vector2(middle + 7, 4), Vector2(middle + 3, 6),
+				Vector2(middle + 3, 11), Vector2(middle, 9), Vector2(middle - 2, 13), Vector2(middle - 3, 6)]))
+		return
+	var tip := Vector2(18, 21) if variant == 1 else Vector2(17, 28)
+	_vein(c, [Vector2(5, 1), Vector2(6, 5), Vector2(5, 9)])
+	_blotch(c, c.blob(tip - Vector2(0, 3), Vector2(3.6, 5.0), 0.25, 3))
+	_nodule(c, tip, Vector2(3.0, 2.6))
 
 
 ## A side edge: the soil breaks off towards the outside and is cut straight where it goes under the floor.

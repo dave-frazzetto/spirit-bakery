@@ -55,6 +55,24 @@ func test_near_pieces_cover_the_run_and_stay_inside_it() -> void:
 		assert_true(starts[i + 1] - starts[i] <= 1.0, "no gap")
 
 
+func test_the_band_lies_on_whole_pieces_without_a_gap_and_is_cut_off_at_the_end() -> void:
+	assert_eq(FloorEdgePlan.band_spans(1.0, 3.5),
+			PackedVector2Array([Vector2(1.0, 2.0), Vector2(2.0, 3.0), Vector2(3.0, 3.5)]))
+	assert_eq(FloorEdgePlan.band_spans(0.0, 0.5), PackedVector2Array([Vector2(0.0, 0.5)]))
+
+
+func test_the_band_thins_out_only_towards_an_end_in_the_fog() -> void:
+	var run: FloorEdgePlan.Run = _of(FloorEdgePlan.runs(_one), FloorEdgePlan.Edge.NEAR)[0]
+	var share: Callable = func(along: float, from: bool, to: bool) -> float:
+		return FloorEdgePlan.band_share(along, run, from, to, 3.0, 0.25)
+	assert_eq(share.call(0.0, false, false), 1.0, "no fog, straight to the end")
+	assert_almost_eq(share.call(0.0, true, false), 0.25, 0.001)
+	assert_eq(share.call(10.0, true, false), 1.0, "the other end has none")
+	assert_almost_eq(share.call(10.0, true, true), 0.25, 0.001)
+	assert_eq(share.call(5.0, true, true), 1.0, "all of it in the middle")
+	assert_lt(share.call(1.0, true, true), share.call(2.0, true, true), "rising all the way")
+
+
 func test_the_lip_is_ragged_stays_in_bounds_and_is_the_same_every_time() -> void:
 	var widths: PackedFloat32Array = FloorEdgePlan.lip_widths(10.0, 0.4, 7)
 	assert_eq(widths.size(), 80)

@@ -40,7 +40,8 @@ wants the direction of Cult of the Lamb (flat drawings, dense scenery) and a dun
   away from the camera; a giant column is a tall drawing with a second one behind it, and looks round.
 - **The far floor edge gets a low wall row;** the left, right and far edges sink into drifting fog
   (amended 2026-12-29, owner), black in the forest and the caves, pale in the sunlit depths and the boss room, with a few
-  plants, roots and stones sticking out of it onto the floor; only the near edge is open with hanging pieces. Low walls turn
+  plants, roots and stones sticking out of it onto the floor; only the near edge is open with hanging pieces, in the
+  sunlit depths and the boss room under a thick band of ground (amended 2026-12-30, owner). Low walls turn
   see-through while exploring when they hide the witch, an enemy, a spot or a door.
 - **In a fight every decoration fades out completely** (shadow and glow too, and the enemies not fighting), so the fight
   is readable; floor, edge, background, low walls, columns, gates, pentagram and flat growths stay.

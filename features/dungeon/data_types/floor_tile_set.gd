@@ -56,6 +56,18 @@ extends Resource
 @export var edge_right: Array[SceneryArt] = []
 @export var edge_corner_left: SceneryArt
 @export var edge_corner_right: SceneryArt
+## How thick the ground looks at the near border, in metres: that much of a drawn band of soil ([member edge_band]) stands
+## under the floor, with the ragged [member edge_foot] below it instead of [member edge_front]. 0 = no band, only the
+## hanging pieces. Never more than the band's drawings are high.
+@export_range(0.0, 4.0, 0.05, "suffix:m") var edge_thickness: float = 0.0
+## The band's drawings, 32 pixels wide, full from side to side, any one going on into any other.
+@export var edge_band: Array[SceneryArt] = []
+## The ragged pieces hanging below the band, 32 pixels wide.
+@export var edge_foot: Array[SceneryArt] = []
+## At a corner where the side sinks into fog the underside rises over this many metres, so the band's end is lost in it
+## (0 = a straight end), and this share of the thickness is left at the corner.
+@export_range(0.0, 8.0, 0.25, "suffix:m") var edge_band_rise: float = 3.0
+@export_range(0.0, 1.0, 0.05) var edge_band_end: float = 0.3
 ## The most the floor's drawing runs out past its side borders and its near border, in metres (only to look at).
 @export_range(0.0, 0.6, 0.01) var edge_lip_side: float = 0.4
 @export_range(0.0, 0.3, 0.01) var edge_lip_near: float = 0.15
@@ -97,6 +109,11 @@ static func drawn(pieces: Array[SceneryArt]) -> Array[SceneryArt]:
 		if piece != null and not piece.is_placeholder():
 			found.append(piece)
 	return found
+
+
+## True when the near border shows a thick band of ground.
+func has_band() -> bool:
+	return edge_thickness > 0.0 and not drawn(edge_band).is_empty()
 
 
 ## True when the light shafts have all three drawings.

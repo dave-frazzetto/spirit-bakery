@@ -83,6 +83,28 @@ static func tile_starts(from: float, to: float, width: float = 1.0) -> PackedFlo
 	return starts
 
 
+## The metres of a near run each [param width] metres wide piece of the thick band covers, as (from, to): on whole pieces
+## from the run's start, so the drawings meet without a seam; the last one is cut off at the run's end.
+static func band_spans(from: float, to: float, width: float = 1.0) -> PackedVector2Array:
+	var spans := PackedVector2Array()
+	for i: int in ceili((to - from) / width - EPS):
+		spans.append(Vector2(from + width * i, minf(from + width * (i + 1), to)))
+	return spans
+
+
+## How much of the band's thickness is left at [param along] of a near run, 0 to 1: all of it, but towards an end that sinks
+## into fog ([param fog_from], [param fog_to]) the underside rises over [param rise] metres to the share [param end].
+static func band_share(along: float, run: Run, fog_from: bool, fog_to: bool, rise: float, end: float) -> float:
+	var away: float = INF
+	if fog_from:
+		away = along - run.from
+	if fog_to:
+		away = minf(away, run.to - along)
+	if rise <= 0.0 or away >= rise:
+		return 1.0
+	return lerpf(end, 1.0, smoothstep(0.0, 1.0, away / rise))
+
+
 ## Points along a run, [param spacing] metres apart at most, each moved up to [param jitter] of the spacing.
 static func spread(from: float, to: float, spacing: float, jitter: float, rng: RandomNumberGenerator) -> PackedFloat32Array:
 	var points := PackedFloat32Array()
