@@ -3,6 +3,7 @@ extends "res://tools/art/scenery/scenery_builder.gd"
 ## drop, a giant bird's nest and a toppled idol. What flies in the fog is drawn by sunlit_creatures.gd.
 ##   $GODOT --headless --path . -s tools/art/scenery/sunlit.gd -- <folder> [part of a name]
 
+const ParasiteEye := preload("res://tools/art/scenery/parasite_eye.gd")
 const DARK := "Neutral dark"
 ## Rows after which the columns' shafts repeat.
 const SHAFT_ROWS := 64
@@ -45,7 +46,6 @@ func _red(at: Vector2 = Vector2.INF, scale: float = 0.65, cover: float = 0.28) -
 	options.growth_scale = scale
 	options.cover = cover
 	options.growths = 1
-	options.eye_chance = 0.2
 	return options
 
 
@@ -189,7 +189,9 @@ func _columns() -> void:
 	piece("walls/sunlit_column_foot", Vector2i(52, 30), _column_foot.bind(26.0), true, _red(Vector2(24, 17)))
 	piece("walls/sunlit_column_shaft", Vector2i(26, SHAFT_ROWS), _column_shaft, true, _red_shaft(Vector2(11, 30)))
 	piece("walls/sunlit_column_back", Vector2i(26, SHAFT_ROWS), _column_back, true, _red_shaft(Vector2(9, 40)))
-	piece("walls/sunlit_column_wide_foot", Vector2i(68, 34), _column_foot.bind(40.0), true, _red(Vector2(32, 20)))
+	var staring: Parasite.Options = _red(Vector2(32, 18))
+	staring.eye = Parasite.Eye.LARGE
+	piece("walls/sunlit_column_wide_foot", Vector2i(68, 34), _column_foot.bind(40.0), true, staring)
 	piece("walls/sunlit_column_wide_shaft", Vector2i(40, SHAFT_ROWS), _column_shaft, true, _red_shaft(Vector2(17, 34)))
 
 
@@ -854,8 +856,8 @@ func _edge_red(c: Canvas, level: int, variant: int) -> void:
 			_blotch(c, c.polygon([Vector2(4, 0), Vector2(22, 0), Vector2(21, 4), Vector2(25, 7), Vector2(21, 10), Vector2(22, 17),
 					Vector2(19, 19), Vector2(19, 27), Vector2(17, 27), Vector2(16, 20), Vector2(12, 21), Vector2(11, 25),
 					Vector2(9, 24), Vector2(9, 17), Vector2(5, 13), Vector2(7, 8), Vector2(3, 4)]))
-			_nodule(c, Vector2(13, 11), Vector2(6.0, 5.0))
-			c.stamp(Vector2i(11, 9), Parasite.SMALL_EYE, Parasite.EYE_KEY)
+			_nodule(c, Vector2(13.5, 11.5), Vector2(7.2, 6.6))
+			ParasiteEye.stamp(c, Vector2i(13, 11), 0)
 			_vein(c, [Vector2(22, 8), Vector2(26, 13), Vector2(25, 18)], 5)
 		2:
 			# Nothing but dripping veins.

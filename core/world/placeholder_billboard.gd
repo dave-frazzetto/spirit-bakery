@@ -110,6 +110,8 @@ var _face: Node3D
 ## A Sprite3D, or an AnimatedSprite3D when [member sprite_frames] is set.
 var _sprite: SpriteBase3D
 var _label: Label3D
+## Set by [method lay_over], a child of [member _sprite].
+var _laid_over: Node3D
 var _image_height_m: float = 1.0
 var _tween: Tween
 ## Picks the idle loop's starting frame (its own generator: the game's seeded randomness is untouched).
@@ -152,8 +154,24 @@ func get_block_height() -> float:
 	return _image_height_m
 
 
+## Lays [param node] over the drawing, so it leans, sways, fades and goes with it; its origin is the middle of the drawing's
+## foot. It replaces the last one (null: none) and is hidden while the drawing is greyed out.
+func lay_over(node: Node3D) -> void:
+	if _laid_over != null:
+		_laid_over.free()
+	_laid_over = node
+	_hang_laid_over()
+
+
+## What [method set_brightness] last got.
+func get_brightness() -> float:
+	return _brightness
+
+
 ## Greys out the block (depleted spot, spent centrepiece) or restores it.
 func set_dimmed(dimmed: bool) -> void:
+	if _laid_over != null:
+		_laid_over.visible = not dimmed
 	if _sprite != null:
 		_sprite.modulate = (Color(0.45, 0.45, 0.5) if dimmed else Color.WHITE) * Color(_brightness, _brightness, _brightness)
 
@@ -514,6 +532,12 @@ func _make_sprite() -> void:
 	_sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_face.add_child(_sprite)
 	_face.move_child(_sprite, 0)
+	_hang_laid_over()
+
+
+func _hang_laid_over() -> void:
+	if _laid_over != null and _sprite != null and _laid_over.get_parent() == null:
+		_sprite.add_child(_laid_over)
 
 
 ## Lays the glow shield over the drawing as it is now ([member glow_proof]), or takes it off.

@@ -147,17 +147,17 @@ func _trunk(c: Canvas, mask: PackedByteArray, above: int = 0, step: int = 0) -> 
 
 
 func _columns() -> void:
-	# A shaft comes back every 2 m: two small lumps at most, and an eye only on the knot's.
+	# A shaft comes back every 2 m: two small lumps at most, and an eye only on the knot's and the feet's.
 	_column_piece("walls/forest_column_foot", Vector2i(52, 30), _column_foot, 26,
-			[_lump(22, 19, 5.0, 2), _lump(41, 23, 3.0, 0), _lump(10, 24, 2.6, 0)])
+			[_lump(23, 18, 5.0, 2), _lump(41, 23, 3.0, 0), _lump(10, 24, 2.6, 0)], 0)
 	_column_piece("walls/forest_column_shaft", Vector2i(26, 64), _column_shaft, 26,
 			[_lump(10, 40, 5.5, 2), _lump(18, 17, 3.2, 1)])
 	_column_piece("walls/forest_column_shaft_knot", Vector2i(26, 64), _column_shaft_knot, 26,
-			[_lump(15, 43, 5.5, 2), _lump(8, 18, 3.4, 1)], true)
+			[_lump(14, 43, 5.5, 2), _lump(8, 18, 3.4, 1)], 0)
 	_column_piece("walls/forest_column_shaft_back", Vector2i(26, 64), _column_shaft_back, 18,
 			[_lump(12, 27, 4.2, 1), _lump(15, 48, 2.6, 0)])
 	_column_piece("walls/forest_column_wide_foot", Vector2i(68, 34), _column_wide_foot, 40,
-			[_lump(27, 21, 5.5, 2), _lump(54, 26, 3.6, 0), _lump(13, 27, 3.0, 0)], true)
+			[_lump(30, 19, 5.5, 2), _lump(55, 26, 3.6, 0), _lump(13, 27, 3.0, 0)], 2)
 	_column_piece("walls/forest_column_wide_shaft", Vector2i(40, 64), _column_wide_shaft, 40,
 			[_lump(27, 39, 7.5, 2), _lump(12, 18, 4.2, 1)])
 
@@ -168,7 +168,7 @@ func _lump(x: float, y: float, radius: float, horns: int) -> TrunkParasite.Lump:
 
 ## piece() for a column: the same three drawings, with the red of [code]trunk_parasite.gd[/code].
 func _column_piece(path: String, size: Vector2i, draw: Callable, shaft: int, lumps: Array[TrunkParasite.Lump],
-		eye: bool = false) -> void:
+		eye: int = -1) -> void:
 	if not _wanted(path):
 		return
 	var canvas := Canvas.new(size, hash(path))

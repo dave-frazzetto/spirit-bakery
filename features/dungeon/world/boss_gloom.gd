@@ -240,6 +240,11 @@ func _collect_walls(node: Node) -> void:
 		wall.arrays = wall.mesh.surface_get_arrays(0)
 		if wall.arrays[Mesh.ARRAY_COLOR] != null:
 			wall.colors = wall.arrays[Mesh.ARRAY_COLOR]
+			if drawn.has_meta(ParasiteEyes.PLACES_META):
+				# As dark as the drawings they lie on.
+				wall.places = drawn.get_meta(ParasiteEyes.PLACES_META)
+				_walls.append(wall)
+				return
 			var points: PackedVector3Array = wall.arrays[Mesh.ARRAY_VERTEX]
 			# A column turns about its foot (a billboard): all of it stands there.
 			var material := drawn.material_override as BaseMaterial3D
@@ -336,6 +341,7 @@ func _stand(context: SceneryContext, arts: Array[SceneryArt]) -> void:
 		billboard.name = "%s%d" % [String(art.id).to_pascal_case(), index]
 		billboard.eyes = false
 		billboard.set_meta(SceneryLook.INFECTION_META, context.infection_at(at))
+		billboard.set_brightness(context.wall_brightness())
 		SceneryLook.show_on(billboard, art)
 		_standing.add_child(billboard)
 		billboard.position = Vector3(at.x, 0.0, at.y)

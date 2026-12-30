@@ -1,6 +1,6 @@
 extends GutTest
 ## Which biome a room has (DungeonBiomes), how far the parasite is in a drawing (InfectionPick) and which texture that
-## is (SceneryArt). Shares and levels are fixtures; the real biomes are only checked for being complete.
+## is (SceneryArt). Shares and levels are fixtures; the real biomes and shares are only checked for being complete.
 
 const MAP_SETTINGS: MapGenerationSettings = preload("res://data/dungeon/map_generation_settings.tres")
 const ROOM_WORLD: PackedScene = preload("res://features/dungeon/world/room_world.tscn")
@@ -33,20 +33,24 @@ func _real_biomes() -> Array[DungeonBiome]:
 	return world.biomes
 
 
-func _infected(light: float, heavy: float, near_boss: float = 0.0) -> DungeonBiome:
-	var biome := DungeonBiome.new()
-	biome.infection_light = light
-	biome.infection_heavy = heavy
-	biome.infection_near_boss = near_boss
-	biome.infection_boss_radius = 10.0
-	return biome
+## Shares of 0.2 / 0.1 on level 3 rising to 0.4 / 0.3 on level 7, and 0.2 / 0.7 beside a boss.
+func _infection() -> InfectionSettings:
+	var infection := InfectionSettings.new()
+	infection.first_level = 3
+	infection.last_level = 7
+	infection.light = Vector2(0.2, 0.4)
+	infection.heavy = Vector2(0.1, 0.3)
+	infection.light_beside_boss = 0.2
+	infection.heavy_beside_boss = 0.7
+	infection.boss_radius = 10.0
+	return infection
 
 
 ## How many of 2000 neighbouring places are clean, light and heavy.
-func _counts(biome: DungeonBiome, seed_value: int, boss_distance: float = INF) -> Array[int]:
+func _counts(shares: Vector2, seed_value: int) -> Array[int]:
 	var counts: Array[int] = [0, 0, 0]
 	for i: int in 2000:
-		counts[InfectionPick.pick(Vector2(i % 50, i / 50) * 0.5, seed_value, biome, boss_distance)] += 1
+		counts[InfectionPick.pick(Vector2(i % 50, i / 50) * 0.5, seed_value, shares)] += 1
 	return counts
 
 
@@ -86,7 +90,6 @@ func test_the_real_biomes_are_complete_and_cover_every_level_once() -> void:
 		assert_not_null(biome.edge_fog, "%s edge fog" % biome.id)
 		assert_not_null(biome.inner_walls, "%s walls" % biome.id)
 		assert_not_null(biome.gates, "%s gates" % biome.id)
-		assert_lte(biome.infection_light + biome.infection_heavy, 1.0, "%s shares" % biome.id)
 	assert_eq(ids.size(), biomes.size(), "unique ids")
 	assert_eq(finals, 1, "one biome for the final room")
 	assert_true(starts.has(1), "the first level has a biome")
@@ -95,29 +98,68 @@ func test_the_real_biomes_are_complete_and_cover_every_level_once() -> void:
 		assert_eq(DungeonBiomes.for_node(biomes, node).for_final_room, node.is_final, "%s" % node.id)
 
 
-func test_infection_follows_the_biomes_shares_and_is_stable() -> void:
-	var biome: DungeonBiome = _infected(0.3, 0.1)
+func test_infection_follows_its_shares_and_is_stable() -> void:
 	for seed_value: int in [1, 77, -5, 4000000123]:
-		var counts: Array[int] = _counts(biome, seed_value)
+		var counts: Array[int] = _counts(Vector2(0.3, 0.1), seed_value)
 		assert_almost_eq(counts[InfectionPick.LIGHT] / 2000.0, 0.3, 0.05, "light, seed %d" % seed_value)
 		assert_almost_eq(counts[InfectionPick.HEAVY] / 2000.0, 0.1, 0.05, "heavy, seed %d" % seed_value)
-		assert_eq(_counts(biome, seed_value), counts, "the same again")
-	assert_eq(_counts(_infected(0.0, 0.0), 1), [2000, 0, 0] as Array[int], "no shares, all clean")
-	assert_eq(_counts(_infected(0.0, 1.0), 1), [0, 0, 2000] as Array[int], "all heavy")
-	assert_eq(InfectionPick.pick(Vector2.ONE, 1, null), InfectionPick.CLEAN, "no biome")
+		assert_eq(_counts(Vector2(0.3, 0.1), seed_value), counts, "the same again")
+	assert_eq(_counts(Vector2.ZERO, 1), [2000, 0, 0] as Array[int], "no shares, all clean")
+	assert_eq(_counts(Vector2(0.0, 1.0), 1), [0, 0, 2000] as Array[int], "all heavy")
+	assert_eq(SceneryContext.new().infection_at(Vector2.ONE), InfectionPick.CLEAN, "no settings")
 
 
-func test_infection_only_gets_worse_towards_the_boss() -> void:
-	var biome: DungeonBiome = _infected(0.2, 0.1, 0.6)
+func test_the_shares_rise_evenly_with_depth_and_on_towards_the_boss() -> void:
+	var infection: InfectionSettings = _infection()
+	assert_almost_eq(infection.shares(3), Vector2(0.2, 0.1), Vector2.ONE * 0.001)
+	assert_almost_eq(infection.shares(5), Vector2(0.3, 0.2), Vector2.ONE * 0.001, "halfway down")
+	assert_almost_eq(infection.shares(7), Vector2(0.4, 0.3), Vector2.ONE * 0.001)
+	assert_eq(infection.shares(1), infection.shares(3), "before the first level")
+	assert_eq(infection.shares(9), infection.shares(7), "after the last")
+	assert_eq(infection.shares(7, 10.0), infection.shares(7), "nothing changes at the radius")
+	assert_almost_eq(infection.shares(7, 5.0), Vector2(0.3, 0.5), Vector2.ONE * 0.001)
+	assert_almost_eq(infection.shares(7, 0.0), Vector2(0.2, 0.7), Vector2.ONE * 0.001)
+
+
+func test_a_drawing_only_gets_worse_with_larger_shares() -> void:
+	var infection: InfectionSettings = _infection()
 	for i: int in 200:
 		var at := Vector2(i, i * 2) * 0.5
-		var last: int = InfectionPick.pick(at, 9, biome)
-		assert_eq(InfectionPick.pick(at, 9, biome, 10.0), last, "nothing changes at the radius")
-		for distance: float in [8.0, 5.0, 2.0, 0.0]:
-			var now: int = InfectionPick.pick(at, 9, biome, distance)
+		var last: int = InfectionPick.CLEAN
+		for shares: Vector2 in [infection.shares(3), infection.shares(5), infection.shares(7), infection.shares(7, 5.0),
+				infection.shares(7, 0.0)]:
+			var now: int = InfectionPick.pick(at, 9, shares)
 			assert_gte(now, last)
 			last = now
-	assert_almost_eq(_counts(biome, 9, 0.0)[InfectionPick.HEAVY] / 2000.0, 0.7, 0.05)
+
+
+func test_only_the_final_rooms_boss_draws_the_parasite_nearer() -> void:
+	var context := SceneryContext.new()
+	context.infection = _infection()
+	context.infection.heavy_beside_boss = 1.0
+	context.infection.heavy = Vector2.ZERO
+	context.level = 3
+	context.has_boss = true
+	context.biome = _biome(&"top", 1)
+	assert_ne(context.infection_at(Vector2.ZERO), InfectionPick.HEAVY, "the prologue's")
+	context.biome = _biome(&"boss", 7, true)
+	assert_eq(context.infection_at(Vector2.ZERO), InfectionPick.HEAVY)
+
+
+func test_the_real_shares_rise_and_fit_together() -> void:
+	var world: RoomWorld = autofree(ROOM_WORLD.instantiate())
+	var infection: InfectionSettings = world.infection
+	assert_not_null(infection)
+	var last := Vector2.ZERO
+	for level: int in range(1, MAP_SETTINGS.levels + 1):
+		var shares: Vector2 = infection.shares(level)
+		assert_gt(shares.x, last.x, "light, level %d" % level)
+		assert_gt(shares.y, last.y, "heavy, level %d" % level)
+		last = shares
+	var beside: Vector2 = infection.shares(MAP_SETTINGS.levels, 0.0)
+	assert_gt(beside.y, last.y, "more beside the boss")
+	assert_gte(beside.x + beside.y, last.x + last.y)
+	assert_lte(beside.x + beside.y, 1.001)
 
 
 func test_a_drawing_without_infected_versions_stays_clean() -> void:

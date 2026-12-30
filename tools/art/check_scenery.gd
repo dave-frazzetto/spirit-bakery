@@ -34,6 +34,7 @@ const ACCENTS: Dictionary[String, Array] = {
 	"spirit": ["Witch purple", "Witch white"],
 	"pentagram": ["Parasite red", "Moonlight yellow"],
 	"growth": ["Parasite red", "Moonlight yellow"],
+	"parasite_eye": ["Parasite red", "Moonlight yellow"],
 }
 const INFECTED := "_infected_"
 ## The parasite's own colours: its red and the eye.

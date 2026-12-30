@@ -360,7 +360,9 @@ func _red_back(c: Canvas, _clean: Canvas, level: int) -> void:
 # --- Gates -----------------------------------------------------------------------------------------------------------
 
 func _gates() -> void:
-	piece("gates/caves_gate_closed", Vector2i(72, 64), _gate_closed)
+	var boulder := Parasite.Options.new()
+	boulder.eye = Parasite.Eye.LARGE
+	piece("gates/caves_gate_closed", Vector2i(72, 64), _gate_closed, true, boulder)
 	var open: Parasite.Options = Parasite.Options.mostly_clean()
 	open.heavy_at = Vector2(9, 30)
 	open.light_at = Vector2(62, 22)

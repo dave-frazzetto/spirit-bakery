@@ -15,6 +15,7 @@ extends Node3D
 
 var _mesh: MeshInstance3D
 var _infection: int = InfectionPick.CLEAN
+var _brightness: float = 1.0
 
 
 func _ready() -> void:
@@ -24,6 +25,7 @@ func _ready() -> void:
 ## Shows the drawing at [param infection] ([InfectionPick]) and the room's [param brightness].
 func dress(infection: int, brightness: float) -> void:
 	_infection = infection
+	_brightness = brightness
 	_build()
 	SceneryLook.set_brightness(self, brightness)
 
@@ -55,3 +57,7 @@ func _build() -> void:
 	if not Engine.is_editor_hint():
 		_mesh.basis = SceneryLook.lean_basis()
 	add_child(_mesh, false, Node.INTERNAL_MODE_BACK)
+	if not Engine.is_editor_hint():
+		var eyes: MeshInstance3D = ParasiteEyes.for_drawing(art, _infection, ParasiteEyes.as_light(_brightness))
+		if eyes != null:
+			_mesh.add_child(eyes)

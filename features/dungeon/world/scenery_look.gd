@@ -42,7 +42,9 @@ static func show_on(billboard: PlaceholderBillboard, art: SceneryArt) -> void:
 	billboard.label_text = ""
 	billboard.pixel_art = true
 	billboard.block_size = art.size_metres()
-	billboard.texture = art.texture_at(billboard.get_meta(INFECTION_META, InfectionPick.CLEAN))
+	var infection: int = billboard.get_meta(INFECTION_META, InfectionPick.CLEAN)
+	billboard.texture = art.texture_at(infection)
+	billboard.lay_over(ParasiteEyes.for_drawing(art, infection, ParasiteEyes.as_light(billboard.get_brightness())))
 
 
 ## Gives every prop under [param node] that shows a [SceneryArt] (built parts too) its share of the parasite at the
@@ -52,8 +54,8 @@ static func dress(node: Node, context: SceneryContext) -> void:
 	if billboard != null and billboard.has_meta(ART_META):
 		var at: Vector3 = billboard.global_position
 		billboard.set_meta(INFECTION_META, context.infection_at(Vector2(at.x, at.z)))
-		show_on(billboard, billboard.get_meta(ART_META) as SceneryArt)
 		billboard.set_brightness(context.wall_brightness())
+		show_on(billboard, billboard.get_meta(ART_META) as SceneryArt)
 	for child: Node in node.get_children(true):
 		dress(child, context)
 

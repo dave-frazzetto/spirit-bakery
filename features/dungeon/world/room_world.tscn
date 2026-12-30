@@ -15,6 +15,7 @@
 [ext_resource type="Resource" path="res://data/dungeon/biomes/caves.tres" id="caves"]
 [ext_resource type="Resource" path="res://data/dungeon/biomes/sunlit.tres" id="sunlit"]
 [ext_resource type="Resource" path="res://data/dungeon/biomes/boss.tres" id="boss"]
+[ext_resource type="Resource" path="res://data/dungeon/infection.tres" id="infection"]
 
 [sub_resource type="Environment" id="env"]
 background_mode = 1
@@ -31,6 +32,7 @@ default_settings = ExtResource("6")
 fight_layout = ExtResource("7")
 abyss_backdrop = ExtResource("backdrop")
 biomes = Array[ExtResource("biome")]([ExtResource("forest"), ExtResource("caves"), ExtResource("sunlit"), ExtResource("boss")])
+infection = ExtResource("infection")
 well_scene = ExtResource("well")
 
 [node name="Environment" type="WorldEnvironment" parent="."]

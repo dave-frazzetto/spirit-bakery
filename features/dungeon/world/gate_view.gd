@@ -52,6 +52,15 @@ static func _show_art(mesh: MeshInstance3D, art: SceneryArt, infection: int) -> 
 	var mat := mesh.material_override as ShaderMaterial
 	mat.set_shader_parameter(&"art", texture)
 	(mat.get_meta(FightFader.FADE_STAND_IN_META) as StandardMaterial3D).albedo_texture = texture
+	var last: Node = mesh.get_node_or_null(NodePath(ParasiteEyes.NODE_NAME))
+	if last != null:
+		last.free()
+	var brightness: Variant = mat.get_shader_parameter(&"brightness")
+	var eyes: MeshInstance3D = ParasiteEyes.for_drawing(art, infection, float(brightness) if brightness != null else 1.0)
+	if eyes != null:
+		# Its own material: the boss room's dark is set on every gate's.
+		eyes.material_override = eyes.material_override.duplicate() as Material
+		mesh.add_child(eyes)
 
 
 func _drawing(art: SceneryArt) -> MeshInstance3D:

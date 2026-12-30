@@ -4,6 +4,7 @@ extends "res://tools/art/scenery/scenery_builder.gd"
 ## The walls, columns and gate of that room are the infected ones of sunlit.gd.
 ##   $GODOT --headless --path . -s tools/art/scenery/boss.gd -- <folder> [part of a name]
 
+const ParasiteEye := preload("res://tools/art/scenery/parasite_eye.gd")
 const DARK := "Neutral dark"
 const RED := "Parasite red"
 const PENTAGRAM_SIDE := 115
@@ -77,13 +78,9 @@ func _feet(c: Canvas, threads: Array) -> void:
 				Vector2(thread[1], foot + 0.5)], [2.0, 1.2, 0.5]), RED, 0, 1, -2)
 
 
-## A narrow slit of an eye, well off to one side.
-func _slit(c: Canvas, at: Vector2i) -> void:
-	for x: int in 4:
-		c.dot(at.x + x, at.y, "Moonlight yellow base")
-		c.dot(at.x + x, at.y - 1, DARK)
-		c.dot(at.x + x, at.y + 1, DARK)
-	c.dot(at.x + 1, at.y, DARK)
+## The parasite's eye, looking out of a lump.
+func _eye(c: Canvas, at: Vector2i, size: int) -> void:
+	ParasiteEye.stamp(c, at, size)
 
 
 ## A knot on the skin: a dark pock with a light upper lip.
@@ -109,9 +106,9 @@ func _growth_2(c: Canvas) -> void:
 	_feet(c, [[8.0, 1.0], [22.0, 31.0]])
 	_stalk(c, [Vector2(17, 23), Vector2(22, 17), Vector2(20, 11), Vector2(25, 8)], 2.8, 2.2)
 	_stalk(c, [Vector2(11, 23), Vector2(8, 18), Vector2(10, 15)], 2.2, 0.0)
-	_lump_low(c, Vector2(11, 22), Vector2(7.0, 4.5))
 	_lump_low(c, Vector2(21, 24), Vector2(7.5, 3.2), -2)
-	_slit(c, Vector2i(6, 22))
+	_lump_low(c, Vector2(10.5, 19.5), Vector2(8.5, 7.0))
+	_eye(c, Vector2i(10, 19), 0)
 	_knot(c, Vector2i(22, 24))
 
 
@@ -121,11 +118,10 @@ func _growth_3(c: Canvas) -> void:
 	_stalk(c, [Vector2(14, 29), Vector2(9, 23), Vector2(12, 17), Vector2(10, 13)], 3.0, 2.0)
 	_stalk(c, [Vector2(31, 29), Vector2(34, 22), Vector2(31, 18), Vector2(35, 11), Vector2(33, 7)], 3.2, 2.6)
 	_lump_low(c, Vector2(14, 30), Vector2(9.0, 4.5))
-	_lump_low(c, Vector2(26, 28), Vector2(8.0, 6.0))
 	_lump_low(c, Vector2(36, 31), Vector2(7.5, 3.6), -2)
-	_slit(c, Vector2i(34, 30))
+	_lump_low(c, Vector2(24.5, 24.5), Vector2(10.5, 9.0))
+	_eye(c, Vector2i(24, 24), 1)
 	_knot(c, Vector2i(12, 29))
-	_knot(c, Vector2i(24, 27))
 
 
 # --- Flat growths: red lying on the floor, seen from above, no outline ------------------------------------------------
@@ -276,7 +272,7 @@ func _feeler(c: Canvas, path: PackedVector2Array, radii: PackedFloat32Array, bac
 		c.patch(Canvas.cut(mask, lower), "Parasite red shadow")
 
 
-## A closed bud of the growth: only its slit of an eye shows, dim.
+## A closed bud of the growth, dim: the corners show no eye.
 func _bud(c: Canvas, at: Vector2, radius: float) -> void:
 	var mask: PackedByteArray = c.blob(at, Vector2(radius, radius * 0.85), 0.07, 4)
 	c.outline(mask, DARK)

@@ -1,11 +1,12 @@
 extends RefCounted
 ## The parasite on a finished scenery drawing: a layer of its own over the clean picture (never blended with it), in Parasite
 ## red with its own dark red outline. LIGHT is a few veins and one small growth; HEAVY is a red skin over a good part, thick
-## growths with feelers and now and then a yellow slit eye. Seeded: the same piece and seed give the same picture.
+## growths with feelers and, where the largest has room for it, the parasite's one eye (parasite_eye.gd: copied, never redrawn). Seeded: the same piece and seed give the same picture.
 ## The red stays off clear pixels (only growths reach a little out of the outline), off the hollow dark insides, off vivid
 ## pixels (a flame, an open gate) and off the edges where a piece goes on into another one.
 
 const Canvas := preload("res://tools/art/scenery/scenery_canvas.gd")
+const ParasiteEye := preload("res://tools/art/scenery/parasite_eye.gd")
 const LIGHT := 1
 const HEAVY := 2
 const RED := "Parasite red"
@@ -18,12 +19,15 @@ const REACH: Array[int] = [2, 5]
 const JOIN_MARGIN := 3
 ## The most a vein turns in one step, in radians.
 const VEIN_TURN := 0.55
-const SMALL_EYE: PackedStringArray = [".ooo.", "oLoYo", "oYoYo", "oYoDo", ".ooo."]
-const BIG_EYE: PackedStringArray = ["..ooo..", ".oLoYo.", "oLYoYDo", "oYYoYDo", "oYYoDDo", ".oYoDo.", "..ooo.."]
-const EYE_KEY: Dictionary[String, String] = {"o": "Neutral dark", "L": "Moonlight yellow light",
-		"Y": "Moonlight yellow base", "D": "Moonlight yellow shadow"}
+## The red round an eye, sideways and up and down, in pixels: a growth that carries one is at least this much larger.
+const EYE_RIM := Vector2(2.6, 1.8)
+## A growth of at least this radius takes the medium eye, a smaller one the small eye.
+const MEDIUM_FROM := 6.0
+## How many pixels farther from its best place an eyed growth may move, to lie wholly on the piece instead of beside it.
+const OFF_PIECE := 14.0
 
-enum Eye { SOMETIMES, ALWAYS, NEVER }
+## BY_SIZE: small or medium by the growth's radius. An eye that finds no room becomes a smaller one, or none.
+enum Eye { BY_SIZE, SMALL, MEDIUM, LARGE, NEVER }
 
 
 ## What a builder may ask for; the defaults suit most pieces.
@@ -31,8 +35,7 @@ class Options:
 	## Another number, another picture.
 	var seed_value: int = 0
 	## Of the heavy drawing.
-	var eye: Eye = Eye.SOMETIMES
-	var eye_chance: float = 0.3
+	var eye: Eye = Eye.BY_SIZE
 	## Share of the piece under the red skin of the heavy drawing.
 	var cover: float = 0.5
 	## Where the largest growth sits (heavy, then light); empty = the kit finds a place.
@@ -105,7 +108,15 @@ func _paint_light(place: Vector2, radius: float) -> void:
 	_growth(place, radius, _rng.randi_range(0, 1))
 
 
-func _paint_heavy(place: Vector2, radius: float) -> void:
+func _paint_heavy(wanted: Vector2, radius: float) -> void:
+	var place: Vector2 = wanted
+	var eye: int = _eye_size(radius)
+	while eye >= 0:
+		var at: Vector2 = _place_for_eye(wanted, eye)
+		if at != Vector2.INF:
+			place = at
+			break
+		eye -= 1
 	var places: Array[Vector2] = [place]
 	var count: int = _options.growths if _options.growths >= 0 else clampi(Canvas.area(_flesh) / 260, 1, 4)
 	for i: int in count:
@@ -117,11 +128,45 @@ func _paint_heavy(place: Vector2, radius: float) -> void:
 	_paint_skin(skin)
 	for i: int in range(places.size() - 1, 0, -1):
 		_growth(places[i], radius * _rng.randf_range(0.36, 0.55), _rng.randi_range(0, 2))
-	_growth(place, radius, 3)
-	if _options.eye == Eye.ALWAYS or (_options.eye == Eye.SOMETIMES and _rng.randf() < _options.eye_chance):
-		var eye: PackedStringArray = BIG_EYE if radius >= 6.0 else SMALL_EYE
-		if radius >= 3.5:
-			_canvas.stamp(Vector2i(place.round()) - Vector2i.ONE * (eye.size() / 2), eye, EYE_KEY)
+	_growth(place, radius, 3, eye)
+
+
+## The size of eye the largest growth would like (an index of [constant ParasiteEye.SIZES]), -1 for none.
+func _eye_size(radius: float) -> int:
+	match _options.eye:
+		Eye.NEVER:
+			return -1
+		Eye.BY_SIZE:
+			return 1 if radius >= MEDIUM_FROM else 0
+	return _options.eye - Eye.SMALL
+
+
+## The place closest to [param wanted] where a growth with an eye of this size stays whole, on the canvas and off every
+## place without red; INF without one.
+func _place_for_eye(wanted: Vector2, eye: int) -> Vector2:
+	var radii: Vector2 = _eyed_radii(eye) + Vector2.ONE
+	var allowed: PackedByteArray = Canvas.cut(_canvas.grow(_flesh, REACH[HEAVY - 1]), _barred)
+	var best := Vector2.INF
+	var best_score: float = INF
+	for y: int in range(ceili(radii.y), _size.y - ceili(radii.y)):
+		for x: int in range(ceili(radii.x), _size.x - ceili(radii.x)):
+			if _flesh[y * _size.x + x] == 0:
+				continue
+			var middle := Vector2(x, y) + Vector2.ONE * 0.5
+			var under: PackedByteArray = _canvas.ellipse(middle, radii)
+			if Canvas.area(Canvas.cut(under, allowed)) > 0:
+				continue
+			var beside: float = float(Canvas.area(Canvas.cut(under, _flesh))) / Canvas.area(under)
+			var score: float = middle.distance_to(wanted) + beside * OFF_PIECE
+			if score < best_score:
+				best_score = score
+				best = middle
+	return best
+
+
+## Half the width and height of the smallest growth that carries an eye of this size.
+static func _eyed_radii(eye: int) -> Vector2:
+	return Vector2.ONE * ParasiteEye.SIZES[eye] * 0.5 + EYE_RIM
 
 
 ## Sorts the clean drawing's pixels into flesh and the rest, and measures the flesh.
@@ -277,13 +322,19 @@ func _depth_at(at: Vector2) -> int:
 	return _depth[y * _size.x + x] if x >= 0 and y >= 0 and x < _size.x and y < _size.y else 0
 
 
-## A swollen lump with [param feelers] curved horns behind it, as on the growths of the boss room.
-func _growth(at: Vector2, radius: float, feelers: int) -> void:
+## A swollen lump with [param feelers] curved horns behind it, as on the growths of the boss room, and an [param eye] in its
+## middle (-1: none). The lump grows to carry it, and its place is taken as it is.
+func _growth(at: Vector2, lump_radius: float, feelers: int, eye: int = -1) -> void:
+	var radius: float = lump_radius
+	var radii := Vector2(radius * 1.2, radius * 0.8)
+	if eye >= 0:
+		radii = radii.max(_eyed_radii(eye))
+		radius = maxf(radius, radii.y)
 	var margin := Vector2.ONE * (radius * 0.6 + 1.0)
 	if _options.whole:
 		# The lump reaches this far from its middle.
 		margin = Vector2(radius * 1.2, radius * 0.8) + Vector2.ONE * 2.0
-	var middle: Vector2 = at.clamp(margin, Vector2(_size) - margin)
+	var middle: Vector2 = at.clamp(margin, Vector2(_size) - margin) if eye < 0 else at
 	var spread: float = 0.0 if feelers == 1 else 1.7
 	for i: int in feelers:
 		var side: float = 0.0 if feelers == 1 else lerpf(-1.0, 1.0, float(i) / (feelers - 1))
@@ -297,8 +348,10 @@ func _growth(at: Vector2, radius: float, feelers: int) -> void:
 		tip = tip.clamp(Vector2(1.5, 1.5), Vector2(_size) - Vector2(1.5, 1.5))
 		_canvas.form(_canvas.limb([root, elbow, tip], [maxf(radius * 0.27, 1.0), maxf(radius * 0.23, 0.9), 0.6]), RED, 1,
 				1, 0, EDGE)
-	var lump: PackedByteArray = _canvas.blob(middle, Vector2(radius * 1.2, radius * 0.8), 0.06, 3)
+	var lump: PackedByteArray = _canvas.blob(middle, radii, 0.06 if eye < 0 else 0.03, 3)
 	_canvas.form(lump, RED, 1 if radius < 5.0 else 2, 1 if radius < 3.0 else 2 if radius < 5.0 else 3, 0, EDGE)
+	if eye >= 0:
+		ParasiteEye.stamp(_canvas, Vector2i(middle.floor()), eye)
 
 
 ## Takes away the growths' pixels where no red may be: too far out, on something vivid, near a join, under the piece. The cut

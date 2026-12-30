@@ -9,3 +9,4 @@ id = &"boss_growth_3"
 display_name = "Boss growth 3"
 texture = ExtResource("2")
 size_px = Vector2i(46, 36)
+eyes = Array[Vector3i]([Vector3i(24, 24, 1)])

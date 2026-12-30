@@ -3,6 +3,7 @@ extends "res://tools/art/scenery/scenery_builder.gd"
 ## rooms' centrepieces, and the shop's spirit with his chains. Also draws the parasite over the installed bone pile, which stays as it is.
 ##   $GODOT --headless --path . -s tools/art/scenery/shared.gd -- <folder> [part of a name]
 
+const ParasiteEye := preload("res://tools/art/scenery/parasite_eye.gd")
 const BONE_PILE := "res://assets/art/dungeon/props/bone_pile.png"
 const SHADOWS: Array[Vector2i] = [Vector2i(16, 6), Vector2i(24, 8), Vector2i(32, 12), Vector2i(56, 18), Vector2i(80, 24)]
 const SHADOW_ALPHA := 0.45
@@ -16,6 +17,7 @@ func _draw_all() -> void:
 	for size: Vector2i in SHADOWS:
 		piece("shadows/shadow_%dx%d" % [size.x, size.y], size, _shadow, false)
 	piece("shadows/shadow_floating_66x16", Vector2i(66, 16), _floating_shadow, false)
+	piece("props/parasite_eye", Vector2i(51, 51), _eye_sheet, false)
 	piece("props/offering_bowl", Vector2i(24, 16), _offering_bowl, true, _small())
 	piece("props/soul_flames", Vector2i(13, 19), _soul_flames, false)
 	piece("props/glow_mushrooms", Vector2i(23, 18), _glow_mushrooms)
@@ -32,7 +34,7 @@ func _draw_all() -> void:
 	tree.cover = 0.16
 	tree.growths = 0
 	tree.growth_scale = 0.95
-	tree.eye = Parasite.Eye.ALWAYS
+	tree.eye = Parasite.Eye.MEDIUM
 	tree.heavy_at = Vector2(28, 16)
 	_piece_with_heavy("spots/tree", Vector2i(38, 54), _tree, Parasite.Options.new(), tree, _tree_red)
 	# The hole stays dark in both.
@@ -42,7 +44,7 @@ func _draw_all() -> void:
 	# Low pieces: the red takes the right side only, the ring of stones and the logs stay readable.
 	var embers: Parasite.Options = _small(0.4, 1.05)
 	embers.growths = 2
-	embers.eye = Parasite.Eye.ALWAYS
+	embers.eye = Parasite.Eye.SMALL
 	embers.heavy_at = Vector2(43, 30)
 	embers.keep_clear = [Rect2(0, 0, 24, 42), Rect2(24, 36, 10, 6)]
 	_piece_with_heavy("features/campfire", Vector2i(54, 42), _campfire.bind(true), Parasite.Options.new(), embers)
@@ -51,7 +53,7 @@ func _draw_all() -> void:
 	# The one eyed growth on the right end; the skull, the slab's left edge and the left leg stay bare stone.
 	var slab: Parasite.Options = _small(0.32, 0.9)
 	slab.growths = 2
-	slab.eye = Parasite.Eye.ALWAYS
+	slab.eye = Parasite.Eye.MEDIUM
 	slab.heavy_at = Vector2(52, 30)
 	slab.keep_clear = [Rect2(0, 0, 24, 45), Rect2(24, 28, 16, 17)]
 	_piece_with_heavy("features/altar", Vector2i(64, 45), _altar, Parasite.Options.new(), slab)
@@ -119,6 +121,9 @@ func _tree_red(red: Canvas, clean: Canvas) -> void:
 	for i: int in on.size():
 		if on[i] == 1 and clean.image.get_pixel(i % clean.size.x, i / clean.size.x) == clean.colour("Neutral dark"):
 			on[i] = 0
+	# The veins come out from under the growth, never over its eye.
+	for eye: Vector3i in ParasiteEye.find(red.image):
+		on = Canvas.cut(on, red.ellipse(Vector2(eye.x, eye.y) + Vector2.ONE * 0.5, Vector2.ONE * (ParasiteEye.SIZES[eye.z] * 0.5 + 1.5)))
 	var veins: PackedByteArray = red.limb([Vector2(27, 18), Vector2(23, 24), Vector2(21, 30), Vector2(21.5, 37),
 			Vector2(19, 43), Vector2(20, 50)], [1.4, 1.0, 0.8, 0.8, 0.8, 1.1])
 	veins = red.join(veins, red.limb([Vector2(22, 30), Vector2(18, 34), Vector2(17.5, 40), Vector2(15, 47)],
@@ -142,10 +147,20 @@ func _infect_bone_pile() -> void:
 	DirAccess.make_dir_recursive_absolute(_folder.path_join("props"))
 	if DirAccess.copy_absolute(ProjectSettings.globalize_path(BONE_PILE), _folder.path_join(path + ".png")) != OK:
 		_problems.append("cannot copy the bone pile")
+	# An eye would hide the skull.
+	var bones: Parasite.Options = _small()
+	bones.eye = Parasite.Eye.NEVER
 	for level: int in [Parasite.LIGHT, Parasite.HEAVY]:
-		var red: Image = Parasite.new().paint(canvas, level, _small())
+		var red: Image = Parasite.new().paint(canvas, level, bones)
 		_write("%s_infected_%d" % [path, level], [PxoWriter.Layer.new("Drawing", [clean]),
 				PxoWriter.Layer.new("Parasite", [red])])
+
+
+## The eyes the game blinks with: a square of 17 pixels each, small to large downwards, open, halfway and closed side by side.
+func _eye_sheet(c: Canvas) -> void:
+	for size: int in ParasiteEye.SIZES.size():
+		for lids: int in 3:
+			ParasiteEye.stamp(c, Vector2i(lids, size) * 17 + Vector2i.ONE * 8, size, lids as ParasiteEye.Lids)
 
 
 func _shadow(c: Canvas) -> void:

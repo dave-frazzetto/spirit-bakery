@@ -50,6 +50,8 @@ const VIGNETTE_SHADER: Shader = preload("res://features/dungeon/world/abyss_vign
 ## The biomes a room can have; each room takes one from its map node ([DungeonBiomes]). Empty: the layout's own plain
 ## pieces in an empty void.
 @export var biomes: Array[DungeonBiome] = []
+## The parasite's share of the drawings by depth (empty: every drawing is clean).
+@export var infection: InfectionSettings
 ## The sacrificial well placed where a node's [member MapNodeData.well_spot] names a gathering spot.
 @export var well_scene: PackedScene
 ## The gathering reactions (empty: the shared `data/dungeon/gather_fx_settings.tres`).
@@ -68,6 +70,8 @@ var _ambient_energy: float = 1.0
 
 ## The biome of the loaded room, and its parts (set by [method _use_biome] on every load).
 var _biome: DungeonBiome
+## The map level of the loaded room (1 without a node).
+var _level: int = 1
 ## How the abyss looks: light, fog, stone floors, the cave round the room, the vignette.
 var abyss_look: AbyssLook
 ## The dark fog lying where the walls are (empty: the walls stay drawn and there is no fog).
@@ -1529,6 +1533,7 @@ func warm_up_effects() -> Array[Material]:
 	kept.append(mist)
 	kept.append_array(CaveBackdrop.warm_up(_warm_up_holder, at, _camera.global_basis))
 	kept.append_array(SceneryLook.warm_up(_warm_up_holder, at, _camera.global_basis))
+	kept.append_array(ParasiteEyes.warm_up(_warm_up_holder, at, _camera.global_basis))
 	kept.append_array(GroundShadow.warm_up(_warm_up_holder, at, _camera.global_basis))
 	kept.append_array(InnerWalls.warm_up(_warm_up_holder, at, _camera.global_basis))
 	kept.append_array(GlowSprite.warm_up(_warm_up_holder, at, _camera.global_basis))
@@ -1712,6 +1717,7 @@ func _is_dead_end(slot: int) -> bool:
 ## Makes the biome of [param node] (null: the default one) the room's, and gives the world its look. Before the layout
 ## enters the tree.
 func _use_biome(node: MapNodeData) -> void:
+	_level = node.level if node != null else 1
 	_biome = DungeonBiomes.for_node(biomes, node)
 	if _biome == null:
 		return
@@ -1943,6 +1949,8 @@ func _make_scenery_context(floors: Array[Rect2], walls: Array[Rect2]) -> Scenery
 		return null
 	var context := SceneryContext.new()
 	context.biome = _biome
+	context.level = _level
+	context.infection = infection
 	context.seed_value = _scenery_seed
 	context.floors = floors
 	context.walls = walls

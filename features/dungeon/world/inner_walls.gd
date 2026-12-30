@@ -334,11 +334,19 @@ func _column_unit(unit: Unit, rect: Rect2, pieces: Array, number: int) -> void:
 	unit.mesh = _finish_mesh("Column%d" % number, front, Basis.IDENTITY, null)
 	unit.mesh.position = unit.foot
 	unit.mesh.material_override = _column_material
+	var eyes := unit.mesh.get_node_or_null(NodePath(ParasiteEyes.NODE_NAME)) as MeshInstance3D
 	# The drawing turns about its foot, so up on screen leans away in the world: the box for culling takes it all in.
 	var half: float = maxf(foot.x * 0.5, maxf(-left, right)) + 0.5
 	unit.mesh.custom_aabb = AABB(Vector3(-half, -half, -top), Vector3(half * 2.0, top + half, top + half))
 	# A faded column is sorted by its foot, not by the middle of that box.
 	unit.mesh.sorting_use_aabb_center = false
+	if eyes != null:
+		eyes.material_override = ParasiteEyes.materials()[1]
+		eyes.custom_aabb = unit.mesh.custom_aabb
+		# The pieces were placed about the foot; all of the column stands there.
+		var places: PackedVector2Array = eyes.get_meta(ParasiteEyes.PLACES_META)
+		places.fill(Vector2(unit.foot.x, unit.foot.z))
+		eyes.set_meta(ParasiteEyes.PLACES_META, places)
 	if behind.is_empty():
 		return
 	unit.back = _finish_mesh("Back", behind, Basis.IDENTITY, null)
@@ -392,6 +400,8 @@ func _finish_mesh(node_name: String, pieces: Array, lean: Basis, unit: Unit) -> 
 	if unit != null or node_name == "FarRow":
 		ordered.sort_custom(func(a: _Piece, b: _Piece) -> bool: return a.at.z < b.at.z)
 	var box := AABB()
+	var eyes := ParasiteEyes.new()
+	var light: float = ParasiteEyes.as_light(_context.wall_brightness()) if _context != null else 1.0
 	for piece: _Piece in ordered:
 		var texture: Texture2D = SceneryLook.texture_of(piece.art, piece.infection)
 		var size: Vector2i = Vector2i(texture.get_size())
@@ -400,6 +410,9 @@ func _finish_mesh(node_name: String, pieces: Array, lean: Basis, unit: Unit) -> 
 		var corners: Array[Vector3] = []
 		for corner: Vector2 in [Vector2(-half, height), Vector2(half, height), Vector2(half, 0.0), Vector2(-half, 0.0)]:
 			corners.append(piece.at + lean * Vector3(corner.x, corner.y, 0.0))
+		var pixel: float = 1.0 / SceneryArt.PIXELS_PER_METRE
+		eyes.add(piece.art, piece.infection, corners[0], lean.x * pixel, -lean.y * pixel,
+				Rect2(0, size.y - piece.to_px, size.x, piece.to_px - piece.from_px), piece.shade, light, Vector2(piece.at.x, piece.at.z))
 		var top: float = _sheet_rows[texture] + size.y - piece.to_px
 		var bottom: float = _sheet_rows[texture] + size.y - piece.from_px
 		var from: Vector2 = (Vector2(0.0, top) + Vector2.ONE * UV_INSET) / _sheet_size
@@ -429,6 +442,9 @@ func _finish_mesh(node_name: String, pieces: Array, lean: Basis, unit: Unit) -> 
 	instance.material_override = _material
 	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(instance)
+	var blinking: MeshInstance3D = eyes.finish()
+	if blinking != null:
+		instance.add_child(blinking)
 	_points = PackedVector3Array()
 	_uvs = PackedVector2Array()
 	_colors = PackedColorArray()
