@@ -7,7 +7,7 @@
 [sub_resource type="Resource" id="final_1"]
 script = ExtResource("st")
 fights = Vector2i(7, 7)
-gather_spots = Vector2i(1, 1)
+gather_total = Vector2i(14, 14)
 well_chance = 1.0
 feature_connectors = Vector2i(3, 4)
 blocker_chance = 0.3
@@ -19,30 +19,28 @@ stages = Array[ExtResource("st")]([SubResource("final_1")])
 [sub_resource type="Resource" id="miniboss_1"]
 script = ExtResource("st")
 fights = Vector2i(3, 3)
-gather_spots = Vector2i(1, 1)
 
 [sub_resource type="Resource" id="miniboss_2"]
 script = ExtResource("st")
 from_level = 2
-gather_spots = Vector2i(1, 1)
 
 [sub_resource type="Resource" id="miniboss_3"]
 script = ExtResource("st")
 from_level = 3
 fights = Vector2i(5, 5)
-gather_spots = Vector2i(1, 1)
+gather_total = Vector2i(11, 11)
 
 [sub_resource type="Resource" id="miniboss_4"]
 script = ExtResource("st")
 from_level = 4
 fights = Vector2i(6, 6)
-gather_spots = Vector2i(1, 1)
+gather_total = Vector2i(12, 12)
 
 [sub_resource type="Resource" id="miniboss_5"]
 script = ExtResource("st")
 from_level = 5
 fights = Vector2i(7, 7)
-gather_spots = Vector2i(1, 1)
+gather_total = Vector2i(14, 14)
 
 [sub_resource type="Resource" id="scenario_miniboss"]
 script = ExtResource("sc")
@@ -51,7 +49,6 @@ stages = Array[ExtResource("st")]([SubResource("miniboss_1"), SubResource("minib
 [sub_resource type="Resource" id="cauldron_1"]
 script = ExtResource("st")
 fights = Vector2i(3, 3)
-gather_spots = Vector2i(0, 1)
 door_connectors = Vector2i(1, 2)
 feature_connectors = Vector2i(3, 4)
 extra_legs = Vector2i(0, 1)
@@ -59,7 +56,6 @@ extra_legs = Vector2i(0, 1)
 [sub_resource type="Resource" id="cauldron_2"]
 script = ExtResource("st")
 from_level = 2
-gather_spots = Vector2i(0, 1)
 door_connectors = Vector2i(1, 2)
 feature_connectors = Vector2i(3, 4)
 extra_legs = Vector2i(0, 1)
@@ -68,7 +64,7 @@ extra_legs = Vector2i(0, 1)
 script = ExtResource("st")
 from_level = 3
 fights = Vector2i(5, 5)
-gather_spots = Vector2i(0, 1)
+gather_total = Vector2i(11, 11)
 door_connectors = Vector2i(1, 2)
 feature_connectors = Vector2i(3, 4)
 extra_legs = Vector2i(0, 1)
@@ -77,7 +73,7 @@ extra_legs = Vector2i(0, 1)
 script = ExtResource("st")
 from_level = 4
 fights = Vector2i(6, 6)
-gather_spots = Vector2i(0, 1)
+gather_total = Vector2i(12, 12)
 door_connectors = Vector2i(1, 2)
 feature_connectors = Vector2i(3, 4)
 extra_legs = Vector2i(0, 1)
@@ -86,7 +82,7 @@ extra_legs = Vector2i(0, 1)
 script = ExtResource("st")
 from_level = 5
 fights = Vector2i(7, 7)
-gather_spots = Vector2i(0, 1)
+gather_total = Vector2i(14, 14)
 door_connectors = Vector2i(1, 2)
 feature_connectors = Vector2i(3, 4)
 extra_legs = Vector2i(0, 1)
@@ -99,7 +95,6 @@ stages = Array[ExtResource("st")]([SubResource("cauldron_1"), SubResource("cauld
 [sub_resource type="Resource" id="campfire_1"]
 script = ExtResource("st")
 fights = Vector2i(3, 3)
-gather_spots = Vector2i(0, 1)
 door_connectors = Vector2i(1, 2)
 feature_connectors = Vector2i(3, 4)
 extra_legs = Vector2i(0, 1)
@@ -107,7 +102,6 @@ extra_legs = Vector2i(0, 1)
 [sub_resource type="Resource" id="campfire_2"]
 script = ExtResource("st")
 from_level = 2
-gather_spots = Vector2i(0, 1)
 door_connectors = Vector2i(1, 2)
 feature_connectors = Vector2i(3, 4)
 extra_legs = Vector2i(0, 1)
@@ -116,7 +110,7 @@ extra_legs = Vector2i(0, 1)
 script = ExtResource("st")
 from_level = 3
 fights = Vector2i(5, 5)
-gather_spots = Vector2i(0, 1)
+gather_total = Vector2i(11, 11)
 door_connectors = Vector2i(1, 2)
 feature_connectors = Vector2i(3, 4)
 extra_legs = Vector2i(0, 1)
@@ -125,7 +119,7 @@ extra_legs = Vector2i(0, 1)
 script = ExtResource("st")
 from_level = 4
 fights = Vector2i(6, 6)
-gather_spots = Vector2i(0, 1)
+gather_total = Vector2i(12, 12)
 door_connectors = Vector2i(1, 2)
 feature_connectors = Vector2i(3, 4)
 extra_legs = Vector2i(0, 1)
@@ -134,7 +128,7 @@ extra_legs = Vector2i(0, 1)
 script = ExtResource("st")
 from_level = 5
 fights = Vector2i(7, 7)
-gather_spots = Vector2i(0, 1)
+gather_total = Vector2i(14, 14)
 door_connectors = Vector2i(1, 2)
 feature_connectors = Vector2i(3, 4)
 extra_legs = Vector2i(0, 1)
@@ -147,7 +141,6 @@ stages = Array[ExtResource("st")]([SubResource("campfire_1"), SubResource("campf
 [sub_resource type="Resource" id="altar_1"]
 script = ExtResource("st")
 fights = Vector2i(3, 3)
-gather_spots = Vector2i(0, 1)
 door_connectors = Vector2i(1, 2)
 feature_connectors = Vector2i(3, 4)
 extra_legs = Vector2i(0, 1)
@@ -155,7 +148,6 @@ extra_legs = Vector2i(0, 1)
 [sub_resource type="Resource" id="altar_2"]
 script = ExtResource("st")
 from_level = 2
-gather_spots = Vector2i(0, 1)
 door_connectors = Vector2i(1, 2)
 feature_connectors = Vector2i(3, 4)
 extra_legs = Vector2i(0, 1)
@@ -164,7 +156,7 @@ extra_legs = Vector2i(0, 1)
 script = ExtResource("st")
 from_level = 3
 fights = Vector2i(5, 5)
-gather_spots = Vector2i(0, 1)
+gather_total = Vector2i(11, 11)
 door_connectors = Vector2i(1, 2)
 feature_connectors = Vector2i(3, 4)
 extra_legs = Vector2i(0, 1)
@@ -173,7 +165,7 @@ extra_legs = Vector2i(0, 1)
 script = ExtResource("st")
 from_level = 4
 fights = Vector2i(6, 6)
-gather_spots = Vector2i(0, 1)
+gather_total = Vector2i(12, 12)
 door_connectors = Vector2i(1, 2)
 feature_connectors = Vector2i(3, 4)
 extra_legs = Vector2i(0, 1)
@@ -182,7 +174,7 @@ extra_legs = Vector2i(0, 1)
 script = ExtResource("st")
 from_level = 5
 fights = Vector2i(7, 7)
-gather_spots = Vector2i(0, 1)
+gather_total = Vector2i(14, 14)
 door_connectors = Vector2i(1, 2)
 feature_connectors = Vector2i(3, 4)
 extra_legs = Vector2i(0, 1)
@@ -195,7 +187,6 @@ stages = Array[ExtResource("st")]([SubResource("altar_1"), SubResource("altar_2"
 [sub_resource type="Resource" id="shop_1"]
 script = ExtResource("st")
 fights = Vector2i(3, 3)
-gather_spots = Vector2i(0, 1)
 door_connectors = Vector2i(1, 2)
 feature_connectors = Vector2i(3, 4)
 extra_legs = Vector2i(0, 1)
@@ -203,7 +194,6 @@ extra_legs = Vector2i(0, 1)
 [sub_resource type="Resource" id="shop_2"]
 script = ExtResource("st")
 from_level = 2
-gather_spots = Vector2i(0, 1)
 door_connectors = Vector2i(1, 2)
 feature_connectors = Vector2i(3, 4)
 extra_legs = Vector2i(0, 1)
@@ -212,7 +202,7 @@ extra_legs = Vector2i(0, 1)
 script = ExtResource("st")
 from_level = 3
 fights = Vector2i(5, 5)
-gather_spots = Vector2i(0, 1)
+gather_total = Vector2i(11, 11)
 door_connectors = Vector2i(1, 2)
 feature_connectors = Vector2i(3, 4)
 extra_legs = Vector2i(0, 1)
@@ -221,7 +211,7 @@ extra_legs = Vector2i(0, 1)
 script = ExtResource("st")
 from_level = 4
 fights = Vector2i(6, 6)
-gather_spots = Vector2i(0, 1)
+gather_total = Vector2i(12, 12)
 door_connectors = Vector2i(1, 2)
 feature_connectors = Vector2i(3, 4)
 extra_legs = Vector2i(0, 1)
@@ -230,7 +220,7 @@ extra_legs = Vector2i(0, 1)
 script = ExtResource("st")
 from_level = 5
 fights = Vector2i(7, 7)
-gather_spots = Vector2i(0, 1)
+gather_total = Vector2i(14, 14)
 door_connectors = Vector2i(1, 2)
 feature_connectors = Vector2i(3, 4)
 extra_legs = Vector2i(0, 1)

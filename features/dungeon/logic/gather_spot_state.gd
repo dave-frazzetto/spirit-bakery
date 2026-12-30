@@ -1,39 +1,34 @@
 class_name GatherSpotState
 extends RefCounted
-## Rules of one gathering spot (bush, tree, barrel), ADR gathering-spots-take-three-presses-each-giving-a-third: a spot
-## holds [member yields] in all (one ingredient kind, a multiple of 3 units) and always takes exactly [constant PRESSES]
-## presses; each press gives a third of it, the later presses any remainder (so an amount that is not a multiple of 3
-## still adds up). Node-free.
-
-## Presses every spot takes.
-const PRESSES := 3
+## Rules of one gathering spot (bush, tree, barrel), ADR one-press-gives-one-ingredient-and-a-room-s-spots-share-its-total:
+## a spot holds [member yields] in all (one ingredient kind, 1 to 3 units) and every press gives exactly ONE unit, so it
+## takes as many presses as it holds units. The first room's supply spots may hold more. Node-free.
 
 ## Everything the spot gives over its presses.
 var yields: Array[IngredientAmount] = []
-var presses_left: int = PRESSES
+var presses_left: int = 0
 
 
 func _init(spot_yields: Array[IngredientAmount] = []) -> void:
 	yields = spot_yields
+	presses_left = total()
 
 
-## [param amount] rounded up to the next multiple of [constant PRESSES] (a set per press); 0 stays 0.
-static func round_up_to_sets(amount: int) -> int:
-	if amount <= 0:
-		return 0
-	return ceili(amount / float(PRESSES)) * PRESSES
+## The units the spot holds when untouched, which are also the presses it takes.
+func total() -> int:
+	var units: int = 0
+	for part: IngredientAmount in yields:
+		if _gives(part):
+			units += part.amount
+	return units
 
 
-## What press number [param index] (0 = the first) of a spot holding [param total] units gives: a third, any remainder
-## on the later presses, so the presses add up to [param total].
-static func share(total: int, index: int) -> int:
-	if total <= 0 or index < 0 or index >= PRESSES:
-		return 0
-	@warning_ignore("integer_division")
-	return total * (index + 1) / PRESSES - total * index / PRESSES
+## Sets the presses left (a resumed spot), clamped to 0..[method total].
+func resume(count: int) -> void:
+	presses_left = clampi(count, 0, total())
 
 
-## One press: returns the bundle (ingredient id -> count), empty once depleted.
+## One press: returns the bundle (ingredient id -> 1), empty once depleted.
 func harvest() -> Dictionary[StringName, int]:
 	var bundle: Dictionary[StringName, int] = next_bundle()
 	if not is_depleted():
@@ -41,25 +36,31 @@ func harvest() -> Dictionary[StringName, int]:
 	return bundle
 
 
-## What the next press gives (ingredient id -> count) without pressing; empty once depleted.
+## What the next press gives (ingredient id -> 1) without pressing; empty once depleted. With several kinds, the first
+## one is emptied before the next.
 func next_bundle() -> Dictionary[StringName, int]:
 	var bundle: Dictionary[StringName, int] = {}
 	if is_depleted():
 		return bundle
 	var index: int = presses_made()
 	for part: IngredientAmount in yields:
-		if part == null or part.ingredient == null:
+		if not _gives(part):
 			continue
-		var count: int = share(part.amount, index)
-		if count > 0:
-			bundle[part.ingredient.id] = bundle.get(part.ingredient.id, 0) + count
+		if index < part.amount:
+			bundle[part.ingredient.id] = 1
+			return bundle
+		index -= part.amount
 	return bundle
 
 
-## Presses already made (0..[constant PRESSES]).
+## Presses already made (0..[method total]).
 func presses_made() -> int:
-	return PRESSES - clampi(presses_left, 0, PRESSES)
+	return total() - presses_left
 
 
 func is_depleted() -> bool:
 	return presses_left <= 0
+
+
+static func _gives(part: IngredientAmount) -> bool:
+	return part != null and part.ingredient != null and part.amount > 0

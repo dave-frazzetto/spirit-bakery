@@ -19,7 +19,6 @@ script = ExtResource("2")
 from_level = 2
 common = 7
 uncommon = 3
-amount_3 = 3.0
 
 [sub_resource type="Resource" id="row_2"]
 script = ExtResource("2")
@@ -27,8 +26,6 @@ from_level = 3
 common = 5
 uncommon = 3.5
 rare = 1.5
-amount_3 = 3.0
-amount_6 = 1.0
 
 [sub_resource type="Resource" id="row_3"]
 script = ExtResource("2")
@@ -37,9 +34,6 @@ common = 4
 uncommon = 3.5
 rare = 2
 legendary = 0.5
-amount_3 = 2.0
-amount_6 = 1.5
-amount_9 = 0.5
 
 [sub_resource type="Resource" id="row_4"]
 script = ExtResource("2")
@@ -48,8 +42,6 @@ common = 3
 uncommon = 3.5
 rare = 2.5
 legendary = 1
-amount_6 = 2.0
-amount_9 = 1.0
 
 [resource]
 script = ExtResource("1")

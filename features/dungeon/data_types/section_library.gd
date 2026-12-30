@@ -2,8 +2,8 @@ class_name SectionLibrary
 extends Resource
 ## The room sections the generator may use (`data/dungeon/sections/section_library.tres`). An explicit list, not a
 ## directory scan: a web export cannot list `res://`. Bump [member version] whenever a section is added, removed or
-## edited in a way that moves things: a saved run stores it and is dropped when it no longer matches (the room would
-## regenerate differently).
+## edited in a way that moves things, or when the generator's own rules change what a seed gives: a saved run stores it and
+## is dropped when it no longer matches (the room would regenerate differently).
 
 @export var version: int = 1
 @export var sections: Array[PackedScene] = []

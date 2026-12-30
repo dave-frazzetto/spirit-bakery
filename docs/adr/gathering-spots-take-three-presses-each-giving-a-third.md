@@ -6,8 +6,9 @@ tags: []
 generated:
   by: arkouda/0.8.0
   at: 2026-12-24T17:13:00Z
-status: stable
-lifecycle: accepted
+status: deprecated
+lifecycle: superseded
+superseded_by: one-press-gives-one-ingredient-and-a-room-s-spots-share-its-total
 deciders: []
 ---
 
@@ -15,7 +16,7 @@ deciders: []
 
 ## Status
 
-Accepted
+Superseded by `one-press-gives-one-ingredient-and-a-room-s-spots-share-its-total`: a press gives one ingredient and a spot takes 1 to 3 presses.
 
 ## Context
 

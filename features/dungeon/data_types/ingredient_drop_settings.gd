@@ -16,8 +16,8 @@ static var _cached: IngredientDropSettings
 @export var ingredients: Array[IngredientData] = []
 ## Rarity weights by map level, one row per level band (the row with the highest [member IngredientDepthRow.from_level]
 ## at or below the room's level applies; below every row, the first one).
-## A spot holds one ingredient: a rarity by its depth row's weights, then an ingredient of it, then an amount by the
-## row's amount weights (3, 6 or 9: three presses of a third each).
+## A spot holds one ingredient: a rarity by its depth row's weights, then an ingredient of it. How many units is the
+## room's matter ([member RoomStage.gather_total]).
 @export var depth_rows: Array[IngredientDepthRow] = []
 
 @export_group("Substance")

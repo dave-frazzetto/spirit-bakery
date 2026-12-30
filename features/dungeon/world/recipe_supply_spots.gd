@@ -1,8 +1,8 @@
 @tool
 class_name RecipeSupplySpots
 extends Node3D
-## Gathering spots that always add up to (at least) the cheapest recipe of the spell book, one ingredient kind per spot
-## rounded up to a multiple of 3 (three presses of a third each), whatever the book holds today
+## Gathering spots that always add up to (at least) the cheapest recipe of the spell book, one ingredient kind per spot,
+## each kind rounded up to a multiple of 3, one unit per press, whatever the book holds today
 ## ([RecipeSupply]), but its Substance: that comes from fights only, and the room's guard drops what the recipe needs
 ## ([member substance_needed]). Every [Marker3D] child is a place a spot may stand, used in tree order; [RoomWorld] calls
 ## [method build] when it loads the room. The recipes decide what the spots give: nothing here needs editing when they change.
@@ -13,6 +13,8 @@ const SPOT_SCENE: PackedScene = preload("res://features/dungeon/world/gathering_
 @export var color: Color = Color(0.55, 0.36, 0.2)
 @export var decoration: PlaceholderPainter.Decoration = PlaceholderPainter.Decoration.BARREL_HOOPS
 @export var block_size: Vector2 = Vector2(0.9, 1.0)
+## Units (and so presses) one spot holds at most; more only when a recipe needs more than all the places hold.
+@export_range(1, 9) var units_per_spot: int = 3
 
 
 ## Substance the recipe built for needs (the room's guard drops at least this much); 0 before [method build].
@@ -24,7 +26,7 @@ func build(book: RecipeBook, substance: IngredientData = null) -> void:
 	var places: Array[Marker3D] = _places()
 	var recipe: RecipeData = RecipeSupply.cheapest(book)
 	substance_needed = RecipeSupply.units_of(recipe, substance)
-	var bundles: Array[Array] = RecipeSupply.split(recipe, places.size(), substance)
+	var bundles: Array[Array] = RecipeSupply.split(recipe, places.size(), substance, units_per_spot)
 	if bundles.is_empty():
 		push_warning("RecipeSupplySpots: no recipe to supply, or no Marker3D to place a spot at")
 	for i: int in bundles.size():

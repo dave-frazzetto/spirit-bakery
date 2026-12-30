@@ -4,6 +4,9 @@ extends RefCounted
 ## several gathering spots, except its fight-only ingredient (Substance), which the room's guard drops
 ## ([method units_of]). Computed from the live [RecipeBook], so it follows every change to the recipes. Node-free.
 
+## The first room gives each kind in multiples of this: a little more than one pastry takes.
+const ROUND_TO := 3
+
 
 ## The recipe whose one pastry takes the fewest ingredients (a tie: the lower price, then the book's order). Null when
 ## the book has no recipe that can be baked from ingredients.
@@ -40,11 +43,12 @@ static func units_of(recipe: RecipeData, ingredient: IngredientData) -> int:
 
 
 ## Splits everything one pastry of [param recipe] takes, but [param skip] (the fight-only Substance, matched by id), into
-## one yield list per spot: one ingredient kind per spot (in the recipe's order), its amount rounded up to a multiple of
-## [constant GatherSpotState.PRESSES] (a spot takes three presses of a third each; ADR
-## gathering-spots-take-three-presses-each-giving-a-third). Never more than [param max_spots] spots: with fewer places
-## than kinds, the last spot also holds the kinds left over, so nothing is ever left out.
-static func split(recipe: RecipeData, max_spots: int, skip: IngredientData = null) -> Array[Array]:
+## one yield list per spot (a press gives one unit; ADR
+## one-press-gives-one-ingredient-and-a-room-s-spots-share-its-total): one ingredient kind per spot, in the recipe's order,
+## each kind's amount rounded up to a multiple of [constant ROUND_TO] and spread over as many spots as it takes to hold at
+## most [param units_per_spot] each. Never more than [param max_spots] spots, and nothing is ever left out: with too few
+## places the spots hold more, and with fewer places than kinds the last spot also holds the kinds left over.
+static func split(recipe: RecipeData, max_spots: int, skip: IngredientData = null, units_per_spot: int = ROUND_TO) -> Array[Array]:
 	var spots: Array[Array] = []
 	if max_spots <= 0:
 		return spots
@@ -60,13 +64,31 @@ static func split(recipe: RecipeData, max_spots: int, skip: IngredientData = nul
 				break
 		if not merged:
 			kinds.append(part)
+	# Spots per kind: one each, then the places left go one by one to the kind whose spots hold the most.
+	var shares: Array[int] = []
 	for kind: IngredientAmount in kinds:
-		kind.amount = GatherSpotState.round_up_to_sets(kind.amount)
-		if spots.size() < max_spots:
-			var parts: Array[IngredientAmount] = [kind]
+		kind.amount = ceili(kind.amount / float(ROUND_TO)) * ROUND_TO
+		shares.append(1)
+	for place: int in maxi(max_spots - kinds.size(), 0):
+		var fullest: int = -1
+		for k: int in kinds.size():
+			var held: float = kinds[k].amount / float(shares[k])
+			if held > units_per_spot and (fullest < 0 or held > kinds[fullest].amount / float(shares[fullest])):
+				fullest = k
+		if fullest < 0:
+			break
+		shares[fullest] += 1
+	for k: int in kinds.size():
+		if spots.size() >= max_spots:
+			spots[-1].append(kinds[k])
+			continue
+		for n: int in shares[k]:
+			var part := IngredientAmount.new()
+			part.ingredient = kinds[k].ingredient
+			@warning_ignore("integer_division")
+			part.amount = kinds[k].amount * (n + 1) / shares[k] - kinds[k].amount * n / shares[k]
+			var parts: Array[IngredientAmount] = [part]
 			spots.append(parts)
-		else:
-			spots[-1].append(kind)
 	return spots
 
 

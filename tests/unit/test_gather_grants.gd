@@ -58,16 +58,16 @@ func test_the_grant_keeps_its_own_copy_of_the_bundle() -> void:
 	assert_eq(grants.flush()[0].bundle, _bundle(&"flour", 1))
 
 
-func test_the_three_presses_of_one_spot_are_three_grants_all_flushed_once() -> void:
+func test_the_presses_of_one_spot_are_a_grant_each_all_flushed_once() -> void:
 	var grants := GatherGrants.new()
-	var spot := GatherSpotState.new([_amount_of(&"flour", 6)] as Array[IngredientAmount])
+	var spot := GatherSpotState.new([_amount_of(&"flour", 3)] as Array[IngredientAmount])
 	while not spot.is_depleted():
 		grants.press(spot.harvest(), "bush", 0.7)
-	assert_eq(grants.pending_count(), GatherSpotState.PRESSES, "one grant per press")
+	assert_eq(grants.pending_count(), 3, "one grant per press")
 	var total: int = 0
 	for grant: GatherGrants.Grant in grants.flush():
 		total += grant.bundle.get(&"flour", 0)
-	assert_eq(total, 6, "the whole spot, once")
+	assert_eq(total, 3, "the whole spot, once")
 	assert_true(grants.flush().is_empty())
 
 

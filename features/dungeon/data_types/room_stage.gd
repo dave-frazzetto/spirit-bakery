@@ -12,9 +12,13 @@ extends Resource
 @export var fights: Vector2i = Vector2i(4, 4)
 
 @export_group("Props")
-## Gathering spots kept besides the ones that always stay (the entry's and the feature's); fewer if the layout has fewer.
-@export var gather_spots: Vector2i = Vector2i(3, 5)
-## Chance the room has a sacrificial well (it replaces one gathering spot). At most one well per room.
+## Gathering spots in the room in all: one at the entrance, the feature's, the rest on side paths and in dead ends. The
+## well is not counted. Fewer if the layout has fewer places.
+@export var gather_spots: Vector2i = Vector2i(6, 6)
+## Ingredients all the spots of the room give together. Each spot can be used [member GenerationSettings.spot_uses]
+## times and gives one ingredient each time.
+@export var gather_total: Vector2i = Vector2i(10, 10)
+## Chance the room has a sacrificial well (it takes the place of one gathering spot). At most one well per room.
 @export_range(0.0, 1.0, 0.05) var well_chance: float = 0.5
 ## How full the room is dressed with cosmetic props: scales the chance of every cosmetic slot (looks only).
 @export_range(0.0, 3.0, 0.1) var cosmetic_density: float = 1.0

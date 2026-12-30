@@ -97,7 +97,8 @@ static func infos() -> Array[SectionInfo]:
 			[[SectionInfo.Dir.EAST, 0], [SectionInfo.Dir.SOUTH, 0], [SectionInfo.Dir.NORTH, 0], [SectionInfo.Dir.WEST, 0]])
 	entry.has_spawn = true
 	entry.spawn = Vector2(-1, 0)
-	entry.spots.append(slot(-2, 2, false, true))
+	entry.spots.append(slot(-2, 2))
+	entry.spots.append(slot(-2, -2))
 	out.append(entry)
 	var ew: SectionInfo = make("corridor_ew", ["corridor"] as Array[String], Vector2(14, 6),
 			[[SectionInfo.Dir.WEST, 0], [SectionInfo.Dir.EAST, 0]])

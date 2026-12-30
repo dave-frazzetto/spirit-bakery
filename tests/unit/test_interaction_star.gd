@@ -61,7 +61,10 @@ func test_used_up_dungeon_things_lose_their_star() -> void:
 		piece.set_spent(true)
 		assert_false(_star_of(piece).usable)
 	var spot := GatheringSpot.new()
-	spot.yields = [IngredientAmount.new()]
+	var gives := IngredientAmount.new()
+	gives.ingredient = IngredientData.new()
+	gives.amount = 2
+	spot.yields = [gives]
 	add_child_autofree(spot)
 	spot.set_presses_left(1)
 	assert_true(_star_of(spot).usable)

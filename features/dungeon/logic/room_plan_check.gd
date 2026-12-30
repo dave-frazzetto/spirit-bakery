@@ -8,6 +8,10 @@ extends RefCounted
 ## ([RoomLayoutCheck]) on top.
 
 
+## A gathering spot stands at most this far from the spawn, in metres.
+const SPAWN_SPOT_RADIUS := 6.0
+
+
 ## The problems of [param plan]; empty when it is fine.
 static func validate(plan: RoomPlan, recipe: RoomRecipe) -> Array[String]:
 	if recipe == null or recipe.settings == null:
@@ -156,7 +160,7 @@ static func reach_problems(plan: RoomPlan, grid: WalkGrid) -> Array[String]:
 				var spot: Vector2 = p.world(p.info.spots[k].pos)
 				if not grid.reached(spot, 1.6):
 					problems.append("a gathering spot at %s cannot be reached from the spawn" % spot)
-				if spot.distance_to(plan.spawn) <= 6.0:
+				if spot.distance_to(plan.spawn) <= SPAWN_SPOT_RADIUS:
 					near_spawn = true
 		for k: int in p.info.optionals.size():
 			if plan.optional_picks.has(Vector2i(i, k)):
@@ -164,7 +168,7 @@ static func reach_problems(plan: RoomPlan, grid: WalkGrid) -> Array[String]:
 				if not grid.reached(at, 3.0):
 					problems.append("an optional enemy at %s cannot be reached from the spawn" % at)
 	if not near_spawn:
-		problems.append("no gathering spot within 6 m of the spawn")
+		problems.append("no gathering spot within %.0f m of the spawn" % SPAWN_SPOT_RADIUS)
 	return problems
 
 

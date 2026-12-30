@@ -82,7 +82,7 @@ func test_the_gathering_spot_range_limits_what_is_kept() -> void:
 		if plan == null:
 			continue
 		for slot: Vector2i in plan.kept_spots:
-			assert_true(plan.placed[slot.x].info.spots[slot.y].always, "only the spots that always stay")
+			assert_eq(slot.x, 0, "only the one at the entrance, which always stays")
 
 
 func test_the_well_chance_decides_wells() -> void:

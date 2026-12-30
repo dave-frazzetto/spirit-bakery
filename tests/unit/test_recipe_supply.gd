@@ -48,7 +48,7 @@ func test_cheapest_skips_what_cannot_be_baked() -> void:
 	assert_null(RecipeSupply.cheapest(_book([empty])))
 
 
-func test_split_gives_one_kind_per_spot_in_sets_of_three_and_never_leaves_one_out() -> void:
+func test_split_gives_one_kind_per_spot_rounded_up_to_threes_and_never_leaves_one_out() -> void:
 	for needs: Dictionary in [{&"a": 1}, {&"a": 2}, {&"a": 2, &"b": 1}, {&"a": 7, &"b": 1, &"c": 9}]:
 		var recipe: RecipeData = _recipe(&"r", needs)
 		for places: int in [1, 2, 6]:
@@ -57,17 +57,23 @@ func test_split_gives_one_kind_per_spot_in_sets_of_three_and_never_leaves_one_ou
 			for yields: Array in spots:
 				assert_false(yields.is_empty(), "no empty spot")
 				for part: IngredientAmount in yields:
-					assert_eq(part.amount % GatherSpotState.PRESSES, 0, "sets of three")
 					total[part.ingredient.id] = total.get(part.ingredient.id, 0) + part.amount
 			for id: StringName in needs:
-				assert_eq(total.get(id, 0), GatherSpotState.round_up_to_sets(needs[id]),
+				assert_eq(total.get(id, 0), ceili(needs[id] / 3.0) * 3,
 						"%s, %d places: the need rounded up" % [needs, places])
 			assert_eq(total.size(), needs.size(), "nothing else")
 			assert_lte(spots.size(), places)
 			if places >= needs.size():
-				assert_eq(spots.size(), needs.size(), "one spot per kind")
 				for yields: Array in spots:
 					assert_eq(yields.size(), 1, "one kind per spot")
+
+
+func test_split_holds_at_most_three_per_spot_while_there_are_places() -> void:
+	var recipe: RecipeData = _recipe(&"r", {&"a": 7, &"b": 1})
+	var sizes := func(places: int) -> Array:
+		return RecipeSupply.split(recipe, places).map(func(yields: Array) -> int: return (yields[0] as IngredientAmount).amount)
+	assert_eq(sizes.call(6), [3, 3, 3, 3], "as few spots as hold it")
+	assert_eq(sizes.call(3), [4, 5, 3], "too few places: the fullest kind holds more")
 
 
 func test_split_leaves_the_fight_only_ingredient_to_the_guard() -> void:
@@ -130,12 +136,12 @@ func test_a_half_gathered_edge_spot_resumes_with_its_presses_left() -> void:
 	var book: RecipeBook = _book([_recipe(&"r", {&"x": 6})])
 	var world: RoomWorld = _edge(book)
 	var spot: GatheringSpot = world.get_gathering_spots()[0]
-	assert_eq(world.harvest(spot), {&"x": 2} as Dictionary[StringName, int], "a third per press")
+	assert_eq(world.harvest(spot), {&"x": 1} as Dictionary[StringName, int], "one per press")
 	var saved: Dictionary = world.snapshot_state()
 	var resumed: RoomWorld = _edge(book)
 	resumed.restore_state(saved)
-	assert_eq(resumed.get_gathering_spots()[0].get_presses_left(), GatherSpotState.PRESSES - 1)
-	assert_eq(_harvest(resumed), {&"x": 4} as Dictionary[StringName, int], "the two presses left, nothing twice")
+	assert_eq(resumed.get_gathering_spots()[0].get_presses_left(), 2)
+	assert_eq(_harvest(resumed), {&"x": 5} as Dictionary[StringName, int], "the five left of six, nothing twice")
 
 
 func test_a_resumed_edge_room_keeps_gathered_spots_empty_but_not_those_of_a_changed_recipe() -> void:
@@ -149,4 +155,4 @@ func test_a_resumed_edge_room_keeps_gathered_spots_empty_but_not_those_of_a_chan
 	var changed_book: RecipeBook = _book([_recipe(&"new", {&"z": 4})])
 	var changed: RoomWorld = _edge(changed_book)
 	changed.restore_state(saved)
-	assert_eq(_harvest(changed), {&"z": 6} as Dictionary[StringName, int], "the new recipe is there in full, in sets of three")
+	assert_eq(_harvest(changed), {&"z": 6} as Dictionary[StringName, int], "the new recipe is there in full, rounded up to a multiple of three")

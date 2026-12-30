@@ -51,8 +51,12 @@ var door_slots: Dictionary[Vector2i, int] = {}
 var guard_encounters: Dictionary[Vector2i, EncounterData] = {}
 ## (section, optional index) -> the encounter of an optional enemy that stays. Others are removed.
 var optional_picks: Dictionary[Vector2i, EncounterData] = {}
-## (section, spot index) -> kept gathering spots (the others are removed).
+## (section, spot index) -> kept gathering spots, the well's place included (the others are removed).
 var kept_spots: Dictionary[Vector2i, bool] = {}
+## (section, spot index) -> how often a kept gathering spot can be used, one ingredient each time (the well has none).
+var spot_uses: Dictionary[Vector2i, int] = {}
+## How many ingredients the room's table wants from all its spots together.
+var gather_total: int = 0
 ## The gathering spot a sacrificial well replaces, (-1, -1) for no well.
 var well: Vector2i = Vector2i(-1, -1)
 ## (section, cosmetic slot index) -> the prop a slot got; the other cosmetic slots stay empty. Looks, and a
@@ -108,6 +112,19 @@ static func cap_rect(pos: Vector2, dir: int, width: int) -> Rect2:
 			return Rect2(pos.x - thick, pos.y - width * 0.5, thick, width)
 		_:
 			return Rect2(pos.x, pos.y - width * 0.5, thick, width)
+
+
+## Where the gathering spot [param key] (section, spot index) stands, in room coordinates.
+func spot_position(key: Vector2i) -> Vector2:
+	return placed[key.x].world(placed[key.x].info.spots[key.y].pos)
+
+
+## Ingredients of [member gather_total] the room has no spot for (0 in a room with enough places).
+func gather_shortfall() -> int:
+	var given: int = 0
+	for key: Vector2i in spot_uses:
+		given += spot_uses[key]
+	return maxi(gather_total - given, 0)
 
 
 func optional_count() -> int:

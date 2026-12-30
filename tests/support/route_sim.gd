@@ -100,10 +100,10 @@ static func room_enemies(scene: PackedScene) -> Array[Dictionary]:
 	return out
 
 
-## The gathering of a hand-made room, read from its [SceneState]: {spots: gathering spots rolled by depth, supply: the
+## The gathering of a hand-made room, read from its [SceneState]: {spots: the uses of each gathering spot rolled by depth, supply: the
 ## room holds a [RecipeSupplySpots] (the first room: the cheapest recipe's ingredients but Substance, [RecipeSupply])}.
 static func room_gathering(scene: PackedScene) -> Dictionary:
-	var out: Dictionary = {"spots": 0, "supply": false}
+	var out: Dictionary = {"spots": [] as Array[int], "supply": false}
 	if scene == null:
 		return out
 	var key: String = "gather:" + scene.resource_path
@@ -113,6 +113,7 @@ static func room_gathering(scene: PackedScene) -> Dictionary:
 	for n: int in state.get_node_count():
 		var spot: bool = false
 		var rolls: bool = true
+		var uses: int = 1
 		var instance: PackedScene = state.get_node_instance(n)
 		if instance != null and instance.resource_path.get_file().begins_with("gathering_spot"):
 			spot = true
@@ -127,8 +128,10 @@ static func room_gathering(scene: PackedScene) -> Dictionary:
 					spot = true
 			elif prop == &"roll_by_depth":
 				rolls = bool(value)
+			elif prop == &"uses":
+				uses = int(value)
 		if spot and rolls:
-			out["spots"] = int(out["spots"]) + 1
+			(out["spots"] as Array[int]).append(uses)
 	if scene.resource_path != "":
 		_room_cache[key] = out
 	return out
@@ -137,7 +140,7 @@ static func room_gathering(scene: PackedScene) -> Dictionary:
 ## The fights of [param node]: {guards: Dictionary (door slot -> EncounterData; on the final node key 0
 ## is the boss), optionals: Array[EncounterData] (one per optional enemy of the room), well: bool (the room has a
 ## sacrificial well), miniboss: EncounterData (the den's hard fight of a miniboss room, else null), spots: gathering
-## spots rolled by depth (a well's spot not counted), supply: the room holds the first room's recipe supply}. A stitched node's fights are
+## spots rolled by depth, the uses of each (a well's spot not counted), supply: the room holds the first room's recipe supply}. A stitched node's fights are
 ## those of the room the run seed gives it ([RoomPlanner], the room the game would build); a unique room's are read
 ## from its scene, mirroring RoomWorld: guards at a door slot past the node's exits are removed (dead-end doors are
 ## not on any route).
@@ -145,12 +148,12 @@ static func node_fights(node: MapNodeData, run_seed: int) -> Dictionary:
 	var guards: Dictionary = {}
 	var optionals: Array[EncounterData] = []
 	if node == null:
-		return {"guards": guards, "optionals": optionals, "well": false, "miniboss": null, "spots": 0, "supply": false}
+		return {"guards": guards, "optionals": optionals, "well": false, "miniboss": null, "spots": [], "supply": false}
 	if node.recipe != null:
 		var planned: RoomPlanner.Planned = RoomPlanner.plan(node, node.next.size(), run_seed)
 		if planned == null:
 			push_error("RouteSim: no stitched room for %s with run seed %d" % [node.id, run_seed])
-			return {"guards": guards, "optionals": optionals, "well": false, "miniboss": null, "spots": 0, "supply": false}
+			return {"guards": guards, "optionals": optionals, "well": false, "miniboss": null, "spots": [], "supply": false}
 		for key: Vector2i in planned.plan.guard_encounters:
 			guards[planned.plan.door_slots[key]] = planned.plan.guard_encounters[key]
 		if planned.plan.boss_encounter != null:
@@ -161,9 +164,14 @@ static func node_fights(node: MapNodeData, run_seed: int) -> Dictionary:
 		for key: Vector2i in picks:
 			optionals.append(planned.plan.optional_picks[key])
 		var has_well: bool = planned.plan.well.x >= 0
+		var spot_keys: Array[Vector2i] = planned.plan.spot_uses.keys()
+		spot_keys.sort()
+		var uses: Array[int] = []
+		for key: Vector2i in spot_keys:
+			uses.append(planned.plan.spot_uses[key])
 		return {"guards": guards, "optionals": optionals, "well": has_well,
 				"miniboss": planned.plan.miniboss_encounter,
-				"spots": planned.plan.kept_spots.size() - (1 if has_well else 0), "supply": false}
+				"spots": uses, "supply": false}
 	for enemy: Dictionary in room_enemies(node.room):
 		var role: int = int(enemy["role"])
 		var enc: EncounterData = enemy["encounter"]
@@ -180,7 +188,7 @@ static func node_fights(node: MapNodeData, run_seed: int) -> Dictionary:
 				optionals.append(enc)
 	var gather: Dictionary = room_gathering(node.room)
 	return {"guards": guards, "optionals": optionals, "well": false, "miniboss": null,
-			"spots": int(gather["spots"]), "supply": bool(gather["supply"])}
+			"spots": gather["spots"], "supply": bool(gather["supply"])}
 
 
 #endregion
@@ -296,7 +304,7 @@ static func play_run(map: DungeonMapData, run_seed: int, pick: String, optional_
 			run.mark_perk_used(node.id)
 		# Cauldron, altar and shop features are skipped; every room is fought.
 		var fights: Dictionary = node_fights(node, run_seed)
-		var node_entry: Dictionary = {"id": String(node.id), "level": node.level, "spots": int(fights.get("spots", 0)),
+		var node_entry: Dictionary = {"id": String(node.id), "level": node.level, "spots": fights.get("spots", []),
 				"supply": bool(fights.get("supply", false)), "cleared": false}
 		node_log.append(node_entry)
 		var queue: Array[Dictionary] = []

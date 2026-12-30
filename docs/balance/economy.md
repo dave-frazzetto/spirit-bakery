@@ -26,7 +26,7 @@ day by day:
    is new: on a seeded roll, each turn is played by the random bot instead of the greedy one. It is 0 for the route
    sim, so the route sim is unchanged.
 3. **Haul.** Each room the witch cleared gives all its gathering spots. For each spot, `IngredientDrops.roll_spot`
-   rolls one kind and a multiple of 3 units by the room's depth. The room she died in gives half of its spots. The
+   rolls one kind by the room's depth and gives one unit per use (when these numbers were measured: 3, 6 or 9 units). The room she died in gives half of its spots. The
    abyss edge's recipe supply always comes. Each won enemy gives Substance by its role (`IngredientDrops.substance_for`).
    Recipes unlock as in the game: once the pantry covers one pastry.
 4. **Bake plan.** An exhaustive search over the known recipes and the plan's slots (3, plus 1 with the Second Oven).
