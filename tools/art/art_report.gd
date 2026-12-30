@@ -25,8 +25,6 @@ const BIOME_ART: Dictionary[StringName, Array] = {
 	&"inner_walls": ["wall", "walls", true],
 	&"clusters": ["cluster", "clusters", false],
 	&"tall_grass": ["cluster", "clusters", true],
-	&"foreground_left": ["foreground", "foreground", false],
-	&"foreground_top_right": ["foreground", "foreground", false],
 	&"birds_left": ["bird", "birds", false],
 	&"birds_right": ["bird", "birds", false],
 	&"huge_left": ["huge creature", "birds", false],

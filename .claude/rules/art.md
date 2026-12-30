@@ -128,10 +128,9 @@ Everywhere: bone pile, offering bowl, candles, soul flames, glow mushrooms (no m
   faint like shadows in clouds: small birds far away, and now and then one huge, calm, strange creature (long-tailed crane, whale with a wide winding eel's tail)
   that may glide over the platform and the witch. Flat silhouettes in two tones of a muted ramp, no outline, no beak colour,
   never like a bat; never so dark that an enemy, a spot or the witch is hard to see; no huge one in a fight. The fight mist stays, in the biome's fog colour.
-- **Foreground:** close to the camera a few dark, plain shapes (grass, rock, a trunk) cover the screen's corners, never the
-  witch or anything to find. None at the bottom right: the buttons are there.
+- **Nothing in the screen's corners** (owner's choice): no shapes close to the camera. They read as part of the UI.
 - **Fights:** every decoration fades out completely, with its shadow and glow, and comes back afterwards, as do the enemies
-  not in the fight (props, clusters, finds, foreground, spots, edge plants, standing growths, gate icons, campfire and other
+  not in the fight (props, clusters, finds, spots, edge plants, standing growths, gate icons, campfire and other
   room features). Floor, edge, background, low walls, columns, gates, pentagram and flat growths stay.
 - **Infected pieces:** every piece of `pieces.png` has a clean drawing, `_infected_1` (a few red veins, one small growth)
   and `_infected_2` (red over a good part, thick growths, now and then an eye, "The parasite's eye" below): a red layer
@@ -194,7 +193,6 @@ set, and whose it is.
 | Gate, closed and open | 72-76 x 64-68, the caves' open one 96x64 | `assets/art/dungeon/gates/` | its `SceneryArt` |
 | Cluster, edge plant or stone | 12-20 wide, at most 12 high (edge: 14) | `assets/art/dungeon/{clusters,props}/` | its `SceneryArt` |
 | Walk-in find piece | see the report | `assets/art/dungeon/finds/` | its `SceneryArt` |
-| Corner shape | 96-160 x 96-128, shown at 2 screen pixels per pixel | `assets/art/dungeon/foreground/` | its `SceneryArt` |
 | Boss growth | flat mass 128x88, long roots up to 160x48 or 64x128 (cut end = `anchor_px`), standing 32-46 x 28-36 | `assets/art/dungeon/{floor,props}/` | its `SceneryArt` |
 | Bird | 48x28, 4 frames, one drawing per direction | `assets/art/dungeon/birds/` | its `SceneryArt` |
 | Huge flying creature | 288x132, 6 frames, one drawing per direction (a strip stays under 4096 wide) | `assets/art/dungeon/birds/` | its `SceneryArt` |

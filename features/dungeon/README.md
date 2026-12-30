@@ -12,7 +12,7 @@ swaps rooms inside itself and talks to the world only through `RoomWorld`. Decis
 - Scene ids (`SceneRouter.SCENES`): `dungeon`, `prologue`.
 - `run/`: the `DungeonRun` host; it owns `RunState` for the whole run and swaps 3D rooms inside itself.
 - `world/`: `RoomWorld`, enemies, gathering spots, doors, pentagram, centrepieces, walk-in finds and the flat scenery
-  (`FloorDressing`, `FloorEdge`, `InnerWalls`, `GateView`, `EdgeFog`, `ClusterField`, `BiomeAir`, `ForegroundShapes`,
+  (`FloorDressing`, `FloorEdge`, `InnerWalls`, `GateView`, `EdgeFog`, `ClusterField`, `BiomeAir`,
   `BossGloom`, `SceneryLook`).
 - `logic/` (node-free): `RoomRules`, `GatherSpotState`, `RewardGenerator`, `RunState`, `ShopSession`, `RunSave`.
 - `data_types/`: `DungeonBiome` and what it names (`AbyssLook`, `FloorTileSet`, `InnerWallSet`, `GateSet`, `ClusterSet`,
@@ -77,7 +77,7 @@ ADR `the-dungeon-look-is-one-biome-resource-per-depth-drawn-as-flat-unlit-cut-ou
 it is built); the art direction is in `.claude/rules/art.md`.
 
 How a room looks is its **biome** (`DungeonBiome`, `data/dungeon/biomes/{forest,caves,sunlit,boss}.tres`): the abyss look, floor
-tiles and edge, edge fog, low walls and columns, gates, clusters, foreground shapes, birds, brightness. The list is `RoomWorld.biomes`; `logic/DungeonBiomes` picks one from the map node when a room loads: by level (forest
+tiles and edge, edge fog, low walls and columns, gates, clusters, birds, brightness. The list is `RoomWorld.biomes`; `logic/DungeonBiomes` picks one from the map node when a room loads: by level (forest
 1-3, caves 4-5, sunlit 6-7), the final room is the boss room, no node (F6, probes) and the prologue are the forest. It is never
 stored in a plan, a recipe or a save. The low walls and columns are each biome's own (the boss room takes the sunlit depths').
 
@@ -94,7 +94,7 @@ stored in a plan, a recipe or a save. The low walls and columns are each biome's
   eyes to one mesh of quads, a child of it, so they fade, sink and leave with it. `parasite_eyes.gdshader` blinks them by the
   clock, each at its own moment; an open eye shrinks to nothing and costs no pixels. Times: `data/dungeon/scenery/parasite_eye.tres`.
 - **Dressing parts.** Once a room stands, `RoomWorld` hands a `SceneryContext` (biome, seed, floors, walls, doors, spots, enemies,
-  spawn, boss) to `BiomeAir`, `ForegroundShapes`, `ClusterField`, `FloorEdge` and `BossGloom` in `world/`: each has `build(context)`,
+  spawn, boss) to `BiomeAir`, `ClusterField`, `FloorEdge` and `BossGloom` in `world/`: each has `build(context)`,
   `clear()` and a static `warm_up(holder, at, facing)`. They are children of the world, not of the layout.
 - **Clusters** (`ClusterSet`, `logic/ClusterPlan`, `world/ClusterField`): grass, mushrooms, ferns, pebbles and roots at most
   12 px high, in seeded groups (more beside walls and the floor's edge), clear of doors, spawn, spots, enemies, props and
@@ -123,7 +123,7 @@ stored in a plan, a recipe or a save. The low walls and columns are each biome's
   `gather_fx_settings.tres`. Found, the saved room holds `hidden_taken` (optional: `RunSave._room` reads a save without it as not found).
   The gathering report and the sims do not count it. Look at it: `dungeon_scenery_probe.gd "?part=hidden&level=2"` (1-3).
 
-### Fog, birds and corner shapes
+### Fog and birds
 
 - **Forest and caves** lie over the dark abyss: the caves' look is `data/dungeon/abyss_look.tres`, the forest's (prologue and
   edge room too) `data/dungeon/biomes/forest_look.tres`, where more shows: `round_platform` sets red glows along the floor's own
@@ -151,10 +151,6 @@ stored in a plan, a recipe or a save. The low walls and columns are each biome's
   the room at `huge_alpha`; the others fly beside it when an edge is near the witch. A walking witch may outrun one: it
   waits off the screen. Send one by hand: `world.get_air().send_huge(true)`. Cost: one draw call while it flies (about 10
   seconds), up to a third of the screen see-through; its four strips take 3.5 MB of texture memory. No phone was measured.
-- **Corner shapes** (`ForegroundShapes`): one of `foreground_left` (bottom left), `foreground_top_right` and
-  `foreground_top_left` (both hanging) per room, none bottom right (the cauldron button and the touch buttons are there), on a
-  `CanvasLayer` under the vignette and the UI, ignoring the mouse; `foreground_scale` screen pixels per drawn pixel. See-through
-  (`foreground_see_through`) while the witch, an enemy, a spot, a door or a feature is under its drawing; gone in fights.
 
 ## Walk-in finds
 
@@ -436,7 +432,7 @@ formation each enemy group of the map gets, from 3 m south of it and from the ro
 
 Staged fights (`RoomWorld.frame_fight`) fade what is in the way, visually only (collision, monitoring and visibility never change; bystanders are inert anyway because `RoomWorld._step` runs only while exploring):
 
-- **Decorations** leave completely (`decor_alpha` 0, with their shadows, glows and lights) for the whole fight, in every formation: whatever is in the group `fight_decor` (`FightFader.DECOR_GROUP`) under the `RoomWorld`. In it: cosmetic props, the hand-placed billboards of the two unique rooms, `GatheringSpot`, `Centrepiece`, `SacrificialWell`, `WalkInFind`, `ClusterField`, `ForegroundShapes`, the edge plants, the boss's standing growths, a gate's icon. **A new decoration puts its topmost node in the group** (in a scene file: `groups=["fight_decor"]`), its shadow and glow as children. Their collision stays, and formations keep avoiding it (the boxes of walk-in finds and of props, `SolidFoot`, excepted).
+- **Decorations** leave completely (`decor_alpha` 0, with their shadows, glows and lights) for the whole fight, in every formation: whatever is in the group `fight_decor` (`FightFader.DECOR_GROUP`) under the `RoomWorld`. In it: cosmetic props, the hand-placed billboards of the two unique rooms, `GatheringSpot`, `Centrepiece`, `SacrificialWell`, `WalkInFind`, `ClusterField`, the edge plants, the boss's standing growths, a gate's icon. **A new decoration puts its topmost node in the group** (in a scene file: `groups=["fight_decor"]`), its shadow and glow as children. Their collision stays, and formations keep avoiding it (the boxes of walk-in finds and of props, `SolidFoot`, excepted).
 - **Bystander** enemy groups (every visible, undefeated `WorldEnemy` except the fight's own) fade to `bystander_alpha` (0) in every formation, also when nobody moves.
 - **Walls and gates** (a door's gate drawing, any other plain mesh or billboard outside the group) fade to `prop_alpha` only when they hide an actor, and only in a depth fight (the fallback camera is the one of exploring). The drawn low walls and giant columns are not among them: `PillarSight` fades them with a fader of its own, in every formation and while exploring. The floor, the edge and its fog, the `Pentagram` and the boss's flat growths never fade; a door's map icon leaves with the decorations.
 - **Occlusion** (`logic/fight_occlusion.gd`, node-free): a prop is tested in its own local space (oriented box, so a rotated wall is not an inflated world box); a hit counts only when the sight line enters the prop at least the actor's half width plus `occlusion_inflate` before the sample point; flat things (box lower than `occlusion_min_height`) and props an actor stands on or against never block; a prop must hide `occlusion_min_samples` of an actor's nine sample points; a broad phase drops far props. The camera set is the home pose, an approximate push-in pose per enemy and the victory pose (kicks ignored); the props and their boxes are cached per room (`RoomWorld.refresh_fade_cache()` forgets them). It is computed at staging and again after a spawn or death re-frame (depth fights only) (`WorldCombatStage.on_reframed`, which also un-fades walls that stopped blocking; decorations stay away).
@@ -473,7 +469,7 @@ launch and kept in `static` caches; keep new scenery to that:
   `SceneryLook.image_of`;
 - never append a new `PrimitiveMesh` per piece with `SurfaceTool.append_from` (it uploads and reads back): take
   `get_mesh_arrays()` once and stretch copies (`CaveBackdrop`);
-- kept: the floor's tile layers and arrays (`FloorDressing`), the cluster sheets, the foreground masks, the cave's cones,
+- kept: the floor's tile layers and arrays (`FloorDressing`), the cluster sheets, the cave's cones,
   the find library (`FindLibrary.load_default`).
 
 ## Badge sliding (SDD 9, D8)
