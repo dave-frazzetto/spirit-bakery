@@ -58,6 +58,6 @@ func _build() -> void:
 		_mesh.basis = SceneryLook.lean_basis()
 	add_child(_mesh, false, Node.INTERNAL_MODE_BACK)
 	if not Engine.is_editor_hint():
-		var eyes: MeshInstance3D = ParasiteEyes.for_drawing(art, _infection, ParasiteEyes.as_light(_brightness))
+		var eyes: MeshInstance3D = ParasiteEyes.for_drawing(art, _infection, _brightness)
 		if eyes != null:
 			_mesh.add_child(eyes)

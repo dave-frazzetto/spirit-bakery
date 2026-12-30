@@ -105,7 +105,7 @@ func build(context: SceneryContext) -> void:
 		_hanging = _mesh_of("Hanging", hanging, SceneryLook.flat_material)
 		add_child(_hanging)
 		SceneryLook.set_brightness(_hanging, context.floor_brightness())
-		var eyes: MeshInstance3D = _eyes_of(hanging, ParasiteEyes.as_light(context.floor_brightness()))
+		var eyes: MeshInstance3D = _eyes_of(hanging, context.floor_brightness())
 		if eyes != null:
 			_hanging.add_child(eyes)
 	var spots: PackedVector2Array = _rim_spots(context, tiles, runs, rng)

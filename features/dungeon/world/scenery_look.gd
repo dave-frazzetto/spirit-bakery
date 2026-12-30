@@ -44,7 +44,7 @@ static func show_on(billboard: PlaceholderBillboard, art: SceneryArt) -> void:
 	billboard.block_size = art.size_metres()
 	var infection: int = billboard.get_meta(INFECTION_META, InfectionPick.CLEAN)
 	billboard.texture = art.texture_at(infection)
-	billboard.lay_over(ParasiteEyes.for_drawing(art, infection, ParasiteEyes.as_light(billboard.get_brightness())))
+	billboard.lay_over(ParasiteEyes.for_drawing(art, infection, billboard.get_brightness()))
 
 
 ## Gives every prop under [param node] that shows a [SceneryArt] (built parts too) its share of the parasite at the

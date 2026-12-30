@@ -5,9 +5,6 @@ render_mode cull_disabled, unshaded;
 // closed; UV is on the halfway one. UV2: x = the eye's own number (0..1), y = brightness. COLOR: the drawing's shade.
 // A half faded drawing does not blink: its own open eye fades with it.
 
-#include "res://features/dungeon/world/gloom.gdshaderinc"
-uniform vec3 gloom_tint = vec3(1.0);
-
 uniform sampler2D sheet : source_color, filter_nearest, repeat_disable;
 uniform float blink_seconds = 0.25;
 uniform float closed_share = 0.4;
@@ -16,8 +13,10 @@ uniform float fade = 1.0;
 // Turned to the screen about the node's place, like a giant column (BILLBOARD_ENABLED).
 uniform bool turned = false;
 
+// Metres an eye's depth lies before its drawing: less than two neighbouring wall pieces are apart.
+const float BEFORE = 0.004;
+
 varying vec3 v_shade;
-varying vec2 v_world;
 
 float by_chance(float n) {
 	return fract(sin(n) * 43758.5453);
@@ -40,11 +39,16 @@ void vertex() {
 	} else if (abs(along - 0.5) < closed_share * 0.5) {
 		UV.x += 1.0 / 3.0;
 	}
-	v_shade = to_linear(COLOR.rgb) * UV2.y;
-	v_world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
+	// Both are colours, as on the StandardMaterial3D or the sprite below: linear only where the renderer works so.
+	v_shade = OUTPUT_IS_SRGB ? COLOR.rgb * UV2.y : to_linear(COLOR.rgb) * to_linear(vec3(UV2.y));
 	if (turned) {
 		MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0], INV_VIEW_MATRIX[1], INV_VIEW_MATRIX[2], MODEL_MATRIX[3]);
 	}
+	// Only the depth comes nearer: an eye moved in space would slip against its drawing and bare a row of the open one.
+	vec4 at = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
+	vec4 nearer = PROJECTION_MATRIX * (at + vec4(0.0, 0.0, BEFORE, 0.0));
+	POSITION = PROJECTION_MATRIX * at;
+	POSITION.z = nearer.z / nearer.w * POSITION.w;
 }
 
 void fragment() {
@@ -52,5 +56,5 @@ void fragment() {
 	if (tex.a < 0.5) {
 		discard;
 	}
-	ALBEDO = tex.rgb * v_shade * mix(vec3(1.0), gloom_tint, gloom_level(v_world));
+	ALBEDO = tex.rgb * v_shade;
 }

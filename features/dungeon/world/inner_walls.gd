@@ -401,7 +401,7 @@ func _finish_mesh(node_name: String, pieces: Array, lean: Basis, unit: Unit) -> 
 		ordered.sort_custom(func(a: _Piece, b: _Piece) -> bool: return a.at.z < b.at.z)
 	var box := AABB()
 	var eyes := ParasiteEyes.new()
-	var light: float = ParasiteEyes.as_light(_context.wall_brightness()) if _context != null else 1.0
+	var light: float = _context.wall_brightness() if _context != null else 1.0
 	for piece: _Piece in ordered:
 		var texture: Texture2D = SceneryLook.texture_of(piece.art, piece.infection)
 		var size: Vector2i = Vector2i(texture.get_size())

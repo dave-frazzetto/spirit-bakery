@@ -2,7 +2,7 @@ class_name ParasiteEyes
 extends RefCounted
 ## Makes the eyes on infected drawings blink ([member SceneryArt.eyes], ADR
 ## `the-parasite-has-one-eye-in-three-sizes-that-blinks-from-the-sides`). The open eye is part of the drawing; this lays the
-## halfway and closed one over it, a hair nearer to the camera. All eyes of one mesh of scenery are one mesh, a child of it,
+## halfway and closed one over it, on the very same pixels of the screen, only its depth a hair nearer. All eyes of one mesh of scenery are one mesh, a child of it,
 ## so they stand, fade and leave with it; the shader does the blinking, nothing runs per frame. Use: [method add] each
 ## drawing, then [method finish]; or [method for_drawing] for a drawing that is a node of its own.
 
@@ -12,10 +12,8 @@ const CELL := 17
 const SHEET := 51.0
 ## Width of each size of eye, in pixels.
 const SIZES: PackedInt32Array = [9, 13, 17]
-## Metres an eye lies before its drawing: less than two neighbouring wall pieces are apart.
-const BEFORE := 0.004
 ## Pulls every corner this many pixels inside its eye.
-const UV_INSET := 0.02
+const UV_INSET := 0.002
 const NODE_NAME := &"ParasiteEyes"
 ## Meta of the mesh: where on the ground each eye's drawing stands (PackedVector2Array), for [BossGloom].
 const PLACES_META := &"stands_at"
@@ -32,8 +30,8 @@ var _places := PackedVector2Array()
 
 ## Adds the eyes of [param art] at [param infection]. [param corner] is where the upper left corner of [param shown] (the
 ## part of the drawing that is drawn, in its pixels) is, [param right] and [param down] how far one pixel reaches. An eye
-## partly outside [param shown] is cut like its drawing. [param shade] and [param brightness] are the drawing's: the first a
-## colour, the second as light. [param stands_at] is the drawing's place on the ground.
+## partly outside [param shown] is cut like its drawing. [param shade] and [param brightness] are the drawing's
+## vertex colour and its material's ([method SceneryLook.set_brightness]). [param stands_at] is the drawing's place on the ground.
 func add(art: SceneryArt, infection: int, corner: Vector3, right: Vector3, down: Vector3, shown: Rect2, shade: Color,
 		brightness: float, stands_at: Vector2) -> void:
 	for eye: Vector3i in art.eyes_at(infection):
@@ -42,14 +40,13 @@ func add(art: SceneryArt, infection: int, corner: Vector3, right: Vector3, down:
 		var part: Rect2 = whole.intersection(shown)
 		if not part.has_area():
 			continue
-		var toward: Vector3 = right.cross(-down).normalized() * BEFORE
 		var cell: Vector2 = Vector2(1, eye.z) * CELL + Vector2.ONE * ((CELL - size) / 2)
 		var number: float = float(posmod(hash([corner.snappedf(0.01), eye]), 1000)) / 1000.0
 		_places.append(stands_at)
 		for share: Vector2 in [Vector2.ZERO, Vector2.RIGHT, Vector2.ONE, Vector2.ZERO, Vector2.ONE, Vector2.DOWN]:
 			var at: Vector2 = part.position + part.size * share
 			var out: Vector2 = at - shown.position
-			_points.append(corner + right * out.x + down * out.y + toward)
+			_points.append(corner + right * out.x + down * out.y)
 			_uvs.append((cell + at - whole.position + (Vector2.ONE - share * 2.0) * UV_INSET) / SHEET)
 			_more.append(Vector2(number, brightness))
 			_colors.append(shade)
@@ -86,11 +83,6 @@ static func for_drawing(art: SceneryArt, infection: int, brightness: float) -> M
 	eyes.add(art, infection, Vector3(-size.x * 0.5, size.y, 0.0) * pixel, Vector3.RIGHT * pixel, Vector3.DOWN * pixel,
 			Rect2(Vector2.ZERO, size), Color.WHITE, brightness, Vector2.ZERO)
 	return eyes.finish()
-
-
-## What a drawing's colours are multiplied by as light when its material or sprite carries [param value] as a colour.
-static func as_light(value: float) -> float:
-	return Color(value, value, value).srgb_to_linear().r
 
 
 ## The two shared materials: for upright drawings and for turned ones.

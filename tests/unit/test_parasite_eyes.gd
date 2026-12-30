@@ -129,9 +129,8 @@ func test_an_eye_lies_on_its_pixels() -> void:
 	var eyes: MeshInstance3D = autofree(ParasiteEyes.for_drawing(_art(Vector3i(20, 10, 0)), InfectionPick.HEAVY, 1.0))
 	# 9 pixels round the middle of pixel (20, 10) of a drawing standing on its middle.
 	var box: AABB = _box(eyes)
-	assert_almost_eq(box.position * 32.0, Vector3(-4, 15, box.position.z * 32.0), Vector3.ONE * 0.001)
+	assert_almost_eq(box.position * 32.0, Vector3(-4, 15, 0), Vector3.ONE * 0.001)
 	assert_almost_eq(box.size * 32.0, Vector3(9, 9, 0), Vector3.ONE * 0.001)
-	assert_gt(box.position.z, 0.0, "before the drawing")
 
 
 func test_a_sunk_drawing_cuts_its_eye() -> void:
