@@ -22,6 +22,12 @@ func set_patience(ratio: float, mark: PatienceClock.Mark) -> void:
 	_clock.mark = mark
 
 
+## Shows the item as sold out: greyed, "x0".
+func set_sold_out() -> void:
+	_icon.set_item(_icon.item, 0)
+	_icon.modulate = Color(0.6, 0.6, 0.6)
+
+
 func item_name() -> String:
 	return _icon.display_name() if is_node_ready() else ""
 

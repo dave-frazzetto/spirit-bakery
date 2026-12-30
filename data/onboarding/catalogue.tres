@@ -121,13 +121,19 @@ owner_paths = Array[String](["res://features/pastry_time/", "res://core/data_typ
 [sub_resource type="Resource" id="m_cafe_serving"]
 script = ExtResource("2")
 id = &"cafe_serving"
-summary = "The witch opens the shop at its sign for a two-minute shift (the corner clock); guests order in bubbles with patience clocks; with two hands she takes pastries from the counter trays and drinks and hands a table everything it asked for (a wrong item is never served); a jinxed pastry (its own tray) makes the guest hate it (leaves unpaid) or love it (pays double)."
+summary = "The witch opens the shop at its sign for a two-minute shift (the corner clock); one guest per chair sits, all at once, and a freed chair stays free; seated guests pay 50% more for a pastry and order in bubbles with patience clocks; with two hands she takes pastries from the counter trays and drinks and hands a table everything it asked for (a wrong item is never served); a jinxed pastry (its own tray) makes the guest hate it (leaves unpaid) or love it (pays double)."
 owner_paths = Array[String](["res://features/shop_front/logic/cafe_session.gd", "res://features/shop_front/logic/cafe_bridge.gd", "res://features/shop_front/shop_front.gd", "res://features/shop_front/world/counter_trays.gd", "res://features/shop_front/ui/shift_clock.gd", "res://data/bakery/bakery_settings.tres"])
+
+[sub_resource type="Resource" id="m_cafe_counter"]
+script = ExtResource("2")
+id = &"cafe_counter"
+summary = "Guests without a chair buy at the counter: the witch's familiar stands there during the shift and sells each of them one pastry at the normal price by himself, never a jinxed one nor one a seated guest asked for; no drinks and no popularity there."
+owner_paths = Array[String](["res://features/shop_front/logic/cafe_session.gd", "res://features/shop_front/shop_front.gd", "res://data/bakery/bakery_settings.tres"])
 
 [sub_resource type="Resource" id="m_popularity"]
 script = ExtResource("2")
 id = &"popularity"
-summary = "Served guests raise the shop's popularity; a bubble whose patience runs out (or a hated jinxed pastry) lowers it; popularity scales how many guests come and how fast."
+summary = "Guests served at the tables raise the shop's popularity (the counter never moves it); a bubble whose patience runs out (or a hated jinxed pastry) lowers it; popularity scales how many guests come and how fast the counter's ones follow each other."
 owner_paths = Array[String](["res://core/day/popularity.gd", "res://features/shop_front/logic/cafe_session.gd", "res://data/bakery/bakery_settings.tres"])
 
 [sub_resource type="Resource" id="m_espresso"]
@@ -312,5 +318,5 @@ owner_paths = Array[String](["res://core/ui/sleep_idle_ring.gd", "res://core/day
 
 [resource]
 script = ExtResource("1")
-mechanics = Array[ExtResource("2")]([SubResource("m_sequences"), SubResource("m_moonlight_meter"), SubResource("m_spend_cards"), SubResource("m_sacrifice"), SubResource("m_aim"), SubResource("m_expedition"), SubResource("m_gathering"), SubResource("m_ingredient_discovery"), SubResource("m_bones"), SubResource("m_obi_level_offers"), SubResource("m_sacrificial_wells"), SubResource("m_campfire"), SubResource("m_cauldron_merge"), SubResource("m_bone_shop"), SubResource("m_defeat_home"), SubResource("m_abandon_home"), SubResource("m_day_cycle"), SubResource("m_bake_plan"), SubResource("m_pastry_time"), SubResource("m_cafe_serving"), SubResource("m_popularity"), SubResource("m_espresso"), SubResource("m_milk"), SubResource("m_going_to_sleep"), SubResource("m_book_familiars"), SubResource("m_book_upgrades"), SubResource("m_book_hexes")])
+mechanics = Array[ExtResource("2")]([SubResource("m_sequences"), SubResource("m_moonlight_meter"), SubResource("m_spend_cards"), SubResource("m_sacrifice"), SubResource("m_aim"), SubResource("m_expedition"), SubResource("m_gathering"), SubResource("m_ingredient_discovery"), SubResource("m_bones"), SubResource("m_obi_level_offers"), SubResource("m_sacrificial_wells"), SubResource("m_campfire"), SubResource("m_cauldron_merge"), SubResource("m_bone_shop"), SubResource("m_defeat_home"), SubResource("m_abandon_home"), SubResource("m_day_cycle"), SubResource("m_bake_plan"), SubResource("m_pastry_time"), SubResource("m_cafe_serving"), SubResource("m_cafe_counter"), SubResource("m_popularity"), SubResource("m_espresso"), SubResource("m_milk"), SubResource("m_going_to_sleep"), SubResource("m_book_familiars"), SubResource("m_book_upgrades"), SubResource("m_book_hexes")])
 onboardings = Array[ExtResource("3")]([SubResource("o_moonlight_reveal"), SubResource("o_moonlight_first_offer"), SubResource("o_moonlight_meter_tooltip"), SubResource("o_keyword_glossary"), SubResource("o_sacrifice_hints"), SubResource("o_level_reveal_first"), SubResource("o_ingredient_reveal"), SubResource("o_empty_book_note"), SubResource("o_recipe_appearance"), SubResource("o_cauldron_glow_after_defeat"), SubResource("o_cauldron_glow_after_abandon"), SubResource("o_shop_door_glow"), SubResource("o_sleep_moon_ring"), SubResource("o_book_tab_familiars"), SubResource("o_book_tab_upgrades"), SubResource("o_book_tab_hexes"), SubResource("o_espresso_tour"), SubResource("o_milk_tour"), SubResource("o_cauldron_instructions")])

@@ -10,6 +10,10 @@ and enemies are not changed here. ADR: `the-bakery-economy-is-tuned-by-a-day-by-
 > Time became the two gauge bake with no bonus pastries (SDD 14). "Results" was re-run on 2026-12-25 on the game with
 > both; no price, amount or other tuned value changed then.
 
+> Since 2026-12-30 only one guest per chair sits and the familiar sells to the others at the counter (ADR
+> `guests-without-a-chair-buy-at-the-counter-from-the-familiar`). The sim plays it, but nothing was retuned and
+> "Results" was not re-run: it still shows the cafe where a freed chair was taken again.
+
 ## The sim
 
 `tests/support/economy_sim.gd` (`EconomySim`) and its runner `tests/support/run_economy_sim.gd`. A campaign is one
@@ -41,6 +45,7 @@ day by day:
    - walking is measured on the shop's real distances (counter, machine, sink and chairs), at 5.5 m/s with a 1.35
      detour factor;
    - with the Espresso Machine it brews drinks, taking `brew_seconds` per drink;
+   - the counter needs no bot: `CafeSession` serves its guests itself, and the bake plan counts one pastry for each;
    - a jinxed pastry is served only when nothing else fits. It is hated 70% of the time and loved 30% (double price).
    Popularity, Obols and the failed bubbles come from the session's own events.
 7. **Sleep.** Unsold pastries go to the compost.
