@@ -159,8 +159,8 @@ func _huge_crane(c: Canvas, frame: int, way: int) -> void:
 					y + 2.0 + spread * pow(along, 0.8) + sin(turn - along * 4.2 + i * 0.5) * 7.0 * along))
 		tail = Canvas.join(tail, _band(c, way, path, [4.0, 3.0, 2.4, 2.0, 3.4, 0.6]))
 	_shade(c, tail, HUGE_TONES, 1)
-	var far: PackedByteArray = _wing(c, way, Vector2(256, y - 4), Vector2(206, y - 4), Vector2(238, y - 40 - beat * 3),
-			Vector2(192, 12 - beat * 9), 6, 30.0)
+	var far: PackedByteArray = _wing(c, way, Vector2(256, y - 4), Vector2(206, y - 4), Vector2(238, y - 36 - beat * 8),
+			Vector2(192, 27 - beat * 22), 6, 30.0)
 	_shade(c, far, HUGE_TONES, 2)
 	var body: PackedByteArray = _band(c, way, [Vector2(180, y + 2), Vector2(212, y), Vector2(244, y), Vector2(274, y - 3),
 			Vector2(300, y - 11), Vector2(326, y - 13), Vector2(346, y - 7)], [3.0, 12.0, 15.0, 8.5, 5.0, 4.2, 4.6])
@@ -168,12 +168,13 @@ func _huge_crane(c: Canvas, frame: int, way: int) -> void:
 			_band(c, way, [Vector2(350, y - 6), Vector2(364, y - 3), Vector2(380, y + 1)], [4.0, 2.6, 0.7]))
 	var crest: PackedByteArray = _band(c, way, [Vector2(346, y - 9), Vector2(334, y - 17), Vector2(318, y - 19 + beat * 2)],
 			[2.0, 1.5, 0.6])
-	var near: PackedByteArray = _wing(c, way, Vector2(256, y + 5), Vector2(200, y + 5), Vector2(232, y + 44 - beat * 5),
-			Vector2(176, 160 - beat * 9), 7, 33.0)
+	var near: PackedByteArray = _wing(c, way, Vector2(256, y + 5), Vector2(200, y + 5), Vector2(232, y + 38 - beat * 9),
+			Vector2(176, 144 - beat * 22), 7, 33.0)
 	_shade(c, Canvas.join(Canvas.join(body, near), Canvas.join(head, crest)), HUGE_TONES, 2)
 
 
-## A whale of the air: a long calm body, fins like wings, streamers under the jaw and a row of pale spots along its back.
+## A whale of the air: fins like wings, streamers under the jaw, pale spots along its back, and no fluke: the body runs out
+## into a long winding tail, wide and soft like an eel's (owner's choice).
 func _huge_whale(c: Canvas, frame: int, way: int) -> void:
 	c.grounded = false
 	_scale = HUGE.x / HUGE_PLAN.x
@@ -181,27 +182,26 @@ func _huge_whale(c: Canvas, frame: int, way: int) -> void:
 	var beat: float = sin(turn)
 	var y: float = 86.0
 	var spine := PackedVector2Array()
-	for x: float in [44.0, 84.0, 128.0, 178.0, 232.0, 288.0, 340.0]:
-		spine.append(Vector2(x, y + sin(turn - (340.0 - x) / 90.0) * 10.0 * pow((340.0 - x) / 300.0, 1.3)))
-	var root: Vector2 = spine[0]
-	var sway: float = sin(turn - 3.6) * 5.0
-	# The far fin and the far half of the tail first: they lie behind the body.
-	var far: PackedByteArray = _fin(c, way, Vector2(284, y - 20), Vector2(196, 16 - beat * 6), 34.0)
+	for x: float in [14.0, 46.0, 80.0, 114.0, 148.0, 184.0, 222.0, 260.0, 302.0, 346.0]:
+		var back: float = (346.0 - x) / 332.0
+		spine.append(Vector2(x, y + sin(turn - back * 6.0) * 27.0 * pow(back, 1.25)))
+	var far: PackedByteArray = _fin(c, way, Vector2(292, y - 20), Vector2(210, 16 - beat * 6), 34.0)
 	_shade(c, far, HUGE_TONES, 2)
-	var body: PackedByteArray = _band(c, way, spine, [4.0, 7.0, 13.0, 23.0, 31.0, 32.0, 21.0])
-	var flukes: PackedByteArray = Canvas.join(_fluke(c, way, root, Vector2(8, root.y - 34 + sway)),
-			_fluke(c, way, root, Vector2(5, root.y + 34 + sway)))
+	var thick: PackedFloat32Array = [2.0, 13.0, 18.0, 17.0, 15.5, 17.0, 24.0, 31.0, 32.0, 21.0]
+	var body: PackedByteArray = _band(c, way, spine, thick)
 	var streamers: PackedByteArray = c.nothing()
 	for i: int in 3:
-		var from := Vector2(338.0 - i * 13.0, y + 17.0 + i * 5.0)
+		var from := Vector2(344.0 - i * 13.0, y + 17.0 + i * 5.0)
 		var wave: float = sin(turn + i * 0.9) * 5.0
 		streamers = Canvas.join(streamers, _band(c, way, [from, from + Vector2(-14, 15), from + Vector2(-32, 21 + wave),
 				from + Vector2(-54, 25 - wave)], [2.6, 2.0, 1.5, 0.5]))
-	var near: PackedByteArray = _fin(c, way, Vector2(274, y + 20), Vector2(168, 163 - beat * 7), 40.0)
-	_shade(c, Canvas.join(Canvas.join(body, flukes), Canvas.join(near, streamers)), HUGE_TONES, 2)
+	var near: PackedByteArray = _fin(c, way, Vector2(282, y + 20), Vector2(182, 163 - beat * 7), 40.0)
+	_shade(c, Canvas.join(body, Canvas.join(near, streamers)), HUGE_TONES, 2)
+	# The core shows as a pale line in the fin.
+	c.patch(_band(c, way, spine.slice(0, 6), [0.6, 1.2, 1.5, 1.5, 1.2, 0.6]), HUGE_TONES[1])
 	for i: int in 7:
-		var on: Vector2 = spine[2].lerp(spine[5], i / 6.0)
-		on.y -= 7.0 + 5.0 * sin(PI * i / 6.0)
+		var on: Vector2 = spine[5].lerp(spine[8], i / 6.0)
+		on.y = lerpf(on.y, y, 0.5) - 8.0 - 5.0 * sin(PI * i / 6.0)
 		c.patch(_oval(c, way, on, Vector2(3.4, 2.2) * (0.7 + 0.4 * sin(PI * i / 6.0))), HUGE_TONES[1])
 
 
@@ -210,10 +210,4 @@ func _fin(c: Canvas, way: int, shoulder: Vector2, tip: Vector2, width: float) ->
 	var front: PackedVector2Array = Canvas.curve([shoulder, shoulder.lerp(tip, 0.35) + Vector2(9, 0), shoulder.lerp(tip, 0.72) + Vector2(7, 0), tip])
 	var back: PackedVector2Array = Canvas.curve([tip, shoulder.lerp(tip, 0.65) + Vector2(-14, 0),
 			shoulder.lerp(tip, 0.3) + Vector2(-width * 0.62, 0), shoulder - Vector2(width, 0)])
-	return c.polygon(_turned(c, way, front + back))
-
-
-func _fluke(c: Canvas, way: int, root: Vector2, tip: Vector2) -> PackedByteArray:
-	var front: PackedVector2Array = Canvas.curve([root + Vector2(8, 0), root.lerp(tip, 0.5) + Vector2(7, 0), tip])
-	var back: PackedVector2Array = Canvas.curve([tip, root.lerp(tip, 0.45) + Vector2(-4, 0), root - Vector2(6, 0)])
 	return c.polygon(_turned(c, way, front + back))

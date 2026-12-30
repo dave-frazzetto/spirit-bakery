@@ -43,3 +43,5 @@ bird_alpha = 0.25
 huge_left = Array[ExtResource("art")]([ExtResource("sunlit_huge_crane_left"), ExtResource("sunlit_huge_whale_left")])
 huge_right = Array[ExtResource("art")]([ExtResource("sunlit_huge_crane_right"), ExtResource("sunlit_huge_whale_right")])
 huge_every_seconds = 60.0
+huge_alpha = 0.28
+huge_fps = 2.5

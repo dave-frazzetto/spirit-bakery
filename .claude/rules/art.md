@@ -125,7 +125,7 @@ Everywhere: bone pile, offering bowl, candles, soul flames, glow mushrooms (no m
   forest shows a little more of it: many red glows in the pit round the platform, past the edge fog, with rocks dark against
   them. Vague shapes, never clear; the platform stays the brightest thing and no red lies over it. The
   sunlit depths wrap it in pale bright fog, so at most a vague shape shows. Flying creatures only there, all of them
-  faint like shadows in clouds: small birds far away, and now and then one huge, calm, strange creature (long-tailed crane, whale)
+  faint like shadows in clouds: small birds far away, and now and then one huge, calm, strange creature (long-tailed crane, whale with a wide winding eel's tail)
   that may glide over the platform and the witch. Flat silhouettes in two tones of a muted ramp, no outline, no beak colour,
   never like a bat; never so dark that an enemy, a spot or the witch is hard to see; no huge one in a fight. The fight mist stays, in the biome's fog colour.
 - **Foreground:** close to the camera a few dark, plain shapes (grass, rock, a trunk) cover the screen's corners, never the
