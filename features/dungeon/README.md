@@ -125,9 +125,15 @@ stored in a plan, a recipe or a save. The low walls and columns are each biome's
   too). The fight mist and the depth fog stay pale: darkened they stand as hard boxes. Characters and decoration are
   never darkened. Beating him pulls the dark back over `lift_seconds`; a resumed room with him beaten is light at once
   (from the saved defeated list). Look at it: `dungeon_scenery_probe.gd "?part=boss"` and `"?part=biomes&level=7"`.
-- **Birds** (`BiomeAir`, sunlit depths only): `bird_*` fields of the biome. Two in three glide below the floor round the
-  witch, the third beyond the room's far side. They are background (faint, tinted to the fog by `bird_fog_tint`) and stay
-  in a fight.
+- **Small birds** (`BiomeAir`, sunlit depths only): `bird_*` fields of the biome. Two in three glide deep below the floor
+  round the witch, the third beyond the room's far side. Faint (`bird_alpha`, `bird_fog_tint`) and far away: they go along
+  with only part of her walk (`bird_follow`), so they lag behind her less than the platform does. They stay in a fight.
+- **Huge creatures** (`BiomeAir`, `huge_*` fields): one at a time, every `huge_every_seconds` of exploring on average (60; from
+  40% to 160% of it, `huge_spread`). `logic/FlyoverPlan` keeps the time across rooms and stops it in fights; one under way when
+  a fight starts fades out in `huge_fade_seconds`. `huge_over_share` of them glide over the platform, drawn over everything in
+  the room at `huge_alpha`; the others fly beside it when an edge is near the witch. A walking witch may outrun one: it
+  waits off the screen. Send one by hand: `world.get_air().send_huge(true)`. Cost: one draw call while it flies (about 10
+  seconds), up to a third of the screen see-through; its four strips take 3.5 MB of texture memory. No phone was measured.
 - **Corner shapes** (`ForegroundShapes`): one of `foreground_left` (bottom left), `foreground_top_right` and
   `foreground_top_left` (both hanging) per room, none bottom right (the cauldron button and the touch buttons are there), on a
   `CanvasLayer` under the vignette and the UI, ignoring the mouse; `foreground_scale` screen pixels per drawn pixel. See-through

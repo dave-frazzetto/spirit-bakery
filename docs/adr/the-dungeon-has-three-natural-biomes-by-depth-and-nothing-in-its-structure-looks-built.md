@@ -30,7 +30,8 @@ wants the direction of Cult of the Lamb (flat drawings, dense scenery) and a dun
   a look for a whole room; the room sections stay shared.
 - **The background stays the 3D abyss:** nothing painted and no flat silhouettes. Caves keep it as it is; the forest shows
   more red glows with rocks dark against them (owner, 2026-12-30: it was almost all dark); the
-  sunlit depths wrap it in pale bright fog, with faint birds gliding through, the only biome with birds. The fight mist
+  sunlit depths wrap it in pale bright fog, with faint birds gliding through and now and then the shadow of a
+  huge creature (owner, 2026-12-30), the only biome with either. The fight mist
   takes the biome's fog colour.
 - **The boss room is the sunlit depths taken over by the parasite:** pale fog on the lit side, the dark abyss closing in
   round the boss. When the boss is beaten the dark pulls back and the pale fog returns.

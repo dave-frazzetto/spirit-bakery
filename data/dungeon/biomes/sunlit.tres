@@ -10,6 +10,10 @@
 [ext_resource type="Resource" path="res://data/dungeon/scenery/sunlit/sunlit_bird_longtail_left.tres" id="sunlit_bird_longtail_left"]
 [ext_resource type="Resource" path="res://data/dungeon/scenery/sunlit/sunlit_bird_crane_right.tres" id="sunlit_bird_crane_right"]
 [ext_resource type="Resource" path="res://data/dungeon/scenery/sunlit/sunlit_bird_longtail_right.tres" id="sunlit_bird_longtail_right"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/sunlit/sunlit_huge_crane_left.tres" id="sunlit_huge_crane_left"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/sunlit/sunlit_huge_whale_left.tres" id="sunlit_huge_whale_left"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/sunlit/sunlit_huge_crane_right.tres" id="sunlit_huge_crane_right"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/sunlit/sunlit_huge_whale_right.tres" id="sunlit_huge_whale_right"]
 [ext_resource type="Resource" path="res://data/dungeon/scenery/sunlit/sunlit_foreground_left_1.tres" id="sunlit_foreground_left_1"]
 [ext_resource type="Resource" path="res://data/dungeon/scenery/sunlit/sunlit_foreground_left_2.tres" id="sunlit_foreground_left_2"]
 [ext_resource type="Resource" path="res://data/dungeon/scenery/sunlit/sunlit_foreground_right_1.tres" id="sunlit_foreground_right_1"]
@@ -34,5 +38,10 @@ birds_left = Array[ExtResource("art")]([ExtResource("sunlit_bird_crane_left"), E
 birds_right = Array[ExtResource("art")]([ExtResource("sunlit_bird_crane_right"), ExtResource("sunlit_bird_longtail_right")])
 foreground_left = Array[ExtResource("art")]([ExtResource("sunlit_foreground_left_1"), ExtResource("sunlit_foreground_left_2")])
 foreground_top_right = Array[ExtResource("art")]([ExtResource("sunlit_foreground_right_1"), ExtResource("sunlit_foreground_right_2")])
-bird_count = 6
-bird_alpha = 0.4
+bird_count = 9
+bird_alpha = 0.25
+huge_left = Array[ExtResource("art")]([ExtResource("sunlit_huge_crane_left"), ExtResource("sunlit_huge_whale_left")])
+huge_right = Array[ExtResource("art")]([ExtResource("sunlit_huge_crane_right"), ExtResource("sunlit_huge_whale_right")])
+huge_every_seconds = 60.0
+huge_alpha = 0.28
+huge_fps = 2.5

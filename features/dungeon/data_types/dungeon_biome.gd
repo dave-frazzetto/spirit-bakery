@@ -16,20 +16,43 @@ extends Resource
 @export_group("Abyss")
 ## The 3D abyss round the room: light, fog and void colour, cliffs and rock, bloom, vignette. Never empty.
 @export var look: AbyssLook
-## Birds gliding through the fog ([BiomeAir]), strips of frames. Each direction is its own drawing, never mirrored.
+
+@export_group("Flying creatures")
+## Small birds far away in the fog ([BiomeAir]), strips of frames. Each direction is its own drawing, never mirrored.
 @export var birds_left: Array[SceneryArt] = []
 @export var birds_right: Array[SceneryArt] = []
 ## How many birds fly round a room (0 = none).
 @export_range(0, 12) var bird_count: int = 0
-## How much of a bird shows through the fog (1 = as drawn).
-@export_range(0.0, 1.0, 0.01) var bird_alpha: float = 0.55
-## How far the birds' colours are pulled towards the fog's ([member AbyssLook.void_color]): 0 = as drawn.
+## How much of a bird shows (1 = as drawn): only a shadow in the fog.
+@export_range(0.0, 1.0, 0.01) var bird_alpha: float = 0.25
+## How far the colours of birds and huge creatures are pulled towards the fog's ([member AbyssLook.void_color]): 0 = as drawn.
 @export_range(0.0, 1.0, 0.05) var bird_fog_tint: float = 0.8
 ## The slowest and the fastest a bird glides, in metres per second.
 @export var bird_speed: Vector2 = Vector2(1.0, 2.0)
+## How much of the witch's walk the birds go along with: 0 = they stay where they are in the room, 1 = they never fall
+## behind on the screen. In between they slide by more slowly than the platform, as far things do.
+@export_range(0.0, 1.0, 0.05) var bird_follow: float = 0.6
 ## Frames in a bird's strip, and how many of them show per second.
 @export_range(1, 16) var bird_frames: int = 4
 @export_range(0.0, 24.0, 0.5) var bird_fps: float = 5.0
+## Huge creatures that fly past now and then, one at a time and never in a fight; strips as above.
+@export var huge_left: Array[SceneryArt] = []
+@export var huge_right: Array[SceneryArt] = []
+## Seconds of exploring from one to the next, on average (0 = none).
+@export_range(0.0, 600.0, 1.0) var huge_every_seconds: float = 0.0
+## How uneven that time is, as a share of it: 0.6 = from 40% to 160% of the average.
+@export_range(0.0, 1.0, 0.05) var huge_spread: float = 0.6
+## How dark the shadow is. Enemies, spots and the witch must stay easy to see under it.
+@export_range(0.0, 0.4, 0.01) var huge_alpha: float = 0.2
+## Metres per second.
+@export_range(0.5, 10.0, 0.1) var huge_speed: float = 2.5
+## Share of them that glide over the platform; the others fly through the air beside it, when its edge is near.
+@export_range(0.0, 1.0, 0.05) var huge_over_share: float = 0.6
+## Seconds one takes to fade out when a fight starts.
+@export_range(0.0, 3.0, 0.1) var huge_fade_seconds: float = 0.6
+## Frames in a huge creature's strip, and how many of them show per second.
+@export_range(1, 16) var huge_frames: int = 6
+@export_range(0.0, 24.0, 0.5) var huge_fps: float = 4.0
 
 @export_group("Platform")
 ## The ground and the pieces hanging at its edge. Never empty.
