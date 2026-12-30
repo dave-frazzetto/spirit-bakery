@@ -901,6 +901,74 @@ func test_the_edge_room_has_two_doors_behind_one_guard() -> void:
 		assert_true(world.get_door(slot).is_open(), "door %d opens when the guard falls" % slot)
 
 
+## A forest room with an ingredient in its grass: the first run seed that hides one there.
+func _world_with_hidden(from_seed: int = 1) -> RoomWorld:
+	for seed_value: int in range(from_seed, from_seed + 60):
+		var world: RoomWorld = _forest_world(seed_value)
+		if world.get_hidden_ingredient() != null:
+			return world
+		world.free()
+	fail_test("no seed hides an ingredient")
+	return null
+
+
+func _forest_world(run_seed: int) -> RoomWorld:
+	var node: MapNodeData = _node(MapNodeData.Kind.MINIBOSS, "here")
+	node.recipe = MINIBOSS_RECIPE
+	node.level = 2
+	var built: RoomBuilder.Built = RoomBuilder.build(node, 2, 5)
+	var world: RoomWorld = ROOM_WORLD.instantiate()
+	add_child_autofree(world)
+	world.gather_seed = run_seed
+	world.load_layout(built.layout, node, _next(2), SETTINGS)
+	return world
+
+
+func test_walking_onto_the_hidden_ingredient_picks_it_up_once() -> void:
+	var world: RoomWorld = _world_with_hidden()
+	var hidden: HiddenIngredient = world.get_hidden_ingredient()
+	var at := Vector2(hidden.global_position.x, hidden.global_position.z)
+	assert_true(world.get_tall_grass().any(func(patch: TallGrassPlan.Patch) -> bool: return patch.contains(at)), "in the grass")
+	for enemy: WorldEnemy in world.get_enemies():
+		world.get_rules().defeat(enemy.get_enemy_id())
+	watch_signals(world)
+	world.set_exploring(true)
+	world._step(0.0)
+	assert_signal_emit_count(world, "gathered", 0, "not from the entrance")
+	assert_false(world.snapshot_state().has("hidden_taken"))
+	world.teleport_witch(hidden.global_position)
+	world._step(0.0)
+	assert_signal_emit_count(world, "gathered", 1, "by itself, nothing to press")
+	assert_eq(get_signal_parameters(world, "gathered")[0], {hidden.ingredient.id: 1} as Dictionary[StringName, int])
+	world._step(0.0)
+	assert_signal_emit_count(world, "gathered", 1, "only once")
+
+
+func test_a_taken_hidden_ingredient_stays_gone_on_resume() -> void:
+	var world: RoomWorld = _world_with_hidden()
+	var seed_value: int = world.gather_seed
+	var before: Dictionary = world.snapshot_state()
+	var at: Vector3 = world.get_hidden_ingredient().global_position
+	assert_eq(world.take_hidden_ingredient().size(), 1)
+	var saved: Dictionary = JSON.parse_string(JSON.stringify(world.snapshot_state()))
+	var again: RoomWorld = _forest_world(seed_value)
+	assert_eq(again.get_hidden_ingredient().global_position, at, "the same place for the same run")
+	again.restore_state(before)
+	assert_false(again.get_hidden_ingredient().taken, "still there when it was not found")
+	again.restore_state(saved)
+	assert_true(again.take_hidden_ingredient().is_empty(), "taken stays taken")
+
+
+func test_the_animated_hidden_ingredient_waits_for_its_rustle_or_a_flush() -> void:
+	var world: RoomWorld = _world_with_hidden()
+	world.animate_gathering = true
+	watch_signals(world)
+	assert_eq(world.take_hidden_ingredient().size(), 1)
+	assert_signal_emit_count(world, "gathered", 0)
+	world.flush_gathering()
+	assert_signal_emit_count(world, "gathered", 1)
+
+
 func _yields(world: RoomWorld) -> Dictionary[String, Dictionary]:
 	var found: Dictionary[String, Dictionary] = {}
 	for spot: GatheringSpot in world.get_gathering_spots():

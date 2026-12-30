@@ -719,14 +719,14 @@ func _on_door_entered(slot: int) -> void:
 		_start_level_offers(false)
 
 
-## A press was granted (at the press, or when its reaction ended: then its icons, the Lucky Basket's bonus included, fly
-## from the spot into the bag and the bag's count waits for them).
-func _on_gathered(bundle: Dictionary[StringName, int], spot: GatheringSpot, animated: bool) -> void:
+## A press, or what lay in the tall grass, was granted (at once, or when its reaction ended: then its icons, the Lucky
+## Basket's bonus included, fly from [param source] into the bag and the bag's count waits for them).
+func _on_gathered(bundle: Dictionary[StringName, int], source: Node3D, animated: bool) -> void:
 	var with_bonus: Dictionary[StringName, int] = run.with_gather_bonus(bundle)
 	var units: int = 0
 	for id: StringName in with_bonus:
 		units += with_bonus[id]
-	var fly: bool = animated and spot != null and _hud.visible
+	var fly: bool = animated and source != null and _hud.visible
 	if fly:
 		_hud.hold_ingredients(units)
 	GameState.add_ingredients(with_bonus)
@@ -734,10 +734,14 @@ func _on_gathered(bundle: Dictionary[StringName, int], spot: GatheringSpot, anim
 	_hud.show_run(run)
 	if fly:
 		var lookup: Dictionary[StringName, IngredientData] = {}
-		for part: IngredientAmount in spot.yields:
-			if part != null and part.ingredient != null:
-				lookup[part.ingredient.id] = part.ingredient
-		_gather_flight.fly(with_bonus, lookup, _world.gather_screen_point(spot), _hud.get_bag_target())
+		if source is GatheringSpot:
+			for part: IngredientAmount in (source as GatheringSpot).yields:
+				if part != null and part.ingredient != null:
+					lookup[part.ingredient.id] = part.ingredient
+		elif source is HiddenIngredient:
+			var found: IngredientData = (source as HiddenIngredient).ingredient
+			lookup[found.id] = found
+		_gather_flight.fly(with_bonus, lookup, _world.gather_screen_point(source), _hud.get_bag_target())
 #endregion
 
 

@@ -11,6 +11,9 @@ enum Kind { BUSH, TREE, BARREL }
 @export var bush: GatherKindFx
 @export var tree: GatherKindFx
 @export var barrel: GatherKindFx
+## The ingredient hidden in the tall grass, picked up by walking onto it: only the particles, the sound and
+## [member GatherKindFx.grant_seconds] are used (Obi does nothing).
+@export var tall_grass: GatherKindFx
 
 @export_group("Poof")
 ## Particles of the poof when a spot vanishes (its last press).

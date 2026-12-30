@@ -82,7 +82,7 @@ static func checkpoint(run: RunState, room: Dictionary, enemy_id: StringName, fi
 ## Reads a saved dungeon dictionary (never modified, nothing in the result aliases it). Returns `{"error": String, ...}`;
 ## when the error is "" the rest is set: `map` (DungeonMapData), `map_seed`, `run` (RunState, max HP from the stars
 ## lit now), `raw_run` and `raw_room` (copies of the saved blocks, to write the same bytes again), `room`
-## (`{"spots": {String: int}, "defeated": Array[StringName]}`), `announced`, `offer` (Array[CardData]), `fight` (`{}`
+## (`{"spots": {String: int}, "defeated": Array[StringName], "hidden_taken": bool}`), `announced`, `offer` (Array[CardData]), `fight` (`{}`
 ## or `{"enemy": StringName, "seed": int}`), `story_records` (Array[StringName]) and `pending_discoveries`
 ## (Array[StringName]: the reveals still owed; missing or malformed entries are skipped, never a reason to refuse).
 ## The map is rebuilt from `map_seed` with [param settings]; [param map_override] stands in for it (tests build one in
@@ -156,7 +156,8 @@ static func _room(raw_room: Dictionary, r: SaveReader) -> Dictionary:
 	var defeated: Array[StringName] = reader.ids("defeated")
 	if not reader.error.is_empty():
 		r.fail("room: " + reader.error)
-	return {"spots": spots, "defeated": defeated}
+	# Added after SAVE_VERSION 9: missing (an older save) means the ingredient in the tall grass is still there.
+	return {"spots": spots, "defeated": defeated, "hidden_taken": raw_room.get("hidden_taken") is bool and raw_room["hidden_taken"]}
 
 
 ## `{}` for no fight; else `{"enemy": StringName, "seed": int}` (a non-empty name, a 32-bit seed).

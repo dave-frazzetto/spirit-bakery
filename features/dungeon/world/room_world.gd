@@ -16,11 +16,12 @@ signal door_entered(slot: int)
 signal pentagram_entered
 ## The witch used the perk centrepiece.
 signal centrepiece_used(kind: MapNodeData.Kind)
-## A press on gathering spot [param spot] is granted: [param bundle] (ingredient id -> count). Unanimated, at the press;
+## A press on a [GatheringSpot], or the [HiddenIngredient] she walked onto ([param source], null once it is gone), is
+## granted: [param bundle] (ingredient id -> count). Unanimated, at the press;
 ## animated ([member animate_gathering]), when the spot's reaction ends ([param animated] true: the host may fly the
-## icons from the spot, see [method gather_screen_point]) or when a flush hands it over early ([param animated] false:
+## icons from it, see [method gather_screen_point]) or when a flush hands it over early ([param animated] false:
 ## a fight starts, exploring stops, the room is left, or the host flushes before a save).
-signal gathered(bundle: Dictionary[StringName, int], spot: GatheringSpot, animated: bool)
+signal gathered(bundle: Dictionary[StringName, int], source: Node3D, animated: bool)
 ## What the interact action would do right now changed: "gather", "use", "talk", "approach", or "" when nothing is in reach (the touch
 ## controls show their interact button only while there is something to do).
 signal interaction_changed(verb: String)
@@ -100,6 +101,8 @@ var _obi_move: Tween
 var _obi_busy: bool = false
 var _enemies: Array[WorldEnemy] = []
 var _spots: Array[GatheringSpot] = []
+## What lies in the tall grass of the loaded room (null: nothing).
+var _hidden_ingredient: HiddenIngredient
 var _doors: Array[ExitDoor] = []
 var _centrepiece: Centrepiece
 var _pentagram: Pentagram
@@ -252,6 +255,8 @@ func _step(delta: float) -> void:
 	_check_doors()
 	_check_pentagram()
 	_check_find()
+	if _hidden_ingredient != null and _hidden_ingredient.is_found_by(_witch):
+		take_hidden_ingredient()
 	_check_interaction()
 
 
@@ -328,6 +333,7 @@ func load_layout(instance: Node, node: MapNodeData, next_nodes: Array[MapNodeDat
 		else:
 			door.set_unused()
 	_build_scenery()
+	_hide_ingredient(drops, node.level if node != null else 1)
 	_refresh_gates()
 	_witch.global_position = _layout.get_spawn_position() * Vector3(1, 0, 1)
 	_witch.stop()
@@ -638,12 +644,16 @@ func _step_off_feet(gone: WorldEnemy) -> void:
 		solids.append(Rect2(free, Vector2.ZERO))
 
 
-## The loaded room's changing state, for the save: presses left of every gathering spot (by path inside the layout)
-## and the names of the beaten enemies. Layout content itself is rebuilt from the scene.
+## The loaded room's changing state, for the save: presses left of every gathering spot (by path inside the layout),
+## the names of the beaten enemies and, once it is found, that the ingredient in the tall grass is taken.
+## Layout content itself is rebuilt from the scene.
 func snapshot_state() -> Dictionary:
 	var state: Dictionary = _snapshot_spots_and_enemies()
 	if room_seed >= 0:
 		state["room_seed"] = str(room_seed)
+	# Optional, so older saves stay good (no new [constant SaveFile.SAVE_VERSION]): without it nothing was found yet.
+	if _hidden_ingredient != null and _hidden_ingredient.taken:
+		state["hidden_taken"] = true
 	return state
 
 
@@ -671,6 +681,33 @@ func _roll_spots(drops: IngredientDropSettings, level: int) -> void:
 			spot.yields = IngredientDrops.roll_spot(drops, level, IngredientDrops.spot_seed(gather_seed, path), spot.uses)
 
 
+## Lays an ingredient into the tall grass, or none ([HiddenIngredientPlan]), from [member gather_seed]. After the scenery
+## is built: that is when the patches are known.
+func _hide_ingredient(drops: IngredientDropSettings, level: int) -> void:
+	_hidden_ingredient = null
+	if _scenery_context == null or get_tall_grass().is_empty():
+		return
+	var solids: Array[Rect2] = _scenery_context.walls.duplicate()
+	if _find != null:
+		solids.append_array(_find.world_boxes())
+	for found: Node in _layout.find_all(SolidFoot):
+		solids.append((found as SolidFoot).world_box())
+	var ends: Array[Vector2] = []
+	for door: ExitDoor in _doors:
+		if door.is_used():
+			ends.append(Vector2(door.global_position.x, door.global_position.z))
+	var hidden: HiddenIngredientPlan.Hidden = HiddenIngredientPlan.roll(drops, level, IngredientDrops.spot_seed(gather_seed, "tall_grass"),
+			get_tall_grass(), _scenery_context.floors, solids, _scenery_context.spawn, ends)
+	if hidden == null:
+		return
+	_hidden_ingredient = HiddenIngredient.new()
+	_hidden_ingredient.name = &"HiddenIngredient"
+	_hidden_ingredient.ingredient = hidden.ingredient
+	_hidden_ingredient.reach = drops.grass_reach
+	_layout.add_child(_hidden_ingredient)
+	_hidden_ingredient.global_position = Vector3(hidden.at.x, 0.0, hidden.at.y)
+
+
 func _snapshot_spots_and_enemies() -> Dictionary:
 	var spots: Dictionary = {}
 	if _layout != null:
@@ -691,6 +728,8 @@ func restore_state(state: Dictionary) -> void:
 		var spot := _layout.get_node_or_null(NodePath(String(key))) as GatheringSpot
 		if spot != null:
 			spot.set_presses_left(int(spots[key]))
+	if _hidden_ingredient != null:
+		_hidden_ingredient.taken = bool(state.get("hidden_taken", false))
 	for enemy_name: Variant in state.get("defeated", []):
 		for enemy: WorldEnemy in _enemies.duplicate():
 			if enemy.get_enemy_id() == StringName(enemy_name):
@@ -834,6 +873,11 @@ func get_enemies() -> Array[WorldEnemy]:
 	return _enemies.duplicate()
 
 
+## What lies in the tall grass of the loaded room, also once it is taken (null: nothing).
+func get_hidden_ingredient() -> HiddenIngredient:
+	return _hidden_ingredient
+
+
 func get_gathering_spots() -> Array[GatheringSpot]:
 	return _spots.duplicate()
 
@@ -893,6 +937,28 @@ func harvest(spot: GatheringSpot) -> Dictionary[StringName, int]:
 	return bundle
 
 
+## Picks up what lies in the tall grass, as if the witch walked onto it: returns what it gives (empty: nothing there,
+## or already taken). Granted like a press ([method harvest]), with a rustle and no move of Obi's.
+func take_hidden_ingredient() -> Dictionary[StringName, int]:
+	if _hidden_ingredient == null:
+		return {} as Dictionary[StringName, int]
+	var bundle: Dictionary[StringName, int] = _hidden_ingredient.take()
+	if bundle.is_empty():
+		return bundle
+	if not animate_gathering or not is_inside_tree():
+		gathered.emit(bundle, _hidden_ingredient, false)
+		return bundle
+	var fx: GatherKindFx = _fx_settings().tall_grass
+	if fx == null:
+		fx = GatherKindFx.new()
+	_grants.press(bundle, _hidden_ingredient, fx.grant_seconds)
+	var fx_node: GatherFx = _ensure_gather_fx()
+	fx_node.burst(_hidden_ingredient.global_position, HiddenIngredient.FLIGHT_HEIGHT, fx)
+	fx_node.play(fx.sound, fx.volume_db, fx.pitch, fx.pitch_jitter)
+	_clusters.rustle()
+	return bundle
+
+
 ## Grants every press still waiting for its reaction, at once (never twice), and stops Obi's gathering move. The world
 ## calls it when a fight starts, exploring stops and the room is left; the host before a save and when the run ends.
 func flush_gathering() -> void:
@@ -906,12 +972,15 @@ func pending_gathers() -> int:
 	return _grants.pending_count()
 
 
-## Screen position (viewport pixels) of the middle of [param spot], where its ingredient icons start their flight.
-func gather_screen_point(spot: GatheringSpot) -> Vector2:
+## Screen position (viewport pixels) of the middle of [param source] (a [GatheringSpot] or the [HiddenIngredient]), where
+## its ingredient icons start their flight.
+func gather_screen_point(source: Node3D) -> Vector2:
 	var fallback: Vector2 = get_viewport().get_visible_rect().size * 0.5
-	if spot == null or not is_instance_valid(spot) or not spot.is_inside_tree():
+	if source == null or not is_instance_valid(source) or not source.is_inside_tree():
 		return fallback
-	var at: Vector3 = spot.global_position + Vector3(0, spot.get_visual_height() * 0.5, 0)
+	var spot := source as GatheringSpot
+	var height: float = spot.get_visual_height() * 0.5 if spot != null else HiddenIngredient.FLIGHT_HEIGHT
+	var at: Vector3 = source.global_position + Vector3(0, height, 0)
 	return fallback if _camera.is_position_behind(at) else _camera.unproject_position(at)
 
 
@@ -1585,8 +1654,8 @@ func _fx_settings() -> GatherFxSettings:
 
 
 func _grant(grant: GatherGrants.Grant, animated: bool) -> void:
-	var spot: GatheringSpot = grant.source as GatheringSpot if is_instance_valid(grant.source) else null
-	gathered.emit(grant.bundle, spot, animated and spot != null and spot.is_inside_tree())
+	var source: Node3D = grant.source as Node3D if is_instance_valid(grant.source) else null
+	gathered.emit(grant.bundle, source, animated and source != null and source.is_inside_tree())
 
 
 func _ensure_gather_fx() -> GatherFx:
@@ -2084,6 +2153,7 @@ func _clear_layout() -> void:
 	_ambushes.clear()
 	_ambush_pops.clear()
 	_spots.clear()
+	_hidden_ingredient = null
 	_doors.clear()
 	_centrepiece = null
 	_pentagram = null

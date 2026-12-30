@@ -1,7 +1,7 @@
 ---
 type: Architecture Decision Record
 title: Tall grass grows in patches in the sunken forest and hides only the witch
-description: In the sunken forest only, thick patches of grass about 70% of the witch's height cover her up to her hat; they are placed by a node-free seeded rule well clear of everything that must stay in sight, more so on the camera's side, have no collision, do not hide her from enemies and leave in fights.
+description: In the sunken forest only, thick patches of grass about 70% of the witch's height cover her up to her hat; they are placed by a node-free seeded rule well clear of everything that must stay in sight, more so on the camera's side, have no collision, do not hide her from enemies and leave in fights. In about half of the rooms one unseen ingredient lies in the grass, rolled from the run's seed and picked up by walking onto it.
 tags: []
 generated:
   by: arkouda/0.8.0
@@ -34,10 +34,16 @@ drawing was dropped without a word.
 - **Room between the plants:** about 4 in a square metre, so each one reads as a plant. The first version had 12 and
   looked like spines (owner's choice).
 - **Patches, not sprinkling:** a few ovals in loose rows with thicker low grass round them, by the size of the floor.
-- **It hides only the witch,** and later a hidden ingredient. Patches keep clear of enemies' posts, gathering spots, doors, the
+- **It hides only the witch** and one hidden ingredient (below). Patches keep clear of enemies' posts, gathering spots, doors, the
   well, features, finds and props, and farther on the camera's side, where the blades would stand in front. A place
   where too much of a patch would be cut away is not used.
 - **No hiding place.** It has no collision and enemies see her in it as before. It is gone for the length of a fight.
+- **The hidden ingredient** (added 2026-12-30, owner's choice). In about half of the rooms with tall grass one unit of one ingredient
+  lies in a patch, at most one a room. Nothing shows it: no star, drawing or prompt. The witch picks it up by walking onto it, with a
+  rustle, and its icon flies to the bag. Nothing to press, so touch mode needs nothing. Whether, where and which are rolled from the
+  run's own seed, the rarity by the room's depth. It lies well inside a patch, reachable, and off the shortest ways to the doors. It
+  comes on top of the room's total of `one-press-gives-one-ingredient-and-a-room-s-spots-share-its-total`. The saved room holds one optional flag
+  once it is taken, so `SAVE_VERSION` stays.
 - **The room answers for its patches:** `RoomWorld.get_tall_grass()`, the same every time the room is built.
 
 ## Consequences
@@ -46,5 +52,8 @@ drawing was dropped without a word.
   themselves on the screen, so a phone paints those pixels several times; the blades nearest the camera are drawn first to save some of it.
 - Obi and a roaming enemy can pass through a patch and are covered for that moment (the owner is fine with it).
 - The places come from the floor's shape, not from the run: what is hidden in a patch must be rolled from the run's seed.
+- A room whose patches all lie on the ways to the doors hides nothing, whatever the roll.
+- Rejected for the hidden ingredient: a small drawing on the ground (the plants stand far enough apart to show it, and the owner wants no
+  hint), and a gathering spot without a drawing (it would bring presses, a prompt, a star and collision).
 - Rejected: raising the 12 px limit (tall blades beside walls everywhere, and in every biome), and drawing the witch
   see-through or on top (being covered is the point).

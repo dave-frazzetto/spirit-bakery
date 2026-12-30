@@ -9,7 +9,8 @@ extends Node
 ## tried over several run seeds: gate closed and open), gatefights (the fights with those doors' guards), misc (prologue, the floor with in-memory test tiles, the bakery, load times), one (one view, for other
 ## screen shapes), biomes (one map level per run, add `&level=` 1, 2, 4, 6 or 7: exploring, a depth fight and a flat-row fight,
 ## with draw calls), boss (the boss room near its boss, the fight, after the win and resumed), grass (the tall grass of
-## `&level=` 0 (prologue: none, to check), 1, 2 or 3: the witch beside, in and walking through a patch, a fight beside one, draw calls).
+## `&level=` 0 (prologue: none, to check), 1, 2 or 3: the witch beside, in and walking through a patch, a fight beside one, draw calls),
+## hidden (the ingredient hidden in the grass of `&level=` 1, 2 or 3: its patch before, the witch walking onto it, the pickup).
 
 const SEEDS := 12
 const RUN_SEED := 7
@@ -19,7 +20,7 @@ var host: Node
 
 func run() -> void:
 	var query: String = str(JavaScriptBridge.eval("location.search", true))
-	for part: String in ["edge", "room", "gates", "gatefights", "misc", "one", "floors", "biomes", "boss", "grass"]:
+	for part: String in ["edge", "room", "gates", "gatefights", "misc", "one", "floors", "biomes", "boss", "grass", "hidden"]:
 		if (query + "&").contains("part=%s&" % part):
 			await call("_part_" + part)
 
@@ -422,6 +423,46 @@ func _part_grass() -> void:
 	if enemy != null:
 		await _fight(world, enemy, "%s_fight" % label)
 		await _counts("%s fight" % label)
+
+
+func _part_hidden() -> void:
+	var payload: Dictionary = {}
+	if _level() > 1:
+		payload[SceneRouter.KEY_SKIP_TO_LEVEL] = _level()
+	var world: RoomWorld = null
+	# The map's seed is the run's too: open runs until one hides something.
+	for i: int in SEEDS:
+		payload[DungeonRun.KEY_MAP_SEED] = RUN_SEED + i
+		world = await _open(payload)
+		if world.get_hidden_ingredient() != null:
+			break
+	var hidden: HiddenIngredient = world.get_hidden_ingredient()
+	if hidden == null:
+		print("hidden: nothing hidden in %d runs" % SEEDS)
+		return
+	# No "New ingredient discovered" over the shots.
+	GameState.discovered_ingredients.append(hidden.ingredient.id)
+	var at: Vector3 = hidden.global_position
+	print("hidden: %s at %s" % [hidden.ingredient.id, at])
+	for enemy: WorldEnemy in world.get_enemies():
+		enemy.vanish()
+	await _view(world, at + Vector3(-3.0, 0, 0), "hidden_before")
+	world.teleport_witch(at + Vector3(-1.2, 0, 0))
+	world.get_camera().snap()
+	world.set_exploring(true)
+	Input.action_press(&"move_right")
+	for i: int in 200:
+		if hidden.taken:
+			break
+		await get_tree().process_frame
+	Input.action_release(&"move_right")
+	print("hidden: taken %s, the witch %.2f m from it" % [hidden.taken, world.get_witch().global_position.distance_to(at)])
+	await host.shot("hidden_found")
+	await _seconds(0.35)
+	await host.shot("hidden_flight")
+	await _seconds(1.5)
+	await host.shot("hidden_after")
+	print("hidden: pantry %s" % GameState.ingredients)
 
 
 ## The boss where the room has one, else the first enemy.
