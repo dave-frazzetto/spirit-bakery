@@ -21,3 +21,8 @@ func get_max_health() -> int:
 ## normal loss path when play resumes.
 func set_health(_value: int) -> void:
 	pass
+
+
+## Every enemy falls and the fight is won through the normal victory path (rewards included) when play resumes.
+func win() -> void:
+	pass

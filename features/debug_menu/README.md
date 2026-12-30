@@ -35,6 +35,8 @@ Rules for every feature are in [CLAUDE.md](../../CLAUDE.md), the shared loop in 
 - "Reset level reveal" and "Reset Moonlight onboarding".
 - "Force rarities" of the live run's next offers.
 - Max HP also updates a live run.
+- "Remove all enemies from this room" clears the room while exploring: no fights, no rewards, its doors (or the
+  pentagram) open.
 - "Current HP" sets the run's HP while exploring; 0 ends the run like a lost fight.
 
 ## Cards tab
@@ -50,6 +52,8 @@ Rules for every feature are in [CLAUDE.md](../../CLAUDE.md), the shared loop in 
 - It opens the Combat Test (`combat_test`).
 - "Current HP" on the live fight's witch has a SpinBox, Full heal and Set to 1.
 - A value of 0 loses the fight when play resumes.
+- "Win current fight" fells every enemy (a boss's second phase and on-death effects are skipped); the victory and its
+  rewards play when play resumes.
 
 ## Familiars tab
 

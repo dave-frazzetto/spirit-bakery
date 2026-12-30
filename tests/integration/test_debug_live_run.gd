@@ -116,3 +116,35 @@ func test_live_fight_hp_is_set_through_the_contract_and_zero_loses() -> void:
 	EventBus.game_menu_closed.emit(true)
 	assert_not_null(await wait_for_scene(&"bakery"), "the lost fight goes home")
 	assert_null(LiveSession.active_fight())
+
+
+func test_debug_win_ends_the_live_fight_as_won_when_the_menu_closes() -> void:
+	var dungeon: DungeonRun = await open_dungeon(_run_at(MapNodeData.Kind.CAMPFIRE))
+	var enemy: WorldEnemy = first_enemy(dungeon.get_world(), RoomRules.Role.OPTIONAL)
+	var scene: CombatScene = await start_fight(dungeon, enemy)
+	assert_not_null(scene)
+	assert_eq(LiveSession.run.remove_room_enemies(), -1, "no clearing the room during a fight")
+	LiveSession.active_fight().win()
+	assert_null(LiveSession.active_fight(), "the fight is over")
+	EventBus.game_menu_closed.emit(true)
+	await settle_reward(dungeon)
+	assert_true(await wait_for_state(dungeon, [DungeonRun.State.EXPLORING] as Array[DungeonRun.State]))
+	assert_false(dungeon.get_run().ended)
+	assert_gt(dungeon.get_run().bones, 0, "a won fight pays its bones")
+	assert_false(dungeon.get_world().get_enemies().has(enemy))
+
+
+func test_removing_the_room_s_enemies_opens_its_doors_without_rewards() -> void:
+	var dungeon: DungeonRun = await open_dungeon(_run_at(MapNodeData.Kind.CAMPFIRE))
+	var world: RoomWorld = dungeon.get_world()
+	var bones: int = dungeon.get_run().bones
+	var count: int = world.get_enemies().size()
+	assert_gt(count, 0)
+	assert_eq(LiveSession.run.remove_room_enemies(), count)
+	assert_true(world.get_enemies().is_empty())
+	assert_eq(world.get_rules().get_living_count(), 0)
+	for door: ExitDoor in world.get_doors():
+		if door.is_used():
+			assert_true(world.get_rules().is_door_open(door.slot))
+	assert_eq(dungeon.get_run().bones, bones)
+	assert_eq((world.snapshot_state()["defeated"] as Array).size(), count, "a save keeps them gone")

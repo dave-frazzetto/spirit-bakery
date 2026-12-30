@@ -94,6 +94,8 @@ const LEVEL_REVEAL_FLAG := &"level_reveal_seen"
 ## The "Current HP" controls of the Dungeon tab (the live run) and of the Combat tab (the live fight).
 var _run_hp: HpControl
 var _fight_hp: HpControl
+var _win_fight_button: Button
+var _remove_enemies_button: Button
 var _all_cards: Array[CardData] = []
 var _is_overlay: bool = false
 var _delete_save_armed: bool = false
@@ -139,6 +141,11 @@ func _ready() -> void:
 	_build_reveal_controls()
 	_fight_hp = HpControl.new(_combat_box, "Current HP (live fight)", "No fight is running",
 			func(value: int) -> void: set_fight_health(value))
+	_win_fight_button = Button.new()
+	_win_fight_button.text = "Win current fight"
+	_win_fight_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_win_fight_button.pressed.connect(win_fight)
+	_combat_box.add_child(_win_fight_button)
 	_add_card_button.pressed.connect(_on_add_card_pressed)
 	_all_cards_list.item_activated.connect(func(_index: int) -> void: _on_add_card_pressed())
 	_remove_card_button.pressed.connect(_on_remove_card_pressed)
@@ -324,6 +331,10 @@ func _build_room_seed_controls() -> void:
 	row.add_child(field)
 	row.add_child(show)
 	row.add_child(rebuild)
+	_remove_enemies_button = Button.new()
+	_remove_enemies_button.text = "Remove all enemies from this room"
+	_remove_enemies_button.pressed.connect(remove_room_enemies)
+	row.add_child(_remove_enemies_button)
 	_dungeon_box.add_child(row)
 	var map_row := HBoxContainer.new()
 	map_row.add_theme_constant_override(&"separation", 16)
@@ -370,6 +381,18 @@ func rebuild_room(seed_text: String) -> void:
 		_done("Room rebuilt (seed %s)" % room_seed_text())
 	else:
 		_done("The room cannot be rebuilt now (explore a stitched room)")
+
+
+## Removes every enemy of the room the witch is in (no fights, no rewards); its doors open.
+func remove_room_enemies() -> void:
+	var run_control: LiveRunControl = LiveSession.run
+	var gone: int = run_control.remove_room_enemies() if run_control != null else -1
+	if gone < 0:
+		_done("No room to clear right now (explore a dungeon room)")
+	elif gone == 0:
+		_done("This room has no enemies left")
+	else:
+		_done("Enemy groups removed: %d (no rewards)" % gone)
 
 
 ## Adds [param amount] bones (and Obi's EXP) to the live run; levels reached give their offers on resume.
@@ -473,6 +496,16 @@ func set_fight_health(value: int) -> void:
 	fight.set_health(value)
 	_done("Fight HP set to %d / %d%s" % [clampi(value, 0, max_hp), max_hp,
 			" (the fight is lost when you resume)" if value <= 0 else ""])
+
+
+## Wins the live fight (Combat tab): the victory and its rewards play when play resumes.
+func win_fight() -> void:
+	var fight: LiveFightControl = LiveSession.active_fight()
+	if fight == null:
+		_done("No fight is running")
+		return
+	fight.win()
+	_done("Fight won (it ends when you resume)")
 
 
 func unlock_door() -> void:
@@ -800,6 +833,8 @@ func _refresh() -> void:
 	var fight: LiveFightControl = LiveSession.active_fight()
 	_fight_hp.refresh(fight != null, fight.get_health() if fight != null else 0,
 			fight.get_max_health() if fight != null else 0)
+	_win_fight_button.disabled = fight == null
+	_remove_enemies_button.disabled = run_control == null or not run_control.can_set_health()
 	_max_hp_spin.value = run_control.get_base_max_health() if run_control != null else GameState.max_health
 	_delete_save_button.disabled = not SaveGame.has_save_file()
 	_popularity_slider.set_value_no_signal(GameState.popularity)

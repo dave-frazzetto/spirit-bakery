@@ -867,6 +867,22 @@ func set_witch_health(value: int) -> void:
 		_end_fight(Outcome.LOST)
 
 
+## Debug: every enemy falls now and the fight ends WON. On-death effects and second phases are skipped, so nothing
+## splits, spawns or gets back up. No-op once over.
+func win_now() -> void:
+	if is_over():
+		return
+	for foe: Combatant in enemies.duplicate():
+		foe.health = 0
+		enemies.erase(foe)
+		fallen.append(foe)
+		var died := CombatEvent.make(CombatEvent.Type.ENEMY_DIED)
+		died.target = foe
+		record(died)
+	_set_aim(null)
+	_end_fight(Outcome.WON)
+
+
 func make_result() -> CombatResult:
 	var result := CombatResult.new()
 	result.won = outcome == Outcome.WON

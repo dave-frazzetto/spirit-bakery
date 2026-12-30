@@ -737,17 +737,36 @@ func restore_state(state: Dictionary) -> void:
 	for enemy_name: Variant in state.get("defeated", []):
 		for enemy: WorldEnemy in _enemies.duplicate():
 			if enemy.get_enemy_id() == StringName(enemy_name):
-				_rules.defeat(enemy.get_enemy_id())
-				_defeated.append(enemy.get_enemy_id())
-				_ambushes.erase(enemy)
-				_ambush_pops.erase(enemy)
-				enemy.vanish()
-				_enemies.erase(enemy)
-				_touch_stamp.erase(enemy)
+				_remove_enemy(enemy)
 	if not _enemies.any(func(enemy: WorldEnemy) -> bool: return enemy.role == RoomRules.Role.BOSS):
 		# A resumed room with the boss already beaten is light at once.
 		_boss_gloom.lift(0.0)
 	_refresh_gates()
+
+
+## Takes [param enemy] out of the room as beaten, without a fight; the caller refreshes the gates.
+func _remove_enemy(enemy: WorldEnemy) -> void:
+	_rules.defeat(enemy.get_enemy_id())
+	_defeated.append(enemy.get_enemy_id())
+	_ambushes.erase(enemy)
+	_ambush_pops.erase(enemy)
+	enemy.vanish()
+	_enemies.erase(enemy)
+	_touch_stamp.erase(enemy)
+
+
+## Debug: every enemy leaves as beaten (no fight, no rewards), so the doors and the pentagram open. Returns how many
+## groups went; 0 while a fight is on.
+func remove_all_enemies() -> int:
+	if _rules == null or _rules.is_fight_active():
+		return 0
+	var gone: Array[WorldEnemy] = _enemies.duplicate()
+	for enemy: WorldEnemy in gone:
+		if enemy.role == RoomRules.Role.BOSS:
+			_boss_gloom.lift()
+		_remove_enemy(enemy)
+	_refresh_gates()
+	return gone.size()
 
 
 ## Starts the fight with the enemy named [param enemy_id] at once, without grace, ambush pop-in or the

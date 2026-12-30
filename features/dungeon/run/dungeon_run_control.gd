@@ -93,3 +93,7 @@ func get_room_seed() -> int:
 
 func rebuild_room(seed_value: int) -> bool:
 	return _host.rebuild_room(seed_value)
+
+
+func remove_room_enemies() -> int:
+	return _host.remove_room_enemies()
