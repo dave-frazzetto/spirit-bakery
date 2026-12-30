@@ -29,7 +29,7 @@ A timed one-minute cafe (PR #64) was rejected before: no new countdown.
 
 - **Who sits.** The number of guests is decided by popularity as before. As many as there are chairs (counted in the room)
   sit, all when the shop opens. A chair that becomes free is not taken again. All others go to the counter.
-- **Who sells.** The witch's familiar stands behind the counter's left end for the whole shift instead of following her, and
+- **Who sells.** The witch's familiar sits on the counter's left end for the whole shift instead of following her, and
   sells by himself. The game always gives her a familiar with her in the bakery (Obi), so there is no case without one.
 - **What a counter guest buys.** One pastry at its walk-in price: no table bonus, no drinks, no popularity. Never a jinxed
   one, and never one a seated guest has asked for: it is reserved from the order on (a plain one in the witch's hands

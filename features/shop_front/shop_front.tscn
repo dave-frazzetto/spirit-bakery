@@ -156,13 +156,13 @@ mesh = SubResource("mat_mesh")
 surface_material_override/0 = SubResource("mat_mat")
 
 [node name="SignBoard" type="MeshInstance3D" parent="Room" unique_id=541819678]
-transform = Transform3D(1, 0, 0, 0, 0.819152, 0.573576, 0, -0.573576, 0.819152, -5.6, 1.45, -1.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.55, 0.55, -0.65)
 mesh = SubResource("sign_board_mesh")
 surface_material_override/0 = SubResource("sign_board_mat")
 
 [node name="ShopSign" type="Label3D" parent="Room" unique_id=1722247184]
 unique_name_in_owner = true
-transform = Transform3D(1, 0, 0, 0, 0.819152, 0.573576, 0, -0.573576, 0.819152, -5.6, 1.47, -1.34)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.55, 0.55, -0.6)
 modulate = Color(1, 0.45, 0.4, 1)
 outline_modulate = Color(0.08, 0.04, 0.03, 1)
 text = "CLOSED"
@@ -171,7 +171,7 @@ script = ExtResource("world_text")
 
 [node name="SignStar" parent="Room" instance=ExtResource("star")]
 unique_name_in_owner = true
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.85, 1.7, -1.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.75, 0.9, -0.58)
 
 [node name="Props" type="Node3D" parent="Room" unique_id=1134992982]
 
@@ -297,7 +297,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.7, 0, -0.2)
 
 [node name="FamiliarPost" type="Marker3D" parent="Markers" unique_id=1711425806]
 unique_name_in_owner = true
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.1, 0.8, -2.3)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.55, 1, -1.3)
 
 [node name="EntranceInside" type="Marker3D" parent="Markers" unique_id=462300924]
 unique_name_in_owner = true

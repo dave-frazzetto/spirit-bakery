@@ -6,7 +6,7 @@ Rules for every feature are in [CLAUDE.md](../../CLAUDE.md), the shared loop in 
 ## The room
 
 - It is a walkable 2.5D shop room built from `core/world` pieces.
-- A big counter carries the shop sign, the sink and the espresso spot (`core/world/WorldSpot`s).
+- A big counter carries the shop sign (on its front, under the familiar's place), the sink and the espresso spot (`core/world/WorldSpot`s).
 - The counter has one `world/PastryTray` per pastry stack in stock (`world/CounterTrays`).
 - A tray shows the recipe icon piled by how many are left, and the exact count.
 - A jinxed stack has its own tray under red smoke.
@@ -77,7 +77,7 @@ Rules for every feature are in [CLAUDE.md](../../CLAUDE.md), the shared loop in 
 - Each seated guest has a `ui/GuestBubble`, with one `BubbleItem` per pastry or drink: an `ItemIcon`, no name, a `PatienceClock`.
 - Counter guests line up from the `CounterLineSpot` marker towards the entrance (`counter_line_step`).
 - They show a bubble only as they leave: the pastry with a tick, or a greyed one "x0" with a cross.
-- Obi hops to the `FamiliarPost` marker behind the counter at opening, and back to the witch when the shift ends.
+- Obi hops to the `FamiliarPost` marker on top of the counter's left end at opening, and back to the witch when the shift ends.
 - Interact, or click, at a tray takes one pastry into a free hand.
 - With both hands full it puts one of that pastry back.
 - A pastry's jinxed stack is its own tray, so the player chooses which to serve (PRD `pastry-time-timing-bar` FR-13).
