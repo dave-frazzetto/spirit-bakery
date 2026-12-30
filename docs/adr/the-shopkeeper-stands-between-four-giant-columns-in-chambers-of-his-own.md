@@ -42,6 +42,9 @@ use too, so there was no room round him and no way to promise columns for him al
 
 - About 3.7 m between two columns and 2.1 m between a column and the wall: the witch can walk between them and all round.
 - Over 1750 rooms the first seed passed as often as before (1385 against 1382) and none failed.
+- Fewer shop rooms have a walk-in find (level 3: 67 of 255 rooms instead of 97; level 6: 56 of 188 instead of 94).
+- Standing close behind him the witch is hidden: only walls and columns turn see-through, he does not. That was so before, but
+  the way round him invites it more.
 - A new shop chamber is a scene with the tag; the linter says what it lacks. There must stay one for each way in.
 - `build_sections.py --only shop_` writes these scenes and leaves every other, and the library, alone.
 - Rejected: columns spawned in code round him (the linter, the reachability check and the prop check would not know them), 2 m
