@@ -95,7 +95,9 @@ Everywhere: bone pile, offering bowl, candles, soul flames, glow mushrooms (no m
 - **Floor edges:** the left, right and far edges sink into living fog, drifting wisps in several layers that melt away over
   the drop, never a flat sheet or a straight cut: black in the forest and the caves, so a corridor ends in darkness, pale in
   the sunlit depths and the boss room. Here and there a plant, root or stone sticks out of it onto the floor. Only the edge
-  nearest the camera is open, with hanging pieces.
+  nearest the camera is open, with hanging pieces. In the sunlit depths and the boss room that edge is a thick piece of
+  ground: grass hanging over a band of soil with a few stones and roots, darker in hard steps downwards, ragged with bare
+  roots at the bottom.
 - **Light shafts** (sunlit depths, boss room) fall from the top left like all light, also where the concept art shows them
   from the right.
 - **Columns are round,** never square: a flat drawing with curved shading (light on the left, dark on the right, no hard
@@ -168,7 +170,8 @@ set, and whose it is.
 | Kind | Size | Where | Goes into the game |
 | --- | --- | --- | --- |
 | Floor tile, patch, overlay | 32x32; tiles and patches repeat with no seam | `assets/art/dungeon/floor/` | its `SceneryArt` |
-| Hanging floor edge | 32 wide, 24-48 high | `assets/art/dungeon/floor/` | its `SceneryArt` |
+| Hanging floor edge, ragged foot of the band | 32 wide, 24-48 high | `assets/art/dungeon/floor/` | its `SceneryArt` |
+| Band of thick ground | 32x56, any one goes on into any other sideways | `assets/art/dungeon/floor/` | its `SceneryArt` |
 | Low wall piece | 50-54 wide, narrow 28, 22-34 high | `assets/art/dungeon/walls/` | its `SceneryArt` |
 | Giant column | foot 48-52 x 24-30, repeating shaft and back 26-28 x 64; wide: foot 68x34, shaft 40x64 | `assets/art/dungeon/walls/` | its `SceneryArt` |
 | Gate, closed and open | 72-76 x 64-68, the caves' open one 96x64 | `assets/art/dungeon/gates/` | its `SceneryArt` |

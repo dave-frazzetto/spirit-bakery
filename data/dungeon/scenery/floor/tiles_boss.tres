@@ -24,6 +24,14 @@
 [ext_resource type="Resource" path="res://data/dungeon/scenery/sunlit/sunlit_edge_plant_1.tres" id="e10"]
 [ext_resource type="Resource" path="res://data/dungeon/scenery/sunlit/sunlit_edge_plant_2.tres" id="e11"]
 [ext_resource type="Resource" path="res://data/dungeon/scenery/sunlit/sunlit_edge_stone_1.tres" id="e12"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/sunlit/sunlit_edge_band_1.tres" id="b1b"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/sunlit/sunlit_edge_band_2.tres" id="b2b"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/sunlit/sunlit_edge_band_3.tres" id="b3b"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/sunlit/sunlit_edge_band_4.tres" id="b4b"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/sunlit/sunlit_edge_foot_1.tres" id="f1b"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/sunlit/sunlit_edge_foot_2.tres" id="f2b"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/sunlit/sunlit_edge_foot_3.tres" id="f3b"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/sunlit/sunlit_edge_foot_4.tres" id="f4b"]
 
 [resource]
 script = ExtResource("set")
@@ -52,4 +60,7 @@ edge_side_tuck = 0.45
 edge_side_shade = 0.9
 edge_corner_left = ExtResource("e8")
 edge_corner_right = ExtResource("e9")
+edge_thickness = 1.75
+edge_band = Array[ExtResource("art")]([ExtResource("b1b"), ExtResource("b2b"), ExtResource("b3b"), ExtResource("b4b")])
+edge_foot = Array[ExtResource("art")]([ExtResource("f1b"), ExtResource("f2b"), ExtResource("f3b"), ExtResource("f4b")])
 edge_plants = Array[ExtResource("art")]([ExtResource("e10"), ExtResource("e11"), ExtResource("e12")])

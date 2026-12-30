@@ -13,6 +13,7 @@ cliff_fade_depth = 0.5
 rock_color = Color(0.71, 0.67, 0.6, 1)
 deep_color = Color(0.769, 0.722, 0.643, 1)
 rim_strength = 0.0
+underhang_per_metre = 0.0
 spires_per_metre = 0.12
 fade_depth = 5.0
 far_wall_distance = 120.0

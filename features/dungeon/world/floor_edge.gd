@@ -7,6 +7,8 @@ extends Node3D
 ## Where the biome's left and right sides sink into fog ([method EdgeFogSettings.has_side_fog]) only the near side has a drop:
 ## no lip or piece is drawn at the sides, the fog melts over the near one's corners, and a few plants and stones stick out
 ## of it along the left, right and far side.
+## A biome with a thick platform ([member FloorTileSet.edge_thickness]) has a band of soil under the near border and its
+## ragged pieces below that; the band is part of the hanging mesh.
 ## The hanging pieces and the lip are one mesh each and stay in a fight; what stands on the rim, with its shadows, is fight decoration
 ## ([constant FightFader.DECOR_GROUP]).
 
@@ -19,6 +21,15 @@ const OUT_JITTER := 0.08
 const TOP_OUT := 0.006
 ## Metres of floor from the edge in which the rim's pieces stand (the edge walls, which the witch cannot enter).
 const STRIP := Vector2(0.18, 0.34)
+## Metres the thick band leans out for each metre down, clear of the rock's face; its ragged foot is in the same plane, a hair
+## before it and a few pixels up over it, so no gap shows between them.
+const BAND_LEAN := 0.012
+const FOOT_BEFORE := 0.003
+const FOOT_TUCK := 3
+## Pixels of a foot piece that rise together where the underside climbs towards a corner, and how much wider each strip is
+## drawn, so no crack shows beside the next.
+const FOOT_SLICE := 4
+const FOOT_LAP := 0.25
 ## Pulls every corner this many pixels inside its drawing, so a neighbour on the sheet never shows through.
 const UV_INSET := 0.02
 ## The share of the side spacing from one side piece to the next, smallest and largest.
@@ -44,8 +55,8 @@ class _Piece:
 	var texture: Texture2D
 	## Its corners in the world: top left, top right, bottom right, bottom left.
 	var corners: PackedVector3Array
-	## The share of the drawing's width that is shown.
-	var shown: float = 1.0
+	## The place in the drawing of each of the corners, as shares of its width and height.
+	var shown := PackedVector2Array([Vector2.ZERO, Vector2.RIGHT, Vector2.ONE, Vector2.DOWN])
 	## Multiplies the drawing's colours (1 = as drawn).
 	var shade: float = 1.0
 
@@ -78,6 +89,10 @@ func build(context: SceneryContext) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = context.seed_value
 	var hanging: Array[_Piece] = _hanging_pieces(context, tiles, runs, rng)
+	if tiles.has_band():
+		var sides: Array[FloorEdgePlan.Edge] = [FloorEdgePlan.Edge.LEFT, FloorEdgePlan.Edge.RIGHT]
+		hanging.append_array(_band_pieces(context, tiles, runs,
+				FloorEdgePlan.runs(context.floors, gates, sides) if fogged else ([] as Array[FloorEdgePlan.Run])))
 	if not hanging.is_empty():
 		_hanging = _mesh_of("Hanging", hanging, SceneryLook.flat_material)
 		add_child(_hanging)
@@ -220,7 +235,7 @@ func _lip_at(index: int, along: float) -> float:
 func _hanging_pieces(context: SceneryContext, tiles: FloorTileSet, runs: Array[FloorEdgePlan.Run],
 		rng: RandomNumberGenerator) -> Array[_Piece]:
 	var pieces: Array[_Piece] = []
-	var front: Array[SceneryArt] = FloorTileSet.drawn(tiles.edge_front)
+	var front: Array[SceneryArt] = FloorTileSet.drawn(tiles.edge_front) if not tiles.has_band() else ([] as Array[SceneryArt])
 	var sides: Array[Array] = [FloorTileSet.drawn(tiles.edge_left), FloorTileSet.drawn(tiles.edge_right)]
 	for index: int in runs.size():
 		var run: FloorEdgePlan.Run = runs[index]
@@ -262,13 +277,79 @@ func _hanging_pieces(context: SceneryContext, tiles: FloorTileSet, runs: Array[F
 	return pieces
 
 
+## The thick ground under the near ones of [param runs]: a band of soil and the ragged pieces at its foot, both picked by a
+## generator of their own. Towards the corners with [param fogged_sides] the underside rises, a few pixels at a time.
+func _band_pieces(context: SceneryContext, tiles: FloorTileSet, runs: Array[FloorEdgePlan.Run],
+		fogged_sides: Array[FloorEdgePlan.Run]) -> Array[_Piece]:
+	var pieces: Array[_Piece] = []
+	var bands: Array[SceneryArt] = FloorTileSet.drawn(tiles.edge_band)
+	var feet: Array[SceneryArt] = FloorTileSet.drawn(tiles.edge_foot)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([context.seed_value, &"band"])
+	var ends: Array[Vector3] = FloorEdgePlan.corners(runs + fogged_sides)
+	var last_band: int = -1
+	var last_foot: int = -1
+	for run: FloorEdgePlan.Run in runs:
+		if run.side != FloorEdgePlan.Edge.NEAR:
+			continue
+		var fog_from: bool = ends.has(Vector3(run.from, run.line, -1.0))
+		var fog_to: bool = ends.has(Vector3(run.to, run.line, 1.0))
+		for span: Vector2 in FloorEdgePlan.band_spans(run.from, run.to):
+			last_band = _other(bands.size(), last_band, rng)
+			var band: SceneryArt = bands[last_band]
+			var foot: SceneryArt = null
+			if not feet.is_empty():
+				last_foot = _other(feet.size(), last_foot, rng)
+				foot = feet[last_foot]
+			var infection: int = context.infection_at(Vector2((span.x + span.y) * 0.5, run.line))
+			var wide: float = (span.y - span.x) * SceneryArt.PIXELS_PER_METRE
+			# How many pixels thick the band is at the piece's left and right end.
+			var thick := Vector2.ZERO
+			for side: int in 2:
+				thick[side] = clampf(roundf(tiles.edge_thickness * FloorEdgePlan.band_share(span[side], run, fog_from, fog_to,
+						tiles.edge_band_rise, tiles.edge_band_end) * SceneryArt.PIXELS_PER_METRE), 1.0, band.pixel_size().y)
+			var corner := Vector3(span.x, 0.0, run.line + TOP_OUT)
+			pieces.append(_below(band, infection, Vector2(0.0, wide), Vector2.ZERO, thick, corner))
+			if foot == null:
+				continue
+			corner.z += FOOT_BEFORE
+			var step: float = wide if thick.x == thick.y else float(FOOT_SLICE)
+			var from: float = 0.0
+			while from < wide:
+				var to: float = minf(from + step, wide)
+				var top: float = roundf(lerpf(thick.x, thick.y, (from + to) * 0.5 / wide)) - FOOT_TUCK
+				var tall: float = foot.pixel_size().y
+				pieces.append(_below(foot, infection, Vector2(from, to if to == wide else to + FOOT_LAP), Vector2(top, top),
+						Vector2(tall, tall), corner))
+				from = to
+	return pieces
+
+
+## A part of [param art] in the band's plane, in pixels: its [param columns] (from, to), drawn from [param top] below the
+## floor on, [param rows] of it from its upper side, both at its left and right end. [param corner] is where column 0
+## meets the floor's height.
+static func _below(art: SceneryArt, infection: int, columns: Vector2, top: Vector2, rows: Vector2, corner: Vector3) -> _Piece:
+	var piece := _Piece.new()
+	piece.texture = art.texture_at(infection)
+	var size: Vector2 = art.pixel_size()
+	piece.shown = PackedVector2Array([Vector2(columns.x, 0) / size, Vector2(columns.y, 0) / size,
+			Vector2(columns.y, rows.y) / size, Vector2(columns.x, rows.x) / size])
+	piece.corners = PackedVector3Array()
+	for at: Vector2 in [Vector2(columns.x, top.x), Vector2(columns.y, top.y), Vector2(columns.y, top.y + rows.y),
+			Vector2(columns.x, top.x + rows.x)]:
+		var metres: Vector2 = at / float(SceneryArt.PIXELS_PER_METRE)
+		piece.corners.append(corner + Vector3(metres.x, -metres.y, metres.y * BAND_LEAN))
+	return piece
+
+
 ## [param art] hanging from the floor's height, from [param x] on, [param width] metres of it, at depth [param z]; its
 ## foot [param out] metres nearer to the camera.
 static func _hang(context: SceneryContext, art: SceneryArt, x: float, width: float, z: float,
 		out: float = 0.0) -> _Piece:
 	var piece := _Piece.new()
 	piece.texture = art.texture_at(context.infection_at(Vector2(x + width * 0.5, z)))
-	piece.shown = width / _width(art)
+	piece.shown[1].x = width / _width(art)
+	piece.shown[2].x = piece.shown[1].x
 	var height: float = art.size_metres().y
 	piece.corners = PackedVector3Array([Vector3(x, 0, z), Vector3(x + width, 0, z),
 			Vector3(x + width, -height, z + out), Vector3(x, -height, z + out)])
@@ -359,9 +440,10 @@ static func _mesh_of(mesh_name: String, pieces: Array[_Piece], make: Callable) -
 	var colors := PackedColorArray()
 	for piece: _Piece in pieces:
 		var size: Vector2 = piece.texture.get_size()
-		var from := Vector2(UV_INSET, rows[piece.texture] + UV_INSET) / Vector2(sheet_size)
-		var to := Vector2(size.x * piece.shown - UV_INSET, rows[piece.texture] + size.y - UV_INSET) / Vector2(sheet_size)
-		var uv: Array[Vector2] = [from, Vector2(to.x, from.y), to, Vector2(from.x, to.y)]
+		var inward: Array[Vector2] = [Vector2(1, 1), Vector2(-1, 1), Vector2(-1, -1), Vector2(1, -1)]
+		var uv: Array[Vector2] = []
+		for i: int in 4:
+			uv.append((Vector2(0.0, rows[piece.texture]) + size * piece.shown[i] + inward[i] * UV_INSET) / Vector2(sheet_size))
 		for i: int in [0, 1, 2, 0, 2, 3]:
 			points.append(piece.corners[i])
 			uvs.append(uv[i])
