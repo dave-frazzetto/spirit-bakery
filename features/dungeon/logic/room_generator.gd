@@ -6,7 +6,8 @@ extends RefCounted
 ## The room is the entry section plus legs. A leg starts at a free socket, runs through connector sections (corridors,
 ## corners, hubs) and ends in a terminal: an exit door bay, the feature chamber of a perk room, the boss hall of the
 ## final room (the only room that may hold a boss section), the den of a miniboss room (the only room that may hold a
-## den section), or a dead-end chamber.
+## den section), or a dead-end chamber. The feature chamber of a shop is one of the shopkeeper's own (tag `shop`), which no
+## other room gets.
 ## Sections join where a socket meets one facing the other way with the same width; a section that would overlap a
 ## placed one is skipped. Then the fights, doors, encounters, gathering spots and the well are decided.
 
@@ -47,6 +48,9 @@ func _run(seed_value: int, level: int, door_count: int, perk: bool, recipe: Room
 			continue
 		# Only a miniboss room may hold a den section.
 		if info.has_role("miniboss") and kind != MapNodeData.Kind.MINIBOSS:
+			continue
+		# A shop takes only the shopkeeper's chambers, and no other room takes them.
+		if info.has_role("feature") and info.is_shop() != (kind == MapNodeData.Kind.SHOP):
 			continue
 		if level >= info.min_level and level <= info.max_level:
 			_infos.append(info)

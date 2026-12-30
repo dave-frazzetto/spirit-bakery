@@ -79,6 +79,8 @@ static func _check_counts(plan: RoomPlan, recipe: RoomRecipe, problems: Array[St
 					branch = true
 			if not branch:
 				problems.append("no branch on the way to the feature")
+			if plan.placed[plan.feature_index].info.is_shop() != (plan.kind == MapNodeData.Kind.SHOP):
+				problems.append("a shop room (and only it) has one of the shopkeeper's chambers")
 	elif plan.feature_index >= 0:
 		problems.append("a room without a feature has a feature chamber")
 

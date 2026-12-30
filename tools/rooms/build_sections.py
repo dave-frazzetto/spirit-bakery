@@ -2,10 +2,12 @@
 """Writes the room sections, the section library and the recipes of the stitched rooms (the encounter ramp,
 data/dungeon/encounter_ramp.tres, is edited by hand).
 
-    python3 tools/rooms/build_sections.py            # from the project root
+    python3 tools/rooms/build_sections.py --only shop_      # from the project root: writes only the scenes shop_*.tscn
+    python3 tools/rooms/build_sections.py                   # everything
 
-WARNING: do not rerun it. It overwrites the sections, the section library and the recipes, which have been edited
-since (by hand or in the editor), and those edits are lost.
+WARNING: do not rerun it without --only. It overwrites the sections, the section library and the recipes, which have been
+edited since (by hand or in the editor), and those edits are lost. With --only the library is left alone: list a new scene
+there by hand and raise its version.
 
 The output is plain Godot data (data/dungeon/sections/*.tscn, section_library.tres, recipes/*.tres). It was run once to make the starter set; since then the scenes are edited like any other
 (a designer adds a section by saving a RoomSection scene and listing it in the library). Rules every section follows
@@ -19,6 +21,7 @@ The output is plain Godot data (data/dungeon/sections/*.tscn, section_library.tr
 import hashlib
 import random
 import re
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -70,6 +73,7 @@ class Section:
         self.count = {"spot": 0, "opt": 0}
         self.things = []    # (x, z) of everything a cosmetic slot must keep clear of
         self.cosmetics = [] # (x, z, placement, max_size, fill_chance)
+        self.keep_ring_free = False  # props only by the walls and not beside a pillar (a way leads round the pillars)
         self.boss_hall = False  # holds the boss (with its own encounter) and the pentagram
 
     # --- geometry ---------------------------------------------------------------------------------------
@@ -227,6 +231,9 @@ class Section:
             if any(((x - cx) ** 2 + (z - cz) ** 2) ** 0.5 < 2.4 for cx, cz, _p, _s in chosen):
                 continue
             if not self._clear_of_walls(x, z, 0.6 if placement == 1 else 0.35):
+                continue
+            if self.keep_ring_free and (placement == 1 or any(
+                    ((x - wx) ** 2 + (z - wz) ** 2) ** 0.5 < 2.6 for wx, wz, wsx, wsz in self.walls if min(wsx, wsz) >= 1.5)):
                 continue
             chosen.append((x, z, placement, size))
         for i, (x, z, placement, size) in enumerate(chosen):
@@ -443,6 +450,29 @@ def build_sections():
                ingredients=["flour", s.rng.choice(["bat_wings", "frog_eyes", "glowing_mushroom"])])
 
 
+def build_shop_chambers():
+    """The shopkeeper's chambers (ADR the-shopkeeper-stands-between-four-giant-columns-in-chambers-of-his-own): the size of
+    the feature chambers, entered through one 6 m socket, the FeatureSpot in the middle of a square of four giant columns
+    with a way all round it. The tag `shop` makes the generator offer them to SHOP rooms and to nothing else."""
+    half = 2.6  # from him to the middle of a column, both ways
+    for sock in (N, E, S, W):
+        far = OPP[sock]
+        horizontal = sock in (E, W)
+        w, dd = (14, 12) if horizontal else (12, 14)
+        s = add(Section("shop_%s" % DIR_NAME[far].lower(), w, dd, ["feature"], tags=["shop"], weight=1.0))
+        s.keep_ring_free = True
+        s.socket(sock)
+        away = {N: (0, 1), S: (0, -1), E: (-1, 0), W: (1, 0)}[sock]  # from the socket towards the far end
+        side = (0, 1) if horizontal else (1, 0)
+        s.feature(0, 0)
+        for sx in (-1, 1):
+            for sz in (-1, 1):
+                s.pillar(sx * half, sz * half, 1.5)
+        # In a far corner, out of the way round the columns.
+        s.spot("bush", away[0] * 5.3 + side[0] * 4.4, away[1] * 5.3 + side[1] * 4.4, feature=True,
+               ingredients=["flour", "bat_wings"])
+
+
 def build_boss_halls():
     """The throne dais of the old final room, cut out as a section (ADR the-final-room-is-stitched-around-one-boss-section):
     a 24 x 14 hall entered through one 6 m socket in a long wall, the Brood Queen standing between the way in and the
@@ -488,6 +518,14 @@ def build_miniboss_dens():
         s.spot("barrel", *at(-7, -4.5))
 
 
+def write_only(prefix):
+    """Writes the scenes whose name starts with `prefix` and touches nothing else."""
+    chosen = [s for s in SECTIONS if s.name.startswith(prefix)]
+    for s in chosen:
+        (OUT / ("%s.tscn" % s.name)).write_text(s.tscn())
+    print("wrote %s" % (", ".join(s.name for s in chosen) or "nothing: no section starts with '%s'" % prefix))
+
+
 def write_sections():
     OUT.mkdir(parents=True, exist_ok=True)
     for old in OUT.glob("*.tscn"):
@@ -499,7 +537,7 @@ def write_sections():
              '[ext_resource type="Script" path="res://features/dungeon/data_types/section_library.gd" id="lib"]']
     for i, n in enumerate(names):
         lines.append('[ext_resource type="PackedScene" path="res://data/dungeon/sections/%s.tscn" id="s%d"]' % (n, i))
-    lines += ["", "[resource]", 'script = ExtResource("lib")', "version = 6",
+    lines += ["", "[resource]", 'script = ExtResource("lib")', "version = 7",
               "sections = Array[PackedScene]([%s])" % ", ".join('ExtResource("s%d")' % i for i in range(len(names)))]
     (ROOT / "data" / "dungeon" / "section_library.tres").write_text("\n".join(lines) + "\n")
     print("wrote %d sections" % len(SECTIONS))
@@ -523,7 +561,13 @@ def write_recipes():
 
 if __name__ == "__main__":
     build_sections()
+    build_shop_chambers()
     build_boss_halls()
     build_miniboss_dens()
-    write_sections()
-    write_recipes()
+    if len(sys.argv) == 3 and sys.argv[1] == "--only":
+        write_only(sys.argv[2])
+    elif len(sys.argv) == 1:
+        write_sections()
+        write_recipes()
+    else:
+        sys.exit("usage: build_sections.py [--only <start of the names>]")

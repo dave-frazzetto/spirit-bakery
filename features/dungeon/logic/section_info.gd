@@ -50,6 +50,8 @@ class Door:
 		return pos.direction_to(front).dot(SectionInfo.step(Dir.SOUTH)) > 0.99
 
 const HALF_WALL := 0.25
+## The tag of the shopkeeper's chambers: feature sections for SHOP rooms and for nothing else.
+const SHOP_TAG := "shop"
 
 var id: StringName = &""
 var scene: PackedScene
@@ -104,6 +106,11 @@ static func step(dir: int) -> Vector2:
 
 func has_role(role: String) -> bool:
 	return roles.has(role)
+
+
+## True for one of the shopkeeper's chambers.
+func is_shop() -> bool:
+	return tags.has(SHOP_TAG)
 
 
 ## Instantiates [param scene], reads it and frees it. Null when the root is not a [RoomSection].
