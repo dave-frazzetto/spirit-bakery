@@ -13,6 +13,8 @@ Art ownership and swapping a drawing: [art/README.md](art/README.md).
 - `rooms/inner_walls_probe.gd` takes screenshots of low walls and giant columns, see-through ones too.
 - `rooms/generation_report.gd` prints how rooms are generated and how often each walk-in find fits.
 - `rooms/gathering_report.gd` counts what the gathering spots give, per level and per run, by rarity.
+- `rooms/infection_report.tscn` counts the parasite's eyes a room shows, per level; `rooms/parasite_eye_probe.gd` takes
+  screenshots of them (`?level=` 1 to 7), open and closed.
 - `rooms/platform_fx_probe.gd` takes screenshots of the platform's effects: gathering, or casts with `?part=casts`.
 
 ## Art builders and checks

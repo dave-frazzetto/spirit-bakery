@@ -47,8 +47,10 @@ wants the direction of Cult of the Lamb (flat drawings, dense scenery) and a dun
 - **In a fight every decoration fades out completely** (shadow and glow too, and the enemies not fighting), so the fight
   is readable; floor, edge, background, low walls, columns, gates, pentagram and flat growths stay.
 - **The parasite spreads through the drawings:** every piece of `pieces.png` has a clean version and two infected ones (light
-  and heavy), a red layer of the same size and footprint, mixed by seed with shares per biome that are designer data.
-  Open gates stay mostly clean.
+  and heavy), a red layer of the same size and footprint, mixed by seed with shares that are designer data.
+  They rise from room to room with depth, not per biome, and what the witch can use (whatever carries the star, all its parts,
+  and every gate) is never infected, in no biome and not in the boss room (amended 2026-12-30, owner; before, everything had
+  infected versions and open gates were mostly clean).
 - **Walk-in finds:** one asset of several drawings with small collision boxes, placed before the room is checked. A find
   usually holds one of the room's own ingredient spots, never an extra one, and Obi says a line the first time
   (placeholder text for now).
@@ -59,7 +61,7 @@ wants the direction of Cult of the Lamb (flat drawings, dense scenery) and a dun
 
 ## Consequences
 
-- Walls, columns, edges and gates are drawn three times, most with infected versions. The sunlit depths need their own
+- Walls, columns, edges and gates are drawn three times, all but the gates with infected versions. The sunlit depths need their own
   light and fog: today's are made for darkness.
 - The sunlit floor gets four new mossy tiles. The owner's 12 tiles stay: earth in the forest, dark grey and pale blue in
   the caves.
