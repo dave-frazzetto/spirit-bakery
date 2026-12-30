@@ -15,6 +15,7 @@ decisions:
   - bakerysettings-replaces-shopconfig
   - recipe-cost-tier-derived-from-walk-in-price
   - popularity-only-scales-cafe-guests-it-never-gates-what-they-order
+  - guests-without-a-chair-buy-at-the-counter-from-the-familiar
   - day-cycle-rules-in-core-day
   - the-cafe-shift-is-two-hands-trays-and-a-two-minute-clock
 ---
@@ -90,11 +91,14 @@ session and cafe pastries, (3) espresso mini game, espresso only, (4) milk drink
 - FR-13 **Removed.** Order spirits come first, at the counter, automatically (today's sale, bubble and coin shower), at the
   arrival pace. Their pastries are reserved at session start. Without the cafe a session is only the order spirits.
 - FR-14 From day one guests come (no upgrade): `round(lerp(customers_per_session_base, customers_per_session_max,
-  popularity / 100))` of them (8 to 16), one every `lerp(arrival_interval_seconds_low, _high, popularity / 100)`
-  seconds (14 s to 6 s). The linear scaling may later become a curve without gameplay code changes.
-- FR-15 One guest per chair of every placed `CafeTable` (seat markers in the table scene; 6 seats today). When no
-  chair is free guests wait in a standing seat queue inside the entrance, with no bubble and no clock; when a chair
-  frees the front of the queue sits.
+  popularity / 100))` of them. Those with a chair all come at opening; those at the counter one every
+  `lerp(arrival_interval_seconds_low, _high, popularity / 100)` seconds. The linear scaling may later become a curve without gameplay code changes.
+- FR-15 One guest per chair of every placed `CafeTable` (seat markers in the table scene; 6 seats today). A chair
+  that becomes free is not taken again. All other guests buy at the counter, where the witch's familiar stands during
+  the shift and sells by himself: one plain pastry each at `walk_in_price`, never one a seated guest asked for, the kind
+  with the most left first; no drinks, no popularity. With nothing left the guest leaves without buying, no penalty. Once
+  the last seated guest has left the line is served quickly (`counter_quick_seconds`) and the shift ends (ADR
+  `guests-without-a-chair-buy-at-the-counter-from-the-familiar`).
 - FR-16 A guest's bubbles are rolled when they sit: pastry candidates are recipes in stock, not promised to a seated
   guest, with a cost tier at or below the popularity tier, picked by `demand_weight`; drink candidates (stage 5) are
   drinks whose `requires_upgrade` is owned, with the same tier rule. The mix is weighted pastry only / drink only /
@@ -116,13 +120,13 @@ session and cafe pastries, (3) espresso mini game, espresso only, (4) milk drink
   pays its price. If nothing held fits, the guest shakes its head: nothing changes, no penalty, the items stay held. A
   wrong item can never be served; an expired bubble (and a hated jinxed pastry) is the only popularity loss.
 - FR-20 A guest leaves once every bubble is resolved, after eating for `eating_seconds` when at least one bubble was
-  served; the chair frees.
+  served; the chair stays free.
 - FR-21 The shift clock: opening the shop starts `cafe_shift_seconds` (120) on a small clock in a corner of the HUD.
   It runs only while the session runs (the game menu and onboarding freeze it). At zero the shop closes: guests not
   served yet leave with no penalty and held items go back. The shop can still end earlier on its own or with Close
   shop. There is no happy-customers bonus (removed with the clock).
-- FR-22 Every session ends with a card: why it ended (closed, closed early, time's up), guests served and failed,
-  Obols earned, popularity change.
+- FR-22 Every session ends with a card: why it ended (closed, closed early, time's up), orders served and failed and
+  Obols at the tables, pastries sold and Obols at the counter, the total, popularity change.
 
 ### Espresso mini game (stages 3 and 4)
 
@@ -160,7 +164,8 @@ session and cafe pastries, (3) espresso mini game, espresso only, (4) milk drink
 - FR-32 Serving is taught once per save by Obi, in the same spotlight tour as the spell book's recipes (`GuidedTour` in
   `core/ui/guided_tour/`, lines in `data/bakery/*_tour.tres`). After the first bake the bakery's shop door glows until
   the serving part was seen. In the shop: on arrival he shows the pastries and the sign; at the first seated guest who
-  wants a pastry he shows the bubble, the counter and the table, with the cafe frozen; once the session has ended and
+  wants a pastry he shows the bubble, the counter and the table, with the cafe frozen; at the first guest
+  at the counter he says that he sells there; once the session has ended and
   its card is closed (or back in the bakery, when she left) he points at the Go to sleep moon: she wakes up in the real
   world and will be back next night, and the moon glows whenever the day is done. Clicking the moon there sleeps at once,
   otherwise it keeps a breathing ring. Later days get no line: the moon's ring alone lights once the day is spent
@@ -182,7 +187,7 @@ session and cafe pastries, (3) espresso mini game, espresso only, (4) milk drink
 ### Tests
 
 - FR-30 Unit tests on in-memory fixtures for `Popularity`, the tiers, `CafeSession` and `EspressoBrew`: clamping, win
-  and half-win deltas, guest count and arrival scaling, table bonus, seat queue order, guest rolls, wrong-item rules,
+  and half-win deltas, guest count and arrival scaling, table bonus, who sits and who buys at the counter, guest rolls, wrong-item rules,
   drink correctness, two hands, serving everything that fits, the shift clock. Existing playthroughs follow the new flow; new session playthroughs at
   stage 2 (cafe pastries) and stage 5 (cafe plus espresso). The mini game stages are checked by screenshots.
 

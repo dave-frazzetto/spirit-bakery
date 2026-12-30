@@ -54,11 +54,13 @@ fights in [features/combat/README.md](../features/combat/README.md).
 ### Guests
 
 - There is one live `CafeSession` a day (ADR `live-cafe-session-replaces-the-pre-resolved-shop-opening`).
-- From day one, `Popularity.guests_for()` guests sit at chairs with pastry and drink bubbles.
-- A guest asks for a pastry only, a drink only, or both.
+- `Popularity.guests_for()` guests come, from day one.
+- One guest per chair sits, all when the shop opens; a chair that becomes free is not taken again.
+- All other guests buy at the counter ("The counter" below).
+- A seated guest asks for a pastry only, a drink only, or both.
 - Pastries are rolled by `RecipeData.demand_weight`.
 - Drinks are among those unlocked by the Espresso Machine and the Milk Steamer, whatever the popularity.
-- Guests have patience clocks.
+- Seated guests have patience clocks.
 
 ### Serving
 
@@ -68,9 +70,20 @@ fights in [features/combat/README.md](../features/combat/README.md).
 - One interaction at a table serves everything that fits.
 - A wrong item cannot be served.
 - An expired patience clock fails its bubble.
+- A pastry pays 50% more at a table (`table_service_money_bonus`).
 - A drink pays its price, with no table bonus.
 - A jinxed pastry served to a guest who asked for it is hated 70% of the time: unpaid, and failed like an expired bubble.
 - It is loved the other 30%: double price, with no table bonus (`BakerySettings.jinx_*`).
+
+### The counter
+
+- The witch's familiar (Obi) stands behind the counter during the shift and sells by himself (ADR
+  `guests-without-a-chair-buy-at-the-counter-from-the-familiar`).
+- Each counter guest buys one pastry at its normal price: no drinks, no popularity.
+- He never sells a jinxed pastry, nor one a seated guest asked for.
+- He sells the kind with the most left first; between equals the cheaper one.
+- With nothing left to sell a counter guest leaves without buying, with no penalty.
+- Once the last seated guest has left, the rest of the line is served quickly and the shift ends.
 
 ### End of the shift
 
@@ -78,7 +91,7 @@ fights in [features/combat/README.md](../features/combat/README.md).
 - Close shop, or leaving through the kitchen door (with a confirm), ends the shift early without penalty.
 - `CafeBridge` records Obols and popularity into `GameState.shop_log`.
 - There is no end bonus.
-- An end card sums up the shift.
+- An end card sums up the shift, tables and counter apart.
 
 ## Sleep
 
@@ -97,9 +110,10 @@ fights in [features/combat/README.md](../features/combat/README.md).
 ## Popularity
 
 - Popularity is the shop-wide score, from 0 to 100, and starts at 10 (PRD `cafe-and-popularity`).
-- Each guest served gives `serve_win_popularity`.
-- Each failed guest loses half of that.
-- Popularity only scales the cafe's guests and their pace, never what they order (ADR
+- Each order served at a table gives `serve_win_popularity`.
+- Each failed order loses half of that.
+- The counter never changes it.
+- Popularity only scales the cafe's guests and the pace of those at the counter, never what they order (ADR
   `popularity-only-scales-cafe-guests-it-never-gates-what-they-order`).
 - Every number is in `data/bakery/bakery_settings.tres` (ADR `bakerysettings-replaces-shopconfig`).
 

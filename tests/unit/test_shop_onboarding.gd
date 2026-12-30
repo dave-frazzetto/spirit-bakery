@@ -36,3 +36,11 @@ func test_the_parts_come_due_in_order_and_only_once() -> void:
 	assert_false(ShopOnboarding.door_hint_due())
 	assert_false(ShopOnboarding.open_tour_due())
 	assert_false(ShopOnboarding.sleep_tour_due())
+
+
+func test_the_counter_part_comes_after_the_serving_part_and_once() -> void:
+	assert_false(ShopOnboarding.counter_tour_due(), "serving first")
+	GameState.set_flag(ShopOnboarding.SERVE_FLAG)
+	assert_true(ShopOnboarding.counter_tour_due())
+	GameState.set_flag(ShopOnboarding.COUNTER_FLAG)
+	assert_false(ShopOnboarding.counter_tour_due())

@@ -28,7 +28,8 @@ func test_a_campaign_runs_and_keeps_its_invariants() -> void:
 			assert_lte(int(r["plan"]["pastries"]), int(r["baked"]), "every planned pastry is baked (upgrade extras on top)")
 			assert_eq(int(r["outcomes"][0]) + int(r["outcomes"][1]), (r["plan"]["by_recipe"] as Dictionary).size(),
 					"one bake per filled slot")
-			assert_lte(int(r["cafe"]["served"]) - int(r["cafe"]["drinks"]), int(r["baked"]), "no pastry sold that was not baked")
+			assert_lte(int(r["cafe"]["served"]) - int(r["cafe"]["drinks"]) + int(r["cafe"]["counter_sold"]), int(r["baked"]),
+					"no pastry sold that was not baked")
 	assert_ne(EconomySim.format({"okay": [EconomySim.run_campaign(EconomySim.profile_named("okay"), 2, 1, data)]}), "")
 
 

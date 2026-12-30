@@ -4,10 +4,11 @@ extends RefCounted
 ## live-cafe-session-replaces-the-pre-resolved-shop-opening): a cafe guest's bubble served or failed. Entries are recorded as they happen through [method DayCycle.record_shop_entry] into
 ## [member GameState.shop_log]; [DaySummary] reads them on waking.
 
-## GUEST: one bubble of a seated cafe guest. HAPPY_BONUS: legacy, the removed happy customers bonus; nothing makes it
+## GUEST: one bubble of a seated cafe guest. COUNTER: one pastry the familiar sold at the counter (normal price, no
+## popularity). HAPPY_BONUS: legacy, the removed happy customers bonus; nothing makes it
 ## any more, it stays so a save written before its removal still loads (only [member obols] and
 ## [member popularity_delta] matter).
-enum Kind { GUEST, HAPPY_BONUS }
+enum Kind { GUEST, HAPPY_BONUS, COUNTER }
 
 var kind: Kind = Kind.GUEST
 var customer_name: String = ""

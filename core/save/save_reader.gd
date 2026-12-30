@@ -158,7 +158,7 @@ func shop_log(key: String, recipes: Dictionary) -> Array[ShopCustomer]:
 		if entry == null:
 			fail("%s has a bad entry" % key)
 			return []
-		if entry.kind == ShopCustomer.Kind.GUEST and entry.recipe_id != &"":
+		if entry.kind != ShopCustomer.Kind.HAPPY_BONUS and entry.recipe_id != &"":
 			var known: bool = drinks.find(entry.recipe_id) != null if entry.drink else recipes.has(entry.recipe_id)
 			if not known:
 				fail("%s: unknown item %s" % [key, entry.recipe_id])

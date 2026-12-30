@@ -113,7 +113,8 @@ The bakery's day, as node-free rules.
 
 ### Shop and sleep hints
 
-- `ShopOnboarding` says which part of Obi's shop onboarding is due: the shop door's glow, opening, serving or Go to sleep.
+- `ShopOnboarding` says which part of Obi's shop onboarding is due: the shop door's glow, opening, serving,
+  the counter or Go to sleep.
 - Each part has one story flag (PRD `cafe-and-popularity` FR-32).
 - `SleepHint` rules the Go to sleep moon's quiet ring after the first time.
 - `day_is_spent()` means the expedition is used, the cauldron is cold, and the shop was held or there is nothing to sell
@@ -125,7 +126,7 @@ The bakery's day, as node-free rules.
 ### Popularity and upgrades
 
 - `Popularity` is the shop-wide score over `GameState.popularity`: change, clamp and `EventBus` `popularity_changed`.
-- `Popularity` also sets the guests and their arrival pace.
+- `Popularity` also sets the guests and the pace of those at the cafe's counter.
 - `Popularity` never limits what guests order.
 - `BakeryModifiers` sums the effects of owned upgrades.
 - `UpgradeShop` handles which upgrades are visible, buying, and debug grant and remove.
@@ -178,7 +179,7 @@ Shared 2.5D room pieces.
 
 ### `WorldObi` and `FollowCamera`
 
-- `WorldObi` is Obi in the 3D rooms.
+- `WorldObi` is Obi in the 3D rooms. `hop_to` posts him somewhere (the cafe's counter), `hop_back` makes him follow again.
 - `FollowCamera` has `follow_limit_x`, which keeps a small room filling the screen.
 - `FollowCamera.exploring` (the dungeon) uses the "Exploring the dungeon" group of `CameraSettings`: 10 m on desktop,
   8 m in touch mode, and the view leads the witch by the same time when she walks up or down the screen.

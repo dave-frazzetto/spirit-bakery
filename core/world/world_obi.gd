@@ -13,6 +13,7 @@ var target: Node3D
 var following: bool = true
 
 var _trail: Array[Vector3] = []
+var _hop: Tween
 
 @onready var _visual: PlaceholderBillboard = $Visual
 
@@ -43,6 +44,27 @@ func place_near(witch_position: Vector3) -> void:
 func resume_following() -> void:
 	_trail.clear()
 	following = true
+
+
+## Hops over to [param point] and stays there (the cafe's counter), until [method hop_back].
+func hop_to(point: Vector3, seconds: float = 0.6, height: float = 0.9) -> void:
+	following = false
+	_trail.clear()
+	if _hop != null and _hop.is_valid():
+		_hop.kill()
+	var from: Vector3 = global_position
+	_hop = create_tween()
+	_hop.tween_method(func(t: float) -> void:
+		global_position = from.lerp(point, t) + Vector3.UP * sin(t * PI) * height, 0.0, 1.0, maxf(seconds, 0.01))
+
+
+## Hops back beside [member target] and follows her again.
+func hop_back(seconds: float = 0.6, height: float = 0.9) -> void:
+	if target == null:
+		resume_following()
+		return
+	hop_to(target.global_position + arrival_offset, seconds, height)
+	_hop.tween_callback(resume_following)
 
 
 func get_visual() -> PlaceholderBillboard:

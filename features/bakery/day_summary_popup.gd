@@ -1,6 +1,7 @@
 class_name DaySummaryPopup
 extends BakeryPanel
-## The wake-up summary (PRD bakery-day-loop FR-3): yesterday's guests served (cafe), leftovers sent to the compost, the Obols earned and the popularity change (PRD
+## The wake-up summary (PRD bakery-day-loop FR-3): yesterday's orders served and failed at the tables, the
+## pastries the familiar sold at the counter, leftovers sent to the compost, the Obols earned and the popularity change (PRD
 ## cafe-and-popularity FR-4, FR-5); with the Open Garden upgrade also the garden's morning harvest. View only; the
 ## kitchen shows it on waking and decides what closing it means.
 
@@ -63,14 +64,17 @@ func _refresh() -> void:
 	_closed_note.visible = not summary.shop_opened
 	var bought: Dictionary[StringName, int] = {}
 	for event: ShopCustomer in summary.customers:
-		if event.kind == ShopCustomer.Kind.GUEST and event.success:
+		if event.kind != ShopCustomer.Kind.HAPPY_BONUS and event.success:
 			bought[event.recipe_id] = bought.get(event.recipe_id, 0) + 1
-	# Guests: a tick with the served count, a cross with the failed count.
+	# Tables: a tick with the served count, a cross with the failed one; then the familiar with what he sold.
 	_clear(_guests_row)
 	_guests_row.visible = summary.shop_opened
 	if summary.shop_opened:
 		_add_mark(_guests_row, true, summary.guests_served())
 		_add_mark(_guests_row, false, summary.guests_failed())
+		if summary.counter_sold() > 0:
+			_guests_row.add_child(FamiliarIcon.make(ItemIcon.EDGES[ItemIcon.IconSize.SMALL]))
+			_add_mark(_guests_row, true, summary.counter_sold())
 	_fill_icons(_bought_row, bought)
 	_fill_icons(_leftovers_row, summary.leftovers)
 	if _leftovers_row.visible:

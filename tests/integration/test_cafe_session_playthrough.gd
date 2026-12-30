@@ -92,3 +92,63 @@ func test_leaving_mid_session_asks_first_then_closes_the_shop() -> void:
 	assert_true(shop.is_end_card_shown(), "a closed session shows its card too")
 	shop.continue_after_card()
 	assert_not_null(await wait_for_scene(&"bakery"), "Continue then goes home")
+
+
+## ADR guests-without-a-chair-buy-at-the-counter-from-the-familiar: at full popularity more guests come than there are
+## chairs. The familiar stands at his post and sells by himself while the witch does nothing.
+func test_the_familiar_sells_at_the_counter_by_himself() -> void:
+	Popularity.set_value(DayCycle.bakery_settings().popularity_max)
+	var shop: ShopFront = await _open_shop_front()
+	var post: Vector3 = (shop.get_node("%FamiliarPost") as Node3D).global_position
+	assert_true(shop.get_familiar().following, "before opening he follows her")
+	assert_true(shop.open_shop())
+	var session: CafeSession = shop.get_session()
+	assert_eq(session.table_guests_total(), shop.seat_count(), "one guest per chair")
+	assert_gt(session.counter_guests_total(), 0, "the others go to the counter")
+	assert_eq(shop.counter_line().size(), 1, "the first one comes at once")
+	var front: Vector3 = (shop.get_node("%CounterLineSpot") as Node3D).global_position
+	assert_almost_eq(shop.guest_destination(shop.counter_line()[0]).distance_to(front), 0.0, 0.05)
+	await wait_seconds(0.8)
+	assert_false(shop.get_familiar().following)
+	assert_almost_eq(shop.get_familiar().global_position.distance_to(post), 0.0, 0.05, "he stands behind the counter")
+
+	var obols_before: int = GameState.obols
+	shop.step_session(DayCycle.bakery_settings().counter_serving_seconds + 1.0)
+	assert_gt(session.summary().counter_sold, 0, "he sold without her doing anything")
+	assert_eq(GameState.obols - obols_before, session.summary().counter_obols, "the money is hers at once")
+	assert_eq(GameState.shop_log[-1].kind, ShopCustomer.Kind.COUNTER)
+	assert_true(session.guests_arrived() > session.table_guests_total())
+
+	shop.close_shop()
+	assert_true(shop.is_end_card_shown())
+	assert_true(shop.get_hud().get_end_card().is_counter_shown(), "the card shows the counter apart")
+	assert_eq(GameState.obols - obols_before, session.summary().total_obols(), "closing early keeps the sales")
+	shop.continue_after_card()
+	await wait_seconds(0.8)
+	assert_true(shop.get_familiar().following, "he follows her again")
+
+
+func test_the_counter_line_of_the_familiar_shows_once() -> void:
+	Popularity.set_value(DayCycle.bakery_settings().popularity_max)
+	see_shop_onboarding()
+	GameState.set_flag(ShopOnboarding.COUNTER_FLAG, false)
+	_stock_plenty()
+	DayCycle.open_shop()
+	var shop: ShopFront = await route(&"shop_front") as ShopFront
+	# Where she opens the shop: the counter's left end is on screen.
+	shop.get_witch().global_position = Vector3(-4.0, shop.get_witch().global_position.y, 0.2)
+	await wait_seconds(1.0)
+	assert_true(shop.open_shop())
+	var tour: GuidedTour = shop.get_node("%GuidedTour")
+	for i: int in 600:
+		if tour.is_running():
+			break
+		await get_tree().process_frame
+	assert_true(tour.is_running(), "he says it at the first guest who stands at the counter")
+	var left: float = shop.get_session().time_left()
+	await wait_seconds(0.3)
+	assert_eq(shop.get_session().time_left(), left, "the cafe is frozen meanwhile")
+	tour.advance()
+	assert_false(tour.is_running())
+	assert_true(GameState.get_flag(ShopOnboarding.COUNTER_FLAG))
+	shop.close_shop()

@@ -68,7 +68,8 @@ func test_the_cafe_bot_ends_the_shift_and_sells_only_its_stock() -> void:
 		var session := CafeSession.new(settings, book, 50, stock, 6, 11, [], jinxed)
 		var result: Dictionary = EconomySim.play_cafe(session, profile, 11)
 		assert_true(session.is_ended(), "%s: the shift ends" % profile.name)
-		assert_lte(int(result["served"]), 7, "never more pastries served than stocked")
+		assert_lte(int(result["served"]) + int(result["counter_sold"]), 7, "never more pastries sold than stocked")
+		assert_gt(int(result["counter_sold"]) + int(result["counter_unsold"]), 0, "guests without a chair came to the counter")
 		assert_gte(int(result["obols"]), 0)
 
 
