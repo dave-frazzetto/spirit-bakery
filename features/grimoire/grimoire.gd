@@ -166,7 +166,9 @@ func _show_detail(card: CardData) -> void:
 ## Fills [param option] with an "any" entry (id [constant GrimoireQuery.ANY]) and one entry per name (id = index).
 func _fill_option(option: OptionButton, any_text: String, names: PackedStringArray) -> void:
 	option.clear()
-	option.add_item(any_text, GrimoireQuery.ANY)
+	option.add_item(any_text)
+	# add_item reads -1 as "number it for me", which would be the first real entry.
+	option.set_item_id(0, GrimoireQuery.ANY)
 	for i: int in names.size():
 		option.add_item(names[i], i)
 
@@ -179,7 +181,7 @@ func _enum_names(enum_dict: Dictionary) -> PackedStringArray:
 	return out
 
 
-## One entry per kind a symbol tells; a curse (the Spore) is never listed.
+## One entry per kind a symbol tells; the Spore, a curse, shows only under "Any kind".
 func _kind_names() -> PackedStringArray:
 	var out: PackedStringArray = []
 	for role: CardKindPalette.Role in KIND_ROLES:
