@@ -165,7 +165,7 @@ func _ready() -> void:
 		InputMode.mode_changed.connect(func(_touch: bool) -> void: _apply_input_mode())
 		_apply_input_mode()
 	_spore_overlay.draw.connect(_draw_spores)
-	_rules_label.resized.connect(_on_rules_resized)
+	(%RulesLabel as Control).resized.connect(_on_rules_resized)
 	visibility_changed.connect(func() -> void:
 		if not is_visible_in_tree():
 			_hide_tooltip())
@@ -495,11 +495,13 @@ func _fit_page_rules() -> void:
 func _fit_page_name() -> void:
 	var font: Font = _name_label.get_theme_font(&"font")
 	var width: float = _name_label.size.x
+	# The place set in the scene: a label with two lines grows past it.
+	var room: float = _name_label.offset_bottom - _name_label.offset_top
 	var px: int = TextStyle.px(TextStyle.Role.SMALL)
 	while px > _page.smallest_name and _line_width(font, _name_label.text, px) > width:
 		px -= 1
 	if _line_width(font, _name_label.text, px) > width:
-		while px > _page.smallest_name_two_lines and _name_height(font, px, width) > _name_label.size.y:
+		while px > _page.smallest_name_two_lines and _name_height(font, px, width) > room:
 			px -= 1
 	_name_label.add_theme_font_size_override(&"font_size", px)
 	_name_label.add_theme_constant_override(&"line_spacing", roundi(px * PAGE_NAME_LINE - font.get_height(px)))
@@ -552,12 +554,11 @@ func _refresh_style() -> void:
 	var look: CardFaceLook = CardFaceLook.get_default()
 	var body: Array[Color] = [Color(0.16, 0.13, 0.18)]
 	var rarity: int = CardData.Rarity.COMMON
-	var role: int = CardKindPalette.role_of(card)
+	var role: int = CardKindPalette.Role.ATTACK if _is_editor_stand_in() else CardKindPalette.role_of(card)
 	if _is_editor_stand_in():
 		# The editor cannot run the effect scripts that pick a card's colours: a sample attack card.
 		body = [Color(0.36, 0.1, 0.1)]
 		rarity = card.rarity
-		role = CardKindPalette.Role.ATTACK
 	elif card != null:
 		body = palette.body_colors_of(card)
 		rarity = card.rarity

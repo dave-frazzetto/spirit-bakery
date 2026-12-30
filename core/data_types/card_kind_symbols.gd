@@ -1,3 +1,4 @@
+@tool
 class_name CardKindSymbols
 extends Resource
 ## The symbol of each kind of card, told apart by shape alone (ADR dreams-cards-are-white-spell-pages-and-a-symbol-names-the-kind):
