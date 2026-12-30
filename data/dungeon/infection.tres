@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="InfectionSettings" format=3]
+
+[ext_resource type="Script" path="res://features/dungeon/data_types/infection_settings.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+first_level = 1
+last_level = 7
+light = Vector2(0.04, 0.14)
+heavy = Vector2(0.02, 0.1)
+light_beside_boss = 0.2
+heavy_beside_boss = 0.8
+boss_radius = 14.0

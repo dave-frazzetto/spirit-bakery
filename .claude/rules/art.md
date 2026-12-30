@@ -104,7 +104,7 @@ Everywhere: bone pile, offering bowl, candles, soul flames, glow mushrooms (no m
   corner line), a curved foot with roots or rubble round it, and a second drawing just behind it. The game turns them to
   the screen, so they stand straight up in every camera.
 - **Gates** open by themselves once their guard is beaten, glow yellow when open, and keep a clear spot at the witch's
-  height for the icon of what comes next.
+  height for the icon of what comes next. Closed or open they are never infected.
 - **Lit lanterns and candles** stand near the exits: the remains of lit paths show the way.
 - **Ground shadows** lie under everything that stands: dark patches with a hard edge.
 - **Clusters** (grass, mushrooms) stay below knee height, so they hide no enemy or ingredient.
@@ -118,7 +118,7 @@ Everywhere: bone pile, offering bowl, candles, soul flames, glow mushrooms (no m
   arch, two broken pews and a fallen bell. Obi's first-time lines about finds are placeholders for now.
 - **The shopkeeper** (owner's choice): a blind spirit, calm, bare head, blindfold, a torn beige-white cape that hides his
   arms and body. He floats just above a faint shadow; eight chains fan out from behind his shoulders up into the dark, none
-  at his wrists or to the floor. The parasite takes his cape and chains, never his head or face.
+  at his wrists or to the floor. The parasite never touches him or his chains.
   He always stands in the middle of a square of four giant columns of the biome.
 - **Background** (owner's choice): today's 3D abyss. No painted sky, backdrop, valley or flat silhouettes; the background
   in `sunlit_depths.png` and `boss_room.png` is not a target. Caves keep it, its objects and its dim light. The
@@ -135,8 +135,14 @@ Everywhere: bone pile, offering bowl, candles, soul flames, glow mushrooms (no m
   room features). Floor, edge, background, low walls, columns, gates, pentagram and flat growths stay.
 - **Infected pieces:** every piece of `pieces.png` has a clean drawing, `_infected_1` (a few red veins, one small growth)
   and `_infected_2` (red over a good part, thick growths, now and then an eye, "The parasite's eye" below): a red layer
-  over the clean drawing, hard edges, same size and footprint. Mixed by seed, rare in the forest up to most in the boss room, thickest
-  by the boss (shares are biome data). Open gates stay mostly clean: the way in stays yellow and readable.
+  over the clean drawing, hard edges, same size and footprint. Mixed by seed; the share rises evenly from room to room, whatever
+  the biome: about 2% of the decorations have an eye in room 1, about 10% in room 7, and from there it climbs towards the boss
+  (`data/dungeon/infection.tres`).
+- **What the witch can use is always free of the parasite** (owner's rule): no red, no eye, in every biome and the boss room.
+  That is whatever carries the star ("The star" below) with all its parts, and every gate: cauldron, campfire (burning and spent),
+  tea, pastries, altar, well, shopkeeper and chains, gathering spots, pentagram. Tick `usable` on its `SceneryArt` and draw no
+  infected versions. Only decorations, walls, columns, edges, plants, walk-in finds and the boss's growths are infected, and no
+  growth stands on or in front of something usable.
 - **Simple pieces** (owner's choice, `concept_art/dungeon/pieces.png`): one to three plain shapes that overlap cleanly, big flat
   areas, a light left edge, a dark right side, a few detail lines. No bark texture, no tangle of many thin parts. Pieces it
   does not show get the same style, one version for all biomes. The church bell is golden, the grave post's rag dull brown.
@@ -151,9 +157,12 @@ closed). Copy them; never draw it anew, stretch it or turn it.
   the top left.
 - **Sizes, outline included:** small 9x9, medium 13x13, large 17x17. There is always parasite red all round it: a growth too
   small for its eye is drawn larger, or gets a smaller eye or none.
+- **The red round it differs from piece to piece** (owner's choice), never the same badge: lopsided lumps with the eye off their
+  middle, some that drip, some with one root crawling out, some with one or two uneven horns, some creeping flat sideways.
 - **Blink:** the lids close from the left and the right, never from the top, and meet in an upright seam. About a quarter
   of a second, every 4 to 9 seconds, each eye at its own moment.
-- The eyes drawn before this rule (narrow slits, 5 and 7 pixels) are replaced when the blink is built. The Abyss Devourer's
+- The open eye is part of the drawing; the game lays the blink over it. After drawing one run
+  `tools/art/scenery/write_eyes.gd`, which finds the eyes and notes their places in the `SceneryArt`. The Abyss Devourer's
   giant eye keeps this shape and its sideways blink, in its own colours.
 
 ## The star: "you can use this"
@@ -200,7 +209,8 @@ set, and whose it is.
 | Ingredient, pastry, drink, status icon | 128x128 | `assets/art/<kind>/` | the resource's icon |
 
 - A `SceneryArt` takes three files of one size: `texture`, `infected_1`, `infected_2` (how to draw them all by script:
-  `tools/art/README.md`). The owner's floor tiles, boss growths, birds and shadows have only the clean one.
+  `tools/art/README.md`). The owner's floor tiles, boss growths, birds and shadows have only the clean one, and so has whatever
+  the witch can use.
 - An enemy needs the tags `idle`, `attack`, `hit` and `death`; a character `idle` and `walk`. See
   `tools/art/character_frames/README.md`. Its `frames/` folders are generated: never draw there.
 - Keep the `.pxo` beside its PNG. PNGs under `assets/` go through Git LFS (`git lfs status` before committing).

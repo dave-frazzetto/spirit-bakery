@@ -28,8 +28,8 @@ collision and the sims must not notice.
 ## Decision
 
 - **A biome is one resource.** `DungeonBiome` (`data/dungeon/biomes/`) names everything that makes a room look different:
-  abyss look, floor and edge, edge fog, walls and columns, gates, clusters, corner shapes, birds, brightness, the
-  parasite's shares. `DungeonBiomes` picks it from the map node (level, or the final room) at every room load. It is never in a
+  abyss look, floor and edge, edge fog, walls and columns, gates, clusters, corner shapes, birds, brightness.
+  `DungeonBiomes` picks it from the map node (level, or the final room) at every room load. It is never in a
   plan, a recipe or a save, so seeds, saved runs and sections are untouched.
 - **Dressing parts.** `RoomWorld` hands one `SceneryContext` to small nodes (`FloorEdge`, `ClusterField`, `BiomeAir`,
   `ForegroundShapes`, `BossGloom`), each with `build`, `clear` and `warm_up`. What goes where comes from node-free, seeded plans.
@@ -56,7 +56,9 @@ collision and the sims must not notice.
   enemy, spot, feature or door (`SeeThroughRule`, `PillarSight` with its own fader). In a fight a column in the way leaves
   completely.
 - **Infected versions.** A `SceneryArt` holds a clean, a light and a heavy drawing of one size. `InfectionPick` chooses by place,
-  seed and the biome's shares, more heavy ones towards the boss; a missing version shows the clean one.
+  seed and the shares there; a missing version shows the clean one. The shares are one function of depth and distance to the
+  boss, `InfectionSettings`, no longer the biome's, and a drawing ticked `usable` (what the witch can use, gates) is always
+  clean (both amended 2026-12-30, owner).
 - **Decorations leave in fights.** Whatever is in the group `fight_decor` fades to nothing with its shadow and glow, in every
   formation, and comes back. A new decoration only joins the group; collision stays, walk-in finds excepted.
 - **Fog, not a painted background.** Forest and caves keep the dark 3D abyss, each with its own

@@ -5,6 +5,9 @@ extends RefCounted
 ## before the enemies move. Read only. Rects and points are on the ground in world x, z (Rect2 y = world z, north = -y).
 
 var biome: DungeonBiome
+## How deep the room is (its map level), and what the parasite's share is there (null: none).
+var level: int = 1
+var infection: InfectionSettings
 ## From the floor's shape, so a room is dressed the same every time it is built.
 var seed_value: int = 0
 ## The floor-level ground patches (they may touch or overlap).
@@ -42,4 +45,8 @@ func wall_brightness() -> float:
 ## The infection (0 clean, 1 light, 2 heavy) of the piece standing at [param at]: pass it to
 ## [method SceneryArt.texture_at].
 func infection_at(at: Vector2) -> int:
-	return InfectionPick.pick(at, seed_value, biome, at.distance_to(boss_at) if has_boss else INF)
+	if infection == null:
+		return InfectionPick.CLEAN
+	# The prologue's boss is no parasite: only the final room's draws it nearer.
+	var from_boss: float = at.distance_to(boss_at) if has_boss and biome != null and biome.for_final_room else INF
+	return InfectionPick.pick(at, seed_value, infection.shares(level, from_boss))

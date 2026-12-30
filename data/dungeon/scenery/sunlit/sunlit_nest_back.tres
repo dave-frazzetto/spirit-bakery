@@ -14,3 +14,4 @@ infected_1 = ExtResource("3")
 infected_2 = ExtResource("4")
 size_px = Vector2i(72, 30)
 shadow_back_px = 8
+eyes = Array[Vector3i]([Vector3i(56, 9, 0)])

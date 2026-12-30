@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="ParasiteEyeSettings" format=3]
+
+[ext_resource type="Script" path="res://features/dungeon/data_types/parasite_eye_settings.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/art/dungeon/props/parasite_eye.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+sheet = ExtResource("2")
+blink_seconds = 0.25
+closed_share = 0.4
+every_seconds = Vector2(4, 9)

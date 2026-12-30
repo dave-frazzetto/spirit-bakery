@@ -1,8 +1,8 @@
 class_name InfectionPick
 extends RefCounted
 ## How far the parasite has got into one drawing of a room: clean, light or heavy. Every piece of scenery asks here, so
-## the shares are the biome's alone ([DungeonBiome], group Parasite). The same place, seed and biome always give the same
-## answer. Which texture that is: [method SceneryArt.texture_at].
+## the shares are one function of depth ([InfectionSettings]). The same place, seed and shares always give the same answer.
+## Which texture that is: [method SceneryArt.texture_at].
 
 const CLEAN := 0
 ## `_infected_1`: a few red veins.
@@ -13,17 +13,13 @@ const HEAVY := 2
 const _MASK := 0xffffffff
 
 
-## The infection of the piece at [param at] (world x, z in metres). [param boss_distance] is how far the boss stands, in
-## metres (INF: no boss). Closer to the boss a piece only ever gets worse.
-static func pick(at: Vector2, seed_value: int, biome: DungeonBiome, boss_distance: float = INF) -> int:
-	if biome == null:
-		return CLEAN
-	var heavy: float = biome.infection_heavy \
-			+ biome.infection_near_boss * clampf(1.0 - boss_distance / biome.infection_boss_radius, 0.0, 1.0)
+## The infection of the piece at [param at] (world x, z in metres). [param shares] are the light (x) and heavy (y) share
+## there ([method InfectionSettings.shares]). With larger shares a piece only ever gets worse.
+static func pick(at: Vector2, seed_value: int, shares: Vector2) -> int:
 	var roll: float = _roll(Vector2i((at * 100.0).round()), seed_value)
-	if roll < heavy:
+	if roll < shares.y:
 		return HEAVY
-	return LIGHT if roll < heavy + biome.infection_light else CLEAN
+	return LIGHT if roll < shares.x + shares.y else CLEAN
 
 
 ## A number from 0 up to 1 for the place [param cell] (in centimetres), evenly spread also between neighbours.

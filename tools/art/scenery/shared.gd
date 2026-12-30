@@ -3,6 +3,7 @@ extends "res://tools/art/scenery/scenery_builder.gd"
 ## rooms' centrepieces, and the shop's spirit with his chains. Also draws the parasite over the installed bone pile, which stays as it is.
 ##   $GODOT --headless --path . -s tools/art/scenery/shared.gd -- <folder> [part of a name]
 
+const ParasiteEye := preload("res://tools/art/scenery/parasite_eye.gd")
 const BONE_PILE := "res://assets/art/dungeon/props/bone_pile.png"
 const SHADOWS: Array[Vector2i] = [Vector2i(16, 6), Vector2i(24, 8), Vector2i(32, 12), Vector2i(56, 18), Vector2i(80, 24)]
 const SHADOW_ALPHA := 0.45
@@ -16,65 +17,24 @@ func _draw_all() -> void:
 	for size: Vector2i in SHADOWS:
 		piece("shadows/shadow_%dx%d" % [size.x, size.y], size, _shadow, false)
 	piece("shadows/shadow_floating_66x16", Vector2i(66, 16), _floating_shadow, false)
+	piece("props/parasite_eye", Vector2i(51, 51), _eye_sheet, false)
 	piece("props/offering_bowl", Vector2i(24, 16), _offering_bowl, true, _small())
 	piece("props/soul_flames", Vector2i(13, 19), _soul_flames, false)
 	piece("props/glow_mushrooms", Vector2i(23, 18), _glow_mushrooms)
 	_infect_bone_pile()
-	var bush: Parasite.Options = _small(0.3, 0.6)
-	bush.whole = true
-	piece("spots/bush", Vector2i(35, 26), _bush, true, bush)
-	var barrel: Parasite.Options = _small(0.4, 0.75)
-	barrel.whole = true
-	piece("spots/barrel", Vector2i(29, 32), _barrel, true, barrel)
-	# One growth on the right of the crown; what runs down the trunk into the roots is drawn by hand, so that no
-	# round lumps hang in the leaves like fruit.
-	var tree := Parasite.Options.new()
-	tree.cover = 0.16
-	tree.growths = 0
-	tree.growth_scale = 0.95
-	tree.eye = Parasite.Eye.ALWAYS
-	tree.heavy_at = Vector2(28, 16)
-	_piece_with_heavy("spots/tree", Vector2i(38, 54), _tree, Parasite.Options.new(), tree, _tree_red)
-	# The hole stays dark in both.
-	var hole: Parasite.Options = _small(0.35, 0.65)
-	hole.keep_clear = [Rect2(12, 14, 24, 10)]
-	piece("features/sacrificial_well", Vector2i(48, 38), _well, true, hole)
-	# Low pieces: the red takes the right side only, the ring of stones and the logs stay readable.
-	var embers: Parasite.Options = _small(0.4, 1.05)
-	embers.growths = 2
-	embers.eye = Parasite.Eye.ALWAYS
-	embers.heavy_at = Vector2(43, 30)
-	embers.keep_clear = [Rect2(0, 0, 24, 42), Rect2(24, 36, 10, 6)]
-	_piece_with_heavy("features/campfire", Vector2i(54, 42), _campfire.bind(true), Parasite.Options.new(), embers)
-	_piece_with_heavy("features/campfire_spent", Vector2i(54, 42), _campfire.bind(false), Parasite.Options.new(), embers)
-	piece("features/cauldron", Vector2i(61, 48), _cauldron)
-	# The one eyed growth on the right end; the skull, the slab's left edge and the left leg stay bare stone.
-	var slab: Parasite.Options = _small(0.32, 0.9)
-	slab.growths = 2
-	slab.eye = Parasite.Eye.ALWAYS
-	slab.heavy_at = Vector2(52, 30)
-	slab.keep_clear = [Rect2(0, 0, 24, 45), Rect2(24, 28, 16, 17)]
-	_piece_with_heavy("features/altar", Vector2i(64, 45), _altar, Parasite.Options.new(), slab)
-	piece("features/tea", Vector2i(26, 22), _tea, true, _small())
-	piece("features/pastries", Vector2i(35, 19), _pastries, true, _small())
-	# The red eats his cape and his chains, never his head: not even a growth that reaches past the collar.
-	var cape: Parasite.Options = _small(0.36, 0.85)
-	cape.eye = Parasite.Eye.NEVER
-	cape.whole = true
-	cape.seed_value = 6
-	cape.keep_clear = [Rect2(24, 0, 46, 50), Rect2(0, 0, 90, 44)]
-	cape.light_at = Vector2(66, 76)
-	cape.heavy_at = Vector2(66, 72)
-	piece("features/chained_spirit", Vector2i(90, 96), _chained_spirit, true, cape)
-	var beside_him: Array[Rect2] = [Rect2(68, 108, 62, 72), Rect2(0, 0, 190, 78)]
-	var few: Parasite.Options = _thin(0.8)
-	few.keep_clear = beside_him
-	few.light_at = Vector2(41, 122)
-	var many: Parasite.Options = _thin(0.5)
-	many.keep_clear = beside_him
-	many.heavy_at = Vector2(150, 121)
-	_piece_with_heavy("features/chained_spirit_chains", Vector2i(190, 180), _spirit_chains, few, many, Callable(),
-			_links_red)
+	# What the witch can use is always free of the parasite (the art rules): no infected drawings.
+	piece("spots/bush", Vector2i(35, 26), _bush, false)
+	piece("spots/barrel", Vector2i(29, 32), _barrel, false)
+	piece("spots/tree", Vector2i(38, 54), _tree, false)
+	piece("features/sacrificial_well", Vector2i(48, 38), _well, false)
+	piece("features/campfire", Vector2i(54, 42), _campfire.bind(true), false)
+	piece("features/campfire_spent", Vector2i(54, 42), _campfire.bind(false), false)
+	piece("features/cauldron", Vector2i(61, 48), _cauldron, false)
+	piece("features/altar", Vector2i(64, 45), _altar, false)
+	piece("features/tea", Vector2i(26, 22), _tea, false)
+	piece("features/pastries", Vector2i(35, 19), _pastries, false)
+	piece("features/chained_spirit", Vector2i(90, 96), _chained_spirit, false)
+	piece("features/chained_spirit_chains", Vector2i(190, 180), _spirit_chains, false)
 
 
 ## For a small thing, so the heavy drawing still shows what it was.
@@ -83,51 +43,6 @@ func _small(cover: float = 0.3, growth_scale: float = 0.7) -> Parasite.Options:
 	options.cover = cover
 	options.growth_scale = growth_scale
 	return options
-
-
-## For a chain: the red creeps over the links, the growths stay small.
-func _thin(growth_scale: float) -> Parasite.Options:
-	var options := Parasite.Options.new()
-	options.growth_scale = growth_scale
-	options.eye = Parasite.Eye.NEVER
-	return options
-
-
-## As piece(), with other options for the heavy drawing and, for it alone, [param more]: a func(red canvas, clean canvas)
-## that paints on the parasite's layer. [param more_light] is the same for the light drawing.
-func _piece_with_heavy(path: String, size: Vector2i, draw: Callable, light: Parasite.Options,
-		heavy: Parasite.Options, more: Callable = Callable(), more_light: Callable = Callable()) -> void:
-	if not _wanted(path):
-		return
-	var canvas := Canvas.new(size, hash(path))
-	draw.call(canvas)
-	_write(path, [PxoWriter.Layer.new("Drawing", [canvas.image])])
-	for level: int in [Parasite.LIGHT, Parasite.HEAVY]:
-		var red: Image = Parasite.new().paint(canvas, level, light if level == Parasite.LIGHT else heavy)
-		var by_hand: Callable = more_light if level == Parasite.LIGHT else more
-		if by_hand.is_valid():
-			var layer := Canvas.new(size, 0)
-			layer.image = red
-			by_hand.call(layer, canvas)
-		_write("%s_infected_%d" % [path, level], [PxoWriter.Layer.new("Drawing", [canvas.image]),
-				PxoWriter.Layer.new("Parasite", [red])])
-
-
-## Thick veins from the crown's growth down the trunk, into a ragged collar over the roots.
-func _tree_red(red: Canvas, clean: Canvas) -> void:
-	var on: PackedByteArray = clean.drawn()
-	for i: int in on.size():
-		if on[i] == 1 and clean.image.get_pixel(i % clean.size.x, i / clean.size.x) == clean.colour("Neutral dark"):
-			on[i] = 0
-	var veins: PackedByteArray = red.limb([Vector2(27, 18), Vector2(23, 24), Vector2(21, 30), Vector2(21.5, 37),
-			Vector2(19, 43), Vector2(20, 50)], [1.4, 1.0, 0.8, 0.8, 0.8, 1.1])
-	veins = red.join(veins, red.limb([Vector2(22, 30), Vector2(18, 34), Vector2(17.5, 40), Vector2(15, 47)],
-			[0.7, 0.6, 0.6, 0.8]))
-	var collar: PackedByteArray = red.polygon([Vector2(10, 54), Vector2(13, 50), Vector2(16, 49), Vector2(17, 52),
-			Vector2(20, 48), Vector2(22, 52), Vector2(25, 50), Vector2(27, 52), Vector2(30, 54)])
-	var flesh: PackedByteArray = Canvas.overlap(red.join(veins, collar), on)
-	red.form(flesh, "Parasite red", 1, 1, 0, "Parasite red dark")
-	red.line([Vector2(27, 19), Vector2(23, 25), Vector2(21, 31), Vector2(21, 36)], "Parasite red light", flesh)
 
 
 ## The bone pile's clean drawing is copied byte for byte (so installing skips it); only the two red ones are new.
@@ -142,10 +57,20 @@ func _infect_bone_pile() -> void:
 	DirAccess.make_dir_recursive_absolute(_folder.path_join("props"))
 	if DirAccess.copy_absolute(ProjectSettings.globalize_path(BONE_PILE), _folder.path_join(path + ".png")) != OK:
 		_problems.append("cannot copy the bone pile")
+	# An eye would hide the skull.
+	var bones: Parasite.Options = _small()
+	bones.eye = Parasite.Eye.NEVER
 	for level: int in [Parasite.LIGHT, Parasite.HEAVY]:
-		var red: Image = Parasite.new().paint(canvas, level, _small())
+		var red: Image = Parasite.new().paint(canvas, level, bones)
 		_write("%s_infected_%d" % [path, level], [PxoWriter.Layer.new("Drawing", [clean]),
 				PxoWriter.Layer.new("Parasite", [red])])
+
+
+## The eyes the game blinks with: a square of 17 pixels each, small to large downwards, open, halfway and closed side by side.
+func _eye_sheet(c: Canvas) -> void:
+	for size: int in ParasiteEye.SIZES.size():
+		for lids: int in 3:
+			ParasiteEye.stamp(c, Vector2i(lids, size) * 17 + Vector2i.ONE * 8, size, lids as ParasiteEye.Lids)
 
 
 func _shadow(c: Canvas) -> void:
@@ -558,14 +483,3 @@ func _chain(c: Canvas, path: PackedVector2Array, shade: int) -> void:
 			next += 6.0
 			ring = not ring
 		walked += step
-
-
-## The lightly infected chains: veins find no hold on links this thin, so the red creeps over a few links of the chain on
-## the left, up and down from its growth.
-func _links_red(red: Canvas, clean: Canvas) -> void:
-	var near: PackedByteArray = Canvas.cut(red.ellipse(Vector2(41, 122), Vector2(24, 9), 54.0), red.grow(red.drawn()))
-	for i: int in near.size():
-		var at := Vector2i(i % clean.size.x, i / clean.size.x)
-		var pixel: Color = clean.image.get_pixelv(at)
-		if near[i] == 1 and pixel.a8 > 0 and pixel != clean.colour("Neutral dark"):
-			red.dot(at.x, at.y, "Parasite red " + ("base" if pixel == clean.colour("Neutral light") else "shadow"))

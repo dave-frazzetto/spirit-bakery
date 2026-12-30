@@ -14,6 +14,9 @@ const PIXELS_PER_METRE := 32
 @export var display_name: String
 ## The drawing. Empty = placeholder.
 @export var texture: Texture2D
+## The witch can use it (it carries the star), it is part of something she can use, or it is a gate: always free of the
+## parasite, so it has no infected drawings and no eye, and none would be shown.
+@export var usable: bool = false
 ## The same drawing attacked by the parasite, lightly (file name `..._infected_1`) and heavily (`..._infected_2`): same size
 ## and outline as [member texture]. Empty = the clean drawing is shown instead.
 @export var infected_1: Texture2D
@@ -23,6 +26,10 @@ const PIXELS_PER_METRE := 32
 ## The pixel of the drawing that is tied to something (x from its left, y from its top): the cut end of a long root of
 ## the parasite, which [BossGloom] tucks under the mass round the boss. Unused by other drawings.
 @export var anchor_px: Vector2i = Vector2i.ZERO
+## The parasite's eyes in the most infected drawing there is ([member infected_2], or [member texture] of a growth that is
+## the parasite itself): x and y of the middle pixel from the upper left, z the size (0 small, 1 medium, 2 large). Written
+## by `tools/art/scenery/write_eyes.gd`, which finds them in the drawing; [ParasiteEyes] makes them blink.
+@export var eyes: Array[Vector3i] = []
 ## How far behind the drawing's lowest row the middle of its ground shadow lies, in pixels on the ground. For wide round
 ## things seen from above (the well), whose lowest row is only their front edge; 0 for everything else.
 @export_range(0, 64) var shadow_back_px: int = 0
@@ -37,15 +44,29 @@ func is_placeholder() -> bool:
 	return texture == null
 
 
-## The drawing at [param infection] ([InfectionPick]: 0 clean, 1 light, 2 heavy), the clean one where that is not drawn.
-## Null for a placeholder.
+## The drawing at [param infection] ([InfectionPick]: 0 clean, 1 light, 2 heavy), the clean one where that is not drawn
+## and always for something [member usable]. Null for a placeholder.
 func texture_at(infection: int) -> Texture2D:
 	var infected: Texture2D = null
+	if usable:
+		return texture
 	if texture != null and infection == InfectionPick.LIGHT:
 		infected = infected_1
 	elif texture != null and infection == InfectionPick.HEAVY:
 		infected = infected_2
 	return infected if infected != null else texture
+
+
+## The eyes ([member eyes]) in the drawing [method texture_at] gives for [param infection].
+func eyes_at(infection: int) -> Array[Vector3i]:
+	if usable or eyes.is_empty() or texture_at(infection) != eyed_texture():
+		return []
+	return eyes
+
+
+## The drawing [member eyes] belong to.
+func eyed_texture() -> Texture2D:
+	return infected_2 if infected_2 != null else texture
 
 
 ## The drawing's own size, or [member size_px] for a placeholder. Pixel art is never rescaled.

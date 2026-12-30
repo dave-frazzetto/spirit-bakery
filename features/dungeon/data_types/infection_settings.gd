@@ -1,0 +1,31 @@
+class_name InfectionSettings
+extends Resource
+## How far the parasite has got at each depth (`data/dungeon/infection.tres`): the shares of a room's drawings shown
+## infected. They rise evenly from the first map level to the last, whatever the biome, and in the boss room on from
+## there to the shares right beside the boss. Heavily infected drawings carry the parasite's eye wherever one fits.
+
+## The map levels the shares start and end at; a room before or after them takes the nearest one's.
+@export_range(1, 99) var first_level: int = 1
+@export_range(1, 99) var last_level: int = 7
+## Share of the drawings shown lightly infected (`_infected_1`) on the first level (x) and on the last (y).
+@export var light: Vector2 = Vector2.ZERO
+## The same for heavily infected (`_infected_2`): the ones with an eye.
+@export var heavy: Vector2 = Vector2.ZERO
+
+@export_group("Boss room")
+## The shares right beside the boss. Together at most 1, and neither smaller than on the last level.
+@export_range(0.0, 1.0, 0.01) var light_beside_boss: float = 0.0
+@export_range(0.0, 1.0, 0.01) var heavy_beside_boss: float = 0.0
+## How far from the boss, in metres, the climb begins.
+@export_range(0.5, 80.0, 0.5) var boss_radius: float = 10.0
+
+
+## The light (x) and heavy (y) share on map level [param level], [param boss_distance] metres from the boss (INF: no
+## boss in this room).
+func shares(level: int, boss_distance: float = INF) -> Vector2:
+	var depth: float = 1.0
+	if last_level > first_level:
+		depth = clampf(float(level - first_level) / (last_level - first_level), 0.0, 1.0)
+	var at_depth := Vector2(lerpf(light.x, light.y, depth), lerpf(heavy.x, heavy.y, depth))
+	var closeness: float = clampf(1.0 - boss_distance / boss_radius, 0.0, 1.0)
+	return at_depth.lerp(Vector2(light_beside_boss, heavy_beside_boss), closeness)

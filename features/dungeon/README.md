@@ -77,15 +77,22 @@ ADR `the-dungeon-look-is-one-biome-resource-per-depth-drawn-as-flat-unlit-cut-ou
 it is built); the art direction is in `.claude/rules/art.md`.
 
 How a room looks is its **biome** (`DungeonBiome`, `data/dungeon/biomes/{forest,caves,sunlit,boss}.tres`): the abyss look, floor
-tiles and edge, edge fog, low walls and columns, gates, clusters, foreground shapes, birds, brightness and the parasite's
-share. The list is `RoomWorld.biomes`; `logic/DungeonBiomes` picks one from the map node when a room loads: by level (forest
+tiles and edge, edge fog, low walls and columns, gates, clusters, foreground shapes, birds, brightness. The list is `RoomWorld.biomes`; `logic/DungeonBiomes` picks one from the map node when a room loads: by level (forest
 1-3, caves 4-5, sunlit 6-7), the final room is the boss room, no node (F6, probes) and the prologue are the forest. It is never
 stored in a plan, a recipe or a save. The low walls and columns are each biome's own (the boss room takes the sunlit depths').
 
 - **Infected drawings.** A `SceneryArt` holds three textures: clean, `infected_1` (light) and `infected_2` (heavy); a missing one
-  shows the clean drawing. `logic/InfectionPick` decides which from the place, the room's seed and the biome's shares
-  (`infection_light`, `infection_heavy`; `infection_near_boss` is added to the heavy share beside the boss and fades out over
-  `infection_boss_radius`). Use `SceneryContext.infection_at(point)`, then `SceneryArt.texture_at(infection)`.
+  shows the clean drawing. `logic/InfectionPick` decides which from the place, the room's seed and the shares there. The
+  shares are one function of depth, `InfectionSettings` (`data/dungeon/infection.tres`): from the first map level to the last,
+  whatever the biome, and in the boss room on from there to the shares beside the boss, over `boss_radius`. The prologue is level
+  1; its boss does not count. Use `SceneryContext.infection_at(point)`, then `SceneryArt.texture_at(infection)`.
+- **Never infected:** what the witch can use, and every gate. `SceneryArt.usable` is the one switch: such a drawing always shows clean
+  and may hold no infected drawing or eye (`test_parasite_eyes` checks the data, and that spots, centrepieces, well, pentagram and gates
+  are all ticked). `BossGloom` leaves out a growth that would stand on or in front of one.
+- **Eyes** (`world/ParasiteEyes`, ADR `the-parasite-has-one-eye-in-three-sizes-that-blinks-from-the-sides`): the open eye is in the
+  drawing, `SceneryArt.eyes` says where (written by `tools/art/scenery/write_eyes.gd`). Whatever builds a mesh of scenery adds its
+  eyes to one mesh of quads, a child of it, so they fade, sink and leave with it. `parasite_eyes.gdshader` blinks them by the
+  clock, each at its own moment; an open eye shrinks to nothing and costs no pixels. Times: `data/dungeon/scenery/parasite_eye.tres`.
 - **Dressing parts.** Once a room stands, `RoomWorld` hands a `SceneryContext` (biome, seed, floors, walls, doors, spots, enemies,
   spawn, boss) to `BiomeAir`, `ForegroundShapes`, `ClusterField`, `FloorEdge` and `BossGloom` in `world/`: each has `build(context)`,
   `clear()` and a static `warm_up(holder, at, facing)`. They are children of the world, not of the layout.
@@ -195,7 +202,7 @@ the left, right and far side at the fog's inner edge, sticking out of it onto th
 with floor on every side (a pillar, the wall between two joined sections) is drawn as flat pieces, see "Low walls and
 giant columns" below. Doors are **gates**
 (`world/GateView`): each biome names a `GateSet` (closed, open, glow, `data/dungeon/scenery/gates/`; the boss room takes the
-sunlit depths'), and a gate takes the parasite's share at its place. An open drawing whose opening is off its middle is
+sunlit depths'), never infected. An open drawing whose opening is off its middle is
 moved back with `open_shift_px` (the caves' rolled boulder). The next room's icon sits in the opening on a dark plate
 (`ExitDoor.icon_height`, up the drawing; `icon_width`), with no caption (only the overview map labels its nodes). On a closed gate it has no plate and is dimmed
 (`closed_icon_tint`); in a fight it leaves with the decoration. Every door stands on the far wall and faces the camera, so there is
@@ -306,7 +313,7 @@ Cosmetic props: sections hold `CosmeticSlot` markers; `CosmeticPicker` (node-fre
 Solid props (ADR `heavy-decorations-are-solid-at-the-foot-and-left-out-where-they-are-in-the-way`): `CosmeticProp.foot` is the size of the box at the foot that stops the witch and the enemies (0 = walk through: mushrooms, soul flames, hanging bones), `foot_offset` moves it under a post that is not in the middle, `blocks_sight` makes it tall enough to hide her from enemies. `SolidPropCheck` (node-free, after the picks) leaves out a solid prop that stands too near a gate, enemy, spot, well, centrepiece, pentagram, spawn or find (`clear_*` in `prop_library.tres`) or closes a way on the `WalkGrid`, never the seed; one a little too near is moved aside first. The box is a `SolidFoot` under the billboard; a hand-placed decoration gets one by hand, with its `prop` or its own `foot`. Fights ignore the boxes, and `FootPush` moves the witch and Obi out of one afterwards.
 A prop's drawing is its `CosmeticProp.art` (a `SceneryArt`, clean and infected, drawn at its own size; no art = the named box), its depths are `min_level` / `max_level`. The slot nearest each used exit takes a `lights_exits` prop (iron lantern, candle stubs) when one fits, whatever its fill chance; `light_offset` moves the glow onto a lamp that hangs beside its pole.
 
-**Drawings of things** (spots, well, the centrepieces' parts, pentagram, props, the hand-placed rocks and trees): `SceneryLook.show_on(billboard, art)` puts a `SceneryArt` on a billboard at 32 px per metre; once the room stands, `SceneryLook.dress` gives each its infection and the room's `wall_brightness` (props are built before the `SceneryContext` exists). A spot takes `bush_art` / `tree_art` / `barrel_art` by its kind (`block_size` stays its collision), a `Centrepiece` and the `SacrificialWell` export theirs, the `Pentagram` swaps `dormant_art` / `active_art` (white tint). A hand-placed billboard sets `texture` (for the editor) and `metadata/scenery_art`. A spent campfire shows `campfire_spent_art`; the shopkeeper (`spirit_art`) floats `SPIRIT_HEIGHT` over his own shadow, and his fan of chains (`spirit_chains_art`) is a second billboard behind him, placed along the lean and darker towards the top.
+**Drawings of things** (spots, well, the centrepieces' parts, pentagram, props, the hand-placed rocks and trees): `SceneryLook.show_on(billboard, art)` puts a `SceneryArt` on a billboard at 32 px per metre; once the room stands, `SceneryLook.dress` gives each its infection (none for a `usable` one) and the room's `wall_brightness` (props are built before the `SceneryContext` exists). A spot takes `bush_art` / `tree_art` / `barrel_art` by its kind (`block_size` stays its collision), a `Centrepiece` and the `SacrificialWell` export theirs, the `Pentagram` swaps `dormant_art` / `active_art` (white tint). A hand-placed billboard sets `texture` (for the editor) and `metadata/scenery_art`. A spent campfire shows `campfire_spent_art`; the shopkeeper (`spirit_art`) floats `SPIRIT_HEIGHT` over his own shadow, and his fan of chains (`spirit_chains_art`) is a second billboard behind him, placed along the lean and darker towards the top.
 Tests: `test_room_generator`, `test_room_plan_check`, `test_walk_grid`, `test_section_lint`, `test_section_library`,
 `test_encounter_ramp`, `test_stitched_run_save`, and `test_stitched_rooms` (real data through `RoomLayoutCheck.check_stitched`);
 the older flow tests walk stitched rooms too (`DungeonTestSupport.load_map()` keeps the recipes).
