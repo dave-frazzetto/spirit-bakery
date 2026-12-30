@@ -211,7 +211,7 @@ func _action_threatens(action: EnemyActionData) -> bool:
 
 
 func _prologue_enemies() -> Array[EnemyData]:
-	return (load("res://data/encounters/prologue_abyss_devourer.tres") as EncounterData).enemies
+	return (load("res://data/encounters/abyss_devourer_prologue.tres") as EncounterData).enemies
 
 
 func _check_loop(foe: EnemyData, loop: Array[EnemyActionData], what: String) -> void:
