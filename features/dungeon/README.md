@@ -94,7 +94,17 @@ stored in a plan, a recipe or a save. The low walls and columns are each biome's
   features; no collision. One MultiMesh per drawing (its three infections side by side on one sheet) and one for the
   shadows (only under drawings at least `MIN_SHADOW_WIDTH` px wide). `cluster_sway.gdshader` sways the tips by whole pixels and bends them away from the witch; stones lie still.
   Density and movement: `data/dungeon/scenery/{forest,caves,sunlit,boss}/*_clusters.tres` (the boss room draws the sunlit set, thinner).
-  They leave in a fight.
+  They leave in a fight. A drawing over the height is left out with a warning.
+- **Tall grass** (`TallGrassSet`, `logic/TallGrassPlan`, drawn by `ClusterField`; only a biome with `tall_grass`, the sunken
+  forest, prologue and edge room too): thick patches of blades up to `MAX_TALL_HEIGHT` px (about 70% of the witch) with
+  thicker low grass round them. Blades in front of the witch cover her up to the hat by plain depth, and bend away from her.
+  No collision, and enemies see her in it as before. Patches keep `clear` metres (`clear_camera_side` where the blades would
+  stand in front) from posts, spots, doors, features, finds and props, on top of a low cluster's distance; roaming enemies and
+  Obi may still pass through. `RoomWorld.get_tall_grass()` gives a room's patches (`center`, always free ground; `contains(point)`,
+  `bounds()`, `blades`), the same every time the room is built, so not different per run: roll what hides there from a run's seed.
+  Cost: up to 8 patches and about 550 blades in a room, in 4 draw calls (one mesh per drawing, one for the shadows). Tuning:
+  `data/dungeon/scenery/forest/forest_tall_grass.tres` (a drawing listed twice comes up twice as often). Look at it:
+  `dungeon_scenery_probe.gd "?part=grass&level=0"` (0 = prologue, 1-3).
 
 ### Fog, birds and corner shapes
 

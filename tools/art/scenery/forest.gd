@@ -458,6 +458,9 @@ func _small_growth() -> void:
 	piece("props/forest_cluster_2", Vector2i(12, 11), _cluster_grass_thin, true, _on_small())
 	piece("props/forest_cluster_3", Vector2i(17, 9), _cluster_roots, true, _on_small())
 	piece("props/forest_cluster_4", Vector2i(14, 8), _cluster_tuft, true, _on_small())
+	piece("clusters/forest_tall_grass_1", Vector2i(20, 26), _tall_grass_wide, true, _on_small())
+	piece("clusters/forest_tall_grass_2", Vector2i(16, 25), _tall_grass_thin, true, _on_small())
+	piece("clusters/forest_tall_grass_3", Vector2i(18, 26), _tall_grass_seeds, true, _on_small())
 
 
 ## Something this small stays readable under only a little red.
@@ -510,6 +513,25 @@ func _cluster_roots(c: Canvas) -> void:
 
 func _cluster_tuft(c: Canvas) -> void:
 	_grass(c, [Vector4(4, 1.5, 3, -1), Vector4(9, 12.5, 2.5, 0), Vector4(6, 5.5, 1.5, 0), Vector4(8, 8.5, 3.5, -1)], 2.8)
+
+
+## Tall grass, about 70% of the witch: few broad blades, so a whole patch of it stays calm.
+func _tall_grass_wide(c: Canvas) -> void:
+	_grass(c, [Vector4(6, 4, 4, -1), Vector4(14, 16.5, 3, -1), Vector4(10, 9.5, -1, 0), Vector4(6, 1.5, 11, 0),
+			Vector4(14, 18.5, 10, 0)], 6.0)
+
+
+func _tall_grass_thin(c: Canvas) -> void:
+	_grass(c, [Vector4(10, 12, 2, -1), Vector4(7, 7.5, -1, 0), Vector4(5, 1.5, 11, 0), Vector4(11, 14.5, 12, 0)], 5.4)
+
+
+## With two dry seed heads.
+func _tall_grass_seeds(c: Canvas) -> void:
+	for stalk: PackedVector2Array in [PackedVector2Array([Vector2(7, 25), Vector2(6, 14), Vector2(4, 5)]),
+			PackedVector2Array([Vector2(10, 25), Vector2(11, 14), Vector2(12.5, 4)])]:
+		c.form(c.limb(stalk, [1.0, 0.8, 0.7]), "Moss", 1, 0, -1)
+		c.form(c.limb([stalk[2] + Vector2(0, -2), stalk[2] + Vector2(0, 2.5)], [0.9, 1.5]), "Earth", 1, 1)
+	_grass(c, [Vector4(9, 8.5, 7, -1), Vector4(5, 1.5, 10, 0), Vector4(12, 16.5, 12, 0)], 6.0)
 
 
 # --- Foreground corners ----------------------------------------------------------------------------------------------

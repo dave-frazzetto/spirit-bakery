@@ -4,7 +4,7 @@ extends Resource
 ## they are spread ([ClusterPlan]) and move.
 
 ## The drawings that sway, picked by seed. At most 12 pixels high ([constant ClusterField.MAX_HEIGHT]), so they hide no
-## enemy or ingredient.
+## enemy or ingredient (tall grass is a set of its own, [TallGrassSet]).
 @export var pieces: Array[SceneryArt] = []
 ## The drawings that lie still (stones, roots): at most one in a group.
 @export var stones: Array[SceneryArt] = []

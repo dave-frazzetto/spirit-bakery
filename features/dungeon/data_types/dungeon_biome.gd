@@ -40,6 +40,8 @@ extends Resource
 @export var inner_walls: InnerWallSet
 @export var gates: GateSet
 @export var clusters: ClusterSet
+## Patches of tall grass that cover the witch while she walks through (empty: none).
+@export var tall_grass: TallGrassSet
 ## Dark shapes close to the camera in the screen's corners ([ForegroundShapes]): these stand in the bottom left one.
 @export var foreground_left: Array[SceneryArt] = []
 ## These hang from the top right corner. Nothing stands bottom right: the HUD and the touch buttons are there.

@@ -770,6 +770,12 @@ func get_biome() -> DungeonBiome:
 	return _biome
 
 
+## The patches of tall grass of the loaded room: their middles, extents and blades, the same every time the room is built
+## (empty outside the sunken forest).
+func get_tall_grass() -> Array[TallGrassPlan.Patch]:
+	return _clusters.get_tall_patches()
+
+
 ## What the loaded room's scenery was built from (null without a room or biomes).
 func get_scenery_context() -> SceneryContext:
 	return _scenery_context

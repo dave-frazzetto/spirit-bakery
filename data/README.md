@@ -103,7 +103,7 @@ room sections in [dungeon/sections/README.md](dungeon/sections/README.md).
   `boss_room.tres` (the boss's dark and where his growths stand).
 - `dungeon/abyss_look.tres` is the dark look of the caves; the forest's is `dungeon/biomes/forest_look.tres`.
 - `dungeon/scenery/` holds the dungeon's drawings, one `SceneryArt` per piece (clean and infected), and the sets a biome
-  names: `floor/tiles_*.tres` (tiles, patches, edge, light shafts), `*/*_walls.tres`, `*/*_clusters.tres`, `gates/`, `glows/`.
+  names: `floor/tiles_*.tres` (tiles, patches, edge, light shafts), `*/*_walls.tres`, `*/*_clusters.tres`, `forest/forest_tall_grass.tres`, `gates/`, `glows/`.
 - `dungeon/props/` has one `CosmeticProp` per decoration (`foot` = the size of its collision box, 0 = walk through) and
   `prop_library.tres` (the list, and what solid props keep clear of).
 - `dungeon/scenery/edge_fog_settings.tres` is the black fog of the forest and the caves over the far, left and
