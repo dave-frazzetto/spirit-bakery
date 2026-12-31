@@ -101,3 +101,30 @@ func test_kind_names_and_the_paid_crescent_differ() -> void:
 	var symbols: CardKindSymbols = CardKindSymbols.get_default()
 	assert_not_null(symbols.spender_unpaid)
 	assert_ne(symbols.spender_unpaid, symbols.spender)
+
+
+## Every kind has placeholder art of its own, so a card without art still differs from the next.
+func test_every_kind_has_its_own_placeholder_art() -> void:
+	var look: CardPageLook = CardFaceLook.get_default().page_of(_dreams([K.dmg(3)]))
+	var seen: Dictionary[Texture2D, bool] = {}
+	for role: CardKindPalette.Role in CardKindPalette.Role.values():
+		if role == CardKindPalette.Role.CURSE:
+			continue
+		var art: Texture2D = look.placeholders.symbol_of(role)
+		assert_not_null(art, "role %d" % role)
+		assert_false(seen.has(art), "role %d shares its placeholder" % role)
+		seen[art] = true
+
+
+## The cost stands in the middle of the gem whatever its size: the label may be bigger than the gem, never off by a line.
+func test_the_cost_is_centred_in_the_gem() -> void:
+	var view: CardView = _view(_dreams([K.dmg(3)]))
+	var cost: Label = view.get_node("%PageCost")
+	for text: String in ["0", "1", "3", "X+1"]:
+		cost.text = text
+		view._fit_page_cost()
+		var font: Font = cost.get_theme_font(&"font")
+		var px: int = cost.get_theme_font_size(&"font_size")
+		var middle: Vector2 = cost.position + cost.size * 0.5 - view._ink_offset(font, text, px)
+		assert_almost_eq(middle, CardView.PAGE_GEM.get_center(), Vector2.ONE, text)
+		assert_lte(font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x, CardView.PAGE_COST_WIDTH, text)

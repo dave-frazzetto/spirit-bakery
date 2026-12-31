@@ -6,9 +6,9 @@ shader_type canvas_item;
 const vec2 PAGE = vec2(126.0, 175.0);
 const float PX = 2.0;
 // Where the smaller drawings lie, in page pixels (x, y, width, height).
-const vec4 ART = vec4(11.0, 27.0, 104.0, 73.0);
-const vec4 GEM = vec4(6.0, 7.0, 21.0, 21.0);
-const vec4 KIND = vec4(7.0, 30.0, 19.0, 19.0);
+const vec4 ART = vec4(16.0, 31.0, 94.0, 66.0);
+const vec4 GEM = vec4(2.0, 2.0, 29.0, 29.0);
+const vec4 KIND = vec4(7.0, 34.0, 19.0, 19.0);
 // The way once round the border, in page pixels.
 const float ROUND = 602.0;
 

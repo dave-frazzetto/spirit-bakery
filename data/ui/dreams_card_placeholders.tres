@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="CardKindSymbols" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/card_kind_symbols.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/art/cards/dreams/placeholder_attack.png" id="attack"]
+[ext_resource type="Texture2D" path="res://assets/art/cards/dreams/placeholder_defense.png" id="defense"]
+[ext_resource type="Texture2D" path="res://assets/art/cards/dreams/placeholder_utility.png" id="utility"]
+[ext_resource type="Texture2D" path="res://assets/art/cards/dreams/placeholder_spender.png" id="spender"]
+[ext_resource type="Texture2D" path="res://assets/art/cards/dreams/placeholder_linker.png" id="linker"]
+[ext_resource type="Texture2D" path="res://assets/art/cards/dreams/placeholder_attack_defense.png" id="attack_defense"]
+[ext_resource type="Texture2D" path="res://assets/art/cards/dreams/placeholder_attack_utility.png" id="attack_utility"]
+[ext_resource type="Texture2D" path="res://assets/art/cards/dreams/placeholder_defense_utility.png" id="defense_utility"]
+
+[resource]
+script = ExtResource("1")
+attack = ExtResource("attack")
+defense = ExtResource("defense")
+utility = ExtResource("utility")
+spender = ExtResource("spender")
+linker = ExtResource("linker")
+attack_defense = ExtResource("attack_defense")
+attack_utility = ExtResource("attack_utility")
+defense_utility = ExtResource("defense_utility")

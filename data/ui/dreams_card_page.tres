@@ -5,7 +5,7 @@
 [ext_resource type="Texture2D" path="res://assets/art/ui/card_kinds/moon_empty.png" id="3_36lj1"]
 [ext_resource type="Texture2D" path="res://assets/art/ui/card_kinds/moon_filled.png" id="4_3f648"]
 [ext_resource type="Texture2D" path="res://assets/art/cards/dreams/page.png" id="5_f8ymw"]
-[ext_resource type="Texture2D" path="res://assets/art/cards/dreams/placeholder.png" id="6_eino5"]
+[ext_resource type="Resource" path="res://data/ui/dreams_card_placeholders.tres" id="6_eino5"]
 [ext_resource type="Script" path="res://core/data_types/card_page_look.gd" id="7_vb388"]
 [ext_resource type="Texture2D" path="res://assets/art/cards/dreams/studs_legendary.png" id="8_ebof1"]
 [ext_resource type="Texture2D" path="res://assets/art/cards/dreams/studs_rare.png" id="9_layuc"]
@@ -16,7 +16,7 @@
 script = ExtResource("7_vb388")
 page = ExtResource("5_f8ymw")
 border = ExtResource("1_fk7o6")
-placeholder = ExtResource("6_eino5")
+placeholders = ExtResource("6_eino5")
 gem = ExtResource("2_25vgs")
 studs_uncommon = ExtResource("10_lclo2")
 studs_rare = ExtResource("9_layuc")
@@ -32,6 +32,7 @@ hexed_flow = Array[Color]([Color(0.5411765, 0.32156864, 0.8, 1), Color(0.7647059
 glint_trail = Color(1, 0.9490196, 0.6509804, 1)
 name_color = Color(0.08627451, 0.15294118, 0.34901962, 1)
 cost_color = Color(1, 1, 1, 1)
+cost_outline_color = Color(0.078431375, 0.0627451, 0.12156863, 1)
 rules_color = Color(1, 1, 1, 1)
 spend_lit_color = Color(1, 0.8235294, 0.24705882, 1)
 spend_unlit_color = Color(0.9098039, 0.9019608, 0.9607843, 1)
