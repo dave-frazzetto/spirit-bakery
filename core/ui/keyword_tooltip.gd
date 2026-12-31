@@ -7,6 +7,9 @@ extends CanvasLayer
 
 ## Width of the box in pixels.
 @export_range(120, 600) var box_width: float = 340.0
+## Width of a box that would be taller than [member tall_share] of the screen.
+@export_range(120, 900) var tall_box_width: float = 560.0
+@export_range(0.2, 1.0, 0.05) var tall_share: float = 0.7
 ## Gap between the card and the box.
 @export_range(0, 60) var gap: float = 10.0
 ## Minimum distance from the screen edges.
@@ -27,6 +30,7 @@ extends CanvasLayer
 @onready var _blocks: VBoxContainer = %Blocks
 
 var _anchor: Control
+var _width: float = 0.0
 
 
 func _ready() -> void:
@@ -54,7 +58,7 @@ func show_entries(entries: Array[KeywordEntry], anchor: Control, kind_card: Card
 	for child: Node in _blocks.get_children():
 		_blocks.remove_child(child)
 		child.queue_free()
-	var text_width: float = box_width - 2.0 * padding
+	var descriptions: Array[Label] = []
 	if kind_card != null:
 		var kind_line: CardKindLine = CardKindLine.create()
 		_blocks.add_child(kind_line)
@@ -73,13 +77,24 @@ func show_entries(entries: Array[KeywordEntry], anchor: Control, kind_card: Card
 		description_label.text = entry.description
 		description_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		description_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		description_label.custom_minimum_size.x = text_width
+		descriptions.append(description_label)
 		description_label.theme_type_variation = TextStyle.label_type(TextStyle.Role.SMALL)
 		description_label.add_theme_color_override(&"font_color", description_color)
 		block.add_child(description_label)
 		_blocks.add_child(block)
+	_set_width(box_width, descriptions)
+	if _panel.get_combined_minimum_size().y > tall_share * anchor.get_viewport().get_visible_rect().size.y:
+		_set_width(tall_box_width, descriptions)
 	visible = true
 	_place()
+
+
+func _set_width(width: float, descriptions: Array[Label]) -> void:
+	_width = width
+	for label: Label in descriptions:
+		label.custom_minimum_size.x = width - 2.0 * padding
+		# A wrapped label knows its height only at its real width.
+		label.size.x = label.custom_minimum_size.x
 
 
 func hide_tooltip() -> void:
@@ -101,9 +116,9 @@ func _process(_delta: float) -> void:
 ## Puts the box right of the anchor's on-screen rect, or left of it when it would leave the screen; vertically
 ## aligned with the card's top and clamped into the screen.
 func _place() -> void:
-	_panel.size = Vector2(box_width, 0.0)
+	_panel.size = Vector2(_width, 0.0)
 	_panel.reset_size()
-	var box: Vector2 = Vector2(box_width, _panel.get_combined_minimum_size().y)
+	var box: Vector2 = Vector2(_width, _panel.get_combined_minimum_size().y)
 	_panel.size = box
 	var card_rect: Rect2 = _anchor.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, _anchor.size)
 	var screen: Rect2 = _anchor.get_viewport().get_visible_rect()

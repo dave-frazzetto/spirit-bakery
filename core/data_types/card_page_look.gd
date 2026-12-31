@@ -50,8 +50,10 @@ extends Resource
 @export var moon_empty: Texture2D
 ## Height of the moon in the rules text, in pixels.
 @export_range(12, 64) var moon_size: int = 22
-## A long rules text shrinks step by step from the normal size, never below this.
+## A rules text that does not fit: a normal card says it shorter ([member short_wording]) and keeps its letters; a
+## cauldron card gets smaller letters step by step, then the short form too. Never below this size.
 @export_range(12, 40) var smallest_rules: int = 20
+@export var short_wording: CardShortWording
 ## A long name shrinks to this on one line, then takes two lines, never below the second value.
 @export_range(12, 40) var smallest_name: int = 20
 @export_range(10, 40) var smallest_name_two_lines: int = 15

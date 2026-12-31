@@ -45,6 +45,9 @@ func open(card: CardData, settings: TouchSettings, live_info: Dictionary = {}) -
 		_keywords.remove_child(child)
 		child.queue_free()
 	var entries: Array[KeywordEntry] = KeywordGlossary.get_default().entries_for(card, live_info)
+	var full_text: KeywordEntry = _card_view.full_text_entry()
+	if full_text != null:
+		entries.push_front(full_text)
 	var on_page: bool = CardFaceLook.get_default().page_of(card) != null
 	_keyword_panel.visible = on_page or not entries.is_empty()
 	if on_page:
