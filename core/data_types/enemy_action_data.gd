@@ -14,6 +14,9 @@ enum Intent { ATTACK, DEFEND, BUFF, HEAL, DEBUFF, UNKNOWN }
 @export var target_rule: Targeting.Rule = Targeting.Rule.OPPONENT_FRONT
 ## Effects from the shared effect library.
 @export var effects: Array[CardEffect] = []
+## Phase two only: this action is in the loop only while the enemy that appeared with phase two
+## ([member EnemyData.phase_two_partner]) lives.
+@export var only_with_partner: bool = false
 ## Optional explicit description (overrides the generated one).
 @export_multiline var description: String = ""
 

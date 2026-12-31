@@ -17,6 +17,9 @@ extends PanelContainer
 @export var spend_color: Color = Color8(255, 181, 208)
 ## The line at the height a held card needs, and its "needs N".
 @export var need_color: Color = Color8(255, 138, 102)
+## The big padlock while the Fear cannot be spent ([method set_spend_lock]), and its outline and veil.
+@export var spend_lock_color: Color = Color8(224, 64, 58)
+@export var spend_lock_outline: Color = Color8(20, 16, 31)
 ## Scale of the number on a gain (1.0 = none) and how long the pulse lasts.
 @export_range(1.0, 2.0) var pulse_scale: float = 1.3
 @export_range(0.05, 2.0) var pulse_seconds: float = 0.3
@@ -34,6 +37,8 @@ var _preview_spend: int = 0
 var _preview_need: int = 0
 var _predicted: int = -1
 var _pulse_tween: Tween
+## Why no card can spend from the meter now; empty = it can.
+var _spend_lock: String = ""
 
 
 func _ready() -> void:
@@ -75,6 +80,17 @@ func show_play_preview(preview: PlayOutcomePreview) -> void:
 	_refresh()
 
 
+## The same lock as [method MoonlightMeter.set_spend_lock].
+func set_spend_lock(reason: String) -> void:
+	if reason != _spend_lock:
+		_spend_lock = reason
+		_refresh()
+
+
+func is_spend_locked() -> bool:
+	return not _spend_lock.is_empty()
+
+
 func get_shown_value() -> int:
 	return _value
 
@@ -91,7 +107,7 @@ func _refresh() -> void:
 	_value_label.text = str(_value)
 	_value_label.add_theme_color_override(&"font_color", empty_color if _value <= 0 else (full_color if full else value_color))
 	_cap_label.text = "/ %d" % _cap
-	_icon.modulate = empty_color if _value <= 0 else full_color
+	_icon.modulate = empty_color if _value <= 0 or is_spend_locked() else full_color
 	var text: String = ""
 	var colour: Color = value_color
 	if _preview_need > 0:
@@ -106,6 +122,8 @@ func _refresh() -> void:
 	# One sentence per line: the mouse tooltip does not wrap, and in one line it ran off the screen.
 	tooltip_text = ("Fear: +1 for each enemy hit that takes your health%s, up to %d.\nKept between turns.\nA card that spends it "
 			+ "pays once, when it is played, and works on every replay.") % [from_sacrifice, _cap]
+	if is_spend_locked():
+		tooltip_text = "%s\n%s" % [_spend_lock, tooltip_text]
 	_bar.queue_redraw()
 
 
@@ -132,3 +150,5 @@ func _draw_bar() -> void:
 		var need_y: float = _level_y(_preview_need)
 		_bar.draw_line(Vector2(-8.0, need_y), Vector2(w + 8.0, need_y), need_color, 5.0)
 	_bar.draw_rect(track, border_color, false, 2.0)
+	if is_spend_locked():
+		LockGlyph.draw_spend_lock(_bar, track, spend_lock_color, spend_lock_outline)

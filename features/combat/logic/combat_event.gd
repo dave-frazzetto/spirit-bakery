@@ -29,8 +29,8 @@ enum Type {
 	ATTACK_BONUS_CHANGED, ## target, amount = total permanent attack bonus (Swell trait) now.
 	EFFECT_FAILED, ## An effect could not happen (for example the target is immune). text explains, status = the blocked status.
 	WOKEN, ## A sleeping target woke up: target, amount = Awakening bonus damage of the hit that woke it (0 = woken by an effect). STATUS_EXPIRED of the Sleep follows.
-	TURN_SKIPPED, ## An enemy skipped its turn: target, text = why (asleep).
-	PHASE_CHANGED, ## target = enemy entering phase two, text = phase name. STATUS_EXPIRED for each cleansed status follows, then INTENT_CHANGED.
+	TURN_SKIPPED, ## An enemy skipped its turn: target, text = why ("Asleep", "Nothing to do": the action it showed left its loop).
+	PHASE_CHANGED, ## target = enemy entering phase two, text = phase name. STATUS_EXPIRED for each cleansed status follows, then FAMILIAR_SWALLOWED and its partner's ENEMY_SPAWNED if it brings one, then INTENT_CHANGED.
 	SPORE_ATTACHED, ## A spore attached to a witch card: card = the spored copy, hand_index = its hand slot (-1 = in the draw pile), source = the enemy.
 	SPORE_TRIGGERED, ## A spored card was played: card, source = witch. The spore's effect events follow.
 	CARDS_ADDED, ## Cards made by an effect: cards, amount = count, text = "draw" or "discard" (the pile they went to).
@@ -53,6 +53,9 @@ enum Type {
 	HEALTH_SACRIFICED, ## The witch paid health for mana (not a hit): target = witch, amount = health paid. MANA_CHANGED follows.
 	SACRIFICE_PRICE_CHANGED, ## amount = the health the next sacrifice costs.
 	RECENT_LOSS_CHANGED, ## The healable (grey) part of the witch's health bar changed: target = witch, amount = its size now.
+	STUNNED, ## target = an enemy that reached its phase two and waits for its next turn to change. INTENT_CHANGED (action null) follows.
+	FAMILIAR_SWALLOWED, ## The familiar is gone and its resource cannot be spent: source = the enemy that swallowed it. After its PHASE_CHANGED, before its partner's ENEMY_SPAWNED.
+	FAMILIAR_FREED, ## The familiar is back: spend cards played from now on can be lit. After the ENEMY_DIED that freed it.
 }
 
 var type: Type = Type.FIGHT_STARTED

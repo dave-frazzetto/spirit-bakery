@@ -28,9 +28,9 @@ func apply(ctx: Object) -> void:
 	if entry != null and entry.gate_evaluated:
 		c.paid = entry.gate_paid
 		if not c.paid and not c.replay and not _card_has_base(c):
-			c.fail(_short_text())
+			c.fail(_unlit_reason(c))
 		return
-	var paid_now: bool = c.source.is_witch and pay(c.engine, entry)
+	var paid_now: bool = c.source.is_witch and not c.engine.familiar_swallowed() and pay(c.engine, entry)
 	if entry != null:
 		entry.gate_evaluated = true
 		entry.gate_paid = paid_now
@@ -40,12 +40,16 @@ func apply(ctx: Object) -> void:
 		c.engine.record(resolved)
 	c.paid = paid_now
 	if not paid_now and not c.replay and not _card_has_base(c):
-		c.fail(_short_text())
+		c.fail(_unlit_reason(c))
 
 
 ## Takes the cost from this gate's meter; false and nothing taken when it holds less. [SpendFearEffect] pays with Fear.
 func pay(engine: CombatEngine, entry: SequenceEntry) -> bool:
 	return engine.spend_moonlight(cost, entry)
+
+
+func _unlit_reason(c: EffectContext) -> String:
+	return "The familiar is swallowed" if c.engine.familiar_swallowed() else _short_text()
 
 
 func _short_text() -> String:
@@ -63,9 +67,9 @@ func _card_has_base(c: EffectContext) -> bool:
 
 
 ## Whether a meter of [code]info.moonlight[/code] (FREE Moonlight; locked never counts) pays the gate (the live hook of [method CardEffect.live_text]: the card
-## lights its spend clause by it).
+## lights its spend clause by it). Never while the familiar is swallowed ([code]info.spend_locked[/code]).
 func would_pay(info: Dictionary) -> bool:
-	return int(info.get("moonlight", 0)) >= cost
+	return not info.get("spend_locked", false) and int(info.get("moonlight", 0)) >= cost
 
 
 ## The clause opener of the plain card text: "Spend 2:" (the card view draws a moon and the number instead: "(moon)2:").

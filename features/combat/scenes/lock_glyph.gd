@@ -19,6 +19,14 @@ func _draw() -> void:
 	draw_lock(self, Rect2((size - Vector2(s, s)) * 0.5, Vector2(s, s)), body_color, outline_color)
 
 
+## The lock over a meter whose resource cannot be spent now: the bar [param rect] is veiled and a big red padlock, wider
+## than the bar, hangs over its middle (never to be mixed up with the small silver one of LOCKED Moonlight).
+static func draw_spend_lock(canvas: CanvasItem, rect: Rect2, body: Color, outline: Color) -> void:
+	canvas.draw_rect(rect, Color(outline, 0.6))
+	var side: float = minf(maxf(rect.size.x * 2.4, 72.0), rect.size.y)
+	draw_lock(canvas, Rect2(rect.get_center() - Vector2(side, side) * 0.5, Vector2(side, side)), body, outline)
+
+
 ## Draws a padlock filling the square [param rect] on [param canvas]: a shackle arc over a body with a keyhole.
 static func draw_lock(canvas: CanvasItem, rect: Rect2, body: Color, outline: Color) -> void:
 	var s: float = minf(rect.size.x, rect.size.y)

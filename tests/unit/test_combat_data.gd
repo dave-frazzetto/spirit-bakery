@@ -192,6 +192,8 @@ func _all_enemies() -> Array[EnemyData]:
 					var sp2: SpawnEnemiesEffect = fx as SpawnEnemiesEffect
 					if sp2 != null and sp2.enemy != null and not (sp2.enemy in out):
 						out.append(sp2.enemy)
+		if out[i].phase_two_partner != null and not (out[i].phase_two_partner in out):
+			out.append(out[i].phase_two_partner)
 		i += 1
 	return out
 
@@ -217,7 +219,9 @@ func _prologue_enemies() -> Array[EnemyData]:
 func _check_loop(foe: EnemyData, loop: Array[EnemyActionData], what: String) -> void:
 	# The prologue's monster is not part of the dungeon roster: its loop is one escalation that ends the fight.
 	if not _prologue_enemies().has(foe):
-		assert_between(loop.size(), 2, 3, "%s %s has 2-3 actions" % [foe.display_name, what])
+		# An action that needs the phase-two partner comes on top: it leaves the loop with the partner.
+		var lasting: int = loop.filter(func(a: EnemyActionData) -> bool: return a == null or not a.only_with_partner).size()
+		assert_between(lasting, 2, 3, "%s %s has 2-3 actions" % [foe.display_name, what])
 	var threatens: bool = false
 	for action: EnemyActionData in loop:
 		assert_not_null(action, "%s %s: no empty slot" % [foe.display_name, what])
@@ -234,6 +238,10 @@ func test_every_encounter_is_sized_and_every_loop_is_valid() -> void:
 		_check_loop(foe, foe.actions, "loop")
 		if not foe.phase_two_actions.is_empty():
 			_check_loop(foe, foe.phase_two_actions, "phase two loop")
+		for action: EnemyActionData in foe.actions:
+			assert_false(action.only_with_partner, "%s: no partner before phase two" % foe.display_name)
+		for action: EnemyActionData in foe.phase_two_actions:
+			assert_true(foe.phase_two_partner != null or not action.only_with_partner, "%s has the partner %s needs" % [foe.display_name, action.display_name])
 
 
 func test_on_death_effects_and_spawn_graph_are_sound() -> void:
@@ -263,6 +271,8 @@ func test_on_death_effects_and_spawn_graph_are_sound() -> void:
 
 func _spawns_of(foe: EnemyData) -> Array[EnemyData]:
 	var out: Array[EnemyData] = []
+	if foe.phase_two_partner != null:
+		out.append(foe.phase_two_partner)
 	var effects: Array[CardEffect] = foe.on_death_effects.duplicate()
 	for loop: Array[EnemyActionData] in [foe.actions, foe.phase_two_actions]:
 		for action: EnemyActionData in loop:

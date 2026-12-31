@@ -68,7 +68,7 @@ room sections in [dungeon/sections/README.md](dungeon/sections/README.md).
 
 ## `enemies/`, `enemy_actions/`, `encounters/`
 
-- `enemies/` holds 8 archetype enemies and the Abyss Devourer.
+- `enemies/` holds 8 archetype enemies, the Abyss Devourer and its eye (its `phase_two_partner`).
 - `enemies/sprites/` holds their `SpriteFrames`, exported by `tools/art/character_frames`.
 - The source drawing of each is `assets/art/enemies/<id>/<id>.pxo`.
 - Each enemy's `<id>_export.tres` (`FrameExportSettings`) holds its animation speeds and loops.

@@ -512,6 +512,7 @@ func end_fight_staging(reset_camera: bool) -> void:
 		_end_fade_staging(0.0)
 	if _combat_stage != null and reset_camera:
 		_combat_stage.clear_shots()
+		_combat_stage.show_familiar(true, 0.0)
 	_stop_hops(_staged_enemy)
 	_fight_plan = null
 	_staged_enemy = null

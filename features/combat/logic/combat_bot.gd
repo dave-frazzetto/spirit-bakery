@@ -43,8 +43,12 @@ func play_turn(engine: CombatEngine) -> void:
 		_greedy_turn(engine)
 
 
+## Player turns after which a fight counts as a runaway (a two-phase boss takes a weak deck far more than 40).
+const MAX_TURNS: int = 120
+
+
 ## Plays the whole fight; returns the number of player turns used. [param max_turns] guards runaways.
-func play_fight(engine: CombatEngine, max_turns: int = 40) -> int:
+func play_fight(engine: CombatEngine, max_turns: int = MAX_TURNS) -> int:
 	while not engine.is_over() and engine.turn <= max_turns:
 		play_turn(engine)
 	return engine.turn
@@ -287,7 +291,7 @@ func _evaluate(engine: CombatEngine, sacs: Array[CardData], plays: Array[CardDat
 		return -10000.0
 	var score: float = weight_witch_health * sim.witch.health + weight_witch_block * sim.witch.block
 	for foe: Combatant in sim.enemies:
-		score -= weight_enemy_health * foe.health + weight_enemy_block * foe.block \
+		score -= weight_enemy_health * (foe.health + foe.pending_health()) + weight_enemy_block * foe.block \
 				+ weight_enemy_shield * weight_enemy_health * foe.shield_charges
 		score += weight_pending_haunt * weight_enemy_health * HauntStatus.pending_on(foe)
 	score += 25.0 * sim.fallen.size()

@@ -22,6 +22,10 @@ var spawned: bool = false
 var phase: int = 1
 ## Index of the NEXT action in the enemy's loop (the intent).
 var action_index: int = 0
+## Waiting for its phase two ([member EnemyData.phase_two_waits]): no intent; its next turn is only the change.
+var stunned: bool = false
+## The living enemy that appeared with this one's phase two ([member EnemyData.phase_two_partner]), null once it is dead.
+var partner: Combatant = null
 
 
 static func make_witch(hp: int, max_hp: int) -> Combatant:
@@ -58,8 +62,10 @@ func missing_health() -> int:
 	return max_health - health
 
 
-## The action this enemy will perform on its next turn (its intent), or null.
+## The action this enemy will perform on its next turn (its intent), or null (also while [member stunned]).
 func next_action() -> EnemyActionData:
+	if stunned:
+		return null
 	var loop: Array[EnemyActionData] = _action_loop()
 	if loop.is_empty():
 		return null
@@ -72,23 +78,45 @@ func advance_action() -> void:
 		action_index = (action_index + 1) % loop.size()
 
 
+## The actions it goes through now: without a [member partner] the ones that need one are left out.
 func _action_loop() -> Array[EnemyActionData]:
 	if enemy_data == null:
 		return []
-	if phase >= 2 and not enemy_data.phase_two_actions.is_empty():
+	if phase < 2 or enemy_data.phase_two_actions.is_empty():
+		return enemy_data.actions
+	if partner != null:
 		return enemy_data.phase_two_actions
-	return enemy_data.actions
+	return enemy_data.phase_two_actions.filter(func(a: EnemyActionData) -> bool: return a == null or not a.only_with_partner)
 
 
-## Whether phase two should start now (health at or below the threshold, not started yet).
+## The [member partner] is dead: its actions leave the loop. The next action stays the same one, or, when it was one of
+## those, becomes the one after it.
+func lose_partner() -> void:
+	var before: Array[EnemyActionData] = _action_loop().slice(0, action_index)
+	partner = null
+	action_index = before.filter(func(a: EnemyActionData) -> bool: return a == null or not a.only_with_partner).size()
+	var left: int = _action_loop().size()
+	action_index = action_index % left if left > 0 else 0
+
+
+## Health this enemy still brings into the fight with its phase two (its partner's), for the bots: reaching phase two is not a
+## setback, that health was always part of the fight.
+func pending_health() -> int:
+	if enemy_data == null or phase >= 2 or enemy_data.phase_two_at <= 0.0 or enemy_data.phase_two_partner == null:
+		return 0
+	return enemy_data.phase_two_partner.max_health
+
+
+## Whether phase two is due now (health at or below the threshold, not started yet and not already waited for).
 func should_enter_phase_two() -> bool:
-	return enemy_data != null and phase == 1 and enemy_data.phase_two_at > 0.0 and is_alive() \
+	return enemy_data != null and phase == 1 and not stunned and enemy_data.phase_two_at > 0.0 and is_alive() \
 		and float(health) <= float(max_health) * enemy_data.phase_two_at
 
 
 ## Starts phase two: the action loop restarts on the phase two actions. Returns the statuses it removed.
 func enter_phase_two() -> Array[StatusEffect]:
 	phase = 2
+	stunned = false
 	action_index = 0
 	var removed: Array[StatusEffect] = []
 	if enemy_data.phase_two_cleanses:
@@ -175,6 +203,7 @@ func expire_statuses(at_turn_start: bool = false) -> Array[StatusEffect]:
 	return removed
 
 
+## A copy without its [member partner]: [method CombatEngine.clone] links the copies.
 func clone() -> Combatant:
 	var c := Combatant.new()
 	c.display_name = display_name
@@ -188,6 +217,7 @@ func clone() -> Combatant:
 	c.spawned = spawned
 	c.phase = phase
 	c.action_index = action_index
+	c.stunned = stunned
 	for status: StatusEffect in statuses:
 		c.statuses.append(status.duplicate() as StatusEffect)
 	return c

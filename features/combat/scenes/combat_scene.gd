@@ -264,6 +264,8 @@ var _announces_story: bool = false
 var _sequence_linked: bool = false
 ## The batch being played back locked Moonlight (a paid Spend card or Moon-phase link).
 var _moonlight_spent: bool = false
+## The familiar was swallowed in the events being shown: announced with [constant StoryTriggers.FAMILIAR_SWALLOWED].
+var _swallow_to_tell: bool = false
 ## Obi's Paw button (null without the star), placed by Obi each frame.
 var _paw_button: PawButton
 
@@ -765,7 +767,11 @@ func _sync_obi_juice() -> void:
 func _update_obi_juice(delta: float) -> void:
 	if _obi_juice == null:
 		return
+	if _state != null and _state.familiar_swallowed:
+		_obi_juice.visible = false
+		return
 	if not is_overlay():
+		_obi_juice.visible = true
 		var body: Rect2 = _obi_view.get_body_global_rect()
 		_obi_juice.global_position = body.position
 		_obi_juice.size = body.size
@@ -1604,7 +1610,14 @@ func _announce_play() -> void:
 	var spent: bool = _moonlight_spent
 	_sequence_linked = false
 	_moonlight_spent = false
+	var swallowed: bool = _swallow_to_tell
+	_swallow_to_tell = false
 	if not _announces_story or _engine.is_over():
+		return
+	if swallowed:
+		await StoryDirector.fire(StoryTriggers.FAMILIAR_SWALLOWED, _story_context)
+	# The familiar is not there to explain anything: those beats wait for a play after it is back.
+	if _state.familiar_swallowed:
 		return
 	if linked:
 		await StoryDirector.fire(StoryTriggers.SEQUENCE_LINKED, _story_context)
@@ -1729,7 +1742,7 @@ func _play_event(event: CombatEvent) -> void:
 			if target_view != null:
 				target_view.play_flash(Color(1.0, 0.95, 0.7), _beat())
 				target_view.spawn_popup("Second Wind!", heal_color, popup_time)
-			_show_message("Second Wind: Obi keeps you on your feet")
+			_show_message("Second Wind keeps you on your feet" if _state.familiar_swallowed else "Second Wind: Obi keeps you on your feet")
 			await _wait(0.8)
 		CombatEvent.Type.GATE_RESOLVED:
 			# A spender was played: its entry shows lit or unlit from now on; a paid gate flashes the meter.
@@ -1852,7 +1865,7 @@ func _play_event(event: CombatEvent) -> void:
 			await _wait(0.3)
 		CombatEvent.Type.TURN_SKIPPED:
 			if target_view != null:
-				target_view.spawn_popup("Zzz", dream_color, popup_time)
+				target_view.spawn_popup("Zzz" if event.text == "Asleep" else event.text, dream_color, popup_time)
 			await _wait(0.5)
 		CombatEvent.Type.PHASE_CHANGED:
 			_refresh_combatant(event.target)
@@ -1861,6 +1874,24 @@ func _play_event(event: CombatEvent) -> void:
 				target_view.play_flash(Color(0.8, 0.3, 1.0), _beat() * 2.0)
 				target_view.spawn_popup(event.text if not event.text.is_empty() else "Phase two", blocked_color, popup_time)
 			await _wait(1.0)
+		CombatEvent.Type.STUNNED:
+			_refresh_combatant(event.target)
+			_show_message("%s is stunned" % event.target.display_name)
+			if target_view != null:
+				target_view.play_flash(Color(1.0, 0.85, 0.35), _beat() * 2.0)
+				target_view.spawn_popup("Stunned!", heal_color, popup_time)
+			await _wait(1.0)
+		CombatEvent.Type.FAMILIAR_SWALLOWED:
+			_swallow_to_tell = true
+			_show_message("%s swallows %s!" % [event.source.display_name, _familiar_name()])
+			_show_familiar(false, _beat() * 2.0)
+			_refresh_spend_lock()
+			await _wait(1.6)
+		CombatEvent.Type.FAMILIAR_FREED:
+			_show_message("%s is free!" % _familiar_name())
+			_show_familiar(true, _beat() * 1.6)
+			_refresh_spend_lock()
+			await _wait(1.2)
 		CombatEvent.Type.SPORE_ATTACHED:
 			if event.hand_index >= 0 and event.hand_index < _hand_views.size():
 				_hand_views[event.hand_index].bind(event.hand_index, event.card)
@@ -2171,6 +2202,36 @@ func _refresh_fear(animate: bool = false) -> void:
 		hand_card.set_fear(_state.fear)
 
 
+func _familiar_name() -> String:
+	return String(_request.familiar).capitalize()
+
+
+## The familiar leaves the stage or comes back, whoever draws it.
+func _show_familiar(present: bool, seconds: float) -> void:
+	if instant:
+		seconds = 0.0
+	if is_overlay():
+		_stage.show_familiar(present, seconds)
+	else:
+		_obi_view.show_present(present, seconds)
+
+
+## While the SHOWN familiar is swallowed the meter carries a padlock and no hand card lights its spend clause.
+func _refresh_spend_lock() -> void:
+	var reason: String = ""
+	if _state.familiar_swallowed:
+		var holder: String = "the enemy in front"
+		for enemy: Combatant in _state.enemies:
+			if enemy.enemy_data.phase_two_swallows_familiar and enemy.enemy_data.phase_two_partner != null:
+				holder = enemy.enemy_data.phase_two_partner.display_name
+		reason = "%s is swallowed: no card can spend %s until you defeat %s." % [
+				_familiar_name(), "Fear" if _engine.uses_fear() else "Moonlight", holder]
+	_moonlight_meter.set_spend_lock(reason)
+	_fear_meter.set_spend_lock(reason)
+	for hand_card: HandCard in _hand_views:
+		hand_card.set_spend_locked(_state.familiar_swallowed)
+
+
 func _refresh_health_button() -> void:
 	if _engine == null or not _engine.sacrifices_health():
 		return
@@ -2190,26 +2251,28 @@ func _refresh_piles() -> void:
 	_refresh_exile()
 
 
-## An enemy spawned: its actor (overlay) or view (standalone row, right after the spawner) appears.
+## An enemy spawned: its actor (overlay) or view (standalone row, right after the spawner) appears. One that comes in
+## front of its living spawner (a phase-two partner) stands on the witch's side of it.
 func _play_spawn(event: CombatEvent) -> void:
 	var enemy: Combatant = event.target
 	var slot: int = _next_enemy_slot
 	_next_enemy_slot += 1
+	var in_front: bool = _state.enemies.has(event.source) and event.amount <= _state.enemies.find(event.source)
 	if is_overlay():
-		_stage.add_enemy_actor(slot, _slots.get(event.source, CombatStage.WITCH), enemy.enemy_data)
+		_stage.add_enemy_actor(slot, _slots.get(event.source, CombatStage.WITCH), enemy.enemy_data, in_front)
 		_shot(event)  # re-frame at once (pull back until everyone fits), even mid player turn
 	var view: CombatantView = _add_enemy_view(enemy, slot)
 	if not is_overlay():
 		var spawner_view: CombatantView = _views.get(event.source)
 		if spawner_view != null and spawner_view.get_parent() == _enemy_row:
-			_enemy_row.move_child(view, spawner_view.get_index() + 1)
+			_enemy_row.move_child(view, spawner_view.get_index() + (0 if in_front else 1))
 		var living: int = _engine.enemies.filter(func(e: Combatant) -> bool: return e.is_alive()).size()
 		_enemy_row.add_theme_constant_override(&"separation", 24 if living <= 3 else 8)
 	else:
 		_place_view(view, slot, {slot: _stage.get_screen_anchor(slot), CombatStage.feet_key(slot): _stage.get_feet_anchor(slot)})
 	_refresh_combatant(enemy)
 	view.play_flash(Color(1, 1, 1), _beat())
-	view.spawn_popup("Spawned", status_color, _beat() * popup_beats)
+	view.spawn_popup("Appears" if in_front else "Spawned", status_color, _beat() * popup_beats)
 	await _wait(0.4)
 
 
@@ -2223,6 +2286,7 @@ func _refresh_combatant(who: Combatant) -> void:
 	view.show_statuses(_badge_statuses(who, shown), shown.attack_bonus, shown.shield_charges)
 	if not who.is_witch:
 		var note: String = ""
+		view.set_stunned(shown.stunned)
 		if shown.find_status(&"sleep") >= 0:
 			note = "Asleep: skips its turn"
 		elif shown.find_status(&"tempted") >= 0:
@@ -2263,6 +2327,7 @@ func _refresh_all() -> void:
 	_refresh_mana()
 	_refresh_moonlight()
 	_refresh_fear()
+	_refresh_spend_lock()
 	_refresh_health_button()
 	_refresh_piles()
 	_refresh_aim_marker()

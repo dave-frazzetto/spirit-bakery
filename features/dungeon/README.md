@@ -21,6 +21,8 @@ swaps rooms inside itself and talks to the world only through `RoomWorld`. Decis
   picker and its `RewardCard`s, `BoneBurst`.
 - Fights in the world: `FightFader`, `FightOcclusion`, `AbyssBackdrop`, `BadgeSlide` / `BadgeSlider` (sections below).
   `WorldCombatStage` builds actors for enemies spawned mid-fight (`add_enemy_actor`), freed by `RoomWorld.finish_fight`.
+  One that appears in front of another (a phase-two partner) stands beside it, nearer the camera, on the side with the
+  clearer view. `show_familiar` hides Obi while he is swallowed; every end of the fight brings him back.
 - Obi's level is `ObiLevel` (geometric level costs in `DungeonSettings`, reset with the run); the sacrificial well's rules
   are `WellRules`.
 - Offers: `RewardGenerator.generate_offer(level, rng, size, forced, pity)`; the pity counters are `RunState.rarity_pity`.

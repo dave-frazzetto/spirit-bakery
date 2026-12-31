@@ -15,6 +15,8 @@ class Shown:
 	var statuses: Array[Dictionary] = []
 	## Permanent attack bonus trait (Swell).
 	var attack_bonus: int = 0
+	## Waiting for its phase two: no intent, the stun symbol instead.
+	var stunned: bool = false
 	## Shield charges left (SDD 6 FR-32).
 	var shield_charges: int = 0
 
@@ -49,6 +51,8 @@ var gates: Dictionary[SequenceEntry, bool] = {}
 var intents: Dictionary[Combatant, EnemyActionData] = {}
 ## The enemy the witch's plays aim at (mirrors [member CombatEngine.aim] through AIM_CHANGED).
 var aim: Combatant = null
+## The familiar is swallowed: gone from the stage, its meter locked (mirrors [method CombatEngine.familiar_swallowed]).
+var familiar_swallowed: bool = false
 var finished: bool = false
 var won: bool = false
 
@@ -72,6 +76,7 @@ static func from_engine(engine: CombatEngine) -> CombatViewState:
 	state.recent_loss = engine.recent_loss
 	state.turn = engine.turn
 	state.aim = engine.aim
+	state.familiar_swallowed = engine.familiar_swallowed()
 	return state
 
 
@@ -82,6 +87,7 @@ func _track(who: Combatant) -> void:
 	s.block = who.block
 	s.attack_bonus = who.attack_bonus
 	s.shield_charges = who.shield_charges
+	s.stunned = who.stunned
 	shown[who] = s
 	for status: StatusEffect in who.statuses:
 		s.statuses.append(_status_dict(status, status.stacks))
@@ -211,6 +217,16 @@ func apply(event: CombatEvent) -> void:
 		CombatEvent.Type.INTENT_CHANGED:
 			if event.target != null and enemies.has(event.target):
 				intents[event.target] = event.action
+		CombatEvent.Type.STUNNED:
+			if target != null:
+				target.stunned = true
+		CombatEvent.Type.PHASE_CHANGED:
+			if target != null:
+				target.stunned = false
+		CombatEvent.Type.FAMILIAR_SWALLOWED:
+			familiar_swallowed = true
+		CombatEvent.Type.FAMILIAR_FREED:
+			familiar_swallowed = false
 		CombatEvent.Type.AIM_CHANGED:
 			aim = event.target
 		CombatEvent.Type.FIGHT_ENDED:
@@ -236,7 +252,7 @@ func gate_state(entry: SequenceEntry) -> int:
 
 
 ## Describes the first difference to [param engine] (health, block, attack bonus, shield charges, statuses, piles, hand, mana,
-## sequence and its lit / unlit spend gates, living enemies, aim), or an empty string when the shown state matches. For tests.
+## sequence and its lit / unlit spend gates, living enemies, aim, stun, swallowed familiar), or an empty string when the shown state matches. For tests.
 func diff_against(engine: CombatEngine) -> String:
 	if hand != engine.hand:
 		return "hand differs"
@@ -262,6 +278,8 @@ func diff_against(engine: CombatEngine) -> String:
 		return "living enemies differ"
 	if aim != engine.aim:
 		return "aim differs"
+	if familiar_swallowed != engine.familiar_swallowed():
+		return "swallowed familiar differs"
 	if sequence != engine.sequence.entries:
 		return "sequence differs (%d vs %d entries)" % [sequence.size(), engine.sequence.entries.size()]
 	for i: int in sequence.size():
@@ -277,6 +295,8 @@ func diff_against(engine: CombatEngine) -> String:
 			return "%s: shown attack bonus %d vs %d" % [who.display_name, s.attack_bonus, who.attack_bonus]
 		if s.shield_charges != who.shield_charges:
 			return "%s: shown shield charges %d vs %d" % [who.display_name, s.shield_charges, who.shield_charges]
+		if s.stunned != who.stunned:
+			return "%s: shown stun differs" % who.display_name
 		if s.statuses.size() != who.statuses.size():
 			return "%s: status count" % who.display_name
 		for i: int in s.statuses.size():

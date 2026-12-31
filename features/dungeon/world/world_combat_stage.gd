@@ -51,6 +51,10 @@ var _slider := BadgeSlider.new()
 var _camera: Camera3D
 var _witch: PlaceholderBillboard
 var _familiar: PlaceholderBillboard
+## Swallowed ([method show_familiar]).
+var _familiar_away: bool = false
+## Metres the familiar hops when it leaves and when it comes back.
+var familiar_hop: float = 0.6
 var _enemies: Array[PlaceholderBillboard] = []
 ## Actors made for enemies spawned during the fight; freed by [method free_spawned].
 var _spawned: Array[PlaceholderBillboard] = []
@@ -65,6 +69,10 @@ var _cast_fx: CastFx3D
 ## at the far end of the row (at least 1.4 body widths; the room sets the row's spacing), so it never stands on
 ## anyone; the camera pulls back to fit.
 var spawn_row_step: float = 1.8
+## A depth fight, an enemy that appears in front of another: metres towards the camera, and how far beside it (share of
+## both half widths; below 1 they overlap a little).
+var front_step: float = 0.6
+var front_side_share: float = 0.95
 
 
 func _init(camera: Camera3D, witch: PlaceholderBillboard, familiar: PlaceholderBillboard,
@@ -166,7 +174,9 @@ func resolve_badge_anchors(sizes: Dictionary[int, Vector2], delta: float, snap: 
 ## The living actors as rects on the screen (feet to top, at rest: a lunge or a hit never moves them).
 func _solids() -> Array[BadgeSlide.Solid]:
 	var solids: Array[BadgeSlide.Solid] = []
-	var slots: Array[int] = [WITCH, FAMILIAR]
+	var slots: Array[int] = [WITCH]
+	if not _familiar_away:
+		slots.append(FAMILIAR)
 	for slot: int in _enemies.size():
 		if not _dead.has(slot):
 			slots.append(slot)
@@ -203,7 +213,7 @@ func play_lunge(slot: int, target_slot: int, duration: float) -> void:
 
 func play_cast(kind: int, target_slots: Array[int], tier: int, duration: float, landing_delay: float = 0.0) -> void:
 	var caster: PlaceholderBillboard = get_actor(FAMILIAR)
-	if caster == null:
+	if caster == null or _familiar_away:
 		caster = get_actor(WITCH)
 	if caster == null or duration <= 0.0:
 		return
@@ -235,7 +245,20 @@ func play_death(slot: int, duration: float) -> void:
 			_frame_dirty = _living_enemy_count() > 0
 
 
-func add_enemy_actor(slot: int, near_slot: int, enemy: EnemyData) -> void:
+func show_familiar(present: bool, duration: float) -> void:
+	if _familiar_away != present:
+		return
+	_familiar_away = not present
+	var actor: PlaceholderBillboard = get_actor(FAMILIAR)
+	if actor == null:
+		return
+	if present:
+		actor.play_return(familiar_hop, duration)
+	else:
+		actor.play_leave(familiar_hop, duration)
+
+
+func add_enemy_actor(slot: int, near_slot: int, enemy: EnemyData, in_front: bool = false) -> void:
 	var near: PlaceholderBillboard = get_actor(near_slot)
 	if near == null:
 		near = get_actor(WITCH)
@@ -256,17 +279,61 @@ func add_enemy_actor(slot: int, near_slot: int, enemy: EnemyData) -> void:
 	var parent: Node = near.get_parent()
 	parent.add_child(actor)
 	GroundShadow.attach(actor)
+	if in_front:
+		actor.global_position = _position_in_front(near, actor)
+		_register_spawn(actor, slot)
+		return
 	var place: int = _free_place_index()
 	if place >= 0:
 		# World position: the actor's parent is the enemy group's node, not the world. Nobody else moves.
 		actor.global_position = Vector3(spawn_places[place].x, near.global_position.y, spawn_places[place].z)
 	else:
 		actor.global_position = _fallback_position(near, actor.block_size.x)
+	_register_spawn(actor, slot)
+
+
+func _register_spawn(actor: PlaceholderBillboard, slot: int) -> void:
 	_spawned.append(actor)
 	while _enemies.size() <= slot:
 		_enemies.append(null)
 	_enemies[slot] = actor
 	_frame_dirty = true
+
+
+## Where [param actor] stands that appears in front of [param near] (world position). In a depth fight a step towards the
+## camera and beside it, on the side with the clearer view (nothing standing before it); in the flat row between it and the
+## witch, at most one row step towards her and a little nearer to the camera.
+func _position_in_front(near: PlaceholderBillboard, actor: PlaceholderBillboard) -> Vector3:
+	var to_camera: Vector3 = _ground_towards_camera()
+	if not depth:
+		var witch: PlaceholderBillboard = get_actor(WITCH)
+		var gap: float = witch.global_position.x - near.global_position.x if witch != null else -spawn_row_step * 2.0
+		return near.global_position + Vector3(signf(gap) * minf(spawn_row_step, absf(gap) * 0.5), 0.0, 0.0) + to_camera * 0.5
+	var side: Vector3 = Vector3.UP.cross(to_camera)
+	var half: float = actor.block_size.x * actor.art_scale * 0.5
+	var step: float = (near.block_size.x * near.art_scale * 0.5 + half) * front_side_share
+	var best := Vector3.INF
+	var best_clear: int = -1
+	for sign_x: float in [-1.0, 1.0]:
+		var at: Vector3 = near.global_position + side * step * sign_x + to_camera * front_step
+		var clear: int = _clear_view(at, side * half, to_camera)
+		if clear > best_clear:
+			best = at
+			best_clear = clear
+	return best
+
+
+## How much of the floor from [param at] towards the camera is free of things that would stand before an actor there that
+## reaches [param reach] to each side; the spot itself counts most.
+func _clear_view(at: Vector3, reach: Vector3, to_camera: Vector3) -> int:
+	if not place_ok.is_valid():
+		return 0
+	var clear: int = 10 if (place_ok.call(at) as bool) else 0
+	for metres: float in [0.5, 1.0, 1.5, 2.0]:
+		for share: float in [-0.8, 0.0, 0.8]:
+			if (place_ok.call(at + to_camera * metres + reach * share) as bool):
+				clear += 1
+	return clear
 
 
 ## Where a spawn without spawn places stands (world position): the spot of a fallen enemy no living enemy stands
@@ -455,6 +522,7 @@ func living_frame_points() -> Array[Vector3]:
 
 ## Removes every actor made for a spawned enemy (the fight is over).
 func free_spawned() -> void:
+	show_familiar(true, 0.0)
 	_frame_dirty = false
 	_victory_held = false
 	_slider.clear()
