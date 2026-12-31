@@ -34,7 +34,10 @@ const CONTENT_MARGIN := 8
 const PAGE_LINE := 1.08
 const PAGE_NAME_LINE := 0.9
 ## The ribbon of a spell page, in pixels: spores never cover it.
-const PAGE_RIBBON := Rect2(10, 0, 46, 112)
+const PAGE_RIBBON := Rect2(4, 0, 58, 122)
+## The mana gem of a spell page (GEM in the shader), and how much of its width the cost may fill.
+const PAGE_GEM := Rect2(4, 4, 58, 58)
+const PAGE_COST_WIDTH := 40.0
 ## Where the pointer is taken to be on a card hovered without one (a touch selection): near the top left.
 const TOUCH_POINTER := Vector2(0.3, 0.22)
 
@@ -307,6 +310,8 @@ func _refresh_editor() -> void:
 	_name_label.text = card.display_name
 	_fit_name()
 	_cost_label.text = str(card.cost)
+	if _page != null:
+		_fit_page_cost()
 	_rules_label.text = "[center]Deal 3 damage to every enemy\nGain 2 block[/center]"
 	_refresh_style()
 
@@ -574,10 +579,33 @@ static func _line_width(font: Font, text: String, px: int) -> float:
 ## The cost of a spell page fits inside the gem ("X+1" is smaller).
 func _fit_page_cost() -> void:
 	var font: Font = _cost_label.get_theme_font(&"font")
-	var px: int = TextStyle.px(TextStyle.Role.BUTTON)
-	while px > _page.smallest_name_two_lines and _line_width(font, _cost_label.text, px) > _cost_label.size.x:
+	var px: int = TextStyle.px(_page.cost_role)
+	while px > _page.smallest_name_two_lines and _line_width(font, _cost_label.text, px) > PAGE_COST_WIDTH:
 		px -= 1
 	_cost_label.add_theme_font_size_override(&"font_size", px)
+	# A label centres its line, room for accents and tails included; the gem wants the digits themselves in its middle.
+	# A big line is taller than the gem, so the label takes its own size round the gem's middle.
+	_cost_label.size = _cost_label.get_combined_minimum_size().max(PAGE_GEM.size)
+	_cost_label.position = PAGE_GEM.get_center() - _cost_label.size * 0.5 + _ink_offset(font, _cost_label.text, px)
+
+
+## How far a centred line of [param text] must move for its visible letters to stand in the middle.
+func _ink_offset(font: Font, text: String, px: int) -> Vector2:
+	var line := TextLine.new()
+	line.add_string(text, font, px)
+	var server: TextServer = TextServerManager.get_primary_interface()
+	var ink := Rect2()
+	var x: float = 0.0
+	for glyph: Dictionary in server.shaped_text_get_glyphs(line.get_rid()):
+		var size_key := Vector2i(px, 0)
+		var place: Vector2 = Vector2(x, 0) + glyph.offset + server.font_get_glyph_offset(glyph.font_rid, size_key, glyph.index)
+		var letter := Rect2(place, server.font_get_glyph_size(glyph.font_rid, size_key, glyph.index))
+		ink = ink.merge(letter) if ink.has_area() else letter
+		x += glyph.advance
+	if not ink.has_area():
+		return Vector2.ZERO
+	var middle := Vector2(line.get_line_width() * 0.5, (line.get_line_descent() - line.get_line_ascent()) * 0.5)
+	return (middle - ink.get_center()).round()
 
 
 func _refresh_cost() -> void:
@@ -672,6 +700,8 @@ func _setup_page() -> void:
 		_face.set_shader_parameter(key, values[key])
 	_name_label.add_theme_color_override(&"font_color", _page.name_color)
 	_cost_label.add_theme_color_override(&"font_color", _page.cost_color)
+	_cost_label.add_theme_color_override(&"font_outline_color", _page.cost_outline_color)
+	_cost_label.add_theme_constant_override(&"outline_size", _page.cost_outline)
 	_rules_label.add_theme_color_override(&"default_color", _page.rules_color)
 
 
@@ -684,7 +714,7 @@ func _refresh_page_style() -> void:
 	var metal: Array[Color] = _page.metal_of(card.rarity)
 	var legendary: bool = card.rarity == CardData.Rarity.LEGENDARY
 	var values: Dictionary[StringName, Variant] = {
-		&"art": card.art if card.art != null else _page.placeholder,
+		&"art": card.art if card.art != null else _page.placeholder_of(role),
 		&"kind": symbol, &"has_kind": symbol != null, &"studs": studs, &"has_studs": studs != null,
 		&"metal_base": metal[0], &"metal_light": metal[1],
 		&"flows": card.hexed or legendary,

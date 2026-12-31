@@ -99,3 +99,5 @@ tree means one checked-out branch, one set of uncommitted files and one Godot im
    second restores them; never commit the emptied section, see CLAUDE.md "Running"), and run tests and builds from inside
    the worktree.
 6. **Finish cleanly.** Merge through a pull request as above, then `git worktree remove ..` and delete the branch. Base new worktrees on `origin/main` after a fetch, since the main checkout's `main` can lag.
+   Then, and whenever a session's work ends, run `tools/web_shots/clean_orphans.sh`: it stops only the headless Chromes left behind by
+   screenshot runs that died. Never kill Chrome by name (`pkill Chrome`): other sessions and the owner use it.

@@ -254,6 +254,8 @@ Shared 2.5D room pieces.
 - **Spell page** (Dreams): `card_page.gdshader`, drawings and colours in a `CardPageLook` (`data/ui/dreams_card_page.tres`),
   chosen by `CardFaceLook.pages`; its labels stand under `Page` in the scene.
 - The symbol under the mana gem (`CardKindSymbols`) names the kind; the border's metal and 0 to 3 studs the rarity.
+- A card without art shows the placeholder of its kind (`data/ui/dreams_card_placeholders.tres`); the cost is centred in the gem by
+  the digits' visible shape.
 - The page and its art window never change size. A long name gets smaller letters. A rules text that does not fit gets the
   short wording (`data/ui/dreams_short_wording.tres`, phrase by phrase, `CardShortWording`) at the normal size; a cauldron
   card first gets smaller letters, down to `CardPageLook.smallest_rules` (20). A shortened card's tooltip opens with "Full text".
