@@ -1,0 +1,21 @@
+{
+	"scissor_wait": { "about": "the page waiting for the GPU process every frame (Emscripten asks for SCISSOR_TEST)", "page": "scissor_wait" },
+	"half_resolution": { "about": "3D drawn at half width and height: how much is fill", "root": { "scaling_3d_scale": 0.5 } },
+	"no_3d": { "about": "the whole 3D picture", "root": { "disable_3d": true } },
+	"paused": { "about": "every script, physics and animation of the scene", "paused": true },
+	"glow": { "about": "the environment's bloom", "environment": { "glow_enabled": false } },
+	"environment_fog": { "environment": { "fog_enabled": false } },
+	"omni_lights": { "hide": ["OmniLight3D"] },
+	"sun": { "hide": ["DirectionalLight3D"] },
+	"enemies": { "hide": ["WorldEnemy"], "freeze": ["WorldEnemy"] },
+	"edge_fog": { "hide": ["EdgeFog"] },
+	"parasite_eyes": { "hide": ["name:ParasiteEyes*"] },
+	"biome_air": { "about": "birds, wisps, shafts of light", "hide": ["BiomeAir"], "stop": ["BiomeAir"] },
+	"glow_sprites": { "hide": ["GlowSprite"], "stop": ["GlowSprite"] },
+	"stars": { "hide": ["InteractionStar"], "stop": ["InteractionStar"] },
+	"cave_backdrop": { "hide": ["CaveBackdrop"], "stop": ["CaveBackdrop"] },
+	"floor": { "about": "the ground; without it the costlier cave behind shows, so floor_plain says more", "hide": ["GroundPatch"] },
+	"floor_plain": { "about": "the ground in one flat colour: what its shader costs", "shader": [{ "from": "res://features/dungeon/world/floor_tiles.gdshader", "code": "shader_type spatial; render_mode unshaded; void fragment() { ALBEDO = vec3(0.12, 0.1, 0.08); }" }] },
+	"clusters": { "hide": ["ClusterField"], "stop": ["ClusterField"] },
+	"vignette": { "hide": ["name:Vignette"] }
+}
