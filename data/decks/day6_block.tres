@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="DeckData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/deck_data.gd" id="1"]
+[ext_resource type="Script" path="res://core/data_types/card_data.gd" id="2"]
+[ext_resource type="Resource" path="res://data/cards/moonlight_beam.tres" id="c_moonlight_beam"]
+[ext_resource type="Resource" path="res://data/cards/pillow_punch.tres" id="c_pillow_punch"]
+[ext_resource type="Resource" path="res://data/cards/dreamcatcher.tres" id="c_dreamcatcher"]
+[ext_resource type="Resource" path="res://data/cards/daydreaming.tres" id="c_daydreaming"]
+[ext_resource type="Resource" path="res://data/cards/blanket_fort.tres" id="c_blanket_fort"]
+[ext_resource type="Resource" path="res://data/cards/story_time.tres" id="c_story_time"]
+[ext_resource type="Resource" path="res://data/cards/snow_angel.tres" id="c_snow_angel"]
+[ext_resource type="Resource" path="res://data/cards/featherfall.tres" id="c_featherfall"]
+[ext_resource type="Resource" path="res://data/cards/pillow_avalanche.tres" id="c_pillow_avalanche"]
+[ext_resource type="Resource" path="res://data/cards/broom_swat.tres" id="c_broom_swat"]
+[ext_resource type="Resource" path="res://data/cards/moonstep.tres" id="c_moonstep"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Day 6 reference: Block"
+cards = Array[ExtResource("2")]([ExtResource("c_moonlight_beam"), ExtResource("c_moonlight_beam"), ExtResource("c_pillow_punch"), ExtResource("c_dreamcatcher"), ExtResource("c_dreamcatcher"), ExtResource("c_dreamcatcher"), ExtResource("c_daydreaming"), ExtResource("c_daydreaming"), ExtResource("c_blanket_fort"), ExtResource("c_story_time"), ExtResource("c_snow_angel"), ExtResource("c_featherfall"), ExtResource("c_pillow_avalanche"), ExtResource("c_broom_swat"), ExtResource("c_moonstep")])

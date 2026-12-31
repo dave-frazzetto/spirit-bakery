@@ -1,7 +1,8 @@
 extends SceneTree
 ## Route sim report (SDD 6, FR-34): full runs on a generated dungeon map per run seed with the greedy bot.
-##   godot --headless --path . -s tests/support/run_route_sim.gd -- <runs=200> [seed_offset=0] [pick=both|rarest|random] [optional=<0..1>, default 0]
+##   godot --headless --path . -s tests/support/run_route_sim.gd -- <runs=200> [seed_offset=0] [pick=both|rarest|random|wanted] [optional=<0..1>, default 0]
 ##       [day=<N>: Obi's stars assumed for day N's run, data/balance/day_progress.tres] [stars=<id:rank,...|none>; default Obi's Heart only]
+##       [wanted=<card id,...>, best first: pick=wanted takes these when offered, else the rarest]
 ##   godot --headless --path . -s tests/support/run_route_sim.gd -- merge <file> <file> ...
 ## pick=both (default) runs the rarest-pick pass, then the random-pick pass on the same seeds (same routes). Each
 ## pass prints a report and one "JSON " line of raw sums, which merge mode adds up (saved outputs of parallel
@@ -32,6 +33,8 @@ func _initialize() -> void:
 			match kv[0]:
 				"pick":
 					pick = kv[1]
+				"wanted":
+					(load("res://tests/support/combat_run_sim.gd") as GDScript).set("wanted_cards", kv[1].split(",", false))
 				"optional":
 					optional = float(kv[1])
 				"day":
@@ -50,7 +53,7 @@ func _initialize() -> void:
 			positional += 1
 		else:
 			push_error("run_route_sim: ignored argument %s" % a)
-	if not ["both", "rarest", "random"].has(pick):
+	if not ["both", "rarest", "random", "wanted"].has(pick):
 		push_error("run_route_sim: unknown pick %s, using both" % pick)
 		pick = "both"
 	var started: int = Time.get_ticks_msec()

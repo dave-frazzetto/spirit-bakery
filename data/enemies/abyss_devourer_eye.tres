@@ -12,6 +12,6 @@ display_name = "Abyss Devourer's Eye"
 sprite = ExtResource("5")
 sprite_scale = 1.875
 placeholder_color = Color(0.36, 0.06, 0.16, 1)
-max_health = 80
+max_health = 26
 actions = Array[ExtResource("2")]([ExtResource("3"), ExtResource("4")])
 traits_text = "The boss's partner in phase two. Hits harder every turn."

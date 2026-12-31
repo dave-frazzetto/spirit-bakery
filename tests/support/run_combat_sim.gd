@@ -4,7 +4,9 @@ extends SceneTree
 ## policy: strong, greedy or random. Run several processes in parallel with different seed offsets for big
 ## samples (the STRONG bot searches, about 1 s per fight). Modes:
 ##   fight     one encounter. Keys: enc=<data/encounters id> (default mite_pair), deck=<spec> (default starter),
-##             hp=<n> (default 40). Deck spec: starter | starter+card_id+card_id... (data/cards ids).
+##             hp=<n> (default 40), day=<N> (Obi's stars of that day, data/balance/day_progress.tres, their max health
+##             too; hp is then what she starts the fight with), focus=body|eye (strong bot: while a phase-two partner lives,
+##             always aim at the boss / at the partner). Deck spec: starter or a data/decks id, then +card_id+card_id... (data/cards ids).
 ##             Prints win rate, HP lost when won, turn
 ##             histogram, max single-turn damage and a JSON line.
 ##   run       the old 3-fight run (mite_pair, campfire on half the runs).
@@ -20,6 +22,7 @@ extends SceneTree
 ## CombatRunSim depends on RunState / FamiliarModifiers, which name GameState ("Identifier not found: GameState").
 
 const RUN_SIM_PATH := "res://tests/support/combat_run_sim.gd"
+const ROUTE_SIM_PATH := "res://tests/support/route_sim.gd"
 
 var _run_sim: GDScript
 
@@ -36,7 +39,7 @@ func _initialize() -> void:
 	var count: int = int(args[2]) if args.size() > 2 else 30
 	var offset: int = int(args[3]) if args.size() > 3 else 0
 	var opts: Dictionary[String, String] = {}
-	var sim_keys: Array[String] = ["enc", "deck", "hp", "pick", "optional", "guard", "path", "copies"]
+	var sim_keys: Array[String] = ["enc", "deck", "hp", "pick", "optional", "guard", "path", "copies", "day", "focus"]
 	for extra: String in args.slice(4):
 		var kv: PackedStringArray = extra.split("=", true, 1)
 		if kv.size() < 2:
@@ -46,6 +49,8 @@ func _initialize() -> void:
 			opts[kv[0]] = kv[1]
 		else:
 			CombatPlanner.overrides[kv[0]] = float(kv[1]) if kv[1].contains(".") else int(kv[1])
+	if opts.has("focus"):
+		CombatPlanner.overrides["focus"] = CombatPlanner.Focus.OWNER if opts["focus"] == "body" else CombatPlanner.Focus.PARTNER
 	var policy: CombatBot.Policy = CombatBot.Policy.STRONG
 	if policy_name == "greedy":
 		policy = CombatBot.Policy.GREEDY
@@ -88,12 +93,23 @@ func _initialize() -> void:
 		if enc == null:
 			quit(1)
 			return
-		var fr: Dictionary = CombatSim.run(deck, enc, policy, count, null, offset, hp)
+		var max_hp: int = 0
+		var passives: WitchPassives = null
+		if opts.has("day"):
+			var route_sim: GDScript = load(ROUTE_SIM_PATH)
+			route_sim.set("star_ranks", route_sim.call("loadout_for_day", int(opts["day"])))
+			var mods: RefCounted = route_sim.call("witch_mods")
+			passives = mods.call("to_witch_passives")
+			max_hp = (load("res://data/new_game.tres") as NewGameConfig).max_health + int(mods.get("max_health_bonus"))
+			deck_spec += " day=%s max_hp=%d" % [opts["day"], max_hp]
+		if opts.has("focus"):
+			deck_spec += " focus=" + opts["focus"]
+		var fr: Dictionary = CombatSim.run(deck, enc, policy, count, null, offset, hp, max_hp, passives)
 		print(CombatSim.format_fight("FIGHT %s enc=%s hp=%d seeds=%d..%d deck=[%s]" % [policy_name.to_upper(), enc_id, hp, offset + 1, offset + count, CombatSim.deck_summary(deck)], fr))
 		print("JSON " + JSON.stringify({"mode": "fight", "policy": policy_name, "enc": enc_id, "deck": deck_spec, "hp": hp, "offset": offset,
 			"n": count, "wins": fr["wins"], "hist": fr["turn_histogram"], "health": fr["avg_health_won"], "hp_lost": fr["avg_hp_lost_won"],
 			"avg_turns": fr["avg_turns"], "avg_turns_won": fr["avg_turns_won"], "max_turn_dmg": fr["max_turn_damage"],
-			"avg_max_turn_dmg": fr["avg_max_turn_damage"], "stuck": fr["stuck"], "flow": fr["flow"], "moon": fr["moon"]}))
+			"avg_max_turn_dmg": fr["avg_max_turn_damage"], "stuck": fr["stuck"], "flow": fr["flow"], "moon": fr["moon"], "phases": fr["phases"]}))
 	print("sim done in %d ms" % (Time.get_ticks_msec() - started))
 	quit()
 
@@ -130,7 +146,7 @@ func _merge(files: PackedStringArray) -> void:
 			key, 100.0 * wins / maxi(1, n), wins, n, float(m["hp_lost"]), float(m["avg_turns"]), float(m["avg_turns_won"]),
 			str(m["hist"]), int(m["max_turn_damage"]), float(m["avg_max_turn_damage"]), int(m["stuck"])])
 		print("  " + CombatSim.format_flow(m.get("flow", {})))
-		print("  " + CombatSim.format_moon(m.get("moon", {})))
+		print("  " + CombatSim.format_moon(m.get("moon", {})) + CombatSim.format_phases(m.get("phases", {})))
 		print("JSON " + JSON.stringify(m))
 
 
@@ -153,6 +169,7 @@ static func _merge_fight(a: Dictionary, b: Dictionary) -> Dictionary:
 	out["hist"] = _sum_dicts(a["hist"], b["hist"])
 	out["flow"] = _sum_dicts(a.get("flow", {}), b.get("flow", {}))
 	out["moon"] = _sum_dicts(a.get("moon", {}), b.get("moon", {}))
+	out["phases"] = _sum_dicts(a.get("phases", {}), b.get("phases", {}))
 	out["offset"] = "merged"
 	return out
 
