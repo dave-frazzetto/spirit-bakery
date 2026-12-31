@@ -88,3 +88,9 @@ func metal_of(rarity: int) -> Array[Color]:
 		CardData.Rarity.RARE:
 			return [rare_base, rare_light]
 	return [common_base, common_light]
+
+
+## The placeholder art of [param role]; a kind without its own (a curse) borrows the utility one.
+func placeholder_of(role: CardKindPalette.Role) -> Texture2D:
+	var art: Texture2D = placeholders.symbol_of(role)
+	return art if art != null else placeholders.utility

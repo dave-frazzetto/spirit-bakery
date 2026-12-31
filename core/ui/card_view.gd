@@ -310,6 +310,8 @@ func _refresh_editor() -> void:
 	_name_label.text = card.display_name
 	_fit_name()
 	_cost_label.text = str(card.cost)
+	if _page != null:
+		_fit_page_cost()
 	_rules_label.text = "[center]Deal 3 damage to every enemy\nGain 2 block[/center]"
 	_refresh_style()
 
@@ -712,7 +714,7 @@ func _refresh_page_style() -> void:
 	var metal: Array[Color] = _page.metal_of(card.rarity)
 	var legendary: bool = card.rarity == CardData.Rarity.LEGENDARY
 	var values: Dictionary[StringName, Variant] = {
-		&"art": card.art if card.art != null else _page.placeholders.symbol_of(role),
+		&"art": card.art if card.art != null else _page.placeholder_of(role),
 		&"kind": symbol, &"has_kind": symbol != null, &"studs": studs, &"has_studs": studs != null,
 		&"metal_base": metal[0], &"metal_light": metal[1],
 		&"flows": card.hexed or legendary,

@@ -109,8 +109,9 @@ func test_every_kind_has_its_own_placeholder_art() -> void:
 	var seen: Dictionary[Texture2D, bool] = {}
 	for role: CardKindPalette.Role in CardKindPalette.Role.values():
 		if role == CardKindPalette.Role.CURSE:
+			assert_not_null(look.placeholder_of(role), "a curse borrows one")
 			continue
-		var art: Texture2D = look.placeholders.symbol_of(role)
+		var art: Texture2D = look.placeholder_of(role)
 		assert_not_null(art, "role %d" % role)
 		assert_false(seen.has(art), "role %d shares its placeholder" % role)
 		seen[art] = true
