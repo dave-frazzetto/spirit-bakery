@@ -34,6 +34,12 @@ class CosmeticSlotInfo:
 	var max_size: int = CosmeticProp.Size.SMALL
 	var fill_chance: float = 0.8
 
+## A decoration placed by hand that stops the witch: the box at its foot.
+class Solid:
+	extends RefCounted
+	var path: NodePath = NodePath()
+	var box: Rect2 = Rect2()
+
 ## An exit door: [member front] is where the witch stands to use it.
 class Door:
 	extends RefCounted
@@ -69,6 +75,7 @@ var doors: Array[Door] = []
 var optionals: Array[Slot] = []
 var spots: Array[Slot] = []
 var cosmetics: Array[CosmeticSlotInfo] = []
+var solids: Array[Solid] = []
 var has_spawn: bool = false
 var spawn: Vector2 = Vector2.ZERO
 var has_feature: bool = false
@@ -228,6 +235,12 @@ static func from_instance(section: RoomSection, scene: PackedScene) -> SectionIn
 		cosmetic.max_size = int(slot_node.max_size)
 		cosmetic.fill_chance = slot_node.fill_chance
 		info.cosmetics.append(cosmetic)
+	for node: Node in section.find_all(SceneryPiece):
+		var piece := node as SceneryPiece
+		if piece.prop != null and piece.prop.is_solid():
+			_add_solid(info, section, piece, piece.prop.foot_box(Vector2.ZERO))
+	for node: Node in section.find_all(SolidFoot):
+		_add_solid(info, section, node as Node3D, (node as SolidFoot).local_box())
 	for node: Node in section.find_all(Pentagram):
 		var at: Vector3 = _local(node as Node3D, section).origin
 		info.pentagrams += 1
@@ -242,6 +255,14 @@ static func from_instance(section: RoomSection, scene: PackedScene) -> SectionIn
 		info.has_spawn = true
 		info.spawn = Vector2(origin.x, origin.z)
 	return info
+
+
+static func _add_solid(info: SectionInfo, section: RoomSection, node: Node3D, box: Rect2) -> void:
+	var at: Vector3 = _local(node, section).origin
+	var solid := Solid.new()
+	solid.path = section.get_path_to(node)
+	solid.box = Rect2(box.position + Vector2(at.x, at.z), box.size)
+	info.solids.append(solid)
 
 
 ## The floors of [param info] grown by [param margin], cut off along each socket's line: the neighbour starts there.
