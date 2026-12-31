@@ -47,6 +47,10 @@ bus = &"Music"
 script = ExtResource("20_music")
 settings = ExtResource("21_music")
 
+[node name="Boss" type="AudioStreamPlayer" parent="DungeonMusic"]
+playback_type = 1
+bus = &"Music"
+
 [node name="UI" type="CanvasLayer" parent="."]
 
 [node name="Hud" parent="UI" instance=ExtResource("9")]

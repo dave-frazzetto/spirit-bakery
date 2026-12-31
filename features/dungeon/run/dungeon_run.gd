@@ -288,7 +288,8 @@ func _ready() -> void:
 		if not await _warm_up():
 			return
 	if not is_prologue():
-		# Both loops run from here to the end of the run; only their volumes change (exploring / fight).
+		# Both loops run from here to the end of the run; only their volumes change (exploring / fight / the way to the boss).
+		_follow_music()
 		_music.start()
 	if not resumed.is_empty():
 		_resume_run(resumed)
@@ -314,9 +315,26 @@ func _warm_up() -> bool:
 
 
 func _process(_delta: float) -> void:
+	_follow_music()
 	if not _discoveries.is_empty() and _state == State.EXPLORING and not _deck_overlay.visible \
 			and not _gather_flight.is_flying() and not SceneRouter.is_changing():
 		_play_discoveries()
+
+
+## The music hears where the witch is: down the boss's corridor it fades with her steps, and stays silent once he is beaten.
+func _follow_music() -> void:
+	if not is_prologue():
+		_music.follow_room(_world.get_boss_progress(), _world.is_boss_beaten())
+
+
+## The music of the fight with [param enemy], real runs only (the prologue: [method _start_prologue_music]).
+func _start_fight_music(enemy: WorldEnemy, at_once: bool = false) -> void:
+	if is_prologue():
+		return
+	if enemy.role == RoomRules.Role.BOSS:
+		_music.start_boss_fight(at_once)
+	else:
+		_music.start_fight(at_once)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -421,7 +439,7 @@ func _resume_run(saved: Dictionary) -> void:
 					"fight": {"enemy": String(fight["enemy"]), "seed": int(fight["seed"])}}
 			_fight_enemy = enemy
 			_set_state(State.FIGHT_INTRO)
-			_music.set_combat(true, true)
+			_start_fight_music(enemy, true)
 			await _world.frame_fight(enemy, 0.0)
 			if not is_inside_tree() or _abandoned:
 				return
@@ -836,8 +854,7 @@ func _on_encounter_triggered(enemy: WorldEnemy) -> void:
 	_fight_enemy = enemy
 	_set_state(State.FIGHT_INTRO)
 	_start_prologue_music()
-	if not is_prologue():
-		_music.set_combat(true)
+	_start_fight_music(enemy)
 	await _world.frame_fight(enemy, 0.0 if instant else fight_glide_seconds)
 	if not is_inside_tree() or _prologue_ending:
 		return
@@ -944,7 +961,8 @@ func _on_combat_finished(result: CombatResult) -> void:
 		_set_state(State.ENDED)
 		SceneRouter.goto(bakery_scene_id)
 		return
-	_music.set_combat(false)
+	_follow_music() # a beaten boss is known before the loops could come back
+	_music.end_fight()
 	run.set_health_from_combat(result.health)
 	if result.second_wind_used:
 		run.spend_second_wind()
