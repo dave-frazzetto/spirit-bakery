@@ -150,3 +150,27 @@ func test_the_recipes_build_a_final_room_around_the_boss_section() -> void:
 				built += 1
 				assert_gte(plan.boss_index, 0, "%s: the final room has its boss section" % path)
 		assert_gt(built, 6, "%s: most seeds give a final room that passes" % path)
+
+
+## Rule: nothing solid placed by hand stands where the boss fight stands, from whichever side she walks into him.
+func test_the_boss_fight_has_its_places_free_of_solid_decorations() -> void:
+	var settings: FightLayoutSettings = load("res://data/dungeon/fight_layout.tres") as FightLayoutSettings
+	for info: SectionInfo in _infos():
+		if not info.has_role("boss"):
+			continue
+		for turn: int in 8:
+			var request := FightPlanRequest.new()
+			request.settings = settings
+			request.enemy_count = info.boss_encounter.enemies.size()
+			request.size_scale = WorldEnemy.BOSS_SCALE
+			request.witch_xz = info.boss + Vector2.from_angle(TAU * turn / 8.0) * (info.boss_body.length() * 0.5 + 0.5)
+			request.preferred = (request.witch_xz + info.boss) * 0.5
+			request.walkable = info.floors
+			request.obstacles = info.walls
+			request.solids = info.walls
+			var plan: FightPlan = FightFormation.plan(request)
+			assert_ne(plan.variant, FightFormation.Variant.NONE, "%s: the fight has room" % info.id)
+			for spot: Vector2 in plan.offsets + plan.places:
+				for solid: SectionInfo.Solid in info.solids:
+					assert_gt(FindPicker.distance_to([solid.box] as Array[Rect2], plan.centre + spot), settings.half_depth,
+							"%s: %s stands in the fight" % [info.id, solid.path])

@@ -25,6 +25,8 @@ static func check(info: SectionInfo) -> PackedStringArray:
 	if problems.is_empty():
 		_check_leaks(info, problems)
 		_check_connected(info, problems)
+	if problems.is_empty():
+		_check_solids(info, problems)
 	return problems
 
 
@@ -264,7 +266,37 @@ static func _check_leaks(info: SectionInfo, problems: PackedStringArray) -> void
 
 ## Every socket, door, spot, enemy, the spawn and the feature must be joined to every other inside the section.
 static func _check_connected(info: SectionInfo, problems: PackedStringArray) -> void:
-	var grid := WalkGrid.new(info.floors, info.walls)
+	var closed: Vector2 = _first_unreached(info, info.walls)
+	if closed != Vector2.INF:
+		problems.append("%s cannot be reached from the first socket or spot (a wall closes the way)" % closed)
+
+
+## Metres a solid decoration placed by hand keeps from the pentagram's drawing and from a boss's body.
+const SOLID_CLEAR := 1.0
+## Extra metres beside each solid decoration: with [constant WalkGrid.AGENT_RADIUS] a way past one is 2 m wide.
+const SOLID_WAY := 0.5
+
+
+## Solid decorations placed by hand leave the ways open, 2 m wide, and the boss and the pentagram free.
+static func _check_solids(info: SectionInfo, problems: PackedStringArray) -> void:
+	if info.solids.is_empty():
+		return
+	var closed: Array[Rect2] = info.walls.duplicate()
+	for solid: SectionInfo.Solid in info.solids:
+		closed.append(solid.box.grow(SOLID_WAY))
+		var nearest: Vector2 = info.pentagram.clamp(solid.box.position, solid.box.end)
+		if info.pentagrams > 0 and nearest.distance_to(info.pentagram) < BossGloom.PENTAGRAM_REACH + SOLID_CLEAR:
+			problems.append("%s stands on or beside the pentagram" % solid.path)
+		if info.bosses > 0 and Rect2(info.boss - info.boss_body * 0.5, info.boss_body).grow(SOLID_CLEAR).intersects(solid.box):
+			problems.append("%s stands in or beside the boss" % solid.path)
+	var cut_off: Vector2 = _first_unreached(info, closed)
+	if cut_off != Vector2.INF:
+		problems.append("the solid decorations leave no way of 2 m to %s" % cut_off)
+
+
+## The first thing of the section that cannot be reached from its first one with [param walls] standing; INF: all can.
+static func _first_unreached(info: SectionInfo, walls: Array[Rect2]) -> Vector2:
+	var grid := WalkGrid.new(info.floors, walls)
 	var points: Array[Vector2] = []
 	for socket: SectionInfo.Socket in info.sockets:
 		points.append(socket.pos - SectionInfo.step(socket.dir) * 1.0)
@@ -283,14 +315,13 @@ static func _check_connected(info: SectionInfo, problems: PackedStringArray) -> 
 	if info.pentagrams > 0:
 		points.append(info.pentagram)
 	if points.size() < 2:
-		return
+		return Vector2.INF
 	if not grid.flood(points[0]):
-		problems.append("nothing walkable at %s" % points[0])
-		return
+		return points[0]
 	for point: Vector2 in points:
 		if not grid.reached(point, 1.6):
-			problems.append("%s cannot be reached from the first socket or spot (a wall closes the way)" % point)
-			return
+			return point
+	return Vector2.INF
 
 
 static func _in_floor(info: SectionInfo, point: Vector2) -> bool:

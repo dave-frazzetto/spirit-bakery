@@ -175,3 +175,27 @@ func _mentions(problems: PackedStringArray, text: String) -> bool:
 		if text in problem:
 			return true
 	return false
+
+
+func _solid(box: Rect2) -> SectionInfo.Solid:
+	var solid := SectionInfo.Solid.new()
+	solid.box = box
+	return solid
+
+
+## Rule: decorations placed by hand leave a way of 2 m and keep off the boss and the pentagram.
+func test_solid_decorations_leave_the_way_the_boss_and_the_pentagram_free() -> void:
+	var info: SectionInfo = _corridor()
+	info.solids.append(_solid(Rect2(-0.5, -2.5, 1, 0.8)))
+	assert_eq(SectionLint.check(info).size(), 0, "one at the side is fine")
+	info.solids.append(_solid(Rect2(-0.5, 0.0, 1, 0.8)))
+	assert_eq(SectionLint.check(info).size(), 1, "two that leave only narrow gaps are reported")
+	var hall: SectionInfo = SectionKit.boss_hall("b", SectionInfo.Dir.SOUTH)
+	_walls_around(hall)
+	hall.walls[1] = Rect2(-5, 4.5, 2, 0.5)
+	hall.walls.append(Rect2(3, 4.5, 2, 0.5))
+	hall.boss_encounter.enemies.append(EnemyData.new())
+	assert_eq("; ".join(SectionLint.check(hall)), "", "the bare hall is fine")
+	for at: Vector2 in [hall.boss, hall.pentagram]:
+		hall.solids.assign([_solid(Rect2(at, Vector2(0.4, 0.4)))])
+		assert_gt(SectionLint.check(hall).size(), 0, "a decoration at %s is reported" % at)
