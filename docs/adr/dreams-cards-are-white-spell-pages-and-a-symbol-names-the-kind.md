@@ -1,0 +1,62 @@
+---
+type: Architecture Decision Record
+title: Dreams cards are white spell pages and a symbol names the kind
+description: Every Dreams card is a white page with Obi's blues in pixel art (CardPageLook, card_page.gdshader); a symbol under the mana gem names its kind by shape (CardKindSymbols), the border's metal and 0 to 3 studs its rarity; nothing in combat is told by colour alone; the art window never changes size, long texts get smaller; Oni cards and the Spore keep the older face for now
+tags: []
+generated:
+  by: arkouda/0.8.0
+  at: 2026-12-30T20:31:23Z
+status: stable
+lifecycle: accepted
+deciders: []
+---
+
+# Dreams cards are white spell pages and a symbol names the kind
+
+## Status
+
+Accepted. Amends `card-colours-show-utility-halves-and-linkers-are-their-own-pink-kind` (its roles stay the rule, their
+colours leave the Dreams cards), `card-faces-are-drawn-by-one-shader-with-foil-by-rarity` (now the older face, for cards
+of a school without a page) and `red-marks-the-parasite-and-danger-green-is-the-brew-purple-and-white-are-the-witch-s`
+(red no longer marks attack cards; the parasite's red and the brew's green stay).
+
+## Context
+
+A card told its kind only by its body colour, and its rarity mostly by the frame's tint: no use to a player who does not
+tell those colours apart. The owner (Trello #117, 2026-12-30) wants accessibility: one symbol per kind, one per double
+kind, right under the mana on a ribbon at the top left, and every card of the Dreams school white with the blues of Obi.
+
+## Decision
+
+- **Nothing in combat is told by colour alone.** A shape, a number, a word or a weight says it too. The kind colours
+  leave the art rules.
+- **Eight symbols** (`CardKindSymbols`, `data/ui/card_kind_symbols.tres`), white on dark blue, by
+  `CardKindPalette.role_of`: Attack sword, Defense shield, Utility five-pointed star, Spender crescent, Linker two chain
+  links, Attack + Defense shield with a sword cut in, Attack + Utility sword and star, Defense + Utility shield with a
+  star cut in. The Spore has none.
+- **The face belongs to the school.** `CardFaceLook.pages` maps a school to a `CardPageLook`; `CardView` then draws the
+  page with `card_page.gdshader` and its own labels (`Page` in the scene). A school without one keeps the older face:
+  today Oni and the Spore, restyled in a later slice.
+- **The page** is pixel art of 126x175 at two screen pixels per pixel: white paper, ribbon with gem and symbol, name in
+  ink, art window, runes, blue parchment for the rules. The gem looks the same on every card.
+- **Rarity** is the border's metal and 0, 1, 2 or 3 studs at the bottom. The smooth foil is gone: a Rare has one pixel
+  glint now and then, a Legendary three and a slow shimmer; a hexed border flows purple and gold in hard steps.
+- **The art window never changes size.** Every card shows the same placeholder until it has art. A long text gets smaller
+  letters step by step instead (`CardPageLook.smallest_rules`); long names get smaller, then take two lines.
+- **A Moonlight clause** that can be paid is bold yellow with a filled moon, one that cannot is plain and pale with an
+  outline moon.
+
+- **Every other place follows.** An entry of the sequence column is a strip of the page: ribbon with cost and symbol, name in
+  ink, rules on blue. A spender's crescent there tells its gate: white, then filled yellow when paid or a pale outline when
+  not (any card with a gate shows the crescent once it has resolved). A flying card is a small white and blue page. The
+  tooltip, the touch inspector and the Grimoire name the kind beside its symbol (`CardKindLine`); the Grimoire filters by
+  these kinds and the cauldron speaks of kinds, never colours. Enemy entries stay dark red, marked "E".
+
+## Consequences
+
+- The cauldron and the importer still use `role_of`; only the look moved.
+- A new school gets its look from a `CardPageLook` file, without code.
+- The utility star has five fat points and lives only on cards; the thin four-pointed star still means "you can use this".
+- The shader redraws its pixels evenly at every card scale and uses mipmaps when a card is shown small, so the page's
+  drawings are imported with mipmaps.
+- Shorter wordings for the longest texts follow in their own change; until then some cauldron cards go below 20 pixels.

@@ -13,7 +13,7 @@ const ANY := -1
 var text: String = ""
 ## A [enum CardData.School] value, or [constant ANY].
 var school: int = ANY
-## A [enum CardData.Kind] value, or [constant ANY].
+## A [enum CardKindPalette.Role] value (the kind a card's symbol shows), or [constant ANY].
 var kind: int = ANY
 ## A [enum CardData.Rarity] value, or [constant ANY].
 var rarity: int = ANY
@@ -26,7 +26,7 @@ func matches(card: CardData) -> bool:
 		return false
 	if school != ANY and card.school != school:
 		return false
-	if kind != ANY and card.kind != kind:
+	if kind != ANY and CardKindPalette.role_of(card) != kind:
 		return false
 	if rarity != ANY and card.rarity != rarity:
 		return false

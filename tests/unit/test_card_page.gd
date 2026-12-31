@@ -1,0 +1,83 @@
+extends GutTest
+## The spell page face of a school's cards (ADR dreams-cards-are-white-spell-pages-and-a-symbol-names-the-kind).
+
+const K = preload("res://tests/support/combat_test_kit.gd")
+const R = Targeting.Rule
+
+
+func _view(card: CardData) -> CardView:
+	var view: CardView = (load("res://core/ui/card_view.tscn") as PackedScene).instantiate()
+	view.card = card
+	add_child_autofree(view)
+	return view
+
+
+func _dreams(effects: Array[CardEffect], rule: Targeting.Rule = R.OPPONENT_FRONT) -> CardData:
+	var card: CardData = K.card(1, effects, rule)
+	card.school = CardData.School.DREAMS
+	return card
+
+
+## The kind is told by shape: every role but the curse has a symbol of its own.
+func test_every_kind_has_its_own_symbol() -> void:
+	var seen: Dictionary[Texture2D, bool] = {}
+	for role: CardKindPalette.Role in CardKindPalette.Role.values():
+		var symbol: Texture2D = CardKindSymbols.get_default().symbol_of(role)
+		if role == CardKindPalette.Role.CURSE:
+			assert_null(symbol, "the Spore has no symbol")
+			continue
+		assert_not_null(symbol, "role %d" % role)
+		assert_false(seen.has(symbol), "role %d shares a symbol" % role)
+		seen[symbol] = true
+
+
+## Only a school with a page look wears it; a view can change face when its card changes.
+func test_the_face_follows_the_school() -> void:
+	var view: CardView = _view(_dreams([K.dmg(3)]))
+	assert_true((view.get_node("%Page") as Control).visible, "Dreams: the spell page")
+	assert_false((view.get_node("%Inset") as Control).visible)
+	var other: CardData = K.card(1, [K.dmg(3)])
+	other.display_name = "Plain"
+	view.card = other
+	assert_false((view.get_node("%Page") as Control).visible, "no school: the older face")
+	assert_true((view.get_node("%Inset") as Control).visible)
+	assert_eq((view.get_node("%NameLabel") as Label).text, "Plain")
+
+
+## A long text gets smaller; the card and its text panel keep their size.
+func test_a_long_text_shrinks_and_the_card_does_not_grow() -> void:
+	var card: CardData = _dreams([K.dmg(3)])
+	var view: CardView = _view(card)
+	var rules: RichTextLabel = view.get_node("%PageRules")
+	var normal: int = rules.get_theme_font_size(&"normal_font_size")
+	var place: Vector2 = rules.size
+	var long_card: CardData = _dreams([K.dmg(3)])
+	long_card.rules_text = "Deal three damage to the enemy in front of you. ".repeat(3)
+	view.card = long_card
+	assert_lt(rules.get_theme_font_size(&"normal_font_size"), normal)
+	assert_eq(rules.size, place)
+	assert_eq(view.get_combined_minimum_size(), CardView.SIZE)
+
+
+## A clause that can be paid differs from one that cannot by its moon and its weight, not only by colour.
+func test_a_payable_clause_is_told_without_colour() -> void:
+	var view: CardView = _view(_dreams([K.spend(2), K.paid(K.dmg(5))]))
+	var rules: RichTextLabel = view.get_node("%PageRules")
+	var look: CardPageLook = CardFaceLook.get_default().page_of(view.card)
+	view.spend_preview = 1
+	assert_string_contains(rules.text, "[b]")
+	assert_string_contains(rules.text, look.moon_filled.resource_path)
+	view.spend_preview = 0
+	assert_false(rules.text.contains("[b]"))
+	assert_string_contains(rules.text, look.moon_empty.resource_path)
+
+
+## Words and symbols name the same kinds, and a spender's crescent shows by its shape whether it was paid.
+func test_kind_names_and_the_paid_crescent_differ() -> void:
+	var names: Dictionary[String, bool] = {}
+	for role: CardKindPalette.Role in CardKindPalette.Role.values():
+		names[CardKindPalette.get_default().name_of_role(role)] = true
+	assert_eq(names.size(), CardKindPalette.Role.size())
+	var symbols: CardKindSymbols = CardKindSymbols.get_default()
+	assert_not_null(symbols.spender_unpaid)
+	assert_ne(symbols.spender_unpaid, symbols.spender)

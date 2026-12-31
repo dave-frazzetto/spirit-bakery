@@ -140,6 +140,11 @@ card 5, 4th card 9.
 
 ### Colours
 
+> Amended 2026-12-30 (ADR `dreams-cards-are-white-spell-pages-and-a-symbol-names-the-kind`): on Dreams cards the kinds below are told by a
+> symbol instead of a colour, and a clause the meter can pay is bold with a filled moon, one it cannot plain with an outline
+> moon (FR-22); in the sequence column a
+> spender's own crescent is the icon of FR-21, a pale outline instead of a dimmed entry. Card text may go down to 20 px (FR-25).
+
 - FR-18 A card's colour comes from what it does, never set by hand (one node-free function, colours in
   `data/card_kind_palette.tres`): attack red, defense blue, spender yellow, link cards (Moon-phase, Wildcard, dynamic
   cost, Fits anywhere) pink, everything else (draw and utility) purple.

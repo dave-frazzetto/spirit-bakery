@@ -30,9 +30,9 @@ swaps rooms inside itself and talks to the world only through `RoomWorld`. Decis
 ## Perks: the cauldron merge
 
 - It brews ONE new card: both cards' effects, the summed cost; the two sources stay.
-- Only two single-colour cards of different colours (`CardKindPalette.role_of`): never a two-colour card, a Linker or a
+- Only two cards of different single kinds (`CardKindPalette.role_of`, their symbols): never a double kind, a Linker or a
   Legendary (`CardMerger.can_merge_card` / `can_pair` / `has_valid_pair`).
-- Colliding deck cards are greyed with "Needs a different type", refused ones with their reason ("Already two colours",
+- Colliding deck cards are greyed with "Needs a different kind", refused ones with their reason ("Already a double kind",
   "Linkers cannot be brewed", "Legendary cards cannot be brewed"): `CardView.blocked_reason`, hover or touch long press.
 - A deck with no valid pair cannot brew. `merge` itself stays loose so saved recipes rebuild (`CardMerger`,
   `CauldronSession`; ADR `the-cauldron-merges-only-two-cards-of-different-types`).

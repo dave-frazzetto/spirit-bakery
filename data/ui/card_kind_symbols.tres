@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="CardKindSymbols" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/art/ui/card_kinds/kind_attack.png" id="1_hor5v"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/card_kinds/kind_attack_defense.png" id="2_wlood"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/card_kinds/kind_attack_utility.png" id="3_5gx2o"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/card_kinds/kind_defense.png" id="4_sqeat"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/card_kinds/kind_defense_utility.png" id="5_bv410"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/card_kinds/kind_linker.png" id="6_jed3n"]
+[ext_resource type="Script" path="res://core/data_types/card_kind_symbols.gd" id="7_wtfn8"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/card_kinds/kind_spender.png" id="8_jnd0g"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/card_kinds/kind_utility.png" id="9_0lg6b"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/card_kinds/spender_unpaid.png" id="99_unpaid"]
+
+[resource]
+script = ExtResource("7_wtfn8")
+attack = ExtResource("1_hor5v")
+defense = ExtResource("4_sqeat")
+utility = ExtResource("9_0lg6b")
+spender = ExtResource("8_jnd0g")
+linker = ExtResource("6_jed3n")
+attack_defense = ExtResource("2_wlood")
+attack_utility = ExtResource("3_5gx2o")
+defense_utility = ExtResource("5_bv410")
+spender_unpaid = ExtResource("99_unpaid")

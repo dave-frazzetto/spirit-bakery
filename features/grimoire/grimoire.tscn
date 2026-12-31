@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://core/ui/card_kind_line.tscn" id="kind_line"]
 [ext_resource type="Script" path="res://features/grimoire/grimoire.gd" id="1"]
 
 [sub_resource type="StyleBoxFlat" id="panel"]
@@ -237,6 +238,11 @@ theme_override_colors/font_color = Color(1, 0.9, 0.65, 1)
 text = "Card"
 horizontal_alignment = 1
 autowrap_mode = 3
+
+[node name="DetailKind" parent="Margin/VBox/Body/DetailPanel/DetailScroll/DetailVBox/DetailContent" instance=ExtResource("kind_line")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 4
 
 [node name="DetailMeta" type="Label" parent="Margin/VBox/Body/DetailPanel/DetailScroll/DetailVBox/DetailContent"]
 unique_name_in_owner = true

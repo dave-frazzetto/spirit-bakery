@@ -45,7 +45,13 @@ func open(card: CardData, settings: TouchSettings, live_info: Dictionary = {}) -
 		_keywords.remove_child(child)
 		child.queue_free()
 	var entries: Array[KeywordEntry] = KeywordGlossary.get_default().entries_for(card, live_info)
-	_keyword_panel.visible = not entries.is_empty()
+	var on_page: bool = CardFaceLook.get_default().page_of(card) != null
+	_keyword_panel.visible = on_page or not entries.is_empty()
+	if on_page:
+		var kind_line: CardKindLine = CardKindLine.create()
+		_keywords.add_child(kind_line)
+		kind_line.show_card(card, true, TextStyle.current().touch_scale)
+		kind_line.custom_minimum_size.x = keyword_column_width
 	for entry: KeywordEntry in entries:
 		var name_label := Label.new()
 		name_label.text = entry.keyword

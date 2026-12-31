@@ -79,7 +79,7 @@ owner_paths = Array[String](["res://features/dungeon/perks/campfire.gd"])
 [sub_resource type="Resource" id="m_cauldron_merge"]
 script = ExtResource("2")
 id = &"cauldron_merge"
-summary = "The dungeon cauldron brews one new Legendary card from two SINGLE-colour cards of different colours (no two-colour card, no Linker, no Legendary goes in); both sources stay."
+summary = "The dungeon cauldron brews one new Legendary card from two cards of different SINGLE kinds, as their symbols show (no double kind, no Linker, no Legendary goes in); both sources stay."
 owner_paths = Array[String](["res://features/dungeon/perks/cauldron.gd", "res://features/dungeon/logic/cauldron_session.gd", "res://core/data_types/card_merger.gd", "res://core/data_types/card_kind_palette.gd"])
 
 [sub_resource type="Resource" id="m_bone_shop"]
@@ -305,7 +305,7 @@ flag = &"milk_tour_seen"
 [sub_resource type="Resource" id="o_cauldron_instructions"]
 script = ExtResource("3")
 id = &"cauldron_instructions"
-summary = "The dungeon cauldron's status line and refusals say what goes in (two single-colour cards of different colours) and why a card is greyed (same colour, already two colours, Linker, Legendary)."
+summary = "The dungeon cauldron's status line and refusals say what goes in (two cards of different single kinds) and why a card is greyed (same kind, already a double kind, Linker, Legendary)."
 teaches = Array[StringName]([&"cauldron_merge"])
 owner_paths = Array[String](["res://features/dungeon/logic/cauldron_session.gd", "res://features/dungeon/perks/cauldron.gd"])
 

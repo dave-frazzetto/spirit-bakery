@@ -1,7 +1,12 @@
 [gd_resource type="Resource" script_class="CardFaceLook" format=3 uid="uid://dhqgmatoh8gya"]
 
 [ext_resource type="Script" uid="uid://bmdy072f1tfsb" path="res://core/data_types/card_face_look.gd" id="1"]
+[ext_resource type="Script" path="res://core/data_types/card_page_look.gd" id="1_2m58o"]
+[ext_resource type="Resource" path="res://data/ui/dreams_card_page.tres" id="2_8cqbw"]
 
 [resource]
 script = ExtResource("1")
+pages = Dictionary[int, ExtResource("1_2m58o")]({
+1: ExtResource("2_8cqbw")
+})
 glare = 0.0
