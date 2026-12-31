@@ -29,7 +29,7 @@ enum Placement { FLOOR = 1, WALL = 2 }
 ## A lit remain of the old paths: the slot nearest each exit takes one of these when it fits ([CosmeticPicker]).
 @export var lights_exits: bool = false
 ## The glow round the prop and on the floor (flat sprites, no light), [member light_height] above the ground. Every prop
-## with one glows, also past the cap on lights. Empty = none.
+## with one glows, also past the cap on lights. Only for a real flame or lamp: any other glow looks usable. Empty = none.
 @export var glow: GlowLook
 ## Width of the placeholder box in metres (real art keeps its own size).
 @export_range(0.2, 3.0, 0.05) var width: float = 0.8

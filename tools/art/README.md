@@ -86,7 +86,7 @@ Then point the piece's `SceneryArt` (`texture`, `infected_1`, `infected_2`, `siz
 **A builder** extends `scenery/scenery_builder.gd` and lists its pieces in `_draw_all()`; `forest.gd` is the example.
 
 - `piece("walls/forest_low_wall_1", Vector2i(52, 34), _low_wall_1)`: place under `assets/art/dungeon`, true size, a
-  `func _low_wall_1(c: Canvas) -> void`. Fourth argument `false` = no infected drawings (tiles, shadows, clusters, foreground, and always
+  `func _low_wall_1(c: Canvas) -> void`. Fourth argument `false` = no infected drawings (tiles, shadows, clusters, and always
   for what the witch can use and gates: tick `usable` on their `SceneryArt`);
   fifth a `Parasite.Options`.
 - `strip(path, frame_size, frames, draw)`: an animated piece, `func(c: Canvas, frame: int)`, never infected.

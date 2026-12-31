@@ -621,6 +621,13 @@ func rebuild_room(seed_value: int) -> bool:
 	_load_node(node)
 	return true
 
+
+## Debug: removes every enemy of the room on screen, without fights or rewards; returns how many groups went (-1: not
+## exploring).
+func remove_room_enemies() -> int:
+	return _world.remove_all_enemies() if can_edit_run_health() else -1
+
+
 ## Debug: walks the run on from [param from] to the first node of map level [param level] or deeper whose room is
 ## stitched (a recipe), as if the guards before it were beaten; returns it, or the furthest node the map leads to.
 func _skip_ahead(from: MapNodeData, level: int) -> MapNodeData:

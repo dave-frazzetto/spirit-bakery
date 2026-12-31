@@ -1,6 +1,7 @@
 # Data
 
 Designer content, one `.tres` per card / enemy / action / encounter / recipe / ingredient.
+A file and its id are the display name in snake_case (`test_names_match` checks it).
 Rules never live here; see [CLAUDE.md](../CLAUDE.md). Story beats have their own guide in [story/README.md](story/README.md),
 room sections in [dungeon/sections/README.md](dungeon/sections/README.md).
 
@@ -25,7 +26,7 @@ room sections in [dungeon/sections/README.md](dungeon/sections/README.md).
 - The builds are Moonburst, Glacier (Recoil, damage equal to block) and Tempt (Craving).
 - The builds are tagged in `tools/card_lab/design.csv` (PRDs `new-moonlight-meter` and `card-archetypes`).
 - Cuddle Up (uncommon, Shield 1) is in the reward pool.
-- Spore stays as an enemy-only card of the Brood Queen.
+- Spore stays as an enemy-only card of the Abyss Devourer.
 
 ### Reward pool
 
@@ -55,7 +56,7 @@ room sections in [dungeon/sections/README.md](dungeon/sections/README.md).
   `status-badges-use-the-status-s-own-icon-texture-with-no-placeholder-fallback`).
 - `moonlight` is the Moonlight meter's status.
 - `recoil` has a max of 6 and lasts until her next turn.
-- `tempt` (Tempted): the enemy's next attack hits the witch and a random other enemy, or itself when alone.
+- `tempted` (Tempted): the enemy's next attack hits the witch and a random other enemy, or itself when alone.
 - Each of a Tempted attack's two hits is lowered by 50%.
 - A Tempted attack's debuffs split at 50%, rounded up, and its block does nothing (ADR
   `tempt-hits-the-witch-and-a-second-target-at-half`).
@@ -67,7 +68,7 @@ room sections in [dungeon/sections/README.md](dungeon/sections/README.md).
 
 ## `enemies/`, `enemy_actions/`, `encounters/`
 
-- `enemies/` holds 8 archetype enemies and the Brood Queen.
+- `enemies/` holds 8 archetype enemies and the Abyss Devourer.
 - `enemies/sprites/` holds their `SpriteFrames`, exported by `tools/art/character_frames`.
 - The source drawing of each is `assets/art/enemies/<id>/<id>.pxo`.
 - Each enemy's `<id>_export.tres` (`FrameExportSettings`) holds its animation speeds and loops.

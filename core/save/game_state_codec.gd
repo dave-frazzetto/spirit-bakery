@@ -95,11 +95,12 @@ static func decode(data: Dictionary, state: Node) -> String:
 	all_ids.merge(recipe_ids)
 	var compost: Dictionary[StringName, int] = r.counts("compost", all_ids)
 	# Ingredient discovery (no version bump): a save written before it has neither key and loads with every ingredient
-	# discovered and every recipe already looked at. Unknown ids are dropped quietly (data renamed since).
+	# discovered and every recipe already looked at. Unknown ids are dropped quietly (data removed since).
 	var discovered: Array[StringName] = []
 	var seen: Dictionary[StringName, bool] = {}
 	if data.has("discovered_ingredients"):
-		for id: StringName in r.ids("discovered_ingredients"):
+		for saved_id: StringName in r.ids("discovered_ingredients"):
+			var id: StringName = RenamedIds.current(saved_id)
 			if ingredient_ids.has(id) and not discovered.has(id):
 				discovered.append(id)
 	else:
@@ -107,9 +108,10 @@ static func decode(data: Dictionary, state: Node) -> String:
 			discovered.append(StringName(id))
 	if data.has("recipes_seen"):
 		var raw_seen: Dictionary[StringName, bool] = r.flags("recipes_seen")
-		for id: StringName in raw_seen:
+		for saved_id: StringName in raw_seen:
+			var id: StringName = RenamedIds.current(saved_id)
 			if recipe_ids.has(id):
-				seen[id] = raw_seen[id]
+				seen[id] = raw_seen[saved_id]
 	else:
 		for id: Variant in recipe_ids:
 			seen[StringName(id)] = true

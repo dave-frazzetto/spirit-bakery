@@ -640,7 +640,7 @@ func _add_decor(world: RoomWorld) -> Array[Node3D]:
 func _spot_with(units: int) -> GatheringSpot:
 	var gives := IngredientAmount.new()
 	gives.ingredient = IngredientData.new()
-	gives.ingredient.id = &"flour"
+	gives.ingredient.id = &"ghostwheat"
 	gives.amount = units
 	var spot := GatheringSpot.new()
 	spot.yields = [gives]

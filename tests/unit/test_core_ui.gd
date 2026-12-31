@@ -40,7 +40,7 @@ func test_card_rules_text_prefers_explicit_text() -> void:
 
 
 func test_amounts_to_bundle_sums_duplicates() -> void:
-	var flour: IngredientData = load("res://data/ingredients/flour.tres")
+	var flour: IngredientData = load("res://data/ingredients/ghostwheat.tres")
 	var a := IngredientAmount.new()
 	a.ingredient = flour
 	a.amount = 2
@@ -48,7 +48,7 @@ func test_amounts_to_bundle_sums_duplicates() -> void:
 	b.ingredient = flour
 	b.amount = 1
 	var bundle: Dictionary[StringName, int] = GameState.amounts_to_bundle([a, b] as Array[IngredientAmount])
-	assert_eq(bundle.get(&"flour", 0), 3)
+	assert_eq(bundle.get(&"ghostwheat", 0), 3)
 
 
 func test_card_view_shows_no_kind_name() -> void:

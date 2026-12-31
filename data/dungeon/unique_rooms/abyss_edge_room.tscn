@@ -12,7 +12,6 @@
 [ext_resource type="PackedScene" path="res://core/world/glow_sprite.tscn" id="glow"]
 [ext_resource type="Resource" path="res://data/dungeon/scenery/glows/lantern.tres" id="glow_lantern"]
 [ext_resource type="Resource" path="res://data/dungeon/scenery/glows/candles.tres" id="glow_candles"]
-[ext_resource type="Resource" path="res://data/dungeon/scenery/glows/mushrooms.tres" id="glow_mushrooms"]
 [ext_resource type="Resource" path="res://data/dungeon/scenery/glows/soul_flames.tres" id="glow_soul_flames"]
 [ext_resource type="Texture2D" path="res://assets/art/dungeon/props/forest_dead_tree_1.png" id="tex_forest_dead_tree_1"]
 [ext_resource type="Resource" path="res://data/dungeon/scenery/forest/forest_dead_tree_1.tres" id="art_forest_dead_tree_1"]
@@ -334,17 +333,6 @@ block_size = Vector2(0.71875, 0.5625)
 color = Color(0.2, 0.55, 0.58, 1)
 eyes = false
 metadata/scenery_art = ExtResource("art_glow_mushrooms")
-
-[node name="Light" type="OmniLight3D" parent="EntryRoom/PropMushroomsCor" groups=["prop_light"]]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, 0.3)
-light_color = Color(0.35, 0.95, 0.9, 1)
-light_energy = 1.2
-omni_range = 3.5
-omni_attenuation = 1.4
-
-[node name="Glow" parent="EntryRoom/PropMushroomsCor" instance=ExtResource("glow")]
-look = ExtResource("glow_mushrooms")
-height = 0.4
 
 [node name="DeadTreeCor0" parent="EntryRoom" groups=["fight_decor"] instance=ExtResource("9_bb")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.0, 0, -10.0)

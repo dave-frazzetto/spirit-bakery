@@ -379,6 +379,23 @@ func test_owed_ingredient_reveals_round_trip_and_are_optional() -> void:
 	assert_eq(result["pending_discoveries"], [] as Array[StringName])
 
 
+func test_a_run_saved_with_renamed_ingredients_keeps_them() -> void:
+	var known: Dictionary = GameStateCodec.known_ingredient_ids()
+	var old_gains: Dictionary = {}
+	var gains: Dictionary[StringName, int] = {}
+	for old: StringName in RenamedIds.CURRENT:
+		if known.has(RenamedIds.CURRENT[old]):
+			old_gains[String(old)] = 2
+			gains[RenamedIds.CURRENT[old]] = 2
+	var data: Dictionary = _saved(_run())
+	data["run"]["gained"] = old_gains
+	data["pending_discoveries"] = old_gains.keys()
+	var result: Dictionary = _decode(data)
+	assert_eq(result["error"], "")
+	assert_eq((result["run"] as RunState).gained, gains)
+	assert_eq(result["pending_discoveries"], gains.keys() as Array[StringName])
+
+
 func test_rng_must_be_numeric_strings() -> void:
 	assert_ne(_decode_error(func(d: Dictionary) -> void: d["run"]["rng"]["seed"] = 5), "", "a number, not a string")
 	assert_ne(_decode_error(func(d: Dictionary) -> void: d["run"]["rng"]["state"] = "abc"), "")

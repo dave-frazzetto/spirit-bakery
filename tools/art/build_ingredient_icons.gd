@@ -30,13 +30,13 @@ func _init() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT_DIR))
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(FRAME_DIR))
 	var icons: Dictionary = {
-		"flour": _flour(),
-		"sugar": _sugar(),
-		"butter": _butter(),
-		"bat_wings": _bat_wings(),
-		"frog_eyes": _frog_eyes(),
+		"ghostwheat": _ghostwheat(),
+		"cobweb_sugar": _cobweb_sugar(),
+		"larva_milk": _larva_milk(),
+		"deep_cave_bat_wings": _bat_wings(),
+		"toad_eyes": _toad_eyes(),
 		"glowing_mushroom": _mushroom(),
-		"spirit_essence": _essence(),
+		"cursed_wisps": _cursed_wisps(),
 	}
 	for id: String in icons:
 		_save(icons[id], OUT_DIR + id + ".png")
@@ -54,7 +54,7 @@ func _save(image: Image, path: String) -> void:
 	print("%s: %s" % [path, "ok" if error == OK else error_string(error)])
 
 
-func _flour() -> Image:
+func _ghostwheat() -> Image:
 	var c := Canvas.new()
 	var belly: PackedVector2Array = Canvas.ellipse(Vector2(64, 82), Vector2(46, 32))
 	var neck: PackedVector2Array = PackedVector2Array([Vector2(48, 36), Vector2(80, 36), Vector2(94, 66), Vector2(34, 66)])
@@ -80,7 +80,7 @@ func _flour() -> Image:
 	return c.finish()
 
 
-func _sugar() -> Image:
+func _cobweb_sugar() -> Image:
 	var c := Canvas.new()
 	var top := Color(1.0, 1.0, 1.0)
 	var left := Color(0.78, 0.86, 0.96)
@@ -100,7 +100,7 @@ func _sugar() -> Image:
 	return c.finish()
 
 
-func _butter() -> Image:
+func _larva_milk() -> Image:
 	var c := Canvas.new()
 	var faces: Array[PackedVector2Array] = Canvas.iso_box(Vector2(60, 54), 42.0, 20.0, 34.0)
 	c.fill(faces[1], Color(0.97, 0.8, 0.22), 3.0)
@@ -149,7 +149,7 @@ func _bat_wings() -> Image:
 	return c.finish()
 
 
-func _frog_eyes() -> Image:
+func _toad_eyes() -> Image:
 	var c := Canvas.new()
 	for centre: Vector2 in [Vector2(36, 66), Vector2(92, 62)]:
 		c.fill(Canvas.ellipse(centre, Vector2(28, 26)), Color(0.38, 0.72, 0.25), 3.0, Color(0.1, 0.25, 0.08))
@@ -199,7 +199,7 @@ func _mushroom() -> Image:
 	return c.finish()
 
 
-func _essence() -> Image:
+func _cursed_wisps() -> Image:
 	var c := Canvas.new()
 	var glass_out := Color(0.25, 0.2, 0.45)
 	var body: PackedVector2Array = Canvas.circle(Vector2(64, 82), 34.0)

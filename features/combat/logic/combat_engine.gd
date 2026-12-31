@@ -772,8 +772,7 @@ func sequence_multiplier() -> float:
 ## same DamageCalc pipeline as EffectContext.deal_damage (base + counter bonus, flat bonuses, Frail, the witch's
 ## incoming hooks). The one intent damage formula, so Frail and damage-order changes show up automatically.
 ## Honours the effect's multiplier counter and extra hits (read now, as the action will at resolution), so the number is
-## damage per hit x hits. Doubling per resolution is x1 here: an enemy action resolves once (times_resolved is 1, 1 << 0)
-## and the context has no sequence entry, so the base is not doubled.
+## damage per hit x hits. An enemy action never pays a spend gate, so [member DamageEffect.paid_growth] adds nothing here.
 ## A Tempted enemy shows its damage on the witch, lowered by 50% (the hits on its second target are not shown).
 func intent_hit_damage(enemy: Combatant, effect: DamageEffect) -> int:
 	return _action_damage(enemy, effect, witch, enemy.is_tempted())
@@ -865,6 +864,22 @@ func set_witch_health(value: int) -> void:
 	set_recent_loss(recent_loss)
 	if not witch.is_alive():
 		_end_fight(Outcome.LOST)
+
+
+## Debug: every enemy falls now and the fight ends WON. On-death effects and second phases are skipped, so nothing
+## splits, spawns or gets back up. No-op once over.
+func win_now() -> void:
+	if is_over():
+		return
+	for foe: Combatant in enemies.duplicate():
+		foe.health = 0
+		enemies.erase(foe)
+		fallen.append(foe)
+		var died := CombatEvent.make(CombatEvent.Type.ENEMY_DIED)
+		died.target = foe
+		record(died)
+	_set_aim(null)
+	_end_fight(Outcome.WON)
 
 
 func make_result() -> CombatResult:

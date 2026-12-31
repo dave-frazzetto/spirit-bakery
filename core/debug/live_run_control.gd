@@ -94,3 +94,9 @@ func get_room_seed() -> int:
 ## or a hand-made room).
 func rebuild_room(_seed_value: int) -> bool:
 	return false
+
+
+## Removes every enemy of the room the witch is in, as if beaten but without rewards: its doors and pentagram open.
+## Returns how many groups went, -1 when it cannot (not exploring).
+func remove_room_enemies() -> int:
+	return -1

@@ -94,6 +94,7 @@ per point (`MAX_PIXEL_RATIO` in `web/head_include.html`), with no dungeon glow a
 
 ## Rules
 
+- Internal names match player-facing names. Refactoring is always allowed to keep them in sync.
 - Before drawing or changing any sprite (by hand, by script or in Pixelorama) load both skills, `spirit-bakery-art` (ours:
   how to make, check and install a drawing) and `pixelorama-skills` (general craft); where they disagree, ours wins. Skip the
   setup page of `pixelorama-skills` (`references/setup.md`) and never install or run the connector it names,

@@ -247,7 +247,7 @@ func test_a_tempted_enemy_that_kills_itself_stops_its_action() -> void:
 	assert_true(_applied(e, &"frail").is_empty(), "the rest of its action is dropped")
 
 
-## The halving and the debuff split are the Tempted status's own numbers (data/statuses/tempt.tres).
+## The halving and the debuff split are the Tempted status's own numbers (data/statuses/tempted.tres).
 func test_the_tempt_factors_come_from_the_status() -> void:
 	var tempt := TemptStatus.new()
 	tempt.id = &"tempted"

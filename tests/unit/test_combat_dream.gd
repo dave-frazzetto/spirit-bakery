@@ -304,13 +304,13 @@ func test_multi_echo_cards_do_not_branch_inside_an_echo() -> void:
 ## cleansed of every status, and becomes immune to the phase two statuses.
 func test_phase_two_switches_the_loop_cleanses_and_blocks_sleep() -> void:
 	var ravage: EnemyActionData = K.action([K.dmg(7)], R.OPPONENT_FRONT, "Ravage")
-	var queen: EnemyData = K.enemy(20, [K.action([K.dmg(1)], R.OPPONENT_FRONT, "Nibble")], "Queen")
-	queen.phase_two_at = 0.5
-	queen.phase_two_name = "Molts!"
-	queen.phase_two_actions = [ravage]
-	queen.phase_two_immune_to = [&"sleep"]
-	queen.phase_two_cleanses = true
-	var e: CombatEngine = _engine([queen], [K.card(0, [K.status_fx(-1, 3, R.OPPONENT_FRONT)]), K.card(1, [K.dmg(10)])])
+	var boss: EnemyData = K.enemy(20, [K.action([K.dmg(1)], R.OPPONENT_FRONT, "Nibble")], "Boss")
+	boss.phase_two_at = 0.5
+	boss.phase_two_name = "Hungers!"
+	boss.phase_two_actions = [ravage]
+	boss.phase_two_immune_to = [&"sleep"]
+	boss.phase_two_cleanses = true
+	var e: CombatEngine = _engine([boss], [K.card(0, [K.status_fx(-1, 3, R.OPPONENT_FRONT)]), K.card(1, [K.dmg(10)])])
 	var health: int = e.witch.health
 	e.play_card(0)
 	assert_eq(e.enemies[0].statuses.size(), 1)

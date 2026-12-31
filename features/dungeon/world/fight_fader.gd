@@ -5,8 +5,7 @@ extends RefCounted
 ## (a copy of the material, the node's own modulate), never a shared Resource, and every original value is put back
 ## exactly on restore.
 ##
-## A "unit" is any node; every mesh, MultiMesh, sprite, label and light below it fades with it, and so does everything 2D
-## (a CanvasLayer's shapes). A shader material fades when it names a stand-in ([constant FADE_STAND_IN_META]) or has a
+## A "unit" is any node; every mesh, MultiMesh, sprite, label and light below it fades with it. A shader material fades when it names a stand-in ([constant FADE_STAND_IN_META]) or has a
 ## float uniform [constant FADE_UNIFORM]; any other drawing stays as it is until the unit is at 0. At 0 nothing of the unit is
 ## drawn at all, glow shields included: its render layers are off, never [member Node3D.visible], which belongs to the
 ## things themselves (a used-up gathering spot stays hidden). Tweens belong to the owner node, so they pause with the tree.
@@ -56,12 +55,6 @@ class _Shaded extends RefCounted:
 	var base: float = 1.0
 
 
-class _Canvas extends RefCounted:
-	var node: CanvasItem
-	var orig_modulate: Color
-	var set_modulate: Color
-
-
 class _Light extends RefCounted:
 	var node: Light3D
 	var orig_energy: float
@@ -73,14 +66,13 @@ class _Unit extends RefCounted:
 	var meshes: Array[_Mesh] = []
 	var flats: Array[_Flat] = []
 	var shaded: Array[_Shaded] = []
-	var canvas: Array[_Canvas] = []
 	var lights: Array[_Light] = []
 	## Everything 3D that is drawn -> its render layers.
 	var layers: Dictionary[VisualInstance3D, int] = {}
 	var gone: bool = false
 
 	func can_fade() -> bool:
-		return not (meshes.is_empty() and flats.is_empty() and shaded.is_empty() and canvas.is_empty() and lights.is_empty())
+		return not (meshes.is_empty() and flats.is_empty() and shaded.is_empty() and lights.is_empty())
 
 	var alpha: float = 1.0
 	var tween: Tween
@@ -193,14 +185,6 @@ func _capture(root: Node) -> _Unit:
 
 func _collect(node: Node, u: _Unit, depth: int) -> void:
 	if depth > 12:
-		return
-	if node is CanvasItem:
-		# What is under it fades with it.
-		var canvas := _Canvas.new()
-		canvas.node = node as CanvasItem
-		canvas.orig_modulate = canvas.node.modulate
-		canvas.set_modulate = canvas.orig_modulate
-		u.canvas.append(canvas)
 		return
 	if node is Light3D:
 		var light := _Light.new()
@@ -315,11 +299,6 @@ func _apply(u: _Unit, alpha: float) -> void:
 	_show_layers(u, alpha > 0.0)
 	for entry: _Shaded in u.shaded:
 		entry.copy.set_shader_parameter(FADE_UNIFORM, entry.base * alpha)
-	for entry: _Canvas in u.canvas:
-		if is_instance_valid(entry.node):
-			var tone: Color = entry.orig_modulate
-			entry.set_modulate = Color(tone.r, tone.g, tone.b, tone.a * alpha)
-			entry.node.modulate = entry.set_modulate
 	for entry: _Light in u.lights:
 		if is_instance_valid(entry.node):
 			entry.node.light_energy = entry.orig_energy * alpha
@@ -366,9 +345,6 @@ func _restore_originals(u: _Unit) -> void:
 	for entry: _Shaded in u.shaded:
 		if is_instance_valid(entry.node) and entry.node.material_override == entry.copy:
 			entry.node.material_override = entry.orig_override
-	for entry: _Canvas in u.canvas:
-		if is_instance_valid(entry.node) and entry.node.modulate == entry.set_modulate:
-			entry.node.modulate = entry.orig_modulate
 	for entry: _Light in u.lights:
 		if is_instance_valid(entry.node) and entry.node.light_energy == entry.set_energy:
 			entry.node.light_energy = entry.orig_energy

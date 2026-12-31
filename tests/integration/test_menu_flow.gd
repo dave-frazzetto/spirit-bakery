@@ -3,7 +3,7 @@ extends RoutedTest
 
 
 func test_new_game_resets_state_and_starts_the_prologue() -> void:
-	GameState.add_ingredients({&"flour": 4})
+	GameState.add_ingredients({&"ghostwheat": 4})
 	GameState.set_flag(&"bakery_nudge_seen")
 	var menu: Node = await route(&"main_menu")
 	press(menu, "NewGameButton")
@@ -46,7 +46,7 @@ func test_debug_button_opens_the_debug_menu_and_its_combat_test() -> void:
 
 
 func test_debug_fresh_game_lands_in_the_bakery_with_the_intro_seen() -> void:
-	GameState.add_ingredients({&"flour": 4})
+	GameState.add_ingredients({&"ghostwheat": 4})
 	var debug: Node = await route(&"debug_menu")
 	press(debug, "FreshGameButton")
 	assert_not_null(await wait_for_scene(&"bakery"))

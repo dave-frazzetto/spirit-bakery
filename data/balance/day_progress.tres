@@ -50,17 +50,17 @@ script = ExtResource("de")
 stars = 9
 obols = 17
 popularity = 100
-upgrades = Array[StringName]([&"coffee_machine"])
+upgrades = Array[StringName]([&"espresso_machine"])
 
 [sub_resource type="Resource" id="d8"]
 script = ExtResource("de")
 stars = 10
 obols = 39
 popularity = 100
-upgrades = Array[StringName]([&"coffee_machine"])
+upgrades = Array[StringName]([&"espresso_machine"])
 
 [resource]
 script = ExtResource("dp")
 familiar = &"obi"
-star_buy_order = Array[StringName]([&"obi_heart", &"lantern_wick", &"might_desperation", &"lantern_glow", &"lantern_wick", &"lantern_shelter", &"might_desperation", &"lantern_glow", &"lantern_wick", &"might_shellbreaker", &"might_desperation", &"lantern_shelter", &"lantern_glow", &"might_shellbreaker", &"might_blaze", &"lantern_shelter", &"might_shellbreaker", &"might_blaze", &"might_blaze"])
+star_buy_order = Array[StringName]([&"obi_heart", &"warm_wick", &"moonstruck", &"kindly_glow", &"warm_wick", &"shelter_of_light", &"moonstruck", &"kindly_glow", &"warm_wick", &"shellbreaker", &"moonstruck", &"shelter_of_light", &"kindly_glow", &"shellbreaker", &"blaze", &"shelter_of_light", &"shellbreaker", &"blaze", &"blaze"])
 days = Array[ExtResource("de")]([SubResource("d1"), SubResource("d2"), SubResource("d3"), SubResource("d4"), SubResource("d5"), SubResource("d6"), SubResource("d7"), SubResource("d8")])

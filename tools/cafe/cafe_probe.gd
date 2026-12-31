@@ -39,7 +39,7 @@ func _visit(per_recipe: Array[int]) -> void:
 		if recipe != null and recipe.id != &"" and i < per_recipe.size():
 			GameState.add_crafted_good(recipe.id, per_recipe[i])
 			i += 1
-	GameState.add_jinxed_good(&"frog_eye_tart", 2)
+	GameState.add_jinxed_good(&"toad_eye_tart", 2)
 	for upgrade: BakeryUpgrade in BakeryModifiers.catalog().upgrades:
 		if upgrade != null and upgrade.unlocks_espresso_machine:
 			UpgradeShop.grant(upgrade.id)
@@ -90,7 +90,7 @@ func run() -> void:
 	var session: CafeSession = shop.get_session()
 	var sold: Callable = func() -> bool: return session.summary().counter_sold >= 4
 	_place_witch(Vector3(-2.4, 0, 0.3))
-	shop.pick_up(&"frog_eye_tart", true)
+	shop.pick_up(&"toad_eye_tart", true)
 	shop.pick_up(session.stock().keys()[0])
 	await _until(sold, 40.0)
 	await _seconds(0.35)

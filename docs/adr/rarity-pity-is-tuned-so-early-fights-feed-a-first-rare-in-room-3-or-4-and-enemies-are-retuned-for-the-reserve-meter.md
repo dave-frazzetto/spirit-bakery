@@ -35,7 +35,7 @@ did not change when its first rare came. Cards are not retuned here.
   level-up offers before room 3, and the steep step turns early fights (bones, Obi levels, offers) into the room-3 chance.
   The bases stay above zero for the bone shop, which rolls them without pity.
 - Enemies, measured with the route sim, never cards: Shell Beetle 1 shield charge (was 2) and Pinch 7 (8); Hex Moth's
-  Shroud Frail 1 (2); Stone Husk 36 HP (40); the boss (Abyss Devourer, `brood_queen.tres`) 64 HP (70). The Shell Wall den
+  Shroud Frail 1 (2); Stone Husk 36 HP (40); the boss (Abyss Devourer, `abyss_devourer.tres`) 64 HP (70). The Shell Wall den
   drops its Lantern Wisp and the Hex Circle den its Shell Beetle (three enemies each, their duplicate pair kept).
 - Obi's Kindly Glow heals 2 per rank after a won fight (was 1): progression stays in the stars, day 1 is untouched.
 - The sims report what this needs: the combat sim prints the bots' Moonlight use (lit / unlit spenders, breaks that free

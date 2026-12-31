@@ -28,11 +28,11 @@ collision and the sims must not notice.
 ## Decision
 
 - **A biome is one resource.** `DungeonBiome` (`data/dungeon/biomes/`) names everything that makes a room look different:
-  abyss look, floor and edge, edge fog, walls and columns, gates, clusters, corner shapes, birds, brightness.
+  abyss look, floor and edge, edge fog, walls and columns, gates, clusters, birds, brightness.
   `DungeonBiomes` picks it from the map node (level, or the final room) at every room load. It is never in a
   plan, a recipe or a save, so seeds, saved runs and sections are untouched.
 - **Dressing parts.** `RoomWorld` hands one `SceneryContext` to small nodes (`FloorEdge`, `ClusterField`, `BiomeAir`,
-  `ForegroundShapes`, `BossGloom`), each with `build`, `clear` and `warm_up`. What goes where comes from node-free, seeded plans.
+  `BossGloom`), each with `build`, `clear` and `warm_up`. What goes where comes from node-free, seeded plans.
 - **Unlit cut-outs over the invisible walls.** `WallBlock`s stay the undrawn collision. Floor, walls and gates are unlit and
   dimmed only by a brightness (biome times room). Low walls are rows of upright pieces, one per 0.5 m along z; the far edge
   of the floor gets a row, the near edge hangs down and ends in a ragged lip that is only to look at.
@@ -49,6 +49,9 @@ collision and the sims must not notice.
   rises towards fogged corners. New ragged pieces hang at its foot, as the old ones carry grass, which looked like a second
   lawn there. The rock teeth of the abyss look are off in both: they poked through the band. Rejected: a modelled or
   textured cliff (not flat art) and a band at the sides (the fog covers them).
+- **No shapes in the screen's corners** (amended 2026-12-30, owner). The first version had dark grass, rock and roots close to
+  the camera in up to three corners, a set per biome. Next to the buttons and bars they read as decorated UI, so the
+  drawings and the code are gone.
 - **Light shafts fall from the top left** like all painted light (amended 2026-12-29), unlike in the concept art.
 - **Columns face the screen.** A giant column is a foot, stacked shafts and a second trunk, turned to the screen about its foot,
   so it stands straight up in every camera. Its collision is a cylinder inside the block's square.

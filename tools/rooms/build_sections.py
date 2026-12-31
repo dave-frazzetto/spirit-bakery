@@ -35,14 +35,14 @@ H = 0.7  # wall height
 # ingredient_drop_settings.tres, ADR ingredients-have-a-rarity-and-gathering-spots-roll-them-by-room-depth): the scenes
 # carry no yields. The ingredient draws (used_ing) are kept only so the generator's random sequence, every layout and the
 # socket names stay the same as when the sections were first written.
-ENTRY_BASICS = ["flour", "sugar"]
-SPECIALS = (["bat_wings", "frog_eyes", "glowing_mushroom", "spirit_essence"], [0.3, 0.3, 0.2, 0.2])
-BASICS = (["flour", "butter"], [0.2, 0.8])
+ENTRY_BASICS = ["ghostwheat", "cobweb_sugar"]
+SPECIALS = (["deep_cave_bat_wings", "toad_eyes", "glowing_mushroom", "cursed_wisps"], [0.3, 0.3, 0.2, 0.2])
+BASICS = (["ghostwheat", "larva_milk"], [0.2, 0.8])
 
 
 def entry_bush(section):
-    """With one press the entry's bush gives flour too, so barrel and bush bake a plain bun (SDD 15)."""
-    return ["flour", section.rng.choices(*SPECIALS)[0]]
+    """With one press the entry's bush gives Ghostwheat too, so barrel and bush bake a plain bun (SDD 15)."""
+    return ["ghostwheat", section.rng.choices(*SPECIALS)[0]]
 
 
 DEFAULT_ENCOUNTER = "puffcap_lone"
@@ -157,10 +157,10 @@ class Section:
         self.nodes.append('[node name="Spawn" type="Marker3D" parent="."]\ntransform = %s\n' % xf(x, z))
 
     def boss(self, x, z, body=(5, 2, 1.6)):
-        """The final room's boss: it carries its own fight (the Brood Queen), so the generator never picks one."""
+        """The final room's boss: it carries its own fight (the Abyss Devourer), so the generator never picks one."""
         self.boss_hall = True
         self.things.append((x, z))
-        self.nodes.append('[node name="Boss" parent="." instance=ExtResource("en")]\ntransform = %s\nencounter = ExtResource("bq")\nrole = 2\nbody_size = Vector3(%s, %s, %s)\nactor_size = Vector2(2.074, 2.37)\n'
+        self.nodes.append('[node name="Boss" parent="." instance=ExtResource("en")]\ntransform = %s\nencounter = ExtResource("devourer")\nrole = 2\nbody_size = Vector3(%s, %s, %s)\nactor_size = Vector2(2.074, 2.37)\n'
                           % (xf(x, z), fmt(body[0]), fmt(body[1]), fmt(body[2])))
 
     def miniboss(self, x, z, body=(6.5, 2, 1.6)):
@@ -256,7 +256,7 @@ class Section:
                ("Resource", "res://data/encounters/%s.tres" % DEFAULT_ENCOUNTER, "e_default")]
         if self.boss_hall:
             ext.append(("PackedScene", "res://features/dungeon/world/pentagram.tscn", "pg"))
-            ext.append(("Resource", "res://data/encounters/brood_queen.tres", "bq"))
+            ext.append(("Resource", "res://data/encounters/abyss_devourer.tres", "devourer"))
         out = ["[gd_scene format=3]", ""]
         for kind, path, ident in ext:
             out.append('[ext_resource type="%s" path="%s" id="%s"]' % (kind, path, ident))
@@ -447,7 +447,7 @@ def build_sections():
         s.pillar(away[0] * (reach - 3) + side[0] * 3.5, away[1] * (reach - 3) + side[1] * 3.5, 1.5)
         s.pillar(away[0] * (reach - 3) - side[0] * 3.5, away[1] * (reach - 3) - side[1] * 3.5, 1.5)
         s.spot("bush", away[0] * (reach - 0.5) + side[0] * 3.8, away[1] * (reach - 0.5) + side[1] * 3.8, feature=True,
-               ingredients=["flour", s.rng.choice(["bat_wings", "frog_eyes", "glowing_mushroom"])])
+               ingredients=["ghostwheat", s.rng.choice(["deep_cave_bat_wings", "toad_eyes", "glowing_mushroom"])])
 
 
 def build_shop_chambers():
@@ -470,12 +470,12 @@ def build_shop_chambers():
                 s.pillar(sx * half, sz * half, 1.5)
         # In a far corner, out of the way round the columns.
         s.spot("bush", away[0] * 5.3 + side[0] * 4.4, away[1] * 5.3 + side[1] * 4.4, feature=True,
-               ingredients=["flour", "bat_wings"])
+               ingredients=["ghostwheat", "deep_cave_bat_wings"])
 
 
 def build_boss_halls():
     """The throne dais of the old final room, cut out as a section (ADR the-final-room-is-stitched-around-one-boss-section):
-    a 24 x 14 hall entered through one 6 m socket in a long wall, the Brood Queen standing between the way in and the
+    a 24 x 14 hall entered through one 6 m socket in a long wall, the Abyss Devourer standing between the way in and the
     pentagram, four pillars and a barrel. Its role is `boss` ONLY: the generator offers it to the final room and to
     nothing else. One scene per side the socket faces (sections are never rotated)."""
     for sock in (N, E, S, W):

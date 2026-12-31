@@ -151,7 +151,6 @@ var _vignette: CanvasLayer
 var _vignette_material: ShaderMaterial
 ## What dresses a room besides its floor, walls and fog, and what they were last told. Children of the world too.
 var _air: BiomeAir
-var _foreground: ForegroundShapes
 var _clusters: ClusterField
 var _floor_edge: FloorEdge
 var _boss_gloom: BossGloom
@@ -187,11 +186,10 @@ func _ready() -> void:
 	add_child(_inner_walls)
 	_air = BiomeAir.new()
 	_air.is_fighting = func() -> bool: return _rules.is_fight_active()
-	_foreground = ForegroundShapes.new()
 	_clusters = ClusterField.new()
 	_floor_edge = FloorEdge.new()
 	_boss_gloom = BossGloom.new()
-	for part: Node in [_air, _foreground, _clusters, _floor_edge, _boss_gloom]:
+	for part: Node in [_air, _clusters, _floor_edge, _boss_gloom]:
 		add_child(part)
 	_pillar_sight = PillarSight.new(self)
 	FightFader.prewarm(_camera)
@@ -737,17 +735,36 @@ func restore_state(state: Dictionary) -> void:
 	for enemy_name: Variant in state.get("defeated", []):
 		for enemy: WorldEnemy in _enemies.duplicate():
 			if enemy.get_enemy_id() == StringName(enemy_name):
-				_rules.defeat(enemy.get_enemy_id())
-				_defeated.append(enemy.get_enemy_id())
-				_ambushes.erase(enemy)
-				_ambush_pops.erase(enemy)
-				enemy.vanish()
-				_enemies.erase(enemy)
-				_touch_stamp.erase(enemy)
+				_remove_enemy(enemy)
 	if not _enemies.any(func(enemy: WorldEnemy) -> bool: return enemy.role == RoomRules.Role.BOSS):
 		# A resumed room with the boss already beaten is light at once.
 		_boss_gloom.lift(0.0)
 	_refresh_gates()
+
+
+## Takes [param enemy] out of the room as beaten, without a fight; the caller refreshes the gates.
+func _remove_enemy(enemy: WorldEnemy) -> void:
+	_rules.defeat(enemy.get_enemy_id())
+	_defeated.append(enemy.get_enemy_id())
+	_ambushes.erase(enemy)
+	_ambush_pops.erase(enemy)
+	enemy.vanish()
+	_enemies.erase(enemy)
+	_touch_stamp.erase(enemy)
+
+
+## Debug: every enemy leaves as beaten (no fight, no rewards), so the doors and the pentagram open. Returns how many
+## groups went; 0 while a fight is on.
+func remove_all_enemies() -> int:
+	if _rules == null or _rules.is_fight_active():
+		return 0
+	var gone: Array[WorldEnemy] = _enemies.duplicate()
+	for enemy: WorldEnemy in gone:
+		if enemy.role == RoomRules.Role.BOSS:
+			_boss_gloom.lift()
+		_remove_enemy(enemy)
+	_refresh_gates()
+	return gone.size()
 
 
 ## Starts the fight with the enemy named [param enemy_id] at once, without grace, ambush pop-in or the
@@ -1608,7 +1625,6 @@ func warm_up_effects() -> Array[Material]:
 	kept.append_array(GlowSprite.warm_up(_warm_up_holder, at, _camera.global_basis))
 	kept.append_array(InteractionStar.warm_up(_warm_up_holder, at, _camera.global_basis))
 	kept.append_array(BiomeAir.warm_up(_warm_up_holder, at, _camera.global_basis))
-	kept.append_array(ForegroundShapes.warm_up(_warm_up_holder, at, _camera.global_basis))
 	kept.append_array(ClusterField.warm_up(_warm_up_holder, at, _camera.global_basis))
 	kept.append_array(FloorEdge.warm_up(_warm_up_holder, at, _camera.global_basis))
 	kept.append_array(BossGloom.warm_up(_warm_up_holder, at, _camera.global_basis))
@@ -1934,7 +1950,6 @@ func _build_scenery() -> void:
 	if _scenery_context == null:
 		return
 	_air.build(_scenery_context)
-	_foreground.build(_scenery_context)
 	_clusters.build(_scenery_context)
 	_floor_edge.build(_scenery_context)
 	_floor_edge.lay_lip(_floor_dressing.get_material())
@@ -2137,7 +2152,6 @@ func _clear_layout() -> void:
 		_inner_walls.clear()
 	if _air != null:
 		_air.clear()
-		_foreground.clear()
 		_clusters.clear()
 		_floor_edge.clear()
 		_boss_gloom.clear()

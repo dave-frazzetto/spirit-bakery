@@ -359,15 +359,15 @@ func _exit_tree() -> void:
 		LiveSession.unregister_fight(_fight_control)
 
 
-## True while the debug menu may still set the witch's health (the fight is on).
-func can_debug_set_health() -> bool:
+## True while the debug menu may still change the fight (it is on).
+func can_debug_edit() -> bool:
 	return _engine != null and not _finished and not _engine.is_over()
 
 
 ## Debug (through [CombatFightControl]): sets the witch's health in the live fight now. At 0 the engine records
 ## the loss and the next [method _on_game_menu_closed] plays it out.
 func debug_set_witch_health(value: int) -> void:
-	if not can_debug_set_health():
+	if not can_debug_edit():
 		return
 	_engine.set_witch_health(value)
 	var shown: CombatViewState.Shown = _state.shown.get(_engine.witch)
@@ -377,8 +377,14 @@ func debug_set_witch_health(value: int) -> void:
 	_refresh_combatant(_engine.witch)
 
 
-## The game menu closed: when the debug menu killed the witch the loss plays now (events, banner, result), through
-## the same path as any lost fight; mid-playback the end of the playback finishes it.
+## Debug (through [CombatFightControl]): wins the live fight; the next [method _on_game_menu_closed] plays it out.
+func debug_win() -> void:
+	if can_debug_edit():
+		_engine.win_now()
+
+
+## The game menu closed: when the debug menu ended the fight (won it or killed the witch) the end plays now (events,
+## banner, result), through the same path as any fight; mid-playback the end of the playback finishes it.
 func _on_game_menu_closed(resumed: bool) -> void:
 	if not resumed:
 		return

@@ -29,6 +29,9 @@ SDD `6_dreams_card_pool` FR-31 and FR-33: the old roster (one habit per enemy) i
 - Encounters stay hand-placed per node in `abyss_map.tscn`, ramped by node level: early nodes one or two enemies testing damage and protection, later three or four mixed archetypes with kill-order puzzles, optional fights on their node's tier, at most four enemies.
 - Tests check invariants only (1-4 enemies, 2-3 actions per loop, a damaging action per loop, references resolve, on-death kills resolve cleanly), never data values. The first ramp fight, `mite_pair`, is the Combat Test and sim default.
 
+> Amended 2026-12-30 by ADR `internal-names-match-player-facing-names-and-renamed-saved-ids-are-mapped-on-load`: the boss's files are
+> `abyss_devourer`, its actions `devourer_*`; the prologue's monster is `abyss_devourer_prologue`.
+
 ## Consequences
 
 - All numbers are placeholders for the slice 4 bot tuning.

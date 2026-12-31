@@ -88,6 +88,22 @@ func test_engine_debug_kill_is_a_normal_loss() -> void:
 	assert_eq(engine.witch.health, 0, "no revival once the fight is over")
 
 
+func test_engine_debug_win_is_a_normal_win_with_the_witch_s_health() -> void:
+	var engine: CombatEngine = CombatTestKit.engine([CombatTestKit.enemy(10), CombatTestKit.enemy(20)])
+	engine.set_witch_health(7)
+	engine.take_events()
+	engine.win_now()
+	assert_true(engine.is_over())
+	assert_true(engine.make_result().won)
+	assert_eq(engine.make_result().health, 7)
+	assert_true(engine.enemies.is_empty())
+	var events: Array[CombatEvent] = engine.take_events()
+	assert_eq(events.filter(func(e: CombatEvent) -> bool: return e.type == CombatEvent.Type.ENEMY_DIED).size(), 2)
+	assert_eq(events.back().type, CombatEvent.Type.FIGHT_ENDED)
+	engine.win_now()
+	assert_true(engine.take_events().is_empty(), "no second end")
+
+
 func test_live_session_registers_and_unregisters_only_its_own_control() -> void:
 	var first := LiveRunControl.new()
 	var second := LiveRunControl.new()
