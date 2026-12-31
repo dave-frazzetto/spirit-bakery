@@ -253,7 +253,9 @@ Shared 2.5D room pieces.
 - **Spell page** (Dreams): `card_page.gdshader`, drawings and colours in a `CardPageLook` (`data/ui/dreams_card_page.tres`),
   chosen by `CardFaceLook.pages`; its labels stand under `Page` in the scene.
 - The symbol under the mana gem (`CardKindSymbols`) names the kind; the border's metal and 0 to 3 studs the rarity.
-- The page and its art window never change size: a long name or text gets smaller letters.
+- The page and its art window never change size. A long name gets smaller letters. A rules text that does not fit gets the
+  short wording (`data/ui/dreams_short_wording.tres`, phrase by phrase, `CardShortWording`) at the normal size; a cauldron
+  card first gets smaller letters, down to `CardPageLook.smallest_rules` (20). A shortened card's tooltip opens with "Full text".
 - **Older face** (Oni, the Spore, a card without a school): `card_face.gdshader`, the points below.
 - The face has a metal frame by rarity, a cost gem and panels.
 - A card with no art gets procedural night art with an emblem by `CardKindPalette.role_of`.

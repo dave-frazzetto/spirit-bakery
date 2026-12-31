@@ -41,8 +41,9 @@ kind, right under the mana on a ribbon at the top left, and every card of the Dr
   ink, art window, runes, blue parchment for the rules. The gem looks the same on every card.
 - **Rarity** is the border's metal and 0, 1, 2 or 3 studs at the bottom. The smooth foil is gone: a Rare has one pixel
   glint now and then, a Legendary three and a slow shimmer; a hexed border flows purple and gold in hard steps.
-- **The art window never changes size.** Every card shows the same placeholder until it has art. A long text gets smaller
-  letters step by step instead (`CardPageLook.smallest_rules`); long names get smaller, then take two lines.
+- **The art window never changes size.** Every card shows the same placeholder until it has art. A normal card with a long
+  text says it shorter at the same size (`CardShortWording`, `data/ui/dreams_short_wording.tres`); a cauldron card gets smaller
+  letters first, never below 20 px (`CardPageLook.smallest_rules`), then the short wording. Its tooltip shows the full text; long names get smaller, then take two lines.
 - **A Moonlight clause** that can be paid is bold yellow with a filled moon, one that cannot is plain and pale with an
   outline moon.
 
