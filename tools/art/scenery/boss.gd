@@ -10,8 +10,8 @@ const DARK := "Neutral dark"
 const RED := "Parasite red"
 const PENTAGRAM_SIDE := 115
 ## The dark circle: its square, how wide it is in each frame it grows through, and the frames it lives in when it is open.
-const CIRCLE_SIDE := 160
-const CIRCLE_GROWS: Array[float] = [12.0, 27.0, 43.0, 57.0, 68.0, 74.0]
+const CIRCLE_SIDE := 240
+const CIRCLE_GROWS: Array[float] = [18.0, 40.0, 64.0, 85.0, 102.0, 111.0]
 const CIRCLE_LIVES := 4
 ## The long roots reaching from the mass under the boss over the floor, each its own drawing for its way (name: canvas,
 ## the root from its cut end to its tip, its side shoots). The path starts just off the canvas, so the root is cut square
@@ -281,7 +281,7 @@ func _summon_circle(c: Canvas, frame: int) -> void:
 		for step: int in 7:
 			var share: float = step / 6.0
 			path.append(middle + Vector2.from_angle(TAU * arm / 5.0 - swirl + share * 1.5) * radius * lerpf(0.72, 0.24, share))
-		c.patch(c.limb(path, [2.6, 2.0, 0.6]), "Dungeon cold dark", hole)
+		c.patch(c.limb(path, [3.9, 3.0, 0.9]), "Dungeon cold dark", hole)
 
 
 ## A round patch with a torn edge; [param turn] (a whole one comes back to the same) makes the edge creep.
