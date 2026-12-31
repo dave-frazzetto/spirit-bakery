@@ -49,6 +49,10 @@ func _initialize() -> void:
 			opts[kv[0]] = kv[1]
 		else:
 			CombatPlanner.overrides[kv[0]] = float(kv[1]) if kv[1].contains(".") else int(kv[1])
+	if opts.has("focus") and not ["body", "eye"].has(opts["focus"]):
+		push_error("run_combat_sim: unknown focus %s (body or eye)" % opts["focus"])
+		quit(1)
+		return
 	if opts.has("focus"):
 		CombatPlanner.overrides["focus"] = CombatPlanner.Focus.OWNER if opts["focus"] == "body" else CombatPlanner.Focus.PARTNER
 	var policy: CombatBot.Policy = CombatBot.Policy.STRONG

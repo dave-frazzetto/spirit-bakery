@@ -17,7 +17,7 @@ eye's +1 damage after each of its turns.
 ## Setup
 
 - **Decks:** `data/decks/day6_{tempt,block,attack}.tres`, 15 cards each: a likely deck of a run, not the best possible one.
-  They only hold cards of the starter deck and the reward pool (`test_reference_decks_are_decks_a_run_can_build`).
+  They only hold cards of the starter deck and the reward pool, as both were on 2026-12-31.
 - **Stars:** Obi's of day 6 (`data/balance/day_progress.tres`), which give her 60 maximum health.
 - **Starting health:** 30 of 60. In sampled day 6 route runs she reached the boss 21 times, with 29.5 on average (14 to 50).
 - **Bot:** STRONG, free to aim at the body or the eye.
