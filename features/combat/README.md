@@ -189,7 +189,7 @@ Shell Wall 33%.
 Enemy numbers changed in this pass: Shell Beetle 1 shield charge, Pinch 7; Hex Moth Shroud Frail 1; Stone Husk 36 HP;
 Abyss Devourer (`abyss_devourer.tres`) 64 HP; dens Shell Wall (2 Beetles, Moth) and Hex Circle (2 Moths, Husk) lost one
 enemy each. All of the above was measured while the boss still had two Ember Mites beside it and a Brood action that
-spawned more; both are removed and nothing was re-measured, so the boss figures no longer describe its fight. The section below is the history of the first tuning (4-node routes, older numbers).
+spawned more; both are removed and nothing was re-measured, so the boss figures no longer describe its fight (its present numbers: `docs/balance/boss.md`). The section below is the history of the first tuning (4-node routes, older numbers).
 
 ### Slice 4 tuning (FR-34, historical)
 

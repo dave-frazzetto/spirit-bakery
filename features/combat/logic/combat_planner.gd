@@ -47,6 +47,11 @@ var w_low_health: float = 1.0
 ## Penalty per point by which the enemies' next intents (total) could exceed the witch's health.
 var w_lethal_threat: float = 1.0
 
+## Whom the player goes for while a phase-two partner lives (sim comparisons, `focus=` of run_combat_sim): FREE judges
+## every play by itself, OWNER always aims at the enemy that brought the partner, PARTNER at the partner until it is dead.
+enum Focus { FREE, OWNER, PARTNER }
+var focus: Focus = Focus.FREE
+
 ## Optional property overrides applied to every new planner (sim experiments: {"w_kill": 3.0}).
 static var overrides: Dictionary = {}
 
@@ -80,7 +85,7 @@ func plan(engine: CombatEngine, rng: RandomNumberGenerator) -> Array[Dictionary]
 	_root_turn = root.turn
 	_aims = false
 	_search(root, [])
-	if search_aims and aim_nodes > 0 and root.enemies.size() > 1:
+	if search_aims and aim_nodes > 0 and focus_target(root) == null and root.enemies.size() > 1:
 		# The aimed pass must beat the plain plan by aim_margin: the search scores one guessed draw order, and many
 		# more branches find more plans that only look better in that guess.
 		var plain_score: float = _best_score
@@ -119,6 +124,7 @@ func _search(state: CombatEngine, path: Array[Dictionary]) -> void:
 	# Aimed plays come after every plain play and sacrifice: with the node cap, the plain search keeps its budget
 	# and re-aiming uses what is left.
 	var aimable: Array[CardData] = []
+	var wanted: Combatant = focus_target(state)
 	for i: int in order:
 		var card: CardData = state.hand[i]
 		if tried.has(card):
@@ -126,8 +132,9 @@ func _search(state: CombatEngine, path: Array[Dictionary]) -> void:
 		tried[card] = true
 		if state.can_play(i):
 			var next: CombatEngine = state.clone()
-			next.play_card(next.hand.find(card))
-			_descend(next, path, CombatAction.Type.PLAY, card)
+			var at: int = state.enemies.find(wanted) if wanted != null and state.aim_matters(card) else -1
+			next.play_card(next.hand.find(card), next.enemies[at] if at >= 0 else null)
+			_descend(next, path, CombatAction.Type.PLAY, card, at)
 			if _aims and state.aim_matters(card):
 				aimable.append(card)
 		if state.can_sacrifice(i):
@@ -158,6 +165,16 @@ func _descend(next: CombatEngine, path: Array[Dictionary], type: CombatAction.Ty
 static func target_of(engine: CombatEngine, step: Dictionary) -> Combatant:
 	var t: int = int(step.get("target", -1))
 	return engine.enemies[t] if t >= 0 and t < engine.enemies.size() else null
+
+
+## The enemy [member focus] has the player aim at in [param state], null when it leaves the choice free.
+func focus_target(state: CombatEngine) -> Combatant:
+	if focus == Focus.FREE:
+		return null
+	for foe: Combatant in state.enemies:
+		if foe.partner != null:
+			return foe if focus == Focus.OWNER else foe.partner
+	return null
 
 
 static func _plays_in(path: Array[Dictionary]) -> int:
@@ -215,8 +232,9 @@ func _evaluate(state: CombatEngine) -> float:
 	score -= w_low_health * maxi(0, low_health_threshold - sim.witch.health)
 	var threat: int = 0
 	var top_rate: float = 0.0
-	for foe: Combatant in sim.enemies + sim.fallen:
-		top_rate = maxf(top_rate, attack_rate(foe))
+	if focus_target(sim) == null:
+		for foe: Combatant in sim.enemies + sim.fallen:
+			top_rate = maxf(top_rate, attack_rate(foe))
 	for foe: Combatant in sim.enemies:
 		score -= w_enemy_health * _threat_weight(foe, top_rate) * (foe.health + foe.pending_health() + foe.block + w_shield_hp * foe.shield_charges)
 		# Haunt still to come counts for part of what it will take (0 without Haunt).

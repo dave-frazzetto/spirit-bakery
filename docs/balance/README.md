@@ -16,8 +16,8 @@ assertions. Each part writes its own report in this folder with the exact comman
 - The target is that a day-1 run clears about half the combat nodes.
 - The Abyss Devourer falls in about a third of day-6 runs and half of day-7 runs.
 - Measured and accepted: 32% on day 6 and 39% on day 7.
-- These boss figures are from before the owner made her fight alone (no two Ember Mites, no Brood action). They were
-  not re-measured and the real win rate is expected to be higher.
+- These boss figures are older than the two-phase fight (SDD 15) and were not measured again. The fight itself is tuned
+  on its own, for a day 6 witch: `docs/balance/boss.md`.
 - Day 5 measured 9% against a target of about 5%.
 - Cards are not touched by this tuning.
 
