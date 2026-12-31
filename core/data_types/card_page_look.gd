@@ -11,9 +11,9 @@ extends Resource
 @export var page: Texture2D
 ## The metal of the border in two greys (light and base); the rarity's metal is laid over it.
 @export var border: Texture2D
-## The art of every card without its own, 104x73.
-@export var placeholder: Texture2D
-## The mana gem, 21x21: the same on every card.
+## The art of a card without its own, one per kind, 94x66.
+@export var placeholders: CardKindSymbols
+## The mana gem, 29x29: the same on every card, a little wider than the ribbon.
 @export var gem: Texture2D
 ## Studs at the bottom that count the rarity (a Common has none).
 @export var studs_uncommon: Texture2D
@@ -42,6 +42,11 @@ extends Resource
 @export_group("Texts")
 @export var name_color: Color
 @export var cost_color: Color
+## The size of the cost in the gem; a long one ("X+1") gets smaller.
+@export var cost_role: TextStyle.Role = TextStyle.Role.TITLE
+## The dark edge round the cost, so it stands out from the gem.
+@export var cost_outline_color: Color
+@export_range(0, 20) var cost_outline: int = 10
 @export var rules_color: Color
 ## A Moonlight clause the meter can pay (bold, with the filled moon) and one it cannot (plain, with the outline moon).
 @export var spend_lit_color: Color
@@ -83,3 +88,9 @@ func metal_of(rarity: int) -> Array[Color]:
 		CardData.Rarity.RARE:
 			return [rare_base, rare_light]
 	return [common_base, common_light]
+
+
+## The placeholder art of [param role]; a kind without its own (a curse) borrows the utility one.
+func placeholder_of(role: CardKindPalette.Role) -> Texture2D:
+	var art: Texture2D = placeholders.symbol_of(role)
+	return art if art != null else placeholders.utility

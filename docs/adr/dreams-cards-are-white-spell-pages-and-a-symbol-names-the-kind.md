@@ -39,9 +39,12 @@ kind, right under the mana on a ribbon at the top left, and every card of the Dr
   today Oni and the Spore, restyled in a later slice.
 - **The page** is pixel art of 126x175 at two screen pixels per pixel: white paper, ribbon with gem and symbol, name in
   ink, art window, runes, blue parchment for the rules. The gem looks the same on every card.
+  Since the owner's feedback of 2026-12-31 (Trello #191) it is a dark blue orb with a gold rim, 29x29, wider than the ribbon, with a
+  bigger digit centred by its visible shape, not by its line; the art window is 94x66 (was 104x73), 5 pixels above the parchment.
 - **Rarity** is the border's metal and 0, 1, 2 or 3 studs at the bottom. The smooth foil is gone: a Rare has one pixel
   glint now and then, a Legendary three and a slow shimmer; a hexed border flows purple and gold in hard steps.
-- **The art window never changes size.** Every card shows the same placeholder until it has art. A normal card with a long
+- **The art window never changes size.** A card without art shows the placeholder of its kind
+  (`CardPageLook.placeholders`, `data/ui/dreams_card_placeholders.tres`), its symbol drawn large. A normal card with a long
   text says it shorter at the same size (`CardShortWording`, `data/ui/dreams_short_wording.tres`); a cauldron card gets smaller
   letters first, never below 20 px (`CardPageLook.smallest_rules`), then the short wording. Its tooltip shows the full text; long names get smaller, then take two lines.
 - **A Moonlight clause** that can be paid is bold yellow with a filled moon, one that cannot is plain and pale with an

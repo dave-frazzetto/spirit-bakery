@@ -62,13 +62,16 @@ combat is told by colour alone; a shape, a number or a word says it too ("Cards"
 
 - **Dreams cards** are white pages with Obi's four blues, in pixel art: 126x175, shown at 2 screen pixels per pixel. Ribbon at the
   top left with the mana gem and the kind's symbol under it, name in dark blue ink on plain white, art window, blue parchment
-  with white text. Nothing is ever drawn behind the name or the rules text. The gem is the same on every card.
+  with white text. Nothing is ever drawn behind the name or the rules text. The gem is the same on every card: a dark blue
+  orb, brighter towards the bottom, with a thin gold rim, 29x29, a little wider than the ribbon; the digit stands in its exact middle.
 - **Symbols** (19x19, white on dark blue, told apart by shape): sword attack, shield defense, five-pointed star utility, crescent
   spender, two chain links linker; the double kinds combine two of them. Copy them from `assets/art/ui/card_kinds/`. This
   star is fat and five-pointed and only on cards: it is not "The star" below.
 - **Rarity:** metal of the border (bronze, silver, gold, purple) and 0 to 3 studs at the bottom middle, with pixel glints on
   Rare and Legendary. No smooth foil.
-- **Art window:** 104x73 on every card, never another size or ratio.
+- **Art window:** 94x66 on every card, never another size or ratio, with 5 pixels of paper between it and the text parchment.
+- **Placeholder art:** one drawing per kind, its symbol large on a plain ground (double kinds: a ground split in two colours). It may use
+  any ramp but Parasite red, and goes once a card has its own art.
 - Oni cards and the Spore keep their older look until they are restyled.
 
 ## Dungeon art
@@ -227,7 +230,7 @@ set, and whose it is.
 | Walking character | 24x32, feet on the bottom row | `assets/art/characters/<id>/` | `tools/art/character_frames` |
 | Enemy | its own, feet on the bottom row, facing left | `assets/art/enemies/<id>/<id>.pxo` | `tools/art/character_frames` |
 | Portrait | 64x80 | `assets/art/characters/<id>/portraits/` | the character's `.dch` |
-| Card art; card page, border, studs | 104x73; 126x175 | `assets/art/cards/<school>/` | `art` of its card; `data/ui/<school>_card_page.tres` |
+| Card art and placeholders; mana gem; card page, border, studs | 94x66; 29x29; 126x175 | `assets/art/cards/<school>/` | `art` of its card; `data/ui/<school>_card_page.tres` |
 | Card kind symbol | 19x19 | `assets/art/ui/card_kinds/` | `data/ui/card_kind_symbols.tres` |
 | Ingredient, pastry, drink, status icon | 128x128 | `assets/art/<kind>/` | the resource's icon |
 
