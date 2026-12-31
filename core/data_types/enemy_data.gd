@@ -48,6 +48,16 @@ extends Resource
 @export var phase_two_immune_to: Array[StringName] = []
 ## Phase two removes every status on the enemy.
 @export var phase_two_cleanses: bool = true
+## Phase two never starts in the middle of the player's turn: at the threshold the enemy is stunned (its intent is gone)
+## and its next turn is only the change. Off: it changes at the moment of the hit.
+@export var phase_two_waits: bool = false
+## Appears in the FRONT place when phase two starts and takes the aim: this enemy's partner. When the partner dies the
+## fight goes on without the actions marked [member EnemyActionData.only_with_partner]; when this enemy dies the partner
+## dies with it. Never this enemy's own type.
+@export var phase_two_partner: EnemyData
+## The change swallows the witch's familiar: its resource (Moonlight, Fear...) is still gained but no card can spend it until
+## the partner dies. Does nothing without a [member phase_two_partner].
+@export var phase_two_swallows_familiar: bool = false
 @export_group("")
 
 

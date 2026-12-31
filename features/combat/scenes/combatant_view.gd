@@ -14,6 +14,8 @@ const POPUP_SCENE: PackedScene = preload("res://features/combat/scenes/number_po
 @export var health_color: Color = Color(0.75, 0.2, 0.2)
 ## How far (pixels) the body lunges toward its target.
 @export_range(0, 400) var lunge_distance: float = 60.0
+## How high (pixels) the body hops when it leaves or comes back ([method show_present]).
+@export_range(0, 200) var leave_hop: float = 50.0
 ## Tint of the body while the drag-over preview says this combatant would die.
 @export var death_preview_tint: Color = Color(1.0, 0.35, 0.32)
 ## Width (pixels) of the badge column in badge-only mode (combat overlay over the world).
@@ -31,6 +33,9 @@ const POPUP_SCENE: PackedScene = preload("res://features/combat/scenes/number_po
 @export var shield_description: String = "each charge negates one hit."
 ## Label of the on-death trait tooltip ("On death: Splits into two").
 @export var on_death_label: String = "On death"
+## Over the stun symbol, and its tooltip.
+@export var stunned_label: String = "Stunned"
+@export var stunned_description: String = "it does nothing now and changes on its next turn."
 ## Placeholder colours of the shield and on-death icons.
 @export var shield_color: Color = Color(0.55, 0.78, 1.0)
 @export var on_death_color: Color = Color(0.85, 0.45, 0.35)
@@ -75,6 +80,8 @@ var _dead: bool = false
 var _intent_action: EnemyActionData
 var _intent_parts: Array[IntentForecast.Part] = []
 var _intent_note: String = ""
+## Shows the stun symbol in place of the intent ([method set_stunned]).
+var _stunned: bool = false
 var _traits_text: String = ""
 var _on_death_text: String = ""
 var _shield_charges: int = 0
@@ -259,10 +266,13 @@ func get_status_row() -> IntentRow:
 
 
 ## Shows what the enemy will do on its next turn as icons with numbers ([param parts] from [IntentForecast]);
-## null hides it.
+## null hides it. A stunned enemy shows the stun symbol instead ([method set_stunned]).
 func show_intent(action: EnemyActionData, parts: Array[IntentForecast.Part] = []) -> void:
 	_intent_action = action
 	_intent_parts = parts
+	if _stunned and shows_intent:
+		_show_stun()
+		return
 	_intent_box.visible = shows_intent and action != null
 	if action == null or not shows_intent:
 		_set_hover_tip("")
@@ -275,6 +285,31 @@ func show_intent(action: EnemyActionData, parts: Array[IntentForecast.Part] = []
 	_intent_row.show_parts(parts, tip)
 	_set_hover_tip(tip)
 	_intent_box.modulate = Color(1, 1, 1, 0.55) if _intent_note.begins_with("Asleep") else Color.WHITE
+
+
+## The stun symbol stands in place of the intent until this is called with false.
+func set_stunned(on: bool) -> void:
+	if on == _stunned:
+		return
+	_stunned = on
+	show_intent(_intent_action, _intent_parts)
+
+
+func _show_stun() -> void:
+	var part := IntentForecast.Part.new()
+	part.kind = IntentIconSet.STUNNED
+	var tip: String = "%s: %s" % [stunned_label, stunned_description]
+	_intent_box.visible = true
+	_intent_box.modulate = Color.WHITE
+	_intent_note_label.text = stunned_label
+	_intent_note_label.visible = true
+	_intent_row.show_parts([part] as Array[IntentForecast.Part], tip)
+	_set_hover_tip(tip)
+
+
+## True while the stun symbol shows (tests).
+func is_stun_shown() -> bool:
+	return _stunned and _intent_box.visible
 
 
 ## A note shown over the intent while the enemy is asleep or Tempted ("Asleep: skips its turn"); empty clears it.
@@ -295,6 +330,25 @@ func play_lunge(direction: float, duration: float) -> void:
 	_move_tween = create_tween()
 	_move_tween.tween_property(_body, "position:x", direction * lunge_distance, duration * 0.4).set_ease(Tween.EASE_OUT)
 	_move_tween.tween_property(_body, "position:x", 0.0, duration * 0.6).set_ease(Tween.EASE_IN)
+
+
+## The combatant leaves the battlefield (a hop, then it fades) or comes back (it fades in with a hop); the view keeps its
+## place. [param duration] <= 0 does it at once.
+func show_present(present: bool, duration: float) -> void:
+	if _move_tween != null and _move_tween.is_valid():
+		_move_tween.kill()
+	_body.position = Vector2.ZERO
+	var alpha: float = 1.0 if present else 0.0
+	if duration <= 0.0:
+		modulate.a = alpha
+		return
+	_move_tween = create_tween()
+	if present:
+		_move_tween.tween_property(self, "modulate:a", 1.0, duration * 0.3)
+	_move_tween.tween_property(_body, "position:y", -leave_hop, duration * 0.3).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_move_tween.tween_property(_body, "position:y", 0.0, duration * 0.4).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	if not present:
+		_move_tween.parallel().tween_property(self, "modulate:a", 0.0, duration * 0.4)
 
 
 ## White-red flash when hit; [param color] tints the flash (green heal, blue block).

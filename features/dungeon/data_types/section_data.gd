@@ -19,6 +19,8 @@ extends Resource
 ## The node levels (map depth) this section may appear at.
 @export_range(1, 99) var min_level: int = 1
 @export_range(1, 99) var max_level: int = 99
+## Metres kept free of every other section round this one, except past its sockets: a place that should lie alone.
+@export_range(0.0, 20.0, 1.0) var margin: float = 0.0
 
 
 func has_role(role: StringName) -> bool:

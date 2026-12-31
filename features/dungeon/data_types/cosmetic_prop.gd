@@ -1,3 +1,4 @@
+@tool
 class_name CosmeticProp
 extends Resource
 ## One cosmetic prop of the spirit dungeon (`data/dungeon/props/*.tres`): a picture that a stitched room may put in a
@@ -47,9 +48,8 @@ enum Placement { FLOOR = 1, WALL = 2 }
 @export_flags("Floor:1", "Wall:2") var placements: int = 1
 ## How likely it is next to the other props that fit (relative).
 @export_range(0.0, 10.0, 0.05) var weight: float = 1.0
-## The dungeon depths it may appear in (the map node's level).
-@export_range(1, 99) var min_level: int = 1
-@export_range(1, 99) var max_level: int = 99
+## The biomes it may stand in ([enum DungeonBiome.Kind]); tick at least one. The prologue is the sunken forest.
+@export_flags("Sunken forest:1", "Caves:2", "Sunlit depths:4", "Boss room:8") var biomes: int = 0
 ## At most this many of it in one room (0 = no limit).
 @export_range(0, 12) var max_per_room: int = 2
 
@@ -63,6 +63,5 @@ func foot_box(at: Vector2) -> Rect2:
 	return Rect2(at + Vector2(foot_offset, 0.0) - foot * 0.5, foot) if is_solid() else Rect2(at, Vector2.ZERO)
 
 
-func fits(placement: int, slot_size: int, level: int) -> bool:
-	return (placements & placement) != 0 and int(size) <= slot_size \
-			and level >= min_level and level <= max_level
+func fits(placement: int, slot_size: int, biome: DungeonBiome.Kind) -> bool:
+	return (placements & placement) != 0 and int(size) <= slot_size and (biomes & biome) != 0

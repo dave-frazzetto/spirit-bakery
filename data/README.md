@@ -68,7 +68,7 @@ room sections in [dungeon/sections/README.md](dungeon/sections/README.md).
 
 ## `enemies/`, `enemy_actions/`, `encounters/`
 
-- `enemies/` holds 8 archetype enemies and the Abyss Devourer.
+- `enemies/` holds 8 archetype enemies, the Abyss Devourer and its eye (its `phase_two_partner`).
 - `enemies/sprites/` holds their `SpriteFrames`, exported by `tools/art/character_frames`.
 - The source drawing of each is `assets/art/enemies/<id>/<id>.pxo`.
 - Each enemy's `<id>_export.tres` (`FrameExportSettings`) holds its animation speeds and loops.
@@ -97,17 +97,17 @@ room sections in [dungeon/sections/README.md](dungeon/sections/README.md).
 
 ## `dungeon/scenery/`, `night_shift/`, `story/`
 
-- `dungeon/finds/` has one `FindData` per walk-in find (depths, weight, place off its gathering spot) and
+- `dungeon/finds/` has one `FindData` per walk-in find (the biomes it stands in, weight, place off its gathering spot) and
   `find_library.tres` (chance, clearances).
-- `dungeon/biomes/` has one `DungeonBiome` per depth (`forest`, `caves`, `sunlit`, `boss`): which look, floor, walls, gates
+- `dungeon/biomes/` has one `DungeonBiome` per depth (`forest`, `caves`, `sunlit`, `boss`; listed in `biome_library.tres`): which look, floor, walls, gates
   and dressing it uses. The other files there belong to them: `*_look.tres`, `pale_edge_fog.tres`,
   `boss_room.tres` (the boss's dark and where his growths stand).
 - `dungeon/infection.tres` is how infected the rooms are, from the first map level to the last and on towards the boss.
 - `dungeon/abyss_look.tres` is the dark look of the caves; the forest's is `dungeon/biomes/forest_look.tres`.
 - `dungeon/scenery/` holds the dungeon's drawings, one `SceneryArt` per piece (clean and infected; `usable` ones, which the witch can use, only clean), and the sets a biome
   names: `floor/tiles_*.tres` (tiles, patches, edge, light shafts), `*/*_walls.tres`, `*/*_clusters.tres`, `forest/forest_tall_grass.tres`, `gates/`, `glows/`.
-- `dungeon/props/` has one `CosmeticProp` per decoration (`foot` = the size of its collision box, 0 = walk through) and
-  `prop_library.tres` (the list, and what solid props keep clear of).
+- `dungeon/props/` has one `CosmeticProp` per decoration (`biomes` = where it may stand, tick at least one; `foot` = the size of its collision box, 0 = walk through) and
+  `prop_library.tres` (the list, how far apart two of a kind stand, and what solid props keep clear of).
 - `dungeon/scenery/edge_fog_settings.tres` is the black fog of the forest and the caves over the far, left and
   right edges: its reach over floor and pit, layers, wisps, and the plants that stick out of it.
 - `night_shift/pastry_time_settings.tres` holds the default bake, drain and jinx grace, feedback and sounds.

@@ -51,7 +51,9 @@ void fragment() {
 	float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
 	vec3 flat_shape = mix(rock_color.rgb * (0.94 + 0.12 * strata), deep_color.rgb, smoothstep(0.0, 1.0, depth));
 	float gloom = gloom_level(world_pos.xz);
-	if (gloom > 0.0 && length(VERTEX) > gloom_sight) {
+	// Pale rock outside the dark would stand as hard shapes before it.
+	if ((gloom > 0.0 && length(VERTEX) > gloom_sight) || (gloom_radius > 0.0 && gloom <= 0.0
+			&& gloom_void_level(CAMERA_POSITION_WORLD, world_pos - CAMERA_POSITION_WORLD) > 0.0)) {
 		discard;
 	}
 	gloom *= 0.85;

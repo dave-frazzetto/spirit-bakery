@@ -15,7 +15,8 @@ deciders: []
 
 ## Status
 
-Accepted
+Accepted. Amended 2026-12-31 by [biomes named on the find](each-decoration-names-the-biomes-it-may-stand-in.md): a find goes by
+biome instead of depth, and weights that add up to less than 1 leave rooms without one.
 
 ## Context
 

@@ -1,17 +1,19 @@
 extends GutTest
 ## Which cosmetic prop stands in which slot (CosmeticPicker): a pure function of the room seed, and only props that fit
-## the slot's placement, size and the room's depth. Built on in-memory props and sections, never on data/ values.
+## the slot's placement, size and the room's biome. Built on in-memory props and sections, never on data/ values
+## (only that every shipped prop names a biome and every biome has props).
+
+const PROPS_PATH := "res://data/dungeon/props/prop_library.tres"
 
 
 func _prop(id: String, size: int = CosmeticProp.Size.SMALL, placements: int = CosmeticProp.Placement.FLOOR,
-		cap: int = 0, lo: int = 1, hi: int = 99) -> CosmeticProp:
+		cap: int = 0, biomes: int = DungeonBiome.Kind.FOREST) -> CosmeticProp:
 	var prop := CosmeticProp.new()
 	prop.id = StringName(id)
 	prop.size = size as CosmeticProp.Size
 	prop.placements = placements
 	prop.max_per_room = cap
-	prop.min_level = lo
-	prop.max_level = hi
+	prop.biomes = biomes
 	return prop
 
 
@@ -29,17 +31,18 @@ func _slot(placement: int = CosmeticProp.Placement.FLOOR, size: int = CosmeticPr
 	return slot
 
 
-## A plan of [param sections] identical sections, each with [param slots] as its cosmetic slots.
-func _plan(slots: Array, sections: int = 1, level: int = 3, seed_value: int = 7) -> RoomPlan:
+## A plan of [param sections] identical sections far apart, each with [param slots] as its cosmetic slots.
+func _plan(slots: Array, sections: int = 1, biome: DungeonBiome.Kind = DungeonBiome.Kind.FOREST, seed_value: int = 7) -> RoomPlan:
 	var plan := RoomPlan.new()
 	plan.seed_value = seed_value
-	plan.level = level
+	plan.biome = biome
 	for i: int in sections:
 		var info: SectionInfo = SectionKit.make("s%d" % i, ["chamber"] as Array[String], Vector2(10, 10))
 		for slot: SectionInfo.CosmeticSlotInfo in slots:
 			info.cosmetics.append(slot)
 		var placed := RoomPlan.Placed.new()
 		placed.info = info
+		placed.offset = Vector2(100.0 * i, 0)
 		plan.placed.append(placed)
 	return plan
 
@@ -59,7 +62,7 @@ func test_the_same_seed_gives_the_same_props() -> void:
 	for key: Vector2i in first:
 		assert_eq(first[key].prop.id, again[key].prop.id, "with the same prop at %s" % key)
 		assert_eq(first[key].jitter, again[key].jitter, "and the same jitter")
-	var other: Dictionary[Vector2i, CosmeticPicker.Pick] = CosmeticPicker.pick(_plan(slots, 4, 3, 8), library)
+	var other: Dictionary[Vector2i, CosmeticPicker.Pick] = CosmeticPicker.pick(_plan(slots, 4, DungeonBiome.Kind.FOREST, 8), library)
 	var differs: bool = other.keys() != first.keys()
 	for key: Vector2i in first:
 		if other.has(key) and (other[key].prop.id != first[key].prop.id or other[key].jitter != first[key].jitter):
@@ -67,31 +70,49 @@ func test_the_same_seed_gives_the_same_props() -> void:
 	assert_true(differs, "another seed dresses the room differently")
 
 
-func test_a_prop_must_fit_the_slot_and_the_depth() -> void:
+func test_a_prop_must_fit_the_slot_and_the_biome() -> void:
 	var small_floor: CosmeticProp = _prop("small_floor")
 	var big: CosmeticProp = _prop("big", CosmeticProp.Size.LARGE)
 	var wall_only: CosmeticProp = _prop("wall_only", CosmeticProp.Size.SMALL, CosmeticProp.Placement.WALL)
-	var deep: CosmeticProp = _prop("deep", CosmeticProp.Size.SMALL, CosmeticProp.Placement.FLOOR, 0, 5)
-	var library: CosmeticPropLibrary = _library([big, wall_only, deep] as Array[CosmeticProp])
-	assert_eq(CosmeticPicker.pick(_plan([_slot()], 1, 2), library).size(), 0, "too big, wrong place and too deep: nothing fits")
+	var elsewhere: CosmeticProp = _prop("elsewhere", CosmeticProp.Size.SMALL, CosmeticProp.Placement.FLOOR, 0,
+			DungeonBiome.Kind.CAVES | DungeonBiome.Kind.BOSS)
+	var library: CosmeticPropLibrary = _library([big, wall_only, elsewhere] as Array[CosmeticProp])
+	assert_eq(CosmeticPicker.pick(_plan([_slot()]), library).size(), 0, "too big, wrong place and wrong biome: nothing fits")
 	library.props.append(small_floor)
-	var picked: Dictionary[Vector2i, CosmeticPicker.Pick] = CosmeticPicker.pick(_plan([_slot()], 1, 2), library)
+	var picked: Dictionary[Vector2i, CosmeticPicker.Pick] = CosmeticPicker.pick(_plan([_slot()]), library)
 	assert_eq(picked[Vector2i(0, 0)].prop.id, &"small_floor", "only the one that fits is used")
 	var wall: Dictionary[Vector2i, CosmeticPicker.Pick] = CosmeticPicker.pick(
-			_plan([_slot(CosmeticProp.Placement.WALL)], 1, 2), library)
+			_plan([_slot(CosmeticProp.Placement.WALL)]), library)
 	assert_eq(wall[Vector2i(0, 0)].prop.id, &"wall_only", "a wall slot takes a wall prop")
 	var large: Dictionary[Vector2i, CosmeticPicker.Pick] = CosmeticPicker.pick(
-			_plan([_slot(CosmeticProp.Placement.FLOOR, CosmeticProp.Size.LARGE)], 1, 2), _library([big] as Array[CosmeticProp]))
+			_plan([_slot(CosmeticProp.Placement.FLOOR, CosmeticProp.Size.LARGE)]), _library([big] as Array[CosmeticProp]))
 	assert_eq(large[Vector2i(0, 0)].prop.id, &"big", "a large slot takes a large prop")
-	var deep_room: Dictionary[Vector2i, CosmeticPicker.Pick] = CosmeticPicker.pick(_plan([_slot()], 1, 5), _library([deep] as Array[CosmeticProp]))
-	assert_eq(deep_room[Vector2i(0, 0)].prop.id, &"deep", "a deep prop appears from its level")
+	for biome: DungeonBiome.Kind in DungeonBiome.Kind.values():
+		var there: bool = not CosmeticPicker.pick(_plan([_slot()], 1, biome), _library([elsewhere] as Array[CosmeticProp])).is_empty()
+		assert_eq(there, biome in [DungeonBiome.Kind.CAVES, DungeonBiome.Kind.BOSS], "only in the biomes it names (%d)" % biome)
+
+
+func test_two_of_a_kind_never_stand_side_by_side() -> void:
+	var near: SectionInfo.CosmeticSlotInfo = _slot()
+	var beside: SectionInfo.CosmeticSlotInfo = _slot()
+	beside.pos = Vector2(3, 0)
+	var far: SectionInfo.CosmeticSlotInfo = _slot()
+	far.pos = Vector2(9, 0)
+	var library: CosmeticPropLibrary = _library([_prop("a")] as Array[CosmeticProp])
+	library.repeat_distance = 5.0
+	assert_eq(CosmeticPicker.pick(_plan([near, beside, far]), library).keys(), [Vector2i(0, 0), Vector2i(0, 2)] as Array[Vector2i],
+			"the slot beside it stays empty")
+	library.props.append(_prop("b"))
+	var picks: Dictionary[Vector2i, CosmeticPicker.Pick] = CosmeticPicker.pick(_plan([near, beside, far]), library)
+	assert_eq(picks.size(), 3, "another kind fills it")
+	assert_ne(picks[Vector2i(0, 0)].prop.id, picks[Vector2i(0, 1)].prop.id)
 
 
 func test_a_prop_stays_within_its_cap_per_room() -> void:
 	var only: CosmeticProp = _prop("only", CosmeticProp.Size.SMALL, CosmeticProp.Placement.FLOOR, 2)
 	var picked: Dictionary[Vector2i, CosmeticPicker.Pick] = CosmeticPicker.pick(
 			_plan([_slot(), _slot(), _slot()], 3), _library([only] as Array[CosmeticProp]))
-	assert_eq(picked.size(), 2, "nine slots, one prop, capped at two")
+	assert_eq(picked.size(), 2, "three places far apart, one prop, capped at two")
 
 
 func test_slots_fill_by_their_chance() -> void:
@@ -126,3 +147,32 @@ func test_the_slot_nearest_an_exit_takes_a_lit_thing() -> void:
 	var picks: Dictionary[Vector2i, CosmeticPicker.Pick] = CosmeticPicker.pick(plan, library)
 	assert_eq(picks.keys(), [Vector2i(0, 1)] as Array[Vector2i], "only the slot by the door is filled")
 	assert_eq(picks[Vector2i(0, 1)].prop.id, &"lamp")
+	plan.biome = DungeonBiome.Kind.SUNLIT
+	assert_eq(CosmeticPicker.pick(plan, library).size(), 0, "a biome without lit things leaves the exit to the chances")
+
+
+func test_every_shipped_prop_names_a_biome_and_every_biome_has_something_to_place() -> void:
+	var library := load(PROPS_PATH) as CosmeticPropLibrary
+	var ids: Dictionary[StringName, bool] = {}
+	var placed: int = 0
+	for prop: CosmeticProp in library.props:
+		assert_false(ids.has(prop.id), "%s is unique" % prop.id)
+		ids[prop.id] = true
+		assert_ne(prop.biomes, 0, "%s names at least one biome" % prop.id)
+		assert_false(prop.art != null and prop.art.usable, "%s is not a thing the witch can use" % prop.id)
+		placed |= prop.biomes
+	for biome: DungeonBiome.Kind in DungeonBiome.Kind.values():
+		assert_ne(placed & biome, 0, "biome %d has a prop" % biome)
+		for size: int in [CosmeticProp.Size.SMALL, CosmeticProp.Size.MEDIUM]:
+			for placement: int in CosmeticProp.Placement.values():
+				assert_true(library.props.any(func(prop: CosmeticProp) -> bool: return prop.fits(placement, size, biome)),
+						"biome %d has something for a slot of size %d, placement %d" % [biome, size, placement])
+
+
+func test_the_hand_placed_rooms_hold_only_props_of_the_forest() -> void:
+	for path: String in ["res://data/dungeon/unique_rooms/abyss_edge_room.tscn", "res://data/dungeon/unique_rooms/prologue_room.tscn"]:
+		var room: Node = autofree((load(path) as PackedScene).instantiate())
+		for node: Node in room.find_children("*", "StaticBody3D", true, false):
+			var foot := node as SolidFoot
+			if foot != null and foot.prop != null:
+				assert_ne(foot.prop.biomes & DungeonBiome.Kind.FOREST, 0, "%s: %s" % [path.get_file(), foot.prop.id])

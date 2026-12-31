@@ -16,9 +16,11 @@ const WAKE: StringName = &"wake"
 const SHIELD: StringName = &"shield"
 const ON_DEATH: StringName = &"on_death"
 const SPAWN: StringName = &"spawn"
+## Not an action: the enemy is stunned and shows this in place of its intent.
+const STUNNED: StringName = &"stunned"
 const UNKNOWN: StringName = &"unknown"
 
-## Icon texture per kind (attack, block, heal, buff, debuff, spores, add_cards, wake, shield, on_death, spawn, unknown, or a status id).
+## Icon texture per kind (attack, block, heal, buff, debuff, spores, add_cards, wake, shield, on_death, spawn, stunned, unknown, or a status id).
 ## A kind left out (or set to no texture) draws its placeholder shape.
 @export var textures: Dictionary[StringName, Texture2D] = {}
 ## Placeholder tint per kind, used when the kind has no texture.

@@ -10,4 +10,6 @@ light = Vector2(0.04, 0.14)
 heavy = Vector2(0.02, 0.1)
 light_beside_boss = 0.2
 heavy_beside_boss = 0.8
-boss_radius = 14.0
+floor_beside_boss = 0.8
+boss_radius = 70.0
+boss_full_radius = 14.0

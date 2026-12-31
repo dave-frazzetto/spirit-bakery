@@ -1,9 +1,13 @@
 [gd_resource type="Resource" script_class="IntentIconSet" format=3]
 
 [ext_resource type="Script" path="res://core/data_types/intent_icon_set.gd" id="1_iis"]
+[ext_resource type="Texture2D" path="res://assets/art/statuses/stunned.png" id="2_stun"]
 
 [resource]
 script = ExtResource("1_iis")
+textures = Dictionary[StringName, Texture2D]({
+&"stunned": ExtResource("2_stun")
+})
 placeholder_colors = Dictionary[StringName, Color]({
 &"add_cards": Color(1, 0.541, 0.4, 1),
 &"attack": Color(0.9, 0.3, 0.3, 1),
@@ -15,6 +19,7 @@ placeholder_colors = Dictionary[StringName, Color]({
 &"shield": Color(0.55, 0.78, 1, 1),
 &"spawn": Color(0.85, 0.65, 0.35, 1),
 &"spores": Color(1, 0.541, 0.4, 1),
+&"stunned": Color(1, 0.824, 0.247, 1),
 &"unknown": Color(0.6, 0.6, 0.6, 1),
 &"wake": Color(0.75, 0.7, 1, 1)
 })

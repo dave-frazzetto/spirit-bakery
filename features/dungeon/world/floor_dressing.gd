@@ -24,16 +24,17 @@ static var _arrays: Dictionary[String, Texture2DArray] = {}
 
 ## Dresses [param patches] (the floor-level ones only) with [param tiles], their colours times [param brightness].
 ## [param infection] gives the infection ([InfectionPick]) at a point of the ground (world x, z); without it the floor
-## is clean. Call with the patches in the tree.
+## is clean. [param share] gives the share of the infected squares that show it at a point (point, the tiles' own share);
+## without it the tiles' own. Call with the patches in the tree.
 func apply(patches: Array[GroundPatch], tiles: FloorTileSet, seed_value: int, brightness: float = 1.0,
-		infection: Callable = Callable()) -> void:
+		infection: Callable = Callable(), share: Callable = Callable()) -> void:
 	clear()
 	if tiles == null or tiles.is_empty() or patches.is_empty():
 		return
 	var floors: Array[Rect2] = []
 	for patch: GroundPatch in patches:
 		floors.append(_rect_of(patch))
-	_base_material = _build(floors, tiles, seed_value, infection)
+	_base_material = _build(floors, tiles, seed_value, infection, share)
 	if _base_material == null:
 		return
 	_base_material.set_shader_parameter(&"brightness", brightness)
@@ -65,7 +66,7 @@ func get_material() -> ShaderMaterial:
 
 
 ## Null when no ground tile can be read.
-func _build(floors: Array[Rect2], tiles: FloorTileSet, seed_value: int, infection: Callable) -> ShaderMaterial:
+func _build(floors: Array[Rect2], tiles: FloorTileSet, seed_value: int, infection: Callable, share: Callable) -> ShaderMaterial:
 	# Every drawing once, [constant VARIANTS] layers each, by the index of its first one.
 	var images: Array[Image] = []
 	var base: PackedInt32Array = _add_layers(images, tiles.room_base(seed_value))
@@ -91,12 +92,17 @@ func _build(floors: Array[Rect2], tiles: FloorTileSet, seed_value: int, infectio
 	var origin := Vector2i(floori(bounds.position.x), floori(bounds.position.y))
 	var size: Vector2i = Vector2i(ceili(bounds.end.x), ceili(bounds.end.y)) - origin
 	var cells := Image.create_empty(size.x, size.y, false, Image.FORMAT_RGBA8)
+	var near: PackedByteArray = _near_floor(floors, origin, size)
 	for y: int in size.y:
 		for x: int in size.x:
+			if near[y * size.x + x] == 0:
+				continue
 			var cell: Vector2i = origin + Vector2i(x, y)
 			var sick: int = InfectionPick.CLEAN
-			if infection.is_valid() and FloorTilePlan.shows_infection(cell, seed_value, tiles.infection_share):
-				sick = infection.call(Vector2(cell) + Vector2.ONE * 0.5)
+			var middle: Vector2 = Vector2(cell) + Vector2.ONE * 0.5
+			var showing: float = share.call(middle, tiles.infection_share) if share.is_valid() else tiles.infection_share
+			if infection.is_valid() and FloorTilePlan.shows_infection(cell, seed_value, showing):
+				sick = infection.call(middle)
 			var over: int = -1
 			# Only squares wholly on floor, so a drawing is never cut off at the edge.
 			if not overlays.is_empty() and FloorTilePlan.is_covered(cell, floors):
@@ -123,6 +129,20 @@ func _build(floors: Array[Rect2], tiles: FloorTileSet, seed_value: int, infectio
 	material.set_shader_parameter(&"shaft_share", tiles.shaft_share)
 	material.set_shader_parameter(&"shaft_offset", float(posmod(seed_value, 997)) * 0.37)
 	return material
+
+
+## 1 for every square on the floor or beside it (the lip hangs out over those): no other is ever seen, and a long room
+## leaves most of its bounding box empty.
+static func _near_floor(floors: Array[Rect2], origin: Vector2i, size: Vector2i) -> PackedByteArray:
+	var near := PackedByteArray()
+	near.resize(size.x * size.y)
+	for rect: Rect2 in floors:
+		var from: Vector2i = (Vector2i(rect.position.floor()) - origin - Vector2i.ONE).max(Vector2i.ZERO)
+		var to: Vector2i = (Vector2i(rect.end.ceil()) - origin + Vector2i.ONE).min(size)
+		for y: int in range(from.y, to.y):
+			for x: int in range(from.x, to.x):
+				near[y * size.x + x] = 1
+	return near
 
 
 static func _layer_of(first: PackedInt32Array, cell: Vector2i, seed_value: int, sick: int) -> int:

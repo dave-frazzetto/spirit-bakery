@@ -413,7 +413,7 @@ static func _fight(run: RunState, enc: EncounterData, rng_seed: int, bot_seed: i
 		var careless := CombatBot.new(CombatBot.Policy.RANDOM, bot_seed + 1)
 		var roll := RandomNumberGenerator.new()
 		roll.seed = bot_seed * 3 + 7
-		while not engine.is_over() and engine.turn <= 40:
+		while not engine.is_over() and engine.turn <= CombatBot.MAX_TURNS:
 			(careless if roll.randf() < mistake_chance else greedy).play_turn(engine)
 	var won: bool = engine.outcome == CombatEngine.Outcome.WON and engine.witch.health > 0
 	var hp_start: int = run.health

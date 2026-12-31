@@ -21,6 +21,8 @@ swaps rooms inside itself and talks to the world only through `RoomWorld`. Decis
   picker and its `RewardCard`s, `BoneBurst`.
 - Fights in the world: `FightFader`, `FightOcclusion`, `AbyssBackdrop`, `BadgeSlide` / `BadgeSlider` (sections below).
   `WorldCombatStage` builds actors for enemies spawned mid-fight (`add_enemy_actor`), freed by `RoomWorld.finish_fight`.
+  One that appears in front of another (a phase-two partner) stands beside it, nearer the camera, on the side with the
+  clearer view. `show_familiar` hides Obi while he is swallowed; every end of the fight brings him back.
 - Obi's level is `ObiLevel` (geometric level costs in `DungeonSettings`, reset with the run); the sacrificial well's rules
   are `WellRules`.
 - Offers: `RewardGenerator.generate_offer(level, rng, size, forced, pity)`; the pity counters are `RunState.rarity_pity`.
@@ -77,14 +79,15 @@ ADR `the-dungeon-look-is-one-biome-resource-per-depth-drawn-as-flat-unlit-cut-ou
 it is built); the art direction is in `.claude/rules/art.md`.
 
 How a room looks is its **biome** (`DungeonBiome`, `data/dungeon/biomes/{forest,caves,sunlit,boss}.tres`): the abyss look, floor
-tiles and edge, edge fog, low walls and columns, gates, clusters, birds, brightness. The list is `RoomWorld.biomes`; `logic/DungeonBiomes` picks one from the map node when a room loads: by level (forest
-1-3, caves 4-5, sunlit 6-7), the final room is the boss room, no node (F6, probes) and the prologue are the forest. It is never
-stored in a plan, a recipe or a save. The low walls and columns are each biome's own (the boss room takes the sunlit depths').
+tiles and edge, edge fog, low walls and columns, gates, clusters, birds, brightness. The list is `data/dungeon/biomes/biome_library.tres` (`RoomWorld.biome_library`; `RoomPlanner` reads the same one); `logic/DungeonBiomes` picks one from the map node when a room loads: by level (forest
+1-3, caves 4-5, sunlit 6-7), the final room is the boss room, no node (F6, probes) and the prologue are the forest. A plan knows only
+its `kind` (for the decorations), a recipe and a save nothing. The low walls and columns are each biome's own (the boss room takes the sunlit depths').
 
 - **Infected drawings.** A `SceneryArt` holds three textures: clean, `infected_1` (light) and `infected_2` (heavy); a missing one
   shows the clean drawing. `logic/InfectionPick` decides which from the place, the room's seed and the shares there. The
   shares are one function of depth, `InfectionSettings` (`data/dungeon/infection.tres`): from the first map level to the last,
-  whatever the biome, and in the boss room on from there to the shares beside the boss, over `boss_radius`. The prologue is level
+  whatever the biome, and in the boss section on from there to the shares beside the boss, over `boss_radius`, reached at `boss_full_radius` (his whole
+  arena); the floor's squares climb with it (`floor_beside_boss`), generated rooms beside the corridor do not, and no square under the pentagram shows any (`SceneryContext.PENTAGRAM_FLOOR_CLEAR`). The prologue is level
   1; its boss does not count. Use `SceneryContext.infection_at(point)`, then `SceneryArt.texture_at(infection)`.
 - **Never infected:** what the witch can use, and every gate. `SceneryArt.usable` is the one switch: such a drawing always shows clean
   and may hold no infected drawing or eye (`test_parasite_eyes` checks the data, and that spots, centrepieces, well, pentagram and gates
@@ -136,9 +139,10 @@ stored in a plan, a recipe or a save. The low walls and columns are each biome's
 - **Boss room** (`world/boss_gloom.gd`, `data/dungeon/biomes/boss_room.tres`, only the biome with `boss_room`): while the
   boss stands, a mass lies under him with long roots over the floor (`growths_flat`: the mass first, then the roots, each
   with its cut end at `SceneryArt.anchor_px`; cut to the floor, they stay in fights), growths and dead birds stand round
-  him (`growths_standing` at `standing_at`; fight decoration) and the dark closes in: hard ragged steps over floor, lip,
+  him (`growths_standing` at `standing_at`; fight decoration), each root once more farther out under a mass of its own (`outer_distance`) and the dark closes in: hard ragged steps over floor, lip,
   gates (`world/gloom.gdshaderinc`) and walls (vertex colours, a step per drawing), and round the platform the dark abyss
-  against the pale fog (`boss_void.gdshader` on a sphere, with a torn border where only sky is behind; rock and edge fog
+  against the pale fog (`boss_void.gdshader` on a sphere, ending `void_beyond` metres north of him, past his floor;
+  pale rock before it is not drawn, with a torn border where only sky is behind; rock and edge fog
   too). The fight mist and the depth fog stay pale: darkened they stand as hard boxes. Characters and decoration are
   never darkened. Beating him pulls the dark back over `lift_seconds`; a resumed room with him beaten is light at once
   (from the saved defeated list). Look at it: `dungeon_scenery_probe.gd "?part=boss"` and `"?part=biomes&level=7"`.
@@ -154,10 +158,10 @@ stored in a plan, a recipe or a save. The low walls and columns are each biome's
 
 ## Walk-in finds
 
-Gravestones and the rare ruined church (rooms 1-3), a small shrine (4-7) and a giant nest (6-7): `world/finds/*.tscn`
+The rare ruined church (sunken forest), gravestones and a small shrine (caves) and a giant nest (sunlit depths): `world/finds/*.tscn`
 (`WalkInFind` with `FindPiece` drawings and small `Solid` boxes; a piece with `casts_shadow` off adds no ground shadow,
-so a find of near pieces reads as one object), one `FindData` each in `data/dungeon/finds` (depths,
-weight, where it stands off the spot) listed in `find_library.tres` (chance, search reach, clearances). `FindPicker`
+so a find of near pieces reads as one object), one `FindData` each in `data/dungeon/finds` (`biomes`,
+weight: where a biome's weights add up to less than 1, the rest of its rooms go without, where it stands off the spot) listed in `find_library.tres` (chance, search reach, clearances). `FindPicker`
 puts at most one round a gathering spot after `RoomPlanCheck`, keeps it clear of doors, enemies, walls, the well and the
 way in and out from behind giant columns, never stands it in a shopkeeper's chamber, and drops it where it does not fit (never the seed). Cosmetic props and clusters
 keep clear of it; in a fight it leaves with the decorations and formations ignore its boxes. Walking up to one fires
@@ -210,7 +214,7 @@ biome's `FloorTileSet` (`data/dungeon/scenery/floor/tiles_{forest,caves,sunlit,b
 a room takes one group and `tiles_per_room` of its 1 m tiles; over them lie hard-edged patches of other ground (`patch_a`,
 `patch_b`: two darker or lighter earths in the forest, pale blue stone in the caves, light moss and soil in the sunlit depths), small single drawings (`overlays`, never
 two side by side) and light shafts slanting from the top left (`shaft_slant` below 0) blended over it all. Of the squares the parasite takes, `infection_share` shows
-an infected tile. With nothing drawn the floor is the flagstones.
+an infected tile (more of them towards the boss). With nothing drawn the floor is the flagstones.
 
 **Unlit, with a brightness.** Floor, gates and walls show their own colours whatever the light. What dims them is the
 biome's `floor_brightness` / `wall_brightness` times the room's (`RoomLayout`, the prologue is darker):
@@ -297,17 +301,24 @@ floor around enemies); `RoomAssembler` builds the `RoomLayout`, which `RoomWorld
 finds the plan, `RoomBuilder` assembles it, and the route sim reads the same plans. A saved run stores `library` (the sections' version): a changed library
 drops the run. Debug: the debug menu's Dungeon tab (room seed, rebuild), its bottom bar button "Skip to first generated room" (a fresh game with the intro seen, then the dungeon payload key `SceneRouter.KEY_SKIP_TO_GENERATED` starts the run past `n0_edge` in the first stitched room), the Dungeon tab's "New run at" buttons (the same with `SceneRouter.KEY_SKIP_TO_LEVEL`: a room of level 2 forest, 4 caves, 6 sunlit depths or 7 boss), `tools/rooms/shoot_room.tscn -- stitch <out_dir> <node> [seed]` (also writes `_propN.png` close-ups of the first cosmetic props).
 The final room (`n6_final`, `is_final`): the same pipeline with one more leg kind. `RoomGenerator.generate(..., final)` offers the
-boss section (`data/dungeon/sections/boss_hall_*.tscn`, role `boss` only: the final boss (the Abyss Devourer, `abyss_devourer`, same colour and actor size as the prologue's) as a `WorldEnemy` BOSS carrying its own
-encounter, the `Pentagram`, pillars) to the final node and to no other room; the way to it is a leg of connectors with a hub on it,
+boss section (`data/dungeon/sections/boss_sanctum.tscn`, role `boss` only: the final boss (the Abyss Devourer, `abyss_devourer`, same colour and actor size as the prologue's) as a `WorldEnemy` BOSS carrying its own
+encounter, the `Pentagram`) to the final node and to no other room; the way to it is a leg of connectors with a hub on it,
 at least `GenerationSettings.boss_min_depth` sections deep and hidden from the first view, and the rows of `final_scenario` rule
 the fights (the boss is one, the rest optional enemies), spots, the well (certain: 1.0) and the shape. `RoomPlanCheck` reports a boss
 section in any other room, a final room without exactly one, a boss or pentagram that is unreachable or in view, and
 `SectionLint` keeps the role exclusive (ADR `the-final-room-is-stitched-around-one-boss-section-only-the-final-node-may-hold`).
 `RoomPlan.boss_encounter` is what the route sim fights as guard 0. The final node is a SHOP node too: the final room always
-has a last shop (one of the shopkeeper's chambers) and a well besides the boss hall (`test_every_final_room_has_a_shop_a_well_and_a_boss`).
+has a last shop (one of the shopkeeper's chambers) and a well besides the boss section (`test_every_final_room_has_a_shop_a_well_and_a_boss`).
+The boss section is made by hand: a 60 m corridor running north into a round arena 28 m across (how to edit it:
+`data/dungeon/sections/README.md`). It is built first and keeps `SectionData.margin` metres to other rooms. **Round floor:** plan, fights and
+lint read the 1 m rows and wall blocks of `RoundArena` (`logic/RoundFloor` works them out); the drawn ground, lip, band, edge plants, fog
+and far wall row follow the circle (`SceneryContext.rounds`; `FloorEdgePlan.without_rows` drops the rows' own borders), and a smooth
+`RoundWall` lets the witch slide along it. `CameraPullBack` moves the exploring camera back in the arena, by where she stands.
+`BossPlaces` marks the corridor's ends and the arena; `RoomWorld.get_boss_progress()` is how far along she is, 0 to 1 (`logic/BossApproach`).
+Hand-placed decorations are `SceneryPiece`s (`scenery_piece.tscn`: a prop or a drawing, seen in the editor).
 Cosmetic props: sections hold `CosmeticSlot` markers; `CosmeticPicker` (node-free, from the room seed, after the plan passed `RoomPlanCheck`) fills them with `CosmeticProp`s of `data/dungeon/props/` (`RoomRecipe.props`, `RoomPlan.cosmetics`); `RoomAssembler._cosmetics` stands each as a billboard; never saved (ADR `cosmetic-props-dress-stitched-rooms-from-seeded-slots-after-the-plan-check`).
 Solid props (ADR `heavy-decorations-are-solid-at-the-foot-and-left-out-where-they-are-in-the-way`): `CosmeticProp.foot` is the size of the box at the foot that stops the witch and the enemies (0 = walk through: mushrooms, soul flames, hanging bones), `foot_offset` moves it under a post that is not in the middle, `blocks_sight` makes it tall enough to hide her from enemies. `SolidPropCheck` (node-free, after the picks) leaves out a solid prop that stands too near a gate, enemy, spot, well, centrepiece, pentagram, spawn or find (`clear_*` in `prop_library.tres`) or closes a way on the `WalkGrid`, never the seed; one a little too near is moved aside first. The box is a `SolidFoot` under the billboard; a hand-placed decoration gets one by hand, with its `prop` or its own `foot`. Fights ignore the boxes, and `FootPush` moves the witch and Obi out of one afterwards.
-A prop's drawing is its `CosmeticProp.art` (a `SceneryArt`, clean and infected, drawn at its own size; no art = the named box), its depths are `min_level` / `max_level`. The slot nearest each used exit takes a `lights_exits` prop (iron lantern, candle stubs) when one fits, whatever its fill chance; `light_offset` moves the glow onto a lamp that hangs beside its pole.
+A prop's drawing is its `CosmeticProp.art` (a `SceneryArt`, clean and infected, drawn at its own size; no art = the named box), the biomes it stands in are ticked in `biomes` (`DungeonBiome.Kind`; ADR `each-decoration-names-the-biomes-it-may-stand-in`; at least one, the boss room is one of its own, `RoomPlan.biome` is what the pickers compare). Two of the same prop never stand within `repeat_distance` of `prop_library.tres`: the slot takes another kind or stays empty. The slot nearest each used exit takes a `lights_exits` prop (iron lantern in the forest, candle stubs in the caves, none elsewhere) when one fits, whatever its fill chance; `light_offset` moves the glow onto a lamp that hangs beside its pole.
 
 **Drawings of things** (spots, well, the centrepieces' parts, pentagram, props, the hand-placed rocks and trees): `SceneryLook.show_on(billboard, art)` puts a `SceneryArt` on a billboard at 32 px per metre; once the room stands, `SceneryLook.dress` gives each its infection (none for a `usable` one) and the room's `wall_brightness` (props are built before the `SceneryContext` exists). A spot takes `bush_art` / `tree_art` / `barrel_art` by its kind (`block_size` stays its collision), a `Centrepiece` and the `SacrificialWell` export theirs, the `Pentagram` swaps `dormant_art` / `active_art` (white tint). A hand-placed billboard sets `texture` (for the editor) and `metadata/scenery_art`. A spent campfire shows `campfire_spent_art`; the shopkeeper (`spirit_art`) floats `SPIRIT_HEIGHT` over his own shadow, and his fan of chains (`spirit_chains_art`) is a second billboard behind him, placed along the lean and darker towards the top.
 Tests: `test_room_generator`, `test_room_plan_check`, `test_walk_grid`, `test_section_lint`, `test_section_library`,

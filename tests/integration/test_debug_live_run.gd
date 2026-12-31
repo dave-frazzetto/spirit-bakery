@@ -134,6 +134,37 @@ func test_debug_win_ends_the_live_fight_as_won_when_the_menu_closes() -> void:
 	assert_false(dungeon.get_world().get_enemies().has(enemy))
 
 
+## The final boss, won at once in phase one, stunned, with its eye out and after the eye's death: Obi is always back.
+func test_debug_win_ends_the_two_phase_boss_in_every_stage() -> void:
+	for stage: int in 4:
+		var dungeon: DungeonRun = await open_dungeon(_run_at(MapNodeData.Kind.CAMPFIRE))
+		var enemy: WorldEnemy = first_enemy(dungeon.get_world(), RoomRules.Role.OPTIONAL)
+		enemy.encounter = load("res://data/encounters/abyss_devourer.tres") as EncounterData
+		var scene: CombatScene = await start_fight(dungeon, enemy)
+		var engine: CombatEngine = scene.get_engine()
+		var body: Combatant = engine.enemies[0]
+		var obi: PlaceholderBillboard = (dungeon.get_world().get_obi() as WorldObi).get_visual()
+		var ctx := EffectContext.new(engine, engine.witch, Targeting.Rule.OPPONENT_FRONT)
+		if stage >= 1:
+			ctx.lose_health(body, body.health / 2 + 1)
+			assert_true(body.stunned)
+		if stage >= 2:
+			scene.end_turn()
+			if scene.is_animating():
+				await scene.playback_finished
+			assert_eq(engine.enemies.size(), 2)
+			assert_true(obi.is_dead(), "swallowed")
+			assert_true(scene.get_moonlight_meter().is_spend_locked())
+		if stage >= 3:
+			ctx.lose_health(engine.enemies[0], 9999)
+		LiveSession.active_fight().win()
+		EventBus.game_menu_closed.emit(true)
+		await settle_reward(dungeon)
+		assert_true(await wait_for_state(dungeon, [DungeonRun.State.EXPLORING] as Array[DungeonRun.State]), "stage %d" % stage)
+		assert_false(dungeon.get_world().get_enemies().has(enemy))
+		assert_false(obi.is_dead(), "Obi is back (stage %d)" % stage)
+
+
 func test_removing_the_room_s_enemies_opens_its_doors_without_rewards() -> void:
 	var dungeon: DungeonRun = await open_dungeon(_run_at(MapNodeData.Kind.CAMPFIRE))
 	var world: RoomWorld = dungeon.get_world()

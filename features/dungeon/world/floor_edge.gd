@@ -49,6 +49,29 @@ var _runs: Array[FloorEdgePlan.Run] = []
 var _lips: Array[PackedFloat32Array] = []
 
 
+## The arcs of round floors open to the camera.
+var _arcs: Array[_Arc] = []
+
+
+## One of them, with the lip's widths along it.
+class _Arc:
+	extends RefCounted
+	var shape: RoundFloor
+	## Radians from due south.
+	var from: float
+	var to: float
+	var widths: PackedFloat32Array
+
+	static func make(p_shape: RoundFloor, span: Vector2, lip: float, seed_value: int) -> _Arc:
+		var arc := _Arc.new()
+		arc.shape = p_shape
+		arc.from = span.x
+		arc.to = span.y
+		arc.widths = FloorEdgePlan.lip_widths((span.y - span.x) * p_shape.edge_radius(), lip,
+				hash([seed_value, roundi(span.x * 100.0), &"arc"]))
+		return arc
+
+
 ## One drawing to put down.
 class _Piece:
 	extends RefCounted
@@ -85,7 +108,7 @@ func build(context: SceneryContext) -> void:
 			gates.append(door.plug_rect())
 	var fog: EdgeFogSettings = context.biome.edge_fog
 	var fogged: bool = fog != null and fog.has_side_fog()
-	var runs: Array[FloorEdgePlan.Run] = FloorEdgePlan.runs(context.floors, gates)
+	var runs: Array[FloorEdgePlan.Run] = FloorEdgePlan.without_rows(FloorEdgePlan.runs(context.floors, gates), context.round_rows)
 	if fogged:
 		runs = runs.filter(func(run: FloorEdgePlan.Run) -> bool: return run.side == FloorEdgePlan.Edge.NEAR)
 	_runs = runs
@@ -93,6 +116,9 @@ func build(context: SceneryContext) -> void:
 		var near: bool = run.side == FloorEdgePlan.Edge.NEAR
 		_lips.append(FloorEdgePlan.lip_widths(run.to - run.from, tiles.edge_lip_near if near else tiles.edge_lip_side,
 				hash([context.seed_value, run.side, roundi(run.line * 100.0), roundi(run.from * 100.0)])))
+	for round_floor: RoundFloor in context.rounds:
+		for arc: Vector2 in round_floor.near_arcs():
+			_arcs.append(_Arc.make(round_floor, arc, tiles.edge_lip_near, context.seed_value))
 	_build_lip()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = context.seed_value
@@ -100,7 +126,8 @@ func build(context: SceneryContext) -> void:
 	if tiles.has_band():
 		var sides: Array[FloorEdgePlan.Edge] = [FloorEdgePlan.Edge.LEFT, FloorEdgePlan.Edge.RIGHT]
 		hanging.append_array(_band_pieces(context, tiles, runs,
-				FloorEdgePlan.runs(context.floors, gates, sides) if fogged else ([] as Array[FloorEdgePlan.Run])))
+				FloorEdgePlan.without_rows(FloorEdgePlan.runs(context.floors, gates, sides), context.round_rows)
+				if fogged else ([] as Array[FloorEdgePlan.Run])))
 	if not hanging.is_empty():
 		_hanging = _mesh_of("Hanging", hanging, SceneryLook.flat_material)
 		add_child(_hanging)
@@ -110,11 +137,17 @@ func build(context: SceneryContext) -> void:
 			_hanging.add_child(eyes)
 	var spots: PackedVector2Array = _rim_spots(context, tiles, runs, rng)
 	if fogged:
-		var into_fog: Array[FloorEdgePlan.Run] = FloorEdgePlan.runs(context.floors, gates,
-				[FloorEdgePlan.Edge.LEFT, FloorEdgePlan.Edge.RIGHT, FloorEdgePlan.Edge.FAR])
+		var into_fog: Array[FloorEdgePlan.Run] = FloorEdgePlan.without_rows(FloorEdgePlan.runs(context.floors, gates,
+				[FloorEdgePlan.Edge.LEFT, FloorEdgePlan.Edge.RIGHT, FloorEdgePlan.Edge.FAR]), context.round_rows)
 		spots.append_array(FloorEdgePlan.through_fog(into_fog, context.floors,
 				context.inner_walls + ClusterField.ways_and_finds(context), ClusterField.clear_circles(context),
 				fog.plant_inward, fog.plant_spacing, fog.plant_chance, rng))
+	for round_floor: RoundFloor in context.rounds:
+		for arc: Vector2 in round_floor.near_arcs():
+			spots.append_array(_arc_spots(round_floor, arc, tiles.edge_plant_spacing, tiles.edge_plant_chance, STRIP, rng))
+		if fogged:
+			spots.append_array(_arc_spots(round_floor, round_floor.fogged_arc(), fog.plant_spacing, fog.plant_chance,
+					fog.plant_inward, rng))
 	_build_strip(context, tiles, spots, rng)
 
 
@@ -127,6 +160,7 @@ func clear() -> void:
 	_lip = null
 	_runs = []
 	_lips = []
+	_arcs = []
 
 
 ## The mesh of everything hanging below the floor (null without any).
@@ -213,6 +247,21 @@ func _build_lip() -> void:
 						uvs.append(Vector2(run.line - at.x, at.y - from))
 					_:
 						uvs.append(Vector2(at.x - run.line, at.y - from))
+				widths_here.append(Vector2(wide, before))
+				colors.append(Color(after, 0.0, 0.0))
+	for arc: _Arc in _arcs:
+		var turn: float = (arc.to - arc.from) / maxi(arc.widths.size(), 1)
+		for i: int in arc.widths.size():
+			var wide: float = arc.widths[i]
+			if wide <= 0.0:
+				continue
+			var before: float = arc.widths[i - 1] if i > 0 else 0.0
+			var after: float = arc.widths[i + 1] if i + 1 < arc.widths.size() else 0.0
+			# (outwards, along the step), seen from above in the order of the straight ones: left to right, far to near.
+			for corner: Vector2 in [Vector2(0, 0), Vector2(0, 1), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(1, 0)]:
+				var at: Vector2 = arc.shape.at(arc.from + turn * (i + corner.y), -wide * corner.x)
+				points.append(Vector3(at.x, 0.0, at.y))
+				uvs.append(Vector2(wide * corner.x, FloorEdgePlan.LIP_STEP * corner.y))
 				widths_here.append(Vector2(wide, before))
 				colors.append(Color(after, 0.0, 0.0))
 	if points.is_empty():
@@ -333,7 +382,62 @@ func _band_pieces(context: SceneryContext, tiles: FloorTileSet, runs: Array[Floo
 				pieces.append(_below(foot, infection, Vector2(from, to if to == wide else to + FOOT_LAP), Vector2(top, top),
 						Vector2(tall, tall), corner))
 				from = to
+	for arc: _Arc in _arcs:
+		_arc_band(pieces, context, tiles, arc, bands, feet, rng)
 	return pieces
+
+
+## The band under a round floor's edge: the same drawings, cut into strips a few pixels wide that follow the curve.
+func _arc_band(pieces: Array[_Piece], context: SceneryContext, tiles: FloorTileSet, arc: _Arc, bands: Array[SceneryArt],
+		feet: Array[SceneryArt], rng: RandomNumberGenerator) -> void:
+	var run := FloorEdgePlan.Run.new()
+	run.side = FloorEdgePlan.Edge.NEAR
+	run.from = arc.shape.at(arc.from).x
+	run.to = arc.shape.at(arc.to).x
+	var last_band: int = -1
+	var last_foot: int = -1
+	for span: Vector2 in FloorEdgePlan.band_spans(run.from, run.to):
+		last_band = _other(bands.size(), last_band, rng)
+		last_foot = _other(feet.size(), last_foot, rng) if not feet.is_empty() else -1
+		var middle: float = (span.x + span.y) * 0.5
+		var infection: int = context.infection_at(Vector2(middle, arc.shape.near_z(middle)))
+		var wide: float = (span.y - span.x) * SceneryArt.PIXELS_PER_METRE
+		var from: float = 0.0
+		while from < wide:
+			var to: float = minf(from + FOOT_SLICE, wide)
+			var ends := Vector2(span.x + from / SceneryArt.PIXELS_PER_METRE, span.x + to / SceneryArt.PIXELS_PER_METRE)
+			var thick: float = clampf(roundf(tiles.edge_thickness * SceneryArt.PIXELS_PER_METRE * FloorEdgePlan.band_share(
+					(ends.x + ends.y) * 0.5, run, true, true, tiles.edge_band_rise, tiles.edge_band_end)), 1.0,
+					bands[last_band].pixel_size().y)
+			var corner := Vector3(span.x, 0.0, TOP_OUT)
+			_curve(pieces, _below(bands[last_band], infection, Vector2(from, to), Vector2.ZERO, Vector2(thick, thick), corner),
+					arc.shape, ends)
+			if last_foot >= 0:
+				corner.z += FOOT_BEFORE
+				var tall: float = feet[last_foot].pixel_size().y
+				_curve(pieces, _below(feet[last_foot], infection, Vector2(from, to), Vector2.ONE * (thick - FOOT_TUCK),
+						Vector2(tall, tall), corner), arc.shape, ends)
+			from = to
+
+
+## Moves the two ends of [param piece] (x from [param ends].x to .y) to the edge of [param shape].
+static func _curve(pieces: Array[_Piece], piece: _Piece, shape: RoundFloor, ends: Vector2) -> void:
+	for i: int in 4:
+		piece.corners[i].z += shape.near_z(ends.x if i in [0, 3] else ends.y)
+	pieces.append(piece)
+
+
+## Spots for plants and stones along the edge of [param shape] from [param arc].x to .y (radians), [param inward] metres
+## (least, most) onto the floor.
+static func _arc_spots(shape: RoundFloor, arc: Vector2, spacing: float, chance: float, inward: Vector2,
+		rng: RandomNumberGenerator) -> PackedVector2Array:
+	var spots := PackedVector2Array()
+	var long: float = shape.edge_radius()
+	for along: float in FloorEdgePlan.spread(arc.x * long, arc.y * long, spacing, 0.4, rng):
+		var at: Vector2 = shape.at(along / long, rng.randf_range(inward.x, inward.y))
+		if rng.randf() < chance:
+			spots.append(at)
+	return spots
 
 
 ## A part of [param art] in the band's plane, in pixels: its [param columns] (from, to), drawn from [param top] below the

@@ -80,7 +80,8 @@ directories/dtl_directory={
 "well_charity": "res://features/dialogue/timelines/well_charity.dtl",
 "well_poor": "res://features/dialogue/timelines/well_poor.dtl",
 "well_spent": "res://features/dialogue/timelines/well_spent.dtl",
-"well_thanks": "res://features/dialogue/timelines/well_thanks.dtl"
+"well_thanks": "res://features/dialogue/timelines/well_thanks.dtl",
+"witch_obi_swallowed": "res://features/dialogue/timelines/witch_obi_swallowed.dtl"
 }
 layout/style_directory={}
 layout/style_list=[]

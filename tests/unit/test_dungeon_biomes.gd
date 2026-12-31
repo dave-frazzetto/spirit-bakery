@@ -77,9 +77,11 @@ func test_the_real_biomes_are_complete_and_cover_every_level_once() -> void:
 	var biomes: Array[DungeonBiome] = _real_biomes()
 	var ids: Dictionary[StringName, bool] = {}
 	var starts: Dictionary[int, bool] = {}
+	var kinds: Dictionary[int, bool] = {}
 	var finals: int = 0
 	for biome: DungeonBiome in biomes:
 		ids[biome.id] = true
+		kinds[biome.kind] = true
 		if biome.for_final_room:
 			finals += 1
 		else:
@@ -91,11 +93,13 @@ func test_the_real_biomes_are_complete_and_cover_every_level_once() -> void:
 		assert_not_null(biome.inner_walls, "%s walls" % biome.id)
 		assert_not_null(biome.gates, "%s gates" % biome.id)
 	assert_eq(ids.size(), biomes.size(), "unique ids")
+	assert_eq(kinds.size(), DungeonBiome.Kind.size(), "each kind once, so decorations know every biome")
 	assert_eq(finals, 1, "one biome for the final room")
 	assert_true(starts.has(1), "the first level has a biome")
 	var map: DungeonMapData = MapBuilder.build(MAP_SETTINGS, 5).map
 	for node: MapNodeData in map.nodes:
 		assert_eq(DungeonBiomes.for_node(biomes, node).for_final_room, node.is_final, "%s" % node.id)
+		assert_eq(DungeonBiomes.kind_for_node(node), DungeonBiomes.for_node(biomes, node).kind, "%s: decorated for the biome it is drawn in" % node.id)
 
 
 func test_infection_follows_its_shares_and_is_stable() -> void:
@@ -119,6 +123,31 @@ func test_the_shares_rise_evenly_with_depth_and_on_towards_the_boss() -> void:
 	assert_eq(infection.shares(7, 10.0), infection.shares(7), "nothing changes at the radius")
 	assert_almost_eq(infection.shares(7, 5.0), Vector2(0.3, 0.5), Vector2.ONE * 0.001)
 	assert_almost_eq(infection.shares(7, 0.0), Vector2(0.2, 0.7), Vector2.ONE * 0.001)
+	infection.boss_full_radius = 4.0
+	assert_almost_eq(infection.shares(7, 3.9), Vector2(0.2, 0.7), Vector2.ONE * 0.001, "all of his arena")
+	assert_almost_eq(infection.closeness(7.0), 0.5, 0.001)
+
+
+func test_the_climb_to_the_boss_follows_his_corridor_only() -> void:
+	var context := SceneryContext.new()
+	context.infection = _infection()
+	context.infection.floor_beside_boss = 0.8
+	context.biome = _biome(&"boss", 1, true)
+	context.has_boss = true
+	context.approach = BossApproach.new()
+	context.approach.start = Vector2(0, 8)
+	context.approach.end = Vector2(0, 3)
+	context.approach.arena_radius = 3.0
+	assert_eq(context.boss_distance(Vector2(0, 5)), 5.0)
+	assert_eq(context.boss_distance(Vector2(6, 5)), INF, "a room beside it")
+	assert_almost_eq(context.floor_share(Vector2.ZERO, 0.1), 0.8, 0.001)
+	assert_almost_eq(context.floor_share(Vector2(6, 5), 0.1), 0.1, 0.001)
+	context.pentagram_at = Vector2(0, -2)
+	assert_eq(context.floor_share(Vector2(0, -1), 0.1), 0.0, "clean under the pentagram")
+	assert_gt(context.floor_share(Vector2(0, 2), 0.1), 0.1, "infected past it")
+	context.pentagram_at = Vector2.INF
+	context.has_boss = false
+	assert_almost_eq(context.floor_share(Vector2.ZERO, 0.1), 0.1, 0.001, "no boss, no climb")
 
 
 func test_a_drawing_only_gets_worse_with_larger_shares() -> void:

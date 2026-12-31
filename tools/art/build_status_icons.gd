@@ -43,7 +43,7 @@ func _init() -> void:
 	var icons: Dictionary = {
 		"frail": _flat_frail, "poison": _flat_poison, "sleep": _flat_sleep, "rally": _flat_rally, "recoil": _flat_recoil,
 		"tempted": _flat_sword.bind("tempted", false), "craving": _flat_sword.bind("craving", true),
-		"moonlight": _moon_orb, "haunt": _flat_haunt,
+		"moonlight": _moon_orb, "haunt": _flat_haunt, "stunned": _flat_stunned,
 	}
 	for id: String in icons:
 		var path: String = OUT_DIR + id + ".png"
@@ -82,6 +82,30 @@ func _flat_haunt() -> Image:
 	c.fill(Canvas.ellipse(Vector2(63, 80), Vector2(7.0, 9.0)), line)
 	var image: Image = c.finish()
 	Canvas.snap(image, [body, shade, line])
+	return image
+
+
+## Stunned (an intent, not a status: `data/combat/intent_icon_set.tres`): three stars circling, palette colours only.
+func _flat_stunned() -> Image:
+	var palette := ArtPalette.new()
+	var body: Color = palette.named("Moonlight yellow base")
+	var shade: Color = palette.named("Moonlight yellow shadow")
+	var ring: Color = palette.named("Witch purple light")
+	var line: Color = palette.named("Neutral dark")
+	var c := Canvas.new()
+	var orbit := PackedVector2Array()
+	for i: int in 65:
+		orbit.append(Vector2(64, 76) + Vector2(cos(TAU * i / 64.0) * 48.0, sin(TAU * i / 64.0) * 22.0))
+	for band: PackedVector2Array in Canvas.polyline_band(orbit, 13.0):
+		c.fill(band, line)
+	for band: PackedVector2Array in Canvas.polyline_band(orbit, 6.0):
+		c.fill(band, ring)
+	for spec: Vector3 in [Vector3(66, 42, 34), Vector3(28, 86, 25), Vector3(98, 88, 25)]:
+		var at := Vector2(spec.x, spec.y)
+		c.fill(Canvas.star(at, spec.z, spec.z * 0.48), shade, 5.0, line)
+		c.fill_clip(Canvas.star(at - Vector2(3, 3), spec.z, spec.z * 0.48), body, Canvas.star(at, spec.z, spec.z * 0.48))
+	var image: Image = c.finish()
+	Canvas.snap(image, [body, shade, ring, line])
 	return image
 
 

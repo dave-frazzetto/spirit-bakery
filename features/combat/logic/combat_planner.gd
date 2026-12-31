@@ -184,7 +184,7 @@ func _key(s: CombatEngine) -> String:
 	for e: Combatant in s.enemies:
 		# Statuses (sleep, tempt, frail), attack bonus, shield charges, phase and intent are part of the state: a play
 		# that only sleeps or tempts an enemy (or spends a shield charge) must not be merged with one that does not.
-		parts.append("%d/%d/p%d/a%d/b%d/s%d/%s" % [e.health, e.block, e.phase, e.action_index, e.attack_bonus,
+		parts.append("%d/%d/p%d%s/a%d/b%d/s%d/%s" % [e.health, e.block, e.phase, "z" if e.stunned else "", e.action_index, e.attack_bonus,
 				e.shield_charges, _statuses_key(e)])
 	for entry: SequenceEntry in s.sequence.entries:
 		# The chain cost decides what links next; times_resolved matters for Ethereal cards (resolved once), the gate
@@ -218,7 +218,7 @@ func _evaluate(state: CombatEngine) -> float:
 	for foe: Combatant in sim.enemies + sim.fallen:
 		top_rate = maxf(top_rate, attack_rate(foe))
 	for foe: Combatant in sim.enemies:
-		score -= w_enemy_health * _threat_weight(foe, top_rate) * (foe.health + foe.block + w_shield_hp * foe.shield_charges)
+		score -= w_enemy_health * _threat_weight(foe, top_rate) * (foe.health + foe.pending_health() + foe.block + w_shield_hp * foe.shield_charges)
 		# Haunt still to come counts for part of what it will take (0 without Haunt).
 		score += w_haunt * w_enemy_health * _threat_weight(foe, top_rate) * HauntStatus.pending_on(foe)
 		var next_damage: int = sim.intent_damage(foe) + sim.intent_poison(foe)

@@ -16,8 +16,12 @@ extends Resource
 ## The shares right beside the boss. Together at most 1, and neither smaller than on the last level.
 @export_range(0.0, 1.0, 0.01) var light_beside_boss: float = 0.0
 @export_range(0.0, 1.0, 0.01) var heavy_beside_boss: float = 0.0
-## How far from the boss, in metres, the climb begins.
-@export_range(0.5, 80.0, 0.5) var boss_radius: float = 10.0
+## Share of the floor's squares taken by the parasite that show it there; elsewhere it is the tiles' own
+## ([member FloorTileSet.infection_share]).
+@export_range(0.0, 1.0, 0.01) var floor_beside_boss: float = 0.0
+## How far from the boss, in metres, the climb begins, and how far from him it is over (his whole arena).
+@export_range(0.5, 120.0, 0.5) var boss_radius: float = 10.0
+@export_range(0.0, 60.0, 0.5) var boss_full_radius: float = 0.0
 
 
 ## The light (x) and heavy (y) share on map level [param level], [param boss_distance] metres from the boss (INF: no
@@ -27,5 +31,9 @@ func shares(level: int, boss_distance: float = INF) -> Vector2:
 	if last_level > first_level:
 		depth = clampf(float(level - first_level) / (last_level - first_level), 0.0, 1.0)
 	var at_depth := Vector2(lerpf(light.x, light.y, depth), lerpf(heavy.x, heavy.y, depth))
-	var closeness: float = clampf(1.0 - boss_distance / boss_radius, 0.0, 1.0)
-	return at_depth.lerp(Vector2(light_beside_boss, heavy_beside_boss), closeness)
+	return at_depth.lerp(Vector2(light_beside_boss, heavy_beside_boss), closeness(boss_distance))
+
+
+## How far the climb has got [param boss_distance] metres from the boss: 0 where it begins and farther out, 1 beside him.
+func closeness(boss_distance: float) -> float:
+	return clampf((boss_radius - boss_distance) / maxf(boss_radius - boss_full_radius, 0.01), 0.0, 1.0)

@@ -36,6 +36,10 @@ const MOONLIGHT_REVEALED := &"moonlight_revealed"
 ## after [constant SEQUENCE_LINKED] when the same play also linked. Fired by the combat scene only when its payload
 ## carries a story context and the meter is shown. Context: the host's story context.
 const MOONLIGHT_SPENT := &"moonlight_spent"
+## An enemy swallowed the familiar (the Abyss Devourer's phase two), after the enemy turn's playback. Until it is free
+## [constant SEQUENCE_LINKED] and [constant MOONLIGHT_SPENT] are not fired: it is not there to explain anything. Fired by
+## the combat scene only when its payload carries a story context. Context: the host's story context.
+const FAMILIAR_SWALLOWED := &"familiar_swallowed"
 ## The witch rested at a campfire (after the heal). Fired by the campfire perk. Context: run_mode, node_id.
 const CAMPFIRE_RESTED := &"campfire_rested"
 ## The bone shop opened on a node. Fired by the shop perk. Context: run_mode, node_id.
@@ -69,6 +73,7 @@ const ALL: Array[StringName] = [
 	SEQUENCE_LINKED,
 	MOONLIGHT_REVEALED,
 	MOONLIGHT_SPENT,
+	FAMILIAR_SWALLOWED,
 	CAMPFIRE_RESTED,
 	SHOP_OPENED,
 	BAKERY_ENTERED,

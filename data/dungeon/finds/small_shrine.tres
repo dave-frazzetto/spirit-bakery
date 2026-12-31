@@ -7,7 +7,6 @@
 script = ExtResource("1")
 id = &"shrine"
 scene = ExtResource("2")
-min_level = 4
-max_level = 7
+biomes = 2
 weight = 1
 offsets = Array[Vector2]([Vector2(0, 0), Vector2(-4.2, 0)])

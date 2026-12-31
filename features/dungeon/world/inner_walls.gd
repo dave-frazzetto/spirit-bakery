@@ -71,7 +71,8 @@ func _init() -> void:
 func build(walls: Array[Rect2], art: InnerWallSet, seed_value: int, far: Array[Rect2] = [],
 		context: SceneryContext = null, tall_round: Array[Vector2] = []) -> void:
 	clear()
-	if art == null or not art.is_complete() or (walls.is_empty() and far.is_empty()):
+	var rounds: Array[RoundFloor] = context.rounds if context != null else ([] as Array[RoundFloor])
+	if art == null or not art.is_complete() or (walls.is_empty() and far.is_empty() and rounds.is_empty()):
 		return
 	_set = art
 	_seed = seed_value
@@ -81,6 +82,8 @@ func build(walls: Array[Rect2], art: InnerWallSet, seed_value: int, far: Array[R
 	var far_pieces: Array[_Piece] = []
 	for run: InnerWallPlan.Run in plan.far_runs:
 		far_pieces.append_array(_run_pieces(run))
+	for round_floor: RoundFloor in rounds:
+		far_pieces.append_array(_arc_pieces(round_floor))
 	var chunks: Array[Array] = []
 	for run: InnerWallPlan.Run in plan.runs:
 		_chunk(chunks, _run_pieces(run), func(piece: _Piece) -> float: return piece.at.x)
@@ -230,6 +233,24 @@ func _run_pieces(run: InnerWallPlan.Run) -> Array[_Piece]:
 		elif placed.kind == InnerWallPlan.Placed.Kind.NARROW:
 			art = _set.low_walls_narrow[placed.index]
 		pieces.append(_wall_piece(art, placed.x, run.z))
+		pieces[-1].at.z += DEPTH_STEP * (pieces.size() % 2)
+	return pieces
+
+
+## The far row of a round floor, along its edge.
+func _arc_pieces(round_floor: RoundFloor) -> Array[_Piece]:
+	var step: float = INF
+	for art: SceneryArt in _set.low_walls:
+		step = minf(step, art.size_metres().x - _set.piece_overlap)
+	var pieces: Array[_Piece] = []
+	var last: int = -1
+	for place: Vector3 in round_floor.far_places(maxf(step, 0.5)):
+		var list: Array[SceneryArt] = _set.low_walls if place.z > 0.5 else _set.low_walls_narrow
+		var index: int = posmod(hash([_seed, roundi(place.x * 100.0), roundi(place.y * 100.0), "arc"]), list.size())
+		if index == last:
+			index = (index + 1) % list.size()
+		last = index
+		pieces.append(_wall_piece(list[index], place.x, place.y))
 		pieces[-1].at.z += DEPTH_STEP * (pieces.size() % 2)
 	return pieces
 

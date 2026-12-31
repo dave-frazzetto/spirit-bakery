@@ -52,7 +52,8 @@ One piece, `GlowSprite` (`core/world`), with its look in a `GlowLook` resource (
   | red | nothing on the platform; the guarded pentagram is drawn dark red without a glow |
 
   **A decoration glows only when it is a real flame or lamp:** lanterns, candles, soul flames. Anything else that glows looks
-  as if the witch could use it. So the glow mushrooms lost their halo, pool and light (2026-12-30); their drawing stays.
+  as if the witch could use it. So the glow mushrooms lost their halo, pool and light (2026-12-30); their drawing stays, and
+  since 2026-12-31 they are called plain `mushrooms`.
 
   A spent campfire or cauldron goes out. Every lamp glows, also past the cap on lights.
 - **Pools.** The floor is unlit, so no lamp lights it twice: `GlowLook.show_pool` is on for every lamp, the campfire, the

@@ -149,7 +149,8 @@ static func build(real: CombatEngine, sim: CombatEngine, hand_index: int, target
 			CombatEvent.Type.GATE_RESOLVED:
 				if event.entry != null and event.entry == played_entry:
 					preview.gate_state = SequenceEntry.GATE_LIT if event.text == "lit" else SequenceEntry.GATE_UNLIT
-					if preview.gate_state == SequenceEntry.GATE_UNLIT and preview.moonlight_needed == 0:
+					if preview.gate_state == SequenceEntry.GATE_UNLIT and preview.moonlight_needed == 0 \
+							and not real.familiar_swallowed():
 						preview.moonlight_needed = event.amount
 			CombatEvent.Type.DAMAGE:
 				if on_witch:

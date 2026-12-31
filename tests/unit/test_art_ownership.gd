@@ -92,6 +92,18 @@ func test_a_path_that_is_spelled_otherwise_is_the_same_file_or_refused() -> void
 	DirAccess.remove_absolute(DIR + "/alias")
 
 
+func test_a_renamed_drawing_stays_whose_it_is() -> void:
+	assert_eq(_install("props/old.png", "claude"), 0)
+	assert_eq(_art().move(DIR + "/art/props/old.png", DIR + "/art/props/new.png"), PackedStringArray())
+	assert_eq(_art().owner_of("props/new.png"), Ownership.Owner.CLAUDE)
+	assert_eq(_art().gone(), PackedStringArray(), "the old name is off the list")
+	_write("props/theirs.png", "owner")
+	assert_eq(_art().move(DIR + "/art/props/theirs.png", DIR + "/art/props/moved.png"), PackedStringArray())
+	assert_eq(_art().owner_of("props/moved.png"), Ownership.Owner.OWNER)
+	assert_eq(_read("props/moved.png"), "owner")
+	assert_eq(_art().move(DIR + "/art/props/new.png", DIR + "/art/props/moved.png").size(), 1, "never over another drawing")
+
+
 func test_an_unlisted_file_that_exists_is_the_owners() -> void:
 	_write("props/a.png", "owner, never committed")
 	assert_eq(_art().owner_of("props/a.png"), Ownership.Owner.OWNER)

@@ -9,7 +9,7 @@ func pay(engine: CombatEngine, entry: SequenceEntry) -> bool:
 
 
 func would_pay(info: Dictionary) -> bool:
-	return int(info.get("fear", 0)) >= cost
+	return not info.get("spend_locked", false) and int(info.get("fear", 0)) >= cost
 
 
 func clause_prefix() -> String:

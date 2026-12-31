@@ -74,7 +74,6 @@ class Section:
         self.things = []    # (x, z) of everything a cosmetic slot must keep clear of
         self.cosmetics = [] # (x, z, placement, max_size, fill_chance)
         self.keep_ring_free = False  # props only by the walls and not beside a pillar (a way leads round the pillars)
-        self.boss_hall = False  # holds the boss (with its own encounter) and the pentagram
 
     # --- geometry ---------------------------------------------------------------------------------------
     def socket(self, d, offset=0, width=6):
@@ -156,23 +155,11 @@ class Section:
         self.things.append((x, z))
         self.nodes.append('[node name="Spawn" type="Marker3D" parent="."]\ntransform = %s\n' % xf(x, z))
 
-    def boss(self, x, z, body=(5, 2, 1.6)):
-        """The final room's boss: it carries its own fight (the Abyss Devourer), so the generator never picks one."""
-        self.boss_hall = True
-        self.things.append((x, z))
-        self.nodes.append('[node name="Boss" parent="." instance=ExtResource("en")]\ntransform = %s\nencounter = ExtResource("devourer")\nrole = 2\nbody_size = Vector3(%s, %s, %s)\nactor_size = Vector2(2.074, 2.37)\n'
-                          % (xf(x, z), fmt(body[0]), fmt(body[1]), fmt(body[2])))
-
     def miniboss(self, x, z, body=(6.5, 2, 1.6)):
         """The den's hard extra fight: the generator gives it an encounter from the ramp (as_miniboss)."""
         self.things.append((x, z))
         self.nodes.append('[node name="Miniboss" parent="." instance=ExtResource("en")]\ntransform = %s\nencounter = ExtResource("e_default")\nrole = 3\nbody_size = Vector3(%s, %s, %s)\n'
                           % (xf(x, z), fmt(body[0]), fmt(body[1]), fmt(body[2])))
-
-    def pentagram(self, x, z):
-        self.boss_hall = True
-        self.things.append((x, z))
-        self.nodes.append('[node name="Pentagram" parent="." instance=ExtResource("pg")]\ntransform = %s\n' % xf(x, z))
 
     def feature(self, x, z):
         self.things.append((x, z))
@@ -254,9 +241,6 @@ class Section:
                ("Script", "res://features/dungeon/world/feature_spot.gd", "fs"),
                ("Script", "res://features/dungeon/world/cosmetic_slot.gd", "cs"),
                ("Resource", "res://data/encounters/%s.tres" % DEFAULT_ENCOUNTER, "e_default")]
-        if self.boss_hall:
-            ext.append(("PackedScene", "res://features/dungeon/world/pentagram.tscn", "pg"))
-            ext.append(("Resource", "res://data/encounters/abyss_devourer.tres", "devourer"))
         out = ["[gd_scene format=3]", ""]
         for kind, path, ident in ext:
             out.append('[ext_resource type="%s" path="%s" id="%s"]' % (kind, path, ident))
@@ -473,30 +457,6 @@ def build_shop_chambers():
                ingredients=["ghostwheat", "deep_cave_bat_wings"])
 
 
-def build_boss_halls():
-    """The throne dais of the old final room, cut out as a section (ADR the-final-room-is-stitched-around-one-boss-section):
-    a 24 x 14 hall entered through one 6 m socket in a long wall, the Abyss Devourer standing between the way in and the
-    pentagram, four pillars and a barrel. Its role is `boss` ONLY: the generator offers it to the final room and to
-    nothing else. One scene per side the socket faces (sections are never rotated)."""
-    for sock in (N, E, S, W):
-        far = OPP[sock]
-        horizontal = sock in (E, W)
-        w, d = (14, 24) if horizontal else (24, 14)
-        s = add(Section("boss_hall_%s" % DIR_NAME[far].lower(), w, d, ["boss"], tags=["hall"], weight=1.0))
-        s.socket(sock)
-        away = {N: (0, 1), S: (0, -1), E: (-1, 0), W: (1, 0)}[sock]   # from the socket towards the far end
-        side = (1, 0) if not horizontal else (0, 1)                     # across the hall
-
-        def at(across, along):
-            return (side[0] * across + away[0] * along, side[1] * across + away[1] * along)
-        # (across, along) with `along` measured from the middle of the hall towards the far wall
-        s.pentagram(*at(0, 3.5))
-        s.boss(*at(0, -0.5))
-        for across, along in ((-9, 5), (9, 5), (-5, -4), (5, -4)):
-            s.pillar(*at(across, along), 1.5)
-        s.spot("barrel", *at(-10, -5))
-
-
 def build_miniboss_dens():
     """The den of a miniboss room: an 18 x 12 hall entered through one 6 m socket in a long wall, the hard extra fight
     standing in its middle, four pillars and a barrel. Its role is `miniboss` ONLY: the generator offers it to miniboss
@@ -562,7 +522,6 @@ def write_recipes():
 if __name__ == "__main__":
     build_sections()
     build_shop_chambers()
-    build_boss_halls()
     build_miniboss_dens()
     if len(sys.argv) == 3 and sys.argv[1] == "--only":
         write_only(sys.argv[2])

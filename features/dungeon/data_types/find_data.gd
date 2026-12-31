@@ -8,10 +8,10 @@ extends Resource
 @export var id: StringName
 ## A [WalkInFind] scene, authored with the gathering spot it stands round at its origin.
 @export var scene: PackedScene
-## The dungeon depths it may appear in (the map node's level).
-@export_range(1, 99) var min_level: int = 1
-@export_range(1, 99) var max_level: int = 99
-## How likely it is next to the other finds of its depth (relative): the rare one has the smallest.
+## The biomes it may stand in ([enum DungeonBiome.Kind]); tick at least one. The boss room never has a find.
+@export_flags("Sunken forest:1", "Caves:2", "Sunlit depths:4") var biomes: int = 0
+## How likely it is next to the other finds of its biome: the rare one has the smallest. Where the weights of a biome
+## add up to less than 1, the rest of its rooms go without (0.35 alone = 35% of the rooms that try).
 @export_range(0.0, 10.0, 0.05) var weight: float = 1.0
 ## Where the scene's origin is meant to stand, in metres off the gathering spot (x east, y south). Tried in order, then
 ## the places round each ([member FindLibrary.search], nearest first) until one fits.
@@ -43,8 +43,8 @@ func places(search: float, step: float) -> Array[Vector2]:
 	return out
 
 
-func fits_level(level: int) -> bool:
-	return level >= min_level and level <= max_level
+func fits_biome(biome: DungeonBiome.Kind) -> bool:
+	return (biomes & biome) != 0
 
 
 ## The floor under each of its drawings (x, z; relative to the origin).
