@@ -131,6 +131,8 @@ var spend_preview: int = -1:
 var _face: ShaderMaterial
 ## The spell page look of the card's school, null for the older face.
 var _page: CardPageLook
+## The page shows the short wording of the rules text.
+var _shortened: bool = false
 ## The panel's own style box: only the content margins.
 var _frame: StyleBoxEmpty
 ## How hovered the face looks (0..1), easing toward [member _hovered]; the pointer in UV over the card.
@@ -244,6 +246,9 @@ func _show_tooltip() -> void:
 	if _tooltip == null:
 		_tooltip = TOOLTIP_SCENE.instantiate() as KeywordTooltip
 		add_child(_tooltip)
+	var full_text: KeywordEntry = full_text_entry()
+	if full_text != null:
+		entries.push_front(full_text)
 	_tooltip.show_entries(entries, self, card if _page != null else null)
 
 
@@ -323,6 +328,7 @@ func _refresh() -> void:
 	_name_label.text = card.display_name
 	_fit_name()
 	_refresh_cost()
+	_shortened = false
 	_rules_label.text = _rules_bbcode()
 	if _page != null:
 		_fit_page_rules()
@@ -338,10 +344,12 @@ func _refresh() -> void:
 ## ("(moon)2: Draw 2 cards"), and is moon blue; with a fight's live numbers it is lit when the Moonlight meter can pay
 ## it now and grey when it cannot (PRD moonlight-currency FR-16); while the card is held over the column
 ## ([member spend_preview]) it follows the play preview instead. A card with its own rules text
-## is drawn as written.
-func _rules_bbcode() -> String:
+## is drawn as written. [param short]: in the shorter wording of the page ([CardShortWording]).
+func _rules_bbcode(short: bool = false) -> String:
 	var live: bool = not live_info.is_empty()
 	var pieces: PackedStringArray = []
+	var keyword_line: bool = false
+	var first_is_clause: bool = false
 	if not card.rules_text.is_empty():
 		pieces.append(_bb_escape(card.get_live_rules_text(live_info) if live else card.get_rules_text()))
 	else:
@@ -351,20 +359,26 @@ func _rules_bbcode() -> String:
 		var keywords: PackedStringArray = []
 		for part: Dictionary in card.rules_parts(live_info, live):
 			if keywords.size() < keyword_count and not part["clause"]:
-				keywords.append(_bb_escape(part["text"]))
+				keywords.append(_bb_escape(_worded(part["text"], short)))
 				if keywords.size() == keyword_count:
-					pieces.append(", ".join(keywords))
+					# The short wording may drop a keyword the card shows elsewhere (the cost in the gem).
+					var shown: PackedStringArray = Array(keywords).filter(func(word: String) -> bool: return word != "")
+					if not shown.is_empty():
+						pieces.append(", ".join(shown))
+						keyword_line = true
 				continue
 			if not part["clause"]:
-				pieces.append(_bb_escape(_capitalized(part["text"])))
+				pieces.append(_bb_escape(_worded(part["text"], short)))
 				continue
+			if pieces.size() == 1:
+				first_is_clause = true
 			# Held over the column, the play preview decides; otherwise the meter as it is now.
 			var lit: bool = spend_preview == 1 if spend_preview >= 0 else (part["lit"] or not live)
 			var tint: Color = spend_lit_color if lit else spend_grey_color
 			if _page != null:
 				tint = _page.spend_lit_color if lit else _page.spend_unlit_color
 			var items: PackedStringArray = part.get("items", PackedStringArray())
-			var first: String = _bb_escape(_capitalized(items[0])) if not items.is_empty() else ""
+			var first: String = _bb_escape(_worded(items[0], short)) if not items.is_empty() else ""
 			var glyph: String = _fear_glyph_bbcode(lit) if part.get("fear", false) else _moon_glyph_bbcode(lit)
 			# On a spell page a clause that can be paid is bold too: never told by colour alone.
 			var line: String = "[color=#%s]%%s[/color]" % tint.to_html(false)
@@ -372,8 +386,29 @@ func _rules_bbcode() -> String:
 				line = "[b]%s[/b]" % line
 			pieces.append(glyph + line % ("%d:%s" % [part["cost"], " " + first if first != "" else ""]))
 			for i: int in range(1, items.size()):
-				pieces.append(line % _bb_escape(_capitalized(items[i])))
-	return "[center]%s[/center]" % "\n".join(pieces)
+				pieces.append(line % _bb_escape(_worded(items[i], short)))
+	# The short wording puts the keywords in front of the first sentence instead of on a line of their own.
+	var first_line: String = ""
+	if short and keyword_line and pieces.size() > 1 and not first_is_clause:
+		first_line = pieces[0] + ". "
+		pieces.remove_at(0)
+	return "[center]%s[/center]" % (first_line + "\n".join(pieces))
+
+
+## A sentence of the rules text as the card writes it.
+func _worded(text: String, short: bool) -> String:
+	var line: String = _capitalized(text)
+	return _capitalized(_page.short_wording.shorten(line, card.sweep)) if short else line
+
+
+## The full rules text as a tooltip entry when the card shows a shorter one, else null.
+func full_text_entry() -> KeywordEntry:
+	if not _shortened:
+		return null
+	var entry := KeywordEntry.new()
+	entry.keyword = "Full text"
+	entry.description = (card.get_rules_text() if live_info.is_empty() else card.get_live_rules_text(live_info)) + "."
+	return entry
 
 
 static func _capitalized(text: String) -> String:
@@ -478,17 +513,36 @@ func _name_width() -> float:
 	return SIZE.x - 2.0 * CONTENT_MARGIN - _cost_label.custom_minimum_size.x
 
 
-## The rules text of a spell page: the normal size, or smaller step by step until it fits its place.
+## The rules text of a spell page: the full text at the normal size when it fits. Else a cauldron card gets smaller
+## letters first and the short wording only when that is not enough; any other card the short wording first.
 func _fit_page_rules() -> void:
+	_shortened = false
+	var normal: int = TextStyle.px(TextStyle.Role.SMALL)
+	var merged: bool = card != null and card.merged_from.size() == 2
+	if _shrink_page_rules(normal, _page.smallest_rules if merged else normal):
+		return
+	if card != null and _page.short_wording != null and card.rules_text.is_empty():
+		var full: String = _rules_label.text
+		var short: String = _rules_bbcode(true)
+		if short != full:
+			_shortened = true
+			_rules_label.text = short
+	_shrink_page_rules(normal, _page.smallest_rules)
+
+
+## Sets the largest size from [param px] down to [param smallest] at which the rules fit; false when none does.
+func _shrink_page_rules(px: int, smallest: int) -> bool:
 	var font: Font = _rules_label.get_theme_font(&"normal_font")
-	var px: int = TextStyle.px(TextStyle.Role.SMALL)
 	while true:
 		for item: StringName in [&"normal_font_size", &"bold_font_size"]:
 			_rules_label.add_theme_font_size_override(item, px)
 		_rules_label.add_theme_constant_override(&"line_separation", roundi(px * PAGE_LINE - font.get_height(px)))
-		if px <= _page.smallest_rules or _rules_label.get_content_height() <= _rules_label.size.y:
-			return
+		if _rules_label.get_content_height() <= _rules_label.size.y:
+			return true
+		if px <= smallest:
+			return false
 		px -= 1
+	return false
 
 
 ## The name of a spell page: one line, smaller if needed, then two lines.

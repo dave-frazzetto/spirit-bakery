@@ -19,8 +19,8 @@
 &"portraits": {
 "default": {
 "export_overrides": {
-"color": "Color(0.86, 0.82, 0.78, 1)",
-"label_text": "\"Blind Spirit\""
+"pixel_scale": "8",
+"texture": "Resource(\"res://assets/art/characters/blind_spirit/portraits/blind_spirit_face_calm.png\")"
 },
 "mirror": false,
 "offset": Vector2(0, 0),

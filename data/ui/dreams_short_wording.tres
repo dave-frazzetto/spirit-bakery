@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="CardShortWording" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/card_short_wording.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+phrases = Dictionary[String, String]({
+"^Previous \\+ 1$": "",
+"per card in the sequence": "per sequence card",
+"\\. With (\\d+)\\+ cards in the sequence, gain (\\d+) instead": ", or $2 with $1+ sequence cards",
+"\\. With (\\d+)\\+ block, gain (\\d+) instead": ", or $2 with $1+ block",
+"\\. At half health or less, gain (\\d+) instead": ", or $1 at half health or less",
+"The previous card in the sequence": "The previous card",
+"Tempted enemies gain (\\d+) Craving per sequence card": "+$1 Craving per card if Tempted",
+"Tempted enemies gain (\\d+) Craving": "+$1 Craving if Tempted",
+"If the enemy's attack is (\\d+) or less, Tempt the enemy": "Tempt the enemy if its attack is $1 or less",
+"It uses its next action on a random enemy, once per sequence card": "Its next move hits a random enemy per card",
+"twice your block as damage": "2x your block",
+"Lose all your block": "Lose your block",
+"[Kk]eep your block": "Keep block",
+"\\(position \\+ 1\\) times": "position + 1 times",
+"other card in your hand": "other hand card",
+"If it defeats an enemy": "On defeat",
+"If an enemy is Tempted": "Enemy Tempted",
+"Your next card costs": "Next card costs",
+"the enemy's current HP": "the enemy's HP",
+"shield charges": "shields",
+"to every enemy": "to all",
+"^Deal (\\d+ damage per)": "$1",
+"^\\+(\\d+) per sequence card": "+$1 per card",
+"after each time this card resolves this turn": "after each resolve"
+})
+sweep_phrases = Dictionary[String, String]({
+" to every enemy": "",
+"Tempt every enemy": "Tempt all enemies"
+})

@@ -44,6 +44,26 @@ func test_the_face_follows_the_school() -> void:
 	assert_eq((view.get_node("%NameLabel") as Label).text, "Plain")
 
 
+## A normal card says a long text shorter and shows the full one in its tooltip; the card never grows.
+func test_a_long_text_gets_the_short_wording_and_a_full_text_entry() -> void:
+	var view: CardView = _view(_dreams([K.dmg(3)]))
+	assert_null(view.full_text_entry(), "a text that fits is the full text")
+	var wording := CardShortWording.new()
+	wording.phrases = {"Deal (\\d+) damage": "$1"} as Dictionary[String, String]
+	assert_eq(wording.shorten("Deal 12 damage to every enemy", false), "12 to every enemy")
+	wording.sweep_phrases = {" to every enemy": ""} as Dictionary[String, String]
+	assert_eq(wording.shorten("Deal 12 damage to every enemy", true), "12")
+	var effects: Array[CardEffect] = []
+	for i: int in 9:
+		effects.append(K.dmg(i + 1))
+	var long_card: CardData = _dreams(effects)
+	long_card.sweep = true
+	view.card = long_card
+	assert_not_null(view.full_text_entry())
+	assert_string_contains(view.full_text_entry().description, long_card.get_rules_text())
+	assert_eq(view.get_combined_minimum_size(), CardView.SIZE)
+
+
 ## A long text gets smaller; the card and its text panel keep their size.
 func test_a_long_text_shrinks_and_the_card_does_not_grow() -> void:
 	var card: CardData = _dreams([K.dmg(3)])
