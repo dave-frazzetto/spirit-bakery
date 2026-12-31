@@ -18,3 +18,4 @@ Rules for every feature are in [CLAUDE.md](../../CLAUDE.md), the shared loop in 
 - The witch has six 64x80 expressions in `assets/art/characters/witch/portraits/`, drawn at 8x.
 - They are the portraits neutral, happy, surprised, angry, sad and smug of `witch` and `witch_early`.
 - The timelines name the portrait per line, as in `witch (sad): ...`.
+- The shopkeeper (`blind_spirit`) has one 64x80 portrait, `default`, also at 8x: `assets/art/characters/blind_spirit/portraits/`.
