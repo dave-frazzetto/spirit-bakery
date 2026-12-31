@@ -48,12 +48,15 @@ static func show_on(billboard: PlaceholderBillboard, art: SceneryArt) -> void:
 
 
 ## Gives every prop under [param node] that shows a [SceneryArt] (built parts too) its share of the parasite at the
-## place it stands and the room's brightness. Run once the room stands: props are built before its context exists.
+## place it stands (a [SceneryPiece] may name its own) and the room's brightness. Run once the room stands:
+## props are built before its context exists.
 static func dress(node: Node, context: SceneryContext) -> void:
 	var billboard := node as PlaceholderBillboard
 	if billboard != null and billboard.has_meta(ART_META):
 		var at: Vector3 = billboard.global_position
-		billboard.set_meta(INFECTION_META, context.infection_at(Vector2(at.x, at.z)))
+		var infection: int = context.infection_at(Vector2(at.x, at.z))
+		var by_hand := billboard as SceneryPiece
+		billboard.set_meta(INFECTION_META, by_hand.infection_or(infection) if by_hand != null else infection)
 		billboard.set_brightness(context.wall_brightness())
 		show_on(billboard, billboard.get_meta(ART_META) as SceneryArt)
 	for child: Node in node.get_children(true):

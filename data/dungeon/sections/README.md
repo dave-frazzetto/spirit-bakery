@@ -61,13 +61,20 @@ To start from a section, copy its scene.
 | `Arena` | the round floor (`round_arena.tscn`); do not edit its rows and blocks, `tools/rooms/build_round_arena.gd` writes them |
 | `Places` | the corridor's start and end, the arena's middle, the `Pentagram` and the `Boss`: move them here |
 | `CameraPullBack` | how far the camera moves back in the arena, and where that begins |
-| `Decorations` | your decorations, in `Corridor` and `Arena` |
+| `Decorations` | the decorations, by place: `CorridorStart`, `CorridorMiddle`, `CorridorEnd`, `ArenaNorth` (the far side), `ArenaWest`, `ArenaEast`, `ArenaSouth` |
 
-**To add a decoration:** drag `features/dungeon/world/scenery_piece.tscn` into `Decorations/Corridor` or `Decorations/Arena`, move it
+**To add a decoration:** drag `features/dungeon/world/scenery_piece.tscn` into a folder of `Decorations`, move it
 (y stays 0) and pick a `Prop` from `data/dungeon/props/` (brings its glow, light and solid foot) or an `Art` from
-`data/dungeon/scenery/` (only the drawing). You see it in the editor. The game adds its shadow and its share of the parasite, more
-the nearer it is to the boss, and takes it away in fights. Keep the middle of the corridor (2 m) and the ground round boss and
-pentagram (3 m) free of solid ones. Lay no stone or prop with a solid foot across the way: nothing checks the hand-placed ones.
+`data/dungeon/scenery/` (only the drawing). You see it in the editor. `Parasite` picks the clean, the light or the
+heavy version; `By Place` leaves it to the room, more often red the nearer it is to the boss. The game adds the shadow and takes the
+piece away in fights. Move, copy or delete whatever is there: it is a first version. The linter warns (yellow triangle on the root, and
+`test_section_library`) when solid ones leave no way 2 m wide, or stand within 1 m of the boss or the pentagram; the test also keeps
+the places of the boss fight free.
+
+What the first version keeps to: calm at the start (lantern, white flowers, snail shell), then bones, then more growths and eyes towards
+the arena, irregular on both sides, about 3 m of the way free; in the arena groups along the edge with gaps, the tall hanging bones on
+the far side, only low pieces near the camera. `BossGloom` adds its own growths and dead birds round the boss (`standing_at` in
+`data/dungeon/biomes/boss_room.tres`): leave those spots free. Each piece costs 2 draw calls, 3 with an eye.
 
 Grass, edge plants, floor squares, fog and the far wall row still come by themselves. Only a change of floors, walls, the socket or
 the boss needs a higher `version` in the library; decorations do not. `margin` in the section's `data` keeps other rooms away.

@@ -40,6 +40,8 @@ resumed room is rebuilt from one seed with a single try.
 - **Fights ignore the boxes,** like a walk-in find's: the prop is gone for the fight, formations are what they were without
   it, and whoever stands in a box when the fight ends is moved to the nearest free ground (`FootPush`).
 - **Hand-placed props** of the abyss edge and the prologue carry the same node; their rocks and dead trees are solid too.
+  In a section they are never left out by themselves: `SectionLint` reports solid ones (`SectionInfo.solids`) that leave no way of 2 m or
+  stand within 1 m of the boss or the pentagram, and a test keeps the places of the boss fight free.
 
 ## Consequences
 
