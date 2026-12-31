@@ -1,5 +1,5 @@
 extends "res://tools/art/scenery/scenery_builder.gd"
-## The pieces every biome shares: ground shadows, offerings and lights, gathering spots, the sacrificial well, the perk
+## The pieces that carry no biome in their name: ground shadows, offerings and lights, gathering spots, the sacrificial well, the perk
 ## rooms' centrepieces, and the shop's spirit with his chains. Also draws the parasite over the installed bone pile, which stays as it is.
 ##   $GODOT --headless --path . -s tools/art/scenery/shared.gd -- <folder> [part of a name]
 
@@ -20,7 +20,7 @@ func _draw_all() -> void:
 	piece("props/parasite_eye", Vector2i(51, 51), _eye_sheet, false)
 	piece("props/offering_bowl", Vector2i(24, 16), _offering_bowl, true, _small())
 	piece("props/soul_flames", Vector2i(13, 19), _soul_flames, false)
-	piece("props/glow_mushrooms", Vector2i(23, 18), _glow_mushrooms)
+	piece("props/mushrooms", Vector2i(23, 18), _mushrooms, true, Parasite.Options.new(), "props/glow_mushrooms")
 	_infect_bone_pile()
 	# What the witch can use is always free of the parasite (the art rules): no infected drawings.
 	piece("spots/bush", Vector2i(35, 26), _bush, false)
@@ -135,7 +135,7 @@ func _soul_flames(c: Canvas) -> void:
 	], {"o": "Obi blue dark", "S": "Obi blue shadow", "B": "Obi blue base", "L": "Obi blue light", "W": "Witch white light"})
 
 
-func _glow_mushrooms(c: Canvas) -> void:
+func _mushrooms(c: Canvas) -> void:
 	_mushroom(c, Vector2(15, 7), Vector2(7.5, 6), 17, 2.0)
 	_mushroom(c, Vector2(6, 12.5), Vector2(5, 3.8), 17, 1.5)
 

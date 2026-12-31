@@ -10,11 +10,7 @@
 [ext_resource type="Resource" path="res://data/dungeon/fight_layout.tres" id="7"]
 [ext_resource type="PackedScene" path="res://features/dungeon/world/sacrificial_well.tscn" id="well"]
 [ext_resource type="Resource" path="res://data/dungeon/abyss_backdrop_settings.tres" id="backdrop"]
-[ext_resource type="Script" path="res://features/dungeon/data_types/dungeon_biome.gd" id="biome"]
-[ext_resource type="Resource" path="res://data/dungeon/biomes/forest.tres" id="forest"]
-[ext_resource type="Resource" path="res://data/dungeon/biomes/caves.tres" id="caves"]
-[ext_resource type="Resource" path="res://data/dungeon/biomes/sunlit.tres" id="sunlit"]
-[ext_resource type="Resource" path="res://data/dungeon/biomes/boss.tres" id="boss"]
+[ext_resource type="Resource" path="res://data/dungeon/biomes/biome_library.tres" id="biomes"]
 [ext_resource type="Resource" path="res://data/dungeon/infection.tres" id="infection"]
 
 [sub_resource type="Environment" id="env"]
@@ -31,7 +27,7 @@ preview_layout = ExtResource("5")
 default_settings = ExtResource("6")
 fight_layout = ExtResource("7")
 abyss_backdrop = ExtResource("backdrop")
-biomes = Array[ExtResource("biome")]([ExtResource("forest"), ExtResource("caves"), ExtResource("sunlit"), ExtResource("boss")])
+biome_library = ExtResource("biomes")
 infection = ExtResource("infection")
 well_scene = ExtResource("well")
 

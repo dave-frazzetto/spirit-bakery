@@ -5,6 +5,8 @@ extends Resource
 ## version: a prop that would be in the way is left out ([SolidPropCheck]).
 
 @export var props: Array[CosmeticProp] = []
+## Two of the same prop stand at least this far apart, in metres (the lit ones at two exits excepted).
+@export_range(0.0, 20.0, 0.5) var repeat_distance: float = 6.0
 
 @export_group("Kept clear of solid props", "clear_")
 ## Metres to each side of a gate's middle that stay free, from the gate to a step behind where the witch uses it.

@@ -16,6 +16,13 @@ static func for_node(biomes: Array[DungeonBiome], node: MapNodeData) -> DungeonB
 	return for_level(biomes, node.level)
 
 
+## The kind of [param node]'s biome in the shipped list: what decorations go by. The forest without a list.
+static func kind_for_node(node: MapNodeData) -> DungeonBiome.Kind:
+	var library: DungeonBiomeLibrary = DungeonBiomeLibrary.load_default()
+	var biome: DungeonBiome = for_node(library.biomes, node) if library != null else null
+	return biome.kind if biome != null else DungeonBiome.Kind.FOREST
+
+
 ## The biome of a room on [param level] that is not the final one: the one that starts last at or before it (before the
 ## first start: the first biome).
 static func for_level(biomes: Array[DungeonBiome], level: int) -> DungeonBiome:

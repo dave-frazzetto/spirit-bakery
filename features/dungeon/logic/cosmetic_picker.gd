@@ -29,7 +29,8 @@ const REPEAT_WEIGHT := 0.35
 
 
 ## (section, cosmetic slot index) -> pick, for the slots that get a prop. The slot nearest each used exit is decided
-## first and takes a lit thing ([member CosmeticProp.lights_exits]) when one fits it, whatever its chance.
+## first and takes a lit thing ([member CosmeticProp.lights_exits]) when its biome has one that fits,
+## whatever its chance.
 static func pick(plan: RoomPlan, library: CosmeticPropLibrary) -> Dictionary[Vector2i, Pick]:
 	var out: Dictionary[Vector2i, Pick] = {}
 	if library == null or library.props.is_empty():
@@ -51,14 +52,14 @@ static func pick(plan: RoomPlan, library: CosmeticPropLibrary) -> Dictionary[Vec
 	var used: Dictionary[StringName, int] = {}
 	for key: Vector2i in _exit_slots(plan, draws):
 		var draw: Draw = draws[key]
-		var lit: CosmeticProp = _choose(library, draw.slot, plan.level, used, draw.choice, true)
+		var lit: CosmeticProp = _choose(library, plan, key, draw, used, out, true)
 		if lit != null:
 			_take(out, used, key, lit, draw.jitter)
 	for key: Vector2i in draws:
 		var draw: Draw = draws[key]
 		if out.has(key) or draw.roll >= draw.slot.fill_chance * plan.cosmetic_density:
 			continue
-		var prop: CosmeticProp = _choose(library, draw.slot, plan.level, used, draw.choice)
+		var prop: CosmeticProp = _choose(library, plan, key, draw, used, out)
 		if prop != null:
 			_take(out, used, key, prop, draw.jitter)
 	return out
@@ -103,26 +104,41 @@ static func _exit_slots(plan: RoomPlan, draws: Dictionary[Vector2i, Draw]) -> Ar
 	return out
 
 
-static func _choose(library: CosmeticPropLibrary, slot: SectionInfo.CosmeticSlotInfo, level: int,
-		used: Dictionary[StringName, int], choice: float, lit_only: bool = false) -> CosmeticProp:
+## True when a prop like [param prop] already stands within [param reach] metres of slot [param key].
+static func _repeats(plan: RoomPlan, key: Vector2i, prop: CosmeticProp, out: Dictionary[Vector2i, Pick], reach: float) -> bool:
+	var at: Vector2 = _slot_at(plan, key)
+	return out.keys().any(func(other: Vector2i) -> bool:
+		return out[other].prop.id == prop.id and at.distance_to(_slot_at(plan, other)) < reach)
+
+
+static func _slot_at(plan: RoomPlan, key: Vector2i) -> Vector2:
+	var placed: RoomPlan.Placed = plan.placed[key.x]
+	return placed.world(placed.info.cosmetics[key.y].pos)
+
+
+## A prop of the room's biome for slot [param key], or null. One like it close by rules it out, so a biome of few kinds
+## leaves a slot empty rather than stand two of a kind side by side; [param lit_only] (an exit) takes it all the same.
+static func _choose(library: CosmeticPropLibrary, plan: RoomPlan, key: Vector2i, draw: Draw,
+		used: Dictionary[StringName, int], out: Dictionary[Vector2i, Pick], lit_only: bool = false) -> CosmeticProp:
 	var candidates: Array[CosmeticProp] = []
 	var weights: Array[float] = []
 	var total: float = 0.0
 	for prop: CosmeticProp in library.props:
-		if prop == null or not prop.fits(slot.placement, slot.max_size, level) or (lit_only and not prop.lights_exits):
+		if prop == null or not prop.fits(draw.slot.placement, draw.slot.max_size, plan.biome) \
+				or (lit_only and not prop.lights_exits):
 			continue
 		var count: int = used.get(prop.id, 0)
 		if prop.max_per_room > 0 and count >= prop.max_per_room:
 			continue
 		var weight: float = prop.weight * pow(REPEAT_WEIGHT, count)
-		if weight <= 0.0:
+		if weight <= 0.0 or (not lit_only and _repeats(plan, key, prop, out, library.repeat_distance)):
 			continue
 		candidates.append(prop)
 		weights.append(weight)
 		total += weight
 	if candidates.is_empty():
 		return null
-	var at: float = choice * total
+	var at: float = draw.choice * total
 	for n: int in candidates.size():
 		at -= weights[n]
 		if at < 0.0:

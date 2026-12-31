@@ -20,6 +20,7 @@
 [resource]
 script = ExtResource("1")
 id = &"sunlit"
+kind = 4
 display_name = "Sunlit depths"
 from_level = 6
 look = ExtResource("look")

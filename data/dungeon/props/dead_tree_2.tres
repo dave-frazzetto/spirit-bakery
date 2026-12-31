@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="CosmeticProp" format=3]
+
+[ext_resource type="Script" path="res://features/dungeon/data_types/cosmetic_prop.gd" id="1"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/forest/forest_dead_tree_2.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"dead_tree_2"
+display_name = "Dead tree 2"
+art = ExtResource("2")
+width = 1.09375
+height = 1.90625
+foot = Vector2(0.5, 0.3)
+blocks_sight = true
+size = 2
+placements = 2
+weight = 0.9
+biomes = 1
+max_per_room = 1

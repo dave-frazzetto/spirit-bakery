@@ -1,5 +1,5 @@
 extends "res://tools/art/scenery/scenery_builder.gd"
-## The sunken forest's scenery (rooms 1-3): roots, thorns, dead wood, crooked graves and a ruined church.
+## The sunken forest's scenery (rooms 1-3): roots, thorns, dead wood and a ruined church.
 ##   $GODOT --headless --path . -s tools/art/scenery/forest.gd -- <folder> [part of a name]
 
 const TrunkParasite := preload("res://tools/art/scenery/trunk_parasite.gd")
@@ -537,11 +537,6 @@ func _tall_grass_seeds(c: Canvas) -> void:
 # --- Walk-in finds ---------------------------------------------------------------------------------------------------
 
 func _finds() -> void:
-	piece("finds/forest_grave_1", Vector2i(16, 22), _grave_1)
-	piece("finds/forest_grave_2", Vector2i(17, 23), _grave_2)
-	piece("finds/forest_grave_3", Vector2i(14, 20), _grave_3)
-	piece("finds/forest_grave_4", Vector2i(16, 21), _grave_4)
-	piece("finds/forest_grave_5", Vector2i(17, 20), _grave_5)
 	piece("finds/forest_church_arch", Vector2i(58, 77), _church_arch, true, Parasite.Options.shaped(Parasite.Shape.DRIPS))
 	piece("finds/forest_church_stump", Vector2i(15, 35), _church_stump)
 	var bell := Parasite.Options.new()
@@ -550,45 +545,6 @@ func _finds() -> void:
 	piece("finds/forest_church_bell", Vector2i(18, 16), _church_bell, true, bell)
 	piece("finds/forest_church_pew_1", Vector2i(33, 18), _pew_1)
 	piece("finds/forest_church_pew_2", Vector2i(33, 18), _pew_2)
-
-
-## A gravestone: its outline, the middle of its cross, and how high the moss climbs on its left.
-func _gravestone(c: Canvas, points: PackedVector2Array, cross: Vector2, moss: float) -> void:
-	var mask: PackedByteArray = c.polygon(points)
-	c.form(mask, "Dungeon cold", 2, 4)
-	c.line([cross + Vector2(0, -3), cross + Vector2(0, 4)], "Dungeon cold dark", mask)
-	c.line([cross + Vector2(-2, -1), cross + Vector2(2, -1)], "Dungeon cold dark", mask)
-	var foot: float = c.size.y - 1
-	c.coat(c.polygon([Vector2(0, foot - moss), Vector2(5, foot - moss), Vector2(9, foot - 2), Vector2(10, foot),
-			Vector2(0, foot)]), mask, "Moss")
-
-
-func _grave_1(c: Canvas) -> void:
-	_gravestone(c, [Vector2(2, 21), Vector2(1, 9), Vector2(5, 2), Vector2(10, 1), Vector2(14, 7), Vector2(14, 21)],
-			Vector2(7, 9), 6)
-
-
-func _grave_2(c: Canvas) -> void:
-	_gravestone(c, [Vector2(1, 22), Vector2(3, 8), Vector2(8, 1), Vector2(12, 2), Vector2(16, 9), Vector2(14, 22)],
-			Vector2(9, 9), 5)
-
-
-## Snapped: the top is broken off.
-func _grave_3(c: Canvas) -> void:
-	_gravestone(c, [Vector2(1, 19), Vector2(2, 6), Vector2(5, 3), Vector2(7, 6), Vector2(9, 1), Vector2(13, 5),
-			Vector2(12, 19)], Vector2(7, 11), 4)
-
-
-func _grave_4(c: Canvas) -> void:
-	_gravestone(c, [Vector2(4, 20), Vector2(1, 8), Vector2(2, 3), Vector2(7, 1), Vector2(11, 3), Vector2(15, 18),
-			Vector2(13, 20)], Vector2(6, 9), 6)
-	c.line([Vector2(9, 3), Vector2(8, 6), Vector2(10, 8)], "Dungeon cold dark")
-
-
-## A rounded stone that has sunk on one side.
-func _grave_5(c: Canvas) -> void:
-	_gravestone(c, [Vector2(2, 19), Vector2(3, 8), Vector2(6, 3), Vector2(10, 1), Vector2(14, 3), Vector2(16, 8),
-			Vector2(14, 19)], Vector2(10, 9), 7)
 
 
 func _church_stone(c: Canvas, points: PackedVector2Array) -> PackedByteArray:

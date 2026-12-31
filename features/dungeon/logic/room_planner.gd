@@ -30,6 +30,7 @@ static func plan(node: MapNodeData, doors: int, run_seed: int, seed_override: in
 		if not last_problems.is_empty():
 			continue
 		# After the check: a find or a solid prop that does not fit is left out, never the seed.
+		found.biome = DungeonBiomes.kind_for_node(node)
 		found.find = FindPicker.pick(found, FindLibrary.load_default(), recipe)
 		found.cosmetics = SolidPropCheck.prune(found, CosmeticPicker.pick(found, recipe.props), recipe.props)
 		var planned := Planned.new()

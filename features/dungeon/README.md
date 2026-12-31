@@ -77,9 +77,9 @@ ADR `the-dungeon-look-is-one-biome-resource-per-depth-drawn-as-flat-unlit-cut-ou
 it is built); the art direction is in `.claude/rules/art.md`.
 
 How a room looks is its **biome** (`DungeonBiome`, `data/dungeon/biomes/{forest,caves,sunlit,boss}.tres`): the abyss look, floor
-tiles and edge, edge fog, low walls and columns, gates, clusters, birds, brightness. The list is `RoomWorld.biomes`; `logic/DungeonBiomes` picks one from the map node when a room loads: by level (forest
-1-3, caves 4-5, sunlit 6-7), the final room is the boss room, no node (F6, probes) and the prologue are the forest. It is never
-stored in a plan, a recipe or a save. The low walls and columns are each biome's own (the boss room takes the sunlit depths').
+tiles and edge, edge fog, low walls and columns, gates, clusters, birds, brightness. The list is `data/dungeon/biomes/biome_library.tres` (`RoomWorld.biome_library`; `RoomPlanner` reads the same one); `logic/DungeonBiomes` picks one from the map node when a room loads: by level (forest
+1-3, caves 4-5, sunlit 6-7), the final room is the boss room, no node (F6, probes) and the prologue are the forest. A plan knows only
+its `kind` (for the decorations), a recipe and a save nothing. The low walls and columns are each biome's own (the boss room takes the sunlit depths').
 
 - **Infected drawings.** A `SceneryArt` holds three textures: clean, `infected_1` (light) and `infected_2` (heavy); a missing one
   shows the clean drawing. `logic/InfectionPick` decides which from the place, the room's seed and the shares there. The
@@ -154,10 +154,10 @@ stored in a plan, a recipe or a save. The low walls and columns are each biome's
 
 ## Walk-in finds
 
-Gravestones and the rare ruined church (rooms 1-3), a small shrine (4-7) and a giant nest (6-7): `world/finds/*.tscn`
+The rare ruined church (sunken forest), gravestones and a small shrine (caves) and a giant nest (sunlit depths): `world/finds/*.tscn`
 (`WalkInFind` with `FindPiece` drawings and small `Solid` boxes; a piece with `casts_shadow` off adds no ground shadow,
-so a find of near pieces reads as one object), one `FindData` each in `data/dungeon/finds` (depths,
-weight, where it stands off the spot) listed in `find_library.tres` (chance, search reach, clearances). `FindPicker`
+so a find of near pieces reads as one object), one `FindData` each in `data/dungeon/finds` (`biomes`,
+weight: where a biome's weights add up to less than 1, the rest of its rooms go without, where it stands off the spot) listed in `find_library.tres` (chance, search reach, clearances). `FindPicker`
 puts at most one round a gathering spot after `RoomPlanCheck`, keeps it clear of doors, enemies, walls, the well and the
 way in and out from behind giant columns, never stands it in a shopkeeper's chamber, and drops it where it does not fit (never the seed). Cosmetic props and clusters
 keep clear of it; in a fight it leaves with the decorations and formations ignore its boxes. Walking up to one fires
@@ -307,7 +307,7 @@ section in any other room, a final room without exactly one, a boss or pentagram
 has a last shop (one of the shopkeeper's chambers) and a well besides the boss hall (`test_every_final_room_has_a_shop_a_well_and_a_boss`).
 Cosmetic props: sections hold `CosmeticSlot` markers; `CosmeticPicker` (node-free, from the room seed, after the plan passed `RoomPlanCheck`) fills them with `CosmeticProp`s of `data/dungeon/props/` (`RoomRecipe.props`, `RoomPlan.cosmetics`); `RoomAssembler._cosmetics` stands each as a billboard; never saved (ADR `cosmetic-props-dress-stitched-rooms-from-seeded-slots-after-the-plan-check`).
 Solid props (ADR `heavy-decorations-are-solid-at-the-foot-and-left-out-where-they-are-in-the-way`): `CosmeticProp.foot` is the size of the box at the foot that stops the witch and the enemies (0 = walk through: mushrooms, soul flames, hanging bones), `foot_offset` moves it under a post that is not in the middle, `blocks_sight` makes it tall enough to hide her from enemies. `SolidPropCheck` (node-free, after the picks) leaves out a solid prop that stands too near a gate, enemy, spot, well, centrepiece, pentagram, spawn or find (`clear_*` in `prop_library.tres`) or closes a way on the `WalkGrid`, never the seed; one a little too near is moved aside first. The box is a `SolidFoot` under the billboard; a hand-placed decoration gets one by hand, with its `prop` or its own `foot`. Fights ignore the boxes, and `FootPush` moves the witch and Obi out of one afterwards.
-A prop's drawing is its `CosmeticProp.art` (a `SceneryArt`, clean and infected, drawn at its own size; no art = the named box), its depths are `min_level` / `max_level`. The slot nearest each used exit takes a `lights_exits` prop (iron lantern, candle stubs) when one fits, whatever its fill chance; `light_offset` moves the glow onto a lamp that hangs beside its pole.
+A prop's drawing is its `CosmeticProp.art` (a `SceneryArt`, clean and infected, drawn at its own size; no art = the named box), the biomes it stands in are ticked in `biomes` (`DungeonBiome.Kind`; ADR `each-decoration-names-the-biomes-it-may-stand-in`; at least one, the boss room is one of its own, `RoomPlan.biome` is what the pickers compare). Two of the same prop never stand within `repeat_distance` of `prop_library.tres`: the slot takes another kind or stays empty. The slot nearest each used exit takes a `lights_exits` prop (iron lantern in the forest, candle stubs in the caves, none elsewhere) when one fits, whatever its fill chance; `light_offset` moves the glow onto a lamp that hangs beside its pole.
 
 **Drawings of things** (spots, well, the centrepieces' parts, pentagram, props, the hand-placed rocks and trees): `SceneryLook.show_on(billboard, art)` puts a `SceneryArt` on a billboard at 32 px per metre; once the room stands, `SceneryLook.dress` gives each its infection (none for a `usable` one) and the room's `wall_brightness` (props are built before the `SceneryContext` exists). A spot takes `bush_art` / `tree_art` / `barrel_art` by its kind (`block_size` stays its collision), a `Centrepiece` and the `SacrificialWell` export theirs, the `Pentagram` swaps `dormant_art` / `active_art` (white tint). A hand-placed billboard sets `texture` (for the editor) and `metadata/scenery_art`. A spent campfire shows `campfire_spent_art`; the shopkeeper (`spirit_art`) floats `SPIRIT_HEIGHT` over his own shadow, and his fan of chains (`spirit_chains_art`) is a second billboard behind him, placed along the lean and darker towards the top.
 Tests: `test_room_generator`, `test_room_plan_check`, `test_walk_grid`, `test_section_lint`, `test_section_library`,

@@ -53,7 +53,7 @@ func _view(world: RoomWorld, at: Vector3, shot_name: String) -> void:
 func _part_edge() -> void:
 	var world: RoomWorld = await _open({})
 	var entry: Node = world.get_layout().get_node("EntryRoom")
-	for lamp: String in ["PropLanternStart", "PropCandlesCor", "PropFlamesMouth"]:
+	for lamp: String in ["PropLanternStart", "PropLanternCor", "PropFlamesMouth"]:
 		var at: Vector3 = (entry.get_node(lamp) as Node3D).global_position
 		await _view(world, at + Vector3(-1.2 * signf(at.x), 0, 0.8), "edge_%s" % lamp)
 	var lantern: Vector3 = (entry.get_node("PropLanternStart") as Node3D).global_position

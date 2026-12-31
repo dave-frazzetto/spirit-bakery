@@ -3,10 +3,11 @@ extends GutTest
 ## out where it does not fit and never costs a room its seed. In-memory sections and finds only.
 
 
-func _find(id: String, footprint: Vector2 = Vector2(0.5, 0.4), at: Vector2 = Vector2(1.2, 0), level: int = 1) -> FindData:
+func _find(id: String, footprint: Vector2 = Vector2(0.5, 0.4), at: Vector2 = Vector2(1.2, 0),
+		biomes: int = DungeonBiome.Kind.FOREST) -> FindData:
 	var find := FindData.new()
 	find.id = StringName(id)
-	find.min_level = level
+	find.biomes = biomes
 	var rects: Array[Rect2] = [Rect2(at - footprint * 0.5, footprint)]
 	find.set_footprint(rects, rects.duplicate())
 	return find
@@ -88,13 +89,29 @@ func test_no_find_stands_behind_a_column() -> void:
 	assert_true(again == null or again.at != made.at, "not where a column would hide it")
 
 
-func test_a_find_keeps_to_its_depths_and_out_of_the_final_room() -> void:
+func test_a_find_keeps_to_its_biomes_and_out_of_the_final_room() -> void:
 	var recipe: RoomRecipe = SectionKit.recipe()
 	for plan: RoomPlan in _plans(recipe, 1):
-		assert_null(FindPicker.pick(plan, _library([_find("deep", Vector2(0.5, 0.4), Vector2(1.2, 0), 5)] as Array[FindData]),
-				recipe), "too deep for this room")
+		var library: FindLibrary = _library([_find("a", Vector2(0.5, 0.4), Vector2(1.2, 0), DungeonBiome.Kind.CAVES)] as Array[FindData])
+		assert_null(FindPicker.pick(plan, library, recipe), "not a find of the forest")
+		plan.biome = DungeonBiome.Kind.CAVES
+		assert_not_null(FindPicker.pick(plan, library, recipe), "but one of the caves")
 		plan.final = true
 		assert_null(FindPicker.pick(plan, _library([_find("a")] as Array[FindData]), recipe), "the boss's room has none")
+
+
+func test_a_rare_find_alone_in_its_biome_stays_rare() -> void:
+	var recipe: RoomRecipe = SectionKit.recipe()
+	var plan: RoomPlan = _plans(recipe, 1)[0]
+	var rare: FindData = _find("rare")
+	rare.weight = 0.25
+	var library: FindLibrary = _library([rare] as Array[FindData])
+	var rooms: int = 0
+	for s: int in 200:
+		# Only the picker's numbers change, not the room.
+		plan.seed_value = s
+		rooms += 1 if FindPicker.pick(plan, library, recipe) != null else 0
+	assert_between(rooms, 25, 80, "about a quarter of 200 rooms")
 
 
 func test_no_find_stands_in_a_shopkeepers_chamber() -> void:
@@ -112,6 +129,7 @@ func test_no_prop_stands_under_the_find() -> void:
 	var recipe: RoomRecipe = SectionKit.recipe()
 	var prop := CosmeticProp.new()
 	prop.id = &"p"
+	prop.biomes = DungeonBiome.Kind.FOREST
 	var props := CosmeticPropLibrary.new()
 	props.props = [prop] as Array[CosmeticProp]
 	var plan: RoomPlan = _plans(recipe, 1)[0]
@@ -137,6 +155,7 @@ func test_the_shipped_finds_load() -> void:
 	for find: FindData in library.finds:
 		assert_false(ids.has(find.id), "%s is unique" % find.id)
 		ids[find.id] = true
+		assert_ne(find.biomes, 0, "%s names at least one biome" % find.id)
 		assert_false(find.covers().is_empty(), "%s has drawings" % find.id)
 		assert_false(find.boxes().is_empty(), "%s has boxes at its feet" % find.id)
 		var node := find.scene.instantiate() as WalkInFind

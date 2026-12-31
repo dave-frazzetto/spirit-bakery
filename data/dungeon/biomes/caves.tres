@@ -12,6 +12,7 @@
 [resource]
 script = ExtResource("1")
 id = &"caves"
+kind = 2
 display_name = "Caves"
 from_level = 4
 look = ExtResource("look")

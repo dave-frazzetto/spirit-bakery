@@ -113,6 +113,7 @@ func test_cosmetic_density_scales_the_props() -> void:
 	var library := CosmeticPropLibrary.new()
 	var prop := CosmeticProp.new()
 	prop.id = &"p"
+	prop.biomes = DungeonBiome.Kind.FOREST
 	library.props = [prop] as Array[CosmeticProp]
 	var slot := SectionInfo.CosmeticSlotInfo.new()
 	slot.fill_chance = 1.0

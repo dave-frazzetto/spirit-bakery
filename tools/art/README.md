@@ -49,8 +49,12 @@ clone run `git lfs pull`.
 
 ```sh
 $GODOT --headless --path . -s tools/art/claude_art.gd -- install <finished> <place> [<finished> <place> ...]
+$GODOT --headless --path . -s tools/art/claude_art.gd -- move <old name> <new name> [<old name> <new name> ...]
 $GODOT --headless --path . -s tools/art/claude_art.gd -- status <files>
 ```
+
+**A new name** for a drawing: `claude_art.gd -- move <old> <new> [...]` (each PNG and `.pxo`; `git mv` the `.import` and import again). It
+stays whose it is. In its builder give `piece()` the old path as `first_name`, so a rebuild draws the same picture.
 
 **A drawing by Claude** is finished outside its place (the scratchpad, or `assets/art/_draft/`, which Godot, git and
 the report ignore: the Pixelorama connector writes only inside `assets/art`) and `install` puts it there: it checks,
@@ -67,7 +71,7 @@ Refused = the owner's: `--owner-asked` only when the owner asked for that file. 
 
 ## Draw scenery by script
 
-The dungeon's flat scenery is drawn by one builder per biome in `scenery/` on shared code (`shared.gd`: what every biome has;
+The dungeon's flat scenery is drawn by one builder per biome in `scenery/` on shared code (`shared.gd`: what carries no biome in its name;
 `sunlit_creatures.gd`: what flies in the sunlit depths). One `piece()` call writes six
 files: the clean drawing and its two infected ones, each as PNG and `.pxo` (the red is a layer of its own there).
 
