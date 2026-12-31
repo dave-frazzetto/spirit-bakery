@@ -226,13 +226,14 @@ func play_card(hand_index: int, target: Combatant = null) -> bool:
 ## A spender pays its spend gate ([SpendMoonlightEffect]) when it is PLAYED, before the replay (PRD new-moonlight-meter
 ## FR-4, ADR moonlight-spenders-pay-when-played): the meter shown at that moment decides. With enough FREE Moonlight the
 ## cost moves from free to locked ([method spend_moonlight]) and the entry is LIT for good; short, it is UNLIT for good
-## and nothing is taken (locked Moonlight never counts). Every resolution, the
+## and nothing is taken (locked Moonlight never counts). While the familiar is swallowed ([method familiar_swallowed]) it is
+## always unlit. Every resolution, the
 ## first one included, reads the stored result. GATE_RESOLVED tells the view.
 func _pay_spend_gate(entry: SequenceEntry) -> void:
 	var cost: int = entry.card.spend_cost()
 	if cost < 0:
 		return
-	var paid: bool = entry.card.spend_gate().pay(self, entry)
+	var paid: bool = not familiar_swallowed() and entry.card.spend_gate().pay(self, entry)
 	entry.gate_evaluated = true
 	entry.gate_paid = paid
 	var resolved: CombatEvent = _witch_context(entry).make_event(CombatEvent.Type.GATE_RESOLVED, witch, cost)
@@ -343,11 +344,15 @@ func _end_turn() -> void:
 		if enemy.is_alive():
 			_clear_block(enemy)
 			_expire_statuses(enemy, true)
+	# What each one showed when the turn began: an action lost since then is not swapped for one the player never saw.
+	var shown: Dictionary[Combatant, EnemyActionData] = {}
+	for enemy: Combatant in enemies:
+		shown[enemy] = enemy.next_action()
 	for enemy: Combatant in enemies.duplicate():
 		if outcome != Outcome.ONGOING:
 			break
 		if enemy.is_alive():
-			_enemy_act(enemy)
+			_enemy_act(enemy, shown[enemy])
 	if outcome == Outcome.ONGOING:
 		_start_player_turn()
 #endregion
@@ -383,7 +388,7 @@ func live_info(card: CardData) -> Dictionary:
 		position = sequence.entries.filter(func(e: SequenceEntry) -> bool: return not e.is_enemy()).size() + 1
 	var others: int = maxi(0, hand.size() - (1 if hand.has(card) else 0))
 	var info: Dictionary = condition_facts(witch)
-	info.merge({"heals_recent_only": heals_recent_loss_only(), "living_enemies": enemies.size(), "position": position, "damage_notes": damage_notes(),
+	info.merge({"spend_locked": familiar_swallowed(), "heals_recent_only": heals_recent_loss_only(), "living_enemies": enemies.size(), "position": position, "damage_notes": damage_notes(),
 			"block_factor": DamageCalc.block_factor(witch), "hand_others": others, "hits_stopped": hits_stopped})
 	return info
 
@@ -428,6 +433,16 @@ func sacrifice_unlocked() -> bool:
 
 
 #region Familiar rules
+## Whether an enemy holds the familiar swallowed ([member EnemyData.phase_two_swallows_familiar], while its partner lives):
+## no spend gate can pay, whatever the familiar's meter. The meter still fills, Moon-phase links still pay and every
+## star still works.
+func familiar_swallowed() -> bool:
+	for enemy: Combatant in enemies:
+		if enemy.partner != null and enemy.enemy_data.phase_two_swallows_familiar:
+			return true
+	return false
+
+
 func uses_fear() -> bool:
 	return rules != null and rules.meter == FamiliarRules.Meter.FEAR
 
@@ -466,7 +481,7 @@ func health_sacrifice_useful() -> bool:
 func health_sacrifice_worth_trying() -> bool:
 	if health_sacrifice_useful():
 		return true
-	if not uses_fear() or rules.fear_per_sacrifice <= 0 or not can_sacrifice_health():
+	if not uses_fear() or familiar_swallowed() or rules.fear_per_sacrifice <= 0 or not can_sacrifice_health():
 		return false
 	var reach: int = mana + health_mana_available()
 	return hand.any(func(c: CardData) -> bool:
@@ -871,6 +886,7 @@ func set_witch_health(value: int) -> void:
 func win_now() -> void:
 	if is_over():
 		return
+	var held: bool = familiar_swallowed()
 	for foe: Combatant in enemies.duplicate():
 		foe.health = 0
 		enemies.erase(foe)
@@ -878,6 +894,7 @@ func win_now() -> void:
 		var died := CombatEvent.make(CombatEvent.Type.ENEMY_DIED)
 		died.target = foe
 		record(died)
+	_record_familiar_freed(held)
 	_set_aim(null)
 	_end_fight(Outcome.WON)
 
@@ -908,6 +925,8 @@ func record(event: CombatEvent) -> void:
 ## the fight when no enemy is left after them (a last enemy that splits keeps the fight going). Every kill path comes
 ## here (a hit, each Sweep target, Eclipse's halving), so on-death effects trigger whatever killed it.
 ## A dead witch ends the fight as LOST at once (also when an on-death effect kills her).
+## Phase-two partners: one that dies leaves its enemy's loop shorter ([method Combatant.lose_partner]); an enemy that dies
+## takes its partner along (without the partner's on-death effects). Either way a swallowed familiar is free at once.
 func handle_death(who: Combatant) -> void:
 	if who.is_witch:
 		if outcome == Outcome.ONGOING and _try_second_wind():
@@ -915,18 +934,41 @@ func handle_death(who: Combatant) -> void:
 		_end_fight(Outcome.LOST)
 		return
 	var index: int = enemies.find(who)
-	enemies.erase(who)
-	fallen.append(who)
-	var died := CombatEvent.make(CombatEvent.Type.ENEMY_DIED)
-	died.target = who
-	record(died)
-	if who == aim:
+	var held: bool = familiar_swallowed()
+	_fall(who)
+	if who.partner != null:
+		who.partner.health = 0
+		_fall(who.partner)
+		who.partner = null
+	for owner: Combatant in enemies:
+		if owner.partner == who:
+			var intent: EnemyActionData = owner.next_action()
+			owner.lose_partner()
+			if owner.next_action() != intent:
+				_record_intent(owner)
+	_record_familiar_freed(held)
+	if aim != null and not enemies.has(aim):
 		_set_aim(enemies[0] if not enemies.is_empty() else null)
 	_resolve_on_death(who, maxi(0, index))
 	if aim == null and not enemies.is_empty():
 		_set_aim(enemies[0])
 	if outcome == Outcome.ONGOING and enemies.is_empty():
 		_end_fight(Outcome.WON)
+
+
+## [param who] leaves the living enemies (ENEMY_DIED).
+func _fall(who: Combatant) -> void:
+	enemies.erase(who)
+	fallen.append(who)
+	var died := CombatEvent.make(CombatEvent.Type.ENEMY_DIED)
+	died.target = who
+	record(died)
+
+
+## Records FAMILIAR_FREED when the familiar was swallowed before ([param held]) and is not any more.
+func _record_familiar_freed(held: bool) -> void:
+	if held and not familiar_swallowed():
+		record(CombatEvent.make(CombatEvent.Type.FAMILIAR_FREED))
 
 
 ## The number of living enemies built from [param data] (the stagger offset of the next copy).
@@ -994,8 +1036,21 @@ func _resolve_on_death(who: Combatant, index: int) -> void:
 	_death_depth -= 1
 
 
+## [param enemy] just reached its phase two threshold: it changes now, or, when its phase two waits
+## ([member EnemyData.phase_two_waits]), it is stunned (STUNNED, no intent) until its next turn, which is only the change.
+func reach_phase_two(enemy: Combatant) -> void:
+	if not enemy.enemy_data.phase_two_waits:
+		enter_phase_two(enemy)
+		return
+	enemy.stunned = true
+	var event := CombatEvent.make(CombatEvent.Type.STUNNED)
+	event.target = enemy
+	record(event)
+	_record_intent(enemy)
+
+
 ## Phase two of [param enemy] (see [member EnemyData.phase_two_at]): its action loop changes, statuses may be
-## cleansed, and its new intent is shown.
+## cleansed, its partner may appear (and the familiar be swallowed), and its new intent is shown.
 func enter_phase_two(enemy: Combatant) -> void:
 	var removed: Array[StatusEffect] = enemy.enter_phase_two()
 	var event := CombatEvent.make(CombatEvent.Type.PHASE_CHANGED)
@@ -1007,7 +1062,23 @@ func enter_phase_two(enemy: Combatant) -> void:
 		expired.target = enemy
 		expired.status = status
 		record(expired)
+	_bring_partner(enemy)
 	_record_intent(enemy)
+
+
+## The enemy that appears with [param enemy]'s phase two ([member EnemyData.phase_two_partner]) takes the front place and the
+## aim; the familiar is swallowed first when the data says so. With no room for it nothing of this happens.
+func _bring_partner(enemy: Combatant) -> void:
+	var data: EnemyData = enemy.enemy_data.phase_two_partner
+	if data == null:
+		return
+	if enemy.enemy_data.phase_two_swallows_familiar and enemies.size() < settings.max_living_enemies:
+		var swallowed := CombatEvent.make(CombatEvent.Type.FAMILIAR_SWALLOWED)
+		swallowed.source = enemy
+		record(swallowed)
+	if spawn_enemies(data, 1, 0, enemy) > 0:
+		enemy.partner = enemies[0]
+		_set_aim(enemy.partner)
 
 
 ## Adds mana to the pool during the player turn (GainManaEffect).
@@ -1385,7 +1456,7 @@ func _tick_end_of_turn(who: Combatant) -> void:
 			if outcome != Outcome.ONGOING or not who.is_alive():
 				return
 		elif who.should_enter_phase_two():
-			enter_phase_two(who)
+			reach_phase_two(who)
 
 
 ## The end of [param who]'s turn: every status expires (one STATUS_EXPIRED each; SDD 6 FR-7). With [param at_turn_start]
@@ -1410,14 +1481,25 @@ func _add_entry(entry: SequenceEntry) -> void:
 ## One enemy's turn (its block already wore off at the start of the enemy turn, see [method _end_turn]): it acts (or skips the turn while asleep: its intent stays), then
 ## its turn ends and every status it has expires (SDD 6 FR-7): a status the witch gave it covers exactly this turn
 ## (Sleep = one skipped turn, Tempted = one tempted action); one it gained during this turn ends with it.
-func _enemy_act(enemy: Combatant) -> void:
+## A stunned enemy (also one its own Haunt stuns right here) only changes into its phase two. [param shown] is the action it
+## showed when the enemy turn began: when that one left the loop since (its partner died), it does nothing this turn.
+func _enemy_act(enemy: Combatant, shown: EnemyActionData = null) -> void:
 	# Read before Haunt ticks: a tick that starts phase two must not swap in an action the player never saw.
 	var action: EnemyActionData = enemy.next_action()
 	var phase_before: int = enemy.phase
 	_tick_haunt(enemy)
 	if outcome != Outcome.ONGOING or not enemy.is_alive():
 		return
-	if enemy.is_asleep():
+	if enemy.stunned:
+		enter_phase_two(enemy)
+		_expire_statuses(enemy)
+		return
+	if shown != null and shown.only_with_partner and enemy.partner == null:
+		var idle := CombatEvent.make(CombatEvent.Type.TURN_SKIPPED)
+		idle.target = enemy
+		idle.text = "Nothing to do"
+		record(idle)
+	elif enemy.is_asleep():
 		var skipped := CombatEvent.make(CombatEvent.Type.TURN_SKIPPED)
 		skipped.target = enemy
 		skipped.text = "Asleep"
@@ -1569,6 +1651,9 @@ func clone(shuffle_draw_pile: bool = false) -> CombatEngine:
 		var f: Combatant = enemy.clone()
 		map[enemy] = f
 		copy.fallen.append(f)
+	for enemy: Combatant in enemies:
+		if enemy.partner != null:
+			map[enemy].partner = map[enemy.partner]
 	if aim != null:
 		copy.aim = map.get(aim) as Combatant
 	copy.sequence = SequenceTracker.new(sequence.allowed, sequence.cost_step)

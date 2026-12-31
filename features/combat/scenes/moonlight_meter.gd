@@ -56,6 +56,9 @@ signal moonlight_locked(amount: int)
 @export_range(0.0, 1.0) var break_fade: float = 0.3
 ## The predicted numbers' colour.
 @export var prediction_color: Color = Color(0.7, 1.0, 0.75)
+## The big padlock while the Moonlight cannot be spent ([method set_spend_lock]), and its outline and veil.
+@export var spend_lock_color: Color = Color8(224, 64, 58)
+@export var spend_lock_outline: Color = Color8(20, 16, 31)
 @export_group("Feedback")
 ## The glow on top of the fill when a resolution adds Moonlight, and how long it lasts.
 @export var pulse_color: Color = Color(1.0, 1.0, 1.0, 0.85)
@@ -129,6 +132,8 @@ var _clunk_tween: Tween
 var _drain_tween: Tween
 var _shake_tween: Tween
 var _concealed: bool = false
+## Why no card can spend from the meter now; empty = it can.
+var _spend_lock: String = ""
 var _shown_mouse_filter: Control.MouseFilter = Control.MOUSE_FILTER_PASS
 
 
@@ -213,6 +218,18 @@ func show_play_preview(preview: PlayOutcomePreview) -> void:
 
 func clear_prediction() -> void:
 	show_prediction(-1)
+
+
+## Locks the whole meter while no card can spend from it (the familiar is swallowed): it still fills, a big padlock hangs
+## over it and [param reason] opens its tooltip. Empty unlocks it.
+func set_spend_lock(reason: String) -> void:
+	if reason != _spend_lock:
+		_spend_lock = reason
+		_refresh()
+
+
+func is_spend_locked() -> bool:
+	return not _spend_lock.is_empty()
 
 
 ## Hides the meter (no draw, no tooltip) or shows it again; its place in the layout stays. While hidden every call
@@ -378,7 +395,7 @@ func _refresh() -> void:
 	var frees: bool = _predicted >= 0 and _preview_frees > 0
 	_locked_label.text = "%d → 0" % _locked if frees else str(_locked)
 	_locked_label.add_theme_color_override(&"font_color", drain_color.lightened(0.3) if frees else locked_text_color)
-	_icon.state = MoonIcon.State.PLAIN if _value > 0 else MoonIcon.State.UNLIT
+	_icon.state = MoonIcon.State.PLAIN if _value > 0 and _spend_lock.is_empty() else MoonIcon.State.UNLIT
 	var text: String = ""
 	var colour: Color = prediction_color
 	if _predicted >= 0:
@@ -403,7 +420,7 @@ func _refresh() -> void:
 # Onboarding: moonlight_meter_tooltip (data/onboarding/catalogue.tres)
 func _tooltip() -> String:
 	var cap_text: String = "The meter holds %d, free plus locked. " % _cap if _cap > 0 else ""
-	return ("Moonlight: +1 each time one of your cards resolves, replays included. %sA Spend card pays its cost once, when it is played, from FREE Moonlight: what it paid stays LOCKED at the top while its card is in the sequence, so the meter holds less. A break frees the locked room and keeps the free Moonlight. The end of the turn empties the meter."
+	return _spend_lock + ("\n" if is_spend_locked() else "") + ("Moonlight: +1 each time one of your cards resolves, replays included. %sA Spend card pays its cost once, when it is played, from FREE Moonlight: what it paid stays LOCKED at the top while its card is in the sequence, so the meter holds less. A break frees the locked room and keeps the free Moonlight. The end of the turn empties the meter."
 			% cap_text)
 
 
@@ -466,6 +483,8 @@ func _draw_bar() -> void:
 			var filled: bool = unit < _value or unit > units - _locked
 			_bar.draw_line(Vector2(-notch_overhang, y), Vector2(w + notch_overhang, y), notch_filled_color if filled else notch_color, notch_width)
 	_bar.draw_rect(track, track_border_color, false, 2.0)
+	if is_spend_locked():
+		LockGlyph.draw_spend_lock(_bar, track, spend_lock_color, spend_lock_outline)
 
 
 ## The held card's play on the bar: the hatched slice it would lock under the ceiling and the free Moonlight it would

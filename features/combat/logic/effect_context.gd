@@ -224,7 +224,7 @@ func _land(target: Combatant, amount: int, status: StatusEffect = null) -> bool:
 		killed = killed or not target.is_witch
 		engine.handle_death(target)
 	elif target.should_enter_phase_two():
-		engine.enter_phase_two(target)
+		engine.reach_phase_two(target)
 	return lost_blocked.y > 0
 
 
@@ -266,7 +266,7 @@ func lose_health(target: Combatant, amount: int, status: StatusEffect = null) ->
 	if not target.is_alive():
 		engine.handle_death(target)
 	elif target.should_enter_phase_two():
-		engine.enter_phase_two(target)
+		engine.reach_phase_two(target)
 
 
 ## The witch spends Moonlight (only a witch source); false when she has too little and nothing was spent.
