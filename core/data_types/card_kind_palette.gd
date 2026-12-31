@@ -30,6 +30,12 @@ const DEFAULT_PATH := "res://data/card_kind_palette.tres"
 @export var defense_name: String = "Defense"
 @export var utility_name: String = "Utility"
 @export var linker_name: String = "Linker"
+@export var spender_name: String = "Spender"
+@export var curse_name: String = "Curse"
+## Between the two names of a double kind.
+@export var double_joint: String = " + "
+## What the tooltip adds after a spender's kind.
+@export var spender_note: String = ": uses Moonlight"
 
 static var _default: CardKindPalette
 
@@ -141,7 +147,7 @@ func color_of(kind: CardData.Kind) -> Color:
 	return attack_color
 
 
-## The name of a [enum CardData.Kind] (filters, the Grimoire's detail line, the combat's link hints).
+## The name of a [enum CardData.Kind] (the combat's link hints); [method name_of_role] names what the symbol shows.
 func name_of(kind: CardData.Kind) -> String:
 	match kind:
 		CardData.Kind.DEFENSE:
@@ -151,3 +157,25 @@ func name_of(kind: CardData.Kind) -> String:
 		CardData.Kind.LINKER:
 			return linker_name
 	return attack_name
+
+
+## The kind of a card in words, as its symbol tells it: "Attack + Utility", "Spender".
+func name_of_role(role: Role) -> String:
+	match role:
+		Role.ATTACK:
+			return attack_name
+		Role.DEFENSE:
+			return defense_name
+		Role.UTILITY:
+			return utility_name
+		Role.SPENDER:
+			return spender_name
+		Role.LINK:
+			return linker_name
+		Role.ATTACK_DEFENSE:
+			return attack_name + double_joint + defense_name
+		Role.ATTACK_UTILITY:
+			return attack_name + double_joint + utility_name
+		Role.DEFENSE_UTILITY:
+			return defense_name + double_joint + utility_name
+	return curse_name

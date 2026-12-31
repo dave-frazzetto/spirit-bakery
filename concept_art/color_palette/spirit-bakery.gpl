@@ -3,7 +3,7 @@ Name: Spirit Bakery
 Columns: 8
 # 12 ramps of 4, dark to light. Two ramps per row.
 # Scenery uses the muted ramps: Earth, Moss, Dungeon cold, Bakery warm, Neutral.
-# Parasite red also colours the attack cards; Green is the cauldron brew and the good zone of a meter.
+# Parasite red is the parasite and danger; Green is the cauldron brew and the good zone of a meter.
  43  27  77	Witch purple dark
  84  49 140	Witch purple shadow
 138  82 204	Witch purple base

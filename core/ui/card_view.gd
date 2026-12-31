@@ -6,6 +6,9 @@ extends PanelContainer
 ## rewards. The face behind the labels (frame by rarity, cost gem, panels, procedural art when the card has none, the foil
 ## of its rarity and the glare under the pointer) is one shader, [code]card_face.gdshader[/code], tuned by
 ## [CardFaceLook]; a hexed card's frame flows purple and gold ([HexedLook]).
+## A card of a school with a [CardPageLook] (Dreams) is a white spell page instead, [code]card_page.gdshader[/code], with
+## its own labels (Page in the scene): the symbol under the mana gem names the kind, the metal and studs the rarity, and
+## the art window never changes size: a long text gets smaller.
 ## Reports clicks upward with signals; it never acts on the card itself.
 ## Hovering shows a [KeywordTooltip] beside the card explaining the keywords in its rules text ([KeywordGlossary]);
 ## a card carrying a spore ([method CardData.is_spored]) gets a parasite overlay and the Spores keyword.
@@ -24,8 +27,14 @@ const ART_HEIGHT := 86.0
 const MIN_ART_HEIGHT := 24.0
 const TOOLTIP_SCENE: PackedScene = preload("res://core/ui/keyword_tooltip.tscn")
 const FACE_SHADER: Shader = preload("res://core/ui/card_face.gdshader")
+const PAGE_SHADER: Shader = preload("res://core/ui/card_page.gdshader")
 ## Content margin (name, art, text) from the card's edge, in pixels; the panels are drawn just inside the frame.
 const CONTENT_MARGIN := 8
+## Line height of a spell page's rules text and of its name, as a share of the letter size.
+const PAGE_LINE := 1.08
+const PAGE_NAME_LINE := 0.9
+## The ribbon of a spell page, in pixels: spores never cover it.
+const PAGE_RIBBON := Rect2(10, 0, 46, 112)
 ## Where the pointer is taken to be on a card hovered without one (a touch selection): near the top left.
 const TOUCH_POINTER := Vector2(0.3, 0.22)
 
@@ -59,7 +68,7 @@ var cost_override: int = -1:
 	set(value):
 		dimmed = value
 		modulate = Color(1, 1, 1, 0.45) if dimmed else Color.WHITE
-## Why the card cannot be picked here ("Needs a different type"), or "": the mouse shows it as the hover tooltip, a
+## Why the card cannot be picked here ("Needs a different kind"), or "": the mouse shows it as the hover tooltip, a
 ## touch long press as a bubble instead of the card inspector.
 var blocked_reason: String = "":
 	set(value):
@@ -74,6 +83,8 @@ var spend_preview: int = -1:
 		if is_node_ready():
 			if card != null:
 				_rules_label.text = _rules_bbcode()
+				if _page != null:
+					_fit_page_rules()
 ## Show the keyword tooltip beside the card while it is hovered.
 @export var show_keyword_tooltip: bool = true:
 	set(value):
@@ -108,6 +119,7 @@ var spend_preview: int = -1:
 @export_range(0, 60) var spore_blob_count: int = 22
 @export_group("")
 
+## The labels in use: those of the older face or those of the spell page ([method _pick_face]).
 @onready var _name_label: Label = %NameLabel
 @onready var _cost_label: Label = %CostLabel
 @onready var _header: Control = %Header
@@ -117,6 +129,8 @@ var spend_preview: int = -1:
 
 ## The face shader's material, this card's own.
 var _face: ShaderMaterial
+## The spell page look of the card's school, null for the older face.
+var _page: CardPageLook
 ## The panel's own style box: only the content margins.
 var _frame: StyleBoxEmpty
 ## How hovered the face looks (0..1), easing toward [member _hovered]; the pointer in UV over the card.
@@ -139,7 +153,11 @@ func _ready() -> void:
 	_frame = StyleBoxEmpty.new()
 	_frame.set_content_margin_all(CONTENT_MARGIN)
 	add_theme_stylebox_override(&"panel", _frame)
-	_setup_face()
+	resized.connect(_update_layout)
+	for part: Control in [_header, _cost_label, _art, _rules_label]:
+		part.item_rect_changed.connect(_update_layout)
+	_art.visibility_changed.connect(_update_layout)
+	_pick_face()
 	mouse_entered.connect(_on_pointer_over.bind(true))
 	mouse_exited.connect(_on_pointer_over.bind(false))
 	if not Engine.is_editor_hint():
@@ -147,7 +165,7 @@ func _ready() -> void:
 		InputMode.mode_changed.connect(func(_touch: bool) -> void: _apply_input_mode())
 		_apply_input_mode()
 	_spore_overlay.draw.connect(_draw_spores)
-	_rules_label.resized.connect(_on_rules_resized)
+	(%RulesLabel as Control).resized.connect(_on_rules_resized)
 	visibility_changed.connect(func() -> void:
 		if not is_visible_in_tree():
 			_hide_tooltip())
@@ -220,13 +238,13 @@ func _show_tooltip() -> void:
 		_hide_tooltip()
 		return
 	var entries: Array[KeywordEntry] = KeywordGlossary.get_default().entries_for(card, live_info)
-	if entries.is_empty():
+	if entries.is_empty() and _page == null:
 		_hide_tooltip()
 		return
 	if _tooltip == null:
 		_tooltip = TOOLTIP_SCENE.instantiate() as KeywordTooltip
 		add_child(_tooltip)
-	_tooltip.show_entries(entries, self)
+	_tooltip.show_entries(entries, self, card if _page != null else null)
 
 
 func _hide_tooltip() -> void:
@@ -290,6 +308,7 @@ func _refresh_editor() -> void:
 
 func _refresh() -> void:
 	_hide_tooltip()
+	_pick_face()
 	if _is_editor_stand_in():
 		_refresh_editor()
 		return
@@ -305,7 +324,10 @@ func _refresh() -> void:
 	_fit_name()
 	_refresh_cost()
 	_rules_label.text = _rules_bbcode()
-	_fit_art.call_deferred()
+	if _page != null:
+		_fit_page_rules()
+	else:
+		_fit_art.call_deferred()
 	_refresh_style()
 	# Touch: a selected card keeps its keyword box while its live numbers change.
 	if _hovered and _is_touch():
@@ -339,13 +361,18 @@ func _rules_bbcode() -> String:
 			# Held over the column, the play preview decides; otherwise the meter as it is now.
 			var lit: bool = spend_preview == 1 if spend_preview >= 0 else (part["lit"] or not live)
 			var tint: Color = spend_lit_color if lit else spend_grey_color
+			if _page != null:
+				tint = _page.spend_lit_color if lit else _page.spend_unlit_color
 			var items: PackedStringArray = part.get("items", PackedStringArray())
 			var first: String = _bb_escape(_capitalized(items[0])) if not items.is_empty() else ""
 			var glyph: String = _fear_glyph_bbcode(lit) if part.get("fear", false) else _moon_glyph_bbcode(lit)
-			pieces.append("%s[color=#%s]%d:%s[/color]" % [glyph, tint.to_html(false), part["cost"],
-					" " + first if first != "" else ""])
+			# On a spell page a clause that can be paid is bold too: never told by colour alone.
+			var line: String = "[color=#%s]%%s[/color]" % tint.to_html(false)
+			if _page != null and lit:
+				line = "[b]%s[/b]" % line
+			pieces.append(glyph + line % ("%d:%s" % [part["cost"], " " + first if first != "" else ""]))
 			for i: int in range(1, items.size()):
-				pieces.append("[color=#%s]%s[/color]" % [tint.to_html(false), _bb_escape(_capitalized(items[i]))])
+				pieces.append(line % _bb_escape(_capitalized(items[i])))
 	return "[center]%s[/center]" % "\n".join(pieces)
 
 
@@ -355,6 +382,10 @@ static func _capitalized(text: String) -> String:
 
 ## The moon glyph as an inline image, gold when [param lit], grey otherwise; empty without a glyph texture.
 func _moon_glyph_bbcode(lit: bool) -> String:
+	if _page != null:
+		var moon: Texture2D = _page.moon_filled if lit else _page.moon_empty
+		var color: Color = _page.spend_lit_color if lit else _page.spend_unlit_color
+		return "[img=%dx%d color=#%s]%s[/img]" % [_page.moon_size, _page.moon_size, color.to_html(false), moon.resource_path]
 	if moon_glyph == null or moon_glyph.resource_path.is_empty():
 		return "Spend\u00a0"
 	var tint: Color = moon_glyph_color if lit else moon_glyph_grey_color
@@ -376,7 +407,7 @@ static func _bb_escape(text: String) -> String:
 ## A card with a lot of rules text gives its art strip the height it needs: the card stays [constant SIZE] tall instead
 ## of growing (the art keeps at least [constant MIN_ART_HEIGHT]).
 func _fit_art() -> void:
-	if not is_inside_tree() or card == null:
+	if not is_inside_tree() or card == null or _page != null:
 		return
 	_art.custom_minimum_size.y = ART_HEIGHT
 	_art.visible = true
@@ -425,12 +456,15 @@ func _content_height() -> float:
 
 ## The rules text got another width (the first layout): its height changed too.
 func _on_rules_resized() -> void:
-	if not is_equal_approx(_rules_label.size.x, _fitted_width):
+	if _page == null and not is_equal_approx(_rules_label.size.x, _fitted_width):
 		_fit_art.call_deferred()
 
 
 ## Long names (merged cards) drop to the readable minimum, then wrap onto more lines (the label autowraps).
 func _fit_name() -> void:
+	if _page != null:
+		_fit_page_name()
+		return
 	var font: Font = _name_label.get_theme_font(&"font")
 	var width: float = _name_width()
 	var role := TextStyle.Role.BODY
@@ -444,6 +478,54 @@ func _name_width() -> float:
 	return SIZE.x - 2.0 * CONTENT_MARGIN - _cost_label.custom_minimum_size.x
 
 
+## The rules text of a spell page: the normal size, or smaller step by step until it fits its place.
+func _fit_page_rules() -> void:
+	var font: Font = _rules_label.get_theme_font(&"normal_font")
+	var px: int = TextStyle.px(TextStyle.Role.SMALL)
+	while true:
+		for item: StringName in [&"normal_font_size", &"bold_font_size"]:
+			_rules_label.add_theme_font_size_override(item, px)
+		_rules_label.add_theme_constant_override(&"line_separation", roundi(px * PAGE_LINE - font.get_height(px)))
+		if px <= _page.smallest_rules or _rules_label.get_content_height() <= _rules_label.size.y:
+			return
+		px -= 1
+
+
+## The name of a spell page: one line, smaller if needed, then two lines.
+func _fit_page_name() -> void:
+	var font: Font = _name_label.get_theme_font(&"font")
+	var width: float = _name_label.size.x
+	# The place set in the scene: a label with two lines grows past it.
+	var room: float = _name_label.offset_bottom - _name_label.offset_top
+	var px: int = TextStyle.px(TextStyle.Role.SMALL)
+	while px > _page.smallest_name and _line_width(font, _name_label.text, px) > width:
+		px -= 1
+	if _line_width(font, _name_label.text, px) > width:
+		while px > _page.smallest_name_two_lines and _name_height(font, px, width) > room:
+			px -= 1
+	_name_label.add_theme_font_size_override(&"font_size", px)
+	_name_label.add_theme_constant_override(&"line_spacing", roundi(px * PAGE_NAME_LINE - font.get_height(px)))
+
+
+## The height of the wrapped name at [param px], with the page's own line height.
+func _name_height(font: Font, px: int, width: float) -> float:
+	var natural: float = font.get_multiline_string_size(_name_label.text, HORIZONTAL_ALIGNMENT_CENTER, width, px).y
+	return roundf(natural / font.get_height(px)) * px * PAGE_NAME_LINE
+
+
+static func _line_width(font: Font, text: String, px: int) -> float:
+	return font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+
+
+## The cost of a spell page fits inside the gem ("X+1" is smaller).
+func _fit_page_cost() -> void:
+	var font: Font = _cost_label.get_theme_font(&"font")
+	var px: int = TextStyle.px(TextStyle.Role.BUTTON)
+	while px > _page.smallest_name_two_lines and _line_width(font, _cost_label.text, px) > _cost_label.size.x:
+		px -= 1
+	_cost_label.add_theme_font_size_override(&"font_size", px)
+
+
 func _refresh_cost() -> void:
 	if card == null:
 		return
@@ -453,11 +535,18 @@ func _refresh_cost() -> void:
 		_cost_label.text = str(cost_override)
 	else:
 		_cost_label.text = "X+1" if card.dynamic_cost else str(card.cost)
+	if _page != null:
+		_fit_page_cost()
+		_face.set_shader_parameter(&"has_gem", not card.wildcard)
 	_update_layout.call_deferred()
 
 
 func _refresh_style() -> void:
 	if _face == null:
+		return
+	if _page != null:
+		_refresh_page_style()
+		queue_redraw()
 		return
 	# The body takes the card's colours from what it does (PRD new-moonlight-meter FR-18, FR-19), darkened for the
 	# text (there is no kind label on the face: the colours say what the card does); the frame takes the rarity's metal.
@@ -465,12 +554,11 @@ func _refresh_style() -> void:
 	var look: CardFaceLook = CardFaceLook.get_default()
 	var body: Array[Color] = [Color(0.16, 0.13, 0.18)]
 	var rarity: int = CardData.Rarity.COMMON
-	var role: int = CardKindPalette.role_of(card)
+	var role: int = CardKindPalette.Role.ATTACK if _is_editor_stand_in() else CardKindPalette.role_of(card)
 	if _is_editor_stand_in():
 		# The editor cannot run the effect scripts that pick a card's colours: a sample attack card.
 		body = [Color(0.36, 0.1, 0.1)]
 		rarity = card.rarity
-		role = CardKindPalette.Role.ATTACK
 	elif card != null:
 		body = palette.body_colors_of(card)
 		rarity = card.rarity
@@ -493,6 +581,69 @@ func _refresh_style() -> void:
 
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color.WHITE)
+
+
+## Takes the face of the card's school: a spell page ([CardPageLook]) or the older face, each with its own labels.
+func _pick_face() -> void:
+	var page: CardPageLook = CardFaceLook.get_default().page_of(card)
+	if _face != null and page == _page:
+		return
+	_page = page
+	var on_page: bool = page != null
+	(%Inset as Control).visible = not on_page
+	(%Page as Control).visible = on_page
+	_name_label = %PageName if on_page else %NameLabel
+	_cost_label = %PageCost if on_page else %CostLabel
+	_rules_label = %PageRules if on_page else %RulesLabel
+	# The page's labels stand at fixed places of the whole card.
+	_frame.set_content_margin_all(0 if on_page else CONTENT_MARGIN)
+	if on_page:
+		_setup_page()
+	else:
+		_setup_face()
+	_push_pointer()
+	set_process(false)
+
+
+func _setup_page() -> void:
+	_face = ShaderMaterial.new()
+	_face.shader = PAGE_SHADER
+	RenderingServer.canvas_item_set_material(get_canvas_item(), _face.get_rid())
+	var values: Dictionary[StringName, Variant] = {
+		&"page": _page.page, &"border": _page.border, &"gem": _page.gem,
+		&"glint_color": _page.glint, &"trail_color": _page.glint_trail,
+		&"selected_color": CardFaceLook.get_default().selected_color,
+	}
+	for key: StringName in values:
+		_face.set_shader_parameter(key, values[key])
+	_name_label.add_theme_color_override(&"font_color", _page.name_color)
+	_cost_label.add_theme_color_override(&"font_color", _page.cost_color)
+	_rules_label.add_theme_color_override(&"default_color", _page.rules_color)
+
+
+## The card's own values on its spell page: the kind's symbol, the rarity's metal, studs and light, the art.
+func _refresh_page_style() -> void:
+	# The editor cannot run the effect scripts that tell a card's kind: a sample attack card.
+	var role: CardKindPalette.Role = CardKindPalette.Role.ATTACK if _is_editor_stand_in() else CardKindPalette.role_of(card)
+	var symbol: Texture2D = CardKindSymbols.get_default().symbol_of(role)
+	var studs: Texture2D = _page.studs_of(card.rarity)
+	var metal: Array[Color] = _page.metal_of(card.rarity)
+	var legendary: bool = card.rarity == CardData.Rarity.LEGENDARY
+	var values: Dictionary[StringName, Variant] = {
+		&"art": card.art if card.art != null else _page.placeholder,
+		&"kind": symbol, &"has_kind": symbol != null, &"studs": studs, &"has_studs": studs != null,
+		&"metal_base": metal[0], &"metal_light": metal[1],
+		&"flows": card.hexed or legendary,
+		&"flow": PackedColorArray(_page.hexed_flow if card.hexed else _page.legendary_flow),
+		&"flow_speed": 10.0 if card.hexed else 5.0, &"flow_bands": 16.0 if card.hexed else 24.0,
+		&"glints": 0, &"selected": selected,
+	}
+	if not card.hexed and card.rarity >= CardData.Rarity.RARE:
+		values[&"glints"] = 3 if legendary else 1
+		values[&"glint_step"] = 5.0 if legendary else 8.0
+		values[&"glint_period"] = _page.legendary_glint_period if legendary else _page.rare_glint_period
+	for key: StringName in values:
+		_face.set_shader_parameter(key, values[key])
 
 
 ## The face shader's own material, with the look's numbers ([CardFaceLook], [HexedLook]); the card's own values are set
@@ -519,17 +670,11 @@ func _setup_face() -> void:
 	}
 	for key: StringName in values:
 		_face.set_shader_parameter(key, values[key])
-	resized.connect(_update_layout)
-	for part: Control in [_header, _cost_label, _art, _rules_label]:
-		part.item_rect_changed.connect(_update_layout)
-	_art.visibility_changed.connect(_update_layout)
-	_push_pointer()
-	set_process(false)
 
 
 ## Tells the face where the labels sit: the name banner, the art window, the text panel and the cost gem.
 func _update_layout() -> void:
-	if _face == null or not is_inside_tree():
+	if _face == null or _page != null or not is_inside_tree():
 		return
 	_face.set_shader_parameter(&"rect_size", size)
 	_face.set_shader_parameter(&"name_rect", _rect_vec(_rect_in_card(_header)))
@@ -569,7 +714,7 @@ func _process(delta: float) -> void:
 
 
 func _push_pointer() -> void:
-	if _face == null:
+	if _face == null or _page != null:
 		return
 	_face.set_shader_parameter(&"pointer", _pointer)
 	_face.set_shader_parameter(&"hover", _hover_amount)
@@ -602,6 +747,9 @@ func _draw_spores() -> void:
 			# On the art (upper part), leaving the rules text readable.
 			point = area.position + Vector2(rng.randf() * area.size.x, rng.randf_range(0.15, 0.45) * area.size.y)
 		var radius: float = rng.randf_range(4.5, 10.0)
+		# The cost and the kind of a spell page stay readable (the blob's satellites reach 2.3 radii out).
+		if _page != null and PAGE_RIBBON.grow(radius * 2.3).has_point(point - area.position):
+			continue
 		_spore_overlay.draw_circle(point, radius, spore_blob_color)
 		_spore_overlay.draw_circle(point + Vector2(radius * 0.2, -radius * 0.2), radius * 0.45, spore_core_color)
 		for j: int in 2:

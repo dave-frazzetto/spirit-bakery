@@ -8,6 +8,11 @@ extends Control
 ## renderer). Purely cosmetic: it never decides when the hit lands, the scene waits for [method CardFlightPlan.land_time].
 ## Not [CardFlight] (the dungeon's reward flight).
 
+## A flying spell page as plain blocks, on a grid of this size.
+const SMALL_PAGE := Vector2(18, 25)
+const SMALL_ART := Rect2(2, 4, 14, 10)
+const SMALL_RIBBON := Rect2(1, 1, 3, 7)
+const SMALL_PANEL := Rect2(2, 15, 14, 8)
 const SOFT_DOT: Texture2D = preload("res://core/ui/juice/soft_dot.tres")
 const ADDITIVE: CanvasItemMaterial = preload("res://core/ui/juice/additive.tres")
 const POOL := 12
@@ -26,6 +31,8 @@ class Flight:
 	var start_size: Vector2
 	var end_size: Vector2
 	var colors: Array[Color] = []
+	## The spell page look of the card, null for a card drawn in its colours.
+	var page: CardPageLook
 	var replay: bool = false
 	var tier: int = 0
 	var trail: Array[Vector2] = []
@@ -75,7 +82,8 @@ func active_count() -> int:
 
 
 ## Starts one card flight from [param from] (global rect of the card's entry) along every leg of [param plan].
-func launch(plan: CardFlightPlan, from: Rect2, colors: Array[Color], tier: int) -> void:
+func launch(plan: CardFlightPlan, from: Rect2, colors: Array[Color], tier: int,
+		page: CardPageLook = null) -> void:
 	if plan == null or plan.is_empty() or _settings == null or colors.is_empty():
 		return
 	var card_size: Vector2 = Vector2(CardView.SIZE)
@@ -95,6 +103,7 @@ func launch(plan: CardFlightPlan, from: Rect2, colors: Array[Color], tier: int) 
 		f.size = start_size
 		f.end_size = end_size
 		f.colors = colors
+		f.page = page
 		f.replay = plan.replay
 		f.tier = tier
 		f.trail_max = maxi(_settings.trail_points(plan.replay, tier), 0)
@@ -239,8 +248,21 @@ func _draw() -> void:
 		_draw_trail(f)
 	for f: Flight in _flights:
 		var rect := Rect2(_to_local_point(f.pos) - f.size * 0.5, f.size)
+		if f.page != null:
+			_draw_small_page(rect, f.page)
+			continue
 		CardFill.draw(self, rect, f.colors.slice(0, 2), CORNER * f.size.x / float(CardView.SIZE.x) * 2.0)
 		draw_rect(rect, Color(1, 1, 1, 0.85), false, 2.0)
+
+
+## A spell page too small for its face: white paper with the ribbon, the art and the text panel as plain blocks.
+func _draw_small_page(rect: Rect2, page: CardPageLook) -> void:
+	var px: Vector2 = rect.size / SMALL_PAGE
+	draw_rect(rect, page.small_outline)
+	draw_rect(rect.grow(-maxf(px.x, 1.0)), page.small_paper)
+	for block: Rect2 in [SMALL_ART, SMALL_RIBBON]:
+		draw_rect(Rect2(rect.position + block.position * px, block.size * px), page.small_ribbon)
+	draw_rect(Rect2(rect.position + SMALL_PANEL.position * px, SMALL_PANEL.size * px), page.small_panel)
 
 
 func _draw_trail(f: Flight) -> void:

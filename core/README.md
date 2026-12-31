@@ -249,7 +249,12 @@ Shared 2.5D room pieces.
 ### `ArtView` and `CardView`
 
 - `ArtView` is a visual that shows a texture or a placeholder.
-- `CardView` draws its face with one shader, `card_face.gdshader`, with the labels on top.
+- `CardView` wears the face of the card's school, always one shader with the labels on top (ADR `dreams-cards-are-white-spell-pages-and-a-symbol-names-the-kind`).
+- **Spell page** (Dreams): `card_page.gdshader`, drawings and colours in a `CardPageLook` (`data/ui/dreams_card_page.tres`),
+  chosen by `CardFaceLook.pages`; its labels stand under `Page` in the scene.
+- The symbol under the mana gem (`CardKindSymbols`) names the kind; the border's metal and 0 to 3 studs the rarity.
+- The page and its art window never change size: a long name or text gets smaller letters.
+- **Older face** (Oni, the Spore, a card without a school): `card_face.gdshader`, the points below.
 - The face has a metal frame by rarity, a cost gem and panels.
 - A card with no art gets procedural night art with an emblem by `CardKindPalette.role_of`.
 - Foil depends on rarity: Uncommon on the art, Rare on the frame and body, Legendary on everything.
@@ -263,6 +268,7 @@ Shared 2.5D room pieces.
 
 ### Small shared views
 
+- `CardKindLine` names a card's kind beside its symbol (tooltip, touch inspector, Grimoire).
 - `MoonIcon` is the Moonlight crescent (plain, lit or unlit), shared by the meter and the sequence column.
 - `DeckPicker` is the shared deck picker.
 - `InventoryView` is the pantry, and the dungeon's `I` screen, which adds "Bones: N" in a run.
@@ -318,7 +324,8 @@ Shared 2.5D room pieces.
 
 ### Looks
 
-- `CardFaceLook` is the card face shader's look.
+- `CardFaceLook` is the older card face's look and says which school wears a `CardPageLook`.
+- `CardKindSymbols` holds the symbol of each kind (`data/ui/card_kind_symbols.tres`).
 - `WitchLook` is the witch's look.
 - `FrameExportSettings` holds the export settings of character frames.
 - `IconAnimation` holds blink and glance frames and timings (`data/icons/substance_blink.tres`,
@@ -327,7 +334,8 @@ Shared 2.5D room pieces.
 ### Cards
 
 - `CardData` is the card resource.
-- `CardKindPalette.colors_of(card)` gives a card's colours from what it does.
+- `CardKindPalette.role_of(card)` gives a card's kind from what it does: a symbol on a Dreams card, colours
+  (`colors_of`) on the older face.
 - A link card (kind `LINKER`) is always plain pink.
 - Every Moon-phase, Wildcard, dynamic cost or Fits anywhere card is a link card, and a data test checks it.
 - A spender is all yellow.

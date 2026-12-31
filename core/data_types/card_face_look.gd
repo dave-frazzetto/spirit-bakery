@@ -1,3 +1,4 @@
+@tool
 class_name CardFaceLook
 extends Resource
 ## How a card's face is drawn by [CardView] through [code]core/ui/card_face.gdshader[/code]: the metal frame of each
@@ -5,8 +6,13 @@ extends Resource
 ## holographic trading cards of pokemon-cards-css: rainbow bands, glitter, a glare under the pointer). The text is drawn
 ## on top of the face, so the foil never washes it out. Edit [code]data/ui/card_face_look.tres[/code].
 ## The body colours come from [CardKindPalette]; a hexed card's frame from [HexedLook].
+## A school in [member pages] is drawn as a spell page instead ([CardPageLook]) and uses nothing else from here but
+## [member selected_color].
 
 const DEFAULT_PATH := "res://data/ui/card_face_look.tres"
+
+## The spell page look of a school ([enum CardData.School] -> look). A school without one keeps the face below.
+@export var pages: Dictionary[CardData.School, CardPageLook] = {}
 
 @export_group("Frame")
 ## Width of the metal frame round the card, in pixels.
@@ -61,6 +67,11 @@ static func get_default() -> CardFaceLook:
 	if _default == null:
 		_default = load(DEFAULT_PATH) as CardFaceLook if ResourceLoader.exists(DEFAULT_PATH) else CardFaceLook.new()
 	return _default
+
+
+## The spell page look of [param card], or null when its school has none.
+func page_of(card: CardData) -> CardPageLook:
+	return pages.get(card.school) if card != null else null
 
 
 ## The frame metal of [param rarity] ([enum CardData.Rarity]).

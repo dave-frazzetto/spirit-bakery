@@ -997,11 +997,12 @@ func _launch_flight(event: CombatEvent, plan: CardFlightPlan) -> void:
 	if not from.has_area():
 		from = _sequence_column.get_global_rect()
 		from = Rect2(from.get_center(), Vector2.ZERO)
-	var colors: Array[Color] = CardKindPalette.get_default().colors_of(event.entry.card)
+	var page: CardPageLook = CardFaceLook.get_default().page_of(event.entry.card)
+	var colors: Array[Color] = page.flight_colors if page != null else CardKindPalette.get_default().colors_of(event.entry.card)
 	if colors.is_empty():
 		colors = [_flight_settings.kind_color(event.entry.kind())]
 	var tier: int = _obi_juice.tier if _obi_juice != null else 0
-	_flight_layer.launch(plan, from, colors, tier)
+	_flight_layer.launch(plan, from, colors, tier, page)
 
 
 func _cast_settings() -> CastSettings:
@@ -1498,7 +1499,7 @@ func _card_tag(card: CardData) -> String:
 	# The chain cost decides the link (a dynamic cost card links by what it would cost in the chain, a discount does not
 	# change it); the unaffordable hint names the live cost.
 	var chain_cost: int = _engine.sequence.chain_cost_for(card) if card.dynamic_cost else card.cost
-	return "Cost %d %s" % [chain_cost, CardKindPalette.get_default().name_of(card.kind)]
+	return "Cost %d %s" % [chain_cost, CardKindPalette.get_default().name_of_role(CardKindPalette.role_of(card))]
 
 
 func _on_dropped(hand_index: int, zone_id: StringName) -> void:

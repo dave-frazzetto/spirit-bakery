@@ -8,6 +8,10 @@ extends Control
 const CARD_VIEW_SCENE: PackedScene = preload("res://core/ui/card_view.tscn")
 const SORT_NAMES: PackedStringArray = ["Cost", "Name", "School", "Rarity"]
 const RARITY_NAMES: PackedStringArray = ["Common", "Uncommon", "Rare", "Legendary"]
+## The kind filter, single kinds first.
+const KIND_ROLES: Array[CardKindPalette.Role] = [CardKindPalette.Role.ATTACK, CardKindPalette.Role.DEFENSE,
+		CardKindPalette.Role.UTILITY, CardKindPalette.Role.SPENDER, CardKindPalette.Role.LINK,
+		CardKindPalette.Role.ATTACK_DEFENSE, CardKindPalette.Role.ATTACK_UTILITY, CardKindPalette.Role.DEFENSE_UTILITY]
 
 ## Folder whose CardData .tres files are the cards shown.
 @export_dir var cards_dir: String = "res://data/cards"
@@ -31,6 +35,7 @@ const RARITY_NAMES: PackedStringArray = ["Common", "Uncommon", "Rare", "Legendar
 @onready var _detail_content: VBoxContainer = %DetailContent
 @onready var _card_holder: Control = %CardHolder
 @onready var _detail_name: Label = %DetailName
+@onready var _detail_kind: CardKindLine = %DetailKind
 @onready var _detail_meta: Label = %DetailMeta
 @onready var _detail_flavor: Label = %DetailFlavor
 @onready var _keywords: VBoxContainer = %Keywords
@@ -50,6 +55,8 @@ func _ready() -> void:
 	schools.resize(CardData.School.ONI)
 	_fill_option(_school_option, "Any school", schools)
 	_fill_option(_kind_option, "Any kind", _kind_names())
+	for i: int in KIND_ROLES.size():
+		_kind_option.set_item_id(i + 1, KIND_ROLES[i])
 	_fill_option(_rarity_option, "Any rarity", RARITY_NAMES)
 	for i: int in SORT_NAMES.size():
 		_sort_option.add_item("Sort: %s" % SORT_NAMES[i], i)
@@ -136,8 +143,8 @@ func _show_detail(card: CardData) -> void:
 	var school: String = "Basic card" if card.school == CardData.School.NONE \
 		else "%s school" % _enum_names(CardData.School)[card.school]
 	var cost_part: String = "" if card.wildcard else "Cost %s  ·  " % ("X+1" if card.dynamic_cost else str(card.cost))
-	_detail_meta.text = "%s%s  ·  %s  ·  %s" % [cost_part, CardKindPalette.get_default().name_of(card.kind),
-		RARITY_NAMES[card.rarity], school]
+	_detail_meta.text = "%s%s  ·  %s" % [cost_part, RARITY_NAMES[card.rarity], school]
+	_detail_kind.show_card(card)
 	_detail_flavor.text = card.description
 	_detail_flavor.visible = not card.description.is_empty()
 	for child: Node in _keywords.get_children():
@@ -159,7 +166,9 @@ func _show_detail(card: CardData) -> void:
 ## Fills [param option] with an "any" entry (id [constant GrimoireQuery.ANY]) and one entry per name (id = index).
 func _fill_option(option: OptionButton, any_text: String, names: PackedStringArray) -> void:
 	option.clear()
-	option.add_item(any_text, GrimoireQuery.ANY)
+	option.add_item(any_text)
+	# add_item reads -1 as "number it for me", which would be the first real entry.
+	option.set_item_id(0, GrimoireQuery.ANY)
 	for i: int in names.size():
 		option.add_item(names[i], i)
 
@@ -172,8 +181,9 @@ func _enum_names(enum_dict: Dictionary) -> PackedStringArray:
 	return out
 
 
+## One entry per kind a symbol tells; the Spore, a curse, shows only under "Any kind".
 func _kind_names() -> PackedStringArray:
 	var out: PackedStringArray = []
-	for value: int in CardData.Kind.values():
-		out.append(CardKindPalette.get_default().name_of(value))
+	for role: CardKindPalette.Role in KIND_ROLES:
+		out.append(CardKindPalette.get_default().name_of_role(role))
 	return out

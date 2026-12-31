@@ -1,6 +1,8 @@
 extends GutTest
 ## GrimoireQuery: filters, search and sort over in-memory cards; load_cards finds every card in a folder.
 
+const K = preload("res://tests/support/combat_test_kit.gd")
+
 
 func _card(card_name: String, cost: int, school: CardData.School = CardData.School.NONE,
 		kind: CardData.Kind = CardData.Kind.ATTACK, rarity: CardData.Rarity = CardData.Rarity.COMMON,
@@ -12,6 +14,13 @@ func _card(card_name: String, cost: int, school: CardData.School = CardData.Scho
 	c.kind = kind
 	c.rarity = rarity
 	c.rules_text = rules
+	# The kind filter reads what a card does, like its symbol.
+	match kind:
+		CardData.Kind.ATTACK:
+			c.effects = [K.dmg(1)] as Array[CardEffect]
+		CardData.Kind.DEFENSE:
+			c.target_rule = Targeting.Rule.SELF
+			c.effects = [K.blk(1)] as Array[CardEffect]
 	return c
 
 
@@ -37,7 +46,7 @@ func test_default_query_shows_every_card_by_cost_then_name() -> void:
 
 func test_filters_combine() -> void:
 	var q := GrimoireQuery.new()
-	q.kind = CardData.Kind.DEFENSE
+	q.kind = CardKindPalette.Role.DEFENSE
 	assert_eq(_names(q.apply(_deck())), ["Charlie"] as Array[String])
 	q.kind = GrimoireQuery.ANY
 	q.school = CardData.School.DREAMS
