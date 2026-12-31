@@ -59,7 +59,7 @@ To start from a section, copy its scene.
 | --- | --- |
 | `Corridor` | floor, two walls and the socket where the generated rooms join |
 | `Arena` | the round floor (`round_arena.tscn`); do not edit its rows and blocks, `tools/rooms/build_round_arena.gd` writes them |
-| `Places` | the corridor's start and end, the arena's middle, the `Pentagram` and the `Boss`: move them here |
+| `Places` | the corridor's start and end, the arena's middle, the `Pentagram` and the `Boss`: move them here. The boss stands on the pentagram, he rises out of it |
 | `CameraPullBack` | how far the camera moves back in the arena, and where that begins |
 | `Decorations` | the decorations, by place: `CorridorStart`, `CorridorMiddle`, `CorridorEnd`, `ArenaNorth` (the far side), `ArenaWest`, `ArenaEast`, `ArenaSouth` |
 

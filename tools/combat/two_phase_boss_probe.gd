@@ -19,7 +19,7 @@ func run() -> void:
 	world.get_camera().snap()
 	await _seconds(0.5)
 	world.get_rules().tick(100.0)
-	world.trigger_encounter(boss)
+	world.use_pentagram()
 	for i: int in 1200:
 		await get_tree().process_frame
 		_scene = run_node.get_combat_overlay() as CombatScene

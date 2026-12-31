@@ -58,7 +58,8 @@ The owner wants the music gone by the middle of the boss's corridor, silence unt
 - **The boss track is a second player**, the child `Boss` of `DungeonMusic`, because it has another length than the loops and
   starts from its beginning. Field `boss` of `DungeonMusicSettings`, with its own trim and fades; for now the prologue's
   fight music, a longer track later is that one field. `DungeonMusic.start_boss_fight()` is the one call; calling
-  it again while the track is on changes nothing, so a summon may start it before the fight does.
+  it again while the track is on changes nothing, so the summon starts it as the view shakes, before
+  the fight does (`the-boss-is-summoned-by-pressing-the-pentagram`).
 - **After the boss there is silence until the bakery**, on the way back and in any fight left in that room too. It is read
   from the room (`RoomWorld.is_boss_beaten()`: no living boss, the pentagram is open), not remembered, so a resumed run is right
   without saving anything. A lost boss fight fades like any other.

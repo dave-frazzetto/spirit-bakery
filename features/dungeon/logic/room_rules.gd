@@ -4,7 +4,8 @@ extends RefCounted
 ## are alive, which doors and the pentagram are open, the grace period and the
 ## fight lifecycle. The room world feeds it touches and shows the result.
 
-## OPTIONAL: blocks a side corridor. GUARD: blocks an exit door. BOSS: guards the pentagram. MINIBOSS: the hard extra
+## OPTIONAL: blocks a side corridor. GUARD: blocks an exit door. BOSS: guards the pentagram, and may wait
+## under it until he is summoned ([method hide_boss]). MINIBOSS: the hard extra
 ## fight of a miniboss room, alone in its den (it blocks nothing; winning it pays a rare card pick).
 enum Role { OPTIONAL, GUARD, BOSS, MINIBOSS }
 
@@ -13,6 +14,8 @@ var grace_seconds: float = 1.0
 var _enemies: Dictionary[StringName, Dictionary] = {}
 var _grace_left: float = 0.0
 var _active_fight: StringName = &""
+## The boss who has not been summoned yet ("": none waits).
+var _waiting_boss: StringName = &""
 
 
 func _init(settings: DungeonSettings = null) -> void:
@@ -40,6 +43,8 @@ func is_alive(id: StringName) -> bool:
 func defeat(id: StringName) -> void:
 	if _enemies.has(id):
 		_enemies[id]["alive"] = false
+	if id == _waiting_boss:
+		_waiting_boss = &""
 
 
 func get_living_count() -> int:
@@ -48,6 +53,29 @@ func get_living_count() -> int:
 		if _enemies[id]["alive"]:
 			count += 1
 	return count
+#endregion
+
+
+#region The summoned boss
+## The boss [param id] is not there yet: nothing touches him and his fight cannot start until [method summon_boss]. He is
+## alive all the same: the pentagram leads nowhere ([method is_pentagram_open]).
+func hide_boss(id: StringName) -> void:
+	if is_alive(id):
+		_waiting_boss = id
+
+
+func is_boss_waiting() -> bool:
+	return _waiting_boss != &""
+
+
+## The trap is sprung: the boss comes and his fight is on from here, so no other can start meanwhile. Returns his id
+## ("": none waits, or a fight is running).
+func summon_boss() -> StringName:
+	if not is_boss_waiting() or is_fight_active():
+		return &""
+	var id: StringName = _waiting_boss
+	begin_fight(id)
+	return id
 #endregion
 
 
@@ -90,13 +118,16 @@ func pick_encounter(touched: Array[StringName]) -> StringName:
 	if is_in_grace() or is_fight_active():
 		return &""
 	for id: StringName in touched:
-		if is_alive(id):
+		if is_alive(id) and id != _waiting_boss:
 			return id
 	return &""
 
 
 func begin_fight(id: StringName) -> void:
 	_active_fight = id
+	if id == _waiting_boss:
+		# Summoned, or a saved run goes on in the middle of his fight.
+		_waiting_boss = &""
 
 
 func is_fight_active() -> bool:

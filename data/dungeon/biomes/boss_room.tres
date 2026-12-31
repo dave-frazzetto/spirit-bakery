@@ -9,4 +9,4 @@ void_radius = 24.0
 void_beyond = 20.0
 band = 2.0
 outer_distance = 4.6
-standing_at = Array[Vector2]([Vector2(-3.4, -1.6), Vector2(-5.2, 0.4), Vector2(3.3, -2.2), Vector2(4.7, -0.2), Vector2(-3.3, 2.6), Vector2(3.8, 2.2), Vector2(5.9, 1.6), Vector2(-5.6, -3.2), Vector2(-8.6, -1.2), Vector2(8.8, -2.6), Vector2(-7.8, 4.4), Vector2(8.1, 4.2), Vector2(-9.4, -6.8), Vector2(9.2, -7.4)])
+standing_at = Array[Vector2]([Vector2(-3.4, 2.4), Vector2(-5.2, 4.4), Vector2(3.3, 1.8), Vector2(4.7, 3.8), Vector2(-3.3, 6.6), Vector2(3.8, 6.2), Vector2(5.9, 5.6), Vector2(-5.6, 0.8), Vector2(-8.6, 2.8), Vector2(8.8, 1.4), Vector2(-7.8, 8.4), Vector2(8.1, 8.2), Vector2(-9.4, -2.8), Vector2(9.2, -3.4)])

@@ -78,7 +78,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 14)
 [node name="Pentagram" parent="Places" unique_id=280541747 instance=ExtResource("pg")]
 
 [node name="Boss" parent="Places" unique_id=406704915 instance=ExtResource("en")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 4)
 encounter = ExtResource("devourer")
 role = 2
 body_size = Vector3(5, 2, 1.6)

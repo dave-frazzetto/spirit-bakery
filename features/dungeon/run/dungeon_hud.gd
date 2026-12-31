@@ -99,9 +99,9 @@ func set_walk_only(walk_only: bool) -> void:
 	_refresh_hint()
 
 
-## Touch mode: what the interact button does now ("gather", "use", "talk", "approach"; "" hides it).
+## Touch mode: what the interact button does now ("gather", "use", "talk", "approach", "go home"; "" hides it).
 func set_interaction(verb: String) -> void:
-	_interact_button.text = verb.capitalize()
+	_interact_button.text = verb.left(1).to_upper() + verb.substr(1)
 	_interact_button.visible = not verb.is_empty()
 
 

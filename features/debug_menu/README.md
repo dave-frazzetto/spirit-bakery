@@ -35,8 +35,8 @@ Rules for every feature are in [CLAUDE.md](../../CLAUDE.md), the shared loop in 
 - "Reset level reveal" and "Reset Moonlight onboarding".
 - "Force rarities" of the live run's next offers.
 - Max HP also updates a live run.
-- "Remove all enemies from this room" clears the room while exploring: no fights, no rewards, its doors (or the
-  pentagram) open.
+- "Remove all enemies from this room" clears the room while exploring: no fights, no rewards, its doors open (or the
+  pentagram leads home, also when the boss was never summoned).
 - "Current HP" sets the run's HP while exploring; 0 ends the run like a lost fight.
 
 ## Cards tab

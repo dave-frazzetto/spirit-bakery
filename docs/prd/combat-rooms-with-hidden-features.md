@@ -38,7 +38,7 @@ Every node except `n0_edge` becomes a large hand-built combat room (`MapNodeData
 - FR-6 Fights per room, guards as one plus optionals: level 2 about 4, level 3 about 5, level 4 about 6, levels 5-7 about 7 (3..7, growing with depth). Encounters are new `.tres` combos of existing enemies along the depth ramp, many optionals are a single enemy, no repeat inside a room. `mite_duo` (a copy of `mite_pair`) is deleted.
 - FR-7 The gate icon is the only hint of a feature: no HUD reminder.
 - FR-8 A used centrepiece greys out; the spent state is restored on Continue. Blockers, wells and gathering follow the room's layout.
-- FR-9 The final room: the boss is the hidden guard of the pentagram, no feature, always a well.
+- FR-9 The final room: the boss comes out of the pentagram when it is used, no feature, always a well.
 - FR-10 Sacrificial wells stand in about half of the 11 rooms.
 - FR-11 A feature room keeps its old special gathering spot next to the feature (shop: sugar jar; the others: flour / mushrooms / candles as in the old perk room), plus bushes, trees and barrels with at least one spot near the spawn.
 - FR-12 `MapNodeData.has_fights()` is true for every node. The route sim, combat run sim, playthroughs and the soft-lock test fight in every room and use the feature.

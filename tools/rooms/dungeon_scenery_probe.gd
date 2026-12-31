@@ -8,7 +8,8 @@ extends Node
 ## corridors, hub, the witch walked into each edge, a fight), gates (a door room entered from the south, west and east,
 ## tried over several run seeds: gate closed and open), gatefights (the fights with those doors' guards), misc (prologue, the floor with in-memory test tiles, the bakery, load times), one (one view, for other
 ## screen shapes), biomes (one map level per run, add `&level=` 1, 2, 4, 6 or 7: exploring, a depth fight and a flat-row fight,
-## with draw calls), boss (the boss room near its boss, the fight, after the win and resumed), grass (the tall grass of
+## with draw calls), boss (the boss room near its boss, the fight, after the win and resumed),
+## summon (the pentagram before he comes, each moment of his coming, the fight, after the win), summonbutton (only the first of it), grass (the tall grass of
 ## `&level=` 0 (prologue: none, to check), 1, 2 or 3: the witch beside, in and walking through a patch, a fight beside one, draw calls),
 ## hidden (the ingredient hidden in the grass of `&level=` 1, 2 or 3: its patch before, the witch walking onto it, the pickup).
 
@@ -20,7 +21,7 @@ var host: Node
 
 func run() -> void:
 	var query: String = str(JavaScriptBridge.eval("location.search", true))
-	for part: String in ["edge", "room", "gates", "gatefights", "misc", "one", "floors", "biomes", "boss", "grass", "hidden"]:
+	for part: String in ["edge", "room", "gates", "gatefights", "misc", "one", "floors", "biomes", "boss", "summon", "summonbutton", "grass", "hidden"]:
 		if (query + "&").contains("part=%s&" % part):
 			await call("_part_" + part)
 
@@ -159,6 +160,10 @@ func _fight(world: RoomWorld, enemy: WorldEnemy, shot_name: String) -> void:
 	world.teleport_witch(from)
 	world.get_camera().snap()
 	for i: int in 40:
+		if world.is_boss_waiting() and enemy.role == RoomRules.Role.BOSS:
+			world.use_pentagram()
+			await _seconds(5.0)
+			break
 		# Refused while the room's grace period runs.
 		if world.trigger_encounter(enemy):
 			break
@@ -471,6 +476,65 @@ func _boss_or_first(world: RoomWorld) -> WorldEnemy:
 		if enemy.role == RoomRules.Role.BOSS:
 			return enemy
 	return world.get_enemies()[0]
+
+
+## The pentagram with nobody there, and its button: on it, and seen from the way in.
+func _part_summonbutton() -> void:
+	await _before_summon()
+
+
+func _before_summon() -> RoomWorld:
+	var world: RoomWorld = await _open({DungeonRun.KEY_MAP_SEED: RUN_SEED, SceneRouter.KEY_SKIP_TO_LEVEL: 7})
+	var at: Vector3 = world.get_pentagram().global_position
+	await _view(world, at + Vector3(0, 0, 9.0), "summon_0_from_afar")
+	world.teleport_witch(at + Vector3(-0.6, 0, 1.4))
+	world.set_exploring(true)
+	await _seconds(1.0)
+	await _still("summon_1_button")
+	return world
+
+
+## What is on screen now, with the game standing still for the picture.
+func _still(shot_name: String) -> void:
+	get_tree().paused = true
+	await host.shot(shot_name)
+	get_tree().paused = false
+
+
+## The boss comes up out of the pentagram, moment by moment ([BossSummonSettings]).
+func _part_summon() -> void:
+	var world: RoomWorld = await _before_summon()
+	var dungeon := SceneRouter.current_scene_node as DungeonRun
+	var summon: BossSummonSettings = world.boss_summon
+	world.use_pentagram()
+	var clock: Tween = world.create_tween()
+	clock.tween_interval(60.0)
+	var moments: Dictionary[String, float] = {
+		"summon_2_circle": summon.circle_at + summon.circle_seconds * 0.6,
+		"summon_3_half_risen": summon.rise_at + summon.rise_seconds * 0.5,
+		"summon_4_shake": summon.risen_at() + summon.shake_seconds * 0.15,
+	}
+	for moment: String in moments:
+		while clock.get_total_elapsed_time() < moments[moment]:
+			await get_tree().process_frame
+		print("%s at %.2f s, camera offset %s" % [moment, clock.get_total_elapsed_time(), world.get_camera().v_offset])
+		await _still(moment)
+	while dungeon.get_state() != DungeonRun.State.COMBAT:
+		await get_tree().process_frame
+	print("the fight is on after %.2f s" % clock.get_total_elapsed_time())
+	await _seconds(1.5)
+	await _still("summon_5_fight")
+	(dungeon.get_combat_overlay() as CombatScene).finish(true)
+	for i: int in 900:
+		await get_tree().process_frame
+		if dungeon.get_state() == DungeonRun.State.REWARD and i % 30 == 0:
+			dungeon.get_reward_picker().choose(0)
+		if dungeon.get_state() == DungeonRun.State.EXPLORING:
+			break
+	world.teleport_witch(world.get_pentagram().global_position + Vector3(-0.6, 0, 1.4))
+	# The first Substance of the save is shown first.
+	await _seconds(8.0)
+	await _still("summon_6_beaten")
 
 
 ## The boss room round its boss (level 7): exploring beside him, the win, the dark gone after it and on a resume.

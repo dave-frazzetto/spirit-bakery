@@ -331,15 +331,15 @@ func _kill_ease() -> void:
 
 
 ## A short damped shake of the camera (additive h_offset / v_offset, not a second camera) of [param size] camera
-## units over [param seconds]. Works with or without the home shot (the flat row kicks too). Ends at exactly 0.
+## units over [param seconds], to and fro [param cycles] times (0: as often as the settings say). Works with or without the home shot (the flat row kicks too). Ends at exactly 0.
 ## A live screen read must use unproject_position: the pose-based [method screen_point] ignores the offsets.
-func kick(size: float, seconds: float) -> void:
+func kick(size: float, seconds: float, cycles: float = 0.0) -> void:
 	_kill_kick()
 	if size <= 0.0 or seconds <= 0.0 or not _camera.is_inside_tree():
 		return
-	var cycles: float = get_settings().kick_shake_cycles
+	var times: float = cycles if cycles > 0.0 else get_settings().kick_shake_cycles
 	_kick_tween = _camera.create_tween()
-	_kick_tween.tween_method(_apply_kick.bind(size, cycles), 1.0, 0.0, seconds)
+	_kick_tween.tween_method(_apply_kick.bind(size, times), 1.0, 0.0, seconds)
 	_kick_tween.finished.connect(_on_kick_finished)
 
 
