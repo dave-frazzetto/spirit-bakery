@@ -3,7 +3,8 @@ class_name CardKindSymbols
 extends Resource
 ## The symbol of each kind of card, told apart by shape alone (ADR dreams-cards-are-white-spell-pages-and-a-symbol-names-the-kind):
 ## white pixel art, 19x19, drawn on dark blue. The kind is [method CardKindPalette.role_of]. Edit
-## [code]data/ui/card_kind_symbols.tres[/code].
+## [code]data/ui/card_kind_symbols.tres[/code]. A second file of this class holds the placeholder art of each kind
+## ([member CardPageLook.placeholders]).
 
 const DEFAULT_PATH := "res://data/ui/card_kind_symbols.tres"
 
