@@ -87,7 +87,7 @@ its `kind` (for the decorations), a recipe and a save nothing. The low walls and
   shows the clean drawing. `logic/InfectionPick` decides which from the place, the room's seed and the shares there. The
   shares are one function of depth, `InfectionSettings` (`data/dungeon/infection.tres`): from the first map level to the last,
   whatever the biome, and in the boss section on from there to the shares beside the boss, over `boss_radius`, reached at `boss_full_radius` (his whole
-  arena); the floor's squares climb with it (`floor_beside_boss`), generated rooms beside the corridor do not. The prologue is level
+  arena); the floor's squares climb with it (`floor_beside_boss`), generated rooms beside the corridor do not, and no square under the pentagram shows any (`SceneryContext.PENTAGRAM_FLOOR_CLEAR`). The prologue is level
   1; its boss does not count. Use `SceneryContext.infection_at(point)`, then `SceneryArt.texture_at(infection)`.
 - **Never infected:** what the witch can use, and every gate. `SceneryArt.usable` is the one switch: such a drawing always shows clean
   and may hold no infected drawing or eye (`test_parasite_eyes` checks the data, and that spots, centrepieces, well, pentagram and gates

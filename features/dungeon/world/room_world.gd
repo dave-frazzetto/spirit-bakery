@@ -2088,6 +2088,8 @@ func _make_scenery_context(floors: Array[Rect2], walls: Array[Rect2]) -> Scenery
 	context.well = _well
 	context.centrepiece = _centrepiece
 	context.pentagram = _pentagram
+	if _pentagram != null:
+		context.pentagram_at = Vector2(_pentagram.global_position.x, _pentagram.global_position.z)
 	context.layout = _layout
 	context.witch = _witch
 	context.camera = _camera

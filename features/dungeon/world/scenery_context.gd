@@ -4,6 +4,10 @@ extends RefCounted
 ## [BossGloom]): the biome, the seed and where everything stands. Made once per room, after its layout is in the tree and
 ## before the enemies move. Read only. Rects and points are on the ground in world x, z (Rect2 y = world z, north = -y).
 
+## Metres from the pentagram's middle within which no floor square shows the parasite (owner's rule: what the witch can
+## use is free of it). Its reach and half a square's diagonal, so no square under the drawing is infected.
+const PENTAGRAM_FLOOR_CLEAR := BossGloom.PENTAGRAM_REACH + 0.71
+
 var biome: DungeonBiome
 ## How deep the room is (its map level), and what the parasite's share is there (null: none).
 var level: int = 1
@@ -25,6 +29,8 @@ var enemies: Array[WorldEnemy] = []
 var well: SacrificialWell
 var centrepiece: Centrepiece
 var pentagram: Pentagram
+## Where it lies; INF without one.
+var pentagram_at: Vector2 = Vector2.INF
 var layout: RoomLayout
 var witch: WorldWitch
 var camera: Camera3D
@@ -56,8 +62,10 @@ func infection_at(at: Vector2) -> int:
 
 
 ## The share of the floor's squares at [param at] that show their infection: [param own] of the biome's tiles, more and
-## more of them towards the boss.
+## more of them towards the boss, none under the pentagram.
 func floor_share(at: Vector2, own: float) -> float:
+	if at.distance_to(pentagram_at) < PENTAGRAM_FLOOR_CLEAR:
+		return 0.0
 	if infection == null:
 		return own
 	return lerpf(own, maxf(own, infection.floor_beside_boss), infection.closeness(boss_distance(at)))

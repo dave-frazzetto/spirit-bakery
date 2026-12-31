@@ -142,6 +142,10 @@ func test_the_climb_to_the_boss_follows_his_corridor_only() -> void:
 	assert_eq(context.boss_distance(Vector2(6, 5)), INF, "a room beside it")
 	assert_almost_eq(context.floor_share(Vector2.ZERO, 0.1), 0.8, 0.001)
 	assert_almost_eq(context.floor_share(Vector2(6, 5), 0.1), 0.1, 0.001)
+	context.pentagram_at = Vector2(0, -2)
+	assert_eq(context.floor_share(Vector2(0, -1), 0.1), 0.0, "clean under the pentagram")
+	assert_gt(context.floor_share(Vector2(0, 2), 0.1), 0.1, "infected past it")
+	context.pentagram_at = Vector2.INF
 	context.has_boss = false
 	assert_almost_eq(context.floor_share(Vector2.ZERO, 0.1), 0.1, 0.001, "no boss, no climb")
 
