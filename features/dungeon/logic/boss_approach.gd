@@ -12,10 +12,11 @@ var arena_radius: float = 0.0
 var half_width: float = 3.0
 
 
-## How far along the corridor [param at] is: 0 at its start and before it, 1 at its end and in the arena.
+## How far along the corridor [param at] is: 0 at its start and in the generated rooms before and beside it, 1 at its end
+## and in the arena.
 func progress(at: Vector2) -> float:
 	var way: Vector2 = end - start
-	if way.is_zero_approx():
+	if way.is_zero_approx() or not contains(at):
 		return 0.0
 	return clampf((at - start).dot(way) / way.length_squared(), 0.0, 1.0)
 

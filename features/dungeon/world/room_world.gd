@@ -2020,6 +2020,11 @@ func get_boss_progress() -> float:
 	return _approach.progress(Vector2(_witch.global_position.x, _witch.global_position.z)) if _approach != null else 0.0
 
 
+## True once the loaded room's boss is beaten (its pentagram is open); false in a room without one.
+func is_boss_beaten() -> bool:
+	return _pentagram != null and _rules != null and _rules.is_pentagram_open()
+
+
 func get_air() -> BiomeAir:
 	return _air
 

@@ -314,7 +314,7 @@ The boss section is made by hand: a 60 m corridor running north into a round are
 lint read the 1 m rows and wall blocks of `RoundArena` (`logic/RoundFloor` works them out); the drawn ground, lip, band, edge plants, fog
 and far wall row follow the circle (`SceneryContext.rounds`; `FloorEdgePlan.without_rows` drops the rows' own borders), and a smooth
 `RoundWall` lets the witch slide along it. `CameraPullBack` moves the exploring camera back in the arena, by where she stands.
-`BossPlaces` marks the corridor's ends and the arena; `RoomWorld.get_boss_progress()` is how far along she is, 0 to 1 (`logic/BossApproach`).
+`BossPlaces` marks the corridor's ends and the arena; `RoomWorld.get_boss_progress()` is how far along she is, 0 (also in the rooms before and beside it) to 1 (its end and the arena; `logic/BossApproach`).
 Hand-placed decorations are `SceneryPiece`s (`scenery_piece.tscn`: a prop or a drawing, seen in the editor).
 Cosmetic props: sections hold `CosmeticSlot` markers; `CosmeticPicker` (node-free, from the room seed, after the plan passed `RoomPlanCheck`) fills them with `CosmeticProp`s of `data/dungeon/props/` (`RoomRecipe.props`, `RoomPlan.cosmetics`); `RoomAssembler._cosmetics` stands each as a billboard; never saved (ADR `cosmetic-props-dress-stitched-rooms-from-seeded-slots-after-the-plan-check`).
 Solid props (ADR `heavy-decorations-are-solid-at-the-foot-and-left-out-where-they-are-in-the-way`): `CosmeticProp.foot` is the size of the box at the foot that stops the witch and the enemies (0 = walk through: mushrooms, soul flames, hanging bones), `foot_offset` moves it under a post that is not in the middle, `blocks_sight` makes it tall enough to hide her from enemies. `SolidPropCheck` (node-free, after the picks) leaves out a solid prop that stands too near a gate, enemy, spot, well, centrepiece, pentagram, spawn or find (`clear_*` in `prop_library.tres`) or closes a way on the `WalkGrid`, never the seed; one a little too near is moved aside first. The box is a `SolidFoot` under the billboard; a hand-placed decoration gets one by hand, with its `prop` or its own `foot`. Fights ignore the boxes, and `FootPush` moves the witch and Obi out of one afterwards.
@@ -663,7 +663,13 @@ on linked nodes or in one level; the rest of the middle nodes roll among the fou
 
 A real run (never the prologue) plays two loops of the same length together from its start: `dungeon_exploration.ogg`
 and `dungeon_combat.ogg` in one `AudioStreamSynchronized` on the `DungeonMusic` node (`run/dungeon_music.gd`). Only
-their volumes change: `DungeonRun` calls `set_combat(true)` when an enemy is touched, `set_combat(false)` when the
+their volumes change: `DungeonRun` calls `start_fight()` when an enemy is touched, `end_fight()` when the
 fight is won and `fade_out()` when it is lost. Volumes and fade times: `data/dungeon/dungeon_music_settings.tres`
-(`DungeonMusicSettings`); the crossfade maths is `logic/music_mix.gd`. ADR
+(`DungeonMusicSettings`); the rules are `logic/dungeon_music_levels.gd`, the crossfade maths `logic/music_mix.gd`.
+
+The way to the boss: the exploration loop follows her place in the corridor (`follow_room()` every frame), full at its
+start, silent from `silent_at` (0.5 = halfway) on, and back when she walks back. The arena is silent until the fight: `start_boss_fight()`
+plays the track `boss` of the settings from its beginning on a second player (the child `Boss`), any length. Whatever stages the
+fight may call it early; a second call changes nothing. Once he is beaten (`RoomWorld.is_boss_beaten()`) the track fades and nothing
+plays until the bakery, not even in a common fight left in that room. Tests: `test_dungeon_music_levels`, `test_boss_music`. ADR
 `dungeon-music-is-two-synced-loops-crossfaded-by-one-player`.

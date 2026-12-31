@@ -3,8 +3,10 @@
 [ext_resource type="Script" path="res://features/dungeon/data_types/dungeon_music_settings.gd" id="1"]
 [ext_resource type="AudioStream" path="res://assets/audio/music/dungeon_exploration.ogg" id="2"]
 [ext_resource type="AudioStream" path="res://assets/audio/music/dungeon_combat.ogg" id="3"]
+[ext_resource type="AudioStream" path="res://assets/audio/music/prologue_combat_music.wav" id="4"]
 
 [resource]
 script = ExtResource("1")
 exploration = ExtResource("2")
 combat = ExtResource("3")
+boss = ExtResource("4")

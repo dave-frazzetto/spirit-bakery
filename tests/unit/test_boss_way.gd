@@ -72,6 +72,7 @@ func test_how_far_along_the_corridor_she_is() -> void:
 	assert_eq(approach.progress(approach.arena_centre), 1.0)
 	assert_true(approach.contains(Vector2(3, 30)) and approach.contains(Vector2(-10, -4)))
 	assert_false(approach.contains(Vector2(8, 30)) or approach.contains(Vector2(2, 75)), "a room beside or before it")
+	assert_eq(approach.progress(Vector2(8, 30)), 0.0, "a room beside it is not on the way")
 
 
 func test_a_section_keeps_its_margin_but_not_past_its_socket() -> void:
