@@ -241,6 +241,15 @@ func set_fear(fear: int) -> void:
 	_view.live_info = info
 
 
+## Whether the shown familiar is swallowed, so no spend clause is lit (see [method set_moonlight]).
+func set_spend_locked(locked: bool) -> void:
+	if _view.live_info.is_empty() or bool(_view.live_info.get("spend_locked", false)) == locked:
+		return
+	var info: Dictionary = _view.live_info.duplicate()
+	info["spend_locked"] = locked
+	_view.live_info = info
+
+
 ## While the card is held over the sequence column: whether its spend gate would light ([constant SequenceEntry.GATE_LIT]),
 ## stay unlit ([constant SequenceEntry.GATE_UNLIT]) or neither ([constant SequenceEntry.GATE_NONE]: plain badge).
 func set_spend_preview(state: int) -> void:

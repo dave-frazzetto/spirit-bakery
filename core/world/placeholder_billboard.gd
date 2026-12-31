@@ -292,6 +292,30 @@ func play_death(duration: float) -> void:
 	_tween.tween_property(_face, ^"position", Vector3(0, -0.25, 0), duration)
 
 
+## Leaves the stage: a hop of [param height] metres up, then it fades in the air. Like [method play_death] its shadow goes
+## too, but no death frames play; [method play_return] brings it back.
+func play_leave(height: float, duration: float) -> void:
+	if _face == null:
+		return
+	_reset_motion()
+	_dead = true
+	_sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISABLED
+	if duration <= 0.0:
+		_face.visible = false
+		return
+	_tween = create_tween()
+	_tween.tween_property(_face, ^"position", Vector3(0, height, 0), duration * 0.5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_tween.tween_property(_sprite, ^"modulate:a", 0.0, duration * 0.5)
+	_tween.parallel().tween_property(_label, ^"modulate:a", 0.0, duration * 0.5)
+	_tween.tween_property(_face, ^"visible", false, 0.0)
+
+
+## Back on the stage after [method play_leave], with a hop.
+func play_return(height: float, duration: float) -> void:
+	restore()
+	play_hop(Vector3(0, height, 0), duration)
+
+
 ## Hops [param mover] (default: this node; a witch or Obi passes their whole body) to [param target] (world position,
 ## the ground height stays): it travels with a sine ease while the block rises and falls, then squashes on landing
 ## and puffs dust. [param delay] + hop + squash fit inside [param seconds]. [param seconds] <= 0 places it at once.

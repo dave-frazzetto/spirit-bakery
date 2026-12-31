@@ -102,8 +102,15 @@ func play_death(_slot: int, _duration: float) -> void:
 	pass
 
 
-## An enemy spawned mid-fight gets an actor in [param slot], next to the actor of [param near_slot].
-func add_enemy_actor(_slot: int, _near_slot: int, _enemy: EnemyData) -> void:
+## An enemy spawned mid-fight gets an actor in [param slot], next to the actor of [param near_slot]; [param in_front]: on
+## the witch's side of it (it takes the front place).
+func add_enemy_actor(_slot: int, _near_slot: int, _enemy: EnemyData, _in_front: bool = false) -> void:
+	pass
+
+
+## The familiar leaves the stage (swallowed: a hop, then it fades) or comes back. While it is away its slot keeps its
+## anchor (the Paw button stays there) and the witch casts her cards herself.
+func show_familiar(_present: bool, _duration: float) -> void:
 	pass
 
 

@@ -54,7 +54,7 @@ class ShotStage:
 	func is_frame_dirty() -> bool:
 		return dirty
 
-	func add_enemy_actor(slot: int, _near_slot: int, _enemy: EnemyData) -> void:
+	func add_enemy_actor(slot: int, _near_slot: int, _enemy: EnemyData, _in_front: bool = false) -> void:
 		order.append("SPAWN")
 		anchors[slot] = Vector2(1500, 480)
 		dirty = true
