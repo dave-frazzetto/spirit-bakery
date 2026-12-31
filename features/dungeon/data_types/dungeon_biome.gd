@@ -1,10 +1,16 @@
 class_name DungeonBiome
 extends Resource
 ## One biome of the dungeon (`data/dungeon/biomes/*.tres`): everything that makes its rooms look different, and nothing
-## else. [RoomWorld] picks it from the map node when a room loads ([DungeonBiomes]); it is never part of a room's plan,
-## its recipe or a save. A slot left empty draws nothing.
+## else. [RoomWorld] picks it from the map node when a room loads ([DungeonBiomes]); a room's plan only knows its
+## [member kind], and a save knows nothing of it. A slot left empty draws nothing.
+
+## The biomes by name, as flags: decorations and walk-in finds tick the ones they may stand in ([member CosmeticProp.biomes],
+## [member FindData.biomes]; a new one is added to their lists too).
+enum Kind { FOREST = 1, CAVES = 2, SUNLIT = 4, BOSS = 8 }
 
 @export var id: StringName = &""
+## Which one it is for the decorations.
+@export var kind: Kind = Kind.FOREST
 @export var display_name: String = ""
 
 @export_group("Where")

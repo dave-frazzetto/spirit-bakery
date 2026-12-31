@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="DungeonBiomeLibrary" format=3]
+
+[ext_resource type="Script" path="res://features/dungeon/data_types/dungeon_biome_library.gd" id="1"]
+[ext_resource type="Script" path="res://features/dungeon/data_types/dungeon_biome.gd" id="biome"]
+[ext_resource type="Resource" path="res://data/dungeon/biomes/forest.tres" id="forest"]
+[ext_resource type="Resource" path="res://data/dungeon/biomes/caves.tres" id="caves"]
+[ext_resource type="Resource" path="res://data/dungeon/biomes/sunlit.tres" id="sunlit"]
+[ext_resource type="Resource" path="res://data/dungeon/biomes/boss.tres" id="boss"]
+
+[resource]
+script = ExtResource("1")
+biomes = Array[ExtResource("biome")]([ExtResource("forest"), ExtResource("caves"), ExtResource("sunlit"), ExtResource("boss")])

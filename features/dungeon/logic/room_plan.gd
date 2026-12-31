@@ -22,6 +22,8 @@ class Placed:
 
 var seed_value: int = 0
 var level: int = 1
+## Which biome the room is in ([RoomPlanner] asks [DungeonBiomes]): decides its decorations and its find, nothing else.
+var biome: DungeonBiome.Kind = DungeonBiome.Kind.FOREST
 var perk: bool = false
 ## The node's [enum MapNodeData.Kind]: which scenario of the generation settings ruled the room.
 var kind: int = 0

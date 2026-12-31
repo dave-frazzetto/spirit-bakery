@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="CosmeticProp" format=3]
+
+[ext_resource type="Script" path="res://features/dungeon/data_types/cosmetic_prop.gd" id="1"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/sunlit/sunlit_white_flowers.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"white_flowers"
+display_name = "White flowers"
+art = ExtResource("2")
+width = 0.9375
+height = 0.9375
+size = 1
+placements = 3
+weight = 1.2
+biomes = 4
+max_per_room = 4

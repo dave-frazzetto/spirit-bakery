@@ -54,6 +54,9 @@ fight every prop leaves completely. What needs collision is a
 **Amended** by [solid decorations](heavy-decorations-are-solid-at-the-foot-and-left-out-where-they-are-in-the-way.md): "Looks only" no longer
 holds for the heavy props. They have a small box at the foot, and one that would be in the way is left out after the picks.
 
+**Amended** 2026-12-31 by [biomes named on the prop](each-decoration-names-the-biomes-it-may-stand-in.md): `biomes` replaces
+`min_level` / `max_level`, and two of the same prop keep a distance.
+
 ## Consequences
 
 - Rooms of the same sections now look different; a designer adds a prop by saving a `CosmeticProp` and listing it.

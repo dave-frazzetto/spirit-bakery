@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="CosmeticProp" format=3]
+
+[ext_resource type="Script" path="res://features/dungeon/data_types/cosmetic_prop.gd" id="1"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/sunlit/sunlit_sundial.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"broken_sundial"
+display_name = "Broken sundial"
+art = ExtResource("2")
+width = 1.0625
+height = 1.125
+foot = Vector2(0.95, 0.35)
+blocks_sight = true
+size = 2
+placements = 1
+weight = 1.0
+biomes = 4
+max_per_room = 1

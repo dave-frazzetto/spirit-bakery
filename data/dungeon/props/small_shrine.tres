@@ -15,6 +15,5 @@ blocks_sight = true
 size = 2
 placements = 3
 weight = 0.7
-min_level = 4
-max_level = 99
+biomes = 2
 max_per_room = 1
