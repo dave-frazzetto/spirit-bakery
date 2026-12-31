@@ -82,5 +82,6 @@ joins at its one socket.
 - The boss fight is data in one place. A second boss section (another boss, another hall) is a new scene with the role
   `boss`; the generator picks among them by weight.
 - A saved run's fingerprint includes the final table and the library version, so existing saves are dropped once.
-- The pentagram and the boss are placed by hand in the section's `Places` folder: the pentagram in the arena's middle, the boss 4 m before it.
+- The pentagram and the boss are placed by hand in the section's `Places` folder: the pentagram in the arena's middle, the boss on it
+  (since 2026-12-31 he rises out of it: `the-boss-is-summoned-by-pressing-the-pentagram`; before, he stood 4 m before it).
 - Changing the arena's size is a run of `tools/rooms/build_round_arena.gd` and a move of the corridor.

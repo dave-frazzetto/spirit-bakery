@@ -77,7 +77,7 @@ ADR `dungeon-art-on-the-platform-is-flat-unlit-pixel-sprites-in-the-3d-world`; t
 is on the platform (floor, walls, gates, props, gathering spots, characters) is a flat, unlit pixel sprite placed in
 the 3D world, never a 2D scene or TileMap. Light is painted in from the top left; no mirroring of a sprite once each
 side is drawn; glows are `GlowSprite`s: Moonlight yellow for lanterns, candles, open gates, the campfire and the
-pentagram once the boss is beaten, Obi blue for soul flames, green for the cauldron, red for nothing
+pentagram while it says "Go home" (before the boss is summoned and once he is beaten; dark red without a glow in between), Obi blue for soul flames, green for the cauldron, red for nothing
 (ADR `glows-are-stepped-additive-sprites-that-skip-shielded-drawings`; a new character sets `glow_proof`); never tint
 a character to fit a room. Every door stands on the far wall and faces the camera (ADR
 `dungeon-doors-stand-on-the-far-wall-and-face-the-camera`; `SectionLint`, `RoomPlanCheck` and `RoomLayoutCheck` reject
@@ -109,7 +109,8 @@ The boss room is a biome of its own with only bone piles, hanging bones, dead bi
 
 - **The boss room** ends in a long corridor running north into a large round arena, one place decorated by hand; the parasite takes
   over more and more of the corridor on the way. It is the sunlit depths being eaten by the parasite: red growths over the moss, dead birds, pale fog on
-  the lit side and the dark abyss closing in round the boss. Beaten, the dark pulls back and the pale fog returns.
+  the lit side and the dark abyss closing in round the boss from the moment he is summoned: he floats up out of a dark circle under the
+  pentagram (hard steps of the cold and neutral darks, no red). Beaten, the dark pulls back and the pale fog returns.
 - **Walls** are rows of upright flat pieces, uneven in height, never a box with a top and sides. Where a wall runs away from
   the camera they stand one every half metre and overlap. The far floor edge gets a low row. A low wall turns see-through while exploring when it hides the witch, an enemy, a spot or a door.
 - **Floor edges:** the left, right and far edges sink into living fog, drifting wisps in several layers that melt away over
@@ -195,6 +196,7 @@ names) and one picture each. Never draw it anew, stretch it or turn it.
 - **Flash:** every 1.6 to 3 seconds, each star at its own moment, the full star (13x13) for about 0.22 s, with a pale purple
   diamond glow in two hard steps.
 - **Out** once the thing is used up or cannot be used now, and for the whole of a fight.
+- **The pentagram** is pressed, never stepped on: it has the star whenever it is yellow, also when it is the boss's trap.
 - **Not on** dungeon gates (they glow yellow), decorations, walk-in finds or the cafe's guests.
 
 ## Sizes and places

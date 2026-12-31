@@ -36,7 +36,7 @@ three floors and chose the thicker one, with no glow at rest (2026-12-29).
 - **One component:** `InteractionStar` (`core/world`), with one `InteractionStarSettings` (`data/world/interaction_star.tres`). It sits
   at the upper right of a drawing. It knows no feature: whoever owns the thing sets `usable`.
 - **Where:** everything with an interact prompt in the dungeon (gathering spots, perk centrepieces, the shopkeeper, the well), and the
-  pentagram once it leads home; in the bakery the cauldron, the pantry, the compost and the doors; in the cafe only the sign, the
+  pentagram while it says "Go home" (also as the boss's trap, `the-boss-is-summoned-by-pressing-the-pentagram`); in the bakery the cauldron, the pantry, the compost and the doors; in the cafe only the sign, the
   trays and the espresso machine. Gates keep their yellow glow and have no star. Decorations, walk-in finds and guests have none.
 - **It goes out** when the thing is used up or cannot be used now: an empty spot, a spent perk, a fed well, a locked door, a
   cold cauldron, an empty tray or full hands. In a fight it leaves with the decorations and comes back after it.

@@ -18,8 +18,8 @@ extends Node
 ## Sacrificial well ([SacrificialWell], [WellRules]): approaching it announces [constant StoryTriggers.WELL_APPROACHED],
 ## then "Feed N bones" / "Leave"; its replies are [constant StoryTriggers.WELL_ANSWERED] beats; a feeding's heal flies
 ## as blood drops ([BloodDrops]) into the health bar. Centrepiece -> perk overlay (one use per visit; the shop
-## never runs out of uses). Pentagram (boss beaten) -> run
-## won, summary, bakery. Ingredients and substance go to GameState the moment they
+## never runs out of uses). Pentagram, pressed: the first time it is the trap that summons the boss ([method _summon_boss]),
+## once he is beaten -> run won, summary, bakery. Ingredients and substance go to GameState the moment they
 ## are gathered or won, so a defeat keeps them; the deck lives only in the run.
 ##
 ## Narrative is data (ADR `story-beats-selected-from-data-by-a-story-director`): the host only announces moments
@@ -34,7 +34,7 @@ extends Node
 ## the flashback at any time. Nothing persistent changes: no run events, no rewards; the HUD only shows how to
 ## walk (no map, inventory, deck or abandon).
 
-enum State { EXPLORING, FIGHT_INTRO, COMBAT, REWARD, PERK, MAP, INVENTORY, DIALOGUE, SUMMARY, ENDED, WELL, TRAVEL, DISCOVERY }
+enum State { EXPLORING, FIGHT_INTRO, COMBAT, REWARD, PERK, MAP, INVENTORY, DIALOGUE, SUMMARY, ENDED, WELL, TRAVEL, DISCOVERY, SUMMON }
 
 const SUMMARY_ICON: PackedScene = preload("res://core/ui/item_icon.tscn")
 const SUMMARY_BOOK: RecipeBook = preload("res://data/recipe_book.tres")
@@ -237,7 +237,7 @@ func _ready() -> void:
 		EventBus.ingredient_discovered.connect(_on_ingredient_discovered)
 	_world.encounter_triggered.connect(_on_encounter_triggered)
 	_world.door_entered.connect(_on_door_entered)
-	_world.pentagram_entered.connect(_on_pentagram_entered)
+	_world.pentagram_used.connect(_on_pentagram_used)
 	_world.centrepiece_used.connect(_on_centrepiece_used)
 	_world.gathered.connect(_on_gathered)
 	_world.interaction_changed.connect(_hud.set_interaction)
@@ -855,6 +855,31 @@ func _on_encounter_triggered(enemy: WorldEnemy) -> void:
 	_set_state(State.FIGHT_INTRO)
 	_start_prologue_music()
 	_start_fight_music(enemy)
+	await _open_fight(enemy)
+
+
+## The witch pressed "Go home" and it is a trap: the boss floats up out of the pentagram, the view shakes as his music
+## starts, and his fight opens like any other. Nothing of it is saved before the fight itself is.
+func _summon_boss() -> void:
+	var boss: WorldEnemy = _world.begin_summon()
+	if boss == null:
+		return
+	_fight_enemy = boss
+	_set_state(State.SUMMON)
+	await _world.play_summon(boss, instant)
+	if not is_inside_tree() or _state != State.SUMMON:
+		return
+	_start_fight_music(boss)
+	if not instant:
+		await _world.shake_for_summon()
+		if not is_inside_tree() or _state != State.SUMMON:
+			return
+	_set_state(State.FIGHT_INTRO)
+	await _open_fight(boss)
+
+
+## Frames [param enemy], tells its beats, shows the banner and starts the combat.
+func _open_fight(enemy: WorldEnemy) -> void:
 	await _world.frame_fight(enemy, 0.0 if instant else fight_glide_seconds)
 	if not is_inside_tree() or _prologue_ending:
 		return
@@ -1274,9 +1299,12 @@ func is_well_open() -> bool:
 
 
 #region Run end
-func _on_pentagram_entered() -> void:
+func _on_pentagram_used() -> void:
 	var node: MapNodeData = run.get_current_node()
 	if _state != State.EXPLORING or node == null or not node.is_final:
+		return
+	if _world.is_boss_waiting():
+		_summon_boss()
 		return
 	_end_run(true)
 	_summary_label.text = _summary_text()

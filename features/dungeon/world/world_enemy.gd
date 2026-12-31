@@ -221,6 +221,22 @@ func reveal(seconds: float) -> void:
 	tween.chain().tween_callback(_enable_contact)
 
 
+## Ends [method hide_for_ambush] another way: the group floats up out of the floor ([method PlaceholderBillboard.play_float_up])
+## in [param seconds] (<= 0: it is there at once) and blocks once it is up. Awaitable.
+func rise(seconds: float) -> void:
+	if _defeated or visible:
+		return
+	if seconds <= 0.0 or not is_inside_tree():
+		reveal(0.0)
+		return
+	visible = true
+	for actor: PlaceholderBillboard in _actors:
+		actor.play_float_up(seconds)
+	await get_tree().create_timer(seconds, false).timeout
+	if is_inside_tree():
+		_enable_contact()
+
+
 func _enable_contact() -> void:
 	if _defeated:
 		return

@@ -102,7 +102,7 @@ func test_every_room_of_the_map_loads() -> void:
 		if node.is_final:
 			assert_not_null(world.get_pentagram(), "final room has a pentagram")
 			assert_not_null(_first(world, RoomRules.Role.BOSS), "final room has a boss")
-			assert_false(world.get_pentagram().is_active(), "pentagram guarded at first")
+			assert_true(world.is_boss_waiting(), "he is not there at first")
 		if node.is_perk():
 			assert_not_null(world.get_centrepiece(), "%s has a centrepiece" % node.id)
 
@@ -223,17 +223,77 @@ func test_animated_gathering_grants_when_flushed_and_only_once() -> void:
 	assert_true(world.get_obi().following, "Obi is back on his trail")
 
 
-func test_pentagram_opens_once_the_boss_is_beaten() -> void:
+func test_the_pentagram_summons_the_boss_and_leads_home_once_he_is_beaten() -> void:
 	var world: RoomWorld = _world_for(_node(MapNodeData.Kind.SHOP, "final", true), [])
 	watch_signals(world)
 	var boss: WorldEnemy = _first(world, RoomRules.Role.BOSS)
-	assert_false(world.enter_pentagram(), "guarded pentagram does nothing")
 	_skip_grace(world)
-	assert_true(world.trigger_encounter(boss))
+	assert_false(boss.visible, "nobody there")
+	assert_true(world.is_boss_waiting())
+	assert_false(world.is_boss_beaten())
+	assert_false(world.trigger_encounter(boss), "his place starts no fight")
+	assert_true(world.get_pentagram().is_active(), "it looks like the way home")
+	assert_true(world.use_pentagram())
+	assert_signal_emit_count(world, "pentagram_used", 1)
+	assert_eq(world.begin_summon(), boss)
+	assert_false(world.get_pentagram().is_active(), "red")
+	assert_false(world.use_pentagram(), "it does nothing in his fight")
+	await world.play_summon(boss, true)
+	assert_true(boss.visible)
+	assert_false(world.is_boss_beaten())
 	world.finish_fight(boss, true)
 	assert_true(world.get_pentagram().is_active())
-	assert_true(world.enter_pentagram())
-	assert_signal_emitted(world, "pentagram_entered")
+	assert_true(world.is_boss_beaten())
+	assert_true(world.use_pentagram())
+	assert_signal_emit_count(world, "pentagram_used", 2)
+
+
+## Rule: the pentagram is pressed, never stepped on.
+func test_the_pentagram_asks_for_a_press() -> void:
+	var world: RoomWorld = _final_world()
+	watch_signals(world)
+	_skip_grace(world)
+	world.set_exploring(true)
+	world.teleport_witch(world.get_pentagram().global_position)
+	await wait_physics_frames(6)
+	assert_eq(world.get_interaction(), "go home")
+	assert_signal_not_emitted(world, "pentagram_used")
+	assert_signal_not_emitted(world, "encounter_triggered", "and nobody is standing there")
+	Input.action_press(&"interact")
+	await wait_physics_frames(2)
+	Input.action_release(&"interact")
+	assert_signal_emit_count(world, "pentagram_used", 1)
+	world.teleport_witch(world.get_pentagram().global_position + Vector3(0, 0, 5))
+	await wait_physics_frames(6)
+	assert_eq(world.get_interaction(), "", "out of reach")
+
+
+## Rule: he floats up where the pentagram is and fights there; the witch and Obi stand at their places when he is up.
+func test_the_summoned_boss_fights_where_he_rose() -> void:
+	var world: RoomWorld = _final_world()
+	var summon: BossSummonSettings = world.boss_summon.duplicate() as BossSummonSettings
+	world.boss_summon = summon
+	summon.step_back_at = 0.0
+	summon.step_back_seconds = 0.2
+	summon.circle_at = 0.0
+	summon.rise_at = 0.1
+	summon.rise_seconds = 0.3
+	summon.dark_at = 0.1
+	summon.dark_seconds = 0.2
+	_skip_grace(world)
+	var at: Vector3 = world.get_pentagram().global_position
+	world.teleport_witch(at)
+	var boss: WorldEnemy = world.begin_summon()
+	await world.play_summon(boss, false)
+	await wait_process_frames(3)
+	assert_eq(world.get_boss_gloom().get_darkness(), 1.0, "dark round him")
+	var witch_at: Vector3 = world.get_witch().global_position
+	assert_gt(witch_at.distance_to(at), 2.5, "she stepped back")
+	await world.frame_fight(boss, 0.0)
+	assert_ne(world.get_fight_variant(), FightFormation.Variant.NONE)
+	assert_almost_eq(boss.get_actors()[0].global_position.distance_to(at), 0.0, 0.05)
+	assert_almost_eq(world.get_witch().global_position.distance_to(witch_at), 0.0, 0.05, "already in her place")
+	world.end_fight_staging(true)
 
 
 func test_perk_centrepiece_reports_its_kind() -> void:
@@ -862,14 +922,15 @@ func _final_world() -> RoomWorld:
 	return world
 
 
-## Rule: the boss room is dark round the boss while he stands, the light returns when he is beaten, and a resumed room
+## Rule: the boss room is dark round the boss from his summon on, the light returns when he is beaten, and a resumed room
 ## with him beaten is light at once.
 func test_the_dark_round_the_boss_lifts_when_he_is_beaten() -> void:
 	var world: RoomWorld = _final_world()
-	assert_eq(world.get_boss_gloom().get_darkness(), 1.0, "dark while the boss stands")
+	assert_eq(world.get_boss_gloom().get_darkness(), 0.0, "light before he is summoned")
 	_skip_grace(world)
-	var boss: WorldEnemy = _first(world, RoomRules.Role.BOSS)
-	assert_true(world.trigger_encounter(boss))
+	var boss: WorldEnemy = world.begin_summon()
+	await world.play_summon(boss, true)
+	assert_eq(world.get_boss_gloom().get_darkness(), 1.0, "dark while the boss stands")
 	world.finish_fight(boss, false)
 	assert_eq(world.get_boss_gloom().get_darkness(), 1.0, "a lost fight leaves it dark")
 	_skip_grace(world)

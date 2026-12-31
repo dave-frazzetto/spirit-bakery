@@ -4,7 +4,7 @@ extends RoutedTest
 ##
 ## The dungeon is one host scene ([DungeonRun], id [code]dungeon[/code]) whose rooms are walked through the
 ## [RoomWorld] test API: harvest spots, trigger an enemy (grace skipped), take a door slot, use the centrepiece,
-## step on the pentagram. The full-loop tests check the FLOW (gathering, substance, rewards, perks, bakery,
+## use the pentagram. The full-loop tests check the FLOW (gathering, substance, rewards, perks, bakery,
 ## night shift, locks), not combat balance, so [method fight] forces each fight's result with the combat
 ## overlay's finish(). That way tuning cards, decks, enemies or rooms never breaks them; balance is measured by
 ## the sims (tests/support/run_combat_sim.gd). Real fights are played by [method play_fight] (bots or random
@@ -217,10 +217,13 @@ func first_enemy(world: RoomWorld, role: RoomRules.Role) -> WorldEnemy:
 	return null
 
 
-## Touches [param enemy] (grace skipped) and returns the combat overlay once it is up.
+## Touches [param enemy] (grace skipped), or summons the boss at the pentagram, and returns the combat overlay once it is up.
 func start_fight(dungeon: DungeonRun, enemy: WorldEnemy) -> CombatScene:
 	skip_grace(dungeon)
-	assert_true(dungeon.get_world().trigger_encounter(enemy), "fight with %s starts" % enemy.name)
+	if enemy.role == RoomRules.Role.BOSS and dungeon.get_world().is_boss_waiting():
+		assert_true(dungeon.get_world().use_pentagram(), "the pentagram summons the boss")
+	else:
+		assert_true(dungeon.get_world().trigger_encounter(enemy), "fight with %s starts" % enemy.name)
 	if not await wait_for_state(dungeon, [DungeonRun.State.COMBAT] as Array[DungeonRun.State]):
 		return null
 	var scene: CombatScene = dungeon.get_combat_overlay() as CombatScene
@@ -326,18 +329,18 @@ func use_perk(dungeon: DungeonRun, act: Callable) -> PerkScene:
 	return perk
 
 
-## In the final room: the pentagram stays shut while the boss lives; beats the boss (forced), steps on the
-## pentagram and checks the summary. Returns the boss fight's substance. Leaves the host on the summary.
+## In the final room: using the pentagram summons the boss; beats him (forced), uses the
+## pentagram again to go home and checks the summary. Returns the boss fight's substance. Leaves the host on the summary.
 func clear_final_room(dungeon: DungeonRun, take_reward: bool = true) -> int:
 	var world: RoomWorld = dungeon.get_world()
 	var boss: WorldEnemy = first_enemy(world, RoomRules.Role.BOSS)
 	assert_not_null(boss, "the final room has a boss")
 	if boss == null:
 		return 0
-	assert_false(world.enter_pentagram(), "pentagram shut while the boss lives")
+	assert_true(world.is_boss_waiting(), "he is not there before the pentagram is used")
 	var substance: int = dungeon.substance_for(boss)
 	await fight(dungeon, boss, true, take_reward)
-	assert_true(world.enter_pentagram(), "pentagram opens once the boss is beaten")
+	assert_true(world.use_pentagram(), "the pentagram leads home once the boss is beaten")
 	assert_eq(dungeon.get_state(), DungeonRun.State.SUMMARY, "run summary shown")
 	return substance
 

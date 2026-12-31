@@ -46,10 +46,10 @@ One piece, `GlowSprite` (`core/world`), with its look in a `GlowLook` resource (
 
   | Colour | Things |
   | --- | --- |
-  | Moonlight yellow | lanterns, candles, open gates, the campfire, the pentagram once the boss is beaten |
+  | Moonlight yellow | lanterns, candles, open gates, the campfire, the pentagram while it says "Go home" (before the boss is summoned, and once he is beaten) |
   | Obi blue | soul flames |
   | Green | the dungeon cauldron |
-  | red | nothing on the platform; the guarded pentagram is drawn dark red without a glow |
+  | red | nothing on the platform; the pentagram in the boss's fight is drawn dark red without a glow |
 
   **A decoration glows only when it is a real flame or lamp:** lanterns, candles, soul flames. Anything else that glows looks
   as if the witch could use it. So the glow mushrooms lost their halo, pool and light (2026-12-30); their drawing stays, and

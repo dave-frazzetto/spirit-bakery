@@ -1,6 +1,7 @@
 extends "res://tools/art/scenery/scenery_builder.gd"
 ## The boss room's own pieces (the parasite eating the sunlit depths): standing and flat red growths, two dead birds of the
-## kinds that fly in the sunlit depths, the pentagram guarded and beaten, and two red shapes for the screen's corners.
+## kinds that fly in the sunlit depths, the pentagram guarded and beaten, the dark circle he rises
+## out of, and two red shapes for the screen's corners.
 ## The walls, columns and gate of that room are the infected ones of sunlit.gd.
 ##   $GODOT --headless --path . -s tools/art/scenery/boss.gd -- <folder> [part of a name]
 
@@ -8,6 +9,10 @@ const ParasiteEye := preload("res://tools/art/scenery/parasite_eye.gd")
 const DARK := "Neutral dark"
 const RED := "Parasite red"
 const PENTAGRAM_SIDE := 115
+## The dark circle: its square, how wide it is in each frame it grows through, and the frames it lives in when it is open.
+const CIRCLE_SIDE := 160
+const CIRCLE_GROWS: Array[float] = [12.0, 27.0, 43.0, 57.0, 68.0, 74.0]
+const CIRCLE_LIVES := 4
 ## The long roots reaching from the mass under the boss over the floor, each its own drawing for its way (name: canvas,
 ## the root from its cut end to its tip, its side shoots). The path starts just off the canvas, so the root is cut square
 ## there: [code]BossGloom[/code] tucks that end ([member SceneryArt.anchor_px]) under the centre piece.
@@ -46,6 +51,7 @@ func _draw_all() -> void:
 			_bird_red(Vector2(21, 10), [Rect2(27, 0, 15, 16), Rect2(0, 0, 9, 16), Rect2(23, 0, 4, 5)]))
 	piece("features/pentagram_dormant", Vector2i(PENTAGRAM_SIDE, PENTAGRAM_SIDE), _pentagram.bind(false), false)
 	piece("features/pentagram_active", Vector2i(PENTAGRAM_SIDE, PENTAGRAM_SIDE), _pentagram.bind(true), false)
+	strip("features/summon_circle", Vector2i(CIRCLE_SIDE, CIRCLE_SIDE), CIRCLE_GROWS.size() + CIRCLE_LIVES, _summon_circle)
 
 
 # --- Standing growths ------------------------------------------------------------------------------------------------
@@ -253,3 +259,36 @@ func _pentagram(c: Canvas, beaten: bool) -> void:
 			for x: int in range(1, c.size.x):
 				if c.inside(lines, x, y) and not c.inside(lines, x - 1, y - 1):
 					c.dot(x, y, "Moonlight yellow light")
+
+
+# --- The dark circle, flat on the floor under the pentagram ----------------------------------------------------------
+
+## Three hard steps of dark down into a hole, with a torn edge that creeps round, and paler wisps drawn into its middle.
+func _summon_circle(c: Canvas, frame: int) -> void:
+	c.grounded = false
+	var grown: int = mini(frame, CIRCLE_GROWS.size() - 1)
+	var radius: float = CIRCLE_GROWS[grown]
+	var turn: float = TAU * (frame - grown) / CIRCLE_LIVES
+	c.patch(_torn(c, radius, 0.055, turn), "Dungeon cold shadow")
+	c.patch(_torn(c, radius * 0.93, 0.05, turn + 0.7), "Dungeon cold dark")
+	var hole: PackedByteArray = _torn(c, radius * 0.76, 0.05, turn + 1.6)
+	c.patch(hole, "Neutral dark")
+	var middle := Vector2.ONE * (CIRCLE_SIDE / 2.0)
+	# Five wisps: the turn of a fifth brings the drawing back to itself, so the living frames go round without a jump.
+	var swirl: float = (turn / TAU + grown * 0.35) * TAU / 5.0
+	for arm: int in 5:
+		var path := PackedVector2Array()
+		for step: int in 7:
+			var share: float = step / 6.0
+			path.append(middle + Vector2.from_angle(TAU * arm / 5.0 - swirl + share * 1.5) * radius * lerpf(0.72, 0.24, share))
+		c.patch(c.limb(path, [2.6, 2.0, 0.6]), "Dungeon cold dark", hole)
+
+
+## A round patch with a torn edge; [param turn] (a whole one comes back to the same) makes the edge creep.
+func _torn(c: Canvas, radius: float, wobble: float, turn: float) -> PackedByteArray:
+	var points := PackedVector2Array()
+	for i: int in 96:
+		var a: float = TAU * i / 96.0
+		var edge: float = 0.6 * sin(a * 7.0 + turn) + 0.4 * sin(a * 11.0 - turn) + 0.45 * sin(a * 17.0 + turn * 2.0)
+		points.append(Vector2.ONE * (CIRCLE_SIDE / 2.0) + Vector2.from_angle(a) * radius * (1.0 + wobble * edge))
+	return c.polygon(points)

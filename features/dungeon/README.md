@@ -70,7 +70,7 @@ overview and spawn screenshots.
   final number; the tooltip comes on hover, long press or a tap on the icon.
 - A guarded door opens when its guard falls and leads to the next room. `M` shows a read-only overview map, drawn top to bottom.
 - A gathering spot's prompt is only the plain "E: gather".
-- After the final room (the boss, then the pentagram ends the run): summary, then the bakery. Ingredients and Substance go
+- After the final room (the pentagram summons the boss, then leads home, see "The boss is summoned"): summary, then the bakery. Ingredients and Substance go
   to `GameState` as they are gathered or won, the deck is unchanged, Substance never spoils (PRD `explorable-abyss`).
 
 ## Biomes
@@ -136,15 +136,15 @@ its `kind` (for the decorations), a recipe and a save nothing. The low walls and
   unlit, as vague flat shapes; no bloom, eyes, pit glows or motes; the fight mist takes the void's colour as everywhere.
   No painted background. `cliff_fade_depth` above 0 draws their cliffs in the void's colour with that short fade, so
   they are no flat boxes against the fog.
-- **Boss room** (`world/boss_gloom.gd`, `data/dungeon/biomes/boss_room.tres`, only the biome with `boss_room`): while the
-  boss stands, a mass lies under him with long roots over the floor (`growths_flat`: the mass first, then the roots, each
+- **Boss room** (`world/boss_gloom.gd`, `data/dungeon/biomes/boss_room.tres`, only the biome with `boss_room`): from the
+  start a mass lies round his place with long roots over the floor (`growths_flat`: the mass first, then the roots, each
   with its cut end at `SceneryArt.anchor_px`; cut to the floor, they stay in fights), growths and dead birds stand round
-  him (`growths_standing` at `standing_at`; fight decoration), each root once more farther out under a mass of its own (`outer_distance`) and the dark closes in: hard ragged steps over floor, lip,
+  him (`growths_standing` at `standing_at`; fight decoration), each root once more farther out under a mass of its own (`outer_distance`) and from the summon on the dark closes in: hard ragged steps over floor, lip,
   gates (`world/gloom.gdshaderinc`) and walls (vertex colours, a step per drawing), and round the platform the dark abyss
   against the pale fog (`boss_void.gdshader` on a sphere, ending `void_beyond` metres north of him, past his floor;
   pale rock before it is not drawn, with a torn border where only sky is behind; rock and edge fog
   too). The fight mist and the depth fog stay pale: darkened they stand as hard boxes. Characters and decoration are
-  never darkened. Beating him pulls the dark back over `lift_seconds`; a resumed room with him beaten is light at once
+  never darkened. The mass and the roots that would touch the pentagram are left out: he stands on it, so only the outer ring shows. `close_in` brings the dark, beating him pulls it back over `lift_seconds`; a resumed room with him beaten is light at once
   (from the saved defeated list). Look at it: `dungeon_scenery_probe.gd "?part=boss"` and `"?part=biomes&level=7"`.
 - **Small birds** (`BiomeAir`, sunlit depths only): `bird_*` fields of the biome. Two in three glide deep below the floor
   round the witch, the third beyond the room's far side. Faint (`bird_alpha`, `bird_fog_tint`) and far away: they go along
@@ -229,7 +229,7 @@ above (the well, the giant nest) touches the ground only with its front edge: `S
 behind that edge, or it seems to float. `attach` also takes a shadow drawing of the thing's own (the floating shopkeeper's, in two steps).
 
 **The star** (`core/world/InteractionStar`, ADR `usable-things-carry-one-white-star-that-flashes-now-and-then`): gathering spots,
-centrepieces and the well carry one until they are used up, the pentagram once it is active. Gates have none. A new usable
+centrepieces and the well carry one until they are used up, the pentagram while it is yellow. Gates have none. A new usable
 thing gets one too. It is a child of its thing, so it leaves for a fight with it; the pentagram's is in `fight_decor` itself.
 
 **Low walls and giant columns:** every drawing is a flat cut-out facing the camera
@@ -325,6 +325,21 @@ Tests: `test_room_generator`, `test_room_plan_check`, `test_walk_grid`, `test_se
 `test_encounter_ramp`, `test_stitched_run_save`, and `test_stitched_rooms` (real data through `RoomLayoutCheck.check_stitched`);
 the older flow tests walk stitched rooms too (`DungeonTestSupport.load_map()` keeps the recipes).
 
+### The boss is summoned
+
+ADR `the-boss-is-summoned-by-pressing-the-pentagram`. The arena is silent and empty, the pentagram is yellow with its star and says
+"E: go home". It is pressed, never stepped on (`Pentagram.is_in_reach`). The first press is a trap (`DungeonRun._summon_boss`,
+state `SUMMON`, input locked, about 3.5 s): it turns red, the witch and Obi hop back to their fight places and the camera
+takes in the whole scene below the HUD, `SummonCircle` opens under it, the boss floats up out of the floor (`WorldEnemy.rise`; the ground hides what is still below, so it works for any
+drawing), `BossGloom.close_in` brings the dark, the view shakes (camera only), his music starts and the fight opens like any other.
+He fights where he rose (`FightPlanRequest.enemy_stays_at`). Beaten, the pentagram is yellow again and the same press goes home.
+
+- **Rule:** `RoomRules.hide_boss` / `is_boss_waiting` / `summon_boss`, node-free. A waiting boss is alive and not beaten; he cannot be touched.
+- **Numbers and drawing:** `data/dungeon/boss_summon.tres` (`BossSummonSettings`: every time, the shake's size, the circle's frames).
+- **Saves:** nothing about the summon is saved. Quit before or during it: back at the entrance, not summoned. Quit in the fight: the
+  fight goes on at once, him there, in his dark.
+- Pictures: `dungeon_scenery_probe.gd "?part=summon"`, and `"?part=summonbutton&touch=1"` for the touch button.
+
 ## The edge of the abyss (start node)
 
 The map opens with `n0_edge`, the one START node (every middle node is a perk or a miniboss; the `edge` template of `map_generation_settings.tres`) whose `room` is `abyss_edge_room`: a long corridor over the void with the witch at one end and, out of her first view, the
@@ -378,10 +393,10 @@ substance; the HUD is walk-only (`DungeonHud.set_walk_only`). ADR `prologue-is-a
 
 ## RoomWorld API (`world/room_world.gd`)
 
-Signals: `encounter_triggered(enemy)`, `door_entered(slot)`, `pentagram_entered`, `centrepiece_used(kind)`,
+Signals: `encounter_triggered(enemy)`, `door_entered(slot)`, `pentagram_used`, `centrepiece_used(kind)`,
 `gathered(bundle, source, animated)` (a `GatheringSpot` or the `HiddenIngredient`). Calls: `load_room(layout, node, next_nodes, settings)`, `set_exploring(bool)`, `play_fall_in(height, seconds)`, `set_ambush(enemy, radius, pop_seconds)`, `frame_fight`,
 `release_camera`, `make_combat_stage(enemy)`, `finish_fight(enemy, won)`, `plan_fight(enemy)`, `end_fight_staging(reset_camera)`. Test calls: `get_fight_variant`, `get_fight_plan`, `is_party_turned`, `get_witch`, `get_enemies`,
-`get_gathering_spots`, `get_hidden_ingredient`, `take_hidden_ingredient`, `get_doors`, `trigger_encounter`, `harvest`, `enter_door`, `use_centrepiece`, `enter_pentagram`,
+`get_gathering_spots`, `get_hidden_ingredient`, `take_hidden_ingredient`, `get_doors`, `trigger_encounter`, `harvest`, `enter_door`, `use_centrepiece`, `use_pentagram`, `begin_summon`, `play_summon`, `shake_for_summon`, `is_boss_waiting`,
 `teleport_witch`, `get_rules`, `flush_gathering`, `pending_gathers`, `gather_screen_point(source)`. Rules are node-free:
 `logic/room_rules.gd`, `logic/gather_spot_state.gd`, `logic/hidden_ingredient_plan.gd`, `logic/gather_grants.gd`.
 
@@ -493,8 +508,8 @@ In a depth fight the badges that would overlap on screen slide apart, every fram
    `features/dungeon/world/` (`WorldEnemy`, `GatheringSpot`, `ExitDoor`, `Pentagram`, `Centrepiece`) and `core/world/`
    (`WallBlock`, `GroundPatch`, `PlaceholderBillboard`).
 2. `WorldEnemy`: set `encounter` (the default fight), `role` (OPTIONAL, GUARD or BOSS), `door_slot` (guard: which exit door
-   it blocks, 0..n-1; optional enemies need neither). A guard blocks its door until it is defeated; the boss blocks the
-   pentagram.
+   it blocks, 0..n-1; optional enemies need neither). A guard blocks its door until it is defeated; the boss is hidden
+   until the pentagram is used.
 3. `GatheringSpot`: label (bush, tree, barrel); every press gives one ingredient (ADR
    `one-press-gives-one-ingredient-and-a-room-s-spots-share-its-total`); its `decoration` picks how it
    reacts to a press (see "Gathering reactions"). What kind it holds is rolled by the room's depth when the room is
@@ -669,7 +684,7 @@ fight is won and `fade_out()` when it is lost. Volumes and fade times: `data/dun
 
 The way to the boss: the exploration loop follows her place in the corridor (`follow_room()` every frame), full at its
 start, silent from `silent_at` (0.5 = halfway) on, and back when she walks back. The arena is silent until the fight: `start_boss_fight()`
-plays the track `boss` of the settings from its beginning on a second player (the child `Boss`), any length. Whatever stages the
-fight may call it early; a second call changes nothing. Once he is beaten (`RoomWorld.is_boss_beaten()`) the track fades and nothing
+plays the track `boss` of the settings from its beginning on a second player (the child `Boss`), any length. The summon
+calls it as the view shakes; a second call changes nothing. Once he is beaten (`RoomWorld.is_boss_beaten()`) the track fades and nothing
 plays until the bakery, not even in a common fight left in that room. Tests: `test_dungeon_music_levels`, `test_boss_music`. ADR
 `dungeon-music-is-two-synced-loops-crossfaded-by-one-player`.

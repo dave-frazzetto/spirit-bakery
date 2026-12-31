@@ -74,6 +74,38 @@ func test_pentagram_opens_with_the_boss() -> void:
 	assert_true(rules.is_pentagram_open())
 
 
+## Rule: a boss nobody summoned cannot be touched and is not beaten; the summon starts his fight, once.
+func test_a_waiting_boss_fights_only_when_summoned() -> void:
+	rules.hide_boss(&"boss")
+	assert_true(rules.is_boss_waiting())
+	assert_true(rules.is_alive(&"boss"))
+	assert_false(rules.is_pentagram_open(), "not beaten")
+	assert_eq(_touch([&"boss"]), &"")
+	assert_eq(_touch([&"boss", &"opt"]), &"opt", "others fight as ever")
+	rules.begin_fight(&"opt")
+	assert_eq(rules.summon_boss(), &"", "not during another fight")
+	rules.end_fight(true)
+	assert_eq(rules.summon_boss(), &"boss")
+	assert_true(rules.is_fight_active())
+	assert_false(rules.is_boss_waiting())
+	assert_false(rules.is_pentagram_open())
+	assert_eq(rules.summon_boss(), &"", "only once")
+	rules.end_fight(true)
+	assert_true(rules.is_pentagram_open())
+
+
+func test_a_waiting_boss_beaten_or_fought_at_once_waits_no_more() -> void:
+	rules.hide_boss(&"boss")
+	rules.begin_fight(&"boss")
+	assert_false(rules.is_boss_waiting(), "a saved fight goes on")
+	rules.end_fight(false)
+	assert_false(rules.is_pentagram_open())
+	rules.hide_boss(&"boss")
+	rules.defeat(&"boss")
+	assert_false(rules.is_boss_waiting())
+	assert_true(rules.is_pentagram_open())
+
+
 func test_fight_lifecycle_won() -> void:
 	rules.begin_fight(&"guard0")
 	assert_true(rules.is_fight_active())

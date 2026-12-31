@@ -36,7 +36,7 @@ A run is one `DungeonRun` scene hosting a 3D `RoomWorld` (flat ground, tilted ca
 > Amended 2026-12-15 (PRD `combat-rooms-with-hidden-features`): perk nodes are no longer rooms of their own with a visible centrepiece. Every node except `n0_edge` is a large combat room (`MapNodeData.room`) and the campfire / cauldron / altar centrepiece is hidden at a `FeatureSpot` chosen from the node kind. The room catalog by kind stays for the old rooms. FR-8 below describes the old rooms.
 
 - FR-1 Real-time exploration with the keyboard only (WASD and arrows to move, `interact`, `toggle_map`). The witch moves, Obi follows, the camera is a fixed tilted perspective that follows smoothly.
-- FR-2 The bakery door starts the run in the first start node's room. A room has an entry area, gathering spots, optional enemies behind side corridors, exit doors (one per outgoing map link) each guarded by an enemy, and, in the final room, a pentagram guarded by the boss.
+- FR-2 The bakery door starts the run in the first start node's room. A room has an entry area, gathering spots, optional enemies behind side corridors, exit doors (one per outgoing map link) each guarded by an enemy, and, in the final room, a pentagram: it looks like the way home, and using it the first time summons the boss (ADR `the-boss-is-summoned-by-pressing-the-pentagram`).
 - FR-3 Gathering spots (bush, tree, barrel) give ingredients per press for a limited number of presses and then look depleted. The entry room's spots yield enough to craft at least one recipe (SDD 15 guarantee). Gathered ingredients reach `GameState` at once, so defeat keeps them (amended by ADR `gather-reactions-per-spot-kind-grant-when-the-animation-ends-flush-on-every-exit`: in real play a press is granted when its reaction ends, about 0.7 s, and every pending grant is flushed before a fight, a room change, the run's end or a save; an emptied spot vanishes).
 - FR-4 Touching a living enemy group starts a fight after a grace period (room entry and after each fight); only the first touched group fights. The camera frames witch, Obi and the group above the card UI, a "Fight!" banner shows, then the unchanged combat scene plays as an overlay on the world.
 - FR-5 A won fight removes the group for good, opens its door (or the pentagram for the boss), awards the encounter's substance and offers a card reward; the offer can always be skipped. Guard and boss fights use the guard tier (no commons, rare chance rising with depth), optional fights the normal tier.
@@ -51,9 +51,9 @@ A run is one `DungeonRun` scene hosting a 3D `RoomWorld` (flat ground, tilted ca
 
 Acceptance criteria:
 
-- A scripted run (`DungeonRun` with `dungeon_instant`) goes bakery door, gather, guard fight, door, perk room, final room, boss, pentagram, summary, bakery, with `run_ended` fired once and the substance in `GameState`.
+- A scripted run (`DungeonRun` with `dungeon_instant`) goes bakery door, gather, guard fight, door, perk room, final room, pentagram, boss, pentagram, summary, bakery, with `run_ended` fired once and the substance in `GameState`.
 - A lost fight and an abandon return to the bakery with gathered goods kept and `run_ended(false)` fired once.
-- A guarded door stays closed until its guard is defeated; the pentagram stays closed until the boss is defeated.
+- A guarded door stays closed until its guard is defeated; the pentagram leads home only once the boss is defeated.
 - Unit tests cover `RoomRules` (grace, first-touched, doors, pentagram), `GatherSpotState`, `RewardGenerator` tiers and the non-spoiling carry-over in `NightShift.apply`; none pins designer numbers.
 
 ## Non-Goals

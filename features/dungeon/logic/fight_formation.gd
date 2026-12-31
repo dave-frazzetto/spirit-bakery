@@ -294,7 +294,10 @@ static func _plan_variant(request: FightPlanRequest, s: FightLayoutSettings, var
 		else:
 			offsets = row_slot_offsets(request.enemy_count, s.ally_spacing * scale,
 					s.enemy_spacing * size * scale, s.group_gap)
-		var centre: Vector2 = _clear_centre(request, s, offsets, depth)
+		var preferred: Vector2 = request.preferred
+		if request.enemy_stays_at != Vector2.INF and request.enemy_count > 0:
+			preferred = request.enemy_stays_at - offsets[FIRST_ENEMY_INDEX]
+		var centre: Vector2 = _clear_centre(request, preferred, s, offsets, depth)
 		if centre == Vector2.INF:
 			break
 		var p := FightPlan.new()
@@ -314,11 +317,11 @@ static func _plan_variant(request: FightPlanRequest, s: FightLayoutSettings, var
 	return fitted
 
 
-static func _clear_centre(request: FightPlanRequest, s: FightLayoutSettings, offsets: Array[Vector2],
+static func _clear_centre(request: FightPlanRequest, preferred: Vector2, s: FightLayoutSettings, offsets: Array[Vector2],
 		depth: bool) -> Vector2:
 	for margin: float in [s.comfort_margin, s.min_margin]:
 		var rects: Array[Rect2] = footprint_rects(offsets, s.half_depth, margin, depth)
-		var centre: Vector2 = choose_anchor_union(request.preferred, rects, request.walkable, request.obstacles,
+		var centre: Vector2 = choose_anchor_union(preferred, rects, request.walkable, request.obstacles,
 				s.search_radius, s.search_step, request.witch_xz, offsets[WITCH_INDEX], request.solids)
 		if centre != Vector2.INF:
 			return centre
