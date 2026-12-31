@@ -1,7 +1,7 @@
 ---
 type: Architecture Decision Record
 title: The final room is stitched around one boss section only the final node may hold
-description: The throne dais (boss, pentagram, fixed Brood Queen fight) is a section with the role boss only; the generator offers it to the final node and to nothing else, the plan check proves it, and n6_final loses its hand-made room
+description: The boss's place (a long corridor and a round arena, built by hand; boss, pentagram, his fight) is a section with the role boss only; the generator offers it to the final node and to nothing else, the plan check proves it, and n6_final loses its hand-made room
 tags: []
 generated:
   by: arkouda/0.8.0
@@ -55,6 +55,26 @@ or altar as the final stop is rejected). The well was already certain (`final_sc
 `RoomPlanCheck`). Tests build 60 final rooms of the real map and require exactly one shop spot, a well and the pentagram.
 The route sim skips shops, so balance numbers do not change.
 
+## Amendment: one hand-made place, a long corridor into a round arena
+
+The four generated-looking halls (`boss_hall_n/e/s/w`) are replaced by **one** scene, `boss_sanctum.tscn`, decorated by hand
+(owner's wish: the last place must feel unique). The rest of the final room (entry, shop, well, optional fights) stays generated and
+joins at its one socket.
+
+- **Shape.** A corridor 6 m wide and 60 m long runs north into a round arena 28 m across. It is entered from the south only, so the
+  way to the boss always runs up the screen. No fight but the boss, no gathering spot, no slot for a random prop.
+- **It keeps its distance.** `SectionData.margin` is ground no other section may take (not past the socket), and the boss leg is
+  placed first, while there is room. Over 600 maps: 1.10 attempts on average, 3 at most, none failed (before: 1.11, 3, none).
+- **Round on the square grid.** The plan, the fights and the lint keep reading 1 m rects: `RoundFloor` gives the rows and wall
+  blocks for a radius, `round_arena.tscn` holds them. Only what is *drawn* follows the circle: ground, lip, band, plants, fog
+  and far wall row; and a smooth ring of collision stands a hair before the blocks. Rejected: polygon floors everywhere (every
+  rule would change for one room) and showing the 1 m steps (it looks like stairs).
+- **The parasite rises along the corridor.** `InfectionSettings` climbs over `boss_radius` (70 m) to `boss_full_radius` (the whole
+  arena), the floor's squares too (`floor_beside_boss`), and only inside the boss section: a generated room beside the corridor
+  keeps its level's share.
+- **Markers for what follows.** `BossPlaces` marks the corridor's ends, the arena's middle, pentagram and boss; `BossApproach`
+  (node-free) says how far along she is. Nothing reads the progress yet.
+
 ## Consequences
 
 - Only the edge and the prologue are hand-made now; there is still no hand-made fallback (a final room that fails its checks
@@ -62,4 +82,5 @@ The route sim skips shops, so balance numbers do not change.
 - The boss fight is data in one place. A second boss section (another boss, another hall) is a new scene with the role
   `boss`; the generator picks among them by weight.
 - A saved run's fingerprint includes the final table and the library version, so existing saves are dropped once.
-- The pentagram's placement is no longer authored by hand: it stands 3.5 m behind the boss in the hall.
+- The pentagram and the boss are placed by hand in the section's `Places` folder: the pentagram in the arena's middle, the boss 4 m before it.
+- Changing the arena's size is a run of `tools/rooms/build_round_arena.gd` and a move of the corridor.

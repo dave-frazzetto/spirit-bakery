@@ -121,7 +121,13 @@ func test_rooms_are_dressed_with_cosmetic_props_that_never_get_in_the_way() -> v
 				continue
 			var layout: RoomLayout = built.layout
 			assert_eq(layout.find_all(CosmeticSlot).size(), 0, "%s: no slot markers are left in a built room" % node.id)
-			var props: Array[Node] = layout.find_all(PlaceholderBillboard)
+			var props: Array[Node] = []
+			for billboard: Node in layout.find_all(PlaceholderBillboard):
+				if billboard is SceneryPiece:
+					# Placed by hand in its section: no pick of the plan, and it takes its look once it is in the tree.
+					assert_not_null((billboard as SceneryPiece).get_art(), "%s shows something" % billboard.name)
+				else:
+					props.append(billboard)
 			assert_eq(props.size(), built.plan.cosmetics.size(), "%s: one billboard per picked prop" % node.id)
 			dressed += 1 if not props.is_empty() else 0
 			var clear: Array[Node3D] = []

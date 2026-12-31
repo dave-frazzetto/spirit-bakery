@@ -17,13 +17,13 @@ func _init() -> void:
 
 
 ## Replaces the fog with the one along [param borders] (without the near ones: the drop hangs there), clear of the
-## openings of [param gates].
+## openings of [param gates]. The fog of [param rounds] follows their circle (their rows are not in [param floors]).
 func build(borders: Array[FloorEdgePlan.Run], floors: Array[Rect2], gates: Array[Rect2], settings: EdgeFogSettings,
-		void_color: Color) -> void:
+		void_color: Color, rounds: Array[RoundFloor] = []) -> void:
 	clear()
-	if settings == null or settings.density <= 0.0 or borders.is_empty():
+	if settings == null or settings.density <= 0.0 or (borders.is_empty() and rounds.is_empty()):
 		return
-	var mesh: ArrayMesh = _mesh_of(EdgeFogPlan.field(borders, floors, settings.reach() + EdgeFogPlan.STEP * 1.5, gates), settings)
+	var mesh: ArrayMesh = _mesh_of(EdgeFogPlan.field(borders, floors, settings.reach() + EdgeFogPlan.STEP * 1.5, gates, rounds), settings)
 	if mesh == null:
 		return
 	var layers: int = maxi(1, settings.layers_touch if InputMode.is_touch() else settings.layers)

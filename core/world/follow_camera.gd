@@ -29,6 +29,8 @@ extends Camera3D
 @export var editor_only: bool = false
 
 var target: Node3D
+## Gives the exploring camera more distance for the followed point it gets (Vector3 -> metres); invalid = none.
+var pull_back: Callable
 
 var _following: bool = true
 var _tween: Tween
@@ -277,7 +279,8 @@ func _position_over(feet: Vector3) -> Vector3:
 		return s.follow_position(feet, extra_distance, focus_shift)
 	# The editor has no InputMode: its preview shows the desktop view.
 	var touch: bool = not Engine.is_editor_hint() and InputMode.is_touch()
-	return s.explore_position(feet, touch, _ahead) + focus_shift + s.back_direction() * extra_distance
+	var back: float = extra_distance + (float(pull_back.call(feet)) if pull_back.is_valid() else 0.0)
+	return s.explore_position(feet, touch, _ahead) + focus_shift + s.back_direction() * back
 
 
 ## Eases the look-ahead towards what the target's walk asks for.

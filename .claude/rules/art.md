@@ -107,7 +107,8 @@ spirits made is only decoration or something you find. No Japanese shrine look (
 A decoration stands only in its biomes (owner's choice, ADR `each-decoration-names-the-biomes-it-may-stand-in`): nothing stands everywhere.
 The boss room is a biome of its own with only bone piles, hanging bones, dead birds and standing growths. The prologue is the forest.
 
-- **The boss room** is the sunlit depths being eaten by the parasite: red growths over the moss, dead birds, pale fog on
+- **The boss room** ends in a long corridor running north into a large round arena, one place decorated by hand; the parasite takes
+  over more and more of the corridor on the way. It is the sunlit depths being eaten by the parasite: red growths over the moss, dead birds, pale fog on
   the lit side and the dark abyss closing in round the boss. Beaten, the dark pulls back and the pale fog returns.
 - **Walls** are rows of upright flat pieces, uneven in height, never a box with a top and sides. Where a wall runs away from
   the camera they stand one every half metre and overlap. The far floor edge gets a low row. A low wall turns see-through while exploring when it hides the witch, an enemy, a spot or a door.

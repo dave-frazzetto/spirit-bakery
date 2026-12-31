@@ -10,7 +10,7 @@ extends Resource
 ## Print what a table gives with `tools/rooms/generation_report.gd` (see the section README).
 
 @export var scenarios: Array[RoomScenario] = []
-## The table of the FINAL room (the node with `is_final`: its entry section, the way to the boss hall and the optional
+## The table of the FINAL room (the node with `is_final`: its entry section, the way to the boss section and the optional
 ## fights on the side). One set of rows by level like a scenario; its `kind` is ignored. Empty = the table of the node's kind.
 @export var final_scenario: RoomScenario
 
@@ -33,7 +33,7 @@ extends Resource
 @export_group("Checks")
 ## Perk rooms: sections between the spawn and the feature chamber, counted along the way (the feature is deep).
 @export_range(2, 12) var feature_min_depth: int = 4
-## The final room: sections between the spawn and the boss hall, counted along the way (the boss is deep).
+## The final room: sections between the spawn and the boss section, counted along the way (the boss is deep).
 @export_range(2, 12) var boss_min_depth: int = 4
 ## Miniboss rooms: sections between the spawn and the den, counted along the way.
 @export_range(2, 12) var miniboss_min_depth: int = 4

@@ -118,6 +118,9 @@ var _pentagram: Pentagram
 var _well: SacrificialWell
 var _find: WalkInFind
 var _find_told: bool = false
+## The marked way to the boss (null in every other room), and what moves the exploring camera back in his arena.
+var _approach: BossApproach
+var _pull_back: CameraPullBack
 var _touch_stamp: Dictionary[WorldEnemy, int] = {}
 var _touch_counter: int = 0
 var _inside_door: int = -1
@@ -199,6 +202,7 @@ func _ready() -> void:
 	_pillar_sight = PillarSight.new(self)
 	FightFader.prewarm(_camera)
 	_camera.target = _witch
+	_camera.pull_back = _camera_extra
 	_obi.target = _witch
 	_prompt.visible = false
 	# No glow tints a character (enemies set it themselves).
@@ -339,6 +343,7 @@ func load_layout(instance: Node, node: MapNodeData, next_nodes: Array[MapNodeDat
 			door.set_destination(next_nodes[door.slot])
 		else:
 			door.set_unused()
+	_read_way_to_boss()
 	_build_scenery()
 	_hide_ingredient(drops, node.level if node != null else 1)
 	_refresh_gates()
@@ -1218,7 +1223,8 @@ func _obstacle_rects(skip: Node, solids: Array[Rect2]) -> Array[Rect2]:
 
 
 func _collect_obstacles(node: Node, skip: Node, rects: Array[Rect2], solids: Array[Rect2]) -> void:
-	if node == skip:
+	# The ring of a round floor only smooths the wall blocks behind it.
+	if node == skip or node is RoundWall:
 		return
 	# A find or a prop is gone for the fight: its boxes must not take a fight's places (without fades it stays, and counts).
 	if (node is WalkInFind or node is SolidFoot) and (fight_layout == null or fight_layout.fades_enabled):
@@ -1907,7 +1913,25 @@ func _apply_look_to_room() -> void:
 			light.visible = lights < look.max_prop_lights
 			lights += 1
 	_backdrop.set_color(look.void_color)
-	_cave.build(look, floor_rects, _rects_seed(floor_rects))
+	var under: Array[Rect2] = []
+	var rows: Array[Rect2] = []
+	for round_floor: RoundFloor in _read_rounds(rows):
+		under.append_array(round_floor.inner_strips())
+	for rect: Rect2 in floor_rects:
+		if not rows.has(rect):
+			under.append(rect)
+	_cave.build(look, under, _rects_seed(floor_rects))
+
+
+## The round floors of the layout; the rects of their rows are added to [param rows].
+func _read_rounds(rows: Array[Rect2]) -> Array[RoundFloor]:
+	var found: Array[RoundFloor] = []
+	for node: Node in _layout.find_all(RoundArena):
+		var arena := node as RoundArena
+		found.append(arena.get_shape())
+		for patch: GroundPatch in arena.get_patches():
+			rows.append(_patch_rect(patch))
+	return found
 
 
 ## A seed from the floor's shape, so a room's cave and floor are the same every time it is built.
@@ -1943,6 +1967,9 @@ func _build_scenery() -> void:
 		var box := AABB(Vector3(-wall.size.x * 0.5, 0.0, -wall.size.z * 0.5), wall.size)
 		walls.append(_xz_rect(wall.global_transform * box))
 	_scenery_context = _make_scenery_context(floors, walls.duplicate())
+	# The look has given the patches their whole rects back.
+	for found: Node in _layout.find_all(RoundArena):
+		(found as RoundArena).cut_ground()
 	_dress_floor(patches)
 	_show_laid_patches()
 	if edge_fog != null:
@@ -1973,6 +2000,26 @@ func _cover_in_gloom() -> void:
 			abyss_look.void_color if abyss_look != null else AbyssLook.new().void_color)
 
 
+func _read_way_to_boss() -> void:
+	var places: Array[Node] = _layout.find_all(BossPlaces)
+	_approach = (places[0] as BossPlaces).get_approach() if not places.is_empty() else null
+	var pulls: Array[Node] = _layout.find_all(CameraPullBack)
+	_pull_back = pulls[0] as CameraPullBack if not pulls.is_empty() else null
+
+
+func _camera_extra(feet: Vector3) -> float:
+	return _pull_back.get_extra(feet, InputMode.is_touch()) if _pull_back != null else 0.0
+
+
+## The way to the boss of the loaded room (null: it has none), and how far along its corridor the witch is, 0 to 1.
+func get_boss_approach() -> BossApproach:
+	return _approach
+
+
+func get_boss_progress() -> float:
+	return _approach.progress(Vector2(_witch.global_position.x, _witch.global_position.z)) if _approach != null else 0.0
+
+
 func get_air() -> BiomeAir:
 	return _air
 
@@ -1986,7 +2033,7 @@ func _dress_floor(patches: Array[GroundPatch]) -> void:
 	var context: SceneryContext = _scenery_context
 	_floor_dressing.apply(patches, floor_tiles, _scenery_seed,
 			context.floor_brightness() if context != null else 1.0,
-			context.infection_at if context != null else Callable())
+			context.infection_at if context != null else Callable(), context.floor_share if context != null else Callable())
 
 
 ## Gates and walls are unlit drawings: the biome and the room dim them ([method SceneryContext.wall_brightness]).
@@ -2032,6 +2079,8 @@ func _make_scenery_context(floors: Array[Rect2], walls: Array[Rect2]) -> Scenery
 	context.infection = infection
 	context.seed_value = _scenery_seed
 	context.floors = floors
+	context.rounds = _read_rounds(context.round_rows)
+	context.approach = _approach
 	context.walls = walls
 	context.doors = _doors.duplicate()
 	context.spots = _spots.duplicate()
@@ -2062,7 +2111,15 @@ func _build_walls_and_fog(blocks: Array[WallBlock], walls: Array[Rect2], floors:
 	# Edge walls vanish under the fog; over the inner ones (floor all round), and where an edge wall runs on into the room,
 	# stand their drawings.
 	var inner: Array[Rect2] = []
+	# The blocks of a round floor stand for its curve: they are never drawn, its far row follows the circle.
+	var of_round: Dictionary[WallBlock, bool] = {}
+	for found: Node in _layout.find_all(RoundArena):
+		for block: WallBlock in (found as RoundArena).get_blocks():
+			of_round[block] = true
 	for i: int in blocks.size():
+		if of_round.has(blocks[i]):
+			blocks[i].drawn = false
+			continue
 		var is_inner: bool = inner_at.has(i)
 		blocks[i].drawn = is_inner and inner_walls == null
 		if is_inner:
@@ -2072,7 +2129,11 @@ func _build_walls_and_fog(blocks: Array[WallBlock], walls: Array[Rect2], floors:
 	if _scenery_context != null:
 		_scenery_context.inner_walls = inner
 	if inner_walls != null:
-		var far: Array[Rect2] = InnerWallPlan.far_walls(walls, inner_at, floors)
+		var straight: Array[Rect2] = walls.duplicate()
+		for i: int in range(blocks.size() - 1, -1, -1):
+			if of_round.has(blocks[i]):
+				straight.remove_at(i)
+		var far: Array[Rect2] = InnerWallPlan.far_walls(straight, EdgeFogPlan.inner_walls(straight, floors), floors)
 		var tall_round: Array[Vector2] = []
 		if _centrepiece != null and _centrepiece.kind == MapNodeData.Kind.SHOP:
 			tall_round.append(Vector2(_centrepiece.global_position.x, _centrepiece.global_position.z))
@@ -2088,7 +2149,10 @@ func _build_walls_and_fog(blocks: Array[WallBlock], walls: Array[Rect2], floors:
 	var sides: Array[FloorEdgePlan.Edge] = [FloorEdgePlan.Edge.FAR]
 	if edge_fog.has_side_fog():
 		sides.append_array([FloorEdgePlan.Edge.LEFT, FloorEdgePlan.Edge.RIGHT])
-	_fog.build(FloorEdgePlan.runs(floors, gates, sides), floors, gates, edge_fog, void_color)
+	var rows: Array[Rect2] = []
+	var rounds: Array[RoundFloor] = _read_rounds(rows)
+	_fog.build(FloorEdgePlan.without_rows(FloorEdgePlan.runs(floors, gates, sides), rows),
+			floors.filter(func(rect: Rect2) -> bool: return not rows.has(rect)), gates, edge_fog, void_color, rounds)
 
 
 ## The flagstone patches laid over the floor (cracks) belong to the flagstone look: hidden while drawn tiles are the
@@ -2176,6 +2240,8 @@ func _clear_layout() -> void:
 	_pentagram = null
 	_well = null
 	_find = null
+	_approach = null
+	_pull_back = null
 
 
 func _load_preview_if_empty() -> void:

@@ -1,0 +1,89 @@
+[gd_scene format=3 uid="uid://b2vdxo7f2ghfx"]
+
+[ext_resource type="PackedScene" path="res://features/dungeon/world/round_arena.tscn" id="arena"]
+[ext_resource type="Resource" uid="uid://bubqkxnncbu4d" path="res://data/encounters/abyss_devourer.tres" id="devourer"]
+[ext_resource type="PackedScene" path="res://features/dungeon/world/world_enemy.tscn" id="en"]
+[ext_resource type="Script" uid="uid://d133mdl5c0hay" path="res://core/world/ground_patch.gd" id="gp"]
+[ext_resource type="Resource" path="res://data/dungeon/props/iron_lantern.tres" id="lantern"]
+[ext_resource type="PackedScene" path="res://features/dungeon/world/pentagram.tscn" id="pg"]
+[ext_resource type="PackedScene" path="res://features/dungeon/world/scenery_piece.tscn" id="piece"]
+[ext_resource type="Script" uid="uid://dg2yx648yp0rs" path="res://features/dungeon/world/boss_places.gd" id="places"]
+[ext_resource type="Script" uid="uid://wg6nrwnsv5cd" path="res://features/dungeon/world/camera_pull_back.gd" id="pull"]
+[ext_resource type="Script" uid="uid://cojd7j7o0dk1q" path="res://features/dungeon/world/room_section.gd" id="rs"]
+[ext_resource type="Script" uid="uid://dhm10ty0jr7y2" path="res://features/dungeon/data_types/section_data.gd" id="sd"]
+[ext_resource type="Script" uid="uid://r3j0wn4f0dvg" path="res://features/dungeon/world/section_socket.gd" id="ss"]
+[ext_resource type="Script" uid="uid://c0rg3edejbog2" path="res://core/world/wall_block.gd" id="wb"]
+
+[sub_resource type="Resource" id="data"]
+script = ExtResource("sd")
+roles = Array[String](["boss"])
+tags = Array[String](["sanctum"])
+margin = 3.0
+
+[node name="Section" type="Node3D" unique_id=633039639]
+script = ExtResource("rs")
+data = SubResource("data")
+
+[node name="Corridor" type="Node3D" parent="." unique_id=395530434]
+
+[node name="Ground" type="MeshInstance3D" parent="Corridor" unique_id=1803426665]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 44)
+cast_shadow = 0
+script = ExtResource("gp")
+size = Vector2(6, 60)
+
+[node name="WallWest" type="StaticBody3D" parent="Corridor" unique_id=665828108]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.75, 0, 44)
+collision_mask = 0
+script = ExtResource("wb")
+size = Vector3(0.5, 0.7, 60)
+
+[node name="WallEast" type="StaticBody3D" parent="Corridor" unique_id=346848914]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.75, 0, 44)
+collision_mask = 0
+script = ExtResource("wb")
+size = Vector3(0.5, 0.7, 60)
+
+[node name="SocketSouth" type="Marker3D" parent="Corridor" unique_id=1187784805]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 74)
+script = ExtResource("ss")
+facing = 2
+
+[node name="Arena" parent="." unique_id=2022989393 instance=ExtResource("arena")]
+
+[node name="Places" type="Node3D" parent="." unique_id=11477546 node_paths=PackedStringArray("corridor_start", "corridor_end", "arena_centre", "arena")]
+script = ExtResource("places")
+corridor_start = NodePath("CorridorStart")
+corridor_end = NodePath("CorridorEnd")
+arena_centre = NodePath("ArenaCentre")
+arena = NodePath("../Arena")
+
+[node name="CorridorStart" type="Marker3D" parent="Places" unique_id=611369715]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 74)
+
+[node name="CorridorEnd" type="Marker3D" parent="Places" unique_id=1898003871]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 14)
+
+[node name="ArenaCentre" type="Marker3D" parent="Places" unique_id=1718177225]
+
+[node name="Pentagram" parent="Places" unique_id=280541747 instance=ExtResource("pg")]
+
+[node name="Boss" parent="Places" unique_id=406704915 instance=ExtResource("en")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 4)
+encounter = ExtResource("devourer")
+role = 2
+body_size = Vector3(5, 2, 1.6)
+actor_size = Vector2(2.074, 2.37)
+
+[node name="CameraPullBack" type="Node3D" parent="." unique_id=1540945540]
+script = ExtResource("pull")
+
+[node name="Decorations" type="Node3D" parent="." unique_id=1499691959]
+
+[node name="Corridor" type="Node3D" parent="Decorations" unique_id=1812123054]
+
+[node name="LanternWest" parent="Decorations/Corridor" unique_id=826900931 instance=ExtResource("piece")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.1, 0, 70)
+prop = ExtResource("lantern")
+
+[node name="Arena" type="Node3D" parent="Decorations" unique_id=1550652087]

@@ -123,6 +123,27 @@ func test_the_shares_rise_evenly_with_depth_and_on_towards_the_boss() -> void:
 	assert_eq(infection.shares(7, 10.0), infection.shares(7), "nothing changes at the radius")
 	assert_almost_eq(infection.shares(7, 5.0), Vector2(0.3, 0.5), Vector2.ONE * 0.001)
 	assert_almost_eq(infection.shares(7, 0.0), Vector2(0.2, 0.7), Vector2.ONE * 0.001)
+	infection.boss_full_radius = 4.0
+	assert_almost_eq(infection.shares(7, 3.9), Vector2(0.2, 0.7), Vector2.ONE * 0.001, "all of his arena")
+	assert_almost_eq(infection.closeness(7.0), 0.5, 0.001)
+
+
+func test_the_climb_to_the_boss_follows_his_corridor_only() -> void:
+	var context := SceneryContext.new()
+	context.infection = _infection()
+	context.infection.floor_beside_boss = 0.8
+	context.biome = _biome(&"boss", 1, true)
+	context.has_boss = true
+	context.approach = BossApproach.new()
+	context.approach.start = Vector2(0, 8)
+	context.approach.end = Vector2(0, 3)
+	context.approach.arena_radius = 3.0
+	assert_eq(context.boss_distance(Vector2(0, 5)), 5.0)
+	assert_eq(context.boss_distance(Vector2(6, 5)), INF, "a room beside it")
+	assert_almost_eq(context.floor_share(Vector2.ZERO, 0.1), 0.8, 0.001)
+	assert_almost_eq(context.floor_share(Vector2(6, 5), 0.1), 0.1, 0.001)
+	context.has_boss = false
+	assert_almost_eq(context.floor_share(Vector2.ZERO, 0.1), 0.1, 0.001, "no boss, no climb")
 
 
 func test_a_drawing_only_gets_worse_with_larger_shares() -> void:

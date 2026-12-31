@@ -1,0 +1,667 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://features/dungeon/world/round_arena.gd" id="1_wcbtm"]
+[ext_resource type="Script" path="res://core/world/ground_patch.gd" id="2_506a1"]
+[ext_resource type="Script" path="res://core/world/wall_block.gd" id="3_cckq1"]
+
+[node name="RoundArena" type="Node3D" unique_id=1042864798]
+script = ExtResource("1_wcbtm")
+
+[node name="Floor" type="Node3D" parent="." unique_id=961525581]
+
+[node name="Row1" type="MeshInstance3D" parent="Floor" unique_id=2105689735]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -13.5)
+script = ExtResource("2_506a1")
+size = Vector2(12, 1)
+
+[node name="Row2" type="MeshInstance3D" parent="Floor" unique_id=1359089835]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -12.5)
+script = ExtResource("2_506a1")
+size = Vector2(16, 1)
+
+[node name="Row3" type="MeshInstance3D" parent="Floor" unique_id=1114546393]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -11.5)
+script = ExtResource("2_506a1")
+size = Vector2(18, 1)
+
+[node name="Row4" type="MeshInstance3D" parent="Floor" unique_id=2032130585]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -10.5)
+script = ExtResource("2_506a1")
+size = Vector2(20, 1)
+
+[node name="Row5" type="MeshInstance3D" parent="Floor" unique_id=2120978442]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -9.5)
+script = ExtResource("2_506a1")
+size = Vector2(22, 1)
+
+[node name="Row6" type="MeshInstance3D" parent="Floor" unique_id=1938565522]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -8.5)
+script = ExtResource("2_506a1")
+size = Vector2(24, 1)
+
+[node name="Row7" type="MeshInstance3D" parent="Floor" unique_id=1479391070]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -7)
+script = ExtResource("2_506a1")
+size = Vector2(26, 2)
+
+[node name="Row8" type="MeshInstance3D" parent="Floor" unique_id=843449850]
+script = ExtResource("2_506a1")
+size = Vector2(28, 12)
+
+[node name="Row9" type="MeshInstance3D" parent="Floor" unique_id=324665019]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 7)
+script = ExtResource("2_506a1")
+size = Vector2(26, 2)
+
+[node name="Row10" type="MeshInstance3D" parent="Floor" unique_id=235894713]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 8.5)
+script = ExtResource("2_506a1")
+size = Vector2(24, 1)
+
+[node name="Row11" type="MeshInstance3D" parent="Floor" unique_id=1402281214]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 9.5)
+script = ExtResource("2_506a1")
+size = Vector2(22, 1)
+
+[node name="Row12" type="MeshInstance3D" parent="Floor" unique_id=151179941]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 10.5)
+script = ExtResource("2_506a1")
+size = Vector2(20, 1)
+
+[node name="Row13" type="MeshInstance3D" parent="Floor" unique_id=1203932838]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 11.5)
+script = ExtResource("2_506a1")
+size = Vector2(18, 1)
+
+[node name="Row14" type="MeshInstance3D" parent="Floor" unique_id=1545235346]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 12.5)
+script = ExtResource("2_506a1")
+size = Vector2(16, 1)
+
+[node name="Row15" type="MeshInstance3D" parent="Floor" unique_id=1365479326]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 13.5)
+script = ExtResource("2_506a1")
+size = Vector2(12, 1)
+
+[node name="Walls" type="Node3D" parent="." unique_id=1671950193]
+
+[node name="Block1" type="StaticBody3D" parent="Walls" unique_id=339723810]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -13.75)
+collision_mask = 0
+script = ExtResource("3_cckq1")
+size = Vector3(12, 0.7, 0.5)
+drawn = false
+
+[node name="Block2" type="StaticBody3D" parent="Walls" unique_id=1489939070]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.25, 0, -13.25)
+collision_mask = 0
+script = ExtResource("3_cckq1")
+size = Vector3(3.5, 0.7, 0.5)
+drawn = false
+
+[node name="Block3" type="StaticBody3D" parent="Walls" unique_id=352208651]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.25, 0, -13.25)
+collision_mask = 0
+script = ExtResource("3_cckq1")
+size = Vector3(3.5, 0.7, 0.5)
+drawn = false
+
+[node name="Block4" type="StaticBody3D" parent="Walls" unique_id=927266721]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.125, 0, -12.75)
+collision_mask = 0
+script = ExtResource("3_cckq1")
+size = Vector3(3.75, 0.7, 0.5)
+drawn = false
+
+[node name="Block5" type="StaticBody3D" parent="Walls" unique_id=1341404444]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.125, 0, -12.75)
+collision_mask = 0
+script = ExtResource("3_cckq1")
+size = Vector3(3.75, 0.7, 0.5)
+drawn = false
+
+[node name="Block6" type="StaticBody3D" parent="Walls" unique_id=927418524]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.75, 0, -12.25)
+collision_mask = 0
+script = ExtResource("3_cckq1")
+size = Vector3(2.5, 0.7, 0.5)
+drawn = false
+
+[node name="Block7" type="StaticBody3D" parent="Walls" unique_id=281397430]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.75, 0, -12.25)
+collision_mask = 0
+script = ExtResource("3_cckq1")
+size = Vector3(2.5, 0.7, 0.5)
+drawn = false
+
+[node name="Block8" type="StaticBody3D" parent="Walls" unique_id=1919129805]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.75, 0, -11.75)
+collision_mask = 0
+script = ExtResource("3_cckq1")
+size = Vector3(2.5, 0.7, 0.5)
+drawn = false
+
+[node name="Block9" type="StaticBody3D" parent="Walls" unique_id=589595215]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.75, 0, -11.75)
+collision_mask = 0
+script = ExtResource("3_cckq1")
+size = Vector3(2.5, 0.7, 0.5)
+drawn = false
+
+[node name="Block10" type="StaticBody3D" parent="Walls" unique_id=256060048]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.25, 0, -11.25)
+collision_mask = 0
+script = ExtResource("3_cckq1")
+size = Vector3(1.5, 0.7, 0.5)
+drawn = false
+
+[node name="Block11" type="StaticBody3D" parent="Walls" unique_id=1885434275]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.25, 0, -11.25)
+collision_mask = 0
+script = ExtResource("3_cckq1")
+size = Vector3(1.5, 0.7, 0.5)
+drawn = false
+
+[node name="Block12" type="StaticBody3D" parent="Walls" unique_id=1560873918]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, 0, -10.75)
+collision_mask = 0
+script = ExtResource("3_cckq1")
+size = Vector3(2, 0.7, 0.5)
+drawn = false
+
+[node name="Block13" type="StaticBody3D" parent="Walls" unique_id=42556372]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, 0, -10.75)
+collision_mask = 0
+script = ExtResource("3_cckq1")
+size = Vector3(2, 0.7, 0.5)
+drawn = false
+
+[node name="Block14" type="StaticBody3D" parent="Walls" unique_id=208629099]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.375, 0, -10.25)
+collision_mask = 0
+script = ExtResource("3_cckq1")
+size = Vector3(1.25, 0.7, 0.5)
+drawn = false
+
+[node name="Block15" type="StaticBody3D" parent="Walls" unique_id=778123028]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.375, 0, -10.25)
+collision_mask = 0
+script = ExtResource("3_cckq1")
+size = Vector3(1.25, 0.7, 0.5)
+drawn = false
+
+[node name="Block16" type="StaticBody3D" parent="Walls" unique_id=1374796096]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.125, 0, -9.75)
+collision_mask = 0
+script = ExtResource("3_cckq1")
+size = Vector3(1.75, 0.7, 0.5)
+drawn = false
+
+[node name="Block17" type="StaticBody3D" parent="Walls" unique_id=1646475168]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.125, 0, -9.75)
+collision_mask = 0
+script = ExtResource("3_cckq1")
+size = Vector3(1.75, 0.7, 0.5)
+drawn = false
+
+[node name="Block18" type="StaticBody3D" parent="Walls" unique_id=1251121083]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.375, 0, -9.25)
+collision_mask = 0
+script = ExtResource("3_cckq1")
+size = Vector3(1.25, 0.7, 0.5)
+drawn = false
+
+[node name="Block19" type="StaticBody3D" parent="Walls" unique_id=1570593931]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.375, 0, -9.25)
+collision_mask = 0
+script = ExtResource("3_cckq1")
+size = Vector3(1.25, 0.7, 0.5)
+drawn = false
+
+[node name="Block20" type="StaticBody3D" parent="Walls" unique_id=317176075]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.125, 0, -8.75)
+collision_mask = 0
+script = ExtResource("3_cckq1")
+size = Vector3(1.75, 0.7, 0.5)
+drawn = false
+
+[node name="Block21" type="StaticBody3D" parent="Walls" unique_id=823088248]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.125, 0, -8.75)
+collision_mask = 0
+script = ExtResource("3_cckq1")
+size = Vector3(1.75, 0.7, 0.5)
+drawn = false
+
+[node name="Block22" type="StaticBody3D" parent="Walls" unique_id=2039035593]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.25, 0, -8.25)
+collision_mask = 0
+script = ExtResource("3_cckq1")
+size = Vector3(1.5, 0.7, 0.5)
+drawn = false
+
+[node name="Block23" type="StaticBody3D" parent="Walls" unique_id=1100415790]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.25, 0, -8.25)
+collision_mask = 0
+script = ExtResource("3_cckq1")
+size = Vector3(1.5, 0.7, 0.5)
+drawn = false
+
+[node name="Block24" type="StaticBody3D" parent="Walls" unique_id=543312482]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 0, -7.75)
+collision_mask = 0
+script = ExtResource("3_cckq1")
+size = Vector3(2, 0.7, 0.5)
+drawn = false
+
+[node name="Block25" type="StaticBody3D" parent="Walls" unique_id=828629004]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 0, -7.75)
+collision_mask = 0
+script = ExtResource("3_cckq1")
+size = Vector3(2, 0.7, 0.5)
+drawn = false
+
+[node name="Block26" type="StaticBody3D" parent="Walls" unique_id=1511252649]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.125, 0, -7.25)
+collision_mask = 0
+script = ExtResource("3_cckq1")
+size = Vector3(1.75, 0.7, 0.5)
+drawn = false
+
+[node name="Block27" type="StaticBody3D" parent="Walls" unique_id=1625296845]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.125, 0, -7.25)
+collision_mask = 0
+script = ExtResource("3_cckq1")
+size = Vector3(1.75, 0.7, 0.5)
+drawn = false
+
+[node name="Block28" type="StaticBody3D" parent="Walls" unique_id=1872969948]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.25, 0, -6.75)
+collision_mask = 0
+script = ExtResource("3_cckq1")
+size = Vector3(1.5, 0.7, 0.5)
+drawn = false
+
+[node name="Block29" type="StaticBody3D" parent="Walls" unique_id=182028756]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.25, 0, -6.75)
+collision_mask = 0
+script = ExtResource("3_cckq1")
+size = Vector3(1.5, 0.7, 0.5)
+drawn = false
+
+[node name="Block30" type="StaticBody3D" parent="Walls" unique_id=1977886458]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.5, 0, -6.25)
+collision_mask = 0
+script = ExtResource("3_cckq1")
+size = Vector3(1, 0.7, 0.5)
+drawn = false
+
+[node name="Block31" type="StaticBody3D" parent="Walls" unique_id=1725272618]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.5, 0, -6.25)
+collision_mask = 0
+script = ExtResource("3_cckq1")
+size = Vector3(1, 0.7, 0.5)
+drawn = false
+
+[node name="Block32" type="StaticBody3D" parent="Walls" unique_id=2057219394]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 0, -5.75)
+collision_mask = 0
+script = ExtResource("3_cckq1")
+size = Vector3(2, 0.7, 0.5)
+drawn = false
+
+[node name="Block33" type="StaticBody3D" parent="Walls" unique_id=3795541]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 0, -5.75)
+collision_mask = 0
+script = ExtResource("3_cckq1")
+size = Vector3(2, 0.7, 0.5)
+drawn = false
+
+[node name="Block34" type="StaticBody3D" parent="Walls" unique_id=851674910]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.125, 0, -5.25)
+collision_mask = 0
+script = ExtResource("3_cckq1")
+size = Vector3(1.75, 0.7, 0.5)
+drawn = false
+
+[node name="Block35" type="StaticBody3D" parent="Walls" unique_id=1651507764]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.125, 0, -5.25)
+collision_mask = 0
+script = ExtResource("3_cckq1")
+size = Vector3(1.75, 0.7, 0.5)
+drawn = false
+
+[node name="Block36" type="StaticBody3D" parent="Walls" unique_id=316501867]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.25, 0, -4.75)
+collision_mask = 0
+script = ExtResource("3_cckq1")
+size = Vector3(1.5, 0.7, 0.5)
+drawn = false
+
+[node name="Block37" type="StaticBody3D" parent="Walls" unique_id=610883806]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.25, 0, -4.75)
+collision_mask = 0
+script = ExtResource("3_cckq1")
+size = Vector3(1.5, 0.7, 0.5)
+drawn = false
+
+[node name="Block38" type="StaticBody3D" parent="Walls" unique_id=920919357]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.375, 0, -4)
+collision_mask = 0
+script = ExtResource("3_cckq1")
+size = Vector3(1.25, 0.7, 1)
+drawn = false
+
+[node name="Block39" type="StaticBody3D" parent="Walls" unique_id=1469332733]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.375, 0, -4)
+collision_mask = 0
+script = ExtResource("3_cckq1")
+size = Vector3(1.25, 0.7, 1)
+drawn = false
+
+[node name="Block40" type="StaticBody3D" parent="Walls" unique_id=1339431409]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.5, 0, -3)
+collision_mask = 0
+script = ExtResource("3_cckq1")
+size = Vector3(1, 0.7, 1)
+drawn = false
+
+[node name="Block41" type="StaticBody3D" parent="Walls" unique_id=491417806]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.5, 0, -3)
+collision_mask = 0
+script = ExtResource("3_cckq1")
+size = Vector3(1, 0.7, 1)
+drawn = false
+
+[node name="Block42" type="StaticBody3D" parent="Walls" unique_id=760087710]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.625, 0, 0)
+collision_mask = 0
+script = ExtResource("3_cckq1")
+size = Vector3(0.75, 0.7, 5)
+drawn = false
+
+[node name="Block43" type="StaticBody3D" parent="Walls" unique_id=2129384708]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.625, 0, 0)
+collision_mask = 0
+script = ExtResource("3_cckq1")
+size = Vector3(0.75, 0.7, 5)
+drawn = false
+
+[node name="Block44" type="StaticBody3D" parent="Walls" unique_id=444999168]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.5, 0, 3)
+collision_mask = 0
+script = ExtResource("3_cckq1")
+size = Vector3(1, 0.7, 1)
+drawn = false
+
+[node name="Block45" type="StaticBody3D" parent="Walls" unique_id=581101220]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.5, 0, 3)
+collision_mask = 0
+script = ExtResource("3_cckq1")
+size = Vector3(1, 0.7, 1)
+drawn = false
+
+[node name="Block46" type="StaticBody3D" parent="Walls" unique_id=1385396281]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.375, 0, 4)
+collision_mask = 0
+script = ExtResource("3_cckq1")
+size = Vector3(1.25, 0.7, 1)
+drawn = false
+
+[node name="Block47" type="StaticBody3D" parent="Walls" unique_id=322935677]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.375, 0, 4)
+collision_mask = 0
+script = ExtResource("3_cckq1")
+size = Vector3(1.25, 0.7, 1)
+drawn = false
+
+[node name="Block48" type="StaticBody3D" parent="Walls" unique_id=1416081268]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.25, 0, 4.75)
+collision_mask = 0
+script = ExtResource("3_cckq1")
+size = Vector3(1.5, 0.7, 0.5)
+drawn = false
+
+[node name="Block49" type="StaticBody3D" parent="Walls" unique_id=454005833]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.25, 0, 4.75)
+collision_mask = 0
+script = ExtResource("3_cckq1")
+size = Vector3(1.5, 0.7, 0.5)
+drawn = false
+
+[node name="Block50" type="StaticBody3D" parent="Walls" unique_id=324580052]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.125, 0, 5.25)
+collision_mask = 0
+script = ExtResource("3_cckq1")
+size = Vector3(1.75, 0.7, 0.5)
+drawn = false
+
+[node name="Block51" type="StaticBody3D" parent="Walls" unique_id=1047665760]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.125, 0, 5.25)
+collision_mask = 0
+script = ExtResource("3_cckq1")
+size = Vector3(1.75, 0.7, 0.5)
+drawn = false
+
+[node name="Block52" type="StaticBody3D" parent="Walls" unique_id=1367538020]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 0, 5.75)
+collision_mask = 0
+script = ExtResource("3_cckq1")
+size = Vector3(2, 0.7, 0.5)
+drawn = false
+
+[node name="Block53" type="StaticBody3D" parent="Walls" unique_id=1758733297]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 0, 5.75)
+collision_mask = 0
+script = ExtResource("3_cckq1")
+size = Vector3(2, 0.7, 0.5)
+drawn = false
+
+[node name="Block54" type="StaticBody3D" parent="Walls" unique_id=885782065]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.5, 0, 6.25)
+collision_mask = 0
+script = ExtResource("3_cckq1")
+size = Vector3(1, 0.7, 0.5)
+drawn = false
+
+[node name="Block55" type="StaticBody3D" parent="Walls" unique_id=1819491079]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.5, 0, 6.25)
+collision_mask = 0
+script = ExtResource("3_cckq1")
+size = Vector3(1, 0.7, 0.5)
+drawn = false
+
+[node name="Block56" type="StaticBody3D" parent="Walls" unique_id=1975258340]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.25, 0, 6.75)
+collision_mask = 0
+script = ExtResource("3_cckq1")
+size = Vector3(1.5, 0.7, 0.5)
+drawn = false
+
+[node name="Block57" type="StaticBody3D" parent="Walls" unique_id=461402217]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.25, 0, 6.75)
+collision_mask = 0
+script = ExtResource("3_cckq1")
+size = Vector3(1.5, 0.7, 0.5)
+drawn = false
+
+[node name="Block58" type="StaticBody3D" parent="Walls" unique_id=1855656098]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.125, 0, 7.25)
+collision_mask = 0
+script = ExtResource("3_cckq1")
+size = Vector3(1.75, 0.7, 0.5)
+drawn = false
+
+[node name="Block59" type="StaticBody3D" parent="Walls" unique_id=2065830260]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.125, 0, 7.25)
+collision_mask = 0
+script = ExtResource("3_cckq1")
+size = Vector3(1.75, 0.7, 0.5)
+drawn = false
+
+[node name="Block60" type="StaticBody3D" parent="Walls" unique_id=251047195]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 0, 7.75)
+collision_mask = 0
+script = ExtResource("3_cckq1")
+size = Vector3(2, 0.7, 0.5)
+drawn = false
+
+[node name="Block61" type="StaticBody3D" parent="Walls" unique_id=875127485]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 0, 7.75)
+collision_mask = 0
+script = ExtResource("3_cckq1")
+size = Vector3(2, 0.7, 0.5)
+drawn = false
+
+[node name="Block62" type="StaticBody3D" parent="Walls" unique_id=2136107345]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.25, 0, 8.25)
+collision_mask = 0
+script = ExtResource("3_cckq1")
+size = Vector3(1.5, 0.7, 0.5)
+drawn = false
+
+[node name="Block63" type="StaticBody3D" parent="Walls" unique_id=1918848650]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.25, 0, 8.25)
+collision_mask = 0
+script = ExtResource("3_cckq1")
+size = Vector3(1.5, 0.7, 0.5)
+drawn = false
+
+[node name="Block64" type="StaticBody3D" parent="Walls" unique_id=895502572]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.125, 0, 8.75)
+collision_mask = 0
+script = ExtResource("3_cckq1")
+size = Vector3(1.75, 0.7, 0.5)
+drawn = false
+
+[node name="Block65" type="StaticBody3D" parent="Walls" unique_id=1195666137]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.125, 0, 8.75)
+collision_mask = 0
+script = ExtResource("3_cckq1")
+size = Vector3(1.75, 0.7, 0.5)
+drawn = false
+
+[node name="Block66" type="StaticBody3D" parent="Walls" unique_id=1051006225]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.375, 0, 9.25)
+collision_mask = 0
+script = ExtResource("3_cckq1")
+size = Vector3(1.25, 0.7, 0.5)
+drawn = false
+
+[node name="Block67" type="StaticBody3D" parent="Walls" unique_id=1128494841]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.375, 0, 9.25)
+collision_mask = 0
+script = ExtResource("3_cckq1")
+size = Vector3(1.25, 0.7, 0.5)
+drawn = false
+
+[node name="Block68" type="StaticBody3D" parent="Walls" unique_id=1088682646]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.125, 0, 9.75)
+collision_mask = 0
+script = ExtResource("3_cckq1")
+size = Vector3(1.75, 0.7, 0.5)
+drawn = false
+
+[node name="Block69" type="StaticBody3D" parent="Walls" unique_id=1059488463]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.125, 0, 9.75)
+collision_mask = 0
+script = ExtResource("3_cckq1")
+size = Vector3(1.75, 0.7, 0.5)
+drawn = false
+
+[node name="Block70" type="StaticBody3D" parent="Walls" unique_id=1410948026]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.375, 0, 10.25)
+collision_mask = 0
+script = ExtResource("3_cckq1")
+size = Vector3(1.25, 0.7, 0.5)
+drawn = false
+
+[node name="Block71" type="StaticBody3D" parent="Walls" unique_id=605910628]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.375, 0, 10.25)
+collision_mask = 0
+script = ExtResource("3_cckq1")
+size = Vector3(1.25, 0.7, 0.5)
+drawn = false
+
+[node name="Block72" type="StaticBody3D" parent="Walls" unique_id=408802469]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, 0, 10.75)
+collision_mask = 0
+script = ExtResource("3_cckq1")
+size = Vector3(2, 0.7, 0.5)
+drawn = false
+
+[node name="Block73" type="StaticBody3D" parent="Walls" unique_id=985176190]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, 0, 10.75)
+collision_mask = 0
+script = ExtResource("3_cckq1")
+size = Vector3(2, 0.7, 0.5)
+drawn = false
+
+[node name="Block74" type="StaticBody3D" parent="Walls" unique_id=1774848278]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.25, 0, 11.25)
+collision_mask = 0
+script = ExtResource("3_cckq1")
+size = Vector3(1.5, 0.7, 0.5)
+drawn = false
+
+[node name="Block75" type="StaticBody3D" parent="Walls" unique_id=1282745775]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.25, 0, 11.25)
+collision_mask = 0
+script = ExtResource("3_cckq1")
+size = Vector3(1.5, 0.7, 0.5)
+drawn = false
+
+[node name="Block76" type="StaticBody3D" parent="Walls" unique_id=23434716]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.75, 0, 11.75)
+collision_mask = 0
+script = ExtResource("3_cckq1")
+size = Vector3(2.5, 0.7, 0.5)
+drawn = false
+
+[node name="Block77" type="StaticBody3D" parent="Walls" unique_id=1270784112]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.75, 0, 11.75)
+collision_mask = 0
+script = ExtResource("3_cckq1")
+size = Vector3(2.5, 0.7, 0.5)
+drawn = false
+
+[node name="Block78" type="StaticBody3D" parent="Walls" unique_id=1257279212]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.75, 0, 12.25)
+collision_mask = 0
+script = ExtResource("3_cckq1")
+size = Vector3(2.5, 0.7, 0.5)
+drawn = false
+
+[node name="Block79" type="StaticBody3D" parent="Walls" unique_id=531289539]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.75, 0, 12.25)
+collision_mask = 0
+script = ExtResource("3_cckq1")
+size = Vector3(2.5, 0.7, 0.5)
+drawn = false
+
+[node name="Block80" type="StaticBody3D" parent="Walls" unique_id=1259300106]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.125, 0, 12.75)
+collision_mask = 0
+script = ExtResource("3_cckq1")
+size = Vector3(3.75, 0.7, 0.5)
+drawn = false
+
+[node name="Block81" type="StaticBody3D" parent="Walls" unique_id=1226527511]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.125, 0, 12.75)
+collision_mask = 0
+script = ExtResource("3_cckq1")
+size = Vector3(3.75, 0.7, 0.5)
+drawn = false
+
+[node name="Block82" type="StaticBody3D" parent="Walls" unique_id=1598969819]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.25, 0, 13.5)
+collision_mask = 0
+script = ExtResource("3_cckq1")
+size = Vector3(3.5, 0.7, 1)
+drawn = false
+
+[node name="Block83" type="StaticBody3D" parent="Walls" unique_id=1799352348]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.25, 0, 13.5)
+collision_mask = 0
+script = ExtResource("3_cckq1")
+size = Vector3(3.5, 0.7, 1)
+drawn = false

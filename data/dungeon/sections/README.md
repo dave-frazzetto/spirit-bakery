@@ -16,7 +16,7 @@ enemies and gathering spots.
    "Drawing the dungeon"; where one runs on between two floors it is drawn as a low wall), so these thickness and position rules still hold.
 4. `SectionSocket` (facing = the way out, north is -z; width 4, 6 or 8) on the boundary, at the middle of the gap. Two
    sockets join when they face each other and have the same width. Corridors and corners have two sockets, hubs three or four,
-   chambers, door bays, feature chambers, boss halls and dens exactly one.
+   chambers, door bays, feature chambers, the boss section and dens exactly one.
 5. Props: `GatheringSpot` (group `well_candidate`: a sacrificial well may replace it; `feature_gather`: always kept),
    `WorldEnemy` OPTIONAL (group `blocker`: stands in a gate that closes the way), a door bay holds one `ExitDoor` (slot 0) in its
    **far (north) wall, not rotated, so it faces the camera**, and its GUARD `WorldEnemy` (door_slot 0); its socket is on the south,
@@ -26,13 +26,13 @@ enemies and gathering spots.
    A `GatheringSpot` is a place where a room may have one: `GatherPlanner` picks which stay and how often each can be used (ADR
    `one-press-gives-one-ingredient-and-a-room-s-spots-share-its-total`). It carries no yields: what it gives is rolled by the room's depth when the room is built
    (`data/dungeon/ingredient_drop_settings.tres`, ADR `ingredients-have-a-rarity-and-gathering-spots-roll-them-by-room-depth`).
-   The **boss section** (`boss_hall_*`) is the final room's destination and nothing else's: role `boss` ONLY (the generator offers it
+   The **boss section** (`boss_sanctum`, below) is the final room's destination and nothing else's: role `boss` ONLY (the generator offers it
    to the final node alone; the linter rejects any second role), one socket, one `WorldEnemy` with role BOSS whose `encounter` is the
    boss fight (the section names its own boss), exactly one `Pentagram`, no door, no feature. No other section may hold a boss or
    a pentagram. The **den** (`miniboss_den_*`) is the same idea for miniboss rooms (PRD `miniboss-rooms`): role `miniboss` ONLY, one
    socket, one `WorldEnemy` with role MINIBOSS (its `encounter` is a placeholder: the generator gives it a hard fight from the ramp's
    `as_miniboss` entries), no door, no feature, no pentagram; the generator offers it to MINIBOSS nodes alone and the linter rejects a
-   MINIBOSS enemy anywhere else. A second boss hall (another boss) is another scene with the role `boss`; `GenerationSettings.final_scenario`
+   MINIBOSS enemy anywhere else. A second boss section (another boss) is another scene with the role `boss`; `GenerationSettings.final_scenario`
    and `boss_min_depth` rule the final room around it.
    The **shop chambers** (`shop_*`, ADR `the-shopkeeper-stands-between-four-giant-columns-in-chambers-of-his-own`) are feature
    chambers with the tag `shop`: every SHOP room, the final one too, gets one of them and no other room does. The `FeatureSpot` is the
@@ -50,6 +50,27 @@ The section linter (`SectionLint`) shows the problems as configuration warnings 
 `tests/unit/test_section_library.gd` fails on any section that breaks a rule. `tools/rooms/build_sections.py` wrote the
 starter set; **do not rerun it**: it overwrites this folder's scenes, the library and the recipes, losing every edit since. Only `--only <start of the names>` is safe: it writes just those scenes (`--only shop_`).
 To start from a section, copy its scene.
+
+## The boss's corridor and arena
+
+`boss_sanctum.tscn` is one hand-made scene: open it and edit it like any scene. Its folders:
+
+| Folder | What is in it |
+| --- | --- |
+| `Corridor` | floor, two walls and the socket where the generated rooms join |
+| `Arena` | the round floor (`round_arena.tscn`); do not edit its rows and blocks, `tools/rooms/build_round_arena.gd` writes them |
+| `Places` | the corridor's start and end, the arena's middle, the `Pentagram` and the `Boss`: move them here |
+| `CameraPullBack` | how far the camera moves back in the arena, and where that begins |
+| `Decorations` | your decorations, in `Corridor` and `Arena` |
+
+**To add a decoration:** drag `features/dungeon/world/scenery_piece.tscn` into `Decorations/Corridor` or `Decorations/Arena`, move it
+(y stays 0) and pick a `Prop` from `data/dungeon/props/` (brings its glow, light and solid foot) or an `Art` from
+`data/dungeon/scenery/` (only the drawing). You see it in the editor. The game adds its shadow and its share of the parasite, more
+the nearer it is to the boss, and takes it away in fights. Keep the middle of the corridor (2 m) and the ground round boss and
+pentagram (3 m) free of solid ones. Lay no stone or prop with a solid foot across the way: nothing checks the hand-placed ones.
+
+Grass, edge plants, floor squares, fog and the far wall row still come by themselves. Only a change of floors, walls, the socket or
+the boss needs a higher `version` in the library; decorations do not. `margin` in the section's `data` keeps other rooms away.
 
 ## Looking at a room
 
@@ -69,7 +90,7 @@ All numbers of the generator are in `data/dungeon/generation_settings.tres` (`Ge
 
 - **Scenarios** (one per room kind: cauldron, campfire, altar, shop, miniboss; a kind without one has no table and no room), each a list of **rows** (`RoomStage`) by map level. A row applies from its `from_level` until the next row starts, so progression is "which row is the node's level in".
 - A row sets: `fights` (min / max; all guards of the doors count as ONE fight, the rest are optional enemies), `gather_spots` (gathering spots in all: one at the entrance, the feature's, the rest on side paths; the well not counted), `gather_total` (ingredients they give together, one per use), `well_chance` (at most one well, it takes the place of a spot), `cosmetic_density` (scales every cosmetic slot's chance), and the room's shape (`door_connectors`, `feature_connectors`, `extra_legs`, `hub_chance`, `blocker_chance`, `exit_blocker_chance`).
-- `final_scenario` is the final room's own table (one set of rows by level, its `kind` ignored; empty = the table of the node's own kind): the boss is one fight, `fights` minus one are optional enemies, `well_chance` 1.0 means the final room always has a well, `feature_connectors` is the way to the boss hall. `boss_min_depth` is how deep the hall lies.
+- `final_scenario` is the final room's own table (one set of rows by level, its `kind` ignored; empty = the table of the node's own kind): the boss is one fight, `fights` minus one are optional enemies, `well_chance` 1.0 means the final room always has a well, `feature_connectors` is the way to the boss section. `boss_min_depth` is how deep that lies.
 - The settings also hold how often one spot can be used (`spot_uses`), what makes a place worth a spot (`spot_*`), the checks (`feature_min_depth`, the first-view box, `clearance_*`) and `max_attempts` / `leg_attempts`.
 - To give deeper rooms other numbers, add a row with a higher `from_level` to the scenario. To make campfire rooms different from altar rooms, edit their scenarios.
 - What the spots give per room and per run, by rarity, and the rooms with too few places: `godot --headless --path . -s tools/rooms/gathering_report.gd -- 300`.

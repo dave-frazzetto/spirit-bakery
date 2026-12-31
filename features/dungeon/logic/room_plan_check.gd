@@ -112,7 +112,7 @@ static func _check_boss(plan: RoomPlan, recipe: RoomRecipe, problems: Array[Stri
 		problems.append("the boss section has no boss fight")
 	var depth: int = plan.way_to(plan.boss_index).size() - 1
 	if depth < recipe.settings.boss_min_depth:
-		problems.append("the boss hall is only %d sections deep, want %d" % [depth, recipe.settings.boss_min_depth])
+		problems.append("the boss section is only %d sections deep, want %d" % [depth, recipe.settings.boss_min_depth])
 	var stage: RoomStage = recipe.stage_for(plan.kind, plan.level, true)
 	if stage != null and stage.well_chance >= 1.0 and plan.well.x < 0:
 		problems.append("the final room always has a well (its table says so) and this layout has none")

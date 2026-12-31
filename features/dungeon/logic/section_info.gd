@@ -62,6 +62,8 @@ var min_level: int = 1
 var max_level: int = 99
 var floors: Array[Rect2] = []
 var walls: Array[Rect2] = []
+## The ground no other section may take ([member SectionData.margin]); empty = its own floors.
+var claims: Array[Rect2] = []
 var sockets: Array[Socket] = []
 var doors: Array[Door] = []
 var optionals: Array[Slot] = []
@@ -132,6 +134,7 @@ static func from_scene(scene: PackedScene) -> SectionInfo:
 static func from_instance(section: RoomSection, scene: PackedScene) -> SectionInfo:
 	var info := SectionInfo.new()
 	info.scene = scene
+	var margin: float = 0.0
 	info.id = StringName(scene.resource_path.get_file().get_basename()) if scene != null else StringName(section.name)
 	if section.data == null:
 		info.read_problems.append("no SectionData on the root")
@@ -141,6 +144,7 @@ static func from_instance(section: RoomSection, scene: PackedScene) -> SectionIn
 		info.weight = section.data.weight
 		info.min_level = section.data.min_level
 		info.max_level = section.data.max_level
+		margin = section.data.margin
 	for node: Node in section.find_all(GroundPatch):
 		var patch := node as GroundPatch
 		var xf: Transform3D = _local(patch, section)
@@ -157,6 +161,8 @@ static func from_instance(section: RoomSection, scene: PackedScene) -> SectionIn
 		socket.dir = int(marker.facing)
 		socket.width = marker.width
 		info.sockets.append(socket)
+	if margin > 0.0:
+		info.claims = _claims(info, margin)
 	var guards: Dictionary[int, Vector2] = {}
 	var guard_bodies: Dictionary[int, Vector2] = {}
 	for node: Node in section.find_all(WorldEnemy):
@@ -236,6 +242,26 @@ static func from_instance(section: RoomSection, scene: PackedScene) -> SectionIn
 		info.has_spawn = true
 		info.spawn = Vector2(origin.x, origin.z)
 	return info
+
+
+## The floors of [param info] grown by [param margin], cut off along each socket's line: the neighbour starts there.
+static func _claims(info: SectionInfo, margin: float) -> Array[Rect2]:
+	var found: Array[Rect2] = []
+	for rect: Rect2 in info.floors:
+		var low: Vector2 = rect.position - Vector2.ONE * margin
+		var high: Vector2 = rect.end + Vector2.ONE * margin
+		for socket: Socket in info.sockets:
+			match socket.dir:
+				Dir.NORTH:
+					low.y = maxf(low.y, socket.pos.y)
+				Dir.EAST:
+					high.x = minf(high.x, socket.pos.x)
+				Dir.SOUTH:
+					high.y = minf(high.y, socket.pos.y)
+				_:
+					low.x = maxf(low.x, socket.pos.x)
+		found.append(Rect2(low, high - low))
+	return found
 
 
 ## The transform of [param node] in the frame of [param root] (works while the nodes are out of the tree).

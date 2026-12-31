@@ -180,7 +180,8 @@ Shared 2.5D room pieces.
 ### `WorldObi` and `FollowCamera`
 
 - `WorldObi` is Obi in the 3D rooms. `hop_to` posts him somewhere (the cafe's counter), `hop_back` makes him follow again.
-- `FollowCamera` has `follow_limit_x`, which keeps a small room filling the screen.
+- `FollowCamera` has `follow_limit_x`, which keeps a small room filling the screen, and `pull_back`, a Callable that gives the
+  exploring camera more distance for the point it follows (the boss's arena).
 - `FollowCamera.exploring` (the dungeon) uses the "Exploring the dungeon" group of `CameraSettings`: 10 m on desktop,
   8 m in touch mode, and the view leads the witch by the same time when she walks up or down the screen.
 - `FollowCamera` is `@tool` and previews the game view in the editor.

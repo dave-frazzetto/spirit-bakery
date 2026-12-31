@@ -59,6 +59,12 @@ func _ready() -> void:
 	_rebuild()
 
 
+## Made anew from [member size] and the look every time: saved, they would put the whole texture into the room's scene.
+func _validate_property(property: Dictionary) -> void:
+	if property.name in [&"mesh", &"material_override"]:
+		property.usage &= ~PROPERTY_USAGE_STORAGE
+
+
 func _rebuild() -> void:
 	if not is_node_ready():
 		return
