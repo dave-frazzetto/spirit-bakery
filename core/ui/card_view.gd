@@ -328,6 +328,7 @@ func _refresh() -> void:
 	_name_label.text = card.display_name
 	_fit_name()
 	_refresh_cost()
+	_shortened = false
 	_rules_label.text = _rules_bbcode()
 	if _page != null:
 		_fit_page_rules()
@@ -347,6 +348,8 @@ func _refresh() -> void:
 func _rules_bbcode(short: bool = false) -> String:
 	var live: bool = not live_info.is_empty()
 	var pieces: PackedStringArray = []
+	var keyword_line: bool = false
+	var first_is_clause: bool = false
 	if not card.rules_text.is_empty():
 		pieces.append(_bb_escape(card.get_live_rules_text(live_info) if live else card.get_rules_text()))
 	else:
@@ -362,10 +365,13 @@ func _rules_bbcode(short: bool = false) -> String:
 					var shown: PackedStringArray = Array(keywords).filter(func(word: String) -> bool: return word != "")
 					if not shown.is_empty():
 						pieces.append(", ".join(shown))
+						keyword_line = true
 				continue
 			if not part["clause"]:
 				pieces.append(_bb_escape(_worded(part["text"], short)))
 				continue
+			if pieces.size() == 1:
+				first_is_clause = true
 			# Held over the column, the play preview decides; otherwise the meter as it is now.
 			var lit: bool = spend_preview == 1 if spend_preview >= 0 else (part["lit"] or not live)
 			var tint: Color = spend_lit_color if lit else spend_grey_color
@@ -381,7 +387,12 @@ func _rules_bbcode(short: bool = false) -> String:
 			pieces.append(glyph + line % ("%d:%s" % [part["cost"], " " + first if first != "" else ""]))
 			for i: int in range(1, items.size()):
 				pieces.append(line % _bb_escape(_worded(items[i], short)))
-	return "[center]%s[/center]" % "\n".join(pieces)
+	# The short wording puts the keywords in front of the first sentence instead of on a line of their own.
+	var first_line: String = ""
+	if short and keyword_line and pieces.size() > 1 and not first_is_clause:
+		first_line = pieces[0] + ". "
+		pieces.remove_at(0)
+	return "[center]%s[/center]" % (first_line + "\n".join(pieces))
 
 
 ## A sentence of the rules text as the card writes it.

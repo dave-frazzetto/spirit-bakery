@@ -11,10 +11,11 @@ phrases = Dictionary[String, String]({
 "\\. With (\\d+)\\+ block, gain (\\d+) instead": ", or $2 with $1+ block",
 "\\. At half health or less, gain (\\d+) instead": ", or $1 at half health or less",
 "The previous card in the sequence": "The previous card",
-"Tempted enemies gain (\\d+) Craving": "+$1 Craving",
-"If the enemy's attack is (\\d+) or less, Tempt the enemy": "Tempt an enemy with $1 attack or less",
-"It uses its next action on a random enemy(, once)?": "It acts on a random enemy",
-"twice your block as damage": "double block",
+"Tempted enemies gain (\\d+) Craving per sequence card": "+$1 Craving per card if Tempted",
+"Tempted enemies gain (\\d+) Craving": "+$1 Craving if Tempted",
+"If the enemy's attack is (\\d+) or less, Tempt the enemy": "Tempt the enemy if its attack is $1 or less",
+"It uses its next action on a random enemy, once per sequence card": "Its next move hits a random enemy per card",
+"twice your block as damage": "2x your block",
 "Lose all your block": "Lose your block",
 "[Kk]eep your block": "Keep block",
 "\\(position \\+ 1\\) times": "position + 1 times",
@@ -27,7 +28,7 @@ phrases = Dictionary[String, String]({
 "to every enemy": "to all",
 "^Deal (\\d+ damage per)": "$1",
 "^\\+(\\d+) per sequence card": "+$1 per card",
-"after each time this card resolves this turn": "each time it resolves"
+"after each time this card resolves this turn": "after each resolve"
 })
 sweep_phrases = Dictionary[String, String]({
 " to every enemy": "",
