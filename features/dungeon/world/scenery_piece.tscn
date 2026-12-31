@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://features/dungeon/world/scenery_piece.gd" id="1"]
+
+[node name="SceneryPiece" type="Node3D" groups=["fight_decor"]]
+script = ExtResource("1")

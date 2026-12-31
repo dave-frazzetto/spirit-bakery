@@ -81,24 +81,30 @@ static func parts_on_floor(wall: Rect2, floors: Array[Rect2]) -> Array[Rect2]:
 ## The distances round [param borders], up to [param reach] metres from them (empty without any); in front of the
 ## openings of [param gates] they are [param reach], so no fog drifts in from beside them. Every border and floor only
 ## touches the points near it: rooms are large, and this runs while one loads.
+## [param rounds] are the round floors, whose fog follows their circle: leave their rows out of [param floors].
 static func field(borders: Array[FloorEdgePlan.Run], floors: Array[Rect2], reach: float,
-		gates: Array[Rect2] = []) -> Field:
+		gates: Array[Rect2] = [], rounds: Array[RoundFloor] = []) -> Field:
 	var result := Field.new()
-	if borders.is_empty():
+	if borders.is_empty() and rounds.is_empty():
 		return result
 	var lines: Array[Rect2] = []
 	for run: FloorEdgePlan.Run in borders:
 		var from: Vector2 = run.point(run.from)
 		lines.append(Rect2(from, run.point(run.to) - from))
-	var area: Rect2 = lines[0]
-	for line: Rect2 in lines:
-		area = area.merge(line)
+	var spans: Array[Rect2] = lines.duplicate()
+	for round_floor: RoundFloor in rounds:
+		spans.append(Rect2(round_floor.centre, Vector2.ZERO).grow(round_floor.radius))
+	var area: Rect2 = spans[0]
+	for span: Rect2 in spans:
+		area = area.merge(span)
 	area = area.grow(reach + STEP)
 	result.origin = (area.position / STEP).floor() * STEP
 	result.columns = ceili((area.end.x - result.origin.x) / STEP) + 1
 	result.rows = ceili((area.end.y - result.origin.y) / STEP) + 1
 	result.to_border = _distances(result, lines, reach)
 	result.off_floor = _distances(result, floors, TURN)
+	for round_floor: RoundFloor in rounds:
+		_lay_round(result, round_floor, reach)
 	if not gates.is_empty():
 		var openings: Array[Rect2] = []
 		for gate: Rect2 in gates:
@@ -108,6 +114,24 @@ static func field(borders: Array[FloorEdgePlan.Run], floors: Array[Rect2], reach
 			if to_gate[slot] < GATE_FADE:
 				result.to_border[slot] = lerpf(reach, result.to_border[slot], to_gate[slot] / GATE_FADE)
 	return result
+
+
+## Brings the distances round [param round_floor] into [param on].
+static func _lay_round(on: Field, round_floor: RoundFloor, reach: float) -> void:
+	var span: Rect2 = Rect2(round_floor.centre, Vector2.ZERO).grow(round_floor.radius + reach)
+	var low: Vector2 = (span.position - on.origin) / STEP
+	var high: Vector2 = (span.end - on.origin) / STEP
+	# Well inside the circle nothing changes but that it is floor.
+	var middle: float = maxf(round_floor.edge_radius() - reach, 0.0)
+	for row: int in range(maxi(ceili(low.y), 0), mini(floori(high.y), on.rows - 1) + 1):
+		for column: int in range(maxi(ceili(low.x), 0), mini(floori(high.x), on.columns - 1) + 1):
+			var slot: int = row * on.columns + column
+			var at: Vector2 = on.point(column, row)
+			if at.distance_squared_to(round_floor.centre) < middle * middle:
+				on.off_floor[slot] = 0.0
+				continue
+			on.to_border[slot] = minf(on.to_border[slot], round_floor.to_fog(at))
+			on.off_floor[slot] = minf(on.off_floor[slot], round_floor.off_floor(at))
 
 
 ## Metres from every point of [param on] to the nearest of [param rects], at most [param most].

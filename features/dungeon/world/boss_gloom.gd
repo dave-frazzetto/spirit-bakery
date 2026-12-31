@@ -8,6 +8,8 @@ extends Node3D
 ## Heights of the flat growths: over the floor and its overlays, under the shadows and the pentagram.
 const ROOT_HEIGHT := 0.015
 const CENTRE_HEIGHT := 0.0185
+const OUTER_ROOT_HEIGHT := 0.012
+const OUTER_MASS_HEIGHT := 0.0173
 ## Metres a standing thing keeps from the floor's border, from walls, doors and the spawn.
 const EDGE_CLEAR := 0.5
 const WALL_CLEAR := 0.3
@@ -99,6 +101,7 @@ func cover(ground: ShaderMaterial, floor_nodes: Array[Node], wall_nodes: Array[N
 	for material: ShaderMaterial in _void_materials:
 		_set_up(material, _settings.ragged * 1.5)
 		material.set_shader_parameter(&"gloom_color", _settings.void_color)
+		material.set_shader_parameter(&"gloom_beyond", _settings.void_beyond)
 	(_void.material_override as ShaderMaterial).set_shader_parameter(&"dark_color", _settings.void_color)
 	_walls_at = -1
 	_apply(_darkness)
@@ -288,44 +291,66 @@ func _lay_flat(context: SceneryContext, arts: Array[SceneryArt]) -> void:
 		var art: SceneryArt = arts[index]
 		if art == null or art.is_placeholder():
 			continue
-		var anchor: Vector2 = Vector2(art.anchor_px) / SceneryArt.PIXELS_PER_METRE
-		var size: Vector2 = art.size_metres()
-		var tied: Vector2 = _centre
-		if index > 0:
-			# A root leads away from its cut end, so that end lies on the root's side of the boss.
-			tied += (size * 0.5 - anchor).normalized() * _settings.root_distance
-		var drawing := Rect2(tied - anchor, size)
 		var height: float = CENTRE_HEIGHT if index == 0 else ROOT_HEIGHT + index * 0.0003
-		var points := PackedVector3Array()
-		var uvs := PackedVector2Array()
-		for floor_rect: Rect2 in context.floors:
-			var part: Rect2 = drawing.intersection(floor_rect)
-			if not part.has_area():
-				continue
-			var corners: Array[Vector2] = [part.position, Vector2(part.end.x, part.position.y), part.end,
-					Vector2(part.position.x, part.end.y)]
-			for corner: int in [0, 1, 2, 0, 2, 3]:
-				points.append(Vector3(corners[corner].x, height, corners[corner].y))
-				uvs.append((corners[corner] - drawing.position) / drawing.size)
-		if points.is_empty():
+		if index == 0:
+			_lay(context, art, _centre, height)
 			continue
-		var colors := PackedColorArray()
-		colors.resize(points.size())
-		colors.fill(Color.WHITE)
-		var arrays: Array = []
-		arrays.resize(Mesh.ARRAY_MAX)
-		arrays[Mesh.ARRAY_VERTEX] = points
-		arrays[Mesh.ARRAY_TEX_UV] = uvs
-		arrays[Mesh.ARRAY_COLOR] = colors
-		var mesh := ArrayMesh.new()
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-		var instance := MeshInstance3D.new()
-		instance.name = String(art.id).to_pascal_case()
-		instance.mesh = mesh
-		instance.material_override = _cutout(art.texture)
-		instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(instance)
-		SceneryLook.set_brightness(instance, context.floor_brightness())
+		# A root leads away from its cut end, so that end lies on the root's side of the boss.
+		var anchor: Vector2 = Vector2(art.anchor_px) / SceneryArt.PIXELS_PER_METRE
+		var way: Vector2 = (art.size_metres() * 0.5 - anchor).normalized()
+		_lay(context, art, _centre + way * _settings.root_distance, height)
+		if _settings.outer_distance > 0.0 and arts[0] != null and not arts[0].is_placeholder():
+			var out: Vector2 = _centre + way * _settings.outer_distance
+			if _is_clear_of_pentagram(context, art, out) and _is_clear_of_pentagram(context, arts[0], out):
+				_lay(context, art, out, OUTER_ROOT_HEIGHT + index * 0.0003)
+				_lay(context, arts[0], out, OUTER_MASS_HEIGHT + index * 0.0001)
+
+
+## Where the flat [param art] lies with its tied pixel at [param tied].
+static func _place_of(art: SceneryArt, tied: Vector2) -> Rect2:
+	return Rect2(tied - Vector2(art.anchor_px) / SceneryArt.PIXELS_PER_METRE, art.size_metres())
+
+
+static func _is_clear_of_pentagram(context: SceneryContext, art: SceneryArt, tied: Vector2) -> bool:
+	if context.pentagram == null:
+		return true
+	var at := Vector2(context.pentagram.global_position.x, context.pentagram.global_position.z)
+	var place: Rect2 = _place_of(art, tied)
+	return at.distance_to(at.clamp(place.position, place.end)) >= PENTAGRAM_REACH
+
+
+func _lay(context: SceneryContext, art: SceneryArt, tied: Vector2, height: float) -> void:
+	var drawing: Rect2 = _place_of(art, tied)
+	var points := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	for floor_rect: Rect2 in context.floors:
+		var part: Rect2 = drawing.intersection(floor_rect)
+		if not part.has_area():
+			continue
+		var corners: Array[Vector2] = [part.position, Vector2(part.end.x, part.position.y), part.end,
+				Vector2(part.position.x, part.end.y)]
+		for corner: int in [0, 1, 2, 0, 2, 3]:
+			points.append(Vector3(corners[corner].x, height, corners[corner].y))
+			uvs.append((corners[corner] - drawing.position) / drawing.size)
+	if points.is_empty():
+		return
+	var colors := PackedColorArray()
+	colors.resize(points.size())
+	colors.fill(Color.WHITE)
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = points
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_COLOR] = colors
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var instance := MeshInstance3D.new()
+	instance.name = String(art.id).to_pascal_case()
+	instance.mesh = mesh
+	instance.material_override = _cutout(art.texture)
+	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(instance)
+	SceneryLook.set_brightness(instance, context.floor_brightness())
 
 
 func _stand(context: SceneryContext, arts: Array[SceneryArt]) -> void:

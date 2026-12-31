@@ -126,29 +126,7 @@ static func _cosmetics(plan: RoomPlan, index: int, p: RoomPlan.Placed, root: Roo
 			prop.add_to_group(FightFader.DECOR_GROUP, true)
 			prop.position = slot.position + Vector3(pick.jitter.x, 0.0, pick.jitter.y)
 			root.add_child(prop)
-			if pick.prop.is_solid():
-				var foot := SolidFoot.new()
-				foot.name = "Foot"
-				foot.prop = pick.prop
-				prop.add_child(foot)
-			if pick.prop.light_energy > 0.0:
-				var light := OmniLight3D.new()
-				light.name = "Light"
-				light.light_color = pick.prop.light_color
-				light.light_energy = pick.prop.light_energy
-				light.omni_range = pick.prop.light_range
-				light.omni_attenuation = 1.4
-				light.shadow_enabled = false
-				light.position = Vector3(pick.prop.light_offset, pick.prop.light_height, 0.3)
-				light.add_to_group(PROP_LIGHT_GROUP, true)
-				prop.add_child(light)
-			if pick.prop.glow != null:
-				var glow := GlowSprite.new()
-				glow.name = "Glow"
-				glow.look = pick.prop.glow
-				glow.height = pick.prop.light_height
-				glow.position.x = pick.prop.light_offset
-				prop.add_child(glow)
+			SceneryPiece.equip(prop, pick.prop)
 		slot.get_parent().remove_child(slot)
 		slot.free()
 

@@ -1,3 +1,4 @@
+@tool
 class_name CosmeticProp
 extends Resource
 ## One cosmetic prop of the spirit dungeon (`data/dungeon/props/*.tres`): a picture that a stitched room may put in a

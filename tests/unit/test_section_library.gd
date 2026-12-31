@@ -30,7 +30,8 @@ func test_section_names_are_unique() -> void:
 func test_every_socket_has_a_partner_that_can_join_it() -> void:
 	# A leg can only continue where some section has the opposite socket of the same width, per role it needs.
 	var infos: Array[SectionInfo] = _infos()
-	for role: String in ["door", "feature", "chamber", "boss"]:
+	# The boss section is entered from one side only: its leg is built first and turns until it fits.
+	for role: String in ["door", "feature", "chamber"]:
 		for dir: int in 4:
 			if role == "door" and dir == SectionInfo.Dir.NORTH:
 				continue  # the door itself stands on the north wall
@@ -136,10 +137,10 @@ func test_the_boss_section_is_the_only_one_with_a_boss_and_a_pentagram() -> void
 			assert_not_null(info.boss_encounter, "%s names its boss fight" % info.id)
 		else:
 			assert_eq(info.bosses + info.pentagrams, 0, "%s holds no boss and no pentagram" % info.id)
-	assert_gt(halls, 0, "the library has a boss hall")
+	assert_gt(halls, 0, "the library has a boss section")
 
 
-func test_the_recipes_build_a_final_room_around_the_boss_hall() -> void:
+func test_the_recipes_build_a_final_room_around_the_boss_section() -> void:
 	for path: String in RECIPES:
 		var recipe: RoomRecipe = load(path) as RoomRecipe
 		var built: int = 0
@@ -147,5 +148,5 @@ func test_the_recipes_build_a_final_room_around_the_boss_hall() -> void:
 			var plan: RoomPlan = RoomGenerator.generate(s * 53 + 5, 7, 0, false, recipe, SectionKit.KIND, true)
 			if plan != null and RoomPlanCheck.validate(plan, recipe).is_empty():
 				built += 1
-				assert_gte(plan.boss_index, 0, "%s: the final room has its boss hall" % path)
+				assert_gte(plan.boss_index, 0, "%s: the final room has its boss section" % path)
 		assert_gt(built, 6, "%s: most seeds give a final room that passes" % path)

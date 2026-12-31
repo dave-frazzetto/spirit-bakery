@@ -69,6 +69,16 @@ static func runs(floors: Array[Rect2], keep_clear: Array[Rect2] = [],
 	return found
 
 
+## Those of [param all] that are not the border of one of [param rows]: a round floor ([RoundFloor]) is drawn along its
+## circle, not along the steps of its rows.
+static func without_rows(all: Array[Run], rows: Array[Rect2]) -> Array[Run]:
+	if rows.is_empty():
+		return all
+	return all.filter(func(run: Run) -> bool:
+			var inside: Vector2 = run.point((run.from + run.to) * 0.5, 0.05)
+			return not rows.any(func(row: Rect2) -> bool: return row.has_point(inside)))
+
+
 ## Where the pieces, [param width] metres wide, of a near run start: side by side and never past its ends, overlapping
 ## where the length is no whole number of them. A run shorter than one piece gets one, to be cut off.
 static func tile_starts(from: float, to: float, width: float = 1.0) -> PackedFloat32Array:

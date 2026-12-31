@@ -4,6 +4,10 @@ extends RefCounted
 ## [BossGloom]): the biome, the seed and where everything stands. Made once per room, after its layout is in the tree and
 ## before the enemies move. Read only. Rects and points are on the ground in world x, z (Rect2 y = world z, north = -y).
 
+## Metres from the pentagram's middle within which no floor square shows the parasite (owner's rule: what the witch can
+## use is free of it). Its reach and half a square's diagonal, so no square under the drawing is infected.
+const PENTAGRAM_FLOOR_CLEAR := BossGloom.PENTAGRAM_REACH + 0.71
+
 var biome: DungeonBiome
 ## How deep the room is (its map level), and what the parasite's share is there (null: none).
 var level: int = 1
@@ -12,6 +16,9 @@ var infection: InfectionSettings
 var seed_value: int = 0
 ## The floor-level ground patches (they may touch or overlap).
 var floors: Array[Rect2] = []
+## The round floors of the room, and which of [member floors] are only their rows: those are drawn along the circle.
+var rounds: Array[RoundFloor] = []
+var round_rows: Array[Rect2] = []
 ## Every wall block, and of those the ones with floor on every side (low walls and columns).
 var walls: Array[Rect2] = []
 var inner_walls: Array[Rect2] = []
@@ -22,6 +29,8 @@ var enemies: Array[WorldEnemy] = []
 var well: SacrificialWell
 var centrepiece: Centrepiece
 var pentagram: Pentagram
+## Where it lies; INF without one.
+var pentagram_at: Vector2 = Vector2.INF
 var layout: RoomLayout
 var witch: WorldWitch
 var camera: Camera3D
@@ -30,6 +39,8 @@ var spawn: Vector2 = Vector2.ZERO
 ## Where the boss stands; [member has_boss] is false in every other room. Also set when he is already beaten.
 var has_boss: bool = false
 var boss_at: Vector2 = Vector2.ZERO
+## The way to the boss (null without one): only along it does the parasite draw nearer.
+var approach: BossApproach
 
 
 ## What the colours of the floor's drawings are multiplied by in this room (biome and room).
@@ -47,6 +58,22 @@ func wall_brightness() -> float:
 func infection_at(at: Vector2) -> int:
 	if infection == null:
 		return InfectionPick.CLEAN
+	return InfectionPick.pick(at, seed_value, infection.shares(level, boss_distance(at)))
+
+
+## The share of the floor's squares at [param at] that show their infection: [param own] of the biome's tiles, more and
+## more of them towards the boss, none under the pentagram.
+func floor_share(at: Vector2, own: float) -> float:
+	if at.distance_to(pentagram_at) < PENTAGRAM_FLOOR_CLEAR:
+		return 0.0
+	if infection == null:
+		return own
+	return lerpf(own, maxf(own, infection.floor_beside_boss), infection.closeness(boss_distance(at)))
+
+
+## Metres from [param at] to the boss whose parasite spreads there; INF where none does.
+func boss_distance(at: Vector2) -> float:
 	# The prologue's boss is no parasite: only the final room's draws it nearer.
-	var from_boss: float = at.distance_to(boss_at) if has_boss and biome != null and biome.for_final_room else INF
-	return InfectionPick.pick(at, seed_value, infection.shares(level, from_boss))
+	if not has_boss or biome == null or not biome.for_final_room or (approach != null and not approach.contains(at)):
+		return INF
+	return at.distance_to(boss_at)

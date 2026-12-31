@@ -4,7 +4,7 @@ extends RefCounted
 ## it works on [SectionInfo] data and returns a [RoomPlan], or null when this seed found no layout (the caller rerolls).
 ##
 ## The room is the entry section plus legs. A leg starts at a free socket, runs through connector sections (corridors,
-## corners, hubs) and ends in a terminal: an exit door bay, the feature chamber of a perk room, the boss hall of the
+## corners, hubs) and ends in a terminal: an exit door bay, the feature chamber of a perk room, the boss section of the
 ## final room (the only room that may hold a boss section), the den of a miniboss room (the only room that may hold a
 ## den section), or a dead-end chamber. The feature chamber of a shop is one of the shopkeeper's own (tag `shop`), which no
 ## other room gets.
@@ -26,7 +26,7 @@ var _plan: RoomPlan
 ## [param door_count]: links of the node (one exit door each); [param perk]: the node promises a feature.
 ## [param kind]: the node's [enum MapNodeData.Kind] (which scenario of the [GenerationSettings] rules the room); a
 ## MINIBOSS node's way also ends in a den with one hard extra fight.
-## [param final]: the final room: its way ends in the boss hall and it follows the settings' final table.
+## [param final]: the final room: its way ends in the boss section and it follows the settings' final table.
 static func generate(seed_value: int, level: int, door_count: int, perk: bool, recipe: RoomRecipe, kind: int,
 		final: bool = false) -> RoomPlan:
 	if recipe == null or recipe.library == null:
@@ -76,12 +76,13 @@ func _run(seed_value: int, level: int, door_count: int, perk: bool, recipe: Room
 	_add(entry, Vector2.ZERO, -1, -1)
 	_plan.spawn = entry.spawn
 	var legs: Array[Dictionary] = []
+	if final:
+		# First, while there is still room for it: the long way to the boss is the biggest section by far.
+		legs.append({"kind": "boss", "connectors": _range(_stage.feature_connectors), "blocker": _rng.randf() < _stage.blocker_chance})
 	if perk:
 		legs.append({"kind": "feature", "connectors": _range(_stage.feature_connectors), "blocker": _rng.randf() < _stage.blocker_chance})
 	if _plan.den:
 		legs.append({"kind": "miniboss", "connectors": _range(_stage.feature_connectors), "blocker": _rng.randf() < _stage.blocker_chance})
-	if final:
-		legs.append({"kind": "boss", "connectors": _range(_stage.feature_connectors), "blocker": _rng.randf() < _stage.blocker_chance})
 	for i: int in door_count:
 		legs.append({"kind": "door", "connectors": _range(_stage.door_connectors), "blocker": _rng.randf() < _stage.exit_blocker_chance})
 	for i: int in _range(_stage.extra_legs):
@@ -215,7 +216,7 @@ func _exit_socket(joined: Vector2i) -> Vector2i:
 
 
 ## A terminal must be hidden from the spawn (doors, guards, the feature, the boss and the pentagram) and the feature and
-## the boss hall must lie deep.
+## the boss section must lie deep.
 func _terminal_fits(index: int, kind: String) -> bool:
 	var p: RoomPlan.Placed = _plan.placed[index]
 	if kind == "door":
@@ -255,12 +256,20 @@ func _add(info: SectionInfo, offset: Vector2, parent: int, leg: int) -> int:
 
 
 func _overlaps(info: SectionInfo, offset: Vector2) -> bool:
-	for rect: Rect2 in info.floors:
-		var moved := Rect2(rect.position + offset, rect.size)
-		for p: RoomPlan.Placed in _plan.placed:
-			for other: Rect2 in p.info.floors:
-				if moved.intersects(Rect2(other.position + p.offset, other.size)):
-					return true
+	for p: RoomPlan.Placed in _plan.placed:
+		if _meet(info.floors, offset, p.info.floors if p.info.claims.is_empty() else p.info.claims, p.offset):
+			return true
+		if not info.claims.is_empty() and _meet(info.claims, offset, p.info.floors, p.offset):
+			return true
+	return false
+
+
+static func _meet(rects: Array[Rect2], offset: Vector2, others: Array[Rect2], other_offset: Vector2) -> bool:
+	for rect: Rect2 in rects:
+		var moved := Rect2(rect.position + offset - other_offset, rect.size)
+		for other: Rect2 in others:
+			if moved.intersects(other):
+				return true
 	return false
 
 
