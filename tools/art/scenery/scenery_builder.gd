@@ -42,12 +42,13 @@ func _draw_all() -> void:
 
 ## Draws a piece at its true size. [param path] is its place under assets/art/dungeon without extension
 ## ("walls/forest_low_wall_1"), [param draw] a func(canvas) that paints it. [param infected] false (floor tiles, shadows,
-## clusters) writes the clean drawing only.
+## clusters) writes the clean drawing only. [param first_name] is the path a renamed piece was first drawn under: the seed
+## is the path, so with it a rebuild still gives the same picture.
 func piece(path: String, size: Vector2i, draw: Callable, infected: bool = true,
-		options: Parasite.Options = Parasite.Options.new()) -> void:
+		options: Parasite.Options = Parasite.Options.new(), first_name: String = "") -> void:
 	if not _wanted(path):
 		return
-	var canvas := Canvas.new(size, hash(path))
+	var canvas := Canvas.new(size, hash(first_name if not first_name.is_empty() else path))
 	draw.call(canvas)
 	_write(path, [PxoWriter.Layer.new("Drawing", [canvas.image])])
 	if not infected:

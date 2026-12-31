@@ -36,7 +36,7 @@ static func pick(plan: RoomPlan, library: FindLibrary, recipe: RoomRecipe) -> Pi
 	var choice: float = rng.randf()
 	if roll >= library.chance:
 		return null
-	var find: FindData = _choose(library, plan.level, choice)
+	var find: FindData = _choose(library, plan.biome, choice)
 	if find == null:
 		return null
 	var spots: Array[Vector2i] = candidate_spots(plan)
@@ -100,19 +100,21 @@ static func distance_to(rects: Array[Rect2], point: Vector2) -> float:
 	return nearest
 
 
-static func _choose(library: FindLibrary, level: int, choice: float) -> FindData:
+## One of the finds of [param biome] by weight; null when it has none, or when the weights leave room for none
+## ([member FindData.weight]).
+static func _choose(library: FindLibrary, biome: DungeonBiome.Kind, choice: float) -> FindData:
 	var fitting: Array[FindData] = []
 	var total: float = 0.0
 	for find: FindData in library.finds:
-		if find != null and find.fits_level(level) and find.weight > 0.0:
+		if find != null and find.fits_biome(biome) and find.weight > 0.0:
 			fitting.append(find)
 			total += find.weight
-	var at: float = choice * total
+	var at: float = choice * maxf(total, 1.0)
 	for find: FindData in fitting:
 		at -= find.weight
 		if at < 0.0:
 			return find
-	return fitting.back() if not fitting.is_empty() else null
+	return null
 
 
 static func _is_clear(plan: RoomPlan, made: Pick, floors: Array[Rect2], walls: Array[Rect2], library: FindLibrary) -> bool:

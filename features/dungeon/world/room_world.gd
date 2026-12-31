@@ -50,7 +50,10 @@ const VIGNETTE_SHADER: Shader = preload("res://features/dungeon/world/abyss_vign
 @export var abyss_backdrop: AbyssBackdropSettings
 ## The biomes a room can have; each room takes one from its map node ([DungeonBiomes]). Empty: the layout's own plain
 ## pieces in an empty void.
-@export var biomes: Array[DungeonBiome] = []
+@export var biome_library: DungeonBiomeLibrary:
+	set(value):
+		biome_library = value
+		biomes = value.biomes.duplicate() if value != null else ([] as Array[DungeonBiome])
 ## The parasite's share of the drawings by depth (empty: every drawing is clean).
 @export var infection: InfectionSettings
 ## The sacrificial well placed where a node's [member MapNodeData.well_spot] names a gathering spot.
@@ -71,6 +74,8 @@ var _ambient_energy: float = 1.0
 
 ## The biome of the loaded room, and its parts (set by [method _use_biome] on every load).
 var _biome: DungeonBiome
+## What [member biome_library] lists (tests set their own).
+var biomes: Array[DungeonBiome] = []
 ## The map level of the loaded room (1 without a node).
 var _level: int = 1
 ## How the abyss looks: light, fog, stone floors, the cave round the room, the vignette.

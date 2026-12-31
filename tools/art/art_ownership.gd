@@ -203,6 +203,24 @@ func install(sources: PackedStringArray, targets: PackedStringArray, owner_asked
 	return problems
 
 
+## Renames a drawing without changing it: it stays whose it is. Returns why not, empty when done.
+func move(from: String, to: String) -> PackedStringArray:
+	var file: String = relative(from)
+	var target: String = relative(to)
+	if file.is_empty() or not FileAccess.file_exists(_root.path_join(file)):
+		return ["%s: no .png or .pxo under assets/art" % from]
+	if target.is_empty() or target.get_extension() != file.get_extension() or FileAccess.file_exists(_root.path_join(target)):
+		return ["%s: not a free .%s place under assets/art" % [to, file.get_extension()]]
+	DirAccess.make_dir_recursive_absolute(_root.path_join(target).get_base_dir())
+	if DirAccess.rename_absolute(_root.path_join(file), _root.path_join(target)) != OK:
+		return ["%s: cannot move" % from]
+	if _listed.has(file):
+		_listed[target] = _listed[file]
+		_listed.erase(file)
+		_save_list()
+	return []
+
+
 ## Saves a drawing made by script, unless the file is the owner's.
 func save_png(image: Image, path: String) -> Error:
 	var file: String = relative(path)

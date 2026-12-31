@@ -11,7 +11,6 @@
 [ext_resource type="Script" path="res://features/dungeon/world/recipe_supply_spots.gd" id="supply_script"]
 [ext_resource type="PackedScene" path="res://core/world/glow_sprite.tscn" id="glow"]
 [ext_resource type="Resource" path="res://data/dungeon/scenery/glows/lantern.tres" id="glow_lantern"]
-[ext_resource type="Resource" path="res://data/dungeon/scenery/glows/candles.tres" id="glow_candles"]
 [ext_resource type="Resource" path="res://data/dungeon/scenery/glows/soul_flames.tres" id="glow_soul_flames"]
 [ext_resource type="Texture2D" path="res://assets/art/dungeon/props/forest_dead_tree_1.png" id="tex_forest_dead_tree_1"]
 [ext_resource type="Resource" path="res://data/dungeon/scenery/forest/forest_dead_tree_1.tres" id="art_forest_dead_tree_1"]
@@ -23,28 +22,20 @@
 [ext_resource type="Resource" path="res://data/dungeon/scenery/forest/forest_iron_lantern.tres" id="art_forest_iron_lantern"]
 [ext_resource type="Texture2D" path="res://assets/art/dungeon/props/forest_rock_2.png" id="tex_forest_rock_2"]
 [ext_resource type="Resource" path="res://data/dungeon/scenery/forest/forest_rock_2.tres" id="art_forest_rock_2"]
-[ext_resource type="Texture2D" path="res://assets/art/dungeon/props/glow_mushrooms.png" id="tex_glow_mushrooms"]
-[ext_resource type="Resource" path="res://data/dungeon/scenery/shared/glow_mushrooms.tres" id="art_glow_mushrooms"]
 [ext_resource type="Texture2D" path="res://assets/art/dungeon/props/forest_dead_tree_2.png" id="tex_forest_dead_tree_2"]
 [ext_resource type="Resource" path="res://data/dungeon/scenery/forest/forest_dead_tree_2.tres" id="art_forest_dead_tree_2"]
-[ext_resource type="Texture2D" path="res://assets/art/dungeon/finds/forest_grave_2.png" id="tex_forest_grave_2"]
-[ext_resource type="Resource" path="res://data/dungeon/scenery/forest/forest_grave_2.tres" id="art_forest_grave_2"]
+[ext_resource type="Texture2D" path="res://assets/art/dungeon/props/forest_hollow_log.png" id="tex_forest_hollow_log"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/forest/forest_hollow_log.tres" id="art_forest_hollow_log"]
 [ext_resource type="Texture2D" path="res://assets/art/dungeon/props/forest_rock_4.png" id="tex_forest_rock_4"]
 [ext_resource type="Resource" path="res://data/dungeon/scenery/forest/forest_rock_4.tres" id="art_forest_rock_4"]
-[ext_resource type="Texture2D" path="res://assets/art/dungeon/props/bone_pile.png" id="tex_bone_pile"]
-[ext_resource type="Resource" path="res://data/dungeon/scenery/shared/bone_pile.tres" id="art_bone_pile"]
 [ext_resource type="Texture2D" path="res://assets/art/dungeon/props/forest_grave_post.png" id="tex_forest_grave_post"]
 [ext_resource type="Resource" path="res://data/dungeon/scenery/forest/forest_grave_post.tres" id="art_forest_grave_post"]
-[ext_resource type="Texture2D" path="res://assets/art/dungeon/props/caves_candle_ledge.png" id="tex_caves_candle_ledge"]
-[ext_resource type="Resource" path="res://data/dungeon/scenery/caves/caves_candle_ledge.tres" id="art_caves_candle_ledge"]
 [ext_resource type="Texture2D" path="res://assets/art/dungeon/props/soul_flames.png" id="tex_soul_flames"]
 [ext_resource type="Resource" path="res://data/dungeon/scenery/shared/soul_flames.tres" id="art_soul_flames"]
 [ext_resource type="Script" path="res://features/dungeon/world/solid_foot.gd" id="solid_foot"]
-[ext_resource type="Resource" path="res://data/dungeon/props/bone_pile.tres" id="prop_bone_pile"]
 [ext_resource type="Resource" path="res://data/dungeon/props/grave_post.tres" id="prop_grave_post"]
 [ext_resource type="Resource" path="res://data/dungeon/props/iron_lantern.tres" id="prop_iron_lantern"]
-[ext_resource type="Resource" path="res://data/dungeon/props/leaning_grave.tres" id="prop_leaning_grave"]
-[ext_resource type="Resource" path="res://data/dungeon/props/spirit_candles.tres" id="prop_spirit_candles"]
+[ext_resource type="Resource" path="res://data/dungeon/props/hollow_log.tres" id="prop_hollow_log"]
 
 [node name="AbyssEdgeRoom" type="Node3D"]
 script = ExtResource("1_room")
@@ -325,14 +316,18 @@ metadata/scenery_art = ExtResource("art_forest_rock_2")
 script = ExtResource("solid_foot")
 foot = Vector2(0.8, 0.3)
 
-[node name="PropMushroomsCor" parent="EntryRoom" groups=["fight_decor"] instance=ExtResource("9_bb")]
+[node name="PropFlamesCor" parent="EntryRoom" groups=["fight_decor"] instance=ExtResource("9_bb")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.9, 0, -7.0)
-texture = ExtResource("tex_glow_mushrooms")
+texture = ExtResource("tex_soul_flames")
 pixel_art = true
-block_size = Vector2(0.71875, 0.5625)
-color = Color(0.2, 0.55, 0.58, 1)
+block_size = Vector2(0.40625, 0.59375)
+color = Color(1, 1, 1, 1)
 eyes = false
-metadata/scenery_art = ExtResource("art_glow_mushrooms")
+metadata/scenery_art = ExtResource("art_soul_flames")
+
+[node name="Glow" parent="EntryRoom/PropFlamesCor" instance=ExtResource("glow")]
+look = ExtResource("glow_soul_flames")
+height = 0.3
 
 [node name="DeadTreeCor0" parent="EntryRoom" groups=["fight_decor"] instance=ExtResource("9_bb")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.0, 0, -10.0)
@@ -348,18 +343,18 @@ script = ExtResource("solid_foot")
 foot = Vector2(0.5, 0.3)
 blocks_sight = true
 
-[node name="PropGraveCor" parent="EntryRoom" groups=["fight_decor"] instance=ExtResource("9_bb")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.9, 0, -12.5)
-texture = ExtResource("tex_forest_grave_2")
+[node name="PropLogCor" parent="EntryRoom" groups=["fight_decor"] instance=ExtResource("9_bb")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, 0, -12.5)
+texture = ExtResource("tex_forest_hollow_log")
 pixel_art = true
-block_size = Vector2(0.53125, 0.71875)
+block_size = Vector2(1.75, 0.8125)
 color = Color(0.4, 0.38, 0.45, 1)
 eyes = false
-metadata/scenery_art = ExtResource("art_forest_grave_2")
+metadata/scenery_art = ExtResource("art_forest_hollow_log")
 
-[node name="Foot" type="StaticBody3D" parent="EntryRoom/PropGraveCor"]
+[node name="Foot" type="StaticBody3D" parent="EntryRoom/PropLogCor"]
 script = ExtResource("solid_foot")
-prop = ExtResource("prop_leaning_grave")
+prop = ExtResource("prop_hollow_log")
 
 [node name="RockCor1" parent="EntryRoom" groups=["fight_decor"] instance=ExtResource("9_bb")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.0, 0, -15.0)
@@ -374,17 +369,18 @@ metadata/scenery_art = ExtResource("art_forest_rock_4")
 script = ExtResource("solid_foot")
 foot = Vector2(1.1, 0.35)
 
-[node name="PropBonesCor" parent="EntryRoom" groups=["fight_decor"] instance=ExtResource("9_bb")]
+[node name="RockCor3" parent="EntryRoom" groups=["fight_decor"] instance=ExtResource("9_bb")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.9, 0, -17.0)
-texture = ExtResource("tex_bone_pile")
+texture = ExtResource("tex_forest_rock_2")
 pixel_art = true
-block_size = Vector2(0.90625, 0.5625)
+block_size = Vector2(0.875, 0.6875)
+color = Color(0.3, 0.27, 0.32, 1)
 eyes = false
-metadata/scenery_art = ExtResource("art_bone_pile")
+metadata/scenery_art = ExtResource("art_forest_rock_2")
 
-[node name="Foot" type="StaticBody3D" parent="EntryRoom/PropBonesCor"]
+[node name="Foot" type="StaticBody3D" parent="EntryRoom/RockCor3"]
 script = ExtResource("solid_foot")
-prop = ExtResource("prop_bone_pile")
+foot = Vector2(0.8, 0.3)
 
 [node name="PropGravePostCor" parent="EntryRoom" groups=["fight_decor"] instance=ExtResource("9_bb")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.7, 0, -20.5)
@@ -413,29 +409,30 @@ script = ExtResource("solid_foot")
 foot = Vector2(0.5, 0.3)
 blocks_sight = true
 
-[node name="PropCandlesCor" parent="EntryRoom" groups=["fight_decor"] instance=ExtResource("9_bb")]
+[node name="PropLanternCor" parent="EntryRoom" groups=["fight_decor"] instance=ExtResource("9_bb")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.9, 0, -25.5)
-texture = ExtResource("tex_caves_candle_ledge")
+texture = ExtResource("tex_forest_iron_lantern")
 pixel_art = true
-block_size = Vector2(0.8125, 0.8125)
-color = Color(0.86, 0.78, 0.6, 1)
+block_size = Vector2(0.6875, 1.46875)
+color = Color(0.42, 0.4, 0.47, 1)
 eyes = false
-metadata/scenery_art = ExtResource("art_caves_candle_ledge")
+metadata/scenery_art = ExtResource("art_forest_iron_lantern")
 
-[node name="Foot" type="StaticBody3D" parent="EntryRoom/PropCandlesCor"]
+[node name="Foot" type="StaticBody3D" parent="EntryRoom/PropLanternCor"]
 script = ExtResource("solid_foot")
-prop = ExtResource("prop_spirit_candles")
+prop = ExtResource("prop_iron_lantern")
 
-[node name="Light" type="OmniLight3D" parent="EntryRoom/PropCandlesCor" groups=["prop_light"]]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0.3)
-light_color = Color(1.0, 0.6, 0.3, 1)
-light_energy = 1.4
-omni_range = 4.0
+[node name="Light" type="OmniLight3D" parent="EntryRoom/PropLanternCor" groups=["prop_light"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0.3)
+light_color = Color(1.0, 0.55, 0.3, 1)
+light_energy = 1.5
+omni_range = 4.5
 omni_attenuation = 1.4
 
-[node name="Glow" parent="EntryRoom/PropCandlesCor" instance=ExtResource("glow")]
-look = ExtResource("glow_candles")
-height = 0.6
+[node name="Glow" parent="EntryRoom/PropLanternCor" instance=ExtResource("glow")]
+look = ExtResource("glow_lantern")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.1, 0, 0)
+height = 0.88
 
 [node name="RockCor2" parent="EntryRoom" groups=["fight_decor"] instance=ExtResource("9_bb")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.0, 0, -27.5)

@@ -21,7 +21,7 @@ shapes from a scene. The abyss background, the bakery and the cafe keep their lo
    `the-witch-is-drawn-in-all-eight-directions-and-never-mirrored`). Movement (a hop, a sway, a shake) is fine.
 4. **A glow is a drawing:** the bright object, a see-through halo in two or three hard steps, and a pool on the floor where
    it stands on one. Keep glows rare: a decoration glows only when it is a real flame or lamp (lantern, candles, soul flames).
-   Any other glow says "you can use this"; the glow mushrooms are only drawn in bright blue.
+   Any other glow says "you can use this"; the mushrooms are only drawn in bright blue.
 5. **Mood comes from the art.** Warm for the bakery; the dungeon by its biome (below). Never tint a character to fit a room.
 6. **Hard pixels.** Clear steps of colour: no smooth gradients, no blur, no half-covered edge pixels. Only glows, fog and
    shadows are see-through.
@@ -101,9 +101,11 @@ spirits made is only decoration or something you find. No Japanese shrine look (
 | Giant columns | dead trunks with roots | rock pillars | giant living roots, overgrown rock |
 | Gate, closed / open | knotted roots / pulled apart | boulder / rolled aside | curtain of vines / drawn back, daylight behind |
 | Floor edge | broken soil, hanging roots | cracked rock | grass hanging over the drop |
-| Decorations | crooked gravestones, broken church arch, grave post with a rag, iron lantern | iron lantern, candle stubs on a ledge, hanging bones and string, small shrine to an unknown god | small shrine, toppled mossy idol, giant bird's nest |
+| Decorations | soul flames, iron lantern, grave post with a rag, dead trees and rocks, hollow fallen log | bone pile, candle stubs on a ledge, mushrooms, crooked gravestones, small shrine to an unknown god, hanging bones and string, rope and pickaxe, bedroll and pack | offering bowl, toppled mossy idol, overgrown snail shell, broken sundial, white flowers |
+| Walk-in finds | ruined church | graveyard, small shrine | giant bird's nest |
 
-Everywhere: bone pile, offering bowl, candles, soul flames, glow mushrooms (no mushrooms in the sunlit depths).
+A decoration stands only in its biomes (owner's choice, ADR `each-decoration-names-the-biomes-it-may-stand-in`): nothing stands everywhere.
+The boss room is a biome of its own with only bone piles, hanging bones, dead birds and standing growths. The prologue is the forest.
 
 - **The boss room** is the sunlit depths being eaten by the parasite: red growths over the moss, dead birds, pale fog on
   the lit side and the dark abyss closing in round the boss. Beaten, the dark pulls back and the pale fog returns.
@@ -122,7 +124,8 @@ Everywhere: bone pile, offering bowl, candles, soul flames, glow mushrooms (no m
   the screen, so they stand straight up in every camera.
 - **Gates** open by themselves once their guard is beaten, glow yellow when open, and keep a clear spot at the witch's
   height for the icon of what comes next. Closed or open they are never infected.
-- **Lit lanterns and candles** stand near the exits: the remains of lit paths show the way.
+- **Lit remains** stand near the exits and show the way: iron lanterns in the forest, candle stubs in the caves. The sunlit
+  depths and the boss room have none; their open gates glow all the same.
 - **Ground shadows** lie under everything that stands: dark patches with a hard edge.
 - **Clusters** (grass, mushrooms) stay below knee height, so they hide no enemy or ingredient.
 - **Tall grass** is the one exception, in the sunken forest only (ADR `tall-grass-grows-in-patches-in-the-sunken-forest-and-hides-only-the-witch`):
@@ -130,7 +133,7 @@ Everywhere: bone pile, offering bowl, candles, soul flames, glow mushrooms (no m
   walks through, her hat always shows, and it hides nothing else but, now and then, one ingredient that nothing gives away: patches stay clear of enemies' posts, gathering spots, gates,
   the well, features, finds and props, more so on the camera's side. A few broad blades per drawing, and space
   between the plants (about 4 in a square metre): each stays readable, packed tighter they look like spines (owner's choice). None in the prologue.
-- **Walk-in finds** (gravestones, small shrine, giant nest, the rare ruined church) are one asset of several drawings, each at
+- **Walk-in finds** (graveyard, small shrine, giant nest, the rare ruined church) are one asset of several drawings, each at
   its own depth with a small collision box at its foot, so the witch can walk inside. The ruined church is a broken pointed
   arch, two broken pews and a fallen bell. Obi's first-time lines about finds are placeholders for now.
 - **The shopkeeper** (owner's choice): a blind spirit, calm, bare head, blindfold, a torn beige-white cape that hides his

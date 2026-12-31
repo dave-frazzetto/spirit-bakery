@@ -77,9 +77,11 @@ func test_the_real_biomes_are_complete_and_cover_every_level_once() -> void:
 	var biomes: Array[DungeonBiome] = _real_biomes()
 	var ids: Dictionary[StringName, bool] = {}
 	var starts: Dictionary[int, bool] = {}
+	var kinds: Dictionary[int, bool] = {}
 	var finals: int = 0
 	for biome: DungeonBiome in biomes:
 		ids[biome.id] = true
+		kinds[biome.kind] = true
 		if biome.for_final_room:
 			finals += 1
 		else:
@@ -91,11 +93,13 @@ func test_the_real_biomes_are_complete_and_cover_every_level_once() -> void:
 		assert_not_null(biome.inner_walls, "%s walls" % biome.id)
 		assert_not_null(biome.gates, "%s gates" % biome.id)
 	assert_eq(ids.size(), biomes.size(), "unique ids")
+	assert_eq(kinds.size(), DungeonBiome.Kind.size(), "each kind once, so decorations know every biome")
 	assert_eq(finals, 1, "one biome for the final room")
 	assert_true(starts.has(1), "the first level has a biome")
 	var map: DungeonMapData = MapBuilder.build(MAP_SETTINGS, 5).map
 	for node: MapNodeData in map.nodes:
 		assert_eq(DungeonBiomes.for_node(biomes, node).for_final_room, node.is_final, "%s" % node.id)
+		assert_eq(DungeonBiomes.kind_for_node(node), DungeonBiomes.for_node(biomes, node).kind, "%s: decorated for the biome it is drawn in" % node.id)
 
 
 func test_infection_follows_its_shares_and_is_stable() -> void:
