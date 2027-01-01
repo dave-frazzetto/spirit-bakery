@@ -11,10 +11,10 @@
 [ext_resource type="Resource" path="res://data/cards/alarm_clock.tres" id="c_alarm_clock"]
 [ext_resource type="Resource" path="res://data/cards/rooster_call.tres" id="c_rooster_call"]
 [ext_resource type="Resource" path="res://data/cards/eclipse.tres" id="c_eclipse"]
-[ext_resource type="Resource" path="res://data/cards/moonlight_crystal.tres" id="c_moonlight_crystal"]
+[ext_resource type="Resource" path="res://data/cards/pillow_shove.tres" id="c_pillow_shove"]
 [ext_resource type="Resource" path="res://data/cards/cuddle_up.tres" id="c_cuddle_up"]
 
 [resource]
 script = ExtResource("1")
 display_name = "Day 6 reference: Attack"
-cards = Array[ExtResource("2")]([ExtResource("c_moonlight_beam"), ExtResource("c_moonlight_beam"), ExtResource("c_pillow_punch"), ExtResource("c_pillow_punch"), ExtResource("c_pillow_punch"), ExtResource("c_dreamcatcher"), ExtResource("c_daydreaming"), ExtResource("c_daydreaming"), ExtResource("c_broom_swat"), ExtResource("c_pillow_flurry"), ExtResource("c_alarm_clock"), ExtResource("c_rooster_call"), ExtResource("c_eclipse"), ExtResource("c_moonlight_crystal"), ExtResource("c_cuddle_up")])
+cards = Array[ExtResource("2")]([ExtResource("c_moonlight_beam"), ExtResource("c_moonlight_beam"), ExtResource("c_pillow_punch"), ExtResource("c_pillow_punch"), ExtResource("c_pillow_punch"), ExtResource("c_dreamcatcher"), ExtResource("c_daydreaming"), ExtResource("c_daydreaming"), ExtResource("c_broom_swat"), ExtResource("c_pillow_flurry"), ExtResource("c_alarm_clock"), ExtResource("c_rooster_call"), ExtResource("c_eclipse"), ExtResource("c_pillow_shove"), ExtResource("c_cuddle_up")])

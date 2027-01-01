@@ -57,6 +57,28 @@ func test_every_hexed_card_is_well_formed() -> void:
 		assert_eq(CardHexes.hexed_version(base), hexed, "the base finds its hexed card")
 
 
+## Owner's rule: only the cards of the starter deck have a hexed version.
+func test_only_starter_cards_have_a_hexed_version() -> void:
+	var starter: DeckData = load("res://data/decks/starter.tres") as DeckData
+	for hexed: CardData in _hexed_cards():
+		assert_true(starter.cards.has(CardHexes.base_of(hexed)), "%s is not in the starter deck" % hexed.resource_path)
+
+
+## A save may name a hexed card that was deleted since: it comes back as the plain card, other lost cards still fail.
+func test_a_deleted_hexed_card_loads_as_its_plain_card() -> void:
+	var gone: String = ""
+	for file: String in ResourceLoader.list_directory(CARDS_DIR):
+		if file.ends_with(".tres") and not ResourceLoader.exists(HEXED_DIR.path_join(file.get_basename() + "_hexed.tres")):
+			gone = file.get_basename()
+			break
+	var path: String = HEXED_DIR.path_join(gone + "_hexed.tres")
+	assert_eq(CardRefs.plain_if_gone(path), CARDS_DIR.path_join(gone + ".tres"))
+	assert_eq(CardRefs.decode(path), load(CARDS_DIR.path_join(gone + ".tres")))
+	assert_null(CardRefs.decode(HEXED_DIR.path_join("no_such_card_hexed.tres")))
+	for hexed: CardData in _hexed_cards():
+		assert_eq(CardRefs.plain_if_gone(hexed.resource_path), hexed.resource_path)
+
+
 func test_the_price_grows_by_the_step_with_every_hexed_copy() -> void:
 	var settings: HexSettings = HexSettings.get_default()
 	var base: CardData = _hexable[0]

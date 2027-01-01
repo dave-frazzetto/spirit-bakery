@@ -22,7 +22,7 @@ room sections in [dungeon/sections/README.md](dungeon/sections/README.md).
 ### Obi's cards
 
 - Every card of Obi's witch is a Dreams card in `data/cards/`.
-- There are 57 reward and starter cards, the Sweet Dream token and three hidden prologue cards.
+- There are 55 active reward and starter cards, the Sweet Dream token and three hidden prologue cards.
 - The builds are Moonburst, Glacier (Recoil, damage equal to block) and Tempt (Craving).
 - The builds are tagged in `tools/card_lab/design.csv` (PRDs `new-moonlight-meter` and `card-archetypes`).
 - Cuddle Up (uncommon, Shield 1) is in the reward pool.

@@ -100,11 +100,11 @@ func _draw_page() -> void:
 	_draw_cut(rect, _page.small_outline)
 	_draw_cut(rect.grow(-PIXEL), _style.border_color)
 	draw_rect(rect.grow(-PIXEL - edge), _page.small_paper)
-	draw_rect(Rect2(RIBBON_X, RIBBON_X, RIBBON_WIDTH, size.y - 2.0 * RIBBON_X), _page.small_ribbon)
+	_page.draw_ribbon(self, Rect2(RIBBON_X, RIBBON_X, RIBBON_WIDTH, size.y - 2.0 * RIBBON_X), CardKindPalette.role_of(entry.card))
 	draw_rect(Rect2(RIBBON_X + RIBBON_WIDTH, RIBBON_X, PIXEL, size.y - 2.0 * RIBBON_X), _page.small_edge)
 	var panel := Rect2(_box.position + _texts.position + _rules_label.position, _rules_label.size)
 	panel = panel.grow_individual(PANEL_GROW.x, PANEL_GROW.y, 0.0, 0.0)
-	draw_rect(panel, _page.small_ribbon)
+	draw_rect(panel, _page.small_frame)
 	draw_rect(panel.grow(-PIXEL), _page.small_panel)
 
 

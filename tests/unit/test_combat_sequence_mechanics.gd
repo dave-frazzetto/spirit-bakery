@@ -309,7 +309,7 @@ func test_fits_anywhere_links_after_any_card_then_counts_as_cost_zero() -> void:
 func test_dynamic_cost_is_previous_chain_cost_plus_one() -> void:
 	var rem: CardData = _dynamic()
 	var e: CombatEngine = _engine([rem, _filler(2)])
-	assert_eq(e.live_cost(rem), 1, "first card of a sequence costs 1")
+	assert_eq(e.live_cost(rem), 0, "first card of a sequence costs 0")
 	e.play_card(1)
 	assert_eq(e.live_cost(rem), 3, "after a 2-cost card it costs 3")
 	assert_eq(e.preview_play(rem), CombatEngine.PlayPreview.EXTEND)
@@ -319,6 +319,18 @@ func test_dynamic_cost_is_previous_chain_cost_plus_one() -> void:
 	assert_eq(mana_before - e.mana, 3)
 	assert_eq(e.sequence.entries[1].cost, 3, "chain cost fixed on entry")
 	assert_eq(e.sequence.entries[1].mana_paid, 3)
+
+
+func test_dynamic_cost_opens_a_sequence_at_zero() -> void:
+	var e: CombatEngine = _engine([_dynamic(), _filler(1), _dynamic()])
+	var mana_before: int = e.mana
+	e.play_card(0)
+	assert_eq(e.mana, mana_before, "free as the first card")
+	assert_eq(e.sequence.entries[0].cost, 0, "chain cost 0")
+	assert_eq(e.live_cost(e.hand[1]), 1, "a second one costs 1")
+	assert_eq(e.preview_play(e.hand[0]), CombatEngine.PlayPreview.EXTEND, "a 1-cost card follows")
+	e.play_card(0)
+	assert_eq(e.sequence.entries.size(), 2)
 
 
 func test_dynamic_cost_after_fits_anywhere_is_one() -> void:

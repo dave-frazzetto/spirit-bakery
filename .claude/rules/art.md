@@ -55,8 +55,8 @@ ADR `red-marks-the-parasite-and-danger-green-is-the-brew-purple-and-white-are-th
 Green is every cauldron's brew and a meter's good zone, and not a bad colour. Purple and white are the witch's, her magic
 included, and mean friendly and usable ("The star" below). Never blend or overlay red on green (it goes brown): keep hard edges.
 
-**A colour never says what a card is** (ADR `dreams-cards-are-white-spell-pages-and-a-symbol-names-the-kind`): nothing in
-combat is told by colour alone; a shape, a number or a word says it too ("Cards" below).
+**What a card is is never told by colour alone** (ADR `dreams-cards-are-white-spell-pages-and-a-symbol-names-the-kind`), and
+neither is anything else in combat: a shape, a number or a word says it too ("Cards" below).
 
 ## Cards
 
@@ -64,7 +64,9 @@ combat is told by colour alone; a shape, a number or a word says it too ("Cards"
   top left with the mana gem and the kind's symbol under it, name in dark blue ink on plain white, art window, blue parchment
   with white text. Nothing is ever drawn behind the name or the rules text. The gem is the same on every card: a dark blue
   orb, brighter towards the bottom, with a thin gold rim, 29x29, a little wider than the ribbon; the digit stands in its exact middle.
-- **Symbols** (19x19, white on dark blue, told apart by shape): sword attack, shield defense, five-pointed star utility, crescent
+- **Ribbon:** in the kind's colour, which repeats the symbol: attack Bakery warm shadow, defense Obi blue shadow, utility Witch
+  purple shadow, spender Moonlight yellow dark, linker Link pink shadow; a double kind is split in both. Never Parasite red.
+- **Symbols** (19x19, white on the ribbon, cut-outs see-through, told apart by shape): sword attack, shield defense, five-pointed star utility, crescent
   spender, two chain links linker; the double kinds combine two of them. Copy them from `assets/art/ui/card_kinds/`. This
   star is fat and five-pointed and only on cards: it is not "The star" below.
 - **Rarity:** metal of the border (bronze, silver, gold, purple) and 0 to 3 studs at the bottom middle, with pixel glints on

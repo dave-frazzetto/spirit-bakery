@@ -4,7 +4,7 @@
 [ext_resource type="Script" path="res://features/combat/effects/block_effect.gd" id="2_m74gj"]
 [ext_resource type="Script" path="res://core/data_types/card_data.gd" id="3_ow00c"]
 
-[sub_resource type="Resource" id="Resource_qo4mo"]
+[sub_resource type="Resource" id="Resource_m74gj"]
 script = ExtResource("2_m74gj")
 target = 1
 when = 5
@@ -13,8 +13,9 @@ instead = 5
 [resource]
 script = ExtResource("3_ow00c")
 display_name = "Midnight Snack"
+active = false
 description = "Tastes better the worse the day was."
 kind = 1
 school = 1
 target_rule = 1
-effects = Array[ExtResource("1_m74gj")]([SubResource("Resource_qo4mo")])
+effects = Array[ExtResource("1_m74gj")]([SubResource("Resource_m74gj")])

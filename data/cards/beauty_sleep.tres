@@ -19,6 +19,7 @@ paid_bonus = 20
 [resource]
 script = ExtResource("3_fmb33")
 display_name = "Beauty Sleep"
+active = false
 description = "Every witch needs it :3"
 kind = 1
 school = 1

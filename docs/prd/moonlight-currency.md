@@ -102,10 +102,8 @@ spend clause. Costs are mana. C / U / R = common / uncommon / rare. Hexed: see F
   `prologue_dreamcatcher` "Dreamcatcher" (Gain 3 block) x3, carrying a new `hidden` card flag: hidden cards are left out
   of the Grimoire, the debug Cards tab, the Combat Test's card lists and the reward pool; the importer allows a hidden card
   to share a display name with a visible one.
-- FR-12 Every common is hexable (17 twins in `data/cards/hexed/`, the 8 existing ones rewritten); uncommons and rares
-  never. The hex: generators gain 1 more Moonlight (and Beam / Protection / Firefly also +1 to their base number); empower
-  cards spend 1 less (Spend 2 -> Spend 1); activate cards get a plain bump (Counting Sheep draws 3); Lullaby +2 block;
-  Waning Moon's Moon-phase cost 2 -> 1; Moonrise gains 4.
+- FR-12 Only the cards of the starter deck are hexable (owner's rule, 2027-01-01; it was every common): Pillow Punch,
+  Dreamcatcher, Moonlight Beam and Daydreaming, see PRD `hexed-cards`.
 - FR-13 Reward pool (`in_reward_pool`): every card above except the four starter cards, the token and the prologue cards:
   13 common, 10 uncommon, 4 rare.
 - FR-14 Spore stays an enemy-only card, untouched. Sweet Dream is unchanged.

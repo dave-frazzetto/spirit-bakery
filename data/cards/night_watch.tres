@@ -4,7 +4,7 @@
 [ext_resource type="Script" path="res://features/combat/effects/block_effect.gd" id="2_78stj"]
 [ext_resource type="Script" path="res://core/data_types/card_data.gd" id="3_k2tpa"]
 
-[sub_resource type="Resource" id="Resource_hoxfw"]
+[sub_resource type="Resource" id="Resource_78stj"]
 script = ExtResource("2_78stj")
 amount = 1
 target = 1
@@ -15,8 +15,9 @@ instead = 4
 [resource]
 script = ExtResource("3_k2tpa")
 display_name = "Night Watch"
+active = false
 description = "Easier to stay awake behind a good wall."
 kind = 1
 school = 1
 target_rule = 1
-effects = Array[ExtResource("1_78stj")]([SubResource("Resource_hoxfw")])
+effects = Array[ExtResource("1_78stj")]([SubResource("Resource_78stj")])
