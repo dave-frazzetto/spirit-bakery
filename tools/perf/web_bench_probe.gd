@@ -31,6 +31,9 @@ var _held: Array[Array] = []
 ## Shaders made for the "shader" switches, by code: compiled once.
 var _made_shaders: Dictionary[String, Shader] = {}
 var _recording: bool = false
+var _walking: bool = false
+## Physics steps since the witch began to walk ([method _stage_walk1]).
+var _walk_steps: int = 0
 var _physics_at: int = 0
 var _process_at: int = 0
 var _draw_at: int = 0
@@ -47,6 +50,16 @@ func run() -> void:
 	_window.sbBench = _callback
 	while true:
 		await get_tree().process_frame
+
+
+## Half a second to the left, as long back.
+func _physics_process(_delta: float) -> void:
+	if not _walking:
+		return
+	var left: bool = _walk_steps % 60 < 30
+	_walk_steps += 1
+	Input.action_press(&"move_left" if left else &"move_right")
+	Input.action_release(&"move_right" if left else &"move_left")
 
 
 func _on_frame_drawn() -> void:
@@ -95,6 +108,11 @@ func _on_command(args: Array) -> void:
 #region Scenes
 func _stage(scene_name: String) -> Dictionary:
 	_switch_on()
+	if _walking:
+		_walking = false
+		_walk_steps = 0
+		Input.action_release(&"move_left")
+		Input.action_release(&"move_right")
 	_scene = scene_name
 	_shop = null
 	seed(RUN_SEED)
@@ -175,6 +193,12 @@ func _busy_place(world: RoomWorld) -> Vector3:
 func _stage_explore1() -> void:
 	var world: RoomWorld = await _explore(1)
 	_stand(world, _busy_place(world))
+
+
+## The first room with the witch walking to and fro with the real input: the camera moves, so nothing stands still.
+func _stage_walk1() -> void:
+	await _stage_explore1()
+	_walking = true
 
 
 func _stage_explore2() -> void:
