@@ -1,6 +1,7 @@
 extends CanvasLayer
-## SaveIndicator autoload (PRD save-game): a small stirring cauldron in the bottom-right corner that fades in while the
-## game saves and fades out again. No text: a red brew means the save failed. Above every other layer (Dialogic 20,
+## SaveIndicator autoload (PRD save-game): a small stirring cauldron under the [PauseButton] at the right edge that fades in
+## while the game saves and fades out again. The gap between them is for its bubbles.
+## Nothing to read or press stands there in any scene. No text: a red brew means the save failed. Above every other layer (Dialogic 20,
 ## the story fade 15, the prologue 50), always processing so it shows over the paused game menu, and it never takes
 ## input.
 

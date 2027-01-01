@@ -58,7 +58,8 @@ button text), then `tools/ui_set/bake.sh`.
 
 `PauseButton` (`core/ui/pause_button/`) belongs to the `GameMenu` autoload: 80x72, 24 from the top, 36 from the right, in every
 scene with the game menu. No scene places its own and nothing stands under it. What belongs in the top right corner ends at
-`offset_right = -144` (`PauseButton.NEIGHBOUR_RIGHT`) and spans 24 to 96 from the top. ADR
+`offset_right = -144` (`PauseButton.NEIGHBOUR_RIGHT`) and spans 24 to 96 from the top. The save cauldron
+(`SaveIndicator`) shows below it, 176 to 280 from the top in the last 128 pixels, its bubbles rising in the gap: keep that free too. ADR
 `one-pause-button-at-one-place-top-right`; `tests/integration/test_pause_button.gd` walks through the scenes.
 
 ## Changing the set

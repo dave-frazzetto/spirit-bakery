@@ -30,6 +30,7 @@ The button that opens the game menu stood at a different place in each scene, be
 - Nothing to read or press stands under it. Neighbours in that corner end 144 from the right edge.
 - It stays while the menu is open and closes it again, also from Settings. The debug overlay has its own Back, so it hides there.
 - In touch mode only its tap area grows, to `TouchSettings.hud_tap_min_size`.
+- The save cauldron (`SaveIndicator`) shows right below it instead of in the bottom right corner, where the bag now is.
 - **Dungeon:** EXP above health bottom left, bones and bag side by side bottom right, Deck left of the pause button. The top left
   stays empty: it is kept for quests. The bottom corners hide while a dialogue plays, since its box lies over them.
 - **Cafe:** popularity and Obols top left, the status line with the guests bottom left, shift clock and Close shop left of the pause button. **Bakery:** the day HUD top left.

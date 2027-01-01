@@ -315,7 +315,7 @@ Shared 2.5D room pieces.
 
 ### `save_indicator/`, `studio_logo/` and `boot_notice/`
 
-- The `SaveIndicator` autoload shows a stirring cauldron in the bottom-right corner on every visible save, with no text.
+- The `SaveIndicator` autoload shows a stirring cauldron under the pause button, at the right edge, on every visible save, with no text.
 - The cauldron is red when the write failed.
 - Off screen it is hidden and `stepped`, so it neither animates nor redraws; `_ready` runs it in so it first shows with bubbles.
 - `studio_logo/` is the main scene: every launch starts with the logo of the studio, Fika Palace (`logo/fika_palace.png`).
