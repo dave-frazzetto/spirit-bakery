@@ -1062,8 +1062,24 @@ func enter_phase_two(enemy: Combatant) -> void:
 		expired.target = enemy
 		expired.status = status
 		record(expired)
+	if enemy.enemy_data.phase_two_clears_bonuses:
+		_clear_bonuses(enemy)
 	_bring_partner(enemy)
 	_record_intent(enemy)
+
+
+## Takes away the Swell and the Shield charges of [param enemy] ([member EnemyData.phase_two_clears_bonuses]).
+func _clear_bonuses(enemy: Combatant) -> void:
+	if enemy.attack_bonus != 0:
+		enemy.attack_bonus = 0
+		var swell := CombatEvent.make(CombatEvent.Type.ATTACK_BONUS_CHANGED)
+		swell.target = enemy
+		record(swell)
+	if enemy.shield_charges != 0:
+		enemy.shield_charges = 0
+		var shield := CombatEvent.make(CombatEvent.Type.SHIELD_CHANGED)
+		shield.target = enemy
+		record(shield)
 
 
 ## The enemy that appears with [param enemy]'s phase two ([member EnemyData.phase_two_partner]) takes the front place and the

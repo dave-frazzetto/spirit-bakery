@@ -25,7 +25,7 @@ owner_paths = Array[String](["res://features/combat/effects/spend_moonlight_effe
 [sub_resource type="Resource" id="m_swallowed_familiar"]
 script = ExtResource("2")
 id = &"swallowed_familiar"
-summary = "At half health the final boss is stunned (a symbol instead of its intent); its next turn is only the change: it swallows the familiar and its eye appears in front. Until the eye dies no card can spend the familiar's resource (the meter shows a lock and still fills)."
+summary = "At half health the final boss is stunned (a symbol instead of its intent); its next turn is only the change: it loses its Swell and Shield, swallows the familiar and its eye appears in front. Until the eye dies no card can spend the familiar's resource (the meter shows a lock and still fills)."
 owner_paths = Array[String](["res://features/combat/logic/combat_engine.gd", "res://features/combat/logic/combatant.gd", "res://core/data_types/enemy_data.gd", "res://data/enemies/abyss_devourer.tres", "res://data/enemies/abyss_devourer_eye.tres"])
 
 [sub_resource type="Resource" id="m_sacrifice"]

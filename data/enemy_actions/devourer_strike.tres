@@ -3,12 +3,24 @@
 [ext_resource type="Script" uid="uid://bkjyiw1jexy2x" path="res://core/data_types/enemy_action_data.gd" id="1"]
 [ext_resource type="Script" uid="uid://bw6oohpl6s4ck" path="res://core/data_types/card_effect.gd" id="2"]
 [ext_resource type="Script" uid="uid://b4hvu6grv0is4" path="res://features/combat/effects/damage_effect.gd" id="3"]
+[ext_resource type="Script" uid="uid://bb46ph51xi1h" path="res://features/combat/effects/apply_status_effect.gd" id="3_ysylf"]
+[ext_resource type="Script" uid="uid://ddaxagtj7itx0" path="res://features/combat/statuses/frail_status.gd" id="4_2pany"]
 
 [sub_resource type="Resource" id="E0"]
 script = ExtResource("3")
-amount = 10
+amount = 12
+
+[sub_resource type="Resource" id="Resource_6yu7x"]
+script = ExtResource("4_2pany")
+metadata/_custom_type_script = "uid://ddaxagtj7itx0"
+
+[sub_resource type="Resource" id="Resource_q50cr"]
+script = ExtResource("3_ysylf")
+status = SubResource("Resource_6yu7x")
+stacks = 2
+metadata/_custom_type_script = "uid://bb46ph51xi1h"
 
 [resource]
 script = ExtResource("1")
-display_name = "Strike"
-effects = Array[ExtResource("2")]([SubResource("E0")])
+display_name = "Wither"
+effects = Array[ExtResource("2")]([SubResource("E0"), SubResource("Resource_q50cr")])

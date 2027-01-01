@@ -177,6 +177,28 @@ func test_the_enemy_turn_after_the_stun_is_only_the_change() -> void:
 		assert_lt(types.find(T.ENEMY_SPAWNED), types.find(T.AIM_CHANGED))
 
 
+func test_the_change_clears_swell_and_shield_only_when_the_data_says_so() -> void:
+	for clears: bool in [false, true]:
+		var foe: EnemyData = _body()
+		foe.phase_two_clears_bonuses = clears
+		var e: CombatEngine = _engine([], false, foe)
+		var body: Combatant = e.enemies[0]
+		body.attack_bonus = 3
+		body.shield_charges = 2
+		var shown: CombatViewState = CombatViewState.from_engine(e)
+		e.take_events()
+		var from: int = e.event_log.size()
+		e.enter_phase_two(body)
+		assert_eq(body.attack_bonus, 0 if clears else 3)
+		assert_eq(body.shield_charges, 0 if clears else 2)
+		assert_eq(_types(e, from).has(T.ATTACK_BONUS_CHANGED), clears)
+		assert_eq(_types(e, from).has(T.SHIELD_CHANGED), clears)
+		for event: CombatEvent in e.event_log.slice(from):
+			shown.apply(event)
+		assert_eq(shown.shown[body].attack_bonus, body.attack_bonus)
+		assert_eq(shown.shown[body].shield_charges, body.shield_charges)
+
+
 func test_both_act_from_the_next_enemy_turn_and_the_eye_grows() -> void:
 	var e: CombatEngine = _phase_two()
 	var hits: Array[int] = []
